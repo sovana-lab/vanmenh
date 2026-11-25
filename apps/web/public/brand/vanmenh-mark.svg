@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Vận Mệnh Mark">
+  <defs>
+    <radialGradient id="parchmentGlow" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#EFECE4"/>
+    </radialGradient>
+    <linearGradient id="inkRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#14181F"/>
+      <stop offset="100%" stop-color="#334155"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Archival Warm Parchment Canvas -->
+  <rect width="512" height="512" rx="96" fill="url(#parchmentGlow)"/>
+  <rect x="16" y="16" width="480" height="480" rx="82" fill="none" stroke="#DDD6C7" stroke-width="2"/>
+
+  <!-- 12 Concentric Topographic Time-Rings (Vòng Niên Luân & Đồng Mức Địa Hình) -->
+  <g fill="none" stroke="url(#inkRingGrad)" stroke-linecap="round">
+    <ellipse cx="256" cy="256" rx="196" ry="184" transform="rotate(-12 256 256)" stroke-width="1.2" stroke-opacity="0.24"/>
+    <ellipse cx="256" cy="256" rx="181" ry="171" transform="rotate(-8 256 256)" stroke-width="1.4" stroke-opacity="0.30"/>
+    <ellipse cx="254" cy="257" rx="166" ry="156" transform="rotate(4 254 257)" stroke-width="1.5" stroke-opacity="0.36"/>
+    <ellipse cx="258" cy="254" rx="150" ry="142" transform="rotate(-18 258 254)" stroke-width="1.8" stroke-opacity="0.45"/>
+    <ellipse cx="255" cy="258" rx="134" ry="126" transform="rotate(9 255 258)" stroke-width="1.5" stroke-opacity="0.52"/>
+    <ellipse cx="257" cy="255" rx="119" ry="113" transform="rotate(-6 257 255)" stroke-width="1.6" stroke-opacity="0.60"/>
+    <ellipse cx="253" cy="256" rx="103" ry="96"  transform="rotate(14 253 256)" stroke-width="2.2" stroke-opacity="0.72"/>
+    <ellipse cx="257" cy="257" rx="87"  ry="82"  transform="rotate(-10 257 257)" stroke-width="1.8" stroke-opacity="0.78"/>
+    <ellipse cx="255" cy="254" rx="71"  ry="67"  transform="rotate(6 255 254)" stroke-width="1.8" stroke-opacity="0.84"/>
+    <ellipse cx="256" cy="256" rx="56"  ry="52"  transform="rotate(-15 256 256)" stroke-width="2.0" stroke-opacity="0.88"/>
+    <ellipse cx="255" cy="257" rx="40"  ry="38"  transform="rotate(8 255 257)" stroke-width="2.2" stroke-opacity="0.92"/>
+    <ellipse cx="256" cy="256" rx="24"  ry="23"  stroke-width="2.5" stroke-opacity="1"/>
+  </g>
+
+  <!-- Meridian & Latitude Fine Hairlines -->
+  <line x1="256" y1="54" x2="256" y2="458" stroke="#14181F" stroke-width="1" stroke-opacity="0.14" stroke-dasharray="4 6"/>
+  <line x1="54" y1="256" x2="458" y2="256" stroke="#14181F" stroke-width="1" stroke-opacity="0.14" stroke-dasharray="4 6"/>
+
+  <!-- Vermilion Birth-Coordinate Anchor (Điểm Son Xác Thực) -->
+  <circle cx="332" cy="182" r="22" fill="#D9381E" fill-opacity="0.16"/>
+  <circle cx="332" cy="182" r="12" fill="#D9381E"/>
+  <circle cx="332" cy="182" r="5" fill="#D4AF37"/>
+
+  <!-- Center Origin Seal -->
+  <circle cx="256" cy="256" r="5" fill="#14181F"/>
+</svg>

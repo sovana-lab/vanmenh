@@ -1,0 +1,189 @@
+import { ARCHIVAL_COLORS } from '../styles/tokens';
+import type { FiveElementVi } from '../types/viewModels';
+
+export const STEM_ELEMENTS: readonly FiveElementVi[] = [
+  'Mộc',  // 0 Giáp
+  'Mộc',  // 1 Ất
+  'Hỏa',  // 2 Bính
+  'Hỏa',  // 3 Đinh
+  'Thổ',  // 4 Mậu
+  'Thổ',  // 5 Kỷ
+  'Kim',  // 6 Canh
+  'Kim',  // 7 Tân
+  'Thủy', // 8 Nhâm
+  'Thủy', // 9 Quý
+] as const;
+
+export const BRANCH_ELEMENTS: readonly FiveElementVi[] = [
+  'Thủy', // 0 Tý
+  'Thổ',  // 1 Sửu
+  'Mộc',  // 2 Dần
+  'Mộc',  // 3 Mão
+  'Thổ',  // 4 Thìn
+  'Hỏa',  // 5 Tỵ
+  'Hỏa',  // 6 Ngọ
+  'Thổ',  // 7 Mùi
+  'Kim',  // 8 Thân
+  'Kim',  // 9 Dậu
+  'Thổ',  // 10 Tuất
+  'Thủy', // 11 Hợi
+] as const;
+
+export const SHICHEN_TIME_RANGES: readonly string[] = [
+  '23:00 – 01:00', // Tý
+  '01:00 – 03:00', // Sửu
+  '03:00 – 05:00', // Dần
+  '05:00 – 07:00', // Mão
+  '07:00 – 09:00', // Thìn
+  '09:00 – 11:00', // Tỵ
+  '11:00 – 13:00', // Ngọ
+  '13:00 – 15:00', // Mùi
+  '15:00 – 17:00', // Thân
+  '17:00 – 19:00', // Dậu
+  '19:00 – 21:00', // Tuất
+  '21:00 – 23:00', // Hợi
+] as const;
+
+export const STAR_ELEMENT_MAP: Record<string, FiveElementVi> = {
+  // 14 Chính Tinh
+  'Tử Vi': 'Thổ',
+  'Thiên Cơ': 'Mộc',
+  'Thái Dương': 'Hỏa',
+  'Vũ Khúc': 'Kim',
+  'Thiên Đồng': 'Thủy',
+  'Liêm Trinh': 'Hỏa',
+  'Thiên Phủ': 'Thổ',
+  'Thái Âm': 'Thủy',
+  'Tham Lang': 'Thủy',
+  'Cự Môn': 'Thủy',
+  'Thiên Tướng': 'Thủy',
+  'Thiên Lương': 'Mộc',
+  'Thất Sát': 'Kim',
+  'Phá Quân': 'Thủy',
+
+  // Lục Cát, Lộc Mã & Khôi Việt
+  'Tả Phụ': 'Thổ',
+  'Hữu Bật': 'Thủy',
+  'Văn Xương': 'Kim',
+  'Văn Khúc': 'Thủy',
+  'Thiên Khôi': 'Hỏa',
+  'Thiên Việt': 'Hỏa',
+  'Lộc Tồn': 'Thổ',
+  'Thiên Mã': 'Hỏa',
+
+  // Lục Sát & Hình Riêu Đào Hồng & Phụ Tinh Nam Phái (đủ 55 phụ/sát tinh)
+  'Kình Dương': 'Kim',
+  'Đà La': 'Kim',
+  'Hỏa Tinh': 'Hỏa',
+  'Linh Tinh': 'Hỏa',
+  'Địa Không': 'Hỏa',
+  'Địa Kiếp': 'Hỏa',
+  'Hồng Loan': 'Thủy',
+  'Thiên Hỷ': 'Thủy',
+  'Thiên Hình': 'Hỏa',
+  'Thiên Riêu': 'Thủy',
+  'Đào Hoa': 'Mộc',
+  'Cô Thần': 'Thổ',
+  'Quả Tú': 'Thổ',
+  'Thiên Không': 'Hỏa',
+  'Nguyệt Đức': 'Hỏa',
+  'Thiên Đức': 'Hỏa',
+  'Long Trì': 'Thủy',
+  'Phượng Các': 'Thổ',
+  'Giải Thần': 'Mộc',
+  'Tam Thai': 'Thủy',
+  'Bát Tọa': 'Mộc',
+  'Ân Quang': 'Mộc',
+  'Thiên Quý': 'Thổ',
+  'Thiên Hư': 'Thủy',
+  'Thiên Khốc': 'Thủy',
+  'Thiên Tài': 'Thổ',
+  'Thiên Thọ': 'Thổ',
+  'Thiên Quan': 'Hỏa',
+  'Thiên Phúc': 'Hỏa',
+  'Thiên Y': 'Thủy',
+  'Văn Tinh': 'Hỏa',
+  'Đường Phù': 'Mộc',
+  'Quốc Ấn': 'Thổ',
+  'Thai Phụ': 'Kim',
+  'Phong Cáo': 'Thổ',
+  'Thiên Giải': 'Hỏa',
+  'Địa Giải': 'Thổ',
+  'Thiên La': 'Thổ',
+  'Địa Võng': 'Thổ',
+  'Thiên Thương': 'Thổ',
+  'Thiên Sứ': 'Thủy',
+  'Hoa Cái': 'Kim',
+  'Kiếp Sát': 'Hỏa',
+  'Phá Toái': 'Hỏa',
+  'Đẩu Quân': 'Hỏa',
+  'Lưu Hà': 'Thủy',
+  'Thiên Trù': 'Thổ',
+
+  // Vòng Thái Tuế (12)
+  'Thái Tuế': 'Hỏa',
+  'Thiếu Dương': 'Hỏa',
+  'Tang Môn': 'Mộc',
+  'Thiếu Âm': 'Thủy',
+  'Quan Phù': 'Hỏa',
+  'Tử Phù': 'Hỏa',
+  'Tuế Phá': 'Hỏa',
+  'Long Đức': 'Thủy',
+  'Bạch Hổ': 'Kim',
+  'Phúc Đức': 'Thổ',
+  'Điếu Khách': 'Hỏa',
+  'Trực Phù': 'Hỏa',
+
+  // Vòng Tràng Sinh (12)
+  'Tràng Sinh': 'Thủy',
+  'Mộc Dục': 'Thủy',
+  'Quan Đới': 'Kim',
+  'Lâm Quan': 'Kim',
+  'Đế Vượng': 'Kim',
+  'Suy': 'Thủy',
+  'Bệnh': 'Hỏa',
+  'Tử': 'Thủy',
+  'Mộ': 'Thổ',
+  'Tuyệt': 'Thổ',
+  'Thai': 'Thổ',
+  'Dưỡng': 'Mộc',
+
+  // Vòng Bác Sỹ (12)
+  'Bác Sỹ': 'Thủy',
+  'Lực Sĩ': 'Hỏa',
+  'Thanh Long': 'Thủy',
+  'Tiểu Hao': 'Hỏa',
+  'Tướng Quân': 'Mộc',
+  'Tấu Thư': 'Kim',
+  'Phi Liêm': 'Hỏa',
+  'Hỷ Thần': 'Hỏa',
+  'Bệnh Phù': 'Thổ',
+  'Đại Hao': 'Hỏa',
+  'Phục Binh': 'Hỏa',
+  'Quan Phủ': 'Hỏa',
+
+  // Tứ Hóa (4)
+  'Hóa Lộc': 'Mộc',
+  'Hóa Quyền': 'Mộc',
+  'Hóa Khoa': 'Thủy',
+  'Hóa Kỵ': 'Thủy',
+};
+
+export function getStarElement(starName: string, branchFallback = 0): FiveElementVi {
+  return STAR_ELEMENT_MAP[starName] ?? BRANCH_ELEMENTS[branchFallback % 12] ?? 'Thổ';
+}
+
+export function getElementHex(element: FiveElementVi): string {
+  switch (element) {
+    case 'Kim':
+      return ARCHIVAL_COLORS.elemKim;
+    case 'Mộc':
+      return ARCHIVAL_COLORS.elemMoc;
+    case 'Thủy':
+      return ARCHIVAL_COLORS.elemThuy;
+    case 'Hỏa':
+      return ARCHIVAL_COLORS.elemHoa;
+    case 'Thổ':
+      return ARCHIVAL_COLORS.elemTho;
+  }
+}

@@ -1,0 +1,373 @@
+import { useMemo, useState } from 'react';
+import { ArrowUpRight, Calendar, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
+import type { WebPalaceViewModel, WebZiweiSheetViewModel } from '../types/viewModels';
+
+export interface MonthlyTransitTimelineProps {
+  sheet: WebZiweiSheetViewModel;
+  onSelectBranch?: (branchIndex: number) => void;
+}
+
+function buildMonthlyGuidance(
+  palace: WebPalaceViewModel,
+  sihuaTransforms: string[],
+  isLuuNien: boolean,
+  isTieuHan: boolean,
+): string {
+  const parts: string[] = [];
+
+  switch (palace.palaceName) {
+    case 'Mệnh':
+      parts.push('Tháng nhấn mạnh bản lĩnh cá nhân và các quyết định tự chủ; nên ưu tiên việc cốt lõi của riêng bạn.');
+      break;
+    case 'Tài Bạch':
+      parts.push('Trọng tâm xoay quanh dòng tiền, thu chi và đàm phán giá trị; thích hợp rà soát ngân sách hoặc chốt khoản thu.');
+      break;
+    case 'Quan Lộc':
+      parts.push('Nhịp công việc tăng tốc, dễ phát sinh trách nhiệm hoặc đầu việc mới; giữ kỷ luật tiến độ để ghi dấu ấn.');
+      break;
+    case 'Thiên Di':
+      parts.push('Thích hợp di chuyển, mở rộng quan hệ bên ngoài, gặp gỡ đối tác hoặc đổi mới góc nhìn môi trường.');
+      break;
+    case 'Phu Thê':
+      parts.push('Dành thời gian lắng nghe bạn đời hoặc đối tác thân thiết, tránh để áp lực bên ngoài lấn át hòa khí.');
+      break;
+    case 'Điền Trạch':
+      parts.push('Chú ý chuyện nhà cửa, nơi làm việc, tài sản cố định và sự ổn định trong không gian sống.');
+      break;
+    case 'Phúc Đức':
+      parts.push('Nên giữ nhịp tĩnh tại, chăm sóc đời sống tinh thần, gia tộc và cân bằng lại năng lượng nội tâm.');
+      break;
+    case 'Tật Ách':
+      parts.push('Ưu tiên nghỉ ngơi, điều tiết giấc ngủ và theo dõi các tín hiệu sức khỏe sớm trước khi quá tải.');
+      break;
+    case 'Phụ Mẫu':
+      parts.push('Thuận lợi hỏi han, chăm lo cho cha mẹ hoặc tham vấn kinh nghiệm từ người đi trước, cấp trên.');
+      break;
+    case 'Huynh Đệ':
+      parts.push('Tương tác nhiều với anh em, đồng nghiệp ngang hàng; phân định rạch ròi quyền lợi sẽ giúp hợp tác bền.');
+      break;
+    case 'Tử Tức':
+      parts.push('Quan tâm tới con cái, thế hệ kế cận hoặc các dự án sáng tạo mới đang ươm mầm.');
+      break;
+    default:
+      parts.push('Chú ý sàng lọc các mối quan hệ cộng tác, bạn bè và giữ cam kết rõ ràng trong nhóm làm việc.');
+      break;
+  }
+
+  if (sihuaTransforms.includes('Hóa Lộc') || sihuaTransforms.includes('Hóa Khoa')) {
+    parts.push('Có Lưu Niên cát hóa chiếu về giúp tháo gỡ bế tắc và gặp người hỗ trợ đúng lúc.');
+  }
+  if (sihuaTransforms.includes('Hóa Quyền')) {
+    parts.push('Thế chủ động và quyền quyết định tăng lên, nhưng cần tránh nóng vội áp đặt.');
+  }
+  if (sihuaTransforms.includes('Hóa Kỵ')) {
+    parts.push('Lưu Kỵ nhắc nhở kiểm tra kỹ giấy tờ, lời nói và kỳ vọng để phòng hiểu lầm nhỏ.');
+  }
+  if (palace.voChinhDieu) {
+    parts.push('Cung Vô Chính Diệu nên linh hoạt mượn lực từ đối cung và không nên cứng nhắc theo một khuôn cũ.');
+  }
+  if (palace.tuanTrung || palace.trietLo) {
+    parts.push('Có Tuần/Triệt đóng tại cung giúp giảm xóc biến động, thích hợp tiến từng bước chắc chắn.');
+  }
+  if (isLuuNien || isTieuHan) {
+    parts.push('Đây cũng là cung trọng điểm của cả năm nên các chuyển biến trong tháng dễ để lại dấu ấn lâu dài.');
+  }
+
+  return parts.join(' ');
+}
+
+export function MonthlyTransitTimeline({ sheet, onSelectBranch }: MonthlyTransitTimelineProps) {
+  const shouldReduceMotion = useReducedMotion();
+
+  const sortedMonths = useMemo(
+    () => [...sheet.nguyetHan].sort((a, b) => a.lunarMonth - b.lunarMonth),
+    [sheet.nguyetHan],
+  );
+
+  const [selectedMonth, setSelectedMonth] = useState<number>(() => sortedMonths[0]?.lunarMonth ?? 1);
+
+  if (sortedMonths.length === 0) {
+    return null;
+  }
+
+  const activeEntry =
+    sortedMonths.find((mEntry) => mEntry.lunarMonth === selectedMonth) ?? sortedMonths[0]!;
+  const activeIdx = sortedMonths.findIndex((mEntry) => mEntry.lunarMonth === activeEntry.lunarMonth);
+  const palace = sheet.palacesByBranch[activeEntry.branchIndex];
+  const oppositePalace = sheet.palacesByBranch[(activeEntry.branchIndex + 6) % 12];
+
+  const matchingSihua = sheet.luuNienSihua.filter((sh) => sh.branchIndex === activeEntry.branchIndex);
+  const isLuuNienPalace = sheet.luuNienSummary?.luuNienPalaceBranch === activeEntry.branchIndex;
+  const isTieuHanPalace = sheet.luuNienSummary?.tieuHanPalaceBranch === activeEntry.branchIndex;
+  const isDaiHanPalace = sheet.luuNienSummary?.activeDaiHanPalaceBranch === activeEntry.branchIndex;
+
+  const focusYear = sheet.luuNienSummary?.targetYear ?? new Date().getFullYear();
+
+  function handleStepMonth(delta: number) {
+    const nextIdx = (activeIdx + delta + sortedMonths.length) % sortedMonths.length;
+    const nextMonth = sortedMonths[nextIdx]?.lunarMonth;
+    if (nextMonth !== undefined) {
+      setSelectedMonth(nextMonth);
+    }
+  }
+
+  return (
+    <section className="vm-card" aria-labelledby="monthly-transit-heading">
+      <div className="vm-card-header" style={{ marginBottom: '1rem' }}>
+        <div>
+          <span className="vm-section-index">NHỊP VẬN 12 THÁNG ÂM LỊCH · NĂM {focusYear}</span>
+          <h2 id="monthly-transit-heading" className="vm-section-title" style={{ marginTop: '0.25rem' }}>
+            Dòng Thời Gian Lưu Nguyệt 12 Tháng
+          </h2>
+          <p className="vm-subtitle">
+            Chạm từng tháng Âm lịch để xem Nguyệt Hạn đi qua cung nào, đón sao lưu động và Lưu Niên Tứ Hóa nào.
+          </p>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <button
+            type="button"
+            className="vm-btn vm-btn-sm"
+            style={{ minWidth: '44px', minHeight: '44px', padding: '0 0.65rem' }}
+            aria-label="Tháng Âm lịch trước"
+            onClick={() => handleStepMonth(-1)}
+          >
+            <ChevronLeft size={16} strokeWidth={1.5} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="vm-btn vm-btn-sm"
+            style={{ minWidth: '44px', minHeight: '44px', padding: '0 0.65rem' }}
+            aria-label="Tháng Âm lịch kế tiếp"
+            onClick={() => handleStepMonth(1)}
+          >
+            <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      {/* Horizontal 12-Month Strip */}
+      <div
+        className="vm-timeline-strip"
+        role="tablist"
+        aria-label="Chọn tháng Âm lịch từ tháng 1 đến tháng 12"
+      >
+        {sortedMonths.map((entry) => {
+          const isActive = entry.lunarMonth === activeEntry.lunarMonth;
+          const hasYearSihua = sheet.luuNienSihua.some((sh) => sh.branchIndex === entry.branchIndex);
+          return (
+            <button
+              key={entry.lunarMonth}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              className={`vm-timeline-month-btn ${isActive ? 'active' : ''}`}
+              onClick={() => setSelectedMonth(entry.lunarMonth)}
+            >
+              {isActive && (
+                <m.span
+                  layoutId="lunar-month-pill"
+                  className="vm-timeline-pill"
+                  transition={
+                    shouldReduceMotion
+                      ? { duration: 0 }
+                      : { type: 'spring', stiffness: 320, damping: 30 }
+                  }
+                />
+              )}
+              <span style={{ position: 'relative', zIndex: 1 }}>Tháng {entry.lunarMonth}</span>
+              <span
+                className="mono"
+                style={{
+                  position: 'relative',
+                  zIndex: 1,
+                  fontSize: '0.75rem',
+                  color: hasYearSihua ? 'var(--vermilion-ink)' : 'var(--ink-secondary)',
+                  fontWeight: hasYearSihua ? 700 : 500,
+                }}
+              >
+                {entry.branchVi}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Selected Month Detail Panel */}
+      {palace && (
+        <AnimatePresence mode="wait">
+          <m.div
+            key={activeEntry.lunarMonth}
+            role="tabpanel"
+            aria-label={`Chi tiết Tháng ${activeEntry.lunarMonth} Âm lịch`}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6 }}
+            transition={{
+              duration: shouldReduceMotion ? 0 : 0.2,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            style={{
+              marginTop: '1rem',
+              paddingTop: '1rem',
+              borderTop: '1px solid var(--border-fine)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.85rem',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                justifyContent: 'space-between',
+                gap: '0.75rem',
+                flexWrap: 'wrap',
+              }}
+            >
+              <div>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                    fontSize: '1.125rem',
+                    fontWeight: 700,
+                    color: 'var(--ink-deep)',
+                    fontFamily: 'var(--font-display)',
+                  }}
+                >
+                  <Calendar size={18} strokeWidth={1.5} color="var(--vermilion-ink)" aria-hidden="true" />
+                  <span>
+                    Tháng {activeEntry.lunarMonth} Âm lịch · Cung {palace.palaceName} ({palace.stemVi}{' '}
+                    {palace.branchVi})
+                  </span>
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginTop: '0.45rem' }}>
+                  {isLuuNienPalace && (
+                    <span className="vm-badge vm-badge-vermilion">Trùng Lưu Niên Thái Tuế</span>
+                  )}
+                  {isTieuHanPalace && (
+                    <span className="vm-badge vm-badge-gold">Trùng Tiểu Hạn Năm</span>
+                  )}
+                  {isDaiHanPalace && (
+                    <span className="vm-badge vm-badge-consensus">
+                      Đại Hạn {palace.daiHanStartAge}–{palace.daiHanEndAge} tuổi
+                    </span>
+                  )}
+                  {palace.voChinhDieu && (
+                    <span className="vm-badge">
+                      Vô Chính Diệu · Mượn {oppositePalace?.palaceName} ({oppositePalace?.branchVi})
+                    </span>
+                  )}
+                  {palace.tuanTrung && <span className="vm-badge">Tuần Trung</span>}
+                  {palace.trietLo && <span className="vm-badge vm-badge-vermilion">Triệt Lộ</span>}
+                </div>
+              </div>
+
+              {onSelectBranch && (
+                <button
+                  type="button"
+                  className="vm-btn vm-btn-sm"
+                  onClick={() => onSelectBranch(activeEntry.branchIndex)}
+                >
+                  <span>Soi cung {palace.palaceName} trên Thiên Bàn</span>
+                  <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            {/* Stars & Annual Transits */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
+                gap: '0.75rem 1.25rem',
+                paddingTop: '0.75rem',
+                borderTop: '1px solid var(--border-fine)',
+              }}
+            >
+              <div>
+                <div
+                  className="mono"
+                  style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--ink-muted)', marginBottom: '0.3rem' }}
+                >
+                  {palace.voChinhDieu ? 'CHÍNH TINH MƯỢN TỪ ĐỐI CUNG' : 'CHÍNH TINH BẢN CUNG'}
+                </div>
+                <div style={{ fontSize: '0.9375rem', fontWeight: 600, color: 'var(--ink-deep)' }}>
+                  {(palace.voChinhDieu ? palace.borrowedMajorStars : palace.majorStars).length > 0
+                    ? (palace.voChinhDieu ? palace.borrowedMajorStars : palace.majorStars)
+                        .map(
+                          (s) =>
+                            `${s.name}${s.brightness ? ` (${s.brightness})` : ''}${
+                              s.sihuaTransform ? ` · ${s.sihuaTransform}` : ''
+                            }`,
+                        )
+                        .join(', ')
+                    : 'Không có Chính tinh trực chiếu'}
+                </div>
+              </div>
+
+              <div>
+                <div
+                  className="mono"
+                  style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--ink-muted)', marginBottom: '0.3rem' }}
+                >
+                  LƯU NIÊN TỨ HÓA &amp; SAO LƯU ĐỘNG TẠI CUNG
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+                  {matchingSihua.map((sh) => (
+                    <span
+                      key={`${sh.transform}-${sh.starName}`}
+                      className={`vm-badge ${
+                        sh.transform === 'Hóa Kỵ' ? 'vm-badge-vermilion' : 'vm-badge-gold'
+                      }`}
+                    >
+                      Lưu {sh.transform} ({sh.starName})
+                    </span>
+                  ))}
+                  {palace.luuDongTinh.map((st) => (
+                    <span key={st} className="vm-badge">
+                      {st}
+                    </span>
+                  ))}
+                  {matchingSihua.length === 0 && palace.luuDongTinh.length === 0 && (
+                    <span style={{ fontSize: '0.875rem', color: 'var(--ink-secondary)' }}>
+                      Bình hòa, không có sao lưu động trọng yếu hội tụ trực tiếp.
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Practical Monthly Guidance */}
+            <div className="vm-callout">
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                  fontWeight: 700,
+                  color: 'var(--ink-deep)',
+                  marginBottom: '0.25rem',
+                }}
+              >
+                <Sparkles size={16} strokeWidth={1.5} color="var(--vermilion-ink)" aria-hidden="true" />
+                <span>Gợi ý nhịp hành động Tháng {activeEntry.lunarMonth}</span>
+              </div>
+              <p style={{ margin: 0, fontSize: '0.9375rem', lineHeight: 1.65, color: 'var(--ink-secondary)' }}>
+                {buildMonthlyGuidance(
+                  palace,
+                  matchingSihua.map((s) => s.transform),
+                  isLuuNienPalace,
+                  isTieuHanPalace,
+                )}
+              </p>
+            </div>
+          </m.div>
+        </AnimatePresence>
+      )}
+    </section>
+  );
+}
