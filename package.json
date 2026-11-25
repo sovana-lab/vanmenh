@@ -1,0 +1,33 @@
+{
+  "name": "vanmenh",
+  "version": "0.1.0",
+  "private": true,
+  "description": "VẬN MỆNH — Hệ thống lập lá số Tử Vi Đa Phái, Tứ Trụ Bát Tự Định Lượng & Chu Dịch Lục Hào chạy trực tiếp trên trình duyệt",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build:sdk": "pnpm --filter @sovana/geo-time build && pnpm --filter @sovana/kernel build && pnpm --filter @sovana/solver build",
+    "dev": "pnpm run build:sdk && pnpm --filter @vanmenh/web dev",
+    "build": "pnpm run build:sdk && pnpm --filter @vanmenh/web build",
+    "preview": "pnpm --filter @vanmenh/web preview",
+    "typecheck": "pnpm run build:sdk && pnpm -r typecheck",
+    "test": "pnpm run build:sdk && pnpm -r test",
+    "test:e2e": "pnpm --filter @vanmenh/web test:e2e",
+    "validate:data": "pnpm --filter @vanmenh/kb validate && pnpm --filter @vanmenh/rectification-bank validate"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "fast-check": "^3.22.0",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

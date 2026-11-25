@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Build, Typecheck & Unit Suite
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate classical knowledge base & question bank
+        run: pnpm run validate:data
+
+      - name: Build SDK & Web bundle (< 280 KB chunk budget)
+        run: pnpm run build
+
+      - name: Typecheck all workspaces
+        run: pnpm run typecheck
+
+      - name: Run unit & integration tests
+        run: pnpm run test
