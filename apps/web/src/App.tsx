@@ -6,9 +6,9 @@ import {
   Columns3,
   Compass,
   Grid2X2,
+  Heart,
   Link2,
   Printer,
-  ShieldCheck,
   X,
 } from 'lucide-react';
 import {
@@ -21,8 +21,8 @@ import {
 } from 'motion/react';
 import type { LiuyaoLineValue } from '@sovana/kernel';
 import { BaziLiuyaoPanel } from './components/BaziLiuyaoPanel';
+import { DonateSection } from './components/DonateSection';
 import { PalaceEditorialSheet } from './components/PalaceEditorialSheet';
-import { SavedProfilesModal } from './components/SavedProfilesModal';
 import { ScholarlyXRayDrawer } from './components/ScholarlyXRayDrawer';
 import { Step1Calibration } from './components/Step1Calibration';
 import { Step2Rectification } from './components/Step2Rectification';
@@ -57,6 +57,12 @@ const RetinaPosterModal = lazy(() =>
   })),
 );
 
+const SavedProfilesModal = lazy(() =>
+  import('./components/SavedProfilesModal').then((mod) => ({
+    default: mod.SavedProfilesModal,
+  })),
+);
+
 type VisualCanvasTab = 'topographic' | 'editorial-sheet' | 'bazi-liuyao';
 
 export function App() {
@@ -88,11 +94,13 @@ function AppShell() {
   const [showScholarlyXRay, setShowScholarlyXRay] = useState(false);
   const [xRayOpen, setXRayOpen] = useState(false);
   const [sharePopoverOpen, setSharePopoverOpen] = useState(false);
-  const [maskShareName, setMaskShareName] = useState(false);
+  const [maskShareName, setMaskShareName] = useState(() => initialFromUrl?.maskName ?? false);
   const [customCoinLines, setCustomCoinLines] = useState<LiuyaoLineValue[] | null>(null);
   const [savedProfiles, setSavedProfiles] = useState<BirthProfileState[]>(() => loadSavedProfiles());
   const [isSavedModalOpen, setIsSavedModalOpen] = useState(false);
   const [isPosterModalOpen, setIsPosterModalOpen] = useState(false);
+  const [isDonateModalOpen, setIsDonateModalOpen] = useState(false);
+  const [showChartPreviewInStep1, setShowChartPreviewInStep1] = useState(false);
   const [copiedDossierToast, setCopiedDossierToast] = useState(false);
   const [copiedUrlToast, setCopiedUrlToast] = useState(false);
   const [asyncDataVersion, setAsyncDataVersion] = useState(0);
@@ -282,9 +290,9 @@ function AppShell() {
   }
 
   const stepItems: readonly { id: JourneyStep; label: string }[] = [
-    { id: 1, label: 'Tọa Độ & Giờ Thật' },
-    { id: 2, label: 'Bắt Mạch Định Bàn' },
-    { id: 3, label: 'Luận Giải & Xuất Bản' },
+    { id: 1, label: 'Ngày sinh' },
+    { id: 2, label: 'Tìm giờ sinh' },
+    { id: 3, label: 'Luận giải' },
   ];
 
   const visualTabs: readonly {
@@ -292,9 +300,9 @@ function AppShell() {
     label: string;
     icon: typeof Compass;
   }[] = [
-    { id: 'topographic', label: 'Vòng Niên Luân 12 Đồng Mức', icon: Compass },
-    { id: 'editorial-sheet', label: 'Bản Đồ 12 Cung Truyền Thống', icon: Grid2X2 },
-    { id: 'bazi-liuyao', label: 'Tứ Trụ Bát Tự & Lục Hào', icon: Columns3 },
+    { id: 'topographic', label: 'Biểu đồ tròn 12 cung', icon: Compass },
+    { id: 'editorial-sheet', label: 'Lá số 12 cung', icon: Grid2X2 },
+    { id: 'bazi-liuyao', label: 'Bát Tự & Gieo quẻ', icon: Columns3 },
   ];
 
   return (
@@ -319,17 +327,13 @@ function AppShell() {
             <div>
               <h1 className="vm-brand-title">VẬN MỆNH</h1>
               <div className="vm-brand-sub">
-                <span>ĐƯỜNG VÂN THỜI GIAN &amp; TỌA ĐỘ</span>
-                <span className="sovana-badge">
-                  <ShieldCheck size={13} strokeWidth={1.5} aria-hidden="true" />
-                  <span>LỊCH PHÁP THIÊN VĂN DE440s</span>
-                </span>
+                <span>Lá số Tử Vi &amp; Bát Tự cá nhân</span>
               </div>
             </div>
           </a>
 
-          {/* 3-Step Proof-First Journey Navigation */}
-          <nav className="vm-stepper" aria-label="Hành trình 3 bước xác thực lá số">
+          {/* 3-Step Journey Navigation */}
+          <nav className="vm-stepper" aria-label="Hành trình 3 bước xem lá số">
             {stepItems.map((item) => {
               const isActive = step === item.id;
               return (
@@ -361,19 +365,21 @@ function AppShell() {
           </nav>
 
           {/* Header Utility Bar */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <div className="vm-header-actions">
             <button
               type="button"
               className="vm-btn vm-btn-sm"
+              aria-label={`Đã lưu (${savedProfiles.length})`}
               onClick={() => setIsSavedModalOpen(true)}
             >
               <Bookmark size={15} strokeWidth={1.5} aria-hidden="true" />
-              <span>Sổ Lưu ({savedProfiles.length})</span>
+              <span className="vm-header-action-label">Đã lưu ({savedProfiles.length})</span>
             </button>
 
             <button
               type="button"
               className="vm-btn vm-btn-sm"
+              aria-label={copiedUrlToast ? 'Đã chép!' : 'Chia sẻ'}
               aria-expanded={sharePopoverOpen}
               aria-controls="vm-share-popover"
               onClick={() => setSharePopoverOpen((open) => !open)}
@@ -383,26 +389,19 @@ function AppShell() {
               ) : (
                 <Link2 size={15} strokeWidth={1.5} aria-hidden="true" />
               )}
-              <span>{copiedUrlToast ? 'Đã chép Link!' : 'Chia sẻ URL'}</span>
-            </button>
-
-            <button
-              type="button"
-              className="vm-btn vm-btn-sm"
-              aria-expanded={xRayOpen}
-              onClick={() => setXRayOpen(true)}
-            >
-              <BookOpenCheck size={15} strokeWidth={1.5} aria-hidden="true" />
-              <span>Kiểm chứng Học thuật &amp; Cổ thư gốc</span>
+              <span className="vm-header-action-label">
+                {copiedUrlToast ? 'Đã chép!' : 'Chia sẻ'}
+              </span>
             </button>
 
             <button
               type="button"
               className="vm-btn vm-btn-sm vm-btn-ink"
+              aria-label="Lưu ảnh"
               onClick={() => setIsPosterModalOpen(true)}
             >
               <Printer size={15} strokeWidth={1.5} aria-hidden="true" />
-              <span>Xuất Ảnh Retina</span>
+              <span className="vm-header-action-label">Lưu ảnh</span>
             </button>
           </div>
         </div>
@@ -449,7 +448,7 @@ function AppShell() {
               }}
             >
               <strong style={{ fontSize: '0.9375rem', color: 'var(--ink-deep)' }}>
-                Chia sẻ Liên kết Ngoại tuyến
+                Chia sẻ lá số riêng tư
               </strong>
               <button
                 type="button"
@@ -463,7 +462,7 @@ function AppShell() {
             </div>
 
             <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--ink-secondary)', lineHeight: 1.55 }}>
-              Dữ liệu hồ sơ chỉ nằm trong phần <code>#hash</code> trên trình duyệt, không gửi lên máy chủ.
+              Thông tin hồ sơ được gói gọn trong đường link trên trình duyệt, không lưu lên máy chủ.
             </p>
 
             <label
@@ -505,7 +504,7 @@ function AppShell() {
               ) : (
                 <Link2 size={16} strokeWidth={1.5} aria-hidden="true" />
               )}
-              <span>{copiedUrlToast ? 'Đã sao chép liên kết!' : 'Sao chép liên kết #hash'}</span>
+              <span>{copiedUrlToast ? 'Đã sao chép link!' : 'Sao chép link chia sẻ'}</span>
             </button>
           </m.div>
         )}
@@ -534,6 +533,8 @@ function AppShell() {
                   bundle.temporal.lunarVn.isLeapMonth !== bundle.temporal.lunarCn.isLeapMonth
                 }
                 showScholarlyXRay={showScholarlyXRay}
+                showChartPreview={showChartPreviewInStep1}
+                onToggleChartPreview={() => setShowChartPreviewInStep1((v) => !v)}
                 onUpdateProfile={updateProfile}
                 onSelectPreset={(presetProfile) => {
                   setProfile(presetProfile);
@@ -615,102 +616,104 @@ function AppShell() {
           </m.div>
         </AnimatePresence>
 
-        {/* Signature Interactive Visual Workspace: Topographic Time-Ring + 12-Palace Sheet + Bát Tự & Lục Hào */}
-        <section
-          className="vm-card"
-          style={{ marginTop: '1.5rem' }}
-          aria-labelledby="signature-visual-heading"
-        >
-          <div className="vm-card-header">
-            <div>
-              <h2 id="signature-visual-heading" className="vm-section-title">
-                Bản Đồ Lá Số &amp; Vòng Niên Luân — {profile.fullName}
-              </h2>
-              <p className="vm-subtitle">
-                Trực quan hóa đa tầng theo đường đồng mức trắc địa, thập nhị cung Tử Vi và Tứ Trụ Bát Tự.
-              </p>
+        {/* Signature Interactive Visual Workspace: hidden on default Step 1/2 to keep entry calm & above-the-fold */}
+        {(step === 3 || (step === 1 && showChartPreviewInStep1)) && (
+          <section
+            className="vm-card"
+            style={{ marginTop: '1.5rem' }}
+            aria-labelledby="signature-visual-heading"
+          >
+            <div className="vm-card-header">
+              <div>
+                <h2 id="signature-visual-heading" className="vm-section-title">
+                  Lá số của {profile.fullName}
+                </h2>
+                <p className="vm-subtitle">
+                  Xem biểu đồ tròn, bảng 12 cung truyền thống hoặc Bát Tự &amp; gieo quẻ.
+                </p>
+              </div>
+
+              <div className="vm-tab-list" role="tablist" aria-label="Chế độ hiển thị bản đồ lá số">
+                {visualTabs.map((tab) => {
+                  const Icon = tab.icon;
+                  const isSelected = visualTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isSelected}
+                      className={`vm-tab-btn ${isSelected ? 'active' : ''}`}
+                      onClick={() => setVisualTab(tab.id)}
+                    >
+                      {isSelected && (
+                        <m.span
+                          layoutId="visual-tab-pill"
+                          className="vm-tab-pill"
+                          transition={
+                            shouldReduceMotion
+                              ? { duration: 0 }
+                              : { type: 'spring', stiffness: 320, damping: 30 }
+                          }
+                        />
+                      )}
+                      <Icon size={15} strokeWidth={1.5} aria-hidden="true" />
+                      <span>{tab.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="vm-tab-list" role="tablist" aria-label="Chế độ hiển thị bản đồ lá số">
-              {visualTabs.map((tab) => {
-                const Icon = tab.icon;
-                const isSelected = visualTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    className={`vm-tab-btn ${isSelected ? 'active' : ''}`}
-                    onClick={() => setVisualTab(tab.id)}
-                  >
-                    {isSelected && (
-                      <m.span
-                        layoutId="visual-tab-pill"
-                        className="vm-tab-pill"
-                        transition={
-                          shouldReduceMotion
-                            ? { duration: 0 }
-                            : { type: 'spring', stiffness: 320, damping: 30 }
-                        }
-                      />
-                    )}
-                    <Icon size={15} strokeWidth={1.5} aria-hidden="true" />
-                    <span>{tab.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+            {visualTab === 'topographic' && (
+              <TopographicTimeRing
+                sheet={bundle.activeSheet}
+                temporal={bundle.temporal}
+                selectedBranch={selectedBranch}
+                locationName={bundle.temporal.location.canonicalName}
+                showScholarlyXRay={showScholarlyXRay}
+                onSelectBranch={setSelectedBranch}
+              />
+            )}
 
-          {visualTab === 'topographic' && (
-            <TopographicTimeRing
-              sheet={bundle.activeSheet}
-              temporal={bundle.temporal}
-              selectedBranch={selectedBranch}
-              locationName={bundle.temporal.location.canonicalName}
-              showScholarlyXRay={showScholarlyXRay}
-              onSelectBranch={setSelectedBranch}
-            />
-          )}
+            {visualTab === 'editorial-sheet' && (
+              <PalaceEditorialSheet
+                profileName={profile.fullName}
+                gender={profile.gender}
+                sheet={bundle.activeSheet}
+                temporal={bundle.temporal}
+                provenanceChips={bundle.allProvenanceChips}
+                showScholarlyXRay={showScholarlyXRay}
+                consensusMode={bundle.consensusMode}
+                hasSihuaFork={bundle.hasSihuaFork}
+                forkedStars={bundle.forkedStars}
+                activeSilo={profile.activeSilo}
+                targetYear={profile.targetYear}
+                selectedBranch={selectedBranch}
+                chartSha256={bundle.chartSha256}
+                showDualDiff={showDualDiff}
+                onToggleSilo={(silo) => updateProfile({ activeSilo: silo })}
+                onToggleDualDiff={() => setShowDualDiff((d) => !d)}
+                onChangeTargetYear={(yr) => updateProfile({ targetYear: yr })}
+                onSelectBranch={setSelectedBranch}
+              />
+            )}
 
-          {visualTab === 'editorial-sheet' && (
-            <PalaceEditorialSheet
-              profileName={profile.fullName}
-              gender={profile.gender}
-              sheet={bundle.activeSheet}
-              temporal={bundle.temporal}
-              provenanceChips={bundle.allProvenanceChips}
-              showScholarlyXRay={showScholarlyXRay}
-              consensusMode={bundle.consensusMode}
-              hasSihuaFork={bundle.hasSihuaFork}
-              forkedStars={bundle.forkedStars}
-              activeSilo={profile.activeSilo}
-              targetYear={profile.targetYear}
-              selectedBranch={selectedBranch}
-              chartSha256={bundle.chartSha256}
-              showDualDiff={showDualDiff}
-              onToggleSilo={(silo) => updateProfile({ activeSilo: silo })}
-              onToggleDualDiff={() => setShowDualDiff((d) => !d)}
-              onChangeTargetYear={(yr) => updateProfile({ targetYear: yr })}
-              onSelectBranch={setSelectedBranch}
-            />
-          )}
-
-          {visualTab === 'bazi-liuyao' && (
-            <BaziLiuyaoPanel
-              bazi={bundle.bazi}
-              liuyao={bundle.liuyao}
-              castMode={customCoinLines ? 'coin-cast' : 'mai-hoa'}
-              showScholarlyXRay={showScholarlyXRay}
-              onCastMaiHoa={() => {
-                setCustomCoinLines(null);
-                setInquiryNowMs(Date.now());
-              }}
-              onCastThreeCoins={handleCastThreeCoins}
-            />
-          )}
-        </section>
+            {visualTab === 'bazi-liuyao' && (
+              <BaziLiuyaoPanel
+                bazi={bundle.bazi}
+                liuyao={bundle.liuyao}
+                castMode={customCoinLines ? 'coin-cast' : 'mai-hoa'}
+                showScholarlyXRay={showScholarlyXRay}
+                onCastMaiHoa={() => {
+                  setCustomCoinLines(null);
+                  setInquiryNowMs(Date.now());
+                }}
+                onCastThreeCoins={handleCastThreeCoins}
+              />
+            )}
+          </section>
+        )}
 
         {/* Archival Editorial Colophon Footer */}
         <footer
@@ -728,13 +731,31 @@ function AppShell() {
           }}
         >
           <div>
-            <strong>VẬN MỆNH</strong> — Đường vân của Thời gian &amp; Tọa độ · 100% riêng tư trên trình duyệt
-            (không lưu dữ liệu cá nhân lên máy chủ).
+            <strong>VẬN MỆNH</strong> — Miễn phí 100% · Dữ liệu chỉ lưu trên máy của bạn (không gửi lên máy
+            chủ).
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
             <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
-              {bundle.totalKbRulesLoaded} quy tắc cổ thư · {bundle.totalQuestionsLoaded} câu hỏi Định Bàn
+              {bundle.totalKbRulesLoaded} quy tắc cổ thư · {bundle.totalQuestionsLoaded} câu hỏi tìm giờ sinh
             </span>
+            <button
+              type="button"
+              data-testid="donate-trigger"
+              className="vm-btn vm-btn-sm"
+              onClick={() => setIsDonateModalOpen(true)}
+            >
+              <Heart size={14} strokeWidth={1.5} aria-hidden="true" />
+              <span>Ủng hộ dự án (Miễn phí)</span>
+            </button>
+            <button
+              type="button"
+              className="vm-btn vm-btn-sm"
+              aria-expanded={xRayOpen}
+              onClick={() => setXRayOpen(true)}
+            >
+              <BookOpenCheck size={14} strokeWidth={1.5} aria-hidden="true" />
+              <span>Kiểm chứng Học thuật &amp; Cổ thư gốc</span>
+            </button>
             <button
               type="button"
               className={`vm-btn vm-btn-sm ${showScholarlyXRay ? 'vm-btn-ink' : ''}`}
@@ -742,7 +763,7 @@ function AppShell() {
               onClick={() => setShowScholarlyXRay((v) => !v)}
             >
               <BookOpenCheck size={14} strokeWidth={1.5} aria-hidden="true" />
-              <span>{showScholarlyXRay ? 'Đang bật Chỉ số Nội tuyến' : 'Chỉ số Học thuật Nội tuyến'}</span>
+              <span>{showScholarlyXRay ? 'Đang bật ghi chú học thuật' : 'Hiển thị ghi chú học thuật'}</span>
             </button>
           </div>
         </footer>
@@ -761,6 +782,12 @@ function AppShell() {
         </Suspense>
       )}
 
+      <DonateSection
+        variant="modal"
+        open={isDonateModalOpen}
+        onClose={() => setIsDonateModalOpen(false)}
+      />
+
       <ScholarlyXRayDrawer
         open={xRayOpen}
         onClose={() => setXRayOpen(false)}
@@ -768,15 +795,19 @@ function AppShell() {
         rectification={rectificationVm}
       />
 
-      <SavedProfilesModal
-        isOpen={isSavedModalOpen}
-        savedProfiles={savedProfiles}
-        currentProfile={profile}
-        onSaveCurrent={() => setSavedProfiles(saveProfileToStorage(profile))}
-        onLoadProfile={(p) => setProfile(normalizeBirthProfile(p))}
-        onDeleteProfile={(id) => setSavedProfiles(deleteProfileFromStorage(id))}
-        onClose={() => setIsSavedModalOpen(false)}
-      />
+      {isSavedModalOpen && (
+        <Suspense fallback={null}>
+          <SavedProfilesModal
+            isOpen={isSavedModalOpen}
+            savedProfiles={savedProfiles}
+            currentProfile={profile}
+            onSaveCurrent={() => setSavedProfiles(saveProfileToStorage(profile))}
+            onLoadProfile={(p) => setProfile(normalizeBirthProfile(p))}
+            onDeleteProfile={(id) => setSavedProfiles(deleteProfileFromStorage(id))}
+            onClose={() => setIsSavedModalOpen(false)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

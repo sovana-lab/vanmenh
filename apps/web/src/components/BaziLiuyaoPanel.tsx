@@ -48,7 +48,7 @@ export function BaziLiuyaoPanel({
               Tứ Trụ Tử Bình · Nhật Chủ {bazi.dayMasterStemVi} ({bazi.dayMasterElement})
             </h3>
             <p className="vm-subtitle">
-              Định lượng vượng nhược Nhật chủ và điều tiết Hàn–Nhiệt–Táo–Thấp theo Cùng Thông Bảo Giám.
+              Xem độ mạnh yếu bản mệnh và cách cân bằng Ngũ Hành theo ngày giờ sinh.
             </p>
           </div>
           <span
@@ -81,7 +81,7 @@ export function BaziLiuyaoPanel({
               Thân Nhược (&le;44%)
             </span>
             <span className="mono" style={{ fontWeight: 600, color: 'var(--ink-deep)' }}>
-              Tỷ trọng Sinh Trợ Nhật Chủ: {scorePct}%
+              Độ mạnh của bản mệnh: {scorePct}%
             </span>
             <span className="mono" style={{ color: 'var(--ink-muted)' }}>
               Thân Vượng (&ge;52%)
@@ -208,7 +208,7 @@ export function BaziLiuyaoPanel({
           </div>
           {bazi.climateAuditNoteVi && (
             <div style={{ fontSize: '0.875rem', color: 'var(--ink-secondary)' }}>
-              <strong>Đối chiếu khí hậu nơi sinh:</strong> {bazi.climateAuditNoteVi}
+              <strong>Gợi ý theo khí hậu nơi sinh:</strong> {bazi.climateAuditNoteVi}
             </div>
           )}
         </div>
@@ -263,7 +263,7 @@ export function BaziLiuyaoPanel({
             >
               <Clock size={14} strokeWidth={1.5} color="var(--vermilion-ink)" aria-hidden="true" />
               <span>
-                <strong>Gieo quẻ hỏi việc theo thời khắc hiện tại</strong> (tách biệt giờ sinh) —{' '}
+                <strong>Gieo quẻ hỏi việc theo thời khắc hiện tại</strong> (không dùng giờ sinh) —{' '}
                 {liuyao.inquiryTimeLabelVi}
               </span>
             </p>
@@ -279,7 +279,7 @@ export function BaziLiuyaoPanel({
               }}
             >
               <Compass size={15} strokeWidth={1.5} aria-hidden="true" />
-              <span>Khởi Mai Hoa Thời Khắc</span>
+              <span>Lập quẻ theo giờ hiện tại</span>
             </button>
             <button
               type="button"

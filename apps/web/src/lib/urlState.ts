@@ -5,6 +5,17 @@ export type ActiveSiloMode = 'nam-phai' | 'toan-thu';
 export type JourneyStep = 1 | 2 | 3;
 export type InputCalendarType = 'solar' | 'lunar';
 
+export function formatCalendarModeVi(mode: string): string {
+  switch (mode) {
+    case 'CN_UTC8':
+      return 'Lịch UTC+8';
+    case 'VN_HISTORICAL':
+    case 'VN_UTC7':
+    default:
+      return 'Lịch Việt Nam';
+  }
+}
+
 export interface BirthProfileState {
   id: string;
   fullName: string;
@@ -44,10 +55,10 @@ export interface DemoPreset {
 export const DEMO_PRESETS: readonly DemoPreset[] = [
   {
     id: 'saigon-1968',
-    tag: 'VÍ DỤ 01 · MÚI GIỜ SÀI GÒN TRƯỚC 1975 (UTC+8)',
-    title: '1968 Sài Gòn · Giờ Đêm Mậu Thân',
+    tag: 'MẪU 01 · SÀI GÒN 1968',
+    title: 'Sài Gòn 1968',
     description:
-      'Sinh 01:15 sáng tại Sài Gòn (15/05/1968): Áp dụng đúng múi giờ lịch sử miền Nam UTC+8, hiệu chỉnh Giờ Mặt Trời Thật lùi 53 phút về 00:22 (Giờ Tý).',
+      'Sinh 01:15 sáng tại Sài Gòn (15/05/1968): tự động quy đổi theo múi giờ lịch sử miền Nam trước 1975.',
     profile: {
       id: 'saigon-1968',
       fullName: 'Nguyễn Minh Khôi (Sài Gòn 1968)',
@@ -78,10 +89,10 @@ export const DEMO_PRESETS: readonly DemoPreset[] = [
   },
   {
     id: 'hue-1985-leap',
-    tag: 'VÍ DỤ 02 · THÁNG NHUẬN LỊCH VIỆT NAM 1985',
-    title: '1985 Tháng 2 Nhuận VN · Sát Ranh Giờ Thìn',
+    tag: 'MẪU 02 · HUẾ 1985',
+    title: 'Huế 1985 (Tháng nhuận)',
     description:
-      'Sinh 06:58 sáng tại Huế (16/04/1985 — tức 27/02 Nhuận Ất Sửu lịch Việt Nam, khác lịch Bắc Kinh): Cảnh báo giờ sinh nằm sát ranh giới chuyển canh giờ.',
+      'Sinh 06:58 sáng tại Huế (16/04/1985 — tức 27/02 nhuận Âm lịch Việt Nam), giờ sinh gần ranh giới chuyển giờ.',
     profile: {
       id: 'hue-1985-leap',
       fullName: 'Trần Thanh Nhã (Huế 1985)',
@@ -112,10 +123,10 @@ export const DEMO_PRESETS: readonly DemoPreset[] = [
   },
   {
     id: 'hanoi-hcmc-1996',
-    tag: 'VÍ DỤ 03 · HƯỚNG LẬP NGHIỆP XA QUÊ (1.145 KM)',
-    title: '1996 Hà Nội → TP.HCM · Nam Tiến 1.145 km',
+    tag: 'MẪU 03 · HÀ NỘI → TP.HCM',
+    title: 'Hà Nội → TP.HCM 1996',
     description:
-      'Sinh 09:30 tại Quận Hoàn Kiếm (Hà Nội), vào lập nghiệp tại Quận 1 (TP.HCM): Tính khoảng cách và góc phương vị trắc địa chiếu vào cung Thiên Di.',
+      'Sinh 09:30 tại Hà Nội (12/10/1996), chuyển vào làm việc tại TP.HCM — giúp xem ảnh hưởng khi đi xa lập nghiệp.',
     profile: {
       id: 'hanoi-hcmc-1996',
       fullName: 'Lê Hoàng Bách (Hà Nội → TP.HCM)',
@@ -308,6 +319,7 @@ export function serializeProfileToUrl(
 export function parseProfileFromUrl(input: string): {
   profile: BirthProfileState;
   step: JourneyStep;
+  maskName: boolean;
 } | null {
   const paramString = extractUrlParamString(input);
   if (!paramString) return null;
@@ -352,13 +364,16 @@ export function parseProfileFromUrl(input: string): {
   const step: JourneyStep = stepRaw === 2 ? 2 : stepRaw === 3 ? 3 : 1;
   const fallbackYear = new Date().getFullYear();
 
+  const maskName = params.get('mask') === '1';
+
   return {
     step,
+    maskName,
     profile: {
       ...base,
       id: `url-${year}-${month}-${day}`,
       fullName:
-        params.get('name') ?? (params.get('mask') === '1' ? 'Ẩn danh' : 'Hồ Sơ Chia Sẻ'),
+        params.get('name') ?? (maskName ? 'Ẩn danh' : 'Hồ Sơ Chia Sẻ'),
       gender: params.get('g') === 'female' ? 'female' : 'male',
       year,
       month,

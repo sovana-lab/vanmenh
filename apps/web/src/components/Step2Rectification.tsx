@@ -47,32 +47,34 @@ export function Step2Rectification({
 
   const modeSubtitle =
     effectiveMode === 'UNKNOWN'
-      ? `Định bàn mù trên 12 lá số ứng viên của đúng ngày sinh bằng các dấu mốc đời sống khách quan (độ tuổi ${userAge} tuổi).`
+      ? `Tìm khung giờ sinh sát nhất trong 12 khung giờ của ngày này qua các mốc đời sống thực tế (độ tuổi ${userAge} tuổi).`
       : effectiveMode === 'TIME_WINDOW'
-        ? `Thu hẹp từ khoảng buổi đã chọn sang lá số đúng nhất dựa trên các mốc đời sống thực tế (độ tuổi ${userAge} tuổi).`
-        : `Kiểm chứng độ khớp của khung giờ đã nhập bằng các câu hỏi đời sống khách quan cho độ tuổi ${userAge} tuổi.`;
+        ? `Thu hẹp từ khoảng buổi bạn nhớ sang khung giờ sát nhất qua vài câu hỏi ngắn (độ tuổi ${userAge} tuổi).`
+        : `Kiểm tra xem giờ sinh bạn đã nhập có khớp với các mốc cuộc đời ở tuổi ${userAge} hay không.`;
 
   const isSealLocked =
     rectification.status === 'LOCKED' || rectification.status === 'HOSPITAL_VERIFIED';
 
   return (
     <div className="vm-grid-2col">
-      {/* Left Column: Objective Question Card */}
+      {/* Left Column: Question Card */}
       <section className="vm-card" aria-labelledby="step2-question-heading">
         <div className="vm-card-header">
           <div>
             <h2 id="step2-question-heading" className="vm-section-title">
               <span className="vm-section-index">02 · </span>
               {effectiveMode === 'UNKNOWN'
-                ? 'Định Bàn Mù 12 Lá Số Bằng Mỏ Neo Khách Quan'
+                ? 'Tìm Lại Giờ Sinh Qua Các Mốc Cuộc Đời'
                 : effectiveMode === 'TIME_WINDOW'
-                  ? 'Thu Hẹp Khoảng Buổi Sinh Bằng Mỏ Neo Khách Quan'
-                  : 'Kiểm Chứng Giờ Sinh Bằng Mỏ Neo Khách Quan'}
+                  ? 'Chọn Khung Giờ Đúng Trong Buổi Sinh'
+                  : 'Kiểm Tra Lại Giờ Sinh Đã Nhập'}
             </h2>
             <p className="vm-subtitle">{modeSubtitle}</p>
           </div>
           <span className="vm-badge">
-            Câu {Math.min(rectification.askedCount + 1, rectification.maxQuestions)} / {rectification.maxQuestions}
+            {rectification.status === 'IN_PROGRESS'
+              ? `Câu ${Math.min(rectification.askedCount + 1, rectification.maxQuestions)} / ${rectification.maxQuestions}`
+              : `Đã xong ${rectification.answeredHistory.length} / ${rectification.maxQuestions} câu`}
           </span>
         </div>
 
@@ -111,22 +113,21 @@ export function Step2Rectification({
                 transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
               >
                 <Stamp size={14} strokeWidth={1.5} aria-hidden="true" />
-                <span>ẤN CHU SA · ĐÃ KHÓA</span>
+                <span>ĐÃ CHỐT GIỜ SINH</span>
               </m.div>
             </div>
             <p style={{ margin: '0.45rem 0 0.75rem', fontSize: '0.875rem', color: 'var(--ink-secondary)' }}>
-              Độ tin cậy hậu nghiệm đạt <strong>{rectification.topProbabilityPct.toFixed(1)}%</strong> (&ge; 80%)
-              với mức tách biệt ứng viên thứ nhì <strong>{rectification.top1ToTop2Ratio.toFixed(1)}×</strong> (&ge;
-              3.0×).
+              Độ phù hợp đạt <strong>{rectification.topProbabilityPct.toFixed(1)}%</strong> — cao hơn rõ rệt (gấp{' '}
+              <strong>{rectification.top1ToTop2Ratio.toFixed(1)} lần</strong>) so với các khung giờ còn lại.
             </p>
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
               <button type="button" className="vm-btn vm-btn-primary" onClick={onProceedStep3}>
-                <span>Mở Hồ Sơ Luận Giải Đa Hệ (Bước 3)</span>
+                <span>Xem lá số &amp; luận giải ngay</span>
                 <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
               </button>
               <button type="button" className="vm-btn vm-btn-sm" onClick={onResetRectification}>
                 <RotateCcw size={14} strokeWidth={1.5} aria-hidden="true" />
-                <span>Bắt mạch lại từ đầu</span>
+                <span>Trả lời lại từ đầu</span>
               </button>
             </div>
           </div>
@@ -155,7 +156,7 @@ export function Step2Rectification({
               >
                 <Check size={16} strokeWidth={1.5} aria-hidden="true" style={{ flexShrink: 0 }} />
                 <span>
-                  ĐÃ XÁC NHẬN GIỜ CHỨNG SINH BỆNH VIỆN: GIỜ {BRANCHES_VI[rectification.topBranchIndex]?.toUpperCase()}
+                  ĐÃ XÁC NHẬN GIỜ SINH: GIỜ {BRANCHES_VI[rectification.topBranchIndex]?.toUpperCase()}
                 </span>
               </div>
               <m.div
@@ -165,20 +166,20 @@ export function Step2Rectification({
                 transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
               >
                 <Stamp size={14} strokeWidth={1.5} aria-hidden="true" />
-                <span>ẤN CHU SA · ĐÃ KHÓA</span>
+                <span>ĐÃ CHỐT GIỜ SINH</span>
               </m.div>
             </div>
             <p style={{ margin: '0.45rem 0 0.75rem', fontSize: '0.875rem', color: 'var(--ink-secondary)' }}>
-              Bỏ qua bước hỏi đáp do giờ sinh đã được ghi nhận chính xác kèm hiệu chuẩn Giờ Mặt Trời Thật.
+              Giữ nguyên giờ sinh bạn đã nhập (đã quy đổi theo giờ Mặt Trời tại nơi sinh).
             </p>
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
               <button type="button" className="vm-btn vm-btn-primary" onClick={onProceedStep3}>
-                <span>Tiếp tục sang Luận Giải Đa Hệ (Bước 3)</span>
+                <span>Xem lá số &amp; luận giải ngay</span>
                 <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
               </button>
               <button type="button" className="vm-btn vm-btn-sm" onClick={onResetRectification}>
                 <RotateCcw size={14} strokeWidth={1.5} aria-hidden="true" />
-                <span>Thử kiểm chứng bằng câu hỏi Định Bàn</span>
+                <span>Thử kiểm tra lại bằng câu hỏi</span>
               </button>
             </div>
           </div>
@@ -197,20 +198,20 @@ export function Step2Rectification({
               }}
             >
               <Scale size={16} strokeWidth={1.5} aria-hidden="true" style={{ flexShrink: 0 }} />
-              <span>CHẾ ĐỘ ĐIỂM CHUNG VỮNG CHẮC (KẾT LUẬN ĐỒNG THUẬN)</span>
+              <span>TỔNG HỢP NHỮNG ĐIỂM CHUNG CHẮC CHẮN</span>
             </div>
             <p style={{ margin: '0.4rem 0 0.75rem', fontSize: '0.875rem', color: 'var(--ink-secondary)' }}>
               {rectification.invariantSummaryVi ??
-                'Sau các câu hỏi kiểm chứng, hệ thống tự động giữ lại những luận giải đồng thời đúng trên mọi khung giờ còn khả dĩ cùng 3 trụ Năm–Tháng–Ngày cố định.'}
+                'Dù còn vài khung giờ có thể đúng, những nhận định dưới đây đều đúng chung trên tất cả các khung giờ đó.'}
             </p>
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
               <button type="button" className="vm-btn vm-btn-primary" onClick={onProceedStep3}>
-                <span>Xem Luận Giải Điểm Chung Vững Chắc</span>
+                <span>Xem phần luận giải chung</span>
                 <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
               </button>
               <button type="button" className="vm-btn vm-btn-sm" onClick={onResetRectification}>
                 <RotateCcw size={14} strokeWidth={1.5} aria-hidden="true" />
-                <span>Thực hiện lại Bắt Mạch</span>
+                <span>Trả lời lại từ đầu</span>
               </button>
             </div>
           </div>
@@ -276,8 +277,9 @@ export function Step2Rectification({
           </div>
         )}
 
-        {/* Quick Skip (EXACT_TIME only) & Reset Action */}
-        {(effectiveMode === 'EXACT_TIME' || rectification.answeredHistory.length > 0) && (
+        {/* Quick Skip (EXACT_TIME only) & Reset Action (only while IN_PROGRESS; completed callouts already expose reset) */}
+        {(effectiveMode === 'EXACT_TIME' ||
+          (rectification.status === 'IN_PROGRESS' && rectification.answeredHistory.length > 0)) && (
           <div
             style={{
               marginTop: '1rem',
@@ -292,11 +294,11 @@ export function Step2Rectification({
           >
             {effectiveMode === 'EXACT_TIME' && (
               <button type="button" className="vm-btn vm-btn-sm" onClick={onConfirmHospitalHour}>
-                Bỏ qua nếu đã chắc chắn giờ sinh bệnh viện (Giờ {BRANCHES_VI[birthInputBranch]})
+                Bỏ qua, tôi đã chắc chắn giờ sinh (Giờ {BRANCHES_VI[birthInputBranch]})
               </button>
             )}
 
-            {rectification.answeredHistory.length > 0 && (
+            {rectification.status === 'IN_PROGRESS' && rectification.answeredHistory.length > 0 && (
               <button type="button" className="vm-btn vm-btn-sm" onClick={onResetRectification}>
                 <RotateCcw size={14} strokeWidth={1.5} aria-hidden="true" />
                 <span>Đặt lại câu trả lời ({rectification.answeredHistory.length})</span>
@@ -308,7 +310,7 @@ export function Step2Rectification({
         {/* Answered History Log */}
         {rectification.answeredHistory.length > 0 && (
           <div style={{ marginTop: '0.9rem', fontSize: '0.875rem', color: 'var(--ink-muted)' }}>
-            <strong>Dấu vết câu trả lời thực chứng:</strong>
+            <strong>Các câu bạn đã trả lời:</strong>
             <ul style={{ margin: '0.4rem 0 0', paddingLeft: '1.15rem' }}>
               {rectification.answeredHistory.map((h) => (
                 <li key={h.questionId} style={{ marginBottom: '0.25rem' }}>
@@ -333,13 +335,13 @@ export function Step2Rectification({
           <div>
             <h2 id="step2-bayes-heading" className="vm-section-title">
               <span className="vm-section-index">03 · </span>
-              Độ Tin Cậy Dẫn Đầu:{' '}
+              Khả năng đúng cao nhất:{' '}
               <span className="mono" style={{ color: 'var(--vermilion-ink)' }}>
                 {rectification.topProbabilityPct.toFixed(1)}%
               </span>
             </h2>
             <p className="vm-subtitle">
-              Ngưỡng chốt lá số: độ tin cậy &ge; 80.0% và tách biệt ứng viên kế tiếp &ge; 3.0 lần
+              Hệ thống tự chốt khi một khung giờ đạt &ge; 80.0% và vượt trội so với các khung giờ khác.
             </p>
           </div>
           {isSealLocked ? (
@@ -350,12 +352,12 @@ export function Step2Rectification({
               transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
             >
               <Stamp size={14} strokeWidth={1.5} aria-hidden="true" />
-              <span>HỘI TỤ {entropyReductionPct.toFixed(0)}%</span>
+              <span>ĐÃ RÕ {entropyReductionPct.toFixed(0)}%</span>
             </m.div>
           ) : (
             <span className="vm-badge vm-badge-vermilion">
               <Scale size={14} strokeWidth={1.5} aria-hidden="true" />
-              <span>HỘI TỤ {entropyReductionPct.toFixed(0)}%</span>
+              <span>ĐÃ RÕ {entropyReductionPct.toFixed(0)}%</span>
             </span>
           )}
         </div>
@@ -424,7 +426,7 @@ export function Step2Rectification({
                     padding: '0.35rem 0.65rem',
                     fontSize: '0.75rem',
                   }}
-                  title={`Chốt thủ công Giờ ${cand.branchVi}`}
+                  title={`Chọn trực tiếp Giờ ${cand.branchVi}`}
                   onClick={() => onManualLockBranch(cand.branchIndex)}
                 >
                   Chọn

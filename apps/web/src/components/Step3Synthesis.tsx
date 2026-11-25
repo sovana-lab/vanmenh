@@ -17,6 +17,7 @@ import type {
   WebProvenanceChip,
   WebRectificationViewModel,
 } from '../types/viewModels';
+import { DonateSection } from './DonateSection';
 import { ExecutiveSummaryCard } from './ExecutiveSummaryCard';
 import { MonthlyTransitTimeline } from './MonthlyTransitTimeline';
 import { ScholarlyXRayDrawer } from './ScholarlyXRayDrawer';
@@ -158,7 +159,7 @@ export function Step3Synthesis({
                   onClick={() => toggleChip(item.nodeId)}
                 >
                   <Scale size={14} strokeWidth={1.5} aria-hidden="true" />
-                  <span>Ghi nhận lưỡng thuyết Nam/Bắc Phái</span>
+                  <span>Nam Phái &amp; Bắc Phái có góc nhìn khác</span>
                 </button>
               )}
             </div>
@@ -204,7 +205,7 @@ export function Step3Synthesis({
                     )}
                     {item.rarityPct !== undefined && (
                       <div>
-                        <strong style={{ color: 'var(--ink-deep)' }}>Độ hiếm thực nghiệm:</strong>{' '}
+                        <strong style={{ color: 'var(--ink-deep)' }}>Tỷ lệ gặp trên thực tế:</strong>{' '}
                         <span className="mono">{item.rarityPct.toFixed(2)}%</span> trên 100.000 lá số
                       </div>
                     )}
@@ -241,6 +242,15 @@ export function Step3Synthesis({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      {rectification?.status === 'INVARIANT_INTERSECTION' && (
+        <div className="vm-callout vm-callout-gold" role="status">
+          <strong>Đang hiển thị các điểm chung chắc chắn (giờ sinh chưa chốt cố định):</strong> Bản
+          đồ 12 cung bên dưới tạm lấy một khung giờ đại diện để minh họa, còn phần luận giải chi
+          tiết đã được lọc chỉ giữ lại những nhận định đúng chung trên các khung giờ sinh khả dĩ của
+          bạn.
+        </div>
+      )}
+
       {/* 1. 60-Second Plain-Vietnamese Executive Summary */}
       {profile && bundle && <ExecutiveSummaryCard profile={profile} bundle={bundle} />}
 
@@ -260,11 +270,22 @@ export function Step3Synthesis({
         >
           <div>
             <h2 id="step3-synthesis-heading" className="vm-section-title">
-              Luận Giải Chi Tiết Theo 7 Trục Đời Sống
+              Luận Giải Chi Tiết Từng Khía Cạnh
             </h2>
             <p className="vm-subtitle">
-              Tổng hợp <strong>{effectiveTotalRules} quy tắc</strong> Tử Vi, Tứ Trụ Bát Tự và Chu Dịch với ngôn ngữ
-              đời thường, đi kèm đối chiếu cổ thư khi cần kiểm chứng sâu.
+              {rectification?.status === 'INVARIANT_INTERSECTION' ? (
+                <>
+                  Tổng hợp{' '}
+                  <strong>{bundle?.allProvenanceChips.length ?? effectiveTotalRules} nhận định chung</strong>{' '}
+                  từ Tử Vi, Bát Tự và Chu Dịch đúng trên mọi khung giờ còn phù hợp; có thể bấm từng
+                  mục để xem thêm nguồn tham khảo.
+                </>
+              ) : (
+                <>
+                  Tổng hợp <strong>{effectiveTotalRules} nhận định</strong> từ Tử Vi, Bát Tự và Chu
+                  Dịch bằng ngôn ngữ dễ hiểu; có thể bấm từng mục để xem thêm nguồn tham khảo.
+                </>
+              )}
             </p>
           </div>
 
@@ -283,25 +304,18 @@ export function Step3Synthesis({
                   <Copy size={16} strokeWidth={1.5} aria-hidden="true" />
                 )}
                 <span>
-                  {copiedToast ? 'Đã sao chép Bản ghi!' : 'Sao chép Bản ghi (.TXT)'}
+                  {copiedToast ? 'Đã chép nội dung!' : 'Sao chép toàn bộ (.TXT)'}
                 </span>
               </button>
             )}
             {onOpenExportPoster && (
               <button type="button" className="vm-btn vm-btn-primary" onClick={onOpenExportPoster}>
                 <FileImage size={16} strokeWidth={1.5} aria-hidden="true" />
-                <span>Xuất Ảnh Lá Số (PNG / SVG)</span>
+                <span>Lưu ảnh lá số (.PNG / .SVG)</span>
               </button>
             )}
           </div>
         </div>
-
-        {rectification?.status === 'INVARIANT_INTERSECTION' && (
-          <div className="vm-callout vm-callout-gold" style={{ marginTop: '1rem' }}>
-            <strong>Chế độ Giao Thoa Bất Biến đang bật:</strong> Hệ thống đã tự động lọc ưu tiên các kết luận bền vững
-            qua các giờ ứng viên cùng 3 trụ Năm–Tháng–Ngày Bát Tự không đổi.
-          </div>
-        )}
 
         {showScholarlyXRay && effectiveChartSha && (
           <div
@@ -354,7 +368,7 @@ export function Step3Synthesis({
               >
                 <Scale size={15} strokeWidth={1.5} aria-hidden="true" />
                 <span>
-                  Ghi nhận lưỡng thuyết ({conf.kind === 'CROSS_SILO' ? 'Đối chiếu Nam/Bắc Phái' : 'Đối trọng nội tại'})
+                  Góc nhìn khác nhau giữa các phái ({conf.kind === 'CROSS_SILO' ? 'Nam / Bắc Phái' : 'Nội tại'})
                 </span>
               </div>
               <div style={{ marginTop: '0.25rem', color: 'var(--ink-secondary)', fontSize: '0.9375rem' }}>
@@ -366,6 +380,9 @@ export function Step3Synthesis({
           <div>{sec.items.map((item, idx) => renderChipBlock(item, idx))}</div>
         </section>
       ))}
+
+      {/* 5. Non-Intrusive Post-Reading VietQR Donate Moment */}
+      <DonateSection variant="inline" />
 
       {/* Internal fallback Scholarly X-Ray Drawer if caller did not supply onOpenXRay */}
       {bundle && !onOpenXRay && (

@@ -54,7 +54,15 @@ export function LocationAutocomplete({
   }
 
   return (
-    <div className="vm-field vm-autocomplete" ref={containerRef}>
+    <div
+      className="vm-field vm-autocomplete"
+      ref={containerRef}
+      onBlur={(e) => {
+        if (!e.relatedTarget || !e.currentTarget.contains(e.relatedTarget as Node)) {
+          setIsOpen(false);
+        }
+      }}
+    >
       <label className="vm-label" htmlFor={inputId}>
         <span>{label}</span>
         {helperTag && <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>{helperTag}</span>}
@@ -82,11 +90,14 @@ export function LocationAutocomplete({
             onChange(next);
           }
         }}
-        onBlur={() => {
+        onBlur={(e) => {
           if (allowEmpty && inputValue.trim() === '') {
             onChange('');
           } else if (tryResolveLocation(inputValue)) {
             onChange(inputValue.trim());
+          }
+          if (!e.relatedTarget || !containerRef.current?.contains(e.relatedTarget as Node)) {
+            setIsOpen(false);
           }
         }}
         onKeyDown={(e) => {
@@ -125,13 +136,13 @@ export function LocationAutocomplete({
         >
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
             <Check size={14} strokeWidth={1.5} aria-hidden="true" />
-            <span>
-              {resolved.canonicalName} ({resolved.lat.toFixed(4)}°N, {resolved.lon.toFixed(4)}°E)
+            <span title={`${resolved.lat.toFixed(4)}°N, ${resolved.lon.toFixed(4)}°E`}>
+              {resolved.canonicalName}
             </span>
           </span>
           {resolved.post2025Name && (
             <span className="vm-badge" style={{ fontSize: '0.75rem', padding: '0.1rem 0.45rem' }}>
-              2025: {resolved.post2025Name}
+              Tên mới: {resolved.post2025Name}
             </span>
           )}
           {resolved.wideLongitudeWarning && (
@@ -140,13 +151,13 @@ export function LocationAutocomplete({
               style={{ fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
             >
               <AlertTriangle size={14} strokeWidth={1.5} aria-hidden="true" />
-              <span>Tỉnh sáp nhập rộng {resolved.lonSpanDeg.toFixed(1)}° kinh tuyến — nên chọn Quận/Huyện</span>
+              <span>Khu vực khá rộng — bạn nên chọn rõ Quận/Huyện để tính giờ chuẩn hơn</span>
             </span>
           )}
         </div>
       ) : inputValue.trim() !== '' ? (
         <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--vermilion-ink)' }}>
-          Đang tìm địa danh khớp gần nhất — hãy chọn một mục trong danh sách gợi ý
+          Chưa khớp chính xác — hãy chọn một địa danh trong danh sách gợi ý
         </div>
       ) : null}
 

@@ -68,12 +68,56 @@ const CHI_LEAK_REGEX =
   /(?<![\p{L}\p{N}_])(Tý|Sửu|Dần|Mão|Thìn|Tỵ|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi|Dương chi|Âm chi)(?![\p{L}\p{N}_])/u;
 
 const FORBIDDEN_DEFAULT_JARGON = [
-  'SHA-256',
-  'Stratum',
-  'Axiom Silo',
-  'Church-Rosser',
-  'Millibits',
+  'sha-256',
+  'stratum',
+  'axiom silo',
+  'church-rosser',
+  'millibits',
+  'xuất ảnh retina',
+  'retina 2x',
+  'de440s',
+  'wgs-84',
+  'vincenty',
+  'định bàn mù',
+  'mỏ neo khách quan',
+  'qđ 121-cp',
+  'giao thoa bất biến',
+  '#hash',
 ];
+
+async function assertNoForbiddenDefaultJargon(page, label) {
+  const defaultText = await page.evaluate(() => {
+    const header = document.querySelector('header.vm-header')?.textContent ?? '';
+    const main = document.querySelector('main#top')?.textContent ?? '';
+    return `${header}\n${main}`.toLowerCase();
+  });
+  for (const term of FORBIDDEN_DEFAULT_JARGON) {
+    assert.equal(
+      defaultText.includes(term),
+      false,
+      `${label}: default reader view leaked forbidden jargon '${term}'`,
+    );
+  }
+}
+
+async function assertVietQrVisible(container, label) {
+  const img = container.locator('img[src*="vietqr"]').first();
+  await img.waitFor({ state: 'visible' });
+  const imgInfo = await img.evaluate((el) => ({
+    complete: el.complete,
+    naturalWidth: el.naturalWidth,
+    naturalHeight: el.naturalHeight,
+  }));
+  assert.equal(imgInfo.complete, true, `${label}: VietQR image not complete`);
+  assert.ok(imgInfo.naturalWidth > 0, `${label}: VietQR naturalWidth is 0`);
+  const txt = (await container.textContent()) ?? '';
+  assert.ok(txt.includes('MB Bank'), `${label}: missing MB Bank`);
+  assert.ok(txt.includes('NGUYEN THANH THE'), `${label}: missing NGUYEN THANH THE`);
+  assert.ok(txt.includes('0834310806'), `${label}: missing 0834310806`);
+  const copyBtn = container.getByRole('button', { name: /Sao chép số tài khoản/i });
+  const box = await copyBtn.boundingBox();
+  assert.ok(box && box.width >= 43.5 && box.height >= 43.5, `${label}: copy button < 44x44px`);
+}
 
 function killProcessTree(proc) {
   if (!proc || proc.pid === undefined || proc.exitCode !== null) return;
@@ -250,10 +294,9 @@ async function assertStateLayoutAndAxe(page, label, { checkTouchTargets = true }
     const undersized = [];
     if (shouldCheckTargets) {
       const controls = document.querySelectorAll(
-        'button, input, select, [role="tab"], a[href]',
+        'button, input, select, [role="tab"], [role="button"], a[href], svg a, svg button',
       );
       for (const el of controls) {
-        if (el.closest('svg')) continue;
         const style = window.getComputedStyle(el);
         if (style.display === 'none' || style.visibility === 'hidden') continue;
         // Skip native checkboxes/inputs that use a >= 44px enclosing <label>
@@ -329,8 +372,23 @@ async function runDesktopSuite(browser, tmpDir) {
 
   try {
     await page.goto(BASE_URL, { waitUntil: 'networkidle' });
-    await page.locator('svg[viewBox="0 0 640 640"]').waitFor({ state: 'visible' });
+    await page.locator('#step1-form-heading').waitFor({ state: 'visible' });
     await waitForLoadedFonts(page);
+    const desktopFormBox = await page.locator('#step1-form-heading').boundingBox();
+    assert.ok(
+      desktopFormBox && desktopFormBox.y < 812,
+      `Desktop Step 1 birth form must start above the fold (<812), got y=${desktopFormBox?.y}`,
+    );
+    const desktopPrimaryCtaBox = await page
+      .getByRole('button', { name: /Xem lá số & luận giải ngay/ })
+      .boundingBox();
+    assert.ok(
+      desktopPrimaryCtaBox && desktopPrimaryCtaBox.y + desktopPrimaryCtaBox.height < 900,
+      `Desktop Step 1 primary CTA bottom must be < 900, got ${
+        desktopPrimaryCtaBox ? desktopPrimaryCtaBox.y + desktopPrimaryCtaBox.height : 'null'
+      }`,
+    );
+    await assertNoForbiddenDefaultJargon(page, 'desktop:step1');
     await assertStateLayoutAndAxe(page, 'desktop:step1-initial');
 
     // 1) Solar invalid date rejection (30/02/2024) + Lunar input (27/02/1985 leap -> 16/04/1985)
@@ -341,7 +399,7 @@ async function runDesktopSuite(browser, tmpDir) {
     await dateErr.waitFor({ state: 'visible' });
     assert.match(await dateErr.textContent(), /30\/2\/2024/);
 
-    await page.getByRole('button', { name: 'Nhập Âm Lịch' }).click();
+    await page.getByRole('button', { name: 'Âm lịch', exact: true }).click();
     await fillInput(page, '#vm-year', '1985');
     await fillInput(page, '#vm-month', '2');
     await fillInput(page, '#vm-day', '27');
@@ -367,14 +425,15 @@ async function runDesktopSuite(browser, tmpDir) {
     // 2) Unknown birth hour -> Step 2 blind rectification (0 Địa Chi leaks, 0 SHANNON/bits, hospital skip absent)
     await page.getByRole('button', { name: 'Hoàn toàn không nhớ giờ sinh' }).click();
     assert.equal(await page.locator('#vm-hour').count(), 0);
-    await page.getByRole('button', { name: /Tiếp tục Bước 2: Định Bàn Mù 12 Lá Số/ }).click();
+    await page.getByRole('button', { name: /Tìm giờ sinh phù hợp/ }).click();
 
     await page
       .locator('#step2-question-heading')
-      .getByText('Định Bàn Mù 12 Lá Số Bằng Mỏ Neo Khách Quan')
+      .getByText('Tìm Lại Giờ Sinh Qua Các Mốc Cuộc Đời')
       .waitFor({ state: 'visible' });
+    await assertNoForbiddenDefaultJargon(page, 'desktop:step2');
     assert.equal(
-      await page.getByRole('button', { name: /giờ sinh bệnh viện/i }).count(),
+      await page.getByRole('button', { name: /đã chắc chắn giờ sinh/i }).count(),
       0,
       'Hospital skip button must be hidden in UNKNOWN mode',
     );
@@ -428,14 +487,14 @@ async function runDesktopSuite(browser, tmpDir) {
     }
     const sealStamp = questionSection.locator('.vm-seal-stamp');
     await sealStamp.waitFor({ state: 'visible' });
-    assert.match((await sealStamp.textContent()) ?? '', /ẤN CHU SA · ĐÃ KHÓA/);
+    assert.match((await sealStamp.textContent()) ?? '', /ĐÃ CHỐT GIỜ SINH/);
 
-    await page.getByRole('button', { name: /Mở Hồ Sơ Luận Giải Đa Hệ \(Bước 3\)/ }).click();
+    await page.getByRole('button', { name: /Xem lá số & luận giải ngay/ }).click();
     await page.locator('section.vm-exec-summary').waitFor({ state: 'visible' });
 
     // 3) Return to Step 1 -> Mệnh Vô Chính Diệu (09/03/1992 10:00) -> 12 Palaces Tam Phương Tứ Chính
-    await page.locator('nav.vm-stepper button', { hasText: 'Tọa Độ & Giờ Thật' }).click();
-    await page.getByRole('button', { name: 'Nhập Dương Lịch' }).click();
+    await page.locator('nav.vm-stepper button', { hasText: 'Ngày sinh' }).click();
+    await page.getByRole('button', { name: 'Dương lịch', exact: true }).click();
     await page.getByRole('button', { name: 'Giờ chính xác' }).click();
     await fillInput(page, '#vm-year', '1992');
     await fillInput(page, '#vm-month', '3');
@@ -443,10 +502,32 @@ async function runDesktopSuite(browser, tmpDir) {
     await fillInput(page, '#vm-hour', '10');
     await fillInput(page, '#vm-minute', '0');
 
-    await page.getByRole('button', { name: /Đã chắc giờ sinh bệnh viện — Xem Luận Giải ngay/ }).click();
+    await page.getByRole('button', { name: /Xem lá số & luận giải ngay/ }).click();
     await page.locator('section.vm-exec-summary').waitFor({ state: 'visible' });
+    const topoSvg = page.locator('svg[viewBox="0 0 640 640"]');
+    await topoSvg.waitFor({ state: 'visible' });
+    const topoNodes = topoSvg.locator('[role="button"]');
+    assert.equal(await topoNodes.count(), 12, 'Expected 12 interactive SVG palace nodes');
+    for (let idx = 0; idx < 12; idx++) {
+      const node = topoNodes.nth(idx);
+      const box = await node.boundingBox();
+      assert.ok(
+        box && box.width >= 44 && box.height >= 44,
+        `SVG palace node #${idx} must be >= 44x44px, got ${box?.width}x${box?.height}`,
+      );
+      const label = (await node.getAttribute('aria-label')) ?? '';
+      await node.click();
+      const summaryText = (await page.locator('svg[viewBox="0 0 640 640"]').locator('..').locator('..').textContent()) ?? '';
+      const branchMatch = /tại\s+(.+)$/.exec(label);
+      if (branchMatch) {
+        assert.ok(
+          summaryText.includes(`(${branchMatch[1]})`) || summaryText.includes(branchMatch[1]),
+          `Expected Topographic summary strip to select '${label}', got '${summaryText}'`,
+        );
+      }
+    }
 
-    await page.getByRole('tab', { name: 'Bản Đồ 12 Cung Truyền Thống' }).click();
+    await page.getByRole('tab', { name: 'Lá số 12 cung' }).click();
     const palaceCells = page.locator('.laso-palace[role="button"]');
     assert.equal(await palaceCells.count(), 12, 'Expected 12 interactive palace cells');
 
@@ -521,7 +602,7 @@ async function runDesktopSuite(browser, tmpDir) {
 
     // 4) ExecutiveSummaryCard, MonthlyTransitTimeline, clean default Step 3 & ScholarlyXRayDrawer
     const execText = (await page.locator('section.vm-exec-summary').textContent()) ?? '';
-    assert.ok(execText.includes('BẢN ĐÚC KẾT ĐỜI THƯỜNG · ĐỌC TRONG 60 GIÂY'));
+    assert.ok(execText.includes('TÓM TẮT NHANH · ĐỌC TRONG 1 PHÚT'));
 
     const timeline = page.locator('section[aria-labelledby="monthly-transit-heading"]');
     const monthTabs = timeline.locator('[role="tab"]');
@@ -531,19 +612,23 @@ async function runDesktopSuite(browser, tmpDir) {
     await timeline.getByRole('button', { name: 'Tháng Âm lịch kế tiếp' }).click();
     assert.equal(await monthTabs.nth(7).getAttribute('aria-selected'), 'true'); // Tháng 8
 
-    // Check default reader view has 0 CS jargon outside opt-in X-Ray
-    const mainText = (await page.locator('main#top').textContent()) ?? '';
-    for (const term of FORBIDDEN_DEFAULT_JARGON) {
-      assert.equal(
-        mainText.includes(term),
-        false,
-        `Default Step 3 reader view leaked technical jargon '${term}'`,
-      );
-    }
+    // Check default reader view has 0 forbidden jargon outside opt-in X-Ray
+    await assertNoForbiddenDefaultJargon(page, 'desktop:step3');
+
+    // Verify post-reading inline VietQR DonateSection & footer donate-trigger modal
+    await assertVietQrVisible(page.locator('section.vm-donate-card'), 'desktop:step3-inline-donate');
+    await page.getByTestId('donate-trigger').click();
+    const donateModal = page.locator('[role="dialog"][aria-labelledby="donate-section-heading"]');
+    await donateModal.waitFor({ state: 'visible' });
+    await assertVietQrVisible(donateModal, 'desktop:footer-donate-modal');
+    await assertStateLayoutAndAxe(page, 'desktop:donate-modal');
+    await donateModal.getByRole('button', { name: 'Đóng cửa sổ ủng hộ' }).click();
+    await donateModal.waitFor({ state: 'detached' });
 
     await page
-      .locator('header.vm-header')
+      .locator('main#top')
       .getByRole('button', { name: 'Kiểm chứng Học thuật & Cổ thư gốc' })
+      .first()
       .click();
     const xrayDrawer = page.locator('aside.vm-xray-drawer[role="dialog"]');
     await xrayDrawer.waitFor({ state: 'visible' });
@@ -558,7 +643,7 @@ async function runDesktopSuite(browser, tmpDir) {
     await xrayDrawer.waitFor({ state: 'detached' });
 
     // 5) Real-time Divination ("thời khắc hiện tại" decoupled from birth time + 6 tbody rows)
-    await page.getByRole('tab', { name: 'Tứ Trụ Bát Tự & Lục Hào' }).click();
+    await page.getByRole('tab', { name: 'Bát Tự & Gieo quẻ' }).click();
     await page.getByRole('button', { name: 'Gieo 3 Đồng Xu (Lục Hào)' }).click();
     const liuyaoTable = page.locator('[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]');
     await liuyaoTable.waitFor({ state: 'visible' });
@@ -572,11 +657,11 @@ async function runDesktopSuite(browser, tmpDir) {
     await assertStateLayoutAndAxe(page, 'desktop:step3-bazi-liuyao');
 
     // 6) #hash Privacy Sharing (maskName=true)
-    await page.getByRole('button', { name: 'Chia sẻ URL' }).click();
+    await page.getByRole('button', { name: 'Chia sẻ' }).first().click();
     const sharePopover = page.locator('#vm-share-popover[role="dialog"]');
     await sharePopover.waitFor({ state: 'visible' });
     await sharePopover.getByLabel('Ẩn họ tên thật khi chia sẻ').check();
-    await sharePopover.getByRole('button', { name: 'Sao chép liên kết #hash' }).click();
+    await sharePopover.getByRole('button', { name: 'Sao chép link chia sẻ' }).click();
 
     const sharedUrl = await page.evaluate(() => window.location.href);
     const clipboardText = await page.evaluate(() => navigator.clipboard.readText());
@@ -600,13 +685,24 @@ async function runDesktopSuite(browser, tmpDir) {
     await sharedPage.close();
 
     // 7) Offline 3200x2400 PNG Poster Export (Traditional 12-Palace + Topographic + Privacy Mask)
-    await page.getByRole('button', { name: 'Xuất Ảnh Retina' }).click();
+    await page.getByRole('button', { name: 'Lưu ảnh' }).first().click();
     const posterDialog = page.locator('[role="dialog"][aria-labelledby="poster-modal-title"]');
     await posterDialog.waitFor({ state: 'visible' });
     await page.waitForFunction(() => {
       const styleEl = document.querySelector('svg[viewBox="0 0 1600 1200"] defs style');
       return Boolean(styleEl && styleEl.textContent && styleEl.textContent.includes('data:font/woff2;base64,'));
     });
+    const posterPreviewFit = await posterDialog.locator('.vm-poster-preview').evaluate((wrap) => {
+      const svg = wrap.querySelector('svg');
+      if (!svg) return null;
+      const wr = wrap.getBoundingClientRect();
+      const sr = svg.getBoundingClientRect();
+      return { parentW: wr.width, svgW: sr.width };
+    });
+    assert.ok(
+      posterPreviewFit && posterPreviewFit.svgW <= posterPreviewFit.parentW + 1,
+      `Poster preview SVG must scale cleanly inside modal, got ${JSON.stringify(posterPreviewFit)}`,
+    );
     await assertStateLayoutAndAxe(page, 'desktop:retina-poster-modal');
 
     // Toggle identity mask and verify SVG updates cleanly
@@ -623,12 +719,12 @@ async function runDesktopSuite(browser, tmpDir) {
     await posterDialog.getByRole('button', { name: 'Bản Đồ Địa Hình & Tứ Trụ' }).click();
     await assertStateLayoutAndAxe(page, 'desktop:retina-poster-topographic');
 
-    // Switch back to Traditional 12-Palace layout and download 3200x2400 Retina PNG
+    // Switch back to Traditional 12-Palace layout and download 3200x2400 PNG
     await posterDialog.getByRole('button', { name: 'Lá Số 12 Cung Truyền Thống' }).click();
 
     const [download] = await Promise.all([
       page.waitForEvent('download'),
-      posterDialog.getByRole('button', { name: 'Tải Ảnh Retina 2x (.PNG)' }).click(),
+      posterDialog.getByRole('button', { name: 'Tải ảnh rõ nét (.PNG)' }).click(),
     ]);
     const pngPath = path.join(tmpDir, download.suggestedFilename());
     await download.saveAs(pngPath);
@@ -645,7 +741,7 @@ async function runDesktopSuite(browser, tmpDir) {
     assert.equal(pngWidth, 3200, `Expected PNG width 3200, got ${pngWidth}`);
     assert.equal(pngHeight, 2400, `Expected PNG height 2400, got ${pngHeight}`);
 
-    await posterDialog.getByRole('button', { name: 'Đóng cửa sổ xuất bản đồ họa' }).click();
+    await posterDialog.getByRole('button', { name: 'Đóng cửa sổ lưu ảnh' }).click();
     await posterDialog.waitFor({ state: 'detached' });
 
     assertClean('desktop');
@@ -663,29 +759,64 @@ async function runMobileSuite(browser) {
 
   try {
     await page.goto(BASE_URL, { waitUntil: 'networkidle' });
-    await page.locator('svg[viewBox="0 0 640 640"]').waitFor({ state: 'visible' });
+    await page.locator('#step1-form-heading').waitFor({ state: 'visible' });
     await waitForLoadedFonts(page);
+    const mobileHeaderBox = await page.locator('header.vm-header').boundingBox();
+    assert.ok(
+      mobileHeaderBox && mobileHeaderBox.height <= 140,
+      `Mobile header must be <= 140px, got ${mobileHeaderBox?.height}`,
+    );
+    const mobileFormBox = await page.locator('#step1-form-heading').boundingBox();
+    assert.ok(
+      mobileFormBox && mobileFormBox.y < 812,
+      `Mobile Step 1 birth form must start above the fold (<812), got y=${mobileFormBox?.y}`,
+    );
+    await assertNoForbiddenDefaultJargon(page, 'mobile:step1');
     await assertStateLayoutAndAxe(page, 'mobile:step1');
 
     // Step 2 check on mobile
     await page.getByRole('button', { name: 'Hoàn toàn không nhớ giờ sinh' }).click();
-    await page.getByRole('button', { name: /Tiếp tục Bước 2: Định Bàn Mù 12 Lá Số/ }).click();
+    await page.getByRole('button', { name: /Tìm giờ sinh phù hợp/ }).click();
     await page.locator('#step2-question-heading').waitFor({ state: 'visible' });
+    await assertNoForbiddenDefaultJargon(page, 'mobile:step2');
     await assertStateLayoutAndAxe(page, 'mobile:step2');
 
     // Step 3 + MobilePalaceDeck decoupling check
-    await page.locator('nav.vm-stepper button', { hasText: 'Tọa Độ & Giờ Thật' }).click();
+    await page.locator('nav.vm-stepper button', { hasText: 'Ngày sinh' }).click();
     await page.getByRole('button', { name: 'Giờ chính xác' }).click();
     await fillInput(page, '#vm-year', '1992');
     await fillInput(page, '#vm-month', '3');
     await fillInput(page, '#vm-day', '9');
     await fillInput(page, '#vm-hour', '10');
     await fillInput(page, '#vm-minute', '0');
-    await page.getByRole('button', { name: /Đã chắc giờ sinh bệnh viện — Xem Luận Giải ngay/ }).click();
+    await page.getByRole('button', { name: /Xem lá số & luận giải ngay/ }).click();
     await page.locator('section.vm-exec-summary').waitFor({ state: 'visible' });
+    const topoSvg = page.locator('svg[viewBox="0 0 640 640"]');
+    await topoSvg.waitFor({ state: 'visible' });
+    const topoNodes = topoSvg.locator('[role="button"]');
+    assert.equal(await topoNodes.count(), 12, 'Expected 12 interactive SVG palace nodes');
+    for (let idx = 0; idx < 12; idx++) {
+      const node = topoNodes.nth(idx);
+      const box = await node.boundingBox();
+      assert.ok(
+        box && box.width >= 44 && box.height >= 44,
+        `SVG palace node #${idx} must be >= 44x44px, got ${box?.width}x${box?.height}`,
+      );
+      const label = (await node.getAttribute('aria-label')) ?? '';
+      await node.click();
+      const summaryText = (await page.locator('svg[viewBox="0 0 640 640"]').locator('..').locator('..').textContent()) ?? '';
+      const branchMatch = /tại\s+(.+)$/.exec(label);
+      if (branchMatch) {
+        assert.ok(
+          summaryText.includes(`(${branchMatch[1]})`) || summaryText.includes(branchMatch[1]),
+          `Expected Topographic summary strip to select '${label}', got '${summaryText}'`,
+        );
+      }
+    }
+    await assertNoForbiddenDefaultJargon(page, 'mobile:step3');
     await assertStateLayoutAndAxe(page, 'mobile:step3-topographic');
 
-    await page.getByRole('tab', { name: 'Bản Đồ 12 Cung Truyền Thống' }).click();
+    await page.getByRole('tab', { name: 'Lá số 12 cung' }).click();
     const deckHeader = page.locator('span.mono', { hasText: 'THẺ 12 CUNG ·' });
     await deckHeader.waitFor({ state: 'visible' });
     const initialHeader = (await deckHeader.textContent()) ?? '';
@@ -725,15 +856,26 @@ async function runMobileSuite(browser) {
     await drawerLocator.waitFor({ state: 'detached' });
 
     // Mobile Bazi + Liuyao coin-cast check
-    await page.getByRole('tab', { name: 'Tứ Trụ Bát Tự & Lục Hào' }).click();
+    await page.getByRole('tab', { name: 'Bát Tự & Gieo quẻ' }).click();
     await page.getByRole('button', { name: 'Gieo 3 Đồng Xu (Lục Hào)' }).click();
     await page.locator('[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]').waitFor({ state: 'visible' });
     await assertStateLayoutAndAxe(page, 'mobile:step3-bazi-liuyao');
 
+    // Mobile VietQR check (inline + footer modal)
+    await assertVietQrVisible(page.locator('section.vm-donate-card'), 'mobile:step3-inline-donate');
+    await page.getByTestId('donate-trigger').click();
+    const mobileDonateModal = page.locator('[role="dialog"][aria-labelledby="donate-section-heading"]');
+    await mobileDonateModal.waitFor({ state: 'visible' });
+    await assertVietQrVisible(mobileDonateModal, 'mobile:footer-donate-modal');
+    await assertStateLayoutAndAxe(page, 'mobile:donate-modal');
+    await mobileDonateModal.getByRole('button', { name: 'Đóng cửa sổ ủng hộ' }).click();
+    await mobileDonateModal.waitFor({ state: 'detached' });
+
     // Mobile ScholarlyXRayDrawer check
     await page
-      .locator('header.vm-header')
+      .locator('main#top')
       .getByRole('button', { name: 'Kiểm chứng Học thuật & Cổ thư gốc' })
+      .first()
       .click();
     const xrayDrawer = page.locator('aside.vm-xray-drawer[role="dialog"]');
     await xrayDrawer.waitFor({ state: 'visible' });
@@ -764,13 +906,13 @@ async function runReducedMotionSuite(browser) {
 
     await assertStateLayoutAndAxe(page, 'reduced-motion:step1');
 
-    await page.getByRole('button', { name: /Tiếp tục Bước 2/ }).click();
+    await page.getByRole('button', { name: /Chưa chắc giờ sinh\? Kiểm tra lại/ }).click();
     await page.locator('#step2-question-heading').waitFor({ state: 'visible' });
-    await page.getByRole('button', { name: /giờ sinh bệnh viện/i }).click();
-    await page.getByRole('button', { name: /Tiếp tục sang Luận Giải Đa Hệ \(Bước 3\)/ }).click();
+    await page.getByRole('button', { name: /đã chắc chắn giờ sinh/i }).click();
+    await page.getByRole('button', { name: /Xem lá số & luận giải ngay/ }).click();
 
     await page.locator('section.vm-exec-summary').waitFor({ state: 'visible' });
-    await page.getByRole('tab', { name: 'Bản Đồ 12 Cung Truyền Thống' }).click();
+    await page.getByRole('tab', { name: 'Lá số 12 cung' }).click();
     await page.locator('.laso-palace.menh-palace').click();
     await page.locator('aside.vm-palace-drawer[role="dialog"]').waitFor({ state: 'visible' });
     await assertStateLayoutAndAxe(page, 'reduced-motion:drawer');

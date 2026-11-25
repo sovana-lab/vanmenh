@@ -119,15 +119,15 @@ describe('VẬN MỆNH Web Smoke & Integration Suite', () => {
       layout: 'traditional',
       maskIdentity: false,
     });
-    expect(posterSvg).toContain('VẬN MỆNH — ĐƯỜNG VÂN THỜI GIAN &amp; TỌA ĐỘ · LỊCH PHÁP THIÊN VĂN DE440s');
-    expect(posterSvg).toContain('LÁ SỐ TỬ VI THẬP NHỊ CUNG');
+    expect(posterSvg).toContain('VẬN MỆNH — LÁ SỐ TỬ VI &amp; TỨ TRỤ CÁ NHÂN');
+    expect(posterSvg).toContain('LÁ SỐ TỬ VI 12 CUNG');
     expect(posterSvg).toContain(profile.fullName);
 
     const maskedTopographicSvg = buildPosterSvgMarkup(profile, bundle, '', {
       layout: 'topographic',
       maskIdentity: true,
     });
-    expect(maskedTopographicSvg).toContain('BẢN ĐỒ ĐỊA HÌNH THỜI GIAN &amp; TỨ TRỤ');
+    expect(maskedTopographicSvg).toContain('BIỂU ĐỒ 12 CUNG &amp; TỨ TRỤ');
     expect(maskedTopographicSvg).toContain('Hồ Sơ Ẩn Danh');
     expect(maskedTopographicSvg).toContain('Đã ẩn theo chế độ riêng tư');
     expect(maskedTopographicSvg).not.toContain(profile.fullName);
@@ -150,8 +150,9 @@ describe('VẬN MỆNH Web Smoke & Integration Suite', () => {
   it('renders full <App /> cleanly without runtime errors', () => {
     const html = renderToStaticMarkup(<App />);
     expect(html).toContain('VẬN MỆNH');
-    expect(html).toContain('LỊCH PHÁP THIÊN VĂN DE440s');
-    expect(html).toContain('1968 Sài Gòn');
+    expect(html).toContain('Lá số Tử Vi &amp; Bát Tự cá nhân');
+    expect(html).not.toContain('DE440s');
+    expect(html).toContain('Sài Gòn 1968');
   });
 
   it('renders archival <AppErrorBoundary /> fallback cleanly on initialization or runtime failure', () => {

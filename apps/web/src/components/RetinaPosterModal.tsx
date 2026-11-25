@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Download, Share2, X } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
-import type { BirthProfileState } from '../lib/urlState';
+import { formatCalendarModeVi, type BirthProfileState } from '../lib/urlState';
 import { ARCHIVAL_COLORS } from '../styles/tokens';
 import type { WebFullBundle, WebPalaceViewModel, WebStarViewModel } from '../types/viewModels';
 
@@ -73,6 +73,30 @@ function escapeXml(text: string): string {
     .replace(/'/g, '&apos;');
 }
 
+function truncateVi(text: string, maxLen: number): string {
+  const trimmed = text.trim();
+  if (trimmed.length <= maxLen) return trimmed;
+  const slice = trimmed.slice(0, Math.max(1, maxLen - 1));
+  const lastSpace = slice.lastIndexOf(' ');
+  const cut = lastSpace >= Math.floor(maxLen * 0.55) ? slice.slice(0, lastSpace) : slice;
+  return `${cut.replace(/[·,;:\s-]+$/u, '')}…`;
+}
+
+function joinWholeItems(items: readonly string[], sep: string, maxLen: number): string {
+  const kept: string[] = [];
+  let currentLen = 0;
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i]!;
+    const added = (kept.length > 0 ? sep.length : 0) + item.length;
+    if (kept.length > 0 && currentLen + added + 1 > maxLen) {
+      return `${kept.join(sep)}…`;
+    }
+    kept.push(item);
+    currentLen += added;
+  }
+  return kept.join(sep);
+}
+
 function elementColor(elementVi: string): string {
   switch (elementVi) {
     case 'Kim':
@@ -100,20 +124,21 @@ function getSeamPosition(
   gridY: number,
   cw: number,
   ch: number,
-): [number, number] {
+  isWidePill = false,
+): { x: number; y: number; h: number } {
   switch (pairFirstBranch) {
-    case 0: // Tý (3,4) & Sửu (2,4)
-      return [gridX + cw * 2, gridY + ch * 3.5];
-    case 2: // Dần (1,4) & Mão (1,3)
-      return [gridX + cw * 0.5, gridY + ch * 3];
-    case 4: // Thìn (1,2) & Tỵ (1,1)
-      return [gridX + cw * 0.5, gridY + ch * 1];
-    case 6: // Ngọ (2,1) & Mùi (3,1)
-      return [gridX + cw * 2, gridY + ch * 0.5];
-    case 8: // Thân (4,1) & Dậu (4,2)
-      return [gridX + cw * 3.5, gridY + ch * 1];
-    default: // Tuất (4,3) & Hợi (4,4)
-      return [gridX + cw * 3.5, gridY + ch * 3];
+    case 0: // Tý (3,4) & Sửu (2,4) — vertical seam, clear band between minor stars & footer
+      return { x: gridX + cw * 2, y: gridY + ch * 3 + 195, h: 20 };
+    case 2: // Dần (1,4) & Mão (1,3) — horizontal seam
+      return { x: gridX + cw * (isWidePill ? 0.5 : 0.74), y: gridY + ch * 3, h: 18 };
+    case 4: // Thìn (1,2) & Tỵ (1,1) — horizontal seam
+      return { x: gridX + cw * (isWidePill ? 0.5 : 0.74), y: gridY + ch * 1, h: 18 };
+    case 6: // Ngọ (2,1) & Mùi (3,1) — vertical seam, clear band between minor stars & footer
+      return { x: gridX + cw * 2, y: gridY + 195, h: 20 };
+    case 8: // Thân (4,1) & Dậu (4,2) — horizontal seam
+      return { x: gridX + cw * (isWidePill ? 3.5 : 3.26), y: gridY + ch * 1, h: 18 };
+    default: // Tuất (4,3) & Hợi (4,4) — horizontal seam
+      return { x: gridX + cw * (isWidePill ? 3.5 : 3.26), y: gridY + ch * 3, h: 18 };
   }
 }
 
@@ -123,7 +148,7 @@ function buildTraditionalSheetSvg(
   embeddedStyleBlock: string,
   maskIdentity: boolean,
 ): string {
-  const { temporal, activeSheet, bazi, chartSha256 } = bundle;
+  const { temporal, activeSheet, bazi } = bundle;
   const displayName = maskIdentity ? 'Hồ Sơ Ẩn Danh' : profile.fullName;
   const gridX = 64;
   const gridY = 142;
@@ -172,14 +197,14 @@ function buildTraditionalSheetSvg(
     const catMarkup = catStars
       .map(
         (st, idx) =>
-          `<text x="14" y="${96 + idx * 17}" fill="${elementColor(st.elementVi)}" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="12" font-weight="${st.sihuaTransform ? '700' : '500'}">${escapeXml(formatStarLine(st).slice(0, 24))}</text>`,
+          `<text x="14" y="${96 + idx * 17}" fill="${elementColor(st.elementVi)}" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="12" font-weight="${st.sihuaTransform ? '700' : '500'}">${escapeXml(truncateVi(formatStarLine(st), 24))}</text>`,
       )
       .join('\n        ');
 
     const hungMarkup = hungStars
       .map(
         (st, idx) =>
-          `<text x="${cw / 2 + 4}" y="${96 + idx * 17}" fill="${elementColor(st.elementVi)}" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="12" font-weight="600">${escapeXml(formatStarLine(st).slice(0, 24))}</text>`,
+          `<text x="${cw / 2 + 4}" y="${96 + idx * 17}" fill="${elementColor(st.elementVi)}" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="12" font-weight="600">${escapeXml(truncateVi(formatStarLine(st), 24))}</text>`,
       )
       .join('\n        ');
 
@@ -192,7 +217,7 @@ function buildTraditionalSheetSvg(
         <rect width="${cw}" height="${ch}" fill="${cellBg}" stroke="${cellBorder}" stroke-width="${cellStrokeW}"/>
         <text x="14" y="22" fill="${ARCHIVAL_COLORS.inkMuted}" font-family="'JetBrains Mono', monospace" font-size="11.5" font-weight="600">${escapeXml(palace.stemVi[0] ?? '')}.${escapeXml(palace.branchVi)}</text>
         <text x="${cw / 2}" y="23" text-anchor="middle" fill="${palace.isMenh ? ARCHIVAL_COLORS.vermilionInk : ARCHIVAL_COLORS.inkDeep}" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="14" font-weight="700">${escapeXml(palace.palaceName.toUpperCase())}${palace.isThan ? ' · THÂN' : ''}</text>
-        <text x="${cw - 14}" y="22" text-anchor="end" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'JetBrains Mono', monospace" font-size="11.5" font-weight="700">${palace.daiHanStartAge}</text>
+        <text x="${cw - 14}" y="22" text-anchor="end" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'JetBrains Mono', monospace" font-size="11.5" font-weight="600">${palace.daiHanStartAge}</text>
         <line x1="12" y1="31" x2="${cw - 12}" y2="31" stroke="${ARCHIVAL_COLORS.borderFine}" stroke-width="1"/>
         ${majorMarkup}
         ${catMarkup}
@@ -201,7 +226,7 @@ function buildTraditionalSheetSvg(
         <text x="14" y="${ch - 10}" fill="${ARCHIVAL_COLORS.inkMuted}" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="11.5">${escapeXml(palace.thaiTueLabel)}</text>
         ${
           isLuuNien
-            ? `<text x="${cw / 2}" y="${ch - 10}" text-anchor="middle" fill="${ARCHIVAL_COLORS.vermilionInk}" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="700">LN ${targetYear}</text>`
+            ? `<text x="${cw / 2}" y="${ch - 10}" text-anchor="middle" fill="${ARCHIVAL_COLORS.vermilionInk}" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600">LN ${targetYear}</text>`
             : ''
         }
         <text x="${cw - 14}" y="${ch - 10}" text-anchor="end" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="11.5" font-weight="600">${escapeXml(palace.trangSinhLabel)}</text>
@@ -218,13 +243,15 @@ function buildTraditionalSheetSvg(
   const sameBridge = tuanStart === trietStart;
 
   const renderBridgePill = (branchPairStart: number, label: string, isTriet: boolean): string => {
-    const [bx, by] = getSeamPosition(branchPairStart, gridX, gridY, cw, ch);
-    const w = label.length > 6 ? 104 : 62;
+    const isWide = label.length > 6;
+    const { x: bx, y: by, h } = getSeamPosition(branchPairStart, gridX, gridY, cw, ch, isWide);
+    const w = isWide ? 98 : 56;
     const fill = isTriet ? ARCHIVAL_COLORS.vermilionAnchor : ARCHIVAL_COLORS.inkDeep;
+    const textY = Math.round(h / 2 + 3.5);
     return `
-      <g transform="translate(${bx - w / 2}, ${by - 12})">
-        <rect width="${w}" height="24" rx="3" fill="${fill}" stroke="${ARCHIVAL_COLORS.bgSurface}" stroke-width="1.5"/>
-        <text x="${w / 2}" y="16" text-anchor="middle" fill="${ARCHIVAL_COLORS.bgElevated}" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="700">${escapeXml(label)}</text>
+      <g transform="translate(${bx - w / 2}, ${by - h / 2})">
+        <rect width="${w}" height="${h}" rx="3" fill="${fill}" stroke="${ARCHIVAL_COLORS.bgSurface}" stroke-width="1.5"/>
+        <text x="${w / 2}" y="${textY}" text-anchor="middle" fill="${ARCHIVAL_COLORS.bgElevated}" font-family="'JetBrains Mono', monospace" font-size="10.5" font-weight="600">${escapeXml(label)}</text>
       </g>`;
   };
 
@@ -236,6 +263,12 @@ function buildTraditionalSheetSvg(
   const centerY = gridY + ch;
   const centerW = cw * 2;
   const centerH = ch * 2;
+
+  const calendarModeVi = formatCalendarModeVi(temporal.lunarActive.calendarMode);
+  const lunarLineText = truncateVi(
+    `ÂL (${calendarModeVi}): ${temporal.lunarActive.lunarDay}/${temporal.lunarActive.lunarMonth}${temporal.lunarActive.isLeapMonth ? ' Nhuận' : ''}/${temporal.lunarActive.lunarYear} (${temporal.pillars.lunarYearPillar.labelVi}) · Nơi sinh: ${temporal.location.canonicalName}`,
+    84,
+  );
 
   const birthLinesMarkup = maskIdentity
     ? `
@@ -250,7 +283,7 @@ function buildTraditionalSheetSvg(
         DL: ${escapeXml(temporal.inputEcho.isoWallClock.replace('T', ' '))} (${escapeXml(temporal.timezone.utcOffsetLabel)}) · Giờ Mặt Trời Thật: ${escapeXml(temporal.trueSolarTime.formattedTime)} (Giờ ${escapeXml(temporal.trueSolarTime.shichenBranchVi)})
       </text>
       <text x="${centerX + 36}" y="${centerY + 150}" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'JetBrains Mono', monospace" font-size="12.5">
-        ÂL (${escapeXml(temporal.lunarActive.calendarMode)}): ${temporal.lunarActive.lunarDay}/${temporal.lunarActive.lunarMonth}${temporal.lunarActive.isLeapMonth ? ' Nhuận' : ''}/${temporal.lunarActive.lunarYear} (${escapeXml(temporal.pillars.lunarYearPillar.labelVi)}) · Nơi sinh: ${escapeXml(temporal.location.canonicalName)}
+        ${escapeXml(lunarLineText)}
       </text>`;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1200" width="1600" height="1200">
@@ -268,15 +301,15 @@ function buildTraditionalSheetSvg(
 
   <text x="64" y="90" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'Newsreader', 'Be Vietnam Pro', Georgia, serif" font-size="34" font-weight="700" letter-spacing="2.5">VẬN MỆNH</text>
   <text x="66" y="118" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'JetBrains Mono', monospace" font-size="13" letter-spacing="1.2">
-    LÁ SỐ TỬ VI THẬP NHỊ CUNG (${escapeXml(activeSheet.siloLabelVi.toUpperCase())}) · HIỆU CHUẨN THIÊN VĂN NASA JPL DE440s
+    LÁ SỐ TỬ VI 12 CUNG (${escapeXml(activeSheet.siloLabelVi.toUpperCase())}) · HIỆU CHUẨN GIỜ SINH VIỆT NAM
   </text>
 
   <rect x="1296" y="58" width="240" height="40" rx="4" fill="${ARCHIVAL_COLORS.vermilionSoft}" stroke="${ARCHIVAL_COLORS.vermilionAnchor}" stroke-width="1.5"/>
-  <text x="1416" y="83" text-anchor="middle" fill="${ARCHIVAL_COLORS.vermilionInk}" font-family="'JetBrains Mono', monospace" font-size="12.5" font-weight="700" letter-spacing="1">
+  <text x="1416" y="83" text-anchor="middle" fill="${ARCHIVAL_COLORS.vermilionInk}" font-family="'JetBrains Mono', monospace" font-size="12.5" font-weight="600" letter-spacing="1">
     ẤN BẢN LƯU TRỮ · ${profile.targetYear}
   </text>
   <text x="1536" y="118" text-anchor="end" fill="${ARCHIVAL_COLORS.inkMuted}" font-family="'JetBrains Mono', monospace" font-size="11.5">
-    SHA-256: ${escapeXml(chartSha256.slice(0, 18))}…
+    Năm xem: ${profile.targetYear}
   </text>
 
   <rect x="${gridX}" y="${gridY}" width="${gridW}" height="${gridH}" fill="${ARCHIVAL_COLORS.bgCanvas}" stroke="${ARCHIVAL_COLORS.inkFrame}" stroke-width="2"/>
@@ -295,7 +328,7 @@ function buildTraditionalSheetSvg(
   <!-- Central Dossier Sheet -->
   <rect x="${centerX + 20}" y="${centerY + 20}" width="${centerW - 40}" height="${centerH - 40}" rx="6" fill="${ARCHIVAL_COLORS.bgSurface}" fill-opacity="0.95" stroke="${ARCHIVAL_COLORS.borderStrong}" stroke-width="1.2"/>
 
-  <text x="${centerX + 36}" y="${centerY + 54}" fill="${ARCHIVAL_COLORS.vermilionInk}" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="700" letter-spacing="1.4">
+  <text x="${centerX + 36}" y="${centerY + 54}" fill="${ARCHIVAL_COLORS.vermilionInk}" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="600" letter-spacing="1.4">
     THIÊN BÀN · ${escapeXml(activeSheet.cucNameVi.toUpperCase())} · ${escapeXml(activeSheet.napAmVi.toUpperCase())}
   </text>
   <text x="${centerX + 36}" y="${centerY + 92}" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="24" font-weight="700">
@@ -308,14 +341,14 @@ function buildTraditionalSheetSvg(
   <text x="${centerX + 36}" y="${centerY + 204}" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="14" font-weight="700">
     Mệnh Chủ: ${escapeXml(activeSheet.menhChu)}  ·  Thân Chủ: ${escapeXml(activeSheet.thanChu)}  ·  Tiết khí: ${escapeXml(temporal.solarTerm.termNameVi)}
   </text>
-  <text x="${centerX + 36}" y="${centerY + 234}" fill="${ARCHIVAL_COLORS.astralGoldInk}" font-family="'JetBrains Mono', monospace" font-size="12.5" font-weight="700">
+  <text x="${centerX + 36}" y="${centerY + 234}" fill="${ARCHIVAL_COLORS.astralGoldInk}" font-family="'JetBrains Mono', monospace" font-size="12.5" font-weight="600">
     BÁT TỰ ĐỊNH LƯỢNG: NHẬT CHỦ ${escapeXml(bazi.dayMasterStemVi.toUpperCase())} (${escapeXml(bazi.dayMasterElement.toUpperCase())}) — ${escapeXml(bazi.strengthLabelVi.toUpperCase())} ${(bazi.dayMasterScoreBps / 100).toFixed(1)}%
   </text>
   <text x="${centerX + 36}" y="${centerY + 262}" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="14" font-weight="600">
     Năm ${escapeXml(temporal.pillars.baziYearPillar.labelVi)}  ·  Tháng ${escapeXml(temporal.pillars.baziMonthPillar.labelVi)}  ·  Ngày ${escapeXml(temporal.pillars.dayPillar.labelVi)}  ·  Giờ ${escapeXml(temporal.pillars.hourPillar.labelVi)}
   </text>
   <text x="${centerX + 36}" y="${centerY + 290}" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="13">
-    Điều Hậu: ${escapeXml(bazi.dieuHauSummaryVi.slice(0, 74))}
+    Điều Hậu: ${escapeXml(truncateVi(bazi.dieuHauSummaryVi, 68))}
   </text>
 
   <line x1="${centerX + 36}" y1="${centerY + 316}" x2="${centerX + centerW - 36}" y2="${centerY + 316}" stroke="${ARCHIVAL_COLORS.borderFine}" stroke-width="1"/>
@@ -325,20 +358,24 @@ function buildTraditionalSheetSvg(
   </text>
   <text x="${centerX + 36}" y="${centerY + 376}" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="12.5">
     Lưu Tứ Hóa: ${escapeXml(
-      activeSheet.luuNienSihua
-        .map((sh) => `${sh.transform.replace('Hóa ', '')} (${sh.starName})`)
-        .join(' · ')
-        .slice(0, 72),
+      joinWholeItems(
+        activeSheet.luuNienSihua.map((sh) => `${sh.transform.replace('Hóa ', '')} (${sh.starName})`),
+        ' · ',
+        68,
+      ),
     )}
   </text>
-  <text x="${centerX + 36}" y="${centerY + 418}" fill="${ARCHIVAL_COLORS.inkMuted}" font-family="'JetBrains Mono', monospace" font-size="11.5">
-    Chú thích tia chiếu: Đỏ Chu Sa = Tam Hợp (Mệnh – Quan – Tài) · Vàng Đồng nét đứt = Xung Chiếu (Thiên Di)
+  <text x="${centerX + 36}" y="${centerY + 406}" fill="${ARCHIVAL_COLORS.inkMuted}" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="11.5">
+    Chú thích tia chiếu: Đỏ Chu Sa = Tam Hợp (Mệnh – Quan – Tài)
+  </text>
+  <text x="${centerX + 36}" y="${centerY + 425}" fill="${ARCHIVAL_COLORS.inkMuted}" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="11.5">
+    Vàng Đồng nét đứt = Xung Chiếu (Thiên Di)
   </text>
 
   ${bridgeMarkup}
 
-  <text x="800" y="1128" text-anchor="middle" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'JetBrains Mono', monospace" font-size="13.5" font-weight="700" letter-spacing="2">
-    VẬN MỆNH — ĐƯỜNG VÂN THỜI GIAN &amp; TỌA ĐỘ · LỊCH PHÁP THIÊN VĂN DE440s
+  <text x="800" y="1128" text-anchor="middle" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'JetBrains Mono', monospace" font-size="13.5" font-weight="600" letter-spacing="2">
+    VẬN MỆNH — LÁ SỐ TỬ VI &amp; TỨ TRỤ CÁ NHÂN
   </text>
 </svg>`;
 }
@@ -349,7 +386,7 @@ function buildTopographicPosterSvg(
   embeddedStyleBlock: string,
   maskIdentity: boolean,
 ): string {
-  const { temporal, activeSheet, bazi, chartSha256 } = bundle;
+  const { temporal, activeSheet, bazi } = bundle;
   const displayName = maskIdentity ? 'Hồ Sơ Ẩn Danh' : profile.fullName;
   const cx = 370;
   const cy = 570;
@@ -401,10 +438,11 @@ function buildTopographicPosterSvg(
         : p.borrowedMajorStars.length > 0
           ? `VCD (mượn ${p.borrowedMajorStars.map((s) => s.name).join(', ')})`
           : 'Vô Chính Diệu';
-    const minors = p.minorStars
-      .slice(0, 5)
-      .map((s) => s.name)
-      .join(' · ');
+    const minors = joinWholeItems(
+      p.minorStars.slice(0, 6).map((s) => s.name),
+      ' · ',
+      48,
+    );
 
     const borderStroke = p.isMenh ? ARCHIVAL_COLORS.vermilionAnchor : ARCHIVAL_COLORS.borderStrong;
     const borderWidth = p.isMenh ? '2' : '1';
@@ -419,10 +457,10 @@ function buildTopographicPosterSvg(
         </text>
         <line x1="16" y1="38" x2="376" y2="38" stroke="${ARCHIVAL_COLORS.borderFine}" stroke-width="1"/>
         <text x="16" y="64" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="14" font-weight="600">
-          ${escapeXml(majors.slice(0, 44))}
+          ${escapeXml(truncateVi(majors, 42))}
         </text>
         <text x="16" y="88" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="12">
-          ${escapeXml(minors.slice(0, 52))}
+          ${escapeXml(minors)}
         </text>
         <text x="16" y="108" fill="${ARCHIVAL_COLORS.inkMuted}" font-family="'JetBrains Mono', monospace" font-size="12">
           ${escapeXml(p.thaiTueLabel)} · ${escapeXml(p.trangSinhLabel)}${p.tuanTrung ? ' · [TUẦN]' : ''}${p.trietLo ? ' · [TRIỆT]' : ''}
@@ -472,20 +510,20 @@ function buildTopographicPosterSvg(
 
   <text x="72" y="98" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'Newsreader', 'Be Vietnam Pro', Georgia, serif" font-size="38" font-weight="700" letter-spacing="3">VẬN MỆNH</text>
   <text x="74" y="128" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'JetBrains Mono', monospace" font-size="14" letter-spacing="1.5">
-    BẢN ĐỒ ĐỊA HÌNH THỜI GIAN &amp; TỨ TRỤ · HIỆU CHUẨN THIÊN VĂN NASA JPL DE440s
+    BIỂU ĐỒ 12 CUNG &amp; TỨ TRỤ · HIỆU CHUẨN GIỜ SINH VIỆT NAM
   </text>
 
   <rect x="1284" y="66" width="244" height="38" rx="4" fill="${ARCHIVAL_COLORS.vermilionSoft}" stroke="${ARCHIVAL_COLORS.vermilionAnchor}" stroke-width="1.5"/>
-  <text x="1406" y="90" text-anchor="middle" fill="${ARCHIVAL_COLORS.vermilionInk}" font-family="'JetBrains Mono', monospace" font-size="12.5" font-weight="700" letter-spacing="1.2">
+  <text x="1406" y="90" text-anchor="middle" fill="${ARCHIVAL_COLORS.vermilionInk}" font-family="'JetBrains Mono', monospace" font-size="12.5" font-weight="600" letter-spacing="1.2">
     ẤN BẢN LƯU TRỮ · ${profile.targetYear}
   </text>
   <text x="1528" y="126" text-anchor="end" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'JetBrains Mono', monospace" font-size="12">
-    SHA-256: ${escapeXml(chartSha256.slice(0, 20))}…
+    Năm xem: ${profile.targetYear}
   </text>
 
   <line x1="72" y1="156" x2="1528" y2="156" stroke="${ARCHIVAL_COLORS.inkDeep}" stroke-width="1.5"/>
 
-  <text x="72" y="200" fill="${ARCHIVAL_COLORS.vermilionInk}" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="700" letter-spacing="1.4">
+  <text x="72" y="200" fill="${ARCHIVAL_COLORS.vermilionInk}" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="600" letter-spacing="1.4">
     HỒ SƠ TỌA ĐỘ &amp; THỜI KHẮC SINH THẬT
   </text>
   <text x="72" y="232" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="24" font-weight="700">
@@ -504,27 +542,27 @@ function buildTopographicPosterSvg(
   <circle cx="${cx}" cy="${cy}" r="6" fill="${ARCHIVAL_COLORS.inkDeep}"/>
 
   <rect x="72" y="890" width="610" height="164" rx="6" fill="${ARCHIVAL_COLORS.bgSurface}" stroke="${ARCHIVAL_COLORS.borderStrong}" stroke-width="1.2"/>
-  <text x="94" y="922" fill="${ARCHIVAL_COLORS.astralGoldInk}" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="700" letter-spacing="1.2">
+  <text x="94" y="922" fill="${ARCHIVAL_COLORS.astralGoldInk}" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="600" letter-spacing="1.2">
     TỨ TRỤ BÁT TỰ ĐỊNH LƯỢNG · NHẬT CHỦ ${escapeXml(bazi.dayMasterStemVi.toUpperCase())} (${escapeXml(bazi.strengthLabelVi.toUpperCase())} ${(bazi.dayMasterScoreBps / 100).toFixed(1)}%)
   </text>
   <text x="94" y="956" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="18" font-weight="700">
     Năm ${escapeXml(temporal.pillars.baziYearPillar.labelVi)}  ·  Tháng ${escapeXml(temporal.pillars.baziMonthPillar.labelVi)}  ·  Ngày ${escapeXml(temporal.pillars.dayPillar.labelVi)}  ·  Giờ ${escapeXml(temporal.pillars.hourPillar.labelVi)}
   </text>
   <text x="94" y="988" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="13">
-    Điều Hậu Cùng Thông Bảo Giám: ${escapeXml(bazi.dieuHauSummaryVi.slice(0, 78))}
+    Điều Hậu Cùng Thông Bảo Giám: ${escapeXml(truncateVi(bazi.dieuHauSummaryVi, 56))}
   </text>
   <text x="94" y="1016" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'JetBrains Mono', monospace" font-size="12">
     Bản mệnh Nạp Âm: ${escapeXml(activeSheet.napAmVi)} · Mệnh Chủ: ${escapeXml(activeSheet.menhChu)} · Thân Chủ: ${escapeXml(activeSheet.thanChu)}
   </text>
 
-  <text x="740" y="194" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="700" letter-spacing="1.2">
+  <text x="740" y="194" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="600" letter-spacing="1.2">
     THẬP NHỊ CUNG (${escapeXml(activeSheet.siloLabelVi.toUpperCase())}) · LƯU NIÊN ${profile.targetYear}
   </text>
   ${palaceCards.join('\n')}
 
   <line x1="72" y1="1096" x2="1528" y2="1096" stroke="${ARCHIVAL_COLORS.borderFine}" stroke-width="1.2"/>
-  <text x="800" y="1132" text-anchor="middle" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'JetBrains Mono', monospace" font-size="14" font-weight="700" letter-spacing="2">
-    VẬN MỆNH — ĐƯỜNG VÂN THỜI GIAN &amp; TỌA ĐỘ · LỊCH PHÁP THIÊN VĂN DE440s
+  <text x="800" y="1132" text-anchor="middle" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'JetBrains Mono', monospace" font-size="14" font-weight="600" letter-spacing="2">
+    VẬN MỆNH — LÁ SỐ TỬ VI &amp; TỨ TRỤ CÁ NHÂN
   </text>
 </svg>`;
 }
@@ -634,6 +672,9 @@ export function RetinaPosterModal({
   const safeSlug = maskIdentity
     ? 'van-menh-an-danh'
     : profile.fullName
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/gi, 'd')
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '') || 'van-menh-la-so';
@@ -727,17 +768,17 @@ export function RetinaPosterModal({
             <div className="vm-card-header" style={{ marginBottom: '0.85rem' }}>
               <div>
                 <h3 id="poster-modal-title" className="vm-section-title">
-                  Xuất Ấn Bản Lá Số Độ Phân Giải Cao (3200×2400 px)
+                  Lưu Ảnh Lá Số Rõ Nét (3200×2400 px)
                 </h3>
                 <p className="vm-subtitle">
-                  Kết xuất trực tiếp trên trình duyệt với phông chữ tiếng Việt nhúng sẵn, không gửi dữ liệu ra máy chủ.
+                  Tạo ảnh ngay trên trình duyệt với chữ tiếng Việt rõ nét, không gửi thông tin ra ngoài.
                 </p>
               </div>
               <button
                 type="button"
                 className="vm-btn vm-btn-sm"
                 style={{ minWidth: '44px', minHeight: '44px' }}
-                aria-label="Đóng cửa sổ xuất bản đồ họa"
+                aria-label="Đóng cửa sổ lưu ảnh"
                 onClick={onClose}
               >
                 <X size={16} strokeWidth={1.5} aria-hidden="true" />
@@ -804,6 +845,7 @@ export function RetinaPosterModal({
             </div>
 
             <div
+              className="vm-poster-preview"
               style={{
                 border: '1px solid var(--border-strong)',
                 borderRadius: 'var(--radius-sm)',
@@ -824,12 +866,12 @@ export function RetinaPosterModal({
               }}
             >
               <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
-                Định dạng Retina 2x · 3200×2400 px · Sẵn sàng chia sẻ hoặc in ấn
+                Ảnh rõ nét · 3200×2400 px · Sẵn sàng lưu điện thoại hoặc in ấn
               </span>
               <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
                 <button type="button" className="vm-btn" onClick={handleDownloadSvg}>
                   <Download size={16} strokeWidth={1.5} aria-hidden="true" />
-                  <span>Tải Vector Gốc (.SVG)</span>
+                  <span>Tải file in khổ lớn (.SVG)</span>
                 </button>
                 {canShareFiles && (
                   <button
@@ -850,7 +892,7 @@ export function RetinaPosterModal({
                 >
                   <Download size={16} strokeWidth={1.5} aria-hidden="true" />
                   <span>
-                    {isRenderingPng ? 'Đang kết xuất 3200×2400px…' : 'Tải Ảnh Retina 2x (.PNG)'}
+                    {isRenderingPng ? 'Đang tạo ảnh 3200×2400px…' : 'Tải ảnh rõ nét (.PNG)'}
                   </span>
                 </button>
               </div>

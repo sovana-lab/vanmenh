@@ -108,13 +108,13 @@ export function ExecutiveSummaryCard({ profile, bundle }: ExecutiveSummaryCardPr
     <section className="vm-exec-summary" aria-labelledby="exec-summary-heading">
       <div className="vm-card-header" style={{ marginBottom: '0.75rem' }}>
         <div>
-          <span className="vm-section-index">BẢN ĐÚC KẾT ĐỜI THƯỜNG · ĐỌC TRONG 60 GIÂY</span>
+          <span className="vm-section-index">TÓM TẮT NHANH · ĐỌC TRONG 1 PHÚT</span>
           <h2 id="exec-summary-heading" className="vm-section-title" style={{ marginTop: '0.25rem' }}>
             Bức Tranh Toàn Cảnh — {profile.fullName}
           </h2>
           <p className="vm-subtitle">
-            Tổng hợp trực diện cốt cách, công việc, gia đạo và điểm rơi năm {focusYear} bằng ngôn ngữ dễ hiểu, tách
-            bạch khỏi các chỉ số kỹ thuật.
+            Tóm tắt những nét chính về tính cách, công việc, gia đạo và vận trình năm {focusYear} bằng ngôn ngữ
+            gần gũi, dễ hiểu.
           </p>
         </div>
         <span className="vm-badge vm-badge-vermilion">
@@ -243,8 +243,8 @@ export function ExecutiveSummaryCard({ profile, bundle }: ExecutiveSummaryCardPr
               <>
                 {' '}
                 Đang sinh sống cách nơi sinh khoảng{' '}
-                <strong>{Math.round(temporal.migration.distanceMeters / 1000)} km</strong>, trường khí kích hoạt thêm
-                cung <strong>{palaces[temporal.migration.palaceBranch]?.palaceName}</strong>.
+                <strong>{Math.round(temporal.migration.distanceMeters / 1000)} km</strong>, nên môi trường mới tác
+                động thêm vào cung <strong>{palaces[temporal.migration.palaceBranch]?.palaceName}</strong>.
               </>
             ) : null}
           </p>

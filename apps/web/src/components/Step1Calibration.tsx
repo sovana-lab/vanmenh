@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowRight,
   Calendar,
+  ChevronDown,
   Clock,
   Compass,
   MapPin,
@@ -24,6 +25,8 @@ interface Step1CalibrationProps {
   temporal: NormalizedBirthTemporal;
   isLunarDivergentVnCn: boolean;
   showScholarlyXRay?: boolean;
+  showChartPreview?: boolean;
+  onToggleChartPreview?: () => void;
   onUpdateProfile: (patch: Partial<BirthProfileState>) => void;
   onSelectPreset: (presetProfile: BirthProfileState) => void;
   onProceedStep2: () => void;
@@ -103,12 +106,15 @@ export function Step1Calibration({
   temporal,
   isLunarDivergentVnCn,
   showScholarlyXRay = false,
+  showChartPreview = false,
+  onToggleChartPreview,
   onUpdateProfile,
   onSelectPreset,
   onProceedStep2,
   onSkipToStep3,
 }: Step1CalibrationProps) {
   const isLunar = profile.inputCalendarType === 'lunar';
+  const [showAdvanced, setShowAdvanced] = useState(false);
 
   const [dayDraft, setDayDraft] = useState(() =>
     String(isLunar ? profile.lunarDay : profile.day),
@@ -557,66 +563,30 @@ export function Step1Calibration({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-      {/* 3 Curated Historical & Geodesic Demo Presets */}
-      <div>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'baseline',
-            justifyContent: 'space-between',
-            marginBottom: '0.65rem',
-            flexWrap: 'wrap',
-            gap: '0.5rem',
-          }}
-        >
-          <h2 className="vm-section-title" style={{ fontSize: '1.125rem' }}>
-            Hồ sơ mẫu kiểm chứng lịch sử &amp; địa lý
-          </h2>
-          <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
-            Chạm 1 lần để nạp tọa độ &amp; hiệu chuẩn tức thì
-          </span>
-        </div>
-
-        <div className="vm-preset-bar">
-          {DEMO_PRESETS.map((preset) => {
-            const isActive = profile.id === preset.id;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                className={`vm-preset-card ${isActive ? 'active' : ''}`}
-                onClick={() => onSelectPreset(preset.profile)}
-              >
-                <span className="vm-preset-tag">{preset.tag}</span>
-                <span className="vm-preset-title">{preset.title}</span>
-                <span className="vm-preset-desc">{preset.description}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Main Two-Column Step 1 Form + Live Astronomical Telemetry */}
+      {/* Main Two-Column Step 1 Form (Above the Fold) + Calm Plain-Language Summary */}
       <div className="vm-grid-2col">
         {/* Left: Input Form */}
         <section className="vm-card" aria-labelledby="step1-form-heading">
-          <div className="vm-card-header">
+          <div className="vm-card-header" style={{ paddingBottom: '0.65rem', marginBottom: '0.85rem' }}>
             <div>
               <h2 id="step1-form-heading" className="vm-section-title">
                 <span className="vm-section-index">01 · </span>
-                Thông Tin Khai Sinh &amp; Không Gian Lập Nghiệp
+                Nhập thông tin ngày sinh
               </h2>
-              <p className="vm-subtitle">
-                Tra cứu lưỡng thời gian 63 tỉnh cũ, 34 tỉnh mới (2025), 696 quận/huyện, địa danh cổ &amp; 24 hải đảo.
+              <p className="vm-subtitle" style={{ marginTop: '0.2rem' }}>
+                Hoàn toàn miễn phí, riêng tư trên trình duyệt. Hỗ trợ cả tên tỉnh cũ và mới.
               </p>
             </div>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <form
+            onSubmit={(e) => e.preventDefault()}
+            style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}
+          >
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.75rem' }}>
               <div className="vm-field">
                 <label className="vm-label" htmlFor="vm-fullname">
-                  Họ và tên / Danh xưng hồ sơ
+                  Họ và tên (hoặc tên gọi)
                 </label>
                 <input
                   id="vm-fullname"
@@ -629,7 +599,7 @@ export function Step1Calibration({
 
               <div className="vm-field">
                 <label className="vm-label" htmlFor="vm-gender">
-                  Giới tính (Âm/Dương Thuận Nghịch)
+                  Giới tính
                 </label>
                 <select
                   id="vm-gender"
@@ -642,8 +612,8 @@ export function Step1Calibration({
                     })
                   }
                 >
-                  <option value="male">Nam mạng</option>
-                  <option value="female">Nữ mạng</option>
+                  <option value="male">Nam</option>
+                  <option value="female">Nữ</option>
                 </select>
               </div>
             </div>
@@ -651,11 +621,11 @@ export function Step1Calibration({
             {/* Solar / Lunar Calendar Toggle + Date Entry */}
             <div
               style={{
-                paddingTop: '1rem',
+                paddingTop: '0.65rem',
                 borderTop: '1px solid var(--border-fine)',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '0.75rem',
+                gap: '0.45rem',
               }}
             >
               <div
@@ -669,7 +639,7 @@ export function Step1Calibration({
               >
                 <span className="vm-label" style={{ margin: 0, justifyContent: 'flex-start' }}>
                   <Calendar size={16} strokeWidth={1.5} aria-hidden="true" />
-                  <span>Hệ lịch ngày sinh</span>
+                  <span>Loại lịch</span>
                 </span>
                 <div
                   role="group"
@@ -690,7 +660,7 @@ export function Step1Calibration({
                         transition={{ type: 'spring', stiffness: 320, damping: 30 }}
                       />
                     )}
-                    <span style={{ position: 'relative', zIndex: 1 }}>Nhập Dương Lịch</span>
+                    <span style={{ position: 'relative', zIndex: 1 }}>Dương lịch</span>
                   </button>
                   <button
                     type="button"
@@ -706,7 +676,7 @@ export function Step1Calibration({
                         transition={{ type: 'spring', stiffness: 320, damping: 30 }}
                       />
                     )}
-                    <span style={{ position: 'relative', zIndex: 1 }}>Nhập Âm Lịch</span>
+                    <span style={{ position: 'relative', zIndex: 1 }}>Âm lịch</span>
                   </button>
                 </div>
               </div>
@@ -854,14 +824,14 @@ export function Step1Calibration({
               )}
             </div>
 
-            {/* 3 Birth-Time Certainty Modes (Flat hairline divider) */}
+            {/* 3 Birth-Time Certainty Modes */}
             <div
               style={{
-                paddingTop: '1rem',
+                paddingTop: '0.65rem',
                 borderTop: '1px solid var(--border-fine)',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '0.75rem',
+                gap: '0.45rem',
               }}
             >
               <div
@@ -875,7 +845,7 @@ export function Step1Calibration({
               >
                 <span className="vm-label" style={{ margin: 0, justifyContent: 'flex-start' }}>
                   <Clock size={16} strokeWidth={1.5} aria-hidden="true" />
-                  <span>Mức độ nhớ giờ sinh</span>
+                  <span>Bạn có nhớ giờ sinh không?</span>
                 </span>
                 <div
                   role="group"
@@ -968,25 +938,24 @@ export function Step1Calibration({
                     })}
                   </div>
                   <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--ink-secondary)' }}>
-                    Không cần đoán từng phút: Bước 2 sẽ thu hẹp các khung giờ trong buổi đã chọn bằng câu hỏi thực chứng.
+                    Không cần đoán từng phút: Bước 2 sẽ hỏi vài câu đơn giản để chọn khung giờ sát nhất.
                   </p>
                 </div>
               )}
 
               {profile.hourCertaintyMode === 'UNKNOWN' && (
                 <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--ink-secondary)', lineHeight: 1.6 }}>
-                  Đã tắt yêu cầu nhập giờ: hệ thống sẽ đưa thẳng sang <strong>Bước 2: Định Bàn Mù 12 Lá Số</strong> để
-                  đối chiếu 12 lá số ứng viên của đúng ngày sinh qua các mốc đời sống khách quan.
+                  Không cần đoán giờ: Bước 2 sẽ giúp bạn tìm lại khung giờ sinh phù hợp qua các mốc cuộc đời.
                 </p>
               )}
             </div>
 
             {/* Birth Location Autocomplete */}
-            <div style={{ paddingTop: '0.75rem', borderTop: '1px solid var(--border-fine)' }}>
+            <div style={{ paddingTop: '0.55rem', borderTop: '1px solid var(--border-fine)' }}>
               <LocationAutocomplete
-                label="Nơi sinh (Tỉnh cũ 63 · Tỉnh mới 34 · Quận/Huyện · Địa danh cổ · Hải đảo)"
-                helperTag={showScholarlyXRay ? 'WGS-84' : 'Tọa độ địa lý'}
-                placeholder="Ví dụ: Sài Gòn, Hà Tây, Quận Hoàn Kiếm, Phú Quốc..."
+                label="Nơi sinh"
+                helperTag={showScholarlyXRay ? 'WGS-84' : 'Tỉnh / Quận'}
+                placeholder="Ví dụ: Hà Nội, Sài Gòn, Đà Nẵng..."
                 value={profile.birthLocation}
                 onChange={(loc) => {
                   if (isLunar && !dateError) {
@@ -1006,171 +975,196 @@ export function Step1Calibration({
               />
             </div>
 
-            {/* Optional Current Residence / Migration Destination */}
-            <LocationAutocomplete
-              label={
-                showScholarlyXRay
-                  ? 'Nơi lập nghiệp hiện tại (Tùy chọn — Tính góc phương vị di cư Vincenty)'
-                  : 'Nơi lập nghiệp hiện tại (Tùy chọn — Tính hướng di cư xa quê)'
-              }
-              helperTag="d ≥ 30 km"
-              placeholder="Bỏ trống nếu lập nghiệp tại quê quán, hoặc nhập nơi ở hiện nay..."
-              value={profile.currentLocation}
-              allowEmpty={true}
-              onChange={(dest) => onUpdateProfile({ currentLocation: dest, id: 'custom' })}
-            />
-
-            {/* Scholarly Policy Options */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
-                gap: '0.65rem',
-                paddingTop: '0.75rem',
-                borderTop: '1px dashed var(--border-fine)',
-              }}
-            >
-              <div className="vm-field">
-                <label className="vm-label" htmlFor="vm-cal-mode">
-                  Hệ quy chiếu Âm lịch
-                </label>
-                <select
-                  id="vm-cal-mode"
-                  className="vm-select"
-                  style={{ fontSize: '0.875rem' }}
-                  value={profile.calendarMode}
-                  onChange={(e) => {
-                    const nextMode = e.target.value as CalendarMode;
-                    onUpdateProfile({ calendarMode: nextMode });
-                    if (isLunar && !dateError) {
-                      validateAndCommitLunar(
-                        dayDraft,
-                        monthDraft,
-                        yearDraft,
-                        profile.lunarIsLeapMonth,
-                        nextMode,
-                        profile.birthLocation,
-                      );
-                    }
-                  }}
-                >
-                  <option value="VN_HISTORICAL">Lịch sử VN (QĐ 121-CP)</option>
-                  <option value="VN_UTC7">Việt Nam UTC+7</option>
-                  <option value="CN_UTC8">Bắc Kinh UTC+8</option>
-                </select>
-              </div>
-
-              <div className="vm-field">
-                <label className="vm-label" htmlFor="vm-leap-policy">
-                  Quy ước Tháng Nhuận
-                </label>
-                <select
-                  id="vm-leap-policy"
-                  className="vm-select"
-                  style={{ fontSize: '0.875rem' }}
-                  value={profile.leapMonthPolicy}
-                  onChange={(e) =>
-                    onUpdateProfile({ leapMonthPolicy: e.target.value as LeapMonthPolicy })
-                  }
-                >
-                  <option value="keep">Giữ tháng gốc</option>
-                  <option value="split-15">Tách ngày 15 Rằm</option>
-                  <option value="next-month">Tính sang tháng sau</option>
-                </select>
-              </div>
-
-              <div className="vm-field">
-                <label className="vm-label" htmlFor="vm-career-cat">
-                  Ngữ cảnh Đồng tượng
-                </label>
-                <select
-                  id="vm-career-cat"
-                  className="vm-select"
-                  style={{ fontSize: '0.875rem' }}
-                  value={profile.careerCategory}
-                  onChange={(e) => onUpdateProfile({ careerCategory: e.target.value })}
-                >
-                  <option value="engineering_tech">Kỹ thuật · Công nghệ</option>
-                  <option value="finance_business">Tài chính · Kinh doanh</option>
-                  <option value="medicine_research">Y dược · Nghiên cứu</option>
-                  <option value="law_governance">Quản trị · Pháp chế</option>
-                  <option value="arts_education">Giáo dục · Sáng tạo</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Step Navigation CTA */}
-            <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', marginTop: '0.35rem' }}>
+            {/* Collapsed-by-Default Advanced Options */}
+            <div className="vm-advanced-wrap">
               <button
                 type="button"
-                className="vm-btn vm-btn-primary"
-                disabled={Boolean(dateError)}
-                onClick={onProceedStep2}
+                className="vm-advanced-toggle"
+                aria-expanded={showAdvanced}
+                aria-controls="step1-advanced-fields"
+                onClick={() => setShowAdvanced((open) => !open)}
               >
-                <span>
-                  {profile.hourCertaintyMode === 'UNKNOWN'
-                    ? 'Tiếp tục Bước 2: Định Bàn Mù 12 Lá Số'
-                    : profile.hourCertaintyMode === 'TIME_WINDOW'
-                      ? 'Tiếp tục Bước 2: Định Bàn Theo Khoảng Buổi'
-                      : 'Tiếp tục Bước 2: Bắt Mạch Định Bàn'}
-                </span>
-                <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                <span>Tùy chọn nâng cao (nơi ở hiện nay, âm lịch, nghề nghiệp)</span>
+                <ChevronDown
+                  size={16}
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                  style={{
+                    flexShrink: 0,
+                    transform: showAdvanced ? 'rotate(180deg)' : 'rotate(0deg)',
+                    transition: 'transform 0.16s ease',
+                  }}
+                />
               </button>
-              {profile.hourCertaintyMode === 'EXACT_TIME' && (
+
+              {showAdvanced && (
+                <div
+                  id="step1-advanced-fields"
+                  style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', paddingTop: '0.25rem' }}
+                >
+                  <LocationAutocomplete
+                    label="Nơi ở / làm việc hiện nay (tùy chọn)"
+                    helperTag="nếu khác nơi sinh"
+                    placeholder="Bỏ trống nếu sống tại nơi sinh..."
+                    value={profile.currentLocation}
+                    allowEmpty={true}
+                    onChange={(dest) => onUpdateProfile({ currentLocation: dest, id: 'custom' })}
+                  />
+
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+                      gap: '0.65rem',
+                    }}
+                  >
+                    <div className="vm-field">
+                      <label className="vm-label" htmlFor="vm-cal-mode">
+                        Lịch Âm áp dụng
+                      </label>
+                      <select
+                        id="vm-cal-mode"
+                        className="vm-select"
+                        style={{ fontSize: '0.875rem' }}
+                        value={profile.calendarMode}
+                        onChange={(e) => {
+                          const nextMode = e.target.value as CalendarMode;
+                          onUpdateProfile({ calendarMode: nextMode });
+                          if (isLunar && !dateError) {
+                            validateAndCommitLunar(
+                              dayDraft,
+                              monthDraft,
+                              yearDraft,
+                              profile.lunarIsLeapMonth,
+                              nextMode,
+                              profile.birthLocation,
+                            );
+                          }
+                        }}
+                      >
+                        <option value="VN_HISTORICAL">
+                          {showScholarlyXRay ? 'Lịch sử VN (QĐ 121-CP)' : 'Lịch Việt Nam (mặc định)'}
+                        </option>
+                        <option value="VN_UTC7">Việt Nam (UTC+7)</option>
+                        <option value="CN_UTC8">Bắc Kinh (UTC+8)</option>
+                      </select>
+                    </div>
+
+                    <div className="vm-field">
+                      <label className="vm-label" htmlFor="vm-leap-policy">
+                        Cách tính tháng nhuận
+                      </label>
+                      <select
+                        id="vm-leap-policy"
+                        className="vm-select"
+                        style={{ fontSize: '0.875rem' }}
+                        value={profile.leapMonthPolicy}
+                        onChange={(e) =>
+                          onUpdateProfile({ leapMonthPolicy: e.target.value as LeapMonthPolicy })
+                        }
+                      >
+                        <option value="keep">Giữ nguyên tháng nhuận</option>
+                        <option value="split-15">Tách nửa tháng (trước/sau rằm)</option>
+                        <option value="next-month">Tính sang tháng kế tiếp</option>
+                      </select>
+                    </div>
+
+                    <div className="vm-field">
+                      <label className="vm-label" htmlFor="vm-career-cat">
+                        Lĩnh vực công việc
+                      </label>
+                      <select
+                        id="vm-career-cat"
+                        className="vm-select"
+                        style={{ fontSize: '0.875rem' }}
+                        value={profile.careerCategory}
+                        onChange={(e) => onUpdateProfile({ careerCategory: e.target.value })}
+                      >
+                        <option value="engineering_tech">Kỹ thuật · Công nghệ</option>
+                        <option value="finance_business">Tài chính · Kinh doanh</option>
+                        <option value="medicine_research">Y dược · Nghiên cứu</option>
+                        <option value="law_governance">Quản trị · Pháp chế</option>
+                        <option value="arts_education">Giáo dục · Sáng tạo</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Clear User-Intent CTA Hierarchy */}
+            <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', marginTop: '0.1rem' }}>
+              {profile.hourCertaintyMode === 'EXACT_TIME' ? (
+                <>
+                  <button
+                    type="button"
+                    className="vm-btn vm-btn-primary"
+                    disabled={Boolean(dateError)}
+                    onClick={onSkipToStep3}
+                  >
+                    <span>Xem lá số &amp; luận giải ngay</span>
+                    <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="vm-btn"
+                    disabled={Boolean(dateError)}
+                    onClick={onProceedStep2}
+                  >
+                    <span>Chưa chắc giờ sinh? Kiểm tra lại</span>
+                  </button>
+                </>
+              ) : (
                 <button
                   type="button"
-                  className="vm-btn"
+                  className="vm-btn vm-btn-primary"
                   disabled={Boolean(dateError)}
-                  onClick={onSkipToStep3}
+                  onClick={onProceedStep2}
                 >
-                  <span>Đã chắc giờ sinh bệnh viện — Xem Luận Giải ngay</span>
+                  <span>Tìm giờ sinh phù hợp</span>
                   <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
                 </button>
               )}
             </div>
-          </div>
+          </form>
         </section>
 
-        {/* Right: Live Astronomical & Historical Calibration Card */}
+        {/* Right: Calm Plain-Language Birth Summary */}
         <section className="vm-card" aria-labelledby="step1-telemetry-heading">
           <div className="vm-card-header">
             <div>
               <h2 id="step1-telemetry-heading" className="vm-section-title">
                 <span className="vm-section-index">02 · </span>
-                Giờ Mặt Trời Thật:{' '}
-                <span className="mono" style={{ color: 'var(--vermilion-ink)' }}>
-                  {profile.hourCertaintyMode === 'UNKNOWN'
-                    ? 'Chờ định bàn 12 lá số'
-                    : temporal.trueSolarTime.formattedTime}
-                </span>
+                Tóm tắt thông tin đã nhập
               </h2>
               <p className="vm-subtitle">
                 {profile.hourCertaintyMode === 'UNKNOWN' ? (
                   <>
-                    Ngày đã khóa · Tiết khí: <strong>{temporal.solarTerm.termNameVi}</strong> (sẽ chốt canh giờ tại Bước 2)
+                    Ngày đã chọn · Tiết <strong>{temporal.solarTerm.termNameVi}</strong> (sẽ tìm lại giờ sinh ở bước tiếp theo)
                   </>
                 ) : (
                   <>
-                    Canh giờ thực tế: <strong>Giờ {temporal.trueSolarTime.shichenBranchVi}</strong> · Tiết khí:{' '}
-                    <strong>{temporal.solarTerm.termNameVi}</strong>
+                    Giờ sinh theo mặt trời tại nơi sinh:{' '}
+                    <strong className="mono" style={{ color: 'var(--vermilion-ink)' }}>
+                      {temporal.trueSolarTime.formattedTime}
+                    </strong>{' '}
+                    (Giờ {temporal.trueSolarTime.shichenBranchVi}) ·{' '}
+                    <span style={{ whiteSpace: 'nowrap' }}>
+                      Tiết <strong>{temporal.solarTerm.termNameVi}</strong>
+                    </span>
                   </>
                 )}
               </p>
             </div>
-            {showScholarlyXRay ? (
+            {showScholarlyXRay && (
               <span className="sovana-badge">
                 <Compass size={14} strokeWidth={1.5} aria-hidden="true" />
                 <span>JPL DE440s</span>
               </span>
-            ) : (
-              <span className="vm-badge vm-badge-vermilion">
-                <Compass size={14} strokeWidth={1.5} aria-hidden="true" />
-                <span>Thiên văn Thực</span>
-              </span>
             )}
           </div>
 
-          {/* Boundary Uncertainty Envelope Alert */}
+          {/* Boundary Uncertainty Alert */}
           {temporal.uncertainty.isBoundaryAmbiguous && profile.hourCertaintyMode === 'EXACT_TIME' && (
             <div
               role="alert"
@@ -1188,28 +1182,28 @@ export function Step1Calibration({
                 }}
               >
                 <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" style={{ flexShrink: 0 }} />
-                <span>Biên độ ranh giới giờ sinh cận kề</span>
+                <span>Giờ sinh gần sát ranh giới chuyển giờ</span>
               </div>
               <div style={{ fontSize: '0.875rem', color: 'var(--ink-secondary)' }}>
                 {temporal.uncertainty.isShichenBoundaryAmbiguous && (
                   <span>
-                    Giờ Mặt Trời Thật cách ranh giới chuyển Canh giờ chỉ <strong>{shichenGapMin} phút</strong> (&le; 15 phút).{' '}
+                    Giờ sinh thật cách mốc đổi giờ chỉ <strong>{shichenGapMin} phút</strong>.{' '}
                   </span>
                 )}
                 {temporal.uncertainty.isSolarTermBoundaryAmbiguous && (
                   <span>
-                    Thời điểm sinh cách ranh giới giao Tiết khí chỉ <strong>{termGapMin} phút</strong> (&le; 10 phút).{' '}
+                    Cách thời điểm giao tiết khí chỉ <strong>{termGapMin} phút</strong>.{' '}
                   </span>
                 )}
                 {temporal.uncertainty.isContestedTimezone && (
-                  <span>Giai đoạn chuyển giao múi giờ lịch sử 1945–1954. </span>
+                  <span>Giai đoạn chuyển đổi múi giờ lịch sử 1945–1954. </span>
                 )}
-                Hệ thống khuyến nghị thực hiện <strong>Bước 2: Bắt Mạch Định Bàn</strong> để khóa chính xác lá số ứng viên.
+                Bạn có thể bấm <strong>Chưa chắc giờ sinh? Kiểm tra lại</strong> để chọn khung giờ khớp nhất.
               </div>
             </div>
           )}
 
-          {/* Calibration Breakdown Rows */}
+          {/* Clean 3-Row Summary */}
           <dl style={{ margin: 0, display: 'flex', flexDirection: 'column' }}>
             <div
               style={{
@@ -1222,155 +1216,149 @@ export function Step1Calibration({
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
+                  flexWrap: 'wrap',
                   gap: '0.5rem',
                   fontWeight: 700,
                   fontSize: '0.9375rem',
                   color: 'var(--ink-deep)',
                 }}
               >
-                <span>1. Hiệu chuẩn Múi giờ Lịch sử Việt Nam</span>
+                <span>Ngày Âm lịch tương ứng</span>
+                {isLunarDivergentVnCn ? (
+                  <span className="vm-badge vm-badge-gold">Khác giữa lịch VN &amp; TQ</span>
+                ) : (
+                  <span className="vm-badge vm-badge-consensus">Âm lịch {temporal.lunarActive.lunarYear}</span>
+                )}
+              </dt>
+              <dd style={{ margin: '0.35rem 0 0', fontSize: '0.875rem', color: 'var(--ink-secondary)', lineHeight: 1.6 }}>
+                <div>
+                  Ngày <strong>{temporal.lunarActive.lunarDay}/{temporal.lunarActive.lunarMonth}</strong>
+                  {temporal.lunarActive.isLeapMonth ? ' nhuận' : ''}/{temporal.lunarActive.lunarYear} · Tiết{' '}
+                  <strong>{temporal.solarTerm.termNameVi}</strong>
+                </div>
+                {(isLunarDivergentVnCn || showScholarlyXRay) && (
+                  <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: '0.25rem' }}>
+                    Lịch VN (UTC+7): {temporal.lunarVn.lunarDay}/{temporal.lunarVn.lunarMonth}
+                    {temporal.lunarVn.isLeapMonth ? ' Nhuận' : ''}/{temporal.lunarVn.lunarYear} · Lịch Bắc Kinh (UTC+8):{' '}
+                    {temporal.lunarCn.lunarDay}/{temporal.lunarCn.lunarMonth}
+                    {temporal.lunarCn.isLeapMonth ? ' Nhuận' : ''}/{temporal.lunarCn.lunarYear}
+                  </div>
+                )}
+              </dd>
+            </div>
+
+            <div
+              style={{
+                padding: '0.85rem 0',
+                borderTop: '1px solid var(--border-fine)',
+              }}
+            >
+              <dt
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  fontWeight: 700,
+                  fontSize: '0.9375rem',
+                  color: 'var(--ink-deep)',
+                }}
+              >
+                <span>Múi giờ nơi sinh</span>
                 <span className="vm-badge vm-badge-vermilion">{temporal.timezone.utcOffsetLabel}</span>
               </dt>
               <dd style={{ margin: '0.35rem 0 0', fontSize: '0.875rem', color: 'var(--ink-secondary)' }}>
                 {showScholarlyXRay && (
                   <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', marginBottom: '0.2rem' }}>
-                    Chế độ: {temporal.timezone.regimeId} ({temporal.timezone.zoneId})
+                    Chế độ: {temporal.timezone.regimeId} ({temporal.timezone.zoneId}) · Kinh độ{' '}
+                    {temporal.location.lon.toFixed(4)}°E ({lonCorrMin} phút) · EoT {eotMin} phút · Tổng {totalCorrMin} phút
                   </div>
                 )}
                 <div>{temporal.timezone.historicalNote}</div>
               </dd>
             </div>
 
-            <div
-              style={{
-                padding: '0.85rem 0',
-                borderTop: '1px solid var(--border-fine)',
-              }}
-            >
-              <dt
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  fontWeight: 700,
-                  fontSize: '0.9375rem',
-                  color: 'var(--ink-deep)',
-                }}
-              >
-                <span>
-                  {showScholarlyXRay
-                    ? '2. Độ lệch Kinh tuyến & Phương trình Thời gian Meeus'
-                    : '2. Hiệu chỉnh Kinh độ Nơi sinh & Giờ Mặt Trời'}
-                </span>
-                <span className="mono" style={{ fontWeight: 700, color: 'var(--ink-deep)' }}>
-                  {Number(totalCorrMin) >= 0 ? `+${totalCorrMin}` : totalCorrMin} phút
-                </span>
-              </dt>
-              <dd style={{ margin: '0.35rem 0 0', fontSize: '0.875rem', color: 'var(--ink-secondary)' }}>
-                {showScholarlyXRay ? (
-                  <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
-                    Kinh độ {temporal.location.lon.toFixed(4)}°E: {lonCorrMin} phút · Phương trình thời gian: {eotMin} phút
-                  </span>
-                ) : (
-                  <span>
-                    Quy đổi từ giờ đồng hồ hành chính sang giờ Mặt Trời mọc tại nơi sinh ({temporal.location.lon.toFixed(2)}° Đông).
-                  </span>
-                )}
-              </dd>
-            </div>
-
-            <div
-              style={{
-                padding: '0.85rem 0',
-                borderTop: '1px solid var(--border-fine)',
-              }}
-            >
-              <dt
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: '0.5rem',
-                  fontWeight: 700,
-                  fontSize: '0.9375rem',
-                  color: 'var(--ink-deep)',
-                }}
-              >
-                <span>
-                  {showScholarlyXRay
-                    ? '3. Đối chiếu Âm lịch Sóc Vọng JPL (VN vs Bắc Kinh)'
-                    : '3. Đối chiếu Âm lịch Việt Nam & Bắc Kinh'}
-                </span>
-                {isLunarDivergentVnCn ? (
-                  <span className="vm-badge vm-badge-gold">Khác biệt Lịch VN / CN</span>
-                ) : (
-                  <span className="vm-badge vm-badge-consensus">Đồng nhất Âm lịch</span>
-                )}
-              </dt>
-              <dd
-                className="mono"
-                style={{
-                  margin: '0.35rem 0 0',
-                  fontSize: '0.75rem',
-                  color: 'var(--ink-secondary)',
-                  lineHeight: 1.6,
-                }}
-              >
-                <div>
-                  Âm lịch VN (UTC+7): Ngày {temporal.lunarVn.lunarDay}/{temporal.lunarVn.lunarMonth}
-                  {temporal.lunarVn.isLeapMonth ? ' Nhuận' : ''}/{temporal.lunarVn.lunarYear}
-                </div>
-                <div>
-                  Âm lịch CN (UTC+8): Ngày {temporal.lunarCn.lunarDay}/{temporal.lunarCn.lunarMonth}
-                  {temporal.lunarCn.isLeapMonth ? ' Nhuận' : ''}/{temporal.lunarCn.lunarYear}
-                </div>
-              </dd>
-            </div>
-          </dl>
-
-          {/* Migration Azimuth Summary */}
-          {temporal.migration && (
-            <div className="vm-callout vm-callout-gold" style={{ marginTop: '0.5rem' }}>
+            {profile.currentLocation.trim() !== '' && temporal.migration && (
               <div
                 style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: '0.5rem',
-                  fontWeight: 700,
+                  padding: '0.85rem 0',
+                  borderTop: '1px solid var(--border-fine)',
                 }}
               >
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <MapPin size={16} strokeWidth={1.5} aria-hidden="true" />
-                  <span>
-                    {showScholarlyXRay
-                      ? '4. Vector Di cư Trắc địa WGS-84 Vincenty'
-                      : '4. Hướng Di cư & Nơi Lập Nghiệp'}
+                <dt
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '0.5rem',
+                    fontWeight: 700,
+                    fontSize: '0.9375rem',
+                    color: 'var(--ink-deep)',
+                  }}
+                >
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <MapPin size={15} strokeWidth={1.5} aria-hidden="true" />
+                    <span>
+                      {showScholarlyXRay ? 'Vector Di cư Trắc địa WGS-84 Vincenty' : 'Nơi ở hiện tại'}
+                    </span>
                   </span>
-                </span>
-                <span className="vm-badge vm-badge-gold">
-                  {(temporal.migration.distanceMeters / 1000).toFixed(1)} km · {temporal.migration.forwardAzimuthDeg.toFixed(1)}°
-                </span>
+                  <span className="vm-badge vm-badge-gold">
+                    {Math.round(temporal.migration.distanceMeters / 1000)} km từ nơi sinh
+                  </span>
+                </dt>
+                <dd style={{ margin: '0.35rem 0 0', fontSize: '0.875rem', color: 'var(--ink-secondary)' }}>
+                  {temporal.migration.isSignificantMigration ? (
+                    <>
+                      Đang sinh sống cách nơi sinh khoảng{' '}
+                      <strong>{Math.round(temporal.migration.distanceMeters / 1000)} km</strong>, ảnh hưởng thêm{' '}
+                      <span style={{ whiteSpace: 'nowrap' }}>
+                        tới <strong>Cung {temporal.migration.palaceBranchVi}</strong>.
+                      </span>
+                    </>
+                  ) : (
+                    <>Khoảng cách gần nơi sinh (dưới 30 km).</>
+                  )}
+                </dd>
               </div>
-              <div style={{ fontSize: '0.875rem', color: 'var(--ink-secondary)', marginTop: '0.35rem' }}>
-                {temporal.migration.isSignificantMigration ? (
-                  <>
-                    Di chuyển xa quê (&ge; 30 km) chiếu thẳng vào phương vị{' '}
-                    <strong>Cung {temporal.migration.palaceBranchVi}</strong> trên bàn 12 cung.
-                    {temporal.migration.isSectorBoundaryAmbiguous && (
-                      <span> (Lưu ý: góc phương vị nằm sát ranh giới quạt 30°).</span>
-                    )}
-                  </>
-                ) : (
-                  <>Khoảng cách &lt; 30 km — vẫn thuộc trường khí bản quán nơi sinh.</>
-                )}
-              </div>
-            </div>
-          )}
+            )}
+          </dl>
         </section>
+      </div>
+
+      {/* Compact Sample Presets Strip + Optional Chart Peek (Below the Fold on Mobile) */}
+      <div className="vm-preset-strip">
+        <div className="vm-preset-pills">
+          <span style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--ink-secondary)' }}>
+            Xem thử nhanh hồ sơ mẫu:
+          </span>
+          {DEMO_PRESETS.map((preset) => {
+            const isActive = profile.id === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                className={`vm-btn vm-btn-sm ${isActive ? 'vm-btn-ink' : ''}`}
+                title={preset.description}
+                onClick={() => onSelectPreset(preset.profile)}
+              >
+                <span>{preset.title}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {onToggleChartPreview && (
+          <button
+            type="button"
+            className="vm-btn vm-btn-sm"
+            aria-expanded={showChartPreview}
+            onClick={onToggleChartPreview}
+          >
+            <Compass size={15} strokeWidth={1.5} aria-hidden="true" />
+            <span>{showChartPreview ? 'Thu gọn biểu đồ 12 cung' : 'Xem trước biểu đồ 12 cung'}</span>
+          </button>
+        )}
       </div>
     </div>
   );

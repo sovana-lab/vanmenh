@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { m } from 'motion/react';
 import { ArrowLeftRight, Check, Compass, ZoomIn } from 'lucide-react';
 import { BRANCHES_VI, STEMS_VI, type NormalizedBirthTemporal } from '@sovana/geo-time';
-import type { ActiveSiloMode } from '../lib/urlState';
+import { formatCalendarModeVi, type ActiveSiloMode } from '../lib/urlState';
 import type {
   WebPalaceViewModel,
   WebProvenanceChip,
@@ -444,7 +444,7 @@ export function PalaceEditorialSheet({
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
           {onToggleSilo && (
-            <div role="group" aria-label="Chọn hệ tiên đề Tử Vi" style={{ display: 'inline-flex', gap: '0.35rem' }}>
+            <div role="group" aria-label="Chọn trường phái Tử Vi" style={{ display: 'inline-flex', gap: '0.35rem' }}>
               <button
                 type="button"
                 className={`vm-btn vm-btn-sm ${effectiveSilo === 'nam-phai' ? 'vm-btn-ink' : ''}`}
@@ -473,15 +473,15 @@ export function PalaceEditorialSheet({
               ) : (
                 <ArrowLeftRight size={14} strokeWidth={1.5} aria-hidden="true" />
               )}
-              <span>{showDualDiff ? 'Đang bật So Sánh Lưỡng Phái' : 'Đối chiếu Nam/Bắc Phái'}</span>
+              <span>{showDualDiff ? 'Đang so sánh 2 trường phái' : 'So sánh Nam / Bắc Phái'}</span>
             </button>
           )}
 
           {consensusMode ? (
-            <span className="vm-badge vm-badge-consensus">Đồng thuận Đa Phái</span>
+            <span className="vm-badge vm-badge-consensus">Hai phái đọc giống nhau</span>
           ) : (
             <span className="vm-badge vm-badge-vermilion" title={forkedStars.join(', ')}>
-              Phân nhánh Thực chứng{hasSihuaFork && forkedStars.length > 0 ? `: ${forkedStars.join(', ')}` : ''}
+              Có điểm khác giữa 2 phái{hasSihuaFork && forkedStars.length > 0 ? `: ${forkedStars.join(', ')}` : ''}
             </span>
           )}
         </div>
@@ -627,7 +627,7 @@ export function PalaceEditorialSheet({
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
                 <span className="vm-section-index">
-                  BẢN ĐỒ THẬP NHỊ CUNG · {sheet.siloLabelVi.toUpperCase()}
+                  LÁ SỐ 12 CUNG · {sheet.siloLabelVi.toUpperCase()}
                 </span>
                 {showScholarlyXRay ? (
                   <span className="sovana-badge">
@@ -682,7 +682,9 @@ export function PalaceEditorialSheet({
               )}
               {temporal && (
                 <div>
-                  <dt style={{ color: 'var(--ink-muted)', fontSize: '0.75rem' }}>Âm lịch ({temporal.lunarActive.calendarMode}):</dt>
+                  <dt style={{ color: 'var(--ink-muted)', fontSize: '0.75rem' }}>
+                    Âm lịch ({formatCalendarModeVi(temporal.lunarActive.calendarMode)}):
+                  </dt>
                   <dd className="mono" style={{ margin: 0, fontWeight: 600, fontSize: '0.75rem' }}>
                     {temporal.lunarActive.lunarDay}/{temporal.lunarActive.lunarMonth}
                     {temporal.lunarActive.isLeapMonth ? ' (Nhuận)' : ''}/{temporal.lunarActive.lunarYear}

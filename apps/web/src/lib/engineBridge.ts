@@ -522,6 +522,7 @@ function buildDomainSections(
   bazi: WebBaziViewModel,
   liuyao: WebLiuyaoViewModel,
   report: SolverReportIR,
+  isInvariantIntersection = false,
 ): { sections: WebDomainSection[]; allChips: WebProvenanceChip[] } {
   const conflictNodeSet = new Set<string>();
   for (const cf of report.conflicts) {
@@ -577,8 +578,25 @@ function buildDomainSections(
     premisesSummaryVi: premise,
   });
 
+  const makeInvariantPendingChip = (
+    nodeId: string,
+    titleVi: string,
+    claimVi: string,
+    adviceVi: string,
+    premise: string,
+  ): WebProvenanceChip =>
+    makeBaselineChip(
+      nodeId,
+      `${titleVi} · Phụ thuộc giờ sinh chính xác`,
+      activeSheet.silo,
+      claimVi,
+      adviceVi,
+      'Nguyên tắc lọc điểm chung theo ngày sinh',
+      `invariantIntersection=true ∧ ${premise}`,
+    );
+
   const sec1Items = byDomain(['menh', 'phuc']);
-  if (menhPalace.voChinhDieu) {
+  if (!isInvariantIntersection && menhPalace.voChinhDieu) {
     const tuanTrietDesc = [
       menhPalace.tuanTrung ? 'Tuần Trung' : '',
       menhPalace.trietLo ? 'Triệt Lộ' : '',
@@ -602,70 +620,114 @@ function buildDomainSections(
     );
   } else if (sec1Items.length === 0) {
     sec1Items.push(
-      makeBaselineChip(
-        'CORE-MENH-01',
-        `Cung Mệnh ${menhPalace.branchVi} · ${menhMajorDesc} · ${activeSheet.cucNameVi}`,
-        activeSheet.silo,
-        `Mệnh lập tại cung ${menhPalace.stemVi} ${menhPalace.branchVi} (${menhMajorDesc}), bản mệnh ${activeSheet.napAmVi} phối hợp ${activeSheet.cucNameVi}, tạo trục cốt cách nền tảng giữa Mệnh (${menhPalace.branchVi}) và Thân cư tại cung ${activeSheet.palacesByBranch[activeSheet.thanBranch]?.palaceName}.`,
-        'Tận dụng nhịp độ ổn định của Cục số để tích lũy chuyên môn dài hạn thay vì phân tán nguồn lực.',
-        'Tử Vi Đẩu Số Tân Biên & Toàn Thư Q.1',
-        `menhBranch=${menhPalace.branchVi} ∧ cuc=${activeSheet.cucNameVi}`,
-      ),
+      isInvariantIntersection
+        ? makeInvariantPendingChip(
+            'INVARIANT-MENH-PENDING',
+            'Bản mệnh',
+            'Tính cách cốt lõi ở Cung Mệnh thay đổi theo từng khung giờ sinh; bạn có thể quay lại Bước 2 để chọn khung giờ phù hợp nhất nhằm xem chi tiết.',
+            'Ưu tiên đối chiếu các nhận định Bát Tự và các chuyên đề có điểm chung bên dưới khi chưa chốt giờ sinh.',
+            'menhInvariantCount=0',
+          )
+        : makeBaselineChip(
+            'CORE-MENH-01',
+            `Cung Mệnh ${menhPalace.branchVi} · ${menhMajorDesc} · ${activeSheet.cucNameVi}`,
+            activeSheet.silo,
+            `Mệnh lập tại cung ${menhPalace.stemVi} ${menhPalace.branchVi} (${menhMajorDesc}), bản mệnh ${activeSheet.napAmVi} phối hợp ${activeSheet.cucNameVi}, tạo trục cốt cách nền tảng giữa Mệnh (${menhPalace.branchVi}) và Thân cư tại cung ${activeSheet.palacesByBranch[activeSheet.thanBranch]?.palaceName}.`,
+            'Tận dụng nhịp độ ổn định của Cục số để tích lũy chuyên môn dài hạn thay vì phân tán nguồn lực.',
+            'Tử Vi Đẩu Số Tân Biên & Toàn Thư Q.1',
+            `menhBranch=${menhPalace.branchVi} ∧ cuc=${activeSheet.cucNameVi}`,
+          ),
     );
   }
 
   const sec2Items = byDomain(['quan']);
   if (sec2Items.length === 0) {
-    const quanStars =
-      quanPalace.majorStars.map((s) => `${s.name}${s.brightness ? ` (${s.brightness})` : ''}`).join(', ') ||
-      'Vô Chính Diệu';
-    sec2Items.push(
-      makeBaselineChip(
-        'CORE-QUAN-01',
-        `Cung Quan Lộc ${quanPalace.branchVi} · ${quanStars} · Tam Phương Hội Chiếu`,
-        activeSheet.silo,
-        `Cung Quan Lộc tọa tại ${quanPalace.stemVi} ${quanPalace.branchVi} với tổ hợp [${quanStars}], tam hợp cùng Mệnh (${menhPalace.branchVi}) và Tài Bạch (${taiPalace.branchVi}) định hình phong cách gây dựng sự nghiệp thực chất.`,
-        'Xây dựng hệ thống năng lực có chiều sâu chuyên môn và quy trình rõ ràng.',
-        'Tử Vi Nghiệm Lý & Đẩu Số Toàn Thư',
-        `quanPalace=${quanPalace.branchVi} ∧ stars=[${quanStars}]`,
-      ),
-    );
+    if (isInvariantIntersection) {
+      sec2Items.push(
+        makeInvariantPendingChip(
+          'INVARIANT-QUAN-PENDING',
+          'Sự nghiệp',
+          'Khía cạnh công việc và Cung Quan Lộc thay đổi đáng kể giữa các khung giờ sinh còn lại; hãy chọn khung giờ sát nhất ở Bước 2 để xem chi tiết.',
+          'Bạn có thể quay lại Bước 2 để chọn một khung giờ gần nhất với trải nghiệm nghề nghiệp của bản thân.',
+          'quanInvariantCount=0',
+        ),
+      );
+    } else {
+      const quanStars =
+        quanPalace.majorStars.map((s) => `${s.name}${s.brightness ? ` (${s.brightness})` : ''}`).join(', ') ||
+        'Vô Chính Diệu';
+      sec2Items.push(
+        makeBaselineChip(
+          'CORE-QUAN-01',
+          `Cung Quan Lộc ${quanPalace.branchVi} · ${quanStars} · Tam Phương Hội Chiếu`,
+          activeSheet.silo,
+          `Cung Quan Lộc tọa tại ${quanPalace.stemVi} ${quanPalace.branchVi} với tổ hợp [${quanStars}], tam hợp cùng Mệnh (${menhPalace.branchVi}) và Tài Bạch (${taiPalace.branchVi}) định hình phong cách gây dựng sự nghiệp thực chất.`,
+          'Xây dựng hệ thống năng lực có chiều sâu chuyên môn và quy trình rõ ràng.',
+          'Tử Vi Nghiệm Lý & Đẩu Số Toàn Thư',
+          `quanPalace=${quanPalace.branchVi} ∧ stars=[${quanStars}]`,
+        ),
+      );
+    }
   }
 
   const sec3Items = byDomain(['tai', 'dien']);
   if (sec3Items.length === 0) {
-    const taiStars =
-      taiPalace.majorStars.map((s) => `${s.name}${s.brightness ? ` (${s.brightness})` : ''}`).join(', ') ||
-      'Vô Chính Diệu';
-    sec3Items.push(
-      makeBaselineChip(
-        'CORE-TAI-01',
-        `Cung Tài Bạch ${taiPalace.branchVi} · ${taiStars} · Điền Sản`,
-        activeSheet.silo,
-        `Trục Tài Bạch tại ${taiPalace.stemVi} ${taiPalace.branchVi} (${taiStars}) cho thấy dòng tiền gắn chặt với giá trị chuyên môn thực tế và khả năng chuyển hóa tích lũy sang tài sản hữu hình ở cung Điền Trạch.`,
-        'Ưu tiên phân bổ kỷ luật giữa thanh khoản dự phòng và tài sản tích lũy dài hạn.',
-        'Tử Vi Đẩu Số Toàn Thư Q.2',
-        `taiPalace=${taiPalace.branchVi} ∧ stars=[${taiStars}]`,
-      ),
-    );
+    if (isInvariantIntersection) {
+      sec3Items.push(
+        makeInvariantPendingChip(
+          'INVARIANT-TAI-PENDING',
+          'Tài chính & Nhà cửa',
+          'Khía cạnh tài chính và điền sản phụ thuộc nhiều vào vị trí Cung Tài Bạch theo giờ sinh; hãy chọn khung giờ phù hợp ở Bước 2 để xem chi tiết.',
+          'Giữ nguyên tắc cân đối dòng tiền dự phòng trước khi chốt được khung giờ sinh chính xác.',
+          'taiInvariantCount=0',
+        ),
+      );
+    } else {
+      const taiStars =
+        taiPalace.majorStars.map((s) => `${s.name}${s.brightness ? ` (${s.brightness})` : ''}`).join(', ') ||
+        'Vô Chính Diệu';
+      sec3Items.push(
+        makeBaselineChip(
+          'CORE-TAI-01',
+          `Cung Tài Bạch ${taiPalace.branchVi} · ${taiStars} · Điền Sản`,
+          activeSheet.silo,
+          `Trục Tài Bạch tại ${taiPalace.stemVi} ${taiPalace.branchVi} (${taiStars}) cho thấy dòng tiền gắn chặt với giá trị chuyên môn thực tế và khả năng chuyển hóa tích lũy sang tài sản hữu hình ở cung Điền Trạch.`,
+          'Ưu tiên phân bổ kỷ luật giữa thanh khoản dự phòng và tài sản tích lũy dài hạn.',
+          'Tử Vi Đẩu Số Toàn Thư Q.2',
+          `taiPalace=${taiPalace.branchVi} ∧ stars=[${taiStars}]`,
+        ),
+      );
+    }
   }
 
   const sec4Items = byDomain(['phu_the']);
   if (sec4Items.length === 0) {
-    const ptStars =
-      phuThePalace.majorStars.map((s) => `${s.name}${s.brightness ? ` (${s.brightness})` : ''}`).join(', ') ||
-      'Vô Chính Diệu';
-    sec4Items.push(
-      makeBaselineChip(
-        'CORE-PHUTHE-01',
-        `Cung Phu Thê ${phuThePalace.branchVi} · ${ptStars} · Gia Đạo`,
-        activeSheet.silo,
-        `Cung Phu Thê an tại ${phuThePalace.stemVi} ${phuThePalace.branchVi} (${ptStars}), đối chiếu trực tiếp với cung Quan Lộc, phản ánh sự cân bằng giữa trách nhiệm sự nghiệp và sự thấu hiểu đồng hành trong đời sống hôn nhân.`,
-        'Đề cao đối thoại thẳng thắn, tôn trọng không gian phát triển riêng của người đồng hành.',
-        'Tử Vi Đẩu Số Tân Biên',
-        `phuThePalace=${phuThePalace.branchVi} ∧ stars=[${ptStars}]`,
-      ),
-    );
+    if (isInvariantIntersection) {
+      sec4Items.push(
+        makeInvariantPendingChip(
+          'INVARIANT-PHUTHE-PENDING',
+          'Tình cảm & Gia đình',
+          'Khía cạnh hôn nhân và Cung Phu Thê phụ thuộc nhiều vào giờ sinh chính xác; hãy chọn khung giờ phù hợp nhất ở Bước 2 để xem chi tiết.',
+          'Bạn có thể quay lại Bước 2 để chọn trực tiếp một khung giờ đại diện nếu muốn đối chiếu thêm.',
+          'phutheInvariantCount=0',
+        ),
+      );
+    } else {
+      const ptStars =
+        phuThePalace.majorStars.map((s) => `${s.name}${s.brightness ? ` (${s.brightness})` : ''}`).join(', ') ||
+        'Vô Chính Diệu';
+      sec4Items.push(
+        makeBaselineChip(
+          'CORE-PHUTHE-01',
+          `Cung Phu Thê ${phuThePalace.branchVi} · ${ptStars} · Gia Đạo`,
+          activeSheet.silo,
+          `Cung Phu Thê an tại ${phuThePalace.stemVi} ${phuThePalace.branchVi} (${ptStars}), đối chiếu trực tiếp với cung Quan Lộc, phản ánh sự cân bằng giữa trách nhiệm sự nghiệp và sự thấu hiểu đồng hành trong đời sống hôn nhân.`,
+          'Đề cao đối thoại thẳng thắn, tôn trọng không gian phát triển riêng của người đồng hành.',
+          'Tử Vi Đẩu Số Tân Biên',
+          `phuThePalace=${phuThePalace.branchVi} ∧ stars=[${ptStars}]`,
+        ),
+      );
+    }
   }
 
   const sec5Items = [
@@ -686,11 +748,11 @@ function buildDomainSections(
     mig && mig.isSignificantMigration
       ? makeBaselineChip(
           'CORE-GEO-VINCENTY',
-          `Trắc địa WGS-84 Vincenty · ${(mig.distanceMeters / 1000).toFixed(0)}km · Phương vị Cung ${mig.palaceBranchVi}`,
+          `Đi xa lập nghiệp · ${(mig.distanceMeters / 1000).toFixed(0)} km · Hướng Cung ${mig.palaceBranchVi}`,
           'cross',
-          `Hành trình lập nghiệp từ ${chart.temporal.location.canonicalName} đến ${profile.currentLocation} trải dài ${(mig.distanceMeters / 1000).toFixed(1)} km theo góc phương vị trắc địa ${mig.forwardAzimuthDeg.toFixed(1)}°, kích hoạt trực tiếp trường khí Cung ${activeSheet.palacesByBranch[mig.palaceBranch]?.palaceName} (${mig.palaceBranchVi}).`,
-          'Tận dụng mạng lưới giao thương và môi trường mở tại phương vị di cư để mở rộng biên độ phát triển.',
-          'Mô hình Trắc địa Vincenty WGS-84 × Thiên Di Bàn',
+          `Việc chuyển từ ${chart.temporal.location.canonicalName} đến ${profile.currentLocation} (khoảng ${(mig.distanceMeters / 1000).toFixed(0)} km) giúp kích hoạt thêm năng lượng của Cung ${activeSheet.palacesByBranch[mig.palaceBranch]?.palaceName} (${mig.palaceBranchVi}).`,
+          'Tận dụng mạng lưới giao thương và môi trường mở tại nơi ở mới để mở rộng cơ hội phát triển.',
+          'Tử Vi Đẩu Số · Cung Thiên Di & Hướng Di Chuyển',
           `distance=${Math.round(mig.distanceMeters)}m ∧ azimuth=${mig.forwardAzimuthDeg.toFixed(2)}° -> branch=${mig.palaceBranchVi}`,
         )
       : makeBaselineChip(
@@ -698,7 +760,7 @@ function buildDomainSections(
           `Cung Thiên Di ${diPalace.branchVi} · Lập nghiệp Bản Quán`,
           activeSheet.silo,
           `Hiện lập nghiệp trong phạm vi bản quán (hoặc chưa khai báo dịch chuyển ≥ 30 km). Cung Thiên Di tại ${diPalace.stemVi} ${diPalace.branchVi} đóng vai trò đối trọng ngoại giao và cơ hội hợp tác từ xa.`,
-          'Có thể nhập thêm Nơi lập nghiệp ở Bước 1 để đo đạc chính xác phương vị di cư Vincenty.',
+          'Nếu bạn đang sống xa quê (trên 30 km), có thể nhập nơi ở hiện tại ở Bước 1 (Tùy chọn nâng cao) để xem thêm gợi ý.',
           'Tử Vi Đẩu Số Toàn Thư · Thiên Di Luận',
           `thienDiBranch=${diPalace.branchVi}`,
         );
@@ -739,57 +801,57 @@ function buildDomainSections(
   const sections: WebDomainSection[] = [
     {
       id: 'menh-cuc',
-      eyebrowVi: 'CHUYÊN ĐỀ 01 · MỆNH CỤC & PHÚC ĐỨC',
-      titleVi: 'Tổng Quan Mệnh Cục & Nền Tảng Nội Lực',
-      leadSummaryVi: 'Cấu trúc cốt lõi của Mệnh – Thân – Cục số và gốc rễ tinh thần Phúc Đức.',
+      eyebrowVi: 'CHUYÊN ĐỀ 01 · TỔNG QUAN BẢN MỆNH',
+      titleVi: 'Tính Cách Cốt Lõi & Đời Sống Tinh Thần',
+      leadSummaryVi: 'Những nét tính cách nền tảng và chỗ dựa tinh thần của bạn.',
       items: sec1Items,
       conflicts: conflictsByDomain(['menh', 'phuc']),
     },
     {
       id: 'quan-loc',
-      eyebrowVi: 'CHUYÊN ĐỀ 02 · SỰ NGHIỆP & QUAN LỘC',
-      titleVi: 'Sự Nghiệp, Vị Thế & Mô Hình Quản Trị Công Việc',
-      leadSummaryVi: 'Phân tích trục Quan Lộc dưới lăng kính đồng tượng nghề nghiệp hiện đại.',
+      eyebrowVi: 'CHUYÊN ĐỀ 02 · CÔNG VIỆC & SỰ NGHIỆP',
+      titleVi: 'Sự Nghiệp, Vị Thế & Phong Cách Làm Việc',
+      leadSummaryVi: 'Xu hướng phát triển nghề nghiệp và cách làm việc phù hợp nhất với bạn.',
       items: sec2Items,
       conflicts: conflictsByDomain(['quan']),
     },
     {
       id: 'tai-dien',
-      eyebrowVi: 'CHUYÊN ĐỀ 03 · TÀI BẠCH & ĐIỀN SẢN',
-      titleVi: 'Cấu Trúc Tài Chính, Dòng Tiền & Tích Lũy Điền Trạch',
-      leadSummaryVi: 'Phương thức tạo lập giá trị kinh tế và giữ gìn tài sản dài hạn.',
+      eyebrowVi: 'CHUYÊN ĐỀ 03 · TÀI CHÍNH & NHÀ CỬA',
+      titleVi: 'Tiền Bạc, Thu Nhập & Tích Lũy Tài Sản',
+      leadSummaryVi: 'Cách tạo thu nhập bền vững và quản lý tài sản dài hạn.',
       items: sec3Items,
       conflicts: conflictsByDomain(['tai', 'dien']),
     },
     {
       id: 'phu-the',
-      eyebrowVi: 'CHUYÊN ĐỀ 04 · TÌNH DUYÊN & GIA ĐẠO',
-      titleVi: 'Tình Duyên, Hôn Nhân & Tương Tác Gia Đạo',
-      leadSummaryVi: 'Đặc trưng gắn kết bạn đời và quy luật giữ gìn hòa khí gia đình.',
+      eyebrowVi: 'CHUYÊN ĐỀ 04 · TÌNH CẢM & GIA ĐÌNH',
+      titleVi: 'Tình Duyên, Hôn Nhân & Hòa Khí Gia Đình',
+      leadSummaryVi: 'Cách gắn kết với người bạn đời và giữ gìn hạnh phúc gia đình.',
       items: sec4Items,
       conflicts: conflictsByDomain(['phu_the']),
     },
     {
       id: 'co-dia-dieu-hau',
-      eyebrowVi: 'CHUYÊN ĐỀ 05 · CƠ ĐỊA & ĐIỀU HẬU NGŨ HÀNH',
-      titleVi: 'Cơ Địa Sức Khỏe & Điều Hậu Bát Tự Cùng Thông Bảo Giám',
-      leadSummaryVi: 'Cân bằng hàn–nhiệt–táo–thấp định lượng giữa Tứ Trụ và cung Tật Ách.',
+      eyebrowVi: 'CHUYÊN ĐỀ 05 · SỨC KHỎE & CÂN BẰNG',
+      titleVi: 'Thể Trạng Sức Khỏe & Cân Bằng Ngũ Hành',
+      leadSummaryVi: 'Lưu ý về sức khỏe và nhịp sinh hoạt phù hợp theo thể trạng của bạn.',
       items: sec5Items,
       conflicts: conflictsByDomain(['tat_ach']),
     },
     {
       id: 'phuong-vi-di-cu',
-      eyebrowVi: 'CHUYÊN ĐỀ 06 · PHƯƠNG VỊ DI CƯ & KHÔNG GIAN LẬP NGHIỆP',
-      titleVi: 'Phép Chiếu Trắc Địa WGS-84 Vincenty & Cung Thiên Di',
-      leadSummaryVi: 'Đo đạc hình học cầu thực tế từ tọa độ nơi sinh tới vùng đất phát triển.',
+      eyebrowVi: 'CHUYÊN ĐỀ 06 · ĐI XA & GIAO TIẾP BÊN NGOÀI',
+      titleVi: 'Đi Xa Lập Nghiệp & Quan Hệ Bên Ngoài (Cung Thiên Di)',
+      leadSummaryVi: 'Gợi ý hướng phát triển khi đi xa, chuyển nơi ở hoặc hợp tác bên ngoài.',
       items: sec6Items,
       conflicts: conflictsByDomain(['thien_di']),
     },
     {
       id: 'van-han-luu-nien',
-      eyebrowVi: `CHUYÊN ĐỀ 07 · NHỊP VẬN HẠN TRỌNG ĐIỂM ${profile.targetYear}`,
-      titleVi: `Chiến Lược Đại Hạn & Lưu Niên ${profile.targetYear}`,
-      leadSummaryVi: 'Tổng hợp giao điểm Đại Hạn, Lưu Niên Thái Tuế và tượng quẻ Chu Dịch.',
+      eyebrowVi: `CHUYÊN ĐỀ 07 · VẬN TRÌNH NĂM ${profile.targetYear}`,
+      titleVi: `Tổng Quan Vận Trình & Điểm Rơi Năm ${profile.targetYear}`,
+      leadSummaryVi: `Những điểm đáng chú ý trong năm ${profile.targetYear} và gợi ý hành động thực tế.`,
       items: sec7Items,
       conflicts: [],
     },
@@ -896,6 +958,7 @@ export function computeFullWebBundle(
     baziVm,
     liuyaoVm,
     solverReport,
+    rectState?.status === 'INVARIANT_INTERSECTION',
   );
 
   const rawCanonicalChartJson = canonicalJson(chart);
@@ -1018,9 +1081,9 @@ export function buildRectificationViewModel(
   const selection = status === 'IN_PROGRESS' ? selectNextQuestion(state, bank) : null;
 
   const categoryLabelMap: Record<string, string> = {
-    RETRODICTIVE_TIMELINE: 'Mỏ neo Biến cố Quá khứ',
-    SOMATIC_MEDICAL: 'Mỏ neo Cơ địa & Sinh học',
-    KINSHIP_TOPOLOGY: 'Mỏ neo Cấu trúc Gia đình',
+    RETRODICTIVE_TIMELINE: 'Cột mốc cuộc đời',
+    SOMATIC_MEDICAL: 'Sức khỏe & thói quen',
+    KINSHIP_TOPOLOGY: 'Gia đình & người thân',
   };
 
   const posteriors: WebCandidatePosterior[] = state.candidates.map((c) => {
@@ -1086,10 +1149,10 @@ export function buildRectificationViewModel(
     answeredHistory,
     invariantSummaryVi:
       status === 'INVARIANT_INTERSECTION'
-        ? `Hệ thống giữ lại các kết luận đồng thời đúng trên các khung giờ còn khả dĩ (${sortedByProb
+        ? `Hệ thống tổng hợp những nhận định đúng chung trên các khung giờ sinh khả dĩ (${sortedByProb
             .filter((c) => c.probMicro >= 50_000)
             .map((c) => `Giờ ${c.shichenBranchVi}`)
-            .join(', ')}) cùng 3 trụ Năm–Tháng–Ngày cố định.`
+            .join(', ')}) cùng ngày sinh cố định.`
         : null,
   };
 }

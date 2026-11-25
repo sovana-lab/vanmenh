@@ -223,8 +223,8 @@ describe('Bidirectional Lunar-Solar Input, Date Validation, Hour Certainty & 12-
     expect(latestProfile.month).toBe(4);
     expect(latestProfile.day).toBe(28);
 
-    const lunarBtn = Array.from(container.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('Nhập Âm Lịch'),
+    const lunarBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Âm lịch',
     )!;
     act(() => {
       lunarBtn.click();
@@ -305,7 +305,7 @@ describe('Bidirectional Lunar-Solar Input, Date Validation, Hour Certainty & 12-
     expect(latestProfile.hourCertaintyMode).toBe('UNKNOWN');
     expect(container.querySelector('#vm-hour')).toBeNull();
     const step2Btn = Array.from(container.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('Định Bàn Mù 12 Lá Số'),
+      b.textContent?.includes('Tìm giờ sinh phù hợp'),
     )!;
     expect(step2Btn).toBeDefined();
     act(() => {
@@ -424,7 +424,7 @@ describe('Bidirectional Lunar-Solar Input, Date Validation, Hour Certainty & 12-
         onProceedStep3={() => {}}
       />,
     );
-    expect(unknownDom.textContent).not.toContain('giờ sinh bệnh viện');
+    expect(unknownDom.textContent).not.toContain('đã chắc chắn giờ sinh');
     expect(unknownDom.textContent).not.toContain('SHANNON');
     expect(unknownDom.textContent).not.toContain('bits');
 
@@ -441,6 +441,6 @@ describe('Bidirectional Lunar-Solar Input, Date Validation, Hour Certainty & 12-
         onProceedStep3={() => {}}
       />,
     );
-    expect(exactDom.textContent).toContain('giờ sinh bệnh viện');
+    expect(exactDom.textContent).toContain('đã chắc chắn giờ sinh');
   });
 });

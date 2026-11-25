@@ -408,7 +408,7 @@ export function SelectedPalaceDrawer({
                 }}
               >
                 <Compass size={16} strokeWidth={1.5} aria-hidden="true" />
-                <span>Tam Phương Tứ Chính Hội Chiếu</span>
+                <span>Các cung liên quan (Tam Hợp &amp; Đối Cung)</span>
               </h3>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                 {[
@@ -451,7 +451,7 @@ export function SelectedPalaceDrawer({
                   }}
                 >
                   <BookOpen size={16} strokeWidth={1.5} aria-hidden="true" />
-                  <span>Luận Giải &amp; Cách Cục Liên Quan ({matchingChips.length})</span>
+                  <span>Luận giải chi tiết cho cung này ({matchingChips.length})</span>
                 </h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                   {matchingChips.slice(0, 6).map((chip) => (
@@ -476,7 +476,7 @@ export function SelectedPalaceDrawer({
                         </span>
                         {chip.rarityPct !== undefined && (
                           <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
-                            Độ hiếm: {chip.rarityPct.toFixed(2)}%
+                            Tỷ lệ gặp: {chip.rarityPct.toFixed(2)}%
                           </span>
                         )}
                       </div>

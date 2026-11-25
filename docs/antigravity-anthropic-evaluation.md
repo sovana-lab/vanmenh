@@ -1,0 +1,34 @@
+# Đánh Giá & Chọn Lọc Phong Cách Antigravity / Anthropic Cho Vận Mệnh (R2)
+
+## 1. Bối cảnh & Chân dung Người dùng (`PRODUCT.md`)
+- **Đối tượng chính:** Người đọc Việt Nam hiện đại (22–55 tuổi, thường mở liên kết trực tiếp từ Zalo, Messenger, Safari, hoặc Chrome trên điện thoại `375×812 px` lẫn máy tính `1440×900 px`). Họ cần hiểu nhanh về bản thân, công việc, gia đạo và nhịp vận năm mới bằng tiếng Việt gần gũi, dễ hiểu, không gây cảm giác choáng ngợp ngay khi vừa mở trang.
+- **Đối tượng phụ (chuyên sâu):** Người nghiên cứu *Tử Vi Nam Phái*, *Tử Vi Đẩu Số Toàn Thư*, *Bát Tự Tử Bình* và *Lục Hào* cần đối chiếu nguyên văn cổ thư, tỷ lệ thống kê thực nghiệm và tham số lịch pháp thiên văn.
+- **Tông giọng bắt buộc (`PRODUCT.md`):** *Calm, lucid, humane, scholarly* — bình tĩnh, sáng rõ, nhân văn, không hù dọa mê tín và **tuyệt đối không đưa thuật ngữ kỹ thuật máy tính hay học thuật nặng nề ra giao diện mặc định**.
+
+## 2. Hiện trạng Trước Cải tiến (Ghi nhận thực tế trên `vanmenh-jade.vercel.app`)
+Trước đợt cải tiến này, người dùng mới mở trang lần đầu dễ gặp cảm giác *"hơi bối rối và choáng ngợp"* vì 4 nguyên nhân cấu trúc:
+1. **Phần đầu trang (`<header>`) trên mobile cao tới ~`340px`:** Chứa cùng lúc tên thương hiệu, phụ đề dài, huy hiệu `LỊCH PHÁP THIÊN VĂN DE440s`, thanh 3 bước dài chữ (`Tọa Độ & Giờ Thật`, `Bắt Mạch Định Bàn`, `Luận Giải & Xuất Bản`) và 4 nút công cụ (`Sổ Lưu`, `Chia sẻ URL`, `Kiểm chứng Học thuật & Cổ thư gốc`, `Xuất Ảnh Retina`).
+2. **Khung nhập ngày sinh bị đẩy xuống dưới màn hình đầu tiên (`y ≈ 1025px > 812px`):** Ba thẻ hồ sơ mẫu lịch sử cỡ lớn (`1968 Sài Gòn`, `1985 Tháng 2 Nhuận`, `1996 Hà Nội → TP.HCM`) xếp chồng dọc trên mobile trước cả khung nhập ngày sinh.
+3. **Quá nhiều tùy chọn chuyên sâu & biểu đồ xuất hiện sớm:** Các trường ít dùng (`Nơi lập nghiệp`, `Hệ quy chiếu Âm lịch (QĐ 121-CP)`, `Quy ước Tháng Nhuận`, `Ngữ cảnh Đồng tượng`) cùng toàn bộ biểu đồ tròn 12 cung hiển thị ngay ở Bước 1.
+4. **Thuật ngữ kỹ thuật gây khoảng cách:** Các nhãn như `"Xuất Ảnh Retina"`, `"Retina 2x"`, `"DE440s"`, `"WGS-84 Vincenty"`, `"Định Bàn Mù 12 Lá Số"`, `"Mỏ Neo Khách Quan"`, `"Chế độ Giao Thoa Bất Biến"`, `"#hash"` khiến người dùng phổ thông cảm thấy như đang dùng phần mềm kỹ thuật thay vì xem lá số cá nhân.
+
+## 3. Ma trận Đánh giá Phong cách Antigravity / Anthropic (`Adopt` vs. `Skip`)
+
+| Nhóm đặc trưng sản phẩm hiện đại | Quyết định | Lý giải theo `PRODUCT.md`, `DESIGN.md` & `anti-ai-slop-design.md` | Cách triển khai thực tế tại Vận Mệnh |
+|---|---|---|---|
+| **1. Mở đầu tập trung một việc (Single-purpose above the fold)** | **Áp dụng** | Người mở link từ Zalo/Messenger cần thấy ngay chỗ nhập ngày sinh trong 2 giây đầu mà không phải cuộn qua quảng cáo hay thẻ mẫu dài. | Đưa khung nhập ngày sinh (`01 · Nhập thông tin ngày sinh`) lên đầu `<main>`, thu gọn header mobile xuống `<= 140px`, đưa 3 hồ sơ mẫu thành dải nút gọn bên dưới. |
+| **2. Khoảng thở rộng & độ dài dòng dễ đọc (`68ch`, `16px / 1.65`)** | **Áp dụng** | Tiếng Việt có dấu chồng (`ấ, ể, ữ, ậ`) rất dễ rối mắt nếu khoảng dòng chật hoặc nhồi chữ kỹ thuật. | Giữ nhịp lưới `4px`, chữ nội dung `16px` (`line-height: 1.65`), tách lớp bề mặt phẳng bằng đường kẻ mảnh `1px solid var(--border-fine)` thay vì lồng nhiều tầng thẻ. |
+| **3. Tiết lộ thông tin theo từng bước (Progressive disclosure)** | **Áp dụng** | Giảm tải nhận thức cho người mới trong khi vẫn giữ đủ chiều sâu cho người nghiên cứu. | Đưa 4 trường ít dùng vào mục đóng mặc định `"Tùy chọn nâng cao"`, ẩn biểu đồ 12 cung khỏi Bước 1 mặc định (chỉ mở khi sang Bước 3 hoặc bấm xem trước), tách toàn bộ chỉ số học thuật/SHA-256 vào ngăn `"Kiểm chứng Học thuật & Cổ thư gốc"`. |
+| **4. Ngôn ngữ bình dân, ấm áp, hướng vào hành động thật** | **Áp dụng** | Người dùng muốn *"Lưu ảnh"*, *"Chia sẻ"*, *"Tìm giờ sinh"*, *"Xem lá số & luận giải ngay"* — không muốn đọc nhãn công nghệ. | Thay thế toàn bộ 10 cụm từ kỹ thuật/học thuật nặng trên giao diện mặc định bằng tiếng Việt đời thường, đặt nút `"Xem lá số & luận giải ngay"` làm hành động chính khi đã biết giờ sinh. |
+| **5. Chuyển động tiết chế trên GPU (`LazyMotion`, `prefers-reduced-motion`)** | **Áp dụng** | Giữ trải nghiệm mượt 60fps trên điện thoại tầm trung trong WebView Zalo/Messenger, tôn trọng người nhạy cảm chuyển động. | Chỉ dùng `transform`, `opacity`, `pathLength` (`220ms`, easing `[0.22, 1, 0.36, 1]`), hỗ trợ đầy đủ `prefers-reduced-motion: reduce`. |
+| **6. Nền tối (Dark Mode), dải màu tím/xanh neon, hiệu ứng kính mờ SaaS** | **Chủ đích bỏ qua** | Xung đột trực tiếp với bản sắc *"Giấy Dó ấm (`#F3F2F0`, `#FCFBF8`), Mực Tàu (`#15181E`), Ấn Chu Sa (`#C83219`)"* trong `DESIGN.md` và danh sách cấm của `anti-ai-slop-design.md`. | Giữ nguyên nền giấy Dó sáng ấm với độ tương phản chữ đạt chuẩn WCAG AA (`>= 4.5:1` đến `14.8:1`). |
+| **7. Bố cục 3 cột giới thiệu tính năng / bảng giá SaaS** | **Chủ đích bỏ qua** | Vận Mệnh là công cụ cá nhân miễn phí 100%, không bán gói SaaS và không khóa tính năng (R3). | Không thêm banner tiếp thị, không tạo paywall; thay vào đó đặt khối ủng hộ VietQR MB Bank nhẹ nhàng ở cuối phần luận giải và nút chân trang không gây gián đoạn. |
+| **8. Bo góc quá tròn (`16px+` pill soup) & vạch màu dọc cạnh thẻ (`border-left`)** | **Chủ đích bỏ qua** | Trái quy chuẩn bo góc sách khắc gỗ (`3px–8px`) và bị kiểm tra tự động `impeccable detect` đánh dấu lỗi. | Chỉ dùng bán kính `3px / 6px / 8px` và đường viền mảnh `1px` đồng bộ. |
+| **9. Khoe nhãn công nghệ/AI ("NASA", "DE440s", "Retina 2x") ngay tiêu đề** | **Chủ đích bỏ qua** | Gây tâm lý xa lạ với người dùng phổ thông tại Việt Nam và làm giảm sự tin cậy tự nhiên của một ấn phẩm văn hóa – lịch pháp. | Loại bỏ khỏi tiêu đề, nút bấm và nhãn mặc định; chỉ giữ thông số đối chiếu thiên văn & hàm băm toàn vẹn trong ngăn kiểm chứng dành cho nhà nghiên cứu. |
+
+## 4. Kết quả Kiểm chứng Sau Triển khai
+Các thay đổi chọn lọc trên đã được kiểm chứng đồng thời trên giao diện mã nguồn và trình duyệt thực tế ở hai kích thước chuẩn (`375×812` mobile và `1440×900` desktop):
+- **Cấu trúc đầu trang & Above-the-fold:** Chiều cao `<header>` trên mobile `375×812` đạt `<= 140px`; khung nhập thông tin ngày sinh (`#step1-form-heading` / `<form>`) nằm hoàn toàn trong màn hình đầu tiên (`y < 812px`).
+- **Ngôn ngữ phổ thông:** `0` cụm từ kỹ thuật cấm (`xuất ảnh retina`, `retina 2x`, `de440s`, `wgs-84`, `vincenty`, `định bàn mù`, `mỏ neo khách quan`, `qđ 121-cp`, `giao thoa bất biến`, `#hash`) xuất hiện trên giao diện đọc mặc định.
+- **Ủng hộ miễn phí không rào cản:** Tích hợp mã VietQR MB Bank (`NGUYEN THANH THE` · `0834310806`) ở cuối Bước 3 và hộp thoại chân trang (`data-testid="donate-trigger"`), `0` paywall, nút sao chép STK đạt chuẩn chạm `>= 44×44px`.
+- **Chuẩn thiết kế & trợ năng:** `npx impeccable detect` tĩnh và live đều đạt `0` vi phạm; `0` lỗi tràn ngang (`scrollWidth <= innerWidth`), mọi nút tương tác đạt `>= 44×44px`, và `0` lỗi nghiêm trọng theo `@axe-core/playwright` (WCAG 2.1 AA).

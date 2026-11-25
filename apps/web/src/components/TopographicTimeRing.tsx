@@ -55,6 +55,21 @@ function polarFromNorthClockwise(cx: number, cy: number, radius: number, deg: nu
   return [cx + radius * Math.sin(rad), cy - radius * Math.cos(rad)];
 }
 
+function buildSectorPath(
+  cx: number,
+  cy: number,
+  rIn: number,
+  rOut: number,
+  startDeg: number,
+  endDeg: number,
+): string {
+  const [x1, y1] = polarFromNorthClockwise(cx, cy, rOut, startDeg);
+  const [x2, y2] = polarFromNorthClockwise(cx, cy, rOut, endDeg);
+  const [x3, y3] = polarFromNorthClockwise(cx, cy, rIn, endDeg);
+  const [x4, y4] = polarFromNorthClockwise(cx, cy, rIn, startDeg);
+  return `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${rOut} ${rOut} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)} L ${x3.toFixed(2)} ${y3.toFixed(2)} A ${rIn} ${rIn} 0 0 0 ${x4.toFixed(2)} ${y4.toFixed(2)} Z`;
+}
+
 function computeSunAzimuthDeg(formattedTime: string, fallbackBranch: number): number {
   const match = /^(\d{1,2}):(\d{2})/.exec(formattedTime.trim());
   if (!match) return fallbackBranch * 30;
@@ -128,7 +143,7 @@ export function TopographicTimeRing({
           width="100%"
           style={{ maxHeight: '540px', display: 'block', margin: '0 auto' }}
           role="group"
-          aria-label="Vòng Niên Luân & Đường Đồng Mức Trắc Địa 12 Cung Vận Mệnh"
+          aria-label="Biểu đồ tròn 12 cung theo giờ sinh thật"
         >
           <defs>
             <radialGradient id="vmTopoGlow" cx="50%" cy="50%" r="54%">
@@ -225,6 +240,7 @@ export function TopographicTimeRing({
             stroke="var(--astral-gold)"
             strokeWidth="1.25"
             strokeOpacity="0.82"
+            pointerEvents="none"
           />
           <line
             x1={menhOuterX}
@@ -235,6 +251,7 @@ export function TopographicTimeRing({
             strokeWidth="1.15"
             strokeOpacity="0.52"
             strokeDasharray="4 4"
+            pointerEvents="none"
           />
 
           {/* 12 Concentric Topographic Time-Rings */}
@@ -274,6 +291,7 @@ export function TopographicTimeRing({
             animate={{ rotate: sunAngleDeg }}
             transition={{ type: 'spring', stiffness: 180, damping: 26, mass: 0.9 }}
             style={{ transformOrigin: `${cx}px ${cy}px` }}
+            pointerEvents="none"
           >
             <line
               x1={cx}
@@ -292,8 +310,10 @@ export function TopographicTimeRing({
 
           {/* Palace Nodes Plotted on Each Corresponding Branch Ring × Azimuth */}
           {sheet.palacesByBranch.map((palace) => {
+            const deg = palace.branchIndex * 30;
             const r = minR + palace.branchIndex * ringStep;
-            const [nx, ny] = polarFromNorthClockwise(cx, cy, r, palace.branchIndex * 30);
+            const [nx, ny] = polarFromNorthClockwise(cx, cy, r, deg);
+            const hitSectorPath = buildSectorPath(cx, cy, 44, 296, deg - 15, deg + 15);
             const isSelected = palace.branchIndex === selectedBranch;
             const hasSihua =
               palace.majorStars.some((s) => s.sihuaTransform) ||
@@ -314,6 +334,7 @@ export function TopographicTimeRing({
                   }
                 }}
               >
+                <path d={hitSectorPath} fill="transparent" />
                 <circle
                   cx={nx}
                   cy={ny}
@@ -337,7 +358,7 @@ export function TopographicTimeRing({
 
           {/* Geodesic Migration Azimuth Vector (if relocated >= 30 km) */}
           {showMigrationVector && migration && (
-            <g>
+            <g pointerEvents="none">
               <line
                 x1={cx}
                 y1={cy}
@@ -372,10 +393,7 @@ export function TopographicTimeRing({
           )}
 
           {/* Vermilion Cinnabar Birth-Coordinate & True Solar Time Anchor (static crisp ring, zero infinite pulse) */}
-          <g
-            style={{ cursor: 'pointer' }}
-            onClick={() => onSelectBranch(menhBranch)}
-          >
+          <g pointerEvents="none">
             <circle
               cx={anchorX}
               cy={anchorY}
@@ -424,7 +442,7 @@ export function TopographicTimeRing({
             fontWeight="600"
             style={{ fontVariantNumeric: 'tabular-nums' }}
           >
-            NEO CHU SA · GIỜ MẶT TRỜI THẬT {temporal.trueSolarTime.formattedTime}
+            GIỜ SINH THẬT TẠI NƠI SINH {temporal.trueSolarTime.formattedTime}
           </text>
           <text x="24" y="52" fill="var(--ink-secondary)" fontFamily="var(--font-mono)" fontSize="11">
             CANH GIỜ {temporal.trueSolarTime.shichenBranchVi.toUpperCase()} · {sheet.cucNameVi.toUpperCase()}
@@ -434,7 +452,7 @@ export function TopographicTimeRing({
           <text x="616" y="614" textAnchor="end" fill="var(--ink-secondary)" fontFamily="var(--font-mono)" fontSize="11">
             {showScholarlyXRay
               ? 'WGS-84 VINCENTY · NASA JPL DE440s'
-              : 'LA BÀN ĐỊA LÝ & THỜI KHẮC SINH BẢN ĐỊA'}
+              : 'BIỂU ĐỒ 12 CUNG THEO GIỜ SINH'}
           </text>
         </svg>
       </div>
@@ -477,7 +495,7 @@ export function TopographicTimeRing({
         </div>
 
         <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
-          Phương vị trắc địa: {activePalace.branchIndex * 30}° ({activePalace.branchVi}) · Giờ thật:{' '}
+          Vị trí cung: {activePalace.branchIndex * 30}° ({activePalace.branchVi}) · Giờ thật:{' '}
           <span style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--ink-deep)', fontWeight: 600 }}>
             {temporal.trueSolarTime.formattedTime}
           </span>

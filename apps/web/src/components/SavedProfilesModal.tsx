@@ -70,10 +70,10 @@ export function SavedProfilesModal({
             <div className="vm-card-header">
               <div>
                 <h3 id="saved-profiles-title" className="vm-section-title">
-                  Sổ Lưu Hồ Sơ Lá Số Trên Thiết Bị
+                  Hồ sơ đã lưu trên máy
                 </h3>
                 <p className="vm-subtitle">
-                  Lưu trữ cục bộ 100% riêng tư trên trình duyệt của bạn, không gửi dữ liệu ra máy chủ ngoài.
+                  Chỉ lưu trên trình duyệt của bạn, hoàn toàn riêng tư và không gửi dữ liệu ra ngoài.
                 </p>
               </div>
               <button

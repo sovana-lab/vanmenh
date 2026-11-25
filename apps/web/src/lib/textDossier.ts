@@ -1,4 +1,4 @@
-import type { BirthProfileState } from './urlState';
+import { formatCalendarModeVi, type BirthProfileState } from './urlState';
 import type { WebFullBundle, WebRectificationViewModel } from '../types/viewModels';
 
 export interface TextDossierOptions {
@@ -82,7 +82,7 @@ export function buildPlainTextDossier(
         `- Dương lịch khai sinh: ${temporal.inputEcho.isoWallClock.replace('T', ' ')} (${temporal.timezone.utcOffsetLabel})`,
         `- Nơi sinh: ${temporal.location.canonicalName} (${temporal.location.lat.toFixed(4)}°N, ${temporal.location.lon.toFixed(4)}°E)`,
         `- Giờ Mặt Trời Thật: ${temporal.trueSolarTime.formattedTime} (Giờ ${temporal.trueSolarTime.shichenBranchVi})`,
-        `- Âm lịch (${temporal.lunarActive.calendarMode}): Ngày ${temporal.lunarActive.lunarDay}/${temporal.lunarActive.lunarMonth}${temporal.lunarActive.isLeapMonth ? ' Nhuận' : ''}/${temporal.lunarActive.lunarYear}`,
+        `- Âm lịch (${formatCalendarModeVi(temporal.lunarActive.calendarMode)}): Ngày ${temporal.lunarActive.lunarDay}/${temporal.lunarActive.lunarMonth}${temporal.lunarActive.isLeapMonth ? ' Nhuận' : ''}/${temporal.lunarActive.lunarYear}`,
       ];
 
   return [
@@ -92,7 +92,7 @@ export function buildPlainTextDossier(
     '',
     '1. THÔNG TIN HIỆU CHUẨN THỜI GIAN & ĐỊA LÝ',
     ...identityLines,
-    `- Trạng thái Định Bàn: ${rectification.status} (độ hội tụ ${rectification.topProbabilityPct.toFixed(1)}%)`,
+    `- Trạng thái tìm giờ sinh: ${rectification.status} (mức độ phù hợp ${rectification.topProbabilityPct.toFixed(1)}%)`,
     `- Hướng lập nghiệp: ${migNote}`,
     `- Năm Lưu Niên khảo sát: ${profile.targetYear}`,
     '',

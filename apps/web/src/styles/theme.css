@@ -131,7 +131,7 @@ a:focus-visible,
 .vm-header-inner {
   max-width: 1360px;
   margin: 0 auto;
-  padding: 0.75rem 1.25rem;
+  padding: 0.55rem 1.25rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -327,7 +327,7 @@ a:focus-visible,
 .vm-main {
   max-width: 1360px;
   margin: 0 auto;
-  padding: 1.5rem 1.25rem 4rem;
+  padding: 0.9rem 1.25rem 3.5rem;
 }
 
 /* Editorial Bookplate Surfaces (Flat — max 1 elevation level) */
@@ -335,7 +335,7 @@ a:focus-visible,
   background: var(--bg-surface);
   border: 1px solid var(--border-fine);
   border-radius: var(--radius-md);
-  padding: 1.5rem;
+  padding: 1.2rem 1.5rem;
 }
 
 .vm-card-header {
@@ -925,12 +925,17 @@ a:focus-visible,
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
+  max-width: 100%;
+  min-width: 0;
   min-height: 44px;
-  margin: 0.2rem 0.35rem 0.2rem 0;
+  margin: 0.2rem 0;
   padding: 0.35rem 0.65rem;
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 500;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
   border-radius: var(--radius-xs);
   border: 1px solid var(--border-strong);
   background: var(--bg-recessed);
@@ -938,6 +943,10 @@ a:focus-visible,
   cursor: pointer;
   touch-action: manipulation;
   transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.prov-chip svg {
+  flex-shrink: 0;
 }
 
 .prov-chip:hover,
@@ -995,6 +1004,12 @@ a:focus-visible,
   padding: 1.25rem 1.5rem;
 }
 
+.vm-poster-preview svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition-duration: 0.01ms !important;
@@ -1023,21 +1038,52 @@ a:focus-visible,
 
 @media (max-width: 767px) {
   .vm-header-inner {
-    padding: 0.65rem 16px;
+    padding: 6px 16px;
+    gap: 6px;
+  }
+  .vm-brand {
+    order: 1;
+  }
+  .vm-brand-mark {
+    width: 34px;
+    height: 34px;
+  }
+  .vm-brand-title {
+    font-size: 1.125rem;
+  }
+  .vm-brand-sub {
+    display: none;
+  }
+  .vm-header-actions {
+    order: 2;
+    gap: 6px;
   }
   .vm-stepper {
+    order: 3;
     width: 100%;
     justify-content: space-between;
+    gap: 4px;
+    padding: 3px;
     overflow-x: auto;
   }
   .vm-step-btn {
+    flex: 1 1 0;
+    justify-content: center;
     min-height: 44px;
-    padding: 0.45rem 0.65rem;
+    padding: 0.4rem 0.5rem;
     font-size: 0.8125rem;
     white-space: nowrap;
   }
+  .vm-step-btn-label {
+    gap: 0.35rem;
+  }
+  .vm-step-num {
+    width: 18px;
+    height: 18px;
+    font-size: 0.75rem;
+  }
   .vm-main {
-    padding: 1rem 16px 3rem;
+    padding: 0.85rem 16px 3rem;
   }
   .vm-card,
   .vm-exec-summary {
@@ -1054,6 +1100,156 @@ a:focus-visible,
     border-top: 1px solid var(--border-strong);
     border-radius: var(--radius-md) var(--radius-md) 0 0;
     padding: 1rem 16px 1.5rem;
+  }
+}
+
+@media (max-width: 479px) {
+  .vm-header-actions .vm-btn-sm {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 10px;
+  }
+  .vm-header-action-label {
+    display: none;
+  }
+  .vm-step-num {
+    display: none;
+  }
+}
+
+/* Header Action Bar, Compact Presets & Progressive Disclosure */
+.vm-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.vm-preset-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-fine);
+  border-radius: var(--radius-md);
+}
+
+.vm-preset-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.vm-advanced-wrap {
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--border-fine);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.vm-advanced-toggle {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--bg-recessed);
+  border: 1px solid var(--border-fine);
+  border-radius: var(--radius-sm);
+  color: var(--ink-deep);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  text-align: left;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.vm-advanced-toggle:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-canvas);
+}
+
+/* Non-Intrusive MB Bank VietQR Donate Card */
+.vm-donate-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-fine);
+  border-radius: var(--radius-md);
+  padding: 1.25rem 1.5rem;
+}
+
+.vm-donate-layout {
+  display: grid;
+  grid-template-columns: minmax(160px, 210px) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: center;
+}
+
+.vm-donate-qr-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+.vm-donate-qr {
+  width: 100%;
+  max-width: 210px;
+  height: auto;
+  display: block;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+}
+
+.vm-donate-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.vm-donate-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.75rem 0.9rem;
+  background: var(--bg-recessed);
+  border: 1px solid var(--border-fine);
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  color: var(--ink-deep);
+}
+
+.vm-donate-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.vm-donate-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.2rem;
+}
+
+@media (max-width: 640px) {
+  .vm-donate-card {
+    padding: 1rem;
+  }
+  .vm-donate-layout {
+    grid-template-columns: 1fr;
+  }
+  .vm-donate-qr {
+    max-width: 196px;
   }
 }
 
