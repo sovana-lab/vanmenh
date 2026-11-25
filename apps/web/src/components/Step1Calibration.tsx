@@ -748,7 +748,8 @@ export function Step1Calibration({
   }
 
   function handleSubmitStep(target: 2 | 3) {
-    if (dateError || isConvertingCalendar) return;
+    // ponytail: solar date is committed synchronously; only block submit while an async lunar->solar conversion is still in flight
+    if (dateError || (isLunar && isConvertingCalendar)) return;
     if (!hasBirthDate) {
       const ok = isLunar
         ? validateAndCommitLunar(dayDraft, monthDraft, yearDraft, profile.lunarIsLeapMonth)
