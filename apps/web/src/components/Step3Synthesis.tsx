@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { sacredAudio } from '../lib/sacredAudio';
+import type { SacredTheme } from '../lib/theme';
 import type { BirthProfileState } from '../lib/urlState';
 import type {
   WebDomainSection,
@@ -25,7 +26,7 @@ import { ExecutiveSummaryCard } from './ExecutiveSummaryCard';
 import { MonthlyTransitTimeline } from './MonthlyTransitTimeline';
 import { ScholarlyXRayDrawer } from './ScholarlyXRayDrawer';
 
-export type SacredScrollTheme = 'son-mai' | 'hoang-giay';
+export type SacredScrollTheme = SacredTheme;
 
 export interface Step3SynthesisProps {
   profile?: BirthProfileState;

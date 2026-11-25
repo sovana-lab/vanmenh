@@ -1,0 +1,67 @@
+# Báo Cáo Đối Chiếu & Hiệu Đính Thuật Toán Tử Vi · Tứ Trụ (M1 Reconciliation)
+
+**Phạm vi:** Đối chiếu toàn diện giữa lõi tính toán `vanmenh` (`@sovana/geo-time`, `@sovana/kernel`, `@sovana/solver`, `@vanmenh/kb`, `apps/web/src/lib/engineBridge.ts`), các engine chuẩn tại `e:\tuvi-master` (`lasotuvi-vn`, `ziwei-doushu` / `iztro`, `lunar-javascript`), và hồ sơ kiểm chứng gốc 13 trang (*Hồ Sơ Tử Vi & Tứ Trụ Chuyên Sâu: Nguyễn Thanh Thế*, tr. 1–13).
+
+**Hồ sơ chuẩn (Demo Profile):**
+- Họ tên / Giới tính: Nguyễn Thanh Thế (`male`)
+- Dương lịch & Giờ đồng hồ: `2006-08-31 01:45` tại Thái Bình (`VN_HISTORICAL`, `leapMonthPolicy: 'keep'`, `activeSilo: 'nam-phai'`, `targetYear: 2026`)
+- Giờ Mặt Trời Thực (True Solar Time): `01:49:46` (`Giờ Sửu`, `shichenBranch = 1`)
+- Âm lịch Việt Nam: `08/07 Nhuận năm Bính Tuất (2006)` (`effectiveLunarMonth = 7`)
+- Tứ Trụ Bát Tự: `Bính Tuất · Bính Thân · Nhâm Thìn · Tân Sửu`
+
+---
+
+## 1. Các Lỗi Đã Phát Hiện & Khắc Phục Trong Milestone M1
+
+| Mã | Mức độ | Tệp sửa đổi | Hiện trạng trước M1 | Khắc phục sau M1 |
+|----|--------|-------------|----------------------|-------------------|
+| **F1** | **P0** | `packages/kernel/src/ziwei.ts:54-55, 245-249` | `PHA_TOAI_BY_BRANCH_MOD3 = [5, 1, 9]` (bảng Toàn Thư/iztro), sai **8/12 chi năm** khi chạy ở phái `nam-phai` (chỉ trùng ở `Sửu/Thìn/Mùi/Tuất`, nên bị che khuất trên năm `Bính Tuất` 2006). | Tách theo trường phái: `PHA_TOAI_NAM_PHAI_MOD3 = [9, 1, 5]` (khớp 12/12 chi với `lasotuvi-vn/AmDuong.py:583-592`) và `PHA_TOAI_TOAN_THU_MOD3 = [5, 1, 9]` (khớp `ziwei-doushu`/`iztro`). |
+| **F2a** | **P0** | `kb/src/cat1_chinh_tinh.mjs` (14 `STAR_PROFILES` + dòng `921`), `kb/vanmenh_rules.json`, `kb/chunks/*.json` | Toàn bộ 56 luật Chính Tinh trọng yếu (`Mệnh, Quan Lộc, Tài Bạch, Phu Thê`) và 28 luật `Điền Trạch / Phúc Đức` chỉ kiểm tra `['Miếu', 'Vượng']`, bỏ sót mức **`'Đắc'`**. Trên hồ sơ demo, `Liêm Trinh (Đắc)`, `Thất Sát (Đắc)` tại Mệnh và `Thiên Tướng (Đắc)` tại Phu Thê trả về **0 luật `VM-CT`**. | Mở rộng `brightLevels` và `ctx.mode === 'BRIGHT'` lên `['Miếu', 'Vượng', 'Đắc']` (tổng 84 luật), biên dịch lại toàn bộ 579 luật `@vanmenh/kb`. |
+| **F2b** | **P0** | `kb/src/cat1_chinh_tinh.mjs:387, 511, 543` | Tồn tại 3 lỗi ký tự ngoại lai trong KB: `VM-CT-075` (`tài무`), `VM-CT-102` (`giao际`), `VM-CT-108` (`sinh식`). | Sửa triệt để thành `tài vụ`, `giao tế`, `sinh dục`; kiểm tra tự động xác nhận **0 ký tự CJK/Hangul/Kana/Cyrillic** trên toàn bộ 579 luật. |
+| **F3a** | **P1** | `packages/kernel/src/bazi.ts`, `packages/kernel/src/types.ts` | `daiVanStartAgeYears = Math.round(secondsToTargetJie / 259_200)` tính thô theo số năm tròn, lệch 1–2 năm so với phép cộng lịch + *tuổi mụ* (`2006-08-31` ra `3–12` thay vì `4–13`; `1989-11-05` ra `9–18` thay vì `11–20`; `1990-12-25` ra `4–13` thay vì `5–14`). | Bổ sung `computeDaiVanStartDetail` theo quy đổi `4320/360/12/2` phút cộng lên ngày dương lịch sinh để lấy `startSolarIso` (`2009-04-29`), `startSolarYear` (`2009`), và `nominalStartAge = startSolarYear - birthSolarYear + 1` (`4–13`, `11–20`, `5–14` — khớp `lunar-javascript`). Bổ sung `startYear`, `endYear`, `tuanKhongVi` cho từng Đại Vận. |
+| **F3b** | **P1** | `packages/kernel/src/bazi.ts`, `packages/kernel/src/types.ts` | Chỉ có *Điều Hầu* (`Cùng Thông Bảo Giám`), thiếu Dụng Thần toàn cục *Phù Ức / Thông Quan*, *12 Trường Sinh*, *Thai Nguyên*, *Mệnh Cung*, và *Thần Sát* Bát Tự. | Bổ sung tương thích ngược `phuUcDungThan` (trên hồ sơ demo cho `THONG_QUAN`: Dụng Thần **`Mộc`**, Hỷ Thần **`Hỏa`**, Kỵ Thần **`Kim, Thủy`**; bảo toàn bất biến `{Dụng Thần, Hỷ Thần} ∩ Kỵ Thần = ∅` và `Dụng Thần ≠ Hỷ Thần` trên toàn bộ phân bố `THAN_VUONG` / `THAN_NHUOC` / `CAN_BANG` qua 450+ lá số 1950–2024), `trangSinhVi` theo bảng `CHANG_SHENG_OFFSET` (`Quan Đới · Tràng Sinh · Mộ · Suy`), `taiYuan` (`Đinh Hợi`), `mingGong` (`Bính Thân`), và `thanSat` (`Khôi Cương`, `Học Đường`, `Hoa Cái`, `Kim Dư`, `Thiên Ất Quý Nhân`, `Lộc Thần`, `Dương Nhận`, `Dịch Mã`, `Đào Hoa`, ...). |
+| **F4a** | **P1** | `packages/kernel/src/ziwei.ts:68-79, 196-204` | `Hỏa Tinh / Linh Tinh` cho tam hợp tuổi `Tỵ – Dậu – Sửu` cố định `[3, 10]` (`Mão, Tuất`), đúng với Toàn Thư nhưng ngược với Nam Phái (`lasotuvi-vn/AmDuong.py:514-516`: `[10, 3]`, `Tuất, Mão`), đồng thời `toan-thu` bước giờ theo `±direction * hBranch`. | Truyền `silo` vào `computeHoaLinhStarts(yBranch, silo)` (`nam-phai`: `[10, 3]`, `toan-thu`: `[3, 10]`), đồng thời tách bước giờ: `nam-phai` giữ `hoaStart + direction * hBranch` / `linhStart - direction * hBranch` theo `lasotuvi-vn`, còn `toan-thu` bước thuận `+hBranch` cho cả `Hỏa Tinh` và `Linh Tinh` (khớp `iztro`/`ziwei-doushu` 12/12 giờ sinh × 2 giới tính). |
+| **F4b** | **P1** | `packages/kernel/src/ziwei.ts:208-210`, `packages/kernel/tests/kernel.test.ts:357, 369` | `Thiên Không` bị chặn trong `toan-thu` (`if (silo === 'nam-phai')`), khiến `toan-thu` thiếu `Thiên Không` tại `yBranch + 1` (khác với `ziwei-doushu`/`iztro`). | Bỏ rào cản `silo === 'nam-phai'` để cả 2 phái đều an đủ 105 sao (`91` phụ/vòng tinh + `14` chính tinh). |
+| **F4c** | **P1** | `specs/axioms/nam-phai.json:458-464` | Độ sáng của `Văn Xương` và `Văn Khúc` tại cung `Thìn` (chỉ số `4`) ghi là `"Đắc"`. | Hiệu đính thành `"Hãm"` theo `lasotuvi-vn/DiaBan.py:235-238`. |
+| **F4d** | **P1** | `apps/web/src/lib/engineBridge.ts:535-541` | `buildDomainSections` đưa cả các nút `silo: 'toan-thu'` (`VM-TT-029`, `VM-TT-041`) vào phần luận giải chính khi người dùng chọn `nam-phai`. | Lọc `!(profile.activeSilo === 'nam-phai' && n.silo === 'toan-thu')` trong `byDomain`, đồng thời giữ nguyên `evaluateRulesDAG` chạy đủ 579 luật để bảo toàn đối chứng `CROSS_SILO` và độ phủ 168 Chính Tinh cho chế độ `toan-thu`. |
+
+---
+
+## 2. Đối Chiếu Chi Tiết Với Hồ Sơ PDF Gốc (Trang 1–13) & Các Engine Chuẩn
+
+### 2.1 Các hạng mục khớp 100% (PDF tr. 1–6, 11–13)
+- **An cung & Cục:** Mệnh tại `Mùi (Ất)`, Thân cư `Phúc Đức` tại `Dậu (Đinh)`, `Kim Tứ Cục`, Bản Mệnh `Ốc Thượng Thổ`, 12 cung chức năng & can chi 12 cung khớp 100%.
+- **14 Chính Tinh & Bản Mệnh Tứ Hóa:** Tử Vi tại `Mão (Bình)` cùng Tham Lang `(H)`; Thiên Phủ tại `Sửu (M)`; Mệnh `Liêm Trinh (Đ, Hóa Kỵ) + Thất Sát (Đ)`; Thiên Đồng `(H, Hóa Lộc)` tại `Tuất`; Thiên Cơ `(H, Hóa Quyền) + Thái Âm (H)` tại `Dần`; Văn Xương `(H, Hóa Khoa)` tại `Dậu`; Phá Quân + Vũ Khúc tại `Hợi`; Thái Dương tại `Tý`; Cự Môn tại `Thìn`; Thiên Tướng tại `Tỵ`; Thiên Lương tại `Ngọ`.
+- **Tuần / Triệt & Vận Hạn Tử Vi:** Tuần tại `Ngọ–Mùi`, Triệt tại `Thìn–Tỵ`; Đại Hạn `4–13` tại Mùi, `14–23` tại Thân, `24–33` tại Dậu...; Lưu Niên 2024–2036 (gồm cả Tứ Hóa Nam Phái năm `2030 Canh` *Nhật Vũ Nguyệt Đồng* và `2032 Nhâm` *Lương Tử Tả Vũ* ở PDF tr. 11–13).
+- **Tứ Trụ Bát Tự:** 4 trụ `Bính Tuất · Bính Thân · Nhâm Thìn · Tân Sửu`, Nạp Âm, Ngũ Hành, Nhật Chủ `Nhâm Thủy`, Thai Nguyên `Đinh Hợi`, Mệnh Cung `Bính Thân`.
+
+### 2.2 Bảng Giải Trình Các Điểm Khác Biệt (8 Điểm Đối Chiếu Tường Minh)
+
+| # | Hạng mục & Trang PDF | `vanmenh` (Nam Phái, sau M1) | `lasotuvi-vn` (Nam Phái) | `ziwei-doushu` / `lunar-javascript` / PDF | Nguyên nhân & Quyết định kỹ thuật |
+|---|---|---|---|---|---|
+| **1** | **Cờ Tháng Nhuận** (PDF tr. 2) | `08/07 Nhuận/2006` (`isLeapMonth: true`, `effectiveLunarMonth: 7`) với `leap=keep`. | `08/07 Nhuận/2006` (`thangNhuan = 1`, `effectiveMonth = 7`). | PDF tr. 2 ghi `(không phải tháng nhuận)` do `ziwei-doushu` dùng `--leap split` (`algorithm.ts:173-176`) gán `isLeapMonth = false` cho ngày 1–15. | Cả hai cùng quy về **Tháng 7 Âm lịch** để an Mệnh/Thân/sao. `vanmenh` giữ `leapMonthPolicy` tường minh (`keep` / `split-15` / `next-month`). |
+| **2** | **Giờ Mặt Trời Thực** (PDF tr. 2) | `01:49:46` (`Giờ Sửu`). | Không tính TST (nhận thẳng `gioSinh = 2`). | PDF tr. 2 ghi `01:49:32` (`Giờ Sửu`). | Khác biệt `14 giây` do `vanmenh` dùng tâm tỉnh Thái Bình (`106.3366°E`) + Meeus Ch. 28 EoT (`-0.57 phút`), còn PDF dùng tọa độ bệnh viện (`106.3422°E`) + NOAA EoT (`-0.84 phút`). Đều nằm sâu trong `Giờ Sửu`. |
+| **3** | **Miếu Vượng 14 Chính Tinh** (PDF tr. 4–5) | `Liêm Đ, Sát Đ, Cơ H, Âm H, Tử Bình, Tham H, Đồng H, Vũ/Phá H`. | Khớp 100% Nam Phái (`lasotuvi_vn.json`). | Sơ đồ PDF tr. 4 dùng bảng Toàn Thư (`Sát M, Cơ Đ, Âm V, Tử V, Tham L, Đồng B, Vũ/Phá B`), còn bảng tr. 4–5 chú thích rõ `(ZD / NP)`. | `vanmenh` tách 2 silo riêng biệt: `nam-phai` khớp 100% `lasotuvi-vn`, `toan-thu` khớp `ziwei-doushu`. |
+| **4** | **Vị trí `Linh Tinh`** (PDF tr. 4–7) | `Dần (Đ)` ở `nam-phai` (`-direction * hBranch`); `Thìn (H)` ở `toan-thu` (`+hBranch`). | `Dần (Đ)` (`AmDuong.py:524-529`). | `Thìn (H)` trong `ziwei-doushu`/`iztro` & sơ đồ PDF tr. 4, 6–7 (`+hBranch` thuận chi giờ bất kể Âm/Dương Nam/Nữ); PDF tr. 5 chú thích rõ `(Linh Tinh Đ ở NP)` tại `Dần`. | `nam-phai` giữ chuẩn `lasotuvi-vn` (`Linh Tinh` đi nghịch với `Hỏa Tinh`), còn `toan-thu` bước thuận `+hBranch` cho cả `Hỏa Tinh` và `Linh Tinh` nên khớp 100% `iztro`/`ziwei-doushu` qua đủ 12 giờ sinh × 2 giới tính × 4 tam hợp chi năm. |
+| **5** | **Phụ Tinh & Các Lỗi Cổ Điển Đã Sửa** (PDF tr. 4–5) | - `Phi Liêm`: `Hợi`<br>- `Lưu Hà (Mùi)`, `Đào Hoa (Mão)`, `Quốc Ấn (Sửu)`, `Địa Giải (Sửu)` có mặt<br>- `Đại Hao`: `Dần` (vòng Bác Sỹ)<br>- `Thiên Giải`: `Dần` (`8 + m - 1`)<br>- `Thai (Thìn) / Dưỡng (Mão)` & `Quan Phủ / Quan Phù` chuẩn. | - `Phi Liêm`: `Hợi`<br>- `Thiên Giải`: **`Thân`** (lỗi bỏ cung tại `App.py:358`)<br>- `Thai/Dưỡng` bị đảo ngược và trùng nhãn `"Quan phù"`. | `ziwei-doushu` (PDF):<br>- `Phi Liêm (ZD)`: `Tý`<br>- Có `Thiên Nguyệt (Hợi)`, vắng `Lưu Hà/Đào Hoa/Quốc Ấn/Địa Giải (NP)`<br>- `Đại Hao` theo chi năm tại `Tỵ (H)`<br>- PDF tr. 4 đặt `Thiên Giải` ở `Thân` theo `lasotuvi-vn`. | `vanmenh` giữ chuẩn 105 sao Nam Phái và sửa có chủ đích lỗi `Thiên Giải` (`Dần`), `Thai/Dưỡng`, và `Quan Phủ/Quan Phù` của `lasotuvi-vn`. Độ sáng `Thiên Mã (Thân)` (`Hãm` vs `null`/`Vượng`), `Văn Xương (Dậu)` (`Hãm` vs `Miếu`), và `Tả/Hữu/Hóa Kỵ` (`null` vs `M/Đ`) là quy ước riêng giữa các bản Nam Phái/Toàn Thư. |
+| **6** | **Khởi Tuổi Đại Vận Bát Tự** (PDF tr. 3) | **`4–13 Đinh Dậu`**, `14–23 Mậu Tuất`, `24–33 Kỷ Hợi` (`startSolarYear = 2009`). | Không tính Bát Tự. | `lunar-javascript` (`2y 8m 0d`, `startSolar = 2009-04-30`, **`4–13`**) & PDF tr. 3 (đồng thời PDF cảnh báo ảnh web tham khảo ghi `12–21` là sai). | Đã sửa trong M1 (`bazi.ts`); trước M1 `vanmenh` ra `3–12`. Lưu ý `startSolarIso` trong `vanmenh` là `2009-04-29` (do dùng True Solar Time `01:49:46` và tiết khí DE440s) cùng năm `2009` → tuổi mụ `4`. |
+| **7** | **Dụng Thần & Thần Sát Bát Tự** (PDF tr. 1–2) | Điều Hầu (`Mậu, Đinh`) **+** Phù Ức / Thông Quan (`Mộc` Dụng Thần, `Hỏa` Hỷ Thần), `Khôi Cương`, `Học Đường`, `12 Trường Sinh` (`Quan Đới · Tràng Sinh · Mộ · Suy`). | Không có Bát Tự. | PDF tr. 1–2 nêu Dụng Thần `Mộc`, `Khôi Cương` (`Nhâm Thìn`), `Trường Sinh` (`Thân`). | Đã bổ sung đầy đủ và tương thích ngược trong M1 (`phuUcDungThan`, `trangSinhVi`, `taiYuan`, `mingGong`, `thanSat`). |
+| **8** | **Cắt bớt sao trên Poster** (PDF tr. 4 vs UI) | Nhân lõi trả về đủ 105 sao không cắt. | Đủ 105 sao. | `RetinaPosterModal.tsx:177-182` cắt `.slice(0, 6)` mỗi nhóm Cát/Hung, làm ẩn một số sao nhỏ (như `Phá Toái`, `Quốc Ấn`, `Địa Giải`, `Lưu Hà`, `Thiên Không`). | Thuộc phạm vi UI Milestone M3 (`F8`); lõi M1 trả về đầy đủ 100%. |
+
+### 2.3 Khác Biệt Bảng Phụ Tinh Có Chủ Đích Giữa `toan-thu` (`vanmenh`) và `iztro`
+
+Ở chế độ `toan-thu`, ngoài `Hỏa Tinh` / `Linh Tinh` (đã khớp 100% với `iztro` qua đủ 12 giờ sinh × 2 giới tính) và `Phá Toái` / `Thiên Không` (khớp 100%), `vanmenh` giữ nguyên có chủ đích 4 quy ước bảng sao phụ theo `specs/axioms/toan-thu.json` và truyền thống Việt Nam:
+1. **`Nguyệt Đức`:** `vanmenh` (`toan-thu`) an tại `yBranch` (`ziwei.ts:214`), trong khi `iztro` (và `vanmenh` `nam-phai`) an tại `floorMod(5 + yBranch, 12)` (khởi tại `Tỵ`).
+2. **`Thiên Quý`:** `vanmenh` an đối xứng theo `Ân Quang` (`floorMod(2 - anQuangBranch, 12)`), trong khi `iztro` tính từ `Văn Khúc + ngày sinh - 2`.
+3. **`Phi Liêm`:** `vanmenh` giữ `Phi Liêm` trong vòng Bác Sỹ (`specs/axioms/toan-thu.json`, trùng nhánh `lasotuvi-vn`), trong khi `iztro` an `Phi Liêm` theo bảng chi năm (`Tý/Sửu/Dần -> Thân/Dậu/Tuất...`).
+4. **`Thiên Khôi`:** `specs/axioms/toan-thu.json` dùng bảng Khôi–Việt cổ điển (`Giáp Mậu Canh Ngưu Dương` với các biến thể Can `Mậu/Canh/Tân/Nhâm/Quý`), dẫn đến khác biệt một số can năm so với bảng `iztro`.
+
+---
+
+## 3. Kiểm Chứng Tự Động (Differential & Regression Gates)
+
+- **Bộ kiểm thử đối chiếu (`tests/differential/`):**
+  - `pnpm run test:diff` chạy `tests/differential/ziwei_differential.test.ts` và `tests/differential/bazi_kb_differential.test.ts` qua `vitest.differential.config.ts`.
+  - Đối chiếu trực tiếp với `lasotuvi-vn` (Python, reload module từng ca) qua 25 hồ sơ (demo + quét 12 địa chi năm `2000..2011`, 10 thiên can, 2 giới tính), `iztro` (`toan-thu` `Hỏa Tinh` / `Linh Tinh` qua đủ 12 giờ sinh × 2 giới tính × 4 tam hợp chi năm + `1960-01-15` + demo), `lunar-javascript` qua 4 hồ sơ chuẩn, quét 450+ lá số Bát Tự `1950–2024` kiểm chứng bất biến `phuUcDungThan`, chính sách tháng nhuận (`keep`, `split-15`, `next-month`), ranh giới giờ Tý (`22:50..01:05`), múi giờ lịch sử `1968 Sài Gòn UTC+8`, và 579 luật KB.
+- **Cổng hồi quy repo lân cận (`apps/web/tests/chart-corpus.test.ts`):**
+  - Kiểm tra đối sánh SHA-256 với repo cũ `e:\tuvi-master\sovana` được đặt sau biến môi trường `VERIFY_SIBLING_SOVANA=1`, vì `vanmenh` đã chủ động khắc phục các sai lệch ở mục 1 trong khi `sovana` giữ nguyên phiên bản cũ trước hiệu đính.

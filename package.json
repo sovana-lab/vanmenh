@@ -14,11 +14,20 @@
     "dev": "pnpm run build:sdk && pnpm --filter @vanmenh/web dev",
     "build": "pnpm run build:sdk && pnpm --filter @vanmenh/web build",
     "preview": "pnpm --filter @vanmenh/web preview",
-    "typecheck": "pnpm run build:sdk && pnpm -r typecheck",
-    "test": "pnpm run build:sdk && pnpm -r test",
+    "typecheck": "pnpm run build:sdk && tsc -p tsconfig.api.json --noEmit && pnpm -r typecheck",
+    "test": "pnpm run build:sdk && pnpm -r test && pnpm run test:diff && pnpm run test:server",
+    "test:diff": "vitest run --config vitest.differential.config.ts",
+    "test:server": "vitest run --config vitest.server.config.ts",
     "test:e2e": "pnpm --filter @vanmenh/web test:e2e",
     "audit:live": "node ops/continuous-ux/audit-live.mjs",
     "validate:data": "pnpm --filter @vanmenh/kb validate && pnpm --filter @vanmenh/rectification-bank validate"
+  },
+  "dependencies": {
+    "@sovana/geo-time": "workspace:*",
+    "@sovana/kernel": "workspace:*",
+    "@sovana/solver": "workspace:*",
+    "@vanmenh/kb": "workspace:*",
+    "@vanmenh/rectification-bank": "workspace:*"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
@@ -27,6 +36,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
+    "esbuild": "^0.25.12",
     "fast-check": "^3.22.0",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"

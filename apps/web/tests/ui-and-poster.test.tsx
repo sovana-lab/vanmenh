@@ -1,32 +1,26 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BaziLiuyaoPanel } from '../src/components/BaziLiuyaoPanel';
 import { DonateSection } from '../src/components/DonateSection';
 import { ExecutiveSummaryCard } from '../src/components/ExecutiveSummaryCard';
-import { BaziLiuyaoPanel } from '../src/components/BaziLiuyaoPanel';
 import { MobilePalaceDeck } from '../src/components/MobilePalaceDeck';
 import { MonthlyTransitTimeline } from '../src/components/MonthlyTransitTimeline';
 import { PalaceEditorialSheet } from '../src/components/PalaceEditorialSheet';
-import { buildPosterSvgMarkup } from '../src/components/RetinaPosterModal';
+import { buildPosterSvgMarkup, RetinaPosterModal } from '../src/components/RetinaPosterModal';
+import { SacPhongScrollReader } from '../src/components/SacPhongScrollReader';
+import { SavedProfilesModal } from '../src/components/SavedProfilesModal';
 import { ScholarlyXRayDrawer } from '../src/components/ScholarlyXRayDrawer';
 import { SelectedPalaceDrawer } from '../src/components/SelectedPalaceDrawer';
 import { Step2Rectification } from '../src/components/Step2Rectification';
 import { Step3Synthesis } from '../src/components/Step3Synthesis';
 import { TopographicTimeRing } from '../src/components/TopographicTimeRing';
-import {
-  buildRectificationViewModel,
-  compile12CandidateCharts,
-  computeFullWebBundle,
-  ensureSovanaBrowserData,
-  initWebRectificationSession,
-  initWebRectificationState,
-  preloadRectificationBank,
-  preloadVanmenhKb,
-  stepWebRectificationAnswer,
-} from '../src/lib/engineBridge';
 import { DEMO_PRESETS, parseProfileFromUrl, serializeProfileToUrl } from '../src/lib/urlState';
+import { createMockBundle, createMockRectification } from './fixtures/mockBundle';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -65,11 +59,6 @@ afterEach(() => {
 });
 
 describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Scholarly Drawer', () => {
-  beforeAll(async () => {
-    await ensureSovanaBrowserData();
-    await Promise.all([preloadVanmenhKb(), preloadRectificationBank()]);
-  });
-
   it('serializes profiles to #hash fragments, supports maskName=true privacy mode, and round-trips both #hash and legacy ?query', () => {
     const profile = DEMO_PRESETS[2]!.profile;
 
@@ -108,7 +97,8 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
 
   it('renders both Traditional 12-Palace and Topographic poster SVGs with embedded @font-face CSS and optional identity masking', () => {
     const profile = DEMO_PRESETS[0]!.profile;
-    const bundle = computeFullWebBundle(profile, null, null);
+    const bundle = createMockBundle('saigon-1968');
+    const hanoiBundle = createMockBundle('hanoi-hcmc-1996');
 
     const svgNoFont = buildPosterSvgMarkup(profile, bundle);
     expect(svgNoFont).toContain('<defs>');
@@ -126,11 +116,11 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
     expect(svgWithFont).toContain('Lịch UTC+8');
     expect(svgWithFont).toContain(profile.fullName);
 
-    const topoUnmasked = buildPosterSvgMarkup(DEMO_PRESETS[2]!.profile, computeFullWebBundle(DEMO_PRESETS[2]!.profile, null, null), fakeFontCss, {
+    const topoUnmasked = buildPosterSvgMarkup(DEMO_PRESETS[2]!.profile, hanoiBundle, fakeFontCss, {
       layout: 'topographic',
       maskIdentity: false,
     });
-    const tradDaNang = buildPosterSvgMarkup(DEMO_PRESETS[2]!.profile, computeFullWebBundle(DEMO_PRESETS[2]!.profile, null, null), fakeFontCss, {
+    const tradDaNang = buildPosterSvgMarkup(DEMO_PRESETS[2]!.profile, hanoiBundle, fakeFontCss, {
       layout: 'traditional',
       maskIdentity: false,
     });
@@ -165,7 +155,7 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
 
   it('renders ExecutiveSummaryCard & 12-month MonthlyTransitTimeline with interactive month switching', async () => {
     const profile = DEMO_PRESETS[0]!.profile;
-    const bundle = computeFullWebBundle(profile, null, null);
+    const bundle = createMockBundle('saigon-1968');
 
     const execHtml = renderToStaticMarkup(
       <LazyMotion features={domAnimation} strict>
@@ -210,8 +200,7 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
   });
 
   it('renders SelectedPalaceDrawer with Vô Chính Diệu borrowed opposite-palace major stars and MobilePalaceDeck prev/next controls', () => {
-    const profile = DEMO_PRESETS[0]!.profile;
-    const bundle = computeFullWebBundle(profile, null, null);
+    const bundle = createMockBundle('saigon-1968');
     const vcdPalace = bundle.activeSheet.palacesByBranch.find(
       (p) => p.voChinhDieu && p.borrowedMajorStars.length > 0,
     );
@@ -271,15 +260,8 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
 
   it('isolates SHA-256, Stratum, Axiom Silo, Church-Rosser & classical Hanzi/rarity inside ScholarlyXRayDrawer while keeping default Step3Synthesis clean', () => {
     const profile = DEMO_PRESETS[2]!.profile;
-    const bundle = computeFullWebBundle(profile, null, null);
-    const st0 = initWebRectificationState(bundle.temporal, 30);
-    const vm0 = buildRectificationViewModel(
-      st0,
-      st0.entropyMillibits,
-      true,
-      null,
-      bundle.temporal.trueSolarTime.shichenBranch,
-    );
+    const bundle = createMockBundle('hanoi-hcmc-1996');
+    const vm0 = createMockRectification('HOSPITAL_VERIFIED', 'EXACT_TIME');
 
     const defaultStep3Html = renderToStaticMarkup(
       <LazyMotion features={domAnimation} strict>
@@ -327,7 +309,7 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
 
   it('maintains WCAG 2.1 AA ARIA structure on TopographicTimeRing, PalaceEditorialSheet, and BaziLiuyaoPanel scrollable regions', () => {
     const profile = DEMO_PRESETS[0]!.profile;
-    const bundle = computeFullWebBundle(profile, null, null);
+    const bundle = createMockBundle('saigon-1968');
 
     const ringDom = mountWithLazyMotion(
       <TopographicTimeRing
@@ -341,6 +323,13 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
     expect(svg).not.toBeNull();
     expect(svg!.getAttribute('role')).toBe('group');
     expect(svg!.querySelectorAll('[role="button"][tabindex="0"]')).toHaveLength(12);
+    expect(ringDom.innerHTML).toContain('var(--bg-elevated)');
+    expect(ringDom.innerHTML).toContain('var(--bg-surface)');
+    expect(ringDom.innerHTML).toContain('var(--bg-canvas)');
+    expect(ringDom.innerHTML).toContain('var(--astral-gold)');
+    for (const darkHex of ['#2C221B', '#1A1410', '#120E0B', '#D8B365']) {
+      expect(ringDom.innerHTML).not.toContain(darkHex);
+    }
 
     const sheetDom = mountWithLazyMotion(
       <PalaceEditorialSheet
@@ -368,6 +357,20 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
     const baziRegion = baziDom.querySelector('[role="region"][aria-label="Bảng Tứ Trụ Bát Tự"]');
     expect(baziRegion).not.toBeNull();
     expect(baziRegion!.getAttribute('tabindex')).toBe('0');
+    const baziText = baziDom.textContent ?? '';
+    expect(baziText).toContain('Trường Sinh:');
+    expect(baziText).toContain('Bệnh');
+    expect(baziText).toContain('Phù Ức Cân Bằng');
+    expect(baziText).toContain('Dụng Thần: Thủy');
+    expect(baziText).toContain('Hỷ Thần: Kim');
+    expect(baziText).toContain('Hỏa, Mộc');
+    expect(baziText).toContain('Mậu Thân');
+    expect(baziText).toContain('Bính Dần');
+    expect(baziText).toContain('1971-07-25');
+    expect(baziText).toContain('1971–1980');
+    expect(baziText).toContain('Thiên Thượng Hỏa');
+    expect(baziText).toContain('Văn Xương');
+    expect(baziText).toContain('Khôi Cương');
   });
 
   it('renders non-intrusive MB Bank VietQR DonateSection with account details, eager image, and copy button', () => {
@@ -407,36 +410,8 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
       hospitalVerifiedHour: false,
       lockedShichenBranch: null,
     };
-    const baseBundle = computeFullWebBundle(unknownProfile, null, null);
-    const candidateCharts = compile12CandidateCharts(unknownProfile);
-    const session = initWebRectificationSession(unknownProfile, candidateCharts, 58, baseBundle.temporal);
-    let rectState = session.state;
-
-    for (let i = 0; i < 6; i++) {
-      const vm = buildRectificationViewModel(
-        rectState,
-        rectState.entropyMillibits,
-        false,
-        null,
-        baseBundle.temporal.trueSolarTime.shichenBranch,
-        session.compiledBank,
-        'UNKNOWN',
-      );
-      if (vm.status !== 'IN_PROGRESS' || !vm.nextQuestion) break;
-      const lastOpt = vm.nextQuestion.options[vm.nextQuestion.options.length - 1]!;
-      rectState = stepWebRectificationAnswer(rectState, vm.nextQuestion.id, lastOpt.id, session.compiledBank);
-    }
-
-    const finalVm = buildRectificationViewModel(
-      rectState,
-      rectState.entropyMillibits,
-      false,
-      null,
-      baseBundle.temporal.trueSolarTime.shichenBranch,
-      session.compiledBank,
-      'UNKNOWN',
-    );
-    expect(finalVm.status).toBe('INVARIANT_INTERSECTION');
+    const finalVm = createMockRectification('INVARIANT_INTERSECTION', 'UNKNOWN');
+    const invBundle = createMockBundle('saigon-1968', { invariantIntersection: true });
 
     const step2Html = renderToStaticMarkup(
       <LazyMotion features={domAnimation} strict>
@@ -444,7 +419,7 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
           <Step2Rectification
             rectification={finalVm}
             userAge={58}
-            birthInputBranch={baseBundle.temporal.trueSolarTime.shichenBranch}
+            birthInputBranch={0}
             hourCertaintyMode="UNKNOWN"
             onAnswerQuestion={() => {}}
             onConfirmHospitalHour={() => {}}
@@ -459,7 +434,6 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
     expect(step2Html).toContain('Đã xong');
     expect(step2Html).not.toContain('Đặt lại câu trả lời');
 
-    const invBundle = computeFullWebBundle(unknownProfile, null, rectState);
     const step3Html = renderToStaticMarkup(
       <LazyMotion features={domAnimation} strict>
         <MotionConfig reducedMotion="user">
@@ -480,5 +454,218 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
     expect(execIdx).toBeGreaterThan(noticeIdx);
     expect(step3Html).toContain(`${invBundle.allProvenanceChips.length} nhận định chung`);
     expect(invBundle.allProvenanceChips.some((c) => c.nodeId === 'CORE-PHUTHE-01')).toBe(false);
+  });
+
+  it('renders > 6 Cát and > 6 Hung minor stars without truncation or seam-pill overlap in both poster layouts', () => {
+    const profile = DEMO_PRESETS[0]!.profile;
+    const bundle = createMockBundle('saigon-1968');
+    const denseMinorStars = [
+      // 10 Cát stars
+      { name: 'Tả Phụ', isMajor: false, elementVi: 'Thổ' as const, brightness: 'Đắc', sihuaTransform: null },
+      { name: 'Hữu Bật', isMajor: false, elementVi: 'Thủy' as const, brightness: 'Miếu', sihuaTransform: null },
+      { name: 'Văn Xương', isMajor: false, elementVi: 'Kim' as const, brightness: 'Đắc', sihuaTransform: 'Hóa Khoa' as const },
+      { name: 'Văn Khúc', isMajor: false, elementVi: 'Thủy' as const, brightness: 'Đắc', sihuaTransform: null },
+      { name: 'Thiên Khôi', isMajor: false, elementVi: 'Hỏa' as const, brightness: 'Vượng', sihuaTransform: null },
+      { name: 'Thiên Việt', isMajor: false, elementVi: 'Hỏa' as const, brightness: 'Vượng', sihuaTransform: null },
+      { name: 'Lộc Tồn', isMajor: false, elementVi: 'Thổ' as const, brightness: 'Miếu', sihuaTransform: 'Hóa Lộc' as const },
+      { name: 'Thiên Mã', isMajor: false, elementVi: 'Hỏa' as const, brightness: 'Đắc', sihuaTransform: null },
+      { name: 'Quốc Ấn', isMajor: false, elementVi: 'Thổ' as const, brightness: null, sihuaTransform: null },
+      { name: 'Địa Giải', isMajor: false, elementVi: 'Thổ' as const, brightness: null, sihuaTransform: null },
+      // 8 Hung stars
+      { name: 'Kình Dương', isMajor: false, elementVi: 'Kim' as const, brightness: 'Hãm', sihuaTransform: null },
+      { name: 'Đà La', isMajor: false, elementVi: 'Kim' as const, brightness: 'Hãm', sihuaTransform: null },
+      { name: 'Hỏa Tinh', isMajor: false, elementVi: 'Hỏa' as const, brightness: 'Đắc', sihuaTransform: null },
+      { name: 'Linh Tinh', isMajor: false, elementVi: 'Hỏa' as const, brightness: 'Đắc', sihuaTransform: null },
+      { name: 'Địa Không', isMajor: false, elementVi: 'Hỏa' as const, brightness: 'Hãm', sihuaTransform: null },
+      { name: 'Địa Kiếp', isMajor: false, elementVi: 'Hỏa' as const, brightness: 'Hãm', sihuaTransform: null },
+      { name: 'Phá Toái', isMajor: false, elementVi: 'Hỏa' as const, brightness: null, sihuaTransform: null },
+      { name: 'Lưu Hà', isMajor: false, elementVi: 'Thủy' as const, brightness: null, sihuaTransform: null },
+    ];
+
+    // Apply dense stars to both Tý (branchIndex 0, seam-pill cell) and Dần (branchIndex 2, Mệnh)
+    for (const bIdx of [0, 2]) {
+      bundle.activeSheet.palacesByBranch[bIdx] = {
+        ...bundle.activeSheet.palacesByBranch[bIdx]!,
+        minorStars: denseMinorStars,
+      };
+    }
+
+    const tradSvg = buildPosterSvgMarkup(profile, bundle, '', { layout: 'traditional' });
+    const topoSvg = buildPosterSvgMarkup(profile, bundle, '', { layout: 'topographic' });
+
+    for (const star of denseMinorStars) {
+      expect(tradSvg).toContain(star.name);
+      expect(topoSvg).toContain(star.name);
+    }
+    expect(tradSvg).not.toMatch(/font-family="'JetBrains Mono', monospace"[^>]*font-weight="700"/);
+    expect(topoSvg).not.toMatch(/font-family="'JetBrains Mono', monospace"[^>]*font-weight="700"/);
+
+    // Inspect cell 0 (Tý: col=3, row=4 -> translate(800, 850)) for clear seam-pill band y <= 185 and non-overlapping (x, y)
+    const tyCellMatch = tradSvg.match(/<g transform="translate\(800, 850\)">([\s\S]*?)<\/g>/);
+    expect(tyCellMatch).not.toBeNull();
+    const tyCellMarkup = tyCellMatch![1]!;
+    const coords = new Set<string>();
+    const textRegex = /<text x="([\d.]+)" y="([\d.]+)"[^>]*font-family="'Be Vietnam Pro', system-ui, sans-serif"[^>]*>([^<]+)<\/text>/g;
+    let mMatch: RegExpExecArray | null;
+    let minorStarCountInCell0 = 0;
+    while ((mMatch = textRegex.exec(tyCellMarkup)) !== null) {
+      const x = Number(mMatch[1]);
+      const y = Number(mMatch[2]);
+      const label = mMatch[3]!;
+      // Minor stars start at y >= 90 and must stay above the seam pill (y <= 185)
+      if (y >= 88 && y <= 200) {
+        minorStarCountInCell0++;
+        expect(y).toBeLessThanOrEqual(185);
+        const key = `${x.toFixed(1)},${y.toFixed(1)}`;
+        expect(coords.has(key)).toBe(false);
+        coords.add(key);
+        expect(label).not.toContain('…');
+      }
+    }
+    expect(minorStarCountInCell0).toBe(denseMinorStars.length);
+  });
+
+  it('synchronizes SacPhongScrollReader theme with controlled props and uses var(--backdrop-scrim) across modals', () => {
+    const profile = DEMO_PRESETS[0]!.profile;
+    const bundle = createMockBundle('saigon-1968');
+    const rectVm = createMockRectification('HOSPITAL_VERIFIED', 'EXACT_TIME');
+    const onThemeChange = vi.fn();
+
+    const readerDom = mountWithLazyMotion(
+      <SacPhongScrollReader
+        profile={profile}
+        bundle={bundle}
+        rectification={rectVm}
+        selectedBranch={bundle.activeSheet.menhBranch}
+        onSelectBranch={() => {}}
+        scrollTheme="hoang-giay"
+        onChangeScrollTheme={onThemeChange}
+      />,
+    );
+
+    const shell = readerDom.querySelector('.vm-sac-phong-shell');
+    expect(shell?.getAttribute('data-scroll-theme')).toBe('hoang-giay');
+    const lightBtn = Array.from(readerDom.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Hoàng Giấy Sáng'),
+    ) as HTMLButtonElement | undefined;
+    const darkBtn = Array.from(readerDom.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Sơn Mài Đêm'),
+    ) as HTMLButtonElement | undefined;
+    expect(lightBtn?.getAttribute('aria-pressed')).toBe('true');
+    expect(darkBtn?.getAttribute('aria-pressed')).toBe('false');
+
+    act(() => {
+      darkBtn?.click();
+    });
+    expect(onThemeChange).toHaveBeenCalledWith('son-mai');
+
+    const posterDom = mountWithLazyMotion(
+      <RetinaPosterModal isOpen={true} profile={profile} bundle={bundle} onClose={() => {}} />,
+    );
+    expect(posterDom.innerHTML).toContain('var(--backdrop-scrim)');
+    expect(posterDom.innerHTML).not.toContain('rgba(21, 24, 30');
+
+    const savedDom = mountWithLazyMotion(
+      <SavedProfilesModal
+        isOpen={true}
+        savedProfiles={[]}
+        currentProfile={profile}
+        onSaveCurrent={() => {}}
+        onLoadProfile={() => {}}
+        onDeleteProfile={() => {}}
+        onClose={() => {}}
+      />,
+    );
+    expect(savedDom.innerHTML).toContain('var(--backdrop-scrim)');
+    expect(savedDom.innerHTML).not.toContain('rgba(21, 24, 30');
+
+    const donateModalDom = mountWithLazyMotion(
+      <DonateSection variant="modal" open={true} onClose={() => {}} />,
+    );
+    expect(donateModalDom.innerHTML).toContain('var(--backdrop-scrim)');
+    expect(donateModalDom.innerHTML).not.toContain('rgba(21, 24, 30');
+    expect(donateModalDom.textContent).toContain('0834310806');
+    expect(donateModalDom.textContent).toContain('NGUYEN THANH THE');
+  });
+
+  it('assigns unique heading IDs via useId() when inline and modal DonateSection render simultaneously', () => {
+    const dualDonateDom = mountWithLazyMotion(
+      <>
+        <DonateSection variant="inline" />
+        <DonateSection variant="modal" open={true} onClose={() => {}} />
+      </>,
+    );
+
+    const inlineSection = dualDonateDom.querySelector('section.vm-donate-card');
+    const modalDialog = dualDonateDom.querySelector('[role="dialog"]');
+    expect(inlineSection).not.toBeNull();
+    expect(modalDialog).not.toBeNull();
+
+    const inlineHeadingId = inlineSection!.getAttribute('aria-labelledby');
+    const modalHeadingId = modalDialog!.getAttribute('aria-labelledby');
+    expect(inlineHeadingId).toBeTruthy();
+    expect(modalHeadingId).toBeTruthy();
+    expect(inlineHeadingId).not.toBe(modalHeadingId);
+
+    const headings = Array.from(dualDonateDom.querySelectorAll('h3'));
+    expect(headings).toHaveLength(2);
+    expect(headings.map((h) => h.id)).toEqual([inlineHeadingId, modalHeadingId]);
+  });
+
+  it('spaces Topographic poster minor-star lines at >= 15px without footer overlap and handles > 195-char extreme density', () => {
+    const profile = DEMO_PRESETS[0]!.profile;
+    const bundle = createMockBundle('saigon-1968');
+    const extremeMinorStars = [
+      'Tả Phụ', 'Hữu Bật', 'Văn Xương', 'Văn Khúc', 'Thiên Khôi', 'Thiên Việt',
+      'Lộc Tồn', 'Thiên Mã', 'Quốc Ấn', 'Địa Giải', 'Kình Dương', 'Đà La',
+      'Hỏa Tinh', 'Linh Tinh', 'Địa Không', 'Địa Kiếp', 'Phá Toái', 'Lưu Hà',
+      'Thiên Quan', 'Thiên Phúc', 'Long Trì', 'Phượng Các', 'Đào Hoa', 'Hồng Loan',
+    ].map((name) => ({
+      name,
+      isMajor: false,
+      elementVi: 'Thổ' as const,
+      brightness: null,
+      sihuaTransform: null,
+    }));
+
+    bundle.activeSheet.palacesByBranch[0] = {
+      ...bundle.activeSheet.palacesByBranch[0]!,
+      minorStars: extremeMinorStars.slice(0, 18),
+    };
+    bundle.activeSheet.palacesByBranch[2] = {
+      ...bundle.activeSheet.palacesByBranch[2]!,
+      minorStars: extremeMinorStars,
+    };
+
+    const topoSvg = buildPosterSvgMarkup(profile, bundle, '', { layout: 'topographic' });
+    for (const st of extremeMinorStars) {
+      expect(topoSvg).toContain(st.name);
+    }
+
+    // Inspect palace 0 (18 stars: <= 195 chars -> 3 lines at y=69, 84, 99)
+    const palace0Match = topoSvg.match(/<g transform="translate\(740, 206\)">([\s\S]*?)<\/g>/);
+    expect(palace0Match).not.toBeNull();
+    const ys0 = Array.from(palace0Match![1]!.matchAll(/<text x="16" y="([\d.]+)"[^>]*font-family="'Be Vietnam Pro', system-ui, sans-serif"/g))
+      .map((m) => Number(m[1]))
+      .filter((y) => y > 55 && y < 115);
+    expect(ys0).toEqual([69, 84, 99]);
+
+    // Inspect palace 2 (24 stars: > 220 chars -> stays strictly above footer y=117)
+    const palace2Match = topoSvg.match(/<g transform="translate\(740, 344\)">([\s\S]*?)<\/g>/);
+    expect(palace2Match).not.toBeNull();
+    const ys2 = Array.from(palace2Match![1]!.matchAll(/<text x="16" y="([\d.]+)"[^>]*font-family="'Be Vietnam Pro', system-ui, sans-serif"/g))
+      .map((m) => Number(m[1]))
+      .filter((y) => y > 55 && y < 115);
+    expect(ys2.length).toBeGreaterThanOrEqual(3);
+    expect(Math.max(...ys2)).toBeLessThanOrEqual(105);
+  });
+
+  it('re-enables pointer-events: auto on .vm-preset-strip, .vm-donate-card, and .vm-callout inside .vm-ui-layer', () => {
+    const cssText = readFileSync(resolve(process.cwd(), 'src/styles/theme.css'), 'utf8');
+    const pointerRuleMatch = cssText.match(/\.vm-ui-layer\s+header[\s\S]*?\{[\s\S]*?pointer-events:\s*auto;/);
+    expect(pointerRuleMatch).not.toBeNull();
+    expect(pointerRuleMatch![0]).toContain('.vm-ui-layer .vm-preset-strip');
+    expect(pointerRuleMatch![0]).toContain('.vm-ui-layer .vm-donate-card');
+    expect(pointerRuleMatch![0]).toContain('.vm-ui-layer .vm-callout');
   });
 });

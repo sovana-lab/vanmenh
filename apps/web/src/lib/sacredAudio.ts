@@ -1,7 +1,8 @@
 /**
- * Zero-external-asset Web Audio API procedural soundscape & tactile haptic synthesizer
+ * Zero-external-asset Web Audio API procedural soundscape, Ngũ Cung temple music & haptic synthesizer
  * Inspired by Vietnamese court & temple acoustics:
- * - Khánh đồng / Chuông đồng (Pentatonic Hò - Xự - Xang - Xê - Cống harmonics)
+ * - Nhạc nền Ngũ Cung Tĩnh Thất (Đàn Tranh / Khánh đồng Hò - Xự - Xang - Xê - Cống - Líu + tiếng chuông chùa trầm)
+ * - Khánh đồng / Chuông đồng (Pentatonic harmonics mapped to 12 Earthly Branches)
  * - Phách gỗ lim (Warm carved ironwood transient)
  * - Lẫy đồng 30° (Mechanical astrolabe gear detent tick)
  * - Ấn Sắc Mệnh Chi Bảo (Deep drum swell + vermilion seal thud)
@@ -10,14 +11,40 @@
 
 const AUDIO_PREF_KEY = 'vanmenh.sacredAudioEnabled.v1';
 
-// Vietnamese Ngũ Cung frequencies (Hz) around D4-D5 warm register
-const PENTATONIC_HZ = [293.66, 329.63, 392.0, 440.0, 523.25, 587.33] as const;
+// Vietnamese Ngũ Cung frequencies (Hz) across D4–G5 warm register (Hò - Xự - Xang - Xê - Cống - Líu)
+const PENTATONIC_HZ = [293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99] as const;
+
+// Contemplative temple phrases (indices into PENTATONIC_HZ)
+const SANCTUARY_MOTIFS: readonly (readonly number[])[] = [
+  [0, 2, 3, 5],
+  [5, 3, 2, 0],
+  [2, 3, 4, 3],
+  [0, 3, 5, 6],
+  [4, 3, 2, 1],
+  [2, 5, 3, 0],
+];
+
+interface AmbientGraphNodes {
+  drone1: OscillatorNode;
+  drone2: OscillatorNode;
+  lfo: OscillatorNode;
+  lfoGain: GainNode;
+  masterGain: GainNode;
+  echoDelay: DelayNode;
+  echoFeedback: GainNode;
+  echoFilter: BiquadFilterNode;
+  melodyTimer: ReturnType<typeof setInterval> | null;
+  activeNoteStops: Set<() => void>;
+}
 
 class SacredAudioEngine {
   private ctx: AudioContext | null = null;
   private enabled = false;
-  private ambientNodes: { osc1: OscillatorNode; osc2: OscillatorNode; gain: GainNode } | null = null;
+  private ambientNodes: AmbientGraphNodes | null = null;
   private chargeStopFn: (() => void) | null = null;
+  private motifStep = 0;
+  private lastHoverGlintMs = 0;
+  private gestureListenersBound = false;
 
   constructor() {
     if (typeof window !== 'undefined') {
@@ -26,7 +53,25 @@ class SacredAudioEngine {
       } catch {
         this.enabled = false;
       }
+      this.bindFirstGestureUnlock();
     }
+  }
+
+  private bindFirstGestureUnlock(): void {
+    if (this.gestureListenersBound || typeof window === 'undefined') return;
+    this.gestureListenersBound = true;
+
+    const resumeIfEnabled = () => {
+      if (!this.enabled) return;
+      const ctx = this.ensureContext();
+      if (ctx && !this.ambientNodes) {
+        this.startSubtleAmbience();
+      }
+    };
+
+    window.addEventListener('pointerdown', resumeIfEnabled, { passive: true });
+    window.addEventListener('keydown', resumeIfEnabled, { passive: true });
+    window.addEventListener('touchstart', resumeIfEnabled, { passive: true });
   }
 
   public isEnabled(): boolean {
@@ -50,7 +95,7 @@ class SacredAudioEngine {
     if (next) {
       this.ensureContext();
       this.startSubtleAmbience();
-      this.playBellHarmonic(0, 0.22);
+      this.playBellHarmonic(0, 0.16);
     } else {
       this.stopCharge();
       this.stopAmbience();
@@ -81,57 +126,262 @@ class SacredAudioEngine {
     return this.ctx;
   }
 
-  private startSubtleAmbience(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || this.ambientNodes || this.isReducedMotion()) return;
+  private schedulePluckedSilkNote(
+    ctx: AudioContext,
+    dest: AudioNode,
+    echoIn: AudioNode,
+    freq: number,
+    startTime: number,
+    gainPeak: number,
+    durationSec: number,
+    stopRegistry: Set<() => void>,
+  ): void {
     try {
-      const osc1 = ctx.createOscillator();
-      const osc2 = ctx.createOscillator();
+      const oscMain = ctx.createOscillator();
+      const oscOvertone = ctx.createOscillator();
       const filter = ctx.createBiquadFilter();
-      const gain = ctx.createGain();
+      const noteGain = ctx.createGain();
 
-      osc1.type = 'sine';
-      osc1.frequency.value = 110; // Deep A2 sanctuary resonance
-      osc2.type = 'triangle';
-      osc2.frequency.value = 164.81; // Fifth E3 harmonic
+      oscMain.type = 'triangle';
+      oscMain.frequency.setValueAtTime(freq, startTime);
+      // Subtle đàn tranh pitch bend bloom (+12 cents settling to root)
+      oscMain.frequency.setValueAtTime(freq * 1.007, startTime + 0.04);
+      oscMain.frequency.exponentialRampToValueAtTime(freq, startTime + 0.32);
+
+      oscOvertone.type = 'sine';
+      oscOvertone.frequency.setValueAtTime(freq * 2, startTime);
 
       filter.type = 'lowpass';
-      filter.frequency.value = 240;
+      filter.frequency.setValueAtTime(Math.min(2600, freq * 4.2), startTime);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(380, freq * 1.35), startTime + durationSec);
 
-      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.018, ctx.currentTime + 1.4);
+      noteGain.gain.setValueAtTime(0.0001, startTime);
+      noteGain.gain.linearRampToValueAtTime(gainPeak, startTime + 0.028);
+      noteGain.gain.exponentialRampToValueAtTime(0.0002, startTime + durationSec);
 
-      osc1.connect(filter);
-      osc2.connect(filter);
-      filter.connect(gain);
-      gain.connect(ctx.destination);
+      const overtoneGain = ctx.createGain();
+      overtoneGain.gain.value = 0.28;
 
-      osc1.start();
-      osc2.start();
-      this.ambientNodes = { osc1, osc2, gain };
+      oscMain.connect(filter);
+      oscOvertone.connect(overtoneGain);
+      overtoneGain.connect(filter);
+      filter.connect(noteGain);
+      noteGain.connect(dest);
+      noteGain.connect(echoIn);
+
+      oscMain.start(startTime);
+      oscOvertone.start(startTime);
+      oscMain.stop(startTime + durationSec + 0.05);
+      oscOvertone.stop(startTime + durationSec + 0.05);
+
+      const stopFn = () => {
+        try {
+          oscMain.stop();
+          oscOvertone.stop();
+          noteGain.disconnect();
+        } catch {
+          // Ignore already stopped
+        }
+      };
+      stopRegistry.add(stopFn);
+      oscMain.onended = () => {
+        stopRegistry.delete(stopFn);
+      };
+    } catch {
+      // Ignore transient Web Audio scheduling errors
+    }
+  }
+
+  private scheduleDistantTempleBell(
+    ctx: AudioContext,
+    dest: AudioNode,
+    echoIn: AudioNode,
+    startTime: number,
+    stopRegistry: Set<() => void>,
+  ): void {
+    try {
+      // Warm low bronze temple bell (D3 = 146.83 Hz + inharmonic shimmer)
+      const partials = [
+        { ratio: 1.0, amp: 0.032, decay: 3.1 },
+        { ratio: 1.502, amp: 0.016, decay: 2.3 },
+        { ratio: 2.004, amp: 0.011, decay: 1.8 },
+      ];
+      for (const p of partials) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(146.83 * p.ratio, startTime);
+        gain.gain.setValueAtTime(0.0001, startTime);
+        gain.gain.linearRampToValueAtTime(p.amp, startTime + 0.045);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + p.decay);
+        osc.connect(gain);
+        gain.connect(dest);
+        gain.connect(echoIn);
+        osc.start(startTime);
+        osc.stop(startTime + p.decay + 0.06);
+
+        const stopFn = () => {
+          try {
+            osc.stop();
+            gain.disconnect();
+          } catch {
+            // Ignore
+          }
+        };
+        stopRegistry.add(stopFn);
+        osc.onended = () => {
+          stopRegistry.delete(stopFn);
+        };
+      }
+    } catch {
+      // Ignore scheduling errors
+    }
+  }
+
+  private startSubtleAmbience(): void {
+    const ctx = this.ensureContext();
+    if (!ctx || this.ambientNodes) return;
+    try {
+      const masterGain = ctx.createGain();
+      const droneFilter = ctx.createBiquadFilter();
+      const drone1 = ctx.createOscillator();
+      const drone2 = ctx.createOscillator();
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+
+      // Warm sanctuary courtyard echo network
+      const echoDelay = ctx.createDelay(1.0);
+      const echoFeedback = ctx.createGain();
+      const echoFilter = ctx.createBiquadFilter();
+
+      echoDelay.delayTime.value = 0.36;
+      echoFeedback.gain.value = 0.32;
+      echoFilter.type = 'lowpass';
+      echoFilter.frequency.value = 1450;
+
+      echoDelay.connect(echoFilter);
+      echoFilter.connect(echoFeedback);
+      echoFeedback.connect(echoDelay);
+      echoFilter.connect(masterGain);
+
+      // Deep D2 + A2 temple drone with slow incense-like breathing LFO
+      drone1.type = 'sine';
+      drone1.frequency.value = 73.42; // D2
+      drone2.type = 'triangle';
+      drone2.frequency.value = 110.0; // A2 fifth
+
+      droneFilter.type = 'lowpass';
+      droneFilter.frequency.value = 210;
+
+      lfo.type = 'sine';
+      lfo.frequency.value = 0.11;
+      lfoGain.gain.value = 45;
+      lfo.connect(lfoGain);
+      lfoGain.connect(droneFilter.frequency);
+
+      const droneGain = ctx.createGain();
+      droneGain.gain.value = 0.22;
+
+      drone1.connect(droneFilter);
+      drone2.connect(droneFilter);
+      droneFilter.connect(droneGain);
+      droneGain.connect(masterGain);
+
+      masterGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+      masterGain.gain.exponentialRampToValueAtTime(0.11, ctx.currentTime + 1.1);
+      masterGain.connect(ctx.destination);
+
+      drone1.start();
+      drone2.start();
+      lfo.start();
+
+      const activeNoteStops = new Set<() => void>();
+
+      const playPhrase = () => {
+        if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+        const motif = SANCTUARY_MOTIFS[this.motifStep % SANCTUARY_MOTIFS.length]!;
+        const baseNow = this.ctx.currentTime + 0.04;
+
+        if (this.motifStep % 4 === 0) {
+          this.scheduleDistantTempleBell(this.ctx, masterGain, echoDelay, baseNow, activeNoteStops);
+        }
+
+        // Play a gentle 3-to-4-note pentatonic phrase spaced like plucked Đàn Tranh silk strings
+        const noteCount = this.isReducedMotion() ? 2 : motif.length;
+        for (let i = 0; i < noteCount; i++) {
+          const noteIdx = motif[i] ?? 0;
+          const hz = PENTATONIC_HZ[noteIdx] ?? 293.66;
+          const offset = i * 0.58 + (i === noteCount - 1 ? 0.12 : 0);
+          const peak = i === 0 ? 0.042 : 0.032;
+          this.schedulePluckedSilkNote(
+            this.ctx,
+            masterGain,
+            echoDelay,
+            hz,
+            baseNow + offset,
+            peak,
+            1.65,
+            activeNoteStops,
+          );
+        }
+        this.motifStep = (this.motifStep + 1) % 24;
+      };
+
+      // Trigger opening phrase shortly after enabling, then loop calmly every 3.4s
+      const initialKick = setTimeout(playPhrase, 180);
+      const melodyTimer = setInterval(() => {
+        clearTimeout(initialKick);
+        playPhrase();
+      }, 3400);
+
+      this.ambientNodes = {
+        drone1,
+        drone2,
+        lfo,
+        lfoGain,
+        masterGain,
+        echoDelay,
+        echoFeedback,
+        echoFilter,
+        melodyTimer,
+        activeNoteStops,
+      };
     } catch {
       this.ambientNodes = null;
     }
   }
 
   private stopAmbience(): void {
-    if (!this.ambientNodes || !this.ctx) return;
+    if (!this.ambientNodes) return;
+    const nodes = this.ambientNodes;
+    this.ambientNodes = null;
+
+    if (nodes.melodyTimer !== null) {
+      clearInterval(nodes.melodyTimer);
+    }
+
+    if (!this.ctx) return;
     try {
       const now = this.ctx.currentTime;
-      this.ambientNodes.gain.gain.setTargetAtTime(0.0001, now, 0.15);
-      const nodes = this.ambientNodes;
-      this.ambientNodes = null;
+      nodes.masterGain.gain.setTargetAtTime(0.0001, now, 0.12);
       setTimeout(() => {
+        for (const stopNote of nodes.activeNoteStops) {
+          stopNote();
+        }
+        nodes.activeNoteStops.clear();
         try {
-          nodes.osc1.stop();
-          nodes.osc2.stop();
-          nodes.gain.disconnect();
+          nodes.drone1.stop();
+          nodes.drone2.stop();
+          nodes.lfo.stop();
+          nodes.echoFeedback.disconnect();
+          nodes.echoDelay.disconnect();
+          nodes.masterGain.disconnect();
         } catch {
           // Ignore stop errors
         }
-      }, 320);
+      }, 280);
     } catch {
-      this.ambientNodes = null;
+      // Ignore teardown errors
     }
   }
 
@@ -144,6 +394,49 @@ class SacredAudioEngine {
         // Ignore unsupported vibration
       }
     }
+  }
+
+  /** Delicate silk/gold harmonic glint on hover micro-interactions (throttled) */
+  public playHoverGlint(branchHint = 2): void {
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (nowMs - this.lastHoverGlintMs < 150) return;
+    this.lastHoverGlintMs = nowMs;
+
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const freq = (PENTATONIC_HZ[((branchHint % 6) + 6) % 6] ?? 440) * 2;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.014, now);
+    gain.gain.exponentialRampToValueAtTime(0.0003, now + 0.11);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.12);
+  }
+
+  /** Tactile swipe / scroll-flip cadence when rotating sequential Kim Sách cards */
+  public playSwipeWhoosh(direction: -1 | 1 = 1): void {
+    this.triggerHaptic(8);
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    const startHz = direction > 0 ? 260 : 340;
+    const endHz = direction > 0 ? 390 : 230;
+    osc.frequency.setValueAtTime(startHz, now);
+    osc.frequency.exponentialRampToValueAtTime(endHz, now + 0.085);
+    gain.gain.setValueAtTime(0.032, now);
+    gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.095);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.1);
   }
 
   /** Crisp 30-degree bronze gear detent click when rotating astrolabe rings */
@@ -214,7 +507,7 @@ class SacredAudioEngine {
     });
   }
 
-  /** Rising energy harmonic during 1.2s press-and-hold on Ấn Sắc Mệnh Chi Bảo */
+  /** Rising energy harmonic during press-and-hold on Ấn Sắc Mệnh Chi Bảo */
   public startSealCharge(): void {
     this.stopCharge();
     this.triggerHaptic([8, 30, 8]);

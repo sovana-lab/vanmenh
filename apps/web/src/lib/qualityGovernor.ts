@@ -1,4 +1,5 @@
-import { normalizeBirthTemporal, type NormalizedBirthTemporal } from '@sovana/geo-time';
+import { BRANCHES_VI } from './constants';
+import type { WebTemporalViewModel } from '../types/viewModels';
 
 export type SacredQualityTier = 'ultra' | 'balanced' | 'fallback-2d';
 
@@ -109,7 +110,7 @@ export interface LiveThienThoiSnapshot {
   shichenBranch: number;
   shichenNameVi: string;
   auspiciousGuidanceVi: string;
-  temporal: NormalizedBirthTemporal | null;
+  temporal: WebTemporalViewModel | null;
 }
 
 const AUSPICIOUS_BY_BRANCH: readonly string[] = [
@@ -127,64 +128,28 @@ const AUSPICIOUS_BY_BRANCH: readonly string[] = [
   'Giờ Hợi thủy khí sâu lắng, hợp tĩnh tọa, đọc mệnh thư và nghỉ ngơi phục hồi.',
 ];
 
-export function computeLiveThienThoi(now = new Date()): LiveThienThoiSnapshot {
-  const y = now.getFullYear();
-  const m = now.getMonth() + 1;
-  const d = now.getDate();
-  const hh = now.getHours();
-  const mm = now.getMinutes();
+export function createFallbackThienThoi(now = new Date()): LiveThienThoiSnapshot {
+  const vnWall = new Date(now.getTime() + 7 * 3600_000);
+  const y = vnWall.getUTCFullYear();
+  const m = vnWall.getUTCMonth() + 1;
+  const d = vnWall.getUTCDate();
+  const hh = vnWall.getUTCHours();
+  const mm = vnWall.getUTCMinutes();
   const solarDateLabel = `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y} · ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  const branch = Math.floor(((hh + 1) % 24) / 2);
+  const branchName = BRANCHES_VI[branch] ?? 'Tý';
 
-  try {
-    const temporal = normalizeBirthTemporal({
-      year: y,
-      month: m,
-      day: d,
-      hour: hh,
-      minute: mm,
-      second: 0,
-      location: 'Hà Nội',
-      calendarMode: 'VN_HISTORICAL',
-      leapMonthPolicy: 'keep',
-      lateZiPolicy: 'next-day',
-    });
-    const lv = temporal.lunarActive;
-    const leapTag = lv.isLeapMonth ? ' nhuận' : '';
-    const lunarDateLabel = `${String(lv.lunarDay).padStart(2, '0')}/${String(lv.lunarMonth).padStart(2, '0')}${leapTag} Âm lịch`;
-    const p = temporal.pillars;
-    const yearCanChiVi = `${p.lunarYearPillar.stemVi} ${p.lunarYearPillar.branchVi}`;
-    const monthCanChiVi = `${p.baziMonthPillar.stemVi} ${p.baziMonthPillar.branchVi}`;
-    const dayCanChiVi = `${p.dayPillar.stemVi} ${p.dayPillar.branchVi}`;
-    const hourCanChiVi = `${p.hourPillar.stemVi} ${p.hourPillar.branchVi}`;
-    const branch = temporal.trueSolarTime.shichenBranch;
-
-    return {
-      solarDateLabel,
-      lunarDateLabel,
-      yearCanChiVi,
-      monthCanChiVi,
-      dayCanChiVi,
-      hourCanChiVi,
-      solarTermVi: temporal.solarTerm.termNameVi,
-      shichenBranch: branch,
-      shichenNameVi: p.hourPillar.branchVi,
-      auspiciousGuidanceVi: AUSPICIOUS_BY_BRANCH[branch] ?? AUSPICIOUS_BY_BRANCH[0]!,
-      temporal,
-    };
-  } catch {
-    const fallbackBranch = Math.floor(((hh + 1) % 24) / 2);
-    return {
-      solarDateLabel,
-      lunarDateLabel: 'Lịch Thiên Văn Đại Việt',
-      yearCanChiVi: 'Bính Ngọ',
-      monthCanChiVi: 'Kỷ Hợi',
-      dayCanChiVi: 'Nhật Lệnh',
-      hourCanChiVi: 'Đương Thời',
-      solarTermVi: 'Tiểu Tuyết',
-      shichenBranch: fallbackBranch,
-      shichenNameVi: 'Đương Thời',
-      auspiciousGuidanceVi: AUSPICIOUS_BY_BRANCH[fallbackBranch] ?? AUSPICIOUS_BY_BRANCH[0]!,
-      temporal: null,
-    };
-  }
+  return {
+    solarDateLabel,
+    lunarDateLabel: 'Lịch Thiên Văn Đại Việt',
+    yearCanChiVi: 'Đang đồng bộ',
+    monthCanChiVi: 'Đang đồng bộ',
+    dayCanChiVi: 'Nhật Lệnh',
+    hourCanChiVi: `Giờ ${branchName}`,
+    solarTermVi: 'Thiên Thời',
+    shichenBranch: branch,
+    shichenNameVi: branchName,
+    auspiciousGuidanceVi: AUSPICIOUS_BY_BRANCH[branch] ?? AUSPICIOUS_BY_BRANCH[0]!,
+    temporal: null,
+  };
 }

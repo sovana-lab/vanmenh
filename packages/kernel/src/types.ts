@@ -207,6 +207,7 @@ export interface BaziPillarDetailIR {
   hiddenStems: BaziHiddenStemIR[];
   napAmVi: string;
   napAmElementVi: string;
+  trangSinhVi: string;
   tuanKhongBranches: [number, number];
   tuanKhongVi: [string, string];
 }
@@ -216,14 +217,44 @@ export interface BaziDaiVanIR {
   pillar: PillarPair;
   startAge: number;
   endAge: number;
+  startYear: number;
+  endYear: number;
   stemTenGod: string;
   napAmVi: string;
+  tuanKhongVi: [string, string];
 }
 
 export interface BaziDieuHauIR {
   primaryGodStemIndices: number[];
   primaryGodStemsVi: string[];
   summaryVi: string;
+}
+
+export interface BaziDaiVanStartDetailIR {
+  years: number;
+  months: number;
+  days: number;
+  hours: number;
+  startSolarIso: string;
+  startSolarYear: number;
+  nominalStartAge: number;
+}
+
+export interface BaziPhuUcDungThanIR {
+  method: 'THONG_QUAN' | 'PHU_UC' | 'CAN_BANG_DIEU_TIET';
+  dungThanElementVi: string;
+  hyThanElementVi: string;
+  kyThanElementsVi: string[];
+  thieuHanhElementsVi: string[];
+  summaryVi: string;
+}
+
+export interface BaziThanSatEntryIR {
+  nameVi: string;
+  pillarPositions: Array<'year' | 'month' | 'day' | 'hour'>;
+  branchesVi: string[];
+  category: 'cat' | 'hung' | 'trung';
+  meaningVi: string;
 }
 
 export interface BaziChartIR {
@@ -242,8 +273,13 @@ export interface BaziChartIR {
   secondsToTargetJie: number;
   daiVanStartAgeMonths: number;
   daiVanStartAgeYears: number;
+  daiVanStartDetail: BaziDaiVanStartDetailIR;
   daiVan: BaziDaiVanIR[];
   dieuHau: BaziDieuHauIR;
+  phuUcDungThan: BaziPhuUcDungThanIR;
+  taiYuan: PillarPair;
+  mingGong: PillarPair;
+  thanSat: BaziThanSatEntryIR[];
   climateAuditNote: string;
 }
 

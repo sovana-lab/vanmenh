@@ -51,7 +51,8 @@ const THIEN_PHU_OFFSETS: ReadonlyArray<readonly [string, number]> = [
 
 const THIEN_QUAN_BY_STEM = [7, 4, 5, 2, 3, 9, 11, 9, 10, 6] as const;
 const THIEN_PHUC_BY_STEM = [9, 8, 0, 11, 3, 2, 6, 5, 6, 5] as const;
-const PHA_TOAI_BY_BRANCH_MOD3 = [5, 1, 9] as const;
+const PHA_TOAI_NAM_PHAI_MOD3 = [9, 1, 5] as const;
+const PHA_TOAI_TOAN_THU_MOD3 = [5, 1, 9] as const;
 const LUU_HA_BY_STEM = [9, 10, 7, 4, 5, 6, 8, 3, 11, 2] as const;
 const THIEN_TRU_BY_STEM = [5, 6, 0, 5, 6, 8, 2, 6, 9, 10] as const;
 const TU_LINH_STARS = new Set(['Bạch Hổ', 'Hoa Cái', 'Long Trì', 'Phượng Các']);
@@ -64,7 +65,7 @@ export function compareCodePoint(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-function computeHoaLinhStarts(yBranch: number): [number, number] {
+function computeHoaLinhStarts(yBranch: number, silo: ZiweiSilo): [number, number] {
   if (yBranch === 2 || yBranch === 6 || yBranch === 10) {
     return [1, 3];
   }
@@ -72,7 +73,7 @@ function computeHoaLinhStarts(yBranch: number): [number, number] {
     return [2, 10];
   }
   if (yBranch === 5 || yBranch === 9 || yBranch === 1) {
-    return [3, 10];
+    return silo === 'nam-phai' ? [10, 3] : [3, 10];
   }
   return [9, 10];
 }
@@ -192,9 +193,14 @@ export function castZiweiChart(
   addMinor('Địa Kiếp', floorMod(11 + hBranch, 12), 'sha');
   addMinor('Địa Không', floorMod(11 - hBranch, 12), 'sha');
 
-  const [hoaStart, linhStart] = computeHoaLinhStarts(yBranch);
-  addMinor('Hỏa Tinh', floorMod(hoaStart + direction * hBranch, 12), 'sha');
-  addMinor('Linh Tinh', floorMod(linhStart - direction * hBranch, 12), 'sha');
+  const [hoaStart, linhStart] = computeHoaLinhStarts(yBranch, silo);
+  if (silo === 'nam-phai') {
+    addMinor('Hỏa Tinh', floorMod(hoaStart + direction * hBranch, 12), 'sha');
+    addMinor('Linh Tinh', floorMod(linhStart - direction * hBranch, 12), 'sha');
+  } else {
+    addMinor('Hỏa Tinh', floorMod(hoaStart + hBranch, 12), 'sha');
+    addMinor('Linh Tinh', floorMod(linhStart + hBranch, 12), 'sha');
+  }
 
   const thienMaBranch = computeThienMaBranch(yBranch);
   addMinor('Thiên Mã', thienMaBranch, 'auxiliary');
@@ -205,9 +211,7 @@ export function castZiweiChart(
   addMinor('Thiên Riêu', floorMod(1 + (m - 1), 12), 'sha');
 
   // Extended Nam Phái / Toàn Thư auxiliary & sha stars
-  if (silo === 'nam-phai') {
-    addMinor('Thiên Không', floorMod(yBranch + 1, 12), 'sha');
-  }
+  addMinor('Thiên Không', floorMod(yBranch + 1, 12), 'sha');
   addMinor('Nguyệt Đức', silo === 'nam-phai' ? floorMod(5 + yBranch, 12) : yBranch, 'auxiliary');
   addMinor('Thiên Đức', floorMod(9 + yBranch, 12), 'auxiliary');
   addMinor('Long Trì', floorMod(4 + yBranch, 12), 'auxiliary');
@@ -242,7 +246,11 @@ export function castZiweiChart(
   addMinor('Hoa Cái', floorMod(thienMaBranch + 2, 12), 'auxiliary');
   addMinor('Kiếp Sát', floorMod(thienMaBranch + 3, 12), 'sha');
   addMinor('Đào Hoa', floorMod(thienMaBranch + 7, 12), 'auxiliary');
-  addMinor('Phá Toái', PHA_TOAI_BY_BRANCH_MOD3[yBranch % 3]!, 'sha');
+  addMinor(
+    'Phá Toái',
+    (silo === 'nam-phai' ? PHA_TOAI_NAM_PHAI_MOD3 : PHA_TOAI_TOAN_THU_MOD3)[yBranch % 3]!,
+    'sha',
+  );
   addMinor('Đẩu Quân', floorMod(yBranch - (m - 1) + hBranch, 12), 'sha');
   addMinor('Lưu Hà', LUU_HA_BY_STEM[yStem]!, 'sha');
   addMinor('Thiên Trù', THIEN_TRU_BY_STEM[yStem]!, 'auxiliary');

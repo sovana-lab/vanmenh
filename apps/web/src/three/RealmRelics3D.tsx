@@ -281,6 +281,10 @@ interface BaziSanctuaryGroupProps {
 function BaziSanctuaryGroup({ visible, bazi }: BaziSanctuaryGroupProps) {
   const groupRef = useRef<THREE.Group>(null);
   const orbsGroupRef = useRef<THREE.Group>(null);
+  const steleRefs = useRef<(THREE.Group | null)[]>([]);
+  const hoveredSteleRef = useRef<number | null>(null);
+  const clockSecRef = useRef(0);
+  const pulsedSteleRef = useRef<{ idx: number; time: number } | null>(null);
 
   const steleTextures = useMemo(
     () => bazi.pillars.map((pillar, idx) => createBaziMonolithTexture(pillar, idx === 2)),
@@ -353,6 +357,7 @@ function BaziSanctuaryGroup({ visible, bazi }: BaziSanctuaryGroupProps) {
     if (!grp) return;
     const dt = Math.min(delta, 0.05);
     const t = clock.getElapsedTime();
+    clockSecRef.current = t;
 
     const targetScale = visible ? 1.0 : 0.001;
     const nextScale = THREE.MathUtils.lerp(grp.scale.x, targetScale, dt * 5.5);
@@ -364,6 +369,26 @@ function BaziSanctuaryGroup({ visible, bazi }: BaziSanctuaryGroupProps) {
       orbsGroupRef.current.rotation.y = t * 0.26;
       orbsGroupRef.current.position.y = 1.95 + Math.sin(t * 1.2) * 0.06;
     }
+
+    STELE_POSITIONS.forEach(([, baseY], idx) => {
+      const stele = steleRefs.current[idx];
+      if (!stele) return;
+      const isHovered = hoveredSteleRef.current === idx;
+      const pulseAge =
+        pulsedSteleRef.current && pulsedSteleRef.current.idx === idx
+          ? t - pulsedSteleRef.current.time
+          : 99;
+      const tapBounce = pulseAge < 0.35 ? Math.sin((pulseAge / 0.35) * Math.PI) * 0.09 : 0;
+      const targetY = baseY + (isHovered ? 0.11 : 0) + tapBounce;
+      stele.position.y = THREE.MathUtils.lerp(stele.position.y, targetY, dt * 10);
+
+      const mat = frontMaterials[idx];
+      if (mat) {
+        const baseEmissive = idx === 2 ? 0.22 : 0.1;
+        const targetEmissive = isHovered ? baseEmissive + 0.2 : baseEmissive;
+        mat.emissiveIntensity = THREE.MathUtils.lerp(mat.emissiveIntensity, targetEmissive, dt * 8);
+      }
+    });
   });
 
   return (
@@ -373,7 +398,38 @@ function BaziSanctuaryGroup({ visible, bazi }: BaziSanctuaryGroupProps) {
         const boxMats = [stoneMat, stoneMat, stoneMat, stoneMat, frontMat, stoneMat];
         const isDayPillar = idx === 2;
         return (
-          <group key={idx} position={[sx, sy, sz]} rotation={[0, rotY, 0]}>
+          <group
+            key={idx}
+            ref={(el) => {
+              steleRefs.current[idx] = el;
+            }}
+            position={[sx, sy, sz]}
+            rotation={[0, rotY, 0]}
+            onPointerOver={(e) => {
+              if (!visible) return;
+              e.stopPropagation();
+              hoveredSteleRef.current = idx;
+              sacredAudio.playHoverGlint(idx * 2);
+              if (typeof document !== 'undefined') {
+                document.body.style.cursor = 'pointer';
+              }
+            }}
+            onPointerOut={() => {
+              if (hoveredSteleRef.current === idx) {
+                hoveredSteleRef.current = null;
+              }
+              if (typeof document !== 'undefined') {
+                document.body.style.cursor = 'auto';
+              }
+            }}
+            onClick={(e) => {
+              if (!visible) return;
+              e.stopPropagation();
+              pulsedSteleRef.current = { idx, time: clockSecRef.current };
+              sacredAudio.playWoodblockTap();
+              sacredAudio.playBellHarmonic(idx * 3, 0.055);
+            }}
+          >
             {/* Carved Stone Plinth */}
             <mesh position={[0, -1.22, 0]} material={stoneMat}>
               <boxGeometry args={[1.34, 0.18, 0.58]} />
@@ -444,7 +500,8 @@ interface CoinRigidBody {
   settled: boolean;
 }
 
-const DISH_SURFACE_Y = -0.76;
+const DISH_SURFACE_Y = -0.52;
+const DISH_CENTER_Z = 0.28;
 
 interface LiuyaoSanctuaryGroupProps {
   visible: boolean;
@@ -471,7 +528,7 @@ function LiuyaoSanctuaryGroup({
     {
       x: -0.52,
       y: DISH_SURFACE_Y,
-      z: 0.42,
+      z: 0.14,
       vx: 0,
       vy: 0,
       vz: 0,
@@ -486,7 +543,7 @@ function LiuyaoSanctuaryGroup({
     {
       x: 0.54,
       y: DISH_SURFACE_Y,
-      z: 0.36,
+      z: 0.1,
       vx: 0,
       vy: 0,
       vz: 0,
@@ -501,7 +558,7 @@ function LiuyaoSanctuaryGroup({
     {
       x: 0.02,
       y: DISH_SURFACE_Y,
-      z: 0.88,
+      z: 0.54,
       vx: 0,
       vy: 0,
       vz: 0,
@@ -595,16 +652,16 @@ function LiuyaoSanctuaryGroup({
     const yangCount = rawVal === 9 ? 3 : rawVal === 8 ? 2 : rawVal === 7 ? 1 : 0;
 
     const scatterOffsets: [number, number][] = [
-      [-0.56, 0.38],
-      [0.56, 0.35],
-      [0.0, 0.86],
+      [-0.54, 0.12],
+      [0.54, 0.1],
+      [0.0, 0.54],
     ];
 
     coinsPhysicsRef.current.forEach((c, idx) => {
       const [tx, tz] = scatterOffsets[idx]!;
       c.x = tx * 0.45;
       c.y = DISH_SURFACE_Y + 0.14 + idx * 0.06;
-      c.z = 0.55 + (idx - 1) * 0.15;
+      c.z = DISH_CENTER_Z + (idx - 1) * 0.14;
       c.vx = (tx - c.x) * 1.45;
       c.vy = 5.4 + idx * 0.55;
       c.vz = (tz - c.z) * 1.45;
@@ -651,14 +708,14 @@ function LiuyaoSanctuaryGroup({
         c.rx += c.vrx * dt;
         c.rz += c.vrz * dt;
 
-        // Keep coin inside ritual dish radius around (0, 0.55)
+        // Keep coin inside ritual dish radius around (0, DISH_CENTER_Z)
         const dx = c.x;
-        const dz = c.z - 0.55;
+        const dz = c.z - DISH_CENTER_Z;
         const radial = Math.hypot(dx, dz);
-        if (radial > 1.08) {
-          const inv = 1.08 / radial;
+        if (radial > 1.02) {
+          const inv = 1.02 / radial;
           c.x = dx * inv;
-          c.z = 0.55 + dz * inv;
+          c.z = DISH_CENTER_Z + dz * inv;
           c.vx *= -0.45;
           c.vz *= -0.45;
         }
@@ -699,8 +756,8 @@ function LiuyaoSanctuaryGroup({
 
   return (
     <group ref={groupRef} scale={0.001} visible={false} name="liuyao-coins-and-hexagram-3d">
-      {/* Đĩa Sơn Mài (Lacquered Ritual Dish centered at [0, -0.8, 0.55]) */}
-      <group position={[0, -0.82, 0.55]}>
+      {/* Đĩa Sơn Mài (Lacquered Ritual Dish centered above dock card) */}
+      <group position={[0, -0.58, DISH_CENTER_Z]}>
         <mesh position={[0, 0, 0]} material={materials.lacquerRim}>
           <cylinderGeometry args={[1.56, 1.32, 0.14, 64]} />
         </mesh>
@@ -717,7 +774,7 @@ function LiuyaoSanctuaryGroup({
         <mesh
           key={idx}
           ref={coinRefs[idx]}
-          position={[0, DISH_SURFACE_Y, 0.55]}
+          position={[0, DISH_SURFACE_Y, DISH_CENTER_Z]}
           material={materials.coinCylinderMats}
         >
           <cylinderGeometry args={[0.38, 0.38, 0.044, 48]} />
@@ -725,7 +782,7 @@ function LiuyaoSanctuaryGroup({
       ))}
 
       {/* 6 Hào Ánh Sáng (6 Luminous Yang/Yin Jade-Gold Bars bottom-to-top) */}
-      <group position={[0, 0.18, -0.68]}>
+      <group position={[0, 0.32, -0.72]}>
         {lines.map((line, idx) => {
           const ly = idx * 0.34;
           const barMat = line.isMoving

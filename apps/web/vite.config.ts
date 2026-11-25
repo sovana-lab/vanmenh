@@ -9,12 +9,9 @@ export default defineConfig({
   resolve: {
     preserveSymlinks: false,
   },
-  optimizeDeps: {
-    exclude: ['@sovana/geo-time', '@sovana/kernel', '@sovana/solver'],
-  },
   server: {
     fs: {
-      allow: [path.resolve(__dirname, '../../..')],
+      allow: [path.resolve(__dirname, '../..')],
     },
   },
   build: {
@@ -26,19 +23,6 @@ export default defineConfig({
       output: {
         manualChunks(id: string) {
           const norm = id.replace(/\\/g, '/');
-          if (norm.includes('/sovana/packages/') || norm.includes('/node_modules/@sovana/')) {
-            return 'sovana-engine';
-          }
-          if (norm.includes('/vanmenh/kb/chunks/')) {
-            const match = /\/vanmenh\/kb\/chunks\/([^/.]+)/.exec(norm);
-            if (match) return `vanmenh-kb-${match[1]}`;
-          }
-          if (norm.includes('/vanmenh/kb/')) {
-            return 'vanmenh-kb-loader';
-          }
-          if (norm.includes('/vanmenh/rectification-bank/')) {
-            return 'vanmenh-rect-bank';
-          }
           if (
             norm.includes('/node_modules/three/') ||
             norm.includes('/node_modules/@react-three/')
@@ -60,7 +44,7 @@ export default defineConfig({
           if (norm.includes('/node_modules/@fontsource/jetbrains-mono/files/')) {
             return 'poster-font-mono';
           }
-          if (norm.includes('/node_modules/react')) {
+          if (norm.includes('/node_modules/react') || norm.includes('/node_modules/scheduler/')) {
             return 'react-vendor';
           }
           return undefined;

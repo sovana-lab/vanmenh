@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BRANCHES_VI } from '@sovana/geo-time';
+import { BRANCHES_VI } from '../lib/constants';
 import { SACRED_COLORS } from '../styles/tokens';
 import type { WebBaziPillarViewModel, WebPalaceViewModel } from '../types/viewModels';
 

@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { m } from 'motion/react';
 import { ArrowLeftRight, Check, Compass, ZoomIn } from 'lucide-react';
-import { BRANCHES_VI, STEMS_VI, type NormalizedBirthTemporal } from '@sovana/geo-time';
+import { BRANCHES_VI, STEMS_VI } from '../lib/constants';
 import { formatCalendarModeVi, type ActiveSiloMode } from '../lib/urlState';
 import type {
   WebPalaceViewModel,
   WebProvenanceChip,
   WebStarViewModel,
+  WebTemporalViewModel,
   WebZiweiSheetViewModel,
 } from '../types/viewModels';
 import { MobilePalaceDeck } from './MobilePalaceDeck';
@@ -16,7 +17,7 @@ interface PalaceEditorialSheetProps {
   profileName?: string;
   gender?: 'male' | 'female';
   sheet: WebZiweiSheetViewModel;
-  temporal?: NormalizedBirthTemporal;
+  temporal?: WebTemporalViewModel;
   provenanceChips?: WebProvenanceChip[];
   showScholarlyXRay?: boolean;
   consensusMode?: boolean;

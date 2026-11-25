@@ -1,0 +1,336 @@
+import {
+  floorMod,
+  normalizeBirthTemporal,
+  type NormalizeBirthInput,
+  type NormalizedBirthTemporal,
+} from '@sovana/geo-time';
+import { compileChartIR, type ChartIR } from '@sovana/kernel';
+import {
+  answerQuestion,
+  createRectificationSessionFromCharts,
+  selectNextQuestion,
+  type BirthTimeCertaintyMode,
+  type RectificationQuestion,
+  type RectificationSession,
+  type RectificationState,
+} from '@sovana/solver';
+import { getRectificationQuestions } from './data.js';
+import { SHICHEN_TIME_RANGES } from './starMetadata.js';
+import type { ValidatedBirthInput, ValidatedRectificationAnswer } from './validation.js';
+
+export interface ServerRectificationQuestionOption {
+  id: string;
+  labelVi: string;
+}
+
+export interface ServerRectificationQuestionView {
+  id: string;
+  category: 'RETRODICTIVE_TIMELINE' | 'SOMATIC_MEDICAL' | 'KINSHIP_TOPOLOGY';
+  categoryLabelVi: string;
+  promptVi: string;
+  options: ServerRectificationQuestionOption[];
+}
+
+export interface ServerCandidatePosterior {
+  branchIndex: number;
+  branchVi: string;
+  timeRangeLabel: string;
+  probPct: number;
+  probMicro: number;
+  isTop: boolean;
+  isBirthInput: boolean;
+}
+
+export interface ServerRectificationViewModel {
+  status: 'IN_PROGRESS' | 'LOCKED' | 'INVARIANT_INTERSECTION' | 'HOSPITAL_VERIFIED';
+  hourCertaintyMode?: BirthTimeCertaintyMode | undefined;
+  entropyBits: number;
+  initialEntropyBits: number;
+  askedCount: number;
+  maxQuestions: number;
+  topBranchIndex: number;
+  topProbabilityPct: number;
+  top1ToTop2Ratio: number;
+  posteriors: ServerCandidatePosterior[];
+  nextQuestion: ServerRectificationQuestionView | null;
+  answeredHistory: {
+    questionId: string;
+    promptVi: string;
+    answerId: string;
+    answerLabelVi: string;
+  }[];
+  invariantSummaryVi: string | null;
+}
+
+export interface ServerRectificationApiPayload extends ServerRectificationViewModel {
+  topBranch: number;
+  confidence: number;
+  posteriorDistribution: ServerCandidatePosterior[];
+  priors?: ServerCandidatePosterior[] | undefined;
+  questions?: ServerRectificationQuestionView[] | undefined;
+}
+
+const CATEGORY_LABEL_MAP: Record<string, string> = {
+  RETRODICTIVE_TIMELINE: 'Cột mốc cuộc đời',
+  SOMATIC_MEDICAL: 'Sức khỏe & thói quen',
+  KINSHIP_TOPOLOGY: 'Gia đình & người thân',
+};
+
+export function makeBaseNormalizeInput(input: ValidatedBirthInput): NormalizeBirthInput {
+  const loc = input.birthLocation.trim() || 'Hà Nội';
+  const dest = input.currentLocation.trim();
+  return {
+    year: input.year,
+    month: input.month,
+    day: input.day,
+    hour: input.hour,
+    minute: input.minute,
+    second: 0,
+    location: loc,
+    calendarMode: input.calendarMode,
+    leapMonthPolicy: input.leapMonthPolicy,
+    lateZiPolicy: input.lateZiPolicy,
+    ...(dest ? { migrationDestination: dest } : {}),
+  };
+}
+
+export function normalizeTemporalSafeServer(input: ValidatedBirthInput): NormalizedBirthTemporal {
+  const baseInput = makeBaseNormalizeInput(input);
+  try {
+    return normalizeBirthTemporal(baseInput);
+  } catch {
+    return normalizeBirthTemporal({
+      ...baseInput,
+      location: 'Hà Nội',
+    });
+  }
+}
+
+export function adjustTemporalToTargetShichen(
+  baseInput: NormalizeBirthInput,
+  baseTemporal: NormalizedBirthTemporal,
+  targetBranch: number,
+): NormalizedBirthTemporal {
+  if (baseTemporal.trueSolarTime.shichenBranch === targetBranch) {
+    return baseTemporal;
+  }
+  const targetSolarMinutes = targetBranch === 0 ? 40 : targetBranch * 120;
+  const corrMinutes = Math.round(baseTemporal.trueSolarTime.totalCorrectionMs / 60_000);
+  const wallTotalMin = floorMod(targetSolarMinutes - corrMinutes, 1440);
+  const nextHour = Math.floor(wallTotalMin / 60);
+  const nextMinute = wallTotalMin % 60;
+
+  try {
+    return normalizeBirthTemporal({
+      ...baseInput,
+      hour: nextHour,
+      minute: nextMinute,
+    });
+  } catch {
+    return baseTemporal;
+  }
+}
+
+export function compile12CandidateChartsServer(input: ValidatedBirthInput): ChartIR[] {
+  const baseInput = makeBaseNormalizeInput(input);
+  const baseTemporal = normalizeTemporalSafeServer(input);
+  const charts: ChartIR[] = [];
+  for (let branch = 0; branch < 12; branch++) {
+    const candTemporal = adjustTemporalToTargetShichen(baseInput, baseTemporal, branch);
+    charts.push(
+      compileChartIR({
+        temporal: candTemporal,
+        gender: input.gender,
+        targetYear: input.targetYear,
+      }),
+    );
+  }
+  return charts;
+}
+
+export function computeUserAgeUtc7(birthYear: number): number {
+  const currentYear = new Date(Date.now() + 7 * 3600_000).getUTCFullYear();
+  return Math.max(1, currentYear - birthYear);
+}
+
+export function initServerRectificationSession(
+  input: ValidatedBirthInput,
+  candidateCharts?: readonly ChartIR[],
+  temporal?: NormalizedBirthTemporal,
+): { session: RectificationSession; temporal: NormalizedBirthTemporal } {
+  const effectiveTemporal = temporal ?? normalizeTemporalSafeServer(input);
+  const charts = candidateCharts ?? compile12CandidateChartsServer(input);
+  const mode: BirthTimeCertaintyMode = input.hourCertaintyMode ?? 'EXACT_TIME';
+  const centerBranch = effectiveTemporal.trueSolarTime.shichenBranch;
+  const ambiguousBranches = effectiveTemporal.uncertainty.isShichenBoundaryAmbiguous
+    ? effectiveTemporal.uncertainty.candidateShichenBranches
+    : [];
+  const questionBank = getRectificationQuestions();
+  const userAge = computeUserAgeUtc7(input.year);
+
+  const session = createRectificationSessionFromCharts(charts, {
+    mode,
+    birthTimeWindow: input.birthTimeWindow,
+    ambiguousBranches,
+    centerBranch,
+    maxQuestions: mode === 'UNKNOWN' ? 6 : 5,
+    userAge,
+    questionBank,
+  });
+
+  return { session, temporal: effectiveTemporal };
+}
+
+export function applyServerRectificationAnswers(
+  session: RectificationSession,
+  answers: readonly ValidatedRectificationAnswer[],
+): { ok: true; state: RectificationState } | { ok: false; message: string } {
+  const qMap = new Map(session.compiledBank.map((q) => [q.id, q]));
+  let state = session.state;
+
+  for (const ans of answers) {
+    const q = qMap.get(ans.questionId);
+    if (!q) {
+      return {
+        ok: false,
+        message: `questionId không hợp lệ cho phiên khảo giờ này: '${ans.questionId}'.`,
+      };
+    }
+    const validOpt = q.options.some((o) => o.id === ans.optionId);
+    if (!validOpt) {
+      return {
+        ok: false,
+        message: `optionId '${ans.optionId}' không thuộc câu hỏi '${ans.questionId}'.`,
+      };
+    }
+    if (state.status !== 'ACTIVE') {
+      break;
+    }
+    state = answerQuestion(state, ans.questionId, ans.optionId, session.compiledBank);
+  }
+
+  return { ok: true, state };
+}
+
+function sanitizeQuestionForClient(
+  q: RectificationQuestion,
+): ServerRectificationQuestionView {
+  return {
+    id: q.id,
+    category: q.category,
+    categoryLabelVi: CATEGORY_LABEL_MAP[q.category] ?? q.category,
+    promptVi: q.promptVi,
+    options: q.options.map((o) => ({ id: o.id, labelVi: o.labelVi })),
+  };
+}
+
+export function buildServerRectificationPayload(
+  state: RectificationState,
+  initialEntropyMillibits: number,
+  hospitalVerified: boolean,
+  manualLockedBranch: number | null,
+  birthInputBranch: number,
+  compiledBank: readonly RectificationQuestion[],
+  hourCertaintyMode: BirthTimeCertaintyMode = 'EXACT_TIME',
+  includeInitMetadata = false,
+): ServerRectificationApiPayload {
+  const qMap = new Map(compiledBank.map((q) => [q.id, q]));
+  const effectiveHospitalVerified = hourCertaintyMode === 'EXACT_TIME' && hospitalVerified;
+
+  const sortedByProb = [...state.candidates].sort((a, b) => b.probMicro - a.probMicro);
+  const top1 = sortedByProb[0]!;
+  const top2 = sortedByProb[1] ?? { probMicro: 1 };
+
+  const effectiveTopBranch =
+    manualLockedBranch !== null
+      ? manualLockedBranch
+      : effectiveHospitalVerified
+        ? birthInputBranch
+        : top1.shichenBranch;
+
+  const status: ServerRectificationViewModel['status'] =
+    manualLockedBranch !== null
+      ? 'LOCKED'
+      : effectiveHospitalVerified
+        ? 'HOSPITAL_VERIFIED'
+        : state.status === 'LOCKED'
+          ? 'LOCKED'
+          : state.status === 'INVARIANT_INTERSECTION'
+            ? 'INVARIANT_INTERSECTION'
+            : 'IN_PROGRESS';
+
+  const selection = status === 'IN_PROGRESS' ? selectNextQuestion(state, compiledBank) : null;
+
+  const posteriors: ServerCandidatePosterior[] = state.candidates.map((c) => {
+    const probMicro =
+      manualLockedBranch !== null
+        ? c.shichenBranch === manualLockedBranch
+          ? 1_000_000
+          : 0
+        : effectiveHospitalVerified
+          ? c.shichenBranch === birthInputBranch
+            ? 1_000_000
+            : 0
+          : c.probMicro;
+    return {
+      branchIndex: c.shichenBranch,
+      branchVi: `Giờ ${c.shichenBranchVi}`,
+      timeRangeLabel: SHICHEN_TIME_RANGES[c.shichenBranch] ?? '',
+      probPct: probMicro / 10_000,
+      probMicro,
+      isTop: c.shichenBranch === effectiveTopBranch,
+      isBirthInput: c.shichenBranch === birthInputBranch,
+    };
+  });
+
+  const answeredHistory = state.answers.map((ans) => {
+    const q = qMap.get(ans.questionId);
+    const opt = q?.options.find((o) => o.id === ans.optionId);
+    return {
+      questionId: ans.questionId,
+      promptVi: q?.promptVi ?? ans.questionId,
+      answerId: ans.optionId,
+      answerLabelVi: opt?.labelVi ?? ans.optionId,
+    };
+  });
+
+  const topProbabilityPct =
+    manualLockedBranch !== null || effectiveHospitalVerified ? 100 : top1.probMicro / 10_000;
+
+  return {
+    status,
+    hourCertaintyMode,
+    entropyBits:
+      manualLockedBranch !== null || effectiveHospitalVerified ? 0 : state.entropyMillibits / 1000,
+    initialEntropyBits: Math.max(0.1, initialEntropyMillibits / 1000),
+    askedCount: state.answers.length,
+    maxQuestions: state.maxQuestions,
+    topBranchIndex: effectiveTopBranch,
+    topBranch: effectiveTopBranch,
+    topProbabilityPct,
+    confidence: Number((topProbabilityPct / 100).toFixed(4)),
+    top1ToTop2Ratio:
+      manualLockedBranch !== null || effectiveHospitalVerified
+        ? 99.9
+        : top2.probMicro > 0
+          ? top1.probMicro / top2.probMicro
+          : 99.9,
+    posteriors,
+    posteriorDistribution: posteriors,
+    nextQuestion: selection ? sanitizeQuestionForClient(selection.question) : null,
+    answeredHistory,
+    invariantSummaryVi:
+      status === 'INVARIANT_INTERSECTION'
+        ? `Hệ thống tổng hợp những nhận định đúng chung trên các khung giờ sinh khả dĩ (${sortedByProb
+            .filter((c) => c.probMicro >= 50_000)
+            .map((c) => `Giờ ${c.shichenBranchVi}`)
+            .join(', ')}) cùng ngày sinh cố định.`
+        : null,
+    ...(includeInitMetadata
+      ? {
+          priors: posteriors,
+          questions: compiledBank.slice(0, 12).map(sanitizeQuestionForClient),
+        }
+      : {}),
+  };
+}

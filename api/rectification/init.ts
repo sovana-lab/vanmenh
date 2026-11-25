@@ -1,0 +1,43 @@
+import { ensureServerDataReady } from '../_lib/data.js';
+import { errorResponse, jsonResponse, methodNotAllowed, readJsonBody } from '../_lib/http.js';
+import { checkRateLimit } from '../_lib/rateLimit.js';
+import {
+  buildServerRectificationPayload,
+  initServerRectificationSession,
+} from '../_lib/rectification.js';
+import { validateRectificationInitBody } from '../_lib/validation.js';
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    if (request.method !== 'POST') {
+      return methodNotAllowed(['POST']);
+    }
+    const limited = checkRateLimit(request, 'rectification-init');
+    if (limited) return limited;
+
+    const bodyCheck = await readJsonBody(request, 32 * 1024);
+    if ('response' in bodyCheck) return bodyCheck.response;
+
+    const reqCheck = validateRectificationInitBody(bodyCheck.data);
+    if ('response' in reqCheck) return reqCheck.response;
+
+    try {
+      await ensureServerDataReady();
+      const input = reqCheck.data.birthInput;
+      const { session, temporal } = initServerRectificationSession(input);
+      const payload = buildServerRectificationPayload(
+        session.state,
+        session.state.entropyMillibits,
+        input.hourCertaintyMode === 'EXACT_TIME' && input.hospitalVerifiedHour,
+        input.lockedShichenBranch,
+        temporal.trueSolarTime.shichenBranch,
+        session.compiledBank,
+        input.hourCertaintyMode,
+        true,
+      );
+      return jsonResponse(payload);
+    } catch {
+      return errorResponse(500, 'INTERNAL_ERROR', 'Không thể khởi tạo phiên khảo giờ sinh.');
+    }
+  },
+};

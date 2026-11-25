@@ -1,5 +1,11 @@
-import { getCivilMonthDays, type CalendarMode, type LateZiPolicy, type LeapMonthPolicy } from '@sovana/geo-time';
-import type { BirthTimeCertaintyMode, BirthTimeWindow } from '@sovana/solver';
+import type {
+  BirthTimeCertaintyMode,
+  BirthTimeWindow,
+  CalendarMode,
+  LateZiPolicy,
+  LeapMonthPolicy,
+} from '../types/viewModels';
+import { getCivilMonthDays } from './constants';
 
 export type ActiveSiloMode = 'nam-phai' | 'toan-thu';
 export type JourneyStep = 1 | 2 | 3;

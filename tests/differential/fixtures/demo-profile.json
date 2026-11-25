@@ -1,0 +1,103 @@
+{
+  "input": {
+    "name": "Nguyễn Thanh Thế",
+    "gender": "male",
+    "year": 2006,
+    "month": 8,
+    "day": 31,
+    "hour": 1,
+    "minute": 45,
+    "location": "Thái Bình",
+    "calendarMode": "VN_HISTORICAL",
+    "leapMonthPolicy": "keep",
+    "targetYear": 2026
+  },
+  "temporal": {
+    "shichenBranch": 1,
+    "shichenBranchVi": "Sửu",
+    "trueSolarTimeFormatted": "01:49:46",
+    "lunarYear": 2006,
+    "lunarMonth": 7,
+    "lunarDay": 8,
+    "isLeapMonth": true,
+    "effectiveLunarMonth": 7
+  },
+  "ziweiNamPhai": {
+    "menhBranch": 7,
+    "menhBranchVi": "Mùi",
+    "thanBranch": 9,
+    "thanBranchVi": "Dậu",
+    "cucNumber": 4,
+    "cucNameVi": "Kim tứ cục",
+    "banMenhNapAmVi": "Ốc Thượng Thổ",
+    "tuViBranch": 3,
+    "thienPhuBranch": 1,
+    "tuanTrungBranches": [6, 7],
+    "trietLoBranches": [4, 5],
+    "majorStarsByBranch": {
+      "0": [{ "name": "Thái Dương", "brightness": "Hãm", "sihua": null }],
+      "1": [{ "name": "Thiên Phủ", "brightness": "Miếu", "sihua": null }],
+      "2": [
+        { "name": "Thiên Cơ", "brightness": "Hãm", "sihua": "Hóa Quyền" },
+        { "name": "Thái Âm", "brightness": "Hãm", "sihua": null }
+      ],
+      "3": [
+        { "name": "Tham Lang", "brightness": "Hãm", "sihua": null },
+        { "name": "Tử Vi", "brightness": "Bình", "sihua": null }
+      ],
+      "4": [{ "name": "Cự Môn", "brightness": "Hãm", "sihua": null }],
+      "5": [{ "name": "Thiên Tướng", "brightness": "Đắc", "sihua": null }],
+      "6": [{ "name": "Thiên Lương", "brightness": "Miếu", "sihua": null }],
+      "7": [
+        { "name": "Liêm Trinh", "brightness": "Đắc", "sihua": "Hóa Kỵ" },
+        { "name": "Thất Sát", "brightness": "Đắc", "sihua": null }
+      ],
+      "8": [],
+      "9": [],
+      "10": [{ "name": "Thiên Đồng", "brightness": "Hãm", "sihua": "Hóa Lộc" }],
+      "11": [
+        { "name": "Phá Quân", "brightness": "Hãm", "sihua": null },
+        { "name": "Vũ Khúc", "brightness": "Hãm", "sihua": null }
+      ]
+    },
+    "vanXuongBranch": 9,
+    "vanXuongBrightness": "Hãm",
+    "vanKhucBranch": 5,
+    "vanKhucBrightness": "Đắc",
+    "vanKhucSihua": null,
+    "hoaTinhBranch": 2,
+    "linhTinhBranch": 2,
+    "phaToaiBranch": 1,
+    "thienKhongBranch": 11,
+    "luuNien2026": {
+      "yearCanChiVi": "Bính Ngọ",
+      "nominalAge": 21,
+      "luuNienPalaceBranch": 6,
+      "activeDaiHanPalaceBranch": 8,
+      "sihua": [
+        { "transform": "Hóa Lộc", "starName": "Thiên Đồng", "branchIndex": 10 },
+        { "transform": "Hóa Quyền", "starName": "Thiên Cơ", "branchIndex": 2 },
+        { "transform": "Hóa Khoa", "starName": "Văn Xương", "branchIndex": 9 },
+        { "transform": "Hóa Kỵ", "starName": "Liêm Trinh", "branchIndex": 7 }
+      ]
+    }
+  },
+  "bazi": {
+    "fourPillars": ["Bính Tuất", "Bính Thân", "Nhâm Thìn", "Tân Sửu"],
+    "dayMasterStemVi": "Nhâm",
+    "dayMasterElementVi": "Thủy",
+    "strengthClass": "THAN_VUONG",
+    "taiYuan": "Đinh Hợi",
+    "mingGong": "Bính Thân",
+    "diShi": ["Quan Đới", "Tràng Sinh", "Mộ", "Suy"],
+    "daiVanStartAgeYears": 4,
+    "daiVanStartSolarYear": 2009,
+    "first3DaiVan": [
+      { "pillar": "Đinh Dậu", "startAge": 4, "endAge": 13, "startYear": 2009, "endYear": 2018 },
+      { "pillar": "Mậu Tuất", "startAge": 14, "endAge": 23, "startYear": 2019, "endYear": 2028 },
+      { "pillar": "Kỷ Hợi", "startAge": 24, "endAge": 33, "startYear": 2029, "endYear": 2038 }
+    ],
+    "phuUcDungThanElementVi": "Mộc",
+    "phuUcHyThanElementVi": "Hỏa"
+  }
+}

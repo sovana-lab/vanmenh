@@ -4,21 +4,32 @@
    WCAG AA Verified (>= 5.6:1 across all surfaces in both Sơn Mài & Hoàng Giấy)
    ========================================================================== */
 
-:root {
+:root,
+[data-theme="son-mai"],
+[data-scroll-theme="son-mai"] {
+  color-scheme: dark;
+
   /* Core Sanctuary Palette (Sơn Mài Cánh Gián Trầm & Gỗ Lim) */
   --bg-abyss: #0B0907;
   --bg-canvas: #110D0A;
+  --bg-canvas-glow: #1D150F;
   --bg-surface: #19130E;
   --bg-recessed: #221A14;
   --bg-elevated: #2A2018;
   --qr-paper-bg: #FFFFFF;
+
+  --stage-glow-center: #1C140E;
+  --stage-glow-mid: #0E0B08;
+  --stage-glow-edge: #080605;
+  --tray-bg: rgba(25, 19, 14, 0.95);
+  --backdrop-scrim: rgba(6, 5, 4, 0.68);
 
   /* Semantic Surface Aliases */
   --bg-parchment: var(--bg-canvas);
   --bg-ivory: var(--bg-surface);
 
   --border-fine: #3B2E22;
-  --border-strong: #634D37;
+  --border-strong: #82684C;
   --ink-frame: #8A6D4B;
   --border-ink: var(--ink-frame);
 
@@ -81,17 +92,33 @@
   --shadow-card: 0 14px 36px rgba(5, 4, 3, 0.52);
   --shadow-popover: 0 18px 44px rgba(5, 4, 3, 0.68), 0 2px 8px rgba(0, 0, 0, 0.45);
   --shadow-drawer: -12px 0 48px rgba(5, 4, 3, 0.72);
+  --focus-ring-glow: rgba(222, 184, 104, 0.18);
+  --brand-mark-glow: rgba(222, 184, 104, 0.25);
+  --seal-hold-bg: rgba(222, 184, 104, 0.28);
+  --ceremonial-glow: 0 0 24px rgba(184, 41, 20, 0.36);
 }
 
-/* Opt-In Daylight Imperial Parchment Mode (Sắc Phong Hoàng Giấy Nghĩa Đô) */
+/* System-Wide Daylight Imperial Parchment Mode (Sắc Phong Hoàng Giấy Nghĩa Đô) */
+[data-theme="hoang-giay"],
 [data-scroll-theme="hoang-giay"] {
+  color-scheme: light;
+
+  --bg-abyss: #DED2BA;
   --bg-canvas: #EAE0CA;
+  --bg-canvas-glow: #F7EEDB;
   --bg-surface: #F4EAD5;
   --bg-recessed: #E7DAC0;
   --bg-elevated: #FAF3E4;
+  --qr-paper-bg: #FFFFFF;
+
+  --stage-glow-center: #F7EEDB;
+  --stage-glow-mid: #EAE0CA;
+  --stage-glow-edge: #DDD0B6;
+  --tray-bg: rgba(244, 234, 213, 0.96);
+  --backdrop-scrim: rgba(38, 29, 20, 0.42);
 
   --border-fine: #CBBBA0;
-  --border-strong: #9E8B6C;
+  --border-strong: #877456;
   --ink-frame: #2B2118;
 
   --ink-deep: #18130E;
@@ -105,13 +132,16 @@
   --vermilion-anchor: #B82914;
   --vermilion-cta-text: #FFF8F2;
   --vermilion-ink: #9A200E;
+  --vermilion-hover: #9A200E;
   --vermilion-soft: #F5E1DB;
   --vermilion-border: #C97D6E;
 
-  --astral-gold: #946D12;
-  --astral-gold-ink: #6B4D08;
+  --astral-gold: #785608;
+  --astral-gold-ink: #573C03;
   --astral-gold-soft: #EFE2C4;
-  --astral-gold-border: #B8984C;
+  --astral-gold-border: #A68438;
+
+  --bronze-patina: #206351;
 
   --elem-kim: #464E5C;
   --elem-kim-bg: #E3E6EC;
@@ -123,6 +153,14 @@
   --elem-hoa-bg: #F5DFDA;
   --elem-tho: #6B4A0A;
   --elem-tho-bg: #F2E5C6;
+
+  --shadow-card: 0 10px 28px rgba(48, 36, 20, 0.12);
+  --shadow-popover: 0 14px 36px rgba(48, 36, 20, 0.18), 0 2px 8px rgba(48, 36, 20, 0.08);
+  --shadow-drawer: -12px 0 40px rgba(48, 36, 20, 0.18);
+  --focus-ring-glow: rgba(148, 109, 18, 0.22);
+  --brand-mark-glow: rgba(107, 77, 8, 0.18);
+  --seal-hold-bg: rgba(255, 248, 242, 0.24);
+  --ceremonial-glow: 0 6px 20px rgba(184, 41, 20, 0.24);
 }
 
 *,
@@ -131,13 +169,21 @@
   box-sizing: border-box;
 }
 
+.vm-theme-switching,
+.vm-theme-switching *,
+.vm-theme-switching *::before,
+.vm-theme-switching *::after {
+  transition: none !important;
+}
+
 html {
   background-color: var(--bg-abyss);
   color: var(--ink-deep);
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.68;
-  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) var(--bg-recessed);
   scroll-padding-top: 84px;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -146,7 +192,7 @@ html {
 body {
   margin: 0;
   min-height: 100dvh;
-  background: radial-gradient(circle at 50% 28%, #1D150F 0%, var(--bg-canvas) 58%, var(--bg-abyss) 100%);
+  background: radial-gradient(circle at 50% 28%, var(--bg-canvas-glow) 0%, var(--bg-canvas) 58%, var(--bg-abyss) 100%);
   color: var(--ink-deep);
   position: relative;
   overflow-x: hidden;
@@ -180,7 +226,7 @@ a:focus-visible,
   z-index: 0;
   pointer-events: auto;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 36%, #1C140E 0%, #0E0B08 65%, #080605 100%);
+  background: radial-gradient(circle at 50% 36%, var(--stage-glow-center) 0%, var(--stage-glow-mid) 65%, var(--stage-glow-edge) 100%);
 }
 
 .vm-sanctuary-stage.dimmed {
@@ -203,7 +249,11 @@ a:focus-visible,
 .vm-ui-layer .vm-exec-summary,
 .vm-ui-layer .vm-threshold-almanac,
 .vm-ui-layer .vm-threshold-cta-dock,
-.vm-ui-layer .vm-ritual-tray {
+.vm-ui-layer .vm-ritual-tray,
+.vm-ui-layer .vm-preset-strip,
+.vm-ui-layer .vm-donate-card,
+.vm-ui-layer .vm-callout,
+.vm-ui-layer .vm-autocomplete-list {
   pointer-events: auto;
 }
 
@@ -231,6 +281,20 @@ a:focus-visible,
   .vm-header-inner {
     flex-wrap: nowrap;
   }
+  .vm-header-actions {
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+  }
+  .vm-header-actions .vm-btn-sm {
+    padding: 0.42rem 0.62rem;
+    font-size: 0.78125rem;
+    gap: 0.35rem;
+    white-space: nowrap;
+  }
+  .vm-step-btn {
+    padding: 0.38rem 0.56rem;
+    font-size: 0.8125rem;
+  }
 }
 
 .vm-brand {
@@ -245,7 +309,7 @@ a:focus-visible,
   width: 38px;
   height: 38px;
   flex-shrink: 0;
-  filter: drop-shadow(0 0 8px rgba(222, 184, 104, 0.25));
+  filter: drop-shadow(0 0 8px var(--brand-mark-glow));
 }
 
 .vm-brand-title {
@@ -451,7 +515,7 @@ a:focus-visible,
   padding: 0.7rem 1.5rem;
   font-size: 1rem;
   letter-spacing: 0.02em;
-  box-shadow: 0 0 24px rgba(184, 41, 20, 0.36);
+  box-shadow: var(--ceremonial-glow);
 }
 
 /* Split Spatial Layout for Reading (Left 3D Relic Viewport + Right Sacred Scroll) */
@@ -471,6 +535,114 @@ a:focus-visible,
   justify-content: flex-end;
   padding-bottom: 0.5rem;
   pointer-events: none;
+}
+
+.vm-dock-card {
+  width: 100%;
+  padding: 0.85rem 1rem;
+  border-color: var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  touch-action: pan-y;
+  user-select: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.vm-dock-card:hover {
+  border-color: var(--astral-gold);
+}
+
+.vm-dock-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.vm-dock-nav-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.vm-dock-action-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border-fine);
+}
+
+.vm-dock-card > .vm-dock-header-row + .vm-dock-action-grid {
+  padding-top: 0;
+  border-top: none;
+}
+
+.vm-dock-action-grid .vm-btn {
+  width: 100%;
+}
+
+.vm-dock-span-full {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 420px) {
+  .vm-dock-action-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.vm-palace-hero-card {
+  touch-action: pan-y;
+  transition: border-color 0.18s ease;
+}
+
+.vm-palace-hero-card:hover {
+  border-color: var(--border-strong);
+}
+
+/* Animated Ngũ Cung Temple Audio Indicator */
+.vm-eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  margin-left: 1px;
+}
+
+.vm-eq-bars > span {
+  width: 2px;
+  border-radius: 1px;
+  background: var(--astral-gold-ink);
+  animation: vm-eq-pulse 1.15s ease-in-out infinite alternate;
+}
+
+.vm-eq-bars > span:nth-child(1) {
+  height: 5px;
+  animation-delay: 0s;
+}
+
+.vm-eq-bars > span:nth-child(2) {
+  height: 11px;
+  animation-delay: 0.22s;
+}
+
+.vm-eq-bars > span:nth-child(3) {
+  height: 7px;
+  animation-delay: 0.44s;
+}
+
+@keyframes vm-eq-pulse {
+  0% {
+    transform: scaleY(0.45);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
 }
 
 /* Sacred Lacquer & Hoàng Giấy Surfaces (Max 1 card elevation) */
@@ -589,16 +761,17 @@ a:focus-visible,
   color: var(--ink-deep);
   cursor: pointer;
   touch-action: manipulation;
-  transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .vm-btn:hover:not(:disabled) {
   background: var(--bg-elevated);
   border-color: var(--astral-gold);
+  transform: translateY(-1px);
 }
 
 .vm-btn:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: translateY(0) scale(0.975);
 }
 
 .vm-btn:disabled {
@@ -640,7 +813,7 @@ a:focus-visible,
 .vm-ritual-tray {
   width: min(980px, 100%);
   margin: 0 auto;
-  background: rgba(25, 19, 14, 0.95);
+  background: var(--tray-bg);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-popover);
@@ -685,7 +858,7 @@ a:focus-visible,
 .vm-input:focus,
 .vm-select:focus {
   border-color: var(--astral-gold);
-  box-shadow: 0 0 0 3px rgba(222, 184, 104, 0.18);
+  box-shadow: 0 0 0 3px var(--focus-ring-glow);
   outline: none;
 }
 
@@ -699,7 +872,7 @@ a:focus-visible,
 .vm-seal-hold-fill {
   position: absolute;
   inset: 0;
-  background: rgba(222, 184, 104, 0.28);
+  background: var(--seal-hold-bg);
   transform-origin: left center;
   pointer-events: none;
   z-index: 0;
@@ -713,56 +886,139 @@ a:focus-visible,
   align-items: start;
 }
 
-/* Location Autocomplete Combobox */
+/* Exact Time 3-Column Grid (Hour + Minute + 12-Shichen Quick Select) */
+.vm-exact-time-grid {
+  display: grid;
+  grid-template-columns: minmax(76px, 0.65fr) minmax(76px, 0.65fr) minmax(150px, 1.35fr);
+  gap: 0.55rem;
+  align-items: end;
+}
+
+@media (max-width: 560px) {
+  .vm-exact-time-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vm-shichen-field {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Location Autocomplete Combobox & Custom Sanctuary Scrollbars */
 .vm-autocomplete {
   position: relative;
 }
 
 .vm-autocomplete-list {
   position: absolute;
-  top: calc(100% + 4px);
+  top: calc(100% + 6px);
   left: 0;
   right: 0;
   z-index: 60;
-  max-height: 300px;
+  max-height: 296px;
   overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+  scrollbar-gutter: stable;
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-popover);
   margin: 0;
-  padding: 0.25rem;
+  padding: 0.4rem;
   list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.vm-autocomplete-list::-webkit-scrollbar,
+.vm-palace-drawer::-webkit-scrollbar,
+.vm-xray-drawer::-webkit-scrollbar,
+.vm-modal-sheet::-webkit-scrollbar,
+.vm-timeline-strip::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.vm-autocomplete-list::-webkit-scrollbar-button,
+.vm-palace-drawer::-webkit-scrollbar-button,
+.vm-xray-drawer::-webkit-scrollbar-button,
+.vm-modal-sheet::-webkit-scrollbar-button,
+.vm-timeline-strip::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.vm-autocomplete-list::-webkit-scrollbar-track,
+.vm-palace-drawer::-webkit-scrollbar-track,
+.vm-xray-drawer::-webkit-scrollbar-track,
+.vm-modal-sheet::-webkit-scrollbar-track,
+.vm-timeline-strip::-webkit-scrollbar-track {
+  background: transparent;
+  margin-block: 6px;
+}
+
+.vm-autocomplete-list::-webkit-scrollbar-thumb,
+.vm-palace-drawer::-webkit-scrollbar-thumb,
+.vm-xray-drawer::-webkit-scrollbar-thumb,
+.vm-modal-sheet::-webkit-scrollbar-thumb,
+.vm-timeline-strip::-webkit-scrollbar-thumb {
+  background-color: var(--border-strong);
+  border-radius: 999px;
+}
+
+.vm-autocomplete-list::-webkit-scrollbar-thumb:hover,
+.vm-palace-drawer::-webkit-scrollbar-thumb:hover,
+.vm-xray-drawer::-webkit-scrollbar-thumb:hover,
+.vm-modal-sheet::-webkit-scrollbar-thumb:hover,
+.vm-timeline-strip::-webkit-scrollbar-thumb:hover {
+  background-color: var(--astral-gold);
 }
 
 .vm-autocomplete-item {
-  min-height: 44px;
-  padding: 0.55rem 0.75rem;
-  border-radius: var(--radius-xs);
+  width: 100%;
+  min-height: 48px;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid transparent;
+  background: transparent;
+  text-align: left;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 0.2rem;
+  gap: 0.24rem;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
 .vm-autocomplete-item:hover,
 .vm-autocomplete-item.highlighted {
   background: var(--bg-recessed);
+  border-color: var(--border-fine);
 }
 
 .vm-autocomplete-row {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.65rem;
 }
 
 .vm-autocomplete-name {
+  min-width: 0;
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--ink-deep);
+}
+
+.vm-autocomplete-badge {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 0.75rem;
 }
 
 .vm-autocomplete-meta {
@@ -805,6 +1061,23 @@ a:focus-visible,
   background: var(--elem-moc-bg);
   border-color: var(--border-strong);
   color: var(--elem-moc);
+}
+
+.sovana-badge {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  max-width: 100%;
+  gap: 0.35rem;
+  padding: 0.22rem 0.6rem;
+  border-radius: var(--radius-xs);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35;
+  background: var(--astral-gold-soft);
+  border: 1px solid var(--astral-gold-border);
+  color: var(--astral-gold-ink);
 }
 
 /* Bayesian Seal Lock Stamp */
@@ -1121,7 +1394,7 @@ a:focus-visible,
   position: fixed;
   inset: 0;
   z-index: 80;
-  background: rgba(6, 5, 4, 0.68);
+  background: var(--backdrop-scrim);
   backdrop-filter: blur(6px);
   display: flex;
   justify-content: flex-end;
@@ -1284,10 +1557,28 @@ a:focus-visible,
 }
 
 @media (max-width: 479px) {
+  .vm-header-inner {
+    padding: 4px 6px;
+    gap: 4px;
+  }
+  .vm-brand {
+    gap: 4px;
+  }
+  .vm-brand-mark {
+    width: 24px;
+    height: 24px;
+  }
+  .vm-brand-title {
+    font-size: 0.8125rem;
+    letter-spacing: 0;
+  }
+  .vm-header-actions {
+    gap: 2px;
+  }
   .vm-header-actions .vm-btn-sm {
     min-width: 44px;
     min-height: 44px;
-    padding: 0 8px;
+    padding: 0 4px;
   }
   .vm-header-action-label {
     display: none;
@@ -1530,4 +1821,59 @@ a:focus-visible,
   overflow-x: auto;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+/* System-Wide Theme-Aware Scrollbars */
+.vm-autocomplete-list,
+.vm-timeline-strip,
+.vm-palace-drawer,
+.vm-xray-drawer,
+.vm-modal-sheet,
+.laso-sheet-wrap {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) var(--bg-recessed);
+}
+
+html::-webkit-scrollbar,
+.vm-autocomplete-list::-webkit-scrollbar,
+.vm-timeline-strip::-webkit-scrollbar,
+.vm-palace-drawer::-webkit-scrollbar,
+.vm-xray-drawer::-webkit-scrollbar,
+.vm-modal-sheet::-webkit-scrollbar,
+.laso-sheet-wrap::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+html::-webkit-scrollbar-track,
+.vm-autocomplete-list::-webkit-scrollbar-track,
+.vm-timeline-strip::-webkit-scrollbar-track,
+.vm-palace-drawer::-webkit-scrollbar-track,
+.vm-xray-drawer::-webkit-scrollbar-track,
+.vm-modal-sheet::-webkit-scrollbar-track,
+.laso-sheet-wrap::-webkit-scrollbar-track {
+  background: var(--bg-recessed);
+  border-radius: var(--radius-xs);
+}
+
+html::-webkit-scrollbar-thumb,
+.vm-autocomplete-list::-webkit-scrollbar-thumb,
+.vm-timeline-strip::-webkit-scrollbar-thumb,
+.vm-palace-drawer::-webkit-scrollbar-thumb,
+.vm-xray-drawer::-webkit-scrollbar-thumb,
+.vm-modal-sheet::-webkit-scrollbar-thumb,
+.laso-sheet-wrap::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--bg-recessed);
+}
+
+html::-webkit-scrollbar-thumb:hover,
+.vm-autocomplete-list::-webkit-scrollbar-thumb:hover,
+.vm-timeline-strip::-webkit-scrollbar-thumb:hover,
+.vm-palace-drawer::-webkit-scrollbar-thumb:hover,
+.vm-xray-drawer::-webkit-scrollbar-thumb:hover,
+.vm-modal-sheet::-webkit-scrollbar-thumb:hover,
+.laso-sheet-wrap::-webkit-scrollbar-thumb:hover {
+  background: var(--astral-gold);
 }

@@ -3,20 +3,25 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SACRED_COLORS } from '../styles/tokens';
 import type { SacredQualityProfile } from '../lib/qualityGovernor';
+import type { SacredTheme } from '../lib/theme';
 
 export interface GoldDustFieldProps {
   count: number;
   sealCharge: number;
   isReadingFocused: boolean;
+  theme?: SacredTheme;
 }
 
 export function GoldDustField({
   count,
   sealCharge,
   isReadingFocused,
+  theme = 'son-mai',
 }: GoldDustFieldProps) {
   const chargeSmoothRef = useRef(0);
   const dimSmoothRef = useRef(1);
+  const targetCoreColor = useMemo(() => new THREE.Color(), []);
+  const targetRimColor = useMemo(() => new THREE.Color(), []);
 
   const geometry = useMemo(() => {
     const safeCount = Math.max(0, Math.trunc(count));
@@ -167,14 +172,27 @@ export function GoldDustField({
     };
   }, [geometry, material]);
 
+  useEffect(() => {
+    const desiredBlending = theme === 'hoang-giay' ? THREE.NormalBlending : THREE.AdditiveBlending;
+    if (material.blending !== desiredBlending) {
+      material.blending = desiredBlending;
+      material.needsUpdate = true;
+    }
+  }, [material, theme]);
+
   useFrame(({ clock, pointer }, delta) => {
     const dt = Math.min(delta, 0.05);
+    const isLight = theme === 'hoang-giay';
     chargeSmoothRef.current = THREE.MathUtils.lerp(chargeSmoothRef.current, sealCharge, dt * 8);
-    dimSmoothRef.current = THREE.MathUtils.lerp(
-      dimSmoothRef.current,
-      isReadingFocused ? 0.58 : 1.0,
-      dt * 4,
-    );
+    const targetDim = isLight
+      ? (isReadingFocused ? 0.38 : 0.52)
+      : (isReadingFocused ? 0.58 : 1.0);
+    dimSmoothRef.current = THREE.MathUtils.lerp(dimSmoothRef.current, targetDim, dt * 4);
+
+    targetCoreColor.set(isLight ? '#B88624' : SACRED_COLORS.goldBright);
+    targetRimColor.set(isLight ? '#8A5E0C' : SACRED_COLORS.goldFoil);
+    (material.uniforms.uColorCore!.value as THREE.Color).lerp(targetCoreColor, dt * 5);
+    (material.uniforms.uColorRim!.value as THREE.Color).lerp(targetRimColor, dt * 5);
 
     material.uniforms.uTime!.value = clock.getElapsedTime();
     material.uniforms.uSealCharge!.value = chargeSmoothRef.current;
@@ -191,14 +209,18 @@ export interface IncenseMistVeilProps {
   layerCount: number;
   pointerWorldRef: MutableRefObject<THREE.Vector3>;
   isReadingFocused: boolean;
+  theme?: SacredTheme;
 }
 
 export function IncenseMistVeil({
   layerCount,
   pointerWorldRef,
   isReadingFocused,
+  theme = 'son-mai',
 }: IncenseMistVeilProps) {
   const safeLayers = Math.max(0, Math.min(4, Math.trunc(layerCount)));
+  const targetWarmColor = useMemo(() => new THREE.Color(), []);
+  const targetHighlightColor = useMemo(() => new THREE.Color(), []);
 
   const planeGeo = useMemo(() => new THREE.PlaneGeometry(14.5, 14.5, 1, 1), []);
 
@@ -305,12 +327,17 @@ export function IncenseMistVeil({
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05);
     const t = clock.getElapsedTime();
+    const isLight = theme === 'hoang-giay';
     const targetScale = isReadingFocused ? 0.65 : 1.0;
+    targetWarmColor.set(isLight ? '#CBB896' : '#3A2C20');
+    targetHighlightColor.set(isLight ? '#F2E7D0' : '#6B5334');
 
     materials.forEach((mat, idx) => {
       mat.uniforms.uTime!.value = t;
       (mat.uniforms.uPointerWorld!.value as THREE.Vector3).lerp(pointerWorldRef.current, dt * 6);
-      const baseOp = (0.2 - idx * 0.028) * targetScale;
+      (mat.uniforms.uSmokeWarm!.value as THREE.Color).lerp(targetWarmColor, dt * 5);
+      (mat.uniforms.uSmokeHighlight!.value as THREE.Color).lerp(targetHighlightColor, dt * 5);
+      const baseOp = (isLight ? 0.1 - idx * 0.015 : 0.2 - idx * 0.028) * targetScale;
       mat.uniforms.uOpacity!.value = THREE.MathUtils.lerp(
         mat.uniforms.uOpacity!.value as number,
         baseOp,
@@ -341,15 +368,18 @@ export interface CursorOilLampLightProps {
   enabled: boolean;
   sealCharge: number;
   pointerWorldRef: MutableRefObject<THREE.Vector3>;
+  theme?: SacredTheme;
 }
 
 export function CursorOilLampLight({
   enabled,
   sealCharge,
   pointerWorldRef,
+  theme = 'son-mai',
 }: CursorOilLampLightProps) {
   const lightRef = useRef<THREE.PointLight>(null);
   const targetVec = useMemo(() => new THREE.Vector3(0, 1.2, 2.5), []);
+  const targetColor = useMemo(() => new THREE.Color(), []);
 
   useFrame(({ pointer, viewport, clock }, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -362,9 +392,14 @@ export function CursorOilLampLight({
     if (!enabled || !lightRef.current) return;
     lightRef.current.position.lerp(targetVec.set(wx, wy, wz), dt * 7.5);
 
+    const isLight = theme === 'hoang-giay';
+    targetColor.set(isLight ? '#FFE0A8' : SACRED_COLORS.oilLampAmber);
+    lightRef.current.color.lerp(targetColor, dt * 5);
+
     const t = clock.getElapsedTime();
     const candleFlicker = 1.0 + Math.sin(t * 7.1) * 0.045 + Math.sin(t * 13.7) * 0.025;
-    lightRef.current.intensity = (2.15 + sealCharge * 1.4) * candleFlicker;
+    const baseIntensity = isLight ? 1.35 + sealCharge * 0.9 : 2.15 + sealCharge * 1.4;
+    lightRef.current.intensity = baseIntensity * candleFlicker;
   });
 
   if (!enabled) return null;
@@ -483,6 +518,7 @@ export interface SacredAtmosphereProps {
   sealCharge: number;
   pulseTrigger: number;
   isReadingFocused: boolean;
+  theme?: SacredTheme;
 }
 
 export function SacredAtmosphere({
@@ -490,6 +526,7 @@ export function SacredAtmosphere({
   sealCharge,
   pulseTrigger,
   isReadingFocused,
+  theme = 'son-mai',
 }: SacredAtmosphereProps) {
   const pointerWorldRef = useRef(new THREE.Vector3(0, -0.6, 4));
 
@@ -499,16 +536,19 @@ export function SacredAtmosphere({
         enabled={quality.enableDynamicPointLight}
         sealCharge={sealCharge}
         pointerWorldRef={pointerWorldRef}
+        theme={theme}
       />
       <GoldDustField
         count={quality.goldDustCount}
         sealCharge={sealCharge}
         isReadingFocused={isReadingFocused}
+        theme={theme}
       />
       <IncenseMistVeil
         layerCount={quality.incenseLayerCount}
         pointerWorldRef={pointerWorldRef}
         isReadingFocused={isReadingFocused}
+        theme={theme}
       />
       <ShockwavePulse pulseTrigger={pulseTrigger} />
     </group>

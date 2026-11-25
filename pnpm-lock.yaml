@@ -7,10 +7,29 @@ settings:
 importers:
 
   .:
+    dependencies:
+      '@sovana/geo-time':
+        specifier: workspace:*
+        version: link:packages/geo-time
+      '@sovana/kernel':
+        specifier: workspace:*
+        version: link:packages/kernel
+      '@sovana/solver':
+        specifier: workspace:*
+        version: link:packages/solver
+      '@vanmenh/kb':
+        specifier: workspace:*
+        version: link:kb
+      '@vanmenh/rectification-bank':
+        specifier: workspace:*
+        version: link:rectification-bank
     devDependencies:
       '@types/node':
         specifier: ^22.10.0
         version: 22.20.5
+      esbuild:
+        specifier: ^0.25.12
+        version: 0.25.12
       fast-check:
         specifier: ^3.22.0
         version: 3.23.2
@@ -35,21 +54,6 @@ importers:
       '@react-three/fiber':
         specifier: ^8.18.0
         version: 8.18.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(three@0.170.0)
-      '@sovana/geo-time':
-        specifier: workspace:*
-        version: link:../../packages/geo-time
-      '@sovana/kernel':
-        specifier: workspace:*
-        version: link:../../packages/kernel
-      '@sovana/solver':
-        specifier: workspace:*
-        version: link:../../packages/solver
-      '@vanmenh/kb':
-        specifier: workspace:*
-        version: link:../../kb
-      '@vanmenh/rectification-bank':
-        specifier: workspace:*
-        version: link:../../rectification-bank
       lucide-react:
         specifier: ^1.79.0
         version: 1.79.0(@types/react@18.3.32)(react@18.3.1)

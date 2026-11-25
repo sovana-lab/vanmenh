@@ -1,10 +1,7 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { AlertTriangle, Check } from 'lucide-react';
-import {
-  searchLocations,
-  tryResolveLocation,
-  type LocationSuggestion,
-} from '../lib/locationSearch';
+import { fetchLocations } from '../lib/apiClient';
+import type { LocationCandidate, ResolvedLocationViewModel } from '../types/viewModels';
 
 interface LocationAutocompleteProps {
   label: string;
@@ -26,11 +23,20 @@ export function LocationAutocomplete({
   const inputId = useId();
   const listboxId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
+  const listboxRef = useRef<HTMLUListElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const seqRef = useRef(0);
+  const lastPropValueRef = useRef(value);
+
   const [inputValue, setInputValue] = useState(value);
   const [isOpen, setIsOpen] = useState(false);
   const [highlightIdx, setHighlightIdx] = useState(0);
+  const [suggestions, setSuggestions] = useState<LocationCandidate[]>([]);
+  const [resolved, setResolved] = useState<ResolvedLocationViewModel | null>(null);
+  const [hasFetchedForQuery, setHasFetchedForQuery] = useState(false);
 
   useEffect(() => {
+    lastPropValueRef.current = value;
     setInputValue(value);
   }, [value]);
 
@@ -44,11 +50,83 @@ export function LocationAutocomplete({
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
 
-  const suggestions = useMemo(() => searchLocations(inputValue, 10), [inputValue]);
-  const resolved = useMemo(() => tryResolveLocation(inputValue), [inputValue]);
+  useEffect(() => {
+    const trimmed = inputValue.trim();
+    if (!isOpen && trimmed === '') {
+      abortRef.current?.abort();
+      setSuggestions([]);
+      setResolved(null);
+      setHasFetchedForQuery(false);
+      return;
+    }
 
-  function commitSelection(item: LocationSuggestion) {
+    const seq = ++seqRef.current;
+    const delayMs = isOpen && trimmed.length > 0 ? 25 : 0;
+
+    const timer = window.setTimeout(() => {
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      void fetchLocations(inputValue, 10, controller.signal)
+        .then((res) => {
+          if (seq !== seqRef.current || controller.signal.aborted) return;
+          setSuggestions(res.items);
+          setResolved(res.resolved ?? null);
+          setHasFetchedForQuery(true);
+          if (res.resolved && trimmed !== '' && trimmed !== lastPropValueRef.current.trim()) {
+            lastPropValueRef.current = trimmed;
+            onChange(trimmed);
+          }
+        })
+        .catch((err: unknown) => {
+          if (err instanceof DOMException && err.name === 'AbortError') return;
+          if (seq !== seqRef.current) return;
+          setHasFetchedForQuery(true);
+        });
+    }, delayMs);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [inputValue, isOpen]);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen || !listboxRef.current) return;
+    const activeOpt = listboxRef.current.querySelectorAll<HTMLElement>('[role="option"]')[highlightIdx];
+    if (activeOpt && typeof activeOpt.scrollIntoView === 'function') {
+      activeOpt.scrollIntoView({ block: 'nearest' });
+    }
+  }, [highlightIdx, isOpen]);
+
+  function commitSelection(item: LocationCandidate) {
+    lastPropValueRef.current = item.queryValue;
     setInputValue(item.queryValue);
+    setResolved({
+      matchedBy: item.kind,
+      query: item.queryValue,
+      canonicalName: item.canonicalName ?? item.displayName,
+      province63Code: null,
+      province63Name: null,
+      post2025Id: null,
+      post2025Name: item.post2025Name ?? null,
+      districtCode: null,
+      districtName: null,
+      latMicroDeg: Math.round(item.lat * 1_000_000),
+      lonMicroDeg: Math.round(item.lon * 1_000_000),
+      lat: item.lat,
+      lon: item.lon,
+      tzZone: null,
+      koppenZone: null,
+      wideLongitudeWarning: Boolean(item.wideLongitudeWarning),
+      lonSpanDeg: 0,
+    });
     onChange(item.queryValue);
     setIsOpen(false);
   }
@@ -65,7 +143,11 @@ export function LocationAutocomplete({
     >
       <label className="vm-label" htmlFor={inputId}>
         <span>{label}</span>
-        {helperTag && <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>{helperTag}</span>}
+        {helperTag && (
+          <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
+            {helperTag}
+          </span>
+        )}
       </label>
 
       <input
@@ -84,17 +166,23 @@ export function LocationAutocomplete({
           setInputValue(next);
           setHighlightIdx(0);
           setIsOpen(true);
+          setHasFetchedForQuery(false);
           if (allowEmpty && next.trim() === '') {
+            setResolved(null);
+            lastPropValueRef.current = '';
             onChange('');
-          } else if (tryResolveLocation(next)) {
-            onChange(next);
           }
         }}
         onBlur={(e) => {
           if (allowEmpty && inputValue.trim() === '') {
+            lastPropValueRef.current = '';
             onChange('');
-          } else if (tryResolveLocation(inputValue)) {
-            onChange(inputValue.trim());
+          } else if (resolved && inputValue.trim() !== '') {
+            const trimmed = inputValue.trim();
+            if (trimmed !== lastPropValueRef.current.trim()) {
+              lastPropValueRef.current = trimmed;
+              onChange(trimmed);
+            }
           }
           if (!e.relatedTarget || !containerRef.current?.contains(e.relatedTarget as Node)) {
             setIsOpen(false);
@@ -148,21 +236,26 @@ export function LocationAutocomplete({
           {resolved.wideLongitudeWarning && (
             <span
               className="vm-badge vm-badge-vermilion"
-              style={{ fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
+              style={{
+                fontSize: '0.75rem',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.3rem',
+              }}
             >
               <AlertTriangle size={14} strokeWidth={1.5} aria-hidden="true" />
               <span>Khu vực khá rộng — bạn nên chọn rõ Quận/Huyện để tính giờ chuẩn hơn</span>
             </span>
           )}
         </div>
-      ) : inputValue.trim() !== '' ? (
+      ) : inputValue.trim() !== '' && hasFetchedForQuery ? (
         <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--vermilion-ink)' }}>
           Chưa khớp chính xác — hãy chọn một địa danh trong danh sách gợi ý
         </div>
       ) : null}
 
-      {isOpen && suggestions.length > 0 && (
-        <ul id={listboxId} role="listbox" className="vm-autocomplete-list">
+      {isOpen && hasFetchedForQuery && suggestions.length > 0 && (
+        <ul id={listboxId} ref={listboxRef} role="listbox" className="vm-autocomplete-list">
           {suggestions.map((item, idx) => (
             <li key={item.id} role="presentation">
               <button
@@ -170,13 +263,6 @@ export function LocationAutocomplete({
                 role="option"
                 aria-selected={idx === highlightIdx}
                 className={`vm-autocomplete-item ${idx === highlightIdx ? 'highlighted' : ''}`}
-                style={{
-                  width: '100%',
-                  minHeight: '44px',
-                  border: 'none',
-                  background: idx === highlightIdx ? 'var(--bg-recessed)' : 'transparent',
-                  textAlign: 'left',
-                }}
                 onMouseEnter={() => setHighlightIdx(idx)}
                 onMouseDown={(e) => {
                   e.preventDefault();
@@ -184,9 +270,9 @@ export function LocationAutocomplete({
                 }}
                 onClick={() => commitSelection(item)}
               >
-                <div className="vm-autocomplete-row" style={{ width: '100%' }}>
+                <div className="vm-autocomplete-row">
                   <span className="vm-autocomplete-name">{item.displayName}</span>
-                  <span className="vm-badge" style={{ fontSize: '0.75rem' }}>
+                  <span className="vm-badge vm-autocomplete-badge">
                     {item.badgeLabel}
                   </span>
                 </div>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowRight, BookOpen, Compass, Grid2X2 } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { sacredAudio } from '../lib/sacredAudio';
@@ -26,6 +26,8 @@ export interface SacPhongScrollReaderProps {
   onOpenExportPoster?: () => void;
   onCopyTextDossier?: () => void;
   copiedToast?: boolean;
+  scrollTheme?: SacredScrollTheme;
+  onChangeScrollTheme?: (nextTheme: SacredScrollTheme) => void;
 }
 
 const CHAPTER_LABELS: Record<string, string> = {
@@ -74,10 +76,22 @@ export function SacPhongScrollReader({
   onOpenExportPoster,
   onCopyTextDossier,
   copiedToast = false,
+  scrollTheme,
+  onChangeScrollTheme,
 }: SacPhongScrollReaderProps) {
   const shouldReduceMotion = useReducedMotion();
-  const [scrollTheme, setScrollTheme] = useState<SacredScrollTheme>('son-mai');
+  const [internalScrollTheme, setInternalScrollTheme] = useState<SacredScrollTheme>('son-mai');
+  const effectiveScrollTheme = scrollTheme ?? internalScrollTheme;
+  const handleChangeScrollTheme = (next: SacredScrollTheme) => {
+    if (onChangeScrollTheme) {
+      onChangeScrollTheme(next);
+    } else {
+      setInternalScrollTheme(next);
+    }
+  };
   const [activeChapterId, setActiveChapterId] = useState<string>('all');
+  const swipeStartXRef = useRef<number | null>(null);
+  const swipeStartYRef = useRef<number | null>(null);
 
   const { activeSheet } = bundle;
   const safeBranch =
@@ -112,19 +126,40 @@ export function SacPhongScrollReader({
   return (
     <div
       className="vm-sac-phong-shell"
-      data-scroll-theme={scrollTheme}
+      data-scroll-theme={effectiveScrollTheme}
       style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}
     >
       {/* Selected 3D Kim Sách Palace Quick-Card */}
       <AnimatePresence mode="wait" initial={false}>
         <m.section
           key={selectedPalace.branchIndex}
-          className="vm-card"
+          className="vm-card vm-palace-hero-card"
           aria-labelledby="sac-phong-palace-heading"
           initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4 }}
           transition={{ duration: shouldReduceMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+          onPointerDown={(e) => {
+            swipeStartXRef.current = e.clientX;
+            swipeStartYRef.current = e.clientY;
+          }}
+          onPointerUp={(e) => {
+            if (swipeStartXRef.current === null || swipeStartYRef.current === null) return;
+            const dx = e.clientX - swipeStartXRef.current;
+            const dy = e.clientY - swipeStartYRef.current;
+            swipeStartXRef.current = null;
+            swipeStartYRef.current = null;
+            // Trigger sequential palace rotation on horizontal swipe (ignoring vertical scroll)
+            if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+              const dir = dx < 0 ? 1 : -1;
+              sacredAudio.playSwipeWhoosh(dir);
+              onSelectBranch(safeBranch + dir);
+            }
+          }}
+          onPointerCancel={() => {
+            swipeStartXRef.current = null;
+            swipeStartYRef.current = null;
+          }}
         >
           <div className="vm-card-header" style={{ marginBottom: '0.9rem' }}>
             <div>
@@ -302,8 +337,8 @@ export function SacPhongScrollReader({
         onCopyTextDossier={onCopyTextDossier}
         copiedToast={copiedToast}
         selectedBranch={safeBranch}
-        scrollTheme={scrollTheme}
-        onChangeScrollTheme={setScrollTheme}
+        scrollTheme={effectiveScrollTheme}
+        onChangeScrollTheme={handleChangeScrollTheme}
         activeChapterId={activeChapterId}
         onChangeActiveChapterId={setActiveChapterId}
       />

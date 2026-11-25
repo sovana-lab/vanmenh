@@ -118,6 +118,109 @@ function formatStarLine(star: WebStarViewModel): string {
   return `${star.name}${bright}${sihua}`;
 }
 
+function estimateSvgTextWidth(text: string, fontSize: number): number {
+  return text.length * fontSize * 0.55;
+}
+
+function layoutMinorStarColumn(
+  stars: readonly WebStarViewModel[],
+  xStart: number,
+  colWidth: number,
+  startY: number,
+  maxY: number,
+  isHung: boolean,
+): string {
+  if (stars.length === 0) return '';
+
+  const tiers = [
+    { fontSize: 11.5, rowH: 15.5, maxPerRow: stars.length > 6 ? 2 : 1 },
+    { fontSize: 10.5, rowH: 14, maxPerRow: 2 },
+    { fontSize: 9.5, rowH: 12.5, maxPerRow: 2 },
+    { fontSize: 8.5, rowH: 11, maxPerRow: 2 },
+    { fontSize: 8, rowH: 10, maxPerRow: 3 },
+  ] as const;
+
+  const itemGap = 6;
+
+  const packWithTier = (tier: (typeof tiers)[number]) => {
+    const entries: { star: WebStarViewModel; label: string; x: number; y: number }[] = [];
+    let rowIdx = 0;
+    let i = 0;
+
+    while (i < stars.length) {
+      const y = startY + rowIdx * tier.rowH;
+      let cursorX = 0;
+      let countInRow = 0;
+
+      while (i < stars.length && countInRow < tier.maxPerRow) {
+        const star = stars[i]!;
+        const label = formatStarLine(star);
+        const w = estimateSvgTextWidth(label, tier.fontSize);
+
+        if (countInRow === 0) {
+          entries.push({ star, label, x: xStart, y });
+          cursorX = w + itemGap;
+          countInRow = 1;
+          i++;
+        } else if (cursorX + w <= colWidth) {
+          entries.push({ star, label, x: xStart + cursorX, y });
+          cursorX += w + itemGap;
+          countInRow++;
+          i++;
+        } else {
+          break;
+        }
+      }
+      rowIdx++;
+    }
+
+    const lastY = entries[entries.length - 1]?.y ?? startY;
+    return { entries, lastY, fontSize: tier.fontSize };
+  };
+
+  let chosen = packWithTier(tiers[tiers.length - 1]!);
+  for (const tier of tiers) {
+    const candidate = packWithTier(tier);
+    if (candidate.lastY <= maxY) {
+      chosen = candidate;
+      break;
+    }
+  }
+
+  return chosen.entries
+    .map(({ star, label, x, y }) => {
+      const weight = isHung ? '600' : star.sihuaTransform ? '700' : '400';
+      return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="${elementColor(star.elementVi)}" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="${chosen.fontSize}" font-weight="${weight}">${escapeXml(label)}</text>`;
+    })
+    .join('\n        ');
+}
+
+function wrapWholeItems(
+  items: readonly string[],
+  sep: string,
+  maxCharsPerLine: number,
+  maxLines: number,
+): string[] {
+  if (items.length === 0) return [];
+  const lines: string[] = [];
+  let current = '';
+
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i]!;
+    const candidate = current ? `${current}${sep}${item}` : item;
+    if (current && candidate.length > maxCharsPerLine && lines.length + 1 < maxLines) {
+      lines.push(current);
+      current = item;
+    } else {
+      current = candidate;
+    }
+  }
+  if (current) {
+    lines.push(current);
+  }
+  return lines;
+}
+
 function getSeamPosition(
   pairFirstBranch: number,
   gridX: number,
@@ -174,12 +277,12 @@ function buildTraditionalSheetSvg(
     const py = gridY + (row - 1) * ch;
     const isLuuNien = palace.branchIndex === luuNienBranch;
 
-    const catStars = palace.minorStars
-      .filter((s) => !SHA_STAR_NAMES.has(s.name) && s.sihuaTransform !== 'Hóa Kỵ')
-      .slice(0, 6);
-    const hungStars = palace.minorStars
-      .filter((s) => SHA_STAR_NAMES.has(s.name) || s.sihuaTransform === 'Hóa Kỵ')
-      .slice(0, 6);
+    const catStars = palace.minorStars.filter(
+      (s) => !SHA_STAR_NAMES.has(s.name) && s.sihuaTransform !== 'Hóa Kỵ',
+    );
+    const hungStars = palace.minorStars.filter(
+      (s) => SHA_STAR_NAMES.has(s.name) || s.sihuaTransform === 'Hóa Kỵ',
+    );
 
     const majorMarkup =
       palace.majorStars.length > 0
@@ -196,19 +299,8 @@ function buildTraditionalSheetSvg(
               : 'Vô Chính Diệu',
           )}</text>`;
 
-    const catMarkup = catStars
-      .map(
-        (st, idx) =>
-          `<text x="14" y="${96 + idx * 17}" fill="${elementColor(st.elementVi)}" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="12" font-weight="${st.sihuaTransform ? '700' : '500'}">${escapeXml(truncateVi(formatStarLine(st), 24))}</text>`,
-      )
-      .join('\n        ');
-
-    const hungMarkup = hungStars
-      .map(
-        (st, idx) =>
-          `<text x="${cw / 2 + 4}" y="${96 + idx * 17}" fill="${elementColor(st.elementVi)}" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="12" font-weight="600">${escapeXml(truncateVi(formatStarLine(st), 24))}</text>`,
-      )
-      .join('\n        ');
+    const catMarkup = layoutMinorStarColumn(catStars, 14, cw / 2 - 20, 90, 182, false);
+    const hungMarkup = layoutMinorStarColumn(hungStars, cw / 2 + 4, cw / 2 - 20, 90, 182, true);
 
     const cellBg = palace.isMenh ? ARCHIVAL_COLORS.vermilionSoft : ARCHIVAL_COLORS.bgSurface;
     const cellBorder = palace.isMenh ? ARCHIVAL_COLORS.vermilionAnchor : ARCHIVAL_COLORS.borderStrong;
@@ -428,7 +520,7 @@ function buildTopographicPosterSvg(
     const col = idx % 2;
     const row = Math.floor(idx / 2);
     const px = 740 + col * 410;
-    const py = 210 + row * 134;
+    const py = 206 + row * 138;
     const majors =
       p.majorStars.length > 0
         ? p.majorStars
@@ -442,31 +534,58 @@ function buildTopographicPosterSvg(
         : p.borrowedMajorStars.length > 0
           ? `VCD (mượn ${p.borrowedMajorStars.map((s) => s.name).join(', ')})`
           : 'Vô Chính Diệu';
-    const minors = joinWholeItems(
-      p.minorStars.slice(0, 6).map((s) => s.name),
-      ' · ',
-      48,
-    );
+    const minorNames = p.minorStars.map((s) => s.name);
+    const totalMinorChars = minorNames.join(' · ').length;
+    const minorMaxChars = totalMinorChars > 195 ? 76 : totalMinorChars > 170 ? 68 : totalMinorChars > 110 ? 60 : 54;
+    let minorLines = wrapWholeItems(minorNames, ' · ', minorMaxChars, 3);
+    let minorFontNum =
+      minorLines.length >= 3
+        ? totalMinorChars > 195
+          ? 8.5
+          : 9
+        : minorLines.length === 2
+          ? 9.5
+          : 10.5;
+    let minorBaseY = minorLines.length === 1 ? 73 : 69;
+    let minorLineStep = 15;
+
+    const maxLineLen = minorLines.reduce((max, l) => Math.max(max, l.length), 0);
+    if (minorLines.length === 3 && (maxLineLen > minorMaxChars || estimateSvgTextWidth('x'.repeat(maxLineLen), minorFontNum) > 356)) {
+      if (minorFontNum > 8 && estimateSvgTextWidth('x'.repeat(maxLineLen), 8) <= 356) {
+        minorFontNum = 8;
+      } else {
+        minorLines = wrapWholeItems(minorNames, ' · ', Math.max(76, Math.ceil(totalMinorChars / 4) + 6), 4);
+        minorFontNum = 8;
+        minorBaseY = 67;
+        minorLineStep = 12;
+      }
+    }
+
+    const minorFontSize = String(minorFontNum);
+    const minorMarkup = minorLines
+      .map(
+        (line, lineIdx) =>
+          `<text x="16" y="${minorBaseY + lineIdx * minorLineStep}" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="${minorFontSize}">${escapeXml(line)}</text>`,
+      )
+      .join('\n        ');
 
     const borderStroke = p.isMenh ? ARCHIVAL_COLORS.vermilionAnchor : ARCHIVAL_COLORS.borderStrong;
     const borderWidth = p.isMenh ? '2' : '1';
     return `
       <g transform="translate(${px}, ${py})">
-        <rect width="392" height="120" rx="6" fill="${ARCHIVAL_COLORS.bgSurface}" stroke="${borderStroke}" stroke-width="${borderWidth}"/>
-        <text x="16" y="28" fill="${p.isMenh ? ARCHIVAL_COLORS.vermilionInk : ARCHIVAL_COLORS.inkDeep}" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="15" font-weight="700">
+        <rect width="392" height="128" rx="6" fill="${ARCHIVAL_COLORS.bgSurface}" stroke="${borderStroke}" stroke-width="${borderWidth}"/>
+        <text x="16" y="24" fill="${p.isMenh ? ARCHIVAL_COLORS.vermilionInk : ARCHIVAL_COLORS.inkDeep}" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="14.5" font-weight="700">
           ${escapeXml(p.palaceName.toUpperCase())}${p.isThan ? ' · THÂN' : ''} (${escapeXml(p.stemVi)} ${escapeXml(p.branchVi)})
         </text>
-        <text x="376" y="28" text-anchor="end" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="600">
+        <text x="376" y="24" text-anchor="end" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'JetBrains Mono', monospace" font-size="11.5" font-weight="600">
           ĐH ${p.daiHanStartAge}–${p.daiHanEndAge}
         </text>
-        <line x1="16" y1="38" x2="376" y2="38" stroke="${ARCHIVAL_COLORS.borderFine}" stroke-width="1"/>
-        <text x="16" y="64" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="14" font-weight="600">
-          ${escapeXml(truncateVi(majors, 42))}
+        <line x1="16" y1="33" x2="376" y2="33" stroke="${ARCHIVAL_COLORS.borderFine}" stroke-width="1"/>
+        <text x="16" y="52" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="13.5" font-weight="600">
+          ${escapeXml(truncateVi(majors, 44))}
         </text>
-        <text x="16" y="88" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="12">
-          ${escapeXml(minors)}
-        </text>
-        <text x="16" y="108" fill="${ARCHIVAL_COLORS.inkMuted}" font-family="'JetBrains Mono', monospace" font-size="12">
+        ${minorMarkup}
+        <text x="16" y="117" fill="${ARCHIVAL_COLORS.inkMuted}" font-family="'JetBrains Mono', monospace" font-size="11.5">
           ${escapeXml(p.thaiTueLabel)} · ${escapeXml(p.trangSinhLabel)}${p.tuanTrung ? ' · [TUẦN]' : ''}${p.trietLo ? ' · [TRIỆT]' : ''}
         </text>
       </g>
@@ -753,7 +872,8 @@ export function RetinaPosterModal({
             position: 'fixed',
             inset: 0,
             zIndex: 100,
-            background: 'rgba(21, 24, 30, 0.58)',
+            background: 'var(--backdrop-scrim)',
+            backdropFilter: 'blur(4px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',

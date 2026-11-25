@@ -1,10 +1,9 @@
 import { m } from 'motion/react';
 import { ArrowRight, Check, CircleDot, RotateCcw, Scale, Stamp } from 'lucide-react';
-import { BRANCHES_VI } from '@sovana/geo-time';
-import type { BirthTimeCertaintyMode } from '@sovana/solver';
+import { BRANCHES_VI } from '../lib/constants';
 import { sacredAudio } from '../lib/sacredAudio';
 import { SHICHEN_TIME_RANGES } from '../lib/starMetadata';
-import type { WebRectificationViewModel } from '../types/viewModels';
+import type { BirthTimeCertaintyMode, WebRectificationViewModel } from '../types/viewModels';
 
 interface Step2RectificationProps {
   rectification: WebRectificationViewModel;

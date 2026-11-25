@@ -350,26 +350,27 @@ describe('@sovana/kernel — Deterministic Symbolic Kernel', () => {
     const np = ir.ziweiNamPhai;
     const tt = ir.ziweiToanThu;
 
-    // 1. Exact star count: 14 major + 91 minor/ring/sha = 105 in nam-phai; 104 in toan-thu
+    // 1. Exact star count: 14 major + 91 minor/ring/sha = 105 in both nam-phai and toan-thu
     const npMinorCount = np.palaces.reduce((acc, p) => acc + p.minorStars.length, 0);
     const ttMinorCount = tt.palaces.reduce((acc, p) => acc + p.minorStars.length, 0);
     expect(npMinorCount).toBe(91);
-    expect(ttMinorCount).toBe(90);
+    expect(ttMinorCount).toBe(91);
 
     const findBranch = (chart: ZiweiChartIR, name: string): number =>
       chart.palaces.find(
         (p) => p.majorStars.some((s) => s.name === name) || p.minorStars.some((s) => s.name === name),
       )!.branchIndex;
 
-    // Thiên Không only in nam-phai; Nguyệt Đức silo divergence
+    // Thiên Không placed in both nam-phai and toan-thu; Nguyệt Đức silo divergence
     expect(
       np.palaces.some((p) => p.minorStars.some((s) => s.name === 'Thiên Không')),
     ).toBe(true);
     expect(
       tt.palaces.some((p) => p.minorStars.some((s) => s.name === 'Thiên Không')),
-    ).toBe(false);
+    ).toBe(true);
     const yb = tVcd.pillars.lunarYearPillar.branchIndex;
     expect(findBranch(np, 'Thiên Không')).toBe((yb + 1) % 12);
+    expect(findBranch(tt, 'Thiên Không')).toBe((yb + 1) % 12);
     expect(findBranch(np, 'Nguyệt Đức')).toBe((5 + yb) % 12);
     expect(findBranch(tt, 'Nguyệt Đức')).toBe(yb);
 
@@ -463,5 +464,251 @@ describe('@sovana/kernel — Deterministic Symbolic Kernel', () => {
     });
     expect(manual.liuyao.method).toBe('manual-lines');
     expect(manual.liuyao.lineValues).toEqual([6, 7, 8, 9, 7, 8]);
+  });
+
+  it('silo-splits Phá Toái ([9,1,5] Nam Phái vs [5,1,9] Toàn Thư), Hỏa/Linh Tỵ-Dậu-Sửu, and Văn Xương/Văn Khúc Thìn=Hãm', () => {
+    const findStar = (chart: ZiweiChartIR, name: string) => {
+      for (const p of chart.palaces) {
+        const s = p.minorStars.find((x) => x.name === name);
+        if (s) return { branchIndex: p.branchIndex, brightness: s.brightness };
+      }
+      throw new Error(`Star not found: ${name}`);
+    };
+
+    // Sweep 12 consecutive years (2000 Thìn .. 2011 Mão)
+    const npExpectedMod3 = [9, 1, 5] as const;
+    const ttExpectedMod3 = [5, 1, 9] as const;
+    for (let y = 2000; y <= 2011; y++) {
+      const t = normalizeBirthTemporal({
+        year: y,
+        month: 6,
+        day: 15,
+        hour: 0,
+        minute: 30,
+        location: 'Hà Nội',
+      });
+      const yb = t.pillars.lunarYearPillar.branchIndex;
+      const np = castZiweiChart(t, 'male', 'nam-phai');
+      const tt = castZiweiChart(t, 'male', 'toan-thu');
+      expect(findStar(np, 'Phá Toái').branchIndex).toBe(npExpectedMod3[yb % 3]);
+      expect(findStar(tt, 'Phá Toái').branchIndex).toBe(ttExpectedMod3[yb % 3]);
+    }
+
+    // Tỵ (2001, yBranch=5, Âm) + male -> direction=-1; hBranch=0 (Tý):
+    // Nam Phái starts [10 (Tuất), 3 (Mão)], Toàn Thư starts [3 (Mão), 10 (Tuất)]
+    const tTy = normalizeBirthTemporal({
+      year: 2001,
+      month: 6,
+      day: 15,
+      hour: 0,
+      minute: 30,
+      location: 'Hà Nội',
+    });
+    const npTy = castZiweiChart(tTy, 'male', 'nam-phai');
+    const ttTy = castZiweiChart(tTy, 'male', 'toan-thu');
+    expect(findStar(npTy, 'Hỏa Tinh').branchIndex).toBe(10);
+    expect(findStar(npTy, 'Linh Tinh').branchIndex).toBe(3);
+    expect(findStar(ttTy, 'Hỏa Tinh').branchIndex).toBe(3);
+    expect(findStar(ttTy, 'Linh Tinh').branchIndex).toBe(10);
+
+    // Văn Xương & Văn Khúc at Thìn (branch=4): hBranch=0 -> Văn Khúc at 4 (Thìn), hBranch=6 (Ngọ) -> Văn Xương at 4 (Thìn)
+    const tKhucThin = normalizeBirthTemporal({
+      year: 2006,
+      month: 6,
+      day: 15,
+      hour: 0,
+      minute: 30,
+      location: 'Hà Nội',
+    });
+    const tXuongThin = normalizeBirthTemporal({
+      year: 2006,
+      month: 6,
+      day: 15,
+      hour: 12,
+      minute: 0,
+      location: 'Hà Nội',
+    });
+    const cKhucThin = castZiweiChart(tKhucThin, 'male', 'nam-phai');
+    const cXuongThin = castZiweiChart(tXuongThin, 'male', 'nam-phai');
+    expect(findStar(cKhucThin, 'Văn Khúc')).toEqual({ branchIndex: 4, brightness: 'Hãm' });
+    expect(findStar(cXuongThin, 'Văn Xương')).toEqual({ branchIndex: 4, brightness: 'Hãm' });
+  });
+
+  it('computes accurate Bát Tự Đại Vận nominal start age, Phù Ức/Thông Quan Dụng Thần, 12 Trường Sinh, Thai Nguyên, Mệnh Cung, and Thần Sát', () => {
+    // Demo profile: 2006-08-31 01:45 Thái Bình (male)
+    const tDemo = normalizeBirthTemporal({
+      year: 2006,
+      month: 8,
+      day: 31,
+      hour: 1,
+      minute: 45,
+      location: 'Thái Bình',
+      calendarMode: 'VN_HISTORICAL',
+      leapMonthPolicy: 'keep',
+    });
+    const bDemo = castBaziChart(tDemo, 'male');
+    expect(bDemo.daiVanStartAgeYears).toBe(4);
+    expect(bDemo.daiVanStartDetail.startSolarYear).toBe(2009);
+    expect(bDemo.daiVanStartDetail.nominalStartAge).toBe(4);
+    expect(bDemo.daiVan[0]!.startAge).toBe(4);
+    expect(bDemo.daiVan[0]!.endAge).toBe(13);
+    expect(bDemo.daiVan[0]!.startYear).toBe(2009);
+    expect(bDemo.daiVan[0]!.endYear).toBe(2018);
+    expect(bDemo.daiVan[0]!.pillar.labelVi).toBe('Đinh Dậu');
+    expect(bDemo.daiVan[0]!.tuanKhongVi).toEqual(['Thìn', 'Tỵ']);
+
+    expect(bDemo.phuUcDungThan.method).toBe('THONG_QUAN');
+    expect(bDemo.phuUcDungThan.dungThanElementVi).toBe('Mộc');
+    expect(bDemo.phuUcDungThan.hyThanElementVi).toBe('Hỏa');
+    expect(bDemo.phuUcDungThan.kyThanElementsVi).toEqual(['Kim', 'Thủy']);
+    expect(bDemo.taiYuan.labelVi).toBe('Đinh Hợi');
+    expect(bDemo.mingGong.labelVi).toBe('Bính Thân');
+    expect([
+      bDemo.yearPillar.trangSinhVi,
+      bDemo.monthPillar.trangSinhVi,
+      bDemo.dayPillar.trangSinhVi,
+      bDemo.hourPillar.trangSinhVi,
+    ]).toEqual(['Quan Đới', 'Tràng Sinh', 'Mộ', 'Suy']);
+    const thanSatNames = bDemo.thanSat.map((x) => x.nameVi);
+    expect(thanSatNames).toContain('Khôi Cương');
+    expect(thanSatNames).toContain('Học Đường');
+
+    // 1989-11-05 12:00 (male): 11-20
+    const t1989 = normalizeBirthTemporal({
+      year: 1989,
+      month: 11,
+      day: 5,
+      hour: 12,
+      minute: 0,
+      location: 'Hà Nội',
+    });
+    const b1989 = castBaziChart(t1989, 'male');
+    expect(b1989.daiVanStartAgeYears).toBe(11);
+    expect(b1989.daiVan[0]!.startAge).toBe(11);
+    expect(b1989.daiVan[0]!.endAge).toBe(20);
+
+    // 1990-12-25 12:00 (male): 5-14
+    const t1990 = normalizeBirthTemporal({
+      year: 1990,
+      month: 12,
+      day: 25,
+      hour: 12,
+      minute: 0,
+      location: 'Hà Nội',
+    });
+    const b1990 = castBaziChart(t1990, 'male');
+    expect(b1990.daiVanStartAgeYears).toBe(5);
+    expect(b1990.daiVan[0]!.startAge).toBe(5);
+    expect(b1990.daiVan[0]!.endAge).toBe(14);
+  });
+
+  it('steps toan-thu Hỏa Tinh and Linh Tinh clockwise (+hBranch) across all 12 birth hours and both genders', () => {
+    const findBranch = (chart: ZiweiChartIR, name: string): number =>
+      chart.palaces.find((p) => p.minorStars.some((s) => s.name === name))!.branchIndex;
+
+    // Demo profile 2006-08-31 01:45 Thái Bình (Bính Tuất, hBranch=1): Toàn Thư places Linh Tinh at Thìn (4)
+    const tDemo = normalizeBirthTemporal({
+      year: 2006,
+      month: 8,
+      day: 31,
+      hour: 1,
+      minute: 45,
+      location: 'Thái Bình',
+      calendarMode: 'VN_HISTORICAL',
+      leapMonthPolicy: 'keep',
+    });
+    const ttDemo = castZiweiChart(tDemo, 'male', 'toan-thu');
+    expect(findBranch(ttDemo, 'Hỏa Tinh')).toBe(2); // Dần (1 + 1)
+    expect(findBranch(ttDemo, 'Linh Tinh')).toBe(4); // Thìn (3 + 1)
+
+    // 1960-01-15 17:00 Hà Nội (Kỷ Hợi, direction=-1, Thân hBranch=8)
+    const t1960 = normalizeBirthTemporal({
+      year: 1960,
+      month: 1,
+      day: 15,
+      hour: 17,
+      minute: 0,
+      location: 'Hà Nội',
+    });
+    const tt1960 = castZiweiChart(t1960, 'male', 'toan-thu');
+    expect(tt1960.direction).toBe(-1);
+    const hb1960 = t1960.trueSolarTime.shichenBranch;
+    expect(findBranch(tt1960, 'Hỏa Tinh')).toBe((9 + hb1960) % 12);
+    expect(findBranch(tt1960, 'Linh Tinh')).toBe((10 + hb1960) % 12);
+
+    // Sweep all 4 year-branch triads × 12 birth hours × both genders
+    const triadStarts: Array<{ y: number; m: number; d: number; hoaStart: number; linhStart: number }> = [
+      { y: 2010, m: 6, d: 15, hoaStart: 1, linhStart: 3 },  // Dần Ngọ Tuất -> Sửu, Mão
+      { y: 2004, m: 6, d: 15, hoaStart: 2, linhStart: 10 }, // Thân Tý Thìn -> Dần, Tuất
+      { y: 2001, m: 6, d: 15, hoaStart: 3, linhStart: 10 }, // Tỵ Dậu Sửu -> Mão, Tuất
+      { y: 2007, m: 6, d: 15, hoaStart: 9, linhStart: 10 }, // Hợi Mão Mùi -> Dậu, Tuất
+    ];
+    for (const triad of triadStarts) {
+      for (let hb = 0; hb < 12; hb++) {
+        const hour = hb === 0 ? 0 : hb * 2 - 1;
+        const t = normalizeBirthTemporal({
+          year: triad.y,
+          month: triad.m,
+          day: triad.d,
+          hour,
+          minute: 30,
+          location: 'Hà Nội',
+          calendarMode: 'VN_UTC7',
+        });
+        expect(t.trueSolarTime.shichenBranch).toBe(hb);
+        for (const gender of ['male', 'female'] as const) {
+          const tt = castZiweiChart(t, gender, 'toan-thu');
+          expect(findBranch(tt, 'Hỏa Tinh')).toBe((triad.hoaStart + hb) % 12);
+          expect(findBranch(tt, 'Linh Tinh')).toBe((triad.linhStart + hb) % 12);
+        }
+      }
+    }
+  });
+
+  it('guarantees phuUcDungThan {dungThan, hyThan} disjoint from kyThanElementsVi and distinct across 450+ charts and edge dates', () => {
+    const edgeDates = [
+      { year: 1951, month: 9, day: 23, hour: 16, minute: 30, gender: 'male' as const },
+      { year: 1953, month: 1, day: 13, hour: 10, minute: 30, gender: 'female' as const },
+      { year: 1955, month: 7, day: 18, hour: 18, minute: 30, gender: 'male' as const },
+      { year: 1961, month: 5, day: 27, hour: 22, minute: 30, gender: 'male' as const },
+      { year: 1962, month: 7, day: 13, hour: 1, minute: 30, gender: 'male' as const },
+    ];
+    for (const c of edgeDates) {
+      const t = normalizeBirthTemporal({
+        year: c.year,
+        month: c.month,
+        day: c.day,
+        hour: c.hour,
+        minute: c.minute,
+        location: 'Hà Nội',
+      });
+      const b = castBaziChart(t, c.gender);
+      const { dungThanElementVi, hyThanElementVi, kyThanElementsVi } = b.phuUcDungThan;
+      expect(dungThanElementVi).not.toBe(hyThanElementVi);
+      expect(kyThanElementsVi).not.toContain(dungThanElementVi);
+      expect(kyThanElementsVi).not.toContain(hyThanElementVi);
+    }
+
+    for (let y = 1950; y <= 2024; y++) {
+      for (let i = 0; i < 6; i++) {
+        const m = ((i * 2 + y) % 12) + 1;
+        const d = ((i * 5 + y * 3) % 28) + 1;
+        const h = (i * 4 + y) % 24;
+        const gender = (y + i) % 2 === 0 ? ('male' as const) : ('female' as const);
+        const t = normalizeBirthTemporal({
+          year: y,
+          month: m,
+          day: d,
+          hour: h,
+          minute: 30,
+          location: 'Hà Nội',
+        });
+        const b = castBaziChart(t, gender);
+        const { dungThanElementVi, hyThanElementVi, kyThanElementsVi } = b.phuUcDungThan;
+        expect(dungThanElementVi).not.toBe(hyThanElementVi);
+        expect(kyThanElementsVi).not.toContain(dungThanElementVi);
+        expect(kyThanElementsVi).not.toContain(hyThanElementVi);
+      }
+    }
   });
 });

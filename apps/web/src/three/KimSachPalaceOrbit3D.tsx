@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useEffect, useMemo, useRef, type MutableRefObject } from 'react';
+import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { sacredAudio } from '../lib/sacredAudio';
 import { SACRED_COLORS } from '../styles/tokens';
@@ -22,20 +22,53 @@ export interface KimSachPalaceOrbit3DProps {
 
 const AMPHITHEATER_RX = 3.45;
 const AMPHITHEATER_RZ = 2.95;
+const SECTOR_RAD = Math.PI / 6;
 
-function computeAmphitheaterSlotPosition(
-  branchIndex: number,
-  isUnlocked: boolean,
+interface OrbitCarouselState {
+  currentOffset: number;
+  targetOffset: number;
+  velocity: number;
+  isDragging: boolean;
+  pointerId: number;
+  lastClientX: number;
+  movedPx: number;
+  lastDetentBranch: number;
+}
+
+function normalizeBranch(branch: number): number {
+  return ((Math.round(branch) % 12) + 12) % 12;
+}
+
+/**
+ * Orbital offset that brings `branchIndex` sequentially to the front-center spotlight (angle = π).
+ * Matches `NgocLuAstrolabe3D` South/Front index alignment (`(branch - 6) * π/6`).
+ */
+function targetOrbitOffsetForBranch(branchIndex: number): number {
+  return (normalizeBranch(branchIndex) - 6) * SECTOR_RAD;
+}
+
+function branchFromOrbitOffset(offsetRad: number): number {
+  return normalizeBranch(Math.round(offsetRad / SECTOR_RAD) + 6);
+}
+
+function shortestAngularDelta(from: number, to: number): number {
+  const twoPi = Math.PI * 2;
+  let diff = (to - from) % twoPi;
+  if (diff > Math.PI) diff -= twoPi;
+  if (diff < -Math.PI) diff += twoPi;
+  return diff;
+}
+
+function computeCanonicalAmphitheaterSlot(
+  canonicalAngle: number,
+  isFrontSelected: boolean,
   out: THREE.Vector3,
 ): THREE.Vector3 {
-  const a = branchIndexToAngleRad(branchIndex);
-  const rx = isUnlocked ? AMPHITHEATER_RX : 4.25;
-  const rz = isUnlocked ? AMPHITHEATER_RZ : 3.75;
-  const x = Math.sin(a) * rx;
-  const z = -Math.cos(a) * rz;
-  // Back row rises slightly like an imperial amphitheater so front plaques never occlude back plaques
-  const backLift = (1 - Math.cos(a + Math.PI)) * 0.24;
-  const y = isUnlocked ? 0.52 + backLift : 0.72 + Math.sin(a * 2) * 0.14;
+  const zProminence = isFrontSelected ? 0.24 : 0;
+  const x = Math.sin(canonicalAngle) * AMPHITHEATER_RX;
+  const z = -Math.cos(canonicalAngle) * AMPHITHEATER_RZ + zProminence;
+  const backLift = (1 - Math.cos(canonicalAngle + Math.PI)) * 0.24;
+  const y = 0.52 + backLift + (isFrontSelected ? 0.16 : 0);
   return out.set(x, y, z);
 }
 
@@ -44,11 +77,15 @@ interface SingleKimSachTabletProps {
   isChartUnlocked: boolean;
   isSelected: boolean;
   activeRealm: SacredRealm;
+  orbitStateRef: MutableRefObject<OrbitCarouselState>;
   backTexture: THREE.Texture;
   edgeGoldMaterial: THREE.MeshStandardMaterial;
   lockBronzeMaterial: THREE.MeshStandardMaterial;
   cinnabarCrownMaterial: THREE.MeshStandardMaterial;
   onSelectBranch: (branchIndex: number) => void;
+  onStartOrbitDrag: (e: ThreeEvent<PointerEvent>) => void;
+  onMoveOrbitDrag: (e: ThreeEvent<PointerEvent>) => void;
+  onEndOrbitDrag: (e: ThreeEvent<PointerEvent>, clickedBranch: number) => void;
 }
 
 function SingleKimSachTablet({
@@ -56,14 +93,18 @@ function SingleKimSachTablet({
   isChartUnlocked,
   isSelected,
   activeRealm,
+  orbitStateRef,
   backTexture,
   edgeGoldMaterial,
   lockBronzeMaterial,
   cinnabarCrownMaterial,
-  onSelectBranch,
+  onStartOrbitDrag,
+  onMoveOrbitDrag,
+  onEndOrbitDrag,
 }: SingleKimSachTabletProps) {
   const groupRef = useRef<THREE.Group>(null);
   const hoveredRef = useRef(false);
+  const pressedRef = useRef(false);
   const tempPos = useMemo(() => new THREE.Vector3(), []);
   const lookTarget = useMemo(() => new THREE.Vector3(), []);
 
@@ -122,54 +163,60 @@ function SingleKimSachTablet({
     const t = clock.getElapsedTime();
 
     const showInRealm = activeRealm === 'tu-vi' || activeRealm === 'thien-thoi';
+    const pressScale = pressedRef.current ? 0.96 : 1.0;
     const targetScaleBase = showInRealm
-      ? isSelected && isChartUnlocked
-        ? 1.12
-        : hoveredRef.current && isInteractive
-          ? 1.07
-          : 1.0
+      ? (isSelected && isChartUnlocked
+          ? 1.16
+          : hoveredRef.current && isInteractive
+            ? 1.08
+            : 1.0) * pressScale
       : 0.001;
 
-    const nextScale = THREE.MathUtils.lerp(grp.scale.x, targetScaleBase, dt * 6);
+    const nextScale = THREE.MathUtils.lerp(grp.scale.x, targetScaleBase, dt * 8);
     grp.scale.setScalar(nextScale);
     grp.visible = nextScale > 0.02;
     if (!grp.visible) return;
 
-    // Slow mysterious orbital drift before chart is unlocked
-    const orbitDrift = isChartUnlocked ? 0 : t * 0.065;
-    const a = branchIndexToAngleRad(palace.branchIndex) + orbitDrift;
+    // Sequential 3D ring rotation when unlocked: brings selectedBranch smoothly to front-center (angle = π)
+    const a = isChartUnlocked
+      ? branchIndexToAngleRad(palace.branchIndex) - orbitStateRef.current.currentOffset
+      : branchIndexToAngleRad(palace.branchIndex) + t * 0.065;
+
     const rx = isChartUnlocked ? AMPHITHEATER_RX : 4.25;
     const rz = isChartUnlocked ? AMPHITHEATER_RZ : 3.75;
     const backLift = (1 - Math.cos(a + Math.PI)) * 0.24;
+
+    // Front-spotlight prominence smoothly peaks when card approaches angle = π (-cos(a) -> +1)
+    const frontFocusWeight = isChartUnlocked ? Math.pow(Math.max(0, -Math.cos(a)), 3) : 0;
+    const zProminence = frontFocusWeight * 0.24;
     const hoverLift =
-      (hoveredRef.current && isInteractive ? 0.22 : 0) +
-      (isSelected && isChartUnlocked ? 0.16 : 0) +
-      Math.sin(t * 1.4 + palace.branchIndex * 0.8) * 0.035;
+      (hoveredRef.current && isInteractive ? 0.2 : 0) +
+      frontFocusWeight * 0.16 +
+      Math.sin(t * 1.4 + palace.branchIndex * 0.8) * 0.03;
 
     tempPos.set(
       Math.sin(a) * rx,
       (isChartUnlocked ? 0.52 + backLift : 0.72) + hoverLift,
-      -Math.cos(a) * rz,
+      -Math.cos(a) * rz + zProminence,
     );
-    grp.position.lerp(tempPos, dt * 6.5);
+    grp.position.lerp(tempPos, dt * 11);
 
     if (isChartUnlocked) {
-      // Face gently toward a focal point between center and camera so every plaque reads effortlessly
-      lookTarget.set(camera.position.x * 0.45, grp.position.y + 0.12, camera.position.z * 0.72 + 2.2);
+      // Face smoothly toward viewer so both front-focus card and peripheral ring cards read crisply
+      lookTarget.set(camera.position.x * 0.45, grp.position.y + 0.1, camera.position.z * 0.72 + 2.2);
       grp.lookAt(lookTarget);
       if (hoveredRef.current && isInteractive) {
-        grp.rotateX(-0.09);
+        grp.rotateX(-0.085);
       }
     } else {
-      // Veiled backs face outward/viewer mysteriously before unlock
       lookTarget.set(0, grp.position.y, 0);
       grp.lookAt(lookTarget);
     }
 
     const desiredEmissive = isSelected
-      ? 0.46
+      ? 0.5
       : hoveredRef.current && isInteractive
-        ? 0.34
+        ? 0.36
         : 0.16;
     frontMaterial.emissiveIntensity = THREE.MathUtils.lerp(
       frontMaterial.emissiveIntensity,
@@ -187,21 +234,36 @@ function SingleKimSachTablet({
         if (!isInteractive) return;
         e.stopPropagation();
         hoveredRef.current = true;
-        if (typeof document !== 'undefined') {
-          document.body.style.cursor = 'pointer';
+        sacredAudio.playHoverGlint(palace.branchIndex);
+        if (typeof document !== 'undefined' && !orbitStateRef.current.isDragging) {
+          document.body.style.cursor = 'grab';
         }
       }}
       onPointerOut={() => {
         hoveredRef.current = false;
-        if (typeof document !== 'undefined') {
+        pressedRef.current = false;
+        if (typeof document !== 'undefined' && !orbitStateRef.current.isDragging) {
           document.body.style.cursor = 'auto';
         }
       }}
-      onClick={(e) => {
+      onPointerDown={(e) => {
         if (!isInteractive) return;
-        e.stopPropagation();
-        sacredAudio.playBellHarmonic(palace.branchIndex);
-        onSelectBranch(palace.branchIndex);
+        pressedRef.current = true;
+        onStartOrbitDrag(e);
+      }}
+      onPointerMove={(e) => {
+        if (!isInteractive) return;
+        onMoveOrbitDrag(e);
+      }}
+      onPointerUp={(e) => {
+        if (!isInteractive) return;
+        pressedRef.current = false;
+        onEndOrbitDrag(e, palace.branchIndex);
+      }}
+      onPointerCancel={(e) => {
+        if (!isInteractive) return;
+        pressedRef.current = false;
+        onEndOrbitDrag(e, palace.branchIndex);
       }}
     >
       {/* Kim Sách Golden-Lacquer Tablet Body */}
@@ -232,18 +294,28 @@ function SingleKimSachTablet({
 }
 
 interface TamPhuongSilkBeamsProps {
-  selectedBranch: number;
+  orbitStateRef: MutableRefObject<OrbitCarouselState>;
   visible: boolean;
 }
 
-function TamPhuongSilkBeams({ selectedBranch, visible }: TamPhuongSilkBeamsProps) {
-  const norm = ((Math.trunc(selectedBranch) % 12) + 12) % 12;
+function TamPhuongSilkBeams({ orbitStateRef, visible }: TamPhuongSilkBeamsProps) {
+  const beamsGroupRef = useRef<THREE.Group>(null);
 
+  // In rotating carousel space, the selected palace always settles at front-center (angle = π),
+  // its two Tam Hợp partners at π + 2π/3 and π + 4π/3, and its Xung Chiếu partner at 0 (North).
   const { tamHopGeoA, tamHopGeoB, xungChieuGeo } = useMemo(() => {
-    const pOrigin = computeAmphitheaterSlotPosition(norm, true, new THREE.Vector3());
-    const pTamA = computeAmphitheaterSlotPosition((norm + 4) % 12, true, new THREE.Vector3());
-    const pTamB = computeAmphitheaterSlotPosition((norm + 8) % 12, true, new THREE.Vector3());
-    const pXung = computeAmphitheaterSlotPosition((norm + 6) % 12, true, new THREE.Vector3());
+    const pOrigin = computeCanonicalAmphitheaterSlot(Math.PI, true, new THREE.Vector3());
+    const pTamA = computeCanonicalAmphitheaterSlot(
+      Math.PI + (Math.PI * 2) / 3,
+      false,
+      new THREE.Vector3(),
+    );
+    const pTamB = computeCanonicalAmphitheaterSlot(
+      Math.PI + (Math.PI * 4) / 3,
+      false,
+      new THREE.Vector3(),
+    );
+    const pXung = computeCanonicalAmphitheaterSlot(0, false, new THREE.Vector3());
 
     const makeArc = (from: THREE.Vector3, to: THREE.Vector3, apexLift: number) => {
       const mid1 = from.clone().lerp(to, 0.33);
@@ -270,7 +342,7 @@ function TamPhuongSilkBeams({ selectedBranch, visible }: TamPhuongSilkBeamsProps
       tamHopGeoB: makeArc(pOrigin, pTamB, 0.62),
       xungChieuGeo: makeHighXungArc(pOrigin, pXung),
     };
-  }, [norm]);
+  }, []);
 
   const goldSilkMaterial = useMemo(
     () =>
@@ -367,6 +439,12 @@ function TamPhuongSilkBeams({ selectedBranch, visible }: TamPhuongSilkBeamsProps
     const t = clock.getElapsedTime();
     const targetOp = visible ? 1.0 : 0.0;
 
+    if (beamsGroupRef.current) {
+      // Follow active rotation lag so silk beams glide dynamically with the selected tablet
+      const lag = orbitStateRef.current.targetOffset - orbitStateRef.current.currentOffset;
+      beamsGroupRef.current.rotation.y = -lag;
+    }
+
     goldSilkMaterial.uniforms.uTime!.value = t;
     cinnabarSilkMaterial.uniforms.uTime!.value = t;
     goldSilkMaterial.uniforms.uOpacity!.value = THREE.MathUtils.lerp(
@@ -386,7 +464,7 @@ function TamPhuongSilkBeams({ selectedBranch, visible }: TamPhuongSilkBeamsProps
   }
 
   return (
-    <group name="tam-phuong-tu-chinh-beams">
+    <group ref={beamsGroupRef} name="tam-phuong-tu-chinh-beams">
       <mesh geometry={tamHopGeoA} material={goldSilkMaterial} />
       <mesh geometry={tamHopGeoB} material={goldSilkMaterial} />
       <mesh geometry={xungChieuGeo} material={cinnabarSilkMaterial} />
@@ -402,6 +480,102 @@ export function KimSachPalaceOrbit3D({
   sheet,
   enableOrbitPlaques3D,
 }: KimSachPalaceOrbit3DProps) {
+  const normSelected = normalizeBranch(selectedBranch);
+
+  const orbitStateRef = useRef<OrbitCarouselState>({
+    currentOffset: targetOrbitOffsetForBranch(normSelected),
+    targetOffset: targetOrbitOffsetForBranch(normSelected),
+    velocity: 0,
+    isDragging: false,
+    pointerId: -1,
+    lastClientX: 0,
+    movedPx: 0,
+    lastDetentBranch: normSelected,
+  });
+
+  useEffect(() => {
+    const st = orbitStateRef.current;
+    if (!st.isDragging) {
+      const desired = targetOrbitOffsetForBranch(normSelected);
+      st.targetOffset = st.currentOffset + shortestAngularDelta(st.currentOffset, desired);
+      st.lastDetentBranch = normSelected;
+    }
+  }, [normSelected]);
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const st = orbitStateRef.current;
+    if (!st.isDragging) {
+      const diff = st.targetOffset - st.currentOffset;
+      st.velocity = (st.velocity + diff * 38 * dt) * Math.exp(-10 * dt);
+      st.currentOffset += st.velocity * dt + diff * Math.min(1, dt * 8.5);
+    }
+  });
+
+  const handleStartOrbitDrag = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    const st = orbitStateRef.current;
+    st.isDragging = true;
+    st.pointerId = e.pointerId;
+    st.lastClientX = e.nativeEvent.clientX;
+    st.movedPx = 0;
+    st.velocity = 0;
+    (e.nativeEvent.target as HTMLElement | null)?.setPointerCapture?.(e.pointerId);
+    if (typeof document !== 'undefined') {
+      document.body.style.cursor = 'grabbing';
+    }
+  };
+
+  const handleMoveOrbitDrag = (e: ThreeEvent<PointerEvent>) => {
+    const st = orbitStateRef.current;
+    if (!st.isDragging || e.pointerId !== st.pointerId) return;
+    e.stopPropagation();
+    const dx = e.nativeEvent.clientX - st.lastClientX;
+    st.lastClientX = e.nativeEvent.clientX;
+    st.movedPx += Math.abs(dx);
+
+    // Dragging left (dx < 0) advances to next card (+offset); dragging right steps to previous card (-offset)
+    const deltaRad = -dx * 0.008;
+    st.currentOffset += deltaRad;
+    st.targetOffset = st.currentOffset;
+    st.velocity = THREE.MathUtils.lerp(st.velocity, deltaRad * 55, 0.45);
+
+    const liveBranch = branchFromOrbitOffset(st.currentOffset);
+    if (liveBranch !== st.lastDetentBranch) {
+      st.lastDetentBranch = liveBranch;
+      sacredAudio.playBronzeDetent();
+    }
+  };
+
+  const handleEndOrbitDrag = (e: ThreeEvent<PointerEvent>, clickedBranch: number) => {
+    const st = orbitStateRef.current;
+    if (!st.isDragging || e.pointerId !== st.pointerId) return;
+    e.stopPropagation();
+    st.isDragging = false;
+    (e.nativeEvent.target as HTMLElement | null)?.releasePointerCapture?.(e.pointerId);
+    if (typeof document !== 'undefined') {
+      document.body.style.cursor = 'grab';
+    }
+
+    if (st.movedPx < 6) {
+      // Crisp tap/click on a specific Kim Sách tablet -> rotate ring sequentially to bring it to front focus
+      const desired = targetOrbitOffsetForBranch(clickedBranch);
+      st.targetOffset = st.currentOffset + shortestAngularDelta(st.currentOffset, desired);
+      st.lastDetentBranch = normalizeBranch(clickedBranch);
+      sacredAudio.playBellHarmonic(clickedBranch);
+      onSelectBranch(clickedBranch);
+      return;
+    }
+
+    // Momentum snap to nearest 30° Kim Sách slot
+    const projected = st.currentOffset + st.velocity * 0.085;
+    const snappedSteps = Math.round(projected / SECTOR_RAD);
+    st.targetOffset = snappedSteps * SECTOR_RAD;
+    const snappedBranch = normalizeBranch(snappedSteps + 6);
+    sacredAudio.playSwipeWhoosh(st.velocity >= 0 ? 1 : -1);
+    onSelectBranch(snappedBranch);
+  };
+
   const backTexture = useMemo(() => createKimSachBackTexture(), []);
 
   const sharedMaterials = useMemo(() => {
@@ -442,7 +616,6 @@ export function KimSachPalaceOrbit3D({
 
   if (!enableOrbitPlaques3D) return null;
 
-  const normSelected = ((Math.trunc(selectedBranch) % 12) + 12) % 12;
   const showBeams = isChartUnlocked && activeRealm === 'tu-vi';
 
   return (
@@ -454,14 +627,18 @@ export function KimSachPalaceOrbit3D({
           isChartUnlocked={isChartUnlocked}
           isSelected={palace.branchIndex === normSelected}
           activeRealm={activeRealm}
+          orbitStateRef={orbitStateRef}
           backTexture={backTexture}
           edgeGoldMaterial={sharedMaterials.edgeGoldMaterial}
           lockBronzeMaterial={sharedMaterials.lockBronzeMaterial}
           cinnabarCrownMaterial={sharedMaterials.cinnabarCrownMaterial}
           onSelectBranch={onSelectBranch}
+          onStartOrbitDrag={handleStartOrbitDrag}
+          onMoveOrbitDrag={handleMoveOrbitDrag}
+          onEndOrbitDrag={handleEndOrbitDrag}
         />
       ))}
-      <TamPhuongSilkBeams selectedBranch={normSelected} visible={showBeams} />
+      <TamPhuongSilkBeams orbitStateRef={orbitStateRef} visible={showBeams} />
     </group>
   );
 }

@@ -8,8 +8,9 @@ import {
 } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { BRANCHES_VI } from '@sovana/geo-time';
-import { computeLiveThienThoi, type SacredQualityProfile } from '../lib/qualityGovernor';
+import { BRANCHES_VI } from '../lib/constants';
+import { createFallbackThienThoi, type SacredQualityProfile } from '../lib/qualityGovernor';
+import type { SacredTheme } from '../lib/theme';
 import { SACRED_COLORS } from '../styles/tokens';
 import type { SacredRealm } from '../lib/urlState';
 import type {
@@ -24,8 +25,52 @@ import { ROMAN_TWELVE } from './proceduralMaterials';
 import { RealmRelics3D } from './RealmRelics3D';
 import { SacredAtmosphere } from './SacredAtmosphere';
 
+const SANCTUARY_SCENE_THEME = {
+  'son-mai': {
+    containerGrad: `linear-gradient(180deg, ${SACRED_COLORS.bgAbyss} 0%, ${SACRED_COLORS.sanctuaryGradBottom} 100%)`,
+    bgHex: SACRED_COLORS.bgAbyss,
+    fogHex: SACRED_COLORS.bgAbyss,
+    fogDensity: 0.052,
+    ambientColor: SACRED_COLORS.ambientWarmLight,
+    ambientBase: 0.56,
+    ambientDim: 0.52,
+    keyColor: SACRED_COLORS.oilLampAmber,
+    keyBase: 5.2,
+    keyDim: 4.8,
+    fillColor: SACRED_COLORS.goldFoil,
+    fillBase: 3.0,
+    fillDim: 3.4,
+    rimColor: SACRED_COLORS.moonlitRimLight,
+    rimIntensity: 0.88,
+    exposureBase: 1.12,
+    exposureDim: 1.04,
+    exposureCharge: 0.28,
+  },
+  'hoang-giay': {
+    containerGrad: 'linear-gradient(180deg, #F4EAD5 0%, #DFD2B8 100%)',
+    bgHex: '#EAE0CA',
+    fogHex: '#EAE0CA',
+    fogDensity: 0.028,
+    ambientColor: '#FFF6E5',
+    ambientBase: 0.94,
+    ambientDim: 0.88,
+    keyColor: '#FFE3B3',
+    keyBase: 3.8,
+    keyDim: 3.5,
+    fillColor: '#F2D28B',
+    fillBase: 2.6,
+    fillDim: 2.4,
+    rimColor: '#DCE6F2',
+    rimIntensity: 1.15,
+    exposureBase: 1.02,
+    exposureDim: 0.96,
+    exposureCharge: 0.22,
+  },
+} as const;
+
 export interface SacredSanctuaryCanvasProps {
   activeRealm: SacredRealm;
+  theme?: SacredTheme;
   isChartUnlocked: boolean;
   isReadingFocused: boolean;
   sealCharge: number;
@@ -34,10 +79,10 @@ export interface SacredSanctuaryCanvasProps {
   selectedBranch: number;
   onSelectBranch: (branchIndex: number) => void;
   onActivateCalibration?: () => void;
-  sheet: WebZiweiSheetViewModel;
-  bazi: WebBaziViewModel;
-  liuyao: WebLiuyaoViewModel;
-  rectification: WebRectificationViewModel;
+  sheet?: WebZiweiSheetViewModel | null;
+  bazi?: WebBaziViewModel | null;
+  liuyao?: WebLiuyaoViewModel | null;
+  rectification?: WebRectificationViewModel | null;
   quality: SacredQualityProfile;
   shichenBranch?: number;
   className?: string;
@@ -81,6 +126,7 @@ class SanctuaryWebGLErrorBoundary extends Component<ErrorBoundaryProps, ErrorBou
 
 export interface Fallback2DSanctuaryPlateProps {
   activeRealm: SacredRealm;
+  theme?: SacredTheme;
   isReadingFocused: boolean;
   selectedBranch: number;
   maskBranches: boolean;
@@ -89,6 +135,7 @@ export interface Fallback2DSanctuaryPlateProps {
 
 export function Fallback2DSanctuaryPlate({
   activeRealm,
+  theme = 'son-mai',
   isReadingFocused,
   selectedBranch,
   maskBranches,
@@ -97,6 +144,7 @@ export function Fallback2DSanctuaryPlate({
   const normSelected = ((Math.trunc(selectedBranch) % 12) + 12) % 12;
   const sunRays = useMemo(() => Array.from({ length: 14 }, (_, i) => (i * 360) / 14), []);
   const sectors = useMemo(() => Array.from({ length: 12 }, (_, i) => i), []);
+  const isLight = theme === 'hoang-giay';
 
   return (
     <div
@@ -108,7 +156,9 @@ export function Fallback2DSanctuaryPlate({
         height: '100%',
         minHeight: '100%',
         overflow: 'hidden',
-        background: `radial-gradient(circle at ${isReadingFocused ? '28%' : '50%'} 50%, ${SACRED_COLORS.sanctuaryGlowCenter} 0%, ${SACRED_COLORS.bgLacquer} 52%, ${SACRED_COLORS.bgAbyss} 100%)`,
+        background: isLight
+          ? `radial-gradient(circle at ${isReadingFocused ? '28%' : '50%'} 50%, #FAF3E4 0%, #EAE0CA 54%, #DED2BA 100%)`
+          : `radial-gradient(circle at ${isReadingFocused ? '28%' : '50%'} 50%, ${SACRED_COLORS.sanctuaryGlowCenter} 0%, ${SACRED_COLORS.bgLacquer} 52%, ${SACRED_COLORS.bgAbyss} 100%)`,
         display: 'flex',
         alignItems: 'center',
         justifyContent: isReadingFocused ? 'flex-start' : 'center',
@@ -124,7 +174,9 @@ export function Fallback2DSanctuaryPlate({
           width: 'min(76vmin, 560px)',
           height: 'min(76vmin, 560px)',
           maxWidth: '92%',
-          filter: 'drop-shadow(0 18px 48px rgba(0, 0, 0, 0.78))',
+          filter: isLight
+            ? 'drop-shadow(0 14px 34px rgba(48, 36, 20, 0.24))'
+            : 'drop-shadow(0 18px 48px rgba(0, 0, 0, 0.78))',
         }}
       >
         <defs>
@@ -267,6 +319,7 @@ export function Fallback2DSanctuaryPlate({
 
 interface SanctuaryCameraRigProps {
   activeRealm: SacredRealm;
+  theme: SacredTheme;
   isChartUnlocked: boolean;
   isReadingFocused: boolean;
   sealCharge: number;
@@ -274,6 +327,7 @@ interface SanctuaryCameraRigProps {
 
 function SanctuaryCameraRig({
   activeRealm,
+  theme,
   isChartUnlocked,
   isReadingFocused,
   sealCharge,
@@ -281,10 +335,18 @@ function SanctuaryCameraRig({
   const desiredCamPos = useMemo(() => new THREE.Vector3(0, 3.1, 6.6), []);
   const desiredLookAt = useMemo(() => new THREE.Vector3(0, 0.15, 0), []);
   const currentLookAtRef = useRef(new THREE.Vector3(0, 0.15, 0));
+  const ambientLightRef = useRef<THREE.AmbientLight>(null);
+  const keyLightRef = useRef<THREE.PointLight>(null);
+  const fillLightRef = useRef<THREE.PointLight>(null);
+  const rimLightRef = useRef<THREE.DirectionalLight>(null);
+  const targetBgColor = useMemo(() => new THREE.Color(), []);
+  const targetFogColor = useMemo(() => new THREE.Color(), []);
+  const targetLightColor = useMemo(() => new THREE.Color(), []);
 
-  useFrame(({ camera, gl, pointer, size }, delta) => {
+  useFrame(({ camera, gl, scene, pointer, size }, delta) => {
     const dt = Math.min(delta, 0.05);
     const isDesktop = size.width >= 960;
+    const palette = SANCTUARY_SCENE_THEME[theme];
 
     // Frame camera per active realm
     switch (activeRealm) {
@@ -331,12 +393,99 @@ function SanctuaryCameraRig({
     currentLookAtRef.current.lerp(desiredLookAt, dt * 4.5);
     camera.lookAt(currentLookAtRef.current);
 
+    // Smoothly transition sky, fog, exposure & sanctuary lights between Sơn Mài & Hoàng Giấy
+    const lerpRate = Math.min(1, dt * 6);
+    targetBgColor.set(palette.bgHex);
+    if (scene.background instanceof THREE.Color) {
+      scene.background.lerp(targetBgColor, lerpRate);
+    } else {
+      scene.background = targetBgColor.clone();
+    }
+
+    targetFogColor.set(palette.fogHex);
+    if (scene.fog instanceof THREE.FogExp2) {
+      scene.fog.color.lerp(targetFogColor, lerpRate);
+      scene.fog.density = THREE.MathUtils.lerp(scene.fog.density, palette.fogDensity, lerpRate);
+    }
+
+    if (ambientLightRef.current) {
+      targetLightColor.set(palette.ambientColor);
+      ambientLightRef.current.color.lerp(targetLightColor, lerpRate);
+      ambientLightRef.current.intensity = THREE.MathUtils.lerp(
+        ambientLightRef.current.intensity,
+        isReadingFocused ? palette.ambientDim : palette.ambientBase,
+        lerpRate,
+      );
+    }
+    if (keyLightRef.current) {
+      targetLightColor.set(palette.keyColor);
+      keyLightRef.current.color.lerp(targetLightColor, lerpRate);
+      keyLightRef.current.intensity = THREE.MathUtils.lerp(
+        keyLightRef.current.intensity,
+        isReadingFocused ? palette.keyDim : palette.keyBase,
+        lerpRate,
+      );
+    }
+    if (fillLightRef.current) {
+      targetLightColor.set(palette.fillColor);
+      fillLightRef.current.color.lerp(targetLightColor, lerpRate);
+      fillLightRef.current.intensity = THREE.MathUtils.lerp(
+        fillLightRef.current.intensity,
+        isReadingFocused ? palette.fillDim : palette.fillBase,
+        lerpRate,
+      );
+    }
+    if (rimLightRef.current) {
+      targetLightColor.set(palette.rimColor);
+      rimLightRef.current.color.lerp(targetLightColor, lerpRate);
+      rimLightRef.current.intensity = THREE.MathUtils.lerp(
+        rimLightRef.current.intensity,
+        palette.rimIntensity,
+        lerpRate,
+      );
+    }
+
     // Keep rich bronze/gold luminescence on the left 3D relic stage while reading
-    const targetExposure = (isReadingFocused ? 1.04 : 1.12) + sealCharge * 0.28;
+    const targetExposure =
+      (isReadingFocused ? palette.exposureDim : palette.exposureBase) +
+      sealCharge * palette.exposureCharge;
     gl.toneMappingExposure = THREE.MathUtils.lerp(gl.toneMappingExposure, targetExposure, dt * 4);
   });
 
-  return null;
+  const initialPalette = SANCTUARY_SCENE_THEME[theme];
+
+  return (
+    <>
+      {/* Warm Sanctuary Oil-Lamp / Daylight Parchment Lighting & Thiên Tỉnh Rim Light */}
+      <ambientLight
+        ref={ambientLightRef}
+        color={initialPalette.ambientColor}
+        intensity={isReadingFocused ? initialPalette.ambientDim : initialPalette.ambientBase}
+      />
+      <pointLight
+        ref={keyLightRef}
+        position={[3.4, 4.6, 3.8]}
+        color={initialPalette.keyColor}
+        intensity={isReadingFocused ? initialPalette.keyDim : initialPalette.keyBase}
+        distance={18}
+        decay={1.45}
+      />
+      <pointLight
+        ref={fillLightRef}
+        position={[-3.8, 3.2, 3.2]}
+        color={initialPalette.fillColor}
+        intensity={isReadingFocused ? initialPalette.fillDim : initialPalette.fillBase}
+        distance={18}
+        decay={1.45}
+      />
+      <directionalLight
+        ref={rimLightRef}
+        position={[-2.2, 6.5, -5.2]}
+        color={initialPalette.rimColor}
+        intensity={initialPalette.rimIntensity}
+      />
+    </>
+  );
 }
 
 // ============================================================================
@@ -345,6 +494,7 @@ function SanctuaryCameraRig({
 
 export function SacredSanctuaryCanvas({
   activeRealm,
+  theme = 'son-mai',
   isChartUnlocked,
   isReadingFocused,
   sealCharge,
@@ -367,7 +517,7 @@ export function SacredSanctuaryCanvas({
     if (typeof shichenBranch === 'number' && Number.isFinite(shichenBranch)) {
       return shichenBranch;
     }
-    return computeLiveThienThoi().shichenBranch;
+    return createFallbackThienThoi().shichenBranch;
   }, [shichenBranch]);
 
   const maskBranches =
@@ -376,6 +526,7 @@ export function SacredSanctuaryCanvas({
   const fallbackPlate = (
     <Fallback2DSanctuaryPlate
       activeRealm={activeRealm}
+      theme={theme}
       isReadingFocused={isReadingFocused}
       selectedBranch={selectedBranch}
       maskBranches={maskBranches}
@@ -394,7 +545,7 @@ export function SacredSanctuaryCanvas({
     );
   }
 
-  const ambientIntensity = isReadingFocused ? 0.52 : 0.56;
+  const scenePalette = SANCTUARY_SCENE_THEME[theme];
 
   return (
     <div
@@ -404,7 +555,7 @@ export function SacredSanctuaryCanvas({
         width: '100%',
         height: '100%',
         position: 'relative',
-        background: `linear-gradient(180deg, ${SACRED_COLORS.bgAbyss} 0%, ${SACRED_COLORS.sanctuaryGradBottom} 100%)`,
+        background: scenePalette.containerGrad,
       }}
     >
       <SanctuaryWebGLErrorBoundary fallback={fallbackPlate}>
@@ -420,8 +571,8 @@ export function SacredSanctuaryCanvas({
           onCreated={({ gl, scene }) => {
             gl.toneMapping = THREE.ACESFilmicToneMapping;
             gl.toneMappingExposure = 1.06;
-            scene.background = new THREE.Color(SACRED_COLORS.bgAbyss);
-            scene.fog = new THREE.FogExp2(SACRED_COLORS.bgAbyss, 0.052);
+            scene.background = new THREE.Color(scenePalette.bgHex);
+            scene.fog = new THREE.FogExp2(scenePalette.fogHex, scenePalette.fogDensity);
 
             const dom = gl.domElement;
             const handleLost = (ev: Event) => {
@@ -431,26 +582,9 @@ export function SacredSanctuaryCanvas({
             dom.addEventListener('webglcontextlost', handleLost, { once: true });
           }}
         >
-          {/* Warm Sanctuary Oil-Lamp Lighting & Cool Moonlit Thiên Tỉnh Rim Light */}
-          <ambientLight color={SACRED_COLORS.ambientWarmLight} intensity={ambientIntensity} />
-          <pointLight
-            position={[3.4, 4.6, 3.8]}
-            color={SACRED_COLORS.oilLampAmber}
-            intensity={isReadingFocused ? 4.8 : 5.2}
-            distance={18}
-            decay={1.45}
-          />
-          <pointLight
-            position={[-3.8, 3.2, 3.2]}
-            color={SACRED_COLORS.goldFoil}
-            intensity={isReadingFocused ? 3.4 : 3.0}
-            distance={18}
-            decay={1.45}
-          />
-          <directionalLight position={[-2.2, 6.5, -5.2]} color={SACRED_COLORS.moonlitRimLight} intensity={0.88} />
-
           <SanctuaryCameraRig
             activeRealm={activeRealm}
+            theme={theme}
             isChartUnlocked={isChartUnlocked}
             isReadingFocused={isReadingFocused}
             sealCharge={sealCharge}
@@ -461,6 +595,7 @@ export function SacredSanctuaryCanvas({
             sealCharge={sealCharge}
             pulseTrigger={pulseTrigger}
             isReadingFocused={isReadingFocused}
+            theme={theme}
           />
 
           <NgocLuAstrolabe3D
@@ -474,24 +609,28 @@ export function SacredSanctuaryCanvas({
             onActivateCalibration={onActivateCalibration}
           />
 
-          <KimSachPalaceOrbit3D
-            activeRealm={activeRealm}
-            isChartUnlocked={isChartUnlocked}
-            selectedBranch={selectedBranch}
-            onSelectBranch={onSelectBranch}
-            sheet={sheet}
-            enableOrbitPlaques3D={quality.enableOrbitPlaques3D}
-          />
+          {sheet && (
+            <KimSachPalaceOrbit3D
+              activeRealm={activeRealm}
+              isChartUnlocked={isChartUnlocked}
+              selectedBranch={selectedBranch}
+              onSelectBranch={onSelectBranch}
+              sheet={sheet}
+              enableOrbitPlaques3D={quality.enableOrbitPlaques3D}
+            />
+          )}
 
-          <RealmRelics3D
-            activeRealm={activeRealm}
-            coinCastTrigger={coinCastTrigger}
-            selectedBranch={selectedBranch}
-            onSelectBranch={onSelectBranch}
-            bazi={bazi}
-            liuyao={liuyao}
-            rectification={rectification}
-          />
+          {bazi && liuyao && rectification && (
+            <RealmRelics3D
+              activeRealm={activeRealm}
+              coinCastTrigger={coinCastTrigger}
+              selectedBranch={selectedBranch}
+              onSelectBranch={onSelectBranch}
+              bazi={bazi}
+              liuyao={liuyao}
+              rectification={rectification}
+            />
+          )}
         </Canvas>
       </SanctuaryWebGLErrorBoundary>
     </div>

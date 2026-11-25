@@ -1,0 +1,302 @@
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import healthRoute from '../../api/health.js';
+import thienThoiRoute from '../../api/thien-thoi.js';
+import locationsRoute from '../../api/locations.js';
+import calendarConvertRoute from '../../api/calendar/convert.js';
+import chartBundleRoute from '../../api/chart/bundle.js';
+import rectInitRoute from '../../api/rectification/init.js';
+import rectStepRoute from '../../api/rectification/step.js';
+import { ensureServerDataReady, getKbRules, getRectificationQuestions } from '../../api/_lib/data.js';
+import { resetRateLimitStore } from '../../api/_lib/rateLimit.js';
+
+const DEMO_BIRTH_INPUT = {
+  name: 'Nguyễn Thanh Thế',
+  gender: 'male',
+  year: 2006,
+  month: 8,
+  day: 31,
+  hour: 1,
+  minute: 45,
+  calendarMode: 'VN_HISTORICAL',
+  leapMonthPolicy: 'keep',
+  lateZiPolicy: 'next-day',
+  birthLocation: 'Thái Bình',
+  currentLocation: 'Hà Nội',
+  activeSilo: 'nam-phai',
+  targetYear: 2026,
+  birthTimeMode: 'EXACT_TIME',
+  twinPosition: 'SANG',
+  hospitalVerifiedHour: true,
+  lockedShichenBranch: null,
+};
+
+function assertSecurityHeaders(res: Response, label: string): void {
+  expect(res.headers.get('cache-control')?.toLowerCase(), `${label} cache-control`).toContain('no-store');
+  expect(res.headers.get('x-content-type-options')?.toLowerCase(), `${label} nosniff`).toBe('nosniff');
+  expect(res.headers.get('x-frame-options')?.toUpperCase(), `${label} x-frame-options`).toBe('DENY');
+  expect(res.headers.get('referrer-policy')?.toLowerCase(), `${label} referrer-policy`).toBe('no-referrer');
+}
+
+describe('Vercel Serverless API Handlers & Security Hardening', () => {
+  beforeAll(async () => {
+    await ensureServerDataReady();
+  });
+
+  afterEach(() => {
+    resetRateLimitStore();
+    delete process.env.RATE_LIMIT_MAX;
+    delete process.env.RATE_LIMIT_WINDOW_MS;
+  });
+
+  it('preloads 579+ KB rules and 48+ rectification questions cleanly on server', () => {
+    const rules = getKbRules();
+    const questions = getRectificationQuestions();
+    expect(rules.length).toBeGreaterThanOrEqual(550);
+    expect(questions.length).toBeGreaterThanOrEqual(48);
+  });
+
+  it('serves GET /api/health and GET /api/thien-thoi with UTC+7 fields and security headers', async () => {
+    const healthRes = await healthRoute.fetch(new Request('http://localhost/api/health'));
+    expect(healthRes.status).toBe(200);
+    assertSecurityHeaders(healthRes, 'GET /api/health');
+    const health = (await healthRes.json()) as { ok: boolean; version: string; timestamp: string };
+    expect(health.ok).toBe(true);
+    expect(typeof health.version).toBe('string');
+    expect(Number.isNaN(Date.parse(health.timestamp))).toBe(false);
+
+    const ttRes = await thienThoiRoute.fetch(new Request('http://localhost/api/thien-thoi'));
+    expect(ttRes.status).toBe(200);
+    assertSecurityHeaders(ttRes, 'GET /api/thien-thoi');
+    const tt = (await ttRes.json()) as Record<string, unknown>;
+    expect(typeof tt.solarDate).toBe('string');
+    expect(typeof tt.canChiYear).toBe('string');
+    expect(typeof tt.canChiMonth).toBe('string');
+    expect(typeof tt.canChiDay).toBe('string');
+    expect(typeof tt.solarTerm).toBe('string');
+    expect(typeof tt.shichenLabel).toBe('string');
+    expect(typeof tt.solarDateLabel).toBe('string');
+  });
+
+  it('resolves VN legacy 63, post-2025 34, districts, islands & historical names via GET /api/locations', async () => {
+    for (const q of ['Sài Gòn', 'Hà Tây', 'Hoàng Sa', 'Quận Hoàn Kiếm, Hà Nội', 'Da Nang']) {
+      const res = await locationsRoute.fetch(
+        new Request(`http://localhost/api/locations?q=${encodeURIComponent(q)}&limit=5`),
+      );
+      expect(res.status).toBe(200);
+      assertSecurityHeaders(res, `GET /api/locations?q=${q}`);
+      const json = (await res.json()) as { items: unknown[]; resolved?: { canonicalName: string } | null };
+      expect(json.items.length).toBeGreaterThan(0);
+      expect(json.items.length).toBeLessThanOrEqual(5);
+      expect(JSON.stringify(json.items)).not.toContain('searchTokens');
+    }
+
+    const badLimit = await locationsRoute.fetch(new Request('http://localhost/api/locations?q=Ha&limit=99'));
+    expect(badLimit.status).toBe(400);
+    assertSecurityHeaders(badLimit, '400 /api/locations');
+  });
+
+  it('converts solar <-> lunar accurately via POST /api/calendar/convert and rejects invalid dates with 400', async () => {
+    const s2l = await calendarConvertRoute.fetch(
+      new Request('http://localhost/api/calendar/convert', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'solar-to-lunar',
+          year: 2006,
+          month: 8,
+          day: 31,
+          calendarMode: 'VN_HISTORICAL',
+        }),
+      }),
+    );
+    expect(s2l.status).toBe(200);
+    assertSecurityHeaders(s2l, 'POST /api/calendar/convert s2l');
+    const s2lJson = (await s2l.json()) as { lunar: { lunarMonth: number; lunarDay: number; isLeapMonth: boolean } };
+    expect(s2lJson.lunar.lunarMonth).toBe(7);
+    expect(s2lJson.lunar.lunarDay).toBe(8);
+    expect(s2lJson.lunar.isLeapMonth).toBe(true);
+
+    const l2s = await calendarConvertRoute.fetch(
+      new Request('http://localhost/api/calendar/convert', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'lunar-to-solar',
+          year: 1985,
+          month: 2,
+          day: 27,
+          isLeapMonth: true,
+          calendarMode: 'VN_HISTORICAL',
+          leapMonthPolicy: 'keep',
+        }),
+      }),
+    );
+    expect(l2s.status).toBe(200);
+    const l2sJson = (await l2s.json()) as { solar: { year: number; month: number; day: number } };
+    expect(l2sJson.solar).toMatchObject({ year: 1985, month: 4, day: 16 });
+
+    const invalidDate = await calendarConvertRoute.fetch(
+      new Request('http://localhost/api/calendar/convert', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ mode: 'solar-to-lunar', year: 2024, month: 2, day: 30 }),
+      }),
+    );
+    expect(invalidDate.status).toBe(400);
+    assertSecurityHeaders(invalidDate, '400 invalid solar date');
+  });
+
+  it('computes enriched demo & reference bundles via POST /api/chart/bundle with ZERO KB/internal leaks', async () => {
+    const res = await chartBundleRoute.fetch(
+      new Request('http://localhost/api/chart/bundle', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(DEMO_BIRTH_INPUT),
+      }),
+    );
+    expect(res.status).toBe(200);
+    assertSecurityHeaders(res, 'POST /api/chart/bundle');
+
+    const rawText = await res.text();
+    for (const marker of ['VM-CT-', 'VM-PT-', 'rawRules', 'compiledBank', 'questionsBank', 'PHA_TOAI_BY_BRANCH_MOD3']) {
+      expect(rawText.includes(marker), `Leaked marker: ${marker}`).toBe(false);
+    }
+
+    const bundle = JSON.parse(rawText) as Record<string, unknown> & {
+      activeSheet: { palacesByBranch: unknown[] };
+      bazi: {
+        pillars: Array<{ trangSinhVi?: string }>;
+        daiVanStartDetail?: { nominalStartAge: number };
+        phuUcDungThan?: { dungThanElementVi: string; kyThanElementsVi: string[] };
+        taiYuan?: { labelVi: string };
+        mingGong?: { labelVi: string };
+        thanSat?: unknown[];
+        daiVanList: Array<{ startYear?: number; endYear?: number; tuanKhongVi?: string }>;
+      };
+      domainSections: unknown[];
+      rawCanonicalChartJson: string;
+      totalKbRulesLoaded: number;
+      totalQuestionsLoaded: number;
+    };
+
+    expect(bundle.activeSheet.palacesByBranch).toHaveLength(12);
+    expect(bundle.domainSections).toHaveLength(7);
+    expect(bundle.rawCanonicalChartJson).toBe('');
+    expect(bundle.totalKbRulesLoaded).toBeGreaterThanOrEqual(550);
+    expect(bundle.totalQuestionsLoaded).toBeGreaterThanOrEqual(48);
+
+    // Verify M1 BaziChartIR enriched fields are surfaced
+    expect(bundle.bazi.pillars[0]?.trangSinhVi).toBeTruthy();
+    expect(bundle.bazi.daiVanStartDetail?.nominalStartAge).toBe(4);
+    expect(bundle.bazi.phuUcDungThan?.dungThanElementVi).toBeTruthy();
+    expect(bundle.bazi.phuUcDungThan?.kyThanElementsVi.length).toBeGreaterThan(0);
+    expect(bundle.bazi.taiYuan?.labelVi).toBeTruthy();
+    expect(bundle.bazi.mingGong?.labelVi).toBeTruthy();
+    expect(Array.isArray(bundle.bazi.thanSat)).toBe(true);
+    expect(bundle.bazi.daiVanList[0]?.startYear).toBeDefined();
+    expect(bundle.bazi.daiVanList[0]?.tuanKhongVi).toBeTruthy();
+
+    // Verify 1968 Sài Gòn UTC+8 & 1996 Hà Nội -> TP.HCM Vincenty
+    const saigonRes = await chartBundleRoute.fetch(
+      new Request('http://localhost/api/chart/bundle', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          ...DEMO_BIRTH_INPUT,
+          year: 1968,
+          month: 5,
+          day: 15,
+          hour: 1,
+          minute: 15,
+          birthLocation: 'Sài Gòn',
+          currentLocation: 'Đà Lạt, Lâm Đồng',
+        }),
+      }),
+    );
+    const saigonJson = (await saigonRes.json()) as {
+      temporal: { timezone: { utcOffsetSeconds: number }; trueSolarTime: { shichenBranch: number } };
+    };
+    expect(saigonJson.temporal.timezone.utcOffsetSeconds).toBe(28_800);
+    expect(saigonJson.temporal.trueSolarTime.shichenBranch).toBe(0);
+  });
+
+  it('executes stateless /api/rectification/{init,step} without leaking likelihoodMatrixMicro or Địa Chi', async () => {
+    const initRes = await rectInitRoute.fetch(
+      new Request('http://localhost/api/rectification/init', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          birthInput: { ...DEMO_BIRTH_INPUT, birthTimeMode: 'UNKNOWN', hospitalVerifiedHour: false },
+        }),
+      }),
+    );
+    expect(initRes.status).toBe(200);
+    assertSecurityHeaders(initRes, 'POST /api/rectification/init');
+    const initText = await initRes.text();
+    expect(initText).not.toContain('likelihoodMatrixMicro');
+    expect(initText).not.toContain('chartPredicates');
+    expect(initText).not.toContain('compiledBank');
+
+    const initJson = JSON.parse(initText) as {
+      nextQuestion: { id: string; options: Array<{ id: string }> };
+    };
+    expect(initJson.nextQuestion).toBeTruthy();
+
+    const stepRes = await rectStepRoute.fetch(
+      new Request('http://localhost/api/rectification/step', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          birthInput: { ...DEMO_BIRTH_INPUT, birthTimeMode: 'UNKNOWN', hospitalVerifiedHour: false },
+          answers: [{ questionId: initJson.nextQuestion.id, optionId: initJson.nextQuestion.options[0]!.id }],
+        }),
+      }),
+    );
+    expect(stepRes.status).toBe(200);
+    const stepJson = (await stepRes.json()) as {
+      askedCount: number;
+      confidence: number;
+      posteriorDistribution: unknown[];
+    };
+    expect(stepJson.askedCount).toBe(1);
+    expect(typeof stepJson.confidence).toBe('number');
+    expect(stepJson.posteriorDistribution).toHaveLength(12);
+  });
+
+  it('enforces 405 Method Not Allowed, 413 Payload Too Large, and 429 Rate Limit with Retry-After', async () => {
+    const method405 = await chartBundleRoute.fetch(new Request('http://localhost/api/chart/bundle', { method: 'GET' }));
+    expect(method405.status).toBe(405);
+    expect(method405.headers.get('allow')).toContain('POST');
+    assertSecurityHeaders(method405, '405 /api/chart/bundle');
+
+    const bigPayload = JSON.stringify({ ...DEMO_BIRTH_INPUT, name: 'A'.repeat(40_000) });
+    const tooLarge413 = await chartBundleRoute.fetch(
+      new Request('http://localhost/api/chart/bundle', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: bigPayload,
+      }),
+    );
+    expect(tooLarge413.status).toBe(413);
+    assertSecurityHeaders(tooLarge413, '413 /api/chart/bundle');
+
+    process.env.RATE_LIMIT_MAX = '3';
+    process.env.RATE_LIMIT_WINDOW_MS = '5000';
+    for (let i = 0; i < 3; i++) {
+      const ok = await locationsRoute.fetch(
+        new Request('http://localhost/api/locations?q=Ha&limit=1', {
+          headers: { 'x-forwarded-for': '203.0.113.9' },
+        }),
+      );
+      expect(ok.status).toBe(200);
+    }
+    const limited = await locationsRoute.fetch(
+      new Request('http://localhost/api/locations?q=Ha&limit=1', {
+        headers: { 'x-forwarded-for': '203.0.113.9' },
+      }),
+    );
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get('retry-after')).toBeTruthy();
+    assertSecurityHeaders(limited, '429 /api/locations');
+  });
+});

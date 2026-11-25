@@ -1,36 +1,65 @@
 import { createHash } from 'node:crypto';
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { AppErrorBoundary } from '../src/components/AppErrorBoundary';
 import { buildPosterSvgMarkup } from '../src/components/RetinaPosterModal';
 import {
-  buildRectificationViewModel,
-  computeFullWebBundle,
-  ensureSovanaBrowserData,
-  initWebRectificationState,
-  preloadRectificationBank,
-  preloadVanmenhKb,
-  resolveRectificationBank,
-  stepWebRectificationAnswer,
-} from '../src/lib/engineBridge';
-import { searchLocations, tryResolveLocation } from '../src/lib/locationSearch';
+  ApiClientError,
+  convertCalendar,
+  fetchChartBundle,
+  fetchHealth,
+  fetchLiveThienThoi,
+  fetchLocations,
+  initRectification,
+  stepRectification,
+  toBirthInputPayload,
+} from '../src/lib/apiClient';
 import { sha256Utf8Hex } from '../src/lib/sha256';
 import { buildPlainTextDossier } from '../src/lib/textDossier';
+import {
+  applySacredThemeToDocument,
+  readStoredTheme,
+  THEME_STORAGE_KEY,
+} from '../src/lib/theme';
 import { DEMO_PRESETS, parseProfileFromUrl, serializeProfileToUrl } from '../src/lib/urlState';
+import { createMockBundle, createMockRectification } from './fixtures/mockBundle';
 
-describe('VẬN MỆNH Web Smoke & Integration Suite', () => {
-  beforeAll(async () => {
-    await ensureSovanaBrowserData();
-    await Promise.all([preloadVanmenhKb(), preloadRectificationBank()]);
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+let mountedRoot: Root | null = null;
+let mountedContainer: HTMLDivElement | null = null;
+
+describe('VẬN MỆNH Web Client Smoke, API Client & Decoupled UI Suite', () => {
+  afterEach(() => {
+    if (mountedRoot) {
+      act(() => {
+        mountedRoot!.unmount();
+      });
+      mountedRoot = null;
+    }
+    if (mountedContainer) {
+      mountedContainer.remove();
+      mountedContainer = null;
+    }
+    if (typeof window !== 'undefined') {
+      window.localStorage.removeItem(THEME_STORAGE_KEY);
+      document.documentElement.removeAttribute('data-theme');
+      document.documentElement.removeAttribute('data-scroll-theme');
+      document.documentElement.style.colorScheme = '';
+    }
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
-  it('computes bit-exact pure-JS SHA-256 matching Node crypto on UTF-8 Vietnamese strings', () => {
+  it('computes bit-exact pure-TS SHA-256 matching Node crypto on UTF-8 Vietnamese strings', () => {
     const samples = [
       '',
       'abc',
-      'VẬN MỆNH — Đường vân của Thời gian & Tọa độ · Lịch pháp Thiên văn DE440s',
-      '{"cucNameVi":"Thủy nhị cục","silo":"nam-phai","star":"Thái Âm"}',
+      'VẬN MỆNH — Đường vân của Thời gian & Tọa độ · Lịch pháp Thiên văn',
+      '{"cucNameVi":"Thổ ngũ cục","silo":"nam-phai","star":"Thái Âm"}',
     ];
     for (const text of samples) {
       const expected = createHash('sha256').update(text, 'utf8').digest('hex');
@@ -38,82 +67,77 @@ describe('VẬN MỆNH Web Smoke & Integration Suite', () => {
     }
   });
 
-  it('searches across 63 legacy provinces, 34 post-2025 provinces, districts, historical names, and islands', () => {
-    expect(tryResolveLocation('Sài Gòn')?.tzZone).toBe('VN_SOUTH_RVN');
-    expect(tryResolveLocation('Hà Tây')?.province63Code).toBeTruthy();
-    expect(tryResolveLocation('Hoàng Sa')?.matchedBy).toBe('special_zone');
-    expect(tryResolveLocation('Quận Hoàn Kiếm, Hà Nội')?.matchedBy).toBe('district');
+  it('calls all 7 /api/* endpoints cleanly via apiClient and surfaces typed ApiClientError on 400/429', async () => {
+    const mockBundle = createMockBundle('saigon-1968');
+    const mockRect = createMockRectification('IN_PROGRESS', 'UNKNOWN');
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === '/api/health') {
+        return new Response(
+          JSON.stringify({ ok: true, version: '0.1.0', timestamp: '2026-11-25T12:00:00Z' }),
+          { status: 200 },
+        );
+      }
+      if (url === '/api/thien-thoi') {
+        return new Response(JSON.stringify({ solarDate: '2026-11-25', shichenBranch: 5 }), {
+          status: 200,
+        });
+      }
+      if (url.startsWith('/api/locations')) {
+        return new Response(JSON.stringify({ items: [], resolved: null }), { status: 200 });
+      }
+      if (url === '/api/calendar/convert') {
+        return new Response(JSON.stringify({ solar: { year: 1985, month: 4, day: 16 } }), {
+          status: 200,
+        });
+      }
+      if (url === '/api/chart/bundle') {
+        return new Response(JSON.stringify(mockBundle), { status: 200 });
+      }
+      if (url === '/api/rectification/init' || url === '/api/rectification/step') {
+        return new Response(JSON.stringify(mockRect), { status: 200 });
+      }
+      return new Response(
+        JSON.stringify({ error: { code: 'RATE_LIMITED', message: 'Quá tải' } }),
+        { status: 429, headers: { 'Retry-After': '3' } },
+      );
+    });
+    vi.stubGlobal('fetch', fetchMock);
 
-    const results = searchLocations('Da Nang', 5);
-    expect(results.length).toBeGreaterThan(0);
+    const health = await fetchHealth();
+    expect(health.ok).toBe(true);
+
+    await fetchLiveThienThoi();
+    await fetchLocations('Hà Nội', 5);
+    await convertCalendar({ mode: 'solar-to-lunar', year: 2006, month: 8, day: 31 });
+
+    const birthInput = toBirthInputPayload(DEMO_PRESETS[0]!.profile);
+    const bundle = await fetchChartBundle({ birthInput });
+    expect(bundle.activeSheet.palacesByBranch).toHaveLength(12);
+
+    const rect0 = await initRectification(birthInput);
+    expect(rect0.status).toBe('IN_PROGRESS');
+    const rect1 = await stepRectification(birthInput, [{ questionId: 'Q1', optionId: 'A' }]);
+    expect(rect1.nextQuestion).not.toBeNull();
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: { code: 'RATE_LIMITED', message: 'Thử lại sau' } }), {
+        status: 429,
+        headers: { 'Retry-After': '4' },
+      }),
+    );
+    await expect(fetchHealth()).rejects.toMatchObject({
+      name: 'ApiClientError',
+      status: 429,
+      code: 'RATE_LIMITED',
+      retryAfterSec: 4,
+    } satisfies Partial<ApiClientError>);
   });
 
-  it('evaluates all 3 reference profiles (1968 Sài Gòn UTC+8, 1985 Leap Boundary, 1996 Hà Nội -> TP.HCM Vincenty)', () => {
-    // Profile 1: 1968 Sài Gòn 01:15 -> UTC+8 shifts True Solar Time back into Giờ Tý (branch 0)
-    const p1 = DEMO_PRESETS[0]!.profile;
-    const b1 = computeFullWebBundle(p1, null, null);
-    expect(b1.temporal.timezone.utcOffsetSeconds).toBe(28_800);
-    expect(b1.temporal.trueSolarTime.shichenBranch).toBe(0);
-    expect(b1.activeSheet.palacesByBranch).toHaveLength(12);
-    expect(b1.domainSections).toHaveLength(7);
-
-    // Profile 2: 1985 Huế 16/04/1985 06:58 -> VN Leap Month 2 + Shichen Boundary Uncertainty
-    const p2 = DEMO_PRESETS[1]!.profile;
-    const b2 = computeFullWebBundle(p2, null, null);
-    expect(b2.temporal.lunarActive.isLeapMonth).toBe(true);
-    expect(b2.temporal.lunarCn.isLeapMonth).toBe(false);
-    expect(b2.temporal.uncertainty.isShichenBoundaryAmbiguous).toBe(true);
-    expect(b2.chartSha256).toMatch(/^[0-9a-f]{64}$/);
-
-    // Profile 3: 1996 Hà Nội -> TP.HCM -> Significant Vincenty Geodesic Migration >= 1000 km
-    const p3 = DEMO_PRESETS[2]!.profile;
-    const b3 = computeFullWebBundle(p3, null, null);
-    expect(b3.temporal.migration?.isSignificantMigration).toBe(true);
-    expect((b3.temporal.migration?.distanceMeters ?? 0) / 1000).toBeGreaterThan(1000);
-  });
-
-  it('runs Bayesian birth-hour rectification step and generates Traditional/Topographic Poster SVGs + Plain-Text Dossier', async () => {
-    const { loadVanmenhRulesLazy } = await import('@vanmenh/kb/lazy');
-    const lazyRules = await loadVanmenhRulesLazy();
-    expect(lazyRules.length).toBeGreaterThanOrEqual(550);
-    expect(lazyRules.some((r) => r.hanziOriginal && r.hanViet && r.rarityPct !== undefined)).toBe(true);
-
+  it('generates Traditional/Topographic Poster SVGs, Plain-Text Dossier, and URL round-trip from fixture bundle', () => {
     const profile = DEMO_PRESETS[0]!.profile;
-    const bundle = computeFullWebBundle(profile, null, null);
-    const bank = resolveRectificationBank();
-    expect(bank.length).toBeGreaterThanOrEqual(48);
-    expect(bundle.totalKbRulesLoaded).toBeGreaterThanOrEqual(550);
-    expect(bundle.totalQuestionsLoaded).toBeGreaterThanOrEqual(48);
-
-    const enrichedChips = bundle.allProvenanceChips.filter(
-      (c) => Boolean(c.hanziOriginal && c.hanViet && c.classicalStatus),
-    );
-    expect(enrichedChips.length).toBeGreaterThan(0);
-
-    const p3Bundle = computeFullWebBundle(DEMO_PRESETS[2]!.profile, null, null);
-    expect(
-      p3Bundle.allProvenanceChips.some(
-        (c) =>
-          Boolean(c.hanziOriginal && c.hanViet && c.literalMeaningVi) &&
-          typeof c.rarityPct === 'number' &&
-          typeof c.frequencyBps === 'number' &&
-          c.classicalStatus !== undefined,
-      ),
-    ).toBe(true);
-
-    const st0 = initWebRectificationState(bundle.temporal, 58);
-    const vm0 = buildRectificationViewModel(
-      st0,
-      st0.entropyMillibits,
-      false,
-      null,
-      bundle.temporal.trueSolarTime.shichenBranch,
-    );
-    expect(vm0.nextQuestion).not.toBeNull();
-
-    const q1 = vm0.nextQuestion!;
-    const st1 = stepWebRectificationAnswer(st0, q1.id, q1.options[0]!.id);
-    expect(st1.answers).toHaveLength(1);
+    const bundle = createMockBundle('saigon-1968');
+    const vm0 = createMockRectification('IN_PROGRESS', 'EXACT_TIME');
 
     const posterSvg = buildPosterSvgMarkup(profile, bundle, '', {
       layout: 'traditional',
@@ -169,5 +193,81 @@ describe('VẬN MỆNH Web Smoke & Integration Suite', () => {
     expect(html).toContain('Tải lại toàn trang');
     expect(html).toContain('Simulated ephemeris failure');
     expect(html).not.toContain('Hidden content');
+  });
+
+  it('mounts <App />, toggles global Light/Dark mode via header control, and persists theme in localStorage across reload', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    );
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(JSON.stringify({ solarDate: '2026-11-25', shichenBranch: 5 }), {
+          status: 200,
+        }),
+      ),
+    );
+
+    const mountApp = async () => {
+      const container = document.createElement('div');
+      document.body.appendChild(container);
+      mountedContainer = container;
+      mountedRoot = createRoot(container);
+      await act(async () => {
+        mountedRoot!.render(<App />);
+      });
+      return container;
+    };
+
+    const dom1 = await mountApp();
+    expect(document.documentElement.dataset.theme).toBe('son-mai');
+    expect(document.documentElement.dataset.scrollTheme).toBe('son-mai');
+
+    const toggle1 = dom1.querySelector('[data-testid="global-theme-toggle"]') as HTMLButtonElement | null;
+    expect(toggle1).not.toBeNull();
+    expect(toggle1!.getAttribute('aria-pressed')).toBe('false');
+    expect(toggle1!.getAttribute('aria-label')).toContain('Hoàng Giấy');
+
+    await act(async () => {
+      toggle1!.click();
+    });
+
+    expect(document.documentElement.dataset.theme).toBe('hoang-giay');
+    expect(document.documentElement.dataset.scrollTheme).toBe('hoang-giay');
+    expect(document.documentElement.style.colorScheme).toBe('light');
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('hoang-giay');
+    expect(toggle1!.getAttribute('aria-pressed')).toBe('true');
+    expect(toggle1!.getAttribute('aria-label')).toContain('Sơn Mài');
+    expect(dom1.querySelector('[data-testid="donate-trigger"]')).not.toBeNull();
+
+    // Simulate reload: unmount, synchronously hydrate via readStoredTheme(), and remount
+    act(() => {
+      mountedRoot!.unmount();
+    });
+    mountedRoot = null;
+    mountedContainer!.remove();
+    mountedContainer = null;
+
+    document.documentElement.dataset.theme = 'son-mai';
+    document.documentElement.dataset.scrollTheme = 'son-mai';
+    applySacredThemeToDocument(readStoredTheme(), false);
+    expect(document.documentElement.dataset.theme).toBe('hoang-giay');
+
+    const dom2 = await mountApp();
+    const toggle2 = dom2.querySelector('[data-testid="global-theme-toggle"]') as HTMLButtonElement | null;
+    expect(toggle2).not.toBeNull();
+    expect(toggle2!.getAttribute('aria-pressed')).toBe('true');
+    expect(document.documentElement.dataset.theme).toBe('hoang-giay');
+    expect(document.documentElement.dataset.scrollTheme).toBe('hoang-giay');
   });
 });

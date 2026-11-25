@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -11,7 +11,9 @@ import {
   Grid2X2,
   Heart,
   Link2,
+  Moon,
   Printer,
+  Sun,
   Volume2,
   VolumeX,
   X,
@@ -24,7 +26,6 @@ import {
   MotionConfig,
   useReducedMotion,
 } from 'motion/react';
-import type { LiuyaoLineValue } from '@sovana/kernel';
 import { BaziLiuyaoPanel } from './components/BaziLiuyaoPanel';
 import { DonateSection } from './components/DonateSection';
 import { PalaceEditorialSheet } from './components/PalaceEditorialSheet';
@@ -35,18 +36,25 @@ import { Step2Rectification } from './components/Step2Rectification';
 import { ThienThoiThresholdOverlay } from './components/ThienThoiThresholdOverlay';
 import { TopographicTimeRing } from './components/TopographicTimeRing';
 import {
-  buildRectificationViewModel,
-  compile12CandidateCharts,
-  computeFullWebBundle,
-  initWebRectificationSession,
-  normalizeTemporalSafe,
-  preloadRectificationBank,
-  preloadVanmenhKb,
-  stepWebRectificationAnswer,
-} from './lib/engineBridge';
-import { computeLiveThienThoi, detectSacredQualityProfile } from './lib/qualityGovernor';
+  fetchChartBundle,
+  fetchLiveThienThoi,
+  initRectification,
+  stepRectification,
+  toBirthInputPayload,
+  type RectificationAnswerInput,
+} from './lib/apiClient';
+import {
+  createFallbackThienThoi,
+  detectSacredQualityProfile,
+  type LiveThienThoiSnapshot,
+} from './lib/qualityGovernor';
 import { sacredAudio } from './lib/sacredAudio';
 import { buildPlainTextDossier } from './lib/textDossier';
+import {
+  applySacredThemeToDocument,
+  readStoredTheme,
+  type SacredTheme,
+} from './lib/theme';
 import {
   createBlankBirthProfile,
   deleteProfileFromStorage,
@@ -59,6 +67,11 @@ import {
   type JourneyStep,
   type SacredRealm,
 } from './lib/urlState';
+import type {
+  LiuyaoLineValue,
+  WebFullBundle,
+  WebRectificationViewModel,
+} from './types/viewModels';
 
 const SacredSanctuaryCanvas = lazy(() =>
   import('./three').then((mod) => ({
@@ -130,62 +143,69 @@ function AppShell() {
   const [showChartPreviewInStep1, setShowChartPreviewInStep1] = useState(false);
   const [copiedDossierToast, setCopiedDossierToast] = useState(false);
   const [copiedUrlToast, setCopiedUrlToast] = useState(false);
-  const [asyncDataVersion, setAsyncDataVersion] = useState(0);
   const [inquiryNowMs, setInquiryNowMs] = useState<number>(() => Date.now());
-  const [thienThoiNowMs, setThienThoiNowMs] = useState<number>(() => Date.now());
+  const [retrySeed, setRetrySeed] = useState(0);
 
   // 3D Sanctuary sensory state
   const [sealCharge, setSealCharge] = useState(0);
   const [pulseTrigger, setPulseTrigger] = useState(0);
   const [coinCastTrigger, setCoinCastTrigger] = useState(0);
   const [audioEnabled, setAudioEnabled] = useState(() => sacredAudio.isEnabled());
+  const [theme, setTheme] = useState<SacredTheme>(() => readStoredTheme());
+
+  useEffect(() => {
+    applySacredThemeToDocument(theme, true);
+  }, [theme]);
+
+  const [liveThienThoi, setLiveThienThoi] = useState<LiveThienThoiSnapshot>(() =>
+    createFallbackThienThoi(),
+  );
+  const [rectAnswers, setRectAnswers] = useState<RectificationAnswerInput[]>([]);
+  const [rectificationVm, setRectificationVm] = useState<WebRectificationViewModel | null>(null);
+  const [rectLoading, setRectLoading] = useState(false);
+  const [bundle, setBundle] = useState<WebFullBundle | null>(null);
+  const [bundleLoading, setBundleLoading] = useState(false);
+  const [bundleError, setBundleError] = useState<string | null>(null);
+
+  const thienThoiAbortRef = useRef<AbortController | null>(null);
+  const rectAbortRef = useRef<AbortController | null>(null);
+  const rectSeqRef = useRef(0);
+  const bundleAbortRef = useRef<AbortController | null>(null);
+  const bundleSeqRef = useRef(0);
+  const dockSwipeStartXRef = useRef<number | null>(null);
 
   const qualityProfile = useMemo(
     () => detectSacredQualityProfile(Boolean(shouldReduceMotion)),
     [shouldReduceMotion],
   );
 
-  const liveThienThoi = useMemo(
-    () => computeLiveThienThoi(new Date(thienThoiNowMs)),
-    [thienThoiNowMs],
-  );
-
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      setThienThoiNowMs(Date.now());
-    }, 60_000);
-    return () => window.clearInterval(timer);
-  }, []);
+    const syncThienThoi = () => {
+      thienThoiAbortRef.current?.abort();
+      const controller = new AbortController();
+      thienThoiAbortRef.current = controller;
+      void fetchLiveThienThoi(controller.signal)
+        .then((snap) => {
+          if (!controller.signal.aborted) {
+            setLiveThienThoi(snap);
+          }
+        })
+        .catch(() => {
+          // Retain local UTC+7 fallback when offline or aborted
+        });
+    };
 
-  useEffect(() => {
-    let cancelled = false;
-    void Promise.all([preloadVanmenhKb(), preloadRectificationBank()]).then(() => {
-      if (!cancelled) {
-        setAsyncDataVersion((v) => v + 1);
-      }
-    });
+    syncThienThoi();
+    const timer = window.setInterval(syncThienThoi, 60_000);
     return () => {
-      cancelled = true;
+      window.clearInterval(timer);
+      thienThoiAbortRef.current?.abort();
     };
   }, []);
 
   const currentYear = new Date().getFullYear();
   const userAge = Math.max(1, currentYear - profile.year);
-
-  const candidateCharts = useMemo(
-    () => compile12CandidateCharts(profile),
-    [
-      profile.year,
-      profile.month,
-      profile.day,
-      profile.birthLocation,
-      profile.gender,
-      profile.targetYear,
-      profile.calendarMode,
-      profile.leapMonthPolicy,
-      profile.lateZiPolicy,
-    ],
-  );
+  const hasBirthProfile = profile.hasBirthDate !== false;
 
   const seedKey = [
     profile.year,
@@ -202,54 +222,129 @@ function AppShell() {
     profile.birthTimeWindow,
   ].join('|');
 
-  const [rectSeedPair, setRectSeedPair] = useState(() => {
-    const initialTemporal = normalizeTemporalSafe(profile);
-    const session = initWebRectificationSession(profile, candidateCharts, userAge, initialTemporal);
-    return {
-      key: seedKey,
-      bankVersion: asyncDataVersion,
-      session,
-      state: session.state,
-      initialEntropy: session.state.entropyMillibits,
-    };
-  });
-
   useEffect(() => {
-    const needsReseed =
-      rectSeedPair.key !== seedKey ||
-      (rectSeedPair.bankVersion !== asyncDataVersion && rectSeedPair.state.answers.length === 0);
-    if (needsReseed) {
-      const nextTemporal = normalizeTemporalSafe(profile);
-      const session = initWebRectificationSession(profile, candidateCharts, userAge, nextTemporal);
-      setRectSeedPair({
-        key: seedKey,
-        bankVersion: asyncDataVersion,
-        session,
-        state: session.state,
-        initialEntropy: session.state.entropyMillibits,
-      });
-    }
-  }, [
-    seedKey,
-    asyncDataVersion,
-    profile,
-    candidateCharts,
-    rectSeedPair.key,
-    rectSeedPair.bankVersion,
-    rectSeedPair.state.answers.length,
-    userAge,
-  ]);
+    setRectAnswers([]);
+  }, [seedKey]);
 
-  const bundle = useMemo(
-    () => computeFullWebBundle(profile, customCoinLines, rectSeedPair.state, inquiryNowMs),
-    [profile, customCoinLines, rectSeedPair.state, asyncDataVersion, inquiryNowMs],
+  const birthPayload = useMemo(
+    () => toBirthInputPayload(profile),
+    [
+      profile.id,
+      profile.fullName,
+      profile.gender,
+      profile.year,
+      profile.month,
+      profile.day,
+      profile.hour,
+      profile.minute,
+      profile.calendarMode,
+      profile.leapMonthPolicy,
+      profile.lateZiPolicy,
+      profile.birthLocation,
+      profile.currentLocation,
+      profile.activeSilo,
+      profile.targetYear,
+      profile.hourCertaintyMode,
+      profile.birthTimeWindow,
+      profile.hospitalVerifiedHour,
+      profile.lockedShichenBranch,
+      profile.careerCategory,
+    ],
   );
 
-  const [selectedBranch, setSelectedBranch] = useState<number>(() => bundle.activeSheet.menhBranch);
+  useEffect(() => {
+    const needsRect = hasBirthProfile || activeRealm === 'khao-gio' || isCalibrationOpen;
+    if (!needsRect) return;
+
+    rectAbortRef.current?.abort();
+    const controller = new AbortController();
+    rectAbortRef.current = controller;
+    const seq = ++rectSeqRef.current;
+    setRectLoading(true);
+
+    const promise =
+      rectAnswers.length === 0
+        ? initRectification(birthPayload, controller.signal)
+        : stepRectification(birthPayload, rectAnswers, controller.signal);
+
+    void promise
+      .then((vm) => {
+        if (seq !== rectSeqRef.current || controller.signal.aborted) return;
+        setRectificationVm(vm);
+      })
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+      })
+      .finally(() => {
+        if (seq === rectSeqRef.current) {
+          setRectLoading(false);
+        }
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [birthPayload, rectAnswers, hasBirthProfile, activeRealm, isCalibrationOpen, retrySeed]);
 
   useEffect(() => {
-    setSelectedBranch(bundle.activeSheet.menhBranch);
-  }, [bundle.activeSheet.menhBranch]);
+    const needsBundle = hasBirthProfile || activeRealm !== 'thien-thoi' || isCalibrationOpen;
+    if (!needsBundle) return;
+
+    bundleAbortRef.current?.abort();
+    const controller = new AbortController();
+    bundleAbortRef.current = controller;
+    const seq = ++bundleSeqRef.current;
+    setBundleLoading(true);
+    setBundleError(null);
+
+    void fetchChartBundle(
+      {
+        birthInput: birthPayload,
+        customCoinLines,
+        inquiryNowMs,
+        rectAnswers,
+      },
+      controller.signal,
+    )
+      .then((nextBundle) => {
+        if (seq !== bundleSeqRef.current || controller.signal.aborted) return;
+        setBundle(nextBundle);
+        setBundleError(null);
+      })
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        if (seq !== bundleSeqRef.current) return;
+        setBundleError(
+          err instanceof Error ? err.message : 'Không thể kết nối máy chủ lập lá số.',
+        );
+      })
+      .finally(() => {
+        if (seq === bundleSeqRef.current) {
+          setBundleLoading(false);
+        }
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [
+    birthPayload,
+    customCoinLines,
+    inquiryNowMs,
+    rectAnswers,
+    hasBirthProfile,
+    activeRealm,
+    isCalibrationOpen,
+    retrySeed,
+  ]);
+
+  const [selectedBranch, setSelectedBranch] = useState<number>(0);
+
+  useEffect(() => {
+    if (bundle) {
+      setSelectedBranch(bundle.activeSheet.menhBranch);
+    }
+  }, [bundle?.activeSheet.menhBranch]);
 
   // ponytail: keep root URL clean until user enters data, picks a sample, or navigates realms
   useEffect(() => {
@@ -299,29 +394,6 @@ function AppShell() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [sharePopoverOpen]);
-
-  const rectificationVm = useMemo(
-    () =>
-      buildRectificationViewModel(
-        rectSeedPair.state,
-        rectSeedPair.initialEntropy,
-        profile.hourCertaintyMode === 'EXACT_TIME' && profile.hospitalVerifiedHour,
-        profile.lockedShichenBranch,
-        bundle.temporal.trueSolarTime.shichenBranch,
-        rectSeedPair.session.compiledBank,
-        profile.hourCertaintyMode,
-      ),
-    [
-      rectSeedPair.state,
-      rectSeedPair.initialEntropy,
-      rectSeedPair.session.compiledBank,
-      profile.hourCertaintyMode,
-      profile.hospitalVerifiedHour,
-      profile.lockedShichenBranch,
-      bundle.temporal.trueSolarTime.shichenBranch,
-      asyncDataVersion,
-    ],
-  );
 
   function updateProfile(patch: Partial<BirthProfileState>) {
     setProfile((prev) => ({ ...prev, ...patch }));
@@ -374,6 +446,7 @@ function AppShell() {
   }
 
   function handleCopyTextDossier() {
+    if (!bundle || !rectificationVm) return;
     const text = buildPlainTextDossier(profile, bundle, rectificationVm, {
       maskIdentity: maskShareName,
     });
@@ -400,7 +473,6 @@ function AppShell() {
     }
   }
 
-  const hasBirthProfile = profile.hasBirthDate !== false;
   const isChartUnlocked = hasBirthProfile && (activeRealm === 'tu-vi' || step === 3);
   const isReadingFocused =
     activeRealm === 'tu-vi' || activeRealm === 'bat-tu' || activeRealm === 'gieo-que';
@@ -435,8 +507,9 @@ function AppShell() {
   ];
 
   const activePalace =
-    bundle.activeSheet.palacesByBranch[selectedBranch] ??
-    bundle.activeSheet.palacesByBranch[bundle.activeSheet.menhBranch]!;
+    bundle?.activeSheet.palacesByBranch[selectedBranch] ??
+    bundle?.activeSheet.palacesByBranch[bundle.activeSheet.menhBranch] ??
+    null;
 
   return (
     <div style={{ position: 'relative', minHeight: '100dvh' }}>
@@ -445,6 +518,7 @@ function AppShell() {
         <Suspense fallback={null}>
           <SacredSanctuaryCanvas
             activeRealm={activeRealm}
+            theme={theme}
             isChartUnlocked={isChartUnlocked}
             isReadingFocused={isReadingFocused}
             sealCharge={sealCharge}
@@ -458,13 +532,13 @@ function AppShell() {
                 setIsCalibrationOpen(true);
               }
             }}
-            sheet={bundle.activeSheet}
-            bazi={bundle.bazi}
-            liuyao={bundle.liuyao}
+            sheet={bundle?.activeSheet ?? null}
+            bazi={bundle?.bazi ?? null}
+            liuyao={bundle?.liuyao ?? null}
             rectification={rectificationVm}
             quality={qualityProfile}
             shichenBranch={
-              hasBirthProfile
+              hasBirthProfile && bundle
                 ? bundle.temporal.trueSolarTime.shichenBranch
                 : liveThienThoi.shichenBranch
             }
@@ -557,12 +631,43 @@ function AppShell() {
               })}
             </nav>
 
-            {/* Header Utility Bar: Audio Chime + Tàng Thư Các + Share + Poster */}
+            {/* Header Utility Bar: Theme + Audio Chime + Tàng Thư Các + Share + Poster */}
             <div className="vm-header-actions">
+              <button
+                type="button"
+                data-testid="global-theme-toggle"
+                className={`vm-btn vm-btn-sm ${theme === 'hoang-giay' ? 'vm-btn-ink' : ''}`}
+                aria-pressed={theme === 'hoang-giay'}
+                aria-label={
+                  theme === 'hoang-giay'
+                    ? 'Chuyển sang giao diện Sơn Mài Đêm'
+                    : 'Chuyển sang giao diện Hoàng Giấy Sáng'
+                }
+                title={theme === 'hoang-giay' ? 'Sơn Mài Đêm' : 'Hoàng Giấy Sáng'}
+                onClick={() => {
+                  sacredAudio.playWoodblockTap();
+                  setTheme((prev) => (prev === 'son-mai' ? 'hoang-giay' : 'son-mai'));
+                }}
+              >
+                {theme === 'hoang-giay' ? (
+                  <Moon size={15} strokeWidth={1.5} aria-hidden="true" />
+                ) : (
+                  <Sun size={15} strokeWidth={1.5} aria-hidden="true" />
+                )}
+                <span className="vm-header-action-label">
+                  {theme === 'hoang-giay' ? 'Sơn Mài' : 'Hoàng Giấy'}
+                </span>
+              </button>
+
               <button
                 type="button"
                 className={`vm-btn vm-btn-sm ${audioEnabled ? 'vm-btn-ink' : ''}`}
                 aria-label="Âm thanh tĩnh thất"
+                title={
+                  audioEnabled
+                    ? 'Đang phát nhạc nền Ngũ Cung tĩnh thất — Bấm để tắt'
+                    : 'Bật nhạc nền Ngũ Cung & âm thanh tĩnh thất'
+                }
                 aria-pressed={audioEnabled}
                 onClick={() => {
                   const next = sacredAudio.toggle();
@@ -575,6 +680,13 @@ function AppShell() {
                   <VolumeX size={15} strokeWidth={1.5} aria-hidden="true" />
                 )}
                 <span className="vm-header-action-label">Âm thanh</span>
+                {audioEnabled && (
+                  <span className="vm-eq-bars" aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
+                  </span>
+                )}
               </button>
 
               <button
@@ -772,11 +884,13 @@ function AppShell() {
               {activeRealm === 'thien-thoi' && isCalibrationOpen && (
                 <Step1Calibration
                   profile={profile}
-                  temporal={bundle.temporal}
+                  temporal={bundle?.temporal ?? null}
                   isLunarDivergentVnCn={
-                    bundle.temporal.lunarVn.lunarDay !== bundle.temporal.lunarCn.lunarDay ||
-                    bundle.temporal.lunarVn.lunarMonth !== bundle.temporal.lunarCn.lunarMonth ||
-                    bundle.temporal.lunarVn.isLeapMonth !== bundle.temporal.lunarCn.isLeapMonth
+                    bundle
+                      ? bundle.temporal.lunarVn.lunarDay !== bundle.temporal.lunarCn.lunarDay ||
+                        bundle.temporal.lunarVn.lunarMonth !== bundle.temporal.lunarCn.lunarMonth ||
+                        bundle.temporal.lunarVn.isLeapMonth !== bundle.temporal.lunarCn.isLeapMonth
+                      : false
                   }
                   showScholarlyXRay={showScholarlyXRay}
                   showChartPreview={showChartPreviewInStep1}
@@ -826,248 +940,273 @@ function AppShell() {
                       12 Đèn Dầu Sinh Thần 3D · Độ sáng ngọn bấc hội tụ theo từng mốc cuộc đời
                     </span>
                   </div>
-                  <Step2Rectification
-                    rectification={rectificationVm}
-                  userAge={userAge}
-                  birthInputBranch={bundle.temporal.trueSolarTime.shichenBranch}
-                  hourCertaintyMode={profile.hourCertaintyMode}
-                  showScholarlyXRay={showScholarlyXRay}
-                  onAnswerQuestion={(qId, optId) => {
-                    updateProfile({ hospitalVerifiedHour: false, lockedShichenBranch: null });
-                    setPulseTrigger((c) => c + 1);
-                    setRectSeedPair((prev) => ({
-                      ...prev,
-                      state: stepWebRectificationAnswer(
-                        prev.state,
-                        qId,
-                        optId,
-                        prev.session.compiledBank,
-                      ),
-                    }));
-                  }}
-                  onConfirmHospitalHour={() => {
-                    if (profile.hourCertaintyMode === 'EXACT_TIME') {
-                      sacredAudio.playSealImpact();
-                      updateProfile({ hospitalVerifiedHour: true, lockedShichenBranch: null });
-                      setPulseTrigger((c) => c + 1);
-                    }
-                  }}
-                  onManualLockBranch={(branchIdx) => {
-                    updateProfile({ hospitalVerifiedHour: false, lockedShichenBranch: branchIdx });
-                    setPulseTrigger((c) => c + 1);
-                  }}
-                  onResetRectification={() => {
-                    updateProfile({ hospitalVerifiedHour: false, lockedShichenBranch: null });
-                    const freshSession = initWebRectificationSession(
-                      profile,
-                      candidateCharts,
-                      userAge,
-                      bundle.temporal,
-                    );
-                    setRectSeedPair({
-                      key: seedKey,
-                      bankVersion: asyncDataVersion,
-                      session: freshSession,
-                      state: freshSession.state,
-                      initialEntropy: freshSession.state.entropyMillibits,
-                    });
-                  }}
-                  onProceedStep3={() => navigateToRealm('tu-vi', 3, false)}
-                />
+                  {rectificationVm ? (
+                    <Step2Rectification
+                      rectification={rectificationVm}
+                      userAge={userAge}
+                      birthInputBranch={bundle?.temporal.trueSolarTime.shichenBranch ?? 0}
+                      hourCertaintyMode={profile.hourCertaintyMode}
+                      showScholarlyXRay={showScholarlyXRay}
+                      onAnswerQuestion={(qId, optId) => {
+                        if (rectLoading) return;
+                        updateProfile({ hospitalVerifiedHour: false, lockedShichenBranch: null });
+                        setPulseTrigger((c) => c + 1);
+                        setRectAnswers((prev) => [...prev, { questionId: qId, optionId: optId }]);
+                      }}
+                      onConfirmHospitalHour={() => {
+                        if (profile.hourCertaintyMode === 'EXACT_TIME') {
+                          sacredAudio.playSealImpact();
+                          updateProfile({ hospitalVerifiedHour: true, lockedShichenBranch: null });
+                          setPulseTrigger((c) => c + 1);
+                        }
+                      }}
+                      onManualLockBranch={(branchIdx) => {
+                        updateProfile({ hospitalVerifiedHour: false, lockedShichenBranch: branchIdx });
+                        setPulseTrigger((c) => c + 1);
+                      }}
+                      onResetRectification={() => {
+                        updateProfile({ hospitalVerifiedHour: false, lockedShichenBranch: null });
+                        setRectAnswers([]);
+                      }}
+                      onProceedStep3={() => navigateToRealm('tu-vi', 3, false)}
+                    />
+                  ) : (
+                    <div className="vm-card">
+                      Đang chuẩn bị 12 Đèn Dầu Sinh Thần &amp; câu hỏi khảo giờ sinh...
+                    </div>
+                  )}
                 </div>
               )}
 
               {/* REALM IV: 12 Lá Kim Sách 3D Orbit + 18px Sắc Phong Scroll Reader */}
               {activeRealm === 'tu-vi' && (
-                <div className="vm-tuvi-spatial-split">
-                  <aside
-                    className="vm-3d-viewport-anchor"
-                    aria-label="Khung tương tác 12 Lá Kim Sách 3D"
-                  >
-                    <div className="vm-card" style={{ padding: '0.75rem 0.95rem' }}>
+                bundle && activePalace && rectificationVm ? (
+                  <div className="vm-tuvi-spatial-split">
+                    <aside
+                      className="vm-3d-viewport-anchor"
+                      aria-label="Khung tương tác 12 Lá Kim Sách 3D"
+                    >
                       <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: '0.45rem',
-                          flexWrap: 'wrap',
+                        className="vm-card vm-dock-card"
+                        onPointerDown={(e) => {
+                          dockSwipeStartXRef.current = e.clientX;
+                        }}
+                        onPointerUp={(e) => {
+                          if (dockSwipeStartXRef.current === null) return;
+                          const dx = e.clientX - dockSwipeStartXRef.current;
+                          dockSwipeStartXRef.current = null;
+                          if (Math.abs(dx) >= 38) {
+                            const dir = dx < 0 ? 1 : -1;
+                            sacredAudio.playSwipeWhoosh(dir);
+                            handleSelectBranchSpatial(selectedBranch + dir);
+                          }
+                        }}
+                        onPointerCancel={() => {
+                          dockSwipeStartXRef.current = null;
                         }}
                       >
-                        <button
-                          type="button"
-                          className="vm-btn vm-btn-sm"
-                          aria-label="Xoay sang lá trước trên Kim Sách 3D"
-                          onClick={() => handleSelectBranchSpatial(selectedBranch - 1)}
-                        >
-                          <ArrowLeft size={15} strokeWidth={1.5} aria-hidden="true" />
-                          <span>Lá trước</span>
-                        </button>
+                        <div className="vm-dock-nav-row">
+                          <button
+                            type="button"
+                            className="vm-btn vm-btn-sm"
+                            aria-label="Xoay sang lá trước trên Kim Sách 3D"
+                            onClick={() => {
+                              sacredAudio.playSwipeWhoosh(-1);
+                              handleSelectBranchSpatial(selectedBranch - 1);
+                            }}
+                          >
+                            <ArrowLeft size={15} strokeWidth={1.5} aria-hidden="true" />
+                            <span>Lá trước</span>
+                          </button>
 
-                        <div style={{ textAlign: 'center', fontWeight: 700, fontSize: '0.875rem' }}>
-                          {activePalace.palaceName} ({activePalace.branchVi})
+                          <div style={{ textAlign: 'center', fontWeight: 700, fontSize: '0.875rem' }}>
+                            <div>
+                              {activePalace.palaceName} ({activePalace.branchVi})
+                            </div>
+                            <div
+                              className="mono"
+                              style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--ink-muted)' }}
+                            >
+                              Vòng Kim Sách {((selectedBranch % 12) + 12) % 12 + 1}/12
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            className="vm-btn vm-btn-sm"
+                            aria-label="Xoay sang lá kế tiếp trên Kim Sách 3D"
+                            onClick={() => {
+                              sacredAudio.playSwipeWhoosh(1);
+                              handleSelectBranchSpatial(selectedBranch + 1);
+                            }}
+                          >
+                            <span>Lá kế</span>
+                            <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
+                          </button>
                         </div>
 
-                        <button
-                          type="button"
-                          className="vm-btn vm-btn-sm"
-                          aria-label="Xoay sang lá kế tiếp trên Kim Sách 3D"
-                          onClick={() => handleSelectBranchSpatial(selectedBranch + 1)}
-                        >
-                          <span>Lá kế</span>
-                          <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
-                        </button>
-                      </div>
-
-                      <div
-                        style={{
-                          marginTop: '0.5rem',
-                          paddingTop: '0.5rem',
-                          borderTop: '1px solid var(--border-fine)',
-                          display: 'flex',
-                          flexWrap: 'wrap',
-                          gap: '0.4rem',
-                        }}
-                      >
-                        <button
-                          type="button"
-                          className="vm-btn vm-btn-sm"
-                          style={{ flex: '1 1 auto' }}
-                          onClick={() => {
-                            sacredAudio.playWoodblockTap();
-                            navigateToRealm('bat-tu', 3, false);
-                          }}
-                        >
-                          <Columns3 size={15} strokeWidth={1.5} aria-hidden="true" />
-                          <span>Tứ Trụ Đá 3D</span>
-                        </button>
-                        <button
-                          type="button"
-                          className="vm-btn vm-btn-sm"
-                          style={{ flex: '1 1 auto' }}
-                          onClick={() => {
-                            sacredAudio.playCoinBounce(0);
-                            navigateToRealm('gieo-que', 3, false);
-                          }}
-                        >
-                          <Coins size={15} strokeWidth={1.5} aria-hidden="true" />
-                          <span>Gieo Xu 3D</span>
-                        </button>
-                      </div>
-                    </div>
-                  </aside>
-
-                  <SacPhongScrollReader
-                    profile={profile}
-                    bundle={bundle}
-                    rectification={rectificationVm}
-                    selectedBranch={selectedBranch}
-                    onSelectBranch={handleSelectBranchSpatial}
-                    onOpenClassicGrid={handleOpenClassicGridSection}
-                    showScholarlyXRay={showScholarlyXRay}
-                    onOpenXRay={() => setXRayOpen(true)}
-                    onOpenExportPoster={() => setIsPosterModalOpen(true)}
-                    onCopyTextDossier={handleCopyTextDossier}
-                    copiedToast={copiedDossierToast}
-                  />
-                </div>
-              )}
-
-              {/* REALM V: Bia Đá Tứ Trụ 3D & Gieo 3 Đồng Xu Cảnh Hưng 3D */}
-              {(activeRealm === 'bat-tu' || activeRealm === 'gieo-que') && (
-                <div className="vm-tuvi-spatial-split">
-                  <aside
-                    className="vm-3d-viewport-anchor"
-                    aria-label="Khung tương tác Bia Đá Tứ Trụ và Đồng Xu Cảnh Hưng 3D"
-                  >
-                    <div className="vm-card" style={{ padding: '0.75rem 0.95rem' }}>
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: '0.5rem',
-                          marginBottom: '0.55rem',
-                        }}
-                      >
-                        <span className="vm-section-index">
-                          {activeRealm === 'gieo-que'
-                            ? '3 ĐỒNG XU CẢNH HƯNG THÔNG BẢO 3D'
-                            : '4 BIA ĐÁ THANH HÓA TỨ TRỤ 3D'}
-                        </span>
-                      </div>
-
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
-                        <button
-                          type="button"
-                          className={`vm-btn vm-btn-sm ${activeRealm === 'gieo-que' ? 'vm-btn-primary' : ''}`}
-                          onClick={() => {
-                            setActiveRealm('gieo-que');
-                            sacredAudio.playCoinBounce(1);
-                            handleCastThreeCoins();
-                          }}
-                        >
-                          <Coins size={15} strokeWidth={1.5} aria-hidden="true" />
-                          <span>Tung 3 Xu Cảnh Hưng 3D</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          className={`vm-btn vm-btn-sm ${activeRealm === 'bat-tu' ? 'vm-btn-ink' : ''}`}
-                          onClick={() => {
-                            sacredAudio.playWoodblockTap();
-                            setActiveRealm('bat-tu');
-                          }}
-                        >
-                          <Columns3 size={15} strokeWidth={1.5} aria-hidden="true" />
-                          <span>Ngắm 4 Bia Đá Tứ Trụ</span>
-                        </button>
-
-                        {hasBirthProfile && (
+                        <div className="vm-dock-action-grid">
                           <button
                             type="button"
                             className="vm-btn vm-btn-sm"
                             onClick={() => {
                               sacredAudio.playWoodblockTap();
-                              navigateToRealm('tu-vi', 3, false);
+                              navigateToRealm('bat-tu', 3, false);
                             }}
                           >
-                            <ArrowLeft size={15} strokeWidth={1.5} aria-hidden="true" />
-                            <span>Về Sắc Phong Tử Vi</span>
+                            <Columns3 size={15} strokeWidth={1.5} aria-hidden="true" />
+                            <span>Tứ Trụ Đá 3D</span>
                           </button>
-                        )}
+                          <button
+                            type="button"
+                            className="vm-btn vm-btn-sm"
+                            onClick={() => {
+                              sacredAudio.playCoinBounce(0);
+                              navigateToRealm('gieo-que', 3, false);
+                            }}
+                          >
+                            <Coins size={15} strokeWidth={1.5} aria-hidden="true" />
+                            <span>Gieo Xu 3D</span>
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  </aside>
+                    </aside>
 
-                  <div className="vm-card">
-                    <BaziLiuyaoPanel
-                      bazi={bundle.bazi}
-                      liuyao={bundle.liuyao}
-                      castMode={customCoinLines ? 'coin-cast' : 'mai-hoa'}
+                    <SacPhongScrollReader
+                      profile={profile}
+                      bundle={bundle}
+                      rectification={rectificationVm}
+                      selectedBranch={selectedBranch}
+                      onSelectBranch={handleSelectBranchSpatial}
+                      onOpenClassicGrid={handleOpenClassicGridSection}
                       showScholarlyXRay={showScholarlyXRay}
-                      defaultLiuyaoOpen={activeRealm === 'gieo-que'}
-                      hasBirthDate={hasBirthProfile}
-                      onOpenCalibration={() => navigateToRealm('thien-thoi', 1, true)}
-                      onCastMaiHoa={() => {
-                        setCustomCoinLines(null);
-                        setInquiryNowMs(Date.now());
-                        setPulseTrigger((c) => c + 1);
-                      }}
-                      onCastThreeCoins={() => {
-                        setActiveRealm('gieo-que');
-                        handleCastThreeCoins();
-                      }}
+                      onOpenXRay={() => setXRayOpen(true)}
+                      onOpenExportPoster={() => setIsPosterModalOpen(true)}
+                      onCopyTextDossier={handleCopyTextDossier}
+                      copiedToast={copiedDossierToast}
+                      scrollTheme={theme}
+                      onChangeScrollTheme={setTheme}
                     />
                   </div>
-                </div>
+                ) : (
+                  <div className="vm-card">
+                    {bundleError && !bundleLoading ? (
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
+                        <span>{bundleError}</span>
+                        <button type="button" className="vm-btn vm-btn-sm" onClick={() => setRetrySeed((n) => n + 1)}>
+                          Thử lại
+                        </button>
+                      </div>
+                    ) : (
+                      <span>Đang lập lá số và đối chiếu cổ thư trên máy chủ...</span>
+                    )}
+                  </div>
+                )
+              )}
+
+              {/* REALM V: Bia Đá Tứ Trụ 3D & Gieo 3 Đồng Xu Cảnh Hưng 3D */}
+              {(activeRealm === 'bat-tu' || activeRealm === 'gieo-que') && (
+                bundle ? (
+                  <div className="vm-tuvi-spatial-split">
+                    <aside
+                      className="vm-3d-viewport-anchor"
+                      aria-label="Khung tương tác Bia Đá Tứ Trụ và Đồng Xu Cảnh Hưng 3D"
+                    >
+                      <div className="vm-card vm-dock-card">
+                        <div className="vm-dock-header-row">
+                          <span className="vm-section-index">
+                            {activeRealm === 'gieo-que'
+                              ? '3 ĐỒNG XU CẢNH HƯNG THÔNG BẢO 3D'
+                              : '4 BIA ĐÁ THANH HÓA TỨ TRỤ 3D'}
+                          </span>
+                        </div>
+
+                        <div className="vm-dock-action-grid">
+                          <button
+                            type="button"
+                            className={`vm-btn vm-btn-sm ${activeRealm === 'gieo-que' ? 'vm-btn-primary' : ''}`}
+                            onClick={() => {
+                              setActiveRealm('gieo-que');
+                              sacredAudio.playCoinBounce(1);
+                              handleCastThreeCoins();
+                            }}
+                          >
+                            <Coins size={15} strokeWidth={1.5} aria-hidden="true" />
+                            <span>Tung 3 Xu Cảnh Hưng 3D</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            className={`vm-btn vm-btn-sm ${activeRealm === 'bat-tu' ? 'vm-btn-ink' : ''}`}
+                            onClick={() => {
+                              sacredAudio.playWoodblockTap();
+                              setActiveRealm('bat-tu');
+                            }}
+                          >
+                            <Columns3 size={15} strokeWidth={1.5} aria-hidden="true" />
+                            <span>Ngắm 4 Bia Đá Tứ Trụ</span>
+                          </button>
+
+                          {hasBirthProfile && (
+                            <button
+                              type="button"
+                              className="vm-btn vm-btn-sm vm-dock-span-full"
+                              onClick={() => {
+                                sacredAudio.playWoodblockTap();
+                                navigateToRealm('tu-vi', 3, false);
+                              }}
+                            >
+                              <ArrowLeft size={15} strokeWidth={1.5} aria-hidden="true" />
+                              <span>Về Sắc Phong Tử Vi</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </aside>
+
+                    <div className="vm-card">
+                      <BaziLiuyaoPanel
+                        bazi={bundle.bazi}
+                        liuyao={bundle.liuyao}
+                        castMode={customCoinLines ? 'coin-cast' : 'mai-hoa'}
+                        showScholarlyXRay={showScholarlyXRay}
+                        defaultLiuyaoOpen={activeRealm === 'gieo-que'}
+                        hasBirthDate={hasBirthProfile}
+                        onOpenCalibration={() => navigateToRealm('thien-thoi', 1, true)}
+                        onCastMaiHoa={() => {
+                          setCustomCoinLines(null);
+                          setInquiryNowMs(Date.now());
+                          setPulseTrigger((c) => c + 1);
+                        }}
+                        onCastThreeCoins={() => {
+                          setActiveRealm('gieo-que');
+                          handleCastThreeCoins();
+                        }}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="vm-card">
+                    {bundleError && !bundleLoading ? (
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
+                        <span>{bundleError}</span>
+                        <button type="button" className="vm-btn vm-btn-sm" onClick={() => setRetrySeed((n) => n + 1)}>
+                          Thử lại
+                        </button>
+                      </div>
+                    ) : (
+                      <span>Đang tải dữ liệu Bát Tự &amp; Chu Dịch...</span>
+                    )}
+                  </div>
+                )
               )}
             </m.div>
           </AnimatePresence>
 
           {/* Signature Traditional 2D Charts Workspace (12-Palace 4x4 Grid, Topographic Ring & Bát Tự) */}
-          {(activeRealm === 'tu-vi' ||
-            (activeRealm === 'thien-thoi' && isCalibrationOpen && showChartPreviewInStep1)) && (
+          {bundle &&
+            (activeRealm === 'tu-vi' ||
+              (activeRealm === 'thien-thoi' && isCalibrationOpen && showChartPreviewInStep1)) && (
             <section
               className="vm-card"
               style={{ marginTop: '1.5rem' }}
@@ -1197,8 +1336,9 @@ function AppShell() {
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
               <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
-                {bundle.totalKbRulesLoaded} quy tắc cổ thư · {bundle.totalQuestionsLoaded} câu hỏi
-                tìm giờ sinh
+                {bundle
+                  ? `${bundle.totalKbRulesLoaded} quy tắc cổ thư · ${bundle.totalQuestionsLoaded} câu hỏi tìm giờ sinh`
+                  : 'Hệ thống tính toán bảo mật trên máy chủ'}
               </span>
               <button
                 type="button"
@@ -1235,7 +1375,7 @@ function AppShell() {
       </div>
 
       {/* Modals & Drawers */}
-      {isPosterModalOpen && (
+      {isPosterModalOpen && bundle && (
         <Suspense fallback={null}>
           <RetinaPosterModal
             isOpen={isPosterModalOpen}
@@ -1253,12 +1393,14 @@ function AppShell() {
         onClose={() => setIsDonateModalOpen(false)}
       />
 
-      <ScholarlyXRayDrawer
-        open={xRayOpen}
-        onClose={() => setXRayOpen(false)}
-        bundle={bundle}
-        rectification={rectificationVm}
-      />
+      {bundle && (
+        <ScholarlyXRayDrawer
+          open={xRayOpen}
+          onClose={() => setXRayOpen(false)}
+          bundle={bundle}
+          rectification={rectificationVm}
+        />
+      )}
 
       {isSavedModalOpen && (
         <Suspense fallback={null}>

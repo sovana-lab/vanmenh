@@ -1,277 +1,58 @@
 import {
   BRANCHES_VI,
   STEMS_VI,
-  canonicalJson,
-  convertLunarToSolar,
   floorMod,
-  getCivilMonthDays,
-  getLunarYearLeapInfo,
-  isValidCivilDate,
   normalizeBirthTemporal,
   sha256Canonical,
-  type CalendarMode,
-  type LeapMonthPolicy,
-  type LunarDateResult,
-  type NormalizeBirthInput,
   type NormalizedBirthTemporal,
 } from '@sovana/geo-time';
-import { preloadGeoTimeData } from '@sovana/geo-time/data';
 import {
   castDivinationAtInstant,
   compileChartIR,
+  type BaziChartIR,
   type BaziPillarDetailIR,
   type ChartIR,
   type LiuyaoChartIR,
-  type LiuyaoLineValue,
   type ZiweiChartIR,
   type ZiweiLuuNienSihuaIR,
   type ZiweiNguyetHanEntryIR,
   type ZiweiThaiTueTuLinhIR,
 } from '@sovana/kernel';
-import { preloadKernelData } from '@sovana/kernel/data';
 import {
-  PUBLIC_RECTIFICATION_QUESTIONS,
-  answerQuestion,
-  computeCertaintyPriorWeights,
   computeInvariantIntersection,
-  createInitialRectificationState,
-  createRectificationSessionFromCharts,
   evaluateRulesDAG,
-  loadSampleRules,
-  selectNextQuestion,
-  type BirthTimeCertaintyMode,
+  type ParaconsistentConflict,
   type ProvenanceNode,
-  type RectificationQuestion,
-  type RectificationSession,
   type RectificationState,
-  type RuleIR,
   type SolverReportIR,
 } from '@sovana/solver';
-import { preloadSolverData } from '@sovana/solver/data';
 import type { VanmenhRuleIR } from '@vanmenh/kb';
+import { getKbRuleMap, getKbRules, getRectificationQuestions } from './data.js';
 import {
-  BRANCH_ELEMENTS,
-  SHICHEN_TIME_RANGES,
-  STEM_ELEMENTS,
-  getStarElement,
-} from './starMetadata';
-import type { BirthProfileState } from './urlState';
-import type {
-  FiveElementVi,
-  WebBaziPillarViewModel,
-  WebBaziViewModel,
-  WebCandidatePosterior,
-  WebDomainSection,
-  WebFullBundle,
-  WebLiuyaoViewModel,
-  WebPalaceViewModel,
-  WebProvenanceChip,
-  WebRectificationViewModel,
-  WebStarViewModel,
-  WebZiweiSheetViewModel,
-} from '../types/viewModels';
+  adjustTemporalToTargetShichen,
+  applyServerRectificationAnswers,
+  compile12CandidateChartsServer,
+  initServerRectificationSession,
+  makeBaseNormalizeInput,
+} from './rectification.js';
+import { BRANCH_ELEMENTS, STEM_ELEMENTS, getStarElement, type FiveElementVi } from './starMetadata.js';
+import type { ValidatedBirthInput, ValidatedChartBundleRequest } from './validation.js';
 
-let sovanaPreloadPromise: Promise<void> | null = null;
-let cachedKbRules: RuleIR[] | null = null;
-let cachedKbRuleMap: Map<string, VanmenhRuleIR> | null = null;
-let kbPreloadPromise: Promise<RuleIR[]> | null = null;
-let cachedRectBank: RectificationQuestion[] | null = null;
-let rectBankPreloadPromise: Promise<RectificationQuestion[]> | null = null;
-
-export async function ensureSovanaBrowserData(): Promise<void> {
-  if (!sovanaPreloadPromise) {
-    sovanaPreloadPromise = Promise.all([
-      preloadGeoTimeData(),
-      preloadKernelData(),
-      preloadSolverData(),
-    ])
-      .then(() => undefined)
-      .catch((err) => {
-        sovanaPreloadPromise = null;
-        throw err;
-      });
-  }
-  return sovanaPreloadPromise;
+function sanitizeRuleId(rawId: string): string {
+  return rawId.replace(/\bVM-/g, 'KBR-');
 }
 
-function extractRectQuestions(mod: Record<string, unknown>): RectificationQuestion[] | null {
-  for (const key of ['RECTIFICATION_QUESTIONS', 'QUESTION_BANK', 'questionBank', 'default']) {
-    const val = mod[key];
-    if (Array.isArray(val) && val.length > 0) {
-      return val as RectificationQuestion[];
-    }
-    if (val && typeof val === 'object' && Array.isArray((val as { questions?: unknown }).questions)) {
-      return (val as { questions: RectificationQuestion[] }).questions;
-    }
-  }
-  return null;
+function sanitizeText(text: string): string {
+  return text.replace(/\bVM-/g, 'KBR-');
 }
 
-export async function preloadVanmenhKb(): Promise<RuleIR[]> {
-  if (cachedKbRules) return cachedKbRules;
-  if (!kbPreloadPromise) {
-    kbPreloadPromise = import('@vanmenh/kb/lazy')
-      .then(async (mod) => {
-        const rules = await mod.loadVanmenhRulesLazy();
-        cachedKbRules = rules as unknown as RuleIR[];
-        cachedKbRuleMap = new Map(rules.map((r) => [r.id, r]));
-        return cachedKbRules;
-      })
-      .catch((err) => {
-        kbPreloadPromise = null;
-        throw err;
-      });
-  }
-  return kbPreloadPromise;
-}
-
-export async function preloadRectificationBank(): Promise<RectificationQuestion[]> {
-  if (cachedRectBank) return cachedRectBank;
-  if (!rectBankPreloadPromise) {
-    rectBankPreloadPromise = import('@vanmenh/rectification-bank')
-      .then((mod) => {
-        const extracted = extractRectQuestions(mod as unknown as Record<string, unknown>);
-        cachedRectBank = extracted ?? [...PUBLIC_RECTIFICATION_QUESTIONS];
-        return cachedRectBank;
-      })
-      .catch((err) => {
-        rectBankPreloadPromise = null;
-        throw err;
-      });
-  }
-  return rectBankPreloadPromise;
-}
-
-function resolveProprietaryRules(): RuleIR[] {
-  return cachedKbRules ?? loadSampleRules();
-}
-
-export function resolveRectificationBank(): RectificationQuestion[] {
-  return cachedRectBank ?? [...PUBLIC_RECTIFICATION_QUESTIONS];
-}
-
-function makeBaseInput(profile: BirthProfileState): NormalizeBirthInput {
-  const loc = profile.birthLocation.trim() || 'Hà Nội';
-  const dest = profile.currentLocation.trim();
-  return {
-    year: profile.year,
-    month: profile.month,
-    day: profile.day,
-    hour: profile.hour,
-    minute: profile.minute,
-    second: 0,
-    location: loc,
-    calendarMode: profile.calendarMode,
-    leapMonthPolicy: profile.leapMonthPolicy,
-    lateZiPolicy: profile.lateZiPolicy,
-    ...(dest ? { migrationDestination: dest } : {}),
-  };
-}
-
-function adjustTemporalToTargetShichen(
-  baseInput: NormalizeBirthInput,
-  baseTemporal: NormalizedBirthTemporal,
-  targetBranch: number,
-): NormalizedBirthTemporal {
-  if (baseTemporal.trueSolarTime.shichenBranch === targetBranch) {
-    return baseTemporal;
-  }
-  // Compute wall-clock hour/minute on the same civil day whose True Solar Time lands inside targetBranch
-  const targetSolarMinutes = targetBranch === 0 ? 40 : targetBranch * 120;
-  const corrMinutes = Math.round(baseTemporal.trueSolarTime.totalCorrectionMs / 60_000);
-  const wallTotalMin = floorMod(targetSolarMinutes - corrMinutes, 1440);
-  const nextHour = Math.floor(wallTotalMin / 60);
-  const nextMinute = wallTotalMin % 60;
-
-  try {
-    return normalizeBirthTemporal({
-      ...baseInput,
-      hour: nextHour,
-      minute: nextMinute,
-    });
-  } catch {
-    return baseTemporal;
-  }
-}
-
-export function normalizeTemporalSafe(profile: BirthProfileState): NormalizedBirthTemporal {
-  const baseInput = makeBaseInput(profile);
-  try {
-    return normalizeBirthTemporal(baseInput);
-  } catch {
-    return normalizeBirthTemporal({
-      ...baseInput,
-      location: 'Hà Nội',
-      migrationDestination: undefined,
-    });
-  }
-}
-
-export function convertSolarCivilToLunar(
-  year: number,
-  month: number,
-  day: number,
-  calendarMode: CalendarMode,
-  location: string,
-  leapMonthPolicy: LeapMonthPolicy = 'keep',
-): LunarDateResult {
-  const loc = location.trim() || 'Hà Nội';
-  try {
-    return normalizeBirthTemporal({
-      year,
-      month,
-      day,
-      hour: 12,
-      minute: 0,
-      second: 0,
-      location: loc,
-      calendarMode,
-      leapMonthPolicy,
-    }).lunarActive;
-  } catch {
-    return normalizeBirthTemporal({
-      year,
-      month,
-      day,
-      hour: 12,
-      minute: 0,
-      second: 0,
-      location: 'Hà Nội',
-      calendarMode,
-      leapMonthPolicy,
-    }).lunarActive;
-  }
-}
-
-export { convertLunarToSolar, getCivilMonthDays, getLunarYearLeapInfo, isValidCivilDate };
-
-export function compile12CandidateCharts(profile: BirthProfileState): ChartIR[] {
-  const baseInput = makeBaseInput(profile);
-  const baseTemporal = normalizeTemporalSafe(profile);
-  const charts: ChartIR[] = [];
-  for (let branch = 0; branch < 12; branch++) {
-    const candTemporal = adjustTemporalToTargetShichen(baseInput, baseTemporal, branch);
-    charts.push(
-      compileChartIR({
-        temporal: candTemporal,
-        gender: profile.gender,
-        targetYear: profile.targetYear,
-      }),
-    );
-  }
-  return charts;
-}
-
-function mapZiweiSheet(
-  primary: ZiweiChartIR,
-  alt: ZiweiChartIR,
-): WebZiweiSheetViewModel {
-  const palacesByBranch: WebPalaceViewModel[] = primary.palaces.map((p, bIdx) => {
+function mapZiweiSheet(primary: ZiweiChartIR, alt: ZiweiChartIR) {
+  const palacesByBranch = primary.palaces.map((p, bIdx) => {
     const altPalace = alt.palaces[bIdx]!;
     const altMajorMap = new Map(altPalace.majorStars.map((s) => [s.name, s]));
     const altMinorMap = new Map(altPalace.minorStars.map((s) => [s.name, s]));
 
-    const majorStars: WebStarViewModel[] = p.majorStars.map((s) => {
+    const majorStars = p.majorStars.map((s) => {
       const altStar = altMajorMap.get(s.name);
       const isForked = Boolean(
         altStar &&
@@ -289,7 +70,7 @@ function mapZiweiSheet(
       };
     });
 
-    const minorStars: WebStarViewModel[] = p.minorStars
+    const minorStars = p.minorStars
       .filter((s) => s.category !== 'ring')
       .map((s) => {
         const altStar = altMinorMap.get(s.name);
@@ -307,7 +88,7 @@ function mapZiweiSheet(
 
     const oppAltPalace = alt.palaces[(bIdx + 6) % 12]!;
     const oppAltMajorMap = new Map(oppAltPalace.majorStars.map((s) => [s.name, s]));
-    const borrowedMajorStars: WebStarViewModel[] = p.borrowedMajorStars.map((s) => {
+    const borrowedMajorStars = p.borrowedMajorStars.map((s) => {
       const altStar = oppAltMajorMap.get(s.name);
       const isForked = Boolean(
         altStar &&
@@ -382,7 +163,7 @@ function mapZiweiSheet(
   };
 }
 
-function mapBaziPillar(roleVi: string, detail: BaziPillarDetailIR): WebBaziPillarViewModel {
+function mapBaziPillar(roleVi: string, detail: BaziPillarDetailIR) {
   return {
     roleVi,
     stemVi: detail.pillar.stemVi,
@@ -391,6 +172,7 @@ function mapBaziPillar(roleVi: string, detail: BaziPillarDetailIR): WebBaziPilla
     branchElement: (BRANCH_ELEMENTS[detail.pillar.branchIndex] ?? 'Thổ') as FiveElementVi,
     tenGodStemVi: detail.stemTenGod,
     napAmVi: detail.napAmVi,
+    trangSinhVi: detail.trangSinhVi,
     tuanKhongVi: detail.tuanKhongVi.join('·'),
     hiddenStems: detail.hiddenStems.map((hs) => ({
       stemVi: hs.stemVi,
@@ -401,8 +183,7 @@ function mapBaziPillar(roleVi: string, detail: BaziPillarDetailIR): WebBaziPilla
   };
 }
 
-function mapBaziViewModel(chart: ChartIR): WebBaziViewModel {
-  const b = chart.bazi;
+function mapBaziViewModel(b: BaziChartIR) {
   const strengthLabelVi =
     b.strengthClass === 'THAN_VUONG'
       ? 'Thân Vượng'
@@ -426,16 +207,25 @@ function mapBaziViewModel(chart: ChartIR): WebBaziViewModel {
     dieuHauGodsVi: b.dieuHau.primaryGodStemsVi,
     climateAuditNoteVi: b.climateAuditNote,
     daiVanStartAge: b.daiVanStartAgeYears,
+    daiVanStartDetail: b.daiVanStartDetail,
+    phuUcDungThan: b.phuUcDungThan,
+    taiYuan: b.taiYuan,
+    mingGong: b.mingGong,
+    thanSat: b.thanSat,
     daiVanList: b.daiVan.map((dv) => ({
       startAge: dv.startAge,
       endAge: dv.endAge,
+      startYear: dv.startYear,
+      endYear: dv.endYear,
       labelVi: dv.pillar.labelVi,
       tenGodVi: dv.stemTenGod,
+      napAmVi: dv.napAmVi,
+      tuanKhongVi: dv.tuanKhongVi.join('·'),
     })),
   };
 }
 
-function mapLiuyaoViewModel(liuyao: LiuyaoChartIR, inquiryTimeLabelVi: string): WebLiuyaoViewModel {
+function mapLiuyaoViewModel(liuyao: LiuyaoChartIR, inquiryTimeLabelVi: string) {
   const phucByLine = new Map(
     liuyao.phucThan.map((pt) => [
       pt.lineNumber,
@@ -465,17 +255,38 @@ function mapLiuyaoViewModel(liuyao: LiuyaoChartIR, inquiryTimeLabelVi: string): 
       elementVi: (ln.elementVi as FiveElementVi) || 'Thổ',
       relativeVi: ln.relativeVi,
       sixBeastVi: ln.beastVi,
-      transformedRelativeVi: ln.transformedRelativeVi ?? undefined,
-      transformedBranchVi: ln.transformedBranchVi ?? undefined,
+      ...(ln.transformedRelativeVi ? { transformedRelativeVi: ln.transformedRelativeVi } : {}),
+      ...(ln.transformedBranchVi ? { transformedBranchVi: ln.transformedBranchVi } : {}),
       phucThanVi: phucByLine.get(ln.lineNumber) ?? null,
     })),
   };
 }
 
+interface SanitizedChip {
+  nodeId: string;
+  domain?: string | undefined;
+  badgeText: string;
+  silo: string;
+  stratum: number;
+  polarity: 'CAT' | 'HUNG' | 'TRUNG';
+  claimVi: string;
+  actionableAdviceVi?: string | undefined;
+  classicalSource: string;
+  premisesSummaryVi: string;
+  isConflictMember?: boolean | undefined;
+  hanziOriginal?: string | undefined;
+  hanViet?: string | undefined;
+  literalMeaningVi?: string | undefined;
+  rarityPct?: number | undefined;
+  frequencyBps?: number | undefined;
+  classicalStatus?: 'verified' | 'unreachable' | 'disputed' | undefined;
+}
+
 function nodeToProvenanceChip(
   node: ProvenanceNode,
   conflictNodeSet: Set<string>,
-): WebProvenanceChip {
+  kbRuleMap: Map<string, VanmenhRuleIR>,
+): SanitizedChip {
   const siloLabel =
     node.silo === 'nam-phai'
       ? 'Nam Phái'
@@ -487,24 +298,28 @@ function nodeToProvenanceChip(
             ? 'Lục Hào'
             : 'Giao thoa Tử Vi × Bát Tự';
 
-  const kbRule = cachedKbRuleMap?.get(node.nodeId);
-  const shortFact = node.matchedFacts[0] ?? `Mã ${node.nodeId}`;
+  const kbRule = kbRuleMap.get(node.nodeId);
+  const safeNodeId = sanitizeRuleId(node.nodeId);
+  const safeParents = node.parentNodeIds.map(sanitizeRuleId);
+  const safeFacts = node.matchedFacts.map(sanitizeText);
+  const shortFact = safeFacts[0] ?? `Mã ${safeNodeId}`;
+
   return {
-    nodeId: node.nodeId,
+    nodeId: safeNodeId,
     domain: node.domain,
-    badgeText: `${siloLabel} · ${shortFact} · ${node.classicalSource}`,
+    badgeText: `${siloLabel} · ${shortFact} · ${sanitizeText(node.classicalSource)}`,
     silo: node.silo,
     stratum: node.stratum,
     polarity: node.polarity,
-    claimVi: node.claimVi,
-    actionableAdviceVi: node.actionableAdviceVi ?? undefined,
-    classicalSource: node.classicalSource,
+    claimVi: sanitizeText(node.claimVi),
+    ...(node.actionableAdviceVi ? { actionableAdviceVi: sanitizeText(node.actionableAdviceVi) } : {}),
+    classicalSource: sanitizeText(node.classicalSource),
     premisesSummaryVi:
-      node.matchedFacts.length > 0
-        ? node.matchedFacts.join(' ∧ ')
-        : node.parentNodeIds.length > 0
-          ? `Suy dẫn từ nút [${node.parentNodeIds.join(', ')}]`
-          : `Khớp tiên đề ${node.nodeId}`,
+      safeFacts.length > 0
+        ? safeFacts.join(' ∧ ')
+        : safeParents.length > 0
+          ? `Suy dẫn từ nút [${safeParents.join(', ')}]`
+          : `Khớp tiên đề ${safeNodeId}`,
     isConflictMember: conflictNodeSet.has(node.nodeId),
     ...(kbRule?.hanziOriginal ? { hanziOriginal: kbRule.hanziOriginal } : {}),
     ...(kbRule?.hanViet ? { hanViet: kbRule.hanViet } : {}),
@@ -515,30 +330,45 @@ function nodeToProvenanceChip(
   };
 }
 
+function sanitizeConflicts(conflicts: readonly ParaconsistentConflict[]): ParaconsistentConflict[] {
+  return conflicts.map((cf) => ({
+    ...cf,
+    positiveNodeIds: cf.positiveNodeIds.map(sanitizeRuleId),
+    negativeNodeIds: cf.negativeNodeIds.map(sanitizeRuleId),
+    resolutionHintVi: sanitizeText(cf.resolutionHintVi),
+  }));
+}
+
 function buildDomainSections(
-  profile: BirthProfileState,
+  input: ValidatedBirthInput,
   chart: ChartIR,
-  activeSheet: WebZiweiSheetViewModel,
-  bazi: WebBaziViewModel,
-  liuyao: WebLiuyaoViewModel,
+  activeSheet: ReturnType<typeof mapZiweiSheet>,
+  bazi: ReturnType<typeof mapBaziViewModel>,
+  liuyao: ReturnType<typeof mapLiuyaoViewModel>,
   report: SolverReportIR,
+  kbRuleMap: Map<string, VanmenhRuleIR>,
   isInvariantIntersection = false,
-): { sections: WebDomainSection[]; allChips: WebProvenanceChip[] } {
+) {
   const conflictNodeSet = new Set<string>();
   for (const cf of report.conflicts) {
     for (const id of cf.positiveNodeIds) conflictNodeSet.add(id);
     for (const id of cf.negativeNodeIds) conflictNodeSet.add(id);
   }
 
-  const mappedChips = report.nodes.map((n) => nodeToProvenanceChip(n, conflictNodeSet));
+  const mappedChips = report.nodes.map((n) => nodeToProvenanceChip(n, conflictNodeSet, kbRuleMap));
+  const sanitizedConflicts = sanitizeConflicts(report.conflicts);
 
   const byDomain = (domains: string[]) =>
     report.nodes
-      .filter((n) => domains.includes(n.domain))
-      .map((n) => nodeToProvenanceChip(n, conflictNodeSet));
+      .filter(
+        (n) =>
+          domains.includes(n.domain) &&
+          !(input.activeSilo === 'nam-phai' && n.silo === 'toan-thu'),
+      )
+      .map((n) => nodeToProvenanceChip(n, conflictNodeSet, kbRuleMap));
 
   const conflictsByDomain = (domains: string[]) =>
-    report.conflicts.filter((c) => domains.includes(c.domain));
+    sanitizedConflicts.filter((c) => domains.includes(c.domain));
 
   const menhPalace = activeSheet.palacesByBranch[activeSheet.menhBranch]!;
   const quanPalace = activeSheet.palacesByBranch[(activeSheet.menhBranch + 4) % 12]!;
@@ -557,7 +387,6 @@ function buildDomainSections(
       ? menhPalace.majorStars.map((s) => `${s.name}${s.brightness ? ` (${s.brightness})` : ''}`).join(', ')
       : `Vô Chính Diệu (mượn đối cung ${diPalace.branchVi}: ${borrowedDesc || '—'}${tamKhongDesc})`;
 
-  // Guaranteed deterministic baseline chip helper so every domain section is rich even on rare star placements
   const makeBaselineChip = (
     nodeId: string,
     badgeText: string,
@@ -566,7 +395,7 @@ function buildDomainSections(
     adviceVi: string,
     source: string,
     premise: string,
-  ): WebProvenanceChip => ({
+  ): SanitizedChip => ({
     nodeId,
     badgeText,
     silo,
@@ -584,7 +413,7 @@ function buildDomainSections(
     claimVi: string,
     adviceVi: string,
     premise: string,
-  ): WebProvenanceChip =>
+  ): SanitizedChip =>
     makeBaselineChip(
       nodeId,
       `${titleVi} · Phụ thuộc giờ sinh chính xác`,
@@ -738,7 +567,7 @@ function buildDomainSections(
       `Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElement}) đạt tỷ trọng nâng đỡ ${(bazi.dayMasterScoreBps / 100).toFixed(1)}% (${bazi.strengthLabelVi}). Theo phép Điều Hậu: ${bazi.dieuHauSummaryVi}`,
       `${bazi.climateAuditNoteVi || 'Điều tiết nhịp sinh hoạt, giấc ngủ và môi trường làm việc hài hòa với khí hậu thực địa.'}`,
       'Cùng Thông Bảo Giám & Uyên Hải Tử Bình',
-      `dayMaster=${bazi.dayMasterStemVi} ∧ scoreBps=${bazi.dayMasterScoreBps} ∧ month=${bazi.pillars[1].branchVi}`,
+      `dayMaster=${bazi.dayMasterStemVi} ∧ scoreBps=${bazi.dayMasterScoreBps} ∧ month=${bazi.pillars[1]!.branchVi}`,
     ),
     ...byDomain(['tat_ach']),
   ];
@@ -750,7 +579,7 @@ function buildDomainSections(
           'CORE-GEO-VINCENTY',
           `Đi xa lập nghiệp · ${(mig.distanceMeters / 1000).toFixed(0)} km · Hướng Cung ${mig.palaceBranchVi}`,
           'cross',
-          `Việc chuyển từ ${chart.temporal.location.canonicalName} đến ${profile.currentLocation} (khoảng ${(mig.distanceMeters / 1000).toFixed(0)} km) giúp kích hoạt thêm năng lượng của Cung ${activeSheet.palacesByBranch[mig.palaceBranch]?.palaceName} (${mig.palaceBranchVi}).`,
+          `Việc chuyển từ ${chart.temporal.location.canonicalName} đến ${input.currentLocation} (khoảng ${(mig.distanceMeters / 1000).toFixed(0)} km) giúp kích hoạt thêm năng lượng của Cung ${activeSheet.palacesByBranch[mig.palaceBranch]?.palaceName} (${mig.palaceBranchVi}).`,
           'Tận dụng mạng lưới giao thương và môi trường mở tại nơi ở mới để mở rộng cơ hội phát triển.',
           'Tử Vi Đẩu Số · Cung Thiên Di & Hướng Di Chuyển',
           `distance=${Math.round(mig.distanceMeters)}m ∧ azimuth=${mig.forwardAzimuthDeg.toFixed(2)}° -> branch=${mig.palaceBranchVi}`,
@@ -766,22 +595,22 @@ function buildDomainSections(
         );
   const sec6Items = [migChip, ...byDomain(['thien_di'])];
 
-  const activeZion = profile.activeSilo === 'nam-phai' ? chart.ziweiNamPhai : chart.ziweiToanThu;
+  const activeZion = input.activeSilo === 'nam-phai' ? chart.ziweiNamPhai : chart.ziweiToanThu;
   const ln = activeZion.luuNien;
-  const luuNienBranch = ln ? ln.luuNienPalaceBranch : floorMod(profile.targetYear - 4, 12);
+  const luuNienBranch = ln ? ln.luuNienPalaceBranch : floorMod(input.targetYear - 4, 12);
   const luuNienPalace = activeSheet.palacesByBranch[luuNienBranch]!;
   const daiHanBranch = ln?.activeDaiHanPalaceBranch ?? activeSheet.menhBranch;
   const daiHanPalace = activeSheet.palacesByBranch[daiHanBranch]!;
 
-  const sec7Items: WebProvenanceChip[] = [
+  const sec7Items: SanitizedChip[] = [
     makeBaselineChip(
-      `CORE-LUUNIEN-${profile.targetYear}`,
-      `Lưu Niên ${profile.targetYear} · Cung ${luuNienPalace.palaceName} (${luuNienPalace.branchVi}) · ĐH ${daiHanPalace.daiHanStartAge}–${daiHanPalace.daiHanEndAge}`,
+      `CORE-LUUNIEN-${input.targetYear}`,
+      `Lưu Niên ${input.targetYear} · Cung ${luuNienPalace.palaceName} (${luuNienPalace.branchVi}) · ĐH ${daiHanPalace.daiHanStartAge}–${daiHanPalace.daiHanEndAge}`,
       activeSheet.silo,
-      `Trong năm ${profile.targetYear} (${ln?.nominalAge ?? profile.targetYear - profile.year + 1} tuổi Âm), Lưu Niên Thái Tuế nhập cung ${luuNienPalace.palaceName} (${luuNienPalace.stemVi} ${luuNienPalace.branchVi}), giao hội cùng Đại Hạn hiện hành tại cung ${daiHanPalace.palaceName} (${daiHanPalace.daiHanStartAge}–${daiHanPalace.daiHanEndAge} tuổi). Trọng tâm năm xoay quanh trục ${luuNienPalace.palaceName} và tam hợp chiếu.`,
-      `Chủ động rà soát kế hoạch tài chính, công việc theo nhịp Lưu Niên ${profile.targetYear}–${profile.targetYear + 1} để đón điểm rơi thuận lợi.`,
+      `Trong năm ${input.targetYear} (${ln?.nominalAge ?? input.targetYear - input.year + 1} tuổi Âm), Lưu Niên Thái Tuế nhập cung ${luuNienPalace.palaceName} (${luuNienPalace.stemVi} ${luuNienPalace.branchVi}), giao hội cùng Đại Hạn hiện hành tại cung ${daiHanPalace.palaceName} (${daiHanPalace.daiHanStartAge}–${daiHanPalace.daiHanEndAge} tuổi). Trọng tâm năm xoay quanh trục ${luuNienPalace.palaceName} và tam hợp chiếu.`,
+      `Chủ động rà soát kế hoạch tài chính, công việc theo nhịp Lưu Niên ${input.targetYear}–${input.targetYear + 1} để đón điểm rơi thuận lợi.`,
       'Tử Vi Nghiệm Lý · Lưu Niên & Đại Hạn Pháp',
-      `targetYear=${profile.targetYear} ∧ luuNienBranch=${luuNienPalace.branchVi} ∧ daiHan=${daiHanPalace.palaceName}`,
+      `targetYear=${input.targetYear} ∧ luuNienBranch=${luuNienPalace.branchVi} ∧ daiHan=${daiHanPalace.palaceName}`,
     ),
     makeBaselineChip(
       'CORE-LIUYAO-SYNC',
@@ -798,7 +627,7 @@ function buildDomainSections(
     ),
   ];
 
-  const sections: WebDomainSection[] = [
+  const sections = [
     {
       id: 'menh-cuc',
       eyebrowVi: 'CHUYÊN ĐỀ 01 · TỔNG QUAN BẢN MỆNH',
@@ -849,9 +678,9 @@ function buildDomainSections(
     },
     {
       id: 'van-han-luu-nien',
-      eyebrowVi: `CHUYÊN ĐỀ 07 · VẬN TRÌNH NĂM ${profile.targetYear}`,
-      titleVi: `Tổng Quan Vận Trình & Điểm Rơi Năm ${profile.targetYear}`,
-      leadSummaryVi: `Những điểm đáng chú ý trong năm ${profile.targetYear} và gợi ý hành động thực tế.`,
+      eyebrowVi: `CHUYÊN ĐỀ 07 · VẬN TRÌNH NĂM ${input.targetYear}`,
+      titleVi: `Tổng Quan Vận Trình & Điểm Rơi Năm ${input.targetYear}`,
+      leadSummaryVi: `Những điểm đáng chú ý trong năm ${input.targetYear} và gợi ý hành động thực tế.`,
       items: sec7Items,
       conflicts: [],
     },
@@ -864,16 +693,14 @@ function buildDomainSections(
     }
   }
 
-  return { sections, allChips };
+  return { sections, allChips, sanitizedConflicts };
 }
 
-export function computeFullWebBundle(
-  profile: BirthProfileState,
-  customCoinLines: readonly LiuyaoLineValue[] | null,
-  rectState: RectificationState | null,
-  inquiryNowMs: number = Date.now(),
-): WebFullBundle {
-  const baseInput = makeBaseInput(profile);
+export function computeServerChartBundle(
+  req: ValidatedChartBundleRequest,
+): { ok: true; bundle: Record<string, unknown> } | { ok: false; message: string } {
+  const input = req.birthInput;
+  const baseInput = makeBaseNormalizeInput(input);
   let baseTemporal: NormalizedBirthTemporal;
   try {
     baseTemporal = normalizeBirthTemporal(baseInput);
@@ -881,13 +708,27 @@ export function computeFullWebBundle(
     baseTemporal = normalizeBirthTemporal({
       ...baseInput,
       location: 'Hà Nội',
-      migrationDestination: undefined,
     });
   }
 
+  let rectState: RectificationState | null = null;
+  if (
+    input.lockedShichenBranch === null &&
+    !(input.hourCertaintyMode === 'EXACT_TIME' && input.hospitalVerifiedHour) &&
+    (req.rectAnswers.length > 0 || req.rectStatus === 'INVARIANT_INTERSECTION')
+  ) {
+    const candidateCharts = compile12CandidateChartsServer(input);
+    const { session } = initServerRectificationSession(input, candidateCharts, baseTemporal);
+    const applied = applyServerRectificationAnswers(session, req.rectAnswers);
+    if ('message' in applied) {
+      return { ok: false, message: applied.message };
+    }
+    rectState = applied.state;
+  }
+
   const effectiveBranch =
-    profile.lockedShichenBranch !== null
-      ? profile.lockedShichenBranch
+    input.lockedShichenBranch !== null
+      ? input.lockedShichenBranch
       : rectState?.status === 'LOCKED' && rectState.lockedShichenBranch !== null
         ? rectState.lockedShichenBranch
         : baseTemporal.trueSolarTime.shichenBranch;
@@ -896,27 +737,31 @@ export function computeFullWebBundle(
 
   const chart = compileChartIR({
     temporal,
-    gender: profile.gender,
-    targetYear: profile.targetYear,
+    gender: input.gender,
+    targetYear: input.targetYear,
   });
 
-  const inquiryLoc = profile.currentLocation.trim() || profile.birthLocation.trim() || 'Hà Nội';
+  const inquiryLoc = input.currentLocation.trim() || input.birthLocation.trim() || 'Hà Nội';
   const inquiry = castDivinationAtInstant({
-    nowMs: inquiryNowMs,
+    nowMs: req.inquiryNowMs,
     location: inquiryLoc,
-    ...(customCoinLines ? { lines: customCoinLines } : {}),
+    ...(req.customCoinLines ? { lines: req.customCoinLines } : {}),
   });
   const liuyaoIr: LiuyaoChartIR = inquiry.liuyao;
   const evalChart: ChartIR = { ...chart, liuyao: liuyaoIr };
 
-  const rules = resolveProprietaryRules();
-  const questionBank = resolveRectificationBank();
+  const rules = getKbRules();
+  const kbRuleMap = getKbRuleMap();
+  const questionBank = getRectificationQuestions();
 
   let solverReport = evaluateRulesDAG(evalChart, rules, {
-    careerCategory: profile.careerCategory,
+    careerCategory: input.careerCategory,
   });
 
-  // If Invariant Intersection mode is active, filter DAG nodes to the invariant intersection across surviving candidates
+  const isInvariantIntersection =
+    rectState?.status === 'INVARIANT_INTERSECTION' ||
+    (req.rectStatus === 'INVARIANT_INTERSECTION' && rectState !== null);
+
   if (rectState && rectState.status === 'INVARIANT_INTERSECTION') {
     const surviving = rectState.candidates.filter((c) => c.probMicro >= 50_000);
     if (surviving.length >= 2) {
@@ -924,8 +769,8 @@ export function computeFullWebBundle(
         const candTemp = adjustTemporalToTargetShichen(baseInput, baseTemporal, cand.shichenBranch);
         const candChart = compileChartIR({
           temporal: candTemp,
-          gender: profile.gender,
-          targetYear: profile.targetYear,
+          gender: input.gender,
+          targetYear: input.targetYear,
         });
         return {
           shichenBranch: cand.shichenBranch,
@@ -933,7 +778,7 @@ export function computeFullWebBundle(
           report: evaluateRulesDAG(
             { ...candChart, liuyao: liuyaoIr },
             rules,
-            { careerCategory: profile.careerCategory },
+            { careerCategory: input.careerCategory },
           ),
         };
       });
@@ -947,212 +792,47 @@ export function computeFullWebBundle(
 
   const namPhaiSheet = mapZiweiSheet(chart.ziweiNamPhai, chart.ziweiToanThu);
   const toanThuSheet = mapZiweiSheet(chart.ziweiToanThu, chart.ziweiNamPhai);
-  const activeSheet = profile.activeSilo === 'nam-phai' ? namPhaiSheet : toanThuSheet;
-  const baziVm = mapBaziViewModel(chart);
+  const activeSheet = input.activeSilo === 'nam-phai' ? namPhaiSheet : toanThuSheet;
+  const baziVm = mapBaziViewModel(chart.bazi);
   const liuyaoVm = mapLiuyaoViewModel(liuyaoIr, inquiry.inquiryTimeLabelVi);
 
-  const { sections, allChips } = buildDomainSections(
-    profile,
+  const { sections, allChips, sanitizedConflicts } = buildDomainSections(
+    input,
     chart,
     activeSheet,
     baziVm,
     liuyaoVm,
     solverReport,
-    rectState?.status === 'INVARIANT_INTERSECTION',
+    kbRuleMap,
+    isInvariantIntersection,
   );
 
-  const rawCanonicalChartJson = canonicalJson(chart);
   const chartSha256 = sha256Canonical(chart);
   const solverSha256 = sha256Canonical(solverReport);
 
   return {
-    temporal,
-    effectiveShichenBranch: effectiveBranch,
-    activeSheet,
-    namPhaiSheet,
-    toanThuSheet,
-    consensusMode: chart.empiricalForks.consensusMode,
-    hasSihuaFork: chart.empiricalForks.hasSihuaFork,
-    forkedStars: chart.empiricalForks.forkedStars.map(
-      (f) => `${f.starName} (NP: ${f.namPhaiSihua ?? '—'} / TT: ${f.toanThuSihua ?? '—'})`,
-    ),
-    bazi: baziVm,
-    liuyao: liuyaoVm,
-    domainSections: sections,
-    allProvenanceChips: allChips,
-    conflicts: solverReport.conflicts,
-    chartSha256,
-    solverSha256,
-    rawCanonicalChartJson,
-    totalKbRulesLoaded: rules.length,
-    totalQuestionsLoaded: questionBank.length,
-  };
-}
-
-export function initWebRectificationSession(
-  profile: BirthProfileState,
-  candidateCharts: readonly ChartIR[],
-  userAge: number,
-  temporal?: NormalizedBirthTemporal,
-): RectificationSession {
-  const effectiveTemporal = temporal ?? normalizeTemporalSafe(profile);
-  const mode: BirthTimeCertaintyMode = profile.hourCertaintyMode ?? 'EXACT_TIME';
-  const centerBranch = effectiveTemporal.trueSolarTime.shichenBranch;
-  const ambiguousBranches = effectiveTemporal.uncertainty.isShichenBoundaryAmbiguous
-    ? effectiveTemporal.uncertainty.candidateShichenBranches
-    : [];
-  const questionBank = resolveRectificationBank();
-
-  return createRectificationSessionFromCharts(candidateCharts, {
-    mode,
-    birthTimeWindow: profile.birthTimeWindow,
-    ambiguousBranches,
-    centerBranch,
-    maxQuestions: mode === 'UNKNOWN' ? 6 : 5,
-    userAge,
-    questionBank,
-  });
-}
-
-export function initWebRectificationState(
-  temporal: NormalizedBirthTemporal,
-  userAge: number,
-): RectificationState {
-  const allBranches = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-  const center = temporal.trueSolarTime.shichenBranch;
-  const ambigBranches = temporal.uncertainty.isShichenBoundaryAmbiguous
-    ? temporal.uncertainty.candidateShichenBranches
-    : [];
-  const weights = computeCertaintyPriorWeights('EXACT_TIME', ambigBranches, center);
-
-  return createInitialRectificationState({
-    candidateBranches: allBranches,
-    priorWeights: weights,
-    maxQuestions: 5,
-    userAge,
-  });
-}
-
-export function stepWebRectificationAnswer(
-  state: RectificationState,
-  questionId: string,
-  optionId: string,
-  compiledBank?: readonly RectificationQuestion[],
-): RectificationState {
-  const bank = compiledBank ?? resolveRectificationBank();
-  return answerQuestion(state, questionId, optionId, bank);
-}
-
-export function buildRectificationViewModel(
-  state: RectificationState,
-  initialEntropyMillibits: number,
-  hospitalVerified: boolean,
-  manualLockedBranch: number | null,
-  birthInputBranch: number,
-  compiledBank?: readonly RectificationQuestion[],
-  hourCertaintyMode: BirthTimeCertaintyMode = 'EXACT_TIME',
-): WebRectificationViewModel {
-  const bank = compiledBank ?? resolveRectificationBank();
-  const qMap = new Map(bank.map((q) => [q.id, q]));
-  const effectiveHospitalVerified = hourCertaintyMode === 'EXACT_TIME' && hospitalVerified;
-
-  const sortedByProb = [...state.candidates].sort((a, b) => b.probMicro - a.probMicro);
-  const top1 = sortedByProb[0]!;
-  const top2 = sortedByProb[1] ?? { probMicro: 1 };
-
-  const effectiveTopBranch =
-    manualLockedBranch !== null
-      ? manualLockedBranch
-      : effectiveHospitalVerified
-        ? birthInputBranch
-        : top1.shichenBranch;
-
-  const status: WebRectificationViewModel['status'] =
-    manualLockedBranch !== null
-      ? 'LOCKED'
-      : effectiveHospitalVerified
-        ? 'HOSPITAL_VERIFIED'
-        : state.status === 'LOCKED'
-          ? 'LOCKED'
-          : state.status === 'INVARIANT_INTERSECTION'
-            ? 'INVARIANT_INTERSECTION'
-            : 'IN_PROGRESS';
-
-  const selection = status === 'IN_PROGRESS' ? selectNextQuestion(state, bank) : null;
-
-  const categoryLabelMap: Record<string, string> = {
-    RETRODICTIVE_TIMELINE: 'Cột mốc cuộc đời',
-    SOMATIC_MEDICAL: 'Sức khỏe & thói quen',
-    KINSHIP_TOPOLOGY: 'Gia đình & người thân',
-  };
-
-  const posteriors: WebCandidatePosterior[] = state.candidates.map((c) => {
-    const probMicro =
-      manualLockedBranch !== null
-        ? c.shichenBranch === manualLockedBranch
-          ? 1_000_000
-          : 0
-        : effectiveHospitalVerified
-          ? c.shichenBranch === birthInputBranch
-            ? 1_000_000
-            : 0
-          : c.probMicro;
-    return {
-      branchIndex: c.shichenBranch,
-      branchVi: `Giờ ${c.shichenBranchVi}`,
-      timeRangeLabel: SHICHEN_TIME_RANGES[c.shichenBranch] ?? '',
-      probPct: probMicro / 10_000,
-      probMicro,
-      isTop: c.shichenBranch === effectiveTopBranch,
-      isBirthInput: c.shichenBranch === birthInputBranch,
-    };
-  });
-
-  const answeredHistory = state.answers.map((ans) => {
-    const q = qMap.get(ans.questionId);
-    const opt = q?.options.find((o) => o.id === ans.optionId);
-    return {
-      questionId: ans.questionId,
-      promptVi: q?.promptVi ?? ans.questionId,
-      answerId: ans.optionId,
-      answerLabelVi: opt?.labelVi ?? ans.optionId,
-    };
-  });
-
-  return {
-    status,
-    hourCertaintyMode,
-    entropyBits:
-      manualLockedBranch !== null || effectiveHospitalVerified ? 0 : state.entropyMillibits / 1000,
-    initialEntropyBits: Math.max(0.1, initialEntropyMillibits / 1000),
-    askedCount: state.answers.length,
-    maxQuestions: state.maxQuestions,
-    topBranchIndex: effectiveTopBranch,
-    topProbabilityPct:
-      manualLockedBranch !== null || effectiveHospitalVerified ? 100 : top1.probMicro / 10_000,
-    top1ToTop2Ratio:
-      manualLockedBranch !== null || effectiveHospitalVerified
-        ? 99.9
-        : top2.probMicro > 0
-          ? top1.probMicro / top2.probMicro
-          : 99.9,
-    posteriors,
-    nextQuestion: selection
-      ? {
-          id: selection.question.id,
-          category: selection.question.category,
-          categoryLabelVi: categoryLabelMap[selection.question.category] ?? selection.question.category,
-          promptVi: selection.question.promptVi,
-          options: selection.question.options.map((o) => ({ id: o.id, labelVi: o.labelVi })),
-        }
-      : null,
-    answeredHistory,
-    invariantSummaryVi:
-      status === 'INVARIANT_INTERSECTION'
-        ? `Hệ thống tổng hợp những nhận định đúng chung trên các khung giờ sinh khả dĩ (${sortedByProb
-            .filter((c) => c.probMicro >= 50_000)
-            .map((c) => `Giờ ${c.shichenBranchVi}`)
-            .join(', ')}) cùng ngày sinh cố định.`
-        : null,
+    ok: true,
+    bundle: {
+      temporal,
+      effectiveShichenBranch: effectiveBranch,
+      activeSheet,
+      namPhaiSheet,
+      toanThuSheet,
+      consensusMode: chart.empiricalForks.consensusMode,
+      hasSihuaFork: chart.empiricalForks.hasSihuaFork,
+      forkedStars: chart.empiricalForks.forkedStars.map(
+        (f) => `${f.starName} (NP: ${f.namPhaiSihua ?? '—'} / TT: ${f.toanThuSihua ?? '—'})`,
+      ),
+      bazi: baziVm,
+      liuyao: liuyaoVm,
+      domainSections: sections,
+      allProvenanceChips: allChips,
+      conflicts: sanitizedConflicts,
+      chartSha256,
+      solverSha256,
+      rawCanonicalChartJson: '',
+      totalKbRulesLoaded: rules.length,
+      totalQuestionsLoaded: questionBank.length,
+    },
   };
 }

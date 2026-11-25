@@ -25,7 +25,7 @@ const PALACE_META = {
 const STAR_PROFILES = [
   {
     star: 'Tử Vi',
-    brightLevels: ['Miếu', 'Vượng'],
+    brightLevels: ['Miếu', 'Vượng', 'Đắc'],
     dimMode: 'BINH_OR_KHONG',
     source: 'Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Đế Tinh)',
     core: {
@@ -83,7 +83,7 @@ const STAR_PROFILES = [
   },
   {
     star: 'Thiên Cơ',
-    brightLevels: ['Miếu', 'Vượng'],
+    brightLevels: ['Miếu', 'Vượng', 'Đắc'],
     dimMode: 'HAM',
     source: 'Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Thiện Tinh)',
     core: {
@@ -141,7 +141,7 @@ const STAR_PROFILES = [
   },
   {
     star: 'Thái Dương',
-    brightLevels: ['Miếu', 'Vượng'],
+    brightLevels: ['Miếu', 'Vượng', 'Đắc'],
     dimMode: 'HAM',
     source: 'Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Nhật Tinh)',
     core: {
@@ -199,7 +199,7 @@ const STAR_PROFILES = [
   },
   {
     star: 'Vũ Khúc',
-    brightLevels: ['Miếu', 'Vượng'],
+    brightLevels: ['Miếu', 'Vượng', 'Đắc'],
     dimMode: 'HAM',
     source: 'Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Chính Tài Tinh)',
     core: {
@@ -257,7 +257,7 @@ const STAR_PROFILES = [
   },
   {
     star: 'Thiên Đồng',
-    brightLevels: ['Miếu', 'Vượng'],
+    brightLevels: ['Miếu', 'Vượng', 'Đắc'],
     dimMode: 'HAM',
     source: 'Tử Vi Đẩu Số Tân Biên — Thái Thứ Lang · Luận Phúc Tinh Thiên Đồng',
     core: {
@@ -315,7 +315,7 @@ const STAR_PROFILES = [
   },
   {
     star: 'Liêm Trinh',
-    brightLevels: ['Miếu', 'Vượng'],
+    brightLevels: ['Miếu', 'Vượng', 'Đắc'],
     dimMode: 'HAM',
     source: 'Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Thanh Liêm Tinh)',
     core: {
@@ -373,7 +373,7 @@ const STAR_PROFILES = [
   },
   {
     star: 'Thiên Phủ',
-    brightLevels: ['Miếu', 'Vượng'],
+    brightLevels: ['Miếu', 'Vượng', 'Đắc'],
     dimMode: 'BINH_OR_KHONG',
     source: 'Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Nam Đẩu Lệnh Tinh & Tài Khố)',
     core: {
@@ -384,7 +384,7 @@ const STAR_PROFILES = [
         dimAdvice: 'Chú trọng bồi đắp kỹ năng tạo dòng tiền mới thay vì chỉ dựa vào kinh nghiệm hoặc vị thế sẵn có.',
       },
       'Quan Lộc': {
-        brightClaim: 'Thiên Phủ đắc vị ở Quan Lộc rất hợp điều hành tài무, quản lý quỹ, ngân khố, nhân sự hậu cần và vận hành doanh nghiệp bền vững.',
+        brightClaim: 'Thiên Phủ đắc vị ở Quan Lộc rất hợp điều hành tài vụ, quản lý quỹ, ngân khố, nhân sự hậu cần và vận hành doanh nghiệp bền vững.',
         brightAdvice: 'Định vị bản thân như người giữ nhịp an toàn và tối ưu hóa hiệu quả sử dụng nguồn lực của tổ chức.',
         dimClaim: 'Thiên Phủ gặp Tuần Triệt hoặc bình hòa tại Quan Lộc báo hiệu sự nghiệp ổn định vừa phải nhưng dễ rơi vào vùng an toàn trì trệ.',
         dimAdvice: 'Chủ động cập nhật công cụ công nghệ mới mỗi năm để làm mới phương pháp quản trị.',
@@ -431,7 +431,7 @@ const STAR_PROFILES = [
   },
   {
     star: 'Thái Âm',
-    brightLevels: ['Miếu', 'Vượng'],
+    brightLevels: ['Miếu', 'Vượng', 'Đắc'],
     dimMode: 'HAM',
     source: 'Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Nguyệt Tinh & Phú Tinh)',
     core: {
@@ -489,7 +489,7 @@ const STAR_PROFILES = [
   },
   {
     star: 'Tham Lang',
-    brightLevels: ['Miếu', 'Vượng'],
+    brightLevels: ['Miếu', 'Vượng', 'Đắc'],
     dimMode: 'HAM',
     source: 'Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Đào Hoa & Biến Thông Tinh)',
     core: {
@@ -508,7 +508,7 @@ const STAR_PROFILES = [
       'Tài Bạch': {
         brightClaim: 'Tham Lang miếu vượng nhập Tài Bạch chủ về nhạy bén chớp thời cơ thị trường, có khả năng bứt phá thu nhập mạnh khi gặp đúng chu kỳ.',
         brightAdvice: 'Mỗi khi đạt khoản lợi nhuận đột biến, hãy khóa ngay một phần lớn vào tài sản an toàn không thanh khoản nhanh.',
-        dimClaim: 'Tham Lang hãm tại Tài Bạch dễ hao tán vì chi tiêu giao际 hào nhoáng hoặc đầu cơ rủi ro cao theo tâm lý đám đông.',
+        dimClaim: 'Tham Lang hãm tại Tài Bạch dễ hao tán vì chi tiêu giao tế hào nhoáng hoặc đầu cơ rủi ro cao theo tâm lý đám đông.',
         dimAdvice: 'Tuyệt đối tránh các trò chơi may rủi và áp dụng quy tắc chờ 48 giờ trước mọi quyết định chi tiêu hay giải ngân lớn.',
       },
       'Phu Thê': {
@@ -540,14 +540,14 @@ const STAR_PROFILES = [
       'Tật Ách': {
         polarity: 'HUNG',
         mode: 'DIM_TAT',
-        claim: 'Tham Lang hãm tại Tật Ách thuộc Mộc đới Thủy căn, cần lưu tâm chức năng gan mật, giải độc, axit uric và hệ nội tiết - sinh식 do tiệc tùng quá độ.',
+        claim: 'Tham Lang hãm tại Tật Ách thuộc Mộc đới Thủy căn, cần lưu tâm chức năng gan mật, giải độc, axit uric và hệ nội tiết - sinh dục do tiệc tùng quá độ.',
         advice: 'Tiết chế rượu bia và thực phẩm giàu đạm béo, khám chức năng gan định kỳ và duy trì lối sống thanh lọc cơ thể.',
       },
     },
   },
   {
     star: 'Cự Môn',
-    brightLevels: ['Miếu', 'Vượng'],
+    brightLevels: ['Miếu', 'Vượng', 'Đắc'],
     dimMode: 'HAM',
     source: 'Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Ám Tinh Ngôn Biện)',
     core: {
@@ -605,7 +605,7 @@ const STAR_PROFILES = [
   },
   {
     star: 'Thiên Tướng',
-    brightLevels: ['Miếu', 'Vượng'],
+    brightLevels: ['Miếu', 'Vượng', 'Đắc'],
     dimMode: 'HAM',
     source: 'Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Ấn Tinh Phò Tá)',
     core: {
@@ -663,7 +663,7 @@ const STAR_PROFILES = [
   },
   {
     star: 'Thiên Lương',
-    brightLevels: ['Miếu', 'Vượng'],
+    brightLevels: ['Miếu', 'Vượng', 'Đắc'],
     dimMode: 'HAM',
     source: 'Tử Vi Đẩu Số Tân Biên — Thái Thứ Lang · Luận Ấm Tinh Thiên Lương',
     core: {
@@ -721,7 +721,7 @@ const STAR_PROFILES = [
   },
   {
     star: 'Thất Sát',
-    brightLevels: ['Miếu', 'Vượng'],
+    brightLevels: ['Miếu', 'Vượng', 'Đắc'],
     dimMode: 'BINH_OR_HAM',
     source: 'Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Tướng Tinh Quyền Sát)',
     core: {
@@ -779,7 +779,7 @@ const STAR_PROFILES = [
   },
   {
     star: 'Phá Quân',
-    brightLevels: ['Miếu', 'Vượng'],
+    brightLevels: ['Miếu', 'Vượng', 'Đắc'],
     dimMode: 'HAM',
     source: 'Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Tiên Phong Hao Tinh)',
     core: {
@@ -918,7 +918,7 @@ export function buildCat1ChinhTinhRules() {
           op: 'star_brightness_in',
           star: profile.star,
           palace,
-          levels: ['Miếu', 'Vượng'],
+          levels: ['Miếu', 'Vượng', 'Đắc'],
         };
       } else if (ctx.mode === 'BRIGHT_DAC') {
         when = {

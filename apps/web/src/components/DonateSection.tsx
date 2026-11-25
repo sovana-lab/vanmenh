@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Check, Copy, Heart, X } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 
@@ -40,6 +40,9 @@ export function DonateSection({
   open = false,
   onClose,
 }: DonateSectionProps) {
+  const autoId = useId();
+  // ponytail: keep canonical modal heading id for dialog aria-labelledby while isolating inline instances
+  const headingId = variant === 'modal' ? 'donate-section-heading' : `donate-inline-${autoId}`;
   const shouldReduceMotion = useReducedMotion();
   const [copiedAccount, setCopiedAccount] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
@@ -124,7 +127,7 @@ export function DonateSection({
         </div>
 
         <h3
-          id="donate-section-heading"
+          id={headingId}
           className="vm-section-title"
           style={{ fontSize: '1.25rem' }}
         >
@@ -179,7 +182,7 @@ export function DonateSection({
           <m.div
             role="dialog"
             aria-modal="true"
-            aria-labelledby="donate-section-heading"
+            aria-labelledby={headingId}
             initial={shouldReduceMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={shouldReduceMotion ? undefined : { opacity: 0 }}
@@ -188,7 +191,8 @@ export function DonateSection({
               position: 'fixed',
               inset: 0,
               zIndex: 100,
-              background: 'rgba(21, 24, 30, 0.55)',
+              background: 'var(--backdrop-scrim)',
+              backdropFilter: 'blur(4px)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -232,7 +236,7 @@ export function DonateSection({
   }
 
   return (
-    <section className="vm-donate-card" aria-labelledby="donate-section-heading">
+    <section className="vm-donate-card" aria-labelledby={headingId}>
       {content}
     </section>
   );

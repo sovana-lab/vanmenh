@@ -1,12 +1,14 @@
 import { useMemo } from 'react';
 import { m } from 'motion/react';
-import type { MigrationAzimuthResult, NormalizedBirthTemporal } from '@sovana/geo-time';
-import { SACRED_COLORS } from '../styles/tokens';
-import type { WebZiweiSheetViewModel } from '../types/viewModels';
+import type {
+  MigrationAzimuthViewModel,
+  WebTemporalViewModel,
+  WebZiweiSheetViewModel,
+} from '../types/viewModels';
 
 interface TopographicTimeRingProps {
   sheet: WebZiweiSheetViewModel;
-  temporal: NormalizedBirthTemporal;
+  temporal: WebTemporalViewModel;
   selectedBranch: number;
   locationName?: string;
   showScholarlyXRay?: boolean;
@@ -127,7 +129,7 @@ export function TopographicTimeRing({
   const [taiOuterX, taiOuterY] = polarFromNorthClockwise(cx, cy, maxR, taiBranch * 30);
   const [diOuterX, diOuterY] = polarFromNorthClockwise(cx, cy, maxR, diBranch * 30);
 
-  const migration: MigrationAzimuthResult | null = temporal.migration;
+  const migration: MigrationAzimuthViewModel | null = temporal.migration;
   const showMigrationVector = Boolean(migration && migration.isSignificantMigration);
   const [migX, migY] = showMigrationVector && migration
     ? polarFromNorthClockwise(cx, cy, maxR + 14, migration.forwardAzimuthDeg)
@@ -147,9 +149,9 @@ export function TopographicTimeRing({
         >
           <defs>
             <radialGradient id="vmTopoGlow" cx="50%" cy="50%" r="54%">
-              <stop offset="0%" stopColor={SACRED_COLORS.bgElevated} />
-              <stop offset="75%" stopColor={SACRED_COLORS.bgSurface} />
-              <stop offset="100%" stopColor={SACRED_COLORS.bgLacquer} />
+              <stop offset="0%" stopColor="var(--bg-elevated)" />
+              <stop offset="75%" stopColor="var(--bg-surface)" />
+              <stop offset="100%" stopColor="var(--bg-canvas)" />
             </radialGradient>
             <marker
               id="migrationArrowHead"
@@ -160,7 +162,7 @@ export function TopographicTimeRing({
               markerHeight="7"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill={SACRED_COLORS.goldFoil} />
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--astral-gold)" />
             </marker>
           </defs>
 

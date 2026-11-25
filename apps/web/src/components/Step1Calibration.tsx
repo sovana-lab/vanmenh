@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { m } from 'motion/react';
 import {
   AlertTriangle,
@@ -11,21 +11,23 @@ import {
   MapPin,
   Stamp,
 } from 'lucide-react';
-import type { CalendarMode, LeapMonthPolicy, LunarYearLeapInfo, NormalizedBirthTemporal } from '@sovana/geo-time';
-import type { BirthTimeCertaintyMode, BirthTimeWindow } from '@sovana/solver';
-import {
-  convertLunarToSolar,
-  convertSolarCivilToLunar,
-  getCivilMonthDays,
-  getLunarYearLeapInfo,
-} from '../lib/engineBridge';
+import { ApiClientError, convertCalendar } from '../lib/apiClient';
+import { getCivilMonthDays } from '../lib/constants';
 import { sacredAudio } from '../lib/sacredAudio';
 import { DEMO_PRESETS, type BirthProfileState, type InputCalendarType } from '../lib/urlState';
+import type {
+  BirthTimeCertaintyMode,
+  BirthTimeWindow,
+  CalendarMode,
+  LeapMonthPolicy,
+  LunarYearLeapInfo,
+  WebTemporalViewModel,
+} from '../types/viewModels';
 import { LocationAutocomplete } from './LocationAutocomplete';
 
 interface Step1CalibrationProps {
   profile: BirthProfileState;
-  temporal: NormalizedBirthTemporal;
+  temporal: WebTemporalViewModel | null;
   isLunarDivergentVnCn: boolean;
   showScholarlyXRay?: boolean;
   showChartPreview?: boolean;
@@ -59,52 +61,34 @@ const CERTAINTY_MODES: readonly { id: BirthTimeCertaintyMode; label: string }[] 
   { id: 'UNKNOWN', label: 'Hoàn toàn không nhớ giờ sinh' },
 ];
 
+const SHICHEN_QUICK_OPTIONS: readonly {
+  id: string;
+  label: string;
+  repHour: number;
+  repMinute: number;
+  matchHours: readonly number[];
+}[] = [
+  { id: 'ty-som', label: 'Giờ Tý Sớm (00:00–00:59)', repHour: 0, repMinute: 15, matchHours: [0] },
+  { id: 'suu', label: 'Giờ Sửu (01:00–02:59)', repHour: 1, repMinute: 30, matchHours: [1, 2] },
+  { id: 'dan', label: 'Giờ Dần (03:00–04:59)', repHour: 3, repMinute: 30, matchHours: [3, 4] },
+  { id: 'mao', label: 'Giờ Mão (05:00–06:59)', repHour: 5, repMinute: 30, matchHours: [5, 6] },
+  { id: 'thin', label: 'Giờ Thìn (07:00–08:59)', repHour: 7, repMinute: 30, matchHours: [7, 8] },
+  { id: 'ty', label: 'Giờ Tỵ (09:00–10:59)', repHour: 9, repMinute: 30, matchHours: [9, 10] },
+  { id: 'ngo', label: 'Giờ Ngọ (11:00–12:59)', repHour: 11, repMinute: 30, matchHours: [11, 12] },
+  { id: 'mui', label: 'Giờ Mùi (13:00–14:59)', repHour: 13, repMinute: 30, matchHours: [13, 14] },
+  { id: 'than', label: 'Giờ Thân (15:00–16:59)', repHour: 15, repMinute: 30, matchHours: [15, 16] },
+  { id: 'dau', label: 'Giờ Dậu (17:00–18:59)', repHour: 17, repMinute: 30, matchHours: [17, 18] },
+  { id: 'tuat', label: 'Giờ Tuất (19:00–20:59)', repHour: 19, repMinute: 30, matchHours: [19, 20] },
+  { id: 'hoi', label: 'Giờ Hợi (21:00–22:59)', repHour: 21, repMinute: 30, matchHours: [21, 22] },
+  { id: 'ty-muon', label: 'Giờ Tý Muộn (23:00–23:59)', repHour: 23, repMinute: 30, matchHours: [23] },
+];
+
 function digitsOnly(raw: string, maxLen: number): string {
   return raw.replace(/\D/g, '').slice(0, maxLen);
 }
 
 function pad2(n: number): string {
   return String(n).padStart(2, '0');
-}
-
-function resolveEffectiveLunarMode(
-  lunarYear: number,
-  lunarMonth: number,
-  calendarMode: CalendarMode,
-  location: string,
-): 'VN_UTC7' | 'CN_UTC8' {
-  if (calendarMode === 'CN_UTC8') return 'CN_UTC8';
-  if (calendarMode === 'VN_UTC7') return 'VN_UTC7';
-  try {
-    const probe = convertLunarToSolar({
-      lunarYear,
-      lunarMonth,
-      lunarDay: 1,
-      isLeapMonth: false,
-      calendarMode,
-      location: location.trim() || 'Hà Nội',
-    });
-    return probe.effectiveLunarCalendar;
-  } catch {
-    return 'VN_UTC7';
-  }
-}
-
-function safeGetLunarLeapInfo(
-  lunarYear: number,
-  lunarMonth: number,
-  calendarMode: CalendarMode,
-  location: string,
-): LunarYearLeapInfo | null {
-  if (!Number.isInteger(lunarYear) || lunarYear < 1899 || lunarYear > 2100) {
-    return null;
-  }
-  try {
-    const effMode = resolveEffectiveLunarMode(lunarYear, lunarMonth, calendarMode, location);
-    return getLunarYearLeapInfo(lunarYear, effMode);
-  } catch {
-    return null;
-  }
 }
 
 export function Step1Calibration({
@@ -130,12 +114,18 @@ export function Step1Calibration({
   const holdRafRef = useRef<number | null>(null);
   const holdStartMsRef = useRef<number | null>(null);
   const holdTriggeredRef = useRef(false);
+  const calendarAbortRef = useRef<AbortController | null>(null);
+  const calendarSeqRef = useRef(0);
+  const leapAbortRef = useRef<AbortController | null>(null);
+  const leapSeqRef = useRef(0);
 
   useEffect(() => {
     return () => {
       if (holdRafRef.current !== null) {
         window.cancelAnimationFrame(holdRafRef.current);
       }
+      calendarAbortRef.current?.abort();
+      leapAbortRef.current?.abort();
       sacredAudio.stopCharge();
     };
   }, []);
@@ -151,7 +141,14 @@ export function Step1Calibration({
   );
   const [hourDraft, setHourDraft] = useState(() => (hasBirthTime ? String(profile.hour) : ''));
   const [minuteDraft, setMinuteDraft] = useState(() => (hasBirthTime ? String(profile.minute) : ''));
+  const [leapDraft, setLeapDraft] = useState(() => Boolean(profile.lunarIsLeapMonth));
   const [dateError, setDateError] = useState<string | null>(null);
+  const [activeLeapInfo, setActiveLeapInfo] = useState<LunarYearLeapInfo | null>(null);
+  const [isConvertingCalendar, setIsConvertingCalendar] = useState(false);
+
+  useEffect(() => {
+    setLeapDraft(Boolean(profile.lunarIsLeapMonth));
+  }, [profile.lunarIsLeapMonth]);
 
   useEffect(() => {
     if (!hasBirthDate) {
@@ -195,25 +192,56 @@ export function Step1Calibration({
 
   const parsedLunarYear = Number(yearDraft);
   const parsedLunarMonth = Number(monthDraft);
-  const activeLeapInfo = useMemo(() => {
-    if (!isLunar) return null;
-    if (yearDraft.length !== 4 || !Number.isInteger(parsedLunarYear)) return null;
+
+  useEffect(() => {
+    if (!isLunar || yearDraft.length !== 4 || !Number.isInteger(parsedLunarYear)) {
+      leapAbortRef.current?.abort();
+      setActiveLeapInfo(null);
+      return;
+    }
+    if (parsedLunarYear < 1900 || parsedLunarYear > 2100) {
+      setActiveLeapInfo(null);
+      return;
+    }
     const probeMonth =
       Number.isInteger(parsedLunarMonth) && parsedLunarMonth >= 1 && parsedLunarMonth <= 12
         ? parsedLunarMonth
         : 1;
-    return safeGetLunarLeapInfo(
-      parsedLunarYear,
-      probeMonth,
-      profile.calendarMode,
-      profile.birthLocation,
-    );
+
+    leapAbortRef.current?.abort();
+    const controller = new AbortController();
+    leapAbortRef.current = controller;
+    const seq = ++leapSeqRef.current;
+
+    void convertCalendar(
+      {
+        mode: 'lunar-to-solar',
+        year: parsedLunarYear,
+        month: probeMonth,
+        day: 1,
+        isLeapMonth: false,
+        calendarMode: profile.calendarMode,
+        leapMonthPolicy: profile.leapMonthPolicy,
+        location: profile.birthLocation.trim() || 'Hà Nội',
+      },
+      controller.signal,
+    )
+      .then((res) => {
+        if (seq !== leapSeqRef.current || controller.signal.aborted) return;
+        setActiveLeapInfo(res.leapInfo);
+      })
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        if (seq !== leapSeqRef.current) return;
+        setActiveLeapInfo(null);
+      });
   }, [
     isLunar,
     yearDraft.length,
     parsedLunarYear,
     parsedLunarMonth,
     profile.calendarMode,
+    profile.leapMonthPolicy,
     profile.birthLocation,
   ]);
 
@@ -262,35 +290,53 @@ export function Step1Calibration({
     }
 
     setDateError(null);
-    let syncedLunar: Partial<BirthProfileState> = {};
-    try {
-      const conv = convertSolarCivilToLunar(
-        y,
-        m,
-        d,
-        profile.calendarMode,
-        profile.birthLocation,
-        profile.leapMonthPolicy,
-      );
-      syncedLunar = {
-        lunarYear: conv.lunarYear,
-        lunarMonth: conv.lunarMonth,
-        lunarDay: conv.lunarDay,
-        lunarIsLeapMonth: conv.isLeapMonth,
-      };
-    } catch {
-      // Fallback to civil components if out of range
-    }
     sacredAudio.playBronzeDetent();
     onUpdateProfile({
       day: d,
       month: m,
       year: y,
-      ...syncedLunar,
       hasBirthDate: true,
       id: 'custom',
       lockedShichenBranch: null,
     });
+
+    calendarAbortRef.current?.abort();
+    const controller = new AbortController();
+    calendarAbortRef.current = controller;
+    const seq = ++calendarSeqRef.current;
+    setIsConvertingCalendar(true);
+
+    void convertCalendar(
+      {
+        mode: 'solar-to-lunar',
+        year: y,
+        month: m,
+        day: d,
+        calendarMode: profile.calendarMode,
+        leapMonthPolicy: profile.leapMonthPolicy,
+        location: profile.birthLocation.trim() || 'Hà Nội',
+      },
+      controller.signal,
+    )
+      .then((res) => {
+        if (seq !== calendarSeqRef.current || controller.signal.aborted) return;
+        setActiveLeapInfo(res.leapInfo);
+        onUpdateProfile({
+          lunarYear: res.lunar.lunarYear,
+          lunarMonth: res.lunar.lunarMonth,
+          lunarDay: res.lunar.lunarDay,
+          lunarIsLeapMonth: res.lunar.isLeapMonth,
+        });
+      })
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+      })
+      .finally(() => {
+        if (seq === calendarSeqRef.current) {
+          setIsConvertingCalendar(false);
+        }
+      });
+
     return true;
   }
 
@@ -317,7 +363,7 @@ export function Step1Calibration({
     const lm = Number(mStr);
     const ly = Number(yStr);
 
-    if (!Number.isInteger(ly) || ly < 1899 || ly > 2100) {
+    if (!Number.isInteger(ly) || ly < 1900 || ly > 2100) {
       setDateError('Năm Âm lịch hỗ trợ tra cứu trong khoảng 1900–2100.');
       return false;
     }
@@ -325,67 +371,73 @@ export function Step1Calibration({
       setDateError('Tháng Âm lịch hợp lệ phải từ 1 đến 12.');
       return false;
     }
-
-    const info = safeGetLunarLeapInfo(ly, lm, calMode, loc);
-    if (!info) {
-      setDateError(`Năm Âm lịch ${ly} nằm ngoài phạm vi lịch thiên văn.`);
+    if (!Number.isInteger(ld) || ld < 1 || ld > 30) {
+      setDateError('Ngày Âm lịch hợp lệ phải từ 1 đến 30.');
       return false;
     }
 
-    const allowLeap = info.leapMonth === lm;
-    const effectiveLeap = allowLeap ? wantLeap : false;
-    const monthMeta = info.months.find(
-      (item) => item.lunarMonth === lm && item.isLeapMonth === effectiveLeap,
-    );
+    const effectiveWantLeap =
+      activeLeapInfo && activeLeapInfo.lunarYear === ly
+        ? activeLeapInfo.leapMonth === lm
+          ? wantLeap
+          : false
+        : wantLeap;
 
-    if (!monthMeta) {
-      setDateError(`Không tìm thấy tháng ${lm} năm ${ly} Âm lịch.`);
-      return false;
-    }
+    calendarAbortRef.current?.abort();
+    const controller = new AbortController();
+    calendarAbortRef.current = controller;
+    const seq = ++calendarSeqRef.current;
+    setIsConvertingCalendar(true);
 
-    if (!Number.isInteger(ld) || ld < 1 || ld > monthMeta.lengthDays) {
-      setDateError(
-        `Ngày ${ld} tháng ${lm}${effectiveLeap ? ' Nhuận' : ''} năm ${ly} Âm lịch không hợp lệ (tháng này chỉ có ${monthMeta.lengthDays} ngày).`,
-      );
-      return false;
-    }
-
-    try {
-      const converted = convertLunarToSolar({
-        lunarYear: ly,
-        lunarMonth: lm,
-        lunarDay: ld,
-        isLeapMonth: effectiveLeap,
+    void convertCalendar(
+      {
+        mode: 'lunar-to-solar',
+        year: ly,
+        month: lm,
+        day: ld,
+        isLeapMonth: effectiveWantLeap,
         calendarMode: calMode,
+        leapMonthPolicy: profile.leapMonthPolicy,
         location: loc.trim() || 'Hà Nội',
+      },
+      controller.signal,
+    )
+      .then((res) => {
+        if (seq !== calendarSeqRef.current || controller.signal.aborted) return;
+        setActiveLeapInfo(res.leapInfo);
+        setDateError(null);
+        onUpdateProfile({
+          inputCalendarType: 'lunar',
+          lunarYear: res.lunar.lunarYear,
+          lunarMonth: res.lunar.lunarMonth,
+          lunarDay: res.lunar.lunarDay,
+          lunarIsLeapMonth: res.lunar.isLeapMonth,
+          year: res.solar.year,
+          month: res.solar.month,
+          day: res.solar.day,
+          hasBirthDate: true,
+          id: 'custom',
+          lockedShichenBranch: null,
+        });
+      })
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        if (seq !== calendarSeqRef.current) return;
+        if (err instanceof ApiClientError && err.status === 400) {
+          setDateError(err.message);
+        } else {
+          setDateError(
+            `Không thể quy đổi ngày ${ld}/${lm}${effectiveWantLeap ? ' Nhuận' : ''}/${ly} Âm lịch.`,
+          );
+        }
+      })
+      .finally(() => {
+        if (seq === calendarSeqRef.current) {
+          setIsConvertingCalendar(false);
+        }
       });
 
-      if (converted.year < 1900 || converted.year > 2100) {
-        setDateError('Ngày Dương lịch quy đổi vượt ngoài phạm vi 1900–2100.');
-        return false;
-      }
-
-      setDateError(null);
-      onUpdateProfile({
-        inputCalendarType: 'lunar',
-        lunarYear: ly,
-        lunarMonth: lm,
-        lunarDay: ld,
-        lunarIsLeapMonth: effectiveLeap,
-        year: converted.year,
-        month: converted.month,
-        day: converted.day,
-        hasBirthDate: true,
-        id: 'custom',
-        lockedShichenBranch: null,
-      });
-      return true;
-    } catch {
-      setDateError(
-        `Không thể quy đổi ngày ${ld}/${lm}${effectiveLeap ? ' Nhuận' : ''}/${ly} Âm lịch.`,
-      );
-      return false;
-    }
+    return true;
   }
 
   function handleCalendarSwitch(target: InputCalendarType) {
@@ -401,25 +453,48 @@ export function Step1Calibration({
         onUpdateProfile({ inputCalendarType: 'lunar' });
         return;
       }
-      const lunar = convertSolarCivilToLunar(
-        profile.year,
-        profile.month,
-        profile.day,
-        profile.calendarMode,
-        profile.birthLocation,
-        profile.leapMonthPolicy,
-      );
-      setDayDraft(String(lunar.lunarDay));
-      setMonthDraft(String(lunar.lunarMonth));
-      setYearDraft(String(lunar.lunarYear));
+      calendarAbortRef.current?.abort();
+      const controller = new AbortController();
+      calendarAbortRef.current = controller;
+      const seq = ++calendarSeqRef.current;
+      setIsConvertingCalendar(true);
       setDateError(null);
-      onUpdateProfile({
-        inputCalendarType: 'lunar',
-        lunarYear: lunar.lunarYear,
-        lunarMonth: lunar.lunarMonth,
-        lunarDay: lunar.lunarDay,
-        lunarIsLeapMonth: lunar.isLeapMonth,
-      });
+      onUpdateProfile({ inputCalendarType: 'lunar' });
+
+      void convertCalendar(
+        {
+          mode: 'solar-to-lunar',
+          year: profile.year,
+          month: profile.month,
+          day: profile.day,
+          calendarMode: profile.calendarMode,
+          leapMonthPolicy: profile.leapMonthPolicy,
+          location: profile.birthLocation.trim() || 'Hà Nội',
+        },
+        controller.signal,
+      )
+        .then((res) => {
+          if (seq !== calendarSeqRef.current || controller.signal.aborted) return;
+          setActiveLeapInfo(res.leapInfo);
+          setDayDraft(String(res.lunar.lunarDay));
+          setMonthDraft(String(res.lunar.lunarMonth));
+          setYearDraft(String(res.lunar.lunarYear));
+          onUpdateProfile({
+            inputCalendarType: 'lunar',
+            lunarYear: res.lunar.lunarYear,
+            lunarMonth: res.lunar.lunarMonth,
+            lunarDay: res.lunar.lunarDay,
+            lunarIsLeapMonth: res.lunar.isLeapMonth,
+          });
+        })
+        .catch((err: unknown) => {
+          if (err instanceof DOMException && err.name === 'AbortError') return;
+        })
+        .finally(() => {
+          if (seq === calendarSeqRef.current) {
+            setIsConvertingCalendar(false);
+          }
+        });
     } else {
       if (hasBirthDate) {
         setDayDraft(String(profile.day));
@@ -435,9 +510,48 @@ export function Step1Calibration({
     const next = digitsOnly(raw, 2);
     setDayDraft(next);
     if (isLunar) {
-      validateAndCommitLunar(next, monthDraft, yearDraft, profile.lunarIsLeapMonth);
+      validateAndCommitLunar(next, monthDraft, yearDraft, leapDraft);
     } else {
       validateAndCommitSolar(next, monthDraft, yearDraft);
+    }
+  }
+
+  function handleDatePaste(rawText: string): boolean {
+    const trimmed = rawText.trim();
+    // Support YYYY-MM-DD / YYYY/MM/DD or DD/MM/YYYY / DD-MM-YYYY
+    const ymd = /^(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})$/.exec(trimmed);
+    const dmy = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(trimmed);
+    if (!ymd && !dmy) return false;
+
+    const d = ymd ? String(Number(ymd[3])) : String(Number(dmy![1]));
+    const m = ymd ? String(Number(ymd[2])) : String(Number(dmy![2]));
+    const y = ymd ? ymd[1]! : dmy![3]!;
+    setDayDraft(d);
+    setMonthDraft(m);
+    setYearDraft(y);
+    if (isLunar) {
+      validateAndCommitLunar(d, m, y, leapDraft);
+    } else {
+      validateAndCommitSolar(d, m, y);
+    }
+    return true;
+  }
+
+  function handleDateArrowStep(field: 'day' | 'month' | 'year', delta: 1 | -1) {
+    sacredAudio.playBronzeDetent();
+    if (field === 'day') {
+      const maxD = isLunar ? 30 : 31;
+      const cur = Number(dayDraft) || 1;
+      const next = String((((cur - 1 + delta) % maxD) + maxD) % maxD + 1);
+      handleDayChange(next);
+    } else if (field === 'month') {
+      const cur = Number(monthDraft) || 1;
+      const next = String((((cur - 1 + delta) % 12) + 12) % 12 + 1);
+      handleMonthChange(next);
+    } else {
+      const cur = Number(yearDraft) || 2000;
+      const next = String(Math.min(2100, Math.max(1900, cur + delta)));
+      handleYearChange(next);
     }
   }
 
@@ -448,10 +562,11 @@ export function Step1Calibration({
       const lm = Number(next);
       const nextLeap =
         activeLeapInfo && Number.isInteger(lm) && activeLeapInfo.leapMonth === lm
-          ? profile.lunarIsLeapMonth
+          ? leapDraft
           : false;
-      if (nextLeap !== profile.lunarIsLeapMonth) {
-        onUpdateProfile({ lunarIsLeapMonth: false });
+      if (nextLeap !== leapDraft) {
+        setLeapDraft(nextLeap);
+        onUpdateProfile({ lunarIsLeapMonth: nextLeap });
       }
       validateAndCommitLunar(dayDraft, next, yearDraft, nextLeap);
     } else {
@@ -463,21 +578,17 @@ export function Step1Calibration({
     const next = digitsOnly(raw, 4);
     setYearDraft(next);
     if (isLunar) {
-      const ly = Number(next);
       const lm = Number(monthDraft);
-      const info =
-        next.length === 4 && Number.isInteger(ly)
-          ? safeGetLunarLeapInfo(
-              ly,
-              Number.isInteger(lm) && lm >= 1 && lm <= 12 ? lm : 1,
-              profile.calendarMode,
-              profile.birthLocation,
-            )
-          : null;
       const nextLeap =
-        info && Number.isInteger(lm) && info.leapMonth === lm ? profile.lunarIsLeapMonth : false;
-      if (nextLeap !== profile.lunarIsLeapMonth) {
-        onUpdateProfile({ lunarIsLeapMonth: false });
+        activeLeapInfo &&
+        String(activeLeapInfo.lunarYear) === next &&
+        Number.isInteger(lm) &&
+        activeLeapInfo.leapMonth === lm
+          ? leapDraft
+          : false;
+      if (nextLeap !== leapDraft) {
+        setLeapDraft(nextLeap);
+        onUpdateProfile({ lunarIsLeapMonth: nextLeap });
       }
       validateAndCommitLunar(dayDraft, monthDraft, next, nextLeap);
     } else {
@@ -543,7 +654,7 @@ export function Step1Calibration({
     }
 
     if (isLunar) {
-      validateAndCommitLunar(dStr, mStr, yStr, profile.lunarIsLeapMonth);
+      validateAndCommitLunar(dStr, mStr, yStr, leapDraft);
     } else {
       validateAndCommitSolar(dStr, mStr, yStr);
     }
@@ -637,7 +748,7 @@ export function Step1Calibration({
   }
 
   function handleSubmitStep(target: 2 | 3) {
-    if (dateError) return;
+    if (dateError || isConvertingCalendar) return;
     if (!hasBirthDate) {
       const ok = isLunar
         ? validateAndCommitLunar(dayDraft, monthDraft, yearDraft, profile.lunarIsLeapMonth)
@@ -658,11 +769,11 @@ export function Step1Calibration({
   }
 
   const isPresetActive = DEMO_PRESETS.some((p) => p.id === profile.id);
-  const lonCorrMin = (temporal.trueSolarTime.longitudeCorrectionMs / 60_000).toFixed(1);
-  const eotMin = (temporal.trueSolarTime.eotMs / 60_000).toFixed(1);
-  const totalCorrMin = (temporal.trueSolarTime.totalCorrectionMs / 60_000).toFixed(1);
-  const shichenGapMin = Math.round(temporal.trueSolarTime.secondsToShichenBoundary / 60);
-  const termGapMin = Math.round(temporal.solarTerm.minSecondsToTermBoundary / 60);
+  const lonCorrMin = temporal ? (temporal.trueSolarTime.longitudeCorrectionMs / 60_000).toFixed(1) : '0.0';
+  const eotMin = temporal ? (temporal.trueSolarTime.eotMs / 60_000).toFixed(1) : '0.0';
+  const totalCorrMin = temporal ? (temporal.trueSolarTime.totalCorrectionMs / 60_000).toFixed(1) : '0.0';
+  const shichenGapMin = temporal ? Math.round(temporal.trueSolarTime.secondsToShichenBoundary / 60) : 0;
+  const termGapMin = temporal ? Math.round(temporal.solarTerm.minSecondsToTermBoundary / 60) : 0;
 
   function cancelSealHold() {
     if (holdRafRef.current !== null) {
@@ -867,11 +978,28 @@ export function Step1Calibration({
                     type="text"
                     inputMode="numeric"
                     pattern="[0-9]*"
-                    placeholder="Ngày"
+                    placeholder="VD: 31"
                     className="vm-input mono"
                     aria-invalid={Boolean(dateError)}
                     aria-describedby={dateError ? 'vm-date-error' : undefined}
                     value={dayDraft}
+                    onPaste={(e) => {
+                      if (handleDatePaste(e.clipboardData.getData('text'))) {
+                        e.preventDefault();
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        handleDateArrowStep('day', 1);
+                      } else if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        handleDateArrowStep('day', -1);
+                      } else if (e.key === '/' || e.key === '-') {
+                        e.preventDefault();
+                        document.getElementById('vm-month')?.focus();
+                      }
+                    }}
                     onChange={(e) => handleDayChange(e.target.value)}
                     onBlur={() => handleDateBlur('day')}
                   />
@@ -886,11 +1014,28 @@ export function Step1Calibration({
                     type="text"
                     inputMode="numeric"
                     pattern="[0-9]*"
-                    placeholder="Tháng"
+                    placeholder="VD: 08"
                     className="vm-input mono"
                     aria-invalid={Boolean(dateError)}
                     aria-describedby={dateError ? 'vm-date-error' : undefined}
                     value={monthDraft}
+                    onPaste={(e) => {
+                      if (handleDatePaste(e.clipboardData.getData('text'))) {
+                        e.preventDefault();
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        handleDateArrowStep('month', 1);
+                      } else if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        handleDateArrowStep('month', -1);
+                      } else if (e.key === '/' || e.key === '-') {
+                        e.preventDefault();
+                        document.getElementById('vm-year')?.focus();
+                      }
+                    }}
                     onChange={(e) => handleMonthChange(e.target.value)}
                     onBlur={() => handleDateBlur('month')}
                   />
@@ -905,11 +1050,25 @@ export function Step1Calibration({
                     type="text"
                     inputMode="numeric"
                     pattern="[0-9]*"
-                    placeholder="Năm"
+                    placeholder="VD: 2006"
                     className="vm-input mono"
                     aria-invalid={Boolean(dateError)}
                     aria-describedby={dateError ? 'vm-date-error' : undefined}
                     value={yearDraft}
+                    onPaste={(e) => {
+                      if (handleDatePaste(e.clipboardData.getData('text'))) {
+                        e.preventDefault();
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        handleDateArrowStep('year', 1);
+                      } else if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        handleDateArrowStep('year', -1);
+                      }
+                    }}
                     onChange={(e) => handleYearChange(e.target.value)}
                     onBlur={() => handleDateBlur('year')}
                   />
@@ -945,10 +1104,13 @@ export function Step1Calibration({
                       id="vm-lunar-leap"
                       type="checkbox"
                       style={{ width: '18px', height: '18px', accentColor: 'var(--vermilion-anchor)' }}
-                      checked={isLeapCheckboxEnabled && profile.lunarIsLeapMonth}
+                      checked={isLeapCheckboxEnabled && leapDraft}
                       disabled={!isLeapCheckboxEnabled}
                       onChange={(e) => {
                         const checked = e.target.checked;
+                        // ponytail: optimistic checkbox state avoids controlled-input snapback during async calendar convert
+                        setLeapDraft(checked);
+                        onUpdateProfile({ lunarIsLeapMonth: checked, id: 'custom' });
                         validateAndCommitLunar(dayDraft, monthDraft, yearDraft, checked);
                       }}
                     />
@@ -1057,7 +1219,7 @@ export function Step1Calibration({
               </div>
 
               {profile.hourCertaintyMode === 'EXACT_TIME' && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.55rem' }}>
+                <div className="vm-exact-time-grid">
                   <div className="vm-field">
                     <label className="vm-label" htmlFor="vm-hour">
                       Giờ (0–23)
@@ -1070,6 +1232,19 @@ export function Step1Calibration({
                       placeholder="0–23"
                       className="vm-input mono"
                       value={hourDraft}
+                      onKeyDown={(e) => {
+                        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                          e.preventDefault();
+                          const step = e.key === 'ArrowUp' ? 1 : -1;
+                          const cur = Number(hourDraft) || 0;
+                          const next = (((cur + step) % 24) + 24) % 24;
+                          sacredAudio.playBronzeDetent();
+                          handleHourChange(String(next));
+                        } else if (e.key === ':') {
+                          e.preventDefault();
+                          document.getElementById('vm-minute')?.focus();
+                        }
+                      }}
                       onChange={(e) => handleHourChange(e.target.value)}
                       onBlur={handleHourBlur}
                     />
@@ -1087,9 +1262,59 @@ export function Step1Calibration({
                       placeholder="00"
                       className="vm-input mono"
                       value={minuteDraft}
+                      onKeyDown={(e) => {
+                        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                          e.preventDefault();
+                          const step = e.key === 'ArrowUp' ? 5 : -5;
+                          const cur = Number(minuteDraft) || 0;
+                          const next = (((cur + step) % 60) + 60) % 60;
+                          sacredAudio.playBronzeDetent();
+                          handleMinuteChange(String(next));
+                        }
+                      }}
                       onChange={(e) => handleMinuteChange(e.target.value)}
                       onBlur={handleMinuteBlur}
                     />
+                  </div>
+
+                  <div className="vm-field vm-shichen-field">
+                    <label className="vm-label" htmlFor="vm-shichen-quick">
+                      Chọn nhanh canh giờ
+                    </label>
+                    <select
+                      id="vm-shichen-quick"
+                      className="vm-select"
+                      style={{ fontSize: '0.875rem' }}
+                      value={(() => {
+                        if (hourDraft === '') return '';
+                        const h = Number(hourDraft);
+                        if (!Number.isInteger(h) || h < 0 || h > 23) return '';
+                        return (
+                          SHICHEN_QUICK_OPTIONS.find((opt) => opt.matchHours.includes(h))?.id ?? ''
+                        );
+                      })()}
+                      onChange={(e) => {
+                        const chosen = SHICHEN_QUICK_OPTIONS.find((o) => o.id === e.target.value);
+                        if (!chosen) return;
+                        sacredAudio.playBronzeDetent();
+                        setHourDraft(String(chosen.repHour));
+                        setMinuteDraft(String(chosen.repMinute));
+                        onUpdateProfile({
+                          hour: chosen.repHour,
+                          minute: chosen.repMinute,
+                          hasBirthTime: true,
+                          id: 'custom',
+                          lockedShichenBranch: null,
+                        });
+                      }}
+                    >
+                      <option value="">Chọn theo 12 canh giờ...</option>
+                      {SHICHEN_QUICK_OPTIONS.map((opt) => (
+                        <option key={opt.id} value={opt.id}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
               )}
@@ -1346,6 +1571,8 @@ export function Step1Calibration({
                     Điền ngày sinh ở bên trái để tự động quy đổi sang Âm lịch Việt Nam, tiết khí và giờ sinh theo mặt
                     trời tại nơi sinh.
                   </>
+                ) : !temporal ? (
+                  <>Đang đồng bộ Thiên Thời &amp; tọa độ nơi sinh...</>
                 ) : profile.hourCertaintyMode === 'UNKNOWN' ? (
                   <>
                     Ngày đã chọn · Tiết <strong>{temporal.solarTerm.termNameVi}</strong> (sẽ tìm lại giờ sinh ở bước tiếp theo)
@@ -1372,7 +1599,7 @@ export function Step1Calibration({
             )}
           </div>
 
-          {!hasBirthDate ? (
+          {!hasBirthDate || !temporal ? (
             <dl style={{ margin: 0, display: 'flex', flexDirection: 'column' }}>
               <div style={{ padding: '0.85rem 0', borderTop: '1px solid var(--border-fine)' }}>
                 <dt style={{ fontWeight: 700, fontSize: '0.9375rem', color: 'var(--ink-deep)' }}>

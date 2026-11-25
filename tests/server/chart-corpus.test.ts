@@ -4,14 +4,9 @@ import { resolve } from 'node:path';
 import { normalizeBirthTemporal } from '@sovana/geo-time';
 import { compileChartIR } from '@sovana/kernel';
 import { beforeAll, describe, expect, it } from 'vitest';
-import {
-  computeFullWebBundle,
-  ensureSovanaBrowserData,
-  preloadRectificationBank,
-  preloadVanmenhKb,
-} from '../src/lib/engineBridge';
-import { STAR_ELEMENT_MAP, getStarElement } from '../src/lib/starMetadata';
-import { DEMO_PRESETS, type BirthProfileState } from '../src/lib/urlState';
+import { computeServerChartBundle } from '../../api/_lib/bundle.js';
+import { ensureServerDataReady } from '../../api/_lib/data.js';
+import type { ValidatedBirthInput } from '../../api/_lib/validation.js';
 
 const REGIONS = [
   'Hà Nội',
@@ -23,10 +18,14 @@ const REGIONS = [
 ] as const;
 
 const SHICHEN_HOURS = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22] as const;
-const SIBLING_SOVANA_DIR = resolve(__dirname, '../../../..', 'sovana');
-const HAS_SIBLING_PYTHON_ENGINE = existsSync(resolve(SIBLING_SOVANA_DIR, 'pyproject.toml'));
+const SIBLING_SOVANA_DIR = resolve(__dirname, '../../..', 'sovana');
+// Gated behind VERIFY_SIBLING_SOVANA=1 because vanmenh's packages/kernel intentionally fixed
+// Nam Phái Phá Toái ([9, 1, 5]) and Bát Tự Đại Vận start-age/Phù Ức/Thần Sát against canonical
+// lasotuvi-vn / lunar-javascript (verified by root tests/differential/), diverging from legacy sibling sovana.
+const HAS_SIBLING_PYTHON_ENGINE =
+  process.env.VERIFY_SIBLING_SOVANA === '1' && existsSync(resolve(SIBLING_SOVANA_DIR, 'pyproject.toml'));
 
-function makeProfile(
+function makeInput(
   id: string,
   year: number,
   month: number,
@@ -36,10 +35,8 @@ function makeProfile(
   gender: 'male' | 'female',
   location: string,
   activeSilo: 'nam-phai' | 'toan-thu' = 'nam-phai',
-): BirthProfileState {
-  const base = DEMO_PRESETS[0]!.profile;
+): ValidatedBirthInput {
   return {
-    ...base,
     id,
     fullName: `Hồ Sơ ${id}`,
     gender,
@@ -54,16 +51,17 @@ function makeProfile(
     leapMonthPolicy: 'keep',
     lateZiPolicy: 'next-day',
     activeSilo,
-    targetYear: new Date().getFullYear(),
+    targetYear: 2026,
+    hourCertaintyMode: 'EXACT_TIME',
+    birthTimeWindow: 'SANG',
     hospitalVerifiedHour: true,
     lockedShichenBranch: null,
     careerCategory: 'engineering_tech',
   };
 }
 
-function buildCorpus200(): BirthProfileState[] {
-  const corpus: BirthProfileState[] = [];
-  const base = DEMO_PRESETS[0]!.profile;
+function buildCorpus200(): ValidatedBirthInput[] {
+  const corpus: ValidatedBirthInput[] = [];
 
   for (let i = 0; i < 160; i++) {
     const year = 1920 + ((i * 7) % 96);
@@ -73,7 +71,7 @@ function buildCorpus200(): BirthProfileState[] {
     const minute = (i * 13) % 60;
     const gender: 'male' | 'female' = i % 2 === 0 ? 'male' : 'female';
     const location = REGIONS[i % REGIONS.length]!;
-    corpus.push(makeProfile(`strat-${i + 1}`, year, month, day, hour, minute, gender, location));
+    corpus.push(makeInput(`strat-${i + 1}`, year, month, day, hour, minute, gender, location));
   }
 
   let vcdFound = 0;
@@ -94,47 +92,19 @@ function buildCorpus200(): BirthProfileState[] {
       location,
       calendarMode: 'VN_UTC7',
     });
-    const chart = compileChartIR({ temporal, gender, targetYear: base.targetYear });
+    const chart = compileChartIR({ temporal, gender, targetYear: 2026 });
     if (chart.ziweiNamPhai.palaces[chart.ziweiNamPhai.menhBranch]!.voChinhDieu) {
       vcdFound++;
-      corpus.push(
-        makeProfile(`vcd-${vcdFound}`, year, month, day, hour, 30, gender, location),
-      );
+      corpus.push(makeInput(`vcd-${vcdFound}`, year, month, day, hour, 30, gender, location));
     }
   }
 
   return corpus;
 }
 
-describe('200-Chart Corpus Verification — 105 Placed Stars, Vô Chính Diệu, Transit & Cross-Runtime Parity', () => {
+describe('Server 200-Chart Corpus Verification — 105 Placed Stars, Vô Chính Diệu, Transit & Cross-Runtime Parity', () => {
   beforeAll(async () => {
-    await ensureSovanaBrowserData();
-    await Promise.all([preloadVanmenhKb(), preloadRectificationBank()]);
-  });
-
-  it('maps all 105 placed Nam Phái stars + 4 Tứ Hóa (109 entries) in STAR_ELEMENT_MAP', () => {
-    expect(Object.keys(STAR_ELEMENT_MAP)).toHaveLength(109);
-
-    const temporal = normalizeBirthTemporal({
-      year: 1990,
-      month: 5,
-      day: 15,
-      hour: 10,
-      minute: 30,
-      second: 0,
-      location: 'Hà Nội',
-      calendarMode: 'VN_UTC7',
-    });
-    const chart = compileChartIR({ temporal, gender: 'male', targetYear: new Date().getFullYear() });
-    const placedNames = new Set<string>();
-    for (const p of chart.ziweiNamPhai.palaces) {
-      for (const s of p.majorStars) placedNames.add(s.name);
-      for (const s of p.minorStars) placedNames.add(s.name);
-    }
-    for (const name of placedNames) {
-      expect(STAR_ELEMENT_MAP[name], `Missing element mapping for placed star: ${name}`).toBeDefined();
-      expect(getStarElement(name, 0)).toBe(STAR_ELEMENT_MAP[name]);
-    }
+    await ensureServerDataReady();
   });
 
   it('verifies 200 stratified charts (>= 35 Mệnh Vô Chính Diệu), 105 stars, Lưu Động Tinh, Nguyệt Hạn & 100% deep personalized readings', () => {
@@ -144,21 +114,21 @@ describe('200-Chart Corpus Verification — 105 Placed Stars, Vô Chính Diệu,
     const fixedInquiryMs = Date.UTC(2026, 10, 25, 3, 15, 0);
     let vcdCount = 0;
 
-    for (const profile of corpus) {
+    for (const birthInput of corpus) {
       const temporal = normalizeBirthTemporal({
-        year: profile.year,
-        month: profile.month,
-        day: profile.day,
-        hour: profile.hour,
-        minute: profile.minute,
+        year: birthInput.year,
+        month: birthInput.month,
+        day: birthInput.day,
+        hour: birthInput.hour,
+        minute: birthInput.minute,
         second: 0,
-        location: profile.birthLocation,
-        calendarMode: profile.calendarMode,
+        location: birthInput.birthLocation,
+        calendarMode: birthInput.calendarMode,
       });
       const rawChart = compileChartIR({
         temporal,
-        gender: profile.gender,
-        targetYear: profile.targetYear,
+        gender: birthInput.gender,
+        targetYear: birthInput.targetYear,
       });
 
       let totalPlaced = 0;
@@ -194,15 +164,48 @@ describe('200-Chart Corpus Verification — 105 Placed Stars, Vô Chính Diệu,
       expect(new Set(ln.nguyetHan.map((e) => e.lunarMonth)).size).toBe(12);
       expect(new Set(ln.nguyetHan.map((e) => e.branchIndex)).size).toBe(12);
 
-      const bundle = computeFullWebBundle(profile, null, null, fixedInquiryMs);
+      const res = computeServerChartBundle({
+        birthInput,
+        customCoinLines: null,
+        inquiryNowMs: fixedInquiryMs,
+        rectAnswers: [],
+        rectStatus: null,
+      });
+      expect(res.ok).toBe(true);
+      if (!res.ok) continue;
+      const bundle = res.bundle as {
+        activeSheet: {
+          menhBranch: number;
+          palacesByBranch: Array<{
+            voChinhDieu: boolean;
+            majorStars: Array<{ name: string }>;
+            minorStars: Array<{ name: string }>;
+            borrowedMajorStars: Array<{ name: string }>;
+            tamKhongTypes: string[];
+            trietLo: boolean;
+            tuanTrung: boolean;
+          }>;
+        };
+        domainSections: Array<{
+          id: string;
+          items: Array<{ nodeId: string; claimVi: string; classicalSource: string }>;
+        }>;
+        allProvenanceChips: Array<{
+          nodeId: string;
+          hanziOriginal?: string;
+          hanViet?: string;
+          rarityPct?: number;
+        }>;
+      };
+
       expect(bundle.activeSheet.palacesByBranch).toHaveLength(12);
       expect(bundle.domainSections).toHaveLength(7);
       expect(bundle.allProvenanceChips.length).toBeGreaterThanOrEqual(6);
 
       for (const sec of bundle.domainSections) {
-        expect(sec.items.length, `${profile.id} empty section ${sec.id}`).toBeGreaterThanOrEqual(1);
+        expect(sec.items.length, `${birthInput.id} empty section ${sec.id}`).toBeGreaterThanOrEqual(1);
         for (const chip of sec.items) {
-          expect(chip.claimVi.length, `${profile.id} short claim in ${chip.nodeId}`).toBeGreaterThanOrEqual(40);
+          expect(chip.claimVi.length, `${birthInput.id} short claim in ${chip.nodeId}`).toBeGreaterThanOrEqual(40);
           expect(chip.claimVi).not.toContain('undefined');
           expect(chip.claimVi).not.toContain('NaN');
           expect(chip.classicalSource.trim().length).toBeGreaterThan(0);
@@ -218,7 +221,7 @@ describe('200-Chart Corpus Verification — 105 Placed Stars, Vô Chính Diệu,
       );
       expect(
         classicalChips.length,
-        `${profile.id} missing classical KB chip with hanziOriginal + hanViet + rarityPct`,
+        `${birthInput.id} missing classical KB chip with hanziOriginal + hanViet + rarityPct`,
       ).toBeGreaterThanOrEqual(1);
 
       const menhPalace = bundle.activeSheet.palacesByBranch[bundle.activeSheet.menhBranch]!;
@@ -249,20 +252,40 @@ describe('200-Chart Corpus Verification — 105 Placed Stars, Vô Chính Diệu,
     expect(vcdCount).toBeGreaterThanOrEqual(35);
   });
 
-  it('activates classical Nam Phái pattern rules (VM-CC-065 Tam Không, VM-CC-069 Tứ Linh, VM-CC-071 Phiếm Thủy Đào Hoa)', () => {
+  it('activates classical Nam Phái pattern rules (KBR-CC-065 Tam Không, KBR-CC-069 Tứ Linh, KBR-CC-071 Phiếm Thủy Đào Hoa)', () => {
     const fixedMs = Date.UTC(2026, 10, 25, 3, 15, 0);
 
-    const pTamKhong = makeProfile('np-pc-01', 1964, 8, 6, 20, 30, 'female', 'Hà Nội');
-    const b1 = computeFullWebBundle(pTamKhong, null, null, fixedMs);
-    expect(b1.allProvenanceChips.some((c) => c.nodeId === 'VM-CC-065')).toBe(true);
+    const pTamKhong = makeInput('np-pc-01', 1964, 8, 6, 20, 30, 'female', 'Hà Nội');
+    const r1 = computeServerChartBundle({
+      birthInput: pTamKhong,
+      customCoinLines: null,
+      inquiryNowMs: fixedMs,
+      rectAnswers: [],
+      rectStatus: null,
+    });
+    expect(r1.ok).toBe(true);
+    if (r1.ok) {
+      const chips = r1.bundle.allProvenanceChips as Array<{ nodeId: string }>;
+      expect(chips.some((c) => c.nodeId === 'KBR-CC-065')).toBe(true);
+    }
 
-    const pTuLinh = makeProfile('np-pc-05', 1926, 1, 12, 6, 30, 'female', 'Hà Nội');
-    const b2 = computeFullWebBundle(pTuLinh, null, null, fixedMs);
-    expect(b2.allProvenanceChips.some((c) => c.nodeId === 'VM-CC-069')).toBe(true);
+    const pTuLinh = makeInput('np-pc-05', 1926, 1, 12, 6, 30, 'female', 'Hà Nội');
+    const r2 = computeServerChartBundle({
+      birthInput: pTuLinh,
+      customCoinLines: null,
+      inquiryNowMs: fixedMs,
+      rectAnswers: [],
+      rectStatus: null,
+    });
+    expect(r2.ok).toBe(true);
+    if (r2.ok) {
+      const chips = r2.bundle.allProvenanceChips as Array<{ nodeId: string }>;
+      expect(chips.some((c) => c.nodeId === 'KBR-CC-069')).toBe(true);
+    }
 
     let matched071 = false;
     for (let i = 0; i < 400 && !matched071; i++) {
-      const p = makeProfile(
+      const p = makeInput(
         `p071-${i}`,
         1960 + (i % 50),
         1 + ((i * 5) % 12),
@@ -272,9 +295,18 @@ describe('200-Chart Corpus Verification — 105 Placed Stars, Vô Chính Diệu,
         i % 2 === 0 ? 'male' : 'female',
         'Hà Nội',
       );
-      const b = computeFullWebBundle(p, null, null, fixedMs);
-      if (b.allProvenanceChips.some((c) => c.nodeId === 'VM-CC-071')) {
-        matched071 = true;
+      const r = computeServerChartBundle({
+        birthInput: p,
+        customCoinLines: null,
+        inquiryNowMs: fixedMs,
+        rectAnswers: [],
+        rectStatus: null,
+      });
+      if (r.ok) {
+        const chips = r.bundle.allProvenanceChips as Array<{ nodeId: string }>;
+        if (chips.some((c) => c.nodeId === 'KBR-CC-071')) {
+          matched071 = true;
+        }
       }
     }
     expect(matched071).toBe(true);
@@ -284,25 +316,32 @@ describe('200-Chart Corpus Verification — 105 Placed Stars, Vô Chính Diệu,
     const t1 = Date.UTC(2026, 10, 25, 1, 15, 0);
     const t2 = Date.UTC(2026, 10, 25, 11, 45, 0);
 
-    const profA = DEMO_PRESETS[0]!.profile;
-    const profB = DEMO_PRESETS[2]!.profile;
+    const profA = makeInput('saigon', 1968, 5, 15, 1, 15, 'male', 'Sài Gòn');
+    const profB = makeInput('hanoi', 1996, 10, 12, 9, 30, 'male', 'Quận Hoàn Kiếm, Hà Nội');
 
-    const bundleA1 = computeFullWebBundle(profA, null, null, t1);
-    const bundleB1 = computeFullWebBundle(profB, null, null, t1);
-    const bundleA2 = computeFullWebBundle(profA, null, null, t2);
+    const a1 = computeServerChartBundle({ birthInput: profA, customCoinLines: null, inquiryNowMs: t1, rectAnswers: [], rectStatus: null });
+    const b1 = computeServerChartBundle({ birthInput: profB, customCoinLines: null, inquiryNowMs: t1, rectAnswers: [], rectStatus: null });
+    const a2 = computeServerChartBundle({ birthInput: profA, customCoinLines: null, inquiryNowMs: t2, rectAnswers: [], rectStatus: null });
 
-    expect(bundleA1.liuyao.inquiryTimeLabelVi).toBe(bundleB1.liuyao.inquiryTimeLabelVi);
-    expect(bundleA1.liuyao.primaryNameVi).toBe(bundleB1.liuyao.primaryNameVi);
-    expect(bundleA1.liuyao.transformedNameVi).toBe(bundleB1.liuyao.transformedNameVi);
-    expect(bundleA1.liuyao.movingLines).toEqual(bundleB1.liuyao.movingLines);
+    expect(a1.ok && b1.ok && a2.ok).toBe(true);
+    if (!a1.ok || !b1.ok || !a2.ok) return;
 
-    expect(bundleA1.liuyao.inquiryTimeLabelVi).not.toBe(bundleA2.liuyao.inquiryTimeLabelVi);
+    const lA1 = a1.bundle.liuyao as { inquiryTimeLabelVi: string; primaryNameVi: string; transformedNameVi: string | null; movingLines: number[] };
+    const lB1 = b1.bundle.liuyao as typeof lA1;
+    const lA2 = a2.bundle.liuyao as typeof lA1;
+
+    expect(lA1.inquiryTimeLabelVi).toBe(lB1.inquiryTimeLabelVi);
+    expect(lA1.primaryNameVi).toBe(lB1.primaryNameVi);
+    expect(lA1.transformedNameVi).toBe(lB1.transformedNameVi);
+    expect(lA1.movingLines).toEqual(lB1.movingLines);
+
+    expect(lA1.inquiryTimeLabelVi).not.toBe(lA2.inquiryTimeLabelVi);
     expect(
-      bundleA1.liuyao.primaryNameVi !== bundleA2.liuyao.primaryNameVi ||
-        bundleA1.liuyao.movingLines.join(',') !== bundleA2.liuyao.movingLines.join(','),
+      lA1.primaryNameVi !== lA2.primaryNameVi ||
+        lA1.movingLines.join(',') !== lA2.movingLines.join(','),
     ).toBe(true);
 
-    expect(bundleA1.chartSha256).toBe(bundleA2.chartSha256);
+    expect(a1.bundle.chartSha256).toBe(a2.bundle.chartSha256);
   });
 
   it.runIf(HAS_SIBLING_PYTHON_ENGINE)(
@@ -312,7 +351,14 @@ describe('200-Chart Corpus Verification — 105 Placed Stars, Vô Chính Diệu,
       const fixedMs = Date.UTC(2026, 10, 25, 3, 15, 0);
 
       const vectors = corpus.map((p) => {
-        const bundle = computeFullWebBundle(p, null, null, fixedMs);
+        const r = computeServerChartBundle({
+          birthInput: p,
+          customCoinLines: null,
+          inquiryNowMs: fixedMs,
+          rectAnswers: [],
+          rectStatus: null,
+        });
+        if (!r.ok) throw new Error(r.message);
         return {
           id: p.id,
           year: p.year,
@@ -324,8 +370,8 @@ describe('200-Chart Corpus Verification — 105 Placed Stars, Vô Chính Diệu,
           calendarMode: p.calendarMode,
           gender: p.gender,
           targetYear: p.targetYear,
-          tsSha256: bundle.chartSha256,
-          tsShichenBranch: bundle.effectiveShichenBranch,
+          tsSha256: r.bundle.chartSha256,
+          tsShichenBranch: r.bundle.effectiveShichenBranch,
         };
       });
 

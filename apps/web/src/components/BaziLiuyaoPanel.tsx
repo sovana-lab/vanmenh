@@ -25,6 +25,22 @@ export interface BaziLiuyaoPanelProps {
   onOpenCalibration?: () => void;
 }
 
+const PHU_UC_METHOD_LABEL: Record<
+  NonNullable<WebBaziViewModel['phuUcDungThan']>['method'],
+  string
+> = {
+  THONG_QUAN: 'Thông Quan Phù Ức',
+  PHU_UC: 'Phù Ức Cân Bằng',
+  CAN_BANG_DIEU_TIET: 'Trung Hòa Điều Tiết',
+};
+
+const PILLAR_POS_LABEL: Record<'year' | 'month' | 'day' | 'hour', string> = {
+  year: 'Năm',
+  month: 'Tháng',
+  day: 'Ngày',
+  hour: 'Giờ',
+};
+
 export function BaziLiuyaoPanel({
   bazi,
   liuyao,
@@ -201,6 +217,11 @@ export function BaziLiuyaoPanel({
               <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: '0.2rem' }}>
                 Không vong: {p.tuanKhongVi}
               </div>
+              {p.trangSinhVi && (
+                <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-secondary)', marginTop: '0.15rem' }}>
+                  Trường Sinh: <strong>{p.trangSinhVi}</strong>
+                </div>
+              )}
 
               {/* Hidden Stems */}
               <div
@@ -255,6 +276,226 @@ export function BaziLiuyaoPanel({
             </div>
           )}
         </div>
+
+        {/* Phù Ức / Thông Quan Dụng Thần */}
+        {bazi.phuUcDungThan && (
+          <div
+            className="vm-callout"
+            style={{
+              marginTop: '0.85rem',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.5rem',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <strong style={{ color: 'var(--ink-deep)', fontSize: '0.9375rem' }}>
+                Dụng Thần &amp; Hỷ Kỵ Thần
+              </strong>
+              <span className="vm-badge vm-badge-gold">
+                {PHU_UC_METHOD_LABEL[bazi.phuUcDungThan.method]}
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', alignItems: 'center' }}>
+              <span className={`vm-badge elem-pill-${bazi.phuUcDungThan.dungThanElementVi}`}>
+                Dụng Thần: {bazi.phuUcDungThan.dungThanElementVi}
+              </span>
+              <span className={`vm-badge elem-pill-${bazi.phuUcDungThan.hyThanElementVi}`}>
+                Hỷ Thần: {bazi.phuUcDungThan.hyThanElementVi}
+              </span>
+              {bazi.phuUcDungThan.kyThanElementsVi.length > 0 && (
+                <span className="vm-badge vm-badge-vermilion">
+                  Kỵ Thần: {bazi.phuUcDungThan.kyThanElementsVi.join(', ')}
+                </span>
+              )}
+              {bazi.phuUcDungThan.thieuHanhElementsVi.length > 0 && (
+                <span className="vm-badge">
+                  Thiếu hành: {bazi.phuUcDungThan.thieuHanhElementsVi.join(', ')}
+                </span>
+              )}
+            </div>
+
+            <p style={{ margin: 0, fontSize: '0.9375rem', color: 'var(--ink-deep)' }}>
+              {bazi.phuUcDungThan.summaryVi}
+            </p>
+          </div>
+        )}
+
+        {/* Thai Nguyên, Mệnh Cung & Khởi Đại Vận */}
+        {(bazi.taiYuan || bazi.mingGong || bazi.daiVanStartAge > 0 || bazi.daiVanStartDetail) && (
+          <div
+            style={{
+              marginTop: '0.85rem',
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+              gap: '0.65rem',
+            }}
+          >
+            {bazi.taiYuan && (
+              <div
+                style={{
+                  background: 'var(--bg-canvas)',
+                  border: '1px solid var(--border-fine)',
+                  borderRadius: 'var(--radius-sm)',
+                  padding: '0.7rem 0.85rem',
+                }}
+              >
+                <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
+                  THAI NGUYÊN
+                </div>
+                <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--ink-deep)', marginTop: '0.2rem' }}>
+                  {bazi.taiYuan.labelVi}
+                </div>
+              </div>
+            )}
+
+            {bazi.mingGong && (
+              <div
+                style={{
+                  background: 'var(--bg-canvas)',
+                  border: '1px solid var(--border-fine)',
+                  borderRadius: 'var(--radius-sm)',
+                  padding: '0.7rem 0.85rem',
+                }}
+              >
+                <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
+                  MỆNH CUNG (TỬ BÌNH)
+                </div>
+                <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--ink-deep)', marginTop: '0.2rem' }}>
+                  {bazi.mingGong.labelVi}
+                </div>
+              </div>
+            )}
+
+            <div
+              style={{
+                background: 'var(--bg-canvas)',
+                border: '1px solid var(--border-fine)',
+                borderRadius: 'var(--radius-sm)',
+                padding: '0.7rem 0.85rem',
+              }}
+            >
+              <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
+                KHỞI ĐẠI VẬN
+              </div>
+              <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--vermilion-ink)', marginTop: '0.2rem' }}>
+                {bazi.daiVanStartDetail?.nominalStartAge ?? bazi.daiVanStartAge} tuổi mụ
+              </div>
+              {bazi.daiVanStartDetail && (
+                <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-secondary)', marginTop: '0.15rem' }}>
+                  {bazi.daiVanStartDetail.years} năm {bazi.daiVanStartDetail.months} tháng{' '}
+                  {bazi.daiVanStartDetail.days} ngày · từ {bazi.daiVanStartDetail.startSolarIso}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Chu kỳ Đại Vận 10 năm */}
+        {bazi.daiVanList.length > 0 && (
+          <div style={{ marginTop: '0.95rem' }}>
+            <div className="mono" style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--ink-muted)', marginBottom: '0.45rem' }}>
+              CHU KỲ ĐẠI VẬN 10 NĂM
+            </div>
+            <div
+              role="region"
+              aria-label="Chu kỳ Đại Vận Bát Tự"
+              tabIndex={0}
+              className="vm-timeline-strip"
+              style={{ gap: '0.6rem', padding: '0.55rem' }}
+            >
+              {bazi.daiVanList.map((dv) => (
+                <div
+                  key={`${dv.startAge}-${dv.labelVi}`}
+                  style={{
+                    minWidth: '148px',
+                    flexShrink: 0,
+                    background: 'var(--bg-canvas)',
+                    border: '1px solid var(--border-fine)',
+                    borderRadius: 'var(--radius-sm)',
+                    padding: '0.6rem 0.75rem',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.2rem',
+                  }}
+                >
+                  <div className="mono" style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--ink-deep)' }}>
+                    {dv.startAge}–{dv.endAge} tuổi
+                  </div>
+                  {dv.startYear !== undefined && dv.endYear !== undefined && (
+                    <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--astral-gold-ink)' }}>
+                      {dv.startYear}–{dv.endYear}
+                    </div>
+                  )}
+                  <div style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--ink-deep)' }}>
+                    {dv.labelVi} · <span style={{ fontWeight: 500, fontSize: '0.8125rem', color: 'var(--ink-secondary)' }}>{dv.tenGodVi}</span>
+                  </div>
+                  {dv.napAmVi && (
+                    <div style={{ fontSize: '0.75rem', color: 'var(--ink-secondary)' }}>
+                      {dv.napAmVi}
+                    </div>
+                  )}
+                  {dv.tuanKhongVi && (
+                    <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
+                      Không vong: {dv.tuanKhongVi}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Thần Sát Bát Tự */}
+        {bazi.thanSat && bazi.thanSat.length > 0 && (
+          <div style={{ marginTop: '0.95rem' }}>
+            <div className="mono" style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--ink-muted)', marginBottom: '0.45rem' }}>
+              THẦN SÁT TRONG TỨ TRỤ
+            </div>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                gap: '0.6rem',
+              }}
+            >
+              {bazi.thanSat.map((ts) => {
+                const badgeClass =
+                  ts.category === 'cat'
+                    ? 'vm-badge-consensus'
+                    : ts.category === 'hung'
+                      ? 'vm-badge-vermilion'
+                      : 'vm-badge-gold';
+                const pillarText = ts.pillarPositions.map((pos) => PILLAR_POS_LABEL[pos] ?? pos).join(', ');
+                return (
+                  <div
+                    key={`${ts.nameVi}-${ts.branchesVi.join('-')}`}
+                    style={{
+                      background: 'var(--bg-canvas)',
+                      border: '1px solid var(--border-fine)',
+                      borderRadius: 'var(--radius-sm)',
+                      padding: '0.7rem 0.85rem',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.35rem',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.4rem' }}>
+                      <span className={`vm-badge ${badgeClass}`}>{ts.nameVi}</span>
+                      <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
+                        Trụ {pillarText} ({ts.branchesVi.join(', ')})
+                      </span>
+                    </div>
+                    <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--ink-secondary)', lineHeight: 1.55 }}>
+                      {ts.meaningVi}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Block 2: Real-Time Divination (Gieo Quẻ Hỏi Việc Hiện Tại — isolated from birth hour) */}

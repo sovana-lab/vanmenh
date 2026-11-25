@@ -1,0 +1,231 @@
+import type {
+  BirthTimeCertaintyMode,
+  BirthTimeWindow,
+  CalendarMode,
+  LateZiPolicy,
+  LeapMonthPolicy,
+  LiuyaoLineValue,
+  LocationCandidate,
+  LunarDateViewModel,
+  LunarYearLeapInfo,
+  ResolvedLocationViewModel,
+  WebFullBundle,
+  WebRectificationViewModel,
+} from '../types/viewModels';
+import type { LiveThienThoiSnapshot } from './qualityGovernor';
+import type { ActiveSiloMode, BirthProfileState } from './urlState';
+
+export class ApiClientError extends Error {
+  public readonly status: number;
+  public readonly code: string;
+  public readonly retryAfterSec?: number;
+
+  constructor(status: number, code: string, message: string, retryAfterSec?: number) {
+    super(message);
+    this.name = 'ApiClientError';
+    this.status = status;
+    this.code = code;
+    this.retryAfterSec = retryAfterSec;
+  }
+}
+
+export interface BirthInputPayload {
+  id?: string;
+  name: string;
+  gender: 'male' | 'female';
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  calendarMode: CalendarMode;
+  leapMonthPolicy: LeapMonthPolicy;
+  lateZiPolicy: LateZiPolicy;
+  birthLocation: string;
+  currentLocation: string;
+  activeSilo: ActiveSiloMode;
+  targetYear: number;
+  birthTimeMode: BirthTimeCertaintyMode;
+  twinPosition: BirthTimeWindow;
+  hospitalVerifiedHour: boolean;
+  lockedShichenBranch: number | null;
+  careerCategory: string;
+}
+
+export interface RectificationAnswerInput {
+  questionId: string;
+  optionId: string;
+}
+
+export interface LocationsApiResponse {
+  items: LocationCandidate[];
+  resolved?: ResolvedLocationViewModel | null;
+}
+
+export interface CalendarConvertRequest {
+  mode: 'solar-to-lunar' | 'lunar-to-solar';
+  year: number;
+  month: number;
+  day: number;
+  isLeapMonth?: boolean;
+  calendarMode?: CalendarMode;
+  leapMonthPolicy?: LeapMonthPolicy;
+  location?: string;
+}
+
+export interface CalendarConvertResponse {
+  solar: {
+    year: number;
+    month: number;
+    day: number;
+    isoDate: string;
+    epochDay?: number;
+  };
+  lunar: LunarDateViewModel;
+  lunarVn?: LunarDateViewModel;
+  lunarCn?: LunarDateViewModel;
+  leapInfo: LunarYearLeapInfo;
+  monthDays: number;
+}
+
+export interface ChartBundleRequest {
+  birthInput: BirthInputPayload;
+  customCoinLines?: readonly LiuyaoLineValue[] | null;
+  inquiryNowMs?: number;
+  rectAnswers?: readonly RectificationAnswerInput[];
+  rectStatus?: WebRectificationViewModel['status'] | null;
+}
+
+export function toBirthInputPayload(profile: BirthProfileState): BirthInputPayload {
+  return {
+    id: profile.id,
+    name: profile.fullName,
+    gender: profile.gender,
+    year: profile.year,
+    month: profile.month,
+    day: profile.day,
+    hour: profile.hour,
+    minute: profile.minute,
+    calendarMode: profile.calendarMode,
+    leapMonthPolicy: profile.leapMonthPolicy,
+    lateZiPolicy: profile.lateZiPolicy,
+    birthLocation: profile.birthLocation.trim() || 'Hà Nội',
+    currentLocation: profile.currentLocation.trim(),
+    activeSilo: profile.activeSilo,
+    targetYear: profile.targetYear,
+    birthTimeMode: profile.hourCertaintyMode,
+    twinPosition: profile.birthTimeWindow,
+    hospitalVerifiedHour: profile.hospitalVerifiedHour,
+    lockedShichenBranch: profile.lockedShichenBranch,
+    careerCategory: profile.careerCategory,
+  };
+}
+
+async function requestJson<T>(url: string, init: RequestInit): Promise<T> {
+  const response = await globalThis.fetch(url, {
+    ...init,
+    credentials: 'same-origin',
+    headers: {
+      Accept: 'application/json',
+      ...(init.headers ?? {}),
+    },
+  });
+
+  const text = await response.text();
+  let parsed: unknown = null;
+  if (text) {
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      parsed = null;
+    }
+  }
+
+  if (!response.ok) {
+    const errObj =
+      parsed && typeof parsed === 'object' && 'error' in parsed
+        ? (parsed as { error?: { code?: string; message?: string } }).error
+        : undefined;
+    const retryHeader = response.headers.get('retry-after');
+    const retryAfterSec = retryHeader && /^\d+$/.test(retryHeader) ? Number(retryHeader) : undefined;
+    throw new ApiClientError(
+      response.status,
+      errObj?.code ?? `HTTP_${response.status}`,
+      errObj?.message ?? `Yêu cầu máy chủ thất bại (HTTP ${response.status}).`,
+      retryAfterSec,
+    );
+  }
+
+  return parsed as T;
+}
+
+export function fetchHealth(
+  signal?: AbortSignal,
+): Promise<{ ok: boolean; version: string; timestamp: string }> {
+  return requestJson('/api/health', { method: 'GET', signal });
+}
+
+export function fetchLiveThienThoi(signal?: AbortSignal): Promise<LiveThienThoiSnapshot> {
+  return requestJson('/api/thien-thoi', { method: 'GET', signal });
+}
+
+export function fetchLocations(
+  query: string,
+  limit = 10,
+  signal?: AbortSignal,
+): Promise<LocationsApiResponse> {
+  const params = new URLSearchParams({
+    q: query,
+    limit: String(Math.min(20, Math.max(1, Math.trunc(limit)))),
+  });
+  return requestJson(`/api/locations?${params.toString()}`, { method: 'GET', signal });
+}
+
+export function convertCalendar(
+  req: CalendarConvertRequest,
+  signal?: AbortSignal,
+): Promise<CalendarConvertResponse> {
+  return requestJson('/api/calendar/convert', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(req),
+    signal,
+  });
+}
+
+export function fetchChartBundle(
+  req: ChartBundleRequest,
+  signal?: AbortSignal,
+): Promise<WebFullBundle> {
+  return requestJson('/api/chart/bundle', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(req),
+    signal,
+  });
+}
+
+export function initRectification(
+  birthInput: BirthInputPayload,
+  signal?: AbortSignal,
+): Promise<WebRectificationViewModel> {
+  return requestJson('/api/rectification/init', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ birthInput }),
+    signal,
+  });
+}
+
+export function stepRectification(
+  birthInput: BirthInputPayload,
+  answers: readonly RectificationAnswerInput[],
+  signal?: AbortSignal,
+): Promise<WebRectificationViewModel> {
+  return requestJson('/api/rectification/step', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ birthInput, answers }),
+    signal,
+  });
+}

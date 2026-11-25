@@ -1,20 +1,212 @@
-import type { NormalizedBirthTemporal } from '@sovana/geo-time';
-import type {
-  ZiweiLuuNienSihuaIR,
-  ZiweiNguyetHanEntryIR,
-  ZiweiThaiTueTuLinhIR,
-} from '@sovana/kernel';
-import type { BirthTimeCertaintyMode } from '@sovana/solver';
 import type { ActiveSiloMode } from '../lib/urlState';
 
 export type FiveElementVi = 'Kim' | 'Mộc' | 'Thủy' | 'Hỏa' | 'Thổ';
+
+export type CalendarMode = 'VN_UTC7' | 'CN_UTC8' | 'VN_HISTORICAL';
+export type LeapMonthPolicy = 'keep' | 'split-15' | 'next-month' | 'prev-month';
+export type LateZiPolicy = 'next-day' | 'current-day';
+export type BirthTimeCertaintyMode = 'EXACT_TIME' | 'TIME_WINDOW' | 'UNKNOWN';
+export type BirthTimeWindow = 'SANG' | 'TRUA' | 'CHIEU' | 'TOI' | 'DEM';
+export type LiuyaoLineValue = 6 | 7 | 8 | 9;
+export type SihuaTransform = 'Hóa Lộc' | 'Hóa Quyền' | 'Hóa Khoa' | 'Hóa Kỵ';
+
+export interface PillarPairViewModel {
+  stemIndex: number;
+  branchIndex: number;
+  stemVi: string;
+  branchVi: string;
+  labelVi: string;
+}
+
+export interface LunarDateViewModel {
+  lunarYear: number;
+  lunarMonth: number;
+  lunarDay: number;
+  isLeapMonth: boolean;
+  effectiveLunarMonth?: number;
+  monthLengthDays?: number;
+  calendarMode: CalendarMode;
+  effectiveLunarCalendar?: 'VN_UTC7' | 'CN_UTC8';
+  offsetSeconds?: number;
+  leapMonthPolicy?: LeapMonthPolicy;
+}
+
+export interface LunarMonthMeta {
+  lunarMonth: number;
+  isLeapMonth: boolean;
+  lengthDays: number;
+  startIsoDate: string;
+  endIsoDate: string;
+}
+
+export interface LunarYearLeapInfo {
+  lunarYear: number;
+  calendarMode: CalendarMode;
+  offsetSeconds: number;
+  leapMonth: number | null;
+  months: LunarMonthMeta[];
+}
+
+export interface MigrationAzimuthViewModel {
+  distanceMeters: number;
+  forwardAzimuthMilliDeg: number;
+  forwardAzimuthDeg: number;
+  palaceBranch: number;
+  palaceBranchVi: string;
+  isSignificantMigration: boolean;
+  isSectorBoundaryAmbiguous: boolean;
+  minSectorBoundaryMilliDeg: number;
+}
+
+export interface ResolvedLocationViewModel {
+  matchedBy: string;
+  query: string;
+  canonicalName: string;
+  province63Code: string | null;
+  province63Name: string | null;
+  post2025Id: string | null;
+  post2025Name: string | null;
+  districtCode: string | null;
+  districtName: string | null;
+  latMicroDeg: number;
+  lonMicroDeg: number;
+  lat: number;
+  lon: number;
+  tzZone: string | null;
+  koppenZone: string | null;
+  wideLongitudeWarning: boolean;
+  lonSpanDeg: number;
+}
+
+export interface WebTemporalViewModel {
+  schemaVersion: string;
+  inputEcho: {
+    isoWallClock: string;
+    calendarMode: CalendarMode;
+    leapMonthPolicy: LeapMonthPolicy;
+    lateZiPolicy: LateZiPolicy;
+  };
+  location: ResolvedLocationViewModel;
+  timezone: {
+    source: string;
+    zoneId: string;
+    regimeId: string;
+    utcOffsetSeconds: number;
+    utcOffsetLabel: string;
+    isContestedZone: boolean;
+    candidateOffsetsSeconds: number[];
+    decision121CpLunar: boolean;
+    isDstGapOrFold: boolean;
+    historicalNote: string;
+  };
+  trueSolarTime: {
+    instantUnixMs: number;
+    localEpochDay: number;
+    trueSolarEpochDay: number;
+    dayOffset: number;
+    year: number;
+    month: number;
+    day: number;
+    hour: number;
+    minute: number;
+    second: number;
+    formattedTime: string;
+    lonMicroDeg: number;
+    longitudeCorrectionMs: number;
+    eotCentiseconds: number;
+    eotMs: number;
+    totalCorrectionMs: number;
+    shichenBranch: number;
+    shichenBranchVi: string;
+    isLateZi: boolean;
+    secondsToShichenBoundary: number;
+    secondsToMidnightBoundary: number;
+  };
+  solarTerm: {
+    index: number;
+    termIndex: number;
+    termNameVi: string;
+    isMajorTerm: boolean;
+    startMs: number;
+    nextMs: number;
+    nextTermIndex: number;
+    nextTermNameVi: string;
+    secondsToPrevTerm: number;
+    secondsToNextTerm: number;
+    minSecondsToTermBoundary: number;
+  };
+  lunarVn: LunarDateViewModel;
+  lunarCn: LunarDateViewModel;
+  lunarActive: LunarDateViewModel;
+  pillars: {
+    lunarYearPillar: PillarPairViewModel;
+    baziYearPillar: PillarPairViewModel;
+    baziMonthPillar: PillarPairViewModel;
+    dayPillar: PillarPairViewModel;
+    hourPillar: PillarPairViewModel;
+    lateZiPolicy: LateZiPolicy;
+  };
+  uncertainty: {
+    isShichenBoundaryAmbiguous: boolean;
+    secondsToShichenBoundary: number;
+    isSolarTermBoundaryAmbiguous: boolean;
+    minSecondsToTermBoundary: number;
+    isContestedTimezone: boolean;
+    isDstGapOrFold: boolean;
+    wideLongitudeWarning: boolean;
+    isBoundaryAmbiguous: boolean;
+    candidateShichenBranches: number[];
+  };
+  migration: MigrationAzimuthViewModel | null;
+}
+
+export type LocationSuggestionKind =
+  | 'post2025'
+  | 'legacy63'
+  | 'district'
+  | 'historical_alias'
+  | 'special_zone';
+
+export interface LocationCandidate {
+  id: string;
+  queryValue: string;
+  displayName: string;
+  subtitle: string;
+  badgeLabel: string;
+  kind: LocationSuggestionKind;
+  canonicalName?: string;
+  post2025Name?: string;
+  lat: number;
+  lon: number;
+  wideLongitudeWarning?: boolean;
+}
+
+export interface ZiweiLuuNienSihuaIR {
+  transform: SihuaTransform;
+  starName: string;
+  branchIndex: number;
+  palaceName: string;
+}
+
+export interface ZiweiNguyetHanEntryIR {
+  lunarMonth: number;
+  branchIndex: number;
+  branchVi: string;
+  palaceName: string;
+}
+
+export interface ZiweiThaiTueTuLinhIR {
+  menhHasThaiTue: boolean;
+  menhTriadTuLinh: string[];
+  hasFullTuLinhTriad: boolean;
+}
 
 export interface WebStarViewModel {
   name: string;
   isMajor: boolean;
   elementVi: FiveElementVi;
   brightness: string | null;
-  sihuaTransform: 'Hóa Lộc' | 'Hóa Quyền' | 'Hóa Khoa' | 'Hóa Kỵ' | null;
+  sihuaTransform: SihuaTransform | null;
   altSiloBrightness?: string | null;
   altSiloSihua?: string | null;
   isForked?: boolean;
@@ -79,6 +271,7 @@ export interface WebBaziPillarViewModel {
   branchElement: FiveElementVi;
   tenGodStemVi: string;
   napAmVi: string;
+  trangSinhVi?: string;
   tuanKhongVi: string;
   hiddenStems: {
     stemVi: string;
@@ -104,11 +297,41 @@ export interface WebBaziViewModel {
   dieuHauGodsVi: string[];
   climateAuditNoteVi: string;
   daiVanStartAge: number;
+  daiVanStartDetail?: {
+    years: number;
+    months: number;
+    days: number;
+    hours: number;
+    startSolarIso: string;
+    startSolarYear: number;
+    nominalStartAge: number;
+  };
+  phuUcDungThan?: {
+    method: 'THONG_QUAN' | 'PHU_UC' | 'CAN_BANG_DIEU_TIET';
+    dungThanElementVi: string;
+    hyThanElementVi: string;
+    kyThanElementsVi: string[];
+    thieuHanhElementsVi: string[];
+    summaryVi: string;
+  };
+  taiYuan?: PillarPairViewModel;
+  mingGong?: PillarPairViewModel;
+  thanSat?: {
+    nameVi: string;
+    pillarPositions: Array<'year' | 'month' | 'day' | 'hour'>;
+    branchesVi: string[];
+    category: 'cat' | 'hung' | 'trung';
+    meaningVi: string;
+  }[];
   daiVanList: {
     startAge: number;
     endAge: number;
+    startYear?: number;
+    endYear?: number;
     labelVi: string;
     tenGodVi: string;
+    napAmVi?: string;
+    tuanKhongVi?: string;
   }[];
 }
 
@@ -225,7 +448,7 @@ export interface WebRectificationViewModel {
 }
 
 export interface WebFullBundle {
-  temporal: NormalizedBirthTemporal;
+  temporal: WebTemporalViewModel;
   effectiveShichenBranch: number;
   activeSheet: WebZiweiSheetViewModel;
   namPhaiSheet: WebZiweiSheetViewModel;
@@ -240,7 +463,7 @@ export interface WebFullBundle {
   conflicts: WebParaconsistentConflict[];
   chartSha256: string;
   solverSha256: string;
-  rawCanonicalChartJson: string;
+  rawCanonicalChartJson?: string;
   totalKbRulesLoaded: number;
   totalQuestionsLoaded: number;
 }

@@ -1,20 +1,8 @@
 import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { getLunarYearLeapInfo } from '@sovana/geo-time';
-import { evalChartPredicate } from '@sovana/solver';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Step1Calibration } from '../src/components/Step1Calibration';
 import { Step2Rectification } from '../src/components/Step2Rectification';
-import {
-  buildRectificationViewModel,
-  compile12CandidateCharts,
-  ensureSovanaBrowserData,
-  initWebRectificationSession,
-  normalizeTemporalSafe,
-  preloadRectificationBank,
-  preloadVanmenhKb,
-  stepWebRectificationAnswer,
-} from '../src/lib/engineBridge';
 import {
   DEMO_PRESETS,
   loadSavedProfiles,
@@ -22,11 +10,9 @@ import {
   serializeProfileToUrl,
   type BirthProfileState,
 } from '../src/lib/urlState';
+import { createMockRectification, createMockTemporal } from './fixtures/mockBundle';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
-const CHI_LEAK_REGEX =
-  /(?<![\p{L}\p{N}_])(Tý|Sửu|Dần|Mão|Thìn|Tỵ|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi|Dương chi|Âm chi)(?![\p{L}\p{N}_])/u;
 
 let mountedRoot: Root | null = null;
 let mountedContainer: HTMLDivElement | null = null;
@@ -64,6 +50,12 @@ function setNativeCheckboxChecked(input: HTMLInputElement, checked: boolean): vo
   input.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
+async function flushAsync(ms = 20): Promise<void> {
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, ms));
+  });
+}
+
 afterEach(() => {
   if (mountedRoot) {
     act(() => {
@@ -76,14 +68,24 @@ afterEach(() => {
     mountedContainer = null;
   }
   window.localStorage.clear();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
-describe('Bidirectional Lunar-Solar Input, Date Validation, Hour Certainty & 12-Chart Rectification', () => {
-  beforeAll(async () => {
-    await ensureSovanaBrowserData();
-    await Promise.all([preloadVanmenhKb(), preloadRectificationBank()]);
-  });
+const LEAP_INFO_1985 = {
+  lunarYear: 1985,
+  calendarMode: 'VN_UTC7',
+  offsetSeconds: 25_200,
+  leapMonth: 2,
+  months: [
+    { lunarMonth: 1, isLeapMonth: false, lengthDays: 30, startIsoDate: '1985-01-21', endIsoDate: '1985-02-19' },
+    { lunarMonth: 2, isLeapMonth: false, lengthDays: 29, startIsoDate: '1985-02-20', endIsoDate: '1985-03-20' },
+    { lunarMonth: 2, isLeapMonth: true, lengthDays: 30, startIsoDate: '1985-03-21', endIsoDate: '1985-04-19' },
+    { lunarMonth: 3, isLeapMonth: false, lengthDays: 29, startIsoDate: '1985-04-20', endIsoDate: '1985-05-18' },
+  ],
+};
 
+describe('Bidirectional Lunar-Solar UI, Date Validation, Hour Certainty & Step 2 Rectification UI', () => {
   it('round-trips Lunar inputs and 3 Birth-Time Certainty Modes through URL & normalizes legacy localStorage', () => {
     const lunarWindowProfile: BirthProfileState = {
       ...DEMO_PRESETS[1]!.profile,
@@ -111,13 +113,11 @@ describe('Bidirectional Lunar-Solar Input, Date Validation, Hour Certainty & 12-
     expect(parsed!.profile.birthTimeWindow).toBe('CHIEU');
     expect(parsed!.profile.hospitalVerifiedHour).toBe(false);
 
-    // Legacy URL without extended params falls back safely
     const legacyParsed = parseProfileFromUrl('?y=1990&m=5&d=15&h=9&min=0&loc=H%C3%A0+N%E1%BB%99i&step=1');
     expect(legacyParsed?.profile.inputCalendarType).toBe('solar');
     expect(legacyParsed?.profile.hourCertaintyMode).toBe('EXACT_TIME');
     expect(legacyParsed?.profile.birthTimeWindow).toBe('SANG');
 
-    // Legacy localStorage entry missing extended fields normalizes cleanly
     window.localStorage.setItem(
       'vanmenh.savedProfiles.v1',
       JSON.stringify([
@@ -143,13 +143,73 @@ describe('Bidirectional Lunar-Solar Input, Date Validation, Hour Certainty & 12-
     expect(loaded[0]!.lunarYear).toBe(1992);
   });
 
-  it('supports smooth 4-digit year entry, rejects invalid Solar dates (30/02, 31/04), and handles Lunar leap-month + 29-day validation', () => {
+  it('supports 4-digit year entry, rejects invalid Solar dates (30/02, 31/04), and handles async /api/calendar/convert Lunar leap-month + 29-day validation', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.startsWith('/api/locations')) {
+          return new Response(JSON.stringify({ items: [], resolved: null }), { status: 200 });
+        }
+        if (url === '/api/calendar/convert') {
+          const body = JSON.parse(String(init?.body ?? '{}')) as {
+            mode: string;
+            year: number;
+            month: number;
+            day: number;
+            isLeapMonth?: boolean;
+          };
+          if (body.mode === 'solar-to-lunar') {
+            return new Response(
+              JSON.stringify({
+                solar: { year: body.year, month: body.month, day: body.day, isoDate: `${body.year}-${body.month}-${body.day}` },
+                lunar: { lunarYear: body.year, lunarMonth: 4, lunarDay: 19, isLeapMonth: false, calendarMode: 'VN_UTC7' },
+                leapInfo: LEAP_INFO_1985,
+                monthDays: 30,
+              }),
+              { status: 200 },
+            );
+          }
+          if (body.year === 1985 && body.month === 3 && body.day === 30) {
+            return new Response(
+              JSON.stringify({
+                error: {
+                  code: 'INVALID_LUNAR_DAY',
+                  message: 'Ngày 30 tháng 3 năm 1985 Âm lịch không hợp lệ (tháng này chỉ có 29 ngày).',
+                },
+              }),
+              { status: 400 },
+            );
+          }
+          const is1985Leap27 = body.year === 1985 && body.month === 2 && body.day === 27 && body.isLeapMonth;
+          return new Response(
+            JSON.stringify({
+              solar: is1985Leap27
+                ? { year: 1985, month: 4, day: 16, isoDate: '1985-04-16' }
+                : { year: body.year, month: body.month, day: body.day, isoDate: `${body.year}-${body.month}-${body.day}` },
+              lunar: {
+                lunarYear: body.year,
+                lunarMonth: body.month,
+                lunarDay: body.day,
+                isLeapMonth: Boolean(body.isLeapMonth),
+                calendarMode: 'VN_UTC7',
+              },
+              leapInfo: LEAP_INFO_1985,
+              monthDays: 29,
+            }),
+            { status: 200 },
+          );
+        }
+        return new Response('{}', { status: 404 });
+      }),
+    );
+
     let latestProfile: BirthProfileState = { ...DEMO_PRESETS[0]!.profile };
     let proceedCount = 0;
 
     function Step1Harness() {
       const [prof, setProf] = useState<BirthProfileState>(latestProfile);
-      const temporal = normalizeTemporalSafe(prof);
+      const temporal = createMockTemporal('saigon-1968');
       return (
         <Step1Calibration
           profile={prof}
@@ -205,8 +265,7 @@ describe('Bidirectional Lunar-Solar Input, Date Validation, Hour Certainty & 12-
     });
     expect(dayInput.value).toBe('30');
     expect(latestProfile.day).not.toBe(30);
-    const alertAfterFeb30 = container.querySelector('#vm-date-error');
-    expect(alertAfterFeb30?.textContent).toContain('30/2/2024');
+    expect(container.querySelector('#vm-date-error')?.textContent).toContain('30/2/2024');
 
     act(() => {
       setNativeInputValue(yearInput, '2025');
@@ -218,6 +277,7 @@ describe('Bidirectional Lunar-Solar Input, Date Validation, Hour Certainty & 12-
     act(() => {
       setNativeInputValue(dayInput, '28');
     });
+    await flushAsync();
     expect(container.querySelector('#vm-date-error')).toBeNull();
     expect(latestProfile.year).toBe(2025);
     expect(latestProfile.month).toBe(4);
@@ -229,6 +289,7 @@ describe('Bidirectional Lunar-Solar Input, Date Validation, Hour Certainty & 12-
     act(() => {
       lunarBtn.click();
     });
+    await flushAsync();
     expect(latestProfile.inputCalendarType).toBe('lunar');
 
     act(() => {
@@ -240,6 +301,7 @@ describe('Bidirectional Lunar-Solar Input, Date Validation, Hour Certainty & 12-
     act(() => {
       setNativeInputValue(container.querySelector('#vm-day') as HTMLInputElement, '27');
     });
+    await flushAsync();
 
     const leapCheckbox = container.querySelector('#vm-lunar-leap') as HTMLInputElement;
     expect(leapCheckbox.disabled).toBe(false);
@@ -247,6 +309,7 @@ describe('Bidirectional Lunar-Solar Input, Date Validation, Hour Certainty & 12-
     act(() => {
       setNativeCheckboxChecked(leapCheckbox, true);
     });
+    await flushAsync();
     expect(latestProfile.lunarIsLeapMonth).toBe(true);
     expect(latestProfile.year).toBe(1985);
     expect(latestProfile.month).toBe(4);
@@ -256,26 +319,21 @@ describe('Bidirectional Lunar-Solar Input, Date Validation, Hour Certainty & 12-
     act(() => {
       setNativeInputValue(container.querySelector('#vm-month') as HTMLInputElement, '3');
     });
+    await flushAsync();
     const leapAfterMonth3 = container.querySelector('#vm-lunar-leap') as HTMLInputElement;
     expect(leapAfterMonth3.disabled).toBe(true);
     expect(latestProfile.lunarIsLeapMonth).toBe(false);
 
-    const leapInfo1985 = getLunarYearLeapInfo(1985, 'VN_UTC7');
-    const shortMonth = leapInfo1985.months.find((m) => !m.isLeapMonth && m.lengthDays === 29)!;
-    act(() => {
-      setNativeInputValue(
-        container.querySelector('#vm-month') as HTMLInputElement,
-        String(shortMonth.lunarMonth),
-      );
-    });
     act(() => {
       setNativeInputValue(container.querySelector('#vm-day') as HTMLInputElement, '30');
     });
+    await flushAsync();
     expect(container.querySelector('#vm-date-error')?.textContent).toContain('29 ngày');
 
     act(() => {
       setNativeInputValue(container.querySelector('#vm-day') as HTMLInputElement, '15');
     });
+    await flushAsync();
     expect(container.querySelector('#vm-date-error')).toBeNull();
 
     const windowBtn = Array.from(container.querySelectorAll('button')).find((b) =>
@@ -314,103 +372,8 @@ describe('Bidirectional Lunar-Solar Input, Date Validation, Hour Certainty & 12-
     expect(proceedCount).toBe(1);
   });
 
-  it('compiles 12 real ChartIR candidates, converges to LOCKED across all 3 certainty modes, leaks 0 Địa Chi in Step 2, and hides hospital skip when hour is uncertain', () => {
-    const baseProfile: BirthProfileState = {
-      ...DEMO_PRESETS[2]!.profile,
-      year: 1994,
-      month: 7,
-      day: 19,
-      hour: 15,
-      minute: 20,
-      hospitalVerifiedHour: false,
-      lockedShichenBranch: null,
-    };
-
-    const candidateCharts = compile12CandidateCharts(baseProfile);
-    expect(candidateCharts).toHaveLength(12);
-    expect(candidateCharts.map((c) => c.temporal.trueSolarTime.shichenBranch)).toEqual([
-      0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
-    ]);
-
-    const modes: Array<{
-      mode: 'EXACT_TIME' | 'TIME_WINDOW' | 'UNKNOWN';
-      maxSteps: number;
-      targetBranch: number;
-    }> = [
-      { mode: 'EXACT_TIME', maxSteps: 5, targetBranch: 8 },
-      { mode: 'TIME_WINDOW', maxSteps: 5, targetBranch: 8 },
-      { mode: 'UNKNOWN', maxSteps: 6, targetBranch: 5 },
-    ];
-
-    for (const tc of modes) {
-      const prof: BirthProfileState = {
-        ...baseProfile,
-        hourCertaintyMode: tc.mode,
-        birthTimeWindow: 'CHIEU',
-      };
-      const targetChart = candidateCharts[tc.targetBranch]!;
-      const session = initWebRectificationSession(prof, candidateCharts, 32);
-      let state = session.state;
-
-      let guard = 0;
-      while (state.status === 'ACTIVE' && guard < tc.maxSteps) {
-        const vm = buildRectificationViewModel(
-          state,
-          session.state.entropyMillibits,
-          false,
-          null,
-          targetChart.temporal.trueSolarTime.shichenBranch,
-          session.compiledBank,
-          tc.mode,
-        );
-        const nextQ = vm.nextQuestion;
-        expect(nextQ).not.toBeNull();
-
-        expect(CHI_LEAK_REGEX.test(nextQ!.promptVi)).toBe(false);
-        for (const opt of nextQ!.options) {
-          expect(CHI_LEAK_REGEX.test(opt.labelVi)).toBe(false);
-        }
-
-        const compiledQ = session.compiledBank.find((q) => q.id === nextQ!.id)!;
-        const preds = compiledQ.chartPredicates ?? {};
-        let chosenOptId = nextQ!.options.find((o) => !o.id.endsWith('_NA'))?.id ?? nextQ!.options[0]!.id;
-        let matchedNonOther = false;
-        for (const opt of nextQ!.options) {
-          const pred = preds[opt.id];
-          if (pred && pred.op !== 'otherwise' && evalChartPredicate(pred, targetChart)) {
-            chosenOptId = opt.id;
-            matchedNonOther = true;
-            break;
-          }
-        }
-        if (!matchedNonOther) {
-          const otherwiseOpt = nextQ!.options.find((o) => preds[o.id]?.op === 'otherwise');
-          if (otherwiseOpt) chosenOptId = otherwiseOpt.id;
-        }
-
-        state = stepWebRectificationAnswer(state, nextQ!.id, chosenOptId, session.compiledBank);
-        guard++;
-      }
-
-      expect(state.status).toBe('LOCKED');
-      expect(state.lockedShichenBranch).toBe(tc.targetBranch);
-      expect(state.answers.length).toBeLessThanOrEqual(tc.maxSteps);
-    }
-
-    const unknownSession = initWebRectificationSession(
-      { ...baseProfile, hourCertaintyMode: 'UNKNOWN' },
-      candidateCharts,
-      32,
-    );
-    const unknownVm = buildRectificationViewModel(
-      unknownSession.state,
-      unknownSession.state.entropyMillibits,
-      false,
-      null,
-      0,
-      unknownSession.compiledBank,
-      'UNKNOWN',
-    );
+  it('hides hospital skip and technical jargon in UNKNOWN mode on Step2Rectification', () => {
+    const unknownVm = createMockRectification('IN_PROGRESS', 'UNKNOWN');
     const unknownDom = mountElement(
       <Step2Rectification
         rectification={unknownVm}
