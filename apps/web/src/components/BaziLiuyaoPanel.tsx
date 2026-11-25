@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   ChevronDown,
@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
+import { sacredAudio } from '../lib/sacredAudio';
 import type { WebBaziViewModel, WebLiuyaoViewModel } from '../types/viewModels';
 
 export interface BaziLiuyaoPanelProps {
@@ -19,6 +20,9 @@ export interface BaziLiuyaoPanelProps {
   onCastMaiHoa: () => void;
   onCastThreeCoins: () => void;
   showScholarlyXRay?: boolean;
+  defaultLiuyaoOpen?: boolean;
+  hasBirthDate?: boolean;
+  onOpenCalibration?: () => void;
 }
 
 export function BaziLiuyaoPanel({
@@ -28,15 +32,54 @@ export function BaziLiuyaoPanel({
   onCastMaiHoa,
   onCastThreeCoins,
   showScholarlyXRay = false,
+  defaultLiuyaoOpen = false,
+  hasBirthDate = true,
+  onOpenCalibration,
 }: BaziLiuyaoPanelProps) {
   const shouldReduceMotion = useReducedMotion();
-  const [liuyaoOpen, setLiuyaoOpen] = useState(false);
+  const [liuyaoOpen, setLiuyaoOpen] = useState(defaultLiuyaoOpen);
   const [inquiryTopic, setInquiryTopic] = useState('');
   const scorePct = (bazi.dayMasterScoreBps / 100).toFixed(1);
   const strengthRatio = Math.min(1, Math.max(0.04, bazi.dayMasterScoreBps / 10000));
 
+  useEffect(() => {
+    if (defaultLiuyaoOpen) {
+      setLiuyaoOpen(true);
+    }
+  }, [defaultLiuyaoOpen]);
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      {!hasBirthDate && onOpenCalibration && (
+        <div
+          className="vm-callout vm-callout-gold"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '0.85rem',
+            flexWrap: 'wrap',
+          }}
+        >
+          <span>
+            <strong>Đang xem quẻ hỏi việc theo thời khắc hiện tại.</strong> Khắc thêm ngày giờ sinh để tính chính xác
+            Tứ Trụ Tử Bình cá nhân của bạn.
+          </span>
+          <button
+            type="button"
+            className="vm-btn vm-btn-sm vm-btn-primary"
+            style={{ minHeight: '44px' }}
+            onClick={() => {
+              sacredAudio.playWoodblockTap();
+              onOpenCalibration();
+            }}
+          >
+            <span>Khắc ngày giờ sinh</span>
+            <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
       {/* Block 1: Quantitative Bát Tự 4-Pillar + Cùng Thông Bảo Giám (Flat inside App.tsx card) */}
       <section aria-labelledby="bazi-card-heading">
         <div className="vm-card-header">
@@ -274,6 +317,7 @@ export function BaziLiuyaoPanel({
               type="button"
               className="vm-btn vm-btn-sm"
               onClick={() => {
+                sacredAudio.playBellHarmonic();
                 onCastMaiHoa();
                 setLiuyaoOpen(true);
               }}
@@ -285,6 +329,7 @@ export function BaziLiuyaoPanel({
               type="button"
               className="vm-btn vm-btn-sm vm-btn-primary"
               onClick={() => {
+                sacredAudio.playCoinBounce(1);
                 onCastThreeCoins();
                 setLiuyaoOpen(true);
               }}
@@ -296,7 +341,10 @@ export function BaziLiuyaoPanel({
               type="button"
               className="vm-btn vm-btn-sm"
               aria-expanded={liuyaoOpen}
-              onClick={() => setLiuyaoOpen((o) => !o)}
+              onClick={() => {
+                sacredAudio.playWoodblockTap();
+                setLiuyaoOpen((o) => !o);
+              }}
             >
               <span>{liuyaoOpen ? 'Thu gọn bàn quẻ' : 'Mở bàn quẻ Lục Hào'}</span>
               {liuyaoOpen ? (

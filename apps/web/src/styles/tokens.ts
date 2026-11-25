@@ -1,3 +1,8 @@
+/**
+ * Dual-palette tokens:
+ * - ARCHIVAL_COLORS: Preserved for high-resolution 3200x2400 archival print posters (RetinaPosterModal)
+ * - SACRED_COLORS: Primary dark-lacquer, Ngọc Lũ bronze, imperial gold foil & Hoàng Giấy scroll palette
+ */
 export const ARCHIVAL_COLORS = {
   bgCanvas: '#F3F2F0',
   bgSurface: '#FCFBF8',
@@ -31,4 +36,40 @@ export const ARCHIVAL_COLORS = {
   elemThoBg: '#F9F0DC',
 } as const;
 
+export const SACRED_COLORS = {
+  bgAbyss: '#0B0907',
+  bgLacquer: '#120E0B',
+  bgSurface: '#1A1410',
+  bgRecessed: '#241C16',
+  bgElevated: '#2C221B',
+
+  inkIvory: '#F2E8D5',
+  inkSand: '#D0C3AC',
+  inkAsh: '#A99B84',
+
+  borderBronze: '#3A2E23',
+  borderGold: '#6B5334',
+
+  goldFoil: '#D8B365',
+  goldBright: '#F0CF85',
+  bronzePatina: '#4E7A6B',
+  oilLampAmber: '#E89F42',
+  cinnabarSeal: '#D43B21',
+  cinnabarDeep: '#9E2410',
+
+  hoangGiayBg: '#EFE4CE',
+  hoangGiaySurface: '#F7EFE0',
+  hoangGiayInk: '#18130F',
+  hoangGiaySecondary: '#3E3328',
+
+  sanctuaryGlowCenter: '#1E1610',
+  sanctuaryGradBottom: '#15100C',
+  plateGradInner: '#2C2015',
+  plateGradMid: '#17120D',
+  plateGradOuter: '#0E0B08',
+  ambientWarmLight: '#F5E3C3',
+  moonlitRimLight: '#7D92AB',
+} as const;
+
 export type ArchivalColors = typeof ARCHIVAL_COLORS;
+export type SacredColors = typeof SACRED_COLORS;

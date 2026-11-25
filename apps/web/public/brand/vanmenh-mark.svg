@@ -1,44 +1,51 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Vận Mệnh Mark">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Biểu tượng Vận Mệnh">
   <defs>
-    <radialGradient id="parchmentGlow" cx="50%" cy="50%" r="55%">
-      <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="100%" stop-color="#EFECE4"/>
+    <radialGradient id="lacquerGlow" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#2A1E15"/>
+      <stop offset="70%" stop-color="#15100B"/>
+      <stop offset="100%" stop-color="#0B0907"/>
     </radialGradient>
-    <linearGradient id="inkRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#14181F"/>
-      <stop offset="100%" stop-color="#334155"/>
+    <linearGradient id="goldFoilGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F2D28B"/>
+      <stop offset="55%" stop-color="#D8B365"/>
+      <stop offset="100%" stop-color="#9A7635"/>
     </linearGradient>
   </defs>
 
-  <!-- Archival Warm Parchment Canvas -->
-  <rect width="512" height="512" rx="96" fill="url(#parchmentGlow)"/>
-  <rect x="16" y="16" width="480" height="480" rx="82" fill="none" stroke="#DDD6C7" stroke-width="2"/>
+  <!-- Sơn Mài Cánh Gián Trầm Seal Base -->
+  <rect width="512" height="512" rx="88" fill="url(#lacquerGlow)"/>
+  <rect x="18" y="18" width="476" height="476" rx="72" fill="none" stroke="url(#goldFoilGrad)" stroke-width="5" stroke-opacity="0.72"/>
+  <rect x="34" y="34" width="444" height="444" rx="60" fill="none" stroke="#69A896" stroke-width="1.8" stroke-opacity="0.4" stroke-dasharray="6 8"/>
 
-  <!-- 12 Concentric Topographic Time-Rings (Vòng Niên Luân & Đồng Mức Địa Hình) -->
-  <g fill="none" stroke="url(#inkRingGrad)" stroke-linecap="round">
-    <ellipse cx="256" cy="256" rx="196" ry="184" transform="rotate(-12 256 256)" stroke-width="1.2" stroke-opacity="0.24"/>
-    <ellipse cx="256" cy="256" rx="181" ry="171" transform="rotate(-8 256 256)" stroke-width="1.4" stroke-opacity="0.30"/>
-    <ellipse cx="254" cy="257" rx="166" ry="156" transform="rotate(4 254 257)" stroke-width="1.5" stroke-opacity="0.36"/>
-    <ellipse cx="258" cy="254" rx="150" ry="142" transform="rotate(-18 258 254)" stroke-width="1.8" stroke-opacity="0.45"/>
-    <ellipse cx="255" cy="258" rx="134" ry="126" transform="rotate(9 255 258)" stroke-width="1.5" stroke-opacity="0.52"/>
-    <ellipse cx="257" cy="255" rx="119" ry="113" transform="rotate(-6 257 255)" stroke-width="1.6" stroke-opacity="0.60"/>
-    <ellipse cx="253" cy="256" rx="103" ry="96"  transform="rotate(14 253 256)" stroke-width="2.2" stroke-opacity="0.72"/>
-    <ellipse cx="257" cy="257" rx="87"  ry="82"  transform="rotate(-10 257 257)" stroke-width="1.8" stroke-opacity="0.78"/>
-    <ellipse cx="255" cy="254" rx="71"  ry="67"  transform="rotate(6 255 254)" stroke-width="1.8" stroke-opacity="0.84"/>
-    <ellipse cx="256" cy="256" rx="56"  ry="52"  transform="rotate(-15 256 256)" stroke-width="2.0" stroke-opacity="0.88"/>
-    <ellipse cx="255" cy="257" rx="40"  ry="38"  transform="rotate(8 255 257)" stroke-width="2.2" stroke-opacity="0.92"/>
-    <ellipse cx="256" cy="256" rx="24"  ry="23"  stroke-width="2.5" stroke-opacity="1"/>
+  <!-- Concentric Hỗn Thiên & Ngọc Lũ Bronze Rings -->
+  <g fill="none" stroke="url(#goldFoilGrad)" stroke-linecap="round">
+    <circle cx="256" cy="256" r="192" stroke-width="3.2" stroke-opacity="0.88"/>
+    <circle cx="256" cy="256" r="164" stroke-width="1.6" stroke-opacity="0.45" stroke-dasharray="4 8"/>
+    <circle cx="256" cy="256" r="132" stroke-width="2.4" stroke-opacity="0.72"/>
+    <circle cx="256" cy="256" r="88" stroke-width="1.8" stroke-opacity="0.52"/>
   </g>
 
-  <!-- Meridian & Latitude Fine Hairlines -->
-  <line x1="256" y1="54" x2="256" y2="458" stroke="#14181F" stroke-width="1" stroke-opacity="0.14" stroke-dasharray="4 6"/>
-  <line x1="54" y1="256" x2="458" y2="256" stroke="#14181F" stroke-width="1" stroke-opacity="0.14" stroke-dasharray="4 6"/>
+  <!-- 14-Ray Trống Đồng Ngọc Lũ Central Sun Star -->
+  <g transform="translate(256 256)" fill="url(#goldFoilGrad)">
+    <polygon points="0,-78 8,-24 -8,-24" transform="rotate(0)"/>
+    <polygon points="0,-78 8,-24 -8,-24" transform="rotate(25.71)"/>
+    <polygon points="0,-78 8,-24 -8,-24" transform="rotate(51.43)"/>
+    <polygon points="0,-78 8,-24 -8,-24" transform="rotate(77.14)"/>
+    <polygon points="0,-78 8,-24 -8,-24" transform="rotate(102.86)"/>
+    <polygon points="0,-78 8,-24 -8,-24" transform="rotate(128.57)"/>
+    <polygon points="0,-78 8,-24 -8,-24" transform="rotate(154.29)"/>
+    <polygon points="0,-78 8,-24 -8,-24" transform="rotate(180)"/>
+    <polygon points="0,-78 8,-24 -8,-24" transform="rotate(205.71)"/>
+    <polygon points="0,-78 8,-24 -8,-24" transform="rotate(231.43)"/>
+    <polygon points="0,-78 8,-24 -8,-24" transform="rotate(257.14)"/>
+    <polygon points="0,-78 8,-24 -8,-24" transform="rotate(282.86)"/>
+    <polygon points="0,-78 8,-24 -8,-24" transform="rotate(308.57)"/>
+    <polygon points="0,-78 8,-24 -8,-24" transform="rotate(334.29)"/>
+    <circle cx="0" cy="0" r="22" fill="#15100B" stroke="#F2D28B" stroke-width="4"/>
+    <circle cx="0" cy="0" r="9" fill="#D43B21"/>
+  </g>
 
-  <!-- Vermilion Birth-Coordinate Anchor (Điểm Son Xác Thực) -->
-  <circle cx="332" cy="182" r="22" fill="#D9381E" fill-opacity="0.16"/>
-  <circle cx="332" cy="182" r="12" fill="#D9381E"/>
-  <circle cx="332" cy="182" r="5" fill="#D4AF37"/>
-
-  <!-- Center Origin Seal -->
-  <circle cx="256" cy="256" r="5" fill="#14181F"/>
+  <!-- Cinnabar Destiny Node Anchor -->
+  <circle cx="368" cy="144" r="22" fill="#D43B21" fill-opacity="0.28"/>
+  <circle cx="368" cy="144" r="12" fill="#D43B21" stroke="#F2D28B" stroke-width="2.5"/>
 </svg>

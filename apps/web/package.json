@@ -16,6 +16,7 @@
     "@fontsource/be-vietnam-pro": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
     "@fontsource/newsreader": "^5.3.0",
+    "@react-three/fiber": "^8.18.0",
     "@sovana/geo-time": "workspace:*",
     "@sovana/kernel": "workspace:*",
     "@sovana/solver": "workspace:*",
@@ -24,13 +25,15 @@
     "lucide-react": "^1.79.0",
     "motion": "^14.14.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "three": "^0.170.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@types/node": "^22.10.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
+    "@types/three": "^0.170.0",
     "jsdom": "^25.0.1",
     "playwright": "^1.65.1",
     "typescript": "^5.7.2",

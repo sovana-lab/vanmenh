@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { m } from 'motion/react';
 import type { MigrationAzimuthResult, NormalizedBirthTemporal } from '@sovana/geo-time';
-import { ARCHIVAL_COLORS } from '../styles/tokens';
+import { SACRED_COLORS } from '../styles/tokens';
 import type { WebZiweiSheetViewModel } from '../types/viewModels';
 
 interface TopographicTimeRingProps {
@@ -147,9 +147,9 @@ export function TopographicTimeRing({
         >
           <defs>
             <radialGradient id="vmTopoGlow" cx="50%" cy="50%" r="54%">
-              <stop offset="0%" stopColor={ARCHIVAL_COLORS.bgElevated} />
-              <stop offset="75%" stopColor={ARCHIVAL_COLORS.bgCanvas} />
-              <stop offset="100%" stopColor={ARCHIVAL_COLORS.bgRecessed} />
+              <stop offset="0%" stopColor={SACRED_COLORS.bgElevated} />
+              <stop offset="75%" stopColor={SACRED_COLORS.bgSurface} />
+              <stop offset="100%" stopColor={SACRED_COLORS.bgLacquer} />
             </radialGradient>
             <marker
               id="migrationArrowHead"
@@ -160,7 +160,7 @@ export function TopographicTimeRing({
               markerHeight="7"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill={ARCHIVAL_COLORS.astralGold} />
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill={SACRED_COLORS.goldFoil} />
             </marker>
           </defs>
 

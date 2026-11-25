@@ -136,7 +136,7 @@ async function waitForSettledUI(page) {
   await page.waitForFunction(
     () => {
       const nodes = document.querySelectorAll(
-        'main#top > div, .vm-seal-stamp, .vm-modal-sheet, [role="dialog"], [role="tabpanel"]',
+        'main#top > div, .vm-seal-stamp, .vm-modal-sheet, [role="dialog"], [role="tabpanel"], [aria-labelledby="sac-phong-palace-heading"]',
       );
       for (const el of nodes) {
         const style = window.getComputedStyle(el);
@@ -438,13 +438,40 @@ async function auditViewport(browser, targetUrl, targetOrigin, viewportSpec, fai
       failures.push(`[${name}] Missing local @fontsource fonts: ${missingFonts.join(', ')}`);
     }
 
-    // --- Step 1 Checks ---
+    // --- Sảnh Thiên Thời 3D Threshold + Step 1 Tray Checks ---
     const headerBox = await page.locator('header.vm-header').first().boundingBox();
     const headerHeightPx = headerBox ? Math.round(headerBox.height * 10) / 10 : null;
     if (headerHeightPx === null) {
       failures.push(`[${name}] Missing header.vm-header`);
     } else if (name === 'mobile' && headerHeightPx > 140) {
       failures.push(`[${name}] header.vm-header height ${headerHeightPx}px exceeds 140px mobile limit`);
+    }
+
+    const thresholdBtn = page.locator('#vm-open-calibration-btn').first();
+    const hasThreshold = (await thresholdBtn.count()) > 0 && (await thresholdBtn.isVisible());
+    if (!hasThreshold) {
+      failures.push(`[${name}] Missing Sảnh Thiên Thời 3D threshold CTA (#vm-open-calibration-btn) on root load`);
+    } else {
+      const thresholdLayout = await inspectLayoutAndTargets(page);
+      if (thresholdLayout.overflowPx > 0) {
+        failures.push(`[${name}] Threshold horizontal overflow: ${thresholdLayout.overflowPx}px`);
+      }
+      if (thresholdLayout.undersizedControls.length > 0) {
+        failures.push(
+          `[${name}] Threshold undersized controls (< 44x44px): ${JSON.stringify(thresholdLayout.undersizedControls)}`,
+        );
+      }
+      const thresholdCopy = await inspectDefaultCopy(page);
+      if (thresholdCopy.jargonHits.length > 0) {
+        failures.push(`[${name}] Threshold forbidden jargon/enum hits: ${thresholdCopy.jargonHits.join(', ')}`);
+      }
+      const thresholdAxe = await runAxeAudit(page);
+      if (thresholdAxe.length > 0) {
+        failures.push(`[${name}] Threshold Axe AA critical/serious violations: ${JSON.stringify(thresholdAxe)}`);
+      }
+      await thresholdBtn.click();
+      await page.locator('#step1-form-heading').first().waitFor({ state: 'visible', timeout: 5000 });
+      await waitForSettledUI(page);
     }
 
     const headingBox = await page.locator('#step1-form-heading').first().boundingBox();

@@ -1,0 +1,510 @@
+import { useEffect, useMemo, useRef } from 'react';
+import { useFrame, type ThreeEvent } from '@react-three/fiber';
+import * as THREE from 'three';
+import { sacredAudio } from '../lib/sacredAudio';
+import { SACRED_COLORS } from '../styles/tokens';
+import type { SacredRealm } from '../lib/urlState';
+import {
+  branchIndexToAngleRad,
+  createBranchRingTexture,
+  createBrushedBronzeBumpTexture,
+  createNgocLuSunTexture,
+} from './proceduralMaterials';
+
+export interface NgocLuAstrolabe3DProps {
+  activeRealm: SacredRealm;
+  isChartUnlocked: boolean;
+  sealCharge: number;
+  selectedBranch: number;
+  shichenBranch: number;
+  maskBranches?: boolean;
+  onSelectBranch: (branchIndex: number) => void;
+  onActivateCalibration?: () => void;
+}
+
+const SECTOR_RAD = Math.PI / 6;
+
+function normalizeBranch(branch: number): number {
+  return ((Math.round(branch) % 12) + 12) % 12;
+}
+
+/**
+ * Angle around +Y that brings `branchIndex` to the South/Front active marker (angle = π).
+ */
+function targetDialRotationForBranch(branchIndex: number): number {
+  return (normalizeBranch(branchIndex) - 6) * SECTOR_RAD;
+}
+
+function branchFromDialRotation(rotY: number): number {
+  return normalizeBranch(Math.round((rotY + Math.PI) / SECTOR_RAD));
+}
+
+function shortestAngularDelta(from: number, to: number): number {
+  const twoPi = Math.PI * 2;
+  let diff = (to - from) % twoPi;
+  if (diff > Math.PI) diff -= twoPi;
+  if (diff < -Math.PI) diff += twoPi;
+  return diff;
+}
+
+export function NgocLuAstrolabe3D({
+  activeRealm,
+  isChartUnlocked,
+  sealCharge,
+  selectedBranch,
+  shichenBranch,
+  maskBranches = false,
+  onSelectBranch,
+  onActivateCalibration,
+}: NgocLuAstrolabe3DProps) {
+  const rootRef = useRef<THREE.Group>(null);
+  const dialGroupRef = useRef<THREE.Group>(null);
+  const outerArmillaryRef = useRef<THREE.Group>(null);
+  const innerArmillaryRef = useRef<THREE.Group>(null);
+  const needleGroupRef = useRef<THREE.Group>(null);
+  const sealGroupRef = useRef<THREE.Group>(null);
+  const sealLightRef = useRef<THREE.PointLight>(null);
+
+  // Mechanical rotation & 30° detent physics state (zero React setState in useFrame)
+  const dragStateRef = useRef({
+    isDragging: false,
+    pointerId: -1,
+    startClientX: 0,
+    lastClientX: 0,
+    movedPx: 0,
+    currentRotY: targetDialRotationForBranch(selectedBranch),
+    targetRotY: targetDialRotationForBranch(selectedBranch),
+    velocity: 0,
+    lastSector: normalizeBranch(selectedBranch),
+  });
+
+  const ngocLuTexture = useMemo(() => createNgocLuSunTexture(), []);
+  const bronzeBump = useMemo(() => createBrushedBronzeBumpTexture(), []);
+  const branchRingTexture = useMemo(
+    () => createBranchRingTexture(selectedBranch, maskBranches),
+    [selectedBranch, maskBranches],
+  );
+
+  // Shared museum-grade PBR materials
+  const materials = useMemo(() => {
+    const darkBronze = new THREE.MeshStandardMaterial({
+      color: '#2B2118',
+      metalness: 0.78,
+      roughness: 0.42,
+      bumpMap: bronzeBump,
+      bumpScale: 0.015,
+    });
+    const patinaBronze = new THREE.MeshStandardMaterial({
+      color: SACRED_COLORS.bronzePatina,
+      metalness: 0.56,
+      roughness: 0.52,
+      bumpMap: bronzeBump,
+      bumpScale: 0.012,
+    });
+    const imperialGold = new THREE.MeshStandardMaterial({
+      color: SACRED_COLORS.goldFoil,
+      emissive: '#3A2810',
+      emissiveIntensity: 0.18,
+      metalness: 0.88,
+      roughness: 0.24,
+    });
+    const sealGold = new THREE.MeshStandardMaterial({
+      color: SACRED_COLORS.goldBright,
+      emissive: SACRED_COLORS.cinnabarSeal,
+      emissiveIntensity: 0.14,
+      metalness: 0.9,
+      roughness: 0.2,
+    });
+    const cinnabarLacquer = new THREE.MeshStandardMaterial({
+      color: SACRED_COLORS.cinnabarSeal,
+      emissive: SACRED_COLORS.cinnabarDeep,
+      emissiveIntensity: 0.42,
+      metalness: 0.25,
+      roughness: 0.34,
+    });
+    const sunDisc = new THREE.MeshStandardMaterial({
+      map: ngocLuTexture,
+      bumpMap: ngocLuTexture,
+      bumpScale: 0.025,
+      metalness: 0.72,
+      roughness: 0.33,
+    });
+    return {
+      darkBronze,
+      patinaBronze,
+      imperialGold,
+      sealGold,
+      cinnabarLacquer,
+      sunDisc,
+    };
+  }, [ngocLuTexture, bronzeBump]);
+
+  useEffect(() => {
+    return () => {
+      Object.values(materials).forEach((m) => m.dispose());
+      if (typeof document !== 'undefined') {
+        document.body.style.cursor = 'auto';
+      }
+    };
+  }, [materials]);
+
+  // Sync external selectedBranch updates smoothly into targetRotY
+  useEffect(() => {
+    const st = dragStateRef.current;
+    if (!st.isDragging) {
+      const desired = targetDialRotationForBranch(selectedBranch);
+      st.targetRotY = st.currentRotY + shortestAngularDelta(st.currentRotY, desired);
+      st.lastSector = normalizeBranch(selectedBranch);
+    }
+  }, [selectedBranch]);
+
+  // Precompute 24 outer gear detent studs around the bronze ring
+  const gearStudAngles = useMemo(
+    () => Array.from({ length: 24 }, (_, idx) => (idx / 24) * Math.PI * 2),
+    [],
+  );
+
+  const handleDialPointerDown = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    const st = dragStateRef.current;
+    st.isDragging = true;
+    st.pointerId = e.pointerId;
+    st.startClientX = e.nativeEvent.clientX;
+    st.lastClientX = e.nativeEvent.clientX;
+    st.movedPx = 0;
+    st.velocity = 0;
+    (e.nativeEvent.target as HTMLElement | null)?.setPointerCapture?.(e.pointerId);
+    if (typeof document !== 'undefined') {
+      document.body.style.cursor = 'grabbing';
+    }
+  };
+
+  const handleDialPointerMove = (e: ThreeEvent<PointerEvent>) => {
+    const st = dragStateRef.current;
+    if (!st.isDragging || e.pointerId !== st.pointerId) return;
+    e.stopPropagation();
+
+    const dx = e.nativeEvent.clientX - st.lastClientX;
+    st.lastClientX = e.nativeEvent.clientX;
+    st.movedPx += Math.abs(dx);
+
+    const deltaRad = dx * 0.0075;
+    st.currentRotY += deltaRad;
+    st.targetRotY = st.currentRotY;
+    st.velocity = THREE.MathUtils.lerp(st.velocity, deltaRad * 60, 0.45);
+
+    const currentSector = branchFromDialRotation(st.currentRotY);
+    if (currentSector !== st.lastSector) {
+      st.lastSector = currentSector;
+      sacredAudio.playBronzeDetent();
+    }
+  };
+
+  const finishDialPointer = (e: ThreeEvent<PointerEvent>) => {
+    const st = dragStateRef.current;
+    if (!st.isDragging || e.pointerId !== st.pointerId) return;
+    e.stopPropagation();
+    st.isDragging = false;
+    (e.nativeEvent.target as HTMLElement | null)?.releasePointerCapture?.(e.pointerId);
+    if (typeof document !== 'undefined') {
+      document.body.style.cursor = 'grab';
+    }
+
+    if (st.movedPx < 6 && dialGroupRef.current) {
+      // Clean click on a specific sector of the dial ring
+      const localPt = dialGroupRef.current.worldToLocal(e.point.clone());
+      const clickedAngle = Math.atan2(localPt.x, -localPt.z);
+      const clickedBranch = normalizeBranch(Math.round(clickedAngle / SECTOR_RAD));
+      const desired = targetDialRotationForBranch(clickedBranch);
+      st.targetRotY = st.currentRotY + shortestAngularDelta(st.currentRotY, desired);
+      st.lastSector = clickedBranch;
+      sacredAudio.playBronzeDetent();
+      onSelectBranch(clickedBranch);
+      return;
+    }
+
+    // Snap with momentum throw to nearest 30° mechanical detent
+    const projected = st.currentRotY + st.velocity * 0.09;
+    const snappedSteps = Math.round((projected + Math.PI) / SECTOR_RAD);
+    const snappedRotY = snappedSteps * SECTOR_RAD - Math.PI;
+    st.targetRotY = snappedRotY;
+    const snappedBranch = normalizeBranch(snappedSteps);
+    if (snappedBranch !== st.lastSector) {
+      st.lastSector = snappedBranch;
+      sacredAudio.playBronzeDetent();
+    }
+    onSelectBranch(snappedBranch);
+  };
+
+  useFrame(({ clock }, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const t = clock.getElapsedTime();
+    const st = dragStateRef.current;
+
+    // 1. Astrolabe scale & vertical stance per realm
+    if (rootRef.current) {
+      const isSecondaryRealm = activeRealm === 'bat-tu' || activeRealm === 'gieo-que';
+      const targetScale = isSecondaryRealm ? 0.56 : activeRealm === 'khao-gio' ? 0.78 : 1.0;
+      const targetY =
+        activeRealm === 'gieo-que' ? -1.45 : activeRealm === 'bat-tu' ? -1.15 : -0.15;
+
+      const nextScale = THREE.MathUtils.lerp(rootRef.current.scale.x, targetScale, dt * 4.5);
+      rootRef.current.scale.setScalar(nextScale);
+      rootRef.current.position.y = THREE.MathUtils.lerp(rootRef.current.position.y, targetY, dt * 4.5);
+    }
+
+    // 2. Spring-damped 30° mechanical dial ring rotation
+    if (!st.isDragging) {
+      const diff = st.targetRotY - st.currentRotY;
+      st.velocity = (st.velocity + diff * 42 * dt) * Math.exp(-10.5 * dt);
+      st.currentRotY += st.velocity * dt + diff * Math.min(1, dt * 9);
+
+      const liveSector = branchFromDialRotation(st.currentRotY);
+      if (liveSector !== st.lastSector) {
+        st.lastSector = liveSector;
+        sacredAudio.playBronzeDetent();
+      }
+    }
+    if (dialGroupRef.current) {
+      dialGroupRef.current.rotation.y = st.currentRotY;
+    }
+
+    // 3. Precessing Hỗn Thiên Nghi armillary meridian rings
+    const armillaryTiltFactor = activeRealm === 'tu-vi' ? 0.32 : 1.0;
+    if (outerArmillaryRef.current) {
+      outerArmillaryRef.current.rotation.x = THREE.MathUtils.lerp(
+        outerArmillaryRef.current.rotation.x,
+        0.41 * armillaryTiltFactor,
+        dt * 3,
+      );
+      outerArmillaryRef.current.rotation.z = THREE.MathUtils.lerp(
+        outerArmillaryRef.current.rotation.z,
+        -0.22 * armillaryTiltFactor,
+        dt * 3,
+      );
+      outerArmillaryRef.current.rotation.y = t * 0.08 + sealCharge * 0.9;
+    }
+    if (innerArmillaryRef.current) {
+      innerArmillaryRef.current.rotation.x = THREE.MathUtils.lerp(
+        innerArmillaryRef.current.rotation.x,
+        -0.31 * armillaryTiltFactor,
+        dt * 3,
+      );
+      innerArmillaryRef.current.rotation.y = -t * 0.11 - sealCharge * 1.25;
+    }
+
+    // 4. True Solar Time Azimuth Needle pointing to shichenBranch * 30°
+    if (needleGroupRef.current) {
+      // Needle shaft points along -Z at rotY = 0; rotating by -angle points along (+sin a, -cos a)
+      const desiredNeedleRotY = -branchIndexToAngleRad(shichenBranch);
+      const deltaRot = shortestAngularDelta(needleGroupRef.current.rotation.y, desiredNeedleRotY);
+      needleGroupRef.current.rotation.y += deltaRot * Math.min(1, dt * 6.5);
+    }
+
+    // 5. Ấn Vàng "Sắc Mệnh Chi Bảo" floating & descending with sealCharge
+    if (sealGroupRef.current) {
+      const showSeal = !isChartUnlocked || activeRealm === 'thien-thoi' || sealCharge > 0.01;
+      const targetSealScale = showSeal ? 1.0 : 0.001;
+      const curScale = THREE.MathUtils.lerp(sealGroupRef.current.scale.x, targetSealScale, dt * 6);
+      sealGroupRef.current.scale.setScalar(curScale);
+      sealGroupRef.current.visible = curScale > 0.02;
+
+      const hoverBob = Math.sin(t * 1.85) * 0.055 * (1 - sealCharge);
+      const sealY = THREE.MathUtils.lerp(0.92 + hoverBob, 0.25, Math.pow(sealCharge, 1.35));
+      sealGroupRef.current.position.y = sealY;
+      sealGroupRef.current.rotation.y = t * (0.32 + sealCharge * 2.6);
+
+      materials.sealGold.emissiveIntensity = 0.14 + sealCharge * 1.15;
+      materials.cinnabarLacquer.emissiveIntensity = 0.42 + sealCharge * 1.65;
+    }
+
+    if (sealLightRef.current) {
+      sealLightRef.current.intensity = 0.45 + sealCharge * 3.8;
+    }
+  });
+
+  return (
+    <group ref={rootRef} position={[0, -0.15, 0]} name="ngoc-lu-astrolabe-3d">
+      {/* Stepped Oxidized Bronze Sanctuary Base */}
+      <mesh position={[0, -0.11, 0]} material={materials.darkBronze}>
+        <cylinderGeometry args={[2.32, 2.48, 0.14, 72]} />
+      </mesh>
+      <mesh position={[0, -0.04, 0]} rotation={[-Math.PI / 2, 0, 0]} material={materials.patinaBronze}>
+        <torusGeometry args={[2.34, 0.032, 16, 96]} />
+      </mesh>
+
+      {/* Fixed Front-South Vermilion Index Pointer ("Chuẩních Châm") */}
+      <mesh
+        position={[0, 0.12, 2.26]}
+        rotation={[-Math.PI / 2, 0, Math.PI]}
+        material={materials.cinnabarLacquer}
+      >
+        <coneGeometry args={[0.085, 0.2, 4]} />
+      </mesh>
+
+      {/* Interactive Rotatable 12-Branch Bronze Dial Ring */}
+      <group
+        ref={dialGroupRef}
+        onPointerDown={handleDialPointerDown}
+        onPointerMove={handleDialPointerMove}
+        onPointerUp={finishDialPointer}
+        onPointerCancel={finishDialPointer}
+        onPointerOver={() => {
+          if (typeof document !== 'undefined' && !dragStateRef.current.isDragging) {
+            document.body.style.cursor = 'grab';
+          }
+        }}
+        onPointerOut={() => {
+          if (typeof document !== 'undefined' && !dragStateRef.current.isDragging) {
+            document.body.style.cursor = 'auto';
+          }
+        }}
+      >
+        {/* Beveled bronze ring body */}
+        <mesh position={[0, 0.01, 0]} material={materials.darkBronze}>
+          <cylinderGeometry args={[2.18, 2.24, 0.11, 72]} />
+        </mesh>
+
+        {/* Outer & inner brushed-gold bevel rims */}
+        <mesh position={[0, 0.068, 0]} rotation={[-Math.PI / 2, 0, 0]} material={materials.imperialGold}>
+          <torusGeometry args={[2.16, 0.022, 16, 96]} />
+        </mesh>
+        <mesh position={[0, 0.068, 0]} rotation={[-Math.PI / 2, 0, 0]} material={materials.imperialGold}>
+          <torusGeometry args={[1.35, 0.02, 16, 96]} />
+        </mesh>
+
+        {/* 12-Branch Inscribed Top Ring Face */}
+        <mesh position={[0, 0.069, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[1.34, 2.16, 96, 2]} />
+          <meshStandardMaterial
+            map={branchRingTexture}
+            transparent
+            metalness={0.62}
+            roughness={0.36}
+          />
+        </mesh>
+
+        {/* 24 Mechanical Gear Detent Studs around outer perimeter */}
+        {gearStudAngles.map((ang, idx) => (
+          <mesh
+            key={idx}
+            position={[Math.sin(ang) * 2.22, 0.02, -Math.cos(ang) * 2.22]}
+            rotation={[0, -ang, 0]}
+            material={idx % 2 === 0 ? materials.imperialGold : materials.patinaBronze}
+          >
+            <boxGeometry args={[idx % 2 === 0 ? 0.065 : 0.038, 0.065, 0.085]} />
+          </mesh>
+        ))}
+      </group>
+
+      {/* Central Ngọc Lũ Bronze Drum Tympanum Medallion */}
+      <group
+        position={[0, 0.045, 0]}
+        onClick={(e) => {
+          if (onActivateCalibration) {
+            e.stopPropagation();
+            sacredAudio.playWoodblockTap();
+            onActivateCalibration();
+          }
+        }}
+      >
+        <mesh position={[0, 0, 0]} material={materials.darkBronze}>
+          <cylinderGeometry args={[1.32, 1.35, 0.12, 72]} />
+        </mesh>
+        <mesh position={[0, 0.062, 0]} rotation={[-Math.PI / 2, 0, 0]} material={materials.sunDisc}>
+          <circleGeometry args={[1.31, 72]} />
+        </mesh>
+        <mesh position={[0, 0.064, 0]} rotation={[-Math.PI / 2, 0, 0]} material={materials.imperialGold}>
+          <torusGeometry args={[1.31, 0.024, 16, 96]} />
+        </mesh>
+      </group>
+
+      {/* True Solar Time Azimuth Needle ("Kim Chân Thái Dương") */}
+      <group ref={needleGroupRef} position={[0, 0.145, 0]}>
+        {/* Forward pointer toward North (-Z) at rotY = 0 */}
+        <mesh position={[0, 0, -0.68]} rotation={[-Math.PI / 2, 0, 0]} material={materials.cinnabarLacquer}>
+          <coneGeometry args={[0.048, 1.16, 4]} />
+        </mesh>
+        {/* Counterweight tail */}
+        <mesh position={[0, 0, 0.34]} rotation={[Math.PI / 2, 0, 0]} material={materials.imperialGold}>
+          <coneGeometry args={[0.038, 0.56, 4]} />
+        </mesh>
+        {/* Central gnomon boss */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} material={materials.imperialGold}>
+          <torusGeometry args={[0.11, 0.024, 14, 42]} />
+        </mesh>
+      </group>
+
+      {/* Tilted Armillary Meridian Rings ("Vòng Hỗn Thiên Nghi") */}
+      <group ref={outerArmillaryRef} position={[0, 0.12, 0]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]} material={materials.imperialGold}>
+          <torusGeometry args={[1.82, 0.02, 16, 96]} />
+        </mesh>
+        <mesh position={[1.82, 0, 0]} material={materials.patinaBronze}>
+          <octahedronGeometry args={[0.055, 0]} />
+        </mesh>
+        <mesh position={[-1.82, 0, 0]} material={materials.patinaBronze}>
+          <octahedronGeometry args={[0.055, 0]} />
+        </mesh>
+      </group>
+
+      <group ref={innerArmillaryRef} position={[0, 0.12, 0]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]} material={materials.patinaBronze}>
+          <torusGeometry args={[1.56, 0.016, 14, 84]} />
+        </mesh>
+      </group>
+
+      {/* Ấn Vàng "Sắc Mệnh Chi Bảo" Floating Imperial Seal */}
+      <group
+        ref={sealGroupRef}
+        position={[0, 0.92, 0]}
+        onClick={(e) => {
+          if (onActivateCalibration) {
+            e.stopPropagation();
+            sacredAudio.playWoodblockTap();
+            onActivateCalibration();
+          }
+        }}
+        onPointerOver={() => {
+          if (onActivateCalibration && typeof document !== 'undefined') {
+            document.body.style.cursor = 'pointer';
+          }
+        }}
+        onPointerOut={() => {
+          if (typeof document !== 'undefined' && !dragStateRef.current.isDragging) {
+            document.body.style.cursor = 'auto';
+          }
+        }}
+      >
+        {/* Glowing Cinnabar Stamp Base Pad */}
+        <mesh position={[0, -0.105, 0]} material={materials.cinnabarLacquer}>
+          <boxGeometry args={[0.56, 0.04, 0.56]} />
+        </mesh>
+        {/* Main Square Imperial Gold Seal Block */}
+        <mesh position={[0, 0, 0]} material={materials.sealGold}>
+          <boxGeometry args={[0.54, 0.18, 0.54]} />
+        </mesh>
+        {/* Upper Stepped Shoulder */}
+        <mesh position={[0, 0.115, 0]} material={materials.imperialGold}>
+          <boxGeometry args={[0.4, 0.065, 0.4]} />
+        </mesh>
+        {/* Stylized Arched Royal Dragon Knob ("Quai Rồng Triều Nguyễn") */}
+        <mesh position={[0, 0.21, 0]} rotation={[0, Math.PI / 4, 0]} material={materials.sealGold}>
+          <torusGeometry args={[0.13, 0.038, 14, 32, Math.PI]} />
+        </mesh>
+        <mesh position={[0.09, 0.31, 0.09]} material={materials.imperialGold}>
+          <octahedronGeometry args={[0.055, 0]} />
+        </mesh>
+
+        <pointLight
+          ref={sealLightRef}
+          position={[0, -0.18, 0]}
+          color={SACRED_COLORS.cinnabarSeal}
+          intensity={0.45}
+          distance={3.6}
+          decay={1.8}
+        />
+      </group>
+    </group>
+  );
+}

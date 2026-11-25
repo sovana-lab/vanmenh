@@ -140,17 +140,20 @@ describe('VẬN MỆNH Web Smoke & Integration Suite', () => {
     expect(maskedDossier.toLowerCase()).toContain('ẩn danh');
     expect(maskedDossier).not.toContain(profile.fullName);
 
-    const url = serializeProfileToUrl(profile, 3);
+    const url = serializeProfileToUrl(profile, 3, { realm: 'tu-vi' });
     expect(url).toContain('#');
+    expect(url).not.toContain('ly=1968');
     const parsed = parseProfileFromUrl(new URL(url).hash);
     expect(parsed?.step).toBe(3);
+    expect(parsed?.realm).toBe('tu-vi');
     expect(parsed?.profile.birthLocation).toBe('Sài Gòn');
   });
 
-  it('renders full <App /> cleanly without runtime errors', () => {
+  it('renders full <App /> cleanly on zero-form Sảnh Thiên Thời 3D threshold without runtime errors', () => {
     const html = renderToStaticMarkup(<App />);
     expect(html).toContain('VẬN MỆNH');
-    expect(html).toContain('Lá số Tử Vi &amp; Bát Tự cá nhân');
+    expect(html).toContain('Tĩnh Thất Quan Tượng');
+    expect(html).toContain('Khai Mở Mệnh Bàn');
     expect(html).not.toContain('DE440s');
     expect(html).toContain('Sài Gòn 1968');
   });

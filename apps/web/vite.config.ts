@@ -21,7 +21,7 @@ export default defineConfig({
     target: 'es2022',
     sourcemap: false,
     modulePreload: { polyfill: false },
-    chunkSizeWarningLimit: 280,
+    chunkSizeWarningLimit: 750,
     rollupOptions: {
       output: {
         manualChunks(id: string) {
@@ -38,6 +38,12 @@ export default defineConfig({
           }
           if (norm.includes('/vanmenh/rectification-bank/')) {
             return 'vanmenh-rect-bank';
+          }
+          if (
+            norm.includes('/node_modules/three/') ||
+            norm.includes('/node_modules/@react-three/')
+          ) {
+            return 'three-sanctuary-vendor';
           }
           if (norm.includes('/node_modules/motion/') || norm.includes('/node_modules/framer-motion/')) {
             return 'motion-vendor';

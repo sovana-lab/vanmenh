@@ -103,6 +103,19 @@ async function assertNoForbiddenDefaultJargon(page, label) {
 async function assertVietQrVisible(container, label) {
   const img = container.locator('img[src*="vietqr"]').first();
   await img.waitFor({ state: 'visible' });
+  await img.evaluate((el) =>
+    el.complete
+      ? undefined
+      : new Promise((resolve) => {
+          const timer = setTimeout(resolve, 5000);
+          const done = () => {
+            clearTimeout(timer);
+            resolve();
+          };
+          el.addEventListener('load', done, { once: true });
+          el.addEventListener('error', done, { once: true });
+        }),
+  );
   const imgInfo = await img.evaluate((el) => ({
     complete: el.complete,
     naturalWidth: el.naturalWidth,
@@ -279,7 +292,9 @@ async function waitForLoadedFonts(page) {
 async function assertStateLayoutAndAxe(page, label, { checkTouchTargets = true } = {}) {
   // Wait for any active entrance opacity transitions (e.g. 220-280ms motion/react) to settle before Axe contrast checks
   await page.waitForFunction(() => {
-    const animated = document.querySelectorAll('.vm-seal-stamp, .vm-modal-sheet, [role="dialog"], [role="tabpanel"]');
+    const animated = document.querySelectorAll(
+      'main#top > div, .vm-seal-stamp, .vm-modal-sheet, [role="dialog"], [role="tabpanel"], [aria-labelledby="sac-phong-palace-heading"]',
+    );
     for (const el of animated) {
       const style = window.getComputedStyle(el);
       if (style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) < 0.99) {
@@ -372,8 +387,33 @@ async function runDesktopSuite(browser, tmpDir) {
 
   try {
     await page.goto(BASE_URL, { waitUntil: 'networkidle' });
-    await page.locator('#step1-form-heading').waitFor({ state: 'visible' });
     await waitForLoadedFonts(page);
+
+    // 0) Zero-Form 3D Threshold Entry ("Sảnh Thiên Thời") check
+    const thresholdSection = page.locator('section[aria-label="Không gian Thiên Thời đương lệnh"]');
+    await thresholdSection.waitFor({ state: 'visible' });
+    assert.equal(
+      await page.locator('#step1-form-heading').count(),
+      0,
+      'Root / must enter Sảnh Thiên Thời 3D without showing raw Step 1 form immediately',
+    );
+    const sanctuaryStageCount = await page
+      .locator('[data-testid="sacred-sanctuary-webgl"], [data-testid="sacred-sanctuary-fallback-2d"]')
+      .count();
+    assert.equal(sanctuaryStageCount, 1, 'Expected 3D Sanctuary WebGL or 2D Ngọc Lũ Fallback stage');
+    const openCalibBtn = page.locator('#vm-open-calibration-btn');
+    await openCalibBtn.waitFor({ state: 'visible' });
+    const openCalibBox = await openCalibBtn.boundingBox();
+    assert.ok(
+      openCalibBox && openCalibBox.width >= 44 && openCalibBox.height >= 44,
+      'Khai Mở Mệnh Bàn CTA must be >= 44x44px',
+    );
+    await assertNoForbiddenDefaultJargon(page, 'desktop:thien-thoi-threshold');
+    await assertStateLayoutAndAxe(page, 'desktop:thien-thoi-threshold');
+
+    // Open Sacred Calibration Tray ("Khai Mở Mệnh Bàn")
+    await openCalibBtn.click();
+    await page.locator('#step1-form-heading').waitFor({ state: 'visible' });
     assert.equal(await page.locator('#vm-fullname').inputValue(), '', 'Initial #vm-fullname must be clean/empty');
     assert.equal(await page.locator('#vm-year').inputValue(), '', 'Initial #vm-year must be clean/empty');
     const desktopFormBox = await page.locator('#step1-form-heading').boundingBox();
@@ -617,6 +657,29 @@ async function runDesktopSuite(browser, tmpDir) {
     // Check default reader view has 0 forbidden jargon outside opt-in X-Ray
     await assertNoForbiddenDefaultJargon(page, 'desktop:step3');
 
+    // Verify Sắc Phong 18px readability & Hoàng Giấy Sáng / Sơn Mài Đêm paper theme switch
+    const firstProse = page.locator('.vm-sac-phong-prose').first();
+    await firstProse.waitFor({ state: 'visible' });
+    const proseMetrics = await firstProse.evaluate((el) => {
+      const cs = window.getComputedStyle(el);
+      return {
+        fontSizePx: parseFloat(cs.fontSize),
+        lineHeightPx: parseFloat(cs.lineHeight),
+        widthPx: el.getBoundingClientRect().width,
+      };
+    });
+    assert.ok(proseMetrics.fontSizePx >= 17.5, `Expected Sắc Phong prose >= 18px, got ${proseMetrics.fontSizePx}`);
+    assert.ok(
+      proseMetrics.lineHeightPx / proseMetrics.fontSizePx >= 1.7,
+      `Expected Sắc Phong line-height >= 1.7, got ${proseMetrics.lineHeightPx / proseMetrics.fontSizePx}`,
+    );
+
+    const hoangGiayBtn = page.getByRole('button', { name: 'Hoàng Giấy Sáng' });
+    await hoangGiayBtn.click();
+    await assertStateLayoutAndAxe(page, 'desktop:step3-hoang-giay-light');
+    await page.getByRole('button', { name: 'Sơn Mài Đêm' }).click();
+    await assertStateLayoutAndAxe(page, 'desktop:step3-son-mai-dark');
+
     // Verify post-reading inline VietQR DonateSection & footer donate-trigger modal
     await assertVietQrVisible(page.locator('section.vm-donate-card'), 'desktop:step3-inline-donate');
     await page.getByTestId('donate-trigger').click();
@@ -685,6 +748,27 @@ async function runDesktopSuite(browser, tmpDir) {
       `Expected masked reload to render 'Ẩn danh', got: ${sharedHeading}`,
     );
     await sharedPage.close();
+
+    // 6b) Verify solar URL serialization never leaks stale ly=1968 (User reference profile 31/08/2006 01:45 Thái Bình)
+    const userRefPage = await context.newPage();
+    attachPageTelemetry(userRefPage);
+    await userRefPage.goto(
+      `${BASE_URL}/#name=Nguy%E1%BB%85n+Thanh+Th%E1%BA%BF+&g=male&y=2006&m=8&d=31&h=1&min=45&calin=solar&ly=1968&lm=4&ld=19&hmode=EXACT_TIME&twin=SANG&loc=Th%C3%A1i+B%C3%ACnh&dest=H%C3%A0+N%E1%BB%99i&silo=nam-phai&yr=2026&cal=VN_HISTORICAL&leap=keep&hosp=1&step=3`,
+      { waitUntil: 'networkidle' },
+    );
+    await userRefPage.locator('#sac-phong-palace-heading').waitFor({ state: 'visible' });
+    const cleanedHash = await userRefPage.evaluate(() => window.location.hash);
+    assert.equal(
+      cleanedHash.includes('ly=1968'),
+      false,
+      `Solar URL must purge stale ly=1968 on load, got: ${cleanedHash}`,
+    );
+    const menhHeadingText = (await userRefPage.locator('#sac-phong-palace-heading').textContent()) ?? '';
+    assert.ok(
+      menhHeadingText.includes('Ất Mùi'),
+      `Expected Nguyễn Thanh Thế Mệnh Ất Mùi, got: ${menhHeadingText}`,
+    );
+    await userRefPage.close();
 
     // 7) Offline 3200x2400 PNG Poster Export (Traditional 12-Palace + Topographic + Privacy Mask)
     await page.getByRole('button', { name: 'Lưu ảnh' }).first().click();
@@ -761,15 +845,20 @@ async function runMobileSuite(browser) {
 
   try {
     await page.goto(BASE_URL, { waitUntil: 'networkidle' });
-    await page.locator('#step1-form-heading').waitFor({ state: 'visible' });
     await waitForLoadedFonts(page);
-    assert.equal(await page.locator('#vm-fullname').inputValue(), '', 'Initial #vm-fullname must be clean/empty');
-    assert.equal(await page.locator('#vm-year').inputValue(), '', 'Initial #vm-year must be clean/empty');
     const mobileHeaderBox = await page.locator('header.vm-header').boundingBox();
     assert.ok(
       mobileHeaderBox && mobileHeaderBox.height <= 140,
       `Mobile header must be <= 140px, got ${mobileHeaderBox?.height}`,
     );
+    await page.locator('section[aria-label="Không gian Thiên Thời đương lệnh"]').waitFor({ state: 'visible' });
+    await assertNoForbiddenDefaultJargon(page, 'mobile:thien-thoi');
+    await assertStateLayoutAndAxe(page, 'mobile:thien-thoi');
+
+    await page.locator('#vm-open-calibration-btn').click();
+    await page.locator('#step1-form-heading').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#vm-fullname').inputValue(), '', 'Initial #vm-fullname must be clean/empty');
+    assert.equal(await page.locator('#vm-year').inputValue(), '', 'Initial #vm-year must be clean/empty');
     const mobileFormBox = await page.locator('#step1-form-heading').boundingBox();
     assert.ok(
       mobileFormBox && mobileFormBox.y < 812,
@@ -910,7 +999,15 @@ async function runReducedMotionSuite(browser) {
       () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     );
     assert.equal(matchesReduced, true, 'prefers-reduced-motion: reduce must be active');
+    assert.equal(
+      await page.locator('[data-testid="sacred-sanctuary-fallback-2d"]').count(),
+      1,
+      'prefers-reduced-motion must use calm 2D Ngọc Lũ sanctuary plate',
+    );
+    await assertStateLayoutAndAxe(page, 'reduced-motion:thien-thoi');
 
+    await page.locator('#vm-open-calibration-btn').click();
+    await page.locator('#step1-form-heading').waitFor({ state: 'visible' });
     await assertStateLayoutAndAxe(page, 'reduced-motion:step1');
 
     await fillInput(page, '#vm-day', '15');

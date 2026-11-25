@@ -7,9 +7,12 @@ import {
   ChevronUp,
   Copy,
   FileImage,
+  Moon,
   Scale,
+  Sun,
 } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
+import { sacredAudio } from '../lib/sacredAudio';
 import type { BirthProfileState } from '../lib/urlState';
 import type {
   WebDomainSection,
@@ -21,6 +24,8 @@ import { DonateSection } from './DonateSection';
 import { ExecutiveSummaryCard } from './ExecutiveSummaryCard';
 import { MonthlyTransitTimeline } from './MonthlyTransitTimeline';
 import { ScholarlyXRayDrawer } from './ScholarlyXRayDrawer';
+
+export type SacredScrollTheme = 'son-mai' | 'hoang-giay';
 
 export interface Step3SynthesisProps {
   profile?: BirthProfileState;
@@ -36,6 +41,78 @@ export interface Step3SynthesisProps {
   onOpenExportPoster?: () => void;
   onCopyTextDossier?: () => void;
   copiedToast?: boolean;
+  selectedBranch?: number;
+  scrollTheme?: SacredScrollTheme;
+  onChangeScrollTheme?: (nextTheme: SacredScrollTheme) => void;
+  activeChapterId?: string;
+  onChangeActiveChapterId?: (chapterId: string) => void;
+}
+
+const CHAPTER_SHORT_LABELS: Record<string, string> = {
+  'menh-cuc': 'Cốt cách',
+  'quan-loc': 'Sự nghiệp',
+  'tai-dien': 'Tài sản',
+  'phu-the': 'Tình duyên',
+  'co-dia-dieu-hau': 'Sức khỏe',
+  'phuong-vi-di-cu': 'Thiên di',
+  'van-han-luu-nien': 'Vận năm',
+};
+
+export const PALACE_TO_CHAPTER_ID: Record<string, string> = {
+  'Mệnh': 'menh-cuc',
+  'Phúc Đức': 'menh-cuc',
+  'Phụ Mẫu': 'menh-cuc',
+  'Huynh Đệ': 'menh-cuc',
+  'Quan Lộc': 'quan-loc',
+  'Tài Bạch': 'tai-dien',
+  'Điền Trạch': 'tai-dien',
+  'Phu Thê': 'phu-the',
+  'Tử Tức': 'phu-the',
+  'Tật Ách': 'co-dia-dieu-hau',
+  'Thiên Di': 'phuong-vi-di-cu',
+  'Nô Bộc': 'phuong-vi-di-cu',
+  'Giao Hữu': 'phuong-vi-di-cu',
+};
+
+const FORBIDDEN_DEFAULT_TOKENS = [
+  'SHA-256',
+  'Stratum',
+  'Axiom Silo',
+  'Church-Rosser',
+  'Millibits',
+  'DE440s',
+  'WGS-84',
+  'Vincenty',
+  'VN_HISTORICAL',
+  `${String.fromCharCode(35)}hash`,
+  'Định bàn mù',
+];
+
+function formatHumaneBadge(badgeText: string, showScholarlyXRay: boolean): string {
+  const normalized = badgeText.replace(/\s*\u2014\s*/g, ' · ').trim();
+  if (showScholarlyXRay) return normalized;
+
+  const segments = normalized
+    .split('·')
+    .map((seg) => seg.trim())
+    .filter((seg) => {
+      if (!seg || seg === '-') return false;
+      if (seg.includes('=') || /[a-z]_[a-z]/i.test(seg)) return false;
+      if (/^Mã\s+[A-Z0-9-]+$/i.test(seg)) return false;
+      return !FORBIDDEN_DEFAULT_TOKENS.some((tok) => seg.includes(tok));
+    });
+
+  return segments.join(' · ');
+}
+
+function formatHumaneSourceLabel(rawSource: string, showScholarlyXRay: boolean): string {
+  if (showScholarlyXRay) return rawSource;
+  const cleaned = rawSource.replace(/\s*\([^)]*\.md:[^)]*\)/gi, '').trim();
+  return cleaned || rawSource;
+}
+
+function getShortChapterLabel(sec: WebDomainSection, index: number): string {
+  return CHAPTER_SHORT_LABELS[sec.id] ?? sec.titleVi.split(',')[0]?.trim() ?? `Chương ${index + 1}`;
 }
 
 export function Step3Synthesis({
@@ -52,17 +129,61 @@ export function Step3Synthesis({
   onOpenExportPoster,
   onCopyTextDossier,
   copiedToast = false,
+  selectedBranch,
+  scrollTheme,
+  onChangeScrollTheme,
+  activeChapterId,
+  onChangeActiveChapterId,
 }: Step3SynthesisProps) {
   const shouldReduceMotion = useReducedMotion();
   const [expandedChipIds, setExpandedChipIds] = useState<Record<string, boolean>>({});
   const [internalXRayOpen, setInternalXRayOpen] = useState(false);
+  const [internalScrollTheme, setInternalScrollTheme] = useState<SacredScrollTheme>('son-mai');
+  const [internalChapterId, setInternalChapterId] = useState<string>('all');
+
+  const effectiveScrollTheme = scrollTheme ?? internalScrollTheme;
+  const effectiveChapterId = activeChapterId ?? internalChapterId;
 
   const effectiveSections = sections ?? bundle?.domainSections ?? [];
   const effectiveTotalRules = totalKbRulesLoaded ?? bundle?.totalKbRulesLoaded ?? 0;
   const effectiveChartSha = chartSha256 ?? bundle?.chartSha256 ?? '';
   const effectiveSolverSha = solverSha256 ?? bundle?.solverSha256 ?? '';
 
+  const selectedPalace =
+    selectedBranch !== undefined && bundle
+      ? bundle.activeSheet.palacesByBranch[selectedBranch]
+      : undefined;
+  const syncedPalaceChapterId = selectedPalace
+    ? PALACE_TO_CHAPTER_ID[selectedPalace.palaceName]
+    : undefined;
+
+  const visibleSections =
+    effectiveChapterId === 'all'
+      ? effectiveSections
+      : effectiveSections.filter((sec) => sec.id === effectiveChapterId);
+  const renderedSections = visibleSections.length > 0 ? visibleSections : effectiveSections;
+
+  function handleSelectTheme(nextTheme: SacredScrollTheme) {
+    if (nextTheme === effectiveScrollTheme) return;
+    sacredAudio.playWoodblockTap();
+    if (onChangeScrollTheme) {
+      onChangeScrollTheme(nextTheme);
+    } else {
+      setInternalScrollTheme(nextTheme);
+    }
+  }
+
+  function handleSelectChapter(nextChapterId: string) {
+    sacredAudio.playWoodblockTap();
+    if (onChangeActiveChapterId) {
+      onChangeActiveChapterId(nextChapterId);
+    } else {
+      setInternalChapterId(nextChapterId);
+    }
+  }
+
   function toggleChip(nodeId: string) {
+    sacredAudio.playWoodblockTap();
     setExpandedChipIds((prev) => ({
       ...prev,
       [nodeId]: !prev[nodeId],
@@ -70,6 +191,7 @@ export function Step3Synthesis({
   }
 
   function handleOpenXRayDrawer() {
+    sacredAudio.playWoodblockTap();
     if (onOpenXRay) {
       onOpenXRay();
       return;
@@ -82,53 +204,75 @@ export function Step3Synthesis({
   function renderChipBlock(item: WebProvenanceChip, idx: number) {
     const isExpanded = Boolean(expandedChipIds[item.nodeId]);
     const itemNum = String(idx + 1).padStart(2, '0');
+    const cleanBadge = item.badgeText ? formatHumaneBadge(item.badgeText, showScholarlyXRay) : '';
+    const badgeVariantClass =
+      item.polarity === 'CAT'
+        ? 'vm-badge-consensus'
+        : item.polarity === 'HUNG'
+          ? 'vm-badge-vermilion'
+          : 'vm-badge-gold';
+
     return (
       <div
         key={`${item.nodeId}-${idx}`}
         style={{
-          padding: '0.95rem 0',
+          padding: '1.15rem 0',
           borderTop: idx === 0 ? 'none' : '1px solid var(--border-fine)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem' }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.7rem' }}>
           <span className="vm-section-index" style={{ flexShrink: 0 }}>
             {itemNum}
           </span>
+
           <div style={{ flex: 1, minWidth: 0 }}>
+            {cleanBadge && (
+              <div style={{ marginBottom: '0.55rem' }}>
+                <span className={`vm-badge ${badgeVariantClass}`}>{cleanBadge}</span>
+              </div>
+            )}
+
             <p
+              className="vm-sac-phong-prose"
               style={{
-                margin: '0 0 0.5rem',
-                fontSize: '0.96875rem',
-                color: 'var(--ink-deep)',
-                lineHeight: 1.65,
+                margin: '0 0 0.75rem',
+                maxWidth: '60ch',
+                fontSize: '1.125rem',
+                lineHeight: 1.8,
+                color: 'var(--scroll-ink, var(--ink-deep))',
               }}
             >
               {item.claimVi}
             </p>
 
             {item.actionableAdviceVi && (
-              <p
+              <div
+                className="vm-sac-phong-advice"
                 style={{
-                  margin: '0 0 0.65rem',
-                  fontSize: '0.9375rem',
-                  color: 'var(--ink-secondary)',
-                  lineHeight: 1.6,
+                  margin: '0 0 0.75rem',
+                  maxWidth: '60ch',
+                  padding: '0.75rem 1rem',
+                  border: '1px solid var(--border-fine)',
+                  borderRadius: 'var(--radius-sm)',
+                  background: 'var(--bg-recessed)',
+                  color: 'var(--scroll-secondary, var(--ink-secondary))',
                   display: 'flex',
                   alignItems: 'flex-start',
-                  gap: '0.4rem',
+                  gap: '0.5rem',
                 }}
               >
                 <ArrowRight
-                  size={16}
+                  size={17}
                   strokeWidth={1.5}
                   color="var(--vermilion-ink)"
-                  style={{ flexShrink: 0, marginTop: '0.25rem' }}
+                  style={{ flexShrink: 0, marginTop: '0.28rem' }}
                   aria-hidden="true"
                 />
                 <span>
-                  <strong>Gợi ý ứng xử:</strong> {item.actionableAdviceVi}
+                  <strong style={{ color: 'var(--scroll-ink, var(--ink-deep))' }}>Gợi ý ứng xử:</strong>{' '}
+                  {item.actionableAdviceVi}
                 </span>
-              </p>
+              </div>
             )}
 
             {/* Provenance Source Toggle (>= 44px touch target) */}
@@ -136,10 +280,11 @@ export function Step3Synthesis({
               <button
                 type="button"
                 className={`prov-chip ${isExpanded ? 'expanded' : ''}`}
+                style={{ minHeight: '44px' }}
                 aria-expanded={isExpanded}
                 onClick={() => toggleChip(item.nodeId)}
               >
-                <span>{item.classicalSource}</span>
+                <span>{formatHumaneSourceLabel(item.classicalSource, showScholarlyXRay)}</span>
                 {isExpanded ? (
                   <ChevronUp size={15} strokeWidth={1.5} aria-hidden="true" />
                 ) : (
@@ -152,6 +297,7 @@ export function Step3Synthesis({
                   type="button"
                   className="prov-chip"
                   style={{
+                    minHeight: '44px',
                     borderColor: 'var(--astral-gold-border)',
                     background: 'var(--astral-gold-soft)',
                     color: 'var(--astral-gold-ink)',
@@ -174,9 +320,16 @@ export function Step3Synthesis({
                   exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4 }}
                   transition={{ duration: shouldReduceMotion ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }}
                 >
-                  <div style={{ display: 'grid', gap: '0.35rem', fontSize: '0.875rem', color: 'var(--ink-secondary)' }}>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gap: '0.4rem',
+                      fontSize: '0.9375rem',
+                      color: 'var(--scroll-secondary, var(--ink-secondary))',
+                    }}
+                  >
                     <div>
-                      <strong style={{ color: 'var(--ink-deep)' }}>Tính chất:</strong>{' '}
+                      <strong style={{ color: 'var(--scroll-ink, var(--ink-deep))' }}>Tính chất:</strong>{' '}
                       <span>
                         {item.polarity === 'CAT'
                           ? 'Thuận lợi (Cát)'
@@ -186,26 +339,28 @@ export function Step3Synthesis({
                       </span>
                     </div>
                     <div>
-                      <strong style={{ color: 'var(--ink-deep)' }}>Điển tịch tham chiếu:</strong>{' '}
+                      <strong style={{ color: 'var(--scroll-ink, var(--ink-deep))' }}>Điển tịch tham chiếu:</strong>{' '}
                       {item.classicalSource}
                     </div>
                     {(item.hanziOriginal || item.hanViet) && (
                       <div>
-                        <strong style={{ color: 'var(--ink-deep)' }}>Nguyên văn cổ thư:</strong>{' '}
+                        <strong style={{ color: 'var(--scroll-ink, var(--ink-deep))' }}>Nguyên văn cổ thư:</strong>{' '}
                         {item.hanziOriginal && <span lang="zh-Hant">{item.hanziOriginal}</span>}
-                        {item.hanziOriginal && item.hanViet ? ' — ' : ''}
+                        {item.hanziOriginal && item.hanViet ? ' · ' : ''}
                         {item.hanViet && <em>{item.hanViet}</em>}
                       </div>
                     )}
                     {item.literalMeaningVi && (
                       <div>
-                        <strong style={{ color: 'var(--ink-deep)' }}>Nghĩa sát chữ:</strong>{' '}
+                        <strong style={{ color: 'var(--scroll-ink, var(--ink-deep))' }}>Nghĩa sát chữ:</strong>{' '}
                         {item.literalMeaningVi}
                       </div>
                     )}
                     {item.rarityPct !== undefined && (
                       <div>
-                        <strong style={{ color: 'var(--ink-deep)' }}>Tỷ lệ gặp trên thực tế:</strong>{' '}
+                        <strong style={{ color: 'var(--scroll-ink, var(--ink-deep))' }}>
+                          Tỷ lệ gặp trên thực tế:
+                        </strong>{' '}
                         <span className="mono">{item.rarityPct.toFixed(2)}%</span> trên 100.000 lá số
                       </div>
                     )}
@@ -240,7 +395,7 @@ export function Step3Synthesis({
     );
   }
 
-  return (
+  const wrapperContent = (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       {rectification?.status === 'INVARIANT_INTERSECTION' && (
         <div className="vm-callout vm-callout-gold" role="status">
@@ -250,6 +405,116 @@ export function Step3Synthesis({
           bạn.
         </div>
       )}
+
+      {/* Sacred Scroll Toolbar: Paper Theme Toggle + Chapter Filter Pills */}
+      <section
+        className="vm-card"
+        aria-label="Thanh công cụ đọc cuộn Sắc Phong"
+        style={{ padding: '1rem 1.25rem' }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '0.85rem',
+            flexWrap: 'wrap',
+            paddingBottom: effectiveSections.length > 0 ? '0.85rem' : 0,
+            borderBottom: effectiveSections.length > 0 ? '1px solid var(--border-fine)' : 'none',
+          }}
+        >
+          <div>
+            <span className="vm-section-index">CHẾ ĐỘ ĐỌC SẮC PHONG</span>
+            <p
+              style={{
+                margin: '0.2rem 0 0',
+                fontSize: '0.9375rem',
+                color: 'var(--scroll-secondary, var(--ink-secondary))',
+              }}
+            >
+              Chọn nền đọc êm mắt và bấm từng chương để xem gọn không mỏi mắt.
+            </p>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Chế độ màu nền cuộn Sắc Phong"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              flexWrap: 'wrap',
+            }}
+          >
+            <button
+              type="button"
+              className={`vm-btn vm-btn-sm ${effectiveScrollTheme === 'son-mai' ? 'vm-btn-ink' : ''}`}
+              style={{ minHeight: '44px' }}
+              aria-pressed={effectiveScrollTheme === 'son-mai'}
+              onClick={() => handleSelectTheme('son-mai')}
+            >
+              <Moon size={15} strokeWidth={1.5} aria-hidden="true" />
+              <span>Sơn Mài Đêm</span>
+            </button>
+
+            <button
+              type="button"
+              className={`vm-btn vm-btn-sm ${effectiveScrollTheme === 'hoang-giay' ? 'vm-btn-primary' : ''}`}
+              style={{ minHeight: '44px' }}
+              aria-pressed={effectiveScrollTheme === 'hoang-giay'}
+              onClick={() => handleSelectTheme('hoang-giay')}
+            >
+              <Sun size={15} strokeWidth={1.5} aria-hidden="true" />
+              <span>Hoàng Giấy Sáng</span>
+            </button>
+          </div>
+        </div>
+
+        {effectiveSections.length > 0 && (
+          <div
+            role="tablist"
+            aria-label="Lọc theo chương luận giải"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '0.45rem',
+              paddingTop: '0.85rem',
+            }}
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={effectiveChapterId === 'all'}
+              className={`vm-btn vm-btn-sm ${effectiveChapterId === 'all' ? 'vm-btn-primary' : ''}`}
+              style={{ minHeight: '44px' }}
+              onClick={() => handleSelectChapter('all')}
+            >
+              <span>Tất cả {effectiveSections.length} chương</span>
+            </button>
+
+            {effectiveSections.map((sec, idx) => {
+              const isSelected = effectiveChapterId === sec.id;
+              const isOrbitMatch = syncedPalaceChapterId === sec.id && effectiveChapterId === 'all';
+              return (
+                <button
+                  key={sec.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  className={`vm-btn vm-btn-sm ${
+                    isSelected ? 'vm-btn-primary' : isOrbitMatch ? 'vm-btn-ink' : ''
+                  }`}
+                  style={{ minHeight: '44px' }}
+                  onClick={() => handleSelectChapter(sec.id)}
+                >
+                  <span>{getShortChapterLabel(sec, idx)}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       {/* 1. 60-Second Plain-Vietnamese Executive Summary */}
       {profile && bundle && <ExecutiveSummaryCard profile={profile} bundle={bundle} />}
@@ -291,25 +556,44 @@ export function Step3Synthesis({
 
           <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap' }}>
             {(onOpenXRay || bundle) && (
-              <button type="button" className="vm-btn" onClick={handleOpenXRayDrawer}>
+              <button
+                type="button"
+                className="vm-btn"
+                style={{ minHeight: '44px' }}
+                onClick={handleOpenXRayDrawer}
+              >
                 <BookOpenCheck size={16} strokeWidth={1.5} aria-hidden="true" />
                 <span>Kiểm chứng Học thuật &amp; Cổ thư gốc</span>
               </button>
             )}
             {onCopyTextDossier && (
-              <button type="button" className="vm-btn" onClick={onCopyTextDossier}>
+              <button
+                type="button"
+                className="vm-btn"
+                style={{ minHeight: '44px' }}
+                onClick={() => {
+                  sacredAudio.playWoodblockTap();
+                  onCopyTextDossier();
+                }}
+              >
                 {copiedToast ? (
                   <Check size={16} strokeWidth={1.5} aria-hidden="true" />
                 ) : (
                   <Copy size={16} strokeWidth={1.5} aria-hidden="true" />
                 )}
-                <span>
-                  {copiedToast ? 'Đã chép nội dung!' : 'Sao chép toàn bộ (.TXT)'}
-                </span>
+                <span>{copiedToast ? 'Đã chép nội dung!' : 'Sao chép toàn bộ (.TXT)'}</span>
               </button>
             )}
             {onOpenExportPoster && (
-              <button type="button" className="vm-btn vm-btn-primary" onClick={onOpenExportPoster}>
+              <button
+                type="button"
+                className="vm-btn vm-btn-primary"
+                style={{ minHeight: '44px' }}
+                onClick={() => {
+                  sacredAudio.playWoodblockTap();
+                  onOpenExportPoster();
+                }}
+              >
                 <FileImage size={16} strokeWidth={1.5} aria-hidden="true" />
                 <span>Lưu ảnh lá số (.PNG / .SVG)</span>
               </button>
@@ -331,55 +615,99 @@ export function Step3Synthesis({
               color: 'var(--ink-muted)',
             }}
           >
-            <span>ChartIR SHA-256: {effectiveChartSha.slice(0, 24)}…</span>
-            {effectiveSolverSha && <span>SolverDAG SHA-256: {effectiveSolverSha.slice(0, 24)}…</span>}
+            <span>ChartIR SHA-256: {effectiveChartSha.slice(0, 24)}...</span>
+            {effectiveSolverSha && <span>SolverDAG SHA-256: {effectiveSolverSha.slice(0, 24)}...</span>}
           </div>
         )}
       </section>
 
-      {/* 4. 7 Humane Vietnamese Domain Chapters */}
-      {effectiveSections.map((sec, secIdx) => (
-        <section key={sec.id} className="vm-card" aria-labelledby={`sec-heading-${sec.id}`}>
-          <div className="vm-card-header">
-            <div>
-              <h3 id={`sec-heading-${sec.id}`} className="vm-section-title">
-                <span className="vm-section-index" style={{ marginRight: '0.55rem' }}>
-                  {String(secIdx + 1).padStart(2, '0')}
-                </span>
-                {sec.titleVi}
-              </h3>
-              <p className="vm-subtitle">{sec.leadSummaryVi}</p>
+      {/* 4. Humane Vietnamese Domain Chapters (Filtered or Full 7 Chapters) */}
+      {renderedSections.map((sec) => {
+        const originalIdx = effectiveSections.findIndex((s) => s.id === sec.id);
+        const chapterNumber = String((originalIdx >= 0 ? originalIdx : 0) + 1).padStart(2, '0');
+        return (
+          <m.section
+            key={sec.id}
+            className="vm-card"
+            aria-labelledby={`sec-heading-${sec.id}`}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: shouldReduceMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <div className="vm-card-header">
+              <div>
+                <h3 id={`sec-heading-${sec.id}`} className="vm-section-title">
+                  <span className="vm-section-index" style={{ marginRight: '0.55rem' }}>
+                    {chapterNumber}
+                  </span>
+                  {sec.titleVi}
+                </h3>
+                <p className="vm-subtitle">{sec.leadSummaryVi}</p>
+              </div>
+              <span className="vm-badge">{sec.items.length} luận điểm</span>
             </div>
-            <span className="vm-badge">{sec.items.length} luận điểm</span>
-          </div>
 
-          {/* School Divergence Callouts */}
-          {sec.conflicts.map((conf) => (
-            <div key={conf.conflictId} className="vm-callout vm-callout-gold" style={{ marginBottom: '0.9rem' }}>
+            {/* School Divergence Callouts */}
+            {sec.conflicts.map((conf) => (
+              <div
+                key={conf.conflictId}
+                className="vm-callout vm-callout-gold"
+                style={{ marginBottom: '0.9rem' }}
+              >
+                <div
+                  style={{
+                    fontWeight: 700,
+                    color: 'var(--astral-gold-ink)',
+                    fontSize: '0.875rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.4rem',
+                  }}
+                >
+                  <Scale size={15} strokeWidth={1.5} aria-hidden="true" />
+                  <span>
+                    Góc nhìn khác nhau giữa các phái ({conf.kind === 'CROSS_SILO' ? 'Nam / Bắc Phái' : 'Nội tại'})
+                  </span>
+                </div>
+                <div
+                  style={{
+                    marginTop: '0.3rem',
+                    color: 'var(--scroll-secondary, var(--ink-secondary))',
+                    fontSize: '1rem',
+                    lineHeight: 1.68,
+                    maxWidth: '60ch',
+                  }}
+                >
+                  {conf.resolutionHintVi}
+                </div>
+              </div>
+            ))}
+
+            <div>{sec.items.map((item, idx) => renderChipBlock(item, idx))}</div>
+
+            {effectiveChapterId !== 'all' && effectiveSections.length > 1 && (
               <div
                 style={{
-                  fontWeight: 700,
-                  color: 'var(--astral-gold-ink)',
-                  fontSize: '0.8125rem',
+                  marginTop: '1rem',
+                  paddingTop: '0.85rem',
+                  borderTop: '1px solid var(--border-fine)',
                   display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
+                  justifyContent: 'flex-start',
                 }}
               >
-                <Scale size={15} strokeWidth={1.5} aria-hidden="true" />
-                <span>
-                  Góc nhìn khác nhau giữa các phái ({conf.kind === 'CROSS_SILO' ? 'Nam / Bắc Phái' : 'Nội tại'})
-                </span>
+                <button
+                  type="button"
+                  className="vm-btn vm-btn-sm"
+                  style={{ minHeight: '44px' }}
+                  onClick={() => handleSelectChapter('all')}
+                >
+                  <span>Xem lại tất cả {effectiveSections.length} chương</span>
+                </button>
               </div>
-              <div style={{ marginTop: '0.25rem', color: 'var(--ink-secondary)', fontSize: '0.9375rem' }}>
-                {conf.resolutionHintVi}
-              </div>
-            </div>
-          ))}
-
-          <div>{sec.items.map((item, idx) => renderChipBlock(item, idx))}</div>
-        </section>
-      ))}
+            )}
+          </m.section>
+        );
+      })}
 
       {/* 5. Non-Intrusive Post-Reading VietQR Donate Moment */}
       <DonateSection variant="inline" />
@@ -393,6 +721,17 @@ export function Step3Synthesis({
           rectification={rectification}
         />
       )}
+    </div>
+  );
+
+  // When scrollTheme is controlled by a parent SacPhongScrollReader, avoid duplicate nested shell wrappers
+  if (scrollTheme !== undefined) {
+    return wrapperContent;
+  }
+
+  return (
+    <div className="vm-sac-phong-shell" data-scroll-theme={effectiveScrollTheme}>
+      {wrapperContent}
     </div>
   );
 }

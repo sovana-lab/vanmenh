@@ -3,6 +3,7 @@ import type { BirthTimeCertaintyMode, BirthTimeWindow } from '@sovana/solver';
 
 export type ActiveSiloMode = 'nam-phai' | 'toan-thu';
 export type JourneyStep = 1 | 2 | 3;
+export type SacredRealm = 'thien-thoi' | 'tu-vi' | 'khao-gio' | 'bat-tu' | 'gieo-que';
 export type InputCalendarType = 'solar' | 'lunar';
 
 export function formatCalendarModeVi(mode: string): string {
@@ -282,6 +283,7 @@ export function deleteProfileFromStorage(id: string): BirthProfileState[] {
 
 export interface SerializeUrlOptions {
   maskName?: boolean;
+  realm?: SacredRealm;
 }
 
 function extractUrlParamString(input: string): string {
@@ -330,10 +332,13 @@ export function serializeProfileToUrl(
   params.set('h', String(profile.hour));
   params.set('min', String(profile.minute));
   params.set('calin', profile.inputCalendarType);
-  params.set('ly', String(profile.lunarYear));
-  params.set('lm', String(profile.lunarMonth));
-  params.set('ld', String(profile.lunarDay));
-  if (profile.lunarIsLeapMonth) params.set('lleap', '1');
+  // ponytail: omit stale lunar params when calin=solar so preset ly=1968 never leaks into solar URLs
+  if (profile.inputCalendarType === 'lunar') {
+    params.set('ly', String(profile.lunarYear));
+    params.set('lm', String(profile.lunarMonth));
+    params.set('ld', String(profile.lunarDay));
+    if (profile.lunarIsLeapMonth) params.set('lleap', '1');
+  }
   params.set('hmode', profile.hourCertaintyMode);
   params.set('twin', profile.birthTimeWindow);
   params.set('loc', profile.birthLocation);
@@ -349,13 +354,32 @@ export function serializeProfileToUrl(
     params.set('lock', String(profile.lockedShichenBranch));
   }
   params.set('step', String(step));
+  if (options?.realm) {
+    params.set('realm', options.realm);
+  }
   const base = typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}` : '';
   return `${base}#${params.toString()}`;
+}
+
+function parseRealmParam(raw: string | null, step: JourneyStep): SacredRealm {
+  if (
+    raw === 'thien-thoi' ||
+    raw === 'tu-vi' ||
+    raw === 'khao-gio' ||
+    raw === 'bat-tu' ||
+    raw === 'gieo-que'
+  ) {
+    return raw;
+  }
+  if (step === 2) return 'khao-gio';
+  if (step === 3) return 'tu-vi';
+  return 'thien-thoi';
 }
 
 export function parseProfileFromUrl(input: string): {
   profile: BirthProfileState;
   step: JourneyStep;
+  realm: SacredRealm;
   maskName: boolean;
 } | null {
   const paramString = extractUrlParamString(input);
@@ -405,6 +429,7 @@ export function parseProfileFromUrl(input: string): {
 
   return {
     step,
+    realm: parseRealmParam(params.get('realm'), step),
     maskName,
     profile: {
       ...base,

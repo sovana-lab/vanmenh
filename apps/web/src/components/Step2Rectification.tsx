@@ -2,6 +2,7 @@ import { m } from 'motion/react';
 import { ArrowRight, Check, CircleDot, RotateCcw, Scale, Stamp } from 'lucide-react';
 import { BRANCHES_VI } from '@sovana/geo-time';
 import type { BirthTimeCertaintyMode } from '@sovana/solver';
+import { sacredAudio } from '../lib/sacredAudio';
 import { SHICHEN_TIME_RANGES } from '../lib/starMetadata';
 import type { WebRectificationViewModel } from '../types/viewModels';
 
@@ -61,8 +62,8 @@ export function Step2Rectification({
       <section className="vm-card" aria-labelledby="step2-question-heading">
         <div className="vm-card-header">
           <div>
-            <h2 id="step2-question-heading" className="vm-section-title">
-              <span className="vm-section-index">02 · </span>
+            <span className="vm-section-index">KHẢO GIỜ SINH THẦN · ĐỐI CHIẾU THỰC NGHIỆM</span>
+            <h2 id="step2-question-heading" className="vm-section-title" style={{ marginTop: '0.2rem' }}>
               {effectiveMode === 'UNKNOWN'
                 ? 'Tìm Lại Giờ Sinh Qua Các Mốc Cuộc Đời'
                 : effectiveMode === 'TIME_WINDOW'
@@ -262,7 +263,10 @@ export function Step2Rectification({
                     fontWeight: 500,
                     background: 'var(--bg-surface)',
                   }}
-                  onClick={() => onAnswerQuestion(rectification.nextQuestion!.id, opt.id)}
+                  onClick={() => {
+                    sacredAudio.playWoodblockTap();
+                    onAnswerQuestion(rectification.nextQuestion!.id, opt.id);
+                  }}
                 >
                   <CircleDot
                     size={16}
@@ -333,8 +337,8 @@ export function Step2Rectification({
       <section className="vm-card" aria-labelledby="step2-bayes-heading">
         <div className="vm-card-header">
           <div>
-            <h2 id="step2-bayes-heading" className="vm-section-title">
-              <span className="vm-section-index">03 · </span>
+            <span className="vm-section-index">HỘI TỤ 12 ĐÈN DẦU SINH THẦN</span>
+            <h2 id="step2-bayes-heading" className="vm-section-title" style={{ marginTop: '0.2rem' }}>
               Khả năng đúng cao nhất:{' '}
               <span className="mono" style={{ color: 'var(--vermilion-ink)' }}>
                 {rectification.topProbabilityPct.toFixed(1)}%
@@ -427,7 +431,10 @@ export function Step2Rectification({
                     fontSize: '0.75rem',
                   }}
                   title={`Chọn trực tiếp Giờ ${cand.branchVi}`}
-                  onClick={() => onManualLockBranch(cand.branchIndex)}
+                  onClick={() => {
+                    sacredAudio.playSealImpact();
+                    onManualLockBranch(cand.branchIndex);
+                  }}
                 >
                   Chọn
                 </button>

@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { m } from 'motion/react';
 import {
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   Calendar,
   ChevronDown,
   Clock,
   Compass,
   MapPin,
+  Stamp,
 } from 'lucide-react';
 import type { CalendarMode, LeapMonthPolicy, LunarYearLeapInfo, NormalizedBirthTemporal } from '@sovana/geo-time';
 import type { BirthTimeCertaintyMode, BirthTimeWindow } from '@sovana/solver';
@@ -17,6 +19,7 @@ import {
   getCivilMonthDays,
   getLunarYearLeapInfo,
 } from '../lib/engineBridge';
+import { sacredAudio } from '../lib/sacredAudio';
 import { DEMO_PRESETS, type BirthProfileState, type InputCalendarType } from '../lib/urlState';
 import { LocationAutocomplete } from './LocationAutocomplete';
 
@@ -27,6 +30,8 @@ interface Step1CalibrationProps {
   showScholarlyXRay?: boolean;
   showChartPreview?: boolean;
   onToggleChartPreview?: () => void;
+  onCloseTray?: () => void;
+  onSealChargeChange?: (progress: number) => void;
   onUpdateProfile: (patch: Partial<BirthProfileState>) => void;
   onSelectPreset: (presetProfile: BirthProfileState) => void;
   onResetBlank?: () => void;
@@ -109,6 +114,8 @@ export function Step1Calibration({
   showScholarlyXRay = false,
   showChartPreview = false,
   onToggleChartPreview,
+  onCloseTray,
+  onSealChargeChange,
   onUpdateProfile,
   onSelectPreset,
   onResetBlank,
@@ -119,6 +126,19 @@ export function Step1Calibration({
   const hasBirthDate = profile.hasBirthDate !== false;
   const hasBirthTime = profile.hasBirthTime !== false;
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [sealHoldPct, setSealHoldPct] = useState(0);
+  const holdRafRef = useRef<number | null>(null);
+  const holdStartMsRef = useRef<number | null>(null);
+  const holdTriggeredRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      if (holdRafRef.current !== null) {
+        window.cancelAnimationFrame(holdRafRef.current);
+      }
+      sacredAudio.stopCharge();
+    };
+  }, []);
 
   const [dayDraft, setDayDraft] = useState(() =>
     hasBirthDate ? String(isLunar ? profile.lunarDay : profile.day) : '',
@@ -242,10 +262,31 @@ export function Step1Calibration({
     }
 
     setDateError(null);
+    let syncedLunar: Partial<BirthProfileState> = {};
+    try {
+      const conv = convertSolarCivilToLunar(
+        y,
+        m,
+        d,
+        profile.calendarMode,
+        profile.birthLocation,
+        profile.leapMonthPolicy,
+      );
+      syncedLunar = {
+        lunarYear: conv.lunarYear,
+        lunarMonth: conv.lunarMonth,
+        lunarDay: conv.lunarDay,
+        lunarIsLeapMonth: conv.isLeapMonth,
+      };
+    } catch {
+      // Fallback to civil components if out of range
+    }
+    sacredAudio.playBronzeDetent();
     onUpdateProfile({
       day: d,
       month: m,
       year: y,
+      ...syncedLunar,
       hasBirthDate: true,
       id: 'custom',
       lockedShichenBranch: null,
@@ -623,27 +664,99 @@ export function Step1Calibration({
   const shichenGapMin = Math.round(temporal.trueSolarTime.secondsToShichenBoundary / 60);
   const termGapMin = Math.round(temporal.solarTerm.minSecondsToTermBoundary / 60);
 
+  function cancelSealHold() {
+    if (holdRafRef.current !== null) {
+      window.cancelAnimationFrame(holdRafRef.current);
+      holdRafRef.current = null;
+    }
+    holdStartMsRef.current = null;
+    setSealHoldPct(0);
+    onSealChargeChange?.(0);
+    sacredAudio.stopCharge();
+  }
+
+  function startSealHold(target: 2 | 3) {
+    if (dateError) return;
+    holdTriggeredRef.current = false;
+    holdStartMsRef.current = performance.now();
+    sacredAudio.startSealCharge();
+    const HOLD_MS = 850;
+
+    const tick = (now: number) => {
+      if (holdStartMsRef.current === null) return;
+      const pct = Math.min(1, (now - holdStartMsRef.current) / HOLD_MS);
+      setSealHoldPct(pct);
+      onSealChargeChange?.(pct);
+      if (pct >= 1) {
+        holdTriggeredRef.current = true;
+        holdStartMsRef.current = null;
+        setSealHoldPct(0);
+        onSealChargeChange?.(0);
+        sacredAudio.playSealImpact();
+        handleSubmitStep(target);
+        return;
+      }
+      holdRafRef.current = window.requestAnimationFrame(tick);
+    };
+    holdRafRef.current = window.requestAnimationFrame(tick);
+  }
+
+  function handleSealButtonClick(target: 2 | 3) {
+    if (holdTriggeredRef.current) {
+      holdTriggeredRef.current = false;
+      return;
+    }
+    cancelSealHold();
+    sacredAudio.playSealImpact();
+    handleSubmitStep(target);
+  }
+
+  const beat1Done = Boolean(profile.fullName.trim() || hasBirthDate);
+  const beat2Done = hasBirthDate;
+  const beat3Done = hasBirthDate && (profile.hourCertaintyMode !== 'EXACT_TIME' || hasBirthTime);
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-      {/* Main Two-Column Step 1 Form (Above the Fold) + Calm Plain-Language Summary */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+      {/* Main Two-Column Sacred Lacquer Calibration Tray + Real-Time Solar Telemetry */}
       <div className="vm-grid-2col">
         {/* Left: Input Form */}
-        <section className="vm-card" aria-labelledby="step1-form-heading">
-          <div className="vm-card-header" style={{ paddingBottom: '0.65rem', marginBottom: '0.85rem' }}>
+        <section
+          className="vm-card"
+          aria-labelledby="step1-form-heading"
+          style={{ padding: '1rem 1.35rem' }}
+        >
+          <div
+            className="vm-card-header"
+            style={{ paddingBottom: '0.55rem', marginBottom: '0.65rem', alignItems: 'center' }}
+          >
             <div>
-              <h2 id="step1-form-heading" className="vm-section-title">
-                <span className="vm-section-index">01 · </span>
-                Nhập thông tin ngày sinh
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.25rem' }}>
+                <span className={`vm-badge ${beat1Done ? 'vm-badge-gold' : ''}`}>Nhịp I: Danh xưng</span>
+                <span className={`vm-badge ${beat2Done ? 'vm-badge-gold' : ''}`}>Nhịp II: Ngày sinh</span>
+                <span className={`vm-badge ${beat3Done ? 'vm-badge-vermilion' : ''}`}>Nhịp III: Ấn Mệnh</span>
+              </div>
+              <h2 id="step1-form-heading" className="vm-section-title" style={{ fontSize: '1.35rem' }}>
+                Khắc Thông Tin Ngày Giờ Sinh
               </h2>
-              <p className="vm-subtitle" style={{ marginTop: '0.2rem' }}>
-                Hoàn toàn miễn phí, riêng tư trên trình duyệt. Hỗ trợ cả tên tỉnh cũ và mới.
-              </p>
             </div>
+            {onCloseTray && (
+              <button
+                type="button"
+                className="vm-btn vm-btn-sm"
+                onClick={() => {
+                  sacredAudio.playWoodblockTap();
+                  onCloseTray();
+                }}
+              >
+                <ArrowLeft size={15} strokeWidth={1.5} aria-hidden="true" />
+                <span>Sảnh 3D</span>
+              </button>
+            )}
           </div>
 
           <form
             onSubmit={(e) => e.preventDefault()}
-            style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}
+            style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}
           >
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.75rem' }}>
               <div className="vm-field">
@@ -1160,24 +1273,37 @@ export function Step1Calibration({
               )}
             </div>
 
-            {/* Clear User-Intent CTA Hierarchy */}
-            <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', marginTop: '0.1rem' }}>
+            {/* Ceremonial Seal CTA Hierarchy (Supports both 0.85s Press-and-Hold Charge & Instant Click) */}
+            <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', marginTop: '0.25rem' }}>
               {profile.hourCertaintyMode === 'EXACT_TIME' ? (
                 <>
                   <button
                     type="button"
-                    className="vm-btn vm-btn-primary"
+                    className="vm-btn vm-btn-primary vm-seal-hold-btn"
                     disabled={Boolean(dateError)}
-                    onClick={() => handleSubmitStep(3)}
+                    onPointerDown={() => startSealHold(3)}
+                    onPointerUp={cancelSealHold}
+                    onPointerLeave={cancelSealHold}
+                    onPointerCancel={cancelSealHold}
+                    onClick={() => handleSealButtonClick(3)}
                   >
-                    <span>Xem lá số &amp; luận giải ngay</span>
-                    <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                    <span
+                      className="vm-seal-hold-fill"
+                      style={{ transform: `scaleX(${sealHoldPct})` }}
+                      aria-hidden="true"
+                    />
+                    <Stamp size={16} strokeWidth={1.5} aria-hidden="true" style={{ position: 'relative', zIndex: 1 }} />
+                    <span style={{ position: 'relative', zIndex: 1 }}>Xem lá số &amp; luận giải ngay</span>
+                    <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" style={{ position: 'relative', zIndex: 1 }} />
                   </button>
                   <button
                     type="button"
                     className="vm-btn"
                     disabled={Boolean(dateError)}
-                    onClick={() => handleSubmitStep(2)}
+                    onClick={() => {
+                      sacredAudio.playWoodblockTap();
+                      handleSubmitStep(2);
+                    }}
                   >
                     <span>Chưa chắc giờ sinh? Kiểm tra lại</span>
                   </button>
@@ -1185,12 +1311,22 @@ export function Step1Calibration({
               ) : (
                 <button
                   type="button"
-                  className="vm-btn vm-btn-primary"
+                  className="vm-btn vm-btn-primary vm-seal-hold-btn"
                   disabled={Boolean(dateError)}
-                  onClick={() => handleSubmitStep(2)}
+                  onPointerDown={() => startSealHold(2)}
+                  onPointerUp={cancelSealHold}
+                  onPointerLeave={cancelSealHold}
+                  onPointerCancel={cancelSealHold}
+                  onClick={() => handleSealButtonClick(2)}
                 >
-                  <span>Tìm giờ sinh phù hợp</span>
-                  <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                  <span
+                    className="vm-seal-hold-fill"
+                    style={{ transform: `scaleX(${sealHoldPct})` }}
+                    aria-hidden="true"
+                  />
+                  <Stamp size={16} strokeWidth={1.5} aria-hidden="true" style={{ position: 'relative', zIndex: 1 }} />
+                  <span style={{ position: 'relative', zIndex: 1 }}>Tìm giờ sinh phù hợp</span>
+                  <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" style={{ position: 'relative', zIndex: 1 }} />
                 </button>
               )}
             </div>
@@ -1202,8 +1338,7 @@ export function Step1Calibration({
           <div className="vm-card-header">
             <div>
               <h2 id="step1-telemetry-heading" className="vm-section-title">
-                <span className="vm-section-index">02 · </span>
-                {hasBirthDate ? 'Tóm tắt thông tin đã nhập' : 'Quy đổi Âm lịch & giờ mặt trời tự động'}
+                {hasBirthDate ? 'Thiên Thời & Tọa Độ Đã Khắc' : 'Quy đổi Âm lịch & giờ mặt trời tự động'}
               </h2>
               <p className="vm-subtitle">
                 {!hasBirthDate ? (

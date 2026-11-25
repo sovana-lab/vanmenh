@@ -7,29 +7,34 @@ export interface ExecutiveSummaryCardProps {
   bundle: WebFullBundle;
 }
 
-function formatStarList(stars: WebStarViewModel[]): string {
+function formatCompactStars(stars: WebStarViewModel[]): string {
   if (stars.length === 0) return '';
   return stars
     .map((s) => {
       const bright = s.brightness ? ` (${s.brightness})` : '';
-      const sihua = s.sihuaTransform ? ` · ${s.sihuaTransform}` : '';
-      return `${s.name}${bright}${sihua}`;
+      return `${s.name}${bright}`;
     })
     .join(', ');
 }
 
-function describePalaceStars(
+function formatPalaceStarBadge(
   palace: WebPalaceViewModel,
   oppositePalace?: WebPalaceViewModel,
 ): string {
   if (!palace.voChinhDieu && palace.majorStars.length > 0) {
-    return formatStarList(palace.majorStars);
+    return formatCompactStars(palace.majorStars);
   }
-  const borrowed = formatStarList(palace.borrowedMajorStars);
-  const oppBranch = oppositePalace ? `từ đối cung ${oppositePalace.palaceName} (${oppositePalace.branchVi})` : 'từ đối cung';
-  return borrowed
-    ? `Vô Chính Diệu (mượn ${borrowed} ${oppBranch})`
-    : `Vô Chính Diệu (${oppBranch})`;
+  const borrowed = formatCompactStars(palace.borrowedMajorStars);
+  if (borrowed && oppositePalace) {
+    return `Vô Chính Diệu · mượn ${borrowed} (${oppositePalace.branchVi})`;
+  }
+  return 'Vô Chính Diệu';
+}
+
+function ensurePeriod(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed) return '';
+  return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
 }
 
 export function ExecutiveSummaryCard({ profile, bundle }: ExecutiveSummaryCardProps) {
@@ -39,7 +44,6 @@ export function ExecutiveSummaryCard({ profile, bundle }: ExecutiveSummaryCardPr
   const menhPalace = palaces[activeSheet.menhBranch]!;
   const oppMenhPalace = palaces[(activeSheet.menhBranch + 6) % 12]!;
   const thanPalace = palaces[activeSheet.thanBranch]!;
-  const oppThanPalace = palaces[(activeSheet.thanBranch + 6) % 12]!;
 
   const quanPalace =
     palaces.find((p) => p.palaceName === 'Quan Lộc') ??
@@ -60,18 +64,12 @@ export function ExecutiveSummaryCard({ profile, bundle }: ExecutiveSummaryCardPr
     palaces.find((p) => p.palaceName === 'Tật Ách') ??
     palaces[(activeSheet.menhBranch + 5) % 12]!;
 
-  const menhSummary = describePalaceStars(menhPalace, oppMenhPalace);
-  const thanSummary = describePalaceStars(thanPalace, oppThanPalace);
-  const tamKhongNote =
-    menhPalace.voChinhDieu && menhPalace.tamKhongTypes.length > 0
-      ? ` Hội ${menhPalace.tamKhongTypes.join(', ')} giúp chuyển hóa linh hoạt khi gặp biến động.`
-      : '';
-  const tuanTrietNote = [
-    menhPalace.tuanTrung ? 'Tuần' : '',
-    menhPalace.trietLo ? 'Triệt' : '',
+  const tuanTrietLabel = [
+    menhPalace.tuanTrung ? 'Tuần Trung' : '',
+    menhPalace.trietLo ? 'Triệt Lộ' : '',
   ]
     .filter(Boolean)
-    .join(' và ');
+    .join(' · ');
 
   const quanSection = domainSections.find((s) => s.id === 'quan-loc');
   const taiSection = domainSections.find((s) => s.id === 'tai-dien');
@@ -92,31 +90,86 @@ export function ExecutiveSummaryCard({ profile, bundle }: ExecutiveSummaryCardPr
       ? palaces[luuNienSummary.activeDaiHanPalaceBranch]
       : menhPalace;
 
-  const sihuaText =
-    activeSheet.luuNienSihua.length > 0
-      ? activeSheet.luuNienSihua
-          .map((sh) => `${sh.transform} tại ${sh.starName} (cung ${sh.palaceName})`)
-          .join('; ')
-      : 'Chưa ghi nhận chuyển hóa Lưu Niên Tứ Hóa nổi bật';
+  const menhProse = menhPalace.voChinhDieu
+    ? `Cung Mệnh đặt tại ${menhPalace.stemVi} ${menhPalace.branchVi} thuộc thế Vô Chính Diệu, mượn lực từ đối cung ${oppMenhPalace.palaceName} nên tâm thế rất linh hoạt trước biến động.${
+        menhPalace.tamKhongTypes.length > 0
+          ? ` Hội ${menhPalace.tamKhongTypes.join(', ')} giúp bạn dễ nhìn thoáng và chuyển hóa áp lực.`
+          : ''
+      } Hậu vận gắn liền với vai trò ở cung ${thanPalace.palaceName}, kết hợp nền tảng ${activeSheet.napAmVi} và ${activeSheet.cucNameVi} tạo độ bền vững lâu dài.`
+    : `Cung Mệnh an tại ${menhPalace.stemVi} ${menhPalace.branchVi} tạo phong thái chủ động và bản lĩnh riêng${
+        tuanTrietLabel ? `, có ${tuanTrietLabel} giữ nhịp độ điềm tĩnh` : ''
+      }. Hậu vận xoay quanh cung ${thanPalace.palaceName}, hòa quyện giữa bản mệnh ${activeSheet.napAmVi} và nhịp độ của ${activeSheet.cucNameVi} giúp nội lực ngày càng chín muồi.`;
 
-  const dieuHauNote =
-    bazi.dieuHauGodsVi.length > 0
-      ? `Hành cân bằng ưu tiên: ${bazi.dieuHauGodsVi.join(', ')}. `
-      : '';
+  const careerAdvice = ensurePeriod(
+    quanSection?.items[0]?.actionableAdviceVi ??
+      'Sự nghiệp bền vững nhất khi đi theo hướng tích lũy chuyên môn sâu và quy trình rõ ràng.',
+  );
+  const wealthAdvice = ensurePeriod(
+    taiSection?.items[0]?.actionableAdviceVi ??
+      'Dòng tiền ổn định khi ưu tiên tích lũy kỷ luật và phân bổ tài sản thực chất.',
+  );
+
+  const familyAdvice = ensurePeriod(
+    phuTheSection?.items[0]?.actionableAdviceVi ??
+      'Đời sống tình cảm hài hòa khi giữ đối thoại thẳng thắn và tôn trọng nhịp riêng của bạn đời.',
+  );
+  const healthAdvice = ensurePeriod(
+    bazi.dieuHauSummaryVi ||
+      healthSection?.items[0]?.actionableAdviceVi ||
+      'Cần giữ nếp sinh hoạt điều độ theo mùa để dưỡng bền nguyên khí.',
+  );
+
+  const sihuaSummarySentence =
+    activeSheet.luuNienSihua.length > 0
+      ? `Dòng dịch chuyển trong năm tập trung ở ${activeSheet.luuNienSihua
+          .slice(0, 2)
+          .map((sh) => `${sh.transform} tại cung ${sh.palaceName}`)
+          .join(' và ')}.`
+      : 'Nhịp vận hạn trong năm diễn tiến tương đối bình ổn, thuận lợi để củng cố nền tảng sẵn có.';
+
+  const migrationSentence = temporal.migration?.isSignificantMigration
+    ? ` Việc lập nghiệp xa nơi sinh khoảng ${Math.round(temporal.migration.distanceMeters / 1000)} km cũng tiếp thêm sinh khí cho cung ${palaces[temporal.migration.palaceBranch]?.palaceName ?? 'Thiên Di'}.`
+    : '';
+
+  const cardTitleStyle: React.CSSProperties = {
+    margin: '0 0 0.55rem',
+    fontSize: '1.125rem',
+    fontWeight: 700,
+    lineHeight: 1.35,
+    color: 'var(--scroll-ink, var(--ink-deep))',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.5rem',
+  };
+
+  const badgeRowStyle: React.CSSProperties = {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: '0.4rem',
+    marginBottom: '0.65rem',
+  };
+
+  const bodyProseStyle: React.CSSProperties = {
+    margin: 0,
+    maxWidth: '60ch',
+    fontSize: '1.0625rem',
+    lineHeight: 1.78,
+    color: 'var(--scroll-secondary, var(--ink-secondary))',
+  };
 
   return (
     <section className="vm-exec-summary" aria-labelledby="exec-summary-heading">
-      <div className="vm-card-header" style={{ marginBottom: '0.75rem' }}>
+      <div className="vm-card-header" style={{ marginBottom: '0.85rem' }}>
         <div>
           <span className="vm-section-index">TÓM TẮT NHANH · ĐỌC TRONG 1 PHÚT</span>
           <h2 id="exec-summary-heading" className="vm-section-title" style={{ marginTop: '0.25rem' }}>
             {profile.fullName.trim()
-              ? `Bức Tranh Toàn Cảnh — ${profile.fullName.trim()}`
+              ? `Bức Tranh Toàn Cảnh · ${profile.fullName.trim()}`
               : 'Bức Tranh Toàn Cảnh Của Bạn'}
           </h2>
           <p className="vm-subtitle">
-            Tóm tắt những nét chính về tính cách, công việc, gia đạo và vận trình năm {focusYear} bằng ngôn ngữ
-            gần gũi, dễ hiểu.
+            Tóm lược cốt cách, công việc, gia đạo và trọng tâm năm {focusYear} bằng ngôn ngữ sáng rõ, dễ nắm bắt.
           </p>
         </div>
         <span className="vm-badge vm-badge-vermilion">
@@ -127,128 +180,100 @@ export function ExecutiveSummaryCard({ profile, bundle }: ExecutiveSummaryCardPr
       <div className="vm-exec-grid">
         {/* 01: Cốt cách Mệnh / Thân & Cục */}
         <article className="vm-exec-row" style={{ borderTop: 'none', paddingTop: 0 }}>
-          <h3
-            style={{
-              margin: '0 0 0.45rem',
-              fontSize: '1.0625rem',
-              fontWeight: 700,
-              color: 'var(--ink-deep)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.45rem',
-            }}
-          >
-            <Compass size={17} strokeWidth={1.5} color="var(--vermilion-ink)" aria-hidden="true" />
+          <h3 style={cardTitleStyle}>
+            <Compass size={18} strokeWidth={1.5} color="var(--vermilion-ink)" aria-hidden="true" />
             <span>Cốt cách Mệnh / Thân &amp; Cục số</span>
           </h3>
-          <p style={{ margin: 0, fontSize: '0.96875rem', lineHeight: 1.65, color: 'var(--ink-secondary)' }}>
-            Cung Mệnh an tại <strong>{menhPalace.stemVi} {menhPalace.branchVi}</strong> với{' '}
-            <strong style={{ color: 'var(--ink-deep)' }}>{menhSummary}</strong>
-            {tuanTrietNote ? ` (có ${tuanTrietNote} giữ nhịp độ ổn định)` : ''}.{tamKhongNote} Cung Thân cư{' '}
-            <strong>{thanPalace.palaceName}</strong> ({thanPalace.branchVi}: {thanSummary}), cho thấy hậu vận gắn liền
-            với vai trò ở cung này. Bản mệnh <strong>{activeSheet.napAmVi}</strong> phối hợp{' '}
-            <strong>{activeSheet.cucNameVi}</strong>, Nhật chủ Bát Tự{' '}
-            <strong>
-              {bazi.dayMasterStemVi} ({bazi.dayMasterElement})
-            </strong>{' '}
-            ở thế <strong>{bazi.strengthLabelVi}</strong>.
-          </p>
+
+          <div style={badgeRowStyle}>
+            <span className="vm-badge vm-badge-vermilion">
+              Mệnh {menhPalace.branchVi}: {formatPalaceStarBadge(menhPalace, oppMenhPalace)}
+            </span>
+            <span className="vm-badge">
+              Thân cư {thanPalace.palaceName} ({thanPalace.branchVi})
+            </span>
+            <span className="vm-badge vm-badge-gold">
+              Nhật chủ {bazi.dayMasterStemVi} ({bazi.dayMasterElement}) · {bazi.strengthLabelVi}
+            </span>
+          </div>
+
+          <p style={bodyProseStyle}>{menhProse}</p>
         </article>
 
         {/* 02: Sự nghiệp & Tài chính */}
         <article className="vm-exec-row" style={{ borderTop: 'none', paddingTop: 0 }}>
-          <h3
-            style={{
-              margin: '0 0 0.45rem',
-              fontSize: '1.0625rem',
-              fontWeight: 700,
-              color: 'var(--ink-deep)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.45rem',
-            }}
-          >
-            <Briefcase size={17} strokeWidth={1.5} color="var(--vermilion-ink)" aria-hidden="true" />
+          <h3 style={cardTitleStyle}>
+            <Briefcase size={18} strokeWidth={1.5} color="var(--vermilion-ink)" aria-hidden="true" />
             <span>Sự nghiệp &amp; Tài chính</span>
           </h3>
-          <p style={{ margin: 0, fontSize: '0.96875rem', lineHeight: 1.65, color: 'var(--ink-secondary)' }}>
-            Trục <strong>Quan Lộc ({quanPalace.branchVi})</strong> nổi bật với{' '}
-            <strong style={{ color: 'var(--ink-deep)' }}>{describePalaceStars(quanPalace, oppQuanPalace)}</strong>, còn{' '}
-            <strong>Tài Bạch ({taiPalace.branchVi})</strong> quy tụ{' '}
-            <strong style={{ color: 'var(--ink-deep)' }}>{describePalaceStars(taiPalace, oppTaiPalace)}</strong>.{' '}
-            {quanSection?.items[0]?.actionableAdviceVi ??
-              'Sự nghiệp bền vững nhất khi đi theo hướng tích lũy chuyên môn sâu và quy trình rõ ràng.'}{' '}
-            {taiSection?.items[0]?.actionableAdviceVi ?? ''}
+
+          <div style={badgeRowStyle}>
+            <span className="vm-badge vm-badge-vermilion">
+              Quan Lộc ({quanPalace.branchVi}): {formatPalaceStarBadge(quanPalace, oppQuanPalace)}
+            </span>
+            <span className="vm-badge vm-badge-gold">
+              Tài Bạch ({taiPalace.branchVi}): {formatPalaceStarBadge(taiPalace, oppTaiPalace)}
+            </span>
+          </div>
+
+          <p style={bodyProseStyle}>
+            {careerAdvice} {wealthAdvice}
           </p>
         </article>
 
         {/* 03: Gia đạo & Sức khỏe */}
         <article className="vm-exec-row">
-          <h3
-            style={{
-              margin: '0 0 0.45rem',
-              fontSize: '1.0625rem',
-              fontWeight: 700,
-              color: 'var(--ink-deep)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.45rem',
-            }}
-          >
-            <HeartPulse size={17} strokeWidth={1.5} color="var(--vermilion-ink)" aria-hidden="true" />
+          <h3 style={cardTitleStyle}>
+            <HeartPulse size={18} strokeWidth={1.5} color="var(--vermilion-ink)" aria-hidden="true" />
             <span>Gia đạo &amp; Sức khỏe</span>
           </h3>
-          <p style={{ margin: 0, fontSize: '0.96875rem', lineHeight: 1.65, color: 'var(--ink-secondary)' }}>
-            Cung <strong>Phu Thê ({phuThePalace.branchVi})</strong> mang thế{' '}
-            <strong style={{ color: 'var(--ink-deep)' }}>{describePalaceStars(phuThePalace, oppPhuThePalace)}</strong>.{' '}
-            {phuTheSection?.items[0]?.actionableAdviceVi ??
-              'Đời sống tình cảm hài hòa khi giữ đối thoại thẳng thắn và tôn trọng nhịp riêng của bạn đời.'}{' '}
-            Về thể trạng, cung <strong>Tật Ách ({tatAchPalace.branchVi})</strong> kết hợp Tứ Trụ cho thấy:{' '}
-            {dieuHauNote}
-            {bazi.dieuHauSummaryVi || healthSection?.items[0]?.claimVi || 'Cần giữ nếp sinh hoạt điều độ theo mùa.'}
+
+          <div style={badgeRowStyle}>
+            <span className="vm-badge vm-badge-vermilion">
+              Phu Thê ({phuThePalace.branchVi}): {formatPalaceStarBadge(phuThePalace, oppPhuThePalace)}
+            </span>
+            <span className="vm-badge">Tật Ách ({tatAchPalace.branchVi})</span>
+            {bazi.dieuHauGodsVi.length > 0 && (
+              <span className="vm-badge vm-badge-consensus">
+                Khí cân bằng: {bazi.dieuHauGodsVi.join(', ')}
+              </span>
+            )}
+          </div>
+
+          <p style={bodyProseStyle}>
+            {familyAdvice} {healthAdvice}
           </p>
         </article>
 
         {/* 04: Trọng tâm năm hiện tại */}
         <article className="vm-exec-row">
-          <h3
-            style={{
-              margin: '0 0 0.45rem',
-              fontSize: '1.0625rem',
-              fontWeight: 700,
-              color: 'var(--ink-deep)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.45rem',
-            }}
-          >
-            <CalendarRange size={17} strokeWidth={1.5} color="var(--vermilion-ink)" aria-hidden="true" />
+          <h3 style={cardTitleStyle}>
+            <CalendarRange size={18} strokeWidth={1.5} color="var(--vermilion-ink)" aria-hidden="true" />
             <span>
               Trọng tâm năm {focusYear} ({yearCanChi} · {nominalAge} tuổi Âm)
             </span>
           </h3>
-          <p style={{ margin: 0, fontSize: '0.96875rem', lineHeight: 1.65, color: 'var(--ink-secondary)' }}>
-            Lưu Niên đi qua cung{' '}
-            <strong style={{ color: 'var(--ink-deep)' }}>
-              {luuNienPalace?.palaceName ?? 'Mệnh'} ({luuNienPalace?.branchVi ?? menhPalace.branchVi})
-            </strong>
-            {daiHanPalace ? (
-              <>
-                , song hành cùng Đại Hạn tại cung{' '}
-                <strong>
-                  {daiHanPalace.palaceName} ({daiHanPalace.daiHanStartAge}–{daiHanPalace.daiHanEndAge} tuổi)
-                </strong>
-              </>
-            ) : null}
-            . Bốn chuyển hóa trọng tâm trong năm: <strong>{sihuaText}</strong>.
-            {temporal.migration?.isSignificantMigration ? (
-              <>
-                {' '}
-                Đang sinh sống cách nơi sinh khoảng{' '}
-                <strong>{Math.round(temporal.migration.distanceMeters / 1000)} km</strong>, nên môi trường mới tác
-                động thêm vào cung <strong>{palaces[temporal.migration.palaceBranch]?.palaceName}</strong>.
-              </>
-            ) : null}
+
+          <div style={badgeRowStyle}>
+            <span className="vm-badge vm-badge-vermilion">
+              Lưu Niên: {luuNienPalace?.palaceName ?? 'Mệnh'} ({luuNienPalace?.branchVi ?? menhPalace.branchVi})
+            </span>
+            {daiHanPalace && (
+              <span className="vm-badge vm-badge-gold">
+                Đại Hạn: {daiHanPalace.palaceName} ({daiHanPalace.daiHanStartAge}-{daiHanPalace.daiHanEndAge}t)
+              </span>
+            )}
+            {activeSheet.luuNienSihua.slice(0, 2).map((sh) => (
+              <span key={`${sh.transform}-${sh.starName}`} className="vm-badge">
+                {sh.transform}: {sh.starName}
+              </span>
+            ))}
+          </div>
+
+          <p style={bodyProseStyle}>
+            Năm {focusYear} đặt trọng tâm tại cung {luuNienPalace?.palaceName ?? 'Mệnh'}, song hành cùng nhịp Đại Hạn ở
+            cung {daiHanPalace?.palaceName ?? menhPalace.palaceName}. {sihuaSummarySentence}
+            {migrationSentence}
           </p>
         </article>
       </div>
