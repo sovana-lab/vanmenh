@@ -29,6 +29,7 @@ interface Step1CalibrationProps {
   onToggleChartPreview?: () => void;
   onUpdateProfile: (patch: Partial<BirthProfileState>) => void;
   onSelectPreset: (presetProfile: BirthProfileState) => void;
+  onResetBlank?: () => void;
   onProceedStep2: () => void;
   onSkipToStep3: () => void;
 }
@@ -110,26 +111,36 @@ export function Step1Calibration({
   onToggleChartPreview,
   onUpdateProfile,
   onSelectPreset,
+  onResetBlank,
   onProceedStep2,
   onSkipToStep3,
 }: Step1CalibrationProps) {
   const isLunar = profile.inputCalendarType === 'lunar';
+  const hasBirthDate = profile.hasBirthDate !== false;
+  const hasBirthTime = profile.hasBirthTime !== false;
   const [showAdvanced, setShowAdvanced] = useState(false);
 
   const [dayDraft, setDayDraft] = useState(() =>
-    String(isLunar ? profile.lunarDay : profile.day),
+    hasBirthDate ? String(isLunar ? profile.lunarDay : profile.day) : '',
   );
   const [monthDraft, setMonthDraft] = useState(() =>
-    String(isLunar ? profile.lunarMonth : profile.month),
+    hasBirthDate ? String(isLunar ? profile.lunarMonth : profile.month) : '',
   );
   const [yearDraft, setYearDraft] = useState(() =>
-    String(isLunar ? profile.lunarYear : profile.year),
+    hasBirthDate ? String(isLunar ? profile.lunarYear : profile.year) : '',
   );
-  const [hourDraft, setHourDraft] = useState(() => String(profile.hour));
-  const [minuteDraft, setMinuteDraft] = useState(() => String(profile.minute));
+  const [hourDraft, setHourDraft] = useState(() => (hasBirthTime ? String(profile.hour) : ''));
+  const [minuteDraft, setMinuteDraft] = useState(() => (hasBirthTime ? String(profile.minute) : ''));
   const [dateError, setDateError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!hasBirthDate) {
+      setDayDraft('');
+      setMonthDraft('');
+      setYearDraft('');
+      setDateError(null);
+      return;
+    }
     if (profile.inputCalendarType === 'lunar') {
       setDayDraft(String(profile.lunarDay));
       setMonthDraft(String(profile.lunarMonth));
@@ -141,7 +152,7 @@ export function Step1Calibration({
     }
     setDateError(null);
   }, [
-    profile.id,
+    hasBirthDate,
     profile.inputCalendarType,
     profile.day,
     profile.month,
@@ -153,9 +164,14 @@ export function Step1Calibration({
   ]);
 
   useEffect(() => {
+    if (!hasBirthTime) {
+      setHourDraft('');
+      setMinuteDraft('');
+      return;
+    }
     setHourDraft(String(profile.hour));
     setMinuteDraft(String(profile.minute));
-  }, [profile.hour, profile.minute, profile.hourCertaintyMode, profile.birthTimeWindow]);
+  }, [hasBirthTime, profile.hour, profile.minute, profile.hourCertaintyMode, profile.birthTimeWindow]);
 
   const parsedLunarYear = Number(yearDraft);
   const parsedLunarMonth = Number(monthDraft);
@@ -230,6 +246,7 @@ export function Step1Calibration({
       day: d,
       month: m,
       year: y,
+      hasBirthDate: true,
       id: 'custom',
       lockedShichenBranch: null,
     });
@@ -317,6 +334,7 @@ export function Step1Calibration({
         year: converted.year,
         month: converted.month,
         day: converted.day,
+        hasBirthDate: true,
         id: 'custom',
         lockedShichenBranch: null,
       });
@@ -331,7 +349,17 @@ export function Step1Calibration({
 
   function handleCalendarSwitch(target: InputCalendarType) {
     if (target === profile.inputCalendarType) return;
+    if (!hasBirthDate && dayDraft === '' && monthDraft === '' && yearDraft === '') {
+      setDateError(null);
+      onUpdateProfile({ inputCalendarType: target });
+      return;
+    }
     if (target === 'lunar') {
+      if (!hasBirthDate) {
+        setDateError(null);
+        onUpdateProfile({ inputCalendarType: 'lunar' });
+        return;
+      }
       const lunar = convertSolarCivilToLunar(
         profile.year,
         profile.month,
@@ -352,9 +380,11 @@ export function Step1Calibration({
         lunarIsLeapMonth: lunar.isLeapMonth,
       });
     } else {
-      setDayDraft(String(profile.day));
-      setMonthDraft(String(profile.month));
-      setYearDraft(String(profile.year));
+      if (hasBirthDate) {
+        setDayDraft(String(profile.day));
+        setMonthDraft(String(profile.month));
+        setYearDraft(String(profile.year));
+      }
       setDateError(null);
       onUpdateProfile({ inputCalendarType: 'solar' });
     }
@@ -421,9 +451,11 @@ export function Step1Calibration({
 
     if (field === 'year') {
       if (yStr === '') {
-        yStr = String(isLunar ? profile.lunarYear : profile.year);
-        setYearDraft(yStr);
-      } else {
+        if (hasBirthDate) {
+          yStr = String(isLunar ? profile.lunarYear : profile.year);
+          setYearDraft(yStr);
+        }
+      } else if (yStr.length === 4) {
         const yNum = Number(yStr);
         if (yNum < 1900 || yNum > 2100) {
           const minY = isLunar ? 1899 : 1900;
@@ -436,8 +468,10 @@ export function Step1Calibration({
 
     if (field === 'month') {
       if (mStr === '') {
-        mStr = String(isLunar ? profile.lunarMonth : profile.month);
-        setMonthDraft(mStr);
+        if (hasBirthDate) {
+          mStr = String(isLunar ? profile.lunarMonth : profile.month);
+          setMonthDraft(mStr);
+        }
       } else {
         const mNum = Number(mStr);
         if (mNum < 1 || mNum > 12) {
@@ -449,8 +483,10 @@ export function Step1Calibration({
 
     if (field === 'day') {
       if (dStr === '') {
-        dStr = String(isLunar ? profile.lunarDay : profile.day);
-        setDayDraft(dStr);
+        if (hasBirthDate) {
+          dStr = String(isLunar ? profile.lunarDay : profile.day);
+          setDayDraft(dStr);
+        }
       } else {
         const dNum = Number(dStr);
         const maxPossible = isLunar ? 30 : 31;
@@ -478,18 +514,20 @@ export function Step1Calibration({
     if (next === '') return;
     const h = Number(next);
     if (Number.isInteger(h) && h >= 0 && h <= 23) {
-      onUpdateProfile({ hour: h, id: 'custom', lockedShichenBranch: null });
+      onUpdateProfile({ hour: h, hasBirthTime: true, id: 'custom', lockedShichenBranch: null });
     }
   }
 
   function handleHourBlur() {
     if (hourDraft === '') {
-      setHourDraft(String(profile.hour));
+      if (hasBirthTime) {
+        setHourDraft(String(profile.hour));
+      }
       return;
     }
     const clamped = Math.min(23, Math.max(0, Number(hourDraft) || 0));
     setHourDraft(String(clamped));
-    onUpdateProfile({ hour: clamped, id: 'custom', lockedShichenBranch: null });
+    onUpdateProfile({ hour: clamped, hasBirthTime: true, id: 'custom', lockedShichenBranch: null });
   }
 
   function handleMinuteChange(raw: string) {
@@ -498,18 +536,20 @@ export function Step1Calibration({
     if (next === '') return;
     const m = Number(next);
     if (Number.isInteger(m) && m >= 0 && m <= 59) {
-      onUpdateProfile({ minute: m, id: 'custom', lockedShichenBranch: null });
+      onUpdateProfile({ minute: m, hasBirthTime: true, id: 'custom', lockedShichenBranch: null });
     }
   }
 
   function handleMinuteBlur() {
     if (minuteDraft === '') {
-      setMinuteDraft(String(profile.minute));
+      if (hasBirthTime) {
+        setMinuteDraft(String(profile.minute));
+      }
       return;
     }
     const clamped = Math.min(59, Math.max(0, Number(minuteDraft) || 0));
     setMinuteDraft(String(clamped));
-    onUpdateProfile({ minute: clamped, id: 'custom', lockedShichenBranch: null });
+    onUpdateProfile({ minute: clamped, hasBirthTime: true, id: 'custom', lockedShichenBranch: null });
   }
 
   function handleCertaintyModeChange(mode: BirthTimeCertaintyMode) {
@@ -555,6 +595,28 @@ export function Step1Calibration({
     });
   }
 
+  function handleSubmitStep(target: 2 | 3) {
+    if (dateError) return;
+    if (!hasBirthDate) {
+      const ok = isLunar
+        ? validateAndCommitLunar(dayDraft, monthDraft, yearDraft, profile.lunarIsLeapMonth)
+        : validateAndCommitSolar(dayDraft, monthDraft, yearDraft);
+      if (!ok) {
+        setDateError('Vui lòng nhập ngày, tháng và năm sinh của bạn (hoặc bấm chọn một hồ sơ mẫu bên dưới).');
+        const targetId =
+          dayDraft === '' ? 'vm-day' : monthDraft === '' ? 'vm-month' : 'vm-year';
+        document.getElementById(targetId)?.focus();
+        return;
+      }
+    }
+    if (target === 3) {
+      onSkipToStep3();
+    } else {
+      onProceedStep2();
+    }
+  }
+
+  const isPresetActive = DEMO_PRESETS.some((p) => p.id === profile.id);
   const lonCorrMin = (temporal.trueSolarTime.longitudeCorrectionMs / 60_000).toFixed(1);
   const eotMin = (temporal.trueSolarTime.eotMs / 60_000).toFixed(1);
   const totalCorrMin = (temporal.trueSolarTime.totalCorrectionMs / 60_000).toFixed(1);
@@ -592,6 +654,7 @@ export function Step1Calibration({
                   id="vm-fullname"
                   type="text"
                   className="vm-input"
+                  placeholder="Nhập họ tên hoặc tên gọi (tùy chọn)"
                   value={profile.fullName}
                   onChange={(e) => onUpdateProfile({ fullName: e.target.value, id: 'custom' })}
                 />
@@ -691,6 +754,7 @@ export function Step1Calibration({
                     type="text"
                     inputMode="numeric"
                     pattern="[0-9]*"
+                    placeholder="Ngày"
                     className="vm-input mono"
                     aria-invalid={Boolean(dateError)}
                     aria-describedby={dateError ? 'vm-date-error' : undefined}
@@ -709,6 +773,7 @@ export function Step1Calibration({
                     type="text"
                     inputMode="numeric"
                     pattern="[0-9]*"
+                    placeholder="Tháng"
                     className="vm-input mono"
                     aria-invalid={Boolean(dateError)}
                     aria-describedby={dateError ? 'vm-date-error' : undefined}
@@ -727,6 +792,7 @@ export function Step1Calibration({
                     type="text"
                     inputMode="numeric"
                     pattern="[0-9]*"
+                    placeholder="Năm"
                     className="vm-input mono"
                     aria-invalid={Boolean(dateError)}
                     aria-describedby={dateError ? 'vm-date-error' : undefined}
@@ -888,6 +954,7 @@ export function Step1Calibration({
                       type="text"
                       inputMode="numeric"
                       pattern="[0-9]*"
+                      placeholder="0–23"
                       className="vm-input mono"
                       value={hourDraft}
                       onChange={(e) => handleHourChange(e.target.value)}
@@ -904,6 +971,7 @@ export function Step1Calibration({
                       type="text"
                       inputMode="numeric"
                       pattern="[0-9]*"
+                      placeholder="00"
                       className="vm-input mono"
                       value={minuteDraft}
                       onChange={(e) => handleMinuteChange(e.target.value)}
@@ -1100,7 +1168,7 @@ export function Step1Calibration({
                     type="button"
                     className="vm-btn vm-btn-primary"
                     disabled={Boolean(dateError)}
-                    onClick={onSkipToStep3}
+                    onClick={() => handleSubmitStep(3)}
                   >
                     <span>Xem lá số &amp; luận giải ngay</span>
                     <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
@@ -1109,7 +1177,7 @@ export function Step1Calibration({
                     type="button"
                     className="vm-btn"
                     disabled={Boolean(dateError)}
-                    onClick={onProceedStep2}
+                    onClick={() => handleSubmitStep(2)}
                   >
                     <span>Chưa chắc giờ sinh? Kiểm tra lại</span>
                   </button>
@@ -1119,7 +1187,7 @@ export function Step1Calibration({
                   type="button"
                   className="vm-btn vm-btn-primary"
                   disabled={Boolean(dateError)}
-                  onClick={onProceedStep2}
+                  onClick={() => handleSubmitStep(2)}
                 >
                   <span>Tìm giờ sinh phù hợp</span>
                   <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
@@ -1135,10 +1203,15 @@ export function Step1Calibration({
             <div>
               <h2 id="step1-telemetry-heading" className="vm-section-title">
                 <span className="vm-section-index">02 · </span>
-                Tóm tắt thông tin đã nhập
+                {hasBirthDate ? 'Tóm tắt thông tin đã nhập' : 'Quy đổi Âm lịch & giờ mặt trời tự động'}
               </h2>
               <p className="vm-subtitle">
-                {profile.hourCertaintyMode === 'UNKNOWN' ? (
+                {!hasBirthDate ? (
+                  <>
+                    Điền ngày sinh ở bên trái để tự động quy đổi sang Âm lịch Việt Nam, tiết khí và giờ sinh theo mặt
+                    trời tại nơi sinh.
+                  </>
+                ) : profile.hourCertaintyMode === 'UNKNOWN' ? (
                   <>
                     Ngày đã chọn · Tiết <strong>{temporal.solarTerm.termNameVi}</strong> (sẽ tìm lại giờ sinh ở bước tiếp theo)
                   </>
@@ -1164,8 +1237,38 @@ export function Step1Calibration({
             )}
           </div>
 
-          {/* Boundary Uncertainty Alert */}
-          {temporal.uncertainty.isBoundaryAmbiguous && profile.hourCertaintyMode === 'EXACT_TIME' && (
+          {!hasBirthDate ? (
+            <dl style={{ margin: 0, display: 'flex', flexDirection: 'column' }}>
+              <div style={{ padding: '0.85rem 0', borderTop: '1px solid var(--border-fine)' }}>
+                <dt style={{ fontWeight: 700, fontSize: '0.9375rem', color: 'var(--ink-deep)' }}>
+                  Hỗ trợ cả Dương lịch &amp; Âm lịch Việt Nam
+                </dt>
+                <dd style={{ margin: '0.3rem 0 0', fontSize: '0.875rem', color: 'var(--ink-secondary)', lineHeight: 1.6 }}>
+                  Tự động nhận diện tháng nhuận Âm lịch và quy đổi múi giờ lịch sử Việt Nam từng thời kỳ.
+                </dd>
+              </div>
+              <div style={{ padding: '0.85rem 0', borderTop: '1px solid var(--border-fine)' }}>
+                <dt style={{ fontWeight: 700, fontSize: '0.9375rem', color: 'var(--ink-deep)' }}>
+                  Quên giờ sinh vẫn xem được
+                </dt>
+                <dd style={{ margin: '0.3rem 0 0', fontSize: '0.875rem', color: 'var(--ink-secondary)', lineHeight: 1.6 }}>
+                  Nếu chỉ nhớ khoảng buổi (sáng, trưa, chiều, tối) hoặc không nhớ giờ, hệ thống sẽ hỏi vài mốc đời
+                  thực để tìm lại khung giờ sát nhất.
+                </dd>
+              </div>
+              <div style={{ padding: '0.85rem 0', borderTop: '1px solid var(--border-fine)' }}>
+                <dt style={{ fontWeight: 700, fontSize: '0.9375rem', color: 'var(--ink-deep)' }}>
+                  Riêng tư &amp; miễn phí 100%
+                </dt>
+                <dd style={{ margin: '0.3rem 0 0', fontSize: '0.875rem', color: 'var(--ink-secondary)', lineHeight: 1.6 }}>
+                  Không cần tạo tài khoản, không thu phí, không lưu thông tin cá nhân lên máy chủ.
+                </dd>
+              </div>
+            </dl>
+          ) : (
+            <>
+              {/* Boundary Uncertainty Alert */}
+              {temporal.uncertainty.isBoundaryAmbiguous && profile.hourCertaintyMode === 'EXACT_TIME' && (
             <div
               role="alert"
               className="vm-callout vm-callout-vermilion"
@@ -1323,6 +1426,8 @@ export function Step1Calibration({
               </div>
             )}
           </dl>
+            </>
+          )}
         </section>
       </div>
 
@@ -1348,17 +1453,28 @@ export function Step1Calibration({
           })}
         </div>
 
-        {onToggleChartPreview && (
-          <button
-            type="button"
-            className="vm-btn vm-btn-sm"
-            aria-expanded={showChartPreview}
-            onClick={onToggleChartPreview}
-          >
-            <Compass size={15} strokeWidth={1.5} aria-hidden="true" />
-            <span>{showChartPreview ? 'Thu gọn biểu đồ 12 cung' : 'Xem trước biểu đồ 12 cung'}</span>
-          </button>
-        )}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          {isPresetActive && onResetBlank && (
+            <button
+              type="button"
+              className="vm-btn vm-btn-sm"
+              onClick={onResetBlank}
+            >
+              <span>Xóa mẫu (nhập mới)</span>
+            </button>
+          )}
+          {onToggleChartPreview && (
+            <button
+              type="button"
+              className="vm-btn vm-btn-sm"
+              aria-expanded={showChartPreview}
+              onClick={onToggleChartPreview}
+            >
+              <Compass size={15} strokeWidth={1.5} aria-hidden="true" />
+              <span>{showChartPreview ? 'Thu gọn biểu đồ 12 cung' : 'Xem trước biểu đồ 12 cung'}</span>
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

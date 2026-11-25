@@ -12,7 +12,9 @@ export function buildPlainTextDossier(
   options: TextDossierOptions = {},
 ): string {
   const { temporal, activeSheet, bazi, liuyao, allProvenanceChips, conflicts, chartSha256 } = bundle;
-  const displayName = options.maskIdentity ? 'Hồ Sơ Ẩn Danh' : profile.fullName;
+  const displayName = options.maskIdentity
+    ? 'Hồ Sơ Ẩn Danh'
+    : (profile.fullName.trim() || 'Lá Số Cá Nhân');
 
   const palaceLines = activeSheet.palacesByBranch.map((p) => {
     const borrowedDesc = p.borrowedMajorStars

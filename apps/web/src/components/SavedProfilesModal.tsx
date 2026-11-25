@@ -104,7 +104,7 @@ export function SavedProfilesModal({
             >
               <div>
                 <div style={{ fontWeight: 700, fontSize: '0.9375rem', color: 'var(--ink-deep)' }}>
-                  {currentProfile.fullName}
+                  {currentProfile.fullName.trim() || 'Hồ sơ cá nhân'}
                 </div>
                 <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
                   {currentProfile.day}/{currentProfile.month}/{currentProfile.year} ·{' '}
@@ -148,7 +148,7 @@ export function SavedProfilesModal({
                   >
                     <div>
                       <div style={{ fontWeight: 600, fontSize: '0.9375rem', color: 'var(--ink-deep)' }}>
-                        {p.fullName}
+                        {p.fullName.trim() || 'Hồ sơ cá nhân'}
                       </div>
                       <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
                         {p.gender === 'male' ? 'Nam' : 'Nữ'} · {p.day}/{p.month}/{p.year}{' '}
@@ -170,7 +170,7 @@ export function SavedProfilesModal({
                       <button
                         type="button"
                         className="vm-btn vm-btn-sm"
-                        aria-label={`Xóa hồ sơ ${p.fullName}`}
+                        aria-label={`Xóa hồ sơ ${p.fullName.trim() || 'cá nhân'}`}
                         onClick={() => onDeleteProfile(p.id)}
                       >
                         <Trash2 size={15} strokeWidth={1.5} aria-hidden="true" />

@@ -560,6 +560,13 @@ async function auditViewport(browser, targetUrl, targetOrigin, viewportSpec, fai
     await waitForSettledUI(page);
 
     // --- Step 3 Checks ---
+    const initialFullName = await page.locator('#vm-fullname').inputValue();
+    if (initialFullName !== '') {
+      failures.push(`[${name}] Step 1 #vm-fullname must start empty/clean, found '${initialFullName}'`);
+    }
+    await page.locator('#vm-day').fill('15');
+    await page.locator('#vm-month').fill('8');
+    await page.locator('#vm-year').fill('1995');
     await primaryCta.click();
     await page.locator('#step3-synthesis-heading').first().waitFor({ state: 'visible', timeout: 10_000 });
     await page.locator('section.vm-exec-summary').first().waitFor({ state: 'visible', timeout: 10_000 });

@@ -40,7 +40,7 @@ import {
   stepWebRectificationAnswer,
 } from './lib/engineBridge';
 import {
-  DEMO_PRESETS,
+  createBlankBirthProfile,
   deleteProfileFromStorage,
   loadSavedProfiles,
   normalizeBirthProfile,
@@ -86,7 +86,7 @@ function AppShell() {
   );
 
   const [profile, setProfile] = useState<BirthProfileState>(
-    () => initialFromUrl?.profile ?? DEMO_PRESETS[0]!.profile,
+    () => initialFromUrl?.profile ?? createBlankBirthProfile(),
   );
   const [step, setStep] = useState<JourneyStep>(() => initialFromUrl?.step ?? 1);
   const [visualTab, setVisualTab] = useState<VisualCanvasTab>('topographic');
@@ -201,12 +201,13 @@ function AppShell() {
     setSelectedBranch(bundle.activeSheet.menhBranch);
   }, [bundle.activeSheet.menhBranch]);
 
-  // Sync URL #hash state statelessly without polluting history stack
+  // ponytail: keep root URL clean until user enters data, picks a sample, or navigates
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    if (profile.id === 'blank' && !profile.hasBirthDate && step === 1 && !initialFromUrl) return;
     const nextUrl = serializeProfileToUrl(profile, step, { maskName: maskShareName });
     window.history.replaceState(null, '', nextUrl);
-  }, [profile, step, maskShareName]);
+  }, [profile, step, maskShareName, initialFromUrl]);
 
   useEffect(() => {
     if (!sharePopoverOpen) return;
@@ -342,7 +343,14 @@ function AppShell() {
                   type="button"
                   aria-current={isActive ? 'step' : undefined}
                   className={`vm-step-btn has-pill ${isActive ? 'active' : ''}`}
-                  onClick={() => setStep(item.id)}
+                  onClick={() => {
+                    if (item.id > 1 && profile.hasBirthDate === false) {
+                      setStep(1);
+                      document.getElementById('vm-day')?.focus();
+                      return;
+                    }
+                    setStep(item.id);
+                  }}
                 >
                   {isActive && (
                     <m.span
@@ -537,8 +545,16 @@ function AppShell() {
                 onToggleChartPreview={() => setShowChartPreviewInStep1((v) => !v)}
                 onUpdateProfile={updateProfile}
                 onSelectPreset={(presetProfile) => {
-                  setProfile(presetProfile);
+                  setProfile({ ...presetProfile, hasBirthDate: true, hasBirthTime: true });
                   setCustomCoinLines(null);
+                }}
+                onResetBlank={() => {
+                  setProfile(createBlankBirthProfile());
+                  setCustomCoinLines(null);
+                  setShowChartPreviewInStep1(false);
+                  if (typeof window !== 'undefined') {
+                    window.history.replaceState(null, '', window.location.pathname);
+                  }
                 }}
                 onProceedStep2={() => setStep(2)}
                 onSkipToStep3={() => {
@@ -626,7 +642,9 @@ function AppShell() {
             <div className="vm-card-header">
               <div>
                 <h2 id="signature-visual-heading" className="vm-section-title">
-                  Lá số của {profile.fullName}
+                  {profile.fullName.trim()
+                    ? `Lá số của ${profile.fullName.trim()}`
+                    : 'Bản đồ lá số của bạn'}
                 </h2>
                 <p className="vm-subtitle">
                   Xem biểu đồ tròn, bảng 12 cung truyền thống hoặc Bát Tự &amp; gieo quẻ.

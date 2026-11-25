@@ -582,7 +582,17 @@ function getAdvancedDisclosureButton(step1Form) {
     .first();
 }
 
+async function ensureStep1BirthDateFilled(page) {
+  const d = await page.locator('#vm-day').inputValue();
+  const m = await page.locator('#vm-month').inputValue();
+  const y = await page.locator('#vm-year').inputValue();
+  if (!d) await fillInput(page, '#vm-day', '15');
+  if (!m) await fillInput(page, '#vm-month', '8');
+  if (!y) await fillInput(page, '#vm-year', '1995');
+}
+
 async function goToStep3FromStep1Exact(page) {
+  await ensureStep1BirthDateFilled(page);
   const step1Form = getStep1Form(page);
   const step3Btn = step1Form
     .getByRole('button', { name: /xem.*luận giải|xem lá số|luận giải ngay/i })
@@ -595,6 +605,7 @@ async function goToStep3FromStep1Exact(page) {
 }
 
 async function goToStep2FromStep1(page) {
+  await ensureStep1BirthDateFilled(page);
   const step1Form = getStep1Form(page);
   const step2Btn = step1Form
     .getByRole('button', { name: /bước 2|chưa chắc giờ|kiểm tra lại|kiểm tra giờ|tìm giờ|bắt mạch/i })
@@ -854,6 +865,7 @@ registerTest('T1-F1-06', 1, 'F1', 'Mobile 375x812 compact preset strip keeps bir
   try {
     await openApp(s.page, ctxEnv.targetUrl);
     const nameBefore = await s.page.locator('#vm-fullname').inputValue();
+    assert.equal(nameBefore, '', 'Fresh page load must have clean empty #vm-fullname (no sample pre-filled)');
     const presets = getPresetButtons(s.page);
     const count = await presets.count();
     assert.ok(count >= 2, `Expected >= 2 sample preset buttons, got ${count}`);
@@ -990,6 +1002,7 @@ registerTest('T1-F3-01', 1, 'F3', 'EXACT_TIME primary CTA navigates directly to 
   const s = await createSession(ctxEnv, { width: 1440, height: 900 });
   try {
     await openApp(s.page, ctxEnv.targetUrl);
+    await ensureStep1BirthDateFilled(s.page);
     await s.page.getByRole('button', { name: /Giờ chính xác/i }).click();
     const form = getStep1Form(s.page);
     const primaryCta = form.locator('button.vm-btn-primary').first();
@@ -1009,6 +1022,7 @@ registerTest('T1-F3-02', 1, 'F3', 'EXACT_TIME secondary CTA opens Step 2 birth-h
   const s = await createSession(ctxEnv, { width: 1440, height: 900 });
   try {
     await openApp(s.page, ctxEnv.targetUrl);
+    await ensureStep1BirthDateFilled(s.page);
     await s.page.getByRole('button', { name: /Giờ chính xác/i }).click();
     const form = getStep1Form(s.page);
     const secondaryStep2 = form
@@ -1582,6 +1596,7 @@ registerTest('T2-F1-04', 2, 'F1', 'Mobile 375x812 blur closes Nơi sinh autocomp
     await comboboxes.nth(1).evaluate((el) => el.blur());
     assert.equal(await s.page.locator('.vm-autocomplete-list').count(), 0, 'currentLocation autocomplete must close on blur');
 
+    await ensureStep1BirthDateFilled(s.page);
     await form.getByRole('button', { name: /Xem lá số & luận giải ngay/i }).first().click();
     await s.page.locator('section.vm-exec-summary').waitFor({ state: 'visible' });
     assert.equal(await getActiveStepNumber(s.page), 3);

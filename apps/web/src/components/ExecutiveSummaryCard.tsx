@@ -110,7 +110,9 @@ export function ExecutiveSummaryCard({ profile, bundle }: ExecutiveSummaryCardPr
         <div>
           <span className="vm-section-index">TÓM TẮT NHANH · ĐỌC TRONG 1 PHÚT</span>
           <h2 id="exec-summary-heading" className="vm-section-title" style={{ marginTop: '0.25rem' }}>
-            Bức Tranh Toàn Cảnh — {profile.fullName}
+            {profile.fullName.trim()
+              ? `Bức Tranh Toàn Cảnh — ${profile.fullName.trim()}`
+              : 'Bức Tranh Toàn Cảnh Của Bạn'}
           </h2>
           <p className="vm-subtitle">
             Tóm tắt những nét chính về tính cách, công việc, gia đạo và vận trình năm {focusYear} bằng ngôn ngữ

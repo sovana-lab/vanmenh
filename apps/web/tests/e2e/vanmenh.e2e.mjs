@@ -374,6 +374,8 @@ async function runDesktopSuite(browser, tmpDir) {
     await page.goto(BASE_URL, { waitUntil: 'networkidle' });
     await page.locator('#step1-form-heading').waitFor({ state: 'visible' });
     await waitForLoadedFonts(page);
+    assert.equal(await page.locator('#vm-fullname').inputValue(), '', 'Initial #vm-fullname must be clean/empty');
+    assert.equal(await page.locator('#vm-year').inputValue(), '', 'Initial #vm-year must be clean/empty');
     const desktopFormBox = await page.locator('#step1-form-heading').boundingBox();
     assert.ok(
       desktopFormBox && desktopFormBox.y < 812,
@@ -761,6 +763,8 @@ async function runMobileSuite(browser) {
     await page.goto(BASE_URL, { waitUntil: 'networkidle' });
     await page.locator('#step1-form-heading').waitFor({ state: 'visible' });
     await waitForLoadedFonts(page);
+    assert.equal(await page.locator('#vm-fullname').inputValue(), '', 'Initial #vm-fullname must be clean/empty');
+    assert.equal(await page.locator('#vm-year').inputValue(), '', 'Initial #vm-year must be clean/empty');
     const mobileHeaderBox = await page.locator('header.vm-header').boundingBox();
     assert.ok(
       mobileHeaderBox && mobileHeaderBox.height <= 140,
@@ -775,6 +779,9 @@ async function runMobileSuite(browser) {
     await assertStateLayoutAndAxe(page, 'mobile:step1');
 
     // Step 2 check on mobile
+    await fillInput(page, '#vm-day', '15');
+    await fillInput(page, '#vm-month', '8');
+    await fillInput(page, '#vm-year', '1995');
     await page.getByRole('button', { name: 'Hoàn toàn không nhớ giờ sinh' }).click();
     await page.getByRole('button', { name: /Tìm giờ sinh phù hợp/ }).click();
     await page.locator('#step2-question-heading').waitFor({ state: 'visible' });
@@ -906,6 +913,9 @@ async function runReducedMotionSuite(browser) {
 
     await assertStateLayoutAndAxe(page, 'reduced-motion:step1');
 
+    await fillInput(page, '#vm-day', '15');
+    await fillInput(page, '#vm-month', '8');
+    await fillInput(page, '#vm-year', '1995');
     await page.getByRole('button', { name: /Chưa chắc giờ sinh\? Kiểm tra lại/ }).click();
     await page.locator('#step2-question-heading').waitFor({ state: 'visible' });
     await page.getByRole('button', { name: /đã chắc chắn giờ sinh/i }).click();

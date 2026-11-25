@@ -149,7 +149,9 @@ function buildTraditionalSheetSvg(
   maskIdentity: boolean,
 ): string {
   const { temporal, activeSheet, bazi } = bundle;
-  const displayName = maskIdentity ? 'Hồ Sơ Ẩn Danh' : profile.fullName;
+  const displayName = maskIdentity
+    ? 'Hồ Sơ Ẩn Danh'
+    : (profile.fullName.trim() || 'Lá Số Cá Nhân');
   const gridX = 64;
   const gridY = 142;
   const cw = 368;
@@ -387,7 +389,9 @@ function buildTopographicPosterSvg(
   maskIdentity: boolean,
 ): string {
   const { temporal, activeSheet, bazi } = bundle;
-  const displayName = maskIdentity ? 'Hồ Sơ Ẩn Danh' : profile.fullName;
+  const displayName = maskIdentity
+    ? 'Hồ Sơ Ẩn Danh'
+    : (profile.fullName.trim() || 'Lá Số Cá Nhân');
   const cx = 370;
   const cy = 570;
 

@@ -42,6 +42,41 @@ export interface BirthProfileState {
   hospitalVerifiedHour: boolean;
   lockedShichenBranch: number | null;
   careerCategory: string;
+  hasBirthDate?: boolean;
+  hasBirthTime?: boolean;
+}
+
+// ponytail: fresh visitors get a clean empty form instead of someone else's sample profile
+export function createBlankBirthProfile(): BirthProfileState {
+  return {
+    id: 'blank',
+    fullName: '',
+    gender: 'male',
+    year: 1995,
+    month: 1,
+    day: 1,
+    hour: 9,
+    minute: 0,
+    inputCalendarType: 'solar',
+    lunarYear: 1994,
+    lunarMonth: 12,
+    lunarDay: 1,
+    lunarIsLeapMonth: false,
+    hourCertaintyMode: 'EXACT_TIME',
+    birthTimeWindow: 'SANG',
+    birthLocation: '',
+    currentLocation: '',
+    calendarMode: 'VN_HISTORICAL',
+    leapMonthPolicy: 'keep',
+    lateZiPolicy: 'next-day',
+    activeSilo: 'nam-phai',
+    targetYear: new Date().getFullYear(),
+    hospitalVerifiedHour: false,
+    lockedShichenBranch: null,
+    careerCategory: 'finance_business',
+    hasBirthDate: false,
+    hasBirthTime: false,
+  };
 }
 
 export interface DemoPreset {
@@ -178,10 +213,12 @@ function normalizeHourCertaintyMode(value: unknown): BirthTimeCertaintyMode {
 }
 
 export function normalizeBirthProfile(raw: Partial<BirthProfileState>): BirthProfileState {
-  const base = DEMO_PRESETS[0]!.profile;
+  const base = createBlankBirthProfile();
   const merged = { ...base, ...raw };
   return {
     ...merged,
+    hasBirthDate: raw.hasBirthDate ?? true,
+    hasBirthTime: raw.hasBirthTime ?? true,
     inputCalendarType: raw.inputCalendarType === 'lunar' ? 'lunar' : 'solar',
     lunarYear:
       typeof raw.lunarYear === 'number' && Number.isInteger(raw.lunarYear)
@@ -283,8 +320,8 @@ export function serializeProfileToUrl(
   if (options?.maskName) {
     params.set('name', 'Ẩn danh');
     params.set('mask', '1');
-  } else {
-    params.set('name', profile.fullName);
+  } else if (profile.fullName.trim()) {
+    params.set('name', profile.fullName.trim());
   }
   params.set('g', profile.gender);
   params.set('y', String(profile.year));
@@ -372,8 +409,9 @@ export function parseProfileFromUrl(input: string): {
     profile: {
       ...base,
       id: `url-${year}-${month}-${day}`,
-      fullName:
-        params.get('name') ?? (maskName ? 'Ẩn danh' : 'Hồ Sơ Chia Sẻ'),
+      fullName: maskName ? 'Ẩn danh' : (params.get('name') ?? ''),
+      hasBirthDate: true,
+      hasBirthTime: true,
       gender: params.get('g') === 'female' ? 'female' : 'male',
       year,
       month,

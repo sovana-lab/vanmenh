@@ -643,7 +643,7 @@ export function PalaceEditorialSheet({
               </div>
 
               <h3 style={{ margin: '0.4rem 0 0.2rem', fontSize: '1.125rem', fontWeight: 700, color: 'var(--ink-deep)' }}>
-                {profileName}
+                {profileName?.trim() || 'Lá Số Cá Nhân'}
               </h3>
               <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
                 {gender === 'male' ? 'Nam Mạng' : 'Nữ Mạng'}
