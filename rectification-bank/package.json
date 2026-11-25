@@ -1,0 +1,21 @@
+{
+  "name": "@vanmenh/rectification-bank",
+  "version": "0.1.0",
+  "private": true,
+  "description": "VẬN MỆNH Calibrated Anti-Barnum Objective Rectification Question Bank (48 Questions)",
+  "type": "module",
+  "main": "./index.ts",
+  "types": "./index.ts",
+  "exports": {
+    ".": {
+      "types": "./index.ts",
+      "import": "./index.ts",
+      "default": "./index.ts"
+    },
+    "./question_bank.json": "./question_bank.json"
+  },
+  "scripts": {
+    "compile": "node ./compile_bank.mjs",
+    "validate": "node ./compile_bank.mjs --check"
+  }
+}

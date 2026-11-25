@@ -1,0 +1,27 @@
+{
+  "name": "@vanmenh/kb",
+  "version": "0.1.0",
+  "private": true,
+  "description": "VẬN MỆNH Proprietary Clean-Room Vietnamese Multi-Silo Knowledge Base (>= 550 Rules)",
+  "type": "module",
+  "main": "./index.ts",
+  "types": "./index.ts",
+  "exports": {
+    ".": {
+      "types": "./index.ts",
+      "import": "./index.ts",
+      "default": "./index.ts"
+    },
+    "./lazy": {
+      "types": "./lazy.ts",
+      "import": "./lazy.ts",
+      "default": "./lazy.ts"
+    },
+    "./vanmenh_rules.json": "./vanmenh_rules.json",
+    "./chunks/*": "./chunks/*"
+  },
+  "scripts": {
+    "compile": "node ./compile_kb.mjs",
+    "validate": "node ./compile_kb.mjs --check"
+  }
+}
