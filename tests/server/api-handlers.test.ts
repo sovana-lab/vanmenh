@@ -181,6 +181,24 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
     };
 
     expect(bundle.activeSheet.palacesByBranch).toHaveLength(12);
+    // Verify all 12 Vòng Bác Sỹ stars surface in minorStars + bacSyLabel & Văn Xương at Dậu is Bình
+    const demoPalaces = bundle.activeSheet.palacesByBranch as Array<{
+      branchIndex: number;
+      bacSyLabel?: string;
+      minorStars: Array<{ name: string; brightness: string | null }>;
+    }>;
+    const allBacSyInMinor = demoPalaces.map((p) => p.bacSyLabel);
+    expect(allBacSyInMinor.filter(Boolean)).toHaveLength(12);
+    for (const p of demoPalaces) {
+      expect(p.minorStars.some((s) => s.name === p.bacSyLabel), `Missing ${p.bacSyLabel} in branch ${p.branchIndex}`).toBe(true);
+    }
+    expect(demoPalaces[7]?.minorStars.some((s) => s.name === 'Thanh Long')).toBe(true);
+    expect(demoPalaces[2]?.minorStars.find((s) => s.name === 'Đại Hao')?.brightness).toBe('Đắc');
+    expect(demoPalaces[8]?.minorStars.find((s) => s.name === 'Tiểu Hao')?.brightness).toBe('Đắc');
+    expect(demoPalaces[9]?.minorStars.find((s) => s.name === 'Văn Xương')?.brightness).toBe('Bình');
+    expect((bundle.activeSheet as Record<string, unknown>).yinYangLabelVi).toBe('Dương Nam');
+    expect((bundle.activeSheet as Record<string, unknown>).amDuongLyVi).toBe('Âm Dương Nghịch Lý');
+    expect((bundle.activeSheet as Record<string, unknown>).menhCucRelationVi).toBe('Mệnh Thổ sinh Cục Kim');
     expect(Array.isArray((bundle.activeSheet as Record<string, unknown>).structuredPatterns)).toBe(true);
     expect(Array.isArray((bundle.activeSheet as Record<string, unknown>).luuNguyetSihua)).toBe(true);
     expect(((bundle.activeSheet as Record<string, unknown>).luuNguyetSihua as unknown[]).length).toBe(12);

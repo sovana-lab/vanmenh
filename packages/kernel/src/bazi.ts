@@ -355,12 +355,12 @@ function computeBaziThanSat(
   const out: BaziThanSatEntryIR[] = [];
 
   const collectMatchingPillars = (
-    targetBranches: ReadonlySet<number>,
+    targetBranches: readonly number[],
   ): { positions: Array<'year' | 'month' | 'day' | 'hour'>; branchesVi: string[] } => {
     const positions: Array<'year' | 'month' | 'day' | 'hour'> = [];
     const branchesVi: string[] = [];
     for (const p of fourPillars) {
-      if (targetBranches.has(p.pillar.branchIndex)) {
+      if (targetBranches.includes(p.pillar.branchIndex)) {
         positions.push(p.position);
         if (!branchesVi.includes(p.pillar.branchVi)) {
           branchesVi.push(p.pillar.branchVi);
@@ -376,7 +376,7 @@ function computeBaziThanSat(
     category: 'cat' | 'hung' | 'trung',
     meaningVi: string,
   ): void => {
-    const { positions, branchesVi } = collectMatchingPillars(new Set(targetBranches));
+    const { positions, branchesVi } = collectMatchingPillars(targetBranches);
     if (positions.length > 0) {
       out.push({ nameVi, pillarPositions: positions, branchesVi, category, meaningVi });
     }

@@ -325,8 +325,10 @@ describe('@sovana/kernel — Deterministic Symbolic Kernel', () => {
       minute: 20,
       location: 'Hà Nội',
     });
-    // Warm up
-    compileChartIR({ temporal: sampleTemporal, gender: 'male' });
+    // Warm up V8 JIT across both genders before measuring steady-state throughput
+    for (let i = 0; i < 20; i++) {
+      compileChartIR({ temporal: sampleTemporal, gender: i % 2 === 0 ? 'male' : 'female' });
+    }
     const iterations = 400;
     const t0 = performance.now();
     for (let i = 0; i < iterations; i++) {
@@ -466,7 +468,7 @@ describe('@sovana/kernel — Deterministic Symbolic Kernel', () => {
     expect(manual.liuyao.lineValues).toEqual([6, 7, 8, 9, 7, 8]);
   });
 
-  it('silo-splits Phá Toái ([9,1,5] Nam Phái vs [5,1,9] Toàn Thư), Hỏa/Linh Tỵ-Dậu-Sửu, and Văn Xương/Văn Khúc Thìn=Hãm', () => {
+  it('silo-splits Phá Toái ([9,1,5] Nam Phái vs [5,1,9] Toàn Thư), Hỏa/Linh Tỵ-Dậu-Sửu, and Văn Xương/Văn Khúc Nam Phái brightness (Thìn=Đắc, Dậu=Bình)', () => {
     const findStar = (chart: ZiweiChartIR, name: string) => {
       for (const p of chart.palaces) {
         const s = p.minorStars.find((x) => x.name === name);
@@ -511,7 +513,7 @@ describe('@sovana/kernel — Deterministic Symbolic Kernel', () => {
     expect(findStar(ttTy, 'Hỏa Tinh').branchIndex).toBe(3);
     expect(findStar(ttTy, 'Linh Tinh').branchIndex).toBe(10);
 
-    // Văn Xương & Văn Khúc at Thìn (branch=4): hBranch=0 -> Văn Khúc at 4 (Thìn), hBranch=6 (Ngọ) -> Văn Xương at 4 (Thìn)
+    // Văn Xương & Văn Khúc Nam Phái (Tử Vi Đẩu Số Tân Biên): Tứ Mộ + Tỵ/Hợi = Đắc, Mão/Dậu = Bình, Tý/Dần/Ngọ/Thân = Hãm
     const tKhucThin = normalizeBirthTemporal({
       year: 2006,
       month: 6,
@@ -528,10 +530,21 @@ describe('@sovana/kernel — Deterministic Symbolic Kernel', () => {
       minute: 0,
       location: 'Hà Nội',
     });
+    const tXuongDau = normalizeBirthTemporal({
+      year: 2006,
+      month: 8,
+      day: 31,
+      hour: 1,
+      minute: 45,
+      location: 'Thái Bình',
+    });
     const cKhucThin = castZiweiChart(tKhucThin, 'male', 'nam-phai');
     const cXuongThin = castZiweiChart(tXuongThin, 'male', 'nam-phai');
-    expect(findStar(cKhucThin, 'Văn Khúc')).toEqual({ branchIndex: 4, brightness: 'Hãm' });
-    expect(findStar(cXuongThin, 'Văn Xương')).toEqual({ branchIndex: 4, brightness: 'Hãm' });
+    const cXuongDau = castZiweiChart(tXuongDau, 'male', 'nam-phai');
+    expect(findStar(cKhucThin, 'Văn Khúc')).toEqual({ branchIndex: 4, brightness: 'Đắc' });
+    expect(findStar(cXuongThin, 'Văn Xương')).toEqual({ branchIndex: 4, brightness: 'Đắc' });
+    expect(findStar(cXuongDau, 'Văn Xương')).toEqual({ branchIndex: 9, brightness: 'Bình' });
+    expect(findStar(cXuongDau, 'Văn Khúc')).toEqual({ branchIndex: 5, brightness: 'Đắc' });
   });
 
   it('computes accurate Bát Tự Đại Vận nominal start age, Phù Ức/Thông Quan Dụng Thần, 12 Trường Sinh, Thai Nguyên, Mệnh Cung, and Thần Sát', () => {

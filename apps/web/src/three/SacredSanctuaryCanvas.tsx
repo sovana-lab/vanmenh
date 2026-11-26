@@ -39,6 +39,7 @@ import {
   disposeProceduralTextures,
   getTextureCacheSize,
   invalidateTextTexturesOnFontsReady,
+  setLowTierTextureDevice,
 } from './proceduralMaterials';
 import { RealmRelics3D } from './RealmRelics3D';
 import { SacredAtmosphere } from './SacredAtmosphere';
@@ -1025,6 +1026,8 @@ export function SacredSanctuaryCanvas({
   }
 
   const scenePalette = SANCTUARY_SCENE_THEME[theme];
+  // ponytail: sync texture tier before Canvas children build CanvasTextures (keeps three lazy-loaded out of qualityGovernor)
+  setLowTierTextureDevice(quality.tier === 'mobile-lite');
 
   return (
     <div
@@ -1042,7 +1045,7 @@ export function SacredSanctuaryCanvas({
           frameloop="demand"
           dpr={quality.dpr}
           gl={{
-            antialias: quality.tier === 'ultra',
+            antialias: quality.enableAntialias,
             alpha: false,
             powerPreference: 'high-performance',
             stencil: false,

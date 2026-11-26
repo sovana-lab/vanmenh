@@ -52,8 +52,7 @@ export function buildPlainTextDossier(
             p.tamKhongTypes.length > 0 ? ` [${p.tamKhongTypes.join(', ')}]` : ''
           }`;
     const minors = p.minorStars
-      .slice(0, 10)
-      .map((s) => `${s.name}${s.sihuaTransform ? ` [${s.sihuaTransform}]` : ''}`)
+      .map((s) => `${s.name}${s.brightness ? ` (${s.brightness})` : ''}${s.sihuaTransform ? ` [${s.sihuaTransform}]` : ''}`)
       .join(', ');
     const flags = [
       p.isMenh ? 'MỆNH' : '',
@@ -115,7 +114,7 @@ export function buildPlainTextDossier(
     `- Hướng lập nghiệp: ${migNote}`,
     `- Năm Lưu Niên khảo sát: ${profile.targetYear}`,
     '',
-    `2. BẢN ĐỒ 12 CUNG (${activeSheet.siloLabelVi} · ${activeSheet.cucNameVi} · Bản mệnh ${activeSheet.napAmVi})`,
+    `2. BẢN ĐỒ 12 CUNG (${activeSheet.siloLabelVi} · ${activeSheet.yinYangLabelVi ?? ''}${activeSheet.amDuongLyVi ? ` · ${activeSheet.amDuongLyVi}` : ''} · ${activeSheet.cucNameVi}${activeSheet.menhCucRelationVi ? ` (${activeSheet.menhCucRelationVi})` : ''} · Bản mệnh ${activeSheet.napAmVi}${activeSheet.laiNhanCung ? ` · Lai Nhân Cung: ${activeSheet.laiNhanCung.primaryPalaceName}` : ''})`,
     ...palaceLines,
     '',
     '3. TỨ TRỤ BÁT TỰ & ĐIỀU HẬU CÙNG THÔNG BẢO GIÁM',

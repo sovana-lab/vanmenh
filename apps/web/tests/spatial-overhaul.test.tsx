@@ -1,8 +1,14 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BaziLiuyaoPanel } from '../src/components/BaziLiuyaoPanel';
 import { detectSacredQualityProfile } from '../src/lib/qualityGovernor';
+import {
+  isLowTierTextureDevice,
+  setLowTierTextureDevice,
+} from '../src/three/proceduralMaterials';
 import {
   isMobileStageCollapsed,
   isSanctuarySuspended,
@@ -186,9 +192,65 @@ describe('5-Realm Spatial & Classical Typography Overhaul Regression Suite', () 
     const profile = detectSacredQualityProfile(false);
     expect(profile.tier).toBe('mobile-lite');
     expect(profile.dpr[1]).toBe(1);
+    expect(profile.enableAntialias).toBe(false);
     expect(profile.incenseLayerCount).toBe(0);
     expect(profile.enableDynamicPointLight).toBe(false);
     expect(loseContext).toHaveBeenCalledTimes(1);
+  });
+
+  it('qualityGovernor gives Retina iPhone (Apple GPU) crisp 2x DPR, MSAA antialias, and high-res textures', () => {
+    const loseContext = vi.fn();
+    const fakeGl = {
+      getExtension: vi.fn((ext: string) => {
+        if (ext === 'WEBGL_debug_renderer_info') return { UNMASKED_RENDERER_WEBGL: 0x9246 };
+        if (ext === 'WEBGL_lose_context') return { loseContext };
+        return null;
+      }),
+      getParameter: vi.fn(() => 'Apple GPU'),
+    };
+    const origCreateElement = document.createElement.bind(document);
+    vi.spyOn(document, 'createElement').mockImplementation(((tagName: string) => {
+      const el = origCreateElement(tagName);
+      if (tagName.toLowerCase() === 'canvas') {
+        (el as HTMLCanvasElement).getContext = vi.fn(() => fakeGl) as unknown as HTMLCanvasElement['getContext'];
+      }
+      return el;
+    }) as typeof document.createElement);
+
+    vi.stubGlobal('innerWidth', 393);
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((q: string) => ({ matches: q.includes('coarse'), media: q })),
+    );
+    Object.defineProperty(navigator, 'userAgent', {
+      configurable: true,
+      value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1',
+    });
+    Object.defineProperty(navigator, 'hardwareConcurrency', { configurable: true, value: 4 });
+    Object.defineProperty(navigator, 'deviceMemory', { configurable: true, value: undefined });
+    (window as unknown as { __VANMENH_FORCE_WEBGL__?: boolean }).__VANMENH_FORCE_WEBGL__ = true;
+
+    const profile = detectSacredQualityProfile(false);
+    expect(profile.tier).toBe('balanced');
+    expect(profile.dpr).toEqual([1, 2]);
+    expect(profile.enableAntialias).toBe(true);
+    expect(profile.incenseLayerCount).toBe(0);
+    expect(loseContext).toHaveBeenCalledTimes(1);
+
+    setLowTierTextureDevice(profile.tier === 'mobile-lite');
+    expect(isLowTierTextureDevice()).toBe(false);
+  });
+
+  it('prevents Chrome auto-translate corruption on en-GB mobile devices and contains mobile stepper labels', () => {
+    const indexHtml = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
+    expect(indexHtml).toContain('lang="vi"');
+    expect(indexHtml).toContain('translate="no"');
+    expect(indexHtml).toContain('class="notranslate"');
+    expect(indexHtml).toContain('<meta name="google" content="notranslate" />');
+
+    const themeCss = readFileSync(resolve(process.cwd(), 'src/styles/theme.css'), 'utf8');
+    expect(themeCss).toContain('overflow-x: clip;');
+    expect(themeCss).toContain('white-space: normal;');
   });
 
   it('stageAnchor gates render invalidation when suspended and resumes cleanly when unsuspended', () => {

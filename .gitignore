@@ -4,6 +4,7 @@ dist/
 .vercel/
 .ux-loop-artifacts/
 .e2e-tmp-*/
+exports/
 packages/*/data/
 *.tsbuildinfo
 *.log

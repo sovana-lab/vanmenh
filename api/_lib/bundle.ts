@@ -49,6 +49,42 @@ function sanitizeText(text: string): string {
   return text.replace(/\bVM-/g, 'KBR-');
 }
 
+const CUC_ELEMENT_BY_NUMBER: Record<number, FiveElementVi> = {
+  2: 'Thủy',
+  3: 'Mộc',
+  4: 'Kim',
+  5: 'Thổ',
+  6: 'Hỏa',
+};
+
+const ELEMENT_GENERATES: Record<FiveElementVi, FiveElementVi> = {
+  Kim: 'Thủy',
+  Thủy: 'Mộc',
+  Mộc: 'Hỏa',
+  Hỏa: 'Thổ',
+  Thổ: 'Kim',
+};
+
+const ELEMENT_OVERCOMES: Record<FiveElementVi, FiveElementVi> = {
+  Kim: 'Mộc',
+  Mộc: 'Thổ',
+  Thổ: 'Thủy',
+  Thủy: 'Hỏa',
+  Hỏa: 'Kim',
+};
+
+function computeMenhCucRelationVi(napAmVi: string, cucNumber: number): string {
+  const tokens = napAmVi.trim().split(/\s+/);
+  const last = tokens[tokens.length - 1] as FiveElementVi | undefined;
+  const cucEl = CUC_ELEMENT_BY_NUMBER[cucNumber];
+  if (!last || !cucEl || !(last in ELEMENT_GENERATES)) return '';
+  if (last === cucEl) return `Mệnh Cục bình hòa (${last})`;
+  if (ELEMENT_GENERATES[last] === cucEl) return `Mệnh ${last} sinh Cục ${cucEl}`;
+  if (ELEMENT_GENERATES[cucEl] === last) return `Cục ${cucEl} sinh Mệnh ${last}`;
+  if (ELEMENT_OVERCOMES[last] === cucEl) return `Mệnh ${last} khắc Cục ${cucEl}`;
+  return `Cục ${cucEl} khắc Mệnh ${last}`;
+}
+
 function mapZiweiSheet(
   primary: ZiweiChartIR,
   alt: ZiweiChartIR,
@@ -57,6 +93,10 @@ function mapZiweiSheet(
   const multiSihua = analyzeZiweiMultiLayerSihua(primary, temporal);
   const structuredPatterns = detectStructuredPatterns(primary);
   const dinhTapReport = detectDinhTapCuc(primary, temporal.lunarActive.lunarYear);
+  const isYangYear = temporal.pillars.lunarYearPillar.stemIndex % 2 === 0;
+  const isYangMenh = primary.menhBranch % 2 === 0;
+  const amDuongLyVi = isYangYear === isYangMenh ? 'Âm Dương Thuận Lý' : 'Âm Dương Nghịch Lý';
+  const menhCucRelationVi = computeMenhCucRelationVi(primary.banMenhNapAmVi, primary.cucNumber);
 
   const palacesByBranch = primary.palaces.map((p, bIdx) => {
     const altPalace = alt.palaces[bIdx]!;
@@ -81,8 +121,10 @@ function mapZiweiSheet(
       };
     });
 
+    // ponytail: keep Vòng Bác Sỹ (12 stars) in minorStars so they render with brightness & element colors;
+    // Thái Tuế and Tràng Sinh rings render in dedicated palace footer slots
     const minorStars = p.minorStars
-      .filter((s) => s.category !== 'ring')
+      .filter((s) => s.category !== 'ring' || s.name === p.bacSyStar)
       .map((s) => {
         const altStar = altMinorMap.get(s.name);
         const isForked = Boolean(altStar && altStar.sihuaTransform !== s.sihuaTransform);
@@ -131,6 +173,7 @@ function mapZiweiSheet(
       daiHanEndAge: p.daiHanEndAge,
       trangSinhLabel: p.trangSinhStar,
       thaiTueLabel: p.thaiTueStar,
+      bacSyLabel: p.bacSyStar,
       majorStars,
       minorStars,
       voChinhDieu: p.voChinhDieu,
@@ -149,6 +192,9 @@ function mapZiweiSheet(
   return {
     silo: primary.silo,
     siloLabelVi: primary.siloNameVi,
+    yinYangLabelVi: primary.yinYangLabelVi,
+    amDuongLyVi,
+    menhCucRelationVi,
     cucNumber: primary.cucNumber,
     cucNameVi: primary.cucNameVi,
     napAmVi: primary.banMenhNapAmVi,

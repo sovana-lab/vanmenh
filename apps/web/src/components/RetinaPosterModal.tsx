@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Download, Share2, X } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { formatCalendarModeVi, type BirthProfileState } from '../lib/urlState';
+import { SHA_STAR_NAMES } from '../lib/starMetadata';
 import { ARCHIVAL_COLORS } from '../styles/tokens';
 import type { WebFullBundle, WebPalaceViewModel, WebStarViewModel } from '../types/viewModels';
 
@@ -36,33 +37,6 @@ const GRID_POS_BY_BRANCH: readonly [number, number][] = [
 ] as const;
 
 const ORDERED_GRID_BRANCHES = [5, 6, 7, 8, 4, 9, 3, 10, 2, 1, 0, 11] as const;
-
-const SHA_STAR_NAMES = new Set([
-  'Kình Dương',
-  'Đà La',
-  'Hỏa Tinh',
-  'Linh Tinh',
-  'Địa Không',
-  'Địa Kiếp',
-  'Thiên Hình',
-  'Thiên Riêu',
-  'Cô Thần',
-  'Quả Tú',
-  'Thiên Không',
-  'Tang Môn',
-  'Bạch Hổ',
-  'Điếu Khách',
-  'Thiên Hư',
-  'Thiên Khốc',
-  'Thiên La',
-  'Địa Võng',
-  'Thiên Thương',
-  'Thiên Sứ',
-  'Kiếp Sát',
-  'Phá Toái',
-  'Đẩu Quân',
-  'Lưu Hà',
-]);
 
 function escapeXml(text: string): string {
   return text
@@ -276,6 +250,7 @@ function buildTraditionalSheetSvg(
     const px = gridX + (col - 1) * cw;
     const py = gridY + (row - 1) * ch;
     const isLuuNien = palace.branchIndex === luuNienBranch;
+    const nguyetMonth = activeSheet.nguyetHan.find((nh) => nh.branchIndex === palace.branchIndex)?.lunarMonth;
 
     const catStars = palace.minorStars.filter(
       (s) => !SHA_STAR_NAMES.has(s.name) && s.sihuaTransform !== 'Hóa Kỵ',
@@ -311,7 +286,7 @@ function buildTraditionalSheetSvg(
         <rect width="${cw}" height="${ch}" fill="${cellBg}" stroke="${cellBorder}" stroke-width="${cellStrokeW}"/>
         <text x="14" y="22" fill="${ARCHIVAL_COLORS.inkMuted}" font-family="'Chiron Sung HK Variable', Georgia, serif" font-size="11.5" font-weight="600">${escapeXml(palace.stemVi[0] ?? '')}.${escapeXml(palace.branchVi)}</text>
         <text x="${cw / 2}" y="23" text-anchor="middle" fill="${palace.isMenh ? ARCHIVAL_COLORS.vermilionInk : ARCHIVAL_COLORS.inkDeep}" font-family="'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif" font-size="14" font-weight="700">${escapeXml(palace.palaceName.toUpperCase())}${palace.isThan ? ' · THÂN' : ''}</text>
-        <text x="${cw - 14}" y="22" text-anchor="end" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'Chiron Sung HK Variable', Georgia, serif" font-size="11.5" font-weight="600">${palace.daiHanStartAge}</text>
+        <text x="${cw - 14}" y="22" text-anchor="end" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'Chiron Sung HK Variable', Georgia, serif" font-size="11.5" font-weight="600">${palace.daiHanStartAge}${nguyetMonth !== undefined ? ` · Th.${nguyetMonth}` : ''}</text>
         <line x1="12" y1="31" x2="${cw - 12}" y2="31" stroke="${ARCHIVAL_COLORS.borderFine}" stroke-width="1"/>
         ${majorMarkup}
         ${catMarkup}
@@ -425,18 +400,18 @@ function buildTraditionalSheetSvg(
   <!-- Central Dossier Sheet -->
   <rect x="${centerX + 20}" y="${centerY + 20}" width="${centerW - 40}" height="${centerH - 40}" rx="6" fill="${ARCHIVAL_COLORS.bgSurface}" fill-opacity="0.95" stroke="${ARCHIVAL_COLORS.borderStrong}" stroke-width="1.2"/>
 
-  <text x="${centerX + 36}" y="${centerY + 54}" fill="${ARCHIVAL_COLORS.vermilionInk}" font-family="'Chiron Sung HK Variable', Georgia, serif" font-size="12" font-weight="600" letter-spacing="1.4">
-    THIÊN BÀN · ${escapeXml(activeSheet.cucNameVi.toUpperCase())} · ${escapeXml(activeSheet.napAmVi.toUpperCase())}
+  <text x="${centerX + 36}" y="${centerY + 54}" fill="${ARCHIVAL_COLORS.vermilionInk}" font-family="'Chiron Sung HK Variable', Georgia, serif" font-size="12" font-weight="600" letter-spacing="1.2">
+    ${escapeXml(truncateVi(`THIÊN BÀN · ${activeSheet.cucNameVi.toUpperCase()} · ${activeSheet.napAmVi.toUpperCase()}${activeSheet.menhCucRelationVi ? ` (${activeSheet.menhCucRelationVi.toUpperCase()})` : ''}`, 78))}
   </text>
-  <text x="${centerX + 36}" y="${centerY + 92}" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif" font-size="24" font-weight="700">
-    ${escapeXml(displayName)} (${profile.gender === 'male' ? 'Nam mạng' : 'Nữ mạng'})
+  <text x="${centerX + 36}" y="${centerY + 92}" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif" font-size="23" font-weight="700">
+    ${escapeXml(truncateVi(`${displayName} (${activeSheet.yinYangLabelVi ?? (profile.gender === 'male' ? 'Nam mạng' : 'Nữ mạng')}${activeSheet.amDuongLyVi ? ` · ${activeSheet.amDuongLyVi}` : ''})`, 52))}
   </text>
   ${birthLinesMarkup}
 
   <line x1="${centerX + 36}" y1="${centerY + 174}" x2="${centerX + centerW - 36}" y2="${centerY + 174}" stroke="${ARCHIVAL_COLORS.borderFine}" stroke-width="1"/>
 
-  <text x="${centerX + 36}" y="${centerY + 204}" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif" font-size="14" font-weight="700">
-    Mệnh Chủ: ${escapeXml(activeSheet.menhChu)}  ·  Thân Chủ: ${escapeXml(activeSheet.thanChu)}  ·  Tiết khí: ${escapeXml(temporal.solarTerm.termNameVi)}
+  <text x="${centerX + 36}" y="${centerY + 204}" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif" font-size="13.5" font-weight="700">
+    ${escapeXml(truncateVi(`Mệnh Chủ: ${activeSheet.menhChu} · Thân Chủ: ${activeSheet.thanChu}${activeSheet.laiNhanCung ? ` · Lai Nhân: ${activeSheet.laiNhanCung.primaryPalaceName}` : ''} · Tiết ${temporal.solarTerm.termNameVi}`, 76))}
   </text>
   <text x="${centerX + 36}" y="${centerY + 234}" fill="${ARCHIVAL_COLORS.astralGoldInk}" font-family="'Chiron Sung HK Variable', Georgia, serif" font-size="12.5" font-weight="600">
     BÁT TỰ ĐỊNH LƯỢNG: NHẬT CHỦ ${escapeXml(bazi.dayMasterStemVi.toUpperCase())} (${escapeXml(bazi.dayMasterElement.toUpperCase())}) — ${escapeXml(bazi.strengthLabelVi.toUpperCase())} ${(bazi.dayMasterScoreBps / 100).toFixed(1)}%

@@ -7,6 +7,7 @@ export type SacredQualityTier = 'ultra' | 'balanced' | 'mobile-lite' | 'fallback
 export interface SacredQualityProfile {
   tier: SacredQualityTier;
   dpr: [number, number];
+  enableAntialias: boolean;
   goldDustCount: number;
   incenseLayerCount: number;
   enableDynamicPointLight: boolean;
@@ -23,6 +24,7 @@ export function detectSacredQualityProfile(prefersReducedMotion: boolean): Sacre
     return commit({
       tier: 'fallback-2d',
       dpr: [1, 1],
+      enableAntialias: false,
       goldDustCount: 0,
       incenseLayerCount: 0,
       enableDynamicPointLight: false,
@@ -41,6 +43,7 @@ export function detectSacredQualityProfile(prefersReducedMotion: boolean): Sacre
     return commit({
       tier: 'fallback-2d',
       dpr: [1, 1],
+      enableAntialias: false,
       goldDustCount: 0,
       incenseLayerCount: 0,
       enableDynamicPointLight: false,
@@ -85,6 +88,7 @@ export function detectSacredQualityProfile(prefersReducedMotion: boolean): Sacre
     return commit({
       tier: 'fallback-2d',
       dpr: [1, 1],
+      enableAntialias: false,
       goldDustCount: 0,
       incenseLayerCount: 0,
       enableDynamicPointLight: false,
@@ -99,11 +103,12 @@ export function detectSacredQualityProfile(prefersReducedMotion: boolean): Sacre
     ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4;
   const lowCores = typeof navigator !== 'undefined' && (navigator.hardwareConcurrency ?? 8) <= 4;
 
-  // ponytail: explicit Helio P35 / budget mobile-GPU & coarse-touch profile
-  if ((isSmallViewport && (isCoarsePointer || lowMemory || isBudgetGpu)) || isBudgetGpu) {
+  // ponytail: restrict mobile-lite to genuine budget GPUs or <=4GB touch devices so Retina iPhones keep crisp 2x MSAA
+  if (isBudgetGpu || ((isSmallViewport || isCoarsePointer) && lowMemory)) {
     return commit({
       tier: 'mobile-lite',
-      dpr: [1, isBudgetGpu || lowMemory ? 1 : 1.25],
+      dpr: [1, 1],
+      enableAntialias: false,
       goldDustCount: 100,
       incenseLayerCount: 0,
       enableDynamicPointLight: false,
@@ -111,12 +116,13 @@ export function detectSacredQualityProfile(prefersReducedMotion: boolean): Sacre
     });
   }
 
-  if (isSmallViewport || lowCores || isSoftwareRenderer) {
+  if (isSmallViewport || isCoarsePointer || lowCores || isSoftwareRenderer) {
     return commit({
       tier: 'balanced',
-      dpr: [1, 1.25],
-      goldDustCount: isSoftwareRenderer ? 140 : 280,
-      incenseLayerCount: isSoftwareRenderer ? 0 : 1,
+      dpr: [1, isSoftwareRenderer ? 1.25 : 2],
+      enableAntialias: !isSoftwareRenderer,
+      goldDustCount: isSoftwareRenderer ? 140 : isSmallViewport ? 180 : 280,
+      incenseLayerCount: isSoftwareRenderer || isSmallViewport || isCoarsePointer ? 0 : 1,
       enableDynamicPointLight: false,
       enableOrbitPlaques3D: true,
     });
@@ -125,6 +131,7 @@ export function detectSacredQualityProfile(prefersReducedMotion: boolean): Sacre
   return commit({
     tier: 'ultra',
     dpr: [1, 2],
+    enableAntialias: true,
     goldDustCount: 2200,
     incenseLayerCount: 4,
     enableDynamicPointLight: true,

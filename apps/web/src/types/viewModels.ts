@@ -347,6 +347,7 @@ export interface WebPalaceViewModel {
   daiHanEndAge: number;
   trangSinhLabel: string;
   thaiTueLabel: string;
+  bacSyLabel?: string;
   majorStars: WebStarViewModel[];
   minorStars: WebStarViewModel[];
   voChinhDieu: boolean;
@@ -371,6 +372,9 @@ export interface WebZiweiLuuNienSummary {
 export interface WebZiweiSheetViewModel {
   silo: ActiveSiloMode;
   siloLabelVi: string;
+  yinYangLabelVi?: string;
+  amDuongLyVi?: string;
+  menhCucRelationVi?: string;
   cucNumber: number;
   cucNameVi: string;
   napAmVi: string;

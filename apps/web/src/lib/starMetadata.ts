@@ -169,6 +169,63 @@ export const STAR_ELEMENT_MAP: Record<string, FiveElementVi> = {
   'Hóa Kỵ': 'Thủy',
 };
 
+// ponytail: single source of truth for hung/sát/bại column placement across Sheet, Drawer & Poster
+export const SHA_STAR_NAMES: ReadonlySet<string> = new Set([
+  'Kình Dương',
+  'Đà La',
+  'Hỏa Tinh',
+  'Linh Tinh',
+  'Địa Không',
+  'Địa Kiếp',
+  'Thiên Hình',
+  'Thiên Riêu',
+  'Cô Thần',
+  'Quả Tú',
+  'Thiên Không',
+  'Tang Môn',
+  'Bạch Hổ',
+  'Điếu Khách',
+  'Thiên Hư',
+  'Thiên Khốc',
+  'Thiên La',
+  'Địa Võng',
+  'Thiên Thương',
+  'Thiên Sứ',
+  'Kiếp Sát',
+  'Phá Toái',
+  'Đẩu Quân',
+  'Lưu Hà',
+  // Vòng Bác Sỹ (7 hung/hao/ám tinh)
+  'Tiểu Hao',
+  'Tướng Quân',
+  'Phi Liêm',
+  'Bệnh Phù',
+  'Đại Hao',
+  'Phục Binh',
+  'Quan Phủ',
+]);
+
+// Short palace names in counter-clockwise order from anchor (Mệnh = 0, Huynh = 1, ..., Phụ = 11)
+export const PALACE_SHORT_NAMES_CCW: readonly string[] = [
+  'Mệnh',
+  'Huynh',
+  'Phối',
+  'Tử',
+  'Tài',
+  'Tật',
+  'Di',
+  'Nô',
+  'Quan',
+  'Điền',
+  'Phúc',
+  'Phụ',
+] as const;
+
+export function getRelativePalaceShortName(anchorBranch: number, branchIndex: number): string {
+  const ccwIdx = ((anchorBranch - branchIndex) % 12 + 12) % 12;
+  return PALACE_SHORT_NAMES_CCW[ccwIdx] ?? '';
+}
+
 export function getStarElement(starName: string, branchFallback = 0): FiveElementVi {
   return STAR_ELEMENT_MAP[starName] ?? BRANCH_ELEMENTS[branchFallback % 12] ?? 'Thổ';
 }

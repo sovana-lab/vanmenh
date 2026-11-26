@@ -28,16 +28,21 @@ let fontsReadyInitialized = false;
 let fontsReadyResolved = false;
 const fontsReadyListeners = new Set<() => void>();
 
+let lowTierTextureOverride: boolean | null = null;
+
+export function setLowTierTextureDevice(lowTier: boolean): void {
+  lowTierTextureOverride = lowTier;
+}
+
 export function isLowTierTextureDevice(): boolean {
-  if (typeof window === 'undefined') return false;
-  const isSmall = window.innerWidth <= 768;
-  const isCoarse = window.matchMedia?.('(pointer: coarse)')?.matches ?? false;
-  return isSmall || isCoarse;
+  if (lowTierTextureOverride !== null) return lowTierTextureOverride;
+  if (typeof navigator === 'undefined') return false;
+  return ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4;
 }
 
 function getMaxAnisotropy(): number {
-  // ponytail: cap anisotropy at 1 on coarse/mobile viewports, <= 4 on desktop
-  return isLowTierTextureDevice() ? 1 : 4;
+  // ponytail: keep oblique disc rings sharp on capable GPUs (clamped by WebGLRenderer), light on mobile-lite
+  return isLowTierTextureDevice() ? 2 : 8;
 }
 
 function getCachedTexture(key: string): THREE.Texture | undefined {

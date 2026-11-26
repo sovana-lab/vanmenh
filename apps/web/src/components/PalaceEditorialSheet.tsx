@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { m } from 'motion/react';
 import { ArrowLeftRight, Check, Compass, ZoomIn } from 'lucide-react';
 import { BRANCHES_VI, STEMS_VI } from '../lib/constants';
+import { getRelativePalaceShortName, SHA_STAR_NAMES } from '../lib/starMetadata';
 import { formatCalendarModeVi, type ActiveSiloMode } from '../lib/urlState';
 import type {
   WebPalaceViewModel,
@@ -159,33 +160,6 @@ function renderStarItem(star: WebStarViewModel, showDualDiff: boolean) {
   );
 }
 
-const SHA_STAR_NAMES = new Set([
-  'Kình Dương',
-  'Đà La',
-  'Hỏa Tinh',
-  'Linh Tinh',
-  'Địa Không',
-  'Địa Kiếp',
-  'Thiên Hình',
-  'Thiên Riêu',
-  'Cô Thần',
-  'Quả Tú',
-  'Thiên Không',
-  'Tang Môn',
-  'Bạch Hổ',
-  'Điếu Khách',
-  'Thiên Hư',
-  'Thiên Khốc',
-  'Thiên La',
-  'Địa Võng',
-  'Thiên Thương',
-  'Thiên Sứ',
-  'Kiếp Sát',
-  'Phá Toái',
-  'Đẩu Quân',
-  'Lưu Hà',
-]);
-
 export function PalaceEditorialSheet({
   profileName = 'Hồ Sơ Lá Số',
   gender = 'male',
@@ -220,7 +194,29 @@ export function PalaceEditorialSheet({
     (temporal ? Math.max(1, effectiveTargetYear - temporal.lunarActive.lunarYear + 1) : 1);
   const luuNienBranch =
     sheet.luuNienSummary?.luuNienPalaceBranch ?? ((effectiveTargetYear - 4) % 12 + 12) % 12;
-  const activeDaiHanBranch = sheet.luuNienSummary?.activeDaiHanPalaceBranch ?? null;
+  const activeDaiHanBranch =
+    sheet.luuNienSummary?.activeDaiHanPalaceBranch ??
+    sheet.palacesByBranch.find(
+      (p) => eastAsianAge >= p.daiHanStartAge && eastAsianAge <= p.daiHanEndAge,
+    )?.branchIndex ??
+    null;
+
+  const nguyetHanByBranch = new Map<number, number>();
+  for (const nh of sheet.nguyetHan) {
+    nguyetHanByBranch.set(nh.branchIndex, nh.lunarMonth);
+  }
+  const luuNienSihuaByBranch = new Map<number, string[]>();
+  for (const sh of sheet.luuNienSihua) {
+    const arr = luuNienSihuaByBranch.get(sh.branchIndex) ?? [];
+    arr.push(`L.${sh.transform.replace('Hóa ', '')}`);
+    luuNienSihuaByBranch.set(sh.branchIndex, arr);
+  }
+  const daiHanSihuaByBranch = new Map<number, string[]>();
+  for (const sh of sheet.daiHanSihua?.transforms ?? []) {
+    const arr = daiHanSihuaByBranch.get(sh.branchIndex) ?? [];
+    arr.push(`ĐV.${sh.transform.replace('Hóa ', '')}`);
+    daiHanSihuaByBranch.set(sh.branchIndex, arr);
+  }
 
   const effectiveSilo = activeSilo ?? sheet.silo;
 
@@ -278,6 +274,14 @@ export function PalaceEditorialSheet({
         ? activeDaiHanBranch === palace.branchIndex
         : eastAsianAge >= palace.daiHanStartAge && eastAsianAge <= palace.daiHanEndAge;
     const isLuuNien = palace.branchIndex === luuNienBranch;
+    const nguyetMonth = nguyetHanByBranch.get(palace.branchIndex);
+    const dvSihuaTags = daiHanSihuaByBranch.get(palace.branchIndex) ?? [];
+    const lnSihuaTags = luuNienSihuaByBranch.get(palace.branchIndex) ?? [];
+    const dvRoleShort =
+      activeDaiHanBranch !== null
+        ? getRelativePalaceShortName(activeDaiHanBranch, palace.branchIndex)
+        : '';
+    const lnRoleShort = getRelativePalaceShortName(luuNienBranch, palace.branchIndex);
 
     const catStars = palace.minorStars.filter(
       (s) => !SHA_STAR_NAMES.has(s.name) && s.sihuaTransform !== 'Hóa Kỵ',
@@ -318,8 +322,16 @@ export function PalaceEditorialSheet({
               {palace.palaceName}
               {palace.isThan ? ' · THÂN' : ''}
             </span>
-            <span className="laso-daihan" title="Tuổi bắt đầu Đại Hạn">
+            <span
+              className="laso-daihan"
+              title={
+                nguyetMonth !== undefined
+                  ? `Đại hạn từ ${palace.daiHanStartAge} tuổi · Nguyệt hạn Tháng ${nguyetMonth} (${effectiveTargetYear})`
+                  : 'Tuổi bắt đầu Đại Hạn'
+              }
+            >
               {palace.daiHanStartAge}
+              {nguyetMonth !== undefined ? ` · Th.${nguyetMonth}` : ''}
             </span>
           </div>
 
@@ -389,6 +401,8 @@ export function PalaceEditorialSheet({
             isLuuNien ||
             sheet.dongHan?.activeEntry?.branchIndex === palace.branchIndex ||
             (palace.selfTransforms && palace.selfTransforms.length > 0) ||
+            dvSihuaTags.length > 0 ||
+            lnSihuaTags.length > 0 ||
             palace.luuDongTinh.length > 0) && (
             <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap', marginBottom: '0.25rem' }}>
               {sheet.dongHan?.activeEntry?.branchIndex === palace.branchIndex && (
@@ -416,6 +430,26 @@ export function PalaceEditorialSheet({
                   Tự {th.transform.replace('Hóa ', '')}
                 </span>
               ))}
+              {dvSihuaTags.map((tag) => (
+                <span
+                  key={`dv-sh-${tag}`}
+                  className="vm-badge vm-badge-gold"
+                  style={{ fontSize: '0.75rem', padding: '0.05rem 0.32rem' }}
+                  title={`Đại Hạn ${tag}`}
+                >
+                  {tag}
+                </span>
+              ))}
+              {lnSihuaTags.map((tag) => (
+                <span
+                  key={`ln-sh-${tag}`}
+                  className="vm-badge vm-badge-vermilion"
+                  style={{ fontSize: '0.75rem', padding: '0.05rem 0.32rem' }}
+                  title={`Lưu Niên ${effectiveTargetYear} ${tag}`}
+                >
+                  {tag}
+                </span>
+              ))}
               {palace.luuDongTinh.length > 0 && (
                 <span
                   className="mono"
@@ -425,6 +459,22 @@ export function PalaceEditorialSheet({
                   {palace.luuDongTinh.join(' · ')}
                 </span>
               )}
+            </div>
+          )}
+          {(dvRoleShort || lnRoleShort) && (
+            <div
+              className="mono"
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                gap: '0.3rem',
+                fontSize: '0.75rem',
+                color: 'var(--ink-muted)',
+                marginBottom: '0.15rem',
+              }}
+            >
+              <span>{dvRoleShort ? `ĐV.${dvRoleShort}` : ''}</span>
+              <span>{lnRoleShort ? `LN.${lnRoleShort}` : ''}</span>
             </div>
           )}
           <div className="laso-palace-foot">
@@ -666,9 +716,11 @@ export function PalaceEditorialSheet({
                 {profileName?.trim() || 'Lá Số Cá Nhân'}
               </h3>
               <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
-                {gender === 'male' ? 'Nam Mạng' : 'Nữ Mạng'}
+                {sheet.yinYangLabelVi ?? (gender === 'male' ? 'Nam Mạng' : 'Nữ Mạng')}
+                {sheet.amDuongLyVi ? ` (${sheet.amDuongLyVi})` : ''}
                 {temporal ? ` · Năm ${temporal.pillars.lunarYearPillar.labelVi}` : ''} ·{' '}
                 {sheet.napAmVi} · <strong>{sheet.cucNameVi}</strong>
+                {sheet.menhCucRelationVi ? ` (${sheet.menhCucRelationVi})` : ''}
               </div>
             </div>
 
@@ -720,9 +772,14 @@ export function PalaceEditorialSheet({
                 </div>
               )}
               <div>
-                <dt style={{ color: 'var(--ink-muted)', fontSize: '0.75rem' }}>Mệnh Chủ / Thân Chủ:</dt>
+                <dt style={{ color: 'var(--ink-muted)', fontSize: '0.75rem' }}>
+                  Mệnh Chủ / Thân Chủ{sheet.laiNhanCung ? ' / Lai Nhân' : ''}:
+                </dt>
                 <dd style={{ margin: 0, fontWeight: 600, fontSize: '0.8125rem' }}>
                   {sheet.menhChu} · {sheet.thanChu}
+                  {sheet.laiNhanCung
+                    ? ` · ${sheet.laiNhanCung.primaryPalaceName} (${sheet.laiNhanCung.stemVi[0]}.${sheet.laiNhanCung.primaryBranchVi})`
+                    : ''}
                 </dd>
               </div>
               {temporal && (

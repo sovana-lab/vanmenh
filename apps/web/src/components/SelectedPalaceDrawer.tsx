@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { AnimatePresence, m } from 'motion/react';
 import { ArrowRight, BookOpen, Compass, X } from 'lucide-react';
+import { SHA_STAR_NAMES } from '../lib/starMetadata';
 import type {
   WebPalaceViewModel,
   WebProvenanceChip,
@@ -16,33 +17,6 @@ export interface SelectedPalaceDrawerProps {
   onSelectBranch?: (branchIndex: number) => void;
   onClose: () => void;
 }
-
-const SHA_STAR_NAMES = new Set([
-  'Kình Dương',
-  'Đà La',
-  'Hỏa Tinh',
-  'Linh Tinh',
-  'Địa Không',
-  'Địa Kiếp',
-  'Thiên Hình',
-  'Thiên Riêu',
-  'Cô Thần',
-  'Quả Tú',
-  'Thiên Không',
-  'Tang Môn',
-  'Bạch Hổ',
-  'Điếu Khách',
-  'Thiên Hư',
-  'Thiên Khốc',
-  'Thiên La',
-  'Địa Võng',
-  'Thiên Thương',
-  'Thiên Sứ',
-  'Kiếp Sát',
-  'Phá Toái',
-  'Đẩu Quân',
-  'Lưu Hà',
-]);
 
 const PALACE_TO_DOMAINS: Record<string, string[]> = {
   'Mệnh': ['menh'],
@@ -242,6 +216,7 @@ export function SelectedPalaceDrawer({
                 <p className="vm-subtitle" style={{ fontSize: '0.875rem' }}>
                   Đại hạn {palace.daiHanStartAge}–{palace.daiHanEndAge} tuổi · {palace.trangSinhLabel} ·{' '}
                   {palace.thaiTueLabel}
+                  {palace.bacSyLabel ? ` · ${palace.bacSyLabel}` : ''}
                 </p>
               </div>
               <button

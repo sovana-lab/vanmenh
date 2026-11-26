@@ -669,6 +669,59 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
     expect(Math.max(...ys2)).toBeLessThanOrEqual(105);
   });
 
+  it('renders Vòng Bác Sỹ Cát/Hung split, Th.1..Th.12, ĐV/LN roles, Âm Dương lý, Mệnh-Cục, and Lai Nhân Cung on PalaceEditorialSheet', () => {
+    const bundle = createMockBundle('saigon-1968');
+    const sheet = {
+      ...bundle.activeSheet,
+      yinYangLabelVi: 'Dương Nam',
+      amDuongLyVi: 'Âm Dương Nghịch Lý',
+      menhCucRelationVi: 'Mệnh Thổ sinh Cục Kim',
+      laiNhanCung: {
+        stemIndex: 2,
+        stemVi: 'Bính',
+        primaryBranchIndex: 8,
+        primaryBranchVi: 'Thân',
+        primaryPalaceName: 'Phụ Mẫu',
+        allMatchingBranches: [8],
+      },
+      palacesByBranch: bundle.activeSheet.palacesByBranch.map((p) =>
+        p.branchIndex === 2
+          ? {
+              ...p,
+              bacSyLabel: 'Thanh Long',
+              minorStars: [
+                ...p.minorStars,
+                { name: 'Thanh Long', isMajor: false, elementVi: 'Thủy' as const, brightness: null, sihuaTransform: null },
+                { name: 'Đại Hao', isMajor: false, elementVi: 'Hỏa' as const, brightness: 'Đắc', sihuaTransform: null },
+              ],
+            }
+          : p,
+      ),
+    };
+
+    const html = renderToStaticMarkup(
+      <LazyMotion features={domAnimation} strict>
+        <PalaceEditorialSheet
+          profileName="Nguyễn Thế"
+          gender="male"
+          sheet={sheet}
+          temporal={bundle.temporal}
+          targetYear={2026}
+        />
+      </LazyMotion>,
+    );
+    expect(html).toContain('Dương Nam (Âm Dương Nghịch Lý)');
+    expect(html).toContain('Mệnh Thổ sinh Cục Kim');
+    expect(html).toContain('Phụ Mẫu (B.Thân)');
+    expect(html).toContain('Thanh Long');
+    expect(html).toContain('Đại Hao (Đắc)');
+    expect(html).toContain('Th.1');
+    expect(html).toContain('Th.12');
+    expect(html).toContain('ĐV.Mệnh');
+    expect(html).toContain('LN.Mệnh');
+    expect(html).toContain('L.Lộc');
+  });
+
   it('re-enables pointer-events: auto on .vm-preset-strip, .vm-donate-card, and .vm-callout inside .vm-ui-layer', () => {
     const cssText = readFileSync(resolve(process.cwd(), 'src/styles/theme.css'), 'utf8');
     const pointerRuleMatch = cssText.match(/\.vm-ui-layer\s+header[\s\S]*?\{[\s\S]*?pointer-events:\s*auto;/);

@@ -125,6 +125,7 @@ export function MobilePalaceDeck({
         {sheet.palacesByBranch.map((palace) => {
           const isCurrent = palace.branchIndex === activeBranch;
           const isLuuNien = sheet.luuNienSummary?.luuNienPalaceBranch === palace.branchIndex;
+          const nguyetMonth = sheet.nguyetHan.find((nh) => nh.branchIndex === palace.branchIndex)?.lunarMonth;
           return (
             <div
               key={`deck-card-${palace.branchIndex}`}
@@ -160,6 +161,7 @@ export function MobilePalaceDeck({
                   </strong>
                   <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
                     {palace.stemVi} {palace.branchVi} · ĐH {palace.daiHanStartAge}–{palace.daiHanEndAge}
+                    {nguyetMonth !== undefined ? ` · Th.${nguyetMonth}` : ''}
                   </span>
                 </div>
 

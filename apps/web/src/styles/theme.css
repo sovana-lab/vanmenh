@@ -221,6 +221,7 @@ html {
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.65;
+  overflow-x: clip;
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) var(--bg-recessed);
   scroll-padding-top: calc(var(--vm-header-h, 64px) + 16px);
@@ -2299,8 +2300,22 @@ html::-webkit-scrollbar-thumb:hover,
   .vm-step-btn {
     width: 100%;
     min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.22;
     padding: 0.3rem 0.25rem;
     font-size: 0.8125rem;
+  }
+
+  .vm-step-btn-label {
+    max-width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 1px;
+    overflow-wrap: break-word;
   }
 
   .vm-tuvi-spatial-split,
