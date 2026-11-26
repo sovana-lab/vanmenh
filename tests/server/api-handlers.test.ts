@@ -533,4 +533,76 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
     expect(protoRes.status).toBe(200);
     expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
   });
+
+  it('maintains spotless Vietnamese reading prose (0 undefined/NaN/placeholder leaks, all 7 non-empty chapters) across 24 stratified charts in both silos', async () => {
+    const PROSE_CORRUPTION_RE = /\b(undefined|NaN)\b|\[object Object\]|\$\{|\{\{|\s{3,}/;
+    const locations = ['Hà Nội', 'Sài Gòn', 'Huế', 'Đà Nẵng', 'Cần Thơ', 'Hải Phòng'];
+    const silos = ['nam-phai', 'toan-thu'] as const;
+
+    let vcdCount = 0;
+    for (let i = 0; i < 24; i++) {
+      const year = 1954 + i * 3; // 1954..2023 covering pre-1975, leap years, modern
+      const month = (i % 12) + 1;
+      const day = ((i * 5) % 27) + 1;
+      const hour = (i * 2) % 24;
+      const gender = i % 2 === 0 ? 'male' : 'female';
+      const activeSilo = silos[i % 2]!;
+      const birthLocation = locations[i % locations.length]!;
+
+      const res = await chartBundleRoute.fetch(
+        new Request('http://localhost/api/chart/bundle', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            ...DEMO_BIRTH_INPUT,
+            name: `Hồ sơ kiểm định ${i + 1}`,
+            year,
+            month,
+            day,
+            hour,
+            minute: (i * 11) % 60,
+            gender,
+            activeSilo,
+            birthLocation,
+            currentLocation: locations[(i + 2) % locations.length]!,
+          }),
+        }),
+      );
+      expect(res.status, `chart #${i}`).toBe(200);
+      const bundle = (await res.json()) as {
+        activeSheet: {
+          palacesByBranch: Array<{ isMenh: boolean; voChinhDieu: boolean }>;
+          structuredPatterns?: Array<{ nameVi: string; descriptionVi: string }>;
+        };
+        domainSections: Array<{
+          id: string;
+          titleVi: string;
+          items: Array<{ badgeText: string; claimVi: string; adviceVi?: string }>;
+        }>;
+        bazi: { dieuHauSummaryVi: string; strengthLabelVi: string };
+      };
+
+      if (bundle.activeSheet.palacesByBranch.some((p) => p.isMenh && p.voChinhDieu)) {
+        vcdCount += 1;
+      }
+
+      expect(bundle.domainSections.length, `chart #${i} chapters`).toBe(7);
+      for (const sec of bundle.domainSections) {
+        expect(sec.items.length, `chart #${i} chapter ${sec.id}`).toBeGreaterThan(0);
+        for (const item of sec.items) {
+          expect(item.claimVi.trim().length, `chart #${i} ${sec.id} claim`).toBeGreaterThan(10);
+          expect(item.claimVi, `chart #${i} ${sec.id} claim corruption`).not.toMatch(PROSE_CORRUPTION_RE);
+          if (item.adviceVi) {
+            expect(item.adviceVi, `chart #${i} ${sec.id} advice corruption`).not.toMatch(PROSE_CORRUPTION_RE);
+          }
+          expect(item.badgeText, `chart #${i} ${sec.id} badge corruption`).not.toMatch(PROSE_CORRUPTION_RE);
+        }
+      }
+      expect(bundle.bazi.dieuHauSummaryVi).not.toMatch(PROSE_CORRUPTION_RE);
+      for (const pat of bundle.activeSheet.structuredPatterns ?? []) {
+        expect(pat.descriptionVi).not.toMatch(PROSE_CORRUPTION_RE);
+      }
+    }
+    expect(vcdCount).toBeGreaterThan(0);
+  });
 });

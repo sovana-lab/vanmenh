@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
 import { sacredAudio } from '../lib/sacredAudio';
+import { handleRovingTabKeyDown } from '../lib/useDialogA11y';
 import type { WebBaziViewModel, WebLiuyaoViewModel } from '../types/viewModels';
 
 export interface BaziLiuyaoPanelProps {
@@ -842,13 +843,19 @@ export function BaziLiuyaoPanel({
           <h1 className="vm-section-title" style={{ fontSize: '1.25rem' }}>
             {currentSection === 'gieo-que' ? 'Gieo Quẻ Chu Dịch' : 'Tứ Trụ Bát Tự'}
           </h1>
-          <div className="vm-tab-list" role="tablist" aria-label="Chuyển đổi Gieo Quẻ và Tứ Trụ Bát Tự" style={{ borderBottom: 'none', paddingBottom: 0 }}>
+          <div className="vm-tab-list vm-realm5-tabs" role="tablist" aria-label="Chuyển đổi Gieo Quẻ và Tứ Trụ Bát Tự" style={{ borderBottom: 'none', paddingBottom: 0 }}>
             <button
               type="button"
               role="tab"
               aria-selected={currentSection === 'gieo-que'}
+              tabIndex={currentSection === 'gieo-que' ? 0 : -1}
               className={`vm-tab-btn ${currentSection === 'gieo-que' ? 'active' : ''}`}
               onClick={() => handleSwitchSection('gieo-que')}
+              onKeyDown={(e) =>
+                handleRovingTabKeyDown(e, 0, 2, (nextIdx) =>
+                  handleSwitchSection(nextIdx === 0 ? 'gieo-que' : 'bat-tu'),
+                )
+              }
             >
               {currentSection === 'gieo-que' && (
                 <m.span
@@ -864,8 +871,14 @@ export function BaziLiuyaoPanel({
               type="button"
               role="tab"
               aria-selected={currentSection === 'bat-tu'}
+              tabIndex={currentSection === 'bat-tu' ? 0 : -1}
               className={`vm-tab-btn ${currentSection === 'bat-tu' ? 'active' : ''}`}
               onClick={() => handleSwitchSection('bat-tu')}
+              onKeyDown={(e) =>
+                handleRovingTabKeyDown(e, 1, 2, (nextIdx) =>
+                  handleSwitchSection(nextIdx === 0 ? 'gieo-que' : 'bat-tu'),
+                )
+              }
             >
               {currentSection === 'bat-tu' && (
                 <m.span

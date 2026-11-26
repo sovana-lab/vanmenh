@@ -1035,6 +1035,17 @@ summary:focus-visible,
   flex-wrap: wrap;
 }
 
+/* ponytail: allow card-header title column to shrink so top-right badges and actions stay aligned on one row */
+.vm-card-header > div:first-child {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.vm-card-header > .vm-badge,
+.vm-card-header > button {
+  flex-shrink: 0;
+}
+
 .vm-section-index {
   font-family: var(--font-sans);
   font-size: 0.75rem;
@@ -2570,6 +2581,22 @@ html::-webkit-scrollbar-thumb:hover,
     border: 1px solid var(--border-fine);
   }
 
+  /* ponytail: keep Realm V 2-tab switcher side-by-side in one compact row on 360px/375px mobile */
+  .vm-realm5-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 0.35rem;
+  }
+
+  .vm-realm5-tabs .vm-tab-btn {
+    width: 100%;
+    padding: 0.4rem 0.38rem;
+    font-size: 0.8125rem;
+    gap: 0.3rem;
+    white-space: nowrap;
+  }
+
   .vm-date-grid {
     gap: 0.4rem;
   }
@@ -2679,8 +2706,8 @@ html::-webkit-scrollbar-thumb:hover,
   .vm-ripple-stage,
   .vm-donate-card,
   .vm-footer,
-  .vm-card:has([role="tablist"]),
-  [role="tablist"] {
+  .vm-print-hide,
+  .vm-timeline-strip {
     display: none !important;
   }
 

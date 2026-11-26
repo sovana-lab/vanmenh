@@ -14,6 +14,7 @@ import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { sacredAudio } from '../lib/sacredAudio';
 import type { SacredTheme } from '../lib/theme';
 import type { BirthProfileState } from '../lib/urlState';
+import { handleRovingTabKeyDown } from '../lib/useDialogA11y';
 import type {
   WebDomainSection,
   WebFullBundle,
@@ -404,7 +405,7 @@ export function Step3Synthesis({
       {/* Chapter Filter Pills (Single deduplicated scroll control — theme toggle lives in global header) */}
       {effectiveSections.length > 0 && (
         <section
-          className="vm-card"
+          className="vm-card vm-print-hide"
           aria-label="Lọc theo chương luận giải Sắc Phong"
           style={{ padding: '0.85rem 1.15rem' }}
         >
@@ -422,9 +423,15 @@ export function Step3Synthesis({
               type="button"
               role="tab"
               aria-selected={effectiveChapterId === 'all'}
+              tabIndex={effectiveChapterId === 'all' ? 0 : -1}
               className={`vm-btn vm-btn-sm ${effectiveChapterId === 'all' ? 'vm-btn-primary' : ''}`}
               style={{ minHeight: '44px', padding: '0.36rem 0.62rem' }}
               onClick={() => handleSelectChapter('all')}
+              onKeyDown={(e) =>
+                handleRovingTabKeyDown(e, 0, effectiveSections.length + 1, (nextIdx) => {
+                  handleSelectChapter(nextIdx === 0 ? 'all' : effectiveSections[nextIdx - 1]!.id);
+                })
+              }
             >
               <span>Tất cả {effectiveSections.length} chương</span>
             </button>
@@ -438,11 +445,17 @@ export function Step3Synthesis({
                   type="button"
                   role="tab"
                   aria-selected={isSelected}
+                  tabIndex={isSelected ? 0 : -1}
                   className={`vm-btn vm-btn-sm ${
                     isSelected ? 'vm-btn-primary' : isOrbitMatch ? 'vm-btn-ink' : ''
                   }`}
                   style={{ minHeight: '44px', padding: '0.36rem 0.62rem' }}
                   onClick={() => handleSelectChapter(sec.id)}
+                  onKeyDown={(e) =>
+                    handleRovingTabKeyDown(e, idx + 1, effectiveSections.length + 1, (nextIdx) => {
+                      handleSelectChapter(nextIdx === 0 ? 'all' : effectiveSections[nextIdx - 1]!.id);
+                    })
+                  }
                 >
                   <span>{getShortChapterLabel(sec, idx)}</span>
                 </button>

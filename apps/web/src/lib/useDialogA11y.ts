@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -95,4 +95,29 @@ export function useDialogA11y(
       }
     };
   }, [open, dialogRef]);
+}
+
+/**
+ * Shared WAI-ARIA APG horizontal tablist roving keyboard handler
+ * (ArrowLeft, ArrowRight, Home, End) — moves selection and focus in lockstep.
+ */
+// ponytail: zero-ref DOM query over sibling [role="tab"] buttons inside the same tablist
+export function handleRovingTabKeyDown(
+  e: ReactKeyboardEvent<HTMLButtonElement>,
+  currentIndex: number,
+  total: number,
+  onSelectIndex: (nextIndex: number) => void,
+): void {
+  if (total <= 1) return;
+  let nextIndex: number | null = null;
+  if (e.key === 'ArrowRight') nextIndex = (currentIndex + 1) % total;
+  else if (e.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + total) % total;
+  else if (e.key === 'Home') nextIndex = 0;
+  else if (e.key === 'End') nextIndex = total - 1;
+  if (nextIndex === null) return;
+
+  e.preventDefault();
+  onSelectIndex(nextIndex);
+  const tabs = e.currentTarget.closest('[role="tablist"]')?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+  tabs?.[nextIndex]?.focus({ preventScroll: false });
 }

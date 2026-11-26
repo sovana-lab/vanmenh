@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { SavedProfilesModal } from '../src/components/SavedProfilesModal';
 import { ApiClientError, fetchHealth } from '../src/lib/apiClient';
+import { handleRovingTabKeyDown } from '../src/lib/useDialogA11y';
 import { DEMO_PRESETS } from '../src/lib/urlState';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -185,5 +186,52 @@ describe('Cycle 3 Production Resilience & Feedback Suite', () => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });
     expect(document.activeElement).toBe(trigger);
+  });
+
+  it('supports WAI-ARIA APG roving keyboard navigation (ArrowRight/ArrowLeft/End/Home) across tablists', () => {
+    const labels = ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4'];
+    function TabHarness() {
+      const [activeIdx, setActiveIdx] = useState(0);
+      return (
+        <div role="tablist" aria-label="Thử nghiệm tháng">
+          {labels.map((label, idx) => (
+            <button
+              key={label}
+              type="button"
+              role="tab"
+              aria-selected={activeIdx === idx}
+              tabIndex={activeIdx === idx ? 0 : -1}
+              onClick={() => setActiveIdx(idx)}
+              onKeyDown={(e) => handleRovingTabKeyDown(e, idx, labels.length, setActiveIdx)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      );
+    }
+
+    render(<TabHarness />);
+    const tabs = screen.getAllByRole('tab');
+    tabs[0]!.focus();
+    fireEvent.keyDown(tabs[0]!, { key: 'ArrowRight' });
+    expect(tabs[1]!.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(tabs[1]);
+
+    fireEvent.keyDown(tabs[1]!, { key: 'End' });
+    expect(tabs[3]!.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(tabs[3]);
+
+    fireEvent.keyDown(tabs[3]!, { key: 'ArrowRight' });
+    expect(tabs[0]!.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(tabs[0]);
+
+    fireEvent.keyDown(tabs[0]!, { key: 'ArrowLeft' });
+    expect(tabs[3]!.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(tabs[3]);
+
+    fireEvent.keyDown(tabs[3]!, { key: 'Home' });
+    expect(tabs[0]!.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(tabs[0]);
   });
 });

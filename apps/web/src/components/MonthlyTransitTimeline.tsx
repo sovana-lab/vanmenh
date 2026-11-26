@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Calendar, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
+import { handleRovingTabKeyDown } from '../lib/useDialogA11y';
 import type { WebPalaceViewModel, WebZiweiSheetViewModel } from '../types/viewModels';
 
 export interface MonthlyTransitTimelineProps {
@@ -86,6 +87,21 @@ export function MonthlyTransitTimeline({ sheet, onSelectBranch }: MonthlyTransit
   );
 
   const [selectedMonth, setSelectedMonth] = useState<number>(() => sortedMonths[0]?.lunarMonth ?? 1);
+  const stripRef = useRef<HTMLDivElement | null>(null);
+  const hasInteractedRef = useRef(false);
+
+  // ponytail: keep active lunar month visible inside horizontal strip when stepping via < / > buttons
+  useEffect(() => {
+    if (!hasInteractedRef.current) return;
+    const activeBtn = stripRef.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]');
+    if (typeof activeBtn?.scrollIntoView === 'function') {
+      activeBtn.scrollIntoView({
+        behavior: shouldReduceMotion ? 'auto' : 'smooth',
+        inline: 'nearest',
+        block: 'nearest',
+      });
+    }
+  }, [selectedMonth, shouldReduceMotion]);
 
   if (sortedMonths.length === 0) {
     return null;
@@ -113,6 +129,7 @@ export function MonthlyTransitTimeline({ sheet, onSelectBranch }: MonthlyTransit
     const nextIdx = (activeIdx + delta + sortedMonths.length) % sortedMonths.length;
     const nextMonth = sortedMonths[nextIdx]?.lunarMonth;
     if (nextMonth !== undefined) {
+      hasInteractedRef.current = true;
       setSelectedMonth(nextMonth);
     }
   }
@@ -154,11 +171,12 @@ export function MonthlyTransitTimeline({ sheet, onSelectBranch }: MonthlyTransit
 
       {/* Horizontal 12-Month Strip */}
       <div
+        ref={stripRef}
         className="vm-timeline-strip"
         role="tablist"
         aria-label="Chọn tháng Âm lịch từ tháng 1 đến tháng 12"
       >
-        {sortedMonths.map((entry) => {
+        {sortedMonths.map((entry, idx) => {
           const isActive = entry.lunarMonth === activeEntry.lunarMonth;
           const hasYearSihua = sheet.luuNienSihua.some((sh) => sh.branchIndex === entry.branchIndex);
           return (
@@ -167,8 +185,21 @@ export function MonthlyTransitTimeline({ sheet, onSelectBranch }: MonthlyTransit
               type="button"
               role="tab"
               aria-selected={isActive}
+              tabIndex={isActive ? 0 : -1}
               className={`vm-timeline-month-btn ${isActive ? 'active' : ''}`}
-              onClick={() => setSelectedMonth(entry.lunarMonth)}
+              onClick={() => {
+                hasInteractedRef.current = true;
+                setSelectedMonth(entry.lunarMonth);
+              }}
+              onKeyDown={(e) =>
+                handleRovingTabKeyDown(e, idx, sortedMonths.length, (nextIdx) => {
+                  const nextMonth = sortedMonths[nextIdx]?.lunarMonth;
+                  if (nextMonth !== undefined) {
+                    hasInteractedRef.current = true;
+                    setSelectedMonth(nextMonth);
+                  }
+                })
+              }
             >
               {isActive && (
                 <m.span
