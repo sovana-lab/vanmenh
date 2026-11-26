@@ -617,12 +617,18 @@ export function BaziLiuyaoPanel({
               fontSize: '0.75rem',
               color: 'var(--ink-muted)',
               display: 'flex',
-              alignItems: 'center',
+              alignItems: 'flex-start',
               gap: '0.4rem',
-              flexWrap: 'wrap',
+              flexWrap: 'nowrap',
             }}
           >
-            <Clock size={14} strokeWidth={1.5} color="var(--vermilion-ink)" aria-hidden="true" />
+            <Clock
+              size={14}
+              strokeWidth={1.5}
+              color="var(--vermilion-ink)"
+              style={{ flexShrink: 0, marginTop: '2px' }}
+              aria-hidden="true"
+            />
             <span>
               <strong>Gieo quẻ hỏi việc theo thời khắc hiện tại</strong> (không dùng giờ sinh) —{' '}
               {liuyao.inquiryTimeLabelVi}

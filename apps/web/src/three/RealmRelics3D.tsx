@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { sacredAudio } from '../lib/sacredAudio';
 import { isSanctuarySuspended, wakeSanctuaryLoop } from '../lib/stageAnchor';
 import { SACRED_COLORS } from '../styles/tokens';
+import type { SacredTheme } from '../lib/theme';
 import type { SacredRealm } from '../lib/urlState';
 import type {
   FiveElementVi,
@@ -21,6 +22,7 @@ import {
 
 export interface RealmRelics3DProps {
   activeRealm: SacredRealm;
+  theme?: SacredTheme;
   coinCastTrigger: number;
   selectedBranch: number;
   onSelectBranch: (branchIndex: number) => void;
@@ -106,6 +108,7 @@ interface LampEntryData {
 interface KhaoGioLampsGroupProps {
   visible: boolean;
   isBlind: boolean;
+  theme?: SacredTheme;
   fontEpoch: number;
   rectification?: WebRectificationViewModel | null;
   onSelectBranch: (branchIndex: number) => void;
@@ -114,6 +117,7 @@ interface KhaoGioLampsGroupProps {
 function KhaoGioLampsContent({
   visible,
   isBlind,
+  theme = 'son-mai',
   fontEpoch,
   rectification,
   onSelectBranch,
@@ -234,6 +238,24 @@ function KhaoGioLampsContent({
       }),
     [lampData, isBlind, fontEpoch],
   );
+
+  useEffect(() => {
+    const isLight = theme === 'hoang-giay';
+    const nextBlending = isLight ? THREE.NormalBlending : THREE.AdditiveBlending;
+    for (const mat of sharedMats.flameMats) {
+      if (mat.blending !== nextBlending) {
+        mat.blending = nextBlending;
+        mat.needsUpdate = true;
+      }
+      (mat.uniforms.uCore!.value as THREE.Color).set(isLight ? '#FFE39E' : '#FFF4D4');
+      (mat.uniforms.uMid!.value as THREE.Color).set(
+        isLight ? '#D96A1B' : SACRED_COLORS.oilLampAmber,
+      );
+      (mat.uniforms.uTip!.value as THREE.Color).set(
+        isLight ? '#A8241C' : SACRED_COLORS.cinnabarSeal,
+      );
+    }
+  }, [sharedMats, theme]);
 
   useEffect(() => {
     return () => {
@@ -963,6 +985,7 @@ function LiuyaoSanctuaryGroup({
 
 export function RealmRelics3D({
   activeRealm,
+  theme = 'son-mai',
   coinCastTrigger,
   onSelectBranch,
   bazi,
@@ -986,6 +1009,7 @@ export function RealmRelics3D({
           <KhaoGioLampsContent
             visible={isKhaoGio}
             isBlind={isBlind}
+            theme={theme}
             fontEpoch={fontEpoch}
             rectification={rectification}
             onSelectBranch={onSelectBranch}

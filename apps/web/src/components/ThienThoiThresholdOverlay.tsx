@@ -1,4 +1,4 @@
-import { BookOpen, Compass, Dices, Sparkles } from 'lucide-react';
+import { BookOpen, ChevronDown, Compass, Dices, Sparkles } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
 import type { LiveThienThoiSnapshot } from '../lib/qualityGovernor';
 import { sacredAudio } from '../lib/sacredAudio';
@@ -65,7 +65,10 @@ export function ThienThoiThresholdOverlay({
           <p className="vm-almanac-guidance-desktop">{thienThoi.auspiciousGuidanceVi}</p>
 
           <details className="vm-almanac-disclosure">
-            <summary>Lời khuyên giờ {thienThoi.hourCanChiVi}</summary>
+            <summary>
+              <span>Lời khuyên giờ {thienThoi.hourCanChiVi}</span>
+              <ChevronDown size={14} strokeWidth={1.7} className="vm-almanac-chevron" aria-hidden="true" />
+            </summary>
             <p style={{ margin: '0.3rem 0 0', textAlign: 'center', lineHeight: 1.5 }}>
               {thienThoi.auspiciousGuidanceVi}
             </p>

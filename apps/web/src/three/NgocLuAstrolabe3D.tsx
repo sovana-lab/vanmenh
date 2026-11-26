@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { sacredAudio } from '../lib/sacredAudio';
 import { isSanctuarySuspended, wakeSanctuaryLoop } from '../lib/stageAnchor';
 import { SACRED_COLORS } from '../styles/tokens';
+import type { SacredTheme } from '../lib/theme';
 import type { SacredRealm } from '../lib/urlState';
 import {
   branchIndexToAngleRad,
@@ -15,6 +16,7 @@ import {
 
 export interface NgocLuAstrolabe3DProps {
   activeRealm: SacredRealm;
+  theme?: SacredTheme;
   isChartUnlocked: boolean;
   sealCharge: number;
   selectedBranch: number;
@@ -51,6 +53,7 @@ function shortestAngularDelta(from: number, to: number): number {
 
 export function NgocLuAstrolabe3D({
   activeRealm,
+  theme = 'son-mai',
   isChartUnlocked,
   sealCharge,
   selectedBranch,
@@ -172,6 +175,24 @@ export function NgocLuAstrolabe3D({
       sectorHighlightRim,
     };
   }, [ngocLuTexture, bronzeBump]);
+
+  useEffect(() => {
+    const isLight = theme === 'hoang-giay';
+    const nextBlending = isLight ? THREE.NormalBlending : THREE.AdditiveBlending;
+    const { sectorHighlightFill, sectorHighlightRim } = materials;
+    if (sectorHighlightFill.blending !== nextBlending) {
+      sectorHighlightFill.blending = nextBlending;
+      sectorHighlightFill.needsUpdate = true;
+    }
+    if (sectorHighlightRim.blending !== nextBlending) {
+      sectorHighlightRim.blending = nextBlending;
+      sectorHighlightRim.needsUpdate = true;
+    }
+    sectorHighlightFill.color.set(isLight ? '#9E2A22' : SACRED_COLORS.cinnabarSeal);
+    sectorHighlightFill.opacity = isLight ? 0.28 : 0.34;
+    sectorHighlightRim.color.set(isLight ? '#8C5D1A' : SACRED_COLORS.goldBright);
+    sectorHighlightRim.opacity = isLight ? 0.72 : 0.82;
+  }, [materials, theme]);
 
   useEffect(() => {
     return () => {

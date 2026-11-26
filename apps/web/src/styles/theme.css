@@ -2442,6 +2442,15 @@ html::-webkit-scrollbar-thumb:hover,
     gap: 0.6rem;
   }
 
+  /* ponytail: place Birth Form above the fold on mobile, keep Quick Presets right below it */
+  .vm-ritual-tray > .vm-grid-2col {
+    order: 1;
+  }
+
+  .vm-ritual-tray > .vm-preset-strip {
+    order: 2;
+  }
+
   .vm-card,
   .vm-exec-summary {
     padding: 0.95rem 1rem;
@@ -2486,8 +2495,21 @@ html::-webkit-scrollbar-thumb:hover,
     font-weight: 600;
     color: var(--astral-gold-ink);
     list-style: none;
-    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 36px;
     padding: 0.1rem 0;
+  }
+
+  .vm-almanac-chevron {
+    flex-shrink: 0;
+    transition: transform 0.18s ease;
+  }
+
+  .vm-almanac-disclosure[open] .vm-almanac-chevron {
+    transform: rotate(180deg);
   }
 
   .vm-almanac-disclosure summary::-webkit-details-marker {
@@ -2495,12 +2517,12 @@ html::-webkit-scrollbar-thumb:hover,
   }
 
   .vm-threshold-spacer {
-    min-height: clamp(190px, 34svh, 270px);
+    min-height: clamp(168px, 31svh, 250px);
   }
 
   .vm-threshold-cta-dock {
-    padding: 0.65rem 0.85rem 0.5rem;
-    gap: 0.36rem;
+    padding: 0.55rem 0.8rem 0.42rem;
+    gap: 0.3rem;
   }
 
   .vm-hero-title {
@@ -2598,12 +2620,17 @@ html::-webkit-scrollbar-thumb:hover,
 
   .vm-dock-action-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
   }
-}
 
-@media (max-width: 399px) {
-  .vm-dock-action-grid {
-    grid-template-columns: minmax(0, 1fr);
+  /* ponytail: keep 2-col dock compact down to 360px instead of stacking 3 tall full-width buttons */
+  .vm-dock-action-grid .vm-btn {
+    padding: 0.35rem 0.45rem;
+    gap: 0.3rem;
+    font-size: 0.8125rem;
+    line-height: 1.25;
+    white-space: normal;
+    text-align: center;
   }
 }
 

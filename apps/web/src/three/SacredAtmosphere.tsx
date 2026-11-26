@@ -414,9 +414,10 @@ export function CursorOilLampLight({
 
 export interface ShockwavePulseProps {
   pulseTrigger: number;
+  theme?: SacredTheme;
 }
 
-export function ShockwavePulse({ pulseTrigger }: ShockwavePulseProps) {
+export function ShockwavePulse({ pulseTrigger, theme = 'son-mai' }: ShockwavePulseProps) {
   const meshRef = useRef<THREE.Mesh>(null);
   const prevTriggerRef = useRef(pulseTrigger);
   const progressRef = useRef(1.2); // > 1 means inactive
@@ -464,6 +465,21 @@ export function ShockwavePulse({ pulseTrigger }: ShockwavePulseProps) {
       }),
     [],
   );
+
+  useEffect(() => {
+    const isLight = theme === 'hoang-giay';
+    const nextBlending = isLight ? THREE.NormalBlending : THREE.AdditiveBlending;
+    if (material.blending !== nextBlending) {
+      material.blending = nextBlending;
+      material.needsUpdate = true;
+    }
+    (material.uniforms.uGold!.value as THREE.Color).set(
+      isLight ? '#9A6D24' : SACRED_COLORS.goldBright,
+    );
+    (material.uniforms.uCinnabar!.value as THREE.Color).set(
+      isLight ? '#A8241C' : SACRED_COLORS.cinnabarSeal,
+    );
+  }, [material, theme]);
 
   useEffect(() => {
     return () => {
@@ -556,7 +572,7 @@ export function SacredAtmosphere({
           theme={theme}
         />
       )}
-      <ShockwavePulse pulseTrigger={pulseTrigger} />
+      <ShockwavePulse pulseTrigger={pulseTrigger} theme={theme} />
     </group>
   );
 }

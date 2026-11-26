@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { sacredAudio } from '../lib/sacredAudio';
 import { isSanctuarySuspended, wakeSanctuaryLoop } from '../lib/stageAnchor';
 import { SACRED_COLORS } from '../styles/tokens';
+import type { SacredTheme } from '../lib/theme';
 import type { SacredRealm } from '../lib/urlState';
 import type { WebPalaceViewModel, WebZiweiSheetViewModel } from '../types/viewModels';
 import {
@@ -15,6 +16,7 @@ import {
 
 export interface KimSachPalaceOrbit3DProps {
   activeRealm: SacredRealm;
+  theme?: SacredTheme;
   isChartUnlocked: boolean;
   selectedBranch: number;
   onSelectBranch: (branchIndex: number) => void;
@@ -307,9 +309,14 @@ function SingleKimSachTablet({
 interface TamPhuongSilkBeamsProps {
   orbitStateRef: MutableRefObject<OrbitCarouselState>;
   visible: boolean;
+  theme?: SacredTheme;
 }
 
-function TamPhuongSilkBeams({ orbitStateRef, visible }: TamPhuongSilkBeamsProps) {
+function TamPhuongSilkBeams({
+  orbitStateRef,
+  visible,
+  theme = 'son-mai',
+}: TamPhuongSilkBeamsProps) {
   const beamsGroupRef = useRef<THREE.Group>(null);
 
   const { tamHopGeoA, tamHopGeoB, xungChieuGeo } = useMemo(() => {
@@ -437,6 +444,32 @@ function TamPhuongSilkBeams({ orbitStateRef, visible }: TamPhuongSilkBeamsProps)
   }, [tamHopGeoA, tamHopGeoB, xungChieuGeo]);
 
   useEffect(() => {
+    // ponytail: switch AdditiveBlending -> NormalBlending on Hoàng Giấy so silk arcs stay crisp bronze/vermilion instead of clamping to white
+    const isLight = theme === 'hoang-giay';
+    const nextBlending = isLight ? THREE.NormalBlending : THREE.AdditiveBlending;
+    if (goldSilkMaterial.blending !== nextBlending) {
+      goldSilkMaterial.blending = nextBlending;
+      goldSilkMaterial.needsUpdate = true;
+    }
+    if (cinnabarSilkMaterial.blending !== nextBlending) {
+      cinnabarSilkMaterial.blending = nextBlending;
+      cinnabarSilkMaterial.needsUpdate = true;
+    }
+    (goldSilkMaterial.uniforms.uBaseColor!.value as THREE.Color).set(
+      isLight ? '#8C5D1A' : SACRED_COLORS.goldFoil,
+    );
+    (goldSilkMaterial.uniforms.uPulseColor!.value as THREE.Color).set(
+      isLight ? '#B88122' : SACRED_COLORS.goldBright,
+    );
+    (cinnabarSilkMaterial.uniforms.uBaseColor!.value as THREE.Color).set(
+      isLight ? '#9E2A22' : SACRED_COLORS.cinnabarSeal,
+    );
+    (cinnabarSilkMaterial.uniforms.uPulseColor!.value as THREE.Color).set(
+      isLight ? '#C9442E' : SACRED_COLORS.goldBright,
+    );
+  }, [goldSilkMaterial, cinnabarSilkMaterial, theme]);
+
+  useEffect(() => {
     return () => {
       goldSilkMaterial.dispose();
       cinnabarSilkMaterial.dispose();
@@ -485,6 +518,7 @@ function TamPhuongSilkBeams({ orbitStateRef, visible }: TamPhuongSilkBeamsProps)
 
 export function KimSachPalaceOrbit3D({
   activeRealm,
+  theme = 'son-mai',
   isChartUnlocked,
   selectedBranch,
   onSelectBranch,
@@ -686,6 +720,18 @@ export function KimSachPalaceOrbit3D({
   }, []);
 
   useEffect(() => {
+    const isLight = theme === 'hoang-giay';
+    const mat = sharedMaterials.spotlightHaloMaterial;
+    const nextBlending = isLight ? THREE.NormalBlending : THREE.AdditiveBlending;
+    if (mat.blending !== nextBlending) {
+      mat.blending = nextBlending;
+      mat.needsUpdate = true;
+    }
+    mat.color.set(isLight ? '#9A6D24' : SACRED_COLORS.goldBright);
+    mat.opacity = isLight ? 0.36 : 0.42;
+  }, [sharedMaterials, theme]);
+
+  useEffect(() => {
     return () => {
       sharedMaterials.edgeGoldMaterial.dispose();
       sharedMaterials.lockBronzeMaterial.dispose();
@@ -733,7 +779,7 @@ export function KimSachPalaceOrbit3D({
               onEndOrbitDrag={handleEndOrbitDrag}
             />
           ))}
-          <TamPhuongSilkBeams orbitStateRef={orbitStateRef} visible={showBeams} />
+          <TamPhuongSilkBeams orbitStateRef={orbitStateRef} visible={showBeams} theme={theme} />
         </>
       )}
     </group>

@@ -411,7 +411,7 @@ export function Step3Synthesis({
               display: 'flex',
               alignItems: 'center',
               flexWrap: 'wrap',
-              gap: '0.42rem',
+              gap: '0.34rem',
             }}
           >
             <button
@@ -419,7 +419,7 @@ export function Step3Synthesis({
               role="tab"
               aria-selected={effectiveChapterId === 'all'}
               className={`vm-btn vm-btn-sm ${effectiveChapterId === 'all' ? 'vm-btn-primary' : ''}`}
-              style={{ minHeight: '44px' }}
+              style={{ minHeight: '44px', padding: '0.36rem 0.62rem' }}
               onClick={() => handleSelectChapter('all')}
             >
               <span>Tất cả {effectiveSections.length} chương</span>
@@ -437,7 +437,7 @@ export function Step3Synthesis({
                   className={`vm-btn vm-btn-sm ${
                     isSelected ? 'vm-btn-primary' : isOrbitMatch ? 'vm-btn-ink' : ''
                   }`}
-                  style={{ minHeight: '44px' }}
+                  style={{ minHeight: '44px', padding: '0.36rem 0.62rem' }}
                   onClick={() => handleSelectChapter(sec.id)}
                 >
                   <span>{getShortChapterLabel(sec, idx)}</span>

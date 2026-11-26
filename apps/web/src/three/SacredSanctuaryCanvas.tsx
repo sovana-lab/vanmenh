@@ -153,10 +153,11 @@ interface RealmFramingSpec {
 const REALM_FRAMING: Record<SacredRealm, RealmFramingSpec> = {
   'thien-thoi': {
     radiusW: 2.85,
-    radiusH: 2.08,
+    // ponytail: +0.34 vertical headroom keeps tilted astrolabe disc at 0.0% overlap with bottom CTA dock
+    radiusH: 2.42,
     lookAt: [0, 0, 0],
     elevRad: 0.52,
-    fallbackDist: 7.8,
+    fallbackDist: 8.1,
   },
   'khao-gio': {
     radiusW: 3.35,
@@ -1163,6 +1164,7 @@ export function SacredSanctuaryCanvas({
 
             <NgocLuAstrolabe3D
               activeRealm={activeRealm}
+              theme={theme}
               isChartUnlocked={isChartUnlocked}
               sealCharge={sealCharge}
               selectedBranch={selectedBranch}
@@ -1175,6 +1177,7 @@ export function SacredSanctuaryCanvas({
             {sheet && (
               <KimSachPalaceOrbit3D
                 activeRealm={activeRealm}
+                theme={theme}
                 isChartUnlocked={isChartUnlocked}
                 selectedBranch={selectedBranch}
                 onSelectBranch={onSelectBranch}
@@ -1186,6 +1189,7 @@ export function SacredSanctuaryCanvas({
             {bazi && liuyao && (
               <RealmRelics3D
                 activeRealm={activeRealm}
+                theme={theme}
                 coinCastTrigger={coinCastTrigger}
                 selectedBranch={selectedBranch}
                 onSelectBranch={onSelectBranch}

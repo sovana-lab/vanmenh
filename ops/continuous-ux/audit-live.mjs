@@ -776,8 +776,9 @@ async function auditRateLimit(targetOrigin, failures) {
   let retryAfter = null;
   let attempts = 0;
 
-  for (let batch = 0; batch < 10 && !got429; batch += 1) {
-    const reqs = Array.from({ length: 10 }, () => {
+  // ponytail: send 35-request bursts so 60-req threshold is reached well inside local serve-e2e's 2.5s window
+  for (let batch = 0; batch < 4 && !got429; batch += 1) {
+    const reqs = Array.from({ length: 35 }, () => {
       attempts += 1;
       return fetch(`${targetOrigin}/api/chart/bundle`, {
         method: 'POST',
