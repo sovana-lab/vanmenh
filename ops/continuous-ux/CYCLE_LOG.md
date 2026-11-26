@@ -6,7 +6,7 @@ Tracks baseline and recurring 15-minute autonomous UX improvement cycles against
 
 ## Cycle 0 — Pre-M1 Baseline Audit
 - **Timestamp:** `2026-11-25T05:00:00Z`
-- **Target:** Pre-M1 `https://vanmenh-jade.vercel.app` (Baseline Discovery Survey)
+- **Target:** Pre-M1 `https://vanmenh-tuvi.vercel.app` (Baseline Discovery Survey)
 - **Status:** `BASELINE (PRE-M1)`
 - **Rubric Score:** **9.5 / 25 (Mobile)** · **12.0 / 25 (Desktop)**
   - Axis 1 (First-Screen Clarity & Value Prop): `1.5` (M) / `2.5` (D)
@@ -24,7 +24,7 @@ Tracks baseline and recurring 15-minute autonomous UX improvement cycles against
 
 ## Cycle 1 — Post-M1 Live Production Verification & Loop Activation
 - **Timestamp:** `2026-11-25T06:30:02.195Z` *(verified across 3 consecutive passing runs: `06:29:35.841Z`, `06:29:49.168Z`, `06:30:02.195Z`)*
-- **Target:** `https://vanmenh-jade.vercel.app` (Deployment `dpl_7YWgijiigJskBxvkg2SHdmbgexad`)
+- **Target:** `https://vanmenh-tuvi.vercel.app` (Deployment `dpl_7YWgijiigJskBxvkg2SHdmbgexad`)
 - **Command:** `pnpm run audit:live -- --json` (3 consecutive runs)
 - **Status:** `PASS` (All 8 Hard Gates green; `passed: true`, `failures: []` on 3/3 consecutive runs)
 - **Verified Live Measurements:**

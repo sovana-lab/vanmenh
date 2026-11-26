@@ -1,6 +1,6 @@
 # Vận Mệnh — Autonomous 15-Minute Continuous UX Improvement Workflow
 
-This protocol governs recurring 15-minute autonomous UX audit, refinement, verification, and production deployment cycles for `https://vanmenh-jade.vercel.app` (source in `e:\tuvi-master\vanmenh`).
+This protocol governs recurring 15-minute autonomous UX audit, refinement, verification, and production deployment cycles for `https://vanmenh-tuvi.vercel.app` (source in `e:\tuvi-master\vanmenh`).
 
 ---
 
@@ -43,8 +43,8 @@ Each scheduled trigger executes the following 10 steps sequentially from `e:\tuv
    - Acquire `os.tmpdir()/vanmenh-ux-loop-lock.json`.
    - Check `git status --porcelain`. Note that the M1+E2E+M2 baseline MUST be committed before starting the `*/15 * * * *` daemon cron; if unexpected dirty state blocks safe rollback, log `BLOCKED_DIRTY_TREE` in `CYCLE_LOG.md`, release lock, and stop.
 2. **Audit Current Live Production:**
-   - Run `pnpm run audit:live -- --url https://vanmenh-jade.vercel.app --json`.
-   - Run `npx impeccable detect https://vanmenh-jade.vercel.app` and `npx impeccable detect --viewport 375x812 https://vanmenh-jade.vercel.app`.
+   - Run `pnpm run audit:live -- --url https://vanmenh-tuvi.vercel.app --json`.
+   - Run `npx impeccable detect https://vanmenh-tuvi.vercel.app` and `npx impeccable detect --viewport 375x812 https://vanmenh-tuvi.vercel.app`.
    - If any live Hard Gate fails, prioritize fixing the regression immediately ahead of feature backlog items.
 3. **Select Top 1–2 Backlog Items:**
    - Read `ops/continuous-ux/BACKLOG.md` and pick the highest-priority `OPEN` item(s) (`P1` -> `P2` -> `P3`) scoped cleanly to finish within the 15-minute cycle budget.
@@ -69,8 +69,8 @@ Each scheduled trigger executes the following 10 steps sequentially from `e:\tuv
    - Commit verified changes on the active branch (and push when remote sync is configured).
    - Deploy from `e:\tuvi-master\vanmenh` via `npx vercel --prod --yes` and capture the deployment URL/ID.
 8. **Post-Deploy Live Production Verification:**
-   - Run `pnpm run audit:live -- --url https://vanmenh-jade.vercel.app --json` (must exit `0` with `"passed": true`).
-   - Run `npx impeccable detect https://vanmenh-jade.vercel.app` and `npx impeccable detect --viewport 375x812 https://vanmenh-jade.vercel.app` (both must exit `0`).
+   - Run `pnpm run audit:live -- --url https://vanmenh-tuvi.vercel.app --json` (must exit `0` with `"passed": true`).
+   - Run `npx impeccable detect https://vanmenh-tuvi.vercel.app` and `npx impeccable detect --viewport 375x812 https://vanmenh-tuvi.vercel.app` (both must exit `0`).
    - If post-deploy verification reveals an issue, immediately diagnose/rollback or redeploy a verified fix.
 9. **Update `CYCLE_LOG.md` & `BACKLOG.md`:**
    - Record exact pre/post measurements, updated 25-point Rubric score (`mobile` & `desktop`), deployment ID, changed files, and mark completed backlog items `DONE` while queueing any newly discovered UX caveats.

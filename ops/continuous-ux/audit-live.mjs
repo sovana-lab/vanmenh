@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '../..');
-const DEFAULT_URL = 'https://vanmenh-jade.vercel.app';
+const DEFAULT_URL = 'https://vanmenh-tuvi.vercel.app';
 const SERVE_E2E_SCRIPT = path.join(REPO_ROOT, 'apps', 'web', 'scripts', 'serve-e2e.mjs');
 const DIST_DIR = path.join(REPO_ROOT, 'apps', 'web', 'dist');
 const DIST_ASSETS_DIR = path.join(DIST_DIR, 'assets');

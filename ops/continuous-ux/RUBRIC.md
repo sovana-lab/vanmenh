@@ -1,6 +1,6 @@
 # Vận Mệnh — Continuous UX & Quality Audit Rubric
 
-**Purpose:** Evaluate the live Vận Mệnh production web application (`https://vanmenh-jade.vercel.app`) from the perspective of an everyday Vietnamese first-time visitor arriving on mobile (`375×812` Zalo, Messenger, Safari, Chrome) or desktop (`1440×900`), while enforcing the design constitution in `PRODUCT.md`, `DESIGN.md`, and `.agent/rules/anti-ai-slop-design.md`.
+**Purpose:** Evaluate the live Vận Mệnh production web application (`https://vanmenh-tuvi.vercel.app`) from the perspective of an everyday Vietnamese first-time visitor arriving on mobile (`375×812` Zalo, Messenger, Safari, Chrome) or desktop (`1440×900`), while enforcing the design constitution in `PRODUCT.md`, `DESIGN.md`, and `.agent/rules/anti-ai-slop-design.md`.
 
 ---
 

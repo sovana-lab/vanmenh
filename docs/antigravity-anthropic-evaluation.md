@@ -5,7 +5,7 @@
 - **Đối tượng phụ (chuyên sâu):** Người nghiên cứu *Tử Vi Nam Phái*, *Tử Vi Đẩu Số Toàn Thư*, *Bát Tự Tử Bình* và *Lục Hào* cần đối chiếu nguyên văn cổ thư, tỷ lệ thống kê thực nghiệm và tham số lịch pháp thiên văn.
 - **Tông giọng bắt buộc (`PRODUCT.md`):** *Calm, lucid, humane, scholarly* — bình tĩnh, sáng rõ, nhân văn, không hù dọa mê tín và **tuyệt đối không đưa thuật ngữ kỹ thuật máy tính hay học thuật nặng nề ra giao diện mặc định**.
 
-## 2. Hiện trạng Trước Cải tiến (Ghi nhận thực tế trên `vanmenh-jade.vercel.app`)
+## 2. Hiện trạng Trước Cải tiến (Ghi nhận thực tế trên `vanmenh-tuvi.vercel.app`)
 Trước đợt cải tiến này, người dùng mới mở trang lần đầu dễ gặp cảm giác *"hơi bối rối và choáng ngợp"* vì 4 nguyên nhân cấu trúc:
 1. **Phần đầu trang (`<header>`) trên mobile cao tới ~`340px`:** Chứa cùng lúc tên thương hiệu, phụ đề dài, huy hiệu `LỊCH PHÁP THIÊN VĂN DE440s`, thanh 3 bước dài chữ (`Tọa Độ & Giờ Thật`, `Bắt Mạch Định Bàn`, `Luận Giải & Xuất Bản`) và 4 nút công cụ (`Sổ Lưu`, `Chia sẻ URL`, `Kiểm chứng Học thuật & Cổ thư gốc`, `Xuất Ảnh Retina`).
 2. **Khung nhập ngày sinh bị đẩy xuống dưới màn hình đầu tiên (`y ≈ 1025px > 812px`):** Ba thẻ hồ sơ mẫu lịch sử cỡ lớn (`1968 Sài Gòn`, `1985 Tháng 2 Nhuận`, `1996 Hà Nội → TP.HCM`) xếp chồng dọc trên mobile trước cả khung nhập ngày sinh.
