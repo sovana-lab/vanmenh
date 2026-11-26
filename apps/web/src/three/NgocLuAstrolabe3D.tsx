@@ -85,49 +85,55 @@ export function NgocLuAstrolabe3D({
     [selectedBranch, maskBranches],
   );
 
-  // Shared museum-grade PBR materials
+  // Shared museum-grade PBR materials (reflective under procedural Sanctuary PMREM dome)
   const materials = useMemo(() => {
     const darkBronze = new THREE.MeshStandardMaterial({
-      color: '#2B2118',
-      metalness: 0.78,
-      roughness: 0.42,
+      color: '#4A3824',
+      emissive: '#171008',
+      emissiveIntensity: 0.18,
+      metalness: 0.82,
+      roughness: 0.34,
       bumpMap: bronzeBump,
-      bumpScale: 0.015,
+      bumpScale: 0.014,
     });
     const patinaBronze = new THREE.MeshStandardMaterial({
       color: SACRED_COLORS.bronzePatina,
-      metalness: 0.56,
-      roughness: 0.52,
+      emissive: '#10241E',
+      emissiveIntensity: 0.14,
+      metalness: 0.62,
+      roughness: 0.42,
       bumpMap: bronzeBump,
       bumpScale: 0.012,
     });
     const imperialGold = new THREE.MeshStandardMaterial({
       color: SACRED_COLORS.goldFoil,
-      emissive: '#3A2810',
-      emissiveIntensity: 0.18,
-      metalness: 0.88,
-      roughness: 0.24,
+      emissive: '#4A3312',
+      emissiveIntensity: 0.24,
+      metalness: 0.9,
+      roughness: 0.22,
     });
     const sealGold = new THREE.MeshStandardMaterial({
       color: SACRED_COLORS.goldBright,
       emissive: SACRED_COLORS.cinnabarSeal,
-      emissiveIntensity: 0.14,
-      metalness: 0.9,
-      roughness: 0.2,
+      emissiveIntensity: 0.2,
+      metalness: 0.92,
+      roughness: 0.18,
     });
     const cinnabarLacquer = new THREE.MeshStandardMaterial({
       color: SACRED_COLORS.cinnabarSeal,
       emissive: SACRED_COLORS.cinnabarDeep,
-      emissiveIntensity: 0.42,
-      metalness: 0.25,
-      roughness: 0.34,
+      emissiveIntensity: 0.48,
+      metalness: 0.28,
+      roughness: 0.3,
     });
     const sunDisc = new THREE.MeshStandardMaterial({
       map: ngocLuTexture,
       bumpMap: ngocLuTexture,
-      bumpScale: 0.025,
-      metalness: 0.72,
-      roughness: 0.33,
+      bumpScale: 0.024,
+      emissive: '#2B1D0C',
+      emissiveIntensity: 0.16,
+      metalness: 0.76,
+      roughness: 0.28,
     });
     return {
       darkBronze,
@@ -236,17 +242,38 @@ export function NgocLuAstrolabe3D({
     onSelectBranch(snappedBranch);
   };
 
-  useFrame(({ clock }, delta) => {
+  useFrame(({ clock, size }, delta) => {
     const dt = Math.min(delta, 0.05);
     const t = clock.getElapsedTime();
     const st = dragStateRef.current;
+    const isCompactMobile = size.width < 640;
 
-    // 1. Astrolabe scale & vertical stance per realm
+    // 1. Astrolabe scale & vertical stance per realm (framed cleanly above bottom ceremonial altar)
     if (rootRef.current) {
       const isSecondaryRealm = activeRealm === 'bat-tu' || activeRealm === 'gieo-que';
-      const targetScale = isSecondaryRealm ? 0.56 : activeRealm === 'khao-gio' ? 0.78 : 1.0;
+      const targetScale = isSecondaryRealm
+        ? isCompactMobile
+          ? 0.46
+          : 0.56
+        : activeRealm === 'khao-gio'
+          ? isCompactMobile
+            ? 0.64
+            : 0.76
+          : activeRealm === 'thien-thoi'
+            ? isCompactMobile
+              ? 0.64
+              : 0.74
+            : 0.96;
       const targetY =
-        activeRealm === 'gieo-que' ? -1.45 : activeRealm === 'bat-tu' ? -1.15 : -0.15;
+        activeRealm === 'gieo-que'
+          ? -1.45
+          : activeRealm === 'bat-tu'
+            ? -1.15
+            : activeRealm === 'thien-thoi'
+              ? isCompactMobile
+                ? 0.28
+                : 0.24
+              : -0.12;
 
       const nextScale = THREE.MathUtils.lerp(rootRef.current.scale.x, targetScale, dt * 4.5);
       rootRef.current.scale.setScalar(nextScale);
@@ -301,25 +328,26 @@ export function NgocLuAstrolabe3D({
       needleGroupRef.current.rotation.y += deltaRot * Math.min(1, dt * 6.5);
     }
 
-    // 5. Ấn Vàng "Sắc Mệnh Chi Bảo" floating & descending with sealCharge
+    // 5. Ấn Vàng "Sắc Mệnh Chi Bảo" — only materializes & descends dramatically on sealCharge
+    // so the 14-pointed Ngọc Lũ Sun Star on the bronze drum shines completely unobstructed at rest!
     if (sealGroupRef.current) {
-      const showSeal = !isChartUnlocked || activeRealm === 'thien-thoi' || sealCharge > 0.01;
-      const targetSealScale = showSeal ? 1.0 : 0.001;
-      const curScale = THREE.MathUtils.lerp(sealGroupRef.current.scale.x, targetSealScale, dt * 6);
+      const showSeal = sealCharge > 0.015;
+      const targetSealScale = showSeal ? 0.55 + sealCharge * 0.52 : 0.001;
+      const curScale = THREE.MathUtils.lerp(sealGroupRef.current.scale.x, targetSealScale, dt * 8);
       sealGroupRef.current.scale.setScalar(curScale);
       sealGroupRef.current.visible = curScale > 0.02;
 
-      const hoverBob = Math.sin(t * 1.85) * 0.055 * (1 - sealCharge);
-      const sealY = THREE.MathUtils.lerp(0.92 + hoverBob, 0.25, Math.pow(sealCharge, 1.35));
+      const sealY = THREE.MathUtils.lerp(1.12, 0.24, Math.pow(sealCharge, 1.35));
       sealGroupRef.current.position.y = sealY;
-      sealGroupRef.current.rotation.y = t * (0.32 + sealCharge * 2.6);
+      sealGroupRef.current.rotation.y = t * (0.45 + sealCharge * 2.6);
 
-      materials.sealGold.emissiveIntensity = 0.14 + sealCharge * 1.15;
-      materials.cinnabarLacquer.emissiveIntensity = 0.42 + sealCharge * 1.65;
+      materials.sealGold.emissiveIntensity = 0.22 + sealCharge * 1.25;
+      materials.cinnabarLacquer.emissiveIntensity = 0.48 + sealCharge * 1.65;
+      materials.sunDisc.emissiveIntensity = (isChartUnlocked ? 0.24 : 0.16) + sealCharge * 0.25;
     }
 
     if (sealLightRef.current) {
-      sealLightRef.current.intensity = 0.45 + sealCharge * 3.8;
+      sealLightRef.current.intensity = 0.55 + sealCharge * 3.9;
     }
   });
 
@@ -435,22 +463,22 @@ export function NgocLuAstrolabe3D({
         </mesh>
       </group>
 
-      {/* Tilted Armillary Meridian Rings ("Vòng Hỗn Thiên Nghi") */}
-      <group ref={outerArmillaryRef} position={[0, 0.12, 0]}>
+      {/* Outer Perimeter Armillary Meridian Rings ("Vòng Hỗn Thiên Xích Đạo & Hoàng Đạo") */}
+      <group ref={outerArmillaryRef} position={[0, 0.04, 0]}>
         <mesh rotation={[Math.PI / 2, 0, 0]} material={materials.imperialGold}>
-          <torusGeometry args={[1.82, 0.02, 16, 96]} />
+          <torusGeometry args={[2.56, 0.024, 18, 112]} />
         </mesh>
-        <mesh position={[1.82, 0, 0]} material={materials.patinaBronze}>
-          <octahedronGeometry args={[0.055, 0]} />
+        <mesh position={[2.56, 0, 0]} material={materials.imperialGold}>
+          <octahedronGeometry args={[0.068, 0]} />
         </mesh>
-        <mesh position={[-1.82, 0, 0]} material={materials.patinaBronze}>
-          <octahedronGeometry args={[0.055, 0]} />
+        <mesh position={[-2.56, 0, 0]} material={materials.imperialGold}>
+          <octahedronGeometry args={[0.068, 0]} />
         </mesh>
       </group>
 
-      <group ref={innerArmillaryRef} position={[0, 0.12, 0]}>
+      <group ref={innerArmillaryRef} position={[0, 0.04, 0]}>
         <mesh rotation={[Math.PI / 2, 0, 0]} material={materials.patinaBronze}>
-          <torusGeometry args={[1.56, 0.016, 14, 84]} />
+          <torusGeometry args={[2.41, 0.018, 16, 96]} />
         </mesh>
       </group>
 

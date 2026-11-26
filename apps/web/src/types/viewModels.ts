@@ -212,6 +212,127 @@ export interface WebStarViewModel {
   isForked?: boolean;
 }
 
+export interface WebSihuaPlacementViewModel {
+  transform: SihuaTransform;
+  starName: string;
+  branchIndex: number;
+  branchVi: string;
+  palaceName: string;
+}
+
+export interface WebTuHoaEntryViewModel {
+  transform: SihuaTransform;
+  starName: string;
+  kind: 'TU_HOA_BAN_CUNG' | 'HOA_XUAT_DOI_CUNG';
+  targetBranchIndex: number;
+  targetBranchVi: string;
+  targetPalaceName: string;
+}
+
+export interface WebIncomingPhiTinhViewModel {
+  fromBranchIndex: number;
+  fromBranchVi: string;
+  fromStemIndex: number;
+  fromStemVi: string;
+  fromPalaceName: string;
+  transform: SihuaTransform;
+  starName: string;
+  relation: 'NHAP_CUNG' | 'XUNG_CHIEU';
+}
+
+export interface WebDongHanEntryViewModel {
+  nominalAge: number;
+  year: number;
+  branchIndex: number;
+  branchVi: string;
+  palaceName: string;
+  stemIndex: number;
+  stemVi: string;
+}
+
+export interface WebDongHanViewModel {
+  hasDongHan: boolean;
+  startAge: number;
+  endAge: number;
+  entries: WebDongHanEntryViewModel[];
+  isTargetYearInDongHan: boolean;
+  activeEntry: WebDongHanEntryViewModel | null;
+}
+
+export interface WebDaiHanSihuaViewModel {
+  sourceKind: 'DAI_HAN' | 'DONG_HAN';
+  palaceBranchIndex: number;
+  palaceBranchVi: string;
+  palaceName: string;
+  stemIndex: number;
+  stemVi: string;
+  startAge: number;
+  endAge: number;
+  transforms: WebSihuaPlacementViewModel[];
+}
+
+export interface WebLuuNguyetSihuaViewModel {
+  lunarMonth: number;
+  stemIndex: number;
+  stemVi: string;
+  nguyetHanBranchIndex: number;
+  nguyetHanBranchVi: string;
+  nguyetHanPalaceName: string;
+  transforms: WebSihuaPlacementViewModel[];
+}
+
+export type WebPatternLevel =
+  | 'THUONG_CACH'
+  | 'CAT_CACH'
+  | 'TRUNG_CACH'
+  | 'PHA_CACH'
+  | 'CANH_BAO';
+
+export interface WebStructuredPatternViewModel {
+  id: string;
+  nameVi: string;
+  hanziOriginal: string;
+  baseLevel: Exclude<WebPatternLevel, 'PHA_CACH'>;
+  effectiveLevel: WebPatternLevel;
+  isBroken: boolean;
+  palaces: string[];
+  classicalSource: string;
+  conditions: {
+    required: string[];
+    bonus: string[];
+    breaking: string[];
+  };
+  descriptionVi: string;
+  adviceVi: string;
+}
+
+export interface WebDinhTapHitViewModel {
+  id: string;
+  no: number;
+  nameVi: string;
+  hanziOriginal: string;
+  classicalNote: string;
+  status: 'verified' | 'disputed';
+  unit: 'DAI_HAN' | 'LUU_NIEN';
+  polarity: 'CAT' | 'HUNG' | 'TRUNG';
+  startAge: number;
+  endAge: number;
+  startYear: number;
+  endYear: number;
+  palaceBranch: number;
+  palaceBranchVi: string;
+  palaceName: string;
+  detailVi: string;
+  adviceVi: string;
+}
+
+export interface WebDinhTapReportViewModel {
+  targetYear: number | null;
+  targetAge: number | null;
+  allHits: WebDinhTapHitViewModel[];
+  activeHits: WebDinhTapHitViewModel[];
+}
+
 export interface WebPalaceViewModel {
   branchIndex: number; // 0 = Tý .. 11 = Hợi
   branchVi: string;
@@ -233,6 +354,9 @@ export interface WebPalaceViewModel {
   tamKhongTypes: string[];
   tuLinhPresent: string[];
   luuDongTinh: string[];
+  selfTransforms?: WebTuHoaEntryViewModel[];
+  oppositeOutwardTransforms?: WebTuHoaEntryViewModel[];
+  incomingPhiTinh?: WebIncomingPhiTinhViewModel[];
 }
 
 export interface WebZiweiLuuNienSummary {
@@ -261,6 +385,19 @@ export interface WebZiweiSheetViewModel {
   luuNienSihua: ZiweiLuuNienSihuaIR[];
   nguyetHan: ZiweiNguyetHanEntryIR[];
   luuNienSummary?: WebZiweiLuuNienSummary;
+  laiNhanCung?: {
+    stemIndex: number;
+    stemVi: string;
+    primaryBranchIndex: number;
+    primaryBranchVi: string;
+    primaryPalaceName: string;
+    allMatchingBranches: number[];
+  };
+  dongHan?: WebDongHanViewModel;
+  daiHanSihua?: WebDaiHanSihuaViewModel | null;
+  luuNguyetSihua?: WebLuuNguyetSihuaViewModel[];
+  structuredPatterns?: WebStructuredPatternViewModel[];
+  dinhTapReport?: WebDinhTapReportViewModel;
 }
 
 export interface WebBaziPillarViewModel {
@@ -466,4 +603,78 @@ export interface WebFullBundle {
   rawCanonicalChartJson?: string;
   totalKbRulesLoaded: number;
   totalQuestionsLoaded: number;
+}
+
+export interface WebHopBanCrossPhiHoaFlight {
+  direction: 'A_TO_B' | 'B_TO_A';
+  fromPersonLabel: string;
+  toPersonLabel: string;
+  stemIndex: number;
+  stemVi: string;
+  transform: SihuaTransform;
+  starName: string;
+  targetBranchIndex: number;
+  targetBranchVi: string;
+  targetPalaceName: string;
+  impact: 'CAT' | 'TRUNG' | 'CANH_BAO';
+  noteVi: string;
+}
+
+export interface WebHopBanPillarScore {
+  id: string;
+  titleVi: string;
+  score: number;
+  maxScore: number;
+  verdictVi: string;
+  highlightsVi: string[];
+  cautionsVi: string[];
+}
+
+export interface WebHopBanModeEvaluation {
+  mode: 'HON_NHAN' | 'HOP_TAC';
+  modeLabelVi: string;
+  totalScore: number;
+  starRating: 1 | 2 | 3 | 4 | 5;
+  ratingLabelVi: string;
+  bondType: string;
+  bondTypeLabelVi: string;
+  headlineVi: string;
+  pillars: WebHopBanPillarScore[];
+  strengthsVi: string[];
+  frictionPointsVi: string[];
+  actionableAdviceVi: string[];
+  bestTimingHintVi: string;
+}
+
+export interface WebHopBanPersonSummary {
+  label: string;
+  gender: 'male' | 'female';
+  lunarYearCanChiVi: string;
+  cucNameVi: string;
+  napAmVi: string;
+  archetypeId: string;
+  archetypeLabelVi: string;
+  menhBranchVi: string;
+  menhMajorStars: string[];
+  phuTheMajorStars: string[];
+  phucDucMajorStars: string[];
+  quanLocMajorStars: string[];
+  taiBachMajorStars: string[];
+  dayMasterVi: string;
+  dayMasterElementVi: string;
+  dungThanElementVi: string;
+  hyThanElementVi: string;
+  activeDaiHanRange: string;
+  activeDaiHanPalaceName: string;
+}
+
+export interface WebHopBanReport {
+  schemaVersion: string;
+  silo: ActiveSiloMode;
+  targetYear: number;
+  personA: WebHopBanPersonSummary;
+  personB: WebHopBanPersonSummary;
+  crossPhiHoaFlights: WebHopBanCrossPhiHoaFlight[];
+  honNhan: WebHopBanModeEvaluation;
+  hopTac: WebHopBanModeEvaluation;
 }

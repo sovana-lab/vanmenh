@@ -10,6 +10,7 @@ import type {
   LunarYearLeapInfo,
   ResolvedLocationViewModel,
   WebFullBundle,
+  WebHopBanReport,
   WebRectificationViewModel,
 } from '../types/viewModels';
 import type { LiveThienThoiSnapshot } from './qualityGovernor';
@@ -226,6 +227,25 @@ export function stepRectification(
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ birthInput, answers }),
+    signal,
+  });
+}
+
+export interface HopBanRequest {
+  personA: BirthInputPayload;
+  personB: BirthInputPayload;
+  activeSilo?: ActiveSiloMode;
+  targetYear?: number;
+}
+
+export function fetchHopBan(
+  req: HopBanRequest,
+  signal?: AbortSignal,
+): Promise<WebHopBanReport> {
+  return requestJson('/api/hop-ban', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(req),
     signal,
   });
 }

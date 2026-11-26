@@ -24,7 +24,7 @@ export interface RealmRelics3DProps {
   onSelectBranch: (branchIndex: number) => void;
   bazi: WebBaziViewModel;
   liuyao: WebLiuyaoViewModel;
-  rectification: WebRectificationViewModel;
+  rectification?: WebRectificationViewModel | null;
 }
 
 // ============================================================================
@@ -352,14 +352,27 @@ function BaziSanctuaryGroup({ visible, bazi }: BaziSanctuaryGroupProps) {
     };
   }, [stoneMat, goldTrimMat, frontMaterials, orbMaterials]);
 
-  useFrame(({ clock }, delta) => {
+  useFrame(({ clock, size }, delta) => {
     const grp = groupRef.current;
     if (!grp) return;
     const dt = Math.min(delta, 0.05);
     const t = clock.getElapsedTime();
     clockSecRef.current = t;
 
-    const targetScale = visible ? 1.0 : 0.001;
+    let responsiveScale: number;
+    if (size.width < 640) {
+      responsiveScale = 0.52;
+    } else if (size.width <= 1080) {
+      responsiveScale = 0.78;
+    } else {
+      // Desktop split layout: fit all 4 Bát Tự steles (outer width ~6.54) + 5 orbs cleanly inside (0, panel.left)
+      const contentLeft = Math.max(0, (size.width - 1400) / 2) + 20;
+      const contentWidth = Math.min(size.width, 1400) - 40;
+      const panelLeft = contentLeft + (contentWidth - 24) * 0.42 + 24;
+      const openWorldWidth = 6.08 * (panelLeft / Math.max(1, size.height));
+      responsiveScale = THREE.MathUtils.clamp((0.8 * openWorldWidth) / 6.54, 0.36, 0.68);
+    }
+    const targetScale = visible ? responsiveScale : 0.001;
     const nextScale = THREE.MathUtils.lerp(grp.scale.x, targetScale, dt * 5.5);
     grp.scale.setScalar(nextScale);
     grp.visible = nextScale > 0.02;
@@ -500,7 +513,7 @@ interface CoinRigidBody {
   settled: boolean;
 }
 
-const DISH_SURFACE_Y = -0.52;
+const DISH_SURFACE_Y = -0.38;
 const DISH_CENTER_Z = 0.28;
 
 interface LiuyaoSanctuaryGroupProps {
@@ -672,13 +685,13 @@ function LiuyaoSanctuaryGroup({
     });
   }, [coinCastTrigger, liuyao.linesBottomToTop]);
 
-  useFrame(({ clock }, delta) => {
+  useFrame(({ clock, size }, delta) => {
     const grp = groupRef.current;
     if (!grp) return;
     const dt = Math.min(delta, 0.045);
     const t = clock.getElapsedTime();
 
-    const targetScale = visible ? 1.0 : 0.001;
+    const targetScale = visible ? (size.width <= 1080 ? 0.7 : 1.0) : 0.001;
     const nextScale = THREE.MathUtils.lerp(grp.scale.x, targetScale, dt * 5.5);
     grp.scale.setScalar(nextScale);
     grp.visible = nextScale > 0.02;
@@ -757,7 +770,7 @@ function LiuyaoSanctuaryGroup({
   return (
     <group ref={groupRef} scale={0.001} visible={false} name="liuyao-coins-and-hexagram-3d">
       {/* Đĩa Sơn Mài (Lacquered Ritual Dish centered above dock card) */}
-      <group position={[0, -0.58, DISH_CENTER_Z]}>
+      <group position={[0, -0.44, DISH_CENTER_Z]}>
         <mesh position={[0, 0, 0]} material={materials.lacquerRim}>
           <cylinderGeometry args={[1.56, 1.32, 0.14, 64]} />
         </mesh>
@@ -782,9 +795,9 @@ function LiuyaoSanctuaryGroup({
       ))}
 
       {/* 6 Hào Ánh Sáng (6 Luminous Yang/Yin Jade-Gold Bars bottom-to-top) */}
-      <group position={[0, 0.32, -0.72]}>
+      <group position={[0, 0.14, -0.68]}>
         {lines.map((line, idx) => {
-          const ly = idx * 0.34;
+          const ly = idx * 0.25;
           const barMat = line.isMoving
             ? materials.movingCinnabarGoldLine
             : materials.staticJadeGoldLine;

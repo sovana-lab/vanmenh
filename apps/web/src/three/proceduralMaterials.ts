@@ -511,14 +511,14 @@ export function createBranchRingTexture(
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    ctx.font = `700 34px "Newsreader", "Be Vietnam Pro", Georgia, serif`;
+    ctx.font = `700 34px "Chiron Sung HK Variable", "LXGW WenKai TC", Georgia, serif`;
     ctx.fillStyle = isSelected ? SACRED_COLORS.goldBright : SACRED_COLORS.inkIvory;
     ctx.shadowColor = isSelected ? 'rgba(212, 59, 33, 0.7)' : 'rgba(0, 0, 0, 0.85)';
     ctx.shadowBlur = isSelected ? 12 : 4;
     ctx.fillText(labelText, 0, -8);
 
     ctx.shadowBlur = 0;
-    ctx.font = `500 15px "JetBrains Mono", monospace`;
+    ctx.font = `500 15px "Chiron Sung HK Variable", Georgia, serif`;
     ctx.fillStyle = isSelected ? SACRED_COLORS.goldFoil : SACRED_COLORS.inkAsh;
     ctx.fillText(degText, 0, 24);
     ctx.restore();
@@ -588,7 +588,7 @@ export function createKimSachBackTexture(): THREE.Texture {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = 'rgba(216, 179, 101, 0.65)';
-  ctx.font = '600 20px "Newsreader", Georgia, serif';
+  ctx.font = '600 20px "Chiron Sung HK Variable", "LXGW WenKai TC", Georgia, serif';
   ctx.fillText('KIM SÁCH ĐẠI VIỆT', 0, 138);
   ctx.restore();
 
@@ -686,12 +686,12 @@ export function createKimSachPlaqueTexture(palace: WebPalaceViewModel): THREE.Te
 
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
-  ctx.font = '600 24px "Be Vietnam Pro", system-ui, sans-serif';
+  ctx.font = '600 24px "LXGW WenKai TC", "Chiron Sung HK Variable", Georgia, serif';
   ctx.fillStyle = SACRED_COLORS.inkSand;
   ctx.fillText(canChiText, 54, 82);
 
   ctx.textAlign = 'right';
-  ctx.font = '600 23px "JetBrains Mono", monospace';
+  ctx.font = '600 23px "Chiron Sung HK Variable", Georgia, serif';
   ctx.fillStyle = SACRED_COLORS.goldFoil;
   ctx.fillText(daiHanText, 458, 82);
 
@@ -712,7 +712,7 @@ export function createKimSachPlaqueTexture(palace: WebPalaceViewModel): THREE.Te
     396,
     46,
     28,
-    (px) => `700 ${px}px "Newsreader", "Be Vietnam Pro", Georgia, serif`,
+    (px) => `700 ${px}px "Chiron Sung HK Variable", "LXGW WenKai TC", Georgia, serif`,
   );
   ctx.fillStyle = SACRED_COLORS.goldBright;
   ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
@@ -738,7 +738,7 @@ export function createKimSachPlaqueTexture(palace: WebPalaceViewModel): THREE.Te
     ctx.fill();
     ctx.stroke();
 
-    ctx.font = '700 18px "Be Vietnam Pro", sans-serif';
+    ctx.font = '700 18px "LXGW WenKai TC", "Chiron Sung HK Variable", Georgia, serif';
     ctx.fillStyle = palace.isMenh ? '#FFF7EE' : SACRED_COLORS.goldBright;
     ctx.fillText(badgeLabel, 256, badgeY + 19);
   }
@@ -756,7 +756,7 @@ export function createKimSachPlaqueTexture(palace: WebPalaceViewModel): THREE.Te
         408,
         42,
         26,
-        (px) => `700 ${px}px "Newsreader", "Be Vietnam Pro", serif`,
+        (px) => `700 ${px}px "Chiron Sung HK Variable", "LXGW WenKai TC", Georgia, serif`,
       );
       ctx.fillStyle = SACRED_COLORS.inkIvory;
       ctx.fillText(label, 256, centerY + 14);
@@ -768,7 +768,7 @@ export function createKimSachPlaqueTexture(palace: WebPalaceViewModel): THREE.Te
         416,
         38,
         24,
-        (px) => `700 ${px}px "Newsreader", "Be Vietnam Pro", serif`,
+        (px) => `700 ${px}px "Chiron Sung HK Variable", "LXGW WenKai TC", Georgia, serif`,
       );
       ctx.fillStyle = SACRED_COLORS.inkIvory;
       ctx.fillText(combined, 256, centerY);
@@ -776,12 +776,12 @@ export function createKimSachPlaqueTexture(palace: WebPalaceViewModel): THREE.Te
       const subBrightness = topMajors
         .map((s) => `${s.elementVi}${s.brightness ? ` (${s.brightness})` : ''}`)
         .join('  ·  ');
-      ctx.font = '500 20px "Be Vietnam Pro", sans-serif';
+      ctx.font = '500 20px "LXGW WenKai TC", "Chiron Sung HK Variable", Georgia, serif';
       ctx.fillStyle = SACRED_COLORS.inkAsh;
       ctx.fillText(subBrightness, 256, centerY + 46);
     }
   } else {
-    ctx.font = 'italic 600 34px "Newsreader", Georgia, serif';
+    ctx.font = 'italic 600 34px "Chiron Sung HK Variable", "LXGW WenKai TC", Georgia, serif';
     ctx.fillStyle = SACRED_COLORS.inkSand;
     ctx.fillText('Vô Chính Diệu', 256, centerY - 6);
 
@@ -791,7 +791,7 @@ export function createKimSachPlaqueTexture(palace: WebPalaceViewModel): THREE.Te
         .map((s) => s.name)
         .join(' · ');
       const borrowedLabel = `Xung chiếu: ${borrowedNames}`;
-      fitText(ctx, borrowedLabel, 404, 23, 17, (px) => `500 ${px}px "Be Vietnam Pro", sans-serif`);
+      fitText(ctx, borrowedLabel, 404, 23, 17, (px) => `500 ${px}px "LXGW WenKai TC", "Chiron Sung HK Variable", Georgia, serif`);
       ctx.fillStyle = SACRED_COLORS.goldFoil;
       ctx.fillText(borrowedLabel, 256, centerY + 42);
     }
@@ -837,7 +837,7 @@ export function createKimSachPlaqueTexture(palace: WebPalaceViewModel): THREE.Te
       ctx.lineWidth = 1;
       ctx.strokeRect(x + 5, sealY + 5, sealSize - 10, sealSize - 10);
 
-      ctx.font = '700 17px "Be Vietnam Pro", sans-serif';
+      ctx.font = '700 17px "LXGW WenKai TC", "Chiron Sung HK Variable", Georgia, serif';
       ctx.fillStyle = isKy ? '#FFF2EC' : SACRED_COLORS.goldBright;
       ctx.fillText(shortText, x + sealSize / 2, sealY + sealSize / 2 + 1);
       ctx.restore();
@@ -847,7 +847,7 @@ export function createKimSachPlaqueTexture(palace: WebPalaceViewModel): THREE.Te
   // Secondary ring metadata (Tràng Sinh · Thái Tuế)
   const ringMeta = [palace.trangSinhLabel, palace.thaiTueLabel].filter(Boolean).join('  ·  ');
   if (ringMeta) {
-    ctx.font = '500 21px "Be Vietnam Pro", sans-serif';
+    ctx.font = '500 21px "LXGW WenKai TC", "Chiron Sung HK Variable", Georgia, serif';
     ctx.fillStyle = SACRED_COLORS.inkAsh;
     ctx.fillText(ringMeta, 256, 580);
   }
@@ -882,7 +882,7 @@ export function createKimSachPlaqueTexture(palace: WebPalaceViewModel): THREE.Te
       ctx.fill();
     }
 
-    ctx.font = '700 23px "JetBrains Mono", "Be Vietnam Pro", sans-serif';
+    ctx.font = '700 23px "Chiron Sung HK Variable", "LXGW WenKai TC", Georgia, serif';
     ctx.fillStyle = SACRED_COLORS.goldBright;
     ctx.fillText(lockLabel, 256, 668);
   } else {
@@ -975,7 +975,7 @@ export function createBaziMonolithTexture(
   const roleLabel = pillar.roleVi.toUpperCase().startsWith('TRỤ')
     ? pillar.roleVi.toUpperCase()
     : `TRỤ ${pillar.roleVi.toUpperCase()}`;
-  ctx.font = '700 30px "Be Vietnam Pro", sans-serif';
+  ctx.font = '700 30px "LXGW WenKai TC", "Chiron Sung HK Variable", Georgia, serif';
   ctx.fillStyle = SACRED_COLORS.goldFoil;
   ctx.fillText(roleLabel, 256, 104);
 
@@ -989,30 +989,30 @@ export function createBaziMonolithTexture(
   ctx.fill();
   ctx.stroke();
 
-  fitText(ctx, tenGodText, 316, 22, 16, (px) => `700 ${px}px "Be Vietnam Pro", sans-serif`);
+  fitText(ctx, tenGodText, 316, 22, 16, (px) => `700 ${px}px "LXGW WenKai TC", "Chiron Sung HK Variable", Georgia, serif`);
   ctx.fillStyle = isDayMaster ? '#FFF7EE' : SACRED_COLORS.inkIvory;
   ctx.fillText(tenGodText, 256, 171);
 
   // Monumental Gilded Can & Chi Inscription
   ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
   ctx.shadowBlur = 12;
-  ctx.font = '700 84px "Newsreader", Georgia, serif';
+  ctx.font = '700 84px "Chiron Sung HK Variable", "LXGW WenKai TC", Georgia, serif';
   ctx.fillStyle = SACRED_COLORS.goldBright;
   ctx.fillText(pillar.stemVi, 256, 326);
 
-  ctx.font = '500 24px "Be Vietnam Pro", sans-serif';
+  ctx.font = '500 24px "LXGW WenKai TC", "Chiron Sung HK Variable", Georgia, serif';
   ctx.fillStyle = SACRED_COLORS.inkAsh;
   ctx.shadowBlur = 0;
   ctx.fillText(`Thiên Can · ${pillar.stemElement}`, 256, 396);
 
   ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
   ctx.shadowBlur = 12;
-  ctx.font = '700 84px "Newsreader", Georgia, serif';
+  ctx.font = '700 84px "Chiron Sung HK Variable", "LXGW WenKai TC", Georgia, serif';
   ctx.fillStyle = SACRED_COLORS.inkIvory;
   ctx.fillText(pillar.branchVi, 256, 504);
 
   ctx.shadowBlur = 0;
-  ctx.font = '500 24px "Be Vietnam Pro", sans-serif';
+  ctx.font = '500 24px "LXGW WenKai TC", "Chiron Sung HK Variable", Georgia, serif';
   ctx.fillStyle = SACRED_COLORS.inkAsh;
   ctx.fillText(`Địa Chi · ${pillar.branchElement}`, 256, 574);
 
@@ -1031,13 +1031,13 @@ export function createBaziMonolithTexture(
     372,
     30,
     20,
-    (px) => `600 ${px}px "Newsreader", "Be Vietnam Pro", serif`,
+    (px) => `600 ${px}px "Chiron Sung HK Variable", "LXGW WenKai TC", Georgia, serif`,
   );
   ctx.fillStyle = SACRED_COLORS.goldBright;
   ctx.fillText(pillar.napAmVi, 256, 666);
 
   // Hidden Stems (Tàng Can)
-  ctx.font = '600 20px "JetBrains Mono", monospace';
+  ctx.font = '600 20px "Chiron Sung HK Variable", Georgia, serif';
   ctx.fillStyle = SACRED_COLORS.goldFoil;
   ctx.fillText('TÀNG CAN TRONG ĐỊA CHI', 256, 752);
 
@@ -1045,13 +1045,13 @@ export function createBaziMonolithTexture(
   hiddenSlice.forEach((hs, idx) => {
     const hy = 798 + idx * 42;
     const rowLabel = `${hs.stemVi} (${hs.elementVi}) · ${hs.tenGodVi}`;
-    fitText(ctx, rowLabel, 392, 22, 16, (px) => `500 ${px}px "Be Vietnam Pro", sans-serif`);
+    fitText(ctx, rowLabel, 392, 22, 16, (px) => `500 ${px}px "LXGW WenKai TC", "Chiron Sung HK Variable", Georgia, serif`);
     ctx.fillStyle = SACRED_COLORS.inkSand;
     ctx.fillText(rowLabel, 256, hy);
   });
 
   if (pillar.tuanKhongVi) {
-    ctx.font = '500 19px "JetBrains Mono", monospace';
+    ctx.font = '500 19px "Chiron Sung HK Variable", Georgia, serif';
     ctx.fillStyle = SACRED_COLORS.bronzePatina;
     ctx.fillText(`Tuần không: ${pillar.tuanKhongVi}`, 256, 942);
   }
@@ -1137,7 +1137,7 @@ export function createCanhHungCoinTexture(isObverse: boolean): THREE.Texture {
     // Obverse (Dương): CẢNH (top) - HƯNG (bottom) - THÔNG (right) - BẢO (left)
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '800 34px "Newsreader", Georgia, serif';
+    ctx.font = '800 34px "Chiron Sung HK Variable", "LXGW WenKai TC", Georgia, serif';
     ctx.fillStyle = SACRED_COLORS.goldBright;
     ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
     ctx.shadowBlur = 6;
@@ -1228,7 +1228,7 @@ export function createLampOrdinalTexture(
     218,
     36,
     22,
-    (px) => `700 ${px}px "Newsreader", "Be Vietnam Pro", Georgia, serif`,
+    (px) => `700 ${px}px "Chiron Sung HK Variable", "LXGW WenKai TC", Georgia, serif`,
   );
   ctx.fillStyle = isTop ? SACRED_COLORS.goldBright : SACRED_COLORS.inkIvory;
   ctx.fillText(label, 128, 66);

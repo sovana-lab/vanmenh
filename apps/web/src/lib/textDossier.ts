@@ -5,6 +5,23 @@ export interface TextDossierOptions {
   maskIdentity?: boolean;
 }
 
+export function formatRectificationStatusVi(
+  status: WebRectificationViewModel['status'],
+): string {
+  switch (status) {
+    case 'HOSPITAL_VERIFIED':
+      return 'Giờ sinh xác thực (độ tin cậy cao)';
+    case 'LOCKED':
+      return 'Đã hội tụ khung giờ sinh';
+    case 'INVARIANT_INTERSECTION':
+      return 'Tổng hợp điểm chung chắc chắn (chưa rõ giờ sinh)';
+    case 'IN_PROGRESS':
+      return 'Đang đối chiếu khảo giờ sinh';
+    default:
+      return 'Đang đối chiếu giờ sinh';
+  }
+}
+
 export function buildPlainTextDossier(
   profile: BirthProfileState,
   bundle: WebFullBundle,
@@ -94,7 +111,7 @@ export function buildPlainTextDossier(
     '',
     '1. THÔNG TIN HIỆU CHUẨN THỜI GIAN & ĐỊA LÝ',
     ...identityLines,
-    `- Trạng thái tìm giờ sinh: ${rectification.status} (mức độ phù hợp ${rectification.topProbabilityPct.toFixed(1)}%)`,
+    `- Trạng thái tìm giờ sinh: ${formatRectificationStatusVi(rectification.status)} (mức độ phù hợp ${rectification.topProbabilityPct.toFixed(1)}%)`,
     `- Hướng lập nghiệp: ${migNote}`,
     `- Năm Lưu Niên khảo sát: ${profile.targetYear}`,
     '',

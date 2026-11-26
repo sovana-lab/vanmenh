@@ -71,6 +71,13 @@ export interface ValidatedRectificationStepRequest {
   answers: readonly ValidatedRectificationAnswer[];
 }
 
+export interface ValidatedHopBanRequest {
+  personA: ValidatedBirthInput;
+  personB: ValidatedBirthInput;
+  activeSilo: ActiveSiloMode;
+  targetYear: number;
+}
+
 function badRequest(message: string): { ok: false; response: Response } {
   return {
     ok: false,
@@ -498,6 +505,42 @@ export function validateRectificationStepBody(
     data: {
       birthInput: birthCheck.data,
       answers: answersCheck.data,
+    },
+  };
+}
+
+export function validateHopBanBody(
+  body: Record<string, unknown>,
+): { ok: true; data: ValidatedHopBanRequest } | { ok: false; response: Response } {
+  if (!isPlainObject(body['personA']) || !isPlainObject(body['personB'])) {
+    return badRequest('Yêu cầu Hợp bàn cần đủ thông tin của cả personA và personB.');
+  }
+  const checkA = validateBirthInput(body['personA']);
+  if ('response' in checkA) return { ok: false, response: checkA.response };
+  const checkB = validateBirthInput(body['personB']);
+  if ('response' in checkB) return { ok: false, response: checkB.response };
+
+  const siloRaw = body['activeSilo'] ?? checkA.data.activeSilo ?? 'nam-phai';
+  if (siloRaw !== 'nam-phai' && siloRaw !== 'toan-thu') {
+    return badRequest('activeSilo phải là "nam-phai" hoặc "toan-thu".');
+  }
+
+  const targetYear = parseIntInRange(
+    body['targetYear'] ?? checkA.data.targetYear ?? utc7CurrentYear(),
+    1900,
+    2100,
+  );
+  if (targetYear === null) {
+    return badRequest('targetYear phải là số nguyên trong khoảng 1900..2100.');
+  }
+
+  return {
+    ok: true,
+    data: {
+      personA: checkA.data,
+      personB: checkB.data,
+      activeSilo: siloRaw,
+      targetYear,
     },
   };
 }

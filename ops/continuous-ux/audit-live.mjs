@@ -43,7 +43,7 @@ const FORBIDDEN_EMOJI_REGEX =
 const FORBIDDEN_PAYWALL_REGEX =
   /mua gói|nâng cấp pro|trả phí để mở|mở khóa vip|gói trả phí|mở khóa tính năng|paywall|subscription/gi;
 
-const REQUIRED_LOCAL_FONTS = ['Newsreader', 'Be Vietnam Pro', 'JetBrains Mono'];
+const REQUIRED_LOCAL_FONTS = ['Chiron Sung HK Variable', 'LXGW WenKai TC', 'Water Brush'];
 const MIN_TARGET_PX = 43.5;
 const MAX_INDEX_BUNDLE_BYTES = 280 * 1024;
 
@@ -1765,7 +1765,7 @@ async function auditViewport(browser, targetUrl, targetOrigin, viewportSpec, fai
     }
 
     // --- Audio Play/Mute Toggle Audit ---
-    const audioBtn = page.locator('button[aria-label="Âm thanh tĩnh thất"]').first();
+    const audioBtn = page.locator('button[aria-label*="Âm thanh tĩnh thất"]').first();
     const initialPressed = await audioBtn.getAttribute('aria-pressed');
     await audioBtn.click();
     await waitForSettledUI(page);

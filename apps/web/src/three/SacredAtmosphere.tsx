@@ -127,8 +127,8 @@ export function GoldDustField({
             vec4 mvPosition = modelViewMatrix * vec4(finalPos, 1.0);
             gl_Position = projectionMatrix * mvPosition;
 
-            float depthScale = 28.0 / max(1.25, -mvPosition.z);
-            gl_PointSize = clamp(aScale * uPixelRatio * depthScale * (1.0 + uSealCharge * 0.65), 1.5, 42.0);
+            float depthScale = 24.0 / max(1.35, -mvPosition.z);
+            gl_PointSize = clamp(aScale * uPixelRatio * depthScale * (1.0 + uSealCharge * 0.55), 1.2, 18.0);
 
             float twinkle = 0.58 + 0.42 * sin(uTime * (1.4 + speed) + phase * 3.0);
             float distFade = 1.0 - smoothstep(6.2, 10.2, length(finalPos));
@@ -185,12 +185,12 @@ export function GoldDustField({
     const isLight = theme === 'hoang-giay';
     chargeSmoothRef.current = THREE.MathUtils.lerp(chargeSmoothRef.current, sealCharge, dt * 8);
     const targetDim = isLight
-      ? (isReadingFocused ? 0.38 : 0.52)
-      : (isReadingFocused ? 0.58 : 1.0);
+      ? (isReadingFocused ? 0.1 : 0.16)
+      : (isReadingFocused ? 0.54 : 0.92);
     dimSmoothRef.current = THREE.MathUtils.lerp(dimSmoothRef.current, targetDim, dt * 4);
 
-    targetCoreColor.set(isLight ? '#B88624' : SACRED_COLORS.goldBright);
-    targetRimColor.set(isLight ? '#8A5E0C' : SACRED_COLORS.goldFoil);
+    targetCoreColor.set(isLight ? '#FFFDF7' : SACRED_COLORS.goldBright);
+    targetRimColor.set(isLight ? '#DFC178' : SACRED_COLORS.goldFoil);
     (material.uniforms.uColorCore!.value as THREE.Color).lerp(targetCoreColor, dt * 5);
     (material.uniforms.uColorRim!.value as THREE.Color).lerp(targetRimColor, dt * 5);
 

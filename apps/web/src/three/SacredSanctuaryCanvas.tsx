@@ -25,45 +25,99 @@ import { ROMAN_TWELVE } from './proceduralMaterials';
 import { RealmRelics3D } from './RealmRelics3D';
 import { SacredAtmosphere } from './SacredAtmosphere';
 
+/**
+ * Procedural 100%-offline Sanctuary Metallic Environment Dome (PMREMGenerator).
+ * Solves PBR black-metal syndrome by giving bronze, gold foil, Kim Sách & coins
+ * warm oil-lamp specular reflections without fetching any external .hdr file.
+ */
+function createSanctuaryEnvironmentTexture(gl: THREE.WebGLRenderer): THREE.Texture | null {
+  try {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    pmrem.compileEquirectangularShader();
+
+    const envScene = new THREE.Scene();
+    envScene.background = new THREE.Color('#1A130D');
+
+    const domeGeo = new THREE.SphereGeometry(14, 24, 16);
+    const domeMat = new THREE.MeshBasicMaterial({
+      color: '#2B1F14',
+      side: THREE.BackSide,
+    });
+    envScene.add(new THREE.Mesh(domeGeo, domeMat));
+
+    const panelGeo = new THREE.PlaneGeometry(9, 9);
+    const addLightPanel = (
+      pos: [number, number, number],
+      look: [number, number, number],
+      hex: string,
+    ) => {
+      const mat = new THREE.MeshBasicMaterial({ color: hex, side: THREE.DoubleSide });
+      const mesh = new THREE.Mesh(panelGeo, mat);
+      mesh.position.set(pos[0], pos[1], pos[2]);
+      mesh.lookAt(look[0], look[1], look[2]);
+      envScene.add(mesh);
+      return mat;
+    };
+
+    const mats = [
+      domeMat,
+      addLightPanel([0, 11, 2], [0, 0, 0], '#FFF0C4'),
+      addLightPanel([8, 6, 7], [0, 0, 0], '#FFD28A'),
+      addLightPanel([-8, 5, 6], [0, 0, 0], '#F0B865'),
+      addLightPanel([0, 4, -9], [0, 0, 0], '#8CA8BD'),
+      addLightPanel([0, -9, 0], [0, 0, 0], '#5E4426'),
+    ];
+
+    const rt = pmrem.fromScene(envScene, 0.045);
+    domeGeo.dispose();
+    panelGeo.dispose();
+    mats.forEach((m) => m.dispose());
+    pmrem.dispose();
+    return rt.texture;
+  } catch {
+    return null;
+  }
+}
+
 const SANCTUARY_SCENE_THEME = {
   'son-mai': {
     containerGrad: `linear-gradient(180deg, ${SACRED_COLORS.bgAbyss} 0%, ${SACRED_COLORS.sanctuaryGradBottom} 100%)`,
     bgHex: SACRED_COLORS.bgAbyss,
     fogHex: SACRED_COLORS.bgAbyss,
-    fogDensity: 0.052,
+    fogDensity: 0.044,
     ambientColor: SACRED_COLORS.ambientWarmLight,
-    ambientBase: 0.56,
-    ambientDim: 0.52,
+    ambientBase: 0.72,
+    ambientDim: 0.62,
     keyColor: SACRED_COLORS.oilLampAmber,
-    keyBase: 5.2,
-    keyDim: 4.8,
+    keyBase: 5.8,
+    keyDim: 5.1,
     fillColor: SACRED_COLORS.goldFoil,
-    fillBase: 3.0,
+    fillBase: 3.6,
     fillDim: 3.4,
     rimColor: SACRED_COLORS.moonlitRimLight,
-    rimIntensity: 0.88,
-    exposureBase: 1.12,
-    exposureDim: 1.04,
+    rimIntensity: 1.08,
+    exposureBase: 1.22,
+    exposureDim: 1.1,
     exposureCharge: 0.28,
   },
   'hoang-giay': {
-    containerGrad: 'linear-gradient(180deg, #F4EAD5 0%, #DFD2B8 100%)',
-    bgHex: '#EAE0CA',
-    fogHex: '#EAE0CA',
-    fogDensity: 0.028,
-    ambientColor: '#FFF6E5',
-    ambientBase: 0.94,
-    ambientDim: 0.88,
-    keyColor: '#FFE3B3',
-    keyBase: 3.8,
-    keyDim: 3.5,
-    fillColor: '#F2D28B',
-    fillBase: 2.6,
-    fillDim: 2.4,
-    rimColor: '#DCE6F2',
-    rimIntensity: 1.15,
-    exposureBase: 1.02,
-    exposureDim: 0.96,
+    containerGrad: 'linear-gradient(180deg, #F7EFE0 0%, #E6D9BF 100%)',
+    bgHex: '#EDE3CE',
+    fogHex: '#EDE3CE',
+    fogDensity: 0.022,
+    ambientColor: '#FFF9ED',
+    ambientBase: 1.08,
+    ambientDim: 0.96,
+    keyColor: '#FFE5B8',
+    keyBase: 4.2,
+    keyDim: 3.8,
+    fillColor: '#F5D896',
+    fillBase: 2.9,
+    fillDim: 2.6,
+    rimColor: '#E2EBF5',
+    rimIntensity: 1.25,
+    exposureBase: 1.12,
+    exposureDim: 1.04,
     exposureCharge: 0.22,
   },
 } as const;
@@ -171,11 +225,22 @@ export function Fallback2DSanctuaryPlate({
       <svg
         viewBox="0 0 620 620"
         style={{
-          width: 'min(76vmin, 560px)',
-          height: 'min(76vmin, 560px)',
+          width:
+            activeRealm === 'thien-thoi' && !isReadingFocused
+              ? 'min(68vmin, 500px)'
+              : 'min(76vmin, 560px)',
+          height:
+            activeRealm === 'thien-thoi' && !isReadingFocused
+              ? 'min(68vmin, 500px)'
+              : 'min(76vmin, 560px)',
           maxWidth: '92%',
+          transform:
+            activeRealm === 'thien-thoi' && !isReadingFocused
+              ? 'translateY(-7%)'
+              : undefined,
+          opacity: isLight ? 0.88 : 1,
           filter: isLight
-            ? 'drop-shadow(0 14px 34px rgba(48, 36, 20, 0.24))'
+            ? 'drop-shadow(0 12px 28px rgba(48, 36, 20, 0.18))'
             : 'drop-shadow(0 18px 48px rgba(0, 0, 0, 0.78))',
         }}
       >
@@ -279,7 +344,7 @@ export function Fallback2DSanctuaryPlate({
                 fill={isSel ? SACRED_COLORS.goldBright : SACRED_COLORS.inkSand}
                 fontSize={maskBranches ? '14' : '15'}
                 fontWeight={isSel ? '700' : '600'}
-                fontFamily='"Newsreader", "Be Vietnam Pro", Georgia, serif'
+                fontFamily='"Chiron Sung HK Variable", "LXGW WenKai TC", Georgia, serif'
               >
                 {label}
               </text>
@@ -309,6 +374,19 @@ export function Fallback2DSanctuaryPlate({
           <circle cx="0" cy="0" r="12" fill="url(#vm-ngoclu-sun-gold)" />
         </g>
       </svg>
+      {isLight && activeRealm === 'thien-thoi' && !isReadingFocused && (
+        <div
+          style={{
+            position: 'absolute',
+            insetInline: 0,
+            bottom: 0,
+            height: '46%',
+            background:
+              'linear-gradient(180deg, rgba(246, 238, 219, 0) 0%, rgba(244, 235, 216, 0.78) 48%, rgba(235, 224, 201, 0.94) 100%)',
+            pointerEvents: 'none',
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -345,30 +423,63 @@ function SanctuaryCameraRig({
 
   useFrame(({ camera, gl, scene, pointer, size }, delta) => {
     const dt = Math.min(delta, 0.05);
-    const isDesktop = size.width >= 960;
+    const isDesktop = size.width > 1080;
+    const isStackedLayout = size.width <= 1080;
+    const isCompactMobile = size.width < 640;
     const palette = SANCTUARY_SCENE_THEME[theme];
 
-    // Frame camera per active realm
+    // Frame camera per active realm (elevates astrolabe cleanly above bottom ceremonial altar)
     switch (activeRealm) {
       case 'thien-thoi':
-        desiredCamPos.set(0, isChartUnlocked ? 3.2 : 2.95, isChartUnlocked ? 6.8 : 6.1);
-        desiredLookAt.set(0, 0.22, 0);
+        if (isCompactMobile) {
+          desiredCamPos.set(0, 5.15, 9.85);
+          desiredLookAt.set(0, -0.42, 0.1);
+        } else {
+          desiredCamPos.set(0, isChartUnlocked ? 4.05 : 3.98, isChartUnlocked ? 7.25 : 6.95);
+          desiredLookAt.set(0, -0.84, 0.14);
+        }
         break;
       case 'tu-vi':
-        desiredCamPos.set(0, 3.05, 7.25);
-        desiredLookAt.set(0, 0.35, 0);
+        desiredCamPos.set(0, 3.15, 7.2);
+        desiredLookAt.set(0, 0.28, 0);
         break;
       case 'khao-gio':
-        desiredCamPos.set(0, 2.75, 6.45);
-        desiredLookAt.set(0, -0.65, 0.15);
+        desiredCamPos.set(0, 2.85, 6.45);
+        desiredLookAt.set(0, -0.62, 0.15);
         break;
       case 'bat-tu':
-        desiredCamPos.set(0, 1.65, 6.35);
-        desiredLookAt.set(0, 0.38, -0.35);
+        if (isStackedLayout) {
+          desiredCamPos.set(0, 2.15, 9.6);
+          desiredLookAt.set(0, -1.35, -0.35);
+        } else {
+          // Center Bát Tự 4-stele group inside the open left stage (0, panel.left) across all desktop widths (1081px+)
+          const aspect = size.width / Math.max(1, size.height);
+          const contentLeft = Math.max(0, (size.width - 1400) / 2) + 20;
+          const contentWidth = Math.min(size.width, 1400) - 40;
+          const panelLeft = contentLeft + (contentWidth - 24) * 0.42 + 24;
+          const targetNdcX = isReadingFocused ? panelLeft / Math.max(1, size.width) - 1 : 0;
+          const halfWidthAtTarget = 7.95 * 0.383864 * aspect;
+          const baseShiftX = -targetNdcX * halfWidthAtTarget;
+          desiredCamPos.set(
+            baseShiftX - (isReadingFocused ? 1.75 : 0),
+            1.55,
+            isReadingFocused ? 6.75 : 7.6,
+          );
+          desiredLookAt.set(
+            baseShiftX - (isReadingFocused ? 1.95 : 0),
+            isReadingFocused ? 0.35 : 0.17,
+            -0.35,
+          );
+        }
         break;
       case 'gieo-que':
-        desiredCamPos.set(0, 2.15, 5.75);
-        desiredLookAt.set(0, 0.18, -0.05);
+        if (isStackedLayout) {
+          desiredCamPos.set(0, 3.15, 11.65);
+          desiredLookAt.set(0, -1.7, 0.0);
+        } else {
+          desiredCamPos.set(0, 2.35, 6.15);
+          desiredLookAt.set(0, -0.15, -0.05);
+        }
         break;
     }
 
@@ -570,9 +681,13 @@ export function SacredSanctuaryCanvas({
           camera={{ fov: 42, near: 0.1, far: 48, position: [0, 3.1, 6.6] }}
           onCreated={({ gl, scene }) => {
             gl.toneMapping = THREE.ACESFilmicToneMapping;
-            gl.toneMappingExposure = 1.06;
+            gl.toneMappingExposure = 1.18;
             scene.background = new THREE.Color(scenePalette.bgHex);
             scene.fog = new THREE.FogExp2(scenePalette.fogHex, scenePalette.fogDensity);
+            const envTex = createSanctuaryEnvironmentTexture(gl);
+            if (envTex) {
+              scene.environment = envTex;
+            }
 
             const dom = gl.domElement;
             const handleLost = (ev: Event) => {
@@ -620,7 +735,7 @@ export function SacredSanctuaryCanvas({
             />
           )}
 
-          {bazi && liuyao && rectification && (
+          {bazi && liuyao && (
             <RealmRelics3D
               activeRealm={activeRealm}
               coinCastTrigger={coinCastTrigger}

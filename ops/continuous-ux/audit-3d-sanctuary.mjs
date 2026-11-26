@@ -489,9 +489,14 @@ async function checkDockFraming(page, sceneName, failures) {
         `[${sceneName}] Stacked dock card overlaps reading panel (${metrics.dockCard.bottom} > ${metrics.panel.top})`,
       );
     }
-    if (metrics.deadSpacePx > 140) {
+    if (metrics.deadSpacePx > 280) {
       failures.push(
         `[${sceneName}] Stacked anchor has excessive dead space (${metrics.deadSpacePx}px)`,
+      );
+    }
+    if (metrics.deadSpacePx < 150) {
+      failures.push(
+        `[${sceneName}] Stacked 3D viewing window too cramped (${metrics.deadSpacePx}px < 150px)`,
       );
     }
   } else {
@@ -508,6 +513,86 @@ async function checkDockFraming(page, sceneName, failures) {
   }
 
   return metrics;
+}
+
+async function checkDesktopBatTuSteleFraming(page, screenshotBuf, dockFraming, sceneName, failures) {
+  const layout = await page.evaluate(() => {
+    const hdr = document.querySelector('header.vm-header')?.getBoundingClientRect();
+    return {
+      innerWidth: window.innerWidth,
+      innerHeight: window.innerHeight,
+      headerBottom: hdr ? Math.round(hdr.bottom) : 66,
+    };
+  });
+
+  const panelLeft = dockFraming?.panel?.left;
+  const dockTop = dockFraming?.dockCard?.top;
+  if (!panelLeft || !dockTop || !screenshotBuf) {
+    failures.push(`[${sceneName}] Missing layout bounds for desktop Bát Tự check`);
+    return null;
+  }
+
+  const y0 = Math.max(0, (layout.headerBottom + 10) / layout.innerHeight);
+  const y1 = Math.min(1, (dockTop - 16) / layout.innerHeight);
+  const leftEdgeStats = computePngLumaStats(screenshotBuf, {
+    x0: 0,
+    y0,
+    x1: Math.min(1, 12 / layout.innerWidth),
+    y1,
+  });
+  const rightMarginStats = computePngLumaStats(screenshotBuf, {
+    x0: Math.max(0, (panelLeft - 14) / layout.innerWidth),
+    y0,
+    x1: Math.max(0, (panelLeft - 2) / layout.innerWidth),
+    y1,
+  });
+
+  const innerX0 = 16 / layout.innerWidth;
+  const innerX1 = Math.max(innerX0 + 0.05, (panelLeft - 16) / layout.innerWidth);
+  const stageStats = computePngLumaStats(screenshotBuf, {
+    x0: innerX0,
+    y0,
+    x1: innerX1,
+    y1,
+  });
+
+  const quarters = [0, 1, 2, 3].map((q) => {
+    const qx0 = innerX0 + ((innerX1 - innerX0) * q) / 4;
+    const qx1 = innerX0 + ((innerX1 - innerX0) * (q + 1)) / 4;
+    return computePngLumaStats(screenshotBuf, { x0: qx0, y0, x1: qx1, y1 });
+  });
+
+  if (leftEdgeStats && leftEdgeStats.brightGoldHighlightPixels > 6) {
+    failures.push(
+      `[${sceneName}] Stele 1 clipped at left viewport edge (${JSON.stringify(leftEdgeStats)})`,
+    );
+  }
+  if (rightMarginStats && rightMarginStats.brightGoldHighlightPixels > 6) {
+    failures.push(
+      `[${sceneName}] Stele 4 / orb occluded against reading panel left=${panelLeft}px (${JSON.stringify(rightMarginStats)})`,
+    );
+  }
+  if (stageStats && (stageStats.stdDevLuma < 4 || stageStats.brightGoldHighlightPixels < 80)) {
+    failures.push(
+      `[${sceneName}] 4 Bát Tự steles not clearly visible in open left stage [0, ${panelLeft}px]: ${JSON.stringify(stageStats)}`,
+    );
+  }
+  quarters.forEach((qs, idx) => {
+    if (qs && qs.brightGoldHighlightPixels < 12) {
+      failures.push(
+        `[${sceneName}] Stele quarter ${idx + 1}/4 missing inside open stage [16, ${panelLeft - 16}px]: ${JSON.stringify(qs)}`,
+      );
+    }
+  });
+
+  return {
+    panelLeft,
+    dockTop,
+    leftEdgeStats,
+    rightMarginStats,
+    stageStats,
+    quarters,
+  };
 }
 
 async function switchThemeMode(page, targetTheme) {
@@ -659,27 +744,42 @@ async function main() {
     await page.screenshot({ path: p1 });
     report.scenes.thienThoiDesktop = { webgl: gl1, thresholdOverlap, screenshot: p1 };
 
-    // Audio Play/Mute check on Scene 1
-    const audioBtn = page.locator('button[aria-label="Âm thanh tĩnh thất"]').first();
+    // Audio Play/Mute check on Scene 1 (supports default-on sanctuary music)
+    const audioBtn = page.locator('button[aria-label*="Âm thanh tĩnh thất"]').first();
     const audioInitial = await audioBtn.getAttribute('aria-pressed');
+    const expectFirst = audioInitial === 'true' ? 'false' : 'true';
+    const expectFirstStorage = expectFirst === 'true' ? '1' : '0';
+    const expectSecond = expectFirst === 'true' ? 'false' : 'true';
+    const expectSecondStorage = expectSecond === 'true' ? '1' : '0';
     await audioBtn.click();
     await page.waitForTimeout(350);
-    const audioOn = await audioBtn.getAttribute('aria-pressed');
-    const audioStorageOn = await page.evaluate(() =>
+    const audioFirst = await audioBtn.getAttribute('aria-pressed');
+    const audioStorageFirst = await page.evaluate(() =>
       window.localStorage.getItem('vanmenh.sacredAudioEnabled.v1'),
     );
     await audioBtn.click();
     await page.waitForTimeout(250);
-    const audioOff = await audioBtn.getAttribute('aria-pressed');
-    const audioStorageOff = await page.evaluate(() =>
+    const audioSecond = await audioBtn.getAttribute('aria-pressed');
+    const audioStorageSecond = await page.evaluate(() =>
       window.localStorage.getItem('vanmenh.sacredAudioEnabled.v1'),
     );
-    if (audioInitial !== 'false' || audioOn !== 'true' || audioStorageOn !== '1' || audioOff !== 'false' || audioStorageOff !== '0') {
+    if (
+      audioFirst !== expectFirst ||
+      audioStorageFirst !== expectFirstStorage ||
+      audioSecond !== expectSecond ||
+      audioStorageSecond !== expectSecondStorage
+    ) {
       failures.push(
-        `[audio] Play/Mute toggle failed: pressed(${audioInitial}->${audioOn}->${audioOff}), storage(${audioStorageOn}->${audioStorageOff})`,
+        `[audio] Play/Mute toggle failed: pressed(${audioInitial}->${audioFirst}->${audioSecond}), storage(${audioStorageFirst}->${audioStorageSecond})`,
       );
     }
-    report.interactions.audioToggle = { audioInitial, audioOn, audioStorageOn, audioOff, audioStorageOff };
+    report.interactions.audioToggle = {
+      audioInitial,
+      audioFirst,
+      audioStorageFirst,
+      audioSecond,
+      audioStorageSecond,
+    };
 
     // Scene 2: Frosted Lacquer Calibration Tray
     await page.locator('#vm-open-calibration-btn').click();
@@ -845,8 +945,19 @@ async function main() {
     await checkSpatialFraming(page, '06-bat-tu-steles-desktop', failures);
     const batTuDockFraming = await checkDockFraming(page, '06-bat-tu-steles-desktop', failures);
     const p6 = path.join(opts.outDir, '06-bat-tu-steles-desktop.png');
-    await page.screenshot({ path: p6 });
-    report.scenes.batTuDesktop = { dockFraming: batTuDockFraming, screenshot: p6 };
+    const p6Buf = await page.screenshot({ path: p6 });
+    const batTuSteleFraming = await checkDesktopBatTuSteleFraming(
+      page,
+      p6Buf,
+      batTuDockFraming,
+      '06-bat-tu-steles-desktop',
+      failures,
+    );
+    report.scenes.batTuDesktop = {
+      dockFraming: batTuDockFraming,
+      steleFraming: batTuSteleFraming,
+      screenshot: p6,
+    };
 
     // Scene 7: 3 Đồng Xu Cảnh Hưng Thông Bảo 3D + Dock Framing + Coin Scatter Visibility
     await page.getByRole('button', { name: 'Tung 3 Xu Cảnh Hưng 3D' }).click();
@@ -859,15 +970,82 @@ async function main() {
     const coinDishStats = coinsCanvasPng
       ? computePngLumaStats(coinsCanvasPng, { x0: 0.1, y0: 0.35, x1: 0.55, y1: 0.85 })
       : null;
+    const hexagramDesktopStats = coinsCanvasPng
+      ? computePngLumaStats(coinsCanvasPng, { x0: 0.1, y0: 0.1, x1: 0.5, y1: 0.42 })
+      : null;
     if (coinDishStats && coinDishStats.stdDevLuma < 4) {
       failures.push(
         `[07-gieo-que-coins-desktop] Coin dish region luminance stdDev too low (${coinDishStats.stdDevLuma}) — coins may not be visible`,
       );
     }
+    if (hexagramDesktopStats && hexagramDesktopStats.brightGoldHighlightPixels < 10) {
+      failures.push(
+        `[07-gieo-que-coins-desktop] Hexagram bars not clearly visible in upper-left viewport (${JSON.stringify(hexagramDesktopStats)})`,
+      );
+    }
     report.scenes.gieoQueDesktop = {
       dockFraming: gieoQueDockFraming,
       coinDishStats,
+      hexagramDesktopStats,
       screenshot: p7,
+    };
+
+    // Scene 7b/7c: Quick Divination ("Gieo Quẻ Hỏi Việc Ngay", !hasBirthProfile, rectification === null)
+    await page.goto(targetUrl, { waitUntil: 'networkidle', timeout: 30_000 });
+    await settleScene(page, 600);
+    await page.getByRole('button', { name: 'Gieo Quẻ Hỏi Việc Ngay' }).click();
+    await page.locator('.vm-dock-card').waitFor({ state: 'visible' });
+    await settleScene(page, 1650);
+    await checkSpatialFraming(page, '07b-quick-gieo-que-desktop', failures);
+    const quickGieoQueDockFraming = await checkDockFraming(
+      page,
+      '07b-quick-gieo-que-desktop',
+      failures,
+    );
+    const p7b = path.join(opts.outDir, '07b-quick-gieo-que-desktop.png');
+    await page.screenshot({ path: p7b });
+    const quickCoinsCanvasPng = await captureCanvasPng(page);
+    const quickCoinDishStats = quickCoinsCanvasPng
+      ? computePngLumaStats(quickCoinsCanvasPng, { x0: 0.1, y0: 0.35, x1: 0.55, y1: 0.85 })
+      : null;
+    const quickHexagramDesktopStats = quickCoinsCanvasPng
+      ? computePngLumaStats(quickCoinsCanvasPng, { x0: 0.1, y0: 0.1, x1: 0.5, y1: 0.42 })
+      : null;
+    if (quickCoinDishStats && quickCoinDishStats.stdDevLuma < 4) {
+      failures.push(
+        `[07b-quick-gieo-que-desktop] Quick divination coin dish stdDevLuma too low (${quickCoinDishStats.stdDevLuma})`,
+      );
+    }
+    if (quickHexagramDesktopStats && quickHexagramDesktopStats.brightGoldHighlightPixels < 10) {
+      failures.push(
+        `[07b-quick-gieo-que-desktop] Quick divination hexagram bars not visible (${JSON.stringify(quickHexagramDesktopStats)})`,
+      );
+    }
+    await page.getByRole('button', { name: 'Ngắm 4 Bia Đá Tứ Trụ' }).click();
+    await settleScene(page, 1100);
+    await checkSpatialFraming(page, '07c-quick-bat-tu-desktop', failures);
+    const quickBatTuDockFraming = await checkDockFraming(
+      page,
+      '07c-quick-bat-tu-desktop',
+      failures,
+    );
+    const p7c = path.join(opts.outDir, '07c-quick-bat-tu-desktop.png');
+    const p7cBuf = await page.screenshot({ path: p7c });
+    const quickBatTuSteleFraming = await checkDesktopBatTuSteleFraming(
+      page,
+      p7cBuf,
+      quickBatTuDockFraming,
+      '07c-quick-bat-tu-desktop',
+      failures,
+    );
+    report.scenes.quickGieoQueDesktop = {
+      dockFraming: quickGieoQueDockFraming,
+      batTuDockFraming: quickBatTuDockFraming,
+      batTuSteleFraming: quickBatTuSteleFraming,
+      coinDishStats: quickCoinDishStats,
+      hexagramDesktopStats: quickHexagramDesktopStats,
+      screenshot: p7b,
+      batTuScreenshot: p7c,
     };
 
     await context.close();
@@ -891,8 +1069,113 @@ async function main() {
     await mPage.goto(targetUrl, { waitUntil: 'networkidle', timeout: 30_000 });
     await settleScene(mPage, 1100);
     await checkSpatialFraming(mPage, '08-mobile-thien-thoi', failures);
+    const mobileLandingWindow = await mPage.evaluate(() => {
+      const alm = document.querySelector('.vm-threshold-almanac')?.getBoundingClientRect();
+      const dock = document.querySelector('.vm-threshold-cta-dock')?.getBoundingClientRect();
+      const overflowPx = Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
+      return {
+        overflowPx,
+        almanacBottom: alm ? Math.round(alm.bottom) : null,
+        dockTop: dock ? Math.round(dock.top) : null,
+        centerOpenPx: alm && dock ? Math.round(dock.top - alm.bottom) : 0,
+      };
+    });
+    if (mobileLandingWindow.centerOpenPx < 150) {
+      failures.push(
+        `[08-mobile-thien-thoi] Mobile center 3D window too narrow (${mobileLandingWindow.centerOpenPx}px < 150px)`,
+      );
+    }
     const p8 = path.join(opts.outDir, '08-mobile-thien-thoi.png');
-    await mPage.screenshot({ path: p8 });
+    const p8Buf = await mPage.screenshot({ path: p8 });
+    if (mobileLandingWindow.almanacBottom && mobileLandingWindow.dockTop) {
+      const winY0 = Math.max(0, (mobileLandingWindow.almanacBottom + 6) / 844);
+      const winY1 = Math.min(1, (mobileLandingWindow.dockTop - 6) / 844);
+      const landing3dWindowStats = computePngLumaStats(p8Buf, { x0: 0.1, y0: winY0, x1: 0.9, y1: winY1 });
+      if (landing3dWindowStats && (landing3dWindowStats.stdDevLuma < 4 || landing3dWindowStats.brightGoldHighlightPixels < 15)) {
+        failures.push(
+          `[08-mobile-thien-thoi] 3D Ngoc Lu astrolabe not clearly visible in center window: ${JSON.stringify(landing3dWindowStats)}`,
+        );
+      }
+    }
+
+    // Mobile Landing Hoàng Giấy (Light Mode WebGL)
+    const mLightSwitch = await switchThemeMode(mPage, 'hoang-giay');
+    if (!mLightSwitch.switched) {
+      failures.push(`[08b-mobile-thien-thoi-hoang-giay] Theme switch failed: ${JSON.stringify(mLightSwitch)}`);
+    }
+    await checkSpatialFraming(mPage, '08b-mobile-thien-thoi-hoang-giay', failures);
+    const p8b = path.join(opts.outDir, '08b-mobile-thien-thoi-hoang-giay.png');
+    await mPage.screenshot({ path: p8b });
+
+    // Mobile Step 1 Date Input & Confidence Tabs Check
+    await mPage.locator('#vm-open-calibration-btn').click();
+    await mPage.locator('#step1-form-heading').waitFor({ state: 'visible' });
+    await settleScene(mPage, 500);
+    const mobileStep1Metrics = await mPage.evaluate(() => {
+      const overflowPx = Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
+      const yearEl = document.getElementById('vm-year');
+      const genderEl = document.getElementById('vm-gender');
+      const shichenEl = document.getElementById('vm-shichen-quick');
+      const certaintyBtns = Array.from(document.querySelectorAll('.vm-certainty-tabs .vm-tab-btn'));
+      const unknownBtn = certaintyBtns.find((b) =>
+        (b.textContent ?? '').includes('Hoàn toàn không nhớ giờ sinh'),
+      );
+
+      let yearPlaceholderFits = false;
+      let yearMeasuredPx = 0;
+      let yearContentPx = 0;
+      if (yearEl instanceof HTMLInputElement) {
+        const cs = window.getComputedStyle(yearEl);
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+          yearMeasuredPx = Math.round(ctx.measureText(yearEl.placeholder || 'VD: 2006').width);
+        }
+        yearContentPx = Math.round(
+          yearEl.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
+        );
+        yearPlaceholderFits = yearContentPx >= yearMeasuredPx && yearEl.scrollWidth <= yearEl.clientWidth;
+      }
+
+      const selectFonts = [genderEl, shichenEl]
+        .filter((el) => el instanceof HTMLSelectElement)
+        .map((el) => ({
+          id: el.id,
+          fontSizePx: parseFloat(window.getComputedStyle(el).fontSize),
+        }));
+
+      const unknownRect = unknownBtn?.getBoundingClientRect();
+      return {
+        overflowPx,
+        yearPlaceholderFits,
+        yearMeasuredPx,
+        yearContentPx,
+        selectFonts,
+        certaintyBtnCount: certaintyBtns.length,
+        hasExactUnknownLabel: Boolean(unknownBtn),
+        unknownOutOfBounds: unknownRect
+          ? unknownRect.right > window.innerWidth || unknownRect.left < 0
+          : true,
+      };
+    });
+    if (mobileStep1Metrics.overflowPx > 0) {
+      failures.push(`[11-mobile-step1] Horizontal overflow ${mobileStep1Metrics.overflowPx}px`);
+    }
+    if (!mobileStep1Metrics.yearPlaceholderFits) {
+      failures.push(`[11-mobile-step1] Year placeholder "VD: 2006" clipped: ${JSON.stringify(mobileStep1Metrics)}`);
+    }
+    if (!mobileStep1Metrics.hasExactUnknownLabel || mobileStep1Metrics.unknownOutOfBounds) {
+      failures.push(`[11-mobile-step1] Certainty tabs issue: ${JSON.stringify(mobileStep1Metrics)}`);
+    }
+    for (const sf of mobileStep1Metrics.selectFonts) {
+      if (sf.fontSizePx < 16) {
+        failures.push(`[11-mobile-step1] <select id="${sf.id}"> font-size ${sf.fontSizePx}px < 16px`);
+      }
+    }
+    const p11 = path.join(opts.outDir, '11-mobile-step1.png');
+    await mPage.screenshot({ path: p11 });
+    await switchThemeMode(mPage, 'son-mai');
 
     await mPage.goto(`${targetUrl}/${USER_REF_HASH}`, { waitUntil: 'networkidle', timeout: 30_000 });
     await mPage.locator('#sac-phong-palace-heading').waitFor({ state: 'visible' });
@@ -945,18 +1228,239 @@ async function main() {
     const p9 = path.join(opts.outDir, '09-mobile-tuvi-scroll.png');
     await mPage.screenshot({ path: p9 });
 
-    // Mobile Gieo Quẻ Dock Framing Check
+    // Mobile Gieo Quẻ Dock Framing + 3D Visibility Check
     await mPage.getByRole('button', { name: 'Gieo Xu 3D' }).click();
     await settleScene(mPage, 900);
+    await mPage.getByRole('button', { name: 'Tung 3 Xu Cảnh Hưng 3D' }).click();
+    await settleScene(mPage, 1650);
     const mobileDockFraming = await checkDockFraming(mPage, '10-mobile-gieo-que-dock', failures);
+    const mobileHeaderBottom = await mPage.evaluate(() => {
+      const hdr = document.querySelector('header.vm-header')?.getBoundingClientRect();
+      return hdr ? Math.round(hdr.bottom) : 104;
+    });
+    const p10 = path.join(opts.outDir, '10-mobile-gieo-que-dock.png');
+    const p10Buf = await mPage.screenshot({ path: p10 });
+    const openWindowTopPx = mobileHeaderBottom + 4;
+    const openWindowBottomPx = (mobileDockFraming.dockCard?.top ?? 340) - 4;
+    const openWindowHeightPx = openWindowBottomPx - openWindowTopPx;
+    let mobileHexagramStats = null;
+    let mobileCoinDishStats = null;
+    if (openWindowHeightPx < 140) {
+      failures.push(
+        `[10-mobile-gieo-que-dock] Open 3D window between header (${mobileHeaderBottom}px) and dock (${mobileDockFraming.dockCard?.top}px) too small (${openWindowHeightPx}px)`,
+      );
+    } else {
+      const midY = (openWindowTopPx + openWindowBottomPx) / 2;
+      mobileHexagramStats = computePngLumaStats(p10Buf, {
+        x0: 0.15,
+        y0: openWindowTopPx / 844,
+        x1: 0.85,
+        y1: midY / 844,
+      });
+      mobileCoinDishStats = computePngLumaStats(p10Buf, {
+        x0: 0.15,
+        y0: midY / 844,
+        x1: 0.85,
+        y1: openWindowBottomPx / 844,
+      });
+      if (mobileHexagramStats && (mobileHexagramStats.stdDevLuma < 4 || mobileHexagramStats.brightGoldHighlightPixels < 10)) {
+        failures.push(
+          `[10-mobile-gieo-que-dock] Mobile hexagram lines not clearly visible in upper window: ${JSON.stringify(mobileHexagramStats)}`,
+        );
+      }
+      if (mobileCoinDishStats && (mobileCoinDishStats.stdDevLuma < 4 || mobileCoinDishStats.brightGoldHighlightPixels < 10)) {
+        failures.push(
+          `[10-mobile-gieo-que-dock] Mobile 3-coin dish not clearly visible in lower window: ${JSON.stringify(mobileCoinDishStats)}`,
+        );
+      }
+    }
+
+    // Mobile Quick Divination ("Gieo Quẻ Hỏi Việc Ngay", !hasBirthProfile, rectification === null)
+    await mPage.goto(targetUrl, { waitUntil: 'networkidle', timeout: 30_000 });
+    await settleScene(mPage, 600);
+    await mPage.getByRole('button', { name: 'Gieo Quẻ Hỏi Việc Ngay' }).click();
+    await mPage.locator('.vm-dock-card').waitFor({ state: 'visible' });
+    await settleScene(mPage, 1650);
+    await checkSpatialFraming(mPage, '10b-mobile-quick-gieo-que', failures);
+    const mobileQuickDockFraming = await checkDockFraming(
+      mPage,
+      '10b-mobile-quick-gieo-que',
+      failures,
+    );
+    const mobileQuickHeaderBottom = await mPage.evaluate(() => {
+      const hdr = document.querySelector('header.vm-header')?.getBoundingClientRect();
+      return hdr ? Math.round(hdr.bottom) : 104;
+    });
+    const p10b = path.join(opts.outDir, '10b-mobile-quick-gieo-que.png');
+    const p10bBuf = await mPage.screenshot({ path: p10b });
+    const qWinTop = mobileQuickHeaderBottom + 4;
+    const qWinBottom = (mobileQuickDockFraming.dockCard?.top ?? 380) - 4;
+    const qWinHeight = qWinBottom - qWinTop;
+    let mobileQuickHexStats = null;
+    let mobileQuickCoinStats = null;
+    if (qWinHeight < 140) {
+      failures.push(
+        `[10b-mobile-quick-gieo-que] Open 3D window too small (${qWinHeight}px)`,
+      );
+    } else {
+      const qMidY = (qWinTop + qWinBottom) / 2;
+      mobileQuickHexStats = computePngLumaStats(p10bBuf, {
+        x0: 0.15,
+        y0: qWinTop / 844,
+        x1: 0.85,
+        y1: qMidY / 844,
+      });
+      mobileQuickCoinStats = computePngLumaStats(p10bBuf, {
+        x0: 0.15,
+        y0: qMidY / 844,
+        x1: 0.85,
+        y1: qWinBottom / 844,
+      });
+      if (mobileQuickHexStats && (mobileQuickHexStats.stdDevLuma < 4 || mobileQuickHexStats.brightGoldHighlightPixels < 10)) {
+        failures.push(
+          `[10b-mobile-quick-gieo-que] Quick divination mobile hexagram lines not visible: ${JSON.stringify(mobileQuickHexStats)}`,
+        );
+      }
+      if (mobileQuickCoinStats && (mobileQuickCoinStats.stdDevLuma < 4 || mobileQuickCoinStats.brightGoldHighlightPixels < 10)) {
+        failures.push(
+          `[10b-mobile-quick-gieo-que] Quick divination mobile 3-coin dish not visible: ${JSON.stringify(mobileQuickCoinStats)}`,
+        );
+      }
+    }
+
+    await mPage.getByRole('button', { name: 'Ngắm 4 Bia Đá Tứ Trụ' }).click();
+    await settleScene(mPage, 1100);
+    await checkSpatialFraming(mPage, '10c-mobile-quick-bat-tu', failures);
+    const mobileQuickBatTuDockFraming = await checkDockFraming(
+      mPage,
+      '10c-mobile-quick-bat-tu',
+      failures,
+    );
+    const p10c = path.join(opts.outDir, '10c-mobile-quick-bat-tu.png');
+    const p10cBuf = await mPage.screenshot({ path: p10c });
+    const mobileQuickBatTuStats =
+      qWinHeight >= 140
+        ? computePngLumaStats(p10cBuf, {
+            x0: 0.05,
+            y0: qWinTop / 844,
+            x1: 0.95,
+            y1: qWinBottom / 844,
+          })
+        : null;
+    if (mobileQuickBatTuStats && mobileQuickBatTuStats.stdDevLuma < 4) {
+      failures.push(
+        `[10c-mobile-quick-bat-tu] Quick divination 4 Bazi steles not clearly visible: ${JSON.stringify(mobileQuickBatTuStats)}`,
+      );
+    }
 
     report.scenes.mobile = {
       thienThoi: p8,
+      thienThoiHoangGiay: p8b,
+      mobileLandingWindow,
+      step1: p11,
+      mobileStep1Metrics,
       tuviScroll: p9,
       mobileSwipeDiff,
+      gieoQue: p10,
       mobileDockFraming,
+      mobileHexagramStats,
+      mobileCoinDishStats,
+      quickGieoQue: p10b,
+      mobileQuickDockFraming,
+      mobileQuickHexStats,
+      mobileQuickCoinStats,
+      quickBatTu: p10c,
+      mobileQuickBatTuDockFraming,
+      mobileQuickBatTuStats,
     };
     await mContext.close();
+
+    // --- MOBILE 390x844: 2D Hoàng Giấy Fallback Contrast Check ---
+    const fallbackCtx = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 2,
+      hasTouch: true,
+      isMobile: true,
+      reducedMotion: 'reduce',
+    });
+    const fPage = await fallbackCtx.newPage();
+    fPage.on('pageerror', (err) => failures.push(`[mobile-2d-fallback/pageerror] ${err.message}`));
+    await fPage.goto(targetUrl, { waitUntil: 'networkidle', timeout: 30_000 });
+    await settleScene(fPage, 500);
+    await switchThemeMode(fPage, 'hoang-giay');
+    await settleScene(fPage, 400);
+
+    const fallbackCheck = await fPage.evaluate(() => {
+      const fb = document.querySelector('[data-testid="sacred-sanctuary-fallback-2d"]');
+      const title = document.querySelector('.vm-threshold-cta-dock h2.vm-hero-title');
+      const dock = document.querySelector('.vm-threshold-cta-dock');
+      const overflowPx = Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
+      if (!fb || !title || !dock) {
+        return { found: false, overflowPx };
+      }
+      const titleRect = title.getBoundingClientRect();
+      const dockRect = dock.getBoundingClientRect();
+      const cs = window.getComputedStyle(title);
+      return {
+        found: true,
+        overflowPx,
+        titleColor: cs.color,
+        titleRect: {
+          left: Math.round(titleRect.left),
+          top: Math.round(titleRect.top),
+          right: Math.round(titleRect.right),
+          bottom: Math.round(titleRect.bottom),
+        },
+        dockTop: Math.round(dockRect.top),
+      };
+    });
+
+    const p12 = path.join(opts.outDir, '12-mobile-hoang-giay-2d-fallback.png');
+    const p12Buf = await fPage.screenshot({ path: p12 });
+    let fallbackContrastRatio = null;
+    if (!fallbackCheck.found || fallbackCheck.overflowPx > 0) {
+      failures.push(`[12-mobile-hoang-giay-2d-fallback] Fallback check failed: ${JSON.stringify(fallbackCheck)}`);
+    } else {
+      const img = decodePng(p12Buf);
+      // Sample pixels inside dock top margin just left/right/above "Tịnh Tâm Quán Mệnh" (around title top, away from text glyph)
+      if (img) {
+        const sampleY = Math.min(img.height - 2, Math.max(1, Math.round((fallbackCheck.dockTop + 6) * 2)));
+        const sampleXStart = Math.max(0, Math.round((fallbackCheck.titleRect.left + 12) * 2));
+        const sampleXEnd = Math.min(img.width - 1, Math.round((fallbackCheck.titleRect.right - 12) * 2));
+        let lumSum = 0;
+        let lumCount = 0;
+        for (let sx = sampleXStart; sx <= sampleXEnd; sx += 4) {
+          const idx = (sampleY * img.width + sx) * img.bpp;
+          const lin = (c) => {
+            const v = c / 255;
+            return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+          };
+          const l = 0.2126 * lin(img.pixels[idx]) + 0.7152 * lin(img.pixels[idx + 1]) + 0.0722 * lin(img.pixels[idx + 2]);
+          lumSum += l;
+          lumCount += 1;
+        }
+        const bgLum = lumSum / Math.max(1, lumCount);
+        const rgbMatch = fallbackCheck.titleColor.match(/\d+/g)?.map(Number) ?? [87, 60, 3];
+        const linFg = (c) => {
+          const v = c / 255;
+          return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+        };
+        const fgLum = 0.2126 * linFg(rgbMatch[0]) + 0.7152 * linFg(rgbMatch[1]) + 0.0722 * linFg(rgbMatch[2]);
+        fallbackContrastRatio =
+          Math.round(((Math.max(bgLum, fgLum) + 0.05) / (Math.min(bgLum, fgLum) + 0.05)) * 100) / 100;
+        if (fallbackContrastRatio < 4.5) {
+          failures.push(
+            `[12-mobile-hoang-giay-2d-fallback] Contrast behind "Tịnh Tâm Quán Mệnh" too low (${fallbackContrastRatio}:1 < 4.5:1)`,
+          );
+        }
+      }
+    }
+    report.scenes.mobile2dFallback = {
+      screenshot: p12,
+      fallbackCheck,
+      fallbackContrastRatio,
+    };
+    await fallbackCtx.close();
   } finally {
     if (browser) {
       try {

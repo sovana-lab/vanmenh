@@ -1,18 +1,18 @@
 import { normalizeBirthTemporal, type NormalizedBirthTemporal } from '@sovana/geo-time';
 
 const AUSPICIOUS_BY_BRANCH: readonly string[] = [
-  'Giờ Tý tĩnh lặng, hợp định tâm suy xét kế hoạch dài hạn và dưỡng thần.',
-  'Giờ Sửu trầm ổn, thuận lợi chuẩn bị nền tảng và rà soát việc trọng sự.',
-  'Giờ Dần dương khí khởi sinh, tốt cho khai mở ý tưởng và đặt mục tiêu mới.',
-  'Giờ Mão thanh quang, hợp đọc sách, cầu học, giao tiếp ôn hòa và khởi sự sáng.',
-  'Giờ Thìn vượng khí quy tụ, thuận lợi ký kết, quyết đoán công việc then chốt.',
-  'Giờ Tỵ minh triết, hợp phân tích tài chính, tháo gỡ nút thắt chuyên môn.',
-  'Giờ Ngọ nhật chính trung thiên, nên giữ tâm bình hòa, tránh nóng vội tranh biện.',
-  'Giờ Mùi ôn nhu, thuận lợi kết nối quý nhân, vun đắp cộng sự và gia đạo.',
-  'Giờ Thân linh hoạt, tốt cho di chuyển, thương thảo và xoay chuyển cục diện.',
-  'Giờ Dậu thu liễm, hợp tổng kết thành quả trong ngày và chỉnh đốn sổ sách.',
-  'Giờ Tuất an định, thuận lợi sum họp người thân và chiêm nghiệm nội tâm.',
-  'Giờ Hợi thủy khí sâu lắng, hợp tĩnh tọa, đọc mệnh thư và nghỉ ngơi phục hồi.',
+  'Giờ Tý âm cực sinh dương — tĩnh tâm thu thần, thích hợp cân nhắc đại kế dài lâu và giữ giấc ngủ sâu.',
+  'Giờ Sửu đất lạnh khí trầm — hợp củng cố nền tảng, rà soát sổ sách và chuẩn bị chu đáo cho việc trọng.',
+  'Giờ Dần dương khí mới khởi — cát lợi để khơi mở ý niệm mới, lập định hướng rõ ràng cho chặng đường tới.',
+  'Giờ Mão bình minh thanh quang — thuận lợi đọc sách, trao đổi thiện chí, khởi đầu công việc trong tâm thế sáng suốt.',
+  'Giờ Thìn long khí quy tụ — đắc thời để quyết đoán việc then chốt, ký kết và triển khai kế hoạch chủ lực.',
+  'Giờ Tỵ hỏa minh trí sáng — thích hợp phân tích dòng tiền, gỡ nút thắt chuyên môn và xử lý việc đòi hỏi tỉnh táo.',
+  'Giờ Ngọ nhật chính trung thiên — dương khí cực thịnh, nên giữ lòng bình hòa, chớ nóng vội tranh biện.',
+  'Giờ Mùi thổ khí ôn nhu — hợp kết nối quý nhân, chăm lo hòa khí cộng sự và gìn giữ sự ấm êm gia đạo.',
+  'Giờ Thân kim khí linh hoạt — thuận lợi cho di chuyển, thương thảo và xoay chuyển thế cục khi gặp biến.',
+  'Giờ Dậu khí thu về gốc — thích hợp tổng kết thành quả trong ngày, thu vén việc dang dở và giữ nếp kỷ luật.',
+  'Giờ Tuất tĩnh tại an cư — hợp quây quần người thân, lắng nghe nội tâm và buông bớt muộn phiền ban ngày.',
+  'Giờ Hợi thủy khí sâu lắng — thuận lợi tĩnh tọa, chiêm nghiệm mệnh thư và dưỡng sức cho chu kỳ ngày mới.',
 ];
 
 export interface ServerThienThoiPayload {

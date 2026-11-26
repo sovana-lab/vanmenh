@@ -440,7 +440,7 @@ export async function waitForLoadedFonts(page) {
     );
   });
 
-  for (const required of ['Newsreader', 'Be Vietnam Pro', 'JetBrains Mono']) {
+  for (const required of ['Chiron Sung HK Variable', 'LXGW WenKai TC', 'Water Brush']) {
     assert.ok(
       loadedFamilies.some((fam) => fam.toLowerCase().includes(required.toLowerCase())),
       `Expected local font '${required}' to load, got: [${loadedFamilies.join(', ')}]`,

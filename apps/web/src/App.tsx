@@ -14,6 +14,7 @@ import {
   Moon,
   Printer,
   Sun,
+  Users,
   Volume2,
   VolumeX,
   X,
@@ -30,6 +31,7 @@ import { BaziLiuyaoPanel } from './components/BaziLiuyaoPanel';
 import { DonateSection } from './components/DonateSection';
 import { PalaceEditorialSheet } from './components/PalaceEditorialSheet';
 import { SacPhongScrollReader } from './components/SacPhongScrollReader';
+import { SacredMicroInteractions } from './components/SacredMicroInteractions';
 import { ScholarlyXRayDrawer } from './components/ScholarlyXRayDrawer';
 import { Step1Calibration } from './components/Step1Calibration';
 import { Step2Rectification } from './components/Step2Rectification';
@@ -43,6 +45,7 @@ import {
   toBirthInputPayload,
   type RectificationAnswerInput,
 } from './lib/apiClient';
+import { copyTextSafe } from './lib/clipboard';
 import {
   createFallbackThienThoi,
   detectSacredQualityProfile,
@@ -88,6 +91,12 @@ const RetinaPosterModal = lazy(() =>
 const SavedProfilesModal = lazy(() =>
   import('./components/SavedProfilesModal').then((mod) => ({
     default: mod.SavedProfilesModal,
+  })),
+);
+
+const HopBanModal = lazy(() =>
+  import('./components/HopBanModal').then((mod) => ({
+    default: mod.HopBanModal,
   })),
 );
 
@@ -138,6 +147,8 @@ function AppShell() {
   const [customCoinLines, setCustomCoinLines] = useState<LiuyaoLineValue[] | null>(null);
   const [savedProfiles, setSavedProfiles] = useState<BirthProfileState[]>(() => loadSavedProfiles());
   const [isSavedModalOpen, setIsSavedModalOpen] = useState(false);
+  const [isHopBanModalOpen, setIsHopBanModalOpen] = useState(false);
+  const [hopBanPartnerProfile, setHopBanPartnerProfile] = useState<BirthProfileState | null>(null);
   const [isPosterModalOpen, setIsPosterModalOpen] = useState(false);
   const [isDonateModalOpen, setIsDonateModalOpen] = useState(false);
   const [showChartPreviewInStep1, setShowChartPreviewInStep1] = useState(false);
@@ -150,8 +161,15 @@ function AppShell() {
   const [sealCharge, setSealCharge] = useState(0);
   const [pulseTrigger, setPulseTrigger] = useState(0);
   const [coinCastTrigger, setCoinCastTrigger] = useState(0);
-  const [audioEnabled, setAudioEnabled] = useState(() => sacredAudio.isEnabled());
+  const [audioPlaying, setAudioPlaying] = useState(() => sacredAudio.isPlaying());
   const [theme, setTheme] = useState<SacredTheme>(() => readStoredTheme());
+
+  useEffect(() => {
+    setAudioPlaying(sacredAudio.isPlaying());
+    return sacredAudio.subscribe((_enabled, playing) => {
+      setAudioPlaying(playing);
+    });
+  }, []);
 
   useEffect(() => {
     applySacredThemeToDocument(theme, true);
@@ -162,8 +180,10 @@ function AppShell() {
   );
   const [rectAnswers, setRectAnswers] = useState<RectificationAnswerInput[]>([]);
   const [rectificationVm, setRectificationVm] = useState<WebRectificationViewModel | null>(null);
+  const [loadedRectKey, setLoadedRectKey] = useState<string | null>(null);
   const [rectLoading, setRectLoading] = useState(false);
   const [bundle, setBundle] = useState<WebFullBundle | null>(null);
+  const [loadedBundleKey, setLoadedBundleKey] = useState<string | null>(null);
   const [bundleLoading, setBundleLoading] = useState(false);
   const [bundleError, setBundleError] = useState<string | null>(null);
 
@@ -172,6 +192,9 @@ function AppShell() {
   const rectSeqRef = useRef(0);
   const bundleAbortRef = useRef<AbortController | null>(null);
   const bundleSeqRef = useRef(0);
+  // ponytail: track which birth profile key the active bundle matches so Realm IV never flashes a stale chart or resets selectedBranch mid-interaction
+  const loadedBundleKeyRef = useRef<string | null>(null);
+  const prevMenhBranchRef = useRef<number | null>(null);
   const dockSwipeStartXRef = useRef<number | null>(null);
 
   const qualityProfile = useMemo(
@@ -227,10 +250,13 @@ function AppShell() {
   }, [seedKey]);
 
   const birthPayload = useMemo(
-    () => toBirthInputPayload(profile),
+    () =>
+      toBirthInputPayload({
+        ...profile,
+        id: '',
+        fullName: '',
+      }),
     [
-      profile.id,
-      profile.fullName,
       profile.gender,
       profile.year,
       profile.month,
@@ -252,80 +278,126 @@ function AppShell() {
     ],
   );
 
+  const profileBundleKey = `${seedKey}|${profile.hospitalVerifiedHour ? 1 : 0}|${profile.lockedShichenBranch ?? ''}`;
+
   useEffect(() => {
-    const needsRect = hasBirthProfile || activeRealm === 'khao-gio' || isCalibrationOpen;
+    if (!bundle) {
+      setXRayOpen(false);
+    }
+  }, [bundle]);
+
+  useEffect(() => {
+    const needsRect =
+      hasBirthProfile &&
+      (activeRealm === 'khao-gio' || activeRealm === 'tu-vi' || isCalibrationOpen);
     if (!needsRect) return;
 
-    rectAbortRef.current?.abort();
-    const controller = new AbortController();
-    rectAbortRef.current = controller;
-    const seq = ++rectSeqRef.current;
-    setRectLoading(true);
+    const shouldDebounce = isCalibrationOpen && activeRealm === 'thien-thoi';
+    const runRectFetch = () => {
+      rectAbortRef.current?.abort();
+      const controller = new AbortController();
+      rectAbortRef.current = controller;
+      const seq = ++rectSeqRef.current;
+      const reqRectKey = seedKey;
+      setRectLoading(true);
 
-    const promise =
-      rectAnswers.length === 0
-        ? initRectification(birthPayload, controller.signal)
-        : stepRectification(birthPayload, rectAnswers, controller.signal);
+      const promise =
+        rectAnswers.length === 0
+          ? initRectification(birthPayload, controller.signal)
+          : stepRectification(birthPayload, rectAnswers, controller.signal);
 
-    void promise
-      .then((vm) => {
-        if (seq !== rectSeqRef.current || controller.signal.aborted) return;
-        setRectificationVm(vm);
-      })
-      .catch((err: unknown) => {
-        if (err instanceof DOMException && err.name === 'AbortError') return;
-      })
-      .finally(() => {
-        if (seq === rectSeqRef.current) {
-          setRectLoading(false);
-        }
-      });
-
-    return () => {
-      controller.abort();
+      void promise
+        .then((vm) => {
+          if (seq !== rectSeqRef.current || controller.signal.aborted) return;
+          setRectificationVm(vm);
+          setLoadedRectKey(reqRectKey);
+        })
+        .catch((err: unknown) => {
+          if (err instanceof DOMException && err.name === 'AbortError') return;
+        })
+        .finally(() => {
+          if (seq === rectSeqRef.current) {
+            setRectLoading(false);
+          }
+        });
     };
-  }, [birthPayload, rectAnswers, hasBirthProfile, activeRealm, isCalibrationOpen, retrySeed]);
+
+    if (!shouldDebounce) {
+      runRectFetch();
+      return () => {
+        rectAbortRef.current?.abort();
+      };
+    }
+
+    const timer = window.setTimeout(runRectFetch, 350);
+    return () => {
+      window.clearTimeout(timer);
+      rectAbortRef.current?.abort();
+    };
+  }, [birthPayload, rectAnswers, hasBirthProfile, activeRealm, isCalibrationOpen, retrySeed, seedKey]);
 
   useEffect(() => {
-    const needsBundle = hasBirthProfile || activeRealm !== 'thien-thoi' || isCalibrationOpen;
+    const needsBundle = hasBirthProfile || activeRealm !== 'thien-thoi';
     if (!needsBundle) return;
 
-    bundleAbortRef.current?.abort();
-    const controller = new AbortController();
-    bundleAbortRef.current = controller;
-    const seq = ++bundleSeqRef.current;
-    setBundleLoading(true);
-    setBundleError(null);
+    const shouldDebounce = isCalibrationOpen && activeRealm === 'thien-thoi';
+    const runBundleFetch = () => {
+      bundleAbortRef.current?.abort();
+      const controller = new AbortController();
+      bundleAbortRef.current = controller;
+      const seq = ++bundleSeqRef.current;
+      const reqBundleKey = profileBundleKey;
+      setBundleLoading(true);
+      setBundleError(null);
 
-    void fetchChartBundle(
-      {
-        birthInput: birthPayload,
-        customCoinLines,
-        inquiryNowMs,
-        rectAnswers,
-      },
-      controller.signal,
-    )
-      .then((nextBundle) => {
-        if (seq !== bundleSeqRef.current || controller.signal.aborted) return;
-        setBundle(nextBundle);
-        setBundleError(null);
-      })
-      .catch((err: unknown) => {
-        if (err instanceof DOMException && err.name === 'AbortError') return;
-        if (seq !== bundleSeqRef.current) return;
-        setBundleError(
-          err instanceof Error ? err.message : 'Không thể kết nối máy chủ lập lá số.',
-        );
-      })
-      .finally(() => {
-        if (seq === bundleSeqRef.current) {
-          setBundleLoading(false);
-        }
-      });
+      void fetchChartBundle(
+        {
+          birthInput: birthPayload,
+          customCoinLines,
+          inquiryNowMs,
+          rectAnswers,
+        },
+        controller.signal,
+      )
+        .then((nextBundle) => {
+          if (seq !== bundleSeqRef.current || controller.signal.aborted) return;
+          setBundle(nextBundle);
+          setLoadedBundleKey(reqBundleKey);
+          if (
+            loadedBundleKeyRef.current !== reqBundleKey ||
+            prevMenhBranchRef.current !== nextBundle.activeSheet.menhBranch
+          ) {
+            loadedBundleKeyRef.current = reqBundleKey;
+            prevMenhBranchRef.current = nextBundle.activeSheet.menhBranch;
+            setSelectedBranch(nextBundle.activeSheet.menhBranch);
+          }
+          setBundleError(null);
+        })
+        .catch((err: unknown) => {
+          if (err instanceof DOMException && err.name === 'AbortError') return;
+          if (seq !== bundleSeqRef.current) return;
+          setBundleError(
+            err instanceof Error ? err.message : 'Không thể kết nối máy chủ lập lá số.',
+          );
+        })
+        .finally(() => {
+          if (seq === bundleSeqRef.current) {
+            setBundleLoading(false);
+          }
+        });
+    };
 
+    if (!shouldDebounce) {
+      runBundleFetch();
+      return () => {
+        bundleAbortRef.current?.abort();
+      };
+    }
+
+    const timer = window.setTimeout(runBundleFetch, 350);
     return () => {
-      controller.abort();
+      window.clearTimeout(timer);
+      bundleAbortRef.current?.abort();
     };
   }, [
     birthPayload,
@@ -336,15 +408,13 @@ function AppShell() {
     activeRealm,
     isCalibrationOpen,
     retrySeed,
+    profileBundleKey,
   ]);
 
   const [selectedBranch, setSelectedBranch] = useState<number>(0);
 
-  useEffect(() => {
-    if (bundle) {
-      setSelectedBranch(bundle.activeSheet.menhBranch);
-    }
-  }, [bundle?.activeSheet.menhBranch]);
+  const freshRectVm = rectificationVm && loadedRectKey === seedKey ? rectificationVm : null;
+  const freshBundle = bundle && loadedBundleKey === profileBundleKey ? bundle : null;
 
   // ponytail: keep root URL clean until user enters data, picks a sample, or navigates realms
   useEffect(() => {
@@ -395,6 +465,44 @@ function AppShell() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [sharePopoverOpen]);
 
+  useEffect(() => {
+    if (
+      activeRealm !== 'tu-vi' ||
+      !bundle ||
+      isPosterModalOpen ||
+      isSavedModalOpen ||
+      isHopBanModalOpen ||
+      isDonateModalOpen ||
+      xRayOpen
+    ) {
+      return;
+    }
+    function onPalaceArrowKey(e: KeyboardEvent) {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'SELECT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable ||
+          target.getAttribute('role') === 'tab' ||
+          target.getAttribute('role') === 'combobox')
+      ) {
+        return;
+      }
+      if (e.key === 'ArrowRight') {
+        sacredAudio.playSwipeWhoosh(1);
+        setSelectedBranch((prev) => (((prev + 1) % 12) + 12) % 12);
+      } else if (e.key === 'ArrowLeft') {
+        sacredAudio.playSwipeWhoosh(-1);
+        setSelectedBranch((prev) => (((prev - 1) % 12) + 12) % 12);
+      }
+    }
+    window.addEventListener('keydown', onPalaceArrowKey);
+    return () => window.removeEventListener('keydown', onPalaceArrowKey);
+  }, [activeRealm, bundle, isPosterModalOpen, isSavedModalOpen, isHopBanModalOpen, isDonateModalOpen, xRayOpen]);
+
   function updateProfile(patch: Partial<BirthProfileState>) {
     setProfile((prev) => ({ ...prev, ...patch }));
   }
@@ -438,11 +546,11 @@ function AppShell() {
     if (typeof window !== 'undefined') {
       window.history.replaceState(null, '', shareUrl);
     }
-    if (navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(shareUrl);
-    }
-    setCopiedUrlToast(true);
-    setTimeout(() => setCopiedUrlToast(false), 2400);
+    void copyTextSafe(shareUrl).then((ok) => {
+      if (!ok) return;
+      setCopiedUrlToast(true);
+      window.setTimeout(() => setCopiedUrlToast(false), 2400);
+    });
   }
 
   function handleCopyTextDossier() {
@@ -450,11 +558,11 @@ function AppShell() {
     const text = buildPlainTextDossier(profile, bundle, rectificationVm, {
       maskIdentity: maskShareName,
     });
-    if (navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(text);
-    }
-    setCopiedDossierToast(true);
-    setTimeout(() => setCopiedDossierToast(false), 2600);
+    void copyTextSafe(text).then((ok) => {
+      if (!ok) return;
+      setCopiedDossierToast(true);
+      window.setTimeout(() => setCopiedDossierToast(false), 2600);
+    });
   }
 
   function handleSelectBranchSpatial(branchIdx: number) {
@@ -513,6 +621,8 @@ function AppShell() {
 
   return (
     <div style={{ position: 'relative', minHeight: '100dvh' }}>
+      <SacredMicroInteractions />
+
       {/* Persistent 3D Vietnamese Sanctuary Stage */}
       <div className={`vm-sanctuary-stage ${isReadingFocused ? 'dimmed' : ''}`}>
         <Suspense fallback={null}>
@@ -566,9 +676,14 @@ function AppShell() {
                 className="vm-brand-mark"
               />
               <div>
-                <h1 className="vm-brand-title">VẬN MỆNH</h1>
+                <h1 className="vm-brand-title">
+                  <span>Vận Mệnh</span>
+                  <span className="vm-han-seal" aria-hidden="true" lang="zh-Hant">
+                    命
+                  </span>
+                </h1>
                 <div className="vm-brand-sub">
-                  <span>Tĩnh Thất Quan Tượng Đại Việt</span>
+                  <span>Tĩnh Thất Quan Tượng</span>
                 </div>
               </div>
             </a>
@@ -661,32 +776,48 @@ function AppShell() {
 
               <button
                 type="button"
-                className={`vm-btn vm-btn-sm ${audioEnabled ? 'vm-btn-ink' : ''}`}
-                aria-label="Âm thanh tĩnh thất"
+                data-sacred-audio-toggle="true"
+                className={`vm-btn vm-btn-sm vm-audio-toggle-btn ${audioPlaying ? 'vm-btn-ink' : ''}`}
+                aria-label="Nhạc nền & Âm thanh tĩnh thất"
                 title={
-                  audioEnabled
+                  audioPlaying
                     ? 'Đang phát nhạc nền Ngũ Cung tĩnh thất — Bấm để tắt'
                     : 'Bật nhạc nền Ngũ Cung & âm thanh tĩnh thất'
                 }
-                aria-pressed={audioEnabled}
+                aria-pressed={audioPlaying}
                 onClick={() => {
-                  const next = sacredAudio.toggle();
-                  setAudioEnabled(next);
+                  sacredAudio.toggle();
+                  setAudioPlaying(sacredAudio.isPlaying());
                 }}
               >
-                {audioEnabled ? (
+                {audioPlaying ? (
                   <Volume2 size={15} strokeWidth={1.5} aria-hidden="true" />
                 ) : (
                   <VolumeX size={15} strokeWidth={1.5} aria-hidden="true" />
                 )}
-                <span className="vm-header-action-label">Âm thanh</span>
-                {audioEnabled && (
+                <span className="vm-header-action-label vm-audio-label">Âm thanh</span>
+                {audioPlaying && (
                   <span className="vm-eq-bars" aria-hidden="true">
                     <span />
                     <span />
                     <span />
                   </span>
                 )}
+              </button>
+
+              <button
+                type="button"
+                data-testid="hopban-trigger"
+                className="vm-btn vm-btn-sm"
+                aria-label="Hợp bàn 2 lá số"
+                onClick={() => {
+                  sacredAudio.playWoodblockTap();
+                  setHopBanPartnerProfile(null);
+                  setIsHopBanModalOpen(true);
+                }}
+              >
+                <Users size={15} strokeWidth={1.5} aria-hidden="true" />
+                <span className="vm-header-action-label">Hợp bàn</span>
               </button>
 
               <button
@@ -702,39 +833,44 @@ function AppShell() {
                 <span className="vm-header-action-label">Đã lưu ({savedProfiles.length})</span>
               </button>
 
-              <button
-                type="button"
-                className="vm-btn vm-btn-sm"
-                aria-label={copiedUrlToast ? 'Đã chép!' : 'Chia sẻ'}
-                aria-expanded={sharePopoverOpen}
-                aria-controls="vm-share-popover"
-                onClick={() => {
-                  sacredAudio.playWoodblockTap();
-                  setSharePopoverOpen((open) => !open);
-                }}
-              >
-                {copiedUrlToast ? (
-                  <Check size={15} strokeWidth={1.5} aria-hidden="true" />
-                ) : (
-                  <Link2 size={15} strokeWidth={1.5} aria-hidden="true" />
-                )}
-                <span className="vm-header-action-label">
-                  {copiedUrlToast ? 'Đã chép!' : 'Chia sẻ'}
-                </span>
-              </button>
+              {hasBirthProfile && bundle && (
+                <>
+                  <button
+                    type="button"
+                    className="vm-btn vm-btn-sm"
+                    aria-label={copiedUrlToast ? 'Đã chép!' : 'Chia sẻ'}
+                    aria-expanded={sharePopoverOpen}
+                    aria-controls="vm-share-popover"
+                    onClick={() => {
+                      sacredAudio.playWoodblockTap();
+                      setSharePopoverOpen((open) => !open);
+                    }}
+                  >
+                    {copiedUrlToast ? (
+                      <Check size={15} strokeWidth={1.5} aria-hidden="true" />
+                    ) : (
+                      <Link2 size={15} strokeWidth={1.5} aria-hidden="true" />
+                    )}
+                    <span className="vm-header-action-label">
+                      {copiedUrlToast ? 'Đã chép!' : 'Chia sẻ'}
+                    </span>
+                  </button>
 
-              <button
-                type="button"
-                className="vm-btn vm-btn-sm vm-btn-ink"
-                aria-label="Lưu ảnh"
-                onClick={() => {
-                  sacredAudio.playWoodblockTap();
-                  setIsPosterModalOpen(true);
-                }}
-              >
-                <Printer size={15} strokeWidth={1.5} aria-hidden="true" />
-                <span className="vm-header-action-label">Lưu ảnh</span>
-              </button>
+                  <button
+                    type="button"
+                    className="vm-btn vm-btn-sm vm-btn-ink"
+                    aria-label="Lưu ảnh"
+                    onClick={() => {
+                      sacredAudio.playWoodblockTap();
+                      setSharePopoverOpen(false);
+                      setIsPosterModalOpen(true);
+                    }}
+                  >
+                    <Printer size={15} strokeWidth={1.5} aria-hidden="true" />
+                    <span className="vm-header-action-label">Lưu ảnh</span>
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </header>
@@ -906,6 +1042,12 @@ function AppShell() {
                     setProfile(createBlankBirthProfile());
                     setCustomCoinLines(null);
                     setShowChartPreviewInStep1(false);
+                    setBundle(null);
+                    setLoadedBundleKey(null);
+                    loadedBundleKeyRef.current = null;
+                    setRectificationVm(null);
+                    setLoadedRectKey(null);
+                    setXRayOpen(false);
                     if (typeof window !== 'undefined') {
                       window.history.replaceState(null, '', window.location.pathname);
                     }
@@ -940,9 +1082,9 @@ function AppShell() {
                       12 Đèn Dầu Sinh Thần 3D · Độ sáng ngọn bấc hội tụ theo từng mốc cuộc đời
                     </span>
                   </div>
-                  {rectificationVm ? (
+                  {freshRectVm ? (
                     <Step2Rectification
-                      rectification={rectificationVm}
+                      rectification={freshRectVm}
                       userAge={userAge}
                       birthInputBranch={bundle?.temporal.trueSolarTime.shichenBranch ?? 0}
                       hourCertaintyMode={profile.hourCertaintyMode}
@@ -980,7 +1122,7 @@ function AppShell() {
 
               {/* REALM IV: 12 Lá Kim Sách 3D Orbit + 18px Sắc Phong Scroll Reader */}
               {activeRealm === 'tu-vi' && (
-                bundle && activePalace && rectificationVm ? (
+                freshBundle && activePalace && freshRectVm ? (
                   <div className="vm-tuvi-spatial-split">
                     <aside
                       className="vm-3d-viewport-anchor"
@@ -1029,6 +1171,16 @@ function AppShell() {
                             >
                               Vòng Kim Sách {((selectedBranch % 12) + 12) % 12 + 1}/12
                             </div>
+                            <div className="vm-orbit-dots" aria-hidden="true">
+                              {Array.from({ length: 12 }, (_, idx) => (
+                                <span
+                                  key={idx}
+                                  className={`vm-orbit-dot ${
+                                    idx === (((selectedBranch % 12) + 12) % 12) ? 'active' : ''
+                                  }`}
+                                />
+                              ))}
+                            </div>
                           </div>
 
                           <button
@@ -1068,14 +1220,42 @@ function AppShell() {
                             <Coins size={15} strokeWidth={1.5} aria-hidden="true" />
                             <span>Gieo Xu 3D</span>
                           </button>
+                          <button
+                            type="button"
+                            data-sacred-audio-toggle="true"
+                            className={`vm-btn vm-btn-sm vm-dock-span-full ${audioPlaying ? 'vm-btn-ink' : ''}`}
+                            aria-pressed={audioPlaying}
+                            onClick={() => {
+                              sacredAudio.toggle();
+                              setAudioPlaying(sacredAudio.isPlaying());
+                            }}
+                          >
+                            {audioPlaying ? (
+                              <Volume2 size={15} strokeWidth={1.5} aria-hidden="true" />
+                            ) : (
+                              <VolumeX size={15} strokeWidth={1.5} aria-hidden="true" />
+                            )}
+                            <span>
+                              {audioPlaying
+                                ? 'Nhạc nền Ngũ Cung: Đang bật'
+                                : 'Bật nhạc nền Ngũ Cung Tĩnh Thất'}
+                            </span>
+                            {audioPlaying && (
+                              <span className="vm-eq-bars" aria-hidden="true">
+                                <span />
+                                <span />
+                                <span />
+                              </span>
+                            )}
+                          </button>
                         </div>
                       </div>
                     </aside>
 
                     <SacPhongScrollReader
                       profile={profile}
-                      bundle={bundle}
-                      rectification={rectificationVm}
+                      bundle={freshBundle}
+                      rectification={freshRectVm}
                       selectedBranch={selectedBranch}
                       onSelectBranch={handleSelectBranchSpatial}
                       onOpenClassicGrid={handleOpenClassicGridSection}
@@ -1205,7 +1385,7 @@ function AppShell() {
 
           {/* Signature Traditional 2D Charts Workspace (12-Palace 4x4 Grid, Topographic Ring & Bát Tự) */}
           {bundle &&
-            (activeRealm === 'tu-vi' ||
+            ((activeRealm === 'tu-vi' && Boolean(freshBundle)) ||
               (activeRealm === 'thien-thoi' && isCalibrationOpen && showChartPreviewInStep1)) && (
             <section
               className="vm-card"
@@ -1216,11 +1396,11 @@ function AppShell() {
                 <div>
                   <h2 id="signature-visual-heading" className="vm-section-title">
                     {profile.fullName.trim()
-                      ? `Lá số của ${profile.fullName.trim()}`
-                      : 'Bản đồ lá số của bạn'}
+                      ? `Mệnh Đồ & Tinh Bàn · ${profile.fullName.trim()}`
+                      : 'Mệnh Đồ & Tinh Bàn Cá Nhân'}
                   </h2>
                   <p className="vm-subtitle">
-                    Xem biểu đồ tròn, bảng 12 cung 4x4 truyền thống hoặc Bát Tự &amp; gieo quẻ.
+                    Đối chiếu trực quan vòng thiên bàn 12 cung, bản đồ lá số 4×4 truyền thống và Tứ Trụ – Lục Hào trên cùng một mặt khắc.
                   </p>
                 </div>
 
@@ -1331,14 +1511,16 @@ function AppShell() {
             }}
           >
             <div>
-              <strong>VẬN MỆNH</strong> — Miễn phí 100% · Dữ liệu chỉ lưu trên máy của bạn (không
-              gửi lên máy chủ).
+              <strong style={{ fontFamily: 'var(--font-display)', letterSpacing: '0.06em', color: 'var(--astral-gold-ink)' }}>
+                VẬN MỆNH · Tĩnh Thất Quan Tượng
+              </strong>{' '}
+              — Miễn phí trọn đời · Hồ sơ lưu cục bộ trên thiết bị; máy chủ chỉ tính toán tức thời, không lưu dữ liệu cá nhân.
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
               <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
                 {bundle
                   ? `${bundle.totalKbRulesLoaded} quy tắc cổ thư · ${bundle.totalQuestionsLoaded} câu hỏi tìm giờ sinh`
-                  : 'Hệ thống tính toán bảo mật trên máy chủ'}
+                  : 'Máy chủ tính toán tức thời · Không lưu dữ liệu cá nhân'}
               </span>
               <button
                 type="button"
@@ -1349,15 +1531,17 @@ function AppShell() {
                 <Heart size={14} strokeWidth={1.5} aria-hidden="true" />
                 <span>Ủng hộ dự án (Miễn phí)</span>
               </button>
-              <button
-                type="button"
-                className="vm-btn vm-btn-sm"
-                aria-expanded={xRayOpen}
-                onClick={() => setXRayOpen(true)}
-              >
-                <BookOpenCheck size={14} strokeWidth={1.5} aria-hidden="true" />
-                <span>Kiểm chứng Học thuật &amp; Cổ thư gốc</span>
-              </button>
+              {bundle && (
+                <button
+                  type="button"
+                  className="vm-btn vm-btn-sm"
+                  aria-expanded={xRayOpen}
+                  onClick={() => setXRayOpen(true)}
+                >
+                  <BookOpenCheck size={14} strokeWidth={1.5} aria-hidden="true" />
+                  <span>Kiểm chứng Học thuật &amp; Cổ thư gốc</span>
+                </button>
+              )}
               <button
                 type="button"
                 className={`vm-btn vm-btn-sm ${showScholarlyXRay ? 'vm-btn-ink' : ''}`}
@@ -1408,13 +1592,36 @@ function AppShell() {
             isOpen={isSavedModalOpen}
             savedProfiles={savedProfiles}
             currentProfile={profile}
-            onSaveCurrent={() => setSavedProfiles(saveProfileToStorage(profile))}
+            onSaveCurrent={() => {
+              const next = saveProfileToStorage(profile);
+              setSavedProfiles(next);
+              const saved = next[0];
+              if (saved && saved.id !== profile.id && profile.hasBirthDate !== false) {
+                setProfile((prev) => ({ ...prev, id: saved.id }));
+              }
+            }}
             onLoadProfile={(p) => {
               setProfile(normalizeBirthProfile(p));
               navigateToRealm('tu-vi', 3, false);
             }}
+            onCompareWithCurrent={(partner) => {
+              setHopBanPartnerProfile(normalizeBirthProfile(partner));
+              setIsHopBanModalOpen(true);
+            }}
             onDeleteProfile={(id) => setSavedProfiles(deleteProfileFromStorage(id))}
             onClose={() => setIsSavedModalOpen(false)}
+          />
+        </Suspense>
+      )}
+
+      {isHopBanModalOpen && (
+        <Suspense fallback={null}>
+          <HopBanModal
+            isOpen={isHopBanModalOpen}
+            currentProfile={profile}
+            savedProfiles={savedProfiles}
+            initialPartnerProfile={hopBanPartnerProfile}
+            onClose={() => setIsHopBanModalOpen(false)}
           />
         </Suspense>
       )}

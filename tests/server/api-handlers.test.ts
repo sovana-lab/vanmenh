@@ -4,6 +4,7 @@ import thienThoiRoute from '../../api/thien-thoi.js';
 import locationsRoute from '../../api/locations.js';
 import calendarConvertRoute from '../../api/calendar/convert.js';
 import chartBundleRoute from '../../api/chart/bundle.js';
+import hopBanRoute from '../../api/hop-ban.js';
 import rectInitRoute from '../../api/rectification/init.js';
 import rectStepRoute from '../../api/rectification/step.js';
 import { ensureServerDataReady, getKbRules, getRectificationQuestions } from '../../api/_lib/data.js';
@@ -180,6 +181,13 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
     };
 
     expect(bundle.activeSheet.palacesByBranch).toHaveLength(12);
+    expect(Array.isArray((bundle.activeSheet as Record<string, unknown>).structuredPatterns)).toBe(true);
+    expect(Array.isArray((bundle.activeSheet as Record<string, unknown>).luuNguyetSihua)).toBe(true);
+    expect(((bundle.activeSheet as Record<string, unknown>).luuNguyetSihua as unknown[]).length).toBe(12);
+    expect((bundle.activeSheet as Record<string, unknown>).laiNhanCung).toBeTruthy();
+    expect((bundle.activeSheet as Record<string, unknown>).dongHan).toBeTruthy();
+    expect((bundle.activeSheet as Record<string, unknown>).daiHanSihua).toBeTruthy();
+    expect((bundle.activeSheet as Record<string, unknown>).dinhTapReport).toBeTruthy();
     expect(bundle.domainSections).toHaveLength(7);
     expect(bundle.rawCanonicalChartJson).toBe('');
     expect(bundle.totalKbRulesLoaded).toBeGreaterThanOrEqual(550);
@@ -261,6 +269,42 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
     expect(stepJson.askedCount).toBe(1);
     expect(typeof stepJson.confidence).toBe('number');
     expect(stepJson.posteriorDistribution).toHaveLength(12);
+  });
+
+  it('evaluates deterministic 2-chart synastry via POST /api/hop-ban with security headers', async () => {
+    const hopRes = await hopBanRoute.fetch(
+      new Request('http://localhost/api/hop-ban', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          personA: DEMO_BIRTH_INPUT,
+          personB: {
+            ...DEMO_BIRTH_INPUT,
+            name: 'Trần Thu Hà',
+            gender: 'female',
+            year: 2007,
+            month: 4,
+            day: 16,
+            hour: 10,
+            minute: 30,
+          },
+          activeSilo: 'nam-phai',
+          targetYear: 2026,
+        }),
+      }),
+    );
+    expect(hopRes.status).toBe(200);
+    assertSecurityHeaders(hopRes, 'POST /api/hop-ban');
+    const hopJson = (await hopRes.json()) as {
+      crossPhiHoaFlights: unknown[];
+      honNhan: { totalScore: number; pillars: unknown[] };
+      hopTac: { totalScore: number; pillars: unknown[] };
+    };
+    expect(hopJson.crossPhiHoaFlights).toHaveLength(8);
+    expect(hopJson.honNhan.pillars).toHaveLength(5);
+    expect(hopJson.hopTac.pillars).toHaveLength(5);
+    expect(hopJson.honNhan.totalScore).toBeGreaterThanOrEqual(15);
+    expect(hopJson.hopTac.totalScore).toBeGreaterThanOrEqual(15);
   });
 
   it('enforces 405 Method Not Allowed, 413 Payload Too Large, and 429 Rate Limit with Retry-After', async () => {

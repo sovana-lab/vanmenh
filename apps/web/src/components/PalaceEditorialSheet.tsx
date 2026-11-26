@@ -383,10 +383,19 @@ export function PalaceEditorialSheet({
           </div>
         </div>
 
-        {/* Palace Footer: Tràng Sinh, Thái Tuế, Đại Hạn / Lưu Niên & Tuần/Triệt markers */}
+        {/* Palace Footer: Tràng Sinh, Thái Tuế, Đại Hạn / Đồng Hạn / Lưu Niên / Tự Hóa & Tuần/Triệt markers */}
         <div>
-          {(isActiveDaiHan || isLuuNien || palace.luuDongTinh.length > 0) && (
+          {(isActiveDaiHan ||
+            isLuuNien ||
+            sheet.dongHan?.activeEntry?.branchIndex === palace.branchIndex ||
+            (palace.selfTransforms && palace.selfTransforms.length > 0) ||
+            palace.luuDongTinh.length > 0) && (
             <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap', marginBottom: '0.25rem' }}>
+              {sheet.dongHan?.activeEntry?.branchIndex === palace.branchIndex && (
+                <span className="vm-badge vm-badge-gold" style={{ fontSize: '0.75rem', padding: '0.05rem 0.35rem' }}>
+                  Đồng hạn {sheet.dongHan.activeEntry.nominalAge}t
+                </span>
+              )}
               {isActiveDaiHan && (
                 <span className="vm-badge vm-badge-gold" style={{ fontSize: '0.75rem', padding: '0.05rem 0.35rem' }}>
                   ĐH {palace.daiHanStartAge}–{palace.daiHanEndAge}t
@@ -397,6 +406,16 @@ export function PalaceEditorialSheet({
                   LN {effectiveTargetYear}
                 </span>
               )}
+              {palace.selfTransforms?.map((th) => (
+                <span
+                  key={`tu-${th.transform}-${th.starName}`}
+                  className="vm-badge"
+                  style={{ fontSize: '0.75rem', padding: '0.05rem 0.35rem' }}
+                  title={`Cung Can ${palace.stemVi} tự ${th.transform} (${th.starName})`}
+                >
+                  Tự {th.transform.replace('Hóa ', '')}
+                </span>
+              ))}
               {palace.luuDongTinh.length > 0 && (
                 <span
                   className="mono"
@@ -513,7 +532,7 @@ export function PalaceEditorialSheet({
               <select
                 id="vm-target-year"
                 className="vm-select mono"
-                style={{ width: 'auto', minHeight: '44px', padding: '0.35rem 0.65rem', fontSize: '0.8125rem' }}
+                style={{ width: 'auto', minHeight: '44px', padding: '0.35rem 0.65rem' }}
                 value={effectiveTargetYear}
                 onChange={(e) => onChangeTargetYear(Number(e.target.value))}
               >

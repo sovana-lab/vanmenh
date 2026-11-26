@@ -442,16 +442,32 @@ export function TopographicTimeRing({
             fontFamily="var(--font-mono)"
             fontSize="11.5"
             fontWeight="600"
+            pointerEvents="none"
             style={{ fontVariantNumeric: 'tabular-nums' }}
           >
             GIỜ SINH THẬT TẠI NƠI SINH {temporal.trueSolarTime.formattedTime}
           </text>
-          <text x="24" y="52" fill="var(--ink-secondary)" fontFamily="var(--font-mono)" fontSize="11">
+          <text
+            x="24"
+            y="52"
+            fill="var(--ink-secondary)"
+            fontFamily="var(--font-mono)"
+            fontSize="11"
+            pointerEvents="none"
+          >
             CANH GIỜ {temporal.trueSolarTime.shichenBranchVi.toUpperCase()} · {sheet.cucNameVi.toUpperCase()}
             {locationName ? ` · ${locationName.toUpperCase()}` : ''}
           </text>
 
-          <text x="616" y="614" textAnchor="end" fill="var(--ink-secondary)" fontFamily="var(--font-mono)" fontSize="11">
+          <text
+            x="616"
+            y="614"
+            textAnchor="end"
+            fill="var(--ink-secondary)"
+            fontFamily="var(--font-mono)"
+            fontSize="11"
+            pointerEvents="none"
+          >
             {showScholarlyXRay
               ? 'WGS-84 VINCENTY · NASA JPL DE440s'
               : 'BIỂU ĐỒ 12 CUNG THEO GIỜ SINH'}

@@ -1,0 +1,29 @@
+import { ensureServerDataReady } from './_lib/data.js';
+import { computeServerHopBan } from './_lib/hopban.js';
+import { errorResponse, jsonResponse, methodNotAllowed, readJsonBody } from './_lib/http.js';
+import { checkRateLimit } from './_lib/rateLimit.js';
+import { validateHopBanBody } from './_lib/validation.js';
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    if (request.method !== 'POST') {
+      return methodNotAllowed(['POST']);
+    }
+    const limited = checkRateLimit(request, 'hop-ban');
+    if (limited) return limited;
+
+    const bodyCheck = await readJsonBody(request, 32 * 1024);
+    if ('response' in bodyCheck) return bodyCheck.response;
+
+    const reqCheck = validateHopBanBody(bodyCheck.data);
+    if ('response' in reqCheck) return reqCheck.response;
+
+    try {
+      await ensureServerDataReady();
+      const report = computeServerHopBan(reqCheck.data);
+      return jsonResponse(report);
+    } catch {
+      return errorResponse(500, 'INTERNAL_ERROR', 'Không thể đối chiếu Hợp bàn từ dữ liệu đầu vào.');
+    }
+  },
+};

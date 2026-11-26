@@ -20,8 +20,8 @@ export interface KimSachPalaceOrbit3DProps {
   enableOrbitPlaques3D: boolean;
 }
 
-const AMPHITHEATER_RX = 3.45;
-const AMPHITHEATER_RZ = 2.95;
+const AMPHITHEATER_RX = 3.24;
+const AMPHITHEATER_RZ = 2.78;
 const SECTOR_RAD = Math.PI / 6;
 
 interface OrbitCarouselState {
@@ -64,11 +64,11 @@ function computeCanonicalAmphitheaterSlot(
   isFrontSelected: boolean,
   out: THREE.Vector3,
 ): THREE.Vector3 {
-  const zProminence = isFrontSelected ? 0.24 : 0;
+  const zProminence = isFrontSelected ? 0.36 : 0;
   const x = Math.sin(canonicalAngle) * AMPHITHEATER_RX;
   const z = -Math.cos(canonicalAngle) * AMPHITHEATER_RZ + zProminence;
   const backLift = (1 - Math.cos(canonicalAngle + Math.PI)) * 0.24;
-  const y = 0.52 + backLift + (isFrontSelected ? 0.16 : 0);
+  const y = 0.52 + backLift + (isFrontSelected ? 0.22 : 0);
   return out.set(x, y, z);
 }
 
@@ -163,16 +163,16 @@ function SingleKimSachTablet({
     const t = clock.getElapsedTime();
 
     const showInRealm = activeRealm === 'tu-vi' || activeRealm === 'thien-thoi';
-    const pressScale = pressedRef.current ? 0.96 : 1.0;
+    const pressScale = pressedRef.current ? 0.95 : 1.0;
     const targetScaleBase = showInRealm
       ? (isSelected && isChartUnlocked
-          ? 1.16
+          ? 1.24
           : hoveredRef.current && isInteractive
-            ? 1.08
-            : 1.0) * pressScale
+            ? 1.1
+            : 0.98) * pressScale
       : 0.001;
 
-    const nextScale = THREE.MathUtils.lerp(grp.scale.x, targetScaleBase, dt * 8);
+    const nextScale = THREE.MathUtils.lerp(grp.scale.x, targetScaleBase, dt * 8.5);
     grp.scale.setScalar(nextScale);
     grp.visible = nextScale > 0.02;
     if (!grp.visible) return;
@@ -188,10 +188,10 @@ function SingleKimSachTablet({
 
     // Front-spotlight prominence smoothly peaks when card approaches angle = π (-cos(a) -> +1)
     const frontFocusWeight = isChartUnlocked ? Math.pow(Math.max(0, -Math.cos(a)), 3) : 0;
-    const zProminence = frontFocusWeight * 0.24;
+    const zProminence = frontFocusWeight * 0.36;
     const hoverLift =
-      (hoveredRef.current && isInteractive ? 0.2 : 0) +
-      frontFocusWeight * 0.16 +
+      (hoveredRef.current && isInteractive ? 0.22 : 0) +
+      frontFocusWeight * 0.22 +
       Math.sin(t * 1.4 + palace.branchIndex * 0.8) * 0.03;
 
     tempPos.set(
@@ -600,7 +600,15 @@ export function KimSachPalaceOrbit3D({
       metalness: 0.65,
       roughness: 0.22,
     });
-    return { edgeGoldMaterial, lockBronzeMaterial, cinnabarCrownMaterial };
+    const spotlightHaloMaterial = new THREE.MeshBasicMaterial({
+      color: SACRED_COLORS.goldBright,
+      transparent: true,
+      opacity: 0.42,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    return { edgeGoldMaterial, lockBronzeMaterial, cinnabarCrownMaterial, spotlightHaloMaterial };
   }, []);
 
   useEffect(() => {
@@ -608,6 +616,7 @@ export function KimSachPalaceOrbit3D({
       sharedMaterials.edgeGoldMaterial.dispose();
       sharedMaterials.lockBronzeMaterial.dispose();
       sharedMaterials.cinnabarCrownMaterial.dispose();
+      sharedMaterials.spotlightHaloMaterial.dispose();
       if (typeof document !== 'undefined') {
         document.body.style.cursor = 'auto';
       }
@@ -620,6 +629,16 @@ export function KimSachPalaceOrbit3D({
 
   return (
     <group name="kim-sach-palace-orbit-3d">
+      {/* Front-center golden astrolabe pedestal halo for the active Kim Sách tablet */}
+      {showBeams && (
+        <mesh
+          position={[0, 0.05, AMPHITHEATER_RZ + 0.36]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          material={sharedMaterials.spotlightHaloMaterial}
+        >
+          <ringGeometry args={[0.52, 0.74, 48]} />
+        </mesh>
+      )}
       {sheet.palacesByBranch.map((palace) => (
         <SingleKimSachTablet
           key={palace.branchIndex}

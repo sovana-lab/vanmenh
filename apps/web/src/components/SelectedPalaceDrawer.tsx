@@ -161,9 +161,22 @@ export function SelectedPalaceDrawer({
   const luuNienSihuaHere = palace
     ? sheet.luuNienSihua.filter((item) => item.branchIndex === palace.branchIndex)
     : [];
+  const daiHanSihuaHere =
+    palace && sheet.daiHanSihua
+      ? sheet.daiHanSihua.transforms.filter((item) => item.branchIndex === palace.branchIndex)
+      : [];
   const nguyetHanHere = palace
     ? sheet.nguyetHan.filter((item) => item.branchIndex === palace.branchIndex)
     : [];
+  const isLaiNhanHere = Boolean(
+    palace && sheet.laiNhanCung?.primaryBranchIndex === palace.branchIndex,
+  );
+  const isDongHanHere = Boolean(
+    palace && sheet.dongHan?.activeEntry?.branchIndex === palace.branchIndex,
+  );
+  const selfTransformsHere = palace?.selfTransforms ?? [];
+  const outwardOppositeHere = palace?.oppositeOutwardTransforms ?? [];
+  const incomingPhiTinhHere = palace?.incomingPhiTinh ?? [];
 
   const catMinorStars = palace
     ? palace.minorStars.filter((s) => !SHA_STAR_NAMES.has(s.name) && s.sihuaTransform !== 'Hóa Kỵ')
@@ -246,6 +259,16 @@ export function SelectedPalaceDrawer({
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
               {palace.isMenh && <span className="vm-badge vm-badge-vermilion">MỆNH CHỦ CỤC</span>}
               {palace.isThan && <span className="vm-badge vm-badge-gold">THÂN CƯ</span>}
+              {isLaiNhanHere && (
+                <span className="vm-badge vm-badge-consensus">
+                  LAI NHÂN CUNG ({sheet.laiNhanCung?.stemVi})
+                </span>
+              )}
+              {isDongHanHere && sheet.dongHan?.activeEntry && (
+                <span className="vm-badge vm-badge-gold">
+                  ĐỒNG HẠN ({sheet.dongHan.activeEntry.nominalAge} TUỔI ÂM)
+                </span>
+              )}
               {isActiveDaiHanHere && (
                 <span className="vm-badge vm-badge-gold">
                   ĐANG TRONG ĐẠI HẠN {palace.daiHanStartAge}–{palace.daiHanEndAge}t
@@ -355,13 +378,89 @@ export function SelectedPalaceDrawer({
               </div>
             </section>
 
-            {/* Annual Transits: Lưu Động Tinh, Lưu Niên Tứ Hóa, Nguyệt Hạn */}
-            {(palace.luuDongTinh.length > 0 || luuNienSihuaHere.length > 0 || nguyetHanHere.length > 0) && (
+            {/* Phi Tinh & Cung Can Tự Hóa */}
+            {(selfTransformsHere.length > 0 ||
+              outwardOppositeHere.length > 0 ||
+              incomingPhiTinhHere.length > 0) && (
               <section style={{ paddingTop: '0.85rem', borderTop: '1px solid var(--border-fine)' }}>
                 <h3 style={{ margin: '0 0 0.6rem', fontSize: '1rem', fontWeight: 700, color: 'var(--ink-deep)' }}>
-                  Lưu Động Tinh &amp; Vận Hạn Năm {luuNienSummary?.targetYear ?? ''}
+                  Phi Tinh &amp; Tự Hóa Cung Can ({palace.stemVi})
                 </h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.875rem' }}>
+                  {selfTransformsHere.length > 0 && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', alignItems: 'center' }}>
+                      <strong>Tự Hóa bản cung:</strong>
+                      {selfTransformsHere.map((th) => (
+                        <span
+                          key={`self-${th.transform}-${th.starName}`}
+                          className={`vm-badge ${th.transform === 'Hóa Kỵ' ? 'vm-badge-vermilion' : 'vm-badge-gold'}`}
+                        >
+                          Tự {th.transform}: {th.starName}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {outwardOppositeHere.length > 0 && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', alignItems: 'center' }}>
+                      <strong>Phóng Hóa sang đối cung ({oppositePalace?.palaceName}):</strong>
+                      {outwardOppositeHere.map((th) => (
+                        <span key={`opp-${th.transform}-${th.starName}`} className="vm-badge">
+                          Xuất {th.transform}: {th.starName}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {incomingPhiTinhHere.length > 0 && (
+                    <div>
+                      <strong>Mạch Phi Tinh chiếu/nhập từ cung khác:</strong>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginTop: '0.3rem' }}>
+                        {incomingPhiTinhHere.slice(0, 8).map((inc, idx) => (
+                          <span
+                            key={`inc-${inc.fromBranchIndex}-${inc.transform}-${idx}`}
+                            className={`vm-badge ${
+                              inc.transform === 'Hóa Kỵ'
+                                ? 'vm-badge-vermilion'
+                                : inc.relation === 'NHAP_CUNG'
+                                  ? 'vm-badge-consensus'
+                                  : ''
+                            }`}
+                          >
+                            {inc.fromPalaceName} ({inc.fromStemVi}) phi {inc.transform.replace('Hóa ', '')} ({inc.starName} ·{' '}
+                            {inc.relation === 'NHAP_CUNG' ? 'nhập' : 'xung'})
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
+
+            {/* Annual & Decadal Transits: Đại Hạn Tứ Hóa, Lưu Động Tinh, Lưu Niên Tứ Hóa, Nguyệt Hạn */}
+            {(daiHanSihuaHere.length > 0 ||
+              palace.luuDongTinh.length > 0 ||
+              luuNienSihuaHere.length > 0 ||
+              nguyetHanHere.length > 0) && (
+              <section style={{ paddingTop: '0.85rem', borderTop: '1px solid var(--border-fine)' }}>
+                <h3 style={{ margin: '0 0 0.6rem', fontSize: '1rem', fontWeight: 700, color: 'var(--ink-deep)' }}>
+                  Tứ Hóa Vận Hạn &amp; Lưu Động Tinh Năm {luuNienSummary?.targetYear ?? ''}
+                </h3>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.875rem' }}>
+                  {daiHanSihuaHere.length > 0 && sheet.daiHanSihua && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', alignItems: 'center' }}>
+                      <strong>
+                        {sheet.daiHanSihua.sourceKind === 'DONG_HAN' ? 'Đồng Hạn Tứ Hóa' : 'Đại Hạn Tứ Hóa'} (Can {sheet.daiHanSihua.stemVi}):
+                      </strong>
+                      {daiHanSihuaHere.map((s) => (
+                        <span
+                          key={`dh-${s.transform}-${s.starName}`}
+                          className={`vm-badge ${s.transform === 'Hóa Kỵ' ? 'vm-badge-vermilion' : 'vm-badge-consensus'}`}
+                        >
+                          ĐH {s.transform}: {s.starName}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                   {palace.luuDongTinh.length > 0 && (
                     <div>
                       <strong>Lưu Động Tinh:</strong> {palace.luuDongTinh.join(' · ')}

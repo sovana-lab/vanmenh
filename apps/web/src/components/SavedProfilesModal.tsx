@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { BookmarkPlus, FolderOpen, Trash2, X } from 'lucide-react';
+import { BookmarkPlus, FolderOpen, Trash2, Users, X } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import type { BirthProfileState } from '../lib/urlState';
 
@@ -9,6 +9,7 @@ export interface SavedProfilesModalProps {
   currentProfile: BirthProfileState;
   onSaveCurrent: () => void;
   onLoadProfile: (profile: BirthProfileState) => void;
+  onCompareWithCurrent?: (partnerProfile: BirthProfileState) => void;
   onDeleteProfile: (id: string) => void;
   onClose: () => void;
 }
@@ -19,10 +20,12 @@ export function SavedProfilesModal({
   currentProfile,
   onSaveCurrent,
   onLoadProfile,
+  onCompareWithCurrent,
   onDeleteProfile,
   onClose,
 }: SavedProfilesModalProps) {
   const shouldReduceMotion = useReducedMotion();
+  const canSaveCurrent = currentProfile.hasBirthDate !== false && currentProfile.id !== 'blank';
 
   useEffect(() => {
     if (!isOpen) return;
@@ -74,7 +77,7 @@ export function SavedProfilesModal({
                   Hồ sơ đã lưu trên máy
                 </h3>
                 <p className="vm-subtitle">
-                  Chỉ lưu trên trình duyệt của bạn, hoàn toàn riêng tư và không gửi dữ liệu ra ngoài.
+                  Danh sách hồ sơ chỉ lưu cục bộ trên trình duyệt của bạn; máy chủ chỉ tính toán tức thời khi lập lá số và không lưu trữ dữ liệu cá nhân.
                 </p>
               </div>
               <button
@@ -105,15 +108,29 @@ export function SavedProfilesModal({
             >
               <div>
                 <div style={{ fontWeight: 700, fontSize: '0.9375rem', color: 'var(--ink-deep)' }}>
-                  {currentProfile.fullName.trim() || 'Hồ sơ cá nhân'}
+                  {canSaveCurrent
+                    ? currentProfile.fullName.trim() || 'Hồ sơ cá nhân'
+                    : 'Chưa có hồ sơ ngày sinh đang mở'}
                 </div>
                 <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
-                  {currentProfile.day}/{currentProfile.month}/{currentProfile.year} ·{' '}
-                  {String(currentProfile.hour).padStart(2, '0')}:{String(currentProfile.minute).padStart(2, '0')} ·{' '}
-                  {currentProfile.birthLocation}
+                  {canSaveCurrent ? (
+                    <>
+                      {currentProfile.day}/{currentProfile.month}/{currentProfile.year} ·{' '}
+                      {String(currentProfile.hour).padStart(2, '0')}:{String(currentProfile.minute).padStart(2, '0')}
+                      {currentProfile.birthLocation.trim() ? ` · ${currentProfile.birthLocation.trim()}` : ''}
+                    </>
+                  ) : (
+                    'Vui lòng nhập ngày, tháng, năm sinh ở Bước 1 trước khi lưu.'
+                  )}
                 </div>
               </div>
-              <button type="button" className="vm-btn vm-btn-primary vm-btn-sm" onClick={onSaveCurrent}>
+              <button
+                type="button"
+                className="vm-btn vm-btn-primary vm-btn-sm"
+                disabled={!canSaveCurrent}
+                title={!canSaveCurrent ? 'Vui lòng nhập ngày sinh trước khi lưu hồ sơ' : undefined}
+                onClick={onSaveCurrent}
+              >
                 <BookmarkPlus size={16} strokeWidth={1.5} aria-hidden="true" />
                 <span>Lưu hồ sơ hiện tại</span>
               </button>
@@ -129,8 +146,8 @@ export function SavedProfilesModal({
                   lineHeight: 1.6,
                 }}
               >
-                Chưa có hồ sơ nào được lưu trên trình duyệt này. Mọi dữ liệu chỉ nằm trên máy của bạn, không gửi về
-                bất kỳ máy chủ nào.
+                Chưa có hồ sơ nào được lưu trên trình duyệt này. Hồ sơ bạn lưu chỉ nằm cục bộ trên thiết bị; máy chủ
+                chỉ xử lý tính toán tức thời và không lưu trữ thông tin cá nhân.
               </div>
             ) : (
               <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column' }}>
@@ -156,7 +173,20 @@ export function SavedProfilesModal({
                         {String(p.hour).padStart(2, '0')}:{String(p.minute).padStart(2, '0')} · {p.birthLocation}
                       </div>
                     </div>
-                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      {onCompareWithCurrent && (
+                        <button
+                          type="button"
+                          className="vm-btn vm-btn-sm"
+                          onClick={() => {
+                            onCompareWithCurrent(p);
+                            onClose();
+                          }}
+                        >
+                          <Users size={15} strokeWidth={1.5} aria-hidden="true" />
+                          <span>Hợp bàn</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="vm-btn vm-btn-sm"

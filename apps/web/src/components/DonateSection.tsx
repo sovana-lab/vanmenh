@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Check, Copy, Heart, X } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
+import { copyTextWithFallback } from '../lib/clipboard';
 
 export interface DonateSectionProps {
   variant?: 'inline' | 'modal';
@@ -11,29 +12,6 @@ export interface DonateSectionProps {
 const BANK_NAME = 'MB Bank';
 const ACCOUNT_NAME = 'NGUYEN THANH THE';
 const ACCOUNT_NUMBER = '0834310806';
-
-function fallbackExecCopy(text: string): boolean {
-  if (typeof document === 'undefined' || typeof document.execCommand !== 'function') {
-    return false;
-  }
-  const textarea = document.createElement('textarea');
-  textarea.value = text;
-  textarea.setAttribute('readonly', '');
-  textarea.style.position = 'fixed';
-  textarea.style.left = '-9999px';
-  textarea.style.opacity = '0';
-  document.body.appendChild(textarea);
-  textarea.select();
-  let ok = false;
-  try {
-    ok = document.execCommand('copy');
-  } catch {
-    ok = false;
-  } finally {
-    textarea.remove();
-  }
-  return ok;
-}
 
 export function DonateSection({
   variant = 'inline',
@@ -77,23 +55,24 @@ export function DonateSection({
     }, 2400);
   }
 
+  function clearCopyFeedback() {
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+    setCopiedAccount(false);
+  }
+
   function handleCopyAccount() {
-    if (navigator.clipboard?.writeText) {
-      triggerCopyFeedback();
-      void navigator.clipboard.writeText(ACCOUNT_NUMBER).catch(() => {
-        if (!fallbackExecCopy(ACCOUNT_NUMBER)) {
-          if (copyTimerRef.current !== null) {
-            window.clearTimeout(copyTimerRef.current);
-            copyTimerRef.current = null;
-          }
-          setCopiedAccount(false);
+    void copyTextWithFallback(ACCOUNT_NUMBER, {
+      onOptimisticStart: triggerCopyFeedback,
+      onSuccess: () => {
+        if (copyTimerRef.current === null) {
+          triggerCopyFeedback();
         }
-      });
-      return;
-    }
-    if (fallbackExecCopy(ACCOUNT_NUMBER)) {
-      triggerCopyFeedback();
-    }
+      },
+      onFailure: clearCopyFeedback,
+    });
   }
 
   const content = (

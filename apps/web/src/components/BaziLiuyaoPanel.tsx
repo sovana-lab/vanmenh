@@ -107,7 +107,7 @@ export function BaziLiuyaoPanel({
               Tứ Trụ Tử Bình · Nhật Chủ {bazi.dayMasterStemVi} ({bazi.dayMasterElement})
             </h3>
             <p className="vm-subtitle">
-              Xem độ mạnh yếu bản mệnh và cách cân bằng Ngũ Hành theo ngày giờ sinh.
+              Đo lường vượng suy nguyên khí bản mệnh, xác định Dụng Thần cân bằng Ngũ Hành và cách ứng dụng vào nhịp sống thường ngày.
             </p>
           </div>
           <span

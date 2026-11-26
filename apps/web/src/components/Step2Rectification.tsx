@@ -47,10 +47,10 @@ export function Step2Rectification({
 
   const modeSubtitle =
     effectiveMode === 'UNKNOWN'
-      ? `Tìm khung giờ sinh sát nhất trong 12 khung giờ của ngày này qua các mốc đời sống thực tế (độ tuổi ${userAge} tuổi).`
+      ? `Đối chiếu các dấu ấn cuộc đời ở độ tuổi ${userAge} để ánh đèn sinh thần tự hội tụ về đúng 1 trong 12 khung giờ của ngày sinh.`
       : effectiveMode === 'TIME_WINDOW'
-        ? `Thu hẹp từ khoảng buổi bạn nhớ sang khung giờ sát nhất qua vài câu hỏi ngắn (độ tuổi ${userAge} tuổi).`
-        : `Kiểm tra xem giờ sinh bạn đã nhập có khớp với các mốc cuộc đời ở tuổi ${userAge} hay không.`;
+        ? `Thu hẹp từ khoảng buổi gia đình còn nhớ về đúng khung giờ sinh chuẩn xác qua các mốc thực tế ở tuổi ${userAge}.`
+        : `Kiểm chứng lại giờ sinh đã khắc với trải nghiệm đời sống thực tế ở tuổi ${userAge} để đảm bảo tinh bàn không lệch cung.`;
 
   const isSealLocked =
     rectification.status === 'LOCKED' || rectification.status === 'HOSPITAL_VERIFIED';

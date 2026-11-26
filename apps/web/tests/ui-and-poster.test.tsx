@@ -106,7 +106,7 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
     expect(svgNoFont).toContain('LÁ SỐ TỬ VI 12 CUNG');
 
     const fakeFontCss =
-      "@font-face { font-family: 'Be Vietnam Pro'; src: url(data:font/woff2;base64,AAAA) format('woff2'); }";
+      "@font-face { font-family: 'LXGW WenKai TC'; src: url(data:font/woff2;base64,AAAA) format('woff2'); }";
     const svgWithFont = buildPosterSvgMarkup(profile, bundle, fakeFontCss, {
       layout: 'traditional',
       maskIdentity: false,
@@ -505,7 +505,7 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
     expect(tyCellMatch).not.toBeNull();
     const tyCellMarkup = tyCellMatch![1]!;
     const coords = new Set<string>();
-    const textRegex = /<text x="([\d.]+)" y="([\d.]+)"[^>]*font-family="'Be Vietnam Pro', system-ui, sans-serif"[^>]*>([^<]+)<\/text>/g;
+    const textRegex = /<text x="([\d.]+)" y="([\d.]+)"[^>]*font-family="'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif"[^>]*>([^<]+)<\/text>/g;
     let mMatch: RegExpExecArray | null;
     let minorStarCountInCell0 = 0;
     while ((mMatch = textRegex.exec(tyCellMarkup)) !== null) {
@@ -645,7 +645,7 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
     // Inspect palace 0 (18 stars: <= 195 chars -> 3 lines at y=69, 84, 99)
     const palace0Match = topoSvg.match(/<g transform="translate\(740, 206\)">([\s\S]*?)<\/g>/);
     expect(palace0Match).not.toBeNull();
-    const ys0 = Array.from(palace0Match![1]!.matchAll(/<text x="16" y="([\d.]+)"[^>]*font-family="'Be Vietnam Pro', system-ui, sans-serif"/g))
+    const ys0 = Array.from(palace0Match![1]!.matchAll(/<text x="16" y="([\d.]+)"[^>]*font-family="'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif"/g))
       .map((m) => Number(m[1]))
       .filter((y) => y > 55 && y < 115);
     expect(ys0).toEqual([69, 84, 99]);
@@ -653,7 +653,7 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
     // Inspect palace 2 (24 stars: > 220 chars -> stays strictly above footer y=117)
     const palace2Match = topoSvg.match(/<g transform="translate\(740, 344\)">([\s\S]*?)<\/g>/);
     expect(palace2Match).not.toBeNull();
-    const ys2 = Array.from(palace2Match![1]!.matchAll(/<text x="16" y="([\d.]+)"[^>]*font-family="'Be Vietnam Pro', system-ui, sans-serif"/g))
+    const ys2 = Array.from(palace2Match![1]!.matchAll(/<text x="16" y="([\d.]+)"[^>]*font-family="'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif"/g))
       .map((m) => Number(m[1]))
       .filter((y) => y > 55 && y < 115);
     expect(ys2.length).toBeGreaterThanOrEqual(3);

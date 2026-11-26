@@ -98,6 +98,11 @@ export function MonthlyTransitTimeline({ sheet, onSelectBranch }: MonthlyTransit
   const oppositePalace = sheet.palacesByBranch[(activeEntry.branchIndex + 6) % 12];
 
   const matchingSihua = sheet.luuNienSihua.filter((sh) => sh.branchIndex === activeEntry.branchIndex);
+  const activeMonthSihua = sheet.luuNguyetSihua?.find(
+    (item) => item.lunarMonth === activeEntry.lunarMonth,
+  );
+  const matchingDaiHanSihua =
+    sheet.daiHanSihua?.transforms.filter((sh) => sh.branchIndex === activeEntry.branchIndex) ?? [];
   const isLuuNienPalace = sheet.luuNienSummary?.luuNienPalaceBranch === activeEntry.branchIndex;
   const isTieuHanPalace = sheet.luuNienSummary?.tieuHanPalaceBranch === activeEntry.branchIndex;
   const isDaiHanPalace = sheet.luuNienSummary?.activeDaiHanPalaceBranch === activeEntry.branchIndex;
@@ -317,6 +322,14 @@ export function MonthlyTransitTimeline({ sheet, onSelectBranch }: MonthlyTransit
                   LƯU NIÊN TỨ HÓA &amp; SAO LƯU ĐỘNG TẠI CUNG
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+                  {matchingDaiHanSihua.map((sh) => (
+                    <span
+                      key={`dh-${sh.transform}-${sh.starName}`}
+                      className="vm-badge vm-badge-consensus"
+                    >
+                      ĐH {sh.transform} ({sh.starName})
+                    </span>
+                  ))}
                   {matchingSihua.map((sh) => (
                     <span
                       key={`${sh.transform}-${sh.starName}`}
@@ -332,12 +345,34 @@ export function MonthlyTransitTimeline({ sheet, onSelectBranch }: MonthlyTransit
                       {st}
                     </span>
                   ))}
-                  {matchingSihua.length === 0 && palace.luuDongTinh.length === 0 && (
-                    <span style={{ fontSize: '0.875rem', color: 'var(--ink-secondary)' }}>
-                      Bình hòa, không có sao lưu động trọng yếu hội tụ trực tiếp.
-                    </span>
-                  )}
+                  {matchingDaiHanSihua.length === 0 &&
+                    matchingSihua.length === 0 &&
+                    palace.luuDongTinh.length === 0 && (
+                      <span style={{ fontSize: '0.875rem', color: 'var(--ink-secondary)' }}>
+                        Bình hòa, không có sao lưu động trọng yếu hội tụ trực tiếp.
+                      </span>
+                    )}
                 </div>
+                {activeMonthSihua && (
+                  <div style={{ marginTop: '0.55rem' }}>
+                    <div
+                      className="mono"
+                      style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--ink-muted)', marginBottom: '0.25rem' }}
+                    >
+                      LƯU NGUYỆT TỨ HÓA THÁNG {activeEntry.lunarMonth} (CAN {activeMonthSihua.stemVi.toUpperCase()})
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                      {activeMonthSihua.transforms.map((tr) => (
+                        <span
+                          key={`lnm-${tr.transform}-${tr.starName}`}
+                          className={`vm-badge ${tr.transform === 'Hóa Kỵ' ? 'vm-badge-vermilion' : ''}`}
+                        >
+                          {tr.transform.replace('Hóa ', 'Nguyệt ')}: {tr.starName} ({tr.palaceName})
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 

@@ -1,0 +1,810 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  ArrowLeftRight,
+  Briefcase,
+  CheckCircle2,
+  Heart,
+  ShieldAlert,
+  Sparkles,
+  Star,
+  Users,
+  X,
+} from 'lucide-react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
+import { fetchHopBan, toBirthInputPayload } from '../lib/apiClient';
+import { getCivilMonthDays } from '../lib/constants';
+import { createBlankBirthProfile, type ActiveSiloMode, type BirthProfileState } from '../lib/urlState';
+import type { WebHopBanModeEvaluation, WebHopBanReport } from '../types/viewModels';
+
+export interface HopBanModalProps {
+  isOpen: boolean;
+  currentProfile: BirthProfileState;
+  savedProfiles: BirthProfileState[];
+  initialPartnerProfile?: BirthProfileState | null;
+  onClose: () => void;
+}
+
+interface CompactPersonForm {
+  fullName: string;
+  gender: 'male' | 'female';
+  year: string;
+  month: string;
+  day: string;
+  hour: string;
+  minute: string;
+  birthLocation: string;
+}
+
+function digitsOnly(raw: string, maxLen: number): string {
+  return raw.replace(/\D/g, '').slice(0, maxLen);
+}
+
+function parseIntStrict(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed || !/^\d+$/.test(trimmed)) return null;
+  const parsed = Number(trimmed);
+  return Number.isSafeInteger(parsed) ? parsed : null;
+}
+
+function profileToForm(p: BirthProfileState, fallbackName: string, defaultGender: 'male' | 'female'): CompactPersonForm {
+  const hasRealDate = p.hasBirthDate !== false && p.year >= 1900 && p.year <= 2100;
+  return {
+    fullName: p.fullName.trim() || fallbackName,
+    gender: hasRealDate ? p.gender : defaultGender,
+    year: String(hasRealDate ? p.year : defaultGender === 'male' ? 1994 : 1997),
+    month: String(hasRealDate ? p.month : defaultGender === 'male' ? 6 : 10),
+    day: String(hasRealDate ? p.day : defaultGender === 'male' ? 18 : 12),
+    hour: String(hasRealDate ? (Number.isFinite(p.hour) ? Math.trunc(p.hour) : 12) : defaultGender === 'male' ? 9 : 14),
+    minute: String(hasRealDate ? (Number.isFinite(p.minute) ? Math.trunc(p.minute) : 0) : 30),
+    birthLocation: p.birthLocation.trim() || 'Hà Nội',
+  };
+}
+
+function validatePersonForm(label: string, form: CompactPersonForm): string | null {
+  const year = parseIntStrict(form.year);
+  const month = parseIntStrict(form.month);
+  const day = parseIntStrict(form.day);
+  const hour = parseIntStrict(form.hour);
+  const minute = parseIntStrict(form.minute);
+
+  if (year === null || year < 1900 || year > 2100) {
+    return `${label}: Năm sinh Dương lịch hợp lệ phải từ 1900 đến 2100.`;
+  }
+  if (month === null || month < 1 || month > 12) {
+    return `${label}: Tháng sinh hợp lệ phải từ 1 đến 12.`;
+  }
+  const maxDays = getCivilMonthDays(year, month);
+  if (day === null || day < 1 || day > maxDays) {
+    return `${label}: Ngày ${day ?? '?'}/${month}/${year} không hợp lệ (tháng ${month}/${year} có ${maxDays} ngày).`;
+  }
+  if (hour === null || hour < 0 || hour > 23) {
+    return `${label}: Giờ sinh hợp lệ phải từ 0 đến 23.`;
+  }
+  if (minute === null || minute < 0 || minute > 59) {
+    return `${label}: Phút sinh hợp lệ phải từ 0 đến 59.`;
+  }
+  return null;
+}
+
+function formToProfile(form: CompactPersonForm, activeSilo: ActiveSiloMode, targetYear: number): BirthProfileState {
+  const base = createBlankBirthProfile();
+  const yearRaw = parseIntStrict(form.year);
+  const monthRaw = parseIntStrict(form.month);
+  const dayRaw = parseIntStrict(form.day);
+  const hourRaw = parseIntStrict(form.hour);
+  const minuteRaw = parseIntStrict(form.minute);
+
+  const year = yearRaw !== null ? Math.max(1900, Math.min(2100, yearRaw)) : 1995;
+  const month = monthRaw !== null ? Math.max(1, Math.min(12, monthRaw)) : 1;
+  const maxDays = getCivilMonthDays(year, month);
+  const day = dayRaw !== null ? Math.max(1, Math.min(maxDays, dayRaw)) : 1;
+  const hour = hourRaw !== null ? Math.max(0, Math.min(23, hourRaw)) : 12;
+  const minute = minuteRaw !== null ? Math.max(0, Math.min(59, minuteRaw)) : 0;
+
+  return {
+    ...base,
+    id: 'hopban-person',
+    fullName: form.fullName.trim(),
+    gender: form.gender,
+    year,
+    month,
+    day,
+    hour,
+    minute,
+    birthLocation: form.birthLocation.trim() || 'Hà Nội',
+    activeSilo,
+    targetYear,
+    hasBirthDate: true,
+    hasBirthTime: true,
+    hourCertaintyMode: 'EXACT_TIME',
+    hospitalVerifiedHour: true,
+  };
+}
+
+export function HopBanModal({
+  isOpen,
+  currentProfile,
+  savedProfiles,
+  initialPartnerProfile = null,
+  onClose,
+}: HopBanModalProps) {
+  const shouldReduceMotion = useReducedMotion();
+
+  const [personA, setPersonA] = useState<CompactPersonForm>(() =>
+    profileToForm(currentProfile, 'Người thứ nhất (A)', 'male'),
+  );
+  const [personB, setPersonB] = useState<CompactPersonForm>(() =>
+    initialPartnerProfile
+      ? profileToForm(initialPartnerProfile, 'Người thứ hai (B)', 'female')
+      : {
+          fullName: 'Người đồng hành (B)',
+          gender: currentProfile.gender === 'male' ? 'female' : 'male',
+          year: String(currentProfile.gender === 'male' ? Math.min(2008, currentProfile.year + 2) : Math.max(1950, currentProfile.year - 2)),
+          month: '10',
+          day: '12',
+          hour: '14',
+          minute: '15',
+          birthLocation: 'Hà Nội',
+        },
+  );
+  const [modeTab, setModeTab] = useState<'HON_NHAN' | 'HOP_TAC'>('HON_NHAN');
+  const [silo, setSilo] = useState<ActiveSiloMode>(currentProfile.activeSilo ?? 'nam-phai');
+  const [targetYearDraft, setTargetYearDraft] = useState<string>(
+    String(currentProfile.targetYear || new Date().getFullYear()),
+  );
+  const [report, setReport] = useState<WebHopBanReport | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const seqRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) {
+      abortRef.current?.abort();
+      abortRef.current = null;
+      setLoading(false);
+      return;
+    }
+    if (currentProfile.hasBirthDate !== false) {
+      setPersonA(profileToForm(currentProfile, 'Người thứ nhất (A)', currentProfile.gender));
+    }
+    if (initialPartnerProfile) {
+      setPersonB(profileToForm(initialPartnerProfile, 'Người thứ hai (B)', initialPartnerProfile.gender));
+    }
+  }, [isOpen, currentProfile, initialPartnerProfile]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
+  async function handleRunHopBan() {
+    const errA = validatePersonForm('Người thứ nhất (A)', personA);
+    if (errA) {
+      setErrorMsg(errA);
+      return;
+    }
+    const errB = validatePersonForm('Người thứ hai (B)', personB);
+    if (errB) {
+      setErrorMsg(errB);
+      return;
+    }
+    const parsedTargetYear = parseIntStrict(targetYearDraft);
+    if (parsedTargetYear === null || parsedTargetYear < 1950 || parsedTargetYear > 2080) {
+      setErrorMsg('Năm xem hạn hợp lệ phải nằm trong khoảng 1950–2080.');
+      return;
+    }
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const seq = ++seqRef.current;
+
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      const pA = toBirthInputPayload(formToProfile(personA, silo, parsedTargetYear));
+      const pB = toBirthInputPayload(formToProfile(personB, silo, parsedTargetYear));
+      const res = await fetchHopBan(
+        {
+          personA: pA,
+          personB: pB,
+          activeSilo: silo,
+          targetYear: parsedTargetYear,
+        },
+        controller.signal,
+      );
+      if (seq !== seqRef.current || controller.signal.aborted) return;
+      setReport(res);
+    } catch (err: unknown) {
+      if (
+        (err instanceof DOMException && err.name === 'AbortError') ||
+        (err instanceof Error && err.name === 'AbortError')
+      ) {
+        return;
+      }
+      if (seq !== seqRef.current) return;
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Không thể tính toán Hợp bàn, vui lòng kiểm tra lại ngày tháng sinh.',
+      );
+    } finally {
+      if (seq === seqRef.current) {
+        setLoading(false);
+      }
+    }
+  }
+
+  function renderPersonInputs(
+    tag: 'A' | 'B',
+    title: string,
+    form: CompactPersonForm,
+    onChange: (next: CompactPersonForm) => void,
+  ) {
+    const idPrefix = `hopban-${tag.toLowerCase()}`;
+    return (
+      <div
+        style={{
+          padding: '0.9rem',
+          background: 'var(--bg-recessed)',
+          border: '1px solid var(--border-fine)',
+          borderRadius: 'var(--radius-sm)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '0.65rem',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <strong style={{ fontSize: '0.9375rem', color: 'var(--ink-deep)' }}>{title}</strong>
+          {savedProfiles.length > 0 && (
+            <select
+              aria-label={`Chọn nhanh hồ sơ đã lưu cho ${title}`}
+              className="vm-select"
+              style={{ width: 'auto', minHeight: '44px', padding: '0.25rem 0.5rem' }}
+              defaultValue=""
+              onChange={(e) => {
+                const chosen = savedProfiles.find((sp) => sp.id === e.target.value);
+                if (chosen) {
+                  onChange(profileToForm(chosen, title, chosen.gender));
+                }
+              }}
+            >
+              <option value="">Chọn từ hồ sơ đã lưu...</option>
+              {savedProfiles.map((sp) => (
+                <option key={sp.id} value={sp.id}>
+                  {sp.fullName.trim() || 'Hồ sơ'} ({sp.day}/{sp.month}/{sp.year})
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '0.5rem' }}>
+          <div>
+            <label htmlFor={`${idPrefix}-name`} style={{ display: 'block', fontSize: '0.75rem', color: 'var(--ink-muted)', marginBottom: '0.2rem' }}>
+              Họ tên / Danh xưng
+            </label>
+            <input
+              id={`${idPrefix}-name`}
+              type="text"
+              className="vm-input"
+              style={{ minHeight: '44px' }}
+              value={form.fullName}
+              onChange={(e) => onChange({ ...form, fullName: e.target.value })}
+            />
+          </div>
+          <div>
+            <label htmlFor={`${idPrefix}-gender`} style={{ display: 'block', fontSize: '0.75rem', color: 'var(--ink-muted)', marginBottom: '0.2rem' }}>
+              Giới tính
+            </label>
+            <select
+              id={`${idPrefix}-gender`}
+              className="vm-select"
+              style={{ minHeight: '44px' }}
+              value={form.gender}
+              onChange={(e) => onChange({ ...form, gender: e.target.value === 'female' ? 'female' : 'male' })}
+            >
+              <option value="male">Nam</option>
+              <option value="female">Nữ</option>
+            </select>
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.45rem' }}>
+          <div>
+            <label htmlFor={`${idPrefix}-day`} style={{ display: 'block', fontSize: '0.75rem', color: 'var(--ink-muted)', marginBottom: '0.2rem' }}>
+              Ngày DL
+            </label>
+            <input
+              id={`${idPrefix}-day`}
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              placeholder="1–31"
+              className="vm-input mono"
+              style={{ minHeight: '44px' }}
+              value={form.day}
+              onChange={(e) => onChange({ ...form, day: digitsOnly(e.target.value, 2) })}
+            />
+          </div>
+          <div>
+            <label htmlFor={`${idPrefix}-month`} style={{ display: 'block', fontSize: '0.75rem', color: 'var(--ink-muted)', marginBottom: '0.2rem' }}>
+              Tháng DL
+            </label>
+            <input
+              id={`${idPrefix}-month`}
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              placeholder="1–12"
+              className="vm-input mono"
+              style={{ minHeight: '44px' }}
+              value={form.month}
+              onChange={(e) => onChange({ ...form, month: digitsOnly(e.target.value, 2) })}
+            />
+          </div>
+          <div>
+            <label htmlFor={`${idPrefix}-year`} style={{ display: 'block', fontSize: '0.75rem', color: 'var(--ink-muted)', marginBottom: '0.2rem' }}>
+              Năm DL
+            </label>
+            <input
+              id={`${idPrefix}-year`}
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              placeholder="1900–2100"
+              className="vm-input mono"
+              style={{ minHeight: '44px' }}
+              value={form.year}
+              onChange={(e) => onChange({ ...form, year: digitsOnly(e.target.value, 4) })}
+            />
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.6fr', gap: '0.45rem' }}>
+          <div>
+            <label htmlFor={`${idPrefix}-hour`} style={{ display: 'block', fontSize: '0.75rem', color: 'var(--ink-muted)', marginBottom: '0.2rem' }}>
+              Giờ (0-23)
+            </label>
+            <input
+              id={`${idPrefix}-hour`}
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              placeholder="0–23"
+              className="vm-input mono"
+              style={{ minHeight: '44px' }}
+              value={form.hour}
+              onChange={(e) => onChange({ ...form, hour: digitsOnly(e.target.value, 2) })}
+            />
+          </div>
+          <div>
+            <label htmlFor={`${idPrefix}-minute`} style={{ display: 'block', fontSize: '0.75rem', color: 'var(--ink-muted)', marginBottom: '0.2rem' }}>
+              Phút
+            </label>
+            <input
+              id={`${idPrefix}-minute`}
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              placeholder="0–59"
+              className="vm-input mono"
+              style={{ minHeight: '44px' }}
+              value={form.minute}
+              onChange={(e) => onChange({ ...form, minute: digitsOnly(e.target.value, 2) })}
+            />
+          </div>
+          <div>
+            <label htmlFor={`${idPrefix}-loc`} style={{ display: 'block', fontSize: '0.75rem', color: 'var(--ink-muted)', marginBottom: '0.2rem' }}>
+              Nơi sinh
+            </label>
+            <input
+              id={`${idPrefix}-loc`}
+              type="text"
+              className="vm-input"
+              style={{ minHeight: '44px' }}
+              value={form.birthLocation}
+              onChange={(e) => onChange({ ...form, birthLocation: e.target.value })}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const activeEval: WebHopBanModeEvaluation | null = report
+    ? modeTab === 'HON_NHAN'
+      ? report.honNhan
+      : report.hopTac
+    : null;
+
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <m.div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="hopban-modal-title"
+          initial={shouldReduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={shouldReduceMotion ? undefined : { opacity: 0 }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.18 }}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 105,
+            background: 'var(--backdrop-scrim)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'flex-start',
+            justifyContent: 'center',
+            padding: '1rem',
+            overflowY: 'auto',
+          }}
+          onClick={onClose}
+        >
+          <m.div
+            className="vm-modal-sheet"
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={shouldReduceMotion ? undefined : { opacity: 0, y: 8 }}
+            transition={{ duration: shouldReduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+            style={{
+              maxWidth: '940px',
+              width: '100%',
+              margin: '1.5rem auto',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '1.15rem',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="vm-card-header" style={{ marginBottom: 0 }}>
+              <div>
+                <span className="vm-section-index">SONG BÀN ĐỐI CHIẾU TẤT ĐỊNH · TỬ VI × PHI HÓA × BÁT TỰ</span>
+                <h2 id="hopban-modal-title" className="vm-section-title" style={{ marginTop: '0.2rem' }}>
+                  Hợp Bàn Đôi Bên — Hôn Nhân &amp; Hợp Tác Kinh Doanh
+                </h2>
+                <p className="vm-subtitle">
+                  Đối chiếu 5 trụ cột toán học: cốt cách Mệnh – Phúc, cung chuyên trách (Phu Thê / Quan Tài), 8 mạch Phi Hóa chéo, Dụng Thần Bát Tự và nhịp Đại Hạn.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="vm-btn vm-btn-sm"
+                style={{ minWidth: '44px', minHeight: '44px' }}
+                aria-label="Đóng cửa sổ Hợp bàn 2 lá số"
+                onClick={onClose}
+              >
+                <X size={16} strokeWidth={1.5} aria-hidden="true" />
+                <span>Đóng</span>
+              </button>
+            </div>
+
+            {/* Dual Input Grid */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0.85rem' }}>
+              {renderPersonInputs('A', 'Lá số Người thứ nhất (A)', personA, setPersonA)}
+              {renderPersonInputs('B', 'Lá số Người thứ hai (B)', personB, setPersonB)}
+            </div>
+
+            {/* Action & Options Bar */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '0.75rem',
+                flexWrap: 'wrap',
+                paddingTop: '0.5rem',
+                borderTop: '1px solid var(--border-fine)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
+                <label htmlFor="hopban-silo" className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-secondary)' }}>
+                  Trường phái:
+                </label>
+                <select
+                  id="hopban-silo"
+                  className="vm-select"
+                  style={{ width: 'auto', minHeight: '44px' }}
+                  value={silo}
+                  onChange={(e) => setSilo(e.target.value === 'toan-thu' ? 'toan-thu' : 'nam-phai')}
+                >
+                  <option value="nam-phai">Tử Vi Nam Phái (VN)</option>
+                  <option value="toan-thu">Đẩu Số Toàn Thư</option>
+                </select>
+
+                <label htmlFor="hopban-year" className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-secondary)' }}>
+                  Năm xem hạn:
+                </label>
+                <input
+                  id="hopban-year"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  placeholder="2026"
+                  className="vm-input mono"
+                  style={{ width: '96px', minHeight: '44px' }}
+                  value={targetYearDraft}
+                  onChange={(e) => setTargetYearDraft(digitsOnly(e.target.value, 4))}
+                />
+              </div>
+
+              <button
+                type="button"
+                data-testid="run-hopban-btn"
+                className="vm-btn vm-btn-primary"
+                style={{ minHeight: '44px' }}
+                aria-busy={loading}
+                onClick={() => void handleRunHopBan()}
+              >
+                <Users size={16} strokeWidth={1.5} aria-hidden="true" />
+                <span>{loading ? 'Đang lập 2 lá số & đối chiếu...' : 'Đối chiếu Hợp bàn 2 lá số'}</span>
+              </button>
+            </div>
+
+            {errorMsg && (
+              <div className="vm-callout" role="alert" style={{ color: 'var(--vermilion-ink)' }}>
+                {errorMsg}
+              </div>
+            )}
+
+            {/* Results View */}
+            {report && activeEval && (
+              <div
+                data-testid="hopban-report-view"
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '1.1rem',
+                  paddingTop: '1rem',
+                  borderTop: '1px solid var(--border-strong)',
+                }}
+              >
+                {/* Mode Tabs: Hôn Nhân vs Hợp Tác */}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
+                  <div role="tablist" aria-label="Chọn góc nhìn Hợp bàn" style={{ display: 'inline-flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={modeTab === 'HON_NHAN'}
+                      className={`vm-btn vm-btn-sm ${modeTab === 'HON_NHAN' ? 'vm-btn-primary' : ''}`}
+                      style={{ minHeight: '44px' }}
+                      onClick={() => setModeTab('HON_NHAN')}
+                    >
+                      <Heart size={15} strokeWidth={1.5} aria-hidden="true" />
+                      <span>Hợp Hôn &amp; Gia Đạo ({report.honNhan.totalScore}/100)</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={modeTab === 'HOP_TAC'}
+                      className={`vm-btn vm-btn-sm ${modeTab === 'HOP_TAC' ? 'vm-btn-primary' : ''}`}
+                      style={{ minHeight: '44px' }}
+                      onClick={() => setModeTab('HOP_TAC')}
+                    >
+                      <Briefcase size={15} strokeWidth={1.5} aria-hidden="true" />
+                      <span>Hợp Tác Kinh Doanh ({report.hopTac.totalScore}/100)</span>
+                    </button>
+                  </div>
+
+                  <span className="vm-badge vm-badge-gold">{activeEval.bondTypeLabelVi}</span>
+                </div>
+
+                {/* Score Banner */}
+                <div
+                  className="vm-callout vm-callout-gold"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '1rem',
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <div style={{ flex: 1, minWidth: '240px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginBottom: '0.35rem' }}>
+                      {Array.from({ length: 5 }, (_, idx) => (
+                        <Star
+                          key={idx}
+                          size={16}
+                          strokeWidth={1.5}
+                          fill={idx < activeEval.starRating ? 'currentColor' : 'none'}
+                          color={idx < activeEval.starRating ? 'var(--astral-gold-ink)' : 'var(--ink-muted)'}
+                          aria-hidden="true"
+                        />
+                      ))}
+                      <strong style={{ marginLeft: '0.35rem', color: 'var(--ink-deep)', fontSize: '0.9375rem' }}>
+                        {activeEval.ratingLabelVi}
+                      </strong>
+                    </div>
+                    <p style={{ margin: 0, fontSize: '1rem', lineHeight: 1.65, color: 'var(--ink-deep)' }}>
+                      {activeEval.headlineVi}
+                    </p>
+                  </div>
+
+                  <div style={{ textAlign: 'right' }}>
+                    <div className="mono" style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--vermilion-ink)', lineHeight: 1 }}>
+                      {activeEval.totalScore}
+                      <span style={{ fontSize: '1rem', fontWeight: 500, color: 'var(--ink-muted)' }}>/100</span>
+                    </div>
+                    <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: '0.25rem' }}>
+                      Điểm tương hợp tổng thể
+                    </div>
+                  </div>
+                </div>
+
+                {/* Side-by-Side Core Chart Summaries */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '0.75rem' }}>
+                  {[report.personA, report.personB].map((ps, idx) => (
+                    <div
+                      key={`${ps.label}-${idx}`}
+                      style={{
+                        padding: '0.8rem 0.95rem',
+                        background: 'var(--bg-recessed)',
+                        border: '1px solid var(--border-fine)',
+                        borderRadius: 'var(--radius-sm)',
+                        fontSize: '0.8125rem',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '0.3rem',
+                      }}
+                    >
+                      <strong style={{ fontSize: '0.9375rem', color: 'var(--ink-deep)' }}>
+                        {ps.label} · {ps.lunarYearCanChiVi} ({ps.cucNameVi})
+                      </strong>
+                      <div style={{ color: 'var(--ink-secondary)' }}>
+                        <strong>Hệ cốt cách:</strong> {ps.archetypeLabelVi}
+                      </div>
+                      <div style={{ color: 'var(--ink-secondary)' }}>
+                        <strong>Mệnh ({ps.menhBranchVi}):</strong> {ps.menhMajorStars.join(', ') || 'Vô Chính Diệu'} ·{' '}
+                        <strong>{modeTab === 'HON_NHAN' ? 'Phu Thê' : 'Quan Lộc'}:</strong>{' '}
+                        {(modeTab === 'HON_NHAN' ? ps.phuTheMajorStars : ps.quanLocMajorStars).join(', ') || 'Vô Chính Diệu'}
+                      </div>
+                      <div style={{ color: 'var(--ink-secondary)' }}>
+                        <strong>Nhật Chủ Bát Tự:</strong> {ps.dayMasterVi} ({ps.dayMasterElementVi}) ·{' '}
+                        <strong>Dụng/Hỷ Thần:</strong> {ps.dungThanElementVi}, {ps.hyThanElementVi}
+                      </div>
+                      <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
+                        Vận hiện tại: {ps.activeDaiHanRange} (Cung {ps.activeDaiHanPalaceName})
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* 5 Pillars Breakdown */}
+                <div>
+                  <h3 style={{ margin: '0 0 0.65rem', fontSize: '1rem', fontWeight: 700, color: 'var(--ink-deep)' }}>
+                    Phân Tích 5 Trụ Cột Tương Tác
+                  </h3>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                    {activeEval.pillars.map((pil) => {
+                      const pct = Math.round((pil.score / pil.maxScore) * 100);
+                      return (
+                        <div
+                          key={pil.id}
+                          style={{
+                            padding: '0.75rem 0.9rem',
+                            border: '1px solid var(--border-fine)',
+                            borderRadius: 'var(--radius-sm)',
+                            background: 'var(--bg-surface)',
+                          }}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
+                            <strong style={{ fontSize: '0.875rem', color: 'var(--ink-deep)' }}>{pil.titleVi}</strong>
+                            <span className="mono" style={{ fontSize: '0.8125rem', fontWeight: 700, color: 'var(--astral-gold-ink)' }}>
+                              {pil.score}/{pil.maxScore}đ · {pil.verdictVi}
+                            </span>
+                          </div>
+                          <div
+                            aria-hidden="true"
+                            style={{
+                              height: '6px',
+                              borderRadius: 'var(--radius-xs)',
+                              background: 'var(--bg-recessed)',
+                              overflow: 'hidden',
+                              marginBottom: '0.45rem',
+                            }}
+                          >
+                            <div
+                              style={{
+                                width: `${pct}%`,
+                                height: '100%',
+                                background: pct >= 70 ? 'var(--elem-moc)' : pct >= 50 ? 'var(--astral-gold)' : 'var(--vermilion-anchor)',
+                              }}
+                            />
+                          </div>
+                          {pil.highlightsVi.map((h) => (
+                            <div key={h} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.35rem', fontSize: '0.8125rem', color: 'var(--ink-secondary)', marginTop: '0.2rem' }}>
+                              <CheckCircle2 size={14} strokeWidth={1.5} color="var(--elem-moc)" style={{ flexShrink: 0, marginTop: '0.15rem' }} aria-hidden="true" />
+                              <span>{h}</span>
+                            </div>
+                          ))}
+                          {pil.cautionsVi.map((c) => (
+                            <div key={c} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.35rem', fontSize: '0.8125rem', color: 'var(--vermilion-ink)', marginTop: '0.2rem' }}>
+                              <ShieldAlert size={14} strokeWidth={1.5} style={{ flexShrink: 0, marginTop: '0.15rem' }} aria-hidden="true" />
+                              <span>{c}</span>
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Cross-Chart 8 Phi Hóa Flights */}
+                <div>
+                  <h3 style={{ margin: '0 0 0.55rem', fontSize: '1rem', fontWeight: 700, color: 'var(--ink-deep)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                    <ArrowLeftRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                    <span>8 Mạch Phi Hóa Bay Chéo Giữa Hai Lá Số</span>
+                  </h3>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '0.5rem' }}>
+                    {report.crossPhiHoaFlights.map((fl, i) => (
+                      <div
+                        key={`${fl.direction}-${fl.transform}-${i}`}
+                        style={{
+                          padding: '0.55rem 0.75rem',
+                          background: 'var(--bg-recessed)',
+                          border: '1px solid var(--border-fine)',
+                          borderRadius: 'var(--radius-xs)',
+                          fontSize: '0.8125rem',
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.4rem', flexWrap: 'wrap' }}>
+                          <span style={{ fontWeight: 700, color: 'var(--ink-deep)' }}>
+                            {fl.fromPersonLabel} → {fl.toPersonLabel}
+                          </span>
+                          <span
+                            className={`vm-badge ${
+                              fl.impact === 'CAT'
+                                ? 'vm-badge-consensus'
+                                : fl.impact === 'CANH_BAO'
+                                  ? 'vm-badge-vermilion'
+                                  : ''
+                            }`}
+                          >
+                            {fl.transform} ({fl.starName}) → {fl.targetPalaceName}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Actionable Advice & Timing */}
+                <div className="vm-callout">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700, color: 'var(--ink-deep)', marginBottom: '0.4rem' }}>
+                    <Sparkles size={16} strokeWidth={1.5} color="var(--vermilion-ink)" aria-hidden="true" />
+                    <span>Nguyên tắc đồng hành &amp; Thời điểm thuận lợi</span>
+                  </div>
+                  <ul style={{ margin: '0 0 0.5rem', paddingLeft: '1.2rem', fontSize: '0.875rem', lineHeight: 1.65, color: 'var(--ink-deep)' }}>
+                    {activeEval.actionableAdviceVi.map((adv) => (
+                      <li key={adv}>{adv}</li>
+                    ))}
+                  </ul>
+                  <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--ink-secondary)' }}>
+                    <strong>Điểm rơi thời gian:</strong> {activeEval.bestTimingHintVi}
+                  </p>
+                </div>
+              </div>
+            )}
+          </m.div>
+        </m.div>
+      )}
+    </AnimatePresence>
+  );
+}

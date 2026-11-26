@@ -200,6 +200,15 @@ export const DEMO_PRESETS: readonly DemoPreset[] = [
 ] as const;
 
 const STORAGE_KEY = 'vanmenh.savedProfiles.v1';
+let saveProfileSeq = 0;
+
+function generateSavedProfileId(): string {
+  saveProfileSeq += 1;
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return `custom-${globalThis.crypto.randomUUID()}`;
+  }
+  return `custom-${Date.now()}-${saveProfileSeq}-${Math.random().toString(36).slice(2, 7)}`;
+}
 
 function normalizeBirthTimeWindow(value: unknown): BirthTimeWindow {
   if (
@@ -262,8 +271,12 @@ export function loadSavedProfiles(): BirthProfileState[] {
 
 export function saveProfileToStorage(profile: BirthProfileState): BirthProfileState[] {
   const existing = loadSavedProfiles();
-  const id = profile.id || `profile-${Date.now()}`;
-  const updatedItem: BirthProfileState = { ...profile, id };
+  if (profile.hasBirthDate === false || profile.id === 'blank') {
+    return existing;
+  }
+  const isPlaceholderId = !profile.id || profile.id === 'custom' || profile.id === 'blank';
+  const id = isPlaceholderId ? generateSavedProfileId() : profile.id;
+  const updatedItem: BirthProfileState = { ...profile, id, hasBirthDate: true };
   const next = [updatedItem, ...existing.filter((p) => p.id !== id)].slice(0, 20);
   if (typeof window !== 'undefined') {
     try {

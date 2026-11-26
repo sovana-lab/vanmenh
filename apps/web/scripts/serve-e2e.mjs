@@ -21,7 +21,7 @@ const GLOBAL_SECURITY_HEADERS = {
   'X-Robots-Tag': 'noindex, nofollow',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
   'Content-Security-Policy':
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
 };
 
 const API_SECURITY_HEADERS = {
@@ -46,6 +46,7 @@ const MIME_TYPES = {
   '.webp': 'image/webp',
   '.woff2': 'font/woff2',
   '.woff': 'font/woff',
+  '.wav': 'audio/wav',
   '.json': 'application/json; charset=utf-8',
   '.ico': 'image/x-icon',
 };
@@ -56,6 +57,7 @@ const API_ROUTES = [
   { urlPath: '/api/locations', entry: 'locations.ts', compiled: 'locations.mjs' },
   { urlPath: '/api/calendar/convert', entry: 'calendar/convert.ts', compiled: 'calendar/convert.mjs' },
   { urlPath: '/api/chart/bundle', entry: 'chart/bundle.ts', compiled: 'chart/bundle.mjs' },
+  { urlPath: '/api/hop-ban', entry: 'hop-ban.ts', compiled: 'hop-ban.mjs' },
   { urlPath: '/api/rectification/init', entry: 'rectification/init.ts', compiled: 'rectification/init.mjs' },
   { urlPath: '/api/rectification/step', entry: 'rectification/step.ts', compiled: 'rectification/step.mjs' },
 ];

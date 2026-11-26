@@ -40,6 +40,22 @@ const CHAPTER_LABELS: Record<string, string> = {
   'van-han-luu-nien': 'Vận năm',
 };
 
+const PALACE_HAN_SEALS: Record<string, string> = {
+  'Mệnh': '命',
+  'Phụ Mẫu': '父',
+  'Phúc Đức': '福',
+  'Điền Trạch': '田',
+  'Quan Lộc': '官',
+  'Nô Bộc': '友',
+  'Giao Hữu': '友',
+  'Thiên Di': '遷',
+  'Tật Ách': '疾',
+  'Tài Bạch': '財',
+  'Tử Tức': '子',
+  'Phu Thê': '緣',
+  'Huynh Đệ': '兄',
+};
+
 function renderQuickStarBadge(star: WebStarViewModel, keyPrefix: string) {
   return (
     <span
@@ -96,6 +112,13 @@ export function SacPhongScrollReader({
   const { activeSheet } = bundle;
   const safeBranch =
     selectedBranch >= 0 && selectedBranch < 12 ? selectedBranch : activeSheet.menhBranch;
+  const prevBranchRef = useRef<number>(safeBranch);
+  let slideDir: -1 | 1 = 1;
+  if (prevBranchRef.current !== safeBranch) {
+    const rawDelta = ((safeBranch - prevBranchRef.current + 18) % 12) - 6;
+    slideDir = rawDelta < 0 ? -1 : 1;
+    prevBranchRef.current = safeBranch;
+  }
   const selectedPalace =
     activeSheet.palacesByBranch[safeBranch] ?? activeSheet.palacesByBranch[activeSheet.menhBranch]!;
 
@@ -135,10 +158,10 @@ export function SacPhongScrollReader({
           key={selectedPalace.branchIndex}
           className="vm-card vm-palace-hero-card"
           aria-labelledby="sac-phong-palace-heading"
-          initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4 }}
-          transition={{ duration: shouldReduceMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+          initial={shouldReduceMotion ? false : { opacity: 0, x: slideDir * 22, y: 4 }}
+          animate={{ opacity: 1, x: 0, y: 0 }}
+          exit={shouldReduceMotion ? undefined : { opacity: 0, x: slideDir * -18, y: -2 }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
           onPointerDown={(e) => {
             swipeStartXRef.current = e.clientX;
             swipeStartYRef.current = e.clientY;
@@ -167,9 +190,23 @@ export function SacPhongScrollReader({
               <h2
                 id="sac-phong-palace-heading"
                 className="vm-section-title"
-                style={{ marginTop: '0.25rem' }}
+                style={{
+                  marginTop: '0.2rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.55rem',
+                  flexWrap: 'wrap',
+                }}
               >
-                Cung {selectedPalace.palaceName} · {selectedPalace.stemVi} {selectedPalace.branchVi}
+                <span className="vm-han-seal vm-han-seal-lg" aria-hidden="true" lang="zh-Hant">
+                  {PALACE_HAN_SEALS[selectedPalace.palaceName] ?? '星'}
+                </span>
+                <span className="vm-brush-heading" style={{ fontSize: '2.15rem' }}>
+                  Cung {selectedPalace.palaceName}
+                </span>
+                <span style={{ color: 'var(--ink-secondary)', fontSize: '1.15rem', fontWeight: 700 }}>
+                  · {selectedPalace.stemVi} {selectedPalace.branchVi}
+                </span>
               </h2>
               <p className="vm-subtitle" style={{ fontSize: '0.9375rem' }}>
                 Đại hạn {selectedPalace.daiHanStartAge}-{selectedPalace.daiHanEndAge} tuổi ·{' '}

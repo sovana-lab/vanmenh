@@ -114,8 +114,13 @@ export function Step1Calibration({
   const holdRafRef = useRef<number | null>(null);
   const holdStartMsRef = useRef<number | null>(null);
   const holdTriggeredRef = useRef(false);
+  const nativeDatePickerRef = useRef<HTMLInputElement | null>(null);
   const calendarAbortRef = useRef<AbortController | null>(null);
   const calendarSeqRef = useRef(0);
+  // ponytail: queue submit clicked while lunar->solar fetch is still in flight so high-latency networks never drop clicks
+  const pendingSubmitTargetRef = useRef<2 | 3 | null>(null);
+  const latestSubmitHandlersRef = useRef({ onProceedStep2, onSkipToStep3 });
+  latestSubmitHandlersRef.current = { onProceedStep2, onSkipToStep3 };
   const leapAbortRef = useRef<AbortController | null>(null);
   const leapSeqRef = useRef(0);
 
@@ -384,6 +389,7 @@ export function Step1Calibration({
         : wantLeap;
 
     calendarAbortRef.current?.abort();
+    pendingSubmitTargetRef.current = null;
     const controller = new AbortController();
     calendarAbortRef.current = controller;
     const seq = ++calendarSeqRef.current;
@@ -419,10 +425,18 @@ export function Step1Calibration({
           id: 'custom',
           lockedShichenBranch: null,
         });
+        const queuedTarget = pendingSubmitTargetRef.current;
+        pendingSubmitTargetRef.current = null;
+        if (queuedTarget === 3) {
+          latestSubmitHandlersRef.current.onSkipToStep3();
+        } else if (queuedTarget === 2) {
+          latestSubmitHandlersRef.current.onProceedStep2();
+        }
       })
       .catch((err: unknown) => {
         if (err instanceof DOMException && err.name === 'AbortError') return;
         if (seq !== calendarSeqRef.current) return;
+        pendingSubmitTargetRef.current = null;
         if (err instanceof ApiClientError && err.status === 400) {
           setDateError(err.message);
         } else {
@@ -454,6 +468,7 @@ export function Step1Calibration({
         return;
       }
       calendarAbortRef.current?.abort();
+      pendingSubmitTargetRef.current = null;
       const controller = new AbortController();
       calendarAbortRef.current = controller;
       const seq = ++calendarSeqRef.current;
@@ -486,9 +501,17 @@ export function Step1Calibration({
             lunarDay: res.lunar.lunarDay,
             lunarIsLeapMonth: res.lunar.isLeapMonth,
           });
+          const queuedTarget = pendingSubmitTargetRef.current;
+          pendingSubmitTargetRef.current = null;
+          if (queuedTarget === 3) {
+            latestSubmitHandlersRef.current.onSkipToStep3();
+          } else if (queuedTarget === 2) {
+            latestSubmitHandlersRef.current.onProceedStep2();
+          }
         })
         .catch((err: unknown) => {
           if (err instanceof DOMException && err.name === 'AbortError') return;
+          pendingSubmitTargetRef.current = null;
         })
         .finally(() => {
           if (seq === calendarSeqRef.current) {
@@ -666,7 +689,12 @@ export function Step1Calibration({
     if (next === '') return;
     const h = Number(next);
     if (Number.isInteger(h) && h >= 0 && h <= 23) {
-      onUpdateProfile({ hour: h, hasBirthTime: true, id: 'custom', lockedShichenBranch: null });
+      onUpdateProfile({
+        hour: h,
+        hasBirthTime: true,
+        lockedShichenBranch: null,
+        ...(hasBirthDate ? { id: 'custom' } : {}),
+      });
     }
   }
 
@@ -679,7 +707,12 @@ export function Step1Calibration({
     }
     const clamped = Math.min(23, Math.max(0, Number(hourDraft) || 0));
     setHourDraft(String(clamped));
-    onUpdateProfile({ hour: clamped, hasBirthTime: true, id: 'custom', lockedShichenBranch: null });
+    onUpdateProfile({
+      hour: clamped,
+      hasBirthTime: true,
+      lockedShichenBranch: null,
+      ...(hasBirthDate ? { id: 'custom' } : {}),
+    });
   }
 
   function handleMinuteChange(raw: string) {
@@ -688,7 +721,12 @@ export function Step1Calibration({
     if (next === '') return;
     const m = Number(next);
     if (Number.isInteger(m) && m >= 0 && m <= 59) {
-      onUpdateProfile({ minute: m, hasBirthTime: true, id: 'custom', lockedShichenBranch: null });
+      onUpdateProfile({
+        minute: m,
+        hasBirthTime: true,
+        lockedShichenBranch: null,
+        ...(hasBirthDate ? { id: 'custom' } : {}),
+      });
     }
   }
 
@@ -701,7 +739,12 @@ export function Step1Calibration({
     }
     const clamped = Math.min(59, Math.max(0, Number(minuteDraft) || 0));
     setMinuteDraft(String(clamped));
-    onUpdateProfile({ minute: clamped, hasBirthTime: true, id: 'custom', lockedShichenBranch: null });
+    onUpdateProfile({
+      minute: clamped,
+      hasBirthTime: true,
+      lockedShichenBranch: null,
+      ...(hasBirthDate ? { id: 'custom' } : {}),
+    });
   }
 
   function handleCertaintyModeChange(mode: BirthTimeCertaintyMode) {
@@ -709,7 +752,7 @@ export function Step1Calibration({
       onUpdateProfile({
         hourCertaintyMode: 'EXACT_TIME',
         lockedShichenBranch: null,
-        id: 'custom',
+        ...(hasBirthDate ? { id: 'custom' } : {}),
       });
     } else if (mode === 'TIME_WINDOW') {
       const chip =
@@ -721,7 +764,7 @@ export function Step1Calibration({
         minute: chip.repMinute,
         hospitalVerifiedHour: false,
         lockedShichenBranch: null,
-        id: 'custom',
+        ...(hasBirthDate ? { id: 'custom' } : {}),
       });
     } else {
       onUpdateProfile({
@@ -730,7 +773,7 @@ export function Step1Calibration({
         minute: 0,
         hospitalVerifiedHour: false,
         lockedShichenBranch: null,
-        id: 'custom',
+        ...(hasBirthDate ? { id: 'custom' } : {}),
       });
     }
   }
@@ -743,13 +786,16 @@ export function Step1Calibration({
       minute: chip.repMinute,
       hospitalVerifiedHour: false,
       lockedShichenBranch: null,
-      id: 'custom',
+      ...(hasBirthDate ? { id: 'custom' } : {}),
     });
   }
 
   function handleSubmitStep(target: 2 | 3) {
-    // ponytail: solar date is committed synchronously; only block submit while an async lunar->solar conversion is still in flight
-    if (dateError || (isLunar && isConvertingCalendar)) return;
+    if (dateError) return;
+    if (isLunar && isConvertingCalendar) {
+      pendingSubmitTargetRef.current = target;
+      return;
+    }
     if (!hasBirthDate) {
       const ok = isLunar
         ? validateAndCommitLunar(dayDraft, monthDraft, yearDraft, profile.lunarIsLeapMonth)
@@ -759,6 +805,10 @@ export function Step1Calibration({
         const targetId =
           dayDraft === '' ? 'vm-day' : monthDraft === '' ? 'vm-month' : 'vm-year';
         document.getElementById(targetId)?.focus();
+        return;
+      }
+      if (isLunar) {
+        pendingSubmitTargetRef.current = target;
         return;
       }
     }
@@ -843,12 +893,12 @@ export function Step1Calibration({
           >
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.25rem' }}>
-                <span className={`vm-badge ${beat1Done ? 'vm-badge-gold' : ''}`}>Nhịp I: Danh xưng</span>
-                <span className={`vm-badge ${beat2Done ? 'vm-badge-gold' : ''}`}>Nhịp II: Ngày sinh</span>
-                <span className={`vm-badge ${beat3Done ? 'vm-badge-vermilion' : ''}`}>Nhịp III: Ấn Mệnh</span>
+                <span className={`vm-badge ${beat1Done ? 'vm-badge-gold' : ''}`}>Nhịp I · Danh xưng</span>
+                <span className={`vm-badge ${beat2Done ? 'vm-badge-gold' : ''}`}>Nhịp II · Niên nguyệt</span>
+                <span className={`vm-badge ${beat3Done ? 'vm-badge-vermilion' : ''}`}>Nhịp III · Ấn Mệnh</span>
               </div>
               <h2 id="step1-form-heading" className="vm-section-title" style={{ fontSize: '1.35rem' }}>
-                Khắc Thông Tin Ngày Giờ Sinh
+                Khắc Niên Hiệu &amp; Giờ Sinh Thần
               </h2>
             </div>
             {onCloseTray && (
@@ -881,7 +931,11 @@ export function Step1Calibration({
                   className="vm-input"
                   placeholder="Nhập họ tên hoặc tên gọi (tùy chọn)"
                   value={profile.fullName}
-                  onChange={(e) => onUpdateProfile({ fullName: e.target.value, id: 'custom' })}
+                  onChange={(e) =>
+                    onUpdateProfile(
+                      hasBirthDate ? { fullName: e.target.value, id: 'custom' } : { fullName: e.target.value },
+                    )
+                  }
                 />
               </div>
 
@@ -893,12 +947,10 @@ export function Step1Calibration({
                   id="vm-gender"
                   className="vm-select"
                   value={profile.gender}
-                  onChange={(e) =>
-                    onUpdateProfile({
-                      gender: e.target.value === 'female' ? 'female' : 'male',
-                      id: 'custom',
-                    })
-                  }
+                  onChange={(e) => {
+                    const gender = e.target.value === 'female' ? 'female' : 'male';
+                    onUpdateProfile(hasBirthDate ? { gender, id: 'custom' } : { gender });
+                  }}
                 >
                   <option value="male">Nam</option>
                   <option value="female">Nữ</option>
@@ -929,47 +981,105 @@ export function Step1Calibration({
                   <Calendar size={16} strokeWidth={1.5} aria-hidden="true" />
                   <span>Loại lịch</span>
                 </span>
-                <div
-                  role="group"
-                  aria-label="Chọn loại lịch nhập ngày sinh"
-                  className="vm-tab-list"
-                >
-                  <button
-                    type="button"
-                    aria-pressed={!isLunar}
-                    className={`vm-tab-btn ${!isLunar ? 'active' : ''}`}
-                    style={{ minHeight: '44px' }}
-                    onClick={() => handleCalendarSwitch('solar')}
-                  >
-                    {!isLunar && (
-                      <m.span
-                        layoutId="calendar-type-pill"
-                        className="vm-tab-pill"
-                        transition={{ type: 'spring', stiffness: 320, damping: 30 }}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                  {!isLunar && (
+                    <>
+                      <input
+                        ref={nativeDatePickerRef}
+                        type="date"
+                        min="1900-01-01"
+                        max="2100-12-31"
+                        tabIndex={-1}
+                        aria-label="Chọn ngày tháng năm Dương lịch"
+                        style={{ display: 'none' }}
+                        value={
+                          hasBirthDate
+                            ? `${String(profile.year).padStart(4, '0')}-${pad2(profile.month)}-${pad2(profile.day)}`
+                            : ''
+                        }
+                        onBlur={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
+                        onChange={(e) => {
+                          e.currentTarget.style.display = 'none';
+                          if (e.target.value) {
+                            handleDatePaste(e.target.value);
+                          }
+                        }}
                       />
-                    )}
-                    <span style={{ position: 'relative', zIndex: 1 }}>Dương lịch</span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={isLunar}
-                    className={`vm-tab-btn ${isLunar ? 'active' : ''}`}
-                    style={{ minHeight: '44px' }}
-                    onClick={() => handleCalendarSwitch('lunar')}
+                      <button
+                        type="button"
+                        className="vm-btn vm-btn-sm"
+                        title="Mở bảng chọn ngày tháng năm Dương lịch"
+                        onClick={() => {
+                          sacredAudio.playWoodblockTap();
+                          const el = nativeDatePickerRef.current as
+                            | (HTMLInputElement & { showPicker?: () => void })
+                            | null;
+                          if (el?.showPicker) {
+                            try {
+                              el.style.display = 'block';
+                              el.style.position = 'fixed';
+                              el.style.width = '44px';
+                              el.style.height = '44px';
+                              el.style.opacity = '0';
+                              el.style.pointerEvents = 'none';
+                              el.showPicker();
+                              return;
+                            } catch {
+                              el.style.display = 'none';
+                            }
+                          }
+                          document.getElementById('vm-day')?.focus();
+                        }}
+                      >
+                        <Calendar size={14} strokeWidth={1.5} aria-hidden="true" />
+                        <span>Chọn lịch</span>
+                      </button>
+                    </>
+                  )}
+                  <div
+                    role="group"
+                    aria-label="Chọn loại lịch nhập ngày sinh"
+                    className="vm-tab-list"
                   >
-                    {isLunar && (
-                      <m.span
-                        layoutId="calendar-type-pill"
-                        className="vm-tab-pill"
-                        transition={{ type: 'spring', stiffness: 320, damping: 30 }}
-                      />
-                    )}
-                    <span style={{ position: 'relative', zIndex: 1 }}>Âm lịch</span>
-                  </button>
+                    <button
+                      type="button"
+                      aria-pressed={!isLunar}
+                      className={`vm-tab-btn ${!isLunar ? 'active' : ''}`}
+                      style={{ minHeight: '44px' }}
+                      onClick={() => handleCalendarSwitch('solar')}
+                    >
+                      {!isLunar && (
+                        <m.span
+                          layoutId="calendar-type-pill"
+                          className="vm-tab-pill"
+                          transition={{ type: 'spring', stiffness: 320, damping: 30 }}
+                        />
+                      )}
+                      <span style={{ position: 'relative', zIndex: 1 }}>Dương lịch</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={isLunar}
+                      className={`vm-tab-btn ${isLunar ? 'active' : ''}`}
+                      style={{ minHeight: '44px' }}
+                      onClick={() => handleCalendarSwitch('lunar')}
+                    >
+                      {isLunar && (
+                        <m.span
+                          layoutId="calendar-type-pill"
+                          className="vm-tab-pill"
+                          transition={{ type: 'spring', stiffness: 320, damping: 30 }}
+                        />
+                      )}
+                      <span style={{ position: 'relative', zIndex: 1 }}>Âm lịch</span>
+                    </button>
+                  </div>
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.55rem' }}>
+              <div className="vm-date-grid">
                 <div className="vm-field">
                   <label className="vm-label" htmlFor="vm-day">
                     {isLunar ? 'Ngày ÂL' : 'Ngày DL'}
@@ -1111,7 +1221,10 @@ export function Step1Calibration({
                         const checked = e.target.checked;
                         // ponytail: optimistic checkbox state avoids controlled-input snapback during async calendar convert
                         setLeapDraft(checked);
-                        onUpdateProfile({ lunarIsLeapMonth: checked, id: 'custom' });
+                        onUpdateProfile({
+                          lunarIsLeapMonth: checked,
+                          ...(hasBirthDate ? { id: 'custom' } : {}),
+                        });
                         validateAndCommitLunar(dayDraft, monthDraft, yearDraft, checked);
                       }}
                     />
@@ -1192,7 +1305,7 @@ export function Step1Calibration({
                 <div
                   role="group"
                   aria-label="Chọn mức độ nhớ giờ sinh"
-                  className="vm-tab-list"
+                  className="vm-tab-list vm-certainty-tabs"
                 >
                   {CERTAINTY_MODES.map((mode) => {
                     const active = profile.hourCertaintyMode === mode.id;
@@ -1285,7 +1398,6 @@ export function Step1Calibration({
                     <select
                       id="vm-shichen-quick"
                       className="vm-select"
-                      style={{ fontSize: '0.875rem' }}
                       value={(() => {
                         if (hourDraft === '') return '';
                         const h = Number(hourDraft);
@@ -1304,8 +1416,8 @@ export function Step1Calibration({
                           hour: chosen.repHour,
                           minute: chosen.repMinute,
                           hasBirthTime: true,
-                          id: 'custom',
                           lockedShichenBranch: null,
+                          ...(hasBirthDate ? { id: 'custom' } : {}),
                         });
                       }}
                     >
@@ -1365,8 +1477,11 @@ export function Step1Calibration({
                 placeholder="Ví dụ: Hà Nội, Sài Gòn, Đà Nẵng..."
                 value={profile.birthLocation}
                 onChange={(loc) => {
+                  const patch = hasBirthDate
+                    ? { birthLocation: loc, id: 'custom' }
+                    : { birthLocation: loc };
                   if (isLunar && !dateError) {
-                    onUpdateProfile({ birthLocation: loc, id: 'custom' });
+                    onUpdateProfile(patch);
                     validateAndCommitLunar(
                       dayDraft,
                       monthDraft,
@@ -1376,7 +1491,7 @@ export function Step1Calibration({
                       loc,
                     );
                   } else {
-                    onUpdateProfile({ birthLocation: loc, id: 'custom' });
+                    onUpdateProfile(patch);
                   }
                 }}
               />
@@ -1415,7 +1530,13 @@ export function Step1Calibration({
                     placeholder="Bỏ trống nếu sống tại nơi sinh..."
                     value={profile.currentLocation}
                     allowEmpty={true}
-                    onChange={(dest) => onUpdateProfile({ currentLocation: dest, id: 'custom' })}
+                    onChange={(dest) =>
+                      onUpdateProfile(
+                        hasBirthDate
+                          ? { currentLocation: dest, id: 'custom' }
+                          : { currentLocation: dest },
+                      )
+                    }
                   />
 
                   <div
@@ -1432,7 +1553,6 @@ export function Step1Calibration({
                       <select
                         id="vm-cal-mode"
                         className="vm-select"
-                        style={{ fontSize: '0.875rem' }}
                         value={profile.calendarMode}
                         onChange={(e) => {
                           const nextMode = e.target.value as CalendarMode;
@@ -1464,7 +1584,6 @@ export function Step1Calibration({
                       <select
                         id="vm-leap-policy"
                         className="vm-select"
-                        style={{ fontSize: '0.875rem' }}
                         value={profile.leapMonthPolicy}
                         onChange={(e) =>
                           onUpdateProfile({ leapMonthPolicy: e.target.value as LeapMonthPolicy })
@@ -1483,7 +1602,6 @@ export function Step1Calibration({
                       <select
                         id="vm-career-cat"
                         className="vm-select"
-                        style={{ fontSize: '0.875rem' }}
                         value={profile.careerCategory}
                         onChange={(e) => onUpdateProfile({ careerCategory: e.target.value })}
                       >

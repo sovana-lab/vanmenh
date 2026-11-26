@@ -7,8 +7,11 @@ import {
   type NormalizedBirthTemporal,
 } from '@sovana/geo-time';
 import {
+  analyzeZiweiMultiLayerSihua,
   castDivinationAtInstant,
   compileChartIR,
+  detectDinhTapCuc,
+  detectStructuredPatterns,
   type BaziChartIR,
   type BaziPillarDetailIR,
   type ChartIR,
@@ -46,7 +49,15 @@ function sanitizeText(text: string): string {
   return text.replace(/\bVM-/g, 'KBR-');
 }
 
-function mapZiweiSheet(primary: ZiweiChartIR, alt: ZiweiChartIR) {
+function mapZiweiSheet(
+  primary: ZiweiChartIR,
+  alt: ZiweiChartIR,
+  temporal: NormalizedBirthTemporal,
+) {
+  const multiSihua = analyzeZiweiMultiLayerSihua(primary, temporal);
+  const structuredPatterns = detectStructuredPatterns(primary);
+  const dinhTapReport = detectDinhTapCuc(primary, temporal.lunarActive.lunarYear);
+
   const palacesByBranch = primary.palaces.map((p, bIdx) => {
     const altPalace = alt.palaces[bIdx]!;
     const altMajorMap = new Map(altPalace.majorStars.map((s) => [s.name, s]));
@@ -129,6 +140,9 @@ function mapZiweiSheet(primary: ZiweiChartIR, alt: ZiweiChartIR) {
       luuDongTinh: primary.luuNien?.luuDongTinhByBranch?.[bIdx]
         ? [...primary.luuNien.luuDongTinhByBranch[bIdx]!]
         : [],
+      selfTransforms: multiSihua.tuHoaByBranch[bIdx]?.selfTransforms ?? [],
+      oppositeOutwardTransforms: multiSihua.tuHoaByBranch[bIdx]?.oppositeOutwardTransforms ?? [],
+      incomingPhiTinh: multiSihua.incomingPhiTinhByBranch[bIdx] ?? [],
     };
   });
 
@@ -148,6 +162,12 @@ function mapZiweiSheet(primary: ZiweiChartIR, alt: ZiweiChartIR) {
     thaiTueTamHopTuLinh: primary.thaiTueTamHopTuLinh as ZiweiThaiTueTuLinhIR,
     luuNienSihua: (primary.luuNien?.luuNienSihua ?? []) as ZiweiLuuNienSihuaIR[],
     nguyetHan: (primary.luuNien?.nguyetHan ?? []) as ZiweiNguyetHanEntryIR[],
+    laiNhanCung: multiSihua.laiNhanCung,
+    dongHan: multiSihua.dongHan,
+    daiHanSihua: multiSihua.daiHanSihua,
+    luuNguyetSihua: multiSihua.luuNguyetSihua,
+    structuredPatterns,
+    dinhTapReport,
     ...(primary.luuNien
       ? {
           luuNienSummary: {
@@ -790,8 +810,8 @@ export function computeServerChartBundle(
     }
   }
 
-  const namPhaiSheet = mapZiweiSheet(chart.ziweiNamPhai, chart.ziweiToanThu);
-  const toanThuSheet = mapZiweiSheet(chart.ziweiToanThu, chart.ziweiNamPhai);
+  const namPhaiSheet = mapZiweiSheet(chart.ziweiNamPhai, chart.ziweiToanThu, temporal);
+  const toanThuSheet = mapZiweiSheet(chart.ziweiToanThu, chart.ziweiNamPhai, temporal);
   const activeSheet = input.activeSilo === 'nam-phai' ? namPhaiSheet : toanThuSheet;
   const baziVm = mapBaziViewModel(chart.bazi);
   const liuyaoVm = mapLiuyaoViewModel(liuyaoIr, inquiry.inquiryTimeLabelVi);

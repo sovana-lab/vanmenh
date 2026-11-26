@@ -158,6 +158,11 @@ export function ExecutiveSummaryCard({ profile, bundle }: ExecutiveSummaryCardPr
     color: 'var(--scroll-secondary, var(--ink-secondary))',
   };
 
+  const firstDaiVan = bazi.daiVanList[0];
+  const phuUc = bazi.phuUcDungThan;
+  const lunarActive = temporal.lunarActive;
+  const pillarsLabel = bazi.pillars.map((p) => `${p.stemVi} ${p.branchVi}`).join(' · ');
+
   return (
     <section className="vm-exec-summary" aria-labelledby="exec-summary-heading">
       <div className="vm-card-header" style={{ marginBottom: '0.85rem' }}>
@@ -165,16 +170,46 @@ export function ExecutiveSummaryCard({ profile, bundle }: ExecutiveSummaryCardPr
           <span className="vm-section-index">TÓM TẮT NHANH · ĐỌC TRONG 1 PHÚT</span>
           <h2 id="exec-summary-heading" className="vm-section-title" style={{ marginTop: '0.25rem' }}>
             {profile.fullName.trim()
-              ? `Bức Tranh Toàn Cảnh · ${profile.fullName.trim()}`
-              : 'Bức Tranh Toàn Cảnh Của Bạn'}
+              ? `Tổng Luận Bản Mệnh · ${profile.fullName.trim()}`
+              : 'Tổng Luận Bản Mệnh & Thời Vận'}
           </h2>
           <p className="vm-subtitle">
-            Tóm lược cốt cách, công việc, gia đạo và trọng tâm năm {focusYear} bằng ngôn ngữ sáng rõ, dễ nắm bắt.
+            Chắt lọc cốt cách tiên thiên, hướng đi sự nghiệp – tài chính, hòa khí gia đạo và điểm nhấn thực tế năm {focusYear}.
           </p>
         </div>
         <span className="vm-badge vm-badge-vermilion">
           {activeSheet.cucNameVi} · {activeSheet.napAmVi}
         </span>
+      </div>
+
+      {/* Calibrated Astronomical & Bát Tự Core Strip */}
+      <div className="vm-calibrated-strip" aria-label="Thông số Tinh Bàn và Tứ Trụ chuẩn hóa">
+        <div className="vm-calibrated-cell">
+          <span className="vm-calibrated-label">Âm lịch &amp; Tiết khí</span>
+          <strong className="vm-calibrated-val">
+            {String(lunarActive.lunarDay).padStart(2, '0')}/
+            {String(lunarActive.lunarMonth).padStart(2, '0')}
+            {lunarActive.isLeapMonth ? ' Nhuận' : ''} · {temporal.pillars.lunarYearPillar.labelVi} · Tiết{' '}
+            {temporal.solarTerm.termNameVi}
+          </strong>
+        </div>
+        <div className="vm-calibrated-cell">
+          <span className="vm-calibrated-label">Giờ mặt trời thực</span>
+          <strong className="vm-calibrated-val mono">
+            {temporal.trueSolarTime.formattedTime} · Giờ {temporal.trueSolarTime.shichenBranchVi}
+          </strong>
+        </div>
+        <div className="vm-calibrated-cell">
+          <span className="vm-calibrated-label">Tứ Trụ Bát Tự</span>
+          <strong className="vm-calibrated-val">{pillarsLabel}</strong>
+        </div>
+        <div className="vm-calibrated-cell">
+          <span className="vm-calibrated-label">Đại Vận &amp; Dụng Thần</span>
+          <strong className="vm-calibrated-val">
+            {firstDaiVan ? `Khởi ${firstDaiVan.startAge}–${firstDaiVan.endAge} tuổi (${firstDaiVan.labelVi})` : `Khởi ${bazi.daiVanStartAge} tuổi`}
+            {phuUc ? ` · Dụng ${phuUc.dungThanElementVi}, Hỷ ${phuUc.hyThanElementVi}` : ''}
+          </strong>
+        </div>
       </div>
 
       <div className="vm-exec-grid">

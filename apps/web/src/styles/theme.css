@@ -1,6 +1,6 @@
 /* ==========================================================================
-   VẬN MỆNH v2.0 — Tĩnh Thất Quan Tượng & Sắc Phong Đại Việt
-   Dark Sơn Then Lacquer · Ngọc Lũ Bronze · Imperial Gold Foil · Hoàng Giấy Scroll
+   VẬN MỆNH v3.0 — Lưu Kim Thủy Mặc & Mộc Bản Đại Việt
+   Inspired by Black Myth: Wukong & Where Winds Meet · 5 Bảo Vật Quốc Gia
    WCAG AA Verified (>= 5.6:1 across all surfaces in both Sơn Mài & Hoàng Giấy)
    ========================================================================== */
 
@@ -9,34 +9,37 @@
 [data-scroll-theme="son-mai"] {
   color-scheme: dark;
 
-  /* Core Sanctuary Palette (Sơn Mài Cánh Gián Trầm & Gỗ Lim) */
-  --bg-abyss: #0B0907;
-  --bg-canvas: #110D0A;
-  --bg-canvas-glow: #1D150F;
-  --bg-surface: #19130E;
-  --bg-recessed: #221A14;
-  --bg-elevated: #2A2018;
+  /* Core Obsidian Ink & Sơn Mài Cánh Gián Trầm Palette */
+  --bg-abyss: #080605;
+  --bg-canvas: #0E0B08;
+  --bg-canvas-glow: #1B140E;
+  --bg-surface: #16110C;
+  --bg-recessed: #1F1812;
+  --bg-elevated: #281F17;
+  --header-bg: rgba(12, 9, 7, 0.88);
+  --whisper-wash: rgba(14, 10, 7, 0.72);
+  --altar-mist: linear-gradient(180deg, rgba(8, 6, 5, 0) 0%, rgba(10, 8, 6, 0.78) 42%, rgba(8, 6, 5, 0.94) 100%);
   --qr-paper-bg: #FFFFFF;
 
   --stage-glow-center: #1C140E;
-  --stage-glow-mid: #0E0B08;
-  --stage-glow-edge: #080605;
-  --tray-bg: rgba(25, 19, 14, 0.95);
-  --backdrop-scrim: rgba(6, 5, 4, 0.68);
+  --stage-glow-mid: #0D0A07;
+  --stage-glow-edge: #060504;
+  --tray-bg: rgba(20, 15, 11, 0.95);
+  --backdrop-scrim: rgba(5, 4, 3, 0.74);
 
   /* Semantic Surface Aliases */
   --bg-parchment: var(--bg-canvas);
   --bg-ivory: var(--bg-surface);
 
-  --border-fine: #3B2E22;
-  --border-strong: #82684C;
-  --ink-frame: #8A6D4B;
+  --border-fine: #382B1F;
+  --border-strong: #876B4B;
+  --ink-frame: #967752;
   --border-ink: var(--ink-frame);
 
-  /* High-Clarity Warm Ivory Ink (10.9:1 to 14.2:1 on dark lacquer) */
-  --ink-deep: #F4EBDC;
-  --ink-secondary: #D9CCB6;
-  --ink-muted: #B8A990;
+  /* High-Clarity Silk Ivory Ink (11.2:1 to 14.8:1 on dark lacquer) */
+  --ink-deep: #F5EDE0;
+  --ink-secondary: #DDD0BA;
+  --ink-muted: #BDAE95;
 
   /* Scroll Reader Scoped Aliases */
   --scroll-bg: var(--bg-surface);
@@ -46,34 +49,36 @@
   /* Signature Anchors: Cinnabar Seal ("Sắc Mệnh Chi Bảo") & Imperial Gold Foil */
   --vermilion-anchor: #B82914;
   --vermilion-cta-text: #FFF8F2;
-  --vermilion-ink: #FF927E;
+  --vermilion-ink: #FF9682;
   --vermilion-hover: #9E210E;
-  --vermilion-soft: #331712;
-  --vermilion-border: #8C3B2D;
+  --vermilion-soft: #311611;
+  --vermilion-border: #943F30;
 
-  --astral-gold: #DEB868;
-  --astral-gold-ink: #ECCB82;
-  --astral-gold-soft: #2D2315;
-  --astral-gold-border: #786036;
+  --astral-gold: #E2BE70;
+  --astral-gold-ink: #F0D18A;
+  --astral-gold-soft: #2B2113;
+  --astral-gold-border: #82673A;
 
-  --bronze-patina: #69A896;
+  --bronze-patina: #6EB09D;
 
   /* Five Elements Palette on Dark Lacquer (WCAG AA >= 6.1:1) */
-  --elem-kim: #DCE2EC;
-  --elem-kim-bg: #262B34;
-  --elem-moc: #7CE0AD;
+  --elem-kim: #E0E6F0;
+  --elem-kim-bg: #252A33;
+  --elem-moc: #80E3B0;
   --elem-moc-bg: #142B20;
-  --elem-thuy: #85C5FF;
+  --elem-thuy: #8AC8FF;
   --elem-thuy-bg: #132538;
-  --elem-hoa: #FF9482;
+  --elem-hoa: #FF9886;
   --elem-hoa-bg: #331915;
-  --elem-tho: #F0C978;
+  --elem-tho: #F2CC7C;
   --elem-tho-bg: #2E2412;
 
-  /* Typography */
-  --font-display: 'Newsreader', Georgia, serif;
-  --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* 3-Tier East Asian Calligraphic & Woodblock Typography */
+  --font-brush: 'Water Brush', 'LXGW WenKai TC', cursive;
+  --font-display: 'Chiron Sung HK Variable', 'LXGW WenKai TC', Georgia, serif;
+  --font-sans: 'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif;
+  --font-mono: 'Chiron Sung HK Variable', 'LXGW WenKai TC', Georgia, serif;
+  --font-code: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* Spacing & Crisp Relic Radii (4px grid) */
   --space-1: 4px;
@@ -85,17 +90,17 @@
   --space-12: 48px;
   --space-16: 64px;
 
-  --radius-xs: 3px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
 
-  --shadow-card: 0 14px 36px rgba(5, 4, 3, 0.52);
-  --shadow-popover: 0 18px 44px rgba(5, 4, 3, 0.68), 0 2px 8px rgba(0, 0, 0, 0.45);
-  --shadow-drawer: -12px 0 48px rgba(5, 4, 3, 0.72);
-  --focus-ring-glow: rgba(222, 184, 104, 0.18);
-  --brand-mark-glow: rgba(222, 184, 104, 0.25);
-  --seal-hold-bg: rgba(222, 184, 104, 0.28);
-  --ceremonial-glow: 0 0 24px rgba(184, 41, 20, 0.36);
+  --shadow-card: 0 18px 44px rgba(4, 3, 2, 0.62);
+  --shadow-popover: 0 20px 48px rgba(4, 3, 2, 0.74), 0 2px 10px rgba(0, 0, 0, 0.5);
+  --shadow-drawer: -14px 0 52px rgba(4, 3, 2, 0.78);
+  --focus-ring-glow: rgba(226, 190, 112, 0.22);
+  --brand-mark-glow: rgba(226, 190, 112, 0.32);
+  --seal-hold-bg: rgba(226, 190, 112, 0.3);
+  --ceremonial-glow: 0 8px 28px rgba(184, 41, 20, 0.42);
 }
 
 /* System-Wide Daylight Imperial Parchment Mode (Sắc Phong Hoàng Giấy Nghĩa Đô) */
@@ -103,64 +108,67 @@
 [data-scroll-theme="hoang-giay"] {
   color-scheme: light;
 
-  --bg-abyss: #DED2BA;
-  --bg-canvas: #EAE0CA;
-  --bg-canvas-glow: #F7EEDB;
-  --bg-surface: #F4EAD5;
-  --bg-recessed: #E7DAC0;
-  --bg-elevated: #FAF3E4;
+  --bg-abyss: #DFD3BC;
+  --bg-canvas: #EDE3CE;
+  --bg-canvas-glow: #FAF3E3;
+  --bg-surface: #F6EEDB;
+  --bg-recessed: #E9DCC3;
+  --bg-elevated: #FCF7EB;
+  --header-bg: rgba(244, 235, 216, 0.92);
+  --whisper-wash: rgba(246, 238, 219, 0.84);
+  --altar-mist: linear-gradient(180deg, rgba(246, 238, 219, 0.88) 0%, rgba(244, 235, 216, 0.95) 34%, rgba(235, 224, 201, 0.98) 100%);
   --qr-paper-bg: #FFFFFF;
 
-  --stage-glow-center: #F7EEDB;
-  --stage-glow-mid: #EAE0CA;
-  --stage-glow-edge: #DDD0B6;
-  --tray-bg: rgba(244, 234, 213, 0.96);
-  --backdrop-scrim: rgba(38, 29, 20, 0.42);
+  --stage-glow-center: #FAF3E3;
+  --stage-glow-mid: #EDE3CE;
+  --stage-glow-edge: #DED1B8;
+  --tray-bg: rgba(246, 238, 219, 0.96);
+  --backdrop-scrim: rgba(36, 27, 18, 0.44);
 
-  --border-fine: #CBBBA0;
-  --border-strong: #877456;
-  --ink-frame: #2B2118;
+  --border-fine: #C9B99D;
+  --border-strong: #857152;
+  --ink-frame: #2A2017;
 
-  --ink-deep: #18130E;
-  --ink-secondary: #3B3025;
-  --ink-muted: #574839;
+  --ink-deep: #17120D;
+  --ink-secondary: #392E23;
+  --ink-muted: #564738;
 
-  --scroll-bg: #F4EAD5;
-  --scroll-ink: #18130E;
-  --scroll-secondary: #3B3025;
+  --scroll-bg: #F6EEDB;
+  --scroll-ink: #17120D;
+  --scroll-secondary: #392E23;
 
-  --vermilion-anchor: #B82914;
+  --vermilion-anchor: #B52712;
   --vermilion-cta-text: #FFF8F2;
-  --vermilion-ink: #9A200E;
-  --vermilion-hover: #9A200E;
-  --vermilion-soft: #F5E1DB;
-  --vermilion-border: #C97D6E;
+  --vermilion-ink: #961E0C;
+  --vermilion-hover: #961E0C;
+  --vermilion-soft: #F5E0DA;
+  --vermilion-border: #C77A6B;
 
   --astral-gold: #785608;
   --astral-gold-ink: #573C03;
   --astral-gold-soft: #EFE2C4;
-  --astral-gold-border: #A68438;
+  --astral-gold-border: #A38136;
 
-  --bronze-patina: #206351;
+  --bronze-patina: #1E614F;
 
-  --elem-kim: #464E5C;
+  --elem-kim: #454D5B;
   --elem-kim-bg: #E3E6EC;
   --elem-moc: #16593D;
   --elem-moc-bg: #DCECE4;
   --elem-thuy: #154573;
   --elem-thuy-bg: #DCE8F4;
-  --elem-hoa: #9A200E;
+  --elem-hoa: #961E0C;
   --elem-hoa-bg: #F5DFDA;
-  --elem-tho: #6B4A0A;
+  --elem-tho: #694809;
   --elem-tho-bg: #F2E5C6;
 
-  --shadow-card: 0 10px 28px rgba(48, 36, 20, 0.12);
-  --shadow-popover: 0 14px 36px rgba(48, 36, 20, 0.18), 0 2px 8px rgba(48, 36, 20, 0.08);
-  --shadow-drawer: -12px 0 40px rgba(48, 36, 20, 0.18);
+  --shadow-card: 0 12px 32px rgba(48, 36, 20, 0.12);
+  --shadow-popover: 0 16px 38px rgba(48, 36, 20, 0.18), 0 2px 8px rgba(48, 36, 20, 0.08);
+  --shadow-drawer: -12px 0 42px rgba(48, 36, 20, 0.18);
   --focus-ring-glow: rgba(148, 109, 18, 0.22);
   --brand-mark-glow: rgba(107, 77, 8, 0.18);
-  --seal-hold-bg: rgba(255, 248, 242, 0.24);
-  --ceremonial-glow: 0 6px 20px rgba(184, 41, 20, 0.24);
+  --seal-hold-bg: rgba(255, 248, 242, 0.26);
+  --ceremonial-glow: 0 6px 22px rgba(181, 39, 18, 0.24);
 }
 
 *,
@@ -199,7 +207,13 @@ body {
 }
 
 .mono {
-  font-family: var(--font-mono);
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: 0.03em;
+}
+
+.hash-mono {
+  font-family: var(--font-code);
   font-variant-numeric: tabular-nums;
 }
 
@@ -248,6 +262,7 @@ a:focus-visible,
 .vm-ui-layer .vm-card,
 .vm-ui-layer .vm-exec-summary,
 .vm-ui-layer .vm-threshold-almanac,
+.vm-ui-layer .vm-threshold-epigraph,
 .vm-ui-layer .vm-threshold-cta-dock,
 .vm-ui-layer .vm-ritual-tray,
 .vm-ui-layer .vm-preset-strip,
@@ -257,91 +272,183 @@ a:focus-visible,
   pointer-events: auto;
 }
 
-/* Sacred Masthead & 5-Realm Navigation Dock */
+/* Sacred Masthead & Single-Row Wuxia Chapter Horizon */
 .vm-header {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: var(--bg-canvas);
+  background-color: var(--header-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--border-fine);
 }
 
 .vm-header-inner {
-  max-width: 1400px;
+  width: 100%;
+  max-width: 1440px;
   margin: 0 auto;
-  padding: 0.45rem 1.25rem;
+  padding: 0.36rem 1rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.65rem;
+  gap: 0.4rem;
   flex-wrap: wrap;
 }
 
-@media (min-width: 1120px) {
+@media (min-width: 960px) {
   .vm-header-inner {
     flex-wrap: nowrap;
   }
   .vm-header-actions {
     flex-wrap: nowrap;
-    gap: 0.35rem;
+    gap: 0.24rem;
+    flex-shrink: 0;
   }
   .vm-header-actions .vm-btn-sm {
-    padding: 0.42rem 0.62rem;
+    padding: 0.32rem 0.48rem;
     font-size: 0.78125rem;
-    gap: 0.35rem;
+    gap: 0.26rem;
     white-space: nowrap;
+    background: transparent;
+    border-color: var(--border-fine);
+  }
+  .vm-header-actions .vm-btn-sm:hover:not(:disabled) {
+    background: var(--bg-recessed);
+    border-color: var(--astral-gold);
+  }
+  .vm-header-actions .vm-btn-sm.vm-btn-ink {
+    background: var(--astral-gold-soft);
+    border-color: var(--astral-gold-border);
   }
   .vm-step-btn {
-    padding: 0.38rem 0.56rem;
+    padding: 0.34rem 0.46rem;
+    font-size: 0.84375rem;
+    letter-spacing: 0.02em;
+  }
+}
+
+@media (min-width: 960px) and (max-width: 1320px) {
+  .vm-header-inner {
+    flex-wrap: wrap;
+    padding: 0.3rem 0.75rem;
+    row-gap: 0.25rem;
+  }
+  .vm-stepper {
+    flex-wrap: wrap;
+    max-width: 100%;
+    gap: 0.1rem;
+    padding: 0.1rem 0.15rem;
+  }
+  .vm-step-btn {
+    padding: 0.3rem 0.4rem;
     font-size: 0.8125rem;
+    letter-spacing: 0.015em;
+  }
+  .vm-header-actions {
+    flex-wrap: wrap;
+    flex-shrink: 1;
+    max-width: 100%;
+    justify-content: flex-end;
+    margin-left: auto;
+    gap: 0.22rem;
+  }
+  .vm-header-actions .vm-btn-sm {
+    padding: 0.28rem 0.42rem;
+    font-size: 0.75rem;
+    gap: 0.2rem;
+  }
+}
+
+@media (min-width: 960px) and (max-width: 1380px) {
+  .vm-audio-label {
+    display: none;
+  }
+  .vm-brand-sub {
+    display: none;
   }
 }
 
 .vm-brand {
   display: flex;
   align-items: center;
-  gap: 0.7rem;
+  gap: 0.65rem;
   text-decoration: none;
   color: var(--ink-deep);
+  flex-shrink: 0;
 }
 
 .vm-brand-mark {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
-  filter: drop-shadow(0 0 8px var(--brand-mark-glow));
+  filter: drop-shadow(0 0 10px var(--brand-mark-glow));
 }
 
 .vm-brand-title {
-  font-family: var(--font-display);
-  font-size: 1.3125rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  line-height: 1.15;
+  font-family: var(--font-brush);
+  font-size: 1.85rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 0.98;
   margin: 0;
+  color: var(--astral-gold-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+}
+
+.vm-han-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--vermilion-cta-text);
+  background: var(--vermilion-anchor);
+  border: 1px solid var(--vermilion-border);
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 248, 242, 0.32);
+  user-select: none;
+}
+
+.vm-han-seal-lg {
+  width: 30px;
+  height: 30px;
+  font-size: 1rem;
+}
+
+.vm-brush-heading {
+  font-family: var(--font-brush);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  line-height: 1.16;
   color: var(--astral-gold-ink);
 }
 
 .vm-brand-sub {
-  font-family: var(--font-mono);
+  font-family: var(--font-display);
   font-size: 0.75rem;
   color: var(--ink-muted);
-  letter-spacing: 0.03em;
+  letter-spacing: 0.06em;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.15rem;
+  gap: 0.4rem;
+  margin-top: 0.14rem;
 }
 
-/* 5-Realm & 3-Step Navigation Bar */
+/* Frameless Wuxia Chapter Navigation (Replaces Boxy Bootstrap Stepper) */
 .vm-stepper {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-fine);
-  border-radius: var(--radius-md);
-  padding: 0.25rem;
+  gap: 0.2rem;
+  background: transparent;
+  border: none;
+  padding: 0.15rem 0.25rem;
   position: relative;
 }
 
@@ -349,31 +456,31 @@ a:focus-visible,
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.38rem;
   min-height: 44px;
-  padding: 0.4rem 0.68rem;
-  border: 1px solid transparent;
+  padding: 0.38rem 0.68rem;
+  border: none;
   background: transparent;
   color: var(--ink-secondary);
-  font-size: 0.84375rem;
-  font-weight: 500;
+  font-family: var(--font-display);
+  font-size: 0.90625rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   white-space: nowrap;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   cursor: pointer;
   touch-action: manipulation;
-  transition: color 0.16s ease, background-color 0.16s ease;
+  transition: color 0.18s ease;
   z-index: 1;
 }
 
 .vm-step-btn:hover {
   color: var(--ink-deep);
-  background: var(--bg-recessed);
 }
 
 .vm-step-btn.active {
-  background: var(--bg-elevated);
   color: var(--astral-gold-ink);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .vm-step-btn.has-pill.active {
@@ -382,10 +489,14 @@ a:focus-visible,
 
 .vm-stepper-pill {
   position: absolute;
-  inset: 0;
-  background: var(--bg-elevated);
-  border: 1px solid var(--astral-gold-border);
-  border-radius: var(--radius-sm);
+  left: 0.45rem;
+  right: 0.45rem;
+  bottom: 4px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, var(--vermilion-anchor) 28%, var(--astral-gold) 72%, transparent 100%);
+  border: none;
+  border-radius: 999px;
+  box-shadow: 0 0 10px var(--focus-ring-glow);
   z-index: -1;
 }
 
@@ -394,26 +505,24 @@ a:focus-visible,
   z-index: 1;
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.38rem;
 }
 
 .vm-step-num {
-  font-family: var(--font-mono);
+  font-family: var(--font-display);
   font-size: 0.75rem;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
+  font-weight: 700;
+  color: var(--ink-muted);
+  opacity: 0.85;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid currentColor;
   flex-shrink: 0;
 }
 
 .vm-step-btn.active .vm-step-num {
-  background: var(--vermilion-anchor);
-  border-color: var(--vermilion-anchor);
-  color: var(--vermilion-cta-text);
+  color: var(--vermilion-ink);
+  opacity: 1;
 }
 
 .vm-tab-list {
@@ -473,49 +582,193 @@ a:focus-visible,
   flex-direction: column;
 }
 
-/* Sảnh Thiên Thời Threshold HUD (Zero-Form Entry) */
+/* Sảnh Thiên Thời Threshold HUD — Frameless Wuxia Spatial Composition (Zero Box Collision) */
 .vm-threshold-stage {
-  min-height: calc(100dvh - 96px);
+  min-height: calc(100dvh - 82px);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 1.25rem;
-  padding: 0.35rem 0 0.75rem;
+  gap: 0.75rem;
+  padding: 0.35rem 0 0.25rem;
+  pointer-events: none;
+  position: relative;
+}
+
+.vm-threshold-top-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
+  width: 100%;
   pointer-events: none;
 }
 
 .vm-threshold-almanac {
-  max-width: 440px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  padding: 1rem 1.25rem;
-  box-shadow: var(--shadow-card);
+  max-width: 430px;
+  background: var(--whisper-wash);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--border-fine);
+  border-radius: var(--radius-sm);
+  padding: 0.8rem 1.05rem;
   pointer-events: auto;
+}
+
+.vm-threshold-epigraph {
+  max-width: 340px;
+  text-align: right;
+  padding: 0.55rem 0.85rem;
+  background: var(--whisper-wash);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--border-fine);
+  border-radius: var(--radius-sm);
+  pointer-events: auto;
+}
+
+@media (max-width: 900px) {
+  .vm-threshold-epigraph {
+    display: none;
+  }
+}
+
+.vm-brush-watermark {
+  font-family: var(--font-brush);
+  font-size: clamp(3.4rem, 7vw, 6.2rem);
+  line-height: 1;
+  color: var(--astral-gold-ink);
+  opacity: 0.14;
+  letter-spacing: 0.08em;
+  user-select: none;
+  pointer-events: none;
+}
+
+.vm-threshold-spacer {
+  flex: 1;
+  min-height: 220px;
+  pointer-events: none;
 }
 
 .vm-threshold-cta-dock {
   align-self: center;
-  width: min(760px, 100%);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-strong);
+  width: min(860px, 100%);
+  background: var(--altar-mist);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-top: 1px solid var(--border-fine);
   border-radius: var(--radius-md);
-  padding: 1.15rem 1.35rem;
-  box-shadow: var(--shadow-card);
+  padding: 0.95rem 1.25rem 0.65rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 0.85rem;
+  gap: 0.6rem;
   pointer-events: auto;
 }
 
+.vm-hero-kicker {
+  font-family: var(--font-brush);
+  font-size: 1.35rem;
+  line-height: 1.15;
+  color: var(--vermilion-ink);
+  letter-spacing: 0.05em;
+}
+
+.vm-hero-title {
+  margin: 0;
+  font-family: var(--font-brush);
+  font-size: clamp(2.15rem, 3.8vw, 3.05rem);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  color: var(--astral-gold-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  text-wrap: balance;
+}
+
+.vm-hero-subrule {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--vermilion-ink);
+}
+
+.vm-hero-subrule::before,
+.vm-hero-subrule::after {
+  content: '';
+  width: 28px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--astral-gold-border));
+}
+
+.vm-hero-subrule::after {
+  background: linear-gradient(90deg, var(--astral-gold-border), transparent);
+}
+
+.vm-hero-lead {
+  margin: 0;
+  max-width: 56ch;
+  font-family: var(--font-sans);
+  font-size: 0.96875rem;
+  line-height: 1.58;
+  color: var(--ink-secondary);
+  text-wrap: pretty;
+}
+
 .vm-btn-ceremonial {
-  min-height: 50px;
-  padding: 0.7rem 1.5rem;
+  position: relative;
+  min-height: 48px;
+  padding: 0.65rem 1.55rem;
+  font-family: var(--font-display);
   font-size: 1rem;
-  letter-spacing: 0.02em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   box-shadow: var(--ceremonial-glow);
+}
+
+.vm-preset-inline-row {
+  width: 100%;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--border-fine);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.vm-preset-ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.3rem 0.72rem;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.vm-preset-ghost-btn:hover {
+  color: var(--astral-gold-ink);
+  border-color: var(--astral-gold-border);
+  background: var(--astral-gold-soft);
 }
 
 /* Split Spatial Layout for Reading (Left 3D Relic Viewport + Right Sacred Scroll) */
@@ -667,35 +920,36 @@ a:focus-visible,
 }
 
 .vm-section-index {
-  font-family: var(--font-mono);
+  font-family: var(--font-display);
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--astral-gold-ink);
-  letter-spacing: 0.05em;
+  letter-spacing: 0.08em;
   font-variant-numeric: tabular-nums;
 }
 
 .vm-section-title {
   font-family: var(--font-display);
-  font-size: 1.45rem;
-  font-weight: 600;
+  font-size: 1.5rem;
+  font-weight: 700;
   line-height: 1.3;
   color: var(--ink-deep);
   margin: 0;
-  letter-spacing: -0.01em;
+  letter-spacing: 0.02em;
   text-wrap: balance;
 }
 
 .vm-subtitle {
+  font-family: var(--font-sans);
   font-size: 1rem;
-  line-height: 1.65;
+  line-height: 1.68;
   color: var(--ink-secondary);
   margin: 0.35rem 0 0;
   max-width: 62ch;
   text-wrap: pretty;
 }
 
-/* Effortless Sacred Scroll Typography (18px, 60ch measure, 1.8 leading) */
+/* Effortless Sacred Scroll Typography (18px LXGW WenKai, 60ch measure, 1.85 leading) */
 .vm-sac-phong-shell {
   min-width: 0;
   border-radius: var(--radius-md);
@@ -706,7 +960,7 @@ a:focus-visible,
   max-width: 60ch;
   font-family: var(--font-sans);
   font-size: 1.125rem;
-  line-height: 1.8;
+  line-height: 1.84;
   color: var(--scroll-ink, var(--ink-deep));
   text-wrap: pretty;
 }
@@ -745,23 +999,60 @@ a:focus-visible,
   color: var(--ink-deep);
 }
 
-/* Tactile Buttons (>= 44px touch target) */
+/* Tactile Wuxia & Lacquer Buttons (>= 44px touch target, GPU-only shimmer micro-interaction) */
 .vm-btn {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: 0.48rem;
   min-height: 44px;
-  padding: 0.55rem 1rem;
-  font-size: 0.875rem;
+  padding: 0.52rem 1.05rem;
+  font-family: var(--font-display);
+  font-size: 0.90625rem;
   font-weight: 600;
-  border-radius: var(--radius-sm);
+  letter-spacing: 0.03em;
+  border-radius: var(--radius-xs);
   border: 1px solid var(--border-strong);
   background: var(--bg-recessed);
   color: var(--ink-deep);
   cursor: pointer;
   touch-action: manipulation;
-  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.vm-btn-talisman::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border: 1px solid rgba(240, 209, 138, 0.42);
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+.vm-btn-talisman::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 25%, rgba(255, 240, 200, 0.24) 50%, transparent 75%);
+  transform: translateX(-115%);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.vm-btn-talisman:hover:not(:disabled)::after {
+  transform: translateX(115%);
+}
+
+@media (min-width: 960px) and (max-width: 1320px) {
+  .vm-audio-label {
+    display: none;
+  }
+  .vm-audio-toggle-btn {
+    min-width: 44px;
+    padding: 0.36rem 0.5rem;
+  }
 }
 
 .vm-btn:hover:not(:disabled) {
@@ -884,6 +1175,39 @@ a:focus-visible,
   grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
   gap: 1.25rem;
   align-items: start;
+}
+
+/* Proportional 3-Column Date Grid (Day / Month / 4-digit Year) */
+.vm-date-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 0.82fr) minmax(0, 1.36fr);
+  gap: 0.55rem;
+}
+
+@media (max-width: 640px) {
+  .vm-certainty-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.35rem;
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+  .vm-certainty-tabs .vm-tab-btn {
+    width: 100%;
+    justify-content: flex-start;
+    padding: 0.5rem 0.85rem;
+    border: 1px solid var(--border-fine);
+  }
+}
+
+@media (max-width: 479px) {
+  .vm-date-grid {
+    gap: 0.42rem;
+  }
+  .vm-date-grid .vm-input {
+    padding-inline: 0.52rem;
+  }
 }
 
 /* Exact Time 3-Column Grid (Hour + Minute + 12-Shichen Quick Select) */
@@ -1451,7 +1775,7 @@ a:focus-visible,
   .vm-3d-viewport-anchor {
     position: relative;
     top: 0;
-    min-height: 290px;
+    min-height: clamp(404px, 50dvh, 434px);
   }
 }
 
@@ -1467,7 +1791,7 @@ a:focus-visible,
     font-size: 1.65rem;
   }
   .vm-brand-title {
-    font-size: 1.45rem;
+    font-size: 1.95rem;
   }
 }
 
@@ -1477,6 +1801,13 @@ a:focus-visible,
   align-items: center;
   gap: 0.45rem;
   flex-wrap: wrap;
+}
+
+@media (min-width: 1321px) {
+  .vm-header-actions {
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+  }
 }
 
 @media (max-width: 767px) {
@@ -1493,7 +1824,7 @@ a:focus-visible,
     height: 28px;
   }
   .vm-brand-title {
-    font-size: 1rem;
+    font-size: 1.35rem;
   }
   .vm-brand-sub {
     display: none;
@@ -1540,7 +1871,44 @@ a:focus-visible,
     line-height: 1.78;
   }
   .vm-threshold-stage {
-    min-height: calc(100dvh - 180px);
+    min-height: calc(100dvh - 128px);
+    gap: 0.45rem;
+    padding: 0.15rem 0 0.25rem;
+  }
+  .vm-threshold-almanac {
+    padding: 0.58rem 0.78rem;
+  }
+  .vm-threshold-spacer {
+    min-height: clamp(165px, 23dvh, 215px);
+  }
+  .vm-threshold-cta-dock {
+    padding: 0.68rem 0.88rem 0.58rem;
+    gap: 0.4rem;
+  }
+  .vm-hero-title {
+    font-size: clamp(1.65rem, 6.2vw, 2.1rem);
+    gap: 0.42rem;
+  }
+  .vm-hero-subrule {
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+  }
+  .vm-hero-lead {
+    font-size: 0.875rem;
+    line-height: 1.44;
+  }
+  .vm-btn-ceremonial {
+    min-height: 44px;
+    padding: 0.5rem 1.05rem;
+    font-size: 0.9375rem;
+  }
+  .vm-preset-inline-row {
+    padding-top: 0.35rem;
+    gap: 0.2rem;
+  }
+  .vm-preset-ghost-btn {
+    min-height: 44px;
+    padding: 0.2rem 0.55rem;
   }
   .vm-drawer-backdrop {
     align-items: flex-end;
@@ -1569,8 +1937,13 @@ a:focus-visible,
     height: 24px;
   }
   .vm-brand-title {
-    font-size: 0.8125rem;
-    letter-spacing: 0;
+    font-size: 1.25rem;
+    letter-spacing: 0.02em;
+  }
+  .vm-brand-title .vm-han-seal {
+    width: 19px;
+    height: 19px;
+    font-size: 0.6875rem;
   }
   .vm-header-actions {
     gap: 2px;
@@ -1874,6 +2247,133 @@ html::-webkit-scrollbar-thumb:hover,
 .vm-palace-drawer::-webkit-scrollbar-thumb:hover,
 .vm-xray-drawer::-webkit-scrollbar-thumb:hover,
 .vm-modal-sheet::-webkit-scrollbar-thumb:hover,
+.vm-laso-sheet-wrap::-webkit-scrollbar-thumb:hover,
 .laso-sheet-wrap::-webkit-scrollbar-thumb:hover {
   background: var(--astral-gold);
+}
+
+/* ==========================================================================
+   Sacred Micro-Interactions, Orbit Progress Ring & Calibrated Core Strip
+   ========================================================================== */
+
+.vm-header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2.5px;
+  background: linear-gradient(90deg, var(--vermilion-anchor), var(--astral-gold));
+  transform-origin: left center;
+  transform: scaleX(var(--vm-scroll-pct, 0));
+  transition: transform 0.08s linear;
+  pointer-events: none;
+}
+
+.vm-ripple-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.vm-sacred-ripple {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  margin-top: -7px;
+  border-radius: 999px;
+  border: 1.5px solid var(--astral-gold);
+  box-shadow: 0 0 12px var(--astral-gold-soft), inset 0 0 6px var(--vermilion-soft);
+  animation: vm-ripple-bloom 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes vm-ripple-bloom {
+  0% {
+    transform: scale(0.45);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(4.6);
+    opacity: 0;
+  }
+}
+
+.vm-card {
+  position: relative;
+  background-image: radial-gradient(
+    420px circle at var(--vm-card-mx, -999px) var(--vm-card-my, -999px),
+    var(--astral-gold-soft),
+    transparent 52%
+  );
+}
+
+.vm-orbit-dots {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 5px;
+}
+
+.vm-orbit-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  transition: transform 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.vm-orbit-dot.active {
+  width: 14px;
+  background: var(--astral-gold);
+  box-shadow: 0 0 8px var(--astral-gold-soft);
+}
+
+.vm-calibrated-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  margin-bottom: 1.15rem;
+  background: var(--bg-recessed);
+  border: 1px solid var(--astral-gold-border);
+  border-radius: var(--radius-sm);
+}
+
+.vm-calibrated-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.vm-calibrated-label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--astral-gold-ink);
+}
+
+.vm-calibrated-val {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--ink-deep);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 960px) {
+  .vm-calibrated-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .vm-calibrated-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

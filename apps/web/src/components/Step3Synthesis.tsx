@@ -25,6 +25,7 @@ import { DonateSection } from './DonateSection';
 import { ExecutiveSummaryCard } from './ExecutiveSummaryCard';
 import { MonthlyTransitTimeline } from './MonthlyTransitTimeline';
 import { ScholarlyXRayDrawer } from './ScholarlyXRayDrawer';
+import { StructuredPatternsPanel } from './StructuredPatternsPanel';
 
 export type SacredScrollTheme = SacredTheme;
 
@@ -57,6 +58,16 @@ const CHAPTER_SHORT_LABELS: Record<string, string> = {
   'co-dia-dieu-hau': 'Sức khỏe',
   'phuong-vi-di-cu': 'Thiên di',
   'van-han-luu-nien': 'Vận năm',
+};
+
+const CHAPTER_HAN_SEALS: Record<string, string> = {
+  'menh-cuc': '命',
+  'quan-loc': '官',
+  'tai-dien': '財',
+  'phu-the': '緣',
+  'co-dia-dieu-hau': '壽',
+  'phuong-vi-di-cu': '遷',
+  'van-han-luu-nien': '運',
 };
 
 export const PALACE_TO_CHAPTER_ID: Record<string, string> = {
@@ -523,6 +534,16 @@ export function Step3Synthesis({
       {/* 2. 12-Month Lunar Transit Timeline */}
       {bundle && <MonthlyTransitTimeline sheet={bundle.activeSheet} onSelectBranch={onSelectBranch} />}
 
+      {/* 2b. 3-Tier Classical Patterns & 8 Định Tạp Cục Transit Patterns */}
+      {bundle && (
+        <StructuredPatternsPanel
+          patterns={bundle.activeSheet.structuredPatterns}
+          dinhTapReport={bundle.activeSheet.dinhTapReport}
+          showScholarlyXRay={showScholarlyXRay}
+          onSelectBranch={onSelectBranch}
+        />
+      )}
+
       {/* 3. Synthesis Header & Opt-In Scholarly Verification Bar */}
       <section className="vm-card" aria-labelledby="step3-synthesis-heading">
         <div
@@ -637,11 +658,18 @@ export function Step3Synthesis({
           >
             <div className="vm-card-header">
               <div>
-                <h3 id={`sec-heading-${sec.id}`} className="vm-section-title">
-                  <span className="vm-section-index" style={{ marginRight: '0.55rem' }}>
-                    {chapterNumber}
+                <h3
+                  id={`sec-heading-${sec.id}`}
+                  className="vm-section-title"
+                  style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}
+                >
+                  <span className="vm-han-seal" aria-hidden="true" lang="zh-Hant">
+                    {CHAPTER_HAN_SEALS[sec.id] ?? '道'}
                   </span>
-                  {sec.titleVi}
+                  <span className="vm-section-index">{chapterNumber}</span>
+                  <span className="vm-brush-heading" style={{ fontSize: '1.9rem' }}>
+                    {sec.titleVi}
+                  </span>
                 </h3>
                 <p className="vm-subtitle">{sec.leadSummaryVi}</p>
               </div>
