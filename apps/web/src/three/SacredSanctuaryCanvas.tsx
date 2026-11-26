@@ -20,6 +20,7 @@ import {
   recordSanctuaryEvent,
   refreshStageSlotRect,
   registerSanctuaryInvalidator,
+  subscribeStageSlotRect,
   updateSanctuaryDiag,
   wakeSanctuaryLoop,
   type StageSlotRect,
@@ -322,26 +323,29 @@ export function Fallback2DSanctuaryPlate({
       if (rafId) window.cancelAnimationFrame(rafId);
       rafId = window.requestAnimationFrame(syncSlot);
     };
+    const unsubscribe = subscribeStageSlotRect(() => {
+      scheduleSync();
+    });
     syncSlot();
     scheduleSync();
     const timerId = window.setTimeout(syncSlot, 160);
     window.addEventListener('resize', scheduleSync, { passive: true });
     return () => {
+      unsubscribe();
       if (rafId) window.cancelAnimationFrame(rafId);
       window.clearTimeout(timerId);
       window.removeEventListener('resize', scheduleSync);
     };
   }, [activeRealm, isReadingFocused]);
 
+  // ponytail: anchor 2D fallback wheel inside measured .vm-stage-slot across all realms (prevents bottom NGỌ & right MÃO clipping)
   const useSlotAnchor =
-    activeRealm === 'thien-thoi' &&
-    !isReadingFocused &&
     slotRect !== null &&
     slotRect.visible &&
     slotRect.height >= 80 &&
     slotRect.width >= 80;
   const anchoredDiameter = useSlotAnchor
-    ? Math.max(120, Math.min(slotRect.width - 20, slotRect.height - 18, 440))
+    ? Math.max(120, Math.min(slotRect.width - 24, slotRect.height - 20, 440))
     : 0;
 
   return (
@@ -386,11 +390,15 @@ export function Fallback2DSanctuaryPlate({
                 width:
                   activeRealm === 'thien-thoi' && !isReadingFocused
                     ? 'min(38vh, 72vw, 350px)'
-                    : 'min(76vmin, 560px)',
+                    : isReadingFocused
+                      ? 'min(32vw, 58vh, 420px)'
+                      : 'min(76vmin, 560px)',
                 height:
                   activeRealm === 'thien-thoi' && !isReadingFocused
                     ? 'min(38vh, 72vw, 350px)'
-                    : 'min(76vmin, 560px)',
+                    : isReadingFocused
+                      ? 'min(32vw, 58vh, 420px)'
+                      : 'min(76vmin, 560px)',
                 maxWidth: '92%',
                 transform:
                   activeRealm === 'thien-thoi' && !isReadingFocused

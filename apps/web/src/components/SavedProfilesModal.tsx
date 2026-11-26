@@ -96,8 +96,8 @@ export function SavedProfilesModal({
             style={{ maxWidth: '640px', width: '100%' }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="vm-card-header">
-              <div>
+            <div className="vm-card-header" style={{ flexWrap: 'nowrap' }}>
+              <div style={{ flex: '1 1 0', minWidth: 0 }}>
                 <h3 id="saved-profiles-title" className="vm-section-title">
                   Hồ sơ đã lưu trên máy
                 </h3>
@@ -108,7 +108,7 @@ export function SavedProfilesModal({
               <button
                 type="button"
                 className="vm-btn vm-btn-sm"
-                style={{ minWidth: '44px', minHeight: '44px' }}
+                style={{ minWidth: '44px', minHeight: '44px', flexShrink: 0 }}
                 aria-label="Đóng sổ lưu hồ sơ"
                 onClick={onClose}
               >

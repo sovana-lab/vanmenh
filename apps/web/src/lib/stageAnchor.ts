@@ -53,6 +53,20 @@ const currentSlotRef: { rect: StageSlotRect | null; element: HTMLElement | null 
   rect: null,
   element: null,
 };
+const stageSlotListeners = new Set<(rect: StageSlotRect | null) => void>();
+
+export function subscribeStageSlotRect(fn: (rect: StageSlotRect | null) => void): () => void {
+  stageSlotListeners.add(fn);
+  return () => {
+    stageSlotListeners.delete(fn);
+  };
+}
+
+function notifyStageSlotListeners(): void {
+  for (const fn of stageSlotListeners) {
+    fn(currentSlotRef.rect);
+  }
+}
 
 let invalidateCallback: (() => void) | null = null;
 let wakeUntilMs = 0;
@@ -186,6 +200,7 @@ export function setStageSlotElement(el: HTMLElement | null): void {
   currentSlotRef.rect = measureStageSlotElement(el);
   diagState.stageRect = currentSlotRef.rect;
   syncWindowGlobals();
+  notifyStageSlotListeners();
   wakeSanctuaryLoop(650);
 }
 

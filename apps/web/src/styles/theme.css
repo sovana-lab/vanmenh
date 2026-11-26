@@ -2642,3 +2642,73 @@ html::-webkit-scrollbar-thumb:hover,
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ==========================================================================
+   Clean Archival Print Media Stylesheet (Ctrl+P — Ink-on-Paper Dossier)
+   ========================================================================== */
+@media print {
+  :root,
+  [data-theme],
+  [data-scroll-theme] {
+    color-scheme: light !important;
+    --bg-abyss: #ffffff;
+    --bg-canvas: #ffffff;
+    --bg-surface: #ffffff;
+    --bg-recessed: #f8f5ef;
+    --bg-elevated: #ffffff;
+    --ink-deep: #111111;
+    --ink-secondary: #2d261e;
+    --ink-muted: #554b3e;
+    --border-fine: #c8bca8;
+    --border-strong: #6b5d4d;
+    --vermilion-ink: #8f1d0c;
+    --astral-gold-ink: #5a3e04;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+    font-size: 11pt;
+  }
+
+  .vm-sanctuary-stage,
+  .vm-header,
+  .vm-3d-viewport-anchor,
+  .vm-dock-card,
+  .vm-ripple-stage,
+  .vm-donate-card,
+  .vm-footer,
+  .vm-card:has([role="tablist"]),
+  [role="tablist"] {
+    display: none !important;
+  }
+
+  .vm-ui-layer,
+  .vm-tuvi-spatial-split,
+  .vm-sheet-column {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    position: static !important;
+  }
+
+  .vm-card,
+  .vm-exec-summary,
+  .vm-callout {
+    background: #ffffff !important;
+    box-shadow: none !important;
+    border: 1px solid #c8bca8 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    margin-bottom: 12pt !important;
+  }
+
+  .laso-cell,
+  .vm-provenance-chip {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
