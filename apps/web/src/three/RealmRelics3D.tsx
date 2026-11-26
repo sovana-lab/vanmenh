@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { sacredAudio } from '../lib/sacredAudio';
+import { isSanctuarySuspended, wakeSanctuaryLoop } from '../lib/stageAnchor';
 import { SACRED_COLORS } from '../styles/tokens';
 import type { SacredRealm } from '../lib/urlState';
 import type {
@@ -15,6 +16,7 @@ import {
   createBaziMonolithTexture,
   createCanhHungCoinTexture,
   createLampOrdinalTexture,
+  subscribeFontsReady,
 } from './proceduralMaterials';
 
 export interface RealmRelics3DProps {
@@ -29,226 +31,335 @@ export interface RealmRelics3DProps {
 
 // ============================================================================
 // 1. KHẢO GIỜ — 12 Ngọn Đèn Dầu Sinh Thần 3D (Blindness-Preserving!)
+// ponytail: 2 shared ShaderMaterial templates + 1 parent useFrame for all 12 lamps
 // ============================================================================
 
-interface SingleOilLampProps {
+const LAMP_FLAME_VERTEX = /* glsl */ `
+  uniform float uTime;
+  uniform float uPhase;
+  uniform float uVigor;
+  varying vec2 vUv;
+
+  void main() {
+    vUv = uv;
+    vec3 pos = position;
+    float sway = sin(uTime * 5.6 + uPhase + uv.y * 4.2) * 0.045 * uv.y * (0.4 + uVigor);
+    pos.x += sway;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+  }
+`;
+
+const LAMP_FLAME_FRAGMENT = /* glsl */ `
+  uniform float uVigor;
+  uniform vec3 uCore;
+  uniform vec3 uMid;
+  uniform vec3 uTip;
+  varying vec2 vUv;
+
+  void main() {
+    if (uVigor <= 0.03) discard;
+    vec2 p = vec2((vUv.x - 0.5) * 2.0, vUv.y);
+    float widthAtY = sin(clamp(p.y, 0.0, 1.0) * 3.14159) * (1.0 - p.y * 0.42);
+    float dist = abs(p.x) / max(0.08, widthAtY);
+    if (dist > 1.0) discard;
+
+    float body = smoothstep(1.0, 0.15, dist) * smoothstep(0.0, 0.14, p.y) * (1.0 - smoothstep(0.86, 1.0, p.y));
+    float hotCore = smoothstep(0.55, 0.0, dist) * (1.0 - smoothstep(0.15, 0.65, p.y));
+
+    vec3 col = mix(uTip, uMid, 1.0 - p.y * 0.78);
+    col = mix(col, uCore, hotCore);
+    gl_FragColor = vec4(col, body * clamp(0.25 + uVigor * 0.85, 0.0, 1.0));
+  }
+`;
+
+const LAMP_SMOKE_VERTEX = /* glsl */ `
+  uniform float uTime;
+  uniform float uPhase;
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    vec3 pos = position;
+    pos.x += sin(uv.y * 6.0 - uTime * 1.9 + uPhase) * 0.08 * uv.y;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+  }
+`;
+
+const LAMP_SMOKE_FRAGMENT = /* glsl */ `
+  uniform float uSmokeStrength;
+  varying vec2 vUv;
+  void main() {
+    if (uSmokeStrength <= 0.02) discard;
+    float cx = 1.0 - smoothstep(0.05, 0.48, abs(vUv.x - 0.5));
+    float cy = smoothstep(0.0, 0.18, vUv.y) * (1.0 - smoothstep(0.45, 1.0, vUv.y));
+    gl_FragColor = vec4(vec3(0.46, 0.39, 0.33), cx * cy * uSmokeStrength * 0.42);
+  }
+`;
+
+interface LampEntryData {
   index: number;
+  x: number;
+  z: number;
   probPct: number;
   isTop: boolean;
-  isBlind: boolean;
-  bronzeMat: THREE.MeshStandardMaterial;
-  goldTrimMat: THREE.MeshStandardMaterial;
-  onSelect: () => void;
 }
 
-function SingleOilLamp3D({
-  index,
-  probPct,
-  isTop,
+interface KhaoGioLampsGroupProps {
+  visible: boolean;
+  isBlind: boolean;
+  fontEpoch: number;
+  rectification?: WebRectificationViewModel | null;
+  onSelectBranch: (branchIndex: number) => void;
+}
+
+function KhaoGioLampsContent({
+  visible,
   isBlind,
-  bronzeMat,
-  goldTrimMat,
-  onSelect,
-}: SingleOilLampProps) {
-  const flameMeshARef = useRef<THREE.Mesh>(null);
-  const flameMeshBRef = useRef<THREE.Mesh>(null);
-  const smokeMeshRef = useRef<THREE.Mesh>(null);
+  fontEpoch,
+  rectification,
+  onSelectBranch,
+}: KhaoGioLampsGroupProps) {
+  const groupRef = useRef<THREE.Group>(null);
+  const flameMeshARefs = useRef<(THREE.Mesh | null)[]>([]);
+  const flameMeshBRefs = useRef<(THREE.Mesh | null)[]>([]);
 
-  const angle = branchIndexToAngleRad(index);
-  const radius = 3.1;
-  const x = Math.sin(angle) * radius;
-  const z = -Math.cos(angle) * radius;
+  const lampData: LampEntryData[] = useMemo(() => {
+    const radius = 3.1;
+    return Array.from({ length: 12 }, (_, idx) => {
+      const angle = branchIndexToAngleRad(idx);
+      const posterior =
+        rectification?.posteriors?.find((p) => p.branchIndex === idx) ??
+        rectification?.posteriors?.[idx];
+      const probPct = posterior?.probPct ?? 100 / 12;
+      const isTop = Boolean(posterior?.isTop) || rectification?.topBranchIndex === idx;
+      return {
+        index: idx,
+        x: Math.sin(angle) * radius,
+        z: -Math.cos(angle) * radius,
+        probPct,
+        isTop,
+      };
+    });
+  }, [rectification]);
 
-  const plaqueTex = useMemo(
-    () => createLampOrdinalTexture(index, isBlind, isTop),
-    [index, isBlind, isTop],
+  const sharedGeos = useMemo(
+    () => ({
+      pedestal: new THREE.CylinderGeometry(0.16, 0.25, 0.12, 24),
+      stem: new THREE.CylinderGeometry(0.055, 0.085, 0.28, 20),
+      bowl: new THREE.CylinderGeometry(0.22, 0.09, 0.11, 28),
+      rim: new THREE.TorusGeometry(0.215, 0.016, 10, 32),
+      wick: new THREE.CylinderGeometry(0.016, 0.02, 0.06, 8),
+      plaque: new THREE.PlaneGeometry(0.42, 0.21),
+      flame: new THREE.PlaneGeometry(1, 1, 1, 12),
+      smoke: new THREE.PlaneGeometry(0.24, 0.78, 1, 14),
+    }),
+    [],
   );
 
-  const flameMat = useMemo(
+  const sharedMats = useMemo(() => {
+    const bronzeMat = new THREE.MeshStandardMaterial({
+      color: '#2E2319',
+      metalness: 0.78,
+      roughness: 0.38,
+    });
+    const goldTrimMat = new THREE.MeshStandardMaterial({
+      color: SACRED_COLORS.goldFoil,
+      emissive: '#3D2710',
+      emissiveIntensity: 0.22,
+      metalness: 0.88,
+      roughness: 0.24,
+    });
+
+    // 2 compiled shader program templates shared across all 12 lamps via cloned uniforms
+    const flameTemplate = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      uniforms: {
+        uTime: { value: 0 },
+        uPhase: { value: 0 },
+        uVigor: { value: 0.5 },
+        uCore: { value: new THREE.Color('#FFF4D4') },
+        uMid: { value: new THREE.Color(SACRED_COLORS.oilLampAmber) },
+        uTip: { value: new THREE.Color(SACRED_COLORS.cinnabarSeal) },
+      },
+      vertexShader: LAMP_FLAME_VERTEX,
+      fragmentShader: LAMP_FLAME_FRAGMENT,
+    });
+    flameTemplate.customProgramCacheKey = () => 'vanmenh-khao-gio-flame-v1';
+
+    const smokeTemplate = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: {
+        uTime: { value: 0 },
+        uPhase: { value: 0 },
+        uSmokeStrength: { value: 0 },
+      },
+      vertexShader: LAMP_SMOKE_VERTEX,
+      fragmentShader: LAMP_SMOKE_FRAGMENT,
+    });
+    smokeTemplate.customProgramCacheKey = () => 'vanmenh-khao-gio-smoke-v1';
+
+    const flameMats = Array.from({ length: 12 }, (_, idx) => {
+      const m = flameTemplate.clone();
+      m.customProgramCacheKey = () => 'vanmenh-khao-gio-flame-v1';
+      m.uniforms.uPhase!.value = idx * 1.93;
+      return m;
+    });
+
+    const smokeMats = Array.from({ length: 12 }, (_, idx) => {
+      const m = smokeTemplate.clone();
+      m.customProgramCacheKey = () => 'vanmenh-khao-gio-smoke-v1';
+      m.uniforms.uPhase!.value = idx * 2.41;
+      return m;
+    });
+
+    flameTemplate.dispose();
+    smokeTemplate.dispose();
+
+    return { bronzeMat, goldTrimMat, flameMats, smokeMats };
+  }, []);
+
+  const plaqueMats = useMemo(
     () =>
-      new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        side: THREE.DoubleSide,
-        uniforms: {
-          uTime: { value: 0 },
-          uPhase: { value: index * 1.93 },
-          uVigor: { value: 0.5 },
-          uCore: { value: new THREE.Color('#FFF4D4') },
-          uMid: { value: new THREE.Color(SACRED_COLORS.oilLampAmber) },
-          uTip: { value: new THREE.Color(SACRED_COLORS.cinnabarSeal) },
-        },
-        vertexShader: /* glsl */ `
-          uniform float uTime;
-          uniform float uPhase;
-          uniform float uVigor;
-          varying vec2 vUv;
-
-          void main() {
-            vUv = uv;
-            vec3 pos = position;
-            float sway = sin(uTime * 5.6 + uPhase + uv.y * 4.2) * 0.045 * uv.y * (0.4 + uVigor);
-            pos.x += sway;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
-          }
-        `,
-        fragmentShader: /* glsl */ `
-          uniform float uVigor;
-          uniform vec3 uCore;
-          uniform vec3 uMid;
-          uniform vec3 uTip;
-          varying vec2 vUv;
-
-          void main() {
-            if (uVigor <= 0.03) discard;
-            vec2 p = vec2((vUv.x - 0.5) * 2.0, vUv.y);
-            // Teardrop silhouette: wider near base (y=0.22), tapering to sharp tip at y=1.0
-            float widthAtY = sin(clamp(p.y, 0.0, 1.0) * 3.14159) * (1.0 - p.y * 0.42);
-            float dist = abs(p.x) / max(0.08, widthAtY);
-            if (dist > 1.0) discard;
-
-            float body = smoothstep(1.0, 0.15, dist) * smoothstep(0.0, 0.14, p.y) * (1.0 - smoothstep(0.86, 1.0, p.y));
-            float hotCore = smoothstep(0.55, 0.0, dist) * (1.0 - smoothstep(0.15, 0.65, p.y));
-
-            vec3 col = mix(uTip, uMid, 1.0 - p.y * 0.78);
-            col = mix(col, uCore, hotCore);
-            gl_FragColor = vec4(col, body * clamp(0.25 + uVigor * 0.85, 0.0, 1.0));
-          }
-        `,
+      lampData.map((d) => {
+        const tex = createLampOrdinalTexture(d.index, isBlind, d.isTop);
+        return new THREE.MeshStandardMaterial({
+          map: tex,
+          metalness: 0.5,
+          roughness: 0.38,
+        });
       }),
-    [index],
-  );
-
-  const smokeMat = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        uniforms: {
-          uTime: { value: 0 },
-          uPhase: { value: index * 2.41 },
-          uSmokeStrength: { value: 0 },
-        },
-        vertexShader: /* glsl */ `
-          uniform float uTime;
-          uniform float uPhase;
-          varying vec2 vUv;
-          void main() {
-            vUv = uv;
-            vec3 pos = position;
-            pos.x += sin(uv.y * 6.0 - uTime * 1.9 + uPhase) * 0.08 * uv.y;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
-          }
-        `,
-        fragmentShader: /* glsl */ `
-          uniform float uSmokeStrength;
-          varying vec2 vUv;
-          void main() {
-            if (uSmokeStrength <= 0.02) discard;
-            float cx = 1.0 - smoothstep(0.05, 0.48, abs(vUv.x - 0.5));
-            float cy = smoothstep(0.0, 0.18, vUv.y) * (1.0 - smoothstep(0.45, 1.0, vUv.y));
-            gl_FragColor = vec4(vec3(0.46, 0.39, 0.33), cx * cy * uSmokeStrength * 0.42);
-          }
-        `,
-      }),
-    [index],
+    [lampData, isBlind, fontEpoch],
   );
 
   useEffect(() => {
     return () => {
-      flameMat.dispose();
-      smokeMat.dispose();
+      Object.values(sharedGeos).forEach((g) => g.dispose());
+      sharedMats.bronzeMat.dispose();
+      sharedMats.goldTrimMat.dispose();
+      sharedMats.flameMats.forEach((m) => m.dispose());
+      sharedMats.smokeMats.forEach((m) => m.dispose());
     };
-  }, [flameMat, smokeMat]);
+  }, [sharedGeos, sharedMats]);
 
+  useEffect(() => {
+    return () => {
+      plaqueMats.forEach((m) => m.dispose());
+    };
+  }, [plaqueMats]);
+
+  // Single parent useFrame updating all 12 lamps (zero per-lamp useFrame subscriptions)
   useFrame(({ clock }, delta) => {
+    if (isSanctuarySuspended() || !visible) return;
+    const grp = groupRef.current;
+    if (!grp) return;
+
     const dt = Math.min(delta, 0.05);
     const t = clock.getElapsedTime();
+    const nextScale = THREE.MathUtils.lerp(grp.scale.x, 1.0, dt * 6.0);
+    grp.scale.setScalar(nextScale);
 
-    const normalizedVigor = Math.max(0, Math.min(1, probPct / 28)) * (isTop ? 1.18 : 1.0);
-    const clampedVigor = probPct < 1.6 ? 0.0 : Math.min(1.15, normalizedVigor);
-    const curVigor = THREE.MathUtils.lerp(
-      flameMat.uniforms.uVigor!.value as number,
-      clampedVigor,
-      dt * 6,
-    );
-    flameMat.uniforms.uTime!.value = t;
-    flameMat.uniforms.uVigor!.value = curVigor;
+    for (let i = 0; i < 12; i += 1) {
+      const d = lampData[i]!;
+      const flameMat = sharedMats.flameMats[i]!;
+      const smokeMat = sharedMats.smokeMats[i]!;
 
-    const flameH = Math.max(0.01, 0.18 + curVigor * 0.68);
-    const flameW = Math.max(0.01, 0.14 + curVigor * 0.22);
-    if (flameMeshARef.current && flameMeshBRef.current) {
-      flameMeshARef.current.scale.set(flameW, flameH, 1);
-      flameMeshARef.current.position.y = 0.42 + flameH * 0.48;
-      flameMeshBRef.current.scale.set(flameW, flameH, 1);
-      flameMeshBRef.current.position.y = 0.42 + flameH * 0.48;
+      const normalizedVigor = Math.max(0, Math.min(1, d.probPct / 28)) * (d.isTop ? 1.18 : 1.0);
+      const clampedVigor = d.probPct < 1.6 ? 0.0 : Math.min(1.15, normalizedVigor);
+      const curVigor = THREE.MathUtils.lerp(
+        flameMat.uniforms.uVigor!.value as number,
+        clampedVigor,
+        dt * 6,
+      );
+      flameMat.uniforms.uTime!.value = t;
+      flameMat.uniforms.uVigor!.value = curVigor;
+
+      const flameH = Math.max(0.01, 0.18 + curVigor * 0.68);
+      const flameW = Math.max(0.01, 0.14 + curVigor * 0.22);
+      const meshA = flameMeshARefs.current[i];
+      const meshB = flameMeshBRefs.current[i];
+      if (meshA && meshB) {
+        meshA.scale.set(flameW, flameH, 1);
+        meshA.position.y = 0.42 + flameH * 0.48;
+        meshB.scale.set(flameW, flameH, 1);
+        meshB.position.y = 0.42 + flameH * 0.48;
+      }
+
+      const targetSmoke = d.probPct < 4.5 ? Math.min(1, (4.5 - d.probPct) / 4.0) : 0;
+      smokeMat.uniforms.uTime!.value = t;
+      smokeMat.uniforms.uSmokeStrength!.value = THREE.MathUtils.lerp(
+        smokeMat.uniforms.uSmokeStrength!.value as number,
+        targetSmoke,
+        dt * 4,
+      );
     }
-
-    // Extinguished or very low-probability lamps emit gentle rising smoke wisps
-    const targetSmoke = probPct < 4.5 ? Math.min(1, (4.5 - probPct) / 4.0) : 0;
-    smokeMat.uniforms.uTime!.value = t;
-    smokeMat.uniforms.uSmokeStrength!.value = THREE.MathUtils.lerp(
-      smokeMat.uniforms.uSmokeStrength!.value as number,
-      targetSmoke,
-      dt * 4,
-    );
   });
 
   return (
-    <group
-      position={[x, -0.35, z]}
-      onClick={(e) => {
-        e.stopPropagation();
-        if (!isBlind) {
-          sacredAudio.playWoodblockTap();
-          onSelect();
-        }
-      }}
-    >
-      {/* Stepped Bronze Lamp Pedestal */}
-      <mesh position={[0, 0, 0]} material={bronzeMat}>
-        <cylinderGeometry args={[0.16, 0.25, 0.12, 24]} />
-      </mesh>
-      <mesh position={[0, 0.18, 0]} material={bronzeMat}>
-        <cylinderGeometry args={[0.055, 0.085, 0.28, 20]} />
-      </mesh>
-      {/* Lotus Oil Bowl */}
-      <mesh position={[0, 0.35, 0]} material={isTop ? goldTrimMat : bronzeMat}>
-        <cylinderGeometry args={[0.22, 0.09, 0.11, 28]} />
-      </mesh>
-      <mesh position={[0, 0.405, 0]} rotation={[-Math.PI / 2, 0, 0]} material={goldTrimMat}>
-        <torusGeometry args={[0.215, 0.016, 10, 32]} />
-      </mesh>
-      {/* Braided Wick */}
-      <mesh position={[0, 0.42, 0]} material={bronzeMat}>
-        <cylinderGeometry args={[0.016, 0.02, 0.06, 8]} />
-      </mesh>
+    <group ref={groupRef} scale={0.05}>
+      {lampData.map((d, idx) => (
+        <group
+          key={d.index}
+          position={[d.x, -0.35, d.z]}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (!isBlind) {
+              sacredAudio.playWoodblockTap();
+              wakeSanctuaryLoop(900);
+              onSelectBranch(d.index);
+            }
+          }}
+        >
+          <mesh geometry={sharedGeos.pedestal} material={sharedMats.bronzeMat} />
+          <mesh position={[0, 0.18, 0]} geometry={sharedGeos.stem} material={sharedMats.bronzeMat} />
+          <mesh
+            position={[0, 0.35, 0]}
+            geometry={sharedGeos.bowl}
+            material={d.isTop ? sharedMats.goldTrimMat : sharedMats.bronzeMat}
+          />
+          <mesh
+            position={[0, 0.405, 0]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            geometry={sharedGeos.rim}
+            material={sharedMats.goldTrimMat}
+          />
+          <mesh position={[0, 0.42, 0]} geometry={sharedGeos.wick} material={sharedMats.bronzeMat} />
 
-      {/* Ordinal Plaque facing camera (+Z) */}
-      <mesh position={[0, 0.06, 0.24]} rotation={[-0.22, 0, 0]}>
-        <planeGeometry args={[0.42, 0.21]} />
-        <meshStandardMaterial map={plaqueTex} metalness={0.5} roughness={0.38} />
-      </mesh>
+          <mesh
+            position={[0, 0.06, 0.24]}
+            rotation={[-0.22, 0, 0]}
+            geometry={sharedGeos.plaque}
+            material={plaqueMats[idx]}
+          />
 
-      {/* Crossed Procedural Shader Flame Planes (visible from every angle) */}
-      <mesh ref={flameMeshARef} position={[0, 0.62, 0]} material={flameMat}>
-        <planeGeometry args={[1, 1, 1, 12]} />
-      </mesh>
-      <mesh
-        ref={flameMeshBRef}
-        position={[0, 0.62, 0]}
-        rotation={[0, Math.PI / 2, 0]}
-        material={flameMat}
-      >
-        <planeGeometry args={[1, 1, 1, 12]} />
-      </mesh>
+          <mesh
+            ref={(el) => {
+              flameMeshARefs.current[idx] = el;
+            }}
+            position={[0, 0.62, 0]}
+            geometry={sharedGeos.flame}
+            material={sharedMats.flameMats[idx]}
+          />
+          <mesh
+            ref={(el) => {
+              flameMeshBRefs.current[idx] = el;
+            }}
+            position={[0, 0.62, 0]}
+            rotation={[0, Math.PI / 2, 0]}
+            geometry={sharedGeos.flame}
+            material={sharedMats.flameMats[idx]}
+          />
 
-      {/* Rising Smoke Wisp for Extinguished Low-Probability Candidates */}
-      <mesh ref={smokeMeshRef} position={[0, 0.78, 0]} material={smokeMat}>
-        <planeGeometry args={[0.24, 0.78, 1, 14]} />
-      </mesh>
+          <mesh
+            position={[0, 0.78, 0]}
+            geometry={sharedGeos.smoke}
+            material={sharedMats.smokeMats[idx]}
+          />
+        </group>
+      ))}
     </group>
   );
 }
@@ -273,12 +384,12 @@ const STELE_POSITIONS: readonly [number, number, number, number][] = [
   [2.55, 0.35, -0.32, -0.22],
 ];
 
-interface BaziSanctuaryGroupProps {
-  visible: boolean;
+interface BaziMonolithsContentProps {
   bazi: WebBaziViewModel;
+  fontEpoch: number;
 }
 
-function BaziSanctuaryGroup({ visible, bazi }: BaziSanctuaryGroupProps) {
+function BaziMonolithsContent({ bazi, fontEpoch }: BaziMonolithsContentProps) {
   const groupRef = useRef<THREE.Group>(null);
   const orbsGroupRef = useRef<THREE.Group>(null);
   const steleRefs = useRef<(THREE.Group | null)[]>([]);
@@ -288,7 +399,7 @@ function BaziSanctuaryGroup({ visible, bazi }: BaziSanctuaryGroupProps) {
 
   const steleTextures = useMemo(
     () => bazi.pillars.map((pillar, idx) => createBaziMonolithTexture(pillar, idx === 2)),
-    [bazi.pillars],
+    [bazi.pillars, fontEpoch],
   );
 
   const stoneMat = useMemo(
@@ -352,31 +463,17 @@ function BaziSanctuaryGroup({ visible, bazi }: BaziSanctuaryGroupProps) {
     };
   }, [stoneMat, goldTrimMat, frontMaterials, orbMaterials]);
 
-  useFrame(({ clock, size }, delta) => {
+  useFrame(({ clock }, delta) => {
+    if (isSanctuarySuspended()) return;
     const grp = groupRef.current;
     if (!grp) return;
     const dt = Math.min(delta, 0.05);
     const t = clock.getElapsedTime();
     clockSecRef.current = t;
 
-    let responsiveScale: number;
-    if (size.width < 640) {
-      responsiveScale = 0.52;
-    } else if (size.width <= 1080) {
-      responsiveScale = 0.78;
-    } else {
-      // Desktop split layout: fit all 4 Bát Tự steles (outer width ~6.54) + 5 orbs cleanly inside (0, panel.left)
-      const contentLeft = Math.max(0, (size.width - 1400) / 2) + 20;
-      const contentWidth = Math.min(size.width, 1400) - 40;
-      const panelLeft = contentLeft + (contentWidth - 24) * 0.42 + 24;
-      const openWorldWidth = 6.08 * (panelLeft / Math.max(1, size.height));
-      responsiveScale = THREE.MathUtils.clamp((0.8 * openWorldWidth) / 6.54, 0.36, 0.68);
-    }
-    const targetScale = visible ? responsiveScale : 0.001;
-    const nextScale = THREE.MathUtils.lerp(grp.scale.x, targetScale, dt * 5.5);
+    // Centered cleanly at x = 0 in local space; SacredSanctuaryCanvas setViewOffset handles all viewport framing
+    const nextScale = THREE.MathUtils.lerp(grp.scale.x, 0.85, dt * 6.0);
     grp.scale.setScalar(nextScale);
-    grp.visible = nextScale > 0.02;
-    if (!grp.visible) return;
 
     if (orbsGroupRef.current) {
       orbsGroupRef.current.rotation.y = t * 0.26;
@@ -405,7 +502,7 @@ function BaziSanctuaryGroup({ visible, bazi }: BaziSanctuaryGroupProps) {
   });
 
   return (
-    <group ref={groupRef} scale={0.001} visible={false} name="bazi-monoliths-3d">
+    <group ref={groupRef} position={[0, -0.55, 0]} scale={0.05}>
       {STELE_POSITIONS.map(([sx, sy, sz, rotY], idx) => {
         const frontMat = frontMaterials[idx] ?? stoneMat;
         const boxMats = [stoneMat, stoneMat, stoneMat, stoneMat, frontMat, stoneMat];
@@ -419,10 +516,10 @@ function BaziSanctuaryGroup({ visible, bazi }: BaziSanctuaryGroupProps) {
             position={[sx, sy, sz]}
             rotation={[0, rotY, 0]}
             onPointerOver={(e) => {
-              if (!visible) return;
               e.stopPropagation();
               hoveredSteleRef.current = idx;
               sacredAudio.playHoverGlint(idx * 2);
+              wakeSanctuaryLoop(600);
               if (typeof document !== 'undefined') {
                 document.body.style.cursor = 'pointer';
               }
@@ -436,11 +533,11 @@ function BaziSanctuaryGroup({ visible, bazi }: BaziSanctuaryGroupProps) {
               }
             }}
             onClick={(e) => {
-              if (!visible) return;
               e.stopPropagation();
               pulsedSteleRef.current = { idx, time: clockSecRef.current };
               sacredAudio.playWoodblockTap();
               sacredAudio.playBellHarmonic(idx * 3, 0.055);
+              wakeSanctuaryLoop(900);
             }}
           >
             {/* Carved Stone Plinth */}
@@ -520,13 +617,20 @@ interface LiuyaoSanctuaryGroupProps {
   visible: boolean;
   coinCastTrigger: number;
   liuyao: WebLiuyaoViewModel;
+  fontEpoch: number;
 }
 
-function LiuyaoSanctuaryGroup({
-  visible,
-  coinCastTrigger,
+function LiuyaoSanctuaryContent({
   liuyao,
-}: LiuyaoSanctuaryGroupProps) {
+  fontEpoch,
+  coinsPhysicsRef,
+  revealTimerRef,
+}: {
+  liuyao: WebLiuyaoViewModel;
+  fontEpoch: number;
+  coinsPhysicsRef: MutableRefObject<CoinRigidBody[]>;
+  revealTimerRef: MutableRefObject<number>;
+}) {
   const groupRef = useRef<THREE.Group>(null);
   const coinRefs = [
     useRef<THREE.Mesh>(null),
@@ -534,58 +638,8 @@ function LiuyaoSanctuaryGroup({
     useRef<THREE.Mesh>(null),
   ];
   const lineRowRefs = useRef<(THREE.Group | null)[]>([]);
-  const prevCastTriggerRef = useRef(coinCastTrigger);
-  const revealTimerRef = useRef(1.0);
 
-  const coinsPhysicsRef = useRef<CoinRigidBody[]>([
-    {
-      x: -0.52,
-      y: DISH_SURFACE_Y,
-      z: 0.14,
-      vx: 0,
-      vy: 0,
-      vz: 0,
-      rx: 0,
-      ry: 0.3,
-      rz: 0,
-      vrx: 0,
-      vrz: 0,
-      targetTopYang: true,
-      settled: true,
-    },
-    {
-      x: 0.54,
-      y: DISH_SURFACE_Y,
-      z: 0.1,
-      vx: 0,
-      vy: 0,
-      vz: 0,
-      rx: Math.PI,
-      ry: -0.5,
-      rz: 0,
-      vrx: 0,
-      vrz: 0,
-      targetTopYang: false,
-      settled: true,
-    },
-    {
-      x: 0.02,
-      y: DISH_SURFACE_Y,
-      z: 0.54,
-      vx: 0,
-      vy: 0,
-      vz: 0,
-      rx: 0,
-      ry: 1.1,
-      rz: 0,
-      vrx: 0,
-      vrz: 0,
-      targetTopYang: true,
-      settled: true,
-    },
-  ]);
-
-  const obverseTex = useMemo(() => createCanhHungCoinTexture(true), []);
+  const obverseTex = useMemo(() => createCanhHungCoinTexture(true), [fontEpoch]);
   const reverseTex = useMemo(() => createCanhHungCoinTexture(false), []);
 
   const materials = useMemo(() => {
@@ -653,49 +707,15 @@ function LiuyaoSanctuaryGroup({
     };
   }, [materials]);
 
-  // Launch the 3 Cảnh Hưng Thông Bảo coins whenever coinCastTrigger changes
-  useEffect(() => {
-    if (coinCastTrigger === prevCastTriggerRef.current) return;
-    prevCastTriggerRef.current = coinCastTrigger;
-    revealTimerRef.current = 0.0;
-
-    // Derive target Yang/Yin faces from top-most line rawVal (6=0 Yang, 7=1 Yang, 8=2 Yang, 9=3 Yang)
-    const topLine = liuyao.linesBottomToTop[liuyao.linesBottomToTop.length - 1];
-    const rawVal = topLine?.rawVal ?? 7;
-    const yangCount = rawVal === 9 ? 3 : rawVal === 8 ? 2 : rawVal === 7 ? 1 : 0;
-
-    const scatterOffsets: [number, number][] = [
-      [-0.54, 0.12],
-      [0.54, 0.1],
-      [0.0, 0.54],
-    ];
-
-    coinsPhysicsRef.current.forEach((c, idx) => {
-      const [tx, tz] = scatterOffsets[idx]!;
-      c.x = tx * 0.45;
-      c.y = DISH_SURFACE_Y + 0.14 + idx * 0.06;
-      c.z = DISH_CENTER_Z + (idx - 1) * 0.14;
-      c.vx = (tx - c.x) * 1.45;
-      c.vy = 5.4 + idx * 0.55;
-      c.vz = (tz - c.z) * 1.45;
-      c.vrx = 15.5 + idx * 3.8;
-      c.vrz = (idx % 2 === 0 ? 1 : -1) * (9.2 + idx * 2.1);
-      c.targetTopYang = idx < yangCount;
-      c.settled = false;
-    });
-  }, [coinCastTrigger, liuyao.linesBottomToTop]);
-
-  useFrame(({ clock, size }, delta) => {
+  useFrame(({ clock }, delta) => {
+    if (isSanctuarySuspended()) return;
     const grp = groupRef.current;
     if (!grp) return;
     const dt = Math.min(delta, 0.045);
     const t = clock.getElapsedTime();
 
-    const targetScale = visible ? (size.width <= 1080 ? 0.7 : 1.0) : 0.001;
-    const nextScale = THREE.MathUtils.lerp(grp.scale.x, targetScale, dt * 5.5);
+    const nextScale = THREE.MathUtils.lerp(grp.scale.x, 1.0, dt * 6.0);
     grp.scale.setScalar(nextScale);
-    grp.visible = nextScale > 0.02;
-    if (!grp.visible) return;
 
     revealTimerRef.current = Math.min(1.0, revealTimerRef.current + dt * 0.95);
     lineRowRefs.current.forEach((rowGrp, idx) => {
@@ -704,10 +724,8 @@ function LiuyaoSanctuaryGroup({
       rowGrp.scale.set(stagger, 1, 1);
     });
 
-    // Pulse moving line cinnabar-gold emissive
     materials.movingCinnabarGoldLine.emissiveIntensity = 0.72 + Math.sin(t * 4.2) * 0.28;
 
-    // Simulate gravity & damped bounces on the lacquered dish (y = -0.8)
     const gravity = -15.2;
     coinsPhysicsRef.current.forEach((c, idx) => {
       const mesh = coinRefs[idx]?.current;
@@ -721,7 +739,6 @@ function LiuyaoSanctuaryGroup({
         c.rx += c.vrx * dt;
         c.rz += c.vrz * dt;
 
-        // Keep coin inside ritual dish radius around (0, DISH_CENTER_Z)
         const dx = c.x;
         const dz = c.z - DISH_CENTER_Z;
         const radial = Math.hypot(dx, dz);
@@ -768,8 +785,8 @@ function LiuyaoSanctuaryGroup({
   const lines = liuyao.linesBottomToTop.slice(0, 6);
 
   return (
-    <group ref={groupRef} scale={0.001} visible={false} name="liuyao-coins-and-hexagram-3d">
-      {/* Đĩa Sơn Mài (Lacquered Ritual Dish centered above dock card) */}
+    <group ref={groupRef} position={[0, -0.25, 0]} scale={0.05}>
+      {/* Đĩa Sơn Mài (Lacquered Ritual Dish centered in local space) */}
       <group position={[0, -0.44, DISH_CENTER_Z]}>
         <mesh position={[0, 0, 0]} material={materials.lacquerRim}>
           <cylinderGeometry args={[1.56, 1.32, 0.14, 64]} />
@@ -811,12 +828,10 @@ function LiuyaoSanctuaryGroup({
               position={[0, ly, 0]}
             >
               {line.isYang ? (
-                /* Yang: Solid jade-gold bar */
                 <mesh material={barMat}>
                   <boxGeometry args={[2.32, 0.13, 0.13]} />
                 </mesh>
               ) : (
-                /* Yin: Broken jade-gold bars */
                 <>
                   <mesh position={[-0.68, 0, 0]} material={barMat}>
                     <boxGeometry args={[0.96, 0.13, 0.13]} />
@@ -827,7 +842,6 @@ function LiuyaoSanctuaryGroup({
                 </>
               )}
 
-              {/* Moving Line (Hào Động) Cinnabar-Gold Seal Marker */}
               {line.isMoving && (
                 <mesh position={[1.42, 0, 0]} material={materials.movingCinnabarGoldLine}>
                   <octahedronGeometry args={[0.085, 0]} />
@@ -837,6 +851,108 @@ function LiuyaoSanctuaryGroup({
           );
         })}
       </group>
+    </group>
+  );
+}
+
+function LiuyaoSanctuaryGroup({
+  visible,
+  coinCastTrigger,
+  liuyao,
+  fontEpoch,
+}: LiuyaoSanctuaryGroupProps) {
+  const prevCastTriggerRef = useRef(coinCastTrigger);
+  const revealTimerRef = useRef(1.0);
+  const coinsPhysicsRef = useRef<CoinRigidBody[]>([
+    {
+      x: -0.52,
+      y: DISH_SURFACE_Y,
+      z: 0.14,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      rx: 0,
+      ry: 0.3,
+      rz: 0,
+      vrx: 0,
+      vrz: 0,
+      targetTopYang: true,
+      settled: true,
+    },
+    {
+      x: 0.54,
+      y: DISH_SURFACE_Y,
+      z: 0.1,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      rx: Math.PI,
+      ry: -0.5,
+      rz: 0,
+      vrx: 0,
+      vrz: 0,
+      targetTopYang: false,
+      settled: true,
+    },
+    {
+      x: 0.02,
+      y: DISH_SURFACE_Y,
+      z: 0.54,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      rx: 0,
+      ry: 1.1,
+      rz: 0,
+      vrx: 0,
+      vrz: 0,
+      targetTopYang: true,
+      settled: true,
+    },
+  ]);
+
+  // Launch the 3 Cảnh Hưng Thông Bảo coins whenever coinCastTrigger fires & wake demand loop for full bounce
+  useEffect(() => {
+    if (coinCastTrigger === prevCastTriggerRef.current) return;
+    prevCastTriggerRef.current = coinCastTrigger;
+    revealTimerRef.current = 0.0;
+    wakeSanctuaryLoop(2400);
+
+    const topLine = liuyao.linesBottomToTop[liuyao.linesBottomToTop.length - 1];
+    const rawVal = topLine?.rawVal ?? 7;
+    const yangCount = rawVal === 9 ? 3 : rawVal === 8 ? 2 : rawVal === 7 ? 1 : 0;
+
+    const scatterOffsets: [number, number][] = [
+      [-0.54, 0.12],
+      [0.54, 0.1],
+      [0.0, 0.54],
+    ];
+
+    coinsPhysicsRef.current.forEach((c, idx) => {
+      const [tx, tz] = scatterOffsets[idx]!;
+      c.x = tx * 0.45;
+      c.y = DISH_SURFACE_Y + 0.14 + idx * 0.06;
+      c.z = DISH_CENTER_Z + (idx - 1) * 0.14;
+      c.vx = (tx - c.x) * 1.45;
+      c.vy = 5.4 + idx * 0.55;
+      c.vz = (tz - c.z) * 1.45;
+      c.vrx = 15.5 + idx * 3.8;
+      c.vrz = (idx % 2 === 0 ? 1 : -1) * (9.2 + idx * 2.1);
+      c.targetTopYang = idx < yangCount;
+      c.settled = false;
+    });
+  }, [coinCastTrigger, liuyao.linesBottomToTop]);
+
+  return (
+    <group name="hero-group-gieo-que" visible={visible}>
+      {visible && (
+        <LiuyaoSanctuaryContent
+          liuyao={liuyao}
+          fontEpoch={fontEpoch}
+          coinsPhysicsRef={coinsPhysicsRef}
+          revealTimerRef={revealTimerRef}
+        />
+      )}
     </group>
   );
 }
@@ -853,77 +969,41 @@ export function RealmRelics3D({
   liuyao,
   rectification,
 }: RealmRelics3DProps) {
-  const khaoGioGroupRef = useRef<THREE.Group>(null);
-
-  const sharedLampMaterials = useMemo(() => {
-    const bronzeMat = new THREE.MeshStandardMaterial({
-      color: '#2E2319',
-      metalness: 0.78,
-      roughness: 0.38,
-    });
-    const goldTrimMat = new THREE.MeshStandardMaterial({
-      color: SACRED_COLORS.goldFoil,
-      emissive: '#3D2710',
-      emissiveIntensity: 0.22,
-      metalness: 0.88,
-      roughness: 0.24,
-    });
-    return { bronzeMat, goldTrimMat };
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      sharedLampMaterials.bronzeMat.dispose();
-      sharedLampMaterials.goldTrimMat.dispose();
-    };
-  }, [sharedLampMaterials]);
-
-  useFrame((_, delta) => {
-    const grp = khaoGioGroupRef.current;
-    if (!grp) return;
-    const dt = Math.min(delta, 0.05);
-    const targetScale = activeRealm === 'khao-gio' ? 1.0 : 0.001;
-    const next = THREE.MathUtils.lerp(grp.scale.x, targetScale, dt * 5.5);
-    grp.scale.setScalar(next);
-    grp.visible = next > 0.02;
-  });
+  const [fontEpoch, setFontEpoch] = useState(0);
+  useEffect(() => subscribeFontsReady(() => setFontEpoch((v) => v + 1)), []);
 
   // Strict Blindness Invariant: NO Địa Chi text while rectification.status === 'IN_PROGRESS'
   const isBlind = !rectification || rectification.status === 'IN_PROGRESS';
+  const isKhaoGio = activeRealm === 'khao-gio';
+  const isBatTu = activeRealm === 'bat-tu';
+  const isGieoQue = activeRealm === 'gieo-que';
 
   return (
     <group name="realm-relics-3d">
       {/* Khảo Giờ: 12 Ngọn Đèn Dầu Sinh Thần 3D */}
-      <group ref={khaoGioGroupRef} scale={0.001} visible={false} name="khao-gio-oil-lamps-3d">
-        {Array.from({ length: 12 }, (_, idx) => {
-          const posterior =
-            rectification?.posteriors?.find((p) => p.branchIndex === idx) ??
-            rectification?.posteriors?.[idx];
-          const probPct = posterior?.probPct ?? 100 / 12;
-          const isTop = Boolean(posterior?.isTop) || rectification?.topBranchIndex === idx;
-          return (
-            <SingleOilLamp3D
-              key={idx}
-              index={idx}
-              probPct={probPct}
-              isTop={isTop}
-              isBlind={isBlind}
-              bronzeMat={sharedLampMaterials.bronzeMat}
-              goldTrimMat={sharedLampMaterials.goldTrimMat}
-              onSelect={() => onSelectBranch(idx)}
-            />
-          );
-        })}
+      <group name="hero-group-khao-gio" visible={isKhaoGio}>
+        {isKhaoGio && (
+          <KhaoGioLampsContent
+            visible={isKhaoGio}
+            isBlind={isBlind}
+            fontEpoch={fontEpoch}
+            rectification={rectification}
+            onSelectBranch={onSelectBranch}
+          />
+        )}
       </group>
 
       {/* Bát Tự: 4 Cột Đá Thanh Tứ Trụ 3D */}
-      <BaziSanctuaryGroup visible={activeRealm === 'bat-tu'} bazi={bazi} />
+      <group name="hero-group-bat-tu" visible={isBatTu}>
+        {isBatTu && <BaziMonolithsContent bazi={bazi} fontEpoch={fontEpoch} />}
+      </group>
 
       {/* Gieo Quẻ: Đĩa Sơn Mài, 3 Đồng Xu Cảnh Hưng Thông Bảo & 6 Hào Ánh Sáng */}
       <LiuyaoSanctuaryGroup
-        visible={activeRealm === 'gieo-que'}
+        visible={isGieoQue}
         coinCastTrigger={coinCastTrigger}
         liuyao={liuyao}
+        fontEpoch={fontEpoch}
       />
     </group>
   );

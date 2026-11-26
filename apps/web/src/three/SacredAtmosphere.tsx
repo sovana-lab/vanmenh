@@ -3,7 +3,9 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SACRED_COLORS } from '../styles/tokens';
 import type { SacredQualityProfile } from '../lib/qualityGovernor';
+import { isSanctuarySuspended, wakeSanctuaryLoop } from '../lib/stageAnchor';
 import type { SacredTheme } from '../lib/theme';
+import { createIncenseMistTexture } from './proceduralMaterials';
 
 export interface GoldDustFieldProps {
   count: number;
@@ -181,6 +183,7 @@ export function GoldDustField({
   }, [material, theme]);
 
   useFrame(({ clock, pointer }, delta) => {
+    if (isSanctuarySuspended() || count <= 0) return;
     const dt = Math.min(delta, 0.05);
     const isLight = theme === 'hoang-giay';
     chargeSmoothRef.current = THREE.MathUtils.lerp(chargeSmoothRef.current, sealCharge, dt * 8);
@@ -222,15 +225,25 @@ export function IncenseMistVeil({
   const targetWarmColor = useMemo(() => new THREE.Color(), []);
   const targetHighlightColor = useMemo(() => new THREE.Color(), []);
 
-  const planeGeo = useMemo(() => new THREE.PlaneGeometry(14.5, 14.5, 1, 1), []);
+  const mistTex = useMemo(
+    () => (safeLayers > 0 ? createIncenseMistTexture() : null),
+    [safeLayers],
+  );
+  const planeGeo = useMemo(
+    () => (safeLayers > 0 ? new THREE.PlaneGeometry(14.5, 14.5, 1, 1) : null),
+    [safeLayers],
+  );
 
+  // ponytail: 2 scrolling UV taps into pre-baked 256x256 tileable mist texture (~95% less ALU than 8-octave fbm)
   const materials = useMemo(() => {
+    if (safeLayers <= 0 || !mistTex) return [];
     return Array.from({ length: safeLayers }, (_, idx) => {
       return new THREE.ShaderMaterial({
         transparent: true,
         depthWrite: false,
         side: THREE.DoubleSide,
         uniforms: {
+          uMistTex: { value: mistTex },
           uTime: { value: 0 },
           uSeedOffset: { value: idx * 3.17 },
           uPointerWorld: { value: new THREE.Vector3(0, 0, 10) },
@@ -250,6 +263,7 @@ export function IncenseMistVeil({
           }
         `,
         fragmentShader: /* glsl */ `
+          uniform sampler2D uMistTex;
           uniform float uTime;
           uniform float uSeedOffset;
           uniform vec3 uPointerWorld;
@@ -260,64 +274,37 @@ export function IncenseMistVeil({
           varying vec2 vUv;
           varying vec3 vWorldPos;
 
-          float hash21(vec2 p) {
-            p = fract(p * vec2(123.34, 456.21));
-            p += dot(p, p + 45.32);
-            return fract(p.x * p.y);
-          }
-
-          float valueNoise(vec2 p) {
-            vec2 i = floor(p);
-            vec2 f = fract(p);
-            vec2 u = f * f * (3.0 - 2.0 * f);
-            float a = hash21(i);
-            float b = hash21(i + vec2(1.0, 0.0));
-            float c = hash21(i + vec2(0.0, 1.0));
-            float d = hash21(i + vec2(1.0, 1.0));
-            return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
-          }
-
-          float fbm(vec2 p) {
-            float v = 0.0;
-            float amp = 0.5;
-            mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
-            for (int i = 0; i < 4; i++) {
-              v += amp * valueNoise(p);
-              p = rot * p * 2.03 + vec2(1.7, 9.2);
-              amp *= 0.5;
-            }
-            return v;
-          }
-
           void main() {
             vec2 centered = vUv - vec2(0.5);
             float radialMask = 1.0 - smoothstep(0.18, 0.49, length(centered));
             if (radialMask <= 0.001) discard;
 
-            // Part away smoothly around cursor world XZ coordinate
             vec2 deltaPtr = vWorldPos.xz - uPointerWorld.xz;
             float distPtr = length(deltaPtr);
             float partMask = smoothstep(0.25, 2.35, distPtr);
-            vec2 pushOffset = normalize(deltaPtr + vec2(0.0001)) * (1.0 - partMask) * 0.35;
+            vec2 pushOffset = normalize(deltaPtr + vec2(0.0001)) * (1.0 - partMask) * 0.22;
 
-            float t = uTime * 0.055;
-            vec2 q = (centered + pushOffset) * 3.6 + vec2(t + uSeedOffset, -t * 0.65);
-            float n1 = fbm(q);
-            float n2 = fbm(q * 1.6 + vec2(n1 * 1.35, -t * 1.1));
-            float wisp = smoothstep(0.32, 0.78, n2);
+            float t = uTime * 0.022;
+            vec2 uv1 = (vUv + pushOffset) * 1.45 + vec2(t + uSeedOffset * 0.13, -t * 0.65);
+            float n1 = texture2D(uMistTex, uv1).r;
+            vec2 uv2 = (vUv + pushOffset) * 2.15 + vec2(n1 * 0.28 - t * 0.48, t * 0.52 + uSeedOffset * 0.21);
+            float n2 = texture2D(uMistTex, uv2).r;
 
-            vec3 col = mix(uSmokeWarm, uSmokeHighlight, smoothstep(0.5, 0.85, n2) * 0.45);
+            float mist = n1 * 0.45 + n2 * 0.55;
+            float wisp = smoothstep(0.32, 0.78, mist);
+
+            vec3 col = mix(uSmokeWarm, uSmokeHighlight, smoothstep(0.5, 0.85, mist) * 0.45);
             float alpha = wisp * radialMask * (0.35 + 0.65 * partMask) * uOpacity;
             gl_FragColor = vec4(col, alpha);
           }
         `,
       });
     });
-  }, [safeLayers]);
+  }, [safeLayers, mistTex]);
 
   useEffect(() => {
     return () => {
-      planeGeo.dispose();
+      planeGeo?.dispose();
       for (const m of materials) {
         m.dispose();
       }
@@ -325,6 +312,7 @@ export function IncenseMistVeil({
   }, [planeGeo, materials]);
 
   useFrame(({ clock }, delta) => {
+    if (isSanctuarySuspended() || safeLayers <= 0) return;
     const dt = Math.min(delta, 0.05);
     const t = clock.getElapsedTime();
     const isLight = theme === 'hoang-giay';
@@ -346,7 +334,7 @@ export function IncenseMistVeil({
     });
   });
 
-  if (safeLayers <= 0) return null;
+  if (safeLayers <= 0 || !planeGeo) return null;
 
   return (
     <group>
@@ -380,8 +368,16 @@ export function CursorOilLampLight({
   const lightRef = useRef<THREE.PointLight>(null);
   const targetVec = useMemo(() => new THREE.Vector3(0, 1.2, 2.5), []);
   const targetColor = useMemo(() => new THREE.Color(), []);
+  const isCoarsePointer = useMemo(
+    () =>
+      typeof window !== 'undefined' &&
+      (window.matchMedia?.('(pointer: coarse)')?.matches ?? false),
+    [],
+  );
+  const active = enabled && !isCoarsePointer;
 
   useFrame(({ pointer, viewport, clock }, delta) => {
+    if (!active || isSanctuarySuspended()) return;
     const dt = Math.min(delta, 0.05);
     const wx = pointer.x * viewport.width * 0.52;
     const wy = pointer.y * viewport.height * 0.42 + 0.95;
@@ -389,7 +385,7 @@ export function CursorOilLampLight({
 
     pointerWorldRef.current.lerp(targetVec.set(wx, -0.6, -pointer.y * 2.8), dt * 8);
 
-    if (!enabled || !lightRef.current) return;
+    if (!lightRef.current) return;
     lightRef.current.position.lerp(targetVec.set(wx, wy, wz), dt * 7.5);
 
     const isLight = theme === 'hoang-giay';
@@ -402,7 +398,7 @@ export function CursorOilLampLight({
     lightRef.current.intensity = baseIntensity * candleFlicker;
   });
 
-  if (!enabled) return null;
+  if (!active) return null;
 
   return (
     <pointLight
@@ -480,10 +476,12 @@ export function ShockwavePulse({ pulseTrigger }: ShockwavePulseProps) {
     if (pulseTrigger !== prevTriggerRef.current) {
       prevTriggerRef.current = pulseTrigger;
       progressRef.current = 0.0;
+      wakeSanctuaryLoop(1250);
     }
   }, [pulseTrigger]);
 
   useFrame((_, delta) => {
+    if (isSanctuarySuspended()) return;
     const mesh = meshRef.current;
     if (!mesh) return;
 
@@ -529,11 +527,17 @@ export function SacredAtmosphere({
   theme = 'son-mai',
 }: SacredAtmosphereProps) {
   const pointerWorldRef = useRef(new THREE.Vector3(0, -0.6, 4));
+  const isCoarsePointer = useMemo(
+    () =>
+      typeof window !== 'undefined' &&
+      (window.matchMedia?.('(pointer: coarse)')?.matches ?? false),
+    [],
+  );
 
   return (
     <group name="sacred-atmosphere">
       <CursorOilLampLight
-        enabled={quality.enableDynamicPointLight}
+        enabled={quality.enableDynamicPointLight && !isCoarsePointer}
         sealCharge={sealCharge}
         pointerWorldRef={pointerWorldRef}
         theme={theme}
@@ -544,12 +548,14 @@ export function SacredAtmosphere({
         isReadingFocused={isReadingFocused}
         theme={theme}
       />
-      <IncenseMistVeil
-        layerCount={quality.incenseLayerCount}
-        pointerWorldRef={pointerWorldRef}
-        isReadingFocused={isReadingFocused}
-        theme={theme}
-      />
+      {quality.incenseLayerCount > 0 && (
+        <IncenseMistVeil
+          layerCount={quality.incenseLayerCount}
+          pointerWorldRef={pointerWorldRef}
+          isReadingFocused={isReadingFocused}
+          theme={theme}
+        />
+      )}
       <ShockwavePulse pulseTrigger={pulseTrigger} />
     </group>
   );

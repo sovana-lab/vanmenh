@@ -175,7 +175,7 @@ describe('VẬN MỆNH Web Client Smoke, API Client & Decoupled UI Suite', () =>
 
   it('renders full <App /> cleanly on zero-form Sảnh Thiên Thời 3D threshold without runtime errors', () => {
     const html = renderToStaticMarkup(<App />);
-    expect(html).toContain('VẬN MỆNH');
+    expect(html).toContain('Vận Mệnh');
     expect(html).toContain('Tĩnh Thất Quan Tượng');
     expect(html).toContain('Khai Mở Mệnh Bàn');
     expect(html).not.toContain('DE440s');

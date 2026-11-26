@@ -1,21 +1,46 @@
 import './styles/fonts.css';
-import '@fontsource/lxgw-wenkai-tc/vietnamese-400.css';
-import '@fontsource/lxgw-wenkai-tc/latin-400.css';
-import '@fontsource/lxgw-wenkai-tc/latin-ext-400.css';
-import '@fontsource/lxgw-wenkai-tc/vietnamese-700.css';
-import '@fontsource/lxgw-wenkai-tc/latin-700.css';
-import '@fontsource/lxgw-wenkai-tc/latin-ext-700.css';
-import '@fontsource/water-brush/vietnamese-400.css';
-import '@fontsource/water-brush/latin-400.css';
-import '@fontsource/water-brush/latin-ext-400.css';
-import '@fontsource/jetbrains-mono/vietnamese-400.css';
-import '@fontsource/jetbrains-mono/latin-400.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
+import { recordSanctuaryEvent, updateSanctuaryDiag } from './lib/stageAnchor';
 import { applySacredThemeToDocument, readStoredTheme } from './lib/theme';
 import './styles/theme.css';
+
+// One-shot recovery if an already-open Zalo/Safari tab hits a stale lazy chunk hash after deploy
+const PRELOAD_RELOAD_KEY = 'vanmenh.preloadReloaded.v1';
+window.addEventListener('vite:preloadError', (event) => {
+  event.preventDefault();
+  try {
+    if (window.sessionStorage.getItem(PRELOAD_RELOAD_KEY) !== '1') {
+      window.sessionStorage.setItem(PRELOAD_RELOAD_KEY, '1');
+      recordSanctuaryEvent('vite:preloadError', 'Reloading once to fetch updated chunk');
+      window.location.reload();
+    }
+  } catch {
+    window.location.reload();
+  }
+});
+
+// Clear one-shot reload flag once boot succeeds cleanly
+try {
+  window.sessionStorage.removeItem(PRELOAD_RELOAD_KEY);
+} catch {
+  // Ignore private-mode storage denials
+}
+
+// Log loaded local font families into zero-network diagnostics once ready
+if (typeof document !== 'undefined' && document.fonts?.ready) {
+  void document.fonts.ready.then(() => {
+    const loaded = new Set<string>();
+    document.fonts.forEach((f) => {
+      if (f.status === 'loaded') {
+        loaded.add(f.family.replace(/^['"]|['"]$/g, ''));
+      }
+    });
+    updateSanctuaryDiag({ fontsLoaded: [...loaded].sort() });
+  });
+}
 
 applySacredThemeToDocument(readStoredTheme(), false);
 

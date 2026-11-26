@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { sacredAudio } from '../lib/sacredAudio';
+import { isSanctuarySuspended, wakeSanctuaryLoop } from '../lib/stageAnchor';
 import { SACRED_COLORS } from '../styles/tokens';
 import type { SacredRealm } from '../lib/urlState';
 import {
@@ -9,6 +10,7 @@ import {
   createBranchRingTexture,
   createBrushedBronzeBumpTexture,
   createNgocLuSunTexture,
+  subscribeFontsReady,
 } from './proceduralMaterials';
 
 export interface NgocLuAstrolabe3DProps {
@@ -65,13 +67,20 @@ export function NgocLuAstrolabe3D({
   const sealGroupRef = useRef<THREE.Group>(null);
   const sealLightRef = useRef<THREE.PointLight>(null);
 
+  const [fontEpoch, setFontEpoch] = useState(0);
+  useEffect(() => subscribeFontsReady(() => setFontEpoch((v) => v + 1)), []);
+
   // Mechanical rotation & 30° detent physics state (zero React setState in useFrame)
   const dragStateRef = useRef({
+    pointerDown: false,
     isDragging: false,
+    abortedForScroll: false,
     pointerId: -1,
     startClientX: 0,
+    startClientY: 0,
     lastClientX: 0,
     movedPx: 0,
+    targetEl: null as HTMLElement | null,
     currentRotY: targetDialRotationForBranch(selectedBranch),
     targetRotY: targetDialRotationForBranch(selectedBranch),
     velocity: 0,
@@ -80,9 +89,10 @@ export function NgocLuAstrolabe3D({
 
   const ngocLuTexture = useMemo(() => createNgocLuSunTexture(), []);
   const bronzeBump = useMemo(() => createBrushedBronzeBumpTexture(), []);
+  // ponytail: single static ring texture per maskBranches — selectedBranch highlighted via rotating 30° wedge
   const branchRingTexture = useMemo(
-    () => createBranchRingTexture(selectedBranch, maskBranches),
-    [selectedBranch, maskBranches],
+    () => createBranchRingTexture(maskBranches),
+    [maskBranches, fontEpoch],
   );
 
   // Shared museum-grade PBR materials (reflective under procedural Sanctuary PMREM dome)
@@ -135,6 +145,22 @@ export function NgocLuAstrolabe3D({
       metalness: 0.76,
       roughness: 0.28,
     });
+    const sectorHighlightFill = new THREE.MeshBasicMaterial({
+      color: SACRED_COLORS.cinnabarSeal,
+      transparent: true,
+      opacity: 0.34,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const sectorHighlightRim = new THREE.MeshBasicMaterial({
+      color: SACRED_COLORS.goldBright,
+      transparent: true,
+      opacity: 0.82,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
     return {
       darkBronze,
       patinaBronze,
@@ -142,6 +168,8 @@ export function NgocLuAstrolabe3D({
       sealGold,
       cinnabarLacquer,
       sunDisc,
+      sectorHighlightFill,
+      sectorHighlightRim,
     };
   }, [ngocLuTexture, bronzeBump]);
 
@@ -161,6 +189,7 @@ export function NgocLuAstrolabe3D({
       const desired = targetDialRotationForBranch(selectedBranch);
       st.targetRotY = st.currentRotY + shortestAngularDelta(st.currentRotY, desired);
       st.lastSector = normalizeBranch(selectedBranch);
+      wakeSanctuaryLoop(900);
     }
   }, [selectedBranch]);
 
@@ -170,25 +199,52 @@ export function NgocLuAstrolabe3D({
     [],
   );
 
+  // Touch-safe gesture arbitration: defer pointer capture until horizontal intent is clear
   const handleDialPointerDown = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
     const st = dragStateRef.current;
-    st.isDragging = true;
+    st.pointerDown = true;
+    st.isDragging = false;
+    st.abortedForScroll = false;
     st.pointerId = e.pointerId;
     st.startClientX = e.nativeEvent.clientX;
+    st.startClientY = e.nativeEvent.clientY;
     st.lastClientX = e.nativeEvent.clientX;
     st.movedPx = 0;
     st.velocity = 0;
-    (e.nativeEvent.target as HTMLElement | null)?.setPointerCapture?.(e.pointerId);
-    if (typeof document !== 'undefined') {
-      document.body.style.cursor = 'grabbing';
-    }
+    st.targetEl = e.nativeEvent.target as HTMLElement | null;
+    wakeSanctuaryLoop(900);
   };
 
   const handleDialPointerMove = (e: ThreeEvent<PointerEvent>) => {
     const st = dragStateRef.current;
-    if (!st.isDragging || e.pointerId !== st.pointerId) return;
+    if ((!st.pointerDown && !st.isDragging) || st.abortedForScroll || e.pointerId !== st.pointerId) {
+      return;
+    }
+
+    if (!st.isDragging) {
+      const totalDx = e.nativeEvent.clientX - st.startClientX;
+      const totalDy = e.nativeEvent.clientY - st.startClientY;
+      if (Math.abs(totalDy) > 10 && Math.abs(totalDy) >= Math.abs(totalDx)) {
+        st.pointerDown = false;
+        st.abortedForScroll = true;
+        return;
+      }
+      if (Math.abs(totalDx) > 10 && Math.abs(totalDx) > Math.abs(totalDy) * 1.3) {
+        st.isDragging = true;
+        st.lastClientX = e.nativeEvent.clientX;
+        st.targetEl?.setPointerCapture?.(e.pointerId);
+        if (typeof document !== 'undefined') {
+          document.body.style.cursor = 'grabbing';
+        }
+        wakeSanctuaryLoop(900);
+      } else {
+        return;
+      }
+    }
+
     e.stopPropagation();
+    wakeSanctuaryLoop(900);
 
     const dx = e.nativeEvent.clientX - st.lastClientX;
     st.lastClientX = e.nativeEvent.clientX;
@@ -208,72 +264,87 @@ export function NgocLuAstrolabe3D({
 
   const finishDialPointer = (e: ThreeEvent<PointerEvent>) => {
     const st = dragStateRef.current;
-    if (!st.isDragging || e.pointerId !== st.pointerId) return;
-    e.stopPropagation();
+    if ((!st.pointerDown && !st.isDragging) || e.pointerId !== st.pointerId) return;
+    const wasDragging = st.isDragging;
+    const wasPointerDown = st.pointerDown;
+    st.pointerDown = false;
     st.isDragging = false;
-    (e.nativeEvent.target as HTMLElement | null)?.releasePointerCapture?.(e.pointerId);
-    if (typeof document !== 'undefined') {
-      document.body.style.cursor = 'grab';
-    }
+    st.abortedForScroll = false;
 
-    if (st.movedPx < 6 && dialGroupRef.current) {
-      // Clean click on a specific sector of the dial ring
-      const localPt = dialGroupRef.current.worldToLocal(e.point.clone());
-      const clickedAngle = Math.atan2(localPt.x, -localPt.z);
-      const clickedBranch = normalizeBranch(Math.round(clickedAngle / SECTOR_RAD));
-      const desired = targetDialRotationForBranch(clickedBranch);
-      st.targetRotY = st.currentRotY + shortestAngularDelta(st.currentRotY, desired);
-      st.lastSector = clickedBranch;
-      sacredAudio.playBronzeDetent();
-      onSelectBranch(clickedBranch);
+    if (wasDragging) {
+      e.stopPropagation();
+      try {
+        st.targetEl?.releasePointerCapture?.(e.pointerId);
+      } catch {
+        // Ignore if capture was already released
+      }
+      if (typeof document !== 'undefined') {
+        document.body.style.cursor = 'grab';
+      }
+
+      const throwVel = e.type === 'pointercancel' ? 0 : st.velocity;
+      const projected = st.currentRotY + throwVel * 0.09;
+      const snappedSteps = Math.round((projected + Math.PI) / SECTOR_RAD);
+      const snappedRotY = snappedSteps * SECTOR_RAD - Math.PI;
+      st.targetRotY = snappedRotY;
+      const snappedBranch = normalizeBranch(snappedSteps);
+      if (snappedBranch !== st.lastSector) {
+        st.lastSector = snappedBranch;
+        sacredAudio.playBronzeDetent();
+      }
+      wakeSanctuaryLoop(900);
+      onSelectBranch(snappedBranch);
       return;
     }
 
-    // Snap with momentum throw to nearest 30° mechanical detent
-    const projected = st.currentRotY + st.velocity * 0.09;
-    const snappedSteps = Math.round((projected + Math.PI) / SECTOR_RAD);
-    const snappedRotY = snappedSteps * SECTOR_RAD - Math.PI;
-    st.targetRotY = snappedRotY;
-    const snappedBranch = normalizeBranch(snappedSteps);
-    if (snappedBranch !== st.lastSector) {
-      st.lastSector = snappedBranch;
-      sacredAudio.playBronzeDetent();
+    if (wasPointerDown && e.type !== 'pointercancel' && dialGroupRef.current) {
+      const totalDist = Math.hypot(
+        e.nativeEvent.clientX - st.startClientX,
+        e.nativeEvent.clientY - st.startClientY,
+      );
+      if (totalDist < 10) {
+        e.stopPropagation();
+        const localPt = dialGroupRef.current.worldToLocal(e.point.clone());
+        const clickedAngle = Math.atan2(localPt.x, -localPt.z);
+        const clickedBranch = normalizeBranch(Math.round(clickedAngle / SECTOR_RAD));
+        const desired = targetDialRotationForBranch(clickedBranch);
+        st.targetRotY = st.currentRotY + shortestAngularDelta(st.currentRotY, desired);
+        st.lastSector = clickedBranch;
+        sacredAudio.playBronzeDetent();
+        wakeSanctuaryLoop(900);
+        onSelectBranch(clickedBranch);
+      }
     }
-    onSelectBranch(snappedBranch);
   };
 
-  useFrame(({ clock, size }, delta) => {
+  useFrame(({ clock }, delta) => {
+    if (isSanctuarySuspended()) return;
     const dt = Math.min(delta, 0.05);
     const t = clock.getElapsedTime();
     const st = dragStateRef.current;
-    const isCompactMobile = size.width < 640;
 
-    // 1. Astrolabe scale & vertical stance per realm (framed cleanly above bottom ceremonial altar)
+    // 1. Astrolabe scale & vertical stance per realm (centered cleanly at origin; camera setViewOffset handles slot projection)
     if (rootRef.current) {
-      const isSecondaryRealm = activeRealm === 'bat-tu' || activeRealm === 'gieo-que';
-      const targetScale = isSecondaryRealm
-        ? isCompactMobile
-          ? 0.46
-          : 0.56
-        : activeRealm === 'khao-gio'
-          ? isCompactMobile
-            ? 0.64
-            : 0.76
-          : activeRealm === 'thien-thoi'
-            ? isCompactMobile
-              ? 0.64
-              : 0.74
-            : 0.96;
+      const targetScale =
+        activeRealm === 'thien-thoi'
+          ? 0.95
+          : activeRealm === 'tu-vi'
+            ? 0.85
+            : activeRealm === 'khao-gio'
+              ? 0.78
+              : activeRealm === 'bat-tu'
+                ? 0.52
+                : 0.48;
       const targetY =
         activeRealm === 'gieo-que'
-          ? -1.45
+          ? -1.25
           : activeRealm === 'bat-tu'
             ? -1.15
             : activeRealm === 'thien-thoi'
-              ? isCompactMobile
-                ? 0.28
-                : 0.24
-              : -0.12;
+              ? 0.0
+              : activeRealm === 'khao-gio'
+                ? -0.18
+                : -0.12;
 
       const nextScale = THREE.MathUtils.lerp(rootRef.current.scale.x, targetScale, dt * 4.5);
       rootRef.current.scale.setScalar(nextScale);
@@ -322,14 +393,12 @@ export function NgocLuAstrolabe3D({
 
     // 4. True Solar Time Azimuth Needle pointing to shichenBranch * 30°
     if (needleGroupRef.current) {
-      // Needle shaft points along -Z at rotY = 0; rotating by -angle points along (+sin a, -cos a)
       const desiredNeedleRotY = -branchIndexToAngleRad(shichenBranch);
       const deltaRot = shortestAngularDelta(needleGroupRef.current.rotation.y, desiredNeedleRotY);
       needleGroupRef.current.rotation.y += deltaRot * Math.min(1, dt * 6.5);
     }
 
-    // 5. Ấn Vàng "Sắc Mệnh Chi Bảo" — only materializes & descends dramatically on sealCharge
-    // so the 14-pointed Ngọc Lũ Sun Star on the bronze drum shines completely unobstructed at rest!
+    // 5. Ấn Vàng "Sắc Mệnh Chi Bảo" — materializes & descends on sealCharge
     if (sealGroupRef.current) {
       const showSeal = sealCharge > 0.015;
       const targetSealScale = showSeal ? 0.55 + sealCharge * 0.52 : 0.001;
@@ -351,8 +420,10 @@ export function NgocLuAstrolabe3D({
     }
   });
 
+  const highlightWedgeRotY = -branchIndexToAngleRad(selectedBranch);
+
   return (
-    <group ref={rootRef} position={[0, -0.15, 0]} name="ngoc-lu-astrolabe-3d">
+    <group ref={rootRef} position={[0, 0, 0]} name="hero-group-thien-thoi">
       {/* Stepped Oxidized Bronze Sanctuary Base */}
       <mesh position={[0, -0.11, 0]} material={materials.darkBronze}>
         <cylinderGeometry args={[2.32, 2.48, 0.14, 72]} />
@@ -361,7 +432,7 @@ export function NgocLuAstrolabe3D({
         <torusGeometry args={[2.34, 0.032, 16, 96]} />
       </mesh>
 
-      {/* Fixed Front-South Vermilion Index Pointer ("Chuẩních Châm") */}
+      {/* Fixed Front-South Vermilion Index Pointer ("Chuẩn Đích Châm") */}
       <mesh
         position={[0, 0.12, 2.26]}
         rotation={[-Math.PI / 2, 0, Math.PI]}
@@ -401,7 +472,7 @@ export function NgocLuAstrolabe3D({
           <torusGeometry args={[1.35, 0.02, 16, 96]} />
         </mesh>
 
-        {/* 12-Branch Inscribed Top Ring Face */}
+        {/* 12-Branch Inscribed Static Top Ring Face */}
         <mesh position={[0, 0.069, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[1.34, 2.16, 96, 2]} />
           <meshStandardMaterial
@@ -411,6 +482,20 @@ export function NgocLuAstrolabe3D({
             roughness={0.36}
           />
         </mesh>
+
+        {/* Dynamic Rotating 30° Sector Highlight Arc (replaces 12x 1024px baked ring textures) */}
+        <group position={[0, 0.072, 0]} rotation={[0, highlightWedgeRotY, 0]}>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} material={materials.sectorHighlightFill}>
+            <ringGeometry args={[1.36, 2.14, 16, 1, Math.PI / 2 - Math.PI / 12, Math.PI / 6]} />
+          </mesh>
+          <mesh
+            position={[0, 0.001, 0]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            material={materials.sectorHighlightRim}
+          >
+            <ringGeometry args={[2.08, 2.15, 16, 1, Math.PI / 2 - Math.PI / 12, Math.PI / 6]} />
+          </mesh>
+        </group>
 
         {/* 24 Mechanical Gear Detent Studs around outer perimeter */}
         {gearStudAngles.map((ang, idx) => (
@@ -432,6 +517,7 @@ export function NgocLuAstrolabe3D({
           if (onActivateCalibration) {
             e.stopPropagation();
             sacredAudio.playWoodblockTap();
+            wakeSanctuaryLoop(900);
             onActivateCalibration();
           }
         }}
@@ -486,10 +572,13 @@ export function NgocLuAstrolabe3D({
       <group
         ref={sealGroupRef}
         position={[0, 0.92, 0]}
+        scale={0.001}
+        visible={false}
         onClick={(e) => {
           if (onActivateCalibration) {
             e.stopPropagation();
             sacredAudio.playWoodblockTap();
+            wakeSanctuaryLoop(900);
             onActivateCalibration();
           }
         }}

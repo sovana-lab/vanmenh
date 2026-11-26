@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BRANCHES_VI } from '../lib/constants';
+import { updateSanctuaryDiag, wakeSanctuaryLoop } from '../lib/stageAnchor';
 import { SACRED_COLORS } from '../styles/tokens';
 import type { WebBaziPillarViewModel, WebPalaceViewModel } from '../types/viewModels';
 
@@ -18,7 +19,150 @@ export const ROMAN_TWELVE = [
   'XII',
 ] as const;
 
+const MAX_TEXTURE_CACHE = 24;
 const textureCache = new Map<string, THREE.Texture>();
+const textBearingKeys = new Set<string>();
+const pinnedKeys = new Set<string>();
+
+let fontsReadyInitialized = false;
+let fontsReadyResolved = false;
+const fontsReadyListeners = new Set<() => void>();
+
+export function isLowTierTextureDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  const isSmall = window.innerWidth <= 768;
+  const isCoarse = window.matchMedia?.('(pointer: coarse)')?.matches ?? false;
+  return isSmall || isCoarse;
+}
+
+function getMaxAnisotropy(): number {
+  // ponytail: cap anisotropy at 1 on coarse/mobile viewports, <= 4 on desktop
+  return isLowTierTextureDevice() ? 1 : 4;
+}
+
+function getCachedTexture(key: string): THREE.Texture | undefined {
+  const hit = textureCache.get(key);
+  if (!hit) return undefined;
+  // Refresh LRU recency
+  textureCache.delete(key);
+  textureCache.set(key, hit);
+  return hit;
+}
+
+function setCachedTexture(
+  key: string,
+  tex: THREE.Texture,
+  options?: { isTextBearing?: boolean; pinned?: boolean },
+): THREE.Texture {
+  const existing = textureCache.get(key);
+  if (existing && existing !== tex) {
+    existing.dispose();
+  }
+  textureCache.delete(key);
+  textureCache.set(key, tex);
+  if (options?.isTextBearing) textBearingKeys.add(key);
+  if (options?.pinned) pinnedKeys.add(key);
+
+  while (textureCache.size > MAX_TEXTURE_CACHE) {
+    let evictKey: string | undefined;
+    for (const candidate of textureCache.keys()) {
+      if (!pinnedKeys.has(candidate) && candidate !== key) {
+        evictKey = candidate;
+        break;
+      }
+    }
+    if (!evictKey) {
+      evictKey = textureCache.keys().next().value;
+    }
+    if (!evictKey || evictKey === key) break;
+    const evicted = textureCache.get(evictKey);
+    evicted?.dispose();
+    textureCache.delete(evictKey);
+    textBearingKeys.delete(evictKey);
+    pinnedKeys.delete(evictKey);
+  }
+
+  updateSanctuaryDiag({ textureCacheSize: textureCache.size });
+  return tex;
+}
+
+export function getTextureCacheSize(): number {
+  return textureCache.size;
+}
+
+/**
+ * Runs once when `document.fonts.ready` resolves, clearing cached text-bearing
+ * CanvasTextures so 3D plaques re-render with loaded Vietnamese web fonts
+ * instead of staying stuck on Georgia fallback.
+ */
+export function invalidateTextTexturesOnFontsReady(): void {
+  if (fontsReadyInitialized) return;
+  if (typeof document === 'undefined' || !('fonts' in document) || !document.fonts?.ready) {
+    return;
+  }
+  fontsReadyInitialized = true;
+  void document.fonts.ready.then((fontFaceSet) => {
+    fontsReadyResolved = true;
+    const loadedFonts: string[] = [];
+    try {
+      fontFaceSet.forEach((face) => {
+        if (face.status === 'loaded' && !loadedFonts.includes(face.family)) {
+          loadedFonts.push(face.family);
+        }
+      });
+    } catch {
+      // Ignore font set iteration quirks in non-standard environments
+    }
+
+    const stale: THREE.Texture[] = [];
+    for (const key of Array.from(textBearingKeys)) {
+      const tex = textureCache.get(key);
+      if (tex) {
+        stale.push(tex);
+        textureCache.delete(key);
+      }
+      textBearingKeys.delete(key);
+      pinnedKeys.delete(key);
+    }
+
+    updateSanctuaryDiag({
+      textureCacheSize: textureCache.size,
+      fontsLoaded: loadedFonts,
+    });
+
+    const hasListeners = fontsReadyListeners.size > 0;
+    for (const cb of Array.from(fontsReadyListeners)) {
+      try {
+        cb();
+      } catch {
+        // Isolate subscriber errors
+      }
+    }
+
+    if (stale.length > 0) {
+      wakeSanctuaryLoop(600);
+      // Dispose evicted GPU textures after React commits refreshed CanvasTexture maps
+      if (hasListeners && typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => {
+          for (const tex of stale) tex.dispose();
+        });
+      } else {
+        for (const tex of stale) tex.dispose();
+      }
+    }
+  });
+}
+
+export function subscribeFontsReady(cb: () => void): () => void {
+  invalidateTextTexturesOnFontsReady();
+  if (fontsReadyResolved) {
+    return () => {};
+  }
+  fontsReadyListeners.add(cb);
+  return () => {
+    fontsReadyListeners.delete(cb);
+  };
+}
 
 /**
  * Canonical clockwise angle (in radians) for Earthly Branch 0..11.
@@ -72,7 +216,7 @@ function finalizeCanvasTexture(
   if (isSRGB) {
     tex.colorSpace = THREE.SRGBColorSpace;
   }
-  tex.anisotropy = 8;
+  tex.anisotropy = getMaxAnisotropy();
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
   tex.generateMipmaps = true;
@@ -132,14 +276,12 @@ function drawCornerCloudOrnament(
  */
 export function createBrushedBronzeBumpTexture(): THREE.Texture {
   const key = 'bump:brushed-bronze';
-  const cached = textureCache.get(key);
+  const cached = getCachedTexture(key);
   if (cached) return cached;
 
   const surface = createCanvas2D(512, 512);
   if (!surface) {
-    const fallback = createSolidFallbackTexture('#808080');
-    textureCache.set(key, fallback);
-    return fallback;
+    return setCachedTexture(key, createSolidFallbackTexture('#808080'), { pinned: true });
   }
 
   const { canvas, ctx } = surface;
@@ -159,29 +301,32 @@ export function createBrushedBronzeBumpTexture(): THREE.Texture {
   }
 
   const tex = finalizeCanvasTexture(canvas, false);
-  textureCache.set(key, tex);
-  return tex;
+  return setCachedTexture(key, tex, { pinned: true });
 }
 
 /**
- * 1. HiDPI 1024x1024 Ngọc Lũ / Đông Sơn bronze drum tympanum texture:
+ * 1. HiDPI Ngọc Lũ / Đông Sơn bronze drum tympanum texture (512 on mobile-lite / coarse, 1024 on desktop):
  * - 14-pointed Đông Sơn Sun Star at center
  * - Concentric geometric fretwork (hồi văn) & sawtooth rings
  * - Stylized counter-clockwise Chim Lạc silhouettes in brushed antique gold on oxidized bronze
  */
 export function createNgocLuSunTexture(): THREE.Texture {
-  const key = 'ngoc-lu-sun:1024';
-  const cached = textureCache.get(key);
+  const size = isLowTierTextureDevice() ? 512 : 1024;
+  const key = `ngoc-lu-sun:${size}`;
+  const cached = getCachedTexture(key);
   if (cached) return cached;
 
-  const surface = createCanvas2D(1024, 1024);
+  const surface = createCanvas2D(size, size);
   if (!surface) {
-    const fallback = createSolidFallbackTexture(SACRED_COLORS.bgSurface);
-    textureCache.set(key, fallback);
-    return fallback;
+    return setCachedTexture(key, createSolidFallbackTexture(SACRED_COLORS.bgSurface), {
+      pinned: true,
+    });
   }
 
   const { canvas, ctx } = surface;
+  if (size !== 1024) {
+    ctx.scale(size / 1024, size / 1024);
+  }
   const cx = 512;
   const cy = 512;
 
@@ -381,37 +526,48 @@ export function createNgocLuSunTexture(): THREE.Texture {
   ctx.fill();
 
   const tex = finalizeCanvasTexture(canvas, true);
-  textureCache.set(key, tex);
-  return tex;
+  return setCachedTexture(key, tex, { pinned: true });
 }
 
 /**
- * 2. HiDPI 1024x1024 circular dial ring texture with 12 crisp 30° sectors
- * inscribed with the 12 Vietnamese Earthly Branches (or Roman numerals when blind).
+ * 2. Static circular dial ring texture with 12 crisp 30° sectors inscribed with
+ * the 12 Vietnamese Earthly Branches (or Roman numerals when blind).
+ * ponytail: single static texture per (maskBranches, lowTier) — selection highlight
+ * is rendered dynamically via a lightweight 30° RingGeometry wedge in NgocLuAstrolabe3D.
  */
+export function createBranchRingTexture(maskBranches?: boolean): THREE.Texture;
 export function createBranchRingTexture(
-  highlightedBranch: number,
-  maskBranches = false,
+  _ignoredSelectedBranch: number,
+  maskBranches?: boolean,
+): THREE.Texture;
+export function createBranchRingTexture(
+  arg0: boolean | number = false,
+  arg1?: boolean,
 ): THREE.Texture {
-  const normHighlight = (((Math.trunc(highlightedBranch) % 12) + 12) % 12);
-  const key = `branch-ring:${normHighlight}:${maskBranches ? 'masked' : 'vi'}`;
-  const cached = textureCache.get(key);
+  const maskBranches = typeof arg0 === 'boolean' ? arg0 : Boolean(arg1);
+  const lowTier = isLowTierTextureDevice();
+  const size = lowTier ? 512 : 1024;
+  const key = `branch-ring:${maskBranches ? 'masked' : 'vi'}:${size}`;
+  const cached = getCachedTexture(key);
   if (cached) return cached;
 
-  const surface = createCanvas2D(1024, 1024);
+  const surface = createCanvas2D(size, size);
   if (!surface) {
-    const fallback = createSolidFallbackTexture(SACRED_COLORS.bgRecessed);
-    textureCache.set(key, fallback);
-    return fallback;
+    return setCachedTexture(key, createSolidFallbackTexture(SACRED_COLORS.bgRecessed), {
+      isTextBearing: true,
+      pinned: true,
+    });
   }
 
   const { canvas, ctx } = surface;
+  ctx.clearRect(0, 0, size, size);
+  if (size !== 1024) {
+    ctx.scale(size / 1024, size / 1024);
+  }
   const cx = 512;
   const cy = 512;
   const outerR = 502;
   const innerR = 312;
-
-  ctx.clearRect(0, 0, 1024, 1024);
 
   // Dark bronze ring band
   const ringGrad = ctx.createRadialGradient(cx, cy, innerR, cx, cy, outerR);
@@ -424,36 +580,6 @@ export function createBranchRingTexture(
   ctx.arc(cx, cy, innerR, 0, Math.PI * 2, true);
   ctx.fillStyle = ringGrad;
   ctx.fill();
-
-  // Highlighted 30° sector arc
-  const sectorHalf = Math.PI / 12;
-  // In canvas (x = cx + r*sin(a), y = cy - r*cos(a)), standard canvas atan2 angle = a - π/2
-  const highlightCenterCanvasAngle = branchIndexToAngleRad(normHighlight) - Math.PI / 2;
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(
-    cx,
-    cy,
-    outerR - 6,
-    highlightCenterCanvasAngle - sectorHalf,
-    highlightCenterCanvasAngle + sectorHalf,
-  );
-  ctx.arc(
-    cx,
-    cy,
-    innerR + 6,
-    highlightCenterCanvasAngle + sectorHalf,
-    highlightCenterCanvasAngle - sectorHalf,
-    true,
-  );
-  ctx.closePath();
-  const sectorGlow = ctx.createRadialGradient(cx, cy, innerR, cx, cy, outerR);
-  sectorGlow.addColorStop(0, 'rgba(212, 59, 33, 0.34)');
-  sectorGlow.addColorStop(0.65, 'rgba(216, 179, 101, 0.28)');
-  sectorGlow.addColorStop(1, 'rgba(240, 207, 133, 0.36)');
-  ctx.fillStyle = sectorGlow;
-  ctx.fill();
-  ctx.restore();
 
   // 360° degree ticks along outer & inner rims
   for (let deg = 0; deg < 360; deg += 2) {
@@ -491,13 +617,12 @@ export function createBranchRingTexture(
     ctx.stroke();
   }
 
-  // 12 Earthly Branch inscriptions
+  // 12 Earthly Branch inscriptions (uniform crisp ivory; dynamic highlight wedge adds active glow)
   const labelRadius = (innerR + outerR) * 0.5;
   for (let idx = 0; idx < 12; idx += 1) {
     const a = branchIndexToAngleRad(idx);
     const lx = cx + Math.sin(a) * labelRadius;
     const ly = cy - Math.cos(a) * labelRadius;
-    const isSelected = idx === normHighlight;
     const labelText = maskBranches
       ? ROMAN_TWELVE[idx]!
       : (BRANCHES_VI[idx] ?? '').toUpperCase();
@@ -512,21 +637,20 @@ export function createBranchRingTexture(
     ctx.textBaseline = 'middle';
 
     ctx.font = `700 34px "Chiron Sung HK Variable", "LXGW WenKai TC", Georgia, serif`;
-    ctx.fillStyle = isSelected ? SACRED_COLORS.goldBright : SACRED_COLORS.inkIvory;
-    ctx.shadowColor = isSelected ? 'rgba(212, 59, 33, 0.7)' : 'rgba(0, 0, 0, 0.85)';
-    ctx.shadowBlur = isSelected ? 12 : 4;
+    ctx.fillStyle = SACRED_COLORS.inkIvory;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+    ctx.shadowBlur = 4;
     ctx.fillText(labelText, 0, -8);
 
     ctx.shadowBlur = 0;
     ctx.font = `500 15px "Chiron Sung HK Variable", Georgia, serif`;
-    ctx.fillStyle = isSelected ? SACRED_COLORS.goldFoil : SACRED_COLORS.inkAsh;
+    ctx.fillStyle = SACRED_COLORS.inkAsh;
     ctx.fillText(degText, 0, 24);
     ctx.restore();
   }
 
   const tex = finalizeCanvasTexture(canvas, true);
-  textureCache.set(key, tex);
-  return tex;
+  return setCachedTexture(key, tex, { isTextBearing: true, pinned: true });
 }
 
 /**
@@ -534,14 +658,14 @@ export function createBranchRingTexture(
  */
 export function createKimSachBackTexture(): THREE.Texture {
   const key = 'kim-sach:back';
-  const cached = textureCache.get(key);
+  const cached = getCachedTexture(key);
   if (cached) return cached;
 
   const surface = createCanvas2D(512, 768);
   if (!surface) {
-    const fallback = createSolidFallbackTexture(SACRED_COLORS.bgLacquer);
-    textureCache.set(key, fallback);
-    return fallback;
+    return setCachedTexture(key, createSolidFallbackTexture(SACRED_COLORS.bgLacquer), {
+      isTextBearing: true,
+    });
   }
 
   const { canvas, ctx } = surface;
@@ -593,8 +717,7 @@ export function createKimSachBackTexture(): THREE.Texture {
   ctx.restore();
 
   const tex = finalizeCanvasTexture(canvas, true);
-  textureCache.set(key, tex);
-  return tex;
+  return setCachedTexture(key, tex, { isTextBearing: true });
 }
 
 /**
@@ -624,14 +747,14 @@ export function createKimSachPlaqueTexture(palace: WebPalaceViewModel): THREE.Te
     minorSihua,
   ].join('|');
 
-  const cached = textureCache.get(key);
+  const cached = getCachedTexture(key);
   if (cached) return cached;
 
   const surface = createCanvas2D(512, 768);
   if (!surface) {
-    const fallback = createSolidFallbackTexture(SACRED_COLORS.bgLacquer);
-    textureCache.set(key, fallback);
-    return fallback;
+    return setCachedTexture(key, createSolidFallbackTexture(SACRED_COLORS.bgLacquer), {
+      isTextBearing: true,
+    });
   }
 
   const { canvas, ctx } = surface;
@@ -900,8 +1023,7 @@ export function createKimSachPlaqueTexture(palace: WebPalaceViewModel): THREE.Te
   }
 
   const tex = finalizeCanvasTexture(canvas, true);
-  textureCache.set(key, tex);
-  return tex;
+  return setCachedTexture(key, tex, { isTextBearing: true });
 }
 
 /**
@@ -923,14 +1045,14 @@ export function createBaziMonolithTexture(
     hiddenKey,
   ].join('|');
 
-  const cached = textureCache.get(key);
+  const cached = getCachedTexture(key);
   if (cached) return cached;
 
   const surface = createCanvas2D(512, 1024);
   if (!surface) {
-    const fallback = createSolidFallbackTexture('#221E1B');
-    textureCache.set(key, fallback);
-    return fallback;
+    return setCachedTexture(key, createSolidFallbackTexture('#221E1B'), {
+      isTextBearing: true,
+    });
   }
 
   const { canvas, ctx } = surface;
@@ -1057,8 +1179,7 @@ export function createBaziMonolithTexture(
   }
 
   const tex = finalizeCanvasTexture(canvas, true);
-  textureCache.set(key, tex);
-  return tex;
+  return setCachedTexture(key, tex, { isTextBearing: true });
 }
 
 /**
@@ -1067,14 +1188,14 @@ export function createBaziMonolithTexture(
  */
 export function createCanhHungCoinTexture(isObverse: boolean): THREE.Texture {
   const key = `canh-hung-coin:${isObverse ? 'obverse-yang' : 'reverse-yin'}`;
-  const cached = textureCache.get(key);
+  const cached = getCachedTexture(key);
   if (cached) return cached;
 
   const surface = createCanvas2D(512, 512);
   if (!surface) {
-    const fallback = createSolidFallbackTexture(SACRED_COLORS.goldFoil);
-    textureCache.set(key, fallback);
-    return fallback;
+    return setCachedTexture(key, createSolidFallbackTexture(SACRED_COLORS.goldFoil), {
+      isTextBearing: isObverse,
+    });
   }
 
   const { canvas, ctx } = surface;
@@ -1183,8 +1304,7 @@ export function createCanhHungCoinTexture(isObverse: boolean): THREE.Texture {
   }
 
   const tex = finalizeCanvasTexture(canvas, true);
-  textureCache.set(key, tex);
-  return tex;
+  return setCachedTexture(key, tex, { isTextBearing: isObverse });
 }
 
 /**
@@ -1199,14 +1319,14 @@ export function createLampOrdinalTexture(
 ): THREE.Texture {
   const norm = ((Math.trunc(index) % 12) + 12) % 12;
   const key = `lamp-ordinal:${norm}:${isBlind ? 'blind' : 'locked'}:${isTop ? 'top' : 'std'}`;
-  const cached = textureCache.get(key);
+  const cached = getCachedTexture(key);
   if (cached) return cached;
 
   const surface = createCanvas2D(256, 128);
   if (!surface) {
-    const fallback = createSolidFallbackTexture(SACRED_COLORS.bgRecessed);
-    textureCache.set(key, fallback);
-    return fallback;
+    return setCachedTexture(key, createSolidFallbackTexture(SACRED_COLORS.bgRecessed), {
+      isTextBearing: true,
+    });
   }
 
   const { canvas, ctx } = surface;
@@ -1234,16 +1354,88 @@ export function createLampOrdinalTexture(
   ctx.fillText(label, 128, 66);
 
   const tex = finalizeCanvasTexture(canvas, true);
-  textureCache.set(key, tex);
-  return tex;
+  return setCachedTexture(key, tex, { isTextBearing: true });
+}
+
+function periodicNoiseHash(ix: number, iy: number, period: number): number {
+  const wx = ((ix % period) + period) % period;
+  const wy = ((iy % period) + period) % period;
+  const n = Math.sin(wx * 127.1 + wy * 311.7 + period * 17.3) * 43758.5453123;
+  return n - Math.floor(n);
+}
+
+function samplePeriodicValueNoise(u: number, v: number, period: number): number {
+  const x = u * period;
+  const y = v * period;
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const fx = x - ix;
+  const fy = y - iy;
+  const sx = fx * fx * (3 - 2 * fx);
+  const sy = fy * fy * (3 - 2 * fy);
+  const a = periodicNoiseHash(ix, iy, period);
+  const b = periodicNoiseHash(ix + 1, iy, period);
+  const c = periodicNoiseHash(ix, iy + 1, period);
+  const d = periodicNoiseHash(ix + 1, iy + 1, period);
+  const ab = a + (b - a) * sx;
+  const cd = c + (d - c) * sx;
+  return ab + (cd - ab) * sy;
 }
 
 /**
- * Disposes all cached procedural textures (safe for tests / full teardown).
+ * 6. Pre-baked 256x256 seamlessly tileable incense mist noise texture.
+ * Replaces live 8-octave per-fragment fbm() in SacredAtmosphere with 2 texture taps.
+ */
+export function createIncenseMistTexture(): THREE.Texture {
+  const key = 'incense-mist:256';
+  const cached = getCachedTexture(key);
+  if (cached) return cached;
+
+  const size = 256;
+  const surface = createCanvas2D(size, size);
+  if (!surface) {
+    return setCachedTexture(key, createSolidFallbackTexture('#808080'), { pinned: true });
+  }
+
+  const { canvas, ctx } = surface;
+  const img = ctx.createImageData(size, size);
+  const data = img.data;
+  const inv = 1 / size;
+
+  for (let py = 0; py < size; py += 1) {
+    const v = py * inv;
+    for (let px = 0; px < size; px += 1) {
+      const u = px * inv;
+      const val =
+        samplePeriodicValueNoise(u, v, 4) * 0.52 +
+        samplePeriodicValueNoise(u, v, 8) * 0.26 +
+        samplePeriodicValueNoise(u, v, 16) * 0.14 +
+        samplePeriodicValueNoise(u, v, 32) * 0.08;
+      const lum = Math.max(0, Math.min(255, Math.round(val * 255)));
+      const idx = (py * size + px) * 4;
+      data[idx] = lum;
+      data[idx + 1] = lum;
+      data[idx + 2] = lum;
+      data[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+
+  const tex = finalizeCanvasTexture(canvas, false);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  return setCachedTexture(key, tex, { pinned: true });
+}
+
+/**
+ * Disposes all cached procedural textures (safe for tests / context loss / full teardown).
  */
 export function disposeProceduralTextures(): void {
   for (const tex of textureCache.values()) {
     tex.dispose();
   }
   textureCache.clear();
+  textBearingKeys.clear();
+  pinnedKeys.clear();
+  updateSanctuaryDiag({ textureCacheSize: 0 });
 }

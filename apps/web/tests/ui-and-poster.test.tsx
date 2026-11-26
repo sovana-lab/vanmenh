@@ -430,7 +430,7 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
         </MotionConfig>
       </LazyMotion>,
     );
-    expect(step2Html).toContain('TỔNG HỢP NHỮNG ĐIỂM CHUNG CHẮC CHẮN');
+    expect(step2Html).toContain('Tổng hợp những điểm chung chắc chắn');
     expect(step2Html).toContain('Đã xong');
     expect(step2Html).not.toContain('Đặt lại câu trả lời');
 
@@ -545,19 +545,28 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
 
     const shell = readerDom.querySelector('.vm-sac-phong-shell');
     expect(shell?.getAttribute('data-scroll-theme')).toBe('hoang-giay');
-    const lightBtn = Array.from(readerDom.querySelectorAll('button')).find((b) =>
+    // Theme switching is deduplicated to the global header (no duplicate inner theme buttons in Realm IV)
+    const duplicateLightBtn = Array.from(readerDom.querySelectorAll('button')).find((b) =>
       b.textContent?.includes('Hoàng Giấy Sáng'),
-    ) as HTMLButtonElement | undefined;
-    const darkBtn = Array.from(readerDom.querySelectorAll('button')).find((b) =>
+    );
+    const duplicateDarkBtn = Array.from(readerDom.querySelectorAll('button')).find((b) =>
       b.textContent?.includes('Sơn Mài Đêm'),
-    ) as HTMLButtonElement | undefined;
-    expect(lightBtn?.getAttribute('aria-pressed')).toBe('true');
-    expect(darkBtn?.getAttribute('aria-pressed')).toBe('false');
+    );
+    expect(duplicateLightBtn).toBeUndefined();
+    expect(duplicateDarkBtn).toBeUndefined();
 
-    act(() => {
-      darkBtn?.click();
-    });
-    expect(onThemeChange).toHaveBeenCalledWith('son-mai');
+    const darkReaderDom = mountWithLazyMotion(
+      <SacPhongScrollReader
+        profile={profile}
+        bundle={bundle}
+        rectification={rectVm}
+        selectedBranch={bundle.activeSheet.menhBranch}
+        onSelectBranch={() => {}}
+        scrollTheme="son-mai"
+        onChangeScrollTheme={onThemeChange}
+      />,
+    );
+    expect(darkReaderDom.querySelector('.vm-sac-phong-shell')?.getAttribute('data-scroll-theme')).toBe('son-mai');
 
     const posterDom = mountWithLazyMotion(
       <RetinaPosterModal isOpen={true} profile={profile} bundle={bundle} onClose={() => {}} />,

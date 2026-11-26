@@ -1,7 +1,8 @@
 import { BRANCHES_VI } from './constants';
+import { updateSanctuaryDiag } from './stageAnchor';
 import type { WebTemporalViewModel } from '../types/viewModels';
 
-export type SacredQualityTier = 'ultra' | 'balanced' | 'fallback-2d';
+export type SacredQualityTier = 'ultra' | 'balanced' | 'mobile-lite' | 'fallback-2d';
 
 export interface SacredQualityProfile {
   tier: SacredQualityTier;
@@ -13,15 +14,20 @@ export interface SacredQualityProfile {
 }
 
 export function detectSacredQualityProfile(prefersReducedMotion: boolean): SacredQualityProfile {
+  const commit = (profile: SacredQualityProfile): SacredQualityProfile => {
+    updateSanctuaryDiag({ qualityTier: profile.tier });
+    return profile;
+  };
+
   if (typeof window === 'undefined') {
-    return {
+    return commit({
       tier: 'fallback-2d',
       dpr: [1, 1],
       goldDustCount: 0,
       incenseLayerCount: 0,
       enableDynamicPointLight: false,
       enableOrbitPlaques3D: false,
-    };
+    });
   }
 
   const forceWebGL = Boolean(
@@ -32,22 +38,24 @@ export function detectSacredQualityProfile(prefersReducedMotion: boolean): Sacre
     (typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent ?? '')) ||
     (typeof navigator !== 'undefined' && navigator.webdriver === true && !forceWebGL)
   ) {
-    return {
+    return commit({
       tier: 'fallback-2d',
       dpr: [1, 1],
       goldDustCount: 0,
       incenseLayerCount: 0,
       enableDynamicPointLight: false,
       enableOrbitPlaques3D: false,
-    };
+    });
   }
 
-  // Probe WebGL support cleanly without leaving dangling contexts
+  // Probe WebGL support cleanly and always release probe context in finally
   let hasWebGL = false;
   let isSoftwareRenderer = false;
+  let isBudgetGpu = false;
+  let gl: WebGLRenderingContext | null = null;
   try {
     const canvas = document.createElement('canvas');
-    const gl =
+    gl =
       (canvas.getContext('webgl2', { powerPreference: 'high-performance' }) as WebGLRenderingContext | null) ||
       (canvas.getContext('webgl') as WebGLRenderingContext | null);
     if (gl) {
@@ -58,45 +66,70 @@ export function detectSacredQualityProfile(prefersReducedMotion: boolean): Sacre
         if (renderer.includes('swiftshader') || renderer.includes('llvmpipe') || renderer.includes('basic render')) {
           isSoftwareRenderer = true;
         }
+        if (/powervr|mali-t|mali-g5|adreno\s*(5|6[01])/.test(renderer)) {
+          isBudgetGpu = true;
+        }
       }
     }
   } catch {
     hasWebGL = false;
+  } finally {
+    try {
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    } catch {
+      // Ignore probe context teardown errors
+    }
   }
 
   if (!hasWebGL) {
-    return {
+    return commit({
       tier: 'fallback-2d',
       dpr: [1, 1],
       goldDustCount: 0,
       incenseLayerCount: 0,
       enableDynamicPointLight: false,
       enableOrbitPlaques3D: false,
-    };
+    });
   }
 
   const isSmallViewport = window.innerWidth < 768;
+  const isCoarsePointer = window.matchMedia?.('(pointer: coarse)')?.matches ?? false;
+  const lowMemory =
+    typeof navigator !== 'undefined' &&
+    ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4;
   const lowCores = typeof navigator !== 'undefined' && (navigator.hardwareConcurrency ?? 8) <= 4;
 
-  if (isSmallViewport || lowCores || isSoftwareRenderer) {
-    return {
-      tier: 'balanced',
-      dpr: [1, 1.35],
-      goldDustCount: isSoftwareRenderer ? 220 : 650,
-      incenseLayerCount: isSoftwareRenderer ? 1 : 2,
-      enableDynamicPointLight: !isSoftwareRenderer,
+  // ponytail: explicit Helio P35 / budget mobile-GPU & coarse-touch profile
+  if ((isSmallViewport && (isCoarsePointer || lowMemory || isBudgetGpu)) || isBudgetGpu) {
+    return commit({
+      tier: 'mobile-lite',
+      dpr: [1, isBudgetGpu || lowMemory ? 1 : 1.25],
+      goldDustCount: 100,
+      incenseLayerCount: 0,
+      enableDynamicPointLight: false,
       enableOrbitPlaques3D: true,
-    };
+    });
   }
 
-  return {
+  if (isSmallViewport || lowCores || isSoftwareRenderer) {
+    return commit({
+      tier: 'balanced',
+      dpr: [1, 1.25],
+      goldDustCount: isSoftwareRenderer ? 140 : 280,
+      incenseLayerCount: isSoftwareRenderer ? 0 : 1,
+      enableDynamicPointLight: false,
+      enableOrbitPlaques3D: true,
+    });
+  }
+
+  return commit({
     tier: 'ultra',
     dpr: [1, 2],
     goldDustCount: 2200,
     incenseLayerCount: 4,
     enableDynamicPointLight: true,
     enableOrbitPlaques3D: true,
-  };
+  });
 }
 
 export interface LiveThienThoiSnapshot {

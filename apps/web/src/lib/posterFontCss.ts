@@ -8,8 +8,10 @@ import wenkai700Latin from '@fontsource/lxgw-wenkai-tc/files/lxgw-wenkai-tc-lati
 import chironVi from '@fontsource-variable/chiron-sung-hk/files/chiron-sung-hk-vietnamese-wght-normal.woff2?inline';
 import chironLatin from '@fontsource-variable/chiron-sung-hk/files/chiron-sung-hk-latin-wght-normal.woff2?inline';
 
-import waterBrushVi from '@fontsource/water-brush/files/water-brush-vietnamese-400-normal.woff2?inline';
-import waterBrushLatin from '@fontsource/water-brush/files/water-brush-latin-400-normal.woff2?inline';
+import beVietnam400Vi from '@fontsource/be-vietnam-pro/files/be-vietnam-pro-vietnamese-400-normal.woff2?inline';
+import beVietnam400Latin from '@fontsource/be-vietnam-pro/files/be-vietnam-pro-latin-400-normal.woff2?inline';
+import beVietnam600Vi from '@fontsource/be-vietnam-pro/files/be-vietnam-pro-vietnamese-600-normal.woff2?inline';
+import beVietnam600Latin from '@fontsource/be-vietnam-pro/files/be-vietnam-pro-latin-600-normal.woff2?inline';
 
 const VIETNAMESE_UNICODE_RANGE =
   'U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB';
@@ -39,7 +41,9 @@ export function getEmbeddedPosterFontCss(): string {
     face('Chiron Sung HK Variable', '200 900', chironVi, VIETNAMESE_UNICODE_RANGE, 'woff2-variations'),
     face('Chiron Sung HK Variable', '200 900', chironLatin, LATIN_UNICODE_RANGE, 'woff2-variations'),
 
-    face('Water Brush', '400', waterBrushVi, VIETNAMESE_UNICODE_RANGE),
-    face('Water Brush', '400', waterBrushLatin, LATIN_UNICODE_RANGE),
+    face('Be Vietnam Pro', '400', beVietnam400Vi, VIETNAMESE_UNICODE_RANGE),
+    face('Be Vietnam Pro', '400', beVietnam400Latin, LATIN_UNICODE_RANGE),
+    face('Be Vietnam Pro', '600', beVietnam600Vi, VIETNAMESE_UNICODE_RANGE),
+    face('Be Vietnam Pro', '600', beVietnam600Latin, LATIN_UNICODE_RANGE),
   ].join('\n');
 }

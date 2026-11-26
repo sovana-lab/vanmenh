@@ -7,9 +7,8 @@ import {
   ChevronUp,
   Copy,
   FileImage,
-  Moon,
+  Link2,
   Scale,
-  Sun,
 } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { sacredAudio } from '../lib/sacredAudio';
@@ -41,6 +40,7 @@ export interface Step3SynthesisProps {
   chartSha256?: string;
   solverSha256?: string;
   onOpenExportPoster?: () => void;
+  onOpenShare?: () => void;
   onCopyTextDossier?: () => void;
   copiedToast?: boolean;
   selectedBranch?: number;
@@ -139,21 +139,20 @@ export function Step3Synthesis({
   chartSha256,
   solverSha256,
   onOpenExportPoster,
+  onOpenShare,
   onCopyTextDossier,
   copiedToast = false,
   selectedBranch,
   scrollTheme,
-  onChangeScrollTheme,
   activeChapterId,
   onChangeActiveChapterId,
 }: Step3SynthesisProps) {
   const shouldReduceMotion = useReducedMotion();
   const [expandedChipIds, setExpandedChipIds] = useState<Record<string, boolean>>({});
   const [internalXRayOpen, setInternalXRayOpen] = useState(false);
-  const [internalScrollTheme, setInternalScrollTheme] = useState<SacredScrollTheme>('son-mai');
   const [internalChapterId, setInternalChapterId] = useState<string>('all');
 
-  const effectiveScrollTheme = scrollTheme ?? internalScrollTheme;
+  const effectiveScrollTheme = scrollTheme ?? 'son-mai';
   const effectiveChapterId = activeChapterId ?? internalChapterId;
 
   const effectiveSections = sections ?? bundle?.domainSections ?? [];
@@ -174,16 +173,6 @@ export function Step3Synthesis({
       ? effectiveSections
       : effectiveSections.filter((sec) => sec.id === effectiveChapterId);
   const renderedSections = visibleSections.length > 0 ? visibleSections : effectiveSections;
-
-  function handleSelectTheme(nextTheme: SacredScrollTheme) {
-    if (nextTheme === effectiveScrollTheme) return;
-    sacredAudio.playWoodblockTap();
-    if (onChangeScrollTheme) {
-      onChangeScrollTheme(nextTheme);
-    } else {
-      setInternalScrollTheme(nextTheme);
-    }
-  }
 
   function handleSelectChapter(nextChapterId: string) {
     sacredAudio.playWoodblockTap();
@@ -228,18 +217,18 @@ export function Step3Synthesis({
       <div
         key={`${item.nodeId}-${idx}`}
         style={{
-          padding: '1.15rem 0',
+          padding: '1.1rem 0',
           borderTop: idx === 0 ? 'none' : '1px solid var(--border-fine)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.7rem' }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.65rem' }}>
           <span className="vm-section-index" style={{ flexShrink: 0 }}>
             {itemNum}
           </span>
 
           <div style={{ flex: 1, minWidth: 0 }}>
             {cleanBadge && (
-              <div style={{ marginBottom: '0.55rem' }}>
+              <div style={{ marginBottom: '0.5rem' }}>
                 <span className={`vm-badge ${badgeVariantClass}`}>{cleanBadge}</span>
               </div>
             )}
@@ -247,10 +236,7 @@ export function Step3Synthesis({
             <p
               className="vm-sac-phong-prose"
               style={{
-                margin: '0 0 0.75rem',
-                maxWidth: '60ch',
-                fontSize: '1.125rem',
-                lineHeight: 1.8,
+                margin: '0 0 0.72rem',
                 color: 'var(--scroll-ink, var(--ink-deep))',
               }}
             >
@@ -261,13 +247,7 @@ export function Step3Synthesis({
               <div
                 className="vm-sac-phong-advice"
                 style={{
-                  margin: '0 0 0.75rem',
-                  maxWidth: '60ch',
-                  padding: '0.75rem 1rem',
-                  border: '1px solid var(--border-fine)',
-                  borderRadius: 'var(--radius-sm)',
-                  background: 'var(--bg-recessed)',
-                  color: 'var(--scroll-secondary, var(--ink-secondary))',
+                  margin: '0 0 0.72rem',
                   display: 'flex',
                   alignItems: 'flex-start',
                   gap: '0.5rem',
@@ -277,7 +257,7 @@ export function Step3Synthesis({
                   size={17}
                   strokeWidth={1.5}
                   color="var(--vermilion-ink)"
-                  style={{ flexShrink: 0, marginTop: '0.28rem' }}
+                  style={{ flexShrink: 0, marginTop: '0.26rem' }}
                   aria-hidden="true"
                 />
                 <span>
@@ -322,14 +302,13 @@ export function Step3Synthesis({
               )}
             </div>
 
-            {/* Humane Classical Citation Drawer (Technical X-Ray details hidden unless showScholarlyXRay) */}
             <AnimatePresence initial={false}>
               {isExpanded && (
                 <m.div
                   className="prov-drawer"
-                  initial={shouldReduceMotion ? false : { opacity: 0, y: -4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4 }}
+                  initial={shouldReduceMotion ? false : { opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={shouldReduceMotion ? undefined : { opacity: 0 }}
                   transition={{ duration: shouldReduceMotion ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }}
                 >
                   <div
@@ -379,7 +358,7 @@ export function Step3Synthesis({
 
                     {showScholarlyXRay && (
                       <div
-                        className="mono"
+                        className="hash-mono"
                         style={{
                           marginTop: '0.25rem',
                           paddingTop: '0.45rem',
@@ -408,7 +387,7 @@ export function Step3Synthesis({
   }
 
   const wrapperContent = (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
       {rectification?.status === 'INVARIANT_INTERSECTION' && (
         <div className="vm-callout vm-callout-gold" role="status">
           <strong>Đang hiển thị các điểm chung chắc chắn (giờ sinh chưa chốt cố định):</strong> Bản
@@ -418,71 +397,13 @@ export function Step3Synthesis({
         </div>
       )}
 
-      {/* Sacred Scroll Toolbar: Paper Theme Toggle + Chapter Filter Pills */}
-      <section
-        className="vm-card"
-        aria-label="Thanh công cụ đọc cuộn Sắc Phong"
-        style={{ padding: '1rem 1.25rem' }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '0.85rem',
-            flexWrap: 'wrap',
-            paddingBottom: effectiveSections.length > 0 ? '0.85rem' : 0,
-            borderBottom: effectiveSections.length > 0 ? '1px solid var(--border-fine)' : 'none',
-          }}
+      {/* Chapter Filter Pills (Single deduplicated scroll control — theme toggle lives in global header) */}
+      {effectiveSections.length > 0 && (
+        <section
+          className="vm-card"
+          aria-label="Lọc theo chương luận giải Sắc Phong"
+          style={{ padding: '0.85rem 1.15rem' }}
         >
-          <div>
-            <span className="vm-section-index">CHẾ ĐỘ ĐỌC SẮC PHONG</span>
-            <p
-              style={{
-                margin: '0.2rem 0 0',
-                fontSize: '0.9375rem',
-                color: 'var(--scroll-secondary, var(--ink-secondary))',
-              }}
-            >
-              Chọn nền đọc êm mắt và bấm từng chương để xem gọn không mỏi mắt.
-            </p>
-          </div>
-
-          <div
-            role="group"
-            aria-label="Chế độ màu nền cuộn Sắc Phong"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              flexWrap: 'wrap',
-            }}
-          >
-            <button
-              type="button"
-              className={`vm-btn vm-btn-sm ${effectiveScrollTheme === 'son-mai' ? 'vm-btn-ink' : ''}`}
-              style={{ minHeight: '44px' }}
-              aria-pressed={effectiveScrollTheme === 'son-mai'}
-              onClick={() => handleSelectTheme('son-mai')}
-            >
-              <Moon size={15} strokeWidth={1.5} aria-hidden="true" />
-              <span>Sơn Mài Đêm</span>
-            </button>
-
-            <button
-              type="button"
-              className={`vm-btn vm-btn-sm ${effectiveScrollTheme === 'hoang-giay' ? 'vm-btn-primary' : ''}`}
-              style={{ minHeight: '44px' }}
-              aria-pressed={effectiveScrollTheme === 'hoang-giay'}
-              onClick={() => handleSelectTheme('hoang-giay')}
-            >
-              <Sun size={15} strokeWidth={1.5} aria-hidden="true" />
-              <span>Hoàng Giấy Sáng</span>
-            </button>
-          </div>
-        </div>
-
-        {effectiveSections.length > 0 && (
           <div
             role="tablist"
             aria-label="Lọc theo chương luận giải"
@@ -490,8 +411,7 @@ export function Step3Synthesis({
               display: 'flex',
               alignItems: 'center',
               flexWrap: 'wrap',
-              gap: '0.45rem',
-              paddingTop: '0.85rem',
+              gap: '0.42rem',
             }}
           >
             <button
@@ -525,8 +445,8 @@ export function Step3Synthesis({
               );
             })}
           </div>
-        )}
-      </section>
+        </section>
+      )}
 
       {/* 1. 60-Second Plain-Vietnamese Executive Summary */}
       {profile && bundle && <ExecutiveSummaryCard profile={profile} bundle={bundle} />}
@@ -544,14 +464,14 @@ export function Step3Synthesis({
         />
       )}
 
-      {/* 3. Synthesis Header & Opt-In Scholarly Verification Bar */}
+      {/* 3. Synthesis Header & Chart Actions Bar */}
       <section className="vm-card" aria-labelledby="step3-synthesis-heading">
         <div
           style={{
             display: 'flex',
             alignItems: 'flex-start',
             justifyContent: 'space-between',
-            gap: '1rem',
+            gap: '0.9rem',
             flexWrap: 'wrap',
           }}
         >
@@ -564,19 +484,18 @@ export function Step3Synthesis({
                 <>
                   Tổng hợp{' '}
                   <strong>{bundle?.allProvenanceChips.length ?? effectiveTotalRules} nhận định chung</strong>{' '}
-                  từ Tử Vi, Bát Tự và Chu Dịch đúng trên mọi khung giờ còn phù hợp; có thể bấm từng
-                  mục để xem thêm nguồn tham khảo.
+                  từ Tử Vi, Bát Tự và Chu Dịch đúng trên mọi khung giờ còn phù hợp; bấm từng mục để xem thêm nguồn tham khảo.
                 </>
               ) : (
                 <>
                   Tổng hợp <strong>{effectiveTotalRules} nhận định</strong> từ Tử Vi, Bát Tự và Chu
-                  Dịch bằng ngôn ngữ dễ hiểu; có thể bấm từng mục để xem thêm nguồn tham khảo.
+                  Dịch bằng ngôn ngữ dễ hiểu; bấm từng mục để xem thêm nguồn tham khảo.
                 </>
               )}
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
             {(onOpenXRay || bundle) && (
               <button
                 type="button"
@@ -586,6 +505,20 @@ export function Step3Synthesis({
               >
                 <BookOpenCheck size={16} strokeWidth={1.5} aria-hidden="true" />
                 <span>Kiểm chứng Học thuật &amp; Cổ thư gốc</span>
+              </button>
+            )}
+            {onOpenShare && (
+              <button
+                type="button"
+                className="vm-btn"
+                style={{ minHeight: '44px' }}
+                onClick={() => {
+                  sacredAudio.playWoodblockTap();
+                  onOpenShare();
+                }}
+              >
+                <Link2 size={16} strokeWidth={1.5} aria-hidden="true" />
+                <span>Chia sẻ link</span>
               </button>
             )}
             {onCopyTextDossier && (
@@ -625,13 +558,13 @@ export function Step3Synthesis({
 
         {showScholarlyXRay && effectiveChartSha && (
           <div
-            className="mono"
+            className="hash-mono"
             style={{
-              marginTop: '0.9rem',
-              paddingTop: '0.75rem',
+              marginTop: '0.85rem',
+              paddingTop: '0.7rem',
               borderTop: '1px solid var(--border-fine)',
               display: 'flex',
-              gap: '1.25rem',
+              gap: '1.2rem',
               flexWrap: 'wrap',
               fontSize: '0.75rem',
               color: 'var(--ink-muted)',
@@ -652,8 +585,8 @@ export function Step3Synthesis({
             key={sec.id}
             className="vm-card"
             aria-labelledby={`sec-heading-${sec.id}`}
-            initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={shouldReduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
             transition={{ duration: shouldReduceMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
           >
             <div className="vm-card-header">
@@ -661,13 +594,13 @@ export function Step3Synthesis({
                 <h3
                   id={`sec-heading-${sec.id}`}
                   className="vm-section-title"
-                  style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}
+                  style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}
                 >
                   <span className="vm-han-seal" aria-hidden="true" lang="zh-Hant">
                     {CHAPTER_HAN_SEALS[sec.id] ?? '道'}
                   </span>
                   <span className="vm-section-index">{chapterNumber}</span>
-                  <span className="vm-brush-heading" style={{ fontSize: '1.9rem' }}>
+                  <span className="vm-chapter-title" style={{ fontSize: 'clamp(1.25rem, 2.2vw, 1.55rem)' }}>
                     {sec.titleVi}
                   </span>
                 </h3>
@@ -676,12 +609,11 @@ export function Step3Synthesis({
               <span className="vm-badge">{sec.items.length} luận điểm</span>
             </div>
 
-            {/* School Divergence Callouts */}
             {sec.conflicts.map((conf) => (
               <div
                 key={conf.conflictId}
                 className="vm-callout vm-callout-gold"
-                style={{ marginBottom: '0.9rem' }}
+                style={{ marginBottom: '0.85rem' }}
               >
                 <div
                   style={{
@@ -702,8 +634,8 @@ export function Step3Synthesis({
                   style={{
                     marginTop: '0.3rem',
                     color: 'var(--scroll-secondary, var(--ink-secondary))',
-                    fontSize: '1rem',
-                    lineHeight: 1.68,
+                    fontSize: '0.96875rem',
+                    lineHeight: 1.65,
                     maxWidth: '60ch',
                   }}
                 >
@@ -753,7 +685,6 @@ export function Step3Synthesis({
     </div>
   );
 
-  // When scrollTheme is controlled by a parent SacPhongScrollReader, avoid duplicate nested shell wrappers
   if (scrollTheme !== undefined) {
     return wrapperContent;
   }

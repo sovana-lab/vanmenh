@@ -31,6 +31,7 @@ interface Step1CalibrationProps {
   isLunarDivergentVnCn: boolean;
   showScholarlyXRay?: boolean;
   showChartPreview?: boolean;
+  inlineNotice?: string | null;
   onToggleChartPreview?: () => void;
   onCloseTray?: () => void;
   onSealChargeChange?: (progress: number) => void;
@@ -97,6 +98,7 @@ export function Step1Calibration({
   isLunarDivergentVnCn,
   showScholarlyXRay = false,
   showChartPreview = false,
+  inlineNotice = null,
   onToggleChartPreview,
   onCloseTray,
   onSealChargeChange,
@@ -933,34 +935,79 @@ export function Step1Calibration({
     handleSubmitStep(target);
   }
 
-  const beat1Done = Boolean(profile.fullName.trim() || hasBirthDate);
-  const beat2Done = hasBirthDate;
-  const beat3Done = hasBirthDate && (profile.hourCertaintyMode !== 'EXACT_TIME' || hasBirthTime);
-
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-      {/* Main Two-Column Sacred Lacquer Calibration Tray + Real-Time Solar Telemetry */}
+    <section className="vm-ritual-tray" aria-label="Bàn nhập thông tin ngày giờ sinh">
+      {inlineNotice && (
+        <div
+          className="vm-callout vm-callout-gold"
+          role="status"
+          style={{ padding: '0.55rem 0.85rem', fontSize: '0.875rem', fontWeight: 600 }}
+        >
+          {inlineNotice}
+        </div>
+      )}
+
+      {/* Compact Quick-Preset Bar at Top of Form */}
+      <div className="vm-preset-strip">
+        <div className="vm-preset-pills">
+          <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--ink-secondary)' }}>
+            Dùng lá số mẫu:
+          </span>
+          {DEMO_PRESETS.map((preset) => {
+            const isActive = profile.id === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                className={`vm-btn vm-btn-sm ${isActive ? 'vm-btn-ink' : ''}`}
+                title={preset.description}
+                onClick={() => onSelectPreset(preset.profile)}
+              >
+                <span>{preset.title}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+          {isPresetActive && onResetBlank && (
+            <button
+              type="button"
+              className="vm-btn vm-btn-sm"
+              onClick={onResetBlank}
+            >
+              <span>Xóa mẫu (nhập mới)</span>
+            </button>
+          )}
+          {onToggleChartPreview && (
+            <button
+              type="button"
+              className="vm-btn vm-btn-sm"
+              aria-pressed={showChartPreview}
+              onClick={onToggleChartPreview}
+            >
+              <Compass size={15} strokeWidth={1.5} aria-hidden="true" />
+              <span>{showChartPreview ? 'Thu gọn biểu đồ 12 cung' : 'Xem trước biểu đồ 12 cung'}</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Main Two-Column Calibration Form + Real-Time Solar Telemetry */}
       <div className="vm-grid-2col">
         {/* Left: Input Form */}
         <section
           className="vm-card"
           aria-labelledby="step1-form-heading"
-          style={{ padding: '1rem 1.35rem' }}
+          style={{ padding: '0.95rem 1.2rem' }}
         >
           <div
             className="vm-card-header"
-            style={{ paddingBottom: '0.55rem', marginBottom: '0.65rem', alignItems: 'center' }}
+            style={{ paddingBottom: '0.5rem', marginBottom: '0.6rem', alignItems: 'center' }}
           >
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.25rem' }}>
-                <span className={`vm-badge ${beat1Done ? 'vm-badge-gold' : ''}`}>Nhịp I · Danh xưng</span>
-                <span className={`vm-badge ${beat2Done ? 'vm-badge-gold' : ''}`}>Nhịp II · Niên nguyệt</span>
-                <span className={`vm-badge ${beat3Done ? 'vm-badge-vermilion' : ''}`}>Nhịp III · Ấn Mệnh</span>
-              </div>
-              <h2 id="step1-form-heading" className="vm-section-title" style={{ fontSize: '1.35rem' }}>
-                Khắc Niên Hiệu &amp; Giờ Sinh Thần
-              </h2>
-            </div>
+            <h1 id="step1-form-heading" className="vm-section-title" style={{ fontSize: '1.3125rem' }}>
+              Thông Tin Ngày &amp; Giờ Sinh
+            </h1>
             {onCloseTray && (
               <button
                 type="button"
@@ -1967,52 +2014,6 @@ export function Step1Calibration({
           )}
         </section>
       </div>
-
-      {/* Compact Sample Presets Strip + Optional Chart Peek (Below the Fold on Mobile) */}
-      <div className="vm-preset-strip">
-        <div className="vm-preset-pills">
-          <span style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--ink-secondary)' }}>
-            Xem thử nhanh hồ sơ mẫu:
-          </span>
-          {DEMO_PRESETS.map((preset) => {
-            const isActive = profile.id === preset.id;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                className={`vm-btn vm-btn-sm ${isActive ? 'vm-btn-ink' : ''}`}
-                title={preset.description}
-                onClick={() => onSelectPreset(preset.profile)}
-              >
-                <span>{preset.title}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-          {isPresetActive && onResetBlank && (
-            <button
-              type="button"
-              className="vm-btn vm-btn-sm"
-              onClick={onResetBlank}
-            >
-              <span>Xóa mẫu (nhập mới)</span>
-            </button>
-          )}
-          {onToggleChartPreview && (
-            <button
-              type="button"
-              className="vm-btn vm-btn-sm"
-              aria-expanded={showChartPreview}
-              onClick={onToggleChartPreview}
-            >
-              <Compass size={15} strokeWidth={1.5} aria-hidden="true" />
-              <span>{showChartPreview ? 'Thu gọn biểu đồ 12 cung' : 'Xem trước biểu đồ 12 cung'}</span>
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
+    </section>
   );
 }

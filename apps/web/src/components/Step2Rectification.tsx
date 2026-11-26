@@ -1,9 +1,11 @@
 import { m } from 'motion/react';
-import { ArrowRight, Check, CircleDot, RotateCcw, Scale, Stamp } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, CircleDot, RotateCcw, Scale, Stamp } from 'lucide-react';
 import { BRANCHES_VI } from '../lib/constants';
 import { sacredAudio } from '../lib/sacredAudio';
 import { SHICHEN_TIME_RANGES } from '../lib/starMetadata';
 import type { BirthTimeCertaintyMode, WebRectificationViewModel } from '../types/viewModels';
+
+const ROMAN_TWELVE = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'] as const;
 
 interface Step2RectificationProps {
   rectification: WebRectificationViewModel;
@@ -54,14 +56,97 @@ export function Step2Rectification({
 
   const isSealLocked =
     rectification.status === 'LOCKED' || rectification.status === 'HOSPITAL_VERIFIED';
+  const isBlindInProgress = rectification.status === 'IN_PROGRESS' && !showScholarlyXRay;
+
+  const topBlindCandidates = [...rectification.posteriors]
+    .sort((a, b) => b.probPct - a.probPct)
+    .slice(0, 4);
+
+  const renderFullPosteriorRows = () => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginTop: '0.5rem' }}>
+      {rectification.posteriors.map((cand) => {
+        const isLockedWinner = isSealLocked && cand.isTop;
+        return (
+          <div
+            key={cand.branchIndex}
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'minmax(92px, auto) 1fr 54px auto',
+              alignItems: 'center',
+              gap: '0.45rem',
+              fontSize: '0.875rem',
+              padding: '0.28rem 0.45rem',
+              borderRadius: 'var(--radius-xs)',
+              background: isLockedWinner
+                ? 'var(--elem-moc-bg)'
+                : cand.isTop
+                  ? 'var(--vermilion-soft)'
+                  : 'transparent',
+            }}
+          >
+            <span className="mono" style={{ fontSize: '0.75rem', fontWeight: cand.isTop ? 700 : 500 }}>
+              {cand.branchVi} ({cand.timeRangeLabel.slice(0, 5)})
+            </span>
+
+            <div
+              style={{
+                height: '8px',
+                background: 'var(--bg-recessed)',
+                borderRadius: 'var(--radius-xs)',
+                overflow: 'hidden',
+              }}
+            >
+              <m.div
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  transformOrigin: 'left center',
+                  background: isLockedWinner
+                    ? 'var(--elem-moc)'
+                    : cand.isTop
+                      ? 'var(--vermilion-anchor)'
+                      : 'var(--ink-muted)',
+                }}
+                initial={false}
+                animate={{ scaleX: Math.max(0.02, Math.min(1, cand.probPct / 100)) }}
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              />
+            </div>
+
+            <span className="mono" style={{ fontSize: '0.75rem', textAlign: 'right', fontWeight: cand.isTop ? 700 : 500 }}>
+              {cand.probPct.toFixed(1)}%
+            </span>
+
+            <button
+              type="button"
+              className="vm-btn vm-btn-sm"
+              style={{
+                minHeight: '44px',
+                minWidth: '58px',
+                padding: '0.35rem 0.65rem',
+                fontSize: '0.75rem',
+              }}
+              title={`Chọn trực tiếp Giờ ${cand.branchVi}`}
+              onClick={() => {
+                sacredAudio.playSealImpact();
+                onManualLockBranch(cand.branchIndex);
+              }}
+            >
+              Chọn
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
 
   return (
-    <div className="vm-grid-2col">
-      {/* Left Column: Question Card */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      {/* Primary Card: Active Blind Rectification Question or Final Result */}
       <section className="vm-card" aria-labelledby="step2-question-heading">
         <div className="vm-card-header">
           <div>
-            <span className="vm-section-index">KHẢO GIỜ SINH THẦN · ĐỐI CHIẾU THỰC NGHIỆM</span>
+            <span className="vm-section-index">Khảo giờ sinh thần · Đối chiếu thực nghiệm</span>
             <h2 id="step2-question-heading" className="vm-section-title" style={{ marginTop: '0.2rem' }}>
               {effectiveMode === 'UNKNOWN'
                 ? 'Tìm Lại Giờ Sinh Qua Các Mốc Cuộc Đời'
@@ -102,7 +187,7 @@ export function Step2Rectification({
               >
                 <Check size={16} strokeWidth={1.5} aria-hidden="true" style={{ flexShrink: 0 }} />
                 <span>
-                  ĐÃ CHỐT GIỜ SINH PHÙ HỢP NHẤT: GIỜ {BRANCHES_VI[rectification.topBranchIndex]?.toUpperCase()} (
+                  Đã chốt giờ sinh phù hợp nhất: Giờ {BRANCHES_VI[rectification.topBranchIndex]} (
                   {SHICHEN_TIME_RANGES[rectification.topBranchIndex]})
                 </span>
               </div>
@@ -156,7 +241,7 @@ export function Step2Rectification({
               >
                 <Check size={16} strokeWidth={1.5} aria-hidden="true" style={{ flexShrink: 0 }} />
                 <span>
-                  ĐÃ XÁC NHẬN GIỜ SINH: GIỜ {BRANCHES_VI[rectification.topBranchIndex]?.toUpperCase()}
+                  Đã xác nhận giờ sinh: Giờ {BRANCHES_VI[rectification.topBranchIndex]}
                 </span>
               </div>
               <m.div
@@ -198,7 +283,7 @@ export function Step2Rectification({
               }}
             >
               <Scale size={16} strokeWidth={1.5} aria-hidden="true" style={{ flexShrink: 0 }} />
-              <span>TỔNG HỢP NHỮNG ĐIỂM CHUNG CHẮC CHẮN</span>
+              <span>Tổng hợp những điểm chung chắc chắn</span>
             </div>
             <p style={{ margin: '0.4rem 0 0.75rem', fontSize: '0.875rem', color: 'var(--ink-secondary)' }}>
               {rectification.invariantSummaryVi ??
@@ -221,7 +306,7 @@ export function Step2Rectification({
         {rectification.status === 'IN_PROGRESS' && rectification.nextQuestion && (
           <div
             style={{
-              paddingTop: '1rem',
+              paddingTop: '0.85rem',
               borderTop: '1px solid var(--border-fine)',
             }}
           >
@@ -231,7 +316,7 @@ export function Step2Rectification({
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 gap: '0.5rem',
-                marginBottom: '0.5rem',
+                marginBottom: '0.45rem',
                 flexWrap: 'wrap',
               }}
             >
@@ -245,7 +330,7 @@ export function Step2Rectification({
               )}
             </div>
 
-            <h3 style={{ margin: '0.4rem 0 0.9rem', fontSize: '1.125rem', lineHeight: 1.5, color: 'var(--ink-deep)' }}>
+            <h3 style={{ margin: '0.35rem 0 0.85rem', fontSize: '1.0625rem', lineHeight: 1.5, color: 'var(--ink-deep)' }}>
               {rectification.nextQuestion.promptVi}
             </h3>
 
@@ -258,7 +343,7 @@ export function Step2Rectification({
                   style={{
                     justifyContent: 'flex-start',
                     textAlign: 'left',
-                    padding: '0.75rem 0.95rem',
+                    padding: '0.72rem 0.9rem',
                     fontWeight: 500,
                     background: 'var(--bg-surface)',
                   }}
@@ -280,41 +365,41 @@ export function Step2Rectification({
           </div>
         )}
 
-        {/* Quick Skip (EXACT_TIME only) & Reset Action (only while IN_PROGRESS; completed callouts already expose reset) */}
-        {(effectiveMode === 'EXACT_TIME' ||
-          (rectification.status === 'IN_PROGRESS' && rectification.answeredHistory.length > 0)) && (
-          <div
-            style={{
-              marginTop: '1rem',
-              paddingTop: '0.85rem',
-              borderTop: '1px dashed var(--border-fine)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: '0.5rem',
-            }}
-          >
-            {effectiveMode === 'EXACT_TIME' && (
-              <button type="button" className="vm-btn vm-btn-sm" onClick={onConfirmHospitalHour}>
-                Bỏ qua, tôi đã chắc chắn giờ sinh (Giờ {BRANCHES_VI[birthInputBranch]})
-              </button>
-            )}
+        {/* Quick Skip (EXACT_TIME & IN_PROGRESS only) & Reset Action (IN_PROGRESS only) */}
+        {rectification.status === 'IN_PROGRESS' &&
+          (effectiveMode === 'EXACT_TIME' || rectification.answeredHistory.length > 0) && (
+            <div
+              style={{
+                marginTop: '0.9rem',
+                paddingTop: '0.8rem',
+                borderTop: '1px dashed var(--border-fine)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '0.5rem',
+              }}
+            >
+              {effectiveMode === 'EXACT_TIME' && (
+                <button type="button" className="vm-btn vm-btn-sm" onClick={onConfirmHospitalHour}>
+                  Bỏ qua, tôi đã chắc chắn giờ sinh (Giờ {BRANCHES_VI[birthInputBranch]})
+                </button>
+              )}
 
-            {rectification.status === 'IN_PROGRESS' && rectification.answeredHistory.length > 0 && (
-              <button type="button" className="vm-btn vm-btn-sm" onClick={onResetRectification}>
-                <RotateCcw size={14} strokeWidth={1.5} aria-hidden="true" />
-                <span>Đặt lại câu trả lời ({rectification.answeredHistory.length})</span>
-              </button>
-            )}
-          </div>
-        )}
+              {rectification.answeredHistory.length > 0 && (
+                <button type="button" className="vm-btn vm-btn-sm" onClick={onResetRectification}>
+                  <RotateCcw size={14} strokeWidth={1.5} aria-hidden="true" />
+                  <span>Đặt lại câu trả lời ({rectification.answeredHistory.length})</span>
+                </button>
+              )}
+            </div>
+          )}
 
         {/* Answered History Log */}
         {rectification.answeredHistory.length > 0 && (
-          <div style={{ marginTop: '0.9rem', fontSize: '0.875rem', color: 'var(--ink-muted)' }}>
+          <div style={{ marginTop: '0.85rem', fontSize: '0.875rem', color: 'var(--ink-muted)' }}>
             <strong>Các câu bạn đã trả lời:</strong>
-            <ul style={{ margin: '0.4rem 0 0', paddingLeft: '1.15rem' }}>
+            <ul style={{ margin: '0.35rem 0 0', paddingLeft: '1.15rem' }}>
               {rectification.answeredHistory.map((h) => (
                 <li key={h.questionId} style={{ marginBottom: '0.25rem' }}>
                   <span>{h.promptVi}</span>
@@ -332,11 +417,11 @@ export function Step2Rectification({
         )}
       </section>
 
-      {/* Right Column: Live Convergence Meter & Candidate Posterior Bars */}
+      {/* Secondary Card: Live Convergence Meter & Manual Override Disclosure */}
       <section className="vm-card" aria-labelledby="step2-bayes-heading">
         <div className="vm-card-header">
           <div>
-            <span className="vm-section-index">HỘI TỤ 12 ĐÈN DẦU SINH THẦN</span>
+            <span className="vm-section-index">Hội tụ 12 Đèn Dầu Sinh Thần</span>
             <h2 id="step2-bayes-heading" className="vm-section-title" style={{ marginTop: '0.2rem' }}>
               Khả năng đúng cao nhất:{' '}
               <span className="mono" style={{ color: 'var(--vermilion-ink)' }}>
@@ -347,100 +432,85 @@ export function Step2Rectification({
               Hệ thống tự chốt khi một khung giờ đạt &ge; 80.0% và vượt trội so với các khung giờ khác.
             </p>
           </div>
-          {isSealLocked ? (
-            <m.div
-              className="vm-seal-stamp"
-              initial={{ scale: 1.08, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <Stamp size={14} strokeWidth={1.5} aria-hidden="true" />
-              <span>ĐÃ RÕ {entropyReductionPct.toFixed(0)}%</span>
-            </m.div>
-          ) : (
-            <span className="vm-badge vm-badge-vermilion">
-              <Scale size={14} strokeWidth={1.5} aria-hidden="true" />
-              <span>ĐÃ RÕ {entropyReductionPct.toFixed(0)}%</span>
-            </span>
+          {showScholarlyXRay && (
+            isSealLocked ? (
+              <m.div
+                className="vm-seal-stamp"
+                initial={{ scale: 1.08, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <Stamp size={14} strokeWidth={1.5} aria-hidden="true" />
+                <span>ĐÃ RÕ {entropyReductionPct.toFixed(0)}%</span>
+              </m.div>
+            ) : (
+              <span className="vm-badge vm-badge-vermilion">
+                <Scale size={14} strokeWidth={1.5} aria-hidden="true" />
+                <span>ĐÃ RÕ {entropyReductionPct.toFixed(0)}%</span>
+              </span>
+            )
           )}
         </div>
 
-        {/* Posterior Distribution across Candidate Shichen */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-          {rectification.posteriors.map((cand) => {
-            const isLockedWinner = isSealLocked && cand.isTop;
-            return (
-              <div
-                key={cand.branchIndex}
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'minmax(92px, auto) 1fr 56px auto',
-                  alignItems: 'center',
-                  gap: '0.45rem',
-                  fontSize: '0.875rem',
-                  padding: '0.3rem 0.45rem',
-                  borderRadius: 'var(--radius-xs)',
-                  background: isLockedWinner
-                    ? 'var(--elem-moc-bg)'
-                    : cand.isTop
-                      ? 'var(--vermilion-soft)'
-                      : 'transparent',
-                }}
-              >
-                <span className="mono" style={{ fontSize: '0.75rem', fontWeight: cand.isTop ? 700 : 500 }}>
-                  {cand.branchVi} ({cand.timeRangeLabel.slice(0, 5)})
-                </span>
-
+        {/* Blind Progress Mode: Show Top 4 Masked Lamps + Collapsible Manual Shichen Override */}
+        {isBlindInProgress ? (
+          <>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+              {topBlindCandidates.map((cand) => (
                 <div
+                  key={cand.branchIndex}
                   style={{
-                    height: '8px',
-                    background: 'var(--bg-recessed)',
+                    display: 'grid',
+                    gridTemplateColumns: '76px 1fr 52px',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    fontSize: '0.875rem',
+                    padding: '0.28rem 0.45rem',
                     borderRadius: 'var(--radius-xs)',
-                    overflow: 'hidden',
+                    background: cand.isTop ? 'var(--vermilion-soft)' : 'transparent',
                   }}
                 >
-                  <m.div
+                  <span className="mono" style={{ fontSize: '0.75rem', fontWeight: cand.isTop ? 700 : 500 }}>
+                    Khắc {ROMAN_TWELVE[cand.branchIndex]}
+                  </span>
+                  <div
                     style={{
-                      width: '100%',
-                      height: '100%',
-                      transformOrigin: 'left center',
-                      background: isLockedWinner
-                        ? 'var(--elem-moc)'
-                        : cand.isTop
-                          ? 'var(--vermilion-anchor)'
-                          : 'var(--ink-muted)',
+                      height: '8px',
+                      background: 'var(--bg-recessed)',
+                      borderRadius: 'var(--radius-xs)',
+                      overflow: 'hidden',
                     }}
-                    initial={false}
-                    animate={{ scaleX: Math.max(0.02, Math.min(1, cand.probPct / 100)) }}
-                    transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                  />
+                  >
+                    <m.div
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        transformOrigin: 'left center',
+                        background: cand.isTop ? 'var(--vermilion-anchor)' : 'var(--ink-muted)',
+                      }}
+                      initial={false}
+                      animate={{ scaleX: Math.max(0.02, Math.min(1, cand.probPct / 100)) }}
+                      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                    />
+                  </div>
+                  <span className="mono" style={{ fontSize: '0.75rem', textAlign: 'right', fontWeight: cand.isTop ? 700 : 500 }}>
+                    {cand.probPct.toFixed(1)}%
+                  </span>
                 </div>
+              ))}
+            </div>
 
-                <span className="mono" style={{ fontSize: '0.75rem', textAlign: 'right', fontWeight: cand.isTop ? 700 : 500 }}>
-                  {cand.probPct.toFixed(1)}%
-                </span>
-
-                <button
-                  type="button"
-                  className="vm-btn vm-btn-sm"
-                  style={{
-                    minHeight: '44px',
-                    minWidth: '58px',
-                    padding: '0.35rem 0.65rem',
-                    fontSize: '0.75rem',
-                  }}
-                  title={`Chọn trực tiếp Giờ ${cand.branchVi}`}
-                  onClick={() => {
-                    sacredAudio.playSealImpact();
-                    onManualLockBranch(cand.branchIndex);
-                  }}
-                >
-                  Chọn
-                </button>
-              </div>
-            );
-          })}
-        </div>
+            <details className="vm-manual-shichen-details">
+              <summary className="vm-manual-shichen-summary">
+                <span>Tôi đã biết giờ sinh — chọn thủ công</span>
+                <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" />
+              </summary>
+              {renderFullPosteriorRows()}
+            </details>
+          </>
+        ) : (
+          renderFullPosteriorRows()
+        )}
       </section>
     </div>
   );

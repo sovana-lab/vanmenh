@@ -43,9 +43,9 @@ const FORBIDDEN_EMOJI_REGEX =
 const FORBIDDEN_PAYWALL_REGEX =
   /mua gói|nâng cấp pro|trả phí để mở|mở khóa vip|gói trả phí|mở khóa tính năng|paywall|subscription/gi;
 
-const REQUIRED_LOCAL_FONTS = ['Chiron Sung HK Variable', 'LXGW WenKai TC', 'Water Brush'];
+const REQUIRED_LOCAL_FONTS = ['Chiron Sung HK Variable', 'LXGW WenKai TC', 'Be Vietnam Pro'];
 const MIN_TARGET_PX = 43.5;
-const MAX_INDEX_BUNDLE_BYTES = 280 * 1024;
+const MAX_INDEX_BUNDLE_BYTES = 280_000;
 
 const FORBIDDEN_CHUNK_PATTERNS = [
   'vanmenh-kb-',
@@ -998,11 +998,13 @@ async function readThemeSnapshot(page, surfaceSelector = 'body') {
   return page.evaluate((sel) => {
     const html = document.documentElement;
     const body = document.body;
-    const surface = document.querySelector(sel) ?? body;
+    const queriedSurface = sel === 'body' ? body : document.querySelector(sel);
+    const surface = queriedSurface ?? body;
     const htmlCs = window.getComputedStyle(html);
     const bodyCs = window.getComputedStyle(body);
     const surfaceCs = window.getComputedStyle(surface);
     return {
+      surfaceFound: Boolean(queriedSurface),
       dataTheme: html.getAttribute('data-theme'),
       dataScrollTheme: html.getAttribute('data-scroll-theme'),
       storageTheme: (() => {
@@ -1736,9 +1738,19 @@ async function auditViewport(browser, targetUrl, targetOrigin, viewportSpec, fai
         axeCount: axe3.length,
       };
 
-      // Poster Modal Audit in current theme
-      const posterBtn = page.locator('header.vm-header button[aria-label="Lưu ảnh"]').first();
-      await posterBtn.click();
+      // Poster Modal Audit in current theme (header button on desktop or mobile utility menu / Step 3 bar)
+      const headerPosterBtn = page.locator('header.vm-header button[aria-label="Lưu ảnh"]').first();
+      if ((await headerPosterBtn.count()) > 0 && (await headerPosterBtn.isVisible())) {
+        await headerPosterBtn.click();
+      } else {
+        const mobileMenuBtn = page.locator('[data-testid="mobile-menu-trigger"]').first();
+        if ((await mobileMenuBtn.count()) > 0 && (await mobileMenuBtn.isVisible())) {
+          await mobileMenuBtn.click();
+          await page.locator('#vm-mobile-menu-popover button:has-text("Lưu ảnh")').first().click();
+        } else {
+          await page.locator('button:has-text("Lưu ảnh"):visible').first().click();
+        }
+      }
       const posterDialog = page.locator('[role="dialog"]').last();
       await posterDialog.waitFor({ state: 'visible', timeout: 5000 });
       await waitForSettledUI(page);

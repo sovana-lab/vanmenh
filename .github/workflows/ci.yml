@@ -32,6 +32,9 @@ jobs:
       - name: Build SDK & Web bundle (< 280 KB chunk budget)
         run: pnpm run build
 
+      - name: Enforce bundle byte ceiling (< 280,000 B) and zero source-map/KB leaks
+        run: node -e "import('./apps/web/tests/e2e/tiers/_helpers.mjs').then((m) => m.assertBuiltBundleSecurity())"
+
       - name: Typecheck all workspaces
         run: pnpm run typecheck
 

@@ -1,15 +1,28 @@
 import {
   Component,
+  useEffect,
   useMemo,
   useRef,
   useState,
   type ErrorInfo,
+  type MutableRefObject,
   type ReactNode,
 } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { BRANCHES_VI } from '../lib/constants';
 import { createFallbackThienThoi, type SacredQualityProfile } from '../lib/qualityGovernor';
+import {
+  getSanctuaryWakeUntilMs,
+  getStageSlotRect,
+  isSanctuarySuspended,
+  publishHero3DMetrics,
+  recordSanctuaryEvent,
+  refreshStageSlotRect,
+  registerSanctuaryInvalidator,
+  updateSanctuaryDiag,
+  wakeSanctuaryLoop,
+} from '../lib/stageAnchor';
 import type { SacredTheme } from '../lib/theme';
 import { SACRED_COLORS } from '../styles/tokens';
 import type { SacredRealm } from '../lib/urlState';
@@ -21,16 +34,22 @@ import type {
 } from '../types/viewModels';
 import { KimSachPalaceOrbit3D } from './KimSachPalaceOrbit3D';
 import { NgocLuAstrolabe3D } from './NgocLuAstrolabe3D';
-import { ROMAN_TWELVE } from './proceduralMaterials';
+import {
+  ROMAN_TWELVE,
+  disposeProceduralTextures,
+  getTextureCacheSize,
+  invalidateTextTexturesOnFontsReady,
+} from './proceduralMaterials';
 import { RealmRelics3D } from './RealmRelics3D';
 import { SacredAtmosphere } from './SacredAtmosphere';
 
+type FrameloopState = 'active' | 'idle' | 'suspended';
+
 /**
  * Procedural 100%-offline Sanctuary Metallic Environment Dome (PMREMGenerator).
- * Solves PBR black-metal syndrome by giving bronze, gold foil, Kim Sách & coins
- * warm oil-lamp specular reflections without fetching any external .hdr file.
+ * Returns the full WebGLRenderTarget so caller disposes both `rt` and `rt.texture`.
  */
-function createSanctuaryEnvironmentTexture(gl: THREE.WebGLRenderer): THREE.Texture | null {
+function createSanctuaryEnvironmentTarget(gl: THREE.WebGLRenderer): THREE.WebGLRenderTarget | null {
   try {
     const pmrem = new THREE.PMREMGenerator(gl);
     pmrem.compileEquirectangularShader();
@@ -73,7 +92,7 @@ function createSanctuaryEnvironmentTexture(gl: THREE.WebGLRenderer): THREE.Textu
     panelGeo.dispose();
     mats.forEach((m) => m.dispose());
     pmrem.dispose();
-    return rt.texture;
+    return rt;
   } catch {
     return null;
   }
@@ -122,11 +141,85 @@ const SANCTUARY_SCENE_THEME = {
   },
 } as const;
 
+interface RealmFramingSpec {
+  radiusW: number;
+  radiusH: number;
+  lookAt: readonly [number, number, number];
+  elevRad: number;
+  fallbackDist: number;
+}
+
+const REALM_FRAMING: Record<SacredRealm, RealmFramingSpec> = {
+  'thien-thoi': {
+    radiusW: 2.85,
+    radiusH: 2.08,
+    lookAt: [0, 0, 0],
+    elevRad: 0.52,
+    fallbackDist: 7.8,
+  },
+  'khao-gio': {
+    radiusW: 3.35,
+    radiusH: 2.15,
+    lookAt: [0, 0.05, 0],
+    elevRad: 0.44,
+    fallbackDist: 8.6,
+  },
+  'tu-vi': {
+    radiusW: 3.55,
+    radiusH: 2.25,
+    lookAt: [0, 0.58, 0],
+    elevRad: 0.38,
+    fallbackDist: 9.2,
+  },
+  'bat-tu': {
+    radiusW: 2.75,
+    radiusH: 1.85,
+    lookAt: [0, 0.05, -0.35],
+    elevRad: 0.16,
+    fallbackDist: 8.2,
+  },
+  'gieo-que': {
+    radiusW: 2.45,
+    radiusH: 1.85,
+    lookAt: [0, 0.22, -0.1],
+    elevRad: 0.36,
+    fallbackDist: 7.2,
+  },
+};
+
+const scratchChildBox = new THREE.Box3();
+const scratchHeroBox = new THREE.Box3();
+const scratchCorner = new THREE.Vector3();
+
+function computeVisibleBox3(root: THREE.Object3D, out: THREE.Box3): THREE.Box3 {
+  out.makeEmpty();
+  const visit = (node: THREE.Object3D) => {
+    if (!node.visible) return;
+    if (node.scale.x < 0.02 && node.scale.y < 0.02 && node.scale.z < 0.02) return;
+    if (node instanceof THREE.Mesh && node.geometry) {
+      if (!node.geometry.boundingBox) {
+        node.geometry.computeBoundingBox();
+      }
+      if (node.geometry.boundingBox) {
+        scratchChildBox.copy(node.geometry.boundingBox).applyMatrix4(node.matrixWorld);
+        out.union(scratchChildBox);
+      }
+    }
+    for (let i = 0; i < node.children.length; i += 1) {
+      visit(node.children[i]!);
+    }
+  };
+  root.updateWorldMatrix(true, true);
+  visit(root);
+  return out;
+}
+
 export interface SacredSanctuaryCanvasProps {
   activeRealm: SacredRealm;
   theme?: SacredTheme;
   isChartUnlocked: boolean;
   isReadingFocused: boolean;
+  isCalibrationOpen?: boolean;
   sealCharge: number;
   pulseTrigger: number;
   coinCastTrigger: number;
@@ -392,27 +485,199 @@ export function Fallback2DSanctuaryPlate({
 }
 
 // ============================================================================
-// Smooth 60fps Sanctuary Camera & Exposure Rig (Zero React setState!)
+// 3-State Demand Frameloop Driver (active 60fps / idle ~20fps / suspended 0fps)
+// ============================================================================
+
+interface SanctuaryLoopDriverProps {
+  activeRealm: SacredRealm;
+  theme: SacredTheme;
+  selectedBranch: number;
+  isChartUnlocked: boolean;
+  isReadingFocused: boolean;
+  isCalibrationOpen: boolean;
+  sealCharge: number;
+  pulseTrigger: number;
+  coinCastTrigger: number;
+  frameloopStateRef: MutableRefObject<FrameloopState>;
+}
+
+function SanctuaryLoopDriver({
+  activeRealm,
+  theme,
+  selectedBranch,
+  isChartUnlocked,
+  isReadingFocused,
+  isCalibrationOpen,
+  sealCharge,
+  pulseTrigger,
+  coinCastTrigger,
+  frameloopStateRef,
+}: SanctuaryLoopDriverProps) {
+  const { invalidate } = useThree();
+  const sealChargeRef = useRef(sealCharge);
+  sealChargeRef.current = sealCharge;
+
+  useEffect(() => {
+    wakeSanctuaryLoop(950);
+    updateSanctuaryDiag({ activeRealm, isCalibrationOpen });
+  }, [
+    activeRealm,
+    theme,
+    selectedBranch,
+    isChartUnlocked,
+    isReadingFocused,
+    isCalibrationOpen,
+    sealCharge,
+    pulseTrigger,
+    coinCastTrigger,
+  ]);
+
+  useEffect(() => {
+    let rafId = 0;
+    let timerId = 0;
+    let scrollRafId = 0;
+    let alive = true;
+
+    const clearScheduled = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      if (timerId) {
+        window.clearTimeout(timerId);
+        timerId = 0;
+      }
+    };
+
+    const setLoopState = (next: FrameloopState) => {
+      if (frameloopStateRef.current !== next) {
+        frameloopStateRef.current = next;
+        updateSanctuaryDiag({ frameloopState: next });
+      }
+    };
+
+    const step = () => {
+      rafId = 0;
+      timerId = 0;
+      if (!alive) return;
+
+      const slot = getStageSlotRect();
+      const hidden = typeof document !== 'undefined' && document.hidden;
+      const offscreen = slot !== null && !slot.inViewport;
+
+      if (isSanctuarySuspended() || hidden || offscreen) {
+        // True 0fps: schedule zero invalidate calls while suspended/offscreen/hidden
+        setLoopState('suspended');
+        return;
+      }
+
+      const isActive =
+        performance.now() < getSanctuaryWakeUntilMs() || sealChargeRef.current > 0;
+      if (isActive) {
+        setLoopState('active');
+        invalidate();
+        rafId = requestAnimationFrame(step);
+      } else {
+        setLoopState('idle');
+        invalidate();
+        timerId = window.setTimeout(step, 50);
+      }
+    };
+
+    const kickstart = () => {
+      if (!alive) return;
+      if (!rafId && !timerId) {
+        rafId = requestAnimationFrame(step);
+      }
+    };
+
+    registerSanctuaryInvalidator(() => {
+      invalidate();
+      kickstart();
+    });
+
+    const handleVisibility = () => {
+      if (document.hidden) {
+        clearScheduled();
+        setLoopState('suspended');
+      } else {
+        refreshStageSlotRect();
+        wakeSanctuaryLoop(600);
+        kickstart();
+      }
+    };
+
+    const handleViewportUpdate = () => {
+      if (scrollRafId) return;
+      scrollRafId = requestAnimationFrame(() => {
+        scrollRafId = 0;
+        if (!alive) return;
+        const prevSlot = getStageSlotRect();
+        const nextSlot = refreshStageSlotRect();
+        if (nextSlot && !nextSlot.inViewport) {
+          clearScheduled();
+          setLoopState('suspended');
+          return;
+        }
+        if (
+          (nextSlot?.inViewport && !prevSlot?.inViewport) ||
+          (nextSlot &&
+            prevSlot &&
+            (Math.abs(nextSlot.left - prevSlot.left) > 1 ||
+              Math.abs(nextSlot.top - prevSlot.top) > 1 ||
+              Math.abs(nextSlot.width - prevSlot.width) > 1 ||
+              Math.abs(nextSlot.height - prevSlot.height) > 1))
+        ) {
+          wakeSanctuaryLoop(500);
+          kickstart();
+        }
+      });
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('resize', handleViewportUpdate, { passive: true });
+    window.addEventListener('scroll', handleViewportUpdate, { passive: true });
+
+    kickstart();
+
+    return () => {
+      alive = false;
+      clearScheduled();
+      if (scrollRafId) cancelAnimationFrame(scrollRafId);
+      registerSanctuaryInvalidator(null);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('resize', handleViewportUpdate);
+      window.removeEventListener('scroll', handleViewportUpdate);
+    };
+  }, [invalidate, frameloopStateRef]);
+
+  return null;
+}
+
+// ============================================================================
+// DOM-Slot Optical Projection Camera Rig & Box3 Screen-Space Telemetry
 // ============================================================================
 
 interface SanctuaryCameraRigProps {
   activeRealm: SacredRealm;
   theme: SacredTheme;
-  isChartUnlocked: boolean;
   isReadingFocused: boolean;
+  isCalibrationOpen: boolean;
   sealCharge: number;
+  frameloopStateRef: MutableRefObject<FrameloopState>;
 }
 
 function SanctuaryCameraRig({
   activeRealm,
   theme,
-  isChartUnlocked,
   isReadingFocused,
+  isCalibrationOpen,
   sealCharge,
+  frameloopStateRef,
 }: SanctuaryCameraRigProps) {
   const desiredCamPos = useMemo(() => new THREE.Vector3(0, 3.1, 6.6), []);
-  const desiredLookAt = useMemo(() => new THREE.Vector3(0, 0.15, 0), []);
-  const currentLookAtRef = useRef(new THREE.Vector3(0, 0.15, 0));
+  const desiredLookAt = useMemo(() => new THREE.Vector3(0, 0, 0), []);
+  const currentLookAtRef = useRef(new THREE.Vector3(0, 0, 0));
   const ambientLightRef = useRef<THREE.AmbientLight>(null);
   const keyLightRef = useRef<THREE.PointLight>(null);
   const fillLightRef = useRef<THREE.PointLight>(null);
@@ -421,87 +686,85 @@ function SanctuaryCameraRig({
   const targetFogColor = useMemo(() => new THREE.Color(), []);
   const targetLightColor = useMemo(() => new THREE.Color(), []);
 
+  const viewOffsetRef = useRef({ active: false, x: 0, y: 0 });
+  const lastTelemetryMsRef = useRef(0);
+  const isCoarsePointer = useMemo(
+    () =>
+      typeof window !== 'undefined' &&
+      (window.matchMedia?.('(pointer: coarse)')?.matches ?? false),
+    [],
+  );
+
   useFrame(({ camera, gl, scene, pointer, size }, delta) => {
+    if (isSanctuarySuspended()) return;
     const dt = Math.min(delta, 0.05);
-    const isDesktop = size.width > 1080;
-    const isStackedLayout = size.width <= 1080;
-    const isCompactMobile = size.width < 640;
     const palette = SANCTUARY_SCENE_THEME[theme];
+    const framing = REALM_FRAMING[activeRealm];
 
-    // Frame camera per active realm (elevates astrolabe cleanly above bottom ceremonial altar)
-    switch (activeRealm) {
-      case 'thien-thoi':
-        if (isCompactMobile) {
-          desiredCamPos.set(0, 5.15, 9.85);
-          desiredLookAt.set(0, -0.42, 0.1);
-        } else {
-          desiredCamPos.set(0, isChartUnlocked ? 4.05 : 3.98, isChartUnlocked ? 7.25 : 6.95);
-          desiredLookAt.set(0, -0.84, 0.14);
-        }
-        break;
-      case 'tu-vi':
-        desiredCamPos.set(0, 3.15, 7.2);
-        desiredLookAt.set(0, 0.28, 0);
-        break;
-      case 'khao-gio':
-        desiredCamPos.set(0, 2.85, 6.45);
-        desiredLookAt.set(0, -0.62, 0.15);
-        break;
-      case 'bat-tu':
-        if (isStackedLayout) {
-          desiredCamPos.set(0, 2.15, 9.6);
-          desiredLookAt.set(0, -1.35, -0.35);
-        } else {
-          // Center Bát Tự 4-stele group inside the open left stage (0, panel.left) across all desktop widths (1081px+)
-          const aspect = size.width / Math.max(1, size.height);
-          const contentLeft = Math.max(0, (size.width - 1400) / 2) + 20;
-          const contentWidth = Math.min(size.width, 1400) - 40;
-          const panelLeft = contentLeft + (contentWidth - 24) * 0.42 + 24;
-          const targetNdcX = isReadingFocused ? panelLeft / Math.max(1, size.width) - 1 : 0;
-          const halfWidthAtTarget = 7.95 * 0.383864 * aspect;
-          const baseShiftX = -targetNdcX * halfWidthAtTarget;
-          desiredCamPos.set(
-            baseShiftX - (isReadingFocused ? 1.75 : 0),
-            1.55,
-            isReadingFocused ? 6.75 : 7.6,
-          );
-          desiredLookAt.set(
-            baseShiftX - (isReadingFocused ? 1.95 : 0),
-            isReadingFocused ? 0.35 : 0.17,
-            -0.35,
-          );
-        }
-        break;
-      case 'gieo-que':
-        if (isStackedLayout) {
-          desiredCamPos.set(0, 3.15, 11.65);
-          desiredLookAt.set(0, -1.7, 0.0);
-        } else {
-          desiredCamPos.set(0, 2.35, 6.15);
-          desiredLookAt.set(0, -0.15, -0.05);
-        }
-        break;
+    const slot = getStageSlotRect();
+    const perspCam = camera instanceof THREE.PerspectiveCamera ? camera : null;
+    const fullW = Math.max(1, size.width);
+    const fullH = Math.max(1, size.height);
+
+    let targetDist = framing.fallbackDist;
+
+    // DOM-Slot Optical Projection via camera.setViewOffset (zero hardcoded CSS pixel hacks)
+    if (perspCam && slot && slot.visible && slot.width > 40 && slot.height > 40) {
+      const halfFovTan = Math.tan(THREE.MathUtils.degToRad(perspCam.fov * 0.5));
+      const aspect = fullW / fullH;
+      const slotFracW = slot.width / fullW;
+      const slotFracH = slot.height / fullH;
+      const fillRatio = 0.86;
+
+      const distForHeight = framing.radiusH / Math.max(0.05, halfFovTan * slotFracH * fillRatio);
+      const distForWidth =
+        framing.radiusW / Math.max(0.05, halfFovTan * aspect * slotFracW * fillRatio);
+      targetDist = THREE.MathUtils.clamp(
+        Math.max(distForHeight, distForWidth) + framing.radiusW * 0.16,
+        4.8,
+        30,
+      );
+
+      const slotCenterX = slot.left + slot.width * 0.5;
+      const slotCenterY = slot.top + slot.height * 0.5;
+      const targetOffX = fullW * 0.5 - slotCenterX;
+      const targetOffY = fullH * 0.5 - slotCenterY;
+
+      const vo = viewOffsetRef.current;
+      if (!vo.active) {
+        vo.x = targetOffX;
+        vo.y = targetOffY;
+        vo.active = true;
+      } else {
+        vo.x = THREE.MathUtils.lerp(vo.x, targetOffX, Math.min(1, dt * 9));
+        vo.y = THREE.MathUtils.lerp(vo.y, targetOffY, Math.min(1, dt * 9));
+        if (Math.abs(vo.x - targetOffX) < 0.4) vo.x = targetOffX;
+        if (Math.abs(vo.y - targetOffY) < 0.4) vo.y = targetOffY;
+      }
+
+      perspCam.setViewOffset(fullW, fullH, vo.x, vo.y, fullW, fullH);
+    } else if (perspCam && viewOffsetRef.current.active) {
+      perspCam.clearViewOffset();
+      viewOffsetRef.current.active = false;
+      viewOffsetRef.current.x = 0;
+      viewOffsetRef.current.y = 0;
     }
 
-    // When reading scroll is focused on desktop, pull camera & shift lookAt right
-    // so the 3D astrolabe, 12 Kim Sách, 4 Stone Steles or 3 Coins sit squarely in the open left viewport!
-    if (isReadingFocused && isDesktop) {
-      desiredCamPos.x += 1.75;
-      desiredCamPos.z += 0.85;
-      desiredLookAt.x += 1.95;
-      desiredLookAt.y -= 0.18;
+    const effectiveDist = Math.max(4.2, targetDist - sealCharge * 0.55);
+    desiredLookAt.set(framing.lookAt[0], framing.lookAt[1], framing.lookAt[2]);
+    desiredCamPos.set(
+      framing.lookAt[0],
+      framing.lookAt[1] + Math.sin(framing.elevRad) * effectiveDist - sealCharge * 0.16,
+      framing.lookAt[2] + Math.cos(framing.elevRad) * effectiveDist,
+    );
+
+    if (!isCoarsePointer) {
+      desiredCamPos.x += pointer.x * 0.18;
+      desiredCamPos.y += pointer.y * 0.12;
     }
 
-    // Subtle zoom-in tension during Seal press-and-hold
-    desiredCamPos.z -= sealCharge * 0.68;
-    desiredCamPos.y -= sealCharge * 0.22;
-
-    // Gentle organic mouse parallax
-    desiredCamPos.x += pointer.x * 0.28;
-    desiredCamPos.y += pointer.y * 0.18;
-
-    camera.position.lerp(desiredCamPos, dt * 3.8);
-    currentLookAtRef.current.lerp(desiredLookAt, dt * 4.5);
+    camera.position.lerp(desiredCamPos, Math.min(1, dt * 4.8));
+    currentLookAtRef.current.lerp(desiredLookAt, Math.min(1, dt * 5.2));
     camera.lookAt(currentLookAtRef.current);
 
     // Smoothly transition sky, fog, exposure & sanctuary lights between Sơn Mài & Hoàng Giấy
@@ -516,7 +779,14 @@ function SanctuaryCameraRig({
     targetFogColor.set(palette.fogHex);
     if (scene.fog instanceof THREE.FogExp2) {
       scene.fog.color.lerp(targetFogColor, lerpRate);
-      scene.fog.density = THREE.MathUtils.lerp(scene.fog.density, palette.fogDensity, lerpRate);
+      // Scale fog density inversely with camera distance so narrow mobile slots stay luminous
+      const camDist = camera.position.distanceTo(currentLookAtRef.current);
+      const distFogScale = Math.min(1, 7.5 / Math.max(7.5, camDist));
+      scene.fog.density = THREE.MathUtils.lerp(
+        scene.fog.density,
+        palette.fogDensity * distFogScale,
+        lerpRate,
+      );
     }
 
     if (ambientLightRef.current) {
@@ -556,18 +826,89 @@ function SanctuaryCameraRig({
       );
     }
 
-    // Keep rich bronze/gold luminescence on the left 3D relic stage while reading
     const targetExposure =
       (isReadingFocused ? palette.exposureDim : palette.exposureBase) +
       sealCharge * palette.exposureCharge;
     gl.toneMappingExposure = THREE.MathUtils.lerp(gl.toneMappingExposure, targetExposure, dt * 4);
+
+    // Deterministic THREE.Box3 screen-space telemetry (~150ms throttle)
+    const now = performance.now();
+    if (now - lastTelemetryMsRef.current >= 150) {
+      lastTelemetryMsRef.current = now;
+      const heroGroup = scene.getObjectByName(`hero-group-${activeRealm}`);
+      let heroBox2D: {
+        left: number;
+        top: number;
+        right: number;
+        bottom: number;
+        width: number;
+        height: number;
+      } | null = null;
+
+      if (heroGroup) {
+        const box = computeVisibleBox3(heroGroup, scratchHeroBox);
+        if (!box.isEmpty()) {
+          camera.updateMatrixWorld();
+          let minX = Infinity;
+          let minY = Infinity;
+          let maxX = -Infinity;
+          let maxY = -Infinity;
+          const xs = [box.min.x, box.max.x];
+          const ys = [box.min.y, box.max.y];
+          const zs = [box.min.z, box.max.z];
+          for (let ix = 0; ix < 2; ix += 1) {
+            for (let iy = 0; iy < 2; iy += 1) {
+              for (let iz = 0; iz < 2; iz += 1) {
+                scratchCorner.set(xs[ix]!, ys[iy]!, zs[iz]!).project(camera);
+                const px = (scratchCorner.x * 0.5 + 0.5) * fullW;
+                const py = (-scratchCorner.y * 0.5 + 0.5) * fullH;
+                if (px < minX) minX = px;
+                if (px > maxX) maxX = px;
+                if (py < minY) minY = py;
+                if (py > maxY) maxY = py;
+              }
+            }
+          }
+          if (Number.isFinite(minX) && Number.isFinite(maxX)) {
+            heroBox2D = {
+              left: Math.round(minX * 10) / 10,
+              top: Math.round(minY * 10) / 10,
+              right: Math.round(maxX * 10) / 10,
+              bottom: Math.round(maxY * 10) / 10,
+              width: Math.round((maxX - minX) * 10) / 10,
+              height: Math.round((maxY - minY) * 10) / 10,
+            };
+          }
+        }
+      }
+
+      const cacheSize = getTextureCacheSize();
+      publishHero3DMetrics({
+        realm: activeRealm,
+        stageRect: slot
+          ? { left: slot.left, top: slot.top, width: slot.width, height: slot.height }
+          : null,
+        heroBox2D,
+        viewport: { width: fullW, height: fullH },
+        frameloopState: frameloopStateRef.current,
+        textureCacheSize: cacheSize,
+        updatedAt: now,
+      });
+      updateSanctuaryDiag({
+        activeRealm,
+        isCalibrationOpen,
+        viewport: { width: fullW, height: fullH, dpr: gl.getPixelRatio() },
+        stageRect: slot,
+        frameloopState: frameloopStateRef.current,
+        textureCacheSize: cacheSize,
+      });
+    }
   });
 
   const initialPalette = SANCTUARY_SCENE_THEME[theme];
 
   return (
     <>
-      {/* Warm Sanctuary Oil-Lamp / Daylight Parchment Lighting & Thiên Tỉnh Rim Light */}
       <ambientLight
         ref={ambientLightRef}
         color={initialPalette.ambientColor}
@@ -578,7 +919,7 @@ function SanctuaryCameraRig({
         position={[3.4, 4.6, 3.8]}
         color={initialPalette.keyColor}
         intensity={isReadingFocused ? initialPalette.keyDim : initialPalette.keyBase}
-        distance={18}
+        distance={26}
         decay={1.45}
       />
       <pointLight
@@ -586,7 +927,7 @@ function SanctuaryCameraRig({
         position={[-3.8, 3.2, 3.2]}
         color={initialPalette.fillColor}
         intensity={isReadingFocused ? initialPalette.fillDim : initialPalette.fillBase}
-        distance={18}
+        distance={26}
         decay={1.45}
       />
       <directionalLight
@@ -608,6 +949,7 @@ export function SacredSanctuaryCanvas({
   theme = 'son-mai',
   isChartUnlocked,
   isReadingFocused,
+  isCalibrationOpen = false,
   sealCharge,
   pulseTrigger,
   coinCastTrigger,
@@ -623,6 +965,32 @@ export function SacredSanctuaryCanvas({
   className,
 }: SacredSanctuaryCanvasProps) {
   const [contextLost, setContextLost] = useState(false);
+  const [contextEpoch, setContextEpoch] = useState(0);
+
+  const frameloopStateRef = useRef<FrameloopState>('active');
+  const envTargetRef = useRef<THREE.WebGLRenderTarget | null>(null);
+  const cleanupWebGLRef = useRef<(() => void) | null>(null);
+  const contextLossCountRef = useRef(0);
+  const contextRestoredCountRef = useRef(0);
+
+  useEffect(() => {
+    invalidateTextTexturesOnFontsReady();
+    return () => {
+      cleanupWebGLRef.current?.();
+      cleanupWebGLRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (quality.tier === 'fallback-2d' || contextLost) {
+      updateSanctuaryDiag({
+        activeRealm,
+        isCalibrationOpen,
+        qualityTier: quality.tier,
+        frameloopState: 'suspended',
+      });
+    }
+  }, [activeRealm, isCalibrationOpen, quality.tier, contextLost]);
 
   const effectiveShichenBranch = useMemo(() => {
     if (typeof shichenBranch === 'number' && Number.isFinite(shichenBranch)) {
@@ -671,6 +1039,7 @@ export function SacredSanctuaryCanvas({
     >
       <SanctuaryWebGLErrorBoundary fallback={fallbackPlate}>
         <Canvas
+          frameloop="demand"
           dpr={quality.dpr}
           gl={{
             antialias: quality.tier === 'ultra',
@@ -678,74 +1047,151 @@ export function SacredSanctuaryCanvas({
             powerPreference: 'high-performance',
             stencil: false,
           }}
-          camera={{ fov: 42, near: 0.1, far: 48, position: [0, 3.1, 6.6] }}
+          camera={{ fov: 42, near: 0.1, far: 64, position: [0, 3.1, 6.6] }}
           onCreated={({ gl, scene }) => {
+            cleanupWebGLRef.current?.();
+
+            const disposeEnvTarget = () => {
+              const rt = envTargetRef.current;
+              if (rt) {
+                rt.texture.dispose();
+                rt.dispose();
+                envTargetRef.current = null;
+              }
+              scene.environment = null;
+            };
+
+            const mountEnvTarget = () => {
+              disposeEnvTarget();
+              const rt = createSanctuaryEnvironmentTarget(gl);
+              if (rt) {
+                envTargetRef.current = rt;
+                scene.environment = rt.texture;
+              }
+            };
+
             gl.toneMapping = THREE.ACESFilmicToneMapping;
             gl.toneMappingExposure = 1.18;
             scene.background = new THREE.Color(scenePalette.bgHex);
             scene.fog = new THREE.FogExp2(scenePalette.fogHex, scenePalette.fogDensity);
-            const envTex = createSanctuaryEnvironmentTexture(gl);
-            if (envTex) {
-              scene.environment = envTex;
-            }
+            mountEnvTarget();
 
             const dom = gl.domElement;
-            const handleLost = (ev: Event) => {
+            let fallbackTimerId = 0;
+
+            const handleContextLost = (ev: Event) => {
               ev.preventDefault();
-              setContextLost(true);
+              contextLossCountRef.current += 1;
+              updateSanctuaryDiag({ contextLossCount: contextLossCountRef.current });
+              recordSanctuaryEvent('webglcontextlost', `loss #${contextLossCountRef.current}`);
+              disposeProceduralTextures();
+              disposeEnvTarget();
+              if (fallbackTimerId) window.clearTimeout(fallbackTimerId);
+              fallbackTimerId = window.setTimeout(() => {
+                fallbackTimerId = 0;
+                setContextLost(true);
+              }, 3000);
             };
-            dom.addEventListener('webglcontextlost', handleLost, { once: true });
+
+            const handleContextRestored = () => {
+              if (fallbackTimerId) {
+                window.clearTimeout(fallbackTimerId);
+                fallbackTimerId = 0;
+              }
+              contextRestoredCountRef.current += 1;
+              updateSanctuaryDiag({ contextRestoredCount: contextRestoredCountRef.current });
+              recordSanctuaryEvent(
+                'webglcontextrestored',
+                `restored #${contextRestoredCountRef.current}`,
+              );
+              setContextLost(false);
+              mountEnvTarget();
+              setContextEpoch((v) => v + 1);
+              wakeSanctuaryLoop(1200);
+            };
+
+            // Persistent listeners (no { once: true }) so repeated context loss/restore cycles recover cleanly
+            dom.addEventListener('webglcontextlost', handleContextLost);
+            dom.addEventListener('webglcontextrestored', handleContextRestored);
+
+            cleanupWebGLRef.current = () => {
+              if (fallbackTimerId) {
+                window.clearTimeout(fallbackTimerId);
+                fallbackTimerId = 0;
+              }
+              dom.removeEventListener('webglcontextlost', handleContextLost);
+              dom.removeEventListener('webglcontextrestored', handleContextRestored);
+              disposeEnvTarget();
+            };
+
+            wakeSanctuaryLoop(1000);
           }}
         >
+          <SanctuaryLoopDriver
+            activeRealm={activeRealm}
+            theme={theme}
+            selectedBranch={selectedBranch}
+            isChartUnlocked={isChartUnlocked}
+            isReadingFocused={isReadingFocused}
+            isCalibrationOpen={isCalibrationOpen}
+            sealCharge={sealCharge}
+            pulseTrigger={pulseTrigger}
+            coinCastTrigger={coinCastTrigger}
+            frameloopStateRef={frameloopStateRef}
+          />
+
           <SanctuaryCameraRig
             activeRealm={activeRealm}
             theme={theme}
-            isChartUnlocked={isChartUnlocked}
             isReadingFocused={isReadingFocused}
+            isCalibrationOpen={isCalibrationOpen}
             sealCharge={sealCharge}
+            frameloopStateRef={frameloopStateRef}
           />
 
-          <SacredAtmosphere
-            quality={quality}
-            sealCharge={sealCharge}
-            pulseTrigger={pulseTrigger}
-            isReadingFocused={isReadingFocused}
-            theme={theme}
-          />
+          <group key={contextEpoch}>
+            <SacredAtmosphere
+              quality={quality}
+              sealCharge={sealCharge}
+              pulseTrigger={pulseTrigger}
+              isReadingFocused={isReadingFocused}
+              theme={theme}
+            />
 
-          <NgocLuAstrolabe3D
-            activeRealm={activeRealm}
-            isChartUnlocked={isChartUnlocked}
-            sealCharge={sealCharge}
-            selectedBranch={selectedBranch}
-            shichenBranch={effectiveShichenBranch}
-            maskBranches={maskBranches}
-            onSelectBranch={onSelectBranch}
-            onActivateCalibration={onActivateCalibration}
-          />
-
-          {sheet && (
-            <KimSachPalaceOrbit3D
+            <NgocLuAstrolabe3D
               activeRealm={activeRealm}
               isChartUnlocked={isChartUnlocked}
+              sealCharge={sealCharge}
               selectedBranch={selectedBranch}
+              shichenBranch={effectiveShichenBranch}
+              maskBranches={maskBranches}
               onSelectBranch={onSelectBranch}
-              sheet={sheet}
-              enableOrbitPlaques3D={quality.enableOrbitPlaques3D}
+              onActivateCalibration={onActivateCalibration}
             />
-          )}
 
-          {bazi && liuyao && (
-            <RealmRelics3D
-              activeRealm={activeRealm}
-              coinCastTrigger={coinCastTrigger}
-              selectedBranch={selectedBranch}
-              onSelectBranch={onSelectBranch}
-              bazi={bazi}
-              liuyao={liuyao}
-              rectification={rectification}
-            />
-          )}
+            {sheet && (
+              <KimSachPalaceOrbit3D
+                activeRealm={activeRealm}
+                isChartUnlocked={isChartUnlocked}
+                selectedBranch={selectedBranch}
+                onSelectBranch={onSelectBranch}
+                sheet={sheet}
+                enableOrbitPlaques3D={quality.enableOrbitPlaques3D}
+              />
+            )}
+
+            {bazi && liuyao && (
+              <RealmRelics3D
+                activeRealm={activeRealm}
+                coinCastTrigger={coinCastTrigger}
+                selectedBranch={selectedBranch}
+                onSelectBranch={onSelectBranch}
+                bazi={bazi}
+                liuyao={liuyao}
+                rectification={rectification}
+              />
+            )}
+          </group>
         </Canvas>
       </SanctuaryWebGLErrorBoundary>
     </div>

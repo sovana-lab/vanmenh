@@ -1,16 +1,27 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   BookOpenCheck,
   Bookmark,
   Check,
+  ChevronDown,
+  ChevronUp,
   Coins,
   Columns3,
   Compass,
   Grid2X2,
   Heart,
   Link2,
+  Menu,
   Moon,
   Printer,
   Sun,
@@ -52,6 +63,14 @@ import {
   type LiveThienThoiSnapshot,
 } from './lib/qualityGovernor';
 import { sacredAudio } from './lib/sacredAudio';
+import {
+  refreshStageSlotRect,
+  setMobileStageCollapsed,
+  setSanctuarySuspendReason,
+  setStageSlotElement,
+  updateSanctuaryDiag,
+  wakeSanctuaryLoop,
+} from './lib/stageAnchor';
 import { buildPlainTextDossier } from './lib/textDossier';
 import {
   applySacredThemeToDocument,
@@ -143,6 +162,7 @@ function AppShell() {
   const [showScholarlyXRay, setShowScholarlyXRay] = useState(false);
   const [xRayOpen, setXRayOpen] = useState(false);
   const [sharePopoverOpen, setSharePopoverOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [maskShareName, setMaskShareName] = useState(() => initialFromUrl?.maskName ?? false);
   const [customCoinLines, setCustomCoinLines] = useState<LiuyaoLineValue[] | null>(null);
   const [savedProfiles, setSavedProfiles] = useState<BirthProfileState[]>(() => loadSavedProfiles());
@@ -156,6 +176,14 @@ function AppShell() {
   const [copiedUrlToast, setCopiedUrlToast] = useState(false);
   const [inquiryNowMs, setInquiryNowMs] = useState<number>(() => Date.now());
   const [retrySeed, setRetrySeed] = useState(0);
+  const [realmNotice, setRealmNotice] = useState<string | null>(null);
+  const [realm5DetailTrigger, setRealm5DetailTrigger] = useState(0);
+  const [mobileStageCollapsed, setMobileStageCollapsedState] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 1023px)').matches
+      : false,
+  );
 
   // 3D Sanctuary sensory state
   const [sealCharge, setSealCharge] = useState(0);
@@ -163,6 +191,142 @@ function AppShell() {
   const [coinCastTrigger, setCoinCastTrigger] = useState(0);
   const [audioPlaying, setAudioPlaying] = useState(() => sacredAudio.isPlaying());
   const [theme, setTheme] = useState<SacredTheme>(() => readStoredTheme());
+
+  const headerRef = useRef<HTMLElement | null>(null);
+  const stageSlotNodeRef = useRef<HTMLElement | null>(null);
+  const stageSlotRoRef = useRef<ResizeObserver | null>(null);
+
+  // Responsive mobile/tablet media query watcher (< 1024px)
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(max-width: 1023px)');
+    const sync = () => setIsMobileViewport(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, []);
+
+  // Measure header.vm-header dynamically via ResizeObserver -> --vm-header-h
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    const el = headerRef.current;
+    if (!el) return;
+    const writeHeight = () => {
+      const h = Math.round(el.getBoundingClientRect().height);
+      if (h > 0) {
+        document.documentElement.style.setProperty('--vm-header-h', `${h}px`);
+      }
+    };
+    writeHeight();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(writeHeight) : null;
+    ro?.observe(el);
+    window.addEventListener('resize', writeHeight, { passive: true });
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', writeHeight);
+    };
+  }, []);
+
+  // Stage slot DOM bridge -> stageAnchor.ts (ResizeObserver attached directly in ref so AnimatePresence mode="wait" mounts always bind)
+  const syncStageSlotMetrics = useCallback(() => {
+    const el = stageSlotNodeRef.current;
+    if (!el) {
+      setSanctuarySuspendReason('slot-offscreen', false);
+      return;
+    }
+    const rect = refreshStageSlotRect();
+    setSanctuarySuspendReason('slot-offscreen', !rect?.inViewport);
+  }, []);
+
+  const stageSlotRef = useCallback(
+    (el: HTMLElement | null) => {
+      stageSlotRoRef.current?.disconnect();
+      stageSlotRoRef.current = null;
+      stageSlotNodeRef.current = el;
+      setStageSlotElement(el);
+      if (!el) {
+        setSanctuarySuspendReason('slot-offscreen', false);
+        return;
+      }
+      const rect = refreshStageSlotRect();
+      setSanctuarySuspendReason('slot-offscreen', !rect?.inViewport);
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => {
+          const next = refreshStageSlotRect();
+          setSanctuarySuspendReason('slot-offscreen', !next?.inViewport);
+        });
+        ro.observe(el);
+        stageSlotRoRef.current = ro;
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let rafId: number | null = null;
+    const scheduleSync = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        syncStageSlotMetrics();
+      });
+    };
+
+    syncStageSlotMetrics();
+    window.addEventListener('scroll', scheduleSync, { passive: true });
+    window.addEventListener('resize', scheduleSync, { passive: true });
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', scheduleSync);
+      window.removeEventListener('resize', scheduleSync);
+    };
+  }, [activeRealm, isCalibrationOpen, isMobileViewport, mobileStageCollapsed, syncStageSlotMetrics]);
+
+  useEffect(() => {
+    return () => {
+      stageSlotRoRef.current?.disconnect();
+      stageSlotRoRef.current = null;
+      setStageSlotElement(null);
+    };
+  }, []);
+
+  // Suspend WebGL at 0fps whenever any modal or drawer overlays the stage
+  useEffect(() => {
+    const modalOpen =
+      isSavedModalOpen ||
+      isHopBanModalOpen ||
+      isPosterModalOpen ||
+      isDonateModalOpen ||
+      xRayOpen;
+    setSanctuarySuspendReason('modal', modalOpen);
+  }, [isSavedModalOpen, isHopBanModalOpen, isPosterModalOpen, isDonateModalOpen, xRayOpen]);
+
+  // Suspend WebGL at 0fps on Mobile Realm II (0px 3D window for keyboard safety)
+  useEffect(() => {
+    setSanctuarySuspendReason(
+      'mobile-realm2',
+      isMobileViewport && activeRealm === 'thien-thoi' && isCalibrationOpen,
+    );
+  }, [isMobileViewport, activeRealm, isCalibrationOpen]);
+
+  // Mobile Realm IV 1-tap collapsible 3D band -> suspends WebGL cleanly at 0fps
+  useEffect(() => {
+    setMobileStageCollapsed(isMobileViewport && activeRealm === 'tu-vi' && mobileStageCollapsed);
+  }, [isMobileViewport, activeRealm, mobileStageCollapsed]);
+
+  // Keep __vmDiag layoutMode & wake loop synced across realm/theme changes
+  useEffect(() => {
+    const layoutMode = isMobileViewport
+      ? activeRealm === 'thien-thoi' && isCalibrationOpen
+        ? 'mobile-workspace'
+        : 'mobile-stage'
+      : activeRealm === 'thien-thoi' && !isCalibrationOpen
+        ? 'desktop-threshold'
+        : 'desktop-split';
+    updateSanctuaryDiag({ activeRealm, isCalibrationOpen, layoutMode });
+    wakeSanctuaryLoop(900);
+  }, [activeRealm, isCalibrationOpen, isMobileViewport, theme]);
 
   useEffect(() => {
     setAudioPlaying(sacredAudio.isPlaying());
@@ -192,7 +356,6 @@ function AppShell() {
   const rectSeqRef = useRef(0);
   const bundleAbortRef = useRef<AbortController | null>(null);
   const bundleSeqRef = useRef(0);
-  // ponytail: track which birth profile key the active bundle matches so Realm IV never flashes a stale chart or resets selectedBranch mid-interaction
   const loadedBundleKeyRef = useRef<string | null>(null);
   const prevMenhBranchRef = useRef<number | null>(null);
   const dockSwipeStartXRef = useRef<number | null>(null);
@@ -229,6 +392,12 @@ function AppShell() {
   const currentYear = new Date().getFullYear();
   const userAge = Math.max(1, currentYear - profile.year);
   const hasBirthProfile = profile.hasBirthDate !== false;
+
+  useEffect(() => {
+    if (hasBirthProfile && realmNotice) {
+      setRealmNotice(null);
+    }
+  }, [hasBirthProfile, realmNotice]);
 
   const seedKey = [
     profile.year,
@@ -449,21 +618,23 @@ function AppShell() {
           !window.location.hash.includes('realm=thien-thoi'),
       );
       setPulseTrigger((c) => c + 1);
+      wakeSanctuaryLoop(900);
     }
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
   useEffect(() => {
-    if (!sharePopoverOpen) return;
+    if (!sharePopoverOpen && !mobileMenuOpen) return;
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         setSharePopoverOpen(false);
+        setMobileMenuOpen(false);
       }
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [sharePopoverOpen]);
+  }, [sharePopoverOpen, mobileMenuOpen]);
 
   useEffect(() => {
     if (
@@ -493,9 +664,11 @@ function AppShell() {
       }
       if (e.key === 'ArrowRight') {
         sacredAudio.playSwipeWhoosh(1);
+        wakeSanctuaryLoop(850);
         setSelectedBranch((prev) => (((prev + 1) % 12) + 12) % 12);
       } else if (e.key === 'ArrowLeft') {
         sacredAudio.playSwipeWhoosh(-1);
+        wakeSanctuaryLoop(850);
         setSelectedBranch((prev) => (((prev - 1) % 12) + 12) % 12);
       }
     }
@@ -513,7 +686,10 @@ function AppShell() {
       setStep(nextStep);
     }
     setIsCalibrationOpen(openTray);
+    setMobileMenuOpen(false);
+    setSharePopoverOpen(false);
     setPulseTrigger((c) => c + 1);
+    wakeSanctuaryLoop(900);
   }
 
   function handleCastThreeCoins() {
@@ -535,6 +711,7 @@ function AppShell() {
     setInquiryNowMs(Date.now());
     setCoinCastTrigger((c) => c + 1);
     setPulseTrigger((c) => c + 1);
+    wakeSanctuaryLoop(1800);
   }
 
   function handleCopyShareUrl(overrideMask?: boolean) {
@@ -569,6 +746,7 @@ function AppShell() {
     const normalized = ((Math.trunc(branchIdx) % 12) + 12) % 12;
     sacredAudio.playBronzeDetent();
     sacredAudio.playBellHarmonic(normalized, 0.045);
+    wakeSanctuaryLoop(850);
     setSelectedBranch(normalized);
   }
 
@@ -628,6 +806,7 @@ function AppShell() {
         <Suspense fallback={null}>
           <SacredSanctuaryCanvas
             activeRealm={activeRealm}
+            isCalibrationOpen={isCalibrationOpen}
             theme={theme}
             isChartUnlocked={isChartUnlocked}
             isReadingFocused={isReadingFocused}
@@ -658,7 +837,7 @@ function AppShell() {
 
       {/* Foreground Spatial HUD & Sacred Scroll Layer */}
       <div className="vm-ui-layer">
-        <header className="vm-header">
+        <header className="vm-header" ref={headerRef}>
           <div className="vm-header-inner">
             <a
               href="#top"
@@ -667,6 +846,7 @@ function AppShell() {
               onClick={(e) => {
                 e.preventDefault();
                 sacredAudio.playWoodblockTap();
+                setRealmNotice(null);
                 navigateToRealm('thien-thoi', 1, false);
               }}
             >
@@ -676,12 +856,12 @@ function AppShell() {
                 className="vm-brand-mark"
               />
               <div>
-                <h1 className="vm-brand-title">
+                <span className="vm-brand-title">
                   <span>Vận Mệnh</span>
                   <span className="vm-han-seal" aria-hidden="true" lang="zh-Hant">
                     命
                   </span>
-                </h1>
+                </span>
                 <div className="vm-brand-sub">
                   <span>Tĩnh Thất Quan Tượng</span>
                 </div>
@@ -701,24 +881,34 @@ function AppShell() {
                     onClick={() => {
                       sacredAudio.playWoodblockTap();
                       if (item.id === 'thien-thoi') {
+                        setRealmNotice(null);
                         navigateToRealm('thien-thoi', 1, false);
                         return;
                       }
                       if (item.id === 'ngay-sinh') {
+                        setRealmNotice(null);
                         navigateToRealm('thien-thoi', 1, true);
                         return;
                       }
                       if (item.id === 'gieo-que') {
-                        navigateToRealm(hasBirthProfile ? 'bat-tu' : 'gieo-que', step, false);
+                        setRealmNotice(null);
+                        // Always open Gieo Quẻ Chu Dịch first (never silently trap user in Bát Tự)
+                        navigateToRealm('gieo-que', step, false);
                         return;
                       }
                       if (!hasBirthProfile) {
+                        setRealmNotice(
+                          item.id === 'khao-gio'
+                            ? 'Nhập ngày sinh trước để mở Khảo giờ sinh thần.'
+                            : 'Nhập ngày sinh trước để mở Luận giải lá số.',
+                        );
                         navigateToRealm('thien-thoi', 1, true);
                         window.setTimeout(() => {
                           document.getElementById('vm-day')?.focus();
                         }, 60);
                         return;
                       }
+                      setRealmNotice(null);
                       if (item.id === 'khao-gio') {
                         navigateToRealm('khao-gio', 2, false);
                         return;
@@ -746,7 +936,7 @@ function AppShell() {
               })}
             </nav>
 
-            {/* Header Utility Bar: Theme + Audio Chime + Tàng Thư Các + Share + Poster */}
+            {/* Symmetrical Header Utilities (<= 3 icons on Mobile Row 1, single row on Desktop) */}
             <div className="vm-header-actions">
               <button
                 type="button"
@@ -808,7 +998,7 @@ function AppShell() {
               <button
                 type="button"
                 data-testid="hopban-trigger"
-                className="vm-btn vm-btn-sm"
+                className="vm-btn vm-btn-sm vm-header-desktop-only"
                 aria-label="Hợp bàn 2 lá số"
                 onClick={() => {
                   sacredAudio.playWoodblockTap();
@@ -822,7 +1012,8 @@ function AppShell() {
 
               <button
                 type="button"
-                className="vm-btn vm-btn-sm"
+                data-testid="saved-profiles-trigger"
+                className="vm-btn vm-btn-sm vm-header-desktop-only"
                 aria-label={`Đã lưu (${savedProfiles.length})`}
                 onClick={() => {
                   sacredAudio.playWoodblockTap();
@@ -837,12 +1028,13 @@ function AppShell() {
                 <>
                   <button
                     type="button"
-                    className="vm-btn vm-btn-sm"
+                    className="vm-btn vm-btn-sm vm-header-desktop-only vm-header-xl-only"
                     aria-label={copiedUrlToast ? 'Đã chép!' : 'Chia sẻ'}
                     aria-expanded={sharePopoverOpen}
                     aria-controls="vm-share-popover"
                     onClick={() => {
                       sacredAudio.playWoodblockTap();
+                      setMobileMenuOpen(false);
                       setSharePopoverOpen((open) => !open);
                     }}
                   >
@@ -858,11 +1050,12 @@ function AppShell() {
 
                   <button
                     type="button"
-                    className="vm-btn vm-btn-sm vm-btn-ink"
+                    className="vm-btn vm-btn-sm vm-btn-ink vm-header-desktop-only vm-header-xl-only"
                     aria-label="Lưu ảnh"
                     onClick={() => {
                       sacredAudio.playWoodblockTap();
                       setSharePopoverOpen(false);
+                      setMobileMenuOpen(false);
                       setIsPosterModalOpen(true);
                     }}
                   >
@@ -871,39 +1064,146 @@ function AppShell() {
                   </button>
                 </>
               )}
+
+              <button
+                type="button"
+                data-testid="mobile-menu-trigger"
+                className={`vm-btn vm-btn-sm vm-header-menu-trigger ${
+                  hasBirthProfile && bundle ? 'has-chart-actions' : ''
+                } ${mobileMenuOpen ? 'vm-btn-ink' : ''}`}
+                aria-label="Mở tiện ích hồ sơ và chia sẻ"
+                aria-expanded={mobileMenuOpen}
+                aria-controls="vm-mobile-menu-popover"
+                onClick={() => {
+                  sacredAudio.playWoodblockTap();
+                  setSharePopoverOpen(false);
+                  setMobileMenuOpen((open) => !open);
+                }}
+              >
+                {mobileMenuOpen ? (
+                  <X size={16} strokeWidth={1.6} aria-hidden="true" />
+                ) : (
+                  <Menu size={16} strokeWidth={1.6} aria-hidden="true" />
+                )}
+              </button>
             </div>
           </div>
         </header>
+
+        {/* Mobile & Compact-Desktop Utility Popover (Đã lưu, Hợp bàn, Chia sẻ, Lưu ảnh) */}
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <m.div
+              id="vm-mobile-menu-popover"
+              className="vm-header-popover vm-interactive-panel"
+              role="dialog"
+              aria-label="Tiện ích hồ sơ và chia sẻ"
+              initial={shouldReduceMotion ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={shouldReduceMotion ? undefined : { opacity: 0 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.14, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.5rem',
+                  paddingBottom: '0.45rem',
+                  borderBottom: '1px solid var(--border-fine)',
+                }}
+              >
+                <strong style={{ fontSize: '0.9375rem', color: 'var(--ink-deep)' }}>
+                  Tiện ích hồ sơ
+                </strong>
+                <button
+                  type="button"
+                  className="vm-btn vm-btn-sm"
+                  style={{ minWidth: '44px', minHeight: '44px', padding: '0 0.5rem' }}
+                  aria-label="Đóng menu tiện ích"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <X size={16} strokeWidth={1.5} aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="vm-header-popover-list">
+                <button
+                  type="button"
+                  className="vm-btn vm-btn-sm"
+                  onClick={() => {
+                    sacredAudio.playWoodblockTap();
+                    setMobileMenuOpen(false);
+                    setIsSavedModalOpen(true);
+                  }}
+                >
+                  <Bookmark size={15} strokeWidth={1.5} aria-hidden="true" />
+                  <span>Đã lưu ({savedProfiles.length})</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="vm-btn vm-btn-sm"
+                  onClick={() => {
+                    sacredAudio.playWoodblockTap();
+                    setMobileMenuOpen(false);
+                    setHopBanPartnerProfile(null);
+                    setIsHopBanModalOpen(true);
+                  }}
+                >
+                  <Users size={15} strokeWidth={1.5} aria-hidden="true" />
+                  <span>Hợp bàn 2 lá số</span>
+                </button>
+
+                {hasBirthProfile && bundle && (
+                  <>
+                    <button
+                      type="button"
+                      className="vm-btn vm-btn-sm"
+                      onClick={() => {
+                        sacredAudio.playWoodblockTap();
+                        setMobileMenuOpen(false);
+                        setSharePopoverOpen(true);
+                      }}
+                    >
+                      <Link2 size={15} strokeWidth={1.5} aria-hidden="true" />
+                      <span>Chia sẻ link</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="vm-btn vm-btn-sm vm-btn-ink"
+                      aria-label="Lưu ảnh"
+                      onClick={() => {
+                        sacredAudio.playWoodblockTap();
+                        setMobileMenuOpen(false);
+                        setIsPosterModalOpen(true);
+                      }}
+                    >
+                      <Printer size={15} strokeWidth={1.5} aria-hidden="true" />
+                      <span>Lưu ảnh lá số</span>
+                    </button>
+                  </>
+                )}
+              </div>
+            </m.div>
+          )}
+        </AnimatePresence>
 
         {/* Clean Hairline Privacy Share Popover */}
         <AnimatePresence>
           {sharePopoverOpen && (
             <m.div
               id="vm-share-popover"
-              className="vm-interactive-panel"
+              className="vm-header-popover vm-interactive-panel"
               role="dialog"
               aria-label="Tùy chọn chia sẻ liên kết riêng tư"
-              initial={shouldReduceMotion ? false : { opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6 }}
+              initial={shouldReduceMotion ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={shouldReduceMotion ? undefined : { opacity: 0 }}
               transition={{
                 duration: shouldReduceMotion ? 0 : 0.16,
                 ease: [0.22, 1, 0.36, 1],
-              }}
-              style={{
-                position: 'fixed',
-                top: '5rem',
-                right: '1rem',
-                width: 'min(340px, calc(100vw - 2rem))',
-                zIndex: 70,
-                background: 'var(--bg-elevated)',
-                border: '1px solid var(--border-strong)',
-                borderRadius: 'var(--radius-md)',
-                boxShadow: 'var(--shadow-popover)',
-                padding: '1rem',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.75rem',
               }}
             >
               <div
@@ -986,23 +1286,28 @@ function AppShell() {
 
         <main className="vm-main" id="top">
           <AnimatePresence mode="wait">
+            {/* Opacity-only realm transition — ZERO transform so position: sticky on .vm-3d-viewport-anchor works cleanly */}
             <m.div
               key={`${activeRealm}-${isCalibrationOpen ? 'tray' : 'sanctuary'}`}
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6 }}
+              initial={shouldReduceMotion ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={shouldReduceMotion ? undefined : { opacity: 0 }}
               transition={{
-                duration: shouldReduceMotion ? 0 : 0.22,
+                duration: shouldReduceMotion ? 0 : 0.2,
                 ease: [0.22, 1, 0.36, 1],
               }}
             >
-              {/* REALM I: Sảnh Thiên Thời 3D (Zero-Form Entry) */}
+              {/* REALM I: Sảnh Thiên Thời 3D (Single Sacred Vertical Axis) */}
               {activeRealm === 'thien-thoi' && !isCalibrationOpen && (
                 <ThienThoiThresholdOverlay
                   thienThoi={liveThienThoi}
                   hasActiveProfile={hasBirthProfile}
                   activeProfileName={profile.fullName}
-                  onOpenCalibration={() => setIsCalibrationOpen(true)}
+                  stageSlotRef={stageSlotRef}
+                  onOpenCalibration={() => {
+                    setRealmNotice(null);
+                    setIsCalibrationOpen(true);
+                  }}
                   onResumeReading={() => navigateToRealm('tu-vi', 3, false)}
                   onOpenQuickDivination={() => {
                     navigateToRealm('gieo-que', step, false);
@@ -1016,7 +1321,7 @@ function AppShell() {
                 />
               )}
 
-              {/* REALM II: Frosted Lacquer Calibration Tray over Live 3D Hỗn Thiên Rings */}
+              {/* REALM II: Calibration Form Tray (0px 3D reservation on mobile for soft-keyboard safety) */}
               {activeRealm === 'thien-thoi' && isCalibrationOpen && (
                 <Step1Calibration
                   profile={profile}
@@ -1030,15 +1335,21 @@ function AppShell() {
                   }
                   showScholarlyXRay={showScholarlyXRay}
                   showChartPreview={showChartPreviewInStep1}
+                  inlineNotice={realmNotice}
                   onToggleChartPreview={() => setShowChartPreviewInStep1((v) => !v)}
-                  onCloseTray={() => setIsCalibrationOpen(false)}
+                  onCloseTray={() => {
+                    setRealmNotice(null);
+                    setIsCalibrationOpen(false);
+                  }}
                   onSealChargeChange={setSealCharge}
                   onUpdateProfile={updateProfile}
                   onSelectPreset={(presetProfile) => {
+                    setRealmNotice(null);
                     setProfile({ ...presetProfile, hasBirthDate: true, hasBirthTime: true });
                     setCustomCoinLines(null);
                   }}
                   onResetBlank={() => {
+                    setRealmNotice(null);
                     setProfile(createBlankBirthProfile());
                     setCustomCoinLines(null);
                     setShowChartPreviewInStep1(false);
@@ -1053,10 +1364,12 @@ function AppShell() {
                     }
                   }}
                   onProceedStep2={() => {
+                    setRealmNotice(null);
                     setSealCharge(0);
                     navigateToRealm('khao-gio', 2, false);
                   }}
                   onSkipToStep3={() => {
+                    setRealmNotice(null);
                     setSealCharge(0);
                     if (profile.hourCertaintyMode === 'EXACT_TIME') {
                       updateProfile({ hospitalVerifiedHour: true });
@@ -1066,61 +1379,75 @@ function AppShell() {
                 />
               )}
 
-              {/* REALM III: 12 Đèn Dầu Sinh Thần 3D & Blind Birth-Hour Rectification */}
+              {/* REALM III: Unified 40/60 Split — 12 Đèn Dầu Sinh Thần 3D & Blind Birth-Hour Rectification */}
               {activeRealm === 'khao-gio' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-                  <div
-                    style={{
-                      minHeight: '195px',
-                      display: 'flex',
-                      alignItems: 'flex-end',
-                      justifyContent: 'center',
-                      pointerEvents: 'none',
-                    }}
+                <div className="vm-tuvi-spatial-split">
+                  <aside
+                    className="vm-3d-viewport-anchor"
+                    aria-label="Khung tương tác 12 Đèn Dầu Sinh Thần 3D"
                   >
-                    <span className="vm-badge vm-badge-gold">
-                      12 Đèn Dầu Sinh Thần 3D · Độ sáng ngọn bấc hội tụ theo từng mốc cuộc đời
-                    </span>
-                  </div>
-                  {freshRectVm ? (
-                    <Step2Rectification
-                      rectification={freshRectVm}
-                      userAge={userAge}
-                      birthInputBranch={bundle?.temporal.trueSolarTime.shichenBranch ?? 0}
-                      hourCertaintyMode={profile.hourCertaintyMode}
-                      showScholarlyXRay={showScholarlyXRay}
-                      onAnswerQuestion={(qId, optId) => {
-                        if (rectLoading) return;
-                        updateProfile({ hospitalVerifiedHour: false, lockedShichenBranch: null });
-                        setPulseTrigger((c) => c + 1);
-                        setRectAnswers((prev) => [...prev, { questionId: qId, optionId: optId }]);
-                      }}
-                      onConfirmHospitalHour={() => {
-                        if (profile.hourCertaintyMode === 'EXACT_TIME') {
-                          sacredAudio.playSealImpact();
-                          updateProfile({ hospitalVerifiedHour: true, lockedShichenBranch: null });
-                          setPulseTrigger((c) => c + 1);
-                        }
-                      }}
-                      onManualLockBranch={(branchIdx) => {
-                        updateProfile({ hospitalVerifiedHour: false, lockedShichenBranch: branchIdx });
-                        setPulseTrigger((c) => c + 1);
-                      }}
-                      onResetRectification={() => {
-                        updateProfile({ hospitalVerifiedHour: false, lockedShichenBranch: null });
-                        setRectAnswers([]);
-                      }}
-                      onProceedStep3={() => navigateToRealm('tu-vi', 3, false)}
-                    />
-                  ) : (
-                    <div className="vm-card">
-                      Đang chuẩn bị 12 Đèn Dầu Sinh Thần &amp; câu hỏi khảo giờ sinh...
+                    <div ref={stageSlotRef} className="vm-stage-slot" aria-hidden="true" />
+
+                    <div className="vm-card vm-dock-card">
+                      <div className="vm-dock-header-row">
+                        <span className="vm-badge vm-badge-gold">12 Đèn Dầu Sinh Thần 3D</span>
+                        {freshRectVm && (
+                          <span className="mono" style={{ fontSize: '0.8125rem', fontWeight: 700, color: 'var(--vermilion-ink)' }}>
+                            {freshRectVm.topProbabilityPct.toFixed(1)}%
+                          </span>
+                        )}
+                      </div>
+                      <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--ink-secondary)', lineHeight: 1.45 }}>
+                        Độ sáng 12 ngọn bấc hội tụ dần theo từng mốc trải nghiệm cuộc đời.
+                      </p>
                     </div>
-                  )}
+                  </aside>
+
+                  <div className="vm-sheet-column">
+                    <h1 className="vm-sr-only">Khảo giờ sinh thần</h1>
+                    {freshRectVm ? (
+                      <Step2Rectification
+                        rectification={freshRectVm}
+                        userAge={userAge}
+                        birthInputBranch={bundle?.temporal.trueSolarTime.shichenBranch ?? 0}
+                        hourCertaintyMode={profile.hourCertaintyMode}
+                        showScholarlyXRay={showScholarlyXRay}
+                        onAnswerQuestion={(qId, optId) => {
+                          if (rectLoading) return;
+                          updateProfile({ hospitalVerifiedHour: false, lockedShichenBranch: null });
+                          setPulseTrigger((c) => c + 1);
+                          wakeSanctuaryLoop(900);
+                          setRectAnswers((prev) => [...prev, { questionId: qId, optionId: optId }]);
+                        }}
+                        onConfirmHospitalHour={() => {
+                          if (profile.hourCertaintyMode === 'EXACT_TIME') {
+                            sacredAudio.playSealImpact();
+                            updateProfile({ hospitalVerifiedHour: true, lockedShichenBranch: null });
+                            setPulseTrigger((c) => c + 1);
+                            wakeSanctuaryLoop(900);
+                          }
+                        }}
+                        onManualLockBranch={(branchIdx) => {
+                          updateProfile({ hospitalVerifiedHour: false, lockedShichenBranch: branchIdx });
+                          setPulseTrigger((c) => c + 1);
+                          wakeSanctuaryLoop(900);
+                        }}
+                        onResetRectification={() => {
+                          updateProfile({ hospitalVerifiedHour: false, lockedShichenBranch: null });
+                          setRectAnswers([]);
+                        }}
+                        onProceedStep3={() => navigateToRealm('tu-vi', 3, false)}
+                      />
+                    ) : (
+                      <div className="vm-card">
+                        Đang chuẩn bị 12 Đèn Dầu Sinh Thần &amp; câu hỏi khảo giờ sinh...
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
 
-              {/* REALM IV: 12 Lá Kim Sách 3D Orbit + 18px Sắc Phong Scroll Reader */}
+              {/* REALM IV: Unified 40/60 Split — 12 Lá Kim Sách 3D Orbit + Sắc Phong Scroll Reader */}
               {activeRealm === 'tu-vi' && (
                 freshBundle && activePalace && freshRectVm ? (
                   <div className="vm-tuvi-spatial-split">
@@ -1128,6 +1455,14 @@ function AppShell() {
                       className="vm-3d-viewport-anchor"
                       aria-label="Khung tương tác 12 Lá Kim Sách 3D"
                     >
+                      <div
+                        ref={stageSlotRef}
+                        className={`vm-stage-slot ${
+                          isMobileViewport && mobileStageCollapsed ? 'is-collapsed' : ''
+                        }`}
+                        aria-hidden="true"
+                      />
+
                       <div
                         className="vm-card vm-dock-card"
                         onPointerDown={(e) => {
@@ -1220,53 +1555,49 @@ function AppShell() {
                             <Coins size={15} strokeWidth={1.5} aria-hidden="true" />
                             <span>Gieo Xu 3D</span>
                           </button>
-                          <button
-                            type="button"
-                            data-sacred-audio-toggle="true"
-                            className={`vm-btn vm-btn-sm vm-dock-span-full ${audioPlaying ? 'vm-btn-ink' : ''}`}
-                            aria-pressed={audioPlaying}
-                            onClick={() => {
-                              sacredAudio.toggle();
-                              setAudioPlaying(sacredAudio.isPlaying());
-                            }}
-                          >
-                            {audioPlaying ? (
-                              <Volume2 size={15} strokeWidth={1.5} aria-hidden="true" />
-                            ) : (
-                              <VolumeX size={15} strokeWidth={1.5} aria-hidden="true" />
-                            )}
-                            <span>
-                              {audioPlaying
-                                ? 'Nhạc nền Ngũ Cung: Đang bật'
-                                : 'Bật nhạc nền Ngũ Cung Tĩnh Thất'}
-                            </span>
-                            {audioPlaying && (
-                              <span className="vm-eq-bars" aria-hidden="true">
-                                <span />
-                                <span />
-                                <span />
-                              </span>
-                            )}
-                          </button>
+                          {isMobileViewport && (
+                            <button
+                              type="button"
+                              className="vm-btn vm-btn-sm vm-dock-span-full"
+                              aria-pressed={mobileStageCollapsed}
+                              onClick={() => {
+                                sacredAudio.playWoodblockTap();
+                                setMobileStageCollapsedState((c) => !c);
+                              }}
+                            >
+                              {mobileStageCollapsed ? (
+                                <ChevronDown size={15} strokeWidth={1.5} aria-hidden="true" />
+                              ) : (
+                                <ChevronUp size={15} strokeWidth={1.5} aria-hidden="true" />
+                              )}
+                              <span>{mobileStageCollapsed ? 'Hiện 3D' : 'Thu gọn 3D'}</span>
+                            </button>
+                          )}
                         </div>
                       </div>
                     </aside>
 
-                    <SacPhongScrollReader
-                      profile={profile}
-                      bundle={freshBundle}
-                      rectification={freshRectVm}
-                      selectedBranch={selectedBranch}
-                      onSelectBranch={handleSelectBranchSpatial}
-                      onOpenClassicGrid={handleOpenClassicGridSection}
-                      showScholarlyXRay={showScholarlyXRay}
-                      onOpenXRay={() => setXRayOpen(true)}
-                      onOpenExportPoster={() => setIsPosterModalOpen(true)}
-                      onCopyTextDossier={handleCopyTextDossier}
-                      copiedToast={copiedDossierToast}
-                      scrollTheme={theme}
-                      onChangeScrollTheme={setTheme}
-                    />
+                    <div className="vm-sheet-column">
+                      <SacPhongScrollReader
+                        profile={profile}
+                        bundle={freshBundle}
+                        rectification={freshRectVm}
+                        selectedBranch={selectedBranch}
+                        onSelectBranch={handleSelectBranchSpatial}
+                        onOpenClassicGrid={handleOpenClassicGridSection}
+                        showScholarlyXRay={showScholarlyXRay}
+                        onOpenXRay={() => setXRayOpen(true)}
+                        onOpenExportPoster={() => setIsPosterModalOpen(true)}
+                        onOpenShare={() => {
+                          setMobileMenuOpen(false);
+                          setSharePopoverOpen((open) => !open);
+                        }}
+                        onCopyTextDossier={handleCopyTextDossier}
+                        copiedToast={copiedDossierToast}
+                        scrollTheme={theme}
+                        onChangeScrollTheme={setTheme}
+                      />
+                    </div>
                   </div>
                 ) : (
                   <div className="vm-card">
@@ -1284,7 +1615,7 @@ function AppShell() {
                 )
               )}
 
-              {/* REALM V: Bia Đá Tứ Trụ 3D & Gieo 3 Đồng Xu Cảnh Hưng 3D */}
+              {/* REALM V: Unified 40/60 Split — Gieo 3 Đồng Xu Cảnh Hưng 3D & 4 Bia Đá Tứ Trụ 3D */}
               {(activeRealm === 'bat-tu' || activeRealm === 'gieo-que') && (
                 bundle ? (
                   <div className="vm-tuvi-spatial-split">
@@ -1292,6 +1623,8 @@ function AppShell() {
                       className="vm-3d-viewport-anchor"
                       aria-label="Khung tương tác Bia Đá Tứ Trụ và Đồng Xu Cảnh Hưng 3D"
                     >
+                      <div ref={stageSlotRef} className="vm-stage-slot" aria-hidden="true" />
+
                       <div className="vm-card vm-dock-card">
                         <div className="vm-dock-header-row">
                           <span className="vm-section-index">
@@ -1309,6 +1642,7 @@ function AppShell() {
                               setActiveRealm('gieo-que');
                               sacredAudio.playCoinBounce(1);
                               handleCastThreeCoins();
+                              setRealm5DetailTrigger((n) => n + 1);
                             }}
                           >
                             <Coins size={15} strokeWidth={1.5} aria-hidden="true" />
@@ -1321,6 +1655,7 @@ function AppShell() {
                             onClick={() => {
                               sacredAudio.playWoodblockTap();
                               setActiveRealm('bat-tu');
+                              wakeSanctuaryLoop(900);
                             }}
                           >
                             <Columns3 size={15} strokeWidth={1.5} aria-hidden="true" />
@@ -1344,8 +1679,15 @@ function AppShell() {
                       </div>
                     </aside>
 
-                    <div className="vm-card">
+                    <div className="vm-card vm-sheet-column">
                       <BaziLiuyaoPanel
+                        mode="realm5"
+                        activeSection={activeRealm === 'bat-tu' ? 'bat-tu' : 'gieo-que'}
+                        onChangeSection={(sec) => {
+                          setActiveRealm(sec);
+                          wakeSanctuaryLoop(900);
+                        }}
+                        revealDetailTrigger={realm5DetailTrigger}
                         bazi={bundle.bazi}
                         liuyao={bundle.liuyao}
                         castMode={customCoinLines ? 'coin-cast' : 'mai-hoa'}
@@ -1357,6 +1699,7 @@ function AppShell() {
                           setCustomCoinLines(null);
                           setInquiryNowMs(Date.now());
                           setPulseTrigger((c) => c + 1);
+                          wakeSanctuaryLoop(900);
                         }}
                         onCastThreeCoins={() => {
                           setActiveRealm('gieo-que');
@@ -1389,7 +1732,7 @@ function AppShell() {
               (activeRealm === 'thien-thoi' && isCalibrationOpen && showChartPreviewInStep1)) && (
             <section
               className="vm-card"
-              style={{ marginTop: '1.5rem' }}
+              style={{ marginTop: '1.35rem' }}
               aria-labelledby="signature-visual-heading"
             >
               <div className="vm-card-header">
@@ -1479,10 +1822,13 @@ function AppShell() {
 
               {visualTab === 'bazi-liuyao' && (
                 <BaziLiuyaoPanel
+                  mode="stacked"
                   bazi={bundle.bazi}
                   liuyao={bundle.liuyao}
                   castMode={customCoinLines ? 'coin-cast' : 'mai-hoa'}
                   showScholarlyXRay={showScholarlyXRay}
+                  hasBirthDate={hasBirthProfile}
+                  onOpenCalibration={() => navigateToRealm('thien-thoi', 1, true)}
                   onCastMaiHoa={() => {
                     setCustomCoinLines(null);
                     setInquiryNowMs(Date.now());
@@ -1496,27 +1842,27 @@ function AppShell() {
           {/* Sacred Sanctuary Colophon Footer */}
           <footer
             style={{
-              marginTop: '2.5rem',
+              marginTop: '2.25rem',
               border: '1px solid var(--border-fine)',
               background: 'var(--bg-surface)',
               borderRadius: 'var(--radius-md)',
-              padding: '1rem 1.25rem',
+              padding: '0.95rem 1.2rem',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
               flexWrap: 'wrap',
-              gap: '1rem',
+              gap: '0.9rem',
               fontSize: '0.8125rem',
               color: 'var(--ink-secondary)',
             }}
           >
             <div>
-              <strong style={{ fontFamily: 'var(--font-display)', letterSpacing: '0.06em', color: 'var(--astral-gold-ink)' }}>
-                VẬN MỆNH · Tĩnh Thất Quan Tượng
+              <strong style={{ fontFamily: 'var(--font-display)', letterSpacing: '0.02em', color: 'var(--astral-gold-ink)' }}>
+                Vận Mệnh · Tĩnh Thất Quan Tượng
               </strong>{' '}
               — Miễn phí trọn đời · Hồ sơ lưu cục bộ trên thiết bị; máy chủ chỉ tính toán tức thời, không lưu dữ liệu cá nhân.
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
               <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
                 {bundle
                   ? `${bundle.totalKbRulesLoaded} quy tắc cổ thư · ${bundle.totalQuestionsLoaded} câu hỏi tìm giờ sinh`

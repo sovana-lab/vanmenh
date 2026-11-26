@@ -13,8 +13,8 @@ let rippleSeq = 0;
 /**
  * Zero-layout-shift Vietnamese sanctuary micro-interaction layer:
  * 1. Top golden Sắc Phong scroll progress ribbon (--vm-scroll-pct) + subtle bamboo scroll tick
- * 2. Concentric Chu Sa & Kim Bạc click/tap seal ripple at pointer coordinates
- * 3. Warm lacquer pointer spotlight coordinates (--vm-mx, --vm-my) on interactive cards
+ * 2. Concentric Chu Sa & Kim Bạc click seal ripple at pointer coordinates (fine pointer only)
+ * 3. Warm lacquer pointer spotlight coordinates (--vm-card-mx, --vm-card-my) on fine pointer devices only
  */
 export function SacredMicroInteractions() {
   const shouldReduceMotion = useReducedMotion();
@@ -57,9 +57,12 @@ export function SacredMicroInteractions() {
 
   useEffect(() => {
     if (shouldReduceMotion || typeof window === 'undefined') return;
+    // ponytail: skip pointer ripple & spotlight listeners on coarse/touch screens to prevent scroll/tap React rerenders
+    const hasFineHoverPointer = window.matchMedia?.('(hover: hover) and (pointer: fine)')?.matches;
+    if (!hasFineHoverPointer) return;
 
     const onPointerDown = (e: PointerEvent) => {
-      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
       const id = ++rippleSeq;
       setRipples((prev) => [...prev.slice(-4), { id, x: e.clientX, y: e.clientY }]);
       window.setTimeout(() => {
@@ -68,7 +71,7 @@ export function SacredMicroInteractions() {
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') return;
+      if (e.pointerType !== 'mouse') return;
       const target = e.target as HTMLElement | null;
       const card = target?.closest?.('.vm-card') as HTMLElement | null;
       if (!card) return;

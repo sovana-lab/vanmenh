@@ -6,6 +6,7 @@ import {
   Circle,
   Clock,
   Coins,
+  Columns3,
   Compass,
   X,
 } from 'lucide-react';
@@ -23,6 +24,12 @@ export interface BaziLiuyaoPanelProps {
   defaultLiuyaoOpen?: boolean;
   hasBirthDate?: boolean;
   onOpenCalibration?: () => void;
+  /** 'realm5' renders the explicit segmented tab switch (Gieo Quẻ | Tứ Trụ); 'stacked' keeps both for Step 3 2D tab. */
+  mode?: 'realm5' | 'stacked';
+  activeSection?: 'gieo-que' | 'bat-tu';
+  onChangeSection?: (section: 'gieo-que' | 'bat-tu') => void;
+  /** Incremented when an external dock button explicitly casts 3 coins so the 6-line table reveals immediately. */
+  revealDetailTrigger?: number;
 }
 
 const PHU_UC_METHOD_LABEL: Record<
@@ -41,6 +48,46 @@ const PILLAR_POS_LABEL: Record<'year' | 'month' | 'day' | 'hour', string> = {
   hour: 'Giờ',
 };
 
+function buildPlainLiuyaoVerdict(liuyao: WebLiuyaoViewModel, topic: string): {
+  titleLine: string;
+  natureLine: string;
+  actionLine: string;
+} {
+  const movingLines = liuyao.linesBottomToTop.filter((ln) => ln.isMoving);
+  const theLine = liuyao.linesBottomToTop.find((ln) => ln.isThe);
+  const ungLine = liuyao.linesBottomToTop.find((ln) => ln.isUng);
+
+  const titleLine = liuyao.transformedNameVi
+    ? `Quẻ ${liuyao.primaryNameVi} chuyển biến sang ${liuyao.transformedNameVi} (họ ${liuyao.primaryHouseVi}).`
+    : `Quẻ ${liuyao.primaryNameVi} — Quẻ Tĩnh (họ ${liuyao.primaryHouseVi}).`;
+
+  const theDesc = theLine ? `${theLine.relativeVi} (hành ${theLine.elementVi})` : 'bản thân người hỏi';
+  const ungDesc = ungLine ? `${ungLine.relativeVi} (hành ${ungLine.elementVi})` : 'hoàn cảnh bên ngoài';
+
+  let natureLine: string;
+  let actionLine: string;
+
+  if (movingLines.length === 0) {
+    natureLine = `Cục diện đang ổn định, ít biến cố đột ngột; vị thế của bạn nghiêng về ${theDesc} đối ứng với ${ungDesc}.`;
+    actionLine = topic
+      ? `Với việc "${topic}", nên giữ nhịp đều, củng cố nền tảng sẵn có thay vì đổi hướng gấp.`
+      : 'Nên giữ nhịp ổn định, ưu tiên hoàn thiện việc đang làm trước khi mở thêm cam kết mới.';
+  } else if (movingLines.length <= 2) {
+    const movingNums = movingLines.map((ln) => `Hào ${ln.lineNumber}`).join(' & ');
+    natureLine = `Có chuyển nhịp tập trung tại ${movingNums}, báo hiệu sự việc đang bước sang giai đoạn ${liuyao.transformedNameVi ?? 'mới'} với trọng tâm quanh ${theDesc}.`;
+    actionLine = topic
+      ? `Với việc "${topic}", có thể chủ động tiến từng bước có kiểm chứng, đặc biệt chú ý yếu tố ${ungDesc}.`
+      : `Thuận lợi để chủ động gỡ nút thắt then chốt; nên đối chiếu rõ ràng điều kiện từ phía ${ungDesc} trước khi chốt.`;
+  } else {
+    natureLine = `Có ${movingLines.length} hào cùng chuyển động — bối cảnh biến hóa nhanh, kết cục nghiêng mạnh về xu hướng của quẻ biến ${liuyao.transformedNameVi ?? liuyao.primaryNameVi}.`;
+    actionLine = topic
+      ? `Với việc "${topic}", chưa nên đặt cược toàn lực trong một lần; hãy chia nhỏ quyết định và chừa đường lùi an toàn.`
+      : 'Tránh quyết định nóng vội khi nhiều biến số đang dịch chuyển; hãy quan sát thêm nhịp thực tế và giữ biên an toàn.';
+  }
+
+  return { titleLine, natureLine, actionLine };
+}
+
 export function BaziLiuyaoPanel({
   bazi,
   liuyao,
@@ -51,39 +98,62 @@ export function BaziLiuyaoPanel({
   defaultLiuyaoOpen = false,
   hasBirthDate = true,
   onOpenCalibration,
+  mode = 'stacked',
+  activeSection,
+  onChangeSection,
+  revealDetailTrigger = 0,
 }: BaziLiuyaoPanelProps) {
   const shouldReduceMotion = useReducedMotion();
-  const [liuyaoOpen, setLiuyaoOpen] = useState(defaultLiuyaoOpen);
+  const [internalSection, setInternalSection] = useState<'gieo-que' | 'bat-tu'>(
+    defaultLiuyaoOpen ? 'gieo-que' : hasBirthDate ? 'bat-tu' : 'gieo-que',
+  );
+  // Collapsed by default in Realm V so users read the 3-line plain Vietnamese verdict first
+  const [detailTableOpen, setDetailTableOpen] = useState(false);
   const [inquiryTopic, setInquiryTopic] = useState('');
+
+  const currentSection = activeSection ?? internalSection;
   const scorePct = (bazi.dayMasterScoreBps / 100).toFixed(1);
   const strengthRatio = Math.min(1, Math.max(0.04, bazi.dayMasterScoreBps / 10000));
 
   useEffect(() => {
-    if (defaultLiuyaoOpen) {
-      setLiuyaoOpen(true);
+    if (revealDetailTrigger > 0) {
+      setDetailTableOpen(true);
     }
-  }, [defaultLiuyaoOpen]);
+  }, [revealDetailTrigger]);
 
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-      {!hasBirthDate && onOpenCalibration && (
-        <div
-          className="vm-callout vm-callout-gold"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '0.85rem',
-            flexWrap: 'wrap',
-          }}
-        >
-          <span>
-            <strong>Đang xem quẻ hỏi việc theo thời khắc hiện tại.</strong> Khắc thêm ngày giờ sinh để tính chính xác
-            Tứ Trụ Tử Bình cá nhân của bạn.
-          </span>
+  const handleSwitchSection = (next: 'gieo-que' | 'bat-tu') => {
+    sacredAudio.playWoodblockTap();
+    if (onChangeSection) {
+      onChangeSection(next);
+    } else {
+      setInternalSection(next);
+    }
+  };
+
+  const verdict = buildPlainLiuyaoVerdict(liuyao, inquiryTopic.trim());
+  const showLiuyao = mode === 'stacked' || currentSection === 'gieo-que';
+  const showBazi = mode === 'stacked' || currentSection === 'bat-tu';
+
+  const renderBaziMissingPrompt = () => (
+    <section aria-labelledby="bazi-missing-heading" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+      <div className="vm-card-header" style={{ marginBottom: 0 }}>
+        <div>
+          <span className="vm-section-index">Tứ Trụ Bát Tự · Cá nhân hóa</span>
+          <h2 id="bazi-missing-heading" className="vm-section-title" style={{ marginTop: '0.2rem' }}>
+            Khắc ngày giờ sinh để lập chính xác 4 Bia Đá Tứ Trụ cá nhân
+          </h2>
+          <p className="vm-subtitle">
+            Tứ Trụ Tử Bình cần chính xác ngày, tháng, năm và giờ sinh thật của bạn để tính Nhật Chủ,
+            Ngũ Hành Dụng Thần và chu kỳ Đại Vận 10 năm.
+          </p>
+        </div>
+      </div>
+
+      {onOpenCalibration && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem' }}>
           <button
             type="button"
-            className="vm-btn vm-btn-sm vm-btn-primary"
+            className="vm-btn vm-btn-primary"
             style={{ minHeight: '44px' }}
             onClick={() => {
               sacredAudio.playWoodblockTap();
@@ -93,281 +163,256 @@ export function BaziLiuyaoPanel({
             <span>Khắc ngày giờ sinh</span>
             <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
           </button>
+
+          {mode === 'realm5' && (
+            <button
+              type="button"
+              className="vm-btn"
+              style={{ minHeight: '44px' }}
+              onClick={() => handleSwitchSection('gieo-que')}
+            >
+              <Coins size={15} strokeWidth={1.5} aria-hidden="true" />
+              <span>Quay lại Gieo Quẻ hỏi việc</span>
+            </button>
+          )}
+        </div>
+      )}
+    </section>
+  );
+
+  const renderBaziContent = () => (
+    <section aria-labelledby="bazi-card-heading">
+      <div className="vm-card-header">
+        <div>
+          <h3 id="bazi-card-heading" className="vm-section-title">
+            <span className="vm-section-index" style={{ marginRight: '0.55rem' }}>
+              Bát Tự
+            </span>
+            Tứ Trụ Tử Bình · Nhật Chủ {bazi.dayMasterStemVi} ({bazi.dayMasterElement})
+          </h3>
+          <p className="vm-subtitle">
+            Đo lường vượng suy nguyên khí bản mệnh, xác định Dụng Thần cân bằng Ngũ Hành và cách ứng dụng vào nhịp sống thường ngày.
+          </p>
+        </div>
+        <span
+          className={`vm-badge ${
+            bazi.strengthClass === 'THAN_VUONG'
+              ? 'vm-badge-vermilion'
+              : bazi.strengthClass === 'THAN_NHUOC'
+                ? 'vm-badge-gold'
+                : 'vm-badge-consensus'
+          }`}
+        >
+          {bazi.strengthLabelVi} · {scorePct}%
+          {showScholarlyXRay ? ` (${bazi.dayMasterScoreBps} bps)` : ''}
+        </span>
+      </div>
+
+      {/* Strength Bar (GPU scaleX only) */}
+      <div style={{ marginBottom: '1.1rem' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            gap: '0.5rem',
+            flexWrap: 'wrap',
+            fontSize: '0.75rem',
+            marginBottom: '0.35rem',
+          }}
+        >
+          <span className="mono" style={{ color: 'var(--ink-muted)' }}>
+            Thân Nhược (&le;44%)
+          </span>
+          <span className="mono" style={{ fontWeight: 600, color: 'var(--ink-deep)' }}>
+            Độ mạnh của bản mệnh: {scorePct}%
+          </span>
+          <span className="mono" style={{ color: 'var(--ink-muted)' }}>
+            Thân Vượng (&ge;52%)
+          </span>
+        </div>
+        <div
+          style={{
+            height: '8px',
+            background: 'var(--bg-recessed)',
+            borderRadius: 'var(--radius-xs)',
+            overflow: 'hidden',
+            position: 'relative',
+            border: '1px solid var(--border-fine)',
+          }}
+        >
+          <m.div
+            initial={shouldReduceMotion ? false : { scaleX: 0 }}
+            animate={{ scaleX: strengthRatio }}
+            transition={{
+              duration: shouldReduceMotion ? 0 : 0.35,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            style={{
+              width: '100%',
+              height: '100%',
+              transformOrigin: 'left center',
+              background:
+                bazi.strengthClass === 'THAN_VUONG'
+                  ? 'var(--vermilion-anchor)'
+                  : bazi.strengthClass === 'THAN_NHUOC'
+                    ? 'var(--astral-gold)'
+                    : 'var(--elem-moc)',
+            }}
+          />
+        </div>
+      </div>
+
+      {/* 4 Pillars Responsive Grid (2x2 on < 640px, 4 cols on >= 640px — 0px horizontal overflow) */}
+      <div
+        role="region"
+        aria-label="Bảng Tứ Trụ Bát Tự"
+        tabIndex={0}
+        className="vm-bazi-pillars-grid"
+      >
+        {bazi.pillars.map((p) => (
+          <div
+            key={p.roleVi}
+            style={{
+              background: 'var(--bg-canvas)',
+              border: '1px solid var(--border-fine)',
+              borderRadius: 'var(--radius-sm)',
+              padding: '0.72rem 0.65rem',
+              textAlign: 'center',
+              minWidth: 0,
+            }}
+          >
+            <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
+              Trụ {p.roleVi}
+            </div>
+            <div className="vm-badge" style={{ marginTop: '0.3rem', fontSize: '0.75rem' }}>
+              {p.tenGodStemVi}
+            </div>
+            <div style={{ margin: '0.45rem 0', fontSize: '1.1875rem', fontWeight: 700, fontFamily: 'var(--font-display)' }}>
+              <span className={`elem-${p.stemElement}`}>{p.stemVi}</span>{' '}
+              <span className={`elem-${p.branchElement}`}>{p.branchVi}</span>
+            </div>
+            <div style={{ fontSize: '0.8125rem', color: 'var(--ink-secondary)', fontWeight: 500 }}>
+              {p.napAmVi}
+            </div>
+            <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: '0.2rem' }}>
+              Không vong: {p.tuanKhongVi}
+            </div>
+            {p.trangSinhVi && (
+              <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-secondary)', marginTop: '0.15rem' }}>
+                Trường Sinh: <strong>{p.trangSinhVi}</strong>
+              </div>
+            )}
+
+            {/* Hidden Stems */}
+            <div
+              style={{
+                marginTop: '0.5rem',
+                paddingTop: '0.42rem',
+                borderTop: '1px dashed var(--border-fine)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.2rem',
+                fontSize: '0.75rem',
+              }}
+            >
+              {p.hiddenStems.map((hs) => (
+                <div key={hs.stemVi} style={{ display: 'flex', justifyContent: 'space-between', gap: '0.25rem' }}>
+                  <span className={`elem-${hs.elementVi}`} style={{ fontWeight: 600 }}>
+                    {hs.stemVi} ({hs.tenGodVi})
+                  </span>
+                  <span className="mono" style={{ color: 'var(--ink-muted)' }}>
+                    {hs.weightPct}%
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Cùng Thông Bảo Giám Điều Hậu */}
+      <div
+        className="vm-callout vm-callout-gold"
+        style={{
+          marginTop: '1rem',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '0.4rem',
+          fontSize: '0.9375rem',
+        }}
+      >
+        <div>
+          <strong>Điều Hậu Dụng Thần (Cùng Thông Bảo Giám):</strong>{' '}
+          {bazi.dieuHauGodsVi.length > 0 && (
+            <span className="vm-badge vm-badge-gold" style={{ marginRight: '0.45rem' }}>
+              Ưu tiên: {bazi.dieuHauGodsVi.join(' · ')}
+            </span>
+          )}
+          <span>{bazi.dieuHauSummaryVi}</span>
+        </div>
+        {bazi.climateAuditNoteVi && (
+          <div style={{ fontSize: '0.875rem', color: 'var(--ink-secondary)' }}>
+            <strong>Gợi ý theo khí hậu nơi sinh:</strong> {bazi.climateAuditNoteVi}
+          </div>
+        )}
+      </div>
+
+      {/* Phù Ức / Thông Quan Dụng Thần */}
+      {bazi.phuUcDungThan && (
+        <div
+          className="vm-callout"
+          style={{
+            marginTop: '0.85rem',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.5rem',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <strong style={{ color: 'var(--ink-deep)', fontSize: '0.9375rem' }}>
+              Dụng Thần &amp; Hỷ Kỵ Thần
+            </strong>
+            <span className="vm-badge vm-badge-gold">
+              {PHU_UC_METHOD_LABEL[bazi.phuUcDungThan.method]}
+            </span>
+          </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', alignItems: 'center' }}>
+            <span className={`vm-badge elem-pill-${bazi.phuUcDungThan.dungThanElementVi}`}>
+              Dụng Thần: {bazi.phuUcDungThan.dungThanElementVi}
+            </span>
+            <span className={`vm-badge elem-pill-${bazi.phuUcDungThan.hyThanElementVi}`}>
+              Hỷ Thần: {bazi.phuUcDungThan.hyThanElementVi}
+            </span>
+            {bazi.phuUcDungThan.kyThanElementsVi.length > 0 && (
+              <span className="vm-badge vm-badge-vermilion">
+                Kỵ Thần: {bazi.phuUcDungThan.kyThanElementsVi.join(', ')}
+              </span>
+            )}
+            {bazi.phuUcDungThan.thieuHanhElementsVi.length > 0 && (
+              <span className="vm-badge">
+                Thiếu hành: {bazi.phuUcDungThan.thieuHanhElementsVi.join(', ')}
+              </span>
+            )}
+          </div>
+
+          <p style={{ margin: 0, fontSize: '0.9375rem', color: 'var(--ink-deep)' }}>
+            {bazi.phuUcDungThan.summaryVi}
+          </p>
         </div>
       )}
 
-      {/* Block 1: Quantitative Bát Tự 4-Pillar + Cùng Thông Bảo Giám (Flat inside App.tsx card) */}
-      <section aria-labelledby="bazi-card-heading">
-        <div className="vm-card-header">
-          <div>
-            <h3 id="bazi-card-heading" className="vm-section-title">
-              <span className="vm-section-index" style={{ marginRight: '0.55rem' }}>
-                BÁT TỰ
-              </span>
-              Tứ Trụ Tử Bình · Nhật Chủ {bazi.dayMasterStemVi} ({bazi.dayMasterElement})
-            </h3>
-            <p className="vm-subtitle">
-              Đo lường vượng suy nguyên khí bản mệnh, xác định Dụng Thần cân bằng Ngũ Hành và cách ứng dụng vào nhịp sống thường ngày.
-            </p>
-          </div>
-          <span
-            className={`vm-badge ${
-              bazi.strengthClass === 'THAN_VUONG'
-                ? 'vm-badge-vermilion'
-                : bazi.strengthClass === 'THAN_NHUOC'
-                  ? 'vm-badge-gold'
-                  : 'vm-badge-consensus'
-            }`}
-          >
-            {bazi.strengthLabelVi} · {scorePct}%
-            {showScholarlyXRay ? ` (${bazi.dayMasterScoreBps} bps)` : ''}
-          </span>
-        </div>
-
-        {/* Strength Bar (GPU scaleX only) */}
-        <div style={{ marginBottom: '1.15rem' }}>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              gap: '0.5rem',
-              flexWrap: 'wrap',
-              fontSize: '0.75rem',
-              marginBottom: '0.35rem',
-            }}
-          >
-            <span className="mono" style={{ color: 'var(--ink-muted)' }}>
-              Thân Nhược (&le;44%)
-            </span>
-            <span className="mono" style={{ fontWeight: 600, color: 'var(--ink-deep)' }}>
-              Độ mạnh của bản mệnh: {scorePct}%
-            </span>
-            <span className="mono" style={{ color: 'var(--ink-muted)' }}>
-              Thân Vượng (&ge;52%)
-            </span>
-          </div>
-          <div
-            style={{
-              height: '8px',
-              background: 'var(--bg-recessed)',
-              borderRadius: 'var(--radius-xs)',
-              overflow: 'hidden',
-              position: 'relative',
-              border: '1px solid var(--border-fine)',
-            }}
-          >
-            <m.div
-              initial={shouldReduceMotion ? false : { scaleX: 0 }}
-              animate={{ scaleX: strengthRatio }}
-              transition={{
-                duration: shouldReduceMotion ? 0 : 0.35,
-                ease: [0.22, 1, 0.36, 1],
-              }}
-              style={{
-                width: '100%',
-                height: '100%',
-                transformOrigin: 'left center',
-                background:
-                  bazi.strengthClass === 'THAN_VUONG'
-                    ? 'var(--vermilion-anchor)'
-                    : bazi.strengthClass === 'THAN_NHUOC'
-                      ? 'var(--astral-gold)'
-                      : 'var(--elem-moc)',
-              }}
-            />
-          </div>
-        </div>
-
-        {/* 4 Pillars Grid (flat hairline cells, >= 12px text) */}
+      {/* Thai Nguyên, Mệnh Cung & Khởi Đại Vận */}
+      {(bazi.taiYuan || bazi.mingGong || bazi.daiVanStartAge > 0 || bazi.daiVanStartDetail) && (
         <div
-          role="region"
-          aria-label="Bảng Tứ Trụ Bát Tự"
-          tabIndex={0}
           style={{
+            marginTop: '0.85rem',
             display: 'grid',
-            gridTemplateColumns: 'repeat(4, minmax(132px, 1fr))',
-            gap: '0.75rem',
-            overflowX: 'auto',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+            gap: '0.6rem',
           }}
         >
-          {bazi.pillars.map((p) => (
-            <div
-              key={p.roleVi}
-              style={{
-                background: 'var(--bg-canvas)',
-                border: '1px solid var(--border-fine)',
-                borderRadius: 'var(--radius-sm)',
-                padding: '0.75rem',
-                textAlign: 'center',
-              }}
-            >
-              <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
-                TRỤ {p.roleVi.toUpperCase()}
-              </div>
-              <div className="vm-badge" style={{ marginTop: '0.3rem', fontSize: '0.75rem' }}>
-                {p.tenGodStemVi}
-              </div>
-              <div style={{ margin: '0.5rem 0', fontSize: '1.25rem', fontWeight: 700, letterSpacing: '0.04em' }}>
-                <span className={`elem-${p.stemElement}`}>{p.stemVi}</span>{' '}
-                <span className={`elem-${p.branchElement}`}>{p.branchVi}</span>
-              </div>
-              <div style={{ fontSize: '0.8125rem', color: 'var(--ink-secondary)', fontWeight: 500 }}>
-                {p.napAmVi}
-              </div>
-              <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: '0.2rem' }}>
-                Không vong: {p.tuanKhongVi}
-              </div>
-              {p.trangSinhVi && (
-                <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-secondary)', marginTop: '0.15rem' }}>
-                  Trường Sinh: <strong>{p.trangSinhVi}</strong>
-                </div>
-              )}
-
-              {/* Hidden Stems */}
-              <div
-                style={{
-                  marginTop: '0.55rem',
-                  paddingTop: '0.45rem',
-                  borderTop: '1px dashed var(--border-fine)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.2rem',
-                  fontSize: '0.75rem',
-                }}
-              >
-                {p.hiddenStems.map((hs) => (
-                  <div key={hs.stemVi} style={{ display: 'flex', justifyContent: 'space-between', gap: '0.25rem' }}>
-                    <span className={`elem-${hs.elementVi}`} style={{ fontWeight: 600 }}>
-                      {hs.stemVi} ({hs.tenGodVi})
-                    </span>
-                    <span className="mono" style={{ color: 'var(--ink-muted)' }}>
-                      {hs.weightPct}%
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Cùng Thông Bảo Giám Điều Hậu */}
-        <div
-          className="vm-callout vm-callout-gold"
-          style={{
-            marginTop: '1rem',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.4rem',
-            fontSize: '0.9375rem',
-          }}
-        >
-          <div>
-            <strong>Điều Hậu Dụng Thần (Cùng Thông Bảo Giám):</strong>{' '}
-            {bazi.dieuHauGodsVi.length > 0 && (
-              <span className="vm-badge vm-badge-gold" style={{ marginRight: '0.45rem' }}>
-                Ưu tiên: {bazi.dieuHauGodsVi.join(' · ')}
-              </span>
-            )}
-            <span>{bazi.dieuHauSummaryVi}</span>
-          </div>
-          {bazi.climateAuditNoteVi && (
-            <div style={{ fontSize: '0.875rem', color: 'var(--ink-secondary)' }}>
-              <strong>Gợi ý theo khí hậu nơi sinh:</strong> {bazi.climateAuditNoteVi}
-            </div>
-          )}
-        </div>
-
-        {/* Phù Ức / Thông Quan Dụng Thần */}
-        {bazi.phuUcDungThan && (
-          <div
-            className="vm-callout"
-            style={{
-              marginTop: '0.85rem',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.5rem',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
-              <strong style={{ color: 'var(--ink-deep)', fontSize: '0.9375rem' }}>
-                Dụng Thần &amp; Hỷ Kỵ Thần
-              </strong>
-              <span className="vm-badge vm-badge-gold">
-                {PHU_UC_METHOD_LABEL[bazi.phuUcDungThan.method]}
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', alignItems: 'center' }}>
-              <span className={`vm-badge elem-pill-${bazi.phuUcDungThan.dungThanElementVi}`}>
-                Dụng Thần: {bazi.phuUcDungThan.dungThanElementVi}
-              </span>
-              <span className={`vm-badge elem-pill-${bazi.phuUcDungThan.hyThanElementVi}`}>
-                Hỷ Thần: {bazi.phuUcDungThan.hyThanElementVi}
-              </span>
-              {bazi.phuUcDungThan.kyThanElementsVi.length > 0 && (
-                <span className="vm-badge vm-badge-vermilion">
-                  Kỵ Thần: {bazi.phuUcDungThan.kyThanElementsVi.join(', ')}
-                </span>
-              )}
-              {bazi.phuUcDungThan.thieuHanhElementsVi.length > 0 && (
-                <span className="vm-badge">
-                  Thiếu hành: {bazi.phuUcDungThan.thieuHanhElementsVi.join(', ')}
-                </span>
-              )}
-            </div>
-
-            <p style={{ margin: 0, fontSize: '0.9375rem', color: 'var(--ink-deep)' }}>
-              {bazi.phuUcDungThan.summaryVi}
-            </p>
-          </div>
-        )}
-
-        {/* Thai Nguyên, Mệnh Cung & Khởi Đại Vận */}
-        {(bazi.taiYuan || bazi.mingGong || bazi.daiVanStartAge > 0 || bazi.daiVanStartDetail) && (
-          <div
-            style={{
-              marginTop: '0.85rem',
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-              gap: '0.65rem',
-            }}
-          >
-            {bazi.taiYuan && (
-              <div
-                style={{
-                  background: 'var(--bg-canvas)',
-                  border: '1px solid var(--border-fine)',
-                  borderRadius: 'var(--radius-sm)',
-                  padding: '0.7rem 0.85rem',
-                }}
-              >
-                <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
-                  THAI NGUYÊN
-                </div>
-                <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--ink-deep)', marginTop: '0.2rem' }}>
-                  {bazi.taiYuan.labelVi}
-                </div>
-              </div>
-            )}
-
-            {bazi.mingGong && (
-              <div
-                style={{
-                  background: 'var(--bg-canvas)',
-                  border: '1px solid var(--border-fine)',
-                  borderRadius: 'var(--radius-sm)',
-                  padding: '0.7rem 0.85rem',
-                }}
-              >
-                <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
-                  MỆNH CUNG (TỬ BÌNH)
-                </div>
-                <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--ink-deep)', marginTop: '0.2rem' }}>
-                  {bazi.mingGong.labelVi}
-                </div>
-              </div>
-            )}
-
+          {bazi.taiYuan && (
             <div
               style={{
                 background: 'var(--bg-canvas)',
@@ -377,230 +422,218 @@ export function BaziLiuyaoPanel({
               }}
             >
               <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
-                KHỞI ĐẠI VẬN
+                Thai Nguyên
               </div>
-              <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--vermilion-ink)', marginTop: '0.2rem' }}>
-                {bazi.daiVanStartDetail?.nominalStartAge ?? bazi.daiVanStartAge} tuổi mụ
+              <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--ink-deep)', marginTop: '0.2rem' }}>
+                {bazi.taiYuan.labelVi}
               </div>
-              {bazi.daiVanStartDetail && (
-                <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-secondary)', marginTop: '0.15rem' }}>
-                  {bazi.daiVanStartDetail.years} năm {bazi.daiVanStartDetail.months} tháng{' '}
-                  {bazi.daiVanStartDetail.days} ngày · từ {bazi.daiVanStartDetail.startSolarIso}
-                </div>
-              )}
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Chu kỳ Đại Vận 10 năm */}
-        {bazi.daiVanList.length > 0 && (
-          <div style={{ marginTop: '0.95rem' }}>
-            <div className="mono" style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--ink-muted)', marginBottom: '0.45rem' }}>
-              CHU KỲ ĐẠI VẬN 10 NĂM
-            </div>
+          {bazi.mingGong && (
             <div
-              role="region"
-              aria-label="Chu kỳ Đại Vận Bát Tự"
-              tabIndex={0}
-              className="vm-timeline-strip"
-              style={{ gap: '0.6rem', padding: '0.55rem' }}
+              style={{
+                background: 'var(--bg-canvas)',
+                border: '1px solid var(--border-fine)',
+                borderRadius: 'var(--radius-sm)',
+                padding: '0.7rem 0.85rem',
+              }}
             >
-              {bazi.daiVanList.map((dv) => (
+              <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
+                Mệnh Cung (Tử Bình)
+              </div>
+              <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--ink-deep)', marginTop: '0.2rem' }}>
+                {bazi.mingGong.labelVi}
+              </div>
+            </div>
+          )}
+
+          <div
+            style={{
+              background: 'var(--bg-canvas)',
+              border: '1px solid var(--border-fine)',
+              borderRadius: 'var(--radius-sm)',
+              padding: '0.7rem 0.85rem',
+            }}
+          >
+            <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
+              Khởi Đại Vận
+            </div>
+            <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--vermilion-ink)', marginTop: '0.2rem' }}>
+              {bazi.daiVanStartDetail?.nominalStartAge ?? bazi.daiVanStartAge} tuổi mụ
+            </div>
+            {bazi.daiVanStartDetail && (
+              <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-secondary)', marginTop: '0.15rem' }}>
+                {bazi.daiVanStartDetail.years} năm {bazi.daiVanStartDetail.months} tháng{' '}
+                {bazi.daiVanStartDetail.days} ngày · từ {bazi.daiVanStartDetail.startSolarIso}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Chu kỳ Đại Vận 10 năm */}
+      {bazi.daiVanList.length > 0 && (
+        <div style={{ marginTop: '0.95rem' }}>
+          <div className="mono" style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--ink-muted)', marginBottom: '0.45rem' }}>
+            Chu kỳ Đại Vận 10 năm
+          </div>
+          <div
+            role="region"
+            aria-label="Chu kỳ Đại Vận Bát Tự"
+            tabIndex={0}
+            className="vm-timeline-strip"
+            style={{ gap: '0.6rem', padding: '0.55rem' }}
+          >
+            {bazi.daiVanList.map((dv) => (
+              <div
+                key={`${dv.startAge}-${dv.labelVi}`}
+                style={{
+                  minWidth: '148px',
+                  flexShrink: 0,
+                  background: 'var(--bg-canvas)',
+                  border: '1px solid var(--border-fine)',
+                  borderRadius: 'var(--radius-sm)',
+                  padding: '0.6rem 0.75rem',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.2rem',
+                }}
+              >
+                <div className="mono" style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--ink-deep)' }}>
+                  {dv.startAge}–{dv.endAge} tuổi
+                </div>
+                {dv.startYear !== undefined && dv.endYear !== undefined && (
+                  <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--astral-gold-ink)' }}>
+                    {dv.startYear}–{dv.endYear}
+                  </div>
+                )}
+                <div style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--ink-deep)' }}>
+                  {dv.labelVi} · <span style={{ fontWeight: 500, fontSize: '0.8125rem', color: 'var(--ink-secondary)' }}>{dv.tenGodVi}</span>
+                </div>
+                {dv.napAmVi && (
+                  <div style={{ fontSize: '0.75rem', color: 'var(--ink-secondary)' }}>
+                    {dv.napAmVi}
+                  </div>
+                )}
+                {dv.tuanKhongVi && (
+                  <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
+                    Không vong: {dv.tuanKhongVi}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Thần Sát Bát Tự */}
+      {bazi.thanSat && bazi.thanSat.length > 0 && (
+        <div style={{ marginTop: '0.95rem' }}>
+          <div className="mono" style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--ink-muted)', marginBottom: '0.45rem' }}>
+            Thần Sát trong Tứ Trụ
+          </div>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gap: '0.6rem',
+            }}
+          >
+            {bazi.thanSat.map((ts) => {
+              const badgeClass =
+                ts.category === 'cat'
+                  ? 'vm-badge-consensus'
+                  : ts.category === 'hung'
+                    ? 'vm-badge-vermilion'
+                    : 'vm-badge-gold';
+              const pillarText = ts.pillarPositions.map((pos) => PILLAR_POS_LABEL[pos] ?? pos).join(', ');
+              return (
                 <div
-                  key={`${dv.startAge}-${dv.labelVi}`}
+                  key={`${ts.nameVi}-${ts.branchesVi.join('-')}`}
                   style={{
-                    minWidth: '148px',
-                    flexShrink: 0,
                     background: 'var(--bg-canvas)',
                     border: '1px solid var(--border-fine)',
                     borderRadius: 'var(--radius-sm)',
-                    padding: '0.6rem 0.75rem',
+                    padding: '0.7rem 0.85rem',
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: '0.2rem',
+                    gap: '0.35rem',
                   }}
                 >
-                  <div className="mono" style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--ink-deep)' }}>
-                    {dv.startAge}–{dv.endAge} tuổi
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.4rem' }}>
+                    <span className={`vm-badge ${badgeClass}`}>{ts.nameVi}</span>
+                    <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
+                      Trụ {pillarText} ({ts.branchesVi.join(', ')})
+                    </span>
                   </div>
-                  {dv.startYear !== undefined && dv.endYear !== undefined && (
-                    <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--astral-gold-ink)' }}>
-                      {dv.startYear}–{dv.endYear}
-                    </div>
-                  )}
-                  <div style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--ink-deep)' }}>
-                    {dv.labelVi} · <span style={{ fontWeight: 500, fontSize: '0.8125rem', color: 'var(--ink-secondary)' }}>{dv.tenGodVi}</span>
-                  </div>
-                  {dv.napAmVi && (
-                    <div style={{ fontSize: '0.75rem', color: 'var(--ink-secondary)' }}>
-                      {dv.napAmVi}
-                    </div>
-                  )}
-                  {dv.tuanKhongVi && (
-                    <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
-                      Không vong: {dv.tuanKhongVi}
-                    </div>
-                  )}
+                  <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--ink-secondary)', lineHeight: 1.55 }}>
+                    {ts.meaningVi}
+                  </p>
                 </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Thần Sát Bát Tự */}
-        {bazi.thanSat && bazi.thanSat.length > 0 && (
-          <div style={{ marginTop: '0.95rem' }}>
-            <div className="mono" style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--ink-muted)', marginBottom: '0.45rem' }}>
-              THẦN SÁT TRONG TỨ TRỤ
-            </div>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-                gap: '0.6rem',
-              }}
-            >
-              {bazi.thanSat.map((ts) => {
-                const badgeClass =
-                  ts.category === 'cat'
-                    ? 'vm-badge-consensus'
-                    : ts.category === 'hung'
-                      ? 'vm-badge-vermilion'
-                      : 'vm-badge-gold';
-                const pillarText = ts.pillarPositions.map((pos) => PILLAR_POS_LABEL[pos] ?? pos).join(', ');
-                return (
-                  <div
-                    key={`${ts.nameVi}-${ts.branchesVi.join('-')}`}
-                    style={{
-                      background: 'var(--bg-canvas)',
-                      border: '1px solid var(--border-fine)',
-                      borderRadius: 'var(--radius-sm)',
-                      padding: '0.7rem 0.85rem',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.35rem',
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.4rem' }}>
-                      <span className={`vm-badge ${badgeClass}`}>{ts.nameVi}</span>
-                      <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
-                        Trụ {pillarText} ({ts.branchesVi.join(', ')})
-                      </span>
-                    </div>
-                    <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--ink-secondary)', lineHeight: 1.55 }}>
-                      {ts.meaningVi}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* Block 2: Real-Time Divination (Gieo Quẻ Hỏi Việc Hiện Tại — isolated from birth hour) */}
-      <section
-        aria-labelledby="liuyao-drawer-heading"
-        style={{ paddingTop: '1.25rem', borderTop: '1px solid var(--border-fine)' }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            gap: '1rem',
-            flexWrap: 'wrap',
-          }}
-        >
-          <div>
-            <h3 id="liuyao-drawer-heading" className="vm-section-title">
-              <span className="vm-section-index" style={{ marginRight: '0.55rem' }}>
-                CHU DỊCH
-              </span>
-              Quẻ {liuyao.primaryNameVi}
-              {liuyao.transformedNameVi ? (
-                <>
-                  {' '}
-                  <ArrowRight
-                    size={16}
-                    strokeWidth={1.5}
-                    style={{ display: 'inline', verticalAlign: 'middle' }}
-                    aria-hidden="true"
-                  />{' '}
-                  Biến {liuyao.transformedNameVi}
-                </>
-              ) : (
-                ' (Quẻ Tĩnh)'
-              )}
-            </h3>
-            <p
-              className="mono"
-              style={{
-                margin: '0.35rem 0 0',
-                fontSize: '0.75rem',
-                color: 'var(--ink-muted)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-                flexWrap: 'wrap',
-              }}
-            >
-              <Clock size={14} strokeWidth={1.5} color="var(--vermilion-ink)" aria-hidden="true" />
-              <span>
-                <strong>Gieo quẻ hỏi việc theo thời khắc hiện tại</strong> (không dùng giờ sinh) —{' '}
-                {liuyao.inquiryTimeLabelVi}
-              </span>
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className="vm-btn vm-btn-sm"
-              onClick={() => {
-                sacredAudio.playBellHarmonic();
-                onCastMaiHoa();
-                setLiuyaoOpen(true);
-              }}
-            >
-              <Compass size={15} strokeWidth={1.5} aria-hidden="true" />
-              <span>Lập quẻ theo giờ hiện tại</span>
-            </button>
-            <button
-              type="button"
-              className="vm-btn vm-btn-sm vm-btn-primary"
-              onClick={() => {
-                sacredAudio.playCoinBounce(1);
-                onCastThreeCoins();
-                setLiuyaoOpen(true);
-              }}
-            >
-              <Coins size={15} strokeWidth={1.5} aria-hidden="true" />
-              <span>Gieo 3 Đồng Xu (Lục Hào)</span>
-            </button>
-            <button
-              type="button"
-              className="vm-btn vm-btn-sm"
-              aria-expanded={liuyaoOpen}
-              onClick={() => {
-                sacredAudio.playWoodblockTap();
-                setLiuyaoOpen((o) => !o);
-              }}
-            >
-              <span>{liuyaoOpen ? 'Thu gọn bàn quẻ' : 'Mở bàn quẻ Lục Hào'}</span>
-              {liuyaoOpen ? (
-                <ChevronUp size={15} strokeWidth={1.5} aria-hidden="true" />
-              ) : (
-                <ChevronDown size={15} strokeWidth={1.5} aria-hidden="true" />
-              )}
-            </button>
+              );
+            })}
           </div>
         </div>
+      )}
+    </section>
+  );
 
-        {/* Question Context Input for Real-Time Divination */}
-        <div style={{ marginTop: '0.85rem', maxWidth: '520px' }}>
+  const renderLiuyaoContent = () => (
+    <section
+      aria-labelledby="liuyao-drawer-heading"
+      style={
+        mode === 'stacked' && hasBirthDate
+          ? { paddingTop: '1.2rem', borderTop: '1px solid var(--border-fine)' }
+          : undefined
+      }
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+        <div>
+          <h3 id="liuyao-drawer-heading" className="vm-section-title">
+            <span className="vm-section-index" style={{ marginRight: '0.55rem' }}>
+              Chu Dịch
+            </span>
+            Quẻ {liuyao.primaryNameVi}
+            {liuyao.transformedNameVi ? (
+              <>
+                {' '}
+                <ArrowRight
+                  size={16}
+                  strokeWidth={1.5}
+                  style={{ display: 'inline', verticalAlign: 'middle' }}
+                  aria-hidden="true"
+                />{' '}
+                Biến {liuyao.transformedNameVi}
+              </>
+            ) : (
+              ' (Quẻ Tĩnh)'
+            )}
+          </h3>
+          <p
+            className="mono"
+            style={{
+              margin: '0.35rem 0 0',
+              fontSize: '0.75rem',
+              color: 'var(--ink-muted)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              flexWrap: 'wrap',
+            }}
+          >
+            <Clock size={14} strokeWidth={1.5} color="var(--vermilion-ink)" aria-hidden="true" />
+            <span>
+              <strong>Gieo quẻ hỏi việc theo thời khắc hiện tại</strong> (không dùng giờ sinh) —{' '}
+              {liuyao.inquiryTimeLabelVi}
+            </span>
+          </p>
+        </div>
+
+        {/* Question Context Input ABOVE the Coin Cast Button */}
+        <div style={{ maxWidth: '560px' }}>
           <label className="vm-label" htmlFor="liuyao-question-input">
-            <span>Việc cần hỏi tại thời khắc hiện tại (tùy chọn)</span>
+            <span>Câu hỏi muốn gieo quẻ (tùy chọn)</span>
           </label>
           <input
             id="liuyao-question-input"
@@ -609,33 +642,93 @@ export function BaziLiuyaoPanel({
             placeholder="Ví dụ: Có nên nhận dự án mới trong quý này không?"
             value={inquiryTopic}
             onChange={(e) => setInquiryTopic(e.target.value)}
-            style={{ marginTop: '0.35rem' }}
+            style={{ marginTop: '0.3rem' }}
           />
         </div>
 
-        {liuyaoOpen && (
-          <div style={{ marginTop: '1rem', borderTop: '1px solid var(--border-fine)', paddingTop: '0.9rem' }}>
-            {inquiryTopic.trim() && (
-              <div className="vm-callout" style={{ marginBottom: '0.75rem', fontSize: '0.9375rem' }}>
-                <strong>Câu hỏi hiện tại:</strong> {inquiryTopic.trim()}
-              </div>
-            )}
+        {/* Primary Coin Cast & Time-Based Hexagram Actions */}
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          <button
+            type="button"
+            className="vm-btn vm-btn-primary"
+            onClick={() => {
+              sacredAudio.playCoinBounce(1);
+              onCastThreeCoins();
+              setDetailTableOpen(true);
+            }}
+          >
+            <Coins size={16} strokeWidth={1.5} aria-hidden="true" />
+            <span>Gieo 3 Đồng Xu (Lục Hào)</span>
+          </button>
 
+          <button
+            type="button"
+            className="vm-btn vm-btn-sm"
+            onClick={() => {
+              sacredAudio.playBellHarmonic();
+              onCastMaiHoa();
+            }}
+          >
+            <Compass size={15} strokeWidth={1.5} aria-hidden="true" />
+            <span>Lập quẻ theo giờ hiện tại</span>
+          </button>
+        </div>
+
+        {/* Clean 3-Line Plain-Vietnamese Hexagram Verdict Summary */}
+        <div className="vm-liuyao-verdict" aria-label="Tóm tắt ý nghĩa quẻ Chu Dịch">
+          {inquiryTopic.trim() && (
+            <p className="vm-liuyao-verdict-row">
+              <strong>Việc đang hỏi:</strong> {inquiryTopic.trim()}
+            </p>
+          )}
+          <p className="vm-liuyao-verdict-row">
+            <strong>Tên quẻ:</strong> {verdict.titleLine}
+          </p>
+          <p className="vm-liuyao-verdict-row">
+            <strong>Bản chất thời vận:</strong> {verdict.natureLine}
+          </p>
+          <p className="vm-liuyao-verdict-row">
+            <strong>Gợi ý hành động:</strong> {verdict.actionLine}
+          </p>
+        </div>
+
+        {/* Collapsed-by-Default Scholarly 6-Line Table Toggle */}
+        <div>
+          <button
+            type="button"
+            className="vm-btn vm-btn-sm"
+            aria-expanded={detailTableOpen}
+            onClick={() => {
+              sacredAudio.playWoodblockTap();
+              setDetailTableOpen((open) => !open);
+            }}
+          >
+            <span>{detailTableOpen ? 'Thu gọn bảng học thuật 6 hào' : 'Xem bảng học thuật 6 hào'}</span>
+            {detailTableOpen ? (
+              <ChevronUp size={15} strokeWidth={1.5} aria-hidden="true" />
+            ) : (
+              <ChevronDown size={15} strokeWidth={1.5} aria-hidden="true" />
+            )}
+          </button>
+        </div>
+
+        {detailTableOpen && (
+          <div style={{ borderTop: '1px solid var(--border-fine)', paddingTop: '0.85rem' }}>
             <div
               className="mono"
               style={{
                 display: 'flex',
-                gap: '0.75rem 1.15rem',
+                gap: '0.65rem 1.05rem',
                 flexWrap: 'wrap',
                 fontSize: '0.75rem',
                 color: 'var(--ink-secondary)',
-                marginBottom: '0.85rem',
+                marginBottom: '0.8rem',
               }}
             >
               <span>
                 Phương thức: {castMode === 'coin-cast' ? 'Gieo 3 Đồng Xu (6 Hào)' : 'Mai Hoa Tiên Thiên Thời Khắc'}
               </span>
-              <span>Thời khắc hiện tại: {liuyao.inquiryTimeLabelVi}</span>
+              <span>Thời khắc: {liuyao.inquiryTimeLabelVi}</span>
               <span>Họ quẻ: {liuyao.primaryHouseVi}</span>
               <span>Nhật thần: {liuyao.nhatThanBranchVi}</span>
               <span>Nguyệt phá: {liuyao.nguyetPhaBranchVi}</span>
@@ -670,14 +763,14 @@ export function BaziLiuyaoPanel({
                         background: ln.isMoving ? 'var(--vermilion-soft)' : 'transparent',
                       }}
                     >
-                      <td className="mono" style={{ padding: '0.5rem 0.45rem', fontWeight: 600 }}>
+                      <td className="mono" style={{ padding: '0.48rem 0.45rem', fontWeight: 600 }}>
                         Hào {ln.lineNumber}
                       </td>
-                      <td style={{ padding: '0.5rem 0.45rem', color: 'var(--ink-muted)' }}>{ln.sixBeastVi}</td>
-                      <td className="mono" style={{ padding: '0.5rem 0.45rem', fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
+                      <td style={{ padding: '0.48rem 0.45rem', color: 'var(--ink-muted)' }}>{ln.sixBeastVi}</td>
+                      <td className="mono" style={{ padding: '0.48rem 0.45rem', fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
                         {ln.phucThanVi ?? '—'}
                       </td>
-                      <td className="mono" style={{ padding: '0.5rem 0.45rem', fontWeight: 700 }}>
+                      <td className="mono" style={{ padding: '0.48rem 0.45rem', fontWeight: 700 }}>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                           <span>{ln.isYang ? '━━━━━' : '━━ ━━'}</span>
                           {ln.isMoving &&
@@ -688,21 +781,21 @@ export function BaziLiuyaoPanel({
                             ))}
                         </span>
                       </td>
-                      <td style={{ padding: '0.5rem 0.45rem', fontWeight: 600 }}>
+                      <td style={{ padding: '0.48rem 0.45rem', fontWeight: 600 }}>
                         <span className={`elem-${ln.elementVi}`}>
                           {ln.relativeVi} · {ln.stemVi} {ln.branchVi} ({ln.elementVi})
                         </span>
                       </td>
-                      <td className="mono" style={{ padding: '0.5rem 0.45rem' }}>
+                      <td className="mono" style={{ padding: '0.48rem 0.45rem' }}>
                         {ln.isThe ? (
-                          <span className="vm-badge vm-badge-vermilion">THẾ</span>
+                          <span className="vm-badge vm-badge-vermilion">Thế</span>
                         ) : ln.isUng ? (
-                          <span className="vm-badge">ỨNG</span>
+                          <span className="vm-badge">Ứng</span>
                         ) : (
                           ''
                         )}
                       </td>
-                      <td style={{ padding: '0.5rem 0.45rem', fontSize: '0.8125rem' }}>
+                      <td style={{ padding: '0.48rem 0.45rem', fontSize: '0.8125rem' }}>
                         {ln.isMoving && ln.transformedRelativeVi ? (
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
                             <ArrowRight size={13} strokeWidth={1.5} aria-hidden="true" />
@@ -721,7 +814,70 @@ export function BaziLiuyaoPanel({
             </div>
           </div>
         )}
-      </section>
+      </div>
+    </section>
+  );
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+      {/* Realm V Segmented Mode Switcher (Gieo Quẻ Chu Dịch | Tứ Trụ Bát Tự) */}
+      {mode === 'realm5' && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '0.65rem',
+            paddingBottom: '0.65rem',
+            borderBottom: '1px solid var(--border-fine)',
+          }}
+        >
+          <h1 className="vm-section-title" style={{ fontSize: '1.25rem' }}>
+            {currentSection === 'gieo-que' ? 'Gieo Quẻ Chu Dịch' : 'Tứ Trụ Bát Tự'}
+          </h1>
+          <div className="vm-tab-list" role="tablist" aria-label="Chuyển đổi Gieo Quẻ và Tứ Trụ Bát Tự" style={{ borderBottom: 'none', paddingBottom: 0 }}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={currentSection === 'gieo-que'}
+              className={`vm-tab-btn ${currentSection === 'gieo-que' ? 'active' : ''}`}
+              onClick={() => handleSwitchSection('gieo-que')}
+            >
+              {currentSection === 'gieo-que' && (
+                <m.span
+                  layoutId="realm5-section-pill"
+                  className="vm-tab-pill"
+                  transition={shouldReduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 320, damping: 30 }}
+                />
+              )}
+              <Coins size={15} strokeWidth={1.5} aria-hidden="true" />
+              <span>Gieo Quẻ Chu Dịch</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={currentSection === 'bat-tu'}
+              className={`vm-tab-btn ${currentSection === 'bat-tu' ? 'active' : ''}`}
+              onClick={() => handleSwitchSection('bat-tu')}
+            >
+              {currentSection === 'bat-tu' && (
+                <m.span
+                  layoutId="realm5-section-pill"
+                  className="vm-tab-pill"
+                  transition={shouldReduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 320, damping: 30 }}
+                />
+              )}
+              <Columns3 size={15} strokeWidth={1.5} aria-hidden="true" />
+              <span>Tứ Trụ Bát Tự</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* In Realm V: show active tab only; never render bogus 1995-01-01 Bát Tự when !hasBirthDate */}
+      {showBazi && (hasBirthDate ? renderBaziContent() : renderBaziMissingPrompt())}
+      {showLiuyao && renderLiuyaoContent()}
     </div>
   );
 }

@@ -24,6 +24,7 @@ export interface SacPhongScrollReaderProps {
   showScholarlyXRay?: boolean;
   onOpenXRay?: () => void;
   onOpenExportPoster?: () => void;
+  onOpenShare?: () => void;
   onCopyTextDossier?: () => void;
   copiedToast?: boolean;
   scrollTheme?: SacredScrollTheme;
@@ -63,7 +64,7 @@ function renderQuickStarBadge(star: WebStarViewModel, keyPrefix: string) {
       className="vm-badge"
       style={{
         gap: '0.35rem',
-        padding: '0.28rem 0.6rem',
+        padding: '0.26rem 0.58rem',
         fontSize: '0.8125rem',
       }}
     >
@@ -90,6 +91,7 @@ export function SacPhongScrollReader({
   showScholarlyXRay = false,
   onOpenXRay,
   onOpenExportPoster,
+  onOpenShare,
   onCopyTextDossier,
   copiedToast = false,
   scrollTheme,
@@ -150,7 +152,7 @@ export function SacPhongScrollReader({
     <div
       className="vm-sac-phong-shell"
       data-scroll-theme={effectiveScrollTheme}
-      style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}
+      style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}
     >
       {/* Selected 3D Kim Sách Palace Quick-Card */}
       <AnimatePresence mode="wait" initial={false}>
@@ -158,10 +160,10 @@ export function SacPhongScrollReader({
           key={selectedPalace.branchIndex}
           className="vm-card vm-palace-hero-card"
           aria-labelledby="sac-phong-palace-heading"
-          initial={shouldReduceMotion ? false : { opacity: 0, x: slideDir * 22, y: 4 }}
-          animate={{ opacity: 1, x: 0, y: 0 }}
-          exit={shouldReduceMotion ? undefined : { opacity: 0, x: slideDir * -18, y: -2 }}
-          transition={{ duration: shouldReduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+          initial={shouldReduceMotion ? false : { opacity: 0, x: slideDir * 16 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={shouldReduceMotion ? undefined : { opacity: 0, x: slideDir * -14 }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
           onPointerDown={(e) => {
             swipeStartXRef.current = e.clientX;
             swipeStartYRef.current = e.clientY;
@@ -172,7 +174,6 @@ export function SacPhongScrollReader({
             const dy = e.clientY - swipeStartYRef.current;
             swipeStartXRef.current = null;
             swipeStartYRef.current = null;
-            // Trigger sequential palace rotation on horizontal swipe (ignoring vertical scroll)
             if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
               const dir = dx < 0 ? 1 : -1;
               sacredAudio.playSwipeWhoosh(dir);
@@ -184,37 +185,37 @@ export function SacPhongScrollReader({
             swipeStartYRef.current = null;
           }}
         >
-          <div className="vm-card-header" style={{ marginBottom: '0.9rem' }}>
+          <div className="vm-card-header" style={{ marginBottom: '0.85rem' }}>
             <div>
-              <span className="vm-section-index">KIM SÁCH ĐƯƠNG CUNG · ĐỒNG BỘ TINH BÀN</span>
-              <h2
+              <span className="vm-section-index">Kim Sách đương cung · Đồng bộ tinh bàn</span>
+              <h1
                 id="sac-phong-palace-heading"
                 className="vm-section-title"
                 style={{
                   marginTop: '0.2rem',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '0.55rem',
+                  gap: '0.5rem',
                   flexWrap: 'wrap',
                 }}
               >
                 <span className="vm-han-seal vm-han-seal-lg" aria-hidden="true" lang="zh-Hant">
                   {PALACE_HAN_SEALS[selectedPalace.palaceName] ?? '星'}
                 </span>
-                <span className="vm-brush-heading" style={{ fontSize: '2.15rem' }}>
+                <span className="vm-chapter-title" style={{ fontSize: 'clamp(1.45rem, 2.5vw, 1.85rem)' }}>
                   Cung {selectedPalace.palaceName}
                 </span>
-                <span style={{ color: 'var(--ink-secondary)', fontSize: '1.15rem', fontWeight: 700 }}>
+                <span style={{ color: 'var(--ink-secondary)', fontSize: '1.0625rem', fontWeight: 700 }}>
                   · {selectedPalace.stemVi} {selectedPalace.branchVi}
                 </span>
-              </h2>
+              </h1>
               <p className="vm-subtitle" style={{ fontSize: '0.9375rem' }}>
-                Đại hạn {selectedPalace.daiHanStartAge}-{selectedPalace.daiHanEndAge} tuổi ·{' '}
+                Đại hạn {selectedPalace.daiHanStartAge}–{selectedPalace.daiHanEndAge} tuổi ·{' '}
                 {selectedPalace.trangSinhLabel} · {selectedPalace.thaiTueLabel}
               </p>
             </div>
 
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
               <button
                 type="button"
                 className="vm-btn vm-btn-sm"
@@ -256,23 +257,31 @@ export function SacPhongScrollReader({
               flexWrap: 'wrap',
               alignItems: 'center',
               gap: '0.4rem',
-              marginBottom: '0.85rem',
+              marginBottom: '0.8rem',
             }}
           >
             {selectedPalace.isMenh && (
-              <span className="vm-badge vm-badge-vermilion">MỆNH CHỦ CỤC</span>
+              <span className="vm-badge vm-badge-vermilion">Mệnh chủ cục</span>
             )}
-            {selectedPalace.isThan && <span className="vm-badge vm-badge-gold">THÂN CƯ</span>}
+            {selectedPalace.isThan && <span className="vm-badge vm-badge-gold">Thân cư</span>}
             <span className={`vm-badge ${isActiveDaiHan ? 'vm-badge-gold' : ''}`}>
-              Đại hạn {selectedPalace.daiHanStartAge}-{selectedPalace.daiHanEndAge} tuổi
+              Đại hạn {selectedPalace.daiHanStartAge}–{selectedPalace.daiHanEndAge} tuổi
             </span>
             {isLuuNienHere && luuNienSummary && (
               <span className="vm-badge vm-badge-vermilion">
                 Lưu Niên {luuNienSummary.targetYear} ({luuNienSummary.yearCanChiVi})
               </span>
             )}
-            {selectedPalace.tuanTrung && <span className="tuan-triet-pill">TUẦN TRUNG</span>}
-            {selectedPalace.trietLo && <span className="tuan-triet-pill triet">TRIỆT LỘ</span>}
+            {selectedPalace.tuanTrung && (
+              <span className="tuan-triet-pill" title="Tuần Không: giảm xung lực cực đoan, chậm chắc giai đoạn đầu">
+                Tuần Trung
+              </span>
+            )}
+            {selectedPalace.trietLo && (
+              <span className="tuan-triet-pill triet" title="Triệt Lộ: cản trở lúc khởi đầu, về sau dễ đổi hướng linh hoạt">
+                Triệt Lộ
+              </span>
+            )}
             {selectedPalace.tamKhongTypes
               .filter((tk) => tk !== 'Tuần' && tk !== 'Triệt')
               .map((tk) => (
@@ -283,28 +292,31 @@ export function SacPhongScrollReader({
           </div>
 
           {/* Major Stars or Vô Chính Diệu Borrowed Stars */}
-          <div style={{ marginBottom: '0.95rem' }}>
+          <div style={{ marginBottom: '0.9rem' }}>
             <div
               className="mono"
               style={{
                 fontSize: '0.75rem',
                 fontWeight: 600,
                 color: 'var(--ink-muted)',
-                marginBottom: '0.45rem',
+                marginBottom: '0.42rem',
               }}
             >
-              CHÍNH TINH TỌA THỦ
+              Chính tinh tọa thủ
             </div>
 
             {selectedPalace.voChinhDieu ? (
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.45rem' }}>
-                <span className="vm-badge vm-badge-gold">
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.42rem' }}>
+                <span
+                  className="vm-badge vm-badge-gold"
+                  title="Cung không có Chính Tinh nên lấy bộ sao ở cung đối diện chiếu sang làm trọng tâm"
+                >
                   Vô Chính Diệu · mượn đối cung {oppositePalace?.palaceName} ({oppositePalace?.branchVi})
                 </span>
                 {selectedPalace.borrowedMajorStars.map((st) => renderQuickStarBadge(st, 'borrowed'))}
               </div>
             ) : (
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.45rem' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.42rem' }}>
                 {selectedPalace.majorStars.map((st) => renderQuickStarBadge(st, 'major'))}
               </div>
             )}
@@ -313,12 +325,12 @@ export function SacPhongScrollReader({
           {/* Tam Hợp & Đối Cung Quick-Jump Bar */}
           <div
             style={{
-              paddingTop: '0.85rem',
+              paddingTop: '0.8rem',
               borderTop: '1px solid var(--border-fine)',
               display: 'flex',
               flexWrap: 'wrap',
               alignItems: 'center',
-              gap: '0.5rem',
+              gap: '0.45rem',
             }}
           >
             <span
@@ -329,7 +341,7 @@ export function SacPhongScrollReader({
                 fontSize: '0.875rem',
                 fontWeight: 600,
                 color: 'var(--scroll-secondary, var(--ink-secondary))',
-                marginRight: '0.25rem',
+                marginRight: '0.2rem',
               }}
             >
               <Compass size={15} strokeWidth={1.5} aria-hidden="true" />
@@ -371,6 +383,7 @@ export function SacPhongScrollReader({
         onOpenXRay={onOpenXRay}
         onSelectBranch={onSelectBranch}
         onOpenExportPoster={onOpenExportPoster}
+        onOpenShare={onOpenShare}
         onCopyTextDossier={onCopyTextDossier}
         copiedToast={copiedToast}
         selectedBranch={safeBranch}

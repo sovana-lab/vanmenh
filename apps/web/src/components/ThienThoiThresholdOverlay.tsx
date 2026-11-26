@@ -1,4 +1,4 @@
-import { Compass, Dices, Sparkles, BookOpen } from 'lucide-react';
+import { BookOpen, Compass, Dices, Sparkles } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
 import type { LiveThienThoiSnapshot } from '../lib/qualityGovernor';
 import { sacredAudio } from '../lib/sacredAudio';
@@ -8,6 +8,7 @@ export interface ThienThoiThresholdOverlayProps {
   thienThoi: LiveThienThoiSnapshot;
   hasActiveProfile: boolean;
   activeProfileName: string;
+  stageSlotRef?: (el: HTMLElement | null) => void;
   onOpenCalibration: () => void;
   onResumeReading: () => void;
   onOpenQuickDivination: () => void;
@@ -24,6 +25,7 @@ export function ThienThoiThresholdOverlay({
   thienThoi,
   hasActiveProfile,
   activeProfileName,
+  stageSlotRef,
   onOpenCalibration,
   onResumeReading,
   onOpenQuickDivination,
@@ -37,144 +39,65 @@ export function ThienThoiThresholdOverlay({
       className="vm-threshold-stage"
       aria-label="Không gian Thiên Thời đương lệnh"
     >
-      {/* Top Horizon: Balanced Left Almanac Inscription & Right Sanctuary Epigraph */}
+      {/* Top: Single Centered Slim Almanac Bar (Zero 4-Corner Scatter) */}
       <div className="vm-threshold-top-bar">
         <m.aside
           className="vm-threshold-almanac"
           aria-label="Lịch Thiên Thời đương lệnh"
-          initial={shouldReduceMotion ? false : { opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: shouldReduceMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
+          initial={shouldReduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
         >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '0.5rem',
-              flexWrap: 'wrap',
-              marginBottom: '0.42rem',
-            }}
-          >
-            <span
-              className="vm-section-index"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
-            >
-              <Compass size={14} strokeWidth={1.5} aria-hidden="true" />
-              <span>THIÊN THỜI ĐƯƠNG LỆNH</span>
+          <div className="vm-almanac-row">
+            <span className="vm-badge vm-badge-gold">
+              <Compass size={13} strokeWidth={1.6} aria-hidden="true" />
+              <span>Tiết khí: {thienThoi.solarTermVi}</span>
+            </span>
+            <span className="vm-badge vm-badge-vermilion">{thienThoi.lunarDateLabel}</span>
+            <span className="vm-almanac-canchi">
+              Giờ {thienThoi.hourCanChiVi} · Ngày {thienThoi.dayCanChiVi} · Năm {thienThoi.yearCanChiVi}
             </span>
             <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
               {thienThoi.solarDateLabel}
             </span>
           </div>
 
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              gap: '0.38rem',
-              marginBottom: '0.45rem',
-            }}
-          >
-            <span className="vm-badge vm-badge-gold">Tiết khí: {thienThoi.solarTermVi}</span>
-            <span className="vm-badge vm-badge-vermilion">{thienThoi.lunarDateLabel}</span>
-          </div>
+          <p className="vm-almanac-guidance-desktop">{thienThoi.auspiciousGuidanceVi}</p>
 
-          <p
-            className="mono"
-            style={{
-              margin: '0 0 0.38rem',
-              fontSize: '0.875rem',
-              fontWeight: 700,
-              color: 'var(--ink-deep)',
-              lineHeight: 1.45,
-            }}
-          >
-            Giờ {thienThoi.hourCanChiVi} · Ngày {thienThoi.dayCanChiVi} · Năm {thienThoi.yearCanChiVi}
-          </p>
-
-          <p
-            style={{
-              margin: 0,
-              fontSize: '0.9375rem',
-              lineHeight: 1.6,
-              color: 'var(--ink-secondary)',
-              maxWidth: '42ch',
-            }}
-          >
-            {thienThoi.auspiciousGuidanceVi}
-          </p>
-        </m.aside>
-
-        <m.aside
-          className="vm-threshold-epigraph"
-          aria-label="Châm ngôn Tĩnh Thất Quan Tượng"
-          initial={shouldReduceMotion ? false : { opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: shouldReduceMotion ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <div className="vm-section-index" style={{ marginBottom: '0.18rem' }}>
-            KHÂM THIÊN GIÁM · ĐẠI VIỆT
-          </div>
-          <div
-            className="vm-brush-heading"
-            style={{ fontSize: '1.65rem', marginBottom: '0.2rem' }}
-          >
-            Quan Thiên · Định Tâm
-          </div>
-          <p
-            style={{
-              margin: '0 0 0.24rem',
-              fontFamily: 'var(--font-display)',
-              fontSize: '0.90625rem',
-              fontWeight: 700,
-              color: 'var(--ink-deep)',
-              lineHeight: 1.45,
-              textWrap: 'balance',
-            }}
-          >
-            « Thuần tâm quán tượng · Thuận thời định việc »
-          </p>
-          <p
-            style={{
-              margin: 0,
-              fontSize: '0.84375rem',
-              lineHeight: 1.55,
-              color: 'var(--ink-muted)',
-              textWrap: 'pretty',
-            }}
-          >
-            Lấy lịch pháp cổ thư soi sáng cốt cách, lấy hành động thực tế chuyển hóa vận trình.
-          </p>
+          <details className="vm-almanac-disclosure">
+            <summary>Lời khuyên giờ {thienThoi.hourCanChiVi}</summary>
+            <p style={{ margin: '0.3rem 0 0', textAlign: 'center', lineHeight: 1.5 }}>
+              {thienThoi.auspiciousGuidanceVi}
+            </p>
+          </details>
         </m.aside>
       </div>
 
-      {/* Pure Unobstructed Center Stage for 3D Hỗn Thiên La Kinh Ngọc Lũ */}
+      {/* Middle: Pure Unobstructed 3D Stage Slot measured by stageAnchor.ts */}
       <div
+        ref={stageSlotRef}
         aria-hidden="true"
-        className="vm-threshold-spacer"
+        className="vm-stage-slot vm-threshold-spacer"
       />
 
-      {/* Bottom Frameless Silk-Mist Ceremonial Altar (Zero Collision with 3D Disc) */}
+      {/* Bottom: Clean Frameless Ceremonial Altar */}
       <m.div
         className="vm-threshold-cta-dock"
         role="region"
         aria-label="Bàn lễ khai mở mệnh bàn"
-        initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: shouldReduceMotion ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
+        initial={shouldReduceMotion ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: shouldReduceMotion ? 0 : 0.26, ease: [0.22, 1, 0.36, 1] }}
       >
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.24rem' }}>
-          <h2 className="vm-hero-title">
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.2rem' }}>
+          <h1 className="vm-hero-title">
             <span className="vm-han-seal vm-han-seal-lg" aria-hidden="true" lang="zh-Hant">
               運
             </span>
             <span>Tịnh Tâm Quán Mệnh</span>
-          </h2>
-          <span className="vm-hero-subrule">Khai Mở Thiên Cơ · Tử Vi · Tứ Trụ · Chu Dịch</span>
+          </h1>
           <p className="vm-hero-lead">
-            Luận giải cốt cách, sự nghiệp, tài chính và vận trình từng tháng từ 14 Chính Tinh, Tứ Trụ &amp; Chu Dịch cổ thư.
+            Luận giải cốt cách, sự nghiệp, tài chính và vận trình từng tháng từ Tử Vi, Tứ Trụ &amp; Chu Dịch cổ thư.
           </p>
         </div>
 
@@ -185,7 +108,7 @@ export function ThienThoiThresholdOverlay({
               fontFamily: 'var(--font-display)',
               color: 'var(--astral-gold-ink)',
               fontWeight: 700,
-              letterSpacing: '0.03em',
+              letterSpacing: '0.02em',
             }}
           >
             Đang lưu giữ tinh bàn: {trimmedName || 'Hồ sơ cá nhân'}
@@ -198,16 +121,15 @@ export function ThienThoiThresholdOverlay({
             flexWrap: 'wrap',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: '0.65rem',
+            gap: '0.55rem',
             width: '100%',
-            marginTop: '0.15rem',
+            marginTop: '0.1rem',
           }}
         >
           <button
             id="vm-open-calibration-btn"
             type="button"
             className="vm-btn vm-btn-primary vm-btn-ceremonial"
-            style={{ minHeight: '48px' }}
             onClick={() => {
               sacredAudio.playWoodblockTap();
               onOpenCalibration();
@@ -221,7 +143,6 @@ export function ThienThoiThresholdOverlay({
             <button
               type="button"
               className="vm-btn vm-btn-ink vm-btn-ceremonial"
-              style={{ minHeight: '48px' }}
               onClick={() => {
                 sacredAudio.playWoodblockTap();
                 onResumeReading();
@@ -235,7 +156,7 @@ export function ThienThoiThresholdOverlay({
           <button
             type="button"
             className="vm-btn vm-btn-ceremonial"
-            style={{ minHeight: '48px', boxShadow: 'none' }}
+            style={{ boxShadow: 'none' }}
             onClick={() => {
               sacredAudio.playWoodblockTap();
               onOpenQuickDivination();
@@ -250,10 +171,9 @@ export function ThienThoiThresholdOverlay({
           <span
             style={{
               fontSize: '0.8125rem',
-              fontFamily: 'var(--font-display)',
+              fontFamily: 'var(--font-sans)',
               color: 'var(--ink-muted)',
               fontWeight: 600,
-              letterSpacing: '0.03em',
             }}
           >
             Tinh bàn mẫu:
@@ -265,7 +185,7 @@ export function ThienThoiThresholdOverlay({
               flexWrap: 'wrap',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: '0.25rem',
+              gap: '0.2rem',
             }}
           >
             {DEMO_PRESETS.map((preset) => {

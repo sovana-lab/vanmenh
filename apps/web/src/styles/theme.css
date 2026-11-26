@@ -1,13 +1,27 @@
 /* ==========================================================================
-   VẬN MỆNH v3.0 — Lưu Kim Thủy Mặc & Mộc Bản Đại Việt
-   Inspired by Black Myth: Wukong & Where Winds Meet · 5 Bảo Vật Quốc Gia
-   WCAG AA Verified (>= 5.6:1 across all surfaces in both Sơn Mài & Hoàng Giấy)
+   VẬN MỆNH v3.1 — Lưu Kim Thủy Mặc & Mộc Bản Đại Việt
+   Unified 5-Realm Spatial Architecture · 4-Tier Classical-Spiritual Typography
+   WCAG 2.1 AA Verified (>= 5.6:1 across Sơn Mài & Hoàng Giấy)
+   3 Clean Breakpoints: Mobile < 768px · Tablet 768–1023px · Desktop >= 1024px
    ========================================================================== */
 
 :root,
 [data-theme="son-mai"],
 [data-scroll-theme="son-mai"] {
   color-scheme: dark;
+
+  /* Single Global Z-Index Ladder */
+  --z-stage: 0;
+  --z-content: 10;
+  --z-dropdown: 30;
+  --z-header: 40;
+  --z-popover: 50;
+  --z-drawer: 60;
+  --z-modal: 70;
+  --z-fx: 80;
+
+  /* Dynamic Header Height Anchor (updated via ResizeObserver in App.tsx) */
+  --vm-header-h: 64px;
 
   /* Core Obsidian Ink & Sơn Mài Cánh Gián Trầm Palette */
   --bg-abyss: #080605;
@@ -16,9 +30,11 @@
   --bg-surface: #16110C;
   --bg-recessed: #1F1812;
   --bg-elevated: #281F17;
-  --header-bg: rgba(12, 9, 7, 0.88);
-  --whisper-wash: rgba(14, 10, 7, 0.72);
-  --altar-mist: linear-gradient(180deg, rgba(8, 6, 5, 0) 0%, rgba(10, 8, 6, 0.78) 42%, rgba(8, 6, 5, 0.94) 100%);
+  --header-bg: rgba(12, 9, 7, 0.9);
+  --whisper-wash: rgba(16, 12, 9, 0.82);
+  --altar-mist: linear-gradient(180deg, rgba(10, 8, 6, 0.72) 0%, rgba(12, 9, 7, 0.9) 38%, rgba(8, 6, 5, 0.96) 100%);
+  --mobile-surface-solid: rgba(22, 17, 12, 0.94);
+  --mobile-header-solid: rgba(14, 11, 8, 0.96);
   --qr-paper-bg: #FFFFFF;
 
   --stage-glow-center: #1C140E;
@@ -73,11 +89,12 @@
   --elem-tho: #F2CC7C;
   --elem-tho-bg: #2E2412;
 
-  /* 3-Tier East Asian Calligraphic & Woodblock Typography */
-  --font-brush: 'Water Brush', 'LXGW WenKai TC', cursive;
-  --font-display: 'Chiron Sung HK Variable', 'LXGW WenKai TC', Georgia, serif;
-  --font-sans: 'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif;
-  --font-mono: 'Chiron Sung HK Variable', 'LXGW WenKai TC', Georgia, serif;
+  /* Classical-Spiritual 4-Tier Vietnamese Typography */
+  --font-display: 'Chiron Sung HK Variable', Georgia, serif;
+  --font-brush: var(--font-display);
+  --font-sac-phong: 'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif;
+  --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Be Vietnam Pro', system-ui, sans-serif;
   --font-code: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* Spacing & Crisp Relic Radii (4px grid) */
@@ -114,9 +131,11 @@
   --bg-surface: #F6EEDB;
   --bg-recessed: #E9DCC3;
   --bg-elevated: #FCF7EB;
-  --header-bg: rgba(244, 235, 216, 0.92);
-  --whisper-wash: rgba(246, 238, 219, 0.84);
-  --altar-mist: linear-gradient(180deg, rgba(246, 238, 219, 0.88) 0%, rgba(244, 235, 216, 0.95) 34%, rgba(235, 224, 201, 0.98) 100%);
+  --header-bg: rgba(244, 235, 216, 0.94);
+  --whisper-wash: rgba(246, 238, 219, 0.88);
+  --altar-mist: linear-gradient(180deg, rgba(246, 238, 219, 0.9) 0%, rgba(244, 235, 216, 0.96) 34%, rgba(235, 224, 201, 0.98) 100%);
+  --mobile-surface-solid: rgba(246, 238, 219, 0.96);
+  --mobile-header-solid: rgba(244, 235, 216, 0.97);
   --qr-paper-bg: #FFFFFF;
 
   --stage-glow-center: #FAF3E3;
@@ -184,15 +203,27 @@
   transition: none !important;
 }
 
+.vm-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 html {
   background-color: var(--bg-abyss);
   color: var(--ink-deep);
   font-family: var(--font-sans);
   font-size: 16px;
-  line-height: 1.68;
+  line-height: 1.65;
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) var(--bg-recessed);
-  scroll-padding-top: 84px;
+  scroll-padding-top: calc(var(--vm-header-h, 64px) + 16px);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -207,9 +238,9 @@ body {
 }
 
 .mono {
-  font-family: var(--font-display);
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums lining-nums;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.01em;
 }
 
 .hash-mono {
@@ -228,16 +259,20 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 a:focus-visible,
+summary:focus-visible,
 [tabindex]:focus-visible {
   outline: 2px solid var(--astral-gold);
   outline-offset: 2px;
 }
 
-/* Persistent 3D Sanctuary Stage Layer */
+/* ==========================================================================
+   Persistent 3D Sanctuary Stage & Foreground HUD Layer
+   ========================================================================== */
+
 .vm-sanctuary-stage {
   position: fixed;
   inset: 0;
-  z-index: 0;
+  z-index: var(--z-stage);
   pointer-events: auto;
   overflow: hidden;
   background: radial-gradient(circle at 50% 36%, var(--stage-glow-center) 0%, var(--stage-glow-mid) 65%, var(--stage-glow-edge) 100%);
@@ -249,7 +284,7 @@ a:focus-visible,
 
 .vm-ui-layer {
   position: relative;
-  z-index: 10;
+  z-index: var(--z-content);
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -262,139 +297,118 @@ a:focus-visible,
 .vm-ui-layer .vm-card,
 .vm-ui-layer .vm-exec-summary,
 .vm-ui-layer .vm-threshold-almanac,
-.vm-ui-layer .vm-threshold-epigraph,
 .vm-ui-layer .vm-threshold-cta-dock,
 .vm-ui-layer .vm-ritual-tray,
 .vm-ui-layer .vm-preset-strip,
 .vm-ui-layer .vm-donate-card,
 .vm-ui-layer .vm-callout,
-.vm-ui-layer .vm-autocomplete-list {
+.vm-ui-layer .vm-autocomplete-list,
+.vm-ui-layer .vm-header-popover {
   pointer-events: auto;
 }
 
-/* Sacred Masthead & Single-Row Wuxia Chapter Horizon */
+/* Measured DOM Stage Slot driving Three.js PerspectiveCamera.setViewOffset */
+.vm-stage-slot {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 220px;
+  pointer-events: none;
+  position: relative;
+}
+
+.vm-stage-slot.is-collapsed {
+  flex: 0 0 0px;
+  height: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.vm-sheet-column {
+  min-width: 0;
+  position: relative;
+  z-index: 2;
+}
+
+/* ==========================================================================
+   Symmetrical Masthead Header (Single Row >= 1024px · Strictly 2 Rows < 768px)
+   ========================================================================== */
+
 .vm-header {
   position: sticky;
   top: 0;
-  z-index: 50;
+  z-index: var(--z-header);
   background-color: var(--header-bg);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--border-fine);
 }
 
+.vm-header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2.5px;
+  background: linear-gradient(90deg, var(--vermilion-anchor), var(--astral-gold));
+  transform-origin: left center;
+  transform: scaleX(var(--vm-scroll-pct, 0));
+  transition: transform 0.08s linear;
+  pointer-events: none;
+}
+
 .vm-header-inner {
   width: 100%;
   max-width: 1440px;
   margin: 0 auto;
-  padding: 0.36rem 1rem;
-  display: flex;
+  padding: 0.35rem 1rem;
+  min-height: 56px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.4rem;
-  flex-wrap: wrap;
-}
-
-@media (min-width: 960px) {
-  .vm-header-inner {
-    flex-wrap: nowrap;
-  }
-  .vm-header-actions {
-    flex-wrap: nowrap;
-    gap: 0.24rem;
-    flex-shrink: 0;
-  }
-  .vm-header-actions .vm-btn-sm {
-    padding: 0.32rem 0.48rem;
-    font-size: 0.78125rem;
-    gap: 0.26rem;
-    white-space: nowrap;
-    background: transparent;
-    border-color: var(--border-fine);
-  }
-  .vm-header-actions .vm-btn-sm:hover:not(:disabled) {
-    background: var(--bg-recessed);
-    border-color: var(--astral-gold);
-  }
-  .vm-header-actions .vm-btn-sm.vm-btn-ink {
-    background: var(--astral-gold-soft);
-    border-color: var(--astral-gold-border);
-  }
-  .vm-step-btn {
-    padding: 0.34rem 0.46rem;
-    font-size: 0.84375rem;
-    letter-spacing: 0.02em;
-  }
-}
-
-@media (min-width: 960px) and (max-width: 1320px) {
-  .vm-header-inner {
-    flex-wrap: wrap;
-    padding: 0.3rem 0.75rem;
-    row-gap: 0.25rem;
-  }
-  .vm-stepper {
-    flex-wrap: wrap;
-    max-width: 100%;
-    gap: 0.1rem;
-    padding: 0.1rem 0.15rem;
-  }
-  .vm-step-btn {
-    padding: 0.3rem 0.4rem;
-    font-size: 0.8125rem;
-    letter-spacing: 0.015em;
-  }
-  .vm-header-actions {
-    flex-wrap: wrap;
-    flex-shrink: 1;
-    max-width: 100%;
-    justify-content: flex-end;
-    margin-left: auto;
-    gap: 0.22rem;
-  }
-  .vm-header-actions .vm-btn-sm {
-    padding: 0.28rem 0.42rem;
-    font-size: 0.75rem;
-    gap: 0.2rem;
-  }
-}
-
-@media (min-width: 960px) and (max-width: 1380px) {
-  .vm-audio-label {
-    display: none;
-  }
-  .vm-brand-sub {
-    display: none;
-  }
+  gap: 0.5rem;
 }
 
 .vm-brand {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.55rem;
   text-decoration: none;
   color: var(--ink-deep);
   flex-shrink: 0;
+  justify-self: start;
 }
 
 .vm-brand-mark {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
   filter: drop-shadow(0 0 10px var(--brand-mark-glow));
 }
 
 .vm-brand-title {
-  font-family: var(--font-brush);
-  font-size: 1.85rem;
-  font-weight: 400;
-  letter-spacing: 0.04em;
-  line-height: 0.98;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.28;
   margin: 0;
   color: var(--astral-gold-ink);
   display: inline-flex;
   align-items: center;
   gap: 0.42rem;
+  white-space: nowrap;
+}
+
+.vm-brand-sub {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 .vm-han-seal {
@@ -422,33 +436,24 @@ a:focus-visible,
   font-size: 1rem;
 }
 
-.vm-brush-heading {
-  font-family: var(--font-brush);
-  font-weight: 400;
-  letter-spacing: 0.03em;
-  line-height: 1.16;
+.vm-brush-heading,
+.vm-chapter-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  line-height: 1.3;
   color: var(--astral-gold-ink);
 }
 
-.vm-brand-sub {
-  font-family: var(--font-display);
-  font-size: 0.75rem;
-  color: var(--ink-muted);
-  letter-spacing: 0.06em;
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin-top: 0.14rem;
-}
-
-/* Frameless Wuxia Chapter Navigation (Replaces Boxy Bootstrap Stepper) */
+/* 5-Realm Spatial Navigation */
 .vm-stepper {
+  justify-self: center;
   display: flex;
   align-items: center;
-  gap: 0.2rem;
+  gap: 0.15rem;
   background: transparent;
   border: none;
-  padding: 0.15rem 0.25rem;
+  padding: 0;
   position: relative;
 }
 
@@ -456,16 +461,17 @@ a:focus-visible,
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.38rem;
+  justify-content: center;
+  gap: 0.32rem;
   min-height: 44px;
-  padding: 0.38rem 0.68rem;
+  padding: 0.35rem 0.56rem;
   border: none;
   background: transparent;
   color: var(--ink-secondary);
-  font-family: var(--font-display);
-  font-size: 0.90625rem;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.01em;
   white-space: nowrap;
   border-radius: var(--radius-xs);
   cursor: pointer;
@@ -489,8 +495,8 @@ a:focus-visible,
 
 .vm-stepper-pill {
   position: absolute;
-  left: 0.45rem;
-  right: 0.45rem;
+  left: 0.4rem;
+  right: 0.4rem;
   bottom: 4px;
   height: 2px;
   background: linear-gradient(90deg, transparent 0%, var(--vermilion-anchor) 28%, var(--astral-gold) 72%, transparent 100%);
@@ -505,7 +511,7 @@ a:focus-visible,
   z-index: 1;
   display: inline-flex;
   align-items: center;
-  gap: 0.38rem;
+  gap: 0.3rem;
 }
 
 .vm-step-num {
@@ -513,7 +519,7 @@ a:focus-visible,
   font-size: 0.75rem;
   font-weight: 700;
   color: var(--ink-muted);
-  opacity: 0.85;
+  opacity: 0.88;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -525,10 +531,118 @@ a:focus-visible,
   opacity: 1;
 }
 
+/* Header Action Utilities (Single declaration — zero cascade clobber) */
+.vm-header-actions {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.28rem;
+  flex-shrink: 0;
+}
+
+.vm-header-actions .vm-btn-sm {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.34rem 0.56rem;
+  font-size: 0.8125rem;
+  gap: 0.3rem;
+  white-space: nowrap;
+  background: transparent;
+  border-color: var(--border-fine);
+}
+
+.vm-header-actions .vm-btn-sm:hover:not(:disabled) {
+  background: var(--bg-recessed);
+  border-color: var(--astral-gold);
+}
+
+.vm-header-actions .vm-btn-sm.vm-btn-ink {
+  background: var(--astral-gold-soft);
+  border-color: var(--astral-gold-border);
+}
+
+.vm-header-actions .vm-header-menu-trigger {
+  display: none;
+}
+
+/* Header Popovers (Share & Mobile Utility Menu anchored dynamically via --vm-header-h) */
+.vm-header-popover {
+  position: fixed;
+  top: calc(var(--vm-header-h, 64px) + 8px);
+  right: 0.75rem;
+  width: min(340px, calc(100vw - 1.5rem));
+  z-index: var(--z-popover);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-popover);
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.vm-header-popover-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.vm-header-popover-list .vm-btn {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+/* Compact Desktop 1024px–1279px: keep single row <= 64px without wrapping */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .vm-header-inner {
+    padding: 0.3rem 0.75rem;
+    gap: 0.35rem;
+    grid-template-columns: auto 1fr auto;
+  }
+  .vm-brand-sub,
+  .vm-audio-label,
+  .vm-step-num,
+  .vm-header-actions .vm-header-xl-only {
+    display: none;
+  }
+  .vm-header-actions .vm-header-menu-trigger.has-chart-actions {
+    display: inline-flex;
+  }
+  .vm-step-btn {
+    padding: 0.32rem 0.44rem;
+    font-size: 0.8125rem;
+  }
+  .vm-header-actions .vm-btn-sm {
+    padding: 0.32rem 0.48rem;
+    font-size: 0.75rem;
+  }
+}
+
+@media (min-width: 1280px) and (max-width: 1379px) {
+  .vm-brand-sub,
+  .vm-audio-label {
+    display: none;
+  }
+  .vm-step-btn {
+    padding: 0.34rem 0.5rem;
+    font-size: 0.84375rem;
+  }
+  .vm-header-actions .vm-btn-sm {
+    padding: 0.32rem 0.46rem;
+    font-size: 0.78125rem;
+  }
+}
+
+/* ==========================================================================
+   Tabs & Segmented Controls
+   ========================================================================== */
+
 .vm-tab-list {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.4rem;
   background: transparent;
   border: none;
   border-bottom: 1px solid var(--border-fine);
@@ -544,10 +658,11 @@ a:focus-visible,
   justify-content: center;
   gap: 0.45rem;
   min-height: 44px;
-  padding: 0.5rem 0.9rem;
+  padding: 0.48rem 0.85rem;
   border: 1px solid transparent;
   background: transparent;
   color: var(--ink-secondary);
+  font-family: var(--font-sans);
   font-size: 0.875rem;
   font-weight: 600;
   border-radius: var(--radius-xs);
@@ -571,121 +686,120 @@ a:focus-visible,
   z-index: -1;
 }
 
-/* Main Spatial Container */
+/* ==========================================================================
+   Main Spatial Container & Realm I Single Sacred Vertical Axis
+   ========================================================================== */
+
 .vm-main {
   width: 100%;
   max-width: 1400px;
   margin: 0 auto;
-  padding: 1rem 1.25rem 3.5rem;
+  padding: 0.85rem 1.25rem 3rem;
   flex: 1;
   display: flex;
   flex-direction: column;
 }
 
-/* Sảnh Thiên Thời Threshold HUD — Frameless Wuxia Spatial Composition (Zero Box Collision) */
 .vm-threshold-stage {
-  min-height: calc(100dvh - 82px);
+  min-height: calc(100dvh - var(--vm-header-h, 64px) - 24px);
   display: flex;
   flex-direction: column;
+  align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.35rem 0 0.25rem;
+  gap: 0.65rem;
+  padding: 0.15rem 0 0.25rem;
   pointer-events: none;
   position: relative;
 }
 
 .vm-threshold-top-bar {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1.5rem;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   pointer-events: none;
 }
 
 .vm-threshold-almanac {
-  max-width: 430px;
+  width: min(860px, 100%);
   background: var(--whisper-wash);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border: 1px solid var(--border-fine);
   border-radius: var(--radius-sm);
-  padding: 0.8rem 1.05rem;
+  padding: 0.55rem 0.95rem;
   pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
 }
 
-.vm-threshold-epigraph {
-  max-width: 340px;
-  text-align: right;
-  padding: 0.55rem 0.85rem;
-  background: var(--whisper-wash);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid var(--border-fine);
-  border-radius: var(--radius-sm);
-  pointer-events: auto;
+.vm-almanac-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.42rem 0.65rem;
 }
 
-@media (max-width: 900px) {
-  .vm-threshold-epigraph {
-    display: none;
-  }
+.vm-almanac-canchi {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--ink-deep);
+  line-height: 1.4;
 }
 
-.vm-brush-watermark {
-  font-family: var(--font-brush);
-  font-size: clamp(3.4rem, 7vw, 6.2rem);
-  line-height: 1;
-  color: var(--astral-gold-ink);
-  opacity: 0.14;
-  letter-spacing: 0.08em;
-  user-select: none;
-  pointer-events: none;
+.vm-almanac-guidance-desktop {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-sac-phong);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
+.vm-almanac-disclosure {
+  display: none;
 }
 
 .vm-threshold-spacer {
-  flex: 1;
-  min-height: 220px;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: clamp(240px, 42svh, 420px);
   pointer-events: none;
 }
 
 .vm-threshold-cta-dock {
   align-self: center;
-  width: min(860px, 100%);
+  width: min(820px, 100%);
   background: var(--altar-mist);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border-top: 1px solid var(--border-fine);
   border-radius: var(--radius-md);
-  padding: 0.95rem 1.25rem 0.65rem;
+  padding: 0.85rem 1.2rem 0.6rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 0.6rem;
+  gap: 0.52rem;
   pointer-events: auto;
-}
-
-.vm-hero-kicker {
-  font-family: var(--font-brush);
-  font-size: 1.35rem;
-  line-height: 1.15;
-  color: var(--vermilion-ink);
-  letter-spacing: 0.05em;
 }
 
 .vm-hero-title {
   margin: 0;
-  font-family: var(--font-brush);
-  font-size: clamp(2.15rem, 3.8vw, 3.05rem);
-  font-weight: 400;
-  letter-spacing: 0.04em;
-  line-height: 1.1;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3.2vw, 2.55rem);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.28;
   color: var(--astral-gold-ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.55rem;
+  gap: 0.5rem;
   flex-wrap: wrap;
   text-wrap: balance;
 }
@@ -693,33 +807,20 @@ a:focus-visible,
 .vm-hero-subrule {
   display: inline-flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.5rem;
   font-family: var(--font-display);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
   color: var(--vermilion-ink);
-}
-
-.vm-hero-subrule::before,
-.vm-hero-subrule::after {
-  content: '';
-  width: 28px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--astral-gold-border));
-}
-
-.vm-hero-subrule::after {
-  background: linear-gradient(90deg, var(--astral-gold-border), transparent);
 }
 
 .vm-hero-lead {
   margin: 0;
   max-width: 56ch;
-  font-family: var(--font-sans);
-  font-size: 0.96875rem;
-  line-height: 1.58;
+  font-family: var(--font-sac-phong);
+  font-size: 1rem;
+  line-height: 1.6;
   color: var(--ink-secondary);
   text-wrap: pretty;
 }
@@ -727,23 +828,23 @@ a:focus-visible,
 .vm-btn-ceremonial {
   position: relative;
   min-height: 48px;
-  padding: 0.65rem 1.55rem;
+  padding: 0.62rem 1.45rem;
   font-family: var(--font-display);
   font-size: 1rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
   box-shadow: var(--ceremonial-glow);
 }
 
 .vm-preset-inline-row {
   width: 100%;
-  padding-top: 0.45rem;
+  padding-top: 0.4rem;
   border-top: 1px solid var(--border-fine);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
+  gap: 0.3rem;
 }
 
 .vm-preset-ghost-btn {
@@ -751,14 +852,14 @@ a:focus-visible,
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  padding: 0.3rem 0.72rem;
+  padding: 0.25rem 0.68rem;
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-xs);
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.01em;
   color: var(--ink-secondary);
   cursor: pointer;
   touch-action: manipulation;
@@ -771,34 +872,40 @@ a:focus-visible,
   background: var(--astral-gold-soft);
 }
 
-/* Split Spatial Layout for Reading (Left 3D Relic Viewport + Right Sacred Scroll) */
+/* ==========================================================================
+   Unified 40/60 Split Layout for Realms III, IV & V (Desktop >= 1024px)
+   ========================================================================== */
+
 .vm-tuvi-spatial-split {
   display: grid;
-  grid-template-columns: minmax(300px, 0.84fr) minmax(0, 1.16fr);
+  grid-template-columns: minmax(340px, 40fr) minmax(0, 60fr);
   gap: 1.5rem;
   align-items: start;
 }
 
 .vm-3d-viewport-anchor {
   position: sticky;
-  top: 4.75rem;
-  min-height: calc(100dvh - 6.75rem);
+  top: calc(var(--vm-header-h, 64px) + 12px);
+  height: calc(100dvh - var(--vm-header-h, 64px) - 24px);
+  min-height: 460px;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  padding-bottom: 0.5rem;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding-bottom: 0.25rem;
   pointer-events: none;
 }
 
 .vm-dock-card {
   width: 100%;
-  padding: 0.85rem 1rem;
+  padding: 0.8rem 0.95rem;
   border-color: var(--border-strong);
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 0.5rem;
   touch-action: pan-y;
   user-select: none;
+  flex-shrink: 0;
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
@@ -811,20 +918,21 @@ a:focus-visible,
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
 .vm-dock-nav-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
 }
 
 .vm-dock-action-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-  padding-top: 0.5rem;
+  gap: 0.45rem;
+  padding-top: 0.45rem;
   border-top: 1px solid var(--border-fine);
 }
 
@@ -839,12 +947,6 @@ a:focus-visible,
 
 .vm-dock-span-full {
   grid-column: 1 / -1;
-}
-
-@media (max-width: 420px) {
-  .vm-dock-action-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .vm-palace-hero-card {
@@ -898,13 +1000,22 @@ a:focus-visible,
   }
 }
 
-/* Sacred Lacquer & Hoàng Giấy Surfaces (Max 1 card elevation) */
+/* ==========================================================================
+   Sacred Lacquer & Hoàng Giấy Surfaces
+   ========================================================================== */
+
 .vm-card {
+  position: relative;
   min-width: 0;
-  background: var(--bg-surface);
+  background-color: var(--bg-surface);
+  background-image: radial-gradient(
+    420px circle at var(--vm-card-mx, -999px) var(--vm-card-my, -999px),
+    var(--astral-gold-soft),
+    transparent 52%
+  );
   border: 1px solid var(--border-fine);
   border-radius: var(--radius-md);
-  padding: 1.35rem 1.6rem;
+  padding: 1.25rem 1.5rem;
   box-shadow: var(--shadow-card);
 }
 
@@ -912,44 +1023,44 @@ a:focus-visible,
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 1rem;
-  padding-bottom: 1rem;
-  margin-bottom: 1.25rem;
+  gap: 0.85rem;
+  padding-bottom: 0.85rem;
+  margin-bottom: 1rem;
   border-bottom: 1px solid var(--border-fine);
   flex-wrap: wrap;
 }
 
 .vm-section-index {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: 0.75rem;
   font-weight: 700;
   color: var(--astral-gold-ink);
-  letter-spacing: 0.08em;
+  letter-spacing: 0.03em;
   font-variant-numeric: tabular-nums;
 }
 
 .vm-section-title {
   font-family: var(--font-display);
-  font-size: 1.5rem;
+  font-size: 1.375rem;
   font-weight: 700;
   line-height: 1.3;
   color: var(--ink-deep);
   margin: 0;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.015em;
   text-wrap: balance;
 }
 
 .vm-subtitle {
   font-family: var(--font-sans);
-  font-size: 1rem;
-  line-height: 1.68;
+  font-size: 0.9375rem;
+  line-height: 1.62;
   color: var(--ink-secondary);
-  margin: 0.35rem 0 0;
+  margin: 0.3rem 0 0;
   max-width: 62ch;
   text-wrap: pretty;
 }
 
-/* Effortless Sacred Scroll Typography (18px LXGW WenKai, 60ch measure, 1.85 leading) */
+/* Classical Kaiti Reading Typography for Sắc Phong Long Prose */
 .vm-sac-phong-shell {
   min-width: 0;
   border-radius: var(--radius-md);
@@ -958,33 +1069,34 @@ a:focus-visible,
 
 .vm-sac-phong-prose {
   max-width: 60ch;
-  font-family: var(--font-sans);
+  font-family: var(--font-sac-phong);
   font-size: 1.125rem;
-  line-height: 1.84;
+  line-height: 1.8;
   color: var(--scroll-ink, var(--ink-deep));
   text-wrap: pretty;
 }
 
 .vm-sac-phong-advice {
   max-width: 60ch;
-  padding: 0.8rem 1rem;
+  padding: 0.75rem 1rem;
   background: var(--bg-recessed);
   border: 1px solid var(--border-fine);
   border-radius: var(--radius-sm);
-  font-size: 1.03125rem;
-  line-height: 1.72;
+  font-family: var(--font-sans);
+  font-size: 0.96875rem;
+  line-height: 1.68;
   color: var(--scroll-secondary, var(--ink-secondary));
 }
 
-/* Editorial Callouts (No side-tab border-left!) */
+/* Editorial Callouts */
 .vm-callout {
-  padding: 0.9rem 1.05rem;
+  padding: 0.85rem 1rem;
   border: 1px solid var(--border-fine);
   border-radius: var(--radius-sm);
   background: var(--bg-recessed);
   color: var(--ink-secondary);
-  font-size: 0.96875rem;
-  line-height: 1.65;
+  font-size: 0.9375rem;
+  line-height: 1.62;
 }
 
 .vm-callout-vermilion {
@@ -999,20 +1111,21 @@ a:focus-visible,
   color: var(--ink-deep);
 }
 
-/* Tactile Wuxia & Lacquer Buttons (>= 44px touch target, GPU-only shimmer micro-interaction) */
+/* Tactile Buttons (>= 44px touch target) */
 .vm-btn {
   position: relative;
   overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.48rem;
+  gap: 0.45rem;
   min-height: 44px;
-  padding: 0.52rem 1.05rem;
-  font-family: var(--font-display);
-  font-size: 0.90625rem;
+  padding: 0.5rem 1rem;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
   font-weight: 600;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
   border-radius: var(--radius-xs);
   border: 1px solid var(--border-strong);
   background: var(--bg-recessed);
@@ -1020,39 +1133,6 @@ a:focus-visible,
   cursor: pointer;
   touch-action: manipulation;
   transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
-}
-
-.vm-btn-talisman::before {
-  content: '';
-  position: absolute;
-  inset: 2px;
-  border: 1px solid rgba(240, 209, 138, 0.42);
-  border-radius: 1px;
-  pointer-events: none;
-}
-
-.vm-btn-talisman::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(110deg, transparent 25%, rgba(255, 240, 200, 0.24) 50%, transparent 75%);
-  transform: translateX(-115%);
-  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-  pointer-events: none;
-}
-
-.vm-btn-talisman:hover:not(:disabled)::after {
-  transform: translateX(115%);
-}
-
-@media (min-width: 960px) and (max-width: 1320px) {
-  .vm-audio-label {
-    display: none;
-  }
-  .vm-audio-toggle-btn {
-    min-width: 44px;
-    padding: 0.36rem 0.5rem;
-  }
 }
 
 .vm-btn:hover:not(:disabled) {
@@ -1096,43 +1176,53 @@ a:focus-visible,
 
 .vm-btn-sm {
   min-height: 44px;
-  padding: 0.45rem 0.8rem;
+  padding: 0.42rem 0.75rem;
   font-size: 0.8125rem;
 }
 
-/* Form Controls inside Frosted Lacquer Calibration Tray */
+/* ==========================================================================
+   Realm II Calibration Tray & Form Controls (>= 16px inputs prevent iOS zoom)
+   ========================================================================== */
+
 .vm-ritual-tray {
-  width: min(980px, 100%);
+  width: min(1160px, 100%);
   margin: 0 auto;
   background: var(--tray-bg);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-popover);
+  padding: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
 .vm-field {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: 0.32rem;
 }
 
 .vm-label {
+  font-family: var(--font-sans);
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--ink-secondary);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.45rem;
 }
 
 .vm-input,
 .vm-select {
   width: 100%;
   min-height: 44px;
-  padding: 0.55rem 0.75rem;
+  padding: 0.52rem 0.72rem;
+  font-family: var(--font-sans);
   font-size: 1rem;
   line-height: 1.5;
+  font-variant-numeric: tabular-nums;
   color: var(--ink-deep);
   background: var(--bg-recessed);
   border: 1px solid var(--border-strong);
@@ -1172,62 +1262,27 @@ a:focus-visible,
 /* Two-Column Workspace Layout */
 .vm-grid-2col {
   display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
-  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 1rem;
   align-items: start;
 }
 
-/* Proportional 3-Column Date Grid (Day / Month / 4-digit Year) */
+/* Proportional 3-Column Date Grid (Day / Month / 4-digit Year — unclipped VD: 2006 on 360–390px) */
 .vm-date-grid {
   display: grid;
-  grid-template-columns: minmax(0, 0.82fr) minmax(0, 0.82fr) minmax(0, 1.36fr);
-  gap: 0.55rem;
-}
-
-@media (max-width: 640px) {
-  .vm-certainty-tabs {
-    width: 100%;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.35rem;
-    border-bottom: none;
-    padding-bottom: 0;
-  }
-  .vm-certainty-tabs .vm-tab-btn {
-    width: 100%;
-    justify-content: flex-start;
-    padding: 0.5rem 0.85rem;
-    border: 1px solid var(--border-fine);
-  }
-}
-
-@media (max-width: 479px) {
-  .vm-date-grid {
-    gap: 0.42rem;
-  }
-  .vm-date-grid .vm-input {
-    padding-inline: 0.52rem;
-  }
+  grid-template-columns: minmax(0, 0.78fr) minmax(0, 0.78fr) minmax(0, 1.44fr);
+  gap: 0.5rem;
 }
 
 /* Exact Time 3-Column Grid (Hour + Minute + 12-Shichen Quick Select) */
 .vm-exact-time-grid {
   display: grid;
-  grid-template-columns: minmax(76px, 0.65fr) minmax(76px, 0.65fr) minmax(150px, 1.35fr);
-  gap: 0.55rem;
+  grid-template-columns: minmax(72px, 0.62fr) minmax(72px, 0.62fr) minmax(150px, 1.45fr);
+  gap: 0.5rem;
   align-items: end;
 }
 
-@media (max-width: 560px) {
-  .vm-exact-time-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .vm-shichen-field {
-    grid-column: 1 / -1;
-  }
-}
-
-/* Location Autocomplete Combobox & Custom Sanctuary Scrollbars */
+/* Location Autocomplete Combobox (sits at --z-dropdown BELOW sticky header) */
 .vm-autocomplete {
   position: relative;
 }
@@ -1237,13 +1292,13 @@ a:focus-visible,
   top: calc(100% + 6px);
   left: 0;
   right: 0;
-  z-index: 60;
+  z-index: var(--z-dropdown);
   max-height: 296px;
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior-y: contain;
   scrollbar-width: thin;
-  scrollbar-color: var(--border-strong) transparent;
+  scrollbar-color: var(--border-strong) var(--bg-recessed);
   scrollbar-gutter: stable;
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
@@ -1257,55 +1312,10 @@ a:focus-visible,
   gap: 2px;
 }
 
-.vm-autocomplete-list::-webkit-scrollbar,
-.vm-palace-drawer::-webkit-scrollbar,
-.vm-xray-drawer::-webkit-scrollbar,
-.vm-modal-sheet::-webkit-scrollbar,
-.vm-timeline-strip::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-.vm-autocomplete-list::-webkit-scrollbar-button,
-.vm-palace-drawer::-webkit-scrollbar-button,
-.vm-xray-drawer::-webkit-scrollbar-button,
-.vm-modal-sheet::-webkit-scrollbar-button,
-.vm-timeline-strip::-webkit-scrollbar-button {
-  display: none;
-  width: 0;
-  height: 0;
-}
-
-.vm-autocomplete-list::-webkit-scrollbar-track,
-.vm-palace-drawer::-webkit-scrollbar-track,
-.vm-xray-drawer::-webkit-scrollbar-track,
-.vm-modal-sheet::-webkit-scrollbar-track,
-.vm-timeline-strip::-webkit-scrollbar-track {
-  background: transparent;
-  margin-block: 6px;
-}
-
-.vm-autocomplete-list::-webkit-scrollbar-thumb,
-.vm-palace-drawer::-webkit-scrollbar-thumb,
-.vm-xray-drawer::-webkit-scrollbar-thumb,
-.vm-modal-sheet::-webkit-scrollbar-thumb,
-.vm-timeline-strip::-webkit-scrollbar-thumb {
-  background-color: var(--border-strong);
-  border-radius: 999px;
-}
-
-.vm-autocomplete-list::-webkit-scrollbar-thumb:hover,
-.vm-palace-drawer::-webkit-scrollbar-thumb:hover,
-.vm-xray-drawer::-webkit-scrollbar-thumb:hover,
-.vm-modal-sheet::-webkit-scrollbar-thumb:hover,
-.vm-timeline-strip::-webkit-scrollbar-thumb:hover {
-  background-color: var(--astral-gold);
-}
-
 .vm-autocomplete-item {
   width: 100%;
   min-height: 48px;
-  padding: 0.65rem 0.9rem;
+  padding: 0.62rem 0.85rem;
   border: 1px solid transparent;
   background: transparent;
   text-align: left;
@@ -1314,7 +1324,7 @@ a:focus-visible,
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 0.24rem;
+  gap: 0.2rem;
   transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
@@ -1329,7 +1339,7 @@ a:focus-visible,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.65rem;
+  gap: 0.6rem;
 }
 
 .vm-autocomplete-name {
@@ -1358,9 +1368,10 @@ a:focus-visible,
   flex-wrap: wrap;
   max-width: 100%;
   gap: 0.35rem;
-  padding: 0.22rem 0.6rem;
+  padding: 0.22rem 0.58rem;
   border-radius: var(--radius-xs);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.35;
@@ -1393,9 +1404,10 @@ a:focus-visible,
   flex-wrap: wrap;
   max-width: 100%;
   gap: 0.35rem;
-  padding: 0.22rem 0.6rem;
+  padding: 0.22rem 0.58rem;
   border-radius: var(--radius-xs);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.35;
@@ -1408,16 +1420,81 @@ a:focus-visible,
 .vm-seal-stamp {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.35rem 0.75rem;
+  gap: 0.38rem;
+  padding: 0.34rem 0.72rem;
   border: 1.5px solid var(--vermilion-border);
   border-radius: var(--radius-xs);
   background: var(--vermilion-soft);
   color: var(--vermilion-ink);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
+}
+
+/* Realm III Collapsible Manual Shichen Selector */
+.vm-manual-shichen-details {
+  margin-top: 0.85rem;
+  border-top: 1px dashed var(--border-fine);
+  padding-top: 0.65rem;
+}
+
+.vm-manual-shichen-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.45rem 0.75rem;
+  background: var(--bg-recessed);
+  border: 1px solid var(--border-fine);
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink-deep);
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.vm-manual-shichen-summary::-webkit-details-marker {
+  display: none;
+}
+
+.vm-manual-shichen-summary:hover {
+  border-color: var(--astral-gold);
+  background: var(--bg-elevated);
+}
+
+/* Realm V Bát Tự Responsive 4-Pillar Grid & Lục Hào 3-Line Verdict */
+.vm-bazi-pillars-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.vm-liuyao-verdict {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.9rem 1rem;
+  background: var(--bg-recessed);
+  border: 1px solid var(--astral-gold-border);
+  border-radius: var(--radius-sm);
+  font-size: 0.9375rem;
+  line-height: 1.62;
+  color: var(--ink-deep);
+}
+
+.vm-liuyao-verdict-row {
+  margin: 0;
+  color: var(--ink-secondary);
+}
+
+.vm-liuyao-verdict-row strong {
+  color: var(--ink-deep);
 }
 
 /* Executive Summary & 12-Month Transit Timeline */
@@ -1426,14 +1503,14 @@ a:focus-visible,
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
-  padding: 1.5rem 1.65rem;
+  padding: 1.35rem 1.5rem;
   box-shadow: var(--shadow-card);
 }
 
 .vm-exec-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.25rem 1.75rem;
+  gap: 1.15rem 1.5rem;
   margin-top: 1rem;
   padding-top: 1rem;
   border-top: 1px solid var(--border-fine);
@@ -1441,7 +1518,7 @@ a:focus-visible,
 
 .vm-exec-row {
   min-width: 0;
-  padding-top: 0.85rem;
+  padding-top: 0.8rem;
   border-top: 1px solid var(--border-fine);
 }
 
@@ -1578,10 +1655,10 @@ a:focus-visible,
 }
 
 .laso-palace-name {
+  font-family: var(--font-display);
   font-size: 0.9375rem;
   font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
   color: var(--ink-deep);
 }
 
@@ -1636,10 +1713,10 @@ a:focus-visible,
   display: inline-flex;
   align-items: center;
   padding: 0.14rem 0.45rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   border-radius: var(--radius-xs);
   background: var(--bg-elevated);
   border: 1px solid var(--astral-gold-border);
@@ -1684,7 +1761,7 @@ a:focus-visible,
   min-height: 44px;
   margin: 0.2rem 0.35rem 0.2rem 0;
   padding: 0.35rem 0.7rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 0.75rem;
   font-weight: 500;
   border-radius: var(--radius-xs);
@@ -1717,14 +1794,19 @@ a:focus-visible,
 .vm-drawer-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  z-index: var(--z-drawer);
   background: var(--backdrop-scrim);
   backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   display: flex;
   justify-content: flex-end;
   align-items: stretch;
   overscroll-behavior-y: contain;
   pointer-events: auto;
+}
+
+.vm-drawer-backdrop:has(.vm-modal-sheet) {
+  z-index: var(--z-modal);
 }
 
 .vm-palace-drawer,
@@ -1761,231 +1843,32 @@ a:focus-visible,
   height: auto;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  * {
-    transition-duration: 0.01ms !important;
-  }
-}
-
-/* Responsive Breakpoints */
-@media (max-width: 1080px) {
-  .vm-tuvi-spatial-split {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .vm-3d-viewport-anchor {
-    position: relative;
-    top: 0;
-    min-height: clamp(404px, 50dvh, 434px);
-  }
-}
-
-@media (max-width: 1024px) {
-  .vm-grid-2col,
-  .vm-exec-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (min-width: 768px) {
-  .vm-section-title {
-    font-size: 1.65rem;
-  }
-  .vm-brand-title {
-    font-size: 1.95rem;
-  }
-}
-
-/* Header Action Bar, Compact Presets & Progressive Disclosure */
-.vm-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  flex-wrap: wrap;
-}
-
-@media (min-width: 1321px) {
-  .vm-header-actions {
-    flex-wrap: nowrap;
-    gap: 0.35rem;
-  }
-}
-
-@media (max-width: 767px) {
-  .vm-header-inner {
-    padding: 5px 10px;
-    gap: 5px;
-  }
-  .vm-brand {
-    order: 1;
-    gap: 6px;
-  }
-  .vm-brand-mark {
-    width: 28px;
-    height: 28px;
-  }
-  .vm-brand-title {
-    font-size: 1.35rem;
-  }
-  .vm-brand-sub {
-    display: none;
-  }
-  .vm-header-actions {
-    order: 2;
-    gap: 4px;
-    flex-wrap: nowrap;
-  }
-  .vm-stepper {
-    order: 3;
-    width: 100%;
-    justify-content: space-between;
-    gap: 3px;
-    padding: 2px;
-    overflow-x: auto;
-  }
-  .vm-step-btn {
-    flex: 1 1 0;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0.35rem 0.25rem;
-    font-size: 0.75rem;
-    white-space: nowrap;
-  }
-  .vm-step-btn-label {
-    gap: 0.25rem;
-  }
-  .vm-step-num {
-    width: 18px;
-    height: 18px;
-    font-size: 0.75rem;
-  }
-  .vm-main {
-    padding: 0.85rem 14px 3rem;
-  }
-  .vm-card,
-  .vm-exec-summary {
-    padding: 1.05rem;
-  }
-  .vm-sac-phong-prose {
-    font-size: 1.09375rem;
-    line-height: 1.78;
-  }
-  .vm-threshold-stage {
-    min-height: calc(100dvh - 128px);
-    gap: 0.45rem;
-    padding: 0.15rem 0 0.25rem;
-  }
-  .vm-threshold-almanac {
-    padding: 0.58rem 0.78rem;
-  }
-  .vm-threshold-spacer {
-    min-height: clamp(165px, 23dvh, 215px);
-  }
-  .vm-threshold-cta-dock {
-    padding: 0.68rem 0.88rem 0.58rem;
-    gap: 0.4rem;
-  }
-  .vm-hero-title {
-    font-size: clamp(1.65rem, 6.2vw, 2.1rem);
-    gap: 0.42rem;
-  }
-  .vm-hero-subrule {
-    font-size: 0.75rem;
-    letter-spacing: 0.12em;
-  }
-  .vm-hero-lead {
-    font-size: 0.875rem;
-    line-height: 1.44;
-  }
-  .vm-btn-ceremonial {
-    min-height: 44px;
-    padding: 0.5rem 1.05rem;
-    font-size: 0.9375rem;
-  }
-  .vm-preset-inline-row {
-    padding-top: 0.35rem;
-    gap: 0.2rem;
-  }
-  .vm-preset-ghost-btn {
-    min-height: 44px;
-    padding: 0.2rem 0.55rem;
-  }
-  .vm-drawer-backdrop {
-    align-items: flex-end;
-  }
-  .vm-palace-drawer,
-  .vm-xray-drawer {
-    width: 100vw;
-    max-height: 88dvh;
-    border-left: none;
-    border-top: 1px solid var(--border-strong);
-    border-radius: var(--radius-md) var(--radius-md) 0 0;
-    padding: 1rem 16px 1.5rem;
-  }
-}
-
-@media (max-width: 479px) {
-  .vm-header-inner {
-    padding: 4px 6px;
-    gap: 4px;
-  }
-  .vm-brand {
-    gap: 4px;
-  }
-  .vm-brand-mark {
-    width: 24px;
-    height: 24px;
-  }
-  .vm-brand-title {
-    font-size: 1.25rem;
-    letter-spacing: 0.02em;
-  }
-  .vm-brand-title .vm-han-seal {
-    width: 19px;
-    height: 19px;
-    font-size: 0.6875rem;
-  }
-  .vm-header-actions {
-    gap: 2px;
-  }
-  .vm-header-actions .vm-btn-sm {
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0 4px;
-  }
-  .vm-header-action-label {
-    display: none;
-  }
-  .vm-step-num {
-    display: none;
-  }
-}
-
+/* Preset Strip & Progressive Disclosure */
 .vm-preset-strip {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  padding: 0.85rem 1rem;
+  gap: 0.55rem 0.75rem;
+  padding: 0.55rem 0.85rem;
   background: var(--bg-surface);
   border: 1px solid var(--border-fine);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
 }
 
 .vm-preset-pills {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.4rem;
 }
 
 .vm-advanced-wrap {
-  padding-top: 0.65rem;
+  padding-top: 0.55rem;
   border-top: 1px solid var(--border-fine);
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: 0.6rem;
 }
 
 .vm-advanced-toggle {
@@ -1995,7 +1878,7 @@ a:focus-visible,
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
+  padding: 0.45rem 0.75rem;
   background: var(--bg-recessed);
   border: 1px solid var(--border-fine);
   border-radius: var(--radius-sm);
@@ -2077,18 +1960,6 @@ a:focus-visible,
   margin-top: 0.2rem;
 }
 
-@media (max-width: 640px) {
-  .vm-donate-card {
-    padding: 1rem;
-  }
-  .vm-donate-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .vm-donate-qr {
-    max-width: 196px;
-  }
-}
-
 /* Sanctuary Error Boundary Fallback */
 .vm-error-shell {
   min-height: 100dvh;
@@ -2133,7 +2004,7 @@ a:focus-visible,
   margin: 0 0 0.25rem;
   font-family: var(--font-mono);
   font-size: 0.75rem;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   color: var(--vermilion-ink);
 }
 
@@ -2187,7 +2058,7 @@ a:focus-visible,
   background: var(--bg-recessed);
   border: 1px solid var(--border-fine);
   border-radius: var(--radius-xs);
-  font-family: var(--font-mono);
+  font-family: var(--font-code);
   font-size: 0.75rem;
   line-height: 1.5;
   color: var(--ink-deep);
@@ -2196,7 +2067,7 @@ a:focus-visible,
   word-break: break-word;
 }
 
-/* System-Wide Theme-Aware Scrollbars */
+/* System-Wide Theme-Aware Scrollbars (Single Consolidated Block) */
 .vm-autocomplete-list,
 .vm-timeline-strip,
 .vm-palace-drawer,
@@ -2214,8 +2085,20 @@ html::-webkit-scrollbar,
 .vm-xray-drawer::-webkit-scrollbar,
 .vm-modal-sheet::-webkit-scrollbar,
 .laso-sheet-wrap::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
+}
+
+html::-webkit-scrollbar-button,
+.vm-autocomplete-list::-webkit-scrollbar-button,
+.vm-timeline-strip::-webkit-scrollbar-button,
+.vm-palace-drawer::-webkit-scrollbar-button,
+.vm-xray-drawer::-webkit-scrollbar-button,
+.vm-modal-sheet::-webkit-scrollbar-button,
+.laso-sheet-wrap::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 html::-webkit-scrollbar-track,
@@ -2237,8 +2120,7 @@ html::-webkit-scrollbar-thumb,
 .vm-modal-sheet::-webkit-scrollbar-thumb,
 .laso-sheet-wrap::-webkit-scrollbar-thumb {
   background: var(--border-strong);
-  border-radius: var(--radius-xs);
-  border: 1px solid var(--bg-recessed);
+  border-radius: 999px;
 }
 
 html::-webkit-scrollbar-thumb:hover,
@@ -2247,33 +2129,15 @@ html::-webkit-scrollbar-thumb:hover,
 .vm-palace-drawer::-webkit-scrollbar-thumb:hover,
 .vm-xray-drawer::-webkit-scrollbar-thumb:hover,
 .vm-modal-sheet::-webkit-scrollbar-thumb:hover,
-.vm-laso-sheet-wrap::-webkit-scrollbar-thumb:hover,
 .laso-sheet-wrap::-webkit-scrollbar-thumb:hover {
   background: var(--astral-gold);
 }
 
-/* ==========================================================================
-   Sacred Micro-Interactions, Orbit Progress Ring & Calibrated Core Strip
-   ========================================================================== */
-
-.vm-header::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 2.5px;
-  background: linear-gradient(90deg, var(--vermilion-anchor), var(--astral-gold));
-  transform-origin: left center;
-  transform: scaleX(var(--vm-scroll-pct, 0));
-  transition: transform 0.08s linear;
-  pointer-events: none;
-}
-
+/* Sacred Micro-Interactions, Orbit Progress Ring & Calibrated Core Strip */
 .vm-ripple-stage {
   position: fixed;
   inset: 0;
-  z-index: 95;
+  z-index: var(--z-fx);
   pointer-events: none;
   overflow: hidden;
 }
@@ -2299,15 +2163,6 @@ html::-webkit-scrollbar-thumb:hover,
     transform: scale(4.6);
     opacity: 0;
   }
-}
-
-.vm-card {
-  position: relative;
-  background-image: radial-gradient(
-    420px circle at var(--vm-card-mx, -999px) var(--vm-card-my, -999px),
-    var(--astral-gold-soft),
-    transparent 52%
-  );
 }
 
 .vm-orbit-dots {
@@ -2351,11 +2206,10 @@ html::-webkit-scrollbar-thumb:hover,
 }
 
 .vm-calibrated-label {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   color: var(--astral-gold-ink);
 }
 
@@ -2366,14 +2220,380 @@ html::-webkit-scrollbar-thumb:hover,
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 960px) {
+/* ==========================================================================
+   GPU & Touch Device Optimizations (Helio P35 / iOS Safari / Zalo WebView)
+   ========================================================================== */
+
+@media (max-width: 1023px), (pointer: coarse) {
+  .vm-header {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background-color: var(--mobile-header-solid);
+  }
+  .vm-threshold-almanac,
+  .vm-threshold-cta-dock,
+  .vm-ritual-tray,
+  .vm-header-popover {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--mobile-surface-solid);
+  }
+  .vm-drawer-backdrop {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .vm-card {
+    background-image: none;
+  }
+}
+
+/* ==========================================================================
+   TIER 2: Tablet & Stacked Spatial Band (<= 1023px)
+   ========================================================================== */
+
+@media (max-width: 1023px) {
+  /* Lock fixed stage to 100svh so soft keyboard / dynamic URL bar never reallocate WebGL buffers */
+  .vm-sanctuary-stage {
+    height: 100svh;
+    bottom: auto;
+  }
+
+  .vm-header-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.3rem 0.75rem;
+    row-gap: 0.25rem;
+    column-gap: 0.5rem;
+    min-height: 0;
+  }
+
+  .vm-brand {
+    order: 1;
+  }
+
+  .vm-brand-sub,
+  .vm-audio-label,
+  .vm-header-actions .vm-header-xl-only {
+    display: none;
+  }
+
+  .vm-header-actions {
+    order: 2;
+    gap: 0.3rem;
+  }
+
+  .vm-header-actions .vm-header-menu-trigger.has-chart-actions {
+    display: inline-flex;
+  }
+
+  .vm-stepper {
+    order: 3;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.25rem;
+  }
+
+  .vm-step-btn {
+    width: 100%;
+    min-width: 0;
+    padding: 0.3rem 0.25rem;
+    font-size: 0.8125rem;
+  }
+
+  .vm-tuvi-spatial-split,
+  .vm-grid-2col,
+  .vm-exec-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.85rem;
+  }
+
+  .vm-3d-viewport-anchor {
+    position: relative;
+    top: 0;
+    height: auto;
+    min-height: 0;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    padding-bottom: 0;
+  }
+
+  /* Dedicated non-occluding top 3D stage band (200–240px open window above dock card) */
+  .vm-3d-viewport-anchor .vm-stage-slot {
+    flex: 0 0 auto;
+    height: clamp(205px, 28svh, 240px);
+    min-height: 205px;
+  }
+
+  .vm-3d-viewport-anchor .vm-stage-slot.is-collapsed {
+    height: 0;
+    min-height: 0;
+  }
+
+  .vm-sheet-column {
+    border-radius: 14px 14px 0 0;
+  }
+
+  .vm-autocomplete-list {
+    max-height: min(240px, 38dvh);
+  }
+
   .vm-calibrated-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vm-threshold-spacer {
+    min-height: clamp(210px, 36svh, 300px);
+  }
+}
+
+/* ==========================================================================
+   TIER 1: Mobile Compact Shell (< 768px) — Strictly <= 2 Header Rows (<= 96px)
+   ========================================================================== */
+
+@media (max-width: 767px) {
+  .vm-header-inner {
+    padding: 2px 8px 2px;
+    row-gap: 1px;
+    column-gap: 6px;
+  }
+
+  .vm-brand {
+    gap: 6px;
+    min-height: 44px;
+  }
+
+  .vm-brand-mark {
+    width: 26px;
+    height: 26px;
+  }
+
+  .vm-brand-title {
+    font-size: 1.1875rem;
+    letter-spacing: 0.01em;
+    gap: 0.35rem;
+  }
+
+  .vm-brand-title .vm-han-seal {
+    width: 20px;
+    height: 20px;
+    font-size: 0.75rem;
+  }
+
+  .vm-header-actions {
+    gap: 4px;
+  }
+
+  .vm-header-actions .vm-btn-sm {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 6px;
+  }
+
+  /* Strictly 3 icon buttons on Mobile Row 1 (Theme, Audio, Menu/Tiện ích) */
+  .vm-header-actions .vm-header-desktop-only,
+  .vm-header-action-label {
+    display: none;
+  }
+
+  .vm-header-actions .vm-header-menu-trigger {
+    display: inline-flex;
+  }
+
+  .vm-stepper {
+    gap: 2px;
+    padding: 0;
+  }
+
+  .vm-step-btn {
+    min-height: 44px;
+    padding: 0 2px;
+    font-size: 0.75rem;
+    letter-spacing: 0;
+  }
+
+  .vm-step-num {
+    display: none;
+  }
+
+  .vm-main {
+    padding: 0.65rem 12px 2.75rem;
+  }
+
+  .vm-ritual-tray {
+    padding: 0.65rem;
+    gap: 0.6rem;
+  }
+
+  .vm-card,
+  .vm-exec-summary {
+    padding: 0.95rem 1rem;
+  }
+
+  .vm-section-title {
+    font-size: 1.25rem;
+  }
+
+  .vm-sac-phong-prose {
+    font-size: 1.09375rem;
+    line-height: 1.8;
+  }
+
+  .vm-threshold-stage {
+    min-height: calc(100svh - var(--vm-header-h, 94px) - 20px);
+    gap: 0.4rem;
+    padding: 0.1rem 0 0.15rem;
+  }
+
+  .vm-threshold-almanac {
+    padding: 0.45rem 0.7rem;
+    gap: 0.2rem;
+  }
+
+  .vm-almanac-canchi {
+    font-size: 0.8125rem;
+  }
+
+  .vm-almanac-guidance-desktop {
+    display: none;
+  }
+
+  .vm-almanac-disclosure {
+    display: block;
+    font-size: 0.8125rem;
+    color: var(--ink-secondary);
+  }
+
+  .vm-almanac-disclosure summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--astral-gold-ink);
+    list-style: none;
+    text-align: center;
+    padding: 0.1rem 0;
+  }
+
+  .vm-almanac-disclosure summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .vm-threshold-spacer {
+    min-height: clamp(190px, 34svh, 270px);
+  }
+
+  .vm-threshold-cta-dock {
+    padding: 0.65rem 0.85rem 0.5rem;
+    gap: 0.36rem;
+  }
+
+  .vm-hero-title {
+    font-size: clamp(1.5rem, 5.8vw, 1.95rem);
+    gap: 0.38rem;
+  }
+
+  .vm-hero-lead {
+    font-size: 0.875rem;
+    line-height: 1.48;
+  }
+
+  .vm-btn-ceremonial {
+    min-height: 44px;
+    padding: 0.48rem 1rem;
+    font-size: 0.9375rem;
+  }
+
+  .vm-preset-inline-row {
+    padding-top: 0.32rem;
+    gap: 0.2rem;
+  }
+
+  .vm-preset-ghost-btn {
+    min-height: 44px;
+    padding: 0.2rem 0.5rem;
+  }
+
+  .vm-certainty-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.32rem;
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .vm-certainty-tabs .vm-tab-btn {
+    width: 100%;
+    justify-content: flex-start;
+    padding: 0.45rem 0.8rem;
+    border: 1px solid var(--border-fine);
+  }
+
+  .vm-date-grid {
+    gap: 0.4rem;
+  }
+
+  .vm-date-grid .vm-input {
+    padding-inline: 0.5rem;
+  }
+
+  .vm-exact-time-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vm-shichen-field {
+    grid-column: 1 / -1;
+  }
+
+  .vm-bazi-pillars-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+
+  .vm-donate-card {
+    padding: 1rem;
+  }
+
+  .vm-donate-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vm-donate-qr {
+    max-width: 196px;
+  }
+
+  .vm-calibrated-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vm-drawer-backdrop {
+    align-items: flex-end;
+  }
+
+  .vm-palace-drawer,
+  .vm-xray-drawer {
+    width: 100vw;
+    max-height: 88dvh;
+    border-left: none;
+    border-top: 1px solid var(--border-strong);
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+    padding: 1rem 16px 1.5rem;
+  }
+
+  .vm-dock-action-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 520px) {
-  .vm-calibrated-strip {
+@media (max-width: 399px) {
+  .vm-dock-action-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
   }
 }

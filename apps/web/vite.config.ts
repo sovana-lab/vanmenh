@@ -35,10 +35,16 @@ export default defineConfig({
           if (norm.includes('/node_modules/lucide-react/')) {
             return 'lucide-vendor';
           }
-          if (norm.includes('/node_modules/@fontsource/be-vietnam-pro/files/')) {
+          if (
+            norm.includes('/node_modules/@fontsource/be-vietnam-pro/files/') ||
+            norm.includes('/node_modules/@fontsource/lxgw-wenkai-tc/files/')
+          ) {
             return 'poster-font-sans';
           }
-          if (norm.includes('/node_modules/@fontsource/newsreader/files/')) {
+          if (
+            norm.includes('/node_modules/@fontsource-variable/chiron-sung-hk/files/') ||
+            norm.includes('/node_modules/@fontsource/newsreader/files/')
+          ) {
             return 'poster-font-serif';
           }
           if (norm.includes('/node_modules/@fontsource/jetbrains-mono/files/')) {

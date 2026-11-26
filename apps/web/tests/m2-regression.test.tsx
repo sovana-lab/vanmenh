@@ -166,7 +166,9 @@ describe('Milestone M2 Regression Suite (R2 Mobile/3D UX + 3 M1 Cleanups)', () =
       </LazyMotion>,
     );
     expect(landingContainer.querySelector('.vm-threshold-spacer')).not.toBeNull();
-    expect(screen.getByText('THIÊN THỜI ĐƯƠNG LỆNH')).toBeTruthy();
+    expect(landingContainer.querySelector('.vm-stage-slot')).not.toBeNull();
+    expect(screen.getByLabelText('Lịch Thiên Thời đương lệnh')).toBeTruthy();
+    expect(screen.getByText(/Tiết khí:/i)).toBeTruthy();
     expect(screen.getByText('Tịnh Tâm Quán Mệnh')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Khai Mở Mệnh Bàn' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Gieo Quẻ Hỏi Việc Ngay' })).toBeTruthy();

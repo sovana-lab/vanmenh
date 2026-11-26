@@ -440,7 +440,7 @@ export async function waitForLoadedFonts(page) {
     );
   });
 
-  for (const required of ['Chiron Sung HK Variable', 'LXGW WenKai TC', 'Water Brush']) {
+  for (const required of ['Chiron Sung HK Variable', 'LXGW WenKai TC', 'Be Vietnam Pro']) {
     assert.ok(
       loadedFamilies.some((fam) => fam.toLowerCase().includes(required.toLowerCase())),
       `Expected local font '${required}' to load, got: [${loadedFamilies.join(', ')}]`,
@@ -1095,8 +1095,8 @@ export function assertBuiltBundleSecurity(distDir = DIST_DIR) {
   for (const idxFile of indexChunks) {
     const stat = fs.statSync(path.join(assetsDir, idxFile));
     assert.ok(
-      stat.size < 280 * 1024,
-      `Main chunk ${idxFile} exceeds 280 KB budget: ${stat.size} bytes (limit ${280 * 1024})`,
+      stat.size < 280_000,
+      `Main chunk ${idxFile} exceeds 280,000 B budget: ${stat.size} bytes (limit 280000)`,
     );
   }
 

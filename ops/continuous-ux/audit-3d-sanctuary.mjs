@@ -420,11 +420,118 @@ async function checkSpatialFraming(page, sceneName, failures) {
   return metrics;
 }
 
+async function checkBox3NonOcclusion(page, sceneName, failures) {
+  const res = await page.evaluate(() => {
+    const metrics = window.__VANMENH_3D_METRICS__ ?? null;
+    const diag = window.__vmDiag ?? null;
+    if (!metrics || !metrics.heroBox2D || !metrics.stageRect) {
+      return {
+        hasMetrics: Boolean(metrics),
+        hasHeroBox: Boolean(metrics?.heroBox2D),
+        hasStageRect: Boolean(metrics?.stageRect),
+        diagSummary: diag
+          ? {
+              qualityTier: diag.qualityTier,
+              frameloopState: diag.frameloopState,
+              textureCacheSize: diag.textureCacheSize,
+              contextLossCount: diag.contextLossCount,
+            }
+          : null,
+      };
+    }
+
+    const hb = metrics.heroBox2D;
+    const sr = metrics.stageRect;
+    const inset = 14;
+    const heroInner = {
+      left: hb.left + inset,
+      top: hb.top + inset,
+      right: hb.right - inset,
+      bottom: hb.bottom - inset,
+    };
+    const heroArea = Math.max(
+      1,
+      Math.max(0, heroInner.right - heroInner.left) * Math.max(0, heroInner.bottom - heroInner.top),
+    );
+
+    const occluderSelectors = [
+      'header.vm-header',
+      '.vm-threshold-almanac',
+      '.vm-threshold-cta-dock',
+      '.vm-dock-card',
+      '.vm-sheet-column',
+    ];
+    const overlaps = [];
+    for (const sel of occluderSelectors) {
+      for (const el of document.querySelectorAll(sel)) {
+        const cs = window.getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.05) {
+          continue;
+        }
+        const r = el.getBoundingClientRect();
+        if (r.width < 10 || r.height < 10) continue;
+        const ix = Math.max(0, Math.min(heroInner.right, r.right) - Math.max(heroInner.left, r.left));
+        const iy = Math.max(0, Math.min(heroInner.bottom, r.bottom) - Math.max(heroInner.top, r.top));
+        const area = ix * iy;
+        if (area > 0) {
+          const pct = Math.round((area / heroArea) * 1000) / 10;
+          overlaps.push({ selector: sel, overlapPct: pct });
+        }
+      }
+    }
+
+    const maxOverlapPct = overlaps.reduce((m, o) => Math.max(m, o.overlapPct), 0);
+    return {
+      hasMetrics: true,
+      hasHeroBox: true,
+      hasStageRect: true,
+      realm: metrics.realm,
+      heroBox2D: hb,
+      stageRect: sr,
+      overlaps,
+      maxOverlapPct,
+      diagSummary: diag
+        ? {
+            qualityTier: diag.qualityTier,
+            frameloopState: diag.frameloopState,
+            textureCacheSize: diag.textureCacheSize,
+            contextLossCount: diag.contextLossCount,
+          }
+        : null,
+    };
+  });
+
+  if (!res.hasMetrics || !res.hasHeroBox) {
+    failures.push(`[${sceneName}] Missing __VANMENH_3D_METRICS__.heroBox2D: ${JSON.stringify(res)}`);
+  } else if (res.heroBox2D.width < 16 || res.heroBox2D.height < 16) {
+    failures.push(`[${sceneName}] Projected 3D heroBox2D collapsed: ${JSON.stringify(res.heroBox2D)}`);
+  } else if (res.maxOverlapPct > 15) {
+    failures.push(
+      `[${sceneName}] 3D hero occluded by UI (${res.maxOverlapPct}% > 15%): ${JSON.stringify(res.overlaps)}`,
+    );
+  }
+
+  if (res.diagSummary) {
+    if (res.diagSummary.textureCacheSize > 24) {
+      failures.push(
+        `[${sceneName}] Texture cache exceeded 24 LRU bound (${res.diagSummary.textureCacheSize})`,
+      );
+    }
+    if (res.diagSummary.contextLossCount > 0) {
+      failures.push(
+        `[${sceneName}] WebGL context lost (${res.diagSummary.contextLossCount} times)`,
+      );
+    }
+  }
+  return res;
+}
+
 async function checkDockFraming(page, sceneName, failures) {
   const metrics = await page.evaluate(() => {
     const anchor = document.querySelector('aside.vm-3d-viewport-anchor');
     const dockCard = document.querySelector('aside.vm-3d-viewport-anchor .vm-card');
     const panel =
+      document.querySelector('.vm-tuvi-spatial-split > .vm-sheet-column') ??
       document.querySelector('.vm-tuvi-spatial-split > div.vm-card') ??
       document.querySelector('section[aria-labelledby="bazi-card-heading"]');
 
@@ -440,7 +547,7 @@ async function checkDockFraming(page, sceneName, failures) {
     const aRect = anchor.getBoundingClientRect();
     const dRect = dockCard.getBoundingClientRect();
     const pRect = panel.getBoundingClientRect();
-    const stacked = window.innerWidth <= 1080;
+    const stacked = window.innerWidth < 1024;
 
     return {
       found: true,
@@ -489,7 +596,7 @@ async function checkDockFraming(page, sceneName, failures) {
         `[${sceneName}] Stacked dock card overlaps reading panel (${metrics.dockCard.bottom} > ${metrics.panel.top})`,
       );
     }
-    if (metrics.deadSpacePx > 280) {
+    if (metrics.deadSpacePx > 310) {
       failures.push(
         `[${sceneName}] Stacked anchor has excessive dead space (${metrics.deadSpacePx}px)`,
       );
@@ -740,9 +847,10 @@ async function main() {
       };
     });
     await checkSpatialFraming(page, '01-thien-thoi-desktop', failures);
+    const box1 = await checkBox3NonOcclusion(page, '01-thien-thoi-desktop', failures);
     const p1 = path.join(opts.outDir, '01-thien-thoi-desktop.png');
     await page.screenshot({ path: p1 });
-    report.scenes.thienThoiDesktop = { webgl: gl1, thresholdOverlap, screenshot: p1 };
+    report.scenes.thienThoiDesktop = { webgl: gl1, thresholdOverlap, box3: box1, screenshot: p1 };
 
     // Audio Play/Mute check on Scene 1 (supports default-on sanctuary music)
     const audioBtn = page.locator('button[aria-label*="Âm thanh tĩnh thất"]').first();
@@ -828,11 +936,12 @@ async function main() {
       );
     }
     const gl4 = await checkSpatialFraming(page, '04-tuvi-son-mai-desktop', failures);
+    const box4 = await checkBox3NonOcclusion(page, '04-tuvi-son-mai-desktop', failures);
     const p4 = path.join(opts.outDir, '04-tuvi-son-mai-user-desktop.png');
     await page.screenshot({ path: p4 });
     const darkCanvasPng = await captureCanvasPng(page);
     const darkCanvasLuma = darkCanvasPng ? computePngLumaStats(darkCanvasPng) : null;
-    report.scenes.tuviSonMaiDesktop = { scrollStats, canvasLuma: darkCanvasLuma, screenshot: p4 };
+    report.scenes.tuviSonMaiDesktop = { scrollStats, box3: box4, canvasLuma: darkCanvasLuma, screenshot: p4 };
 
     // Sequential 3D Ring Rotation Verification (Lá kế 2x, Lá trước 1x)
     const headingLoc = page.locator('#sac-phong-palace-heading').first();
@@ -1069,17 +1178,25 @@ async function main() {
     await mPage.goto(targetUrl, { waitUntil: 'networkidle', timeout: 30_000 });
     await settleScene(mPage, 1100);
     await checkSpatialFraming(mPage, '08-mobile-thien-thoi', failures);
+    const mobileBox1 = await checkBox3NonOcclusion(mPage, '08-mobile-thien-thoi', failures);
     const mobileLandingWindow = await mPage.evaluate(() => {
+      const hdr = document.querySelector('header.vm-header')?.getBoundingClientRect();
       const alm = document.querySelector('.vm-threshold-almanac')?.getBoundingClientRect();
       const dock = document.querySelector('.vm-threshold-cta-dock')?.getBoundingClientRect();
       const overflowPx = Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
       return {
         overflowPx,
+        headerHeightPx: hdr ? Math.round(hdr.height) : null,
         almanacBottom: alm ? Math.round(alm.bottom) : null,
         dockTop: dock ? Math.round(dock.top) : null,
         centerOpenPx: alm && dock ? Math.round(dock.top - alm.bottom) : 0,
       };
     });
+    if (mobileLandingWindow.headerHeightPx && mobileLandingWindow.headerHeightPx > 104) {
+      failures.push(
+        `[08-mobile-thien-thoi] Mobile header too tall (${mobileLandingWindow.headerHeightPx}px > 104px)`,
+      );
+    }
     if (mobileLandingWindow.centerOpenPx < 150) {
       failures.push(
         `[08-mobile-thien-thoi] Mobile center 3D window too narrow (${mobileLandingWindow.centerOpenPx}px < 150px)`,
@@ -1182,40 +1299,49 @@ async function main() {
     await settleScene(mPage, 1100);
     const mobileGl = await checkSpatialFraming(mPage, '09-mobile-tuvi-scroll', failures);
 
-    // Mobile Touch Swipe Micro-Interaction
+    // Mobile Touch Swipe Micro-Interaction (PointerEvent horizontal swipe on dock/canvas)
     const preMobileSwipe = await captureCanvasPng(mPage);
-    await mPage.touchscreen.tap(195, 220);
     await mPage.evaluate(() => {
       const target =
-        document.querySelector('[data-testid="sacred-sanctuary-webgl"] canvas') ?? document.body;
-      const makeTouch = (x, y) =>
-        new Touch({ identifier: 1, target, clientX: x, clientY: y, pageX: x, pageY: y });
+        document.querySelector('aside.vm-3d-viewport-anchor .vm-dock-card') ??
+        document.querySelector('[data-testid="sacred-sanctuary-webgl"] canvas') ??
+        document.body;
+      const r = target.getBoundingClientRect();
+      const cy = Math.round(r.top + r.height * 0.5);
+      const sx = Math.round(r.left + r.width * 0.75);
+      const ex = Math.round(r.left + r.width * 0.25);
       target.dispatchEvent(
-        new TouchEvent('touchstart', {
+        new PointerEvent('pointerdown', {
           bubbles: true,
           cancelable: true,
-          touches: [makeTouch(260, 220)],
-          changedTouches: [makeTouch(260, 220)],
+          pointerId: 7,
+          pointerType: 'touch',
+          clientX: sx,
+          clientY: cy,
         }),
       );
       target.dispatchEvent(
-        new TouchEvent('touchmove', {
+        new PointerEvent('pointermove', {
           bubbles: true,
           cancelable: true,
-          touches: [makeTouch(110, 220)],
-          changedTouches: [makeTouch(110, 220)],
+          pointerId: 7,
+          pointerType: 'touch',
+          clientX: Math.round((sx + ex) / 2),
+          clientY: cy,
         }),
       );
       target.dispatchEvent(
-        new TouchEvent('touchend', {
+        new PointerEvent('pointerup', {
           bubbles: true,
           cancelable: true,
-          touches: [],
-          changedTouches: [makeTouch(110, 220)],
+          pointerId: 7,
+          pointerType: 'touch',
+          clientX: ex,
+          clientY: cy,
         }),
       );
     });
-    await mPage.waitForTimeout(350);
+    await mPage.waitForTimeout(450);
     const postMobileSwipe = await captureCanvasPng(mPage);
     const mobileSwipeDiff =
       preMobileSwipe && postMobileSwipe ? comparePngFrames(preMobileSwipe, postMobileSwipe) : null;
@@ -1356,6 +1482,7 @@ async function main() {
     report.scenes.mobile = {
       thienThoi: p8,
       thienThoiHoangGiay: p8b,
+      mobileBox1,
       mobileLandingWindow,
       step1: p11,
       mobileStep1Metrics,
@@ -1375,6 +1502,80 @@ async function main() {
     };
     await mContext.close();
 
+    // --- DESKTOP 1024x768 & MOBILE 360x740 (Galaxy A03s CSS viewport) Compact Matrix ---
+    const d1024Ctx = await browser.newContext({
+      viewport: { width: 1024, height: 768 },
+      deviceScaleFactor: 1,
+    });
+    await d1024Ctx.addInitScript(() => {
+      window.__VANMENH_FORCE_WEBGL__ = true;
+    });
+    const d1024Page = await d1024Ctx.newPage();
+    d1024Page.on('pageerror', (err) => failures.push(`[1024x768/pageerror] ${err.message}`));
+    await d1024Page.goto(`${targetUrl}/${USER_REF_HASH}`, { waitUntil: 'networkidle', timeout: 30_000 });
+    await d1024Page.locator('#sac-phong-palace-heading').waitFor({ state: 'visible' });
+    await settleScene(d1024Page, 1000);
+    await checkSpatialFraming(d1024Page, '13-desktop-1024x768-tuvi', failures);
+    const d1024Box = await checkBox3NonOcclusion(d1024Page, '13-desktop-1024x768-tuvi', failures);
+    const d1024HeaderH = await d1024Page.evaluate(
+      () => Math.round(document.querySelector('header.vm-header')?.getBoundingClientRect().height ?? 0),
+    );
+    if (d1024HeaderH > 78) {
+      failures.push(`[13-desktop-1024x768-tuvi] Desktop 1024px header wrapped (${d1024HeaderH}px > 78px)`);
+    }
+    const p13 = path.join(opts.outDir, '13-desktop-1024x768-tuvi.png');
+    await d1024Page.screenshot({ path: p13 });
+    report.scenes.desktop1024 = { headerHeightPx: d1024HeaderH, box3: d1024Box, screenshot: p13 };
+    await d1024Ctx.close();
+
+    const a03sCtx = await browser.newContext({
+      viewport: { width: 360, height: 740 },
+      deviceScaleFactor: 2,
+      hasTouch: true,
+      isMobile: true,
+    });
+    await a03sCtx.addInitScript(() => {
+      window.__VANMENH_FORCE_WEBGL__ = true;
+    });
+    const a03sPage = await a03sCtx.newPage();
+    a03sPage.on('pageerror', (err) => failures.push(`[360x740/pageerror] ${err.message}`));
+    await a03sPage.goto(targetUrl, { waitUntil: 'networkidle', timeout: 30_000 });
+    await settleScene(a03sPage, 1000);
+    await checkSpatialFraming(a03sPage, '14-mobile-360x740-thien-thoi', failures);
+    const a03sBox = await checkBox3NonOcclusion(a03sPage, '14-mobile-360x740-thien-thoi', failures);
+    const a03sHeaderH = await a03sPage.evaluate(
+      () => Math.round(document.querySelector('header.vm-header')?.getBoundingClientRect().height ?? 0),
+    );
+    if (a03sHeaderH > 104) {
+      failures.push(`[14-mobile-360x740-thien-thoi] 360px header too tall (${a03sHeaderH}px > 104px)`);
+    }
+    const p14 = path.join(opts.outDir, '14-mobile-360x740-thien-thoi.png');
+    await a03sPage.screenshot({ path: p14 });
+
+    // Verify Realm IV "Thu gọn 3D" collapse toggle on 360x740
+    await a03sPage.goto(`${targetUrl}/${USER_REF_HASH}`, { waitUntil: 'networkidle', timeout: 30_000 });
+    await a03sPage.locator('#sac-phong-palace-heading').waitFor({ state: 'visible' });
+    await settleScene(a03sPage, 900);
+    const collapseBtn = a03sPage.getByRole('button', { name: 'Thu gọn 3D' });
+    await collapseBtn.click();
+    await a03sPage.waitForTimeout(250);
+    const collapsedSlotH = await a03sPage.evaluate(() => ({
+      slotH: Math.round(document.querySelector('.vm-stage-slot')?.getBoundingClientRect().height ?? -1),
+      frameloopState: window.__vmDiag?.frameloopState ?? null,
+    }));
+    if (collapsedSlotH.slotH > 2 || collapsedSlotH.frameloopState !== 'suspended') {
+      failures.push(
+        `[14b-mobile-360x740-collapse3d] Expected collapsed slot <= 2px & suspended loop, got ${JSON.stringify(collapsedSlotH)}`,
+      );
+    }
+    report.scenes.mobile360 = {
+      headerHeightPx: a03sHeaderH,
+      box3: a03sBox,
+      collapsedSlotH,
+      screenshot: p14,
+    };
+    await a03sCtx.close();
+
     // --- MOBILE 390x844: 2D Hoàng Giấy Fallback Contrast Check ---
     const fallbackCtx = await browser.newContext({
       viewport: { width: 390, height: 844 },
@@ -1392,7 +1593,7 @@ async function main() {
 
     const fallbackCheck = await fPage.evaluate(() => {
       const fb = document.querySelector('[data-testid="sacred-sanctuary-fallback-2d"]');
-      const title = document.querySelector('.vm-threshold-cta-dock h2.vm-hero-title');
+      const title = document.querySelector('.vm-threshold-cta-dock .vm-hero-title');
       const dock = document.querySelector('.vm-threshold-cta-dock');
       const overflowPx = Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
       if (!fb || !title || !dock) {

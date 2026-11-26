@@ -396,7 +396,7 @@ function buildTraditionalSheetSvg(
   <rect x="64" y="54" width="38" height="38" rx="3" fill="${ARCHIVAL_COLORS.vermilionAnchor}" stroke="${ARCHIVAL_COLORS.vermilionInk}" stroke-width="1.5"/>
   <rect x="68" y="58" width="30" height="30" rx="1.5" fill="none" stroke="#FFF8F2" stroke-opacity="0.45" stroke-width="1"/>
   <text x="83" y="80" text-anchor="middle" fill="#FFF8F2" font-family="'Chiron Sung HK Variable', Georgia, serif" font-size="21" font-weight="700">命</text>
-  <text x="114" y="88" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'Water Brush', 'Chiron Sung HK Variable', Georgia, serif" font-size="48" font-weight="400" letter-spacing="1.5">Vận Mệnh</text>
+  <text x="114" y="88" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'Chiron Sung HK Variable', 'LXGW WenKai TC', Georgia, serif" font-size="44" font-weight="700" letter-spacing="1.5">Vận Mệnh</text>
   <text x="66" y="118" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'Chiron Sung HK Variable', Georgia, serif" font-size="13" letter-spacing="1.2">
     LÁ SỐ TỬ VI 12 CUNG (${escapeXml(activeSheet.siloLabelVi.toUpperCase())}) · HIỆU CHUẨN GIỜ SINH VIỆT NAM
   </text>
@@ -637,7 +637,7 @@ function buildTopographicPosterSvg(
   <rect x="72" y="60" width="40" height="40" rx="3" fill="${ARCHIVAL_COLORS.vermilionAnchor}" stroke="${ARCHIVAL_COLORS.vermilionInk}" stroke-width="1.5"/>
   <rect x="76" y="64" width="32" height="32" rx="1.5" fill="none" stroke="#FFF8F2" stroke-opacity="0.45" stroke-width="1"/>
   <text x="92" y="88" text-anchor="middle" fill="#FFF8F2" font-family="'Chiron Sung HK Variable', Georgia, serif" font-size="22" font-weight="700">命</text>
-  <text x="124" y="96" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'Water Brush', 'Chiron Sung HK Variable', Georgia, serif" font-size="52" font-weight="400" letter-spacing="1.5">Vận Mệnh</text>
+  <text x="124" y="96" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'Chiron Sung HK Variable', 'LXGW WenKai TC', Georgia, serif" font-size="48" font-weight="700" letter-spacing="1.5">Vận Mệnh</text>
   <text x="74" y="128" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'Chiron Sung HK Variable', Georgia, serif" font-size="14" letter-spacing="1.5">
     BIỂU ĐỒ 12 CUNG &amp; TỨ TRỤ · HIỆU CHUẨN GIỜ SINH VIỆT NAM
   </text>
