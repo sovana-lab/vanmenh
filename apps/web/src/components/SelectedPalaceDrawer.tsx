@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { useRef } from 'react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { ArrowRight, BookOpen, Compass, X } from 'lucide-react';
 import { SHA_STAR_NAMES } from '../lib/starMetadata';
+import { useDialogA11y } from '../lib/useDialogA11y';
 import type {
   WebPalaceViewModel,
   WebProvenanceChip,
@@ -110,16 +111,8 @@ export function SelectedPalaceDrawer({
   onClose,
 }: SelectedPalaceDrawerProps) {
   const shouldReduceMotion = useReducedMotion();
-  useEffect(() => {
-    if (!palace) return;
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [palace, onClose]);
+  const dialogRef = useRef<HTMLElement | null>(null);
+  useDialogA11y(Boolean(palace), onClose, dialogRef);
 
   const luuNienSummary = sheet.luuNienSummary;
   const oppositeBranch = palace ? (palace.branchIndex + 6) % 12 : 0;
@@ -190,6 +183,8 @@ export function SelectedPalaceDrawer({
           }}
         >
           <m.aside
+            ref={dialogRef}
+            tabIndex={-1}
             className="vm-palace-drawer"
             role="dialog"
             aria-modal="true"

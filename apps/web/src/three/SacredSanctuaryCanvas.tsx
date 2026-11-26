@@ -22,6 +22,7 @@ import {
   registerSanctuaryInvalidator,
   updateSanctuaryDiag,
   wakeSanctuaryLoop,
+  type StageSlotRect,
 } from '../lib/stageAnchor';
 import type { SacredTheme } from '../lib/theme';
 import { SACRED_COLORS } from '../styles/tokens';
@@ -294,6 +295,54 @@ export function Fallback2DSanctuaryPlate({
   const sunRays = useMemo(() => Array.from({ length: 14 }, (_, i) => (i * 360) / 14), []);
   const sectors = useMemo(() => Array.from({ length: 12 }, (_, i) => i), []);
   const isLight = theme === 'hoang-giay';
+  const [slotRect, setSlotRect] = useState<StageSlotRect | null>(() => getStageSlotRect());
+
+  // ponytail: anchor 2D fallback wheel inside measured .vm-stage-slot so bottom "NGỌ" never tucks under CTA dock
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let rafId = 0;
+    const syncSlot = () => {
+      const next = refreshStageSlotRect() ?? getStageSlotRect();
+      setSlotRect((prev) => {
+        if (
+          prev &&
+          next &&
+          Math.abs(prev.left - next.left) < 1 &&
+          Math.abs(prev.top - next.top) < 1 &&
+          Math.abs(prev.width - next.width) < 1 &&
+          Math.abs(prev.height - next.height) < 1 &&
+          prev.visible === next.visible
+        ) {
+          return prev;
+        }
+        return next;
+      });
+    };
+    const scheduleSync = () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      rafId = window.requestAnimationFrame(syncSlot);
+    };
+    syncSlot();
+    scheduleSync();
+    const timerId = window.setTimeout(syncSlot, 160);
+    window.addEventListener('resize', scheduleSync, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timerId);
+      window.removeEventListener('resize', scheduleSync);
+    };
+  }, [activeRealm, isReadingFocused]);
+
+  const useSlotAnchor =
+    activeRealm === 'thien-thoi' &&
+    !isReadingFocused &&
+    slotRect !== null &&
+    slotRect.visible &&
+    slotRect.height >= 80 &&
+    slotRect.width >= 80;
+  const anchoredDiameter = useSlotAnchor
+    ? Math.max(120, Math.min(slotRect.width - 20, slotRect.height - 18, 440))
+    : 0;
 
   return (
     <div
@@ -319,25 +368,40 @@ export function Fallback2DSanctuaryPlate({
     >
       <svg
         viewBox="0 0 620 620"
-        style={{
-          width:
-            activeRealm === 'thien-thoi' && !isReadingFocused
-              ? 'min(68vmin, 500px)'
-              : 'min(76vmin, 560px)',
-          height:
-            activeRealm === 'thien-thoi' && !isReadingFocused
-              ? 'min(68vmin, 500px)'
-              : 'min(76vmin, 560px)',
-          maxWidth: '92%',
-          transform:
-            activeRealm === 'thien-thoi' && !isReadingFocused
-              ? 'translateY(-7%)'
-              : undefined,
-          opacity: isLight ? 0.88 : 1,
-          filter: isLight
-            ? 'drop-shadow(0 12px 28px rgba(48, 36, 20, 0.18))'
-            : 'drop-shadow(0 18px 48px rgba(0, 0, 0, 0.78))',
-        }}
+        style={
+          useSlotAnchor
+            ? {
+                position: 'absolute',
+                left: `${(slotRect.left + slotRect.width / 2).toFixed(1)}px`,
+                top: `${(slotRect.top + slotRect.height / 2).toFixed(1)}px`,
+                width: `${anchoredDiameter.toFixed(1)}px`,
+                height: `${anchoredDiameter.toFixed(1)}px`,
+                transform: 'translate(-50%, -50%)',
+                opacity: isLight ? 0.9 : 1,
+                filter: isLight
+                  ? 'drop-shadow(0 10px 24px rgba(48, 36, 20, 0.16))'
+                  : 'drop-shadow(0 16px 40px rgba(0, 0, 0, 0.76))',
+              }
+            : {
+                width:
+                  activeRealm === 'thien-thoi' && !isReadingFocused
+                    ? 'min(38vh, 72vw, 350px)'
+                    : 'min(76vmin, 560px)',
+                height:
+                  activeRealm === 'thien-thoi' && !isReadingFocused
+                    ? 'min(38vh, 72vw, 350px)'
+                    : 'min(76vmin, 560px)',
+                maxWidth: '92%',
+                transform:
+                  activeRealm === 'thien-thoi' && !isReadingFocused
+                    ? 'translateY(-10%)'
+                    : undefined,
+                opacity: isLight ? 0.88 : 1,
+                filter: isLight
+                  ? 'drop-shadow(0 12px 28px rgba(48, 36, 20, 0.18))'
+                  : 'drop-shadow(0 18px 48px rgba(0, 0, 0, 0.78))',
+              }
+        }
       >
         <defs>
           <radialGradient id="vm-ngoclu-plate-grad" cx="50%" cy="50%" r="50%">

@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import { BookOpenCheck, Scale, ShieldCheck, X } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
+import { useDialogA11y } from '../lib/useDialogA11y';
 import type { WebFullBundle, WebRectificationViewModel } from '../types/viewModels';
 
 export interface ScholarlyXRayDrawerProps {
@@ -18,17 +19,8 @@ export function ScholarlyXRayDrawer({
 }: ScholarlyXRayDrawerProps) {
   const shouldReduceMotion = useReducedMotion();
   const [onlyClassicalQuotes, setOnlyClassicalQuotes] = useState(true);
-
-  useEffect(() => {
-    if (!open) return;
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  const dialogRef = useRef<HTMLElement | null>(null);
+  useDialogA11y(open, onClose, dialogRef);
 
   const classicalChips = bundle.allProvenanceChips.filter(
     (c) => Boolean(c.hanziOriginal || c.hanViet || c.literalMeaningVi || c.rarityPct !== undefined),
@@ -51,6 +43,8 @@ export function ScholarlyXRayDrawer({
           onClick={onClose}
         >
           <m.aside
+            ref={dialogRef}
+            tabIndex={-1}
             className="vm-xray-drawer"
             role="dialog"
             aria-modal="true"

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Check, Copy, Heart, X } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { copyTextWithFallback } from '../lib/clipboard';
+import { useDialogA11y } from '../lib/useDialogA11y';
 
 export interface DonateSectionProps {
   variant?: 'inline' | 'modal';
@@ -24,6 +25,7 @@ export function DonateSection({
   const shouldReduceMotion = useReducedMotion();
   const [copiedAccount, setCopiedAccount] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     return () => {
@@ -33,16 +35,7 @@ export function DonateSection({
     };
   }, []);
 
-  useEffect(() => {
-    if (variant !== 'modal' || !open || !onClose) return;
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        onClose?.();
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [variant, open, onClose]);
+  useDialogA11y(variant === 'modal' && open, onClose, dialogRef);
 
   function triggerCopyFeedback() {
     setCopiedAccount(true);
@@ -159,6 +152,8 @@ export function DonateSection({
       <AnimatePresence>
         {open && (
           <m.div
+            ref={dialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby={headingId}

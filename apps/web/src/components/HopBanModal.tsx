@@ -14,6 +14,7 @@ import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { fetchHopBan, toBirthInputPayload } from '../lib/apiClient';
 import { getCivilMonthDays } from '../lib/constants';
 import { createBlankBirthProfile, type ActiveSiloMode, type BirthProfileState } from '../lib/urlState';
+import { useDialogA11y } from '../lib/useDialogA11y';
 import type { WebHopBanModeEvaluation, WebHopBanReport } from '../types/viewModels';
 
 export interface HopBanModalProps {
@@ -179,16 +180,8 @@ export function HopBanModal({
     }
   }, [isOpen, currentProfile, initialPartnerProfile]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogA11y(isOpen, onClose, dialogRef);
 
   async function handleRunHopBan() {
     const errA = validatePersonForm('Người thứ nhất (A)', personA);
@@ -435,6 +428,8 @@ export function HopBanModal({
     <AnimatePresence>
       {isOpen && (
         <m.div
+          ref={dialogRef}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-labelledby="hopban-modal-title"

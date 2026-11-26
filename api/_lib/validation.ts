@@ -78,6 +78,12 @@ export interface ValidatedHopBanRequest {
   targetYear: number;
 }
 
+const CONTROL_CHAR_RE = /[\u0000-\u001F\u007F]/u;
+
+function hasControlChars(s: string): boolean {
+  return CONTROL_CHAR_RE.test(s);
+}
+
 function badRequest(message: string): { ok: false; response: Response } {
   return {
     ok: false,
@@ -145,7 +151,7 @@ export function validateLocationQuery(
   if (q.length > 120) {
     return badRequest('Từ khóa tìm kiếm địa danh không được vượt quá 120 ký tự.');
   }
-  if (/[\u0000-\u001F\u007F]/u.test(q)) {
+  if (hasControlChars(q)) {
     return badRequest('Từ khóa địa danh chứa ký tự điều khiển không hợp lệ.');
   }
 
@@ -212,6 +218,9 @@ export function validateCalendarConvertBody(
   if (location.length > 120) {
     return badRequest('location không được vượt quá 120 ký tự.');
   }
+  if (hasControlChars(location)) {
+    return badRequest('location chứa ký tự điều khiển không hợp lệ.');
+  }
 
   return {
     ok: true,
@@ -238,6 +247,9 @@ export function validateBirthInput(
   const fullName = typeof nameRaw === 'string' ? nameRaw.trim() : '';
   if (fullName.length > 120) {
     return badRequest('Họ tên không được vượt quá 120 ký tự.');
+  }
+  if (hasControlChars(fullName)) {
+    return badRequest('Họ tên chứa ký tự điều khiển không hợp lệ.');
   }
 
   const genderRaw = raw['gender'] ?? 'male';
@@ -294,6 +306,9 @@ export function validateBirthInput(
   if (birthLocation.length > 120) {
     return badRequest('birthLocation không được vượt quá 120 ký tự.');
   }
+  if (hasControlChars(birthLocation)) {
+    return badRequest('birthLocation chứa ký tự điều khiển không hợp lệ.');
+  }
 
   const currLocRaw = raw['currentLocation'];
   if (currLocRaw !== undefined && typeof currLocRaw !== 'string') {
@@ -302,6 +317,9 @@ export function validateBirthInput(
   const currentLocation = typeof currLocRaw === 'string' ? currLocRaw.trim() : '';
   if (currentLocation.length > 120) {
     return badRequest('currentLocation không được vượt quá 120 ký tự.');
+  }
+  if (hasControlChars(currentLocation)) {
+    return badRequest('currentLocation chứa ký tự điều khiển không hợp lệ.');
   }
 
   const activeSiloRaw = raw['activeSilo'] ?? 'nam-phai';
@@ -347,8 +365,14 @@ export function validateBirthInput(
   if (careerCategory.length > 64) {
     return badRequest('careerCategory không được vượt quá 64 ký tự.');
   }
+  if (hasControlChars(careerCategory)) {
+    return badRequest('careerCategory chứa ký tự điều khiển không hợp lệ.');
+  }
 
   const idRaw = raw['id'];
+  if (typeof idRaw === 'string' && hasControlChars(idRaw)) {
+    return badRequest('id chứa ký tự điều khiển không hợp lệ.');
+  }
   const id = typeof idRaw === 'string' && idRaw.trim() && idRaw.length <= 64 ? idRaw.trim() : 'api';
 
   return {
@@ -404,9 +428,11 @@ function validateAnswersArray(
       !qId.trim() ||
       !optId.trim() ||
       qId.length > 64 ||
-      optId.length > 64
+      optId.length > 64 ||
+      hasControlChars(qId) ||
+      hasControlChars(optId)
     ) {
-      return badRequest('questionId và optionId phải là chuỗi không rỗng <= 64 ký tự.');
+      return badRequest('questionId và optionId phải là chuỗi hợp lệ không rỗng <= 64 ký tự.');
     }
     out.push({ questionId: qId.trim(), optionId: optId.trim() });
   }

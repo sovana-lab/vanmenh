@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Share2, X } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { formatCalendarModeVi, type BirthProfileState } from '../lib/urlState';
 import { SHA_STAR_NAMES } from '../lib/starMetadata';
+import { useDialogA11y } from '../lib/useDialogA11y';
 import { ARCHIVAL_COLORS } from '../styles/tokens';
 import type { WebFullBundle, WebPalaceViewModel, WebStarViewModel } from '../types/viewModels';
 
@@ -751,16 +752,8 @@ export function RetinaPosterModal({
     };
   }, [isOpen, embeddedFontCss]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogA11y(isOpen, onClose, dialogRef);
 
   const svgMarkup = useMemo(
     () =>
@@ -842,6 +835,8 @@ export function RetinaPosterModal({
     <AnimatePresence>
       {isOpen && (
         <m.div
+          ref={dialogRef}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-labelledby="poster-modal-title"

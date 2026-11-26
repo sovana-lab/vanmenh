@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -143,5 +144,46 @@ describe('Cycle 3 Production Resilience & Feedback Suite', () => {
     await waitFor(() => {
       expect(rectAttempts).toBeGreaterThanOrEqual(2);
     });
+  });
+
+  it('moves focus into modal dialogs on open, closes on Escape, and restores focus to triggering button', async () => {
+    function Harness() {
+      const [open, setOpen] = useState(false);
+      return (
+        <LazyMotion features={domAnimation} strict>
+          <MotionConfig reducedMotion="always">
+            <button type="button" onClick={() => setOpen(true)}>
+              Mở hồ sơ đã lưu
+            </button>
+            <SavedProfilesModal
+              isOpen={open}
+              savedProfiles={[]}
+              currentProfile={DEMO_PRESETS[0]!.profile}
+              onSaveCurrent={() => {}}
+              onLoadProfile={() => {}}
+              onDeleteProfile={() => {}}
+              onClose={() => setOpen(false)}
+            />
+          </MotionConfig>
+        </LazyMotion>
+      );
+    }
+
+    render(<Harness />);
+    const trigger = screen.getByRole('button', { name: 'Mở hồ sơ đã lưu' });
+    trigger.focus();
+    expect(document.activeElement).toBe(trigger);
+
+    fireEvent.click(trigger);
+    const dialog = await screen.findByRole('dialog');
+    await waitFor(() => {
+      expect(dialog.contains(document.activeElement)).toBe(true);
+    });
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    expect(document.activeElement).toBe(trigger);
   });
 });

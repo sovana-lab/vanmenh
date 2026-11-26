@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BookmarkPlus, Check, FolderOpen, Trash2, Users, X } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import type { BirthProfileState } from '../lib/urlState';
+import { useDialogA11y } from '../lib/useDialogA11y';
 
 export interface SavedProfilesModalProps {
   isOpen: boolean;
@@ -28,6 +29,7 @@ export function SavedProfilesModal({
   const canSaveCurrent = currentProfile.hasBirthDate !== false && currentProfile.id !== 'blank';
   const [justSaved, setJustSaved] = useState(false);
   const savedTimerRef = useRef<number | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!isOpen) {
@@ -57,21 +59,14 @@ export function SavedProfilesModal({
     }, 2200);
   }
 
-  useEffect(() => {
-    if (!isOpen) return;
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  useDialogA11y(isOpen, onClose, dialogRef);
 
   return (
     <AnimatePresence>
       {isOpen && (
         <m.div
+          ref={dialogRef}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-labelledby="saved-profiles-title"

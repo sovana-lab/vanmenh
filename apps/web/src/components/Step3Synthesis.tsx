@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import {
   ArrowRight,
   BookOpenCheck,
@@ -23,8 +23,12 @@ import type {
 import { DonateSection } from './DonateSection';
 import { ExecutiveSummaryCard } from './ExecutiveSummaryCard';
 import { MonthlyTransitTimeline } from './MonthlyTransitTimeline';
-import { ScholarlyXRayDrawer } from './ScholarlyXRayDrawer';
 import { StructuredPatternsPanel } from './StructuredPatternsPanel';
+
+// ponytail: lazy-load fallback X-Ray drawer so Vite splits ScholarlyXRayDrawer cleanly out of entry index chunk
+const LazyScholarlyXRayDrawer = lazy(() =>
+  import('./ScholarlyXRayDrawer').then((mod) => ({ default: mod.ScholarlyXRayDrawer })),
+);
 
 export type SacredScrollTheme = SacredTheme;
 
@@ -674,13 +678,15 @@ export function Step3Synthesis({
       <DonateSection variant="inline" />
 
       {/* Internal fallback Scholarly X-Ray Drawer if caller did not supply onOpenXRay */}
-      {bundle && !onOpenXRay && (
-        <ScholarlyXRayDrawer
-          open={internalXRayOpen}
-          onClose={() => setInternalXRayOpen(false)}
-          bundle={bundle}
-          rectification={rectification}
-        />
+      {bundle && !onOpenXRay && internalXRayOpen && (
+        <Suspense fallback={null}>
+          <LazyScholarlyXRayDrawer
+            open={internalXRayOpen}
+            onClose={() => setInternalXRayOpen(false)}
+            bundle={bundle}
+            rectification={rectification}
+          />
+        </Suspense>
       )}
     </div>
   );

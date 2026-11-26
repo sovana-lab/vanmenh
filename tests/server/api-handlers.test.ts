@@ -406,4 +406,131 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
       expect(chip.claimVi).not.toMatch(/Cung Thiên Di tại (Giáp|Ất|Bính|Đinh|Mậu|Kỷ|Canh|Tân|Nhâm|Quý)/);
     }
   });
+
+  it('handles extreme calendar boundaries, Vietnamese leap months, pre-1975 Saigon UTC+8, Late Tý, and identical Hợp bàn cleanly', async () => {
+    const boundaryCases = [
+      { label: 'lower-bound-1900-01-01', year: 1900, month: 1, day: 1, hour: 0, minute: 5, birthLocation: 'Hà Nội' },
+      { label: 'upper-bound-2100-12-31', year: 2100, month: 12, day: 31, hour: 22, minute: 30, birthLocation: 'Hà Nội' },
+      { label: 'leap-1985', year: 1985, month: 4, day: 16, hour: 10, minute: 0, birthLocation: 'Huế' },
+      { label: 'leap-1995', year: 1995, month: 10, day: 1, hour: 14, minute: 15, birthLocation: 'Đà Nẵng' },
+      { label: 'leap-2025', year: 2025, month: 8, day: 1, hour: 8, minute: 0, birthLocation: 'TP.HCM' },
+      { label: 'saigon-1968-utc8', year: 1968, month: 5, day: 15, hour: 12, minute: 0, birthLocation: 'Sài Gòn' },
+      { label: 'hanoi-1968-utc7', year: 1968, month: 5, day: 15, hour: 12, minute: 0, birthLocation: 'Hà Nội' },
+    ];
+
+    const tzOffsets: Record<string, number> = {};
+    for (const bc of boundaryCases) {
+      const res = await chartBundleRoute.fetch(
+        new Request('http://localhost/api/chart/bundle', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ ...DEMO_BIRTH_INPUT, ...bc }),
+        }),
+      );
+      expect(res.status, bc.label).toBe(200);
+      assertSecurityHeaders(res, bc.label);
+      const json = (await res.json()) as {
+        temporal: { timezone: { utcOffsetSeconds: number } };
+        activeSheet: { palacesByBranch: unknown[] };
+      };
+      expect(json.activeSheet.palacesByBranch).toHaveLength(12);
+      tzOffsets[bc.label] = json.temporal.timezone.utcOffsetSeconds;
+    }
+    // Pre-1975 Saigon (UTC+8 = 28800s) vs Hanoi (UTC+7 = 25200s) historical timezone invariant
+    expect(tzOffsets['saigon-1968-utc8']).toBe(28800);
+    expect(tzOffsets['hanoi-1968-utc7']).toBe(25200);
+
+    // Late Tý (23:30) next-day vs current-day produces distinct day pillars
+    const lateNext = await chartBundleRoute.fetch(
+      new Request('http://localhost/api/chart/bundle', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ...DEMO_BIRTH_INPUT, hour: 23, minute: 30, lateZiPolicy: 'next-day' }),
+      }),
+    );
+    const lateCurr = await chartBundleRoute.fetch(
+      new Request('http://localhost/api/chart/bundle', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ...DEMO_BIRTH_INPUT, hour: 23, minute: 30, lateZiPolicy: 'current-day' }),
+      }),
+    );
+    expect(lateNext.status).toBe(200);
+    expect(lateCurr.status).toBe(200);
+    const jNext = (await lateNext.json()) as { temporal: { pillars: { dayPillar: { labelVi: string } } } };
+    const jCurr = (await lateCurr.json()) as { temporal: { pillars: { dayPillar: { labelVi: string } } } };
+    expect(jNext.temporal.pillars.dayPillar.labelVi).not.toBe(jCurr.temporal.pillars.dayPillar.labelVi);
+
+    // Identical personA === personB in /api/hop-ban must succeed cleanly without NaN or 500
+    const sameRes = await hopBanRoute.fetch(
+      new Request('http://localhost/api/hop-ban', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          personA: DEMO_BIRTH_INPUT,
+          personB: DEMO_BIRTH_INPUT,
+          activeSilo: 'nam-phai',
+          targetYear: 2026,
+        }),
+      }),
+    );
+    expect(sameRes.status).toBe(200);
+    const sameJson = (await sameRes.json()) as { honNhan: { totalScore: number }; hopTac: { totalScore: number } };
+    expect(Number.isFinite(sameJson.honNhan.totalScore)).toBe(true);
+    expect(Number.isFinite(sameJson.hopTac.totalScore)).toBe(true);
+  });
+
+  it('rejects ASCII control characters, non-object JSON arrays, and handles prototype-pollution keys safely', async () => {
+    const controlPayloads = [
+      { ...DEMO_BIRTH_INPUT, name: 'Nguyễn\u0000A' },
+      { ...DEMO_BIRTH_INPUT, birthLocation: 'Hà Nội\r\nX-Inject: 1' },
+      { ...DEMO_BIRTH_INPUT, currentLocation: 'Sài Gòn\u001b[31m' },
+      { ...DEMO_BIRTH_INPUT, careerCategory: 'tech\u007f' },
+      { ...DEMO_BIRTH_INPUT, id: 'bad\nid' },
+    ];
+    for (const payload of controlPayloads) {
+      const res = await chartBundleRoute.fetch(
+        new Request('http://localhost/api/chart/bundle', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(payload),
+        }),
+      );
+      expect(res.status).toBe(400);
+      assertSecurityHeaders(res, '400 control-char');
+    }
+
+    const calCtrl = await calendarConvertRoute.fetch(
+      new Request('http://localhost/api/calendar/convert', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ mode: 'solar-to-lunar', year: 2006, month: 8, day: 31, location: 'Hà\u0000Nội' }),
+      }),
+    );
+    expect(calCtrl.status).toBe(400);
+
+    const arrBody = await chartBundleRoute.fetch(
+      new Request('http://localhost/api/chart/bundle', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '[]',
+      }),
+    );
+    expect(arrBody.status).toBe(400);
+
+    // Prototype pollution keys must never pollute Object.prototype or crash handler
+    const protoRes = await chartBundleRoute.fetch(
+      new Request('http://localhost/api/chart/bundle', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          ...DEMO_BIRTH_INPUT,
+          __proto__: { polluted: true },
+          constructor: { prototype: { polluted: true } },
+        }),
+      }),
+    );
+    expect(protoRes.status).toBe(200);
+    expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
+  });
 });
