@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Step1Calibration } from '../src/components/Step1Calibration';
 import { Step2Rectification } from '../src/components/Step2Rectification';
 import {
+  createBlankBirthProfile,
   DEMO_PRESETS,
   loadSavedProfiles,
   parseProfileFromUrl,
@@ -405,5 +406,293 @@ describe('Bidirectional Lunar-Solar UI, Date Validation, Hour Certainty & Step 2
       />,
     );
     expect(exactDom.textContent).toContain('đã chắc chắn giờ sinh');
+  });
+
+  it('prevents lunar month/year draft snapback, stale leap enablement, blank-day wipe, and out-of-order/aborted convert races', async () => {
+    type PendingConvert = {
+      body: {
+        mode: 'lunar-to-solar' | 'solar-to-lunar';
+        year: number;
+        month: number;
+        day: number;
+        isLeapMonth?: boolean;
+      };
+      signal: AbortSignal | null | undefined;
+      resolve: (res: Response) => void;
+      reject: (err: unknown) => void;
+    };
+
+    const pendingConverts: PendingConvert[] = [];
+    const LEAP_INFO_1986 = {
+      lunarYear: 1986,
+      calendarMode: 'VN_UTC7',
+      offsetSeconds: 25_200,
+      leapMonth: null,
+      months: [
+        { lunarMonth: 1, isLeapMonth: false, lengthDays: 30, startIsoDate: '1986-02-09', endIsoDate: '1986-03-09' },
+        { lunarMonth: 2, isLeapMonth: false, lengthDays: 29, startIsoDate: '1986-03-10', endIsoDate: '1986-04-08' },
+      ],
+    };
+
+    function makeConvertResponse(body: PendingConvert['body']): Response {
+      if (body.mode === 'solar-to-lunar') {
+        return new Response(
+          JSON.stringify({
+            solar: { year: body.year, month: body.month, day: body.day, isoDate: `${body.year}-${body.month}-${body.day}` },
+            lunar: { lunarYear: 1985, lunarMonth: 2, lunarDay: 27, isLeapMonth: true, calendarMode: 'VN_UTC7' },
+            leapInfo: LEAP_INFO_1985,
+            monthDays: 30,
+          }),
+          { status: 200 },
+        );
+      }
+      const is1985Leap27 = body.year === 1985 && body.month === 2 && body.day === 27 && body.isLeapMonth;
+      return new Response(
+        JSON.stringify({
+          solar: is1985Leap27
+            ? { year: 1985, month: 4, day: 16, isoDate: '1985-04-16' }
+            : { year: body.year, month: body.month, day: body.day, isoDate: `${body.year}-${body.month}-${body.day}` },
+          lunar: {
+            lunarYear: body.year,
+            lunarMonth: body.month,
+            lunarDay: body.day,
+            isLeapMonth: Boolean(body.isLeapMonth),
+            calendarMode: 'VN_UTC7',
+          },
+          leapInfo: body.year === 1986 ? LEAP_INFO_1986 : LEAP_INFO_1985,
+          monthDays: 29,
+        }),
+        { status: 200 },
+      );
+    }
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.startsWith('/api/locations')) {
+          return Promise.resolve(new Response(JSON.stringify({ items: [], resolved: null }), { status: 200 }));
+        }
+        if (url === '/api/calendar/convert') {
+          const body = JSON.parse(String(init?.body ?? '{}')) as PendingConvert['body'];
+          return new Promise<Response>((resolve, reject) => {
+            const entry: PendingConvert = {
+              body,
+              signal: init?.signal,
+              resolve,
+              reject,
+            };
+            init?.signal?.addEventListener('abort', () => {
+              reject(new DOMException('Aborted', 'AbortError'));
+            });
+            pendingConverts.push(entry);
+          });
+        }
+        return Promise.resolve(new Response('{}', { status: 404 }));
+      }),
+    );
+
+    let latestProfile: BirthProfileState = {
+      ...createBlankBirthProfile(),
+      inputCalendarType: 'lunar',
+    };
+
+    function DeferredHarness() {
+      const [prof, setProf] = useState<BirthProfileState>(latestProfile);
+      return (
+        <Step1Calibration
+          profile={prof}
+          temporal={prof.hasBirthDate ? createMockTemporal('saigon-1968') : null}
+          isLunarDivergentVnCn={false}
+          onUpdateProfile={(patch) => {
+            setProf((prev) => {
+              const next = { ...prev, ...patch };
+              latestProfile = next;
+              return next;
+            });
+          }}
+          onSelectPreset={(preset) => {
+            latestProfile = preset;
+            setProf(preset);
+          }}
+          onProceedStep2={() => {}}
+          onSkipToStep3={() => {}}
+        />
+      );
+    }
+
+    const container = mountElement(<DeferredHarness />);
+    const dayInput = container.querySelector('#vm-day') as HTMLInputElement;
+    const monthInput = container.querySelector('#vm-month') as HTMLInputElement;
+    const yearInput = container.querySelector('#vm-year') as HTMLInputElement;
+
+    // 1) Toggle #vm-lunar-leap when #vm-day is empty (!hasBirthDate): must NOT wipe year/month drafts
+    act(() => {
+      setNativeInputValue(yearInput, '1985');
+      setNativeInputValue(monthInput, '2');
+    });
+    await act(async () => {
+      while (pendingConverts.length > 0) {
+        const req = pendingConverts.shift()!;
+        if (!req.signal?.aborted) req.resolve(makeConvertResponse(req.body));
+      }
+      await Promise.resolve();
+    });
+    const leapCheckbox = container.querySelector('#vm-lunar-leap') as HTMLInputElement;
+    expect(leapCheckbox.disabled).toBe(false);
+
+    act(() => {
+      setNativeCheckboxChecked(leapCheckbox, true);
+    });
+    expect(yearInput.value).toBe('1985');
+    expect(monthInput.value).toBe('2');
+    expect(leapCheckbox.checked).toBe(true);
+
+    // Fill day=27 and settle 27/02/1985 Nhuận -> 16/04/1985
+    act(() => {
+      setNativeInputValue(dayInput, '27');
+    });
+    await act(async () => {
+      while (pendingConverts.length > 0) {
+        const req = pendingConverts.shift()!;
+        if (!req.signal?.aborted) req.resolve(makeConvertResponse(req.body));
+      }
+      await Promise.resolve();
+    });
+    expect(latestProfile.hasBirthDate).toBe(true);
+    expect(latestProfile.lunarMonth).toBe(2);
+    expect(latestProfile.lunarIsLeapMonth).toBe(true);
+    expect(container.textContent).toContain('Quy đổi Dương lịch: 16/04/1985');
+
+    // 2) Change #vm-month to '3' while /api/calendar/convert is pending:
+    //    must immediately stay '3' with leap disabled+unchecked (no snapback to '2')
+    act(() => {
+      setNativeInputValue(monthInput, '3');
+    });
+    expect(monthInput.value).toBe('3');
+    expect(leapCheckbox.disabled).toBe(true);
+    expect(leapCheckbox.checked).toBe(false);
+
+    const month3Pending = pendingConverts.filter((p) => !p.signal?.aborted && p.body.month === 3);
+    expect(month3Pending.length).toBeGreaterThanOrEqual(1);
+
+    await act(async () => {
+      while (pendingConverts.length > 0) {
+        const req = pendingConverts.shift()!;
+        if (!req.signal?.aborted) req.resolve(makeConvertResponse(req.body));
+      }
+      await Promise.resolve();
+    });
+    expect(monthInput.value).toBe('3');
+    expect(leapCheckbox.disabled).toBe(true);
+    expect(leapCheckbox.checked).toBe(false);
+    expect(latestProfile.lunarMonth).toBe(3);
+    expect(latestProfile.lunarIsLeapMonth).toBe(false);
+
+    // Return to settled 27/02/1985 Nhuận before testing year changes
+    act(() => {
+      setNativeInputValue(monthInput, '2');
+    });
+    await act(async () => {
+      while (pendingConverts.length > 0) {
+        const req = pendingConverts.shift()!;
+        if (!req.signal?.aborted) req.resolve(makeConvertResponse(req.body));
+      }
+      await Promise.resolve();
+    });
+    act(() => {
+      setNativeCheckboxChecked(leapCheckbox, true);
+    });
+    await act(async () => {
+      while (pendingConverts.length > 0) {
+        const req = pendingConverts.shift()!;
+        if (!req.signal?.aborted) req.resolve(makeConvertResponse(req.body));
+      }
+      await Promise.resolve();
+    });
+    expect(latestProfile.lunarIsLeapMonth).toBe(true);
+
+    // 3) Change #vm-year from '1985' (Nhuận checked) to '198' and '1986' while pending:
+    //    yearInput never snaps back and #vm-lunar-leap.disabled is true immediately
+    act(() => {
+      setNativeInputValue(yearInput, '198');
+    });
+    expect(yearInput.value).toBe('198');
+    expect(leapCheckbox.disabled).toBe(true);
+    expect(leapCheckbox.checked).toBe(false);
+
+    act(() => {
+      setNativeInputValue(yearInput, '1986');
+    });
+    expect(yearInput.value).toBe('1986');
+    expect(leapCheckbox.disabled).toBe(true);
+    expect(leapCheckbox.checked).toBe(false);
+
+    await act(async () => {
+      while (pendingConverts.length > 0) {
+        const req = pendingConverts.shift()!;
+        if (!req.signal?.aborted) req.resolve(makeConvertResponse(req.body));
+      }
+      await Promise.resolve();
+    });
+    expect(yearInput.value).toBe('1986');
+    expect(latestProfile.lunarYear).toBe(1986);
+    expect(latestProfile.lunarIsLeapMonth).toBe(false);
+
+    // 4) Abort cancellation on invalid/cleared day + out-of-order response protection
+    act(() => {
+      setNativeInputValue(monthInput, '3');
+    });
+    const reqMonth3 = pendingConverts.find((p) => p.body.day === 27 && p.body.month === 3)!;
+    expect(reqMonth3).toBeDefined();
+    expect(reqMonth3.signal?.aborted).toBe(false);
+
+    // Out-of-order: quickly edit to month 4; month 3 request must abort
+    act(() => {
+      setNativeInputValue(monthInput, '4');
+    });
+    const reqMonth4 = pendingConverts.find((p) => p.body.day === 27 && p.body.month === 4)!;
+    expect(reqMonth3.signal?.aborted).toBe(true);
+    expect(reqMonth4.signal?.aborted).toBe(false);
+
+    // Even if reqMonth3 resolves first (though aborted), reqMonth4 settles state to month 4
+    await act(async () => {
+      reqMonth3.resolve(makeConvertResponse(reqMonth3.body));
+      reqMonth4.resolve(makeConvertResponse(reqMonth4.body));
+      while (pendingConverts.length > 0) {
+        const req = pendingConverts.shift()!;
+        if (!req.signal?.aborted) req.resolve(makeConvertResponse(req.body));
+      }
+      await Promise.resolve();
+    });
+    expect(latestProfile.lunarMonth).toBe(4);
+    expect(monthInput.value).toBe('4');
+
+    // Clearing day to '' aborts pending lunar conversion
+    act(() => {
+      setNativeInputValue(monthInput, '5');
+    });
+    const reqMonth5 = pendingConverts.find((p) => p.body.day === 27 && p.body.month === 5)!;
+    expect(reqMonth5.signal?.aborted).toBe(false);
+    act(() => {
+      setNativeInputValue(dayInput, '');
+    });
+    expect(reqMonth5.signal?.aborted).toBe(true);
+    expect(dayInput.value).toBe('');
+
+    // Restore day and test lunar -> solar switch aborting pending lunar conversion
+    act(() => {
+      setNativeInputValue(dayInput, '15');
+    });
+    const reqDay15 = pendingConverts.find((p) => p.body.day === 15 && p.body.month === 5)!;
+    expect(reqDay15.signal?.aborted).toBe(false);
+    const solarBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Dương lịch',
+    )!;
+    act(() => {
+      solarBtn.click();
+    });
+    expect(reqDay15.signal?.aborted).toBe(true);
+    expect(latestProfile.inputCalendarType).toBe('solar');
   });
 });

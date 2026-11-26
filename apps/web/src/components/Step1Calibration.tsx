@@ -146,14 +146,37 @@ export function Step1Calibration({
   );
   const [hourDraft, setHourDraft] = useState(() => (hasBirthTime ? String(profile.hour) : ''));
   const [minuteDraft, setMinuteDraft] = useState(() => (hasBirthTime ? String(profile.minute) : ''));
-  const [leapDraft, setLeapDraft] = useState(() => Boolean(profile.lunarIsLeapMonth));
+  const [leapDraft, setLeapDraft] = useState(() =>
+    hasBirthDate ? Boolean(profile.lunarIsLeapMonth) : false,
+  );
   const [dateError, setDateError] = useState<string | null>(null);
   const [activeLeapInfo, setActiveLeapInfo] = useState<LunarYearLeapInfo | null>(null);
   const [isConvertingCalendar, setIsConvertingCalendar] = useState(false);
 
+  const prevSyncedLeapRef = useRef(Boolean(profile.lunarIsLeapMonth));
+  const prevProfileIdRef = useRef(profile.id);
+  const prevHasBirthDateRef = useRef(hasBirthDate);
+
   useEffect(() => {
-    setLeapDraft(Boolean(profile.lunarIsLeapMonth));
-  }, [profile.lunarIsLeapMonth]);
+    const nextLeap = Boolean(profile.lunarIsLeapMonth);
+    const leapChanged = prevSyncedLeapRef.current !== nextLeap;
+    const idChangedToExternal =
+      prevProfileIdRef.current !== profile.id && profile.id !== 'custom';
+    const birthDateChanged = prevHasBirthDateRef.current !== hasBirthDate;
+    prevSyncedLeapRef.current = nextLeap;
+    prevProfileIdRef.current = profile.id;
+    prevHasBirthDateRef.current = hasBirthDate;
+
+    if (!hasBirthDate) {
+      if (birthDateChanged || idChangedToExternal) {
+        setLeapDraft(false);
+      }
+      return;
+    }
+    if (leapChanged || idChangedToExternal || birthDateChanged) {
+      setLeapDraft(nextLeap);
+    }
+  }, [hasBirthDate, profile.lunarIsLeapMonth, profile.id]);
 
   useEffect(() => {
     if (!hasBirthDate) {
@@ -163,27 +186,22 @@ export function Step1Calibration({
       setDateError(null);
       return;
     }
-    if (profile.inputCalendarType === 'lunar') {
-      setDayDraft(String(profile.lunarDay));
-      setMonthDraft(String(profile.lunarMonth));
-      setYearDraft(String(profile.lunarYear));
-    } else {
+    if (profile.inputCalendarType !== 'lunar') {
       setDayDraft(String(profile.day));
       setMonthDraft(String(profile.month));
       setYearDraft(String(profile.year));
+      setDateError(null);
     }
-    setDateError(null);
-  }, [
-    hasBirthDate,
-    profile.inputCalendarType,
-    profile.day,
-    profile.month,
-    profile.year,
-    profile.lunarDay,
-    profile.lunarMonth,
-    profile.lunarYear,
-    profile.lunarIsLeapMonth,
-  ]);
+  }, [hasBirthDate, profile.inputCalendarType, profile.day, profile.month, profile.year]);
+
+  useEffect(() => {
+    if (hasBirthDate && profile.inputCalendarType === 'lunar') {
+      setDayDraft(String(profile.lunarDay));
+      setMonthDraft(String(profile.lunarMonth));
+      setYearDraft(String(profile.lunarYear));
+      setDateError(null);
+    }
+  }, [hasBirthDate, profile.inputCalendarType, profile.lunarDay, profile.lunarMonth, profile.lunarYear]);
 
   useEffect(() => {
     if (!hasBirthTime) {
@@ -201,13 +219,17 @@ export function Step1Calibration({
   useEffect(() => {
     if (!isLunar || yearDraft.length !== 4 || !Number.isInteger(parsedLunarYear)) {
       leapAbortRef.current?.abort();
+      leapSeqRef.current += 1;
       setActiveLeapInfo(null);
       return;
     }
     if (parsedLunarYear < 1900 || parsedLunarYear > 2100) {
+      leapAbortRef.current?.abort();
+      leapSeqRef.current += 1;
       setActiveLeapInfo(null);
       return;
     }
+    setActiveLeapInfo((prev) => (prev && prev.lunarYear === parsedLunarYear ? prev : null));
     const probeMonth =
       Number.isInteger(parsedLunarMonth) && parsedLunarMonth >= 1 && parsedLunarMonth <= 12
         ? parsedLunarMonth
@@ -250,12 +272,23 @@ export function Step1Calibration({
     profile.birthLocation,
   ]);
 
+  const matchedLeapInfo =
+    isLunar && activeLeapInfo && activeLeapInfo.lunarYear === parsedLunarYear
+      ? activeLeapInfo
+      : null;
+
   const isLeapCheckboxEnabled = Boolean(
-    isLunar &&
-      activeLeapInfo &&
+    matchedLeapInfo &&
       Number.isInteger(parsedLunarMonth) &&
-      activeLeapInfo.leapMonth === parsedLunarMonth,
+      matchedLeapInfo.leapMonth === parsedLunarMonth,
   );
+
+  function cancelPendingCalendarConvert() {
+    calendarAbortRef.current?.abort();
+    calendarSeqRef.current += 1;
+    pendingSubmitTargetRef.current = null;
+    setIsConvertingCalendar(false);
+  }
 
   function validateAndCommitSolar(
     dStr: string,
@@ -263,6 +296,7 @@ export function Step1Calibration({
     yStr: string,
   ): boolean {
     if (dStr === '' || mStr === '' || yStr.length < 4) {
+      cancelPendingCalendarConvert();
       if (dStr !== '' && Number(dStr) > 31) {
         setDateError('Ngày trong tháng Dương lịch không thể vượt quá 31.');
       } else if (mStr !== '' && (Number(mStr) < 1 || Number(mStr) > 12)) {
@@ -278,16 +312,19 @@ export function Step1Calibration({
     const y = Number(yStr);
 
     if (!Number.isInteger(y) || y < 1900 || y > 2100) {
+      cancelPendingCalendarConvert();
       setDateError('Năm sinh Dương lịch hợp lệ phải nằm trong khoảng 1900–2100.');
       return false;
     }
     if (!Number.isInteger(m) || m < 1 || m > 12) {
+      cancelPendingCalendarConvert();
       setDateError('Tháng sinh hợp lệ phải từ 1 đến 12.');
       return false;
     }
 
     const maxDays = getCivilMonthDays(y, m);
     if (!Number.isInteger(d) || d < 1 || d > maxDays) {
+      cancelPendingCalendarConvert();
       setDateError(
         `Ngày ${d}/${m}/${y} không tồn tại trong Dương lịch (Tháng ${m}/${y} chỉ có ${maxDays} ngày).`,
       );
@@ -354,6 +391,7 @@ export function Step1Calibration({
     loc: string = profile.birthLocation,
   ): boolean {
     if (dStr === '' || mStr === '' || yStr.length < 4) {
+      cancelPendingCalendarConvert();
       if (dStr !== '' && Number(dStr) > 30) {
         setDateError('Một tháng Âm lịch có tối đa 30 ngày.');
       } else if (mStr !== '' && (Number(mStr) < 1 || Number(mStr) > 12)) {
@@ -369,14 +407,17 @@ export function Step1Calibration({
     const ly = Number(yStr);
 
     if (!Number.isInteger(ly) || ly < 1900 || ly > 2100) {
+      cancelPendingCalendarConvert();
       setDateError('Năm Âm lịch hỗ trợ tra cứu trong khoảng 1900–2100.');
       return false;
     }
     if (!Number.isInteger(lm) || lm < 1 || lm > 12) {
+      cancelPendingCalendarConvert();
       setDateError('Tháng Âm lịch hợp lệ phải từ 1 đến 12.');
       return false;
     }
     if (!Number.isInteger(ld) || ld < 1 || ld > 30) {
+      cancelPendingCalendarConvert();
       setDateError('Ngày Âm lịch hợp lệ phải từ 1 đến 30.');
       return false;
     }
@@ -519,6 +560,10 @@ export function Step1Calibration({
           }
         });
     } else {
+      cancelPendingCalendarConvert();
+      leapAbortRef.current?.abort();
+      leapSeqRef.current += 1;
+      setActiveLeapInfo(null);
       if (hasBirthDate) {
         setDayDraft(String(profile.day));
         setMonthDraft(String(profile.month));
@@ -553,7 +598,19 @@ export function Step1Calibration({
     setMonthDraft(m);
     setYearDraft(y);
     if (isLunar) {
-      validateAndCommitLunar(d, m, y, leapDraft);
+      const ly = Number(y);
+      const lm = Number(m);
+      const nextLeap =
+        activeLeapInfo &&
+        activeLeapInfo.lunarYear === ly &&
+        Number.isInteger(lm) &&
+        activeLeapInfo.leapMonth === lm
+          ? leapDraft
+          : false;
+      if (nextLeap !== leapDraft) {
+        setLeapDraft(nextLeap);
+      }
+      validateAndCommitLunar(d, m, y, nextLeap);
     } else {
       validateAndCommitSolar(d, m, y);
     }
@@ -582,14 +639,18 @@ export function Step1Calibration({
     const next = digitsOnly(raw, 2);
     setMonthDraft(next);
     if (isLunar) {
+      const ly = Number(yearDraft);
       const lm = Number(next);
       const nextLeap =
-        activeLeapInfo && Number.isInteger(lm) && activeLeapInfo.leapMonth === lm
+        activeLeapInfo &&
+        yearDraft.length === 4 &&
+        activeLeapInfo.lunarYear === ly &&
+        Number.isInteger(lm) &&
+        activeLeapInfo.leapMonth === lm
           ? leapDraft
           : false;
       if (nextLeap !== leapDraft) {
         setLeapDraft(nextLeap);
-        onUpdateProfile({ lunarIsLeapMonth: nextLeap });
       }
       validateAndCommitLunar(dayDraft, next, yearDraft, nextLeap);
     } else {
@@ -611,7 +672,6 @@ export function Step1Calibration({
           : false;
       if (nextLeap !== leapDraft) {
         setLeapDraft(nextLeap);
-        onUpdateProfile({ lunarIsLeapMonth: nextLeap });
       }
       validateAndCommitLunar(dayDraft, monthDraft, next, nextLeap);
     } else {
@@ -798,7 +858,7 @@ export function Step1Calibration({
     }
     if (!hasBirthDate) {
       const ok = isLunar
-        ? validateAndCommitLunar(dayDraft, monthDraft, yearDraft, profile.lunarIsLeapMonth)
+        ? validateAndCommitLunar(dayDraft, monthDraft, yearDraft, leapDraft)
         : validateAndCommitSolar(dayDraft, monthDraft, yearDraft);
       if (!ok) {
         setDateError('Vui lòng nhập ngày, tháng và năm sinh của bạn (hoặc bấm chọn một hồ sơ mẫu bên dưới).');
@@ -1221,21 +1281,17 @@ export function Step1Calibration({
                         const checked = e.target.checked;
                         // ponytail: optimistic checkbox state avoids controlled-input snapback during async calendar convert
                         setLeapDraft(checked);
-                        onUpdateProfile({
-                          lunarIsLeapMonth: checked,
-                          ...(hasBirthDate ? { id: 'custom' } : {}),
-                        });
                         validateAndCommitLunar(dayDraft, monthDraft, yearDraft, checked);
                       }}
                     />
                     <span>
                       Tháng Nhuận
-                      {activeLeapInfo
+                      {matchedLeapInfo
                         ? isLeapCheckboxEnabled
-                          ? ` (Năm ${activeLeapInfo.lunarYear} có nhuận tháng ${activeLeapInfo.leapMonth})`
-                          : activeLeapInfo.leapMonth
-                            ? ` (Năm ${activeLeapInfo.lunarYear} chỉ nhuận tháng ${activeLeapInfo.leapMonth})`
-                            : ` (Năm ${activeLeapInfo.lunarYear} không nhuận)`
+                          ? ` (Năm ${matchedLeapInfo.lunarYear} có nhuận tháng ${matchedLeapInfo.leapMonth})`
+                          : matchedLeapInfo.leapMonth
+                            ? ` (Năm ${matchedLeapInfo.lunarYear} chỉ nhuận tháng ${matchedLeapInfo.leapMonth})`
+                            : ` (Năm ${matchedLeapInfo.lunarYear} không nhuận)`
                         : ''}
                     </span>
                   </label>
@@ -1486,7 +1542,7 @@ export function Step1Calibration({
                       dayDraft,
                       monthDraft,
                       yearDraft,
-                      profile.lunarIsLeapMonth,
+                      leapDraft,
                       profile.calendarMode,
                       loc,
                     );
@@ -1562,7 +1618,7 @@ export function Step1Calibration({
                               dayDraft,
                               monthDraft,
                               yearDraft,
-                              profile.lunarIsLeapMonth,
+                              leapDraft,
                               nextMode,
                               profile.birthLocation,
                             );
