@@ -639,8 +639,17 @@ function buildDomainSections(
   ];
 
   const mig = chart.temporal.migration;
-  const migChip =
-    mig && mig.isSignificantMigration
+  const migChip = isInvariantIntersection
+    ? makeInvariantPendingChip(
+        'INVARIANT-THIENDI-PENDING',
+        'Đi xa & Thiên Di',
+        mig && mig.isSignificantMigration
+          ? `Khoảng cách lập nghiệp xa nơi sinh khoảng ${(mig.distanceMeters / 1000).toFixed(0)} km (từ ${chart.temporal.location.canonicalName} đến ${input.currentLocation}). Cung Thiên Di và phương vị kích hoạt cụ thể phụ thuộc vào giờ sinh chính xác; hãy chọn khung giờ sát nhất ở Bước 2 để xem chi tiết.`
+          : 'Vị trí Cung Thiên Di và hướng ngoại giao lập nghiệp thay đổi theo khung giờ sinh; hãy chọn khung giờ sát nhất ở Bước 2 để đối chiếu chi tiết.',
+        'Bạn có thể quay lại Bước 2 để đối chiếu thêm các mốc trải nghiệm và chốt khung giờ sinh phù hợp nhất.',
+        'thienDiInvariantCount=0',
+      )
+    : mig && mig.isSignificantMigration
       ? makeBaselineChip(
           'CORE-GEO-VINCENTY',
           `Đi xa lập nghiệp · ${(mig.distanceMeters / 1000).toFixed(0)} km · Hướng Cung ${mig.palaceBranchVi}`,
@@ -669,15 +678,23 @@ function buildDomainSections(
   const daiHanPalace = activeSheet.palacesByBranch[daiHanBranch]!;
 
   const sec7Items: SanitizedChip[] = [
-    makeBaselineChip(
-      `CORE-LUUNIEN-${input.targetYear}`,
-      `Lưu Niên ${input.targetYear} · Cung ${luuNienPalace.palaceName} (${luuNienPalace.branchVi}) · ĐH ${daiHanPalace.daiHanStartAge}–${daiHanPalace.daiHanEndAge}`,
-      activeSheet.silo,
-      `Trong năm ${input.targetYear} (${ln?.nominalAge ?? input.targetYear - input.year + 1} tuổi Âm), Lưu Niên Thái Tuế nhập cung ${luuNienPalace.palaceName} (${luuNienPalace.stemVi} ${luuNienPalace.branchVi}), giao hội cùng Đại Hạn hiện hành tại cung ${daiHanPalace.palaceName} (${daiHanPalace.daiHanStartAge}–${daiHanPalace.daiHanEndAge} tuổi). Trọng tâm năm xoay quanh trục ${luuNienPalace.palaceName} và tam hợp chiếu.`,
-      `Chủ động rà soát kế hoạch tài chính, công việc theo nhịp Lưu Niên ${input.targetYear}–${input.targetYear + 1} để đón điểm rơi thuận lợi.`,
-      'Tử Vi Nghiệm Lý · Lưu Niên & Đại Hạn Pháp',
-      `targetYear=${input.targetYear} ∧ luuNienBranch=${luuNienPalace.branchVi} ∧ daiHan=${daiHanPalace.palaceName}`,
-    ),
+    isInvariantIntersection
+      ? makeInvariantPendingChip(
+          `INVARIANT-LUUNIEN-${input.targetYear}`,
+          `Vận năm ${input.targetYear}`,
+          `Năm ${input.targetYear} (${ln?.nominalAge ?? input.targetYear - input.year + 1} tuổi Âm), vai trò cung Lưu Niên và Đại Hạn hiện hành phụ thuộc vào giờ sinh chính xác; hãy chốt khung giờ sinh ở Bước 2 để xem điểm rơi chi tiết từng tháng.`,
+          'Giữ nhịp kế hoạch thận trọng theo mùa trong năm và tham khảo thêm quẻ Chu Dịch bên dưới khi cần quyết định tức thời.',
+          `targetYear=${input.targetYear} ∧ luuNienInvariant=pending`,
+        )
+      : makeBaselineChip(
+          `CORE-LUUNIEN-${input.targetYear}`,
+          `Lưu Niên ${input.targetYear} · Cung ${luuNienPalace.palaceName} (${luuNienPalace.branchVi}) · ĐH ${daiHanPalace.daiHanStartAge}–${daiHanPalace.daiHanEndAge}`,
+          activeSheet.silo,
+          `Trong năm ${input.targetYear} (${ln?.nominalAge ?? input.targetYear - input.year + 1} tuổi Âm), Lưu Niên Thái Tuế nhập cung ${luuNienPalace.palaceName} (${luuNienPalace.stemVi} ${luuNienPalace.branchVi}), giao hội cùng Đại Hạn hiện hành tại cung ${daiHanPalace.palaceName} (${daiHanPalace.daiHanStartAge}–${daiHanPalace.daiHanEndAge} tuổi). Trọng tâm năm xoay quanh trục ${luuNienPalace.palaceName} và tam hợp chiếu.`,
+          `Chủ động rà soát kế hoạch tài chính, công việc theo nhịp Lưu Niên ${input.targetYear}–${input.targetYear + 1} để đón điểm rơi thuận lợi.`,
+          'Tử Vi Nghiệm Lý · Lưu Niên & Đại Hạn Pháp',
+          `targetYear=${input.targetYear} ∧ luuNienBranch=${luuNienPalace.branchVi} ∧ daiHan=${daiHanPalace.palaceName}`,
+        ),
     makeBaselineChip(
       'CORE-LIUYAO-SYNC',
       `Chu Dịch · Quẻ ${liuyao.primaryNameVi}${liuyao.transformedNameVi ? ` → ${liuyao.transformedNameVi}` : ''} · Tăng San Bốc Dịch`,

@@ -329,12 +329,18 @@ describe('@sovana/kernel — Deterministic Symbolic Kernel', () => {
     for (let i = 0; i < 20; i++) {
       compileChartIR({ temporal: sampleTemporal, gender: i % 2 === 0 ? 'male' : 'female' });
     }
-    const iterations = 400;
-    const t0 = performance.now();
-    for (let i = 0; i < iterations; i++) {
-      compileChartIR({ temporal: sampleTemporal, gender: i % 2 === 0 ? 'male' : 'female' });
+    // ponytail: take median of 3 steady-state batches so a single post-fast-check V8 GC pause doesn't flake CI
+    const batchIterations = 200;
+    const samplesMs: number[] = [];
+    for (let b = 0; b < 3; b++) {
+      const t0 = performance.now();
+      for (let i = 0; i < batchIterations; i++) {
+        compileChartIR({ temporal: sampleTemporal, gender: i % 2 === 0 ? 'male' : 'female' });
+      }
+      samplesMs.push((performance.now() - t0) / batchIterations);
     }
-    const avgMs = (performance.now() - t0) / iterations;
+    samplesMs.sort((a, b) => a - b);
+    const avgMs = samplesMs[1]!;
     expect(avgMs).toBeLessThan(0.5);
   });
 

@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { BookmarkPlus, FolderOpen, Trash2, Users, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { BookmarkPlus, Check, FolderOpen, Trash2, Users, X } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import type { BirthProfileState } from '../lib/urlState';
 
@@ -26,6 +26,36 @@ export function SavedProfilesModal({
 }: SavedProfilesModalProps) {
   const shouldReduceMotion = useReducedMotion();
   const canSaveCurrent = currentProfile.hasBirthDate !== false && currentProfile.id !== 'blank';
+  const [justSaved, setJustSaved] = useState(false);
+  const savedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setJustSaved(false);
+      if (savedTimerRef.current !== null) {
+        window.clearTimeout(savedTimerRef.current);
+        savedTimerRef.current = null;
+      }
+    }
+    return () => {
+      if (savedTimerRef.current !== null) {
+        window.clearTimeout(savedTimerRef.current);
+        savedTimerRef.current = null;
+      }
+    };
+  }, [isOpen]);
+
+  function handleSaveClick() {
+    onSaveCurrent();
+    setJustSaved(true);
+    if (savedTimerRef.current !== null) {
+      window.clearTimeout(savedTimerRef.current);
+    }
+    savedTimerRef.current = window.setTimeout(() => {
+      setJustSaved(false);
+      savedTimerRef.current = null;
+    }, 2200);
+  }
 
   useEffect(() => {
     if (!isOpen) return;
@@ -129,10 +159,14 @@ export function SavedProfilesModal({
                 className="vm-btn vm-btn-primary vm-btn-sm"
                 disabled={!canSaveCurrent}
                 title={!canSaveCurrent ? 'Vui lòng nhập ngày sinh trước khi lưu hồ sơ' : undefined}
-                onClick={onSaveCurrent}
+                onClick={handleSaveClick}
               >
-                <BookmarkPlus size={16} strokeWidth={1.5} aria-hidden="true" />
-                <span>Lưu hồ sơ hiện tại</span>
+                {justSaved ? (
+                  <Check size={16} strokeWidth={1.5} aria-hidden="true" />
+                ) : (
+                  <BookmarkPlus size={16} strokeWidth={1.5} aria-hidden="true" />
+                )}
+                <span>{justSaved ? 'Đã lưu hồ sơ!' : 'Lưu hồ sơ hiện tại'}</span>
               </button>
             </div>
 

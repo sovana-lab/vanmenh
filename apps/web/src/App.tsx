@@ -38,16 +38,12 @@ import {
   MotionConfig,
   useReducedMotion,
 } from 'motion/react';
-import { BaziLiuyaoPanel } from './components/BaziLiuyaoPanel';
 import { DonateSection } from './components/DonateSection';
-import { PalaceEditorialSheet } from './components/PalaceEditorialSheet';
 import { SacPhongScrollReader } from './components/SacPhongScrollReader';
 import { SacredMicroInteractions } from './components/SacredMicroInteractions';
-import { ScholarlyXRayDrawer } from './components/ScholarlyXRayDrawer';
 import { Step1Calibration } from './components/Step1Calibration';
 import { Step2Rectification } from './components/Step2Rectification';
 import { ThienThoiThresholdOverlay } from './components/ThienThoiThresholdOverlay';
-import { TopographicTimeRing } from './components/TopographicTimeRing';
 import {
   fetchChartBundle,
   fetchLiveThienThoi,
@@ -116,6 +112,31 @@ const SavedProfilesModal = lazy(() =>
 const HopBanModal = lazy(() =>
   import('./components/HopBanModal').then((mod) => ({
     default: mod.HopBanModal,
+  })),
+);
+
+// ponytail: lazy-load secondary 2D chart & scholarly panels to keep entry chunk well below 280 KB ceiling
+const PalaceEditorialSheet = lazy(() =>
+  import('./components/PalaceEditorialSheet').then((mod) => ({
+    default: mod.PalaceEditorialSheet,
+  })),
+);
+
+const BaziLiuyaoPanel = lazy(() =>
+  import('./components/BaziLiuyaoPanel').then((mod) => ({
+    default: mod.BaziLiuyaoPanel,
+  })),
+);
+
+const TopographicTimeRing = lazy(() =>
+  import('./components/TopographicTimeRing').then((mod) => ({
+    default: mod.TopographicTimeRing,
+  })),
+);
+
+const ScholarlyXRayDrawer = lazy(() =>
+  import('./components/ScholarlyXRayDrawer').then((mod) => ({
+    default: mod.ScholarlyXRayDrawer,
   })),
 );
 
@@ -346,6 +367,7 @@ function AppShell() {
   const [rectificationVm, setRectificationVm] = useState<WebRectificationViewModel | null>(null);
   const [loadedRectKey, setLoadedRectKey] = useState<string | null>(null);
   const [rectLoading, setRectLoading] = useState(false);
+  const [rectError, setRectError] = useState<string | null>(null);
   const [bundle, setBundle] = useState<WebFullBundle | null>(null);
   const [loadedBundleKey, setLoadedBundleKey] = useState<string | null>(null);
   const [bundleLoading, setBundleLoading] = useState(false);
@@ -452,8 +474,12 @@ function AppShell() {
   useEffect(() => {
     if (!bundle) {
       setXRayOpen(false);
+    } else if (activeRealm === 'tu-vi') {
+      // ponytail: warm-prefetch lazy 2D sheet & Bát Tự chunks after Realm IV bundle loads for 0ms tab-switch feel
+      void import('./components/PalaceEditorialSheet');
+      void import('./components/BaziLiuyaoPanel');
     }
-  }, [bundle]);
+  }, [bundle, activeRealm]);
 
   useEffect(() => {
     const needsRect =
@@ -469,6 +495,7 @@ function AppShell() {
       const seq = ++rectSeqRef.current;
       const reqRectKey = seedKey;
       setRectLoading(true);
+      setRectError(null);
 
       const promise =
         rectAnswers.length === 0
@@ -480,9 +507,14 @@ function AppShell() {
           if (seq !== rectSeqRef.current || controller.signal.aborted) return;
           setRectificationVm(vm);
           setLoadedRectKey(reqRectKey);
+          setRectError(null);
         })
         .catch((err: unknown) => {
           if (err instanceof DOMException && err.name === 'AbortError') return;
+          if (seq !== rectSeqRef.current) return;
+          setRectError(
+            err instanceof Error ? err.message : 'Không thể kết nối máy chủ khảo giờ sinh.',
+          );
         })
         .finally(() => {
           if (seq === rectSeqRef.current) {
@@ -1405,6 +1437,29 @@ function AppShell() {
 
                   <div className="vm-sheet-column">
                     <h1 className="vm-sr-only">Khảo giờ sinh thần</h1>
+                    {rectError && !rectLoading && freshRectVm && (
+                      <div
+                        className="vm-callout vm-callout-vermilion"
+                        role="alert"
+                        style={{
+                          marginBottom: '0.85rem',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '0.75rem',
+                          flexWrap: 'wrap',
+                        }}
+                      >
+                        <span>{rectError}</span>
+                        <button
+                          type="button"
+                          className="vm-btn vm-btn-sm"
+                          onClick={() => setRetrySeed((n) => n + 1)}
+                        >
+                          Thử lại
+                        </button>
+                      </div>
+                    )}
                     {freshRectVm ? (
                       <Step2Rectification
                         rectification={freshRectVm}
@@ -1440,7 +1495,29 @@ function AppShell() {
                       />
                     ) : (
                       <div className="vm-card">
-                        Đang chuẩn bị 12 Đèn Dầu Sinh Thần &amp; câu hỏi khảo giờ sinh...
+                        {rectError && !rectLoading ? (
+                          <div
+                            role="alert"
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: '1rem',
+                              flexWrap: 'wrap',
+                            }}
+                          >
+                            <span>{rectError}</span>
+                            <button
+                              type="button"
+                              className="vm-btn vm-btn-sm"
+                              onClick={() => setRetrySeed((n) => n + 1)}
+                            >
+                              Thử lại
+                            </button>
+                          </div>
+                        ) : (
+                          <span>Đang chuẩn bị 12 Đèn Dầu Sinh Thần &amp; câu hỏi khảo giờ sinh...</span>
+                        )}
                       </div>
                     )}
                   </div>
@@ -1680,32 +1757,34 @@ function AppShell() {
                     </aside>
 
                     <div className="vm-card vm-sheet-column">
-                      <BaziLiuyaoPanel
-                        mode="realm5"
-                        activeSection={activeRealm === 'bat-tu' ? 'bat-tu' : 'gieo-que'}
-                        onChangeSection={(sec) => {
-                          setActiveRealm(sec);
-                          wakeSanctuaryLoop(900);
-                        }}
-                        revealDetailTrigger={realm5DetailTrigger}
-                        bazi={bundle.bazi}
-                        liuyao={bundle.liuyao}
-                        castMode={customCoinLines ? 'coin-cast' : 'mai-hoa'}
-                        showScholarlyXRay={showScholarlyXRay}
-                        defaultLiuyaoOpen={activeRealm === 'gieo-que'}
-                        hasBirthDate={hasBirthProfile}
-                        onOpenCalibration={() => navigateToRealm('thien-thoi', 1, true)}
-                        onCastMaiHoa={() => {
-                          setCustomCoinLines(null);
-                          setInquiryNowMs(Date.now());
-                          setPulseTrigger((c) => c + 1);
-                          wakeSanctuaryLoop(900);
-                        }}
-                        onCastThreeCoins={() => {
-                          setActiveRealm('gieo-que');
-                          handleCastThreeCoins();
-                        }}
-                      />
+                      <Suspense fallback={<div style={{ padding: '1rem' }}>Đang mở Bát Tự &amp; Chu Dịch...</div>}>
+                        <BaziLiuyaoPanel
+                          mode="realm5"
+                          activeSection={activeRealm === 'bat-tu' ? 'bat-tu' : 'gieo-que'}
+                          onChangeSection={(sec) => {
+                            setActiveRealm(sec);
+                            wakeSanctuaryLoop(900);
+                          }}
+                          revealDetailTrigger={realm5DetailTrigger}
+                          bazi={bundle.bazi}
+                          liuyao={bundle.liuyao}
+                          castMode={customCoinLines ? 'coin-cast' : 'mai-hoa'}
+                          showScholarlyXRay={showScholarlyXRay}
+                          defaultLiuyaoOpen={activeRealm === 'gieo-que'}
+                          hasBirthDate={hasBirthProfile}
+                          onOpenCalibration={() => navigateToRealm('thien-thoi', 1, true)}
+                          onCastMaiHoa={() => {
+                            setCustomCoinLines(null);
+                            setInquiryNowMs(Date.now());
+                            setPulseTrigger((c) => c + 1);
+                            wakeSanctuaryLoop(900);
+                          }}
+                          onCastThreeCoins={() => {
+                            setActiveRealm('gieo-que');
+                            handleCastThreeCoins();
+                          }}
+                        />
+                      </Suspense>
                     </div>
                   </div>
                 ) : (
@@ -1786,56 +1865,58 @@ function AppShell() {
                 </div>
               </div>
 
-              {visualTab === 'topographic' && (
-                <TopographicTimeRing
-                  sheet={bundle.activeSheet}
-                  temporal={bundle.temporal}
-                  selectedBranch={selectedBranch}
-                  locationName={bundle.temporal.location.canonicalName}
-                  showScholarlyXRay={showScholarlyXRay}
-                  onSelectBranch={handleSelectBranchSpatial}
-                />
-              )}
+              <Suspense fallback={<div style={{ padding: '1.25rem 0', color: 'var(--ink-secondary)' }}>Đang mở bản đồ lá số...</div>}>
+                {visualTab === 'topographic' && (
+                  <TopographicTimeRing
+                    sheet={bundle.activeSheet}
+                    temporal={bundle.temporal}
+                    selectedBranch={selectedBranch}
+                    locationName={bundle.temporal.location.canonicalName}
+                    showScholarlyXRay={showScholarlyXRay}
+                    onSelectBranch={handleSelectBranchSpatial}
+                  />
+                )}
 
-              {visualTab === 'editorial-sheet' && (
-                <PalaceEditorialSheet
-                  profileName={profile.fullName}
-                  gender={profile.gender}
-                  sheet={bundle.activeSheet}
-                  temporal={bundle.temporal}
-                  provenanceChips={bundle.allProvenanceChips}
-                  showScholarlyXRay={showScholarlyXRay}
-                  consensusMode={bundle.consensusMode}
-                  hasSihuaFork={bundle.hasSihuaFork}
-                  forkedStars={bundle.forkedStars}
-                  activeSilo={profile.activeSilo}
-                  targetYear={profile.targetYear}
-                  selectedBranch={selectedBranch}
-                  chartSha256={bundle.chartSha256}
-                  showDualDiff={showDualDiff}
-                  onToggleSilo={(silo) => updateProfile({ activeSilo: silo })}
-                  onToggleDualDiff={() => setShowDualDiff((d) => !d)}
-                  onChangeTargetYear={(yr) => updateProfile({ targetYear: yr })}
-                  onSelectBranch={handleSelectBranchSpatial}
-                />
-              )}
+                {visualTab === 'editorial-sheet' && (
+                  <PalaceEditorialSheet
+                    profileName={profile.fullName}
+                    gender={profile.gender}
+                    sheet={bundle.activeSheet}
+                    temporal={bundle.temporal}
+                    provenanceChips={bundle.allProvenanceChips}
+                    showScholarlyXRay={showScholarlyXRay}
+                    consensusMode={bundle.consensusMode}
+                    hasSihuaFork={bundle.hasSihuaFork}
+                    forkedStars={bundle.forkedStars}
+                    activeSilo={profile.activeSilo}
+                    targetYear={profile.targetYear}
+                    selectedBranch={selectedBranch}
+                    chartSha256={bundle.chartSha256}
+                    showDualDiff={showDualDiff}
+                    onToggleSilo={(silo) => updateProfile({ activeSilo: silo })}
+                    onToggleDualDiff={() => setShowDualDiff((d) => !d)}
+                    onChangeTargetYear={(yr) => updateProfile({ targetYear: yr })}
+                    onSelectBranch={handleSelectBranchSpatial}
+                  />
+                )}
 
-              {visualTab === 'bazi-liuyao' && (
-                <BaziLiuyaoPanel
-                  mode="stacked"
-                  bazi={bundle.bazi}
-                  liuyao={bundle.liuyao}
-                  castMode={customCoinLines ? 'coin-cast' : 'mai-hoa'}
-                  showScholarlyXRay={showScholarlyXRay}
-                  hasBirthDate={hasBirthProfile}
-                  onOpenCalibration={() => navigateToRealm('thien-thoi', 1, true)}
-                  onCastMaiHoa={() => {
-                    setCustomCoinLines(null);
-                    setInquiryNowMs(Date.now());
-                  }}
-                  onCastThreeCoins={handleCastThreeCoins}
-                />
-              )}
+                {visualTab === 'bazi-liuyao' && (
+                  <BaziLiuyaoPanel
+                    mode="stacked"
+                    bazi={bundle.bazi}
+                    liuyao={bundle.liuyao}
+                    castMode={customCoinLines ? 'coin-cast' : 'mai-hoa'}
+                    showScholarlyXRay={showScholarlyXRay}
+                    hasBirthDate={hasBirthProfile}
+                    onOpenCalibration={() => navigateToRealm('thien-thoi', 1, true)}
+                    onCastMaiHoa={() => {
+                      setCustomCoinLines(null);
+                      setInquiryNowMs(Date.now());
+                    }}
+                    onCastThreeCoins={handleCastThreeCoins}
+                  />
+                )}
+              </Suspense>
             </section>
           )}
 
@@ -1923,13 +2004,15 @@ function AppShell() {
         onClose={() => setIsDonateModalOpen(false)}
       />
 
-      {bundle && (
-        <ScholarlyXRayDrawer
-          open={xRayOpen}
-          onClose={() => setXRayOpen(false)}
-          bundle={bundle}
-          rectification={rectificationVm}
-        />
+      {xRayOpen && bundle && (
+        <Suspense fallback={null}>
+          <ScholarlyXRayDrawer
+            open={xRayOpen}
+            onClose={() => setXRayOpen(false)}
+            bundle={bundle}
+            rectification={rectificationVm}
+          />
+        </Suspense>
       )}
 
       {isSavedModalOpen && (

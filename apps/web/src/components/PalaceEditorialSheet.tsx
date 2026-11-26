@@ -58,21 +58,41 @@ function branchCenterCoords(branchIndex: number): [number, number] {
   return [(col - 0.5) * 100, (row - 0.5) * 100];
 }
 
-function getBridgeOverlayStyle(pairFirstBranch: number): React.CSSProperties {
-  // Pairs are always even-odd: (0,1), (2,3), (4,5), (6,7), (8,9), (10,11)
+function getCellBridgeAnchor(
+  pairFirstBranch: number,
+): { hostBranch: number; style: React.CSSProperties } {
+  // ponytail: anchor bridges directly to a host palace cell border so dynamic CSS grid row heights never misalign TUẦN/TRIỆT
   switch (pairFirstBranch) {
-    case 0: // Tý (col 3, row 4) & Sửu (col 2, row 4) -> bottom seam at 50% X, 75% Y
-      return { left: '50%', top: '75%', transform: 'translate(-50%, -50%)' };
-    case 2: // Dần (col 1, row 4) & Mão (col 1, row 3) -> left col seam at 12.5% X, 75% Y
-      return { left: '12.5%', top: '75%', transform: 'translate(-50%, -50%)' };
-    case 4: // Thìn (col 1, row 2) & Tỵ (col 1, row 1) -> left col seam at 12.5% X, 25% Y
-      return { left: '12.5%', top: '25%', transform: 'translate(-50%, -50%)' };
-    case 6: // Ngọ (col 2, row 1) & Mùi (col 3, row 1) -> top seam at 50% X, 25% Y
-      return { left: '50%', top: '25%', transform: 'translate(-50%, -50%)' };
-    case 8: // Thân (col 4, row 1) & Dậu (col 4, row 2) -> right col seam at 87.5% X, 25% Y
-      return { left: '87.5%', top: '25%', transform: 'translate(-50%, -50%)' };
-    default: // (10,11) Tuất (col 4, row 3) & Hợi (col 4, row 4) -> right col seam at 87.5% X, 75% Y
-      return { left: '87.5%', top: '75%', transform: 'translate(-50%, -50%)' };
+    case 0: // Tý (3,4) & Sửu (2,4) -> Sửu top-right corner on exact vertical seam bordering Thiên Bàn
+      return {
+        hostBranch: 1,
+        style: { right: 0, top: 0, transform: 'translate(50%, -50%)' },
+      };
+    case 2: // Dần (1,4) & Mão (1,3) -> exact horizontal border between Mão & Dần
+      return {
+        hostBranch: 3,
+        style: { left: '72%', bottom: 0, transform: 'translate(-50%, 50%)' },
+      };
+    case 4: // Thìn (1,2) & Tỵ (1,1) -> exact horizontal border between Tỵ & Thìn
+      return {
+        hostBranch: 5,
+        style: { left: '72%', bottom: 0, transform: 'translate(-50%, 50%)' },
+      };
+    case 6: // Ngọ (2,1) & Mùi (3,1) -> Ngọ bottom-right corner on exact vertical seam bordering Thiên Bàn
+      return {
+        hostBranch: 6,
+        style: { right: 0, bottom: 0, transform: 'translate(50%, 50%)' },
+      };
+    case 8: // Thân (4,1) & Dậu (4,2) -> exact horizontal border between Thân & Dậu
+      return {
+        hostBranch: 8,
+        style: { left: '28%', bottom: 0, transform: 'translate(-50%, 50%)' },
+      };
+    default: // (10,11) Tuất (4,3) & Hợi (4,4) -> exact horizontal border between Tuất & Hợi
+      return {
+        hostBranch: 10,
+        style: { left: '28%', bottom: 0, transform: 'translate(-50%, 50%)' },
+      };
   }
 }
 
@@ -233,6 +253,8 @@ export function PalaceEditorialSheet({
   const tuanStart = Math.min(sheet.tuanBranches[0], sheet.tuanBranches[1]);
   const trietStart = Math.min(sheet.trietBranches[0], sheet.trietBranches[1]);
   const sameTuanTriet = tuanStart === trietStart;
+  const tuanBridgeAnchor = getCellBridgeAnchor(tuanStart);
+  const trietBridgeAnchor = getCellBridgeAnchor(trietStart);
 
   function handleSelectPalace(branchIndex: number) {
     setInternalBranch(branchIndex);
@@ -494,6 +516,42 @@ export function PalaceEditorialSheet({
             <span style={{ fontWeight: 600 }}>{palace.trangSinhLabel}</span>
           </div>
         </div>
+        {sameTuanTriet && tuanBridgeAnchor.hostBranch === palace.branchIndex && (
+          <div
+            style={{
+              position: 'absolute',
+              zIndex: 5,
+              pointerEvents: 'none',
+              ...tuanBridgeAnchor.style,
+            }}
+          >
+            <span className="tuan-triet-pill triet">TUẦN · TRIỆT</span>
+          </div>
+        )}
+        {!sameTuanTriet && tuanBridgeAnchor.hostBranch === palace.branchIndex && (
+          <div
+            style={{
+              position: 'absolute',
+              zIndex: 5,
+              pointerEvents: 'none',
+              ...tuanBridgeAnchor.style,
+            }}
+          >
+            <span className="tuan-triet-pill">TUẦN</span>
+          </div>
+        )}
+        {!sameTuanTriet && trietBridgeAnchor.hostBranch === palace.branchIndex && (
+          <div
+            style={{
+              position: 'absolute',
+              zIndex: 5,
+              pointerEvents: 'none',
+              ...trietBridgeAnchor.style,
+            }}
+          >
+            <span className="tuan-triet-pill triet">TRIỆT</span>
+          </div>
+        )}
       </div>
     );
   }
@@ -654,6 +712,7 @@ export function PalaceEditorialSheet({
                   stroke="var(--vermilion-anchor)"
                   strokeWidth="1.5"
                   strokeOpacity="0.62"
+                  vectorEffect="non-scaling-stroke"
                   initial={{ pathLength: 0, opacity: 0 }}
                   animate={{ pathLength: 1, opacity: 1 }}
                   transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
@@ -664,6 +723,7 @@ export function PalaceEditorialSheet({
                   stroke="var(--vermilion-anchor)"
                   strokeWidth="1.5"
                   strokeOpacity="0.62"
+                  vectorEffect="non-scaling-stroke"
                   initial={{ pathLength: 0, opacity: 0 }}
                   animate={{ pathLength: 1, opacity: 1 }}
                   transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
@@ -674,6 +734,7 @@ export function PalaceEditorialSheet({
                   stroke="var(--vermilion-anchor)"
                   strokeWidth="1.1"
                   strokeOpacity="0.38"
+                  vectorEffect="non-scaling-stroke"
                   initial={{ pathLength: 0, opacity: 0 }}
                   animate={{ pathLength: 1, opacity: 1 }}
                   transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
@@ -683,7 +744,8 @@ export function PalaceEditorialSheet({
                   fill="none"
                   stroke="var(--astral-gold)"
                   strokeWidth="1.5"
-                  strokeDasharray="4 4"
+                  strokeDasharray="5 5"
+                  vectorEffect="non-scaling-stroke"
                   initial={{ pathLength: 0, opacity: 0 }}
                   animate={{ pathLength: 1, opacity: 0.85 }}
                   transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
@@ -815,43 +877,6 @@ export function PalaceEditorialSheet({
               {temporal && <span>Tiết khí: {temporal.solarTerm.termNameVi}</span>}
             </div>
           </div>
-
-          {/* Tuần / Triệt Bridges Anchored Directly Between Adjacent Palaces */}
-          {sameTuanTriet ? (
-            <div
-              style={{
-                position: 'absolute',
-                zIndex: 5,
-                pointerEvents: 'none',
-                ...getBridgeOverlayStyle(tuanStart),
-              }}
-            >
-              <span className="tuan-triet-pill triet">TUẦN · TRIỆT</span>
-            </div>
-          ) : (
-            <>
-              <div
-                style={{
-                  position: 'absolute',
-                  zIndex: 5,
-                  pointerEvents: 'none',
-                  ...getBridgeOverlayStyle(tuanStart),
-                }}
-              >
-                <span className="tuan-triet-pill">TUẦN</span>
-              </div>
-              <div
-                style={{
-                  position: 'absolute',
-                  zIndex: 5,
-                  pointerEvents: 'none',
-                  ...getBridgeOverlayStyle(trietStart),
-                }}
-              >
-                <span className="tuan-triet-pill triet">TRIỆT</span>
-              </div>
-            </>
-          )}
         </div>
       </div>
 

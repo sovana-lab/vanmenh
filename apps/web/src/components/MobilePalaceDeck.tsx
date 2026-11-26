@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, PanelRightOpen } from 'lucide-react';
+import { useReducedMotion } from 'motion/react';
 import type { WebZiweiSheetViewModel } from '../types/viewModels';
 
 export interface MobilePalaceDeckProps {
@@ -16,15 +17,16 @@ export function MobilePalaceDeck({
   onOpenDrawer,
 }: MobilePalaceDeckProps) {
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const shouldReduceMotion = useReducedMotion();
   const activeBranch = selectedBranch ?? sheet.menhBranch;
   const activePalace = sheet.palacesByBranch[activeBranch] ?? sheet.palacesByBranch[0]!;
 
   useEffect(() => {
     const el = cardRefs.current[activeBranch];
     if (el && typeof el.scrollIntoView === 'function') {
-      el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      el.scrollIntoView({ behavior: shouldReduceMotion ? 'auto' : 'smooth', inline: 'center', block: 'nearest' });
     }
-  }, [activeBranch]);
+  }, [activeBranch, shouldReduceMotion]);
 
   const handlePrev = () => {
     onSelectBranch((activeBranch + 11) % 12);

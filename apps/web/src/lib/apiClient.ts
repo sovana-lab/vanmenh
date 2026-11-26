@@ -122,15 +122,52 @@ export function toBirthInputPayload(profile: BirthProfileState): BirthInputPaylo
   };
 }
 
+const REQUEST_TIMEOUT_MS = 15_000;
+
 async function requestJson<T>(url: string, init: RequestInit): Promise<T> {
-  const response = await globalThis.fetch(url, {
-    ...init,
-    credentials: 'same-origin',
-    headers: {
-      Accept: 'application/json',
-      ...(init.headers ?? {}),
-    },
-  });
+  // ponytail: combine optional caller AbortSignal with 15s timeout without relying on AbortSignal.any
+  const timeoutCtrl = new AbortController();
+  const callerSignal = init.signal;
+  let timedOut = false;
+
+  const onCallerAbort = () => timeoutCtrl.abort();
+  if (callerSignal) {
+    if (callerSignal.aborted) {
+      timeoutCtrl.abort();
+    } else {
+      callerSignal.addEventListener('abort', onCallerAbort, { once: true });
+    }
+  }
+
+  const timeoutId = globalThis.setTimeout(() => {
+    timedOut = true;
+    timeoutCtrl.abort();
+  }, REQUEST_TIMEOUT_MS);
+
+  let response: Response;
+  try {
+    response = await globalThis.fetch(url, {
+      ...init,
+      signal: timeoutCtrl.signal,
+      credentials: 'same-origin',
+      headers: {
+        Accept: 'application/json',
+        ...(init.headers ?? {}),
+      },
+    });
+  } catch (err: unknown) {
+    if (timedOut && !callerSignal?.aborted) {
+      throw new ApiClientError(
+        408,
+        'REQUEST_TIMEOUT',
+        'Kết nối máy chủ quá thời gian chờ (15 giây). Vui lòng kiểm tra mạng và thử lại.',
+      );
+    }
+    throw err;
+  } finally {
+    globalThis.clearTimeout(timeoutId);
+    callerSignal?.removeEventListener('abort', onCallerAbort);
+  }
 
   const text = await response.text();
   let parsed: unknown = null;
@@ -149,10 +186,15 @@ async function requestJson<T>(url: string, init: RequestInit): Promise<T> {
         : undefined;
     const retryHeader = response.headers.get('retry-after');
     const retryAfterSec = retryHeader && /^\d+$/.test(retryHeader) ? Number(retryHeader) : undefined;
+    const baseMsg = errObj?.message ?? `Yêu cầu máy chủ thất bại (HTTP ${response.status}).`;
+    const message =
+      response.status === 429 && retryAfterSec !== undefined && !baseMsg.includes('giây')
+        ? `${baseMsg} (Vui lòng thử lại sau ${retryAfterSec} giây.)`
+        : baseMsg;
     throw new ApiClientError(
       response.status,
       errObj?.code ?? `HTTP_${response.status}`,
-      errObj?.message ?? `Yêu cầu máy chủ thất bại (HTTP ${response.status}).`,
+      message,
       retryAfterSec,
     );
   }

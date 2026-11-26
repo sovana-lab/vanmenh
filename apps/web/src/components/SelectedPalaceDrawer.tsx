@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { AnimatePresence, m } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { ArrowRight, BookOpen, Compass, X } from 'lucide-react';
 import { SHA_STAR_NAMES } from '../lib/starMetadata';
 import type {
@@ -109,6 +109,7 @@ export function SelectedPalaceDrawer({
   onSelectBranch,
   onClose,
 }: SelectedPalaceDrawerProps) {
+  const shouldReduceMotion = useReducedMotion();
   useEffect(() => {
     if (!palace) return;
     function handleKeyDown(e: KeyboardEvent) {
@@ -178,10 +179,10 @@ export function SelectedPalaceDrawer({
       {palace && (
         <m.div
           className="vm-drawer-backdrop"
-          initial={{ opacity: 0 }}
+          initial={shouldReduceMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+          exit={shouldReduceMotion ? undefined : { opacity: 0 }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }}
           onClick={(e) => {
             if (e.target === e.currentTarget) {
               onClose();
@@ -193,10 +194,10 @@ export function SelectedPalaceDrawer({
             role="dialog"
             aria-modal="true"
             aria-labelledby="vm-palace-drawer-title"
-            initial={{ x: 24, opacity: 0 }}
+            initial={shouldReduceMotion ? false : { x: 24, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
-            exit={{ x: 24, opacity: 0 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            exit={shouldReduceMotion ? undefined : { x: 24, opacity: 0 }}
+            transition={{ duration: shouldReduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
           >
             {/* Header */}
             <div

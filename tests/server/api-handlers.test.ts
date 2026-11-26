@@ -361,4 +361,49 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
     expect(limited.headers.get('retry-after')).toBeTruthy();
     assertSecurityHeaders(limited, '429 /api/locations');
   });
+
+  it('guarantees zero birth-hour palace/Chi leaks across all 7 domain sections in INVARIANT_INTERSECTION mode', async () => {
+    const res = await chartBundleRoute.fetch(
+      new Request('http://localhost/api/chart/bundle', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          birthInput: {
+            ...DEMO_BIRTH_INPUT,
+            birthTimeMode: 'UNKNOWN',
+            hospitalVerifiedHour: false,
+            lockedShichenBranch: null,
+          },
+          rectStatus: 'INVARIANT_INTERSECTION',
+          rectAnswers: [],
+        }),
+      }),
+    );
+    expect(res.status).toBe(200);
+    assertSecurityHeaders(res, 'POST /api/chart/bundle INVARIANT_INTERSECTION');
+
+    const bundle = (await res.json()) as {
+      domainSections: Array<{
+        id: string;
+        items: Array<{ nodeId: string; badgeText: string; claimVi: string }>;
+      }>;
+    };
+
+    const byId = new Map(bundle.domainSections.map((s) => [s.id, s]));
+    const thiendiChip = byId.get('phuong-vi-di-cu')?.items[0];
+    const luunienChip = byId.get('van-han-luu-nien')?.items[0];
+    expect(thiendiChip?.nodeId).toBe('INVARIANT-THIENDI-PENDING');
+    expect(luunienChip?.nodeId).toBe('INVARIANT-LUUNIEN-2026');
+
+    // No pending fallback chip should leak an arbitrary representative branch or palace name
+    const pendingChips = bundle.domainSections
+      .flatMap((s) => s.items)
+      .filter((item) => item.nodeId.startsWith('INVARIANT-'));
+    expect(pendingChips.length).toBeGreaterThanOrEqual(2);
+    for (const chip of pendingChips) {
+      expect(chip.badgeText).not.toMatch(/ĐH \d+–\d+/);
+      expect(chip.badgeText).not.toMatch(/Hướng Cung (Tý|Sửu|Dần|Mão|Thìn|Tỵ|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi)/);
+      expect(chip.claimVi).not.toMatch(/Cung Thiên Di tại (Giáp|Ất|Bính|Đinh|Mậu|Kỷ|Canh|Tân|Nhâm|Quý)/);
+    }
+  });
 });

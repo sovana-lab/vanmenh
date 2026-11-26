@@ -1637,7 +1637,8 @@ summary:focus-visible,
   justify-content: space-between;
   gap: 0.75rem;
   position: relative;
-  z-index: 2;
+  /* ponytail: keep center Thiên Bàn above SVG sightlines (z=3) and below Tuần/Triệt bridges (z=5) */
+  z-index: 4;
 }
 
 .laso-palace-head {

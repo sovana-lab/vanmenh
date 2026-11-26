@@ -405,6 +405,7 @@ async function runDesktopSuite(browser, target, tmpDir) {
 
     await page.getByRole('tab', { name: 'Lá số 12 cung' }).click();
     const palaceCells = page.locator('.laso-palace[role="button"]');
+    await palaceCells.first().waitFor({ state: 'visible' });
     assert.equal(await palaceCells.count(), 12);
 
     const menhCell = page.locator('.laso-palace.menh-palace');

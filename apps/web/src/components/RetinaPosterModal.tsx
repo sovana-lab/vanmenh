@@ -428,12 +428,12 @@ function buildTraditionalSheetSvg(
   <text x="${centerX + 36}" y="${centerY + 348}" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif" font-size="13.5" font-weight="600">
     Lưu Niên ${targetYear} (${escapeXml(activeSheet.luuNienSummary?.yearCanChiVi ?? '')}): Cung ${escapeXml(activeSheet.palacesByBranch[luuNienBranch]?.palaceName ?? 'Mệnh')} (${escapeXml(activeSheet.palacesByBranch[luuNienBranch]?.branchVi ?? '')})
   </text>
-  <text x="${centerX + 36}" y="${centerY + 376}" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif" font-size="12.5">
+  <text x="${centerX + 36}" y="${centerY + 376}" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif" font-size="11.8">
     Lưu Tứ Hóa: ${escapeXml(
       joinWholeItems(
         activeSheet.luuNienSihua.map((sh) => `${sh.transform.replace('Hóa ', '')} (${sh.starName})`),
         ' · ',
-        68,
+        96,
       ),
     )}
   </text>

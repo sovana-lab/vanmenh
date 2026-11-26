@@ -1,0 +1,147 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../src/App';
+import { SavedProfilesModal } from '../src/components/SavedProfilesModal';
+import { ApiClientError, fetchHealth } from '../src/lib/apiClient';
+import { DEMO_PRESETS } from '../src/lib/urlState';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+describe('Cycle 3 Production Resilience & Feedback Suite', () => {
+  afterEach(() => {
+    cleanup();
+    window.localStorage.clear();
+    window.history.replaceState(null, '', '/');
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('appends Vietnamese Retry-After guidance on HTTP 429 and throws 408 REQUEST_TIMEOUT after 15s stall', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 'RATE_LIMITED',
+              message: 'Quá nhiều yêu cầu trong thời gian ngắn.',
+            },
+          }),
+          { status: 429, headers: { 'Retry-After': '12' } },
+        ),
+      ),
+    );
+
+    await expect(fetchHealth()).rejects.toMatchObject({
+      name: 'ApiClientError',
+      status: 429,
+      code: 'RATE_LIMITED',
+      retryAfterSec: 12,
+    });
+    try {
+      await fetchHealth();
+    } catch (err) {
+      expect(err).toBeInstanceOf(ApiClientError);
+      expect((err as ApiClientError).message).toContain('12 giây');
+    }
+
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        (_url: RequestInfo | URL, init?: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => {
+              reject(new DOMException('Aborted', 'AbortError'));
+            });
+          }),
+      ),
+    );
+
+    const pending = fetchHealth();
+    const assertion = expect(pending).rejects.toMatchObject({
+      status: 408,
+      code: 'REQUEST_TIMEOUT',
+    });
+    await vi.advanceTimersByTimeAsync(15_100);
+    await assertion;
+  });
+
+  it('shows brief "Đã lưu hồ sơ!" confirmation feedback in SavedProfilesModal', () => {
+    const onSave = vi.fn();
+    render(
+      <LazyMotion features={domAnimation} strict>
+        <MotionConfig reducedMotion="always">
+          <SavedProfilesModal
+            isOpen={true}
+            savedProfiles={[]}
+            currentProfile={DEMO_PRESETS[0]!.profile}
+            onSaveCurrent={onSave}
+            onLoadProfile={() => {}}
+            onDeleteProfile={() => {}}
+            onClose={() => {}}
+          />
+        </MotionConfig>
+      </LazyMotion>,
+    );
+
+    const saveBtn = screen.getByRole('button', { name: /Lưu hồ sơ hiện tại/i });
+    fireEvent.click(saveBtn);
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Đã lưu hồ sơ!')).toBeTruthy();
+  });
+
+  it('surfaces Vietnamese error alert and retry button in Realm III (Khảo giờ) instead of infinite spinner', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    );
+
+    let rectAttempts = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url === '/api/thien-thoi') {
+          return new Response(JSON.stringify({ solarDate: '2026-11-26', shichenBranch: 5 }), { status: 200 });
+        }
+        if (url === '/api/rectification/init') {
+          rectAttempts += 1;
+          return new Response(
+            JSON.stringify({ error: { code: 'UPSTREAM_ERR', message: 'Máy chủ khảo giờ đang bận.' } }),
+            { status: 503 },
+          );
+        }
+        return new Response(JSON.stringify({ error: { code: 'ERR', message: 'Offline' } }), { status: 503 });
+      }),
+    );
+
+    window.history.replaceState(
+      null,
+      '',
+      '/#y=2006&m=8&d=31&h=1&min=45&loc=Th%C3%A1i+B%C3%ACnh&step=2&realm=khao-gio',
+    );
+    render(<App />);
+
+    const alert = await waitFor(() => screen.getByRole('alert'));
+    expect(alert.textContent).toContain('Máy chủ khảo giờ đang bận.');
+    expect(rectAttempts).toBeGreaterThanOrEqual(1);
+
+    const retryBtn = screen.getByRole('button', { name: 'Thử lại' });
+    fireEvent.click(retryBtn);
+    await waitFor(() => {
+      expect(rectAttempts).toBeGreaterThanOrEqual(2);
+    });
+  });
+});

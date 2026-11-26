@@ -132,13 +132,13 @@ export function ScholarlyXRayDrawer({
                   color: 'var(--ink-secondary)',
                   display: 'grid',
                   gap: '0.35rem',
-                  wordBreak: 'break-all',
+                  overflowWrap: 'anywhere',
                 }}
               >
-                <div>
+                <div style={{ wordBreak: 'break-all' }}>
                   <strong>ChartIR SHA-256:</strong> {bundle.chartSha256}
                 </div>
-                <div>
+                <div style={{ wordBreak: 'break-all' }}>
                   <strong>SolverDAG SHA-256:</strong> {bundle.solverSha256}
                 </div>
                 <div>
