@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { MotionConfig } from 'motion/react';
+import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
 import {
   ArrowUp,
   BookOpen,
@@ -8,12 +8,14 @@ import {
   FileImage,
   FolderHeart,
   Grid2X2,
+  Heart,
   HeartHandshake,
   Layers,
   Link2,
   MessageSquareText,
   Moon,
   PlusCircle,
+  QrCode,
   Sparkles,
   Sun,
   User,
@@ -46,6 +48,7 @@ import type {
   WebFullBundle,
   WebRectificationViewModel,
 } from './types/viewModels';
+import { DonateSection } from './components/DonateSection';
 import { ExpertHandbookTab } from './components/expert/ExpertHandbookTab';
 import { ExpertOverviewTab } from './components/expert/ExpertOverviewTab';
 import { ExpertQaTab } from './components/expert/ExpertQaTab';
@@ -131,6 +134,7 @@ export function App() {
 
   // Interactive UI states
   const [selectedBranch, setSelectedBranch] = useState<number | null>(null);
+  const [palaceDrawerNonce, setPalaceDrawerNonce] = useState<number>(0);
   const [showDualDiff, setShowDualDiff] = useState<boolean>(false);
   const [castMode, setCastMode] = useState<'mai-hoa' | 'coin-cast'>('mai-hoa');
   const [customCoinLines, setCustomCoinLines] = useState<readonly LiuyaoLineValue[] | null>(null);
@@ -143,6 +147,7 @@ export function App() {
   const [isPosterOpen, setIsPosterOpen] = useState(false);
   const [isSavedOpen, setIsSavedOpen] = useState(false);
   const [isXRayOpen, setIsXRayOpen] = useState(false);
+  const [isDonateOpen, setIsDonateOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [shareMaskName, setShareMaskName] = useState(false);
   const [copiedUrlToast, setCopiedUrlToast] = useState(false);
@@ -361,6 +366,7 @@ export function App() {
 
   const handleInspectPalace = useCallback((branchIndex: number) => {
     setSelectedBranch(branchIndex);
+    setPalaceDrawerNonce((n) => n + 1);
     setActiveTab('la-so');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
@@ -462,8 +468,9 @@ export function App() {
   ];
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div className="vm-app-shell">
+    <LazyMotion features={domAnimation} strict>
+      <MotionConfig reducedMotion="user">
+        <div className="vm-app-shell">
         {/* Clean Sticky Header */}
         <header className="vm-clean-header">
           <div className="vm-clean-header-inner">
@@ -487,7 +494,19 @@ export function App() {
               </span>
             </a>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexShrink: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
+              <button
+                type="button"
+                data-testid="donate-trigger"
+                className="vm-btn vm-btn-sm"
+                style={{ minWidth: '42px', minHeight: '42px', whiteSpace: 'nowrap', flexShrink: 0 }}
+                aria-label="Mở màn hình VietQR ủng hộ dự án"
+                onClick={() => setIsDonateOpen(true)}
+              >
+                <QrCode size={16} aria-hidden="true" />
+                <span className="vm-header-desktop-only">VietQR</span>
+              </button>
+
               <button
                 type="button"
                 data-testid="global-theme-toggle"
@@ -722,7 +741,7 @@ export function App() {
                       <div
                         className="vm-expert-card vm-print-hide"
                         style={{
-                          padding: '0.75rem 0.95rem',
+                          padding: '0.65rem 0.9rem',
                           display: 'flex',
                           flexWrap: 'wrap',
                           alignItems: 'center',
@@ -730,22 +749,9 @@ export function App() {
                           gap: '0.5rem',
                         }}
                       >
-                        <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                          <button
-                            type="button"
-                            className={`vm-quick-city-pill ${profile.activeSilo === 'nam-phai' ? 'active' : ''}`}
-                            onClick={() => handleToggleSilo('nam-phai')}
-                          >
-                            Nam Phái Việt Nam
-                          </button>
-                          <button
-                            type="button"
-                            className={`vm-quick-city-pill ${profile.activeSilo === 'toan-thu' ? 'active' : ''}`}
-                            onClick={() => handleToggleSilo('toan-thu')}
-                          >
-                            Tử Vi Toàn Thư
-                          </button>
-                        </div>
+                        <span style={{ fontSize: '0.86rem', fontWeight: 600, color: 'var(--ink-secondary)' }}>
+                          Chạm từng cung để mở ngăn giải nghĩa chi tiết
+                        </span>
                         <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
                           <button
                             type="button"
@@ -797,6 +803,7 @@ export function App() {
                           activeSilo={profile.activeSilo}
                           targetYear={profile.targetYear}
                           selectedBranch={selectedBranch}
+                          openDrawerNonce={palaceDrawerNonce}
                           chartSha256={bundle.chartSha256}
                           showDualDiff={showDualDiff}
                           onToggleSilo={handleToggleSilo}
@@ -886,6 +893,17 @@ export function App() {
               <Compass size={13} style={{ verticalAlign: 'middle', marginRight: '0.25rem' }} aria-hidden="true" />
               Lịch thiên văn chuẩn mực · Giờ Mặt Trời thật · Tử Vi Nam Phái · Toàn Thư · Tứ Trụ Bát Tự · Chu Dịch Lục Hào
             </div>
+            <div style={{ marginTop: '0.75rem', display: 'flex', justifyContent: 'center' }}>
+              <button
+                type="button"
+                className="vm-btn vm-btn-sm"
+                style={{ minHeight: '42px' }}
+                onClick={() => setIsDonateOpen(true)}
+              >
+                <Heart size={14} aria-hidden="true" />
+                <span>Ủng hộ dự án (Hiện mã VietQR)</span>
+              </button>
+            </div>
           </footer>
         </main>
 
@@ -957,8 +975,15 @@ export function App() {
             />
           )}
         </Suspense>
-      </div>
-    </MotionConfig>
+
+        <DonateSection
+          variant="modal"
+          open={isDonateOpen}
+          onClose={() => setIsDonateOpen(false)}
+        />
+        </div>
+      </MotionConfig>
+    </LazyMotion>
   );
 }
 

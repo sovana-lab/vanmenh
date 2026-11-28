@@ -2790,11 +2790,16 @@ html::-webkit-scrollbar-thumb:hover,
 .vm-clean-header-inner {
   max-width: 960px;
   margin: 0 auto;
-  padding: 0.55rem 0.9rem;
+  padding: 0.42rem 0.75rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+}
+
+/* ponytail: override legacy Tier-2 `.vm-brand { order: 1; }` so logo stays on the left */
+.vm-clean-header .vm-brand {
+  order: 0;
 }
 
 .vm-main-container {
@@ -3333,12 +3338,22 @@ html::-webkit-scrollbar-thumb:hover,
 }
 
 @media (max-width: 899px) {
+  .vm-grid-only-control {
+    display: none !important;
+  }
   .laso-sheet-wrap:not(.vm-force-grid-mobile) {
     display: none !important;
   }
   .laso-sheet-wrap.vm-force-grid-mobile .laso-grid {
     min-width: 720px;
   }
+}
+
+.vm-modal-sheet .vm-donate-qr {
+  max-height: 44dvh;
+  width: auto;
+  max-width: min(220px, 100%);
+  object-fit: contain;
 }
 
 @media (min-width: 900px) {

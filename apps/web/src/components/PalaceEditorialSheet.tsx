@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { m } from 'motion/react';
 import { ArrowLeftRight, Check, Compass, ZoomIn } from 'lucide-react';
 import { BRANCHES_VI, STEMS_VI } from '../lib/constants';
@@ -27,6 +27,7 @@ interface PalaceEditorialSheetProps {
   activeSilo?: ActiveSiloMode;
   targetYear?: number;
   selectedBranch?: number | null;
+  openDrawerNonce?: number;
   chartSha256?: string;
   showDualDiff?: boolean;
   onToggleSilo?: (silo: ActiveSiloMode) => void;
@@ -193,6 +194,7 @@ export function PalaceEditorialSheet({
   activeSilo,
   targetYear,
   selectedBranch,
+  openDrawerNonce = 0,
   chartSha256,
   showDualDiff = false,
   onToggleSilo,
@@ -204,6 +206,12 @@ export function PalaceEditorialSheet({
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
   const [zoomPct, setZoomPct] = useState<100 | 125 | 150>(100);
   const [mobileBoardMode, setMobileBoardMode] = useState<'cards' | 'grid'>('cards');
+
+  useEffect(() => {
+    if (openDrawerNonce > 0) {
+      setIsDrawerOpen(true);
+    }
+  }, [openDrawerNonce]);
 
   const activeBranch =
     selectedBranch !== undefined ? selectedBranch : internalBranch;
@@ -617,7 +625,12 @@ export function PalaceEditorialSheet({
 
         {/* Zoom Controls (100% / 125% / 150%) + Đại Hạn / Lưu Niên Year Selector */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-          <div role="group" aria-label="Thu phóng bản đồ 12 cung" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+          <div
+            role="group"
+            aria-label="Thu phóng bản đồ 12 cung"
+            className={mobileBoardMode === 'cards' ? 'vm-grid-only-control' : undefined}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
+          >
             <ZoomIn size={16} strokeWidth={1.5} aria-hidden="true" style={{ color: 'var(--ink-muted)' }} />
             {([100, 125, 150] as const).map((pct) => (
               <button

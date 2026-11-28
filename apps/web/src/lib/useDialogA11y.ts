@@ -9,13 +9,17 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
 
+let activeDialogScrollLocks = 0;
+let savedBodyOverflow = '';
+
 /**
  * Shared WCAG 2.1 AA / WAI-ARIA APG Dialog keyboard & focus lifecycle hook:
  * - Captures the triggering element before opening
+ * - Locks background body scrolling on mobile/desktop while open (ref-counted)
  * - Moves focus into the dialog surface on open
  * - Traps Tab / Shift+Tab within the dialog
  * - Closes cleanly on Escape
- * - Restores focus to the triggering element on close/unmount
+ * - Restores focus and body scroll to the triggering state on close/unmount
  */
 // ponytail: single reusable a11y hook replacing 6 duplicated Escape keydown listeners
 export function useDialogA11y(
@@ -29,6 +33,14 @@ export function useDialogA11y(
 
   useEffect(() => {
     if (!open) return;
+
+    if (typeof document !== 'undefined' && document.body) {
+      if (activeDialogScrollLocks === 0) {
+        savedBodyOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+      }
+      activeDialogScrollLocks += 1;
+    }
 
     const active = document.activeElement;
     previousFocusRef.current = active instanceof HTMLElement ? active : null;
@@ -88,6 +100,12 @@ export function useDialogA11y(
         window.cancelAnimationFrame(rafId);
       }
       window.removeEventListener('keydown', handleKeyDown);
+      if (typeof document !== 'undefined' && document.body) {
+        activeDialogScrollLocks = Math.max(0, activeDialogScrollLocks - 1);
+        if (activeDialogScrollLocks === 0) {
+          document.body.style.overflow = savedBodyOverflow;
+        }
+      }
       const prev = previousFocusRef.current;
       previousFocusRef.current = null;
       if (prev && prev.isConnected) {
