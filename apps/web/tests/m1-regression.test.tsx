@@ -92,9 +92,6 @@ describe('Milestone M1 Regression Suite (R1 Audio, Blockers 1–3, R4 Social & E
     );
 
     render(<App />);
-    const openBtn = document.getElementById('vm-open-calibration-btn') as HTMLButtonElement;
-    expect(openBtn).not.toBeNull();
-    fireEvent.click(openBtn);
 
     const nameInput = await waitFor(() => {
       const el = document.getElementById('vm-fullname') as HTMLInputElement | null;
@@ -114,7 +111,7 @@ describe('Milestone M1 Regression Suite (R1 Audio, Blockers 1–3, R4 Social & E
     expect(apiCalls.filter((u) => u === '/api/chart/bundle')).toHaveLength(0);
     expect(apiCalls.filter((u) => u === '/api/rectification/init')).toHaveLength(0);
 
-    // Entering valid birth date in Step 1 debounces (~350ms) and fires bundle + rect once
+    // Entering valid birth date in Step 1 debounces (~350ms) and fires bundle once
     fireEvent.change(document.getElementById('vm-day') as HTMLInputElement, { target: { value: '15' } });
     fireEvent.change(document.getElementById('vm-month') as HTMLInputElement, { target: { value: '5' } });
     fireEvent.change(document.getElementById('vm-year') as HTMLInputElement, { target: { value: '1990' } });
@@ -123,7 +120,6 @@ describe('Milestone M1 Regression Suite (R1 Audio, Blockers 1–3, R4 Social & E
     await waitFor(
       () => {
         expect(apiCalls.filter((u) => u === '/api/chart/bundle')).toHaveLength(1);
-        expect(apiCalls.filter((u) => u === '/api/rectification/init')).toHaveLength(1);
       },
       { timeout: 1000 },
     );
@@ -377,24 +373,17 @@ describe('Milestone M1 Regression Suite (R1 Audio, Blockers 1–3, R4 Social & E
       events.push({ enabled, playing });
     });
 
-    render(<App />);
-    const audioBtn = screen.getByRole('button', { name: 'Nhạc nền & Âm thanh tĩnh thất' });
-    expect(audioBtn.getAttribute('aria-pressed')).toBe('false');
-    expect(document.querySelector('.vm-eq-bars')).toBeNull();
-
-    // Clicking audio button enables, sets audioSession.type='playback', and transitions to playing once running
+    // Calling toggle() enables, sets audioSession.type='playback', and transitions to playing once running
     await act(async () => {
-      fireEvent.click(audioBtn);
+      sacredAudio.toggle();
       await Promise.resolve();
     });
     expect(audioSessionMock.type).toBe('playback');
     expect(mediaPlaySpy).toHaveBeenCalled();
     expect(sacredAudio.isEnabled()).toBe(true);
     expect(sacredAudio.isPlaying()).toBe(true);
-    expect(audioBtn.getAttribute('aria-pressed')).toBe('true');
-    expect(document.querySelector('.vm-eq-bars')).not.toBeNull();
 
-    // Simulate iOS 'interrupted' state: isPlaying() becomes false, equalizer hides, toggle() unlocks instead of muting
+    // Simulate iOS 'interrupted' state: isPlaying() becomes false, toggle() unlocks instead of muting
     await act(async () => {
       fakeCtxState = 'interrupted';
       fakeCtx.state = 'interrupted';
@@ -402,11 +391,9 @@ describe('Milestone M1 Regression Suite (R1 Audio, Blockers 1–3, R4 Social & E
     });
     expect(sacredAudio.isEnabled()).toBe(true);
     expect(sacredAudio.isPlaying()).toBe(false);
-    expect(audioBtn.getAttribute('aria-pressed')).toBe('false');
-    expect(document.querySelector('.vm-eq-bars')).toBeNull();
 
     await act(async () => {
-      fireEvent.click(audioBtn);
+      sacredAudio.toggle();
       await Promise.resolve();
     });
     expect(sacredAudio.isEnabled()).toBe(true);

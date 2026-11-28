@@ -10,7 +10,30 @@ import { getCivilMonthDays } from './constants';
 export type ActiveSiloMode = 'nam-phai' | 'toan-thu';
 export type JourneyStep = 1 | 2 | 3;
 export type SacredRealm = 'thien-thoi' | 'tu-vi' | 'khao-gio' | 'bat-tu' | 'gieo-que';
+export type ExpertTabId = 'bat-mach' | 'la-so' | 'chuyen-gia' | 'hoi-chuyen-gia' | 'mo-rong';
 export type InputCalendarType = 'solar' | 'lunar';
+
+export function mapRealmToExpertTab(realm: SacredRealm): ExpertTabId {
+  switch (realm) {
+    case 'tu-vi':
+      return 'bat-mach';
+    case 'khao-gio':
+    case 'bat-tu':
+    case 'gieo-que':
+      return 'mo-rong';
+    default:
+      return 'bat-mach';
+  }
+}
+
+export function mapExpertTabToRealm(tab: ExpertTabId): SacredRealm {
+  switch (tab) {
+    case 'mo-rong':
+      return 'bat-tu';
+    default:
+      return 'tu-vi';
+  }
+}
 
 export function formatCalendarModeVi(mode: string): string {
   switch (mode) {

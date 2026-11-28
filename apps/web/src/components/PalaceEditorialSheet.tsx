@@ -203,6 +203,7 @@ export function PalaceEditorialSheet({
   const [internalBranch, setInternalBranch] = useState<number>(sheet.menhBranch);
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
   const [zoomPct, setZoomPct] = useState<100 | 125 | 150>(100);
+  const [mobileBoardMode, setMobileBoardMode] = useState<'cards' | 'grid'>('cards');
 
   const activeBranch =
     selectedBranch !== undefined ? selectedBranch : internalBranch;
@@ -667,17 +668,39 @@ export function PalaceEditorialSheet({
         </div>
       </div>
 
-      {/* Mobile-First 12-Palace Thumb Deck (prev/next/pills preview via onSelectBranch; CTA opens SelectedPalaceDrawer) */}
-      <MobilePalaceDeck
-        sheet={sheet}
-        selectedBranch={activeBranch}
-        onSelectBranch={handlePreviewBranch}
-        onOpenDrawer={handleSelectPalace}
-      />
+      {/* Mobile Mode Switch: Readable Vertical Cards vs Traditional 4x4 Grid */}
+      <div className="vm-mobile-board-switch" style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+        <button
+          type="button"
+          className={`vm-quick-city-pill ${mobileBoardMode === 'cards' ? 'active' : ''}`}
+          aria-pressed={mobileBoardMode === 'cards'}
+          onClick={() => setMobileBoardMode('cards')}
+        >
+          Thẻ đọc dọc (Dễ đọc)
+        </button>
+        <button
+          type="button"
+          className={`vm-quick-city-pill ${mobileBoardMode === 'grid' ? 'active' : ''}`}
+          aria-pressed={mobileBoardMode === 'grid'}
+          onClick={() => setMobileBoardMode('grid')}
+        >
+          Bảng 4×4 truyền thống
+        </button>
+      </div>
+
+      {/* Mobile-First 12-Palace Stacked Deck */}
+      <div className={mobileBoardMode === 'cards' ? 'vm-mobile-deck-visible' : 'vm-mobile-deck-hidden'}>
+        <MobilePalaceDeck
+          sheet={sheet}
+          selectedBranch={activeBranch}
+          onSelectBranch={handlePreviewBranch}
+          onOpenDrawer={handleSelectPalace}
+        />
+      </div>
 
       {/* 4x4 Traditional 12-Palace Sheet with Bounded Scroll & Zoom */}
       <div
-        className="laso-sheet-wrap laso-scroll-wrap"
+        className={`laso-sheet-wrap laso-scroll-wrap ${mobileBoardMode === 'grid' ? 'vm-force-grid-mobile' : ''}`}
         style={{ maxWidth: '100%', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}
       >
         <div

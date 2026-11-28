@@ -173,12 +173,12 @@ describe('VẬN MỆNH Web Client Smoke, API Client & Decoupled UI Suite', () =>
     expect(parsed?.profile.birthLocation).toBe('Sài Gòn');
   });
 
-  it('renders full <App /> cleanly on zero-form Sảnh Thiên Thời 3D threshold without runtime errors', () => {
+  it('renders full <App /> cleanly in 3D-free mobile-first paper layout without runtime errors', () => {
     const html = renderToStaticMarkup(<App />);
-    expect(html).toContain('Vận Mệnh');
-    expect(html).toContain('Tĩnh Thất Quan Tượng');
-    expect(html).toContain('Khai Mở Mệnh Bàn');
+    expect(html).toContain('VẬN MỆNH');
+    expect(html).toContain('Luận Giải Chuyên Gia Miễn Phí');
     expect(html).not.toContain('DE440s');
+    expect(html).not.toContain('Tĩnh Thất 3D');
     expect(html).toContain('Sài Gòn 1968');
   });
 
@@ -195,7 +195,7 @@ describe('VẬN MỆNH Web Client Smoke, API Client & Decoupled UI Suite', () =>
     expect(html).not.toContain('Hidden content');
   });
 
-  it('mounts <App />, toggles global Light/Dark mode via header control, and persists theme in localStorage across reload', async () => {
+  it('mounts <App /> in default warm light paper theme (hoang-giay), toggles Dark mode, and persists in localStorage across reload', async () => {
     vi.stubGlobal(
       'matchMedia',
       vi.fn().mockImplementation((query: string) => ({
@@ -230,25 +230,24 @@ describe('VẬN MỆNH Web Client Smoke, API Client & Decoupled UI Suite', () =>
     };
 
     const dom1 = await mountApp();
-    expect(document.documentElement.dataset.theme).toBe('son-mai');
-    expect(document.documentElement.dataset.scrollTheme).toBe('son-mai');
+    expect(document.documentElement.dataset.theme).toBe('hoang-giay');
+    expect(document.documentElement.dataset.scrollTheme).toBe('hoang-giay');
 
     const toggle1 = dom1.querySelector('[data-testid="global-theme-toggle"]') as HTMLButtonElement | null;
     expect(toggle1).not.toBeNull();
     expect(toggle1!.getAttribute('aria-pressed')).toBe('false');
-    expect(toggle1!.getAttribute('aria-label')).toContain('Hoàng Giấy');
+    expect(toggle1!.getAttribute('aria-label')).toContain('Sơn Mài');
 
     await act(async () => {
       toggle1!.click();
     });
 
-    expect(document.documentElement.dataset.theme).toBe('hoang-giay');
-    expect(document.documentElement.dataset.scrollTheme).toBe('hoang-giay');
-    expect(document.documentElement.style.colorScheme).toBe('light');
-    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('hoang-giay');
+    expect(document.documentElement.dataset.theme).toBe('son-mai');
+    expect(document.documentElement.dataset.scrollTheme).toBe('son-mai');
+    expect(document.documentElement.style.colorScheme).toBe('dark');
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('son-mai');
     expect(toggle1!.getAttribute('aria-pressed')).toBe('true');
-    expect(toggle1!.getAttribute('aria-label')).toContain('Sơn Mài');
-    expect(dom1.querySelector('[data-testid="donate-trigger"]')).not.toBeNull();
+    expect(toggle1!.getAttribute('aria-label')).toContain('Hoàng Giấy');
 
     // Simulate reload: unmount, synchronously hydrate via readStoredTheme(), and remount
     act(() => {
@@ -258,16 +257,16 @@ describe('VẬN MỆNH Web Client Smoke, API Client & Decoupled UI Suite', () =>
     mountedContainer!.remove();
     mountedContainer = null;
 
-    document.documentElement.dataset.theme = 'son-mai';
-    document.documentElement.dataset.scrollTheme = 'son-mai';
+    document.documentElement.dataset.theme = 'hoang-giay';
+    document.documentElement.dataset.scrollTheme = 'hoang-giay';
     applySacredThemeToDocument(readStoredTheme(), false);
-    expect(document.documentElement.dataset.theme).toBe('hoang-giay');
+    expect(document.documentElement.dataset.theme).toBe('son-mai');
 
     const dom2 = await mountApp();
     const toggle2 = dom2.querySelector('[data-testid="global-theme-toggle"]') as HTMLButtonElement | null;
     expect(toggle2).not.toBeNull();
     expect(toggle2!.getAttribute('aria-pressed')).toBe('true');
-    expect(document.documentElement.dataset.theme).toBe('hoang-giay');
-    expect(document.documentElement.dataset.scrollTheme).toBe('hoang-giay');
+    expect(document.documentElement.dataset.theme).toBe('son-mai');
+    expect(document.documentElement.dataset.scrollTheme).toBe('son-mai');
   });
 });

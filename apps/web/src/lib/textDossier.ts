@@ -129,8 +129,19 @@ export function buildPlainTextDossier(
     '',
     '5. CÁC NHẬN ĐỊNH & CÁCH CỤC CỔ THƯ TIÊU BIỂU',
     ...ruleLines,
+    ...(bundle.expertReport && bundle.expertReport.mode === 'FULL'
+      ? [
+          '',
+          '6. LUẬN GIẢI CHUYÊN GIA 6 CHƯƠNG (TÓM LƯỢC)',
+          `- Tâm điểm: ${bundle.expertReport.headline.archetypeTitleVi}`,
+          `- Kết luận 30 giây: ${bundle.expertReport.headline.oneMinuteVerdictVi}`,
+          ...bundle.expertReport.chapters.map(
+            (ch) => `- ${ch.titleVi}: ${ch.layer1Practical.bottomLineVi}`,
+          ),
+        ]
+      : []),
     '',
-    '6. ĐỐI CHIẾU DỊ BIỆT TRƯỜNG PHÁI',
+    '7. ĐỐI CHIẾU DỊ BIỆT TRƯỜNG PHÁI',
     ...conflictLines,
     '',
     `Mã kiểm chứng toàn vẹn (SHA-256): ${chartSha256}`,

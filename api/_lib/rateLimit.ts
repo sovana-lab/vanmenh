@@ -10,8 +10,15 @@ function readPositiveIntEnv(name: string, fallback: number): number {
   return fallback;
 }
 
+const MAX_BUCKETS = 5000;
+const EVICT_TARGET_BUCKETS = 4000;
+
 export function resetRateLimitStore(): void {
   buckets.clear();
+}
+
+export function getRateLimitBucketCount(): number {
+  return buckets.size;
 }
 
 export function checkRateLimit(request: Request, routeKey: string): Response | null {
@@ -22,13 +29,20 @@ export function checkRateLimit(request: Request, routeKey: string): Response | n
   const clientIp = getClientIp(request);
   const key = `${clientIp}:${routeKey}`;
 
-  if (buckets.size > 5000) {
+  if (buckets.size > MAX_BUCKETS) {
     for (const [bKey, hits] of buckets.entries()) {
       const active = hits.filter((ts) => ts > windowStart);
       if (active.length === 0) {
         buckets.delete(bKey);
       } else {
         buckets.set(bKey, active);
+      }
+    }
+    // ponytail: hard FIFO memory ceiling against distributed spoofed-IP floods within one active window
+    if (buckets.size > MAX_BUCKETS) {
+      for (const bKey of buckets.keys()) {
+        buckets.delete(bKey);
+        if (buckets.size <= EVICT_TARGET_BUCKETS) break;
       }
     }
   }

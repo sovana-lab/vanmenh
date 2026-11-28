@@ -1598,6 +1598,26 @@ export function Step1Calibration({
                   }
                 }}
               />
+              <div className="vm-quick-city-row" aria-label="Chọn nhanh thành phố lớn">
+                {(['Hà Nội', 'TP. Hồ Chí Minh', 'Đà Nẵng', 'Hải Phòng', 'Cần Thơ'] as const).map((city) => {
+                  const isActiveCity = profile.birthLocation.trim().toLowerCase() === city.toLowerCase();
+                  return (
+                    <button
+                      key={city}
+                      type="button"
+                      className={`vm-quick-city-pill ${isActiveCity ? 'active' : ''}`}
+                      onClick={() => {
+                        const patch = hasBirthDate
+                          ? { birthLocation: city, id: 'custom' }
+                          : { birthLocation: city };
+                        onUpdateProfile(patch);
+                      }}
+                    >
+                      {city === 'TP. Hồ Chí Minh' ? 'TP.HCM' : city}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Collapsed-by-Default Advanced Options */}

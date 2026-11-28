@@ -1,13 +1,10 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Step1Calibration } from '../src/components/Step1Calibration';
-import { ThienThoiThresholdOverlay } from '../src/components/ThienThoiThresholdOverlay';
-import { createFallbackThienThoi } from '../src/lib/qualityGovernor';
 import { createBlankBirthProfile, DEMO_PRESETS } from '../src/lib/urlState';
-import { Fallback2DSanctuaryPlate } from '../src/three/SacredSanctuaryCanvas';
 import { createMockBundle } from './fixtures/mockBundle';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -148,47 +145,7 @@ describe('Milestone M2 Regression Suite (R2 Mobile/3D UX + 3 M1 Cleanups)', () =
     expect(serveSrc).toContain("media-src 'self' data: blob:;");
   });
 
-  it('R2.1 & R2.2: Landing preserves card content + 2D hoang-giay wash; Step 1 uses .vm-date-grid, .vm-certainty-tabs, and exact unknown-hour label', () => {
-    const thienThoi = createFallbackThienThoi(new Date('2026-11-26T02:30:00Z'));
-    const { container: landingContainer } = render(
-      <LazyMotion features={domAnimation} strict>
-        <MotionConfig reducedMotion="always">
-          <ThienThoiThresholdOverlay
-            thienThoi={thienThoi}
-            hasActiveProfile={false}
-            activeProfileName=""
-            onOpenCalibration={() => {}}
-            onResumeReading={() => {}}
-            onOpenQuickDivination={() => {}}
-            onSelectPreset={() => {}}
-          />
-        </MotionConfig>
-      </LazyMotion>,
-    );
-    expect(landingContainer.querySelector('.vm-threshold-spacer')).not.toBeNull();
-    expect(landingContainer.querySelector('.vm-stage-slot')).not.toBeNull();
-    expect(screen.getByLabelText('Lịch Thiên Thời đương lệnh')).toBeTruthy();
-    expect(screen.getByText(/Tiết khí:/i)).toBeTruthy();
-    expect(screen.getByText('Tịnh Tâm Quán Mệnh')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Khai Mở Mệnh Bàn' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Gieo Quẻ Hỏi Việc Ngay' })).toBeTruthy();
-
-    const { container: fbContainer } = render(
-      <Fallback2DSanctuaryPlate
-        activeRealm="thien-thoi"
-        theme="hoang-giay"
-        isReadingFocused={false}
-        selectedBranch={5}
-        maskBranches={false}
-        onSelectBranch={() => {}}
-      />,
-    );
-    const fbRoot = fbContainer.querySelector('[data-testid="sacred-sanctuary-fallback-2d"]')!;
-    expect(fbRoot.querySelector('svg')).not.toBeNull();
-    // Includes bottom parchment wash overlay for hoang-giay contrast
-    expect(fbRoot.children.length).toBeGreaterThanOrEqual(2);
-
-    cleanup();
+  it('R2.1 & R2.2: Step 1 uses .vm-date-grid, .vm-certainty-tabs, 5 quick-pick cities, and warm paper default CSS', () => {
     const bundle = createMockBundle('saigon-1968');
     const { container: step1Container } = render(
       <LazyMotion features={domAnimation} strict>
@@ -208,14 +165,15 @@ describe('Milestone M2 Regression Suite (R2 Mobile/3D UX + 3 M1 Cleanups)', () =
 
     expect(step1Container.querySelector('.vm-date-grid')).not.toBeNull();
     expect(step1Container.querySelector('.vm-certainty-tabs')).not.toBeNull();
+    expect(step1Container.querySelector('.vm-quick-city-row')).not.toBeNull();
     expect((document.getElementById('vm-year') as HTMLInputElement).placeholder).toBe('VD: 2006');
     expect(screen.getByRole('button', { name: 'Hoàn toàn không nhớ giờ sinh' })).toBeTruthy();
 
-    // Confirm theme.css has non-zero top opacity in hoang-giay --altar-mist and .vm-date-grid rules
     const themeCss = readFileSync(resolve(process.cwd(), 'src/styles/theme.css'), 'utf8');
-    expect(themeCss).toContain('rgba(246, 238, 219, 0.88)');
+    expect(themeCss).toContain('#FAF6EE');
     expect(themeCss).toContain('.vm-date-grid');
     expect(themeCss).toContain('.vm-certainty-tabs');
+    expect(themeCss).toContain('.vm-reading-prose');
   });
 
   it('Bug 2 regression: returning-user pointerup -> click on audio toggle unlocks and stays playing until second click', async () => {
@@ -361,9 +319,8 @@ describe('Milestone M2 Regression Suite (R2 Mobile/3D UX + 3 M1 Cleanups)', () =
     }
   });
 
-  it('Bug 1 regression: SacredSanctuaryCanvas renders RealmRelics3D when rectification is null (quick divination)', () => {
-    const canvasSrc = readFileSync(resolve(process.cwd(), 'src/three/SacredSanctuaryCanvas.tsx'), 'utf8');
-    expect(canvasSrc).toContain('{bazi && liuyao && (');
-    expect(canvasSrc).not.toContain('{bazi && liuyao && rectification && (');
+  it('3D-free architecture: src/three and ThienThoiThresholdOverlay are completely removed', () => {
+    expect(existsSync(resolve(process.cwd(), 'src/three'))).toBe(false);
+    expect(existsSync(resolve(process.cwd(), 'src/components/ThienThoiThresholdOverlay.tsx'))).toBe(false);
   });
 });

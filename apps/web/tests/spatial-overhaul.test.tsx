@@ -6,10 +6,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BaziLiuyaoPanel } from '../src/components/BaziLiuyaoPanel';
 import { detectSacredQualityProfile } from '../src/lib/qualityGovernor';
 import {
-  isLowTierTextureDevice,
-  setLowTierTextureDevice,
-} from '../src/three/proceduralMaterials';
-import {
   isMobileStageCollapsed,
   isSanctuarySuspended,
   registerSanctuaryInvalidator,
@@ -236,9 +232,6 @@ describe('5-Realm Spatial & Classical Typography Overhaul Regression Suite', () 
     expect(profile.enableAntialias).toBe(true);
     expect(profile.incenseLayerCount).toBe(0);
     expect(loseContext).toHaveBeenCalledTimes(1);
-
-    setLowTierTextureDevice(profile.tier === 'mobile-lite');
-    expect(isLowTierTextureDevice()).toBe(false);
   });
 
   it('prevents Chrome auto-translate corruption on en-GB mobile devices and contains mobile stepper labels', () => {

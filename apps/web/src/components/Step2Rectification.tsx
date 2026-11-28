@@ -1,4 +1,4 @@
-import { m } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import { ArrowRight, Check, ChevronDown, CircleDot, RotateCcw, Scale, Stamp } from 'lucide-react';
 import { BRANCHES_VI } from '../lib/constants';
 import { sacredAudio } from '../lib/sacredAudio';
@@ -32,6 +32,7 @@ export function Step2Rectification({
   onResetRectification,
   onProceedStep3,
 }: Step2RectificationProps) {
+  const shouldReduceMotion = useReducedMotion();
   const effectiveMode = hourCertaintyMode ?? rectification.hourCertaintyMode ?? 'EXACT_TIME';
 
   const entropyReductionPct =
@@ -109,7 +110,7 @@ export function Step2Rectification({
                 }}
                 initial={false}
                 animate={{ scaleX: Math.max(0.02, Math.min(1, cand.probPct / 100)) }}
-                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: shouldReduceMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
               />
             </div>
 
@@ -165,7 +166,7 @@ export function Step2Rectification({
 
         {/* Status Callout when LOCKED / HOSPITAL_VERIFIED / INVARIANT_INTERSECTION */}
         {rectification.status === 'LOCKED' && (
-          <div className="vm-callout" style={{ marginBottom: '1rem', background: 'var(--elem-moc-bg)' }}>
+          <div className="vm-callout" role="status" aria-live="polite" style={{ marginBottom: '1rem', background: 'var(--elem-moc-bg)' }}>
             <div
               style={{
                 display: 'flex',
@@ -193,9 +194,9 @@ export function Step2Rectification({
               </div>
               <m.div
                 className="vm-seal-stamp"
-                initial={{ scale: 1.08, opacity: 0 }}
+                initial={shouldReduceMotion ? false : { scale: 1.08, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: shouldReduceMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
               >
                 <Stamp size={14} strokeWidth={1.5} aria-hidden="true" />
                 <span>ĐÃ CHỐT GIỜ SINH</span>
@@ -219,7 +220,7 @@ export function Step2Rectification({
         )}
 
         {rectification.status === 'HOSPITAL_VERIFIED' && (
-          <div className="vm-callout" style={{ marginBottom: '1rem' }}>
+          <div className="vm-callout" role="status" aria-live="polite" style={{ marginBottom: '1rem' }}>
             <div
               style={{
                 display: 'flex',
@@ -246,9 +247,9 @@ export function Step2Rectification({
               </div>
               <m.div
                 className="vm-seal-stamp"
-                initial={{ scale: 1.08, opacity: 0 }}
+                initial={shouldReduceMotion ? false : { scale: 1.08, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: shouldReduceMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
               >
                 <Stamp size={14} strokeWidth={1.5} aria-hidden="true" />
                 <span>ĐÃ CHỐT GIỜ SINH</span>
@@ -271,7 +272,7 @@ export function Step2Rectification({
         )}
 
         {rectification.status === 'INVARIANT_INTERSECTION' && (
-          <div className="vm-callout vm-callout-gold" style={{ marginBottom: '1rem' }}>
+          <div className="vm-callout vm-callout-gold" role="status" aria-live="polite" style={{ marginBottom: '1rem' }}>
             <div
               style={{
                 display: 'flex',
@@ -304,12 +305,7 @@ export function Step2Rectification({
 
         {/* Active Question Block */}
         {rectification.status === 'IN_PROGRESS' && rectification.nextQuestion && (
-          <div
-            style={{
-              paddingTop: '0.85rem',
-              borderTop: '1px solid var(--border-fine)',
-            }}
-          >
+          <div>
             <div
               style={{
                 display: 'flex',
@@ -422,7 +418,7 @@ export function Step2Rectification({
         <div className="vm-card-header">
           <div>
             <span className="vm-section-index">Hội tụ 12 Đèn Dầu Sinh Thần</span>
-            <h2 id="step2-bayes-heading" className="vm-section-title" style={{ marginTop: '0.2rem' }}>
+            <h2 id="step2-bayes-heading" className="vm-section-title" style={{ marginTop: '0.2rem' }} aria-live="polite">
               Khả năng đúng cao nhất:{' '}
               <span className="mono" style={{ color: 'var(--vermilion-ink)' }}>
                 {rectification.topProbabilityPct.toFixed(1)}%
@@ -436,9 +432,9 @@ export function Step2Rectification({
             isSealLocked ? (
               <m.div
                 className="vm-seal-stamp"
-                initial={{ scale: 1.08, opacity: 0 }}
+                initial={shouldReduceMotion ? false : { scale: 1.08, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: shouldReduceMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
               >
                 <Stamp size={14} strokeWidth={1.5} aria-hidden="true" />
                 <span>ĐÃ RÕ {entropyReductionPct.toFixed(0)}%</span>
@@ -490,7 +486,7 @@ export function Step2Rectification({
                       }}
                       initial={false}
                       animate={{ scaleX: Math.max(0.02, Math.min(1, cand.probPct / 100)) }}
-                      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                      transition={{ duration: shouldReduceMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
                     />
                   </div>
                   <span className="mono" style={{ fontSize: '0.75rem', textAlign: 'right', fontWeight: cand.isTop ? 700 : 500 }}>

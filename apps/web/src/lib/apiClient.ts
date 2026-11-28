@@ -9,6 +9,8 @@ import type {
   LunarDateViewModel,
   LunarYearLeapInfo,
   ResolvedLocationViewModel,
+  WebExpertQaAnswer,
+  WebExpertQaTopicId,
   WebFullBundle,
   WebHopBanReport,
   WebRectificationViewModel,
@@ -241,6 +243,26 @@ export function fetchChartBundle(
   signal?: AbortSignal,
 ): Promise<WebFullBundle> {
   return requestJson('/api/chart/bundle', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(req),
+    signal,
+  });
+}
+
+export interface ExpertAskRequest {
+  birthInput: BirthInputPayload;
+  rectAnswers?: readonly RectificationAnswerInput[];
+  rectStatus?: 'IN_PROGRESS' | 'LOCKED' | 'INVARIANT_INTERSECTION' | 'HOSPITAL_VERIFIED' | null;
+  topicId?: WebExpertQaTopicId;
+  questionText: string;
+}
+
+export function askExpertQuestion(
+  req: ExpertAskRequest,
+  signal?: AbortSignal,
+): Promise<{ ok: true; answer: WebExpertQaAnswer }> {
+  return requestJson('/api/expert/ask', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(req),

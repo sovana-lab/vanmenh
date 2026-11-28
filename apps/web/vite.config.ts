@@ -23,12 +23,6 @@ export default defineConfig({
       output: {
         manualChunks(id: string) {
           const norm = id.replace(/\\/g, '/');
-          if (
-            norm.includes('/node_modules/three/') ||
-            norm.includes('/node_modules/@react-three/')
-          ) {
-            return 'three-sanctuary-vendor';
-          }
           if (norm.includes('/node_modules/motion/') || norm.includes('/node_modules/framer-motion/')) {
             return 'motion-vendor';
           }

@@ -607,6 +607,222 @@ export interface WebFullBundle {
   rawCanonicalChartJson?: string;
   totalKbRulesLoaded: number;
   totalQuestionsLoaded: number;
+  expertReport?: WebExpertReportViewModel;
+}
+
+export type WebExpertScoreTierVi = 'Đại Cát' | 'Thuận Lợi' | 'Trung Hòa' | 'Cần Lưu Tâm' | 'Báo Động';
+
+export type WebExpertQaTopicId =
+  | 'cong-danh'
+  | 'tien-bac'
+  | 'tinh-duyen'
+  | 'nha-dat'
+  | 'suc-khoe'
+  | 'con-cai'
+  | 'nam-hien-tai';
+
+export interface WebExpertCitation {
+  kind: 'kb_rule' | 'dinh_tap' | 'pattern' | 'classical_axiom';
+  sourceVi: string;
+  quoteVi: string;
+  hanziOriginal?: string;
+  rarityPct?: number;
+}
+
+export interface WebExpertFocusPalaceProof {
+  palaceName: string;
+  branchVi: string;
+  branchIndex: number;
+  relationVi: string;
+  keyStars: string[];
+  tuanTriet: string[];
+  sihuaTags: string[];
+}
+
+export interface WebExpertPalaceScore {
+  branchIndex: number;
+  branchVi: string;
+  palaceName: string;
+  score: number;
+  tierVi: WebExpertScoreTierVi;
+  isVoChinhDieu: boolean;
+  effectiveMajorStars: string[];
+  catStars: string[];
+  satStars: string[];
+  externalSupports: string[];
+  externalPressures: string[];
+  tuanTrietFlags: string[];
+  summaryVi: string;
+}
+
+export interface WebExpertTuHuyetAlert {
+  palaceName: string;
+  branchVi: string;
+  branchIndex: number;
+  score: number;
+  riskPercent: number;
+  headlineVi: string;
+  plainReasonVi: string;
+  remedyVi: string;
+  sourceVi: string;
+}
+
+export interface WebExpertPastYearCheck {
+  year: number;
+  yearCanChiVi: string;
+  nominalAge: number;
+  luuNienPalaceName: string;
+  luuNienBranchVi: string;
+  tieuHanPalaceName: string;
+  activeDaiHanPalaceName: string;
+  transitTags: string[];
+  headlineVi: string;
+  summaryVi: string;
+  checkPromptVi: string;
+  tone: 'CAT' | 'TRUNG' | 'THU_THACH';
+}
+
+export interface WebExpertMonthlyWaveEntry {
+  lunarMonth: number;
+  branchIndex: number;
+  branchVi: string;
+  palaceName: string;
+  score: number;
+  tag: 'DINH_LOC' | 'THUAN' | 'BINH' | 'DAY_HAN';
+  sihuaTags: string[];
+  headlineVi: string;
+  nenLamVi: string[];
+  canTranhVi: string[];
+}
+
+export interface WebExpertHeadline {
+  archetypeTitleVi: string;
+  oneMinuteVerdictVi: string;
+  cucMenhPlainVi: string;
+  activeDaiHanSummaryVi: string;
+  tuHuyetAlert: WebExpertTuHuyetAlert;
+}
+
+export interface WebExpertAspectCard {
+  id: string;
+  titleVi: string;
+  subtitleVi: string;
+  plainProseVi: string;
+  keyTakeawayVi: string;
+  palacesUsed: string[];
+  starsUsed: string[];
+  citations: WebExpertCitation[];
+}
+
+export interface WebExpertChapter {
+  id: 'ban-menh' | 'su-nghiep' | 'tai-san' | 'tinh-duyen' | 'suc-khoe' | 'van-han';
+  number: number;
+  shortTitleVi: string;
+  titleVi: string;
+  hanSeal: string;
+  palacesLabelVi: string;
+  layer1Practical: {
+    bottomLineVi: string;
+    paragraphsVi: string[];
+    highlightsVi: string[];
+    doListVi: string[];
+    dontListVi: string[];
+  };
+  layer2Evidence: {
+    focusPalaces: WebExpertFocusPalaceProof[];
+    matchedPatterns: Array<{
+      nameVi: string;
+      hanziOriginal: string;
+      statusVi: string;
+      classicalSource: string;
+    }>;
+    classicalCitations: WebExpertCitation[];
+  };
+}
+
+export interface WebExpertDaiHanItem {
+  index: number;
+  startAge: number;
+  endAge: number;
+  startYear: number;
+  endYear: number;
+  palaceName: string;
+  branchVi: string;
+  branchIndex: number;
+  score: number;
+  verdictVi: string;
+  tone: 'BUT_PHA' | 'TICH_LUY' | 'THU_THACH';
+  isCurrent: boolean;
+  summaryVi: string;
+}
+
+export interface WebExpertQaTopicMeta {
+  id: WebExpertQaTopicId;
+  labelVi: string;
+  hanSeal: string;
+  focusPalaceName: string;
+  focusBranchVi: string;
+  hintVi: string;
+  defaultQuestionVi: string;
+}
+
+export interface WebExpertSuggestedQuestion {
+  topicId: WebExpertQaTopicId;
+  labelVi: string;
+  questionVi: string;
+}
+
+export interface WebExpertQaPresets {
+  topics: WebExpertQaTopicMeta[];
+  suggestedQuestions: WebExpertSuggestedQuestion[];
+}
+
+export interface WebExpertQaAnswer {
+  code: string;
+  mode: 'FULL' | 'INVARIANT_ONLY';
+  topicId: WebExpertQaTopicId;
+  topicLabelVi: string;
+  hanSeal: string;
+  questionEchoVi: string;
+  focusYear: number;
+  stepsTraceVi: string[];
+  verdictVi: string;
+  starAnalysisVi: string;
+  timingAnalysisVi: string;
+  cautionAndAdviceVi: string;
+  evidence: {
+    focusPalaces: WebExpertFocusPalaceProof[];
+    classicalCitations: WebExpertCitation[];
+  };
+  disclaimerVi: string;
+  specialNoticeVi?: {
+    hanSeal: string;
+    titleVi: string;
+    bodyVi: string;
+  };
+}
+
+export interface WebExpertInvariantFallback {
+  headlineVi: string;
+  explanationVi: string;
+  baziHighlightsVi: string[];
+  ctaLabelVi: string;
+}
+
+export interface WebExpertReportViewModel {
+  schemaVersion: string;
+  mode: 'FULL' | 'INVARIANT_ONLY';
+  targetYear: number;
+  nominalAge: number;
+  headline: WebExpertHeadline;
+  sixAspects: WebExpertAspectCard[];
+  pastYears: WebExpertPastYearCheck[];
+  palaceScores: WebExpertPalaceScore[];
+  monthlyWave: WebExpertMonthlyWaveEntry[];
+  chapters: WebExpertChapter[];
+  daiHanRoadmap: WebExpertDaiHanItem[];
+  qaPresets: WebExpertQaPresets;
+  invariantFallback?: WebExpertInvariantFallback;
 }
 
 export interface WebHopBanCrossPhiHoaFlight {

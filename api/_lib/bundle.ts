@@ -39,6 +39,7 @@ import {
   makeBaseNormalizeInput,
 } from './rectification.js';
 import { BRANCH_ELEMENTS, STEM_ELEMENTS, getStarElement, type FiveElementVi } from './starMetadata.js';
+import { buildExpertReport, buildInvariantExpertReport } from './expertSynthesis.js';
 import type { ValidatedBirthInput, ValidatedChartBundleRequest } from './validation.js';
 
 function sanitizeRuleId(rawId: string): string {
@@ -890,6 +891,23 @@ export function computeServerChartBundle(
     isInvariantIntersection,
   );
 
+  const activeSheetIr = input.activeSilo === 'nam-phai' ? chart.ziweiNamPhai : chart.ziweiToanThu;
+  const expertReport = isInvariantIntersection
+    ? buildInvariantExpertReport({
+        targetYear: input.targetYear,
+        birthYear: temporal.lunarActive.lunarYear || input.year,
+        bazi: chart.bazi,
+      })
+    : buildExpertReport({
+        input,
+        temporal,
+        chart,
+        activeSheetIr,
+        menhCucRelationVi: activeSheet.menhCucRelationVi,
+        solverReport,
+        kbRuleMap,
+      });
+
   const chartSha256 = sha256Canonical(chart);
   const solverSha256 = sha256Canonical(solverReport);
 
@@ -916,6 +934,7 @@ export function computeServerChartBundle(
       rawCanonicalChartJson: '',
       totalKbRulesLoaded: rules.length,
       totalQuestionsLoaded: questionBank.length,
+      expertReport,
     },
   };
 }

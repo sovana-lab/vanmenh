@@ -8,7 +8,7 @@ import hopBanRoute from '../../api/hop-ban.js';
 import rectInitRoute from '../../api/rectification/init.js';
 import rectStepRoute from '../../api/rectification/step.js';
 import { ensureServerDataReady, getKbRules, getRectificationQuestions } from '../../api/_lib/data.js';
-import { resetRateLimitStore } from '../../api/_lib/rateLimit.js';
+import { checkRateLimit, getRateLimitBucketCount, resetRateLimitStore } from '../../api/_lib/rateLimit.js';
 
 const DEMO_BIRTH_INPUT = {
   name: 'Nguyễn Thanh Thế',
@@ -604,5 +604,21 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
       }
     }
     expect(vcdCount).toBeGreaterThan(0);
+  });
+
+  it('bounds rate-limit bucket memory via FIFO eviction even under 5,200+ active distinct-IP flood', () => {
+    resetRateLimitStore();
+    process.env.RATE_LIMIT_MAX = '60';
+    process.env.RATE_LIMIT_WINDOW_MS = '60000';
+    for (let i = 0; i < 5_200; i++) {
+      const ip = `10.${(i >> 16) & 255}.${(i >> 8) & 255}.${i & 255}`;
+      const res = checkRateLimit(
+        new Request('http://localhost/api/health', { headers: { 'x-vercel-forwarded-for': ip } }),
+        'flood-test',
+      );
+      expect(res).toBeNull();
+    }
+    expect(getRateLimitBucketCount()).toBeLessThanOrEqual(5_000);
+    expect(getRateLimitBucketCount()).toBeGreaterThanOrEqual(4_000);
   });
 });

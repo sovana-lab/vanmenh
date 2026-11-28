@@ -78,6 +78,23 @@ export interface ValidatedHopBanRequest {
   targetYear: number;
 }
 
+export type ValidatedExpertQaTopicId =
+  | 'cong-danh'
+  | 'tien-bac'
+  | 'tinh-duyen'
+  | 'nha-dat'
+  | 'suc-khoe'
+  | 'con-cai'
+  | 'nam-hien-tai';
+
+export interface ValidatedExpertAskRequest {
+  birthInput: ValidatedBirthInput;
+  rectAnswers: readonly ValidatedRectificationAnswer[];
+  rectStatus: 'IN_PROGRESS' | 'LOCKED' | 'INVARIANT_INTERSECTION' | 'HOSPITAL_VERIFIED' | null;
+  topicId?: ValidatedExpertQaTopicId;
+  questionText: string;
+}
+
 const CONTROL_CHAR_RE = /[\u0000-\u001F\u007F]/u;
 
 function hasControlChars(s: string): boolean {
@@ -567,6 +584,72 @@ export function validateHopBanBody(
       personB: checkB.data,
       activeSilo: siloRaw,
       targetYear,
+    },
+  };
+}
+
+const VALID_EXPERT_TOPICS = new Set<ValidatedExpertQaTopicId>([
+  'cong-danh',
+  'tien-bac',
+  'tinh-duyen',
+  'nha-dat',
+  'suc-khoe',
+  'con-cai',
+  'nam-hien-tai',
+]);
+
+export function validateExpertAskBody(
+  body: Record<string, unknown>,
+): { ok: true; data: ValidatedExpertAskRequest } | { ok: false; response: Response } {
+  const birthObj = isPlainObject(body['birthInput']) ? body['birthInput'] : null;
+  if (!birthObj) {
+    return badRequest('Thiếu đối tượng birthInput trong yêu cầu hỏi chuyên gia.');
+  }
+  const birthCheck = validateBirthInput(birthObj);
+  if ('response' in birthCheck) return { ok: false, response: birthCheck.response };
+
+  const answersCheck = validateAnswersArray(body['rectAnswers'] ?? body['rectificationAnswers']);
+  if ('response' in answersCheck) return { ok: false, response: answersCheck.response };
+
+  const rectStatusRaw = body['rectStatus'];
+  let rectStatus: ValidatedExpertAskRequest['rectStatus'] = null;
+  if (rectStatusRaw !== undefined && rectStatusRaw !== null) {
+    if (
+      rectStatusRaw !== 'IN_PROGRESS' &&
+      rectStatusRaw !== 'LOCKED' &&
+      rectStatusRaw !== 'INVARIANT_INTERSECTION' &&
+      rectStatusRaw !== 'HOSPITAL_VERIFIED'
+    ) {
+      return badRequest('rectStatus không hợp lệ.');
+    }
+    rectStatus = rectStatusRaw;
+  }
+
+  let topicId: ValidatedExpertQaTopicId | undefined;
+  const rawTopic = body['topicId'];
+  if (rawTopic !== undefined && rawTopic !== null && rawTopic !== '') {
+    if (typeof rawTopic !== 'string' || !VALID_EXPERT_TOPICS.has(rawTopic as ValidatedExpertQaTopicId)) {
+      return badRequest('Chủ đề câu hỏi không hợp lệ.');
+    }
+    topicId = rawTopic as ValidatedExpertQaTopicId;
+  }
+
+  const rawQuestion = typeof body['questionText'] === 'string' ? body['questionText'].trim() : '';
+  if (rawQuestion.length < 2) {
+    return badRequest('Vui lòng nhập câu hỏi hoặc chọn một câu hỏi gợi ý.');
+  }
+  if (rawQuestion.length > 600) {
+    return badRequest('Câu hỏi tối đa 600 ký tự để bảo đảm phân tích tập trung.');
+  }
+
+  return {
+    ok: true,
+    data: {
+      birthInput: birthCheck.data,
+      rectAnswers: answersCheck.data,
+      rectStatus,
+      ...(topicId ? { topicId } : {}),
+      questionText: rawQuestion,
     },
   };
 }
