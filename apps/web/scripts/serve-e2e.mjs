@@ -48,11 +48,14 @@ const MIME_TYPES = {
   '.woff': 'font/woff',
   '.wav': 'audio/wav',
   '.json': 'application/json; charset=utf-8',
+  '.md': 'text/markdown; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
   '.ico': 'image/x-icon',
 };
 
 const API_ROUTES = [
   { urlPath: '/api/health', entry: 'health.ts', compiled: 'health.mjs' },
+  { urlPath: '/api/agent', entry: 'agent.ts', compiled: 'agent.mjs' },
   { urlPath: '/api/thien-thoi', entry: 'thien-thoi.ts', compiled: 'thien-thoi.mjs' },
   { urlPath: '/api/locations', entry: 'locations.ts', compiled: 'locations.mjs' },
   { urlPath: '/api/calendar/convert', entry: 'calendar/convert.ts', compiled: 'calendar/convert.mjs' },

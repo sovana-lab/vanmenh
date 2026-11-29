@@ -1,0 +1,100 @@
+import {
+  AGENT_CORS_HEADERS,
+  buildAgentManifest,
+  executeAgentOracleAction,
+  renderAgentMarkdown,
+} from './_lib/agentOracle.js';
+import { ensureServerDataReady } from './_lib/data.js';
+import {
+  API_SECURITY_HEADERS,
+  errorResponse,
+  jsonResponse,
+  readJsonBody,
+} from './_lib/http.js';
+import { checkRateLimit } from './_lib/rateLimit.js';
+
+const AGENT_LIMIT_OPTS = {
+  envMaxKey: 'AGENT_RATE_LIMIT_MAX',
+  maxRequests: 25,
+  extraHeaders: AGENT_CORS_HEADERS,
+} as const;
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    if (request.method === 'OPTIONS') {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          ...AGENT_CORS_HEADERS,
+          'X-Robots-Tag': 'noindex, nofollow',
+        },
+      });
+    }
+
+    if (request.method === 'GET') {
+      const limited = checkRateLimit(request, 'agent-manifest', AGENT_LIMIT_OPTS);
+      if (limited) return limited;
+      return jsonResponse(buildAgentManifest(), 200, {
+        ...AGENT_CORS_HEADERS,
+        'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
+      });
+    }
+
+    if (request.method !== 'POST') {
+      return errorResponse(
+        405,
+        'METHOD_NOT_ALLOWED',
+        'Unsupported HTTP method. Allowed: GET, POST, OPTIONS.',
+        {
+          Allow: 'GET, POST, OPTIONS',
+          ...AGENT_CORS_HEADERS,
+        },
+      );
+    }
+
+    const limited = checkRateLimit(request, 'agent-oracle', AGENT_LIMIT_OPTS);
+    if (limited) return limited;
+
+    const rawBody = await readJsonBody(request, 16 * 1024);
+    if (!rawBody.ok) {
+      const cloned = new Response(rawBody.response.body, {
+        status: rawBody.response.status,
+        headers: new Headers(rawBody.response.headers),
+      });
+      for (const [k, v] of Object.entries(AGENT_CORS_HEADERS)) {
+        cloned.headers.set(k, v);
+      }
+      return cloned;
+    }
+
+    try {
+      await ensureServerDataReady();
+      const result = executeAgentOracleAction(rawBody.data);
+      if (!result.ok) {
+        return errorResponse(result.status, result.code, result.message, AGENT_CORS_HEADERS);
+      }
+
+      const accept = request.headers.get('accept') ?? '';
+      const wantsMarkdown =
+        rawBody.data.format === 'markdown' || accept.toLowerCase().includes('text/markdown');
+
+      if (wantsMarkdown) {
+        const headers = new Headers(API_SECURITY_HEADERS);
+        headers.set('Content-Type', 'text/markdown; charset=utf-8');
+        for (const [k, v] of Object.entries(AGENT_CORS_HEADERS)) {
+          headers.set(k, v);
+        }
+        return new Response(renderAgentMarkdown(result), { status: 200, headers });
+      }
+
+      return jsonResponse(result.payload, 200, AGENT_CORS_HEADERS);
+    } catch {
+      return errorResponse(
+        500,
+        'INTERNAL_ERROR',
+        'Unable to compute deterministic oracle result.',
+        AGENT_CORS_HEADERS,
+      );
+    }
+  },
+};

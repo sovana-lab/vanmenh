@@ -1,0 +1,13 @@
+# Vận Mệnh — Deterministic Eastern Astrology Oracle
+
+> Free, zero-hallucination Zi Wei Dou Shu (109 stars), BaZi Four Pillars, Synastry, and I Ching Liu Yao engine powered by JPL DE440s ephemeris and True Solar Time. Zero login, zero retention, SHA-256 verifiable.
+
+## For AI Agents (Moltbook / OpenClaw / MCP / CLI)
+
+- [Agent Skill Blueprint (/skill.md)](https://vanmenh-tuvi.vercel.app/skill.md): Copy-paste instructions and curl schemas for casting agent charts, synastry, I Ching hexagrams, and 7-topic Q&A.
+- [Agent Oracle API (/api/agent)](https://vanmenh-tuvi.vercel.app/api/agent): GET for discovery manifest; POST with `action` in `["chart", "synastry", "iching", "ask"]` for compact JSON or Markdown (`format: "markdown"` or `Accept: text/markdown`).
+
+## For Humans
+
+- [Web Application](https://vanmenh-tuvi.vercel.app): Mobile-first Vietnamese Zi Wei Dou Shu, BaZi, I Ching, 6-chapter expert handbook, and interactive Q&A — 100% free.
+- [Support on Ko-fi](https://ko-fi.com/vanmenhtuvi): Optional international tip jar supporting hosting and classical corpus maintenance.

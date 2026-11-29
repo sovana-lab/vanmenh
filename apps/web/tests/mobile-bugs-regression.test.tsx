@@ -217,4 +217,19 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     expect(css).toMatch(/\.vm-clean-header-inner\s*\{[^}]*max-width:\s*1240px/s);
     expect(css).toMatch(/\.vm-main-container\s*\{[^}]*max-width:\s*1240px/s);
   });
+
+  it('exposes international Ko-fi support link in DonateSection modal and /skill.md link in App footer', async () => {
+    render(<App />);
+
+    const skillLink = screen.getByRole('link', { name: /API cho AI Agents/i });
+    expect(skillLink.getAttribute('href')).toBe('/skill.md');
+    expect(skillLink.getAttribute('target')).toBe('_blank');
+
+    fireEvent.click(screen.getAllByTestId('donate-trigger')[0]!);
+    const dialog = await screen.findByRole('dialog');
+    const kofiLink = dialog.querySelector('a[href="https://ko-fi.com/vanmenhtuvi"]');
+    expect(kofiLink).toBeTruthy();
+    expect(kofiLink!.getAttribute('target')).toBe('_blank');
+    expect(kofiLink!.getAttribute('rel')).toContain('noopener');
+  });
 });

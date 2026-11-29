@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Check, Copy, Heart, X } from 'lucide-react';
+import { Check, Coffee, Copy, Heart, X } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { copyTextWithFallback } from '../lib/clipboard';
 import { useDialogA11y } from '../lib/useDialogA11y';
@@ -13,6 +13,7 @@ export interface DonateSectionProps {
 const BANK_NAME = 'MB Bank';
 const ACCOUNT_NAME = 'NGUYEN THANH THE';
 const ACCOUNT_NUMBER = '0834310806';
+const KOFI_URL = 'https://ko-fi.com/vanmenhtuvi';
 
 export function DonateSection({
   variant = 'inline',
@@ -128,7 +129,7 @@ export function DonateSection({
           </div>
         </div>
 
-        <div className="vm-donate-actions">
+        <div className="vm-donate-actions" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem' }}>
           <button
             type="button"
             className="vm-btn vm-btn-primary vm-btn-sm"
@@ -142,6 +143,17 @@ export function DonateSection({
             )}
             <span>{copiedAccount ? 'Đã sao chép STK' : 'Sao chép số tài khoản'}</span>
           </button>
+
+          <a
+            href={KOFI_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="vm-btn vm-btn-sm"
+            style={{ minHeight: '44px', textDecoration: 'none' }}
+          >
+            <Coffee size={15} strokeWidth={1.5} aria-hidden="true" />
+            <span>Ủng hộ quốc tế (Ko-fi)</span>
+          </a>
         </div>
       </div>
     </div>

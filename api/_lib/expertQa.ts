@@ -102,7 +102,7 @@ export function classifyQuestionIntent(
     detectedTopic = 'tien-bac';
   } else if (/(cong danh|su nghiep|cong viec|nghe nghiep|nhay viec|thang chuc|quan loc|khoi nghiep|mo cong ty|lam chu|lam thue|thi cu|hoc hanh)/.test(norm)) {
     detectedTopic = 'cong-danh';
-  } else if (hasExplicitYear || /(nam nay|van han|luu nien|thang nao)/.test(norm)) {
+  } else if ((hasExplicitYear && !explicitTopic) || /(nam nay|van han|luu nien|thang nao)/.test(norm)) {
     detectedTopic = 'nam-hien-tai';
   }
 

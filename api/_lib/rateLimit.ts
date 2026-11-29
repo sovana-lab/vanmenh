@@ -21,9 +21,27 @@ export function getRateLimitBucketCount(): number {
   return buckets.size;
 }
 
-export function checkRateLimit(request: Request, routeKey: string): Response | null {
-  const maxRequests = readPositiveIntEnv('RATE_LIMIT_MAX', 60);
-  const windowMs = readPositiveIntEnv('RATE_LIMIT_WINDOW_MS', 60_000);
+export interface RateLimitOptions {
+  maxRequests?: number;
+  windowMs?: number;
+  envMaxKey?: string;
+  envWindowKey?: string;
+  extraHeaders?: Readonly<Record<string, string>>;
+}
+
+export function checkRateLimit(
+  request: Request,
+  routeKey: string,
+  options?: RateLimitOptions,
+): Response | null {
+  const maxRequests = readPositiveIntEnv(
+    options?.envMaxKey ?? 'RATE_LIMIT_MAX',
+    options?.maxRequests ?? 60,
+  );
+  const windowMs = readPositiveIntEnv(
+    options?.envWindowKey ?? 'RATE_LIMIT_WINDOW_MS',
+    options?.windowMs ?? 60_000,
+  );
   const now = Date.now();
   const windowStart = now - windowMs;
   const clientIp = getClientIp(request);
@@ -59,7 +77,10 @@ export function checkRateLimit(request: Request, routeKey: string): Response | n
       429,
       'RATE_LIMITED',
       'Quá nhiều yêu cầu trong thời gian ngắn, vui lòng thử lại sau.',
-      { 'Retry-After': String(retryAfterSec) },
+      {
+        'Retry-After': String(retryAfterSec),
+        ...(options?.extraHeaders ?? {}),
+      },
     );
   }
 

@@ -953,7 +953,7 @@ export function App() {
               <Compass size={13} style={{ verticalAlign: 'middle', marginRight: '0.25rem' }} aria-hidden="true" />
               Lịch thiên văn chuẩn mực · Giờ Mặt Trời thật · Tử Vi Nam Phái · Toàn Thư · Tứ Trụ Bát Tự · Chu Dịch Lục Hào
             </div>
-            <div style={{ marginTop: '0.75rem', display: 'flex', justifyContent: 'center' }}>
+            <div style={{ marginTop: '0.75rem', display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
               <button
                 type="button"
                 className="vm-btn vm-btn-sm"
@@ -963,6 +963,15 @@ export function App() {
                 <Heart size={14} aria-hidden="true" />
                 <span>Ủng hộ dự án (Hiện mã VietQR)</span>
               </button>
+              <a
+                href="/skill.md"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="vm-btn vm-btn-sm"
+                style={{ minHeight: '42px', textDecoration: 'none' }}
+              >
+                <span>API cho AI Agents (/skill.md)</span>
+              </a>
             </div>
           </footer>
         </main>
