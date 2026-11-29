@@ -19,6 +19,8 @@ import {
   Sparkles,
   Sun,
   User,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import {
   fetchChartBundle,
@@ -28,6 +30,7 @@ import {
   type RectificationAnswerInput,
 } from './lib/apiClient';
 import { copyTextWithFallback } from './lib/clipboard';
+import { sacredAudio } from './lib/sacredAudio';
 import { buildPlainTextDossier } from './lib/textDossier';
 import { applySacredThemeToDocument, readStoredTheme, type SacredTheme } from './lib/theme';
 import {
@@ -110,6 +113,7 @@ export function App() {
   }
 
   const [theme, setTheme] = useState<SacredTheme>(() => readStoredTheme());
+  const [audioPlaying, setAudioPlaying] = useState<boolean>(() => sacredAudio.isPlaying());
   const [profile, setProfile] = useState<BirthProfileState>(initialRef.current.profile);
   const [hasCast, setHasCast] = useState<boolean>(initialRef.current.hasCast);
   const [isEditingForm, setIsEditingForm] = useState<boolean>(!initialRef.current.hasCast);
@@ -157,6 +161,13 @@ export function App() {
   useEffect(() => {
     applySacredThemeToDocument(theme, true);
   }, [theme]);
+
+  useEffect(() => {
+    setAudioPlaying(sacredAudio.isPlaying());
+    return sacredAudio.subscribe((_enabled, playing) => {
+      setAudioPlaying(playing);
+    });
+  }, []);
 
   useEffect(() => {
     const onScroll = () => {
@@ -497,11 +508,47 @@ export function App() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
               <button
                 type="button"
+                data-sacred-audio-toggle="true"
+                data-testid="global-audio-toggle"
+                className={`vm-btn vm-btn-sm vm-header-action-btn vm-audio-toggle-btn ${audioPlaying ? 'vm-btn-ink' : ''}`}
+                style={{ minWidth: '42px', minHeight: '42px', whiteSpace: 'nowrap', flexShrink: 0 }}
+                aria-label="Nhạc nền & Âm thanh tĩnh thất"
+                title={
+                  audioPlaying
+                    ? 'Đang phát nhạc nền Ngũ Cung tĩnh thất — Bấm để tắt'
+                    : 'Bật nhạc nền Ngũ Cung & âm thanh tĩnh thất'
+                }
+                aria-pressed={audioPlaying}
+                onClick={() => {
+                  sacredAudio.toggle();
+                  setAudioPlaying(sacredAudio.isPlaying());
+                }}
+              >
+                {audioPlaying ? (
+                  <Volume2 size={16} strokeWidth={1.6} aria-hidden="true" />
+                ) : (
+                  <VolumeX size={16} strokeWidth={1.6} aria-hidden="true" />
+                )}
+                <span className="vm-header-desktop-only">Âm thanh</span>
+                {audioPlaying && (
+                  <span className="vm-eq-bars" aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
                 data-testid="donate-trigger"
-                className="vm-btn vm-btn-sm"
+                className="vm-btn vm-btn-sm vm-header-action-btn"
                 style={{ minWidth: '42px', minHeight: '42px', whiteSpace: 'nowrap', flexShrink: 0 }}
                 aria-label="Mở màn hình VietQR ủng hộ dự án"
-                onClick={() => setIsDonateOpen(true)}
+                onClick={() => {
+                  sacredAudio.playWoodblockTap();
+                  setIsDonateOpen(true);
+                }}
               >
                 <QrCode size={16} aria-hidden="true" />
                 <span className="vm-header-desktop-only">VietQR</span>
@@ -510,21 +557,27 @@ export function App() {
               <button
                 type="button"
                 data-testid="global-theme-toggle"
-                className="vm-btn vm-btn-sm"
+                className="vm-btn vm-btn-sm vm-header-action-btn"
                 style={{ minWidth: '42px', minHeight: '42px', flexShrink: 0 }}
                 aria-pressed={theme === 'son-mai'}
                 aria-label={theme === 'hoang-giay' ? 'Chuyển sang giao diện tối (Sơn Mài)' : 'Chuyển sang giao diện giấy sáng (Hoàng Giấy)'}
-                onClick={() => setTheme((t) => (t === 'hoang-giay' ? 'son-mai' : 'hoang-giay'))}
+                onClick={() => {
+                  sacredAudio.playWoodblockTap();
+                  setTheme((t) => (t === 'hoang-giay' ? 'son-mai' : 'hoang-giay'));
+                }}
               >
                 {theme === 'hoang-giay' ? <Moon size={16} aria-hidden="true" /> : <Sun size={16} aria-hidden="true" />}
               </button>
 
               <button
                 type="button"
-                className="vm-btn vm-btn-sm"
+                className="vm-btn vm-btn-sm vm-header-action-btn"
                 style={{ minHeight: '42px', whiteSpace: 'nowrap', flexShrink: 0 }}
                 aria-label={`Hồ sơ đã lưu (${savedProfiles.length})`}
-                onClick={() => setIsSavedOpen(true)}
+                onClick={() => {
+                  sacredAudio.playWoodblockTap();
+                  setIsSavedOpen(true);
+                }}
               >
                 <FolderHeart size={16} aria-hidden="true" />
                 <span className="vm-header-desktop-only">Đã lưu</span>
@@ -537,7 +590,10 @@ export function App() {
                   className="vm-btn vm-btn-sm vm-header-desktop-only"
                   style={{ minHeight: '42px', whiteSpace: 'nowrap', flexShrink: 0 }}
                   aria-label="Hợp bàn 2 lá số"
-                  onClick={() => setIsHopBanOpen(true)}
+                  onClick={() => {
+                    sacredAudio.playWoodblockTap();
+                    setIsHopBanOpen(true);
+                  }}
                 >
                   <HeartHandshake size={16} aria-hidden="true" />
                   <span>Hợp bàn</span>
@@ -550,24 +606,27 @@ export function App() {
         <main className="vm-main-container" id="top">
           {/* Landing Hero + Input Form (before cast OR when editing) */}
           {(!hasCast || isEditingForm) && (
-            <div className="vm-reading-column">
+            <div className="vm-workspace-column">
               {!hasCast && (
                 <section className="vm-hero-banner">
-                  <span className="vm-hero-kicker">
-                    Tử Vi Nam Phái · Giờ Mặt Trời Thật · Nguồn Cổ Thư Minh Bạch
-                  </span>
-                  <h1 className="vm-hero-title">
-                    Lập Lá Số &amp; Luận Giải Chuyên Gia Miễn Phí
-                  </h1>
-                  <p className="vm-hero-sub">
-                    An đủ 109 sao chuẩn thiên văn, đối chiếu 3 năm quá khứ, sóng vận hạn 12 tháng, Cẩm nang Chuyên gia 6 chương và Hỏi Chuyên Gia không giới hạn — dễ đọc ngay trên điện thoại.
-                  </p>
-                  <div style={{ marginTop: '0.75rem', display: 'flex', justifyContent: 'center' }}>
+                  <div className="vm-hero-banner-text">
+                    <span className="vm-hero-kicker">
+                      Tử Vi Nam Phái · Giờ Mặt Trời Thật · Nguồn Cổ Thư Minh Bạch
+                    </span>
+                    <h1 className="vm-hero-title">
+                      Lập Lá Số &amp; Luận Giải Chuyên Gia Miễn Phí
+                    </h1>
+                    <p className="vm-hero-sub">
+                      An đủ 109 sao chuẩn thiên văn, đối chiếu 3 năm quá khứ, sóng vận hạn 12 tháng, Cẩm nang Chuyên gia 6 chương và Hỏi Chuyên Gia không giới hạn.
+                    </p>
+                  </div>
+                  <div className="vm-hero-banner-cta">
                     <button
                       type="button"
                       className="vm-btn vm-btn-sm"
-                      style={{ minHeight: '42px' }}
+                      style={{ minHeight: '42px', whiteSpace: 'nowrap' }}
                       onClick={() => {
+                        sacredAudio.playWoodblockTap();
                         setHasCast(true);
                         setIsEditingForm(false);
                         setExtendedSubTab('bazi-liuyao');
@@ -657,6 +716,7 @@ export function App() {
                       aria-selected={activeTab === t.id}
                       className={`vm-expert-tab-btn ${activeTab === t.id ? 'active' : ''}`}
                       onClick={() => {
+                        sacredAudio.playWoodblockTap();
                         setActiveTab(t.id);
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                       }}

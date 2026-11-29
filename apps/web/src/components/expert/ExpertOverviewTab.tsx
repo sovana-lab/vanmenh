@@ -130,7 +130,7 @@ export function ExpertOverviewTab({
   const tst = bundle.temporal.trueSolarTime;
 
   return (
-    <div className="vm-reading-column">
+    <div className="vm-workspace-column">
       {/* Compact True Solar Time & Astronomy Transparency Strip */}
       <div
         className="vm-expert-card"
@@ -157,67 +157,72 @@ export function ExpertOverviewTab({
 
       {/* 1. TÂM ĐIỂM LÁ SỐ — 30s Executive Summary + Tử Huyệt */}
       <section className="vm-expert-card vm-expert-card-accent" aria-labelledby="tam-diem-heading">
-        <p className="vm-kicker-label">TÂM ĐIỂM LÁ SỐ · ĐỌC HIỂU TRONG 30 GIÂY</p>
-        <h2 id="tam-diem-heading" className="vm-expert-h2">
-          {headline.archetypeTitleVi}
-        </h2>
-        <p className="vm-reading-lead">{headline.oneMinuteVerdictVi}</p>
-        <p className="vm-reading-prose" style={{ fontSize: '0.97rem', color: 'var(--ink-secondary)' }}>
-          <strong>Cục &amp; Bản Mệnh:</strong> {headline.cucMenhPlainVi}
-        </p>
-
-        {/* Tử Huyệt Alert */}
-        <div className="vm-risk-box">
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.4rem' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700, color: 'var(--vermilion-ink)', fontSize: '0.96rem' }}>
-              <ShieldAlert size={18} aria-hidden="true" />
-              <span>{headline.tuHuyetAlert.headlineVi}</span>
-            </span>
-            <span
-              style={{
-                fontSize: '0.8rem',
-                fontWeight: 700,
-                padding: '0.18rem 0.55rem',
-                borderRadius: '999px',
-                background: 'var(--vermilion-anchor)',
-                color: '#fff',
-              }}
-            >
-              Mức rủi ro {headline.tuHuyetAlert.riskPercent}%
-            </span>
+        <div className="vm-overview-hero-grid">
+          <div>
+            <p className="vm-kicker-label">TÂM ĐIỂM LÁ SỐ · ĐỌC HIỂU TRONG 30 GIÂY</p>
+            <h2 id="tam-diem-heading" className="vm-expert-h2">
+              {headline.archetypeTitleVi}
+            </h2>
+            <p className="vm-reading-lead">{headline.oneMinuteVerdictVi}</p>
+            <p className="vm-reading-prose" style={{ fontSize: '0.97rem', color: 'var(--ink-secondary)' }}>
+              <strong>Cục &amp; Bản Mệnh:</strong> {headline.cucMenhPlainVi}
+            </p>
+            {/* Quick Jump CTAs */}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem', marginTop: '0.9rem' }}>
+              <button type="button" className="vm-btn vm-btn-primary" style={{ minHeight: '44px' }} onClick={onGoToHandbook}>
+                <Sparkles size={16} aria-hidden="true" />
+                <span>Đọc Luận Giải Chuyên Gia (6 Chương)</span>
+              </button>
+              <button type="button" className="vm-btn" style={{ minHeight: '44px' }} onClick={onGoToQa}>
+                <span>Hỏi Chuyên Gia một câu</span>
+                <ArrowRight size={15} aria-hidden="true" />
+              </button>
+            </div>
           </div>
-          <p className="vm-reading-prose" style={{ fontSize: '0.96rem', marginBottom: '0.45rem' }}>
-            {headline.tuHuyetAlert.plainReasonVi}
-          </p>
-          <p className="vm-reading-prose" style={{ fontSize: '0.94rem', marginBottom: '0.65rem', color: 'var(--ink-secondary)' }}>
-            <strong>Cách hóa giải thực tế:</strong> {headline.tuHuyetAlert.remedyVi}
-          </p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
-            <span style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-              Nguồn: {headline.tuHuyetAlert.sourceVi}
-            </span>
-            <button
-              type="button"
-              className="vm-btn vm-btn-sm"
-              style={{ minHeight: '40px' }}
-              onClick={() => onInspectPalace(headline.tuHuyetAlert.branchIndex)}
-            >
-              <span>Soi cung {headline.tuHuyetAlert.palaceName}</span>
-              <ArrowRight size={14} aria-hidden="true" />
-            </button>
-          </div>
-        </div>
 
-        {/* Quick Jump CTAs */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem', marginTop: '1rem' }}>
-          <button type="button" className="vm-btn vm-btn-primary" style={{ minHeight: '44px' }} onClick={onGoToHandbook}>
-            <Sparkles size={16} aria-hidden="true" />
-            <span>Đọc Luận Giải Chuyên Gia (6 Chương)</span>
-          </button>
-          <button type="button" className="vm-btn" style={{ minHeight: '44px' }} onClick={onGoToQa}>
-            <span>Hỏi Chuyên Gia một câu</span>
-            <ArrowRight size={15} aria-hidden="true" />
-          </button>
+          {/* Tử Huyệt Alert */}
+          <div className="vm-risk-box" style={{ marginTop: 0, alignSelf: 'stretch', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+            <div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.4rem' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700, color: 'var(--vermilion-ink)', fontSize: '0.96rem' }}>
+                  <ShieldAlert size={18} aria-hidden="true" />
+                  <span>{headline.tuHuyetAlert.headlineVi}</span>
+                </span>
+                <span
+                  style={{
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    padding: '0.18rem 0.55rem',
+                    borderRadius: '999px',
+                    background: 'var(--vermilion-anchor)',
+                    color: '#fff',
+                  }}
+                >
+                  Mức rủi ro {headline.tuHuyetAlert.riskPercent}%
+                </span>
+              </div>
+              <p className="vm-reading-prose" style={{ fontSize: '0.95rem', marginBottom: '0.45rem' }}>
+                {headline.tuHuyetAlert.plainReasonVi}
+              </p>
+              <p className="vm-reading-prose" style={{ fontSize: '0.93rem', marginBottom: '0.65rem', color: 'var(--ink-secondary)' }}>
+                <strong>Cách hóa giải thực tế:</strong> {headline.tuHuyetAlert.remedyVi}
+              </p>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+              <span style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
+                Nguồn: {headline.tuHuyetAlert.sourceVi}
+              </span>
+              <button
+                type="button"
+                className="vm-btn vm-btn-sm"
+                style={{ minHeight: '40px' }}
+                onClick={() => onInspectPalace(headline.tuHuyetAlert.branchIndex)}
+              >
+                <span>Soi cung {headline.tuHuyetAlert.palaceName}</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -233,7 +238,7 @@ export function ExpertOverviewTab({
           </p>
         </div>
 
-        <div className="vm-expert-grid-2">
+        <div className="vm-expert-grid-3">
           {sixAspects.map((card, idx) => (
             <article key={card.id} className="vm-expert-card" style={{ display: 'flex', flexDirection: 'column' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.3rem' }}>
@@ -295,7 +300,7 @@ export function ExpertOverviewTab({
             Thử đối chiếu lại trải nghiệm thực tế của bạn trong các năm vừa qua. Nếu khớp nhịp thì giờ sinh đã rất chuẩn; nếu lệch hẳn, bạn nên thử công cụ Khảo Giờ Sinh.
           </p>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          <div className="vm-expert-grid-3">
             {pastYears.map((py) => (
               <div
                 key={py.year}
@@ -362,7 +367,7 @@ export function ExpertOverviewTab({
           Chạm vào bất kỳ cung nào để mở chi tiết sao và luận giải trên bàn lá số.
         </p>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+        <div className="vm-expert-grid-2">
           {visibleScores.map((s) => {
             const color = tierColor(s.tierVi);
             return (

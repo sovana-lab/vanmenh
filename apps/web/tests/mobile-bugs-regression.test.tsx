@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
+import { sacredAudio } from '../src/lib/sacredAudio';
 import { DEMO_PRESETS, mapExpertTabToRealm, serializeProfileToUrl } from '../src/lib/urlState';
 import { createMockBundle } from './fixtures/mockBundle';
 
@@ -190,4 +193,28 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     const dialog = await screen.findByRole('dialog');
     expect(dialog.textContent).toContain(`Cung ${expectedPalaceName}`);
   }, 15_000);
+
+  it('renders the header audio toggle ([data-sacred-audio-toggle="true"]) and wires sacredAudio.toggle()', () => {
+    const toggleSpy = vi.spyOn(sacredAudio, 'toggle').mockImplementation(() => true);
+    render(<App />);
+
+    const audioBtn = screen.getByTestId('global-audio-toggle');
+    expect(audioBtn.getAttribute('data-sacred-audio-toggle')).toBe('true');
+    expect(audioBtn.getAttribute('aria-label')).toContain('Âm thanh');
+
+    fireEvent.click(audioBtn);
+    expect(toggleSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses wide .vm-workspace-column for 2-column Step 1 landing and widens desktop shell containers in theme.css', () => {
+    const { container } = render(<App />);
+    const workspaceWrap = container.querySelector('.vm-workspace-column');
+    expect(workspaceWrap).toBeTruthy();
+    expect(workspaceWrap!.querySelector('#vm-fullname')).toBeTruthy();
+
+    const css = readFileSync(resolve(process.cwd(), 'src/styles/theme.css'), 'utf8');
+    expect(css).toContain('.vm-workspace-column');
+    expect(css).toMatch(/\.vm-clean-header-inner\s*\{[^}]*max-width:\s*1240px/s);
+    expect(css).toMatch(/\.vm-main-container\s*\{[^}]*max-width:\s*1240px/s);
+  });
 });

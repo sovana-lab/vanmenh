@@ -66,7 +66,7 @@ export function ExtendedToolsTab({
   const [subTab, setSubTab] = useState<ExtendedSubTab>(initialSubTab);
 
   return (
-    <div className="vm-reading-column">
+    <div className="vm-workspace-column">
       {/* Sub-Navigation Pills */}
       <div className="vm-topic-grid" role="tablist" aria-label="Công cụ mở rộng">
         <button
