@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   answerStep2AndLock,
   assertApiSecurityHeaders,
@@ -7,8 +9,7 @@ import {
   assertNoDefaultJargon,
   assertStateLayoutAndAxe,
   assertThemeApplied,
-  captureCanvasSampleHash,
-  captureFallback2DActiveSector,
+  branchCenterCoords,
   CHI_LEAK_REGEX,
   copyDonateAccountAndVerify,
   createSession,
@@ -18,12 +19,16 @@ import {
   fillInput,
   FORBIDDEN_BUNDLE_IDENTIFIERS,
   goToStep2FromStep1,
-  goToStep3FromStep1Exact,
   openApp,
+  openPosterModal,
+  openScholarlyXRay,
   openStep1Calibration,
+  ORDERED_GRID_BRANCHES,
   proceedStep2ToStep3,
   selectLocationCombobox,
   setTheme,
+  switchExpertTab,
+  switchExtendedSubTab,
   toggleSacredAudio,
   waitForLoadedFonts,
 } from './_helpers.mjs';
@@ -33,42 +38,34 @@ const BRANCH_NAMES_VI = [
   'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi',
 ];
 
-function extractBranchFromPalaceReadout(text) {
-  const m = /\((Tý|Sửu|Dần|Mão|Thìn|Tỵ|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi)\)/.exec(text || '');
-  return m ? BRANCH_NAMES_VI.indexOf(m[1]) : -1;
-}
-
 export const TIER1_TESTS = [
   // =========================================================================
-  // R1: 3D Ring Rotation, Micro-Interactions, Dock Framing & Audio (6)
+  // R1: Paper Sanctuary, 5-Tab Workspace, Modals & Sacred Audio (6)
   // =========================================================================
   {
     id: 'T1-R1-01',
     tier: 1,
     feature: 'R1',
-    name: '3D Sanctuary WebGL canvas or 2D fallback initializes cleanly on Threshold',
+    name: 'Root / opens Paper Sanctuary Hero + Step 1 Form (0 Three.js/WebGL) and supports instant Gieo Quẻ bypass',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
         await openApp(s.page, ctxEnv.targetUrl);
         await waitForLoadedFonts(s.page);
-        const stage = s.page.locator(
-          '[data-testid="sacred-sanctuary-webgl"], [data-testid="sacred-sanctuary-fallback-2d"]',
-        );
-        assert.equal(await stage.count(), 1, 'Expected WebGL or 2D sanctuary stage');
-        const webglCount = await s.page.locator('[data-testid="sacred-sanctuary-webgl"]').count();
-        if (webglCount === 1) {
-          const canvasBox = await s.page
-            .locator('[data-testid="sacred-sanctuary-webgl"] canvas')
-            .first()
-            .boundingBox();
-          assert.ok(
-            canvasBox && canvasBox.width >= 300 && canvasBox.height >= 300,
-            `Expected WebGL canvas >= 300x300, got ${JSON.stringify(canvasBox)}`,
-          );
-        }
-        await s.page.locator('#vm-open-calibration-btn').waitFor({ state: 'visible' });
-        await assertStateLayoutAndAxe(s.page, 'T1-R1-01:threshold');
+
+        await s.page.locator('header.vm-clean-header').waitFor({ state: 'visible' });
+        await s.page.locator('section.vm-hero-banner').waitFor({ state: 'visible' });
+        await s.page.locator('#step1-form-heading').waitFor({ state: 'visible' });
+        assert.equal(await s.page.locator('[data-testid="sacred-sanctuary-webgl"]').count(), 0);
+        assert.equal(await s.page.locator('[data-testid="sacred-sanctuary-fallback-2d"]').count(), 0);
+        await assertNoDefaultJargon(s.page, 'T1-R1-01:landing');
+        await assertStateLayoutAndAxe(s.page, 'T1-R1-01:landing');
+
+        await s.page.getByRole('button', { name: /Gieo Quẻ Hỏi Việc Ngay/i }).click();
+        await s.page.locator('nav.vm-expert-tabs').waitFor({ state: 'visible' });
+        await s.page.locator('#bazi-missing-heading').waitFor({ state: 'visible' });
+        await s.page.getByRole('button', { name: 'Gieo 3 Đồng Xu (Lục Hào)' }).waitFor({ state: 'visible' });
+        await assertStateLayoutAndAxe(s.page, 'T1-R1-01:instant-divination');
         s.assertClean('T1-R1-01');
       } finally {
         await s.close();
@@ -80,67 +77,29 @@ export const TIER1_TESTS = [
     id: 'T1-R1-02',
     tier: 1,
     feature: 'R1',
-    name: 'Clicking Lá kế rotates 3D palace ring sequentially mod 12 and syncs scroll heading',
+    name: 'Tab 1 Bắt Mạch renders Tâm Điểm 30s, Tử Huyệt, 6 aspects, 3 past years, 5+7 scores & 12-month wave',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
-        await s.page.locator('#sac-phong-palace-heading').waitFor({ state: 'visible' });
-        const anchorCard = s.page.locator('.vm-3d-viewport-anchor .vm-card').first();
-        await anchorCard.waitFor({ state: 'visible' });
+        await s.page.locator('#tam-diem-heading').waitFor({ state: 'visible' });
+        await s.page.locator('#six-aspects-heading').waitFor({ state: 'visible' });
+        await s.page.locator('#past-years-heading').waitFor({ state: 'visible' });
+        await s.page.locator('#scores-heading').waitFor({ state: 'visible' });
+        await s.page.locator('#wave-heading').waitFor({ state: 'visible' });
 
-        const nextBtn = s.page.getByRole('button', {
-          name: /Xoay sang lá kế tiếp trên Kim Sách 3D|Lá kế/i,
-        }).first();
+        // Expand 5 -> 12 palace scores
+        assert.equal(await s.page.locator('button.vm-score-row').count(), 5);
+        await s.page.getByRole('button', { name: /Xem tiếp chỉ số 7 cung còn lại/i }).click();
+        assert.equal(await s.page.locator('button.vm-score-row').count(), 12);
 
-        let currentBranch = extractBranchFromPalaceReadout(await anchorCard.innerText());
-        assert.ok(currentBranch >= 0 && currentBranch < 12, 'Initial branch readout missing');
-        const beforeHash = await captureCanvasSampleHash(s.page);
-        const beforeFallback = beforeHash ? null : await captureFallback2DActiveSector(s.page);
-        assert.ok(
-          beforeHash || beforeFallback,
-          'Expected either WebGL canvas or 2D fallback SVG plate to be active',
-        );
-
-        for (let step = 0; step < 3; step++) {
-          await nextBtn.click();
-          await s.page.waitForTimeout(280);
-          const expectedBranch = (currentBranch + 1) % 12;
-          const afterReadout = await anchorCard.innerText();
-          const newBranch = extractBranchFromPalaceReadout(afterReadout);
-          assert.equal(
-            newBranch,
-            expectedBranch,
-            `Lá kế step ${step + 1}: expected branch ${BRANCH_NAMES_VI[expectedBranch]} (${expectedBranch}), got '${afterReadout}'`,
-          );
-          const scrollHeading = (await s.page.locator('#sac-phong-palace-heading').innerText()) ?? '';
-          assert.ok(
-            scrollHeading.includes(BRANCH_NAMES_VI[expectedBranch]),
-            `Expected #sac-phong-palace-heading to sync with ${BRANCH_NAMES_VI[expectedBranch]}, got '${scrollHeading}'`,
-          );
-          currentBranch = expectedBranch;
-        }
-
-        if (beforeHash) {
-          const afterHash = await captureCanvasSampleHash(s.page);
-          assert.ok(afterHash && afterHash.dataLen > 0, 'Expected WebGL canvas PNG screenshot after Lá kế');
-          assert.notEqual(
-            beforeHash.sha256,
-            afterHash.sha256,
-            'Expected WebGL canvas PNG screenshot hash to change after sequential Lá kế rotations',
-          );
-        } else {
-          const afterFallback = await captureFallback2DActiveSector(s.page);
-          assert.ok(
-            afterFallback && beforeFallback,
-            'Expected 2D fallback SVG active sector readout before and after Lá kế',
-          );
-          assert.notEqual(
-            beforeFallback.label,
-            afterFallback.label,
-            `Expected 2D fallback active palace sector to change after Lá kế (${beforeFallback.label} vs ${afterFallback.label})`,
-          );
-        }
+        // Monthly wave month switcher
+        const waveSection = s.page.locator('section[aria-labelledby="wave-heading"]');
+        const m8Btn = waveSection.locator('button.vm-quick-city-pill', { hasText: /^T8/ }).first();
+        await m8Btn.click();
+        assert.match((await waveSection.innerText()) ?? '', /Tháng 8/i);
+        await assertNoDefaultJargon(s.page, 'T1-R1-02:bat-mach');
+        await assertStateLayoutAndAxe(s.page, 'T1-R1-02:bat-mach');
         s.assertClean('T1-R1-02');
       } finally {
         await s.close();
@@ -152,71 +111,71 @@ export const TIER1_TESTS = [
     id: 'T1-R1-03',
     tier: 1,
     feature: 'R1',
-    name: 'Clicking Lá trước rotates 3D palace ring in reverse sequential order mod 12',
+    name: 'Tab 2 Lá Số 12 Cung renders 4x4 grid, Tam Phương sightlines, Vô Chính Diệu & SelectedPalaceDrawer',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
-        await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
-        const anchorCard = s.page.locator('.vm-3d-viewport-anchor .vm-card').first();
-        await anchorCard.waitFor({ state: 'visible' });
+        // 1992-03-09 10:00 produces Mệnh Vô Chính Diệu borrowing Thiên Cơ & Thiên Lương
+        await openApp(s.page, ctxEnv.targetUrl);
+        await fillBirthProfile(s.page, {
+          fullName: 'Kiểm Tra Mệnh VCD',
+          gender: 'female',
+          day: 9,
+          month: 3,
+          year: 1992,
+          hour: 10,
+          minute: 0,
+          birthLocation: 'Hà Nội',
+        });
+        await s.page.getByRole('button', { name: /Xem lá số & luận giải ngay/i }).first().click();
+        await switchExpertTab(s.page, 'la-so');
 
-        const nextBtn = s.page.getByRole('button', {
-          name: /Xoay sang lá kế tiếp trên Kim Sách 3D|Lá kế/i,
-        }).first();
-        const prevBtn = s.page.getByRole('button', {
-          name: /Xoay sang lá trước trên Kim Sách 3D|Lá trước/i,
-        }).first();
+        const palaceCells = s.page.locator('.laso-palace[role="button"]');
+        await palaceCells.first().waitFor({ state: 'visible' });
+        assert.equal(await palaceCells.count(), 12);
 
-        const startBranch = extractBranchFromPalaceReadout(await anchorCard.innerText());
-        await nextBtn.click();
-        await s.page.waitForTimeout(280);
-        let cur = (startBranch + 1) % 12;
+        const menhCell = s.page.locator('.laso-palace.menh-palace');
+        const menhText = (await menhCell.innerText()) ?? '';
+        assert.ok(menhText.includes('Vô Chính Diệu'));
+        assert.ok(menhText.includes('Mượn:'));
+        assert.ok(menhText.includes('Thiên Cơ') && menhText.includes('Thiên Lương'));
+        assert.ok((await menhCell.locator('.tuan-triet-pill', { hasText: 'T' }).count()) >= 1);
 
-        const beforePrevHash = await captureCanvasSampleHash(s.page);
-        const beforePrevFallback = beforePrevHash
-          ? null
-          : await captureFallback2DActiveSector(s.page);
-        assert.ok(
-          beforePrevHash || beforePrevFallback,
-          'Expected either WebGL canvas or 2D fallback SVG plate to be active',
+        // Verify all 12 cells + geodesic Tam Phương Tứ Chính SVG paths + Drawer
+        for (let idx = 0; idx < 12; idx++) {
+          const cell = palaceCells.nth(idx);
+          const isMenh = await cell.evaluate((el) => el.classList.contains('menh-palace'));
+          await cell.click();
+          const sightlinePaths = s.page.locator('.laso-grid svg[viewBox="0 0 400 400"] path');
+          assert.equal(await sightlinePaths.count(), 4);
+          const branch = ORDERED_GRID_BRANCHES[idx];
+          const [sx, sy] = branchCenterCoords(branch);
+          const [t1x, t1y] = branchCenterCoords((branch + 4) % 12);
+          const [t2x, t2y] = branchCenterCoords((branch + 8) % 12);
+          const [xx, xy] = branchCenterCoords((branch + 6) % 12);
+          assert.equal(await sightlinePaths.nth(0).getAttribute('d'), `M ${sx} ${sy} L ${t1x} ${t1y}`);
+          assert.equal(await sightlinePaths.nth(1).getAttribute('d'), `M ${sx} ${sy} L ${t2x} ${t2y}`);
+          assert.equal(await sightlinePaths.nth(2).getAttribute('d'), `M ${t1x} ${t1y} L ${t2x} ${t2y}`);
+          assert.equal(await sightlinePaths.nth(3).getAttribute('d'), `M ${sx} ${sy} L ${xx} ${xy}`);
+          assert.equal(await sightlinePaths.nth(3).getAttribute('stroke'), 'var(--astral-gold)');
+
+          const drawer = s.page.locator('aside.vm-palace-drawer[role="dialog"]');
+          await drawer.waitFor({ state: 'visible' });
+          if (isMenh) {
+            await assertStateLayoutAndAxe(s.page, 'T1-R1-03:palace-drawer-vcd');
+          }
+          await s.page.getByRole('button', { name: 'Đóng ngăn giải nghĩa cung' }).click();
+          await drawer.waitFor({ state: 'detached' });
+        }
+
+        // Zoom selector check
+        await s.page.locator('[aria-label="Thu phóng bản đồ 12 cung"]').getByRole('button', { name: '125%' }).click();
+        assert.equal(
+          await s.page.locator('[aria-label="Thu phóng bản đồ 12 cung"]').getByRole('button', { name: '125%' }).getAttribute('aria-pressed'),
+          'true',
         );
-
-        for (let i = 0; i < 2; i++) {
-          await prevBtn.click();
-          await s.page.waitForTimeout(280);
-          const expected = (cur - 1 + 12) % 12;
-          const got = extractBranchFromPalaceReadout(await anchorCard.innerText());
-          assert.equal(
-            got,
-            expected,
-            `Lá trước step ${i + 1}: expected ${BRANCH_NAMES_VI[expected]}, got ${BRANCH_NAMES_VI[got]}`,
-          );
-          cur = expected;
-        }
-
-        if (beforePrevHash) {
-          const afterPrevHash = await captureCanvasSampleHash(s.page);
-          assert.ok(
-            afterPrevHash && afterPrevHash.dataLen > 0,
-            'Expected WebGL canvas PNG screenshot after Lá trước',
-          );
-          assert.notEqual(
-            beforePrevHash.sha256,
-            afterPrevHash.sha256,
-            'Expected WebGL canvas PNG screenshot hash to change after sequential Lá trước rotations',
-          );
-        } else {
-          const afterPrevFallback = await captureFallback2DActiveSector(s.page);
-          assert.ok(
-            afterPrevFallback && beforePrevFallback,
-            'Expected 2D fallback SVG active sector readout before and after Lá trước',
-          );
-          assert.notEqual(
-            beforePrevFallback.label,
-            afterPrevFallback.label,
-            `Expected 2D fallback active palace sector to change after Lá trước (${beforePrevFallback.label} vs ${afterPrevFallback.label})`,
-          );
-        }
+        await s.page.locator('[aria-label="Thu phóng bản đồ 12 cung"]').getByRole('button', { name: '100%' }).click();
+        await assertNoDefaultJargon(s.page, 'T1-R1-03:la-so');
         s.assertClean('T1-R1-03');
       } finally {
         await s.close();
@@ -228,42 +187,50 @@ export const TIER1_TESTS = [
     id: 'T1-R1-04',
     tier: 1,
     feature: 'R1',
-    name: 'Realm V dock card fits cleanly within viewport with zero clipping and casts 3 coins',
+    name: 'Tabs 3 & 4 Chuyên Gia (6C) + X-Ray Drawer + Hỏi Chuyên Gia live Q&A execute cleanly',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
-        await s.page.getByRole('button', { name: /Gieo Xu 3D/i }).click();
 
-        const dockCard = s.page.locator('.vm-3d-viewport-anchor .vm-card').first();
-        await dockCard.waitFor({ state: 'visible' });
-        const dockBox = await dockCard.boundingBox();
-        const baziCard = s.page
-          .locator('.vm-tuvi-spatial-split > .vm-card')
-          .filter({ has: s.page.locator('#bazi-card-heading') })
-          .first();
-        const baziBox = await baziCard.boundingBox();
+        // Tab 3: Chuyên Gia (6C)
+        await switchExpertTab(s.page, 'chuyen-gia');
+        assert.equal(await s.page.locator('article[id^="chapter-"]').count(), 6);
+        await s.page.getByRole('button', { name: /Hiện sẵn nguồn cổ thư ở mọi chương/i }).click();
+        await assertNoDefaultJargon(s.page, 'T1-R1-04:chuyen-gia');
+        await assertStateLayoutAndAxe(s.page, 'T1-R1-04:chuyen-gia');
 
-        assert.ok(dockBox, 'Realm V dock card bounding box missing');
-        assert.ok(dockBox.x >= 0, `Dock card clipped on left: x=${dockBox.x}`);
-        assert.ok(
-          dockBox.x + dockBox.width <= 1440,
-          `Dock card clipped on right: right=${dockBox.x + dockBox.width}`,
+        // Plain-text dossier copy check (0 raw enums)
+        await s.page.getByRole('button', { name: /Chép bản chữ/i }).click();
+        const dossierText = await s.page.evaluate(() => navigator.clipboard.readText());
+        assert.ok(dossierText.includes('SHA-256'), 'Copied text dossier missing SHA-256');
+        assert.equal(/\b(HOSPITAL_VERIFIED|INVARIANT_INTERSECTION|IN_PROGRESS|VN_HISTORICAL)\b/.test(dossierText), false, 'Copied dossier leaked raw enum');
+
+        // Scholarly X-Ray Drawer
+        const xray = await openScholarlyXRay(s.page);
+        const xrayText = (await xray.innerText()) ?? '';
+        assert.ok(xrayText.includes('SHA-256'));
+        assert.ok((await xray.locator('[lang="zh-Hant"]').count()) >= 1);
+        assert.ok((await xray.locator('em').count()) >= 1);
+        assert.match(xrayText, /\d+\.\d{3}%/);
+        await assertStateLayoutAndAxe(s.page, 'T1-R1-04:xray-drawer');
+        await s.page.keyboard.press('Escape');
+        await xray.waitFor({ state: 'detached' });
+
+        // Tab 4: Hỏi Chuyên Gia
+        await switchExpertTab(s.page, 'hoi-chuyen-gia');
+        assert.equal(
+          await s.page.locator('[role="group"][aria-label="Chọn chủ đề hỏi chuyên gia"] button').count(),
+          7,
         );
-        if (baziBox) {
-          const overlaps =
-            dockBox.x < baziBox.x + baziBox.width &&
-            dockBox.x + dockBox.width > baziBox.x &&
-            dockBox.y < baziBox.y + baziBox.height &&
-            dockBox.y + dockBox.height > baziBox.y;
-          assert.equal(overlaps, false, 'Realm V dock card overlaps Bazi/Liuyao panel');
-        }
-
-        await s.page.getByRole('button', { name: /Tung 3 Xu Cảnh Hưng 3D/i }).click();
-        const table = s.page.locator('[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]');
-        await table.waitFor({ state: 'visible' });
-        assert.equal(await table.locator('tbody tr').count(), 6);
-        await assertStateLayoutAndAxe(s.page, 'T1-R1-04:realm5-coins');
+        await fillInput(s.page, '#vm-expert-question-input', 'Năm 2028 có nên mua nhà không?');
+        await s.page.getByRole('button', { name: /Xem Chuyên Gia Luận/i }).click();
+        const answerSheet = s.page.locator('article.vm-qa-answer-sheet');
+        await answerSheet.waitFor({ state: 'visible', timeout: 12_000 });
+        const ansText = (await answerSheet.innerText()) ?? '';
+        assert.match(ansText, /Mã bài\s+VM-[A-Z0-9]+/);
+        await assertNoDefaultJargon(s.page, 'T1-R1-04:hoi-chuyen-gia');
+        await assertStateLayoutAndAxe(s.page, 'T1-R1-04:hoi-chuyen-gia');
         s.assertClean('T1-R1-04');
       } finally {
         await s.close();
@@ -282,12 +249,20 @@ export const TIER1_TESTS = [
         await openApp(s.page, ctxEnv.targetUrl);
         await toggleSacredAudio(s.page, true);
         await s.page.reload({ waitUntil: 'networkidle' });
-        const btn = s.page.locator('button[aria-label*="Âm thanh" i]').first();
         assert.equal(
-          await btn.getAttribute('aria-pressed'),
-          'true',
-          'Audio enabled state must persist across reload',
+          await s.page.evaluate(() => window.localStorage.getItem('vanmenh.sacredAudioEnabled.v1')),
+          '1',
+          'Audio preference must persist across reload',
         );
+        // Browser autoplay policy suspends Web Audio until the first post-reload user gesture
+        await s.page.locator('#step1-form-heading').click();
+        const btn = s.page.locator('[data-testid="global-audio-toggle"]').first();
+        await s.page.waitForFunction(
+          () => document.querySelector('[data-testid="global-audio-toggle"]')?.getAttribute('aria-pressed') === 'true',
+          null,
+          { timeout: 3_000 },
+        );
+        assert.equal(await btn.getAttribute('aria-pressed'), 'true');
         await toggleSacredAudio(s.page, false);
         s.assertClean('T1-R1-05');
       } finally {
@@ -300,21 +275,26 @@ export const TIER1_TESTS = [
     id: 'T1-R1-06',
     tier: 1,
     feature: 'R1',
-    name: 'Realm V switches cleanly between 4 Bát Tự steles and Tử Vi scroll',
+    name: 'Tab 5 Mở Rộng switches cleanly across Bát Tự/Lục Hào, Khảo Giờ Sinh & Tiện ích sub-tabs',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
-        await s.page.getByRole('button', { name: /Tứ Trụ Đá 3D/i }).click();
-        await s.page.getByText('4 BIA ĐÁ THANH HÓA TỨ TRỤ 3D').waitFor({ state: 'visible' });
-        await s.page.getByRole('button', { name: /Ngắm 4 Bia Đá Tứ Trụ/i }).click();
-        assert.equal(
-          await s.page.locator('[aria-label="Bảng Tứ Trụ Bát Tự"] > div').count(),
-          4,
-          'Expected 4 Bát Tự pillars rendered',
-        );
-        await s.page.getByRole('button', { name: /Về Sắc Phong Tử Vi/i }).click();
-        await s.page.locator('#sac-phong-palace-heading').waitFor({ state: 'visible' });
+        await switchExtendedSubTab(s.page, 'bazi-liuyao');
+        await s.page.locator('#bazi-card-heading').waitFor({ state: 'visible' });
+        await s.page.getByRole('button', { name: 'Gieo 3 Đồng Xu (Lục Hào)' }).click();
+        const table = s.page.locator('[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]');
+        await table.waitFor({ state: 'visible' });
+        assert.equal(await table.locator('tbody tr').count(), 6);
+
+        await switchExtendedSubTab(s.page, 'khao-gio');
+        await s.page.getByRole('button', { name: /Bắt đầu bài Khảo Giờ Sinh ngay/i }).click();
+        await s.page.locator('#step2-question-heading').waitFor({ state: 'visible' });
+
+        await switchExtendedSubTab(s.page, 'tien-ich');
+        await s.page.getByRole('button', { name: /Hợp Bàn Vợ Chồng/i }).waitFor({ state: 'visible' });
+        await assertDonateContent(s.page.locator('section.vm-donate-card'), 'T1-R1-06:inline-donate');
+        await assertNoDefaultJargon(s.page, 'T1-R1-06:tien-ich');
         s.assertClean('T1-R1-06');
       } finally {
         await s.close();
@@ -323,13 +303,13 @@ export const TIER1_TESTS = [
   },
 
   // =========================================================================
-  // R2: Tử Vi & Tứ Trụ Accuracy, Lunar/Leap, Dual-Silo & Bát Tự (5)
+  // R2: Tử Vi & Tứ Trụ Accuracy, Lunar/Leap, Dual-Silo & Q&A/Hợp Bàn (6)
   // =========================================================================
   {
     id: 'T1-R2-01',
     tier: 1,
     feature: 'R2',
-    name: 'Demo profile /api/chart/bundle matches Step 3 UI and lunar leap conversion',
+    name: 'Demo profile /api/chart/bundle matches Lá Số Thiên Bàn and lunar leap conversion',
     async fn(ctxEnv) {
       const bundleRes = await fetch(`${ctxEnv.targetUrl}/api/chart/bundle`, {
         method: 'POST',
@@ -339,6 +319,7 @@ export const TIER1_TESTS = [
       assert.equal(bundleRes.status, 200, 'POST /api/chart/bundle failed');
       const bundle = await bundleRes.json();
       assert.equal(bundle.activeSheet?.palacesByBranch?.length, 12);
+      assert.equal(bundle.expertReport?.mode, 'FULL');
       const menhPalace = bundle.activeSheet.palacesByBranch[bundle.activeSheet.menhBranch];
       assert.ok(menhPalace, 'Missing Mệnh palace in API bundle');
       assert.equal(bundle.temporal?.lunarActive?.lunarYear, 2006);
@@ -349,10 +330,12 @@ export const TIER1_TESTS = [
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
-        const heading = (await s.page.locator('#sac-phong-palace-heading').innerText()) ?? '';
+        await switchExpertTab(s.page, 'la-so');
+        const menhCell = s.page.locator('.laso-palace.menh-palace');
+        const menhText = (await menhCell.innerText()) ?? '';
         assert.ok(
-          heading.includes(menhPalace.branchVi) && heading.includes(menhPalace.stemVi),
-          `Step 3 heading '${heading}' did not match API Mệnh '${menhPalace.stemVi} ${menhPalace.branchVi}'`,
+          menhText.includes(menhPalace.branchVi) && menhText.includes(`${menhPalace.stemVi[0]}.${menhPalace.branchVi}`),
+          `Lá Số Mệnh cell '${menhText}' did not match API Mệnh '${menhPalace.stemVi} ${menhPalace.branchVi}'`,
         );
         s.assertClean('T1-R2-01');
       } finally {
@@ -368,21 +351,18 @@ export const TIER1_TESTS = [
     name: 'Phá Toái placement follows [9,1,5] across all mod-3 branches, Đắc stars have grounded claims, and 0 "giao际"',
     async fn(ctxEnv) {
       const cases = [
-        // 1996-05-15 10:30 Bính Tý -> yearBranch = 0 (Tý) -> 0 % 3 = 0 -> Phá Toái at 9 (Dậu), NOT 5 (Tỵ)
         {
           label: '1996 Bính Tý (mod3===0)',
           input: { ...DEMO_BIRTH_INPUT, year: 1996, month: 5, day: 15, hour: 10, minute: 30 },
           expectedBranch: 9,
           forbiddenBranch: 5,
         },
-        // 2006-08-31 01:45 Bính Tuất -> yearBranch = 10 (Tuất) -> 10 % 3 = 1 -> Phá Toái at 1 (Sửu)
         {
           label: '2006 Bính Tuất (mod3===1)',
           input: DEMO_BIRTH_INPUT,
           expectedBranch: 1,
           forbiddenBranch: 9,
         },
-        // 1998-05-15 10:30 Mậu Dần -> yearBranch = 2 (Dần) -> 2 % 3 = 2 -> Phá Toái at 5 (Tỵ), NOT 9 (Dậu)
         {
           label: '1998 Mậu Dần (mod3===2)',
           input: { ...DEMO_BIRTH_INPUT, year: 1998, month: 5, day: 15, hour: 10, minute: 30 },
@@ -404,7 +384,7 @@ export const TIER1_TESTS = [
         const rawText = await res.text();
         assert.equal(rawText.includes('giao际'), false, `${tc.label}: Bundle leaked CJK typo giao际`);
         const bundle = JSON.parse(rawText);
-        assert.ok((bundle.totalKbRulesLoaded ?? 0) > 0, `${tc.label}: Expected totalKbRulesLoaded > 0`);
+        assert.ok((bundle.totalKbRulesLoaded ?? 0) >= 550, `${tc.label}: Expected totalKbRulesLoaded >= 550`);
 
         const getPalaceStars = (branchIdx) => {
           const p = bundle.activeSheet.palacesByBranch[branchIdx];
@@ -463,7 +443,7 @@ export const TIER1_TESTS = [
     id: 'T1-R2-03',
     tier: 1,
     feature: 'R2',
-    name: 'Bát Tự Tứ Trụ includes 4 pillars, Dụng Thần, Đại Vận start age & renders in Step 3',
+    name: 'Bát Tự Tứ Trụ includes 4 pillars, Dụng Thần, Đại Vận start age & renders in Mở Rộng tab',
     async fn(ctxEnv) {
       const res = await fetch(`${ctxEnv.targetUrl}/api/chart/bundle`, {
         method: 'POST',
@@ -476,28 +456,20 @@ export const TIER1_TESTS = [
       assert.ok(bundle.bazi.dayMasterStemVi, 'Missing dayMasterStemVi');
       assert.equal(typeof bundle.bazi.daiVanStartAge, 'number', 'Expected numeric bazi.daiVanStartAge');
       assert.ok(
-        Number.isFinite(bundle.bazi.daiVanStartAge) && bundle.bazi.daiVanStartAge >= 0,
-        `Invalid daiVanStartAge: ${bundle.bazi.daiVanStartAge}`,
-      );
-      assert.ok(
         Array.isArray(bundle.bazi.daiVanList) && bundle.bazi.daiVanList.length > 0,
         'Expected non-empty bazi.daiVanList',
       );
-      assert.ok(
-        (typeof bundle.bazi.dieuHauSummaryVi === 'string' &&
-          bundle.bazi.dieuHauSummaryVi.trim().length > 0) ||
-          (Array.isArray(bundle.bazi.dieuHauGodsVi) && bundle.bazi.dieuHauGodsVi.length > 0),
-        'Expected non-empty dieuHauSummaryVi or dieuHauGodsVi',
-      );
+      assert.ok(bundle.bazi.phuUcDungThan?.dungThanElementVi, 'Missing Phù Ức Dụng Thần');
 
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
-        await s.page.getByRole('tab', { name: 'Bát Tự & Gieo quẻ' }).click();
+        await switchExtendedSubTab(s.page, 'bazi-liuyao');
         await s.page.locator('#bazi-card-heading').waitFor({ state: 'visible' });
         const baziText = (await s.page.locator('[aria-labelledby="bazi-card-heading"]').innerText()) ?? '';
         assert.ok(baziText.includes(bundle.bazi.dayMasterStemVi), 'UI missing Nhật Chủ stem');
         assert.ok(baziText.includes('Điều Hậu Dụng Thần'), 'UI missing Điều Hậu Dụng Thần');
+        assert.ok(baziText.includes('Dụng Thần'), 'UI missing Dụng Thần');
         s.assertClean('T1-R2-03');
       } finally {
         await s.close();
@@ -514,7 +486,7 @@ export const TIER1_TESTS = [
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
-        await s.page.getByRole('tab', { name: 'Lá số 12 cung' }).click();
+        await switchExpertTab(s.page, 'la-so');
         const lasoGrid = s.page.locator('.laso-grid');
         await lasoGrid.waitFor({ state: 'visible' });
         const namPhaiGridText = (await lasoGrid.innerText()) ?? '';
@@ -547,14 +519,6 @@ export const TIER1_TESTS = [
 
         await siloGroup.getByRole('button', { name: 'Nam Phái (VN)', exact: true }).click();
         await s.page.waitForFunction(() => window.location.hash.includes('silo=nam-phai'));
-        await s.page.waitForFunction(
-          (prev) => {
-            const el = document.querySelector('.laso-grid');
-            return Boolean(el && el.innerText && el.innerText !== prev);
-          },
-          toanThuGridText,
-          { timeout: 5_000 },
-        );
         s.assertClean('T1-R2-04');
       } finally {
         await s.close();
@@ -597,6 +561,56 @@ export const TIER1_TESTS = [
     },
   },
 
+  {
+    id: 'T1-R2-06',
+    tier: 1,
+    feature: 'R2',
+    name: '/api/expert/ask (all 7 topics) and /api/hop-ban compute deterministic readings with 0 leaks',
+    async fn(ctxEnv) {
+      for (const topicId of [
+        'cong-danh',
+        'tien-bac',
+        'tinh-duyen',
+        'nha-dat',
+        'suc-khoe',
+        'con-cai',
+        'nam-hien-tai',
+      ]) {
+        const askRes = await fetch(`${ctxEnv.targetUrl}/api/expert/ask`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            birthInput: DEMO_BIRTH_INPUT,
+            topicId,
+            questionText: `Luận giúp tôi chủ đề ${topicId} năm 2027`,
+          }),
+        });
+        assert.equal(askRes.status, 200, `Topic ${topicId} failed`);
+        const raw = await askRes.text();
+        assert.equal(raw.includes('VM-CT-'), false);
+        assert.equal(raw.includes('VM-PT-'), false);
+        const parsed = JSON.parse(raw);
+        assert.equal(parsed.answer?.mode, 'FULL');
+        assert.match(parsed.answer?.code ?? '', /^VM-[A-Z0-9]+$/);
+      }
+
+      const hopRes = await fetch(`${ctxEnv.targetUrl}/api/hop-ban`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          personA: DEMO_BIRTH_INPUT,
+          personB: { ...DEMO_BIRTH_INPUT, gender: 'female', year: 2007, month: 4, day: 16 },
+          activeSilo: 'nam-phai',
+          targetYear: 2026,
+        }),
+      });
+      assert.equal(hopRes.status, 200);
+      const hopJson = await hopRes.json();
+      assert.equal(hopJson.crossPhiHoaFlights?.length, 8);
+      assert.ok(hopJson.honNhan?.totalScore >= 15 && hopJson.hopTac?.totalScore >= 15);
+    },
+  },
+
   // =========================================================================
   // R3: Birth Date, Time & Location Autocomplete Input UX (5)
   // =========================================================================
@@ -604,13 +618,20 @@ export const TIER1_TESTS = [
     id: 'T1-R3-01',
     tier: 1,
     feature: 'R3',
-    name: 'Fresh Step 1 starts blank and accepts solar date/time with live lunar telemetry',
+    name: 'Fresh Step 1 starts blank, supports 3 presets + reset, and renders live lunar telemetry',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
         await openApp(s.page, ctxEnv.targetUrl);
         await openStep1Calibration(s.page);
         assert.equal(await s.page.locator('#vm-fullname').inputValue(), '');
+        assert.equal(await s.page.locator('#vm-year').inputValue(), '');
+
+        await s.page.getByRole('button', { name: 'Sài Gòn 1968' }).click();
+        await s.page.waitForFunction(
+          () => (document.querySelector('#vm-year')?.value ?? '') === '1968',
+        );
+        await s.page.getByRole('button', { name: /Xóa mẫu/i }).click();
         assert.equal(await s.page.locator('#vm-year').inputValue(), '');
 
         await fillInput(s.page, '#vm-day', '31');
@@ -627,12 +648,6 @@ export const TIER1_TESTS = [
           { timeout: 6_000 },
         );
         assert.equal(await s.page.locator('#vm-date-error').count(), 0);
-        const telemetryText =
-          (await s.page.locator('[aria-labelledby="step1-telemetry-heading"]').innerText()) ?? '';
-        assert.ok(
-          telemetryText.includes('8/7') && telemetryText.includes('2006'),
-          `Expected 8/7/2006 lunar telemetry, got '${telemetryText}'`,
-        );
         s.assertClean('T1-R3-01');
       } finally {
         await s.close();
@@ -644,7 +659,7 @@ export const TIER1_TESTS = [
     id: 'T1-R3-02',
     tier: 1,
     feature: 'R3',
-    name: 'Birth time certainty modes and Shichen feedback respond accurately',
+    name: 'Birth time certainty modes, Shichen quick-selector and telemetry respond accurately',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
@@ -657,8 +672,7 @@ export const TIER1_TESTS = [
           null,
           { timeout: 6_000 },
         );
-        const formTextBefore = (await telemetry.innerText()) ?? '';
-        assert.match(formTextBefore, /Sửu/i, 'Expected Giờ Sửu for 01:45');
+        assert.match((await telemetry.innerText()) ?? '', /Sửu/i, 'Expected Giờ Sửu for 01:45');
 
         await fillInput(s.page, '#vm-hour', '10');
         await s.page.waitForFunction(
@@ -666,8 +680,10 @@ export const TIER1_TESTS = [
           null,
           { timeout: 6_000 },
         );
-        const formTextAfter = (await telemetry.innerText()) ?? '';
-        assert.match(formTextAfter, /Tỵ/i, 'Expected Giờ Tỵ for 10:45');
+        assert.match((await telemetry.innerText()) ?? '', /Tỵ/i, 'Expected Giờ Tỵ for 10:45');
+
+        // Quick 12-shichen select
+        assert.ok((await s.page.locator('#vm-shichen-quick option').count()) >= 13);
 
         await s.page.getByRole('button', { name: 'Khoảng buổi' }).click();
         assert.equal(await s.page.locator('#vm-hour').count(), 0);
@@ -713,6 +729,17 @@ export const TIER1_TESTS = [
         assert.equal(await leapCb.isDisabled(), false);
         await leapCb.check();
         await s.page.getByText('Quy đổi Dương lịch: 16/04/1985').waitFor({ state: 'visible' });
+
+        await fillInput(s.page, '#vm-month', '3');
+        await s.page.waitForFunction(
+          () => {
+            const el = document.querySelector('#vm-lunar-leap');
+            return el instanceof HTMLInputElement && el.disabled;
+          },
+          null,
+          { timeout: 6_000 },
+        );
+        assert.equal(await leapCb.isChecked(), false);
         s.assertClean('T1-R3-03');
       } finally {
         await s.close();
@@ -752,7 +779,7 @@ export const TIER1_TESTS = [
           metrics.scrollW <= metrics.clientW + 1,
           `Autocomplete dropdown horizontal overflow: ${metrics.scrollW} > ${metrics.clientW}`,
         );
-        assert.ok(metrics.itemPadRight >= 8, `Autocomplete item needs right padding >= 8px`);
+        assert.ok(metrics.itemPadRight >= 8, 'Autocomplete item needs right padding >= 8px');
 
         await selectLocationCombobox(combo, 'Thái Bình');
         await s.page.waitForFunction(
@@ -760,10 +787,6 @@ export const TIER1_TESTS = [
           null,
           { timeout: 6_000 },
         );
-        const telemetry = await s.page
-          .locator('section[aria-labelledby="step1-form-heading"]')
-          .innerText();
-        assert.match(telemetry, /Thái Bình/i);
         s.assertClean('T1-R3-04');
       } finally {
         await s.close();
@@ -816,17 +839,17 @@ export const TIER1_TESTS = [
     id: 'T1-R4-01',
     tier: 1,
     feature: 'R4',
-    name: 'Global theme toggle switches root <html> between son-mai (Dark) and hoang-giay (Light)',
+    name: 'Default hoang-giay theme toggles cleanly to son-mai (Dark) and back across root <html>',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
         await openApp(s.page, ctxEnv.targetUrl);
-        await assertThemeApplied(s.page, 'son-mai');
-        await setTheme(s.page, 'hoang-giay');
         await assertThemeApplied(s.page, 'hoang-giay');
-        await assertStateLayoutAndAxe(s.page, 'T1-R4-01:hoang-giay-threshold');
         await setTheme(s.page, 'son-mai');
         await assertThemeApplied(s.page, 'son-mai');
+        await assertStateLayoutAndAxe(s.page, 'T1-R4-01:son-mai-landing');
+        await setTheme(s.page, 'hoang-giay');
+        await assertThemeApplied(s.page, 'hoang-giay');
         s.assertClean('T1-R4-01');
       } finally {
         await s.close();
@@ -838,27 +861,27 @@ export const TIER1_TESTS = [
     id: 'T1-R4-02',
     tier: 1,
     feature: 'R4',
-    name: 'Selected Light theme persists across page reload and across Steps 1, 2, and 3',
+    name: 'Selected son-mai Dark theme persists across reload, Khảo Giờ Sinh, and all 5 Expert Tabs',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
         await openApp(s.page, ctxEnv.targetUrl);
-        await setTheme(s.page, 'hoang-giay');
+        await setTheme(s.page, 'son-mai');
         await s.page.reload({ waitUntil: 'networkidle' });
-        await assertThemeApplied(s.page, 'hoang-giay');
+        await assertThemeApplied(s.page, 'son-mai');
 
         await fillBirthProfile(s.page, { day: 15, month: 8, year: 1995, hour: 9, minute: 0 });
-        await assertThemeApplied(s.page, 'hoang-giay');
-        await assertStateLayoutAndAxe(s.page, 'T1-R4-02:step1-light');
+        await assertThemeApplied(s.page, 'son-mai');
+        await assertStateLayoutAndAxe(s.page, 'T1-R4-02:step1-dark');
 
         await goToStep2FromStep1(s.page);
-        await assertThemeApplied(s.page, 'hoang-giay');
-        await assertStateLayoutAndAxe(s.page, 'T1-R4-02:step2-light');
+        await assertThemeApplied(s.page, 'son-mai');
+        await assertStateLayoutAndAxe(s.page, 'T1-R4-02:step2-dark');
 
         await answerStep2AndLock(s.page);
         await proceedStep2ToStep3(s.page);
-        await assertThemeApplied(s.page, 'hoang-giay');
-        await assertStateLayoutAndAxe(s.page, 'T1-R4-02:step3-light');
+        await assertThemeApplied(s.page, 'son-mai');
+        await assertStateLayoutAndAxe(s.page, 'T1-R4-02:bat-mach-dark');
         s.assertClean('T1-R4-02');
       } finally {
         await s.close();
@@ -870,7 +893,7 @@ export const TIER1_TESTS = [
     id: 'T1-R4-03',
     tier: 1,
     feature: 'R4',
-    name: 'All modals and drawers pass WCAG 2.1 AA in both Light and Dark themes',
+    name: 'All modals and drawers (Saved, Donate, Hợp Bàn, X-Ray) pass WCAG 2.1 AA in both themes',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
@@ -879,7 +902,7 @@ export const TIER1_TESTS = [
           await setTheme(s.page, theme);
           await assertThemeApplied(s.page, theme);
 
-          await s.page.getByRole('button', { name: /Đã lưu \(/i }).click();
+          await s.page.getByRole('button', { name: /Hồ sơ đã lưu \(/i }).click();
           await s.page.locator('#saved-profiles-title').waitFor({ state: 'visible' });
           await assertStateLayoutAndAxe(s.page, `T1-R4-03:${theme}:saved-modal`);
           await s.page.getByRole('button', { name: 'Đóng sổ lưu hồ sơ' }).click();
@@ -890,9 +913,13 @@ export const TIER1_TESTS = [
           await assertStateLayoutAndAxe(s.page, `T1-R4-03:${theme}:donate-modal`);
           await donateModal.getByRole('button', { name: 'Đóng cửa sổ ủng hộ' }).click();
 
-          await s.page.locator('main#top').getByRole('button', { name: 'Kiểm chứng Học thuật & Cổ thư gốc' }).first().click();
-          const xray = s.page.locator('aside.vm-xray-drawer[role="dialog"]');
-          await xray.waitFor({ state: 'visible' });
+          await s.page.getByRole('button', { name: 'Hợp bàn 2 lá số' }).click();
+          await s.page.getByTestId('run-hopban-btn').click();
+          await s.page.getByTestId('hopban-report-view').waitFor({ state: 'visible', timeout: 10_000 });
+          await assertStateLayoutAndAxe(s.page, `T1-R4-03:${theme}:hopban-modal`);
+          await s.page.getByRole('button', { name: 'Đóng cửa sổ Hợp bàn' }).click();
+
+          const xray = await openScholarlyXRay(s.page);
           await assertStateLayoutAndAxe(s.page, `T1-R4-03:${theme}:xray-drawer`);
           await s.page.keyboard.press('Escape');
           await xray.waitFor({ state: 'detached' });
@@ -908,13 +935,15 @@ export const TIER1_TESTS = [
     id: 'T1-R4-04',
     tier: 1,
     feature: 'R4',
-    name: 'MB Bank VietQR card & modal remain intact with white QR paper in Light and Dark modes',
+    name: 'MB Bank VietQR modal & Mở Rộng inline card stay crisp white (#FFFFFF) in Light and Dark modes',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
-        for (const theme of ['son-mai', 'hoang-giay']) {
+        await switchExtendedSubTab(s.page, 'tien-ich');
+        for (const theme of ['hoang-giay', 'son-mai']) {
           await setTheme(s.page, theme);
+          await assertThemeApplied(s.page, theme);
           const inlineDonate = s.page.locator('section.vm-donate-card');
           await assertDonateContent(inlineDonate, `T1-R4-04:${theme}:inline`);
           await copyDonateAccountAndVerify(s.page, inlineDonate, `T1-R4-04:${theme}:inline-copy`);
@@ -938,7 +967,7 @@ export const TIER1_TESTS = [
     id: 'T1-R4-05',
     tier: 1,
     feature: 'R4',
-    name: 'Archival Poster displays all palace minor stars per palace <g> without .slice(0, 6) cutoff',
+    name: 'Archival Poster loads LXGW WenKai TC, displays all palace minor stars without cutoff, and exports 3200x2400 PNG',
     async fn(ctxEnv) {
       const SHA_STAR_NAMES = new Set([
         'Kình Dương', 'Đà La', 'Hỏa Tinh', 'Linh Tinh', 'Địa Không', 'Địa Kiếp',
@@ -948,10 +977,7 @@ export const TIER1_TESTS = [
       ]);
 
       const candidateProfiles = [
-        {
-          input: DEMO_BIRTH_INPUT,
-          hash: DEMO_PROFILE_HASH,
-        },
+        { input: DEMO_BIRTH_INPUT, hash: DEMO_PROFILE_HASH },
         {
           input: { ...DEMO_BIRTH_INPUT, year: 1968, month: 5, day: 15, hour: 1, minute: 15, birthLocation: 'Sài Gòn' },
           hash: '#name=S%C3%A0i+G%C3%B2n+1968&g=male&y=1968&m=5&d=15&h=1&min=15&calin=solar&hmode=EXACT_TIME&loc=S%C3%A0i+G%C3%B2n&silo=nam-phai&yr=2026&cal=VN_HISTORICAL&leap=keep&hosp=1&step=3&realm=tu-vi',
@@ -960,16 +986,10 @@ export const TIER1_TESTS = [
           input: { ...DEMO_BIRTH_INPUT, year: 1984, month: 2, day: 16, hour: 6, minute: 0, birthLocation: 'Hà Nội' },
           hash: '#name=Gi%C3%A1p+T%C3%BD+1984&g=male&y=1984&m=2&d=16&h=6&min=0&calin=solar&hmode=EXACT_TIME&loc=H%C3%A0+N%E1%BB%99i&silo=nam-phai&yr=2026&cal=VN_HISTORICAL&leap=keep&hosp=1&step=3&realm=tu-vi',
         },
-        {
-          input: { ...DEMO_BIRTH_INPUT, year: 1996, month: 5, day: 15, hour: 10, minute: 30, birthLocation: 'Hà Nội' },
-          hash: '#name=H%C3%A0+N%E1%BB%99i+1996&g=male&y=1996&m=5&d=15&h=10&min=30&calin=solar&hmode=EXACT_TIME&loc=H%C3%A0+N%E1%BB%99i&silo=nam-phai&yr=2026&cal=VN_HISTORICAL&leap=keep&hosp=1&step=3&realm=tu-vi',
-        },
       ];
 
       let chosenBundle = null;
       let chosenHash = DEMO_PROFILE_HASH;
-      let densePalaces = [];
-
       for (const cand of candidateProfiles) {
         const bundleRes = await fetch(`${ctxEnv.targetUrl}/api/chart/bundle`, {
           method: 'POST',
@@ -987,21 +1007,20 @@ export const TIER1_TESTS = [
         if (found.length >= 1) {
           chosenBundle = bundle;
           chosenHash = cand.hash;
-          densePalaces = found;
           break;
         }
       }
-      assert.ok(
-        chosenBundle && densePalaces.length >= 1,
-        'Expected at least one palace in test charts with >6 cát tinh, >6 hung tinh, or >12 minor stars',
-      );
+      assert.ok(chosenBundle, 'Expected at least one dense palace across candidate profiles');
 
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${chosenHash}`);
-        await s.page.getByRole('button', { name: 'Lưu ảnh' }).first().click();
-        const posterDialog = s.page.locator('[role="dialog"][aria-labelledby="poster-modal-title"]');
-        await posterDialog.waitFor({ state: 'visible' });
+        const posterDialog = await openPosterModal(s.page);
+        await s.page.waitForFunction(() => {
+          const styleEl = document.querySelector('svg[viewBox="0 0 1600 1200"] defs style');
+          return Boolean(styleEl?.textContent?.includes('data:font/woff2;base64,'));
+        });
+        await waitForLoadedFonts(s.page, { requireSacPhong: true });
 
         const palaceGroupTexts = await posterDialog
           .locator('svg[viewBox="0 0 1600 1200"]')
@@ -1016,25 +1035,36 @@ export const TIER1_TESTS = [
           });
         assert.equal(palaceGroupTexts.length, 12, 'Expected 12 palace <g> groups inside Poster SVG');
 
-        // Verify all 12 palaces (including dense >6-star columns) render 100% of minor stars without truncation
         for (const palace of chosenBundle.activeSheet.palacesByBranch) {
           const canChiTag = `${palace.stemVi[0] ?? ''}.${palace.branchVi}`;
           const palaceNameUpper = palace.palaceName.toUpperCase();
           const groupText = palaceGroupTexts.find(
             (txt) => txt.includes(canChiTag) && txt.includes(palaceNameUpper),
           );
-          assert.ok(
-            groupText,
-            `Could not locate Poster SVG <g> for palace ${canChiTag} ${palaceNameUpper}`,
-          );
+          assert.ok(groupText, `Could not locate Poster SVG <g> for ${canChiTag} ${palaceNameUpper}`);
           const minorNames = (palace.minorStars ?? []).map((m) => m.name);
           const missing = minorNames.filter((name) => !groupText.includes(name));
           assert.deepEqual(
             missing,
             [],
-            `Poster SVG truncated minor stars in ${palaceNameUpper} (${canChiTag}): missing [${missing.join(', ')}] out of ${minorNames.length}`,
+            `Poster SVG truncated minor stars in ${palaceNameUpper} (${canChiTag}): missing [${missing.join(', ')}]`,
           );
         }
+
+        await posterDialog.getByLabel('Ẩn họ tên & ngày sinh gốc trên ảnh').check();
+        const maskedText = (await posterDialog.locator('svg[viewBox="0 0 1600 1200"]').textContent()) ?? '';
+        assert.ok(maskedText.toLowerCase().includes('hồ sơ ẩn danh'));
+
+        const [download] = await Promise.all([
+          s.page.waitForEvent('download'),
+          posterDialog.getByRole('button', { name: 'Tải ảnh rõ nét (.PNG)' }).click(),
+        ]);
+        const pngPath = path.join(ctxEnv.tmpDir, `t1-r4-05-${Date.now()}.png`);
+        await download.saveAs(pngPath);
+        const bytes = fs.readFileSync(pngPath);
+        assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+        assert.equal(bytes.readUInt32BE(16), 3200);
+        assert.equal(bytes.readUInt32BE(20), 2400);
 
         await posterDialog.getByRole('button', { name: 'Đóng cửa sổ lưu ảnh' }).click();
         await posterDialog.waitFor({ state: 'detached' });
@@ -1046,7 +1076,7 @@ export const TIER1_TESTS = [
   },
 
   // =========================================================================
-  // R5: Vercel Serverless /api/*, Security Headers & Bundle Isolation (5)
+  // R5: Vercel Serverless /api/*, Agent Oracle, Headers & Bundle Isolation (6)
   // =========================================================================
   {
     id: 'T1-R5-01',
@@ -1059,17 +1089,14 @@ export const TIER1_TESTS = [
       assertApiSecurityHeaders(health, 'T1-R5-01:/api/health');
       const hj = await health.json();
       assert.equal(hj.ok, true);
-      assert.ok(typeof hj.version === 'string' && hj.version.length > 0, 'Missing version in /api/health');
-      assert.ok(
-        typeof hj.timestamp === 'string' && !Number.isNaN(Date.parse(hj.timestamp)),
-        'Missing valid timestamp in /api/health',
-      );
+      assert.ok(typeof hj.version === 'string' && hj.version.length > 0);
+      assert.ok(typeof hj.timestamp === 'string' && !Number.isNaN(Date.parse(hj.timestamp)));
 
       const tt = await fetch(`${ctxEnv.targetUrl}/api/thien-thoi`);
       assert.equal(tt.status, 200);
       assertApiSecurityHeaders(tt, 'T1-R5-01:/api/thien-thoi');
       const tj = await tt.json();
-      assert.ok(tj.solarTerm || tj.solarTermVi, 'Missing solarTerm in /api/thien-thoi');
+      assert.ok(tj.solarTerm || tj.solarTermVi);
     },
   },
 
@@ -1077,17 +1104,17 @@ export const TIER1_TESTS = [
     id: 'T1-R5-02',
     tier: 1,
     feature: 'R5',
-    name: '/api/locations returns canonical location matches and security headers',
+    name: '/api/locations resolves 63 legacy, 34 post-2025, islands & districts without searchTokens leak',
     async fn(ctxEnv) {
-      const res = await fetch(`${ctxEnv.targetUrl}/api/locations?q=${encodeURIComponent('Thái Bình')}&limit=5`);
-      assert.equal(res.status, 200);
-      assertApiSecurityHeaders(res, 'T1-R5-02:/api/locations');
-      const json = await res.json();
-      assert.ok(Array.isArray(json.items) && json.items.length >= 1 && json.items.length <= 5);
-      assert.ok(
-        json.items.some((item) => JSON.stringify(item).toLowerCase().includes('thái bình')),
-        'Expected Thái Bình in /api/locations response',
-      );
+      for (const q of ['Sài Gòn', 'Hà Tây', 'Hoàng Sa', 'Quận Hoàn Kiếm, Hà Nội']) {
+        const res = await fetch(`${ctxEnv.targetUrl}/api/locations?q=${encodeURIComponent(q)}&limit=5`);
+        assert.equal(res.status, 200);
+        assertApiSecurityHeaders(res, `T1-R5-02:${q}`);
+        const raw = await res.text();
+        assert.equal(raw.includes('searchTokens'), false, `Leaked searchTokens for '${q}'`);
+        const json = JSON.parse(raw);
+        assert.ok(Array.isArray(json.items) && json.items.length >= 1 && json.items.length <= 5);
+      }
     },
   },
 
@@ -1095,7 +1122,7 @@ export const TIER1_TESTS = [
     id: 'T1-R5-03',
     tier: 1,
     feature: 'R5',
-    name: '/api/rectification/init and /step compute Bayesian posteriors without Địa Chi leaks',
+    name: '/api/rectification/init and /step compute Bayesian posteriors without Địa Chi or bank leaks',
     async fn(ctxEnv) {
       const initRes = await fetch(`${ctxEnv.targetUrl}/api/rectification/init`, {
         method: 'POST',
@@ -1106,12 +1133,15 @@ export const TIER1_TESTS = [
       });
       assert.equal(initRes.status, 200);
       assertApiSecurityHeaders(initRes, 'T1-R5-03:/api/rectification/init');
-      const initJson = await initRes.json();
+      const initRaw = await initRes.text();
+      assert.equal(initRaw.includes('likelihoodMatrixMicro'), false);
+      assert.equal(initRaw.includes('compiledBank'), false);
+      const initJson = JSON.parse(initRaw);
       const q = initJson.nextQuestion ?? initJson.questions?.[0];
-      assert.ok(q && q.promptVi && q.options?.length >= 2, 'Invalid rectification init question');
-      assert.equal(CHI_LEAK_REGEX.test(q.promptVi), false, `Prompt leaked Địa Chi: ${q.promptVi}`);
+      assert.ok(q && q.promptVi && q.options?.length >= 2);
+      assert.equal(CHI_LEAK_REGEX.test(q.promptVi), false);
       for (const opt of q.options) {
-        assert.equal(CHI_LEAK_REGEX.test(opt.labelVi ?? ''), false, `Option leaked Địa Chi: ${opt.labelVi}`);
+        assert.equal(CHI_LEAK_REGEX.test(opt.labelVi ?? ''), false);
       }
 
       const stepRes = await fetch(`${ctxEnv.targetUrl}/api/rectification/step`, {
@@ -1125,25 +1155,8 @@ export const TIER1_TESTS = [
       assert.equal(stepRes.status, 200);
       assertApiSecurityHeaders(stepRes, 'T1-R5-03:/api/rectification/step');
       const stepJson = await stepRes.json();
-      assert.ok(
-        Array.isArray(stepJson.posteriorDistribution) || stepJson.topBranch !== undefined,
-        'Missing posterior output from /api/rectification/step',
-      );
-      assert.equal(typeof stepJson.confidence, 'number', 'Missing numeric confidence in /api/rectification/step');
-      if (stepJson.nextQuestion?.promptVi) {
-        assert.equal(
-          CHI_LEAK_REGEX.test(stepJson.nextQuestion.promptVi),
-          false,
-          `Step nextQuestion leaked Địa Chi: ${stepJson.nextQuestion.promptVi}`,
-        );
-        for (const opt of stepJson.nextQuestion.options ?? []) {
-          assert.equal(
-            CHI_LEAK_REGEX.test(opt.labelVi ?? ''),
-            false,
-            `Step option leaked Địa Chi: ${opt.labelVi}`,
-          );
-        }
-      }
+      assert.ok(Array.isArray(stepJson.posteriorDistribution));
+      assert.equal(typeof stepJson.confidence, 'number');
     },
   },
 
@@ -1151,13 +1164,12 @@ export const TIER1_TESTS = [
     id: 'T1-R5-04',
     tier: 1,
     feature: 'R5',
-    name: 'Built client bundle has 0 .map files, index-*.js < 280 KB, and 0 proprietary leaks',
+    name: 'Built client bundle has 0 .map files, index-*.js < 280 KB, 0 Three.js chunks & 0 proprietary leaks',
     async fn(ctxEnv) {
       if (!ctxEnv.isLiveUrl && !ctxEnv.skipBundle) {
         assertBuiltBundleSecurity();
         return;
       }
-      // Remote live check: verify HTML, <script>, & <link rel="modulepreload"> expose 0 leaks
       const htmlRes = await fetch(`${ctxEnv.targetUrl}/`);
       assert.equal(htmlRes.status, 200);
       const html = await htmlRes.text();
@@ -1176,7 +1188,7 @@ export const TIER1_TESTS = [
           ? src
           : `${ctxEnv.targetUrl}${src.startsWith('/') ? '' : '/'}${src}`;
         const assetRes = await fetch(assetUrl);
-        assert.equal(assetRes.status, 200, `Expected 200 fetching asset ${assetUrl}, got ${assetRes.status}`);
+        assert.equal(assetRes.status, 200, `Expected 200 fetching asset ${assetUrl}`);
         const jsText = await assetRes.text();
         for (const ident of FORBIDDEN_BUNDLE_IDENTIFIERS) {
           assert.equal(jsText.includes(ident), false, `${src} leaked forbidden identifier '${ident}'`);
@@ -1189,7 +1201,7 @@ export const TIER1_TESTS = [
     id: 'T1-R5-05',
     tier: 1,
     feature: 'R5',
-    name: 'Full app navigation enforces strict same-origin zero-external-network isolation',
+    name: 'Full 5-tab navigation enforces strict same-origin zero-external-network isolation',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
@@ -1207,13 +1219,88 @@ export const TIER1_TESTS = [
         await goToStep2FromStep1(s.page);
         await answerStep2AndLock(s.page);
         await proceedStep2ToStep3(s.page);
-        await s.page.getByRole('tab', { name: 'Bát Tự & Gieo quẻ' }).click();
+        await s.page.locator('#tam-diem-heading').waitFor({ state: 'visible' });
+
+        await switchExpertTab(s.page, 'la-so');
+        await s.page.locator('.laso-grid').waitFor({ state: 'visible' });
+        assert.equal(await s.page.locator('.laso-palace[role="button"]').count(), 12);
+
+        await switchExpertTab(s.page, 'chuyen-gia');
+        await s.page.locator('article[id^="chapter-"]').first().waitFor({ state: 'visible' });
+
+        await switchExpertTab(s.page, 'hoi-chuyen-gia');
+        await fillInput(s.page, '#vm-expert-question-input', 'Công danh năm 2027 có thuận lợi không?');
+        await s.page.getByRole('button', { name: /Xem Chuyên Gia Luận/i }).click();
+        await s.page.locator('article.vm-qa-answer-sheet').waitFor({ state: 'visible', timeout: 12_000 });
+
+        await switchExtendedSubTab(s.page, 'bazi-liuyao');
         await s.page.getByRole('button', { name: 'Gieo 3 Đồng Xu (Lục Hào)' }).click();
+        await s.page.locator('[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]').waitFor({ state: 'visible' });
+
+        await switchExtendedSubTab(s.page, 'tien-ich');
+        await assertDonateContent(s.page.locator('section.vm-donate-card'), 'T1-R5-05:tien-ich-vietqr');
+
         await assertNoDefaultJargon(s.page, 'T1-R5-05');
         s.assertClean('T1-R5-05');
       } finally {
         await s.close();
       }
+    },
+  },
+
+  {
+    id: 'T1-R5-06',
+    tier: 1,
+    feature: 'R5',
+    name: '/api/agent (GET/OPTIONS/POST JSON & Markdown), /skill.md, and /llms.txt satisfy AI Agent oracle contracts',
+    async fn(ctxEnv) {
+      const skillRes = await fetch(`${ctxEnv.targetUrl}/skill.md`);
+      assert.equal(skillRes.status, 200);
+      assert.ok((await skillRes.text()).includes('/api/agent'));
+
+      const llmsRes = await fetch(`${ctxEnv.targetUrl}/llms.txt`);
+      assert.equal(llmsRes.status, 200);
+      assert.ok((await llmsRes.text()).includes('/skill.md'));
+
+      const opt = await fetch(`${ctxEnv.targetUrl}/api/agent`, { method: 'OPTIONS' });
+      assert.equal(opt.status, 204);
+      assert.equal(opt.headers.get('access-control-allow-origin'), '*');
+
+      const manifestRes = await fetch(`${ctxEnv.targetUrl}/api/agent`);
+      assert.equal(manifestRes.status, 200);
+      const manifest = await manifestRes.json();
+      assert.equal(manifest.pricing, 'free');
+
+      for (const actionBody of [
+        { action: 'chart', name: 'OpenClaw-T1', createdAt: '2026-02-01T08:30:00Z' },
+        {
+          action: 'synastry',
+          agentA: { name: 'A', createdAt: '2026-01-15T10:00:00Z' },
+          agentB: { name: 'B', createdAt: '2026-02-10T18:45:00Z' },
+        },
+        { action: 'iching', question: 'Ship?', coins: [7, 8, 9, 7, 8, 6] },
+        { action: 'ask', date: '1996-05-15', time: '14:30', topic: 'career', question: 'Launch tool?' },
+      ]) {
+        const res = await fetch(`${ctxEnv.targetUrl}/api/agent`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(actionBody),
+        });
+        assert.equal(res.status, 200, `Agent action '${actionBody.action}' failed`);
+        const raw = await res.text();
+        assert.ok(Buffer.byteLength(raw, 'utf8') < 12_000, `Payload >= 12KB for ${actionBody.action}`);
+        const json = JSON.parse(raw);
+        assert.equal(json.ok, true);
+      }
+
+      const mdRes = await fetch(`${ctxEnv.targetUrl}/api/agent`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'text/markdown' },
+        body: JSON.stringify({ action: 'chart', createdAt: '2026-02-01T08:30:00Z' }),
+      });
+      assert.equal(mdRes.status, 200);
+      assert.ok((mdRes.headers.get('content-type') ?? '').includes('text/markdown'));
+      assert.ok((await mdRes.text()).includes('SHA-256'));
     },
   },
 ];

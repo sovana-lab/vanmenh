@@ -519,15 +519,14 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
     expect(arrBody.status).toBe(400);
 
     // Prototype pollution keys must never pollute Object.prototype or crash handler
+    const demoRaw = JSON.stringify(DEMO_BIRTH_INPUT);
+    const rawProtoPayload = `{"__proto__":{"polluted":true},"constructor":{"prototype":{"polluted":true}},${demoRaw.slice(1)}`;
+    expect(rawProtoPayload.includes('"__proto__"')).toBe(true);
     const protoRes = await chartBundleRoute.fetch(
       new Request('http://localhost/api/chart/bundle', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          ...DEMO_BIRTH_INPUT,
-          __proto__: { polluted: true },
-          constructor: { prototype: { polluted: true } },
-        }),
+        body: rawProtoPayload,
       }),
     );
     expect(protoRes.status).toBe(200);

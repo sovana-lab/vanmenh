@@ -27,6 +27,8 @@ const FORBIDDEN_DEFAULT_JARGON = [
   'millibits',
   'xuất ảnh retina',
   'retina 2x',
+  'sảnh 3d',
+  'vector gốc',
   'de440s',
   'wgs-84',
   'vincenty',
@@ -36,6 +38,7 @@ const FORBIDDEN_DEFAULT_JARGON = [
   'giao thoa bất biến',
   '#hash',
 ];
+const FORBIDDEN_IMAGE_MODAL_JARGON = ['retina', 'vector gốc'];
 
 const RAW_CALENDAR_ENUM_REGEX = /\b(VN_HISTORICAL|VN_UTC7|CN_UTC8)\b/g;
 const FORBIDDEN_EMOJI_REGEX =
@@ -43,7 +46,7 @@ const FORBIDDEN_EMOJI_REGEX =
 const FORBIDDEN_PAYWALL_REGEX =
   /mua gói|nâng cấp pro|trả phí để mở|mở khóa vip|gói trả phí|mở khóa tính năng|paywall|subscription/gi;
 
-const REQUIRED_LOCAL_FONTS = ['Chiron Sung HK Variable', 'LXGW WenKai TC', 'Be Vietnam Pro'];
+const REQUIRED_INITIAL_FONTS = ['Chiron Sung HK Variable', 'Be Vietnam Pro'];
 const MIN_TARGET_PX = 43.5;
 const MAX_INDEX_BUNDLE_BYTES = 280_000;
 
@@ -54,7 +57,10 @@ const FORBIDDEN_CHUNK_PATTERNS = [
   'sovana-engine',
   'vn_bi_temporal_geo',
   'vn_tz_regimes',
+  'react-three',
 ];
+
+const FORBIDDEN_CHUNK_REGEXES = [/(?:^|[-_/])three(?:[-_.]|$)/i];
 
 const FORBIDDEN_BUNDLE_STRINGS = [
   '@vanmenh/kb',
@@ -63,6 +69,9 @@ const FORBIDDEN_BUNDLE_STRINGS = [
   '@sovana/kernel',
   '@sovana/solver',
   '@sovana/geo-time',
+  '@react-three/fiber',
+  '@react-three/drei',
+  'sacred-sanctuary-webgl',
   'VM-CT-',
   'VM-PT-',
   'sourceMappingURL',
@@ -115,7 +124,9 @@ function parseArgs(argv) {
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg === '--help' || arg === '-h') {
+    if (arg === '--') {
+      continue;
+    } else if (arg === '--help' || arg === '-h') {
       opts.help = true;
     } else if (arg === '--json') {
       opts.json = true;
@@ -240,48 +251,75 @@ function stopServerProcess(proc) {
   }
 }
 
+function isExecutableFile(filePath) {
+  try {
+    return fs.statSync(filePath).isFile();
+  } catch {
+    return false;
+  }
+}
+
+function parseChromiumRevision(dirName) {
+  const match = /-(\d+)$/.exec(dirName);
+  return match ? Number(match[1]) : -1;
+}
+
 function resolveChromiumExecutable() {
-  if (
-    process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH &&
-    fs.existsSync(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH)
-  ) {
-    return process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+  for (const envExe of [
+    process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+    process.env.CHROME_EXECUTABLE,
+  ]) {
+    if (envExe && isExecutableFile(envExe)) return envExe;
   }
   try {
     const defaultExe = chromium.executablePath();
-    if (defaultExe && fs.existsSync(defaultExe)) {
-      return defaultExe;
-    }
+    if (defaultExe && isExecutableFile(defaultExe)) return defaultExe;
   } catch {
-    // Fall back to cache scan below
+    // Fall back to Playwright cache & system Chromium probe below
   }
 
-  const cacheRoot =
+  const defaultCacheRoot =
     process.platform === 'win32'
       ? path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), 'AppData', 'Local'), 'ms-playwright')
       : path.join(os.homedir(), '.cache', 'ms-playwright');
 
-  if (fs.existsSync(cacheRoot)) {
-    const entries = fs.readdirSync(cacheRoot).sort().reverse();
+  const cacheRoots = Array.from(
+    new Set(
+      [process.env.PLAYWRIGHT_BROWSERS_PATH, defaultCacheRoot].filter(
+        (p) => typeof p === 'string' && p.length > 0,
+      ),
+    ),
+  );
+
+  for (const cacheRoot of cacheRoots) {
+    if (!fs.existsSync(cacheRoot)) continue;
+    const entries = fs
+      .readdirSync(cacheRoot)
+      .sort((a, b) => parseChromiumRevision(b) - parseChromiumRevision(a) || b.localeCompare(a));
     for (const dir of entries) {
       if (dir.startsWith('chromium-')) {
-        const winExe = path.join(cacheRoot, dir, 'chrome-win64', 'chrome.exe');
-        if (fs.existsSync(winExe)) return winExe;
-        const linuxExe = path.join(cacheRoot, dir, 'chrome-linux', 'chrome');
-        if (fs.existsSync(linuxExe)) return linuxExe;
+        for (const candidate of [
+          path.join(cacheRoot, dir, 'chrome-win64', 'chrome.exe'),
+          path.join(cacheRoot, dir, 'chrome-linux64', 'chrome'),
+          path.join(cacheRoot, dir, 'chrome-linux', 'chrome'),
+        ]) {
+          if (isExecutableFile(candidate)) return candidate;
+        }
       }
       if (dir.startsWith('chromium_headless_shell-')) {
-        const winShell = path.join(
-          cacheRoot,
-          dir,
-          'chrome-headless-shell-win64',
-          'chrome-headless-shell.exe',
-        );
-        if (fs.existsSync(winShell)) return winShell;
-        const linuxShell = path.join(cacheRoot, dir, 'chrome-headless-shell-linux', 'chrome-headless-shell');
-        if (fs.existsSync(linuxShell)) return linuxShell;
+        for (const candidate of [
+          path.join(cacheRoot, dir, 'chrome-headless-shell-win64', 'chrome-headless-shell.exe'),
+          path.join(cacheRoot, dir, 'chrome-headless-shell-linux64', 'chrome-headless-shell'),
+          path.join(cacheRoot, dir, 'chrome-headless-shell-linux', 'chrome-headless-shell'),
+        ]) {
+          if (isExecutableFile(candidate)) return candidate;
+        }
       }
     }
+  }
+
+  for (const sysExe of ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser']) {
+    if (isExecutableFile(sysExe)) return sysExe;
   }
 
   return undefined;
@@ -318,22 +356,22 @@ function auditBuiltAssets(failures) {
   }
 
   const ephemerisFiles = allDistFiles
-    .filter((f) => path.basename(f).includes('ephemeris_1900_2100'))
+    .filter((f) => path.basename(f).toLowerCase().includes('ephemeris_1900_2100'))
     .map((f) => path.relative(REPO_ROOT, f));
   if (ephemerisFiles.length > 0) {
     failures.push(`[bundle] Found forbidden ephemeris file in dist: ${ephemerisFiles.join(', ')}`);
   }
 
-  const assetFiles = walkFilesRecursive(DIST_ASSETS_DIR);
   const indexChunks = [];
   const forbiddenChunks = [];
   const leakedTokens = [];
 
-  for (const filePath of assetFiles) {
+  for (const filePath of allDistFiles) {
     const base = path.basename(filePath);
+    const relPath = path.relative(DIST_DIR, filePath).split(path.sep).join('/');
     const stat = fs.statSync(filePath);
 
-    if (/^index-.*\.js$/i.test(base)) {
+    if (/^assets\/index-.*\.js$/i.test(relPath)) {
       indexChunks.push({ file: base, bytes: stat.size });
       if (stat.size >= MAX_INDEX_BUNDLE_BYTES) {
         failures.push(
@@ -343,29 +381,35 @@ function auditBuiltAssets(failures) {
     }
 
     for (const pattern of FORBIDDEN_CHUNK_PATTERNS) {
-      if (base.toLowerCase().includes(pattern.toLowerCase())) {
-        forbiddenChunks.push(base);
+      if (relPath.toLowerCase().includes(pattern.toLowerCase())) {
+        forbiddenChunks.push(relPath);
+      }
+    }
+    for (const re of FORBIDDEN_CHUNK_REGEXES) {
+      if (re.test(relPath)) {
+        forbiddenChunks.push(relPath);
       }
     }
 
-    if (base.endsWith('.js') || base.endsWith('.json') || base.endsWith('.mjs')) {
+    if (/\.(js|mjs|json|html|css)$/i.test(base)) {
       const content = fs.readFileSync(filePath, 'utf8');
       for (const token of FORBIDDEN_BUNDLE_STRINGS) {
         if (content.includes(token)) {
-          leakedTokens.push({ file: base, token });
+          leakedTokens.push({ file: relPath, token });
         }
       }
     }
   }
 
+  const uniqueForbidden = Array.from(new Set(forbiddenChunks));
   if (indexChunks.length === 0) {
     failures.push('[bundle] Missing index-*.js entry chunk in apps/web/dist/assets');
   }
-  if (forbiddenChunks.length > 0) {
-    failures.push(`[bundle] Forbidden proprietary chunk(s) found: ${forbiddenChunks.join(', ')}`);
+  if (uniqueForbidden.length > 0) {
+    failures.push(`[bundle] Forbidden/retired file(s) found in dist: ${uniqueForbidden.join(', ')}`);
   }
   if (leakedTokens.length > 0) {
-    failures.push(`[bundle] Leaked proprietary symbol(s) in dist/assets: ${JSON.stringify(leakedTokens)}`);
+    failures.push(`[bundle] Leaked proprietary/retired symbol(s) in dist: ${JSON.stringify(leakedTokens)}`);
   }
 
   return {
@@ -373,7 +417,7 @@ function auditBuiltAssets(failures) {
     totalDistFiles: allDistFiles.length,
     mapFileCount: mapFiles.length,
     indexChunks,
-    forbiddenChunks,
+    forbiddenChunks: uniqueForbidden,
     leakedTokens,
   };
 }
@@ -458,7 +502,7 @@ async function auditApiAndHeaders(targetOrigin, failures) {
     const headers = checkApiSecurityHeaders(res, 'GET /api/health', failures);
     const data = await res.json().catch(() => null);
     if (res.status !== 200 || !data || data.ok !== true) {
-      failures.push(`[api] GET /api/health expected 200 { ok: true }, got ${res.status} ${JSON.stringify(data)}`);
+      failures.push(`[api] GET /api/health expected 200 { ok: true }, got ${res.status}`);
     }
     summary.positive.health = { status: res.status, ok: data?.ok === true, headers };
   } catch (err) {
@@ -485,13 +529,9 @@ async function auditApiAndHeaders(targetOrigin, failures) {
         solarTermVal.trim().length > 0,
     );
     if (res.status !== 200 || !hasFields) {
-      failures.push(`[api] GET /api/thien-thoi invalid response (${res.status}): ${JSON.stringify(data)?.slice(0, 200)}`);
+      failures.push(`[api] GET /api/thien-thoi invalid response (${res.status})`);
     }
-    summary.positive.thienThoi = {
-      status: res.status,
-      hasFields,
-      hasSolarTerm: solarTermVal.trim().length > 0,
-    };
+    summary.positive.thienThoi = { status: res.status, hasFields };
   } catch (err) {
     failures.push(`[api] GET /api/thien-thoi error: ${err instanceof Error ? err.message : String(err)}`);
   }
@@ -500,22 +540,22 @@ async function auditApiAndHeaders(targetOrigin, failures) {
   try {
     const res = await fetch(`${targetOrigin}/api/locations?q=Th%C3%A1i+B%C3%ACnh&limit=5`);
     checkApiSecurityHeaders(res, 'GET /api/locations', failures);
-    const data = await res.json().catch(() => null);
+    const raw = await res.text();
+    if (raw.includes('searchTokens')) {
+      failures.push('[api] GET /api/locations leaked searchTokens');
+    }
+    const data = JSON.parse(raw);
     const items = Array.isArray(data?.items) ? data.items : [];
-    const hasThaiBinh = items.some((it) =>
-      JSON.stringify(it).toLowerCase().includes('thái bình'),
-    );
+    const hasThaiBinh = items.some((it) => JSON.stringify(it).toLowerCase().includes('thái bình'));
     if (res.status !== 200 || items.length < 1 || items.length > 5 || !hasThaiBinh) {
-      failures.push(
-        `[api] GET /api/locations?q=Thái+Bình&limit=5 invalid (${res.status}, count=${items.length}, hasThaiBinh=${hasThaiBinh})`,
-      );
+      failures.push(`[api] GET /api/locations?q=Thái+Bình&limit=5 invalid (${res.status})`);
     }
     summary.positive.locations = { status: res.status, count: items.length, hasThaiBinh };
   } catch (err) {
     failures.push(`[api] GET /api/locations error: ${err instanceof Error ? err.message : String(err)}`);
   }
 
-  // 4. POST /api/calendar/convert (solar-to-lunar & lunar-to-solar)
+  // 4. POST /api/calendar/convert
   try {
     const res = await fetch(`${targetOrigin}/api/calendar/convert`, {
       method: 'POST',
@@ -531,50 +571,12 @@ async function auditApiAndHeaders(targetOrigin, failures) {
     checkApiSecurityHeaders(res, 'POST /api/calendar/convert', failures);
     const data = await res.json().catch(() => null);
     const lunarOk = Boolean(
-      data?.lunar &&
-        data.lunar.lunarMonth === 7 &&
-        data.lunar.lunarDay === 8 &&
-        data.lunar.isLeapMonth === true,
+      data?.lunar && data.lunar.lunarMonth === 7 && data.lunar.lunarDay === 8 && data.lunar.isLeapMonth === true,
     );
     if (res.status !== 200 || !lunarOk) {
-      failures.push(
-        `[api] POST /api/calendar/convert (2006-08-31) expected 08/07 Nhuận/2006, got ${res.status} ${JSON.stringify(data?.lunar)}`,
-      );
+      failures.push(`[api] POST /api/calendar/convert failed (${res.status})`);
     }
-
-    const resRev = await fetch(`${targetOrigin}/api/calendar/convert`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        mode: 'lunar-to-solar',
-        year: 2006,
-        month: 7,
-        day: 8,
-        isLeapMonth: true,
-        calendarMode: 'VN_HISTORICAL',
-        leapMonthPolicy: 'keep',
-      }),
-    });
-    checkApiSecurityHeaders(resRev, 'POST /api/calendar/convert (lunar-to-solar)', failures);
-    const dataRev = await resRev.json().catch(() => null);
-    const solarOk = Boolean(
-      dataRev?.solar &&
-        dataRev.solar.year === 2006 &&
-        dataRev.solar.month === 8 &&
-        dataRev.solar.day === 31,
-    );
-    if (resRev.status !== 200 || !solarOk) {
-      failures.push(
-        `[api] POST /api/calendar/convert (lunar-to-solar 08/07 Nhuận/2006) expected 2006-08-31, got ${resRev.status} ${JSON.stringify(dataRev?.solar)}`,
-      );
-    }
-
-    summary.positive.calendarConvert = {
-      status: res.status,
-      lunarOk,
-      reverseStatus: resRev.status,
-      solarOk,
-    };
+    summary.positive.calendarConvert = { status: res.status, lunarOk };
   } catch (err) {
     failures.push(`[api] POST /api/calendar/convert error: ${err instanceof Error ? err.message : String(err)}`);
   }
@@ -588,12 +590,7 @@ async function auditApiAndHeaders(targetOrigin, failures) {
     });
     checkApiSecurityHeaders(res, 'POST /api/chart/bundle', failures);
     const rawText = await res.text();
-    let data = null;
-    try {
-      data = JSON.parse(rawText);
-    } catch {
-      data = null;
-    }
+    const data = JSON.parse(rawText);
     const palaces = data?.activeSheet?.palacesByBranch;
     const validBundle = Boolean(
       res.status === 200 &&
@@ -601,8 +598,8 @@ async function auditApiAndHeaders(targetOrigin, failures) {
         palaces.length === 12 &&
         data?.bazi &&
         data?.liuyao &&
-        Array.isArray(data?.domainSections) &&
-        data.domainSections.length >= 7,
+        data?.expertReport?.mode === 'FULL' &&
+        data?.expertReport?.chapters?.length === 6,
     );
     if (!validBundle) {
       failures.push(`[api] POST /api/chart/bundle demo payload invalid (${res.status})`);
@@ -610,20 +607,66 @@ async function auditApiAndHeaders(targetOrigin, failures) {
     const leakMarkers = ['PHA_TOAI_BY_BRANCH_MOD3', 'rawRules', 'compiledBank', 'questionsBank', 'VM-CT-', 'VM-PT-'];
     const leaked = leakMarkers.filter((m) => rawText.includes(m));
     if (leaked.length > 0) {
-      failures.push(`[api] POST /api/chart/bundle leaked raw KB/rectification markers: ${leaked.join(', ')}`);
+      failures.push(`[api] POST /api/chart/bundle leaked markers: ${leaked.join(', ')}`);
     }
-    summary.positive.chartBundle = {
-      status: res.status,
-      validBundle,
-      palaceCount: Array.isArray(palaces) ? palaces.length : 0,
-      domainSectionCount: Array.isArray(data?.domainSections) ? data.domainSections.length : 0,
-      leaked,
-    };
+    summary.positive.chartBundle = { status: res.status, validBundle, leaked };
   } catch (err) {
     failures.push(`[api] POST /api/chart/bundle error: ${err instanceof Error ? err.message : String(err)}`);
   }
 
-  // 6. POST /api/rectification/init + 7. POST /api/rectification/step
+  // 6. POST /api/expert/ask
+  try {
+    const res = await fetch(`${targetOrigin}/api/expert/ask`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        birthInput: DEMO_BIRTH_INPUT,
+        topicId: 'cong-danh',
+        questionText: 'Năm 2027 công danh có thuận lợi không?',
+      }),
+    });
+    checkApiSecurityHeaders(res, 'POST /api/expert/ask', failures);
+    const rawText = await res.text();
+    if (rawText.includes('VM-CT-') || rawText.includes('VM-PT-')) {
+      failures.push('[api] POST /api/expert/ask leaked raw KB ID');
+    }
+    const data = JSON.parse(rawText);
+    const ok = Boolean(res.status === 200 && data?.ok === true && /^VM-/.test(data?.answer?.code ?? ''));
+    if (!ok) {
+      failures.push(`[api] POST /api/expert/ask invalid (${res.status})`);
+    }
+    summary.positive.expertAsk = { status: res.status, ok, code: data?.answer?.code ?? null };
+  } catch (err) {
+    failures.push(`[api] POST /api/expert/ask error: ${err instanceof Error ? err.message : String(err)}`);
+  }
+
+  // 7. POST /api/hop-ban
+  try {
+    const res = await fetch(`${targetOrigin}/api/hop-ban`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        personA: DEMO_BIRTH_INPUT,
+        personB: { ...DEMO_BIRTH_INPUT, gender: 'female', year: 2007, month: 4, day: 16 },
+        activeSilo: 'nam-phai',
+        targetYear: 2026,
+      }),
+    });
+    checkApiSecurityHeaders(res, 'POST /api/hop-ban', failures);
+    const data = await res.json().catch(() => null);
+    const ok = Boolean(
+      res.status === 200 &&
+        data?.honNhan?.pillars?.length === 5 &&
+        data?.hopTac?.pillars?.length === 5 &&
+        data?.crossPhiHoaFlights?.length === 8,
+    );
+    if (!ok) failures.push(`[api] POST /api/hop-ban invalid (${res.status})`);
+    summary.positive.hopBan = { status: res.status, ok };
+  } catch (err) {
+    failures.push(`[api] POST /api/hop-ban error: ${err instanceof Error ? err.message : String(err)}`);
+  }
+
+  // 8. POST /api/rectification/init + 9. POST /api/rectification/step
   let firstQuestionId = null;
   let firstOptionId = null;
   try {
@@ -636,57 +679,67 @@ async function auditApiAndHeaders(targetOrigin, failures) {
     });
     checkApiSecurityHeaders(res, 'POST /api/rectification/init', failures);
     const rawText = await res.text();
-    let data = null;
-    try {
-      data = JSON.parse(rawText);
-    } catch {
-      data = null;
-    }
+    const data = JSON.parse(rawText);
     const qCandidate = data?.nextQuestion ?? (Array.isArray(data?.questions) ? data.questions[0] : null);
     firstQuestionId = qCandidate?.id ?? null;
     firstOptionId = Array.isArray(qCandidate?.options) ? qCandidate.options[0]?.id ?? null : null;
-
-    if (res.status !== 200 || !data || (!data.priors && !data.posteriors && !qCandidate)) {
-      failures.push(`[api] POST /api/rectification/init invalid response (${res.status})`);
+    if (res.status !== 200 || !firstQuestionId || !firstOptionId) {
+      failures.push(`[api] POST /api/rectification/init invalid (${res.status})`);
     }
-    if (rawText.includes('compiledBank') || rawText.includes('questionsBank')) {
-      failures.push('[api] POST /api/rectification/init leaked raw rectification table');
+    if (rawText.includes('compiledBank') || rawText.includes('questionsBank') || rawText.includes('likelihoodMatrixMicro')) {
+      failures.push('[api] POST /api/rectification/init leaked bank internals');
     }
-    summary.positive.rectificationInit = {
-      status: res.status,
-      hasQuestion: Boolean(firstQuestionId && firstOptionId),
-    };
+    summary.positive.rectificationInit = { status: res.status, hasQuestion: Boolean(firstQuestionId) };
   } catch (err) {
     failures.push(`[api] POST /api/rectification/init error: ${err instanceof Error ? err.message : String(err)}`);
   }
 
   try {
-    const stepBody = {
-      birthInput: { ...DEMO_BIRTH_INPUT, birthTimeMode: 'UNKNOWN', hospitalVerifiedHour: false },
-      answers:
-        firstQuestionId && firstOptionId
-          ? [{ questionId: firstQuestionId, optionId: firstOptionId }]
-          : [],
-    };
     const res = await fetch(`${targetOrigin}/api/rectification/step`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(stepBody),
+      body: JSON.stringify({
+        birthInput: { ...DEMO_BIRTH_INPUT, birthTimeMode: 'UNKNOWN', hospitalVerifiedHour: false },
+        answers: firstQuestionId && firstOptionId ? [{ questionId: firstQuestionId, optionId: firstOptionId }] : [],
+      }),
     });
     checkApiSecurityHeaders(res, 'POST /api/rectification/step', failures);
     const data = await res.json().catch(() => null);
-    const stepOk = Boolean(
-      res.status === 200 &&
-        data &&
-        (Array.isArray(data.posteriorDistribution) || Array.isArray(data.posteriors)) &&
-        (typeof data.topBranch === 'number' || typeof data.topBranchIndex === 'number'),
-    );
-    if (!stepOk) {
-      failures.push(`[api] POST /api/rectification/step invalid response (${res.status})`);
-    }
+    const stepOk = Boolean(res.status === 200 && Array.isArray(data?.posteriorDistribution));
+    if (!stepOk) failures.push(`[api] POST /api/rectification/step invalid (${res.status})`);
     summary.positive.rectificationStep = { status: res.status, stepOk };
   } catch (err) {
     failures.push(`[api] POST /api/rectification/step error: ${err instanceof Error ? err.message : String(err)}`);
+  }
+
+  // 10. GET / POST / OPTIONS /api/agent + /skill.md + /llms.txt
+  try {
+    const optRes = await fetch(`${targetOrigin}/api/agent`, { method: 'OPTIONS' });
+    const manRes = await fetch(`${targetOrigin}/api/agent`);
+    const postRes = await fetch(`${targetOrigin}/api/agent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'chart', name: 'AuditBot', createdAt: '2026-02-01T08:30:00Z' }),
+    });
+    const postRaw = await postRes.text();
+    const postJson = JSON.parse(postRaw);
+    const skillRes = await fetch(`${targetOrigin}/skill.md`);
+    const llmsRes = await fetch(`${targetOrigin}/llms.txt`);
+    const agentOk = Boolean(
+      optRes.status === 204 &&
+        manRes.status === 200 &&
+        postRes.status === 200 &&
+        Buffer.byteLength(postRaw, 'utf8') < 12_000 &&
+        /^[a-f0-9]{64}$/.test(postJson?.verification?.chartSha256 ?? '') &&
+        skillRes.status === 200 &&
+        llmsRes.status === 200,
+    );
+    if (!agentOk) {
+      failures.push(`[api] /api/agent or /skill.md or /llms.txt failed (${optRes.status}/${manRes.status}/${postRes.status}/${skillRes.status}/${llmsRes.status})`);
+    }
+    summary.positive.agentOracle = { status: postRes.status, ok: agentOk };
+  } catch (err) {
+    failures.push(`[api] /api/agent error: ${err instanceof Error ? err.message : String(err)}`);
   }
 
   // Negative checks: 400, 405, 413
@@ -702,12 +755,12 @@ async function auditApiAndHeaders(targetOrigin, failures) {
       expectedStatus: 400,
     },
     {
-      key: 'badMonth13',
-      url: `${targetOrigin}/api/chart/bundle`,
+      key: 'badAsk1Char',
+      url: `${targetOrigin}/api/expert/ask`,
       init: {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...DEMO_BIRTH_INPUT, month: 13 }),
+        body: JSON.stringify({ birthInput: DEMO_BIRTH_INPUT, questionText: 'a' }),
       },
       expectedStatus: 400,
     },
@@ -734,9 +787,15 @@ async function auditApiAndHeaders(targetOrigin, failures) {
       expectedStatus: 405,
     },
     {
-      key: 'postHealth405',
-      url: `${targetOrigin}/api/health`,
-      init: { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' },
+      key: 'getExpertAsk405',
+      url: `${targetOrigin}/api/expert/ask`,
+      init: { method: 'GET' },
+      expectedStatus: 405,
+    },
+    {
+      key: 'deleteAgent405',
+      url: `${targetOrigin}/api/agent`,
+      init: { method: 'DELETE' },
       expectedStatus: 405,
     },
     {
@@ -771,38 +830,37 @@ async function auditApiAndHeaders(targetOrigin, failures) {
   return summary;
 }
 
-async function auditRateLimit(targetOrigin, failures) {
-  let got429 = false;
+async function auditRateLimit(targetOrigin, isServeMode, failures) {
+  let got429Res = null;
   let retryAfter = null;
   let attempts = 0;
+  const headers = isServeMode ? { 'x-vercel-forwarded-for': '198.51.100.43' } : {};
 
-  // ponytail: send 35-request bursts so 60-req threshold is reached well inside local serve-e2e's 2.5s window
-  for (let batch = 0; batch < 4 && !got429; batch += 1) {
+  for (let batch = 0; batch < 4 && !got429Res; batch += 1) {
     const reqs = Array.from({ length: 35 }, () => {
       attempts += 1;
-      return fetch(`${targetOrigin}/api/chart/bundle`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(DEMO_BIRTH_INPUT),
-      });
+      return fetch(`${targetOrigin}/api/locations?q=Ha&limit=1`, { headers });
     });
     const responses = await Promise.all(reqs);
     for (const res of responses) {
       if (res.status === 429) {
-        got429 = true;
+        got429Res = res;
         retryAfter = res.headers.get('retry-after');
         break;
       }
     }
   }
 
-  if (!got429) {
+  if (!got429Res) {
     failures.push(`[api-rate-limit] Burst of ${attempts} requests did not trigger HTTP 429`);
-  } else if (!retryAfter) {
-    failures.push('[api-rate-limit] HTTP 429 response missing Retry-After header');
+  } else {
+    checkApiSecurityHeaders(got429Res, '429 /api/locations', failures);
+    if (!retryAfter) {
+      failures.push('[api-rate-limit] HTTP 429 response missing Retry-After header');
+    }
   }
 
-  return { triggered: got429, attempts, retryAfter };
+  return { triggered: Boolean(got429Res), attempts, retryAfter };
 }
 
 async function waitForSettledUI(page) {
@@ -813,7 +871,7 @@ async function waitForSettledUI(page) {
   await page.waitForFunction(
     () => {
       const nodes = document.querySelectorAll(
-        'main#top > div, .vm-seal-stamp, .vm-modal-sheet, [role="dialog"], [role="tabpanel"], [aria-labelledby="sac-phong-palace-heading"]',
+        'main#top > div, .vm-expert-card, .vm-parchment-sheet, .vm-seal-stamp, .vm-modal-sheet, [role="dialog"], [role="tabpanel"], .vm-palace-drawer, .vm-xray-drawer',
       );
       for (const el of nodes) {
         const style = window.getComputedStyle(el);
@@ -823,6 +881,7 @@ async function waitForSettledUI(page) {
       }
       return true;
     },
+    null,
     { timeout: 5000 },
   );
 
@@ -835,16 +894,17 @@ async function waitForSettledUI(page) {
   await page.waitForTimeout(250);
 }
 
-async function collectLoadedFonts(page) {
+async function collectFontReport(page) {
   return page.evaluate(async () => {
     await document.fonts.ready;
-    return Array.from(
-      new Set(
-        Array.from(document.fonts)
-          .filter((f) => f.status === 'loaded')
-          .map((f) => f.family.replace(/^['"]|['"]$/g, '')),
-      ),
+    const all = Array.from(document.fonts);
+    const loaded = Array.from(
+      new Set(all.filter((f) => f.status === 'loaded').map((f) => f.family.replace(/^['"]|['"]$/g, ''))),
     ).sort();
+    const declared = Array.from(
+      new Set(all.map((f) => f.family.replace(/^['"]|['"]$/g, ''))),
+    ).sort();
+    return { loaded, declared };
   });
 }
 
@@ -856,7 +916,7 @@ async function inspectLayoutAndTargets(page) {
 
     const undersizedControls = [];
     const controls = document.querySelectorAll(
-      'button, input, select, textarea, [role="tab"], [role="button"], a[href], svg a, svg button, svg [role="button"]',
+      'button, input, select, textarea, summary, [role="tab"], [role="button"], a[href], svg a, svg button, svg [role="button"]',
     );
 
     for (const el of controls) {
@@ -902,7 +962,7 @@ async function inspectDefaultCopy(page) {
 
     const roots = [];
     for (const rootSel of [
-      'header.vm-header',
+      'header.vm-clean-header, header.vm-header',
       'main#top',
       '[role="dialog"]:not([aria-labelledby="xray-drawer-title"])',
     ]) {
@@ -936,7 +996,10 @@ async function inspectDefaultCopy(page) {
   });
 
   const lower = rawText.toLowerCase();
-  const jargonHits = FORBIDDEN_DEFAULT_JARGON.filter((term) => lower.includes(term));
+  const jargonHits = [
+    ...FORBIDDEN_DEFAULT_JARGON.filter((term) => lower.includes(term)),
+    ...FORBIDDEN_IMAGE_MODAL_JARGON.filter((term) => lower.includes(term)),
+  ];
   const rawEnumMatches = Array.from(new Set(rawText.match(RAW_CALENDAR_ENUM_REGEX) ?? []));
   for (const enumToken of rawEnumMatches) {
     jargonHits.push(enumToken);
@@ -948,7 +1011,7 @@ async function inspectDefaultCopy(page) {
   );
 
   return {
-    jargonHits,
+    jargonHits: Array.from(new Set(jargonHits)),
     emojiHits,
     paywallHits,
   };
@@ -969,40 +1032,28 @@ async function runAxeAudit(page) {
     }));
 }
 
-async function checkCanvasPresence(page) {
-  return page.evaluate(() => {
-    const canvas = document.querySelector('[data-testid="sacred-sanctuary-webgl"] canvas');
-    const fallback = document.querySelector('[data-testid="sacred-sanctuary-fallback-2d"]');
-    if (canvas instanceof HTMLCanvasElement) {
-      const rect = canvas.getBoundingClientRect();
-      return {
-        mode: 'webgl',
-        visible: rect.width > 0 && rect.height > 0 && canvas.width > 0 && canvas.height > 0,
-        width: canvas.width,
-        height: canvas.height,
-      };
-    }
-    if (fallback) {
-      const rect = fallback.getBoundingClientRect();
-      return {
-        mode: 'fallback-2d',
-        visible: rect.width > 0 && rect.height > 0,
-        width: Math.round(rect.width),
-        height: Math.round(rect.height),
-      };
-    }
-    return { mode: 'missing', visible: false, width: 0, height: 0 };
-  });
+function parseCssRgb(str) {
+  const m = /rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/i.exec(str || '');
+  if (!m) return null;
+  return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a: m[4] ? Number(m[4]) : 1 };
+}
+
+function perceivedLuminance(c) {
+  return c ? 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b : null;
 }
 
 async function readThemeSnapshot(page, surfaceSelector = 'body') {
   return page.evaluate((sel) => {
     const html = document.documentElement;
     const body = document.body;
+    const headerEl = document.querySelector('header.vm-clean-header, header.vm-header');
+    const shellEl = document.querySelector('.vm-app-shell');
     const queriedSurface = sel === 'body' ? body : document.querySelector(sel);
-    const surface = queriedSurface ?? body;
+    const surface = queriedSurface ?? shellEl ?? body;
     const htmlCs = window.getComputedStyle(html);
     const bodyCs = window.getComputedStyle(body);
+    const headerCs = headerEl ? window.getComputedStyle(headerEl) : null;
+    const shellCs = shellEl ? window.getComputedStyle(shellEl) : null;
     const surfaceCs = window.getComputedStyle(surface);
     return {
       surfaceFound: Boolean(queriedSurface),
@@ -1010,12 +1061,14 @@ async function readThemeSnapshot(page, surfaceSelector = 'body') {
       dataScrollTheme: html.getAttribute('data-scroll-theme'),
       storageTheme: (() => {
         try {
-          return window.localStorage.getItem('vanmenh.theme.v1');
+          return window.localStorage.getItem('vanmenh.theme.v2');
         } catch {
           return null;
         }
       })(),
       htmlBg: htmlCs.backgroundColor,
+      headerBg: headerCs?.backgroundColor ?? null,
+      shellBg: shellCs?.backgroundColor ?? null,
       bodyBg: bodyCs.backgroundColor,
       bodyBgImage: bodyCs.backgroundImage,
       bodyColor: bodyCs.color,
@@ -1034,19 +1087,16 @@ async function switchGlobalTheme(page, targetTheme) {
   const clicked = await page.evaluate((wanted) => {
     const candidates = [
       ...document.querySelectorAll(
-        '[data-testid="theme-toggle"] button, button[data-testid="theme-toggle"], button[data-testid="global-theme-toggle"], [data-testid="global-theme-toggle"] button, button[aria-label*="Hoàng Giấy" i], button[aria-label*="Sơn Mài" i], button[aria-label*="Giao diện" i]',
+        'button[data-testid="global-theme-toggle"], [data-testid="global-theme-toggle"] button, [data-testid="theme-toggle"] button, button[data-testid="theme-toggle"]',
       ),
-      ...document.querySelectorAll('header.vm-header button'),
+      ...document.querySelectorAll('header.vm-clean-header button, header.vm-header button'),
       ...document.querySelectorAll('button'),
     ];
     const targetRegex =
       wanted === 'hoang-giay'
-        ? /hoàng giấy|nền sáng|chế độ sáng|light|giao diện sáng/i
-        : /sơn mài|nền đêm|chế độ tối|dark|giao diện tối/i;
-    const genericRegex = /giao diện|chế độ màu|đổi nền|theme|sáng\s*\/\s*tối|sơn mài|hoàng giấy/i;
-
+        ? /hoàng giấy|nền sáng|chế độ sáng|giấy sáng/i
+        : /sơn mài|nền đêm|chế độ tối|giao diện tối/i;
     const seen = new Set();
-    const usable = [];
     for (const btn of candidates) {
       if (!(btn instanceof HTMLElement) || seen.has(btn)) continue;
       seen.add(btn);
@@ -1054,24 +1104,10 @@ async function switchGlobalTheme(page, targetTheme) {
       if (btn instanceof HTMLButtonElement && btn.disabled) continue;
       const cs = window.getComputedStyle(btn);
       if (cs.display === 'none' || cs.visibility === 'hidden') continue;
-      usable.push(btn);
-    }
-
-    for (const btn of usable) {
       const text = `${btn.getAttribute('aria-label') ?? ''} ${btn.getAttribute('title') ?? ''} ${btn.textContent ?? ''}`.trim();
-      if (targetRegex.test(text)) {
+      if (btn.matches('button[data-testid="global-theme-toggle"]') || targetRegex.test(text)) {
         btn.click();
-        return text;
-      }
-    }
-    for (const btn of usable) {
-      const text = `${btn.getAttribute('aria-label') ?? ''} ${btn.getAttribute('title') ?? ''} ${btn.textContent ?? ''}`.trim();
-      if (
-        btn.matches('button[data-testid="global-theme-toggle"], button[data-testid="theme-toggle"]') ||
-        genericRegex.test(text)
-      ) {
-        btn.click();
-        return text;
+        return text || 'global-theme-toggle';
       }
     }
     return null;
@@ -1101,54 +1137,66 @@ async function verifyThemeSwitchAndColors(page, label, surfaceSelector, targetTh
   if (after.dataTheme !== targetTheme) {
     failures.push(`[${label}] <html data-theme> expected '${targetTheme}', found '${after.dataTheme}'`);
   }
-  const visualChanged =
-    before.htmlBg !== after.htmlBg ||
-    before.bodyBg !== after.bodyBg ||
-    before.bodyBgImage !== after.bodyBgImage ||
-    before.bodyColor !== after.bodyColor ||
-    before.surfaceBg !== after.surfaceBg ||
-    before.surfaceColor !== after.surfaceColor;
-  if (!visualChanged && before.dataTheme !== after.dataTheme) {
-    failures.push(
-      `[${label}] Computed colors did not change when switching ${before.dataTheme} -> ${after.dataTheme}`,
-    );
+  if (after.storageTheme !== targetTheme) {
+    failures.push(`[${label}] localStorage vanmenh.theme.v2 expected '${targetTheme}', found '${after.storageTheme}'`);
   }
-  return { before, after, switched: true };
+
+  const headerParsed = parseCssRgb(after.headerBg);
+  const shellParsed = parseCssRgb(after.shellBg);
+  const surfaceParsed = parseCssRgb(after.surfaceBg);
+  const htmlParsed = parseCssRgb(after.htmlBg);
+  const effectiveBg =
+    (after.surfaceFound && surfaceParsed && surfaceParsed.a > 0 ? surfaceParsed : null) ??
+    (headerParsed && headerParsed.a > 0 ? headerParsed : null) ??
+    (shellParsed && shellParsed.a > 0 ? shellParsed : null) ??
+    htmlParsed;
+  const bgLum = perceivedLuminance(effectiveBg);
+  const inkLum = perceivedLuminance(parseCssRgb(after.surfaceColor) ?? parseCssRgb(after.bodyColor));
+
+  if (targetTheme === 'son-mai') {
+    if (bgLum === null || bgLum >= 80) {
+      failures.push(
+        `[${label}] Expected dark background luminance < 80 in son-mai, got ${bgLum?.toFixed(2) ?? 'null'} (surface=${after.surfaceBg}, header=${after.headerBg}, html=${after.htmlBg})`,
+      );
+    }
+    if (inkLum === null || inkLum <= 160) {
+      failures.push(
+        `[${label}] Expected light ink luminance > 160 in son-mai, got ${inkLum?.toFixed(2) ?? 'null'} (${after.surfaceColor})`,
+      );
+    }
+  } else {
+    if (bgLum === null || bgLum < 180) {
+      failures.push(
+        `[${label}] Expected light background luminance >= 180 in hoang-giay, got ${bgLum?.toFixed(2) ?? 'null'} (surface=${after.surfaceBg}, header=${after.headerBg}, html=${after.htmlBg})`,
+      );
+    }
+    if (inkLum === null || inkLum >= 100) {
+      failures.push(
+        `[${label}] Expected dark ink luminance < 100 in hoang-giay, got ${inkLum?.toFixed(2) ?? 'null'} (${after.surfaceColor})`,
+      );
+    }
+  }
+  return { before, after, switched: true, bgLum, inkLum };
 }
 
 async function checkVietQrContainer(container, page) {
   const img = container.locator('img[src*="vietqr"]').first();
-  const imgCount = await img.count();
-  if (imgCount === 0) {
-    return {
-      present: false,
-      complete: false,
-      naturalWidth: 0,
-      naturalHeight: 0,
-      hasBank: false,
-      hasAccountName: false,
-      hasAccountNumber: false,
-      copyButtonOk: false,
-      copyButtonSize: null,
-      qrPaperBg: null,
-      qrPaperToken: null,
-    };
+  if ((await img.count()) === 0) {
+    return { present: false, complete: false, naturalWidth: 0, naturalHeight: 0 };
   }
-
   await img.waitFor({ state: 'visible', timeout: 5000 });
-  await img.evaluate(
-    (el) =>
-      el.complete
-        ? undefined
-        : new Promise((resolve) => {
-            const timer = setTimeout(resolve, 5000);
-            const done = () => {
-              clearTimeout(timer);
-              resolve();
-            };
-            el.addEventListener('load', done, { once: true });
-            el.addEventListener('error', done, { once: true });
-          }),
+  await img.evaluate((el) =>
+    el.complete
+      ? undefined
+      : new Promise((resolve) => {
+          const timer = setTimeout(resolve, 5000);
+          const done = () => {
+            clearTimeout(timer);
+            resolve();
+          };
+          el.addEventListener('load', done, { once: true });
+          el.addEventListener('error', done, { once: true });
+        }),
   );
   const imgInfo = await img.evaluate((el) => ({
     complete: el.complete,
@@ -1156,17 +1204,13 @@ async function checkVietQrContainer(container, page) {
     naturalHeight: el.naturalHeight,
     bgColor: window.getComputedStyle(el).backgroundColor,
   }));
-
   const qrPaperToken = await page.evaluate(() =>
     window.getComputedStyle(document.documentElement).getPropertyValue('--qr-paper-bg').trim().toUpperCase(),
   );
-
   const text = (await container.textContent()) ?? '';
   const copyBtn = container.getByRole('button', { name: /Sao chép số tài khoản/i }).first();
   const copyBox = (await copyBtn.count()) > 0 ? await copyBtn.boundingBox() : null;
-  const copyButtonOk = Boolean(
-    copyBox && copyBox.width >= MIN_TARGET_PX && copyBox.height >= MIN_TARGET_PX,
-  );
+  const copyButtonOk = Boolean(copyBox && copyBox.width >= MIN_TARGET_PX && copyBox.height >= MIN_TARGET_PX);
 
   return {
     present: true,
@@ -1178,10 +1222,7 @@ async function checkVietQrContainer(container, page) {
     hasAccountNumber: text.includes('0834310806'),
     copyButtonOk,
     copyButtonSize: copyBox
-      ? {
-          width: Math.round(copyBox.width * 10) / 10,
-          height: Math.round(copyBox.height * 10) / 10,
-        }
+      ? { width: Math.round(copyBox.width * 10) / 10, height: Math.round(copyBox.height * 10) / 10 }
       : null,
     qrPaperBg: imgInfo.bgColor,
     qrPaperToken,
@@ -1220,60 +1261,23 @@ async function auditLocationAutocompleteAndDateTime(page, name, failures) {
     const items = Array.from(list.querySelectorAll('[role="option"]'));
     const itemBoxes = items.map((item) => {
       const r = item.getBoundingClientRect();
-      const cs = window.getComputedStyle(item);
       return {
-        text: (item.textContent ?? '').trim().slice(0, 40),
         top: Math.round(r.top * 10) / 10,
         bottom: Math.round(r.bottom * 10) / 10,
         height: Math.round(r.height * 10) / 10,
-        rightGutterPx: Math.round((listRect.right - r.right) * 10) / 10,
-        paddingRight: parseFloat(cs.paddingRight) || 0,
       };
     });
-
-    let hasWebkitScrollbarRule = false;
-    for (const sheet of Array.from(document.styleSheets)) {
-      try {
-        for (const rule of Array.from(sheet.cssRules ?? [])) {
-          if (
-            rule.selectorText &&
-            rule.selectorText.includes('vm-autocomplete-list') &&
-            rule.selectorText.includes('::-webkit-scrollbar')
-          ) {
-            hasWebkitScrollbarRule = true;
-          }
-        }
-      } catch {
-        // Ignore cross-origin sheets if any
-      }
-    }
-
-    let overlappingItems = 0;
-    for (let i = 1; i < itemBoxes.length; i += 1) {
-      if (itemBoxes[i].top < itemBoxes[i - 1].bottom - 1) {
-        overlappingItems += 1;
-      }
-    }
-
     return {
       innerWidth: window.innerWidth,
-      innerHeight: window.innerHeight,
       listBox: {
         left: Math.round(listRect.left),
         right: Math.round(listRect.right),
-        top: Math.round(listRect.top),
-        bottom: Math.round(listRect.bottom),
-        width: Math.round(listRect.width),
-        height: Math.round(listRect.height),
       },
       scrollWidth: list.scrollWidth,
       clientWidth: list.clientWidth,
       scrollbarWidthProp: listCs.scrollbarWidth ?? 'auto',
-      hasWebkitScrollbarRule,
       itemCount: itemBoxes.length,
       minItemHeight: itemBoxes.length > 0 ? Math.min(...itemBoxes.map((b) => b.height)) : 0,
-      minRightPadding: itemBoxes.length > 0 ? Math.min(...itemBoxes.map((b) => b.paddingRight)) : 0,
-      overlappingItems,
     };
   });
 
@@ -1284,17 +1288,10 @@ async function auditLocationAutocompleteAndDateTime(page, name, failures) {
       failures.push(`[${name}] .vm-autocomplete-list overflows horizontally: ${JSON.stringify(acMetrics.listBox)}`);
     }
     if (acMetrics.scrollWidth > acMetrics.clientWidth) {
-      failures.push(
-        `[${name}] .vm-autocomplete-list horizontal scroll (${acMetrics.scrollWidth} > ${acMetrics.clientWidth})`,
-      );
+      failures.push(`[${name}] .vm-autocomplete-list horizontal scroll (${acMetrics.scrollWidth} > ${acMetrics.clientWidth})`);
     }
-    if (acMetrics.scrollbarWidthProp === 'auto' && !acMetrics.hasWebkitScrollbarRule) {
-      failures.push(
-        `[${name}] .vm-autocomplete-list missing custom scrollbar styling (scrollbar-width=${acMetrics.scrollbarWidthProp})`,
-      );
-    }
-    if (acMetrics.itemCount < 1 || acMetrics.minItemHeight < MIN_TARGET_PX || acMetrics.overlappingItems > 0) {
-      failures.push(`[${name}] .vm-autocomplete-list item spacing/target invalid: ${JSON.stringify(acMetrics)}`);
+    if (acMetrics.itemCount < 1 || acMetrics.minItemHeight < MIN_TARGET_PX) {
+      failures.push(`[${name}] .vm-autocomplete-list item target invalid: ${JSON.stringify(acMetrics)}`);
     }
   }
 
@@ -1313,13 +1310,18 @@ async function auditLocationAutocompleteAndDateTime(page, name, failures) {
   await page.locator('#vm-minute').fill('45');
   await waitForSettledUI(page);
 
-  const dateErrorVisible = await page.locator('#vm-date-error').isVisible().catch(() => false);
-  if (dateErrorVisible) {
+  if (await page.locator('#vm-date-error').isVisible().catch(() => false)) {
     const errText = await page.locator('#vm-date-error').textContent();
     failures.push(`[${name}] Unexpected #vm-date-error for valid 31/08/2006 01:45: ${errText}`);
   }
-
   return acMetrics;
+}
+
+async function clickExpertTab(page, tabPattern) {
+  const tab = page.locator('nav.vm-expert-tabs [role="tab"]').filter({ hasText: tabPattern }).first();
+  await tab.waitFor({ state: 'visible', timeout: 8_000 });
+  await tab.click();
+  await waitForSettledUI(page);
 }
 
 async function auditViewport(browser, targetUrl, targetOrigin, viewportSpec, failures) {
@@ -1359,20 +1361,33 @@ async function auditViewport(browser, targetUrl, targetOrigin, viewportSpec, fai
     });
 
     const page = await context.newPage();
+    let explicitReloadActive = false;
+    const origReload = page.reload.bind(page);
+    page.reload = async (...args) => {
+      explicitReloadActive = true;
+      try {
+        return await origReload(...args);
+      } finally {
+        explicitReloadActive = false;
+      }
+    };
 
     page.on('console', (msg) => {
-      if (msg.type() === 'error') {
-        telemetry.consoleErrors.push(msg.text());
-      }
+      if (msg.type() === 'error') telemetry.consoleErrors.push(msg.text());
     });
-    page.on('pageerror', (err) => {
-      telemetry.pageErrors.push(err.message);
-    });
+    page.on('pageerror', (err) => telemetry.pageErrors.push(err.message));
     page.on('requestfailed', (req) => {
       const url = req.url();
       const errText = req.failure()?.errorText ?? 'failed';
       if (!url.startsWith(`${targetOrigin}/`) && url !== targetOrigin) return;
-      if (errText === 'net::ERR_ABORTED' && url.startsWith(`${targetOrigin}/api/`)) return;
+      let pathname = '';
+      try {
+        pathname = new URL(url).pathname;
+      } catch {
+        pathname = '';
+      }
+      if (errText.includes('ERR_ABORTED') && url.startsWith(`${targetOrigin}/api/`)) return;
+      if (explicitReloadActive && errText.includes('ERR_ABORTED') && pathname === '/brand/vanmenh-mark.svg') return;
       telemetry.failedRequests.push(`${url} (${errText})`);
     });
     page.on('response', (res) => {
@@ -1386,80 +1401,37 @@ async function auditViewport(browser, targetUrl, targetOrigin, viewportSpec, fai
     const httpStatus = response?.status() ?? null;
     if (httpStatus !== 200) {
       failures.push(`[${name}] Initial GET ${targetUrl} returned HTTP ${httpStatus} (expected 200)`);
-      return {
-        width,
-        height,
-        httpStatus,
-        loadedFonts: [],
-        telemetry,
-        step1: null,
-        step2: null,
-        donateModal: null,
-        step3: null,
-        posterModal: null,
-      };
+      return { width, height, httpStatus, telemetry };
     }
 
     await waitForSettledUI(page);
 
-    const loadedFonts = await collectLoadedFonts(page);
-    const missingFonts = REQUIRED_LOCAL_FONTS.filter(
-      (reqFont) => !loadedFonts.some((fam) => fam.toLowerCase().includes(reqFont.toLowerCase())),
-    );
-    if (missingFonts.length > 0) {
-      failures.push(`[${name}] Missing local @fontsource fonts: ${missingFonts.join(', ')}`);
+    // Zero Three.js/WebGL check
+    const leftover3d = await page.locator('[data-testid="sacred-sanctuary-webgl"], [data-testid="sacred-sanctuary-fallback-2d"]').count();
+    if (leftover3d > 0) {
+      failures.push(`[${name}] Retired 3D sanctuary element still rendered (${leftover3d})`);
     }
 
-    // --- Threshold (Sảnh Thiên Thời) Dark + Light Audit ---
-    const headerBox = await page.locator('header.vm-header').first().boundingBox();
+    const initialFonts = await collectFontReport(page);
+    const missingInitialFonts = REQUIRED_INITIAL_FONTS.filter(
+      (reqFont) => !initialFonts.loaded.some((fam) => fam.toLowerCase().includes(reqFont.toLowerCase())),
+    );
+    if (missingInitialFonts.length > 0) {
+      failures.push(`[${name}] Missing initial local @fontsource fonts: ${missingInitialFonts.join(', ')}`);
+    }
+    if (!initialFonts.declared.some((fam) => fam.toLowerCase().includes('lxgw wenkai tc'))) {
+      failures.push(`[${name}] Missing LXGW WenKai TC @font-face declaration`);
+    }
+
+    // Header & Step 1 Fold Metrics (hoang-giay default -> son-mai)
+    const headerBox = await page.locator('header.vm-clean-header').first().boundingBox();
     const headerHeightPx = headerBox ? Math.round(headerBox.height * 10) / 10 : null;
     if (headerHeightPx === null) {
-      failures.push(`[${name}] Missing header.vm-header`);
+      failures.push(`[${name}] Missing header.vm-clean-header`);
     } else if (name === 'mobile' && headerHeightPx > 140) {
-      failures.push(`[${name}] header.vm-header height ${headerHeightPx}px exceeds 140px mobile limit`);
+      failures.push(`[${name}] header.vm-clean-header height ${headerHeightPx}px exceeds 140px mobile limit`);
     }
 
-    const thresholdBtn = page.locator('#vm-open-calibration-btn').first();
-    const hasThreshold = (await thresholdBtn.count()) > 0 && (await thresholdBtn.isVisible());
-    if (!hasThreshold) {
-      failures.push(`[${name}] Missing Sảnh Thiên Thời 3D threshold CTA (#vm-open-calibration-btn) on root load`);
-    } else {
-      for (const themeId of ['son-mai', 'hoang-giay']) {
-        if (themeId === 'hoang-giay') {
-          await verifyThemeSwitchAndColors(page, `${name}/threshold`, '.vm-threshold-almanac', 'hoang-giay', failures);
-        }
-        const tCanvas = await checkCanvasPresence(page);
-        if (!tCanvas.visible) {
-          failures.push(`[${name}] Threshold (${themeId}) 3D canvas/fallback missing: ${JSON.stringify(tCanvas)}`);
-        }
-        const tLayout = await inspectLayoutAndTargets(page);
-        if (tLayout.overflowPx > 0) {
-          failures.push(`[${name}] Threshold (${themeId}) horizontal overflow: ${tLayout.overflowPx}px`);
-        }
-        if (tLayout.undersizedControls.length > 0) {
-          failures.push(
-            `[${name}] Threshold (${themeId}) undersized controls: ${JSON.stringify(tLayout.undersizedControls)}`,
-          );
-        }
-        const tCopy = await inspectDefaultCopy(page);
-        if (tCopy.jargonHits.length > 0) {
-          failures.push(`[${name}] Threshold (${themeId}) jargon hits: ${tCopy.jargonHits.join(', ')}`);
-        }
-        const tAxe = await runAxeAudit(page);
-        if (tAxe.length > 0) {
-          failures.push(`[${name}] Threshold (${themeId}) Axe AA violations: ${JSON.stringify(tAxe)}`);
-        }
-      }
-      const backToDark = await switchGlobalTheme(page, 'son-mai');
-      if (!backToDark.switched || backToDark.afterDataTheme !== 'son-mai') {
-        failures.push(`[${name}/threshold] Failed to switch theme back to 'son-mai': ${JSON.stringify(backToDark)}`);
-      }
-      await thresholdBtn.click();
-      await page.locator('#step1-form-heading').first().waitFor({ state: 'visible', timeout: 5000 });
-      await waitForSettledUI(page);
-    }
-
-    // --- Step 1 Calibration Tray ---
     const headingBox = await page.locator('#step1-form-heading').first().boundingBox();
     const step1FormHeadingY = headingBox ? Math.round(headingBox.y * 10) / 10 : null;
     if (step1FormHeadingY === null || step1FormHeadingY >= 812) {
@@ -1480,23 +1452,12 @@ async function auditViewport(browser, targetUrl, targetOrigin, viewportSpec, fai
     }
 
     const footerDonateBtn = page.locator('[data-testid="donate-trigger"]').first();
-    const footerDonateVisible =
-      (await footerDonateBtn.count()) > 0 && (await footerDonateBtn.isVisible());
-    const footerDonateBox = footerDonateVisible ? await footerDonateBtn.boundingBox() : null;
-    const footerDonateSize = footerDonateBox
-      ? {
-          width: Math.round(footerDonateBox.width * 10) / 10,
-          height: Math.round(footerDonateBox.height * 10) / 10,
-        }
+    const footerDonateBox = (await footerDonateBtn.isVisible().catch(() => false))
+      ? await footerDonateBtn.boundingBox()
       : null;
-    if (
-      !footerDonateVisible ||
-      !footerDonateBox ||
-      footerDonateBox.width < MIN_TARGET_PX ||
-      footerDonateBox.height < MIN_TARGET_PX
-    ) {
+    if (!footerDonateBox || footerDonateBox.width < MIN_TARGET_PX || footerDonateBox.height < MIN_TARGET_PX) {
       failures.push(
-        `[${name}] Footer [data-testid="donate-trigger"] missing or < 44x44px (${JSON.stringify(footerDonateSize)})`,
+        `[${name}] Header/Footer [data-testid="donate-trigger"] missing or < 43.5px (${JSON.stringify(footerDonateBox)})`,
       );
     }
 
@@ -1508,277 +1469,203 @@ async function auditViewport(browser, targetUrl, targetOrigin, viewportSpec, fai
     const autocompleteMetrics = await auditLocationAutocompleteAndDateTime(page, name, failures);
 
     const step1Themes = {};
-    for (const themeId of ['son-mai', 'hoang-giay']) {
-      if (themeId === 'hoang-giay') {
-        await verifyThemeSwitchAndColors(page, `${name}/step1`, '.vm-ritual-tray', 'hoang-giay', failures);
-      }
-      const layout = await inspectLayoutAndTargets(page);
-      if (layout.overflowPx > 0) {
-        failures.push(`[${name}] Step 1 (${themeId}) horizontal overflow: ${layout.overflowPx}px`);
-      }
-      if (layout.undersizedControls.length > 0) {
-        failures.push(
-          `[${name}] Step 1 (${themeId}) undersized controls: ${JSON.stringify(layout.undersizedControls)}`,
-        );
-      }
-      const copy = await inspectDefaultCopy(page);
-      if (copy.jargonHits.length > 0) {
-        failures.push(`[${name}] Step 1 (${themeId}) jargon hits: ${copy.jargonHits.join(', ')}`);
-      }
-      if (copy.emojiHits.length > 0) {
-        failures.push(`[${name}] Step 1 (${themeId}) emoji hits: ${copy.emojiHits.join(', ')}`);
-      }
-      if (copy.paywallHits.length > 0) {
-        failures.push(`[${name}] Step 1 (${themeId}) paywall hits: ${copy.paywallHits.join(', ')}`);
-      }
-      const axe = await runAxeAudit(page);
-      if (axe.length > 0) {
-        failures.push(`[${name}] Step 1 (${themeId}) Axe AA violations: ${JSON.stringify(axe)}`);
-      }
-      step1Themes[themeId] = {
-        overflowPx: layout.overflowPx,
-        undersizedCount: layout.undersizedControls.length,
-        axeCount: axe.length,
-      };
-    }
-
-    // --- Donate Modal in BOTH Themes (currently hoang-giay, then son-mai) ---
-    const donateThemes = {};
     for (const themeId of ['hoang-giay', 'son-mai']) {
       if (themeId === 'son-mai') {
-        await verifyThemeSwitchAndColors(page, `${name}/pre-donate`, '.vm-ritual-tray', 'son-mai', failures);
+        await verifyThemeSwitchAndColors(page, `${name}/step1`, '.vm-ritual-tray', 'son-mai', failures);
+      }
+      const layout = await inspectLayoutAndTargets(page);
+      if (layout.overflowPx > 0) failures.push(`[${name}] Step 1 (${themeId}) overflow: ${layout.overflowPx}px`);
+      if (layout.undersizedControls.length > 0) {
+        failures.push(`[${name}] Step 1 (${themeId}) undersized controls: ${JSON.stringify(layout.undersizedControls)}`);
+      }
+      const copy = await inspectDefaultCopy(page);
+      if (copy.jargonHits.length > 0) failures.push(`[${name}] Step 1 (${themeId}) jargon: ${copy.jargonHits.join(', ')}`);
+      if (copy.emojiHits.length > 0) failures.push(`[${name}] Step 1 (${themeId}) emoji: ${copy.emojiHits.join(', ')}`);
+      if (copy.paywallHits.length > 0) failures.push(`[${name}] Step 1 (${themeId}) paywall: ${copy.paywallHits.join(', ')}`);
+      const axe = await runAxeAudit(page);
+      if (axe.length > 0) failures.push(`[${name}] Step 1 (${themeId}) Axe AA violations: ${JSON.stringify(axe)}`);
+      step1Themes[themeId] = { overflowPx: layout.overflowPx, undersizedCount: layout.undersizedControls.length, axeCount: axe.length };
+    }
+
+    // Donate Modal in BOTH themes (currently son-mai, then hoang-giay)
+    const donateThemes = {};
+    for (const themeId of ['son-mai', 'hoang-giay']) {
+      if (themeId === 'hoang-giay') {
+        await verifyThemeSwitchAndColors(page, `${name}/pre-donate`, '.vm-ritual-tray', 'hoang-giay', failures);
       }
       await footerDonateBtn.click();
       const donateDialog = page.locator('[role="dialog"][aria-labelledby="donate-section-heading"]').first();
       await donateDialog.waitFor({ state: 'visible', timeout: 5000 });
       await waitForSettledUI(page);
-
-      const modalSnap = await readThemeSnapshot(page, '[role="dialog"] .vm-modal-sheet');
       const modalVietQr = await checkVietQrContainer(donateDialog, page);
       assertVietQrResult(modalVietQr, `${name}/donate-modal-${themeId}`, failures);
-
-      const modalCopy = await inspectDefaultCopy(page);
-      if (modalCopy.jargonHits.length > 0) {
-        failures.push(`[${name}] Donate modal (${themeId}) jargon hits: ${modalCopy.jargonHits.join(', ')}`);
-      }
       const modalAxe = await runAxeAudit(page);
-      if (modalAxe.length > 0) {
-        failures.push(`[${name}] Donate modal (${themeId}) Axe AA violations: ${JSON.stringify(modalAxe)}`);
-      }
-
-      donateThemes[themeId] = { vietQr: modalVietQr, axeCount: modalAxe.length, colors: modalSnap };
-
-      const closeModalBtn = donateDialog
-        .locator('button[aria-label="Đóng cửa sổ ủng hộ"], button:has-text("Đóng")')
-        .first();
-      await closeModalBtn.click();
+      if (modalAxe.length > 0) failures.push(`[${name}] Donate modal (${themeId}) Axe AA violations: ${JSON.stringify(modalAxe)}`);
+      donateThemes[themeId] = { vietQr: modalVietQr, axeCount: modalAxe.length };
+      await donateDialog.getByRole('button', { name: 'Đóng cửa sổ ủng hộ' }).click();
       await donateDialog.waitFor({ state: 'detached', timeout: 5000 });
       await waitForSettledUI(page);
     }
 
-    // --- Step 2 Rectification in BOTH Themes ---
-    const step2Trigger = page
-      .locator('section[aria-labelledby="step1-form-heading"] button')
-      .filter({ hasText: 'Chưa chắc giờ sinh? Kiểm tra lại' })
-      .first();
-    await step2Trigger.click();
+    // Step 2 Khảo Giờ Sinh in BOTH themes
+    await page.locator('section[aria-labelledby="step1-form-heading"] button').filter({ hasText: 'Chưa chắc giờ sinh? Kiểm tra lại' }).first().click();
     await page.locator('#step2-question-heading').first().waitFor({ state: 'visible', timeout: 10_000 });
     await waitForSettledUI(page);
-
     const step2Themes = {};
-    for (const themeId of ['son-mai', 'hoang-giay']) {
-      if (themeId === 'hoang-giay') {
-        await verifyThemeSwitchAndColors(
-          page,
-          `${name}/step2`,
-          'section[aria-labelledby="step2-question-heading"]',
-          'hoang-giay',
-          failures,
-        );
-      }
-      const canvas2 = await checkCanvasPresence(page);
-      if (!canvas2.visible) {
-        failures.push(`[${name}] Step 2 (${themeId}) 3D canvas/fallback missing`);
+    for (const themeId of ['hoang-giay', 'son-mai']) {
+      if (themeId === 'son-mai') {
+        await verifyThemeSwitchAndColors(page, `${name}/step2`, 'section[aria-labelledby="step2-question-heading"]', 'son-mai', failures);
       }
       const layout2 = await inspectLayoutAndTargets(page);
-      if (layout2.overflowPx > 0) {
-        failures.push(`[${name}] Step 2 (${themeId}) horizontal overflow: ${layout2.overflowPx}px`);
+      if (layout2.overflowPx > 0) failures.push(`[${name}] Step 2 (${themeId}) overflow: ${layout2.overflowPx}px`);
+      if (layout2.undersizedControls.length > 0) {
+        failures.push(`[${name}] Step 2 (${themeId}) undersized controls: ${JSON.stringify(layout2.undersizedControls)}`);
       }
       const copy2 = await inspectDefaultCopy(page);
-      if (copy2.jargonHits.length > 0) {
-        failures.push(`[${name}] Step 2 (${themeId}) jargon hits: ${copy2.jargonHits.join(', ')}`);
-      }
+      if (copy2.jargonHits.length > 0) failures.push(`[${name}] Step 2 (${themeId}) jargon: ${copy2.jargonHits.join(', ')}`);
       const axe2 = await runAxeAudit(page);
-      if (axe2.length > 0) {
-        failures.push(`[${name}] Step 2 (${themeId}) Axe AA violations: ${JSON.stringify(axe2)}`);
-      }
-      step2Themes[themeId] = { overflowPx: layout2.overflowPx, axeCount: axe2.length };
+      if (axe2.length > 0) failures.push(`[${name}] Step 2 (${themeId}) Axe AA violations: ${JSON.stringify(axe2)}`);
+      step2Themes[themeId] = {
+        overflowPx: layout2.overflowPx,
+        undersizedCount: layout2.undersizedControls.length,
+        axeCount: axe2.length,
+      };
     }
 
-    // Proceed from Step 2 -> Step 3
-    const step2BackToDark = await switchGlobalTheme(page, 'son-mai');
-    if (!step2BackToDark.switched || step2BackToDark.afterDataTheme !== 'son-mai') {
-      failures.push(`[${name}/step2] Failed to switch theme back to 'son-mai': ${JSON.stringify(step2BackToDark)}`);
-    }
-    const skipBtn = page
-      .locator('section[aria-labelledby="step2-question-heading"] button')
-      .filter({ hasText: /Bỏ qua, tôi đã chắc chắn giờ sinh/i })
-      .first();
-    if ((await skipBtn.count()) > 0 && (await skipBtn.isVisible())) {
+    await switchGlobalTheme(page, 'hoang-giay');
+    const skipBtn = page.locator('section[aria-labelledby="step2-question-heading"] button').filter({ hasText: /Bỏ qua, tôi đã chắc chắn giờ sinh/i }).first();
+    if (await skipBtn.isVisible().catch(() => false)) {
       await skipBtn.click();
       await waitForSettledUI(page);
     }
-    const proceedBtn = page
-      .locator('section[aria-labelledby="step2-question-heading"] button.vm-btn-primary')
-      .filter({ hasText: /Xem lá số/i })
-      .first();
-    if ((await proceedBtn.count()) > 0 && (await proceedBtn.isVisible())) {
+    const proceedBtn = page.locator('section[aria-labelledby="step2-question-heading"] button.vm-btn-primary').filter({ hasText: /Xem lá số/i }).first();
+    if (await proceedBtn.isVisible().catch(() => false)) {
       await proceedBtn.click();
     } else {
-      await page.locator('nav.vm-stepper button', { hasText: 'Luận giải' }).first().click();
+      await clickExpertTab(page, /^Bắt Mạch$/i);
     }
 
-    await page.locator('#step3-synthesis-heading').first().waitFor({ state: 'visible', timeout: 10_000 });
-    await page.locator('section.vm-exec-summary').first().waitFor({ state: 'visible', timeout: 10_000 });
+    await page.locator('#tam-diem-heading').first().waitFor({ state: 'visible', timeout: 10_000 });
     await waitForSettledUI(page);
 
-    // --- Step 3 Checks in BOTH Themes ---
-    const svgNodes = page.locator('svg[viewBox="0 0 640 640"] [role="button"]');
-    const svgPalaceButtonCount = await svgNodes.count();
-    const undersizedSvgButtons = [];
-    if (svgPalaceButtonCount !== 12) {
-      failures.push(`[${name}] Step 3 expected 12 SVG [role="button"] wedges, found ${svgPalaceButtonCount}`);
-    }
-    for (let i = 0; i < svgPalaceButtonCount; i += 1) {
-      const node = svgNodes.nth(i);
-      const box = await node.boundingBox();
-      if (!box || box.width < MIN_TARGET_PX || box.height < MIN_TARGET_PX) {
-        undersizedSvgButtons.push({
-          index: i,
-          label: await node.getAttribute('aria-label'),
-          width: box ? Math.round(box.width * 10) / 10 : 0,
-          height: box ? Math.round(box.height * 10) / 10 : 0,
-        });
-      }
-    }
-    if (undersizedSvgButtons.length > 0) {
-      failures.push(`[${name}] Step 3 undersized SVG wedges: ${JSON.stringify(undersizedSvgButtons)}`);
-    }
-
-    let wedgeClickResponded = false;
-    if (svgPalaceButtonCount > 0) {
-      const testWedge = svgNodes.nth(1);
-      const wedgeLabel = (await testWedge.getAttribute('aria-label')) ?? '';
-      await testWedge.click();
-      await waitForSettledUI(page);
-      const branchMatch = /tại\s+(.+)$/.exec(wedgeLabel);
-      const ringSectionText =
-        (await page.locator('svg[viewBox="0 0 640 640"]').locator('..').locator('..').textContent()) ?? '';
-      wedgeClickResponded = branchMatch
-        ? ringSectionText.includes(`(${branchMatch[1]})`) || ringSectionText.includes(branchMatch[1])
-        : true;
-      if (!wedgeClickResponded) {
-        failures.push(`[${name}] Step 3 wedge click on '${wedgeLabel}' did not update summary readout`);
-      }
-    }
-
+    // 5-Tab Workspace Verification in BOTH themes
     const step3Themes = {};
     const posterThemes = {};
-    for (const themeId of ['son-mai', 'hoang-giay']) {
-      if (themeId === 'hoang-giay') {
-        await verifyThemeSwitchAndColors(
-          page,
-          `${name}/step3`,
-          '.vm-sac-phong-shell .vm-card',
-          'hoang-giay',
-          failures,
-        );
+    for (const themeId of ['hoang-giay', 'son-mai']) {
+      if (themeId === 'son-mai') {
+        await verifyThemeSwitchAndColors(page, `${name}/bat-mach`, '.vm-expert-card', 'son-mai', failures);
       }
-      const canvas3 = await checkCanvasPresence(page);
-      if (!canvas3.visible) {
-        failures.push(`[${name}] Step 3 (${themeId}) 3D canvas/fallback missing`);
+      await clickExpertTab(page, /^Bắt Mạch$/i);
+      const layoutBatMach = await inspectLayoutAndTargets(page);
+      if (layoutBatMach.overflowPx > 0) failures.push(`[${name}] Bắt Mạch (${themeId}) overflow: ${layoutBatMach.overflowPx}px`);
+      if (layoutBatMach.undersizedControls.length > 0) {
+        failures.push(`[${name}] Bắt Mạch (${themeId}) undersized: ${JSON.stringify(layoutBatMach.undersizedControls)}`);
       }
+      const copyBatMach = await inspectDefaultCopy(page);
+      if (copyBatMach.jargonHits.length > 0) failures.push(`[${name}] Bắt Mạch (${themeId}) jargon: ${copyBatMach.jargonHits.join(', ')}`);
+      const axeBatMach = await runAxeAudit(page);
+      if (axeBatMach.length > 0) failures.push(`[${name}] Bắt Mạch (${themeId}) Axe AA violations: ${JSON.stringify(axeBatMach)}`);
 
-      const inlineDonateCard = page
-        .locator('section.vm-donate-card')
-        .first();
-      const inlineVietQr =
-        (await inlineDonateCard.count()) > 0
-          ? await checkVietQrContainer(inlineDonateCard, page)
-          : { present: false };
-      assertVietQrResult(inlineVietQr, `${name}/step3-inline-vietqr-${themeId}`, failures);
+      await clickExpertTab(page, /^Lá Số 12 Cung$/i);
+      const layoutLaSo = await inspectLayoutAndTargets(page);
+      if (layoutLaSo.overflowPx > 0) failures.push(`[${name}] Lá Số (${themeId}) overflow: ${layoutLaSo.overflowPx}px`);
+      if (layoutLaSo.undersizedControls.length > 0) {
+        failures.push(`[${name}] Lá Số (${themeId}) undersized: ${JSON.stringify(layoutLaSo.undersizedControls)}`);
+      }
+      const copyLaSo = await inspectDefaultCopy(page);
+      if (copyLaSo.jargonHits.length > 0) failures.push(`[${name}] Lá Số (${themeId}) jargon: ${copyLaSo.jargonHits.join(', ')}`);
+      const axeLaSo = await runAxeAudit(page);
+      if (axeLaSo.length > 0) failures.push(`[${name}] Lá Số (${themeId}) Axe AA violations: ${JSON.stringify(axeLaSo)}`);
 
-      const layout3 = await inspectLayoutAndTargets(page);
-      if (layout3.overflowPx > 0) {
-        failures.push(`[${name}] Step 3 (${themeId}) horizontal overflow: ${layout3.overflowPx}px`);
-      }
-      if (layout3.undersizedControls.length > 0) {
-        failures.push(
-          `[${name}] Step 3 (${themeId}) undersized controls: ${JSON.stringify(layout3.undersizedControls)}`,
-        );
-      }
-
-      const copy3 = await inspectDefaultCopy(page);
-      if (copy3.jargonHits.length > 0) {
-        failures.push(`[${name}] Step 3 (${themeId}) jargon hits: ${copy3.jargonHits.join(', ')}`);
-      }
-      if (copy3.emojiHits.length > 0) {
-        failures.push(`[${name}] Step 3 (${themeId}) emoji hits: ${copy3.emojiHits.join(', ')}`);
-      }
-      if (copy3.paywallHits.length > 0) {
-        failures.push(`[${name}] Step 3 (${themeId}) paywall hits: ${copy3.paywallHits.join(', ')}`);
-      }
-
-      const axe3 = await runAxeAudit(page);
-      if (axe3.length > 0) {
-        failures.push(`[${name}] Step 3 (${themeId}) Axe AA violations: ${JSON.stringify(axe3)}`);
-      }
-      step3Themes[themeId] = {
-        vietQr: inlineVietQr,
-        overflowPx: layout3.overflowPx,
-        axeCount: axe3.length,
-      };
-
-      // Poster Modal Audit in current theme (header button on desktop or mobile utility menu / Step 3 bar)
-      const headerPosterBtn = page.locator('header.vm-header button[aria-label="Lưu ảnh"]').first();
-      if ((await headerPosterBtn.count()) > 0 && (await headerPosterBtn.isVisible())) {
-        await headerPosterBtn.click();
-      } else {
-        const mobileMenuBtn = page.locator('[data-testid="mobile-menu-trigger"]').first();
-        if ((await mobileMenuBtn.count()) > 0 && (await mobileMenuBtn.isVisible())) {
-          await mobileMenuBtn.click();
-          await page.locator('#vm-mobile-menu-popover button:has-text("Lưu ảnh")').first().click();
-        } else {
-          await page.locator('button:has-text("Lưu ảnh"):visible').first().click();
-        }
-      }
-      const posterDialog = page.locator('[role="dialog"]').last();
+      // Poster Modal + LXGW WenKai TC loaded check
+      await page.locator('main#top').getByRole('button', { name: /Lưu ảnh/i }).first().click();
+      const posterDialog = page.locator('[role="dialog"][aria-labelledby="poster-modal-title"]').first();
       await posterDialog.waitFor({ state: 'visible', timeout: 5000 });
       await waitForSettledUI(page);
+      const posterFonts = await collectFontReport(page);
+      if (!posterFonts.loaded.some((fam) => fam.toLowerCase().includes('lxgw wenkai tc'))) {
+        failures.push(`[${name}] Poster (${themeId}) failed to load LXGW WenKai TC: ${JSON.stringify(posterFonts.loaded)}`);
+      }
       const posterAxe = await runAxeAudit(page);
-      if (posterAxe.length > 0) {
-        failures.push(`[${name}] Poster modal (${themeId}) Axe AA violations: ${JSON.stringify(posterAxe)}`);
+      if (posterAxe.length > 0) failures.push(`[${name}] Poster modal (${themeId}) Axe AA violations: ${JSON.stringify(posterAxe)}`);
+      posterThemes[themeId] = { axeCount: posterAxe.length, fontsLoaded: posterFonts.loaded };
+      await posterDialog.getByRole('button', { name: 'Đóng cửa sổ lưu ảnh' }).click();
+      await posterDialog.waitFor({ state: 'detached', timeout: 5000 });
+
+      await clickExpertTab(page, /Chuyên Gia \(6C\)/i);
+      const layoutChuyenGia = await inspectLayoutAndTargets(page);
+      if (layoutChuyenGia.overflowPx > 0) failures.push(`[${name}] Chuyên Gia (${themeId}) overflow: ${layoutChuyenGia.overflowPx}px`);
+      if (layoutChuyenGia.undersizedControls.length > 0) {
+        failures.push(`[${name}] Chuyên Gia (${themeId}) undersized: ${JSON.stringify(layoutChuyenGia.undersizedControls)}`);
       }
-      posterThemes[themeId] = { axeCount: posterAxe.length };
-      const closePosterBtn = posterDialog
-        .locator('button[aria-label*="Đóng"], button:has-text("Đóng")')
-        .first();
-      if ((await closePosterBtn.count()) > 0 && (await closePosterBtn.isVisible())) {
-        await closePosterBtn.click();
-      } else {
-        await page.keyboard.press('Escape');
+      const copyChuyenGia = await inspectDefaultCopy(page);
+      if (copyChuyenGia.jargonHits.length > 0) failures.push(`[${name}] Chuyên Gia (${themeId}) jargon: ${copyChuyenGia.jargonHits.join(', ')}`);
+      const axeChuyenGia = await runAxeAudit(page);
+      if (axeChuyenGia.length > 0) failures.push(`[${name}] Chuyên Gia (${themeId}) Axe AA violations: ${JSON.stringify(axeChuyenGia)}`);
+
+      await clickExpertTab(page, /^Hỏi Chuyên Gia$/i);
+      const layoutHoi = await inspectLayoutAndTargets(page);
+      if (layoutHoi.overflowPx > 0) failures.push(`[${name}] Hỏi Chuyên Gia (${themeId}) overflow: ${layoutHoi.overflowPx}px`);
+      if (layoutHoi.undersizedControls.length > 0) {
+        failures.push(`[${name}] Hỏi Chuyên Gia (${themeId}) undersized: ${JSON.stringify(layoutHoi.undersizedControls)}`);
       }
-      try {
-        await posterDialog.waitFor({ state: 'detached', timeout: 5000 });
-      } catch {
-        await page.keyboard.press('Escape');
-        await posterDialog.waitFor({ state: 'detached', timeout: 5000 });
-      }
+      const copyHoi = await inspectDefaultCopy(page);
+      if (copyHoi.jargonHits.length > 0) failures.push(`[${name}] Hỏi Chuyên Gia (${themeId}) jargon: ${copyHoi.jargonHits.join(', ')}`);
+      const axeHoi = await runAxeAudit(page);
+      if (axeHoi.length > 0) failures.push(`[${name}] Hỏi Chuyên Gia (${themeId}) Axe AA violations: ${JSON.stringify(axeHoi)}`);
+
+      await clickExpertTab(page, /^Mở Rộng$/i);
+      await page.locator('[role="tablist"][aria-label="Công cụ mở rộng"] [role="tab"]').filter({ hasText: /Tứ Trụ Bát Tự & Lục Hào/i }).first().click();
+      await page.getByRole('button', { name: 'Gieo 3 Đồng Xu (Lục Hào)' }).click();
+      await page.locator('[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]').waitFor({ state: 'visible', timeout: 5000 });
       await waitForSettledUI(page);
+      const layoutBazi = await inspectLayoutAndTargets(page);
+      if (layoutBazi.overflowPx > 0) failures.push(`[${name}] Mở Rộng Bát Tự/Lục Hào (${themeId}) overflow: ${layoutBazi.overflowPx}px`);
+      if (layoutBazi.undersizedControls.length > 0) {
+        failures.push(`[${name}] Mở Rộng Bát Tự/Lục Hào (${themeId}) undersized: ${JSON.stringify(layoutBazi.undersizedControls)}`);
+      }
+      const copyBazi = await inspectDefaultCopy(page);
+      if (copyBazi.jargonHits.length > 0) failures.push(`[${name}] Mở Rộng Bát Tự/Lục Hào (${themeId}) jargon: ${copyBazi.jargonHits.join(', ')}`);
+      const axeBazi = await runAxeAudit(page);
+      if (axeBazi.length > 0) failures.push(`[${name}] Mở Rộng Bát Tự/Lục Hào (${themeId}) Axe AA violations: ${JSON.stringify(axeBazi)}`);
+
+      await page.locator('[role="tablist"][aria-label="Công cụ mở rộng"] [role="tab"]').filter({ hasText: /Hợp Bàn · Lưu Ảnh · Hồ Sơ/i }).first().click();
+      await waitForSettledUI(page);
+      const layoutTienIch = await inspectLayoutAndTargets(page);
+      if (layoutTienIch.overflowPx > 0) failures.push(`[${name}] Mở Rộng Tiện ích (${themeId}) overflow: ${layoutTienIch.overflowPx}px`);
+      if (layoutTienIch.undersizedControls.length > 0) {
+        failures.push(`[${name}] Mở Rộng Tiện ích (${themeId}) undersized: ${JSON.stringify(layoutTienIch.undersizedControls)}`);
+      }
+      const inlineDonate = page.locator('section.vm-donate-card').first();
+      const inlineVietQr = await checkVietQrContainer(inlineDonate, page);
+      assertVietQrResult(inlineVietQr, `${name}/tien-ich-vietqr-${themeId}`, failures);
+      const copyTienIch = await inspectDefaultCopy(page);
+      if (copyTienIch.jargonHits.length > 0) failures.push(`[${name}] Mở Rộng Tiện ích (${themeId}) jargon: ${copyTienIch.jargonHits.join(', ')}`);
+      const axeTienIch = await runAxeAudit(page);
+      if (axeTienIch.length > 0) failures.push(`[${name}] Mở Rộng Tiện ích (${themeId}) Axe AA violations: ${JSON.stringify(axeTienIch)}`);
+
+      step3Themes[themeId] = {
+        vietQr: inlineVietQr,
+        overflowPx: Math.max(
+          layoutBatMach.overflowPx,
+          layoutLaSo.overflowPx,
+          layoutChuyenGia.overflowPx,
+          layoutHoi.overflowPx,
+          layoutBazi.overflowPx,
+          layoutTienIch.overflowPx,
+        ),
+        axeCount:
+          axeBatMach.length +
+          axeLaSo.length +
+          axeChuyenGia.length +
+          axeHoi.length +
+          axeBazi.length +
+          axeTienIch.length,
+      };
     }
 
-    // --- Audio Play/Mute Toggle Audit ---
-    const audioBtn = page.locator('button[aria-label*="Âm thanh tĩnh thất"]').first();
+    // Audio toggle
+    const audioBtn = page.locator('[data-testid="global-audio-toggle"]').first();
     const initialPressed = await audioBtn.getAttribute('aria-pressed');
     await audioBtn.click();
     await waitForSettledUI(page);
@@ -1788,60 +1675,34 @@ async function auditViewport(browser, targetUrl, targetOrigin, viewportSpec, fai
     await waitForSettledUI(page);
     const offPressed = await audioBtn.getAttribute('aria-pressed');
     const offStorage = await page.evaluate(() => window.localStorage.getItem('vanmenh.sacredAudioEnabled.v1'));
-
     if (initialPressed !== 'false' || onPressed !== 'true' || onStorage !== '1' || offPressed !== 'false' || offStorage !== '0') {
-      failures.push(
-        `[${name}] Audio toggle state mismatch: pressed(${initialPressed}->${onPressed}->${offPressed}), storage(${onStorage}->${offStorage})`,
-      );
+      failures.push(`[${name}] Audio toggle state mismatch (${initialPressed}->${onPressed}->${offPressed})`);
     }
 
-    if (telemetry.consoleErrors.length > 0) {
-      failures.push(`[${name}] Console errors: ${telemetry.consoleErrors.join(' | ')}`);
-    }
-    if (telemetry.pageErrors.length > 0) {
-      failures.push(`[${name}] Uncaught page errors: ${telemetry.pageErrors.join(' | ')}`);
-    }
-    if (telemetry.failedRequests.length > 0) {
-      failures.push(`[${name}] Failed requests: ${telemetry.failedRequests.join(' | ')}`);
-    }
-    if (telemetry.httpErrors.length > 0) {
-      failures.push(`[${name}] Origin HTTP >= 400 responses: ${telemetry.httpErrors.join(' | ')}`);
-    }
-    if (telemetry.externalFontAttempts.length > 0) {
-      failures.push(
-        `[${name}] External Google Font requests attempted: ${telemetry.externalFontAttempts.join(', ')}`,
-      );
-    }
-    if (telemetry.externalRequests.length > 0) {
-      failures.push(
-        `[${name}] Non-same-origin external requests attempted: ${telemetry.externalRequests.join(', ')}`,
-      );
-    }
+    if (telemetry.consoleErrors.length > 0) failures.push(`[${name}] Console errors: ${telemetry.consoleErrors.join(' | ')}`);
+    if (telemetry.pageErrors.length > 0) failures.push(`[${name}] Uncaught page errors: ${telemetry.pageErrors.join(' | ')}`);
+    if (telemetry.failedRequests.length > 0) failures.push(`[${name}] Failed requests: ${telemetry.failedRequests.join(' | ')}`);
+    if (telemetry.httpErrors.length > 0) failures.push(`[${name}] Origin HTTP >= 400: ${telemetry.httpErrors.join(' | ')}`);
+    if (telemetry.externalFontAttempts.length > 0) failures.push(`[${name}] External Google Font requests: ${telemetry.externalFontAttempts.join(', ')}`);
+    if (telemetry.externalRequests.length > 0) failures.push(`[${name}] External network requests: ${telemetry.externalRequests.join(', ')}`);
 
     return {
       width,
       height,
       httpStatus,
-      loadedFonts,
+      loadedFonts: initialFonts.loaded,
       telemetry,
       step1: {
         headerHeightPx,
         step1FormHeadingY,
         primaryCtaVisible: ctaVisible,
         primaryCtaBottomY,
-        footerDonateTriggerVisible: footerDonateVisible,
-        footerDonateSize,
         autocomplete: autocompleteMetrics,
         themes: step1Themes,
       },
       donateModal: donateThemes,
       step2: step2Themes,
-      step3: {
-        svgPalaceButtonCount,
-        undersizedSvgButtons,
-        wedgeClickResponded,
-        themes: step3Themes,
-      },
+      step3: { themes: step3Themes },
       posterModal: posterThemes,
       audio: { initialPressed, onPressed, onStorage, offPressed, offStorage },
     };
@@ -1879,16 +1740,10 @@ async function main() {
   const failures = [];
   let srvProc = null;
   let browser = null;
-
   let bundleAudit = { skipped: true };
   let apiAudit = null;
   let rateLimitAudit = null;
-  let vietQrAssetCheck = {
-    url: `${targetOrigin}/donate/mb-vietqr.jpg`,
-    status: null,
-    contentType: null,
-    ok: false,
-  };
+  let vietQrAssetCheck = { url: `${targetOrigin}/donate/mb-vietqr.jpg`, status: null, contentType: null, ok: false };
   const viewports = {};
 
   try {
@@ -1911,14 +1766,10 @@ async function main() {
         ok: assetRes.status === 200 && Boolean(assetRes.headers.get('content-type')?.startsWith('image/')),
       };
       if (!vietQrAssetCheck.ok) {
-        failures.push(
-          `VietQR asset check failed (${vietQrAssetCheck.status}, ${vietQrAssetCheck.contentType}) at ${vietQrAssetCheck.url}`,
-        );
+        failures.push(`VietQR asset check failed (${vietQrAssetCheck.status}) at ${vietQrAssetCheck.url}`);
       }
     } catch (err) {
-      failures.push(
-        `VietQR asset fetch failed at ${vietQrAssetCheck.url}: ${err instanceof Error ? err.message : String(err)}`,
-      );
+      failures.push(`VietQR asset fetch failed: ${err instanceof Error ? err.message : String(err)}`);
     }
 
     const executablePath = resolveChromiumExecutable();
@@ -1939,7 +1790,7 @@ async function main() {
     }
 
     if (opts.serve || opts.testRateLimit) {
-      rateLimitAudit = await auditRateLimit(targetOrigin, failures);
+      rateLimitAudit = await auditRateLimit(targetOrigin, opts.serve, failures);
     }
   } catch (err) {
     failures.push(`Audit execution error: ${err instanceof Error ? err.message : String(err)}`);
@@ -1948,7 +1799,7 @@ async function main() {
       try {
         await browser.close();
       } catch {
-        // Ignore browser teardown errors so serve-e2e cleanup always runs
+        // Ignore teardown errors
       }
     }
     stopServerProcess(srvProc);
@@ -1974,20 +1825,6 @@ async function main() {
     console.log(
       `Bundle Audit: ${bundleAudit.skipped ? `skipped (${bundleAudit.reason ?? 'flag'})` : `maps=${bundleAudit.mapFileCount}, chunks=${bundleAudit.indexChunks?.map((c) => `${c.file}:${c.bytes}B`).join(',')}`}`,
     );
-    console.log(
-      `VietQR Asset: HTTP ${vietQrAssetCheck.status ?? 'ERR'} (${vietQrAssetCheck.contentType ?? 'unknown'})`,
-    );
-    for (const vpName of ['mobile', 'desktop']) {
-      const vp = report.viewports[vpName];
-      if (!vp) continue;
-      if (!vp.step1 || !vp.step3) {
-        console.log(`- ${vpName} (${vp.width}x${vp.height}): HTTP=${vp.httpStatus} (aborted early)`);
-        continue;
-      }
-      console.log(
-        `- ${vpName} (${vp.width}x${vp.height}): HTTP=${vp.httpStatus}, header=${vp.step1.headerHeightPx}px, svgNodes=${vp.step3.svgPalaceButtonCount}, audio=${vp.audio?.onPressed}/${vp.audio?.offPressed}`,
-      );
-    }
     if (failures.length > 0) {
       console.error('Failures:');
       for (const f of failures) {

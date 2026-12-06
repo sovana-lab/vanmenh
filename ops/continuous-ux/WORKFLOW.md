@@ -1,6 +1,6 @@
 # Vận Mệnh — Autonomous 15-Minute Continuous UX Improvement Workflow
 
-This protocol governs recurring 15-minute autonomous UX audit, refinement, verification, and production deployment cycles for `https://vanmenh-tuvi.vercel.app` (source in `e:\tuvi-master\vanmenh`).
+This protocol governs recurring 15-minute autonomous UX audit, refinement, verification, and production deployment cycles for `https://vanmenh-tuvi.vercel.app` (source in `/home/antigravity/sovana-lab/vanmenh`, specification in `TEST_INFRA.md`).
 
 ---
 
@@ -15,7 +15,7 @@ This protocol governs recurring 15-minute autonomous UX audit, refinement, verif
 
 ## 2. Single-Instance Lockfile Guard (`os.tmpdir()`)
 
-To prevent overlapping 15-minute executions without polluting the Git working tree or Vercel deployments, every cycle MUST acquire a lockfile in `os.tmpdir()` (never inside `e:\tuvi-master\vanmenh`):
+To prevent overlapping 15-minute executions without polluting the Git working tree or Vercel deployments, every cycle MUST acquire a lockfile in `os.tmpdir()` (never inside the git repository):
 
 - **Lockfile path:** `path.join(os.tmpdir(), 'vanmenh-ux-loop-lock.json')`
 - **TTL:** `12` minutes active cycle TTL (`720_000 ms`, safely below the `15`-minute `900_000 ms` cadence ceiling).
@@ -37,14 +37,14 @@ To prevent overlapping 15-minute executions without polluting the Git working tr
 
 ## 3. Step-by-Step 15-Minute Cycle Protocol
 
-Each scheduled trigger executes the following 10 steps sequentially from `e:\tuvi-master\vanmenh`:
+Each scheduled trigger executes the following 10 steps sequentially from `/home/antigravity/sovana-lab/vanmenh`:
 
 1. **Acquire Lock & Check Git Tree:**
    - Acquire `os.tmpdir()/vanmenh-ux-loop-lock.json`.
-   - Check `git status --porcelain`. Note that the M1+E2E+M2 baseline MUST be committed before starting the `*/15 * * * *` daemon cron; if unexpected dirty state blocks safe rollback, log `BLOCKED_DIRTY_TREE` in `CYCLE_LOG.md`, release lock, and stop.
+   - Check `git status --porcelain`. Note that the baseline MUST be committed before starting the `*/15 * * * *` daemon cron; if unexpected dirty state blocks safe rollback, log `BLOCKED_DIRTY_TREE` in `CYCLE_LOG.md`, release lock, and stop.
 2. **Audit Current Live Production:**
    - Run `pnpm run audit:live -- --url https://vanmenh-tuvi.vercel.app --json`.
-   - Run `npx impeccable detect https://vanmenh-tuvi.vercel.app` and `npx impeccable detect --viewport 375x812 https://vanmenh-tuvi.vercel.app`.
+   - Run `npx --no-install impeccable detect https://vanmenh-tuvi.vercel.app` and `npx --no-install impeccable detect --viewport 375x812 https://vanmenh-tuvi.vercel.app`.
    - If any live Hard Gate fails, prioritize fixing the regression immediately ahead of feature backlog items.
 3. **Select Top 1–2 Backlog Items:**
    - Read `ops/continuous-ux/BACKLOG.md` and pick the highest-priority `OPEN` item(s) (`P1` -> `P2` -> `P3`) scoped cleanly to finish within the 15-minute cycle budget.
@@ -55,11 +55,12 @@ Each scheduled trigger executes the following 10 steps sequentially from `e:\tuv
    - `pnpm run validate:data`
    - `pnpm run typecheck`
    - `pnpm run build` (confirm `apps/web/dist/assets/index-*.js` `< 280 KB`)
-   - `pnpm --filter @vanmenh/web test`
+   - `pnpm run test`
    - `pnpm --filter @vanmenh/web test:e2e`
-   - `node apps/web/tests/e2e/acceptance-ux.e2e.mjs` (when UI/flow/copy contracts are touched)
-   - `npx impeccable detect apps/web/src` (must exit `0`)
-   - Start local `vite preview` (e.g. `127.0.0.1:4176`) and run both `npx impeccable detect http://127.0.0.1:4176` (+ `--viewport 375x812`) and `pnpm run audit:live -- --url http://127.0.0.1:4176 --json` (must exit `0`).
+   - `node apps/web/tests/e2e/acceptance-ux.e2e.mjs` (runs the full 4-tier opaque-box suite; add `-- --v2` when auditing V2 Cloud Loop milestones)
+   - `node ops/continuous-ux/audit-3d-sanctuary.mjs --serve --json`
+   - `npx --no-install impeccable detect apps/web/src` (must exit `0`)
+   - `pnpm run audit:live -- --serve --json` (and live local `impeccable detect http://127.0.0.1:<port>` + `--viewport 375x812`, must exit `0`).
 6. **Rollback Guard on Failure:**
    - If any pre-deploy gate fails and cannot be cleanly resolved within the cycle window:
      - Revert tracked code edits (`git checkout -- apps/web packages`) and remove any cycle-created untracked files (`git clean -fd -- apps/web packages`, safe after Step 1 confirms a clean committed baseline) so the tree is clean.
@@ -67,10 +68,10 @@ Each scheduled trigger executes the following 10 steps sequentially from `e:\tuv
      - Release the `os.tmpdir()` lockfile and **NEVER** deploy broken code.
 7. **Commit & Deploy to Production:**
    - Commit verified changes on the active branch (and push when remote sync is configured).
-   - Deploy from `e:\tuvi-master\vanmenh` via `npx vercel --prod --yes` and capture the deployment URL/ID.
+   - Deploy from `/home/antigravity/sovana-lab/vanmenh` via `npx vercel --prod --yes` and capture the deployment URL/ID.
 8. **Post-Deploy Live Production Verification:**
    - Run `pnpm run audit:live -- --url https://vanmenh-tuvi.vercel.app --json` (must exit `0` with `"passed": true`).
-   - Run `npx impeccable detect https://vanmenh-tuvi.vercel.app` and `npx impeccable detect --viewport 375x812 https://vanmenh-tuvi.vercel.app` (both must exit `0`).
+   - Run `npx --no-install impeccable detect https://vanmenh-tuvi.vercel.app` and `npx --no-install impeccable detect --viewport 375x812 https://vanmenh-tuvi.vercel.app` (both must exit `0`).
    - If post-deploy verification reveals an issue, immediately diagnose/rollback or redeploy a verified fix.
 9. **Update `CYCLE_LOG.md` & `BACKLOG.md`:**
    - Record exact pre/post measurements, updated 25-point Rubric score (`mobile` & `desktop`), deployment ID, changed files, and mark completed backlog items `DONE` while queueing any newly discovered UX caveats.

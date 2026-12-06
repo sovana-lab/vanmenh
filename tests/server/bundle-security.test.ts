@@ -15,6 +15,8 @@ const FORBIDDEN_CHUNK_PATTERNS = [
   /sovana-engine/i,
   /vn_bi_temporal_geo/i,
   /vn_tz_regimes/i,
+  /(?:^|[-_/])three(?:[-_.]|$)/i,
+  /react-three/i,
 ];
 
 const FORBIDDEN_IDENTIFIERS = [
@@ -24,6 +26,9 @@ const FORBIDDEN_IDENTIFIERS = [
   '@sovana/kernel',
   '@sovana/solver',
   '@sovana/geo-time',
+  '@react-three/fiber',
+  '@react-three/drei',
+  'sacred-sanctuary-webgl',
   '"VM-CT-',
   'VM-CT-',
   '"VM-PT-',
@@ -50,6 +55,7 @@ describe('Client Bundle Decoupling & Zero-Leak Security Verification', () => {
         cwd: REPO_ROOT,
         stdio: 'inherit',
         shell: process.platform === 'win32',
+        env: { ...process.env, NODE_ENV: 'production' },
       });
     }
   });
@@ -88,10 +94,12 @@ describe('Client Bundle Decoupling & Zero-Leak Security Verification', () => {
       expect(size).toBeLessThan(280 * 1024);
     }
 
-    for (const entry of assetEntries) {
+    for (const file of distFiles) {
+      const relPath = path.relative(DIST_DIR, file).split(path.sep).join('/');
       for (const pat of FORBIDDEN_CHUNK_PATTERNS) {
-        expect(pat.test(entry), `Forbidden chunk: ${entry}`).toBe(false);
+        expect(pat.test(relPath), `Forbidden file in dist: ${relPath}`).toBe(false);
       }
+      expect(path.basename(file).toLowerCase()).not.toBe('ephemeris_1900_2100.bin');
     }
 
     const textFiles = distFiles.filter((f) => /\.(js|mjs|json|html|css)$/i.test(f));

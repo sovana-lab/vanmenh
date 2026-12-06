@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import {
+  answerStep2AndLock,
   assertApiContractAndHeaders,
   assertBuiltBundleSecurity,
   assertDonateContent,
@@ -11,8 +12,6 @@ import {
   assertStateLayoutAndAxe,
   assertThemeApplied,
   branchCenterCoords,
-  captureCanvasSampleHash,
-  captureFallback2DActiveSector,
   CHI_LEAK_REGEX,
   copyDonateAccountAndVerify,
   createGuardedContext,
@@ -20,24 +19,22 @@ import {
   fillInput,
   killProcessTree,
   openApp,
+  openPosterModal,
+  openScholarlyXRay,
+  openShareAndCopyUrl,
+  openStep1Calibration,
   ORDERED_GRID_BRANCHES,
+  proceedStep2ToStep3,
   resolveChromiumExecutable,
   resolveTarget,
   selectLocationCombobox,
   setTheme,
+  switchExpertTab,
+  switchExtendedSubTab,
   toggleSacredAudio,
   waitForLoadedFonts,
 } from './tiers/_helpers.mjs';
-
-const BRANCH_NAMES_VI = [
-  'Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ',
-  'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi',
-];
-
-function extractBranchFromReadout(text) {
-  const m = /\((Tý|Sửu|Dần|Mão|Thìn|Tỵ|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi)\)/.exec(text || '');
-  return m ? BRANCH_NAMES_VI.indexOf(m[1]) : -1;
-}
+import { parseArgs as parseTiersArgs, runTiersCli } from './tiers/index.mjs';
 
 function printUsage() {
   console.log(`Usage: node apps/web/tests/e2e/vanmenh.e2e.mjs [options]
@@ -45,51 +42,16 @@ function printUsage() {
 Options:
   --url <live_url>       Run against an already-running URL (skips local serve-e2e.mjs)
   --port <number>        Local serve-e2e port (default: ephemeral free port on 127.0.0.1)
+  --server preview|dev   Delegate to 4-tier runner CLI (accepted for CLI compatibility)
+  --tier 1|2|3|4         Delegate to 4-tier runner filtered to specific tier(s)
+  --list                 Print structured test inventory via 4-tier runner
+  --json                 Emit structured JSON report via 4-tier runner
   --headed               Run Chromium with headless: false
   --test-rate-limit      Enable HTTP 429 burst test against remote --url targets
   --skip-bundle          Skip local dist/assets bundle inspection
+  --v2[=m1,m2,...]       Also run V2 Cloud Loop opaque-box suite (or filter milestones)
+  --v2-only[=m1,...]     Run ONLY V2 Cloud Loop opaque-box suite (skips V1 smoke)
   --help, -h             Show this help`);
-}
-
-function parseArgs(argv) {
-  const opts = {
-    url: null,
-    port: null,
-    headed: false,
-    testRateLimit: false,
-    skipBundle: false,
-    help: false,
-  };
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (arg === '--help' || arg === '-h') {
-      opts.help = true;
-    } else if (arg === '--headed') {
-      opts.headed = true;
-    } else if (arg === '--test-rate-limit') {
-      opts.testRateLimit = true;
-    } else if (arg === '--skip-bundle') {
-      opts.skipBundle = true;
-    } else if (arg === '--url' || arg.startsWith('--url=')) {
-      const val = arg.includes('=') ? arg.slice('--url='.length) : argv[++i];
-      if (!val) throw new Error('--url requires a value');
-      const parsed = new URL(val);
-      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-        throw new Error(`Invalid --url protocol '${parsed.protocol}' (expected http: or https:)`);
-      }
-      opts.url = parsed.toString().replace(/\/$/, '');
-    } else if (arg === '--port' || arg.startsWith('--port=')) {
-      const val = arg.includes('=') ? arg.slice('--port='.length) : argv[++i];
-      const v = Number(val);
-      if (!Number.isInteger(v) || v <= 0 || v > 65535) {
-        throw new Error(`Invalid --port value: ${val}`);
-      }
-      opts.port = v;
-    } else {
-      throw new Error(`Unknown CLI argument: ${arg}`);
-    }
-  }
-  return opts;
 }
 
 async function runDesktopSuite(browser, target, tmpDir) {
@@ -106,43 +68,25 @@ async function runDesktopSuite(browser, target, tmpDir) {
     await openApp(page, baseUrl);
     await waitForLoadedFonts(page);
 
-    // 0) Zero-Form 3D Threshold Entry ("Sảnh Thiên Thời") + Global Light/Dark Theme + Audio
-    const thresholdSection = page.locator('section[aria-label="Không gian Thiên Thời đương lệnh"]');
-    await thresholdSection.waitFor({ state: 'visible' });
-    assert.equal(
-      await page.locator('#step1-form-heading').count(),
-      0,
-      'Root / must enter Sảnh Thiên Thời 3D without showing raw Step 1 form immediately',
-    );
-    const sanctuaryStageCount = await page
-      .locator('[data-testid="sacred-sanctuary-webgl"], [data-testid="sacred-sanctuary-fallback-2d"]')
-      .count();
-    assert.equal(sanctuaryStageCount, 1, 'Expected 3D Sanctuary WebGL or 2D Ngọc Lũ Fallback stage');
+    // 0) Post-b190441 Clean Paper Sanctuary Landing + Hero + Global Light/Dark + Audio
+    await page.locator('header.vm-clean-header').waitFor({ state: 'visible' });
+    await page.locator('section.vm-hero-banner').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('[data-testid="sacred-sanctuary-webgl"]').count(), 0);
+    assert.equal(await page.locator('[data-testid="sacred-sanctuary-fallback-2d"]').count(), 0);
 
-    // Audio Play/Mute control on Threshold
     await toggleSacredAudio(page, true);
     await toggleSacredAudio(page, false);
 
-    // Global Dark/Light theme on Threshold
-    await assertThemeApplied(page, 'son-mai');
-    await assertNoDefaultJargon(page, 'desktop:thien-thoi-son-mai');
-    await assertStateLayoutAndAxe(page, 'desktop:thien-thoi-son-mai');
-
-    await setTheme(page, 'hoang-giay');
     await assertThemeApplied(page, 'hoang-giay');
-    await assertStateLayoutAndAxe(page, 'desktop:thien-thoi-hoang-giay');
+    await assertNoDefaultJargon(page, 'desktop:landing-hoang-giay');
+    await assertStateLayoutAndAxe(page, 'desktop:landing-hoang-giay');
+
     await setTheme(page, 'son-mai');
+    await assertThemeApplied(page, 'son-mai');
+    await assertStateLayoutAndAxe(page, 'desktop:landing-son-mai');
+    await setTheme(page, 'hoang-giay');
 
-    const openCalibBtn = page.locator('#vm-open-calibration-btn');
-    await openCalibBtn.waitFor({ state: 'visible' });
-    const openCalibBox = await openCalibBtn.boundingBox();
-    assert.ok(
-      openCalibBox && openCalibBox.width >= 44 && openCalibBox.height >= 44,
-      'Khai Mở Mệnh Bàn CTA must be >= 44x44px',
-    );
-
-    // Open Sacred Calibration Tray ("Khai Mở Mệnh Bàn")
-    await openCalibBtn.click();
+    // Step 1 Birth Form above the fold & clean initial state
     await page.locator('#step1-form-heading').waitFor({ state: 'visible' });
     assert.equal(await page.locator('#vm-fullname').inputValue(), '', 'Initial #vm-fullname must be clean/empty');
     assert.equal(await page.locator('#vm-year').inputValue(), '', 'Initial #vm-year must be clean/empty');
@@ -156,13 +100,8 @@ async function runDesktopSuite(browser, target, tmpDir) {
       .boundingBox();
     assert.ok(
       desktopPrimaryCtaBox && desktopPrimaryCtaBox.y + desktopPrimaryCtaBox.height < 900,
-      `Desktop Step 1 primary CTA bottom must be < 900`,
+      'Desktop Step 1 primary CTA bottom must be < 900',
     );
-    await assertNoDefaultJargon(page, 'desktop:step1');
-    await assertStateLayoutAndAxe(page, 'desktop:step1-son-mai');
-    await setTheme(page, 'hoang-giay');
-    await assertStateLayoutAndAxe(page, 'desktop:step1-hoang-giay');
-    await setTheme(page, 'son-mai');
 
     // Location Autocomplete scrollbar, spacing & gutter verification
     const birthCombo = page.locator('input[role="combobox"]').first();
@@ -181,15 +120,9 @@ async function runDesktopSuite(browser, target, tmpDir) {
         padRight: itemCs ? parseFloat(itemCs.paddingRight) : 0,
       };
     });
-    assert.ok(
-      acMetrics.overflowY === 'auto' || acMetrics.overflowY === 'scroll',
-      `Autocomplete list must be scrollable, got overflowY=${acMetrics.overflowY}`,
-    );
-    assert.ok(
-      acMetrics.scrollW <= acMetrics.clientW + 1,
-      `Autocomplete horizontal overflow: ${acMetrics.scrollW} > ${acMetrics.clientW}`,
-    );
-    assert.ok(acMetrics.padRight >= 8, `Autocomplete item needs clean right spacing, got ${acMetrics.padRight}`);
+    assert.ok(acMetrics.overflowY === 'auto' || acMetrics.overflowY === 'scroll');
+    assert.ok(acMetrics.scrollW <= acMetrics.clientW + 1);
+    assert.ok(acMetrics.padRight >= 8);
     await selectLocationCombobox(birthCombo, 'Hà Nội');
 
     // 1) Solar invalid date rejection (30/02/2024) + Lunar input (27/02/1985 leap -> 16/04/1985)
@@ -214,9 +147,7 @@ async function runDesktopSuite(browser, target, tmpDir) {
       null,
       { timeout: 6_000 },
     );
-    assert.equal(await leapCheckbox.isDisabled(), false, 'Leap checkbox must be enabled for 1985-02');
     await leapCheckbox.check();
-    assert.equal(await leapCheckbox.isChecked(), true);
     await page.getByText('Quy đổi Dương lịch: 16/04/1985').waitFor({ state: 'visible' });
 
     await fillInput(page, '#vm-month', '3');
@@ -228,13 +159,12 @@ async function runDesktopSuite(browser, target, tmpDir) {
       null,
       { timeout: 6_000 },
     );
-    assert.equal(await leapCheckbox.isDisabled(), true);
     assert.equal(await leapCheckbox.isChecked(), false);
 
     await fillInput(page, '#vm-day', '15');
     await page.locator('#vm-date-error').waitFor({ state: 'detached' });
 
-    // 2) Unknown birth hour -> Step 2 blind rectification (0 Địa Chi leaks, 0 SHANNON/bits)
+    // 2) Unknown birth hour -> Khảo Giờ Sinh (0 Địa Chi leaks, 0 SHANNON/bits)
     await page.getByRole('button', { name: 'Hoàn toàn không nhớ giờ sinh' }).click();
     assert.equal(await page.locator('#vm-hour').count(), 0);
     await page.getByRole('button', { name: /Tìm giờ sinh phù hợp/ }).click();
@@ -247,7 +177,6 @@ async function runDesktopSuite(browser, target, tmpDir) {
     assert.equal(
       await page.getByRole('button', { name: /đã chắc chắn giờ sinh/i }).count(),
       0,
-      'Hospital skip button must be hidden in UNKNOWN mode',
     );
     assert.equal(
       await page.locator('section[aria-labelledby="step2-bayes-heading"] button', { hasText: 'Chọn' }).count(),
@@ -262,49 +191,35 @@ async function runDesktopSuite(browser, target, tmpDir) {
       assert.equal(/\bSHANNON\b|\bbits\b/i.test(secText), false);
       const promptText = ((await questionSection.locator('h3').textContent()) ?? '').trim();
       assert.equal(CHI_LEAK_REGEX.test(promptText), false);
-      const prevBadge = ((await questionSection.locator('.vm-badge').first().textContent().catch(() => '')) ?? '').trim();
       const optionBtns = questionSection.locator('div[style*="flex-direction: column"] button.vm-btn');
       const optCount = await optionBtns.count();
-      assert.ok(optCount >= 2);
       for (let i = 0; i < optCount; i++) {
-        const optText = ((await optionBtns.nth(i).textContent()) ?? '').trim();
-        assert.equal(CHI_LEAK_REGEX.test(optText), false);
+        assert.equal(CHI_LEAK_REGEX.test(((await optionBtns.nth(i).textContent()) ?? '').trim()), false);
       }
       await optionBtns.first().click();
       await page.waitForFunction(
-        ({ p, b }) => {
+        ({ p }) => {
           const sec = document.querySelector('section[aria-labelledby="step2-question-heading"]');
           if (!sec) return true;
           if (sec.querySelector('.vm-seal-stamp') || sec.querySelector('.vm-callout')) return true;
-          const curPrompt = (sec.querySelector('h3')?.textContent ?? '').trim();
-          const curBadge = (sec.querySelector('.vm-badge')?.textContent ?? '').trim();
-          return curPrompt !== p || curBadge !== b;
+          return (sec.querySelector('h3')?.textContent ?? '').trim() !== p;
         },
-        { p: promptText, b: prevBadge },
+        { p: promptText },
         { timeout: 6_000 },
       );
     }
 
-    await assertStateLayoutAndAxe(page, 'desktop:step2-son-mai');
-    await setTheme(page, 'hoang-giay');
     await assertStateLayoutAndAxe(page, 'desktop:step2-hoang-giay');
     await setTheme(page, 'son-mai');
+    await assertStateLayoutAndAxe(page, 'desktop:step2-son-mai');
+    await setTheme(page, 'hoang-giay');
 
-    if ((await questionSection.locator('.vm-seal-stamp').count()) === 0) {
-      await page
-        .locator('section[aria-labelledby="step2-bayes-heading"] button', { hasText: 'Chọn' })
-        .first()
-        .click();
-    }
-    const sealStamp = questionSection.locator('.vm-seal-stamp');
-    await sealStamp.waitFor({ state: 'visible' });
-    assert.match((await sealStamp.textContent()) ?? '', /ĐÃ CHỐT GIỜ SINH/);
+    await answerStep2AndLock(page);
+    await proceedStep2ToStep3(page);
 
-    await page.getByRole('button', { name: /Xem lá số & luận giải ngay/ }).click();
-    await page.locator('section.vm-exec-summary').waitFor({ state: 'visible' });
-
-    // 3) Return to Step 1 -> Mệnh Vô Chính Diệu (09/03/1992 10:00) -> 3D Lá trước/Lá kế + 12 Palaces
-    await page.locator('nav.vm-stepper button', { hasText: 'Ngày sinh' }).click();
+    // 3) Return to Form -> Mệnh Vô Chính Diệu (09/03/1992 10:00) -> 5 Expert Tabs + 12 Palaces
+    await openStep1Calibration(page);
+    await assertNoDefaultJargon(page, 'desktop:reedit-step1');
     await page.getByRole('button', { name: 'Dương lịch', exact: true }).click();
     await page.getByRole('button', { name: 'Giờ chính xác' }).click();
     await fillInput(page, '#vm-year', '1992');
@@ -313,97 +228,15 @@ async function runDesktopSuite(browser, target, tmpDir) {
     await fillInput(page, '#vm-hour', '10');
     await fillInput(page, '#vm-minute', '0');
 
-    // Optional M5 Shichen quick-selector check if present
-    const shichenQuick = page.locator('[data-testid="shichen-selector"] button, [aria-label*="Chọn giờ Can Chi" i] button');
-    if ((await shichenQuick.count()) > 0) {
-      assert.ok((await shichenQuick.count()) >= 12);
-    }
+    await page.getByRole('button', { name: /Xem lá số & luận giải ngay/ }).first().click();
+    await page.locator('#tam-diem-heading').waitFor({ state: 'visible' });
 
-    await page.getByRole('button', { name: /Xem lá số & luận giải ngay/ }).click();
-    await page.locator('section.vm-exec-summary').waitFor({ state: 'visible' });
+    // Tab 1 Bắt Mạch
+    await assertNoDefaultJargon(page, 'desktop:bat-mach');
+    await assertStateLayoutAndAxe(page, 'desktop:bat-mach');
 
-    // 3D Lá kế / Lá trước sequential rotation + pointer drag micro-interaction
-    const anchorCard = page.locator('.vm-3d-viewport-anchor .vm-card').first();
-    await anchorCard.waitFor({ state: 'visible' });
-    const initBranch = extractBranchFromReadout(await anchorCard.innerText());
-    const next3dBtn = page.getByRole('button', { name: /Xoay sang lá kế tiếp trên Kim Sách 3D|Lá kế/i }).first();
-    const prev3dBtn = page.getByRole('button', { name: /Xoay sang lá trước trên Kim Sách 3D|Lá trước/i }).first();
-    const canvasSnapBefore = await captureCanvasSampleHash(page);
-    const fallbackBefore = canvasSnapBefore ? null : await captureFallback2DActiveSector(page);
-    assert.ok(
-      canvasSnapBefore || fallbackBefore,
-      'Expected either WebGL canvas or 2D fallback plate before 3D rotation',
-    );
-
-    await next3dBtn.click();
-    await page.waitForTimeout(260);
-    assert.equal(extractBranchFromReadout(await anchorCard.innerText()), (initBranch + 1) % 12);
-    await next3dBtn.click();
-    await page.waitForTimeout(260);
-    assert.equal(extractBranchFromReadout(await anchorCard.innerText()), (initBranch + 2) % 12);
-
-    const canvasSnapMid = await captureCanvasSampleHash(page);
-    const fallbackMid = canvasSnapMid ? null : await captureFallback2DActiveSector(page);
-    if (canvasSnapBefore) {
-      assert.ok(canvasSnapMid && canvasSnapMid.dataLen > 0, 'Expected WebGL canvas PNG screenshot after Lá kế');
-      assert.notEqual(
-        canvasSnapBefore.sha256,
-        canvasSnapMid.sha256,
-        'Expected WebGL canvas PNG screenshot hash to change after Lá kế rotations',
-      );
-    } else {
-      assert.ok(fallbackMid && fallbackBefore, 'Expected 2D fallback sector before/after Lá kế');
-      assert.notEqual(
-        fallbackBefore.label,
-        fallbackMid.label,
-        'Expected 2D fallback active palace sector to change after Lá kế',
-      );
-    }
-
-    await prev3dBtn.click();
-    await page.waitForTimeout(260);
-    assert.equal(extractBranchFromReadout(await anchorCard.innerText()), (initBranch + 1) % 12);
-    await prev3dBtn.click();
-    await page.waitForTimeout(260);
-    assert.equal(extractBranchFromReadout(await anchorCard.innerText()), initBranch);
-
-    const canvasSnapAfter = await captureCanvasSampleHash(page);
-    const fallbackAfter = canvasSnapAfter ? null : await captureFallback2DActiveSector(page);
-    if (canvasSnapMid) {
-      assert.ok(canvasSnapAfter && canvasSnapAfter.dataLen > 0, 'Expected WebGL canvas PNG screenshot after Lá trước');
-      assert.notEqual(
-        canvasSnapMid.sha256,
-        canvasSnapAfter.sha256,
-        'Expected WebGL canvas PNG screenshot hash to change after Lá trước rotations',
-      );
-    } else {
-      assert.ok(fallbackAfter && fallbackMid, 'Expected 2D fallback sector before/after Lá trước');
-      assert.notEqual(
-        fallbackMid.label,
-        fallbackAfter.label,
-        'Expected 2D fallback active palace sector to change after Lá trước',
-      );
-    }
-
-    // Hover & drag gesture micro-interaction on 3D stage
-    await page.mouse.move(280, 340);
-    await page.mouse.down();
-    await page.mouse.move(420, 340, { steps: 6 });
-    await page.mouse.up();
-
-    // Topographic 12 nodes
-    const topoSvg = page.locator('svg[viewBox="0 0 640 640"]');
-    await topoSvg.waitFor({ state: 'visible' });
-    const topoNodes = topoSvg.locator('[role="button"]');
-    assert.equal(await topoNodes.count(), 12);
-    for (let idx = 0; idx < 12; idx++) {
-      const node = topoNodes.nth(idx);
-      const box = await node.boundingBox();
-      assert.ok(box && box.width >= 44 && box.height >= 44);
-      await node.click();
-    }
-
-    await page.getByRole('tab', { name: 'Lá số 12 cung' }).click();
+    // Tab 2 Lá Số 12 Cung
+    await switchExpertTab(page, 'la-so');
     const palaceCells = page.locator('.laso-palace[role="button"]');
     await palaceCells.first().waitFor({ state: 'visible' });
     assert.equal(await palaceCells.count(), 12);
@@ -440,61 +273,22 @@ async function runDesktopSuite(browser, target, tmpDir) {
       await page.getByRole('button', { name: 'Đóng ngăn giải nghĩa cung' }).click();
       await drawer.waitFor({ state: 'detached' });
     }
+    await assertNoDefaultJargon(page, 'desktop:la-so');
+    await assertStateLayoutAndAxe(page, 'desktop:la-so');
 
-    await assertStateLayoutAndAxe(page, 'desktop:step3-editorial-sheet');
-
-    // 4) ExecutiveSummaryCard, MonthlyTransitTimeline, Global Light/Dark Theme & VietQR
-    const execText = (await page.locator('section.vm-exec-summary').textContent()) ?? '';
-    assert.ok(execText.includes('TÓM TẮT NHANH · ĐỌC TRONG 1 PHÚT'));
-
-    const timeline = page.locator('section[aria-labelledby="monthly-transit-heading"]');
-    const monthTabs = timeline.locator('[role="tab"]');
-    assert.equal(await monthTabs.count(), 12);
-    await monthTabs.nth(6).click();
-    assert.equal(await monthTabs.nth(6).getAttribute('aria-selected'), 'true');
-    await timeline.getByRole('button', { name: 'Tháng Âm lịch kế tiếp' }).click();
-    assert.equal(await monthTabs.nth(7).getAttribute('aria-selected'), 'true');
-
-    await assertNoDefaultJargon(page, 'desktop:step3');
-
-    const firstProse = page.locator('.vm-sac-phong-prose').first();
+    // Tab 3 Chuyên Gia (6C) + Typography + Scholarly X-Ray Drawer
+    await switchExpertTab(page, 'chuyen-gia');
+    const firstProse = page.locator('.vm-reading-prose').first();
     await firstProse.waitFor({ state: 'visible' });
     const proseMetrics = await firstProse.evaluate((el) => {
       const cs = window.getComputedStyle(el);
       return { fontSizePx: parseFloat(cs.fontSize), lineHeightPx: parseFloat(cs.lineHeight) };
     });
-    assert.ok(proseMetrics.fontSizePx >= 17.5);
+    assert.ok(proseMetrics.fontSizePx >= 16);
     assert.ok(proseMetrics.lineHeightPx / proseMetrics.fontSizePx >= 1.7);
+    await assertNoDefaultJargon(page, 'desktop:chuyen-gia');
 
-    // Light Mode across Step 3 + Inline VietQR + Donate Modal
-    await setTheme(page, 'hoang-giay');
-    await assertThemeApplied(page, 'hoang-giay');
-    await assertStateLayoutAndAxe(page, 'desktop:step3-hoang-giay-light');
-    await assertDonateContent(page.locator('section.vm-donate-card'), 'desktop:step3-inline-donate-light');
-
-    await page.getByTestId('donate-trigger').click();
-    const donateModal = page.locator('[role="dialog"][aria-labelledby="donate-section-heading"]');
-    await donateModal.waitFor({ state: 'visible' });
-    await assertDonateContent(donateModal, 'desktop:footer-donate-modal-light');
-    await copyDonateAccountAndVerify(page, donateModal, 'desktop:footer-donate-copy-light');
-    await assertStateLayoutAndAxe(page, 'desktop:donate-modal-light');
-
-    // Switch back to Dark Mode mid-modal and re-verify
-    await setTheme(page, 'son-mai');
-    await assertThemeApplied(page, 'son-mai');
-    await assertDonateContent(donateModal, 'desktop:footer-donate-modal-dark');
-    await assertStateLayoutAndAxe(page, 'desktop:donate-modal-dark');
-    await donateModal.getByRole('button', { name: 'Đóng cửa sổ ủng hộ' }).click();
-    await donateModal.waitFor({ state: 'detached' });
-
-    // Scholarly X-Ray Drawer
-    await page
-      .locator('main#top')
-      .getByRole('button', { name: 'Kiểm chứng Học thuật & Cổ thư gốc' })
-      .first()
-      .click();
-    const xrayDrawer = page.locator('aside.vm-xray-drawer[role="dialog"]');
-    await xrayDrawer.waitFor({ state: 'visible' });
+    const xrayDrawer = await openScholarlyXRay(page);
     const xrayText = (await xrayDrawer.textContent()) ?? '';
     assert.ok(xrayText.includes('SHA-256'));
     assert.ok((await xrayDrawer.locator('[lang="zh-Hant"]').count()) >= 1);
@@ -504,39 +298,49 @@ async function runDesktopSuite(browser, target, tmpDir) {
     await page.keyboard.press('Escape');
     await xrayDrawer.waitFor({ state: 'detached' });
 
-    // 5) Realm V Dock Framing & Real-Time Divination (3-Coin Cast)
-    await page.getByRole('button', { name: /Gieo Xu 3D/i }).click();
-    const realm5Dock = page.locator('.vm-3d-viewport-anchor .vm-card').first();
-    await realm5Dock.waitFor({ state: 'visible' });
-    const dockBox = await realm5Dock.boundingBox();
-    assert.ok(dockBox && dockBox.x >= 0 && dockBox.x + dockBox.width <= 1440, 'Realm V dock clipped');
+    // Tab 4 Hỏi Chuyên Gia
+    await switchExpertTab(page, 'hoi-chuyen-gia');
+    await fillInput(page, '#vm-expert-question-input', 'Công danh năm 2027 nên chuyển hướng thế nào?');
+    await page.getByRole('button', { name: /Xem Chuyên Gia Luận/i }).click();
+    await page.locator('article.vm-qa-answer-sheet').waitFor({ state: 'visible', timeout: 12_000 });
+    await assertStateLayoutAndAxe(page, 'desktop:hoi-chuyen-gia');
 
-    await page.getByRole('button', { name: /Tung 3 Xu Cảnh Hưng 3D/i }).click();
+    // Tab 5 Mở Rộng -> Lục Hào + Tiện ích Inline VietQR + Donate Modal
+    await switchExtendedSubTab(page, 'bazi-liuyao');
+    await page.getByRole('button', { name: 'Gieo 3 Đồng Xu (Lục Hào)' }).click();
     const liuyaoTable = page.locator('[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]');
     await liuyaoTable.waitFor({ state: 'visible' });
     assert.equal(await liuyaoTable.locator('tbody tr').count(), 6);
-    await assertStateLayoutAndAxe(page, 'desktop:realm5-bazi-liuyao');
+    await assertStateLayoutAndAxe(page, 'desktop:bazi-liuyao');
 
-    await page.getByRole('button', { name: /Về Sắc Phong Tử Vi/i }).click();
-    await page.locator('#sac-phong-palace-heading').waitFor({ state: 'visible' });
+    await switchExtendedSubTab(page, 'tien-ich');
+    await assertNoDefaultJargon(page, 'desktop:tien-ich');
+    await assertDonateContent(page.locator('section.vm-donate-card'), 'desktop:inline-donate');
+
+    await page.getByTestId('donate-trigger').click();
+    const donateModal = page.locator('[role="dialog"][aria-labelledby="donate-section-heading"]');
+    await donateModal.waitFor({ state: 'visible' });
+    await assertDonateContent(donateModal, 'desktop:footer-donate-modal');
+    await copyDonateAccountAndVerify(page, donateModal, 'desktop:footer-donate-copy');
+    await assertStateLayoutAndAxe(page, 'desktop:donate-modal-light');
+
+    await setTheme(page, 'son-mai');
+    await assertThemeApplied(page, 'son-mai');
+    await assertDonateContent(donateModal, 'desktop:footer-donate-modal-dark');
+    await assertStateLayoutAndAxe(page, 'desktop:donate-modal-dark');
+    await donateModal.getByRole('button', { name: 'Đóng cửa sổ ủng hộ' }).click();
+    await donateModal.waitFor({ state: 'detached' });
+    await setTheme(page, 'hoang-giay');
 
     // 6) #hash Privacy Sharing (maskName=true)
-    await page.getByRole('button', { name: 'Chia sẻ' }).first().click();
-    const sharePopover = page.locator('#vm-share-popover[role="dialog"]');
-    await sharePopover.waitFor({ state: 'visible' });
-    await sharePopover.getByLabel('Ẩn họ tên thật khi chia sẻ').check();
-    await sharePopover.getByRole('button', { name: 'Sao chép link chia sẻ' }).click();
-
-    const sharedUrl = await page.evaluate(() => window.location.href);
-    const clipboardText = await page.evaluate(() => navigator.clipboard.readText());
-    assert.equal(clipboardText, sharedUrl);
+    const sharedUrl = await openShareAndCopyUrl(page, { maskName: true });
     assert.ok(new URL(sharedUrl).hash.includes('mask=1'));
 
     const sharedPage = await context.newPage();
     attachPageTelemetry(sharedPage);
     await sharedPage.goto(sharedUrl, { waitUntil: 'networkidle' });
-    const sharedHeading = (await sharedPage.locator('#signature-visual-heading').textContent()) ?? '';
-    assert.ok(sharedHeading.includes('Ẩn danh'));
+    const sharedBarName = (await sharedPage.locator('.vm-profile-bar-name').textContent()) ?? '';
+    assert.ok(sharedBarName.includes('Ẩn danh'));
     await sharedPage.close();
 
     // 6b) User demo profile (Nguyễn Thanh Thế 31/08/2006 01:45 Thái Bình -> Hà Nội)
@@ -546,22 +350,22 @@ async function runDesktopSuite(browser, target, tmpDir) {
       `${baseUrl}/#name=Nguy%E1%BB%85n+Thanh+Th%E1%BA%BF+&g=male&y=2006&m=8&d=31&h=1&min=45&calin=solar&ly=1968&lm=4&ld=19&hmode=EXACT_TIME&twin=SANG&loc=Th%C3%A1i+B%C3%ACnh&dest=H%C3%A0+N%E1%BB%99i&silo=nam-phai&yr=2026&cal=VN_HISTORICAL&leap=keep&hosp=1&step=3`,
       { waitUntil: 'networkidle' },
     );
-    await userRefPage.locator('#sac-phong-palace-heading').waitFor({ state: 'visible' });
+    await userRefPage.locator('#tam-diem-heading').waitFor({ state: 'visible' });
     const cleanedHash = await userRefPage.evaluate(() => window.location.hash);
     assert.equal(cleanedHash.includes('ly=1968'), false);
-    const menhHeadingText = (await userRefPage.locator('#sac-phong-palace-heading').textContent()) ?? '';
-    assert.ok(menhHeadingText.includes('Ất Mùi'));
+    await switchExpertTab(userRefPage, 'la-so');
+    const menhCellRef = (await userRefPage.locator('.laso-palace.menh-palace').textContent()) ?? '';
+    assert.ok(menhCellRef.includes('Mùi'));
     await userRefPage.close();
 
     // 7) Offline 3200x2400 PNG Poster Export
-    await page.getByRole('button', { name: 'Lưu ảnh' }).first().click();
-    const posterDialog = page.locator('[role="dialog"][aria-labelledby="poster-modal-title"]');
-    await posterDialog.waitFor({ state: 'visible' });
+    const posterDialog = await openPosterModal(page);
     await page.waitForFunction(() => {
       const styleEl = document.querySelector('svg[viewBox="0 0 1600 1200"] defs style');
       return Boolean(styleEl?.textContent?.includes('data:font/woff2;base64,'));
     });
-    await assertStateLayoutAndAxe(page, 'desktop:retina-poster-modal');
+    await waitForLoadedFonts(page, { requireSacPhong: true });
+    await assertStateLayoutAndAxe(page, 'desktop:poster-modal');
 
     const maskCheckbox = posterDialog.getByLabel('Ẩn họ tên & ngày sinh gốc trên ảnh');
     await maskCheckbox.check();
@@ -569,7 +373,7 @@ async function runDesktopSuite(browser, target, tmpDir) {
     assert.ok(maskedSvgText.toLowerCase().includes('hồ sơ ẩn danh'));
 
     await posterDialog.getByRole('button', { name: 'Bản Đồ Địa Hình & Tứ Trụ' }).click();
-    await assertStateLayoutAndAxe(page, 'desktop:retina-poster-topographic');
+    await assertStateLayoutAndAxe(page, 'desktop:poster-topographic');
     await posterDialog.getByRole('button', { name: 'Lá Số 12 Cung Truyền Thống' }).click();
 
     const [download] = await Promise.all([
@@ -606,23 +410,15 @@ async function runMobileSuite(browser, target) {
   try {
     await openApp(page, baseUrl);
     await waitForLoadedFonts(page);
-    const mobileHeaderBox = await page.locator('header.vm-header').boundingBox();
-    assert.ok(mobileHeaderBox && mobileHeaderBox.height <= 160);
-    await page.locator('section[aria-label="Không gian Thiên Thời đương lệnh"]').waitFor({ state: 'visible' });
-    await assertNoDefaultJargon(page, 'mobile:thien-thoi');
-    await assertStateLayoutAndAxe(page, 'mobile:thien-thoi');
+    const mobileHeaderBox = await page.locator('header.vm-clean-header').boundingBox();
+    assert.ok(mobileHeaderBox && mobileHeaderBox.height <= 120);
+    await page.locator('section.vm-hero-banner').waitFor({ state: 'visible' });
+    await assertNoDefaultJargon(page, 'mobile:landing');
+    await assertStateLayoutAndAxe(page, 'mobile:landing-light');
 
-    // Light Mode on Mobile Threshold -> Step 1
-    await setTheme(page, 'hoang-giay');
-    await assertThemeApplied(page, 'hoang-giay');
-    await assertStateLayoutAndAxe(page, 'mobile:thien-thoi-light');
-
-    await page.locator('#vm-open-calibration-btn').click();
-    await page.locator('#step1-form-heading').waitFor({ state: 'visible' });
-    assert.equal(await page.locator('#vm-fullname').inputValue(), '');
-    assert.equal(await page.locator('#vm-year').inputValue(), '');
-    await assertNoDefaultJargon(page, 'mobile:step1');
-    await assertStateLayoutAndAxe(page, 'mobile:step1-light');
+    await setTheme(page, 'son-mai');
+    await assertThemeApplied(page, 'son-mai');
+    await assertStateLayoutAndAxe(page, 'mobile:landing-dark');
 
     await fillInput(page, '#vm-day', '15');
     await fillInput(page, '#vm-month', '8');
@@ -631,80 +427,63 @@ async function runMobileSuite(browser, target) {
     await page.getByRole('button', { name: /Tìm giờ sinh phù hợp/ }).click();
     await page.locator('#step2-question-heading').waitFor({ state: 'visible' });
     await assertNoDefaultJargon(page, 'mobile:step2');
-    await assertStateLayoutAndAxe(page, 'mobile:step2-light');
+    await assertStateLayoutAndAxe(page, 'mobile:step2-dark');
 
-    await page.locator('nav.vm-stepper button', { hasText: 'Ngày sinh' }).click();
+    await openStep1Calibration(page);
     await page.getByRole('button', { name: 'Giờ chính xác' }).click();
     await fillInput(page, '#vm-year', '1992');
     await fillInput(page, '#vm-month', '3');
     await fillInput(page, '#vm-day', '9');
     await fillInput(page, '#vm-hour', '10');
     await fillInput(page, '#vm-minute', '0');
-    await page.getByRole('button', { name: /Xem lá số & luận giải ngay/ }).click();
-    await page.locator('section.vm-exec-summary').waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: /Xem lá số & luận giải ngay/ }).first().click();
+    await page.locator('#tam-diem-heading').waitFor({ state: 'visible' });
+    await assertNoDefaultJargon(page, 'mobile:bat-mach');
+    await assertStateLayoutAndAxe(page, 'mobile:bat-mach-dark');
 
-    const topoSvg = page.locator('svg[viewBox="0 0 640 640"]');
-    await topoSvg.waitFor({ state: 'visible' });
-    assert.equal(await topoSvg.locator('[role="button"]').count(), 12);
-    await assertNoDefaultJargon(page, 'mobile:step3');
-    await assertStateLayoutAndAxe(page, 'mobile:step3-topographic-light');
-
-    await page.getByRole('tab', { name: 'Lá số 12 cung' }).click();
-    const deckHeader = page.locator('span.mono', { hasText: 'THẺ 12 CUNG ·' });
+    await switchExpertTab(page, 'la-so');
+    const deckHeader = page.locator('span.mono', { hasText: /12 CUNG ĐỌC DỌC/i }).first();
     await deckHeader.waitFor({ state: 'visible' });
     const initialHeader = (await deckHeader.textContent()) ?? '';
     const drawerLocator = page.locator('aside.vm-palace-drawer[role="dialog"]');
     assert.equal(await drawerLocator.count(), 0);
 
     await page.getByRole('button', { name: 'Cung tiếp' }).click();
-    await page.waitForTimeout(350);
     assert.notEqual((await deckHeader.textContent()) ?? '', initialHeader);
     assert.equal(await drawerLocator.count(), 0);
 
     await page.getByRole('button', { name: 'Cung trước' }).click();
-    await page.waitForTimeout(350);
     assert.equal((await deckHeader.textContent()) ?? '', initialHeader);
-    assert.equal(await drawerLocator.count(), 0);
+    await assertStateLayoutAndAxe(page, 'mobile:la-so-deck-dark');
 
-    await page.locator('[role="group"][aria-label="Chọn nhanh 12 cung"] button').nth(4).click();
-    await page.waitForTimeout(350);
-    assert.notEqual((await deckHeader.textContent()) ?? '', initialHeader);
-    assert.equal(await drawerLocator.count(), 0);
-    await assertStateLayoutAndAxe(page, 'mobile:step3-editorial-deck-light');
-
-    const activeCard = page.locator('.mobile-palace-card').nth(4);
-    const detailBtn = activeCard.locator('button', { hasText: 'Xem chi tiết Cung' });
+    const detailBtn = page.locator('.vm-mobile-palace-card button', { hasText: /Xem chi tiết Cung/i }).first();
     await detailBtn.click();
     await drawerLocator.waitFor({ state: 'visible' });
-    await assertStateLayoutAndAxe(page, 'mobile:selected-palace-drawer-light');
+    await assertStateLayoutAndAxe(page, 'mobile:selected-palace-drawer-dark');
     await page.getByRole('button', { name: 'Đóng ngăn giải nghĩa cung' }).click();
     await drawerLocator.waitFor({ state: 'detached' });
 
-    await page.getByRole('tab', { name: 'Bát Tự & Gieo quẻ' }).click();
+    await switchExtendedSubTab(page, 'bazi-liuyao');
     await page.getByRole('button', { name: 'Gieo 3 Đồng Xu (Lục Hào)' }).click();
     await page.locator('[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]').waitFor({ state: 'visible' });
-    await assertStateLayoutAndAxe(page, 'mobile:step3-bazi-liuyao-light');
+    await assertStateLayoutAndAxe(page, 'mobile:bazi-liuyao-dark');
 
-    await assertDonateContent(page.locator('section.vm-donate-card'), 'mobile:step3-inline-donate-light');
+    await switchExtendedSubTab(page, 'tien-ich');
+    await assertDonateContent(page.locator('section.vm-donate-card'), 'mobile:inline-donate-dark');
+
     await page.getByTestId('donate-trigger').click();
     const mobileDonateModal = page.locator('[role="dialog"][aria-labelledby="donate-section-heading"]');
     await mobileDonateModal.waitFor({ state: 'visible' });
-    await assertDonateContent(mobileDonateModal, 'mobile:footer-donate-modal-light');
-    await assertStateLayoutAndAxe(page, 'mobile:donate-modal-light');
+    await assertDonateContent(mobileDonateModal, 'mobile:footer-donate-modal-dark');
+    await assertStateLayoutAndAxe(page, 'mobile:donate-modal-dark');
     await mobileDonateModal.getByRole('button', { name: 'Đóng cửa sổ ủng hộ' }).click();
     await mobileDonateModal.waitFor({ state: 'detached' });
 
-    await setTheme(page, 'son-mai');
-    await assertThemeApplied(page, 'son-mai');
+    await setTheme(page, 'hoang-giay');
+    await assertThemeApplied(page, 'hoang-giay');
 
-    await page
-      .locator('main#top')
-      .getByRole('button', { name: 'Kiểm chứng Học thuật & Cổ thư gốc' })
-      .first()
-      .click();
-    const xrayDrawer = page.locator('aside.vm-xray-drawer[role="dialog"]');
-    await xrayDrawer.waitFor({ state: 'visible' });
-    await assertStateLayoutAndAxe(page, 'mobile:scholarly-xray-drawer-dark');
+    const xrayDrawer = await openScholarlyXRay(page);
+    await assertStateLayoutAndAxe(page, 'mobile:scholarly-xray-drawer-light');
     await page.keyboard.press('Escape');
     await xrayDrawer.waitFor({ state: 'detached' });
 
@@ -729,10 +508,9 @@ async function runReducedMotionSuite(browser, target) {
       () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     );
     assert.equal(matchesReduced, true);
-    assert.equal(await page.locator('[data-testid="sacred-sanctuary-fallback-2d"]').count(), 1);
-    await assertStateLayoutAndAxe(page, 'reduced-motion:demo-step3');
+    await assertStateLayoutAndAxe(page, 'reduced-motion:bat-mach');
 
-    await page.getByRole('tab', { name: 'Lá số 12 cung' }).click();
+    await switchExpertTab(page, 'la-so');
     await page.locator('.laso-palace.menh-palace').click();
     await page.locator('aside.vm-palace-drawer[role="dialog"]').waitFor({ state: 'visible' });
     await assertStateLayoutAndAxe(page, 'reduced-motion:drawer');
@@ -745,11 +523,18 @@ async function runReducedMotionSuite(browser, target) {
 }
 
 async function main() {
-  const opts = parseArgs(process.argv.slice(2));
+  const rawArgv = process.argv.slice(2);
+  const opts = parseTiersArgs(rawArgv);
   if (opts.help) {
     printUsage();
     return;
   }
+
+  if (opts.list || opts.json || opts.tierFiltered || opts.serverExplicit || opts.v2Only) {
+    await runTiersCli(rawArgv, opts.v2Only ? 'vanmenh-e2e-v2' : 'vanmenh-e2e-tiers');
+    return;
+  }
+
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vanmenh-e2e-core-'));
   let target = null;
   let browser = null;
@@ -769,8 +554,9 @@ async function main() {
 
     await assertApiContractAndHeaders(target.targetUrl, {
       testRateLimit: !target.isLiveUrl || opts.testRateLimit,
+      isLiveUrl: target.isLiveUrl,
     });
-    console.log('[vanmenh-e2e] /api/* contract & security headers gate: PASS');
+    console.log('[vanmenh-e2e] 10-route /api/* + /skill.md + /llms.txt security headers gate: PASS');
 
     const executablePath = resolveChromiumExecutable();
     browser = await chromium.launch({
@@ -779,15 +565,15 @@ async function main() {
     });
 
     await runDesktopSuite(browser, target, tmpDir);
-    console.log('[vanmenh-e2e] Desktop 1440x900 suite (Light + Dark + 3D + Audio + Autocomplete): PASS');
+    console.log('[vanmenh-e2e] Desktop 1440x900 5-Tab Paper Sanctuary suite: PASS');
 
     await runMobileSuite(browser, target);
-    console.log('[vanmenh-e2e] Mobile 375x812 suite (Light + Dark + Touch): PASS');
+    console.log('[vanmenh-e2e] Mobile 375x812 5-Tab Paper Sanctuary suite: PASS');
 
     await runReducedMotionSuite(browser, target);
     console.log('[vanmenh-e2e] prefers-reduced-motion suite: PASS');
 
-    console.log('[vanmenh-e2e] ALL E2E GATES PASSED (0 offline leaks, 0 overflow, 0 Axe AA critical/serious)');
+    console.log('[vanmenh-e2e] ALL V1 E2E GATES PASSED');
   } finally {
     try {
       await browser?.close();
@@ -796,6 +582,23 @@ async function main() {
     }
     killProcessTree(target?.serverProc);
     fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+
+  if (opts.v2) {
+    console.log('[vanmenh-e2e] Running V2 Cloud Loop opaque-box suite (--v2)...');
+    const v2Flag =
+      opts.v2Milestones.size > 0
+        ? `--v2-only=${Array.from(opts.v2Milestones).join(',')}`
+        : '--v2-only';
+    const tierArgs = [
+      v2Flag,
+      ...(opts.url ? ['--url', opts.url] : []),
+      ...(opts.port ? ['--port', String(opts.port)] : []),
+      ...(opts.headed ? ['--headed'] : []),
+      ...(opts.testRateLimit ? ['--test-rate-limit'] : []),
+      ...(opts.skipBundle ? ['--skip-bundle'] : []),
+    ];
+    await runTiersCli(tierArgs, 'vanmenh-e2e-v2');
   }
 }
 

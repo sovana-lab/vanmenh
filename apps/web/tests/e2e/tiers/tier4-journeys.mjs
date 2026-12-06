@@ -14,12 +14,18 @@ import {
   createSession,
   DEMO_PROFILE_HASH,
   fillBirthProfile,
+  fillInput,
   getVisibleDonateContainer,
   goToStep2FromStep1,
   goToStep3FromStep1Exact,
   openApp,
+  openPosterModal,
+  openScholarlyXRay,
+  openShareAndCopyUrl,
   proceedStep2ToStep3,
   setTheme,
+  switchExpertTab,
+  switchExtendedSubTab,
   toggleSacredAudio,
   waitForLoadedFonts,
 } from './_helpers.mjs';
@@ -29,7 +35,7 @@ export const TIER4_TESTS = [
     id: 'T4-01',
     tier: 4,
     feature: 'R1,R2,R3,R4,R5',
-    name: 'Full Demo Profile Journey (Nguyễn Thanh Thế 2006-08-31 01:45 Thái Bình -> Hà Nội)',
+    name: 'Full Demo Profile Journey (Nguyễn Thanh Thế 2006-08-31 01:45 Thái Bình -> Hà Nội) across 5 tabs, Q&A, Hợp Bàn & Poster',
     async fn(ctxEnv) {
       if (!ctxEnv.isLiveUrl && !ctxEnv.skipBundle) {
         assertBuiltBundleSecurity();
@@ -39,49 +45,54 @@ export const TIER4_TESTS = [
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
         await waitForLoadedFonts(s.page);
 
-        const heading = (await s.page.locator('#sac-phong-palace-heading').innerText()) ?? '';
-        assert.ok(heading.includes('Ất Mùi'), `Expected Mệnh Ất Mùi, got '${heading}'`);
-        await assertNoDefaultJargon(s.page, 'T4-01:demo-default');
-
-        // Audio toggle ON then OFF
+        await s.page.locator('#tam-diem-heading').waitFor({ state: 'visible' });
+        await assertNoDefaultJargon(s.page, 'T4-01:bat-mach');
         await toggleSacredAudio(s.page, true);
 
-        // 3D ring sequential rotation
-        const nextBtn = s.page.getByRole('button', {
-          name: /Xoay sang lá kế tiếp trên Kim Sách 3D|Lá kế/i,
-        }).first();
-        await nextBtn.click();
-        await s.page.waitForTimeout(200);
-        await s.page.getByRole('button', {
-          name: /Xoay sang lá trước trên Kim Sách 3D|Lá trước/i,
-        }).first().click();
-        await s.page.waitForTimeout(200);
-
-        // Toggle Light Mode and check Step 3 + 12-Palace Grid + Bát Tự + Gieo Quẻ + Poster + VietQR
-        await setTheme(s.page, 'hoang-giay');
-        await assertThemeApplied(s.page, 'hoang-giay');
-        await assertStateLayoutAndAxe(s.page, 'T4-01:light-step3');
-
-        await s.page.getByRole('tab', { name: 'Lá số 12 cung' }).click();
-        assert.equal(await s.page.locator('.laso-palace[role="button"]').count(), 12);
-
-        await s.page.getByRole('button', { name: /Gieo Xu 3D/i }).click();
-        await s.page.getByRole('button', { name: /Tung 3 Xu Cảnh Hưng 3D/i }).click();
-        await s.page.locator('[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]').waitFor({ state: 'visible' });
-
-        await s.page.getByRole('button', { name: /Về Sắc Phong Tử Vi/i }).click();
-        await assertDonateContent(s.page.locator('section.vm-donate-card'), 'T4-01:light-donate');
-
-        // Switch back to Dark Mode & export 3200x2400 PNG Poster
+        // Toggle Dark Mode and check Lá Số 12 Cung + Chuyên Gia + Hỏi Chuyên Gia + Mở Rộng
         await setTheme(s.page, 'son-mai');
         await assertThemeApplied(s.page, 'son-mai');
-        await s.page.getByRole('button', { name: 'Lưu ảnh' }).first().click();
-        const posterDialog = s.page.locator('[role="dialog"][aria-labelledby="poster-modal-title"]');
-        await posterDialog.waitFor({ state: 'visible' });
+        await assertStateLayoutAndAxe(s.page, 'T4-01:son-mai-bat-mach');
+
+        await switchExpertTab(s.page, 'la-so');
+        assert.equal(await s.page.locator('.laso-palace[role="button"]').count(), 12);
+        const menhText = (await s.page.locator('.laso-palace.menh-palace').innerText()) ?? '';
+        assert.ok(menhText.includes('Mùi'), `Expected Mệnh at Mùi, got '${menhText}'`);
+
+        await switchExpertTab(s.page, 'chuyen-gia');
+        assert.equal(await s.page.locator('article[id^="chapter-"]').count(), 6);
+        const xray = await openScholarlyXRay(s.page);
+        assert.ok(((await xray.innerText()) ?? '').includes('SHA-256'));
+        await s.page.keyboard.press('Escape');
+        await xray.waitFor({ state: 'detached' });
+
+        await switchExpertTab(s.page, 'hoi-chuyen-gia');
+        await fillInput(s.page, '#vm-expert-question-input', 'Năm bao nhiêu tuổi phù hợp nên duyên vợ chồng?');
+        await s.page.getByRole('button', { name: /Xem Chuyên Gia Luận/i }).click();
+        await s.page.locator('article.vm-qa-answer-sheet').waitFor({ state: 'visible', timeout: 12_000 });
+
+        await switchExtendedSubTab(s.page, 'bazi-liuyao');
+        await s.page.getByRole('button', { name: 'Gieo 3 Đồng Xu (Lục Hào)' }).click();
+        await s.page.locator('[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]').waitFor({ state: 'visible' });
+
+        await switchExtendedSubTab(s.page, 'tien-ich');
+        await assertDonateContent(s.page.locator('section.vm-donate-card'), 'T4-01:dark-donate');
+
+        // Hợp Bàn 2 lá số modal
+        await s.page.getByRole('button', { name: 'Hợp bàn 2 lá số' }).click();
+        await s.page.getByTestId('run-hopban-btn').click();
+        await s.page.getByTestId('hopban-report-view').waitFor({ state: 'visible', timeout: 10_000 });
+        await s.page.getByRole('button', { name: 'Đóng cửa sổ Hợp bàn' }).click();
+
+        // Back to Light Mode & export 3200x2400 PNG Poster
+        await setTheme(s.page, 'hoang-giay');
+        await assertThemeApplied(s.page, 'hoang-giay');
+        const posterDialog = await openPosterModal(s.page);
         await s.page.waitForFunction(() => {
           const styleEl = document.querySelector('svg[viewBox="0 0 1600 1200"] defs style');
           return Boolean(styleEl?.textContent?.includes('data:font/woff2;base64,'));
         });
+        await waitForLoadedFonts(s.page, { requireSacPhong: true });
         const [download] = await Promise.all([
           s.page.waitForEvent('download'),
           posterDialog.getByRole('button', { name: 'Tải ảnh rõ nét (.PNG)' }).click(),
@@ -105,16 +116,13 @@ export const TIER4_TESTS = [
     id: 'T4-02',
     tier: 4,
     feature: 'R3,R4,R5',
-    name: 'Mobile First-Time Visitor Journey (Threshold -> Solar Entry -> Light Mode -> Step 3 -> VietQR Copy)',
+    name: 'Mobile First-Time Visitor Journey (Hero -> Solar Entry -> Bắt Mạch -> MobilePalaceDeck -> Q&A -> VietQR Copy)',
     async fn(ctxEnv) {
-      const s = await createSession(ctxEnv, { width: 375, height: 812 });
+      const s = await createSession(ctxEnv, { width: 375, height: 812 }, { hasTouch: true });
       try {
         await openApp(s.page, ctxEnv.targetUrl);
         await waitForLoadedFonts(s.page);
-        await assertStateLayoutAndAxe(s.page, 'T4-02:mobile-threshold');
-
-        await setTheme(s.page, 'hoang-giay');
-        await assertThemeApplied(s.page, 'hoang-giay');
+        await assertStateLayoutAndAxe(s.page, 'T4-02:mobile-landing');
 
         await fillBirthProfile(s.page, {
           fullName: 'Khách Mới Di Động',
@@ -126,12 +134,21 @@ export const TIER4_TESTS = [
           minute: 30,
           birthLocation: 'Hà Nội',
         });
-        await assertStateLayoutAndAxe(s.page, 'T4-02:mobile-light-step1');
+        await assertStateLayoutAndAxe(s.page, 'T4-02:mobile-step1');
 
         await goToStep3FromStep1Exact(s.page);
-        await assertNoDefaultJargon(s.page, 'T4-02:mobile-light-step3');
-        await assertStateLayoutAndAxe(s.page, 'T4-02:mobile-light-step3');
+        await assertNoDefaultJargon(s.page, 'T4-02:mobile-bat-mach');
+        await assertStateLayoutAndAxe(s.page, 'T4-02:mobile-bat-mach');
 
+        await switchExpertTab(s.page, 'la-so');
+        await s.page.getByRole('button', { name: 'Cung tiếp' }).click();
+        await assertStateLayoutAndAxe(s.page, 'T4-02:mobile-la-so');
+
+        await switchExpertTab(s.page, 'hoi-chuyen-gia');
+        await s.page.getByRole('button', { name: /Luận nhanh mục/i }).click();
+        await s.page.locator('article.vm-qa-answer-sheet').waitFor({ state: 'visible', timeout: 12_000 });
+
+        await switchExtendedSubTab(s.page, 'tien-ich');
         const donateContainer = await getVisibleDonateContainer(s.page);
         await assertDonateContent(donateContainer, 'T4-02:mobile-light-donate');
         await copyDonateAccountAndVerify(s.page, donateContainer, 'T4-02:mobile-light-copy');
@@ -146,7 +163,7 @@ export const TIER4_TESTS = [
     id: 'T4-03',
     tier: 4,
     feature: 'R1,R2,R5',
-    name: 'Unknown Birth Hour Blind Rectification -> 12 Oil Lamps -> Seal Lock -> Step 3',
+    name: 'Unknown Birth Hour Blind Rectification -> Khắc I..XII -> Seal Lock -> Bắt Mạch Reading',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
@@ -161,7 +178,7 @@ export const TIER4_TESTS = [
           birthLocation: 'Đà Nẵng',
         });
         await goToStep2FromStep1(s.page);
-        await s.page.getByText('12 Đèn Dầu Sinh Thần 3D').waitFor({ state: 'visible' });
+        await s.page.getByText('Hội tụ 12 Đèn Dầu Sinh Thần').waitFor({ state: 'visible' });
 
         const qText = (await s.page.locator('section[aria-labelledby="step2-question-heading"]').innerText()) ?? '';
         assert.equal(CHI_LEAK_REGEX.test(qText), false, 'Step 2 leaked Địa Chi');
@@ -169,8 +186,8 @@ export const TIER4_TESTS = [
 
         await answerStep2AndLock(s.page);
         await proceedStep2ToStep3(s.page);
-        await s.page.locator('#sac-phong-palace-heading').waitFor({ state: 'visible' });
-        await assertStateLayoutAndAxe(s.page, 'T4-03:post-rectification-step3');
+        await s.page.locator('#tam-diem-heading').waitFor({ state: 'visible' });
+        await assertStateLayoutAndAxe(s.page, 'T4-03:post-rectification-bat-mach');
         s.assertClean('T4-03');
       } finally {
         await s.close();
@@ -202,20 +219,19 @@ export const TIER4_TESTS = [
         await s.page.getByText('Quy đổi Dương lịch: 16/04/1985').waitFor({ state: 'visible' });
         await goToStep3FromStep1Exact(s.page);
 
-        await s.page.getByRole('tab', { name: 'Lá số 12 cung' }).click();
+        await switchExpertTab(s.page, 'la-so');
         await s.page
           .locator('[aria-label="Chọn trường phái Tử Vi"]')
           .getByRole('button', { name: 'Đẩu Số Toàn Thư', exact: true })
           .click();
         await s.page.waitForFunction(() => window.location.hash.includes('silo=toan-thu'));
 
-        await s.page.getByRole('button', { name: 'Lưu ảnh' }).first().click();
-        const dialog = s.page.locator('[role="dialog"][aria-labelledby="poster-modal-title"]');
-        await dialog.waitFor({ state: 'visible' });
+        const dialog = await openPosterModal(s.page);
         await s.page.waitForFunction(() => {
           const styleEl = document.querySelector('svg[viewBox="0 0 1600 1200"] defs style');
           return Boolean(styleEl?.textContent?.includes('data:font/woff2;base64,'));
         });
+        await waitForLoadedFonts(s.page, { requireSacPhong: true });
         const [download] = await Promise.all([
           s.page.waitForEvent('download'),
           dialog.getByRole('button', { name: 'Tải ảnh rõ nét (.PNG)' }).click(),
@@ -254,27 +270,32 @@ export const TIER4_TESTS = [
         });
         await goToStep3FromStep1Exact(s.page);
 
-        await s.page.getByRole('button', { name: /Đã lưu \(/i }).click();
-        await s.page.locator('#saved-profiles-title').waitFor({ state: 'visible' });
-        await s.page.getByRole('button', { name: 'Lưu hồ sơ hiện tại' }).click();
-        await s.page.getByText('Phạm Bảo Anh').first().waitFor({ state: 'visible' });
-        await s.page.getByRole('button', { name: 'Đóng sổ lưu hồ sơ' }).click();
+        await s.page.getByRole('button', { name: /Hồ sơ đã lưu \(/i }).click();
+        const savedModal = s.page.locator('[role="dialog"][aria-labelledby="saved-profiles-title"]');
+        await savedModal.waitFor({ state: 'visible' });
+        assert.equal(await savedModal.locator('ul li').count(), 0);
+        await savedModal.getByRole('button', { name: 'Lưu hồ sơ hiện tại' }).click();
+        await savedModal.locator('ul li', { hasText: 'Phạm Bảo Anh' }).first().waitFor({ state: 'visible' });
+        assert.equal(await savedModal.locator('ul li').count(), 1);
+        await savedModal.getByRole('button', { name: 'Đóng sổ lưu hồ sơ' }).click();
+        await savedModal.waitFor({ state: 'detached' });
 
-        await s.page.getByRole('button', { name: 'Chia sẻ' }).first().click();
-        const popover = s.page.locator('#vm-share-popover[role="dialog"]');
-        await popover.waitFor({ state: 'visible' });
-        await popover.getByLabel('Ẩn họ tên thật khi chia sẻ').check();
-        await popover.getByRole('button', { name: 'Sao chép link chia sẻ' }).click();
+        await s.page.reload({ waitUntil: 'networkidle' });
+        await s.page.getByRole('button', { name: /Hồ sơ đã lưu \(1\)/i }).click();
+        await savedModal.waitFor({ state: 'visible' });
+        await savedModal.locator('ul li', { hasText: 'Phạm Bảo Anh' }).first().waitFor({ state: 'visible' });
+        await savedModal.getByRole('button', { name: 'Đóng sổ lưu hồ sơ' }).click();
+        await savedModal.waitFor({ state: 'detached' });
 
-        const sharedUrl = await s.page.evaluate(() => window.location.href);
-        assert.ok(sharedUrl.includes('mask=1'));
+        const sharedUrl = await openShareAndCopyUrl(s.page, { maskName: true });
+        assert.ok(sharedUrl.includes('mask=1'), `Expected mask=1 in shared URL '${sharedUrl}'`);
         assert.equal(sharedUrl.includes(encodeURIComponent('Phạm Bảo Anh')), false);
 
         const s2 = await createSession(ctxEnv, { width: 1440, height: 900 });
         try {
           await openApp(s2.page, sharedUrl);
-          const heading = (await s2.page.locator('#signature-visual-heading').innerText()) ?? '';
-          assert.ok(heading.includes('Ẩn danh'), `Expected 'Ẩn danh', got '${heading}'`);
+          const barName = (await s2.page.locator('.vm-profile-bar-name').innerText()) ?? '';
+          assert.ok(barName.includes('Ẩn danh'), `Expected 'Ẩn danh', got '${barName}'`);
           s2.assertClean('T4-05:masked-reload');
         } finally {
           await s2.close();
@@ -290,14 +311,71 @@ export const TIER4_TESTS = [
     id: 'T4-06',
     tier: 4,
     feature: 'R5',
-    name: 'Full API Contract, Security Headers, Negative Probes (400/405/413/429) & Bundle Isolation Smoke',
+    name: 'Full 10-API Contract, Security Headers, Negative Probes (400/405/413/429) & Bundle Isolation Smoke',
     async fn(ctxEnv) {
       if (!ctxEnv.isLiveUrl && !ctxEnv.skipBundle) {
         assertBuiltBundleSecurity();
       }
       await assertApiContractAndHeaders(ctxEnv.targetUrl, {
         testRateLimit: !ctxEnv.isLiveUrl || Boolean(ctxEnv.testRateLimit),
+        isLiveUrl: ctxEnv.isLiveUrl,
       });
+    },
+  },
+
+  {
+    id: 'T4-07',
+    tier: 4,
+    feature: 'R5',
+    name: 'AI Agent Discovery & Deterministic Oracle Journey (/skill.md -> /llms.txt -> /api/agent JSON & Markdown)',
+    async fn(ctxEnv) {
+      const skillText = await (await fetch(`${ctxEnv.targetUrl}/skill.md`)).text();
+      assert.ok(skillText.includes('action: "chart"') || skillText.includes('"action": "chart"'));
+
+      const llmsText = await (await fetch(`${ctxEnv.targetUrl}/llms.txt`)).text();
+      assert.ok(llmsText.includes('/api/agent'));
+
+      const res1 = await fetch(`${ctxEnv.targetUrl}/api/agent`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          action: 'chart',
+          name: 'MoltSage-Agent',
+          createdAt: '2026-02-01T08:30:00Z',
+          targetYear: 2026,
+        }),
+      });
+      assert.equal(res1.status, 200);
+      const raw1 = await res1.text();
+      assert.ok(Buffer.byteLength(raw1, 'utf8') < 12_000);
+      const data1 = JSON.parse(raw1);
+
+      const res2 = await fetch(`${ctxEnv.targetUrl}/api/agent`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          action: 'chart',
+          name: 'MoltSage-Agent',
+          createdAt: '2026-02-01T08:30:00Z',
+          targetYear: 2026,
+        }),
+      });
+      const data2 = await res2.json();
+      assert.equal(data2.verification?.chartSha256, data1.verification?.chartSha256);
+
+      const synRes = await fetch(`${ctxEnv.targetUrl}/api/agent`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'text/markdown' },
+        body: JSON.stringify({
+          action: 'synastry',
+          agentA: { name: 'Alpha', createdAt: '2026-01-15T10:00:00Z' },
+          agentB: { name: 'Beta', createdAt: '2026-02-10T18:45:00Z' },
+          format: 'markdown',
+        }),
+      });
+      assert.equal(synRes.status, 200);
+      assert.ok((synRes.headers.get('content-type') ?? '').includes('text/markdown'));
+      assert.ok((await synRes.text()).includes('SHA-256'));
     },
   },
 ];

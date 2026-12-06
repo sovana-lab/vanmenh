@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  answerStep2AndLock,
   assertApiSecurityHeaders,
   assertDonateContent,
   assertNoDefaultJargon,
@@ -14,49 +15,43 @@ import {
   fillBirthProfile,
   fillInput,
   goToStep2FromStep1,
-  answerStep2AndLock,
   openApp,
+  openPosterModal,
+  openScholarlyXRay,
   openStep1Calibration,
   proceedStep2ToStep3,
   selectLocationCombobox,
   setTheme,
+  switchExpertTab,
+  switchExtendedSubTab,
   toggleSacredAudio,
+  waitForLoadedFonts,
 } from './_helpers.mjs';
-
-const BRANCH_NAMES_VI = [
-  'Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ',
-  'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi',
-];
-
-function extractBranch(text) {
-  const m = /\((Tý|Sửu|Dần|Mão|Thìn|Tỵ|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi)\)/.exec(text || '');
-  return m ? BRANCH_NAMES_VI.indexOf(m[1]) : -1;
-}
 
 export const TIER3_TESTS = [
   {
     id: 'T3-01',
     tier: 3,
     feature: 'R1,R4',
-    name: 'Pairwise R1xR4: Light mode across 3D realms, Lá kế rotation, and 3-coin cast',
+    name: 'Pairwise R1xR4: Light/Dark themes across all 5 Expert Tabs + 3-coin cast',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
-        await setTheme(s.page, 'hoang-giay');
-        await assertThemeApplied(s.page, 'hoang-giay');
+        await setTheme(s.page, 'son-mai');
+        await assertThemeApplied(s.page, 'son-mai');
+        await assertStateLayoutAndAxe(s.page, 'T3-01:son-mai-bat-mach');
 
-        const nextBtn = s.page.getByRole('button', {
-          name: /Xoay sang lá kế tiếp trên Kim Sách 3D|Lá kế/i,
-        }).first();
-        await nextBtn.click();
-        await s.page.waitForTimeout(200);
-        await assertStateLayoutAndAxe(s.page, 'T3-01:light-step3-tuvi');
+        await switchExpertTab(s.page, 'la-so');
+        await assertStateLayoutAndAxe(s.page, 'T3-01:son-mai-la-so');
 
-        await s.page.getByRole('button', { name: /Gieo Xu 3D/i }).click();
-        await s.page.getByRole('button', { name: /Tung 3 Xu Cảnh Hưng 3D/i }).click();
+        await switchExtendedSubTab(s.page, 'bazi-liuyao');
+        await s.page.getByRole('button', { name: 'Gieo 3 Đồng Xu (Lục Hào)' }).click();
         await s.page.locator('[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]').waitFor({ state: 'visible' });
-        await assertStateLayoutAndAxe(s.page, 'T3-01:light-realm5-coins');
+        await assertStateLayoutAndAxe(s.page, 'T3-01:son-mai-coins');
+
+        await setTheme(s.page, 'hoang-giay');
+        await assertStateLayoutAndAxe(s.page, 'T3-01:hoang-giay-coins');
         s.assertClean('T3-01');
       } finally {
         await s.close();
@@ -87,6 +82,14 @@ export const TIER3_TESTS = [
           currentLocation: 'Hà Nội',
         });
         await s.page.getByText('Quy đổi Dương lịch: 30/08/2006').waitFor({ state: 'visible' });
+        await s.page.waitForFunction(
+          () => {
+            const txt = document.querySelector('[aria-labelledby="step1-telemetry-heading"]')?.textContent ?? '';
+            return /km từ nơi sinh/i.test(txt) && /Cung/i.test(txt);
+          },
+          null,
+          { timeout: 6_000 },
+        );
         const telemetry = (await s.page
           .locator('[aria-labelledby="step1-telemetry-heading"]')
           .innerText()) ?? '';
@@ -129,23 +132,24 @@ export const TIER3_TESTS = [
     id: 'T3-04',
     tier: 3,
     feature: 'R3,R4',
-    name: 'Pairwise R3xR4: Mobile Light mode location autocomplete and #vm-date-error contrast',
+    name: 'Pairwise R3xR4: Mobile Dark/Light mode location autocomplete and #vm-date-error contrast',
     async fn(ctxEnv) {
-      const s = await createSession(ctxEnv, { width: 375, height: 812 });
+      const s = await createSession(ctxEnv, { width: 375, height: 812 }, { hasTouch: true });
       try {
         await openApp(s.page, ctxEnv.targetUrl);
-        await setTheme(s.page, 'hoang-giay');
+        await setTheme(s.page, 'son-mai');
         await openStep1Calibration(s.page);
 
         await fillInput(s.page, '#vm-year', '2024');
         await fillInput(s.page, '#vm-month', '2');
         await fillInput(s.page, '#vm-day', '30');
         await s.page.locator('#vm-date-error').waitFor({ state: 'visible' });
-        await assertStateLayoutAndAxe(s.page, 'T3-04:mobile-light-date-error');
+        await assertStateLayoutAndAxe(s.page, 'T3-04:mobile-dark-date-error');
 
         await fillInput(s.page, '#vm-day', '28');
         await s.page.locator('#vm-date-error').waitFor({ state: 'detached' });
 
+        await setTheme(s.page, 'hoang-giay');
         const combo = s.page.locator('input[role="combobox"]').first();
         await selectLocationCombobox(combo, 'Đà Nẵng');
         await assertStateLayoutAndAxe(s.page, 'T3-04:mobile-light-autocomplete');
@@ -160,7 +164,7 @@ export const TIER3_TESTS = [
     id: 'T3-05',
     tier: 3,
     feature: 'R1,R5',
-    name: 'Pairwise R1xR5: Audio ON + Step 2 rectification API flow + Step 3 Lá kế rotation',
+    name: 'Pairwise R1xR5: Audio ON + Step 2 rectification API flow + Bắt Mạch synthesis + Audio OFF',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
@@ -171,16 +175,12 @@ export const TIER3_TESTS = [
           month: 8,
           year: 1995,
           hourCertaintyMode: 'UNKNOWN',
+          birthLocation: 'Hà Nội',
         });
         await goToStep2FromStep1(s.page);
         await answerStep2AndLock(s.page);
         await proceedStep2ToStep3(s.page);
-
-        const nextBtn = s.page.getByRole('button', {
-          name: /Xoay sang lá kế tiếp trên Kim Sách 3D|Lá kế/i,
-        }).first();
-        await nextBtn.click();
-        await s.page.waitForTimeout(200);
+        await s.page.locator('#tam-diem-heading').waitFor({ state: 'visible' });
         await toggleSacredAudio(s.page, false);
         s.assertClean('T3-05');
       } finally {
@@ -193,30 +193,27 @@ export const TIER3_TESTS = [
     id: 'T3-06',
     tier: 3,
     feature: 'R4,R5',
-    name: 'Pairwise R4xR5: Light mode PNG poster export + VietQR copy + API no-store verification',
+    name: 'Pairwise R4xR5: Light mode PNG poster export + Mở Rộng VietQR copy + /api/health no-store verification',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
         const apiRes = await s.page.request.get(`${ctxEnv.targetUrl}/api/health`);
         assert.equal(apiRes.status(), 200);
-        assert.ok(
-          (apiRes.headers()['cache-control'] ?? '').toLowerCase().includes('no-store'),
-          'Expected no-store on /api/health',
-        );
+        assert.ok((apiRes.headers()['cache-control'] ?? '').toLowerCase().includes('no-store'));
 
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
         await setTheme(s.page, 'hoang-giay');
+        await switchExtendedSubTab(s.page, 'tien-ich');
         const inlineDonate = s.page.locator('section.vm-donate-card');
         await assertDonateContent(inlineDonate, 'T3-06:light-donate');
         await copyDonateAccountAndVerify(s.page, inlineDonate, 'T3-06:light-donate-copy');
 
-        await s.page.getByRole('button', { name: 'Lưu ảnh' }).first().click();
-        const posterDialog = s.page.locator('[role="dialog"][aria-labelledby="poster-modal-title"]');
-        await posterDialog.waitFor({ state: 'visible' });
+        const posterDialog = await openPosterModal(s.page);
         await s.page.waitForFunction(() => {
           const styleEl = document.querySelector('svg[viewBox="0 0 1600 1200"] defs style');
           return Boolean(styleEl?.textContent?.includes('data:font/woff2;base64,'));
         });
+        await waitForLoadedFonts(s.page, { requireSacPhong: true });
         const [download] = await Promise.all([
           s.page.waitForEvent('download'),
           posterDialog.getByRole('button', { name: 'Tải ảnh rõ nét (.PNG)' }).click(),
@@ -236,32 +233,32 @@ export const TIER3_TESTS = [
     id: 'T3-07',
     tier: 3,
     feature: 'R1,R2',
-    name: 'Pairwise R1xR2: 3D ring Lá kế syncs bidirectionally with 2D Topographic SVG and 12-palace grid',
+    name: 'Pairwise R1xR2: Bắt Mạch Tử Huyệt Soi cung jumps to Lá Số 12 Cung + SelectedPalaceDrawer Tam Hợp navigation',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
-        const anchorCard = s.page.locator('.vm-3d-viewport-anchor .vm-card').first();
-        await anchorCard.waitFor({ state: 'visible' });
+        const soiBtn = s.page.locator('.vm-risk-box').getByRole('button', { name: /Soi cung/i }).first();
+        await soiBtn.click();
 
-        await s.page.getByRole('button', {
-          name: /Xoay sang lá kế tiếp trên Kim Sách 3D|Lá kế/i,
-        }).first().click();
-        await s.page.waitForTimeout(200);
-        const branchAfterNext = extractBranch(await anchorCard.innerText());
-        assert.ok(branchAfterNext >= 0);
+        const drawer = s.page.locator('aside.vm-palace-drawer[role="dialog"]');
+        await drawer.waitFor({ state: 'visible', timeout: 8_000 });
+        const titleBefore = (await drawer.locator('#vm-palace-drawer-title').innerText()) ?? '';
 
-        const topoSvg = s.page.locator('svg[viewBox="0 0 640 640"]');
-        await topoSvg.waitFor({ state: 'visible' });
-        const targetTopoNode = topoSvg.locator(`[role="button"][aria-label*="tại ${BRANCH_NAMES_VI[(branchAfterNext + 2) % 12]}"]`).first();
-        await targetTopoNode.click();
-        await s.page.waitForTimeout(150);
-        const branchAfterTopo = extractBranch(await anchorCard.innerText());
-        assert.equal(branchAfterTopo, (branchAfterNext + 2) % 12);
+        await drawer.getByRole('button', { name: /Tam Hợp \(\+4\)/i }).click();
+        await s.page.waitForFunction(
+          (prev) => {
+            const el = document.querySelector('#vm-palace-drawer-title');
+            return Boolean(el && el.textContent && el.textContent !== prev);
+          },
+          titleBefore,
+          { timeout: 4_000 },
+        );
+        const titleAfter = (await drawer.locator('#vm-palace-drawer-title').innerText()) ?? '';
+        assert.notEqual(titleAfter, titleBefore);
 
-        await s.page.getByRole('tab', { name: 'Lá số 12 cung' }).click();
-        const selectedGridText = (await s.page.locator('.laso-palace.selected').innerText()) ?? '';
-        assert.ok(selectedGridText.includes(BRANCH_NAMES_VI[branchAfterTopo]));
+        await s.page.getByRole('button', { name: 'Đóng ngăn giải nghĩa cung' }).click();
+        await drawer.waitFor({ state: 'detached' });
         s.assertClean('T3-07');
       } finally {
         await s.close();
@@ -318,21 +315,17 @@ export const TIER3_TESTS = [
     id: 'T3-09',
     tier: 3,
     feature: 'R2,R4',
-    name: 'Pairwise R2xR4: Light mode preserves zero default jargon while Scholarly X-Ray exposes citations',
+    name: 'Pairwise R2xR4: Default views across 5 tabs preserve 0 default jargon while Scholarly X-Ray exposes citations',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
         await setTheme(s.page, 'hoang-giay');
-        await assertNoDefaultJargon(s.page, 'T3-09:light-default');
+        await assertNoDefaultJargon(s.page, 'T3-09:bat-mach');
+        await switchExpertTab(s.page, 'chuyen-gia');
+        await assertNoDefaultJargon(s.page, 'T3-09:chuyen-gia');
 
-        await s.page
-          .locator('main#top')
-          .getByRole('button', { name: 'Kiểm chứng Học thuật & Cổ thư gốc' })
-          .first()
-          .click();
-        const xray = s.page.locator('aside.vm-xray-drawer[role="dialog"]');
-        await xray.waitFor({ state: 'visible' });
+        const xray = await openScholarlyXRay(s.page);
         const txt = (await xray.innerText()) ?? '';
         assert.ok(txt.includes('SHA-256'));
         await assertStateLayoutAndAxe(s.page, 'T3-09:light-xray-drawer');

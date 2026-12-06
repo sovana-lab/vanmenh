@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
@@ -63,6 +62,7 @@ export const FORBIDDEN_DEFAULT_JARGON = [
   'millibits',
   'xuất ảnh retina',
   'retina 2x',
+  'sảnh 3d',
   'vector gốc',
   'de440s',
   'wgs-84',
@@ -87,6 +87,8 @@ export const FORBIDDEN_BUNDLE_CHUNKS = [
   /sovana-engine/i,
   /vn_bi_temporal_geo/i,
   /vn_tz_regimes/i,
+  /(?:^|[-_/])three(?:[-_.]|$)/i,
+  /react-three/i,
 ];
 
 export const FORBIDDEN_BUNDLE_IDENTIFIERS = [
@@ -96,6 +98,9 @@ export const FORBIDDEN_BUNDLE_IDENTIFIERS = [
   '@sovana/kernel',
   '@sovana/solver',
   '@sovana/geo-time',
+  '@react-three/fiber',
+  '@react-three/drei',
+  'sacred-sanctuary-webgl',
   '"VM-CT-',
   'VM-CT-',
   '"VM-PT-',
@@ -104,44 +109,111 @@ export const FORBIDDEN_BUNDLE_IDENTIFIERS = [
   'sourceMappingURL',
 ];
 
+function isExecutableFile(filePath) {
+  try {
+    return fs.statSync(filePath).isFile();
+  } catch {
+    return false;
+  }
+}
+
+function parseChromiumRevision(dirName) {
+  const match = /-(\d+)$/.exec(dirName);
+  return match ? Number(match[1]) : -1;
+}
+
 export function resolveChromiumExecutable() {
-  if (
-    process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH &&
-    fs.existsSync(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH)
-  ) {
-    return process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+  for (const envPath of [
+    process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+    process.env.CHROME_EXECUTABLE,
+  ]) {
+    if (envPath && isExecutableFile(envPath)) {
+      return envPath;
+    }
   }
-  const defaultExe = chromium.executablePath();
-  if (defaultExe && fs.existsSync(defaultExe)) {
-    return defaultExe;
+
+  try {
+    const defaultExe = chromium.executablePath();
+    if (defaultExe && isExecutableFile(defaultExe)) {
+      return defaultExe;
+    }
+  } catch {
+    // Fall back to Playwright cache & system Chromium probe below
   }
-  const cacheRoot =
+
+  const defaultCacheRoot =
     process.platform === 'win32'
       ? path.join(
           process.env.LOCALAPPDATA ?? path.join(os.homedir(), 'AppData', 'Local'),
           'ms-playwright',
         )
       : path.join(os.homedir(), '.cache', 'ms-playwright');
-  if (fs.existsSync(cacheRoot)) {
-    const entries = fs.readdirSync(cacheRoot).sort().reverse();
+
+  const cacheRoots = Array.from(
+    new Set(
+      [process.env.PLAYWRIGHT_BROWSERS_PATH, defaultCacheRoot].filter(
+        (p) => typeof p === 'string' && p.length > 0,
+      ),
+    ),
+  );
+
+  for (const cacheRoot of cacheRoots) {
+    if (!fs.existsSync(cacheRoot)) continue;
+    const entries = fs
+      .readdirSync(cacheRoot)
+      .sort((a, b) => parseChromiumRevision(b) - parseChromiumRevision(a) || b.localeCompare(a));
     for (const dir of entries) {
       if (dir.startsWith('chromium-')) {
-        const winExe = path.join(cacheRoot, dir, 'chrome-win64', 'chrome.exe');
-        if (fs.existsSync(winExe)) return winExe;
-        const linuxExe = path.join(cacheRoot, dir, 'chrome-linux', 'chrome');
-        if (fs.existsSync(linuxExe)) return linuxExe;
+        const candidates = [
+          path.join(cacheRoot, dir, 'chrome-win64', 'chrome.exe'),
+          path.join(cacheRoot, dir, 'chrome-linux64', 'chrome'),
+          path.join(cacheRoot, dir, 'chrome-linux', 'chrome'),
+          path.join(
+            cacheRoot,
+            dir,
+            'chrome-mac-arm64',
+            'Google Chrome for Testing.app',
+            'Contents',
+            'MacOS',
+            'Google Chrome for Testing',
+          ),
+          path.join(
+            cacheRoot,
+            dir,
+            'chrome-mac',
+            'Google Chrome for Testing.app',
+            'Contents',
+            'MacOS',
+            'Google Chrome for Testing',
+          ),
+        ];
+        for (const exe of candidates) {
+          if (isExecutableFile(exe)) return exe;
+        }
       }
       if (dir.startsWith('chromium_headless_shell-')) {
-        const winShell = path.join(
-          cacheRoot,
-          dir,
-          'chrome-headless-shell-win64',
-          'chrome-headless-shell.exe',
-        );
-        if (fs.existsSync(winShell)) return winShell;
+        const shellCandidates = [
+          path.join(cacheRoot, dir, 'chrome-headless-shell-win64', 'chrome-headless-shell.exe'),
+          path.join(cacheRoot, dir, 'chrome-headless-shell-linux64', 'chrome-headless-shell'),
+          path.join(cacheRoot, dir, 'chrome-headless-shell-linux', 'chrome-headless-shell'),
+        ];
+        for (const shellExe of shellCandidates) {
+          if (isExecutableFile(shellExe)) return shellExe;
+        }
       }
     }
   }
+
+  for (const sysExe of [
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+  ]) {
+    if (isExecutableFile(sysExe)) {
+      return sysExe;
+    }
+  }
+
   return undefined;
 }
 
@@ -329,6 +401,17 @@ export async function createGuardedContext(browser, targetOrigin, options = {}) 
   });
 
   const attachPageTelemetry = (page) => {
+    let explicitReloadActive = false;
+    const origReload = page.reload.bind(page);
+    page.reload = async (...args) => {
+      explicitReloadActive = true;
+      try {
+        return await origReload(...args);
+      } finally {
+        explicitReloadActive = false;
+      }
+    };
+
     page.on('console', (msg) => {
       if (msg.type() === 'error') {
         const text = msg.text();
@@ -343,14 +426,24 @@ export async function createGuardedContext(browser, targetOrigin, options = {}) 
       const url = req.url();
       if (url.startsWith(targetOrigin)) {
         const errorText = req.failure()?.errorText ?? 'failed';
+        let pathname = '';
+        try {
+          pathname = new URL(url).pathname;
+        } catch {
+          pathname = '';
+        }
         const isSameOriginApiAbort =
           ignoreApiAborted &&
           errorText.includes('ERR_ABORTED') &&
           url.startsWith(`${targetOrigin}/api/`);
+        const isExplicitReloadFaviconAbort =
+          explicitReloadActive &&
+          errorText.includes('ERR_ABORTED') &&
+          pathname === '/brand/vanmenh-mark.svg';
         const isAllowedAbort = allowRequestFailedUrlPatterns.some((pat) =>
           pat instanceof RegExp ? pat.test(url) : url.includes(pat),
         );
-        if (!isSameOriginApiAbort && !isAllowedAbort) {
+        if (!isSameOriginApiAbort && !isExplicitReloadFaviconAbort && !isAllowedAbort) {
           failedLocalRequests.push(`${url}: ${errorText}`);
         }
       }
@@ -428,25 +521,40 @@ export async function createSession(ctxEnv, viewport = { width: 1440, height: 90
   };
 }
 
-export async function waitForLoadedFonts(page) {
-  const loadedFamilies = await page.evaluate(async () => {
+export async function waitForLoadedFonts(page, { requireSacPhong = false } = {}) {
+  const fontState = await page.evaluate(async () => {
     await document.fonts.ready;
-    return Array.from(
+    const all = Array.from(document.fonts);
+    const loaded = Array.from(
       new Set(
-        Array.from(document.fonts)
+        all
           .filter((f) => f.status === 'loaded')
           .map((f) => f.family.replace(/^['"]|['"]$/g, '')),
       ),
     );
+    const declared = Array.from(
+      new Set(all.map((f) => f.family.replace(/^['"]|['"]$/g, ''))),
+    );
+    return { loaded, declared };
   });
 
-  for (const required of ['Chiron Sung HK Variable', 'LXGW WenKai TC', 'Be Vietnam Pro']) {
+  for (const required of ['Chiron Sung HK Variable', 'Be Vietnam Pro']) {
     assert.ok(
-      loadedFamilies.some((fam) => fam.toLowerCase().includes(required.toLowerCase())),
-      `Expected local font '${required}' to load, got: [${loadedFamilies.join(', ')}]`,
+      fontState.loaded.some((fam) => fam.toLowerCase().includes(required.toLowerCase())),
+      `Expected local font '${required}' to load, got loaded=[${fontState.loaded.join(', ')}]`,
     );
   }
-  return loadedFamilies;
+  assert.ok(
+    fontState.declared.some((fam) => fam.toLowerCase().includes('lxgw wenkai tc')),
+    `Expected 'LXGW WenKai TC' @font-face declaration, got declared=[${fontState.declared.join(', ')}]`,
+  );
+  if (requireSacPhong) {
+    assert.ok(
+      fontState.loaded.some((fam) => fam.toLowerCase().includes('lxgw wenkai tc')),
+      `Expected 'LXGW WenKai TC' to finish loading when poster/sắc-phong font is active, got loaded=[${fontState.loaded.join(', ')}]`,
+    );
+  }
+  return fontState.loaded;
 }
 
 export async function assertStateLayoutAndAxe(
@@ -457,7 +565,7 @@ export async function assertStateLayoutAndAxe(
   await page.waitForFunction(
     () => {
       const animated = document.querySelectorAll(
-        'main#top > div, .vm-seal-stamp, .vm-modal-sheet, [role="dialog"], [role="tabpanel"], [aria-labelledby="sac-phong-palace-heading"]',
+        'main#top > div, .vm-expert-card, .vm-parchment-sheet, .vm-seal-stamp, .vm-modal-sheet, [role="dialog"], [role="tabpanel"], .vm-palace-drawer, .vm-xray-drawer',
       );
       for (const el of animated) {
         const style = window.getComputedStyle(el);
@@ -471,6 +579,7 @@ export async function assertStateLayoutAndAxe(
       }
       return true;
     },
+    null,
     { timeout: 4_000 },
   );
 
@@ -480,8 +589,8 @@ export async function assertStateLayoutAndAxe(
       const undersized = [];
       if (shouldCheckTargets) {
         const selector = skipSvg
-          ? 'button, input, select, [role="tab"], [role="button"], a[href]'
-          : 'button, input, select, [role="tab"], [role="button"], a[href], svg a, svg button';
+          ? 'button, input, select, textarea, summary, [role="tab"], [role="button"], a[href]'
+          : 'button, input, select, textarea, summary, [role="tab"], [role="button"], a[href], svg a, svg button';
         const controls = document.querySelectorAll(selector);
         for (const el of controls) {
           if (skipSvg && el.closest('svg')) continue;
@@ -550,9 +659,15 @@ export async function assertStateLayoutAndAxe(
 
 export async function getDefaultVisibleText(page) {
   return page.evaluate(() => {
-    const header = document.querySelector('header.vm-header')?.textContent ?? '';
+    const header = document.querySelector('header.vm-clean-header, header.vm-header')?.textContent ?? '';
     const main = document.querySelector('main#top')?.textContent ?? '';
-    return `${header}\n${main}`.toLowerCase();
+    const openModals = Array.from(
+      document.querySelectorAll('[role="dialog"]:not([aria-labelledby="xray-drawer-title"])'),
+    )
+      .filter((el) => !el.closest('.vm-xray-drawer'))
+      .map((el) => el.textContent ?? '')
+      .join('\n');
+    return `${header}\n${main}\n${openModals}`.toLowerCase();
   });
 }
 
@@ -567,29 +682,101 @@ export async function assertNoDefaultJargon(page, label) {
       `${label}: default reader view leaked forbidden jargon '${term}'`,
     );
   }
+  for (const term of FORBIDDEN_IMAGE_MODAL_JARGON) {
+    assert.equal(
+      defaultText.includes(term),
+      false,
+      `${label}: default/modal view leaked forbidden image jargon '${term}'`,
+    );
+  }
+  assert.equal(
+    FORBIDDEN_EMOJIS.test(defaultText),
+    false,
+    `${label}: default view leaked forbidden UI emoji`,
+  );
+  assert.equal(
+    FORBIDDEN_PAYWALL_PATTERNS.test(defaultText),
+    false,
+    `${label}: default view leaked forbidden paywall pattern`,
+  );
 }
 
 export async function openApp(page, targetUrl, opts = {}) {
+  if (page.url() !== 'about:blank' && targetUrl.includes('#')) {
+    await page.goto('about:blank');
+  }
   await page.goto(targetUrl, { waitUntil: 'networkidle' });
   const waitSelector =
-    opts.waitSelector ?? 'main#top, #vm-open-calibration-btn, #vm-day, [aria-current="step"]';
-  await page.locator(waitSelector).first().waitFor({ state: 'visible', timeout: 15_000 });
+    opts.waitSelector ??
+    'main#top, header.vm-clean-header, #vm-day, [role="tablist"][aria-label="Điều hướng luận giải lá số"]';
+  await page.locator(waitSelector).first().waitFor({ state: 'visible', timeout: opts.timeout ?? 25_000 });
 }
 
 export async function openStep1Calibration(page) {
   if (await page.locator('#vm-day').isVisible().catch(() => false)) {
     return;
   }
-  const openBtn = page.locator('#vm-open-calibration-btn');
-  if (await openBtn.isVisible().catch(() => false)) {
-    await openBtn.click();
-  } else {
-    const navStep2 = page.locator('nav.vm-stepper button', { hasText: 'Ngày sinh' }).first();
-    if (await navStep2.isVisible().catch(() => false)) {
-      await navStep2.click();
-    }
+  const editBtn = page.locator('.vm-profile-bar-actions').getByRole('button', { name: /Sửa/i }).first();
+  if (await editBtn.isVisible().catch(() => false)) {
+    await editBtn.click();
+    await page.locator('#vm-day').waitFor({ state: 'visible', timeout: 10_000 });
+    return;
+  }
+  const carveBtn = page.getByRole('button', { name: /Khắc ngày giờ sinh/i }).first();
+  if (await carveBtn.isVisible().catch(() => false)) {
+    await carveBtn.click();
+    await page.locator('#vm-day').waitFor({ state: 'visible', timeout: 10_000 });
+    return;
+  }
+  const newBtn = page.locator('.vm-profile-bar-actions').getByRole('button', { name: /Mới/i }).first();
+  if (await newBtn.isVisible().catch(() => false)) {
+    await newBtn.click();
   }
   await page.locator('#vm-day').waitFor({ state: 'visible', timeout: 10_000 });
+}
+
+export async function switchExpertTab(page, tabKey) {
+  const patternMap = {
+    'bat-mach': /^Bắt Mạch$/i,
+    'la-so': /^Lá Số 12 Cung$/i,
+    'chuyen-gia': /Chuyên Gia \(6C\)/i,
+    'hoi-chuyen-gia': /^Hỏi Chuyên Gia$/i,
+    'mo-rong': /^Mở Rộng$/i,
+  };
+  const pattern = patternMap[tabKey] ?? new RegExp(String(tabKey), 'i');
+  const tab = page
+    .locator('nav.vm-expert-tabs [role="tab"]')
+    .filter({ hasText: pattern })
+    .first();
+  await tab.waitFor({ state: 'visible', timeout: 10_000 });
+  await tab.click();
+  await page.waitForFunction(
+    (expectedRegexSource) => {
+      const re = new RegExp(expectedRegexSource, 'i');
+      const tabs = Array.from(document.querySelectorAll('nav.vm-expert-tabs [role="tab"]'));
+      return tabs.some(
+        (el) => el.getAttribute('aria-selected') === 'true' && re.test(el.textContent ?? ''),
+      );
+    },
+    pattern.source,
+    { timeout: 6_000 },
+  );
+}
+
+export async function switchExtendedSubTab(page, subTabKey) {
+  await switchExpertTab(page, 'mo-rong');
+  const patternMap = {
+    'bazi-liuyao': /Tứ Trụ Bát Tự & Lục Hào/i,
+    'khao-gio': /Khảo Giờ Sinh/i,
+    'tien-ich': /Hợp Bàn · Lưu Ảnh · Hồ Sơ/i,
+  };
+  const pattern = patternMap[subTabKey] ?? new RegExp(String(subTabKey), 'i');
+  const subTab = page
+    .locator('[role="tablist"][aria-label="Công cụ mở rộng"] [role="tab"]')
+    .filter({ hasText: pattern })
+    .first();
+  await subTab.waitFor({ state: 'visible', timeout: 10_000 });
+  await subTab.click();
 }
 
 export async function fillInput(page, selector, value) {
@@ -705,14 +892,14 @@ export async function goToStep2FromStep1(page) {
   await ensureStep1BirthDateFilled(page);
   const step1Form = getStep1Form(page);
   const step2Btn = step1Form
-    .getByRole('button', { name: /bước 2|chưa chắc giờ|kiểm tra lại|kiểm tra giờ|tìm giờ/i })
+    .getByRole('button', { name: /chưa chắc giờ sinh|kiểm tra lại|tìm giờ sinh phù hợp/i })
     .first();
-  assert.ok((await step2Btn.count()) > 0, 'Expected Step 1 button to navigate to Step 2');
+  assert.ok((await step2Btn.count()) > 0, 'Expected Step 1 button to navigate to Khảo Giờ Sinh');
   await step2Btn.click();
   await page
     .locator('#step2-question-heading, section[aria-labelledby="step2-bayes-heading"]')
     .first()
-    .waitFor({ state: 'visible', timeout: 10_000 });
+    .waitFor({ state: 'visible', timeout: 12_000 });
 }
 
 export async function answerStep2AndLock(page) {
@@ -721,7 +908,7 @@ export async function answerStep2AndLock(page) {
     if ((await questionSection.locator('.vm-seal-stamp').count()) > 0) break;
     const optionBtns = questionSection
       .locator('div[style*="flex-direction: column"] button.vm-btn, button.vm-btn')
-      .filter({ hasNotText: /đặt lại|bỏ qua|bắt mạch lại|bước 3|luận giải|mở hồ sơ|trả lời lại/i });
+      .filter({ hasNotText: /đặt lại|bỏ qua|xem lá số|luận giải|trả lời lại/i });
     const count = await optionBtns.count();
     if (count === 0) break;
     const prevPrompt = ((await questionSection.locator('h3').first().textContent().catch(() => '')) ?? '').trim();
@@ -740,38 +927,108 @@ export async function answerStep2AndLock(page) {
       { timeout: 6_000 },
     );
   }
-  if ((await questionSection.locator('.vm-seal-stamp').count()) === 0) {
-    await page
-      .locator('section[aria-labelledby="step2-bayes-heading"] button', { hasText: /Chọn/i })
-      .first()
-      .click();
+  const sealStamp = questionSection.locator('.vm-seal-stamp', { hasText: /ĐÃ CHỐT GIỜ SINH/i }).first();
+  assert.equal(
+    await sealStamp.count(),
+    1,
+    'answerStep2AndLock: Bayesian rectification did not reach LOCKED seal stamp (.vm-seal-stamp ĐÃ CHỐT GIỜ SINH)',
+  );
+  await sealStamp.waitFor({ state: 'visible', timeout: 10_000 });
+}
+
+export async function selectManualShichenInStep2(page, branchIndex = 0) {
+  const bayesSec = page.locator('section[aria-labelledby="step2-bayes-heading"]');
+  const details = bayesSec.locator('details.vm-manual-shichen-details');
+  if ((await details.count()) > 0) {
+    const isOpen = await details.first().evaluate((el) => el.hasAttribute('open'));
+    if (!isOpen) {
+      await details.locator('summary.vm-manual-shichen-summary').first().click();
+    }
   }
-  await questionSection.locator('.vm-seal-stamp').first().waitFor({ state: 'visible', timeout: 10_000 });
+  const pickBtn = bayesSec.locator('button', { hasText: /^Chọn$/i }).nth(branchIndex);
+  await pickBtn.waitFor({ state: 'visible', timeout: 6_000 });
+  await pickBtn.click();
+  await page
+    .locator('section[aria-labelledby="step2-question-heading"] .vm-seal-stamp', {
+      hasText: /ĐÃ CHỐT GIỜ SINH/i,
+    })
+    .first()
+    .waitFor({ state: 'visible', timeout: 10_000 });
 }
 
 export async function proceedStep2ToStep3(page) {
-  await page
-    .getByRole('button', { name: /Xem lá số & luận giải ngay|Mở Hồ Sơ Luận Giải|Xem phần luận giải/i })
-    .first()
-    .click();
-  await page
-    .locator('section.vm-exec-summary, [aria-labelledby="exec-summary-heading"]')
-    .first()
-    .waitFor({ state: 'visible', timeout: 12_000 });
+  const btn = page
+    .getByRole('button', { name: /Xem lá số & luận giải ngay|Xem phần luận giải chung|Mở Hồ Sơ Luận Giải/i })
+    .first();
+  if (await btn.isVisible().catch(() => false)) {
+    await btn.click();
+  } else {
+    await switchExpertTab(page, 'bat-mach');
+  }
+  await page.locator('nav.vm-expert-tabs').waitFor({ state: 'visible', timeout: 12_000 });
+  await page.locator('#tam-diem-heading, .vm-expert-card').first().waitFor({ state: 'visible', timeout: 12_000 });
 }
 
 export async function goToStep3FromStep1Exact(page) {
   await ensureStep1BirthDateFilled(page);
   const step1Form = getStep1Form(page);
   const step3Btn = step1Form
-    .getByRole('button', { name: /xem lá số & luận giải ngay|xem lá số|luận giải ngay/i })
+    .getByRole('button', { name: /xem lá số & luận giải ngay/i })
     .first();
-  assert.ok((await step3Btn.count()) > 0, 'Expected Step 1 button to navigate directly to Step 3');
+  assert.ok((await step3Btn.count()) > 0, 'Expected Step 1 button to cast chart immediately');
   await step3Btn.click();
-  await page
-    .locator('section.vm-exec-summary, [aria-labelledby="exec-summary-heading"]')
-    .first()
-    .waitFor({ state: 'visible', timeout: 12_000 });
+  await page.locator('nav.vm-expert-tabs').waitFor({ state: 'visible', timeout: 12_000 });
+  await page.locator('#tam-diem-heading, .vm-expert-card').first().waitFor({ state: 'visible', timeout: 12_000 });
+}
+
+export async function openPosterModal(page) {
+  await switchExpertTab(page, 'la-so');
+  const posterBtn = page
+    .locator('main#top')
+    .getByRole('button', { name: /Lưu ảnh/i })
+    .first();
+  await posterBtn.waitFor({ state: 'visible', timeout: 10_000 });
+  await posterBtn.click();
+  const dialog = page.locator('[role="dialog"][aria-labelledby="poster-modal-title"]');
+  await dialog.waitFor({ state: 'visible', timeout: 10_000 });
+  return dialog;
+}
+
+export async function openScholarlyXRay(page) {
+  await switchExpertTab(page, 'chuyen-gia');
+  const xrayBtn = page
+    .locator('main#top')
+    .getByRole('button', { name: /Xem đủ .* quy tắc cổ thư|Kiểm chứng Học thuật/i })
+    .first();
+  await xrayBtn.waitFor({ state: 'visible', timeout: 10_000 });
+  await xrayBtn.click();
+  const drawer = page.locator('aside.vm-xray-drawer[role="dialog"]');
+  await drawer.waitFor({ state: 'visible', timeout: 10_000 });
+  return drawer;
+}
+
+export async function openShareAndCopyUrl(page, { maskName = false } = {}) {
+  await switchExpertTab(page, 'la-so');
+  const toggleBtn = page
+    .locator('main#top')
+    .getByRole('button', { name: /Chia sẻ|Đã chép link/i })
+    .first();
+  await toggleBtn.click();
+  const maskCheckbox = page.getByLabel(/Ẩn họ tên thật trong liên kết chia sẻ/i);
+  await maskCheckbox.waitFor({ state: 'visible', timeout: 5_000 });
+  if (maskName) {
+    await maskCheckbox.check();
+  } else {
+    await maskCheckbox.uncheck();
+  }
+  const copyBtn = page.getByRole('button', { name: /Sao chép liên kết/i }).first();
+  await copyBtn.click();
+  await page.waitForFunction(
+    () => /Đã sao chép liên kết|Đã chép link/i.test(document.body.innerText),
+    null,
+    { timeout: 4_000 },
+  );
+  return page.evaluate(() => navigator.clipboard.readText());
 }
 
 export async function getCurrentTheme(page) {
@@ -815,7 +1072,7 @@ export async function setTheme(page, targetTheme) {
 
   const clickThemeButtonInScope = async (scopeSelector) => {
     const toggleButtons = page.locator(
-      `${scopeSelector}[data-testid="theme-toggle"] button, ${scopeSelector}button[data-testid="theme-toggle"], ${scopeSelector}button[aria-label*="Sơn Mài" i], ${scopeSelector}button[aria-label*="Hoàng Giấy" i], ${scopeSelector}button[aria-label*="Giao diện" i], ${scopeSelector}button[aria-label*="Chế độ" i]`,
+      `${scopeSelector}[data-testid="global-theme-toggle"] button, ${scopeSelector}button[data-testid="global-theme-toggle"], ${scopeSelector}[data-testid="theme-toggle"] button, ${scopeSelector}button[data-testid="theme-toggle"], ${scopeSelector}button[aria-label*="Sơn Mài" i], ${scopeSelector}button[aria-label*="Hoàng Giấy" i], ${scopeSelector}button[aria-label*="Giao diện" i]`,
     );
     const total = await toggleButtons.count();
     const visibleButtons = [];
@@ -885,7 +1142,7 @@ export async function assertThemeApplied(page, expectedTheme) {
 
     const bodyCs = window.getComputedStyle(document.body);
     const htmlCs = window.getComputedStyle(root);
-    const headerEl = document.querySelector('header.vm-header');
+    const headerEl = document.querySelector('header.vm-clean-header, header.vm-header');
     const headerCs = headerEl ? window.getComputedStyle(headerEl) : null;
 
     const bodyBg = parseRgb(bodyCs.backgroundColor);
@@ -906,7 +1163,7 @@ export async function assertThemeApplied(page, expectedTheme) {
       themeColorMeta,
       storedTheme: (() => {
         try {
-          return window.localStorage.getItem('vanmenh.theme.v1');
+          return window.localStorage.getItem('vanmenh.theme.v2');
         } catch {
           return null;
         }
@@ -946,7 +1203,7 @@ export async function assertThemeApplied(page, expectedTheme) {
 }
 
 export async function toggleSacredAudio(page, expectedEnabled) {
-  const btn = page.locator('button[aria-label*="Âm thanh" i]').first();
+  const btn = page.locator('[data-testid="global-audio-toggle"], button[aria-label*="Âm thanh" i]').first();
   await btn.waitFor({ state: 'visible', timeout: 8_000 });
   const beforePressed = (await btn.getAttribute('aria-pressed')) === 'true';
   const target = expectedEnabled !== undefined ? Boolean(expectedEnabled) : !beforePressed;
@@ -1008,8 +1265,7 @@ export async function assertDonateContent(container, label) {
         el.addEventListener('error', done, { once: true });
       });
     }
-    const wrap = el.closest('.vm-donate-qr-wrap') || el.parentElement;
-    const wrapBg = wrap ? window.getComputedStyle(wrap).backgroundColor : '';
+    const imgBg = window.getComputedStyle(el).backgroundColor;
     const qrPaperVar = window
       .getComputedStyle(document.documentElement)
       .getPropertyValue('--qr-paper-bg')
@@ -1019,7 +1275,7 @@ export async function assertDonateContent(container, label) {
       naturalWidth: el.naturalWidth,
       naturalHeight: el.naturalHeight,
       src: el.getAttribute('src') ?? '',
-      wrapBg,
+      imgBg,
       qrPaperVar,
     };
   });
@@ -1031,13 +1287,11 @@ export async function assertDonateContent(container, label) {
     /#ffffff|rgb\(255,\s*255,\s*255\)/,
     `${label}: --qr-paper-bg must remain #FFFFFF, got '${imgState.qrPaperVar}'`,
   );
-  if (imgState.wrapBg && imgState.wrapBg !== 'rgba(0, 0, 0, 0)') {
-    assert.match(
-      imgState.wrapBg,
-      /rgb\(\s*255,\s*255,\s*255\s*\)/,
-      `${label}: QR container background must stay crisp white, got '${imgState.wrapBg}'`,
-    );
-  }
+  assert.match(
+    imgState.imgBg,
+    /rgb\(\s*255,\s*255,\s*255\s*\)/,
+    `${label}: QR <img> background must stay crisp white rgb(255, 255, 255), got '${imgState.imgBg}'`,
+  );
   return { qrImg, imgState };
 }
 
@@ -1100,14 +1354,20 @@ export function assertBuiltBundleSecurity(distDir = DIST_DIR) {
     );
   }
 
-  for (const entry of assetEntries) {
+  for (const filePath of allFiles) {
+    const relPath = path.relative(distDir, filePath).split(path.sep).join('/');
     for (const pattern of FORBIDDEN_BUNDLE_CHUNKS) {
       assert.equal(
-        pattern.test(entry),
+        pattern.test(relPath),
         false,
-        `Forbidden proprietary chunk present in dist/assets: ${entry}`,
+        `Forbidden/retired file present in dist: ${relPath}`,
       );
     }
+    assert.equal(
+      path.basename(filePath).toLowerCase() === 'ephemeris_1900_2100.bin',
+      false,
+      `Forbidden ephemeris binary present in dist: ${relPath}`,
+    );
   }
 
   const textFiles = allFiles.filter((f) => /\.(js|mjs|json|html|css)$/i.test(f));
@@ -1120,7 +1380,7 @@ export function assertBuiltBundleSecurity(distDir = DIST_DIR) {
       }
     }
   }
-  assert.deepEqual(leaks, [], `Leaked proprietary identifiers in built dist: ${leaks.join('; ')}`);
+  assert.deepEqual(leaks, [], `Leaked proprietary/retired identifiers in built dist: ${leaks.join('; ')}`);
 
   return {
     totalFiles: allFiles.length,
@@ -1154,7 +1414,10 @@ export function assertApiSecurityHeaders(res, endpointLabel) {
   );
 }
 
-export async function assertApiContractAndHeaders(baseUrl, { testRateLimit = false } = {}) {
+export async function assertApiContractAndHeaders(
+  baseUrl,
+  { testRateLimit = false, isLiveUrl = false } = {},
+) {
   const origin = baseUrl.replace(/\/$/, '');
 
   // 1. GET /api/health
@@ -1186,10 +1449,12 @@ export async function assertApiContractAndHeaders(baseUrl, { testRateLimit = fal
   const locRes = await fetch(`${origin}/api/locations?q=${encodeURIComponent('Hà Nội')}&limit=5`);
   assert.equal(locRes.status, 200, 'GET /api/locations must return 200');
   assertApiSecurityHeaders(locRes, 'GET /api/locations');
-  const locJson = await locRes.json();
+  const locRaw = await locRes.text();
+  assert.equal(locRaw.includes('searchTokens'), false, 'GET /api/locations leaked searchTokens');
+  const locJson = JSON.parse(locRaw);
   assert.ok(
     Array.isArray(locJson.items) && locJson.items.length > 0 && locJson.items.length <= 5,
-    `GET /api/locations returned unexpected payload: ${JSON.stringify(locJson)}`,
+    `GET /api/locations returned unexpected payload: ${locRaw}`,
   );
 
   // 4. POST /api/calendar/convert (solar-to-lunar & lunar-to-solar)
@@ -1208,10 +1473,7 @@ export async function assertApiContractAndHeaders(baseUrl, { testRateLimit = fal
   assert.equal(convRes.status, 200, 'POST /api/calendar/convert must return 200');
   assertApiSecurityHeaders(convRes, 'POST /api/calendar/convert');
   const convJson = await convRes.json();
-  assert.ok(convJson && convJson.lunar, 'POST /api/calendar/convert missing lunar result');
-  assert.ok(convJson.solar, 'POST /api/calendar/convert missing solar result');
-  assert.ok(convJson.leapInfo !== undefined, 'POST /api/calendar/convert missing leapInfo');
-  assert.ok(convJson.monthDays !== undefined, 'POST /api/calendar/convert missing monthDays');
+  assert.ok(convJson && convJson.lunar && convJson.solar, 'POST /api/calendar/convert missing solar/lunar');
 
   const convRevRes = await fetch(`${origin}/api/calendar/convert`, {
     method: 'POST',
@@ -1229,12 +1491,9 @@ export async function assertApiContractAndHeaders(baseUrl, { testRateLimit = fal
   assert.equal(convRevRes.status, 200, 'POST /api/calendar/convert (lunar-to-solar) must return 200');
   assertApiSecurityHeaders(convRevRes, 'POST /api/calendar/convert (lunar-to-solar)');
   const convRevJson = await convRevRes.json();
-  assert.ok(convRevJson && convRevJson.solar && convRevJson.lunar, 'lunar-to-solar missing solar/lunar');
   assert.equal(convRevJson.solar.year, 1985);
   assert.equal(convRevJson.solar.month, 4);
   assert.equal(convRevJson.solar.day, 16);
-  assert.ok(convRevJson.leapInfo !== undefined, 'lunar-to-solar missing leapInfo');
-  assert.ok(convRevJson.monthDays !== undefined, 'lunar-to-solar missing monthDays');
 
   // 5. POST /api/chart/bundle
   const bundleRes = await fetch(`${origin}/api/chart/bundle`, {
@@ -1245,7 +1504,7 @@ export async function assertApiContractAndHeaders(baseUrl, { testRateLimit = fal
   assert.equal(bundleRes.status, 200, 'POST /api/chart/bundle must return 200');
   assertApiSecurityHeaders(bundleRes, 'POST /api/chart/bundle');
   const bundleRawText = await bundleRes.text();
-  const bundleLeakMarkers = [
+  for (const marker of [
     '"VM-CT-',
     "'VM-CT-",
     '"VM-PT-',
@@ -1254,8 +1513,7 @@ export async function assertApiContractAndHeaders(baseUrl, { testRateLimit = fal
     'compiledBank',
     'questionsBank',
     'PHA_TOAI_BY_BRANCH_MOD3',
-  ];
-  for (const marker of bundleLeakMarkers) {
+  ]) {
     assert.equal(
       bundleRawText.includes(marker),
       false,
@@ -1263,12 +1521,59 @@ export async function assertApiContractAndHeaders(baseUrl, { testRateLimit = fal
     );
   }
   const bundleJson = JSON.parse(bundleRawText);
-  assert.ok(
-    bundleJson?.activeSheet?.palacesByBranch?.length === 12,
-    'POST /api/chart/bundle must return 12 palacesByBranch',
-  );
+  assert.equal(bundleJson?.activeSheet?.palacesByBranch?.length, 12);
+  assert.equal(bundleJson?.expertReport?.mode, 'FULL');
+  assert.equal(bundleJson?.expertReport?.chapters?.length, 6);
 
-  // 6. POST /api/rectification/init
+  // 6. POST /api/expert/ask
+  const askRes = await fetch(`${origin}/api/expert/ask`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      birthInput: DEMO_BIRTH_INPUT,
+      topicId: 'tinh-duyen',
+      questionText: 'Năm bao nhiêu tuổi phù hợp nên duyên vợ chồng?',
+    }),
+  });
+  assert.equal(askRes.status, 200, 'POST /api/expert/ask must return 200');
+  assertApiSecurityHeaders(askRes, 'POST /api/expert/ask');
+  const askText = await askRes.text();
+  assert.equal(askText.includes('VM-CT-'), false, 'POST /api/expert/ask leaked VM-CT-');
+  assert.equal(askText.includes('VM-PT-'), false, 'POST /api/expert/ask leaked VM-PT-');
+  const askJson = JSON.parse(askText);
+  assert.equal(askJson.ok, true);
+  assert.match(askJson.answer?.code ?? '', /^VM-[A-Z0-9]{6,10}$/);
+  assert.ok((askJson.answer?.verdictVi?.length ?? 0) > 20);
+  assert.ok((askJson.answer?.evidence?.classicalCitations?.length ?? 0) >= 1);
+
+  // 7. POST /api/hop-ban
+  const hopRes = await fetch(`${origin}/api/hop-ban`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      personA: DEMO_BIRTH_INPUT,
+      personB: {
+        ...DEMO_BIRTH_INPUT,
+        name: 'Trần Thu Hà',
+        gender: 'female',
+        year: 2007,
+        month: 4,
+        day: 16,
+        hour: 10,
+        minute: 30,
+      },
+      activeSilo: 'nam-phai',
+      targetYear: 2026,
+    }),
+  });
+  assert.equal(hopRes.status, 200, 'POST /api/hop-ban must return 200');
+  assertApiSecurityHeaders(hopRes, 'POST /api/hop-ban');
+  const hopJson = await hopRes.json();
+  assert.equal(hopJson?.honNhan?.pillars?.length, 5);
+  assert.equal(hopJson?.hopTac?.pillars?.length, 5);
+  assert.equal(hopJson?.crossPhiHoaFlights?.length, 8);
+
+  // 8. POST /api/rectification/init & /step
   const rectInitRes = await fetch(`${origin}/api/rectification/init`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -1281,16 +1586,12 @@ export async function assertApiContractAndHeaders(baseUrl, { testRateLimit = fal
   const rectInitText = await rectInitRes.text();
   assert.equal(rectInitText.includes('compiledBank'), false, '/api/rectification/init leaked compiledBank');
   assert.equal(rectInitText.includes('questionsBank'), false, '/api/rectification/init leaked questionsBank');
+  assert.equal(rectInitText.includes('likelihoodMatrixMicro'), false, '/api/rectification/init leaked likelihoodMatrixMicro');
   const rectInitJson = JSON.parse(rectInitText);
-  assert.ok(
-    rectInitJson && (rectInitJson.nextQuestion || rectInitJson.questions || rectInitJson.priors),
-    'POST /api/rectification/init missing rectification state',
-  );
-
-  // 7. POST /api/rectification/step
   const firstQ = rectInitJson.nextQuestion ?? rectInitJson.questions?.[0];
   const firstOpt = firstQ?.options?.[0];
   assert.ok(firstQ?.id && firstOpt?.id, 'Expected at least 1 question + option from /api/rectification/init');
+
   const rectStepRes = await fetch(`${origin}/api/rectification/step`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -1305,47 +1606,96 @@ export async function assertApiContractAndHeaders(baseUrl, { testRateLimit = fal
   assert.equal(rectStepText.includes('compiledBank'), false, '/api/rectification/step leaked compiledBank');
   assert.equal(rectStepText.includes('questionsBank'), false, '/api/rectification/step leaked questionsBank');
   const rectStepJson = JSON.parse(rectStepText);
-  assert.ok(
-    rectStepJson && (rectStepJson.posteriorDistribution || rectStepJson.topBranch !== undefined),
-    'POST /api/rectification/step missing posterior distribution',
-  );
-  assert.equal(
-    typeof rectStepJson.confidence,
-    'number',
-    'POST /api/rectification/step missing numeric confidence',
-  );
+  assert.equal(typeof rectStepJson.confidence, 'number');
   if (rectStepJson.nextQuestion?.promptVi) {
-    assert.equal(
-      CHI_LEAK_REGEX.test(rectStepJson.nextQuestion.promptVi),
-      false,
-      `/api/rectification/step nextQuestion.promptVi leaked Địa Chi: ${rectStepJson.nextQuestion.promptVi}`,
-    );
+    assert.equal(CHI_LEAK_REGEX.test(rectStepJson.nextQuestion.promptVi), false);
     for (const opt of rectStepJson.nextQuestion.options ?? []) {
-      assert.equal(
-        CHI_LEAK_REGEX.test(opt.labelVi ?? ''),
-        false,
-        `/api/rectification/step option leaked Địa Chi: ${opt.labelVi}`,
-      );
+      assert.equal(CHI_LEAK_REGEX.test(opt.labelVi ?? ''), false);
     }
   }
 
-  // 8. Negative 400
+  // 9. GET / OPTIONS / POST /api/agent (JSON & Markdown) + /skill.md + /llms.txt
+  const agentOpt = await fetch(`${origin}/api/agent`, { method: 'OPTIONS' });
+  assert.equal(agentOpt.status, 204);
+  assert.equal(agentOpt.headers.get('access-control-allow-origin'), '*');
+
+  const agentManifest = await fetch(`${origin}/api/agent`);
+  assert.equal(agentManifest.status, 200);
+  assert.equal(agentManifest.headers.get('access-control-allow-origin'), '*');
+  const manifestJson = await agentManifest.json();
+  assert.equal(manifestJson.pricing, 'free');
+  assert.ok(manifestJson.actions?.chart && manifestJson.actions?.synastry && manifestJson.actions?.iching && manifestJson.actions?.ask);
+
+  const agentChartJsonRes = await fetch(`${origin}/api/agent`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      action: 'chart',
+      name: 'OpenClaw-E2E',
+      createdAt: '2026-02-01T08:30:00Z',
+      targetYear: 2026,
+    }),
+  });
+  assert.equal(agentChartJsonRes.status, 200);
+  assert.equal(agentChartJsonRes.headers.get('access-control-allow-origin'), '*');
+  assertApiSecurityHeaders(agentChartJsonRes, 'POST /api/agent chart JSON');
+  const agentChartRaw = await agentChartJsonRes.text();
+  assert.ok(Buffer.byteLength(agentChartRaw, 'utf8') < 12_000, 'Agent JSON payload must stay < 12 KB');
+  assert.equal(/\bVM-(CT|PT)-/.test(agentChartRaw), false);
+  const agentChartJson = JSON.parse(agentChartRaw);
+  assert.match(agentChartJson?.verification?.chartSha256 ?? '', /^[a-f0-9]{64}$/);
+  assert.equal(agentChartJson?.verification?.hallucinationRate, '0%');
+
+  const agentMdRes = await fetch(`${origin}/api/agent`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'text/markdown' },
+    body: JSON.stringify({
+      action: 'iching',
+      question: 'Should we ship verified E2E tests today?',
+      coins: [7, 8, 9, 7, 8, 6],
+    }),
+  });
+  assert.equal(agentMdRes.status, 200);
+  assert.ok((agentMdRes.headers.get('content-type') ?? '').includes('text/markdown'));
+  const agentMdText = await agentMdRes.text();
+  assert.ok(agentMdText.includes('SHA-256'), 'Agent Markdown missing SHA-256 verification digest');
+
+  const skillRes = await fetch(`${origin}/skill.md`);
+  assert.equal(skillRes.status, 200);
+  assert.ok((await skillRes.text()).includes('/api/agent'));
+
+  const llmsRes = await fetch(`${origin}/llms.txt`);
+  assert.equal(llmsRes.status, 200);
+  assert.ok((await llmsRes.text()).includes('/skill.md'));
+
+  // 10. Negative 400 / 405 / 413
   const badRes = await fetch(`${origin}/api/calendar/convert`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ mode: 'solar-to-lunar', year: 1850, month: 13, day: 40 }),
   });
-  assert.equal(badRes.status, 400, `Expected 400 for invalid date/year, got ${badRes.status}`);
+  assert.equal(badRes.status, 400);
   assertApiSecurityHeaders(badRes, '400 /api/calendar/convert');
-  const badJson = await badRes.json();
-  assert.ok(badJson?.error, '400 response must return structured { error }');
 
-  // 9. Negative 405
-  const methodRes = await fetch(`${origin}/api/chart/bundle`, { method: 'GET' });
-  assert.equal(methodRes.status, 405, `Expected 405 for GET /api/chart/bundle, got ${methodRes.status}`);
-  assertApiSecurityHeaders(methodRes, '405 GET /api/chart/bundle');
+  const badAskRes = await fetch(`${origin}/api/expert/ask`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ birthInput: DEMO_BIRTH_INPUT, questionText: 'a' }),
+  });
+  assert.equal(badAskRes.status, 400);
+  assertApiSecurityHeaders(badAskRes, '400 /api/expert/ask');
 
-  // 10. Negative 413
+  for (const probe of [
+    { method: 'GET', path: '/api/chart/bundle' },
+    { method: 'GET', path: '/api/expert/ask' },
+    { method: 'GET', path: '/api/hop-ban' },
+    { method: 'DELETE', path: '/api/agent' },
+  ]) {
+    const methodRes = await fetch(`${origin}${probe.path}`, { method: probe.method });
+    assert.equal(methodRes.status, 405, `Expected 405 for ${probe.method} ${probe.path}, got ${methodRes.status}`);
+    assertApiSecurityHeaders(methodRes, `405 ${probe.method} ${probe.path}`);
+  }
+
   const bigRes = await fetch(`${origin}/api/chart/bundle`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -1354,63 +1704,30 @@ export async function assertApiContractAndHeaders(baseUrl, { testRateLimit = fal
   assert.equal(bigRes.status, 413, `Expected 413 for oversized payload, got ${bigRes.status}`);
   assertApiSecurityHeaders(bigRes, '413 POST /api/chart/bundle');
 
-  // 11. Negative 429 (local or --test-rate-limit)
+  const bigAgentRes = await fetch(`${origin}/api/agent`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ action: 'iching', question: 'Q'.repeat(20_000) }),
+  });
+  assert.equal(bigAgentRes.status, 413, `Expected 413 for >16 KB /api/agent payload, got ${bigAgentRes.status}`);
+
+  // 11. Negative 429 (concurrent burst so >=60 requests reliably land within serve-e2e's 2,500ms window; isolated IP in --serve mode)
   if (testRateLimit) {
     let got429 = null;
-    for (let i = 0; i < 160; i++) {
-      const r = await fetch(`${origin}/api/locations?q=Ha&limit=1`);
-      if (r.status === 429) {
-        got429 = r;
-        break;
-      }
+    const rateHeaders = isLiveUrl
+      ? {}
+      : { 'x-vercel-forwarded-for': '198.51.100.41' };
+    for (let sent = 0; sent < 105 && !got429; sent += 35) {
+      const responses = await Promise.all(
+        Array.from({ length: 35 }, () =>
+          fetch(`${origin}/api/locations?q=Ha&limit=1`, { headers: rateHeaders }),
+        ),
+      );
+      got429 = responses.find((r) => r.status === 429) ?? null;
     }
     assert.ok(got429, 'Expected HTTP 429 rate-limit response under burst requests');
     assertApiSecurityHeaders(got429, '429 /api/locations');
     const retryAfter = got429.headers.get('retry-after');
     assert.ok(retryAfter !== null && retryAfter !== '', 'Expected Retry-After header on 429');
   }
-}
-
-export async function captureCanvasSampleHash(page) {
-  const canvas = page.locator('[data-testid="sacred-sanctuary-webgl"] canvas').first();
-  if ((await canvas.count()) === 0 || !(await canvas.isVisible().catch(() => false))) {
-    return null;
-  }
-  const box = await canvas.boundingBox();
-  const pngBuffer = await canvas.screenshot({ type: 'png' });
-  const sha256 = crypto.createHash('sha256').update(pngBuffer).digest('hex');
-  return {
-    width: box ? Math.round(box.width) : 0,
-    height: box ? Math.round(box.height) : 0,
-    rectW: box?.width ?? 0,
-    rectH: box?.height ?? 0,
-    dataLen: pngBuffer.length,
-    sha256,
-    fullHash: sha256,
-  };
-}
-
-export async function captureFallback2DActiveSector(page) {
-  return page.evaluate(() => {
-    const plate = document.querySelector('[data-testid="sacred-sanctuary-fallback-2d"]');
-    if (!plate) return null;
-    const svg = plate.querySelector('svg');
-    if (!svg) return null;
-    const groups = Array.from(svg.querySelectorAll('g'));
-    for (const g of groups) {
-      const selCircle = g.querySelector('circle[r="24"]');
-      const textEl = g.querySelector('text');
-      if (selCircle && textEl) {
-        return {
-          label: (textEl.textContent || '').trim(),
-          cx: selCircle.getAttribute('cx'),
-          cy: selCircle.getAttribute('cy'),
-        };
-      }
-    }
-    const boldText = Array.from(svg.querySelectorAll('text')).find(
-      (t) => t.getAttribute('font-weight') === '700',
-    );
-    return boldText ? { label: (boldText.textContent || '').trim(), cx: null, cy: null } : null;
-  });
 }

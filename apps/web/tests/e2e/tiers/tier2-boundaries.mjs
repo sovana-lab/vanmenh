@@ -6,6 +6,7 @@ import {
   assertDonateContent,
   assertStateLayoutAndAxe,
   assertThemeApplied,
+  CHI_LEAK_REGEX,
   createSession,
   DEMO_BIRTH_INPUT,
   DEMO_PROFILE_HASH,
@@ -13,20 +14,14 @@ import {
   fillInput,
   getStep1Form,
   openApp,
+  openPosterModal,
   openStep1Calibration,
   setTheme,
+  switchExpertTab,
+  switchExtendedSubTab,
   toggleSacredAudio,
+  waitForLoadedFonts,
 } from './_helpers.mjs';
-
-const BRANCH_NAMES_VI = [
-  'Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ',
-  'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi',
-];
-
-function extractBranchFromReadout(text) {
-  const m = /\((Tý|Sửu|Dần|Mão|Thìn|Tỵ|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi)\)/.exec(text || '');
-  return m ? BRANCH_NAMES_VI.indexOf(m[1]) : -1;
-}
 
 export const TIER2_TESTS = [
   // =========================================================================
@@ -36,34 +31,26 @@ export const TIER2_TESTS = [
     id: 'T2-R1-01',
     tier: 2,
     feature: 'R1',
-    name: 'Rapid 14x Lá kế and 3x Lá trước wrap around 12 palaces accurately mod 12',
+    name: 'MobilePalaceDeck Tiếp/Trước wraps all 12 palaces mod 12 and toggles Thẻ đọc dọc <-> Bảng 4×4 cleanly',
     async fn(ctxEnv) {
-      const s = await createSession(ctxEnv, { width: 1440, height: 900 });
+      const s = await createSession(ctxEnv, { width: 375, height: 812 }, { hasTouch: true });
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
-        const anchorCard = s.page.locator('.vm-3d-viewport-anchor .vm-card').first();
-        await anchorCard.waitFor({ state: 'visible' });
-        const startBranch = extractBranchFromReadout(await anchorCard.innerText());
-        assert.ok(startBranch >= 0);
+        await switchExpertTab(s.page, 'la-so');
+        const deckHeader = s.page.locator('span.mono', { hasText: /12 CUNG ĐỌC DỌC/i }).first();
+        await deckHeader.waitFor({ state: 'visible' });
+        const startText = (await deckHeader.innerText()) ?? '';
 
-        const nextBtn = s.page.getByRole('button', {
-          name: /Xoay sang lá kế tiếp trên Kim Sách 3D|Lá kế/i,
-        }).first();
-        const prevBtn = s.page.getByRole('button', {
-          name: /Xoay sang lá trước trên Kim Sách 3D|Lá trước/i,
-        }).first();
-
+        const nextBtn = s.page.getByRole('button', { name: 'Cung tiếp' });
+        const prevBtn = s.page.getByRole('button', { name: 'Cung trước' });
         for (let i = 0; i < 14; i++) await nextBtn.click();
-        for (let i = 0; i < 3; i++) await prevBtn.click();
-        await s.page.waitForTimeout(250);
+        for (let i = 0; i < 2; i++) await prevBtn.click();
+        assert.equal((await deckHeader.innerText()) ?? '', startText, '14 forward - 2 back must wrap mod 12');
 
-        const expected = (((startBranch + 14 - 3) % 12) + 12) % 12;
-        const actual = extractBranchFromReadout(await anchorCard.innerText());
-        assert.equal(
-          actual,
-          expected,
-          `Expected branch ${BRANCH_NAMES_VI[expected]} after +14/-3 wrap-around, got ${BRANCH_NAMES_VI[actual]}`,
-        );
+        await s.page.getByRole('button', { name: /Bảng 4×4 truyền thống/i }).click();
+        await s.page.locator('.laso-grid').waitFor({ state: 'visible' });
+        await s.page.getByRole('button', { name: /Thẻ đọc dọc/i }).click();
+        await deckHeader.waitFor({ state: 'visible' });
         s.assertClean('T2-R1-01');
       } finally {
         await s.close();
@@ -75,7 +62,7 @@ export const TIER2_TESTS = [
     id: 'T2-R1-02',
     tier: 2,
     feature: 'R1',
-    name: 'prefers-reduced-motion: reduce uses 2D sanctuary plate cleanly across all steps',
+    name: 'prefers-reduced-motion: reduce navigates cleanly across Landing, Step 1, 5 Tabs & Palace Drawer',
     async fn(ctxEnv) {
       const s = await createSession(
         ctxEnv,
@@ -84,14 +71,14 @@ export const TIER2_TESTS = [
       );
       try {
         await openApp(s.page, ctxEnv.targetUrl);
-        assert.equal(
-          await s.page.locator('[data-testid="sacred-sanctuary-fallback-2d"]').count(),
-          1,
-          'Reduced motion must render calm 2D Ngọc Lũ plate',
-        );
-        await assertStateLayoutAndAxe(s.page, 'T2-R1-02:threshold');
-        await openStep1Calibration(s.page);
-        await assertStateLayoutAndAxe(s.page, 'T2-R1-02:step1');
+        await assertStateLayoutAndAxe(s.page, 'T2-R1-02:landing');
+        await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
+        await assertStateLayoutAndAxe(s.page, 'T2-R1-02:bat-mach');
+        await switchExpertTab(s.page, 'la-so');
+        await s.page.locator('.laso-palace.menh-palace').click();
+        await s.page.locator('aside.vm-palace-drawer[role="dialog"]').waitFor({ state: 'visible' });
+        await assertStateLayoutAndAxe(s.page, 'T2-R1-02:drawer');
+        await s.page.getByRole('button', { name: 'Đóng ngăn giải nghĩa cung' }).click();
         s.assertClean('T2-R1-02');
       } finally {
         await s.close();
@@ -103,7 +90,7 @@ export const TIER2_TESTS = [
     id: 'T2-R1-03',
     tier: 2,
     feature: 'R1',
-    name: '375x812 and 390x844 mobile touch swipe and Realm V dock stacking have zero overflow',
+    name: '375x812 & 390x844 mobile 5-tab bar and Mở Rộng Bát Tự/Lục Hào stacking have zero horizontal overflow',
     async fn(ctxEnv) {
       for (const vp of [
         { width: 375, height: 812 },
@@ -112,20 +99,11 @@ export const TIER2_TESTS = [
         const s = await createSession(ctxEnv, vp, { hasTouch: true });
         try {
           await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
-          const anchorCard = s.page.locator('.vm-3d-viewport-anchor .vm-card').first();
-          await anchorCard.waitFor({ state: 'visible' });
-          const box = await anchorCard.boundingBox();
-          assert.ok(box && box.x >= 0 && box.x + box.width <= vp.width, `Viewport ${vp.width}: anchor clipped`);
-
-          // Perform pointer/touch drag gesture across stage/card without triggering horizontal overflow
-          await s.page.mouse.move(vp.width * 0.5, 220);
-          await s.page.mouse.down();
-          await s.page.mouse.move(vp.width * 0.25, 220, { steps: 6 });
-          await s.page.mouse.up();
-          await s.page.waitForTimeout(200);
-
-          await s.page.getByRole('button', { name: /Gieo Xu 3D/i }).click();
-          await assertStateLayoutAndAxe(s.page, `T2-R1-03:${vp.width}x${vp.height}:realm5`);
+          await assertStateLayoutAndAxe(s.page, `T2-R1-03:${vp.width}:bat-mach`);
+          await switchExtendedSubTab(s.page, 'bazi-liuyao');
+          await s.page.getByRole('button', { name: 'Gieo 3 Đồng Xu (Lục Hào)' }).click();
+          await s.page.locator('[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]').waitFor({ state: 'visible' });
+          await assertStateLayoutAndAxe(s.page, `T2-R1-03:${vp.width}:bazi-liuyao`);
           s.assertClean(`T2-R1-03:${vp.width}`);
         } finally {
           await s.close();
@@ -138,7 +116,7 @@ export const TIER2_TESTS = [
     id: 'T2-R1-04',
     tier: 2,
     feature: 'R1',
-    name: 'Rapid audio Play/Mute toggling and reload resume work with 0 Web Audio errors',
+    name: 'Rapid audio Play/Mute toggling + reload resume & ExpertQaTab empty/600-char bounds work cleanly',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
@@ -146,14 +124,44 @@ export const TIER2_TESTS = [
         await toggleSacredAudio(s.page, true);
         await toggleSacredAudio(s.page, false);
         await toggleSacredAudio(s.page, true);
-        await toggleSacredAudio(s.page, false);
-        await toggleSacredAudio(s.page, true);
         await s.page.reload({ waitUntil: 'networkidle' });
         assert.equal(
-          await s.page.locator('button[aria-label*="Âm thanh" i]').first().getAttribute('aria-pressed'),
-          'true',
+          await s.page.evaluate(() => window.localStorage.getItem('vanmenh.sacredAudioEnabled.v1')),
+          '1',
+        );
+        await s.page.locator('#step1-form-heading').click();
+        await s.page.waitForFunction(
+          () => document.querySelector('[data-testid="global-audio-toggle"]')?.getAttribute('aria-pressed') === 'true',
+          null,
+          { timeout: 3_000 },
         );
         await toggleSacredAudio(s.page, false);
+
+        await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
+        await switchExpertTab(s.page, 'hoi-chuyen-gia');
+        await fillInput(s.page, '#vm-expert-question-input', 'a');
+        await s.page.getByRole('button', { name: /Xem Chuyên Gia Luận/i }).click();
+        await s.page.locator('#hoi-chuyen-gia-error, [role="alert"]').first().waitFor({ state: 'visible' });
+
+        const qInput = s.page.locator('#vm-expert-question-input');
+        assert.equal(await qInput.getAttribute('maxlength'), '600');
+
+        const longQuestion = ('Năm 2027 công danh sự nghiệp có thuận lợi để mở rộng quy mô không? '.repeat(12)).slice(0, 605);
+        await fillInput(s.page, '#vm-expert-question-input', longQuestion);
+        const truncatedVal = await qInput.inputValue();
+        assert.equal(truncatedVal.length, 600, `Expected maxlength=600 truncation from 605 chars, got ${truncatedVal.length}`);
+
+        const [askRes] = await Promise.all([
+          s.page.waitForResponse(
+            (res) => res.url().includes('/api/expert/ask') && res.request().method() === 'POST',
+            { timeout: 12_000 },
+          ),
+          s.page.getByRole('button', { name: /Xem Chuyên Gia Luận/i }).click(),
+        ]);
+        assert.equal(askRes.status(), 200, `Expected HTTP 200 on 600-char Q&A submit, got ${askRes.status()}`);
+        const answerSheet = s.page.locator('article.vm-qa-answer-sheet');
+        await answerSheet.waitFor({ state: 'visible', timeout: 12_000 });
+        assert.match((await answerSheet.innerText()) ?? '', /Mã bài\s+VM-[A-Z0-9]+/);
         s.assertClean('T2-R1-04');
       } finally {
         await s.close();
@@ -165,23 +173,158 @@ export const TIER2_TESTS = [
     id: 'T2-R1-05',
     tier: 2,
     feature: 'R1',
-    name: 'WebGL context unavailability gracefully falls back to 2D Ngọc Lũ plate without crashes',
+    name: 'INVARIANT_INTERSECTION across Tabs 1–5 & /api/chart/bundle never leaks unconfirmed hours',
     async fn(ctxEnv) {
+      // API wire cleanliness checks for UNKNOWN / INVARIANT_INTERSECTION
+      const unknownBirthInput = {
+        ...DEMO_BIRTH_INPUT,
+        year: 1990,
+        month: 5,
+        day: 20,
+        hour: 12,
+        minute: 0,
+        birthLocation: 'Hà Nội',
+        birthTimeMode: 'UNKNOWN',
+        hourCertaintyMode: 'UNKNOWN',
+        hospitalVerifiedHour: false,
+        lockedShichenBranch: null,
+      };
+      const unknownBundleRes = await fetch(`${ctxEnv.targetUrl}/api/chart/bundle`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ birthInput: unknownBirthInput }),
+      });
+      assert.equal(unknownBundleRes.status, 200);
+      const unknownBundle = await unknownBundleRes.json();
+      assert.equal(
+        unknownBundle.expertReport?.mode,
+        'INVARIANT_ONLY',
+        `birthTimeMode=UNKNOWN without locked hour must enforce expertReport.mode==='INVARIANT_ONLY', got '${unknownBundle.expertReport?.mode}'`,
+      );
+
+      const invBundleRes = await fetch(`${ctxEnv.targetUrl}/api/chart/bundle`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          birthInput: unknownBirthInput,
+          rectStatus: 'INVARIANT_INTERSECTION',
+          rectAnswers: [],
+        }),
+      });
+      assert.equal(invBundleRes.status, 200);
+      const invBundle = await invBundleRes.json();
+      assert.equal(invBundle.expertReport?.mode, 'INVARIANT_ONLY');
+      const CONCISE_BRANCH_RE = /^(Tý|Sửu|Dần|Mão|Thìn|Tỵ|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi)$/;
+      const hourPillarBranch = invBundle.bazi?.pillars?.find((p) => p.roleVi === 'Giờ')?.branchVi;
+      assert.ok(
+        invBundle.effectiveShichenBranch == null ||
+          invBundle.activeSheet == null ||
+          invBundle.activeSheet?.isInvariantMasked === true,
+        'INVARIANT_INTERSECTION /api/chart/bundle leaked unconfirmed guessed effectiveShichenBranch & 12-palace activeSheet on the wire',
+      );
+      assert.equal(
+        Boolean(hourPillarBranch && CONCISE_BRANCH_RE.test(hourPillarBranch)),
+        false,
+        `INVARIANT_INTERSECTION /api/chart/bundle leaked guessed Bát Tự Giờ pillar (${hourPillarBranch})`,
+      );
+
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
-        await s.page.addInitScript(() => {
-          const origGetContext = HTMLCanvasElement.prototype.getContext;
-          HTMLCanvasElement.prototype.getContext = function (type, ...args) {
-            if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') {
-              return null;
-            }
-            return origGetContext.apply(this, [type, ...args]);
-          };
-        });
         await openApp(s.page, ctxEnv.targetUrl);
-        await s.page.locator('#vm-open-calibration-btn').waitFor({ state: 'visible' });
-        await s.page.locator('[data-testid="sacred-sanctuary-fallback-2d"]').waitFor({ state: 'visible' });
-        await assertStateLayoutAndAxe(s.page, 'T2-R1-05:webgl-fallback');
+        await fillBirthProfile(s.page, {
+          day: 20,
+          month: 5,
+          year: 1990,
+          hourCertaintyMode: 'UNKNOWN',
+          birthLocation: 'Hà Nội',
+        });
+        await s.page.getByRole('button', { name: /Tìm giờ sinh phù hợp/i }).click();
+        await s.page.locator('#step2-question-heading').waitFor({ state: 'visible' });
+
+        // Answer all Step 2 questions with the final ("Không rõ / Không chắc") option until INVARIANT_INTERSECTION
+        const qSection = s.page.locator('section[aria-labelledby="step2-question-heading"]');
+        for (let i = 0; i < 6; i++) {
+          if ((await qSection.locator('.vm-callout').count()) > 0) break;
+          const opts = qSection
+            .locator('div[style*="flex-direction: column"] button.vm-btn, button.vm-btn')
+            .filter({ hasNotText: /đặt lại|bỏ qua|xem phần|xem lá số|trả lời lại/i });
+          const count = await opts.count();
+          if (count === 0) break;
+          const prevPrompt = ((await qSection.locator('h3').first().textContent().catch(() => '')) ?? '').trim();
+          await opts.last().click();
+          await s.page.waitForFunction(
+            (p) => {
+              const sec = document.querySelector('section[aria-labelledby="step2-question-heading"]');
+              if (!sec) return true;
+              if (sec.querySelector('.vm-callout')) return true;
+              return (sec.querySelector('h3')?.textContent ?? '').trim() !== p;
+            },
+            prevPrompt,
+            { timeout: 6_000 },
+          );
+        }
+        await qSection.getByRole('button', { name: /Xem phần luận giải chung/i }).click();
+        await s.page.getByText(/CHẾ ĐỘ BẢO TOÀN · CHƯA KHÓA GIỜ SINH/i).waitFor({ state: 'visible' });
+        const tab1Text = (await s.page.locator('main#top').innerText()) ?? '';
+        assert.equal(
+          /giờ\s+(Tý|Sửu|Dần|Mão|Thìn|Tỵ|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi)/i.test(tab1Text),
+          false,
+          'INVARIANT_ONLY Bắt Mạch leaked unconfirmed hour branch',
+        );
+        assert.equal(/Đại Hạn \d+–\d+/i.test(tab1Text), false, 'INVARIANT_ONLY Bắt Mạch leaked Đại Hạn');
+        assert.equal(await s.page.locator('#tam-diem-heading, #wave-heading, .vm-risk-box').count(), 0);
+
+        // Tab 2 Lá Số 12 Cung MUST enforce invariant guard and never render unconfirmed guessed 12:00 sheet unwarned
+        await switchExpertTab(s.page, 'la-so');
+        const tab2Text = (await s.page.locator('main#top').innerText()) ?? '';
+        assert.match(
+          tab2Text,
+          /CHẾ ĐỘ BẢO TOÀN|CHƯA KHÓA GIỜ SINH|chưa chốt giờ sinh|chưa xác định giờ/i,
+          'INVARIANT_INTERSECTION Tab 2 (Lá Số 12 Cung) rendered guessed 12:00 chart with zero invariant guard',
+        );
+        assert.equal(
+          /1990-05-20\s+12:00|Giờ Ngọ/i.test(tab2Text),
+          false,
+          'INVARIANT_INTERSECTION Tab 2 leaked unconfirmed guessed 12:00 / Giờ Ngọ',
+        );
+
+        await switchExpertTab(s.page, 'chuyen-gia');
+        await s.page.getByText(/CẨM NANG CHUYÊN GIA 6 CHƯƠNG/i).waitFor({ state: 'visible' });
+        assert.equal(await s.page.locator('article[id^="chapter-"]').count(), 0);
+
+        await switchExpertTab(s.page, 'hoi-chuyen-gia');
+        await fillInput(s.page, '#vm-expert-question-input', 'khi nào nên kết hôn');
+        await s.page.getByRole('button', { name: /Xem Chuyên Gia Luận/i }).click();
+        const ans = s.page.locator('article.vm-qa-answer-sheet');
+        await ans.waitFor({ state: 'visible', timeout: 10_000 });
+        const ansText = (await ans.innerText()) ?? '';
+        assert.equal(/Đại Hạn \d+–\d+/i.test(ansText), false);
+        assert.equal(
+          /cung\s+Phu Thê\s*\((Tý|Sửu|Dần|Mão|Thìn|Tỵ|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi)\)/i.test(ansText),
+          false,
+        );
+
+        // Tab 5 Bát Tự MUST display invariant guard and NOT render guessed Trụ Giờ Ngọ as confirmed
+        await switchExtendedSubTab(s.page, 'bazi-liuyao');
+        const tab5Text = (await s.page.locator('main#top').innerText()) ?? '';
+        assert.match(
+          tab5Text,
+          /CHẾ ĐỘ BẢO TOÀN|CHƯA KHÓA GIỜ SINH|chưa chốt giờ sinh|chưa xác định giờ|chưa rõ giờ/i,
+          'INVARIANT_INTERSECTION Tab 5 (Bát Tự) rendered guessed Giờ pillar with zero invariant guard',
+        );
+        const hourCardText =
+          (await s.page
+            .locator('[aria-label="Bảng Tứ Trụ Bát Tự"] > *')
+            .filter({ hasText: /Trụ Giờ/i })
+            .first()
+            .innerText()
+            .catch(() => '')) ?? '';
+        assert.equal(
+          /\b(Tý|Sửu|Dần|Mão|Thìn|Tỵ|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi)\b/.test(hourCardText),
+          false,
+          `INVARIANT_INTERSECTION Tab 5 Trụ Giờ leaked guessed branch in '${hourCardText}'`,
+        );
+
         s.assertClean('T2-R1-05');
       } finally {
         await s.close();
@@ -213,7 +356,6 @@ export const TIER2_TESTS = [
         assert.equal(json.temporal.lunarActive.isLeapMonth, true);
         results[policy] = json.activeSheet.menhBranch;
       }
-      // next-month shifts leap month 7 to month 8 -> changes Mệnh branch vs keep
       assert.notEqual(
         results.keep,
         results['next-month'],
@@ -324,7 +466,7 @@ export const TIER2_TESTS = [
     id: 'T2-R2-05',
     tier: 2,
     feature: 'R2',
-    name: 'Historical VN timezone 1968 distinguishes Saigon (UTC+8) vs Hanoi (UTC+7)',
+    name: 'Historical VN timezone 1968 distinguishes Saigon (UTC+8) vs Hanoi (UTC+7) & /api/hop-ban handles identical charts',
     async fn(ctxEnv) {
       const saigonRes = await fetch(`${ctxEnv.targetUrl}/api/chart/bundle`, {
         method: 'POST',
@@ -363,6 +505,21 @@ export const TIER2_TESTS = [
         hn.temporal.timezone.utcOffsetLabel,
         'Expected 1968 Saigon and Hanoi historical UTC offsets to differ',
       );
+
+      const twinHopRes = await fetch(`${ctxEnv.targetUrl}/api/hop-ban`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          personA: DEMO_BIRTH_INPUT,
+          personB: DEMO_BIRTH_INPUT,
+          activeSilo: 'nam-phai',
+          targetYear: 2026,
+        }),
+      });
+      assert.equal(twinHopRes.status, 200);
+      const twinHop = await twinHopRes.json();
+      assert.ok(Number.isFinite(twinHop.honNhan?.totalScore));
+      assert.ok(Number.isFinite(twinHop.hopTac?.totalScore));
     },
   },
 
@@ -373,7 +530,7 @@ export const TIER2_TESTS = [
     id: 'T2-R3-01',
     tier: 2,
     feature: 'R3',
-    name: 'Invalid calendar dates (31/02/2000, 29/02/2001, day 32, month 13) show #vm-date-error',
+    name: 'Invalid calendar dates (31/02/2000, 29/02/2001, day 32, month 13) show #vm-date-error and disable CTA',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
@@ -396,7 +553,6 @@ export const TIER2_TESTS = [
         await fillInput(s.page, '#vm-month', '13');
         await dateErr.waitFor({ state: 'visible' });
 
-        // Primary CTA must be disabled while dateError is active
         const primaryBtn = getStep1Form(s.page)
           .getByRole('button', { name: /Xem lá số|Tìm giờ sinh/i })
           .first();
@@ -451,10 +607,30 @@ export const TIER2_TESTS = [
 
         await combo.click();
         await combo.fill('');
-        await s.page.waitForTimeout(120);
+        const list = s.page.locator('.vm-autocomplete-list');
+        await list.waitFor({ state: 'visible', timeout: 4_000 });
+        const emptyStateMetrics = await list.evaluate((el) => {
+          const opts = Array.from(el.querySelectorAll('[role="option"]'));
+          return {
+            count: opts.length,
+            scrollW: el.scrollWidth,
+            clientW: el.clientWidth,
+            allNonEmpty: opts.every((o) => (o.textContent ?? '').trim().length > 0),
+          };
+        });
+        assert.ok(
+          emptyStateMetrics.count >= 1 && emptyStateMetrics.count <= 10,
+          `Expected 1..10 default suggestions on empty fill, got ${emptyStateMetrics.count}`,
+        );
+        assert.equal(emptyStateMetrics.allNonEmpty, true);
+        assert.ok(emptyStateMetrics.scrollW <= emptyStateMetrics.clientW + 1);
+        assert.equal(
+          await s.page.getByText(/Chưa khớp chính xác/i).count(),
+          0,
+          'Empty query must not trigger mismatch warning',
+        );
 
         await combo.fill('thai binh');
-        const list = s.page.locator('.vm-autocomplete-list');
         await list.waitFor({ state: 'visible' });
         assert.match((await list.innerText()) ?? '', /Thái Bình/i);
 
@@ -503,9 +679,20 @@ export const TIER2_TESTS = [
 
         await combo.press('ArrowDown');
         await list.waitFor({ state: 'visible' });
+        const highlightedText = (
+          (await list.locator('[role="option"][aria-selected="true"] .vm-autocomplete-name').first().innerText().catch(async () =>
+            list.locator('[role="option"] .vm-autocomplete-name').first().innerText(),
+          )) ?? ''
+        ).trim();
         await s.page.keyboard.press('Enter');
         await list.waitFor({ state: 'detached' });
-        assert.ok((await combo.inputValue()).length > 0);
+        const afterEnter = (await combo.inputValue()).trim();
+        assert.notEqual(afterEnter, 'Hà', 'Enter must commit selected autocomplete option instead of leaving raw "Hà"');
+        assert.ok(
+          afterEnter.length > 2 &&
+            (highlightedText.includes(afterEnter) || afterEnter.includes(highlightedText.split(/[—(]/)[0].trim())),
+          `Expected afterEnter ('${afterEnter}') to match chosen option ('${highlightedText}')`,
+        );
         s.assertClean('T2-R3-04');
       } finally {
         await s.close();
@@ -553,15 +740,18 @@ export const TIER2_TESTS = [
     id: 'T2-R4-01',
     tier: 2,
     feature: 'R4',
-    name: 'Mobile 375x812 passes Axe WCAG 2.1 AA and touch targets in both Light and Dark themes',
+    name: 'Mobile 375x812 passes Axe WCAG 2.1 AA and touch targets across post-cast tabs in Light & Dark',
     async fn(ctxEnv) {
-      const s = await createSession(ctxEnv, { width: 375, height: 812 });
+      const s = await createSession(ctxEnv, { width: 375, height: 812 }, { hasTouch: true });
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
-        for (const theme of ['son-mai', 'hoang-giay']) {
+        for (const theme of ['hoang-giay', 'son-mai']) {
           await setTheme(s.page, theme);
           await assertThemeApplied(s.page, theme);
-          await assertStateLayoutAndAxe(s.page, `T2-R4-01:${theme}:mobile-step3`);
+          await switchExpertTab(s.page, 'bat-mach');
+          await assertStateLayoutAndAxe(s.page, `T2-R4-01:${theme}:mobile-bat-mach`);
+          await switchExpertTab(s.page, 'la-so');
+          await assertStateLayoutAndAxe(s.page, `T2-R4-01:${theme}:mobile-la-so`);
         }
         s.assertClean('T2-R4-01');
       } finally {
@@ -574,23 +764,24 @@ export const TIER2_TESTS = [
     id: 'T2-R4-02',
     tier: 2,
     feature: 'R4',
-    name: 'Desktop 1440x900 Light & Dark themes maintain >= 17.5px Sắc Phong typography and 0 Axe AA',
+    name: 'Desktop 1440x900 Light & Dark themes maintain >= 16px / >= 1.7 line-height in Chuyên Gia (6C) and 0 Axe AA',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
+        await switchExpertTab(s.page, 'chuyen-gia');
         for (const theme of ['hoang-giay', 'son-mai']) {
           await setTheme(s.page, theme);
           await assertThemeApplied(s.page, theme);
-          const prose = s.page.locator('.vm-sac-phong-prose').first();
+          const prose = s.page.locator('.vm-reading-prose').first();
           await prose.waitFor({ state: 'visible' });
           const metrics = await prose.evaluate((el) => {
             const cs = window.getComputedStyle(el);
             return { fs: parseFloat(cs.fontSize), lh: parseFloat(cs.lineHeight) };
           });
-          assert.ok(metrics.fs >= 17.5, `${theme}: fontSize ${metrics.fs} < 17.5`);
+          assert.ok(metrics.fs >= 16, `${theme}: fontSize ${metrics.fs} < 16`);
           assert.ok(metrics.lh / metrics.fs >= 1.7, `${theme}: lineHeight ratio < 1.7`);
-          await assertStateLayoutAndAxe(s.page, `T2-R4-02:${theme}:desktop-step3`);
+          await assertStateLayoutAndAxe(s.page, `T2-R4-02:${theme}:chuyen-gia`);
         }
         s.assertClean('T2-R4-02');
       } finally {
@@ -603,19 +794,21 @@ export const TIER2_TESTS = [
     id: 'T2-R4-03',
     tier: 2,
     feature: 'R4',
-    name: 'Rapid theme switching mid-modal and on Threshold 3D scene executes with 0 errors',
+    name: 'Rapid theme switching mid-modal executes with 0 errors and persists vanmenh.theme.v2',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
         await openApp(s.page, ctxEnv.targetUrl);
-        await setTheme(s.page, 'hoang-giay');
-        await setTheme(s.page, 'son-mai');
-        await setTheme(s.page, 'hoang-giay');
-        await openStep1Calibration(s.page);
-        await s.page.getByRole('button', { name: /Đã lưu \(/i }).click();
-        await s.page.locator('#saved-profiles-title').waitFor({ state: 'visible' });
         await setTheme(s.page, 'son-mai');
         await assertThemeApplied(s.page, 'son-mai');
+        await setTheme(s.page, 'hoang-giay');
+        await assertThemeApplied(s.page, 'hoang-giay');
+        await setTheme(s.page, 'son-mai');
+        await assertThemeApplied(s.page, 'son-mai');
+        await s.page.getByRole('button', { name: /Hồ sơ đã lưu \(/i }).click();
+        await s.page.locator('#saved-profiles-title').waitFor({ state: 'visible' });
+        await setTheme(s.page, 'hoang-giay');
+        await assertThemeApplied(s.page, 'hoang-giay');
         await assertStateLayoutAndAxe(s.page, 'T2-R4-03:modal-after-toggle');
         await s.page.getByRole('button', { name: 'Đóng sổ lưu hồ sơ' }).click();
         s.assertClean('T2-R4-03');
@@ -629,19 +822,35 @@ export const TIER2_TESTS = [
     id: 'T2-R4-04',
     tier: 2,
     feature: 'R4',
-    name: 'Donate modal VietQR preserves crisp #FFFFFF paper background and AA button contrast in both themes',
+    name: 'Donate modal VietQR preserves crisp #FFFFFF paper & copy fallback succeeds when navigator.clipboard is unavailable',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
+        await s.page.addInitScript(() => {
+          Object.defineProperty(navigator, 'clipboard', {
+            value: {
+              writeText: () => Promise.reject(new Error('WebView denied')),
+            },
+            configurable: true,
+          });
+        });
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
         await s.page.getByTestId('donate-trigger').click();
         const modal = s.page.locator('[role="dialog"][aria-labelledby="donate-section-heading"]');
         await modal.waitFor({ state: 'visible' });
-        for (const theme of ['son-mai', 'hoang-giay']) {
+        for (const theme of ['hoang-giay', 'son-mai']) {
           await setTheme(s.page, theme);
+          await assertThemeApplied(s.page, theme);
           await assertDonateContent(modal, `T2-R4-04:${theme}`);
           await assertStateLayoutAndAxe(s.page, `T2-R4-04:${theme}:donate-modal`);
         }
+        const copyBtn = modal.getByRole('button', { name: /Sao chép số tài khoản/i }).first();
+        await copyBtn.click();
+        await s.page.waitForFunction(
+          () => /Đã sao chép STK/i.test(document.body.innerText),
+          null,
+          { timeout: 3_000 },
+        );
         await modal.getByRole('button', { name: 'Đóng cửa sổ ủng hộ' }).click();
         s.assertClean('T2-R4-04');
       } finally {
@@ -659,28 +868,31 @@ export const TIER2_TESTS = [
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
-        await setTheme(s.page, 'hoang-giay');
-        await s.page.getByRole('button', { name: 'Lưu ảnh' }).first().click();
-        const dialog = s.page.locator('[role="dialog"][aria-labelledby="poster-modal-title"]');
-        await dialog.waitFor({ state: 'visible' });
-        await s.page.waitForFunction(() => {
-          const styleEl = document.querySelector('svg[viewBox="0 0 1600 1200"] defs style');
-          return Boolean(styleEl?.textContent?.includes('data:font/woff2;base64,'));
-        });
-        await assertStateLayoutAndAxe(s.page, 'T2-R4-05:poster-light');
+        for (const theme of ['hoang-giay', 'son-mai']) {
+          await setTheme(s.page, theme);
+          await assertThemeApplied(s.page, theme);
+          const dialog = await openPosterModal(s.page);
+          await s.page.waitForFunction(() => {
+            const styleEl = document.querySelector('svg[viewBox="0 0 1600 1200"] defs style');
+            return Boolean(styleEl?.textContent?.includes('data:font/woff2;base64,'));
+          });
+          await waitForLoadedFonts(s.page, { requireSacPhong: true });
+          await assertStateLayoutAndAxe(s.page, `T2-R4-05:poster-${theme}`);
 
-        const [download] = await Promise.all([
-          s.page.waitForEvent('download'),
-          dialog.getByRole('button', { name: 'Tải ảnh rõ nét (.PNG)' }).click(),
-        ]);
-        const pngPath = path.join(ctxEnv.tmpDir, `poster-light-${Date.now()}.png`);
-        await download.saveAs(pngPath);
-        const bytes = fs.readFileSync(pngPath);
-        assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
-        assert.equal(bytes.readUInt32BE(16), 3200);
-        assert.equal(bytes.readUInt32BE(20), 2400);
+          const [download] = await Promise.all([
+            s.page.waitForEvent('download'),
+            dialog.getByRole('button', { name: 'Tải ảnh rõ nét (.PNG)' }).click(),
+          ]);
+          const pngPath = path.join(ctxEnv.tmpDir, `poster-${theme}-${Date.now()}.png`);
+          await download.saveAs(pngPath);
+          const bytes = fs.readFileSync(pngPath);
+          assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+          assert.equal(bytes.readUInt32BE(16), 3200);
+          assert.equal(bytes.readUInt32BE(20), 2400);
 
-        await dialog.getByRole('button', { name: 'Đóng cửa sổ lưu ảnh' }).click();
+          await dialog.getByRole('button', { name: 'Đóng cửa sổ lưu ảnh' }).click();
+          await dialog.waitFor({ state: 'detached' });
+        }
         s.assertClean('T2-R4-05');
       } finally {
         await s.close();
@@ -689,13 +901,13 @@ export const TIER2_TESTS = [
   },
 
   // =========================================================================
-  // R5 Boundaries (5)
+  // R5 Boundaries (7)
   // =========================================================================
   {
     id: 'T2-R5-01',
     tier: 2,
     feature: 'R5',
-    name: 'API rejects malformed JSON, out-of-range dates, and invalid /api/locations limit with 400',
+    name: 'API rejects malformed JSON, out-of-range dates, bad /api/locations limit, and bad /api/expert/ask bounds with 400',
     async fn(ctxEnv) {
       const badJson = await fetch(`${ctxEnv.targetUrl}/api/calendar/convert`, {
         method: 'POST',
@@ -723,6 +935,16 @@ export const TIER2_TESTS = [
         body: JSON.stringify({ ...DEMO_BIRTH_INPUT, year: 2150 }),
       });
       assert.equal(badBundle.status, 400);
+
+      for (const badQ of [' ', 'a', 'x'.repeat(605)]) {
+        const badAsk = await fetch(`${ctxEnv.targetUrl}/api/expert/ask`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ birthInput: DEMO_BIRTH_INPUT, questionText: badQ }),
+        });
+        assert.equal(badAsk.status, 400, `Expected 400 for question length ${badQ.length}`);
+        assertApiSecurityHeaders(badAsk, 'T2-R5-01:badAsk');
+      }
     },
   },
 
@@ -730,19 +952,42 @@ export const TIER2_TESTS = [
     id: 'T2-R5-02',
     tier: 2,
     feature: 'R5',
-    name: 'API enforces HTTP 405 Method Not Allowed on wrong methods',
+    name: 'API enforces HTTP 405 Method Not Allowed + Allow on all 10 routes and rejects /api/expert/ask control chars with 400',
     async fn(ctxEnv) {
       const checks = [
         { method: 'POST', path: '/api/health' },
-        { method: 'GET', path: '/api/chart/bundle' },
-        { method: 'GET', path: '/api/calendar/convert' },
+        { method: 'POST', path: '/api/thien-thoi' },
         { method: 'DELETE', path: '/api/locations' },
+        { method: 'GET', path: '/api/calendar/convert' },
+        { method: 'GET', path: '/api/chart/bundle' },
+        { method: 'GET', path: '/api/expert/ask' },
+        { method: 'GET', path: '/api/hop-ban' },
+        { method: 'GET', path: '/api/rectification/init' },
+        { method: 'GET', path: '/api/rectification/step' },
+        { method: 'DELETE', path: '/api/agent' },
       ];
       for (const c of checks) {
         const res = await fetch(`${ctxEnv.targetUrl}${c.path}`, { method: c.method });
         assert.equal(res.status, 405, `Expected 405 for ${c.method} ${c.path}, got ${res.status}`);
         assertApiSecurityHeaders(res, `T2-R5-02:${c.method} ${c.path}`);
+        assert.ok((res.headers.get('allow') ?? '').length > 0, `Missing Allow header on ${c.method} ${c.path}`);
       }
+
+      const ctrlAskRes = await fetch(`${ctxEnv.targetUrl}/api/expert/ask`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          birthInput: DEMO_BIRTH_INPUT,
+          topicId: 'cong-danh',
+          questionText: 'Công danh\u0000\u0007 năm nay thế nào?',
+        }),
+      });
+      assert.equal(
+        ctrlAskRes.status,
+        400,
+        `Expected 400 for control characters in POST /api/expert/ask questionText, got ${ctrlAskRes.status}`,
+      );
+      assertApiSecurityHeaders(ctrlAskRes, 'T2-R5-02:ask-control-chars');
     },
   },
 
@@ -750,7 +995,7 @@ export const TIER2_TESTS = [
     id: 'T2-R5-03',
     tier: 2,
     feature: 'R5',
-    name: 'API enforces HTTP 413 Payload Too Large on oversized request bodies',
+    name: 'API enforces HTTP 413 Payload Too Large on >32KB standard & >16KB /api/agent bodies',
     async fn(ctxEnv) {
       const res = await fetch(`${ctxEnv.targetUrl}/api/chart/bundle`, {
         method: 'POST',
@@ -759,6 +1004,13 @@ export const TIER2_TESTS = [
       });
       assert.equal(res.status, 413, `Expected 413 for oversized payload, got ${res.status}`);
       assertApiSecurityHeaders(res, 'T2-R5-03');
+
+      const agentBig = await fetch(`${ctxEnv.targetUrl}/api/agent`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'iching', question: 'Y'.repeat(20_000) }),
+      });
+      assert.equal(agentBig.status, 413);
     },
   },
 
@@ -766,10 +1018,9 @@ export const TIER2_TESTS = [
     id: 'T2-R5-04',
     tier: 2,
     feature: 'R5',
-    name: 'API enforces HTTP 429 rate limit with Retry-After header (local or --test-rate-limit)',
+    name: 'API enforces HTTP 429 rate limit with Retry-After using isolated test IP',
     async fn(ctxEnv) {
       if (ctxEnv.isLiveUrl && !ctxEnv.testRateLimit) {
-        // On remote prod without --test-rate-limit, verify /api/health returns valid no-store headers without self-DoSing
         const res = await fetch(`${ctxEnv.targetUrl}/api/health`);
         assert.equal(res.status, 200);
         assertApiSecurityHeaders(res, 'T2-R5-04:live-safe-check');
@@ -777,12 +1028,14 @@ export const TIER2_TESTS = [
       }
 
       let hit429 = null;
-      for (let i = 0; i < 160; i++) {
-        const r = await fetch(`${ctxEnv.targetUrl}/api/locations?q=Ha&limit=1`);
-        if (r.status === 429) {
-          hit429 = r;
-          break;
-        }
+      const rateHeaders = ctxEnv.isLiveUrl ? {} : { 'x-vercel-forwarded-for': '198.51.100.42' };
+      for (let sent = 0; sent < 105 && !hit429; sent += 35) {
+        const responses = await Promise.all(
+          Array.from({ length: 35 }, () =>
+            fetch(`${ctxEnv.targetUrl}/api/locations?q=Ha&limit=1`, { headers: rateHeaders }),
+          ),
+        );
+        hit429 = responses.find((r) => r.status === 429) ?? null;
       }
       assert.ok(hit429, 'Expected 429 rate-limit response under burst');
       assertApiSecurityHeaders(hit429, 'T2-R5-04:429');
@@ -819,16 +1072,79 @@ export const TIER2_TESTS = [
           isNotFound || isHtmlFallback,
           `${p}: expected 404 or text/html SPA fallback, got status=${res.status}, content-type='${contentType}'`,
         );
-        assert.equal(
-          contentType.includes('application/octet-stream'),
-          false,
-          `${p}: must never return application/octet-stream`,
+        assert.equal(contentType.includes('application/octet-stream'), false);
+        assert.equal(text.includes('PHA_TOAI_BY_BRANCH_MOD3'), false);
+        assert.equal(text.includes('VM-CT-'), false);
+        assert.equal(text.includes('VM-PT-'), false);
+        assert.equal(text.includes('ephemeris_1900_2100.bin'), false);
+        assert.equal(text.includes('sourceMappingURL'), false);
+      }
+    },
+  },
+
+  {
+    id: 'T2-R5-06',
+    tier: 2,
+    feature: 'R5',
+    name: 'Prototype-pollution JSON payloads (__proto__/constructor) cannot poison API handlers',
+    async fn(ctxEnv) {
+      const demoRaw = JSON.stringify(DEMO_BIRTH_INPUT);
+      const rawPolluted = `{"__proto__":{"polluted":true},"constructor":{"prototype":{"polluted":true}},${demoRaw.slice(1)}`;
+      assert.equal(rawPolluted.includes('"__proto__"'), true, 'Payload must transmit literal "__proto__" key over JSON wire');
+      const res = await fetch(`${ctxEnv.targetUrl}/api/chart/bundle`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: rawPolluted,
+      });
+      assert.ok(res.status === 200 || res.status === 400);
+      const health = await fetch(`${ctxEnv.targetUrl}/api/health`);
+      assert.equal(health.status, 200);
+      const hj = await health.json();
+      assert.equal(hj.polluted, undefined);
+    },
+  },
+
+  {
+    id: 'T2-R5-07',
+    tier: 2,
+    feature: 'R5',
+    name: '/api/agent rejects unknown action, bad ISO timestamp, invalid coins & control chars with 400 + CORS * and enforces 429',
+    async fn(ctxEnv) {
+      const invalidCases = [
+        { action: 'hack' },
+        { action: 'chart', createdAt: 'not-a-timestamp' },
+        { action: 'iching', question: 'bad\u0000input' },
+        { action: 'iching', coins: [5, 7, 8, 7, 8, 7] },
+        { action: 'ask', date: '1996-05-15', time: '14:30', question: 'ab' },
+      ];
+      for (const body of invalidCases) {
+        const res = await fetch(`${ctxEnv.targetUrl}/api/agent`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        assert.equal(res.status, 400, `Expected 400 for ${JSON.stringify(body)}, got ${res.status}`);
+        assert.equal(res.headers.get('access-control-allow-origin'), '*');
+      }
+
+      if (!ctxEnv.isLiveUrl || ctxEnv.testRateLimit) {
+        const rateHeaders = {
+          'content-type': 'application/json',
+          ...(ctxEnv.isLiveUrl ? {} : { 'x-vercel-forwarded-for': '198.51.100.77' }),
+        };
+        const agentBurst = await Promise.all(
+          Array.from({ length: 30 }, () =>
+            fetch(`${ctxEnv.targetUrl}/api/agent`, {
+              method: 'POST',
+              headers: rateHeaders,
+              body: JSON.stringify({ action: 'iching', question: 'Rate check?', coins: [7, 8, 9, 7, 8, 6] }),
+            }),
+          ),
         );
-        assert.equal(text.includes('PHA_TOAI_BY_BRANCH_MOD3'), false, `${p} leaked kernel code`);
-        assert.equal(text.includes('VM-CT-'), false, `${p} leaked KB rules`);
-        assert.equal(text.includes('VM-PT-'), false, `${p} leaked KB rules`);
-        assert.equal(text.includes('ephemeris_1900_2100.bin'), false, `${p} leaked ephemeris`);
-        assert.equal(text.includes('sourceMappingURL'), false, `${p} leaked sourceMappingURL`);
+        const hit429 = agentBurst.find((r) => r.status === 429) ?? null;
+        assert.ok(hit429, 'Expected /api/agent 25-rpm rate limit to trigger HTTP 429 under 30 concurrent calls');
+        assert.equal(hit429.headers.get('access-control-allow-origin'), '*');
+        assert.ok((hit429.headers.get('retry-after') ?? '').length > 0, 'Missing Retry-After on /api/agent 429');
       }
     },
   },
