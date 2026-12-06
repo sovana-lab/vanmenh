@@ -10,3 +10,9 @@ packages/*/data/
 *.log
 .DS_Store
 Thumbs.db
+
+# Git worktrees
+.worktrees
+.worktrees/
+worktrees
+worktrees/
