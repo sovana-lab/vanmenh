@@ -1,0 +1,40 @@
+name: Bug Report
+description: Report a UI defect, mobile layout issue, API error, or accessibility bug in VẬN MỆNH.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Affected Surface
+      options:
+        - Web UI (Mobile 375px / Zalo WebView)
+        - Web UI (Desktop 1440px)
+        - Serverless API (/api/chart/bundle, /api/expert/ask, /api/hop-ban, /api/rectification/*)
+        - AI Agent Oracle (/api/agent, /skill.md, /llms.txt)
+        - Retina Poster Export (3200x2400 PNG/SVG)
+        - Documentation / README
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the observed behavior vs expected result. Do NOT share real personal birth details of others without consent.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Open https://vanmenh-tuvi.vercel.app on mobile/desktop
+        2. Use a synthetic demo preset or test input
+        3. Observe console/UI/API output
+    validations:
+      required: true
+  - type: textarea
+    id: device
+    attributes:
+      label: Browser / Viewport / OS
+      placeholder: "e.g. Chrome Mobile 375x812, Zalo WebView iOS, Desktop 1440x900"
