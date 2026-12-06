@@ -11,7 +11,7 @@
   },
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|skill\\.md$|llms\\.txt$|robots\\.txt$).*)",
+      "source": "/((?!api/|assets/|skill\\.md$|llms\\.txt$|robots\\.txt$|sitemap\\.xml$).*)",
       "destination": "/index.html"
     }
   ],
@@ -56,9 +56,24 @@
       ]
     },
     {
-      "source": "/(brand|donate|audio)/(.*)",
+      "source": "/(brand|audio)/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }
+      ]
+    },
+    {
+      "source": "/agents",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "index, follow" },
+        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/sitemap.xml",
+      "headers": [
+        { "key": "Content-Type", "value": "application/xml; charset=utf-8" },
+        { "key": "X-Robots-Tag", "value": "index, follow" },
+        { "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=86400" }
       ]
     },
     {

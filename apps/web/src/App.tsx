@@ -3,6 +3,7 @@ import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
 import {
   ArrowUp,
   BookOpen,
+  Bot,
   Compass,
   Edit3,
   FileImage,
@@ -63,6 +64,9 @@ const HopBanModal = lazy(() =>
 );
 const RetinaPosterModal = lazy(() =>
   import('./components/RetinaPosterModal').then((m) => ({ default: m.RetinaPosterModal })),
+);
+const AgentsGuidePage = lazy(() =>
+  import('./components/AgentsGuidePage').then((m) => ({ default: m.AgentsGuidePage })),
 );
 const SavedProfilesModal = lazy(() =>
   import('./components/SavedProfilesModal').then((m) => ({ default: m.SavedProfilesModal })),
@@ -474,6 +478,36 @@ export function App() {
     { id: 'mo-rong', label: 'Mở Rộng', icon: <Layers size={15} aria-hidden="true" /> },
   ];
 
+  const [isAgentsRoute, setIsAgentsRoute] = useState<boolean>(
+    () => window.location.pathname.replace(/\/+$/, '') === '/agents',
+  );
+
+  useEffect(() => {
+    const onPopState = () => {
+      setIsAgentsRoute(window.location.pathname.replace(/\/+$/, '') === '/agents');
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const openAgentsPage = useCallback(() => {
+    sacredAudio.playWoodblockTap();
+    if (window.location.pathname.replace(/\/+$/, '') !== '/agents') {
+      window.history.pushState(null, '', '/agents');
+    }
+    setIsAgentsRoute(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const navigateHome = useCallback(() => {
+    sacredAudio.playWoodblockTap();
+    if (window.location.pathname !== '/') {
+      window.history.pushState(null, '', '/');
+    }
+    setIsAgentsRoute(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
   return (
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
@@ -482,12 +516,16 @@ export function App() {
         <header className="vm-clean-header">
           <div className="vm-clean-header-inner">
             <a
-              href="#top"
+              href="/"
               className="vm-brand"
               style={{ textDecoration: 'none' }}
               onClick={(e) => {
                 e.preventDefault();
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                if (isAgentsRoute) {
+                  navigateHome();
+                } else {
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
               }}
             >
               <span className="vm-topic-seal" lang="zh-Hant" style={{ width: '30px', height: '30px', fontSize: '0.95rem' }}>
@@ -565,7 +603,7 @@ export function App() {
                 <span>({savedProfiles.length})</span>
               </button>
 
-              {hasCast && bundle && (
+              {hasCast && bundle && !isAgentsRoute && (
                 <button
                   type="button"
                   className="vm-btn vm-btn-sm vm-header-desktop-only"
@@ -580,11 +618,58 @@ export function App() {
                   <span>Hợp bàn</span>
                 </button>
               )}
+
+              <a
+                href="/agents"
+                data-testid="header-agents-link"
+                className={`vm-btn vm-btn-sm vm-header-action-btn ${isAgentsRoute ? 'vm-btn-ink' : ''}`}
+                style={{ minWidth: '42px', minHeight: '42px', whiteSpace: 'nowrap', flexShrink: 0, textDecoration: 'none' }}
+                aria-label="Hướng dẫn cho AI Agents và MCP"
+                aria-current={isAgentsRoute ? 'page' : undefined}
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (isAgentsRoute) {
+                    navigateHome();
+                  } else {
+                    openAgentsPage();
+                  }
+                }}
+              >
+                <Bot size={16} aria-hidden="true" />
+                <span className="vm-header-desktop-only">AI Agents</span>
+              </a>
+
+              <a
+                href="https://github.com/sovana-lab"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="header-github-link"
+                className="vm-btn vm-btn-sm vm-header-action-btn"
+                style={{ minWidth: '42px', minHeight: '42px', flexShrink: 0, textDecoration: 'none' }}
+                aria-label="Sovana Lab trên GitHub"
+                title="Sovana Lab trên GitHub (Pure MIT)"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12Z" />
+                </svg>
+              </a>
             </div>
           </div>
         </header>
 
         <main className="vm-main-container" id="top">
+          {isAgentsRoute ? (
+            <Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--ink-muted)' }}>Đang tải hướng dẫn AI Agents…</div>}>
+              <AgentsGuidePage onBack={navigateHome} />
+            </Suspense>
+          ) : (
+            <>
           {/* Landing Hero + Input Form (before cast OR when editing) */}
           {(!hasCast || isEditingForm) && (
             <div className="vm-workspace-column">
@@ -913,6 +998,8 @@ export function App() {
               )}
             </>
           )}
+            </>
+          )}
 
           {/* Grounded Footer */}
           <footer
@@ -936,6 +1023,18 @@ export function App() {
             </div>
             <div style={{ marginTop: '0.75rem', display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
               <a
+                href="/agents"
+                className="vm-btn vm-btn-sm"
+                style={{ minHeight: '42px', textDecoration: 'none' }}
+                onClick={(e) => {
+                  e.preventDefault();
+                  openAgentsPage();
+                }}
+              >
+                <Bot size={14} aria-hidden="true" />
+                <span>Hướng dẫn AI Agents (/agents)</span>
+              </a>
+              <a
                 href="/skill.md"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -943,6 +1042,24 @@ export function App() {
                 style={{ minHeight: '42px', textDecoration: 'none' }}
               >
                 <span>API cho AI Agents (/skill.md)</span>
+              </a>
+              <a
+                href="https://github.com/sovana-lab/sovana"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="vm-btn vm-btn-sm"
+                style={{ minHeight: '42px', textDecoration: 'none' }}
+              >
+                <span>GitHub: sovana</span>
+              </a>
+              <a
+                href="https://github.com/sovana-lab/vanmenh"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="vm-btn vm-btn-sm"
+                style={{ minHeight: '42px', textDecoration: 'none' }}
+              >
+                <span>GitHub: vanmenh</span>
               </a>
             </div>
           </footer>

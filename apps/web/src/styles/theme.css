@@ -1932,68 +1932,228 @@ summary:focus-visible,
   background: var(--bg-elevated);
 }
 
-/* Non-Intrusive MB Bank VietQR Donate Card */
-.vm-donate-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-fine);
-  border-radius: var(--radius-md);
-  padding: 1.25rem 1.5rem;
-}
-
-.vm-donate-layout {
-  display: grid;
-  grid-template-columns: minmax(160px, 210px) minmax(0, 1fr);
-  gap: 1.25rem;
-  align-items: center;
-}
-
-.vm-donate-qr-wrap {
-  display: flex;
-  justify-content: center;
-}
-
-.vm-donate-qr {
-  width: 100%;
-  max-width: 210px;
-  height: auto;
-  display: block;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-strong);
-  background: var(--qr-paper-bg);
-}
-
-.vm-donate-details {
+/* Dedicated AI Agents & MCP Guide Page (/agents) */
+.vm-agents-page {
   display: flex;
   flex-direction: column;
+  gap: 1.25rem;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0.5rem 0 1.5rem;
+}
+
+.vm-agents-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 0.65rem;
 }
 
-.vm-donate-meta {
+.vm-agents-quicklinks {
   display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  padding: 0.75rem 0.9rem;
-  background: var(--bg-recessed);
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.vm-agents-hero,
+.vm-agents-card {
+  background: var(--bg-surface);
   border: 1px solid var(--border-fine);
-  border-radius: var(--radius-sm);
-  font-size: 0.875rem;
+  border-radius: var(--radius-md);
+  padding: 1.35rem 1.5rem;
+}
+
+.vm-agents-title {
+  margin: 0.45rem 0 0.6rem;
+  font-size: clamp(1.45rem, 2.6vw, 1.95rem);
+  line-height: 1.25;
   color: var(--ink-deep);
 }
 
-.vm-donate-meta-row {
+.vm-agents-lead,
+.vm-agents-sub,
+.vm-agents-note {
+  margin: 0;
+  color: var(--ink-muted);
+  line-height: 1.65;
+  font-size: 0.94rem;
+}
+
+.vm-agents-note {
+  margin-top: 0.65rem;
+  font-size: 0.85rem;
+}
+
+.vm-agents-cmd-bar {
+  margin-top: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  padding: 0.7rem 0.95rem;
+  background: var(--bg-recessed);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.vm-agents-cmd-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.92rem;
+  color: var(--ink-deep);
+}
+
+.vm-agents-h2 {
+  margin: 0 0 0.45rem;
+  font-size: 1.12rem;
+  color: var(--ink-deep);
+}
+
+.vm-client-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0.9rem 0 0.75rem;
+}
+
+.vm-agents-snippet-box {
+  background: var(--bg-recessed);
+  border: 1px solid var(--border-fine);
+  border-radius: var(--radius-sm);
+  padding: 0.85rem 1rem;
+  margin-top: 0.75rem;
+}
+
+.vm-agents-snippet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.55rem;
+}
+
+.vm-agents-filepath {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.vm-code-block {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-fine);
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.83rem;
+  line-height: 1.55;
+  color: var(--ink-deep);
+}
+
+.vm-agents-tool-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.8rem;
+  margin-top: 0.85rem;
+}
+
+.vm-agents-tool-item {
+  padding: 0.9rem 1rem;
+  background: var(--bg-recessed);
+  border: 1px solid var(--border-fine);
+  border-radius: var(--radius-sm);
+}
+
+.vm-agents-tool-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.4rem;
+  margin-bottom: 0.45rem;
 }
 
-.vm-donate-actions {
+.vm-agents-tool-name {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-deep);
+}
+
+.vm-agents-badge {
+  font-size: 0.74rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-fine);
+  color: var(--ink-muted);
+}
+
+.vm-agents-tool-desc {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+
+.vm-agents-table-wrap {
+  overflow-x: auto;
+  margin-top: 1rem;
+}
+
+.vm-agents-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.87rem;
+}
+
+.vm-agents-table th,
+.vm-agents-table td {
+  text-align: left;
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid var(--border-fine);
+  color: var(--ink-deep);
+}
+
+.vm-agents-table th {
+  background: var(--bg-recessed);
+  font-weight: 600;
+}
+
+.vm-agents-repo-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.8rem;
+  margin-top: 0.85rem;
+}
+
+.vm-agents-repo-card {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  margin-top: 0.2rem;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.95rem 1rem;
+  background: var(--bg-recessed);
+  border: 1px solid var(--border-fine);
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  color: var(--ink-deep);
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.vm-agents-repo-card:hover {
+  border-color: var(--astral-gold);
+  background: var(--bg-elevated);
+}
+
+.vm-agents-repo-card span {
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+  line-height: 1.5;
 }
 
 /* Sanctuary Error Boundary Fallback */
