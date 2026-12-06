@@ -40,7 +40,9 @@ export const TIER2_TESTS = [
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
         await switchExpertTab(s.page, 'la-so');
-        const deckHeader = s.page.locator('span.mono', { hasText: /12 CUNG ĐỌC DỌC/i }).first();
+        const deckHeader = visibleScreenLocator(s.page, 'span.mono')
+          .filter({ hasText: /12 CUNG ĐỌC DỌC/i })
+          .first();
         await deckHeader.waitFor({ state: 'visible' });
         const startText = (await deckHeader.innerText()) ?? '';
 
@@ -151,7 +153,9 @@ export const TIER2_TESTS = [
         await switchExpertTab(s.page, 'hoi-chuyen-gia');
         await fillInput(s.page, '#vm-expert-question-input', 'a');
         await s.page.getByRole('button', { name: /Xem Chuyên Gia Luận/i }).click();
-        await s.page.locator('#hoi-chuyen-gia-error, [role="alert"]').first().waitFor({ state: 'visible' });
+        await visibleScreenLocator(s.page, '#hoi-chuyen-gia-error, [role="alert"]')
+          .first()
+          .waitFor({ state: 'visible' });
 
         const qInput = s.page.locator('#vm-expert-question-input');
         assert.equal(await qInput.getAttribute('maxlength'), '600');
@@ -169,7 +173,7 @@ export const TIER2_TESTS = [
           s.page.getByRole('button', { name: /Xem Chuyên Gia Luận/i }).click(),
         ]);
         assert.equal(askRes.status(), 200, `Expected HTTP 200 on 600-char Q&A submit, got ${askRes.status()}`);
-        const answerSheet = s.page.locator('article.vm-qa-answer-sheet');
+        const answerSheet = visibleScreenLocator(s.page, 'article.vm-qa-answer-sheet');
         await answerSheet.waitFor({ state: 'visible', timeout: 12_000 });
         assert.match((await answerSheet.innerText()) ?? '', /Mã bài\s+VM-[A-Z0-9]+/);
         s.assertClean('T2-R1-04');
@@ -400,12 +404,13 @@ export const TIER2_TESTS = [
           /CHẾ ĐỘ BẢO TOÀN|CHƯA KHÓA GIỜ SINH|chưa chốt giờ sinh|chưa xác định giờ|chỉ có 3 trụ|ẩn trụ giờ/i,
           'INVARIANT_INTERSECTION Tab 5 (Bát Tự) rendered guessed Giờ pillar with zero invariant guard',
         );
+        const hourPillarCard = visibleScreenLocator(s.page, '[aria-label="Bảng Tứ Trụ Bát Tự"] > *')
+          .filter({ hasText: /Trụ Giờ/i })
+          .first();
         const hourCardText =
-          (await visibleScreenLocator(s.page, '[aria-label="Bảng Tứ Trụ Bát Tự"] > *')
-            .filter({ hasText: /Trụ Giờ/i })
-            .first()
-            .innerText()
-            .catch(() => '')) ?? '';
+          (await hourPillarCard.count()) > 0
+            ? (await hourPillarCard.innerText().catch(() => '')) ?? ''
+            : '';
         assert.equal(
           CHI_LEAK_REGEX.test(hourCardText),
           false,

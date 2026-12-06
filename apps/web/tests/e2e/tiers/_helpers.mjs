@@ -19,10 +19,11 @@ export const PRINT_DOSSIER_SELECTOR = '[data-testid="print-full-dossier"], .vm-p
 const PRINT_DOSSIER_NOT_CLAUSE =
   ':not([data-testid="print-full-dossier"], [data-testid="print-full-dossier"] *, .vm-print-dossier, .vm-print-dossier *)';
 
-function splitCssSelectorList(selector) {
+export function splitCssSelectorList(selector) {
   const parts = [];
   let current = '';
   let bracketDepth = 0;
+  let parenDepth = 0;
   let quote = null;
   for (let i = 0; i < selector.length; i += 1) {
     const ch = selector[i];
@@ -38,7 +39,9 @@ function splitCssSelectorList(selector) {
     }
     if (ch === '[') bracketDepth += 1;
     else if (ch === ']' && bracketDepth > 0) bracketDepth -= 1;
-    if (ch === ',' && bracketDepth === 0) {
+    else if (ch === '(') parenDepth += 1;
+    else if (ch === ')' && parenDepth > 0) parenDepth -= 1;
+    if (ch === ',' && bracketDepth === 0 && parenDepth === 0) {
       if (current.trim()) parts.push(current.trim());
       current = '';
       continue;
@@ -730,8 +733,11 @@ export async function getDefaultVisibleText(page) {
         const cs = window.getComputedStyle(cur);
         if (cs.display === 'none' || cs.visibility === 'hidden') return true;
       }
-      return el.getBoundingClientRect().height <= 0;
+      const rect = el.getBoundingClientRect();
+      return rect.height <= 0 || rect.width <= 0;
     };
+    const isXrayNode = (el) =>
+      Boolean(el.closest('.vm-xray-drawer, [aria-labelledby="xray-drawer-title"], [data-xray-drawer]'));
     const readVisibleText = (root) => {
       if (!root) return '';
       const hiddenPrints = Array.from(
@@ -747,15 +753,44 @@ export async function getDefaultVisibleText(page) {
       }
       return clone.textContent ?? '';
     };
-    const header = readVisibleText(document.querySelector('header.vm-clean-header, header.vm-header'));
-    const main = readVisibleText(document.querySelector('main#top'));
-    const openModals = Array.from(
-      document.querySelectorAll('[role="dialog"]:not([aria-labelledby="xray-drawer-title"])'),
-    )
-      .filter((el) => !el.closest('.vm-xray-drawer'))
-      .map((el) => readVisibleText(el))
-      .join('\n');
-    return `${header}\n${main}\n${openModals}`.toLowerCase();
+
+    const roots = [];
+    for (const rootSel of [
+      'header.vm-clean-header, header.vm-header',
+      'main#top',
+      '[role="dialog"]:not([aria-labelledby="xray-drawer-title"])',
+    ]) {
+      for (const node of document.querySelectorAll(rootSel)) {
+        if (isXrayNode(node)) continue;
+        if (
+          node.closest('[data-testid="print-full-dossier"], .vm-print-dossier') &&
+          isHiddenNode(node)
+        ) {
+          continue;
+        }
+        if (!roots.some((existing) => existing === node || existing.contains(node))) {
+          roots.push(node);
+        }
+      }
+    }
+
+    const parts = roots.map((root) => readVisibleText(root));
+    const extraVisiblePrintRoots = [];
+    for (const printEl of document.querySelectorAll(
+      '[data-testid="print-full-dossier"], .vm-print-dossier',
+    )) {
+      if (isXrayNode(printEl) || isHiddenNode(printEl)) continue;
+      if (
+        roots.some((existing) => existing === printEl || existing.contains(printEl)) ||
+        extraVisiblePrintRoots.some((existing) => existing === printEl || existing.contains(printEl))
+      ) {
+        continue;
+      }
+      extraVisiblePrintRoots.push(printEl);
+      parts.push(printEl instanceof HTMLElement ? printEl.innerText : (printEl.textContent ?? ''));
+    }
+
+    return parts.join('\n').toLowerCase();
   });
 }
 

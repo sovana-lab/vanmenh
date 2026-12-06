@@ -672,10 +672,14 @@ export const V2_TESTS = [
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
         await switchExpertTab(s.page, 'la-so');
 
-        const scrubberBtns = s.page.locator('[aria-label*="Đại Vận" i] button, [aria-label*="Đại Vận" i] [role="tab"]');
-        const scrubberSelect = s.page.locator('select[aria-label*="Đại Vận" i]');
+        const scrubberBtns = visibleScreenLocator(
+          s.page,
+          '[aria-label*="Đại Vận" i] button, [aria-label*="Đại Vận" i] [role="tab"]',
+        );
+        const scrubberSelect = visibleScreenLocator(s.page, 'select[aria-label*="Đại Vận" i]');
         const btnCount = await scrubberBtns.count();
-        const selectOptionCount = (await scrubberSelect.count()) > 0 ? await scrubberSelect.locator('option').count() : 0;
+        const selectOptionCount =
+          (await scrubberSelect.count()) > 0 ? await scrubberSelect.first().locator('option').count() : 0;
         assert.ok(
           btnCount >= 10 || selectOptionCount >= 10,
           `Expected 10-decade (100y) interactive Đại Vận scrubber controls, got btns=${btnCount}, options=${selectOptionCount}`,
@@ -694,8 +698,8 @@ export const V2_TESTS = [
         if (btnCount >= 10) {
           await scrubberBtns.nth(4).click();
         } else {
-          const val = await scrubberSelect.locator('option').nth(4).getAttribute('value');
-          await scrubberSelect.selectOption(val ?? '');
+          const val = await scrubberSelect.first().locator('option').nth(4).getAttribute('value');
+          await scrubberSelect.first().selectOption(val ?? '');
         }
         await s.page.waitForFunction(
           (prev) => {
@@ -802,9 +806,10 @@ export const V2_TESTS = [
         assert.ok((await saveBtn.count()) > 0, 'Missing Lục Hào Journal save button');
         await saveBtn.click();
 
-        const noteField = s.page
-          .locator('textarea[aria-label*="ghi chú" i], input[aria-label*="ghi chú" i], textarea[placeholder*="ghi chú" i], input[placeholder*="ghi chú" i]')
-          .first();
+        const noteField = visibleScreenLocator(
+          s.page,
+          'textarea[aria-label*="ghi chú" i], input[aria-label*="ghi chú" i], textarea[placeholder*="ghi chú" i], input[placeholder*="ghi chú" i]',
+        ).first();
         assert.ok((await noteField.count()) > 0, 'Missing Lục Hào Journal outcome note field');
         await noteField.fill('Kết quả nghiệm lý sau 1 tháng: thuận lợi.');
         const saveNoteBtn = s.page.getByRole('button', { name: /Lưu ghi chú|Cập nhật/i }).first();
@@ -892,7 +897,7 @@ export const V2_TESTS = [
           'Unsanitized XSS DOM node injected during Lục Hào Journal JSON import',
         );
 
-        if (await s.page.locator('[role="alert"]:visible').count()) {
+        if (await visibleScreenLocator(s.page, '[role="alert"]').count()) {
           await s.page.reload({ waitUntil: 'networkidle' });
           await switchExtendedSubTab(s.page, 'bazi-liuyao');
         }
@@ -902,7 +907,7 @@ export const V2_TESTS = [
           mimeType: 'application/json',
           buffer: Buffer.from('{bad-json', 'utf8'),
         });
-        await s.page.locator('[role="alert"]:visible').first().waitFor({ state: 'visible', timeout: 4_000 });
+        await visibleScreenLocator(s.page, '[role="alert"]').first().waitFor({ state: 'visible', timeout: 4_000 });
 
         await assertStateLayoutAndAxe(s.page, 'V2-M5-03:liuyao-journal');
         s.assertClean('V2-M5-03');

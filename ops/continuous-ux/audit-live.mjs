@@ -974,21 +974,8 @@ async function inspectDefaultCopy(page) {
       parts.push(document.title);
     }
 
-    const roots = [];
-    for (const rootSel of [
-      'header.vm-clean-header, header.vm-header',
-      'main#top',
-      '[role="dialog"]:not([aria-labelledby="xray-drawer-title"])',
-    ]) {
-      for (const node of document.querySelectorAll(rootSel)) {
-        if (node.closest('.vm-xray-drawer, [aria-labelledby="xray-drawer-title"], [data-xray-drawer]')) {
-          continue;
-        }
-        if (!roots.some((existing) => existing === node || existing.contains(node))) {
-          roots.push(node);
-        }
-      }
-    }
+    const isXrayNode = (el) =>
+      Boolean(el.closest('.vm-xray-drawer, [aria-labelledby="xray-drawer-title"], [data-xray-drawer]'));
 
     const isHiddenPrintDossier = (el) => {
       if (!el) return true;
@@ -996,8 +983,31 @@ async function inspectDefaultCopy(page) {
         const cs = window.getComputedStyle(cur);
         if (cs.display === 'none' || cs.visibility === 'hidden') return true;
       }
-      return el.getBoundingClientRect().height <= 0;
+      const rect = el.getBoundingClientRect();
+      return rect.height <= 0 || rect.width <= 0;
     };
+
+    const roots = [];
+    for (const rootSel of [
+      'header.vm-clean-header, header.vm-header',
+      'main#top',
+      '[role="dialog"]:not([aria-labelledby="xray-drawer-title"])',
+    ]) {
+      for (const node of document.querySelectorAll(rootSel)) {
+        if (isXrayNode(node)) {
+          continue;
+        }
+        if (
+          node.closest('[data-testid="print-full-dossier"], .vm-print-dossier') &&
+          isHiddenPrintDossier(node)
+        ) {
+          continue;
+        }
+        if (!roots.some((existing) => existing === node || existing.contains(node))) {
+          roots.push(node);
+        }
+      }
+    }
 
     for (const root of roots) {
       const hiddenPrintFlags = Array.from(
@@ -1017,6 +1027,34 @@ async function inspectDefaultCopy(page) {
 
       parts.push(clone.textContent ?? '');
       for (const el of clone.querySelectorAll('[aria-label], [title], [placeholder]')) {
+        for (const attr of ['aria-label', 'title', 'placeholder']) {
+          const val = el.getAttribute(attr);
+          if (val) parts.push(val);
+        }
+      }
+    }
+
+    const extraVisiblePrintRoots = [];
+    for (const printEl of document.querySelectorAll(
+      '[data-testid="print-full-dossier"], .vm-print-dossier',
+    )) {
+      if (isXrayNode(printEl) || isHiddenPrintDossier(printEl)) {
+        continue;
+      }
+      if (
+        roots.some((existing) => existing === printEl || existing.contains(printEl)) ||
+        extraVisiblePrintRoots.some((existing) => existing === printEl || existing.contains(printEl))
+      ) {
+        continue;
+      }
+      extraVisiblePrintRoots.push(printEl);
+      parts.push(printEl instanceof HTMLElement ? printEl.innerText : (printEl.textContent ?? ''));
+      for (const attr of ['aria-label', 'title', 'placeholder']) {
+        const selfVal = printEl.getAttribute(attr);
+        if (selfVal) parts.push(selfVal);
+      }
+      for (const el of printEl.querySelectorAll('[aria-label], [title], [placeholder]')) {
+        if (isXrayNode(el) || isHiddenPrintDossier(el)) continue;
         for (const attr of ['aria-label', 'title', 'placeholder']) {
           const val = el.getAttribute(attr);
           if (val) parts.push(val);
