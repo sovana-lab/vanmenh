@@ -15,6 +15,61 @@ export const REPO_ROOT = path.resolve(WEB_DIR, '../..');
 export const SERVE_E2E_SCRIPT = path.join(WEB_DIR, 'scripts', 'serve-e2e.mjs');
 export const DIST_DIR = path.join(WEB_DIR, 'dist');
 export const ASSETS_DIR = path.join(DIST_DIR, 'assets');
+export const PRINT_DOSSIER_SELECTOR = '[data-testid="print-full-dossier"], .vm-print-dossier';
+const PRINT_DOSSIER_NOT_CLAUSE =
+  ':not([data-testid="print-full-dossier"], [data-testid="print-full-dossier"] *, .vm-print-dossier, .vm-print-dossier *)';
+
+function splitCssSelectorList(selector) {
+  const parts = [];
+  let current = '';
+  let bracketDepth = 0;
+  let quote = null;
+  for (let i = 0; i < selector.length; i += 1) {
+    const ch = selector[i];
+    if (quote) {
+      current += ch;
+      if (ch === quote && selector[i - 1] !== '\\') quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      current += ch;
+      continue;
+    }
+    if (ch === '[') bracketDepth += 1;
+    else if (ch === ']' && bracketDepth > 0) bracketDepth -= 1;
+    if (ch === ',' && bracketDepth === 0) {
+      if (current.trim()) parts.push(current.trim());
+      current = '';
+      continue;
+    }
+    current += ch;
+  }
+  if (current.trim()) parts.push(current.trim());
+  return parts;
+}
+
+export function screenScopeCss(selector, { visibleOnly = true } = {}) {
+  return splitCssSelectorList(selector)
+    .map((part) => {
+      const clean = part.replace(/:visible\b/g, '').trim();
+      const nonPrint = `${clean}${PRINT_DOSSIER_NOT_CLAUSE}`;
+      return visibleOnly ? `${nonPrint}:visible` : nonPrint;
+    })
+    .join(', ');
+}
+
+export function visibleScreenLocator(pageOrLocator, selector) {
+  return pageOrLocator.locator(screenScopeCss(selector, { visibleOnly: true }));
+}
+
+export function nonPrintScreenLocator(pageOrLocator, selector) {
+  return pageOrLocator.locator(screenScopeCss(selector, { visibleOnly: false }));
+}
+
+export function nonPrintVisibleFilter(page) {
+  return page.locator(`${PRINT_DOSSIER_NOT_CLAUSE}:visible`);
+}
 
 export const DEMO_PROFILE_HASH =
   '#name=Nguy%E1%BB%85n+Thanh+Th%E1%BA%BF&g=male&y=2006&m=8&d=31&h=1&min=45&calin=solar&hmode=EXACT_TIME&twin=SANG&loc=Th%C3%A1i+B%C3%ACnh&dest=H%C3%A0+N%E1%BB%99i&silo=nam-phai&yr=2026&cal=VN_HISTORICAL&leap=keep&hosp=1&step=3&realm=tu-vi';
@@ -564,16 +619,20 @@ export async function assertStateLayoutAndAxe(
 ) {
   await page.waitForFunction(
     () => {
+      const isAncestorHidden = (el) => {
+        for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
+          const style = window.getComputedStyle(cur);
+          if (style.display === 'none' || style.visibility === 'hidden') return true;
+        }
+        return false;
+      };
       const animated = document.querySelectorAll(
         'main#top > div, .vm-expert-card, .vm-parchment-sheet, .vm-seal-stamp, .vm-modal-sheet, [role="dialog"], [role="tabpanel"], .vm-palace-drawer, .vm-xray-drawer',
       );
       for (const el of animated) {
-        const style = window.getComputedStyle(el);
-        if (
-          style.display !== 'none' &&
-          style.visibility !== 'hidden' &&
-          Number(style.opacity) < 0.99
-        ) {
+        if (el.closest('[data-testid="print-full-dossier"], .vm-print-dossier')) continue;
+        if (isAncestorHidden(el)) continue;
+        if (Number(window.getComputedStyle(el).opacity) < 0.99) {
           return false;
         }
       }
@@ -585,6 +644,13 @@ export async function assertStateLayoutAndAxe(
 
   const layout = await page.evaluate(
     ({ shouldCheckTargets, skipSvg }) => {
+      const isAncestorHidden = (el) => {
+        for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
+          const style = window.getComputedStyle(cur);
+          if (style.display === 'none' || style.visibility === 'hidden') return true;
+        }
+        return false;
+      };
       const overflowPx = document.documentElement.scrollWidth - window.innerWidth;
       const undersized = [];
       if (shouldCheckTargets) {
@@ -594,8 +660,7 @@ export async function assertStateLayoutAndAxe(
         const controls = document.querySelectorAll(selector);
         for (const el of controls) {
           if (skipSvg && el.closest('svg')) continue;
-          const style = window.getComputedStyle(el);
-          if (style.display === 'none' || style.visibility === 'hidden') continue;
+          if (isAncestorHidden(el)) continue;
           if (el.tagName === 'INPUT' && el.getAttribute('type') === 'checkbox') {
             const parentLabel = el.closest('label');
             if (parentLabel) {
@@ -659,13 +724,36 @@ export async function assertStateLayoutAndAxe(
 
 export async function getDefaultVisibleText(page) {
   return page.evaluate(() => {
-    const header = document.querySelector('header.vm-clean-header, header.vm-header')?.textContent ?? '';
-    const main = document.querySelector('main#top')?.textContent ?? '';
+    const isHiddenNode = (el) => {
+      if (!el) return true;
+      for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
+        const cs = window.getComputedStyle(cur);
+        if (cs.display === 'none' || cs.visibility === 'hidden') return true;
+      }
+      return el.getBoundingClientRect().height <= 0;
+    };
+    const readVisibleText = (root) => {
+      if (!root) return '';
+      const hiddenPrints = Array.from(
+        root.querySelectorAll('[data-testid="print-full-dossier"], .vm-print-dossier'),
+      ).map(isHiddenNode);
+      const clone = root.cloneNode(true);
+      if (clone instanceof Element) {
+        clone
+          .querySelectorAll('[data-testid="print-full-dossier"], .vm-print-dossier')
+          .forEach((node, idx) => {
+            if (hiddenPrints[idx]) node.remove();
+          });
+      }
+      return clone.textContent ?? '';
+    };
+    const header = readVisibleText(document.querySelector('header.vm-clean-header, header.vm-header'));
+    const main = readVisibleText(document.querySelector('main#top'));
     const openModals = Array.from(
       document.querySelectorAll('[role="dialog"]:not([aria-labelledby="xray-drawer-title"])'),
     )
       .filter((el) => !el.closest('.vm-xray-drawer'))
-      .map((el) => el.textContent ?? '')
+      .map((el) => readVisibleText(el))
       .join('\n');
     return `${header}\n${main}\n${openModals}`.toLowerCase();
   });
@@ -950,12 +1038,22 @@ export async function selectManualShichenInStep2(page, branchIndex = 0) {
   await pickBtn.click();
   await page.waitForFunction(
     () => {
+      const isVisible = (el) => {
+        if (!el || el.closest('[data-testid="print-full-dossier"], .vm-print-dossier')) return false;
+        const rect = el.getBoundingClientRect();
+        if (rect.height <= 0 || rect.width <= 0) return false;
+        for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
+          const cs = window.getComputedStyle(cur);
+          if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+        }
+        return true;
+      };
       const selectedTab = document.querySelector(
         'nav.vm-expert-tabs [role="tab"][aria-selected="true"]',
       );
       const isBatMach = Boolean(selectedTab && /Bắt Mạch/i.test(selectedTab.textContent ?? ''));
-      const tamDiem = document.querySelector('#tam-diem-heading');
-      return isBatMach && Boolean(tamDiem && tamDiem.getBoundingClientRect().height > 0);
+      const tamDiem = Array.from(document.querySelectorAll('#tam-diem-heading')).find(isVisible);
+      return isBatMach && Boolean(tamDiem);
     },
     null,
     { timeout: 10_000 },
@@ -972,7 +1070,9 @@ export async function proceedStep2ToStep3(page) {
     await switchExpertTab(page, 'bat-mach');
   }
   await page.locator('nav.vm-expert-tabs').waitFor({ state: 'visible', timeout: 12_000 });
-  await page.locator('#tam-diem-heading, .vm-expert-card').first().waitFor({ state: 'visible', timeout: 12_000 });
+  await visibleScreenLocator(page, '#tam-diem-heading, .vm-expert-card')
+    .first()
+    .waitFor({ state: 'visible', timeout: 12_000 });
 }
 
 export async function goToStep3FromStep1Exact(page) {
@@ -984,7 +1084,9 @@ export async function goToStep3FromStep1Exact(page) {
   assert.ok((await step3Btn.count()) > 0, 'Expected Step 1 button to cast chart immediately');
   await step3Btn.click();
   await page.locator('nav.vm-expert-tabs').waitFor({ state: 'visible', timeout: 12_000 });
-  await page.locator('#tam-diem-heading, .vm-expert-card').first().waitFor({ state: 'visible', timeout: 12_000 });
+  await visibleScreenLocator(page, '#tam-diem-heading, .vm-expert-card')
+    .first()
+    .waitFor({ state: 'visible', timeout: 12_000 });
 }
 
 export async function openPosterModal(page) {
@@ -1234,7 +1336,8 @@ export async function toggleSacredAudio(page, expectedEnabled) {
 }
 
 export async function getVisibleDonateContainer(page) {
-  const candidates = page.locator(
+  const candidates = visibleScreenLocator(
+    page,
     '[data-testid="donate-section"], [data-testid="donate-modal"], [role="dialog"]:has-text("0834310806"), section.vm-donate-card, section:has-text("0834310806")',
   );
   const count = await candidates.count();

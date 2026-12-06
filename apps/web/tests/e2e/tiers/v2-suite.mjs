@@ -13,6 +13,7 @@ import {
   openScholarlyXRay,
   switchExpertTab,
   switchExtendedSubTab,
+  visibleScreenLocator,
 } from './_helpers.mjs';
 
 /**
@@ -94,7 +95,7 @@ export const V2_TESTS = [
         assert.ok((await bpBtn.count()) > 0, 'Missing Bắc Phái silo button in UI');
         await bpBtn.click();
         await s.page.waitForFunction(() => window.location.hash.includes('silo=bac-phai-phi-tinh'));
-        const screenGrid = s.page.locator('.laso-sheet-wrap .laso-grid:visible, .laso-grid:visible').first();
+        const screenGrid = visibleScreenLocator(s.page, '.laso-sheet-wrap .laso-grid, .laso-grid').first();
         await screenGrid.waitFor({ state: 'visible' });
         const gridText = (await screenGrid.innerText()) ?? '';
         assert.match(gridText, /Bắc Phái|Phi Tinh|Lai Nhân/i, 'Expected Bắc Phái overlay in .laso-grid');
@@ -253,17 +254,21 @@ export const V2_TESTS = [
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
         await switchExtendedSubTab(s.page, 'bazi-liuyao');
         await s.page.getByRole('button', { name: 'Gieo 3 Đồng Xu (Lục Hào)' }).click();
-        await s.page.locator('[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]').waitFor({ state: 'visible' });
+        await visibleScreenLocator(s.page, '[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]').waitFor({
+          state: 'visible',
+        });
 
         assert.ok(
-          (await s.page.locator('[aria-label="Chu kỳ Đại Vận Bát Tự"] > *').count()) >= 10,
+          (await visibleScreenLocator(s.page, '[aria-label="Chu kỳ Đại Vận Bát Tự"] > *').count()) >= 10,
           'Expected >= 10 Đại Vận cycles rendered in Bát Tự timeline strip',
         );
-        const baziText = (await s.page.locator('section[aria-labelledby="bazi-card-heading"]').innerText()) ?? '';
+        const baziText =
+          (await visibleScreenLocator(s.page, 'section[aria-labelledby="bazi-card-heading"]').innerText()) ?? '';
         assert.match(baziText, /Lục Hợp|Lục Xung|Tam Hợp|Tam Hội|Tam Hình|Lục Hại|Tương Phá|Cách Cục/i);
         assert.match(baziText, /Dụng Thần/i);
         const liuyaoSectionText =
-          (await s.page.locator('section[aria-labelledby="liuyao-drawer-heading"]').innerText()) ?? '';
+          (await visibleScreenLocator(s.page, 'section[aria-labelledby="liuyao-drawer-heading"]').innerText()) ??
+          '';
         assert.match(liuyaoSectionText, /Dụng Thần/i, 'Missing V2-M2 Lục Hào Dụng Thần in Lục Hào section');
         assert.match(liuyaoSectionText, /Nguyên Thần/i, 'Missing V2-M2 Lục Hào Nguyên Thần in Lục Hào section');
         assert.match(
@@ -295,15 +300,21 @@ export const V2_TESTS = [
           await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
           await switchExtendedSubTab(s.page, 'bazi-liuyao');
           assert.ok(
-            (await s.page.locator('[aria-label="Chu kỳ Đại Vận Bát Tự"] > *').count()) >= 10,
+            (await visibleScreenLocator(s.page, '[aria-label="Chu kỳ Đại Vận Bát Tự"] > *').count()) >= 10,
             `${vp.width}px: Expected >= 10 Đại Vận cycles in Bát Tự`,
           );
           await s.page.getByRole('button', { name: 'Gieo 3 Đồng Xu (Lục Hào)' }).click();
-          const liuyaoTable = s.page.locator('[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]');
+          const liuyaoTable = visibleScreenLocator(
+            s.page,
+            '[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]',
+          );
           await liuyaoTable.waitFor({ state: 'visible' });
           assert.equal(await liuyaoTable.locator('tbody tr').count(), 6);
           const liuyaoSectionText =
-            (await s.page.locator('section[aria-labelledby="liuyao-drawer-heading"]').innerText()) ?? '';
+            (await visibleScreenLocator(
+              s.page,
+              'section[aria-labelledby="liuyao-drawer-heading"]',
+            ).innerText()) ?? '';
           assert.match(
             liuyaoSectionText,
             /Nguyên Thần/i,
@@ -470,9 +481,20 @@ export const V2_TESTS = [
               const containers = Array.from(
                 document.querySelectorAll('main#top [role="tabpanel"], main#top section'),
               ).filter((el) => {
-                if (el.closest('nav.vm-expert-tabs, [role="tablist"]')) return false;
-                const cs = window.getComputedStyle(el);
-                return cs.display !== 'none' && cs.visibility !== 'hidden' && el.getBoundingClientRect().height > 0;
+                if (
+                  el.closest(
+                    'nav.vm-expert-tabs, [role="tablist"], [data-testid="print-full-dossier"], .vm-print-dossier',
+                  )
+                ) {
+                  return false;
+                }
+                const rect = el.getBoundingClientRect();
+                if (rect.height <= 0 || rect.width <= 0) return false;
+                for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
+                  const cs = window.getComputedStyle(cur);
+                  if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+                }
+                return true;
               });
               return containers.some((el) => {
                 const clone = el.cloneNode(true);
@@ -660,10 +682,9 @@ export const V2_TESTS = [
         );
 
         const getActiveDvMenhPalace = () =>
-          s.page
-            .locator('.laso-sheet-wrap .laso-grid:visible .laso-palace, .laso-grid:visible .laso-palace', {
-              hasText: 'ĐV.Mệnh',
-            })
+          visibleScreenLocator(s.page, '.laso-sheet-wrap .laso-grid, .laso-grid')
+            .first()
+            .locator('.laso-palace', { hasText: 'ĐV.Mệnh' })
             .first()
             .innerText()
             .catch(() => '');
@@ -679,16 +700,19 @@ export const V2_TESTS = [
         await s.page.waitForFunction(
           (prev) => {
             const isVisible = (el) => {
-              if (!el || el.getBoundingClientRect().height <= 0) return false;
+              if (!el || el.closest('[data-testid="print-full-dossier"], .vm-print-dossier')) return false;
+              const rect = el.getBoundingClientRect();
+              if (rect.height <= 0 || rect.width <= 0) return false;
               for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
                 const cs = window.getComputedStyle(cur);
                 if (cs.display === 'none' || cs.visibility === 'hidden') return false;
               }
               return true;
             };
-            const root =
-              Array.from(document.querySelectorAll('.laso-sheet-wrap .laso-grid, .laso-grid')).find(isVisible) ??
-              document;
+            const root = Array.from(
+              document.querySelectorAll('.laso-sheet-wrap .laso-grid, .laso-grid'),
+            ).find(isVisible);
+            if (!root) return false;
             const cells = Array.from(root.querySelectorAll('.laso-palace'));
             const cur = cells.find((c) => (c.textContent ?? '').includes('ĐV.Mệnh'))?.textContent ?? '';
             return Boolean(cur && cur !== prev);
@@ -840,8 +864,13 @@ export const V2_TESTS = [
         await s.page.waitForFunction(
           () => {
             const hasAlert = Array.from(document.querySelectorAll('[role="alert"]')).some((el) => {
-              const cs = window.getComputedStyle(el);
-              return cs.display !== 'none' && cs.visibility !== 'hidden' && el.getBoundingClientRect().height > 0;
+              if (el.closest('[data-testid="print-full-dossier"], .vm-print-dossier')) return false;
+              if (el.getBoundingClientRect().height <= 0) return false;
+              for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
+                const cs = window.getComputedStyle(cur);
+                if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+              }
+              return true;
             });
             const mainText = document.querySelector('main#top')?.textContent ?? '';
             const hasEscaped =

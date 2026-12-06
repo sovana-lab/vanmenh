@@ -25,6 +25,7 @@ import {
   switchExpertTab,
   switchExtendedSubTab,
   toggleSacredAudio,
+  visibleScreenLocator,
   waitForLoadedFonts,
 } from './_helpers.mjs';
 
@@ -47,7 +48,9 @@ export const TIER3_TESTS = [
 
         await switchExtendedSubTab(s.page, 'bazi-liuyao');
         await s.page.getByRole('button', { name: 'Gieo 3 Đồng Xu (Lục Hào)' }).click();
-        await s.page.locator('[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]').waitFor({ state: 'visible' });
+        await visibleScreenLocator(s.page, '[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]').waitFor({
+          state: 'visible',
+        });
         await assertStateLayoutAndAxe(s.page, 'T3-01:son-mai-coins');
 
         await setTheme(s.page, 'hoang-giay');
@@ -180,7 +183,7 @@ export const TIER3_TESTS = [
         await goToStep2FromStep1(s.page);
         await answerStep2AndLock(s.page);
         await proceedStep2ToStep3(s.page);
-        await s.page.locator('#tam-diem-heading').waitFor({ state: 'visible' });
+        await visibleScreenLocator(s.page, '#tam-diem-heading').waitFor({ state: 'visible' });
         await toggleSacredAudio(s.page, false);
         s.assertClean('T3-05');
       } finally {
@@ -204,13 +207,15 @@ export const TIER3_TESTS = [
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
         await setTheme(s.page, 'hoang-giay');
         await switchExtendedSubTab(s.page, 'tien-ich');
-        const inlineDonate = s.page.locator('section.vm-donate-card');
+        const inlineDonate = visibleScreenLocator(s.page, 'section.vm-donate-card');
         await assertDonateContent(inlineDonate, 'T3-06:light-donate');
         await copyDonateAccountAndVerify(s.page, inlineDonate, 'T3-06:light-donate-copy');
 
         const posterDialog = await openPosterModal(s.page);
         await s.page.waitForFunction(() => {
-          const styleEl = document.querySelector('svg[viewBox="0 0 1600 1200"] defs style');
+          const styleEl = document.querySelector(
+            '[role="dialog"][aria-labelledby="poster-modal-title"] svg[viewBox="0 0 1600 1200"] defs style',
+          );
           return Boolean(styleEl?.textContent?.includes('data:font/woff2;base64,'));
         });
         await waitForLoadedFonts(s.page, { requireSacPhong: true });
@@ -238,7 +243,10 @@ export const TIER3_TESTS = [
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
-        const soiBtn = s.page.locator('.vm-risk-box').getByRole('button', { name: /Soi cung/i }).first();
+        const soiBtn = visibleScreenLocator(s.page, '.vm-risk-box')
+          .first()
+          .getByRole('button', { name: /Soi cung/i })
+          .first();
         await soiBtn.click();
 
         const drawer = s.page.locator('aside.vm-palace-drawer[role="dialog"]');

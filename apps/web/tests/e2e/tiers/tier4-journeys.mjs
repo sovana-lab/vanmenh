@@ -27,6 +27,7 @@ import {
   switchExpertTab,
   switchExtendedSubTab,
   toggleSacredAudio,
+  visibleScreenLocator,
   waitForLoadedFonts,
 } from './_helpers.mjs';
 
@@ -45,7 +46,7 @@ export const TIER4_TESTS = [
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
         await waitForLoadedFonts(s.page);
 
-        await s.page.locator('#tam-diem-heading').waitFor({ state: 'visible' });
+        await visibleScreenLocator(s.page, '#tam-diem-heading').waitFor({ state: 'visible' });
         await assertNoDefaultJargon(s.page, 'T4-01:bat-mach');
         await toggleSacredAudio(s.page, true);
 
@@ -55,14 +56,14 @@ export const TIER4_TESTS = [
         await assertStateLayoutAndAxe(s.page, 'T4-01:son-mai-bat-mach');
 
         await switchExpertTab(s.page, 'la-so');
-        const screenGrid = s.page.locator('.laso-sheet-wrap .laso-grid:visible, .laso-grid:visible').first();
+        const screenGrid = visibleScreenLocator(s.page, '.laso-sheet-wrap .laso-grid, .laso-grid').first();
         await screenGrid.waitFor({ state: 'visible' });
         assert.equal(await screenGrid.locator('.laso-palace[role="button"]').count(), 12);
         const menhText = (await screenGrid.locator('.laso-palace.menh-palace').innerText()) ?? '';
         assert.ok(menhText.includes('Mùi'), `Expected Mệnh at Mùi, got '${menhText}'`);
 
         await switchExpertTab(s.page, 'chuyen-gia');
-        assert.equal(await s.page.locator('article[id^="chapter-"]').count(), 6);
+        assert.equal(await visibleScreenLocator(s.page, 'article[id^="chapter-"]').count(), 6);
         const xray = await openScholarlyXRay(s.page);
         assert.ok(((await xray.innerText()) ?? '').includes('SHA-256'));
         await s.page.keyboard.press('Escape');
@@ -71,14 +72,22 @@ export const TIER4_TESTS = [
         await switchExpertTab(s.page, 'hoi-chuyen-gia');
         await fillInput(s.page, '#vm-expert-question-input', 'Năm bao nhiêu tuổi phù hợp nên duyên vợ chồng?');
         await s.page.getByRole('button', { name: /Xem Chuyên Gia Luận/i }).click();
-        await s.page.locator('article.vm-qa-answer-sheet').waitFor({ state: 'visible', timeout: 12_000 });
+        await visibleScreenLocator(s.page, 'article.vm-qa-answer-sheet').waitFor({
+          state: 'visible',
+          timeout: 12_000,
+        });
 
         await switchExtendedSubTab(s.page, 'bazi-liuyao');
         await s.page.getByRole('button', { name: 'Gieo 3 Đồng Xu (Lục Hào)' }).click();
-        await s.page.locator('[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]').waitFor({ state: 'visible' });
+        await visibleScreenLocator(s.page, '[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]').waitFor({
+          state: 'visible',
+        });
 
         await switchExtendedSubTab(s.page, 'tien-ich');
-        await assertDonateContent(s.page.locator('section.vm-donate-card'), 'T4-01:dark-donate');
+        await assertDonateContent(
+          visibleScreenLocator(s.page, 'section.vm-donate-card'),
+          'T4-01:dark-donate',
+        );
 
         // Hợp Bàn 2 lá số modal
         await s.page.getByRole('button', { name: 'Hợp bàn 2 lá số' }).click();
@@ -91,7 +100,9 @@ export const TIER4_TESTS = [
         await assertThemeApplied(s.page, 'hoang-giay');
         const posterDialog = await openPosterModal(s.page);
         await s.page.waitForFunction(() => {
-          const styleEl = document.querySelector('svg[viewBox="0 0 1600 1200"] defs style');
+          const styleEl = document.querySelector(
+            '[role="dialog"][aria-labelledby="poster-modal-title"] svg[viewBox="0 0 1600 1200"] defs style',
+          );
           return Boolean(styleEl?.textContent?.includes('data:font/woff2;base64,'));
         });
         await waitForLoadedFonts(s.page, { requireSacPhong: true });
@@ -148,7 +159,10 @@ export const TIER4_TESTS = [
 
         await switchExpertTab(s.page, 'hoi-chuyen-gia');
         await s.page.getByRole('button', { name: /Luận nhanh mục/i }).click();
-        await s.page.locator('article.vm-qa-answer-sheet').waitFor({ state: 'visible', timeout: 12_000 });
+        await visibleScreenLocator(s.page, 'article.vm-qa-answer-sheet').waitFor({
+          state: 'visible',
+          timeout: 12_000,
+        });
 
         await switchExtendedSubTab(s.page, 'tien-ich');
         const donateContainer = await getVisibleDonateContainer(s.page);
@@ -188,7 +202,7 @@ export const TIER4_TESTS = [
 
         await answerStep2AndLock(s.page);
         await proceedStep2ToStep3(s.page);
-        await s.page.locator('#tam-diem-heading').waitFor({ state: 'visible' });
+        await visibleScreenLocator(s.page, '#tam-diem-heading').waitFor({ state: 'visible' });
         await assertStateLayoutAndAxe(s.page, 'T4-03:post-rectification-bat-mach');
         s.assertClean('T4-03');
       } finally {
@@ -230,7 +244,9 @@ export const TIER4_TESTS = [
 
         const dialog = await openPosterModal(s.page);
         await s.page.waitForFunction(() => {
-          const styleEl = document.querySelector('svg[viewBox="0 0 1600 1200"] defs style');
+          const styleEl = document.querySelector(
+            '[role="dialog"][aria-labelledby="poster-modal-title"] svg[viewBox="0 0 1600 1200"] defs style',
+          );
           return Boolean(styleEl?.textContent?.includes('data:font/woff2;base64,'));
         });
         await waitForLoadedFonts(s.page, { requireSacPhong: true });

@@ -32,6 +32,7 @@ import {
   switchExpertTab,
   switchExtendedSubTab,
   toggleSacredAudio,
+  visibleScreenLocator,
   waitForLoadedFonts,
 } from './tiers/_helpers.mjs';
 import { parseArgs as parseTiersArgs, runTiersCli } from './tiers/index.mjs';
@@ -229,7 +230,7 @@ async function runDesktopSuite(browser, target, tmpDir) {
     await fillInput(page, '#vm-minute', '0');
 
     await page.getByRole('button', { name: /Xem lá số & luận giải ngay/ }).first().click();
-    await page.locator('#tam-diem-heading').waitFor({ state: 'visible' });
+    await visibleScreenLocator(page, '#tam-diem-heading').waitFor({ state: 'visible' });
 
     // Tab 1 Bắt Mạch
     await assertNoDefaultJargon(page, 'desktop:bat-mach');
@@ -237,7 +238,7 @@ async function runDesktopSuite(browser, target, tmpDir) {
 
     // Tab 2 Lá Số 12 Cung
     await switchExpertTab(page, 'la-so');
-    const screenGrid = page.locator('.laso-sheet-wrap .laso-grid:visible, .laso-grid:visible').first();
+    const screenGrid = visibleScreenLocator(page, '.laso-sheet-wrap .laso-grid, .laso-grid').first();
     await screenGrid.waitFor({ state: 'visible' });
     const palaceCells = screenGrid.locator('.laso-palace[role="button"]');
     await palaceCells.first().waitFor({ state: 'visible' });
@@ -280,7 +281,7 @@ async function runDesktopSuite(browser, target, tmpDir) {
 
     // Tab 3 Chuyên Gia (6C) + Typography + Scholarly X-Ray Drawer
     await switchExpertTab(page, 'chuyen-gia');
-    const firstProse = page.locator('.vm-reading-prose').first();
+    const firstProse = visibleScreenLocator(page, '.vm-reading-prose').first();
     await firstProse.waitFor({ state: 'visible' });
     const proseMetrics = await firstProse.evaluate((el) => {
       const cs = window.getComputedStyle(el);
@@ -304,20 +305,26 @@ async function runDesktopSuite(browser, target, tmpDir) {
     await switchExpertTab(page, 'hoi-chuyen-gia');
     await fillInput(page, '#vm-expert-question-input', 'Công danh năm 2027 nên chuyển hướng thế nào?');
     await page.getByRole('button', { name: /Xem Chuyên Gia Luận/i }).click();
-    await page.locator('article.vm-qa-answer-sheet').waitFor({ state: 'visible', timeout: 12_000 });
+    await visibleScreenLocator(page, 'article.vm-qa-answer-sheet').waitFor({
+      state: 'visible',
+      timeout: 12_000,
+    });
     await assertStateLayoutAndAxe(page, 'desktop:hoi-chuyen-gia');
 
     // Tab 5 Mở Rộng -> Lục Hào + Tiện ích Inline VietQR + Donate Modal
     await switchExtendedSubTab(page, 'bazi-liuyao');
     await page.getByRole('button', { name: 'Gieo 3 Đồng Xu (Lục Hào)' }).click();
-    const liuyaoTable = page.locator('[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]');
+    const liuyaoTable = visibleScreenLocator(page, '[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]');
     await liuyaoTable.waitFor({ state: 'visible' });
     assert.equal(await liuyaoTable.locator('tbody tr').count(), 6);
     await assertStateLayoutAndAxe(page, 'desktop:bazi-liuyao');
 
     await switchExtendedSubTab(page, 'tien-ich');
     await assertNoDefaultJargon(page, 'desktop:tien-ich');
-    await assertDonateContent(page.locator('section.vm-donate-card'), 'desktop:inline-donate');
+    await assertDonateContent(
+      visibleScreenLocator(page, 'section.vm-donate-card'),
+      'desktop:inline-donate',
+    );
 
     await page.getByTestId('donate-trigger').click();
     const donateModal = page.locator('[role="dialog"][aria-labelledby="donate-section-heading"]');
@@ -352,11 +359,11 @@ async function runDesktopSuite(browser, target, tmpDir) {
       `${baseUrl}/#name=Nguy%E1%BB%85n+Thanh+Th%E1%BA%BF+&g=male&y=2006&m=8&d=31&h=1&min=45&calin=solar&ly=1968&lm=4&ld=19&hmode=EXACT_TIME&twin=SANG&loc=Th%C3%A1i+B%C3%ACnh&dest=H%C3%A0+N%E1%BB%99i&silo=nam-phai&yr=2026&cal=VN_HISTORICAL&leap=keep&hosp=1&step=3`,
       { waitUntil: 'networkidle' },
     );
-    await userRefPage.locator('#tam-diem-heading').waitFor({ state: 'visible' });
+    await visibleScreenLocator(userRefPage, '#tam-diem-heading').waitFor({ state: 'visible' });
     const cleanedHash = await userRefPage.evaluate(() => window.location.hash);
     assert.equal(cleanedHash.includes('ly=1968'), false);
     await switchExpertTab(userRefPage, 'la-so');
-    const userRefGrid = userRefPage.locator('.laso-sheet-wrap .laso-grid:visible, .laso-grid:visible').first();
+    const userRefGrid = visibleScreenLocator(userRefPage, '.laso-sheet-wrap .laso-grid, .laso-grid').first();
     await userRefGrid.waitFor({ state: 'visible' });
     const menhCellRef = (await userRefGrid.locator('.laso-palace.menh-palace').textContent()) ?? '';
     assert.ok(menhCellRef.includes('Mùi'));
@@ -365,7 +372,9 @@ async function runDesktopSuite(browser, target, tmpDir) {
     // 7) Offline 3200x2400 PNG Poster Export
     const posterDialog = await openPosterModal(page);
     await page.waitForFunction(() => {
-      const styleEl = document.querySelector('svg[viewBox="0 0 1600 1200"] defs style');
+      const styleEl = document.querySelector(
+        '[role="dialog"][aria-labelledby="poster-modal-title"] svg[viewBox="0 0 1600 1200"] defs style',
+      );
       return Boolean(styleEl?.textContent?.includes('data:font/woff2;base64,'));
     });
     await waitForLoadedFonts(page, { requireSacPhong: true });
@@ -441,7 +450,7 @@ async function runMobileSuite(browser, target) {
     await fillInput(page, '#vm-hour', '10');
     await fillInput(page, '#vm-minute', '0');
     await page.getByRole('button', { name: /Xem lá số & luận giải ngay/ }).first().click();
-    await page.locator('#tam-diem-heading').waitFor({ state: 'visible' });
+    await visibleScreenLocator(page, '#tam-diem-heading').waitFor({ state: 'visible' });
     await assertNoDefaultJargon(page, 'mobile:bat-mach');
     await assertStateLayoutAndAxe(page, 'mobile:bat-mach-dark');
 
@@ -469,11 +478,16 @@ async function runMobileSuite(browser, target) {
 
     await switchExtendedSubTab(page, 'bazi-liuyao');
     await page.getByRole('button', { name: 'Gieo 3 Đồng Xu (Lục Hào)' }).click();
-    await page.locator('[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]').waitFor({ state: 'visible' });
+    await visibleScreenLocator(page, '[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]').waitFor({
+      state: 'visible',
+    });
     await assertStateLayoutAndAxe(page, 'mobile:bazi-liuyao-dark');
 
     await switchExtendedSubTab(page, 'tien-ich');
-    await assertDonateContent(page.locator('section.vm-donate-card'), 'mobile:inline-donate-dark');
+    await assertDonateContent(
+      visibleScreenLocator(page, 'section.vm-donate-card'),
+      'mobile:inline-donate-dark',
+    );
 
     await page.getByTestId('donate-trigger').click();
     const mobileDonateModal = page.locator('[role="dialog"][aria-labelledby="donate-section-heading"]');
@@ -515,7 +529,7 @@ async function runReducedMotionSuite(browser, target) {
     await assertStateLayoutAndAxe(page, 'reduced-motion:bat-mach');
 
     await switchExpertTab(page, 'la-so');
-    const reducedGrid = page.locator('.laso-sheet-wrap .laso-grid:visible, .laso-grid:visible').first();
+    const reducedGrid = visibleScreenLocator(page, '.laso-sheet-wrap .laso-grid, .laso-grid').first();
     await reducedGrid.waitFor({ state: 'visible' });
     await reducedGrid.locator('.laso-palace.menh-palace').click();
     await page.locator('aside.vm-palace-drawer[role="dialog"]').waitFor({ state: 'visible' });

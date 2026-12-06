@@ -13,6 +13,8 @@ import {
   fillBirthProfile,
   fillInput,
   getStep1Form,
+  nonPrintScreenLocator,
+  nonPrintVisibleFilter,
   openApp,
   openPosterModal,
   openStep1Calibration,
@@ -20,6 +22,7 @@ import {
   switchExpertTab,
   switchExtendedSubTab,
   toggleSacredAudio,
+  visibleScreenLocator,
   waitForLoadedFonts,
 } from './_helpers.mjs';
 
@@ -48,7 +51,9 @@ export const TIER2_TESTS = [
         assert.equal((await deckHeader.innerText()) ?? '', startText, '14 forward - 2 back must wrap mod 12');
 
         await s.page.getByRole('button', { name: /Bảng 4×4 truyền thống/i }).click();
-        await s.page.locator('.laso-sheet-wrap .laso-grid:visible, .laso-grid:visible').first().waitFor({ state: 'visible' });
+        await visibleScreenLocator(s.page, '.laso-sheet-wrap .laso-grid, .laso-grid')
+          .first()
+          .waitFor({ state: 'visible' });
         await s.page.getByRole('button', { name: /Thẻ đọc dọc/i }).click();
         await deckHeader.waitFor({ state: 'visible' });
         s.assertClean('T2-R1-01');
@@ -75,7 +80,10 @@ export const TIER2_TESTS = [
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
         await assertStateLayoutAndAxe(s.page, 'T2-R1-02:bat-mach');
         await switchExpertTab(s.page, 'la-so');
-        await s.page.locator('.laso-sheet-wrap .laso-grid:visible .laso-palace.menh-palace, .laso-grid:visible .laso-palace.menh-palace').first().click();
+        await visibleScreenLocator(s.page, '.laso-sheet-wrap .laso-grid, .laso-grid')
+          .first()
+          .locator('.laso-palace.menh-palace')
+          .click();
         await s.page.locator('aside.vm-palace-drawer[role="dialog"]').waitFor({ state: 'visible' });
         await assertStateLayoutAndAxe(s.page, 'T2-R1-02:drawer');
         await s.page.getByRole('button', { name: 'Đóng ngăn giải nghĩa cung' }).click();
@@ -102,7 +110,9 @@ export const TIER2_TESTS = [
           await assertStateLayoutAndAxe(s.page, `T2-R1-03:${vp.width}:bat-mach`);
           await switchExtendedSubTab(s.page, 'bazi-liuyao');
           await s.page.getByRole('button', { name: 'Gieo 3 Đồng Xu (Lục Hào)' }).click();
-          await s.page.locator('[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]').waitFor({ state: 'visible' });
+          await visibleScreenLocator(s.page, '[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]').waitFor({
+            state: 'visible',
+          });
           await assertStateLayoutAndAxe(s.page, `T2-R1-03:${vp.width}:bazi-liuyao`);
           s.assertClean(`T2-R1-03:${vp.width}`);
         } finally {
@@ -263,7 +273,11 @@ export const TIER2_TESTS = [
           );
         }
         await qSection.getByRole('button', { name: /Xem phần luận giải chung/i }).click();
-        await s.page.getByText(/CHẾ ĐỘ BẢO TOÀN · CHƯA KHÓA GIỜ SINH/i).waitFor({ state: 'visible' });
+        await s.page
+          .getByText(/CHẾ ĐỘ BẢO TOÀN · CHƯA KHÓA GIỜ SINH/i)
+          .and(nonPrintVisibleFilter(s.page))
+          .first()
+          .waitFor({ state: 'visible' });
         const tab1Text = (await s.page.locator('main#top').innerText()) ?? '';
         assert.equal(
           /giờ\s+(Tý|Sửu|Dần|Mão|Thìn|Tỵ|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi)/i.test(tab1Text),
@@ -271,24 +285,40 @@ export const TIER2_TESTS = [
           'INVARIANT_ONLY Bắt Mạch leaked unconfirmed hour branch',
         );
         assert.equal(/Đại Hạn \d+–\d+/i.test(tab1Text), false, 'INVARIANT_ONLY Bắt Mạch leaked Đại Hạn');
-        assert.equal(await s.page.locator('#tam-diem-heading, #wave-heading, .vm-risk-box').count(), 0);
+        assert.equal(
+          await nonPrintScreenLocator(s.page, '#tam-diem-heading, #wave-heading, .vm-risk-box').count(),
+          0,
+        );
 
         // Tab 2 Lá Số 12 Cung MUST enforce invariant guard and never render unconfirmed guessed 12:00 sheet unwarned
         await switchExpertTab(s.page, 'la-so');
         await s.page.waitForFunction(
           () => {
+            const isVisible = (el) => {
+              if (!el || el.closest('[data-testid="print-full-dossier"], .vm-print-dossier')) return false;
+              const rect = el.getBoundingClientRect();
+              if (rect.height <= 0 || rect.width <= 0) return false;
+              for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
+                const style = window.getComputedStyle(cur);
+                if (style.display === 'none' || style.visibility === 'hidden') return false;
+              }
+              return true;
+            };
             const main = document.querySelector('main#top');
             if (!main) return false;
-            const txt = main.textContent ?? '';
+            const clone = main.cloneNode(true);
+            if (clone instanceof Element) {
+              clone
+                .querySelectorAll('[data-testid="print-full-dossier"], .vm-print-dossier')
+                .forEach((el) => el.remove());
+            }
+            const txt = clone.textContent ?? '';
             if (txt.includes('Đang mở bản đồ 12 cung...')) return false;
-            const hasVisibleGrid = Array.from(main.querySelectorAll('.laso-grid')).some((el) => {
-              const style = window.getComputedStyle(el);
-              return style.display !== 'none' && style.visibility !== 'hidden' && el.getBoundingClientRect().height > 0;
-            });
-            const hasDeck = Boolean(main.querySelector('.vm-palace-deck'));
+            const hasVisibleGrid = Array.from(main.querySelectorAll('.laso-grid')).some(isVisible);
+            const hasDeck = Array.from(main.querySelectorAll('.vm-palace-deck')).some(isVisible);
             const hasInvariantGuard =
               /(CHẾ ĐỘ BẢO TOÀN|CHƯA KHÓA GIỜ SINH|chưa chốt giờ sinh|chưa xác định giờ)/i.test(txt) &&
-              Boolean(main.querySelector('.vm-expert-card, .vm-callout'));
+              Array.from(main.querySelectorAll('.vm-expert-card, .vm-callout')).some(isVisible);
             return hasVisibleGrid || hasDeck || hasInvariantGuard;
           },
           null,
@@ -307,13 +337,17 @@ export const TIER2_TESTS = [
         );
 
         await switchExpertTab(s.page, 'chuyen-gia');
-        await s.page.getByText(/CẨM NANG CHUYÊN GIA 6 CHƯƠNG/i).waitFor({ state: 'visible' });
-        assert.equal(await s.page.locator('article[id^="chapter-"]').count(), 0);
+        await s.page
+          .getByText(/CẨM NANG CHUYÊN GIA 6 CHƯƠNG/i)
+          .and(nonPrintVisibleFilter(s.page))
+          .first()
+          .waitFor({ state: 'visible' });
+        assert.equal(await nonPrintScreenLocator(s.page, 'article[id^="chapter-"]').count(), 0);
 
         await switchExpertTab(s.page, 'hoi-chuyen-gia');
         await fillInput(s.page, '#vm-expert-question-input', 'khi nào nên kết hôn');
         await s.page.getByRole('button', { name: /Xem Chuyên Gia Luận/i }).click();
-        const ans = s.page.locator('article.vm-qa-answer-sheet');
+        const ans = visibleScreenLocator(s.page, 'article.vm-qa-answer-sheet');
         await ans.waitFor({ state: 'visible', timeout: 10_000 });
         const ansText = (await ans.innerText()) ?? '';
         assert.equal(/Đại Hạn \d+–\d+/i.test(ansText), false);
@@ -324,24 +358,39 @@ export const TIER2_TESTS = [
 
         // Tab 5 Bát Tự MUST display invariant guard and NOT render guessed Trụ Giờ Ngọ as confirmed
         await switchExtendedSubTab(s.page, 'bazi-liuyao');
-        await s.page
-          .locator(
-            'section[aria-labelledby="bazi-card-heading"], main#top .vm-workspace-column section.vm-expert-card, main#top .vm-workspace-column',
-          )
+        await visibleScreenLocator(
+          s.page,
+          'section[aria-labelledby="bazi-card-heading"], main#top .vm-workspace-column section.vm-expert-card, main#top .vm-workspace-column',
+        )
           .first()
           .waitFor({ state: 'visible', timeout: 10_000 });
         const tab5Text = await s.page.evaluate(() => {
-          const baziSection = document.querySelector('section[aria-labelledby="bazi-card-heading"]');
+          const isVisible = (el) => {
+            if (!el || el.closest('[data-testid="print-full-dossier"], .vm-print-dossier')) return false;
+            const rect = el.getBoundingClientRect();
+            if (rect.height <= 0 || rect.width <= 0) return false;
+            for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
+              const cs = window.getComputedStyle(cur);
+              if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+            }
+            return true;
+          };
+          const baziSection = Array.from(
+            document.querySelectorAll('section[aria-labelledby="bazi-card-heading"]'),
+          ).find(isVisible);
+          const baziCard = baziSection?.closest('section.vm-expert-card');
           const container =
-            baziSection?.closest('section.vm-expert-card') ??
+            (baziCard && isVisible(baziCard) ? baziCard : null) ??
             baziSection ??
-            document.querySelector('main#top .vm-workspace-column section.vm-expert-card') ??
-            document.querySelector('main#top .vm-workspace-column');
+            Array.from(
+              document.querySelectorAll('main#top .vm-workspace-column section.vm-expert-card'),
+            ).find(isVisible) ??
+            Array.from(document.querySelectorAll('main#top .vm-workspace-column')).find(isVisible);
           if (!container) return '';
           const clone = container.cloneNode(true);
           clone
             .querySelectorAll(
-              '.vm-profile-bar, nav.vm-expert-tabs, .vm-expert-tabs-wrap, [role="tablist"], section[aria-labelledby="liuyao-drawer-heading"]',
+              '[data-testid="print-full-dossier"], .vm-print-dossier, .vm-profile-bar, nav.vm-expert-tabs, .vm-expert-tabs-wrap, [role="tablist"], section[aria-labelledby="liuyao-drawer-heading"]',
             )
             .forEach((el) => el.remove());
           return (clone.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -352,8 +401,7 @@ export const TIER2_TESTS = [
           'INVARIANT_INTERSECTION Tab 5 (Bát Tự) rendered guessed Giờ pillar with zero invariant guard',
         );
         const hourCardText =
-          (await s.page
-            .locator('[aria-label="Bảng Tứ Trụ Bát Tự"] > *')
+          (await visibleScreenLocator(s.page, '[aria-label="Bảng Tứ Trụ Bát Tự"] > *')
             .filter({ hasText: /Trụ Giờ/i })
             .first()
             .innerText()
@@ -812,7 +860,7 @@ export const TIER2_TESTS = [
         for (const theme of ['hoang-giay', 'son-mai']) {
           await setTheme(s.page, theme);
           await assertThemeApplied(s.page, theme);
-          const prose = s.page.locator('.vm-reading-prose').first();
+          const prose = visibleScreenLocator(s.page, '.vm-reading-prose').first();
           await prose.waitFor({ state: 'visible' });
           const metrics = await prose.evaluate((el) => {
             const cs = window.getComputedStyle(el);
@@ -912,7 +960,9 @@ export const TIER2_TESTS = [
           await assertThemeApplied(s.page, theme);
           const dialog = await openPosterModal(s.page);
           await s.page.waitForFunction(() => {
-            const styleEl = document.querySelector('svg[viewBox="0 0 1600 1200"] defs style');
+            const styleEl = document.querySelector(
+              '[role="dialog"][aria-labelledby="poster-modal-title"] svg[viewBox="0 0 1600 1200"] defs style',
+            );
             return Boolean(styleEl?.textContent?.includes('data:font/woff2;base64,'));
           });
           await waitForLoadedFonts(s.page, { requireSacPhong: true });

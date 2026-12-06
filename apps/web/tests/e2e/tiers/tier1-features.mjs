@@ -30,6 +30,7 @@ import {
   switchExpertTab,
   switchExtendedSubTab,
   toggleSacredAudio,
+  visibleScreenLocator,
   waitForLoadedFonts,
 } from './_helpers.mjs';
 
@@ -82,19 +83,19 @@ export const TIER1_TESTS = [
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
-        await s.page.locator('#tam-diem-heading').waitFor({ state: 'visible' });
-        await s.page.locator('#six-aspects-heading').waitFor({ state: 'visible' });
-        await s.page.locator('#past-years-heading').waitFor({ state: 'visible' });
-        await s.page.locator('#scores-heading').waitFor({ state: 'visible' });
-        await s.page.locator('#wave-heading').waitFor({ state: 'visible' });
+        await visibleScreenLocator(s.page, '#tam-diem-heading').waitFor({ state: 'visible' });
+        await visibleScreenLocator(s.page, '#six-aspects-heading').waitFor({ state: 'visible' });
+        await visibleScreenLocator(s.page, '#past-years-heading').waitFor({ state: 'visible' });
+        await visibleScreenLocator(s.page, '#scores-heading').waitFor({ state: 'visible' });
+        await visibleScreenLocator(s.page, '#wave-heading').waitFor({ state: 'visible' });
 
         // Expand 5 -> 12 palace scores
-        assert.equal(await s.page.locator('button.vm-score-row').count(), 5);
+        assert.equal(await visibleScreenLocator(s.page, 'button.vm-score-row').count(), 5);
         await s.page.getByRole('button', { name: /Xem tiếp chỉ số 7 cung còn lại/i }).click();
-        assert.equal(await s.page.locator('button.vm-score-row').count(), 12);
+        assert.equal(await visibleScreenLocator(s.page, 'button.vm-score-row').count(), 12);
 
         // Monthly wave month switcher
-        const waveSection = s.page.locator('section[aria-labelledby="wave-heading"]');
+        const waveSection = visibleScreenLocator(s.page, 'section[aria-labelledby="wave-heading"]');
         const m8Btn = waveSection.locator('button.vm-quick-city-pill', { hasText: /^T8/ }).first();
         await m8Btn.click();
         assert.match((await waveSection.innerText()) ?? '', /Tháng 8/i);
@@ -130,7 +131,7 @@ export const TIER1_TESTS = [
         await s.page.getByRole('button', { name: /Xem lá số & luận giải ngay/i }).first().click();
         await switchExpertTab(s.page, 'la-so');
 
-        const screenGrid = s.page.locator('.laso-sheet-wrap .laso-grid:visible, .laso-grid:visible').first();
+        const screenGrid = visibleScreenLocator(s.page, '.laso-sheet-wrap .laso-grid, .laso-grid').first();
         await screenGrid.waitFor({ state: 'visible' });
         const palaceCells = screenGrid.locator('.laso-palace[role="button"]');
         await palaceCells.first().waitFor({ state: 'visible' });
@@ -197,7 +198,7 @@ export const TIER1_TESTS = [
 
         // Tab 3: Chuyên Gia (6C)
         await switchExpertTab(s.page, 'chuyen-gia');
-        assert.equal(await s.page.locator('article[id^="chapter-"]').count(), 6);
+        assert.equal(await visibleScreenLocator(s.page, 'article[id^="chapter-"]').count(), 6);
         await s.page.getByRole('button', { name: /Hiện sẵn nguồn cổ thư ở mọi chương/i }).click();
         await assertNoDefaultJargon(s.page, 'T1-R1-04:chuyen-gia');
         await assertStateLayoutAndAxe(s.page, 'T1-R1-04:chuyen-gia');
@@ -206,8 +207,10 @@ export const TIER1_TESTS = [
         await s.page.getByRole('button', { name: /Chép bản chữ/i }).click();
         await s.page.waitForFunction(
           () =>
-            Array.from(document.querySelectorAll('button')).some((b) =>
-              /Đã chép toàn bài/i.test(b.textContent ?? ''),
+            Array.from(document.querySelectorAll('button')).some(
+              (b) =>
+                !b.closest('[data-testid="print-full-dossier"], .vm-print-dossier') &&
+                /Đã chép toàn bài/i.test(b.textContent ?? ''),
             ),
           null,
           { timeout: 4_000 },
@@ -235,7 +238,7 @@ export const TIER1_TESTS = [
         );
         await fillInput(s.page, '#vm-expert-question-input', 'Năm 2028 có nên mua nhà không?');
         await s.page.getByRole('button', { name: /Xem Chuyên Gia Luận/i }).click();
-        const answerSheet = s.page.locator('article.vm-qa-answer-sheet');
+        const answerSheet = visibleScreenLocator(s.page, 'article.vm-qa-answer-sheet');
         await answerSheet.waitFor({ state: 'visible', timeout: 12_000 });
         const ansText = (await answerSheet.innerText()) ?? '';
         assert.match(ansText, /Mã bài\s+VM-[A-Z0-9]+/);
@@ -291,9 +294,9 @@ export const TIER1_TESTS = [
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
         await switchExtendedSubTab(s.page, 'bazi-liuyao');
-        await s.page.locator('#bazi-card-heading').waitFor({ state: 'visible' });
+        await visibleScreenLocator(s.page, '#bazi-card-heading').waitFor({ state: 'visible' });
         await s.page.getByRole('button', { name: 'Gieo 3 Đồng Xu (Lục Hào)' }).click();
-        const table = s.page.locator('[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]');
+        const table = visibleScreenLocator(s.page, '[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]');
         await table.waitFor({ state: 'visible' });
         assert.equal(await table.locator('tbody tr').count(), 6);
 
@@ -303,7 +306,7 @@ export const TIER1_TESTS = [
 
         await switchExtendedSubTab(s.page, 'tien-ich');
         await s.page.getByRole('button', { name: /Hợp Bàn Vợ Chồng/i }).waitFor({ state: 'visible' });
-        await assertDonateContent(s.page.locator('section.vm-donate-card'), 'T1-R1-06:inline-donate');
+        await assertDonateContent(visibleScreenLocator(s.page, 'section.vm-donate-card'), 'T1-R1-06:inline-donate');
         await assertNoDefaultJargon(s.page, 'T1-R1-06:tien-ich');
         s.assertClean('T1-R1-06');
       } finally {
@@ -341,7 +344,9 @@ export const TIER1_TESTS = [
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
         await switchExpertTab(s.page, 'la-so');
-        const menhCell = s.page.locator('.laso-sheet-wrap .laso-grid:visible .laso-palace.menh-palace, .laso-grid:visible .laso-palace.menh-palace').first();
+        const menhCell = visibleScreenLocator(s.page, '.laso-sheet-wrap .laso-grid, .laso-grid')
+          .first()
+          .locator('.laso-palace.menh-palace');
         const menhText = (await menhCell.innerText()) ?? '';
         assert.ok(
           menhText.includes(menhPalace.branchVi) && menhText.includes(`${menhPalace.stemVi[0]}.${menhPalace.branchVi}`),
@@ -475,8 +480,12 @@ export const TIER1_TESTS = [
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
         await switchExtendedSubTab(s.page, 'bazi-liuyao');
-        await s.page.locator('#bazi-card-heading').waitFor({ state: 'visible' });
-        const baziText = (await s.page.locator('[aria-labelledby="bazi-card-heading"]').innerText()) ?? '';
+        await visibleScreenLocator(s.page, '#bazi-card-heading').waitFor({ state: 'visible' });
+        const baziText =
+          (await visibleScreenLocator(
+            s.page,
+            'section[aria-labelledby="bazi-card-heading"], [aria-labelledby="bazi-card-heading"]',
+          ).innerText()) ?? '';
         assert.ok(baziText.includes(bundle.bazi.dayMasterStemVi), 'UI missing Nhật Chủ stem');
         assert.ok(baziText.includes('Điều Hậu Dụng Thần'), 'UI missing Điều Hậu Dụng Thần');
         assert.ok(baziText.includes('Dụng Thần'), 'UI missing Dụng Thần');
@@ -497,7 +506,7 @@ export const TIER1_TESTS = [
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
         await switchExpertTab(s.page, 'la-so');
-        const lasoGrid = s.page.locator('.laso-sheet-wrap .laso-grid:visible, .laso-grid:visible').first();
+        const lasoGrid = visibleScreenLocator(s.page, '.laso-sheet-wrap .laso-grid, .laso-grid').first();
         await lasoGrid.waitFor({ state: 'visible' });
         const namPhaiGridText = (await lasoGrid.innerText()) ?? '';
         assert.ok(namPhaiGridText.length > 50, 'Expected .laso-grid content in nam-phai');
@@ -507,11 +516,21 @@ export const TIER1_TESTS = [
         await s.page.waitForFunction(() => window.location.hash.includes('silo=toan-thu'));
         await s.page.waitForFunction(
           (prev) => {
-            const el =
-              document.querySelector('.laso-sheet-wrap .laso-grid') ??
-              Array.from(document.querySelectorAll('.laso-grid')).find(
-                (node) => window.getComputedStyle(node).display !== 'none',
-              );
+            const isVisible = (el) => {
+              if (!el || el.closest('[data-testid="print-full-dossier"], .vm-print-dossier')) {
+                return false;
+              }
+              const rect = el.getBoundingClientRect();
+              if (rect.height <= 0 || rect.width <= 0) return false;
+              for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
+                const cs = window.getComputedStyle(cur);
+                if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+              }
+              return true;
+            };
+            const el = Array.from(
+              document.querySelectorAll('.laso-sheet-wrap .laso-grid, .laso-grid'),
+            ).find(isVisible);
             return Boolean(el && el.innerText && el.innerText !== prev);
           },
           namPhaiGridText,
@@ -997,7 +1016,7 @@ export const TIER1_TESTS = [
         for (const theme of ['hoang-giay', 'son-mai']) {
           await setTheme(s.page, theme);
           await assertThemeApplied(s.page, theme);
-          const inlineDonate = s.page.locator('section.vm-donate-card');
+          const inlineDonate = visibleScreenLocator(s.page, 'section.vm-donate-card');
           await assertDonateContent(inlineDonate, `T1-R4-04:${theme}:inline`);
           await copyDonateAccountAndVerify(s.page, inlineDonate, `T1-R4-04:${theme}:inline-copy`);
 
@@ -1070,7 +1089,9 @@ export const TIER1_TESTS = [
         await openApp(s.page, `${ctxEnv.targetUrl}/${chosenHash}`);
         const posterDialog = await openPosterModal(s.page);
         await s.page.waitForFunction(() => {
-          const styleEl = document.querySelector('svg[viewBox="0 0 1600 1200"] defs style');
+          const styleEl = document.querySelector(
+            '[role="dialog"][aria-labelledby="poster-modal-title"] svg[viewBox="0 0 1600 1200"] defs style',
+          );
           return Boolean(styleEl?.textContent?.includes('data:font/woff2;base64,'));
         });
         await waitForLoadedFonts(s.page, { requireSacPhong: true });
@@ -1272,27 +1293,35 @@ export const TIER1_TESTS = [
         await goToStep2FromStep1(s.page);
         await answerStep2AndLock(s.page);
         await proceedStep2ToStep3(s.page);
-        await s.page.locator('#tam-diem-heading').waitFor({ state: 'visible' });
+        await visibleScreenLocator(s.page, '#tam-diem-heading').waitFor({ state: 'visible' });
 
         await switchExpertTab(s.page, 'la-so');
-        const screenGrid = s.page.locator('.laso-sheet-wrap .laso-grid:visible, .laso-grid:visible').first();
+        const screenGrid = visibleScreenLocator(s.page, '.laso-sheet-wrap .laso-grid, .laso-grid').first();
         await screenGrid.waitFor({ state: 'visible' });
         assert.equal(await screenGrid.locator('.laso-palace[role="button"]').count(), 12);
 
         await switchExpertTab(s.page, 'chuyen-gia');
-        await s.page.locator('article[id^="chapter-"]').first().waitFor({ state: 'visible' });
+        await visibleScreenLocator(s.page, 'article[id^="chapter-"]').first().waitFor({ state: 'visible' });
 
         await switchExpertTab(s.page, 'hoi-chuyen-gia');
         await fillInput(s.page, '#vm-expert-question-input', 'Công danh năm 2027 có thuận lợi không?');
         await s.page.getByRole('button', { name: /Xem Chuyên Gia Luận/i }).click();
-        await s.page.locator('article.vm-qa-answer-sheet').waitFor({ state: 'visible', timeout: 12_000 });
+        await visibleScreenLocator(s.page, 'article.vm-qa-answer-sheet').waitFor({
+          state: 'visible',
+          timeout: 12_000,
+        });
 
         await switchExtendedSubTab(s.page, 'bazi-liuyao');
         await s.page.getByRole('button', { name: 'Gieo 3 Đồng Xu (Lục Hào)' }).click();
-        await s.page.locator('[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]').waitFor({ state: 'visible' });
+        await visibleScreenLocator(s.page, '[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]').waitFor({
+          state: 'visible',
+        });
 
         await switchExtendedSubTab(s.page, 'tien-ich');
-        await assertDonateContent(s.page.locator('section.vm-donate-card'), 'T1-R5-05:tien-ich-vietqr');
+        await assertDonateContent(
+          visibleScreenLocator(s.page, 'section.vm-donate-card'),
+          'T1-R5-05:tien-ich-vietqr',
+        );
 
         await assertNoDefaultJargon(s.page, 'T1-R5-05');
         s.assertClean('T1-R5-05');

@@ -308,12 +308,23 @@ async function checkViewportSanctuary(page, label, outPngPath, failures, expecte
     const overflowPx = Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
     const webglCount = document.querySelectorAll('[data-testid="sacred-sanctuary-webgl"], [data-testid="sacred-sanctuary-fallback-2d"]').length;
     const headerRect = document.querySelector('header.vm-clean-header')?.getBoundingClientRect();
-    const prose = document.querySelector('.vm-reading-prose') ?? document.querySelector('.vm-hero-title');
+    const isVisibleNonPrint = (el) => {
+      if (!el || el.closest('[data-testid="print-full-dossier"], .vm-print-dossier')) return false;
+      const rect = el.getBoundingClientRect();
+      if (rect.height <= 0 || rect.width <= 0) return false;
+      for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
+        const cs = window.getComputedStyle(cur);
+        if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+      }
+      return true;
+    };
+    const findVisibleNonPrint = (sel) => Array.from(document.querySelectorAll(sel)).find(isVisibleNonPrint) ?? null;
+    const prose = findVisibleNonPrint('.vm-reading-prose') ?? findVisibleNonPrint('.vm-hero-title');
     const proseCs = prose ? window.getComputedStyle(prose) : null;
     const surface =
-      document.querySelector('.vm-expert-card') ??
-      document.querySelector('.vm-card') ??
-      document.querySelector('.vm-app-shell') ??
+      findVisibleNonPrint('.vm-expert-card') ??
+      findVisibleNonPrint('.vm-card') ??
+      findVisibleNonPrint('.vm-app-shell') ??
       document.body;
     const surfaceCs = surface ? window.getComputedStyle(surface) : null;
     return {
@@ -411,7 +422,12 @@ async function main() {
 
     await dPage.goto('about:blank');
     await dPage.goto(`${targetUrl}/${USER_REF_HASH}`, { waitUntil: 'networkidle', timeout: 30_000 });
-    await dPage.locator('#tam-diem-heading').waitFor({ state: 'visible' });
+    await dPage
+      .locator(
+        '#tam-diem-heading:not([data-testid="print-full-dossier"], [data-testid="print-full-dossier"] *, .vm-print-dossier, .vm-print-dossier *):visible',
+      )
+      .first()
+      .waitFor({ state: 'visible' });
     await settleUI(dPage);
     report.scenes.desktopBatMachLight = await checkViewportSanctuary(
       dPage,
@@ -431,7 +447,12 @@ async function main() {
     );
 
     await dPage.locator('nav.vm-expert-tabs [role="tab"]', { hasText: /Lá Số 12 Cung/i }).click();
-    await dPage.locator('.laso-sheet-wrap .laso-grid:visible, .laso-grid:visible').first().waitFor({ state: 'visible' });
+    await dPage
+      .locator(
+        '.laso-sheet-wrap .laso-grid:not([data-testid="print-full-dossier"], [data-testid="print-full-dossier"] *, .vm-print-dossier, .vm-print-dossier *):visible, .laso-grid:not([data-testid="print-full-dossier"], [data-testid="print-full-dossier"] *, .vm-print-dossier, .vm-print-dossier *):visible',
+      )
+      .first()
+      .waitFor({ state: 'visible' });
     await settleUI(dPage);
     report.scenes.desktopLaSoDark = await checkViewportSanctuary(
       dPage,

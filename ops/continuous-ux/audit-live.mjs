@@ -870,12 +870,20 @@ async function waitForSettledUI(page) {
 
   await page.waitForFunction(
     () => {
+      const isAncestorHidden = (el) => {
+        for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
+          const style = window.getComputedStyle(cur);
+          if (style.display === 'none' || style.visibility === 'hidden') return true;
+        }
+        return false;
+      };
       const nodes = document.querySelectorAll(
         'main#top > div, .vm-expert-card, .vm-parchment-sheet, .vm-seal-stamp, .vm-modal-sheet, [role="dialog"], [role="tabpanel"], .vm-palace-drawer, .vm-xray-drawer',
       );
       for (const el of nodes) {
-        const style = window.getComputedStyle(el);
-        if (style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) < 0.99) {
+        if (el.closest('[data-testid="print-full-dossier"], .vm-print-dossier')) continue;
+        if (isAncestorHidden(el)) continue;
+        if (Number(window.getComputedStyle(el).opacity) < 0.99) {
           return false;
         }
       }
@@ -915,13 +923,19 @@ async function inspectLayoutAndTargets(page) {
     const overflowPx = Math.max(0, scrollWidth - innerWidth);
 
     const undersizedControls = [];
+    const isAncestorHidden = (el) => {
+      for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
+        const style = window.getComputedStyle(cur);
+        if (style.display === 'none' || style.visibility === 'hidden') return true;
+      }
+      return false;
+    };
     const controls = document.querySelectorAll(
       'button, input, select, textarea, summary, [role="tab"], [role="button"], a[href], svg a, svg button, svg [role="button"]',
     );
 
     for (const el of controls) {
-      const style = window.getComputedStyle(el);
-      if (style.display === 'none' || style.visibility === 'hidden') continue;
+      if (isAncestorHidden(el)) continue;
 
       if (el.tagName === 'INPUT' && el.getAttribute('type') === 'checkbox') {
         const parentLabel = el.closest('label');
@@ -976,8 +990,25 @@ async function inspectDefaultCopy(page) {
       }
     }
 
+    const isHiddenPrintDossier = (el) => {
+      if (!el) return true;
+      for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
+        const cs = window.getComputedStyle(cur);
+        if (cs.display === 'none' || cs.visibility === 'hidden') return true;
+      }
+      return el.getBoundingClientRect().height <= 0;
+    };
+
     for (const root of roots) {
+      const hiddenPrintFlags = Array.from(
+        root.querySelectorAll('[data-testid="print-full-dossier"], .vm-print-dossier'),
+      ).map(isHiddenPrintDossier);
       const clone = root.cloneNode(true);
+      clone
+        .querySelectorAll('[data-testid="print-full-dossier"], .vm-print-dossier')
+        .forEach((node, idx) => {
+          if (hiddenPrintFlags[idx]) node.remove();
+        });
       clone
         .querySelectorAll(
           '.vm-xray-drawer, [aria-labelledby="xray-drawer-title"], [role="dialog"][aria-labelledby="xray-drawer-title"], [data-xray-drawer], script, style',
@@ -1046,9 +1077,20 @@ async function readThemeSnapshot(page, surfaceSelector = 'body') {
   return page.evaluate((sel) => {
     const html = document.documentElement;
     const body = document.body;
+    const isVisibleNonPrint = (el) => {
+      if (!el || el.closest('[data-testid="print-full-dossier"], .vm-print-dossier')) return false;
+      const rect = el.getBoundingClientRect();
+      if (rect.height <= 0 || rect.width <= 0) return false;
+      for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
+        const cs = window.getComputedStyle(cur);
+        if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+      }
+      return true;
+    };
     const headerEl = document.querySelector('header.vm-clean-header, header.vm-header');
     const shellEl = document.querySelector('.vm-app-shell');
-    const queriedSurface = sel === 'body' ? body : document.querySelector(sel);
+    const queriedSurface =
+      sel === 'body' ? body : Array.from(document.querySelectorAll(sel)).find(isVisibleNonPrint) ?? null;
     const surface = queriedSurface ?? shellEl ?? body;
     const htmlCs = window.getComputedStyle(html);
     const bodyCs = window.getComputedStyle(body);
@@ -1545,7 +1587,12 @@ async function auditViewport(browser, targetUrl, targetOrigin, viewportSpec, fai
       await clickExpertTab(page, /^Bắt Mạch$/i);
     }
 
-    await page.locator('#tam-diem-heading').first().waitFor({ state: 'visible', timeout: 10_000 });
+    await page
+      .locator(
+        '#tam-diem-heading:not([data-testid="print-full-dossier"], [data-testid="print-full-dossier"] *, .vm-print-dossier, .vm-print-dossier *):visible',
+      )
+      .first()
+      .waitFor({ state: 'visible', timeout: 10_000 });
     await waitForSettledUI(page);
 
     // 5-Tab Workspace Verification in BOTH themes
@@ -1617,7 +1664,12 @@ async function auditViewport(browser, targetUrl, targetOrigin, viewportSpec, fai
       await clickExpertTab(page, /^Mở Rộng$/i);
       await page.locator('[role="tablist"][aria-label="Công cụ mở rộng"] [role="tab"]').filter({ hasText: /Tứ Trụ Bát Tự & Lục Hào/i }).first().click();
       await page.getByRole('button', { name: 'Gieo 3 Đồng Xu (Lục Hào)' }).click();
-      await page.locator('[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]').waitFor({ state: 'visible', timeout: 5000 });
+      await page
+        .locator(
+          '[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]:not([data-testid="print-full-dossier"], [data-testid="print-full-dossier"] *, .vm-print-dossier, .vm-print-dossier *):visible',
+        )
+        .first()
+        .waitFor({ state: 'visible', timeout: 5000 });
       await waitForSettledUI(page);
       const layoutBazi = await inspectLayoutAndTargets(page);
       if (layoutBazi.overflowPx > 0) failures.push(`[${name}] Mở Rộng Bát Tự/Lục Hào (${themeId}) overflow: ${layoutBazi.overflowPx}px`);
@@ -1636,7 +1688,11 @@ async function auditViewport(browser, targetUrl, targetOrigin, viewportSpec, fai
       if (layoutTienIch.undersizedControls.length > 0) {
         failures.push(`[${name}] Mở Rộng Tiện ích (${themeId}) undersized: ${JSON.stringify(layoutTienIch.undersizedControls)}`);
       }
-      const inlineDonate = page.locator('section.vm-donate-card').first();
+      const inlineDonate = page
+        .locator(
+          'section.vm-donate-card:not([data-testid="print-full-dossier"], [data-testid="print-full-dossier"] *, .vm-print-dossier, .vm-print-dossier *):visible',
+        )
+        .first();
       const inlineVietQr = await checkVietQrContainer(inlineDonate, page);
       assertVietQrResult(inlineVietQr, `${name}/tien-ich-vietqr-${themeId}`, failures);
       const copyTienIch = await inspectDefaultCopy(page);
