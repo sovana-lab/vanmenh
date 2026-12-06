@@ -1309,22 +1309,44 @@ export async function copyDonateAccountAndVerify(page, container, label) {
     box && box.width >= 43.5 && box.height >= 43.5,
     `${label}: Copy button smaller than 44x44px (${JSON.stringify(box)})`,
   );
-  await copyBtn.click();
-  let clipboardText = null;
+  const btnHandle = await copyBtn.elementHandle();
+  assert.ok(btnHandle, `${label}: Copy account button handle missing`);
   try {
-    clipboardText = await page.evaluate(() => navigator.clipboard.readText());
-  } catch {
-    clipboardText = null;
-  }
-  if (clipboardText !== null) {
-    assert.ok(
-      clipboardText.includes('0834310806'),
-      `${label}: Clipboard expected 0834310806, got '${clipboardText}'`,
+    await copyBtn.click();
+    await page.waitForFunction(
+      (el) => /đã sao chép|đã chép|copied/i.test((el.innerText || el.textContent || '').trim()),
+      btnHandle,
+      { timeout: 4_000 },
     );
+
+    let clipboardText = null;
+    let clipboardPermitted = false;
+    const deadline = Date.now() + 4_000;
+    while (Date.now() < deadline) {
+      try {
+        clipboardText = await page.evaluate(() => navigator.clipboard.readText());
+        clipboardPermitted = true;
+        if (typeof clipboardText === 'string' && clipboardText.includes('0834310806')) break;
+      } catch {
+        clipboardPermitted = false;
+        clipboardText = null;
+        break;
+      }
+      await page.waitForTimeout(50);
+    }
+    if (clipboardPermitted) {
+      assert.ok(
+        typeof clipboardText === 'string' && clipboardText.includes('0834310806'),
+        `${label}: Clipboard expected 0834310806, got '${clipboardText}'`,
+      );
+    }
+
+    const btnText = (await btnHandle.innerText()) ?? '';
+    assert.match(btnText, /đã sao chép|đã chép|copied/i, `${label}: Copy feedback missing`);
+    return copyBtn;
+  } finally {
+    await btnHandle.dispose().catch(() => {});
   }
-  const btnText = (await copyBtn.innerText()) ?? '';
-  assert.match(btnText, /đã sao chép|đã chép|copied/i, `${label}: Copy feedback missing`);
-  return copyBtn;
 }
 
 export function assertBuiltBundleSecurity(distDir = DIST_DIR) {

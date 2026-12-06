@@ -237,11 +237,13 @@ async function runDesktopSuite(browser, target, tmpDir) {
 
     // Tab 2 Lá Số 12 Cung
     await switchExpertTab(page, 'la-so');
-    const palaceCells = page.locator('.laso-palace[role="button"]');
+    const screenGrid = page.locator('.laso-sheet-wrap .laso-grid:visible, .laso-grid:visible').first();
+    await screenGrid.waitFor({ state: 'visible' });
+    const palaceCells = screenGrid.locator('.laso-palace[role="button"]');
     await palaceCells.first().waitFor({ state: 'visible' });
     assert.equal(await palaceCells.count(), 12);
 
-    const menhCell = page.locator('.laso-palace.menh-palace');
+    const menhCell = screenGrid.locator('.laso-palace.menh-palace');
     const menhText = (await menhCell.textContent()) ?? '';
     assert.ok(menhText.includes('Vô Chính Diệu'));
     assert.ok(menhText.includes('Mượn:'));
@@ -252,7 +254,7 @@ async function runDesktopSuite(browser, target, tmpDir) {
       const cell = palaceCells.nth(idx);
       const isMenh = await cell.evaluate((el) => el.classList.contains('menh-palace'));
       await cell.click();
-      const sightlinePaths = page.locator('.laso-grid svg[viewBox="0 0 400 400"] path');
+      const sightlinePaths = screenGrid.locator('svg[viewBox="0 0 400 400"] path');
       assert.equal(await sightlinePaths.count(), 4);
       const branch = ORDERED_GRID_BRANCHES[idx];
       const [sx, sy] = branchCenterCoords(branch);
@@ -354,7 +356,9 @@ async function runDesktopSuite(browser, target, tmpDir) {
     const cleanedHash = await userRefPage.evaluate(() => window.location.hash);
     assert.equal(cleanedHash.includes('ly=1968'), false);
     await switchExpertTab(userRefPage, 'la-so');
-    const menhCellRef = (await userRefPage.locator('.laso-palace.menh-palace').textContent()) ?? '';
+    const userRefGrid = userRefPage.locator('.laso-sheet-wrap .laso-grid:visible, .laso-grid:visible').first();
+    await userRefGrid.waitFor({ state: 'visible' });
+    const menhCellRef = (await userRefGrid.locator('.laso-palace.menh-palace').textContent()) ?? '';
     assert.ok(menhCellRef.includes('Mùi'));
     await userRefPage.close();
 
@@ -511,7 +515,9 @@ async function runReducedMotionSuite(browser, target) {
     await assertStateLayoutAndAxe(page, 'reduced-motion:bat-mach');
 
     await switchExpertTab(page, 'la-so');
-    await page.locator('.laso-palace.menh-palace').click();
+    const reducedGrid = page.locator('.laso-sheet-wrap .laso-grid:visible, .laso-grid:visible').first();
+    await reducedGrid.waitFor({ state: 'visible' });
+    await reducedGrid.locator('.laso-palace.menh-palace').click();
     await page.locator('aside.vm-palace-drawer[role="dialog"]').waitFor({ state: 'visible' });
     await assertStateLayoutAndAxe(page, 'reduced-motion:drawer');
     await page.getByRole('button', { name: 'Đóng ngăn giải nghĩa cung' }).click();

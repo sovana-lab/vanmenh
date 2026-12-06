@@ -91,7 +91,7 @@ describe('Client Bundle Decoupling & Zero-Leak Security Verification', () => {
     expect(indexChunks.length).toBeGreaterThanOrEqual(1);
     for (const idxFile of indexChunks) {
       const size = fs.statSync(path.join(ASSETS_DIR, idxFile)).size;
-      expect(size).toBeLessThan(280 * 1024);
+      expect(size).toBeLessThan(280_000);
     }
 
     for (const file of distFiles) {

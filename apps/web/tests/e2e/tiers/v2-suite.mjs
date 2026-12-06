@@ -678,7 +678,17 @@ export const V2_TESTS = [
         }
         await s.page.waitForFunction(
           (prev) => {
-            const root = document.querySelector('.laso-sheet-wrap .laso-grid') ?? document;
+            const isVisible = (el) => {
+              if (!el || el.getBoundingClientRect().height <= 0) return false;
+              for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
+                const cs = window.getComputedStyle(cur);
+                if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+              }
+              return true;
+            };
+            const root =
+              Array.from(document.querySelectorAll('.laso-sheet-wrap .laso-grid, .laso-grid')).find(isVisible) ??
+              document;
             const cells = Array.from(root.querySelectorAll('.laso-palace'));
             const cur = cells.find((c) => (c.textContent ?? '').includes('ĐV.Mệnh'))?.textContent ?? '';
             return Boolean(cur && cur !== prev);

@@ -55,8 +55,10 @@ export const TIER4_TESTS = [
         await assertStateLayoutAndAxe(s.page, 'T4-01:son-mai-bat-mach');
 
         await switchExpertTab(s.page, 'la-so');
-        assert.equal(await s.page.locator('.laso-palace[role="button"]').count(), 12);
-        const menhText = (await s.page.locator('.laso-palace.menh-palace').innerText()) ?? '';
+        const screenGrid = s.page.locator('.laso-sheet-wrap .laso-grid:visible, .laso-grid:visible').first();
+        await screenGrid.waitFor({ state: 'visible' });
+        assert.equal(await screenGrid.locator('.laso-palace[role="button"]').count(), 12);
+        const menhText = (await screenGrid.locator('.laso-palace.menh-palace').innerText()) ?? '';
         assert.ok(menhText.includes('Mùi'), `Expected Mệnh at Mùi, got '${menhText}'`);
 
         await switchExpertTab(s.page, 'chuyen-gia');

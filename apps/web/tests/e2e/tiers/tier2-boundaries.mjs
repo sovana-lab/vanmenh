@@ -324,10 +324,31 @@ export const TIER2_TESTS = [
 
         // Tab 5 Bát Tự MUST display invariant guard and NOT render guessed Trụ Giờ Ngọ as confirmed
         await switchExtendedSubTab(s.page, 'bazi-liuyao');
-        const tab5Text = (await s.page.locator('main#top').innerText()) ?? '';
+        await s.page
+          .locator(
+            'section[aria-labelledby="bazi-card-heading"], main#top .vm-workspace-column section.vm-expert-card, main#top .vm-workspace-column',
+          )
+          .first()
+          .waitFor({ state: 'visible', timeout: 10_000 });
+        const tab5Text = await s.page.evaluate(() => {
+          const baziSection = document.querySelector('section[aria-labelledby="bazi-card-heading"]');
+          const container =
+            baziSection?.closest('section.vm-expert-card') ??
+            baziSection ??
+            document.querySelector('main#top .vm-workspace-column section.vm-expert-card') ??
+            document.querySelector('main#top .vm-workspace-column');
+          if (!container) return '';
+          const clone = container.cloneNode(true);
+          clone
+            .querySelectorAll(
+              '.vm-profile-bar, nav.vm-expert-tabs, .vm-expert-tabs-wrap, [role="tablist"], section[aria-labelledby="liuyao-drawer-heading"]',
+            )
+            .forEach((el) => el.remove());
+          return (clone.textContent ?? '').replace(/\s+/g, ' ').trim();
+        });
         assert.match(
           tab5Text,
-          /CHẾ ĐỘ BẢO TOÀN|CHƯA KHÓA GIỜ SINH|chưa chốt giờ sinh|chưa xác định giờ|chưa rõ giờ/i,
+          /CHẾ ĐỘ BẢO TOÀN|CHƯA KHÓA GIỜ SINH|chưa chốt giờ sinh|chưa xác định giờ|chỉ có 3 trụ|ẩn trụ giờ/i,
           'INVARIANT_INTERSECTION Tab 5 (Bát Tự) rendered guessed Giờ pillar with zero invariant guard',
         );
         const hourCardText =

@@ -395,7 +395,7 @@ async function main() {
       ...(executablePath ? { executablePath } : {}),
     });
 
-    // 1. Desktop 1440x900: Landing + 5 Tabs in Light & Dark
+    // 1. Desktop 1440x900: Landing, Bắt Mạch & Lá Số 12 Cung in Light & Dark
     const dCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const dPage = await dCtx.newPage();
     dPage.on('pageerror', (err) => failures.push(`[desktop1440/pageerror] ${err.message}`));
