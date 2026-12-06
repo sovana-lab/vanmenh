@@ -1,0 +1,81 @@
+# robots.txt for VẬN MỆNH (https://vanmenh-tuvi.vercel.app)
+# Open-source MIT Vietnamese Zi Wei Dou Shu, BaZi, I Ching & Synastry Oracle
+
+User-agent: *
+Allow: /
+Allow: /llms.txt
+Allow: /skill.md
+Allow: /sitemap.xml
+Disallow: /api/chart/
+Disallow: /api/expert/
+Disallow: /api/rectification/
+Disallow: /api/hop-ban
+Disallow: /api/calendar/
+
+User-agent: GPTBot
+Allow: /
+Allow: /llms.txt
+Allow: /skill.md
+Allow: /sitemap.xml
+Disallow: /api/chart/
+Disallow: /api/expert/
+Disallow: /api/rectification/
+Disallow: /api/hop-ban
+Disallow: /api/calendar/
+
+User-agent: OAI-SearchBot
+Allow: /
+Allow: /llms.txt
+Allow: /skill.md
+Allow: /sitemap.xml
+Disallow: /api/chart/
+Disallow: /api/expert/
+Disallow: /api/rectification/
+Disallow: /api/hop-ban
+Disallow: /api/calendar/
+
+User-agent: ChatGPT-User
+Allow: /
+Allow: /llms.txt
+Allow: /skill.md
+Allow: /sitemap.xml
+Disallow: /api/chart/
+Disallow: /api/expert/
+Disallow: /api/rectification/
+Disallow: /api/hop-ban
+Disallow: /api/calendar/
+
+User-agent: ClaudeBot
+Allow: /
+Allow: /llms.txt
+Allow: /skill.md
+Allow: /sitemap.xml
+Disallow: /api/chart/
+Disallow: /api/expert/
+Disallow: /api/rectification/
+Disallow: /api/hop-ban
+Disallow: /api/calendar/
+
+User-agent: PerplexityBot
+Allow: /
+Allow: /llms.txt
+Allow: /skill.md
+Allow: /sitemap.xml
+Disallow: /api/chart/
+Disallow: /api/expert/
+Disallow: /api/rectification/
+Disallow: /api/hop-ban
+Disallow: /api/calendar/
+
+User-agent: Google-Extended
+Allow: /
+Allow: /llms.txt
+Allow: /skill.md
+Allow: /sitemap.xml
+Disallow: /api/chart/
+Disallow: /api/expert/
+Disallow: /api/rectification/
+Disallow: /api/hop-ban
+Disallow: /api/calendar/
+
+Sitemap: https://vanmenh-tuvi.vercel.app/sitemap.xml

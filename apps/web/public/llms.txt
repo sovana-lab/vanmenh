@@ -1,13 +1,27 @@
-# Vận Mệnh — Deterministic Eastern Astrology Oracle
+# Vận Mệnh × SOVANA — Deterministic Eastern Astrology Oracle
 
-> Free, zero-hallucination Zi Wei Dou Shu (109 stars), BaZi Four Pillars, Synastry, and I Ching Liu Yao engine powered by JPL DE440s ephemeris and True Solar Time. Zero login, zero retention, SHA-256 verifiable.
+> Free, zero-hallucination, clean-room MIT Vietnamese Zi Wei Dou Shu (105 natal stars + 9 Lưu Niên stars across Nam Phái and Toàn Thư), BaZi Four Pillars (*Cùng Thông Bảo Giám* Điều Hậu), Synastry (*Hợp Bàn*), and 64-hexagram I Ching (*Chu Dịch* Mai Hoa & Lục Hào) engine powered by NASA JPL DE440s ephemeris, Meeus True Solar Time, pre-1975 Vietnam timezones, and bi-temporal Vietnam GIS. Zero login, zero data retention, SHA-256 verifiable.
 
-## For AI Agents (Moltbook / OpenClaw / MCP / CLI)
+VẬN MỆNH (`https://vanmenh-tuvi.vercel.app`) serves humans through a mobile-first 6-chapter paper UI (prior WebGL 3D mode removed in `b190441`) and serves AI agents through a stateless HTTP oracle (`/api/agent`) and a zero-dependency stdio MCP server (`npx -y sovana-mcp@0.2.0`).
 
-- [Agent Skill Blueprint (/skill.md)](https://vanmenh-tuvi.vercel.app/skill.md): Copy-paste instructions and curl schemas for casting agent charts, synastry, I Ching hexagrams, and 7-topic Q&A.
-- [Agent Oracle API (/api/agent)](https://vanmenh-tuvi.vercel.app/api/agent): GET for discovery manifest; POST with `action` in `["chart", "synastry", "iching", "ask"]` for compact JSON or Markdown (`format: "markdown"` or `Accept: text/markdown`).
+## AI Agent & MCP Discovery
 
-## For Humans
+- [Agent Skill Blueprint (/skill.md)](https://vanmenh-tuvi.vercel.app/skill.md): Complete schema parity with `/api/agent` (defaults, `birth` / `personA` / `personB` aliases, English + Vietnamese `topic` table, curl examples, Vietnamese prose caveat, HTTP `GET`/`POST`/`OPTIONS` vs `HEAD` `405` caveat) plus Local Stdio MCP configs for Claude Desktop, Claude Code, Cursor, Antigravity, Codex, and OpenCode.
+- [Agent Oracle HTTP API (/api/agent)](https://vanmenh-tuvi.vercel.app/api/agent): Stateless JSON/Markdown oracle (`GET` discovery manifest; `POST` with `action` in `["chart", "synastry", "iching", "ask"]`, returning compact JSON or `text/markdown`).
+- [Sitemap XML (/sitemap.xml)](https://vanmenh-tuvi.vercel.app/sitemap.xml): Search & AI-crawler index listing `/`, `/llms.txt`, and `/skill.md`.
+- [SOVANA Local Stdio MCP (`npx -y sovana-mcp@0.2.0`)](https://www.npmjs.com/package/sovana-mcp): Live on npm (`0.2.0`) with zero third-party runtime dependencies, exposing 6 deterministic MCP tools (`resolve_vietnam_location`, `convert_vietnam_calendar`, `compile_ziwei_chart`, `compile_bazi_chart`, `cast_iching_hexagram`, `compare_charts_hopban`) and 5 specialist workflows (`thay-tu-vi`, `thay-dinh-gio`, `thay-bat-tu`, `thay-gieo-que`, `thay-hop-ban`). Python `sovana` on PyPI is upcoming (not yet published on PyPI; install TypeScript/MCP via npm or build from source).
 
-- [Web Application](https://vanmenh-tuvi.vercel.app): Mobile-first Vietnamese Zi Wei Dou Shu, BaZi, I Ching, 6-chapter expert handbook, and interactive Q&A — 100% free.
-- [Support on Ko-fi](https://ko-fi.com/vanmenhtuvi): Optional international tip jar supporting hosting and classical corpus maintenance.
+## Technical Provenance & Verified Benchmarks
+
+- **NASA JPL DE440s Ephemeris:** `73,414` continuous days (`1900-01-01..2100-12-31`) packed in a `58,904 B` binary table (`ephemeris_1900_2100.bin`), tracking Vietnam `UTC+7` (`Quyết định 121-CP`) vs China `UTC+8` lunisolar divergences (`isLunarDivergentVnCn`) and exact 24 Solar Terms (*Tiết Khí*).
+- **Bi-Temporal Vietnam GIS & Historical Timezones:** Maps `696` legacy districts across `63 ↔ 34` provinces under `Nghị quyết 202/2025/QH15` (`resolve_vietnam_location`) plus pre-1975 South Vietnam (`UTC+8`) vs North Vietnam (`UTC+7`) statutory timezone regimes (`isContestedTimezone`).
+- **Cross-School & Polyglot Verification:** Isolates Vietnamese *Nam Phái* (`nam-phai`) and *Toàn Thư* (`toan-thu`) with `105` natal stars + `9` Lưu Niên stars, verified across a `100,000`-chart empirical classical-pattern audit and `0` TypeScript ↔ Python RFC 8785 SHA-256 drift.
+- **Clean-Room MIT License:** Authored cleanly under MIT with explicit classical provenance; excludes non-commercial share-alike (NC-SA) corpora.
+
+## Web App & Open-Source Repositories
+
+- [VẬN MỆNH Web Application](https://vanmenh-tuvi.vercel.app): Free mobile-first 6-chapter paper UI for Zi Wei Dou Shu, BaZi, I Ching, blind birth-hour rectification, and 2-chart *Hợp Bàn* synastry.
+- [tuvi-master (Umbrella Monorepo)](https://github.com/sovana-lab/tuvi-master): Community monorepo uniting `sovana`, `vanmenh`, engineering changelogs, V2 roadmap, and growth/DevRel hubs.
+- [sovana (Core Polyglot Engine & MCP)](https://github.com/sovana-lab/sovana): Zero-dependency TypeScript (`sovana-geo-time`, `sovana-kernel`, `sovana-solver`, `sovana-mcp`) and lockstep Python `sovana` packages plus cross-harness agent plugins.
+- [vanmenh (Web App & Serverless Oracle)](https://github.com/sovana-lab/vanmenh): React + Vite paper UI, Vercel serverless `/api/*` handlers, classical knowledge base (`579` rules), and rectification question bank (`48` questions).
+- [Support on Ko-fi](https://ko-fi.com/vanmenhtuvi): Optional voluntary international sponsorship supporting server hosting, open datasets, and classical research.
