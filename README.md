@@ -1,5 +1,14 @@
 # VẬN MỆNH — Đường vân của Thời gian & Tọa độ
 
+<p>
+  <a href="https://vanmenh-tuvi.vercel.app"><img src="https://img.shields.io/badge/Live%20App-vanmenh--tuvi.vercel.app-D9381E.svg" alt="Live App" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
+  <a href="https://www.npmjs.com/package/sovana-mcp"><img src="https://img.shields.io/badge/Powered%20by-SOVANA%20Engine-10B981.svg" alt="Powered by SOVANA Engine" /></a>
+  <a href="https://ko-fi.com/vanmenhtuvi"><img src="https://img.shields.io/badge/Support%20on-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white" alt="Support on Ko-fi" /></a>
+</p>
+
+> **Dự án Mã nguồn mở Cộng đồng 100% Miễn phí (MIT License).** Nếu Vận Mệnh giúp ích cho bạn hoặc cộng đồng nghiên cứu Huyền học / Kỹ thuật phần mềm, bạn có thể ủng hộ duy trì hạ tầng qua [Ko-fi (`ko-fi.com/vanmenhtuvi`)](https://ko-fi.com/vanmenhtuvi) hoặc VietQR tích hợp trong ứng dụng.
+
 Ứng dụng web tính toán và luận giải đa hệ (**Tử Vi Nam Phái · Tử Vi Đẩu Số Toàn Thư · Tứ Trụ Bát Tự Định Lượng · Chu Dịch Lục Hào**) chạy **100% trực tiếp trên trình duyệt (stateless client-side)**, không sử dụng máy chủ lưu trữ hay thu thập dữ liệu sinh thần cá nhân.
 
 ## Điểm nhấn Kỹ thuật
