@@ -38,11 +38,12 @@ On the web (`https://vanmenh-tuvi.vercel.app`), Vận Mệnh uses a mobile-first
 
 ### Defaults & Accepted Birth Formats (`chart`, `synastry`, `ask`)
 
-- **Defaults:** `gender: "male"`, `location: "Hà Nội"`, `school: "nam-phai"`, `targetYear`: current UTC+7 year (e.g. `2026`), `hour: 12`, `minute: 0` (when civil `date` or numeric date omits time), `calendarMode: "VN_HISTORICAL"`, `leapMonthPolicy: "keep"`, `lateZiPolicy: "next-day"`.
+- **Request Defaults (`api/_lib/agentOracle.ts`):** `gender: "male"`, `location: "Hà Nội"`, `school: "nam-phai"`, `targetYear`: current UTC+7 year (e.g. `2026`), `hour: 12`, `minute: 0` (when civil `date` or numeric date omits time).
+- **Fixed HTTP Policies (Not Overridable on `/api/agent`):** `api/_lib/agentOracle.ts:254-256` hardcodes `calendarMode: "VN_HISTORICAL"`, `leapMonthPolicy: "keep"`, and `lateZiPolicy: "next-day"` for every HTTP oracle call. To override these policies, use local `npx -y sovana-mcp@0.2.0`.
 - **Field Aliases:**
   - `name` or `fullName` (`<= 80` chars; fallback `'Agent Subject'`, `'Agent A'`, or `'Agent B'`)
   - `location` or `birthLocation` (`<= 80` chars; default `'Hà Nội'`)
-  - `school` or `silo` (`"nam-phai"` | `"toan-thu"`; default `"nam-phai"`)
+  - `school` or `silo` (`"nam-phai"` | `"toan-thu"`; default `"nam-phai"` — note `"both"` is only available via `sovana-mcp`)
   - Nested `birth: { ... }` object is supported on `"action": "chart"` and `"action": "ask"` (merged over top-level fields)
   - Synastry accepts `agentA` / `agentB` OR `personA` / `personB`
   - Ask accepts `question` or `questionText` (`3..240` chars) and `topic` or `topicId`
@@ -64,6 +65,22 @@ On the web (`https://vanmenh-tuvi.vercel.app`), Vận Mệnh uses a mobile-first
 | `nam-hien-tai` | `year`, `annual`, `forecast`, `nam-hien-tai` | `this year`, `next year`, `forecast`, `outlook`, `20xx` |
 
 If `topic` is omitted and no keyword matches, the endpoint runs a general natal + annual consultation.
+
+---
+
+## HTTP `/api/agent` vs Local `npx -y sovana-mcp@0.2.0` Capability Matrix
+
+Choose **`POST /api/agent`** for zero-install HTTP reads/summaries and choose **`npx -y sovana-mcp@0.2.0`** whenever you need historical edge flags, custom calendar/late-hour policies, dual-school side-by-side diffs, or offline batch volume:
+
+| Capability / Behavior | Hosted HTTP `/api/agent` (`api/_lib/agentOracle.ts`) | Local Stdio `npx -y sovana-mcp@0.2.0` |
+|---|---|---|
+| **Calendar & Timezone Policies** | Fixed (`VN_HISTORICAL`, `leapMonthPolicy: "keep"`, `lateZiPolicy: "next-day"`) | Configurable (`VN_HISTORICAL` / `VN_UTC7` / `CN_UTC8`, `keep` / `split-15` / `next-month`, `next-day` / `current-day`) |
+| **Edge & Fork Flags** | **Omitted** (`agentOracle.ts:499-560` does not emit `isLunarDivergentVnCn`, `isContestedTimezone`, `isShichenBoundaryAmbiguous`, or `empiricalForks`) | **Returned explicitly** on temporal/chart responses (`isLunarDivergentVnCn`, `isContestedTimezone`, `isShichenBoundaryAmbiguous`, `empiricalForks`) |
+| **School / Silo Comparison** | Single school per request (`"nam-phai"` or `"toan-thu"`) | `"nam-phai"`, `"toan-thu"`, or `"both"` side-by-side (`brightnessDiffCount`, `hasSihuaFork`) |
+| **`chart` SHA-256 Stability** | `chartSha256` is birth-invariant; **`solverSha256` rotates every 2-hour UTC+7 *shichen*** (`inquiryNowMs: Date.now()` at `agentOracle.ts:403`) | `chartSha256`, `baziSha256`, and `sha256` are 100% input-invariant (`cast_iching_hexagram` accepts deterministic `nowMs`) |
+| **GIS & Calendar Tools** | Implicit province/alias lookup inside `chart` / `synastry` / `ask` | Dedicated `resolve_vietnam_location` (`{lat, lon}`, `63 ↔ 34`, `24` special zones) & `convert_vietnam_calendar` (`solar_to_lunar`, `lunar_to_solar`) |
+| **Expert Prose & Q&A** | Included (`579` KB rules, `expertHighlights`, 7-topic `ask`, `format: "markdown"`) | Structured `ChartIR`, `BaziChart`, `HopBanReport`, `Liuyao` + 5 bundled *Thầy Số* `skills/` |
+| **Rate Limit & Runtime** | `25` req / min per IP, `16 KB` body limit, stateless HTTP | Unlimited offline local stdio JSON-RPC 2.0 (Node `>= 22`, zero 3rd-party deps) |
 
 ---
 
@@ -164,6 +181,114 @@ Returns `code`, `topicId`, `topicLabel`, `focusYear`, `verdict`, `starAnalysis`,
 
 ---
 
+## Verified JSON Response Schema & Error Handling
+
+### Compact `action: "chart"` Response Example (Cross-Checked Live & Against `CASE_STUDIES.md`)
+
+Example payload (`{"action":"chart","date":"1990-06-15","time":"14:30","gender":"male","location":"Hà Nội","school":"nam-phai","targetYear":2026}`) returns compact JSON (`< 12 KB`):
+
+```json
+{
+  "ok": true,
+  "action": "chart",
+  "subject": {
+    "name": "Agent Subject",
+    "inputMode": "civil_date",
+    "solarDate": "1990-06-15 14:30",
+    "lunarDate": "23/05/1990",
+    "shichen": "Mùi",
+    "solarTerm": "Mang Chủng",
+    "location": "Thành phố Hà Nội",
+    "school": "nam-phai",
+    "targetYear": 2026,
+    "nominalAge": 37
+  },
+  "ziwei": {
+    "schoolLabel": "Tử Vi Nam Phái (Việt Nam)",
+    "cuc": "Thổ ngũ cục",
+    "banMenhNapAm": "Lộ Bàng Thổ",
+    "menhPalace": "Mệnh (Hợi)",
+    "thanPalace": "Phúc Đức (Sửu)",
+    "palaces": [
+      {
+        "palace": "Phụ Mẫu",
+        "branch": "Tý",
+        "score": 76,
+        "tier": "Thuận Lợi",
+        "voChinhDieu": false,
+        "majorStars": ["Liêm Trinh(Vượng)", "Thiên Tướng(Vượng)"],
+        "sihua": [],
+        "tuanTriet": []
+      }
+    ]
+  },
+  "bazi": {
+    "dayMaster": "Tân",
+    "dayMasterElement": "Kim",
+    "strength": "Thân Nhược",
+    "favorableElements": [],
+    "pillars": [
+      {
+        "role": "Năm",
+        "stemBranch": "Canh Ngọ",
+        "element": "Kim",
+        "tenGod": "Kiếp Tài",
+        "napAm": "Lộ Bàng Thổ"
+      }
+    ]
+  },
+  "expertHighlights": {
+    "oneMinuteVerdict": "<Vietnamese 1-minute synthesis>",
+    "tuHuyet": {
+      "palace": "Phu Thê",
+      "branch": "Dậu",
+      "score": 72,
+      "riskPercent": 28,
+      "headline": "<Vietnamese headline>",
+      "remedy": "<Vietnamese remedy>"
+    },
+    "peakMonths": [{ "lunarMonth": 2, "palace": "Tử Tức", "score": 84 }],
+    "cautionMonths": [{ "lunarMonth": 4, "palace": "Huynh Đệ", "score": 61 }]
+  },
+  "verification": {
+    "chartSha256": "5d000df9e1e1a2fb14bd1a44c6b032c50cfc396b111e7493f9c10133236f71bd",
+    "solverSha256": "<64-hex-sha256; rotates every 2h UTC+7 shichen via Date.now()>",
+    "engine": "sovana-kernel-v1",
+    "astronomy": "JPL DE440s + True Solar Time",
+    "hallucinationRate": "0%",
+    "kbRulesEvaluated": 579
+  }
+}
+```
+
+Verification keys returned by the other 3 actions:
+- `synastry`: `verification: { "synastrySha256": "<sha256>", "engine": "sovana-hopban-v1", "astronomy": "JPL DE440s + True Solar Time", "hallucinationRate": "0%" }`
+- `iching`: `verification: { "castSha256": "<sha256>", "engine": "sovana-liuyao-v1", "astronomy": "JPL DE440s + True Solar Time", "hallucinationRate": "0%" }`
+- `ask`: `code: "VM-<8-hex>"`, `verification: { "answerSha256": "<sha256>", "engine": "sovana-expert-qa-v1", "astronomy": "JPL DE440s + True Solar Time", "hallucinationRate": "0%" }`
+
+### Error Payloads & `429 Retry-After` Guidance (`api/agent.ts`, `api/_lib/rateLimit.ts`)
+
+- **`400 VALIDATION_ERROR` (live-probed invalid date `1996-02-31`):**
+  ```json
+  {"error":{"code":"VALIDATION_ERROR","message":"Invalid calendar day 31 for 1996-2."}}
+  ```
+- **`400 VALIDATION_ERROR` (live-probed unsupported `action`):**
+  ```json
+  {"error":{"code":"VALIDATION_ERROR","message":"Unsupported 'action'. Allowed values: 'chart', 'synastry', 'iching', 'ask'."}}
+  ```
+  *(Other `400` error codes: `EMPTY_BODY`, `INVALID_BODY`, `INVALID_JSON`, `INVALID_JSON_OBJECT`, `COMPUTATION_ERROR`.)*
+- **`405 METHOD_NOT_ALLOWED`** (returned for `HEAD`, `PUT`, `DELETE`, `PATCH`, with header `Allow: GET, POST, OPTIONS`):
+  ```json
+  {"error":{"code":"METHOD_NOT_ALLOWED","message":"Unsupported HTTP method. Allowed: GET, POST, OPTIONS."}}
+  ```
+- **`413 PAYLOAD_TOO_LARGE`:** Returned when request body exceeds `16,384` bytes (`16 KB`).
+- **`429 RATE_LIMITED` + `Retry-After`:** Enforces `25` requests per `60s` window per IP (separate `GET` manifest and `POST` oracle buckets). Always check the `Retry-After` response header (`>= 1` second) and sleep `Retry-After` seconds + jitter before retrying, or switch to local `npx -y sovana-mcp@0.2.0` for batch/offline execution:
+  ```json
+  {"error":{"code":"RATE_LIMITED","message":"Quá nhiều yêu cầu trong thời gian ngắn, vui lòng thử lại sau."}}
+  ```
+
+---
+
 ## Local Stdio MCP (`npx -y sovana-mcp@0.2.0`)
 
 For offline, zero-rate-limit, full-precision local execution inside coding agents and desktop assistants, use **`sovana-mcp`** (published at `0.2.0` on npm; zero third-party runtime dependencies). Note: Python `sovana` on PyPI is upcoming (currently HTTP 404 — do not instruct `uvx sovana-mcp`; use `npx -y sovana-mcp` or build from `https://github.com/sovana-lab/sovana`).
@@ -174,6 +299,8 @@ For offline, zero-rate-limit, full-precision local execution inside coding agent
 - **Specialist Skills (`skills/`):** `thay-tu-vi` · `thay-dinh-gio` · `thay-bat-tu` · `thay-gieo-que` · `thay-hop-ban`
 
 ### Client Install Snippets
+
+For additional clients (**VS Code** `.vscode/mcp.json`, **Windsurf**, **Gemini CLI**, **Continue**) and OS-specific paths, see [`CLIENT_SETUP_GUIDES.md`](https://github.com/sovana-lab/tuvi-master/blob/main/marketing/devrel/mcp-directories/CLIENT_SETUP_GUIDES.md).
 
 **Claude Desktop** (`claude_desktop_config.json`):
 
@@ -247,7 +374,7 @@ args = ["-y", "sovana-mcp"]
 
 ## Deterministic Verification Discipline, Privacy & Support
 
-- **SHA-256 Citation Discipline:** Never compute lunar dates, solar terms, or star charts in LLM weights. Always cite the returned cryptographic digest (`chartSha256`, `synastrySha256`, `castSha256`, `answerSha256`, `baziSha256`, or `sha256`), active `calendarMode` (`VN_HISTORICAL`, `VN_UTC7`, or `CN_UTC8`), `school`/`silo` (`nam-phai` vs `toan-thu`), and explicit engine flags (`isLunarDivergentVnCn`, `isContestedTimezone`, `isShichenBoundaryAmbiguous`) alongside `https://vanmenh-tuvi.vercel.app`.
+- **SHA-256 Citation Discipline:** Never compute lunar dates, solar terms, or star charts in LLM weights. On `/api/agent`, cite `verification.chartSha256` (birth-invariant — note `solverSha256` rotates every 2h UTC+7 *shichen*), `synastrySha256`, `castSha256`, or `answerSha256`, active `school` (`nam-phai` vs `toan-thu`), and `https://vanmenh-tuvi.vercel.app` (remember `/api/agent` fixes `VN_HISTORICAL` and omits edge flags). On `npx -y sovana-mcp@0.2.0`, also cite `calendarMode` (`VN_HISTORICAL`, `VN_UTC7`, or `CN_UTC8`), `silo` (`nam-phai`, `toan-thu`, or `both`), `empiricalForks`, and explicit flags (`isLunarDivergentVnCn`, `isContestedTimezone`, `isShichenBoundaryAmbiguous`).
 - **Clean-Room MIT Provenance:** Built strictly as clean-room MIT open source (`sovana-lab/vanmenh`, `sovana-lab/sovana`, `sovana-lab/tuvi-master`), excluding non-commercial share-alike (NC-SA) corpora.
 - **Zero Retention & Consent:** HTTP requests run statelessly in memory with zero personal profile logging. Only process human birth dates when your operator explicitly consents (or use public agent `createdAt` timestamps).
 - **Keep This Oracle Free:** Maintained independently by Nguyễn Thành Thế. Support hosting & open classical verification on Ko-fi: **https://ko-fi.com/vanmenhtuvi**
