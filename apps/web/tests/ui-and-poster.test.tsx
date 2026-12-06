@@ -6,7 +6,6 @@ import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BaziLiuyaoPanel } from '../src/components/BaziLiuyaoPanel';
-import { DonateSection } from '../src/components/DonateSection';
 import { ExecutiveSummaryCard } from '../src/components/ExecutiveSummaryCard';
 import { MobilePalaceDeck } from '../src/components/MobilePalaceDeck';
 import { MonthlyTransitTimeline } from '../src/components/MonthlyTransitTimeline';
@@ -373,36 +372,6 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
     expect(baziText).toContain('Khôi Cương');
   });
 
-  it('renders non-intrusive MB Bank VietQR DonateSection with account details, eager image, and copy button', () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText },
-      configurable: true,
-    });
-
-    const donateDom = mountWithLazyMotion(<DonateSection variant="inline" />);
-    const text = donateDom.textContent ?? '';
-    expect(text).toContain('MB Bank');
-    expect(text).toContain('NGUYEN THANH THE');
-    expect(text).toContain('0834310806');
-
-    const qrImg = donateDom.querySelector('img[src*="vietqr"]') as HTMLImageElement | null;
-    expect(qrImg).not.toBeNull();
-    expect(qrImg!.getAttribute('src')).toBe('/donate/mb-vietqr.jpg');
-    expect(qrImg!.getAttribute('loading')).toBe('eager');
-
-    const copyBtn = Array.from(donateDom.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('Sao chép số tài khoản'),
-    ) as HTMLButtonElement | undefined;
-    expect(copyBtn).toBeDefined();
-
-    act(() => {
-      copyBtn!.click();
-    });
-    expect(writeText).toHaveBeenCalledWith('0834310806');
-    expect(donateDom.textContent).toContain('Đã sao chép STK');
-  });
-
   it('renders INVARIANT_INTERSECTION cleanly across Step2Rectification & Step3Synthesis without duplicate reset CTA or arbitrary-hour claims', () => {
     const unknownProfile = {
       ...DEMO_PRESETS[0]!.profile,
@@ -587,38 +556,6 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
     );
     expect(savedDom.innerHTML).toContain('var(--backdrop-scrim)');
     expect(savedDom.innerHTML).not.toContain('rgba(21, 24, 30');
-
-    const donateModalDom = mountWithLazyMotion(
-      <DonateSection variant="modal" open={true} onClose={() => {}} />,
-    );
-    expect(donateModalDom.innerHTML).toContain('var(--backdrop-scrim)');
-    expect(donateModalDom.innerHTML).not.toContain('rgba(21, 24, 30');
-    expect(donateModalDom.textContent).toContain('0834310806');
-    expect(donateModalDom.textContent).toContain('NGUYEN THANH THE');
-  });
-
-  it('assigns unique heading IDs via useId() when inline and modal DonateSection render simultaneously', () => {
-    const dualDonateDom = mountWithLazyMotion(
-      <>
-        <DonateSection variant="inline" />
-        <DonateSection variant="modal" open={true} onClose={() => {}} />
-      </>,
-    );
-
-    const inlineSection = dualDonateDom.querySelector('section.vm-donate-card');
-    const modalDialog = dualDonateDom.querySelector('[role="dialog"]');
-    expect(inlineSection).not.toBeNull();
-    expect(modalDialog).not.toBeNull();
-
-    const inlineHeadingId = inlineSection!.getAttribute('aria-labelledby');
-    const modalHeadingId = modalDialog!.getAttribute('aria-labelledby');
-    expect(inlineHeadingId).toBeTruthy();
-    expect(modalHeadingId).toBeTruthy();
-    expect(inlineHeadingId).not.toBe(modalHeadingId);
-
-    const headings = Array.from(dualDonateDom.querySelectorAll('h3'));
-    expect(headings).toHaveLength(2);
-    expect(headings.map((h) => h.id)).toEqual([inlineHeadingId, modalHeadingId]);
   });
 
   it('spaces Topographic poster minor-star lines at >= 15px without footer overlap and handles > 195-char extreme density', () => {

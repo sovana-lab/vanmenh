@@ -5,10 +5,9 @@
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
   <a href="https://www.npmjs.com/package/sovana-mcp"><img src="https://img.shields.io/npm/v/sovana-mcp?color=10B981&label=npm%20sovana-mcp" alt="npm sovana-mcp" /></a>
   <a href="https://github.com/sovana-lab/vanmenh/actions/workflows/ci.yml"><img src="https://github.com/sovana-lab/vanmenh/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://ko-fi.com/vanmenhtuvi"><img src="https://img.shields.io/badge/Support%20on-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white" alt="Support on Ko-fi" /></a>
 </p>
 
-> **Dự án Mã nguồn mở Cộng đồng 100% Miễn phí (MIT License).** Nếu Vận Mệnh giúp ích cho bạn hoặc cộng đồng nghiên cứu Huyền học / Kỹ thuật phần mềm, bạn có thể ủng hộ duy trì hạ tầng qua [Ko-fi (`ko-fi.com/vanmenhtuvi`)](https://ko-fi.com/vanmenhtuvi) hoặc VietQR tích hợp trong ứng dụng.
+> **Dự án Mã nguồn mở Cộng đồng 100% Miễn phí (MIT License)** — tác giả **Nguyễn Thanh Thế ([Sovana Lab](https://github.com/sovana-lab))**. Không quảng cáo, không paywall, không thu phí.
 
 **VẬN MỆNH** là ứng dụng web tính toán và luận giải đa hệ (**Tử Vi Nam Phái · Tử Vi Đẩu Số Toàn Thư · Tứ Trụ Bát Tự Định Lượng · Chu Dịch Lục Hào**) xây dựng trên **kiến trúc React + TypeScript + Vite SPA kết hợp Vercel Serverless Functions phi trạng thái (`/api/*`), không cơ sở dữ liệu và không lưu trữ dữ liệu cá nhân (stateless, zero-database, zero-retention)**. Giao diện frontend (`apps/web/src/lib/apiClient.ts`) gọi các endpoint phi trạng thái `/api/chart/bundle`, `/api/expert/ask`, `/api/hop-ban`, `/api/rectification/{init,step}`, `/api/calendar/convert`, `/api/locations`, `/api/thien-thoi` và `/api/agent` — mọi phép tính chạy tức thời trong bộ nhớ, không cần đăng nhập và không ghi nhật ký hồ sơ sinh thần.
 
@@ -111,7 +110,7 @@ pnpm run test:e2e         # Chạy kiểm thử trình duyệt thật Playwright
 - **Contributing Guide:** [CONTRIBUTING.md](./CONTRIBUTING.md)
 - **Code of Conduct:** [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)
 - **Community Discussions:** [`sovana-lab/tuvi-master` Discussions](https://github.com/sovana-lab/tuvi-master/discussions)
-- **Voluntary Sponsorship:** [Ko-fi (`ko-fi.com/vanmenhtuvi`)](https://ko-fi.com/vanmenhtuvi) or in-app VietQR
+- **Author:** Nguyễn Thanh Thế ([Sovana Lab](https://github.com/sovana-lab))
 
 ---
 

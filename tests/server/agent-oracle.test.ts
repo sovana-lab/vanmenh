@@ -54,14 +54,14 @@ describe('Agent-Native Oracle API (/api/agent), Discovery Files (/skill.md, /llm
       endpoint: string;
       skillUrl: string;
       llmsUrl: string;
-      supportKoFi: string;
+      author: string;
       pricing: string;
       actions: Record<string, unknown>;
     };
     expect(data.endpoint).toBe('https://vanmenh-tuvi.vercel.app/api/agent');
     expect(data.skillUrl).toBe('https://vanmenh-tuvi.vercel.app/skill.md');
     expect(data.llmsUrl).toBe('https://vanmenh-tuvi.vercel.app/llms.txt');
-    expect(data.supportKoFi).toBe('https://ko-fi.com/vanmenhtuvi');
+    expect(data.author).toContain('Nguyễn Thanh Thế');
     expect(data.pricing).toBe('free');
     expect(Object.keys(data.actions)).toEqual(expect.arrayContaining(['chart', 'synastry', 'iching', 'ask']));
   });
@@ -90,7 +90,7 @@ describe('Agent-Native Oracle API (/api/agent), Discovery Files (/skill.md, /llm
       bazi: { dayMaster: string; pillars: Array<{ role: string; stemBranch: string }> };
       expertHighlights: { oneMinuteVerdict: string; tuHuyet: { palace: string; riskPercent: number } };
       verification: { chartSha256: string; hallucinationRate: string };
-      attribution: { supportKoFi: string; skillUrl: string };
+      attribution: { author: string; skillUrl: string };
     };
 
     expect(data1.ok).toBe(true);
@@ -103,7 +103,7 @@ describe('Agent-Native Oracle API (/api/agent), Discovery Files (/skill.md, /llm
     expect(data1.expertHighlights.tuHuyet.riskPercent).toBeGreaterThan(0);
     expect(data1.verification.chartSha256).toMatch(/^[a-f0-9]{64}$/);
     expect(data1.verification.hallucinationRate).toBe('0%');
-    expect(data1.attribution.supportKoFi).toBe('https://ko-fi.com/vanmenhtuvi');
+    expect(data1.attribution.author).toContain('Nguyễn Thanh Thế');
     expect(data1.attribution.skillUrl).toBe('https://vanmenh-tuvi.vercel.app/skill.md');
 
     const res2 = await agentRoute.fetch(makeAgentReq(payload));
@@ -126,7 +126,7 @@ describe('Agent-Native Oracle API (/api/agent), Discovery Files (/skill.md, /llm
     const md = await res.text();
     expect(md).toContain('MoltBot-Zero');
     expect(md).toContain('SHA-256');
-    expect(md).toContain('https://ko-fi.com/vanmenhtuvi');
+    expect(md).toContain('Nguyễn Thanh Thế');
 
     const resAccept = await agentRoute.fetch(
       makeAgentReq(
@@ -157,7 +157,7 @@ describe('Agent-Native Oracle API (/api/agent), Discovery Files (/skill.md, /llm
       partnership: { totalScore: number; starRating: number; headline: string };
       romance: { totalScore: number; starRating: number };
       verification: { synastrySha256: string };
-      attribution: { supportKoFi: string };
+      attribution: { author: string };
     };
     expect(data.ok).toBe(true);
     expect(data.action).toBe('synastry');
@@ -165,7 +165,7 @@ describe('Agent-Native Oracle API (/api/agent), Discovery Files (/skill.md, /llm
     expect(data.partnership.totalScore).toBeLessThanOrEqual(100);
     expect(data.romance.totalScore).toBeGreaterThanOrEqual(0);
     expect(data.verification.synastrySha256).toMatch(/^[a-f0-9]{64}$/);
-    expect(data.attribution.supportKoFi).toBe('https://ko-fi.com/vanmenhtuvi');
+    expect(data.attribution.author).toContain('Nguyễn Thanh Thế');
   });
 
   it('casts a deterministic I Ching / Liu Yao hexagram oracle (action="iching")', async () => {
@@ -257,7 +257,8 @@ describe('Agent-Native Oracle API (/api/agent), Discovery Files (/skill.md, /llm
     const skillMd = readFileSync(resolve(REPO_ROOT, 'apps/web/public/skill.md'), 'utf8');
     expect(skillMd.startsWith('---')).toBe(true);
     expect(skillMd).toContain('https://vanmenh-tuvi.vercel.app/api/agent');
-    expect(skillMd).toContain('https://ko-fi.com/vanmenhtuvi');
+    expect(skillMd).toContain('Nguyễn Thanh Thế');
+    expect(skillMd).not.toContain('ko-fi.com');
     expect(skillMd).toContain('"action": "chart"');
     expect(skillMd).toContain('"action": "synastry"');
     expect(skillMd).toContain('"action": "iching"');
@@ -266,7 +267,8 @@ describe('Agent-Native Oracle API (/api/agent), Discovery Files (/skill.md, /llm
     const llmsTxt = readFileSync(resolve(REPO_ROOT, 'apps/web/public/llms.txt'), 'utf8');
     expect(llmsTxt).toContain('https://vanmenh-tuvi.vercel.app/skill.md');
     expect(llmsTxt).toContain('https://vanmenh-tuvi.vercel.app/api/agent');
-    expect(llmsTxt).toContain('https://ko-fi.com/vanmenhtuvi');
+    expect(llmsTxt).toContain('Nguyễn Thanh Thế');
+    expect(llmsTxt).not.toContain('ko-fi.com');
 
     const vercelCfg = JSON.parse(readFileSync(resolve(REPO_ROOT, 'vercel.json'), 'utf8')) as {
       rewrites: Array<{ source: string; destination: string }>;
