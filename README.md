@@ -60,7 +60,7 @@ Vận Mệnh exposes both an HTTP JSON/Markdown oracle for web agents and a loca
 | **Agent Oracle API** | `GET /api/agent` · `POST https://vanmenh-tuvi.vercel.app/api/agent` | Zero-auth, stateless JSON (~3–5 KB) or Markdown (`format: "markdown"` / `Accept: text/markdown`) for `action` in `["chart", "synastry", "iching", "ask"]` (25 req/min per IP, SHA-256 verification digest) |
 | **Agent Skill Blueprint** | [`https://vanmenh-tuvi.vercel.app/skill.md`](./apps/web/public/skill.md) | Copy-paste YAML skill specification and `curl` schemas for autonomous agents |
 | **LLMs Directory** | [`https://vanmenh-tuvi.vercel.app/llms.txt`](./apps/web/public/llms.txt) | Machine-readable index of oracle capabilities, agent endpoints, and human web UI |
-| **Local MCP Server** | `npx -y sovana-mcp@0.2.0` | Zero-dependency stdio JSON-RPC 2.0 server from [`sovana-lab/sovana`](https://github.com/sovana-lab/sovana) exposing 6 deterministic tools *(note: Python `sovana` PyPI distribution is pending — use `npx -y sovana-mcp@0.2.0` or local workspace install)* |
+| **Local MCP Server** | `npx -y sovana-mcp@0.2.1` | Zero-dependency stdio JSON-RPC 2.0 server from [`sovana-lab/sovana`](https://github.com/sovana-lab/sovana) exposing 6 deterministic tools *(note: Python `sovana` PyPI distribution is pending — use `npx -y sovana-mcp@0.2.1` or local workspace install)* |
 
 ### Serverless API Endpoints (`/api/*`)
 
