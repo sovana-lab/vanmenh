@@ -455,7 +455,9 @@ async function runMobileSuite(browser, target) {
     await assertStateLayoutAndAxe(page, 'mobile:bat-mach-dark');
 
     await switchExpertTab(page, 'la-so');
-    const deckHeader = page.locator('span.mono', { hasText: /12 CUNG ĐỌC DỌC/i }).first();
+    const deckHeader = visibleScreenLocator(page, 'span.mono')
+      .filter({ hasText: /12 CUNG ĐỌC DỌC/i })
+      .first();
     await deckHeader.waitFor({ state: 'visible' });
     const initialHeader = (await deckHeader.textContent()) ?? '';
     const drawerLocator = page.locator('aside.vm-palace-drawer[role="dialog"]');
@@ -469,7 +471,9 @@ async function runMobileSuite(browser, target) {
     assert.equal((await deckHeader.textContent()) ?? '', initialHeader);
     await assertStateLayoutAndAxe(page, 'mobile:la-so-deck-dark');
 
-    const detailBtn = page.locator('.vm-mobile-palace-card button', { hasText: /Xem chi tiết Cung/i }).first();
+    const detailBtn = visibleScreenLocator(page, '.vm-mobile-palace-card button')
+      .filter({ hasText: /Xem chi tiết Cung/i })
+      .first();
     await detailBtn.click();
     await drawerLocator.waitFor({ state: 'visible' });
     await assertStateLayoutAndAxe(page, 'mobile:selected-palace-drawer-dark');

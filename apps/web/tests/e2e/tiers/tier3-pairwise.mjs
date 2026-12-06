@@ -44,6 +44,9 @@ export const TIER3_TESTS = [
         await assertStateLayoutAndAxe(s.page, 'T3-01:son-mai-bat-mach');
 
         await switchExpertTab(s.page, 'la-so');
+        await visibleScreenLocator(s.page, '.laso-sheet-wrap .laso-grid, .laso-grid')
+          .first()
+          .waitFor({ state: 'visible', timeout: 10_000 });
         await assertStateLayoutAndAxe(s.page, 'T3-01:son-mai-la-so');
 
         await switchExtendedSubTab(s.page, 'bazi-liuyao');
@@ -256,8 +259,9 @@ export const TIER3_TESTS = [
         await drawer.getByRole('button', { name: /Tam Hợp \(\+4\)/i }).click();
         await s.page.waitForFunction(
           (prev) => {
-            const el = document.querySelector('#vm-palace-drawer-title');
-            return Boolean(el && el.textContent && el.textContent !== prev);
+            const el = document.querySelector('aside.vm-palace-drawer[role="dialog"] #vm-palace-drawer-title');
+            const cur = el ? (el.innerText ?? el.textContent ?? '') : '';
+            return Boolean(cur && cur !== prev);
           },
           titleBefore,
           { timeout: 4_000 },

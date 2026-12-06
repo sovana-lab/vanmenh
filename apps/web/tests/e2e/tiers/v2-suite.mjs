@@ -90,12 +90,13 @@ export const V2_TESTS = [
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
         await switchExpertTab(s.page, 'la-so');
-        const siloGroup = s.page.locator('[aria-label="Chọn trường phái Tử Vi"]');
+        const screenGrid = visibleScreenLocator(s.page, '.laso-sheet-wrap .laso-grid, .laso-grid').first();
+        await screenGrid.waitFor({ state: 'visible', timeout: 10_000 });
+        const siloGroup = visibleScreenLocator(s.page, '[aria-label="Chọn trường phái Tử Vi"]').first();
         const bpBtn = siloGroup.getByRole('button', { name: /Bắc Phái/i }).first();
         assert.ok((await bpBtn.count()) > 0, 'Missing Bắc Phái silo button in UI');
         await bpBtn.click();
         await s.page.waitForFunction(() => window.location.hash.includes('silo=bac-phai-phi-tinh'));
-        const screenGrid = visibleScreenLocator(s.page, '.laso-sheet-wrap .laso-grid, .laso-grid').first();
         await screenGrid.waitFor({ state: 'visible' });
         const gridText = (await screenGrid.innerText()) ?? '';
         assert.match(gridText, /Bắc Phái|Phi Tinh|Lai Nhân/i, 'Expected Bắc Phái overlay in .laso-grid');
@@ -671,6 +672,38 @@ export const V2_TESTS = [
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
         await switchExpertTab(s.page, 'la-so');
+        await visibleScreenLocator(s.page, '.laso-sheet-wrap .laso-grid, .laso-grid')
+          .first()
+          .waitFor({ state: 'visible', timeout: 10_000 });
+
+        await s.page
+          .waitForFunction(
+            () => {
+              const isVisibleScreen = (el) => {
+                if (!el || el.closest('[data-testid="print-full-dossier"], .vm-print-dossier')) return false;
+                const rect = el.getBoundingClientRect();
+                if (rect.height <= 0 || rect.width <= 0) return false;
+                for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
+                  const cs = window.getComputedStyle(cur);
+                  if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+                }
+                return true;
+              };
+              const btns = Array.from(
+                document.querySelectorAll(
+                  '[aria-label*="Đại Vận" i] button, [aria-label*="Đại Vận" i] [role="tab"]',
+                ),
+              ).filter(isVisibleScreen);
+              if (btns.length >= 10) return true;
+              const selects = Array.from(
+                document.querySelectorAll('select[aria-label*="Đại Vận" i]'),
+              ).filter(isVisibleScreen);
+              return selects.some((sel) => sel.querySelectorAll('option').length >= 10);
+            },
+            null,
+            { timeout: 1_500 },
+          )
+          .catch(() => {});
 
         const scrubberBtns = visibleScreenLocator(
           s.page,
@@ -718,7 +751,8 @@ export const V2_TESTS = [
             ).find(isVisible);
             if (!root) return false;
             const cells = Array.from(root.querySelectorAll('.laso-palace'));
-            const cur = cells.find((c) => (c.textContent ?? '').includes('ĐV.Mệnh'))?.textContent ?? '';
+            const activeCell = cells.find((c) => (c.innerText ?? c.textContent ?? '').includes('ĐV.Mệnh'));
+            const cur = activeCell ? (activeCell.innerText ?? activeCell.textContent ?? '') : '';
             return Boolean(cur && cur !== prev);
           },
           beforeDvMenh,

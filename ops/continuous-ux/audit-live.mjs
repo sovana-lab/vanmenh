@@ -982,9 +982,38 @@ async function inspectDefaultCopy(page) {
       for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
         const cs = window.getComputedStyle(cur);
         if (cs.display === 'none' || cs.visibility === 'hidden') return true;
+        if (
+          cur !== el &&
+          cs.position !== 'fixed' &&
+          (cs.overflow === 'hidden' ||
+            cs.overflow === 'clip' ||
+            cs.overflowX === 'hidden' ||
+            cs.overflowY === 'hidden')
+        ) {
+          const curRect = cur.getBoundingClientRect();
+          if (curRect.height <= 0 || curRect.width <= 0) return true;
+        }
       }
       const rect = el.getBoundingClientRect();
       return rect.height <= 0 || rect.width <= 0;
+    };
+    const isHiddenPrintDescendant = (el) => {
+      const printAncestor = el.closest('[data-testid="print-full-dossier"], .vm-print-dossier');
+      return Boolean(printAncestor && isHiddenPrintDossier(printAncestor));
+    };
+    const collectVisibleAttrs = (rootEl) => {
+      if (!rootEl || !(rootEl instanceof Element)) return;
+      const maybePushAttrs = (el) => {
+        if (isXrayNode(el) || isHiddenPrintDossier(el) || isHiddenPrintDescendant(el)) return;
+        for (const attr of ['aria-label', 'title', 'placeholder']) {
+          const val = el.getAttribute(attr);
+          if (val) parts.push(val);
+        }
+      };
+      maybePushAttrs(rootEl);
+      for (const el of rootEl.querySelectorAll('[aria-label], [title], [placeholder]')) {
+        maybePushAttrs(el);
+      }
     };
 
     const roots = [];
@@ -1026,12 +1055,7 @@ async function inspectDefaultCopy(page) {
         .forEach((node) => node.remove());
 
       parts.push(clone.textContent ?? '');
-      for (const el of clone.querySelectorAll('[aria-label], [title], [placeholder]')) {
-        for (const attr of ['aria-label', 'title', 'placeholder']) {
-          const val = el.getAttribute(attr);
-          if (val) parts.push(val);
-        }
-      }
+      collectVisibleAttrs(root);
     }
 
     const extraVisiblePrintRoots = [];
@@ -1049,17 +1073,7 @@ async function inspectDefaultCopy(page) {
       }
       extraVisiblePrintRoots.push(printEl);
       parts.push(printEl instanceof HTMLElement ? printEl.innerText : (printEl.textContent ?? ''));
-      for (const attr of ['aria-label', 'title', 'placeholder']) {
-        const selfVal = printEl.getAttribute(attr);
-        if (selfVal) parts.push(selfVal);
-      }
-      for (const el of printEl.querySelectorAll('[aria-label], [title], [placeholder]')) {
-        if (isXrayNode(el) || isHiddenPrintDossier(el)) continue;
-        for (const attr of ['aria-label', 'title', 'placeholder']) {
-          const val = el.getAttribute(attr);
-          if (val) parts.push(val);
-        }
-      }
+      collectVisibleAttrs(printEl);
     }
     return parts.join(' ').replace(/\s+/g, ' ').trim();
   });
@@ -1652,6 +1666,13 @@ async function auditViewport(browser, targetUrl, targetOrigin, viewportSpec, fai
       if (axeBatMach.length > 0) failures.push(`[${name}] Bắt Mạch (${themeId}) Axe AA violations: ${JSON.stringify(axeBatMach)}`);
 
       await clickExpertTab(page, /^Lá Số 12 Cung$/i);
+      await page
+        .locator(
+          '.vm-mobile-deck-visible:not([data-testid="print-full-dossier"], [data-testid="print-full-dossier"] *, .vm-print-dossier, .vm-print-dossier *):visible, .vm-mobile-palace-card:not([data-testid="print-full-dossier"], [data-testid="print-full-dossier"] *, .vm-print-dossier, .vm-print-dossier *):visible, .laso-sheet-wrap .laso-grid:not([data-testid="print-full-dossier"], [data-testid="print-full-dossier"] *, .vm-print-dossier, .vm-print-dossier *):visible, .laso-grid:not([data-testid="print-full-dossier"], [data-testid="print-full-dossier"] *, .vm-print-dossier, .vm-print-dossier *):visible',
+        )
+        .first()
+        .waitFor({ state: 'visible', timeout: 10_000 });
+      await waitForSettledUI(page);
       const layoutLaSo = await inspectLayoutAndTargets(page);
       if (layoutLaSo.overflowPx > 0) failures.push(`[${name}] Lá Số (${themeId}) overflow: ${layoutLaSo.overflowPx}px`);
       if (layoutLaSo.undersizedControls.length > 0) {

@@ -732,12 +732,41 @@ export async function getDefaultVisibleText(page) {
       for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
         const cs = window.getComputedStyle(cur);
         if (cs.display === 'none' || cs.visibility === 'hidden') return true;
+        if (
+          cur !== el &&
+          cs.position !== 'fixed' &&
+          (cs.overflow === 'hidden' ||
+            cs.overflow === 'clip' ||
+            cs.overflowX === 'hidden' ||
+            cs.overflowY === 'hidden')
+        ) {
+          const curRect = cur.getBoundingClientRect();
+          if (curRect.height <= 0 || curRect.width <= 0) return true;
+        }
       }
       const rect = el.getBoundingClientRect();
       return rect.height <= 0 || rect.width <= 0;
     };
     const isXrayNode = (el) =>
       Boolean(el.closest('.vm-xray-drawer, [aria-labelledby="xray-drawer-title"], [data-xray-drawer]'));
+    const isHiddenPrintDescendant = (el) => {
+      const printAncestor = el.closest('[data-testid="print-full-dossier"], .vm-print-dossier');
+      return Boolean(printAncestor && isHiddenNode(printAncestor));
+    };
+    const collectVisibleAttrs = (root, out) => {
+      if (!root || !(root instanceof Element)) return;
+      const maybePushAttrs = (el) => {
+        if (isXrayNode(el) || isHiddenNode(el) || isHiddenPrintDescendant(el)) return;
+        for (const attr of ['aria-label', 'title', 'placeholder']) {
+          const val = el.getAttribute(attr);
+          if (val) out.push(val);
+        }
+      };
+      maybePushAttrs(root);
+      for (const el of root.querySelectorAll('[aria-label], [title], [placeholder]')) {
+        maybePushAttrs(el);
+      }
+    };
     const readVisibleText = (root) => {
       if (!root) return '';
       const hiddenPrints = Array.from(
@@ -750,8 +779,15 @@ export async function getDefaultVisibleText(page) {
           .forEach((node, idx) => {
             if (hiddenPrints[idx]) node.remove();
           });
+        clone
+          .querySelectorAll(
+            '.vm-xray-drawer, [aria-labelledby="xray-drawer-title"], [role="dialog"][aria-labelledby="xray-drawer-title"], [data-xray-drawer], script, style',
+          )
+          .forEach((node) => node.remove());
       }
-      return clone.textContent ?? '';
+      const rootParts = [clone.textContent ?? ''];
+      collectVisibleAttrs(root, rootParts);
+      return rootParts.join('\n');
     };
 
     const roots = [];
@@ -788,6 +824,7 @@ export async function getDefaultVisibleText(page) {
       }
       extraVisiblePrintRoots.push(printEl);
       parts.push(printEl instanceof HTMLElement ? printEl.innerText : (printEl.textContent ?? ''));
+      collectVisibleAttrs(printEl, parts);
     }
 
     return parts.join('\n').toLowerCase();

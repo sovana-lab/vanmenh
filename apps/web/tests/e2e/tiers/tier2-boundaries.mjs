@@ -319,7 +319,9 @@ export const TIER2_TESTS = [
             const txt = clone.textContent ?? '';
             if (txt.includes('Đang mở bản đồ 12 cung...')) return false;
             const hasVisibleGrid = Array.from(main.querySelectorAll('.laso-grid')).some(isVisible);
-            const hasDeck = Array.from(main.querySelectorAll('.vm-palace-deck')).some(isVisible);
+            const hasDeck = Array.from(
+              main.querySelectorAll('.vm-mobile-deck-visible, .vm-mobile-palace-card, .vm-palace-deck'),
+            ).some(isVisible);
             const hasInvariantGuard =
               /(CHẾ ĐỘ BẢO TOÀN|CHƯA KHÓA GIỜ SINH|chưa chốt giờ sinh|chưa xác định giờ)/i.test(txt) &&
               Array.from(main.querySelectorAll('.vm-expert-card, .vm-callout')).some(isVisible);
@@ -843,6 +845,12 @@ export const TIER2_TESTS = [
           await switchExpertTab(s.page, 'bat-mach');
           await assertStateLayoutAndAxe(s.page, `T2-R4-01:${theme}:mobile-bat-mach`);
           await switchExpertTab(s.page, 'la-so');
+          await visibleScreenLocator(
+            s.page,
+            '.vm-mobile-deck-visible, .vm-mobile-palace-card, .laso-sheet-wrap .laso-grid, .laso-grid',
+          )
+            .first()
+            .waitFor({ state: 'visible', timeout: 10_000 });
           await assertStateLayoutAndAxe(s.page, `T2-R4-01:${theme}:mobile-la-so`);
         }
         s.assertClean('T2-R4-01');
