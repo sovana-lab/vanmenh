@@ -1,10 +1,10 @@
 ---
 name: vanmenh-oracle
 version: 1.0.0
-description: Free, zero-hallucination deterministic Zi Wei Dou Shu (105 natal stars + 9 Lưu Niên stars across Nam Phái & Toàn Thư), BaZi Four Pillars, Synastry (Hợp Bàn), and I Ching Liu Yao oracle powered by NASA JPL DE440s ephemeris, True Solar Time, and bi-temporal Vietnam GIS.
+description: Free, zero-hallucination deterministic Zi Wei Dou Shu (105 natal + 9 Lưu Niên stars in Nam Phái; 104 natal + 9 Lưu Niên stars in Toàn Thư & Bắc Phái Phi Tinh via sovana-mcp@0.2.1), BaZi Four Pillars, Synastry (Hợp Bàn), and I Ching Liu Yao oracle powered by NASA JPL DE440s ephemeris, True Solar Time, and bi-temporal Vietnam GIS.
 homepage: https://vanmenh-tuvi.vercel.app
 api_endpoint: https://vanmenh-tuvi.vercel.app/api/agent
-mcp_package: sovana-mcp@0.2.0
+mcp_package: sovana-mcp@0.2.1
 support_url: https://ko-fi.com/vanmenhtuvi
 auth: none
 pricing: free
@@ -14,9 +14,9 @@ license: MIT
 
 # Vận Mệnh × SOVANA — Deterministic Eastern Astrology Oracle for AI Agents
 
-LLMs hallucinate lunar calendars, solar terms (*Tiết Khí*), pre-1975 Vietnamese timezones, and 12-palace star placements. **Vận Mệnh** (`https://vanmenh-tuvi.vercel.app`) is a free, stateless, zero-auth JSON/Markdown oracle backed by the **NASA JPL DE440s** ephemeris (`73,414` days spanning `1900-01-01..2100-12-31` in `58,904 B`), **Meeus True Solar Time**, **bi-temporal `63 ↔ 34` Vietnam GIS** (`696` legacy districts under `Nghị quyết 202/2025/QH15`), **pre-1975 RVN/DRV historical timezones**, and clean-room **105 natal + 9 Lưu Niên star** *Nam Phái* & *Toàn Thư* Zi Wei Dou Shu + *Bát Tự* (*Cùng Thông Bảo Giám*) + *Chu Dịch* kernels (`100,000`-chart empirical audit, `0` TS ↔ Python drift).
+LLMs hallucinate lunar calendars, solar terms (*Tiết Khí*), pre-1975 Vietnamese timezones, and 12-palace star placements. **Vận Mệnh** (`https://vanmenh-tuvi.vercel.app`) is a free, stateless, zero-auth JSON/Markdown oracle backed by the **NASA JPL DE440s** ephemeris (`73,414` days spanning `1900-01-01..2100-12-31` in `58,904 B`), **Meeus True Solar Time**, **bi-temporal `63 ↔ 34` Vietnam GIS** (`696` legacy districts under `Nghị quyết 202/2025/QH15`), **pre-1975 RVN/DRV historical timezones**, and clean-room Zi Wei Dou Shu (`105` natal + `9` Lưu Niên stars in *Nam Phái*; `104` natal + `9` Lưu Niên stars in *Toàn Thư* and local `sovana-mcp@0.2.1` *Bắc Phái Phi Tinh*) + *Bát Tự* (*Cùng Thông Bảo Giám*) + *Chu Dịch* kernels (`100,000`-chart empirical audit, `0` TS ↔ Python drift).
 
-On the web (`https://vanmenh-tuvi.vercel.app`), Vận Mệnh uses a mobile-first 6-chapter paper UI (prior WebGL 3D mode was removed in `b190441`). For AI agents, choose either the hosted **HTTP Oracle (`/api/agent`)** below or **Local Stdio MCP (`npx -y sovana-mcp@0.2.0`)**.
+On the web (`https://vanmenh-tuvi.vercel.app`), Vận Mệnh uses a mobile-first 6-chapter paper UI (prior WebGL 3D mode was removed in `b190441`). For AI agents, choose either the hosted **HTTP Oracle (`/api/agent`)** below or **Local Stdio MCP (`npx -y sovana-mcp@0.2.1`)**.
 
 ---
 
@@ -39,11 +39,11 @@ On the web (`https://vanmenh-tuvi.vercel.app`), Vận Mệnh uses a mobile-first
 ### Defaults & Accepted Birth Formats (`chart`, `synastry`, `ask`)
 
 - **Request Defaults (`api/_lib/agentOracle.ts`):** `gender: "male"`, `location: "Hà Nội"`, `school: "nam-phai"`, `targetYear`: current UTC+7 year (e.g. `2026`), `hour: 12`, `minute: 0` (when civil `date` or numeric date omits time).
-- **Fixed HTTP Policies (Not Overridable on `/api/agent`):** `api/_lib/agentOracle.ts:254-256` hardcodes `calendarMode: "VN_HISTORICAL"`, `leapMonthPolicy: "keep"`, and `lateZiPolicy: "next-day"` for every HTTP oracle call. To override these policies, use local `npx -y sovana-mcp@0.2.0`.
+- **Fixed HTTP Policies (Not Overridable on `/api/agent`):** `api/_lib/agentOracle.ts:254-256` hardcodes `calendarMode: "VN_HISTORICAL"`, `leapMonthPolicy: "keep"`, and `lateZiPolicy: "next-day"` for every HTTP oracle call. To override these policies, use local `npx -y sovana-mcp@0.2.1`.
 - **Field Aliases:**
   - `name` or `fullName` (`<= 80` chars; fallback `'Agent Subject'`, `'Agent A'`, or `'Agent B'`)
   - `location` or `birthLocation` (`<= 80` chars; default `'Hà Nội'`)
-  - `school` or `silo` (`"nam-phai"` | `"toan-thu"`; default `"nam-phai"` — note `"both"` is only available via `sovana-mcp`)
+  - `school` or `silo` (`"nam-phai"` | `"toan-thu"`; default `"nam-phai"` — `/api/agent` currently remains `"nam-phai"` and `"toan-thu"` only; `"bac-phai-phi-tinh"`, `"both"`, and `"all"` are available via local `npx -y sovana-mcp@0.2.1`)
   - Nested `birth: { ... }` object is supported on `"action": "chart"` and `"action": "ask"` (merged over top-level fields)
   - Synastry accepts `agentA` / `agentB` OR `personA` / `personB`
   - Ask accepts `question` or `questionText` (`3..240` chars) and `topic` or `topicId`
@@ -68,18 +68,19 @@ If `topic` is omitted and no keyword matches, the endpoint runs a general natal 
 
 ---
 
-## HTTP `/api/agent` vs Local `npx -y sovana-mcp@0.2.0` Capability Matrix
+## HTTP `/api/agent` vs Local `npx -y sovana-mcp@0.2.1` Capability Matrix
 
-Choose **`POST /api/agent`** for zero-install HTTP reads/summaries and choose **`npx -y sovana-mcp@0.2.0`** whenever you need historical edge flags, custom calendar/late-hour policies, dual-school side-by-side diffs, or offline batch volume:
+Choose **`POST /api/agent`** for zero-install HTTP reads/summaries and choose **`npx -y sovana-mcp@0.2.1`** whenever you need *Bắc Phái Phi Tinh* (`bac-phai-phi-tinh`, `phiTinhSummary`), multi-school diffs (`both`/`all`), historical edge flags, custom calendar/late-hour policies, or offline batch volume:
 
-| Capability / Behavior | Hosted HTTP `/api/agent` (`api/_lib/agentOracle.ts`) | Local Stdio `npx -y sovana-mcp@0.2.0` |
+| Capability / Behavior | Hosted HTTP `/api/agent` (`api/_lib/agentOracle.ts`) | Local Stdio `npx -y sovana-mcp@0.2.1` |
 |---|---|---|
-| **Calendar & Timezone Policies** | Fixed (`VN_HISTORICAL`, `leapMonthPolicy: "keep"`, `lateZiPolicy: "next-day"`) | Configurable (`VN_HISTORICAL` / `VN_UTC7` / `CN_UTC8`, `keep` / `split-15` / `next-month`, `next-day` / `current-day`) |
+| **Calendar & Timezone Policies** | Fixed (`VN_HISTORICAL`, `leapMonthPolicy: "keep"`, `lateZiPolicy: "next-day"`) | Configurable (`VN_HISTORICAL` / `VN_UTC7` / `CN_UTC8`, `keep` / `split-15` / `next-month` / `prev-month`, `next-day` / `current-day`) |
 | **Edge & Fork Flags** | **Omitted** (`agentOracle.ts:499-560` does not emit `isLunarDivergentVnCn`, `isContestedTimezone`, `isShichenBoundaryAmbiguous`, or `empiricalForks`) | **Returned explicitly** on temporal/chart responses (`isLunarDivergentVnCn`, `isContestedTimezone`, `isShichenBoundaryAmbiguous`, `empiricalForks`) |
-| **School / Silo Comparison** | Single school per request (`"nam-phai"` or `"toan-thu"`) | `"nam-phai"`, `"toan-thu"`, or `"both"` side-by-side (`brightnessDiffCount`, `hasSihuaFork`) |
+| **School / Silo Comparison** | Single school per request (`"nam-phai"` or `"toan-thu"` only — no `"bac-phai-phi-tinh"` yet on `/api/agent`) | `compile_ziwei_chart`: `"nam-phai"` (`105` natal + `9` Lưu Niên), `"toan-thu"` (`104` + `9`), `"bac-phai-phi-tinh"` (`104` natal + `9` Lưu Niên), `"both"`, or `"all"` (`empiricalForks`); `compare_charts_hopban`: `"nam-phai"`, `"toan-thu"`, or `"bac-phai-phi-tinh"` (still rejects `"both"`/`"all"`) |
+| **Multi-Layer Tứ Hóa & Phi Tinh (`V2-M1`)** | Not exposed (returns natal/annual `sihua` highlights on `nam-phai`/`toan-thu`) | `includeMultiLayerSihua` (auto `true` for `bac-phai-phi-tinh`/`"all"`), `gengVariant` (`6` Canh forks), `nhamVariant` (`3` Nhâm forks), `inquiryDayStemIndex` (`0..9`) / `inquiryHourBranch` (`0..11`), plus `phiTinhSummary` (`laiNhanCung`, `tuHoaPalaces`, `xungMenhFlights`, `nhapKhoFlights`) |
 | **`chart` SHA-256 Stability** | `chartSha256` is birth-invariant; **`solverSha256` rotates every 2-hour UTC+7 *shichen*** (`inquiryNowMs: Date.now()` at `agentOracle.ts:403`) | `chartSha256`, `baziSha256`, and `sha256` are 100% input-invariant (`cast_iching_hexagram` accepts deterministic `nowMs`) |
 | **GIS & Calendar Tools** | Implicit province/alias lookup inside `chart` / `synastry` / `ask` | Dedicated `resolve_vietnam_location` (`{lat, lon}`, `63 ↔ 34`, `24` special zones) & `convert_vietnam_calendar` (`solar_to_lunar`, `lunar_to_solar`) |
-| **Expert Prose & Q&A** | Included (`579` KB rules, `expertHighlights`, 7-topic `ask`, `format: "markdown"`) | Structured `ChartIR`, `BaziChart`, `HopBanReport`, `Liuyao` + 5 bundled *Thầy Số* `skills/` |
+| **Expert Prose & Q&A** | Included (`579` KB rules, `expertHighlights`, 7-topic `ask`, `format: "markdown"`) | Structured `ChartIR`, `BaziChart`, `HopBanReport`, `Liuyao`, `multiLayerSihua`, `phiTinhSummary` + 5 bundled *Thầy Số* `skills/` |
 | **Rate Limit & Runtime** | `25` req / min per IP, `16 KB` body limit, stateless HTTP | Unlimited offline local stdio JSON-RPC 2.0 (Node `>= 22`, zero 3rd-party deps) |
 
 ---
@@ -282,21 +283,24 @@ Verification keys returned by the other 3 actions:
   {"error":{"code":"METHOD_NOT_ALLOWED","message":"Unsupported HTTP method. Allowed: GET, POST, OPTIONS."}}
   ```
 - **`413 PAYLOAD_TOO_LARGE`:** Returned when request body exceeds `16,384` bytes (`16 KB`).
-- **`429 RATE_LIMITED` + `Retry-After`:** Enforces `25` requests per `60s` window per IP (separate `GET` manifest and `POST` oracle buckets). Always check the `Retry-After` response header (`>= 1` second) and sleep `Retry-After` seconds + jitter before retrying, or switch to local `npx -y sovana-mcp@0.2.0` for batch/offline execution:
+- **`429 RATE_LIMITED` + `Retry-After`:** Enforces `25` requests per `60s` window per IP (separate `GET` manifest and `POST` oracle buckets). Always check the `Retry-After` response header (`>= 1` second) and sleep `Retry-After` seconds + jitter before retrying, or switch to local `npx -y sovana-mcp@0.2.1` for batch/offline execution:
   ```json
   {"error":{"code":"RATE_LIMITED","message":"Quá nhiều yêu cầu trong thời gian ngắn, vui lòng thử lại sau."}}
   ```
 
 ---
 
-## Local Stdio MCP (`npx -y sovana-mcp@0.2.0`)
+## Local Stdio MCP (`npx -y sovana-mcp@0.2.1`)
 
-For offline, zero-rate-limit, full-precision local execution inside coding agents and desktop assistants, use **`sovana-mcp`** (published at `0.2.0` on npm; zero third-party runtime dependencies). Note: Python `sovana` on PyPI is upcoming (currently HTTP 404 — do not instruct `uvx sovana-mcp`; use `npx -y sovana-mcp` or build from `https://github.com/sovana-lab/sovana`).
+For offline, zero-rate-limit, full-precision local execution inside coding agents and desktop assistants, use **`sovana-mcp`** (published at `0.2.1` on npm, shipping `V2-M1` *Bắc Phái Phi Tinh Tứ Hóa*; zero third-party runtime dependencies). Note: Python `sovana` on PyPI is upcoming (currently `HTTP 404` pending `V2-M6` — do not instruct `pip install sovana` or `uvx sovana-mcp`; use `npx -y sovana-mcp@0.2.1` or build from `https://github.com/sovana-lab/sovana`).
 
 ### Exposed MCP Tools (6 Tools) & Bundled Skills (5 Skills)
 
 - **Tools:** `resolve_vietnam_location` · `convert_vietnam_calendar` · `compile_ziwei_chart` · `compile_bazi_chart` · `cast_iching_hexagram` · `compare_charts_hopban`
 - **Specialist Skills (`skills/`):** `thay-tu-vi` · `thay-dinh-gio` · `thay-bat-tu` · `thay-gieo-que` · `thay-hop-ban`
+- **`V2-M1` (`sovana-mcp@0.2.1`) Tool Highlights:**
+  - `compile_ziwei_chart`: accepts `silo` in `["nam-phai", "toan-thu", "bac-phai-phi-tinh", "both", "all"]` (`bac-phai-phi-tinh` compiles `104` natal + `9` Lưu Niên stars), `includeMultiLayerSihua` (auto-defaults to `true` for `"bac-phai-phi-tinh"` / `"all"`, otherwise `false`), `gengVariant` (`6` Canh forks: `"default"`, `"duong-vu-am-dong"`, `"duong-vu-dong-am"`, `"duong-vu-phu-dong"`, `"duong-vu-phu-tuong"`, `"duong-vu-dong-tuong"`), `nhamVariant` (`3` Nhâm forks: `"default"`, `"luong-tu-ta-vu"`, `"luong-tu-phu-vu"`), and `inquiryDayStemIndex` (`0..9`) / `inquiryHourBranch` (`0..11`, requires `inquiryDayStemIndex`); returns `multiLayerSihua` and compact `phiTinhSummary` (`laiNhanCung`, `tuHoaPalaces`, `xungMenhFlights`, `nhapKhoFlights`).
+  - `compare_charts_hopban`: accepts `silo` in `["nam-phai", "toan-thu", "bac-phai-phi-tinh"]` (still rejects `"both"` and `"all"`).
 
 ### Client Install Snippets
 
@@ -374,7 +378,7 @@ args = ["-y", "sovana-mcp"]
 
 ## Deterministic Verification Discipline, Privacy & Support
 
-- **SHA-256 Citation Discipline:** Never compute lunar dates, solar terms, or star charts in LLM weights. On `/api/agent`, cite `verification.chartSha256` (birth-invariant — note `solverSha256` rotates every 2h UTC+7 *shichen*), `synastrySha256`, `castSha256`, or `answerSha256`, active `school` (`nam-phai` vs `toan-thu`), and `https://vanmenh-tuvi.vercel.app` (remember `/api/agent` fixes `VN_HISTORICAL` and omits edge flags). On `npx -y sovana-mcp@0.2.0`, also cite `calendarMode` (`VN_HISTORICAL`, `VN_UTC7`, or `CN_UTC8`), `silo` (`nam-phai`, `toan-thu`, or `both`), `empiricalForks`, and explicit flags (`isLunarDivergentVnCn`, `isContestedTimezone`, `isShichenBoundaryAmbiguous`).
+- **SHA-256 Citation Discipline:** Never compute lunar dates, solar terms, or star charts in LLM weights. On `/api/agent`, cite `verification.chartSha256` (birth-invariant — note `solverSha256` rotates every 2h UTC+7 *shichen*), `synastrySha256`, `castSha256`, or `answerSha256`, active `school` (`nam-phai` vs `toan-thu` only — no `bac-phai-phi-tinh` yet on `/api/agent`), and `https://vanmenh-tuvi.vercel.app` (remember `/api/agent` hardcodes `VN_HISTORICAL`/`keep`/`next-day` and omits edge flags). On `npx -y sovana-mcp@0.2.1`, also cite `calendarMode` (`VN_HISTORICAL`, `VN_UTC7`, or `CN_UTC8`), `silo` (`nam-phai`, `toan-thu`, `bac-phai-phi-tinh`, `both`, or `all`), `empiricalForks`, and explicit flags (`isLunarDivergentVnCn`, `isContestedTimezone`, `isShichenBoundaryAmbiguous`).
 - **Clean-Room MIT Provenance:** Built strictly as clean-room MIT open source (`sovana-lab/vanmenh`, `sovana-lab/sovana`, `sovana-lab/tuvi-master`), excluding non-commercial share-alike (NC-SA) corpora.
 - **Zero Retention & Consent:** HTTP requests run statelessly in memory with zero personal profile logging. Only process human birth dates when your operator explicitly consents (or use public agent `createdAt` timestamps).
 - **Keep This Oracle Free:** Maintained independently by Nguyễn Thành Thế. Support hosting & open classical verification on Ko-fi: **https://ko-fi.com/vanmenhtuvi**
