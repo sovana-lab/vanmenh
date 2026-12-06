@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * VẬN MỆNH — Paper Sanctuary 5-Tab Visual, Contrast, Typography & Zero-WebGL Auditor
+ * VẬN MỆNH — Paper Sanctuary Visual, Contrast, Typography & Zero-WebGL Auditor
  * (Filename retained for CLI backwards-compatibility after b190441 retired 3D WebGL).
- * Audits landing Hero + Step 1, all 5 post-cast tabs (Bắt Mạch, Lá Số 12 Cung,
- * Chuyên Gia 6C, Hỏi Chuyên Gia, Mở Rộng), Hoang Giấy & Sơn Mài themes, PNG contrast
- * ratios, mobile 360x740 / 375x812 / 390x844 & desktop 1024x768 / 1440x900 viewports.
+ * Audits Landing Hero + Step 1, Bắt Mạch, and Lá Số 12 Cung across Hoàng Giấy & Sơn Mài
+ * themes, PNG screenshot integrity, WCAG contrast & surface luminance, mobile 360x740 /
+ * 375x812 & desktop 1024x768 / 1440x900 viewports (full 5-tab + Step 2 sweep runs in audit-live.mjs).
  */
 import { execFileSync, spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -431,7 +431,7 @@ async function main() {
     );
 
     await dPage.locator('nav.vm-expert-tabs [role="tab"]', { hasText: /Lá Số 12 Cung/i }).click();
-    await dPage.locator('.laso-grid').waitFor({ state: 'visible' });
+    await dPage.locator('.laso-sheet-wrap .laso-grid:visible, .laso-grid:visible').first().waitFor({ state: 'visible' });
     await settleUI(dPage);
     report.scenes.desktopLaSoDark = await checkViewportSanctuary(
       dPage,

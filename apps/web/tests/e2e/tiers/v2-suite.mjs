@@ -94,7 +94,9 @@ export const V2_TESTS = [
         assert.ok((await bpBtn.count()) > 0, 'Missing Bắc Phái silo button in UI');
         await bpBtn.click();
         await s.page.waitForFunction(() => window.location.hash.includes('silo=bac-phai-phi-tinh'));
-        const gridText = (await s.page.locator('.laso-grid').innerText()) ?? '';
+        const screenGrid = s.page.locator('.laso-sheet-wrap .laso-grid:visible, .laso-grid:visible').first();
+        await screenGrid.waitFor({ state: 'visible' });
+        const gridText = (await screenGrid.innerText()) ?? '';
         assert.match(gridText, /Bắc Phái|Phi Tinh|Lai Nhân/i, 'Expected Bắc Phái overlay in .laso-grid');
         await assertStateLayoutAndAxe(s.page, 'V2-M1-01:bac-phai-ui');
         s.assertClean('V2-M1-01');
@@ -145,7 +147,10 @@ export const V2_TESTS = [
           }),
         );
       }
-      assert.ok(signatures.size >= 2, 'Expected Canh Tứ Hóa variants to produce distinct Phi Tinh / Tứ Hóa transforms');
+      assert.ok(
+        signatures.size >= 5,
+        `Expected >= 5 distinct Phi Tinh / Tứ Hóa transforms across 6 Canh Tứ Hóa variants, got ${signatures.size}`,
+      );
 
       const badSilo = await fetch(`${ctxEnv.targetUrl}/api/chart/bundle`, {
         method: 'POST',
@@ -223,6 +228,26 @@ export const V2_TESTS = [
         'Missing V2-M2 Lục Hào seasonStrength / TuanKhong / transformation / Ứng Kỳ diagnostics',
       );
 
+      for (const focusRelative of ['Thê Tài', 'Quan Quỷ']) {
+        const focusRes = await fetch(`${ctxEnv.targetUrl}/api/chart/bundle`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            ...DEMO_BIRTH_INPUT,
+            targetYear: 2026,
+            customCoinLines: [7, 8, 9, 6, 7, 8],
+            focusRelative,
+          }),
+        });
+        assert.equal(focusRes.status, 200, `POST /api/chart/bundle failed for focusRelative=${focusRelative}`);
+        const focusBundle = await focusRes.json();
+        const dungThanJson = JSON.stringify(focusBundle.liuyao?.dungThan ?? null);
+        assert.ok(
+          focusBundle.liuyao?.dungThan && dungThanJson.includes(focusRelative),
+          `Expected liuyao.dungThan to match focusRelative='${focusRelative}', got ${dungThanJson}`,
+        );
+      }
+
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
@@ -234,10 +259,18 @@ export const V2_TESTS = [
           (await s.page.locator('[aria-label="Chu kỳ Đại Vận Bát Tự"] > *').count()) >= 10,
           'Expected >= 10 Đại Vận cycles rendered in Bát Tự timeline strip',
         );
-        const panelText = (await s.page.locator('main#top').innerText()) ?? '';
-        assert.match(panelText, /Lục Hợp|Lục Xung|Tam Hợp|Tam Hội|Tam Hình|Lục Hại|Tương Phá|Cách Cục/i);
-        assert.match(panelText, /Dụng Thần/i);
-        assert.match(panelText, /Nguyên Thần|Kỵ Thần|Cừu Thần/i);
+        const baziText = (await s.page.locator('section[aria-labelledby="bazi-card-heading"]').innerText()) ?? '';
+        assert.match(baziText, /Lục Hợp|Lục Xung|Tam Hợp|Tam Hội|Tam Hình|Lục Hại|Tương Phá|Cách Cục/i);
+        assert.match(baziText, /Dụng Thần/i);
+        const liuyaoSectionText =
+          (await s.page.locator('section[aria-labelledby="liuyao-drawer-heading"]').innerText()) ?? '';
+        assert.match(liuyaoSectionText, /Dụng Thần/i, 'Missing V2-M2 Lục Hào Dụng Thần in Lục Hào section');
+        assert.match(liuyaoSectionText, /Nguyên Thần/i, 'Missing V2-M2 Lục Hào Nguyên Thần in Lục Hào section');
+        assert.match(
+          liuyaoSectionText,
+          /Kỵ Thần|Cừu Thần/i,
+          'Missing V2-M2 Lục Hào Kỵ Thần / Cừu Thần in Lục Hào section',
+        );
         await assertStateLayoutAndAxe(s.page, 'V2-M2-01:bazi-liuyao-v2');
         s.assertClean('V2-M2-01');
       } finally {
@@ -269,8 +302,18 @@ export const V2_TESTS = [
           const liuyaoTable = s.page.locator('[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]');
           await liuyaoTable.waitFor({ state: 'visible' });
           assert.equal(await liuyaoTable.locator('tbody tr').count(), 6);
-          const panelText = (await s.page.locator('main#top').innerText()) ?? '';
-          assert.match(panelText, /Nguyên Thần|Kỵ Thần|Cừu Thần/i, 'Missing V2-M2 Lục Hào spirit role badges in UI');
+          const liuyaoSectionText =
+            (await s.page.locator('section[aria-labelledby="liuyao-drawer-heading"]').innerText()) ?? '';
+          assert.match(
+            liuyaoSectionText,
+            /Nguyên Thần/i,
+            'Missing V2-M2 Lục Hào Nguyên Thần badge in Lục Hào section',
+          );
+          assert.match(
+            liuyaoSectionText,
+            /Kỵ Thần|Cừu Thần/i,
+            'Missing V2-M2 Lục Hào Kỵ Thần / Cừu Thần badge in Lục Hào section',
+          );
           await assertStateLayoutAndAxe(s.page, `V2-M2-02:${vp.width}x${vp.height}`);
           s.assertClean(`V2-M2-02:${vp.width}`);
         } finally {
@@ -422,7 +465,28 @@ export const V2_TESTS = [
             assert.ok((await subTabOrBtn.count()) > 0, 'Missing Chọn Ngày Tốt UI tab/panel entry in Step 3 or Mở Rộng');
             await subTabOrBtn.click();
           }
-          await s.page.getByText(/12 Trực|Hoàng Đạo|Trạch Nhật/i).first().waitFor({ state: 'visible', timeout: 8_000 });
+          await s.page.waitForFunction(
+            () => {
+              const containers = Array.from(
+                document.querySelectorAll('main#top [role="tabpanel"], main#top section'),
+              ).filter((el) => {
+                if (el.closest('nav.vm-expert-tabs, [role="tablist"]')) return false;
+                const cs = window.getComputedStyle(el);
+                return cs.display !== 'none' && cs.visibility !== 'hidden' && el.getBoundingClientRect().height > 0;
+              });
+              return containers.some((el) => {
+                const clone = el.cloneNode(true);
+                if (clone instanceof Element) {
+                  clone
+                    .querySelectorAll('nav.vm-expert-tabs, [role="tablist"], [role="tab"]')
+                    .forEach((t) => t.remove());
+                }
+                return /12 Trực|Hoàng Đạo|28 Tú/i.test(clone.textContent ?? '');
+              });
+            },
+            null,
+            { timeout: 8_000 },
+          );
           await assertStateLayoutAndAxe(s.page, `V2-M3-03:${vp.width}`);
           s.assertClean(`V2-M3-03:${vp.width}`);
         } finally {
@@ -457,15 +521,27 @@ export const V2_TESTS = [
         bundle.totalQuestionsLoaded >= 96,
         `Expected totalQuestionsLoaded >= 96, got ${bundle.totalQuestionsLoaded}`,
       );
-      const domains = new Set(
-        (bundle.allProvenanceChips ?? []).map((c) => c.domain).filter(Boolean),
-      );
+      const allChips = [
+        ...(bundle.allProvenanceChips ?? []),
+        ...((bundle.domainSections ?? []).flatMap((sec) => sec.items ?? [])),
+      ];
+      const domains = new Set(allChips.map((c) => c.domain).filter(Boolean));
       for (const newDomain of ['huynh_de', 'tu_tuc', 'no_boc', 'phu_mau']) {
         assert.ok(
           domains.has(newDomain),
           `Expected V2-M4 scaled KB provenance coverage for newly expanded domain '${newDomain}'`,
         );
       }
+      const crossSiloChips = allChips.filter(
+        (c) =>
+          c.silo === 'cross' ||
+          /^KBR-CR-/i.test(c.nodeId ?? '') ||
+          /Tử Vi × Bát Tự|Song Kiếm Hợp Bích|Giao Thoa Cảnh Báo/i.test(`${c.badgeText ?? ''} ${c.claimVi ?? ''}`),
+      );
+      assert.ok(
+        crossSiloChips.length >= 1,
+        'Expected >= 1 cat4_cross_silo (Tử Vi × Bát Tự / silo=cross) rule in bundle allProvenanceChips or domainSections',
+      );
       if (!ctxEnv.isLiveUrl && !ctxEnv.skipBundle) {
         assertBuiltBundleSecurity();
       }
@@ -539,9 +615,16 @@ export const V2_TESTS = [
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
         const xray = await openScholarlyXRay(s.page);
-        const xrayText = (await xray.innerText()) ?? '';
-        assert.match(xrayText, /\d+\.\d{3}%/, 'ScholarlyXRayDrawer missing calibrated rarity %');
-        assert.match(xrayText, /100\.000 lá số/i, 'ScholarlyXRayDrawer missing 100.000-chart calibration label');
+        const ruleArticles = xray.locator('section[aria-labelledby="xray-classics-heading"] article');
+        assert.ok((await ruleArticles.count()) >= 1, 'Expected rule-level <article> cards in ScholarlyXRayDrawer');
+        const articleTexts = await ruleArticles.allInnerTexts();
+        const rarityArticles = articleTexts.filter(
+          (txt) => /\d+\.\d{3}%/.test(txt) && /(Độ hiếm thực nghiệm|\bbps\b)/i.test(txt),
+        );
+        assert.ok(
+          rarityArticles.length >= 1,
+          'ScholarlyXRayDrawer missing rule-level empirical rarity % badge/tag inside rule <article> entries',
+        );
         await assertStateLayoutAndAxe(s.page, 'V2-M4-02:xray-rarity');
         await s.page.keyboard.press('Escape');
         await xray.waitFor({ state: 'detached' });
@@ -578,7 +661,9 @@ export const V2_TESTS = [
 
         const getActiveDvMenhPalace = () =>
           s.page
-            .locator('.laso-palace', { hasText: 'ĐV.Mệnh' })
+            .locator('.laso-sheet-wrap .laso-grid:visible .laso-palace, .laso-grid:visible .laso-palace', {
+              hasText: 'ĐV.Mệnh',
+            })
             .first()
             .innerText()
             .catch(() => '');
@@ -593,7 +678,8 @@ export const V2_TESTS = [
         }
         await s.page.waitForFunction(
           (prev) => {
-            const cells = Array.from(document.querySelectorAll('.laso-palace'));
+            const root = document.querySelector('.laso-sheet-wrap .laso-grid') ?? document;
+            const cells = Array.from(root.querySelectorAll('.laso-palace'));
             const cur = cells.find((c) => (c.textContent ?? '').includes('ĐV.Mệnh'))?.textContent ?? '';
             return Boolean(cur && cur !== prev);
           },
@@ -719,16 +805,12 @@ export const V2_TESTS = [
           'Exported JSON missing saved Lục Hào entry',
         );
 
-        // Malformed & XSS JSON Import rejection/sanitization
+        // XSS & Malformed JSON Import rejection/sanitization (test XSS cleanly before malformed alert)
         const fileInput = s.page.locator('input[type="file"][accept*="json" i], input[type="file"]').first();
         assert.ok((await fileInput.count()) > 0, 'Missing JSON import file input for Lục Hào Journal');
-        await fileInput.setInputFiles({
-          name: 'malformed.json',
-          mimeType: 'application/json',
-          buffer: Buffer.from('{bad-json', 'utf8'),
+        await s.page.evaluate(() => {
+          window.__xssJournal = false;
         });
-        await s.page.locator('[role="alert"]').first().waitFor({ state: 'visible', timeout: 4_000 });
-
         await fileInput.setInputFiles({
           name: 'xss.json',
           mimeType: 'application/json',
@@ -736,8 +818,8 @@ export const V2_TESTS = [
             JSON.stringify([
               {
                 id: 'xss-probe',
-                question: '<img src=x onerror="window.__xssJournal=1">',
-                note: '<script>window.__xssJournal=2</script>',
+                question: '<img src=x onerror="window.__xssJournal=true">',
+                note: '<script>window.__xssJournal=true</script>',
                 lines: [7, 8, 9, 7, 8, 7],
                 createdAt: '2026-06-01T00:00:00Z',
               },
@@ -745,12 +827,43 @@ export const V2_TESTS = [
             'utf8',
           ),
         });
-        await s.page.waitForTimeout(150);
+        await s.page.waitForFunction(
+          () => {
+            const hasAlert = Array.from(document.querySelectorAll('[role="alert"]')).some((el) => {
+              const cs = window.getComputedStyle(el);
+              return cs.display !== 'none' && cs.visibility !== 'hidden' && el.getBoundingClientRect().height > 0;
+            });
+            const mainText = document.querySelector('main#top')?.textContent ?? '';
+            const hasEscaped =
+              mainText.includes('<script>window.__xssJournal=true</script>') ||
+              mainText.includes('<img src=x onerror="window.__xssJournal=true">');
+            return hasAlert || hasEscaped;
+          },
+          null,
+          { timeout: 4_000 },
+        );
         assert.equal(
-          await s.page.evaluate(() => Boolean(window.__xssJournal)),
+          await s.page.evaluate(() => window.__xssJournal),
           false,
           'XSS payload executed during Lục Hào Journal JSON import',
         );
+        assert.equal(
+          await s.page.locator('main#top script, main#top img[onerror]').count(),
+          0,
+          'Unsanitized XSS DOM node injected during Lục Hào Journal JSON import',
+        );
+
+        if (await s.page.locator('[role="alert"]:visible').count()) {
+          await s.page.reload({ waitUntil: 'networkidle' });
+          await switchExtendedSubTab(s.page, 'bazi-liuyao');
+        }
+        const malformedInput = s.page.locator('input[type="file"][accept*="json" i], input[type="file"]').first();
+        await malformedInput.setInputFiles({
+          name: 'malformed.json',
+          mimeType: 'application/json',
+          buffer: Buffer.from('{bad-json', 'utf8'),
+        });
+        await s.page.locator('[role="alert"]:visible').first().waitFor({ state: 'visible', timeout: 4_000 });
 
         await assertStateLayoutAndAxe(s.page, 'V2-M5-03:liuyao-journal');
         s.assertClean('V2-M5-03');

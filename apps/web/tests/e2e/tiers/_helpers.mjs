@@ -948,12 +948,18 @@ export async function selectManualShichenInStep2(page, branchIndex = 0) {
   const pickBtn = bayesSec.locator('button', { hasText: /^Chọn$/i }).nth(branchIndex);
   await pickBtn.waitFor({ state: 'visible', timeout: 6_000 });
   await pickBtn.click();
-  await page
-    .locator('section[aria-labelledby="step2-question-heading"] .vm-seal-stamp', {
-      hasText: /ĐÃ CHỐT GIỜ SINH/i,
-    })
-    .first()
-    .waitFor({ state: 'visible', timeout: 10_000 });
+  await page.waitForFunction(
+    () => {
+      const selectedTab = document.querySelector(
+        'nav.vm-expert-tabs [role="tab"][aria-selected="true"]',
+      );
+      const isBatMach = Boolean(selectedTab && /Bắt Mạch/i.test(selectedTab.textContent ?? ''));
+      const tamDiem = document.querySelector('#tam-diem-heading');
+      return isBatMach && Boolean(tamDiem && tamDiem.getBoundingClientRect().height > 0);
+    },
+    null,
+    { timeout: 10_000 },
+  );
 }
 
 export async function proceedStep2ToStep3(page) {

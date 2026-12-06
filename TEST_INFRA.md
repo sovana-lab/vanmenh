@@ -184,7 +184,7 @@ vanmenh/
     ├── BACKLOG.md                          # Prioritized UX improvement queue
     ├── CYCLE_LOG.md                        # Historical cycle audit log
     ├── audit-live.mjs                      # Live/local Paper Sanctuary + 10-API + Bundle + Axe + VietQR auditor (impeccable runs standalone per WORKFLOW.md)
-    └── audit-3d-sanctuary.mjs              # Post-b190441 Paper Sanctuary 5-tab layout, contrast & 0-WebGL auditor
+    └── audit-3d-sanctuary.mjs              # Post-b190441 Paper Sanctuary Landing, Bắt Mạch & Lá Số 12 Cung layout, contrast & 0-WebGL auditor
 ```
 
 ### Companion `sovana/` Verification Gates (`ORIGINAL_REQUEST.md` / `AGENTS.md`)

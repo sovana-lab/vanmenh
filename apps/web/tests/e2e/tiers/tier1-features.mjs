@@ -130,11 +130,13 @@ export const TIER1_TESTS = [
         await s.page.getByRole('button', { name: /Xem lá số & luận giải ngay/i }).first().click();
         await switchExpertTab(s.page, 'la-so');
 
-        const palaceCells = s.page.locator('.laso-palace[role="button"]');
+        const screenGrid = s.page.locator('.laso-sheet-wrap .laso-grid:visible, .laso-grid:visible').first();
+        await screenGrid.waitFor({ state: 'visible' });
+        const palaceCells = screenGrid.locator('.laso-palace[role="button"]');
         await palaceCells.first().waitFor({ state: 'visible' });
         assert.equal(await palaceCells.count(), 12);
 
-        const menhCell = s.page.locator('.laso-palace.menh-palace');
+        const menhCell = screenGrid.locator('.laso-palace.menh-palace');
         const menhText = (await menhCell.innerText()) ?? '';
         assert.ok(menhText.includes('Vô Chính Diệu'));
         assert.ok(menhText.includes('Mượn:'));
@@ -146,7 +148,7 @@ export const TIER1_TESTS = [
           const cell = palaceCells.nth(idx);
           const isMenh = await cell.evaluate((el) => el.classList.contains('menh-palace'));
           await cell.click();
-          const sightlinePaths = s.page.locator('.laso-grid svg[viewBox="0 0 400 400"] path');
+          const sightlinePaths = screenGrid.locator('svg[viewBox="0 0 400 400"] path');
           assert.equal(await sightlinePaths.count(), 4);
           const branch = ORDERED_GRID_BRANCHES[idx];
           const [sx, sy] = branchCenterCoords(branch);
@@ -202,6 +204,14 @@ export const TIER1_TESTS = [
 
         // Plain-text dossier copy check (0 raw enums)
         await s.page.getByRole('button', { name: /Chép bản chữ/i }).click();
+        await s.page.waitForFunction(
+          () =>
+            Array.from(document.querySelectorAll('button')).some((b) =>
+              /Đã chép toàn bài/i.test(b.textContent ?? ''),
+            ),
+          null,
+          { timeout: 4_000 },
+        );
         const dossierText = await s.page.evaluate(() => navigator.clipboard.readText());
         assert.ok(dossierText.includes('SHA-256'), 'Copied text dossier missing SHA-256');
         assert.equal(/\b(HOSPITAL_VERIFIED|INVARIANT_INTERSECTION|IN_PROGRESS|VN_HISTORICAL)\b/.test(dossierText), false, 'Copied dossier leaked raw enum');
@@ -331,7 +341,7 @@ export const TIER1_TESTS = [
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
         await switchExpertTab(s.page, 'la-so');
-        const menhCell = s.page.locator('.laso-palace.menh-palace');
+        const menhCell = s.page.locator('.laso-sheet-wrap .laso-grid:visible .laso-palace.menh-palace, .laso-grid:visible .laso-palace.menh-palace').first();
         const menhText = (await menhCell.innerText()) ?? '';
         assert.ok(
           menhText.includes(menhPalace.branchVi) && menhText.includes(`${menhPalace.stemVi[0]}.${menhPalace.branchVi}`),
@@ -487,7 +497,7 @@ export const TIER1_TESTS = [
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
         await switchExpertTab(s.page, 'la-so');
-        const lasoGrid = s.page.locator('.laso-grid');
+        const lasoGrid = s.page.locator('.laso-sheet-wrap .laso-grid:visible, .laso-grid:visible').first();
         await lasoGrid.waitFor({ state: 'visible' });
         const namPhaiGridText = (await lasoGrid.innerText()) ?? '';
         assert.ok(namPhaiGridText.length > 50, 'Expected .laso-grid content in nam-phai');
@@ -497,7 +507,11 @@ export const TIER1_TESTS = [
         await s.page.waitForFunction(() => window.location.hash.includes('silo=toan-thu'));
         await s.page.waitForFunction(
           (prev) => {
-            const el = document.querySelector('.laso-grid');
+            const el =
+              document.querySelector('.laso-sheet-wrap .laso-grid') ??
+              Array.from(document.querySelectorAll('.laso-grid')).find(
+                (node) => window.getComputedStyle(node).display !== 'none',
+              );
             return Boolean(el && el.innerText && el.innerText !== prev);
           },
           namPhaiGridText,
@@ -629,10 +643,49 @@ export const TIER1_TESTS = [
 
         await s.page.getByRole('button', { name: 'Sài Gòn 1968' }).click();
         await s.page.waitForFunction(
-          () => (document.querySelector('#vm-year')?.value ?? '') === '1968',
+          () =>
+            (document.querySelector('#vm-year')?.value ?? '') === '1968' &&
+            (document.querySelector('#vm-fullname')?.value ?? '').includes('Sài Gòn 1968'),
+          null,
+          { timeout: 4_000 },
         );
+
+        await s.page.getByRole('button', { name: /Huế 1985/i }).click();
+        await s.page.waitForFunction(
+          () =>
+            (document.querySelector('#vm-year')?.value ?? '') === '1985' &&
+            (document.querySelector('#vm-month')?.value ?? '') === '4' &&
+            (document.querySelector('#vm-day')?.value ?? '') === '16' &&
+            (document.querySelector('#vm-fullname')?.value ?? '').includes('Huế 1985'),
+          null,
+          { timeout: 4_000 },
+        );
+
+        await s.page.getByRole('button', { name: /Hà Nội → TP\.HCM 1996/i }).click();
+        await s.page.waitForFunction(
+          () =>
+            (document.querySelector('#vm-year')?.value ?? '') === '1996' &&
+            (document.querySelector('#vm-month')?.value ?? '') === '10' &&
+            (document.querySelector('#vm-day')?.value ?? '') === '12' &&
+            (document.querySelector('#vm-fullname')?.value ?? '').includes('Hà Nội → TP.HCM'),
+          null,
+          { timeout: 4_000 },
+        );
+
         await s.page.getByRole('button', { name: /Xóa mẫu/i }).click();
+        await s.page.waitForFunction(
+          () =>
+            (document.querySelector('#vm-year')?.value ?? '') === '' &&
+            (document.querySelector('#vm-fullname')?.value ?? '') === '' &&
+            (document.querySelector('#vm-day')?.value ?? '') === '' &&
+            (document.querySelector('#vm-month')?.value ?? '') === '',
+          null,
+          { timeout: 4_000 },
+        );
         assert.equal(await s.page.locator('#vm-year').inputValue(), '');
+        assert.equal(await s.page.locator('#vm-fullname').inputValue(), '');
+        assert.equal(await s.page.locator('#vm-day').inputValue(), '');
+        assert.equal(await s.page.locator('#vm-month').inputValue(), '');
 
         await fillInput(s.page, '#vm-day', '31');
         await fillInput(s.page, '#vm-month', '8');
@@ -1222,8 +1275,9 @@ export const TIER1_TESTS = [
         await s.page.locator('#tam-diem-heading').waitFor({ state: 'visible' });
 
         await switchExpertTab(s.page, 'la-so');
-        await s.page.locator('.laso-grid').waitFor({ state: 'visible' });
-        assert.equal(await s.page.locator('.laso-palace[role="button"]').count(), 12);
+        const screenGrid = s.page.locator('.laso-sheet-wrap .laso-grid:visible, .laso-grid:visible').first();
+        await screenGrid.waitFor({ state: 'visible' });
+        assert.equal(await screenGrid.locator('.laso-palace[role="button"]').count(), 12);
 
         await switchExpertTab(s.page, 'chuyen-gia');
         await s.page.locator('article[id^="chapter-"]').first().waitFor({ state: 'visible' });

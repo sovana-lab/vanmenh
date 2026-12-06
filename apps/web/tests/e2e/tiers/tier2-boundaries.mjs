@@ -48,7 +48,7 @@ export const TIER2_TESTS = [
         assert.equal((await deckHeader.innerText()) ?? '', startText, '14 forward - 2 back must wrap mod 12');
 
         await s.page.getByRole('button', { name: /Bảng 4×4 truyền thống/i }).click();
-        await s.page.locator('.laso-grid').waitFor({ state: 'visible' });
+        await s.page.locator('.laso-sheet-wrap .laso-grid:visible, .laso-grid:visible').first().waitFor({ state: 'visible' });
         await s.page.getByRole('button', { name: /Thẻ đọc dọc/i }).click();
         await deckHeader.waitFor({ state: 'visible' });
         s.assertClean('T2-R1-01');
@@ -75,7 +75,7 @@ export const TIER2_TESTS = [
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
         await assertStateLayoutAndAxe(s.page, 'T2-R1-02:bat-mach');
         await switchExpertTab(s.page, 'la-so');
-        await s.page.locator('.laso-palace.menh-palace').click();
+        await s.page.locator('.laso-sheet-wrap .laso-grid:visible .laso-palace.menh-palace, .laso-grid:visible .laso-palace.menh-palace').first().click();
         await s.page.locator('aside.vm-palace-drawer[role="dialog"]').waitFor({ state: 'visible' });
         await assertStateLayoutAndAxe(s.page, 'T2-R1-02:drawer');
         await s.page.getByRole('button', { name: 'Đóng ngăn giải nghĩa cung' }).click();
@@ -217,10 +217,9 @@ export const TIER2_TESTS = [
       const CONCISE_BRANCH_RE = /^(Tý|Sửu|Dần|Mão|Thìn|Tỵ|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi)$/;
       const hourPillarBranch = invBundle.bazi?.pillars?.find((p) => p.roleVi === 'Giờ')?.branchVi;
       assert.ok(
-        invBundle.effectiveShichenBranch == null ||
-          invBundle.activeSheet == null ||
-          invBundle.activeSheet?.isInvariantMasked === true,
-        'INVARIANT_INTERSECTION /api/chart/bundle leaked unconfirmed guessed effectiveShichenBranch & 12-palace activeSheet on the wire',
+        invBundle.effectiveShichenBranch == null &&
+          (invBundle.activeSheet == null || invBundle.activeSheet?.isInvariantMasked === true),
+        `INVARIANT_INTERSECTION /api/chart/bundle leaked unconfirmed guessed effectiveShichenBranch (${invBundle.effectiveShichenBranch}) or unmasked 12-palace activeSheet on the wire`,
       );
       assert.equal(
         Boolean(hourPillarBranch && CONCISE_BRANCH_RE.test(hourPillarBranch)),
@@ -276,6 +275,25 @@ export const TIER2_TESTS = [
 
         // Tab 2 Lá Số 12 Cung MUST enforce invariant guard and never render unconfirmed guessed 12:00 sheet unwarned
         await switchExpertTab(s.page, 'la-so');
+        await s.page.waitForFunction(
+          () => {
+            const main = document.querySelector('main#top');
+            if (!main) return false;
+            const txt = main.textContent ?? '';
+            if (txt.includes('Đang mở bản đồ 12 cung...')) return false;
+            const hasVisibleGrid = Array.from(main.querySelectorAll('.laso-grid')).some((el) => {
+              const style = window.getComputedStyle(el);
+              return style.display !== 'none' && style.visibility !== 'hidden' && el.getBoundingClientRect().height > 0;
+            });
+            const hasDeck = Boolean(main.querySelector('.vm-palace-deck'));
+            const hasInvariantGuard =
+              /(CHẾ ĐỘ BẢO TOÀN|CHƯA KHÓA GIỜ SINH|chưa chốt giờ sinh|chưa xác định giờ)/i.test(txt) &&
+              Boolean(main.querySelector('.vm-expert-card, .vm-callout'));
+            return hasVisibleGrid || hasDeck || hasInvariantGuard;
+          },
+          null,
+          { timeout: 10_000 },
+        );
         const tab2Text = (await s.page.locator('main#top').innerText()) ?? '';
         assert.match(
           tab2Text,
@@ -320,7 +338,7 @@ export const TIER2_TESTS = [
             .innerText()
             .catch(() => '')) ?? '';
         assert.equal(
-          /\b(Tý|Sửu|Dần|Mão|Thìn|Tỵ|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi)\b/.test(hourCardText),
+          CHI_LEAK_REGEX.test(hourCardText),
           false,
           `INVARIANT_INTERSECTION Tab 5 Trụ Giờ leaked guessed branch in '${hourCardText}'`,
         );
