@@ -1,0 +1,20 @@
+name: Good First Issue
+description: Self-contained starter task for new contributors to VẬN MỆNH (UI polish, docs, tests, KB validation, or accessibility).
+title: "[Good First Issue]: "
+labels: ["good first issue"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Task Summary & Context
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: Verification Checklist
+      placeholder: |
+        - [ ] `pnpm run validate:data && pnpm run build && pnpm run typecheck && pnpm run test` passes
+        - [ ] Entry chunk remains < 280,000 B with 0 `.map` files
+    validations:
+      required: true

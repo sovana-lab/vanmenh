@@ -1,0 +1,19 @@
+name: Feature Request
+description: Propose a new reading capability, developer surface, or accessibility enhancement for VẬN MỆNH.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: User or Developer Need
+      description: Explain what problem this solves while keeping the UI calm, free, and non-superstitious.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution & Acceptance Criteria
+      description: Outline expected UI/API behavior and how it respects the < 280 KB entry chunk budget and stateless privacy model.
+    validations:
+      required: true

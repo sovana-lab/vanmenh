@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ecosystem Discussions (tuvi-master)
+    url: https://github.com/sovana-lab/tuvi-master/discussions
+    about: Ask questions, share readings/feedback, and follow the V2 community roadmap.
+  - name: SOVANA Core Engine Repo
+    url: https://github.com/sovana-lab/sovana
+    about: Report core ephemeris, GIS, Zi Wei/BaZi kernel, or sovana-mcp bugs.

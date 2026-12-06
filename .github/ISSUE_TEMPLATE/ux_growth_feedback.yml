@@ -1,0 +1,24 @@
+name: UX, Copy & Growth Feedback
+description: Suggest improvements to Vietnamese/English clarity, sharing cards, mobile ergonomics, SEO/GEO discovery, or onboarding.
+title: "[UX/Growth]: "
+labels: ["ux-feedback"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Mobile & Zalo WebView UX
+        - Reading Clarity (Chuyên Gia 6 Chương / Hỏi Chuyên Gia / Hợp Bàn)
+        - Sharing & Retina Poster Export
+        - AI Agent / Developer Onboarding (/api/agent, /skill.md, /llms.txt)
+        - SEO & Accessibility
+    validations:
+      required: true
+  - type: textarea
+    id: feedback
+    attributes:
+      label: Observation & Suggestion
+      description: Share specific screens, copy, or developer friction points and what better behavior looks like.
+    validations:
+      required: true
