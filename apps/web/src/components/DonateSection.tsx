@@ -10,10 +10,22 @@ export interface DonateSectionProps {
   onClose?: () => void;
 }
 
-const BANK_NAME = 'MB Bank';
-const ACCOUNT_NAME = 'NGUYEN THANH THE';
-const ACCOUNT_NUMBER = '0834310806';
-const KOFI_URL = 'https://ko-fi.com/vanmenhtuvi';
+const ENV = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
+const BANK_NAME = ENV.VITE_DONATE_BANK_NAME || 'MB Bank';
+const ACCOUNT_NAME = ENV.VITE_DONATE_ACCOUNT_NAME || 'NGUYEN THANH THE';
+const ACCOUNT_NUMBER = ENV.VITE_DONATE_ACCOUNT_NUMBER || '0834310806';
+const DONATE_QR_URL = ENV.VITE_DONATE_QR_URL || '/donate/mb-vietqr.jpg';
+const KOFI_URL = ENV.VITE_KOFI_URL || 'https://ko-fi.com/vanmenhtuvi';
+const OFFICIAL_DOMAINS = (ENV.VITE_OFFICIAL_HOSTS || 'vanmenh.vn,vanmenh.vercel.app,localhost,127.0.0.1')
+  .split(',')
+  .map((h) => h.trim().toLowerCase())
+  .filter(Boolean);
+
+function isOfficialHost(): boolean {
+  if (typeof window === 'undefined') return true;
+  const host = window.location.hostname.toLowerCase();
+  return OFFICIAL_DOMAINS.some((allowed) => host === allowed || host.endsWith(`.${allowed}`));
+}
 
 export function DonateSection({
   variant = 'inline',
@@ -73,8 +85,8 @@ export function DonateSection({
     <div className="vm-donate-layout">
       <div className="vm-donate-qr-wrap">
         <img
-          src="/donate/mb-vietqr.jpg"
-          alt="Mã VietQR MB Bank ủng hộ Vận Mệnh — NGUYEN THANH THE — 0834310806"
+          src={DONATE_QR_URL}
+          alt={`Mã VietQR ${BANK_NAME} ủng hộ Vận Mệnh — ${ACCOUNT_NAME} — ${ACCOUNT_NUMBER}`}
           width={473}
           height={1024}
           loading="eager"
@@ -111,6 +123,23 @@ export function DonateSection({
           Mọi tính năng xem lá số, tìm giờ sinh và tải ảnh trên Vận Mệnh đều hoàn toàn miễn phí. Nếu
           bạn thấy hữu ích, bạn có thể mời tác giả một ly cà phê tùy tâm qua VietQR bên cạnh.
         </p>
+
+        {!isOfficialHost() && (
+          <p
+            role="alert"
+            style={{
+              margin: '0 0 0.75rem',
+              padding: '0.5rem 0.7rem',
+              borderRadius: '0.5rem',
+              border: '1px solid var(--vermilion-ink)',
+              fontSize: '0.8rem',
+              color: 'var(--vermilion-ink)',
+            }}
+          >
+            Lưu ý: Tên miền hiện tại không nằm trong danh sách bản triển khai chính thức của Vận
+            Mệnh. Hãy kiểm tra kỹ chủ tài khoản trước khi chuyển khoản.
+          </p>
+        )}
 
         <div className="vm-donate-meta">
           <div className="vm-donate-meta-row">

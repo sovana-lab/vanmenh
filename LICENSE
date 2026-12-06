@@ -1,21 +1,24 @@
-MIT License
+Open-Core Dual Licensing Notice — Vận Mệnh (`sovana-lab/vanmenh`)
 
 Copyright (c) 2026 Nguyễn Thanh Thế (https://github.com/nguyenthanhthe)
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. Web Application (`apps/web`, `api/`): GNU Affero General Public License v3.0 (AGPL-3.0-only)
+   This web application is free software: you can redistribute it and/or modify it
+   under the terms of the GNU Affero General Public License as published by the Free
+   Software Foundation, version 3 of the License.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+   If you run a modified version of this application on a server and let other users
+   interact with it remotely through a computer network, you MUST provide those users
+   with the Complete Corresponding Source Code of your modified version under AGPL-3.0.
+   Full license text: https://www.gnu.org/licenses/agpl-3.0.txt
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+2. Core SDK Packages (`packages/geo-time`, `packages/kernel`, `packages/solver`): MIT License
+   The deterministic calculation packages under `packages/` remain licensed under the
+   permissive MIT License (see each package's `package.json` and `sovana-lab/sovana`).
+
+3. Brand, Logos & Donation Identity (`brand/`, `apps/web/public/brand/`, `apps/web/public/donate/`):
+   All Rights Reserved. See `TRADEMARK.md`. Forks and third-party deployments MUST
+   remove all "Vận Mệnh" / "Sovana" brand assets and official donation assets and
+   may NOT impersonate official payment or sponsorship channels.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
