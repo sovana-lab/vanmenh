@@ -8,14 +8,12 @@ import {
   FileImage,
   FolderHeart,
   Grid2X2,
-  Heart,
   HeartHandshake,
   Layers,
   Link2,
   MessageSquareText,
   Moon,
   PlusCircle,
-  QrCode,
   Sparkles,
   Sun,
   User,
@@ -51,7 +49,6 @@ import type {
   WebFullBundle,
   WebRectificationViewModel,
 } from './types/viewModels';
-import { DonateSection } from './components/DonateSection';
 import { ExpertHandbookTab } from './components/expert/ExpertHandbookTab';
 import { ExpertOverviewTab } from './components/expert/ExpertOverviewTab';
 import { ExpertQaTab } from './components/expert/ExpertQaTab';
@@ -151,7 +148,6 @@ export function App() {
   const [isPosterOpen, setIsPosterOpen] = useState(false);
   const [isSavedOpen, setIsSavedOpen] = useState(false);
   const [isXRayOpen, setIsXRayOpen] = useState(false);
-  const [isDonateOpen, setIsDonateOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [shareMaskName, setShareMaskName] = useState(false);
   const [copiedUrlToast, setCopiedUrlToast] = useState(false);
@@ -537,21 +533,6 @@ export function App() {
                     <span />
                   </span>
                 )}
-              </button>
-
-              <button
-                type="button"
-                data-testid="donate-trigger"
-                className="vm-btn vm-btn-sm vm-header-action-btn"
-                style={{ minWidth: '42px', minHeight: '42px', whiteSpace: 'nowrap', flexShrink: 0 }}
-                aria-label="Mở màn hình VietQR ủng hộ dự án"
-                onClick={() => {
-                  sacredAudio.playWoodblockTap();
-                  setIsDonateOpen(true);
-                }}
-              >
-                <QrCode size={16} aria-hidden="true" />
-                <span className="vm-header-desktop-only">VietQR</span>
               </button>
 
               <button
@@ -947,22 +928,13 @@ export function App() {
             }}
           >
             <div>
-              <strong>VẬN MỆNH</strong> · Miễn phí 100% · Không lưu dữ liệu cá nhân · Mọi luận giải đều trích nguồn cổ thư rõ ràng.
+              <strong>VẬN MỆNH</strong> · Miễn phí 100% · Mã nguồn mở MIT · Tác giả: <strong>Nguyễn Thanh Thế</strong> (Sovana Lab) · Không lưu dữ liệu cá nhân.
             </div>
             <div style={{ marginTop: '0.25rem' }}>
               <Compass size={13} style={{ verticalAlign: 'middle', marginRight: '0.25rem' }} aria-hidden="true" />
               Lịch thiên văn chuẩn mực · Giờ Mặt Trời thật · Tử Vi Nam Phái · Toàn Thư · Tứ Trụ Bát Tự · Chu Dịch Lục Hào
             </div>
             <div style={{ marginTop: '0.75rem', display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-              <button
-                type="button"
-                className="vm-btn vm-btn-sm"
-                style={{ minHeight: '42px' }}
-                onClick={() => setIsDonateOpen(true)}
-              >
-                <Heart size={14} aria-hidden="true" />
-                <span>Ủng hộ dự án (Hiện mã VietQR)</span>
-              </button>
               <a
                 href="/skill.md"
                 target="_blank"
@@ -1044,12 +1016,6 @@ export function App() {
             />
           )}
         </Suspense>
-
-        <DonateSection
-          variant="modal"
-          open={isDonateOpen}
-          onClose={() => setIsDonateOpen(false)}
-        />
         </div>
       </MotionConfig>
     </LazyMotion>

@@ -5,7 +5,7 @@ description: Free, zero-hallucination deterministic Zi Wei Dou Shu (105 natal + 
 homepage: https://vanmenh-tuvi.vercel.app
 api_endpoint: https://vanmenh-tuvi.vercel.app/api/agent
 mcp_package: sovana-mcp@0.2.1
-support_url: https://ko-fi.com/vanmenhtuvi
+author: Nguyễn Thanh Thế (Sovana Lab)
 auth: none
 pricing: free
 privacy: stateless_zero_retention
@@ -381,4 +381,4 @@ args = ["-y", "sovana-mcp"]
 - **SHA-256 Citation Discipline:** Never compute lunar dates, solar terms, or star charts in LLM weights. On `/api/agent`, cite `verification.chartSha256` (birth-invariant — note `solverSha256` rotates every 2h UTC+7 *shichen*), `synastrySha256`, `castSha256`, or `answerSha256`, active `school` (`nam-phai` vs `toan-thu` only — no `bac-phai-phi-tinh` yet on `/api/agent`), and `https://vanmenh-tuvi.vercel.app` (remember `/api/agent` hardcodes `VN_HISTORICAL`/`keep`/`next-day` and omits edge flags). On `npx -y sovana-mcp@0.2.1`, also cite `calendarMode` (`VN_HISTORICAL`, `VN_UTC7`, or `CN_UTC8`), `silo` (`nam-phai`, `toan-thu`, `bac-phai-phi-tinh`, `both`, or `all`), `empiricalForks`, and explicit flags (`isLunarDivergentVnCn`, `isContestedTimezone`, `isShichenBoundaryAmbiguous`).
 - **Clean-Room MIT Provenance:** Built strictly as clean-room MIT open source (`sovana-lab/vanmenh`, `sovana-lab/sovana`, `sovana-lab/tuvi-master`), excluding non-commercial share-alike (NC-SA) corpora.
 - **Zero Retention & Consent:** HTTP requests run statelessly in memory with zero personal profile logging. Only process human birth dates when your operator explicitly consents (or use public agent `createdAt` timestamps).
-- **Keep This Oracle Free:** Maintained independently by Nguyễn Thành Thế. Support hosting & open classical verification on Ko-fi: **https://ko-fi.com/vanmenhtuvi**
+- **Open Community Project:** Authored and maintained under MIT License by **Nguyễn Thanh Thế ([Sovana Lab](https://github.com/sovana-lab))**. 100% free, zero paywalls, zero ads.

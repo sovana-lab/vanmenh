@@ -29,4 +29,4 @@ VẬN MỆNH (`https://vanmenh-tuvi.vercel.app`) serves humans through a mobile-
 - [tuvi-master (Umbrella Monorepo)](https://github.com/sovana-lab/tuvi-master): Community monorepo uniting `sovana`, `vanmenh`, engineering changelogs, V2 roadmap, and growth/DevRel hubs.
 - [sovana (Core Polyglot Engine & MCP)](https://github.com/sovana-lab/sovana): Zero-dependency TypeScript (`sovana-geo-time`, `sovana-kernel`, `sovana-solver`, `sovana-mcp`) and lockstep Python `sovana` packages plus cross-harness agent plugins.
 - [vanmenh (Web App & Serverless Oracle)](https://github.com/sovana-lab/vanmenh): React + Vite paper UI, Vercel serverless `/api/*` handlers, classical knowledge base (`579` rules), and rectification question bank (`48` questions).
-- [Support on Ko-fi](https://ko-fi.com/vanmenhtuvi): Optional voluntary international sponsorship supporting server hosting, open datasets, and classical research.
+- **Author:** Nguyễn Thanh Thế ([Sovana Lab](https://github.com/sovana-lab)) — 100% free, clean-room MIT open source.

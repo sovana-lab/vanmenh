@@ -137,33 +137,12 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     expect(document.body.style.overflow).toBe('');
   }, 15_000);
 
-  it('exposes a 1-tap VietQR donate trigger directly on App that opens the MB Bank QR modal and closes cleanly', async () => {
-    render(<App />);
+  it('renders pure MIT open-source author attribution without VietQR or Ko-fi donation prompts', () => {
+    const { container } = render(<App />);
 
-    const triggers = screen.getAllByTestId('donate-trigger');
-    expect(triggers.length).toBeGreaterThanOrEqual(1);
-
-    fireEvent.click(triggers[0]!);
-
-    const dialog = await screen.findByRole('dialog');
-    const qrImg = dialog.querySelector('img[src="/donate/mb-vietqr.jpg"]');
-    expect(qrImg).toBeTruthy();
-    expect(dialog.textContent).toContain('0834310806');
-    expect(dialog.textContent).toContain('NGUYEN THANH THE');
-
-    await waitFor(
-      () => {
-        expect(dialog.style.opacity).not.toBe('0');
-      },
-      { timeout: 1500 },
-    );
-    expect(document.body.style.overflow).toBe('hidden');
-
-    fireEvent.click(screen.getByRole('button', { name: /Đóng cửa sổ ủng hộ/i }));
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).toBeNull();
-    });
-    expect(document.body.style.overflow).toBe('');
+    expect(screen.queryByTestId('donate-trigger')).toBeNull();
+    expect(container.textContent).toContain('Nguyễn Thanh Thế');
+    expect(container.textContent).not.toContain('0834310806');
   });
 
   it('opens SelectedPalaceDrawer immediately when inspecting a palace from Tab 1 (Bắt Mạch)', async () => {
@@ -218,18 +197,12 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     expect(css).toMatch(/\.vm-main-container\s*\{[^}]*max-width:\s*1240px/s);
   });
 
-  it('exposes international Ko-fi support link in DonateSection modal and /skill.md link in App footer', async () => {
-    render(<App />);
+  it('exposes /skill.md link and author attribution in App footer without Ko-fi links', () => {
+    const { container } = render(<App />);
 
     const skillLink = screen.getByRole('link', { name: /API cho AI Agents/i });
     expect(skillLink.getAttribute('href')).toBe('/skill.md');
     expect(skillLink.getAttribute('target')).toBe('_blank');
-
-    fireEvent.click(screen.getAllByTestId('donate-trigger')[0]!);
-    const dialog = await screen.findByRole('dialog');
-    const kofiLink = dialog.querySelector('a[href="https://ko-fi.com/vanmenhtuvi"]');
-    expect(kofiLink).toBeTruthy();
-    expect(kofiLink!.getAttribute('target')).toBe('_blank');
-    expect(kofiLink!.getAttribute('rel')).toContain('noopener');
+    expect(container.querySelector('a[href*="ko-fi.com"]')).toBeNull();
   });
 });

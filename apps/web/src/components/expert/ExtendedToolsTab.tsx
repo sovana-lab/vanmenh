@@ -13,7 +13,6 @@ import type {
   WebRectificationViewModel,
 } from '../../types/viewModels';
 import { BaziLiuyaoPanel } from '../BaziLiuyaoPanel';
-import { DonateSection } from '../DonateSection';
 import { Step2Rectification } from '../Step2Rectification';
 
 export type ExtendedSubTab = 'bazi-liuyao' | 'khao-gio' | 'tien-ich';
@@ -204,8 +203,6 @@ export function ExtendedToolsTab({
               </button>
             </div>
           </section>
-
-          <DonateSection />
         </div>
       )}
     </div>

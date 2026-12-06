@@ -21,7 +21,6 @@ import type {
   WebProvenanceChip,
   WebRectificationViewModel,
 } from '../types/viewModels';
-import { DonateSection } from './DonateSection';
 import { ExecutiveSummaryCard } from './ExecutiveSummaryCard';
 import { MonthlyTransitTimeline } from './MonthlyTransitTimeline';
 import { StructuredPatternsPanel } from './StructuredPatternsPanel';
@@ -686,9 +685,6 @@ export function Step3Synthesis({
           </m.section>
         );
       })}
-
-      {/* 5. Non-Intrusive Post-Reading VietQR Donate Moment */}
-      <DonateSection variant="inline" />
 
       {/* Internal fallback Scholarly X-Ray Drawer if caller did not supply onOpenXRay */}
       {bundle && !onOpenXRay && internalXRayOpen && (

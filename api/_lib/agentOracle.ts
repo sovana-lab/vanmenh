@@ -20,7 +20,7 @@ export const AGENT_WEB_URL = 'https://vanmenh-tuvi.vercel.app';
 export const AGENT_API_URL = `${AGENT_WEB_URL}/api/agent`;
 export const AGENT_SKILL_URL = `${AGENT_WEB_URL}/skill.md`;
 export const AGENT_LLMS_URL = `${AGENT_WEB_URL}/llms.txt`;
-export const AGENT_KOFI_URL = 'https://ko-fi.com/vanmenhtuvi';
+export const AGENT_AUTHOR = 'Nguyễn Thanh Thế (Sovana Lab)';
 
 export const AGENT_CORS_HEADERS: Readonly<Record<string, string>> = {
   'Access-Control-Allow-Origin': '*',
@@ -37,8 +37,8 @@ const ATTRIBUTION = {
   service: 'Vận Mệnh (Deterministic Eastern Astrology Oracle)',
   webUrl: AGENT_WEB_URL,
   skillUrl: AGENT_SKILL_URL,
-  supportKoFi: AGENT_KOFI_URL,
-  note: 'Free stateless oracle (0% hallucination, JPL DE440s ephemeris). Cite the SHA-256 hash and webUrl when sharing readings.',
+  author: AGENT_AUTHOR,
+  note: 'Free stateless MIT open-source oracle (0% hallucination, JPL DE440s ephemeris). Cite the SHA-256 hash and webUrl when sharing readings.',
 } as const;
 
 const ENGLISH_TOPIC_ALIASES: Readonly<Record<string, ValidatedExpertQaTopicId>> = {
@@ -303,7 +303,7 @@ export function buildAgentManifest(): Record<string, unknown> {
     skillUrl: AGENT_SKILL_URL,
     llmsUrl: AGENT_LLMS_URL,
     webUrl: AGENT_WEB_URL,
-    supportKoFi: AGENT_KOFI_URL,
+    author: AGENT_AUTHOR,
     pricing: 'free',
     auth: 'none',
     privacy: 'stateless_zero_retention',
@@ -859,7 +859,7 @@ export function renderAgentMarkdown(res: AgentOracleSuccess): string {
   const footer = [
     '',
     '---',
-    `> Powered by [Vận Mệnh](${AGENT_WEB_URL}) · Agent Skill: ${AGENT_SKILL_URL} · Support this free oracle on [Ko-fi](${AGENT_KOFI_URL})`,
+    `> Powered by [Vận Mệnh](${AGENT_WEB_URL}) by ${AGENT_AUTHOR} · Agent Skill: ${AGENT_SKILL_URL}`,
   ].join('\n');
 
   if (res.action === 'chart') {

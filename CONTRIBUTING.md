@@ -61,8 +61,8 @@ pnpm run test:e2e
 
 ---
 
-## License & Voluntary Support
+## License & Author
 
 - **License:** [MIT](./LICENSE)
 - **Live Free Web App:** [vanmenh-tuvi.vercel.app](https://vanmenh-tuvi.vercel.app)
-- **Voluntary Ko-fi Sponsorship:** [ko-fi.com/vanmenhtuvi](https://ko-fi.com/vanmenhtuvi)
+- **Author:** Nguyễn Thanh Thế ([Sovana Lab](https://github.com/sovana-lab))
