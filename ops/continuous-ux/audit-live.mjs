@@ -1273,69 +1273,25 @@ async function verifyThemeSwitchAndColors(page, label, surfaceSelector, targetTh
   return { before, after, switched: true, bgLum, inkLum };
 }
 
-async function checkVietQrContainer(container, page) {
-  const img = container.locator('img[src*="vietqr"]').first();
-  if ((await img.count()) === 0) {
-    return { present: false, complete: false, naturalWidth: 0, naturalHeight: 0 };
-  }
-  await img.waitFor({ state: 'visible', timeout: 5000 });
-  await img.evaluate((el) =>
-    el.complete
-      ? undefined
-      : new Promise((resolve) => {
-          const timer = setTimeout(resolve, 5000);
-          const done = () => {
-            clearTimeout(timer);
-            resolve();
-          };
-          el.addEventListener('load', done, { once: true });
-          el.addEventListener('error', done, { once: true });
-        }),
-  );
-  const imgInfo = await img.evaluate((el) => ({
-    complete: el.complete,
-    naturalWidth: el.naturalWidth,
-    naturalHeight: el.naturalHeight,
-    bgColor: window.getComputedStyle(el).backgroundColor,
+async function checkPureMitCompliance(page) {
+  return page.evaluate(() => ({
+    vietqrImgs: document.querySelectorAll('img[src*="vietqr" i], img[src*="mb-vietqr" i]').length,
+    donateTriggers: document.querySelectorAll('[data-testid="donate-trigger"]').length,
+    donateCards: document.querySelectorAll('section.vm-donate-card').length,
+    kofiLinks: document.querySelectorAll('a[href*="ko-fi.com" i]').length,
+    hasAuthor: /Nguyễn Thanh Thế/i.test(document.body.innerText ?? ''),
   }));
-  const qrPaperToken = await page.evaluate(() =>
-    window.getComputedStyle(document.documentElement).getPropertyValue('--qr-paper-bg').trim().toUpperCase(),
-  );
-  const text = (await container.textContent()) ?? '';
-  const copyBtn = container.getByRole('button', { name: /Sao chép số tài khoản/i }).first();
-  const copyBox = (await copyBtn.count()) > 0 ? await copyBtn.boundingBox() : null;
-  const copyButtonOk = Boolean(copyBox && copyBox.width >= MIN_TARGET_PX && copyBox.height >= MIN_TARGET_PX);
-
-  return {
-    present: true,
-    complete: imgInfo.complete,
-    naturalWidth: imgInfo.naturalWidth,
-    naturalHeight: imgInfo.naturalHeight,
-    hasBank: text.includes('MB Bank'),
-    hasAccountName: text.includes('NGUYEN THANH THE'),
-    hasAccountNumber: text.includes('0834310806'),
-    copyButtonOk,
-    copyButtonSize: copyBox
-      ? { width: Math.round(copyBox.width * 10) / 10, height: Math.round(copyBox.height * 10) / 10 }
-      : null,
-    qrPaperBg: imgInfo.bgColor,
-    qrPaperToken,
-  };
 }
 
-function assertVietQrResult(qr, label, failures) {
+function assertPureMitCompliance(result, label, failures) {
   if (
-    !qr.present ||
-    !qr.complete ||
-    qr.naturalWidth <= 0 ||
-    !qr.hasBank ||
-    !qr.hasAccountName ||
-    !qr.hasAccountNumber ||
-    !qr.copyButtonOk ||
-    qr.qrPaperBg !== 'rgb(255, 255, 255)' ||
-    (qr.qrPaperToken && qr.qrPaperToken !== '#FFFFFF')
+    result.vietqrImgs !== 0 ||
+    result.donateTriggers !== 0 ||
+    result.donateCards !== 0 ||
+    result.kofiLinks !== 0 ||
+    !result.hasAuthor
   ) {
-    failures.push(`[${label}] VietQR check failed: ${JSON.stringify(qr)}`);
+    failures.push(`[${label}] Pure-MIT check failed: ${JSON.stringify(result)}`);
   }
 }
 
@@ -1545,15 +1501,8 @@ async function auditViewport(browser, targetUrl, targetOrigin, viewportSpec, fai
       failures.push(`[${name}] Step 1 primary CTA bottom (${primaryCtaBottomY}px) must be < 900px`);
     }
 
-    const footerDonateBtn = page.locator('[data-testid="donate-trigger"]').first();
-    const footerDonateBox = (await footerDonateBtn.isVisible().catch(() => false))
-      ? await footerDonateBtn.boundingBox()
-      : null;
-    if (!footerDonateBox || footerDonateBox.width < MIN_TARGET_PX || footerDonateBox.height < MIN_TARGET_PX) {
-      failures.push(
-        `[${name}] Header/Footer [data-testid="donate-trigger"] missing or < 43.5px (${JSON.stringify(footerDonateBox)})`,
-      );
-    }
+    const step1PureMit = await checkPureMitCompliance(page);
+    assertPureMitCompliance(step1PureMit, `${name}/step1-pure-mit`, failures);
 
     const initialFullName = await page.locator('#vm-fullname').inputValue();
     if (initialFullName !== '') {
@@ -1581,25 +1530,10 @@ async function auditViewport(browser, targetUrl, targetOrigin, viewportSpec, fai
       step1Themes[themeId] = { overflowPx: layout.overflowPx, undersizedCount: layout.undersizedControls.length, axeCount: axe.length };
     }
 
-    // Donate Modal in BOTH themes (currently son-mai, then hoang-giay)
-    const donateThemes = {};
-    for (const themeId of ['son-mai', 'hoang-giay']) {
-      if (themeId === 'hoang-giay') {
-        await verifyThemeSwitchAndColors(page, `${name}/pre-donate`, '.vm-ritual-tray', 'hoang-giay', failures);
-      }
-      await footerDonateBtn.click();
-      const donateDialog = page.locator('[role="dialog"][aria-labelledby="donate-section-heading"]').first();
-      await donateDialog.waitFor({ state: 'visible', timeout: 5000 });
-      await waitForSettledUI(page);
-      const modalVietQr = await checkVietQrContainer(donateDialog, page);
-      assertVietQrResult(modalVietQr, `${name}/donate-modal-${themeId}`, failures);
-      const modalAxe = await runAxeAudit(page);
-      if (modalAxe.length > 0) failures.push(`[${name}] Donate modal (${themeId}) Axe AA violations: ${JSON.stringify(modalAxe)}`);
-      donateThemes[themeId] = { vietQr: modalVietQr, axeCount: modalAxe.length };
-      await donateDialog.getByRole('button', { name: 'Đóng cửa sổ ủng hộ' }).click();
-      await donateDialog.waitFor({ state: 'detached', timeout: 5000 });
-      await waitForSettledUI(page);
-    }
+    // Restore hoang-giay before Step 2
+    await verifyThemeSwitchAndColors(page, `${name}/pre-step2`, '.vm-ritual-tray', 'hoang-giay', failures);
+    const pureMitThemes = { 'hoang-giay': await checkPureMitCompliance(page) };
+    assertPureMitCompliance(pureMitThemes['hoang-giay'], `${name}/pure-mit-hoang-giay`, failures);
 
     // Step 2 Khảo Giờ Sinh in BOTH themes
     await page.locator('section[aria-labelledby="step1-form-heading"] button').filter({ hasText: 'Chưa chắc giờ sinh? Kiểm tra lại' }).first().click();
@@ -1747,20 +1681,15 @@ async function auditViewport(browser, targetUrl, targetOrigin, viewportSpec, fai
       if (layoutTienIch.undersizedControls.length > 0) {
         failures.push(`[${name}] Mở Rộng Tiện ích (${themeId}) undersized: ${JSON.stringify(layoutTienIch.undersizedControls)}`);
       }
-      const inlineDonate = page
-        .locator(
-          'section.vm-donate-card:not([data-testid="print-full-dossier"], [data-testid="print-full-dossier"] *, .vm-print-dossier, .vm-print-dossier *):visible',
-        )
-        .first();
-      const inlineVietQr = await checkVietQrContainer(inlineDonate, page);
-      assertVietQrResult(inlineVietQr, `${name}/tien-ich-vietqr-${themeId}`, failures);
+      const pureMitTienIch = await checkPureMitCompliance(page);
+      assertPureMitCompliance(pureMitTienIch, `${name}/tien-ich-pure-mit-${themeId}`, failures);
       const copyTienIch = await inspectDefaultCopy(page);
       if (copyTienIch.jargonHits.length > 0) failures.push(`[${name}] Mở Rộng Tiện ích (${themeId}) jargon: ${copyTienIch.jargonHits.join(', ')}`);
       const axeTienIch = await runAxeAudit(page);
       if (axeTienIch.length > 0) failures.push(`[${name}] Mở Rộng Tiện ích (${themeId}) Axe AA violations: ${JSON.stringify(axeTienIch)}`);
 
       step3Themes[themeId] = {
-        vietQr: inlineVietQr,
+        pureMit: pureMitTienIch,
         overflowPx: Math.max(
           layoutBatMach.overflowPx,
           layoutLaSo.overflowPx,
@@ -1815,7 +1744,7 @@ async function auditViewport(browser, targetUrl, targetOrigin, viewportSpec, fai
         autocomplete: autocompleteMetrics,
         themes: step1Themes,
       },
-      donateModal: donateThemes,
+      pureMit: pureMitThemes,
       step2: step2Themes,
       step3: { themes: step3Themes },
       posterModal: posterThemes,
@@ -1858,7 +1787,6 @@ async function main() {
   let bundleAudit = { skipped: true };
   let apiAudit = null;
   let rateLimitAudit = null;
-  let vietQrAssetCheck = { url: `${targetOrigin}/donate/mb-vietqr.jpg`, status: null, contentType: null, ok: false };
   const viewports = {};
 
   try {
@@ -1871,21 +1799,6 @@ async function main() {
     }
 
     apiAudit = await auditApiAndHeaders(targetOrigin, failures);
-
-    try {
-      const assetRes = await fetch(vietQrAssetCheck.url);
-      vietQrAssetCheck = {
-        url: vietQrAssetCheck.url,
-        status: assetRes.status,
-        contentType: assetRes.headers.get('content-type'),
-        ok: assetRes.status === 200 && Boolean(assetRes.headers.get('content-type')?.startsWith('image/')),
-      };
-      if (!vietQrAssetCheck.ok) {
-        failures.push(`VietQR asset check failed (${vietQrAssetCheck.status}) at ${vietQrAssetCheck.url}`);
-      }
-    } catch (err) {
-      failures.push(`VietQR asset fetch failed: ${err instanceof Error ? err.message : String(err)}`);
-    }
 
     const executablePath = resolveChromiumExecutable();
     browser = await chromium.launch({
@@ -1928,7 +1841,6 @@ async function main() {
     bundleAudit,
     apiAudit,
     rateLimitAudit,
-    vietQrAsset: vietQrAssetCheck,
     viewports,
   };
 

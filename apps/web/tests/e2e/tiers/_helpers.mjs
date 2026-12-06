@@ -1407,19 +1407,6 @@ export async function toggleSacredAudio(page, expectedEnabled) {
   return target;
 }
 
-export async function getVisibleDonateContainer(page) {
-  const candidates = visibleScreenLocator(
-    page,
-    '[data-testid="donate-section"], [data-testid="donate-modal"], [role="dialog"]:has-text("0834310806"), section.vm-donate-card, section:has-text("0834310806")',
-  );
-  const count = await candidates.count();
-  for (let i = count - 1; i >= 0; i--) {
-    const loc = candidates.nth(i);
-    if (await loc.isVisible()) return loc;
-  }
-  return candidates.first();
-}
-
 export async function assertPureMitNoDonate(page, label) {
   const counts = await page.evaluate(() => ({
     vietqrImgs: document.querySelectorAll('img[src*="vietqr" i], img[src*="mb-vietqr" i]').length,
@@ -1441,54 +1428,6 @@ export async function assertPureMitNoDonate(page, label) {
 export async function assertDonateContent(container, label) {
   // Pure-MIT compatibility wrapper: delegate to page-level pure-MIT check
   await assertPureMitNoDonate(container.page(), label);
-}
-
-export async function copyDonateAccountAndVerify(page, container, label) {
-  const copyBtn = container.getByRole('button', { name: /Sao chép số tài khoản|sao chép/i }).first();
-  assert.ok((await copyBtn.count()) > 0, `${label}: Copy account button not found`);
-  const box = await copyBtn.boundingBox();
-  assert.ok(
-    box && box.width >= 43.5 && box.height >= 43.5,
-    `${label}: Copy button smaller than 44x44px (${JSON.stringify(box)})`,
-  );
-  const btnHandle = await copyBtn.elementHandle();
-  assert.ok(btnHandle, `${label}: Copy account button handle missing`);
-  try {
-    await copyBtn.click();
-    await page.waitForFunction(
-      (el) => /đã sao chép|đã chép|copied/i.test((el.innerText || el.textContent || '').trim()),
-      btnHandle,
-      { timeout: 4_000 },
-    );
-
-    let clipboardText = null;
-    let clipboardPermitted = false;
-    const deadline = Date.now() + 4_000;
-    while (Date.now() < deadline) {
-      try {
-        clipboardText = await page.evaluate(() => navigator.clipboard.readText());
-        clipboardPermitted = true;
-        if (typeof clipboardText === 'string' && clipboardText.includes('0834310806')) break;
-      } catch {
-        clipboardPermitted = false;
-        clipboardText = null;
-        break;
-      }
-      await page.waitForTimeout(50);
-    }
-    if (clipboardPermitted) {
-      assert.ok(
-        typeof clipboardText === 'string' && clipboardText.includes('0834310806'),
-        `${label}: Clipboard expected 0834310806, got '${clipboardText}'`,
-      );
-    }
-
-    const btnText = (await btnHandle.innerText()) ?? '';
-    assert.match(btnText, /đã sao chép|đã chép|copied/i, `${label}: Copy feedback missing`);
-    return copyBtn;
-  } finally {
-    await btnHandle.dispose().catch(() => {});
-  }
 }
 
 export function assertBuiltBundleSecurity(distDir = DIST_DIR) {

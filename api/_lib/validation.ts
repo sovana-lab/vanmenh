@@ -1,8 +1,14 @@
 import {
+  ELECTIONAL_MAX_RANGE_DAYS,
+  epochDayFromCivil,
   getCivilMonthDays,
+  isValidCivilDate,
+  normalizeElectionalActivity,
   type CalendarMode,
+  type ElectionalActivity,
   type LateZiPolicy,
   type LeapMonthPolicy,
+  type LocationQuery,
 } from '@sovana/geo-time';
 import type { LiuyaoLineValue } from '@sovana/kernel';
 import type { BirthTimeCertaintyMode, BirthTimeWindow } from '@sovana/solver';
@@ -95,7 +101,18 @@ export interface ValidatedExpertAskRequest {
   questionText: string;
 }
 
+export interface ValidatedTrachNhatRequest {
+  birthInput?: ValidatedBirthInput;
+  startDate: string;
+  endDate: string;
+  activity: ElectionalActivity;
+  location: LocationQuery;
+  calendarMode: CalendarMode;
+  topN: number;
+}
+
 const CONTROL_CHAR_RE = /[\u0000-\u001F\u007F]/u;
+const ISO_YMD_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 function hasControlChars(s: string): boolean {
   return CONTROL_CHAR_RE.test(s);
@@ -231,12 +248,12 @@ export function validateCalendarConvertBody(
   if (locRaw !== undefined && typeof locRaw !== 'string') {
     return badRequest('location phải là chuỗi.');
   }
+  if (typeof locRaw === 'string' && hasControlChars(locRaw)) {
+    return badRequest('location chứa ký tự điều khiển không hợp lệ.');
+  }
   const location = typeof locRaw === 'string' ? locRaw.trim() : 'Hà Nội';
   if (location.length > 120) {
     return badRequest('location không được vượt quá 120 ký tự.');
-  }
-  if (hasControlChars(location)) {
-    return badRequest('location chứa ký tự điều khiển không hợp lệ.');
   }
 
   return {
@@ -261,12 +278,12 @@ export function validateBirthInput(
   if (nameRaw !== undefined && typeof nameRaw !== 'string') {
     return badRequest('name/fullName phải là chuỗi.');
   }
+  if (typeof nameRaw === 'string' && hasControlChars(nameRaw)) {
+    return badRequest('Họ tên chứa ký tự điều khiển không hợp lệ.');
+  }
   const fullName = typeof nameRaw === 'string' ? nameRaw.trim() : '';
   if (fullName.length > 120) {
     return badRequest('Họ tên không được vượt quá 120 ký tự.');
-  }
-  if (hasControlChars(fullName)) {
-    return badRequest('Họ tên chứa ký tự điều khiển không hợp lệ.');
   }
 
   const genderRaw = raw['gender'] ?? 'male';
@@ -315,28 +332,28 @@ export function validateBirthInput(
     return badRequest('lateZiPolicy không hợp lệ.');
   }
 
-  const birthLocRaw = raw['birthLocation'];
+  const birthLocRaw = raw['birthLocation'] !== undefined ? raw['birthLocation'] : raw['location'];
   if (birthLocRaw !== undefined && typeof birthLocRaw !== 'string') {
     return badRequest('birthLocation phải là chuỗi.');
+  }
+  if (typeof birthLocRaw === 'string' && hasControlChars(birthLocRaw)) {
+    return badRequest('birthLocation chứa ký tự điều khiển không hợp lệ.');
   }
   const birthLocation = typeof birthLocRaw === 'string' ? birthLocRaw.trim() : 'Hà Nội';
   if (birthLocation.length > 120) {
     return badRequest('birthLocation không được vượt quá 120 ký tự.');
-  }
-  if (hasControlChars(birthLocation)) {
-    return badRequest('birthLocation chứa ký tự điều khiển không hợp lệ.');
   }
 
   const currLocRaw = raw['currentLocation'];
   if (currLocRaw !== undefined && typeof currLocRaw !== 'string') {
     return badRequest('currentLocation phải là chuỗi.');
   }
+  if (typeof currLocRaw === 'string' && hasControlChars(currLocRaw)) {
+    return badRequest('currentLocation chứa ký tự điều khiển không hợp lệ.');
+  }
   const currentLocation = typeof currLocRaw === 'string' ? currLocRaw.trim() : '';
   if (currentLocation.length > 120) {
     return badRequest('currentLocation không được vượt quá 120 ký tự.');
-  }
-  if (hasControlChars(currentLocation)) {
-    return badRequest('currentLocation chứa ký tự điều khiển không hợp lệ.');
   }
 
   const activeSiloRaw = raw['activeSilo'] ?? 'nam-phai';
@@ -378,12 +395,12 @@ export function validateBirthInput(
   if (careerRaw !== undefined && typeof careerRaw !== 'string') {
     return badRequest('careerCategory phải là chuỗi.');
   }
+  if (typeof careerRaw === 'string' && hasControlChars(careerRaw)) {
+    return badRequest('careerCategory chứa ký tự điều khiển không hợp lệ.');
+  }
   const careerCategory = typeof careerRaw === 'string' && careerRaw.trim() ? careerRaw.trim() : 'finance_business';
   if (careerCategory.length > 64) {
     return badRequest('careerCategory không được vượt quá 64 ký tự.');
-  }
-  if (hasControlChars(careerCategory)) {
-    return badRequest('careerCategory chứa ký tự điều khiển không hợp lệ.');
   }
 
   const idRaw = raw['id'];
@@ -650,6 +667,187 @@ export function validateExpertAskBody(
       rectStatus,
       ...(topicId ? { topicId } : {}),
       questionText: rawQuestion,
+    },
+  };
+}
+
+function parseIsoCivilDateField(
+  raw: unknown,
+  fieldName: string,
+): { ok: true; isoDate: string; epochDay: number } | { ok: false; response: Response } {
+  if (typeof raw !== 'string') {
+    return badRequest(`${fieldName} phải là chuỗi ngày định dạng YYYY-MM-DD.`);
+  }
+  if (hasControlChars(raw)) {
+    return badRequest(`${fieldName} chứa ký tự điều khiển không hợp lệ.`);
+  }
+  const m = ISO_YMD_RE.exec(raw.trim());
+  if (!m) {
+    return badRequest(`${fieldName} phải đúng định dạng YYYY-MM-DD.`);
+  }
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (year < 1900 || year > 2100) {
+    return badRequest(`${fieldName} phải nằm trong khoảng 1900-01-01 đến 2100-12-31.`);
+  }
+  if (!isValidCivilDate(year, month, day)) {
+    return badRequest(`${fieldName} không phải là ngày dương lịch hợp lệ.`);
+  }
+  return {
+    ok: true,
+    isoDate: `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+    epochDay: epochDayFromCivil(year, month, day),
+  };
+}
+
+function validateTrachNhatLocation(
+  raw: unknown,
+  fallback: string,
+): { ok: true; location: LocationQuery } | { ok: false; response: Response } {
+  if (raw === undefined || raw === null) {
+    return { ok: true, location: fallback };
+  }
+  if (typeof raw === 'string') {
+    if (hasControlChars(raw)) {
+      return badRequest('location chứa ký tự điều khiển không hợp lệ.');
+    }
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      return badRequest('location không được để trống.');
+    }
+    if (trimmed.length > 120) {
+      return badRequest('location không được vượt quá 120 ký tự.');
+    }
+    return { ok: true, location: trimmed };
+  }
+  if (!isPlainObject(raw)) {
+    return badRequest('location phải là chuỗi địa danh hoặc đối tượng tọa độ hợp lệ.');
+  }
+  const code = raw['code'];
+  if (code !== undefined) {
+    if (typeof code !== 'string' || hasControlChars(code) || code.trim().length > 120) {
+      return badRequest('location.code không hợp lệ.');
+    }
+  }
+  const name = raw['name'];
+  if (name !== undefined) {
+    if (typeof name !== 'string' || hasControlChars(name) || name.trim().length > 120) {
+      return badRequest('location.name không hợp lệ.');
+    }
+  }
+  const lat = raw['lat'];
+  const lon = raw['lon'];
+  if (lat !== undefined || lon !== undefined) {
+    if (
+      typeof lat !== 'number' ||
+      !Number.isFinite(lat) ||
+      lat < -90 ||
+      lat > 90 ||
+      typeof lon !== 'number' ||
+      !Number.isFinite(lon) ||
+      lon < -180 ||
+      lon > 180
+    ) {
+      return badRequest('Tọa độ location phải nằm trong chuẩn WGS-84 (lat [-90..90], lon [-180..180]).');
+    }
+  }
+  const hasCodeOrName =
+    (typeof code === 'string' && code.trim().length > 0) ||
+    (typeof name === 'string' && name.trim().length > 0);
+  const hasCoords = typeof lat === 'number' && typeof lon === 'number';
+  if (!hasCodeOrName && !hasCoords) {
+    return badRequest('Đối tượng location phải cung cấp code, name hoặc cặp tọa độ lat/lon.');
+  }
+  return {
+    ok: true,
+    location: {
+      ...(typeof code === 'string' && code.trim() ? { code: code.trim() } : {}),
+      ...(typeof name === 'string' && name.trim() ? { name: name.trim() } : {}),
+      ...(hasCoords ? { lat, lon } : {}),
+    },
+  };
+}
+
+export function validateTrachNhatBody(
+  body: Record<string, unknown>,
+): { ok: true; data: ValidatedTrachNhatRequest } | { ok: false; response: Response } {
+  const startCheck = parseIsoCivilDateField(body['startDate'], 'startDate');
+  if ('response' in startCheck) return { ok: false, response: startCheck.response };
+
+  const rawEnd = body['endDate'];
+  const endCheck =
+    rawEnd === undefined || rawEnd === null || rawEnd === ''
+      ? startCheck
+      : parseIsoCivilDateField(rawEnd, 'endDate');
+  if ('response' in endCheck) return { ok: false, response: endCheck.response };
+
+  if (endCheck.epochDay < startCheck.epochDay) {
+    return badRequest('endDate phải lớn hơn hoặc bằng startDate.');
+  }
+  const spanDays = endCheck.epochDay - startCheck.epochDay + 1;
+  if (spanDays > ELECTIONAL_MAX_RANGE_DAYS) {
+    return badRequest(
+      `Khoảng ngày tra cứu (${spanDays} ngày) vượt quá giới hạn tối đa ${ELECTIONAL_MAX_RANGE_DAYS} ngày.`,
+    );
+  }
+
+  let activity: ElectionalActivity = 'tong-quat';
+  const rawActivity = body['activity'];
+  if (rawActivity !== undefined && rawActivity !== null) {
+    if (typeof rawActivity !== 'string') {
+      return badRequest('activity phải là chuỗi hợp lệ.');
+    }
+    if (hasControlChars(rawActivity)) {
+      return badRequest('activity chứa ký tự điều khiển không hợp lệ.');
+    }
+    if (rawActivity.trim().length === 0 || rawActivity.length > 64) {
+      return badRequest('activity không được rỗng và tối đa 64 ký tự.');
+    }
+    try {
+      activity = normalizeElectionalActivity(rawActivity);
+    } catch {
+      return badRequest(`Loại việc (activity) không được hỗ trợ: '${rawActivity.trim()}'.`);
+    }
+  }
+
+  let birthInput: ValidatedBirthInput | undefined;
+  const rawBirth = body['birthInput'] !== undefined ? body['birthInput'] : body['birth'];
+  if (rawBirth !== undefined && rawBirth !== null) {
+    if (!isPlainObject(rawBirth)) {
+      return badRequest('birthInput phải là một đối tượng hợp lệ.');
+    }
+    const birthCheck = validateBirthInput(rawBirth);
+    if ('response' in birthCheck) return { ok: false, response: birthCheck.response };
+    birthInput = birthCheck.data;
+  }
+
+  const calendarMode = parseCalendarMode(body['calendarMode'] ?? birthInput?.calendarMode);
+  if (!calendarMode) {
+    return badRequest('calendarMode không hợp lệ.');
+  }
+
+  const locCheck = validateTrachNhatLocation(
+    body['location'],
+    birthInput?.birthLocation || 'Hà Nội',
+  );
+  if ('response' in locCheck) return { ok: false, response: locCheck.response };
+
+  const topN = parseIntInRange(body['topN'] ?? 5, 1, ELECTIONAL_MAX_RANGE_DAYS);
+  if (topN === null) {
+    return badRequest(`topN phải là số nguyên trong khoảng 1..${ELECTIONAL_MAX_RANGE_DAYS}.`);
+  }
+
+  return {
+    ok: true,
+    data: {
+      ...(birthInput ? { birthInput } : {}),
+      startDate: startCheck.isoDate,
+      endDate: endCheck.isoDate,
+      activity,
+      location: locCheck.location,
+      calendarMode,
+      topN,
     },
   };
 }

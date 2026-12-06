@@ -10,15 +10,16 @@
 
 Following commit `b190441` (`feat(web,api): mobile-first paper UI, 6-chapter expert reading, Q&A API & remove 3D WebGL`), `vanmenh` retired Three.js / WebGL (`sacred-sanctuary-webgl`, `ThienThoiThresholdOverlay`, `nav.vm-stepper`, `TopographicTimeRing`, `SacPhongScrollReader`) in favor of a **light-first (`hoang-giay` default, `vanmenh.theme.v2`) Mobile-First Paper Sanctuary**:
 
-- Sticky minimalist header (`header.vm-clean-header`) with audio, VietQR, theme, saved profiles, and desktop Hợp Bàn controls.
+- Sticky minimalist header (`header.vm-clean-header`) with audio, theme, saved profiles, desktop Hợp Bàn, `/agents`, and GitHub links (Pure MIT — zero donation/paywall prompts).
 - Direct above-the-fold Landing Hero (`section.vm-hero-banner`) + quick instant divination CTA (`Gieo Quẻ Hỏi Việc Ngay`) + `Step1Calibration` birth entry tray (`#step1-form-heading`).
-- Post-cast 1-line `.vm-profile-bar` (`Sửa`, `Mới`) + Sticky 5-Tab Workspace (`nav.vm-expert-tabs[role="tablist"]`):
+- Post-cast 1-line `.vm-profile-bar` (`Sửa`, `Mới`) + Sticky 6-Tab Workspace (`nav.vm-expert-tabs[role="tablist"]`):
   1. `bat-mach` — **Bắt Mạch** (`ExpertOverviewTab`)
   2. `la-so` — **Lá Số 12 Cung** (`PalaceEditorialSheet` + `MobilePalaceDeck` + `SelectedPalaceDrawer`)
   3. `chuyen-gia` — **Chuyên Gia (6C)** (`ExpertHandbookTab` + `StructuredPatternsPanel` + `ScholarlyXRayDrawer`)
   4. `hoi-chuyen-gia` — **Hỏi Chuyên Gia** (`ExpertQaTab` -> `POST /api/expert/ask`)
-  5. `mo-rong` — **Mở Rộng** (`ExtendedToolsTab`: `Tứ Trụ Bát Tự & Lục Hào`, `Khảo Giờ Sinh (Định Bàn)`, `Hợp Bàn · Lưu Ảnh · Hồ Sơ`)
-- **10 Serverless API Routes** + **2 Static AI Agent Discovery Routes** (`/skill.md`, `/llms.txt`).
+  5. `chon-ngay` — **Chọn Ngày Tốt** (`TrachNhatTab` -> `POST /api/trach-nhat`)
+  6. `mo-rong` — **Mở Rộng** (`ExtendedToolsTab`: `Tứ Trụ Bát Tự & Lục Hào`, `Khảo Giờ Sinh (Định Bàn)`, `Hợp Bàn · Lưu Ảnh · Hồ Sơ`)
+- **11 Serverless API Routes** + **AI Agent Discovery Routes** (`/agents`, `/skill.md`, `/llms.txt`, `/sitemap.xml`).
 
 All E2E and UX audit suites operate as **strict opaque-box runners**:
 - **Zero internal engine imports** (`@sovana/*`, `@vanmenh/*`, `api/_lib/*`) inside `apps/web/tests/e2e/**` or `ops/continuous-ux/**`.
@@ -34,10 +35,10 @@ All E2E and UX audit suites operate as **strict opaque-box runners**:
 
 | Feature ID | Component / Module | Spec Mapping (`PRODUCT.md` / `ORIGINAL_REQUEST.md`) | Core Behavior & Invariants | E2E Coverage IDs |
 |---|---|---|---|---|
-| **V1-UI-01** | **Sticky Clean Header** (`App.tsx`: `.vm-clean-header`) | `PRODUCT.md` Jobs 1,4; `RUBRIC.md` Gate #3 | Brand seal (`命 VẬN MỆNH`), audio toggle, VietQR modal trigger, theme toggle, saved profile counter, desktop Hợp Bàn trigger. Zero WebGL/stepper remnants. | `T1-R1-01`, `T2-R1-03`, `T4-01`, `T4-02` |
+| **V1-UI-01** | **Sticky Clean Header** (`App.tsx`: `.vm-clean-header`) | `PRODUCT.md` Jobs 1,4; `RUBRIC.md` Gate #3 | Brand seal (`命 VẬN MỆNH`), audio toggle, theme toggle, saved profile counter, desktop Hợp Bàn trigger, `/agents` & GitHub links. Zero WebGL/stepper/donate remnants. | `T1-R1-01`, `T2-R1-03`, `T4-01`, `T4-02` |
 | **V1-UI-02** | **Dual Theme Engine** (`lib/theme.ts`, `theme.css`) | `DESIGN.md`; `RUBRIC.md` Gate #4 | Defaults to `hoang-giay` (`#FAF6EE` / `#1C1917`); toggles to `son-mai` (`#0E0B08` / `#F5EDE0`); persists `vanmenh.theme.v2`; updates `<meta name="theme-color">`, `colorScheme`, `.vm-theme-switching` frame flush. | `T1-R4-01`, `T1-R4-02`, `T2-R4-01..03`, `T3-01`, `T3-04` |
 | **V1-UI-03** | **Sacred Audio Synth** (`lib/sacredAudio.ts`) | `PRODUCT.md` Tone; `DESIGN.md` | Web Audio Ngũ Cung synthesizer; defaults OFF (`'0'`); toggles `aria-pressed` & persists `vanmenh.sacredAudioEnabled.v1`; `0` console/AudioContext failures. | `T1-R1-05`, `T2-R1-04`, `T3-05`, `T4-01` |
-| **V1-UI-04** | **Landing Hero & Quick Divination Bypass** (`App.tsx`) | `PRODUCT.md` Jobs 1,3 | One-sentence value proposition + `"Gieo Quẻ Hỏi Việc Ngay"` opens Tab 5 `mo-rong -> bazi-liuyao` with blank birth prompt (`"Khắc ngày giờ sinh"`). | `T1-R1-01`, `T4-02` |
+| **V1-UI-04** | **Landing Hero & Quick Divination Bypass** (`App.tsx`) | `PRODUCT.md` Jobs 1,3 | One-sentence value proposition + `"Gieo Quẻ Hỏi Việc Ngay"` opens `mo-rong -> bazi-liuyao` with blank birth prompt (`"Khắc ngày giờ sinh"`). | `T1-R1-01`, `T4-02` |
 | **V1-UI-05** | **Step 1 Birth Form & Presets** (`Step1Calibration.tsx`) | `PRODUCT.md` Job 1 | Starts blank (`#vm-fullname=""`, `#vm-year=""`); 3 presets (`saigon-1968`, `hue-1985-leap`, `hanoi-hcmc-1996`) + `"Xóa mẫu (nhập mới)"`; solar/lunar toggle; leap checkbox gating; date paste/shortcuts; `#vm-date-error`. | `T1-R3-01..03`, `T2-R3-01..02`, `T2-R3-05`, `T3-02`, `T4-04` |
 | **V1-UI-06** | **Hold-to-Seal CTA & Solar Telemetry** (`Step1Calibration.tsx`) | `PRODUCT.md` Jobs 1,2 | Dual CTA for `EXACT_TIME` (`Xem lá số & luận giải ngay`, `Chưa chắc giờ sinh? Kiểm tra lại`), single CTA for `TIME_WINDOW` / `UNKNOWN` (`Tìm giờ sinh phù hợp`), True Solar Time, Shichen/term/contested-TZ banners. | `T1-R3-02`, `T3-05`, `T4-02`, `T4-03` |
 | **V1-UI-07** | **Bi-Temporal Location Autocomplete** (`LocationAutocomplete.tsx`) | `PRODUCT.md` Job 1; `AGENTS.md` | Combobox (`role="combobox"`, `listbox`, `option`) searching 63 legacy, 34 post-2025, districts, islands; keyboard nav; quick-city pills; `currentLocation` Vincenty distance `>= 30 km`. | `T1-R3-04`, `T1-R3-05`, `T2-R3-03`, `T2-R3-04`, `T3-04`, `T3-08` |
@@ -45,8 +46,8 @@ All E2E and UX audit suites operate as **strict opaque-box runners**:
 | **V1-UI-09** | **Tab 2: `Lá Số 12 Cung`** (`PalaceEditorialSheet.tsx`, `MobilePalaceDeck.tsx`, `SelectedPalaceDrawer.tsx`) | `PRODUCT.md` Job 3 | Dual-silo toggle (`Nam Phái` / `Đẩu Số Toàn Thư`) + diff; Zoom `100%/125%/150%`; Lưu Niên selector; Desktop 4×4 `.laso-grid` + 4-path Tam Phương SVG; Mobile `Thẻ đọc dọc` (4+8 cards, `Trước`/`Tiếp`) <-> `Bảng 4×4`; `SelectedPalaceDrawer`; inline Share `#mask=1`. | `T1-R1-03`, `T1-R2-04`, `T2-R1-01`, `T3-07`, `T4-01`, `T4-04`, `T4-05` |
 | **V1-UI-10** | **Tab 3: `Chuyên Gia (6C)` & X-Ray** (`ExpertHandbookTab.tsx`, `StructuredPatternsPanel.tsx`, `ScholarlyXRayDrawer.tsx`) | `PRODUCT.md` Jobs 2,3; `ORIGINAL_REQUEST.md` | 6 chapter quick-jump pills, 2-layer `CitationAccordion`, global source expand, 8 Đại Vận roadmap, 3-tier `StructuredPatternsPanel` + `Định Tạp Cục`, Print/Copy plain-text dossier, opt-in `ScholarlyXRayDrawer` (SHA-256, Hanzi, rarity %). | `T1-R1-04`, `T2-R4-02`, `T3-09`, `T4-01` |
 | **V1-UI-11** | **Tab 4: `Hỏi Chuyên Gia`** (`ExpertQaTab.tsx`) | `PRODUCT.md` Job 3 | 7 Han-seal topic chips, personalized age-aware suggestions, `#vm-expert-question-input` (`2..600` chars), live `/api/expert/ask`, 4-paragraph master answer, `VM-*` code, history list (<=6), Print/Reset. | `T1-R1-04`, `T2-R1-04`, `T4-01`, `T4-02` |
-| **V1-UI-12** | **Tab 5: `Mở Rộng`** (`ExtendedToolsTab.tsx`, `BaziLiuyaoPanel.tsx`, `Step2Rectification.tsx`) | `PRODUCT.md` Jobs 2,3 | 3 sub-tabs: (1) Bát Tự 4 pillars + Dụng Thần + Đại Vận strip + Thần Sát & Lục Hào 3-coin/Mai Hoa cast + 6-line table; (2) Blind `Khảo Giờ Sinh` (`Khắc I..XII`, `0` Chi leaks, `>=80%` lock); (3) Utilities + inline `DonateSection`. | `T1-R1-06`, `T1-R2-03`, `T2-R1-03`, `T2-R1-05`, `T3-05`, `T4-03` |
-| **V1-UI-13** | **Modals: `HopBanModal`, `RetinaPosterModal`, `SavedProfilesModal`, `DonateSection`** | `PRODUCT.md` Job 4; `RUBRIC.md` Gate #8 | 2-chart synastry (`HON_NHAN`/`HOP_TAC`); `1600×1200` SVG + `3200×2400` PNG poster export w/ base64 `LXGW WenKai TC` + `maskIdentity` + 0 star truncation; `localStorage` <=20 saved profiles; MB Bank VietQR (`0834310806`) + WebView copy fallback. | `T1-R4-03..05`, `T2-R4-03..05`, `T3-06`, `T4-01`, `T4-04`, `T4-05` |
+| **V1-UI-12** | **Tab `Mở Rộng`** (`ExtendedToolsTab.tsx`, `BaziLiuyaoPanel.tsx`, `Step2Rectification.tsx`) | `PRODUCT.md` Jobs 2,3 | 3 sub-tabs: (1) Bát Tự 4 pillars + Dụng Thần + Đại Vận strip + Thần Sát & Lục Hào 3-coin/Mai Hoa cast + 6-line table; (2) Blind `Khảo Giờ Sinh` (`Khắc I..XII`, `0` Chi leaks, `>=80%` lock); (3) Pure-MIT Utilities (`Hợp Bàn`, `Xuất Ảnh`, `Hồ Sơ`, `Chia Sẻ`). | `T1-R1-06`, `T1-R2-03`, `T2-R1-03`, `T2-R1-05`, `T3-05`, `T4-03` |
+| **V1-UI-13** | **Modals: `HopBanModal`, `RetinaPosterModal`, `SavedProfilesModal`** | `PRODUCT.md` Job 4; `RUBRIC.md` Gate #8 | 2-chart synastry (`HON_NHAN`/`HOP_TAC`); `1600×1200` SVG + `3200×2400` PNG poster export w/ base64 `LXGW WenKai TC` + `maskIdentity` + 0 star truncation; `localStorage` <=20 saved profiles; Pure-MIT zero-donate footer attribution + WebView copy fallback. | `T1-R4-03..05`, `T2-R4-03..05`, `T3-06`, `T4-01`, `T4-04`, `T4-05` |
 | **V1-UI-14** | **URL State, Error Recovery & Print** (`urlState.ts`, `AppErrorBoundary.tsx`, `main.tsx`) | `PRODUCT.md` Job 4 | Zero-server-PII `#hash` sync (`#mask=1`, `#silo=`, `#realm=`, `#lock=`); `vite:preloadError` reload guard; `@media print` clean paper styling. | `T1-R5-05`, `T2-R1-02`, `T4-05` |
 
 ### 2.2 V1 Shipped Serverless APIs & Discovery (`V1-API-01` .. `V1-API-10`)
@@ -61,8 +62,9 @@ All E2E and UX audit suites operate as **strict opaque-box runners**:
 | **V1-API-06** | `POST /api/expert/ask` (`api/expert/ask.ts`) | `POST`, 32 KB | 7-topic Q&A (`questionText` `2..600` chars); scans future years via `castZiweiChart`; `INVARIANT_ONLY` branch; `400`/`405`/`413`. | `tests/server/expert-qa.test.ts`, `T1-R2-06`, `T2-R5-01`, `T2-R5-02` |
 | **V1-API-07** | `POST /api/rectification/{init,step}` (`api/rectification/*.ts`) | `POST`, 32 KB | Stateless Bayesian posterior over 12 branches; locks at `>= 80%` & `>= 3×` #2; `0` Chi leaks & `0` `likelihoodMatrixMicro` leaks. | `tests/server/rectification-engine.test.ts`, `T1-R5-03`, `T4-03` |
 | **V1-API-08** | `POST /api/hop-ban` (`api/hop-ban.ts`) | `POST`, 32 KB | Deterministic 5-pillar synastry (`honNhan` + `hopTac`, `15..99` score) + 8 cross Phi Hóa flights; handles identical A===B safely. | `tests/server/api-handlers.test.ts`, `T1-R2-06`, `T2-R2-05`, `T2-R5-02` |
-| **V1-API-09** | `GET/POST/OPTIONS /api/agent` (`api/agent.ts`) | `GET/POST/OPTIONS`, 16 KB, 25 rpm | CORS `*`; manifest `GET`; `204` `OPTIONS`; `POST` `chart`/`synastry`/`iching`/`ask` JSON (`<12 KB`) & `text/markdown`; SHA-256 verification; `400`/`405`/`413`/`429`. | `tests/server/agent-oracle.test.ts`, `T1-R5-06`, `T2-R5-07`, `T4-07` |
-| **V1-API-10** | **Static Agent Discovery & Routing** (`vercel.json`, `serve-e2e.mjs`) | `GET` static | `/skill.md` (`text/markdown`), `/llms.txt` (`text/plain`), `/donate/mb-vietqr.jpg`, `/audio/silence.wav`; CSP `script-src 'self'`; `.map` blocked (`404`). | `tests/server/agent-oracle.test.ts`, `serve-e2e.test.ts`, `T1-R5-06`, `T2-R5-05` |
+| **V1-API-09** | `GET/HEAD/POST/OPTIONS /api/agent` (`api/agent.ts`) | `GET/HEAD/POST/OPTIONS`, 16 KB, 25 rpm | CORS `*`; manifest `GET` & `HEAD` (`200`); `204` `OPTIONS`; `POST` `chart`/`synastry`/`iching`/`ask` JSON (`<12 KB`) & `text/markdown`; SHA-256 verification; `400`/`405`/`413`/`429`. | `tests/server/agent-oracle.test.ts`, `T1-R5-06`, `T2-R5-07`, `T4-07` |
+| **V1-API-10** | **Static Agent Discovery & Routing** (`vercel.json`, `serve-e2e.mjs`) | `GET` static | `/agents`, `/skill.md` (`text/markdown`), `/llms.txt` (`text/plain`), `/sitemap.xml` (`application/xml`), `/audio/silence.wav`; CSP `script-src 'self'`; `.map` blocked (`404`). | `tests/server/agent-oracle.test.ts`, `serve-e2e.test.ts`, `T1-R5-06`, `T2-R5-05` |
+| **V2-API-11** | `POST /api/trach-nhat` (`api/trach-nhat.ts`) | `POST`, 32 KB, 60 rpm | Personalized *Trạch Nhật* (12 Trực, 28 Tú, Hoàng/Hắc Đạo day & 6 hours, birth clash filter, max 93-day range, `sha256`); `400`/`405`/`413`/`429`. | `tests/server/trach-nhat.test.ts`, `V2-M3-01`, `V2-M3-02` |
 
 ### 2.3 V1 Engine, KB & Security Invariants (`V1-ENG-01` .. `V1-ENG-05`)
 
@@ -97,15 +99,15 @@ Tests representative functional categories end-to-end across UI and API without 
 - **R1 (`6` tests — `T1-R1-01..06`):** Landing Hero + Quick Divination, Tab 1 `Bắt Mạch`, Tab 2 `Lá Số 12 Cung` + `SelectedPalaceDrawer`, Tab 3 `Chuyên Gia (6C)` + Tab 4 `Hỏi Chuyên Gia`, Sacred Audio toggle + persistence, Tab 5 `Mở Rộng` 3 sub-tabs.
 - **R2 (`6` tests — `T1-R2-01..06`):** Bundle <-> UI parity, `Phá Toái [9,1,5]` & `"Đắc"` KB grounding & `0` `"giao际"`, Bát Tự 4 pillars + Dụng Thần + Thần Sát, Dual-silo toggle + diff, `/api/calendar/convert` solar↔lunar, `/api/expert/ask` (7 topics) + `/api/hop-ban`.
 - **R3 (`5` tests — `T1-R3-01..05`):** Blank form + presets + live lunar telemetry, 3 birth-time certainty modes + Shichen readout, Lunar leap checkbox gating (`1985-02-27`), Location autocomplete 63↔34 + spacing, Current location Vincenty migration telemetry.
-- **R4 (`5` tests — `T1-R4-01..05`):** `hoang-giay` default + `son-mai` toggle (`vanmenh.theme.v2`), theme persistence across reload & all steps/tabs, all modals/drawers WCAG AA in both themes, MB Bank VietQR inline + modal in both themes, Poster modal (`LXGW WenKai TC` + 12-palace minor-star completeness + `.PNG`/`.SVG`).
-- **R5 (`6` tests — `T1-R5-01..06`):** `/api/health` + `/api/thien-thoi`, `/api/locations` (`63↔34` + islands + no `searchTokens`), `/api/rectification/{init,step}` (`0` Chi/bank leaks), Built bundle security (`< 280 KB`, `0` `.map`, `0` Three.js, `0` leaks), Same-origin zero-external-network isolation, `/api/agent` (`GET`/`OPTIONS`/`POST` JSON & Markdown) + `/skill.md` + `/llms.txt`.
+- **R4 (`5` tests — `T1-R4-01..05`):** `hoang-giay` default + `son-mai` toggle (`vanmenh.theme.v2`), theme persistence across reload & all steps/tabs, all modals/drawers WCAG AA in both themes, Pure-MIT zero-donate attribution in both themes, Poster modal (`LXGW WenKai TC` + 12-palace minor-star completeness + `.PNG`/`.SVG`).
+- **R5 (`6` tests — `T1-R5-01..06`):** `/api/health` + `/api/thien-thoi`, `/api/locations` (`63↔34` + islands + no `searchTokens`), `/api/rectification/{init,step}` (`0` Chi/bank leaks), Built bundle security (`< 280 KB`, `0` `.map`, `0` Three.js, `0` leaks), Same-origin zero-external-network isolation, `/api/agent` (`GET`/`HEAD`/`OPTIONS`/`POST` JSON & Markdown) + `/skill.md` + `/llms.txt`.
 
 ### Tier 2 — Boundary Value Analysis + Negative Inputs (`>= 5` Edge/Negative Cases per Feature)
 Tests extreme valid limits, invalid inputs, security boundaries, and failure modes:
 - **R1 (`5` tests — `T2-R1-01..05`):** Mobile `MobilePalaceDeck` mod-12 wrap + `Bảng 4×4` toggle, `prefers-reduced-motion: reduce`, `375×812` & `390×844` overflow check, rapid audio toggles + `ExpertQaTab` min/max (`< 2` / `600` chars) validation, `INVARIANT_INTERSECTION` zero-Chi-leak UI across Tabs 1–5 + `/api/chart/bundle` wire cleanliness.
 - **R2 (`5` tests — `T2-R2-01..05`):** 2006 leap policies (`keep`/`split-15`/`next-month`), 1985-04-16 `VN_HISTORICAL` vs `CN_UTC8` divergence, `23:30` `lateZiPolicy` (`next-day` vs `current-day`), ephemeris bounds `1900-01-31` & `2100-12-31`, 1968 Sài Gòn `UTC+8` vs Hà Nội `UTC+7` + identical `personA===personB` `/api/hop-ban`.
 - **R3 (`5` tests — `T2-R3-01..05`):** Invalid dates (`31/02/2000`, `29/02/2001`, `32`, month `13`) + disabled CTA, out-of-range years (`1898`/`2101`) clamp on blur, autocomplete empty/unaccented/unknown/`<script>` XSS safety, keyboard `ArrowDown`/`ArrowUp`/`Escape`/`Enter`, `00:00`/`23:59` & `"99"` blur clamp.
-- **R4 (`5` tests — `T2-R4-01..05`):** Mobile `375×812` Axe AA + touch targets in both themes, Desktop `1440×900` reading typography (`>= 16px`, line-height `>= 1.7`) + Axe AA in `Chuyên Gia (6C)`, rapid theme switch mid-modal, Donate `#FFFFFF` QR + WebView clipboard fallback (`navigator.clipboard` unavailable), Poster `3200×2400` PNG export in both themes.
+- **R4 (`5` tests — `T2-R4-01..05`):** Mobile `375×812` Axe AA + touch targets in both themes, Desktop `1440×900` reading typography (`>= 16px`, line-height `>= 1.7`) + Axe AA in `Chuyên Gia (6C)`, rapid theme switch mid-modal, Pure-MIT policy zero VietQR/Ko-fi prompts & clean footer in both themes, Poster `3200×2400` PNG export in both themes.
 - **R5 (`7` tests — `T2-R5-01..07`):** `400` malformed JSON/bad bounds/control chars/`/api/expert/ask` bad input, `405` + `Allow` across all 10 endpoints + `/api/expert/ask` control-char `400`, `413` oversized payload (`> 32 KB` & `> 16 KB`), `429` burst with `Retry-After` isolated via `x-vercel-forwarded-for: 198.51.100.42` (in `--serve` mode) so `127.0.0.1` is not poisoned for Tier 3/4, `.map`/KB/ephemeris path probes (`404` or leak-free SPA fallback), prototype pollution (`__proto__`/`constructor`) raw JSON resilience, `/api/agent` bad action/coins/ISO/length `400` + `429`.
 
 ### Tier 3 — Pairwise Multi-Factor Combinatorial Matrix (`9` Cases — `T3-01..T3-09`)
@@ -162,7 +164,7 @@ vanmenh/
 ├── TEST_INFRA.md                           # This test infrastructure specification
 ├── package.json                            # Root scripts: validate:data, typecheck, test, build, test:e2e, audit:live
 ├── apps/web/
-│   ├── scripts/serve-e2e.mjs               # Production static + 10-route esbuild API server
+│   ├── scripts/serve-e2e.mjs               # Production static + 11-route esbuild API server
 │   └── tests/e2e/
 │       ├── vanmenh.e2e.mjs                 # Primary V1 smoke + desktop/mobile/reduced-motion + --v2 delegation
 │       ├── acceptance-ux.e2e.mjs           # Delegates to tiers/index.mjs (Tier 1–4 UX acceptance)
@@ -177,13 +179,13 @@ vanmenh/
 ├── tests/
 │   ├── differential/                       # Engine cross-check & KB/Bazi/Ziwei differential Vitest suites
 │   ├── golden/                             # Golden deterministic test vectors
-│   └── server/                             # Vercel handler, agent-oracle, bundle-security, 200-chart corpus, serve-e2e tests
+│   └── server/                             # Vercel handler, agent-oracle, trach-nhat, bundle-security, 200-chart corpus, serve-e2e tests
 └── ops/continuous-ux/
     ├── WORKFLOW.md                         # 15-minute continuous UX & audit protocol
     ├── RUBRIC.md                           # 25-point UX Rubric + 8 Non-Negotiable Hard Gates
     ├── BACKLOG.md                          # Prioritized UX improvement queue
     ├── CYCLE_LOG.md                        # Historical cycle audit log
-    ├── audit-live.mjs                      # Live/local Paper Sanctuary + 10-API + Bundle + Axe + VietQR auditor (impeccable runs standalone per WORKFLOW.md)
+    ├── audit-live.mjs                      # Live/local Paper Sanctuary + 11-API + Bundle + Axe + Pure-MIT auditor (impeccable runs standalone per WORKFLOW.md)
     └── audit-3d-sanctuary.mjs              # Post-b190441 Paper Sanctuary Landing, Bắt Mạch & Lá Số 12 Cung layout, contrast & 0-WebGL auditor
 ```
 

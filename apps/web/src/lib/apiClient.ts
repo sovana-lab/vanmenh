@@ -14,6 +14,8 @@ import type {
   WebFullBundle,
   WebHopBanReport,
   WebRectificationViewModel,
+  WebTrachNhatActivity,
+  WebTrachNhatReport,
 } from '../types/viewModels';
 import type { LiveThienThoiSnapshot } from './qualityGovernor';
 import type { ActiveSiloMode, BirthProfileState } from './urlState';
@@ -307,6 +309,28 @@ export function fetchHopBan(
   signal?: AbortSignal,
 ): Promise<WebHopBanReport> {
   return requestJson('/api/hop-ban', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(req),
+    signal,
+  });
+}
+
+export interface TrachNhatRequest {
+  birthInput?: BirthInputPayload;
+  startDate: string;
+  endDate: string;
+  activity: WebTrachNhatActivity;
+  location?: string;
+  calendarMode?: CalendarMode;
+  topN?: number;
+}
+
+export function fetchTrachNhat(
+  req: TrachNhatRequest,
+  signal?: AbortSignal,
+): Promise<WebTrachNhatReport> {
+  return requestJson('/api/trach-nhat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(req),

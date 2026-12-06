@@ -8,7 +8,6 @@ import {
   assertNoDefaultJargon,
   assertStateLayoutAndAxe,
   assertThemeApplied,
-  copyDonateAccountAndVerify,
   createSession,
   DEMO_BIRTH_INPUT,
   DEMO_PROFILE_HASH,

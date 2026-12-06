@@ -13,7 +13,6 @@ import {
   assertThemeApplied,
   branchCenterCoords,
   CHI_LEAK_REGEX,
-  copyDonateAccountAndVerify,
   createGuardedContext,
   DEMO_PROFILE_HASH,
   fillInput,
@@ -311,7 +310,7 @@ async function runDesktopSuite(browser, target, tmpDir) {
     });
     await assertStateLayoutAndAxe(page, 'desktop:hoi-chuyen-gia');
 
-    // Tab 5 Mở Rộng -> Lục Hào + Tiện ích Inline VietQR + Donate Modal
+    // Tab 5 Mở Rộng -> Lục Hào + Tiện ích (Pure MIT)
     await switchExtendedSubTab(page, 'bazi-liuyao');
     await page.getByRole('button', { name: 'Gieo 3 Đồng Xu (Lục Hào)' }).click();
     const liuyaoTable = visibleScreenLocator(page, '[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]');

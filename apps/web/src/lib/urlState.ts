@@ -9,14 +9,22 @@ import { getCivilMonthDays } from './constants';
 
 export type ActiveSiloMode = 'nam-phai' | 'toan-thu';
 export type JourneyStep = 1 | 2 | 3;
-export type SacredRealm = 'thien-thoi' | 'tu-vi' | 'khao-gio' | 'bat-tu' | 'gieo-que';
-export type ExpertTabId = 'bat-mach' | 'la-so' | 'chuyen-gia' | 'hoi-chuyen-gia' | 'mo-rong';
+export type SacredRealm = 'thien-thoi' | 'tu-vi' | 'khao-gio' | 'bat-tu' | 'gieo-que' | 'chon-ngay';
+export type ExpertTabId =
+  | 'bat-mach'
+  | 'la-so'
+  | 'chuyen-gia'
+  | 'hoi-chuyen-gia'
+  | 'chon-ngay'
+  | 'mo-rong';
 export type InputCalendarType = 'solar' | 'lunar';
 
 export function mapRealmToExpertTab(realm: SacredRealm): ExpertTabId {
   switch (realm) {
     case 'tu-vi':
       return 'bat-mach';
+    case 'chon-ngay':
+      return 'chon-ngay';
     case 'khao-gio':
     case 'bat-tu':
     case 'gieo-que':
@@ -28,11 +36,54 @@ export function mapRealmToExpertTab(realm: SacredRealm): ExpertTabId {
 
 export function mapExpertTabToRealm(tab: ExpertTabId): SacredRealm {
   switch (tab) {
+    case 'chon-ngay':
+      return 'chon-ngay';
     case 'mo-rong':
       return 'bat-tu';
     default:
       return 'tu-vi';
   }
+}
+
+export function parseExpertTabParam(raw: string | null): ExpertTabId | null {
+  switch (raw) {
+    case 'bat-mach':
+    case 'tu-vi':
+      return 'bat-mach';
+    case 'la-so':
+      return 'la-so';
+    case 'chuyen-gia':
+      return 'chuyen-gia';
+    case 'hoi-chuyen-gia':
+      return 'hoi-chuyen-gia';
+    case 'chon-ngay':
+      return 'chon-ngay';
+    case 'mo-rong':
+    case 'khao-gio':
+    case 'bat-tu':
+    case 'gieo-que':
+      return 'mo-rong';
+    default:
+      return null;
+  }
+}
+
+export function parseTabOverrideFromUrl(search: string, hash = ''): ExpertTabId | null {
+  const trimmedSearch = search.trim();
+  if (trimmedSearch) {
+    const q = trimmedSearch.startsWith('?') ? trimmedSearch.slice(1) : trimmedSearch;
+    const searchParams = new URLSearchParams(q);
+    const fromSearch = parseExpertTabParam(searchParams.get('tab') ?? searchParams.get('realm'));
+    if (fromSearch) return fromSearch;
+  }
+  const trimmedHash = hash.trim();
+  if (trimmedHash) {
+    const h = trimmedHash.replace(/^[#?]+/, '');
+    const hashParams = new URLSearchParams(h);
+    const fromHash = parseExpertTabParam(hashParams.get('tab'));
+    if (fromHash) return fromHash;
+  }
+  return null;
 }
 
 export function formatCalendarModeVi(mode: string): string {
@@ -409,13 +460,52 @@ function parseRealmParam(raw: string | null, step: JourneyStep): SacredRealm {
     raw === 'tu-vi' ||
     raw === 'khao-gio' ||
     raw === 'bat-tu' ||
-    raw === 'gieo-que'
+    raw === 'gieo-que' ||
+    raw === 'chon-ngay'
   ) {
     return raw;
   }
   if (step === 2) return 'khao-gio';
   if (step === 3) return 'tu-vi';
   return 'thien-thoi';
+}
+
+function extractQueryTabRaw(input: string): string | null {
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+  const queryIdx = trimmed.indexOf('?');
+  if (queryIdx < 0) return null;
+  const hashIdx = trimmed.indexOf('#');
+  if (hashIdx >= 0 && hashIdx < queryIdx) return null;
+  const queryPart = trimmed.slice(queryIdx + 1, hashIdx >= 0 ? hashIdx : trimmed.length);
+  const queryParams = new URLSearchParams(queryPart);
+  return queryParams.get('tab');
+}
+
+function parseRealmOrTab(
+  queryTabRaw: string | null,
+  hashTabRaw: string | null,
+  realmRaw: string | null,
+  step: JourneyStep,
+): SacredRealm {
+  const explicitTabRaw = queryTabRaw ?? hashTabRaw;
+  if (explicitTabRaw !== null) {
+    if (
+      explicitTabRaw === 'thien-thoi' ||
+      explicitTabRaw === 'tu-vi' ||
+      explicitTabRaw === 'khao-gio' ||
+      explicitTabRaw === 'bat-tu' ||
+      explicitTabRaw === 'gieo-que' ||
+      explicitTabRaw === 'chon-ngay'
+    ) {
+      return explicitTabRaw;
+    }
+    const mappedTab = parseExpertTabParam(explicitTabRaw);
+    if (mappedTab) {
+      return mapExpertTabToRealm(mappedTab);
+    }
+  }
+  return parseRealmParam(realmRaw, step);
 }
 
 export function parseProfileFromUrl(input: string): {
@@ -468,10 +558,11 @@ export function parseProfileFromUrl(input: string): {
   const fallbackYear = new Date().getFullYear();
 
   const maskName = params.get('mask') === '1';
+  const queryTabRaw = extractQueryTabRaw(input);
 
   return {
     step,
-    realm: parseRealmParam(params.get('realm'), step),
+    realm: parseRealmOrTab(queryTabRaw, params.get('tab'), params.get('realm'), step),
     maskName,
     profile: {
       ...base,

@@ -659,12 +659,12 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
     expect(html).toContain('L.Lộc');
   });
 
-  it('re-enables pointer-events: auto on .vm-preset-strip, .vm-donate-card, and .vm-callout inside .vm-ui-layer', () => {
+  it('re-enables pointer-events: auto on .vm-preset-strip and .vm-callout inside .vm-ui-layer and keeps .vm-donate- absent (Pure MIT)', () => {
     const cssText = readFileSync(resolve(process.cwd(), 'src/styles/theme.css'), 'utf8');
     const pointerRuleMatch = cssText.match(/\.vm-ui-layer\s+header[\s\S]*?\{[\s\S]*?pointer-events:\s*auto;/);
     expect(pointerRuleMatch).not.toBeNull();
     expect(pointerRuleMatch![0]).toContain('.vm-ui-layer .vm-preset-strip');
-    expect(pointerRuleMatch![0]).toContain('.vm-ui-layer .vm-donate-card');
     expect(pointerRuleMatch![0]).toContain('.vm-ui-layer .vm-callout');
+    expect(cssText).not.toContain('.vm-donate-');
   });
 });

@@ -4,6 +4,7 @@ import {
   ArrowUp,
   BookOpen,
   Bot,
+  CalendarCheck,
   Compass,
   Edit3,
   FileImage,
@@ -34,11 +35,13 @@ import { buildPlainTextDossier } from './lib/textDossier';
 import { applySacredThemeToDocument, readStoredTheme, type SacredTheme } from './lib/theme';
 import {
   createBlankBirthProfile,
+  DEMO_PRESETS,
   deleteProfileFromStorage,
   loadSavedProfiles,
   mapExpertTabToRealm,
   mapRealmToExpertTab,
   parseProfileFromUrl,
+  parseTabOverrideFromUrl,
   saveProfileToStorage,
   serializeProfileToUrl,
   type ActiveSiloMode,
@@ -74,6 +77,9 @@ const SavedProfilesModal = lazy(() =>
 const ScholarlyXRayDrawer = lazy(() =>
   import('./components/ScholarlyXRayDrawer').then((m) => ({ default: m.ScholarlyXRayDrawer })),
 );
+const TrachNhatTab = lazy(() =>
+  import('./components/TrachNhatTab').then((m) => ({ default: m.TrachNhatTab })),
+);
 
 function pad2(n: number): string {
   return String(n).padStart(2, '0');
@@ -86,15 +92,40 @@ function getInitialAppState(): {
   initialExtendedSubTab: ExtendedSubTab;
 } {
   if (typeof window !== 'undefined') {
-    const parsed = parseProfileFromUrl(window.location.hash || window.location.search);
+    const search = window.location.search;
+    const hash = window.location.hash;
+    const tabOverride = parseTabOverrideFromUrl(search, hash);
+    const combinedUrl = search && hash ? `${search}${hash}` : hash || search;
+    const parsed = parseProfileFromUrl(combinedUrl);
     if (parsed) {
-      const hasCast = parsed.step >= 2 || parsed.realm !== 'thien-thoi';
+      const hasCast = parsed.step >= 2 || parsed.realm !== 'thien-thoi' || tabOverride !== null;
       const initialExtendedSubTab: ExtendedSubTab =
         parsed.realm === 'khao-gio' || parsed.step === 2 ? 'khao-gio' : 'bazi-liuyao';
+      const activeTab =
+        tabOverride ??
+        (parsed.step === 2 || parsed.realm === 'khao-gio'
+          ? 'mo-rong'
+          : mapRealmToExpertTab(parsed.realm));
       return {
         profile: parsed.profile,
         hasCast,
-        activeTab: parsed.step === 2 || parsed.realm === 'khao-gio' ? 'mo-rong' : mapRealmToExpertTab(parsed.realm),
+        activeTab,
+        initialExtendedSubTab,
+      };
+    }
+    if (tabOverride) {
+      const saved = loadSavedProfiles();
+      const fallbackProfile: BirthProfileState = saved[0]
+        ? { ...saved[0], hasBirthDate: true, hasBirthTime: true }
+        : { ...DEMO_PRESETS[0]!.profile, hasBirthDate: true, hasBirthTime: true };
+      const searchParams = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
+      const rawSearchTab = searchParams.get('tab') ?? searchParams.get('realm');
+      const initialExtendedSubTab: ExtendedSubTab =
+        rawSearchTab === 'khao-gio' ? 'khao-gio' : 'bazi-liuyao';
+      return {
+        profile: fallbackProfile,
+        hasCast: true,
+        activeTab: tabOverride,
         initialExtendedSubTab,
       };
     }
@@ -241,7 +272,10 @@ export function App() {
     });
     const hashIdx = nextUrl.indexOf('#');
     if (hashIdx >= 0) {
-      window.history.replaceState(null, '', nextUrl.slice(hashIdx));
+      const nextRelative = window.location.search
+        ? `${window.location.pathname}${nextUrl.slice(hashIdx)}`
+        : nextUrl.slice(hashIdx);
+      window.history.replaceState(null, '', nextRelative);
     }
   }, [hasCast, isAgentsRoute, profile, activeTab]);
 
@@ -479,6 +513,11 @@ export function App() {
       label: 'Hỏi Chuyên Gia',
       icon: <MessageSquareText size={15} aria-hidden="true" />,
     },
+    {
+      id: 'chon-ngay',
+      label: 'Chọn Ngày Tốt',
+      icon: <CalendarCheck size={15} aria-hidden="true" />,
+    },
     { id: 'mo-rong', label: 'Mở Rộng', icon: <Layers size={15} aria-hidden="true" /> },
   ];
 
@@ -518,7 +557,7 @@ export function App() {
             <a
               href="/"
               className="vm-brand"
-              style={{ textDecoration: 'none' }}
+              style={{ textDecoration: 'none', minHeight: '44px' }}
               onClick={(e) => {
                 e.preventDefault();
                 if (isAgentsRoute) {
@@ -545,7 +584,7 @@ export function App() {
                 data-sacred-audio-toggle="true"
                 data-testid="global-audio-toggle"
                 className={`vm-btn vm-btn-sm vm-header-action-btn vm-audio-toggle-btn ${audioPlaying ? 'vm-btn-ink' : ''}`}
-                style={{ minWidth: '42px', minHeight: '42px', whiteSpace: 'nowrap', flexShrink: 0 }}
+                style={{ minWidth: '44px', minHeight: '44px', whiteSpace: 'nowrap', flexShrink: 0 }}
                 aria-label="Nhạc nền & Âm thanh tĩnh thất"
                 title={
                   audioPlaying
@@ -577,7 +616,7 @@ export function App() {
                 type="button"
                 data-testid="global-theme-toggle"
                 className="vm-btn vm-btn-sm vm-header-action-btn"
-                style={{ minWidth: '42px', minHeight: '42px', flexShrink: 0 }}
+                style={{ minWidth: '44px', minHeight: '44px', flexShrink: 0 }}
                 aria-pressed={theme === 'son-mai'}
                 aria-label={theme === 'hoang-giay' ? 'Chuyển sang giao diện tối (Sơn Mài)' : 'Chuyển sang giao diện giấy sáng (Hoàng Giấy)'}
                 onClick={() => {
@@ -591,7 +630,7 @@ export function App() {
               <button
                 type="button"
                 className="vm-btn vm-btn-sm vm-header-action-btn"
-                style={{ minHeight: '42px', whiteSpace: 'nowrap', flexShrink: 0 }}
+                style={{ minWidth: '44px', minHeight: '44px', whiteSpace: 'nowrap', flexShrink: 0 }}
                 aria-label={`Hồ sơ đã lưu (${savedProfiles.length})`}
                 onClick={() => {
                   sacredAudio.playWoodblockTap();
@@ -607,7 +646,7 @@ export function App() {
                 <button
                   type="button"
                   className="vm-btn vm-btn-sm vm-header-desktop-only"
-                  style={{ minHeight: '42px', whiteSpace: 'nowrap', flexShrink: 0 }}
+                  style={{ minWidth: '44px', minHeight: '44px', whiteSpace: 'nowrap', flexShrink: 0 }}
                   aria-label="Hợp bàn 2 lá số"
                   onClick={() => {
                     sacredAudio.playWoodblockTap();
@@ -623,7 +662,7 @@ export function App() {
                 href="/agents"
                 data-testid="header-agents-link"
                 className={`vm-btn vm-btn-sm vm-header-action-btn ${isAgentsRoute ? 'vm-btn-ink' : ''}`}
-                style={{ minWidth: '42px', minHeight: '42px', whiteSpace: 'nowrap', flexShrink: 0, textDecoration: 'none' }}
+                style={{ minWidth: '44px', minHeight: '44px', whiteSpace: 'nowrap', flexShrink: 0, textDecoration: 'none' }}
                 aria-label="Hướng dẫn cho AI Agents và MCP"
                 aria-current={isAgentsRoute ? 'page' : undefined}
                 onClick={(e) => {
@@ -645,7 +684,7 @@ export function App() {
                 rel="noopener noreferrer"
                 data-testid="header-github-link"
                 className="vm-btn vm-btn-sm vm-header-action-btn"
-                style={{ minWidth: '42px', minHeight: '42px', flexShrink: 0, textDecoration: 'none' }}
+                style={{ minWidth: '44px', minHeight: '44px', flexShrink: 0, textDecoration: 'none' }}
                 aria-label="Sovana Lab trên GitHub"
                 title="Sovana Lab trên GitHub (Pure MIT)"
               >
@@ -690,7 +729,7 @@ export function App() {
                     <button
                       type="button"
                       className="vm-btn vm-btn-sm"
-                      style={{ minHeight: '42px', whiteSpace: 'nowrap' }}
+                      style={{ minHeight: '44px', whiteSpace: 'nowrap' }}
                       onClick={() => {
                         sacredAudio.playWoodblockTap();
                         setHasCast(true);
@@ -753,7 +792,7 @@ export function App() {
                   <button
                     type="button"
                     className="vm-btn vm-btn-sm"
-                    style={{ minHeight: '40px' }}
+                    style={{ minHeight: '44px', minWidth: '44px' }}
                     onClick={() => setIsEditingForm(true)}
                   >
                     <Edit3 size={14} aria-hidden="true" />
@@ -762,7 +801,7 @@ export function App() {
                   <button
                     type="button"
                     className="vm-btn vm-btn-sm"
-                    style={{ minHeight: '40px' }}
+                    style={{ minHeight: '44px', minWidth: '44px' }}
                     onClick={handleResetBlank}
                   >
                     <PlusCircle size={14} aria-hidden="true" />
@@ -796,7 +835,7 @@ export function App() {
               </div>
 
               {/* Loading / Error states */}
-              {bundleLoading && !bundle && (
+              {bundleLoading && !bundle && activeTab !== 'chon-ngay' && (
                 <div className="vm-reading-column">
                   <div className="vm-parchment-sheet" style={{ textAlign: 'center', padding: '2rem 1rem' }}>
                     <p className="vm-kicker-label">ĐANG AN SAO &amp; TỔNG HỢP LUẬN GIẢI</p>
@@ -826,7 +865,9 @@ export function App() {
                 </div>
               )}
 
-              {bundleError && !(activeTab === 'mo-rong' && extendedSubTab === 'khao-gio' && rectError) && (
+              {bundleError &&
+                activeTab !== 'chon-ngay' &&
+                !(activeTab === 'mo-rong' && extendedSubTab === 'khao-gio' && rectError) && (
                 <div className="vm-reading-column">
                   <div className="vm-expert-card vm-expert-card-accent" role="alert">
                     <h3 className="vm-expert-h3">Không thể tải dữ liệu lá số</h3>
@@ -840,6 +881,18 @@ export function App() {
                     </button>
                   </div>
                 </div>
+              )}
+
+              {activeTab === 'chon-ngay' && (
+                <Suspense
+                  fallback={
+                    <div className="vm-expert-card">
+                      Đang mở lịch Chọn Ngày Tốt (12 Trực · 28 Tú · Hoàng Đạo)...
+                    </div>
+                  }
+                >
+                  <TrachNhatTab profile={profile} />
+                </Suspense>
               )}
 
               {/* Active Tab Panel */}
@@ -882,7 +935,7 @@ export function App() {
                           <button
                             type="button"
                             className="vm-btn vm-btn-sm"
-                            style={{ minHeight: '40px' }}
+                            style={{ minHeight: '44px' }}
                             onClick={() => setIsPosterOpen(true)}
                           >
                             <FileImage size={15} aria-hidden="true" />
@@ -891,7 +944,7 @@ export function App() {
                           <button
                             type="button"
                             className="vm-btn vm-btn-sm"
-                            style={{ minHeight: '40px' }}
+                            style={{ minHeight: '44px' }}
                             onClick={() => setShareOpen((v) => !v)}
                           >
                             <Link2 size={15} aria-hidden="true" />
@@ -1025,7 +1078,7 @@ export function App() {
               <a
                 href="/agents"
                 className="vm-btn vm-btn-sm"
-                style={{ minHeight: '42px', textDecoration: 'none' }}
+                style={{ minHeight: '44px', textDecoration: 'none' }}
                 onClick={(e) => {
                   e.preventDefault();
                   openAgentsPage();
@@ -1039,7 +1092,7 @@ export function App() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="vm-btn vm-btn-sm"
-                style={{ minHeight: '42px', textDecoration: 'none' }}
+                style={{ minHeight: '44px', textDecoration: 'none' }}
               >
                 <span>API cho AI Agents (/skill.md)</span>
               </a>
@@ -1048,7 +1101,7 @@ export function App() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="vm-btn vm-btn-sm"
-                style={{ minHeight: '42px', textDecoration: 'none' }}
+                style={{ minHeight: '44px', textDecoration: 'none' }}
               >
                 <span>GitHub: sovana</span>
               </a>
@@ -1057,7 +1110,7 @@ export function App() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="vm-btn vm-btn-sm"
-                style={{ minHeight: '42px', textDecoration: 'none' }}
+                style={{ minHeight: '44px', textDecoration: 'none' }}
               >
                 <span>GitHub: vanmenh</span>
               </a>

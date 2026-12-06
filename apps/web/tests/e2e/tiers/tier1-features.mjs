@@ -7,11 +7,11 @@ import {
   assertBuiltBundleSecurity,
   assertDonateContent,
   assertNoDefaultJargon,
+  assertPureMitNoDonate,
   assertStateLayoutAndAxe,
   assertThemeApplied,
   branchCenterCoords,
   CHI_LEAK_REGEX,
-  copyDonateAccountAndVerify,
   createSession,
   DEMO_BIRTH_INPUT,
   DEMO_PROFILE_HASH,
@@ -306,7 +306,7 @@ export const TIER1_TESTS = [
 
         await switchExtendedSubTab(s.page, 'tien-ich');
         await s.page.getByRole('button', { name: /Hợp Bàn Vợ Chồng/i }).waitFor({ state: 'visible' });
-        await assertDonateContent(visibleScreenLocator(s.page, 'section.vm-donate-card'), 'T1-R1-06:inline-donate');
+        await assertPureMitNoDonate(s.page, 'T1-R1-06:pure-mit');
         await assertNoDefaultJargon(s.page, 'T1-R1-06:tien-ich');
         s.assertClean('T1-R1-06');
       } finally {
@@ -905,7 +905,7 @@ export const TIER1_TESTS = [
   },
 
   // =========================================================================
-  // R4: System-Wide Light & Dark Mode, VietQR & Poster Completeness (5)
+  // R4: System-Wide Light & Dark Mode, Pure MIT & Poster Completeness (5)
   // =========================================================================
   {
     id: 'T1-R4-01',
@@ -965,7 +965,7 @@ export const TIER1_TESTS = [
     id: 'T1-R4-03',
     tier: 1,
     feature: 'R4',
-    name: 'All modals and drawers (Saved, Donate, Hợp Bàn, X-Ray) pass WCAG 2.1 AA in both themes',
+    name: 'All modals and drawers (Saved, Hợp Bàn, X-Ray) pass WCAG 2.1 AA in both themes (Pure MIT)',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
@@ -973,17 +973,12 @@ export const TIER1_TESTS = [
         for (const theme of ['hoang-giay', 'son-mai']) {
           await setTheme(s.page, theme);
           await assertThemeApplied(s.page, theme);
+          await assertPureMitNoDonate(s.page, `T1-R4-03:${theme}:pure-mit`);
 
           await s.page.getByRole('button', { name: /Hồ sơ đã lưu \(/i }).click();
           await s.page.locator('#saved-profiles-title').waitFor({ state: 'visible' });
           await assertStateLayoutAndAxe(s.page, `T1-R4-03:${theme}:saved-modal`);
           await s.page.getByRole('button', { name: 'Đóng sổ lưu hồ sơ' }).click();
-
-          await s.page.getByTestId('donate-trigger').click();
-          const donateModal = s.page.locator('[role="dialog"][aria-labelledby="donate-section-heading"]');
-          await donateModal.waitFor({ state: 'visible' });
-          await assertStateLayoutAndAxe(s.page, `T1-R4-03:${theme}:donate-modal`);
-          await donateModal.getByRole('button', { name: 'Đóng cửa sổ ủng hộ' }).click();
 
           await s.page.getByRole('button', { name: 'Hợp bàn 2 lá số' }).click();
           await s.page.getByTestId('run-hopban-btn').click();

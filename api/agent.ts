@@ -31,22 +31,30 @@ export default {
       });
     }
 
-    if (request.method === 'GET') {
+    if (request.method === 'GET' || request.method === 'HEAD') {
       const limited = checkRateLimit(request, 'agent-manifest', AGENT_LIMIT_OPTS);
       if (limited) return limited;
-      return jsonResponse(buildAgentManifest(), 200, {
+      const manifestHeaders = {
         ...AGENT_CORS_HEADERS,
         'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
-      });
+      };
+      if (request.method === 'HEAD') {
+        const headers = new Headers(API_SECURITY_HEADERS);
+        for (const [k, v] of Object.entries(manifestHeaders)) {
+          headers.set(k, v);
+        }
+        return new Response(null, { status: 200, headers });
+      }
+      return jsonResponse(buildAgentManifest(), 200, manifestHeaders);
     }
 
     if (request.method !== 'POST') {
       return errorResponse(
         405,
         'METHOD_NOT_ALLOWED',
-        'Unsupported HTTP method. Allowed: GET, POST, OPTIONS.',
+        'Unsupported HTTP method. Allowed: GET, HEAD, POST, OPTIONS.',
         {
-          Allow: 'GET, POST, OPTIONS',
+          Allow: 'GET, HEAD, POST, OPTIONS',
           ...AGENT_CORS_HEADERS,
         },
       );

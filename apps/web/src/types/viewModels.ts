@@ -898,3 +898,104 @@ export interface WebHopBanReport {
   honNhan: WebHopBanModeEvaluation;
   hopTac: WebHopBanModeEvaluation;
 }
+
+export type WebTrachNhatActivity =
+  | 'tong-quat'
+  | 'khai-truong'
+  | 'ky-hop-dong'
+  | 'cuoi-hoi'
+  | 'dong-tho'
+  | 'nhap-trach'
+  | 'xuat-hanh'
+  | 'giao-dich';
+
+export type WebTrachNhatRating = 'CAT' | 'TRUNG' | 'HUNG';
+
+export type WebTrachNhatTierVi =
+  | 'Đại Cát'
+  | 'Thuận Lợi'
+  | 'Trung Hòa'
+  | 'Cần Lưu Tâm'
+  | 'Đại Kỵ';
+
+export interface WebTrachNhatHourSlot {
+  branchIndex: number;
+  branchVi: string;
+  canChiVi: string;
+  timeRange: string;
+  godVi: string;
+  isPersonalClash: boolean;
+}
+
+export interface WebTrachNhatDayResult {
+  date: string;
+  epochDay: number;
+  jdn: number;
+  lunarDate: {
+    year: number;
+    month: number;
+    day: number;
+    isLeapMonth: boolean;
+    labelVi: string;
+  };
+  solarTermVi: string;
+  canChiYear: string;
+  canChiMonth: string;
+  canChiDay: string;
+  dayStemIndex: number;
+  dayBranchIndex: number;
+  baziMonthBranchIndex: number;
+  truc12: {
+    index: number;
+    id: string;
+    nameVi: string;
+    hanZi: string;
+    rating: WebTrachNhatRating;
+    isNguyetPha: boolean;
+    summaryVi: string;
+  };
+  tu28: {
+    index: number;
+    nameVi: string;
+    hanZi: string;
+    fullNameVi: string;
+    elementVi: string;
+    quadrantVi: string;
+    rating: WebTrachNhatRating;
+    summaryVi: string;
+  };
+  hoangDaoDay: boolean;
+  hoangDaoGodIndex: number;
+  hoangDaoGodVi: string;
+  hoangDaoHours: WebTrachNhatHourSlot[];
+  taboos: string[];
+  score: number;
+  tierVi: WebTrachNhatTierVi;
+  clashReasons: string[];
+  auspiciousReasons: string[];
+}
+
+export interface WebTrachNhatPersonalSummary {
+  natalYearCanChi: string;
+  natalDayCanChi: string;
+  dayMasterVi: string;
+  dungThanElementVi: string;
+  hyThanElementVi: string;
+  kyThanElementsVi: string[];
+  menhBranchVi: string;
+}
+
+export interface WebTrachNhatReport {
+  sha256: string;
+  basis: 'SOLAR_TERM_MONTH';
+  calendarMode: CalendarMode;
+  location: string;
+  startDate: string;
+  endDate: string;
+  activity: WebTrachNhatActivity;
+  personalized: boolean;
+  totalDaysEvaluated: number;
+  days: WebTrachNhatDayResult[];
+  topDays: WebTrachNhatDayResult[];
+  personalProfile?: WebTrachNhatPersonalSummary;
+}

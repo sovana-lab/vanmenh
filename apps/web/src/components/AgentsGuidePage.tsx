@@ -27,7 +27,7 @@ const MCP_CLIENTS: readonly ClientConfigSpec[] = [
         mcpServers: {
           sovana: {
             command: 'npx',
-            args: ['-y', 'sovana-mcp@0.2.2'],
+            args: ['-y', 'sovana-mcp@0.2.3'],
           },
         },
       },
@@ -39,13 +39,13 @@ const MCP_CLIENTS: readonly ClientConfigSpec[] = [
     id: 'cursor',
     label: 'Cursor',
     filePath: '.cursor/mcp.json',
-    note: 'Đặt ở thư mục gốc workspace hoặc ~/.cursor/mcp.json để Cursor Agent tự nhận 6 công cụ SOVANA.',
+    note: 'Đặt ở thư mục gốc workspace hoặc ~/.cursor/mcp.json để Cursor Agent tự nhận 7 công cụ SOVANA.',
     snippet: JSON.stringify(
       {
         mcpServers: {
           sovana: {
             command: 'npx',
-            args: ['-y', 'sovana-mcp@0.2.2'],
+            args: ['-y', 'sovana-mcp@0.2.3'],
           },
         },
       },
@@ -63,7 +63,7 @@ const MCP_CLIENTS: readonly ClientConfigSpec[] = [
         mcpServers: {
           sovana: {
             command: 'npx',
-            args: ['-y', 'sovana-mcp@0.2.2'],
+            args: ['-y', 'sovana-mcp@0.2.3'],
           },
         },
       },
@@ -82,7 +82,7 @@ const MCP_CLIENTS: readonly ClientConfigSpec[] = [
           sovana: {
             type: 'stdio',
             command: 'npx',
-            args: ['-y', 'sovana-mcp@0.2.2'],
+            args: ['-y', 'sovana-mcp@0.2.3'],
           },
         },
       },
@@ -100,7 +100,7 @@ const MCP_CLIENTS: readonly ClientConfigSpec[] = [
         mcpServers: {
           sovana: {
             command: 'npx',
-            args: ['-y', 'sovana-mcp@0.2.2'],
+            args: ['-y', 'sovana-mcp@0.2.3'],
           },
         },
       },
@@ -140,7 +140,7 @@ const MCP_TOOLS: readonly { name: string; scope: string; desc: string }[] = [
   },
   {
     name: 'compile_bazi_chart',
-    scope: 'Tứ Trụ v0.2.2',
+    scope: 'Tứ Trụ Bát Tự',
     desc: 'Lập Bát Tự định lượng: 10 Đại Vận, Lưu Niên/Lưu Nguyệt, Hợp–Xung–Hình–Hại–Phá, Tam Hợp/Tam Hội, Điều Hậu Cùng Thông Bảo Giám & Phù Ức.',
   },
   {
@@ -152,6 +152,11 @@ const MCP_TOOLS: readonly { name: string; scope: string; desc: string }[] = [
     name: 'compare_charts_hopban',
     scope: 'Hợp Bàn 2 lá số',
     desc: 'Đối chiếu tương hợp 2 lá số (Tử Vi Phi Tứ Hóa + Bát Tự bổ trợ Hỷ Dụng Thần) kèm mã băm RFC 8785 SHA-256 kiểm chứng.',
+  },
+  {
+    name: 'find_auspicious_dates',
+    scope: 'Trạch Nhật v0.2.3',
+    desc: 'Chấm điểm chọn ngày tốt cá nhân hóa (tối đa 93 ngày): 12 Trực, 28 Tú, Hoàng/Hắc Đạo ngày & 6 Giờ Hoàng Đạo, lọc xung Thái Tuế / Nhật Chi / Kỵ Thần và đắc Hỷ Dụng Thần.',
   },
 ];
 
@@ -175,7 +180,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
         <button
           type="button"
           className="vm-btn vm-btn-sm"
-          style={{ minHeight: '42px' }}
+          style={{ minHeight: '44px' }}
           onClick={onBack}
         >
           <ArrowLeft size={15} aria-hidden="true" />
@@ -183,15 +188,15 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
         </button>
 
         <div className="vm-agents-quicklinks">
-          <a href="/skill.md" target="_blank" rel="noopener noreferrer" className="vm-btn vm-btn-sm" style={{ minHeight: '42px', textDecoration: 'none' }}>
+          <a href="/skill.md" target="_blank" rel="noopener noreferrer" className="vm-btn vm-btn-sm" style={{ minHeight: '44px', textDecoration: 'none' }}>
             <span>/skill.md</span>
             <ExternalLink size={13} aria-hidden="true" />
           </a>
-          <a href="/llms.txt" target="_blank" rel="noopener noreferrer" className="vm-btn vm-btn-sm" style={{ minHeight: '42px', textDecoration: 'none' }}>
+          <a href="/llms.txt" target="_blank" rel="noopener noreferrer" className="vm-btn vm-btn-sm" style={{ minHeight: '44px', textDecoration: 'none' }}>
             <span>/llms.txt</span>
             <ExternalLink size={13} aria-hidden="true" />
           </a>
-          <a href="/api/agent" target="_blank" rel="noopener noreferrer" className="vm-btn vm-btn-sm" style={{ minHeight: '42px', textDecoration: 'none' }}>
+          <a href="/api/agent" target="_blank" rel="noopener noreferrer" className="vm-btn vm-btn-sm" style={{ minHeight: '44px', textDecoration: 'none' }}>
             <span>/api/agent</span>
             <ExternalLink size={13} aria-hidden="true" />
           </a>
@@ -200,27 +205,27 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
 
       <section className="vm-agents-hero">
         <span className="vm-hero-kicker">
-          Pure MIT · Zero Auth · RFC 8785 SHA-256 · sovana-mcp@0.2.2
+          Pure MIT · Zero Auth · RFC 8785 SHA-256 · sovana-mcp@0.2.3
         </span>
         <h1 id="agents-guide-heading" className="vm-agents-title">
           Hướng Dẫn Kết Nối Cho AI Agents &amp; MCP
         </h1>
         <p className="vm-agents-lead">
           LLM không thể tự tính chính xác lịch Âm–Dương Việt Nam, giờ Mặt Trời thật hay an 109 sao Tử Vi.
-          Kết nối trực tiếp <strong>SOVANA MCP</strong> (<code>npx -y sovana-mcp@0.2.2</code>) hoặc gọi{' '}
-          <strong>HTTP Oracle</strong> (<code>/api/agent</code>) để nhận kết quả tất định, kiểm chứng được bằng mã băm SHA-256.
+          Kết nối trực tiếp <strong>SOVANA MCP</strong> (<code>npx -y sovana-mcp@0.2.3</code>) hoặc gọi{' '}
+          <strong>HTTP Oracle</strong> (<code>/api/agent</code> &amp; <code>POST /api/trach-nhat</code>) để nhận kết quả tất định, kiểm chứng được bằng mã băm SHA-256.
         </p>
 
         <div className="vm-agents-cmd-bar">
           <div className="vm-agents-cmd-text">
             <Terminal size={15} aria-hidden="true" />
-            <code>npx -y sovana-mcp@0.2.2</code>
+            <code>npx -y sovana-mcp@0.2.3</code>
           </div>
           <button
             type="button"
             className="vm-btn vm-btn-sm vm-btn-ink"
-            style={{ minHeight: '38px' }}
-            onClick={() => void handleCopy('npx', 'npx -y sovana-mcp@0.2.2')}
+            style={{ minHeight: '44px' }}
+            onClick={() => void handleCopy('npx', 'npx -y sovana-mcp@0.2.3')}
           >
             {copiedKey === 'npx' ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
             <span>{copiedKey === 'npx' ? 'Đã sao chép' : 'Sao chép lệnh'}</span>
@@ -232,10 +237,10 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
         <div className="vm-agents-card-head">
           <div>
             <h2 id="agents-mcp-setup" className="vm-agents-h2">
-              1. Cài đặt Local Stdio MCP (Khuyên dùng — Đầy đủ tính năng v0.2.2)
+              1. Cài đặt Local Stdio MCP (Khuyên dùng — Đầy đủ tính năng v0.2.3)
             </h2>
             <p className="vm-agents-sub">
-              Chạy trực tiếp trên máy người dùng (0 giới hạn tốc độ, hỗ trợ đủ 3 phái Tử Vi gồm Bắc Phái Phi Tinh, Bát Tự 10 Đại Vận và Lục Hào Tăng San Bốc Dịch).
+              Chạy trực tiếp trên máy người dùng (0 giới hạn tốc độ, hỗ trợ đủ 3 phái Tử Vi gồm Bắc Phái Phi Tinh, Bát Tự 10 Đại Vận, Lục Hào Tăng San Bốc Dịch và Trạch Nhật Chọn Ngày Tốt).
             </p>
           </div>
         </div>
@@ -248,7 +253,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
               role="tab"
               aria-selected={activeClient === client.id}
               className={`vm-btn vm-btn-sm ${activeClient === client.id ? 'vm-btn-ink' : ''}`}
-              style={{ minHeight: '40px' }}
+              style={{ minHeight: '44px' }}
               onClick={() => setActiveClient(client.id)}
             >
               {client.label}
@@ -262,7 +267,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
             <button
               type="button"
               className="vm-btn vm-btn-sm"
-              style={{ minHeight: '36px' }}
+              style={{ minHeight: '44px' }}
               onClick={() => void handleCopy(`client-${selectedClient.id}`, selectedClient.snippet)}
             >
               {copiedKey === `client-${selectedClient.id}` ? (
@@ -273,7 +278,12 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
               <span>{copiedKey === `client-${selectedClient.id}` ? 'Đã sao chép JSON' : 'Sao chép JSON'}</span>
             </button>
           </div>
-          <pre className="vm-code-block">
+          <pre
+            className="vm-code-block"
+            tabIndex={0}
+            role="region"
+            aria-label={`Cấu hình MCP JSON cho ${selectedClient.label}`}
+          >
             <code>{selectedClient.snippet}</code>
           </pre>
           <p className="vm-agents-note">{selectedClient.note}</p>
@@ -282,7 +292,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
 
       <section className="vm-agents-card" aria-labelledby="agents-tools-heading">
         <h2 id="agents-tools-heading" className="vm-agents-h2">
-          2. 6 Công Cụ Tất Định Trong sovana-mcp@0.2.2
+          2. 7 Công Cụ Tất Định Trong sovana-mcp@0.2.3
         </h2>
         <div className="vm-agents-tool-grid">
           {MCP_TOOLS.map((tool) => (
@@ -299,10 +309,10 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
 
       <section className="vm-agents-card" aria-labelledby="agents-http-heading">
         <h2 id="agents-http-heading" className="vm-agents-h2">
-          3. Gọi Trực Tiếp HTTP Oracle (/api/agent — Không Cần Cài Đặt)
+          3. Gọi Trực Tiếp HTTP Oracle (/api/agent &amp; /api/trach-nhat — Không Cần Cài Đặt)
         </h2>
         <p className="vm-agents-sub">
-          Phù hợp cho agent trên nền web, bot tự động hoặc tác vụ nhanh không cần cài Node.js cục bộ (miễn phí, không cần API key, giới hạn 25 req/phút/IP, hỗ trợ JSON &amp; Markdown).
+          Phù hợp cho agent trên nền web, bot tự động hoặc tác vụ nhanh không cần cài Node.js cục bộ (miễn phí, không cần API key, hỗ trợ <code>GET</code>/<code>HEAD</code>/<code>POST /api/agent</code> 25 req/phút/IP và <code>POST /api/trach-nhat</code> 60 req/phút/IP, JSON &amp; Markdown).
         </p>
 
         <div className="vm-agents-snippet-box">
@@ -311,25 +321,35 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
             <button
               type="button"
               className="vm-btn vm-btn-sm"
-              style={{ minHeight: '36px' }}
+              style={{ minHeight: '44px' }}
               onClick={() => void handleCopy('curl', HTTP_CURL_EXAMPLE)}
             >
               {copiedKey === 'curl' ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
               <span>{copiedKey === 'curl' ? 'Đã sao chép curl' : 'Sao chép curl'}</span>
             </button>
           </div>
-          <pre className="vm-code-block">
+          <pre
+            className="vm-code-block"
+            tabIndex={0}
+            role="region"
+            aria-label="Ví dụ lệnh curl gọi HTTP Oracle /api/agent"
+          >
             <code>{HTTP_CURL_EXAMPLE}</code>
           </pre>
         </div>
 
-        <div className="vm-agents-table-wrap">
+        <div
+          className="vm-agents-table-wrap"
+          tabIndex={0}
+          role="region"
+          aria-label="Bảng so sánh Local Stdio MCP và Hosted HTTP API"
+        >
           <table className="vm-agents-table">
             <thead>
               <tr>
                 <th>Tiêu chí</th>
-                <th>Local Stdio MCP (sovana-mcp@0.2.2)</th>
-                <th>Hosted HTTP (/api/agent)</th>
+                <th>Local Stdio MCP (sovana-mcp@0.2.3)</th>
+                <th>Hosted HTTP (/api/agent &amp; /api/trach-nhat)</th>
               </tr>
             </thead>
             <tbody>
@@ -339,19 +359,19 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
                 <td>nam-phai, toan-thu</td>
               </tr>
               <tr>
-                <td>Bát Tự &amp; Lục Hào v0.2.2</td>
-                <td>Đầy đủ 10 Đại Vận, Lưu Niên, Điều Hậu, phiBlocksPhuc</td>
-                <td>Bản tóm lược nhanh + Hỏi Chuyên Gia (579 luật)</td>
+                <td>Bát Tự, Lục Hào &amp; Trạch Nhật</td>
+                <td>Đầy đủ 10 Đại Vận, Lưu Niên, Điều Hậu, phiBlocksPhuc &amp; find_auspicious_dates</td>
+                <td>/api/agent (tóm lược + KB 579 luật) &amp; POST /api/trach-nhat (12 Trực, 28 Tú, 6 Giờ Hoàng Đạo)</td>
               </tr>
               <tr>
                 <td>Tốc độ &amp; Giới hạn</td>
                 <td>Offline cục bộ, không giới hạn tốc độ</td>
-                <td>Stateless HTTPS, 25 req/phút/IP</td>
+                <td>Stateless HTTPS, 25 req/phút (/api/agent) · 60 req/phút (/api/trach-nhat)</td>
               </tr>
               <tr>
                 <td>Tài liệu máy đọc</td>
                 <td>server.json · smithery.yaml · glama.json</td>
-                <td>/skill.md · /llms.txt · GET /api/agent</td>
+                <td>/skill.md · /llms.txt · GET/HEAD /api/agent</td>
               </tr>
             </tbody>
           </table>
@@ -370,7 +390,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
             className="vm-agents-repo-card"
           >
             <strong>sovana-lab/sovana</strong>
-            <span>Core Polyglot Engine (TS ↔ Python lockstep) &amp; sovana-mcp@0.2.2</span>
+            <span>Core Polyglot Engine (TS ↔ Python ↔ Rust lockstep) &amp; sovana-mcp@0.2.3</span>
           </a>
           <a
             href="https://github.com/sovana-lab/vanmenh"
