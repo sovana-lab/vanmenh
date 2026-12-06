@@ -205,4 +205,26 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     expect(skillLink.getAttribute('target')).toBe('_blank');
     expect(container.querySelector('a[href*="ko-fi.com"]')).toBeNull();
   });
+
+  it('toggles light/dark theme cleanly and ensures son-mai dark CSS overrides :root in theme.css', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/styles/theme.css'), 'utf8');
+    const rootIdx = css.search(/:root,\s*\[data-theme="hoang-giay"\]/);
+    const darkIdx = css.indexOf(':root[data-theme="son-mai"]');
+    expect(rootIdx).toBeGreaterThan(-1);
+    expect(darkIdx).toBeGreaterThan(rootIdx);
+    expect(css).not.toContain('109, 18, 0.22);');
+
+    render(<App />);
+    const toggle = screen.getByTestId('global-theme-toggle');
+    expect(document.documentElement.dataset.theme).toBe('hoang-giay');
+    fireEvent.click(toggle);
+    expect(document.documentElement.dataset.theme).toBe('son-mai');
+    fireEvent.click(toggle);
+    expect(document.documentElement.dataset.theme).toBe('hoang-giay');
+
+    const ghLink = screen.getByTestId('header-github-link');
+    expect(ghLink.getAttribute('href')).toBe('https://github.com/sovana-lab');
+    const agentsLink = screen.getByTestId('header-agents-link');
+    expect(agentsLink.getAttribute('href')).toBe('/agents');
+  });
 });

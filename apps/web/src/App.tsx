@@ -229,9 +229,13 @@ export function App() {
     retrySeed,
   ]);
 
-  // Sync URL hash quietly when cast
+  const [isAgentsRoute, setIsAgentsRoute] = useState<boolean>(
+    () => typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/agents',
+  );
+
+  // Sync URL hash quietly when cast (skip while viewing /agents guide)
   useEffect(() => {
-    if (!hasCast || typeof window === 'undefined') return;
+    if (!hasCast || isAgentsRoute || typeof window === 'undefined') return;
     const nextUrl = serializeProfileToUrl(profile, 3, {
       realm: mapExpertTabToRealm(activeTab),
     });
@@ -239,7 +243,7 @@ export function App() {
     if (hashIdx >= 0) {
       window.history.replaceState(null, '', nextUrl.slice(hashIdx));
     }
-  }, [hasCast, profile, activeTab]);
+  }, [hasCast, isAgentsRoute, profile, activeTab]);
 
   const handleUpdateProfile = useCallback((patch: Partial<BirthProfileState>) => {
     setProfile((prev) => ({ ...prev, ...patch }));
@@ -477,10 +481,6 @@ export function App() {
     },
     { id: 'mo-rong', label: 'Mở Rộng', icon: <Layers size={15} aria-hidden="true" /> },
   ];
-
-  const [isAgentsRoute, setIsAgentsRoute] = useState<boolean>(
-    () => window.location.pathname.replace(/\/+$/, '') === '/agents',
-  );
 
   useEffect(() => {
     const onPopState = () => {
@@ -1113,6 +1113,9 @@ export function App() {
                 setIsEditingForm(false);
                 setIsSavedOpen(false);
                 setActiveTab('bat-mach');
+                if (isAgentsRoute) {
+                  navigateHome();
+                }
               }}
               onCompareWithCurrent={(partner) => {
                 setIsSavedOpen(false);

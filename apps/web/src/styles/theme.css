@@ -5,120 +5,6 @@
    3 Clean Breakpoints: Mobile < 768px · Tablet 768–1023px · Desktop >= 1024px
    ========================================================================== */
 
-[data-theme="son-mai"],
-[data-scroll-theme="son-mai"] {
-  color-scheme: dark;
-
-  /* Single Global Z-Index Ladder */
-  --z-stage: 0;
-  --z-content: 10;
-  --z-dropdown: 30;
-  --z-header: 40;
-  --z-popover: 50;
-  --z-drawer: 60;
-  --z-modal: 70;
-  --z-fx: 80;
-
-  /* Dynamic Header Height Anchor (updated via ResizeObserver in App.tsx) */
-  --vm-header-h: 64px;
-
-  /* Core Obsidian Ink & Sơn Mài Cánh Gián Trầm Palette */
-  --bg-abyss: #080605;
-  --bg-canvas: #0E0B08;
-  --bg-canvas-glow: #1B140E;
-  --bg-surface: #16110C;
-  --bg-recessed: #1F1812;
-  --bg-elevated: #281F17;
-  --header-bg: rgba(12, 9, 7, 0.9);
-  --whisper-wash: rgba(16, 12, 9, 0.82);
-  --altar-mist: linear-gradient(180deg, rgba(10, 8, 6, 0.72) 0%, rgba(12, 9, 7, 0.9) 38%, rgba(8, 6, 5, 0.96) 100%);
-  --mobile-surface-solid: rgba(22, 17, 12, 0.94);
-  --mobile-header-solid: rgba(14, 11, 8, 0.96);
-  --qr-paper-bg: #FFFFFF;
-
-  --stage-glow-center: #1C140E;
-  --stage-glow-mid: #0D0A07;
-  --stage-glow-edge: #060504;
-  --tray-bg: rgba(20, 15, 11, 0.95);
-  --backdrop-scrim: rgba(5, 4, 3, 0.74);
-
-  /* Semantic Surface Aliases */
-  --bg-parchment: var(--bg-canvas);
-  --bg-ivory: var(--bg-surface);
-
-  --border-fine: #382B1F;
-  --border-strong: #876B4B;
-  --ink-frame: #967752;
-  --border-ink: var(--ink-frame);
-
-  /* High-Clarity Silk Ivory Ink (11.2:1 to 14.8:1 on dark lacquer) */
-  --ink-deep: #F5EDE0;
-  --ink-secondary: #DDD0BA;
-  --ink-muted: #BDAE95;
-
-  /* Scroll Reader Scoped Aliases */
-  --scroll-bg: var(--bg-surface);
-  --scroll-ink: var(--ink-deep);
-  --scroll-secondary: var(--ink-secondary);
-
-  /* Signature Anchors: Cinnabar Seal ("Sắc Mệnh Chi Bảo") & Imperial Gold Foil */
-  --vermilion-anchor: #B82914;
-  --vermilion-cta-text: #FFF8F2;
-  --vermilion-ink: #FF9682;
-  --vermilion-hover: #9E210E;
-  --vermilion-soft: #311611;
-  --vermilion-border: #943F30;
-
-  --astral-gold: #E2BE70;
-  --astral-gold-ink: #F0D18A;
-  --astral-gold-soft: #2B2113;
-  --astral-gold-border: #82673A;
-
-  --bronze-patina: #6EB09D;
-
-  /* Five Elements Palette on Dark Lacquer (WCAG AA >= 6.1:1) */
-  --elem-kim: #E0E6F0;
-  --elem-kim-bg: #252A33;
-  --elem-moc: #80E3B0;
-  --elem-moc-bg: #142B20;
-  --elem-thuy: #8AC8FF;
-  --elem-thuy-bg: #132538;
-  --elem-hoa: #FF9886;
-  --elem-hoa-bg: #331915;
-  --elem-tho: #F2CC7C;
-  --elem-tho-bg: #2E2412;
-
-  /* Classical-Spiritual 4-Tier Vietnamese Typography */
-  --font-display: 'Chiron Sung HK Variable', Georgia, serif;
-  --font-brush: var(--font-display);
-  --font-sac-phong: 'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif;
-  --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
-  --font-mono: 'Be Vietnam Pro', system-ui, sans-serif;
-  --font-code: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-
-  /* Spacing & Crisp Relic Radii (4px grid) */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-6: 24px;
-  --space-8: 32px;
-  --space-12: 48px;
-  --space-16: 64px;
-
-  --radius-xs: 2px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-
-  --shadow-card: 0 18px 44px rgba(4, 3, 2, 0.62);
-  --shadow-popover: 0 20px 48px rgba(4, 3, 2, 0.74), 0 2px 10px rgba(0, 0, 0, 0.5);
-  --shadow-drawer: -14px 0 52px rgba(4, 3, 2, 0.78);
-  --focus-ring-glow: rgba(226, 190, 112, 0.22);
-  --brand-mark-glow: rgba(226, 190, 112, 0.32);
-  --seal-hold-bg: rgba(226, 190, 112, 0.3);
-  --ceremonial-glow: 0 10px 26px rgba(4, 3, 2, 0.56), inset 0 1px 0 rgba(255, 248, 242, 0.22);
-}
-
 /* Default & Daylight Imperial Parchment Mode (Giấy Điệp Sáng Ấm — Mobile-First Book Readability) */
 :root,
 [data-theme="hoang-giay"],
@@ -136,6 +22,28 @@
   --z-fx: 80;
   --vm-header-h: 56px;
 
+  /* Classical-Spiritual 4-Tier Vietnamese Typography (shared default) */
+  --font-display: 'Chiron Sung HK Variable', Georgia, serif;
+  --font-brush: var(--font-display);
+  --font-sac-phong: 'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif;
+  --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Be Vietnam Pro', system-ui, sans-serif;
+  --font-code: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Spacing & Crisp Relic Radii (4px grid — shared default) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+
   --bg-abyss: #F1E9D8;
   --bg-canvas: #FAF6EE;
   --bg-canvas-glow: #FFFDF9;
@@ -147,7 +55,6 @@
   --altar-mist: linear-gradient(180deg, rgba(250, 246, 238, 0.94) 0%, rgba(250, 246, 238, 0.98) 100%);
   --mobile-surface-solid: #FFFDF9;
   --mobile-header-solid: #FAF6EE;
-  --qr-paper-bg: #FFFFFF;
 
   --stage-glow-center: #FFFDF9;
   --stage-glow-mid: #FAF6EE;
@@ -202,10 +109,95 @@
   --shadow-card: 0 2px 12px rgba(48, 36, 20, 0.06);
   --shadow-popover: 0 12px 28px rgba(48, 36, 20, 0.14), 0 2px 6px rgba(48, 36, 20, 0.06);
   --shadow-drawer: -10px 0 36px rgba(48, 36, 20, 0.16);
-  --focus-ring-glow: rgba(153, 27, 27, 0.22); 109, 18, 0.22);
+  --focus-ring-glow: rgba(153, 27, 27, 0.22);
   --brand-mark-glow: rgba(107, 77, 8, 0.18);
   --seal-hold-bg: rgba(255, 248, 242, 0.26);
   --ceremonial-glow: 0 6px 18px rgba(23, 18, 13, 0.18), inset 0 1px 0 rgba(255, 248, 242, 0.26);
+}
+
+/* Dark Lacquer Sanctuary Mode (Sơn Mài Cánh Gián Trầm — declared AFTER :root with higher root specificity) */
+:root[data-theme="son-mai"],
+[data-theme="son-mai"],
+[data-scroll-theme="son-mai"] {
+  color-scheme: dark;
+
+  --vm-header-h: 64px;
+
+  /* Core Obsidian Ink & Sơn Mài Cánh Gián Trầm Palette */
+  --bg-abyss: #080605;
+  --bg-canvas: #0E0B08;
+  --bg-canvas-glow: #1B140E;
+  --bg-surface: #16110C;
+  --bg-recessed: #1F1812;
+  --bg-elevated: #281F17;
+  --header-bg: rgba(12, 9, 7, 0.9);
+  --whisper-wash: rgba(16, 12, 9, 0.82);
+  --altar-mist: linear-gradient(180deg, rgba(10, 8, 6, 0.72) 0%, rgba(12, 9, 7, 0.9) 38%, rgba(8, 6, 5, 0.96) 100%);
+  --mobile-surface-solid: rgba(22, 17, 12, 0.94);
+  --mobile-header-solid: rgba(14, 11, 8, 0.96);
+
+  --stage-glow-center: #1C140E;
+  --stage-glow-mid: #0D0A07;
+  --stage-glow-edge: #060504;
+  --tray-bg: rgba(20, 15, 11, 0.95);
+  --backdrop-scrim: rgba(5, 4, 3, 0.74);
+
+  /* Semantic Surface Aliases */
+  --bg-parchment: var(--bg-canvas);
+  --bg-ivory: var(--bg-surface);
+
+  --border-fine: #382B1F;
+  --border-strong: #876B4B;
+  --ink-frame: #967752;
+  --border-ink: var(--ink-frame);
+
+  /* High-Clarity Silk Ivory Ink (11.2:1 to 14.8:1 on dark lacquer) */
+  --ink-deep: #F5EDE0;
+  --ink-secondary: #DDD0BA;
+  --ink-muted: #BDAE95;
+
+  /* Scroll Reader Scoped Aliases */
+  --scroll-bg: var(--bg-surface);
+  --scroll-ink: var(--ink-deep);
+  --scroll-secondary: var(--ink-secondary);
+
+  /* Signature Anchors: Cinnabar Seal ("Sắc Mệnh Chi Bảo") & Imperial Gold Foil */
+  --vermilion-anchor: #B82914;
+  --vermilion-cta-text: #FFF8F2;
+  --vermilion-ink: #FF9682;
+  --vermilion-hover: #9E210E;
+  --vermilion-soft: #311611;
+  --vermilion-border: #943F30;
+
+  --astral-gold: #E2BE70;
+  --astral-gold-ink: #F0D18A;
+  --astral-gold-soft: #2B2113;
+  --astral-gold-border: #82673A;
+
+  --bronze-patina: #6EB09D;
+  --jade-ink: #80E3B0;
+  --jade-soft: #142B20;
+  --jade-border: #2E6B4F;
+
+  /* Five Elements Palette on Dark Lacquer (WCAG AA >= 6.1:1) */
+  --elem-kim: #E0E6F0;
+  --elem-kim-bg: #252A33;
+  --elem-moc: #80E3B0;
+  --elem-moc-bg: #142B20;
+  --elem-thuy: #8AC8FF;
+  --elem-thuy-bg: #132538;
+  --elem-hoa: #FF9886;
+  --elem-hoa-bg: #331915;
+  --elem-tho: #F2CC7C;
+  --elem-tho-bg: #2E2412;
+
+  --shadow-card: 0 18px 44px rgba(4, 3, 2, 0.62);
+  --shadow-popover: 0 20px 48px rgba(4, 3, 2, 0.74), 0 2px 10px rgba(0, 0, 0, 0.5);
+  --shadow-drawer: -14px 0 52px rgba(4, 3, 2, 0.78);
+  --focus-ring-glow: rgba(226, 190, 112, 0.22);
+  --brand-mark-glow: rgba(226, 190, 112, 0.32);
+  --seal-hold-bg: rgba(226, 190, 112, 0.3);
+  --ceremonial-glow: 0 10px 26px rgba(4, 3, 2, 0.56), inset 0 1px 0 rgba(255, 248, 242, 0.22);
 }
 
 *,
@@ -3237,16 +3229,19 @@ html::-webkit-scrollbar-thumb:hover,
 
 @media (max-width: 639px) {
   .vm-clean-header-inner {
-    padding: 0.42rem 0.6rem;
-    gap: 0.35rem;
+    padding: 0.42rem 0.55rem;
+    gap: 0.3rem;
+  }
+  .vm-clean-header .vm-brand-title {
+    font-size: 0.98rem !important;
   }
   .vm-clean-header .vm-header-desktop-only {
     display: none !important;
   }
   .vm-clean-header .vm-header-action-btn {
-    min-width: 38px !important;
-    min-height: 40px !important;
-    padding: 0 0.45rem !important;
+    min-width: 36px !important;
+    min-height: 38px !important;
+    padding: 0 0.4rem !important;
   }
 }
 
