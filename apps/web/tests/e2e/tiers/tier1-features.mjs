@@ -1007,7 +1007,7 @@ export const TIER1_TESTS = [
     id: 'T1-R4-04',
     tier: 1,
     feature: 'R4',
-    name: 'MB Bank VietQR modal & Mở Rộng inline card stay crisp white (#FFFFFF) in Light and Dark modes',
+    name: 'Pure MIT open-source attribution renders cleanly in Light and Dark modes without VietQR or Ko-fi prompts',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
@@ -1016,17 +1016,7 @@ export const TIER1_TESTS = [
         for (const theme of ['hoang-giay', 'son-mai']) {
           await setTheme(s.page, theme);
           await assertThemeApplied(s.page, theme);
-          const inlineDonate = visibleScreenLocator(s.page, 'section.vm-donate-card');
-          await assertDonateContent(inlineDonate, `T1-R4-04:${theme}:inline`);
-          await copyDonateAccountAndVerify(s.page, inlineDonate, `T1-R4-04:${theme}:inline-copy`);
-
-          await s.page.getByTestId('donate-trigger').click();
-          const donateModal = s.page.locator('[role="dialog"][aria-labelledby="donate-section-heading"]');
-          await donateModal.waitFor({ state: 'visible' });
-          await assertDonateContent(donateModal, `T1-R4-04:${theme}:modal`);
-          await copyDonateAccountAndVerify(s.page, donateModal, `T1-R4-04:${theme}:modal-copy`);
-          await donateModal.getByRole('button', { name: 'Đóng cửa sổ ủng hộ' }).click();
-          await donateModal.waitFor({ state: 'detached' });
+          await assertDonateContent(s.page.locator('body'), `T1-R4-04:${theme}:pure-mit`);
         }
         s.assertClean('T1-R4-04');
       } finally {
@@ -1318,10 +1308,7 @@ export const TIER1_TESTS = [
         });
 
         await switchExtendedSubTab(s.page, 'tien-ich');
-        await assertDonateContent(
-          visibleScreenLocator(s.page, 'section.vm-donate-card'),
-          'T1-R5-05:tien-ich-vietqr',
-        );
+        await assertDonateContent(s.page.locator('body'), 'T1-R5-05:tien-ich-pure-mit');
 
         await assertNoDefaultJargon(s.page, 'T1-R5-05');
         s.assertClean('T1-R5-05');

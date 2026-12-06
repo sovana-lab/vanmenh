@@ -321,24 +321,12 @@ async function runDesktopSuite(browser, target, tmpDir) {
 
     await switchExtendedSubTab(page, 'tien-ich');
     await assertNoDefaultJargon(page, 'desktop:tien-ich');
-    await assertDonateContent(
-      visibleScreenLocator(page, 'section.vm-donate-card'),
-      'desktop:inline-donate',
-    );
-
-    await page.getByTestId('donate-trigger').click();
-    const donateModal = page.locator('[role="dialog"][aria-labelledby="donate-section-heading"]');
-    await donateModal.waitFor({ state: 'visible' });
-    await assertDonateContent(donateModal, 'desktop:footer-donate-modal');
-    await copyDonateAccountAndVerify(page, donateModal, 'desktop:footer-donate-copy');
-    await assertStateLayoutAndAxe(page, 'desktop:donate-modal-light');
+    await assertDonateContent(page.locator('body'), 'desktop:pure-mit-light');
 
     await setTheme(page, 'son-mai');
     await assertThemeApplied(page, 'son-mai');
-    await assertDonateContent(donateModal, 'desktop:footer-donate-modal-dark');
-    await assertStateLayoutAndAxe(page, 'desktop:donate-modal-dark');
-    await donateModal.getByRole('button', { name: 'Đóng cửa sổ ủng hộ' }).click();
-    await donateModal.waitFor({ state: 'detached' });
+    await assertDonateContent(page.locator('body'), 'desktop:pure-mit-dark');
+    await assertStateLayoutAndAxe(page, 'desktop:tien-ich-dark');
     await setTheme(page, 'hoang-giay');
 
     // 6) #hash Privacy Sharing (maskName=true)
@@ -488,18 +476,8 @@ async function runMobileSuite(browser, target) {
     await assertStateLayoutAndAxe(page, 'mobile:bazi-liuyao-dark');
 
     await switchExtendedSubTab(page, 'tien-ich');
-    await assertDonateContent(
-      visibleScreenLocator(page, 'section.vm-donate-card'),
-      'mobile:inline-donate-dark',
-    );
-
-    await page.getByTestId('donate-trigger').click();
-    const mobileDonateModal = page.locator('[role="dialog"][aria-labelledby="donate-section-heading"]');
-    await mobileDonateModal.waitFor({ state: 'visible' });
-    await assertDonateContent(mobileDonateModal, 'mobile:footer-donate-modal-dark');
-    await assertStateLayoutAndAxe(page, 'mobile:donate-modal-dark');
-    await mobileDonateModal.getByRole('button', { name: 'Đóng cửa sổ ủng hộ' }).click();
-    await mobileDonateModal.waitFor({ state: 'detached' });
+    await assertDonateContent(page.locator('body'), 'mobile:pure-mit-dark');
+    await assertStateLayoutAndAxe(page, 'mobile:tien-ich-dark');
 
     await setTheme(page, 'hoang-giay');
     await assertThemeApplied(page, 'hoang-giay');

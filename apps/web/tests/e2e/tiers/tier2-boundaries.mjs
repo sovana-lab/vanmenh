@@ -922,36 +922,17 @@ export const TIER2_TESTS = [
     id: 'T2-R4-04',
     tier: 2,
     feature: 'R4',
-    name: 'Donate modal VietQR preserves crisp #FFFFFF paper & copy fallback succeeds when navigator.clipboard is unavailable',
+    name: 'Pure MIT policy: zero VietQR/Ko-fi prompts & clean footer layout in both Light and Dark modes',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
-        await s.page.addInitScript(() => {
-          Object.defineProperty(navigator, 'clipboard', {
-            value: {
-              writeText: () => Promise.reject(new Error('WebView denied')),
-            },
-            configurable: true,
-          });
-        });
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
-        await s.page.getByTestId('donate-trigger').click();
-        const modal = s.page.locator('[role="dialog"][aria-labelledby="donate-section-heading"]');
-        await modal.waitFor({ state: 'visible' });
         for (const theme of ['hoang-giay', 'son-mai']) {
           await setTheme(s.page, theme);
           await assertThemeApplied(s.page, theme);
-          await assertDonateContent(modal, `T2-R4-04:${theme}`);
-          await assertStateLayoutAndAxe(s.page, `T2-R4-04:${theme}:donate-modal`);
+          await assertDonateContent(s.page.locator('body'), `T2-R4-04:${theme}`);
+          await assertStateLayoutAndAxe(s.page, `T2-R4-04:${theme}:pure-mit`);
         }
-        const copyBtn = modal.getByRole('button', { name: /Sao chép số tài khoản/i }).first();
-        await copyBtn.click();
-        await s.page.waitForFunction(
-          () => /Đã sao chép STK/i.test(document.body.innerText),
-          null,
-          { timeout: 3_000 },
-        );
-        await modal.getByRole('button', { name: 'Đóng cửa sổ ủng hộ' }).click();
         s.assertClean('T2-R4-04');
       } finally {
         await s.close();

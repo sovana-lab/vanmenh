@@ -1420,60 +1420,27 @@ export async function getVisibleDonateContainer(page) {
   return candidates.first();
 }
 
-export async function assertDonateContent(container, label) {
-  await container.first().waitFor({ state: 'visible', timeout: 8_000 });
-  assert.ok((await container.count()) > 0, `${label}: Donate container with 0834310806 not found`);
-  await container.scrollIntoViewIfNeeded();
-  const txt = (await container.innerText()) ?? '';
-  assert.match(txt, /\bMB(\s*Bank)?\b/i, `${label}: Donate missing MB Bank label`);
-  assert.ok(txt.includes('NGUYEN THANH THE'), `${label}: Donate missing NGUYEN THANH THE`);
-  assert.ok(txt.includes('0834310806'), `${label}: Donate missing 0834310806`);
+export async function assertPureMitNoDonate(page, label) {
+  const counts = await page.evaluate(() => ({
+    vietqrImgs: document.querySelectorAll('img[src*="vietqr" i], img[src*="mb-vietqr" i]').length,
+    donateTriggers: document.querySelectorAll('[data-testid="donate-trigger"]').length,
+    donateCards: document.querySelectorAll('section.vm-donate-card').length,
+    kofiLinks: document.querySelectorAll('a[href*="ko-fi.com" i]').length,
+    bodyText: document.body.innerText ?? '',
+  }));
+  assert.equal(counts.vietqrImgs, 0, `${label}: pure-MIT forbids VietQR images`);
+  assert.equal(counts.donateTriggers, 0, `${label}: pure-MIT forbids donate-trigger`);
+  assert.equal(counts.donateCards, 0, `${label}: pure-MIT forbids vm-donate-card`);
+  assert.equal(counts.kofiLinks, 0, `${label}: pure-MIT forbids ko-fi.com links`);
+  assert.ok(
+    /Nguyễn Thành Thế/i.test(counts.bodyText),
+    `${label}: missing author attribution (Nguyễn Thành Thế)`,
+  );
+}
 
-  const qrImg = container
-    .locator('img[src*="vietqr" i], img[src*="mb-vietqr" i], img[alt*="vietqr" i]')
-    .first();
-  assert.ok((await qrImg.count()) > 0, `${label}: VietQR <img> element not found`);
-  await qrImg.waitFor({ state: 'visible' });
-  const imgState = await qrImg.evaluate(async (el) => {
-    if (!el.complete) {
-      await new Promise((resolve) => {
-        const timer = setTimeout(resolve, 5_000);
-        const done = () => {
-          clearTimeout(timer);
-          resolve();
-        };
-        el.addEventListener('load', done, { once: true });
-        el.addEventListener('error', done, { once: true });
-      });
-    }
-    const imgBg = window.getComputedStyle(el).backgroundColor;
-    const qrPaperVar = window
-      .getComputedStyle(document.documentElement)
-      .getPropertyValue('--qr-paper-bg')
-      .trim();
-    return {
-      complete: el.complete,
-      naturalWidth: el.naturalWidth,
-      naturalHeight: el.naturalHeight,
-      src: el.getAttribute('src') ?? '',
-      imgBg,
-      qrPaperVar,
-    };
-  });
-  assert.equal(imgState.complete, true, `${label}: VietQR image not complete (${imgState.src})`);
-  assert.ok(imgState.naturalWidth > 0, `${label}: VietQR naturalWidth is 0 (${imgState.src})`);
-  assert.ok(imgState.naturalHeight > 0, `${label}: VietQR naturalHeight is 0 (${imgState.src})`);
-  assert.match(
-    imgState.qrPaperVar.toLowerCase(),
-    /#ffffff|rgb\(255,\s*255,\s*255\)/,
-    `${label}: --qr-paper-bg must remain #FFFFFF, got '${imgState.qrPaperVar}'`,
-  );
-  assert.match(
-    imgState.imgBg,
-    /rgb\(\s*255,\s*255,\s*255\s*\)/,
-    `${label}: QR <img> background must stay crisp white rgb(255, 255, 255), got '${imgState.imgBg}'`,
-  );
-  return { qrImg, imgState };
+export async function assertDonateContent(container, label) {
+  // Pure-MIT compatibility wrapper: delegate to page-level pure-MIT check
+  await assertPureMitNoDonate(container.page(), label);
 }
 
 export async function copyDonateAccountAndVerify(page, container, label) {

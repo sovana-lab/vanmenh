@@ -199,7 +199,7 @@ export const TIER3_TESTS = [
     id: 'T3-06',
     tier: 3,
     feature: 'R4,R5',
-    name: 'Pairwise R4xR5: Light mode PNG poster export + Mở Rộng VietQR copy + /api/health no-store verification',
+    name: 'Pairwise R4xR5: Light mode PNG poster export + Pure MIT Mở Rộng check + /api/health no-store verification',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
@@ -210,9 +210,7 @@ export const TIER3_TESTS = [
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
         await setTheme(s.page, 'hoang-giay');
         await switchExtendedSubTab(s.page, 'tien-ich');
-        const inlineDonate = visibleScreenLocator(s.page, 'section.vm-donate-card');
-        await assertDonateContent(inlineDonate, 'T3-06:light-donate');
-        await copyDonateAccountAndVerify(s.page, inlineDonate, 'T3-06:light-donate-copy');
+        await assertDonateContent(s.page.locator('body'), 'T3-06:light-pure-mit');
 
         const posterDialog = await openPosterModal(s.page);
         await s.page.waitForFunction(() => {

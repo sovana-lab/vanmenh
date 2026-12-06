@@ -84,10 +84,7 @@ export const TIER4_TESTS = [
         });
 
         await switchExtendedSubTab(s.page, 'tien-ich');
-        await assertDonateContent(
-          visibleScreenLocator(s.page, 'section.vm-donate-card'),
-          'T4-01:dark-donate',
-        );
+        await assertDonateContent(s.page.locator('body'), 'T4-01:dark-pure-mit');
 
         // Hợp Bàn 2 lá số modal
         await s.page.getByRole('button', { name: 'Hợp bàn 2 lá số' }).click();
@@ -129,7 +126,7 @@ export const TIER4_TESTS = [
     id: 'T4-02',
     tier: 4,
     feature: 'R3,R4,R5',
-    name: 'Mobile First-Time Visitor Journey (Hero -> Solar Entry -> Bắt Mạch -> MobilePalaceDeck -> Q&A -> VietQR Copy)',
+    name: 'Mobile First-Time Visitor Journey (Hero -> Solar Entry -> Bắt Mạch -> MobilePalaceDeck -> Q&A -> Pure MIT)',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 375, height: 812 }, { hasTouch: true });
       try {
@@ -165,9 +162,7 @@ export const TIER4_TESTS = [
         });
 
         await switchExtendedSubTab(s.page, 'tien-ich');
-        const donateContainer = await getVisibleDonateContainer(s.page);
-        await assertDonateContent(donateContainer, 'T4-02:mobile-light-donate');
-        await copyDonateAccountAndVerify(s.page, donateContainer, 'T4-02:mobile-light-copy');
+        await assertDonateContent(s.page.locator('body'), 'T4-02:mobile-light-pure-mit');
         s.assertClean('T4-02');
       } finally {
         await s.close();
