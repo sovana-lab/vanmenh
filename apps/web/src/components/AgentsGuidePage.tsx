@@ -399,7 +399,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
             className="vm-agents-repo-card"
           >
             <strong>sovana-lab/vanmenh</strong>
-            <span>Ứng dụng Web Paper Sanctuary PWA (3 phái Tử Vi, 10 Đại Vận, Hợp Bàn 3 chế độ, Nhật Ký Lục Hào, In A4 PDF), KB 1.683 luật &amp; Định Bàn 96 câu</span>
+            <span>Ứng dụng Web Paper Sanctuary PWA (3 phái Tử Vi, 10 Đại Vận, Hợp Bàn 3 chế độ, Nhật Ký Lục Hào, In A4 PDF), KB 1.683 luật &amp; Khảo giờ sinh 96 câu</span>
           </a>
           <a
             href="https://github.com/sovana-lab/tuvi-master"

@@ -12,6 +12,7 @@ import {
   assertThemeApplied,
   branchCenterCoords,
   CHI_LEAK_REGEX,
+  closeChartCustomize,
   createSession,
   DEMO_BIRTH_INPUT,
   DEMO_PROFILE_HASH,
@@ -20,6 +21,7 @@ import {
   FORBIDDEN_BUNDLE_IDENTIFIERS,
   goToStep2FromStep1,
   openApp,
+  openChartCustomize,
   openPosterModal,
   openScholarlyXRay,
   openStep1Calibration,
@@ -171,13 +173,15 @@ export const TIER1_TESTS = [
           await drawer.waitFor({ state: 'detached' });
         }
 
-        // Zoom selector check
-        await s.page.locator('[aria-label="Thu phóng bản đồ 12 cung"]').getByRole('button', { name: '125%' }).click();
+        // Zoom selector check inside Tùy chỉnh ▾
+        const customSheet = await openChartCustomize(s.page);
+        await customSheet.locator('[aria-label="Thu phóng bản đồ 12 cung"]').getByRole('button', { name: '125%' }).click();
         assert.equal(
-          await s.page.locator('[aria-label="Thu phóng bản đồ 12 cung"]').getByRole('button', { name: '125%' }).getAttribute('aria-pressed'),
+          await customSheet.locator('[aria-label="Thu phóng bản đồ 12 cung"]').getByRole('button', { name: '125%' }).getAttribute('aria-pressed'),
           'true',
         );
-        await s.page.locator('[aria-label="Thu phóng bản đồ 12 cung"]').getByRole('button', { name: '100%' }).click();
+        await customSheet.locator('[aria-label="Thu phóng bản đồ 12 cung"]').getByRole('button', { name: '100%' }).click();
+        await closeChartCustomize(s.page);
         await assertNoDefaultJargon(s.page, 'T1-R1-03:la-so');
         s.assertClean('T1-R1-03');
       } finally {
@@ -511,7 +515,8 @@ export const TIER1_TESTS = [
         const namPhaiGridText = (await lasoGrid.innerText()) ?? '';
         assert.ok(namPhaiGridText.length > 50, 'Expected .laso-grid content in nam-phai');
 
-        const siloGroup = s.page.locator('[aria-label="Chọn trường phái Tử Vi"]');
+        const customSheet = await openChartCustomize(s.page);
+        const siloGroup = customSheet.locator('[aria-label="Chọn trường phái Tử Vi"]');
         await siloGroup.getByRole('button', { name: 'Đẩu Số Toàn Thư', exact: true }).click();
         await s.page.waitForFunction(() => window.location.hash.includes('silo=toan-thu'));
         await s.page.waitForFunction(
@@ -543,15 +548,16 @@ export const TIER1_TESTS = [
           'Expected .laso-grid content to update between nam-phai and toan-thu',
         );
 
-        const diffBtn = s.page.getByRole('button', { name: /So sánh Nam \/ Bắc Phái/i }).first();
+        const diffBtn = customSheet.getByRole('button', { name: /So sánh Nam \/ Bắc Phái/i }).first();
         await diffBtn.waitFor({ state: 'visible', timeout: 5_000 });
         await diffBtn.click();
-        await s.page
+        await customSheet
           .getByRole('button', { name: /Đang so sánh 2 trường phái/i })
           .waitFor({ state: 'visible', timeout: 5_000 });
 
         await siloGroup.getByRole('button', { name: 'Nam Phái (VN)', exact: true }).click();
         await s.page.waitForFunction(() => window.location.hash.includes('silo=nam-phai'));
+        await closeChartCustomize(s.page);
         s.assertClean('T1-R2-04');
       } finally {
         await s.close();

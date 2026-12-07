@@ -1,27 +1,51 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, PanelRightOpen } from 'lucide-react';
-import { getRelativePalaceShortName, SHA_STAR_NAMES } from '../lib/starMetadata';
-import type { WebPalaceViewModel, WebZiweiSheetViewModel } from '../types/viewModels';
+import { getRelativePalaceShortName, getStarElement, SHA_STAR_NAMES } from '../lib/starMetadata';
+import type {
+  FiveElementVi,
+  WebExpertPalaceScore,
+  WebPalaceViewModel,
+  WebZiweiSheetViewModel,
+} from '../types/viewModels';
 
 export interface MobilePalaceDeckProps {
   sheet: WebZiweiSheetViewModel;
   selectedBranch: number | null;
   activeDaiHanBranch?: number | null;
   showDvMenhOverlay?: boolean;
+  showLnSihuaOverlay?: boolean;
   daiHanSihuaByBranch?: ReadonlyMap<number, string[]>;
+  luuNienSihuaByBranch?: ReadonlyMap<number, string[]>;
+  palaceScores?: readonly WebExpertPalaceScore[];
   onSelectBranch: (branchIndex: number) => void;
   onOpenDrawer?: (branchIndex: number) => void;
 }
 
 const CORE_PALACE_NAMES = ['Mệnh', 'Quan Lộc', 'Tài Bạch', 'Phu Thê'] as const;
+const PHI_TINH_AUX_STARS = new Set(['Tả Phụ', 'Hữu Bật', 'Văn Xương', 'Văn Khúc']);
+
+function resolveStarElement(
+  starName: string,
+  branchIndex: number,
+  explicit?: FiveElementVi,
+): FiveElementVi {
+  if (explicit) return explicit;
+  const normalized = starName.replace(/^(Lưu\s+|L\.)/i, '').trim();
+  return getStarElement(normalized, branchIndex);
+}
 
 function PalaceMobileCard({
   palace,
   isSelected,
   isCore,
   isActiveDaiHan,
+  isPhiTinh,
+  isLaiNhan,
+  showLnSihuaOverlay,
   dvRoleShort,
   dvSihuaTags,
+  lnSihuaTags,
+  palaceScore,
   onSelect,
   onInspect,
 }: {
@@ -29,14 +53,27 @@ function PalaceMobileCard({
   isSelected: boolean;
   isCore: boolean;
   isActiveDaiHan: boolean;
+  isPhiTinh: boolean;
+  isLaiNhan: boolean;
+  showLnSihuaOverlay: boolean;
   dvRoleShort: string;
   dvSihuaTags: readonly string[];
+  lnSihuaTags: readonly string[];
+  palaceScore?: WebExpertPalaceScore;
   onSelect: () => void;
   onInspect?: () => void;
 }) {
   const effectiveMajors = palace.voChinhDieu ? palace.borrowedMajorStars : palace.majorStars;
-  const catStars = palace.minorStars.filter((s) => !SHA_STAR_NAMES.has(s.name));
-  const satStars = palace.minorStars.filter((s) => SHA_STAR_NAMES.has(s.name));
+  const starBranch = palace.voChinhDieu ? (palace.branchIndex + 6) % 12 : palace.branchIndex;
+  const visibleMinorStars = isPhiTinh
+    ? palace.minorStars.filter((s) => PHI_TINH_AUX_STARS.has(s.name))
+    : palace.minorStars;
+  const catStars = visibleMinorStars.filter(
+    (s) => !SHA_STAR_NAMES.has(s.name) && s.sihuaTransform !== 'Hóa Kỵ',
+  );
+  const satStars = visibleMinorStars.filter(
+    (s) => SHA_STAR_NAMES.has(s.name) || s.sihuaTransform === 'Hóa Kỵ',
+  );
 
   return (
     <article
@@ -61,8 +98,24 @@ function PalaceMobileCard({
         </div>
 
         <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
+          {palaceScore && (
+            <span className="mono vm-badge" style={{ fontSize: '0.72rem' }}>
+              {palaceScore.score}/100 · {palaceScore.tierVi}
+            </span>
+          )}
           {palace.isMenh && <span className="vm-badge vm-badge-vermilion" style={{ fontSize: '0.72rem' }}>Mệnh</span>}
           {palace.isThan && <span className="vm-badge vm-badge-gold" style={{ fontSize: '0.72rem' }}>Thân</span>}
+          {isPhiTinh && isLaiNhan && (
+            <span className="vm-badge vm-badge-vermilion" style={{ fontSize: '0.72rem' }}>
+              Lai Nhân Cung
+            </span>
+          )}
+          {isPhiTinh &&
+            palace.selfTransforms?.map((th) => (
+              <span key={`tu-${th.transform}-${th.starName}`} className="vm-badge vm-badge-gold" style={{ fontSize: '0.72rem' }}>
+                Tự {th.transform.replace('Hóa ', '')} ↑
+              </span>
+            ))}
           {dvRoleShort && (
             <span
               className={`vm-badge ${isActiveDaiHan ? 'vm-badge-gold' : ''}`}
@@ -73,6 +126,11 @@ function PalaceMobileCard({
           )}
           {dvSihuaTags.map((tag) => (
             <span key={tag} className="vm-badge vm-badge-gold" style={{ fontSize: '0.72rem' }}>
+              {tag}
+            </span>
+          ))}
+          {lnSihuaTags.map((tag) => (
+            <span key={tag} className="vm-badge vm-badge-vermilion" style={{ fontSize: '0.72rem' }}>
               {tag}
             </span>
           ))}
@@ -94,7 +152,7 @@ function PalaceMobileCard({
             className="vm-badge"
             style={{ fontSize: '0.86rem', fontWeight: 700, padding: '0.24rem 0.58rem' }}
           >
-            <span className={`elem-${s.elementVi}`}>
+            <span className={`elem-${resolveStarElement(s.name, starBranch, s.elementVi)}`}>
               {s.name}
               {s.brightness ? ` (${s.brightness})` : ''}
             </span>
@@ -110,39 +168,78 @@ function PalaceMobileCard({
       {/* 2-Column Readable Cát / Sát Split */}
       <div className="vm-mobile-palace-cols">
         <div>
-          <div style={{ fontSize: '0.74rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--jade-ink, #166534)', marginBottom: '0.25rem' }}>
-            Phụ &amp; Cát tinh
+          <div style={{ fontSize: '0.74rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--jade-ink)', marginBottom: '0.25rem' }}>
+            {isPhiTinh ? 'Tứ Hóa phụ tinh' : 'Phụ & Cát tinh'}
           </div>
           <div style={{ fontSize: '0.86rem', lineHeight: 1.55, color: 'var(--ink-deep)' }}>
             {catStars.length > 0
-              ? catStars
-                  .slice(0, 7)
-                  .map((s) => `${s.name}${s.sihuaTransform ? ` [${s.sihuaTransform}]` : ''}`)
-                  .join(', ')
+              ? catStars.slice(0, 7).map((s, idx) => (
+                  <span key={`${s.name}-${idx}`}>
+                    {idx > 0 ? ', ' : ''}
+                    <span
+                      className={`elem-${resolveStarElement(s.name, palace.branchIndex, s.elementVi)}`}
+                      style={{ fontWeight: s.sihuaTransform ? 700 : 500 }}
+                    >
+                      {s.name}
+                      {s.sihuaTransform ? ` [${s.sihuaTransform.replace('Hóa ', '')}]` : ''}
+                    </span>
+                  </span>
+                ))
               : '—'}
           </div>
         </div>
-        <div>
-          <div style={{ fontSize: '0.74rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--vermilion-ink)', marginBottom: '0.25rem' }}>
-            Sát tinh &amp; Lưu niên
+        {(!isPhiTinh || satStars.length > 0 || (showLnSihuaOverlay && palace.luuDongTinh.length > 0)) && (
+          <div>
+            <div style={{ fontSize: '0.74rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--vermilion-ink)', marginBottom: '0.25rem' }}>
+              Sát tinh{showLnSihuaOverlay ? ' & Lưu niên' : ''}
+            </div>
+            <div style={{ fontSize: '0.86rem', lineHeight: 1.55, color: 'var(--ink-secondary)' }}>
+              {satStars.length > 0
+                ? satStars.slice(0, 5).map((s, idx) => (
+                    <span key={`${s.name}-${idx}`}>
+                      {idx > 0 ? ', ' : ''}
+                      <span
+                        className={`elem-${resolveStarElement(s.name, palace.branchIndex, s.elementVi)}`}
+                        style={{ fontWeight: 600 }}
+                      >
+                        {s.name}
+                        {s.sihuaTransform ? ` [${s.sihuaTransform.replace('Hóa ', '')}]` : ''}
+                      </span>
+                    </span>
+                  ))
+                : 'Ít sát tinh'}
+              {showLnSihuaOverlay && palace.luuDongTinh.length > 0 && (
+                <div style={{ marginTop: '0.25rem', fontSize: '0.8rem', fontWeight: 600 }}>
+                  ✦{' '}
+                  {palace.luuDongTinh.map((st, idx) => (
+                    <span key={`${st}-${idx}`}>
+                      {idx > 0 ? ', ' : ''}
+                      <span className={`elem-${resolveStarElement(st, palace.branchIndex)}`}>{st}</span>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
-          <div style={{ fontSize: '0.86rem', lineHeight: 1.55, color: 'var(--ink-secondary)' }}>
-            {satStars.length > 0
-              ? satStars.slice(0, 5).map((s) => s.name).join(', ')
-              : 'Ít sát tinh'}
-            {palace.luuDongTinh.length > 0 && (
-              <div style={{ marginTop: '0.25rem', fontSize: '0.8rem', color: 'var(--astral-gold-ink)', fontWeight: 600 }}>
-                ✦ {palace.luuDongTinh.join(', ')}
-              </div>
-            )}
-          </div>
-        </div>
+        )}
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', borderTop: '1px solid var(--border-fine)', paddingTop: '0.55rem' }}>
-        <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
-          {palace.trangSinhLabel} · {palace.thaiTueLabel}
-        </span>
+        {!isPhiTinh ? (
+          <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+            <span className={`elem-${resolveStarElement(palace.trangSinhLabel, palace.branchIndex)}`}>
+              {palace.trangSinhLabel}
+            </span>
+            {' · '}
+            <span className={`elem-${resolveStarElement(palace.thaiTueLabel, palace.branchIndex)}`}>
+              {palace.thaiTueLabel}
+            </span>
+          </span>
+        ) : (
+          <span className="mono" style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+            Cung Can {palace.stemVi}
+          </span>
+        )}
         <button
           type="button"
           className="vm-btn vm-btn-sm"
@@ -164,21 +261,32 @@ export function MobilePalaceDeck({
   sheet,
   selectedBranch,
   activeDaiHanBranch = null,
-  showDvMenhOverlay = true,
+  showDvMenhOverlay = false,
+  showLnSihuaOverlay = false,
   daiHanSihuaByBranch,
+  luuNienSihuaByBranch,
+  palaceScores,
   onSelectBranch,
   onOpenDrawer,
 }: MobilePalaceDeckProps) {
   const [showRemaining, setShowRemaining] = useState(false);
   const activeBranch = selectedBranch ?? sheet.menhBranch;
   const activePalace = sheet.palacesByBranch[activeBranch] ?? sheet.palacesByBranch[0]!;
+  const isPhiTinh = sheet.silo === 'bac-phai-phi-tinh';
+  const scoreMap = new Map(palaceScores?.map((s) => [s.branchIndex, s]) ?? []);
+
   const getDvProps = (branchIndex: number) => ({
     isActiveDaiHan: showDvMenhOverlay && activeDaiHanBranch !== null && activeDaiHanBranch === branchIndex,
+    isPhiTinh,
+    isLaiNhan: isPhiTinh && sheet.laiNhanCung?.primaryBranchIndex === branchIndex,
+    showLnSihuaOverlay,
     dvRoleShort:
       showDvMenhOverlay && activeDaiHanBranch !== null
         ? getRelativePalaceShortName(activeDaiHanBranch, branchIndex)
         : '',
     dvSihuaTags: daiHanSihuaByBranch?.get(branchIndex) ?? [],
+    lnSihuaTags: showLnSihuaOverlay ? (luuNienSihuaByBranch?.get(branchIndex) ?? []) : [],
+    palaceScore: scoreMap.get(branchIndex),
   });
 
   const corePalaces = CORE_PALACE_NAMES.map((name) =>
@@ -186,7 +294,6 @@ export function MobilePalaceDeck({
   ).filter((p): p is WebPalaceViewModel => Boolean(p));
 
   const coreBranchSet = new Set(corePalaces.map((p) => p.branchIndex));
-  // If user selected one of the remaining 8 palaces, keep it visible at top too
   const selectedOutsideCore =
     !coreBranchSet.has(activeBranch) ? sheet.palacesByBranch[activeBranch] : null;
   const remainingPalaces = sheet.palacesByBranch.filter(
@@ -206,7 +313,7 @@ export function MobilePalaceDeck({
         }}
       >
         <span className="mono" style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-deep)' }}>
-          12 CUNG ĐỌC DỌC · ĐANG CHỌN: {activePalace.palaceName.toUpperCase()} ({activePalace.branchVi})
+          ĐỊA BÀN 12 CUNG ĐỌC DỌC · ĐANG CHỌN: {activePalace.palaceName.toUpperCase()} ({activePalace.branchVi})
         </span>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
           <button
@@ -274,7 +381,7 @@ export function MobilePalaceDeck({
         ) : (
           <>
             <ChevronDown size={16} aria-hidden="true" />
-            <span>Xem thêm {remainingPalaces.length} cung còn lại trên bàn cờ</span>
+            <span>Xem thêm {remainingPalaces.length} cung còn lại trên Địa Bàn</span>
           </>
         )}
       </button>

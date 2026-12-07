@@ -4,16 +4,12 @@ import {
   ArrowUp,
   BookOpen,
   Bot,
-  CalendarCheck,
   Compass,
   Edit3,
-  FileImage,
   FolderHeart,
   Grid2X2,
   HeartHandshake,
   Layers,
-  Link2,
-  MessageSquareText,
   Moon,
   PlusCircle,
   Sparkles,
@@ -21,6 +17,7 @@ import {
   User,
   Volume2,
   VolumeX,
+  Wrench,
 } from 'lucide-react';
 import {
   fetchChartBundle,
@@ -38,15 +35,17 @@ import {
   DEMO_PRESETS,
   deleteProfileFromStorage,
   loadSavedProfiles,
-  mapExpertTabToRealm,
-  mapRealmToExpertTab,
+  mapPrimaryTabToRealm,
+  parsePrimaryTabAndSubView,
   parseProfileFromUrl,
   parseTabOverrideFromUrl,
   saveProfileToStorage,
   serializeProfileToUrl,
   type ActiveSiloMode,
   type BirthProfileState,
-  type ExpertTabId,
+  type OverviewSubView,
+  type PrimaryTabId,
+  type ToolSubTabId,
 } from './lib/urlState';
 import { handleRovingTabKeyDown } from './lib/useDialogA11y';
 import type {
@@ -54,14 +53,14 @@ import type {
   WebFullBundle,
   WebRectificationViewModel,
 } from './types/viewModels';
-import { ExpertHandbookTab } from './components/expert/ExpertHandbookTab';
 import { ExpertOverviewTab } from './components/expert/ExpertOverviewTab';
-import { ExpertQaTab } from './components/expert/ExpertQaTab';
-import { ExtendedToolsTab, type ExtendedSubTab } from './components/expert/ExtendedToolsTab';
-import { preloadLiuyaoJournal } from './components/BaziLiuyaoPanel';
+import { ExtendedToolsTab } from './components/expert/ExtendedToolsTab';
 import { PrintFullDossier } from './components/PrintFullDossier';
 import { Step1Calibration } from './components/Step1Calibration';
 
+const ExpertHandbookTab = lazy(() =>
+  import('./components/expert/ExpertHandbookTab').then((m) => ({ default: m.ExpertHandbookTab })),
+);
 const PalaceEditorialSheet = lazy(() =>
   import('./components/PalaceEditorialSheet').then((m) => ({ default: m.PalaceEditorialSheet })),
 );
@@ -80,9 +79,6 @@ const SavedProfilesModal = lazy(() =>
 const ScholarlyXRayDrawer = lazy(() =>
   import('./components/ScholarlyXRayDrawer').then((m) => ({ default: m.ScholarlyXRayDrawer })),
 );
-const TrachNhatTab = lazy(() =>
-  import('./components/TrachNhatTab').then((m) => ({ default: m.TrachNhatTab })),
-);
 
 function pad2(n: number): string {
   return String(n).padStart(2, '0');
@@ -91,29 +87,25 @@ function pad2(n: number): string {
 function getInitialAppState(): {
   profile: BirthProfileState;
   hasCast: boolean;
-  activeTab: ExpertTabId;
-  initialExtendedSubTab: ExtendedSubTab;
+  primaryTab: PrimaryTabId;
+  overviewSubView: OverviewSubView;
+  toolSubTab: ToolSubTabId;
 } {
   if (typeof window !== 'undefined') {
     const search = window.location.search;
     const hash = window.location.hash;
     const tabOverride = parseTabOverrideFromUrl(search, hash);
+    const resolved = parsePrimaryTabAndSubView(search, hash);
     const combinedUrl = search && hash ? `${search}${hash}` : hash || search;
     const parsed = parseProfileFromUrl(combinedUrl);
     if (parsed) {
       const hasCast = parsed.step >= 2 || parsed.realm !== 'thien-thoi' || tabOverride !== null;
-      const initialExtendedSubTab: ExtendedSubTab =
-        parsed.realm === 'khao-gio' || parsed.step === 2 ? 'khao-gio' : 'bazi-liuyao';
-      const activeTab =
-        tabOverride ??
-        (parsed.step === 2 || parsed.realm === 'khao-gio'
-          ? 'mo-rong'
-          : mapRealmToExpertTab(parsed.realm));
       return {
         profile: parsed.profile,
         hasCast,
-        activeTab,
-        initialExtendedSubTab,
+        primaryTab: resolved.primaryTab,
+        overviewSubView: resolved.overviewSubView ?? 'bat-mach',
+        toolSubTab: resolved.toolSubTab ?? 'hoi-chuyen-gia',
       };
     }
     if (tabOverride) {
@@ -121,23 +113,21 @@ function getInitialAppState(): {
       const fallbackProfile: BirthProfileState = saved[0]
         ? { ...saved[0], hasBirthDate: true, hasBirthTime: true }
         : { ...DEMO_PRESETS[0]!.profile, hasBirthDate: true, hasBirthTime: true };
-      const searchParams = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
-      const rawSearchTab = searchParams.get('tab') ?? searchParams.get('realm');
-      const initialExtendedSubTab: ExtendedSubTab =
-        rawSearchTab === 'khao-gio' ? 'khao-gio' : 'bazi-liuyao';
       return {
         profile: fallbackProfile,
         hasCast: true,
-        activeTab: tabOverride,
-        initialExtendedSubTab,
+        primaryTab: resolved.primaryTab,
+        overviewSubView: resolved.overviewSubView ?? 'bat-mach',
+        toolSubTab: resolved.toolSubTab ?? 'hoi-chuyen-gia',
       };
     }
   }
   return {
     profile: createBlankBirthProfile(),
     hasCast: false,
-    activeTab: 'bat-mach',
-    initialExtendedSubTab: 'bazi-liuyao',
+    primaryTab: 'tong-quan',
+    overviewSubView: 'bat-mach',
+    toolSubTab: 'hoi-chuyen-gia',
   };
 }
 
@@ -152,10 +142,11 @@ export function App() {
   const [profile, setProfile] = useState<BirthProfileState>(initialRef.current.profile);
   const [hasCast, setHasCast] = useState<boolean>(initialRef.current.hasCast);
   const [isEditingForm, setIsEditingForm] = useState<boolean>(!initialRef.current.hasCast);
-  const [activeTab, setActiveTab] = useState<ExpertTabId>(initialRef.current.activeTab);
-  const [extendedSubTab, setExtendedSubTab] = useState<ExtendedSubTab>(
-    initialRef.current.initialExtendedSubTab,
+  const [primaryTab, setPrimaryTab] = useState<PrimaryTabId>(initialRef.current.primaryTab);
+  const [overviewSubView, setOverviewSubView] = useState<OverviewSubView>(
+    initialRef.current.overviewSubView,
   );
+  const [toolSubTab, setToolSubTab] = useState<ToolSubTabId>(initialRef.current.toolSubTab);
 
   // Server bundle state
   const [bundle, setBundle] = useState<WebFullBundle | null>(null);
@@ -271,7 +262,7 @@ export function App() {
   useEffect(() => {
     if (!hasCast || isAgentsRoute || typeof window === 'undefined') return;
     const nextUrl = serializeProfileToUrl(profile, 3, {
-      realm: mapExpertTabToRealm(activeTab),
+      realm: mapPrimaryTabToRealm(primaryTab, toolSubTab),
     });
     const hashIdx = nextUrl.indexOf('#');
     if (hashIdx >= 0) {
@@ -280,7 +271,7 @@ export function App() {
         : nextUrl.slice(hashIdx);
       window.history.replaceState(null, '', nextRelative);
     }
-  }, [hasCast, isAgentsRoute, profile, activeTab]);
+  }, [hasCast, isAgentsRoute, profile, primaryTab, toolSubTab]);
 
   const handleUpdateProfile = useCallback((patch: Partial<BirthProfileState>) => {
     setProfile((prev) => ({ ...prev, ...patch }));
@@ -320,7 +311,9 @@ export function App() {
     setRectStatusOverride(null);
     setRectification(null);
     setSelectedBranch(null);
-    setActiveTab('bat-mach');
+    setPrimaryTab('tong-quan');
+    setOverviewSubView('bat-mach');
+    setToolSubTab('hoi-chuyen-gia');
   }, []);
 
   const startRectificationSession = useCallback(
@@ -344,14 +337,14 @@ export function App() {
     if (
       !didAutoInitRectRef.current &&
       hasCast &&
-      activeTab === 'mo-rong' &&
-      extendedSubTab === 'khao-gio' &&
+      primaryTab === 'cong-cu' &&
+      toolSubTab === 'khao-gio' &&
       !rectification
     ) {
       didAutoInitRectRef.current = true;
       void startRectificationSession(profile);
     }
-  }, [hasCast, activeTab, extendedSubTab, rectification, profile, startRectificationSession]);
+  }, [hasCast, primaryTab, toolSubTab, rectification, profile, startRectificationSession]);
 
   const handleProceedStep2 = useCallback(() => {
     const nextProfile: BirthProfileState = {
@@ -362,8 +355,8 @@ export function App() {
     setProfile(nextProfile);
     setHasCast(true);
     setIsEditingForm(false);
-    setExtendedSubTab('khao-gio');
-    setActiveTab('mo-rong');
+    setToolSubTab('khao-gio');
+    setPrimaryTab('cong-cu');
     void startRectificationSession(nextProfile);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [profile, startRectificationSession]);
@@ -387,12 +380,13 @@ export function App() {
 
     if (isUncertainHour && profile.lockedShichenBranch === null) {
       setRectStatusOverride('INVARIANT_INTERSECTION');
-      setExtendedSubTab('khao-gio');
-      setActiveTab('mo-rong');
+      setToolSubTab('khao-gio');
+      setPrimaryTab('cong-cu');
       void startRectificationSession(nextProfile);
     } else {
       setRectStatusOverride(null);
-      setActiveTab('bat-mach');
+      setPrimaryTab('tong-quan');
+      setOverviewSubView('bat-mach');
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [bundle, profile, startRectificationSession]);
@@ -422,13 +416,15 @@ export function App() {
   const handleConfirmHospitalHour = useCallback(() => {
     setProfile((prev) => ({ ...prev, hospitalVerifiedHour: true }));
     setRectStatusOverride('HOSPITAL_VERIFIED');
-    setActiveTab('bat-mach');
+    setPrimaryTab('tong-quan');
+    setOverviewSubView('bat-mach');
   }, []);
 
   const handleManualLockBranch = useCallback((branchIndex: number) => {
     setProfile((prev) => ({ ...prev, lockedShichenBranch: branchIndex }));
     setRectStatusOverride('LOCKED');
-    setActiveTab('bat-mach');
+    setPrimaryTab('tong-quan');
+    setOverviewSubView('bat-mach');
   }, []);
 
   const handleResetRectification = useCallback(() => {
@@ -442,18 +438,28 @@ export function App() {
   const handleInspectPalace = useCallback((branchIndex: number) => {
     setSelectedBranch(branchIndex);
     setPalaceDrawerNonce((n) => n + 1);
-    setActiveTab('la-so');
+    setPrimaryTab('la-so');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const handleGoToRectification = useCallback(() => {
-    setExtendedSubTab('khao-gio');
-    setActiveTab('mo-rong');
+    setToolSubTab('khao-gio');
+    setPrimaryTab('cong-cu');
     if (!rectification) {
       void startRectificationSession(profile);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [profile, rectification, startRectificationSession]);
+
+  const handleSelectToolSubTab = useCallback(
+    (next: ToolSubTabId) => {
+      setToolSubTab(next);
+      if (next === 'khao-gio' && !rectification && !rectError) {
+        void startRectificationSession(profile);
+      }
+    },
+    [profile, rectError, rectification, startRectificationSession],
+  );
 
   const handleToggleSilo = useCallback((silo: ActiveSiloMode) => {
     setProfile((prev) => ({ ...prev, activeSilo: silo }));
@@ -466,14 +472,14 @@ export function App() {
   const handleCopyShareUrl = useCallback(async () => {
     const url = serializeProfileToUrl(profile, 3, {
       maskName: shareMaskName,
-      realm: mapExpertTabToRealm(activeTab),
+      realm: mapPrimaryTabToRealm(primaryTab, toolSubTab),
     });
     const ok = await copyTextWithFallback(url);
     if (ok) {
       setCopiedUrlToast(true);
       window.setTimeout(() => setCopiedUrlToast(false), 2200);
     }
-  }, [profile, shareMaskName, activeTab]);
+  }, [profile, shareMaskName, primaryTab, toolSubTab]);
 
   const handleCopyTextDossier = useCallback(async () => {
     if (!bundle) return;
@@ -525,7 +531,11 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    preloadLiuyaoJournal();
+    void import('./components/BaziLiuyaoPanel')
+      .then((m) => m.preloadLiuyaoJournal())
+      .catch(() => {
+        // Ignore transient preload errors
+      });
   }, []);
 
   const userAge = Math.max(1, profile.targetYear - profile.year + 1);
@@ -535,26 +545,10 @@ export function App() {
         bundle.temporal.lunarVn.lunarMonth !== bundle.temporal.lunarCn.lunarMonth),
   );
 
-  const TABS: Array<{ id: ExpertTabId; label: string; badge?: string; icon: React.ReactNode }> = [
-    { id: 'bat-mach', label: 'Bắt Mạch', icon: <Sparkles size={15} aria-hidden="true" /> },
+  const PRIMARY_TABS: Array<{ id: PrimaryTabId; label: string; icon: React.ReactNode }> = [
+    { id: 'tong-quan', label: 'Tổng Quan', icon: <Sparkles size={15} aria-hidden="true" /> },
     { id: 'la-so', label: 'Lá Số 12 Cung', icon: <Grid2X2 size={15} aria-hidden="true" /> },
-    {
-      id: 'chuyen-gia',
-      label: 'Chuyên Gia (6C)',
-      badge: 'Free',
-      icon: <BookOpen size={15} aria-hidden="true" />,
-    },
-    {
-      id: 'hoi-chuyen-gia',
-      label: 'Hỏi Chuyên Gia',
-      icon: <MessageSquareText size={15} aria-hidden="true" />,
-    },
-    {
-      id: 'chon-ngay',
-      label: 'Chọn Ngày Tốt',
-      icon: <CalendarCheck size={15} aria-hidden="true" />,
-    },
-    { id: 'mo-rong', label: 'Mở Rộng', icon: <Layers size={15} aria-hidden="true" /> },
+    { id: 'cong-cu', label: 'Công Cụ', icon: <Wrench size={15} aria-hidden="true" /> },
   ];
 
   useEffect(() => {
@@ -596,7 +590,7 @@ export function App() {
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
         <div className="vm-app-shell">
-        {/* Clean Sticky Header */}
+        {/* Clean Sticky Header — Single Row at 375px */}
         <header className="vm-clean-header">
           <div className="vm-clean-header-inner">
             <a
@@ -706,7 +700,7 @@ export function App() {
               <a
                 href="/agents"
                 data-testid="header-agents-link"
-                className={`vm-btn vm-btn-sm vm-header-action-btn ${isAgentsRoute ? 'vm-btn-ink' : ''}`}
+                className={`vm-btn vm-btn-sm vm-header-action-btn vm-header-desktop-only ${isAgentsRoute ? 'vm-btn-ink' : ''}`}
                 style={{ minWidth: '44px', minHeight: '44px', whiteSpace: 'nowrap', flexShrink: 0, textDecoration: 'none' }}
                 aria-label="Hướng dẫn cho AI Agents và MCP"
                 aria-current={isAgentsRoute ? 'page' : undefined}
@@ -728,7 +722,7 @@ export function App() {
                 target="_blank"
                 rel="noopener noreferrer"
                 data-testid="header-github-link"
-                className="vm-btn vm-btn-sm vm-header-action-btn"
+                className="vm-btn vm-btn-sm vm-header-action-btn vm-header-desktop-only"
                 style={{ minWidth: '44px', minHeight: '44px', flexShrink: 0, textDecoration: 'none' }}
                 aria-label="Sovana Lab trên GitHub"
                 title="Sovana Lab trên GitHub (AGPL-3.0)"
@@ -761,13 +755,13 @@ export function App() {
                 <section className="vm-hero-banner">
                   <div className="vm-hero-banner-text">
                     <span className="vm-hero-kicker">
-                      Tử Vi Nam Phái · Giờ Mặt Trời Thật · Nguồn Cổ Thư Minh Bạch
+                      Tử Vi Nam Phái · Giờ Mặt Trời Thật
                     </span>
                     <h1 className="vm-hero-title">
                       Lập Lá Số &amp; Luận Giải Chuyên Gia Miễn Phí
                     </h1>
                     <p className="vm-hero-sub">
-                      An đủ 109 sao chuẩn thiên văn, đối chiếu 3 năm quá khứ, sóng vận hạn 12 tháng, Cẩm nang Chuyên gia 6 chương và Hỏi Chuyên Gia không giới hạn.
+                      An 109 sao chuẩn thiên văn · Đối chiếu 3 năm qua · 6 chương chuyên sâu.
                     </p>
                   </div>
                   <div className="vm-hero-banner-cta">
@@ -779,8 +773,8 @@ export function App() {
                         sacredAudio.playWoodblockTap();
                         setHasCast(true);
                         setIsEditingForm(false);
-                        setExtendedSubTab('bazi-liuyao');
-                        setActiveTab('mo-rong');
+                        setToolSubTab('bazi-liuyao');
+                        setPrimaryTab('cong-cu');
                       }}
                     >
                       <Layers size={15} aria-hidden="true" />
@@ -807,92 +801,93 @@ export function App() {
           {/* Post-Cast Reading Experience */}
           {hasCast && !isEditingForm && (
             <>
-              {/* Collapsed 1-Line Profile Summary Bar */}
-              <div className="vm-profile-bar">
-                <div className="vm-profile-bar-info">
-                  <div className="vm-profile-bar-name">
-                    <User size={16} aria-hidden="true" />
-                    <span>{profile.fullName.trim() || 'Lá Số Cá Nhân'}</span>
-                    <span className="vm-badge" style={{ fontSize: '0.75rem' }}>
-                      {profile.gender === 'male' ? 'Nam' : 'Nữ'}
-                    </span>
-                    {bundle && hasRealBirthDate && !isInvariantBundle && (
-                      <span className="vm-badge vm-badge-gold" style={{ fontSize: '0.75rem' }}>
-                        {bundle.activeSheet.cucNameVi}
+              {/* Profile Summary Bar — shown on Tổng Quan & Công Cụ (hidden on Lá Số 12 Cung where Sửa sits inside the 1-row chart bar) */}
+              {primaryTab !== 'la-so' && (
+                <div className="vm-profile-bar">
+                  <div className="vm-profile-bar-info">
+                    <div className="vm-profile-bar-name">
+                      <User size={16} aria-hidden="true" />
+                      <span>{profile.fullName.trim() || 'Lá Số Cá Nhân'}</span>
+                      <span className="vm-badge" style={{ fontSize: '0.75rem' }}>
+                        {profile.gender === 'male' ? 'Nam' : 'Nữ'}
                       </span>
-                    )}
+                      {bundle && hasRealBirthDate && !isInvariantBundle && (
+                        <span className="vm-badge vm-badge-gold" style={{ fontSize: '0.75rem' }}>
+                          {bundle.activeSheet.cucNameVi}
+                        </span>
+                      )}
+                    </div>
+                    <div className="vm-profile-bar-meta">
+                      {pad2(profile.day)}/{pad2(profile.month)}/{profile.year} ·{' '}
+                      {profile.hourCertaintyMode === 'EXACT_TIME'
+                        ? `${pad2(profile.hour)}:${pad2(profile.minute)}`
+                        : profile.hourCertaintyMode === 'TIME_WINDOW'
+                          ? 'Khoảng giờ'
+                          : 'Chưa rõ giờ'}{' '}
+                      · {profile.birthLocation || 'Hà Nội'} · Xem năm {profile.targetYear}
+                    </div>
                   </div>
-                  <div className="vm-profile-bar-meta">
-                    {pad2(profile.day)}/{pad2(profile.month)}/{profile.year} ·{' '}
-                    {profile.hourCertaintyMode === 'EXACT_TIME'
-                      ? `${pad2(profile.hour)}:${pad2(profile.minute)}`
-                      : profile.hourCertaintyMode === 'TIME_WINDOW'
-                        ? 'Khoảng giờ'
-                        : 'Chưa rõ giờ'}{' '}
-                    · {profile.birthLocation || 'Hà Nội'} · Xem năm {profile.targetYear}
+
+                  <div className="vm-profile-bar-actions">
+                    <button
+                      type="button"
+                      className="vm-btn vm-btn-sm"
+                      style={{ minHeight: '44px', minWidth: '44px' }}
+                      onClick={() => setIsEditingForm(true)}
+                    >
+                      <Edit3 size={14} aria-hidden="true" />
+                      <span>Sửa</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="vm-btn vm-btn-sm"
+                      style={{ minHeight: '44px', minWidth: '44px' }}
+                      onClick={handleResetBlank}
+                    >
+                      <PlusCircle size={14} aria-hidden="true" />
+                      <span>Mới</span>
+                    </button>
                   </div>
                 </div>
+              )}
 
-                <div className="vm-profile-bar-actions">
-                  <button
-                    type="button"
-                    className="vm-btn vm-btn-sm"
-                    style={{ minHeight: '44px', minWidth: '44px' }}
-                    onClick={() => setIsEditingForm(true)}
-                  >
-                    <Edit3 size={14} aria-hidden="true" />
-                    <span>Sửa</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="vm-btn vm-btn-sm"
-                    style={{ minHeight: '44px', minWidth: '44px' }}
-                    onClick={handleResetBlank}
-                  >
-                    <PlusCircle size={14} aria-hidden="true" />
-                    <span>Mới</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Sticky Horizontal Workspace Tab Bar with WAI-ARIA APG Roving Keyboard Navigation */}
+              {/* 3 Clean Top-Level Tabs with WAI-ARIA APG Roving Keyboard Navigation */}
               <div className="vm-expert-tabs-wrap">
                 <nav className="vm-expert-tabs" role="tablist" aria-label="Điều hướng luận giải lá số">
-                  {TABS.map((t, idx) => (
+                  {PRIMARY_TABS.map((t, idx) => (
                     <button
                       key={t.id}
                       type="button"
                       role="tab"
-                      aria-selected={activeTab === t.id}
-                      tabIndex={activeTab === t.id ? 0 : -1}
-                      className={`vm-expert-tab-btn ${activeTab === t.id ? 'active' : ''}`}
+                      aria-selected={primaryTab === t.id}
+                      tabIndex={primaryTab === t.id ? 0 : -1}
+                      className={`vm-expert-tab-btn ${primaryTab === t.id ? 'active' : ''}`}
                       onClick={() => {
                         sacredAudio.playWoodblockTap();
-                        setActiveTab(t.id);
+                        setPrimaryTab(t.id);
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                       }}
                       onKeyDown={(e) => {
                         const target = e.target as HTMLElement | null;
                         if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
-                        handleRovingTabKeyDown(e, idx, TABS.length, (nextIdx) => {
-                          const nextTab = TABS[nextIdx];
+                        handleRovingTabKeyDown(e, idx, PRIMARY_TABS.length, (nextIdx) => {
+                          const nextTab = PRIMARY_TABS[nextIdx];
                           if (!nextTab) return;
                           sacredAudio.playWoodblockTap();
-                          setActiveTab(nextTab.id);
+                          setPrimaryTab(nextTab.id);
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         });
                       }}
                     >
                       {t.icon}
                       <span>{t.label}</span>
-                      {t.badge && <span className="vm-expert-tab-free">{t.badge}</span>}
                     </button>
                   ))}
                 </nav>
               </div>
 
-              {/* Loading / Error states */}
-              {bundleLoading && !bundle && activeTab !== 'chon-ngay' && (
+              {/* Loading / Error states for Tổng Quan & Lá Số 12 Cung (Công Cụ handles its own bundle/rect states) */}
+              {primaryTab !== 'cong-cu' && bundleLoading && !bundle && (
                 <div className="vm-reading-column vm-print-hide">
                   <div className="vm-parchment-sheet" style={{ textAlign: 'center', padding: '2rem 1rem' }}>
                     <p className="vm-kicker-label">ĐANG AN SAO &amp; TỔNG HỢP LUẬN GIẢI</p>
@@ -903,28 +898,7 @@ export function App() {
                 </div>
               )}
 
-              {activeTab === 'mo-rong' && extendedSubTab === 'khao-gio' && rectError && !bundle && (
-                <div className="vm-reading-column vm-print-hide">
-                  <div className="vm-expert-card vm-expert-card-accent" role="alert">
-                    <h3 className="vm-expert-h3">Không thể khởi tạo Khảo Giờ Sinh</h3>
-                    <p className="vm-reading-prose">{rectError}</p>
-                    <button
-                      type="button"
-                      className="vm-btn vm-btn-primary"
-                      onClick={() => {
-                        void startRectificationSession(profile);
-                        setRetrySeed((n) => n + 1);
-                      }}
-                    >
-                      Thử lại
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {bundleError &&
-                activeTab !== 'chon-ngay' &&
-                !(activeTab === 'mo-rong' && extendedSubTab === 'khao-gio' && rectError) && (
+              {primaryTab !== 'cong-cu' && bundleError && (
                 <div className="vm-reading-column vm-print-hide">
                   <div className="vm-expert-card vm-expert-card-accent" role="alert">
                     <h3 className="vm-expert-h3">Không thể tải dữ liệu lá số</h3>
@@ -932,6 +906,7 @@ export function App() {
                     <button
                       type="button"
                       className="vm-btn vm-btn-primary"
+                      style={{ minHeight: '44px' }}
                       onClick={() => setRetrySeed((n) => n + 1)}
                     >
                       Thử lại
@@ -940,196 +915,204 @@ export function App() {
                 </div>
               )}
 
-              {activeTab === 'chon-ngay' && (
-                <div className="vm-print-hide">
-                  <Suspense
-                    fallback={
-                      <div className="vm-expert-card">
-                        Đang mở lịch Chọn Ngày Tốt (12 Trực · 28 Tú · Hoàng Đạo)...
-                      </div>
-                    }
-                  >
-                    <TrachNhatTab profile={profile} />
-                  </Suspense>
+              {/* Tab 3: Công Cụ — renders synchronously so sub-tabs (e.g. Chọn Ngày Tốt) work immediately */}
+              {primaryTab === 'cong-cu' && (
+                <div className={hasRealBirthDate ? 'vm-screen-workspace' : undefined}>
+                  <ExtendedToolsTab
+                    initialSubTab={toolSubTab}
+                    activeSubTab={toolSubTab}
+                    onChangeSubTab={handleSelectToolSubTab}
+                    profile={profile}
+                    bundle={bundle}
+                    bundleLoading={bundleLoading}
+                    bundleError={bundleError}
+                    onRetryBundle={() => setRetrySeed((n) => n + 1)}
+                    rectification={rectification}
+                    rectError={rectError}
+                    onRetryRectification={() => {
+                      void startRectificationSession(profile);
+                      setRetrySeed((n) => n + 1);
+                    }}
+                    userAge={userAge}
+                    castMode={castMode}
+                    onCastMaiHoa={handleCastMaiHoa}
+                    onCastThreeCoins={handleCastThreeCoins}
+                    onReplayLiuyaoLines={handleReplayLiuyaoLines}
+                    onAnswerQuestion={(qid, oid) => void handleAnswerRectQuestion(qid, oid)}
+                    onConfirmHospitalHour={handleConfirmHospitalHour}
+                    onManualLockBranch={handleManualLockBranch}
+                    onResetRectification={handleResetRectification}
+                    onProceedToReading={() => {
+                      setPrimaryTab('tong-quan');
+                      setOverviewSubView('bat-mach');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    onStartRectificationFromUnknown={() => void startRectificationSession(profile)}
+                    onOpenHopBan={() => setIsHopBanOpen(true)}
+                    onOpenSavedProfiles={() => setIsSavedOpen(true)}
+                    onOpenPoster={() => setIsPosterOpen(true)}
+                    onOpenShare={() => setShareOpen((v) => !v)}
+                    onOpenCalibration={() => setIsEditingForm(true)}
+                    savedCount={savedProfiles.length}
+                    rectAnswers={rectAnswers}
+                    rectStatus={effectiveRectStatus}
+                    onInspectPalace={handleInspectPalace}
+                    shareOpen={shareOpen}
+                    shareMaskName={shareMaskName}
+                    copiedUrlToast={copiedUrlToast}
+                    onToggleShareMask={setShareMaskName}
+                    onCopyShareUrl={() => void handleCopyShareUrl()}
+                  />
                 </div>
               )}
 
-              {/* Active Tab Panel (screen) + Multi-Page Archival Print Dossier (print-only) */}
+              {/* Tab 1 (Tổng Quan) & Tab 2 (Lá Số 12 Cung) */}
               {bundle && (
                 <>
-                  <div className={hasRealBirthDate ? 'vm-screen-workspace' : undefined}>
-                  {activeTab === 'bat-mach' && bundle.expertReport && (
-                    <ExpertOverviewTab
-                      bundle={bundle}
-                      report={bundle.expertReport}
-                      onInspectPalace={handleInspectPalace}
-                      onGoToHandbook={() => {
-                        setActiveTab('chuyen-gia');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                      onGoToQa={() => {
-                        setActiveTab('hoi-chuyen-gia');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                      onGoToRectification={handleGoToRectification}
-                    />
-                  )}
+                  {primaryTab !== 'cong-cu' && (
+                    <div className={hasRealBirthDate ? 'vm-screen-workspace' : undefined}>
+                      {primaryTab === 'tong-quan' && bundle.expertReport && (
+                        <div className="vm-workspace-column">
+                          <div
+                            className="vm-subtab-bar vm-print-hide"
+                            role="tablist"
+                            aria-label="Chế độ đọc Tổng Quan"
+                          >
+                            {(
+                              [
+                                {
+                                  id: 'bat-mach' as const,
+                                  label: 'Bắt Mạch',
+                                  icon: <Sparkles size={15} aria-hidden="true" />,
+                                },
+                                {
+                                  id: 'chuyen-gia' as const,
+                                  label: 'Luận Giải Sâu (6 Chương)',
+                                  icon: <BookOpen size={15} aria-hidden="true" />,
+                                },
+                              ] as const
+                            ).map((sub, idx) => (
+                              <button
+                                key={sub.id}
+                                type="button"
+                                role="tab"
+                                aria-selected={overviewSubView === sub.id}
+                                tabIndex={overviewSubView === sub.id ? 0 : -1}
+                                className={`vm-subtab-btn ${overviewSubView === sub.id ? 'active' : ''}`}
+                                onClick={() => {
+                                  sacredAudio.playWoodblockTap();
+                                  setOverviewSubView(sub.id);
+                                }}
+                                onKeyDown={(e) => {
+                                  const target = e.target as HTMLElement | null;
+                                  if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+                                  handleRovingTabKeyDown(e, idx, 2, (nextIdx) => {
+                                    const nextSub: OverviewSubView = nextIdx === 0 ? 'bat-mach' : 'chuyen-gia';
+                                    sacredAudio.playWoodblockTap();
+                                    setOverviewSubView(nextSub);
+                                  });
+                                }}
+                              >
+                                {sub.icon}
+                                <span>{sub.label}</span>
+                              </button>
+                            ))}
+                          </div>
 
-                  {activeTab === 'la-so' &&
-                    (bundle.expertReport?.mode === 'INVARIANT_ONLY' || bundle.activeSheet.isInvariantMasked ? (
-                      <div className="vm-reading-column">
-                        <section className="vm-expert-card vm-expert-card-gold">
-                          <p className="vm-kicker-label">CHẾ ĐỘ BẢO TOÀN · CHƯA KHÓA GIỜ SINH</p>
-                          <h2 className="vm-expert-h2">Chưa hiển thị bản đồ 12 cung khi giờ sinh chưa được xác nhận</h2>
-                          <p className="vm-reading-prose">
-                            Vì lá số Tử Vi thay đổi hoàn toàn theo khung giờ 2 tiếng (12 canh giờ), hệ thống không đoán bừa bản đồ 12 cung khi chưa khóa giờ sinh. Hãy hoàn tất bài Khảo Giờ Sinh (chỉ 2–3 phút) để mở chính xác Lá Số 12 Cung.
-                          </p>
-                          <button
-                            type="button"
-                            className="vm-btn vm-btn-primary"
-                            style={{ minHeight: '46px' }}
-                            onClick={handleGoToRectification}
-                          >
-                            <Compass size={17} aria-hidden="true" />
-                            <span>Bắt đầu Khảo Giờ Sinh</span>
-                          </button>
-                        </section>
-                      </div>
-                    ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-                      <div
-                        className="vm-expert-card vm-print-hide"
-                        style={{
-                          padding: '0.65rem 0.9rem',
-                          display: 'flex',
-                          flexWrap: 'wrap',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: '0.5rem',
-                        }}
-                      >
-                        <span style={{ fontSize: '0.86rem', fontWeight: 600, color: 'var(--ink-secondary)' }}>
-                          Chạm từng cung để mở ngăn giải nghĩa chi tiết
-                        </span>
-                        <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
-                          <button
-                            type="button"
-                            className="vm-btn vm-btn-sm"
-                            style={{ minHeight: '44px' }}
-                            onClick={() => setIsPosterOpen(true)}
-                          >
-                            <FileImage size={15} aria-hidden="true" />
-                            <span>Lưu ảnh lá số</span>
-                          </button>
-                          <button
-                            type="button"
-                            className="vm-btn vm-btn-sm"
-                            style={{ minHeight: '44px' }}
-                            onClick={() => setShareOpen((v) => !v)}
-                          >
-                            <Link2 size={15} aria-hidden="true" />
-                            <span>{copiedUrlToast ? 'Đã chép link!' : 'Chia sẻ'}</span>
-                          </button>
-                        </div>
-                      </div>
-
-                      {shareOpen && (
-                        <div className="vm-expert-card vm-print-hide" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.6rem' }}>
-                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', minHeight: '44px', cursor: 'pointer', fontSize: '0.92rem' }}>
-                            <input
-                              type="checkbox"
-                              checked={shareMaskName}
-                              onChange={(e) => setShareMaskName(e.target.checked)}
+                          {overviewSubView === 'bat-mach' ? (
+                            <ExpertOverviewTab
+                              bundle={bundle}
+                              report={bundle.expertReport}
+                              onInspectPalace={handleInspectPalace}
+                              onGoToHandbook={() => {
+                                setPrimaryTab('tong-quan');
+                                setOverviewSubView('chuyen-gia');
+                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                              }}
+                              onGoToQa={() => {
+                                setToolSubTab('hoi-chuyen-gia');
+                                setPrimaryTab('cong-cu');
+                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                              }}
+                              onGoToRectification={handleGoToRectification}
                             />
-                            <span>Ẩn họ tên thật trong liên kết chia sẻ</span>
-                          </label>
-                          <button type="button" className="vm-btn vm-btn-primary vm-btn-sm" onClick={() => void handleCopyShareUrl()}>
-                            {copiedUrlToast ? 'Đã sao chép liên kết!' : 'Sao chép liên kết'}
-                          </button>
+                          ) : (
+                            <Suspense
+                              fallback={
+                                <div className="vm-expert-card">
+                                  Đang mở Luận Giải Sâu (6 Chương)...
+                                </div>
+                              }
+                            >
+                              <ExpertHandbookTab
+                                bundle={bundle}
+                                report={bundle.expertReport}
+                                onInspectPalace={handleInspectPalace}
+                                onCopyDossier={() => void handleCopyTextDossier()}
+                                copiedToast={copiedDossierToast}
+                                onGoToRectification={handleGoToRectification}
+                                onOpenXRay={() => setIsXRayOpen(true)}
+                              />
+                            </Suspense>
+                          )}
                         </div>
                       )}
 
-                      <Suspense fallback={<div className="vm-expert-card">Đang mở bản đồ 12 cung...</div>}>
-                        <PalaceEditorialSheet
-                          profileName={profile.fullName}
-                          gender={profile.gender}
-                          sheet={bundle.activeSheet}
-                          temporal={bundle.temporal}
-                          provenanceChips={bundle.allProvenanceChips}
-                          consensusMode={bundle.consensusMode}
-                          hasSihuaFork={bundle.hasSihuaFork}
-                          forkedStars={bundle.forkedStars}
-                          activeSilo={profile.activeSilo}
-                          targetYear={profile.targetYear}
-                          selectedBranch={selectedBranch}
-                          openDrawerNonce={palaceDrawerNonce}
-                          chartSha256={bundle.chartSha256}
-                          showDualDiff={showDualDiff}
-                          onToggleSilo={handleToggleSilo}
-                          onToggleDualDiff={() => setShowDualDiff((v) => !v)}
-                          onChangeTargetYear={handleChangeTargetYear}
-                          onSelectBranch={(b) => setSelectedBranch(b)}
-                        />
-                      </Suspense>
+                      {primaryTab === 'la-so' &&
+                        (bundle.expertReport?.mode === 'INVARIANT_ONLY' || bundle.activeSheet.isInvariantMasked ? (
+                          <div className="vm-reading-column">
+                            <section className="vm-expert-card vm-expert-card-gold">
+                              <p className="vm-kicker-label">CHẾ ĐỘ BẢO TOÀN · CHƯA KHÓA GIỜ SINH</p>
+                              <h2 className="vm-expert-h2">Chưa hiển thị bản đồ 12 cung khi giờ sinh chưa được xác nhận</h2>
+                              <p className="vm-reading-prose">
+                                Vì lá số Tử Vi thay đổi hoàn toàn theo khung giờ 2 tiếng (12 canh giờ), hệ thống không đoán bừa bản đồ 12 cung khi chưa khóa giờ sinh. Hãy hoàn tất bài Khảo Giờ Sinh (chỉ 2–3 phút) để mở chính xác Lá Số 12 Cung.
+                              </p>
+                              <button
+                                type="button"
+                                className="vm-btn vm-btn-primary"
+                                style={{ minHeight: '46px' }}
+                                onClick={handleGoToRectification}
+                              >
+                                <Compass size={17} aria-hidden="true" />
+                                <span>Bắt đầu Khảo Giờ Sinh</span>
+                              </button>
+                            </section>
+                          </div>
+                        ) : (
+                          <Suspense fallback={<div className="vm-expert-card">Đang mở bản đồ 12 cung...</div>}>
+                            <PalaceEditorialSheet
+                              profileName={profile.fullName}
+                              gender={profile.gender}
+                              sheet={bundle.activeSheet}
+                              temporal={bundle.temporal}
+                              provenanceChips={bundle.allProvenanceChips}
+                              consensusMode={bundle.consensusMode}
+                              hasSihuaFork={bundle.hasSihuaFork}
+                              forkedStars={bundle.forkedStars}
+                              activeSilo={profile.activeSilo}
+                              targetYear={profile.targetYear}
+                              selectedBranch={selectedBranch}
+                              openDrawerNonce={palaceDrawerNonce}
+                              chartSha256={bundle.chartSha256}
+                              showDualDiff={showDualDiff}
+                              palaceScores={bundle.expertReport?.palaceScores}
+                              onToggleSilo={handleToggleSilo}
+                              onToggleDualDiff={() => setShowDualDiff((v) => !v)}
+                              onChangeTargetYear={handleChangeTargetYear}
+                              onSelectBranch={(b) => setSelectedBranch(b)}
+                              onOpenPoster={() => setIsPosterOpen(true)}
+                              onOpenShare={() => setShareOpen((v) => !v)}
+                              shareOpen={shareOpen}
+                              shareMaskName={shareMaskName}
+                              copiedUrlToast={copiedUrlToast}
+                              onToggleShareMask={setShareMaskName}
+                              onCopyShareUrl={() => void handleCopyShareUrl()}
+                              onEditProfile={() => setIsEditingForm(true)}
+                            />
+                          </Suspense>
+                        ))}
                     </div>
-                  ))}
-
-                  {activeTab === 'chuyen-gia' && bundle.expertReport && (
-                    <ExpertHandbookTab
-                      bundle={bundle}
-                      report={bundle.expertReport}
-                      onInspectPalace={handleInspectPalace}
-                      onCopyDossier={() => void handleCopyTextDossier()}
-                      copiedToast={copiedDossierToast}
-                      onGoToRectification={handleGoToRectification}
-                      onOpenXRay={() => setIsXRayOpen(true)}
-                    />
                   )}
-
-                  {activeTab === 'hoi-chuyen-gia' && bundle.expertReport && (
-                    <ExpertQaTab
-                      profile={profile}
-                      report={bundle.expertReport}
-                      rectAnswers={rectAnswers}
-                      rectStatus={effectiveRectStatus}
-                      onInspectPalace={handleInspectPalace}
-                    />
-                  )}
-
-                  {activeTab === 'mo-rong' && (
-                    <ExtendedToolsTab
-                      key={extendedSubTab}
-                      initialSubTab={extendedSubTab}
-                      profile={profile}
-                      bundle={bundle}
-                      rectification={rectification}
-                      rectError={rectError}
-                      userAge={userAge}
-                      castMode={castMode}
-                      onCastMaiHoa={handleCastMaiHoa}
-                      onCastThreeCoins={handleCastThreeCoins}
-                      onReplayLiuyaoLines={handleReplayLiuyaoLines}
-                      onAnswerQuestion={(qid, oid) => void handleAnswerRectQuestion(qid, oid)}
-                      onConfirmHospitalHour={handleConfirmHospitalHour}
-                      onManualLockBranch={handleManualLockBranch}
-                      onResetRectification={handleResetRectification}
-                      onProceedToReading={() => {
-                        setActiveTab('bat-mach');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                      onStartRectificationFromUnknown={() => void startRectificationSession(profile)}
-                      onOpenHopBan={() => setIsHopBanOpen(true)}
-                      onOpenSavedProfiles={() => setIsSavedOpen(true)}
-                      onOpenPoster={() => setIsPosterOpen(true)}
-                      onOpenShare={() => {
-                        setShareOpen(true);
-                        setActiveTab('la-so');
-                      }}
-                      onOpenCalibration={() => setIsEditingForm(true)}
-                      savedCount={savedProfiles.length}
-                    />
-                  )}
-                  </div>
                   {hasRealBirthDate && <PrintFullDossier profile={profile} bundle={bundle} />}
                 </>
               )}
@@ -1198,6 +1181,16 @@ export function App() {
               >
                 <span>GitHub: vanmenh</span>
               </a>
+              <a
+                href="https://github.com/sovana-lab/tuvi-master/discussions"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="footer-feedback-link"
+                className="vm-btn vm-btn-sm"
+                style={{ minHeight: '44px', textDecoration: 'none' }}
+              >
+                <span>Góp ý / Báo lỗi</span>
+              </a>
             </div>
           </footer>
         </main>
@@ -1249,7 +1242,8 @@ export function App() {
                 setHasCast(true);
                 setIsEditingForm(false);
                 setIsSavedOpen(false);
-                setActiveTab('bat-mach');
+                setPrimaryTab('tong-quan');
+                setOverviewSubView('bat-mach');
                 if (isAgentsRoute) {
                   navigateHome();
                 }

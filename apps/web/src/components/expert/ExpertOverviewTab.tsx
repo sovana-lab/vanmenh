@@ -151,7 +151,7 @@ export function ExpertOverviewTab({
           {lunar.isLeapMonth ? ' (nhuận)' : ''}
         </span>
         <span className="vm-badge" style={{ fontSize: '0.78rem' }}>
-          {bundle.activeSheet.siloLabelVi} · Miễn phí 100%
+          {bundle.activeSheet.siloLabelVi}
         </span>
       </div>
 
@@ -321,7 +321,7 @@ export function ExpertOverviewTab({
                         py.tone === 'THU_THACH'
                           ? 'var(--vermilion-ink)'
                           : py.tone === 'CAT'
-                            ? 'var(--jade-ink, #166534)'
+                            ? 'var(--jade-ink)'
                             : 'var(--astral-gold-ink)',
                     }}
                   >
@@ -351,7 +351,7 @@ export function ExpertOverviewTab({
             </span>
             <button type="button" className="vm-btn vm-btn-sm" style={{ minHeight: '44px' }} onClick={onGoToRectification}>
               <Compass size={15} aria-hidden="true" />
-              <span>Kiểm tra lại giờ sinh (Định bàn)</span>
+              <span>Tìm lại giờ sinh (Khảo giờ sinh)</span>
             </button>
           </div>
         </section>

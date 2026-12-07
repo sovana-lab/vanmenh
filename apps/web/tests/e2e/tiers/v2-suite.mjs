@@ -5,11 +5,13 @@ import {
   assertBuiltBundleSecurity,
   assertStateLayoutAndAxe,
   CHI_LEAK_REGEX,
+  closeChartCustomize,
   createSession,
   DEMO_BIRTH_INPUT,
   DEMO_PROFILE_HASH,
   fillInput,
   openApp,
+  openChartCustomize,
   openScholarlyXRay,
   switchExpertTab,
   switchExtendedSubTab,
@@ -92,11 +94,13 @@ export const V2_TESTS = [
         await switchExpertTab(s.page, 'la-so');
         const screenGrid = visibleScreenLocator(s.page, '.laso-sheet-wrap .laso-grid, .laso-grid').first();
         await screenGrid.waitFor({ state: 'visible', timeout: 10_000 });
-        const siloGroup = visibleScreenLocator(s.page, '[aria-label="Chọn trường phái Tử Vi"]').first();
+        const customSheet = await openChartCustomize(s.page);
+        const siloGroup = customSheet.locator('[aria-label="Chọn trường phái Tử Vi"]').first();
         const bpBtn = siloGroup.getByRole('button', { name: /Bắc Phái/i }).first();
         assert.ok((await bpBtn.count()) > 0, 'Missing Bắc Phái silo button in UI');
         await bpBtn.click();
         await s.page.waitForFunction(() => window.location.hash.includes('silo=bac-phai-phi-tinh'));
+        await closeChartCustomize(s.page);
         await screenGrid.waitFor({ state: 'visible' });
         const gridText = (await screenGrid.innerText()) ?? '';
         assert.match(gridText, /Bắc Phái|Phi Tinh|Lai Nhân/i, 'Expected Bắc Phái overlay in .laso-grid');
@@ -471,10 +475,10 @@ export const V2_TESTS = [
           } else {
             await switchExpertTab(s.page, 'mo-rong');
             const subTabOrBtn = s.page
-              .locator('[role="tablist"][aria-label="Công cụ mở rộng"] [role="tab"], main#top button')
+              .locator('[role="tablist"][aria-label="Công cụ chuyên sâu và tiện ích"] [role="tab"], [role="tablist"][aria-label="Công cụ mở rộng"] [role="tab"], main#top button')
               .filter({ hasText: /Chọn Ngày Tốt|Trạch Nhật/i })
               .first();
-            assert.ok((await subTabOrBtn.count()) > 0, 'Missing Chọn Ngày Tốt UI tab/panel entry in Step 3 or Mở Rộng');
+            assert.ok((await subTabOrBtn.count()) > 0, 'Missing Chọn Ngày Tốt UI tab/panel entry in Step 3 or Công Cụ');
             await subTabOrBtn.click();
           }
           await s.page.waitForFunction(
@@ -675,6 +679,11 @@ export const V2_TESTS = [
         await visibleScreenLocator(s.page, '.laso-sheet-wrap .laso-grid, .laso-grid')
           .first()
           .waitFor({ state: 'visible', timeout: 10_000 });
+
+        const customSheet = await openChartCustomize(s.page);
+        await customSheet.getByRole('button', { name: /Thanh 10 Đại Vận \(100 năm\)/i }).click();
+        await customSheet.getByRole('button', { name: /Hiện ĐV\.Mệnh/i }).click();
+        await closeChartCustomize(s.page);
 
         await s.page
           .waitForFunction(

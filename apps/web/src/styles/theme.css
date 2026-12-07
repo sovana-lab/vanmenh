@@ -95,16 +95,16 @@
   --jade-soft: #ECFDF3;
   --jade-border: #A7DFB9;
 
-  --elem-kim: #454D5B;
-  --elem-kim-bg: #ECEFF3;
-  --elem-moc: #166534;
-  --elem-moc-bg: #E6F4EC;
-  --elem-thuy: #154573;
-  --elem-thuy-bg: #E5EFF9;
-  --elem-hoa: #991B1B;
-  --elem-hoa-bg: #FCEAEA;
-  --elem-tho: #7A5412;
-  --elem-tho-bg: #F8EED8;
+  --elem-kim: #475569;
+  --elem-kim-bg: #E8ECF2;
+  --elem-moc: #116938;
+  --elem-moc-bg: #E4F4EB;
+  --elem-thuy: #0D4EA6;
+  --elem-thuy-bg: #E4EFFB;
+  --elem-hoa: #B91C1C;
+  --elem-hoa-bg: #FCE8E8;
+  --elem-tho: #8A530B;
+  --elem-tho-bg: #F8ECD2;
 
   --shadow-card: 0 2px 12px rgba(48, 36, 20, 0.06);
   --shadow-popover: 0 12px 28px rgba(48, 36, 20, 0.14), 0 2px 6px rgba(48, 36, 20, 0.06);
@@ -179,17 +179,17 @@
   --jade-soft: #142B20;
   --jade-border: #2E6B4F;
 
-  /* Five Elements Palette on Dark Lacquer (WCAG AA >= 6.1:1) */
-  --elem-kim: #E0E6F0;
-  --elem-kim-bg: #252A33;
-  --elem-moc: #80E3B0;
-  --elem-moc-bg: #142B20;
-  --elem-thuy: #8AC8FF;
-  --elem-thuy-bg: #132538;
-  --elem-hoa: #FF9886;
-  --elem-hoa-bg: #331915;
-  --elem-tho: #F2CC7C;
-  --elem-tho-bg: #2E2412;
+  /* Five Elements Palette on Dark Lacquer (WCAG AA >= 6.5:1) */
+  --elem-kim: #DCE3EE;
+  --elem-kim-bg: #252B36;
+  --elem-moc: #6CE8A4;
+  --elem-moc-bg: #132D21;
+  --elem-thuy: #74C0FF;
+  --elem-thuy-bg: #12263C;
+  --elem-hoa: #FF8575;
+  --elem-hoa-bg: #361814;
+  --elem-tho: #F6CA5E;
+  --elem-tho-bg: #302511;
 
   --shadow-card: 0 18px 44px rgba(4, 3, 2, 0.62);
   --shadow-popover: 0 20px 48px rgba(4, 3, 2, 0.74), 0 2px 10px rgba(0, 0, 0, 0.5);
@@ -283,7 +283,7 @@ summary:focus-visible,
 }
 
 /* ==========================================================================
-   Persistent 3D Sanctuary Stage & Foreground HUD Layer
+   Sanctuary Backdrop Stage & Foreground HUD Layer
    ========================================================================== */
 
 .vm-sanctuary-stage {
@@ -296,7 +296,7 @@ summary:focus-visible,
 }
 
 .vm-sanctuary-stage.dimmed {
-  /* Lighting modulation is handled directly inside WebGL ACES tone-mapping for zero CSS filter overhead */
+  /* Dimmed sanctuary state */
 }
 
 .vm-ui-layer {
@@ -323,7 +323,7 @@ summary:focus-visible,
   pointer-events: auto;
 }
 
-/* Measured DOM Stage Slot driving Three.js PerspectiveCamera.setViewOffset */
+/* Sanctuary layout spacer slot */
 .vm-stage-slot {
   flex: 1 1 auto;
   width: 100%;
@@ -1607,10 +1607,14 @@ summary:focus-visible,
 .elem-pill-Hỏa { background: var(--elem-hoa-bg); color: var(--elem-hoa); }
 .elem-pill-Thổ { background: var(--elem-tho-bg); color: var(--elem-tho); }
 
-/* Traditional 4x4 12-Palace Sheet (Bản Đồ Thập Nhị Cung Khắc Đồng) */
+/* Traditional 4x4 12-Palace Sheet (Địa Bàn 12 Cung & Thiên Bàn trung tâm) */
 .laso-sheet-wrap {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+}
+
+.laso-sheet-wrap.vm-hide-grid {
+  display: none;
 }
 
 .laso-grid {
@@ -1621,6 +1625,7 @@ summary:focus-visible,
   background: var(--bg-surface);
   border-radius: var(--radius-sm);
   position: relative;
+  isolation: isolate;
 }
 
 .laso-palace {
@@ -1636,6 +1641,7 @@ summary:focus-visible,
   transition: background-color 0.14s ease;
   position: relative;
   text-align: left;
+  min-width: 0;
 }
 
 .laso-palace:hover {
@@ -1651,6 +1657,27 @@ summary:focus-visible,
   background: var(--vermilion-soft);
 }
 
+.laso-palace-tier-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.laso-palace-content {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 0.4rem;
+}
+
 .laso-center {
   grid-column: 2 / 4;
   grid-row: 2 / 4;
@@ -1662,8 +1689,35 @@ summary:focus-visible,
   justify-content: space-between;
   gap: 0.75rem;
   position: relative;
-  /* ponytail: keep center Thiên Bàn above SVG sightlines (z=3) and below Tuần/Triệt bridges (z=5) */
+  /* Keep .laso-center at z-index: auto so z-index: 3 SVG Tam Hợp / Xung Chiếu lines render unbroken above --bg-canvas */
+  z-index: auto;
+  min-width: 0;
+}
+
+.laso-center-content {
+  position: relative;
   z-index: 4;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1 1 auto;
+  gap: 0.75rem;
+  min-width: 0;
+  text-shadow: 0 0 8px var(--bg-canvas), 0 0 3px var(--bg-canvas);
+}
+
+.laso-center-desktop-wrap {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1 1 auto;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.laso-center-mobile-summary {
+  display: none;
 }
 
 .laso-palace-head {
@@ -1673,6 +1727,7 @@ summary:focus-visible,
   gap: 0.3rem;
   border-bottom: 1px dashed var(--border-fine);
   padding-bottom: 0.35rem;
+  min-width: 0;
 }
 
 .laso-canchi {
@@ -1681,12 +1736,30 @@ summary:focus-visible,
   color: var(--ink-muted);
 }
 
+.laso-canchi.is-phi-stem {
+  font-weight: 700;
+  color: var(--vermilion-ink);
+}
+
+.laso-canchi-mobile {
+  display: none;
+}
+
+.laso-than-badge {
+  display: inline;
+}
+
+.laso-than-sep {
+  display: inline;
+}
+
 .laso-palace-name {
   font-family: var(--font-display);
   font-size: 0.9375rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   color: var(--ink-deep);
+  min-width: 0;
 }
 
 .laso-palace-name.is-menh {
@@ -1698,6 +1771,7 @@ summary:focus-visible,
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--ink-secondary);
+  flex-shrink: 0;
 }
 
 .laso-major-stars {
@@ -1714,6 +1788,40 @@ summary:focus-visible,
   align-items: center;
   justify-content: space-between;
   gap: 0.3rem;
+  min-width: 0;
+}
+
+.laso-major-star-name {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.laso-sihua-pill {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.05rem 0.35rem;
+  border-radius: var(--radius-xs);
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1.25;
+}
+
+.laso-vcd-label {
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  font-style: italic;
+}
+
+.laso-borrowed-row {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink-secondary);
+  font-style: italic;
+  line-height: 1.35;
+}
+
+.laso-borrowed-prefix {
+  color: var(--ink-muted);
 }
 
 .laso-minor-stars {
@@ -1722,6 +1830,13 @@ summary:focus-visible,
   gap: 0.3rem 0.5rem;
   font-size: 0.8125rem;
   line-height: 1.5;
+}
+
+.laso-minor-star-item {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
 }
 
 .laso-palace-foot {
@@ -1754,6 +1869,11 @@ summary:focus-visible,
   background: var(--vermilion-anchor);
   border-color: var(--vermilion-anchor);
   color: var(--vermilion-cta-text);
+}
+
+.laso-inline-tt {
+  font-size: 0.75rem;
+  padding: 0.02rem 0.32rem;
 }
 
 /* Mobile 12-Palace Thumb Deck */
@@ -1829,6 +1949,7 @@ summary:focus-visible,
   justify-content: flex-end;
   align-items: stretch;
   overscroll-behavior-y: contain;
+  overflow: hidden;
   pointer-events: auto;
 }
 
@@ -2438,7 +2559,7 @@ html::-webkit-scrollbar-thumb:hover,
    ========================================================================== */
 
 @media (max-width: 1023px) {
-  /* Lock fixed stage to 100svh so soft keyboard / dynamic URL bar never reallocate WebGL buffers */
+  /* Lock fixed stage to 100svh to avoid dynamic URL bar viewport shifts */
   .vm-sanctuary-stage {
     height: 100svh;
     bottom: auto;
@@ -2520,7 +2641,7 @@ html::-webkit-scrollbar-thumb:hover,
     padding-bottom: 0;
   }
 
-  /* Dedicated non-occluding top 3D stage band (200–240px open window above dock card) */
+  /* Dedicated non-occluding top stage band (200–240px open window above dock card) */
   .vm-3d-viewport-anchor .vm-stage-slot {
     flex: 0 0 auto;
     height: clamp(205px, 28svh, 240px);
@@ -2799,12 +2920,23 @@ html::-webkit-scrollbar-thumb:hover,
 
   .vm-palace-drawer,
   .vm-xray-drawer {
-    width: 100vw;
-    max-height: 88dvh;
+    width: 100%;
+    max-height: 85dvh;
     border-left: none;
     border-top: 1px solid var(--border-strong);
-    border-radius: var(--radius-md) var(--radius-md) 0 0;
-    padding: 1rem 16px 1.5rem;
+    border-radius: 14px 14px 0 0;
+    padding: 0.65rem 16px 1.5rem;
+  }
+
+  .vm-palace-drawer::before {
+    content: '';
+    display: block;
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--border-strong);
+    margin: 0 auto 0.15rem;
+    flex-shrink: 0;
   }
 
   .vm-dock-action-grid {
@@ -3463,7 +3595,7 @@ html::-webkit-scrollbar-thumb:hover,
   flex-shrink: 0;
 }
 
-/* Sticky Horizontal 5-Tab Bar */
+/* Sticky Horizontal 3-Tab Workspace Bar */
 .vm-expert-tabs-wrap {
   position: sticky;
   top: 56px;
@@ -3522,13 +3654,71 @@ html::-webkit-scrollbar-thumb:hover,
   padding: 0.1rem 0.4rem;
   border-radius: 999px;
   background: rgba(22, 101, 52, 0.14);
-  color: var(--jade-ink, #166534);
+  color: var(--jade-ink);
 }
 
 .vm-expert-tab-btn.active .vm-expert-tab-free {
   background: rgba(14, 11, 8, 0.44);
   color: #FFFDF9;
   border: 1px solid rgba(255, 253, 249, 0.35);
+}
+
+/* Shared Compact Segmented Sub-Tab Bar (Tổng Quan & Công Cụ) */
+.vm-subtab-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem;
+  background: var(--bg-recessed);
+  border: 1px solid var(--border-fine);
+  border-radius: var(--radius-sm);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.vm-subtab-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.vm-subtab-bar > button,
+.vm-subtab-btn {
+  flex: 0 0 auto;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.42rem 0.82rem;
+  border-radius: var(--radius-xs);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38rem;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.vm-subtab-bar > button:hover,
+.vm-subtab-btn:hover {
+  color: var(--ink-deep);
+  background: var(--bg-surface);
+}
+
+.vm-subtab-bar > button.active,
+.vm-subtab-bar > button[aria-selected="true"],
+.vm-subtab-btn.active,
+.vm-subtab-btn[aria-selected="true"] {
+  background: var(--bg-surface);
+  border-color: var(--border-strong);
+  color: var(--ink-deep);
+  box-shadow: var(--shadow-card);
 }
 
 /* Expert Paper Cards & Typography */
@@ -3584,14 +3774,17 @@ html::-webkit-scrollbar-thumb:hover,
   color: var(--ink-deep);
 }
 
-@media (max-width: 639px) {
+@media (max-width: 767px) {
   .vm-clean-header-inner {
-    padding: 0.35rem 0.55rem;
+    padding: 0.25rem 0.65rem;
     gap: 0.3rem;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    min-height: 52px;
+    max-height: 56px;
   }
   .vm-clean-header .vm-brand {
     min-height: 44px;
+    min-width: 0;
   }
   .vm-clean-header .vm-brand-title {
     font-size: 0.98rem !important;
@@ -3602,7 +3795,40 @@ html::-webkit-scrollbar-thumb:hover,
   .vm-clean-header .vm-header-action-btn {
     min-width: 44px !important;
     min-height: 44px !important;
-    padding: 0 0.5rem !important;
+    padding: 0 0.45rem !important;
+  }
+  .vm-hero-banner {
+    padding: 0.5rem 0.25rem 0.25rem;
+    margin-bottom: 0.25rem;
+  }
+  .vm-hero-banner .vm-hero-kicker {
+    font-size: 0.72rem;
+    padding: 0.16rem 0.55rem;
+  }
+  .vm-hero-banner .vm-hero-title {
+    margin: 0.28rem 0 0.2rem;
+    font-size: 1.24rem;
+    line-height: 1.26;
+  }
+  .vm-hero-banner .vm-hero-sub {
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+  .vm-hero-banner-cta {
+    margin-top: 0.45rem;
+  }
+  .vm-expert-tabs-wrap {
+    top: 52px;
+    padding: 0.3rem 0 0.35rem;
+    margin-bottom: 0.55rem;
+  }
+  .vm-expert-tabs {
+    gap: 0.28rem;
+  }
+  .vm-expert-tab-btn {
+    padding: 0.38rem 0.62rem;
+    font-size: 0.8125rem;
+    gap: 0.28rem;
   }
 }
 
@@ -3935,7 +4161,6 @@ html::-webkit-scrollbar-thumb:hover,
   gap: 0.65rem;
 }
 
-.vm-mobile-board-switch,
 .vm-mobile-deck-visible {
   display: block;
 }
@@ -3944,23 +4169,9 @@ html::-webkit-scrollbar-thumb:hover,
   display: none;
 }
 
-@media (max-width: 899px) {
-  .vm-grid-only-control {
-    display: none !important;
-  }
-  .laso-sheet-wrap:not(.vm-force-grid-mobile) {
-    display: none !important;
-  }
+@media (max-width: 767px) {
   .laso-sheet-wrap.vm-force-grid-mobile .laso-grid {
     min-width: 720px;
-  }
-}
-
-@media (min-width: 900px) {
-  .vm-mobile-board-switch,
-  .vm-mobile-deck-visible,
-  .vm-mobile-deck-hidden {
-    display: none !important;
   }
 }
 
@@ -4900,4 +5111,448 @@ html::-webkit-scrollbar-thumb:hover,
 [role="tablist"] [role="tab"].vm-btn,
 .vm-btn[aria-pressed] {
   transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+/* ==========================================================================
+   V3 Mobile-First Chart Bar, Customize Dialog, 4x4 Mobile Overview & Legend
+   ========================================================================== */
+
+.vm-chart-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 0.45rem;
+  min-height: 48px;
+  padding: 0.2rem 0.55rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-fine);
+  border-radius: var(--radius-sm);
+}
+
+.vm-chart-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.vm-chart-school-pill,
+.vm-chart-fork-pill {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.vm-chart-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.vm-chart-bar-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.35rem 0.65rem;
+  white-space: nowrap;
+}
+
+/* Customize Popover (Desktop) / Bottom Sheet (Mobile) */
+.vm-customize-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-popover);
+  background: var(--backdrop-scrim);
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  padding: calc(var(--vm-header-h, 64px) + 10px) 1rem 1rem;
+  overflow-y: auto;
+  pointer-events: auto;
+}
+
+.vm-customize-sheet {
+  width: min(460px, 100%);
+  max-height: calc(100dvh - var(--vm-header-h, 64px) - 24px);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-popover);
+  padding: 1.05rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.vm-customize-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--border-fine);
+}
+
+.vm-customize-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--ink-deep);
+}
+
+.vm-customize-sub {
+  margin: 0.2rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+}
+
+.vm-customize-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--border-fine);
+}
+
+.vm-customize-section:first-of-type {
+  padding-top: 0;
+  border-top: none;
+}
+
+.vm-customize-section-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--astral-gold-ink);
+}
+
+.vm-customize-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.vm-customize-sheet .vm-btn-ink,
+.vm-customize-sheet .vm-btn[aria-pressed="true"] {
+  background: var(--astral-gold-soft);
+  border-color: var(--astral-gold);
+  color: var(--ink-deep);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px var(--astral-gold);
+}
+
+/* Ngũ Hành 5-Element Legend */
+.vm-ngu-hanh-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.6rem;
+  margin-top: 6px;
+  padding: 0.45rem 0.75rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-fine);
+  border-radius: var(--radius-sm);
+}
+
+.vm-ngu-hanh-legend-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.vm-ngu-hanh-items {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.vm-ngu-hanh-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.16rem 0.5rem;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-fine);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.vm-ngu-hanh-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+/* Calendar Educational Tooltips (Step 1) */
+.vm-calendar-tooltip-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.3rem 0.65rem;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--astral-gold-border);
+  background: var(--astral-gold-soft);
+  color: var(--astral-gold-ink);
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  touch-action: manipulation;
+  max-width: 100%;
+  text-align: left;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.vm-calendar-tooltip-trigger:hover,
+.vm-calendar-tooltip-trigger[aria-expanded="true"] {
+  border-color: var(--vermilion-border);
+  background: var(--bg-elevated);
+  color: var(--ink-deep);
+}
+
+.vm-calendar-tooltip-card {
+  margin-top: 0.45rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-recessed);
+  color: var(--ink-deep);
+  font-size: 0.84rem;
+  line-height: 1.55;
+  box-shadow: var(--shadow-card);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* Mobile 4x4 Overview 12-Palace Tinh Bàn (< 768px) */
+@media (max-width: 767px) {
+  .vm-chart-bar {
+    padding: 0.15rem 0.4rem;
+    gap: 0.3rem;
+  }
+
+  .vm-chart-bar-btn {
+    padding: 0.3rem 0.5rem;
+    font-size: 0.8125rem;
+  }
+
+  .vm-customize-backdrop {
+    align-items: flex-end;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .vm-customize-sheet {
+    width: 100%;
+    max-height: 85dvh;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    border-radius: 14px 14px 0 0;
+    padding: 0.65rem 16px 1.4rem;
+  }
+
+  .vm-customize-sheet::before {
+    content: '';
+    display: block;
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--border-strong);
+    margin: 0 auto 0.1rem;
+    flex-shrink: 0;
+  }
+
+  .laso-grid.is-mobile-overview {
+    width: 100% !important;
+    min-width: 0 !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(4, minmax(120px, auto));
+  }
+
+  .laso-grid.is-mobile-overview .laso-palace {
+    min-height: 120px;
+    padding: 5px 4px 4px;
+    gap: 2px;
+  }
+
+  .laso-grid.is-mobile-overview .laso-palace-content {
+    gap: 2px;
+  }
+
+  .laso-grid.is-mobile-overview .laso-palace-head {
+    padding-bottom: 2px;
+    gap: 4px;
+    align-items: flex-start;
+  }
+
+  .laso-grid.is-mobile-overview .laso-canchi-desktop,
+  .laso-grid.is-mobile-overview .laso-than-sep,
+  .laso-grid.is-mobile-overview .laso-star-brightness,
+  .laso-grid.is-mobile-overview .laso-minor-star-item.is-plain,
+  .laso-grid.is-mobile-overview .laso-foot-ring-label,
+  .laso-grid.is-mobile-overview .laso-tamkhong-row,
+  .laso-grid.is-mobile-overview .laso-dual-diff-pill,
+  .laso-grid.is-mobile-overview .laso-center-desktop-wrap {
+    display: none !important;
+  }
+
+  .laso-grid.is-mobile-overview .laso-canchi-mobile {
+    display: inline;
+    font-size: 0.625rem;
+    color: var(--ink-muted);
+    line-height: 1.1;
+  }
+
+  .laso-grid.is-mobile-overview .laso-canchi-mobile.is-phi-stem {
+    color: var(--vermilion-ink);
+    font-weight: 700;
+  }
+
+  .laso-grid.is-mobile-overview .laso-than-badge {
+    display: inline-block;
+    margin-left: 2px;
+    margin-right: 2px;
+    padding: 0 3px;
+    border-radius: 2px;
+    background: var(--astral-gold-soft);
+    border: 1px solid var(--astral-gold-border);
+    color: var(--astral-gold-ink);
+    font-family: var(--font-sans);
+    font-size: 0.5625rem;
+    font-weight: 700;
+    line-height: 1.2;
+    vertical-align: middle;
+  }
+
+  .laso-grid.is-mobile-overview .laso-palace-name {
+    font-size: 0.6875rem;
+    line-height: 1.15;
+    overflow-wrap: break-word;
+  }
+
+  .laso-grid.is-mobile-overview .laso-daihan {
+    font-size: 0.625rem;
+    line-height: 1.1;
+  }
+
+  .laso-grid.is-mobile-overview .laso-major-stars {
+    min-height: 0;
+    gap: 1px;
+    margin-top: 2px !important;
+  }
+
+  .laso-grid.is-mobile-overview .laso-major-star {
+    font-size: 0.6875rem;
+    line-height: 1.18;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 1px 2px;
+  }
+
+  .laso-grid.is-mobile-overview .laso-sihua-pill {
+    font-size: 0.5625rem;
+    padding: 0 3px;
+    line-height: 1.2;
+  }
+
+  .laso-grid.is-mobile-overview .laso-vcd-label {
+    font-size: 0.625rem;
+    line-height: 1.15;
+  }
+
+  .laso-grid.is-mobile-overview .laso-borrowed-row {
+    font-size: 0.625rem;
+    line-height: 1.18;
+  }
+
+  .laso-grid.is-mobile-overview .laso-minor-stars {
+    display: block;
+    margin-top: 1px !important;
+    font-size: 0.625rem;
+    line-height: 1.15;
+  }
+
+  .laso-grid.is-mobile-overview .laso-palace-tags {
+    gap: 2px !important;
+    margin-bottom: 1px !important;
+  }
+
+  .laso-grid.is-mobile-overview .laso-palace-tags .vm-badge {
+    font-size: 0.5625rem !important;
+    padding: 0 3px !important;
+    line-height: 1.25;
+  }
+
+  .laso-grid.is-mobile-overview .laso-overlay-roles {
+    font-size: 0.5625rem !important;
+    margin-bottom: 1px !important;
+  }
+
+  .laso-grid.is-mobile-overview .laso-palace-foot {
+    padding-top: 2px;
+    gap: 2px;
+    font-size: 0.625rem;
+  }
+
+  .laso-grid.is-mobile-overview .tuan-triet-pill {
+    font-size: 0.5625rem;
+    padding: 1px 3px;
+    line-height: 1.1;
+  }
+
+  .laso-grid.is-mobile-overview .laso-center {
+    padding: 6px 5px;
+    gap: 2px;
+    overflow: hidden;
+  }
+
+  .laso-grid.is-mobile-overview .laso-center-content {
+    gap: 2px;
+  }
+
+  .laso-grid.is-mobile-overview .laso-center-mobile-summary {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    flex: 1 1 auto;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .laso-grid.is-mobile-overview .laso-center-mobile-name {
+    font-size: 0.8125rem;
+    line-height: 1.2;
+    color: var(--ink-deep);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .laso-grid.is-mobile-overview .laso-center-mobile-meta {
+    font-size: 0.625rem;
+    line-height: 1.25;
+    color: var(--ink-secondary);
+    overflow-wrap: break-word;
+  }
+
+  .laso-grid.is-mobile-overview .laso-center-mobile-hint {
+    font-size: 0.625rem;
+    color: var(--ink-muted);
+    padding-top: 2px;
+    border-top: 1px dashed var(--border-fine);
+  }
 }

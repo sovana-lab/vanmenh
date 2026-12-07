@@ -515,6 +515,7 @@ describe('Milestone M1 Regression Suite (R1 Audio, Blockers 1–3, R4 Social & E
         />
       </LazyMotion>,
     );
+    fireEvent.click(screen.getByTestId('chart-customize-trigger'));
     expect((document.getElementById('vm-target-year') as HTMLSelectElement).style.fontSize).toBe('');
   });
 });

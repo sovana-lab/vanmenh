@@ -66,14 +66,9 @@ export function ExpertHandbookTab({
     <div className="vm-reading-column">
       {/* Book Header & Controls */}
       <section className="vm-parchment-sheet">
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.4rem' }}>
-          <p className="vm-kicker-label" style={{ margin: 0 }}>
-            CẨM NANG CHUYÊN GIA · 6 CHƯƠNG TRỌN ĐỜI
-          </p>
-          <span className="vm-expert-tab-free" style={{ fontSize: '0.8rem', padding: '0.2rem 0.65rem' }}>
-            Mở khóa miễn phí 100%
-          </span>
-        </div>
+        <p className="vm-kicker-label" style={{ margin: '0 0 0.4rem' }}>
+          CẨM NANG CHUYÊN GIA · 6 CHƯƠNG TRỌN ĐỜI
+        </p>
 
         <h2 className="vm-expert-h2">
           Luận Giải Toàn Diện Theo Bố Cục 2 Tầng

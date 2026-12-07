@@ -308,7 +308,7 @@ export function MonthlyTransitTimeline({ sheet, onSelectBranch }: MonthlyTransit
                   className="vm-btn vm-btn-sm"
                   onClick={() => onSelectBranch(activeEntry.branchIndex)}
                 >
-                  <span>Soi cung {palace.palaceName} trên Thiên Bàn</span>
+                  <span>Soi cung {palace.palaceName} trên Địa Bàn</span>
                   <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" />
                 </button>
               )}
