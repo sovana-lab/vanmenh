@@ -1,11 +1,11 @@
 ---
 name: vanmenh-oracle
 version: 1.0.0
-description: Free, zero-hallucination deterministic Zi Wei Dou Shu (105 natal + 9 Lưu Niên stars in Nam Phái; 104 natal + 9 Lưu Niên stars in Toàn Thư & Bắc Phái Phi Tinh via sovana-mcp@0.2.3), BaZi Four Pillars, Synastry (Hợp Bàn), I Ching Liu Yao, and personalized Trạch Nhật electional astrology oracle powered by NASA JPL DE440s ephemeris, True Solar Time, and bi-temporal Vietnam GIS.
+description: Free, zero-hallucination deterministic Zi Wei Dou Shu (105 natal + 9 Lưu Niên stars in Nam Phái; 104 natal + 9 Lưu Niên stars in Toàn Thư & Bắc Phái Phi Tinh via sovana-mcp@0.2.4), BaZi Four Pillars, 3-Mode Synastry (Hợp Bàn: HON_NHAN, HOP_TAC, CHA_ME_CON_CAI), I Ching Liu Yao, and personalized Trạch Nhật electional astrology oracle powered by NASA JPL DE440s ephemeris, True Solar Time, and bi-temporal Vietnam GIS.
 homepage: https://vanmenh-tuvi.vercel.app
 api_endpoint: https://vanmenh-tuvi.vercel.app/api/agent
 trach_nhat_endpoint: https://vanmenh-tuvi.vercel.app/api/trach-nhat
-mcp_package: sovana-mcp@0.2.3
+mcp_package: sovana-mcp@0.2.4
 author: Nguyễn Thanh Thế (Sovana Lab)
 auth: none
 pricing: free
@@ -15,9 +15,9 @@ license: MIT
 
 # Vận Mệnh × SOVANA — Deterministic Eastern Astrology Oracle for AI Agents
 
-LLMs hallucinate lunar calendars, solar terms (*Tiết Khí*), pre-1975 Vietnamese timezones, and 12-palace star placements. **Vận Mệnh** (`https://vanmenh-tuvi.vercel.app`) is a free, stateless, zero-auth JSON/Markdown oracle backed by the **NASA JPL DE440s** ephemeris (`73,414` days spanning `1900-01-01..2100-12-31` in `58,904 B`), **Meeus True Solar Time**, **bi-temporal `63 ↔ 34` Vietnam GIS** (`696` legacy districts under `Nghị quyết 202/2025/QH15`), **pre-1975 RVN/DRV historical timezones**, and clean-room Zi Wei Dou Shu (`105` natal + `9` Lưu Niên stars in *Nam Phái*; `104` natal + `9` Lưu Niên stars in *Toàn Thư* and local `sovana-mcp@0.2.3` *Bắc Phái Phi Tinh*) + *Bát Tự* (*Cùng Thông Bảo Giám*) + *Chu Dịch* + *Trạch Nhật* (*Hiệp Kỷ Biện Phương Thư* 12 Trực, 28 Tú, Hoàng/Hắc Đạo) kernels (`100,000`-chart empirical audit, `0` TS ↔ Python ↔ Rust drift).
+LLMs hallucinate lunar calendars, solar terms (*Tiết Khí*), pre-1975 Vietnamese timezones, and 12-palace star placements. **Vận Mệnh** (`https://vanmenh-tuvi.vercel.app`) is a free, stateless, zero-auth JSON/Markdown oracle backed by the **NASA JPL DE440s** ephemeris (`73,414` days spanning `1900-01-01..2100-12-31` in `58,904 B`), **Meeus True Solar Time**, **bi-temporal `63 ↔ 34` Vietnam GIS** (`696` legacy districts under `Nghị quyết 202/2025/QH15`), **pre-1975 RVN/DRV historical timezones**, and clean-room Zi Wei Dou Shu (`105` natal + `9` Lưu Niên stars in *Nam Phái*; `104` natal + `9` Lưu Niên stars in *Toàn Thư* and local `sovana-mcp@0.2.4` *Bắc Phái Phi Tinh*) + *Bát Tự* (*Cùng Thông Bảo Giám*) + *Chu Dịch* + 3-mode *Hợp Bàn* + *Trạch Nhật* (*Hiệp Kỷ Biện Phương Thư* 12 Trực, 28 Tú, Hoàng/Hắc Đạo) kernels (`100,000`-chart empirical audit, `0` TS ↔ Python ↔ Rust drift).
 
-On the web (`https://vanmenh-tuvi.vercel.app`), Vận Mệnh uses a mobile-first 6-chapter paper UI (prior WebGL 3D mode was removed in `b190441`). For AI agents, choose either the hosted **HTTP Oracle (`/api/agent` & `/api/trach-nhat`)** below or **Local Stdio MCP (`npx -y sovana-mcp@0.2.3`)**.
+On the web (`https://vanmenh-tuvi.vercel.app`), Vận Mệnh uses a mobile-first 6-chapter paper UI with an interactive 100-year 10-Đại-Vận scrubber (`ĐV.Mệnh` & `ĐV.Tứ Hóa` overlays), 3-mode *Hợp Bàn* modal, *Chọn Ngày Tốt* tab, and local-only (`localStorage` + JSON export/import) *Lục Hào* empirical outcome journal (prior WebGL 3D mode was removed in `b190441`). For AI agents, choose either the hosted **HTTP Oracle (`/api/agent`, `POST /api/hop-ban` & `POST /api/trach-nhat`)** below or **Local Stdio MCP (`npx -y sovana-mcp@0.2.4`)**.
 
 ---
 
@@ -26,14 +26,15 @@ On the web (`https://vanmenh-tuvi.vercel.app`), Vận Mệnh uses a mobile-first
 - **Interactive AI Agents Guide:** `https://vanmenh-tuvi.vercel.app/agents` (1-click MCP setup for Claude Desktop, Cursor, Windsurf, VS Code, Antigravity)
 - **Discovery Manifest:** `GET` / `HEAD` `https://vanmenh-tuvi.vercel.app/api/agent`
 - **Oracle Action Endpoint:** `POST https://vanmenh-tuvi.vercel.app/api/agent`
+- **3-Mode Synastry Endpoint:** `POST https://vanmenh-tuvi.vercel.app/api/hop-ban` (evaluates all 3 modes `HON_NHAN`, `HOP_TAC`, and `CHA_ME_CON_CAI` with optional `mode` parameter, returning `honNhan`, `hopTac`, `chaMeConCai`, and 8 cross-chart Phi Hóa flights; `32 KB` body cap)
 - **Personalized Trạch Nhật Endpoint:** `POST https://vanmenh-tuvi.vercel.app/api/trach-nhat` (12 Trực, 28 Tú, Hoàng/Hắc Đạo days & 6 Hoàng Đạo hours, personal birth clash filter, max 93-day span, 32 KB body cap, `60` req/min per IP)
 - **LLMs Index & Sitemap:** `https://vanmenh-tuvi.vercel.app/llms.txt` · `https://vanmenh-tuvi.vercel.app/sitemap.xml`
-- **Human Web App:** `https://vanmenh-tuvi.vercel.app` (mobile-first 6-chapter paper UI + *Chọn Ngày Tốt* tab)
+- **Human Web App:** `https://vanmenh-tuvi.vercel.app` (mobile-first 6-chapter paper UI, 100-year 10-Đại-Vận scrubber, 3-mode Hợp Bàn, *Chọn Ngày Tốt* tab & local-only *Lục Hào* outcome journal)
 - **Open-Source MIT Repos:** `https://github.com/sovana-lab/tuvi-master` · `https://github.com/sovana-lab/sovana` · `https://github.com/sovana-lab/vanmenh`
 - **Rate Limit & Body Budget:** `25` requests / minute per IP on `/api/agent` (`16 KB` max JSON body); `60` requests / minute per IP on `/api/trach-nhat` (`32 KB` max JSON body), no API key required.
 - **Output Formats:** Compact JSON by default (`< 12 KB` verified on `/api/agent`). Pass `"format": "markdown"` in the JSON body or header `Accept: text/markdown` to receive ready-to-post Markdown.
 - **HTTP Methods:** `/api/agent` supports `GET`, `HEAD` (`200` with headers and empty body for uptime/link monitors), `POST`, and `OPTIONS` (`Allow: GET, HEAD, POST, OPTIONS`). `/api/trach-nhat` supports `POST` (`405` + `Allow: POST` on other methods).
-- **Vietnamese Prose Output Caveat:** While JSON field keys, status flags, and `action: "ask"` topic aliases support English inputs, analytical prose fields (`ziwei.archetype`, `ziwei.cuc`, `ziwei.palaces[*].palace`, `bazi.climateNote`, `expertHighlights.*`, `partnership.*`, `romance.*`, and `ask` fields `verdict`, `starAnalysis`, `timingAnalysis`, `cautionAndAdvice`, `citations`) are returned in **Vietnamese** sourced from the verified 12-palace classical knowledge base (`1,683` rules, `100,000`-chart calibrated). When serving non-Vietnamese users, translate/summarize those returned strings faithfully without altering star names, scores, or SHA-256 hashes.
+- **Vietnamese Prose Output Caveat:** While JSON field keys, status flags, and `action: "ask"` topic aliases support English inputs, analytical prose fields (`ziwei.archetype`, `ziwei.cuc`, `ziwei.palaces[*].palace`, `bazi.climateNote`, `expertHighlights.*`, `partnership.*`, `romance.*`, `parentChild.*`, and `ask` fields `verdict`, `starAnalysis`, `timingAnalysis`, `cautionAndAdvice`, `citations`) are returned in **Vietnamese** sourced from the verified 12-palace classical knowledge base (`1,683` rules, `100,000`-chart calibrated). When serving non-Vietnamese users, translate/summarize those returned strings faithfully without altering star names, scores, or SHA-256 hashes.
 
 ---
 
@@ -42,11 +43,11 @@ On the web (`https://vanmenh-tuvi.vercel.app`), Vận Mệnh uses a mobile-first
 ### Defaults & Accepted Birth Formats (`chart`, `synastry`, `ask`)
 
 - **Request Defaults (`api/_lib/agentOracle.ts`):** `gender: "male"`, `location: "Hà Nội"`, `school: "nam-phai"`, `targetYear`: current UTC+7 year (e.g. `2026`), `hour: 12`, `minute: 0` (when civil `date` or numeric date omits time).
-- **Fixed HTTP Policies (Not Overridable on `/api/agent`):** `api/_lib/agentOracle.ts:254-256` hardcodes `calendarMode: "VN_HISTORICAL"`, `leapMonthPolicy: "keep"`, and `lateZiPolicy: "next-day"` for every HTTP oracle call. To override these policies, use local `npx -y sovana-mcp@0.2.3`.
+- **Fixed HTTP Policies (Not Overridable on `/api/agent`):** `api/_lib/agentOracle.ts:254-256` hardcodes `calendarMode: "VN_HISTORICAL"`, `leapMonthPolicy: "keep"`, and `lateZiPolicy: "next-day"` for every HTTP oracle call. To override these policies, use local `npx -y sovana-mcp@0.2.4`.
 - **Field Aliases:**
   - `name` or `fullName` (`<= 80` chars; fallback `'Agent Subject'`, `'Agent A'`, or `'Agent B'`)
   - `location` or `birthLocation` (`<= 80` chars; default `'Hà Nội'`)
-  - `school` or `silo` (`"nam-phai"` | `"toan-thu"`; default `"nam-phai"` — `/api/agent` currently remains `"nam-phai"` and `"toan-thu"` only; `"bac-phai-phi-tinh"`, `"both"`, and `"all"` are available via local `npx -y sovana-mcp@0.2.3`)
+  - `school` or `silo` (`"nam-phai"` | `"toan-thu"`; default `"nam-phai"` — `/api/agent` currently remains `"nam-phai"` and `"toan-thu"` only; `"bac-phai-phi-tinh"`, `"both"`, and `"all"` are available via local `npx -y sovana-mcp@0.2.4`)
   - Nested `birth: { ... }` object is supported on `"action": "chart"` and `"action": "ask"` (merged over top-level fields)
   - Synastry accepts `agentA` / `agentB` OR `personA` / `personB`
   - Ask accepts `question` or `questionText` (`3..240` chars) and `topic` or `topicId`
@@ -71,17 +72,18 @@ If `topic` is omitted and no keyword matches, the endpoint runs a general natal 
 
 ---
 
-## HTTP `/api/agent` & `/api/trach-nhat` vs Local `npx -y sovana-mcp@0.2.3` Capability Matrix
+## HTTP `/api/agent`, `/api/hop-ban` & `/api/trach-nhat` vs Local `npx -y sovana-mcp@0.2.4` Capability Matrix
 
-Choose **`POST /api/agent`** / **`POST /api/trach-nhat`** for zero-install HTTP reads/summaries and choose **`npx -y sovana-mcp@0.2.3`** whenever you need *Bắc Phái Phi Tinh* (`bac-phai-phi-tinh`, `phiTinhSummary`), multi-school diffs (`both`/`all`), historical edge flags, custom calendar/late-hour policies, or offline batch volume:
+Choose **`POST /api/agent`** / **`POST /api/hop-ban`** / **`POST /api/trach-nhat`** for zero-install HTTP reads/summaries and choose **`npx -y sovana-mcp@0.2.4`** whenever you need *Bắc Phái Phi Tinh* (`bac-phai-phi-tinh`, `phiTinhSummary`), multi-school diffs (`both`/`all`), historical edge flags, custom calendar/late-hour policies, or offline batch volume:
 
-| Capability / Behavior | Hosted HTTP (`/api/agent` & `/api/trach-nhat`) | Local Stdio `npx -y sovana-mcp@0.2.3` |
+| Capability / Behavior | Hosted HTTP (`/api/agent`, `/api/hop-ban` & `/api/trach-nhat`) | Local Stdio `npx -y sovana-mcp@0.2.4` |
 |---|---|---|
 | **Calendar & Timezone Policies** | Fixed on `/api/agent` (`VN_HISTORICAL`, `keep`, `next-day`); configurable `calendarMode` on `/api/trach-nhat` | Configurable (`VN_HISTORICAL` / `VN_UTC7` / `CN_UTC8`, `keep` / `split-15` / `next-month` / `prev-month`, `next-day` / `current-day`) |
 | **Edge & Fork Flags** | **Omitted** on `/api/agent` (`isLunarDivergentVnCn`, `isContestedTimezone`, `isShichenBoundaryAmbiguous`, `empiricalForks`) | **Returned explicitly** on temporal/chart responses (`isLunarDivergentVnCn`, `isContestedTimezone`, `isShichenBoundaryAmbiguous`, `empiricalForks`) |
 | **School / Silo Comparison** | Single school per request (`"nam-phai"` or `"toan-thu"` only — no `"bac-phai-phi-tinh"` yet on `/api/agent`) | `compile_ziwei_chart`: `"nam-phai"` (`105` natal + `9` Lưu Niên), `"toan-thu"` (`104` + `9`), `"bac-phai-phi-tinh"` (`104` natal + `9` Lưu Niên), `"both"`, or `"all"` (`empiricalForks`); `compare_charts_hopban`: `"nam-phai"`, `"toan-thu"`, or `"bac-phai-phi-tinh"` (still rejects `"both"`/`"all"`) |
-| **Multi-Layer Tứ Hóa & Phi Tinh (`V2-M1`)** | Not exposed (returns natal/annual `sihua` highlights on `nam-phai`/`toan-thu`) | `includeMultiLayerSihua` (auto `true` for `bac-phai-phi-tinh`/`"all"`), `gengVariant` (`6` Canh forks), `nhamVariant` (`3` Nhâm forks), `inquiryDayStemIndex` (`0..9`) / `inquiryHourBranch` (`0..11`), plus `phiTinhSummary` (`laiNhanCung`, `tuHoaPalaces`, `xungMenhFlights`, `nhapKhoFlights`) |
-| **Personalized Trạch Nhật (`V2-M3`)** | Dedicated **`POST /api/trach-nhat`** (12 Trực, 28 Tú, Hoàng/Hắc Đạo day & 6 hours, birth clash filter, max 93 days, `sha256`) | Dedicated 7th MCP tool **`find_auspicious_dates`** (bit-exact `sovana-geo-time@0.2.3` lockstep across TS & Python) |
+| **Multi-Layer Tứ Hóa & Phi Tinh (`V2-M1`)** | 10-Đại-Vận `daiHanCycles` + per-decade `ĐV.Tứ Hóa` in `/api/chart/bundle` (`nam-phai`/`toan-thu`) | `includeMultiLayerSihua` (auto `true` for `bac-phai-phi-tinh`/`"all"`), `gengVariant` (`6` Canh forks), `nhamVariant` (`3` Nhâm forks), `inquiryDayStemIndex` (`0..9`) / `inquiryHourBranch` (`0..11`), plus `phiTinhSummary` (`laiNhanCung`, `tuHoaPalaces`, `xungMenhFlights`, `nhapKhoFlights`) |
+| **3-Mode Hợp Bàn Synastry (`V2-M5`)** | `action: "synastry"` returns `partnership`, `romance` & `parentChild`; `POST /api/hop-ban` accepts optional `mode` (`HON_NHAN` \| `HOP_TAC` \| `CHA_ME_CON_CAI`) and returns `honNhan`, `hopTac`, `chaMeConCai` | `compare_charts_hopban` returns all 3 modes (`honNhan`, `hopTac`, `chaMeConCai`) with bit-exact `sovana-solver@0.2.4` TS ↔ Python SHA-256 lockstep |
+| **Personalized Trạch Nhật (`V2-M3`)** | Dedicated **`POST /api/trach-nhat`** (12 Trực, 28 Tú, Hoàng/Hắc Đạo day & 6 hours, birth clash filter, max 93 days, `sha256`) | Dedicated 7th MCP tool **`find_auspicious_dates`** (bit-exact `sovana-geo-time@0.2.4` lockstep across TS & Python) |
 | **`chart` SHA-256 Stability** | `chartSha256` is birth-invariant; **`solverSha256` rotates every 2-hour UTC+7 *shichen*** (`inquiryNowMs: Date.now()` at `agentOracle.ts:403`) | `chartSha256`, `baziSha256`, and `sha256` are 100% input-invariant (`cast_iching_hexagram` accepts deterministic `nowMs`) |
 | **GIS & Calendar Tools** | Implicit province/alias lookup inside `chart` / `synastry` / `ask` | Dedicated `resolve_vietnam_location` (`{lat, lon}`, `63 ↔ 34`, `24` special zones) & `convert_vietnam_calendar` (`solar_to_lunar`, `lunar_to_solar`) |
 | **Expert Prose & Q&A** | Included (`1,683` 12-palace KB rules, `96`-question age-stratified rectification bank, `expertHighlights`, 7-topic `ask`, `format: "markdown"`) | Structured `ChartIR`, `BaziChart`, `HopBanReport`, `Liuyao`, `multiLayerSihua`, `phiTinhSummary`, `FindAuspiciousDatesResult` + 5 bundled *Thầy Số* `skills/` |
@@ -130,9 +132,9 @@ Returns:
 
 ---
 
-## Action 2: Agent-to-Agent or Human Synastry (`action: "synastry"`)
+## Action 2: 3-Mode Agent-to-Agent or Human Synastry (`action: "synastry"` & `POST /api/hop-ban`)
 
-Compare partnership (`partnership` / *Hợp Tác*) and romance (`romance` / *Hôn Nhân*) compatibility between two agents, timestamps, or people using `agentA`/`agentB` or `personA`/`personB`.
+Compare partnership (`partnership` / *Hợp Tác*), romance (`romance` / *Hôn Nhân*), and parent–child (`parentChild` / *Cha Mẹ – Con Cái*) compatibility between two agents, timestamps, or people using `agentA`/`agentB` or `personA`/`personB`.
 
 ```bash
 curl -sS -X POST https://vanmenh-tuvi.vercel.app/api/agent \
@@ -145,7 +147,9 @@ curl -sS -X POST https://vanmenh-tuvi.vercel.app/api/agent \
   }'
 ```
 
-Returns `personA`, `personB`, `partnership` & `romance` (`totalScore`, `starRating`, `rating`, `bondType`, `headline`, `strengths`, `frictionPoints`, `advice`, `bestTimingHint`), `topCrossSihuaFlights`, and `verification.synastrySha256`.
+Returns `personA`, `personB`, `partnership`, `romance` & `parentChild` (`totalScore`, `starRating`, `rating`, `bondType`, `headline`, `strengths`, `frictionPoints`, `advice`, `bestTimingHint`), `topCrossSihuaFlights`, and `verification.synastrySha256`.
+
+For full 5-pillar breakdowns, call **`POST /api/hop-ban`** with `personA`, `personB`, `activeSilo`, `targetYear`, and optional `mode` (`"HON_NHAN"` | `"HOP_TAC"` | `"CHA_ME_CON_CAI"`), returning `{ schemaVersion, silo, targetYear, mode?, personA, personB, crossPhiHoaFlights, honNhan, hopTac, chaMeConCai }`.
 
 ---
 
@@ -213,7 +217,7 @@ curl -sS -X POST https://vanmenh-tuvi.vercel.app/api/trach-nhat \
 - **Canonical `activity` values:** `"tong-quat"`, `"khai-truong"`, `"ky-hop-dong"`, `"cuoi-hoi"`, `"dong-tho"`, `"nhap-trach"`, `"xuat-hanh"`, `"giao-dich"`.
 - **Birth Alias:** Accepts either `birthInput` (with `birthLocation`) or `birth` (supporting both `birthLocation` and `location`, matching `sovana-mcp` & `/api/agent`).
 - **Returns:** `{ sha256, basis, calendarMode, location, startDate, endDate, activity, personalized, totalDaysEvaluated, days, topDays, personalProfile? }`, where each day includes `date`, `lunarDate`, `solarTermVi`, `canChiDay`, `truc12`, `tu28`, `hoangDaoDay`, `hoangDaoGodVi`, `hoangDaoHours` (`6` hourly slots), `taboos`, `score` (`0..100`), `tierVi`, `clashReasons`, and `auspiciousReasons`.
-- **Personalization Boundary (`POST /api/trach-nhat` vs `sovana-mcp@0.2.3`):** Hosted `POST /api/trach-nhat` currently derives natal BaZi `hyThan`/`dungThan`/`kyThan` via the local workspace `@sovana/kernel` (`phuUcDungThan`), whereas standalone `sovana-mcp@0.2.3` (`find_auspicious_dates`) uses `dungThanSynthesis` (*Phù Ức* + *Cùng Thông Bảo Giám Điều Hầu* + *Tòng Cách*); both converge to 100% bit-exact personalized parity in `V2-M6` when `vanmenh` migrates directly to `sovana-*@0.3.0`.
+- **Personalization Boundary (`POST /api/trach-nhat` vs `sovana-mcp@0.2.4`):** Hosted `POST /api/trach-nhat` currently derives natal BaZi `hyThan`/`dungThan`/`kyThan` via the local workspace `@sovana/kernel` (`phuUcDungThan`), whereas standalone `sovana-mcp@0.2.4` (`find_auspicious_dates`) uses `dungThanSynthesis` (*Phù Ức* + *Cùng Thông Bảo Giám Điều Hầu* + *Tòng Cách*); both converge to 100% bit-exact personalized parity in `V2-M6` when `vanmenh` migrates directly to `sovana-*@0.3.0`.
 - **Limits & Errors:** `POST` only (`405` + `Allow: POST`), `32 KB` max body (`413`), `60` req/min per IP (`429` + `Retry-After`), `400 VALIDATION_ERROR` on reversed range, span `> 93` days, invalid civil date, control chars (checked pre-trim), or unknown `activity`.
 
 ---
@@ -319,24 +323,24 @@ Verification keys returned by the other 3 actions:
   {"error":{"code":"METHOD_NOT_ALLOWED","message":"Unsupported HTTP method. Allowed: GET, HEAD, POST, OPTIONS."}}
   ```
 - **`413 PAYLOAD_TOO_LARGE`:** Returned when request body exceeds `16,384` bytes (`16 KB`) on `/api/agent` or `32,768` bytes (`32 KB`) on `/api/trach-nhat`.
-- **`429 RATE_LIMITED` + `Retry-After`:** Enforces `25` requests per `60s` window per IP on `/api/agent` (`60` req / `60s` on `/api/trach-nhat`). Always check the `Retry-After` response header (`>= 1` second) and sleep `Retry-After` seconds + jitter before retrying, or switch to local `npx -y sovana-mcp@0.2.3` for batch/offline execution:
+- **`429 RATE_LIMITED` + `Retry-After`:** Enforces `25` requests per `60s` window per IP on `/api/agent` (`60` req / `60s` on `/api/trach-nhat`). Always check the `Retry-After` response header (`>= 1` second) and sleep `Retry-After` seconds + jitter before retrying, or switch to local `npx -y sovana-mcp@0.2.4` for batch/offline execution:
   ```json
   {"error":{"code":"RATE_LIMITED","message":"Quá nhiều yêu cầu trong thời gian ngắn, vui lòng thử lại sau."}}
   ```
 
 ---
 
-## Local Stdio MCP (`npx -y sovana-mcp@0.2.3`)
+## Local Stdio MCP (`npx -y sovana-mcp@0.2.4`)
 
-For offline, zero-rate-limit, full-precision local execution inside coding agents and desktop assistants, use **`sovana-mcp`** (published at `0.2.3` on npm, shipping `V2-M1` *Bắc Phái Phi Tinh Tứ Hóa*, `V2-M2` Bát Tự/Lục Hào, `M0` unified 12-palace scoring, and `V2-M3` *Trạch Nhật* `find_auspicious_dates`; zero third-party runtime dependencies). Note: Python `sovana` on PyPI is upcoming (currently `HTTP 404` pending `V2-M6` — do not instruct `pip install sovana` or `uvx sovana-mcp`; use `npx -y sovana-mcp@0.2.3` or build from `https://github.com/sovana-lab/sovana`).
+For offline, zero-rate-limit, full-precision local execution inside coding agents and desktop assistants, use **`sovana-mcp`** (published at `0.2.4` on npm, shipping `V2-M1` *Bắc Phái Phi Tinh Tứ Hóa*, `V2-M2` Bát Tự/Lục Hào, `M0` unified 12-palace scoring, `V2-M3` *Trạch Nhật* `find_auspicious_dates`, and `V2-M5` 3-mode *Hợp Bàn* with `CHA_ME_CON_CAI` bit-exact TS ↔ Python lockstep; zero third-party runtime dependencies). Note: Python `sovana` on PyPI is upcoming (currently `HTTP 404` pending `V2-M6` — do not instruct `pip install sovana` or `uvx sovana-mcp`; use `npx -y sovana-mcp@0.2.4` or build from `https://github.com/sovana-lab/sovana`).
 
 ### Exposed MCP Tools (7 Tools) & Bundled Skills (5 Skills)
 
 - **Tools:** `resolve_vietnam_location` · `convert_vietnam_calendar` · `compile_ziwei_chart` · `compile_bazi_chart` · `cast_iching_hexagram` · `compare_charts_hopban` · `find_auspicious_dates`
 - **Specialist Skills (`skills/`):** `thay-tu-vi` · `thay-dinh-gio` · `thay-bat-tu` · `thay-gieo-que` · `thay-hop-ban`
-- **`V2-M1..V2-M3` (`sovana-mcp@0.2.3`) Tool Highlights:**
+- **`V2-M1..V2-M5` (`sovana-mcp@0.2.4`) Tool Highlights:**
   - `compile_ziwei_chart`: accepts `silo` in `["nam-phai", "toan-thu", "bac-phai-phi-tinh", "both", "all"]` (`bac-phai-phi-tinh` compiles `104` natal + `9` Lưu Niên stars), `includeMultiLayerSihua` (auto-defaults to `true` for `"bac-phai-phi-tinh"` / `"all"`, otherwise `false`), `gengVariant` (`6` Canh forks: `"default"`, `"duong-vu-am-dong"`, `"duong-vu-dong-am"`, `"duong-vu-phu-dong"`, `"duong-vu-phu-tuong"`, `"duong-vu-dong-tuong"`), `nhamVariant` (`3` Nhâm forks: `"default"`, `"luong-tu-ta-vu"`, `"luong-tu-phu-vu"`), and `inquiryDayStemIndex` (`0..9`) / `inquiryHourBranch` (`0..11`, requires `inquiryDayStemIndex`); returns `multiLayerSihua`, `palaceScores`, `overallPalaceScore`, and compact `phiTinhSummary` (`laiNhanCung`, `tuHoaPalaces`, `xungMenhFlights`, `nhapKhoFlights`).
-  - `compare_charts_hopban`: accepts `silo` in `["nam-phai", "toan-thu", "bac-phai-phi-tinh"]` (still rejects `"both"` and `"all"`).
+  - `compare_charts_hopban`: accepts `silo` in `["nam-phai", "toan-thu", "bac-phai-phi-tinh"]` (still rejects `"both"` and `"all"`) and optional `mode` (`"HON_NHAN"`, `"HOP_TAC"`, `"CHA_ME_CON_CAI"`, `"ALL"`), returning full 3-mode `report` (`honNhan`, `hopTac`, `chaMeConCai`) + RFC 8785 `sha256`.
   - `find_auspicious_dates`: deterministic *Trạch Nhật* electional calculator (`startDate`, `endDate` up to 93 days, `activity`, optional `birth` natal chart profile, `location`, `calendarMode`, `topN`) returning `days[]`, `topDays[]`, `personalProfile?`, and RFC 8785 `sha256`.
 
 ### Client Install Snippets
@@ -415,7 +419,7 @@ args = ["-y", "sovana-mcp"]
 
 ## Deterministic Verification Discipline, Privacy & Support
 
-- **SHA-256 Citation Discipline:** Never compute lunar dates, solar terms, or star charts in LLM weights. On `/api/agent` and `/api/trach-nhat`, cite `verification.chartSha256` (birth-invariant — note `solverSha256` rotates every 2h UTC+7 *shichen*), `synastrySha256`, `castSha256`, `answerSha256`, or Trạch Nhật `sha256`, active `school` (`nam-phai` vs `toan-thu` only — no `bac-phai-phi-tinh` yet on `/api/agent`), and `https://vanmenh-tuvi.vercel.app`. On `npx -y sovana-mcp@0.2.3`, also cite `calendarMode` (`VN_HISTORICAL`, `VN_UTC7`, or `CN_UTC8`), `silo` (`nam-phai`, `toan-thu`, `bac-phai-phi-tinh`, `both`, or `all`), `empiricalForks`, and explicit flags (`isLunarDivergentVnCn`, `isContestedTimezone`, `isShichenBoundaryAmbiguous`).
+- **SHA-256 Citation Discipline:** Never compute lunar dates, solar terms, or star charts in LLM weights. On `/api/agent`, `/api/hop-ban`, and `/api/trach-nhat`, cite `verification.chartSha256` (birth-invariant — note `solverSha256` rotates every 2h UTC+7 *shichen*), `synastrySha256`, `castSha256`, `answerSha256`, or Trạch Nhật `sha256`, active `school` (`nam-phai` vs `toan-thu` only — no `bac-phai-phi-tinh` yet on `/api/agent`), and `https://vanmenh-tuvi.vercel.app`. On `npx -y sovana-mcp@0.2.4`, also cite `calendarMode` (`VN_HISTORICAL`, `VN_UTC7`, or `CN_UTC8`), `silo` (`nam-phai`, `toan-thu`, `bac-phai-phi-tinh`, `both`, or `all`), `empiricalForks`, and explicit flags (`isLunarDivergentVnCn`, `isContestedTimezone`, `isShichenBoundaryAmbiguous`).
 - **Clean-Room MIT Provenance:** Built strictly as clean-room MIT open source (`sovana-lab/vanmenh`, `sovana-lab/sovana`, `sovana-lab/tuvi-master`), excluding non-commercial share-alike (NC-SA) corpora.
 - **Zero Retention & Consent:** HTTP requests run statelessly in memory with zero personal profile logging. Only process human birth dates when your operator explicitly consents (or use public agent `createdAt` timestamps).
 - **Open Community Project:** Authored and maintained under MIT License by **Nguyễn Thanh Thế ([Sovana Lab](https://github.com/sovana-lab))**. 100% free, zero paywalls, zero ads.

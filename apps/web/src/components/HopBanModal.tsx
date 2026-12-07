@@ -14,8 +14,10 @@ import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { fetchHopBan, toBirthInputPayload } from '../lib/apiClient';
 import { getCivilMonthDays } from '../lib/constants';
 import { createBlankBirthProfile, type ActiveSiloMode, type BirthProfileState } from '../lib/urlState';
-import { useDialogA11y } from '../lib/useDialogA11y';
-import type { WebHopBanModeEvaluation, WebHopBanReport } from '../types/viewModels';
+import { handleRovingTabKeyDown, useDialogA11y } from '../lib/useDialogA11y';
+import type { WebHopBanMode, WebHopBanModeEvaluation, WebHopBanReport } from '../types/viewModels';
+
+const HOPBAN_MODE_ORDER: readonly WebHopBanMode[] = ['HON_NHAN', 'HOP_TAC', 'CHA_ME_CON_CAI'];
 
 export interface HopBanModalProps {
   isOpen: boolean;
@@ -148,7 +150,7 @@ export function HopBanModal({
           birthLocation: 'Hà Nội',
         },
   );
-  const [modeTab, setModeTab] = useState<'HON_NHAN' | 'HOP_TAC'>('HON_NHAN');
+  const [modeTab, setModeTab] = useState<WebHopBanMode>('HON_NHAN');
   const [silo, setSilo] = useState<ActiveSiloMode>(currentProfile.activeSilo ?? 'nam-phai');
   const [targetYearDraft, setTargetYearDraft] = useState<string>(
     String(currentProfile.targetYear || new Date().getFullYear()),
@@ -421,7 +423,9 @@ export function HopBanModal({
   const activeEval: WebHopBanModeEvaluation | null = report
     ? modeTab === 'HON_NHAN'
       ? report.honNhan
-      : report.hopTac
+      : modeTab === 'CHA_ME_CON_CAI'
+        ? report.chaMeConCai
+        : report.hopTac
     : null;
 
   return (
@@ -472,10 +476,10 @@ export function HopBanModal({
               <div>
                 <span className="vm-section-index">SONG BÀN ĐỐI CHIẾU TẤT ĐỊNH · TỬ VI × PHI HÓA × BÁT TỰ</span>
                 <h2 id="hopban-modal-title" className="vm-section-title" style={{ marginTop: '0.2rem' }}>
-                  Hợp Bàn Đôi Bên — Hôn Nhân &amp; Hợp Tác Kinh Doanh
+                  Hợp Bàn Đôi Bên — 3 Chế Độ Đối Chiếu
                 </h2>
                 <p className="vm-subtitle">
-                  Đối chiếu 5 trụ cột toán học: cốt cách Mệnh – Phúc, cung chuyên trách (Phu Thê / Quan Tài), 8 mạch Phi Hóa chéo, Dụng Thần Bát Tự và nhịp Đại Hạn.
+                  Đối chiếu 5 trụ cột toán học cho Hôn nhân, Đối tác làm ăn và Cha mẹ – Con cái: cốt cách Mệnh – Phúc, cung chuyên trách (Phu Thê / Quan Tài / Phụ Mẫu – Tử Tức), 8 mạch Phi Hóa chéo, Dụng Thần Bát Tự và nhịp Đại Hạn.
                 </p>
               </div>
               <button
@@ -491,7 +495,7 @@ export function HopBanModal({
             </div>
 
             {/* Dual Input Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0.85rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: '0.85rem' }}>
               {renderPersonInputs('A', 'Lá số Người thứ nhất (A)', personA, setPersonA)}
               {renderPersonInputs('B', 'Lá số Người thứ hai (B)', personB, setPersonB)}
             </div>
@@ -570,16 +574,22 @@ export function HopBanModal({
                   borderTop: '1px solid var(--border-strong)',
                 }}
               >
-                {/* Mode Tabs: Hôn Nhân vs Hợp Tác */}
+                {/* Mode Tabs: Hôn Nhân vs Hợp Tác vs Cha mẹ – Con cái */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
-                  <div role="tablist" aria-label="Chọn góc nhìn Hợp bàn" style={{ display: 'inline-flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                  <div role="tablist" aria-label="Chọn góc nhìn Hợp bàn" style={{ display: 'inline-flex', gap: '0.45rem', flexWrap: 'wrap', maxWidth: '100%' }}>
                     <button
                       type="button"
                       role="tab"
                       aria-selected={modeTab === 'HON_NHAN'}
+                      tabIndex={modeTab === 'HON_NHAN' ? 0 : -1}
                       className={`vm-btn vm-btn-sm ${modeTab === 'HON_NHAN' ? 'vm-btn-primary' : ''}`}
                       style={{ minHeight: '44px' }}
                       onClick={() => setModeTab('HON_NHAN')}
+                      onKeyDown={(e) =>
+                        handleRovingTabKeyDown(e, 0, HOPBAN_MODE_ORDER.length, (nextIdx) =>
+                          setModeTab(HOPBAN_MODE_ORDER[nextIdx]!),
+                        )
+                      }
                     >
                       <Heart size={15} strokeWidth={1.5} aria-hidden="true" />
                       <span>Hợp Hôn &amp; Gia Đạo ({report.honNhan.totalScore}/100)</span>
@@ -588,12 +598,35 @@ export function HopBanModal({
                       type="button"
                       role="tab"
                       aria-selected={modeTab === 'HOP_TAC'}
+                      tabIndex={modeTab === 'HOP_TAC' ? 0 : -1}
                       className={`vm-btn vm-btn-sm ${modeTab === 'HOP_TAC' ? 'vm-btn-primary' : ''}`}
                       style={{ minHeight: '44px' }}
                       onClick={() => setModeTab('HOP_TAC')}
+                      onKeyDown={(e) =>
+                        handleRovingTabKeyDown(e, 1, HOPBAN_MODE_ORDER.length, (nextIdx) =>
+                          setModeTab(HOPBAN_MODE_ORDER[nextIdx]!),
+                        )
+                      }
                     >
                       <Briefcase size={15} strokeWidth={1.5} aria-hidden="true" />
                       <span>Hợp Tác Kinh Doanh ({report.hopTac.totalScore}/100)</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={modeTab === 'CHA_ME_CON_CAI'}
+                      tabIndex={modeTab === 'CHA_ME_CON_CAI' ? 0 : -1}
+                      className={`vm-btn vm-btn-sm ${modeTab === 'CHA_ME_CON_CAI' ? 'vm-btn-primary' : ''}`}
+                      style={{ minHeight: '44px' }}
+                      onClick={() => setModeTab('CHA_ME_CON_CAI')}
+                      onKeyDown={(e) =>
+                        handleRovingTabKeyDown(e, 2, HOPBAN_MODE_ORDER.length, (nextIdx) =>
+                          setModeTab(HOPBAN_MODE_ORDER[nextIdx]!),
+                        )
+                      }
+                    >
+                      <Users size={15} strokeWidth={1.5} aria-hidden="true" />
+                      <span>Cha mẹ – Con cái ({report.chaMeConCai.totalScore}/100)</span>
                     </button>
                   </div>
 
@@ -644,7 +677,7 @@ export function HopBanModal({
                 </div>
 
                 {/* Side-by-Side Core Chart Summaries */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '0.75rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))', gap: '0.75rem' }}>
                   {[report.personA, report.personB].map((ps, idx) => (
                     <div
                       key={`${ps.label}-${idx}`}
@@ -657,6 +690,7 @@ export function HopBanModal({
                         display: 'flex',
                         flexDirection: 'column',
                         gap: '0.3rem',
+                        minWidth: 0,
                       }}
                     >
                       <strong style={{ fontSize: '0.9375rem', color: 'var(--ink-deep)' }}>
@@ -667,8 +701,19 @@ export function HopBanModal({
                       </div>
                       <div style={{ color: 'var(--ink-secondary)' }}>
                         <strong>Mệnh ({ps.menhBranchVi}):</strong> {ps.menhMajorStars.join(', ') || 'Vô Chính Diệu'} ·{' '}
-                        <strong>{modeTab === 'HON_NHAN' ? 'Phu Thê' : 'Quan Lộc'}:</strong>{' '}
-                        {(modeTab === 'HON_NHAN' ? ps.phuTheMajorStars : ps.quanLocMajorStars).join(', ') || 'Vô Chính Diệu'}
+                        {modeTab === 'CHA_ME_CON_CAI' ? (
+                          <>
+                            <strong>Phụ Mẫu:</strong>{' '}
+                            {(ps.phuMauMajorStars ?? []).join(', ') || 'Vô Chính Diệu'} ·{' '}
+                            <strong>Tử Tức:</strong>{' '}
+                            {(ps.tuTucMajorStars ?? []).join(', ') || 'Vô Chính Diệu'}
+                          </>
+                        ) : (
+                          <>
+                            <strong>{modeTab === 'HON_NHAN' ? 'Phu Thê' : 'Quan Lộc'}:</strong>{' '}
+                            {(modeTab === 'HON_NHAN' ? ps.phuTheMajorStars : ps.quanLocMajorStars).join(', ') || 'Vô Chính Diệu'}
+                          </>
+                        )}
                       </div>
                       <div style={{ color: 'var(--ink-secondary)' }}>
                         <strong>Nhật Chủ Bát Tự:</strong> {ps.dayMasterVi} ({ps.dayMasterElementVi}) ·{' '}
@@ -747,7 +792,7 @@ export function HopBanModal({
                     <ArrowLeftRight size={16} strokeWidth={1.5} aria-hidden="true" />
                     <span>8 Mạch Phi Hóa Bay Chéo Giữa Hai Lá Số</span>
                   </h3>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '0.5rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))', gap: '0.5rem' }}>
                     {report.crossPhiHoaFlights.map((fl, i) => (
                       <div
                         key={`${fl.direction}-${fl.transform}-${i}`}

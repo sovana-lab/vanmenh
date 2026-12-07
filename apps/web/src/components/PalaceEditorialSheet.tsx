@@ -5,12 +5,14 @@ import { BRANCHES_VI, STEMS_VI } from '../lib/constants';
 import { getRelativePalaceShortName, SHA_STAR_NAMES } from '../lib/starMetadata';
 import { formatCalendarModeVi, type ActiveSiloMode } from '../lib/urlState';
 import type {
+  WebDaiHanCycleViewModel,
   WebPalaceViewModel,
   WebProvenanceChip,
   WebStarViewModel,
   WebTemporalViewModel,
   WebZiweiSheetViewModel,
 } from '../types/viewModels';
+import { DaiVanTimelineScrubber } from './DaiVanTimelineScrubber';
 import { MobilePalaceDeck } from './MobilePalaceDeck';
 import { SelectedPalaceDrawer } from './SelectedPalaceDrawer';
 
@@ -206,6 +208,13 @@ export function PalaceEditorialSheet({
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
   const [zoomPct, setZoomPct] = useState<100 | 125 | 150>(100);
   const [mobileBoardMode, setMobileBoardMode] = useState<'cards' | 'grid'>('cards');
+  const [selectedDaiHanBranch, setSelectedDaiHanBranch] = useState<number | null>(null);
+  const [showDvMenhOverlay, setShowDvMenhOverlay] = useState<boolean>(true);
+  const [showDvSihuaOverlay, setShowDvSihuaOverlay] = useState<boolean>(true);
+
+  useEffect(() => {
+    setSelectedDaiHanBranch(null);
+  }, [sheet]);
 
   useEffect(() => {
     if (openDrawerNonce > 0) {
@@ -223,12 +232,50 @@ export function PalaceEditorialSheet({
     (temporal ? Math.max(1, effectiveTargetYear - temporal.lunarActive.lunarYear + 1) : 1);
   const luuNienBranch =
     sheet.luuNienSummary?.luuNienPalaceBranch ?? ((effectiveTargetYear - 4) % 12 + 12) % 12;
-  const activeDaiHanBranch =
+  const serverActiveDaiHanBranch =
     sheet.luuNienSummary?.activeDaiHanPalaceBranch ??
     sheet.palacesByBranch.find(
       (p) => eastAsianAge >= p.daiHanStartAge && eastAsianAge <= p.daiHanEndAge,
     )?.branchIndex ??
     null;
+
+  const daiHanCycles: WebDaiHanCycleViewModel[] =
+    sheet.daiHanCycles && sheet.daiHanCycles.length >= 10
+      ? sheet.daiHanCycles
+      : [...sheet.palacesByBranch]
+          .sort((a, b) => a.daiHanStartAge - b.daiHanStartAge)
+          .slice(0, 10)
+          .map((p, idx) => {
+            const birthYear =
+              temporal?.lunarActive.lunarYear ?? effectiveTargetYear - eastAsianAge + 1;
+            const isCurr =
+              serverActiveDaiHanBranch !== null && p.branchIndex === serverActiveDaiHanBranch;
+            return {
+              index: idx + 1,
+              branchIndex: p.branchIndex,
+              branchVi: p.branchVi,
+              stemIndex: p.stemIndex,
+              stemVi: p.stemVi,
+              palaceName: p.palaceName,
+              startAge: p.daiHanStartAge,
+              endAge: p.daiHanEndAge,
+              startYear: birthYear + p.daiHanStartAge - 1,
+              endYear: birthYear + p.daiHanEndAge - 1,
+              isCurrent: isCurr,
+              transforms: isCurr ? (sheet.daiHanSihua?.transforms ?? []) : [],
+            };
+          });
+
+  const effectiveDaiHanBranch =
+    selectedDaiHanBranch ?? serverActiveDaiHanBranch ?? daiHanCycles[0]?.branchIndex ?? null;
+  const matchedDaiHanCycle =
+    daiHanCycles.find((c) => c.branchIndex === effectiveDaiHanBranch) ?? null;
+  const effectiveDaiHanTransforms =
+    matchedDaiHanCycle && matchedDaiHanCycle.transforms.length > 0
+      ? matchedDaiHanCycle.transforms
+      : effectiveDaiHanBranch === serverActiveDaiHanBranch
+        ? (sheet.daiHanSihua?.transforms ?? [])
+        : [];
 
   const nguyetHanByBranch = new Map<number, number>();
   for (const nh of sheet.nguyetHan) {
@@ -241,10 +288,12 @@ export function PalaceEditorialSheet({
     luuNienSihuaByBranch.set(sh.branchIndex, arr);
   }
   const daiHanSihuaByBranch = new Map<number, string[]>();
-  for (const sh of sheet.daiHanSihua?.transforms ?? []) {
-    const arr = daiHanSihuaByBranch.get(sh.branchIndex) ?? [];
-    arr.push(`ĐV.${sh.transform.replace('Hóa ', '')}`);
-    daiHanSihuaByBranch.set(sh.branchIndex, arr);
+  if (showDvSihuaOverlay) {
+    for (const sh of effectiveDaiHanTransforms) {
+      const arr = daiHanSihuaByBranch.get(sh.branchIndex) ?? [];
+      arr.push(`ĐV.${sh.transform.replace('Hóa ', '')}`);
+      daiHanSihuaByBranch.set(sh.branchIndex, arr);
+    }
   }
 
   const effectiveSilo = activeSilo ?? sheet.silo;
@@ -301,16 +350,16 @@ export function PalaceEditorialSheet({
     const isSelected = activeBranch === palace.branchIndex;
     const isTamPhuong = tamPhuongBranches.has(palace.branchIndex);
     const isActiveDaiHan =
-      activeDaiHanBranch !== null
-        ? activeDaiHanBranch === palace.branchIndex
+      effectiveDaiHanBranch !== null
+        ? effectiveDaiHanBranch === palace.branchIndex
         : eastAsianAge >= palace.daiHanStartAge && eastAsianAge <= palace.daiHanEndAge;
     const isLuuNien = palace.branchIndex === luuNienBranch;
     const nguyetMonth = nguyetHanByBranch.get(palace.branchIndex);
     const dvSihuaTags = daiHanSihuaByBranch.get(palace.branchIndex) ?? [];
     const lnSihuaTags = luuNienSihuaByBranch.get(palace.branchIndex) ?? [];
     const dvRoleShort =
-      activeDaiHanBranch !== null
-        ? getRelativePalaceShortName(activeDaiHanBranch, palace.branchIndex)
+      showDvMenhOverlay && effectiveDaiHanBranch !== null
+        ? getRelativePalaceShortName(effectiveDaiHanBranch, palace.branchIndex)
         : '';
     const lnRoleShort = getRelativePalaceShortName(luuNienBranch, palace.branchIndex);
 
@@ -333,7 +382,7 @@ export function PalaceEditorialSheet({
               ? 'var(--astral-gold-soft)'
               : undefined,
         }}
-        className={`laso-palace ${isSelected ? 'selected' : ''} ${palace.isMenh ? 'menh-palace' : ''}`}
+        className={`laso-palace ${isSelected ? 'selected' : ''} ${palace.isMenh ? 'menh-palace' : ''} ${isActiveDaiHan && showDvMenhOverlay ? 'is-active-daihan' : ''}`}
         tabIndex={0}
         role="button"
         onClick={() => handleSelectPalace(palace.branchIndex)}
@@ -504,7 +553,15 @@ export function PalaceEditorialSheet({
                 marginBottom: '0.15rem',
               }}
             >
-              <span>{dvRoleShort ? `ĐV.${dvRoleShort}` : ''}</span>
+              <span
+                style={
+                  dvRoleShort === 'Mệnh'
+                    ? { fontWeight: 700, color: 'var(--astral-gold-ink)' }
+                    : undefined
+                }
+              >
+                {dvRoleShort ? `ĐV.${dvRoleShort}` : ''}
+              </span>
               <span>{lnRoleShort ? `LN.${lnRoleShort}` : ''}</span>
             </div>
           )}
@@ -681,6 +738,20 @@ export function PalaceEditorialSheet({
         </div>
       </div>
 
+      {/* 100-Year 10-Đại-Vận Interactive Timeline Scrubber */}
+      <DaiVanTimelineScrubber
+        cycles={daiHanCycles}
+        selectedBranch={effectiveDaiHanBranch}
+        currentBranch={serverActiveDaiHanBranch}
+        showDvMenhOverlay={showDvMenhOverlay}
+        showDvSihuaOverlay={showDvSihuaOverlay}
+        activeTransforms={effectiveDaiHanTransforms}
+        onSelectBranch={(b) => setSelectedDaiHanBranch(b)}
+        onResetToCurrent={() => setSelectedDaiHanBranch(null)}
+        onToggleDvMenh={() => setShowDvMenhOverlay((v) => !v)}
+        onToggleDvSihua={() => setShowDvSihuaOverlay((v) => !v)}
+      />
+
       {/* Mobile Mode Switch: Readable Vertical Cards vs Traditional 4x4 Grid */}
       <div className="vm-mobile-board-switch" style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
         <button
@@ -706,6 +777,9 @@ export function PalaceEditorialSheet({
         <MobilePalaceDeck
           sheet={sheet}
           selectedBranch={activeBranch}
+          activeDaiHanBranch={effectiveDaiHanBranch}
+          showDvMenhOverlay={showDvMenhOverlay}
+          daiHanSihuaByBranch={daiHanSihuaByBranch}
           onSelectBranch={handlePreviewBranch}
           onOpenDrawer={handleSelectPalace}
         />

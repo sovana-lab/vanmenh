@@ -351,6 +351,10 @@ describe('Deterministic Expert Scoring & Synthesis Engine', () => {
       { label: 'S14_1958_DN_NP', overrides: { year: 1958, month: 10, day: 28, hour: 7, minute: 15, gender: 'female', birthLocation: 'Đà Nẵng', activeSilo: 'nam-phai' } },
       { label: 'S15_1985_LEAP_TT', overrides: { year: 1985, month: 4, day: 15, hour: 15, minute: 20, gender: 'male', birthLocation: 'Sài Gòn', activeSilo: 'toan-thu' } },
       { label: 'S16_2018_CT_NP', overrides: { year: 2018, month: 6, day: 11, hour: 23, minute: 15, gender: 'female', birthLocation: 'Cần Thơ', activeSilo: 'nam-phai' } },
+      // 3 Challenger-1 worst-case toan-thu gzip offenders (must all remain strictly <= 13,600 B gz)
+      { label: 'W1_2078_HP_TT', overrides: { year: 2078, month: 11, day: 28, hour: 17, minute: 56, gender: 'male', birthLocation: 'Hải Phòng', activeSilo: 'toan-thu', targetYear: 2093 } },
+      { label: 'W2_2084_DN_TT', overrides: { year: 2084, month: 8, day: 22, hour: 2, minute: 29, gender: 'female', birthLocation: 'Đà Nẵng', activeSilo: 'toan-thu', targetYear: 2100 } },
+      { label: 'W3_1994_HN_TT', overrides: { year: 1994, month: 1, day: 17, hour: 0, minute: 0, gender: 'female', birthLocation: 'Hà Nội', activeSilo: 'toan-thu', targetYear: 2026 } },
     ];
 
     let maxGzipBytes = 0;
@@ -421,7 +425,42 @@ describe('Deterministic Expert Scoring & Synthesis Engine', () => {
       }
     }
 
-    expect(maxGzipBytes).toBeLessThanOrEqual(13_800);
+    expect(maxGzipBytes).toBeLessThanOrEqual(13_600);
     expect(totalNewQ2Citations).toBeGreaterThanOrEqual(1);
+  });
+
+  it('emits 10-decade (100-year) daiHanRoadmap and accurate Chapter 6 nextDh for elders (no backward-in-time nextDh) and infants (1st Đại Vận)', async () => {
+    // Elder (age 112 > 10th Đại Vận): NO backward-in-time nextDh in Chapter 6
+    const elderRes = await chartBundleRoute.fetch(
+      makeBundleRequest({ year: 1915, month: 5, day: 10, targetYear: 2026 }),
+    );
+    expect(elderRes.status).toBe(200);
+    const elderBundle = (await elderRes.json()) as { expertReport: ExpertReportViewModel };
+    expect(elderBundle.expertReport.daiHanRoadmap).toHaveLength(10);
+    expect(elderBundle.expertReport.headline.activeDaiHanSummaryVi).toContain('hậu vận');
+    expect(elderBundle.expertReport.headline.activeDaiHanSummaryVi).not.toContain('đầu đời');
+    const elderCh6 = elderBundle.expertReport.chapters[5]!;
+    expect(elderCh6.layer1Practical.bottomLineVi).not.toContain('Đại hạn kế tiếp');
+    expect(elderCh6.layer1Practical.paragraphsVi[1]).not.toContain('Chuẩn bị bước sang đại hạn');
+
+    // Infant (age 2 < cucNumber): nextDh MUST point to 1st Đại Vận (daiHanRoadmap[0]), NOT 2nd
+    const infantRes = await chartBundleRoute.fetch(
+      makeBundleRequest({ year: 2025, month: 5, day: 10, targetYear: 2026 }),
+    );
+    expect(infantRes.status).toBe(200);
+    const infantBundle = (await infantRes.json()) as { expertReport: ExpertReportViewModel };
+    const firstDh = infantBundle.expertReport.daiHanRoadmap[0]!;
+    const secondDh = infantBundle.expertReport.daiHanRoadmap[1]!;
+    const infantCh6 = infantBundle.expertReport.chapters[5]!;
+    expect(infantBundle.expertReport.headline.activeDaiHanSummaryVi).toContain('đồng hạn đầu đời');
+    expect(infantCh6.layer1Practical.bottomLineVi).toContain(
+      `Đại hạn kế tiếp (${firstDh.startAge}–${firstDh.endAge} tuổi, cung ${firstDh.palaceName})`,
+    );
+    expect(infantCh6.layer1Practical.bottomLineVi).not.toContain(
+      `${secondDh.startAge}–${secondDh.endAge} tuổi`,
+    );
+    expect(infantCh6.layer1Practical.paragraphsVi[1]).toContain(
+      `${firstDh.startAge}–${firstDh.endAge} tuổi (${firstDh.startYear}–${firstDh.endYear})`,
+    );
   });
 });

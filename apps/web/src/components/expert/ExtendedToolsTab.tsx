@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { BirthProfileState } from '../../lib/urlState';
 import type {
+  LiuyaoLineValue,
   WebFullBundle,
   WebRectificationViewModel,
 } from '../../types/viewModels';
@@ -27,6 +28,7 @@ export interface ExtendedToolsTabProps {
   castMode: 'mai-hoa' | 'coin-cast';
   onCastMaiHoa: () => void;
   onCastThreeCoins: () => void;
+  onReplayLiuyaoLines?: (lines: readonly LiuyaoLineValue[]) => void;
   onAnswerQuestion: (questionId: string, optionId: string) => void;
   onConfirmHospitalHour: () => void;
   onManualLockBranch: (branchIndex: number) => void;
@@ -50,6 +52,7 @@ export function ExtendedToolsTab({
   castMode,
   onCastMaiHoa,
   onCastThreeCoins,
+  onReplayLiuyaoLines,
   onAnswerQuestion,
   onConfirmHospitalHour,
   onManualLockBranch,
@@ -110,6 +113,7 @@ export function ExtendedToolsTab({
             castMode={castMode}
             onCastMaiHoa={onCastMaiHoa}
             onCastThreeCoins={onCastThreeCoins}
+            onReplayLiuyaoLines={onReplayLiuyaoLines}
             mode="stacked"
           />
         </section>
@@ -174,7 +178,7 @@ export function ExtendedToolsTab({
                 onClick={onOpenHopBan}
               >
                 <HeartHandshake size={18} aria-hidden="true" />
-                <span>Hợp Bàn Vợ Chồng / Đối Tác</span>
+                <span>Hợp Bàn 3 Chế Độ (Hôn Nhân · Đối Tác · Cha Mẹ – Con Cái)</span>
               </button>
               <button
                 type="button"

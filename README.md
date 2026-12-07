@@ -18,9 +18,10 @@
 - **What it is:** A 100% free, MIT-licensed, non-superstitious Vietnamese Eastern Astrology & Astronomical Ephemeris web app (**[vanmenh-tuvi.vercel.app](https://vanmenh-tuvi.vercel.app)**) and machine-readable AI-agent oracle backed by **NASA JPL `DE440s`** (`73,414` days, `1900–2100`, `58,904 B`).
 - **Architecture:** Mobile-first paper UI (Sơn Mài & Hoàng Giấy themes; React/Vite SPA) backed by stateless, zero-retention Vercel Serverless `/api/*` endpoints (no database, no login, no stored birth profiles).
 - **Core Capabilities:**
-  - **Chuyên Gia 6 Chương (`ExpertHandbookTab`):** 6-chapter structured life reading separating practical guidance from public-domain classical citations and `100,000`-chart empirical rarity metrics.
+  - **Chuyên Gia 6 Chương (`ExpertHandbookTab`) & Dòng Thời Gian 10 Đại Vận (100 Năm):** 6-chapter structured life reading plus interactive 10-decade *Đại Vận* scrubber dynamically shifting `ĐV.Mệnh` & `ĐV.Tứ Hóa` overlays on the 12-palace grid.
   - **Hỏi Chuyên Gia (`ExpertQaTab`):** 7-topic deterministic chart Q&A (`career`, `wealth`, `relationships`, `property`, `health`, `children`, `year`).
-  - **Hợp bàn 2 lá số (`HopBanModal`):** 2-chart synastry across Marriage (*Hôn nhân*) and Partnership (*Đối tác làm ăn*).
+  - **Hợp bàn 2 lá số 3 chế độ (`HopBanModal` · `POST /api/hop-ban`):** 2-chart synastry across Marriage (*Hôn nhân*), Partnership (*Đối tác làm ăn*), and Parent–Child (*Cha mẹ – Con cái*).
+  - **Nhật ký Gieo Quẻ Lục Hào (`LiuyaoJournalPanel`):** Local-only (`localStorage` + schema-validated JSON export/import) empirical outcome journal for 1–3 month follow-up.
   - **Định Bàn Bayes (`96`-question age-stratified bank):** Blind birth-hour rectification across `<25`, `25–40`, `>40` cohorts with `0%` Earthly Branch leakage across the 12 candidate charts of a birthday.
 - **Engine Ecosystem:** Powered by the open-source **[`sovana-lab/sovana`](https://github.com/sovana-lab/sovana)** engine and **[`sovana-lab/tuvi-master`](https://github.com/sovana-lab/tuvi-master)** umbrella monorepo.
 
@@ -30,9 +31,9 @@
 
 1. **Giao diện Giấy Đọc Di động (Mobile-First Paper UI) & Chuyên Gia 6 Chương:**
    - Thiết kế tối ưu cho điện thoại (Zalo WebView, Safari, Chrome `375px`) và màn hình rộng (`1440px`) với hai chế độ **Hoàng Giấy** (sắc phong ban ngày) và **Sơn Mài Đêm**, hỗ trợ WCAG 2.1 AA và chế độ in ấn lưu trữ.
-   - **Chuyên Gia 6 Chương:** Tóm lược 6 chương trọng tâm (*Cốt Cách & Bản Mệnh · Công Danh · Tài Lộc & Điền Trạch · Tình Duyên & Con Cái · Sức Khỏe · Bản Đồ Đại Vận*) kèm nguồn cổ thư công cộng minh bạch và tỷ lệ hiếm thực nghiệm trên `100.000` lá số.
+   - **Chuyên Gia 6 Chương & Lộ Trình 10 Đại Vận 100 Năm:** Tóm lược 6 chương trọng tâm (*Cốt Cách & Bản Mệnh · Công Danh · Tài Lộc & Điền Trạch · Tình Duyên & Con Cái · Sức Khỏe · Bản Đồ 10 Đại Vận 100 năm*) cùng thanh trượt tương tác bật/tắt `ĐV.Mệnh` & `ĐV.Tứ Hóa` trực tiếp trên bản đồ 12 cung, kèm nguồn cổ thư công cộng minh bạch và tỷ lệ hiếm thực nghiệm trên `100.000` lá số.
    - **Hỏi Chuyên Gia 7 Chủ Đề:** Đặt câu hỏi theo lá số cho công danh, tài chính, tình cảm, nhà đất, sức khỏe, con cái, và vận năm.
-   - **Hợp bàn 2 Lá Số:** Đối chiếu 2 lá số theo chế độ *Hôn nhân* và *Đối tác làm ăn* với phân tích Tứ Hóa giao thoa và Bát Tự bổ trợ ngũ hành.
+   - **Hợp bàn 2 Lá Số 3 Chế Độ:** Đối chiếu 2 lá số theo chế độ *Hôn nhân*, *Đối tác làm ăn* và *Cha mẹ – Con cái* với phân tích 8 mạch Phi Tứ Hóa giao thoa và Bát Tự bổ trợ Hỷ Dụng Thần.
 
 2. **Lịch pháp Thiên văn & Địa danh Lịch sử Việt Nam (`packages/geo-time` · `/api/locations` · `/api/calendar/convert`):**
    - Bảng lịch thiên văn nhị phân `ephemeris_1900_2100.bin` (`58.904 B` / `58,9 KB`) biên dịch ngoại tuyến từ **NASA JPL `DE440s`** cho toàn bộ `73.414` ngày (`1900–2100`).
@@ -41,7 +42,7 @@
 
 3. **Nhân An Sao Tất Định & Định Bàn Bayes Mù (`packages/kernel` · `packages/solver`):**
    - An đầy đủ **`105` sao bản mệnh** Tử Vi Nam Phái (`14` chính tinh + `91` phụ tinh / vòng sao / sát tinh) cùng **`9` Lưu Động Tinh**, `4` Lưu Niên Tứ Hóa và `12` Nguyệt Hạn Âm lịch (`105` sao bản mệnh trong `nam-phai`; `104` sao bản mệnh trong `toan-thu`), tách biệt silo không pha tạp.
-   - **Gieo Quẻ Hỏi Việc Thời Gian Thực:** Mai Hoa Dịch Số & Lục Hào Nạp Giáp tách biệt hoàn toàn khỏi giờ sinh mệnh chủ.
+   - **Gieo Quẻ Hỏi Việc & Nhật Ký Nghiệm Lý Cục Bộ:** Mai Hoa Dịch Số & Lục Hào Nạp Giáp tách biệt hoàn toàn khỏi giờ sinh mệnh chủ, hỗ trợ lưu lịch sử quẻ và ghi chú nghiệm lý 1–3 tháng tại `localStorage` kèm xuất/nhập JSON có kiểm duyệt an toàn.
    - **Định Bàn Bayes Mù:** Ngân hàng `96` câu hỏi đơn biến phân tầng theo nhóm tuổi (`<25`, `25–40`, `>40`; `0%` lộ tên Địa chi) chấm xác suất Shannon-entropy trên **12 lá số ứng viên thực tế** của ngày sinh.
 
 4. **Kho Tri Thức Cổ Thư Kiểm Chứng & Xuất Ấn Bản Retina (`kb` · `RetinaPosterModal`):**
@@ -59,7 +60,7 @@ Vận Mệnh exposes both an HTTP JSON/Markdown oracle for web agents and a loca
 | **Agent Oracle API** | `GET /api/agent` · `POST https://vanmenh-tuvi.vercel.app/api/agent` | Zero-auth, stateless JSON (~3–5 KB) or Markdown (`format: "markdown"` / `Accept: text/markdown`) for `action` in `["chart", "synastry", "iching", "ask"]` (25 req/min per IP, SHA-256 verification digest) |
 | **Agent Skill Blueprint** | [`https://vanmenh-tuvi.vercel.app/skill.md`](./apps/web/public/skill.md) | Copy-paste YAML skill specification and `curl` schemas for autonomous agents |
 | **LLMs Directory** | [`https://vanmenh-tuvi.vercel.app/llms.txt`](./apps/web/public/llms.txt) | Machine-readable index of oracle capabilities, agent endpoints, and human web UI |
-| **Local MCP Server** | `npx -y sovana-mcp@0.2.3` | Zero-dependency stdio JSON-RPC 2.0 server from [`sovana-lab/sovana`](https://github.com/sovana-lab/sovana) exposing 7 deterministic tools *(note: Python `sovana` PyPI distribution is pending — use `npx -y sovana-mcp@0.2.3` or local workspace install)* |
+| **Local MCP Server** | `npx -y sovana-mcp@0.2.4` | Zero-dependency stdio JSON-RPC 2.0 server from [`sovana-lab/sovana`](https://github.com/sovana-lab/sovana) exposing 7 deterministic tools *(note: Python `sovana` PyPI distribution is pending — use `npx -y sovana-mcp@0.2.4` or local workspace install)* |
 
 ### Serverless API Endpoints (`/api/*`)
 

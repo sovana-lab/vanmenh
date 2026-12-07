@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react';
 import {
   ArrowRight,
   ChevronDown,
@@ -13,7 +13,37 @@ import {
 import { m, useReducedMotion } from 'motion/react';
 import { sacredAudio } from '../lib/sacredAudio';
 import { handleRovingTabKeyDown } from '../lib/useDialogA11y';
-import type { WebBaziViewModel, WebLiuyaoViewModel } from '../types/viewModels';
+import type { LiuyaoLineValue, WebBaziViewModel, WebLiuyaoViewModel } from '../types/viewModels';
+import type { LiuyaoJournalPanelProps } from './LiuyaoJournalPanel';
+
+// ponytail: keep LiuyaoJournalPanel + liuyaoJournal in a separate lazy chunk (~0 B in entry index-*.js),
+// while caching the resolved module once preloaded so post-reload rendering has zero Suspense race.
+let resolvedJournalComponent: ComponentType<LiuyaoJournalPanelProps> | null = null;
+let journalLoaderPromise: Promise<{ default: ComponentType<LiuyaoJournalPanelProps> }> | null = null;
+
+function loadLiuyaoJournalChunk(): Promise<{ default: ComponentType<LiuyaoJournalPanelProps> }> {
+  if (!journalLoaderPromise) {
+    journalLoaderPromise = import('./LiuyaoJournalPanel')
+      .then((mod) => {
+        resolvedJournalComponent = mod.LiuyaoJournalPanel;
+        return { default: mod.LiuyaoJournalPanel };
+      })
+      .catch((err) => {
+        journalLoaderPromise = null;
+        lazyJournalComponent = lazy(loadLiuyaoJournalChunk);
+        throw err;
+      });
+  }
+  return journalLoaderPromise;
+}
+
+export function preloadLiuyaoJournal(): void {
+  void loadLiuyaoJournalChunk().catch(() => {
+    // Swallow transient preload failures so no unhandledrejection fires; next retry re-imports cleanly
+  });
+}
+
+let lazyJournalComponent = lazy(loadLiuyaoJournalChunk);
 
 export interface BaziLiuyaoPanelProps {
   bazi: WebBaziViewModel;
@@ -21,6 +51,7 @@ export interface BaziLiuyaoPanelProps {
   castMode: 'mai-hoa' | 'coin-cast';
   onCastMaiHoa: () => void;
   onCastThreeCoins: () => void;
+  onReplayLiuyaoLines?: (lines: readonly LiuyaoLineValue[]) => void;
   showScholarlyXRay?: boolean;
   defaultLiuyaoOpen?: boolean;
   hasBirthDate?: boolean;
@@ -95,6 +126,7 @@ export function BaziLiuyaoPanel({
   castMode,
   onCastMaiHoa,
   onCastThreeCoins,
+  onReplayLiuyaoLines,
   showScholarlyXRay = false,
   defaultLiuyaoOpen = false,
   hasBirthDate = true,
@@ -111,6 +143,9 @@ export function BaziLiuyaoPanel({
   // Collapsed by default in Realm V so users read the 3-line plain Vietnamese verdict first
   const [detailTableOpen, setDetailTableOpen] = useState(false);
   const [inquiryTopic, setInquiryTopic] = useState('');
+  const [JournalComponent] = useState<ComponentType<LiuyaoJournalPanelProps>>(
+    () => resolvedJournalComponent ?? lazyJournalComponent,
+  );
 
   const currentSection = activeSection ?? internalSection;
   const scorePct = (bazi.dayMasterScoreBps / 100).toFixed(1);
@@ -821,6 +856,32 @@ export function BaziLiuyaoPanel({
             </div>
           </div>
         )}
+        {/* Directly Visible Local-Only I Ching Empirical Outcome Journal (Lazy Chunk) */}
+        {(() => {
+          const handleReplay = onReplayLiuyaoLines
+            ? (lines: readonly LiuyaoLineValue[], question: string) => {
+                setInquiryTopic(question);
+                onReplayLiuyaoLines(lines);
+                setDetailTableOpen(true);
+              }
+            : undefined;
+          return (
+            <Suspense
+              fallback={
+                <div className="vm-journal-section" aria-busy="true">
+                  Đang mở nhật ký gieo quẻ nghiệm lý...
+                </div>
+              }
+            >
+              <JournalComponent
+                liuyao={liuyao}
+                castMode={castMode}
+                inquiryTopic={inquiryTopic}
+                onReplayEntry={handleReplay}
+              />
+            </Suspense>
+          );
+        })()}
       </div>
     </section>
   );

@@ -115,6 +115,8 @@ describe('StructuredPatternsPanel & HopBanModal UI Verification', () => {
         phucDucMajorStars: ['Vũ Khúc'],
         quanLocMajorStars: ['Liêm Trinh', 'Thiên Tướng'],
         taiBachMajorStars: ['Vũ Khúc'],
+        phuMauMajorStars: ['Thái Dương'],
+        tuTucMajorStars: ['Thiên Cơ'],
         dayMasterVi: 'Giáp',
         dayMasterElementVi: 'Mộc',
         dungThanElementVi: 'Thủy',
@@ -136,6 +138,8 @@ describe('StructuredPatternsPanel & HopBanModal UI Verification', () => {
         phucDucMajorStars: ['Thiên Đồng'],
         quanLocMajorStars: ['Thái Âm'],
         taiBachMajorStars: ['Thiên Đồng'],
+        phuMauMajorStars: ['Tử Vi'],
+        tuTucMajorStars: ['Thiên Phủ'],
         dayMasterVi: 'Kỷ',
         dayMasterElementVi: 'Thổ',
         dungThanElementVi: 'Hỏa',
@@ -209,6 +213,67 @@ describe('StructuredPatternsPanel & HopBanModal UI Verification', () => {
         actionableAdviceVi: ['Phân vai rạch ròi theo thế mạnh.'],
         bestTimingHintVi: 'Chốt dự án vào tháng Âm lịch hội Lưu Lộc.',
       },
+      chaMeConCai: {
+        mode: 'CHA_ME_CON_CAI',
+        modeLabelVi: 'Tình Thân Cha Mẹ – Con Cái',
+        totalScore: 81,
+        starRating: 4,
+        ratingLabelVi: 'Tương Đắc Bền Vững',
+        bondType: 'SONG_LOC_GIAO_DUYEN',
+        bondTypeLabelVi: 'Song Lộc Khoa Tương Sinh',
+        headlineVi: 'Tình thân Cha mẹ – Con cái giữa Minh Quân & Thu Hà đạt 81/100.',
+        pillars: [
+          {
+            id: 'cot_cach_menh_phuc',
+            titleVi: 'Cốt Cách Mệnh – Phúc Đức',
+            score: 18,
+            maxScore: 20,
+            verdictVi: 'Đồng điệu cao',
+            highlightsVi: ['Quân Thần – Mưu Lược bổ trợ lý tưởng.'],
+            cautionsVi: [],
+          },
+          {
+            id: 'doi_chieu_cung_chuyen_trach',
+            titleVi: 'Trục Phụ Mẫu – Tử Tức – Gia Đạo',
+            score: 21,
+            maxScore: 25,
+            verdictVi: 'Gắn kết sâu',
+            highlightsVi: ['Thế tương thông hai chiều: cung Phụ Mẫu – Tử Tức ứng thẳng Mệnh của nhau.'],
+            cautionsVi: [],
+          },
+          {
+            id: 'phi_hoa_tuong_tac_cheo',
+            titleVi: 'Phi Hóa Tương Tác Chéo',
+            score: 19,
+            maxScore: 25,
+            verdictVi: 'Song Lộc Khoa Tương Sinh',
+            highlightsVi: ['Minh Quân phi Hóa Lộc nhập Phúc Đức.'],
+            cautionsVi: [],
+          },
+          {
+            id: 'bo_khuyet_bat_tu_ngu_hanh',
+            titleVi: 'Bổ Khuyết Bát Tự & Dụng Thần',
+            score: 11,
+            maxScore: 15,
+            verdictVi: 'Cân bằng',
+            highlightsVi: ['Bổ khuyết hai chiều Dụng/Hỷ Thần.'],
+            cautionsVi: [],
+          },
+          {
+            id: 'dong_pha_dai_han_luu_nien',
+            titleVi: 'Đồng Pha Đại Hạn (2026)',
+            score: 12,
+            maxScore: 15,
+            verdictVi: 'Ổn định',
+            highlightsVi: ['Lưu Niên 2026 kích hoạt trục Phụ Mẫu – Tử Tức – Gia Đạo.'],
+            cautionsVi: [],
+          },
+        ],
+        strengthsVi: ['Thế tương thông hai chiều Phụ Mẫu – Tử Tức.'],
+        frictionPointsVi: [],
+        actionableAdviceVi: ['Lấy lắng nghe không áp đặt làm nền tảng giao tiếp gia đình.'],
+        bestTimingHintVi: 'Giai đoạn 2026–2028 thuận gắn kết gia đình.',
+      },
     };
 
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
@@ -248,5 +313,17 @@ describe('StructuredPatternsPanel & HopBanModal UI Verification', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: /Hợp Tác Kinh Doanh/i }));
     expect(screen.getByText('Sự phối hợp công việc đạt 78/100 điểm.')).toBeTruthy();
+
+    const parentTab = screen.getByRole('tab', { name: /Cha mẹ – Con cái/i });
+    fireEvent.click(parentTab);
+    expect(parentTab.getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByText('Tình thân Cha mẹ – Con cái giữa Minh Quân & Thu Hà đạt 81/100.')).toBeTruthy();
+    expect(screen.getByText('Trục Phụ Mẫu – Tử Tức – Gia Đạo')).toBeTruthy();
+    expect(screen.getByText('Cốt Cách Mệnh – Phúc Đức')).toBeTruthy();
+    expect(screen.getByText('Phi Hóa Tương Tác Chéo')).toBeTruthy();
+    expect(screen.getByText('Bổ Khuyết Bát Tự & Dụng Thần')).toBeTruthy();
+    expect(screen.getByText('Đồng Pha Đại Hạn (2026)')).toBeTruthy();
+    expect(screen.getAllByText(/Phụ Mẫu:/i).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText(/Tử Tức:/i).length).toBeGreaterThanOrEqual(2);
   });
 });

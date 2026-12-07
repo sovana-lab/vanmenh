@@ -205,11 +205,52 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
     expect((bundle.activeSheet as Record<string, unknown>).laiNhanCung).toBeTruthy();
     expect((bundle.activeSheet as Record<string, unknown>).dongHan).toBeTruthy();
     expect((bundle.activeSheet as Record<string, unknown>).daiHanSihua).toBeTruthy();
+    const daiHanCycles = (bundle.activeSheet as Record<string, unknown>).daiHanCycles as Array<{
+      index: number;
+      branchIndex: number;
+      startAge: number;
+      endAge: number;
+      startYear: number;
+      endYear: number;
+      isCurrent: boolean;
+      transforms: Array<{ transform: string; starName: string; branchIndex: number }>;
+    }>;
+    expect(Array.isArray(daiHanCycles)).toBe(true);
+    expect(daiHanCycles).toHaveLength(10);
+    expect(daiHanCycles[0]!.index).toBe(1);
+    expect(daiHanCycles[9]!.index).toBe(10);
+    for (const cyc of daiHanCycles) {
+      expect(cyc.endAge - cyc.startAge).toBe(9);
+      expect(cyc.endYear - cyc.startYear).toBe(9);
+      expect(cyc.transforms).toHaveLength(4);
+    }
+    const lnSummary = (bundle.activeSheet as Record<string, unknown>).luuNienSummary as {
+      activeDaiHanPalaceBranch: number | null;
+    };
+    const currentCycle = daiHanCycles.find((c) => c.isCurrent);
+    expect(currentCycle?.branchIndex).toBe(lnSummary.activeDaiHanPalaceBranch);
     expect((bundle.activeSheet as Record<string, unknown>).dinhTapReport).toBeTruthy();
     expect(bundle.domainSections).toHaveLength(7);
     expect(bundle.rawCanonicalChartJson).toBe('');
     expect(bundle.totalKbRulesLoaded).toBeGreaterThanOrEqual(1500);
     expect(bundle.totalQuestionsLoaded).toBeGreaterThanOrEqual(96);
+
+    // Verify V2-M4 Minor #1 fix: toan-thu silo CORE-LUUNIEN chip uses Toàn Thư source (zero Nghiệm Lý leak)
+    const toanThuRes = await chartBundleRoute.fetch(
+      new Request('http://localhost/api/chart/bundle', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ...DEMO_BIRTH_INPUT, activeSilo: 'toan-thu' }),
+      }),
+    );
+    expect(toanThuRes.status).toBe(200);
+    const toanThuJson = (await toanThuRes.json()) as {
+      domainSections: Array<{ id: string; items: Array<{ nodeId: string; classicalSource: string }> }>;
+    };
+    const sec7 = toanThuJson.domainSections.find((s) => s.id === 'van-han-luu-nien');
+    const luuNienChip = sec7?.items.find((it) => it.nodeId.startsWith('CORE-LUUNIEN-'));
+    expect(luuNienChip?.classicalSource).toContain('Toàn Thư');
+    expect(luuNienChip?.classicalSource).not.toContain('Nghiệm Lý');
 
     const provenanceChips = (bundle.allProvenanceChips as Array<{ domain?: string; silo?: string; nodeId?: string }>) ?? [];
     const chipDomains = new Set(provenanceChips.map((c) => c.domain).filter(Boolean));
@@ -327,12 +368,64 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
       crossPhiHoaFlights: unknown[];
       honNhan: { totalScore: number; pillars: unknown[] };
       hopTac: { totalScore: number; pillars: unknown[] };
+      chaMeConCai: { mode: string; totalScore: number; pillars: unknown[] };
+      personA: { phuMauMajorStars: string[]; tuTucMajorStars: string[] };
     };
     expect(hopJson.crossPhiHoaFlights).toHaveLength(8);
     expect(hopJson.honNhan.pillars).toHaveLength(5);
     expect(hopJson.hopTac.pillars).toHaveLength(5);
+    expect(hopJson.chaMeConCai.mode).toBe('CHA_ME_CON_CAI');
+    expect(hopJson.chaMeConCai.pillars).toHaveLength(5);
     expect(hopJson.honNhan.totalScore).toBeGreaterThanOrEqual(15);
     expect(hopJson.hopTac.totalScore).toBeGreaterThanOrEqual(15);
+    expect(hopJson.chaMeConCai.totalScore).toBeGreaterThanOrEqual(15);
+    expect(hopJson.chaMeConCai.totalScore).toBeLessThanOrEqual(99);
+    expect(Array.isArray(hopJson.personA.phuMauMajorStars)).toBe(true);
+    expect(Array.isArray(hopJson.personA.tuTucMajorStars)).toBe(true);
+
+    // Explicit mode: 'CHA_ME_CON_CAI' & identical dates edge case
+    const famRes = await hopBanRoute.fetch(
+      new Request('http://localhost/api/hop-ban', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'CHA_ME_CON_CAI',
+          personA: { ...DEMO_BIRTH_INPUT, year: 1978, name: 'Phụ Huynh' },
+          personB: { ...DEMO_BIRTH_INPUT, year: 1978, name: 'Con' },
+          activeSilo: 'nam-phai',
+          targetYear: 2026,
+        }),
+      }),
+    );
+    expect(famRes.status).toBe(200);
+    const famJson = (await famRes.json()) as {
+      mode?: string;
+      chaMeConCai: { totalScore: number; pillars: unknown[] };
+    };
+    expect(famJson.mode).toBe('CHA_ME_CON_CAI');
+    expect(famJson.chaMeConCai.pillars).toHaveLength(5);
+    expect(famJson.chaMeConCai.totalScore).toBeGreaterThanOrEqual(15);
+    expect(famJson.chaMeConCai.totalScore).toBeLessThanOrEqual(99);
+
+    // Invalid mode values strictly rejected with HTTP 400 VALIDATION_ERROR
+    for (const badMode of ['INVALID', null, '', 123, {}]) {
+      const badRes = await hopBanRoute.fetch(
+        new Request('http://localhost/api/hop-ban', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            mode: badMode,
+            personA: DEMO_BIRTH_INPUT,
+            personB: DEMO_BIRTH_INPUT,
+            activeSilo: 'nam-phai',
+            targetYear: 2026,
+          }),
+        }),
+      );
+      expect(badRes.status).toBe(400);
+      const badBody = (await badRes.json()) as { error?: { code?: string } };
+      expect(badBody.error?.code).toBe('VALIDATION_ERROR');
+    }
   });
 
   it('enforces 405 Method Not Allowed, 413 Payload Too Large, and 429 Rate Limit with Retry-After', async () => {

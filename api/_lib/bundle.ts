@@ -12,6 +12,7 @@ import {
   compileChartIR,
   detectDinhTapCuc,
   detectStructuredPatterns,
+  resolveSihuaPlacements,
   type BaziChartIR,
   type BaziPillarDetailIR,
   type ChartIR,
@@ -194,6 +195,26 @@ function mapZiweiSheet(
     };
   });
 
+  const lunarBirthYear = temporal.lunarActive.lunarYear;
+  const serverActiveDaiHanBranch = primary.luuNien?.activeDaiHanPalaceBranch ?? null;
+  const daiHanCycles = [...primary.palaces]
+    .sort((a, b) => a.daiHanStartAge - b.daiHanStartAge)
+    .slice(0, 10)
+    .map((p, idx) => ({
+      index: idx + 1,
+      branchIndex: p.branchIndex,
+      branchVi: p.branchVi,
+      stemIndex: p.stemIndex,
+      stemVi: p.stemVi,
+      palaceName: p.palaceName,
+      startAge: p.daiHanStartAge,
+      endAge: p.daiHanEndAge,
+      startYear: lunarBirthYear + p.daiHanStartAge - 1,
+      endYear: lunarBirthYear + p.daiHanEndAge - 1,
+      isCurrent: serverActiveDaiHanBranch !== null && p.branchIndex === serverActiveDaiHanBranch,
+      transforms: resolveSihuaPlacements(primary, p.stemIndex),
+    }));
+
   return {
     silo: primary.silo,
     siloLabelVi: primary.siloNameVi,
@@ -216,6 +237,7 @@ function mapZiweiSheet(
     laiNhanCung: multiSihua.laiNhanCung,
     dongHan: multiSihua.dongHan,
     daiHanSihua: multiSihua.daiHanSihua,
+    daiHanCycles,
     luuNguyetSihua: multiSihua.luuNguyetSihua,
     structuredPatterns,
     dinhTapReport,
@@ -705,7 +727,9 @@ function buildDomainSections(
           activeSheet.silo,
           `Trong năm ${input.targetYear} (${ln?.nominalAge ?? input.targetYear - input.year + 1} tuổi Âm), Lưu Niên Thái Tuế nhập cung ${luuNienPalace.palaceName} (${luuNienPalace.stemVi} ${luuNienPalace.branchVi}), giao hội cùng Đại Hạn hiện hành tại cung ${daiHanPalace.palaceName} (${daiHanPalace.daiHanStartAge}–${daiHanPalace.daiHanEndAge} tuổi). Trọng tâm năm xoay quanh trục ${luuNienPalace.palaceName} và tam hợp chiếu.`,
           `Chủ động rà soát kế hoạch tài chính, công việc theo nhịp Lưu Niên ${input.targetYear}–${input.targetYear + 1} để đón điểm rơi thuận lợi.`,
-          'Tử Vi Nghiệm Lý · Lưu Niên & Đại Hạn Pháp',
+          activeSheet.silo === 'toan-thu'
+            ? 'Tử Vi Đẩu Số Toàn Thư · Lưu Niên & Đại Hạn Pháp'
+            : 'Tử Vi Nghiệm Lý · Lưu Niên & Đại Hạn Pháp',
           `targetYear=${input.targetYear} ∧ luuNienBranch=${luuNienPalace.branchVi} ∧ daiHan=${daiHanPalace.palaceName}`,
         ),
     makeBaselineChip(

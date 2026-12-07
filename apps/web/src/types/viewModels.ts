@@ -271,6 +271,21 @@ export interface WebDaiHanSihuaViewModel {
   transforms: WebSihuaPlacementViewModel[];
 }
 
+export interface WebDaiHanCycleViewModel {
+  index: number;
+  branchIndex: number;
+  branchVi: string;
+  stemIndex: number;
+  stemVi: string;
+  palaceName: string;
+  startAge: number;
+  endAge: number;
+  startYear: number;
+  endYear: number;
+  isCurrent: boolean;
+  transforms: WebSihuaPlacementViewModel[];
+}
+
 export interface WebLuuNguyetSihuaViewModel {
   lunarMonth: number;
   stemIndex: number;
@@ -399,6 +414,7 @@ export interface WebZiweiSheetViewModel {
   };
   dongHan?: WebDongHanViewModel;
   daiHanSihua?: WebDaiHanSihuaViewModel | null;
+  daiHanCycles?: WebDaiHanCycleViewModel[];
   luuNguyetSihua?: WebLuuNguyetSihuaViewModel[];
   structuredPatterns?: WebStructuredPatternViewModel[];
   dinhTapReport?: WebDinhTapReportViewModel;
@@ -850,8 +866,10 @@ export interface WebHopBanPillarScore {
   cautionsVi: string[];
 }
 
+export type WebHopBanMode = 'HON_NHAN' | 'HOP_TAC' | 'CHA_ME_CON_CAI';
+
 export interface WebHopBanModeEvaluation {
-  mode: 'HON_NHAN' | 'HOP_TAC';
+  mode: WebHopBanMode;
   modeLabelVi: string;
   totalScore: number;
   starRating: 1 | 2 | 3 | 4 | 5;
@@ -880,6 +898,8 @@ export interface WebHopBanPersonSummary {
   phucDucMajorStars: string[];
   quanLocMajorStars: string[];
   taiBachMajorStars: string[];
+  phuMauMajorStars?: string[];
+  tuTucMajorStars?: string[];
   dayMasterVi: string;
   dayMasterElementVi: string;
   dungThanElementVi: string;
@@ -892,11 +912,13 @@ export interface WebHopBanReport {
   schemaVersion: string;
   silo: ActiveSiloMode;
   targetYear: number;
+  mode?: WebHopBanMode;
   personA: WebHopBanPersonSummary;
   personB: WebHopBanPersonSummary;
   crossPhiHoaFlights: WebHopBanCrossPhiHoaFlight[];
   honNhan: WebHopBanModeEvaluation;
   hopTac: WebHopBanModeEvaluation;
+  chaMeConCai: WebHopBanModeEvaluation;
 }
 
 export type WebTrachNhatActivity =

@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, PanelRightOpen } from 'lucide-react';
-import { SHA_STAR_NAMES } from '../lib/starMetadata';
+import { getRelativePalaceShortName, SHA_STAR_NAMES } from '../lib/starMetadata';
 import type { WebPalaceViewModel, WebZiweiSheetViewModel } from '../types/viewModels';
 
 export interface MobilePalaceDeckProps {
   sheet: WebZiweiSheetViewModel;
   selectedBranch: number | null;
+  activeDaiHanBranch?: number | null;
+  showDvMenhOverlay?: boolean;
+  daiHanSihuaByBranch?: ReadonlyMap<number, string[]>;
   onSelectBranch: (branchIndex: number) => void;
   onOpenDrawer?: (branchIndex: number) => void;
 }
@@ -16,12 +19,18 @@ function PalaceMobileCard({
   palace,
   isSelected,
   isCore,
+  isActiveDaiHan,
+  dvRoleShort,
+  dvSihuaTags,
   onSelect,
   onInspect,
 }: {
   palace: WebPalaceViewModel;
   isSelected: boolean;
   isCore: boolean;
+  isActiveDaiHan: boolean;
+  dvRoleShort: string;
+  dvSihuaTags: readonly string[];
   onSelect: () => void;
   onInspect?: () => void;
 }) {
@@ -31,10 +40,14 @@ function PalaceMobileCard({
 
   return (
     <article
-      className={`vm-mobile-palace-card ${isCore ? 'is-core' : ''}`}
+      className={`vm-mobile-palace-card ${isCore ? 'is-core' : ''} ${isActiveDaiHan ? 'is-active-daihan' : ''}`}
       style={{
-        borderWidth: isSelected ? '2px' : '1px',
-        borderColor: isSelected ? 'var(--vermilion-anchor)' : undefined,
+        borderWidth: isSelected || isActiveDaiHan ? '2px' : '1px',
+        borderColor: isSelected
+          ? 'var(--vermilion-anchor)'
+          : isActiveDaiHan
+            ? 'var(--astral-gold)'
+            : undefined,
       }}
     >
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem' }}>
@@ -50,6 +63,19 @@ function PalaceMobileCard({
         <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
           {palace.isMenh && <span className="vm-badge vm-badge-vermilion" style={{ fontSize: '0.72rem' }}>Mệnh</span>}
           {palace.isThan && <span className="vm-badge vm-badge-gold" style={{ fontSize: '0.72rem' }}>Thân</span>}
+          {dvRoleShort && (
+            <span
+              className={`vm-badge ${isActiveDaiHan ? 'vm-badge-gold' : ''}`}
+              style={{ fontSize: '0.72rem', fontWeight: isActiveDaiHan ? 700 : 600 }}
+            >
+              ĐV.{dvRoleShort}
+            </span>
+          )}
+          {dvSihuaTags.map((tag) => (
+            <span key={tag} className="vm-badge vm-badge-gold" style={{ fontSize: '0.72rem' }}>
+              {tag}
+            </span>
+          ))}
           {palace.tuanTrung && <span className="vm-badge vm-badge-vermilion" style={{ fontSize: '0.72rem' }}>Tuần</span>}
           {palace.trietLo && <span className="vm-badge vm-badge-vermilion" style={{ fontSize: '0.72rem' }}>Triệt</span>}
         </div>
@@ -120,7 +146,7 @@ function PalaceMobileCard({
         <button
           type="button"
           className="vm-btn vm-btn-sm"
-          style={{ minHeight: '40px' }}
+          style={{ minHeight: '44px' }}
           onClick={() => {
             onSelect();
             onInspect?.();
@@ -137,12 +163,23 @@ function PalaceMobileCard({
 export function MobilePalaceDeck({
   sheet,
   selectedBranch,
+  activeDaiHanBranch = null,
+  showDvMenhOverlay = true,
+  daiHanSihuaByBranch,
   onSelectBranch,
   onOpenDrawer,
 }: MobilePalaceDeckProps) {
   const [showRemaining, setShowRemaining] = useState(false);
   const activeBranch = selectedBranch ?? sheet.menhBranch;
   const activePalace = sheet.palacesByBranch[activeBranch] ?? sheet.palacesByBranch[0]!;
+  const getDvProps = (branchIndex: number) => ({
+    isActiveDaiHan: showDvMenhOverlay && activeDaiHanBranch !== null && activeDaiHanBranch === branchIndex,
+    dvRoleShort:
+      showDvMenhOverlay && activeDaiHanBranch !== null
+        ? getRelativePalaceShortName(activeDaiHanBranch, branchIndex)
+        : '',
+    dvSihuaTags: daiHanSihuaByBranch?.get(branchIndex) ?? [],
+  });
 
   const corePalaces = CORE_PALACE_NAMES.map((name) =>
     sheet.palacesByBranch.find((p) => p.palaceName === name),
@@ -201,6 +238,7 @@ export function MobilePalaceDeck({
           palace={selectedOutsideCore}
           isSelected
           isCore={false}
+          {...getDvProps(selectedOutsideCore.branchIndex)}
           onSelect={() => onSelectBranch(selectedOutsideCore.branchIndex)}
           onInspect={() => onOpenDrawer?.(selectedOutsideCore.branchIndex)}
         />
@@ -214,6 +252,7 @@ export function MobilePalaceDeck({
             palace={palace}
             isSelected={palace.branchIndex === activeBranch}
             isCore
+            {...getDvProps(palace.branchIndex)}
             onSelect={() => onSelectBranch(palace.branchIndex)}
             onInspect={() => onOpenDrawer?.(palace.branchIndex)}
           />
@@ -248,6 +287,7 @@ export function MobilePalaceDeck({
               palace={palace}
               isSelected={palace.branchIndex === activeBranch}
               isCore={false}
+              {...getDvProps(palace.branchIndex)}
               onSelect={() => onSelectBranch(palace.branchIndex)}
               onInspect={() => onOpenDrawer?.(palace.branchIndex)}
             />

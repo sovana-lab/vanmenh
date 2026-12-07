@@ -192,11 +192,11 @@ export function ExpertHandbookTab({
               </div>
             )}
 
-            {/* Chapter 6: Visual 8 Đại Vận Timeline */}
+            {/* Chapter 6: Visual 10 Đại Vận Timeline (100-Year Span) */}
             {ch.id === 'van-han' && report.daiHanRoadmap.length > 0 && (
               <div style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
                 <div style={{ fontWeight: 700, fontSize: '0.96rem', color: 'var(--ink-deep)' }}>
-                  Bản đồ các Đại Hạn 10 năm trọn đời
+                  Bản đồ {report.daiHanRoadmap.length} Đại Vận (100 năm trọn đời)
                 </div>
                 {report.daiHanRoadmap.map((dh) => {
                   const toneColor =

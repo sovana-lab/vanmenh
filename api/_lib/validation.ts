@@ -77,11 +77,14 @@ export interface ValidatedRectificationStepRequest {
   answers: readonly ValidatedRectificationAnswer[];
 }
 
+export type ValidatedHopBanMode = 'HON_NHAN' | 'HOP_TAC' | 'CHA_ME_CON_CAI';
+
 export interface ValidatedHopBanRequest {
   personA: ValidatedBirthInput;
   personB: ValidatedBirthInput;
   activeSilo: ActiveSiloMode;
   targetYear: number;
+  mode?: ValidatedHopBanMode;
 }
 
 export type ValidatedExpertQaTopicId =
@@ -600,6 +603,15 @@ export function validateHopBanBody(
     return badRequest('targetYear phải là số nguyên trong khoảng 1900..2100.');
   }
 
+  let mode: ValidatedHopBanMode | undefined;
+  if (Object.prototype.hasOwnProperty.call(body, 'mode') && body['mode'] !== undefined) {
+    const rawMode = body['mode'];
+    if (rawMode !== 'HON_NHAN' && rawMode !== 'HOP_TAC' && rawMode !== 'CHA_ME_CON_CAI') {
+      return badRequest('mode phải là "HON_NHAN", "HOP_TAC" hoặc "CHA_ME_CON_CAI".');
+    }
+    mode = rawMode;
+  }
+
   return {
     ok: true,
     data: {
@@ -607,6 +619,7 @@ export function validateHopBanBody(
       personB: checkB.data,
       activeSilo: siloRaw,
       targetYear,
+      ...(mode ? { mode } : {}),
     },
   };
 }

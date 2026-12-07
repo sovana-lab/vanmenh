@@ -325,7 +325,7 @@ export function buildAgentManifest(): Record<string, unknown> {
       },
       synastry: {
         description:
-          'Compute deterministic partnership & romance compatibility (Hợp Bàn) between two agents, timestamps, or people.',
+          'Compute deterministic 3-mode synastry (Hợp Bàn: partnership, romance, and parentChild) between two agents, timestamps, or people.',
         example: {
           action: 'synastry',
           agentA: { name: 'ClawBot-Alpha', createdAt: '2026-01-15T10:00:00Z' },
@@ -637,6 +637,7 @@ function runSynastryAction(body: Record<string, unknown>): AgentOracleResult {
       },
       partnership: compactEval(report.hopTac),
       romance: compactEval(report.honNhan),
+      parentChild: compactEval(report.chaMeConCai),
       topCrossSihuaFlights: report.crossPhiHoaFlights.slice(0, 4).map((f) => ({
         direction: f.direction,
         star: f.starName,
@@ -905,12 +906,18 @@ export function renderAgentMarkdown(res: AgentOracleSuccess): string {
     const b = p.personB as Record<string, unknown>;
     const part = p.partnership as Record<string, unknown>;
     const rom = p.romance as Record<string, unknown>;
+    const fam = p.parentChild as Record<string, unknown> | undefined;
     const ver = p.verification as Record<string, unknown>;
     return [
       `# Vận Mệnh Synastry — ${String(a.name)} × ${String(b.name)}`,
       '',
       `- **Partnership (Hợp Tác):** **${String(part.totalScore)}/100** (${String(part.starRating)}/5 · ${String(part.rating)}) — ${String(part.headline)}`,
       `- **Romance (Hôn Nhân):** **${String(rom.totalScore)}/100** (${String(rom.starRating)}/5 · ${String(rom.rating)}) — ${String(rom.headline)}`,
+      ...(fam
+        ? [
+            `- **Parent–Child (Cha Mẹ – Con Cái):** **${String(fam.totalScore)}/100** (${String(fam.starRating)}/5 · ${String(fam.rating)}) — ${String(fam.headline)}`,
+          ]
+        : []),
       `- **Verification SHA-256:** \`${String(ver.synastrySha256)}\``,
       footer,
     ].join('\n');

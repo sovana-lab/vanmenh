@@ -57,6 +57,7 @@ import { ExpertHandbookTab } from './components/expert/ExpertHandbookTab';
 import { ExpertOverviewTab } from './components/expert/ExpertOverviewTab';
 import { ExpertQaTab } from './components/expert/ExpertQaTab';
 import { ExtendedToolsTab, type ExtendedSubTab } from './components/expert/ExtendedToolsTab';
+import { preloadLiuyaoJournal } from './components/BaziLiuyaoPanel';
 import { Step1Calibration } from './components/Step1Calibration';
 
 const PalaceEditorialSheet = lazy(() =>
@@ -490,6 +491,16 @@ export function App() {
     setCastMode('coin-cast');
     setCustomCoinLines(lines);
     setInquiryNowMs(Date.now());
+  }, []);
+
+  const handleReplayLiuyaoLines = useCallback((lines: readonly LiuyaoLineValue[]) => {
+    setCastMode('coin-cast');
+    setCustomCoinLines([...lines]);
+    setInquiryNowMs(Date.now());
+  }, []);
+
+  useEffect(() => {
+    preloadLiuyaoJournal();
   }, []);
 
   const userAge = Math.max(1, profile.targetYear - profile.year + 1);
@@ -1028,6 +1039,7 @@ export function App() {
                       castMode={castMode}
                       onCastMaiHoa={handleCastMaiHoa}
                       onCastThreeCoins={handleCastThreeCoins}
+                      onReplayLiuyaoLines={handleReplayLiuyaoLines}
                       onAnswerQuestion={(qid, oid) => void handleAnswerRectQuestion(qid, oid)}
                       onConfirmHospitalHour={handleConfirmHospitalHour}
                       onManualLockBranch={handleManualLockBranch}

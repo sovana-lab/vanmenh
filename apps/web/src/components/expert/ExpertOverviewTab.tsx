@@ -215,7 +215,7 @@ export function ExpertOverviewTab({
               <button
                 type="button"
                 className="vm-btn vm-btn-sm"
-                style={{ minHeight: '40px' }}
+                style={{ minHeight: '44px' }}
                 onClick={() => onInspectPalace(headline.tuHuyetAlert.branchIndex)}
               >
                 <span>Soi cung {headline.tuHuyetAlert.palaceName}</span>
@@ -349,7 +349,7 @@ export function ExpertOverviewTab({
             <span style={{ fontSize: '0.85rem', color: 'var(--ink-muted)' }}>
               Cảm thấy các mốc trên chưa khớp với đời thực?
             </span>
-            <button type="button" className="vm-btn vm-btn-sm" style={{ minHeight: '42px' }} onClick={onGoToRectification}>
+            <button type="button" className="vm-btn vm-btn-sm" style={{ minHeight: '44px' }} onClick={onGoToRectification}>
               <Compass size={15} aria-hidden="true" />
               <span>Kiểm tra lại giờ sinh (Định bàn)</span>
             </button>
@@ -509,7 +509,7 @@ export function ExpertOverviewTab({
                 key={m.lunarMonth}
                 type="button"
                 className={`vm-quick-city-pill ${active ? 'active' : ''}`}
-                style={{ minHeight: '40px', padding: '0.25rem 0.65rem' }}
+                style={{ minHeight: '44px', minWidth: '44px', padding: '0.25rem 0.65rem' }}
                 onClick={() => setSelectedMonth(m.lunarMonth)}
               >
                 T{m.lunarMonth}

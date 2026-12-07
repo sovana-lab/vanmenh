@@ -27,13 +27,16 @@ function compileValidatedChart(input: ValidatedBirthInput, targetYear: number) {
   });
 }
 
-export function computeServerHopBan(req: ValidatedHopBanRequest): HopBanReportIR {
+export function computeServerHopBan(
+  req: ValidatedHopBanRequest,
+): HopBanReportIR & { mode?: ValidatedHopBanRequest['mode'] } {
   const chartA = compileValidatedChart(req.personA, req.targetYear);
   const chartB = compileValidatedChart(req.personB, req.targetYear);
-  return evaluateHopBan(chartA, chartB, {
+  const report = evaluateHopBan(chartA, chartB, {
     silo: req.activeSilo,
     targetYear: req.targetYear,
     labelA: req.personA.fullName.trim() || 'Người thứ nhất (A)',
     labelB: req.personB.fullName.trim() || 'Người thứ hai (B)',
   });
+  return req.mode ? { ...report, mode: req.mode } : report;
 }

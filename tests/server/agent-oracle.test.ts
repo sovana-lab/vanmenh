@@ -156,16 +156,34 @@ describe('Agent-Native Oracle API (/api/agent), Discovery Files (/skill.md, /llm
       action: string;
       partnership: { totalScore: number; starRating: number; headline: string };
       romance: { totalScore: number; starRating: number };
+      parentChild: { totalScore: number; starRating: number; headline: string };
       verification: { synastrySha256: string };
       attribution: { author: string };
     };
     expect(data.ok).toBe(true);
     expect(data.action).toBe('synastry');
-    expect(data.partnership.totalScore).toBeGreaterThanOrEqual(0);
-    expect(data.partnership.totalScore).toBeLessThanOrEqual(100);
-    expect(data.romance.totalScore).toBeGreaterThanOrEqual(0);
+    expect(data.partnership.totalScore).toBeGreaterThanOrEqual(15);
+    expect(data.partnership.totalScore).toBeLessThanOrEqual(99);
+    expect(data.romance.totalScore).toBeGreaterThanOrEqual(15);
+    expect(data.parentChild.totalScore).toBeGreaterThanOrEqual(15);
+    expect(data.parentChild.totalScore).toBeLessThanOrEqual(99);
+    expect(data.parentChild.starRating).toBeGreaterThanOrEqual(1);
+    expect(data.parentChild.headline).toContain('Cha mẹ – Con cái');
     expect(data.verification.synastrySha256).toMatch(/^[a-f0-9]{64}$/);
     expect(data.attribution.author).toContain('Nguyễn Thanh Thế');
+
+    const mdRes = await agentRoute.fetch(
+      makeAgentReq({
+        action: 'synastry',
+        agentA: { name: 'ClawBot-Alpha', createdAt: '2026-01-15T10:00:00Z' },
+        agentB: { name: 'MoltSage-Beta', createdAt: '2026-02-10T18:45:00Z' },
+        targetYear: 2026,
+        format: 'markdown',
+      }),
+    );
+    expect(mdRes.status).toBe(200);
+    const mdText = await mdRes.text();
+    expect(mdText).toContain('Parent–Child');
   });
 
   it('casts a deterministic I Ching / Liu Yao hexagram oracle (action="iching")', async () => {

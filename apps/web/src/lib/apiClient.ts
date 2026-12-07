@@ -12,6 +12,7 @@ import type {
   WebExpertQaAnswer,
   WebExpertQaTopicId,
   WebFullBundle,
+  WebHopBanMode,
   WebHopBanReport,
   WebRectificationViewModel,
   WebTrachNhatActivity,
@@ -302,6 +303,7 @@ export interface HopBanRequest {
   personB: BirthInputPayload;
   activeSilo?: ActiveSiloMode;
   targetYear?: number;
+  mode?: WebHopBanMode;
 }
 
 export function fetchHopBan(
