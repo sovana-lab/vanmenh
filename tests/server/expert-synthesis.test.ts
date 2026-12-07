@@ -488,4 +488,158 @@ describe('Deterministic Expert Scoring & Synthesis Engine', () => {
       `${firstDh.startAge}–${firstDh.endAge} tuổi (${firstDh.startYear}–${firstDh.endYear})`,
     );
   });
+
+  it('synthesizes cross-palace causality, active Đại Vận + annual shift, and twin-chart framing across all 6 chapters', async () => {
+    const res = await chartBundleRoute.fetch(
+      makeBundleRequest({
+        year: 1968,
+        month: 3,
+        day: 12,
+        hour: 0,
+        minute: 30,
+        gender: 'male',
+        birthLocation: 'Sài Gòn',
+        currentLocation: 'Sài Gòn',
+        activeSilo: 'nam-phai',
+        careerCategory: 'finance_business',
+        targetYear: 2026,
+      }),
+    );
+    expect(res.status).toBe(200);
+    const bundle = (await res.json()) as { expertReport: ExpertReportViewModel };
+    const report = bundle.expertReport;
+    const activeDh = report.daiHanRoadmap.find((d) => d.isCurrent)!;
+    expect(activeDh).toBeDefined();
+
+    // Ch1 has honest twin-chart framing & cross-palace causality
+    const ch1Text = report.chapters[0]!.layer1Practical.paragraphsVi.join(' ');
+    expect(ch1Text).toMatch(/sinh đôi cùng giờ/);
+    expect(ch1Text).toMatch(/đối cung|tam hợp/i);
+
+    // Every major chapter (Ch1..Ch6) anchors to active Đại Hạn years & 2026 score
+    for (const ch of report.chapters) {
+      const text = `${ch.layer1Practical.bottomLineVi} ${ch.layer1Practical.paragraphsVi.join(' ')}`;
+      expect(text, `${ch.id} active Đại Hạn years`).toContain(`${activeDh.startAge}–${activeDh.endAge} tuổi`);
+      expect(text, `${ch.id} targetYear`).toContain('2026');
+    }
+
+    // Ch1..Ch5 explicitly carry cross-palace causality & accurate VCD opposite reporting
+    for (const ch of report.chapters.slice(0, 5)) {
+      const p1 = ch.layer1Practical.paragraphsVi[0]!;
+      expect(p1, `${ch.id} P1 cross-palace`).toMatch(/đối cung|tam hợp/i);
+    }
+    expect(report.chapters[2]!.layer1Practical.paragraphsVi[0]).toContain(
+      'đối cung Phúc Đức (Tỵ) Vô Chính Diệu',
+    );
+  });
+
+  it('differentiates career & cashflow guidance by careerCategory while keeping natal 12-palace /100 scores identical', async () => {
+    const [resTech, resLaw] = await Promise.all([
+      chartBundleRoute.fetch(makeBundleRequest({ careerCategory: 'engineering_tech' })),
+      chartBundleRoute.fetch(makeBundleRequest({ careerCategory: 'law_governance' })),
+    ]);
+    expect(resTech.status).toBe(200);
+    expect(resLaw.status).toBe(200);
+    const bTech = (await resTech.json()) as { expertReport: ExpertReportViewModel };
+    const bLaw = (await resLaw.json()) as { expertReport: ExpertReportViewModel };
+
+    expect(bTech.expertReport.palaceScores.map((p) => p.score)).toEqual(
+      bLaw.expertReport.palaceScores.map((p) => p.score),
+    );
+    const techCh2 = bTech.expertReport.chapters[1]!.layer1Practical.paragraphsVi.join(' ');
+    const lawCh2 = bLaw.expertReport.chapters[1]!.layer1Practical.paragraphsVi.join(' ');
+    const techCh3 = bTech.expertReport.chapters[2]!.layer1Practical.paragraphsVi.join(' ');
+    const lawCh3 = bLaw.expertReport.chapters[2]!.layer1Practical.paragraphsVi.join(' ');
+    expect(techCh2).toContain('Kỹ thuật · Công nghệ');
+    expect(lawCh2).toContain('Quản trị · Pháp chế');
+    expect(techCh2).not.toBe(lawCh2);
+    expect(techCh3).not.toBe(lawCh3);
+  });
+
+  it('produces true Bắc Phái Phi Tinh Lộc–Kỵ, Lai Nhân Cung & Lưu Nguyệt triggers within <= 14 KB gzip and zero CS jargon leaks', async () => {
+    const [resBp, resNp] = await Promise.all([
+      chartBundleRoute.fetch(
+        makeBundleRequest({
+          year: 2004,
+          month: 10,
+          day: 7,
+          hour: 20,
+          minute: 40,
+          gender: 'female',
+          birthLocation: 'Huế',
+          currentLocation: 'Huế',
+          activeSilo: 'bac-phai-phi-tinh',
+          careerCategory: 'law_governance',
+          targetYear: 2026,
+        }),
+      ),
+      chartBundleRoute.fetch(
+        makeBundleRequest({
+          year: 2004,
+          month: 10,
+          day: 7,
+          hour: 20,
+          minute: 40,
+          gender: 'female',
+          birthLocation: 'Huế',
+          currentLocation: 'Huế',
+          activeSilo: 'nam-phai',
+          careerCategory: 'law_governance',
+          targetYear: 2026,
+        }),
+      ),
+    ]);
+    expect(resBp.status).toBe(200);
+    expect(resNp.status).toBe(200);
+    const bBp = (await resBp.json()) as { expertReport: ExpertReportViewModel };
+    const bNp = (await resNp.json()) as { expertReport: ExpertReportViewModel };
+
+    const repBp = bBp.expertReport;
+    const serializedBp = JSON.stringify(repBp);
+    const rawBytes = Buffer.byteLength(serializedBp, 'utf8');
+    const gzipBytes = gzipSync(Buffer.from(serializedBp, 'utf8')).byteLength;
+    expect(rawBytes).toBeLessThanOrEqual(60 * 1024);
+    expect(gzipBytes).toBeLessThanOrEqual(14 * 1024);
+
+    // True Bắc Phái signals distinct from Nam Phái
+    expect(repBp.headline.oneMinuteVerdictVi).toContain('Lai Nhân Cung');
+    expect(repBp.chapters[0]!.layer1Practical.paragraphsVi[0]).toContain('Lai Nhân Cung');
+    expect(repBp.chapters[2]!.layer1Practical.paragraphsVi[0]).toMatch(/phi .+ Hóa Lộc|Tự Hóa Lộc/i);
+    expect(repBp.chapters[2]!.layer1Practical.paragraphsVi[0]).toMatch(/phi .+ Hóa Kỵ|Tự Hóa Kỵ/i);
+    expect(repBp.chapters[5]!.layer1Practical.paragraphsVi[2]).toContain('Lưu Nguyệt');
+    expect(repBp.chapters[2]!.layer1Practical.paragraphsVi[0]).not.toBe(
+      bNp.expertReport.chapters[2]!.layer1Practical.paragraphsVi[0],
+    );
+
+    // Zero Tân Biên or .md: or CS jargon leaks across all 3 silos
+    const repNp = bNp.expertReport;
+    for (const [label, r] of [
+      ['bac-phai', repBp],
+      ['nam-phai', repNp],
+    ] as const) {
+      const proseOnly = [
+        r.headline.archetypeTitleVi,
+        r.headline.oneMinuteVerdictVi,
+        r.headline.cucMenhPlainVi,
+        r.headline.activeDaiHanSummaryVi,
+        ...r.sixAspects.map((a) => `${a.plainProseVi} ${a.keyTakeawayVi}`),
+        ...r.chapters.flatMap((c) => [
+          c.layer1Practical.bottomLineVi,
+          ...c.layer1Practical.paragraphsVi,
+          ...c.layer1Practical.doListVi,
+          ...c.layer1Practical.dontListVi,
+        ]),
+      ].join('\n');
+      expect(proseOnly, `${label} jargon`).not.toMatch(
+        /\b(annualDelta|annualScore|scoreBps|branchIndex|heuristic|pipeline|silo|API|JSON)\b|\.md(?::\d+)?\b|zh_[a-z0-9_]+|\bVM-/i,
+      );
+      if (label === 'bac-phai') {
+        const cites = [
+          ...r.chapters.flatMap((c) => c.layer2Evidence.classicalCitations.map((x) => x.sourceVi)),
+          ...r.sixAspects.flatMap((a) => a.citations.map((x) => x.sourceVi)),
+        ].join(' ');
+        expect(cites).not.toMatch(/Tân Biên/i);
+      }
+    }
+  });
 });

@@ -1,10 +1,12 @@
 import type { NormalizedBirthTemporal } from 'sovana-geo-time';
 import {
+  analyzeZiweiMultiLayerSihua,
   detectDinhTapCuc,
   detectStructuredPatterns,
   type BaziChartIR,
   type ChartIR,
   type ZiweiChartIR,
+  type ZiweiMultiLayerSihuaIR,
   type ZiweiPalaceIR,
   type ZiweiStarIR,
   type ZiweiStructuredPatternIR,
@@ -120,7 +122,7 @@ export const STAR_PLAIN_PROFILE: Record<string, StarPlainProfile> = {
     innerWorld: 'trọng sự an toàn gia đạo và tích lũy lâu dài, sống có chừng mực và trọng lễ nghĩa',
     careerFit: 'quản trị tài chính, vận hành doanh nghiệp, bất động sản, hậu cần, hành chính hoặc quản lý tài sản',
     careerMode: 'QUAN_LY',
-    moneyHabit: 'khả năng giữ tiền và tích sản rất tốt; hợp chiến lược tích lũy đều vào tài sản bền vững thay vì lướt sóng',
+    moneyHabit: 'giữ tiền và tích sản rất tốt; hợp chiến lược tích lũy đều vào tài sản bền vững thay vì lướt sóng',
     loveStyle: 'trọng gia đình, tìm kiếm bạn đời ổn định, chân thành và cùng chí hướng xây dựng tổ ấm',
     healthNote: 'dạ dày, tiêu hóa và cần duy trì vận động đều để tránh ì trệ thể chất',
   },
@@ -165,7 +167,7 @@ export const STAR_PLAIN_PROFILE: Record<string, StarPlainProfile> = {
     careerFit: 'quản trị dự án, nhân sự, hành chính cao cấp, đối ngoại, pháp chế, dịch vụ chuyên nghiệp hoặc trợ lý điều hành',
     careerMode: 'QUAN_LY',
     moneyHabit: 'thu nhập ổn định nhờ uy tín nghề nghiệp; tránh đứng tên bảo lãnh hoặc ký giấy tờ hộ người khác',
-    loveStyle: 'bạn đời thường có học thức, nho nhã và biết chăm lo hình ảnh gia đình; hợp nền nếp và tôn trọng lẫn nhau',
+    loveStyle: 'có xu hướng gắn bó với người bạn đời học thức, nho nhã và biết chăm lo nền nếp gia đình',
     healthNote: 'da liễu, đường tiết niệu, mặt và cần giữ nếp sinh hoạt sạch sẽ, điều độ',
   },
   'Thiên Lương': {
@@ -377,21 +379,353 @@ export function collectClassicalCitations(params: {
   return out;
 }
 
+const PALACE_PLAIN_LABEL: Record<string, string> = {
+  Mệnh: 'bản thân và định hướng sống',
+  'Phụ Mẫu': 'gia đình gốc và cấp trên',
+  'Phúc Đức': 'đời sống tinh thần và gia đạo',
+  'Điền Trạch': 'nhà cửa và tài sản tích lũy',
+  'Quan Lộc': 'công việc và vị thế nghề nghiệp',
+  'Nô Bộc': 'bạn bè, đồng nghiệp và đối tác',
+  'Thiên Di': 'môi trường bên ngoài và cơ hội đi xa',
+  'Tật Ách': 'sức khỏe và nhịp sinh hoạt',
+  'Tài Bạch': 'dòng tiền và thu nhập',
+  'Tử Tức': 'con cái và dự án tâm huyết',
+  'Phu Thê': 'hôn nhân và người bạn đời',
+  'Huynh Đệ': 'anh em và cộng sự thân cận',
+};
+
+export function formatPalaceLabelVi(palaceName: string): string {
+  return PALACE_PLAIN_LABEL[palaceName] ?? palaceName.toLowerCase();
+}
+
+export interface CareerContextLens {
+  key: string;
+  labelVi: string;
+  roleByMode: Record<'QUAN_LY' | 'CHUYEN_MON' | 'TU_CHU', string>;
+  cashflowNoteVi: string;
+  guardrailVi: string;
+}
+
+const CAREER_CONTEXT_LENS: Record<string, CareerContextLens> = {
+  engineering_tech: {
+    key: 'engineering_tech',
+    labelVi: 'Kỹ thuật · Công nghệ',
+    roleByMode: {
+      QUAN_LY: 'trưởng nhóm kỹ thuật, kiến trúc hệ thống hoặc điều phối sản phẩm công nghệ',
+      TU_CHU: 'xây sản phẩm số ngách, nhận thầu giải pháp kỹ thuật hoặc khởi nghiệp có đầu ra rõ',
+      CHUYEN_MON: 'chuyên gia kỹ thuật sâu, kiến trúc hệ thống, dữ liệu hoặc R&D khó thay thế',
+    },
+    cashflowNoteVi: 'tăng thu bền khi gắn thù lao với giá trị hệ thống/sản phẩm thay vì bán lẻ giờ công, kèm quỹ dự phòng 6 tháng trước biến động dự án',
+    guardrailVi: 'tránh làm kỹ thuật thuần túy mà thiếu ghi nhận đóng góp hoặc nhận sửa lỗi ngoài phạm vi cam kết',
+  },
+  finance_business: {
+    key: 'finance_business',
+    labelVi: 'Tài chính · Kinh doanh',
+    roleByMode: {
+      QUAN_LY: 'điều hành kinh doanh, quản trị dòng vốn hoặc phát triển thị trường',
+      TU_CHU: 'tự chủ thương mại, dịch vụ doanh nghiệp hoặc mô hình tinh gọn có dòng tiền dương sớm',
+      CHUYEN_MON: 'phân tích tài chính, thẩm định rủi ro hoặc cố vấn chiến lược thương mại',
+    },
+    cashflowNoteVi: 'sống còn là tách vốn lưu động khỏi tài sản an toàn và khóa 25–30% lợi nhuận thực nhận vào kênh ít biến động',
+    guardrailVi: 'tránh dùng nợ ngắn hạn mở rộng quá nhanh, đứng tên bảo lãnh hoặc hùn vốn miệng thiếu điều khoản rút lui',
+  },
+  medicine_research: {
+    key: 'medicine_research',
+    labelVi: 'Y dược · Nghiên cứu',
+    roleByMode: {
+      QUAN_LY: 'quản lý chuyên môn phòng khám, khoa phòng hoặc điều phối đề tài nghiên cứu',
+      TU_CHU: 'phòng chuyên môn độc lập hoặc tư vấn chuyên sâu có kiểm chứng thực tế',
+      CHUYEN_MON: 'chuyên gia lâm sàng, y dược chuyên khoa hoặc nghiên cứu sâu tích uy tín theo thâm niên',
+    },
+    cashflowNoteVi: 'thu nhập tăng đều theo thâm niên và chữ tín nghề; nên tránh bỏ vốn vào kênh đầu cơ cần bám bảng liên tục gây phân tán tâm sức',
+    guardrailVi: 'tránh dồn ca trực hoặc đề tài quá tải kéo dài và giữ chặt chuẩn mực hồ sơ chuyên môn',
+  },
+  law_governance: {
+    key: 'law_governance',
+    labelVi: 'Quản trị · Pháp chế',
+    roleByMode: {
+      QUAN_LY: 'quản trị vận hành, pháp chế doanh nghiệp hoặc kiểm soát tuân thủ – nhân sự',
+      TU_CHU: 'văn phòng tư vấn pháp lý/quản trị độc lập hoặc cố vấn tái cấu trúc',
+      CHUYEN_MON: 'luật sư tư vấn/tranh tụng, kiểm toán tuân thủ hoặc hoạch định quy chế',
+    },
+    cashflowNoteVi: 'dòng tiền vững nhất đến từ hợp đồng cố vấn định kỳ và sự kín kẽ chứng từ; tuyệt đối tránh hợp tác mập mờ làm tổn hại uy tín',
+    guardrailVi: 'tránh đối đầu cảm tính nơi tổ chức; mọi phản biện đều neo bằng chứng từ và quy trình',
+  },
+  arts_education: {
+    key: 'arts_education',
+    labelVi: 'Giáo dục · Sáng tạo',
+    roleByMode: {
+      QUAN_LY: 'quản lý đào tạo, giám đốc sáng tạo hoặc điều phối học viện – xuất bản',
+      TU_CHU: 'thương hiệu giảng dạy/sáng tạo cá nhân hoặc xưởng nội dung – thiết kế tinh gọn',
+      CHUYEN_MON: 'giảng dạy chuyên sâu, sáng tạo nội dung hoặc thiết kế ứng dụng mang dấu ấn riêng',
+    },
+    cashflowNoteVi: 'thu nhập dễ dao động theo mùa dự án; nên chuẩn hóa tri thức thành học liệu hoặc gói dịch vụ lặp lại và khóa trước chi phí cố định',
+    guardrailVi: 'tránh nhận việc theo nể nang thiếu thỏa thuận bản quyền hoặc định giá thấp công sức sáng tạo',
+  },
+};
+
+export function getCareerContextLens(careerCategory: string): CareerContextLens {
+  return (
+    CAREER_CONTEXT_LENS[careerCategory] ?? {
+      key: 'general',
+      labelVi: 'Định hướng thực tiễn',
+      roleByMode: {
+        QUAN_LY: 'đi từ chuyên môn vững lên quản lý, điều phối dự án hoặc dẫn dắt đội ngũ',
+        TU_CHU: 'tự chủ điều hành mảng riêng khi đã có đầu ra khách hàng và quỹ đệm ổn định',
+        CHUYEN_MON: 'đào sâu thành chuyên gia lõi hoặc cố vấn nghiệp vụ khó thay thế',
+      },
+      cashflowNoteVi: 'tách rõ tài khoản vận hành nghề nghiệp, quỹ dự phòng 6 tháng và kênh tích sản dài hạn',
+      guardrailVi: 'chốt rõ phạm vi trách nhiệm và quyền lợi bằng văn bản trước khi nhận việc mới hoặc hợp tác',
+    }
+  );
+}
+
+function describeDungThanHealthPlain(elementVi: string): string {
+  if (elementVi === 'Hỏa') return 'tăng vận động buổi sáng tiếp dương khí, giữ ấm và hạn chế đồ quá lạnh';
+  if (elementVi === 'Thủy') return 'ngủ trước 23h dưỡng thận thủy, uống đủ nước và giảm thức đêm';
+  if (elementVi === 'Kim') return 'tập hít thở sâu giữ phế khí và giữ nhịp sinh hoạt kỷ luật';
+  if (elementVi === 'Mộc') return 'đi bộ nơi thoáng xanh, giãn cơ vai gáy và giải tỏa ức chế sớm';
+  if (elementVi === 'Thổ') return 'ăn uống đúng bữa dưỡng tỳ vị, tránh đồ quá ngọt hoặc nhiều dầu';
+  return 'duy trì giờ ngủ, ăn uống điều độ và vận động nhẹ mỗi ngày';
+}
+
+function summarizePalaceBrief(palace: ZiweiPalaceIR): string {
+  if (palace.voChinhDieu || palace.majorStars.length === 0) return 'Vô Chính Diệu';
+  return palace.majorStars
+    .slice(0, 2)
+    .map((s) => `${s.name}${s.sihuaTransform ? ` [${s.sihuaTransform}]` : ''}`)
+    .join(', ');
+}
+
+export function describeCrossPalaceCausality(
+  sheet: ZiweiChartIR,
+  scoreMap: Map<number, ExpertPalaceScore>,
+  palace: ZiweiPalaceIR,
+): string {
+  const opp = sheet.palaces[(palace.branchIndex + 6) % 12]!;
+  const tri1 = sheet.palaces[(palace.branchIndex + 4) % 12]!;
+  const tri2 = sheet.palaces[(palace.branchIndex + 8) % 12]!;
+  const selfScore = scoreMap.get(palace.branchIndex);
+  const oppScore = scoreMap.get(opp.branchIndex);
+  const tri1Score = scoreMap.get(tri1.branchIndex);
+  const tri2Score = scoreMap.get(tri2.branchIndex);
+
+  const oppCat = (oppScore?.catStars ?? []).filter((s) => !s.startsWith('Hóa ')).slice(0, 2);
+  const oppSat = (oppScore?.satStars ?? []).filter((s) => STRONG_SAT_STARS.has(s) || s === 'Hóa Kỵ').slice(0, 2);
+  const oppMajors = summarizePalaceBrief(opp);
+  const oppExtras = [oppCat.length > 0 ? oppCat.join(', ') : '', oppSat.length > 0 ? oppSat.join(', ') : '']
+    .filter(Boolean)
+    .join('; ');
+
+  const triParts: string[] = [];
+  for (const [tp, ts] of [[tri1, tri1Score], [tri2, tri2Score]] as const) {
+    if (!ts) continue;
+    const sihua = [...tp.majorStars, ...tp.minorStars]
+      .filter((s) => s.sihuaTransform)
+      .map((s) => `${s.name} ${s.sihuaTransform}`);
+    const cat = ts.catStars.filter((s) => !s.startsWith('Hóa ')).slice(0, 2);
+    const sat = ts.satStars.filter((s) => STRONG_SAT_STARS.has(s) || s === 'Hóa Kỵ').slice(0, 2);
+    const bits = [...sihua.slice(0, 1), ...cat.slice(0, 1), ...sat.slice(0, 1)];
+    if (bits.length > 0) {
+      triParts.push(`${tp.palaceName} (${tp.branchVi}: ${bits.join(', ')})`);
+    }
+  }
+
+  const selfSihua = [...palace.majorStars, ...palace.minorStars]
+    .filter((s) => s.sihuaTransform)
+    .map((s) => `${s.name} ${s.sihuaTransform}`);
+
+  const parts: string[] = [];
+  if (selfSihua.length > 0) {
+    parts.push(`tại cung có ${selfSihua.join(', ')}`);
+  } else if (selfScore && (selfScore.catStars.length > 0 || selfScore.satStars.length > 0)) {
+    const c = selfScore.catStars.slice(0, 2).join(', ');
+    const st = selfScore.satStars.filter((s) => STRONG_SAT_STARS.has(s)).slice(0, 2).join(', ');
+    if (c || st) parts.push(`bản cung ${[c ? `có ${c}` : '', st ? `vướng ${st}` : ''].filter(Boolean).join(', ')}`);
+  }
+
+  const oppDesc =
+    oppMajors === 'Vô Chính Diệu'
+      ? `đối cung ${opp.palaceName} (${opp.branchVi}) Vô Chính Diệu${oppExtras ? ` (${oppExtras})` : ''} xung chiếu`
+      : `đối cung ${opp.palaceName} (${opp.branchVi}) có ${oppMajors}${oppExtras ? ` (${oppExtras})` : ''} xung chiếu`;
+  parts.push(oppDesc);
+  if (triParts.length > 0) {
+    parts.push(`tam hợp ${triParts.join(' và ')} hội lực`);
+  }
+
+  const joined = parts.join('; ');
+  return `${joined.charAt(0).toUpperCase()}${joined.slice(1)}.`;
+}
+
+export function describeLaiNhanCungVi(multiSihua: ZiweiMultiLayerSihuaIR): string {
+  const ln = multiSihua.laiNhanCung;
+  const isNoi = ln.palaceGroup === 'LUC_NOI_CUNG';
+  return `Lai Nhân Cung tại ${ln.primaryPalaceName} (${ln.primaryBranchVi}) thuộc ${
+    isNoi ? 'Lục Nội (tự thân chủ động cầm lái)' : 'Lục Ngoại (nhân duyên xã hội, đối tác dẫn dắt)'
+  }: ${ln.theDung.noiCungFlightCount} Hóa nhập Lục Nội, ${ln.theDung.ngoaiCungFlightCount} Hóa nhập Lục Ngoại${
+    ln.isTuHoaOnLaiNhan ? ', có Tự Hóa trên trục Thể nên vận đời hay tự chuyển nhịp' : ''
+  }.`;
+}
+
+export function describePhiTinhPalaceCausality(
+  multiSihua: ZiweiMultiLayerSihuaIR,
+  palace: ZiweiPalaceIR,
+): string {
+  const out = multiSihua.outboundPhiTinhByBranch[palace.branchIndex] ?? [];
+  const inb = multiSihua.incomingPhiTinhByBranch[palace.branchIndex] ?? [];
+  const tuHoa = multiSihua.tuHoaByBranch[palace.branchIndex];
+
+  const locOut = out.find((f) => f.transform === 'Hóa Lộc');
+  const kyOut = out.find((f) => f.transform === 'Hóa Kỵ');
+  const clauses: string[] = [];
+
+  if (locOut) {
+    clauses.push(
+      locOut.isSelfTransform
+        ? `${palace.palaceName} (${palace.stemVi}) Tự Hóa Lộc Ly Tâm (${locOut.starName}) nên lộc tự phát nhưng dễ tán`
+        : `${palace.palaceName} (${palace.stemVi}) phi ${locOut.starName} Hóa Lộc nhập ${locOut.targetPalaceName} (${locOut.targetBranchVi})`,
+    );
+  }
+  if (kyOut) {
+    if (kyOut.isSelfTransform) {
+      clauses.push(`tự hóa Kỵ Ly Tâm (${kyOut.starName}) ngay tại cung`);
+    } else {
+      const clashNote = kyOut.isXungMenh
+        ? ' xung thẳng Mệnh'
+        : kyOut.isXungDoiCung
+          ? ' xung ngược lại bản cung'
+          : ` xung ${kyOut.oppositePalaceName}`;
+      const khoNote = kyOut.isNhapKho
+        ? kyOut.isKhoLeaking
+          ? ' (nhập kho nhưng tự hóa gây rò rỉ)'
+          : ' (nhập kho giữ lại)'
+        : '';
+      clauses.push(`phi ${kyOut.starName} Hóa Kỵ nhập ${kyOut.targetPalaceName}${clashNote}${khoNote}`);
+    }
+  }
+
+  const inLoc = inb.find((e) => e.transform === 'Hóa Lộc' && e.relation === 'NHAP_CUNG');
+  const inKy = inb.find((e) => e.transform === 'Hóa Kỵ' && (e.relation === 'XUNG_CHIEU' || e.relation === 'NHAP_CUNG'));
+  const inboundNotes: string[] = [];
+  if (inLoc) inboundNotes.push(`được ${inLoc.fromPalaceName} phi Hóa Lộc (${inLoc.starName}) tiếp lực`);
+  if (inKy) {
+    inboundNotes.push(
+      `chịu ${inKy.fromPalaceName} phi Hóa Kỵ (${inKy.starName}) ${inKy.relation === 'XUNG_CHIEU' ? `xung từ ${inKy.landingPalaceName}` : 'nhập trực tiếp'}`,
+    );
+  }
+  if (tuHoa && tuHoa.centripetalTransforms.length > 0) {
+    const ct = tuHoa.centripetalTransforms[0]!;
+    inboundNotes.push(`Tự Hóa Hướng Tâm kéo ${ct.transform} từ ${ct.sourcePalaceName} về`);
+  }
+
+  const head = clauses.length > 0 ? clauses.join(', ') : `Cung ${palace.palaceName} phi hóa bình ổn`;
+  const tail = inboundNotes.length > 0 ? `; đồng thời ${inboundNotes.join(' và ')}` : '';
+  return `${head}${tail}.`;
+}
+
+export function describePhiTinhLuuNguyetTriggers(
+  multiSihua: ZiweiMultiLayerSihuaIR,
+  focusBranches: readonly number[],
+  targetYear: number,
+): string {
+  const focusSet = new Set(focusBranches);
+  const locHits: string[] = [];
+  const kyHits: string[] = [];
+
+  for (const m of multiSihua.luuNguyetSihua) {
+    const loc = m.transforms.find((t) => t.transform === 'Hóa Lộc');
+    const ky = m.transforms.find((t) => t.transform === 'Hóa Kỵ');
+    if (loc && focusSet.has(loc.branchIndex) && locHits.length < 2) {
+      locHits.push(`T${m.lunarMonth} ÂL (${loc.starName} Hóa Lộc nhập ${loc.palaceName})`);
+    }
+    if (ky) {
+      const opp = (ky.branchIndex + 6) % 12;
+      if ((focusSet.has(ky.branchIndex) || focusSet.has(opp)) && kyHits.length < 2) {
+        const hitMode = focusSet.has(ky.branchIndex) ? `nhập ${ky.palaceName}` : `xung từ ${ky.palaceName}`;
+        kyHits.push(`T${m.lunarMonth} ÂL (${ky.starName} Hóa Kỵ ${hitMode})`);
+      }
+    }
+  }
+
+  const fallbackLoc = multiSihua.luuNguyetSihua[0]?.transforms.find((t) => t.transform === 'Hóa Lộc');
+  const fallbackKy = multiSihua.luuNguyetSihua[0]?.transforms.find((t) => t.transform === 'Hóa Kỵ');
+  const locStr =
+    locHits.length > 0
+      ? locHits.join(', ')
+      : fallbackLoc
+        ? `T1 ÂL (${fallbackLoc.starName} Hóa Lộc nhập ${fallbackLoc.palaceName})`
+        : 'bình ổn';
+  const kyStr =
+    kyHits.length > 0
+      ? kyHits.join(', ')
+      : fallbackKy
+        ? `T1 ÂL (${fallbackKy.starName} Hóa Kỵ tại ${fallbackKy.palaceName})`
+        : 'ít xung kích';
+  return `Nhịp Lưu Nguyệt năm ${targetYear}: tháng sáng Lộc rơi vào ${locStr}; tháng cần kềm nhịp Kỵ là ${kyStr}.`;
+}
+
+export function describeAnnualShiftPlain(palaceScore: ExpertPalaceScore, targetYear: number): string {
+  const shift = palaceScore.annualDelta ?? 0;
+  const annScore = palaceScore.annualScore ?? palaceScore.score;
+  if (shift >= 2) {
+    return `riêng năm ${targetYear} đón Lưu Niên trợ lực (+${shift} điểm, lên ${annScore}/100)`;
+  }
+  if (shift <= -2) {
+    return `riêng năm ${targetYear} chịu Lưu Niên thử thách (${shift} điểm, còn ${annScore}/100)`;
+  }
+  return `năm ${targetYear} giữ nhịp ổn định (${annScore}/100)`;
+}
+
+export function describeTimingAnchor(params: {
+  palaceScore: ExpertPalaceScore;
+  activeDh: ExpertDaiHanItem | undefined;
+  nominalAge: number;
+  targetYear: number;
+  cucNumber: number;
+  multiSihua: ZiweiMultiLayerSihuaIR;
+}): string {
+  const { palaceScore, activeDh, nominalAge, targetYear, cucNumber, multiSihua } = params;
+  const annPhrase = describeAnnualShiftPlain(palaceScore, targetYear);
+  const dhSihuaHits: string[] = [];
+  for (const tr of multiSihua.daiHanSihua?.transforms ?? []) {
+    if (tr.branchIndex === palaceScore.branchIndex) {
+      dhSihuaHits.push(`Đại Hạn ${tr.transform} (${tr.starName}) nhập cung`);
+    } else if ((tr.branchIndex + 6) % 12 === palaceScore.branchIndex && (tr.transform === 'Hóa Lộc' || tr.transform === 'Hóa Kỵ')) {
+      dhSihuaHits.push(`Đại Hạn ${tr.transform} (${tr.starName}) xung chiếu`);
+    }
+  }
+  const dhSihuaNote = dhSihuaHits.length > 0 ? ` (${dhSihuaHits.slice(0, 2).join(', ')})` : '';
+
+  if (activeDh) {
+    const phaseVi =
+      activeDh.tone === 'BUT_PHA'
+        ? 'giai đoạn mở rộng'
+        : activeDh.tone === 'THU_THACH'
+          ? 'giai đoạn thận trọng'
+          : 'giai đoạn củng cố';
+    return `Trên nền Đại Hạn ${activeDh.startAge}–${activeDh.endAge} tuổi (${activeDh.startYear}–${activeDh.endYear}) tại ${activeDh.palaceName} — ${phaseVi}${dhSihuaNote}, ${annPhrase}.`;
+  }
+  if (nominalAge > 70) {
+    return `Ở tuổi âm ${nominalAge} (giai đoạn hậu vận dưỡng sinh)${dhSihuaNote}, ${annPhrase}.`;
+  }
+  return `Ở tuổi âm ${nominalAge} (đồng hạn đầu đời dưới ${cucNumber} tuổi)${dhSihuaNote}, ${annPhrase}.`;
+}
+
 function translateCucMenhPlain(menhCucRelationVi: string, cucNameVi: string, napAmVi: string): string {
   const lower = menhCucRelationVi.toLowerCase();
   if (lower.includes('cục sinh') || lower.includes('cục dưỡng')) {
-    return `${cucNameVi} sinh Bản Mệnh (${napAmVi}) — hoàn cảnh bên ngoài và thời vận thường tạo lực nâng đỡ, dễ gặp quý nhân khi cần.`;
+    return `${cucNameVi} sinh Bản Mệnh (${napAmVi}) — hoàn cảnh bên ngoài thường nâng đỡ, dễ gặp quý nhân đúng lúc.`;
   }
   if (lower.includes('tỷ hòa') || lower.includes('bình hòa')) {
-    return `${cucNameVi} và Bản Mệnh (${napAmVi}) hòa hợp — nhịp sống tương đối thuận, càng bền chí đi đúng đường càng vững.`;
+    return `${cucNameVi} và Bản Mệnh (${napAmVi}) hòa hợp — nhịp sống thuận đà, càng bền chí càng vững.`;
   }
   if (lower.includes('mệnh sinh cục')) {
-    return `Bản Mệnh (${napAmVi}) sinh ${cucNameVi} — bạn hay phải chủ động bỏ công sức chăm lo cho tập thể/hoàn cảnh trước rồi mới gặt thành quả về sau.`;
+    return `Bản Mệnh (${napAmVi}) sinh ${cucNameVi} — hay chủ động lo cho tập thể trước rồi mới gặt quả về sau.`;
   }
   if (lower.includes('mệnh khắc cục')) {
-    return `Bản Mệnh (${napAmVi}) khắc ${cucNameVi} — bạn có ý chí tự lập mạnh, có thể tự xoay chuyển hoàn cảnh bằng thực lực nhưng giai đoạn đầu hơi tốn sức.`;
+    return `Bản Mệnh (${napAmVi}) khắc ${cucNameVi} — tự lập mạnh, xoay chuyển hoàn cảnh bằng thực lực nhưng đầu đời hơi tốn sức.`;
   }
-  return `Cục (${cucNameVi}) và Bản Mệnh (${napAmVi}) tạo áp lực rèn luyện — thành công đến bền vững nhất khi bạn kiên nhẫn tích lũy và tránh nóng vội.`;
+  return `Cục (${cucNameVi}) và Bản Mệnh (${napAmVi}) tạo áp lực rèn luyện — thành công bền nhất khi đi từng bước chắc.`;
 }
 
 function findPalaceByName(sheet: ZiweiChartIR, name: string): ZiweiPalaceIR {
@@ -430,12 +764,22 @@ export function buildDaiHanRoadmap(
 
     const { starPhraseVi } = getPalaceMajorProfile(p);
     const ttNote = p.tuanTrung || p.trietLo ? ' (Tuần/Triệt: đầu chậm, sau vững)' : '';
+    const opp = sheet.palaces[(p.branchIndex + 6) % 12]!;
+    const keyCat = sc.catStars[0];
+    const keySat = sc.satStars.find((s) => STRONG_SAT_STARS.has(s) || s === 'Hóa Kỵ');
+    const detailCue = [
+      keyCat ? `có ${keyCat}` : '',
+      keySat ? `vướng ${keySat}` : '',
+      `xung ${opp.palaceName}`,
+    ]
+      .filter(Boolean)
+      .join(', ');
     const summaryVi =
       tone === 'BUT_PHA'
-        ? `${starPhraseVi}: thuận bứt phá, mở rộng quy mô.${ttNote}`
+        ? `${starPhraseVi} (${detailCue}): thuận mở rộng quy mô.${ttNote}`
         : tone === 'THU_THACH'
-          ? `${starPhraseVi}: nhiều thử thách, nên giữ chắc nền tảng.${ttNote}`
-          : `${starPhraseVi}: nhịp ổn định, hợp tích lũy chuyên môn.${ttNote}`;
+          ? `${starPhraseVi} (${detailCue}): ưu tiên thủ chắc nền tảng.${ttNote}`
+          : `${starPhraseVi} (${detailCue}): hợp tích lũy chuyên môn.${ttNote}`;
 
     return {
       index: idx + 1,
@@ -585,6 +929,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
   const targetYear = input.targetYear;
   const birthYear = temporal.lunarActive.lunarYear || input.year;
   const nominalAge = sheet.luuNien?.nominalAge ?? Math.max(1, targetYear - birthYear + 1);
+  const isPhiTinh = sheet.silo === 'bac-phai-phi-tinh';
 
   const palaceScores = computeExpertPalaceScores(sheet);
   const scoreByBranch = new Map(palaceScores.map((s) => [s.branchIndex, s]));
@@ -594,6 +939,11 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
   const patterns = detectStructuredPatterns(sheet);
   const dinhTap = detectDinhTapCuc(sheet, birthYear);
   const daiHanRoadmap = buildDaiHanRoadmap(sheet, palaceScores, birthYear, nominalAge);
+  const multiSihua = analyzeZiweiMultiLayerSihua(sheet, temporal, {
+    targetYear,
+    gengVariant: input.gengSihuaVariant ?? 'default',
+  });
+  const careerLens = getCareerContextLens(input.careerCategory);
 
   const menh = sheet.palaces[sheet.menhBranch]!;
   const oppMenh = sheet.palaces[(sheet.menhBranch + 6) % 12]!;
@@ -639,9 +989,17 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
       ? `Ở tuổi âm ${nominalAge} (giai đoạn hậu vận an nhàn), trọng tâm là dưỡng sinh, giữ tinh thần thư thái và vun đắp phúc đức gia đình.`
       : `Lá số đang trong giai đoạn đồng hạn đầu đời (dưới ${sheet.cucNumber} tuổi âm), trọng tâm là nuôi dưỡng thể chất và nền tảng học hỏi.`;
 
-  const oneMinuteVerdictVi = `Cung Mệnh tại ${menh.branchVi} có ${menhInfo.starPhraseVi}, tạo nên người ${menhInfo.profile.archetypeShort}. Từ sau tuổi 30, trọng tâm cuộc đời chuyển mạnh về cung Thân cư ${than.palaceName} (${than.branchVi}). ${activeDaiHanSummaryVi}`;
+  const oneMinuteVerdictVi = `Cung Mệnh (${menh.branchVi}) có ${menhInfo.starPhraseVi}, khuynh hướng nền là người ${menhInfo.profile.archetypeShort}; hậu vận sau tuổi 30 quy về Thân cư ${than.palaceName} (${than.branchVi}).${
+    isPhiTinh
+      ? ` ${describeLaiNhanCungVi(multiSihua)}`
+      : ` ${activeDaiHanSummaryVi}`
+  }`;
 
-  // 6 Aspects — Bắt Mạch Đời Người
+  const sourcePrefix = isPhiTinh
+    ? 'Bắc Phái Phi Tinh Tứ Hóa'
+    : 'Tử Vi Đẩu Số Toàn Thư';
+
+  // 6 Aspects — Bắt Mạch Đời Người (gọn, giàu nhân quả liên cung)
   const menhCitations = collectClassicalCitations({
     domains: ['menh', 'phuc'],
     solverReport,
@@ -652,8 +1010,8 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     fallbackAxioms: [
       {
         kind: 'classical_axiom',
-        sourceVi: 'Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận',
-        quoteVi: `Luận Mệnh xem chính tinh đắc/hãm tại bản cung (${menh.branchVi}), kết hợp tam phương tứ chính và vị trí Cung Thân (${than.palaceName}) để định hậu vận.`,
+        sourceVi: `${sourcePrefix} · Luận Mệnh Thân`,
+        quoteVi: `Luận Mệnh xem chính tinh tại ${menh.branchVi}, đối chiếu tam phương tứ chính và cung Thân (${than.palaceName}) để định hậu vận.`,
       },
     ],
     maxCount: 1,
@@ -669,8 +1027,8 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     fallbackAxioms: [
       {
         kind: 'classical_axiom',
-        sourceVi: 'Tử Vi Đẩu Số Toàn Thư · Luận Cung Tài Bạch',
-        quoteVi: `Cung Tài Bạch (${tai.branchVi}) biểu thị phương thức tạo lập và giữ gìn tài lộc; gặp Lộc Tồn/Hóa Lộc thì tụ tài, gặp Song Hao/Không Kiếp thì cần kỷ luật tích sản.`,
+        sourceVi: `${sourcePrefix} · Luận Cung Tài Bạch`,
+        quoteVi: `Cung Tài Bạch (${tai.branchVi}) cho thấy cách tạo và giữ tài lộc; gặp Lộc thì tụ tài, gặp Hao/Kiếp hay Kỵ xung cần kỷ luật tích sản.`,
       },
     ],
     maxCount: 1,
@@ -680,17 +1038,21 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
   const menhSihuaNames = [...menh.majorStars, ...menh.minorStars]
     .filter((s) => s.sihuaTransform)
     .map((s) => `${s.name} ${s.sihuaTransform}`);
+  const taiDrainStars = taiScore.satStars.filter((s) =>
+    s === 'Đại Hao' || s === 'Tiểu Hao' || s === 'Địa Không' || s === 'Địa Kiếp' || s === 'Hóa Kỵ',
+  );
+  const phucInfo = getPalaceMajorProfile(phuc);
 
   const sixAspects: ExpertAspectCard[] = [
     {
       id: 'outer-self',
       titleVi: 'Tính cách bên ngoài',
-      subtitleVi: `Cung Mệnh (${menh.branchVi}) · ${menhInfo.starPhraseVi}`,
-      plainProseVi: `Người tiếp xúc với bạn thường cảm nhận rõ nét ${menhInfo.isBright ? menhInfo.profile.outerBright : menhInfo.profile.outerDim}.${
+      subtitleVi: `Mệnh (${menh.branchVi}) · ${menhInfo.starPhraseVi}`,
+      plainProseVi: `Ấn tượng bên ngoài nổi rõ nét ${menhInfo.isBright ? menhInfo.profile.outerBright : menhInfo.profile.outerDim}.${
         menh.voChinhDieu
-          ? ` Vì Mệnh Vô Chính Diệu mượn lực từ đối cung ${oppMenh.palaceName}, bạn thích nghi khá nhanh với môi trường xung quanh nhưng cần giữ vững lập trường gốc.`
+          ? ` Do Mệnh Vô Chính Diệu mượn lực đối cung ${oppMenh.palaceName} (${oppMenh.branchVi}), bạn thích nghi nhanh nhưng cần giữ chuẩn mực gốc.`
           : ''
-      }${menh.tuanTrung || menh.trietLo ? ' Có Tuần/Triệt đóng tại Mệnh nên tuổi trẻ thường trầm tĩnh, chín chắn muộn hơn một nhịp nhưng càng về sau càng vững.' : ''}`,
+      }${menh.tuanTrung || menh.trietLo ? ' Có Tuần/Triệt trấn cung nên càng đi qua trải nghiệm càng trầm ổn.' : ''}`,
       keyTakeawayVi: `Điểm nhận diện: ${menhInfo.profile.archetypeShort}.`,
       palacesUsed: ['Mệnh', ...(menh.voChinhDieu ? [oppMenh.palaceName] : [])],
       starsUsed: getEffectiveMajorStars(menh).map((s) => s.name),
@@ -699,20 +1061,20 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     {
       id: 'inner-world',
       titleVi: 'Nội tâm & cách suy nghĩ',
-      subtitleVi: `Phúc Đức (${phuc.branchVi}) & phụ tinh tại Mệnh`,
-      plainProseVi: `Bên trong vẻ ngoài, bạn là người ${menhInfo.profile.innerWorld}. Cung Phúc Đức tại ${phuc.branchVi} (${getPalaceMajorProfile(phuc).starPhraseVi}) cho thấy đời sống tinh thần chịu ảnh hưởng mạnh từ ${
+      subtitleVi: `Phúc Đức (${phuc.branchVi}) & Mệnh`,
+      plainProseVi: `Bên trong là tâm thế ${menhInfo.profile.innerWorld}. Phúc Đức tại ${phuc.branchVi} (${phucInfo.starPhraseVi}) nối trực diện với Tài Bạch cho thấy tinh thần chịu tác động mạnh từ ${
         menhScore.satStars.includes('Cô Thần') || menhScore.satStars.includes('Quả Tú')
-          ? 'nhu cầu giữ không gian riêng tự do, đôi khi thấy khó có người hiểu trọn vẹn suy nghĩ của mình'
-          : 'sự bình yên gia đạo và cảm giác được tôn trọng giá trị cá nhân'
+          ? 'nhu cầu giữ khoảng riêng tư và tự chủ suy nghĩ'
+          : 'sự yên ổn gia đạo và cảm giác công việc đi đúng hướng'
       }.`,
-      keyTakeawayVi: 'Cần giữ nhịp nghỉ ngơi tinh thần đều đặn để đầu óc luôn sáng suốt khi ra quyết định lớn.',
+      keyTakeawayVi: 'Giữ nhịp nghỉ ngơi tinh thần giúp các quyết định lớn luôn sáng.',
       palacesUsed: ['Mệnh', 'Phúc Đức'],
       starsUsed: [...menhScore.catStars.slice(0, 2), ...menhScore.satStars.slice(0, 2)],
       citations: [
         {
           kind: 'classical_axiom',
-          sourceVi: 'Tử Vi Đẩu Số Toàn Thư · Luận Cung Phúc Đức',
-          quoteVi: `Phúc Đức (${phuc.branchVi}) chủ về đời sống tinh thần và nội lực ứng phó áp lực.`,
+          sourceVi: `${sourcePrefix} · Luận Cung Phúc Đức`,
+          quoteVi: `Phúc Đức (${phuc.branchVi}) chủ nội lực tinh thần và xung chiếu trực tiếp cung Tài Bạch.`,
         },
       ],
     },
@@ -720,35 +1082,41 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
       id: 'post-30-than',
       titleVi: 'Hậu vận sau tuổi 30 (Cung Thân)',
       subtitleVi: `Thân cư ${than.palaceName} (${than.branchVi})`,
-      plainProseVi: `Cung Thân an tại ${than.palaceName} (${than.branchVi}) có ${thanInfo.starPhraseVi}. Điều này nghĩa là bước qua tuổi 30, trọng tâm hành động và thành tựu của bạn gắn chặt với mảng ${than.palaceName.toLowerCase()}. ${
+      plainProseVi: `Thân cư ${than.palaceName} (${than.branchVi}) có ${thanInfo.starPhraseVi}: từ trung vận trở đi, mọi thành tựu lớn quy tụ về ${formatPalaceLabelVi(than.palaceName)}. ${
         than.trietLo || menh.trietLo
-          ? 'Đặc biệt, tác động cản nhịp ban đầu của Triệt Lộ giảm dần rõ rệt sau tuổi 30, giúp nội lực tích lũy trước đó bắt đầu phát huy.'
-          : 'Nếu ngay từ sớm bạn đầu tư nền tảng cho mảng này thì trung vận sẽ mở ra rất vững.'
+          ? 'Áp lực cản nhịp của Triệt Lộ giảm dần sau tuổi 30, giúp nội lực tích lũy phát huy rõ.'
+          : 'Càng đầu tư sớm vào trục này thì trung – hậu vận càng vững.'
       }`,
-      keyTakeawayVi: `Trục hậu vận nằm ở cung ${than.palaceName} (${than.branchVi}).`,
+      keyTakeawayVi: `Trục hậu vận quy về cung ${than.palaceName} (${than.branchVi}).`,
       palacesUsed: [than.palaceName],
       starsUsed: getEffectiveMajorStars(than).map((s) => s.name),
       citations: [
         {
           kind: 'classical_axiom',
           sourceVi:
-            sheet.silo === 'toan-thu'
-              ? 'Tử Vi Đẩu Số Toàn Thư · Luận Cung Thân'
-              : 'Tử Vi Đẩu Số Tân Biên (Vân Đằng Thái Thứ Lang) · Luận Cung Thân',
-          quoteVi: `Mệnh chủ tiên thiên (30 năm đầu), Thân chủ hậu thiên (từ sau tuổi 30): Thân cư ${than.palaceName} thì nửa đời sau mọi ưu tiên lớn đều quy về cung này.`,
+            sheet.silo === 'bac-phai-phi-tinh'
+              ? 'Bắc Phái Phi Tinh Tứ Hóa · Luận Cung Thân'
+              : sheet.silo === 'toan-thu'
+                ? 'Tử Vi Đẩu Số Toàn Thư · Luận Cung Thân'
+                : 'Tử Vi Đẩu Số Tân Biên (Vân Đằng Thái Thứ Lang) · Luận Cung Thân',
+          quoteVi: `Mệnh định nền tảng ban đầu, Thân cư ${than.palaceName} định hướng trọng tâm nửa đời sau.`,
         },
       ],
     },
     {
       id: 'core-strength',
       titleVi: 'Điểm mạnh nổi bật nhất',
-      subtitleVi: `Sáng nhất: Cung ${bestPalace.palaceName} (${bestPalace.score}/100)`,
-      plainProseVi: `Mảng sáng giá nhất trên lá số hiện là cung ${bestPalace.palaceName} (${bestPalace.branchVi}, ${bestPalace.score}/100 — ${bestPalace.tierVi})${
-        bestPalace.catStars.length > 0 ? ` nhờ trợ lực từ ${bestPalace.catStars.slice(0, 3).join(', ')}` : ''
-      }.${menhSihuaNames.length > 0 ? ` Tại Mệnh còn có ${menhSihuaNames.join(', ')} làm điểm tựa tự thân.` : ''} ${
-        topGoodPattern ? `Cách cục "${topGoodPattern.nameVi}" xác nhận bạn có lợi thế rõ rệt khi đi đúng sở trường.` : 'Tập trung nguồn lực vào mảng này sẽ tạo đòn bẩy tốt nhất cho cả lá số.'
+      subtitleVi: `Sáng nhất: ${bestPalace.palaceName} (${bestPalace.score}/100)`,
+      plainProseVi: `Cung ${bestPalace.palaceName} (${bestPalace.branchVi}, ${bestPalace.score}/100 — ${bestPalace.tierVi}) sáng nhất lá số${
+        bestPalace.catStars.length > 0 ? ` nhờ ${bestPalace.catStars.slice(0, 3).join(', ')}` : ''
+      }.${menhSihuaNames.length > 0 ? ` Mệnh có ${menhSihuaNames.join(', ')} làm trục tự thân.` : ''} ${
+        isPhiTinh
+          ? describePhiTinhPalaceCausality(multiSihua, sheet.palaces[bestPalace.branchIndex]!)
+          : topGoodPattern
+            ? `Cách cục "${topGoodPattern.nameVi}" củng cố lợi thế ở ${formatPalaceLabelVi(bestPalace.palaceName)}.`
+            : `Nên mượn hậu thuẫn từ ${formatPalaceLabelVi(bestPalace.palaceName)} làm điểm tựa.`
       }`,
-      keyTakeawayVi: `Tận dụng ưu thế tại cung ${bestPalace.palaceName} làm bàn đạp chính.`,
+      keyTakeawayVi: `Điểm tựa sáng: cung ${bestPalace.palaceName} (${bestPalace.score}/100).`,
       palacesUsed: [bestPalace.palaceName, 'Mệnh'],
       starsUsed: bestPalace.catStars.slice(0, 3),
       citations: menhCitations,
@@ -756,16 +1124,16 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     {
       id: 'blind-spot',
       titleVi: 'Điểm mù cần tránh',
-      subtitleVi: `Cảnh báo: Cung ${tuHuyetAlert.palaceName} (${tuHuyetAlert.score}/100)`,
+      subtitleVi: `Lưu tâm: ${tuHuyetAlert.palaceName} (${tuHuyetAlert.score}/100)`,
       plainProseVi: `${tuHuyetAlert.plainReasonVi} ${tuHuyetAlert.remedyVi}`,
-      keyTakeawayVi: `Không chủ quan ở mảng ${tuHuyetAlert.palaceName.toLowerCase()} — phòng thủ sớm sẽ giảm hơn nửa rủi ro.`,
+      keyTakeawayVi: `Giữ kỷ luật phòng ngừa ở ${formatPalaceLabelVi(tuHuyetAlert.palaceName)}.`,
       palacesUsed: [tuHuyetAlert.palaceName],
       starsUsed: scoreByBranch.get(tuHuyetAlert.branchIndex)?.satStars.slice(0, 3) ?? [],
       citations: [
         {
           kind: 'classical_axiom',
           sourceVi: tuHuyetAlert.sourceVi,
-          quoteVi: capCitationText(tuHuyetAlert.plainReasonVi, 110),
+          quoteVi: capCitationText(tuHuyetAlert.plainReasonVi, 105),
         },
       ],
     },
@@ -773,14 +1141,16 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
       id: 'money-habit',
       titleVi: 'Thói quen & dòng chảy tiền bạc',
       subtitleVi: `Tài Bạch (${tai.branchVi}) · ${taiScore.score}/100`,
-      plainProseVi: `Với ${taiInfo.starPhraseVi} tại Tài Bạch, bạn có xu hướng ${taiInfo.profile.moneyHabit}.${
-        taiScore.satStars.some((s) => s === 'Đại Hao' || s === 'Tiểu Hao' || s === 'Địa Không' || s === 'Địa Kiếp')
-          ? ' Vì có sao hao tán (Song Hao hoặc Không Kiếp) góp mặt, tiền dễ vào nhanh rồi ra nhanh theo các khoản chi đột xuất — kỷ luật trích trước một phần sang tài sản bền vững là bắt buộc.'
-          : taiScore.catStars.includes('Lộc Tồn')
-            ? ' Có Lộc Tồn trấn thủ nên biết giữ tiền và tích lũy chặt chẽ, càng có tuổi càng dư dả.'
-            : ' Dòng tiền đi lên ổn định nhất khi bạn tách rõ tài khoản chi tiêu và quỹ tích sản dài hạn.'
+      plainProseVi: `Tài Bạch có ${taiInfo.starPhraseVi}: ${taiInfo.profile.moneyHabit}. ${
+        isPhiTinh
+          ? describePhiTinhPalaceCausality(multiSihua, tai)
+          : taiDrainStars.length > 0
+            ? `Sự góp mặt của ${taiDrainStars.join(', ')} dễ kéo theo khoản chi đột biến — bắt buộc khóa trước phần tích sản.`
+            : taiScore.catStars.includes('Lộc Tồn')
+              ? 'Lộc Tồn tọa thủ giúp giữ lộc chắc và tích lũy tăng dần theo tuổi.'
+              : describeCrossPalaceCausality(sheet, scoreByBranch, tai)
       }`,
-      keyTakeawayVi: `Tài Bạch đạt ${taiScore.score}/100 (${taiScore.tierVi}).`,
+      keyTakeawayVi: `Tài Bạch ${taiScore.score}/100 · ${describeAnnualShiftPlain(taiScore, targetYear)}.`,
       palacesUsed: ['Tài Bạch', 'Điền Trạch'],
       starsUsed: [...getEffectiveMajorStars(tai).map((s) => s.name), ...taiScore.catStars.slice(0, 2)],
       citations: taiCitations,
@@ -801,7 +1171,22 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         classicalSource: cleanClassicalSource(p.classicalSource) || p.classicalSource,
       }));
 
+  const mig = chart.temporal.migration;
+  const migrationClause =
+    mig && mig.isSignificantMigration
+      ? ` Việc lập nghiệp xa nơi sinh (~${Math.round(mig.distanceMeters / 1000)} km) cũng kích hoạt rõ nét hơn cung ${sheet.palaces[mig.palaceBranch]?.palaceName ?? 'Thiên Di'}.`
+      : '';
+
   // Chapter 1: Bản Mệnh & Hậu Vận
+  const menhTimingVi = describeTimingAnchor({
+    palaceScore: menhScore,
+    activeDh,
+    nominalAge,
+    targetYear,
+    cucNumber: sheet.cucNumber,
+    multiSihua,
+  });
+
   const ch1: ExpertChapter = {
     id: 'ban-menh',
     number: 1,
@@ -810,26 +1195,32 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     hanSeal: '命',
     palacesLabelVi: `Mệnh (${menh.branchVi}) · Thân (${than.palaceName}) · Phúc Đức (${phuc.branchVi})`,
     layer1Practical: {
-      bottomLineVi: `Cốt lõi lá số này là người ${menhInfo.profile.archetypeShort}. ${cucMenhPlainVi}`,
+      bottomLineVi: `Cốt cách nền tảng hướng về mẫu người ${menhInfo.profile.archetypeShort}. ${cucMenhPlainVi}`,
       paragraphsVi: [
-        `Cung Mệnh tại ${menh.branchVi} có ${menhInfo.starPhraseVi}, đạt ${menhScore.score}/100 (${menhScore.tierVi}). Bên ngoài bộc lộ nét ${menhInfo.isBright ? menhInfo.profile.outerBright : menhInfo.profile.outerDim}; bên trong mang tâm thế ${menhInfo.profile.innerWorld}.`,
-        `Trục Mệnh – Thiên Di (${thienDi.branchVi}): ra ngoài ${getPalaceMajorProfile(thienDi).isBright ? 'dễ tạo thiện cảm, gặp quý nhân khi đổi môi trường' : 'cần chuẩn bị kỹ và giữ phong thái điềm đạm'}.${menhScore.catStars.length > 0 ? ` Cát tinh ${menhScore.catStars.slice(0, 4).join(', ')} tại Mệnh giúp gỡ rối lúc khó.` : ''}`,
-        `Cung Thân tại ${than.palaceName} (${than.branchVi}) định hình hậu vận sau tuổi 30; càng sớm xây nền ở mảng ${than.palaceName.toLowerCase()} thì trung – hậu vận càng vững.`,
+        `Mệnh tại ${menh.branchVi} (${menhInfo.starPhraseVi}, ${menhScore.score}/100 — ${menhScore.tierVi}): bên ngoài ${menhInfo.isBright ? menhInfo.profile.outerBright : menhInfo.profile.outerDim}; bên trong ${menhInfo.profile.innerWorld}. ${
+          isPhiTinh
+            ? `${describeLaiNhanCungVi(multiSihua)} ${describePhiTinhPalaceCausality(multiSihua, menh)}`
+            : describeCrossPalaceCausality(sheet, scoreByBranch, menh)
+        }`,
+        `Cung Thân cư ${than.palaceName} (${than.branchVi}, ${thanInfo.starPhraseVi}) quy tụ trọng tâm nửa đời sau về ${formatPalaceLabelVi(than.palaceName)}.${migrationClause} ${menhTimingVi}`,
+        `Khung đối chiếu thực tế (${careerLens.labelVi}): lá số phản ánh khuynh hướng cấu trúc và nhịp thời vận — ngay cả hai người sinh đôi cùng giờ vẫn rẽ hướng khác nhau tùy gia cảnh, lựa chọn nghề nghiệp và quyết định cá nhân.`,
       ],
       highlightsVi: [
         `Bản mệnh: ${sheet.banMenhNapAmVi} · ${sheet.cucNameVi}`,
         `Hậu vận: Thân cư ${than.palaceName} (${than.branchVi})`,
-        `Mệnh: ${menhScore.score}/100 (${menhScore.tierVi})`,
+        isPhiTinh ? `Lai Nhân: ${multiSihua.laiNhanCung.primaryPalaceName}` : `Mệnh: ${menhScore.score}/100 (${menhScore.tierVi})`,
       ],
       doListVi: [
-        `Phát huy sở trường: ${menhInfo.profile.archetypeShort}.`,
-        `Xây nền trung hạn theo cung Thân (${than.palaceName}) cho giai đoạn sau tuổi 30.`,
+        `Neo ưu tiên theo ${formatPalaceLabelVi(than.palaceName)} (trục Thân cư ${than.palaceName}) và bối cảnh ${careerLens.labelVi}.`,
+        isPhiTinh
+          ? `Theo dõi trục Thể – Dụng từ Lai Nhân Cung (${multiSihua.laiNhanCung.primaryPalaceName}) khi chọn bước đi lớn.`
+          : `Mượn lực từ tam hợp sáng nhất quanh Mệnh (${menhScore.catStars[0] ?? than.palaceName}) thay vì đi đơn độc.`,
       ],
       dontListVi: [
         menhScore.satStars.length > 0
-          ? `Tránh quyết định nóng vội dưới áp lực từ ${menhScore.satStars.slice(0, 2).join(', ')}.`
-          : 'Không dàn trải sức lực vào quá nhiều mục tiêu ngắn hạn cùng lúc.',
-        'Tránh so sánh nhịp tiến với người khác, nhất là khi Mệnh/Thân gặp Tuần hoặc Triệt.',
+          ? `Tránh phản ứng bốc đồng dưới sức ép từ ${menhScore.satStars.slice(0, 2).join(', ')}.`
+          : 'Không ôm nhiều hướng phân tán cùng lúc làm mỏng nội lực.',
+        'Không xem lá số như định mệnh cứng nhắc mà bỏ qua rèn luyện và gia cảnh thực tế.',
       ],
     },
     layer2Evidence: {
@@ -849,8 +1240,8 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         fallbackAxioms: [
           {
             kind: 'classical_axiom',
-            sourceVi: 'Tử Vi Đẩu Số Toàn Thư · Luận Mệnh Thân',
-            quoteVi: 'Xem Mệnh phải hợp xem Cục, Thân và Tam Phương Tứ Chính; Mệnh vững thì chịu được sóng gió, Phúc dày thì gặp hung hóa cát.',
+            sourceVi: `${sourcePrefix} · Luận Mệnh Thân`,
+            quoteVi: 'Xem Mệnh phải hợp xem Cục, Thân và Tam Phương Tứ Chính; Mệnh vững chịu được sóng gió, Phúc dày gặp hung hóa cát.',
           },
         ],
       }),
@@ -858,12 +1249,21 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
   };
 
   // Chapter 2: Công Danh & Sự Nghiệp
-  const careerModeText =
-    quanInfo.profile.careerMode === 'QUAN_LY'
-      ? 'Lộ trình thuận nhất là đi từ chuyên môn vững rồi vươn lên vị trí quản lý, điều phối dự án hoặc dẫn dắt đội nhóm.'
-      : quanInfo.profile.careerMode === 'TU_CHU'
-        ? 'Bạn có tố chất tự chủ cao: sau khi đủ kinh nghiệm thực chiến (thường từ 27–32 tuổi trở lên) hoàn toàn có thể tự điều hành mảng riêng hoặc khởi nghiệp có kiểm soát.'
-        : 'Thế mạnh lớn nhất nằm ở chiều sâu chuyên môn, tư vấn, nghiên cứu hoặc nghề dùng trí tuệ sắc bén — càng chuyên sâu càng có giá và ít bị thay thế.';
+  const roleFitByAge =
+    nominalAge > 55
+      ? `Ở tuổi ${nominalAge}, vai trò hiệu quả nhất trong mảng ${careerLens.labelVi} là cố vấn, kiểm soát chất lượng, dẫn dắt lớp kế cận hoặc quản trị đối tác thay vì dồn sức vào việc sự vụ.`
+      : nominalAge < 27
+        ? `Ở tuổi ${nominalAge}, nên tập trung sâu vào vị trí ${careerLens.roleByMode[quanInfo.profile.careerMode]} để tích lũy thực chiến trước khi nhận vai trò tự chủ hoàn toàn.`
+        : `Trong bối cảnh ${careerLens.labelVi}, vị thế phù hợp nhất là ${careerLens.roleByMode[quanInfo.profile.careerMode]}.`;
+
+  const quanTimingVi = describeTimingAnchor({
+    palaceScore: quanScore,
+    activeDh,
+    nominalAge,
+    targetYear,
+    cucNumber: sheet.cucNumber,
+    multiSihua,
+  });
 
   const ch2: ExpertChapter = {
     id: 'su-nghiep',
@@ -873,35 +1273,47 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     hanSeal: '官',
     palacesLabelVi: `Quan Lộc (${quan.branchVi}) · Mệnh (${menh.branchVi}) · Thiên Di (${thienDi.branchVi})`,
     layer1Practical: {
-      bottomLineVi: `Cung Quan Lộc đạt ${quanScore.score}/100 (${quanScore.tierVi}). ${careerModeText}`,
+      bottomLineVi: `Quan Lộc đạt ${quanScore.score}/100 (${quanScore.tierVi}). ${roleFitByAge}`,
       paragraphsVi: [
-        `Quan Lộc tại ${quan.branchVi} có ${quanInfo.starPhraseVi}, hợp nhóm nghề: ${quanInfo.profile.careerFit}. ${quan.tuanTrung || quan.trietLo ? 'Có Tuần/Triệt nên giai đoạn đầu dễ thử vài môi trường trước khi ổn định bền.' : 'Đường nghề khá rõ, bám trục chuyên môn chính sẽ tăng vị thế đều.'}`,
-        `Chiếu Mệnh (${menh.branchVi}) và Tài Bạch (${tai.branchVi}): ${quanScore.catStars.length > 0 ? `được trợ lực từ ${quanScore.catStars.slice(0, 3).join(', ')}, dễ có người nâng đỡ khi chứng minh thực lực` : 'đi lên bằng năng lực thực chất và kết quả cụ thể'}.${quanScore.satStars.length > 0 ? ` Lưu ý ${quanScore.satStars.slice(0, 3).join(', ')} dễ gây áp lực cạnh tranh hoặc giấy tờ.` : ''}`,
-        bestDh
-          ? `Đại vận sáng lực nhất để bứt tốc rơi vào ${bestDh.startAge}–${bestDh.endAge} tuổi (${bestDh.startYear}–${bestDh.endYear}, cung ${bestDh.palaceName}, ${bestDh.score}/100). Ở tuổi ${nominalAge}, ưu tiên tích lũy năng lực lõi đón vận.`
-          : `Ở tuổi ${nominalAge}, nên tích lũy năng lực lõi thay vì nhảy việc theo cảm xúc.`,
+        `Quan Lộc tại ${quan.branchVi} (${quanInfo.starPhraseVi}) hợp nhóm việc: ${quanInfo.profile.careerFit}.${quan.tuanTrung || quan.trietLo ? ' Do có Tuần/Triệt, chặng đầu thường đổi môi trường vài lần trước khi định hình vị thế chắc.' : ''} ${
+          isPhiTinh
+            ? describePhiTinhPalaceCausality(multiSihua, quan)
+            : describeCrossPalaceCausality(sheet, scoreByBranch, quan)
+        }`,
+        `Gắn vào thực tế ngành ${careerLens.labelVi}, lợi thế của lá số là ${
+          quanInfo.profile.careerMode === 'QUAN_LY'
+            ? 'khả năng điều phối con người và giữ chuẩn hệ thống'
+            : quanInfo.profile.careerMode === 'TU_CHU'
+              ? 'tính tự chủ, quyết đoán khi trực tiếp chịu trách nhiệm đầu ra'
+              : 'chiều sâu chuyên môn và tư duy giải bài toán khó'
+        }. Nguyên tắc giữ uy tín dài hạn: ${careerLens.guardrailVi}.`,
+        `${quanTimingVi}${
+          bestDh ? ` Nhìn xa hơn, đại hạn sáng lực nhất để mở rộng quy mô rơi vào ${bestDh.startAge}–${bestDh.endAge} tuổi (${bestDh.startYear}–${bestDh.endYear}, cung ${bestDh.palaceName}, ${bestDh.score}/100).` : ''
+        }`,
       ],
       highlightsVi: [
-        `Ngành hợp: ${quanInfo.profile.careerFit}`,
-        `Mô hình: ${quanInfo.profile.careerMode === 'QUAN_LY' ? 'Quản lý / Điều phối' : quanInfo.profile.careerMode === 'TU_CHU' ? 'Thực chiến / Tự chủ' : 'Chuyên gia / Chuyên môn sâu'}`,
+        `Lĩnh vực: ${careerLens.labelVi} · ${quanInfo.profile.careerMode === 'QUAN_LY' ? 'Quản lý / Điều phối' : quanInfo.profile.careerMode === 'TU_CHU' ? 'Thực chiến / Tự chủ' : 'Chuyên gia lõi'}`,
         `Quan Lộc: ${quanScore.score}/100 (${quanScore.tierVi})`,
+        `Nhịp ${targetYear}: ${describeAnnualShiftPlain(quanScore, targetYear)}`,
       ],
       doListVi: [
-        'Chọn 1 mũi nhọn chuyên môn xây uy tín liên tục 2–3 năm.',
-        'Ghi rõ quy trình, KPI và cam kết bằng văn bản.',
+        nominalAge > 55
+          ? `Ưu tiên vai trò cố vấn, kiểm soát chất lượng và chuyển giao kinh nghiệm trong mảng ${careerLens.labelVi}.`
+          : `Chọn vai trò sát nhất với ${careerLens.roleByMode[quanInfo.profile.careerMode]}.`,
+        'Chuẩn hóa đầu việc, chỉ số đo lường và thỏa thuận quyền lợi bằng văn bản.',
       ],
       dontListVi: [
-        'Không nhảy việc bốc đồng khi chưa có phương án dự phòng.',
+        `Trong ${careerLens.labelVi}: ${careerLens.guardrailVi}.`,
         quanScore.satStars.length > 0
-          ? 'Tránh tranh cãi gay gắt nơi công sở hay phe phái nội bộ.'
-          : 'Không dàn trải dự án phụ làm loãng mục tiêu chính.',
+          ? `Không quyết định chuyển chỗ vội khi bị ${quanScore.satStars.slice(0, 2).join(', ')} tạo áp lực ngắn hạn.`
+          : 'Không phân tán sức vào các dự án phụ chưa chứng minh đầu ra.',
       ],
     },
     layer2Evidence: {
       focusPalaces: [
         buildFocusPalaceProof(quan, 'Chủ quản Công Danh'),
         buildFocusPalaceProof(menh, 'Tam hợp Mệnh'),
-        buildFocusPalaceProof(thienDi, 'Xung chiếu / Môi trường ngoài'),
+        buildFocusPalaceProof(tai, 'Tam hợp Tài Bạch'),
       ],
       matchedPatterns: patternSummaryFor(['Quan Lộc', 'Mệnh']),
       classicalCitations: collectClassicalCitations({
@@ -914,8 +1326,8 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         fallbackAxioms: [
           {
             kind: 'classical_axiom',
-            sourceVi: 'Tử Vi Đẩu Số Toàn Thư · Luận Cung Quan Lộc',
-            quoteVi: `Cung Quan Lộc (${quan.branchVi}) chủ về hướng nghề và phương thức lập công danh; hợp xem cùng Mệnh và Tài Bạch (Tam Hợp Mệnh–Tài–Quan).`,
+            sourceVi: `${sourcePrefix} · Luận Cung Quan Lộc`,
+            quoteVi: `Cung Quan Lộc (${quan.branchVi}) chủ phương thức lập công danh; hợp xét cùng Mệnh, Tài Bạch và đối cung Phu Thê.`,
           },
         ],
       }),
@@ -923,6 +1335,15 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
   };
 
   // Chapter 3: Tài Lộc & Điền Sản
+  const taiTimingVi = describeTimingAnchor({
+    palaceScore: taiScore,
+    activeDh,
+    nominalAge,
+    targetYear,
+    cucNumber: sheet.cucNumber,
+    multiSihua,
+  });
+
   const ch3: ExpertChapter = {
     id: 'tai-san',
     number: 3,
@@ -931,24 +1352,40 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     hanSeal: '財',
     palacesLabelVi: `Tài Bạch (${tai.branchVi}) · Điền Trạch (${dien.branchVi}) · Phúc Đức (${phuc.branchVi})`,
     layer1Practical: {
-      bottomLineVi: `Tài Bạch đạt ${taiScore.score}/100 (${taiScore.tierVi}) và Điền Trạch đạt ${dienScore.score}/100 (${dienScore.tierVi}) — chiến lược sống còn là ${taiScore.score >= 70 ? 'nhân rộng nguồn thu chính đi kèm tích sản dài hạn' : 'bịt lỗ hổng chi tiêu và giữ kỷ luật phòng thủ vốn'}.`,
+      bottomLineVi: `Tài Bạch đạt ${taiScore.score}/100 (${taiScore.tierVi}) và Điền Trạch đạt ${dienScore.score}/100 (${dienScore.tierVi}) — ưu tiên ${taiScore.score >= 70 ? 'nhân nguồn thu chính và khóa lợi nhuận sang tài sản cố định' : 'bịt điểm rò rỉ chi tiêu và giữ biên an toàn vốn'}.`,
       paragraphsVi: [
-        `Tài Bạch tại ${tai.branchVi} có ${taiInfo.starPhraseVi}; thói quen tài chính là ${taiInfo.profile.moneyHabit}. ${taiScore.catStars.length > 0 ? `${taiScore.catStars.slice(0, 3).join(', ')} giúp nguồn thu chính và uy tín cá nhân ổn định.` : 'Tiền bạc tỷ lệ thuận với tay nghề và kỷ luật tích lũy.'}`,
-        `Điền Trạch tại ${dien.branchVi} có ${dienInfo.starPhraseVi} (${dienScore.score}/100). ${dien.tuanTrung || dien.trietLo ? 'Gặp Tuần/Triệt nên nhà cửa thường ổn định ở giai đoạn sau hoặc qua một lần đổi chỗ.' : dienScore.score >= 70 ? 'Nền Điền Trạch sáng, có duyên tích lũy nhà đất về trung vận.' : 'Mua bán bất động sản cần kiểm tra pháp lý kỹ, tránh mua vội theo sóng.'}`,
-        `Cảnh báo giữ lộc: ${taiScore.satStars.length > 0 ? `${taiScore.satStars.slice(0, 3).join(', ')} báo nguy cơ hao tài do chi đột xuất hoặc đầu tư thiếu biên an toàn` : 'tránh đòn bẩy vay nợ cao hay hùn hạp mập mờ'}. Chuyển đều 30% khoản dư sang tài sản an toàn giúp giữ lộc bền.`,
+        `Tài Bạch tại ${tai.branchVi} (${taiInfo.starPhraseVi}): ${taiInfo.profile.moneyHabit}. ${
+          isPhiTinh
+            ? describePhiTinhPalaceCausality(multiSihua, tai)
+            : describeCrossPalaceCausality(sheet, scoreByBranch, tai)
+        }`,
+        `Kho tích sản Điền Trạch tại ${dien.branchVi} (${dienInfo.starPhraseVi}, ${dienScore.score}/100): ${
+          dien.tuanTrung || dien.trietLo
+            ? 'do có Tuần/Triệt, nhà đất thường an cư vững hơn sau một lần chuyển đổi hoặc từ trung vận.'
+            : dienScore.score >= 70
+              ? 'nền Điền Trạch sáng, thuận chuyển hóa dòng tiền nghề sang tài sản hữu hình.'
+              : 'giao dịch bất động sản cần soát kỹ pháp lý và dòng tiền trả góp.'
+        } Ở góc độ ${careerLens.labelVi}: ${careerLens.cashflowNoteVi}.`,
+        `${taiTimingVi} ${
+          taiDrainStars.length > 0
+            ? `Cảnh báo trực tiếp từ ${taiDrainStars.join(', ')}: dễ phát sinh khoản chi ngoài dự tính hoặc hụt vốn khi cả nể, nên tự động trích 25–30% tiền dư sang kênh an toàn.`
+            : 'Giữ kỷ luật trích quỹ dự phòng 6 tháng chi tiêu và không dùng đòn bẩy quá 35% thu nhập.'
+        }`,
       ],
       highlightsVi: [
-        `Tài Bạch: ${taiScore.score}/100 (${taiScore.tierVi}) · ${taiInfo.starPhraseVi}`,
-        `Điền Trạch: ${dienScore.score}/100 (${dienScore.tierVi}) · ${dienInfo.starPhraseVi}`,
-        'Nguyên tắc: tách quỹ dự phòng 6 tháng & không vay đầu cơ',
+        `Tài Bạch: ${taiScore.score}/100 · ${describeAnnualShiftPlain(taiScore, targetYear)}`,
+        `Điền Trạch: ${dienScore.score}/100 (${dienScore.tierVi})`,
+        `Cấu trúc tiền: ${careerLens.labelVi}`,
       ],
       doListVi: [
-        'Trích tự động 20–30% thu nhập vào kênh tích sản an toàn.',
-        'Kiểm tra sổ đỏ, quy hoạch và tỷ lệ trả góp (< 35% thu nhập) trước khi mua nhà.',
+        `Áp dụng kỷ luật dòng tiền của ${careerLens.labelVi}: tách quỹ vận hành và tài sản tích lũy.`,
+        'Kiểm tra kỹ sổ đỏ, quy hoạch và giữ tỷ lệ nợ trả góp dưới 35% thu nhập ròng.',
       ],
       dontListVi: [
-        'Không vay hộ, bảo lãnh hay hùn hạp thiếu hợp đồng rõ ràng.',
-        'Không vào kênh hứa lãi bất thường hay lướt sóng bằng tiền vay.',
+        taiDrainStars.length > 0
+          ? `Tránh đầu cơ ngắn hạn hoặc cho vay lớn khi Tài Bạch vướng ${taiDrainStars.join(', ')}.`
+          : 'Không đứng tên vay hộ, bảo lãnh hay hùn vốn thiếu hợp đồng.',
+        'Không dồn toàn bộ thanh khoản vào một tài sản khó thoát vốn.',
       ],
     },
     layer2Evidence: {
@@ -968,8 +1405,8 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         fallbackAxioms: [
           {
             kind: 'classical_axiom',
-            sourceVi: 'Tử Vi Đẩu Số Toàn Thư · Luận Tài Bạch & Điền Trạch',
-            quoteVi: 'Tài Bạch là dòng chảy tiền vào ra, Điền Trạch là kho chứa giữ của; xem giàu bền phải xem cả hai cung cùng cung Phúc Đức.',
+            sourceVi: `${sourcePrefix} · Luận Tài Bạch & Điền Trạch`,
+            quoteVi: 'Tài Bạch là dòng tiền lưu thông, Điền Trạch là kho tích giữ; xem giàu bền phải xét cả hai cung cùng Phúc Đức.',
           },
         ],
       }),
@@ -988,6 +1425,14 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     .filter((s) => s.name === 'Kình Dương' || s.name === 'Đà La' || s.name === 'Hỏa Tinh' || s.name === 'Linh Tinh' || s.name === 'Địa Không' || s.name === 'Địa Kiếp')
     .map((s) => s.name);
   const uniqueAdjSat = Array.from(new Set(adjSat));
+  const phuTheTimingVi = describeTimingAnchor({
+    palaceScore: phuTheScore,
+    activeDh,
+    nominalAge,
+    targetYear,
+    cucNumber: sheet.cucNumber,
+    multiSihua,
+  });
 
   const ch4: ExpertChapter = {
     id: 'tinh-duyen',
@@ -997,40 +1442,46 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     hanSeal: '夫',
     palacesLabelVi: `Phu Thê (${phuThe.branchVi}) · Tử Tức (${tuTuc.branchVi}) · Quan Lộc (${quan.branchVi})`,
     layer1Practical: {
-      bottomLineVi: `Cung Phu Thê đạt ${phuTheScore.score}/100 (${phuTheScore.tierVi}). ${
-        hasLateMarriageSignal
-          ? 'Lá số hợp kết hôn khi đã đủ chín chắn (thường từ khoảng 26–30 tuổi trở đi); cưới sớm dễ va chạm vì còn ham tự do hoặc chưa ổn định nền tảng.'
-          : 'Nền tảng tình duyên tương đối sáng và hài hòa, thuận lợi xây dựng tổ ấm bền vững khi hai bên chia sẻ thẳng thắn.'
+      bottomLineVi: `Phu Thê đạt ${phuTheScore.score}/100 (${phuTheScore.tierVi}). ${
+        nominalAge > 32
+          ? hasLateMarriageSignal
+            ? 'Ở độ tuổi trưởng thành, giữ hòa khí hôn nhân nằm ở sự tôn trọng khoảng riêng tư và chủ động đối thoại để hóa giải xung khắc tự nhiên.'
+            : 'Nền tảng tình cảm tương đối ổn, càng chia sẻ minh bạch việc gia đình càng gắn bó bền lâu.'
+          : hasLateMarriageSignal
+            ? 'Duyên hợp kết hôn khi đã đủ chín chắn (thường từ 26–30 tuổi trở lên) để tránh va chạm do cái tôi trẻ.'
+            : 'Nền tảng tình duyên hài hòa, thuận xây tổ ấm khi hai bên thống nhất sớm về tài chính và lối sống.'
       }`,
       paragraphsVi: [
-        `Phu Thê tại ${phuThe.branchVi} có ${phuTheInfo.starPhraseVi}, mô tả mẫu bạn đời ${phuTheInfo.profile.loveStyle}.${
-          phuTheScore.catStars.length > 0
-            ? ` Cát tinh ${phuTheScore.catStars.slice(0, 4).join(', ')} giúp duyên lành và nâng đỡ nhau lúc khó.`
-            : ''
+        `Phu Thê tại ${phuThe.branchVi} (${phuTheInfo.starPhraseVi}): ${phuTheInfo.profile.loveStyle}. ${
+          isPhiTinh
+            ? describePhiTinhPalaceCausality(multiSihua, phuThe)
+            : describeCrossPalaceCausality(sheet, scoreByBranch, phuThe)
         }`,
         `${
           phuThe.trietLo || phuThe.tuanTrung
-            ? `Phu Thê gặp ${[phuThe.tuanTrung ? 'Tuần' : '', phuThe.trietLo ? 'Triệt' : ''].filter(Boolean).join('/')}: duyên đến chậm một nhịp, qua thử thách hiểu nhau rồi mới bền.`
-            : 'Phu Thê không bị Tuần/Triệt ngăn trở nên tiến trình tình cảm liền mạch.'
+            ? `Cung có ${[phuThe.tuanTrung ? 'Tuần' : '', phuThe.trietLo ? 'Triệt' : ''].filter(Boolean).join('/')} nên nhịp gắn bó thường chín chậm hoặc cần qua thử thách hiểu nhau.`
+            : 'Phu Thê không vướng Tuần/Triệt nên tiến trình tình cảm tương đối liền mạch.'
         }${
           uniqueAdjSat.length >= 2
-            ? ` Hai cung giáp (${adjLeft.branchVi}, ${adjRight.branchVi}) có ${uniqueAdjSat.slice(0, 3).join(', ')} kẹp lại, nhắc không cưới vội.`
+            ? ` Hai cung giáp (${adjLeft.branchVi}, ${adjRight.branchVi}) có ${uniqueAdjSat.slice(0, 3).join(', ')} kẹp hai bên, nhắc tránh mang áp lực công việc từ Quan Lộc về nhà.`
             : ''
-        }`,
-        `Tử Tức tại ${tuTuc.branchVi} có ${tuTucInfo.starPhraseVi}; con cái mang nét ${tuTucInfo.profile.archetypeShort}, hợp cách dạy đồng hành và khích lệ tự lập.`,
+        } ${phuTheTimingVi}`,
+        `Tử Tức tại ${tuTuc.branchVi} (${tuTucInfo.starPhraseVi}, đối cung Điền Trạch): con cái mang nét ${tuTucInfo.profile.archetypeShort}; hợp cách nuôi dạy đồng hành, lắng nghe và giữ bầu không khí gia đình ấm áp.`,
       ],
       highlightsVi: [
-        `Phu Thê (${phuThe.branchVi}): ${phuTheScore.score}/100 (${phuTheScore.tierVi})`,
-        `Hôn nhân: ${hasLateMarriageSignal ? 'Hợp kết hôn chín muồi (muộn sẽ bền hơn)' : 'Thuận theo độ ổn định sự nghiệp'}`,
+        `Phu Thê (${phuThe.branchVi}): ${phuTheScore.score}/100 · ${describeAnnualShiftPlain(phuTheScore, targetYear)}`,
+        `Nhịp gắn kết: ${hasLateMarriageSignal ? 'Hợp chín muồi & tôn trọng không gian riêng' : 'Hài hòa khi đồng thuận mục tiêu'}`,
         `Tử Tức (${tuTuc.branchVi}): ${tuTucInfo.starPhraseVi}`,
       ],
       doListVi: [
-        'Tìm hiểu cách ứng xử khi áp lực và thói quen tài chính trước khi cưới.',
-        'Duy trì đối thoại thẳng thắn và chia sẻ việc nhà đều đặn.',
+        'Thống nhất rõ cách chi tiêu, phân công việc nhà và thời gian cho gia đình.',
+        'Khuyến khích tính tự lập của con cái thay vì áp đặt kỳ vọng một chiều.',
       ],
       dontListVi: [
-        'Không kết hôn vội vì áp lực tuổi tác hay thúc giục bên ngoài.',
-        'Tránh im lặng kéo dài hay cái tôi cao làm rạn nứt tình cảm.',
+        nominalAge > 35
+          ? 'Không để áp lực công việc hoặc hiểu lầm nhỏ kéo dài thành khoảng lặng trong tổ ấm.'
+          : 'Không quyết định chuyện trăm năm trong lúc vội vã hay chịu thúc giục từ bên ngoài.',
+        'Tránh im lặng dồn nén hoặc lôi chuyện cũ ra phân bua khi đang căng thẳng công việc.',
       ],
     },
     layer2Evidence: {
@@ -1050,8 +1501,8 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         fallbackAxioms: [
           {
             kind: 'classical_axiom',
-            sourceVi: 'Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Cung Phu Thê & Tử Tức)',
-            quoteVi: 'Phu Thê gặp Tuần/Triệt hay Cô Quả nên kết hôn muộn để giảm xung khắc; xem duyên phải xét cả cung Quan Lộc xung chiếu và giáp cung.',
+            sourceVi: `${sourcePrefix} · Luận Cung Phu Thê & Tử Tức`,
+            quoteVi: 'Xem duyên phận phải hợp xét Phu Thê, Quan Lộc xung chiếu và giáp cung; Tuần/Triệt hay Cô Quả thường hợp kết hôn chín muồi.',
           },
         ],
       }),
@@ -1062,6 +1513,16 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
   const bazi = chart.bazi;
   const dungThanVi = bazi.phuUcDungThan.dungThanElementVi || 'hành cân bằng';
   const hyThanVi = bazi.phuUcDungThan.hyThanElementVi || dungThanVi;
+  const tatTimingVi = describeTimingAnchor({
+    palaceScore: tatScore,
+    activeDh,
+    nominalAge,
+    targetYear,
+    cucNumber: sheet.cucNumber,
+    multiSihua,
+  });
+  const lowHealthMonths = monthlyWave.filter((m) => m.tag === 'DAY_HAN').map((m) => `T${m.lunarMonth}`);
+
   const ch5: ExpertChapter = {
     id: 'suc-khoe',
     number: 5,
@@ -1070,24 +1531,34 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     hanSeal: '疾',
     palacesLabelVi: `Tật Ách (${tat.branchVi}) · Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElementVi})`,
     layer1Practical: {
-      bottomLineVi: `Cung Tật Ách đạt ${tatScore.score}/100 (${tatScore.tierVi}). Bộ phận cần ưu tiên chăm sóc nhất là ${tatInfo.profile.healthNote}; kết hợp Bát Tự Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElementVi}) cần bổ trợ hành ${dungThanVi}.`,
+      bottomLineVi: `Tật Ách đạt ${tatScore.score}/100 (${tatScore.tierVi}), lưu tâm nhất về ${tatInfo.profile.healthNote}. Kết hợp Bát Tự Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElementVi}) hợp bổ trợ hành ${dungThanVi}.`,
       paragraphsVi: [
-        `Tật Ách tại ${tat.branchVi} có ${tatInfo.starPhraseVi}, cơ địa nhạy cảm ở ${tatInfo.profile.healthNote}. ${tatScore.satStars.length > 0 ? `Có ${tatScore.satStars.slice(0, 3).join(', ')} nhắc không chủ quan khi mệt kéo dài hay mất ngủ.` : 'Ít sát tinh nặng nên thể chất khá ổn nếu sinh hoạt điều độ.'}`,
-        `Bát Tự Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElementVi}, ${bazi.strengthClass === 'THAN_VUONG' ? 'Thân Vượng — cần vận động giải tỏa đều' : bazi.strengthClass === 'THAN_NHUOC' ? 'Thân Nhược — cần dưỡng sức, tránh thức khuya' : 'Cân Bằng — giữ nhịp ăn ngủ đều'}). ${bazi.dieuHau.summaryVi}`,
-        'Ngủ trước 23h, khám định kỳ 6 tháng/lần và vận động nhẹ 30 phút/ngày giúp hóa giải phần lớn tín hiệu bất lợi ở Tật Ách.',
+        `Tật Ách tại ${tat.branchVi} (${tatInfo.starPhraseVi}): phương diện sức khỏe cần theo dõi là ${tatInfo.profile.healthNote}. ${
+          isPhiTinh
+            ? describePhiTinhPalaceCausality(multiSihua, tat)
+            : describeCrossPalaceCausality(sheet, scoreByBranch, tat)
+        }`,
+        `Đối chiếu Bát Tự: Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElementVi}, ${
+          bazi.strengthClass === 'THAN_VUONG'
+            ? 'Thân Vượng — cần vận động đều để xả nhiệt dư'
+            : bazi.strengthClass === 'THAN_NHUOC'
+              ? 'Thân Nhược — cần dưỡng sức và giữ giấc ngủ sâu'
+              : 'Cân Bằng — giữ nhịp ăn ngủ ổn định'
+        }). Dụng Thần hành ${dungThanVi} (Hỷ Thần ${hyThanVi}) khuyên ${describeDungThanHealthPlain(dungThanVi)}.`,
+        `${tatTimingVi} Trong năm ${targetYear}, nên giảm thức đêm và kiểm tra sức khỏe chủ động vào các tháng đáy nhịp (${lowHealthMonths.join(', ')} ÂL).`,
       ],
       highlightsVi: [
-        `Tạng phủ cần giữ: ${tatInfo.profile.healthNote}`,
-        `Nhật Chủ: ${bazi.dayMasterStemVi} (${bazi.dayMasterElementVi}) · Dụng Thần: ${dungThanVi}`,
-        `Hỷ Thần bổ trợ: ${hyThanVi}`,
+        `Tạng phủ lưu tâm: ${tatInfo.profile.healthNote}`,
+        `Dụng Thần: ${dungThanVi} · Hỷ Thần: ${hyThanVi}`,
+        `Nhịp ${targetYear}: ${describeAnnualShiftPlain(tatScore, targetYear)}`,
       ],
       doListVi: [
-        'Khám định kỳ hằng năm, chú ý nhóm cơ quan ứng cung Tật Ách.',
-        'Ngủ đúng giờ, uống đủ nước và vận động nhẹ giải tỏa căng thẳng.',
+        `Duy trì thói quen ${describeDungThanHealthPlain(dungThanVi)}.`,
+        `Khám tổng quát 6 tháng/lần, đặc biệt trước các tháng đáy nhịp (${lowHealthMonths.join(', ')} ÂL).`,
       ],
       dontListVi: [
-        'Không thức khuya triền miên hay lạm dụng caffeine ép cơ thể.',
-        'Không tự ý dùng thuốc hay bỏ qua triệu chứng kéo dài (hỏi bác sĩ).',
+        'Không thức khuya kéo dài hay dùng caffeine nén mệt.',
+        'Không tự ý dùng thuốc hoặc bỏ qua triệu chứng lặp lại (luôn tham vấn bác sĩ).',
       ],
     },
     layer2Evidence: {
@@ -1107,7 +1578,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
           {
             kind: 'classical_axiom',
             sourceVi: 'Cùng Thông Bảo Giám · Nguyên tắc Điều Hầu Bát Tự',
-            quoteVi: bazi.dieuHau.summaryVi || `Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElementVi}) lấy ${dungThanVi} làm Dụng Thần để điều hòa hàn – nhiệt, táo – thấp.`,
+            quoteVi: bazi.dieuHau.summaryVi || `Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElementVi}) lấy ${dungThanVi} làm Dụng Thần điều hòa khí hậu.`,
           },
         ],
       }),
@@ -1129,6 +1600,21 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
 
   const peakMonths = monthlyWave.filter((m) => m.tag === 'DINH_LOC').map((m) => `T${m.lunarMonth}`);
   const troughMonths = monthlyWave.filter((m) => m.tag === 'DAY_HAN').map((m) => `T${m.lunarMonth}`);
+  const lnPalace = sheet.luuNien ? sheet.palaces[sheet.luuNien.luuNienPalaceBranch]! : menh;
+  const lnScore = scoreByBranch.get(lnPalace.branchIndex)!;
+  const lnAnnScore = lnScore.annualScore ?? lnScore.score;
+  const lnShift = lnScore.annualDelta ?? 0;
+  const lnShiftLabel =
+    lnShift >= 2
+      ? `+${lnShift} điểm lên ${lnAnnScore}/100`
+      : lnShift <= -2
+        ? `${lnShift} điểm còn ${lnAnnScore}/100`
+        : `ổn định ở ${lnAnnScore}/100`;
+  const lnLoc = sheet.luuNien?.luuNienSihua.find((s) => s.transform === 'Hóa Lộc');
+  const lnKy = sheet.luuNien?.luuNienSihua.find((s) => s.transform === 'Hóa Kỵ');
+  const dhLoc = multiSihua.daiHanSihua?.transforms.find((s) => s.transform === 'Hóa Lộc');
+  const dhKy = multiSihua.daiHanSihua?.transforms.find((s) => s.transform === 'Hóa Kỵ');
+  const activeDhPalace = activeDh ? sheet.palaces[activeDh.branchIndex]! : null;
 
   const ch6: ExpertChapter = {
     id: 'van-han',
@@ -1140,22 +1626,40 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     layer1Practical: {
       bottomLineVi: `${activeDaiHanSummaryVi}${nextDh ? ` Đại hạn kế tiếp (${nextDh.startAge}–${nextDh.endAge} tuổi, cung ${nextDh.palaceName}) là "${nextDh.verdictVi.toLowerCase()}" (${nextDh.score}/100).` : ''}`,
       paragraphsVi: [
-        `Đại Hạn (10 năm) định xu thế mùa, Lưu Niên định nhịp từng năm.${activeDh ? ` Tuổi âm ${nominalAge} đang ở đại hạn ${activeDh.startAge}–${activeDh.endAge} tuổi (${activeDh.startYear}–${activeDh.endYear}), cung ${activeDh.palaceName} (${activeDh.branchVi}): ${activeDh.summaryVi}` : ''}`,
+        activeDh && activeDhPalace
+          ? `Tuổi âm ${nominalAge} thuộc Đại Hạn ${activeDh.startAge}–${activeDh.endAge} tuổi (${activeDh.startYear}–${activeDh.endYear}) tại ${activeDh.palaceName} (${activeDh.branchVi}): ${activeDh.summaryVi} ${
+              isPhiTinh
+                ? `${describePhiTinhPalaceCausality(multiSihua, activeDhPalace)} `
+                : `${describeCrossPalaceCausality(sheet, scoreByBranch, activeDhPalace)} `
+            }${dhLoc ? `Đại Hạn Hóa Lộc (${dhLoc.starName}) mở cửa tại ${dhLoc.palaceName}` : ''}${dhKy ? `${dhLoc ? ', còn ' : ''}Đại Hạn Hóa Kỵ (${dhKy.starName}) đòi hỏi siết kỷ luật tại ${dhKy.palaceName}` : ''}.`
+          : `Đại Hạn định nhịp 10 năm, Lưu Niên định điểm rơi từng năm. ${
+              nominalAge > 70
+                ? `Ở tuổi âm ${nominalAge} (hậu vận), mọi quyết định ưu tiên sự an yên và dưỡng sinh hơn mở rộng rủi ro.`
+                : `Ở tuổi âm ${nominalAge} (đồng hạn dưới ${sheet.cucNumber} tuổi), trọng tâm là chăm sóc sức khỏe và nền tảng giáo dục.`
+            }`,
         `${bestDh ? `Đại hạn sáng lực nổi bật rơi vào ${bestDh.startAge}–${bestDh.endAge} tuổi (${bestDh.startYear}–${bestDh.endYear}), cung ${bestDh.palaceName} (${bestDh.score}/100).` : ''}${nextDh ? `${bestDh ? ' ' : ''}Chuẩn bị bước sang đại hạn ${nextDh.startAge}–${nextDh.endAge} tuổi (${nextDh.startYear}–${nextDh.endYear}) cung ${nextDh.palaceName}, nên rèn chuyên môn và nền tài chính trước 2–3 năm.` : ''}`,
-        `Năm ${targetYear} (${sheet.luuNien?.yearCanChiVi ?? targetYear}): tháng sáng nên chốt việc là ${peakMonths.join(', ')}; tháng cần giữ nhịp thận trọng là ${troughMonths.join(', ')}.`,
+        `Năm ${targetYear} (${sheet.luuNien?.yearCanChiVi ?? targetYear}) Lưu Niên nhập ${lnPalace.palaceName} (${lnShiftLabel})${
+          lnLoc ? `, Lưu Hóa Lộc ở ${lnLoc.palaceName}` : ''
+        }${lnKy ? `, Lưu Hóa Kỵ đặt cảnh giác ở ${lnKy.palaceName}` : ''}. Tháng sáng nên chốt việc là ${peakMonths.join(', ')}; tháng cần giữ nhịp thủ là ${troughMonths.join(', ')}.${
+          isPhiTinh
+            ? ` ${describePhiTinhLuuNguyetTriggers(multiSihua, [menh.branchIndex, tai.branchIndex, quan.branchIndex, ...(activeDh ? [activeDh.branchIndex] : [])], targetYear)}`
+            : ''
+        }`,
       ],
       highlightsVi: [
-        activeDh ? `Đại hạn hiện tại: ${activeDh.startAge}–${activeDh.endAge}t · Cung ${activeDh.palaceName} (${activeDh.score}/100)` : `Độ tuổi xem hạn: ${nominalAge} tuổi âm`,
-        `Tháng Đỉnh Lộc ${targetYear}: ${peakMonths.join(', ')} ÂL`,
+        activeDh ? `Đại hạn: ${activeDh.startAge}–${activeDh.endAge}t · ${activeDh.palaceName} (${activeDh.score}/100)` : `Tuổi xem hạn: ${nominalAge} tuổi âm`,
+        `Tháng sáng ${targetYear}: ${peakMonths.join(', ')} ÂL`,
         `Tháng cần thủ ${targetYear}: ${troughMonths.join(', ')} ÂL`,
       ],
       doListVi: [
-        `Đẩy mạnh việc trọng yếu vào các tháng sáng (${peakMonths.join(', ')} ÂL).`,
-        'Lập kế hoạch 3–5 năm theo nhịp Đại Hạn thay vì chạy theo biến động ngắn.',
+        `Tập trung ký kết, ra mắt hoặc đàm phán vào tháng sáng (${peakMonths.join(', ')} ÂL)${lnLoc ? ` gắn với cung ${lnLoc.palaceName}` : ''}.`,
+        activeDh && activeDh.tone === 'THU_THACH'
+          ? 'Ưu tiên củng cố chuyên môn, thu gọn nợ và chuẩn bị nội lực cho đại hạn kế.'
+          : 'Lập lộ trình 3–5 năm bám sát trục Đại Hạn thay vì chạy theo tin ngắn hạn.',
       ],
       dontListVi: [
-        `Tránh quyết định tài chính lớn bốc đồng vào tháng đáy hạn (${troughMonths.join(', ')} ÂL).`,
-        'Không thụ động theo vận — vận khó là lúc xây nội lực đón vận tốt.',
+        `Tránh xuống tiền lớn hay tranh chấp vào tháng đáy hạn (${troughMonths.join(', ')} ÂL)${lnKy ? ` hoặc ở mảng ${formatPalaceLabelVi(lnKy.palaceName)}` : ''}.`,
+        'Không buông lỏng kỷ luật khi đang ở vận thuận vì sai sót chủ quan thường tích tụ từ đỉnh vận.',
       ],
     },
     layer2Evidence: {
@@ -1170,8 +1674,8 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
           : [
               {
                 kind: 'classical_axiom',
-                sourceVi: 'Tử Vi Đẩu Số Toàn Thư · Luận Đại Hạn & Lưu Niên',
-                quoteVi: 'Đại Hạn chủ 10 năm hưng suy, Lưu Niên chủ 1 năm ứng sự; vận thuận gặp năm cát thì thành công nhanh, vận khó gặp năm hung thì lấy thủ làm thắng.',
+                sourceVi: `${sourcePrefix} · Luận Đại Hạn & Lưu Niên`,
+                quoteVi: 'Đại Hạn chủ 10 năm hưng suy, Lưu Niên chủ 1 năm ứng sự; vận thuận gặp năm cát tiến bước, vận khó gặp năm hung lấy thủ làm thắng.',
               },
             ],
     },
