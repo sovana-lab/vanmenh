@@ -182,4 +182,110 @@ describe('Deterministic Expert Q&A Engine & POST /api/expert/ask', () => {
       }
     }
   });
+
+  it('synthesizes Bắc Phái Phi Tinh Lộc–Kỵ, Lai Nhân Cung & Lưu Nguyệt triggers and adapts Q&A to careerCategory', async () => {
+    const [bpCareerRes, bpMoneyRes, bpYearRes, techCareerRes] = await Promise.all([
+      expertAskRoute.fetch(
+        makeAskReq({
+          birthInput: {
+            ...USER_BIRTH_INPUT,
+            year: 2004,
+            month: 10,
+            day: 7,
+            hour: 20,
+            minute: 40,
+            gender: 'female',
+            birthLocation: 'Huế',
+            currentLocation: 'Huế',
+            activeSilo: 'bac-phai-phi-tinh',
+            careerCategory: 'law_governance',
+          },
+          topicId: 'cong-danh',
+          questionText: 'Theo Bắc Phái Phi Tinh, sự nghiệp và lưu nguyệt năm 2026 thế nào?',
+        }),
+      ),
+      expertAskRoute.fetch(
+        makeAskReq({
+          birthInput: {
+            ...USER_BIRTH_INPUT,
+            year: 2004,
+            month: 10,
+            day: 7,
+            hour: 20,
+            minute: 40,
+            gender: 'female',
+            birthLocation: 'Huế',
+            currentLocation: 'Huế',
+            activeSilo: 'bac-phai-phi-tinh',
+            careerCategory: 'law_governance',
+          },
+          topicId: 'tien-bac',
+          questionText: 'Tiền bạc năm nay có bị hao ở đâu không?',
+        }),
+      ),
+      expertAskRoute.fetch(
+        makeAskReq({
+          birthInput: {
+            ...USER_BIRTH_INPUT,
+            year: 2004,
+            month: 10,
+            day: 7,
+            hour: 20,
+            minute: 40,
+            gender: 'female',
+            birthLocation: 'Huế',
+            currentLocation: 'Huế',
+            activeSilo: 'bac-phai-phi-tinh',
+            careerCategory: 'law_governance',
+          },
+          topicId: 'nam-hien-tai',
+          questionText: 'Tổng quan năm 2026 tháng nào cần lưu ý?',
+        }),
+      ),
+      expertAskRoute.fetch(
+        makeAskReq({
+          birthInput: {
+            ...USER_BIRTH_INPUT,
+            year: 2004,
+            month: 10,
+            day: 7,
+            hour: 20,
+            minute: 40,
+            gender: 'female',
+            birthLocation: 'Huế',
+            currentLocation: 'Huế',
+            activeSilo: 'bac-phai-phi-tinh',
+            careerCategory: 'engineering_tech',
+          },
+          topicId: 'cong-danh',
+          questionText: 'Theo Bắc Phái Phi Tinh, sự nghiệp năm 2026 thế nào?',
+        }),
+      ),
+    ]);
+
+    for (const r of [bpCareerRes, bpMoneyRes, bpYearRes, techCareerRes]) {
+      expect(r.status).toBe(200);
+    }
+
+    const bpCareer = ((await bpCareerRes.json()) as { answer: ExpertQaAnswer }).answer;
+    const bpMoney = ((await bpMoneyRes.json()) as { answer: ExpertQaAnswer }).answer;
+    const bpYear = ((await bpYearRes.json()) as { answer: ExpertQaAnswer }).answer;
+    const techCareer = ((await techCareerRes.json()) as { answer: ExpertQaAnswer }).answer;
+
+    expect(bpCareer.starAnalysisVi).toContain('Lai Nhân Cung');
+    expect(bpCareer.starAnalysisVi).toMatch(/phi .+ Hóa Lộc|Tự Hóa Lộc/i);
+    expect(bpCareer.timingAnalysisVi).toContain('Lưu Nguyệt');
+    expect(bpMoney.starAnalysisVi).toMatch(/phi .+ Hóa Kỵ|Tự Hóa Kỵ/i);
+    expect(bpYear.timingAnalysisVi).toContain('Lưu Nguyệt');
+    expect(bpCareer.disclaimerVi).toMatch(/gia cảnh, ngành nghề và lựa chọn cá nhân/);
+    expect(bpCareer.verdictVi).toContain('Quản trị · Pháp chế');
+    expect(techCareer.verdictVi).toContain('Kỹ thuật · Công nghệ');
+    expect(bpCareer.verdictVi).not.toBe(techCareer.verdictVi);
+
+    for (const ans of [bpCareer, bpMoney, bpYear]) {
+      for (const cite of ans.evidence.classicalCitations) {
+        expect(cite.sourceVi).not.toMatch(/Tân Biên|\.md(?::\d+)?\b/i);
+      }
+    }
+  });
 });

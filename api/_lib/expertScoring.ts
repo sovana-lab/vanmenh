@@ -12,7 +12,7 @@ import {
   CAT_AUX_STARS,
   SAT_AUX_STARS,
   STRONG_SAT_STARS,
-  computeExpertPalaceScores as sovanaComputeExpertPalaceScores,
+  computeExpertPalaceScores,
   getEffectiveMajorStars,
   scoreTierFromNumber,
 } from 'sovana-solver';
@@ -27,52 +27,13 @@ export {
   CAT_AUX_STARS,
   SAT_AUX_STARS,
   STRONG_SAT_STARS,
+  computeExpertPalaceScores,
   getEffectiveMajorStars,
   scoreTierFromNumber,
 };
 
 function clamp(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, Math.round(v)));
-}
-
-/**
- * Separated 2-layer palace scoring:
- * - `score` & `tierVi`: strictly NATAL INVARIANT (independent of targetYear / luuNien)
- * - `annualYear`, `annualDelta`, `annualScore`: dynamic Lưu Niên Tứ Hóa shift for sheet.luuNien
- */
-export function computeExpertPalaceScores(sheet: ZiweiChartIR): ExpertPalaceScore[] {
-  const natalScores = sovanaComputeExpertPalaceScores(
-    sheet.luuNien ? { ...sheet, luuNien: null } : sheet,
-  );
-  const annualYear = sheet.luuNien ? sheet.luuNien.targetYear : null;
-  const transitByBranch = new Array<number>(12).fill(0);
-  for (const sh of sheet.luuNien?.luuNienSihua ?? []) {
-    if (sh.transform === 'Hóa Lộc') transitByBranch[sh.branchIndex]! += 4;
-    else if (sh.transform === 'Hóa Khoa') transitByBranch[sh.branchIndex]! += 3;
-    else if (sh.transform === 'Hóa Quyền') transitByBranch[sh.branchIndex]! += 2;
-    else if (sh.transform === 'Hóa Kỵ') transitByBranch[sh.branchIndex]! -= 6;
-  }
-
-  return natalScores.map((natal, idx) => {
-    const oppIdx = (idx + 6) % 12;
-    const tri1Idx = (idx + 4) % 12;
-    const tri2Idx = (idx + 8) % 12;
-    const rawDelta = sheet.luuNien
-      ? Math.round(
-          transitByBranch[idx]! +
-            transitByBranch[oppIdx]! * 0.25 +
-            ((transitByBranch[tri1Idx]! + transitByBranch[tri2Idx]!) / 2) * 0.18,
-        )
-      : 0;
-    const annualDelta = rawDelta === 0 ? 0 : rawDelta;
-    const annualScore = clamp(natal.score + annualDelta, 25, 98);
-    return {
-      ...natal,
-      annualYear,
-      annualDelta,
-      annualScore,
-    };
-  });
 }
 
 const PALACE_RISK_REMEDY: Record<string, string> = {

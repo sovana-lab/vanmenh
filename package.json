@@ -24,9 +24,9 @@
   "dependencies": {
     "@vanmenh/kb": "workspace:*",
     "@vanmenh/rectification-bank": "workspace:*",
-    "sovana-geo-time": "0.3.0",
-    "sovana-kernel": "0.3.0",
-    "sovana-solver": "0.3.0"
+    "sovana-geo-time": "0.3.1",
+    "sovana-kernel": "0.3.1",
+    "sovana-solver": "0.3.1"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
