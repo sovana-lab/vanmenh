@@ -33,6 +33,9 @@ export interface ExpertPalaceScore {
   palaceName: string;
   score: number;
   tierVi: ExpertScoreTierVi;
+  annualYear?: number | null;
+  annualDelta?: number;
+  annualScore?: number;
   isVoChinhDieu: boolean;
   effectiveMajorStars: string[];
   catStars: string[];

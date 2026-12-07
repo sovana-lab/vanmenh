@@ -792,6 +792,9 @@ export interface WebExpertPalaceScore {
   palaceName: string;
   score: number;
   tierVi: WebExpertScoreTierVi;
+  annualYear?: number | null;
+  annualDelta?: number;
+  annualScore?: number;
   isVoChinhDieu: boolean;
   effectiveMajorStars: string[];
   catStars: string[];

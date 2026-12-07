@@ -369,6 +369,9 @@ interface CompactPalaceRow {
   branch: string;
   score: number;
   tier: string;
+  annualYear: number | null;
+  annualDelta: number;
+  annualScore: number;
   voChinhDieu: boolean;
   majorStars: string[];
   sihua: string[];
@@ -486,6 +489,9 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
       branch: p.branchVi,
       score: scoreObj?.score ?? 60,
       tier: scoreObj?.tierVi ?? 'Trung Hòa',
+      annualYear: scoreObj?.annualYear ?? null,
+      annualDelta: scoreObj?.annualDelta ?? 0,
+      annualScore: scoreObj?.annualScore ?? scoreObj?.score ?? 60,
       voChinhDieu: p.voChinhDieu,
       majorStars: p.majorStars.map((s) => `${s.name}(${s.brightness})`),
       sihua,

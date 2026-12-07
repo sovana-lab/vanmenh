@@ -219,6 +219,31 @@ describe('Deterministic Expert Scoring & Synthesis Engine', () => {
     expect(elapsedMs).toBeLessThan(1500);
   });
 
+  it('keeps natal 12-palace /100 scores strictly invariant across 2026 vs 2027 while separating annualDelta', async () => {
+    const [res2026, res2027] = await Promise.all([
+      chartBundleRoute.fetch(makeBundleRequest({ targetYear: 2026 })),
+      chartBundleRoute.fetch(makeBundleRequest({ targetYear: 2027 })),
+    ]);
+    expect(res2026.status).toBe(200);
+    expect(res2027.status).toBe(200);
+    const b2026 = (await res2026.json()) as { expertReport: ExpertReportViewModel };
+    const b2027 = (await res2027.json()) as { expertReport: ExpertReportViewModel };
+    expect(b2026.expertReport.palaceScores).toHaveLength(12);
+    expect(b2027.expertReport.palaceScores).toHaveLength(12);
+
+    let annualDiffers = false;
+    for (let i = 0; i < 12; i += 1) {
+      const p26 = b2026.expertReport.palaceScores[i]!;
+      const p27 = b2027.expertReport.palaceScores[i]!;
+      expect(p26.score).toBe(p27.score);
+      expect(p26.tierVi).toBe(p27.tierVi);
+      expect(p26.annualYear).toBe(2026);
+      expect(p27.annualYear).toBe(2027);
+      if (p26.annualDelta !== p27.annualDelta) annualDiffers = true;
+    }
+    expect(annualDiffers).toBe(true);
+  });
+
   it('enforces zero-hour-leak INVARIANT_ONLY mode when rectStatus === INVARIANT_INTERSECTION', async () => {
     const res = await chartBundleRoute.fetch(
       makeBundleRequest(

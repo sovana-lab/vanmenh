@@ -364,7 +364,7 @@ export function ExpertOverviewTab({
           Bức Tranh Mạnh – Yếu Từng Mảng Cuộc Đời (/100)
         </h2>
         <p style={{ margin: '0 0 0.85rem', fontSize: '0.92rem', color: 'var(--ink-muted)' }}>
-          Chạm vào bất kỳ cung nào để mở chi tiết sao và luận giải trên bàn lá số.
+          Điểm gốc phản ánh nền tảng bản mệnh cả đời (bất biến theo năm); biến động Lưu Niên năm {report.targetYear} được tách riêng. Chạm từng cung để xem chi tiết sao.
         </p>
 
         <div className="vm-expert-grid-2">
@@ -381,8 +381,26 @@ export function ExpertOverviewTab({
                   <span style={{ fontWeight: 700, fontSize: '0.96rem', color: 'var(--ink-deep)' }}>
                     {s.palaceName} <span style={{ fontWeight: 500, color: 'var(--ink-muted)' }}>({s.branchVi})</span>
                   </span>
-                  <span style={{ fontWeight: 700, fontSize: '0.9rem', color }}>
-                    {s.score}/100 · {s.tierVi}
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                    <span style={{ fontWeight: 700, fontSize: '0.9rem', color }}>
+                      {s.score}/100 · {s.tierVi}
+                    </span>
+                    {typeof s.annualDelta === 'number' && s.annualDelta !== 0 && s.annualYear ? (
+                      <span
+                        title={`Biến động Lưu Niên Tứ Hóa năm ${s.annualYear} (điểm năm: ${s.annualScore ?? s.score}/100)`}
+                        style={{
+                          fontSize: '0.75rem',
+                          fontWeight: 600,
+                          padding: '1px 6px',
+                          borderRadius: '3px',
+                          border: '1px solid var(--border-fine)',
+                          color: s.annualDelta > 0 ? 'var(--elem-moc)' : 'var(--elem-hoa)',
+                          backgroundColor: s.annualDelta > 0 ? 'var(--elem-moc-bg)' : 'var(--elem-hoa-bg)',
+                        }}
+                      >
+                        {s.annualDelta > 0 ? `+${s.annualDelta}` : s.annualDelta} ({s.annualYear})
+                      </span>
+                    ) : null}
                   </span>
                 </div>
                 <div className="vm-score-track">
