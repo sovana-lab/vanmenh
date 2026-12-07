@@ -1,9 +1,9 @@
 import {
-  normalizeBirthTemporal,
   sha256Canonical,
   type NormalizedBirthTemporal,
-} from '@sovana/geo-time';
+} from 'sovana-geo-time';
 import {
+  castBaziChart,
   castZiweiChart,
   compileChartIR,
   detectDinhTapCuc,
@@ -12,8 +12,8 @@ import {
   type ZiweiChartIR,
   type ZiweiPalaceIR,
   type ZiweiSilo,
-} from '@sovana/kernel';
-import { evaluateRulesDAG } from '@sovana/solver';
+} from 'sovana-kernel';
+import { evaluateRulesDAG } from 'sovana-solver';
 import { getKbRuleMap, getKbRules } from './data.js';
 import {
   computeExpertPalaceScores,
@@ -35,11 +35,17 @@ import type {
   ExpertQaTopicId,
 } from './expertTypes.js';
 import {
+  canonicalizeBirthInputForInvariant,
+  projectInvariantThreePillarBazi,
+  shouldEnforceInvariantOnly,
+} from './invariantSanitizer.js';
+import {
   adjustTemporalToTargetShichen,
   applyServerRectificationAnswers,
   compile12CandidateChartsServer,
   initServerRectificationSession,
   makeBaseNormalizeInput,
+  normalizeTemporalSafeServer,
 } from './rectification.js';
 import type { ValidatedExpertAskRequest } from './validation.js';
 
@@ -77,15 +83,15 @@ export function classifyQuestionIntent(
 ): ExpertQaIntent {
   const norm = stripVietnamese(questionText);
 
-  // Extract explicit year 1950..2100 if user mentioned one
+  // Extract explicit year 1950..2100 if user mentioned one, clamped to DE440s [1900, 2100]
   const yearMatch = norm.match(/\b(19[5-9]\d|20\d\d|2100)\b/);
-  let focusYear = defaultYear;
+  let focusYear = Math.min(2100, Math.max(1900, defaultYear));
   let hasExplicitYear = false;
   if (yearMatch) {
-    focusYear = Number(yearMatch[1]);
+    focusYear = Math.min(2100, Math.max(1900, Number(yearMatch[1])));
     hasExplicitYear = true;
   } else if (norm.includes('sang nam') || norm.includes('nam sau') || norm.includes('nam toi')) {
-    focusYear = defaultYear + 1;
+    focusYear = Math.min(2100, Math.max(1900, defaultYear + 1));
     hasExplicitYear = true;
   }
 
@@ -287,24 +293,27 @@ export function computeServerExpertAsk(
   req: ValidatedExpertAskRequest,
 ): { ok: true; answer: ExpertQaAnswer } | { ok: false; message: string } {
   const input = req.birthInput;
-  const baseInput = makeBaseNormalizeInput(input);
-  let baseTemporal: NormalizedBirthTemporal;
-  try {
-    baseTemporal = normalizeBirthTemporal(baseInput);
-  } catch {
-    baseTemporal = normalizeBirthTemporal({ ...baseInput, location: 'Hà Nội' });
-  }
+  const canonicalInput = canonicalizeBirthInputForInvariant(
+    input,
+    req.rectStatus === 'INVARIANT_INTERSECTION',
+  );
+  const baseInput = makeBaseNormalizeInput(canonicalInput);
+  const baseTemporal = normalizeTemporalSafeServer(canonicalInput);
 
-  let rectStatusResolved: string | null = req.rectStatus;
+  let rectStatusResolved: string | null = null;
   let lockedBranch: number | null = input.lockedShichenBranch;
 
   if (
     lockedBranch === null &&
     !(input.hourCertaintyMode === 'EXACT_TIME' && input.hospitalVerifiedHour) &&
-    (req.rectAnswers.length > 0 || req.rectStatus === 'INVARIANT_INTERSECTION')
+    req.rectAnswers.length > 0
   ) {
-    const candidateCharts = compile12CandidateChartsServer(input);
-    const { session } = initServerRectificationSession(input, candidateCharts, baseTemporal);
+    const candidateCharts = compile12CandidateChartsServer(canonicalInput);
+    const { session } = initServerRectificationSession(
+      canonicalInput,
+      candidateCharts,
+      baseTemporal,
+    );
     const applied = applyServerRectificationAnswers(session, req.rectAnswers);
     if ('message' in applied) {
       return { ok: false, message: applied.message };
@@ -319,16 +328,13 @@ export function computeServerExpertAsk(
   const meta = TOPIC_META[intent.topicId];
   const topicLabelVi = intent.topicId === 'nam-hien-tai' ? `Năm ${intent.focusYear}` : meta.labelVi;
 
-  const isInvariant =
-    req.rectStatus === 'INVARIANT_INTERSECTION' ||
-    rectStatusResolved === 'INVARIANT_INTERSECTION';
-  const effectiveBranch = lockedBranch ?? baseTemporal.trueSolarTime.shichenBranch;
-  const temporal = adjustTemporalToTargetShichen(baseInput, baseTemporal, effectiveBranch);
-  const chart = compileChartIR({
-    temporal,
-    gender: input.gender,
-    targetYear: intent.focusYear,
+  const isInvariant = shouldEnforceInvariantOnly({
+    input,
+    reqRectStatus: req.rectStatus,
+    resolvedRectStatus: rectStatusResolved,
+    lockedBranch,
   });
+  const effectiveBranch = lockedBranch ?? baseTemporal.trueSolarTime.shichenBranch;
 
   const code = makeArticleCode({
     y: input.year,
@@ -344,11 +350,22 @@ export function computeServerExpertAsk(
   const baseDisclaimer =
     'Lời luận dựa hoàn toàn trên hệ thống sao tính toán tất định từ lá số để bạn tham khảo, không thay thế lời khuyên y tế, pháp lý, tài chính và không thay cho quyết định của chính bạn.';
 
-  // Strict zero-hour-leak INVARIANT_ONLY branch
+  // Strict zero-hour-leak INVARIANT_ONLY branch (strictly 3-pillar BaZi on canonical 12:00)
   if (isInvariant) {
-    const bazi = chart.bazi;
-    const dungThan = bazi.phuUcDungThan.dungThanElementVi || 'hành cân bằng';
-    const hyThan = bazi.phuUcDungThan.hyThanElementVi || dungThan;
+    const invariantTemporal = normalizeTemporalSafeServer(
+      canonicalizeBirthInputForInvariant(input, true),
+    );
+    const bazi = projectInvariantThreePillarBazi(
+      castBaziChart(invariantTemporal, input.gender, intent.focusYear),
+    );
+    const dungThan =
+      bazi.dungThanSynthesis?.dungThanElementVi ||
+      bazi.phuUcDungThan.dungThanElementVi ||
+      'hành cân bằng';
+    const hyThan =
+      bazi.dungThanSynthesis?.hyThanElementVi ||
+      bazi.phuUcDungThan.hyThanElementVi ||
+      dungThan;
     const answer: ExpertQaAnswer = {
       code,
       mode: 'INVARIANT_ONLY',
@@ -372,7 +389,10 @@ export function computeServerExpertAsk(
           {
             kind: 'classical_axiom',
             sourceVi: 'Cùng Thông Bảo Giám · Tứ Trụ Bát Tự',
-            quoteVi: bazi.phuUcDungThan.summaryVi || `Nhật Chủ ${bazi.dayMasterStemVi} lấy hành ${dungThan} làm Dụng Thần điều tiết.`,
+            quoteVi:
+              bazi.dungThanSynthesis?.benhDuocSummaryVi ||
+              bazi.phuUcDungThan.summaryVi ||
+              `Nhật Chủ ${bazi.dayMasterStemVi} lấy hành ${dungThan} làm Dụng Thần điều tiết.`,
           },
         ],
       },
@@ -381,8 +401,21 @@ export function computeServerExpertAsk(
     return { ok: true, answer };
   }
 
+  const temporal = adjustTemporalToTargetShichen(baseInput, baseTemporal, effectiveBranch);
+  const chart = compileChartIR({
+    temporal,
+    gender: input.gender,
+    targetYear: intent.focusYear,
+    ...(input.activeSilo === 'bac-phai-phi-tinh' ? { includeBacPhaiPhiTinh: true } : {}),
+  });
+
   // FULL deterministic mode
-  const sheet = input.activeSilo === 'nam-phai' ? chart.ziweiNamPhai : chart.ziweiToanThu;
+  const sheet =
+    input.activeSilo === 'bac-phai-phi-tinh' && chart.ziweiBacPhaiPhiTinh
+      ? chart.ziweiBacPhaiPhiTinh
+      : input.activeSilo === 'toan-thu'
+        ? chart.ziweiToanThu
+        : chart.ziweiNamPhai;
   const birthYear = temporal.lunarActive.lunarYear || input.year;
   const nominalAge = sheet.luuNien?.nominalAge ?? Math.max(1, intent.focusYear - birthYear + 1);
   const palaceScores = computeExpertPalaceScores(sheet);

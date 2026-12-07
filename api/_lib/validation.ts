@@ -9,12 +9,31 @@ import {
   type LateZiPolicy,
   type LeapMonthPolicy,
   type LocationQuery,
-} from '@sovana/geo-time';
-import type { LiuyaoLineValue } from '@sovana/kernel';
-import type { BirthTimeCertaintyMode, BirthTimeWindow } from '@sovana/solver';
+} from 'sovana-geo-time';
+import type { GengSihuaVariant, LiuyaoFocusRelative, LiuyaoLineValue, ZiweiSilo } from 'sovana-kernel';
+import type { BirthTimeCertaintyMode, BirthTimeWindow } from 'sovana-solver';
 import { errorResponse } from './http.js';
 
-export type ActiveSiloMode = 'nam-phai' | 'toan-thu';
+export type ActiveSiloMode = ZiweiSilo;
+
+const VALID_SILOS = new Set<ActiveSiloMode>(['nam-phai', 'toan-thu', 'bac-phai-phi-tinh']);
+const VALID_GENG_VARIANTS = new Set<GengSihuaVariant>([
+  'default',
+  'duong-vu-am-dong',
+  'duong-vu-dong-am',
+  'duong-vu-phu-dong',
+  'duong-vu-phu-tuong',
+  'duong-vu-dong-tuong',
+]);
+const VALID_LIUYAO_FOCUS_RELATIVES = new Set<LiuyaoFocusRelative>([
+  'Phụ Mẫu',
+  'Huynh Đệ',
+  'Tử Tôn',
+  'Thê Tài',
+  'Quan Quỷ',
+  'Thế',
+  'Ứng',
+]);
 
 export interface ValidatedBirthInput {
   id: string;
@@ -31,6 +50,7 @@ export interface ValidatedBirthInput {
   birthLocation: string;
   currentLocation: string;
   activeSilo: ActiveSiloMode;
+  gengSihuaVariant?: GengSihuaVariant;
   targetYear: number;
   hourCertaintyMode: BirthTimeCertaintyMode;
   birthTimeWindow: BirthTimeWindow;
@@ -47,6 +67,7 @@ export interface ValidatedRectificationAnswer {
 export interface ValidatedChartBundleRequest {
   birthInput: ValidatedBirthInput;
   customCoinLines: readonly LiuyaoLineValue[] | null;
+  focusRelative?: LiuyaoFocusRelative;
   inquiryNowMs: number;
   rectAnswers: readonly ValidatedRectificationAnswer[];
   rectStatus: 'IN_PROGRESS' | 'LOCKED' | 'INVARIANT_INTERSECTION' | 'HOSPITAL_VERIFIED' | null;
@@ -114,7 +135,7 @@ export interface ValidatedTrachNhatRequest {
   topN: number;
 }
 
-const CONTROL_CHAR_RE = /[\u0000-\u001F\u007F]/u;
+const CONTROL_CHAR_RE = /[\u0000-\u001F\u007F-\u009F]/u;
 const ISO_YMD_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 function hasControlChars(s: string): boolean {
@@ -360,8 +381,18 @@ export function validateBirthInput(
   }
 
   const activeSiloRaw = raw['activeSilo'] ?? 'nam-phai';
-  if (activeSiloRaw !== 'nam-phai' && activeSiloRaw !== 'toan-thu') {
-    return badRequest('activeSilo phải là "nam-phai" hoặc "toan-thu".');
+  if (typeof activeSiloRaw !== 'string' || !VALID_SILOS.has(activeSiloRaw as ActiveSiloMode)) {
+    return badRequest('activeSilo phải là "nam-phai", "toan-thu" hoặc "bac-phai-phi-tinh".');
+  }
+  const activeSilo = activeSiloRaw as ActiveSiloMode;
+
+  const gengRaw = raw['gengSihuaVariant'] ?? raw['gengVariant'];
+  let gengSihuaVariant: GengSihuaVariant | undefined;
+  if (gengRaw !== undefined && gengRaw !== null && gengRaw !== '') {
+    if (typeof gengRaw !== 'string' || !VALID_GENG_VARIANTS.has(gengRaw as GengSihuaVariant)) {
+      return badRequest('gengSihuaVariant không hợp lệ.');
+    }
+    gengSihuaVariant = gengRaw as GengSihuaVariant;
   }
 
   const targetYear = parseIntInRange(raw['targetYear'] ?? utc7CurrentYear(), 1900, 2100);
@@ -428,7 +459,8 @@ export function validateBirthInput(
       lateZiPolicy,
       birthLocation: birthLocation || 'Hà Nội',
       currentLocation,
-      activeSilo: activeSiloRaw,
+      activeSilo,
+      ...(gengSihuaVariant ? { gengSihuaVariant } : {}),
       targetYear,
       hourCertaintyMode,
       birthTimeWindow,
@@ -536,11 +568,33 @@ export function validateChartBundleBody(
     rectStatus = rectStatusRaw;
   }
 
+  const topGengRaw = body['gengSihuaVariant'] ?? body['gengVariant'];
+  let mergedBirthInput = birthCheck.data;
+  if (topGengRaw !== undefined && topGengRaw !== null && topGengRaw !== '') {
+    if (typeof topGengRaw !== 'string' || !VALID_GENG_VARIANTS.has(topGengRaw as GengSihuaVariant)) {
+      return badRequest('gengSihuaVariant không hợp lệ.');
+    }
+    mergedBirthInput = { ...mergedBirthInput, gengSihuaVariant: topGengRaw as GengSihuaVariant };
+  }
+
+  const focusRaw = body['focusRelative'] ?? body['liuyaoFocusRelative'];
+  let focusRelative: LiuyaoFocusRelative | undefined;
+  if (focusRaw !== undefined && focusRaw !== null && focusRaw !== '') {
+    if (
+      typeof focusRaw !== 'string' ||
+      !VALID_LIUYAO_FOCUS_RELATIVES.has(focusRaw as LiuyaoFocusRelative)
+    ) {
+      return badRequest('focusRelative không hợp lệ.');
+    }
+    focusRelative = focusRaw as LiuyaoFocusRelative;
+  }
+
   return {
     ok: true,
     data: {
-      birthInput: birthCheck.data,
+      birthInput: mergedBirthInput,
       customCoinLines,
+      ...(focusRelative ? { focusRelative } : {}),
       inquiryNowMs,
       rectAnswers: answersCheck.data,
       rectStatus,
@@ -590,9 +644,10 @@ export function validateHopBanBody(
   if ('response' in checkB) return { ok: false, response: checkB.response };
 
   const siloRaw = body['activeSilo'] ?? checkA.data.activeSilo ?? 'nam-phai';
-  if (siloRaw !== 'nam-phai' && siloRaw !== 'toan-thu') {
-    return badRequest('activeSilo phải là "nam-phai" hoặc "toan-thu".');
+  if (typeof siloRaw !== 'string' || !VALID_SILOS.has(siloRaw as ActiveSiloMode)) {
+    return badRequest('activeSilo phải là "nam-phai", "toan-thu" hoặc "bac-phai-phi-tinh".');
   }
+  const activeSilo = siloRaw as ActiveSiloMode;
 
   const targetYear = parseIntInRange(
     body['targetYear'] ?? checkA.data.targetYear ?? utc7CurrentYear(),
@@ -617,7 +672,7 @@ export function validateHopBanBody(
     data: {
       personA: checkA.data,
       personB: checkB.data,
-      activeSilo: siloRaw,
+      activeSilo,
       targetYear,
       ...(mode ? { mode } : {}),
     },
@@ -670,7 +725,14 @@ export function validateExpertAskBody(
     topicId = rawTopic as ValidatedExpertQaTopicId;
   }
 
-  const rawQuestion = typeof body['questionText'] === 'string' ? body['questionText'].trim() : '';
+  const rawQuestionInput = body['questionText'];
+  if (typeof rawQuestionInput !== 'string') {
+    return badRequest('Vui lòng nhập câu hỏi hoặc chọn một câu hỏi gợi ý.');
+  }
+  if (hasControlChars(rawQuestionInput)) {
+    return badRequest('Câu hỏi chứa ký tự điều khiển không hợp lệ.');
+  }
+  const rawQuestion = rawQuestionInput.trim();
   if (rawQuestion.length < 2) {
     return badRequest('Vui lòng nhập câu hỏi hoặc chọn một câu hỏi gợi ý.');
   }

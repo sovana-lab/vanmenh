@@ -48,6 +48,7 @@ import {
   type BirthProfileState,
   type ExpertTabId,
 } from './lib/urlState';
+import { handleRovingTabKeyDown } from './lib/useDialogA11y';
 import type {
   LiuyaoLineValue,
   WebFullBundle,
@@ -58,6 +59,7 @@ import { ExpertOverviewTab } from './components/expert/ExpertOverviewTab';
 import { ExpertQaTab } from './components/expert/ExpertQaTab';
 import { ExtendedToolsTab, type ExtendedSubTab } from './components/expert/ExtendedToolsTab';
 import { preloadLiuyaoJournal } from './components/BaziLiuyaoPanel';
+import { PrintFullDossier } from './components/PrintFullDossier';
 import { Step1Calibration } from './components/Step1Calibration';
 
 const PalaceEditorialSheet = lazy(() =>
@@ -282,6 +284,23 @@ export function App() {
 
   const handleUpdateProfile = useCallback((patch: Partial<BirthProfileState>) => {
     setProfile((prev) => ({ ...prev, ...patch }));
+    if (
+      'year' in patch ||
+      'month' in patch ||
+      'day' in patch ||
+      'hour' in patch ||
+      'minute' in patch ||
+      'gender' in patch ||
+      'birthLocation' in patch ||
+      'hourCertaintyMode' in patch ||
+      'calendarMode' in patch ||
+      'leapMonthPolicy' in patch ||
+      'lateZiPolicy' in patch
+    ) {
+      setRectAnswers([]);
+      setRectStatusOverride(null);
+      setRectification(null);
+    }
   }, []);
 
   const handleSelectPreset = useCallback((presetProfile: BirthProfileState) => {
@@ -361,6 +380,11 @@ export function App() {
     setHasCast(true);
     setIsEditingForm(false);
 
+    const expectedIso = `${String(nextProfile.year).padStart(4, '0')}-${pad2(nextProfile.month)}-${pad2(nextProfile.day)}T${pad2(nextProfile.hour)}:${pad2(nextProfile.minute)}:00`;
+    if (bundle && bundle.temporal.inputEcho.isoWallClock !== expectedIso) {
+      setBundle(null);
+    }
+
     if (isUncertainHour && profile.lockedShichenBranch === null) {
       setRectStatusOverride('INVARIANT_INTERSECTION');
       setExtendedSubTab('khao-gio');
@@ -371,7 +395,7 @@ export function App() {
       setActiveTab('bat-mach');
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [profile, startRectificationSession]);
+  }, [bundle, profile, startRectificationSession]);
 
   const handleAnswerRectQuestion = useCallback(
     async (questionId: string, optionId: string) => {
@@ -410,8 +434,9 @@ export function App() {
   const handleResetRectification = useCallback(() => {
     setRectAnswers([]);
     setRectStatusOverride(null);
-    setProfile((prev) => ({ ...prev, lockedShichenBranch: null }));
-    void startRectificationSession(profile);
+    const nextProfile: BirthProfileState = { ...profile, lockedShichenBranch: null };
+    setProfile(nextProfile);
+    void startRectificationSession(nextProfile);
   }, [profile, startRectificationSession]);
 
   const handleInspectPalace = useCallback((branchIndex: number) => {
@@ -458,7 +483,7 @@ export function App() {
       initialEntropyBits: 0,
       askedCount: 0,
       maxQuestions: 0,
-      topBranchIndex: bundle.effectiveShichenBranch,
+      topBranchIndex: bundle.effectiveShichenBranch ?? bundle.temporal.trueSolarTime.shichenBranch,
       topProbabilityPct: 100,
       top1ToTop2Ratio: 99,
       posteriors: [],
@@ -557,6 +582,15 @@ export function App() {
     setIsAgentsRoute(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
+
+  const hasRealBirthDate = profile.hasBirthDate !== false;
+  const isInvariantBundle = Boolean(
+    bundle &&
+      (bundle.activeSheet.isInvariantMasked ||
+        bundle.effectiveShichenBranch === null ||
+        bundle.expertReport?.mode === 'INVARIANT_ONLY' ||
+        bundle.activeSheet.palacesByBranch.length < 12),
+  );
 
   return (
     <LazyMotion features={domAnimation} strict>
@@ -782,7 +816,7 @@ export function App() {
                     <span className="vm-badge" style={{ fontSize: '0.75rem' }}>
                       {profile.gender === 'male' ? 'Nam' : 'Nữ'}
                     </span>
-                    {bundle && (
+                    {bundle && hasRealBirthDate && !isInvariantBundle && (
                       <span className="vm-badge vm-badge-gold" style={{ fontSize: '0.75rem' }}>
                         {bundle.activeSheet.cucNameVi}
                       </span>
@@ -821,20 +855,32 @@ export function App() {
                 </div>
               </div>
 
-              {/* Sticky Horizontal 5-Tab Bar */}
+              {/* Sticky Horizontal Workspace Tab Bar with WAI-ARIA APG Roving Keyboard Navigation */}
               <div className="vm-expert-tabs-wrap">
                 <nav className="vm-expert-tabs" role="tablist" aria-label="Điều hướng luận giải lá số">
-                  {TABS.map((t) => (
+                  {TABS.map((t, idx) => (
                     <button
                       key={t.id}
                       type="button"
                       role="tab"
                       aria-selected={activeTab === t.id}
+                      tabIndex={activeTab === t.id ? 0 : -1}
                       className={`vm-expert-tab-btn ${activeTab === t.id ? 'active' : ''}`}
                       onClick={() => {
                         sacredAudio.playWoodblockTap();
                         setActiveTab(t.id);
                         window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      onKeyDown={(e) => {
+                        const target = e.target as HTMLElement | null;
+                        if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+                        handleRovingTabKeyDown(e, idx, TABS.length, (nextIdx) => {
+                          const nextTab = TABS[nextIdx];
+                          if (!nextTab) return;
+                          sacredAudio.playWoodblockTap();
+                          setActiveTab(nextTab.id);
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        });
                       }}
                     >
                       {t.icon}
@@ -847,7 +893,7 @@ export function App() {
 
               {/* Loading / Error states */}
               {bundleLoading && !bundle && activeTab !== 'chon-ngay' && (
-                <div className="vm-reading-column">
+                <div className="vm-reading-column vm-print-hide">
                   <div className="vm-parchment-sheet" style={{ textAlign: 'center', padding: '2rem 1rem' }}>
                     <p className="vm-kicker-label">ĐANG AN SAO &amp; TỔNG HỢP LUẬN GIẢI</p>
                     <p className="vm-reading-prose" style={{ margin: '0.5rem auto', textAlign: 'center' }}>
@@ -858,7 +904,7 @@ export function App() {
               )}
 
               {activeTab === 'mo-rong' && extendedSubTab === 'khao-gio' && rectError && !bundle && (
-                <div className="vm-reading-column">
+                <div className="vm-reading-column vm-print-hide">
                   <div className="vm-expert-card vm-expert-card-accent" role="alert">
                     <h3 className="vm-expert-h3">Không thể khởi tạo Khảo Giờ Sinh</h3>
                     <p className="vm-reading-prose">{rectError}</p>
@@ -879,7 +925,7 @@ export function App() {
               {bundleError &&
                 activeTab !== 'chon-ngay' &&
                 !(activeTab === 'mo-rong' && extendedSubTab === 'khao-gio' && rectError) && (
-                <div className="vm-reading-column">
+                <div className="vm-reading-column vm-print-hide">
                   <div className="vm-expert-card vm-expert-card-accent" role="alert">
                     <h3 className="vm-expert-h3">Không thể tải dữ liệu lá số</h3>
                     <p className="vm-reading-prose">{bundleError}</p>
@@ -895,20 +941,23 @@ export function App() {
               )}
 
               {activeTab === 'chon-ngay' && (
-                <Suspense
-                  fallback={
-                    <div className="vm-expert-card">
-                      Đang mở lịch Chọn Ngày Tốt (12 Trực · 28 Tú · Hoàng Đạo)...
-                    </div>
-                  }
-                >
-                  <TrachNhatTab profile={profile} />
-                </Suspense>
+                <div className="vm-print-hide">
+                  <Suspense
+                    fallback={
+                      <div className="vm-expert-card">
+                        Đang mở lịch Chọn Ngày Tốt (12 Trực · 28 Tú · Hoàng Đạo)...
+                      </div>
+                    }
+                  >
+                    <TrachNhatTab profile={profile} />
+                  </Suspense>
+                </div>
               )}
 
-              {/* Active Tab Panel */}
+              {/* Active Tab Panel (screen) + Multi-Page Archival Print Dossier (print-only) */}
               {bundle && (
                 <>
+                  <div className={hasRealBirthDate ? 'vm-screen-workspace' : undefined}>
                   {activeTab === 'bat-mach' && bundle.expertReport && (
                     <ExpertOverviewTab
                       bundle={bundle}
@@ -926,7 +975,27 @@ export function App() {
                     />
                   )}
 
-                  {activeTab === 'la-so' && (
+                  {activeTab === 'la-so' &&
+                    (bundle.expertReport?.mode === 'INVARIANT_ONLY' || bundle.activeSheet.isInvariantMasked ? (
+                      <div className="vm-reading-column">
+                        <section className="vm-expert-card vm-expert-card-gold">
+                          <p className="vm-kicker-label">CHẾ ĐỘ BẢO TOÀN · CHƯA KHÓA GIỜ SINH</p>
+                          <h2 className="vm-expert-h2">Chưa hiển thị bản đồ 12 cung khi giờ sinh chưa được xác nhận</h2>
+                          <p className="vm-reading-prose">
+                            Vì lá số Tử Vi thay đổi hoàn toàn theo khung giờ 2 tiếng (12 canh giờ), hệ thống không đoán bừa bản đồ 12 cung khi chưa khóa giờ sinh. Hãy hoàn tất bài Khảo Giờ Sinh (chỉ 2–3 phút) để mở chính xác Lá Số 12 Cung.
+                          </p>
+                          <button
+                            type="button"
+                            className="vm-btn vm-btn-primary"
+                            style={{ minHeight: '46px' }}
+                            onClick={handleGoToRectification}
+                          >
+                            <Compass size={17} aria-hidden="true" />
+                            <span>Bắt đầu Khảo Giờ Sinh</span>
+                          </button>
+                        </section>
+                      </div>
+                    ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
                       <div
                         className="vm-expert-card vm-print-hide"
@@ -950,7 +1019,7 @@ export function App() {
                             onClick={() => setIsPosterOpen(true)}
                           >
                             <FileImage size={15} aria-hidden="true" />
-                            <span>Lưu ảnh Retina</span>
+                            <span>Lưu ảnh lá số</span>
                           </button>
                           <button
                             type="button"
@@ -966,7 +1035,7 @@ export function App() {
 
                       {shareOpen && (
                         <div className="vm-expert-card vm-print-hide" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.6rem' }}>
-                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.92rem' }}>
+                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', minHeight: '44px', cursor: 'pointer', fontSize: '0.92rem' }}>
                             <input
                               type="checkbox"
                               checked={shareMaskName}
@@ -1003,7 +1072,7 @@ export function App() {
                         />
                       </Suspense>
                     </div>
-                  )}
+                  ))}
 
                   {activeTab === 'chuyen-gia' && bundle.expertReport && (
                     <ExpertHandbookTab
@@ -1056,9 +1125,12 @@ export function App() {
                         setShareOpen(true);
                         setActiveTab('la-so');
                       }}
+                      onOpenCalibration={() => setIsEditingForm(true)}
                       savedCount={savedProfiles.length}
                     />
                   )}
+                  </div>
+                  {hasRealBirthDate && <PrintFullDossier profile={profile} bundle={bundle} />}
                 </>
               )}
             </>

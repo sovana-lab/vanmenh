@@ -1,4 +1,4 @@
-import type { NormalizedBirthTemporal } from '@sovana/geo-time';
+import type { NormalizedBirthTemporal } from 'sovana-geo-time';
 import {
   analyzeZiweiMultiLayerSihua,
   castZiweiChart,
@@ -7,7 +7,7 @@ import {
   type Gender,
   type ZiweiChartIR,
   type ZiweiSilo,
-} from '@sovana/kernel';
+} from 'sovana-kernel';
 import {
   CAT_AUX_STARS,
   SAT_AUX_STARS,
@@ -15,7 +15,7 @@ import {
   computeExpertPalaceScores,
   getEffectiveMajorStars,
   scoreTierFromNumber,
-} from '@sovana/solver';
+} from 'sovana-solver';
 import type {
   ExpertMonthlyWaveEntry,
   ExpertPalaceScore,

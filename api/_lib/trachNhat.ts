@@ -3,8 +3,13 @@ import {
   normalizeBirthTemporal,
   type ElectionalPersonalProfile,
   type FindAuspiciousDatesResult,
-} from '@sovana/geo-time';
-import { compileChartIR } from '@sovana/kernel';
+} from 'sovana-geo-time';
+import { compileChartIR } from 'sovana-kernel';
+import {
+  canonicalizeBirthInputForInvariant,
+  projectInvariantThreePillarBazi,
+  shouldEnforceInvariantOnly,
+} from './invariantSanitizer.js';
 import {
   adjustTemporalToTargetShichen,
   makeBaseNormalizeInput,
@@ -30,11 +35,19 @@ export function computeServerTrachNhat(req: ValidatedTrachNhatRequest): ServerTr
   let personalProfile: ServerTrachNhatPersonalSummary | undefined;
 
   if (req.birthInput) {
-    const baseInput = makeBaseNormalizeInput(req.birthInput);
+    const isInvariant = shouldEnforceInvariantOnly({
+      input: req.birthInput,
+      reqRectStatus: null,
+      resolvedRectStatus: null,
+      lockedBranch: req.birthInput.lockedShichenBranch,
+    });
+    const effectiveBirthInput = canonicalizeBirthInputForInvariant(req.birthInput);
+    const { migrationDestination: _ignored, ...baseInput } =
+      makeBaseNormalizeInput(effectiveBirthInput);
     const baseTemporal = normalizeBirthTemporal(baseInput);
     const effectiveBranch =
-      req.birthInput.lockedShichenBranch !== null
-        ? req.birthInput.lockedShichenBranch
+      !isInvariant && effectiveBirthInput.lockedShichenBranch !== null
+        ? effectiveBirthInput.lockedShichenBranch
         : baseTemporal.trueSolarTime.shichenBranch;
     const effectiveTemporal = adjustTemporalToTargetShichen(
       baseInput,
@@ -44,12 +57,20 @@ export function computeServerTrachNhat(req: ValidatedTrachNhatRequest): ServerTr
 
     const chart = compileChartIR({
       temporal: effectiveTemporal,
-      gender: req.birthInput.gender,
-      targetYear: req.birthInput.targetYear,
+      gender: effectiveBirthInput.gender,
+      targetYear: effectiveBirthInput.targetYear,
+      ...(effectiveBirthInput.activeSilo === 'bac-phai-phi-tinh'
+        ? { includeBacPhaiPhiTinh: true }
+        : {}),
     });
     const activeSheet =
-      req.birthInput.activeSilo === 'toan-thu' ? chart.ziweiToanThu : chart.ziweiNamPhai;
-    const dungThan = chart.bazi.phuUcDungThan;
+      effectiveBirthInput.activeSilo === 'toan-thu'
+        ? chart.ziweiToanThu
+        : effectiveBirthInput.activeSilo === 'bac-phai-phi-tinh' && chart.ziweiBacPhaiPhiTinh
+          ? chart.ziweiBacPhaiPhiTinh
+          : chart.ziweiNamPhai;
+    const baziForPersonal = isInvariant ? projectInvariantThreePillarBazi(chart.bazi) : chart.bazi;
+    const dungThan = baziForPersonal.dungThanSynthesis ?? baziForPersonal.phuUcDungThan;
 
     personal = {
       natalYearStemIndex: effectiveTemporal.pillars.baziYearPillar.stemIndex,
@@ -59,17 +80,17 @@ export function computeServerTrachNhat(req: ValidatedTrachNhatRequest): ServerTr
       dungThanElementVi: dungThan.dungThanElementVi,
       hyThanElementVi: dungThan.hyThanElementVi,
       kyThanElementsVi: dungThan.kyThanElementsVi,
-      menhBranchIndex: activeSheet.menhBranch,
+      ...(isInvariant ? {} : { menhBranchIndex: activeSheet.menhBranch }),
     };
 
     personalProfile = {
       natalYearCanChi: effectiveTemporal.pillars.baziYearPillar.labelVi,
       natalDayCanChi: effectiveTemporal.pillars.dayPillar.labelVi,
-      dayMasterVi: `${chart.bazi.dayMasterStemVi} (${chart.bazi.dayMasterElementVi})`,
+      dayMasterVi: `${baziForPersonal.dayMasterStemVi} (${baziForPersonal.dayMasterElementVi})`,
       dungThanElementVi: dungThan.dungThanElementVi,
       hyThanElementVi: dungThan.hyThanElementVi,
       kyThanElementsVi: dungThan.kyThanElementsVi,
-      menhBranchVi: activeSheet.palaces[activeSheet.menhBranch]?.branchVi ?? '',
+      menhBranchVi: isInvariant ? '' : (activeSheet.palaces[activeSheet.menhBranch]?.branchVi ?? ''),
     };
   }
 

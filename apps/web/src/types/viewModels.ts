@@ -372,6 +372,16 @@ export interface WebPalaceViewModel {
   luuDongTinh: string[];
   selfTransforms?: WebTuHoaEntryViewModel[];
   oppositeOutwardTransforms?: WebTuHoaEntryViewModel[];
+  centripetalTransforms?: Array<{
+    transform: SihuaTransform;
+    starName: string;
+    sourceBranchIndex: number;
+    sourceBranchVi: string;
+    sourcePalaceName: string;
+  }>;
+  tuHoaClass?: 'NONE' | 'LY_TAM' | 'HUONG_TAM' | 'SONG_TU_HOA';
+  hasSongTuHoa?: boolean;
+  songTuHoaKind?: string;
   incomingPhiTinh?: WebIncomingPhiTinhViewModel[];
 }
 
@@ -387,6 +397,8 @@ export interface WebZiweiLuuNienSummary {
 export interface WebZiweiSheetViewModel {
   silo: ActiveSiloMode;
   siloLabelVi: string;
+  gengSihuaVariant?: string;
+  isInvariantMasked?: boolean;
   yinYangLabelVi?: string;
   amDuongLyVi?: string;
   menhCucRelationVi?: string;
@@ -411,7 +423,20 @@ export interface WebZiweiSheetViewModel {
     primaryBranchVi: string;
     primaryPalaceName: string;
     allMatchingBranches: number[];
+    palaceGroup?: string;
+    flights?: unknown[];
+    hasLyTamOnLaiNhan?: boolean;
+    hasHuongTamOnLaiNhan?: boolean;
+    isTuHoaOnLaiNhan?: boolean;
+    tuHoaClass?: string;
+    theDung?: {
+      thePalaceName: string;
+      thePalaceGroup: string;
+      theRoleVi: string;
+      summaryVi: string;
+    };
   };
+  phiCungMatrix?: unknown[][][];
   dongHan?: WebDongHanViewModel;
   daiHanSihua?: WebDaiHanSihuaViewModel | null;
   daiHanCycles?: WebDaiHanCycleViewModel[];
@@ -424,8 +449,8 @@ export interface WebBaziPillarViewModel {
   roleVi: string; // Năm, Tháng, Ngày, Giờ
   stemVi: string;
   branchVi: string;
-  stemElement: FiveElementVi;
-  branchElement: FiveElementVi;
+  stemElement: FiveElementVi | '—';
+  branchElement: FiveElementVi | '—';
   tenGodStemVi: string;
   napAmVi: string;
   trangSinhVi?: string;
@@ -471,6 +496,69 @@ export interface WebBaziViewModel {
     thieuHanhElementsVi: string[];
     summaryVi: string;
   };
+  dungThanSynthesis?: {
+    priorityMode: 'CONVERGENT' | 'DIEU_HAU_PRIMARY' | 'PHU_UC_PRIMARY' | 'TONG_CACH';
+    dungThanElementVi: string;
+    hyThanElementVi: string;
+    nhanThanElementVi: string;
+    kyThanElementsVi: string[];
+    dieuHauPrimaryStemsVi: string[];
+    thongQuanElementVi: string | null;
+    specialPattern: string;
+    benhDuocSummaryVi: string;
+  };
+  strengthBreakdown?: {
+    dacLenh: boolean;
+    monthPhaseVi: string;
+    dacDia: boolean;
+    rootedPositions: string[];
+    dacTro: boolean;
+    effectiveDayMasterScoreBps: number;
+    effectiveStrengthClass: string;
+    specialPattern: string;
+    specialPatternLabelVi: string;
+  };
+  interactions?: {
+    stemInteractions: Array<{
+      kind: string;
+      positions: string[];
+      stemsVi: [string, string];
+      classicalNameVi: string;
+      resultElementVi: string | null;
+      hoaStatus: string | null;
+    }>;
+    branchInteractions: Array<{
+      kind: string;
+      positions: string[];
+      branchesVi: string[];
+      resultElementVi: string | null;
+      hoaStatus: string | null;
+      subtype: string | null;
+      overriddenByLucHop: boolean;
+    }>;
+    summaryTags: string[];
+  };
+  luuNien?: {
+    targetYear: number;
+    pillar: PillarPairViewModel;
+    stemElementVi: string;
+    branchElementVi: string;
+    stemTenGod: string;
+    napAmVi: string;
+    truongSinhVi: string;
+    nominalAge: number;
+    activeDaiVanIndex: number | null;
+    interactions?: { summaryTags: string[] };
+  } | null;
+  luuNguyet?: Array<{
+    index: number;
+    solarTermStartVi: string;
+    pillar: PillarPairViewModel;
+    stemElementVi: string;
+    branchElementVi: string;
+    stemTenGod: string;
+    truongSinhVi: string;
+  }>;
   taiYuan?: PillarPairViewModel;
   mingGong?: PillarPairViewModel;
   thanSat?: {
@@ -488,6 +576,8 @@ export interface WebBaziViewModel {
     labelVi: string;
     tenGodVi: string;
     napAmVi?: string;
+    elementVi?: string;
+    truongSinhVi?: string;
     tuanKhongVi?: string;
   }[];
 }
@@ -504,6 +594,16 @@ export interface WebLiuyaoLineViewModel {
   elementVi: FiveElementVi;
   relativeVi: string;
   sixBeastVi: string;
+  seasonStrength?: string;
+  monthStage4Vi?: string | null;
+  dayStage4Vi?: string | null;
+  tuanKhongKind?: string;
+  nguyetPhaStatus?: string;
+  isNhatXung?: boolean;
+  isAmDong?: boolean;
+  isNhatPha?: boolean;
+  isDongTan?: boolean;
+  transformationTags?: string[];
   transformedRelativeVi?: string;
   transformedBranchVi?: string;
   phucThanVi?: string | null;
@@ -519,6 +619,36 @@ export interface WebLiuyaoViewModel {
   movingLines: number[];
   inquiryTimeLabelVi: string;
   castMethod: 'mai-hoa' | 'manual-lines';
+  dungThan?: {
+    relativeVi: string;
+    elementVi: string;
+    effectiveTargetVi: string;
+    source: string;
+    primaryLine: number | null;
+    lineNumbers: number[];
+    isLuongHien: boolean;
+  };
+  nguyenThan?: {
+    relativeVi: string;
+    elementVi: string;
+  };
+  kyThan?: {
+    relativeVi: string;
+    elementVi: string;
+  };
+  cuuThan?: {
+    relativeVi: string;
+    elementVi: string;
+  };
+  hexagramDiagnostics?: {
+    primaryStructuralMode: string;
+    transformedStructuralMode: string | null;
+    isPhanNgam: boolean;
+    isPhucNgam: boolean;
+    isDuHon: boolean;
+    isQuyHon: boolean;
+    summaryTags: string[];
+  };
   linesBottomToTop: WebLiuyaoLineViewModel[];
 }
 
@@ -606,10 +736,11 @@ export interface WebRectificationViewModel {
 
 export interface WebFullBundle {
   temporal: WebTemporalViewModel;
-  effectiveShichenBranch: number;
+  effectiveShichenBranch: number | null;
   activeSheet: WebZiweiSheetViewModel;
   namPhaiSheet: WebZiweiSheetViewModel;
   toanThuSheet: WebZiweiSheetViewModel;
+  bacPhaiSheet?: WebZiweiSheetViewModel;
   consensusMode: boolean;
   hasSihuaFork: boolean;
   forkedStars: string[];

@@ -1,0 +1,34 @@
+{
+  "name": "VẬN MỆNH · Lá Số Tử Vi, Bát Tự & Chu Dịch",
+  "short_name": "VẬN MỆNH",
+  "description": "Lập lá số Tử Vi Đa Phái (Nam Phái, Toàn Thư, Bắc Phái Phi Tinh), Tứ Trụ Bát Tự, Chu Dịch Lục Hào và Chọn Ngày Tốt chuẩn thiên văn JPL DE440s — miễn phí 100%, không lưu dữ liệu cá nhân.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "lang": "vi",
+  "dir": "ltr",
+  "theme_color": "#FAF6EE",
+  "background_color": "#FAF6EE",
+  "categories": ["lifestyle", "books", "education"],
+  "icons": [
+    {
+      "src": "/brand/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/brand/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/brand/vanmenh-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

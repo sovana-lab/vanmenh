@@ -222,6 +222,10 @@ export function PalaceEditorialSheet({
     }
   }, [openDrawerNonce]);
 
+  if (sheet.isInvariantMasked || sheet.palacesByBranch.length < 12) {
+    return null;
+  }
+
   const activeBranch =
     selectedBranch !== undefined ? selectedBranch : internalBranch;
 
@@ -387,9 +391,35 @@ export function PalaceEditorialSheet({
         role="button"
         onClick={() => handleSelectPalace(palace.branchIndex)}
         onKeyDown={(e) => {
+          const target = e.target as HTMLElement | null;
+          if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             handleSelectPalace(palace.branchIndex);
+            return;
+          }
+          const grid = e.currentTarget.closest('.laso-grid');
+          if (!grid) return;
+          const cells = Array.from(grid.querySelectorAll<HTMLElement>('.laso-palace[role="button"]'));
+          const idx = cells.indexOf(e.currentTarget);
+          if (idx < 0 || cells.length === 0) return;
+          let nextIdx: number | null = null;
+          if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+            nextIdx = (idx + 1) % cells.length;
+          } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+            nextIdx = (idx - 1 + cells.length) % cells.length;
+          } else if (e.key === 'Home') {
+            nextIdx = 0;
+          } else if (e.key === 'End') {
+            nextIdx = cells.length - 1;
+          }
+          if (nextIdx !== null) {
+            e.preventDefault();
+            const nextBranch = ORDERED_GRID_BRANCHES[nextIdx];
+            if (nextBranch !== undefined) {
+              handlePreviewBranch(nextBranch);
+            }
+            cells[nextIdx]?.focus({ preventScroll: false });
           }
         }}
       >
@@ -480,11 +510,31 @@ export function PalaceEditorialSheet({
           {(isActiveDaiHan ||
             isLuuNien ||
             sheet.dongHan?.activeEntry?.branchIndex === palace.branchIndex ||
+            (effectiveSilo === 'bac-phai-phi-tinh' &&
+              (sheet.laiNhanCung?.primaryBranchIndex === palace.branchIndex ||
+                (palace.tuHoaClass && palace.tuHoaClass !== 'NONE'))) ||
             (palace.selfTransforms && palace.selfTransforms.length > 0) ||
             dvSihuaTags.length > 0 ||
             lnSihuaTags.length > 0 ||
             palace.luuDongTinh.length > 0) && (
             <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap', marginBottom: '0.25rem' }}>
+              {effectiveSilo === 'bac-phai-phi-tinh' &&
+                sheet.laiNhanCung?.primaryBranchIndex === palace.branchIndex && (
+                  <span className="vm-badge vm-badge-vermilion" style={{ fontSize: '0.75rem', padding: '0.05rem 0.35rem' }}>
+                    Lai Nhân Cung
+                  </span>
+                )}
+              {effectiveSilo === 'bac-phai-phi-tinh' &&
+                palace.tuHoaClass &&
+                palace.tuHoaClass !== 'NONE' && (
+                  <span className="vm-badge vm-badge-gold" style={{ fontSize: '0.75rem', padding: '0.05rem 0.35rem' }}>
+                    {palace.tuHoaClass === 'SONG_TU_HOA'
+                      ? 'Song Tự Hóa'
+                      : palace.tuHoaClass === 'HUONG_TAM'
+                        ? 'Hướng Tâm'
+                        : 'Ly Tâm'}
+                  </span>
+                )}
               {sheet.dongHan?.activeEntry?.branchIndex === palace.branchIndex && (
                 <span className="vm-badge vm-badge-gold" style={{ fontSize: '0.75rem', padding: '0.05rem 0.35rem' }}>
                   Đồng hạn {sheet.dongHan.activeEntry.nominalAge}t
@@ -638,7 +688,11 @@ export function PalaceEditorialSheet({
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
           {onToggleSilo && (
-            <div role="group" aria-label="Chọn trường phái Tử Vi" style={{ display: 'inline-flex', gap: '0.35rem' }}>
+            <div
+              role="group"
+              aria-label="Chọn trường phái Tử Vi"
+              style={{ display: 'inline-flex', gap: '0.35rem', flexWrap: 'wrap' }}
+            >
               <button
                 type="button"
                 className={`vm-btn vm-btn-sm ${effectiveSilo === 'nam-phai' ? 'vm-btn-ink' : ''}`}
@@ -652,6 +706,13 @@ export function PalaceEditorialSheet({
                 onClick={() => onToggleSilo('toan-thu')}
               >
                 Đẩu Số Toàn Thư
+              </button>
+              <button
+                type="button"
+                className={`vm-btn vm-btn-sm ${effectiveSilo === 'bac-phai-phi-tinh' ? 'vm-btn-ink' : ''}`}
+                onClick={() => onToggleSilo('bac-phai-phi-tinh')}
+              >
+                Bắc Phái Phi Tinh
               </button>
             </div>
           )}

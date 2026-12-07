@@ -122,6 +122,8 @@ describe('POST /api/trach-nhat & HEAD /api/agent (V2-M3b Server Contracts)', () 
     expect(data.topDays.length).toBeGreaterThanOrEqual(1);
     expect(data.topDays.length).toBeLessThanOrEqual(5);
     expect(data.personalProfile?.natalYearCanChi).toContain('Bính Tuất');
+    expect(data.personalProfile?.dungThanElementVi).toBe('Mộc');
+    expect((data.personalProfile as { hyThanElementVi?: string } | undefined)?.hyThanElementVi).toBe('Thổ');
 
     // Verify topDays sorted descending by score (tie-break ascending date)
     for (let i = 1; i < data.topDays.length; i++) {
@@ -270,7 +272,7 @@ describe('POST /api/trach-nhat & HEAD /api/agent (V2-M3b Server Contracts)', () 
     assertApiSecurityHeaders(r3, '429 /api/trach-nhat');
   });
 
-  it('supports HEAD /api/agent returning 200 with headers & empty body, and syncs all discovery surfaces to v0.2.4', async () => {
+  it('supports HEAD /api/agent returning 200 with headers & empty body, and syncs all discovery surfaces to v0.3.0', async () => {
     const headRes = await agentRoute.fetch(new Request('http://localhost/api/agent', { method: 'HEAD' }));
     expect(headRes.status).toBe(200);
     expect(headRes.headers.get('access-control-allow-origin')).toBe('*');
@@ -283,23 +285,25 @@ describe('POST /api/trach-nhat & HEAD /api/agent (V2-M3b Server Contracts)', () 
     expect(delRes.headers.get('allow')).toContain('HEAD');
 
     const skillMd = readFileSync(resolve(REPO_ROOT, 'apps/web/public/skill.md'), 'utf8');
-    expect(skillMd).toContain('sovana-mcp@0.2.4');
+    expect(skillMd).toContain('sovana-mcp@0.3.0');
     expect(skillMd).toContain('find_auspicious_dates');
     expect(skillMd).toContain('/api/trach-nhat');
     expect(skillMd).toContain('CHA_ME_CON_CAI');
     expect(skillMd).not.toContain('published at `0.2.1`');
+    expect(skillMd).not.toContain('phuUcDungThan');
 
     const llmsTxt = readFileSync(resolve(REPO_ROOT, 'apps/web/public/llms.txt'), 'utf8');
-    expect(llmsTxt).toContain('sovana-mcp@0.2.4');
+    expect(llmsTxt).toContain('sovana-mcp@0.3.0');
     expect(llmsTxt).toContain('find_auspicious_dates');
     expect(llmsTxt).toContain('/api/trach-nhat');
     expect(llmsTxt).toContain('CHA_ME_CON_CAI');
+    expect(llmsTxt).not.toContain('phuUcDungThan');
 
     const agentsPage = readFileSync(
       resolve(REPO_ROOT, 'apps/web/src/components/AgentsGuidePage.tsx'),
       'utf8',
     );
-    expect(agentsPage).toContain('sovana-mcp@0.2.4');
+    expect(agentsPage).toContain('sovana-mcp@0.3.0');
     expect(agentsPage).toContain('find_auspicious_dates');
     expect(agentsPage).toContain('/api/trach-nhat');
     expect(agentsPage).toContain('CHA_ME_CON_CAI');
@@ -307,6 +311,7 @@ describe('POST /api/trach-nhat & HEAD /api/agent (V2-M3b Server Contracts)', () 
     const serveSrc = readFileSync(resolve(REPO_ROOT, 'apps/web/scripts/serve-e2e.mjs'), 'utf8');
     expect(serveSrc).toContain("'/api/trach-nhat'");
     expect(serveSrc).toContain("'.xml': 'application/xml; charset=utf-8'");
+    expect(serveSrc).toContain("'.webmanifest': 'application/manifest+json; charset=utf-8'");
   });
 
   it('rejects leading/trailing/pure control characters before trimming across birthInput, birth.location, and /api/calendar/convert', async () => {

@@ -997,7 +997,7 @@ export function Step1Calibration({
       <div className="vm-grid-2col">
         {/* Left: Input Form */}
         <section
-          className="vm-card"
+          className="vm-card vm-step1-card"
           aria-labelledby="step1-form-heading"
           style={{ padding: '0.95rem 1.2rem' }}
         >
@@ -1018,12 +1018,13 @@ export function Step1Calibration({
                 }}
               >
                 <ArrowLeft size={15} strokeWidth={1.5} aria-hidden="true" />
-                <span>Sảnh 3D</span>
+                <span>Quay lại lá số</span>
               </button>
             )}
           </div>
 
           <form
+            className="vm-step1-form"
             onSubmit={(e) => e.preventDefault()}
             style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}
           >
@@ -1067,6 +1068,7 @@ export function Step1Calibration({
 
             {/* Solar / Lunar Calendar Toggle + Date Entry */}
             <div
+              className="vm-step1-section"
               style={{
                 paddingTop: '0.65rem',
                 borderTop: '1px solid var(--border-fine)',
@@ -1081,50 +1083,109 @@ export function Step1Calibration({
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   flexWrap: 'wrap',
-                  gap: '0.5rem',
+                  gap: '0.45rem',
                 }}
               >
                 <span className="vm-label" style={{ margin: 0, justifyContent: 'flex-start' }}>
                   <Calendar size={16} strokeWidth={1.5} aria-hidden="true" />
                   <span>Loại lịch</span>
                 </span>
-                <div
-                  role="group"
-                  aria-label="Chọn loại lịch nhập ngày sinh"
-                  className="vm-tab-list"
-                >
-                  <button
-                    type="button"
-                    aria-pressed={!isLunar}
-                    className={`vm-tab-btn ${!isLunar ? 'active' : ''}`}
-                    style={{ minHeight: '44px' }}
-                    onClick={() => handleCalendarSwitch('solar')}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                  <div
+                    role="group"
+                    aria-label="Chọn loại lịch nhập ngày sinh"
+                    className="vm-tab-list"
                   >
-                    {!isLunar && (
-                      <m.span
-                        layoutId="calendar-type-pill"
-                        className="vm-tab-pill"
-                        transition={{ type: 'spring', stiffness: 320, damping: 30 }}
+                    <button
+                      type="button"
+                      aria-pressed={!isLunar}
+                      className={`vm-tab-btn ${!isLunar ? 'active' : ''}`}
+                      style={{ minHeight: '44px' }}
+                      onClick={() => handleCalendarSwitch('solar')}
+                    >
+                      {!isLunar && (
+                        <m.span
+                          layoutId="calendar-type-pill"
+                          className="vm-tab-pill"
+                          transition={{ type: 'spring', stiffness: 320, damping: 30 }}
+                        />
+                      )}
+                      <span style={{ position: 'relative', zIndex: 1 }}>Dương lịch</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={isLunar}
+                      className={`vm-tab-btn ${isLunar ? 'active' : ''}`}
+                      style={{ minHeight: '44px' }}
+                      onClick={() => handleCalendarSwitch('lunar')}
+                    >
+                      {isLunar && (
+                        <m.span
+                          layoutId="calendar-type-pill"
+                          className="vm-tab-pill"
+                          transition={{ type: 'spring', stiffness: 320, damping: 30 }}
+                        />
+                      )}
+                      <span style={{ position: 'relative', zIndex: 1 }}>Âm lịch</span>
+                    </button>
+                  </div>
+                  {!isLunar && (
+                    <>
+                      <input
+                        ref={nativeDatePickerRef}
+                        type="date"
+                        min="1900-01-01"
+                        max="2100-12-31"
+                        tabIndex={-1}
+                        aria-label="Chọn ngày tháng năm Dương lịch"
+                        style={{ display: 'none' }}
+                        value={
+                          hasBirthDate
+                            ? `${String(profile.year).padStart(4, '0')}-${pad2(profile.month)}-${pad2(profile.day)}`
+                            : ''
+                        }
+                        onBlur={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
+                        onChange={(e) => {
+                          e.currentTarget.style.display = 'none';
+                          if (e.target.value) {
+                            handleDatePaste(e.target.value);
+                          }
+                        }}
                       />
-                    )}
-                    <span style={{ position: 'relative', zIndex: 1 }}>Dương lịch</span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={isLunar}
-                    className={`vm-tab-btn ${isLunar ? 'active' : ''}`}
-                    style={{ minHeight: '44px' }}
-                    onClick={() => handleCalendarSwitch('lunar')}
-                  >
-                    {isLunar && (
-                      <m.span
-                        layoutId="calendar-type-pill"
-                        className="vm-tab-pill"
-                        transition={{ type: 'spring', stiffness: 320, damping: 30 }}
-                      />
-                    )}
-                    <span style={{ position: 'relative', zIndex: 1 }}>Âm lịch</span>
-                  </button>
+                      <button
+                        type="button"
+                        className="vm-btn vm-btn-sm"
+                        title="Mở bảng chọn ngày tháng năm Dương lịch"
+                        style={{ padding: '0.32rem 0.65rem' }}
+                        onClick={() => {
+                          sacredAudio.playWoodblockTap();
+                          const el = nativeDatePickerRef.current as
+                            | (HTMLInputElement & { showPicker?: () => void })
+                            | null;
+                          if (el?.showPicker) {
+                            try {
+                              el.style.display = 'block';
+                              el.style.position = 'fixed';
+                              el.style.width = '44px';
+                              el.style.height = '44px';
+                              el.style.opacity = '0';
+                              el.style.pointerEvents = 'none';
+                              el.showPicker();
+                              return;
+                            } catch {
+                              el.style.display = 'none';
+                            }
+                          }
+                          document.getElementById('vm-day')?.focus();
+                        }}
+                      >
+                        <Calendar size={14} strokeWidth={1.5} aria-hidden="true" />
+                        <span>Chọn nhanh trên lịch</span>
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -1235,63 +1296,6 @@ export function Step1Calibration({
                 </div>
               </div>
 
-              {!isLunar && (
-                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                  <input
-                    ref={nativeDatePickerRef}
-                    type="date"
-                    min="1900-01-01"
-                    max="2100-12-31"
-                    tabIndex={-1}
-                    aria-label="Chọn ngày tháng năm Dương lịch"
-                    style={{ display: 'none' }}
-                    value={
-                      hasBirthDate
-                        ? `${String(profile.year).padStart(4, '0')}-${pad2(profile.month)}-${pad2(profile.day)}`
-                        : ''
-                    }
-                    onBlur={(e) => {
-                      e.currentTarget.style.display = 'none';
-                    }}
-                    onChange={(e) => {
-                      e.currentTarget.style.display = 'none';
-                      if (e.target.value) {
-                        handleDatePaste(e.target.value);
-                      }
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="vm-btn vm-btn-sm"
-                    title="Mở bảng chọn ngày tháng năm Dương lịch"
-                    style={{ padding: '0.32rem 0.65rem' }}
-                    onClick={() => {
-                      sacredAudio.playWoodblockTap();
-                      const el = nativeDatePickerRef.current as
-                        | (HTMLInputElement & { showPicker?: () => void })
-                        | null;
-                      if (el?.showPicker) {
-                        try {
-                          el.style.display = 'block';
-                          el.style.position = 'fixed';
-                          el.style.width = '44px';
-                          el.style.height = '44px';
-                          el.style.opacity = '0';
-                          el.style.pointerEvents = 'none';
-                          el.showPicker();
-                          return;
-                        } catch {
-                          el.style.display = 'none';
-                        }
-                      }
-                      document.getElementById('vm-day')?.focus();
-                    }}
-                  >
-                    <Calendar size={14} strokeWidth={1.5} aria-hidden="true" />
-                    <span>Chọn nhanh trên lịch</span>
-                  </button>
-                </div>
-              )}
 
               {isLunar && (
                 <div
@@ -1384,6 +1388,7 @@ export function Step1Calibration({
 
             {/* 3 Birth-Time Certainty Modes */}
             <div
+              className="vm-step1-section"
               style={{
                 paddingTop: '0.65rem',
                 borderTop: '1px solid var(--border-fine)',
@@ -1573,7 +1578,7 @@ export function Step1Calibration({
             </div>
 
             {/* Birth Location Autocomplete */}
-            <div style={{ paddingTop: '0.55rem', borderTop: '1px solid var(--border-fine)' }}>
+            <div className="vm-step1-section" style={{ paddingTop: '0.55rem', borderTop: '1px solid var(--border-fine)' }}>
               <LocationAutocomplete
                 label="Nơi sinh"
                 helperTag={showScholarlyXRay ? 'WGS-84' : 'Tỉnh / Quận'}
@@ -1815,7 +1820,7 @@ export function Step1Calibration({
                   </>
                 ) : !temporal ? (
                   <>Đang đồng bộ Thiên Thời &amp; tọa độ nơi sinh...</>
-                ) : profile.hourCertaintyMode === 'UNKNOWN' ? (
+                ) : profile.hourCertaintyMode !== 'EXACT_TIME' ? (
                   <>
                     Ngày đã chọn · Tiết <strong>{temporal.solarTerm.termNameVi}</strong> (sẽ tìm lại giờ sinh ở bước tiếp theo)
                   </>

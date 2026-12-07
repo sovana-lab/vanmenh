@@ -2,10 +2,9 @@ import {
   BRANCHES_VI,
   STEMS_VI,
   floorMod,
-  normalizeBirthTemporal,
   sha256Canonical,
   type NormalizedBirthTemporal,
-} from '@sovana/geo-time';
+} from 'sovana-geo-time';
 import {
   analyzeZiweiMultiLayerSihua,
   castDivinationAtInstant,
@@ -16,12 +15,13 @@ import {
   type BaziChartIR,
   type BaziPillarDetailIR,
   type ChartIR,
+  type GengSihuaVariant,
   type LiuyaoChartIR,
   type ZiweiChartIR,
   type ZiweiLuuNienSihuaIR,
   type ZiweiNguyetHanEntryIR,
   type ZiweiThaiTueTuLinhIR,
-} from '@sovana/kernel';
+} from 'sovana-kernel';
 import {
   computeInvariantIntersection,
   evaluateRulesDAG,
@@ -29,15 +29,28 @@ import {
   type ProvenanceNode,
   type RectificationState,
   type SolverReportIR,
-} from '@sovana/solver';
+} from 'sovana-solver';
 import type { VanmenhRuleIR } from '@vanmenh/kb';
-import { getKbRuleMap, getKbRules, getRectificationQuestions } from './data.js';
+import {
+  getInvariantNonZiweiKbRules,
+  getKbRuleMap,
+  getKbRules,
+  getRectificationQuestions,
+} from './data.js';
+import {
+  buildMaskedZiweiSheet,
+  canonicalizeBirthInputForInvariant,
+  maskTemporalForInvariant,
+  projectInvariantThreePillarBazi,
+  shouldEnforceInvariantOnly,
+} from './invariantSanitizer.js';
 import {
   adjustTemporalToTargetShichen,
   applyServerRectificationAnswers,
   compile12CandidateChartsServer,
   initServerRectificationSession,
   makeBaseNormalizeInput,
+  normalizeTemporalSafeServer,
 } from './rectification.js';
 import { BRANCH_ELEMENTS, STEM_ELEMENTS, getStarElement, type FiveElementVi } from './starMetadata.js';
 import {
@@ -95,14 +108,19 @@ function mapZiweiSheet(
   primary: ZiweiChartIR,
   alt: ZiweiChartIR,
   temporal: NormalizedBirthTemporal,
+  gengVariant: GengSihuaVariant = 'default',
 ) {
-  const multiSihua = analyzeZiweiMultiLayerSihua(primary, temporal);
+  const multiSihua = analyzeZiweiMultiLayerSihua(primary, temporal, { gengVariant });
   const structuredPatterns = detectStructuredPatterns(primary);
   const dinhTapReport = detectDinhTapCuc(primary, temporal.lunarActive.lunarYear);
   const isYangYear = temporal.pillars.lunarYearPillar.stemIndex % 2 === 0;
   const isYangMenh = primary.menhBranch % 2 === 0;
   const amDuongLyVi = isYangYear === isYangMenh ? 'Âm Dương Thuận Lý' : 'Âm Dương Nghịch Lý';
   const menhCucRelationVi = computeMenhCucRelationVi(primary.banMenhNapAmVi, primary.cucNumber);
+  const overrideBanMenhSihua =
+    primary.silo === 'bac-phai-phi-tinh' && gengVariant !== 'default'
+      ? new Map(multiSihua.banMenhSihua.map((x) => [x.starName, x.transform]))
+      : null;
 
   const palacesByBranch = primary.palaces.map((p, bIdx) => {
     const altPalace = alt.palaces[bIdx]!;
@@ -111,16 +129,17 @@ function mapZiweiSheet(
 
     const majorStars = p.majorStars.map((s) => {
       const altStar = altMajorMap.get(s.name);
+      const effectiveSihua = overrideBanMenhSihua ? (overrideBanMenhSihua.get(s.name) ?? null) : s.sihuaTransform;
       const isForked = Boolean(
         altStar &&
-          (altStar.sihuaTransform !== s.sihuaTransform || altStar.brightness !== s.brightness),
+          (altStar.sihuaTransform !== effectiveSihua || altStar.brightness !== s.brightness),
       );
       return {
         name: s.name,
         isMajor: true,
         elementVi: getStarElement(s.name, bIdx),
         brightness: s.brightness,
-        sihuaTransform: s.sihuaTransform,
+        sihuaTransform: effectiveSihua,
         altSiloBrightness: altStar?.brightness ?? null,
         altSiloSihua: altStar?.sihuaTransform ?? null,
         isForked,
@@ -133,13 +152,14 @@ function mapZiweiSheet(
       .filter((s) => s.category !== 'ring' || s.name === p.bacSyStar)
       .map((s) => {
         const altStar = altMinorMap.get(s.name);
-        const isForked = Boolean(altStar && altStar.sihuaTransform !== s.sihuaTransform);
+        const effectiveSihua = overrideBanMenhSihua ? (overrideBanMenhSihua.get(s.name) ?? null) : s.sihuaTransform;
+        const isForked = Boolean(altStar && altStar.sihuaTransform !== effectiveSihua);
         return {
           name: s.name,
           isMajor: false,
           elementVi: getStarElement(s.name, bIdx),
           brightness: s.brightness,
-          sihuaTransform: s.sihuaTransform,
+          sihuaTransform: effectiveSihua,
           altSiloSihua: altStar?.sihuaTransform ?? null,
           isForked,
         };
@@ -149,22 +169,24 @@ function mapZiweiSheet(
     const oppAltMajorMap = new Map(oppAltPalace.majorStars.map((s) => [s.name, s]));
     const borrowedMajorStars = p.borrowedMajorStars.map((s) => {
       const altStar = oppAltMajorMap.get(s.name);
+      const effectiveSihua = overrideBanMenhSihua ? (overrideBanMenhSihua.get(s.name) ?? null) : s.sihuaTransform;
       const isForked = Boolean(
         altStar &&
-          (altStar.sihuaTransform !== s.sihuaTransform || altStar.brightness !== s.brightness),
+          (altStar.sihuaTransform !== effectiveSihua || altStar.brightness !== s.brightness),
       );
       return {
         name: s.name,
         isMajor: true,
         elementVi: getStarElement(s.name, (bIdx + 6) % 12),
         brightness: s.brightness,
-        sihuaTransform: s.sihuaTransform,
+        sihuaTransform: effectiveSihua,
         altSiloBrightness: altStar?.brightness ?? null,
         altSiloSihua: altStar?.sihuaTransform ?? null,
         isForked,
       };
     });
 
+    const tuHoaInfo = multiSihua.tuHoaByBranch[bIdx];
     return {
       branchIndex: p.branchIndex,
       branchVi: p.branchVi,
@@ -189,8 +211,12 @@ function mapZiweiSheet(
       luuDongTinh: primary.luuNien?.luuDongTinhByBranch?.[bIdx]
         ? [...primary.luuNien.luuDongTinhByBranch[bIdx]!]
         : [],
-      selfTransforms: multiSihua.tuHoaByBranch[bIdx]?.selfTransforms ?? [],
-      oppositeOutwardTransforms: multiSihua.tuHoaByBranch[bIdx]?.oppositeOutwardTransforms ?? [],
+      selfTransforms: tuHoaInfo?.selfTransforms ?? [],
+      oppositeOutwardTransforms: tuHoaInfo?.oppositeOutwardTransforms ?? [],
+      centripetalTransforms: tuHoaInfo?.centripetalTransforms ?? [],
+      tuHoaClass: tuHoaInfo?.tuHoaClass ?? 'NONE',
+      hasSongTuHoa: tuHoaInfo?.hasSongTuHoa ?? false,
+      songTuHoaKind: tuHoaInfo?.songTuHoaKind ?? 'NONE',
       incomingPhiTinh: multiSihua.incomingPhiTinhByBranch[bIdx] ?? [],
     };
   });
@@ -212,12 +238,13 @@ function mapZiweiSheet(
       startYear: lunarBirthYear + p.daiHanStartAge - 1,
       endYear: lunarBirthYear + p.daiHanEndAge - 1,
       isCurrent: serverActiveDaiHanBranch !== null && p.branchIndex === serverActiveDaiHanBranch,
-      transforms: resolveSihuaPlacements(primary, p.stemIndex),
+      transforms: resolveSihuaPlacements(primary, p.stemIndex, gengVariant),
     }));
 
   return {
     silo: primary.silo,
     siloLabelVi: primary.siloNameVi,
+    gengSihuaVariant: multiSihua.gengVariant,
     yinYangLabelVi: primary.yinYangLabelVi,
     amDuongLyVi,
     menhCucRelationVi,
@@ -239,6 +266,12 @@ function mapZiweiSheet(
     daiHanSihua: multiSihua.daiHanSihua,
     daiHanCycles,
     luuNguyetSihua: multiSihua.luuNguyetSihua,
+    ...(primary.silo === 'bac-phai-phi-tinh'
+      ? {
+          phiCungMatrix: multiSihua.phiCungMatrix,
+          outboundPhiTinhByBranch: multiSihua.outboundPhiTinhByBranch,
+        }
+      : {}),
     structuredPatterns,
     dinhTapReport,
     ...(primary.luuNien
@@ -302,6 +335,11 @@ function mapBaziViewModel(b: BaziChartIR) {
     daiVanStartAge: b.daiVanStartAgeYears,
     daiVanStartDetail: b.daiVanStartDetail,
     phuUcDungThan: b.phuUcDungThan,
+    dungThanSynthesis: b.dungThanSynthesis,
+    strengthBreakdown: b.strengthBreakdown,
+    interactions: b.interactions,
+    luuNien: b.luuNien,
+    luuNguyet: b.luuNguyet,
     taiYuan: b.taiYuan,
     mingGong: b.mingGong,
     thanSat: b.thanSat,
@@ -313,6 +351,8 @@ function mapBaziViewModel(b: BaziChartIR) {
       labelVi: dv.pillar.labelVi,
       tenGodVi: dv.stemTenGod,
       napAmVi: dv.napAmVi,
+      elementVi: dv.elementVi,
+      truongSinhVi: dv.truongSinhVi,
       tuanKhongVi: dv.tuanKhongVi.join('·'),
     })),
   };
@@ -325,6 +365,7 @@ function mapLiuyaoViewModel(liuyao: LiuyaoChartIR, inquiryTimeLabelVi: string) {
       `${pt.missingRelativeVi} (${STEMS_VI[pt.stemIndex] ?? ''} ${pt.branchVi})`,
     ]),
   );
+  const dta = liuyao.dungThanAnalysis;
 
   return {
     primaryNameVi: liuyao.primaryHexagram.nameVi,
@@ -336,6 +377,29 @@ function mapLiuyaoViewModel(liuyao: LiuyaoChartIR, inquiryTimeLabelVi: string) {
     movingLines: liuyao.movingLines,
     inquiryTimeLabelVi,
     castMethod: liuyao.method,
+    dungThan: {
+      relativeVi: dta.dungThanRelativeVi,
+      elementVi: dta.dungThanElementVi,
+      effectiveTargetVi: dta.effectiveTargetVi,
+      source: dta.dungThanSource,
+      primaryLine: dta.primaryDungThanLine,
+      lineNumbers: dta.dungThanLineNumbers,
+      isLuongHien: dta.isLuongHien,
+    },
+    nguyenThan: {
+      relativeVi: dta.nguyenThanRelativeVi,
+      elementVi: dta.nguyenThanElementVi,
+    },
+    kyThan: {
+      relativeVi: dta.kyThanRelativeVi,
+      elementVi: dta.kyThanElementVi,
+    },
+    cuuThan: {
+      relativeVi: dta.cuuThanRelativeVi,
+      elementVi: dta.cuuThanElementVi,
+    },
+    dungThanAnalysis: dta,
+    hexagramDiagnostics: liuyao.hexagramDiagnostics,
     linesBottomToTop: liuyao.lines.map((ln) => ({
       lineNumber: ln.lineNumber,
       rawVal: ln.rawValue,
@@ -348,6 +412,16 @@ function mapLiuyaoViewModel(liuyao: LiuyaoChartIR, inquiryTimeLabelVi: string) {
       elementVi: (ln.elementVi as FiveElementVi) || 'Thổ',
       relativeVi: ln.relativeVi,
       sixBeastVi: ln.beastVi,
+      seasonStrength: ln.seasonStrength,
+      monthStage4Vi: ln.monthStage4Vi,
+      dayStage4Vi: ln.dayStage4Vi,
+      tuanKhongKind: ln.tuanKhongKind,
+      nguyetPhaStatus: ln.nguyetPhaStatus,
+      isNhatXung: ln.isNhatXung,
+      isAmDong: ln.isAmDong,
+      isNhatPha: ln.isNhatPha,
+      isDongTan: ln.isDongTan,
+      transformationTags: ln.transformationTags,
       ...(ln.transformedRelativeVi ? { transformedRelativeVi: ln.transformedRelativeVi } : {}),
       ...(ln.transformedBranchVi ? { transformedBranchVi: ln.transformedBranchVi } : {}),
       phucThanVi: phucByLine.get(ln.lineNumber) ?? null,
@@ -385,11 +459,13 @@ function nodeToProvenanceChip(
       ? 'Nam Phái'
       : node.silo === 'toan-thu'
         ? 'Toàn Thư'
-        : node.silo === 'bazi'
-          ? 'Bát Tự'
-          : node.silo === 'liuyao'
-            ? 'Lục Hào'
-            : 'Giao thoa Tử Vi × Bát Tự';
+        : node.silo === 'bac-phai-phi-tinh'
+          ? 'Bắc Phái Phi Tinh'
+          : node.silo === 'bazi'
+            ? 'Bát Tự'
+            : node.silo === 'liuyao'
+              ? 'Lục Hào'
+              : 'Giao thoa Tử Vi × Bát Tự';
 
   const kbRule = kbRuleMap.get(node.nodeId);
   const safeNodeId = sanitizeRuleId(node.nodeId);
@@ -434,11 +510,23 @@ function sanitizeConflicts(conflicts: readonly ParaconsistentConflict[]): Paraco
   }));
 }
 
+type MappedZiweiSheet = ReturnType<typeof mapZiweiSheet> | ReturnType<typeof buildMaskedZiweiSheet>;
+type MappedBaziView = Omit<ReturnType<typeof mapBaziViewModel>, 'pillars' | 'mingGong'> & {
+  mingGong?: ReturnType<typeof mapBaziViewModel>['mingGong'] | undefined;
+  pillars: Array<
+    Omit<ReturnType<typeof mapBaziPillar>, 'stemElement' | 'branchElement' | 'trangSinhVi'> & {
+      stemElement: FiveElementVi | '—';
+      branchElement: FiveElementVi | '—';
+      trangSinhVi?: string | undefined;
+    }
+  >;
+};
+
 function buildDomainSections(
   input: ValidatedBirthInput,
   chart: ChartIR,
-  activeSheet: ReturnType<typeof mapZiweiSheet>,
-  bazi: ReturnType<typeof mapBaziViewModel>,
+  activeSheet: MappedZiweiSheet,
+  bazi: MappedBaziView,
   liuyao: ReturnType<typeof mapLiuyaoViewModel>,
   report: SolverReportIR,
   kbRuleMap: Map<string, VanmenhRuleIR>,
@@ -463,22 +551,38 @@ function buildDomainSections(
   const conflictsByDomain = (domains: string[]) =>
     sanitizedConflicts.filter((c) => domains.includes(c.domain));
 
-  const menhPalace = activeSheet.palacesByBranch[activeSheet.menhBranch]!;
-  const quanPalace = activeSheet.palacesByBranch[(activeSheet.menhBranch + 4) % 12]!;
-  const taiPalace = activeSheet.palacesByBranch[(activeSheet.menhBranch + 8) % 12]!;
-  const diPalace = activeSheet.palacesByBranch[(activeSheet.menhBranch + 6) % 12]!;
-  const phuThePalace =
-    activeSheet.palacesByBranch.find((p) => p.palaceName === 'Phu Thê') ?? activeSheet.palacesByBranch[0]!;
+  const hasPalaces = !isInvariantIntersection && activeSheet.palacesByBranch.length === 12;
+  const menhPalace = hasPalaces ? activeSheet.palacesByBranch[activeSheet.menhBranch] : undefined;
+  const quanPalace = hasPalaces
+    ? activeSheet.palacesByBranch[(activeSheet.menhBranch + 4) % 12]
+    : undefined;
+  const taiPalace = hasPalaces
+    ? activeSheet.palacesByBranch[(activeSheet.menhBranch + 8) % 12]
+    : undefined;
+  const diPalace = hasPalaces
+    ? activeSheet.palacesByBranch[(activeSheet.menhBranch + 6) % 12]
+    : undefined;
+  const phuThePalace = hasPalaces
+    ? (activeSheet.palacesByBranch.find((p) => p.palaceName === 'Phu Thê') ??
+      activeSheet.palacesByBranch[0])
+    : undefined;
 
-  const borrowedDesc = menhPalace.borrowedMajorStars
-    .map((s) => `${s.name}${s.brightness ? ` (${s.brightness})` : ''}`)
-    .join(', ');
+  const borrowedDesc = menhPalace
+    ? menhPalace.borrowedMajorStars
+        .map((s) => `${s.name}${s.brightness ? ` (${s.brightness})` : ''}`)
+        .join(', ')
+    : '';
   const tamKhongDesc =
-    menhPalace.tamKhongTypes.length > 0 ? `; hội Không Vong: ${menhPalace.tamKhongTypes.join(', ')}` : '';
-  const menhMajorDesc =
-    menhPalace.majorStars.length > 0
-      ? menhPalace.majorStars.map((s) => `${s.name}${s.brightness ? ` (${s.brightness})` : ''}`).join(', ')
-      : `Vô Chính Diệu (mượn đối cung ${diPalace.branchVi}: ${borrowedDesc || '—'}${tamKhongDesc})`;
+    menhPalace && menhPalace.tamKhongTypes.length > 0
+      ? `; hội Không Vong: ${menhPalace.tamKhongTypes.join(', ')}`
+      : '';
+  const menhMajorDesc = !menhPalace
+    ? ''
+    : menhPalace.majorStars.length > 0
+      ? menhPalace.majorStars
+          .map((s) => `${s.name}${s.brightness ? ` (${s.brightness})` : ''}`)
+          .join(', ')
+      : `Vô Chính Diệu (mượn đối cung ${diPalace?.branchVi ?? '—'}: ${borrowedDesc || '—'}${tamKhongDesc})`;
 
   const makeBaselineChip = (
     nodeId: string,
@@ -518,7 +622,7 @@ function buildDomainSections(
     );
 
   const sec1Items = byDomain(['menh', 'phuc', 'huynh_de', 'phu_mau']);
-  if (!isInvariantIntersection && menhPalace.voChinhDieu) {
+  if (!isInvariantIntersection && menhPalace && diPalace && menhPalace.voChinhDieu) {
     const tuanTrietDesc = [
       menhPalace.tuanTrung ? 'Tuần Trung' : '',
       menhPalace.trietLo ? 'Triệt Lộ' : '',
@@ -536,15 +640,17 @@ function buildDomainSections(
             : ''
         }${tuanTrietDesc ? ` (${tuanTrietDesc} trấn cung giữ độ ổn định)` : ''}.`,
         'Tận dụng sự linh hoạt của Mệnh Vô Chính Diệu để mượn lực môi trường, quý nhân và trục Thiên Di làm bệ phóng dài hạn.',
-        activeSheet.silo === 'toan-thu'
-          ? 'Tử Vi Đẩu Số Toàn Thư · Đẩu Số Cốt Tủy Phú (Mệnh Vô Chính Diệu)'
-          : 'Tử Vi Đẩu Số Tân Biên & Đẩu Số Cốt Tủy Phú (Mệnh Vô Chính Diệu)',
+        activeSheet.silo === 'bac-phai-phi-tinh'
+          ? 'Tử Vi Đẩu Số Toàn Thư · Bắc Phái Phi Tinh Tứ Hóa (Mệnh Vô Chính Diệu)'
+          : activeSheet.silo === 'toan-thu'
+            ? 'Tử Vi Đẩu Số Toàn Thư · Đẩu Số Cốt Tủy Phú (Mệnh Vô Chính Diệu)'
+            : 'Tử Vi Đẩu Số Tân Biên & Đẩu Số Cốt Tủy Phú (Mệnh Vô Chính Diệu)',
         `voChinhDieu=true ∧ borrowed=[${borrowedDesc}] ∧ tamKhong=[${menhPalace.tamKhongTypes.join(',')}]`,
       ),
     );
   } else if (sec1Items.length === 0) {
     sec1Items.push(
-      isInvariantIntersection
+      isInvariantIntersection || !menhPalace
         ? makeInvariantPendingChip(
             'INVARIANT-MENH-PENDING',
             'Bản mệnh',
@@ -558,9 +664,11 @@ function buildDomainSections(
             activeSheet.silo,
             `Mệnh lập tại cung ${menhPalace.stemVi} ${menhPalace.branchVi} (${menhMajorDesc}), bản mệnh ${activeSheet.napAmVi} phối hợp ${activeSheet.cucNameVi}, tạo trục cốt cách nền tảng giữa Mệnh (${menhPalace.branchVi}) và Thân cư tại cung ${activeSheet.palacesByBranch[activeSheet.thanBranch]?.palaceName}.`,
             'Tận dụng nhịp độ ổn định của Cục số để tích lũy chuyên môn dài hạn thay vì phân tán nguồn lực.',
-            activeSheet.silo === 'toan-thu'
-              ? 'Tử Vi Đẩu Số Toàn Thư Q.1'
-              : 'Tử Vi Đẩu Số Tân Biên & Toàn Thư Q.1',
+            activeSheet.silo === 'bac-phai-phi-tinh'
+              ? 'Tử Vi Đẩu Số Toàn Thư · Bắc Phái Phi Tinh Tứ Hóa'
+              : activeSheet.silo === 'toan-thu'
+                ? 'Tử Vi Đẩu Số Toàn Thư Q.1'
+                : 'Tử Vi Đẩu Số Tân Biên & Toàn Thư Q.1',
             `menhBranch=${menhPalace.branchVi} ∧ cuc=${activeSheet.cucNameVi}`,
           ),
     );
@@ -568,7 +676,7 @@ function buildDomainSections(
 
   const sec2Items = byDomain(['quan']);
   if (sec2Items.length === 0) {
-    if (isInvariantIntersection) {
+    if (isInvariantIntersection || !quanPalace || !menhPalace || !taiPalace) {
       sec2Items.push(
         makeInvariantPendingChip(
           'INVARIANT-QUAN-PENDING',
@@ -589,9 +697,11 @@ function buildDomainSections(
           activeSheet.silo,
           `Cung Quan Lộc tọa tại ${quanPalace.stemVi} ${quanPalace.branchVi} với tổ hợp [${quanStars}], tam hợp cùng Mệnh (${menhPalace.branchVi}) và Tài Bạch (${taiPalace.branchVi}) định hình phong cách gây dựng sự nghiệp thực chất.`,
           'Xây dựng hệ thống năng lực có chiều sâu chuyên môn và quy trình rõ ràng.',
-          activeSheet.silo === 'toan-thu'
-            ? 'Tử Vi Đẩu Số Toàn Thư Q.2 · Quan Lộc'
-            : 'Tử Vi Nghiệm Lý & Đẩu Số Toàn Thư',
+          activeSheet.silo === 'bac-phai-phi-tinh'
+            ? 'Tử Vi Đẩu Số Toàn Thư · Bắc Phái Phi Tinh (Quan Lộc)'
+            : activeSheet.silo === 'toan-thu'
+              ? 'Tử Vi Đẩu Số Toàn Thư Q.2 · Quan Lộc'
+              : 'Tử Vi Nghiệm Lý & Đẩu Số Toàn Thư',
           `quanPalace=${quanPalace.branchVi} ∧ stars=[${quanStars}]`,
         ),
       );
@@ -600,7 +710,7 @@ function buildDomainSections(
 
   const sec3Items = byDomain(['tai', 'dien']);
   if (sec3Items.length === 0) {
-    if (isInvariantIntersection) {
+    if (isInvariantIntersection || !taiPalace) {
       sec3Items.push(
         makeInvariantPendingChip(
           'INVARIANT-TAI-PENDING',
@@ -630,7 +740,7 @@ function buildDomainSections(
 
   const sec4Items = byDomain(['phu_the', 'tu_tuc']);
   if (sec4Items.length === 0) {
-    if (isInvariantIntersection) {
+    if (isInvariantIntersection || !phuThePalace) {
       sec4Items.push(
         makeInvariantPendingChip(
           'INVARIANT-PHUTHE-PENDING',
@@ -651,9 +761,11 @@ function buildDomainSections(
           activeSheet.silo,
           `Cung Phu Thê an tại ${phuThePalace.stemVi} ${phuThePalace.branchVi} (${ptStars}), đối chiếu trực tiếp với cung Quan Lộc, phản ánh sự cân bằng giữa trách nhiệm sự nghiệp và sự thấu hiểu đồng hành trong đời sống hôn nhân.`,
           'Đề cao đối thoại thẳng thắn, tôn trọng không gian phát triển riêng của người đồng hành.',
-          activeSheet.silo === 'toan-thu'
-            ? 'Tử Vi Đẩu Số Toàn Thư Q.2 · Tam Thê Thiếp'
-            : 'Tử Vi Đẩu Số Tân Biên',
+          activeSheet.silo === 'bac-phai-phi-tinh'
+            ? 'Tử Vi Đẩu Số Toàn Thư · Bắc Phái Phi Tinh (Phu Thê)'
+            : activeSheet.silo === 'toan-thu'
+              ? 'Tử Vi Đẩu Số Toàn Thư Q.2 · Tam Thê Thiếp'
+              : 'Tử Vi Đẩu Số Tân Biên',
           `phuThePalace=${phuThePalace.branchVi} ∧ stars=[${ptStars}]`,
         ),
       );
@@ -674,50 +786,60 @@ function buildDomainSections(
   ];
 
   const mig = chart.temporal.migration;
-  const migChip = isInvariantIntersection
-    ? makeInvariantPendingChip(
-        'INVARIANT-THIENDI-PENDING',
-        'Đi xa & Thiên Di',
-        mig && mig.isSignificantMigration
-          ? `Khoảng cách lập nghiệp xa nơi sinh khoảng ${(mig.distanceMeters / 1000).toFixed(0)} km (từ ${chart.temporal.location.canonicalName} đến ${input.currentLocation}). Cung Thiên Di và phương vị kích hoạt cụ thể phụ thuộc vào giờ sinh chính xác; hãy chọn khung giờ sát nhất ở Bước 2 để xem chi tiết.`
-          : 'Vị trí Cung Thiên Di và hướng ngoại giao lập nghiệp thay đổi theo khung giờ sinh; hãy chọn khung giờ sát nhất ở Bước 2 để đối chiếu chi tiết.',
-        'Bạn có thể quay lại Bước 2 để đối chiếu thêm các mốc trải nghiệm và chốt khung giờ sinh phù hợp nhất.',
-        'thienDiInvariantCount=0',
-      )
-    : mig && mig.isSignificantMigration
-      ? makeBaselineChip(
-          'CORE-GEO-VINCENTY',
-          `Đi xa lập nghiệp · ${(mig.distanceMeters / 1000).toFixed(0)} km · Hướng Cung ${mig.palaceBranchVi}`,
-          'cross',
-          `Việc chuyển từ ${chart.temporal.location.canonicalName} đến ${input.currentLocation} (khoảng ${(mig.distanceMeters / 1000).toFixed(0)} km) giúp kích hoạt thêm năng lượng của Cung ${activeSheet.palacesByBranch[mig.palaceBranch]?.palaceName} (${mig.palaceBranchVi}).`,
-          'Tận dụng mạng lưới giao thương và môi trường mở tại nơi ở mới để mở rộng cơ hội phát triển.',
-          'Tử Vi Đẩu Số · Cung Thiên Di & Hướng Di Chuyển',
-          `distance=${Math.round(mig.distanceMeters)}m ∧ azimuth=${mig.forwardAzimuthDeg.toFixed(2)}° -> branch=${mig.palaceBranchVi}`,
+  const migChip =
+    isInvariantIntersection || !diPalace
+      ? makeInvariantPendingChip(
+          'INVARIANT-THIENDI-PENDING',
+          'Đi xa & Thiên Di',
+          mig && mig.isSignificantMigration
+            ? `Khoảng cách lập nghiệp xa nơi sinh khoảng ${(mig.distanceMeters / 1000).toFixed(0)} km (từ ${chart.temporal.location.canonicalName} đến ${input.currentLocation}). Cung Thiên Di và phương vị kích hoạt cụ thể phụ thuộc vào giờ sinh chính xác; hãy chọn khung giờ sát nhất ở Bước 2 để xem chi tiết.`
+            : 'Vị trí Cung Thiên Di và hướng ngoại giao lập nghiệp thay đổi theo khung giờ sinh; hãy chọn khung giờ sát nhất ở Bước 2 để đối chiếu chi tiết.',
+          'Bạn có thể quay lại Bước 2 để đối chiếu thêm các mốc trải nghiệm và chốt khung giờ sinh phù hợp nhất.',
+          'thienDiInvariantCount=0',
         )
-      : makeBaselineChip(
-          'CORE-GEO-LOCAL',
-          `Cung Thiên Di ${diPalace.branchVi} · Lập nghiệp Bản Quán`,
-          activeSheet.silo,
-          `Hiện lập nghiệp trong phạm vi bản quán (hoặc chưa khai báo dịch chuyển ≥ 30 km). Cung Thiên Di tại ${diPalace.stemVi} ${diPalace.branchVi} đóng vai trò đối trọng ngoại giao và cơ hội hợp tác từ xa.`,
-          'Nếu bạn đang sống xa quê (trên 30 km), có thể nhập nơi ở hiện tại ở Bước 1 (Tùy chọn nâng cao) để xem thêm gợi ý.',
-          'Tử Vi Đẩu Số Toàn Thư · Thiên Di Luận',
-          `thienDiBranch=${diPalace.branchVi}`,
-        );
+      : mig && mig.isSignificantMigration
+        ? makeBaselineChip(
+            'CORE-GEO-VINCENTY',
+            `Đi xa lập nghiệp · ${(mig.distanceMeters / 1000).toFixed(0)} km · Hướng Cung ${mig.palaceBranchVi}`,
+            'cross',
+            `Việc chuyển từ ${chart.temporal.location.canonicalName} đến ${input.currentLocation} (khoảng ${(mig.distanceMeters / 1000).toFixed(0)} km) giúp kích hoạt thêm năng lượng của Cung ${activeSheet.palacesByBranch[mig.palaceBranch]?.palaceName} (${mig.palaceBranchVi}).`,
+            'Tận dụng mạng lưới giao thương và môi trường mở tại nơi ở mới để mở rộng cơ hội phát triển.',
+            'Tử Vi Đẩu Số · Cung Thiên Di & Hướng Di Chuyển',
+            `distance=${Math.round(mig.distanceMeters)}m ∧ azimuth=${mig.forwardAzimuthDeg.toFixed(2)}° -> branch=${mig.palaceBranchVi}`,
+          )
+        : makeBaselineChip(
+            'CORE-GEO-LOCAL',
+            `Cung Thiên Di ${diPalace.branchVi} · Lập nghiệp Bản Quán`,
+            activeSheet.silo,
+            `Hiện lập nghiệp trong phạm vi bản quán (hoặc chưa khai báo dịch chuyển ≥ 30 km). Cung Thiên Di tại ${diPalace.stemVi} ${diPalace.branchVi} đóng vai trò đối trọng ngoại giao và cơ hội hợp tác từ xa.`,
+            'Nếu bạn đang sống xa quê (trên 30 km), có thể nhập nơi ở hiện tại ở Bước 1 (Tùy chọn nâng cao) để xem thêm gợi ý.',
+            'Tử Vi Đẩu Số Toàn Thư · Thiên Di Luận',
+            `thienDiBranch=${diPalace.branchVi}`,
+          );
   const sec6Items = [migChip, ...byDomain(['thien_di', 'no_boc'])];
 
-  const activeZion = input.activeSilo === 'nam-phai' ? chart.ziweiNamPhai : chart.ziweiToanThu;
+  const activeZion =
+    input.activeSilo === 'bac-phai-phi-tinh' && chart.ziweiBacPhaiPhiTinh
+      ? chart.ziweiBacPhaiPhiTinh
+      : input.activeSilo === 'toan-thu'
+        ? chart.ziweiToanThu
+        : chart.ziweiNamPhai;
   const ln = activeZion.luuNien;
   const luuNienBranch = ln ? ln.luuNienPalaceBranch : floorMod(input.targetYear - 4, 12);
-  const luuNienPalace = activeSheet.palacesByBranch[luuNienBranch]!;
+  const luuNienPalace = hasPalaces ? activeSheet.palacesByBranch[luuNienBranch] : undefined;
   const daiHanBranch = ln?.activeDaiHanPalaceBranch ?? activeSheet.menhBranch;
-  const daiHanPalace = activeSheet.palacesByBranch[daiHanBranch]!;
+  const daiHanPalace = hasPalaces ? activeSheet.palacesByBranch[daiHanBranch] : undefined;
+  const nominalAgeVi =
+    activeSheet.luuNienSummary?.nominalAge ??
+    ln?.nominalAge ??
+    Math.max(1, input.targetYear - (chart.temporal.lunarActive.lunarYear || input.year) + 1);
 
   const sec7Items: SanitizedChip[] = [
-    isInvariantIntersection
+    isInvariantIntersection || !luuNienPalace || !daiHanPalace
       ? makeInvariantPendingChip(
           `INVARIANT-LUUNIEN-${input.targetYear}`,
           `Vận năm ${input.targetYear}`,
-          `Năm ${input.targetYear} (${ln?.nominalAge ?? input.targetYear - input.year + 1} tuổi Âm), vai trò cung Lưu Niên và Đại Hạn hiện hành phụ thuộc vào giờ sinh chính xác; hãy chốt khung giờ sinh ở Bước 2 để xem điểm rơi chi tiết từng tháng.`,
+          `Năm ${input.targetYear} (${nominalAgeVi} tuổi Âm), vai trò cung Lưu Niên và Đại Hạn hiện hành phụ thuộc vào giờ sinh chính xác; hãy chốt khung giờ sinh ở Bước 2 để xem điểm rơi chi tiết từng tháng.`,
           'Giữ nhịp kế hoạch thận trọng theo mùa trong năm và tham khảo thêm quẻ Chu Dịch bên dưới khi cần quyết định tức thời.',
           `targetYear=${input.targetYear} ∧ luuNienInvariant=pending`,
         )
@@ -725,11 +847,13 @@ function buildDomainSections(
           `CORE-LUUNIEN-${input.targetYear}`,
           `Lưu Niên ${input.targetYear} · Cung ${luuNienPalace.palaceName} (${luuNienPalace.branchVi}) · ĐH ${daiHanPalace.daiHanStartAge}–${daiHanPalace.daiHanEndAge}`,
           activeSheet.silo,
-          `Trong năm ${input.targetYear} (${ln?.nominalAge ?? input.targetYear - input.year + 1} tuổi Âm), Lưu Niên Thái Tuế nhập cung ${luuNienPalace.palaceName} (${luuNienPalace.stemVi} ${luuNienPalace.branchVi}), giao hội cùng Đại Hạn hiện hành tại cung ${daiHanPalace.palaceName} (${daiHanPalace.daiHanStartAge}–${daiHanPalace.daiHanEndAge} tuổi). Trọng tâm năm xoay quanh trục ${luuNienPalace.palaceName} và tam hợp chiếu.`,
+          `Trong năm ${input.targetYear} (${nominalAgeVi} tuổi Âm), Lưu Niên Thái Tuế nhập cung ${luuNienPalace.palaceName} (${luuNienPalace.stemVi} ${luuNienPalace.branchVi}), giao hội cùng Đại Hạn hiện hành tại cung ${daiHanPalace.palaceName} (${daiHanPalace.daiHanStartAge}–${daiHanPalace.daiHanEndAge} tuổi). Trọng tâm năm xoay quanh trục ${luuNienPalace.palaceName} và tam hợp chiếu.`,
           `Chủ động rà soát kế hoạch tài chính, công việc theo nhịp Lưu Niên ${input.targetYear}–${input.targetYear + 1} để đón điểm rơi thuận lợi.`,
-          activeSheet.silo === 'toan-thu'
-            ? 'Tử Vi Đẩu Số Toàn Thư · Lưu Niên & Đại Hạn Pháp'
-            : 'Tử Vi Nghiệm Lý · Lưu Niên & Đại Hạn Pháp',
+          activeSheet.silo === 'bac-phai-phi-tinh'
+            ? 'Bắc Phái Phi Tinh Tứ Hóa · Lưu Niên & Đại Hạn Pháp'
+            : activeSheet.silo === 'toan-thu'
+              ? 'Tử Vi Đẩu Số Toàn Thư · Lưu Niên & Đại Hạn Pháp'
+              : 'Tử Vi Nghiệm Lý · Lưu Niên & Đại Hạn Pháp',
           `targetYear=${input.targetYear} ∧ luuNienBranch=${luuNienPalace.branchVi} ∧ daiHan=${daiHanPalace.palaceName}`,
         ),
     makeBaselineChip(
@@ -820,25 +944,26 @@ export function computeServerChartBundle(
   req: ValidatedChartBundleRequest,
 ): { ok: true; bundle: Record<string, unknown> } | { ok: false; message: string } {
   const input = req.birthInput;
-  const baseInput = makeBaseNormalizeInput(input);
-  let baseTemporal: NormalizedBirthTemporal;
-  try {
-    baseTemporal = normalizeBirthTemporal(baseInput);
-  } catch {
-    baseTemporal = normalizeBirthTemporal({
-      ...baseInput,
-      location: 'Hà Nội',
-    });
-  }
+  const canonicalInput = canonicalizeBirthInputForInvariant(
+    input,
+    req.rectStatus === 'INVARIANT_INTERSECTION',
+  );
+  const baseInput = makeBaseNormalizeInput(canonicalInput);
+  const baseTemporal = normalizeTemporalSafeServer(canonicalInput);
 
   let rectState: RectificationState | null = null;
+  let cachedCandidateCharts: ChartIR[] | null = null;
   if (
     input.lockedShichenBranch === null &&
     !(input.hourCertaintyMode === 'EXACT_TIME' && input.hospitalVerifiedHour) &&
-    (req.rectAnswers.length > 0 || req.rectStatus === 'INVARIANT_INTERSECTION')
+    req.rectAnswers.length > 0
   ) {
-    const candidateCharts = compile12CandidateChartsServer(input);
-    const { session } = initServerRectificationSession(input, candidateCharts, baseTemporal);
+    cachedCandidateCharts = compile12CandidateChartsServer(canonicalInput);
+    const { session } = initServerRectificationSession(
+      canonicalInput,
+      cachedCandidateCharts,
+      baseTemporal,
+    );
     const applied = applyServerRectificationAnswers(session, req.rectAnswers);
     if ('message' in applied) {
       return { ok: false, message: applied.message };
@@ -846,121 +971,291 @@ export function computeServerChartBundle(
     rectState = applied.state;
   }
 
-  const effectiveBranch =
+  const lockedBranch =
     input.lockedShichenBranch !== null
       ? input.lockedShichenBranch
       : rectState?.status === 'LOCKED' && rectState.lockedShichenBranch !== null
         ? rectState.lockedShichenBranch
-        : baseTemporal.trueSolarTime.shichenBranch;
+        : null;
 
-  const temporal = adjustTemporalToTargetShichen(baseInput, baseTemporal, effectiveBranch);
+  const isInvariantIntersection = shouldEnforceInvariantOnly({
+    input,
+    reqRectStatus: req.rectStatus,
+    resolvedRectStatus: rectState?.status ?? null,
+    lockedBranch,
+  });
+
+  const effectiveTemporal = isInvariantIntersection
+    ? normalizeTemporalSafeServer(canonicalizeBirthInputForInvariant(input, true))
+    : adjustTemporalToTargetShichen(
+        baseInput,
+        baseTemporal,
+        lockedBranch ?? baseTemporal.trueSolarTime.shichenBranch,
+      );
+  const effectiveBranch = lockedBranch ?? effectiveTemporal.trueSolarTime.shichenBranch;
 
   const chart = compileChartIR({
-    temporal,
+    temporal: effectiveTemporal,
     gender: input.gender,
     targetYear: input.targetYear,
+    ...(input.activeSilo === 'bac-phai-phi-tinh' ? { includeBacPhaiPhiTinh: true } : {}),
   });
 
   const inquiryLoc = input.currentLocation.trim() || input.birthLocation.trim() || 'Hà Nội';
-  const inquiry = castDivinationAtInstant({
-    nowMs: req.inquiryNowMs,
-    location: inquiryLoc,
-    ...(req.customCoinLines ? { lines: req.customCoinLines } : {}),
-  });
+  let inquiry: ReturnType<typeof castDivinationAtInstant>;
+  try {
+    inquiry = castDivinationAtInstant({
+      nowMs: req.inquiryNowMs,
+      location: inquiryLoc,
+      ...(req.customCoinLines ? { lines: req.customCoinLines } : {}),
+      ...(req.focusRelative ? { focusRelative: req.focusRelative } : {}),
+    });
+  } catch {
+    inquiry = castDivinationAtInstant({
+      nowMs: req.inquiryNowMs,
+      location: effectiveTemporal.location.canonicalName || 'Hà Nội',
+      ...(req.customCoinLines ? { lines: req.customCoinLines } : {}),
+      ...(req.focusRelative ? { focusRelative: req.focusRelative } : {}),
+    });
+  }
   const liuyaoIr: LiuyaoChartIR = inquiry.liuyao;
-  const evalChart: ChartIR = { ...chart, liuyao: liuyaoIr };
+  const invariantBazi = isInvariantIntersection ? projectInvariantThreePillarBazi(chart.bazi) : null;
+  const evalChart: ChartIR = {
+    ...chart,
+    ...(invariantBazi ? { bazi: invariantBazi } : {}),
+    liuyao: liuyaoIr,
+  };
 
   const rules = getKbRules();
   const kbRuleMap = getKbRuleMap();
   const questionBank = getRectificationQuestions();
 
-  let solverReport = evaluateRulesDAG(evalChart, rules, {
-    careerCategory: input.careerCategory,
-  });
-
-  const isInvariantIntersection =
-    rectState?.status === 'INVARIANT_INTERSECTION' ||
-    (req.rectStatus === 'INVARIANT_INTERSECTION' && rectState !== null);
-
-  if (rectState && rectState.status === 'INVARIANT_INTERSECTION') {
-    const surviving = rectState.candidates.filter((c) => c.probMicro >= 50_000);
-    if (surviving.length >= 2) {
-      const candidateReports = surviving.map((cand) => {
-        const candTemp = adjustTemporalToTargetShichen(baseInput, baseTemporal, cand.shichenBranch);
-        const candChart = compileChartIR({
-          temporal: candTemp,
-          gender: input.gender,
-          targetYear: input.targetYear,
+  let solverReport: SolverReportIR;
+  if (isInvariantIntersection) {
+    let intersectedReport: SolverReportIR | null = null;
+    if (rectState && rectState.status === 'INVARIANT_INTERSECTION') {
+      const surviving = [...rectState.candidates]
+        .filter((c) => c.probMicro >= 50_000)
+        .sort((a, b) => a.shichenBranch - b.shichenBranch);
+      if (surviving.length >= 2) {
+        const chartByBranch = new Map<number, ChartIR>(
+          (cachedCandidateCharts ?? []).map((c) => [c.temporal.trueSolarTime.shichenBranch, c]),
+        );
+        const candidateReports = surviving.map((cand) => {
+          const cached = chartByBranch.get(cand.shichenBranch);
+          const candChart =
+            cached ??
+            compileChartIR({
+              temporal: adjustTemporalToTargetShichen(baseInput, baseTemporal, cand.shichenBranch),
+              gender: input.gender,
+              targetYear: input.targetYear,
+            });
+          return {
+            shichenBranch: cand.shichenBranch,
+            probMicro: cand.probMicro,
+            report: evaluateRulesDAG(
+              { ...candChart, bazi: invariantBazi!, liuyao: liuyaoIr },
+              rules,
+              { careerCategory: input.careerCategory },
+            ),
+          };
         });
-        return {
-          shichenBranch: cand.shichenBranch,
-          probMicro: cand.probMicro,
-          report: evaluateRulesDAG(
-            { ...candChart, liuyao: liuyaoIr },
-            rules,
-            { careerCategory: input.careerCategory },
-          ),
+        const inv = computeInvariantIntersection(candidateReports, invariantBazi!);
+        const invIdSet = new Set(inv.invariantNodes.map((n) => n.nodeId));
+        const baseRep = candidateReports[0]!.report;
+        const filteredConflicts = baseRep.conflicts
+          .map((cf) => ({
+            ...cf,
+            positiveNodeIds: cf.positiveNodeIds.filter((id) => invIdSet.has(id)),
+            negativeNodeIds: cf.negativeNodeIds.filter((id) => invIdSet.has(id)),
+          }))
+          .filter((cf) => cf.positiveNodeIds.length > 0 && cf.negativeNodeIds.length > 0);
+        intersectedReport = {
+          ...baseRep,
+          nodes: inv.invariantNodes,
+          conflicts: filteredConflicts,
         };
-      });
-      const inv = computeInvariantIntersection(candidateReports, chart.bazi);
-      solverReport = {
-        ...solverReport,
-        nodes: inv.invariantNodes,
-      };
+      }
     }
+    solverReport =
+      intersectedReport ??
+      evaluateRulesDAG(evalChart, getInvariantNonZiweiKbRules(), {
+        careerCategory: input.careerCategory,
+      });
+  } else {
+    solverReport = evaluateRulesDAG(evalChart, rules, {
+      careerCategory: input.careerCategory,
+    });
   }
 
-  const namPhaiSheet = mapZiweiSheet(chart.ziweiNamPhai, chart.ziweiToanThu, temporal);
-  const toanThuSheet = mapZiweiSheet(chart.ziweiToanThu, chart.ziweiNamPhai, temporal);
-  const activeSheet = input.activeSilo === 'nam-phai' ? namPhaiSheet : toanThuSheet;
-  const baziVm = mapBaziViewModel(chart.bazi);
+  const gengVariant = input.gengSihuaVariant ?? 'default';
+  const wireTemporal = isInvariantIntersection
+    ? maskTemporalForInvariant(effectiveTemporal, input)
+    : effectiveTemporal;
+
+  let wireNamPhaiSheet: MappedZiweiSheet;
+  let wireToanThuSheet: MappedZiweiSheet;
+  let wireBacPhaiSheet: MappedZiweiSheet | undefined;
+  let wireActiveSheet: MappedZiweiSheet;
+
+  if (isInvariantIntersection) {
+    const yearCanChiVi = `${STEMS_VI[floorMod(input.targetYear - 4, 10)]!} ${BRANCHES_VI[floorMod(input.targetYear - 4, 12)]!}`;
+    const nominalAge = Math.max(
+      1,
+      input.targetYear - (effectiveTemporal.lunarActive.lunarYear || input.year) + 1,
+    );
+    const sharedMasked = {
+      gengSihuaVariant: gengVariant,
+      yinYangLabelVi: chart.ziweiNamPhai.yinYangLabelVi,
+      napAmVi: chart.ziweiNamPhai.banMenhNapAmVi,
+      targetYear: input.targetYear,
+      yearCanChiVi,
+      nominalAge,
+    };
+    wireNamPhaiSheet = buildMaskedZiweiSheet({
+      ...sharedMasked,
+      silo: 'nam-phai',
+      siloLabelVi: chart.ziweiNamPhai.siloNameVi,
+    });
+    wireToanThuSheet = buildMaskedZiweiSheet({
+      ...sharedMasked,
+      silo: 'toan-thu',
+      siloLabelVi: chart.ziweiToanThu.siloNameVi,
+    });
+    wireBacPhaiSheet = chart.ziweiBacPhaiPhiTinh
+      ? buildMaskedZiweiSheet({
+          ...sharedMasked,
+          silo: 'bac-phai-phi-tinh',
+          siloLabelVi: chart.ziweiBacPhaiPhiTinh.siloNameVi,
+        })
+      : undefined;
+    wireActiveSheet =
+      input.activeSilo === 'bac-phai-phi-tinh' && wireBacPhaiSheet
+        ? wireBacPhaiSheet
+        : input.activeSilo === 'toan-thu'
+          ? wireToanThuSheet
+          : wireNamPhaiSheet;
+  } else {
+    const namPhaiSheet = mapZiweiSheet(
+      chart.ziweiNamPhai,
+      chart.ziweiToanThu,
+      effectiveTemporal,
+      gengVariant,
+    );
+    const toanThuSheet = mapZiweiSheet(
+      chart.ziweiToanThu,
+      chart.ziweiNamPhai,
+      effectiveTemporal,
+      gengVariant,
+    );
+    const bacPhaiSheet = chart.ziweiBacPhaiPhiTinh
+      ? mapZiweiSheet(
+          chart.ziweiBacPhaiPhiTinh,
+          chart.ziweiToanThu,
+          effectiveTemporal,
+          gengVariant,
+        )
+      : undefined;
+    wireNamPhaiSheet = namPhaiSheet;
+    wireToanThuSheet = toanThuSheet;
+    wireBacPhaiSheet = bacPhaiSheet;
+    wireActiveSheet =
+      input.activeSilo === 'bac-phai-phi-tinh' && bacPhaiSheet
+        ? bacPhaiSheet
+        : input.activeSilo === 'toan-thu'
+          ? toanThuSheet
+          : namPhaiSheet;
+  }
+
+  const baziVm = mapBaziViewModel(invariantBazi ?? chart.bazi);
+  const wireBazi: MappedBaziView = isInvariantIntersection
+    ? {
+        ...baziVm,
+        mingGong: undefined,
+        pillars: baziVm.pillars.map((p) =>
+          p.roleVi === 'Giờ'
+            ? {
+                ...p,
+                stemVi: 'Chưa rõ',
+                branchVi: 'Chưa khóa giờ',
+                stemElement: '—' as const,
+                branchElement: '—' as const,
+                tenGodStemVi: 'Chế độ bảo toàn (3 trụ)',
+                napAmVi: 'Chờ khóa giờ sinh',
+                trangSinhVi: undefined,
+                tuanKhongVi: '—',
+                hiddenStems: [],
+              }
+            : p,
+        ),
+      }
+    : baziVm;
+
   const liuyaoVm = mapLiuyaoViewModel(liuyaoIr, inquiry.inquiryTimeLabelVi);
 
   const { sections, allChips, sanitizedConflicts } = buildDomainSections(
     input,
     chart,
-    activeSheet,
-    baziVm,
+    wireActiveSheet,
+    wireBazi,
     liuyaoVm,
     solverReport,
     kbRuleMap,
     isInvariantIntersection,
   );
 
-  const activeSheetIr = input.activeSilo === 'nam-phai' ? chart.ziweiNamPhai : chart.ziweiToanThu;
+  const activeSheetIr =
+    input.activeSilo === 'bac-phai-phi-tinh' && chart.ziweiBacPhaiPhiTinh
+      ? chart.ziweiBacPhaiPhiTinh
+      : input.activeSilo === 'toan-thu'
+        ? chart.ziweiToanThu
+        : chart.ziweiNamPhai;
   const expertReport = isInvariantIntersection
     ? buildInvariantExpertReport({
         targetYear: input.targetYear,
-        birthYear: temporal.lunarActive.lunarYear || input.year,
-        bazi: chart.bazi,
+        birthYear: effectiveTemporal.lunarActive.lunarYear || input.year,
+        bazi: invariantBazi!,
       })
     : buildExpertReport({
         input,
-        temporal,
+        temporal: effectiveTemporal,
         chart,
         activeSheetIr,
-        menhCucRelationVi: activeSheet.menhCucRelationVi,
+        menhCucRelationVi: wireActiveSheet.menhCucRelationVi,
         solverReport,
         kbRuleMap,
       });
 
-  const chartSha256 = sha256Canonical(chart);
+  const chartSha256 = isInvariantIntersection
+    ? sha256Canonical({
+        schemaVersion: '1.0.0',
+        mode: 'INVARIANT_ONLY',
+        gender: input.gender,
+        temporal: wireTemporal,
+        bazi: invariantBazi!,
+        activeSilo: input.activeSilo,
+        targetYear: input.targetYear,
+      })
+    : sha256Canonical(chart);
   const solverSha256 = sha256Canonical(solverReport);
 
   return {
     ok: true,
     bundle: {
-      temporal,
-      effectiveShichenBranch: effectiveBranch,
-      activeSheet,
-      namPhaiSheet,
-      toanThuSheet,
-      consensusMode: chart.empiricalForks.consensusMode,
+      temporal: wireTemporal,
+      effectiveShichenBranch: isInvariantIntersection ? null : effectiveBranch,
+      activeSheet: wireActiveSheet,
+      namPhaiSheet: wireNamPhaiSheet,
+      toanThuSheet: wireToanThuSheet,
+      ...(wireBacPhaiSheet ? { bacPhaiSheet: wireBacPhaiSheet } : {}),
+      consensusMode: isInvariantIntersection
+        ? !chart.empiricalForks.hasSihuaFork
+        : chart.empiricalForks.consensusMode,
       hasSihuaFork: chart.empiricalForks.hasSihuaFork,
       forkedStars: chart.empiricalForks.forkedStars.map(
         (f) => `${f.starName} (NP: ${f.namPhaiSihua ?? '—'} / TT: ${f.toanThuSihua ?? '—'})`,
       ),
-      bazi: baziVm,
+      bazi: wireBazi,
       liuyao: liuyaoVm,
       domainSections: sections,
       allProvenanceChips: allChips,

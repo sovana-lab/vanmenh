@@ -5,13 +5,13 @@
   "outputDirectory": "apps/web/dist",
   "functions": {
     "api/**/*.ts": {
-      "includeFiles": "{packages/*/data/*,specs/ephemeris/*,specs/geo/*,specs/axioms/*,specs/sample_rules/*,kb/vanmenh_rules.json,kb/chunks/*,rectification-bank/question_bank.json}",
+      "includeFiles": "{node_modules/sovana-*/data/*,node_modules/.pnpm/sovana-*/node_modules/sovana-*/data/*,kb/vanmenh_rules.json,kb/chunks/*,rectification-bank/question_bank.json}",
       "excludeFiles": "apps/web/**"
     }
   },
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|skill\\.md$|llms\\.txt$|robots\\.txt$|sitemap\\.xml$).*)",
+      "source": "/((?!api/|assets/|brand/|audio/|manifest\\.webmanifest$|sw\\.js$|skill\\.md$|llms\\.txt$|robots\\.txt$|sitemap\\.xml$).*)",
       "destination": "/index.html"
     }
   ],
@@ -59,6 +59,21 @@
       "source": "/(brand|audio)/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }
+      ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        { "key": "Content-Type", "value": "application/javascript; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" },
+        { "key": "Service-Worker-Allowed", "value": "/" }
+      ]
+    },
+    {
+      "source": "/manifest.webmanifest",
+      "headers": [
+        { "key": "Content-Type", "value": "application/manifest+json; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=86400" }
       ]
     },
     {

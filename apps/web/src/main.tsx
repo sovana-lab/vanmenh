@@ -11,6 +11,9 @@ import './styles/theme.css';
 const PRELOAD_RELOAD_KEY = 'vanmenh.preloadReloaded.v1';
 window.addEventListener('vite:preloadError', (event) => {
   event.preventDefault();
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return;
+  }
   try {
     if (window.sessionStorage.getItem(PRELOAD_RELOAD_KEY) !== '1') {
       window.sessionStorage.setItem(PRELOAD_RELOAD_KEY, '1');
@@ -60,3 +63,16 @@ createRoot(rootEl).render(
     </AppErrorBoundary>
   </StrictMode>,
 );
+
+if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && import.meta.env.PROD) {
+  const registerSw = () => {
+    void navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {
+      // Non-fatal in private browsing or restricted WebViews
+    });
+  };
+  if (document.readyState === 'complete') {
+    registerSw();
+  } else {
+    window.addEventListener('load', registerSw, { once: true });
+  }
+}

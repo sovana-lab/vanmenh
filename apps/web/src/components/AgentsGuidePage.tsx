@@ -27,7 +27,7 @@ const MCP_CLIENTS: readonly ClientConfigSpec[] = [
         mcpServers: {
           sovana: {
             command: 'npx',
-            args: ['-y', 'sovana-mcp@0.2.4'],
+            args: ['-y', 'sovana-mcp@0.3.0'],
           },
         },
       },
@@ -45,7 +45,7 @@ const MCP_CLIENTS: readonly ClientConfigSpec[] = [
         mcpServers: {
           sovana: {
             command: 'npx',
-            args: ['-y', 'sovana-mcp@0.2.4'],
+            args: ['-y', 'sovana-mcp@0.3.0'],
           },
         },
       },
@@ -63,7 +63,7 @@ const MCP_CLIENTS: readonly ClientConfigSpec[] = [
         mcpServers: {
           sovana: {
             command: 'npx',
-            args: ['-y', 'sovana-mcp@0.2.4'],
+            args: ['-y', 'sovana-mcp@0.3.0'],
           },
         },
       },
@@ -82,7 +82,7 @@ const MCP_CLIENTS: readonly ClientConfigSpec[] = [
           sovana: {
             type: 'stdio',
             command: 'npx',
-            args: ['-y', 'sovana-mcp@0.2.4'],
+            args: ['-y', 'sovana-mcp@0.3.0'],
           },
         },
       },
@@ -100,7 +100,7 @@ const MCP_CLIENTS: readonly ClientConfigSpec[] = [
         mcpServers: {
           sovana: {
             command: 'npx',
-            args: ['-y', 'sovana-mcp@0.2.4'],
+            args: ['-y', 'sovana-mcp@0.3.0'],
           },
         },
       },
@@ -136,7 +136,7 @@ const MCP_TOOLS: readonly { name: string; scope: string; desc: string }[] = [
   {
     name: 'compile_ziwei_chart',
     scope: '3 trường phái độc lập',
-    desc: 'Lập lá số Tử Vi tách biệt nam-phai (105+9 sao), toan-thu (104+9 sao) và bac-phai-phi-tinh (12×12 Phi Cung Tứ Hóa, Tự Hóa, Lai Nhân Cung).',
+    desc: 'Lập lá số Tử Vi tách biệt nam-phai (105+9 sao), toan-thu (105+9 sao) và bac-phai-phi-tinh (104+9 sao, 12×12 Phi Cung Tứ Hóa, Tự Hóa, Lai Nhân Cung).',
   },
   {
     name: 'compile_bazi_chart',
@@ -150,13 +150,13 @@ const MCP_TOOLS: readonly { name: string; scope: string; desc: string }[] = [
   },
   {
     name: 'compare_charts_hopban',
-    scope: 'Hợp Bàn 3 chế độ v0.2.4',
+    scope: 'Hợp Bàn 3 chế độ v0.3.0',
     desc: 'Đối chiếu tương hợp 2 lá số theo 3 chế độ (HON_NHAN · HOP_TAC · CHA_ME_CON_CAI): Tử Vi Phi Tứ Hóa + Bát Tự Hỷ Dụng Thần, kèm mã băm RFC 8785 SHA-256 kiểm chứng.',
   },
   {
     name: 'find_auspicious_dates',
     scope: 'Trạch Nhật',
-    desc: 'Chấm điểm chọn ngày tốt cá nhân hóa (tối đa 93 ngày): 12 Trực, 28 Tú, Hoàng/Hắc Đạo ngày & 6 Giờ Hoàng Đạo, lọc xung Thái Tuế / Nhật Chi / Kỵ Thần và đắc Hỷ Dụng Thần.',
+    desc: 'Chấm điểm chọn ngày tốt cá nhân hóa (tối đa 93 ngày): 12 Trực, 28 Tú, Hoàng/Hắc Đạo ngày & 6 Giờ Hoàng Đạo, đồng nhất 100% dungThanSynthesis với /api/trach-nhat.',
   },
 ];
 
@@ -205,27 +205,27 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
 
       <section className="vm-agents-hero">
         <span className="vm-hero-kicker">
-          Pure MIT · Zero Auth · RFC 8785 SHA-256 · sovana-mcp@0.2.4
+          Pure MIT · Zero Auth · RFC 8785 SHA-256 · sovana-mcp@0.3.0
         </span>
         <h1 id="agents-guide-heading" className="vm-agents-title">
           Hướng Dẫn Kết Nối Cho AI Agents &amp; MCP
         </h1>
         <p className="vm-agents-lead">
           LLM không thể tự tính chính xác lịch Âm–Dương Việt Nam, giờ Mặt Trời thật hay an 109 sao Tử Vi.
-          Kết nối trực tiếp <strong>SOVANA MCP</strong> (<code>npx -y sovana-mcp@0.2.4</code>) hoặc gọi{' '}
-          <strong>HTTP Oracle</strong> (<code>/api/agent</code>, <code>POST /api/hop-ban</code> &amp; <code>POST /api/trach-nhat</code>) để nhận kết quả tất định, kiểm chứng được bằng mã băm SHA-256.
+          Kết nối trực tiếp <strong>SOVANA MCP</strong> (<code>npx -y sovana-mcp@0.3.0</code>) hoặc gọi{' '}
+          <strong>HTTP Oracle</strong> (<code>/api/agent</code>, <code>POST /api/hop-ban</code> &amp; <code>POST /api/trach-nhat</code>) để nhận kết quả tất định, đồng nhất 100% trên lõi v0.3.0 và kiểm chứng bằng mã băm SHA-256.
         </p>
 
         <div className="vm-agents-cmd-bar">
           <div className="vm-agents-cmd-text">
             <Terminal size={15} aria-hidden="true" />
-            <code>npx -y sovana-mcp@0.2.4</code>
+            <code>npx -y sovana-mcp@0.3.0</code>
           </div>
           <button
             type="button"
             className="vm-btn vm-btn-sm vm-btn-ink"
             style={{ minHeight: '44px' }}
-            onClick={() => void handleCopy('npx', 'npx -y sovana-mcp@0.2.4')}
+            onClick={() => void handleCopy('npx', 'npx -y sovana-mcp@0.3.0')}
           >
             {copiedKey === 'npx' ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
             <span>{copiedKey === 'npx' ? 'Đã sao chép' : 'Sao chép lệnh'}</span>
@@ -237,10 +237,10 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
         <div className="vm-agents-card-head">
           <div>
             <h2 id="agents-mcp-setup" className="vm-agents-h2">
-              1. Cài đặt Local Stdio MCP (Khuyên dùng — Đầy đủ tính năng v0.2.4)
+              1. Cài đặt Local Stdio MCP (Khuyên dùng — Đầy đủ tính năng v0.3.0)
             </h2>
             <p className="vm-agents-sub">
-              Chạy trực tiếp trên máy người dùng (0 giới hạn tốc độ, hỗ trợ đủ 3 phái Tử Vi gồm Bắc Phái Phi Tinh, Hợp Bàn 3 chế độ, Bát Tự 10 Đại Vận, Lục Hào Tăng San Bốc Dịch và Trạch Nhật Chọn Ngày Tốt).
+              Chạy trực tiếp trên máy người dùng (0 giới hạn tốc độ, hỗ trợ đủ 3 phái Tử Vi gồm Bắc Phái Phi Tinh, Hợp Bàn 3 chế độ, Bát Tự 10 Đại Vận, Lục Hào Tăng San Bốc Dịch và Trạch Nhật Chọn Ngày Tốt đồng nhất 100% với bản Web).
             </p>
           </div>
         </div>
@@ -292,7 +292,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
 
       <section className="vm-agents-card" aria-labelledby="agents-tools-heading">
         <h2 id="agents-tools-heading" className="vm-agents-h2">
-          2. 7 Công Cụ Tất Định Trong sovana-mcp@0.2.4
+          2. 7 Công Cụ Tất Định Trong sovana-mcp@0.3.0
         </h2>
         <div className="vm-agents-tool-grid">
           {MCP_TOOLS.map((tool) => (
@@ -348,7 +348,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
             <thead>
               <tr>
                 <th>Tiêu chí</th>
-                <th>Local Stdio MCP (sovana-mcp@0.2.4)</th>
+                <th>Local Stdio MCP (sovana-mcp@0.3.0)</th>
                 <th>Hosted HTTP (/api/agent, /api/hop-ban &amp; /api/trach-nhat)</th>
               </tr>
             </thead>
@@ -356,12 +356,12 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
               <tr>
                 <td>Trường phái Tử Vi</td>
                 <td>nam-phai, toan-thu, bac-phai-phi-tinh, both, all</td>
-                <td>nam-phai, toan-thu (lộ trình 10 Đại Vận 100 năm)</td>
+                <td>nam-phai, toan-thu, bac-phai-phi-tinh (đồng nhất v0.3.0, lộ trình 10 Đại Vận 100 năm)</td>
               </tr>
               <tr>
                 <td>Hợp Bàn, Bát Tự, Lục Hào &amp; Trạch Nhật</td>
                 <td>Hợp Bàn 3 chế độ (HON_NHAN/HOP_TAC/CHA_ME_CON_CAI), 10 Đại Vận, Điều Hậu, phiBlocksPhuc &amp; find_auspicious_dates</td>
-                <td>/api/agent (KB 1.683 luật + synastry 3 chế độ), POST /api/hop-ban (3 chế độ) &amp; POST /api/trach-nhat (12 Trực, 28 Tú)</td>
+                <td>/api/agent (KB 1.683 luật + synastry 3 chế độ), POST /api/hop-ban (3 chế độ) &amp; POST /api/trach-nhat (đồng nhất 100% dungThanSynthesis)</td>
               </tr>
               <tr>
                 <td>Tốc độ &amp; Giới hạn</td>
@@ -390,7 +390,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
             className="vm-agents-repo-card"
           >
             <strong>sovana-lab/sovana</strong>
-            <span>Core Polyglot Engine (TS ↔ Python ↔ Rust lockstep) &amp; sovana-mcp@0.2.4</span>
+            <span>Core Polyglot Engine (TS ↔ Python ↔ Rust lockstep) &amp; sovana-mcp@0.3.0</span>
           </a>
           <a
             href="https://github.com/sovana-lab/vanmenh"
@@ -399,7 +399,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
             className="vm-agents-repo-card"
           >
             <strong>sovana-lab/vanmenh</strong>
-            <span>Ứng dụng Web Paper Sanctuary (10 Đại Vận, Hợp Bàn 3 chế độ, Nhật Ký Lục Hào cục bộ), KB 1.683 luật &amp; Định Bàn 96 câu</span>
+            <span>Ứng dụng Web Paper Sanctuary PWA (3 phái Tử Vi, 10 Đại Vận, Hợp Bàn 3 chế độ, Nhật Ký Lục Hào, In A4 PDF), KB 1.683 luật &amp; Định Bàn 96 câu</span>
           </a>
           <a
             href="https://github.com/sovana-lab/tuvi-master"

@@ -89,7 +89,7 @@ export function CitationAccordion({
                     <button
                       type="button"
                       className="vm-btn vm-btn-sm"
-                      style={{ minHeight: '36px', fontSize: '0.8rem' }}
+                      style={{ minHeight: '44px', fontSize: '0.8rem' }}
                       onClick={() => onSelectBranch(fp.branchIndex)}
                     >
                       Soi cung này

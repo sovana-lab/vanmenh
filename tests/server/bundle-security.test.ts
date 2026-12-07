@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 const REPO_ROOT = path.resolve(__dirname, '../..');
@@ -26,6 +27,9 @@ const FORBIDDEN_IDENTIFIERS = [
   '@sovana/kernel',
   '@sovana/solver',
   '@sovana/geo-time',
+  'sovana-kernel',
+  'sovana-solver',
+  'sovana-geo-time',
   '@react-three/fiber',
   '@react-three/drei',
   'sacred-sanctuary-webgl',
@@ -60,7 +64,7 @@ describe('Client Bundle Decoupling & Zero-Leak Security Verification', () => {
     }
   });
 
-  it('has zero proprietary @sovana/* or @vanmenh/* dependencies or imports in apps/web', () => {
+  it('has zero proprietary @sovana/*, sovana-{geo-time,kernel,solver}, or @vanmenh/* dependencies or imports in apps/web', () => {
     const webPkg = JSON.parse(fs.readFileSync(path.join(WEB_DIR, 'package.json'), 'utf8')) as {
       dependencies?: Record<string, string>;
       devDependencies?: Record<string, string>;
@@ -68,6 +72,7 @@ describe('Client Bundle Decoupling & Zero-Leak Security Verification', () => {
     const allDeps = { ...(webPkg.dependencies ?? {}), ...(webPkg.devDependencies ?? {}) };
     for (const depName of Object.keys(allDeps)) {
       expect(depName.startsWith('@sovana/')).toBe(false);
+      expect(['sovana-geo-time', 'sovana-kernel', 'sovana-solver'].includes(depName)).toBe(false);
       expect(depName.startsWith('@vanmenh/')).toBe(false);
     }
 
@@ -77,7 +82,7 @@ describe('Client Bundle Decoupling & Zero-Leak Security Verification', () => {
     ];
     for (const file of srcAndUnitFiles) {
       const content = fs.readFileSync(file, 'utf8');
-      expect(content).not.toMatch(/@sovana\/|@vanmenh\/|engineBridge|locationSearch/);
+      expect(content).not.toMatch(/@sovana\/|sovana-(?:geo-time|kernel|solver)|@vanmenh\/|engineBridge|locationSearch/);
     }
   });
 
@@ -109,5 +114,107 @@ describe('Client Bundle Decoupling & Zero-Leak Security Verification', () => {
         expect(content.includes(ident), `${path.relative(DIST_DIR, file)} leaked ${ident}`).toBe(false);
       }
     }
+  });
+
+  it('sw.js rejects pre-dot-segment /api traversal paths in navigate & cors modes while serving valid PWA routes offline', async () => {
+    const publicSw = fs.readFileSync(path.join(WEB_DIR, 'public', 'sw.js'), 'utf8');
+    const distSwPath = path.join(DIST_DIR, 'sw.js');
+    if (fs.existsSync(distSwPath)) {
+      expect(fs.readFileSync(distSwPath, 'utf8')).toBe(publicSw);
+    }
+
+    const listeners = new Map<string, (e: any) => void>();
+    const cacheStore = new Map<string, Response>();
+    cacheStore.set(
+      '/index.html',
+      new Response('<!doctype html><div id="root"></div>', {
+        status: 200,
+        headers: { 'content-type': 'text/html; charset=utf-8' },
+      }),
+    );
+    cacheStore.set(
+      '/assets/index-D3Zykiaq.js',
+      new Response('console.log("ok")', {
+        status: 200,
+        headers: { 'content-type': 'application/javascript' },
+      }),
+    );
+
+    const fakeCache = {
+      match: async (reqOrPath: string | { url: string }) => {
+        const key = typeof reqOrPath === 'string' ? reqOrPath : new URL(reqOrPath.url).pathname;
+        const found = cacheStore.get(key);
+        return found ? found.clone() : undefined;
+      },
+      put: async (reqOrPath: string | { url: string }, res: Response) => {
+        const key = typeof reqOrPath === 'string' ? reqOrPath : new URL(reqOrPath.url).pathname;
+        cacheStore.set(key, res.clone());
+      },
+    };
+
+    const sandbox: Record<string, unknown> = {
+      URL,
+      Response,
+      Headers,
+      Set,
+      Promise,
+      fetch: async () => {
+        throw new Error('OFFLINE');
+      },
+      caches: {
+        open: async () => fakeCache,
+        keys: async () => ['vanmenh-shell-v0.3.0'],
+        delete: async () => true,
+      },
+    };
+    sandbox.self = {
+      location: { origin: 'https://example.com' },
+      addEventListener: (name: string, fn: (e: any) => void) => listeners.set(name, fn),
+      skipWaiting: async () => {},
+      clients: { claim: async () => {} },
+    };
+    vm.runInNewContext(publicSw, sandbox);
+
+    const onFetch = listeners.get('fetch')!;
+    const probe = async (rawUrl: string, mode: 'navigate' | 'cors') => {
+      let promised: Promise<Response> | null = null;
+      onFetch({
+        request: { method: 'GET', url: rawUrl, mode },
+        respondWith: (p: Promise<Response>) => {
+          promised = p;
+        },
+      });
+      if (!promised) return { intercepted: false, status: null as number | null };
+      const res = await promised;
+      return { intercepted: true, status: res.status };
+    };
+
+    const blockedVectors = [
+      'https://example.com/api/%252e%252e/',
+      'https://example.com/api/..%2f',
+      'https://example.com/%61pi/..',
+      'https://example.com/API/%2e%2e/',
+      'https://example.com/%2e/api/%252e%252e/',
+      'https://example.com/foo/%2e%2e/api/%252e%252e/',
+      'https://example.com/api%3f/%252e%252e/assets/smuggle.js',
+    ];
+    for (const vec of blockedVectors) {
+      expect((await probe(vec, 'navigate')).intercepted, `navigate ${vec}`).toBe(false);
+      expect((await probe(vec, 'cors')).intercepted, `cors ${vec}`).toBe(false);
+    }
+
+    for (const validNav of [
+      'https://example.com/',
+      'https://example.com/?foo=bar',
+      'https://example.com/agents',
+    ]) {
+      const res = await probe(validNav, 'navigate');
+      expect(res.intercepted, `valid navigate ${validNav}`).toBe(true);
+      expect(res.status, `valid navigate status ${validNav}`).toBe(200);
+    }
+
+    const validAsset = await probe('https://example.com/assets/index-D3Zykiaq.js', 'cors');
+    expect(validAsset.intercepted).toBe(true);
+    expect(validAsset.status).toBe(200);
   });
 });

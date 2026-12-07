@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { normalizeBirthTemporal } from '@sovana/geo-time';
-import { compileChartIR } from '@sovana/kernel';
+import { normalizeBirthTemporal } from 'sovana-geo-time';
+import { compileChartIR } from 'sovana-kernel';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { computeServerChartBundle } from '../../api/_lib/bundle.js';
 import { ensureServerDataReady } from '../../api/_lib/data.js';

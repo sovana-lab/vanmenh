@@ -8,21 +8,21 @@ importers:
 
   .:
     dependencies:
-      '@sovana/geo-time':
-        specifier: workspace:*
-        version: link:packages/geo-time
-      '@sovana/kernel':
-        specifier: workspace:*
-        version: link:packages/kernel
-      '@sovana/solver':
-        specifier: workspace:*
-        version: link:packages/solver
       '@vanmenh/kb':
         specifier: workspace:*
         version: link:kb
       '@vanmenh/rectification-bank':
         specifier: workspace:*
         version: link:rectification-bank
+      sovana-geo-time:
+        specifier: 0.3.0
+        version: 0.3.0
+      sovana-kernel:
+        specifier: 0.3.0
+        version: 0.3.0
+      sovana-solver:
+        specifier: 0.3.0
+        version: 0.3.0
     devDependencies:
       '@types/node':
         specifier: ^22.10.0
@@ -102,59 +102,6 @@ importers:
         version: 2.1.9(@types/node@22.20.5)(jsdom@25.0.1)
 
   kb: {}
-
-  packages/geo-time:
-    devDependencies:
-      '@types/node':
-        specifier: ^22.10.0
-        version: 22.20.5
-      typescript:
-        specifier: ^5.7.2
-        version: 5.9.3
-      vitest:
-        specifier: ^2.1.8
-        version: 2.1.9(@types/node@22.20.5)(jsdom@25.0.1)
-
-  packages/kernel:
-    dependencies:
-      '@sovana/geo-time':
-        specifier: workspace:*
-        version: link:../geo-time
-    devDependencies:
-      '@types/node':
-        specifier: ^22.10.0
-        version: 22.20.5
-      fast-check:
-        specifier: ^3.22.0
-        version: 3.23.2
-      typescript:
-        specifier: ^5.7.2
-        version: 5.9.3
-      vitest:
-        specifier: ^2.1.8
-        version: 2.1.9(@types/node@22.20.5)(jsdom@25.0.1)
-
-  packages/solver:
-    dependencies:
-      '@sovana/geo-time':
-        specifier: workspace:*
-        version: link:../geo-time
-      '@sovana/kernel':
-        specifier: workspace:*
-        version: link:../kernel
-    devDependencies:
-      '@types/node':
-        specifier: ^22.10.0
-        version: 22.20.5
-      fast-check:
-        specifier: ^3.22.0
-        version: 3.23.2
-      typescript:
-        specifier: ^5.7.2
-        version: 5.9.3
-      vitest:
-        specifier: ^2.1.8
-        version: 2.1.9(@types/node@22.20.5)(jsdom@25.0.1)
 
   rectification-bank: {}
 
@@ -1104,6 +1051,18 @@ packages:
   source-map-js@1.2.4:
     resolution: {integrity: sha512-J7ZjMvHd9O1fcT/5V09QWaaSl2BbWx3F6O08spde82Namf9UB0GxRVIPiNbVsdKkoizHiSpTodo3vp2bAy91MA==}
     engines: {node: '>=6.0.0'}
+
+  sovana-geo-time@0.3.0:
+    resolution: {integrity: sha512-OFRPvgLQjbrCrpawLtSbUeaPfTlKa40+NLJl/0lMjWxP8kUclqiA4OZgKYxp5D2WG6CthLvMCrQnZWzizN4VGw==}
+    engines: {node: '>=22.0.0'}
+
+  sovana-kernel@0.3.0:
+    resolution: {integrity: sha512-x4+lho+BBMUAPUZSK+kB1TqCP8p8wKNo8OfPPODkZkR1sj7ge6uMA0DFOaVpWV1rURmgunO5IxFDgMbXY/0hRA==}
+    engines: {node: '>=22.0.0'}
+
+  sovana-solver@0.3.0:
+    resolution: {integrity: sha512-yRTFVP6VzIUetsiakX5K5Uy5Vq3+TBo//biey0DQOOFlcJOKJ33QWu8Pltac/YfZ01bfpVidJZUPPRPTZBopKw==}
+    engines: {node: '>=22.0.0'}
 
   stackback@0.0.2:
     resolution: {integrity: sha512-1XMJE5fQo1jGH6Y/7ebnwPOBEkIEnT4QF32d5R1+VXdXveM0IBMJt8zfaxX1P3QhVwrYe+576+jkANtSS2mBbw==}
@@ -2076,6 +2035,17 @@ snapshots:
   siginfo@2.0.0: {}
 
   source-map-js@1.2.4: {}
+
+  sovana-geo-time@0.3.0: {}
+
+  sovana-kernel@0.3.0:
+    dependencies:
+      sovana-geo-time: 0.3.0
+
+  sovana-solver@0.3.0:
+    dependencies:
+      sovana-geo-time: 0.3.0
+      sovana-kernel: 0.3.0
 
   stackback@0.0.2: {}
 

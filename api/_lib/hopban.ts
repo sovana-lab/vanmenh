@@ -1,37 +1,40 @@
-import { normalizeBirthTemporal, type NormalizedBirthTemporal } from '@sovana/geo-time';
-import { compileChartIR } from '@sovana/kernel';
-import { evaluateHopBan, type HopBanReportIR } from '@sovana/solver';
-import { adjustTemporalToTargetShichen, makeBaseNormalizeInput } from './rectification.js';
+import { compileChartIR } from 'sovana-kernel';
+import { evaluateHopBan, type HopBanReportIR } from 'sovana-solver';
+import { canonicalizeBirthInputForInvariant } from './invariantSanitizer.js';
+import {
+  adjustTemporalToTargetShichen,
+  makeBaseNormalizeInput,
+  normalizeTemporalSafeServer,
+} from './rectification.js';
 import type { ValidatedBirthInput, ValidatedHopBanRequest } from './validation.js';
 
-function compileValidatedChart(input: ValidatedBirthInput, targetYear: number) {
-  const baseInput = makeBaseNormalizeInput(input);
-  let baseTemporal: NormalizedBirthTemporal;
-  try {
-    baseTemporal = normalizeBirthTemporal(baseInput);
-  } catch {
-    baseTemporal = normalizeBirthTemporal({
-      ...baseInput,
-      location: 'Hà Nội',
-    });
-  }
+function compileValidatedChart(
+  input: ValidatedBirthInput,
+  targetYear: number,
+  includeBacPhaiPhiTinh: boolean,
+) {
+  const effectiveInput = canonicalizeBirthInputForInvariant(input);
+  const baseInput = makeBaseNormalizeInput(effectiveInput);
+  const baseTemporal = normalizeTemporalSafeServer(effectiveInput);
   const effectiveBranch =
-    input.lockedShichenBranch !== null
-      ? input.lockedShichenBranch
+    effectiveInput.lockedShichenBranch !== null
+      ? effectiveInput.lockedShichenBranch
       : baseTemporal.trueSolarTime.shichenBranch;
   const temporal = adjustTemporalToTargetShichen(baseInput, baseTemporal, effectiveBranch);
   return compileChartIR({
     temporal,
-    gender: input.gender,
+    gender: effectiveInput.gender,
     targetYear,
+    ...(includeBacPhaiPhiTinh ? { includeBacPhaiPhiTinh: true } : {}),
   });
 }
 
 export function computeServerHopBan(
   req: ValidatedHopBanRequest,
 ): HopBanReportIR & { mode?: ValidatedHopBanRequest['mode'] } {
-  const chartA = compileValidatedChart(req.personA, req.targetYear);
-  const chartB = compileValidatedChart(req.personB, req.targetYear);
+  const needBacPhai = req.activeSilo === 'bac-phai-phi-tinh';
+  const chartA = compileValidatedChart(req.personA, req.targetYear, needBacPhai);
+  const chartB = compileValidatedChart(req.personB, req.targetYear, needBacPhai);
   const report = evaluateHopBan(chartA, chartB, {
     silo: req.activeSilo,
     targetYear: req.targetYear,

@@ -3,8 +3,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { normalizeBirthTemporal } from '@sovana/geo-time';
-import { castZiweiChart, compileChartIR, type ZiweiChartIR } from '@sovana/kernel';
+import { normalizeBirthTemporal } from 'sovana-geo-time';
+import { castZiweiChart, compileChartIR, type ZiweiChartIR } from 'sovana-kernel';
 import { describe, expect, it } from 'vitest';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));

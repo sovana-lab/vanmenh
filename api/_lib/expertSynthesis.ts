@@ -1,4 +1,4 @@
-import type { NormalizedBirthTemporal } from '@sovana/geo-time';
+import type { NormalizedBirthTemporal } from 'sovana-geo-time';
 import {
   detectDinhTapCuc,
   detectStructuredPatterns,
@@ -8,8 +8,8 @@ import {
   type ZiweiPalaceIR,
   type ZiweiStarIR,
   type ZiweiStructuredPatternIR,
-} from '@sovana/kernel';
-import type { SolverReportIR } from '@sovana/solver';
+} from 'sovana-kernel';
+import type { SolverReportIR } from 'sovana-solver';
 import type { VanmenhRuleIR } from '@vanmenh/kb';
 import {
   computeExpertPalaceScores,
@@ -284,7 +284,7 @@ export function collectClassicalCitations(params: {
   patterns: readonly ZiweiStructuredPatternIR[];
   palaceNames: readonly string[];
   fallbackAxioms: readonly ExpertCitation[];
-  activeSilo?: 'nam-phai' | 'toan-thu';
+  activeSilo?: 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh';
   maxCount?: number;
 }): ExpertCitation[] {
   const maxCount = params.maxCount ?? 2;
@@ -316,7 +316,7 @@ export function collectClassicalCitations(params: {
   const excludedSilo =
     params.activeSilo === 'nam-phai'
       ? 'toan-thu'
-      : params.activeSilo === 'toan-thu'
+      : params.activeSilo === 'toan-thu' || params.activeSilo === 'bac-phai-phi-tinh'
         ? 'nam-phai'
         : null;
   const isHealthOnly = params.domains.length === 1 && params.domains[0] === 'tat_ach';
@@ -1209,8 +1209,14 @@ export function buildInvariantExpertReport(params: {
 }): ExpertReportViewModel {
   const { targetYear, birthYear, bazi } = params;
   const nominalAge = Math.max(1, targetYear - birthYear + 1);
-  const dungThan = bazi.phuUcDungThan.dungThanElementVi || 'hành cân bằng';
-  const hyThan = bazi.phuUcDungThan.hyThanElementVi || dungThan;
+  const dungThan =
+    bazi.dungThanSynthesis?.dungThanElementVi ||
+    bazi.phuUcDungThan.dungThanElementVi ||
+    'hành cân bằng';
+  const hyThan =
+    bazi.dungThanSynthesis?.hyThanElementVi ||
+    bazi.phuUcDungThan.hyThanElementVi ||
+    dungThan;
 
   const baziHighlightsVi = [
     `Nhật Chủ (trụ Ngày): ${bazi.dayMasterStemVi} thuộc hành ${bazi.dayMasterElementVi} — trạng thái ${bazi.strengthClass === 'THAN_VUONG' ? 'Thân Vượng' : bazi.strengthClass === 'THAN_NHUOC' ? 'Thân Nhược' : 'Cân Bằng'}.`,

@@ -4,9 +4,11 @@ import thienThoiRoute from '../../api/thien-thoi.js';
 import locationsRoute from '../../api/locations.js';
 import calendarConvertRoute from '../../api/calendar/convert.js';
 import chartBundleRoute from '../../api/chart/bundle.js';
+import expertAskRoute from '../../api/expert/ask.js';
 import hopBanRoute from '../../api/hop-ban.js';
 import rectInitRoute from '../../api/rectification/init.js';
 import rectStepRoute from '../../api/rectification/step.js';
+import trachNhatRoute from '../../api/trach-nhat.js';
 import { ensureServerDataReady, getKbRules, getRectificationQuestions } from '../../api/_lib/data.js';
 import { checkRateLimit, getRateLimitBucketCount, resetRateLimitStore } from '../../api/_lib/rateLimit.js';
 
@@ -586,6 +588,9 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
   it('rejects ASCII control characters, non-object JSON arrays, and handles prototype-pollution keys safely', async () => {
     const controlPayloads = [
       { ...DEMO_BIRTH_INPUT, name: 'Nguyễn\u0000A' },
+      { ...DEMO_BIRTH_INPUT, name: '\u0085Nguyễn A' },
+      { ...DEMO_BIRTH_INPUT, name: 'Nguyễn\u0085A' },
+      { ...DEMO_BIRTH_INPUT, name: 'Nguyễn A\u0085' },
       { ...DEMO_BIRTH_INPUT, birthLocation: 'Hà Nội\r\nX-Inject: 1' },
       { ...DEMO_BIRTH_INPUT, currentLocation: 'Sài Gòn\u001b[31m' },
       { ...DEMO_BIRTH_INPUT, careerCategory: 'tech\u007f' },
@@ -603,14 +608,59 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
       assertSecurityHeaders(res, '400 control-char');
     }
 
-    const calCtrl = await calendarConvertRoute.fetch(
-      new Request('http://localhost/api/calendar/convert', {
+    for (const loc of ['Hà\u0000Nội', 'Hà\u0085Nội', '\u0085Hà Nội']) {
+      const calCtrl = await calendarConvertRoute.fetch(
+        new Request('http://localhost/api/calendar/convert', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ mode: 'solar-to-lunar', year: 2006, month: 8, day: 31, location: loc }),
+        }),
+      );
+      expect(calCtrl.status).toBe(400);
+    }
+
+    for (const q of ['\u0085Công việc năm nay thế nào?', 'Công việc\u0085 năm nay?', 'Công việc năm nay?\u0085']) {
+      const askCtrl = await expertAskRoute.fetch(
+        new Request('http://localhost/api/expert/ask', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            birthInput: DEMO_BIRTH_INPUT,
+            questionText: q,
+          }),
+        }),
+      );
+      expect(askCtrl.status).toBe(400);
+    }
+
+    const tnCtrl = await trachNhatRoute.fetch(
+      new Request('http://localhost/api/trach-nhat', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ mode: 'solar-to-lunar', year: 2006, month: 8, day: 31, location: 'Hà\u0000Nội' }),
+        body: JSON.stringify({
+          startDate: '2026-05-01',
+          endDate: '2026-05-07',
+          activity: 'KHAI_TRUONG',
+          location: 'Hà\u0085Nội',
+        }),
       }),
     );
-    expect(calCtrl.status).toBe(400);
+    expect(tnCtrl.status).toBe(400);
+
+    // Bonus B3-4: /api/expert/ask with targetYear=2100 + "Sang năm" clamps focusYear to 2100
+    const ask2100 = await expertAskRoute.fetch(
+      new Request('http://localhost/api/expert/ask', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          birthInput: { ...DEMO_BIRTH_INPUT, targetYear: 2100 },
+          questionText: 'Sang năm công việc thế nào?',
+        }),
+      }),
+    );
+    expect(ask2100.status).toBe(200);
+    const ask2100Json = (await ask2100.json()) as { answer: { focusYear: number } };
+    expect(ask2100Json.answer.focusYear).toBe(2100);
 
     const arrBody = await chartBundleRoute.fetch(
       new Request('http://localhost/api/chart/bundle', {
@@ -803,5 +853,88 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
     expect(crossCohortRes.status).toBe(400);
     const crossBody = (await crossCohortRes.json()) as { error?: { code?: string; message?: string } };
     expect(crossBody.error?.code).toBe('INVALID_RECTIFICATION_ANSWER');
+  });
+
+  it('T4: [HIGH-2] POST /api/hop-ban handles overseas/abbreviated currentLocation & birthLocation (Tokyo, TP.HCM, Paris) with 200 OK (0 HTTP 500s) and canonicalizes UNKNOWN dummy hours', async () => {
+    const locationCases = [
+      {
+        label: 'currentLocation=Tokyo',
+        personA: { ...DEMO_BIRTH_INPUT, birthLocation: 'Hà Nội', currentLocation: 'Tokyo' },
+        personB: { ...DEMO_BIRTH_INPUT, year: 1992, month: 8, day: 20, hour: 14, minute: 0, gender: 'female', birthLocation: 'Hà Nội', currentLocation: 'Hà Nội' },
+      },
+      {
+        label: 'currentLocation=TP.HCM',
+        personA: { ...DEMO_BIRTH_INPUT, birthLocation: 'Hà Nội', currentLocation: 'TP.HCM' },
+        personB: { ...DEMO_BIRTH_INPUT, year: 1992, month: 8, day: 20, hour: 14, minute: 0, gender: 'female', birthLocation: 'Hà Nội', currentLocation: 'TP.HCM' },
+      },
+      {
+        label: 'birthLocation=Tokyo,currentLocation=Paris',
+        personA: { ...DEMO_BIRTH_INPUT, birthLocation: 'Tokyo', currentLocation: 'Paris' },
+        personB: { ...DEMO_BIRTH_INPUT, year: 1992, month: 8, day: 20, hour: 14, minute: 0, gender: 'female', birthLocation: 'Paris', currentLocation: 'Tokyo' },
+      },
+    ];
+
+    for (const tc of locationCases) {
+      resetRateLimitStore();
+      const res = await hopBanRoute.fetch(
+        new Request('http://localhost/api/hop-ban', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            personA: tc.personA,
+            personB: tc.personB,
+            activeSilo: 'nam-phai',
+            targetYear: 2026,
+          }),
+        }),
+      );
+      expect(res.status, tc.label).toBe(200);
+      assertSecurityHeaders(res, `POST /api/hop-ban (${tc.label})`);
+      const json = (await res.json()) as { honNhan: { totalScore: number }; hopTac: { totalScore: number } };
+      expect(Number.isFinite(json.honNhan.totalScore), tc.label).toBe(true);
+      expect(Number.isFinite(json.hopTac.totalScore), tc.label).toBe(true);
+    }
+
+    // UNKNOWN + lockedShichenBranch=0 dummy-hour invariance across 0:00 vs 23:30 in /api/hop-ban
+    const mkUnknownLocked = (hour: number, minute: number) => ({
+      ...DEMO_BIRTH_INPUT,
+      year: 1990,
+      month: 6,
+      day: 15,
+      hour,
+      minute,
+      birthLocation: 'Hà Nội',
+      currentLocation: 'Tokyo',
+      birthTimeMode: 'UNKNOWN',
+      hospitalVerifiedHour: false,
+      lockedShichenBranch: 0,
+    });
+    const hb0Res = await hopBanRoute.fetch(
+      new Request('http://localhost/api/hop-ban', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          personA: mkUnknownLocked(0, 0),
+          personB: { ...DEMO_BIRTH_INPUT, gender: 'female', birthLocation: 'Hà Nội', currentLocation: 'Hà Nội' },
+          activeSilo: 'nam-phai',
+          targetYear: 2026,
+        }),
+      }),
+    );
+    const hb23Res = await hopBanRoute.fetch(
+      new Request('http://localhost/api/hop-ban', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          personA: mkUnknownLocked(23, 30),
+          personB: { ...DEMO_BIRTH_INPUT, gender: 'female', birthLocation: 'Hà Nội', currentLocation: 'Hà Nội' },
+          activeSilo: 'nam-phai',
+          targetYear: 2026,
+        }),
+      }),
+    );
+    expect(hb0Res.status).toBe(200);
+    expect(hb23Res.status).toBe(200);
+    expect(await hb0Res.text()).toBe(await hb23Res.text());
   });
 });

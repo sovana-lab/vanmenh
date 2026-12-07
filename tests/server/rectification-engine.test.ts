@@ -4,7 +4,7 @@ import {
   createRectificationSessionFromCharts,
   evalChartPredicate,
   selectNextQuestion,
-} from '@sovana/solver';
+} from 'sovana-solver';
 import { ensureServerDataReady, getRectificationQuestions } from '../../api/_lib/data.js';
 import {
   buildServerRectificationPayload,

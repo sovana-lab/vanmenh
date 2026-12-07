@@ -167,7 +167,7 @@ export function ExpertQaTab({
                   key={idx}
                   type="button"
                   className="vm-btn vm-btn-sm"
-                  style={{ minHeight: '42px', textAlign: 'left', whiteSpace: 'normal', height: 'auto', padding: '0.45rem 0.75rem' }}
+                  style={{ minHeight: '44px', textAlign: 'left', whiteSpace: 'normal', height: 'auto', padding: '0.45rem 0.75rem' }}
                   disabled={loading}
                   onClick={() => handlePickSuggested(sq.topicId, sq.questionVi)}
                 >
@@ -354,7 +354,7 @@ export function ExpertQaTab({
               <button
                 type="button"
                 className="vm-btn vm-btn-sm"
-                style={{ minHeight: '40px' }}
+                style={{ minHeight: '44px' }}
                 onClick={() => window.print()}
               >
                 <Printer size={14} aria-hidden="true" />
@@ -363,7 +363,7 @@ export function ExpertQaTab({
               <button
                 type="button"
                 className="vm-btn vm-btn-sm"
-                style={{ minHeight: '40px' }}
+                style={{ minHeight: '44px' }}
                 onClick={() => {
                   setQuestionText('');
                   const el = document.getElementById('vm-expert-question-input');

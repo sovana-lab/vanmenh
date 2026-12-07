@@ -1,7 +1,7 @@
 import { gzipSync } from 'node:zlib';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { normalizeBirthTemporal } from '@sovana/geo-time';
-import { castZiweiChart, compileChartIR } from '@sovana/kernel';
+import { normalizeBirthTemporal } from 'sovana-geo-time';
+import { castZiweiChart, compileChartIR } from 'sovana-kernel';
 import chartBundleRoute from '../../api/chart/bundle.js';
 import { ensureServerDataReady, getKbRules } from '../../api/_lib/data.js';
 import {

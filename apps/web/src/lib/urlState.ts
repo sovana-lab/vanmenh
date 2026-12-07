@@ -7,7 +7,7 @@ import type {
 } from '../types/viewModels';
 import { getCivilMonthDays } from './constants';
 
-export type ActiveSiloMode = 'nam-phai' | 'toan-thu';
+export type ActiveSiloMode = 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh';
 export type JourneyStep = 1 | 2 | 3;
 export type SacredRealm = 'thien-thoi' | 'tu-vi' | 'khao-gio' | 'bat-tu' | 'gieo-que' | 'chon-ngay';
 export type ExpertTabId =
@@ -585,7 +585,12 @@ export function parseProfileFromUrl(input: string): {
       birthTimeWindow,
       birthLocation: params.get('loc') ?? 'Hà Nội',
       currentLocation: params.get('dest') ?? '',
-      activeSilo: params.get('silo') === 'toan-thu' ? 'toan-thu' : 'nam-phai',
+      activeSilo:
+        params.get('silo') === 'toan-thu'
+          ? 'toan-thu'
+          : params.get('silo') === 'bac-phai-phi-tinh'
+            ? 'bac-phai-phi-tinh'
+            : 'nam-phai',
       targetYear: Number(params.get('yr') ?? fallbackYear) || fallbackYear,
       calendarMode:
         params.get('cal') === 'VN_UTC7'

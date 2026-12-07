@@ -208,7 +208,12 @@ class SacredAudioEngine {
       }
       const wasPlaying = this.isPlaying();
       this.unlockAndStartAmbience();
-      if (!wasPlaying && this.ctx) {
+      const fromOtherElement =
+        Boolean(ev) &&
+        typeof Element !== 'undefined' &&
+        ev!.target instanceof Element &&
+        !ev!.target.closest('[data-sacred-audio-toggle]');
+      if (!wasPlaying && this.ctx && !fromOtherElement) {
         this.unlockedThisGestureTurn = true;
         if (this.unlockedResetTimer !== null) {
           clearTimeout(this.unlockedResetTimer);

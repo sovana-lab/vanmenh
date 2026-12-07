@@ -755,15 +755,22 @@ export function RetinaPosterModal({
   const dialogRef = useRef<HTMLDivElement | null>(null);
   useDialogA11y(isOpen, onClose, dialogRef);
 
+  const isInvariantOnly = Boolean(
+    bundle.activeSheet.isInvariantMasked ||
+      bundle.effectiveShichenBranch === null ||
+      bundle.expertReport?.mode === 'INVARIANT_ONLY' ||
+      bundle.activeSheet.palacesByBranch.length < 12,
+  );
+
   const svgMarkup = useMemo(
     () =>
-      isOpen
+      isOpen && !isInvariantOnly
         ? buildPosterSvgMarkup(profile, bundle, embeddedFontCss, {
             layout: layoutMode,
             maskIdentity,
           })
         : '',
-    [isOpen, profile, bundle, embeddedFontCss, layoutMode, maskIdentity],
+    [isOpen, isInvariantOnly, profile, bundle, embeddedFontCss, layoutMode, maskIdentity],
   );
 
   const safeSlug = maskIdentity
@@ -829,6 +836,64 @@ export function RetinaPosterModal({
     } finally {
       setIsRenderingPng(false);
     }
+  }
+
+  if (isInvariantOnly) {
+    return (
+      <AnimatePresence>
+        {isOpen && (
+          <m.div
+            ref={dialogRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="poster-modal-title"
+            initial={shouldReduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={shouldReduceMotion ? undefined : { opacity: 0 }}
+            transition={{ duration: shouldReduceMotion ? 0 : 0.18 }}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 100,
+              background: 'var(--backdrop-scrim)',
+              backdropFilter: 'blur(4px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '1rem',
+            }}
+            onClick={onClose}
+          >
+            <div
+              className="vm-expert-card"
+              style={{ maxWidth: '480px', width: '100%' }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                <h2 id="poster-modal-title" className="vm-expert-h3" style={{ margin: 0 }}>
+                  Chưa thể xuất ảnh lá số 12 cung
+                </h2>
+                <button
+                  type="button"
+                  className="vm-btn vm-btn-sm"
+                  aria-label="Đóng hộp thoại"
+                  onClick={onClose}
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </div>
+              <p className="vm-reading-prose" style={{ marginTop: '0.7rem' }}>
+                Hồ sơ đang ở chế độ Bảo toàn (chưa khóa giờ sinh). Vui lòng hoàn tất Khảo Giờ Sinh để xác nhận 12 cung Tử Vi trước khi lưu ảnh lá số.
+              </p>
+              <button type="button" className="vm-btn vm-btn-primary" onClick={onClose}>
+                Đã hiểu
+              </button>
+            </div>
+          </m.div>
+        )}
+      </AnimatePresence>
+    );
   }
 
   return (

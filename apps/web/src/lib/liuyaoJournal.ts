@@ -61,9 +61,9 @@ const FORBIDDEN_IDS = new Set([
 ]);
 const VALID_STATUSES = new Set<LiuyaoOutcomeStatus>(['PENDING', 'MATCHED', 'PARTIAL', 'DIVERGED']);
 const VALID_LINE_VALUES = new Set<number>([6, 7, 8, 9]);
-// Reject C0 control characters except \t, \n, \r, plus DEL
-const CONTROL_CHAR_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
-const CONTROL_CHAR_GLOBAL_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
+// Reject C0 control characters except \t, \n, \r, plus DEL and C1 controls (\u007F-\u009F)
+const CONTROL_CHAR_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/u;
+const CONTROL_CHAR_GLOBAL_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/gu;
 
 // WHATWG URL scheme check on whitespace-stripped copy (blocks java\tscript:, java\nscript:, data:image/svg+xml, exotic XML/JS data: MIMEs, etc.)
 const UNSAFE_SCHEME_COMPACT_RE =

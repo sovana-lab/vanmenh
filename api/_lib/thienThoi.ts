@@ -1,4 +1,4 @@
-import { normalizeBirthTemporal, type NormalizedBirthTemporal } from '@sovana/geo-time';
+import { normalizeBirthTemporal, type NormalizedBirthTemporal } from 'sovana-geo-time';
 
 const AUSPICIOUS_BY_BRANCH: readonly string[] = [
   'Giờ Tý âm cực sinh dương — tĩnh tâm thu thần, thích hợp cân nhắc đại kế dài lâu và giữ giấc ngủ sâu.',

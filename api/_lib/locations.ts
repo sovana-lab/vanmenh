@@ -3,7 +3,7 @@ import {
   normalizeSearchKey,
   resolveLocation,
   type ResolvedLocation,
-} from '@sovana/geo-time';
+} from 'sovana-geo-time';
 
 export type LocationSuggestionKind =
   | 'post2025'

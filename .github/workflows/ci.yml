@@ -29,7 +29,7 @@ jobs:
       - name: Validate classical knowledge base & question bank
         run: pnpm run validate:data
 
-      - name: Build SDK & Web bundle (< 280 KB chunk budget)
+      - name: Build Web bundle (< 280 KB chunk budget)
         run: pnpm run build
 
       - name: Enforce bundle byte ceiling (< 280,000 B) and zero source-map/KB leaks

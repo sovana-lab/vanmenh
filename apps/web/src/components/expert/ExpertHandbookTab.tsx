@@ -78,7 +78,7 @@ export function ExpertHandbookTab({
         <h2 className="vm-expert-h2">
           Luận Giải Toàn Diện Theo Bố Cục 2 Tầng
         </h2>
-        <p className="vm-reading-prose" style={{ fontSize: '0.96rem', color: 'var(--ink-secondary)' }}>
+        <p className="vm-reading-prose" style={{ color: 'var(--ink-secondary)' }}>
           Mỗi chương tách rõ <strong>Tầng 1 (Giải mã đời thực &amp; việc Nên/Tránh)</strong> để đọc hiểu ngay, và{' '}
           <strong>Tầng 2 (Căn cứ sao &amp; trích dẫn cổ thư)</strong> ngay bên dưới để bạn tự kiểm chứng.
         </p>
@@ -224,7 +224,7 @@ export function ExpertHandbookTab({
                           {dh.score}/100 · {dh.verdictVi}
                         </span>
                       </div>
-                      <p className="vm-reading-prose" style={{ fontSize: '0.94rem', margin: 0 }}>
+                      <p className="vm-reading-prose" style={{ margin: 0 }}>
                         {dh.summaryVi}
                       </p>
                     </div>

@@ -313,4 +313,159 @@ describe('Agent-Native Oracle API (/api/agent), Discovery Files (/skill.md, /llm
     expect(serveSrc).toContain("'.md': 'text/markdown; charset=utf-8'");
     expect(serveSrc).toContain("'.txt': 'text/plain; charset=utf-8'");
   });
+
+  it('returns 400 VALIDATION_ERROR (never 500) on prototype topic keys, out-of-bounds iching timestamps, max-Date overflow, C1 \\u0085 NEL, and clamps targetYear=2100 + "sang năm"', async () => {
+    // B3-1: prototype-key, unknown, non-string, and C1 control-char topic values
+    for (const badTopic of ['constructor', '__proto__', 'toString', 'unknown-topic', 'career\u0085', 123]) {
+      resetRateLimitStore();
+      const res = await agentRoute.fetch(
+        makeAgentReq({
+          action: 'ask',
+          date: '1996-05-15',
+          time: '14:30',
+          topic: badTopic,
+          question: 'Should I switch roles in 2026?',
+        }),
+      );
+      expect(res.status, `topic=${String(badTopic)}`).toBe(400);
+    }
+
+    resetRateLimitStore();
+    const badTopicId = await agentRoute.fetch(
+      makeAgentReq({
+        action: 'ask',
+        date: '1996-05-15',
+        time: '14:30',
+        topicId: 'constructor',
+        question: 'Should I switch roles in 2026?',
+      }),
+    );
+    expect(badTopicId.status).toBe(400);
+
+    // B4: C1 NEL (\u0085) rejected pre-trim & interior
+    for (const q of ['Career\u0085 test?', '\u0085Career test?']) {
+      resetRateLimitStore();
+      const res = await agentRoute.fetch(
+        makeAgentReq({
+          action: 'ask',
+          date: '1996-05-15',
+          time: '14:30',
+          question: q,
+        }),
+      );
+      expect(res.status, `C1 NEL question`).toBe(400);
+    }
+
+    // B3-2: iching DE440s ephemeris bounds
+    for (const badTs of [
+      1e20,
+      -9e15,
+      '1700-01-01T00:00:00Z',
+      '2500-01-01T00:00:00Z',
+      4_102_444_800_001,
+      -2_208_988_800_001,
+    ]) {
+      resetRateLimitStore();
+      const res = await agentRoute.fetch(
+        makeAgentReq({
+          action: 'iching',
+          question: 'Bounds check',
+          timestamp: badTs,
+        }),
+      );
+      expect(res.status, `iching timestamp=${String(badTs)}`).toBe(400);
+    }
+    for (const okTs of [-2_208_988_800_000, 4_102_444_800_000]) {
+      resetRateLimitStore();
+      const res = await agentRoute.fetch(
+        makeAgentReq({
+          action: 'iching',
+          question: 'Exact bound check',
+          timestamp: okTs,
+        }),
+      );
+      expect(res.status, `iching exact bound=${okTs}`).toBe(200);
+    }
+
+    // B3-3: max-Date overflow (+275760-09-13) and non-number hour / non-object birth
+    for (const payload of [
+      { action: 'chart', createdAt: '+275760-09-13T00:00:00.000Z' },
+      { action: 'chart', year: 1992, month: 5, day: 15, hour: 'bad' },
+      { action: 'chart', birth: 'invalid-string', date: '1992-05-15' },
+    ]) {
+      resetRateLimitStore();
+      const res = await agentRoute.fetch(makeAgentReq(payload));
+      expect(res.status, `payload=${JSON.stringify(payload)}`).toBe(400);
+    }
+
+    // B3-4: targetYear=2100 + "sang năm" clamps cleanly to focusYear=2100 (HTTP 200, never 500)
+    resetRateLimitStore();
+    const clampedRes = await agentRoute.fetch(
+      makeAgentReq({
+        action: 'ask',
+        date: '1990-06-15',
+        time: '14:30',
+        targetYear: 2100,
+        question: 'Sang năm công việc thế nào?',
+      }),
+    );
+    expect(clampedRes.status).toBe(200);
+    const clampedData = (await clampedRes.json()) as { focusYear: number };
+    expect(clampedData.focusYear).toBe(2100);
+
+    // skill.md chartSha256 lockstep with live sovana-kernel@0.3.0 execution
+    resetRateLimitStore();
+    const sampleRes = await agentRoute.fetch(
+      makeAgentReq({
+        action: 'chart',
+        date: '1990-06-15',
+        time: '14:30',
+        gender: 'male',
+        location: 'Hà Nội',
+        school: 'nam-phai',
+        targetYear: 2026,
+      }),
+    );
+    expect(sampleRes.status).toBe(200);
+    const sampleData = (await sampleRes.json()) as { verification: { chartSha256: string } };
+    const skillMd = readFileSync(resolve(REPO_ROOT, 'apps/web/public/skill.md'), 'utf8');
+    expect(skillMd).toContain(`"chartSha256": "${sampleData.verification.chartSha256}"`);
+  });
+
+  it('[HIGH-2 & MEDIUM-1] handles overseas/abbreviated synastry locations (Tokyo/Paris/TP.HCM) with 200 OK and rejects C0 whitespace control chars or non-string raw.date alongside year/month/day with 400 VALIDATION_ERROR', async () => {
+    for (const pair of [
+      { locA: 'Tokyo', locB: 'Paris' },
+      { locA: 'TP.HCM', locB: 'Tokyo' },
+    ]) {
+      resetRateLimitStore();
+      const synRes = await agentRoute.fetch(
+        makeAgentReq({
+          action: 'synastry',
+          agentA: { date: '1990-06-15', time: '12:00', location: pair.locA },
+          agentB: { date: '1992-08-20', time: '14:00', location: pair.locB },
+        }),
+      );
+      expect(synRes.status, `synastry ${pair.locA}/${pair.locB}`).toBe(200);
+      const synData = (await synRes.json()) as { ok: boolean; action: string };
+      expect(synData.ok).toBe(true);
+      expect(synData.action).toBe('synastry');
+    }
+
+    // MEDIUM-1: raw.date containing C0 whitespace control chars or non-string alongside year/month/day MUST fail 400
+    for (const badDate of ['\u000b', '\t', '\n', '\r', '\f', '\u0085', 12345, {}]) {
+      resetRateLimitStore();
+      const res = await agentRoute.fetch(
+        makeAgentReq({
+          action: 'chart',
+          date: badDate,
+          year: 1990,
+          month: 6,
+          day: 15,
+        }),
+      );
+      expect(res.status, `badDate=${JSON.stringify(badDate)}`).toBe(400);
+      const body = (await res.json()) as { error?: { code?: string } };
+      expect(body.error?.code).toBe('VALIDATION_ERROR');
+    }
+  });
 });

@@ -156,6 +156,9 @@ export const FORBIDDEN_BUNDLE_IDENTIFIERS = [
   '@sovana/kernel',
   '@sovana/solver',
   '@sovana/geo-time',
+  'sovana-kernel',
+  'sovana-solver',
+  'sovana-geo-time',
   '@react-three/fiber',
   '@react-three/drei',
   'sacred-sanctuary-webgl',
@@ -1420,8 +1423,8 @@ export async function assertPureMitNoDonate(page, label) {
   assert.equal(counts.donateCards, 0, `${label}: pure-MIT forbids vm-donate-card`);
   assert.equal(counts.kofiLinks, 0, `${label}: pure-MIT forbids ko-fi.com links`);
   assert.ok(
-    /Nguyễn Thành Thế/i.test(counts.bodyText),
-    `${label}: missing author attribution (Nguyễn Thành Thế)`,
+    /Nguyễn Thanh Thế/i.test(counts.bodyText),
+    `${label}: missing author attribution (Nguyễn Thanh Thế)`,
   );
 }
 

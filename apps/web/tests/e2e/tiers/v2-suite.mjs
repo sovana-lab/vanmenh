@@ -1008,7 +1008,14 @@ export const V2_TESTS = [
       const s = await createSession(
         ctxEnv,
         { width: 1440, height: 900 },
-        { allowRequestFailedUrlPatterns: ['/api/health', '/api/chart/bundle'] },
+        {
+          allowRequestFailedUrlPatterns: [
+            '/api/health',
+            '/api/chart/bundle',
+            '/API/health',
+            '/%61pi/health',
+          ],
+        },
       );
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
@@ -1021,24 +1028,59 @@ export const V2_TESTS = [
           return Boolean(reg?.active);
         });
         assert.equal(ready, true, 'Service Worker did not activate within 3s');
-        s.assertClean('V2-M6-02:online');
 
-        // Confirm Service Worker caches never store any /api/* routes
-        const cachedApiUrls = await s.page.evaluate(async () => {
+        // Navigate online to /skill.md (non-HTML discovery) and verify /index.html cache is NOT poisoned
+        const skillNav = await s.page.goto(`${ctxEnv.targetUrl}/skill.md`, {
+          waitUntil: 'domcontentloaded',
+        });
+        assert.equal(skillNav?.status(), 200);
+        assert.ok(
+          (skillNav?.headers()['content-type'] ?? '').includes('text/markdown'),
+          'Expected /skill.md to serve text/markdown',
+        );
+        await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
+
+        // Probe encoded / case-variant API paths online and verify NONE enter Cache Storage
+        const onlineCacheAudit = await s.page.evaluate(async () => {
+          await fetch('/%61pi/health').catch(() => null);
+          await fetch('/API/health').catch(() => null);
           const names = await caches.keys();
-          const hits = [];
+          const apiHits = [];
+          let indexHtmlCt = '';
+          let indexHasRoot = false;
           for (const n of names) {
             const c = await caches.open(n);
             const reqs = await c.keys();
             for (const r of reqs) {
-              if (new URL(r.url).pathname.startsWith('/api/')) {
-                hits.push(r.url);
+              const p = decodeURIComponent(new URL(r.url).pathname).toLowerCase();
+              if (p === '/api' || p.startsWith('/api/')) {
+                apiHits.push(r.url);
               }
             }
+            const idxRes = await c.match('/index.html');
+            if (idxRes) {
+              indexHtmlCt = idxRes.headers.get('content-type') || '';
+              const body = await idxRes.clone().text();
+              indexHasRoot = body.includes('<div id="root">');
+            }
           }
-          return hits;
+          return { apiHits, indexHtmlCt, indexHasRoot };
         });
-        assert.deepEqual(cachedApiUrls, [], `Service Worker illegally cached /api/* URLs: ${cachedApiUrls.join(', ')}`);
+        assert.deepEqual(
+          onlineCacheAudit.apiHits,
+          [],
+          `Service Worker illegally cached /api/* URLs: ${onlineCacheAudit.apiHits.join(', ')}`,
+        );
+        assert.ok(
+          onlineCacheAudit.indexHtmlCt.toLowerCase().includes('text/html'),
+          `Cached /index.html content-type poisoned after /skill.md navigation: ${onlineCacheAudit.indexHtmlCt}`,
+        );
+        assert.equal(
+          onlineCacheAudit.indexHasRoot,
+          true,
+          'Cached /index.html lost <div id="root"> after /skill.md navigation',
+        );
+        s.assertClean('V2-M6-02:online');
 
         await s.context.setOffline(true);
         await s.page.reload({ waitUntil: 'domcontentloaded' });
@@ -1046,11 +1088,17 @@ export const V2_TESTS = [
 
         const offlineApiProbe = await s.page.evaluate(async (birthBody) => {
           const results = {};
-          try {
-            const hRes = await fetch('/api/health');
-            results.health = { ok: hRes.ok, status: hRes.status };
-          } catch (err) {
-            results.health = { ok: false, error: String(err) };
+          for (const [k, url] of [
+            ['health', '/api/health'],
+            ['upperApi', '/API/health'],
+            ['encodedApi', '/%61pi/health'],
+          ]) {
+            try {
+              const r = await fetch(url);
+              results[k] = { ok: r.ok, status: r.status };
+            } catch (err) {
+              results[k] = { ok: false, error: String(err) };
+            }
           }
           try {
             const bRes = await fetch('/api/chart/bundle', {
@@ -1069,6 +1117,16 @@ export const V2_TESTS = [
           offlineApiProbe.health.ok,
           false,
           `Offline GET /api/health unexpectedly succeeded from cache: ${JSON.stringify(offlineApiProbe.health)}`,
+        );
+        assert.equal(
+          offlineApiProbe.upperApi.ok,
+          false,
+          `Offline GET /API/health unexpectedly succeeded from cache: ${JSON.stringify(offlineApiProbe.upperApi)}`,
+        );
+        assert.equal(
+          offlineApiProbe.encodedApi.ok,
+          false,
+          `Offline GET /%61pi/health unexpectedly succeeded from cache: ${JSON.stringify(offlineApiProbe.encodedApi)}`,
         );
         assert.equal(
           offlineApiProbe.bundle.ok,
@@ -1092,6 +1150,9 @@ export const V2_TESTS = [
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
+        // Also verify Tab 5 (Chọn Ngày Tốt) stays completely hidden under @media print
+        await switchExpertTab(s.page, 'Chọn Ngày Tốt');
+        await s.page.locator('.vm-tn-form').waitFor({ state: 'visible', timeout: 8_000 });
         await s.page.emulateMedia({ media: 'print' });
         const printVisibility = await s.page.evaluate(() => {
           const isElementVisible = (el) => {
@@ -1110,11 +1171,13 @@ export const V2_TESTS = [
             document.querySelectorAll('article[id^="chapter-"], [data-testid="print-full-dossier"] [id^="chapter-"]'),
           ).filter(isElementVisible).length;
           const tabsHidden = !Array.from(document.querySelectorAll('.vm-expert-tabs-wrap')).some(isElementVisible);
+          const trachNhatHidden = !Array.from(document.querySelectorAll('.vm-tn-form')).some(isElementVisible);
           return {
             hasPrintLaso,
             hasPrintBazi,
             visibleChaptersCount,
             tabsHidden,
+            trachNhatHidden,
           };
         });
         assert.equal(printVisibility.hasPrintLaso, true, 'Expected 12-palace grid visibly rendered in print media');
@@ -1124,6 +1187,52 @@ export const V2_TESTS = [
           `Expected >= 6 visible handbook chapters in print media, got ${printVisibility.visibleChaptersCount}`,
         );
         assert.equal(printVisibility.tabsHidden, true, 'Expected interactive tab bar hidden in print media');
+        assert.equal(printVisibility.trachNhatHidden, true, 'Expected TrachNhatTab form hidden in print media');
+
+        // Switch to Dark theme (son-mai) and assert 0 Axe WCAG 2.1 AA violations in @media print!
+        await s.page.emulateMedia({ media: 'screen' });
+        await s.page.locator('[data-testid="global-theme-toggle"]').click();
+        await s.page.waitForFunction(
+          () => document.documentElement.getAttribute('data-theme') === 'son-mai',
+          null,
+          { timeout: 4_000 },
+        );
+        await s.page.emulateMedia({ media: 'print' });
+        await assertStateLayoutAndAxe(s.page, 'V2-M6-03:dark-print', { checkTouchTargets: false });
+
+        // Open UNKNOWN (INVARIANT_ONLY) profile and verify @media print hides 12-palace grid & hourPillar
+        await s.page.emulateMedia({ media: 'screen' });
+        const unknownHash =
+          '#name=Test+Unknown&g=male&y=1991&m=5&d=29&h=15&min=15&calin=solar&hmode=UNKNOWN&twin=SANG&loc=H%C3%A0+N%E1%BB%99i&silo=nam-phai&yr=2026&cal=VN_HISTORICAL&leap=keep&hosp=0&step=3&realm=tu-vi';
+        await openApp(s.page, `${ctxEnv.targetUrl}/${unknownHash}`);
+        await s.page
+          .locator('[data-testid="print-invariant-cover"]')
+          .waitFor({ state: 'attached', timeout: 8_000 });
+        await s.page.emulateMedia({ media: 'print' });
+        const invPrint = await s.page.evaluate(() => {
+          const isVisible = (el) => {
+            if (!el) return false;
+            for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
+              const cs = window.getComputedStyle(cur);
+              if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+            }
+            return true;
+          };
+          const dossier = document.querySelector('[data-testid="print-full-dossier"]');
+          return {
+            hasCover: Boolean(document.querySelector('[data-testid="print-invariant-cover"]')),
+            lasoCount: document.querySelectorAll('[data-testid="print-full-dossier"] .laso-grid').length,
+            dossierVisible: isVisible(dossier),
+            text: dossier?.textContent ?? '',
+          };
+        });
+        assert.equal(invPrint.dossierVisible, true, 'Expected INVARIANT_ONLY print dossier visible');
+        assert.equal(invPrint.hasCover, true, 'Expected INVARIANT_ONLY archival cover in print');
+        assert.equal(invPrint.lasoCount, 0, 'INVARIANT_ONLY print leaked .laso-grid');
+        assert.ok(invPrint.text.includes('Chưa rõ · Chưa khóa giờ'), 'Expected masked Trụ Giờ row in INVARIANT_ONLY print');
+        assert.equal(/Giờ (Tý|Sửu|Dần|Mão|Thìn|Tỵ|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi)/.test(invPrint.text), false, 'INVARIANT_ONLY print leaked shichen branch');
+        await assertStateLayoutAndAxe(s.page, 'V2-M6-03:invariant-dark-print', { checkTouchTargets: false });
+
         s.assertClean('V2-M6-03');
       } finally {
         await s.close();

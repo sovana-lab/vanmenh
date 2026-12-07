@@ -10,12 +10,11 @@
     "node": ">=22.0.0"
   },
   "scripts": {
-    "build:sdk": "pnpm --filter @sovana/geo-time build && pnpm --filter @sovana/kernel build && pnpm --filter @sovana/solver build",
-    "dev": "pnpm run build:sdk && pnpm --filter @vanmenh/web dev",
-    "build": "pnpm run build:sdk && pnpm --filter @vanmenh/web build",
+    "dev": "pnpm --filter @vanmenh/web dev",
+    "build": "pnpm --filter @vanmenh/web build",
     "preview": "pnpm --filter @vanmenh/web preview",
-    "typecheck": "pnpm run build:sdk && tsc -p tsconfig.api.json --noEmit && pnpm -r typecheck",
-    "test": "pnpm run build:sdk && pnpm -r test && pnpm run test:diff && pnpm run test:server",
+    "typecheck": "tsc -p tsconfig.api.json --noEmit && pnpm -r typecheck",
+    "test": "pnpm -r test && pnpm run test:diff && pnpm run test:server",
     "test:diff": "vitest run --config vitest.differential.config.ts",
     "test:server": "vitest run --config vitest.server.config.ts",
     "test:e2e": "pnpm --filter @vanmenh/web test:e2e",
@@ -23,11 +22,11 @@
     "validate:data": "pnpm --filter @vanmenh/kb validate && pnpm --filter @vanmenh/rectification-bank validate"
   },
   "dependencies": {
-    "@sovana/geo-time": "workspace:*",
-    "@sovana/kernel": "workspace:*",
-    "@sovana/solver": "workspace:*",
     "@vanmenh/kb": "workspace:*",
-    "@vanmenh/rectification-bank": "workspace:*"
+    "@vanmenh/rectification-bank": "workspace:*",
+    "sovana-geo-time": "0.3.0",
+    "sovana-kernel": "0.3.0",
+    "sovana-solver": "0.3.0"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

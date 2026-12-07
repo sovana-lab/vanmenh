@@ -3,8 +3,8 @@ import {
   normalizeBirthTemporal,
   type NormalizeBirthInput,
   type NormalizedBirthTemporal,
-} from '@sovana/geo-time';
-import { compileChartIR, type ChartIR } from '@sovana/kernel';
+} from 'sovana-geo-time';
+import { compileChartIR, type ChartIR } from 'sovana-kernel';
 import {
   answerQuestion,
   createRectificationSessionFromCharts,
@@ -13,8 +13,9 @@ import {
   type RectificationQuestion,
   type RectificationSession,
   type RectificationState,
-} from '@sovana/solver';
+} from 'sovana-solver';
 import { getRectificationQuestions } from './data.js';
+import { canonicalizeBirthInputForInvariant } from './invariantSanitizer.js';
 import { SHICHEN_TIME_RANGES } from './starMetadata.js';
 import type { ValidatedBirthInput, ValidatedRectificationAnswer } from './validation.js';
 
@@ -99,10 +100,15 @@ export function normalizeTemporalSafeServer(input: ValidatedBirthInput): Normali
   try {
     return normalizeBirthTemporal(baseInput);
   } catch {
-    return normalizeBirthTemporal({
-      ...baseInput,
-      location: 'Hà Nội',
-    });
+    const { migrationDestination: _ignored, ...withoutMigration } = baseInput;
+    try {
+      return normalizeBirthTemporal(withoutMigration);
+    } catch {
+      return normalizeBirthTemporal({
+        ...withoutMigration,
+        location: 'Hà Nội',
+      });
+    }
   }
 }
 
@@ -120,28 +126,47 @@ export function adjustTemporalToTargetShichen(
   const nextHour = Math.floor(wallTotalMin / 60);
   const nextMinute = wallTotalMin % 60;
 
+  const safeBase: NormalizeBirthInput = {
+    ...baseInput,
+    location: baseTemporal.location.canonicalName || baseInput.location,
+  };
+  if (!baseTemporal.migration) {
+    delete safeBase.migrationDestination;
+  }
+
   try {
     return normalizeBirthTemporal({
-      ...baseInput,
+      ...safeBase,
       hour: nextHour,
       minute: nextMinute,
     });
   } catch {
-    return baseTemporal;
+    const { migrationDestination: _ignored, ...withoutMigration } = safeBase;
+    try {
+      return normalizeBirthTemporal({
+        ...withoutMigration,
+        location: 'Hà Nội',
+        hour: nextHour,
+        minute: nextMinute,
+      });
+    } catch {
+      return baseTemporal;
+    }
   }
 }
 
 export function compile12CandidateChartsServer(input: ValidatedBirthInput): ChartIR[] {
-  const baseInput = makeBaseNormalizeInput(input);
-  const baseTemporal = normalizeTemporalSafeServer(input);
+  const effectiveInput = canonicalizeBirthInputForInvariant(input);
+  const baseInput = makeBaseNormalizeInput(effectiveInput);
+  const baseTemporal = normalizeTemporalSafeServer(effectiveInput);
   const charts: ChartIR[] = [];
   for (let branch = 0; branch < 12; branch++) {
     const candTemporal = adjustTemporalToTargetShichen(baseInput, baseTemporal, branch);
     charts.push(
       compileChartIR({
         temporal: candTemporal,
-        gender: input.gender,
-        targetYear: input.targetYear,
+        gender: effectiveInput.gender,
+        targetYear: effectiveInput.targetYear,
       }),
     );
   }
@@ -176,9 +201,10 @@ export function initServerRectificationSession(
   candidateCharts?: readonly ChartIR[],
   temporal?: NormalizedBirthTemporal,
 ): { session: RectificationSession; temporal: NormalizedBirthTemporal } {
-  const effectiveTemporal = temporal ?? normalizeTemporalSafeServer(input);
-  const charts = candidateCharts ?? compile12CandidateChartsServer(input);
-  const mode: BirthTimeCertaintyMode = input.hourCertaintyMode ?? 'EXACT_TIME';
+  const effectiveInput = canonicalizeBirthInputForInvariant(input);
+  const effectiveTemporal = temporal ?? normalizeTemporalSafeServer(effectiveInput);
+  const charts = candidateCharts ?? compile12CandidateChartsServer(effectiveInput);
+  const mode: BirthTimeCertaintyMode = effectiveInput.hourCertaintyMode ?? 'EXACT_TIME';
   const centerBranch = effectiveTemporal.trueSolarTime.shichenBranch;
   const ambiguousBranches = effectiveTemporal.uncertainty.isShichenBoundaryAmbiguous
     ? effectiveTemporal.uncertainty.candidateShichenBranches
@@ -317,7 +343,7 @@ export function buildServerRectificationPayload(
       probPct: probMicro / 10_000,
       probMicro,
       isTop: c.shichenBranch === effectiveTopBranch,
-      isBirthInput: c.shichenBranch === birthInputBranch,
+      isBirthInput: hourCertaintyMode === 'EXACT_TIME' && c.shichenBranch === birthInputBranch,
     };
   });
 

@@ -5,7 +5,7 @@
  *
  * Compiles >= 1,500 clean-room Vietnamese multi-silo rules across 15 chunks into
  * `vanmenh/kb/vanmenh_rules.json` + `vanmenh/kb/chunks/*.json` and validates
- * 100% compatibility with `@sovana/solver` & `< 260 KB` lazy-chunk limits.
+ * 100% compatibility with `sovana-solver` & `< 260 KB` lazy-chunk limits.
  */
 
 import fs from 'node:fs';

@@ -48,6 +48,7 @@ const MIME_TYPES = {
   '.woff': 'font/woff',
   '.wav': 'audio/wav',
   '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.md': 'text/markdown; charset=utf-8',
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml; charset=utf-8',
@@ -228,6 +229,7 @@ async function start() {
         const headers = {
           ...GLOBAL_SECURITY_HEADERS,
           'Content-Type': mime,
+          ...(pathname === '/sw.js' ? { 'Service-Worker-Allowed': '/' } : {}),
           ...(pathname.startsWith('/assets/')
             ? { 'Cache-Control': 'public, max-age=31536000, immutable' }
             : { 'Cache-Control': 'no-cache' }),

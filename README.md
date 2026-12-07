@@ -9,7 +9,7 @@
 
 > **Dự án Mã nguồn mở Cộng đồng 100% Miễn phí (MIT License)** — tác giả **Nguyễn Thanh Thế ([Sovana Lab](https://github.com/sovana-lab))**. Không quảng cáo, không paywall, không thu phí.
 
-**VẬN MỆNH** là ứng dụng web tính toán và luận giải đa hệ (**Tử Vi Nam Phái · Tử Vi Đẩu Số Toàn Thư · Tứ Trụ Bát Tự Định Lượng · Chu Dịch Lục Hào**) xây dựng trên **kiến trúc React + TypeScript + Vite SPA kết hợp Vercel Serverless Functions phi trạng thái (`/api/*`), không cơ sở dữ liệu và không lưu trữ dữ liệu cá nhân (stateless, zero-database, zero-retention)**. Giao diện frontend (`apps/web/src/lib/apiClient.ts`) gọi các endpoint phi trạng thái `/api/chart/bundle`, `/api/expert/ask`, `/api/hop-ban`, `/api/rectification/{init,step}`, `/api/calendar/convert`, `/api/locations`, `/api/thien-thoi` và `/api/agent` — mọi phép tính chạy tức thời trong bộ nhớ, không cần đăng nhập và không ghi nhật ký hồ sơ sinh thần.
+**VẬN MỆNH** là ứng dụng web tính toán và luận giải đa hệ (**Tử Vi Nam Phái · Tử Vi Đẩu Số Toàn Thư · Tử Vi Bắc Phái Phi Tinh · Tứ Trụ Bát Tự Định Lượng · Chu Dịch Lục Hào · Trạch Nhật**) xây dựng trên **kiến trúc React + TypeScript + Vite SPA (Offline-First PWA) kết hợp Vercel Serverless Functions phi trạng thái (`/api/*`), không cơ sở dữ liệu và không lưu trữ dữ liệu cá nhân (stateless, zero-database, zero-retention)**. Giao diện frontend (`apps/web/src/lib/apiClient.ts`) gọi các endpoint phi trạng thái `/api/chart/bundle`, `/api/expert/ask`, `/api/hop-ban`, `/api/trach-nhat`, `/api/rectification/{init,step}`, `/api/calendar/convert`, `/api/locations`, `/api/thien-thoi` và `/api/agent` — mọi phép tính chạy tức thời trong bộ nhớ, không cần đăng nhập và không ghi nhật ký hồ sơ sinh thần.
 
 ---
 
@@ -29,20 +29,20 @@
 
 ## Tính năng Nổi bật (Current Shipped Capabilities)
 
-1. **Giao diện Giấy Đọc Di động (Mobile-First Paper UI) & Chuyên Gia 6 Chương:**
-   - Thiết kế tối ưu cho điện thoại (Zalo WebView, Safari, Chrome `375px`) và màn hình rộng (`1440px`) với hai chế độ **Hoàng Giấy** (sắc phong ban ngày) và **Sơn Mài Đêm**, hỗ trợ WCAG 2.1 AA và chế độ in ấn lưu trữ.
+1. **Giao diện Giấy Đọc Di động (Offline-First PWA Paper UI) & Chuyên Gia 6 Chương:**
+   - Thiết kế tối ưu cho điện thoại (Zalo WebView, Safari, Chrome `375px`) và màn hình rộng (`1440px`) với hai chế độ **Hoàng Giấy** (sắc phong ban ngày) và **Sơn Mài Đêm**, hỗ trợ cài đặt **PWA ngoại tuyến** (`/manifest.webmanifest`, `/sw.js`), điều hướng bàn phím WAI-ARIA APG, WCAG 2.1 AA và **in ấn lưu trữ PDF đa trang chuẩn A4** (đồng thời in Lá Số 12 Cung 4×4, Bảng Tứ Trụ Bát Tự và 6 Chương Chuyên Gia).
    - **Chuyên Gia 6 Chương & Lộ Trình 10 Đại Vận 100 Năm:** Tóm lược 6 chương trọng tâm (*Cốt Cách & Bản Mệnh · Công Danh · Tài Lộc & Điền Trạch · Tình Duyên & Con Cái · Sức Khỏe · Bản Đồ 10 Đại Vận 100 năm*) cùng thanh trượt tương tác bật/tắt `ĐV.Mệnh` & `ĐV.Tứ Hóa` trực tiếp trên bản đồ 12 cung, kèm nguồn cổ thư công cộng minh bạch và tỷ lệ hiếm thực nghiệm trên `100.000` lá số.
    - **Hỏi Chuyên Gia 7 Chủ Đề:** Đặt câu hỏi theo lá số cho công danh, tài chính, tình cảm, nhà đất, sức khỏe, con cái, và vận năm.
    - **Hợp bàn 2 Lá Số 3 Chế Độ:** Đối chiếu 2 lá số theo chế độ *Hôn nhân*, *Đối tác làm ăn* và *Cha mẹ – Con cái* với phân tích 8 mạch Phi Tứ Hóa giao thoa và Bát Tự bổ trợ Hỷ Dụng Thần.
 
-2. **Lịch pháp Thiên văn & Địa danh Lịch sử Việt Nam (`packages/geo-time` · `/api/locations` · `/api/calendar/convert`):**
+2. **Lịch pháp Thiên văn & Địa danh Lịch sử Việt Nam (`sovana-geo-time@0.3.0` · `/api/locations` · `/api/calendar/convert` · `/api/trach-nhat`):**
    - Bảng lịch thiên văn nhị phân `ephemeris_1900_2100.bin` (`58.904 B` / `58,9 KB`) biên dịch ngoại tuyến từ **NASA JPL `DE440s`** cho toàn bộ `73.414` ngày (`1900–2100`).
    - Quy đổi hai chiều **Âm lịch ⇄ Dương lịch** (tự động phát hiện Tháng Nhuận, kiểm chứng khứ hồi `146.828` phép thử không lệch ngày) và đối chiếu `2.874` ngày chênh lệch Sóc Vọng Việt Nam `UTC+7` (**Quyết định `121-CP`**) so với Bắc Kinh `UTC+8` (`1968`, `1985`, `2007`, `2030`).
    - Tra cứu địa danh lưỡng thời gian Việt Nam (**63 tỉnh cũ / `696` quận huyện cũ ↔ 34 tỉnh thành theo Nghị quyết `202/2025/QH15`**, cùng `26` biệt danh lịch sử & `24` đơn vị đặc thù/hải đảo), áp dụng lịch sử múi giờ Bắc/Nam (`1945 UTC+9`, `1960–1975` miền Bắc `UTC+7` / miền Nam `UTC+8`), **Giờ Mặt Trời Thật** Jean Meeus và góc phương vị WGS-84 Vincenty.
 
-3. **Nhân An Sao Tất Định & Định Bàn Bayes Mù (`packages/kernel` · `packages/solver`):**
-   - An đầy đủ **`105` sao bản mệnh** Tử Vi Nam Phái (`14` chính tinh + `91` phụ tinh / vòng sao / sát tinh) cùng **`9` Lưu Động Tinh**, `4` Lưu Niên Tứ Hóa và `12` Nguyệt Hạn Âm lịch (`105` sao bản mệnh trong `nam-phai`; `104` sao bản mệnh trong `toan-thu`), tách biệt silo không pha tạp.
-   - **Gieo Quẻ Hỏi Việc & Nhật Ký Nghiệm Lý Cục Bộ:** Mai Hoa Dịch Số & Lục Hào Nạp Giáp tách biệt hoàn toàn khỏi giờ sinh mệnh chủ, hỗ trợ lưu lịch sử quẻ và ghi chú nghiệm lý 1–3 tháng tại `localStorage` kèm xuất/nhập JSON có kiểm duyệt an toàn.
+3. **Nhân An Sao Tất Định & Định Bàn Bayes Mù (`sovana-kernel@0.3.0` · `sovana-solver@0.3.0`):**
+   - An đầy đủ **`105` sao bản mệnh** trong `nam-phai` và `toan-thu` (`14` chính tinh + `91` phụ tinh / vòng sao / sát tinh) và **`104` sao bản mệnh** trong `bac-phai-phi-tinh` (12×12 Phi Cung Tứ Hóa, Tự Hóa Ly Tâm/Hướng Tâm, Lai Nhân Cung, 6 biến thể Tứ Hóa Canh) cùng **`9` Lưu Động Tinh**, `4` Lưu Niên Tứ Hóa và `12` Nguyệt Hạn Âm lịch, tách biệt silo không pha tạp.
+   - **Tứ Trụ Bát Tự Chuyên Sâu & Lục Hào Tăng San Bốc Dịch:** 10 Đại Vận (100 năm), Lưu Niên/Lưu Nguyệt, Hợp–Xung–Hình–Hại–Phá, tổng hợp Dụng Thần (`dungThanSynthesis`), hệ quy chiếu Dụng/Nguyên/Kỵ/Cừu Thần Lục Hào cùng nhật ký nghiệm lý 1–3 tháng tại `localStorage` kèm xuất/nhập JSON an toàn.
    - **Định Bàn Bayes Mù:** Ngân hàng `96` câu hỏi đơn biến phân tầng theo nhóm tuổi (`<25`, `25–40`, `>40`; `0%` lộ tên Địa chi) chấm xác suất Shannon-entropy trên **12 lá số ứng viên thực tế** của ngày sinh.
 
 4. **Kho Tri Thức Cổ Thư Kiểm Chứng & Xuất Ấn Bản Retina (`kb` · `RetinaPosterModal`):**
@@ -60,11 +60,11 @@ Vận Mệnh exposes both an HTTP JSON/Markdown oracle for web agents and a loca
 | **Agent Oracle API** | `GET /api/agent` · `POST https://vanmenh-tuvi.vercel.app/api/agent` | Zero-auth, stateless JSON (~3–5 KB) or Markdown (`format: "markdown"` / `Accept: text/markdown`) for `action` in `["chart", "synastry", "iching", "ask"]` (25 req/min per IP, SHA-256 verification digest) |
 | **Agent Skill Blueprint** | [`https://vanmenh-tuvi.vercel.app/skill.md`](./apps/web/public/skill.md) | Copy-paste YAML skill specification and `curl` schemas for autonomous agents |
 | **LLMs Directory** | [`https://vanmenh-tuvi.vercel.app/llms.txt`](./apps/web/public/llms.txt) | Machine-readable index of oracle capabilities, agent endpoints, and human web UI |
-| **Local MCP Server** | `npx -y sovana-mcp@0.2.4` | Zero-dependency stdio JSON-RPC 2.0 server from [`sovana-lab/sovana`](https://github.com/sovana-lab/sovana) exposing 7 deterministic tools *(note: Python `sovana` PyPI distribution is pending — use `npx -y sovana-mcp@0.2.4` or local workspace install)* |
+| **Local MCP Server** | `npx -y sovana-mcp@0.3.0` | Zero-dependency stdio JSON-RPC 2.0 server from [`sovana-lab/sovana`](https://github.com/sovana-lab/sovana) exposing 7 deterministic tools *(note: Python `sovana` PyPI distribution is upcoming — use `npx -y sovana-mcp@0.3.0` or local workspace install)* |
 
 ### Serverless API Endpoints (`/api/*`)
 
-All endpoints run in stateless Vercel Functions (`apiClient.ts`) with zero DB persistence:
+All endpoints run in stateless Vercel Functions (`apiClient.ts`) powered directly by published npm `sovana-geo-time@0.3.0`, `sovana-kernel@0.3.0`, and `sovana-solver@0.3.0` with zero DB persistence:
 - `GET /api/health` · `GET /api/thien-thoi` · `GET /api/locations`
 - `POST /api/calendar/convert` · `POST /api/chart/bundle` · `POST /api/expert/ask`
 - `POST /api/rectification/init` · `POST /api/rectification/step` · `POST /api/hop-ban` · `POST /api/trach-nhat`
@@ -76,16 +76,12 @@ All endpoints run in stateless Vercel Functions (`apiClient.ts`) with zero DB pe
 
 ```text
 vanmenh/
-├── api/                     # Stateless Vercel Serverless Functions (/api/* & /api/agent)
-├── packages/
-│   ├── geo-time/            # Lịch pháp thiên văn JPL DE440s, địa danh VN & Giờ Mặt Trời Thật
-│   ├── kernel/              # Nhân an sao Tử Vi (Nam Phái & Toàn Thư), Tứ Trụ Bát Tự & Lục Hào
-│   └── solver/              # Bộ suy diễn đồ thị DAG & Định bàn Bayes 12 lá số ứng viên
-├── specs/                   # Dữ liệu nhị phân ephemeris, GIS Việt Nam & đặc tả cổ thư JSON
+├── api/                     # Stateless Vercel Serverless Functions (/api/* & /api/agent) dùng sovana-*@0.3.0
+├── specs/                   # Dữ liệu cổ thư công cộng & đặc tả JSON tham chiếu biên dịch KB
 ├── kb/                      # Kho 1.683 quy tắc luận giải 12 cung phân mảnh lazy-load (@vanmenh/kb)
 ├── rectification-bank/      # Ngân hàng 96 câu hỏi Định bàn Bayes theo nhóm tuổi (@vanmenh/rectification-bank)
 └── apps/
-    └── web/                 # Ứng dụng Web React + TypeScript + Vite (@vanmenh/web)
+    └── web/                 # Ứng dụng Web React + TypeScript + Vite Offline-First PWA (@vanmenh/web)
 ```
 
 ---

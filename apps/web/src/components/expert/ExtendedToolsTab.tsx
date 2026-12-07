@@ -39,6 +39,7 @@ export interface ExtendedToolsTabProps {
   onOpenSavedProfiles: () => void;
   onOpenPoster: () => void;
   onOpenShare: () => void;
+  onOpenCalibration?: () => void;
   savedCount: number;
 }
 
@@ -63,9 +64,16 @@ export function ExtendedToolsTab({
   onOpenSavedProfiles,
   onOpenPoster,
   onOpenShare,
+  onOpenCalibration,
   savedCount,
 }: ExtendedToolsTabProps) {
   const [subTab, setSubTab] = useState<ExtendedSubTab>(initialSubTab);
+  const isInvariantOnly = Boolean(
+    bundle.activeSheet.isInvariantMasked ||
+      bundle.effectiveShichenBranch === null ||
+      bundle.expertReport?.mode === 'INVARIANT_ONLY' ||
+      bundle.activeSheet.palacesByBranch.length < 12,
+  );
 
   return (
     <div className="vm-workspace-column">
@@ -114,6 +122,9 @@ export function ExtendedToolsTab({
             onCastMaiHoa={onCastMaiHoa}
             onCastThreeCoins={onCastThreeCoins}
             onReplayLiuyaoLines={onReplayLiuyaoLines}
+            hasBirthDate={profile.hasBirthDate !== false}
+            isInvariantOnly={isInvariantOnly}
+            onOpenCalibration={onOpenCalibration}
             mode="stacked"
           />
         </section>
@@ -178,16 +189,26 @@ export function ExtendedToolsTab({
                 onClick={onOpenHopBan}
               >
                 <HeartHandshake size={18} aria-hidden="true" />
-                <span>Hợp Bàn 3 Chế Độ (Hôn Nhân · Đối Tác · Cha Mẹ – Con Cái)</span>
+                <span>Hợp Bàn Vợ Chồng · Đối Tác · Cha Mẹ – Con Cái</span>
               </button>
               <button
                 type="button"
                 className="vm-btn"
                 style={{ minHeight: '52px', justifyContent: 'flex-start' }}
+                disabled={isInvariantOnly}
+                title={
+                  isInvariantOnly
+                    ? 'Cần khóa giờ sinh (Khảo Giờ Sinh) trước khi xuất ảnh lá số 12 cung'
+                    : undefined
+                }
                 onClick={onOpenPoster}
               >
                 <FileImage size={18} aria-hidden="true" />
-                <span>Xuất Ảnh Lá Số Retina (PNG/SVG)</span>
+                <span>
+                  {isInvariantOnly
+                    ? 'Lưu Ảnh Lá Số Rõ Nét (Cần khóa giờ sinh)'
+                    : 'Lưu Ảnh Lá Số Rõ Nét (PNG/SVG)'}
+                </span>
               </button>
               <button
                 type="button"

@@ -1,5 +1,4 @@
 packages:
-  - "packages/*"
   - "kb"
   - "rectification-bank"
   - "apps/*"

@@ -1,16 +1,17 @@
 import * as fs from 'node:fs';
 import { createRequire } from 'node:module';
 import * as path from 'node:path';
-import { preloadGeoTimeData } from '@sovana/geo-time/data';
-import { preloadKernelData } from '@sovana/kernel/data';
-import type { RectificationQuestion, RuleIR } from '@sovana/solver';
-import { preloadSolverData } from '@sovana/solver/data';
+import { preloadGeoTimeData } from 'sovana-geo-time/data';
+import { preloadKernelData } from 'sovana-kernel/data';
+import type { RectificationQuestion, RuleIR } from 'sovana-solver';
+import { preloadSolverData } from 'sovana-solver/data';
 import type { VanmenhRuleIR } from '@vanmenh/kb';
 
 const require = createRequire(import.meta.url);
 
 let preloadPromise: Promise<void> | null = null;
 let cachedRules: VanmenhRuleIR[] | null = null;
+let cachedInvariantRules: RuleIR[] | null = null;
 let cachedRuleMap: Map<string, VanmenhRuleIR> | null = null;
 let cachedQuestions: RectificationQuestion[] | null = null;
 
@@ -39,6 +40,9 @@ function loadKbRulesFromDisk(): VanmenhRuleIR[] {
     throw new Error('Invalid vanmenh_rules.json payload');
   }
   cachedRules = list;
+  cachedInvariantRules = list.filter(
+    (r) => r.silo === 'bazi' || r.silo === 'liuyao',
+  ) as unknown as RuleIR[];
   cachedRuleMap = new Map(list.map((r) => [r.id, r]));
   return cachedRules;
 }
@@ -83,6 +87,13 @@ export async function ensureServerDataReady(): Promise<void> {
 
 export function getKbRules(): RuleIR[] {
   return loadKbRulesFromDisk() as unknown as RuleIR[];
+}
+
+export function getInvariantNonZiweiKbRules(): RuleIR[] {
+  if (!cachedInvariantRules) {
+    loadKbRulesFromDisk();
+  }
+  return cachedInvariantRules!;
 }
 
 export function getKbRuleMap(): Map<string, VanmenhRuleIR> {

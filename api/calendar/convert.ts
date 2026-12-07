@@ -4,7 +4,7 @@ import {
   getCivilMonthDays,
   getLunarYearLeapInfo,
   normalizeBirthTemporal,
-} from '@sovana/geo-time';
+} from 'sovana-geo-time';
 import { ensureServerDataReady } from '../_lib/data.js';
 import { errorResponse, jsonResponse, methodNotAllowed, readJsonBody } from '../_lib/http.js';
 import { checkRateLimit } from '../_lib/rateLimit.js';

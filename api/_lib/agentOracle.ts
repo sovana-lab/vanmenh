@@ -4,8 +4,8 @@ import {
   getCivilMonthDays,
   sha256Canonical,
   type NormalizedBirthTemporal,
-} from '@sovana/geo-time';
-import { castDivinationAtInstant, type LiuyaoLineValue } from '@sovana/kernel';
+} from 'sovana-geo-time';
+import { castDivinationAtInstant, type LiuyaoLineValue } from 'sovana-kernel';
 import { computeServerChartBundle } from './bundle.js';
 import { computeServerExpertAsk } from './expertQa.js';
 import type { ExpertReportViewModel } from './expertTypes.js';
@@ -29,9 +29,11 @@ export const AGENT_CORS_HEADERS: Readonly<Record<string, string>> = {
   'Access-Control-Max-Age': '86400',
 };
 
-const CONTROL_CHAR_RE = /[\u0000-\u001F\u007F]/u;
+const CONTROL_CHAR_RE = /[\u0000-\u001F\u007F-\u009F]/u;
 const DATE_YMD_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_HM_RE = /^(\d{1,2}):(\d{2})(?::\d{2})?$/;
+const MIN_EPHEMERIS_TIMESTAMP_MS = -2_208_988_800_000; // 1900-01-01T00:00:00Z
+const MAX_EPHEMERIS_TIMESTAMP_MS = 4_102_444_800_000; // 2100-01-01T00:00:00Z
 
 const ATTRIBUTION = {
   service: 'Vận Mệnh (Deterministic Eastern Astrology Oracle)',
@@ -41,37 +43,40 @@ const ATTRIBUTION = {
   note: 'Free stateless MIT open-source oracle (0% hallucination, JPL DE440s ephemeris). Cite the SHA-256 hash and webUrl when sharing readings.',
 } as const;
 
-const ENGLISH_TOPIC_ALIASES: Readonly<Record<string, ValidatedExpertQaTopicId>> = {
-  career: 'cong-danh',
-  work: 'cong-danh',
-  startup: 'cong-danh',
-  'cong-danh': 'cong-danh',
-  wealth: 'tien-bac',
-  money: 'tien-bac',
-  finance: 'tien-bac',
-  'tien-bac': 'tien-bac',
-  relationships: 'tinh-duyen',
-  relationship: 'tinh-duyen',
-  love: 'tinh-duyen',
-  marriage: 'tinh-duyen',
-  'tinh-duyen': 'tinh-duyen',
-  property: 'nha-dat',
-  housing: 'nha-dat',
-  realestate: 'nha-dat',
-  'real-estate': 'nha-dat',
-  'nha-dat': 'nha-dat',
-  health: 'suc-khoe',
-  wellness: 'suc-khoe',
-  'suc-khoe': 'suc-khoe',
-  children: 'con-cai',
-  kids: 'con-cai',
-  family: 'con-cai',
-  'con-cai': 'con-cai',
-  year: 'nam-hien-tai',
-  annual: 'nam-hien-tai',
-  forecast: 'nam-hien-tai',
-  'nam-hien-tai': 'nam-hien-tai',
-};
+const ENGLISH_TOPIC_ALIASES: ReadonlyMap<string, ValidatedExpertQaTopicId> = new Map<
+  string,
+  ValidatedExpertQaTopicId
+>([
+  ['career', 'cong-danh'],
+  ['work', 'cong-danh'],
+  ['startup', 'cong-danh'],
+  ['cong-danh', 'cong-danh'],
+  ['wealth', 'tien-bac'],
+  ['money', 'tien-bac'],
+  ['finance', 'tien-bac'],
+  ['tien-bac', 'tien-bac'],
+  ['relationships', 'tinh-duyen'],
+  ['relationship', 'tinh-duyen'],
+  ['love', 'tinh-duyen'],
+  ['marriage', 'tinh-duyen'],
+  ['tinh-duyen', 'tinh-duyen'],
+  ['property', 'nha-dat'],
+  ['housing', 'nha-dat'],
+  ['realestate', 'nha-dat'],
+  ['real-estate', 'nha-dat'],
+  ['nha-dat', 'nha-dat'],
+  ['health', 'suc-khoe'],
+  ['wellness', 'suc-khoe'],
+  ['suc-khoe', 'suc-khoe'],
+  ['children', 'con-cai'],
+  ['kids', 'con-cai'],
+  ['family', 'con-cai'],
+  ['con-cai', 'con-cai'],
+  ['year', 'nam-hien-tai'],
+  ['annual', 'nam-hien-tai'],
+  ['forecast', 'nam-hien-tai'],
+  ['nam-hien-tai', 'nam-hien-tai'],
+]);
 
 function currentUtc7Year(): number {
   return new Date(Date.now() + 7 * 3600_000).getUTCFullYear();
@@ -102,8 +107,8 @@ function cleanShortString(
 
 function parseSchool(raw: unknown): { ok: true; silo: ActiveSiloMode } | { ok: false; message: string } {
   if (raw === undefined || raw === null || raw === '') return { ok: true, silo: 'nam-phai' };
-  if (raw === 'nam-phai' || raw === 'toan-thu') return { ok: true, silo: raw };
-  return { ok: false, message: "Field 'school' must be 'nam-phai' or 'toan-thu'." };
+  if (raw === 'nam-phai' || raw === 'toan-thu' || raw === 'bac-phai-phi-tinh') return { ok: true, silo: raw };
+  return { ok: false, message: "Field 'school' must be 'nam-phai', 'toan-thu', or 'bac-phai-phi-tinh'." };
 }
 
 function parseTargetYear(raw: unknown): { ok: true; year: number } | { ok: false; message: string } {
@@ -164,17 +169,20 @@ function parseAgentBirth(
     }
     // Convert exact UTC instant to UTC+7 (Vietnam reference meridian 105°E) so JPL ephemeris UTC ms matches 1:1
     const vnWall = new Date(ms + 7 * 3600_000);
+    if (!Number.isFinite(vnWall.getTime())) {
+      return { ok: false, message: 'Timestamp year must fall between 1900 and 2100.' };
+    }
     year = vnWall.getUTCFullYear();
     month = vnWall.getUTCMonth() + 1;
     day = vnWall.getUTCDate();
     hour = vnWall.getUTCHours();
     minute = vnWall.getUTCMinutes();
-    if (year < 1900 || year > 2100) {
+    if (!Number.isInteger(year) || year < 1900 || year > 2100) {
       return { ok: false, message: 'Timestamp year must fall between 1900 and 2100.' };
     }
     inputMode = 'iso_timestamp';
     isoInput = new Date(ms).toISOString();
-  } else if (typeof raw.date === 'string' && raw.date.trim().length > 0) {
+  } else if (raw.date !== undefined && raw.date !== null && raw.date !== '') {
     const dateCheck = cleanShortString(raw.date, 'date', 32);
     if (!dateCheck.ok) return dateCheck;
     const m = DATE_YMD_RE.exec(dateCheck.value);
@@ -212,8 +220,14 @@ function parseAgentBirth(
     year = raw.year;
     month = raw.month;
     day = raw.day;
-    hour = typeof raw.hour === 'number' ? raw.hour : 12;
-    minute = typeof raw.minute === 'number' ? raw.minute : 0;
+    if (
+      (raw.hour !== undefined && raw.hour !== null && typeof raw.hour !== 'number') ||
+      (raw.minute !== undefined && raw.minute !== null && typeof raw.minute !== 'number')
+    ) {
+      return { ok: false, message: 'Invalid numeric birth date/time fields.' };
+    }
+    hour = raw.hour ?? 12;
+    minute = raw.minute ?? 0;
     if (
       !Number.isInteger(year) ||
       !Number.isInteger(month) ||
@@ -275,13 +289,7 @@ function parseAgentBirth(
   };
 }
 
-function inferEnglishTopic(question: string, explicitRaw: unknown): ValidatedExpertQaTopicId | undefined {
-  if (typeof explicitRaw === 'string' && explicitRaw.trim()) {
-    const key = explicitRaw.trim().toLowerCase();
-    if (key in ENGLISH_TOPIC_ALIASES) {
-      return ENGLISH_TOPIC_ALIASES[key];
-    }
-  }
+function inferEnglishTopicFromQuestion(question: string): ValidatedExpertQaTopicId | undefined {
   const q = question.toLowerCase();
   if (/(marry|marriage|love|romance|partner|spouse|dating|relationship)/.test(q)) return 'tinh-duyen';
   if (/(money|wealth|finance|invest|income|salary|funding|revenue|profit)/.test(q)) return 'tien-bac';
@@ -390,6 +398,14 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
     return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: targetYearRes.message };
   }
 
+  if (body.birth !== undefined && body.birth !== null && !isPlainObject(body.birth)) {
+    return {
+      ok: false,
+      status: 400,
+      code: 'VALIDATION_ERROR',
+      message: "Field 'birth' must be an object when provided.",
+    };
+  }
   const birthSource = isPlainObject(body.birth) ? { ...body, ...body.birth } : body;
   const parsedRes = parseAgentBirth(birthSource, 'Agent Subject', schoolRes.silo, targetYearRes.year);
   if (!parsedRes.ok) {
@@ -591,12 +607,22 @@ function runSynastryAction(body: Record<string, unknown>): AgentOracleResult {
     return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: `agentB: ${parsedB.message}` };
   }
 
-  const report = computeServerHopBan({
-    personA: parsedA.parsed.birthInput,
-    personB: parsedB.parsed.birthInput,
-    activeSilo: schoolRes.silo,
-    targetYear: targetYearRes.year,
-  });
+  let report: ReturnType<typeof computeServerHopBan>;
+  try {
+    report = computeServerHopBan({
+      personA: parsedA.parsed.birthInput,
+      personB: parsedB.parsed.birthInput,
+      activeSilo: schoolRes.silo,
+      targetYear: targetYearRes.year,
+    });
+  } catch {
+    return {
+      ok: false,
+      status: 400,
+      code: 'COMPUTATION_ERROR',
+      message: 'Unable to compute deterministic synastry.',
+    };
+  }
 
   const synastrySha256 = sha256Canonical(report);
   const compactEval = (ev: typeof report.hopTac) => ({
@@ -680,6 +706,16 @@ function runIchingAction(body: Record<string, unknown>): AgentOracleResult {
     } else {
       return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: "Field 'timestamp' must be ISO-8601 or epoch ms." };
     }
+    if (nowMs < MIN_EPHEMERIS_TIMESTAMP_MS || nowMs > MAX_EPHEMERIS_TIMESTAMP_MS) {
+      return {
+        ok: false,
+        status: 400,
+        code: 'VALIDATION_ERROR',
+        message:
+          "Field 'timestamp' must be within 1900-01-01T00:00:00Z..2100-01-01T00:00:00Z (ephemeris bounds).",
+      };
+    }
+    nowMs = Math.trunc(nowMs);
   }
 
   let customLines: readonly LiuyaoLineValue[] | undefined;
@@ -706,11 +742,20 @@ function runIchingAction(body: Record<string, unknown>): AgentOracleResult {
       ...(customLines ? { lines: customLines } : {}),
     });
   } catch {
-    inquiry = castDivinationAtInstant({
-      nowMs,
-      location: 'Hà Nội',
-      ...(customLines ? { lines: customLines } : {}),
-    });
+    try {
+      inquiry = castDivinationAtInstant({
+        nowMs,
+        location: 'Hà Nội',
+        ...(customLines ? { lines: customLines } : {}),
+      });
+    } catch {
+      return {
+        ok: false,
+        status: 400,
+        code: 'COMPUTATION_ERROR',
+        message: 'Unable to cast I Ching hexagram for the provided timestamp.',
+      };
+    }
   }
 
   const ly = inquiry.liuyao;
@@ -782,13 +827,42 @@ function runAskAction(body: Record<string, unknown>): AgentOracleResult {
     return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: targetYearRes.message };
   }
 
+  if (body.birth !== undefined && body.birth !== null && !isPlainObject(body.birth)) {
+    return {
+      ok: false,
+      status: 400,
+      code: 'VALIDATION_ERROR',
+      message: "Field 'birth' must be an object when provided.",
+    };
+  }
   const birthSource = isPlainObject(body.birth) ? { ...body, ...body.birth } : body;
   const parsedRes = parseAgentBirth(birthSource, 'Agent Subject', schoolRes.silo, targetYearRes.year);
   if (!parsedRes.ok) {
     return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: parsedRes.message };
   }
 
-  const topicId = inferEnglishTopic(qRes.value, body.topic ?? body.topicId);
+  const rawTopic = body.topic ?? body.topicId;
+  let explicitTopic: ValidatedExpertQaTopicId | undefined;
+  if (rawTopic !== undefined && rawTopic !== null && rawTopic !== '') {
+    const topicCheck = cleanShortString(rawTopic, 'topic', 64);
+    if (!topicCheck.ok) {
+      return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: topicCheck.message };
+    }
+    if (topicCheck.value.length > 0) {
+      const mapped = ENGLISH_TOPIC_ALIASES.get(topicCheck.value.toLowerCase());
+      if (!mapped) {
+        return {
+          ok: false,
+          status: 400,
+          code: 'VALIDATION_ERROR',
+          message:
+            "Field 'topic' must be a supported alias (career, wealth, relationships, property, health, children, year, or Vietnamese topicId).",
+        };
+      }
+      explicitTopic = mapped;
+    }
+  }
+  const topicId = explicitTopic ?? inferEnglishTopicFromQuestion(qRes.value);
   const result = computeServerExpertAsk({
     birthInput: parsedRes.parsed.birthInput,
     rectAnswers: [],
