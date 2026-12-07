@@ -10,6 +10,7 @@ import {
   assertStateLayoutAndAxe,
   assertThemeApplied,
   CHI_LEAK_REGEX,
+  closeChartCustomize,
   createSession,
   DEMO_PROFILE_HASH,
   fillBirthProfile,
@@ -17,6 +18,7 @@ import {
   goToStep2FromStep1,
   goToStep3FromStep1Exact,
   openApp,
+  openChartCustomize,
   openPosterModal,
   openScholarlyXRay,
   openShareAndCopyUrl,
@@ -149,8 +151,15 @@ export const TIER4_TESTS = [
         await assertStateLayoutAndAxe(s.page, 'T4-02:mobile-bat-mach');
 
         await switchExpertTab(s.page, 'la-so');
-        await s.page.getByRole('button', { name: 'Cung tiếp' }).click();
+        const mobileGrid = visibleScreenLocator(s.page, '.laso-sheet-wrap .laso-grid, .laso-grid').first();
+        await mobileGrid.waitFor({ state: 'visible' });
         await assertStateLayoutAndAxe(s.page, 'T4-02:mobile-la-so');
+        await mobileGrid.locator('.laso-palace[role="button"]').first().click();
+        const mobileDrawer = s.page.locator('aside.vm-palace-drawer[role="dialog"]');
+        await mobileDrawer.waitFor({ state: 'visible' });
+        await assertStateLayoutAndAxe(s.page, 'T4-02:mobile-drawer');
+        await s.page.getByRole('button', { name: 'Đóng ngăn giải nghĩa cung' }).click();
+        await mobileDrawer.waitFor({ state: 'detached' });
 
         await switchExpertTab(s.page, 'hoi-chuyen-gia');
         await s.page.getByRole('button', { name: /Luận nhanh mục/i }).click();
@@ -229,11 +238,13 @@ export const TIER4_TESTS = [
         await goToStep3FromStep1Exact(s.page);
 
         await switchExpertTab(s.page, 'la-so');
-        await s.page
+        const sheet = await openChartCustomize(s.page);
+        await sheet
           .locator('[aria-label="Chọn trường phái Tử Vi"]')
           .getByRole('button', { name: 'Đẩu Số Toàn Thư', exact: true })
           .click();
         await s.page.waitForFunction(() => window.location.hash.includes('silo=toan-thu'));
+        await closeChartCustomize(s.page);
 
         const dialog = await openPosterModal(s.page);
         await s.page.waitForFunction(() => {

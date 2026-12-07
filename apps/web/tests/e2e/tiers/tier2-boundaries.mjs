@@ -7,6 +7,7 @@ import {
   assertStateLayoutAndAxe,
   assertThemeApplied,
   CHI_LEAK_REGEX,
+  closeChartCustomize,
   createSession,
   DEMO_BIRTH_INPUT,
   DEMO_PROFILE_HASH,
@@ -16,6 +17,7 @@ import {
   nonPrintScreenLocator,
   nonPrintVisibleFilter,
   openApp,
+  openChartCustomize,
   openPosterModal,
   openStep1Calibration,
   setTheme,
@@ -34,12 +36,21 @@ export const TIER2_TESTS = [
     id: 'T2-R1-01',
     tier: 2,
     feature: 'R1',
-    name: 'MobilePalaceDeck Tiếp/Trước wraps all 12 palaces mod 12 and toggles Thẻ đọc dọc <-> Bảng 4×4 cleanly',
+    name: 'Mobile 375x812 defaults to 4×4 overview and toggles Thẻ đọc dọc (Tiếp/Trước mod 12) <-> 4×4 via Tùy chỉnh',
     async fn(ctxEnv) {
       const s = await createSession(ctxEnv, { width: 375, height: 812 }, { hasTouch: true });
       try {
         await openApp(s.page, `${ctxEnv.targetUrl}/${DEMO_PROFILE_HASH}`);
         await switchExpertTab(s.page, 'la-so');
+        await visibleScreenLocator(s.page, '.laso-sheet-wrap .laso-grid, .laso-grid')
+          .first()
+          .waitFor({ state: 'visible' });
+
+        // Opt into Thẻ đọc dọc via Tùy chỉnh ▾
+        const customizeSheet = await openChartCustomize(s.page);
+        await customizeSheet.getByRole('button', { name: /Thẻ đọc dọc/i }).click();
+        await closeChartCustomize(s.page);
+
         const deckHeader = visibleScreenLocator(s.page, 'span.mono')
           .filter({ hasText: /12 CUNG ĐỌC DỌC/i })
           .first();
@@ -52,12 +63,12 @@ export const TIER2_TESTS = [
         for (let i = 0; i < 2; i++) await prevBtn.click();
         assert.equal((await deckHeader.innerText()) ?? '', startText, '14 forward - 2 back must wrap mod 12');
 
-        await s.page.getByRole('button', { name: /Bảng 4×4 truyền thống/i }).click();
+        const customizeBack = await openChartCustomize(s.page);
+        await customizeBack.getByRole('button', { name: /Tổng quan 4×4/i }).click();
+        await closeChartCustomize(s.page);
         await visibleScreenLocator(s.page, '.laso-sheet-wrap .laso-grid, .laso-grid')
           .first()
           .waitFor({ state: 'visible' });
-        await s.page.getByRole('button', { name: /Thẻ đọc dọc/i }).click();
-        await deckHeader.waitFor({ state: 'visible' });
         s.assertClean('T2-R1-01');
       } finally {
         await s.close();

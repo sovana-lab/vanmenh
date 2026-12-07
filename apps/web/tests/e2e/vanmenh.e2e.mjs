@@ -13,11 +13,13 @@ import {
   assertThemeApplied,
   branchCenterCoords,
   CHI_LEAK_REGEX,
+  closeChartCustomize,
   createGuardedContext,
   DEMO_PROFILE_HASH,
   fillInput,
   killProcessTree,
   openApp,
+  openChartCustomize,
   openPosterModal,
   openScholarlyXRay,
   openShareAndCopyUrl,
@@ -442,13 +444,27 @@ async function runMobileSuite(browser, target) {
     await assertStateLayoutAndAxe(page, 'mobile:bat-mach-dark');
 
     await switchExpertTab(page, 'la-so');
+    const mobileGrid = visibleScreenLocator(page, '.laso-sheet-wrap .laso-grid, .laso-grid').first();
+    await mobileGrid.waitFor({ state: 'visible' });
+    await assertStateLayoutAndAxe(page, 'mobile:la-so-4x4-dark');
+
+    const drawerLocator = page.locator('aside.vm-palace-drawer[role="dialog"]');
+    assert.equal(await drawerLocator.count(), 0);
+    await mobileGrid.locator('.laso-palace.menh-palace').click();
+    await drawerLocator.waitFor({ state: 'visible' });
+    await assertStateLayoutAndAxe(page, 'mobile:selected-palace-drawer-dark');
+    await page.getByRole('button', { name: 'Đóng ngăn giải nghĩa cung' }).click();
+    await drawerLocator.waitFor({ state: 'detached' });
+
+    const customizeSheet = await openChartCustomize(page);
+    await customizeSheet.getByRole('button', { name: /Thẻ đọc dọc/i }).click();
+    await closeChartCustomize(page);
+
     const deckHeader = visibleScreenLocator(page, 'span.mono')
       .filter({ hasText: /12 CUNG ĐỌC DỌC/i })
       .first();
     await deckHeader.waitFor({ state: 'visible' });
     const initialHeader = (await deckHeader.textContent()) ?? '';
-    const drawerLocator = page.locator('aside.vm-palace-drawer[role="dialog"]');
-    assert.equal(await drawerLocator.count(), 0);
 
     await page.getByRole('button', { name: 'Cung tiếp' }).click();
     assert.notEqual((await deckHeader.textContent()) ?? '', initialHeader);
@@ -463,7 +479,6 @@ async function runMobileSuite(browser, target) {
       .first();
     await detailBtn.click();
     await drawerLocator.waitFor({ state: 'visible' });
-    await assertStateLayoutAndAxe(page, 'mobile:selected-palace-drawer-dark');
     await page.getByRole('button', { name: 'Đóng ngăn giải nghĩa cung' }).click();
     await drawerLocator.waitFor({ state: 'detached' });
 

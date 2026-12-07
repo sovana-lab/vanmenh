@@ -154,7 +154,7 @@ export function SacPhongScrollReader({
       data-scroll-theme={effectiveScrollTheme}
       style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}
     >
-      {/* Selected 3D Kim Sách Palace Quick-Card */}
+      {/* Selected Kim Sách Palace Quick-Card */}
       <AnimatePresence mode="wait" initial={false}>
         <m.section
           key={selectedPalace.branchIndex}

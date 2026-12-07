@@ -10,6 +10,21 @@ import { getCivilMonthDays } from './constants';
 export type ActiveSiloMode = 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh';
 export type JourneyStep = 1 | 2 | 3;
 export type SacredRealm = 'thien-thoi' | 'tu-vi' | 'khao-gio' | 'bat-tu' | 'gieo-que' | 'chon-ngay';
+export type PrimaryTabId = 'tong-quan' | 'la-so' | 'cong-cu';
+export type OverviewSubView = 'bat-mach' | 'chuyen-gia';
+export type ToolSubTabId =
+  | 'hoi-chuyen-gia'
+  | 'chon-ngay'
+  | 'hop-ban'
+  | 'bazi-liuyao'
+  | 'khao-gio';
+
+export interface PrimaryTabResolution {
+  primaryTab: PrimaryTabId;
+  overviewSubView?: OverviewSubView;
+  toolSubTab?: ToolSubTabId;
+}
+
 export type ExpertTabId =
   | 'bat-mach'
   | 'la-so'
@@ -45,8 +60,28 @@ export function mapExpertTabToRealm(tab: ExpertTabId): SacredRealm {
   }
 }
 
+export function mapPrimaryTabToRealm(
+  primaryTab: PrimaryTabId,
+  toolSubTab?: ToolSubTabId,
+): SacredRealm {
+  if (primaryTab === 'cong-cu') {
+    switch (toolSubTab) {
+      case 'chon-ngay':
+        return 'chon-ngay';
+      case 'khao-gio':
+        return 'khao-gio';
+      case 'bazi-liuyao':
+        return 'bat-tu';
+      default:
+        return 'tu-vi';
+    }
+  }
+  return 'tu-vi';
+}
+
 export function parseExpertTabParam(raw: string | null): ExpertTabId | null {
   switch (raw) {
+    case 'tong-quan':
     case 'bat-mach':
     case 'tu-vi':
       return 'bat-mach';
@@ -58,6 +93,10 @@ export function parseExpertTabParam(raw: string | null): ExpertTabId | null {
       return 'hoi-chuyen-gia';
     case 'chon-ngay':
       return 'chon-ngay';
+    case 'cong-cu':
+    case 'hop-ban':
+    case 'tien-ich':
+    case 'bazi-liuyao':
     case 'mo-rong':
     case 'khao-gio':
     case 'bat-tu':
@@ -66,6 +105,90 @@ export function parseExpertTabParam(raw: string | null): ExpertTabId | null {
     default:
       return null;
   }
+}
+
+function resolveSingleTabParam(
+  raw: string | null,
+  subRaw: string | null = null,
+): PrimaryTabResolution | null {
+  switch (raw) {
+    case 'tong-quan':
+      return {
+        primaryTab: 'tong-quan',
+        overviewSubView: subRaw === 'chuyen-gia' ? 'chuyen-gia' : 'bat-mach',
+      };
+    case 'bat-mach':
+    case 'tu-vi':
+    case 'thien-thoi':
+      return { primaryTab: 'tong-quan', overviewSubView: 'bat-mach' };
+    case 'chuyen-gia':
+      return { primaryTab: 'tong-quan', overviewSubView: 'chuyen-gia' };
+    case 'la-so':
+      return { primaryTab: 'la-so' };
+    case 'hoi-chuyen-gia':
+      return { primaryTab: 'cong-cu', toolSubTab: 'hoi-chuyen-gia' };
+    case 'chon-ngay':
+      return { primaryTab: 'cong-cu', toolSubTab: 'chon-ngay' };
+    case 'hop-ban':
+    case 'tien-ich':
+      return { primaryTab: 'cong-cu', toolSubTab: 'hop-ban' };
+    case 'mo-rong':
+    case 'khao-gio':
+      return { primaryTab: 'cong-cu', toolSubTab: 'khao-gio' };
+    case 'bat-tu':
+    case 'gieo-que':
+    case 'bazi-liuyao':
+      return { primaryTab: 'cong-cu', toolSubTab: 'bazi-liuyao' };
+    case 'cong-cu':
+      return {
+        primaryTab: 'cong-cu',
+        toolSubTab:
+          subRaw === 'hoi-chuyen-gia' ||
+          subRaw === 'chon-ngay' ||
+          subRaw === 'hop-ban' ||
+          subRaw === 'bazi-liuyao' ||
+          subRaw === 'khao-gio'
+            ? subRaw
+            : 'hoi-chuyen-gia',
+      };
+    default:
+      return null;
+  }
+}
+
+export function parsePrimaryTabAndSubView(
+  search: string,
+  hash = '',
+): PrimaryTabResolution {
+  const trimmedSearch = search.trim();
+  if (trimmedSearch) {
+    const q = trimmedSearch.startsWith('?') ? trimmedSearch.slice(1) : trimmedSearch;
+    const searchParams = new URLSearchParams(q);
+    const sub = searchParams.get('sub');
+    const fromTab = resolveSingleTabParam(searchParams.get('tab'), sub);
+    if (fromTab) return fromTab;
+    const fromRealm = resolveSingleTabParam(searchParams.get('realm'), sub);
+    if (fromRealm) return fromRealm;
+    if (searchParams.get('step') === '2') {
+      return { primaryTab: 'cong-cu', toolSubTab: 'khao-gio' };
+    }
+  }
+
+  const trimmedHash = hash.trim();
+  if (trimmedHash) {
+    const h = trimmedHash.replace(/^[#?]+/, '');
+    const hashParams = new URLSearchParams(h);
+    const sub = hashParams.get('sub');
+    const fromTab = resolveSingleTabParam(hashParams.get('tab'), sub);
+    if (fromTab) return fromTab;
+    const fromRealm = resolveSingleTabParam(hashParams.get('realm'), sub);
+    if (fromRealm) return fromRealm;
+    if (hashParams.get('step') === '2') {
+      return { primaryTab: 'cong-cu', toolSubTab: 'khao-gio' };
+    }
+  }
+
+  return { primaryTab: 'tong-quan', overviewSubView: 'bat-mach' };
 }
 
 export function parseTabOverrideFromUrl(search: string, hash = ''): ExpertTabId | null {

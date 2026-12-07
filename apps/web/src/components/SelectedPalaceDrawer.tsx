@@ -1,9 +1,11 @@
 import { useRef } from 'react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { ArrowRight, BookOpen, Compass, X } from 'lucide-react';
-import { SHA_STAR_NAMES } from '../lib/starMetadata';
+import { getStarElement, SHA_STAR_NAMES } from '../lib/starMetadata';
 import { useDialogA11y } from '../lib/useDialogA11y';
 import type {
+  FiveElementVi,
+  WebExpertPalaceScore,
   WebPalaceViewModel,
   WebProvenanceChip,
   WebStarViewModel,
@@ -13,10 +15,51 @@ import type {
 export interface SelectedPalaceDrawerProps {
   palace: WebPalaceViewModel | null;
   sheet: WebZiweiSheetViewModel;
+  palaceScore?: WebExpertPalaceScore | null;
   provenanceChips?: WebProvenanceChip[];
   showScholarlyXRay?: boolean;
   onSelectBranch?: (branchIndex: number) => void;
   onClose: () => void;
+}
+
+const PHI_TINH_AUX_STARS = new Set(['Tả Phụ', 'Hữu Bật', 'Văn Xương', 'Văn Khúc']);
+
+function resolveStarElement(
+  starName: string,
+  branchIndex: number,
+  explicit?: FiveElementVi,
+): FiveElementVi {
+  if (explicit) return explicit;
+  const normalized = starName.replace(/^(Lưu\s+|L\.)/i, '').trim();
+  return getStarElement(normalized, branchIndex);
+}
+
+function scoreTierColor(tier: WebExpertPalaceScore['tierVi']): string {
+  switch (tier) {
+    case 'Đại Cát':
+      return 'var(--jade-ink)';
+    case 'Thuận Lợi':
+      return 'var(--elem-thuy)';
+    case 'Trung Hòa':
+      return 'var(--elem-kim)';
+    case 'Cần Lưu Tâm':
+      return 'var(--astral-gold-ink)';
+    case 'Báo Động':
+      return 'var(--vermilion-ink)';
+  }
+}
+
+function scoreTierBadgeClass(tier: WebExpertPalaceScore['tierVi']): string {
+  switch (tier) {
+    case 'Đại Cát':
+      return 'vm-badge vm-badge-consensus';
+    case 'Cần Lưu Tâm':
+      return 'vm-badge vm-badge-gold';
+    case 'Báo Động':
+      return 'vm-badge vm-badge-vermilion';
+    default:
+      return 'vm-badge';
+  }
 }
 
 const PALACE_TO_DOMAINS: Record<string, string[]> = {
@@ -64,7 +107,8 @@ function sihuaBadgeStyle(sihua: string): React.CSSProperties {
   };
 }
 
-function renderStarPill(star: WebStarViewModel, keyPrefix: string) {
+function renderStarPill(star: WebStarViewModel, keyPrefix: string, branchIndex: number) {
+  const elem = resolveStarElement(star.name, branchIndex, star.elementVi);
   return (
     <div
       key={`${keyPrefix}-${star.name}`}
@@ -80,7 +124,7 @@ function renderStarPill(star: WebStarViewModel, keyPrefix: string) {
         fontSize: '0.875rem',
       }}
     >
-      <span className={`elem-${star.elementVi}`} style={{ fontWeight: star.isMajor ? 700 : 600 }}>
+      <span className={`elem-${elem}`} style={{ fontWeight: star.isMajor ? 700 : 600 }}>
         {star.name}
         {star.brightness ? (
           <span className="mono" style={{ fontSize: '0.75rem', fontWeight: 500, marginLeft: '0.3rem' }}>
@@ -110,6 +154,7 @@ function renderStarPill(star: WebStarViewModel, keyPrefix: string) {
 export function SelectedPalaceDrawer({
   palace,
   sheet,
+  palaceScore = null,
   provenanceChips = [],
   showScholarlyXRay = false,
   onSelectBranch,
@@ -119,6 +164,7 @@ export function SelectedPalaceDrawer({
   const dialogRef = useRef<HTMLElement | null>(null);
   useDialogA11y(Boolean(palace), onClose, dialogRef);
 
+  const isPhiTinh = sheet.silo === 'bac-phai-phi-tinh';
   const luuNienSummary = sheet.luuNienSummary;
   const oppositeBranch = palace ? (palace.branchIndex + 6) % 12 : 0;
   const oppositePalace = sheet.palacesByBranch[oppositeBranch];
@@ -142,21 +188,30 @@ export function SelectedPalaceDrawer({
     ? sheet.nguyetHan.filter((item) => item.branchIndex === palace.branchIndex)
     : [];
   const isLaiNhanHere = Boolean(
-    palace && sheet.laiNhanCung?.primaryBranchIndex === palace.branchIndex,
+    isPhiTinh && palace && sheet.laiNhanCung?.primaryBranchIndex === palace.branchIndex,
   );
   const isDongHanHere = Boolean(
     palace && sheet.dongHan?.activeEntry?.branchIndex === palace.branchIndex,
   );
-  const selfTransformsHere = palace?.selfTransforms ?? [];
-  const outwardOppositeHere = palace?.oppositeOutwardTransforms ?? [];
-  const incomingPhiTinhHere = palace?.incomingPhiTinh ?? [];
+  const selfTransformsHere = isPhiTinh ? (palace?.selfTransforms ?? []) : [];
+  const outwardOppositeHere = isPhiTinh ? (palace?.oppositeOutwardTransforms ?? []) : [];
+  const incomingPhiTinhHere = isPhiTinh
+    ? (palace?.incomingPhiTinh ?? []).filter(
+        (inc) => inc.transform === 'Hóa Lộc' || inc.transform === 'Hóa Kỵ',
+      )
+    : [];
 
-  const catMinorStars = palace
-    ? palace.minorStars.filter((s) => !SHA_STAR_NAMES.has(s.name) && s.sihuaTransform !== 'Hóa Kỵ')
+  const filteredMinorStars = palace
+    ? isPhiTinh
+      ? palace.minorStars.filter((s) => PHI_TINH_AUX_STARS.has(s.name))
+      : palace.minorStars
     : [];
-  const satMinorStars = palace
-    ? palace.minorStars.filter((s) => SHA_STAR_NAMES.has(s.name) || s.sihuaTransform === 'Hóa Kỵ')
-    : [];
+  const catMinorStars = filteredMinorStars.filter(
+    (s) => !SHA_STAR_NAMES.has(s.name) && s.sihuaTransform !== 'Hóa Kỵ',
+  );
+  const satMinorStars = filteredMinorStars.filter(
+    (s) => SHA_STAR_NAMES.has(s.name) || s.sihuaTransform === 'Hóa Kỵ',
+  );
 
   const excludedSilo = sheet.silo === 'nam-phai' ? 'toan-thu' : 'nam-phai';
   const matchingChips = palace
@@ -196,9 +251,9 @@ export function SelectedPalaceDrawer({
             role="dialog"
             aria-modal="true"
             aria-labelledby="vm-palace-drawer-title"
-            initial={shouldReduceMotion ? false : { x: 24, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={shouldReduceMotion ? undefined : { x: 24, opacity: 0 }}
+            initial={shouldReduceMotion ? false : { y: 16, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={shouldReduceMotion ? undefined : { y: 16, opacity: 0 }}
             transition={{ duration: shouldReduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
           >
             {/* Header */}
@@ -217,9 +272,28 @@ export function SelectedPalaceDrawer({
                   Cung {palace.palaceName} · {palace.stemVi} {palace.branchVi}
                 </h2>
                 <p className="vm-subtitle" style={{ fontSize: '0.875rem' }}>
-                  Đại hạn {palace.daiHanStartAge}–{palace.daiHanEndAge} tuổi · {palace.trangSinhLabel} ·{' '}
-                  {palace.thaiTueLabel}
-                  {palace.bacSyLabel ? ` · ${palace.bacSyLabel}` : ''}
+                  Đại hạn {palace.daiHanStartAge}–{palace.daiHanEndAge} tuổi
+                  {!isPhiTinh && (
+                    <>
+                      {' · '}
+                      <span className={`elem-${resolveStarElement(palace.trangSinhLabel, palace.branchIndex)}`}>
+                        {palace.trangSinhLabel}
+                      </span>
+                      {' · '}
+                      <span className={`elem-${resolveStarElement(palace.thaiTueLabel, palace.branchIndex)}`}>
+                        {palace.thaiTueLabel}
+                      </span>
+                      {palace.bacSyLabel ? (
+                        <>
+                          {' · '}
+                          <span className={`elem-${resolveStarElement(palace.bacSyLabel, palace.branchIndex)}`}>
+                            {palace.bacSyLabel}
+                          </span>
+                        </>
+                      ) : null}
+                    </>
+                  )}
+                  {isPhiTinh ? ` · Cung Can ${palace.stemVi}` : ''}
                 </p>
               </div>
               <button
@@ -232,6 +306,69 @@ export function SelectedPalaceDrawer({
                 <X size={18} strokeWidth={1.5} aria-hidden="true" />
               </button>
             </div>
+
+            {/* Palace Score Strip */}
+            {palaceScore && (
+              <section
+                aria-label="Chỉ số tổng hợp cung"
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.45rem',
+                  padding: '0.7rem 0.85rem',
+                  background: 'var(--bg-recessed)',
+                  border: '1px solid var(--border-fine)',
+                  borderRadius: 'var(--radius-sm)',
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '0.4rem',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                    <span className="mono" style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--ink-deep)' }}>
+                      {palaceScore.score}/100
+                    </span>
+                    <span className={scoreTierBadgeClass(palaceScore.tierVi)}>
+                      {palaceScore.tierVi}
+                    </span>
+                  </div>
+                  {typeof palaceScore.annualDelta === 'number' && (
+                    <span
+                      className={`mono vm-badge ${
+                        palaceScore.annualDelta > 0
+                          ? 'vm-badge-consensus'
+                          : palaceScore.annualDelta < 0
+                            ? 'vm-badge-vermilion'
+                            : ''
+                      }`}
+                    >
+                      {palaceScore.annualDelta > 0 ? '+' : ''}
+                      {palaceScore.annualDelta} ({palaceScore.annualYear ?? luuNienSummary?.targetYear ?? ''})
+                    </span>
+                  )}
+                </div>
+                <div className="vm-score-track" aria-hidden="true">
+                  <div
+                    className="vm-score-fill"
+                    style={{
+                      width: `${Math.max(4, Math.min(100, palaceScore.score))}%`,
+                      background: scoreTierColor(palaceScore.tierVi),
+                    }}
+                  />
+                </div>
+                {palaceScore.summaryVi && (
+                  <p style={{ margin: 0, fontSize: '0.875rem', lineHeight: 1.55, color: 'var(--ink-secondary)' }}>
+                    {palaceScore.summaryVi}
+                  </p>
+                )}
+              </section>
+            )}
 
             {/* Palace Structural Tags */}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
@@ -265,11 +402,12 @@ export function SelectedPalaceDrawer({
                   {tk}
                 </span>
               ))}
-              {palace.tuLinhPresent.map((tl) => (
-                <span key={tl} className="vm-badge vm-badge-consensus">
-                  Tứ Linh: {tl}
-                </span>
-              ))}
+              {!isPhiTinh &&
+                palace.tuLinhPresent.map((tl) => (
+                  <span key={tl} className="vm-badge vm-badge-consensus">
+                    Tứ Linh: {tl}
+                  </span>
+                ))}
             </div>
 
             {/* Major Stars + Vô Chính Diệu Borrowed Stars */}
@@ -301,7 +439,7 @@ export function SelectedPalaceDrawer({
 
                   {palace.borrowedMajorStars.length > 0 ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                      {palace.borrowedMajorStars.map((st) => renderStarPill(st, 'borrowed'))}
+                      {palace.borrowedMajorStars.map((st) => renderStarPill(st, 'borrowed', oppositeBranch))}
                     </div>
                   ) : (
                     <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--ink-secondary)' }}>
@@ -311,7 +449,7 @@ export function SelectedPalaceDrawer({
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                  {palace.majorStars.map((st) => renderStarPill(st, 'major'))}
+                  {palace.majorStars.map((st) => renderStarPill(st, 'major', palace.branchIndex))}
                 </div>
               )}
             </section>
@@ -319,7 +457,7 @@ export function SelectedPalaceDrawer({
             {/* Minor Stars (Văn/Võ/Phụ vs Sát) */}
             <section style={{ paddingTop: '0.85rem', borderTop: '1px solid var(--border-fine)' }}>
               <h3 style={{ margin: '0 0 0.6rem', fontSize: '1rem', fontWeight: 700, color: 'var(--ink-deep)' }}>
-                Phụ Tinh &amp; Sát Tinh
+                {isPhiTinh ? 'Tứ Hóa Phụ Tinh (Tả · Hữu · Xương · Khúc)' : 'Phụ Tinh & Sát Tinh'}
               </h3>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '0.75rem' }}>
                 <div>
@@ -331,88 +469,104 @@ export function SelectedPalaceDrawer({
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
                     {catMinorStars.length > 0 ? (
-                      catMinorStars.map((st) => renderStarPill(st, 'cat'))
+                      catMinorStars.map((st) => renderStarPill(st, 'cat', palace.branchIndex))
                     ) : (
                       <span style={{ fontSize: '0.875rem', color: 'var(--ink-muted)' }}>Không có</span>
                     )}
                   </div>
                 </div>
 
-                <div>
-                  <div
-                    className="mono"
-                    style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--vermilion-ink)', marginBottom: '0.4rem' }}
-                  >
-                    SÁT / HÌNH / HAO TINH ({satMinorStars.length})
+                {(!isPhiTinh || satMinorStars.length > 0) && (
+                  <div>
+                    <div
+                      className="mono"
+                      style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--vermilion-ink)', marginBottom: '0.4rem' }}
+                    >
+                      SÁT / HÌNH / HAO TINH ({satMinorStars.length})
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                      {satMinorStars.length > 0 ? (
+                        satMinorStars.map((st) => renderStarPill(st, 'sat', palace.branchIndex))
+                      ) : (
+                        <span style={{ fontSize: '0.875rem', color: 'var(--ink-muted)' }}>Không có</span>
+                      )}
+                    </div>
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
-                    {satMinorStars.length > 0 ? (
-                      satMinorStars.map((st) => renderStarPill(st, 'sat'))
-                    ) : (
-                      <span style={{ fontSize: '0.875rem', color: 'var(--ink-muted)' }}>Không có</span>
-                    )}
-                  </div>
-                </div>
+                )}
               </div>
             </section>
 
-            {/* Phi Tinh & Cung Can Tự Hóa */}
-            {(selfTransformsHere.length > 0 ||
-              outwardOppositeHere.length > 0 ||
-              incomingPhiTinhHere.length > 0) && (
-              <section style={{ paddingTop: '0.85rem', borderTop: '1px solid var(--border-fine)' }}>
-                <h3 style={{ margin: '0 0 0.6rem', fontSize: '1rem', fontWeight: 700, color: 'var(--ink-deep)' }}>
-                  Phi Tinh &amp; Tự Hóa Cung Can ({palace.stemVi})
-                </h3>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.875rem' }}>
-                  {selfTransformsHere.length > 0 && (
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', alignItems: 'center' }}>
-                      <strong>Tự Hóa bản cung:</strong>
-                      {selfTransformsHere.map((th) => (
-                        <span
-                          key={`self-${th.transform}-${th.starName}`}
-                          className={`vm-badge ${th.transform === 'Hóa Kỵ' ? 'vm-badge-vermilion' : 'vm-badge-gold'}`}
-                        >
-                          Tự {th.transform}: {th.starName}
+            {/* Phi Tinh & Cung Can Tự Hóa (Bắc Phái Phi Tinh only) */}
+            {isPhiTinh &&
+              (selfTransformsHere.length > 0 ||
+                outwardOppositeHere.length > 0 ||
+                incomingPhiTinhHere.length > 0 ||
+                (palace.tuHoaClass && palace.tuHoaClass !== 'NONE')) && (
+                <section style={{ paddingTop: '0.85rem', borderTop: '1px solid var(--border-fine)' }}>
+                  <h3 style={{ margin: '0 0 0.6rem', fontSize: '1rem', fontWeight: 700, color: 'var(--ink-deep)' }}>
+                    Phi Tinh &amp; Tự Hóa Cung Can ({palace.stemVi})
+                  </h3>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.875rem' }}>
+                    {palace.tuHoaClass && palace.tuHoaClass !== 'NONE' && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', alignItems: 'center' }}>
+                        <strong>Phân loại Tự Hóa:</strong>
+                        <span className="vm-badge vm-badge-gold">
+                          {palace.tuHoaClass === 'SONG_TU_HOA'
+                            ? 'Song Tự Hóa'
+                            : palace.tuHoaClass === 'HUONG_TAM'
+                              ? 'Hướng Tâm ↓'
+                              : 'Ly Tâm ↑'}
                         </span>
-                      ))}
-                    </div>
-                  )}
-                  {outwardOppositeHere.length > 0 && (
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', alignItems: 'center' }}>
-                      <strong>Phóng Hóa sang đối cung ({oppositePalace?.palaceName}):</strong>
-                      {outwardOppositeHere.map((th) => (
-                        <span key={`opp-${th.transform}-${th.starName}`} className="vm-badge">
-                          Xuất {th.transform}: {th.starName}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  {incomingPhiTinhHere.length > 0 && (
-                    <div>
-                      <strong>Mạch Phi Tinh chiếu/nhập từ cung khác:</strong>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginTop: '0.3rem' }}>
-                        {incomingPhiTinhHere.slice(0, 8).map((inc, idx) => (
+                      </div>
+                    )}
+                    {selfTransformsHere.length > 0 && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', alignItems: 'center' }}>
+                        <strong>Tự Hóa bản cung:</strong>
+                        {selfTransformsHere.map((th) => (
                           <span
-                            key={`inc-${inc.fromBranchIndex}-${inc.transform}-${idx}`}
-                            className={`vm-badge ${
-                              inc.transform === 'Hóa Kỵ'
-                                ? 'vm-badge-vermilion'
-                                : inc.relation === 'NHAP_CUNG'
-                                  ? 'vm-badge-consensus'
-                                  : ''
-                            }`}
+                            key={`self-${th.transform}-${th.starName}`}
+                            className={`vm-badge ${th.transform === 'Hóa Kỵ' ? 'vm-badge-vermilion' : 'vm-badge-gold'}`}
                           >
-                            {inc.fromPalaceName} ({inc.fromStemVi}) phi {inc.transform.replace('Hóa ', '')} ({inc.starName} ·{' '}
-                            {inc.relation === 'NHAP_CUNG' ? 'nhập' : 'xung'})
+                            Tự {th.transform.replace('Hóa ', '')} ↑ ({th.starName})
                           </span>
                         ))}
                       </div>
-                    </div>
-                  )}
-                </div>
-              </section>
-            )}
+                    )}
+                    {outwardOppositeHere.length > 0 && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', alignItems: 'center' }}>
+                        <strong>Phóng Hóa sang đối cung ({oppositePalace?.palaceName}):</strong>
+                        {outwardOppositeHere.map((th) => (
+                          <span key={`opp-${th.transform}-${th.starName}`} className="vm-badge">
+                            Xuất {th.transform}: {th.starName}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {incomingPhiTinhHere.length > 0 && (
+                      <div>
+                        <strong>Mạch Lộc–Kỵ Phi Tinh chiếu/nhập từ cung khác:</strong>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginTop: '0.3rem' }}>
+                          {incomingPhiTinhHere.slice(0, 8).map((inc, idx) => (
+                            <span
+                              key={`inc-${inc.fromBranchIndex}-${inc.transform}-${idx}`}
+                              className={`vm-badge ${
+                                inc.transform === 'Hóa Kỵ'
+                                  ? 'vm-badge-vermilion'
+                                  : inc.relation === 'NHAP_CUNG'
+                                    ? 'vm-badge-consensus'
+                                    : ''
+                              }`}
+                            >
+                              {inc.fromPalaceName} ({inc.fromStemVi}) phi {inc.transform.replace('Hóa ', '')} ({inc.starName} ·{' '}
+                              {inc.relation === 'NHAP_CUNG' ? 'nhập' : 'xung'})
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </section>
+              )}
 
             {/* Annual & Decadal Transits: Đại Hạn Tứ Hóa, Lưu Động Tinh, Lưu Niên Tứ Hóa, Nguyệt Hạn */}
             {(daiHanSihuaHere.length > 0 ||
@@ -440,8 +594,13 @@ export function SelectedPalaceDrawer({
                     </div>
                   )}
                   {palace.luuDongTinh.length > 0 && (
-                    <div>
-                      <strong>Lưu Động Tinh:</strong> {palace.luuDongTinh.join(' · ')}
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', alignItems: 'center' }}>
+                      <strong>Lưu Động Tinh:</strong>
+                      {palace.luuDongTinh.map((st, idx) => (
+                        <span key={`${st}-${idx}`} className={`vm-badge elem-${resolveStarElement(st, palace.branchIndex)}`}>
+                          {st}
+                        </span>
+                      ))}
                     </div>
                   )}
                   {luuNienSihuaHere.length > 0 && (
@@ -485,7 +644,7 @@ export function SelectedPalaceDrawer({
                 }}
               >
                 <Compass size={16} strokeWidth={1.5} aria-hidden="true" />
-                <span>Các cung liên quan (Tam Hợp &amp; Đối Cung)</span>
+                <span>Các cung liên quan trên Địa Bàn (Tam Hợp &amp; Đối Cung)</span>
               </h3>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                 {[

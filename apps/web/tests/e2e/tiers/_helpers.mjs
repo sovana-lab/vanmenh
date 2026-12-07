@@ -885,6 +885,15 @@ export async function openStep1Calibration(page) {
     await page.locator('#vm-day').waitFor({ state: 'visible', timeout: 10_000 });
     return;
   }
+  const chartEditBtn = page
+    .locator('.vm-chart-bar-right, .vm-chart-bar')
+    .getByRole('button', { name: /Sửa/i })
+    .first();
+  if (await chartEditBtn.isVisible().catch(() => false)) {
+    await chartEditBtn.click();
+    await page.locator('#vm-day').waitFor({ state: 'visible', timeout: 10_000 });
+    return;
+  }
   const carveBtn = page.getByRole('button', { name: /Khắc ngày giờ sinh/i }).first();
   if (await carveBtn.isVisible().catch(() => false)) {
     await carveBtn.click();
@@ -898,18 +907,10 @@ export async function openStep1Calibration(page) {
   await page.locator('#vm-day').waitFor({ state: 'visible', timeout: 10_000 });
 }
 
-export async function switchExpertTab(page, tabKey) {
-  const patternMap = {
-    'bat-mach': /^Bắt Mạch$/i,
-    'la-so': /^Lá Số 12 Cung$/i,
-    'chuyen-gia': /Chuyên Gia \(6C\)/i,
-    'hoi-chuyen-gia': /^Hỏi Chuyên Gia$/i,
-    'mo-rong': /^Mở Rộng$/i,
-  };
-  const pattern = patternMap[tabKey] ?? new RegExp(String(tabKey), 'i');
+async function selectPrimaryTab(page, primaryPattern) {
   const tab = page
     .locator('nav.vm-expert-tabs [role="tab"]')
-    .filter({ hasText: pattern })
+    .filter({ hasText: primaryPattern })
     .first();
   await tab.waitFor({ state: 'visible', timeout: 10_000 });
   await tab.click();
@@ -921,25 +922,129 @@ export async function switchExpertTab(page, tabKey) {
         (el) => el.getAttribute('aria-selected') === 'true' && re.test(el.textContent ?? ''),
       );
     },
-    pattern.source,
+    primaryPattern.source,
     { timeout: 6_000 },
   );
 }
 
+export async function switchExpertTab(page, tabKey) {
+  const key = String(tabKey);
+  if (key === 'tong-quan' || key === 'bat-mach') {
+    await selectPrimaryTab(page, /^Tổng Quan$/i);
+    const subBtn = page
+      .locator('[role="tablist"][aria-label="Chế độ đọc Tổng Quan"] [role="tab"]')
+      .filter({ hasText: /^Bắt Mạch$/i })
+      .first();
+    if (await subBtn.isVisible().catch(() => false)) {
+      await subBtn.click();
+    }
+    return;
+  }
+  if (key === 'chuyen-gia' || /Chuyên Gia \(6C\)/i.test(key)) {
+    await selectPrimaryTab(page, /^Tổng Quan$/i);
+    const subBtn = page
+      .locator('[role="tablist"][aria-label="Chế độ đọc Tổng Quan"] [role="tab"]')
+      .filter({ hasText: /Luận Giải Sâu/i })
+      .first();
+    await subBtn.waitFor({ state: 'visible', timeout: 10_000 });
+    await subBtn.click();
+    await page.waitForFunction(
+      () => {
+        const text = document.body.innerText ?? '';
+        if (text.includes('Đang mở Luận Giải Sâu')) return false;
+        return Boolean(
+          document.querySelector(
+            'article[id^="chapter-"], section.vm-expert-card .vm-kicker-label',
+          ),
+        );
+      },
+      null,
+      { timeout: 10_000 },
+    );
+    return;
+  }
+  if (key === 'la-so' || /^Lá Số 12 Cung$/i.test(key)) {
+    await selectPrimaryTab(page, /^Lá Số 12 Cung$/i);
+    await page
+      .waitForFunction(
+        () => !(document.body.innerText ?? '').includes('Đang mở bản đồ 12 cung'),
+        null,
+        { timeout: 10_000 },
+      )
+      .catch(() => {});
+    return;
+  }
+  if (key === 'cong-cu' || key === 'mo-rong' || /^Mở Rộng$/i.test(key)) {
+    await selectPrimaryTab(page, /^Công Cụ$/i);
+    return;
+  }
+  if (key === 'hoi-chuyen-gia' || /^Hỏi Chuyên Gia$/i.test(key)) {
+    await switchExtendedSubTab(page, 'hoi-chuyen-gia');
+    return;
+  }
+  if (key === 'chon-ngay' || /Chọn Ngày Tốt/i.test(key)) {
+    await switchExtendedSubTab(page, 'chon-ngay');
+    return;
+  }
+  await selectPrimaryTab(page, new RegExp(key, 'i'));
+}
+
 export async function switchExtendedSubTab(page, subTabKey) {
-  await switchExpertTab(page, 'mo-rong');
+  await selectPrimaryTab(page, /^Công Cụ$/i);
   const patternMap = {
-    'bazi-liuyao': /Tứ Trụ Bát Tự & Lục Hào/i,
+    'hoi-chuyen-gia': /Hỏi Chuyên Gia/i,
+    'chon-ngay': /Chọn Ngày Tốt/i,
+    'bazi-liuyao': /Bát Tự & Lục Hào/i,
     'khao-gio': /Khảo Giờ Sinh/i,
-    'tien-ich': /Hợp Bàn · Lưu Ảnh · Hồ Sơ/i,
+    'hop-ban': /Hợp Bàn & Lưu Trữ/i,
+    'tien-ich': /Hợp Bàn & Lưu Trữ/i,
   };
   const pattern = patternMap[subTabKey] ?? new RegExp(String(subTabKey), 'i');
   const subTab = page
-    .locator('[role="tablist"][aria-label="Công cụ mở rộng"] [role="tab"]')
+    .locator('[role="tablist"][aria-label="Công cụ chuyên sâu và tiện ích"] [role="tab"]')
     .filter({ hasText: pattern })
     .first();
   await subTab.waitFor({ state: 'visible', timeout: 10_000 });
   await subTab.click();
+  await page.waitForFunction(
+    (expectedRegexSource) => {
+      const re = new RegExp(expectedRegexSource, 'i');
+      const tabs = Array.from(
+        document.querySelectorAll(
+          '[role="tablist"][aria-label="Công cụ chuyên sâu và tiện ích"] [role="tab"]',
+        ),
+      );
+      const tabActive = tabs.some(
+        (el) => el.getAttribute('aria-selected') === 'true' && re.test(el.textContent ?? ''),
+      );
+      if (!tabActive) return false;
+      const text = document.body.innerText ?? '';
+      return !/Đang mở mục Hỏi Chuyên Gia|Đang mở lịch Chọn Ngày Tốt|Đang mở bảng Tứ Trụ Bát Tự|Đang mở bộ câu hỏi Khảo Giờ Sinh/.test(
+        text,
+      );
+    },
+    pattern.source,
+    { timeout: 10_000 },
+  );
+}
+
+export async function openChartCustomize(page) {
+  const trigger = page.locator('[data-testid="chart-customize-trigger"]').first();
+  await trigger.waitFor({ state: 'visible', timeout: 10_000 });
+  if ((await trigger.getAttribute('aria-expanded')) !== 'true') {
+    await trigger.click();
+  }
+  const sheet = page.locator('.vm-customize-sheet[role="dialog"]').first();
+  await sheet.waitFor({ state: 'visible', timeout: 8_000 });
+  return sheet;
+}
+
+export async function closeChartCustomize(page) {
+  const closeBtn = page.getByRole('button', { name: 'Đóng bảng tùy chỉnh' }).first();
+  if (await closeBtn.isVisible().catch(() => false)) {
+    await closeBtn.click();
+    await page.locator('.vm-customize-sheet[role="dialog"]').waitFor({ state: 'detached' }).catch(() => {});
+  }
 }
 
 export async function fillInput(page, selector, value) {
@@ -1126,9 +1231,11 @@ export async function selectManualShichenInStep2(page, branchIndex = 0) {
       const selectedTab = document.querySelector(
         'nav.vm-expert-tabs [role="tab"][aria-selected="true"]',
       );
-      const isBatMach = Boolean(selectedTab && /Bắt Mạch/i.test(selectedTab.textContent ?? ''));
+      const isOverviewOrBatMach = Boolean(
+        selectedTab && /Tổng Quan|Bắt Mạch/i.test(selectedTab.textContent ?? ''),
+      );
       const tamDiem = Array.from(document.querySelectorAll('#tam-diem-heading')).find(isVisible);
-      return isBatMach && Boolean(tamDiem);
+      return isOverviewOrBatMach && Boolean(tamDiem);
     },
     null,
     { timeout: 10_000 },
@@ -1166,12 +1273,18 @@ export async function goToStep3FromStep1Exact(page) {
 
 export async function openPosterModal(page) {
   await switchExpertTab(page, 'la-so');
-  const posterBtn = page
+  const directPosterBtn = page
     .locator('main#top')
     .getByRole('button', { name: /Lưu ảnh/i })
     .first();
-  await posterBtn.waitFor({ state: 'visible', timeout: 10_000 });
-  await posterBtn.click();
+  if (!(await directPosterBtn.isVisible().catch(() => false))) {
+    const sheet = await openChartCustomize(page);
+    const sheetPosterBtn = sheet.getByRole('button', { name: /Lưu ảnh/i }).first();
+    await sheetPosterBtn.waitFor({ state: 'visible', timeout: 10_000 });
+    await sheetPosterBtn.click();
+  } else {
+    await directPosterBtn.click();
+  }
   const dialog = page.locator('[role="dialog"][aria-labelledby="poster-modal-title"]');
   await dialog.waitFor({ state: 'visible', timeout: 10_000 });
   return dialog;
@@ -1192,25 +1305,22 @@ export async function openScholarlyXRay(page) {
 
 export async function openShareAndCopyUrl(page, { maskName = false } = {}) {
   await switchExpertTab(page, 'la-so');
-  const toggleBtn = page
-    .locator('main#top')
-    .getByRole('button', { name: /Chia sẻ|Đã chép link/i })
-    .first();
-  await toggleBtn.click();
-  const maskCheckbox = page.getByLabel(/Ẩn họ tên thật trong liên kết chia sẻ/i);
+  const sheet = await openChartCustomize(page);
+  const maskCheckbox = sheet.getByLabel(/Ẩn họ tên thật trong liên kết chia sẻ/i);
   await maskCheckbox.waitFor({ state: 'visible', timeout: 5_000 });
   if (maskName) {
     await maskCheckbox.check();
   } else {
     await maskCheckbox.uncheck();
   }
-  const copyBtn = page.getByRole('button', { name: /Sao chép liên kết/i }).first();
+  const copyBtn = sheet.getByRole('button', { name: /Chia sẻ liên kết|Sao chép liên kết/i }).first();
   await copyBtn.click();
   await page.waitForFunction(
     () => /Đã sao chép liên kết|Đã chép link/i.test(document.body.innerText),
     null,
     { timeout: 4_000 },
   );
+  await closeChartCustomize(page);
   return page.evaluate(() => navigator.clipboard.readText());
 }
 

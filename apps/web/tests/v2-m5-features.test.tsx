@@ -1,5 +1,5 @@
 import { Component, type ReactNode } from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BaziLiuyaoPanel } from '../src/components/BaziLiuyaoPanel';
@@ -234,6 +234,20 @@ describe('V2-M5 Feature 1: Interactive 100-Year 10-Đại-Vận Scrubber', () =>
       </LazyMotion>,
     );
 
+    // Pure natal default: 10 Đại Vận scrubber and ĐV.* overlays start opt-in hidden
+    expect(
+      container.querySelectorAll('[aria-label*="Đại Vận" i] button, [aria-label*="Đại Vận" i] [role="tab"]'),
+    ).toHaveLength(0);
+    expect(container.querySelector('.laso-grid')?.textContent ?? '').not.toContain('ĐV.Mệnh');
+
+    // Open Tùy chỉnh ▾ and enable 10 Đại Vận scrubber + ĐV.Mệnh + ĐV.Tứ Hóa overlays
+    fireEvent.click(screen.getByTestId('chart-customize-trigger'));
+    const customizeDialog = within(screen.getByRole('dialog'));
+    fireEvent.click(customizeDialog.getByRole('button', { name: /Thanh 10 Đại Vận \(100 năm\)/i }));
+    fireEvent.click(customizeDialog.getByRole('button', { name: /Hiện ĐV\.Mệnh/i }));
+    fireEvent.click(customizeDialog.getByRole('button', { name: /Hiện ĐV\.Tứ Hóa/i }));
+    fireEvent.click(customizeDialog.getByRole('button', { name: /Đóng bảng tùy chỉnh/i }));
+
     // Strictly 10 buttons inside [aria-label*="Đại Vận" i] (auxiliary buttons sit outside)
     const scrubberBtns = container.querySelectorAll(
       '[aria-label*="Đại Vận" i] button, [aria-label*="Đại Vận" i] [role="tab"]',
@@ -304,7 +318,12 @@ describe('V2-M5 Feature 1: Interactive 100-Year 10-Đại-Vận Scrubber', () =>
     const { container } = render(
       <LazyMotion features={domAnimation} strict>
         <MotionConfig reducedMotion="always">
-          <PalaceEditorialSheet sheet={sheet} targetYear={2026} />
+          <PalaceEditorialSheet
+            sheet={sheet}
+            targetYear={2026}
+            defaultShowDaiVanScrubber={true}
+            defaultShowDvOverlay={true}
+          />
         </MotionConfig>
       </LazyMotion>,
     );

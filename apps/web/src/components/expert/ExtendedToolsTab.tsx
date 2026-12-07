@@ -1,29 +1,55 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import {
+  CalendarCheck,
   Compass,
   FileImage,
   FolderHeart,
   HeartHandshake,
   Layers,
   Link2,
+  MessageSquareText,
 } from 'lucide-react';
-import type { BirthProfileState } from '../../lib/urlState';
+import type { RectificationAnswerInput } from '../../lib/apiClient';
+import { sacredAudio } from '../../lib/sacredAudio';
+import { handleRovingTabKeyDown } from '../../lib/useDialogA11y';
+import type { BirthProfileState, ToolSubTabId } from '../../lib/urlState';
 import type {
   LiuyaoLineValue,
   WebFullBundle,
   WebRectificationViewModel,
 } from '../../types/viewModels';
-import { BaziLiuyaoPanel } from '../BaziLiuyaoPanel';
-import { Step2Rectification } from '../Step2Rectification';
 
-export type ExtendedSubTab = 'bazi-liuyao' | 'khao-gio' | 'tien-ich';
+const ExpertQaTab = lazy(() =>
+  import('./ExpertQaTab').then((m) => ({ default: m.ExpertQaTab })),
+);
+const TrachNhatTab = lazy(() =>
+  import('../TrachNhatTab').then((m) => ({ default: m.TrachNhatTab })),
+);
+const BaziLiuyaoPanel = lazy(() =>
+  import('../BaziLiuyaoPanel').then((m) => ({ default: m.BaziLiuyaoPanel })),
+);
+const Step2Rectification = lazy(() =>
+  import('../Step2Rectification').then((m) => ({ default: m.Step2Rectification })),
+);
+
+export type ExtendedSubTab = ToolSubTabId | 'tien-ich';
+
+function normalizeSubTab(raw: ExtendedSubTab): ToolSubTabId {
+  return raw === 'tien-ich' ? 'hop-ban' : raw;
+}
 
 export interface ExtendedToolsTabProps {
   initialSubTab?: ExtendedSubTab;
+  activeSubTab?: ToolSubTabId;
+  onChangeSubTab?: (next: ToolSubTabId) => void;
   profile: BirthProfileState;
-  bundle: WebFullBundle;
+  bundle: WebFullBundle | null;
+  bundleLoading?: boolean;
+  bundleError?: string | null;
+  onRetryBundle?: () => void;
   rectification: WebRectificationViewModel | null;
   rectError: string | null;
+  onRetryRectification?: () => void;
   userAge: number;
   castMode: 'mai-hoa' | 'coin-cast';
   onCastMaiHoa: () => void;
@@ -41,14 +67,60 @@ export interface ExtendedToolsTabProps {
   onOpenShare: () => void;
   onOpenCalibration?: () => void;
   savedCount: number;
+  rectAnswers?: readonly RectificationAnswerInput[];
+  rectStatus?: 'IN_PROGRESS' | 'LOCKED' | 'INVARIANT_INTERSECTION' | 'HOSPITAL_VERIFIED' | null;
+  onInspectPalace?: (branchIndex: number) => void;
+  shareOpen?: boolean;
+  shareMaskName?: boolean;
+  copiedUrlToast?: boolean;
+  onToggleShareMask?: (masked: boolean) => void;
+  onCopyShareUrl?: () => void;
 }
+
+const TOOL_SUBTABS: ReadonlyArray<{
+  id: ToolSubTabId;
+  label: string;
+  icon: (active: boolean) => React.ReactNode;
+}> = [
+  {
+    id: 'hoi-chuyen-gia',
+    label: 'Hỏi Chuyên Gia',
+    icon: () => <MessageSquareText size={15} aria-hidden="true" />,
+  },
+  {
+    id: 'chon-ngay',
+    label: 'Chọn Ngày Tốt',
+    icon: () => <CalendarCheck size={15} aria-hidden="true" />,
+  },
+  {
+    id: 'hop-ban',
+    label: 'Hợp Bàn & Lưu Trữ',
+    icon: () => <HeartHandshake size={15} aria-hidden="true" />,
+  },
+  {
+    id: 'bazi-liuyao',
+    label: 'Bát Tự & Lục Hào',
+    icon: () => <Layers size={15} aria-hidden="true" />,
+  },
+  {
+    id: 'khao-gio',
+    label: 'Khảo Giờ Sinh',
+    icon: () => <Compass size={15} aria-hidden="true" />,
+  },
+];
 
 export function ExtendedToolsTab({
   initialSubTab = 'bazi-liuyao',
+  activeSubTab,
+  onChangeSubTab,
   profile,
   bundle,
+  bundleLoading = false,
+  bundleError = null,
+  onRetryBundle,
   rectification,
   rectError,
+  onRetryRectification,
   userAge,
   castMode,
   onCastMaiHoa,
@@ -66,120 +138,142 @@ export function ExtendedToolsTab({
   onOpenShare,
   onOpenCalibration,
   savedCount,
+  rectAnswers = [],
+  rectStatus = null,
+  onInspectPalace,
+  shareOpen = false,
+  shareMaskName = false,
+  copiedUrlToast = false,
+  onToggleShareMask,
+  onCopyShareUrl,
 }: ExtendedToolsTabProps) {
-  const [subTab, setSubTab] = useState<ExtendedSubTab>(initialSubTab);
-  const isInvariantOnly = Boolean(
-    bundle.activeSheet.isInvariantMasked ||
-      bundle.effectiveShichenBranch === null ||
-      bundle.expertReport?.mode === 'INVARIANT_ONLY' ||
-      bundle.activeSheet.palacesByBranch.length < 12,
+  const [internalSubTab, setInternalSubTab] = useState<ToolSubTabId>(() =>
+    normalizeSubTab(initialSubTab),
   );
+  const [localShareOpen, setLocalShareOpen] = useState(false);
+
+  const subTab = activeSubTab ? normalizeSubTab(activeSubTab) : internalSubTab;
+  const effectiveShareOpen = onCopyShareUrl ? shareOpen : localShareOpen;
+
+  const handleSelectSubTab = (next: ToolSubTabId) => {
+    sacredAudio.playWoodblockTap();
+    setInternalSubTab(next);
+    onChangeSubTab?.(next);
+  };
+
+  const isInvariantOnly = Boolean(
+    bundle &&
+      (bundle.activeSheet.isInvariantMasked ||
+        bundle.effectiveShichenBranch === null ||
+        bundle.expertReport?.mode === 'INVARIANT_ONLY' ||
+        bundle.activeSheet.palacesByBranch.length < 12),
+  );
+
+  const renderBundleFallback = (loadingMessage: string) => {
+    if (bundleError) {
+      return (
+        <div className="vm-expert-card vm-expert-card-accent" role="alert">
+          <h3 className="vm-expert-h3">Không thể tải dữ liệu lá số</h3>
+          <p className="vm-reading-prose">{bundleError}</p>
+          {onRetryBundle && (
+            <button
+              type="button"
+              className="vm-btn vm-btn-primary"
+              style={{ minHeight: '44px' }}
+              onClick={onRetryBundle}
+            >
+              Thử lại
+            </button>
+          )}
+        </div>
+      );
+    }
+    return (
+      <div className="vm-expert-card" style={{ textAlign: 'center', padding: '1.5rem 1rem' }}>
+        <p className="vm-kicker-label">ĐANG TẢI DỮ LIỆU</p>
+        <p className="vm-reading-prose" style={{ margin: '0.4rem auto', textAlign: 'center' }}>
+          {bundleLoading ? loadingMessage : 'Đang chuẩn bị công cụ luận giải...'}
+        </p>
+      </div>
+    );
+  };
 
   return (
     <div className="vm-workspace-column">
-      {/* Sub-Navigation Pills */}
-      <div className="vm-topic-grid" role="tablist" aria-label="Công cụ mở rộng">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={subTab === 'bazi-liuyao'}
-          className={`vm-topic-chip ${subTab === 'bazi-liuyao' ? 'active' : ''}`}
-          onClick={() => setSubTab('bazi-liuyao')}
-        >
-          <Layers size={15} aria-hidden="true" />
-          <span>Tứ Trụ Bát Tự &amp; Lục Hào</span>
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={subTab === 'khao-gio'}
-          className={`vm-topic-chip ${subTab === 'khao-gio' ? 'active' : ''}`}
-          onClick={() => setSubTab('khao-gio')}
-        >
-          <Compass size={15} aria-hidden="true" />
-          <span>Khảo Giờ Sinh (Định Bàn)</span>
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={subTab === 'tien-ich'}
-          className={`vm-topic-chip ${subTab === 'tien-ich' ? 'active' : ''}`}
-          onClick={() => setSubTab('tien-ich')}
-        >
-          <HeartHandshake size={15} aria-hidden="true" />
-          <span>Hợp Bàn · Lưu Ảnh · Hồ Sơ</span>
-        </button>
+      {/* Sub-Navigation Segmented Bar */}
+      <div
+        className="vm-subtab-bar vm-print-hide"
+        role="tablist"
+        aria-label="Công cụ chuyên sâu và tiện ích"
+      >
+        {TOOL_SUBTABS.map((item, idx) => {
+          const isActive = subTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              tabIndex={isActive ? 0 : -1}
+              className={`vm-subtab-btn ${isActive ? 'active' : ''}`}
+              onClick={() => handleSelectSubTab(item.id)}
+              onKeyDown={(e) => {
+                const target = e.target as HTMLElement | null;
+                if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+                handleRovingTabKeyDown(e, idx, TOOL_SUBTABS.length, (nextIdx) => {
+                  const nextItem = TOOL_SUBTABS[nextIdx];
+                  if (nextItem) handleSelectSubTab(nextItem.id);
+                });
+              }}
+            >
+              {item.icon(isActive)}
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {subTab === 'bazi-liuyao' && (
-        <section className="vm-expert-card">
-          <BaziLiuyaoPanel
-            bazi={bundle.bazi}
-            liuyao={bundle.liuyao}
-            castMode={castMode}
-            onCastMaiHoa={onCastMaiHoa}
-            onCastThreeCoins={onCastThreeCoins}
-            onReplayLiuyaoLines={onReplayLiuyaoLines}
-            hasBirthDate={profile.hasBirthDate !== false}
-            isInvariantOnly={isInvariantOnly}
-            onOpenCalibration={onOpenCalibration}
-            mode="stacked"
-          />
-        </section>
-      )}
-
-      {subTab === 'khao-gio' && (
-        <section className="vm-expert-card">
-          {rectError && (
-            <div className="vm-callout vm-callout-vermilion" role="alert" style={{ marginBottom: '0.8rem' }}>
-              {rectError}
-            </div>
-          )}
-          {rectification ? (
-            <Step2Rectification
-              rectification={rectification}
-              userAge={userAge}
-              birthInputBranch={bundle.temporal.trueSolarTime.shichenBranch}
-              hourCertaintyMode={profile.hourCertaintyMode}
-              onAnswerQuestion={onAnswerQuestion}
-              onConfirmHospitalHour={onConfirmHospitalHour}
-              onManualLockBranch={onManualLockBranch}
-              onResetRectification={onResetRectification}
-              onProceedStep3={onProceedToReading}
+      {subTab === 'hoi-chuyen-gia' && (
+        bundle?.expertReport ? (
+          <Suspense
+            fallback={
+              <div className="vm-expert-card">Đang mở mục Hỏi Chuyên Gia...</div>
+            }
+          >
+            <ExpertQaTab
+              profile={profile}
+              report={bundle.expertReport}
+              rectAnswers={rectAnswers}
+              rectStatus={rectStatus}
+              onInspectPalace={onInspectPalace ?? (() => {})}
             />
-          ) : (
-            <div style={{ padding: '0.5rem 0' }}>
-              <h3 className="vm-expert-h3">
-                Khảo Giờ Sinh (Định Bàn Bayes {bundle.totalQuestionsLoaded || 96} Câu)
-              </h3>
-              <p className="vm-reading-prose" style={{ fontSize: '0.95rem' }}>
-                Công cụ trắc nghiệm {bundle.totalQuestionsLoaded || 96} câu hỏi đời thực giúp đối chiếu và xác định lại đúng khung giờ sinh (2 tiếng) khi bạn chưa chắc chắn hoặc thấy phần Kiểm chứng 3 năm quá khứ chưa khớp.
-              </p>
-              {onStartRectificationFromUnknown && (
-                <button
-                  type="button"
-                  className="vm-btn vm-btn-primary"
-                  style={{ minHeight: '44px' }}
-                  onClick={onStartRectificationFromUnknown}
-                >
-                  <Compass size={16} aria-hidden="true" />
-                  <span>Bắt đầu bài Khảo Giờ Sinh ngay</span>
-                </button>
-              )}
-            </div>
-          )}
-        </section>
+          </Suspense>
+        ) : (
+          renderBundleFallback('Đang tổng hợp dữ liệu lá số cho Hỏi Chuyên Gia...')
+        )
       )}
 
-      {subTab === 'tien-ich' && (
+      {subTab === 'chon-ngay' && (
+        <div className="vm-print-hide">
+          <Suspense
+            fallback={
+              <div className="vm-expert-card">
+                Đang mở lịch Chọn Ngày Tốt (12 Trực · 28 Tú · Hoàng Đạo)...
+              </div>
+            }
+          >
+            <TrachNhatTab profile={profile} />
+          </Suspense>
+        </div>
+      )}
+
+      {subTab === 'hop-ban' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
           <section className="vm-expert-card">
-            <p className="vm-kicker-label">TIỆN ÍCH MIỄN PHÍ 100%</p>
+            <p className="vm-kicker-label">HỢP BÀN, LƯU TRỮ &amp; CHIA SẺ</p>
             <h2 className="vm-expert-h2">Hợp Bàn 2 Lá Số &amp; Xuất Ấn Bản</h2>
             <p className="vm-reading-prose" style={{ fontSize: '0.95rem', color: 'var(--ink-secondary)' }}>
-              Tất cả công cụ dưới đây đều mở miễn phí, chạy riêng tư không lưu trữ thông tin cá nhân.
+              Tất cả công cụ dưới đây chạy riêng tư trên trình duyệt, không lưu trữ thông tin cá nhân trên máy chủ.
             </p>
             <div className="vm-expert-grid-2">
               <button
@@ -195,9 +289,9 @@ export function ExtendedToolsTab({
                 type="button"
                 className="vm-btn"
                 style={{ minHeight: '52px', justifyContent: 'flex-start' }}
-                disabled={isInvariantOnly}
+                disabled={!bundle || isInvariantOnly}
                 title={
-                  isInvariantOnly
+                  !bundle || isInvariantOnly
                     ? 'Cần khóa giờ sinh (Khảo Giờ Sinh) trước khi xuất ảnh lá số 12 cung'
                     : undefined
                 }
@@ -205,7 +299,7 @@ export function ExtendedToolsTab({
               >
                 <FileImage size={18} aria-hidden="true" />
                 <span>
-                  {isInvariantOnly
+                  {!bundle || isInvariantOnly
                     ? 'Lưu Ảnh Lá Số Rõ Nét (Cần khóa giờ sinh)'
                     : 'Lưu Ảnh Lá Số Rõ Nét (PNG/SVG)'}
                 </span>
@@ -223,14 +317,154 @@ export function ExtendedToolsTab({
                 type="button"
                 className="vm-btn"
                 style={{ minHeight: '52px', justifyContent: 'flex-start' }}
-                onClick={onOpenShare}
+                onClick={() => {
+                  if (onCopyShareUrl) {
+                    onOpenShare();
+                  } else {
+                    setLocalShareOpen((v) => !v);
+                    onOpenShare();
+                  }
+                }}
               >
                 <Link2 size={18} aria-hidden="true" />
-                <span>Chia sẻ liên kết riêng tư</span>
+                <span>{copiedUrlToast ? 'Đã sao chép liên kết!' : 'Chia sẻ liên kết riêng tư'}</span>
               </button>
             </div>
+
+            {effectiveShareOpen && onToggleShareMask && onCopyShareUrl && (
+              <div
+                style={{
+                  marginTop: '0.85rem',
+                  paddingTop: '0.85rem',
+                  borderTop: '1px solid var(--border-fine)',
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.6rem',
+                }}
+              >
+                <label
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                    minHeight: '44px',
+                    cursor: 'pointer',
+                    fontSize: '0.92rem',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={shareMaskName}
+                    onChange={(e) => onToggleShareMask(e.target.checked)}
+                  />
+                  <span>Ẩn họ tên thật trong liên kết chia sẻ</span>
+                </label>
+                <button
+                  type="button"
+                  className="vm-btn vm-btn-primary vm-btn-sm"
+                  style={{ minHeight: '44px' }}
+                  onClick={onCopyShareUrl}
+                >
+                  {copiedUrlToast ? 'Đã sao chép liên kết!' : 'Sao chép liên kết'}
+                </button>
+              </div>
+            )}
           </section>
         </div>
+      )}
+
+      {subTab === 'bazi-liuyao' && (
+        bundle ? (
+          <section className="vm-expert-card">
+            <Suspense
+              fallback={
+                <div style={{ padding: '1rem', color: 'var(--ink-muted)' }}>
+                  Đang mở bảng Tứ Trụ Bát Tự &amp; Chu Dịch Lục Hào...
+                </div>
+              }
+            >
+              <BaziLiuyaoPanel
+                bazi={bundle.bazi}
+                liuyao={bundle.liuyao}
+                castMode={castMode}
+                onCastMaiHoa={onCastMaiHoa}
+                onCastThreeCoins={onCastThreeCoins}
+                onReplayLiuyaoLines={onReplayLiuyaoLines}
+                hasBirthDate={profile.hasBirthDate !== false}
+                isInvariantOnly={isInvariantOnly}
+                onOpenCalibration={onOpenCalibration}
+                mode="stacked"
+              />
+            </Suspense>
+          </section>
+        ) : (
+          renderBundleFallback('Đang lập Tứ Trụ Bát Tự & Quẻ Chu Dịch...')
+        )
+      )}
+
+      {subTab === 'khao-gio' && (
+        <section className="vm-expert-card">
+          {rectError ? (
+            <div className="vm-expert-card-accent" role="alert" style={{ padding: '0.4rem 0 0.4rem 0.85rem' }}>
+              <h3 className="vm-expert-h3">Không thể khởi tạo Khảo Giờ Sinh</h3>
+              <p className="vm-reading-prose">{rectError}</p>
+              {onRetryRectification && (
+                <button
+                  type="button"
+                  className="vm-btn vm-btn-primary"
+                  style={{ minHeight: '44px' }}
+                  onClick={onRetryRectification}
+                >
+                  Thử lại
+                </button>
+              )}
+            </div>
+          ) : rectification ? (
+            <Suspense
+              fallback={
+                <div style={{ padding: '1rem', color: 'var(--ink-muted)' }}>
+                  Đang mở bộ câu hỏi Khảo Giờ Sinh...
+                </div>
+              }
+            >
+              <Step2Rectification
+                rectification={rectification}
+                userAge={userAge}
+                birthInputBranch={
+                  bundle?.temporal.trueSolarTime.shichenBranch ?? rectification.topBranchIndex
+                }
+                hourCertaintyMode={profile.hourCertaintyMode}
+                onAnswerQuestion={onAnswerQuestion}
+                onConfirmHospitalHour={onConfirmHospitalHour}
+                onManualLockBranch={onManualLockBranch}
+                onResetRectification={onResetRectification}
+                onProceedStep3={onProceedToReading}
+              />
+            </Suspense>
+          ) : (
+            <div style={{ padding: '0.5rem 0' }}>
+              <h3 className="vm-expert-h3">
+                Khảo Giờ Sinh (Tìm lại giờ sinh · {bundle?.totalQuestionsLoaded || 96} Câu)
+              </h3>
+              <p className="vm-reading-prose" style={{ fontSize: '0.95rem' }}>
+                Công cụ trắc nghiệm {bundle?.totalQuestionsLoaded || 96} câu hỏi đời thực giúp đối chiếu và xác định lại đúng khung giờ sinh (2 tiếng) khi bạn chưa chắc chắn hoặc thấy phần Đối chiếu 3 năm quá khứ chưa khớp.
+              </p>
+              {onStartRectificationFromUnknown && (
+                <button
+                  type="button"
+                  className="vm-btn vm-btn-primary"
+                  style={{ minHeight: '44px' }}
+                  onClick={onStartRectificationFromUnknown}
+                >
+                  <Compass size={16} aria-hidden="true" />
+                  <span>Bắt đầu bài Khảo Giờ Sinh ngay</span>
+                </button>
+              )}
+            </div>
+          )}
+        </section>
       )}
     </div>
   );

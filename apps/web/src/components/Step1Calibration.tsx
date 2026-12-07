@@ -8,13 +8,20 @@ import {
   ChevronDown,
   Clock,
   Compass,
+  Info,
   MapPin,
   Stamp,
+  X,
 } from 'lucide-react';
 import { ApiClientError, convertCalendar } from '../lib/apiClient';
 import { getCivilMonthDays } from '../lib/constants';
 import { sacredAudio } from '../lib/sacredAudio';
 import { DEMO_PRESETS, type BirthProfileState, type InputCalendarType } from '../lib/urlState';
+import {
+  getSolarTermNote,
+  getVietnameseLunarFestivalNote,
+  getVnCnCalendarDivergenceNote,
+} from '../lib/vietnameseCalendarNotes';
 import type {
   BirthTimeCertaintyMode,
   BirthTimeWindow,
@@ -92,6 +99,15 @@ function pad2(n: number): string {
   return String(n).padStart(2, '0');
 }
 
+function formatLunarShortVi(lunar: {
+  lunarDay: number;
+  lunarMonth: number;
+  lunarYear: number;
+  isLeapMonth: boolean;
+}): string {
+  return `${lunar.lunarDay}/${lunar.lunarMonth}${lunar.isLeapMonth ? ' Nhuận' : ''}/${lunar.lunarYear}`;
+}
+
 export function Step1Calibration({
   profile,
   temporal,
@@ -112,6 +128,13 @@ export function Step1Calibration({
   const hasBirthDate = profile.hasBirthDate !== false;
   const hasBirthTime = profile.hasBirthTime !== false;
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [openCalendarNote, setOpenCalendarNote] = useState<
+    'festival' | 'solarTerm' | 'divergence' | null
+  >(null);
+  const calendarPanelRef = useRef<HTMLDivElement | null>(null);
+  const festivalBtnRef = useRef<HTMLButtonElement | null>(null);
+  const solarTermBtnRef = useRef<HTMLButtonElement | null>(null);
+  const divergenceBtnRef = useRef<HTMLButtonElement | null>(null);
   const [sealHoldPct, setSealHoldPct] = useState(0);
   const holdRafRef = useRef<number | null>(null);
   const holdStartMsRef = useRef<number | null>(null);
@@ -154,6 +177,50 @@ export function Step1Calibration({
   const [dateError, setDateError] = useState<string | null>(null);
   const [activeLeapInfo, setActiveLeapInfo] = useState<LunarYearLeapInfo | null>(null);
   const [isConvertingCalendar, setIsConvertingCalendar] = useState(false);
+
+  const calendarNoteResetKey = temporal
+    ? [
+        temporal.lunarActive.lunarYear,
+        temporal.lunarActive.lunarMonth,
+        temporal.lunarActive.lunarDay,
+        temporal.lunarActive.isLeapMonth ? '1' : '0',
+        temporal.lunarActive.calendarMode,
+        temporal.solarTerm.termNameVi,
+        temporal.lunarVn.lunarYear,
+        temporal.lunarVn.lunarMonth,
+        temporal.lunarVn.lunarDay,
+        temporal.lunarVn.isLeapMonth ? '1' : '0',
+        temporal.lunarCn.lunarYear,
+        temporal.lunarCn.lunarMonth,
+        temporal.lunarCn.lunarDay,
+        temporal.lunarCn.isLeapMonth ? '1' : '0',
+      ].join(':')
+    : `${profile.year}-${profile.month}-${profile.day}-${profile.inputCalendarType}`;
+
+  useEffect(() => {
+    setOpenCalendarNote(null);
+  }, [calendarNoteResetKey]);
+
+  useEffect(() => {
+    if (!openCalendarNote) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      const shouldRestoreFocus = calendarPanelRef.current?.contains(document.activeElement) ?? false;
+      const activeKind = openCalendarNote;
+      setOpenCalendarNote(null);
+      if (shouldRestoreFocus) {
+        const btn =
+          activeKind === 'festival'
+            ? festivalBtnRef.current
+            : activeKind === 'solarTerm'
+              ? solarTermBtnRef.current
+              : divergenceBtnRef.current;
+        btn?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [openCalendarNote]);
 
   const prevSyncedLeapRef = useRef(Boolean(profile.lunarIsLeapMonth));
   const prevProfileIdRef = useRef(profile.id);
@@ -887,6 +954,19 @@ export function Step1Calibration({
   const totalCorrMin = temporal ? (temporal.trueSolarTime.totalCorrectionMs / 60_000).toFixed(1) : '0.0';
   const shichenGapMin = temporal ? Math.round(temporal.trueSolarTime.secondsToShichenBoundary / 60) : 0;
   const termGapMin = temporal ? Math.round(temporal.solarTerm.minSecondsToTermBoundary / 60) : 0;
+  const festivalNote = temporal
+    ? getVietnameseLunarFestivalNote(
+        temporal.lunarActive.lunarMonth,
+        temporal.lunarActive.lunarDay,
+        temporal.lunarActive.isLeapMonth,
+        temporal.lunarActive.monthLengthDays,
+      )
+    : null;
+  const solarTermNote = temporal ? getSolarTermNote(temporal.solarTerm.termNameVi) : null;
+  const divergenceNote = temporal
+    ? getVnCnCalendarDivergenceNote(temporal.lunarVn, temporal.lunarCn)
+    : null;
+  const hasVnCnDivergence = Boolean(isLunarDivergentVnCn || divergenceNote);
 
   function cancelSealHold() {
     if (holdRafRef.current !== null) {
@@ -1936,24 +2016,339 @@ export function Step1Calibration({
                 }}
               >
                 <span>Ngày Âm lịch tương ứng</span>
-                {isLunarDivergentVnCn ? (
+                {divergenceNote ? (
+                  <button
+                    ref={divergenceBtnRef}
+                    type="button"
+                    data-testid="vn-cn-divergence-tooltip-btn"
+                    className="vm-badge vm-badge-gold vm-calendar-tooltip-trigger"
+                    aria-expanded={openCalendarNote === 'divergence'}
+                    aria-controls="vm-vn-cn-divergence-panel"
+                    onClick={() =>
+                      setOpenCalendarNote((cur) => (cur === 'divergence' ? null : 'divergence'))
+                    }
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      flexWrap: 'nowrap',
+                      gap: '0.375rem',
+                      minHeight: '44px',
+                      minWidth: '44px',
+                      maxWidth: '100%',
+                      padding: '0.4rem 0.72rem',
+                      fontSize: '0.8125rem',
+                      fontWeight: 600,
+                      whiteSpace: 'normal',
+                      textAlign: 'left',
+                      cursor: 'pointer',
+                      touchAction: 'manipulation',
+                    }}
+                  >
+                    <Info size={15} strokeWidth={1.75} aria-hidden="true" style={{ flexShrink: 0 }} />
+                    <span style={{ minWidth: 0 }}>Khác giữa lịch VN &amp; TQ</span>
+                  </button>
+                ) : hasVnCnDivergence ? (
                   <span className="vm-badge vm-badge-gold">Khác giữa lịch VN &amp; TQ</span>
                 ) : (
                   <span className="vm-badge vm-badge-consensus">Âm lịch {temporal.lunarActive.lunarYear}</span>
                 )}
               </dt>
               <dd style={{ margin: '0.35rem 0 0', fontSize: '0.875rem', color: 'var(--ink-secondary)', lineHeight: 1.6 }}>
-                <div>
-                  Ngày <strong>{temporal.lunarActive.lunarDay}/{temporal.lunarActive.lunarMonth}</strong>
-                  {temporal.lunarActive.isLeapMonth ? ' nhuận' : ''}/{temporal.lunarActive.lunarYear} · Tiết{' '}
-                  <strong>{temporal.solarTerm.termNameVi}</strong>
+                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+                  <span>
+                    Ngày <strong>{temporal.lunarActive.lunarDay}/{temporal.lunarActive.lunarMonth}</strong>
+                    {temporal.lunarActive.isLeapMonth ? ' nhuận' : ''}/{temporal.lunarActive.lunarYear} · Tiết{' '}
+                    <strong>{temporal.solarTerm.termNameVi}</strong>
+                  </span>
+                  {solarTermNote && (
+                    <button
+                      ref={solarTermBtnRef}
+                      type="button"
+                      data-testid="solar-term-tooltip-btn"
+                      className="vm-btn vm-btn-sm vm-calendar-tooltip-trigger"
+                      aria-expanded={openCalendarNote === 'solarTerm'}
+                      aria-controls="vm-solar-term-panel"
+                      onClick={() =>
+                        setOpenCalendarNote((cur) => (cur === 'solarTerm' ? null : 'solarTerm'))
+                      }
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        flexWrap: 'nowrap',
+                        gap: '0.375rem',
+                        minHeight: '44px',
+                        minWidth: '44px',
+                        maxWidth: '100%',
+                        padding: '0.38rem 0.72rem',
+                        fontSize: '0.8125rem',
+                        whiteSpace: 'normal',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <Info size={15} strokeWidth={1.75} aria-hidden="true" style={{ flexShrink: 0 }} />
+                      <span style={{ minWidth: 0 }}>Tiết {temporal.solarTerm.termNameVi} · Chi tiết</span>
+                    </button>
+                  )}
                 </div>
-                {(isLunarDivergentVnCn || showScholarlyXRay) && (
-                  <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: '0.25rem' }}>
-                    Lịch VN (UTC+7): {temporal.lunarVn.lunarDay}/{temporal.lunarVn.lunarMonth}
-                    {temporal.lunarVn.isLeapMonth ? ' Nhuận' : ''}/{temporal.lunarVn.lunarYear} · Lịch Bắc Kinh (UTC+8):{' '}
-                    {temporal.lunarCn.lunarDay}/{temporal.lunarCn.lunarMonth}
-                    {temporal.lunarCn.isLeapMonth ? ' Nhuận' : ''}/{temporal.lunarCn.lunarYear}
+
+                {festivalNote && (
+                  <div style={{ marginTop: '0.5rem' }}>
+                    <button
+                      ref={festivalBtnRef}
+                      type="button"
+                      data-testid="lunar-festival-tooltip-btn"
+                      className="vm-badge vm-badge-gold vm-calendar-tooltip-trigger"
+                      aria-expanded={openCalendarNote === 'festival'}
+                      aria-controls="vm-lunar-festival-panel"
+                      onClick={() =>
+                        setOpenCalendarNote((cur) => (cur === 'festival' ? null : 'festival'))
+                      }
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        flexWrap: 'nowrap',
+                        gap: '0.375rem',
+                        minHeight: '44px',
+                        minWidth: '44px',
+                        maxWidth: '100%',
+                        padding: '0.4rem 0.72rem',
+                        fontSize: '0.8125rem',
+                        fontWeight: 600,
+                        whiteSpace: 'normal',
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                        touchAction: 'manipulation',
+                      }}
+                    >
+                      <Info size={15} strokeWidth={1.75} aria-hidden="true" style={{ flexShrink: 0 }} />
+                      <span style={{ minWidth: 0 }}>Ngày lễ/tiết: {festivalNote.titleVi}</span>
+                    </button>
+                  </div>
+                )}
+
+                {(hasVnCnDivergence || showScholarlyXRay) && (
+                  <div
+                    className="mono"
+                    style={{
+                      fontSize: '0.75rem',
+                      color: 'var(--ink-muted)',
+                      marginTop: '0.45rem',
+                      overflowWrap: 'anywhere',
+                    }}
+                  >
+                    Lịch VN (UTC+7): {formatLunarShortVi(temporal.lunarVn)} · Lịch Bắc Kinh (UTC+8):{' '}
+                    {formatLunarShortVi(temporal.lunarCn)}
+                  </div>
+                )}
+
+                {openCalendarNote === 'festival' && festivalNote && (
+                  <div
+                    ref={calendarPanelRef}
+                    id="vm-lunar-festival-panel"
+                    role="region"
+                    aria-label={`Chú giải ngày lễ hoặc tiết ${festivalNote.titleVi}`}
+                    data-testid="lunar-festival-tooltip-panel"
+                    className="vm-callout vm-calendar-tooltip-card"
+                    style={{
+                      marginTop: '0.6rem',
+                      padding: '0.75rem 0.85rem',
+                      background: 'var(--bg-recessed)',
+                      border: '1px solid var(--border-strong)',
+                      borderRadius: 'var(--radius-sm)',
+                      color: 'var(--ink-deep)',
+                      maxWidth: '100%',
+                      overflowWrap: 'anywhere',
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        justifyContent: 'space-between',
+                        gap: '0.5rem',
+                        marginBottom: '0.3rem',
+                      }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontWeight: 700, fontSize: '0.9375rem', color: 'var(--astral-gold-ink)' }}>
+                          {festivalNote.titleVi}
+                        </div>
+                        <div style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--ink-deep)' }}>
+                          {festivalNote.subtitleVi}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        aria-label="Đóng chú giải ngày lễ Âm lịch"
+                        onClick={() => {
+                          setOpenCalendarNote(null);
+                          festivalBtnRef.current?.focus();
+                        }}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          minHeight: '44px',
+                          minWidth: '44px',
+                          padding: 0,
+                          flexShrink: 0,
+                          borderRadius: 'var(--radius-xs)',
+                          border: '1px solid var(--border-strong)',
+                          background: 'var(--bg-surface)',
+                          color: 'var(--ink-deep)',
+                          cursor: 'pointer',
+                          touchAction: 'manipulation',
+                        }}
+                      >
+                        <X size={16} strokeWidth={1.75} aria-hidden="true" />
+                      </button>
+                    </div>
+                    <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--ink-secondary)', lineHeight: 1.65 }}>
+                      {festivalNote.educationalNoteVi}
+                    </p>
+                  </div>
+                )}
+
+                {openCalendarNote === 'solarTerm' && solarTermNote && (
+                  <div
+                    ref={calendarPanelRef}
+                    id="vm-solar-term-panel"
+                    role="region"
+                    aria-label={`Chú giải Tiết ${solarTermNote.termNameVi}`}
+                    data-testid="solar-term-tooltip-panel"
+                    className="vm-callout vm-calendar-tooltip-card"
+                    style={{
+                      marginTop: '0.6rem',
+                      padding: '0.75rem 0.85rem',
+                      background: 'var(--bg-recessed)',
+                      border: '1px solid var(--border-strong)',
+                      borderRadius: 'var(--radius-sm)',
+                      color: 'var(--ink-deep)',
+                      maxWidth: '100%',
+                      overflowWrap: 'anywhere',
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        justifyContent: 'space-between',
+                        gap: '0.5rem',
+                        marginBottom: '0.3rem',
+                      }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontWeight: 700, fontSize: '0.9375rem', color: 'var(--astral-gold-ink)' }}>
+                          Tiết {solarTermNote.termNameVi}
+                        </div>
+                        <div
+                          className="mono"
+                          style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--ink-deep)' }}
+                        >
+                          Kinh độ hoàng đạo {solarTermNote.longitudeDeg}° · {solarTermNote.seasonVi}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        aria-label="Đóng chú giải tiết khí"
+                        onClick={() => {
+                          setOpenCalendarNote(null);
+                          solarTermBtnRef.current?.focus();
+                        }}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          minHeight: '44px',
+                          minWidth: '44px',
+                          padding: 0,
+                          flexShrink: 0,
+                          borderRadius: 'var(--radius-xs)',
+                          border: '1px solid var(--border-strong)',
+                          background: 'var(--bg-surface)',
+                          color: 'var(--ink-deep)',
+                          cursor: 'pointer',
+                          touchAction: 'manipulation',
+                        }}
+                      >
+                        <X size={16} strokeWidth={1.75} aria-hidden="true" />
+                      </button>
+                    </div>
+                    <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--ink-secondary)', lineHeight: 1.65 }}>
+                      {solarTermNote.educationalNoteVi}
+                    </p>
+                  </div>
+                )}
+
+                {openCalendarNote === 'divergence' && divergenceNote && (
+                  <div
+                    ref={calendarPanelRef}
+                    id="vm-vn-cn-divergence-panel"
+                    role="region"
+                    aria-label="Giải thích chênh lệch lịch Việt Nam và Bắc Kinh"
+                    data-testid="vn-cn-divergence-tooltip-panel"
+                    className="vm-callout vm-calendar-tooltip-card"
+                    style={{
+                      marginTop: '0.6rem',
+                      padding: '0.75rem 0.85rem',
+                      background: 'var(--bg-recessed)',
+                      border: '1px solid var(--border-strong)',
+                      borderRadius: 'var(--radius-sm)',
+                      color: 'var(--ink-deep)',
+                      maxWidth: '100%',
+                      overflowWrap: 'anywhere',
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        justifyContent: 'space-between',
+                        gap: '0.5rem',
+                        marginBottom: '0.3rem',
+                      }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontWeight: 700, fontSize: '0.9375rem', color: 'var(--astral-gold-ink)' }}>
+                          Chênh lệch Âm lịch Việt Nam (UTC+7) &amp; Bắc Kinh (UTC+8)
+                        </div>
+                        <div
+                          className="mono"
+                          style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--ink-deep)', marginTop: '0.15rem' }}
+                        >
+                          Việt Nam (UTC+7): {formatLunarShortVi(temporal.lunarVn)} · Bắc Kinh (UTC+8):{' '}
+                          {formatLunarShortVi(temporal.lunarCn)}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        aria-label="Đóng chú giải chênh lệch lịch"
+                        onClick={() => {
+                          setOpenCalendarNote(null);
+                          divergenceBtnRef.current?.focus();
+                        }}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          minHeight: '44px',
+                          minWidth: '44px',
+                          padding: 0,
+                          flexShrink: 0,
+                          borderRadius: 'var(--radius-xs)',
+                          border: '1px solid var(--border-strong)',
+                          background: 'var(--bg-surface)',
+                          color: 'var(--ink-deep)',
+                          cursor: 'pointer',
+                          touchAction: 'manipulation',
+                        }}
+                      >
+                        <X size={16} strokeWidth={1.75} aria-hidden="true" />
+                      </button>
+                    </div>
+                    <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--ink-secondary)', lineHeight: 1.65 }}>
+                      {divergenceNote}
+                    </p>
                   </div>
                 )}
               </dd>

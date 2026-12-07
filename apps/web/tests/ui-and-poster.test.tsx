@@ -636,27 +636,47 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
       ),
     };
 
-    const html = renderToStaticMarkup(
+    const namPhaiHtml = renderToStaticMarkup(
       <LazyMotion features={domAnimation} strict>
         <PalaceEditorialSheet
           profileName="Nguyễn Thế"
           gender="male"
           sheet={sheet}
           temporal={bundle.temporal}
+          activeSilo="nam-phai"
+          targetYear={2026}
+          defaultShowDvOverlay={true}
+          defaultShowLnOverlay={true}
+        />
+      </LazyMotion>,
+    );
+    expect(namPhaiHtml).toContain('Dương Nam (Âm Dương Nghịch Lý)');
+    expect(namPhaiHtml).toContain('Mệnh Thổ sinh Cục Kim');
+    expect(namPhaiHtml).toContain('Thanh Long');
+    expect(namPhaiHtml.replace(/<[^>]+>/g, '')).toContain('Đại Hao (Đắc)');
+    expect(namPhaiHtml).toContain('Th.1');
+    expect(namPhaiHtml).toContain('Th.12');
+    expect(namPhaiHtml).toContain('ĐV.Mệnh');
+    expect(namPhaiHtml).toContain('LN.Mệnh');
+    expect(namPhaiHtml).toContain('L.Lộc');
+    expect(namPhaiHtml).not.toContain('Lai Nhân Cung');
+
+    const phiTinhHtml = renderToStaticMarkup(
+      <LazyMotion features={domAnimation} strict>
+        <PalaceEditorialSheet
+          profileName="Nguyễn Thế"
+          gender="male"
+          sheet={{ ...sheet, silo: 'bac-phai-phi-tinh', siloLabelVi: 'Bắc Phái Phi Tinh' }}
+          temporal={bundle.temporal}
+          activeSilo="bac-phai-phi-tinh"
           targetYear={2026}
         />
       </LazyMotion>,
     );
-    expect(html).toContain('Dương Nam (Âm Dương Nghịch Lý)');
-    expect(html).toContain('Mệnh Thổ sinh Cục Kim');
-    expect(html).toContain('Phụ Mẫu (B.Thân)');
-    expect(html).toContain('Thanh Long');
-    expect(html).toContain('Đại Hao (Đắc)');
-    expect(html).toContain('Th.1');
-    expect(html).toContain('Th.12');
-    expect(html).toContain('ĐV.Mệnh');
-    expect(html).toContain('LN.Mệnh');
-    expect(html).toContain('L.Lộc');
+    expect(phiTinhHtml).toContain('Phụ Mẫu (B.Thân)');
+    expect(phiTinhHtml).toContain('Lai Nhân Cung');
+    expect(phiTinhHtml).not.toContain('Thanh Long');
+    expect(phiTinhHtml.replace(/<[^>]+>/g, '')).not.toContain('Đại Hao (Đắc)');
   });
 
   it('re-enables pointer-events: auto on .vm-preset-strip and .vm-callout inside .vm-ui-layer and keeps .vm-donate- absent (Pure MIT)', () => {
