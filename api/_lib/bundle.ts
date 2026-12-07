@@ -551,20 +551,14 @@ function buildDomainSections(
   const conflictsByDomain = (domains: string[]) =>
     sanitizedConflicts.filter((c) => domains.includes(c.domain));
 
-  const hasPalaces = !isInvariantIntersection && activeSheet.palacesByBranch.length === 12;
-  const menhPalace = hasPalaces ? activeSheet.palacesByBranch[activeSheet.menhBranch] : undefined;
-  const quanPalace = hasPalaces
-    ? activeSheet.palacesByBranch[(activeSheet.menhBranch + 4) % 12]
-    : undefined;
-  const taiPalace = hasPalaces
-    ? activeSheet.palacesByBranch[(activeSheet.menhBranch + 8) % 12]
-    : undefined;
-  const diPalace = hasPalaces
-    ? activeSheet.palacesByBranch[(activeSheet.menhBranch + 6) % 12]
-    : undefined;
+  const palaces = activeSheet.palacesByBranch as ReturnType<typeof mapZiweiSheet>['palacesByBranch'];
+  const hasPalaces = !isInvariantIntersection && palaces.length === 12;
+  const menhPalace = hasPalaces ? palaces[activeSheet.menhBranch] : undefined;
+  const quanPalace = hasPalaces ? palaces[(activeSheet.menhBranch + 4) % 12] : undefined;
+  const taiPalace = hasPalaces ? palaces[(activeSheet.menhBranch + 8) % 12] : undefined;
+  const diPalace = hasPalaces ? palaces[(activeSheet.menhBranch + 6) % 12] : undefined;
   const phuThePalace = hasPalaces
-    ? (activeSheet.palacesByBranch.find((p) => p.palaceName === 'Phu Thê') ??
-      activeSheet.palacesByBranch[0])
+    ? (palaces.find((p) => p.palaceName === 'Phu Thê') ?? palaces[0])
     : undefined;
 
   const borrowedDesc = menhPalace

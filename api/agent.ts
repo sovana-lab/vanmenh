@@ -64,7 +64,7 @@ export default {
     if (limited) return limited;
 
     const rawBody = await readJsonBody(request, 16 * 1024);
-    if (!rawBody.ok) {
+    if ('response' in rawBody) {
       const cloned = new Response(rawBody.response.body, {
         status: rawBody.response.status,
         headers: new Headers(rawBody.response.headers),
@@ -78,7 +78,7 @@ export default {
     try {
       await ensureServerDataReady();
       const result = executeAgentOracleAction(rawBody.data);
-      if (!result.ok) {
+      if ('code' in result) {
         return errorResponse(result.status, result.code, result.message, AGENT_CORS_HEADERS);
       }
 

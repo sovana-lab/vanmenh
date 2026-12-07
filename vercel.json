@@ -5,7 +5,7 @@
   "outputDirectory": "apps/web/dist",
   "functions": {
     "api/**/*.ts": {
-      "includeFiles": "{node_modules/sovana-*/data/*,node_modules/.pnpm/sovana-*/node_modules/sovana-*/data/*,kb/vanmenh_rules.json,kb/chunks/*,rectification-bank/question_bank.json}",
+      "includeFiles": "{node_modules/.pnpm/sovana-geo-time@*/node_modules/sovana-geo-time/data/*,node_modules/.pnpm/sovana-kernel@*/node_modules/sovana-kernel/data/*,node_modules/.pnpm/sovana-solver@*/node_modules/sovana-solver/data/*,kb/vanmenh_rules.json,kb/chunks/*,rectification-bank/question_bank.json}",
       "excludeFiles": "apps/web/**"
     }
   },
