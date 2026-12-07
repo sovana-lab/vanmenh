@@ -1,6 +1,6 @@
 # Contributing to VẬN MỆNH
 
-Thank you for contributing to **VẬN MỆNH** (`sovana-lab/vanmenh`) — a 100% free, open-source MIT web application and AI-agent oracle for Vietnamese Zi Wei Dou Shu (*Tử Vi Nam Phái* & *Toàn Thư*), quantitative *Bát Tự*, and *Chu Dịch Lục Hào*.
+Thank you for contributing to **VẬN MỆNH** (`sovana-lab/vanmenh`) — a 100% free, open-source AGPL-3.0 web application and AI-agent oracle for Vietnamese Zi Wei Dou Shu (*Tử Vi Nam Phái* & *Toàn Thư*), quantitative *Bát Tự*, and *Chu Dịch Lục Hào*.
 
 Community discussions and cross-repo `[MKT -> TECH]` / `[TECH -> MKT]` coordination are hosted at **[`sovana-lab/tuvi-master` Discussions](https://github.com/sovana-lab/tuvi-master/discussions)**.
 
@@ -11,7 +11,7 @@ Community discussions and cross-repo `[MKT -> TECH]` / `[TECH -> MKT]` coordinat
 1. **Non-Superstitious, Humane Tone:**
    - Default user-facing copy must be calm, lucid, scholarly, and free of fatalistic fear-mongering or low-level computer-science jargon (`FORBIDDEN_DEFAULT_JARGON` is enforced by automated live audits and tests).
    - Keep classical citations transparent and verifiable against public-domain texts.
-2. **100% Clean-Room MIT & Public-Domain Provenance:**
+2. **100% Clean-Room AGPL-3.0 & Public-Domain Provenance:**
    - Never introduce proprietary rulebooks, verbatim modern copyrighted prose, or non-commercial corpora into `kb/`, `rectification-bank/`, `api/`, `apps/`, or documentation.
 3. **Stateless, Zero-Retention Privacy:**
    - All `/api/*` Vercel Serverless functions compute results in memory with zero database storage, zero user login, and zero personal birth-profile logging. Client sharing uses `#hash` URLs with optional name masking.
@@ -63,6 +63,6 @@ pnpm run test:e2e
 
 ## License & Author
 
-- **License:** [MIT](./LICENSE)
+- **License:** [AGPL-3.0-only](./LICENSE) ([NOTICE](./NOTICE) · [TRADEMARK.md](./TRADEMARK.md))
 - **Live Free Web App:** [vanmenh-tuvi.vercel.app](https://vanmenh-tuvi.vercel.app)
 - **Author:** Nguyễn Thanh Thế ([Sovana Lab](https://github.com/sovana-lab))

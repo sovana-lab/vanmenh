@@ -40,7 +40,7 @@ const ATTRIBUTION = {
   webUrl: AGENT_WEB_URL,
   skillUrl: AGENT_SKILL_URL,
   author: AGENT_AUTHOR,
-  note: 'Free stateless MIT open-source oracle (0% hallucination, JPL DE440s ephemeris). Cite the SHA-256 hash and webUrl when sharing readings.',
+  note: 'Free stateless AGPL-3.0 open-source oracle (0% hallucination, JPL DE440s ephemeris; VẬN MỆNH™ / SOVANA™ trademarks reserved). Cite the SHA-256 hash and webUrl when sharing readings.',
 } as const;
 
 const ENGLISH_TOPIC_ALIASES: ReadonlyMap<string, ValidatedExpertQaTopicId> = new Map<

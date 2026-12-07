@@ -1,5 +1,5 @@
 # robots.txt for VẬN MỆNH (https://vanmenh-tuvi.vercel.app)
-# Open-source MIT Vietnamese Zi Wei Dou Shu, BaZi, I Ching & Synastry Oracle
+# Open-source AGPL-3.0 Vietnamese Zi Wei Dou Shu, BaZi, I Ching & Synastry Oracle
 
 User-agent: *
 Allow: /

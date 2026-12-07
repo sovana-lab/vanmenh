@@ -205,7 +205,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
 
       <section className="vm-agents-hero">
         <span className="vm-hero-kicker">
-          Pure MIT · Zero Auth · RFC 8785 SHA-256 · sovana-mcp@0.3.0
+          AGPL-3.0 Open Source · Zero Auth · RFC 8785 SHA-256 · sovana-mcp@0.3.0
         </span>
         <h1 id="agents-guide-heading" className="vm-agents-title">
           Hướng Dẫn Kết Nối Cho AI Agents &amp; MCP
@@ -380,7 +380,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
 
       <section className="vm-agents-card" aria-labelledby="agents-repos-heading">
         <h2 id="agents-repos-heading" className="vm-agents-h2">
-          4. Mã Nguồn Mở Pure MIT &amp; Tài Nguyên Đồng Bộ
+          4. Mã Nguồn Mở AGPL-3.0 &amp; Tài Nguyên Đồng Bộ
         </h2>
         <div className="vm-agents-repo-links">
           <a

@@ -731,7 +731,7 @@ export function App() {
                 className="vm-btn vm-btn-sm vm-header-action-btn"
                 style={{ minWidth: '44px', minHeight: '44px', flexShrink: 0, textDecoration: 'none' }}
                 aria-label="Sovana Lab trên GitHub"
-                title="Sovana Lab trên GitHub (Pure MIT)"
+                title="Sovana Lab trên GitHub (AGPL-3.0)"
               >
                 <svg
                   width="16"
@@ -1152,7 +1152,7 @@ export function App() {
             }}
           >
             <div>
-              <strong>VẬN MỆNH</strong> · Miễn phí 100% · Mã nguồn mở MIT · Tác giả: <strong>Nguyễn Thanh Thế</strong> (Sovana Lab) · Không lưu dữ liệu cá nhân.
+              <strong>VẬN MỆNH™</strong> · Miễn phí 100% · Mã nguồn mở AGPL-3.0 · Tác giả: <strong>Nguyễn Thanh Thế</strong> (Sovana Lab™) · Không lưu dữ liệu cá nhân.
             </div>
             <div style={{ marginTop: '0.25rem' }}>
               <Compass size={13} style={{ verticalAlign: 'middle', marginRight: '0.25rem' }} aria-hidden="true" />

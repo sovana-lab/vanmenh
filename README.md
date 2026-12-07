@@ -2,12 +2,13 @@
 
 <p>
   <a href="https://vanmenh-tuvi.vercel.app"><img src="https://img.shields.io/badge/Live%20App-vanmenh--tuvi.vercel.app-D9381E.svg" alt="Live App" /></a>
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--only-blue.svg" alt="AGPL-3.0-only License" /></a>
+  <a href="./TRADEMARK.md"><img src="https://img.shields.io/badge/trademark-V%E1%BA%ACN%20M%E1%BB%86NH%E2%84%A2-D9381E.svg" alt="Trademark Policy" /></a>
   <a href="https://www.npmjs.com/package/sovana-mcp"><img src="https://img.shields.io/npm/v/sovana-mcp?color=10B981&label=npm%20sovana-mcp" alt="npm sovana-mcp" /></a>
   <a href="https://github.com/sovana-lab/vanmenh/actions/workflows/ci.yml"><img src="https://github.com/sovana-lab/vanmenh/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
 </p>
 
-> **Dự án Mã nguồn mở Cộng đồng 100% Miễn phí (MIT License)** — tác giả **Nguyễn Thanh Thế ([Sovana Lab](https://github.com/sovana-lab))**. Không quảng cáo, không paywall, không thu phí.
+> **Dự án Mã nguồn mở Cộng đồng 100% Miễn phí (AGPL-3.0-only · Trademark Protected)** — tác giả **Nguyễn Thanh Thế ([Sovana Lab](https://github.com/sovana-lab))**. Không quảng cáo, không paywall, không thu phí. Mọi bản fork/dịch vụ SaaS phái sinh bắt buộc công khai mã nguồn theo [AGPL-3.0](./LICENSE) và tuân thủ [Chính sách Nhãn hiệu](./TRADEMARK.md) (hoặc xin cấp [Giấy phép Thương mại](./NOTICE)).
 
 **VẬN MỆNH** là ứng dụng web tính toán và luận giải đa hệ (**Tử Vi Nam Phái · Tử Vi Đẩu Số Toàn Thư · Tử Vi Bắc Phái Phi Tinh · Tứ Trụ Bát Tự Định Lượng · Chu Dịch Lục Hào · Trạch Nhật**) xây dựng trên **kiến trúc React + TypeScript + Vite SPA (Offline-First PWA) kết hợp Vercel Serverless Functions phi trạng thái (`/api/*`), không cơ sở dữ liệu và không lưu trữ dữ liệu cá nhân (stateless, zero-database, zero-retention)**. Giao diện frontend (`apps/web/src/lib/apiClient.ts`) gọi các endpoint phi trạng thái `/api/chart/bundle`, `/api/expert/ask`, `/api/hop-ban`, `/api/trach-nhat`, `/api/rectification/{init,step}`, `/api/calendar/convert`, `/api/locations`, `/api/thien-thoi` và `/api/agent` — mọi phép tính chạy tức thời trong bộ nhớ, không cần đăng nhập và không ghi nhật ký hồ sơ sinh thần.
 
@@ -15,7 +16,7 @@
 
 ## English TL;DR
 
-- **What it is:** A 100% free, MIT-licensed, non-superstitious Vietnamese Eastern Astrology & Astronomical Ephemeris web app (**[vanmenh-tuvi.vercel.app](https://vanmenh-tuvi.vercel.app)**) and machine-readable AI-agent oracle backed by **NASA JPL `DE440s`** (`73,414` days, `1900–2100`, `58,904 B`).
+- **What it is:** A 100% free, AGPL-3.0-licensed (commercial dual-license available), non-superstitious Vietnamese Eastern Astrology & Astronomical Ephemeris web app (**[vanmenh-tuvi.vercel.app](https://vanmenh-tuvi.vercel.app)**) and machine-readable AI-agent oracle backed by **NASA JPL `DE440s`** (`73,414` days, `1900–2100`, `58,904 B`).
 - **Architecture:** Mobile-first paper UI (Sơn Mài & Hoàng Giấy themes; React/Vite SPA) backed by stateless, zero-retention Vercel Serverless `/api/*` endpoints (no database, no login, no stored birth profiles).
 - **Core Capabilities:**
   - **Chuyên Gia 6 Chương (`ExpertHandbookTab`) & Dòng Thời Gian 10 Đại Vận (100 Năm):** 6-chapter structured life reading plus interactive 10-decade *Đại Vận* scrubber dynamically shifting `ĐV.Mệnh` & `ĐV.Tứ Hóa` overlays on the 12-palace grid.
@@ -111,6 +112,9 @@ pnpm run test:e2e         # Chạy kiểm thử trình duyệt thật Playwright
 
 ---
 
-## Giấy phép & Ghi công
+## Giấy phép, Nhãn hiệu & Ghi công
 
-Mã nguồn phát hành theo giấy phép **MIT** ([LICENSE](./LICENSE)). Chi tiết nguồn dữ liệu thiên văn, địa giới hành chính và các bộ kinh điển phạm vi công cộng được liệt kê đầy đủ tại [CREDITS.md](./CREDITS.md).
+- **Giấy phép Mã nguồn mở (`AGPL-3.0-only`):** Phát hành theo **[GNU Affero General Public License v3.0](./LICENSE)**. Bất kỳ cá nhân/tổ chức nào triển khai hoặc chỉnh sửa để vận hành dịch vụ web/API/SaaS (kể cả thu phí) đều bắt buộc cung cấp đầy đủ mã nguồn tương ứng theo Điều 13 AGPL-3.0.
+- **Giấy phép Thương mại (Dual-Licensing):** Nếu cần nhúng, white-label hoặc triển khai đóng nguồn cho sản phẩm thương mại, vui lòng liên hệ **Sovana Lab** theo [NOTICE](./NOTICE).
+- **Bảo hộ Nhãn hiệu (`Trademark`):** Tên gọi **VẬN MỆNH™**, **SOVANA™**, **Sovana Lab™** và bộ nhận diện tại `brand/` không nằm trong quyền cấp phép của AGPL-3.0; xem đầy đủ tại [TRADEMARK.md](./TRADEMARK.md).
+- **Ghi công & Nguồn gốc:** Chi tiết nguồn dữ liệu thiên văn, địa giới hành chính và các bộ kinh điển phạm vi công cộng được liệt kê đầy đủ tại [CREDITS.md](./CREDITS.md).
