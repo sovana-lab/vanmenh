@@ -1,22 +1,54 @@
 import type { VanmenhRuleIR } from './index.js';
 
 export async function loadVanmenhRulesLazy(): Promise<VanmenhRuleIR[]> {
-  const [c1, c2, c2b, c3, c3b, c4, c5] = await Promise.all([
+  const [
+    c1,
+    c1b,
+    c1c,
+    c1d,
+    c1e,
+    c1f,
+    c1g,
+    c2,
+    c2b,
+    c3,
+    c3b,
+    c3c,
+    c4,
+    c4b,
+    c5,
+  ] = await Promise.all([
     import('./chunks/cat1_chinh_tinh.json'),
+    import('./chunks/cat1b_chinh_tinh_full12.json'),
+    import('./chunks/cat1c_toan_thu_12palace.json'),
+    import('./chunks/cat1d_song_tinh_144.json'),
+    import('./chunks/cat1e_tu_hoa_12palace.json'),
+    import('./chunks/cat1f_phu_tinh_12palace_a.json'),
+    import('./chunks/cat1g_phu_tinh_12palace_b.json'),
     import('./chunks/cat2_cach_cuc.json'),
     import('./chunks/cat2b_toan_thu_49.json'),
     import('./chunks/cat3_bazi_dieu_hau.json'),
     import('./chunks/cat3b_bazi_classics.json'),
+    import('./chunks/cat3c_bazi_luc_than.json'),
     import('./chunks/cat4_cross_silo.json'),
+    import('./chunks/cat4b_cross_silo_12palace.json'),
     import('./chunks/cat5_liuyao.json'),
   ]);
   return [
     ...c1.default,
+    ...c1b.default,
+    ...c1c.default,
+    ...c1d.default,
+    ...c1e.default,
+    ...c1f.default,
+    ...c1g.default,
     ...c2.default,
     ...c2b.default,
     ...c3.default,
     ...c3b.default,
+    ...c3c.default,
     ...c4.default,
+    ...c4b.default,
     ...c5.default,
   ] as unknown as VanmenhRuleIR[];
 }

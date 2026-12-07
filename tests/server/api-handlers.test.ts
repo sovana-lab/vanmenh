@@ -49,11 +49,11 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
     delete process.env.RATE_LIMIT_WINDOW_MS;
   });
 
-  it('preloads 579+ KB rules and 48+ rectification questions cleanly on server', () => {
+  it('preloads 1,500+ KB rules and 96+ rectification questions cleanly on server', () => {
     const rules = getKbRules();
     const questions = getRectificationQuestions();
-    expect(rules.length).toBeGreaterThanOrEqual(550);
-    expect(questions.length).toBeGreaterThanOrEqual(48);
+    expect(rules.length).toBeGreaterThanOrEqual(1500);
+    expect(questions.length).toBeGreaterThanOrEqual(96);
   });
 
   it('serves GET /api/health and GET /api/thien-thoi with UTC+7 fields and security headers', async () => {
@@ -208,8 +208,18 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
     expect((bundle.activeSheet as Record<string, unknown>).dinhTapReport).toBeTruthy();
     expect(bundle.domainSections).toHaveLength(7);
     expect(bundle.rawCanonicalChartJson).toBe('');
-    expect(bundle.totalKbRulesLoaded).toBeGreaterThanOrEqual(550);
-    expect(bundle.totalQuestionsLoaded).toBeGreaterThanOrEqual(48);
+    expect(bundle.totalKbRulesLoaded).toBeGreaterThanOrEqual(1500);
+    expect(bundle.totalQuestionsLoaded).toBeGreaterThanOrEqual(96);
+
+    const provenanceChips = (bundle.allProvenanceChips as Array<{ domain?: string; silo?: string; nodeId?: string }>) ?? [];
+    const chipDomains = new Set(provenanceChips.map((c) => c.domain).filter(Boolean));
+    for (const dom of ['huynh_de', 'tu_tuc', 'no_boc', 'phu_mau']) {
+      expect(chipDomains.has(dom), `Expected demo bundle provenance for domain ${dom}`).toBe(true);
+    }
+    expect(
+      provenanceChips.some((c) => c.silo === 'cross' || /^KBR-CR-/i.test(c.nodeId ?? '')),
+      'Expected >= 1 cross-silo provenance chip in demo bundle',
+    ).toBe(true);
 
     // Verify M1 BaziChartIR enriched fields are surfaced
     expect(bundle.bazi.pillars[0]?.trangSinhVi).toBeTruthy();
@@ -619,5 +629,86 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
     }
     expect(getRateLimitBucketCount()).toBeLessThanOrEqual(5_000);
     expect(getRateLimitBucketCount()).toBeGreaterThanOrEqual(4_000);
+  });
+
+  it('T2: clamps age to [0, 120] on POST /api/rectification/init for centenarian (1900, 1905, 1906) and current/future (2026, 2100) birth years', async () => {
+    const cases = [
+      { year: 1900, expectedPrefix: 'RB-41P-' },
+      { year: 1905, expectedPrefix: 'RB-41P-' },
+      { year: 1906, expectedPrefix: 'RB-41P-' },
+      { year: 2026, expectedPrefix: 'RB-U18-' },
+      { year: 2100, expectedPrefix: 'RB-U18-' },
+    ];
+    for (const tc of cases) {
+      const res = await rectInitRoute.fetch(
+        new Request('http://localhost/api/rectification/init', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            birthInput: {
+              ...DEMO_BIRTH_INPUT,
+              year: tc.year,
+              birthTimeMode: 'UNKNOWN',
+              hospitalVerifiedHour: false,
+            },
+          }),
+        }),
+      );
+      expect(res.status, `year=${tc.year}`).toBe(200);
+      assertSecurityHeaders(res, `POST /api/rectification/init (${tc.year})`);
+      const data = (await res.json()) as {
+        nextQuestion: { id: string } | null;
+        questions: Array<{ id: string }>;
+      };
+      expect(data.nextQuestion, `nextQuestion null for year=${tc.year}`).not.toBeNull();
+      expect(data.nextQuestion!.id.startsWith(tc.expectedPrefix), `year=${tc.year} next=${data.nextQuestion!.id}`).toBe(true);
+      expect(data.questions.length).toBeGreaterThanOrEqual(1);
+      for (const q of data.questions) {
+        expect(q.id.startsWith(tc.expectedPrefix), `year=${tc.year} leak=${q.id}`).toBe(true);
+      }
+    }
+  });
+
+  it('T3: rejects duplicate questionId replay (400 VALIDATION_ERROR) and out-of-cohort questionId injection (400 INVALID_RECTIFICATION_ANSWER) on POST /api/rectification/step', async () => {
+    const unknown2006 = {
+      ...DEMO_BIRTH_INPUT,
+      year: 2006,
+      birthTimeMode: 'UNKNOWN',
+      hospitalVerifiedHour: false,
+    };
+
+    // 1. Duplicate questionId submitted 3x -> HTTP 400 VALIDATION_ERROR
+    const dupRes = await rectStepRoute.fetch(
+      new Request('http://localhost/api/rectification/step', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          birthInput: unknown2006,
+          answers: [
+            { questionId: 'RB-1824-01', optionId: 'Y18_Q1_A' },
+            { questionId: 'RB-1824-01', optionId: 'Y18_Q1_A' },
+            { questionId: 'RB-1824-01', optionId: 'Y18_Q1_A' },
+          ],
+        }),
+      }),
+    );
+    expect(dupRes.status).toBe(400);
+    const dupBody = (await dupRes.json()) as { error?: { code?: string; message?: string } };
+    expect(dupBody.error?.code).toBe('VALIDATION_ERROR');
+
+    // 2. Out-of-cohort questionId (41_PLUS RB-41P-01 for year 2006 age 20) -> HTTP 400 INVALID_RECTIFICATION_ANSWER
+    const crossCohortRes = await rectStepRoute.fetch(
+      new Request('http://localhost/api/rectification/step', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          birthInput: unknown2006,
+          answers: [{ questionId: 'RB-41P-01', optionId: 'S41_Q1_A' }],
+        }),
+      }),
+    );
+    expect(crossCohortRes.status).toBe(400);
+    const crossBody = (await crossCohortRes.json()) as { error?: { code?: string; message?: string } };
+    expect(crossBody.error?.code).toBe('INVALID_RECTIFICATION_ANSWER');
   });
 });

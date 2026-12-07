@@ -90,7 +90,7 @@ export function ExpertHandbookTab({
               key={ch.id}
               type="button"
               className="vm-topic-chip"
-              style={{ minHeight: '40px', padding: '0.3rem 0.72rem 0.3rem 0.42rem', fontSize: '0.88rem' }}
+              style={{ minHeight: '44px', padding: '0.3rem 0.72rem 0.3rem 0.42rem', fontSize: '0.88rem' }}
               onClick={() => scrollToChapter(ch.id)}
             >
               <span className="vm-topic-seal" lang="zh-Hant">{ch.hanSeal}</span>
@@ -104,7 +104,7 @@ export function ExpertHandbookTab({
           <button
             type="button"
             className="vm-btn vm-btn-sm"
-            style={{ minHeight: '42px' }}
+            style={{ minHeight: '44px' }}
             aria-pressed={expandAllSources}
             onClick={() => setExpandAllSources((v) => !v)}
           >
@@ -115,7 +115,7 @@ export function ExpertHandbookTab({
           <button
             type="button"
             className="vm-btn vm-btn-sm"
-            style={{ minHeight: '42px' }}
+            style={{ minHeight: '44px' }}
             onClick={() => window.print()}
           >
             <Printer size={15} aria-hidden="true" />
@@ -125,7 +125,7 @@ export function ExpertHandbookTab({
           <button
             type="button"
             className="vm-btn vm-btn-sm"
-            style={{ minHeight: '42px' }}
+            style={{ minHeight: '44px' }}
             onClick={onCopyDossier}
           >
             {copiedToast ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
@@ -136,7 +136,7 @@ export function ExpertHandbookTab({
             <button
               type="button"
               className="vm-btn vm-btn-sm"
-              style={{ minHeight: '42px' }}
+              style={{ minHeight: '44px' }}
               onClick={onOpenXRay}
             >
               <Sparkles size={15} aria-hidden="true" />
@@ -200,7 +200,11 @@ export function ExpertHandbookTab({
                 </div>
                 {report.daiHanRoadmap.map((dh) => {
                   const toneColor =
-                    dh.tone === 'BUT_PHA' ? '#166534' : dh.tone === 'THU_THACH' ? '#991B1B' : '#9A6F22';
+                    dh.tone === 'BUT_PHA'
+                      ? 'var(--jade-ink)'
+                      : dh.tone === 'THU_THACH'
+                        ? 'var(--vermilion-ink)'
+                        : 'var(--astral-gold-ink)';
                   return (
                     <div
                       key={dh.index}
@@ -232,7 +236,7 @@ export function ExpertHandbookTab({
             {/* Do / Don't Boxes */}
             <div className="vm-dodont-grid">
               <div className="vm-do-box">
-                <div style={{ fontWeight: 700, color: '#166534', fontSize: '0.9rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                <div style={{ fontWeight: 700, color: 'var(--jade-ink)', fontSize: '0.9rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                   <CheckCircle2 size={15} aria-hidden="true" />
                   <span>Nên ưu tiên</span>
                 </div>

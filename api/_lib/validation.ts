@@ -449,6 +449,7 @@ function validateAnswersArray(
     return badRequest('Số lượng answers vượt quá giới hạn (12).');
   }
 
+  const seenQuestionIds = new Set<string>();
   const out: ValidatedRectificationAnswer[] = [];
   for (const item of rawAnswers) {
     if (!isPlainObject(item)) {
@@ -468,7 +469,12 @@ function validateAnswersArray(
     ) {
       return badRequest('questionId và optionId phải là chuỗi hợp lệ không rỗng <= 64 ký tự.');
     }
-    out.push({ questionId: qId.trim(), optionId: optId.trim() });
+    const trimmedQId = qId.trim();
+    if (seenQuestionIds.has(trimmedQId)) {
+      return badRequest(`Câu hỏi '${trimmedQId}' bị lặp lại trong mảng answers.`);
+    }
+    seenQuestionIds.add(trimmedQId);
+    out.push({ questionId: trimmedQId, optionId: optId.trim() });
   }
   return { ok: true, data: out };
 }

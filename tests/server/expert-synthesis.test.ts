@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { normalizeBirthTemporal } from '@sovana/geo-time';
 import { castZiweiChart, compileChartIR } from '@sovana/kernel';
 import chartBundleRoute from '../../api/chart/bundle.js';
-import { ensureServerDataReady } from '../../api/_lib/data.js';
+import { ensureServerDataReady, getKbRules } from '../../api/_lib/data.js';
 import {
   computeExpertPalaceScores,
   computeMonthlyFortuneWave,
@@ -238,5 +238,190 @@ describe('Deterministic Expert Scoring & Synthesis Engine', () => {
     const serialized = JSON.stringify(report);
     expect(serialized).not.toMatch(/Đại Hạn \d+–\d+/i);
     expect(serialized).not.toMatch(/cung (Phu Thê|Quan Lộc|Tài Bạch|Mệnh) \((Tý|Sửu|Dần|Mão|Thìn|Tỵ|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi)\)/i);
+  });
+
+  it('T4: enforces <= 14 KB gzip (<= 13,800 B target), zero .md: leaks, and strict nam-phai/toan-thu silo isolation across 24 charts', async () => {
+    const kbRules = getKbRules();
+    const kbByPrefix60 = new Map(kbRules.map((r) => [r.claimVi.slice(0, 60), r]));
+    const MD_LEAK_RE = /\.md(?::\d+)?\b|zh_[a-z0-9_]+\.md/i;
+
+    const matrix: Array<{ label: string; overrides: Record<string, unknown> }> = [
+      // 8 named worst-case / Iter 1 repro charts
+      {
+        label: '1962-08-18_TT',
+        overrides: {
+          name: 'Nguyễn Văn A',
+          year: 1962,
+          month: 8,
+          day: 18,
+          hour: 5,
+          minute: 23,
+          gender: 'female',
+          birthLocation: 'Đà Nẵng',
+          currentLocation: 'Hà Nội',
+          activeSilo: 'toan-thu',
+        },
+      },
+      {
+        label: '1947-09-25_NP',
+        overrides: {
+          name: 'Nguyễn Văn A',
+          year: 1947,
+          month: 9,
+          day: 25,
+          hour: 4,
+          minute: 28,
+          gender: 'male',
+          birthLocation: 'Hà Nội',
+          activeSilo: 'nam-phai',
+        },
+      },
+      {
+        label: '1945-05-09_NP',
+        overrides: {
+          name: 'Nguyễn Văn A',
+          year: 1945,
+          month: 5,
+          day: 9,
+          hour: 20,
+          minute: 20,
+          gender: 'male',
+          birthLocation: 'Hà Nội',
+          activeSilo: 'nam-phai',
+        },
+      },
+      { label: 'DEMO_TT', overrides: { activeSilo: 'toan-thu' } },
+      { label: 'DEMO_NP', overrides: { activeSilo: 'nam-phai' } },
+      {
+        label: '1950-01-17_NP',
+        overrides: {
+          name: 'Nguyễn Văn A',
+          year: 1950,
+          month: 1,
+          day: 17,
+          hour: 12,
+          minute: 0,
+          gender: 'male',
+          birthLocation: 'Hà Nội',
+          activeSilo: 'nam-phai',
+        },
+      },
+      {
+        label: '1942-08-14_NP',
+        overrides: {
+          name: 'Nguyễn Văn A',
+          year: 1942,
+          month: 8,
+          day: 14,
+          hour: 5,
+          minute: 23,
+          gender: 'female',
+          birthLocation: 'Hà Nội',
+          activeSilo: 'nam-phai',
+        },
+      },
+      {
+        label: '1995-02-08_TT',
+        overrides: {
+          name: 'Nguyễn Văn A',
+          year: 1995,
+          month: 2,
+          day: 8,
+          hour: 11,
+          minute: 5,
+          gender: 'female',
+          birthLocation: 'Hà Nội',
+          activeSilo: 'toan-thu',
+        },
+      },
+      // 16 stratified charts spanning all 12 Shichen, both genders, both silos, historical Sài Gòn UTC+8 & leap-month 1985
+      { label: 'S1_1968_SG_TT', overrides: { year: 1968, month: 3, day: 12, hour: 0, minute: 30, gender: 'male', birthLocation: 'Sài Gòn', activeSilo: 'toan-thu' } },
+      { label: 'S2_1985_LEAP_NP', overrides: { year: 1985, month: 4, day: 15, hour: 2, minute: 15, gender: 'female', birthLocation: 'Huế', activeSilo: 'nam-phai' } },
+      { label: 'S3_1972_HUE_TT', overrides: { year: 1972, month: 6, day: 20, hour: 4, minute: 0, gender: 'female', birthLocation: 'Huế', activeSilo: 'toan-thu' } },
+      { label: 'S4_1979_CT_NP', overrides: { year: 1979, month: 11, day: 3, hour: 6, minute: 45, gender: 'male', birthLocation: 'Cần Thơ', activeSilo: 'nam-phai' } },
+      { label: 'S5_1983_HP_TT', overrides: { year: 1983, month: 1, day: 25, hour: 8, minute: 20, gender: 'male', birthLocation: 'Hải Phòng', activeSilo: 'toan-thu' } },
+      { label: 'S6_1988_HN_NP', overrides: { year: 1988, month: 7, day: 9, hour: 10, minute: 10, gender: 'female', birthLocation: 'Hà Nội', activeSilo: 'nam-phai' } },
+      { label: 'S7_1991_SG_TT', overrides: { year: 1991, month: 9, day: 14, hour: 12, minute: 35, gender: 'female', birthLocation: 'Sài Gòn', activeSilo: 'toan-thu' } },
+      { label: 'S8_1994_DN_NP', overrides: { year: 1994, month: 5, day: 22, hour: 14, minute: 5, gender: 'male', birthLocation: 'Đà Nẵng', activeSilo: 'nam-phai' } },
+      { label: 'S9_1997_CT_TT', overrides: { year: 1997, month: 12, day: 2, hour: 16, minute: 50, gender: 'male', birthLocation: 'Cần Thơ', activeSilo: 'toan-thu' } },
+      { label: 'S10_2001_HP_NP', overrides: { year: 2001, month: 2, day: 18, hour: 18, minute: 15, gender: 'female', birthLocation: 'Hải Phòng', activeSilo: 'nam-phai' } },
+      { label: 'S11_2004_HUE_TT', overrides: { year: 2004, month: 10, day: 7, hour: 20, minute: 40, gender: 'female', birthLocation: 'Huế', activeSilo: 'toan-thu' } },
+      { label: 'S12_2010_SG_NP', overrides: { year: 2010, month: 8, day: 29, hour: 22, minute: 10, gender: 'male', birthLocation: 'Sài Gòn', activeSilo: 'nam-phai' } },
+      { label: 'S13_1965_HN_TT', overrides: { year: 1965, month: 4, day: 4, hour: 13, minute: 30, gender: 'male', birthLocation: 'Hà Nội', activeSilo: 'toan-thu' } },
+      { label: 'S14_1958_DN_NP', overrides: { year: 1958, month: 10, day: 28, hour: 7, minute: 15, gender: 'female', birthLocation: 'Đà Nẵng', activeSilo: 'nam-phai' } },
+      { label: 'S15_1985_LEAP_TT', overrides: { year: 1985, month: 4, day: 15, hour: 15, minute: 20, gender: 'male', birthLocation: 'Sài Gòn', activeSilo: 'toan-thu' } },
+      { label: 'S16_2018_CT_NP', overrides: { year: 2018, month: 6, day: 11, hour: 23, minute: 15, gender: 'female', birthLocation: 'Cần Thơ', activeSilo: 'nam-phai' } },
+    ];
+
+    let maxGzipBytes = 0;
+    let totalNewQ2Citations = 0;
+
+    for (const tc of matrix) {
+      const res = await chartBundleRoute.fetch(makeBundleRequest(tc.overrides));
+      expect(res.status, tc.label).toBe(200);
+      const bundle = (await res.json()) as {
+        activeSheet: { silo: 'nam-phai' | 'toan-thu' };
+        domainSections: Array<{ items: Array<{ nodeId: string; silo: string; classicalSource: string; badgeText: string }> }>;
+        allProvenanceChips: Array<{ classicalSource: string; badgeText: string }>;
+        expertReport: ExpertReportViewModel;
+      };
+      const report = bundle.expertReport;
+      const serialized = JSON.stringify(report);
+      const rawBytes = Buffer.byteLength(serialized, 'utf8');
+      const gzipBytes = gzipSync(Buffer.from(serialized, 'utf8')).byteLength;
+      if (gzipBytes > maxGzipBytes) maxGzipBytes = gzipBytes;
+
+      expect(rawBytes, `${tc.label} rawBytes`).toBeLessThanOrEqual(60 * 1024);
+      expect(gzipBytes, `${tc.label} gzipBytes`).toBeLessThanOrEqual(13_800);
+
+      for (const chip of bundle.allProvenanceChips) {
+        expect(chip.classicalSource, `${tc.label} chip source`).not.toMatch(MD_LEAK_RE);
+        expect(chip.badgeText, `${tc.label} chip badge`).not.toMatch(MD_LEAK_RE);
+      }
+
+      const allCitations = [
+        ...report.chapters.flatMap((ch) => ch.layer2Evidence.classicalCitations),
+        ...report.sixAspects.flatMap((a) => a.citations),
+      ];
+      let ttRuleHitsOnChart = 0;
+      const silo = bundle.activeSheet.silo;
+
+      for (const cite of allCitations) {
+        expect(cite.sourceVi, `${tc.label} citation source`).not.toMatch(MD_LEAK_RE);
+        if (silo === 'toan-thu') {
+          expect(cite.sourceVi, `${tc.label} Tân Biên leak in toan-thu`).not.toMatch(/Tân Biên/i);
+        }
+        if (cite.kind === 'kb_rule') {
+          expect(typeof cite.rarityPct, `${tc.label} rarityPct`).toBe('number');
+          expect(cite.rarityPct!, `${tc.label} rarityPct > 0`).toBeGreaterThan(0);
+          expect(cite.rarityPct!, `${tc.label} rarityPct <= 100`).toBeLessThanOrEqual(100);
+
+          const matchedRule = kbByPrefix60.get(cite.quoteVi.slice(0, 60));
+          expect(matchedRule, `${tc.label} KB prefix lookup failed: ${cite.quoteVi}`).toBeDefined();
+          if (silo === 'toan-thu') {
+            expect(matchedRule!.silo, `${tc.label} nam-phai leak ${matchedRule!.id}`).not.toBe('nam-phai');
+            if (matchedRule!.id.startsWith('VM-TT-')) {
+              ttRuleHitsOnChart += 1;
+              const num = Number(matchedRule!.id.slice(6));
+              if (num >= 51 && num <= 218) totalNewQ2Citations += 1;
+            }
+          } else {
+            expect(matchedRule!.silo, `${tc.label} toan-thu leak ${matchedRule!.id}`).not.toBe('toan-thu');
+          }
+        }
+      }
+
+      const domainItems = bundle.domainSections.flatMap((s) => s.items);
+      if (silo === 'toan-thu') {
+        expect(domainItems.some((item) => item.silo === 'nam-phai'), `${tc.label} domainSections nam-phai leak`).toBe(false);
+        expect(domainItems.some((item) => item.silo === 'toan-thu' && /^KBR-TT-/.test(item.nodeId)), `${tc.label} domainSections toan-thu presence`).toBe(true);
+        expect(ttRuleHitsOnChart, `${tc.label} VM-TT-* citation count`).toBeGreaterThanOrEqual(1);
+      } else {
+        expect(domainItems.some((item) => item.silo === 'toan-thu'), `${tc.label} domainSections toan-thu leak`).toBe(false);
+      }
+    }
+
+    expect(maxGzipBytes).toBeLessThanOrEqual(13_800);
+    expect(totalNewQ2Citations).toBeGreaterThanOrEqual(1);
   });
 });

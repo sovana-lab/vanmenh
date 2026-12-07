@@ -2,7 +2,7 @@
   "name": "@vanmenh/rectification-bank",
   "version": "0.1.0",
   "private": true,
-  "description": "VẬN MỆNH Calibrated Anti-Barnum Objective Rectification Question Bank (48 Questions)",
+  "description": "VẬN MỆNH Calibrated Anti-Barnum Objective Age-Stratified Rectification Question Bank (96 Questions, 0% Địa Chi Leakage)",
   "type": "module",
   "main": "./index.ts",
   "types": "./index.ts",

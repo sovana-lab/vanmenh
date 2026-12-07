@@ -2,7 +2,7 @@
   "name": "@vanmenh/kb",
   "version": "0.1.0",
   "private": true,
-  "description": "VẬN MỆNH Proprietary Clean-Room Vietnamese Multi-Silo Knowledge Base (>= 550 Rules)",
+  "description": "VẬN MỆNH Clean-Room MIT Vietnamese Multi-Silo Knowledge Base (>= 1,500 Rules across 12 Palaces, 100k-Chart Empirically Calibrated)",
   "type": "module",
   "main": "./index.ts",
   "types": "./index.ts",

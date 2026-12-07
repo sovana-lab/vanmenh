@@ -21,13 +21,18 @@ export interface SelectedPalaceDrawerProps {
 
 const PALACE_TO_DOMAINS: Record<string, string[]> = {
   'Mệnh': ['menh'],
-  'Phúc Đức': ['phuc'],
-  'Điền Trạch': ['dien'],
-  'Quan Lộc': ['quan'],
+  'Huynh Đệ': ['huynh_de'],
+  'Phu Thê': ['phu_the'],
+  'Tử Tức': ['tu_tuc'],
   'Tài Bạch': ['tai'],
   'Tật Ách': ['tat_ach'],
   'Thiên Di': ['thien_di'],
-  'Phu Thê': ['phu_the'],
+  'Nô Bộc': ['no_boc'],
+  'Giao Hữu': ['no_boc'],
+  'Quan Lộc': ['quan'],
+  'Điền Trạch': ['dien'],
+  'Phúc Đức': ['phuc'],
+  'Phụ Mẫu': ['phu_mau'],
 };
 
 function sihuaBadgeStyle(sihua: string): React.CSSProperties {
@@ -153,8 +158,10 @@ export function SelectedPalaceDrawer({
     ? palace.minorStars.filter((s) => SHA_STAR_NAMES.has(s.name) || s.sihuaTransform === 'Hóa Kỵ')
     : [];
 
+  const excludedSilo = sheet.silo === 'nam-phai' ? 'toan-thu' : 'nam-phai';
   const matchingChips = palace
     ? provenanceChips.filter((chip) => {
+        if (chip.silo === excludedSilo) return false;
         const mappedDomains = PALACE_TO_DOMAINS[palace.palaceName];
         if (mappedDomains && chip.domain && mappedDomains.includes(chip.domain)) {
           return true;

@@ -1,8 +1,12 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ExpertHandbookTab } from '../src/components/expert/ExpertHandbookTab';
 import { ExpertOverviewTab } from '../src/components/expert/ExpertOverviewTab';
 import { ExpertQaTab } from '../src/components/expert/ExpertQaTab';
+import { ExtendedToolsTab } from '../src/components/expert/ExtendedToolsTab';
 import { MobilePalaceDeck } from '../src/components/MobilePalaceDeck';
 import { DEMO_PRESETS } from '../src/lib/urlState';
 import type { WebExpertReportViewModel } from '../src/types/viewModels';
@@ -399,5 +403,104 @@ describe('Mobile-First Expert Reading UI Suite', () => {
     const expandBtn = screen.getByRole('button', { name: /Xem thêm 8 cung còn lại/i });
     fireEvent.click(expandBtn);
     expect(screen.getByText(/Thu gọn 8 cung phụ/i)).toBeTruthy();
+  });
+
+  it('T6a: renders ExtendedToolsTab idle rectification card with 96-question copy (zero stale 48 Câu)', () => {
+    const bundle = createMockBundle();
+    const { container } = render(
+      <ExtendedToolsTab
+        initialSubTab="khao-gio"
+        profile={DEMO_PRESETS[0]!.profile}
+        bundle={bundle}
+        rectification={null}
+        rectError={null}
+        userAge={21}
+        castMode="mai-hoa"
+        onCastMaiHoa={vi.fn()}
+        onCastThreeCoins={vi.fn()}
+        onAnswerQuestion={vi.fn()}
+        onConfirmHospitalHour={vi.fn()}
+        onManualLockBranch={vi.fn()}
+        onResetRectification={vi.fn()}
+        onProceedToReading={vi.fn()}
+        onStartRectificationFromUnknown={vi.fn()}
+        onOpenHopBan={vi.fn()}
+        onOpenSavedProfiles={vi.fn()}
+        onOpenPoster={vi.fn()}
+        onOpenShare={vi.fn()}
+        savedCount={0}
+      />,
+    );
+
+    expect(container.textContent).toContain('96 Câu');
+    expect(container.textContent).toContain('96 câu hỏi');
+    expect(container.textContent).not.toMatch(/48\s*câu/i);
+  });
+
+  it('T6b: uses WCAG-safe CSS theme tokens (zero unwrapped light-only hex colors) in expert components and palace drawer', () => {
+    const bundle = createMockBundle();
+    const baseReport = createMockExpertReport('FULL');
+    const richReport: WebExpertReportViewModel = {
+      ...baseReport,
+      daiHanRoadmap: [
+        { ...baseReport.daiHanRoadmap[0]!, index: 1, tone: 'BUT_PHA', isCurrent: true },
+        { ...baseReport.daiHanRoadmap[0]!, index: 2, startAge: 26, endAge: 35, tone: 'THU_THACH', isCurrent: false },
+        { ...baseReport.daiHanRoadmap[0]!, index: 3, startAge: 36, endAge: 45, tone: 'TICH_LUY', isCurrent: false },
+      ],
+      palaceScores: [
+        { ...baseReport.palaceScores[0]!, branchIndex: 0, palaceName: 'Mệnh', score: 85, tierVi: 'Đại Cát' },
+        { ...baseReport.palaceScores[1]!, branchIndex: 1, palaceName: 'Quan Lộc', score: 74, tierVi: 'Thuận Lợi' },
+        { ...baseReport.palaceScores[2]!, branchIndex: 2, palaceName: 'Tài Bạch', score: 62, tierVi: 'Trung Hòa' },
+        { ...baseReport.palaceScores[3]!, branchIndex: 3, palaceName: 'Phu Thê', score: 52, tierVi: 'Cần Lưu Tâm' },
+        { ...baseReport.palaceScores[0]!, branchIndex: 4, palaceName: 'Tật Ách', score: 38, tierVi: 'Báo Động' },
+      ],
+    };
+
+    const { container: hbContainer } = render(
+      <ExpertHandbookTab
+        bundle={bundle}
+        report={richReport}
+        onInspectPalace={vi.fn()}
+        onCopyDossier={vi.fn()}
+        copiedToast={false}
+        onGoToRectification={vi.fn()}
+      />,
+    );
+    const daiVanBtn = screen.queryByRole('button', { name: /Đại Vận/i });
+    if (daiVanBtn) fireEvent.click(daiVanBtn);
+    expect(hbContainer.innerHTML).not.toMatch(/rgb\(22,\s*101,\s*52\)|rgb\(153,\s*27,\s*27\)|#166534|#991B1B/i);
+
+    const { container: ovContainer } = render(
+      <ExpertOverviewTab
+        bundle={bundle}
+        report={richReport}
+        onInspectPalace={vi.fn()}
+        onGoToHandbook={vi.fn()}
+        onGoToQa={vi.fn()}
+        onGoToRectification={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Xem toàn bộ danh sách 12 tháng/i }));
+    expect(ovContainer.innerHTML).not.toMatch(
+      /rgb\(22,\s*101,\s*52\)|rgb\(153,\s*27,\s*27\)|rgb\(154,\s*111,\s*34\)|#166534|#991B1B|#9A6F22|#0F766E|#B45309/i,
+    );
+
+    // Static source-guard preventing any regression to unwrapped light-only hex literals or stale 48 Câu copy
+    const testDir = path.dirname(fileURLToPath(import.meta.url));
+    const componentsDir = path.resolve(testDir, '../src/components');
+    const checkedFiles = [
+      'expert/ExpertHandbookTab.tsx',
+      'expert/ExpertOverviewTab.tsx',
+      'expert/ExpertQaTab.tsx',
+      'expert/ExtendedToolsTab.tsx',
+      'SelectedPalaceDrawer.tsx',
+    ];
+    const UNWRAPPED_LEGACY_HEX_RE = /(?<!var\([^)]*,\s*)#(166534|991b1b|9a6f22|0f766e|b45309)\b/gi;
+    for (const rel of checkedFiles) {
+      const src = fs.readFileSync(path.join(componentsDir, rel), 'utf8');
+      const hexMatches = src.match(UNWRAPPED_LEGACY_HEX_RE) ?? [];
+      expect(hexMatches, `Unwrapped legacy light hex found in ${rel}`).toEqual([]);
+      expect(src, `Stale 48 câu copy found in ${rel}`).not.toMatch(/48\s*câu/i);
+    }
   });
 });

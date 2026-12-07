@@ -241,10 +241,10 @@ export function buildFocusPalaceProof(
   const effectiveMajors = getEffectiveMajorStars(palace);
   const keyAux = palace.minorStars
     .filter((s) => s.category === 'auxiliary' || s.category === 'sha' || s.sihuaTransform !== null)
-    .slice(0, 6);
+    .slice(0, 4);
   const keyStars = Array.from(
     new Set([...effectiveMajors.map((s) => s.name), ...keyAux.map((s) => s.name)]),
-  );
+  ).slice(0, 5);
   const tuanTriet: string[] = [];
   if (palace.tuanTrung) tuanTriet.push('Tuần Trung');
   if (palace.trietLo) tuanTriet.push('Triệt Lộ');
@@ -264,6 +264,19 @@ export function buildFocusPalaceProof(
   };
 }
 
+export function cleanClassicalSource(raw: string): string {
+  return raw
+    .replace(/\s*·\s*zh_[^\s)]+/gi, '')
+    .replace(/\s*\(\s*zh_[^)]*\)/gi, '')
+    .replace(/\s*\(\s*\)/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function capCitationText(text: string, maxLen: number): string {
+  return text.length > maxLen ? `${text.slice(0, maxLen - 3).trimEnd()}...` : text;
+}
+
 export function collectClassicalCitations(params: {
   domains: readonly string[];
   solverReport: SolverReportIR;
@@ -271,24 +284,28 @@ export function collectClassicalCitations(params: {
   patterns: readonly ZiweiStructuredPatternIR[];
   palaceNames: readonly string[];
   fallbackAxioms: readonly ExpertCitation[];
+  activeSilo?: 'nam-phai' | 'toan-thu';
   maxCount?: number;
 }): ExpertCitation[] {
   const maxCount = params.maxCount ?? 2;
+  const maxPatterns = maxCount >= 2 ? 1 : maxCount;
   const domainSet = new Set(params.domains);
   const palaceSet = new Set(params.palaceNames);
   const out: ExpertCitation[] = [];
   const seenQuotes = new Set<string>();
 
+  let patternCount = 0;
   for (const pat of params.patterns) {
-    if (out.length >= maxCount) break;
+    if (out.length >= maxCount || patternCount >= maxPatterns) break;
     if (pat.palaces.some((p) => palaceSet.has(p))) {
-      const desc = pat.descriptionVi.length > 150 ? `${pat.descriptionVi.slice(0, 147).trimEnd()}...` : pat.descriptionVi;
+      const desc = capCitationText(pat.descriptionVi, 92);
       const q = `${pat.nameVi}: ${desc}`;
       if (!seenQuotes.has(q)) {
         seenQuotes.add(q);
+        patternCount += 1;
         out.push({
           kind: 'pattern',
-          sourceVi: pat.classicalSource,
+          sourceVi: cleanClassicalSource(pat.classicalSource) || pat.classicalSource,
           quoteVi: q,
           ...(pat.hanziOriginal ? { hanziOriginal: pat.hanziOriginal } : {}),
         });
@@ -296,21 +313,48 @@ export function collectClassicalCitations(params: {
     }
   }
 
-  for (const node of params.solverReport.nodes) {
+  const excludedSilo =
+    params.activeSilo === 'nam-phai'
+      ? 'toan-thu'
+      : params.activeSilo === 'toan-thu'
+        ? 'nam-phai'
+        : null;
+  const isHealthOnly = params.domains.length === 1 && params.domains[0] === 'tat_ach';
+  const siloRank = (node: SolverReportIR['nodes'][number]): number => {
+    if (isHealthOnly && node.silo === 'bazi') return 0;
+    if (params.activeSilo && node.silo === params.activeSilo) {
+      if (params.activeSilo === 'toan-thu' && node.nodeId.startsWith('VM-TT-')) return 0;
+      if (params.activeSilo === 'nam-phai' && node.nodeId.startsWith('VM-CT-')) return 0;
+      return 1;
+    }
+    if (node.silo === 'cross') return 2;
+    if (node.silo === 'bazi') return 3;
+    return 4;
+  };
+  const eligibleNodes = params.solverReport.nodes
+    .filter((node) => {
+      if (excludedSilo && node.silo === excludedSilo) return false;
+      const rule = params.kbRuleMap.get(node.nodeId);
+      if (!rule) return false;
+      const dom = String(node.domain || (rule as unknown as Record<string, unknown>).domain || '');
+      return domainSet.has(dom);
+    })
+    .sort((a, b) => siloRank(a) - siloRank(b));
+
+  for (const node of eligibleNodes) {
     if (out.length >= maxCount) break;
     const rule = params.kbRuleMap.get(node.nodeId);
     if (!rule) continue;
-    const dom = String(node.domain || (rule as unknown as Record<string, unknown>).domain || '');
-    if (!domainSet.has(dom)) continue;
     const rawQuote = node.claimVi || rule.claimVi;
-    const quoteVi = rawQuote.length > 200 ? `${rawQuote.slice(0, 197).trimEnd()}...` : rawQuote;
+    const quoteVi = capCitationText(rawQuote, 96);
     if (!quoteVi || seenQuotes.has(quoteVi)) continue;
     seenQuotes.add(quoteVi);
-    const rarityRaw = (rule as unknown as Record<string, unknown>).empiricalRarityPct;
-    const hanziRaw = (rule as unknown as Record<string, unknown>).hanziOriginal;
+    const rarityRaw = rule.rarityPct;
+    const hanziRaw = rule.hanziOriginal;
+    const cleanSource = cleanClassicalSource(rule.classicalSource || 'Tử Vi Đẩu Số Toàn Thư');
     out.push({
       kind: 'kb_rule',
-      sourceVi: rule.classicalSource || 'Tử Vi Đẩu Số Toàn Thư',
+      sourceVi: cleanSource || 'Tử Vi Đẩu Số Toàn Thư',
       quoteVi,
       ...(typeof hanziRaw === 'string' && hanziRaw.trim() ? { hanziOriginal: hanziRaw.trim() } : {}),
       ...(typeof rarityRaw === 'number' && Number.isFinite(rarityRaw) ? { rarityPct: rarityRaw } : {}),
@@ -319,9 +363,14 @@ export function collectClassicalCitations(params: {
 
   for (const ax of params.fallbackAxioms) {
     if (out.length >= maxCount) break;
-    if (!seenQuotes.has(ax.quoteVi)) {
-      seenQuotes.add(ax.quoteVi);
-      out.push(ax);
+    const quoteVi = capCitationText(ax.quoteVi, 96);
+    if (!seenQuotes.has(quoteVi)) {
+      seenQuotes.add(quoteVi);
+      out.push({
+        ...ax,
+        sourceVi: cleanClassicalSource(ax.sourceVi) || ax.sourceVi,
+        quoteVi,
+      });
     }
   }
 
@@ -362,7 +411,7 @@ export function buildDaiHanRoadmap(
   const scoreMap = new Map(scores.map((s) => [s.branchIndex, s]));
   const ordered = [...sheet.palaces]
     .sort((a, b) => a.daiHanStartAge - b.daiHanStartAge)
-    .slice(0, 9);
+    .slice(0, 8);
 
   return ordered.map((p, idx) => {
     const sc = scoreMap.get(p.branchIndex)!;
@@ -380,13 +429,13 @@ export function buildDaiHanRoadmap(
           : 'Vận tích lũy & củng cố';
 
     const { starPhraseVi } = getPalaceMajorProfile(p);
-    const ttNote = p.tuanTrung || p.trietLo ? ' Có Tuần/Triệt nên đầu vận chậm, nửa sau sáng dần.' : '';
+    const ttNote = p.tuanTrung || p.trietLo ? ' Gặp Tuần/Triệt: đầu chậm, sau sáng.' : '';
     const summaryVi =
       tone === 'BUT_PHA'
-        ? `Đại hạn cung ${p.palaceName} (${p.branchVi}, ${starPhraseVi}): thuận đẩy mạnh sự nghiệp và mở rộng quy mô.${ttNote}`
+        ? `Cung ${p.palaceName} (${p.branchVi}, ${starPhraseVi}): thuận đẩy mạnh sự nghiệp, mở rộng quy mô.${ttNote}`
         : tone === 'THU_THACH'
-          ? `Đại hạn cung ${p.palaceName} (${p.branchVi}, ${starPhraseVi}): nhiều thử thách đổi nhịp, nên giữ phòng thủ chắc và rèn kỹ năng.${ttNote}`
-          : `Đại hạn cung ${p.palaceName} (${p.branchVi}, ${starPhraseVi}): nhịp tiến ổn định, hợp tích lũy chuyên môn và tài sản.${ttNote}`;
+          ? `Cung ${p.palaceName} (${p.branchVi}, ${starPhraseVi}): nhiều thử thách đổi nhịp, nên phòng thủ chắc và rèn kỹ năng.${ttNote}`
+          : `Cung ${p.palaceName} (${p.branchVi}, ${starPhraseVi}): nhịp tiến ổn định, hợp tích lũy chuyên môn và tài sản.${ttNote}`;
 
     return {
       index: idx + 1,
@@ -597,6 +646,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     kbRuleMap,
     patterns,
     palaceNames: ['Mệnh', 'Phúc Đức'],
+    activeSilo: input.activeSilo,
     fallbackAxioms: [
       {
         kind: 'classical_axiom',
@@ -613,6 +663,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     kbRuleMap,
     patterns,
     palaceNames: ['Tài Bạch', 'Điền Trạch'],
+    activeSilo: input.activeSilo,
     fallbackAxioms: [
       {
         kind: 'classical_axiom',
@@ -678,7 +729,10 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
       citations: [
         {
           kind: 'classical_axiom',
-          sourceVi: 'Tử Vi Đẩu Số Tân Biên (Vân Đằng Thái Thứ Lang) · Luận Cung Thân',
+          sourceVi:
+            sheet.silo === 'toan-thu'
+              ? 'Tử Vi Đẩu Số Toàn Thư · Luận Cung Thân'
+              : 'Tử Vi Đẩu Số Tân Biên (Vân Đằng Thái Thứ Lang) · Luận Cung Thân',
           quoteVi: `Mệnh chủ tiên thiên (30 năm đầu), Thân chủ hậu thiên (từ sau tuổi 30): Thân cư ${than.palaceName} thì nửa đời sau mọi ưu tiên lớn đều quy về cung này.`,
         },
       ],
@@ -709,7 +763,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         {
           kind: 'classical_axiom',
           sourceVi: tuHuyetAlert.sourceVi,
-          quoteVi: tuHuyetAlert.plainReasonVi,
+          quoteVi: capCitationText(tuHuyetAlert.plainReasonVi, 110),
         },
       ],
     },
@@ -737,12 +791,12 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
   const patternSummaryFor = (palaceNames: string[]) =>
     patterns
       .filter((p) => p.palaces.some((pn) => palaceNames.includes(pn)))
-      .slice(0, 4)
+      .slice(0, 2)
       .map((p) => ({
         nameVi: p.nameVi,
         hanziOriginal: p.hanziOriginal,
         statusVi: p.isBroken ? 'Có chiết giảm / Phá cách' : p.effectiveLevel === 'THUONG_CACH' ? 'Thượng cách đắc thành' : 'Đắc cách',
-        classicalSource: p.classicalSource,
+        classicalSource: cleanClassicalSource(p.classicalSource) || p.classicalSource,
       }));
 
   // Chapter 1: Bản Mệnh & Hậu Vận
@@ -789,6 +843,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         kbRuleMap,
         patterns,
         palaceNames: ['Mệnh', 'Phúc Đức', 'Thiên Di'],
+        activeSilo: input.activeSilo,
         fallbackAxioms: [
           {
             kind: 'classical_axiom',
@@ -853,6 +908,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         kbRuleMap,
         patterns,
         palaceNames: ['Quan Lộc'],
+        activeSilo: input.activeSilo,
         fallbackAxioms: [
           {
             kind: 'classical_axiom',
@@ -906,6 +962,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         kbRuleMap,
         patterns,
         palaceNames: ['Tài Bạch', 'Điền Trạch'],
+        activeSilo: input.activeSilo,
         fallbackAxioms: [
           {
             kind: 'classical_axiom',
@@ -982,11 +1039,12 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
       ],
       matchedPatterns: patternSummaryFor(['Phu Thê', 'Tử Tức']),
       classicalCitations: collectClassicalCitations({
-        domains: ['phu_the'],
+        domains: ['phu_the', 'tu_tuc'],
         solverReport,
         kbRuleMap,
         patterns,
         palaceNames: ['Phu Thê', 'Tử Tức'],
+        activeSilo: input.activeSilo,
         fallbackAxioms: [
           {
             kind: 'classical_axiom',
@@ -1042,6 +1100,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         kbRuleMap,
         patterns,
         palaceNames: ['Tật Ách'],
+        activeSilo: input.activeSilo,
         fallbackAxioms: [
           {
             kind: 'classical_axiom',
@@ -1055,10 +1114,10 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
 
   // Chapter 6: Bản Đồ 8 Đại Vận & Chiến Lược 10 Năm Tới
   const nextDh = activeDh ? daiHanRoadmap.find((d) => d.index === activeDh.index + 1) : daiHanRoadmap[1];
-  const dinhTapCitations: ExpertCitation[] = dinhTap.allHits.slice(0, 3).map((h) => ({
+  const dinhTapCitations: ExpertCitation[] = dinhTap.allHits.slice(0, 2).map((h) => ({
     kind: 'dinh_tap',
     sourceVi: `Định Tập · ${h.classicalNote}`,
-    quoteVi: `${h.nameVi} (tuổi ${h.startAge}–${h.endAge}, cung ${h.palaceName}): ${h.detailVi}`,
+    quoteVi: capCitationText(`${h.nameVi} (tuổi ${h.startAge}–${h.endAge}, cung ${h.palaceName}): ${h.detailVi}`, 110),
     ...(h.hanziOriginal ? { hanziOriginal: h.hanziOriginal } : {}),
   }));
 
@@ -1239,7 +1298,7 @@ export function buildInvariantExpertReport(params: {
         riskPercent: 0,
         headlineVi: 'Cần xác nhận giờ sinh để mở phân tích 12 cung',
         plainReasonVi: 'Sai lệch 1 khung giờ (2 tiếng) sẽ dịch chuyển toàn bộ 12 cung Tử Vi.',
-        remedyVi: 'Vào mục Khảo Giờ Sinh (Định Bàn 48 câu) hoặc nhập giờ sinh từ giấy khai sinh để mở đủ 6 chương chuyên gia.',
+        remedyVi: 'Vào mục Khảo Giờ Sinh (Định Bàn 96 câu) hoặc nhập giờ sinh từ giấy khai sinh để mở đủ 6 chương chuyên gia.',
         sourceVi: 'Nguyên tắc Định Bàn Tử Vi Đẩu Số',
       },
     },

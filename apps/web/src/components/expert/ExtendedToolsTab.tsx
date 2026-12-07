@@ -136,9 +136,11 @@ export function ExtendedToolsTab({
             />
           ) : (
             <div style={{ padding: '0.5rem 0' }}>
-              <h3 className="vm-expert-h3">Khảo Giờ Sinh (Định Bàn Bayes 48 Câu)</h3>
+              <h3 className="vm-expert-h3">
+                Khảo Giờ Sinh (Định Bàn Bayes {bundle.totalQuestionsLoaded || 96} Câu)
+              </h3>
               <p className="vm-reading-prose" style={{ fontSize: '0.95rem' }}>
-                Công cụ trắc nghiệm 48 câu hỏi đời thực giúp đối chiếu và xác định lại đúng khung giờ sinh (2 tiếng) khi bạn chưa chắc chắn hoặc thấy phần Kiểm chứng 3 năm quá khứ chưa khớp.
+                Công cụ trắc nghiệm {bundle.totalQuestionsLoaded || 96} câu hỏi đời thực giúp đối chiếu và xác định lại đúng khung giờ sinh (2 tiếng) khi bạn chưa chắc chắn hoặc thấy phần Kiểm chứng 3 năm quá khứ chưa khớp.
               </p>
               {onStartRectificationFromUnknown && (
                 <button

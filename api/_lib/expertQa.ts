@@ -260,7 +260,7 @@ const TOPIC_META: Record<ExpertQaTopicId, { labelVi: string; hanSeal: string; pa
   'tinh-duyen': { labelVi: 'Tình duyên', hanSeal: '夫', palaceName: 'Phu Thê', kbDomains: ['phu_the'] },
   'nha-dat': { labelVi: 'Nhà đất', hanSeal: '田', palaceName: 'Điền Trạch', kbDomains: ['dien', 'tai'] },
   'suc-khoe': { labelVi: 'Sức khỏe', hanSeal: '疾', palaceName: 'Tật Ách', kbDomains: ['tat_ach'] },
-  'con-cai': { labelVi: 'Con cái', hanSeal: '子', palaceName: 'Tử Tức', kbDomains: ['phu_the', 'phuc'] },
+  'con-cai': { labelVi: 'Con cái', hanSeal: '子', palaceName: 'Tử Tức', kbDomains: ['tu_tuc', 'phu_the', 'phuc'] },
   'nam-hien-tai': { labelVi: 'Vận năm', hanSeal: '年', palaceName: 'Mệnh', kbDomains: ['menh', 'quan', 'tai'] },
 };
 
@@ -747,6 +747,7 @@ export function computeServerExpertAsk(
     kbRuleMap,
     patterns,
     palaceNames: [focusPalace.palaceName, oppPalace.palaceName],
+    activeSilo: input.activeSilo,
     fallbackAxioms: [...dinhTapActive, ...fallbackAxioms],
     maxCount: 3,
   });

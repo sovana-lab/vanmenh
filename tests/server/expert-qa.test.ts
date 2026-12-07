@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import expertAskRoute from '../../api/expert/ask.js';
-import { ensureServerDataReady } from '../../api/_lib/data.js';
+import { ensureServerDataReady, getKbRules } from '../../api/_lib/data.js';
 import { classifyQuestionIntent } from '../../api/_lib/expertQa.js';
 import type { ExpertQaAnswer, ExpertQaTopicId } from '../../api/_lib/expertTypes.js';
 import { resetRateLimitStore } from '../../api/_lib/rateLimit.js';
@@ -152,5 +152,34 @@ describe('Deterministic Expert Q&A Engine & POST /api/expert/ask', () => {
       makeAskReq({ birthInput: USER_BIRTH_INPUT, questionText: 'a'.repeat(650) }),
     );
     expect(hugeRes.status).toBe(400);
+  });
+
+  it('enforces symmetric activeSilo: toan-thu citation purity and zero .md: leaks in Expert Q&A', async () => {
+    const kbByPrefix60 = new Map(getKbRules().map((r) => [r.claimVi.slice(0, 60), r]));
+    const topics: ExpertQaTopicId[] = ['cong-danh', 'con-cai', 'tinh-duyen'];
+
+    for (const topicId of topics) {
+      const res = await expertAskRoute.fetch(
+        makeAskReq({
+          birthInput: { ...USER_BIRTH_INPUT, activeSilo: 'toan-thu' },
+          topicId,
+          questionText: `Luận giúp tôi theo Toàn Thư về ${topicId}`,
+        }),
+      );
+      expect(res.status).toBe(200);
+      const data = (await res.json()) as { ok: boolean; answer: ExpertQaAnswer };
+      expect(data.ok).toBe(true);
+      for (const cite of data.answer.evidence.classicalCitations) {
+        expect(cite.sourceVi).not.toMatch(/\.md(?::\d+)?\b|zh_[a-z0-9_]+\.md/i);
+        expect(cite.sourceVi).not.toMatch(/Tân Biên/i);
+        if (cite.kind === 'kb_rule') {
+          const matchedRule = kbByPrefix60.get(cite.quoteVi.slice(0, 60));
+          expect(matchedRule, `Rule prefix not found for ${cite.quoteVi}`).toBeDefined();
+          expect(matchedRule!.silo, `Nam-Phái leak in toan-thu QA (${topicId}): ${matchedRule!.id}`).not.toBe(
+            'nam-phai',
+          );
+        }
+      }
+    }
   });
 });

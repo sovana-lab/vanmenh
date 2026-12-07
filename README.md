@@ -21,7 +21,7 @@
   - **Chuyên Gia 6 Chương (`ExpertHandbookTab`):** 6-chapter structured life reading separating practical guidance from public-domain classical citations and `100,000`-chart empirical rarity metrics.
   - **Hỏi Chuyên Gia (`ExpertQaTab`):** 7-topic deterministic chart Q&A (`career`, `wealth`, `relationships`, `property`, `health`, `children`, `year`).
   - **Hợp bàn 2 lá số (`HopBanModal`):** 2-chart synastry across Marriage (*Hôn nhân*) and Partnership (*Đối tác làm ăn*).
-  - **Định Bàn Bayes (`48`-question bank):** Blind birth-hour rectification with `0%` Earthly Branch leakage across the 12 candidate charts of a birthday.
+  - **Định Bàn Bayes (`96`-question age-stratified bank):** Blind birth-hour rectification across `<25`, `25–40`, `>40` cohorts with `0%` Earthly Branch leakage across the 12 candidate charts of a birthday.
 - **Engine Ecosystem:** Powered by the open-source **[`sovana-lab/sovana`](https://github.com/sovana-lab/sovana)** engine and **[`sovana-lab/tuvi-master`](https://github.com/sovana-lab/tuvi-master)** umbrella monorepo.
 
 ---
@@ -42,10 +42,10 @@
 3. **Nhân An Sao Tất Định & Định Bàn Bayes Mù (`packages/kernel` · `packages/solver`):**
    - An đầy đủ **`105` sao bản mệnh** Tử Vi Nam Phái (`14` chính tinh + `91` phụ tinh / vòng sao / sát tinh) cùng **`9` Lưu Động Tinh**, `4` Lưu Niên Tứ Hóa và `12` Nguyệt Hạn Âm lịch (`105` sao bản mệnh trong `nam-phai`; `104` sao bản mệnh trong `toan-thu`), tách biệt silo không pha tạp.
    - **Gieo Quẻ Hỏi Việc Thời Gian Thực:** Mai Hoa Dịch Số & Lục Hào Nạp Giáp tách biệt hoàn toàn khỏi giờ sinh mệnh chủ.
-   - **Định Bàn Bayes Mù:** Ngân hàng `48` câu hỏi đơn biến theo nhóm tuổi (`0%` lộ tên Địa chi) chấm xác suất Shannon-entropy trên **12 lá số ứng viên thực tế** của ngày sinh.
+   - **Định Bàn Bayes Mù:** Ngân hàng `96` câu hỏi đơn biến phân tầng theo nhóm tuổi (`<25`, `25–40`, `>40`; `0%` lộ tên Địa chi) chấm xác suất Shannon-entropy trên **12 lá số ứng viên thực tế** của ngày sinh.
 
 4. **Kho Tri Thức Cổ Thư Kiểm Chứng & Xuất Ấn Bản Retina (`kb` · `RetinaPosterModal`):**
-   - `@vanmenh/kb` gồm `579` quy tắc luận giải phân mảnh lazy-load, đính kèm nguyên văn chữ Hán, phiên âm Hán–Việt và tỷ lệ hiếm thực nghiệm trên `100.000` lá số.
+   - `@vanmenh/kb` gồm `1.683` quy tắc luận giải phủ đủ 12 cung phân mảnh lazy-load (`15` chunks `< 260 KB`), đính kèm nguyên văn chữ Hán, phiên âm Hán–Việt và `100%` tỷ lệ hiếm thực nghiệm hiệu chuẩn trên `100.000` lá số.
    - Xuất ảnh **Lá Số 12 Cung Truyền Thống** và **Bản Đồ Địa Hình & Tứ Trụ** độ phân giải Retina `3200×2400 px` (`.PNG` & `.SVG`), hỗ trợ chia sẻ qua liên kết `#hash` không lưu server với tùy chọn **ẩn họ tên & ngày sinh gốc**.
 
 ---
@@ -59,14 +59,14 @@ Vận Mệnh exposes both an HTTP JSON/Markdown oracle for web agents and a loca
 | **Agent Oracle API** | `GET /api/agent` · `POST https://vanmenh-tuvi.vercel.app/api/agent` | Zero-auth, stateless JSON (~3–5 KB) or Markdown (`format: "markdown"` / `Accept: text/markdown`) for `action` in `["chart", "synastry", "iching", "ask"]` (25 req/min per IP, SHA-256 verification digest) |
 | **Agent Skill Blueprint** | [`https://vanmenh-tuvi.vercel.app/skill.md`](./apps/web/public/skill.md) | Copy-paste YAML skill specification and `curl` schemas for autonomous agents |
 | **LLMs Directory** | [`https://vanmenh-tuvi.vercel.app/llms.txt`](./apps/web/public/llms.txt) | Machine-readable index of oracle capabilities, agent endpoints, and human web UI |
-| **Local MCP Server** | `npx -y sovana-mcp@0.2.1` | Zero-dependency stdio JSON-RPC 2.0 server from [`sovana-lab/sovana`](https://github.com/sovana-lab/sovana) exposing 6 deterministic tools *(note: Python `sovana` PyPI distribution is pending — use `npx -y sovana-mcp@0.2.1` or local workspace install)* |
+| **Local MCP Server** | `npx -y sovana-mcp@0.2.3` | Zero-dependency stdio JSON-RPC 2.0 server from [`sovana-lab/sovana`](https://github.com/sovana-lab/sovana) exposing 7 deterministic tools *(note: Python `sovana` PyPI distribution is pending — use `npx -y sovana-mcp@0.2.3` or local workspace install)* |
 
 ### Serverless API Endpoints (`/api/*`)
 
 All endpoints run in stateless Vercel Functions (`apiClient.ts`) with zero DB persistence:
 - `GET /api/health` · `GET /api/thien-thoi` · `GET /api/locations`
 - `POST /api/calendar/convert` · `POST /api/chart/bundle` · `POST /api/expert/ask`
-- `POST /api/rectification/init` · `POST /api/rectification/step` · `POST /api/hop-ban`
+- `POST /api/rectification/init` · `POST /api/rectification/step` · `POST /api/hop-ban` · `POST /api/trach-nhat`
 - `GET /api/agent` · `POST /api/agent`
 
 ---
@@ -81,8 +81,8 @@ vanmenh/
 │   ├── kernel/              # Nhân an sao Tử Vi (Nam Phái & Toàn Thư), Tứ Trụ Bát Tự & Lục Hào
 │   └── solver/              # Bộ suy diễn đồ thị DAG & Định bàn Bayes 12 lá số ứng viên
 ├── specs/                   # Dữ liệu nhị phân ephemeris, GIS Việt Nam & đặc tả cổ thư JSON
-├── kb/                      # Kho 579 quy tắc luận giải phân mảnh lazy-load (@vanmenh/kb)
-├── rectification-bank/      # Ngân hàng 48 câu hỏi Định bàn Bayes (@vanmenh/rectification-bank)
+├── kb/                      # Kho 1.683 quy tắc luận giải 12 cung phân mảnh lazy-load (@vanmenh/kb)
+├── rectification-bank/      # Ngân hàng 96 câu hỏi Định bàn Bayes theo nhóm tuổi (@vanmenh/rectification-bank)
 └── apps/
     └── web/                 # Ứng dụng Web React + TypeScript + Vite (@vanmenh/web)
 ```
@@ -95,7 +95,7 @@ Yêu cầu **Node.js >= 22** và **pnpm >= 10**:
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm run validate:data    # Kiểm định 579 quy tắc KB & 48 câu hỏi Định Bàn
+pnpm run validate:data    # Kiểm định 1.683 quy tắc KB & 96 câu hỏi Định Bàn
 pnpm run dev              # Chạy máy chủ phát triển tại http://localhost:5173
 pnpm run typecheck        # Kiểm tra kiểu TypeScript trên API & toàn bộ workspace
 pnpm run test             # Chạy unit, differential & server tests (Vitest)

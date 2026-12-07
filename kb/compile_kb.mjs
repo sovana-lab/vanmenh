@@ -3,9 +3,9 @@
  * VẬN MỆNH — Deterministic Knowledge Base Compiler & Validator
  * Zero external dependencies · Pure Node.js ESM
  *
- * Compiles >= 550 clean-room Vietnamese multi-silo rules across 7 chunks into
+ * Compiles >= 1,500 clean-room Vietnamese multi-silo rules across 15 chunks into
  * `vanmenh/kb/vanmenh_rules.json` + `vanmenh/kb/chunks/*.json` and validates
- * 100% compatibility with `@sovana/solver` & `< 280 KB` lazy-chunk limits.
+ * 100% compatibility with `@sovana/solver` & `< 260 KB` lazy-chunk limits.
  */
 
 import fs from 'node:fs';
@@ -13,20 +13,32 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { buildCat1ChinhTinhRules } from './src/cat1_chinh_tinh.mjs';
+import { buildCat1bChinhTinhFull12Rules } from './src/cat1b_chinh_tinh_full12.mjs';
+import { buildCat1cToanThu12PalaceRules } from './src/cat1c_toan_thu_12palace.mjs';
+import { buildCat1dSongTinh144Rules } from './src/cat1d_song_tinh_144.mjs';
+import { buildCat1eTuHoa12PalaceRules } from './src/cat1e_tu_hoa_12palace.mjs';
+import { buildCat1fPhuTinh12PalaceARules } from './src/cat1f_phu_tinh_12palace_a.mjs';
+import { buildCat1gPhuTinh12PalaceBRules } from './src/cat1g_phu_tinh_12palace_b.mjs';
 import { buildCat2CachCucRules } from './src/cat2_cach_cuc.mjs';
 import { buildCat2bToanThu49Rules } from './src/cat2b_toan_thu_49.mjs';
 import { buildCat3BaziDieuHauRules } from './src/cat3_bazi_dieu_hau.mjs';
 import { buildCat3bBaziClassicsRules } from './src/cat3b_bazi_classics.mjs';
+import { buildCat3cBaziLucThanRules } from './src/cat3c_bazi_luc_than.mjs';
 import { buildCat4CrossSiloRules } from './src/cat4_cross_silo.mjs';
+import { buildCat4bCrossSilo12PalaceRules } from './src/cat4b_cross_silo_12palace.mjs';
 import { buildCat5LiuyaoRules } from './src/cat5_liuyao.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const OUTPUT_PATH = path.join(__dirname, 'vanmenh_rules.json');
+const RARITY_PATH = path.join(__dirname, 'kb_empirical_rarity.json');
 const CHUNKS_DIR = path.join(__dirname, 'chunks');
 const LAZY_PATH = path.join(__dirname, 'lazy.ts');
 const MAX_CHUNK_BYTES = 260_000;
-const MIN_RULES_FLOOR = 550;
+const MIN_RULES_FLOOR = 1500;
+
+const FOREIGN_SCRIPT_RE =
+  /[\u4e00-\u9fff\u3400-\u4dbf\uac00-\ud7af\u1100-\u11ff\u3040-\u30ff\u0400-\u04ff]/u;
 
 const VALID_SILOS = new Set(['nam-phai', 'toan-thu', 'bazi', 'liuyao', 'cross']);
 const VALID_ZIWEI_SILOS = new Set(['nam-phai', 'toan-thu']);
@@ -40,6 +52,10 @@ const VALID_DOMAINS = new Set([
   'phuc',
   'dien',
   'thien_di',
+  'huynh_de',
+  'tu_tuc',
+  'no_boc',
+  'phu_mau',
 ]);
 const VALID_POLARITIES = new Set(['CAT', 'HUNG', 'TRUNG']);
 const VALID_PALACES = new Set([
@@ -356,23 +372,91 @@ function validateConditionAST(ast, rule, ruleMap) {
   }
 }
 
-export function compileVanmenhKB() {
-  const cat1 = buildCat1ChinhTinhRules();
-  const cat2 = buildCat2CachCucRules();
-  const cat2b = buildCat2bToanThu49Rules();
-  const cat3 = buildCat3BaziDieuHauRules();
-  const cat3b = buildCat3bBaziClassicsRules();
-  const cat4 = buildCat4CrossSiloRules();
-  const cat5 = buildCat5LiuyaoRules();
+function loadEmpiricalRarityMap() {
+  if (!fs.existsSync(RARITY_PATH)) {
+    return { meta: null, rules: {} };
+  }
+  const parsed = JSON.parse(fs.readFileSync(RARITY_PATH, 'utf8'));
+  return {
+    meta: parsed.meta ?? null,
+    rules: parsed.rules && typeof parsed.rules === 'object' ? parsed.rules : {},
+  };
+}
 
-  const allRules = [...cat1, ...cat2, ...cat2b, ...cat3, ...cat3b, ...cat4, ...cat5];
+function applyEmpiricalRarity(chunkRules, rarityById) {
+  return chunkRules.map((rule) => {
+    const cal = rarityById[rule.id];
+    if (!cal) return rule;
+    return {
+      ...rule,
+      rarityPct: cal.rarityPct,
+      frequencyBps: cal.frequencyBps,
+    };
+  });
+}
+
+export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
+  const { meta: rarityMeta, rules: rarityById } = loadEmpiricalRarityMap();
+
+  const cat1 = applyEmpiricalRarity(buildCat1ChinhTinhRules(), rarityById);
+  const cat1b = applyEmpiricalRarity(buildCat1bChinhTinhFull12Rules(), rarityById);
+  const cat1c = applyEmpiricalRarity(buildCat1cToanThu12PalaceRules(), rarityById);
+  const cat1d = applyEmpiricalRarity(buildCat1dSongTinh144Rules(), rarityById);
+  const cat1e = applyEmpiricalRarity(buildCat1eTuHoa12PalaceRules(), rarityById);
+  const cat1f = applyEmpiricalRarity(buildCat1fPhuTinh12PalaceARules(), rarityById);
+  const cat1g = applyEmpiricalRarity(buildCat1gPhuTinh12PalaceBRules(), rarityById);
+  const cat2 = applyEmpiricalRarity(buildCat2CachCucRules(), rarityById);
+  const cat2b = applyEmpiricalRarity(buildCat2bToanThu49Rules(), rarityById);
+  const cat3 = applyEmpiricalRarity(buildCat3BaziDieuHauRules(), rarityById);
+  const cat3b = applyEmpiricalRarity(buildCat3bBaziClassicsRules(), rarityById);
+  const cat3c = applyEmpiricalRarity(buildCat3cBaziLucThanRules(), rarityById);
+  const cat4 = applyEmpiricalRarity(buildCat4CrossSiloRules(), rarityById);
+  const cat4b = applyEmpiricalRarity(buildCat4bCrossSilo12PalaceRules(), rarityById);
+  const cat5 = applyEmpiricalRarity(buildCat5LiuyaoRules(), rarityById);
+
+  const allRules = [
+    ...cat1,
+    ...cat1b,
+    ...cat1c,
+    ...cat1d,
+    ...cat1e,
+    ...cat1f,
+    ...cat1g,
+    ...cat2,
+    ...cat2b,
+    ...cat3,
+    ...cat3b,
+    ...cat3c,
+    ...cat4,
+    ...cat4b,
+    ...cat5,
+  ];
 
   if (allRules.length < MIN_RULES_FLOOR) {
     throw new Error(`Expected >= ${MIN_RULES_FLOOR} rules, got ${allRules.length}`);
   }
 
+  if (requireCalibratedRarity) {
+    if (!rarityMeta || rarityMeta.count < 100_000) {
+      throw new Error(
+        `Missing or undersized kb_empirical_rarity.json (expected count >= 100000, got ${rarityMeta?.count ?? 0})`
+      );
+    }
+    if (Array.isArray(rarityMeta.zeroHitNonUnreachable) && rarityMeta.zeroHitNonUnreachable.length > 0) {
+      throw new Error(
+        `kb_empirical_rarity.json has non-unreachable 0-hit rules: ${rarityMeta.zeroHitNonUnreachable.join(', ')}`
+      );
+    }
+    if (Array.isArray(rarityMeta.unreachableWithHits) && rarityMeta.unreachableWithHits.length > 0) {
+      throw new Error(
+        `kb_empirical_rarity.json has unreachable rules with > 0 hits: ${rarityMeta.unreachableWithHits.join(', ')}`
+      );
+    }
+  }
+
   const ruleMap = new Map();
   const seenClaims = new Set();
+  let calibratedCount = 0;
 
   for (const rule of allRules) {
     if (typeof rule.id !== 'string' || rule.id.length === 0) {
@@ -410,6 +494,19 @@ export function compileVanmenhKB() {
       throw new Error(`[${rule.id}] classicalSource too short or missing`);
     }
 
+    for (const [fieldName, fieldVal] of [
+      ['claimVi', rule.claimVi],
+      ['actionableAdviceVi', rule.actionableAdviceVi],
+      ['literalMeaningVi', rule.literalMeaningVi],
+      ['hanViet', rule.hanViet],
+    ]) {
+      if (typeof fieldVal === 'string' && FOREIGN_SCRIPT_RE.test(fieldVal)) {
+        throw new Error(
+          `[${rule.id}] Foreign script character leak in ${fieldName}: ${fieldVal}`
+        );
+      }
+    }
+
     if (
       rule.hanziOriginal !== undefined &&
       (typeof rule.hanziOriginal !== 'string' || rule.hanziOriginal.trim().length === 0)
@@ -440,35 +537,82 @@ export function compileVanmenhKB() {
     ) {
       throw new Error(`[${rule.id}] frequencyBps must be integer in 0..10000`);
     }
+    if (rule.rarityPct !== undefined && rule.frequencyBps !== undefined) {
+      calibratedCount += 1;
+    } else if (requireCalibratedRarity) {
+      throw new Error(`[${rule.id}] Missing 100k empirical rarityPct/frequencyBps`);
+    }
     if (rule.classicalStatus !== undefined && !VALID_CLASSICAL_STATUS.has(rule.classicalStatus)) {
       throw new Error(`[${rule.id}] Invalid classicalStatus: ${rule.classicalStatus}`);
     }
   }
 
-  // Second pass: validate all ConditionAST trees & stratified DAG acyclicity
+  // Second pass: validate all ConditionAST trees, stratified DAG acyclicity, and conflicting-polarity duplicates
+  const canonicalAst = (val) => {
+    if (Array.isArray(val)) return val.map(canonicalAst);
+    if (val && typeof val === 'object') {
+      const out = {};
+      for (const k of Object.keys(val).sort()) {
+        if (val[k] !== undefined) out[k] = canonicalAst(val[k]);
+      }
+      if ((out.op === 'and' || out.op === 'or') && Array.isArray(out.args)) {
+        out.args = [...out.args].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+      }
+      return out;
+    }
+    return val;
+  };
+  const seenAstByKey = new Map();
   for (const rule of allRules) {
     validateConditionAST(rule.when, rule, ruleMap);
+    const astKey = `${rule.silo}|${rule.domain}|${JSON.stringify(canonicalAst(rule.when))}`;
+    const prev = seenAstByKey.get(astKey);
+    if (prev && prev.polarity !== rule.polarity) {
+      throw new Error(
+        `Conflicting polarity for identical (silo, domain, when) AST: ${prev.id} (${prev.polarity}) vs ${rule.id} (${rule.polarity})`
+      );
+    }
+    if (!prev) {
+      seenAstByKey.set(astKey, { id: rule.id, polarity: rule.polarity });
+    }
   }
 
   return {
     rules: allRules,
     chunks: {
       cat1_chinh_tinh: cat1,
+      cat1b_chinh_tinh_full12: cat1b,
+      cat1c_toan_thu_12palace: cat1c,
+      cat1d_song_tinh_144: cat1d,
+      cat1e_tu_hoa_12palace: cat1e,
+      cat1f_phu_tinh_12palace_a: cat1f,
+      cat1g_phu_tinh_12palace_b: cat1g,
       cat2_cach_cuc: cat2,
       cat2b_toan_thu_49: cat2b,
       cat3_bazi_dieu_hau: cat3,
       cat3b_bazi_classics: cat3b,
+      cat3c_bazi_luc_than: cat3c,
       cat4_cross_silo: cat4,
+      cat4b_cross_silo_12palace: cat4b,
       cat5_liuyao: cat5,
     },
     stats: {
       total: allRules.length,
+      calibratedCount,
       cat1ChinhTinh: cat1.length,
+      cat1bChinhTinhFull12: cat1b.length,
+      cat1cToanThu12Palace: cat1c.length,
+      cat1dSongTinh144: cat1d.length,
+      cat1eTuHoa12Palace: cat1e.length,
+      cat1fPhuTinh12PalaceA: cat1f.length,
+      cat1gPhuTinh12PalaceB: cat1g.length,
       cat2CachCuc: cat2.length,
       cat2bToanThu49: cat2b.length,
       cat3BaziDieuHau: cat3.length,
       cat3bBaziClassics: cat3b.length,
+      cat3cBaziLucThan: cat3c.length,
       cat4CrossSilo: cat4.length,
+      cat4bCrossSilo12Palace: cat4b.length,
       cat5Liuyao: cat5.length,
     },
   };
@@ -477,7 +621,7 @@ export function compileVanmenhKB() {
 const isCli = process.argv[1] && path.resolve(process.argv[1]) === __filename;
 if (isCli) {
   const checkOnly = process.argv.includes('--check');
-  const { rules, chunks, stats } = compileVanmenhKB();
+  const { rules, chunks, stats } = compileVanmenhKB({ requireCalibratedRarity: checkOnly });
   const serialized = JSON.stringify(rules, null, 2) + '\n';
   const chunkEntries = Object.entries(chunks);
 

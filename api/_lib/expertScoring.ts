@@ -237,76 +237,76 @@ export function computePastThreeYears(
 
 const MONTH_ACTION_BY_PALACE: Record<string, { do1: string; do2: string; dont1: string; dont2: string }> = {
   Mệnh: {
-    do1: 'Ưu tiên hoàn tất mục tiêu cốt lõi của bản thân.',
-    do2: 'Rà soát lịch làm việc và mục tiêu quý tới.',
-    dont1: 'Tránh tự ép cầu toàn quá mức gây mệt mỏi.',
-    dont2: 'Hạn chế quyết định bốc đồng khi đang căng thẳng.',
+    do1: 'Hoàn tất mục tiêu cốt lõi.',
+    do2: 'Rà soát lịch quý tới.',
+    dont1: 'Tránh cầu toàn quá sức.',
+    dont2: 'Tránh quyết định nóng vội.',
   },
   'Phụ Mẫu': {
-    do1: 'Hoàn thiện giấy tờ, thủ tục hoặc trao đổi rõ với cấp trên.',
-    do2: 'Quan tâm sức khỏe cha mẹ và người lớn tuổi.',
-    dont1: 'Tránh tranh cãi gay gắt với cấp trên hoặc ký giấy chưa đọc kỹ.',
-    dont2: 'Không để giấy tờ tồn đọng sát hạn.',
+    do1: 'Hoàn thiện giấy tờ, trao đổi rõ cấp trên.',
+    do2: 'Quan tâm sức khỏe cha mẹ.',
+    dont1: 'Tránh tranh cãi cấp trên hay ký vội.',
+    dont2: 'Không để giấy tờ tồn sát hạn.',
   },
   'Phúc Đức': {
-    do1: 'Dành thời gian nghỉ ngơi chất lượng và kết nối gia đình.',
-    do2: 'Lập kế hoạch dài hạn thay vì chạy việc gấp.',
-    dont1: 'Tránh thức khuya kéo dài hoặc lo nghĩ luẩn quẩn.',
-    dont2: 'Không xen sâu vào mâu thuẫn không thuộc trách nhiệm.',
+    do1: 'Nghỉ ngơi chất lượng, gắn kết gia đình.',
+    do2: 'Lập kế hoạch dài hạn thay việc gấp.',
+    dont1: 'Tránh thức khuya, lo nghĩ luẩn quẩn.',
+    dont2: 'Không xen vào mâu thuẫn ngoài việc.',
   },
   'Điền Trạch': {
-    do1: 'Dọn dẹp chỗ ở, góc làm việc hoặc khảo sát kỹ nhà đất.',
-    do2: 'Rà soát chi phí cố định trong gia đình.',
-    dont1: 'Tránh đặt cọc nhà đất vội khi chưa kiểm pháp lý.',
-    dont2: 'Không sửa sang thiếu dự trù ngân sách.',
+    do1: 'Dọn dẹp chỗ ở, khảo sát kỹ nhà đất.',
+    do2: 'Rà soát chi phí cố định gia đình.',
+    dont1: 'Tránh cọc nhà đất thiếu pháp lý.',
+    dont2: 'Không sửa nhà thiếu dự trù vốn.',
   },
   'Quan Lộc': {
-    do1: 'Tập trung bàn giao kết quả đo đếm được trong công việc.',
-    do2: 'Học thêm một kỹ năng thực chiến cho vị trí hiện tại.',
-    dont1: 'Tránh ôm nhiều đầu việc ngoài phạm vi thỏa thuận.',
-    dont2: 'Không nhảy việc đột ngột khi chưa có bến đỗ chắc.',
+    do1: 'Bàn giao kết quả đo đếm rõ ràng.',
+    do2: 'Rèn thêm kỹ năng lõi cho vị trí.',
+    dont1: 'Tránh ôm việc ngoài thỏa thuận.',
+    dont2: 'Không nhảy việc thiếu bến đỗ.',
   },
   'Nô Bộc': {
-    do1: 'Kết nối người có chuyên môn thật và giữ bạn tốt.',
-    do2: 'Chốt rõ trách nhiệm từng người khi làm việc nhóm.',
-    dont1: 'Tránh cho vay số tiền lớn hoặc bảo lãnh vì cả nể.',
-    dont2: 'Không chia sẻ kế hoạch tài chính với người mới quen.',
+    do1: 'Kết nối người có chuyên môn thật.',
+    do2: 'Chốt rõ trách nhiệm từng thành viên.',
+    dont1: 'Tránh cho vay lớn hay bảo lãnh nể.',
+    dont2: 'Không lộ kế hoạch tiền với người mới.',
   },
   'Thiên Di': {
-    do1: 'Tận dụng chuyến đi, gặp đối tác mới hoặc đổi góc nhìn.',
-    do2: 'Giữ tác phong chuyên nghiệp khi giao tiếp xã hội.',
-    dont1: 'Tránh di chuyển vội vàng, chú ý an toàn đi lại.',
-    dont2: 'Không tin ngay lời hứa đẹp bên ngoài chưa kiểm chứng.',
+    do1: 'Tận dụng chuyến đi, gặp đối tác mới.',
+    do2: 'Giữ tác phong chuẩn khi giao tiếp.',
+    dont1: 'Tránh đi vội, giữ an toàn di chuyển.',
+    dont2: 'Không tin lời hứa chưa kiểm chứng.',
   },
   'Tật Ách': {
-    do1: 'Ưu tiên giấc ngủ, vận động nhẹ và khám sức khỏe nếu mệt.',
-    do2: 'Giảm lịch xã giao không cần thiết để giữ sức bền.',
-    dont1: 'Tránh thức đêm quá sức hoặc bỏ bữa kéo dài.',
-    dont2: 'Không chủ quan với dấu hiệu mệt mỏi lặp lại.',
+    do1: 'Ưu tiên giấc ngủ, vận động, khám sớm.',
+    do2: 'Giảm xã giao thừa để giữ sức bền.',
+    dont1: 'Tránh thức đêm hay bỏ bữa kéo dài.',
+    dont2: 'Không chủ quan khi mệt lặp lại.',
   },
   'Tài Bạch': {
-    do1: 'Rà soát thu chi, chốt công nợ và ưu tiên tích lũy an toàn.',
-    do2: 'Thương lượng giá trị dựa trên kết quả cụ thể.',
-    dont1: 'Tránh đầu tư theo đám đông hoặc vay tiêu dùng.',
-    dont2: 'Không dồn hết tiền nhàn rỗi vào một kênh rủi ro.',
+    do1: 'Rà soát thu chi, chốt công nợ, tích sản.',
+    do2: 'Đàm phán giá trị theo kết quả thực.',
+    dont1: 'Tránh đầu tư đám đông, vay tiêu dùng.',
+    dont2: 'Không dồn vốn vào một kênh rủi ro.',
   },
   'Tử Tức': {
-    do1: 'Dành thời gian chất lượng cho con cái hoặc dự án sáng tạo.',
-    do2: 'Giữ bầu không khí ấm áp và lắng nghe thế hệ nhỏ.',
-    dont1: 'Tránh nóng nảy áp đặt hoặc so sánh tạo áp lực.',
-    dont2: 'Không chi tiêu quá tay cho giải trí ngắn hạn.',
+    do1: 'Dành thời gian cho con hoặc sáng tạo.',
+    do2: 'Lắng nghe và giữ không khí ấm áp.',
+    dont1: 'Tránh nóng nảy áp đặt, so sánh.',
+    dont2: 'Không chi quá tay giải trí ngắn hạn.',
   },
   'Phu Thê': {
-    do1: 'Trò chuyện thẳng thắn, lắng nghe nhu cầu của người thương.',
-    do2: 'Thống nhất rõ việc chung thay vì im lặng đoán ý.',
-    dont1: 'Tránh lôi chuyện cũ trách móc lúc nóng giận.',
-    dont2: 'Không mang áp lực công việc thành sự lạnh nhạt ở nhà.',
+    do1: 'Trò chuyện thẳng thắn, lắng nghe nhau.',
+    do2: 'Thống nhất việc chung, tránh đoán ý.',
+    dont1: 'Tránh lôi chuyện cũ lúc nóng giận.',
+    dont2: 'Không mang áp lực việc về tổ ấm.',
   },
   'Huynh Đệ': {
-    do1: 'Giữ gắn kết hòa nhã với anh chị em và bạn thân.',
-    do2: 'Tách bạch tình cảm gia đình với thỏa thuận tiền bạc.',
-    dont1: 'Tránh hùn hạp tiền bạc mập mờ không ghi chép.',
-    dont2: 'Hạn chế tranh luận đúng sai gay gắt chuyện nhỏ.',
+    do1: 'Giữ hòa nhã với anh em, bạn thân.',
+    do2: 'Tách bạch tình cảm với tiền bạc.',
+    dont1: 'Tránh hùn vốn mập mờ không sổ sách.',
+    dont2: 'Hạn chế tranh đúng sai chuyện nhỏ.',
   },
 };
 
@@ -363,19 +363,6 @@ export function computeMonthlyFortuneWave(
     const hasKy = sihuaHere.some((t) => t.transform === 'Hóa Kỵ');
     const hasLoc = sihuaHere.some((t) => t.transform === 'Hóa Lộc');
 
-    const nenLamVi = [
-      acts.do1,
-      hasLoc
-        ? `Tận dụng luồng Lưu Nguyệt Hóa Lộc đang chiếu cung ${palace.palaceName} để chốt việc thuận lợi.`
-        : acts.do2,
-    ];
-    const canTranhVi = [
-      acts.dont1,
-      hasKy
-        ? `Tháng có Lưu Nguyệt Hóa Kỵ chiếu cung ${palace.palaceName}: kiểm tra kỹ chi tiết và tránh ký kết/quyết định nóng vội.`
-        : acts.dont2,
-    ];
-
     entries.push({
       lunarMonth: m,
       branchIndex,
@@ -387,11 +374,11 @@ export function computeMonthlyFortuneWave(
       headlineVi: `Tháng ${m} ÂL · Cung ${palace.palaceName} (${palace.branchVi})`,
       nenLamVi: [
         acts.do1,
-        hasLoc ? `Tận dụng Lưu Nguyệt Hóa Lộc tại ${palace.palaceName} để chốt việc thuận.` : acts.do2,
+        hasLoc ? `Tận dụng Lưu Nguyệt Hóa Lộc tại ${palace.palaceName} để chốt việc.` : acts.do2,
       ],
       canTranhVi: [
         acts.dont1,
-        hasKy ? `Có Lưu Nguyệt Hóa Kỵ tại ${palace.palaceName}: kiểm kỹ chi tiết, tránh quyết định vội.` : acts.dont2,
+        hasKy ? `Lưu Nguyệt Hóa Kỵ tại ${palace.palaceName}: kiểm kỹ, tránh vội.` : acts.dont2,
       ],
     });
   }

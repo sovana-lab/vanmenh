@@ -523,8 +523,8 @@ export function createMockBundle(
     chartSha256: 'a'.repeat(64),
     solverSha256: 'b'.repeat(64),
     rawCanonicalChartJson: '',
-    totalKbRulesLoaded: 579,
-    totalQuestionsLoaded: 48,
+    totalKbRulesLoaded: 1683,
+    totalQuestionsLoaded: 96,
   };
 }
 

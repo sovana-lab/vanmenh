@@ -225,18 +225,40 @@ describe('Bát Tự & Knowledge Base Differential Suite', () => {
     },
   );
 
-  it('activates VM-CT rules for Đắc stars on demo profile, leaks zero foreign scripts across 579 KB rules, and filters inactive silo in domainSections', async () => {
+  it('activates VM-CT rules for Đắc stars on demo profile, leaks zero foreign scripts across 1,500+ KB rules, covers all 12 domains with 100% calibrated rarity, and filters inactive silo in domainSections', async () => {
     const kbRules = JSON.parse(readFileSync(KB_JSON_PATH, 'utf8')) as Array<
       RuleIR & {
         hanViet?: string;
         literalMeaningVi?: string;
+        rarityPct?: number;
+        frequencyBps?: number;
       }
     >;
-    expect(kbRules.length).toBe(579);
+    expect(kbRules.length).toBeGreaterThanOrEqual(1500);
+
+    const domainsPresent = new Set(kbRules.map((r) => r.domain));
+    for (const dom of [
+      'menh',
+      'quan',
+      'tai',
+      'phu_the',
+      'tat_ach',
+      'phuc',
+      'dien',
+      'thien_di',
+      'huynh_de',
+      'tu_tuc',
+      'no_boc',
+      'phu_mau',
+    ]) {
+      expect(domainsPresent.has(dom), `Missing KB domain ${dom}`).toBe(true);
+    }
 
     const FOREIGN_SCRIPT_RE =
       /[\u4e00-\u9fff\u3400-\u4dbf\uac00-\ud7af\u1100-\u11ff\u3040-\u30ff\u0400-\u04ff]/u;
     for (const r of kbRules) {
+      expect(typeof r.rarityPct, `Missing rarityPct on ${r.id}`).toBe('number');
+      expect(Number.isInteger(r.frequencyBps), `Missing integer frequencyBps on ${r.id}`).toBe(true);
       for (const field of [r.claimVi, r.actionableAdviceVi, r.literalMeaningVi, r.hanViet]) {
         if (typeof field === 'string') {
           expect(
@@ -313,6 +335,25 @@ describe('Bát Tự & Knowledge Base Differential Suite', () => {
     expect(domainSilos.has('toan-thu')).toBe(false);
     // CROSS_SILO conflicts remain preserved for ScholarlyXRayDrawer
     expect(bundle.conflicts.some((c) => c.kind === 'CROSS_SILO')).toBe(true);
+
+    // Symmetric check: activeSilo: 'toan-thu' excludes 'nam-phai' from domainSections while preserving CROSS_SILO conflicts
+    const ttRes = computeServerChartBundle({
+      birthInput: { ...demoProfile, activeSilo: 'toan-thu' },
+      customCoinLines: null,
+      inquiryNowMs: Date.UTC(2026, 10, 25, 3, 15, 0),
+      rectAnswers: [],
+      rectStatus: null,
+    });
+    expect(ttRes.ok).toBe(true);
+    if (!ttRes.ok) throw new Error(ttRes.message);
+    const ttBundle = ttRes.bundle as {
+      domainSections: Array<{ items: Array<{ silo: string }> }>;
+      conflicts: Array<{ kind: string }>;
+    };
+    const ttDomainSilos = new Set(ttBundle.domainSections.flatMap((sec) => sec.items.map((item) => item.silo)));
+    expect(ttDomainSilos.has('nam-phai')).toBe(false);
+    expect(ttDomainSilos.has('toan-thu')).toBe(true);
+    expect(ttBundle.conflicts.some((c) => c.kind === 'CROSS_SILO')).toBe(true);
   });
 
   it('maintains disjoint {dungThan, hyThan} and kyThanElementsVi across 1950–2024 sweep and Challenger THONG_QUAN cases', () => {

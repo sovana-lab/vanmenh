@@ -148,9 +148,27 @@ export function compile12CandidateChartsServer(input: ValidatedBirthInput): Char
   return charts;
 }
 
+export function clampRectificationAge(age: number): number {
+  if (!Number.isFinite(age)) return 0;
+  return Math.max(0, Math.min(120, Math.floor(age)));
+}
+
 export function computeUserAgeUtc7(birthYear: number): number {
   const currentYear = new Date(Date.now() + 7 * 3600_000).getUTCFullYear();
-  return Math.max(1, currentYear - birthYear);
+  return clampRectificationAge(currentYear - birthYear);
+}
+
+function isQuestionEligibleForAgeClamped(
+  q: RectificationQuestion,
+  userAge: number | null | undefined,
+): boolean {
+  if (userAge === null || userAge === undefined || !Number.isFinite(userAge)) {
+    return true;
+  }
+  const age = clampRectificationAge(userAge);
+  if (q.minAge !== undefined && q.minAge !== null && age < q.minAge) return false;
+  if (q.maxAge !== undefined && q.maxAge !== null && age > q.maxAge) return false;
+  return true;
 }
 
 export function initServerRectificationSession(
@@ -186,14 +204,30 @@ export function applyServerRectificationAnswers(
   answers: readonly ValidatedRectificationAnswer[],
 ): { ok: true; state: RectificationState } | { ok: false; message: string } {
   const qMap = new Map(session.compiledBank.map((q) => [q.id, q]));
+  const seenQuestionIds = new Set<string>();
   let state = session.state;
 
+  // Pass 1: validate every answer upfront (duplicate replay, unknown id, age-cohort, option)
   for (const ans of answers) {
+    if (seenQuestionIds.has(ans.questionId)) {
+      return {
+        ok: false,
+        message: `Câu hỏi '${ans.questionId}' bị lặp lại trong danh sách câu trả lời.`,
+      };
+    }
+    seenQuestionIds.add(ans.questionId);
+
     const q = qMap.get(ans.questionId);
     if (!q) {
       return {
         ok: false,
         message: `questionId không hợp lệ cho phiên khảo giờ này: '${ans.questionId}'.`,
+      };
+    }
+    if (!isQuestionEligibleForAgeClamped(q, state.userAge)) {
+      return {
+        ok: false,
+        message: `Câu hỏi '${ans.questionId}' không thuộc nhóm tuổi của hồ sơ này.`,
       };
     }
     const validOpt = q.options.some((o) => o.id === ans.optionId);
@@ -203,6 +237,10 @@ export function applyServerRectificationAnswers(
         message: `optionId '${ans.optionId}' không thuộc câu hỏi '${ans.questionId}'.`,
       };
     }
+  }
+
+  // Pass 2: replay validated unique in-cohort answers
+  for (const ans of answers) {
     if (state.status !== 'ACTIVE') {
       break;
     }
@@ -329,7 +367,14 @@ export function buildServerRectificationPayload(
     ...(includeInitMetadata
       ? {
           priors: posteriors,
-          questions: compiledBank.slice(0, 12).map(sanitizeQuestionForClient),
+          questions: (() => {
+            const eligible = compiledBank.filter((q) =>
+              isQuestionEligibleForAgeClamped(q, state.userAge),
+            );
+            return (eligible.length > 0 ? eligible : compiledBank)
+              .slice(0, 12)
+              .map(sanitizeQuestionForClient);
+          })(),
         }
       : {}),
   };

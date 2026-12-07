@@ -361,7 +361,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
               <tr>
                 <td>Bát Tự, Lục Hào &amp; Trạch Nhật</td>
                 <td>Đầy đủ 10 Đại Vận, Lưu Niên, Điều Hậu, phiBlocksPhuc &amp; find_auspicious_dates</td>
-                <td>/api/agent (tóm lược + KB 579 luật) &amp; POST /api/trach-nhat (12 Trực, 28 Tú, 6 Giờ Hoàng Đạo)</td>
+                <td>/api/agent (tóm lược + KB 1.683 luật) &amp; POST /api/trach-nhat (12 Trực, 28 Tú, 6 Giờ Hoàng Đạo)</td>
               </tr>
               <tr>
                 <td>Tốc độ &amp; Giới hạn</td>
@@ -399,7 +399,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
             className="vm-agents-repo-card"
           >
             <strong>sovana-lab/vanmenh</strong>
-            <span>Ứng dụng Web Paper Sanctuary, Serverless /api/agent &amp; KB 579 luật</span>
+            <span>Ứng dụng Web Paper Sanctuary, Serverless /api/agent, KB 1.683 luật &amp; Định Bàn 96 câu</span>
           </a>
           <a
             href="https://github.com/sovana-lab/tuvi-master"

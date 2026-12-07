@@ -39,7 +39,11 @@ import {
   makeBaseNormalizeInput,
 } from './rectification.js';
 import { BRANCH_ELEMENTS, STEM_ELEMENTS, getStarElement, type FiveElementVi } from './starMetadata.js';
-import { buildExpertReport, buildInvariantExpertReport } from './expertSynthesis.js';
+import {
+  buildExpertReport,
+  buildInvariantExpertReport,
+  cleanClassicalSource,
+} from './expertSynthesis.js';
 import type { ValidatedBirthInput, ValidatedChartBundleRequest } from './validation.js';
 
 function sanitizeRuleId(rawId: string): string {
@@ -371,16 +375,18 @@ function nodeToProvenanceChip(
   const safeFacts = node.matchedFacts.map(sanitizeText);
   const shortFact = safeFacts[0] ?? `Mã ${safeNodeId}`;
 
+  const cleanedSource = cleanClassicalSource(sanitizeText(node.classicalSource));
+
   return {
     nodeId: safeNodeId,
     domain: node.domain,
-    badgeText: `${siloLabel} · ${shortFact} · ${sanitizeText(node.classicalSource)}`,
+    badgeText: `${siloLabel} · ${shortFact} · ${cleanedSource}`,
     silo: node.silo,
     stratum: node.stratum,
     polarity: node.polarity,
     claimVi: sanitizeText(node.claimVi),
     ...(node.actionableAdviceVi ? { actionableAdviceVi: sanitizeText(node.actionableAdviceVi) } : {}),
-    classicalSource: sanitizeText(node.classicalSource),
+    classicalSource: cleanedSource,
     premisesSummaryVi:
       safeFacts.length > 0
         ? safeFacts.join(' ∧ ')
@@ -422,16 +428,14 @@ function buildDomainSections(
     for (const id of cf.negativeNodeIds) conflictNodeSet.add(id);
   }
 
+  // Keep mappedChips dual-silo so ScholarlyXRayDrawer & CROSS_SILO conflicts remain intact
   const mappedChips = report.nodes.map((n) => nodeToProvenanceChip(n, conflictNodeSet, kbRuleMap));
   const sanitizedConflicts = sanitizeConflicts(report.conflicts);
 
+  const excludedZiweiSilo = input.activeSilo === 'nam-phai' ? 'toan-thu' : 'nam-phai';
   const byDomain = (domains: string[]) =>
     report.nodes
-      .filter(
-        (n) =>
-          domains.includes(n.domain) &&
-          !(input.activeSilo === 'nam-phai' && n.silo === 'toan-thu'),
-      )
+      .filter((n) => domains.includes(n.domain) && n.silo !== excludedZiweiSilo)
       .map((n) => nodeToProvenanceChip(n, conflictNodeSet, kbRuleMap));
 
   const conflictsByDomain = (domains: string[]) =>
@@ -491,7 +495,7 @@ function buildDomainSections(
       `invariantIntersection=true ∧ ${premise}`,
     );
 
-  const sec1Items = byDomain(['menh', 'phuc']);
+  const sec1Items = byDomain(['menh', 'phuc', 'huynh_de', 'phu_mau']);
   if (!isInvariantIntersection && menhPalace.voChinhDieu) {
     const tuanTrietDesc = [
       menhPalace.tuanTrung ? 'Tuần Trung' : '',
@@ -510,7 +514,9 @@ function buildDomainSections(
             : ''
         }${tuanTrietDesc ? ` (${tuanTrietDesc} trấn cung giữ độ ổn định)` : ''}.`,
         'Tận dụng sự linh hoạt của Mệnh Vô Chính Diệu để mượn lực môi trường, quý nhân và trục Thiên Di làm bệ phóng dài hạn.',
-        'Tử Vi Đẩu Số Tân Biên & Đẩu Số Cốt Tủy Phú (Mệnh Vô Chính Diệu)',
+        activeSheet.silo === 'toan-thu'
+          ? 'Tử Vi Đẩu Số Toàn Thư · Đẩu Số Cốt Tủy Phú (Mệnh Vô Chính Diệu)'
+          : 'Tử Vi Đẩu Số Tân Biên & Đẩu Số Cốt Tủy Phú (Mệnh Vô Chính Diệu)',
         `voChinhDieu=true ∧ borrowed=[${borrowedDesc}] ∧ tamKhong=[${menhPalace.tamKhongTypes.join(',')}]`,
       ),
     );
@@ -530,7 +536,9 @@ function buildDomainSections(
             activeSheet.silo,
             `Mệnh lập tại cung ${menhPalace.stemVi} ${menhPalace.branchVi} (${menhMajorDesc}), bản mệnh ${activeSheet.napAmVi} phối hợp ${activeSheet.cucNameVi}, tạo trục cốt cách nền tảng giữa Mệnh (${menhPalace.branchVi}) và Thân cư tại cung ${activeSheet.palacesByBranch[activeSheet.thanBranch]?.palaceName}.`,
             'Tận dụng nhịp độ ổn định của Cục số để tích lũy chuyên môn dài hạn thay vì phân tán nguồn lực.',
-            'Tử Vi Đẩu Số Tân Biên & Toàn Thư Q.1',
+            activeSheet.silo === 'toan-thu'
+              ? 'Tử Vi Đẩu Số Toàn Thư Q.1'
+              : 'Tử Vi Đẩu Số Tân Biên & Toàn Thư Q.1',
             `menhBranch=${menhPalace.branchVi} ∧ cuc=${activeSheet.cucNameVi}`,
           ),
     );
@@ -559,7 +567,9 @@ function buildDomainSections(
           activeSheet.silo,
           `Cung Quan Lộc tọa tại ${quanPalace.stemVi} ${quanPalace.branchVi} với tổ hợp [${quanStars}], tam hợp cùng Mệnh (${menhPalace.branchVi}) và Tài Bạch (${taiPalace.branchVi}) định hình phong cách gây dựng sự nghiệp thực chất.`,
           'Xây dựng hệ thống năng lực có chiều sâu chuyên môn và quy trình rõ ràng.',
-          'Tử Vi Nghiệm Lý & Đẩu Số Toàn Thư',
+          activeSheet.silo === 'toan-thu'
+            ? 'Tử Vi Đẩu Số Toàn Thư Q.2 · Quan Lộc'
+            : 'Tử Vi Nghiệm Lý & Đẩu Số Toàn Thư',
           `quanPalace=${quanPalace.branchVi} ∧ stars=[${quanStars}]`,
         ),
       );
@@ -596,7 +606,7 @@ function buildDomainSections(
     }
   }
 
-  const sec4Items = byDomain(['phu_the']);
+  const sec4Items = byDomain(['phu_the', 'tu_tuc']);
   if (sec4Items.length === 0) {
     if (isInvariantIntersection) {
       sec4Items.push(
@@ -619,7 +629,9 @@ function buildDomainSections(
           activeSheet.silo,
           `Cung Phu Thê an tại ${phuThePalace.stemVi} ${phuThePalace.branchVi} (${ptStars}), đối chiếu trực tiếp với cung Quan Lộc, phản ánh sự cân bằng giữa trách nhiệm sự nghiệp và sự thấu hiểu đồng hành trong đời sống hôn nhân.`,
           'Đề cao đối thoại thẳng thắn, tôn trọng không gian phát triển riêng của người đồng hành.',
-          'Tử Vi Đẩu Số Tân Biên',
+          activeSheet.silo === 'toan-thu'
+            ? 'Tử Vi Đẩu Số Toàn Thư Q.2 · Tam Thê Thiếp'
+            : 'Tử Vi Đẩu Số Tân Biên',
           `phuThePalace=${phuThePalace.branchVi} ∧ stars=[${ptStars}]`,
         ),
       );
@@ -669,7 +681,7 @@ function buildDomainSections(
           'Tử Vi Đẩu Số Toàn Thư · Thiên Di Luận',
           `thienDiBranch=${diPalace.branchVi}`,
         );
-  const sec6Items = [migChip, ...byDomain(['thien_di'])];
+  const sec6Items = [migChip, ...byDomain(['thien_di', 'no_boc'])];
 
   const activeZion = input.activeSilo === 'nam-phai' ? chart.ziweiNamPhai : chart.ziweiToanThu;
   const ln = activeZion.luuNien;
@@ -718,7 +730,7 @@ function buildDomainSections(
       titleVi: 'Tính Cách Cốt Lõi & Đời Sống Tinh Thần',
       leadSummaryVi: 'Những nét tính cách nền tảng và chỗ dựa tinh thần của bạn.',
       items: sec1Items,
-      conflicts: conflictsByDomain(['menh', 'phuc']),
+      conflicts: conflictsByDomain(['menh', 'phuc', 'huynh_de', 'phu_mau']),
     },
     {
       id: 'quan-loc',
@@ -742,7 +754,7 @@ function buildDomainSections(
       titleVi: 'Tình Duyên, Hôn Nhân & Hòa Khí Gia Đình',
       leadSummaryVi: 'Cách gắn kết với người bạn đời và giữ gìn hạnh phúc gia đình.',
       items: sec4Items,
-      conflicts: conflictsByDomain(['phu_the']),
+      conflicts: conflictsByDomain(['phu_the', 'tu_tuc']),
     },
     {
       id: 'co-dia-dieu-hau',
@@ -758,7 +770,7 @@ function buildDomainSections(
       titleVi: 'Đi Xa Lập Nghiệp & Quan Hệ Bên Ngoài (Cung Thiên Di)',
       leadSummaryVi: 'Gợi ý hướng phát triển khi đi xa, chuyển nơi ở hoặc hợp tác bên ngoài.',
       items: sec6Items,
-      conflicts: conflictsByDomain(['thien_di']),
+      conflicts: conflictsByDomain(['thien_di', 'no_boc']),
     },
     {
       id: 'van-han-luu-nien',

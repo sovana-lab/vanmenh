@@ -30,15 +30,15 @@ export interface ExpertOverviewTabProps {
 function tierColor(tier: WebExpertPalaceScore['tierVi']): string {
   switch (tier) {
     case 'Đại Cát':
-      return '#166534';
+      return 'var(--jade-ink)';
     case 'Thuận Lợi':
-      return '#0F766E';
+      return 'var(--elem-thuy)';
     case 'Trung Hòa':
-      return '#9A6F22';
+      return 'var(--elem-kim)';
     case 'Cần Lưu Tâm':
-      return '#B45309';
+      return 'var(--astral-gold-ink)';
     case 'Báo Động':
-      return '#991B1B';
+      return 'var(--vermilion-ink)';
   }
 }
 
@@ -195,7 +195,7 @@ export function ExpertOverviewTab({
                     padding: '0.18rem 0.55rem',
                     borderRadius: '999px',
                     background: 'var(--vermilion-anchor)',
-                    color: '#fff',
+                    color: 'var(--vermilion-cta-text)',
                   }}
                 >
                   Mức rủi ro {headline.tuHuyetAlert.riskPercent}%
@@ -442,22 +442,22 @@ export function ExpertOverviewTab({
           >
             <defs>
               <linearGradient id="vmWaveGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#9A6F22" stopOpacity="0.28" />
-                <stop offset="100%" stopColor="#9A6F22" stopOpacity="0.02" />
+                <stop offset="0%" stopColor="var(--astral-gold)" stopOpacity="0.28" />
+                <stop offset="100%" stopColor="var(--astral-gold)" stopOpacity="0.02" />
               </linearGradient>
             </defs>
             {/* Midline */}
             <line x1={padX} y1={svgH / 2} x2={svgW - padX} y2={svgH / 2} stroke="var(--border-fine)" strokeDasharray="4 4" />
             {areaPath && <path d={areaPath} fill="url(#vmWaveGrad)" />}
-            <polyline fill="none" stroke="#9A6F22" strokeWidth="2.5" points={polylinePts} />
+            <polyline fill="none" stroke="var(--astral-gold-ink)" strokeWidth="2.5" points={polylinePts} />
             {wavePoints.map(({ x, y, entry }) => {
               const isSelected = entry.lunarMonth === selectedMonth;
               const dotFill =
                 entry.tag === 'DINH_LOC'
-                  ? '#166534'
+                  ? 'var(--jade-ink)'
                   : entry.tag === 'DAY_HAN'
-                    ? '#991B1B'
-                    : '#9A6F22';
+                    ? 'var(--vermilion-ink)'
+                    : 'var(--astral-gold-ink)';
               return (
                 <g
                   key={entry.lunarMonth}
@@ -469,7 +469,7 @@ export function ExpertOverviewTab({
                     cy={y}
                     r={isSelected ? 7.5 : 5}
                     fill={dotFill}
-                    stroke="#FFFDF9"
+                    stroke="var(--bg-surface)"
                     strokeWidth="2"
                   />
                   <text
@@ -540,9 +540,9 @@ export function ExpertOverviewTab({
                   fontWeight: 700,
                   color:
                     activeMonthEntry.tag === 'DINH_LOC'
-                      ? '#166534'
+                      ? 'var(--jade-ink)'
                       : activeMonthEntry.tag === 'DAY_HAN'
-                        ? '#991B1B'
+                        ? 'var(--vermilion-ink)'
                         : 'var(--astral-gold-ink)',
                 }}
               >
@@ -567,7 +567,7 @@ export function ExpertOverviewTab({
 
             <div className="vm-dodont-grid" style={{ marginTop: '0.4rem' }}>
               <div className="vm-do-box">
-                <div style={{ fontWeight: 700, color: '#166534', fontSize: '0.9rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                <div style={{ fontWeight: 700, color: 'var(--jade-ink)', fontSize: '0.9rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                   <CheckCircle2 size={15} aria-hidden="true" />
                   <span>Nên làm</span>
                 </div>
@@ -617,12 +617,12 @@ export function ExpertOverviewTab({
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
                   <strong>{m.headlineVi}</strong>
-                  <span style={{ fontWeight: 700, fontSize: '0.85rem', color: m.tag === 'DINH_LOC' ? '#166534' : m.tag === 'DAY_HAN' ? '#991B1B' : 'var(--astral-gold-ink)' }}>
+                  <span style={{ fontWeight: 700, fontSize: '0.85rem', color: m.tag === 'DINH_LOC' ? 'var(--jade-ink)' : m.tag === 'DAY_HAN' ? 'var(--vermilion-ink)' : 'var(--astral-gold-ink)' }}>
                     {m.score}/100
                   </span>
                 </div>
                 <div style={{ fontSize: '0.88rem', lineHeight: 1.6, color: 'var(--ink-secondary)' }}>
-                  <div><strong style={{ color: '#166534' }}>Nên:</strong> {m.nenLamVi[0]}</div>
+                  <div><strong style={{ color: 'var(--jade-ink)' }}>Nên:</strong> {m.nenLamVi[0]}</div>
                   <div><strong style={{ color: 'var(--vermilion-ink)' }}>Tránh:</strong> {m.canTranhVi[0]}</div>
                 </div>
               </div>

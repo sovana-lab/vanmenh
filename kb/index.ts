@@ -9,7 +9,11 @@ export type RuleDomain =
   | 'tat_ach'
   | 'phuc'
   | 'dien'
-  | 'thien_di';
+  | 'thien_di'
+  | 'huynh_de'
+  | 'tu_tuc'
+  | 'no_boc'
+  | 'phu_mau';
 export type RulePolarity = 'CAT' | 'HUNG' | 'TRUNG';
 
 export type LiuyaoTheUngRelation =

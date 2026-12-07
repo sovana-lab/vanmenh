@@ -263,15 +263,15 @@ export function ExpertQaTab({
             </strong>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', alignItems: 'flex-start', width: '100%', maxWidth: '420px', fontSize: '0.92rem', color: 'var(--ink-secondary)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                <CheckCircle2 size={15} color="#166534" aria-hidden="true" />
+                <CheckCircle2 size={15} color="var(--jade-ink)" aria-hidden="true" />
                 <span>Đọc câu hỏi và đối chiếu tuổi hiện tại</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', opacity: progressStep >= 2 ? 1 : 0.45 }}>
-                <CheckCircle2 size={15} color={progressStep >= 2 ? '#166534' : 'var(--ink-muted)'} aria-hidden="true" />
+                <CheckCircle2 size={15} color={progressStep >= 2 ? 'var(--jade-ink)' : 'var(--ink-muted)'} aria-hidden="true" />
                 <span>Soi chính tinh, tam hợp, giáp cung và Tuần/Triệt</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', opacity: progressStep >= 3 ? 1 : 0.45 }}>
-                <CheckCircle2 size={15} color={progressStep >= 3 ? '#166534' : 'var(--ink-muted)'} aria-hidden="true" />
+                <CheckCircle2 size={15} color={progressStep >= 3 ? 'var(--jade-ink)' : 'var(--ink-muted)'} aria-hidden="true" />
                 <span>Quét đại hạn &amp; lưu niên tìm mốc thuận lợi</span>
               </div>
             </div>

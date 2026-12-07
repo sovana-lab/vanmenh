@@ -5,7 +5,7 @@ export type RectificationCategory =
   | 'SOMATIC_MEDICAL'
   | 'KINSHIP_TOPOLOGY';
 
-export type AgeCohort = 'U18' | '18_30' | '30_50' | '50_PLUS';
+export type AgeCohort = 'U18' | '18_24' | '25_40' | '41_PLUS';
 
 export interface RectificationOption {
   readonly id: string;
@@ -56,9 +56,9 @@ export const RECTIFICATION_QUESTIONS: readonly VanmenhRectificationQuestion[] =
 
 export function resolveAgeCohort(age: number): AgeCohort {
   if (age < 18) return 'U18';
-  if (age <= 30) return '18_30';
-  if (age <= 50) return '30_50';
-  return '50_PLUS';
+  if (age <= 24) return '18_24';
+  if (age <= 40) return '25_40';
+  return '41_PLUS';
 }
 
 export function getQuestionsByCohort(cohort: AgeCohort): VanmenhRectificationQuestion[] {
@@ -77,9 +77,9 @@ export const RECTIFICATION_BANK_STATS = {
   totalQuestions: RECTIFICATION_QUESTIONS.length,
   byCohort: {
     U18: RECTIFICATION_QUESTIONS.filter((q) => q.ageCohort === 'U18').length,
-    '18_30': RECTIFICATION_QUESTIONS.filter((q) => q.ageCohort === '18_30').length,
-    '30_50': RECTIFICATION_QUESTIONS.filter((q) => q.ageCohort === '30_50').length,
-    '50_PLUS': RECTIFICATION_QUESTIONS.filter((q) => q.ageCohort === '50_PLUS').length,
+    '18_24': RECTIFICATION_QUESTIONS.filter((q) => q.ageCohort === '18_24').length,
+    '25_40': RECTIFICATION_QUESTIONS.filter((q) => q.ageCohort === '25_40').length,
+    '41_PLUS': RECTIFICATION_QUESTIONS.filter((q) => q.ageCohort === '41_PLUS').length,
   },
   byCategory: {
     RETRODICTIVE_TIMELINE: RECTIFICATION_QUESTIONS.filter(

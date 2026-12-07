@@ -33,7 +33,7 @@ On the web (`https://vanmenh-tuvi.vercel.app`), Vận Mệnh uses a mobile-first
 - **Rate Limit & Body Budget:** `25` requests / minute per IP on `/api/agent` (`16 KB` max JSON body); `60` requests / minute per IP on `/api/trach-nhat` (`32 KB` max JSON body), no API key required.
 - **Output Formats:** Compact JSON by default (`< 12 KB` verified on `/api/agent`). Pass `"format": "markdown"` in the JSON body or header `Accept: text/markdown` to receive ready-to-post Markdown.
 - **HTTP Methods:** `/api/agent` supports `GET`, `HEAD` (`200` with headers and empty body for uptime/link monitors), `POST`, and `OPTIONS` (`Allow: GET, HEAD, POST, OPTIONS`). `/api/trach-nhat` supports `POST` (`405` + `Allow: POST` on other methods).
-- **Vietnamese Prose Output Caveat:** While JSON field keys, status flags, and `action: "ask"` topic aliases support English inputs, analytical prose fields (`ziwei.archetype`, `ziwei.cuc`, `ziwei.palaces[*].palace`, `bazi.climateNote`, `expertHighlights.*`, `partnership.*`, `romance.*`, and `ask` fields `verdict`, `starAnalysis`, `timingAnalysis`, `cautionAndAdvice`, `citations`) are returned in **Vietnamese** sourced from the verified classical knowledge base (`579` rules). When serving non-Vietnamese users, translate/summarize those returned strings faithfully without altering star names, scores, or SHA-256 hashes.
+- **Vietnamese Prose Output Caveat:** While JSON field keys, status flags, and `action: "ask"` topic aliases support English inputs, analytical prose fields (`ziwei.archetype`, `ziwei.cuc`, `ziwei.palaces[*].palace`, `bazi.climateNote`, `expertHighlights.*`, `partnership.*`, `romance.*`, and `ask` fields `verdict`, `starAnalysis`, `timingAnalysis`, `cautionAndAdvice`, `citations`) are returned in **Vietnamese** sourced from the verified 12-palace classical knowledge base (`1,683` rules, `100,000`-chart calibrated). When serving non-Vietnamese users, translate/summarize those returned strings faithfully without altering star names, scores, or SHA-256 hashes.
 
 ---
 
@@ -84,7 +84,7 @@ Choose **`POST /api/agent`** / **`POST /api/trach-nhat`** for zero-install HTTP 
 | **Personalized Trạch Nhật (`V2-M3`)** | Dedicated **`POST /api/trach-nhat`** (12 Trực, 28 Tú, Hoàng/Hắc Đạo day & 6 hours, birth clash filter, max 93 days, `sha256`) | Dedicated 7th MCP tool **`find_auspicious_dates`** (bit-exact `sovana-geo-time@0.2.3` lockstep across TS & Python) |
 | **`chart` SHA-256 Stability** | `chartSha256` is birth-invariant; **`solverSha256` rotates every 2-hour UTC+7 *shichen*** (`inquiryNowMs: Date.now()` at `agentOracle.ts:403`) | `chartSha256`, `baziSha256`, and `sha256` are 100% input-invariant (`cast_iching_hexagram` accepts deterministic `nowMs`) |
 | **GIS & Calendar Tools** | Implicit province/alias lookup inside `chart` / `synastry` / `ask` | Dedicated `resolve_vietnam_location` (`{lat, lon}`, `63 ↔ 34`, `24` special zones) & `convert_vietnam_calendar` (`solar_to_lunar`, `lunar_to_solar`) |
-| **Expert Prose & Q&A** | Included (`579` KB rules, `expertHighlights`, 7-topic `ask`, `format: "markdown"`) | Structured `ChartIR`, `BaziChart`, `HopBanReport`, `Liuyao`, `multiLayerSihua`, `phiTinhSummary`, `FindAuspiciousDatesResult` + 5 bundled *Thầy Số* `skills/` |
+| **Expert Prose & Q&A** | Included (`1,683` 12-palace KB rules, `96`-question age-stratified rectification bank, `expertHighlights`, 7-topic `ask`, `format: "markdown"`) | Structured `ChartIR`, `BaziChart`, `HopBanReport`, `Liuyao`, `multiLayerSihua`, `phiTinhSummary`, `FindAuspiciousDatesResult` + 5 bundled *Thầy Số* `skills/` |
 | **Rate Limit & Runtime** | `25` rpm (`/api/agent`, `16 KB`), `60` rpm (`/api/trach-nhat`, `32 KB`), stateless HTTP | Unlimited offline local stdio JSON-RPC 2.0 (Node `>= 22`, zero 3rd-party deps) |
 
 ---
@@ -293,7 +293,7 @@ Example payload (`{"action":"chart","date":"1990-06-15","time":"14:30","gender":
     "engine": "sovana-kernel-v1",
     "astronomy": "JPL DE440s + True Solar Time",
     "hallucinationRate": "0%",
-    "kbRulesEvaluated": 579
+    "kbRulesEvaluated": 1683
   }
 }
 ```
