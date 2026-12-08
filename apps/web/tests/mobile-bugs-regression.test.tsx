@@ -345,4 +345,51 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     expect(headerActionIdx).toBeGreaterThan(vmBtnIdx);
     expect(css).toMatch(/\.vm-btn\.vm-header-action-btn\s*\{[^}]*border-color:\s*transparent/s);
   });
+
+  it('prevents phantom 1995 chart after opening Gieo Quẻ Ngay or /app without a birth date, and keeps certainty tabs 3-col on mobile', async () => {
+    const mockBundle = createMockBundle('saigon-1968');
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes('/api/chart/bundle')) {
+        return new Response(JSON.stringify(mockBundle), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    });
+
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }));
+
+    const { container } = render(<App />);
+    const certGroup = container.querySelector('.vm-certainty-tabs');
+    expect(certGroup?.className).toContain('grid-cols-3');
+    expect(certGroup?.className).not.toContain('grid-cols-1');
+
+    // Open Gieo Quẻ Ngay without entering any birth date
+    fireEvent.click(screen.getByRole('button', { name: 'Gieo Quẻ Ngay' }));
+    await screen.findByLabelText(/Câu hỏi muốn gieo quẻ/i, {}, { timeout: 5000 });
+    expect(document.body.textContent).not.toContain('01/01/1995');
+    expect(document.body.textContent).not.toContain('Lá Số Cá Nhân');
+
+    // Clicking Lá Số without birth date MUST show onboarding BirthProfileForm instead of casting 1995 phantom chart
+    fireEvent.click(screen.getByRole('tab', { name: 'Lá Số' }));
+    await screen.findByLabelText(/Họ và tên/i, {}, { timeout: 3000 });
+    expect(screen.queryByTestId('astrolabe-grid')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Quay lại lá số/i })).toBeNull();
+
+    // Navigating home MUST render fresh Lập Lá Số Mới form without "Chỉnh sửa ngày giờ sinh"
+    fireEvent.click(screen.getByRole('link', { name: /Về trang chủ VẬN MỆNH/i }));
+    expect(screen.queryByText(/Chỉnh sửa ngày giờ sinh/i)).toBeNull();
+    expect(screen.getByText(/Lập Lá Số Mới/i)).toBeTruthy();
+  }, 15_000);
 });

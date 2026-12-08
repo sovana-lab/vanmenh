@@ -894,7 +894,7 @@ export function useBirthProfileForm({
         ? validateAndCommitLunar(dayDraft, monthDraft, yearDraft, leapDraft)
         : validateAndCommitSolar(dayDraft, monthDraft, yearDraft);
       if (!ok) {
-        setDateError('Vui lòng nhập ngày, tháng và năm sinh của bạn (hoặc bấm chọn một hồ sơ mẫu bên dưới).');
+        setDateError('Vui lòng nhập đầy đủ ngày, tháng và năm sinh của bạn.');
         const targetId =
           dayDraft === '' ? 'vm-day' : monthDraft === '' ? 'vm-month' : 'vm-year';
         document.getElementById(targetId)?.focus();

@@ -148,15 +148,19 @@ function getInitialAppState(): {
         toolSubTab: resolved.toolSubTab ?? 'hoi-chuyen-gia',
       };
     }
-    if (tabOverride || isStep2) {
+    const isStandaloneTarget =
+      resolved.primaryTab === 'cong-cu' &&
+      (resolved.toolSubTab === 'bazi-liuyao' || resolved.toolSubTab === 'chon-ngay');
+    if (tabOverride || isStep2 || isStandaloneTarget) {
       const saved = loadSavedProfiles();
-      const fallbackProfile: BirthProfileState = saved[0]
-        ? { ...saved[0], hasBirthDate: true, hasBirthTime: true }
+      const hasSaved = saved.length > 0;
+      const fallbackProfile: BirthProfileState = hasSaved
+        ? { ...saved[0]!, hasBirthDate: true, hasBirthTime: true }
         : createBlankBirthProfile();
       return {
         route: resolvedRoute.route === 'agents' ? 'agents' : 'studio',
         profile: fallbackProfile,
-        hasCast: true,
+        hasCast: hasSaved || isStandaloneTarget,
         primaryTab: resolved.primaryTab,
         overviewSubView: resolved.overviewSubView ?? 'bat-mach',
         toolSubTab: resolved.toolSubTab ?? 'hoi-chuyen-gia',
@@ -242,6 +246,9 @@ export function App() {
   const [copiedAiPromptToast, setCopiedAiPromptToast] = useState(false);
   const aiPromptToastTimerRef = useRef<number | null>(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const hasRealBirthDate = profile.hasBirthDate !== false;
+  const isStandaloneToolView =
+    primaryTab === 'cong-cu' && (toolSubTab === 'bazi-liuyao' || toolSubTab === 'chon-ngay');
 
   useEffect(() => {
     return () => {
@@ -281,7 +288,8 @@ export function App() {
     rectStatusOverride ?? (rectification ? rectification.status : null);
 
   useEffect(() => {
-    if (!hasCast && !profile.hasBirthDate) return;
+    const shouldFetchBundle = hasRealBirthDate || (hasCast && isStandaloneToolView);
+    if (!shouldFetchBundle) return;
     const ctrl = new AbortController();
     const delayMs = isEditingForm ? 350 : 0;
 
@@ -326,13 +334,22 @@ export function App() {
     rectAnswers,
     effectiveRectStatus,
     retrySeed,
+    hasRealBirthDate,
+    isStandaloneToolView,
   ]);
 
   const isAgentsRoute = route === 'agents';
 
-  // Sync URL hash quietly when cast (skip while viewing /agents guide)
+  // Sync URL hash quietly when cast; keep standalone tools free of phantom 1995 birth params
   useEffect(() => {
     if (!hasCast || isAgentsRoute || typeof window === 'undefined') return;
+    if (!hasRealBirthDate) {
+      if (isStandaloneToolView) {
+        const realm = mapPrimaryTabToRealm(primaryTab, toolSubTab);
+        window.history.replaceState(null, '', `/app#step=3&realm=${encodeURIComponent(realm)}`);
+      }
+      return;
+    }
     const nextUrl = serializeProfileToUrl(profile, 3, {
       realm: mapPrimaryTabToRealm(primaryTab, toolSubTab),
     });
@@ -341,7 +358,7 @@ export function App() {
       const nextRelative = `/app${nextUrl.slice(hashIdx)}`;
       window.history.replaceState(null, '', nextRelative);
     }
-  }, [hasCast, isAgentsRoute, profile, primaryTab, toolSubTab]);
+  }, [hasCast, hasRealBirthDate, isStandaloneToolView, isAgentsRoute, profile, primaryTab, toolSubTab]);
 
   const handleUpdateProfile = useCallback((patch: Partial<BirthProfileState>) => {
     setProfile((prev) => ({ ...prev, ...patch }));
@@ -694,7 +711,6 @@ export function App() {
     [applyLocationRoute],
   );
 
-  const hasRealBirthDate = profile.hasBirthDate !== false;
   const isInvariantBundle = Boolean(
     bundle &&
       (bundle.activeSheet.isInvariantMasked ||
@@ -767,6 +783,20 @@ export function App() {
         openAgentsPage();
         return;
       }
+      if (view === 'bat-tu' || view === 'chon-ngay') {
+        setIsEditingForm(false);
+        setHasCast(true);
+        setPrimaryTab('cong-cu');
+        handleSelectToolSubTab(view === 'bat-tu' ? 'bazi-liuyao' : 'chon-ngay');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      if (!hasRealBirthDate) {
+        setHasCast(false);
+        setIsEditingForm(true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
       setIsEditingForm(false);
       if (view === 'la-so') {
         setHasCast(true);
@@ -775,32 +805,43 @@ export function App() {
       } else {
         setHasCast(true);
         setPrimaryTab('cong-cu');
-        if (view === 'bat-tu') handleSelectToolSubTab('bazi-liuyao');
-        else if (view === 'hop-ban') handleSelectToolSubTab('hop-ban');
-        else if (view === 'chon-ngay') handleSelectToolSubTab('chon-ngay');
+        if (view === 'hop-ban') handleSelectToolSubTab('hop-ban');
         else if (view === 'khao-gio') handleSelectToolSubTab('khao-gio');
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [handleSelectToolSubTab, openAgentsPage],
+    [handleSelectToolSubTab, hasRealBirthDate, openAgentsPage],
   );
 
-  const handleSelectMobileTab = useCallback((tab: MobileBottomNavTab) => {
-    sacredAudio.playWoodblockTap();
-    if (tab === 'ho-so') {
-      setIsSavedOpen(true);
-      return;
-    }
-    setIsEditingForm(false);
-    if (tab === 'la-so') {
-      setPrimaryTab('la-so');
-    } else if (tab === 'luan-giai') {
-      setPrimaryTab('tong-quan');
-    } else {
-      setPrimaryTab('cong-cu');
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  const handleSelectMobileTab = useCallback(
+    (tab: MobileBottomNavTab) => {
+      sacredAudio.playWoodblockTap();
+      if (tab === 'ho-so') {
+        setIsSavedOpen(true);
+        return;
+      }
+      if (!hasRealBirthDate && (tab === 'la-so' || tab === 'luan-giai')) {
+        setHasCast(false);
+        setIsEditingForm(true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      setIsEditingForm(false);
+      if (tab === 'la-so') {
+        setPrimaryTab('la-so');
+      } else if (tab === 'luan-giai') {
+        setPrimaryTab('tong-quan');
+      } else {
+        setHasCast(true);
+        if (toolSubTab !== 'bazi-liuyao' && toolSubTab !== 'chon-ngay' && !hasRealBirthDate) {
+          handleSelectToolSubTab('bazi-liuyao');
+        }
+        setPrimaryTab('cong-cu');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [handleSelectToolSubTab, hasRealBirthDate, toolSubTab],
+  );
 
   const handleToggleTheme = useCallback(() => {
     sacredAudio.playWoodblockTap();
@@ -813,17 +854,19 @@ export function App() {
     setAudioPlaying(sacredAudio.isPlaying());
   }, []);
 
+  const showStudioOnboarding = !hasCast || (!hasRealBirthDate && !isStandaloneToolView);
+
   const studioBody = (
     <div className="mx-auto w-full max-w-[1600px] px-3 py-2 sm:px-4 sm:py-2">
-      {!hasCast && (
+      {showStudioOnboarding && (
         <div className="flex min-h-[calc(100dvh-7rem)] items-center justify-center py-4">
           <BirthProfileForm
             variant="onboarding"
             title="Lập Lá Số Mới"
             subtitle="Nhập ngày giờ sinh và nơi sinh bên dưới."
             profile={profile}
-            temporal={bundle?.temporal ?? null}
-            isLunarDivergentVnCn={isLunarDivergentVnCn}
+            temporal={hasRealBirthDate ? (bundle?.temporal ?? null) : null}
+            isLunarDivergentVnCn={hasRealBirthDate && isLunarDivergentVnCn}
             onUpdateProfile={handleUpdateProfile}
             onSelectPreset={handleSelectPreset}
             onResetBlank={handleResetBlank}
@@ -833,9 +876,9 @@ export function App() {
         </div>
       )}
 
-      {hasCast && (
+      {!showStudioOnboarding && (
         <>
-          {primaryTab === 'cong-cu' && (
+          {primaryTab === 'cong-cu' && hasRealBirthDate && (
             <div className="vm-profile-bar">
               <div className="vm-profile-bar-info">
                 <div className="vm-profile-bar-name">
@@ -966,7 +1009,7 @@ export function App() {
             </div>
           )}
 
-          {bundle && (
+          {bundle && hasRealBirthDate && (
             <>
               {primaryTab !== 'cong-cu' && (
                 <div className={hasRealBirthDate ? 'vm-screen-workspace' : undefined}>
@@ -1390,13 +1433,13 @@ export function App() {
           ) : (
             <>
           {/* Landing Hero + Input Form (before cast OR when editing) */}
-          {(!hasCast || isEditingForm) && (
+          {(!hasCast || !hasRealBirthDate || isEditingForm) && (
             <LandingPage
               profile={profile}
-              temporal={bundle?.temporal ?? null}
-              isLunarDivergentVnCn={isLunarDivergentVnCn}
-              hasCast={hasCast}
-              onCloseTray={hasCast ? () => setIsEditingForm(false) : undefined}
+              temporal={hasRealBirthDate ? (bundle?.temporal ?? null) : null}
+              isLunarDivergentVnCn={hasRealBirthDate && isLunarDivergentVnCn}
+              hasCast={hasCast && hasRealBirthDate}
+              onCloseTray={hasCast && hasRealBirthDate ? () => setIsEditingForm(false) : undefined}
               onUpdateProfile={handleUpdateProfile}
               onSelectPreset={handleSelectPreset}
               onResetBlank={handleResetBlank}
@@ -1807,8 +1850,8 @@ export function App() {
           </footer>
         </main>
 
-        {/* Floating Scroll-To-Top Button */}
-        {showScrollTop && (
+        {/* Floating Scroll-To-Top Button (hidden while editing onboarding form so it never overlaps CTAs) */}
+        {showScrollTop && hasCast && hasRealBirthDate && !isEditingForm && (
           <button
             type="button"
             className="vm-scroll-top-fab vm-print-hide"

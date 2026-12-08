@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { PalaceEditorialSheet } from '../src/components/PalaceEditorialSheet';
 import { ExtendedToolsTab } from '../src/components/expert/ExtendedToolsTab';
-import { DEMO_PRESETS } from '../src/lib/urlState';
+import { DEMO_PRESETS, serializeProfileToUrl } from '../src/lib/urlState';
 import { createMockBundle } from './fixtures/mockBundle';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -208,7 +208,8 @@ describe('AI Master Prompt UI Wiring (PalaceEditorialSheet, ExtendedToolsTab, Ap
   it('copies masked/unmasked AI Master Prompt from App and renders accessible live toast', async () => {
     const mockBundle = createMockBundle('saigon-1968');
     const { writeText } = stubAppGlobals(mockBundle);
-    window.history.replaceState(null, '', '/?tab=hop-ban');
+    const seededUrl = `${serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3)}&tab=hop-ban`;
+    window.history.replaceState(null, '', seededUrl);
 
     render(<App />);
 

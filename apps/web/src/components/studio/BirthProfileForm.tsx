@@ -620,10 +620,16 @@ export function BirthProfileForm({
           <div
             role="group"
             aria-label="Chọn mức độ nhớ giờ sinh"
-            className="vm-certainty-tabs grid grid-cols-1 sm:grid-cols-3 gap-1 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] p-1"
+            className="vm-certainty-tabs grid grid-cols-3 gap-1 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] p-1"
           >
             {CERTAINTY_MODES.map((mode) => {
               const active = profile.hourCertaintyMode === mode.id;
+              const shortLabel =
+                mode.id === 'EXACT_TIME'
+                  ? 'Chính xác'
+                  : mode.id === 'TIME_WINDOW'
+                    ? 'Khoảng buổi'
+                    : 'Chưa rõ giờ';
               return (
                 <button
                   key={mode.id}
@@ -631,13 +637,15 @@ export function BirthProfileForm({
                   aria-pressed={active}
                   onClick={() => form.handleCertaintyModeChange(mode.id)}
                   className={cn(
-                    'min-h-[44px] rounded-xs px-2.5 text-xs font-semibold transition-colors cursor-pointer text-center',
+                    'min-h-[44px] rounded-xs px-1.5 sm:px-2.5 text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer text-center leading-tight',
                     active
                       ? 'bg-[var(--bg-elevated)] text-[var(--ink-deep)] border border-[var(--border-strong)] shadow-xs'
                       : 'text-[var(--ink-muted)] hover:text-[var(--ink-deep)] border border-transparent',
                   )}
                 >
-                  {mode.label}
+                  <span className="sr-only">{mode.label}</span>
+                  <span aria-hidden="true" className="sm:hidden">{shortLabel}</span>
+                  <span aria-hidden="true" className="hidden sm:inline">{mode.label}</span>
                 </button>
               );
             })}

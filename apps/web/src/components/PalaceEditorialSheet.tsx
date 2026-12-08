@@ -161,30 +161,30 @@ function getCellBridgeAnchor(
         hostBranch: 1,
         style: { right: 0, top: '20px', transform: 'translate(50%, 0)' },
       };
-    case 2: // Dần (1,4) & Mão (1,3) -> rest just above horizontal border between Mão & Dần
+    case 2: // Dần (1,4) & Mão (1,3) -> centered cleanly on horizontal border seam between Mão & Dần
       return {
         hostBranch: 3,
-        style: { left: '50%', bottom: '1px', transform: 'translate(-50%, 15%)' },
+        style: { left: '50%', bottom: 0, transform: 'translate(-50%, 50%)' },
       };
-    case 4: // Thìn (1,2) & Tỵ (1,1) -> rest just above horizontal border between Tỵ & Thìn
+    case 4: // Thìn (1,2) & Tỵ (1,1) -> centered cleanly on horizontal border seam between Tỵ & Thìn
       return {
         hostBranch: 5,
-        style: { left: '50%', bottom: '1px', transform: 'translate(-50%, 15%)' },
+        style: { left: '50%', bottom: 0, transform: 'translate(-50%, 50%)' },
       };
     case 6: // Ngọ (2,1) & Mùi (3,1) -> clear of Mộc Dục / Phúc Đức footers & Thiên Bàn top border
       return {
         hostBranch: 6,
-        style: { right: 0, bottom: '18px', transform: 'translate(50%, 0)' },
+        style: { right: 0, bottom: '20px', transform: 'translate(50%, 0)' },
       };
-    case 8: // Thân (4,1) & Dậu (4,2) -> rest just above horizontal border between Thân & Dậu
+    case 8: // Thân (4,1) & Dậu (4,2) -> centered cleanly on horizontal border seam between Thân & Dậu
       return {
         hostBranch: 8,
-        style: { left: '50%', bottom: '1px', transform: 'translate(-50%, 15%)' },
+        style: { left: '50%', bottom: 0, transform: 'translate(-50%, 50%)' },
       };
-    default: // (10,11) Tuất (4,3) & Hợi (4,4) -> rest just above horizontal border between Tuất & Hợi
+    default: // (10,11) Tuất (4,3) & Hợi (4,4) -> centered cleanly on horizontal border seam between Tuất & Hợi
       return {
         hostBranch: 10,
-        style: { left: '50%', bottom: '1px', transform: 'translate(-50%, 15%)' },
+        style: { left: '50%', bottom: 0, transform: 'translate(-50%, 50%)' },
       };
   }
 }
@@ -1966,6 +1966,86 @@ export function PalaceEditorialSheet({
           ))}
         </div>
       </div>
+
+      {/* Desktop Quick Bát Tự & 10-Đại-Vận Summary Bar (fills left column cleanly without adding clutter on mobile) */}
+      {studioMode && !showDaiVanScrubber && daiHanCycles.length > 0 && (
+        <section
+          data-testid="desktop-chart-footer-summary"
+          aria-label="Tóm tắt Tứ Trụ và lộ trình 10 Đại Vận"
+          className="vm-print-hide hidden lg:flex flex-col gap-2 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--ink-secondary)] shadow-[var(--shadow-card)]"
+        >
+          {temporal && (
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[var(--border-fine)] pb-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-semibold text-[var(--ink-deep)]">Tứ Trụ:</span>
+                <span className="mono font-medium text-[var(--ink-deep)]">
+                  {temporal.pillars.baziYearPillar.labelVi} · {temporal.pillars.baziMonthPillar.labelVi} ·{' '}
+                  {temporal.pillars.dayPillar.labelVi} · {temporal.pillars.hourPillar.labelVi}
+                </span>
+              </div>
+              <span className="text-[11px] text-[var(--ink-muted)]">
+                {sheet.napAmVi} · {sheet.cucNameVi} · Mệnh Chủ {sheet.menhChu}
+              </span>
+            </div>
+          )}
+
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                10 Đại Vận (chọn để soi lớp vận hạn)
+              </span>
+              {selectedDaiHanBranch !== null && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedDaiHanBranch(null);
+                    setShowDvMenhOverlay(false);
+                    setShowDvSihuaOverlay(false);
+                  }}
+                  className="text-[11px] font-semibold text-[var(--vermilion-ink)] hover:underline cursor-pointer"
+                >
+                  Tắt lớp ĐV
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-5 gap-1">
+              {daiHanCycles.slice(0, 10).map((cycle) => {
+                const isSelected = effectiveDaiHanBranch === cycle.branchIndex && (showDvMenhOverlay || selectedDaiHanBranch !== null);
+                const isNow = cycle.isCurrent;
+                return (
+                  <button
+                    key={cycle.branchIndex}
+                    type="button"
+                    aria-pressed={isSelected}
+                    title={`Đại vận ${cycle.startAge}–${cycle.endAge} tuổi (${cycle.startYear}–${cycle.endYear}) · Cung ${cycle.palaceName}`}
+                    onClick={() => {
+                      if (selectedDaiHanBranch === cycle.branchIndex && showDvMenhOverlay) {
+                        setSelectedDaiHanBranch(null);
+                        setShowDvMenhOverlay(false);
+                        setShowDvSihuaOverlay(false);
+                      } else {
+                        setSelectedDaiHanBranch(cycle.branchIndex);
+                        setShowDvMenhOverlay(true);
+                        setShowDvSihuaOverlay(true);
+                      }
+                    }}
+                    className={
+                      isSelected
+                        ? 'flex flex-col items-start rounded-sm border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-1.5 py-1 text-left text-[11px] font-semibold text-[var(--vermilion-ink)] cursor-pointer'
+                        : isNow
+                          ? 'flex flex-col items-start rounded-sm border border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] px-1.5 py-1 text-left text-[11px] font-semibold text-[var(--astral-gold-ink)] cursor-pointer'
+                          : 'flex flex-col items-start rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/65 px-1.5 py-1 text-left text-[11px] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)] cursor-pointer'
+                    }
+                  >
+                    <span className="mono leading-tight">{cycle.startAge}–{cycle.endAge}t</span>
+                    <span className="truncate w-full text-[10px] opacity-85">{cycle.palaceName}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Optional 100-Year 10-Đại-Vận Interactive Timeline Scrubber (BELOW chart + legend when toggled ON) */}
       {showDaiVanScrubber && (

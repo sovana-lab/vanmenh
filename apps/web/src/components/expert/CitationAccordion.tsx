@@ -36,21 +36,21 @@ export function CitationAccordion({
     `Tầng 2 · Căn cứ sao & nguồn cổ thư (${citations.length} trích dẫn${focusPalaces.length > 0 ? ` · ${focusPalaces.length} cung` : ''})`;
 
   return (
-    <div className="mt-4 border-t border-dashed border-[var(--border-strong)] pt-3">
+    <div className="mt-3 border-t border-dashed border-[var(--border-fine)] pt-2">
       <button
         type="button"
         aria-expanded={isOpen}
         onClick={() => setLocalOpen((prev) => !prev)}
-        className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] px-3.5 py-2 text-left text-sm font-semibold text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)] cursor-pointer"
+        className="flex min-h-[44px] lg:min-h-[34px] w-full items-center justify-between gap-2 rounded-md px-1.5 py-1 text-left text-xs font-medium text-[var(--ink-muted)] hover:bg-[var(--bg-recessed)]/50 hover:text-[var(--ink-deep)] transition-colors cursor-pointer"
       >
-        <span className="inline-flex items-center gap-2">
-          <BookOpenCheck size={16} strokeWidth={1.7} aria-hidden="true" />
+        <span className="inline-flex items-center gap-1.5">
+          <BookOpenCheck size={14} strokeWidth={1.7} aria-hidden="true" />
           <span>{toggleLabel}</span>
         </span>
         {isOpen ? (
-          <ChevronUp size={16} strokeWidth={1.7} aria-hidden="true" />
+          <ChevronUp size={14} strokeWidth={1.7} aria-hidden="true" />
         ) : (
-          <ChevronDown size={16} strokeWidth={1.7} aria-hidden="true" />
+          <ChevronDown size={14} strokeWidth={1.7} aria-hidden="true" />
         )}
       </button>
 

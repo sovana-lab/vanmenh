@@ -1942,7 +1942,7 @@
   }
 
   .laso-grid.vm-studio-laso-grid .laso-palace {
-    padding: 0.14rem 0.28rem;
+    padding: 0.14rem 0.28rem 0.28rem;
     gap: 0.06rem;
   }
 
@@ -2029,13 +2029,18 @@
   .laso-grid.vm-studio-laso-grid .laso-palace-foot {
     font-size: 0.635rem;
     padding-top: 0.1rem;
+    padding-bottom: 0.12rem;
+    gap: 0.45rem;
     line-height: 1.1;
   }
 
   .laso-grid.vm-studio-laso-grid .tuan-triet-pill {
-    font-size: 0.62rem;
-    padding: 0.04rem 0.32rem;
-    line-height: 1.1;
+    font-size: 0.54rem;
+    letter-spacing: 0.02em;
+    padding: 0.04rem 0.3rem;
+    line-height: 1.05;
+    white-space: nowrap;
+    box-shadow: 0 0 0 1.5px var(--bg-surface);
   }
 
   .vm-studio-sheet-root .vm-ngu-hanh-legend {

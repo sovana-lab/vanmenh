@@ -696,6 +696,14 @@ describe('Deterministic Expert Scoring & Synthesis Engine', () => {
       const report = bundle.expertReport;
       expect(JSON.stringify(report), s.label).not.toMatch(OPAQUE_FINANCE_RE);
 
+      const mainProseText = [
+        ...report.sixAspects.map((a) => a.plainProseVi),
+        ...report.chapters.flatMap((c) => c.layer1Practical.paragraphsVi),
+      ].join('\n');
+      expect(mainProseText, `${s.label} opaque star dump`).not.toMatch(
+        /xung chiếu;\s*tam hợp|điểm, lên\s*\d+\/100|Bản cung vướng/i,
+      );
+
       const taiPalace = bundle.activeSheet.palacesByBranch.find((p) => p.palaceName === 'Tài Bạch');
       const taiMajors = taiPalace
         ? taiPalace.majorStars.length > 0

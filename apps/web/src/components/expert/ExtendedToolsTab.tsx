@@ -167,12 +167,47 @@ export function ExtendedToolsTab({
     onChangeSubTab?.(next);
   };
 
+  const hasRealBirthDate = profile.hasBirthDate !== false;
+
   const isInvariantOnly = Boolean(
     bundle &&
       (bundle.activeSheet.isInvariantMasked ||
         bundle.effectiveShichenBranch === null ||
         bundle.expertReport?.mode === 'INVARIANT_ONLY' ||
         bundle.activeSheet.palacesByBranch.length < 12),
+  );
+
+  const renderMissingBirthDateCard = (featureTitle: string, showSavedShortcut = false) => (
+    <section className="vm-expert-card">
+      <p className="vm-kicker-label">CHƯA CÓ THÔNG TIN SINH THẦN</p>
+      <h2 className="vm-expert-h2">Nhập ngày giờ sinh để dùng {featureTitle}</h2>
+      <p className="vm-reading-prose" style={{ fontSize: '0.95rem', color: 'var(--ink-secondary)' }}>
+        Hệ thống chỉ an sao và luận giải khi bạn đã nhập ngày sinh thật — không tự tạo lá số mẫu hay đoán giờ sinh ngầm.
+      </p>
+      <div className="flex flex-wrap gap-2 pt-1">
+        {onOpenCalibration && (
+          <button
+            type="button"
+            className="vm-btn vm-btn-primary"
+            style={{ minHeight: '44px' }}
+            onClick={onOpenCalibration}
+          >
+            <span>Nhập ngày giờ sinh</span>
+          </button>
+        )}
+        {showSavedShortcut && (
+          <button
+            type="button"
+            className="vm-btn"
+            style={{ minHeight: '44px' }}
+            onClick={onOpenSavedProfiles}
+          >
+            <FolderHeart size={16} aria-hidden="true" />
+            <span>Hồ sơ đã lưu trên máy ({savedCount})</span>
+          </button>
+        )}
+      </div>
+    </section>
   );
 
   const renderBundleFallback = (loadingMessage: string) => {
@@ -240,7 +275,9 @@ export function ExtendedToolsTab({
       </div>
 
       {subTab === 'hoi-chuyen-gia' && (
-        bundle?.expertReport ? (
+        !hasRealBirthDate ? (
+          renderMissingBirthDateCard('Hỏi Chuyên Gia', true)
+        ) : bundle?.expertReport ? (
           <Suspense
             fallback={
               <div className="vm-expert-card">Đang mở mục Hỏi Chuyên Gia...</div>
@@ -273,7 +310,9 @@ export function ExtendedToolsTab({
         </div>
       )}
 
-      {subTab === 'hop-ban' && (
+      {subTab === 'hop-ban' && !hasRealBirthDate && renderMissingBirthDateCard('Hợp Bàn & Xuất Ấn Bản', true)}
+
+      {subTab === 'hop-ban' && hasRealBirthDate && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
           <section className="vm-expert-card">
             <p className="vm-kicker-label">HỢP BÀN, LƯU TRỮ &amp; CHIA SẺ</p>
@@ -441,7 +480,9 @@ export function ExtendedToolsTab({
         )
       )}
 
-      {subTab === 'khao-gio' && (
+      {subTab === 'khao-gio' && !hasRealBirthDate && renderMissingBirthDateCard('Khảo Giờ Sinh')}
+
+      {subTab === 'khao-gio' && hasRealBirthDate && (
         <section className="vm-expert-card">
           {rectError ? (
             <div className="vm-expert-card-accent" role="alert" style={{ padding: '0.4rem 0 0.4rem 0.85rem' }}>
