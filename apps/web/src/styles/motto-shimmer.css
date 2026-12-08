@@ -1,4 +1,106 @@
 /* ==========================================================================
+   Sơn Thủy Mountain Landscape Scroll & Integrated Calligraphic Motto Plaque
+   ========================================================================== */
+
+.vm-hero-scroll-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid rgba(154, 114, 32, 0.28);
+  background: linear-gradient(180deg, #f6f2e9 0%, #fbf6ea 68%, #f4ead6 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 253, 249, 0.85),
+    0 12px 32px rgba(34, 24, 12, 0.07);
+}
+
+.vm-hero-mountain-frame {
+  position: relative;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 300px;
+  overflow: hidden;
+  background: #f6f2e9;
+}
+
+.vm-hero-mountain-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+  filter: contrast(1.03) saturate(0.96);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.vm-hero-scroll-card:hover .vm-hero-mountain-img {
+  transform: scale(1.02);
+}
+
+.vm-hero-mountain-fade {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 44%;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(251, 246, 234, 0) 0%,
+    rgba(251, 246, 234, 0.55) 55%,
+    #fbf5e7 100%
+  );
+}
+
+.vm-hero-scroll-card .vm-motto-plaque {
+  flex: 0 0 auto;
+  border: none;
+  border-top: 1px solid rgba(154, 114, 32, 0.16);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 1.15rem 1.35rem 1.35rem;
+}
+
+.vm-hero-scroll-card .vm-motto-plaque::after {
+  display: none;
+}
+
+[data-theme="son-mai"] .vm-hero-scroll-card {
+  border-color: rgba(224, 190, 118, 0.3);
+  background: linear-gradient(180deg, #1a1815 0%, #171410 72%, #1f1a13 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(224, 190, 118, 0.08),
+    0 14px 34px rgba(0, 0, 0, 0.42);
+}
+
+[data-theme="son-mai"] .vm-hero-mountain-frame {
+  background: #1a1815;
+}
+
+[data-theme="son-mai"] .vm-hero-mountain-img {
+  filter: brightness(0.84) contrast(1.08) sepia(0.14);
+}
+
+[data-theme="son-mai"] .vm-hero-mountain-fade {
+  background: linear-gradient(
+    to bottom,
+    rgba(24, 21, 17, 0) 0%,
+    rgba(24, 21, 17, 0.62) 55%,
+    #181511 100%
+  );
+}
+
+[data-theme="son-mai"] .vm-hero-scroll-card .vm-motto-plaque {
+  border-top-color: rgba(224, 190, 118, 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vm-hero-scroll-card:hover .vm-hero-mountain-img {
+    transform: none;
+  }
+}
+
+/* ==========================================================================
    Humanistic Calligraphic Motto Plaque — Counterweight & Luminous Shimmer
    Supports light (hoang-giay) and dark (son-mai) themes, zero-JS CSS motion,
    and prefers-reduced-motion accessibility.

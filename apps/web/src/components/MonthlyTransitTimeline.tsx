@@ -169,6 +169,102 @@ export function MonthlyTransitTimeline({ sheet, onSelectBranch }: MonthlyTransit
         </div>
       </div>
 
+      {/* 12-Month Rhythm Wave Visual Bar Strip */}
+      <div
+        data-testid="monthly-rhythm-wave"
+        style={{
+          marginBottom: '0.75rem',
+          padding: '0.6rem 0.75rem 0.45rem',
+          borderRadius: 'var(--radius-sm)',
+          border: '1px solid var(--border-fine)',
+          background: 'var(--bg-canvas)',
+        }}
+      >
+        <svg
+          viewBox="0 0 600 84"
+          width="100%"
+          style={{ maxHeight: '92px', display: 'block' }}
+          role="img"
+          aria-label={`Biểu đồ nhịp vận 12 tháng Âm lịch năm ${focusYear}`}
+        >
+          <line
+            x1="12"
+            y1="44"
+            x2="588"
+            y2="44"
+            stroke="var(--border-strong)"
+            strokeDasharray="3 3"
+            strokeWidth="1"
+          />
+          {sortedMonths.map((entry, idx) => {
+            const p = sheet.palacesByBranch[entry.branchIndex];
+            const shList = sheet.luuNienSihua.filter((sh) => sh.branchIndex === entry.branchIndex);
+            let impulse = 0;
+            if (p) {
+              for (const s of p.majorStars) {
+                if (s.brightness === 'Miếu' || s.brightness === 'Vượng') impulse += 1;
+                else if (s.brightness === 'Hãm') impulse -= 1;
+              }
+            }
+            for (const sh of shList) {
+              if (sh.transform === 'Hóa Lộc' || sh.transform === 'Hóa Khoa') impulse += 2.2;
+              else if (sh.transform === 'Hóa Quyền') impulse += 1.4;
+              else if (sh.transform === 'Hóa Kỵ') impulse -= 2.4;
+            }
+            const clamped = Math.max(-3.6, Math.min(3.6, impulse));
+            const cx = 18 + (idx + 0.5) * (564 / 12);
+            const h = Math.max(7, Math.abs(clamped) * 8.5);
+            const y = clamped >= 0 ? 44 - h : 44;
+            const isAct = entry.lunarMonth === activeEntry.lunarMonth;
+            const fill =
+              clamped > 0.6 ? '#2e6f40' : clamped < -0.6 ? '#b52b1e' : '#9a6b20';
+            return (
+              <g
+                key={entry.lunarMonth}
+                style={{ cursor: 'pointer' }}
+                onClick={() => {
+                  hasInteractedRef.current = true;
+                  setSelectedMonth(entry.lunarMonth);
+                }}
+              >
+                {isAct && (
+                  <rect
+                    x={cx - 16}
+                    y="4"
+                    width="32"
+                    height="76"
+                    rx="5"
+                    fill="var(--astral-gold-soft)"
+                    opacity="0.7"
+                  />
+                )}
+                <rect
+                  x={cx - 8}
+                  y={y}
+                  width="16"
+                  height={h}
+                  rx="3"
+                  fill={fill}
+                  opacity={isAct ? 1 : 0.78}
+                  stroke={isAct ? 'var(--ink-deep)' : 'none'}
+                  strokeWidth={isAct ? '1.3' : '0'}
+                />
+                <text
+                  x={cx}
+                  y="76"
+                  textAnchor="middle"
+                  fontSize="9"
+                  fontWeight={isAct ? '700' : '500'}
+                  fill={isAct ? 'var(--ink-deep)' : 'var(--ink-muted)'}
+                >
+                  T{entry.lunarMonth}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+
       {/* Horizontal 12-Month Strip */}
       <div
         ref={stripRef}

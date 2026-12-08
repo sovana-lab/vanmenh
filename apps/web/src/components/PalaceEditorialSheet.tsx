@@ -1982,6 +1982,7 @@ export function PalaceEditorialSheet({
       {showDaiVanScrubber && (
         <DaiVanTimelineScrubber
           cycles={daiHanCycles}
+          palacesByBranch={sheet.palacesByBranch}
           selectedBranch={effectiveDaiHanBranch}
           currentBranch={serverActiveDaiHanBranch}
           showDvMenhOverlay={showDvMenhOverlay}

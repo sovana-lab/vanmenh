@@ -15,6 +15,13 @@ import { handleRovingTabKeyDown } from '../lib/useDialogA11y';
 import type { LiuyaoLineValue, WebBaziViewModel, WebLiuyaoViewModel } from '../types/viewModels';
 import { LiuyaoCoinRitual3D } from './LiuyaoCoinRitual3D';
 import type { LiuyaoJournalPanelProps } from './LiuyaoJournalPanel';
+import {
+  BRANCH_HANZI,
+  DayMasterStrengthGaugeSvg,
+  ELEMENT_VISUAL_META,
+  FiveElementsPentagonSvg,
+  STEM_HANZI,
+} from './BaziVisualizations';
 
 // ponytail: keep LiuyaoJournalPanel + liuyaoJournal in a separate lazy chunk (~0 B in entry index-*.js),
 // while caching the resolved module once preloaded so post-reload rendering has zero Suspense race.
@@ -425,27 +432,102 @@ export function BaziLiuyaoPanel({
               );
             }
 
+            const isDayMasterPillar = p.roleVi === 'Ngày';
+            const stemMeta = p.stemElement !== '—' ? ELEMENT_VISUAL_META[p.stemElement] : null;
+            const branchMeta = p.branchElement !== '—' ? ELEMENT_VISUAL_META[p.branchElement] : null;
+            const stemHan = STEM_HANZI[p.stemVi] ?? p.stemVi[0] ?? '';
+            const branchHan = BRANCH_HANZI[p.branchVi] ?? p.branchVi[0] ?? '';
+
             return (
               <div
                 key={p.roleVi}
+                data-testid={isDayMasterPillar ? 'bazi-day-master-pillar' : undefined}
                 style={{
-                  background: 'var(--bg-canvas)',
-                  border: '1px solid var(--border-fine)',
+                  background: isDayMasterPillar ? 'var(--astral-gold-soft)' : 'var(--bg-canvas)',
+                  border: isDayMasterPillar
+                    ? '1.5px solid var(--astral-gold-border)'
+                    : '1px solid var(--border-fine)',
                   borderRadius: 'var(--radius-sm)',
-                  padding: '0.72rem 0.65rem',
+                  padding: '0.78rem 0.65rem',
                   textAlign: 'center',
                   minWidth: 0,
+                  boxShadow: isDayMasterPillar ? 'var(--shadow-card)' : undefined,
                 }}
               >
-                <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
-                  Trụ {p.roleVi}
+                <div
+                  className="mono"
+                  style={{
+                    fontSize: '0.72rem',
+                    fontWeight: isDayMasterPillar ? 700 : 600,
+                    color: isDayMasterPillar ? 'var(--astral-gold-ink)' : 'var(--ink-muted)',
+                    letterSpacing: isDayMasterPillar ? '0.06em' : undefined,
+                  }}
+                >
+                  {isDayMasterPillar ? 'TRỤ NGÀY · BẠN' : `Trụ ${p.roleVi}`}
                 </div>
-                <div className="vm-badge" style={{ marginTop: '0.3rem', fontSize: '0.75rem' }}>
+                <div
+                  className={`vm-badge ${isDayMasterPillar ? 'vm-badge-gold' : ''}`}
+                  style={{ marginTop: '0.3rem', fontSize: '0.75rem' }}
+                >
                   {p.tenGodStemVi}
                 </div>
-                <div style={{ margin: '0.45rem 0', fontSize: '1.1875rem', fontWeight: 700, fontFamily: 'var(--font-display)' }}>
-                  <span className={`elem-${p.stemElement}`}>{p.stemVi}</span>{' '}
-                  <span className={`elem-${p.branchElement}`}>{p.branchVi}</span>
+                <div
+                  style={{
+                    margin: '0.55rem 0 0.45rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.55rem',
+                  }}
+                >
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.2rem' }}>
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        width: '36px',
+                        height: '36px',
+                        borderRadius: '999px',
+                        background: stemMeta?.softBg ?? 'var(--bg-recessed)',
+                        border: `1.5px solid ${stemMeta?.color ?? 'var(--border-strong)'}`,
+                        color: stemMeta?.color ?? 'var(--ink-deep)',
+                        fontFamily: 'var(--font-display)',
+                        fontSize: '1.15rem',
+                        fontWeight: 700,
+                      }}
+                    >
+                      {stemHan}
+                    </span>
+                    <span className={`elem-${p.stemElement}`} style={{ fontSize: '0.84rem', fontWeight: 700 }}>
+                      {p.stemVi}
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.2rem' }}>
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        width: '36px',
+                        height: '36px',
+                        borderRadius: '999px',
+                        background: branchMeta?.softBg ?? 'var(--bg-recessed)',
+                        border: `1.5px solid ${branchMeta?.color ?? 'var(--border-strong)'}`,
+                        color: branchMeta?.color ?? 'var(--ink-deep)',
+                        fontFamily: 'var(--font-display)',
+                        fontSize: '1.15rem',
+                        fontWeight: 700,
+                      }}
+                    >
+                      {branchHan}
+                    </span>
+                    <span className={`elem-${p.branchElement}`} style={{ fontSize: '0.84rem', fontWeight: 700 }}>
+                      {p.branchVi}
+                    </span>
+                  </div>
                 </div>
                 <div style={{ fontSize: '0.8125rem', color: 'var(--ink-secondary)', fontWeight: 500 }}>
                   {p.napAmVi}
@@ -485,6 +567,27 @@ export function BaziLiuyaoPanel({
               </div>
             );
           })}
+        </div>
+
+        {/* Visual Telemetry: Semicircular Strength Gauge + Interactive 5-Elements Sinh/Khắc Pentagon */}
+        <div
+          style={{
+            marginTop: '1rem',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))',
+            gap: '0.75rem',
+          }}
+        >
+          {!isInvariantOnly && (
+            <DayMasterStrengthGaugeSvg
+              scoreBps={bazi.dayMasterScoreBps}
+              strengthClass={bazi.strengthClass}
+              strengthLabelVi={bazi.strengthLabelVi}
+              dayMasterStemVi={bazi.dayMasterStemVi}
+              dayMasterElement={bazi.dayMasterElement}
+            />
+          )}
+          <FiveElementsPentagonSvg bazi={bazi} isInvariantOnly={isInvariantOnly} />
         </div>
 
         {/* Cùng Thông Bảo Giám Điều Hậu */}

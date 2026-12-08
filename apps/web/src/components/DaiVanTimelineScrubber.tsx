@@ -1,9 +1,14 @@
 import { Eye, EyeOff, RotateCcw, Sparkles } from 'lucide-react';
 import { handleRovingTabKeyDown } from '../lib/useDialogA11y';
-import type { WebDaiHanCycleViewModel, WebSihuaPlacementViewModel } from '../types/viewModels';
+import type {
+  WebDaiHanCycleViewModel,
+  WebPalaceViewModel,
+  WebSihuaPlacementViewModel,
+} from '../types/viewModels';
 
 export interface DaiVanTimelineScrubberProps {
   cycles: readonly WebDaiHanCycleViewModel[];
+  palacesByBranch?: readonly WebPalaceViewModel[];
   selectedBranch: number | null;
   currentBranch: number | null;
   showDvMenhOverlay: boolean;
@@ -29,8 +34,47 @@ const SIHUA_CLASS: Readonly<Record<WebSihuaPlacementViewModel['transform'], stri
   'Hóa Kỵ': 'is-ky',
 };
 
+function computeCycleImpulse(
+  cycle: WebDaiHanCycleViewModel,
+  palace?: WebPalaceViewModel,
+): { delta: number; tone: 'tailwind' | 'headwind' | 'steady'; tagVi: string } {
+  let score = 0;
+  if (palace) {
+    for (const s of palace.majorStars) {
+      if (s.brightness === 'Miếu') score += 2.2;
+      else if (s.brightness === 'Vượng') score += 1.6;
+      else if (s.brightness === 'Đắc') score += 0.8;
+      else if (s.brightness === 'Hãm') score -= 1.6;
+      if (s.sihuaTransform === 'Hóa Lộc') score += 2.0;
+      else if (s.sihuaTransform === 'Hóa Khoa') score += 1.5;
+      else if (s.sihuaTransform === 'Hóa Quyền') score += 1.2;
+      else if (s.sihuaTransform === 'Hóa Kỵ') score -= 2.2;
+    }
+    if (palace.voChinhDieu) score -= 0.4;
+    if (palace.tuanTrung || palace.trietLo) score -= 0.7;
+    if (palace.tuLinhPresent.length >= 2) score += 1.0;
+  }
+  for (const tf of cycle.transforms) {
+    if (tf.branchIndex === cycle.branchIndex) {
+      if (tf.transform === 'Hóa Lộc') score += 1.8;
+      else if (tf.transform === 'Hóa Khoa') score += 1.2;
+      else if (tf.transform === 'Hóa Quyền') score += 0.9;
+      else if (tf.transform === 'Hóa Kỵ') score -= 2.0;
+    }
+  }
+  const clamped = Math.max(-5.5, Math.min(5.5, score));
+  if (clamped >= 1.1) {
+    return { delta: clamped, tone: 'tailwind', tagVi: 'Thuận thế' };
+  }
+  if (clamped <= -1.0) {
+    return { delta: clamped, tone: 'headwind', tagVi: 'Thử thách' };
+  }
+  return { delta: clamped, tone: 'steady', tagVi: 'Chuyển nhịp' };
+}
+
 export function DaiVanTimelineScrubber({
   cycles,
+  palacesByBranch,
   selectedBranch,
   currentBranch,
   showDvMenhOverlay,
@@ -48,6 +92,42 @@ export function DaiVanTimelineScrubber({
   const prevCycle = activeIdx > 0 ? cycles[activeIdx - 1] ?? null : null;
   const isCustomSelected =
     currentBranch !== null && selectedBranch !== null && selectedBranch !== currentBranch;
+
+  // Deterministic 10-decade life-rhythm curve (Jade Almanac candlestick visual)
+  const curvePoints = cycles.map((cycle, idx) => {
+    const palace = palacesByBranch?.[cycle.branchIndex];
+    const imp = computeCycleImpulse(cycle, palace);
+    return { cycle, idx, ...imp };
+  });
+  let runningLevel = 0;
+  const rawCandles = curvePoints.map((pt) => {
+    const open = runningLevel;
+    // Amplified deterministic step so each decade's tailwind/headwind bar has crisp visual height
+    const step = pt.delta === 0 ? (pt.idx % 2 === 0 ? 0.65 : -0.65) : pt.delta * 1.45;
+    const close = Math.max(-9, Math.min(9, open * 0.32 + step));
+    runningLevel = close;
+    return { ...pt, open, close };
+  });
+  const maxAbsVal = Math.max(
+    2.5,
+    ...rawCandles.flatMap((c) => [Math.abs(c.open), Math.abs(c.close)]),
+  );
+  const candles = rawCandles;
+  const peakCandle = candles.reduce(
+    (best, c) => (c.delta > best.delta ? c : best),
+    candles[0]!,
+  );
+  const testCandle = candles.reduce(
+    (hard, c) => (c.delta < hard.delta ? c : hard),
+    candles[0]!,
+  );
+  const currentCandle = candles.find((c) => c.cycle.isCurrent) ?? candles[0]!;
+  const svgW = 640;
+  const svgH = 160;
+  const padX = 28;
+  const baselineY = 82;
+  const stepX = (svgW - padX * 2) / Math.max(1, candles.length);
+  const mapY = (v: number) => baselineY - (v / maxAbsVal) * 44;
 
   return (
     <section className="vm-daivan-scrubber" aria-label="Thanh chọn giai đoạn 100 năm">
@@ -103,6 +183,231 @@ export function DaiVanTimelineScrubber({
               <span>Về hiện tại</span>
             </button>
           )}
+        </div>
+      </div>
+
+      {/* 100-Year Life Rhythm Candlestick Curve (strictly outside role="tablist") */}
+      <div
+        data-testid="daivan-life-curve"
+        style={{
+          margin: '0.65rem 0 0.75rem',
+          padding: '0.7rem 0.85rem 0.6rem',
+          borderRadius: 'var(--radius-sm)',
+          border: '1px solid var(--border-fine)',
+          background: 'var(--bg-canvas)',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '0.35rem',
+            marginBottom: '0.35rem',
+          }}
+        >
+          <span
+            className="mono"
+            style={{
+              fontSize: '0.6875rem',
+              fontWeight: 700,
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+              color: 'var(--ink-muted)',
+            }}
+          >
+            Đường Cong Nhịp Vận 100 Năm · Chạm cột để chiếu Đại Vận
+          </span>
+          <span style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
+            <span style={{ color: '#2e6f40', fontWeight: 700 }}>■ Thuận thế</span> ·{' '}
+            <span style={{ color: '#b52b1e', fontWeight: 700 }}>■ Rèn luyện</span>
+          </span>
+        </div>
+
+        <svg
+          viewBox={`0 0 ${svgW} ${svgH}`}
+          width="100%"
+          style={{ maxHeight: '164px', display: 'block' }}
+          role="img"
+          aria-label="Biểu đồ đường cong 10 Đại Vận 100 năm"
+        >
+          {/* Horizon baseline */}
+          <line
+            x1={padX}
+            y1={baselineY}
+            x2={svgW - padX}
+            y2={baselineY}
+            stroke="var(--border-strong)"
+            strokeDasharray="3 4"
+            strokeWidth="1"
+          />
+          <text x={padX} y="24" fontSize="8.5" fontWeight="700" fill="#2e6f40" opacity="0.82">
+            THUẬN THẾ
+          </text>
+          <text x={padX} y={svgH - 22} fontSize="8.5" fontWeight="700" fill="#b52b1e" opacity="0.82">
+            THỬ THÁCH
+          </text>
+
+          {/* Connecting rhythm spline */}
+          <polyline
+            fill="none"
+            stroke="var(--astral-gold)"
+            strokeWidth="1.4"
+            opacity="0.55"
+            points={candles
+              .map((c, i) => `${(padX + (i + 0.5) * stepX).toFixed(1)},${mapY(c.close).toFixed(1)}`)
+              .join(' ')}
+          />
+
+          {candles.map((c, i) => {
+            const cx = padX + (i + 0.5) * stepX;
+            const y1 = mapY(c.open);
+            const y2 = mapY(c.close);
+            const top = Math.min(y1, y2);
+            const barH = Math.max(8, Math.abs(y2 - y1));
+            const isSel = activeCycle !== null && c.cycle.branchIndex === activeCycle.branchIndex;
+            const barColor =
+              c.tone === 'tailwind' ? '#2e6f40' : c.tone === 'headwind' ? '#b52b1e' : '#9a6b20';
+            const isCur = c.cycle.isCurrent;
+            const isPeak = c.cycle.index === peakCandle.cycle.index;
+            const isTest = c.cycle.index === testCandle.cycle.index && !isPeak;
+
+            return (
+              <g
+                key={c.cycle.index}
+                style={{ cursor: 'pointer' }}
+                onClick={() => onSelectBranch(c.cycle.branchIndex)}
+              >
+                {isCur && (
+                  <>
+                    <rect
+                      x={cx - stepX * 0.44}
+                      y={16}
+                      width={stepX * 0.88}
+                      height={svgH - 34}
+                      rx="6"
+                      fill="rgba(46, 111, 64, 0.08)"
+                    />
+                    <line
+                      x1={cx}
+                      y1={18}
+                      x2={cx}
+                      y2={svgH - 22}
+                      stroke="var(--ink-deep)"
+                      strokeWidth="1"
+                      opacity="0.4"
+                    />
+                    <rect
+                      x={cx - 34}
+                      y={3}
+                      width="68"
+                      height="14"
+                      rx="3"
+                      fill="var(--ink-deep)"
+                    />
+                    <text
+                      x={cx}
+                      y={12.5}
+                      textAnchor="middle"
+                      fontSize="7.5"
+                      fontWeight="700"
+                      fill="var(--bg-surface)"
+                    >
+                      HIỆN TẠI
+                    </text>
+                  </>
+                )}
+
+                {isSel && !isCur && (
+                  <rect
+                    x={cx - stepX * 0.42}
+                    y={18}
+                    width={stepX * 0.84}
+                    height={svgH - 36}
+                    rx="6"
+                    fill="var(--astral-gold-soft)"
+                    opacity="0.6"
+                  />
+                )}
+
+                <rect
+                  x={cx - 9}
+                  y={top}
+                  width="18"
+                  height={barH}
+                  rx="3.5"
+                  fill={barColor}
+                  opacity={isSel ? 1 : 0.82}
+                  stroke={isSel ? 'var(--ink-deep)' : 'none'}
+                  strokeWidth={isSel ? '1.5' : '0'}
+                />
+
+                {(isPeak || isTest) && (
+                  <>
+                    <circle
+                      cx={cx}
+                      cy={isPeak ? Math.max(24, top - 8) : Math.min(svgH - 28, top + barH + 8)}
+                      r="7"
+                      fill={isPeak ? '#2e6f40' : '#b52b1e'}
+                    />
+                    <text
+                      x={cx}
+                      y={(isPeak ? Math.max(24, top - 8) : Math.min(svgH - 28, top + barH + 8)) + 0.5}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fontSize="8.5"
+                      fontWeight="700"
+                      fill="#fffdf9"
+                    >
+                      {isPeak ? '1' : '2'}
+                    </text>
+                  </>
+                )}
+
+                <text
+                  x={cx}
+                  y={svgH - 6}
+                  textAnchor="middle"
+                  fontSize="8.5"
+                  fontWeight={isSel || isCur ? '700' : '500'}
+                  fill={isSel || isCur ? 'var(--ink-deep)' : 'var(--ink-muted)'}
+                >
+                  {c.cycle.startAge}t
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+
+        {/* 3 Milestones to Verify ("3 Mốc Đối Chứng") */}
+        <div
+          style={{
+            marginTop: '0.45rem',
+            paddingTop: '0.45rem',
+            borderTop: '1px dashed var(--border-fine)',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))',
+            gap: '0.45rem',
+            fontSize: '0.76rem',
+            color: 'var(--ink-secondary)',
+          }}
+        >
+          <div>
+            <strong style={{ color: '#2e6f40' }}>① Mốc thuận nhất:</strong> ĐV {peakCandle.cycle.startAge}–
+            {peakCandle.cycle.endAge}t ({peakCandle.cycle.startYear}–{peakCandle.cycle.endYear} ·{' '}
+            {peakCandle.cycle.palaceName})
+          </div>
+          <div>
+            <strong style={{ color: '#b52b1e' }}>② Mốc rèn bản lĩnh:</strong> ĐV {testCandle.cycle.startAge}–
+            {testCandle.cycle.endAge}t ({testCandle.cycle.startYear}–{testCandle.cycle.endYear} ·{' '}
+            {testCandle.cycle.palaceName})
+          </div>
+          <div>
+            <strong style={{ color: 'var(--ink-deep)' }}>③ Đại Vận hiện tại:</strong>{' '}
+            {currentCandle.cycle.startAge}–{currentCandle.cycle.endAge}t ({currentCandle.cycle.palaceName} ·{' '}
+            {currentCandle.tagVi})
+          </div>
         </div>
       </div>
 

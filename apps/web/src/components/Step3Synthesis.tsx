@@ -391,7 +391,16 @@ export function Step3Synthesis({
   }
 
   const wrapperContent = (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '1.15rem',
+        maxWidth: '960px',
+        width: '100%',
+        marginInline: 'auto',
+      }}
+    >
       {rectification?.status === 'INVARIANT_INTERSECTION' && (
         <div className="vm-callout vm-callout-gold" role="status">
           <strong>Đang hiển thị các điểm chung chắc chắn (giờ sinh chưa chốt cố định):</strong> Bản
@@ -401,12 +410,18 @@ export function Step3Synthesis({
         </div>
       )}
 
-      {/* Chapter Filter Pills (Single deduplicated scroll control — theme toggle lives in global header) */}
+      {/* Sticky Editorial Chapter Anchor Bar */}
       {effectiveSections.length > 0 && (
         <section
           className="vm-card vm-print-hide"
           aria-label="Lọc theo chương luận giải Sắc Phong"
-          style={{ padding: '0.85rem 1.15rem' }}
+          style={{
+            padding: '0.72rem 1rem',
+            position: 'sticky',
+            top: '0.45rem',
+            zIndex: 15,
+            backdropFilter: 'blur(8px)',
+          }}
         >
           <div
             role="tablist"

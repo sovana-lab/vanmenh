@@ -37,6 +37,23 @@ function ensurePeriod(text: string): string {
   return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
 }
 
+function scorePalaceVitality(palace: WebPalaceViewModel): number {
+  let score = 62;
+  for (const s of palace.majorStars) {
+    if (s.brightness === 'Miếu') score += 11;
+    else if (s.brightness === 'Vượng') score += 8;
+    else if (s.brightness === 'Đắc') score += 4;
+    else if (s.brightness === 'Hãm') score -= 7;
+    if (s.sihuaTransform === 'Hóa Lộc') score += 9;
+    else if (s.sihuaTransform === 'Hóa Khoa') score += 7;
+    else if (s.sihuaTransform === 'Hóa Quyền') score += 6;
+    else if (s.sihuaTransform === 'Hóa Kỵ') score -= 8;
+  }
+  if (palace.voChinhDieu) score -= 3;
+  if (palace.tuLinhPresent.length >= 2) score += 5;
+  return Math.max(32, Math.min(96, Math.round(score)));
+}
+
 export function ExecutiveSummaryCard({ profile, bundle }: ExecutiveSummaryCardProps) {
   const { activeSheet, bazi, domainSections, temporal } = bundle;
   const palaces = activeSheet.palacesByBranch;
@@ -210,6 +227,85 @@ export function ExecutiveSummaryCard({ profile, bundle }: ExecutiveSummaryCardPr
             {phuUc ? ` · Dụng ${phuUc.dungThanElementVi}, Hỷ ${phuUc.hyThanElementVi}` : ''}
           </strong>
         </div>
+      </div>
+
+      {/* 4-Pillar Vitality Ring Telemetry Strip */}
+      <div
+        data-testid="exec-vitality-rings"
+        aria-label="Chỉ số trực quan 4 trục lá số"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(140px, 100%), 1fr))',
+          gap: '0.65rem',
+          marginBottom: '1rem',
+        }}
+      >
+        {[
+          { label: 'Cốt cách · Mệnh', palace: menhPalace, color: '#b52b1e' },
+          { label: 'Sự nghiệp · Quan', palace: quanPalace, color: '#2e6f40' },
+          { label: 'Tài chính · Tài', palace: taiPalace, color: '#9a6b20' },
+          { label: 'Gia đạo · Phu Thê', palace: phuThePalace, color: '#1e5b88' },
+        ].map((axis) => {
+          const val = scorePalaceVitality(axis.palace);
+          const circ = 2 * Math.PI * 20;
+          const dashOffset = circ * (1 - val / 100);
+          return (
+            <div
+              key={axis.label}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.65rem',
+                padding: '0.6rem 0.75rem',
+                borderRadius: 'var(--radius-sm)',
+                border: '1px solid var(--border-fine)',
+                background: 'var(--bg-canvas)',
+              }}
+            >
+              <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true" style={{ flexShrink: 0 }}>
+                <circle
+                  cx="24"
+                  cy="24"
+                  r="20"
+                  fill="none"
+                  stroke="var(--border-fine)"
+                  strokeWidth="4.5"
+                />
+                <circle
+                  cx="24"
+                  cy="24"
+                  r="20"
+                  fill="none"
+                  stroke={axis.color}
+                  strokeWidth="4.5"
+                  strokeLinecap="round"
+                  strokeDasharray={circ.toFixed(1)}
+                  strokeDashoffset={dashOffset.toFixed(1)}
+                  transform="rotate(-90 24 24)"
+                />
+                <text
+                  x="24"
+                  y="24.5"
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fontSize="11.5"
+                  fontWeight="700"
+                  fill="var(--ink-deep)"
+                >
+                  {val}
+                </text>
+              </svg>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--ink-deep)', lineHeight: 1.25 }}>
+                  {axis.label}
+                </div>
+                <div className="mono" style={{ fontSize: '0.7rem', color: 'var(--ink-muted)', marginTop: '0.15rem' }}>
+                  Cung {axis.palace.branchVi}
+                </div>
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       <div className="vm-exec-grid">
