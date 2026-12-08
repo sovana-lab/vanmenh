@@ -1,4 +1,7 @@
-export type AppRoute = 'landing' | 'studio' | 'agents';
+export type AppRoute = 'landing' | 'studio' | 'agents' | 'west';
+
+export const EAST_STUDIO_PATH = '/vi/east';
+export const WEST_APP_PATH = '/en/west';
 
 export function normalizePathname(pathname: string): string {
   const cleaned = pathname.trim().replace(/\/+$/, '');
@@ -44,15 +47,35 @@ export function resolveRoute(
   hash = '',
 ): { route: AppRoute; redirectUrl: string | null } {
   const norm = normalizePathname(pathname);
-  if (norm === '/agents') {
+  const lower = norm.toLowerCase();
+
+  if (lower === '/agents') {
     return { route: 'agents', redirectUrl: null };
   }
-  if (norm === '/app' || norm.startsWith('/app/')) {
+
+  if (lower === WEST_APP_PATH || lower.startsWith(`${WEST_APP_PATH}/`)) {
+    return { route: 'west', redirectUrl: null };
+  }
+
+  if (lower === EAST_STUDIO_PATH || lower.startsWith(`${EAST_STUDIO_PATH}/`)) {
     return { route: 'studio', redirectUrl: null };
   }
-  if (norm === '/' && hasLegacyStudioParams(search, hash)) {
-    return { route: 'studio', redirectUrl: `/app${search}${hash}` };
+
+  if (lower === '/app' || lower.startsWith('/app/')) {
+    const suffix = norm.slice('/app'.length);
+    return {
+      route: 'studio',
+      redirectUrl: `${EAST_STUDIO_PATH}${suffix}${search}${hash}`,
+    };
   }
+
+  if (lower === '/' && hasLegacyStudioParams(search, hash)) {
+    return {
+      route: 'studio',
+      redirectUrl: `${EAST_STUDIO_PATH}${search}${hash}`,
+    };
+  }
+
   return { route: 'landing', redirectUrl: null };
 }
 

@@ -2038,7 +2038,7 @@ export function PalaceEditorialSheet({
                     }
                   >
                     <span className="mono leading-tight">{cycle.startAge}–{cycle.endAge}t</span>
-                    <span className="truncate w-full text-[10px] opacity-85">{cycle.palaceName}</span>
+                    <span className="truncate w-full text-[10px]">{cycle.palaceName}</span>
                   </button>
                 );
               })}

@@ -1,0 +1,463 @@
+import type { WestAspect, WestBodyPosition, WestNatalResponse } from './westTypes';
+
+const SIGN_GLYPHS: readonly string[] = [
+  '♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓',
+];
+
+const SIGN_NAMES: readonly string[] = [
+  'Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo',
+  'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces',
+];
+
+const ELEMENT_FILLS: readonly string[] = [
+  'rgba(240, 125, 136, 0.12)', // Fire
+  'rgba(95, 209, 165, 0.11)',  // Earth
+  'rgba(109, 168, 255, 0.12)', // Air
+  'rgba(214, 180, 111, 0.12)', // Water
+];
+
+export const BODY_GLYPHS: Record<string, string> = {
+  sun: '☉',
+  moon: '☽',
+  mercury: '☿',
+  venus: '♀',
+  mars: '♂',
+  jupiter: '♃',
+  saturn: '♄',
+  uranus: '♅',
+  neptune: '♆',
+  pluto: '♇',
+  north_node: '☊',
+  chiron: '⚷',
+};
+
+export const BODY_LABELS: Record<string, string> = {
+  sun: 'Sun',
+  moon: 'Moon',
+  mercury: 'Mercury',
+  venus: 'Venus',
+  mars: 'Mars',
+  jupiter: 'Jupiter',
+  saturn: 'Saturn',
+  uranus: 'Uranus',
+  neptune: 'Neptune',
+  pluto: 'Pluto',
+  north_node: 'North Node',
+  chiron: 'Chiron',
+};
+
+const ASPECT_COLORS: Record<string, string> = {
+  conjunction: '#d6b46f',
+  trine: '#5fd1a5',
+  sextile: '#6da8ff',
+  square: '#f07d88',
+  opposition: '#e56b70',
+  quincunx: '#b997e6',
+};
+
+function norm360(d: number): number {
+  const m = d % 360;
+  return m < 0 ? m + 360 : m;
+}
+
+// Traditional western wheel places ASC at 9 o'clock (180° in standard SVG polar coords)
+// and advances counter-clockwise as ecliptic longitude increases.
+function lonToSvgAngleRad(lonDeg: number, ascDeg: number): number {
+  const relDeg = norm360(lonDeg - ascDeg);
+  const svgDeg = 180 - relDeg;
+  return (svgDeg * Math.PI) / 180;
+}
+
+function polarToXY(cx: number, cy: number, r: number, rad: number): { x: number; y: number } {
+  return {
+    x: cx + r * Math.cos(rad),
+    y: cy + r * Math.sin(rad),
+  };
+}
+
+function describeArcSector(
+  cx: number,
+  cy: number,
+  rOuter: number,
+  rInner: number,
+  startLon: number,
+  endLon: number,
+  ascDeg: number,
+): string {
+  const a1 = lonToSvgAngleRad(startLon, ascDeg);
+  const a2 = lonToSvgAngleRad(endLon, ascDeg);
+  const p1 = polarToXY(cx, cy, rOuter, a1);
+  const p2 = polarToXY(cx, cy, rOuter, a2);
+  const p3 = polarToXY(cx, cy, rInner, a2);
+  const p4 = polarToXY(cx, cy, rInner, a1);
+  return [
+    `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`,
+    `A ${rOuter} ${rOuter} 0 0 0 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`,
+    `L ${p3.x.toFixed(2)} ${p3.y.toFixed(2)}`,
+    `A ${rInner} ${rInner} 0 0 1 ${p4.x.toFixed(2)} ${p4.y.toFixed(2)}`,
+    'Z',
+  ].join(' ');
+}
+
+function spreadBodyDisplayAngles(
+  bodies: readonly WestBodyPosition[],
+  minSepDeg = 9.5,
+): Map<string, number> {
+  const sorted = [...bodies].sort((a, b) => a.longitudeDeg - b.longitudeDeg);
+  const placed = sorted.map((b) => ({ id: b.id, lon: b.longitudeDeg }));
+
+  for (let pass = 0; pass < 8; pass += 1) {
+    for (let i = 0; i < placed.length; i += 1) {
+      const curr = placed[i]!;
+      const next = placed[(i + 1) % placed.length]!;
+      let diff = norm360(next.lon - curr.lon);
+      if (diff > 180) diff -= 360;
+      if (diff >= 0 && diff < minSepDeg) {
+        const push = (minSepDeg - diff) / 2;
+        curr.lon = norm360(curr.lon - push);
+        next.lon = norm360(next.lon + push);
+      }
+    }
+  }
+  const map = new Map<string, number>();
+  for (const item of placed) {
+    map.set(item.id, item.lon);
+  }
+  return map;
+}
+
+export interface NatalWheelSvgProps {
+  chart: WestNatalResponse;
+  outerBodies?: readonly WestBodyPosition[];
+  outerLabel?: string;
+  selectedBodyId: string | null;
+  onSelectBody: (bodyId: string | null) => void;
+}
+
+export function NatalWheelSvg({
+  chart,
+  outerBodies,
+  outerLabel,
+  selectedBodyId,
+  onSelectBody,
+}: NatalWheelSvgProps) {
+  const cx = 320;
+  const cy = 320;
+  const rZodiacOuter = outerBodies ? 256 : 292;
+  const rZodiacInner = outerBodies ? 222 : 254;
+  const rHouseLabel = outerBodies ? 204 : 232;
+  const rPlanet = outerBodies ? 174 : 196;
+  const rAspect = outerBodies ? 132 : 144;
+  const rOuterRing = 286;
+
+  const asc = chart.angles.ascDeg;
+  const displayAngles = spreadBodyDisplayAngles(chart.bodies, 10);
+  const outerDisplayAngles = outerBodies ? spreadBodyDisplayAngles(outerBodies, 9) : null;
+
+  const bodyById = new Map(chart.bodies.map((b) => [b.id, b]));
+  const visibleAspects: WestAspect[] = chart.aspects.filter((asp) => {
+    if (selectedBodyId) {
+      return asp.bodyA === selectedBodyId || asp.bodyB === selectedBodyId;
+    }
+    return asp.aspect !== 'quincunx' && asp.orbDeg <= 6.5;
+  });
+
+  return (
+    <svg
+      viewBox="0 0 640 640"
+      role="group"
+      data-testid="west-natal-wheel-svg"
+      aria-label={`Western natal astrolabe wheel, ${chart.zodiac} zodiac, ${chart.houses.effectiveSystem} houses`}
+      className="west-wheel-svg"
+    >
+      {/* Subtle Astrolabe Background Halo */}
+      <circle cx={cx} cy={cy} r={rZodiacOuter + 8} fill="none" stroke="var(--west-border)" strokeWidth="1" strokeDasharray="2 5" />
+
+      {/* 12 Zodiac Sectors */}
+      {SIGN_GLYPHS.map((glyph, idx) => {
+        const startLon = idx * 30;
+        const endLon = startLon + 30;
+        const midLon = startLon + 15;
+        const midPt = polarToXY(cx, cy, (rZodiacOuter + rZodiacInner) / 2, lonToSvgAngleRad(midLon, asc));
+        return (
+          <g key={SIGN_NAMES[idx]}>
+            <path
+              d={describeArcSector(cx, cy, rZodiacOuter, rZodiacInner, startLon, endLon, asc)}
+              fill={ELEMENT_FILLS[idx % 4]}
+              stroke="var(--west-border)"
+              strokeWidth="1"
+            />
+            <text
+              x={midPt.x}
+              y={midPt.y}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fill="var(--west-gold-ink)"
+              fontSize="16"
+              fontWeight="600"
+            >
+              <title>{SIGN_NAMES[idx]}</title>
+              {glyph}
+            </text>
+          </g>
+        );
+      })}
+
+      {/* Degree ticks every 10° */}
+      {Array.from({ length: 36 }, (_, idx) => {
+        const deg = idx * 10;
+        const isSignEdge = deg % 30 === 0;
+        const rad = lonToSvgAngleRad(deg, asc);
+        const pOuter = polarToXY(cx, cy, rZodiacInner, rad);
+        const pInner = polarToXY(cx, cy, rZodiacInner - (isSignEdge ? 8 : 4), rad);
+        return (
+          <line
+            key={deg}
+            x1={pOuter.x}
+            y1={pOuter.y}
+            x2={pInner.x}
+            y2={pInner.y}
+            stroke="var(--west-border-strong)"
+            strokeWidth={isSignEdge ? 1.2 : 0.7}
+          />
+        );
+      })}
+
+      {/* House Cusp Spokes & Labels */}
+      <circle cx={cx} cy={cy} r={rZodiacInner} fill="none" stroke="var(--west-border-strong)" strokeWidth="1.2" />
+      <circle cx={cx} cy={cy} r={rAspect} fill="var(--west-bg-recessed)" fillOpacity="0.65" stroke="var(--west-border)" strokeWidth="1" />
+
+      {chart.houses.cuspsDeg.map((cuspLon, idx) => {
+        const nextCusp = chart.houses.cuspsDeg[(idx + 1) % 12]!;
+        const isAngular = idx === 0 || idx === 3 || idx === 6 || idx === 9;
+        const rad = lonToSvgAngleRad(cuspLon, asc);
+        const pOut = polarToXY(cx, cy, rZodiacInner, rad);
+        const pIn = polarToXY(cx, cy, rAspect, rad);
+
+        const span = norm360(nextCusp - cuspLon);
+        const midLon = norm360(cuspLon + span / 2);
+        const labelPt = polarToXY(cx, cy, rHouseLabel, lonToSvgAngleRad(midLon, asc));
+
+        return (
+          <g key={`house-${idx + 1}`}>
+            <line
+              x1={pOut.x}
+              y1={pOut.y}
+              x2={pIn.x}
+              y2={pIn.y}
+              stroke={isAngular ? 'var(--west-gold)' : 'var(--west-border)'}
+              strokeWidth={isAngular ? 1.8 : 0.9}
+              strokeDasharray={isAngular ? undefined : '3 3'}
+            />
+            <text
+              x={labelPt.x}
+              y={labelPt.y}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fill="var(--west-ink-muted)"
+              fontSize="11"
+              fontFamily="var(--west-font-mono)"
+            >
+              {idx + 1}
+            </text>
+          </g>
+        );
+      })}
+
+      {/* ASC / DESC / MC / IC Markers */}
+      {[
+        { label: 'ASC', lon: chart.angles.ascDeg },
+        { label: 'DSC', lon: chart.angles.descDeg },
+        { label: 'MC', lon: chart.angles.mcDeg },
+        { label: 'IC', lon: chart.angles.icDeg },
+      ].map((angle) => {
+        const rad = lonToSvgAngleRad(angle.lon, asc);
+        const pTick1 = polarToXY(cx, cy, rZodiacOuter, rad);
+        const pTick2 = polarToXY(cx, cy, rZodiacOuter + 14, rad);
+        const pLbl = polarToXY(cx, cy, rZodiacOuter + 24, rad);
+        return (
+          <g key={angle.label}>
+            <line x1={pTick1.x} y1={pTick1.y} x2={pTick2.x} y2={pTick2.y} stroke="var(--west-gold)" strokeWidth="2" />
+            <text
+              x={pLbl.x}
+              y={pLbl.y}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fill="var(--west-gold-ink)"
+              fontSize="10.5"
+              fontWeight="700"
+              fontFamily="var(--west-font-mono)"
+            >
+              {angle.label}
+            </text>
+          </g>
+        );
+      })}
+
+      {/* Aspect Chords */}
+      {visibleAspects.map((asp, i) => {
+        const bA = bodyById.get(asp.bodyA as WestBodyPosition['id']);
+        const bB = bodyById.get(asp.bodyB as WestBodyPosition['id']);
+        if (!bA || !bB) return null;
+        const pA = polarToXY(cx, cy, rAspect - 4, lonToSvgAngleRad(bA.longitudeDeg, asc));
+        const pB = polarToXY(cx, cy, rAspect - 4, lonToSvgAngleRad(bB.longitudeDeg, asc));
+        const color = ASPECT_COLORS[asp.aspect] ?? '#d6b46f';
+        return (
+          <line
+            key={`${asp.bodyA}-${asp.bodyB}-${i}`}
+            x1={pA.x}
+            y1={pA.y}
+            x2={pB.x}
+            y2={pB.y}
+            stroke={color}
+            strokeOpacity={selectedBodyId ? 0.92 : 0.52}
+            strokeWidth={selectedBodyId ? 1.8 : 1.15}
+            strokeDasharray={asp.outOfSign || !asp.applying ? '4 3' : undefined}
+          >
+            <title>
+              {`${BODY_LABELS[asp.bodyA] ?? asp.bodyA} ${asp.aspect} ${BODY_LABELS[asp.bodyB] ?? asp.bodyB} (orb ${asp.orbDeg}°)`}
+            </title>
+          </line>
+        );
+      })}
+
+      {/* Center Astrolabe Medallion */}
+      <circle cx={cx} cy={cy} r="28" fill="var(--west-bg-elevated)" stroke="var(--west-border-strong)" strokeWidth="1" />
+      <text
+        x={cx}
+        y={cy - 4}
+        textAnchor="middle"
+        dominantBaseline="central"
+        fill="var(--west-gold-ink)"
+        fontSize="10"
+        fontWeight="700"
+        fontFamily="var(--west-font-mono)"
+      >
+        {chart.sect.toUpperCase()}
+      </text>
+      <text
+        x={cx}
+        y={cy + 10}
+        textAnchor="middle"
+        dominantBaseline="central"
+        fill="var(--west-ink-muted)"
+        fontSize="8.5"
+        fontFamily="var(--west-font-mono)"
+      >
+        {chart.zodiac === 'tropical' ? 'TROP' : 'SIDR'}
+      </text>
+
+      {/* Natal Planet Markers */}
+      {chart.bodies.map((body) => {
+        const trueRad = lonToSvgAngleRad(body.longitudeDeg, asc);
+        const dispLon = displayAngles.get(body.id) ?? body.longitudeDeg;
+        const dispRad = lonToSvgAngleRad(dispLon, asc);
+        const pTick = polarToXY(cx, cy, rZodiacInner - 1, trueRad);
+        const pNode = polarToXY(cx, cy, rPlanet, dispRad);
+        const isSelected = selectedBodyId === body.id;
+
+        return (
+          <g
+            key={body.id}
+            role="button"
+            tabIndex={0}
+            aria-label={`${BODY_LABELS[body.id] ?? body.id}${body.isRetrograde ? ' R (Retrograde)' : ''} at ${body.degreeInSign.toFixed(1)}° ${body.sign}, House ${body.house}`}
+            onClick={() => onSelectBody(isSelected ? null : body.id)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onSelectBody(isSelected ? null : body.id);
+              }
+            }}
+            style={{ cursor: 'pointer' }}
+          >
+            <line
+              x1={pTick.x}
+              y1={pTick.y}
+              x2={pNode.x}
+              y2={pNode.y}
+              stroke={isSelected ? 'var(--west-gold)' : 'var(--west-border)'}
+              strokeWidth={isSelected ? 1.5 : 0.7}
+            />
+            <circle
+              cx={pNode.x}
+              cy={pNode.y}
+              r={isSelected ? 15 : 13}
+              fill={isSelected ? 'var(--west-gold-soft)' : 'var(--west-bg-elevated)'}
+              stroke={isSelected ? 'var(--west-gold)' : 'var(--west-border-strong)'}
+              strokeWidth={isSelected ? 2 : 1.1}
+            />
+            <text
+              x={pNode.x}
+              y={pNode.y + 0.5}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fill={body.isRetrograde ? 'var(--west-rose)' : 'var(--west-ink)'}
+              fontSize="13.5"
+              fontWeight="600"
+              aria-hidden="true"
+            >
+              {BODY_GLYPHS[body.id] ?? '•'}
+            </text>
+            {body.isRetrograde && (
+              <text
+                x={pNode.x + 11}
+                y={pNode.y - 9}
+                fill="var(--west-rose)"
+                fontSize="8"
+                fontWeight="700"
+                fontFamily="var(--west-font-mono)"
+                aria-hidden="true"
+              >
+                R
+              </text>
+            )}
+          </g>
+        );
+      })}
+
+      {/* Optional Outer Transit / Synastry Ring */}
+      {outerBodies && outerDisplayAngles && (
+        <g aria-label={outerLabel ?? 'Outer wheel ring'}>
+          <circle
+            cx={cx}
+            cy={cy}
+            r={rOuterRing}
+            fill="none"
+            stroke="var(--west-azure)"
+            strokeOpacity="0.4"
+            strokeWidth="1"
+            strokeDasharray="3 4"
+          />
+          {outerBodies.map((body) => {
+            const dispLon = outerDisplayAngles.get(body.id) ?? body.longitudeDeg;
+            const pNode = polarToXY(cx, cy, rOuterRing, lonToSvgAngleRad(dispLon, asc));
+            return (
+              <g key={`outer-${body.id}`}>
+                <circle
+                  cx={pNode.x}
+                  cy={pNode.y}
+                  r="11"
+                  fill="var(--west-bg-elevated)"
+                  stroke="var(--west-azure)"
+                  strokeWidth="1.2"
+                />
+                <text
+                  x={pNode.x}
+                  y={pNode.y + 0.5}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fill="var(--west-azure)"
+                  fontSize="11.5"
+                >
+                  <title>{`${outerLabel ?? 'Outer'} ${BODY_LABELS[body.id] ?? body.id}: ${body.degreeInSign.toFixed(1)}° ${body.sign}`}</title>
+                  {BODY_GLYPHS[body.id] ?? '•'}
+                </text>
+              </g>
+            );
+          })}
+        </g>
+      )}
+    </svg>
+  );
+}

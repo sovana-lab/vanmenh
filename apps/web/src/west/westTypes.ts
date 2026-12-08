@@ -1,0 +1,176 @@
+export type WestZodiacMode = 'tropical' | 'sidereal';
+export type WestSect = 'day' | 'night';
+export type WestHouseSystem =
+  | 'placidus'
+  | 'whole_sign'
+  | 'equal'
+  | 'porphyry'
+  | 'koch'
+  | 'regiomontanus'
+  | 'campanus';
+
+export type WestSignName =
+  | 'Aries'
+  | 'Taurus'
+  | 'Gemini'
+  | 'Cancer'
+  | 'Leo'
+  | 'Virgo'
+  | 'Libra'
+  | 'Scorpio'
+  | 'Sagittarius'
+  | 'Capricorn'
+  | 'Aquarius'
+  | 'Pisces';
+
+export type WestBodyId =
+  | 'sun'
+  | 'moon'
+  | 'mercury'
+  | 'venus'
+  | 'mars'
+  | 'jupiter'
+  | 'saturn'
+  | 'uranus'
+  | 'neptune'
+  | 'pluto'
+  | 'north_node'
+  | 'chiron';
+
+export type WestAspectType =
+  | 'conjunction'
+  | 'sextile'
+  | 'square'
+  | 'trine'
+  | 'opposition'
+  | 'quincunx';
+
+export interface WestNatalRequest {
+  name?: string;
+  date: string;
+  time: string;
+  tzOffsetMinutes?: number;
+  timezone?: string;
+  latitudeDeg: number;
+  longitudeDeg: number;
+  houseSystem?: WestHouseSystem;
+  zodiac?: WestZodiacMode;
+  profectionYear?: number;
+}
+
+export interface WestAngles {
+  ascDeg: number;
+  mcDeg: number;
+  descDeg: number;
+  icDeg: number;
+  vertexDeg: number;
+}
+
+export interface WestHouses {
+  requestedSystem: WestHouseSystem;
+  effectiveSystem: WestHouseSystem;
+  houseFallbackApplied: boolean;
+  fallbackReason: string | null;
+  cuspsDeg: number[];
+}
+
+export interface WestDignities {
+  essentialScore: number;
+  tags: string[];
+}
+
+export interface WestBodyPosition {
+  id: WestBodyId;
+  longitudeDeg: number;
+  latitudeDeg: number;
+  distanceAu: number;
+  speedLonDegPerDay: number;
+  declinationDeg: number;
+  isRetrograde: boolean;
+  isStationary: boolean;
+  isOutOfBounds: boolean;
+  sign: WestSignName;
+  degreeInSign: number;
+  house: number;
+  dignities: WestDignities;
+}
+
+export interface WestAspect {
+  bodyA: string;
+  bodyB: string;
+  aspect: WestAspectType;
+  exactAngleDeg: number;
+  orbDeg: number;
+  applying: boolean;
+  outOfSign: boolean;
+}
+
+export interface WestHellenisticLot {
+  id: string;
+  name: string;
+  longitudeDeg: number;
+  sign: WestSignName;
+  degreeInSign: number;
+  house: number;
+  formula: string;
+}
+
+export interface WestAnnualProfection {
+  age: number;
+  profectedHouse: number;
+  profectedSign: WestSignName;
+  lordOfTheYear: WestBodyId;
+}
+
+export interface WestNatalResponse {
+  contractVersion: 'west-v1';
+  engine: string;
+  ephemerisSource: 'STUB_PREVIEW' | 'SVNEPH02_JPL_DE440S';
+  julianDayUt: number;
+  julianDayTt: number;
+  deltaTSeconds: number;
+  gmstDeg: number;
+  lstDeg: number;
+  obliquityTrueDeg: number;
+  zodiac: WestZodiacMode;
+  ayanamsaDeg: number;
+  sect: WestSect;
+  angles: WestAngles;
+  houses: WestHouses;
+  bodies: WestBodyPosition[];
+  aspects: WestAspect[];
+  hellenistic: {
+    lots: WestHellenisticLot[];
+    annualProfection: WestAnnualProfection;
+  };
+  sha256: string;
+}
+
+export interface WestTransitsResponse {
+  contractVersion: 'west-v1';
+  engine: string;
+  ephemerisSource: 'STUB_PREVIEW' | 'SVNEPH02_JPL_DE440S';
+  transitUtcIso: string;
+  transitBodies: WestBodyPosition[];
+  natalToTransitAspects: WestAspect[];
+  sha256: string;
+}
+
+export interface WestCompositeMidpoint {
+  bodyId: WestBodyId;
+  longitudeDeg: number;
+  sign: WestSignName;
+  degreeInSign: number;
+  house: number;
+}
+
+export interface WestSynastryResponse {
+  contractVersion: 'west-v1';
+  engine: string;
+  ephemerisSource: 'STUB_PREVIEW' | 'SVNEPH02_JPL_DE440S';
+  chartA: WestNatalResponse;
+  chartB: WestNatalResponse;
+  interAspects: WestAspect[];
+  compositeMidpoints: WestCompositeMidpoint[];
+  sha256: string;
+}

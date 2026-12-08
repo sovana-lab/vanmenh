@@ -67,6 +67,7 @@ const API_ROUTES = [
   { urlPath: '/api/trach-nhat', entry: 'trach-nhat.ts', compiled: 'trach-nhat.mjs' },
   { urlPath: '/api/rectification/init', entry: 'rectification/init.ts', compiled: 'rectification/init.mjs' },
   { urlPath: '/api/rectification/step', entry: 'rectification/step.ts', compiled: 'rectification/step.mjs' },
+  { urlPath: '/api/west/:action', entry: 'west/[action].ts', compiled: 'west/[action].mjs' },
 ];
 
 function parseArgs(argv) {
@@ -200,7 +201,9 @@ async function start() {
       }
 
       if (pathname.startsWith('/api/') || pathname === '/api') {
-        const handler = handlers.get(pathname);
+        const handler =
+          handlers.get(pathname) ??
+          (/^\/api\/west\/[^/]+\/?$/.test(pathname) ? handlers.get('/api/west/:action') : undefined);
         if (!handler) {
           res.writeHead(404, API_SECURITY_HEADERS);
           res.end(JSON.stringify({ error: { code: 'NOT_FOUND', message: 'API route not found.' } }));

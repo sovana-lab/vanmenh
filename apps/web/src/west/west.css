@@ -1,0 +1,569 @@
+/* ==========================================================================
+   SOVANA WEST — Celestial / Astrolabe Editorial Design System (Isolated)
+   Strictly scoped under .west-app so 0 rules leak into East CSS.
+   ========================================================================== */
+
+.west-app {
+  --west-bg: #0a0e18;
+  --west-bg-elevated: #111829;
+  --west-bg-card: #141c30;
+  --west-bg-recessed: #0d1322;
+  --west-border: rgba(214, 180, 111, 0.2);
+  --west-border-strong: rgba(214, 180, 111, 0.42);
+  --west-ink: #f3efe4;
+  --west-ink-secondary: #c4c9d8;
+  --west-ink-muted: #8f98b0;
+  --west-gold: #d6b46f;
+  --west-gold-soft: rgba(214, 180, 111, 0.14);
+  --west-gold-ink: #f0d79e;
+  --west-azure: #6da8ff;
+  --west-azure-soft: rgba(109, 168, 255, 0.14);
+  --west-emerald: #5fd1a5;
+  --west-emerald-soft: rgba(95, 209, 165, 0.14);
+  --west-rose: #f07d88;
+  --west-rose-soft: rgba(240, 125, 136, 0.15);
+  --west-amber: #f3b562;
+  --west-amber-soft: rgba(243, 181, 98, 0.16);
+  --west-btn-primary-fg: #10131c;
+  --west-shadow: 0 14px 40px rgba(3, 6, 15, 0.45);
+  --west-font-display: 'Newsreader', 'Chiron Sung HK Variable', Georgia, serif;
+  --west-font-body: var(--vm-reading-font, 'Be Vietnam Pro', system-ui, -apple-system, sans-serif);
+  --west-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse 80% 50% at 15% -5%, rgba(61, 96, 168, 0.18), transparent 60%),
+    radial-gradient(ellipse 65% 45% at 88% 4%, rgba(214, 180, 111, 0.11), transparent 55%),
+    var(--west-bg);
+  color: var(--west-ink);
+  font-family: var(--west-font-body);
+  line-height: var(--vm-reading-leading, 1.65);
+  overflow-x: clip;
+}
+
+.west-app[data-west-theme='almanac'] {
+  --west-bg: #f6f2e9;
+  --west-bg-elevated: #fbf8f1;
+  --west-bg-card: #ffffff;
+  --west-bg-recessed: #ede6d7;
+  --west-border: rgba(124, 96, 48, 0.22);
+  --west-border-strong: rgba(124, 96, 48, 0.44);
+  --west-ink: #1a2130;
+  --west-ink-secondary: #384155;
+  --west-ink-muted: #4b556a;
+  --west-gold: #7d5717;
+  --west-gold-soft: rgba(125, 87, 23, 0.11);
+  --west-gold-ink: #64430f;
+  --west-azure: #1d4f99;
+  --west-azure-soft: rgba(29, 79, 153, 0.11);
+  --west-emerald: #16684c;
+  --west-emerald-soft: rgba(22, 104, 76, 0.11);
+  --west-rose: #9f2d3b;
+  --west-rose-soft: rgba(159, 45, 59, 0.11);
+  --west-amber: #854b09;
+  --west-amber-soft: rgba(133, 75, 9, 0.12);
+  --west-btn-primary-fg: #fffdf8;
+  --west-shadow: 0 10px 28px rgba(26, 33, 48, 0.08);
+  background:
+    radial-gradient(ellipse 80% 45% at 18% 0%, rgba(140, 101, 34, 0.09), transparent 60%),
+    var(--west-bg);
+}
+
+.west-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  border-bottom: 1px solid var(--west-border);
+  background: color-mix(in srgb, var(--west-bg-elevated) 88%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.west-header-inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0.65rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.west-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.west-astrolabe-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--west-border-strong);
+  background: var(--west-gold-soft);
+  color: var(--west-gold-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--west-font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.west-brand-title {
+  font-family: var(--west-font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--west-ink);
+  margin: 0;
+  line-height: 1.2;
+}
+
+.west-brand-sub {
+  font-size: 0.72rem;
+  color: var(--west-ink-muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.west-header-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.west-preview-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--west-amber);
+  background: var(--west-amber-soft);
+  color: var(--west-amber);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.west-world-switcher {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 8px;
+  border: 1px solid var(--west-border);
+  background: var(--west-bg-recessed);
+  padding: 2px;
+  gap: 2px;
+}
+
+.west-world-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 0.65rem;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  color: var(--west-ink-secondary);
+  border: 1px solid transparent;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.west-world-link:hover {
+  color: var(--west-ink);
+}
+
+.west-world-link.active {
+  background: var(--west-gold-soft);
+  color: var(--west-gold-ink);
+  border-color: var(--west-border-strong);
+}
+
+.west-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 40px;
+  padding: 0.4rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid var(--west-border);
+  background: var(--west-bg-recessed);
+  color: var(--west-ink);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 120ms ease;
+}
+
+.west-btn:hover {
+  border-color: var(--west-border-strong);
+}
+
+.west-btn-primary {
+  background: var(--west-gold);
+  border-color: var(--west-gold);
+  color: var(--west-btn-primary-fg);
+}
+
+.west-btn-primary:hover {
+  filter: brightness(1.06);
+}
+
+.west-btn-ghost {
+  background: transparent;
+}
+
+.west-main {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 1.15rem 1rem 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.west-mode-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.west-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--west-border);
+  background: var(--west-bg-elevated);
+}
+
+.west-tab {
+  min-height: 40px;
+  padding: 0.4rem 0.95rem;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--west-ink-secondary);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.west-tab.active {
+  background: var(--west-gold-soft);
+  border-color: var(--west-border-strong);
+  color: var(--west-gold-ink);
+}
+
+.west-card {
+  border-radius: 14px;
+  border: 1px solid var(--west-border);
+  background: var(--west-bg-card);
+  box-shadow: var(--west-shadow);
+  padding: 1rem 1.15rem;
+  min-width: 0;
+}
+
+.west-section-title {
+  font-family: var(--west-font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0 0 0.25rem;
+  color: var(--west-ink);
+}
+
+.west-kicker {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--west-gold-ink);
+  margin: 0 0 0.25rem;
+}
+
+.west-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.west-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.west-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--west-ink-secondary);
+}
+
+.west-input,
+.west-select {
+  min-height: 42px;
+  width: 100%;
+  min-width: 0;
+  border-radius: 8px;
+  border: 1px solid var(--west-border);
+  background: var(--west-bg-recessed);
+  color: var(--west-ink);
+  padding: 0.45rem 0.65rem;
+  font-size: 0.88rem;
+  font-family: inherit;
+}
+
+.west-input:focus,
+.west-select:focus {
+  outline: 2px solid var(--west-gold);
+  outline-offset: 1px;
+}
+
+.west-preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+}
+
+.west-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 34px;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--west-border);
+  background: var(--west-bg-recessed);
+  color: var(--west-ink-secondary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.west-chip:hover {
+  border-color: var(--west-border-strong);
+  color: var(--west-ink);
+}
+
+.west-chip.active {
+  background: var(--west-gold-soft);
+  border-color: var(--west-border-strong);
+  color: var(--west-gold-ink);
+}
+
+.west-polar-banner {
+  border-radius: 10px;
+  border: 1px solid var(--west-amber);
+  background: var(--west-amber-soft);
+  color: var(--west-ink);
+  padding: 0.75rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.86rem;
+}
+
+.west-telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 0.55rem;
+}
+
+.west-telemetry-item {
+  border-radius: 10px;
+  border: 1px solid var(--west-border);
+  background: var(--west-bg-recessed);
+  padding: 0.55rem 0.75rem;
+  min-width: 0;
+}
+
+.west-telemetry-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--west-ink-muted);
+}
+
+.west-telemetry-value {
+  font-family: var(--west-font-mono);
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--west-ink);
+  margin-top: 0.15rem;
+  word-break: break-word;
+}
+
+.west-workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr);
+  gap: 1.1rem;
+  align-items: start;
+}
+
+@media (max-width: 1080px) {
+  .west-workspace-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.west-wheel-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.west-wheel-svg {
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  display: block;
+}
+
+.west-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.west-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+
+.west-table th {
+  text-align: left;
+  padding: 0.55rem 0.65rem;
+  border-bottom: 1px solid var(--west-border-strong);
+  color: var(--west-ink-muted);
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.west-table td {
+  padding: 0.55rem 0.65rem;
+  border-bottom: 1px solid var(--west-border);
+  vertical-align: middle;
+  color: var(--west-ink);
+}
+
+.west-table tbody tr:hover {
+  background: color-mix(in srgb, var(--west-gold-soft) 55%, transparent);
+}
+
+.west-mono {
+  font-family: var(--west-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.west-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.45rem;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border: 1px solid var(--west-border);
+  background: var(--west-bg-recessed);
+  color: var(--west-ink-secondary);
+  white-space: nowrap;
+}
+
+.west-badge-gold {
+  border-color: var(--west-border-strong);
+  background: var(--west-gold-soft);
+  color: var(--west-gold-ink);
+}
+
+.west-badge-rose {
+  border-color: color-mix(in srgb, var(--west-rose) 55%, transparent);
+  background: var(--west-rose-soft);
+  color: var(--west-rose);
+}
+
+.west-badge-emerald {
+  border-color: color-mix(in srgb, var(--west-emerald) 55%, transparent);
+  background: var(--west-emerald-soft);
+  color: var(--west-emerald);
+}
+
+.west-badge-azure {
+  border-color: color-mix(in srgb, var(--west-azure) 55%, transparent);
+  background: var(--west-azure-soft);
+  color: var(--west-azure);
+}
+
+.west-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.28rem;
+}
+
+.west-hellenistic-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+
+.west-profection-box {
+  border-radius: 12px;
+  border: 1px solid var(--west-border-strong);
+  background: linear-gradient(135deg, var(--west-gold-soft), transparent 72%);
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.west-error {
+  border-radius: 10px;
+  border: 1px solid var(--west-rose);
+  background: var(--west-rose-soft);
+  color: var(--west-ink);
+  padding: 0.85rem 1rem;
+  font-size: 0.88rem;
+}
+
+.west-footer {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--west-border);
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--west-ink-muted);
+}
+
+/* XL Reading Prefs (19px) safety inside WestApp */
+html[data-reading-size='xl'] .west-app .west-header-inner {
+  gap: 0.75rem;
+}
+
+html[data-reading-size='xl'] .west-app .west-form-grid {
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+}
+
+html[data-reading-size='xl'] .west-app .west-telemetry-grid {
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+}

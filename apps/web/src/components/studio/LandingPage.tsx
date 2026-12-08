@@ -68,7 +68,7 @@ export function LandingPage({
 
               <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
                 <a
-                  href="/app"
+                  href="/vi/east"
                   onClick={(e) => {
                     e.preventDefault();
                     onOpenStudio(false);

@@ -1,0 +1,315 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vanmenh.sovana.dev/specs/contracts/west-api-contract.v1.json",
+  "title": "Sovana Western Astrology API Contract v1",
+  "contractVersion": "west-v1",
+  "defaultEngine": "sovana-west-stub@0.1.0",
+  "ephemerisSources": [
+    "STUB_PREVIEW",
+    "SVNEPH02_JPL_DE440S"
+  ],
+  "polarFallbackThresholdLatDeg": 66.55,
+  "canonicalHash": {
+    "algorithm": "SHA-256",
+    "canonicalization": "RFC-8785-JCS",
+    "encoding": "lowercase-hex-64",
+    "excludedFields": [
+      "sha256"
+    ]
+  },
+  "enums": {
+    "zodiac": [
+      "tropical",
+      "sidereal"
+    ],
+    "sect": [
+      "day",
+      "night"
+    ],
+    "houseSystem": [
+      "placidus",
+      "whole_sign",
+      "equal",
+      "porphyry",
+      "koch",
+      "regiomontanus",
+      "campanus"
+    ],
+    "quadrantHouseSystems": [
+      "placidus",
+      "porphyry",
+      "koch",
+      "regiomontanus",
+      "campanus"
+    ],
+    "zodiacSign": [
+      "Aries",
+      "Taurus",
+      "Gemini",
+      "Cancer",
+      "Leo",
+      "Virgo",
+      "Libra",
+      "Scorpio",
+      "Sagittarius",
+      "Capricorn",
+      "Aquarius",
+      "Pisces"
+    ],
+    "bodyId": [
+      "sun",
+      "moon",
+      "mercury",
+      "venus",
+      "mars",
+      "jupiter",
+      "saturn",
+      "uranus",
+      "neptune",
+      "pluto",
+      "north_node",
+      "chiron"
+    ],
+    "aspectType": [
+      "conjunction",
+      "sextile",
+      "square",
+      "trine",
+      "opposition",
+      "quincunx"
+    ]
+  },
+  "endpoints": {
+    "POST /api/west/natal": {
+      "request": {
+        "type": "object",
+        "required": [
+          "date",
+          "time",
+          "latitudeDeg",
+          "longitudeDeg"
+        ],
+        "properties": {
+          "name": { "type": "string", "maxLength": 120 },
+          "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+          "time": { "type": "string", "pattern": "^\\d{2}:\\d{2}(:\\d{2})?$" },
+          "tzOffsetMinutes": { "type": "number", "minimum": -720, "maximum": 840 },
+          "timezone": { "type": "string", "maxLength": 64 },
+          "latitudeDeg": { "type": "number", "minimum": -89.99, "maximum": 89.99 },
+          "longitudeDeg": { "type": "number", "minimum": -180, "maximum": 180 },
+          "houseSystem": { "type": "string", "default": "placidus" },
+          "zodiac": { "type": "string", "enum": ["tropical", "sidereal"], "default": "tropical" },
+          "profectionYear": { "type": "integer", "minimum": 1800, "maximum": 2200 }
+        }
+      },
+      "response": {
+        "type": "object",
+        "required": [
+          "contractVersion",
+          "engine",
+          "ephemerisSource",
+          "julianDayUt",
+          "julianDayTt",
+          "deltaTSeconds",
+          "gmstDeg",
+          "lstDeg",
+          "obliquityTrueDeg",
+          "zodiac",
+          "ayanamsaDeg",
+          "sect",
+          "angles",
+          "houses",
+          "bodies",
+          "aspects",
+          "hellenistic",
+          "sha256"
+        ],
+        "properties": {
+          "contractVersion": { "const": "west-v1" },
+          "engine": { "type": "string" },
+          "ephemerisSource": { "type": "string", "enum": ["STUB_PREVIEW", "SVNEPH02_JPL_DE440S"] },
+          "julianDayUt": { "type": "number" },
+          "julianDayTt": { "type": "number" },
+          "deltaTSeconds": { "type": "number" },
+          "gmstDeg": { "type": "number", "minimum": 0, "exclusiveMaximum": 360 },
+          "lstDeg": { "type": "number", "minimum": 0, "exclusiveMaximum": 360 },
+          "obliquityTrueDeg": { "type": "number" },
+          "zodiac": { "type": "string", "enum": ["tropical", "sidereal"] },
+          "ayanamsaDeg": { "type": "number" },
+          "sect": { "type": "string", "enum": ["day", "night"] },
+          "angles": {
+            "type": "object",
+            "required": ["ascDeg", "mcDeg", "descDeg", "icDeg", "vertexDeg"],
+            "properties": {
+              "ascDeg": { "type": "number" },
+              "mcDeg": { "type": "number" },
+              "descDeg": { "type": "number" },
+              "icDeg": { "type": "number" },
+              "vertexDeg": { "type": "number" }
+            }
+          },
+          "houses": {
+            "type": "object",
+            "required": [
+              "requestedSystem",
+              "effectiveSystem",
+              "houseFallbackApplied",
+              "fallbackReason",
+              "cuspsDeg"
+            ],
+            "properties": {
+              "requestedSystem": { "type": "string" },
+              "effectiveSystem": { "type": "string" },
+              "houseFallbackApplied": { "type": "boolean" },
+              "fallbackReason": { "type": ["string", "null"] },
+              "cuspsDeg": {
+                "type": "array",
+                "minItems": 12,
+                "maxItems": 12,
+                "items": { "type": "number" }
+              }
+            }
+          },
+          "bodies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "longitudeDeg",
+                "latitudeDeg",
+                "distanceAu",
+                "speedLonDegPerDay",
+                "declinationDeg",
+                "isRetrograde",
+                "isStationary",
+                "isOutOfBounds",
+                "sign",
+                "degreeInSign",
+                "house",
+                "dignities"
+              ],
+              "properties": {
+                "id": { "type": "string" },
+                "longitudeDeg": { "type": "number" },
+                "latitudeDeg": { "type": "number" },
+                "distanceAu": { "type": "number" },
+                "speedLonDegPerDay": { "type": "number" },
+                "declinationDeg": { "type": "number" },
+                "isRetrograde": { "type": "boolean" },
+                "isStationary": { "type": "boolean" },
+                "isOutOfBounds": { "type": "boolean" },
+                "sign": { "type": "string" },
+                "degreeInSign": { "type": "number" },
+                "house": { "type": "integer", "minimum": 1, "maximum": 12 },
+                "dignities": {
+                  "type": "object",
+                  "required": ["essentialScore", "tags"],
+                  "properties": {
+                    "essentialScore": { "type": "integer" },
+                    "tags": { "type": "array", "items": { "type": "string" } }
+                  }
+                }
+              }
+            }
+          },
+          "aspects": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "bodyA",
+                "bodyB",
+                "aspect",
+                "exactAngleDeg",
+                "orbDeg",
+                "applying",
+                "outOfSign"
+              ],
+              "properties": {
+                "bodyA": { "type": "string" },
+                "bodyB": { "type": "string" },
+                "aspect": { "type": "string" },
+                "exactAngleDeg": { "type": "number" },
+                "orbDeg": { "type": "number" },
+                "applying": { "type": "boolean" },
+                "outOfSign": { "type": "boolean" }
+              }
+            }
+          },
+          "hellenistic": {
+            "type": "object",
+            "required": ["lots", "annualProfection"],
+            "properties": {
+              "lots": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["id", "name", "longitudeDeg", "sign", "degreeInSign", "house", "formula"]
+                }
+              },
+              "annualProfection": {
+                "type": "object",
+                "required": ["age", "profectedHouse", "profectedSign", "lordOfTheYear"],
+                "properties": {
+                  "age": { "type": "integer" },
+                  "profectedHouse": { "type": "integer", "minimum": 1, "maximum": 12 },
+                  "profectedSign": { "type": "string" },
+                  "lordOfTheYear": { "type": "string" }
+                }
+              }
+            }
+          },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        }
+      }
+    },
+    "POST /api/west/transits": {
+      "request": {
+        "type": "object",
+        "required": ["natal"],
+        "properties": {
+          "natal": { "$ref": "#/endpoints/POST ~1api~1west~1natal/request" },
+          "transitUtcIso": { "type": "string" },
+          "transitDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+          "transitTime": { "type": "string", "pattern": "^\\d{2}:\\d{2}(:\\d{2})?$" }
+        }
+      },
+      "response": {
+        "type": "object",
+        "required": [
+          "contractVersion",
+          "engine",
+          "ephemerisSource",
+          "transitUtcIso",
+          "transitBodies",
+          "natalToTransitAspects",
+          "sha256"
+        ]
+      }
+    },
+    "POST /api/west/synastry": {
+      "request": {
+        "type": "object",
+        "required": ["personA", "personB"],
+        "properties": {
+          "personA": { "$ref": "#/endpoints/POST ~1api~1west~1natal/request" },
+          "personB": { "$ref": "#/endpoints/POST ~1api~1west~1natal/request" }
+        }
+      },
+      "response": {
+        "type": "object",
+        "required": [
+          "contractVersion",
+          "engine",
+          "ephemerisSource",
+          "chartA",
+          "chartB",
+          "interAspects",
+          "compositeMidpoints",
+          "sha256"
+        ]
+      }
+    }
+  }
+}

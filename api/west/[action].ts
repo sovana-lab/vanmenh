@@ -1,0 +1,114 @@
+import {
+  enforceSameOriginForWebUi,
+  errorResponse,
+  jsonResponse,
+  methodNotAllowed,
+  readJsonBody,
+} from '../_lib/http.js';
+import { checkRateLimit } from '../_lib/rateLimit.js';
+import {
+  computeWestNatal,
+  computeWestSynastry,
+  computeWestTransits,
+  validateWestNatalRequest,
+  WEST_CONTRACT_VERSION,
+  WEST_EPHEMERIS_SOURCE,
+} from '../_lib/westEngine.js';
+
+const WEST_CONTRACT_HEADERS: Readonly<Record<string, string>> = {
+  'X-Contract-Version': WEST_CONTRACT_VERSION,
+  'X-Ephemeris-Source': WEST_EPHEMERIS_SOURCE,
+};
+
+function extractWestAction(requestUrl: string): string | null {
+  try {
+    const { pathname } = new URL(requestUrl);
+    const match = /^\/api\/west\/([^/]+)\/?$/.exec(pathname);
+    return match ? match[1]!.toLowerCase() : null;
+  } catch {
+    return null;
+  }
+}
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const action = extractWestAction(request.url);
+    if (!action || (action !== 'natal' && action !== 'transits' && action !== 'synastry')) {
+      return errorResponse(404, 'NOT_FOUND', `Unknown Western astrology action: ${action ?? '(missing)'}.`);
+    }
+
+    if (request.method !== 'POST') {
+      return methodNotAllowed(['POST']);
+    }
+
+    const originErr = enforceSameOriginForWebUi(request);
+    if (originErr) return originErr;
+
+    const limited = checkRateLimit(request, `west-${action}`);
+    if (limited) return limited;
+
+    const bodyCheck = await readJsonBody(request, 32 * 1024);
+    if ('response' in bodyCheck) return bodyCheck.response;
+
+    try {
+      if (action === 'natal') {
+        const check = validateWestNatalRequest(bodyCheck.data, 'natal');
+        if (!check.ok) {
+          return errorResponse(400, 'VALIDATION_ERROR', check.message);
+        }
+        return jsonResponse(computeWestNatal(check.data), 200, WEST_CONTRACT_HEADERS);
+      }
+
+      if (action === 'transits') {
+        const raw = bodyCheck.data;
+        const natalSource = raw.natal ?? raw;
+        const natalCheck = validateWestNatalRequest(natalSource, 'natal');
+        if (!natalCheck.ok) {
+          return errorResponse(400, 'VALIDATION_ERROR', natalCheck.message);
+        }
+        const transitUtcIso =
+          typeof raw.transitUtcIso === 'string' && raw.transitUtcIso.trim()
+            ? raw.transitUtcIso.trim()
+            : undefined;
+        const transitDate =
+          typeof raw.transitDate === 'string' && raw.transitDate.trim()
+            ? raw.transitDate.trim()
+            : undefined;
+        const transitTime =
+          typeof raw.transitTime === 'string' && raw.transitTime.trim()
+            ? raw.transitTime.trim()
+            : undefined;
+
+        const result = computeWestTransits({
+          natal: natalCheck.data,
+          ...(transitUtcIso ? { transitUtcIso } : {}),
+          ...(transitDate ? { transitDate } : {}),
+          ...(transitTime ? { transitTime } : {}),
+        });
+        return jsonResponse(result, 200, WEST_CONTRACT_HEADERS);
+      }
+
+      // synastry
+      const raw = bodyCheck.data;
+      const checkA = validateWestNatalRequest(raw.personA, 'personA');
+      if (!checkA.ok) {
+        return errorResponse(400, 'VALIDATION_ERROR', checkA.message);
+      }
+      const checkB = validateWestNatalRequest(raw.personB, 'personB');
+      if (!checkB.ok) {
+        return errorResponse(400, 'VALIDATION_ERROR', checkB.message);
+      }
+      const result = computeWestSynastry({
+        personA: checkA.data,
+        personB: checkB.data,
+      });
+      return jsonResponse(result, 200, WEST_CONTRACT_HEADERS);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to compute Western chart.';
+      if (msg.includes('must be')) {
+        return errorResponse(400, 'VALIDATION_ERROR', msg);
+      }
+      return errorResponse(500, 'INTERNAL_ERROR', msg);
+    }
+  },
+};

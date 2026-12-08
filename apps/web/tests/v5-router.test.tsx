@@ -48,7 +48,7 @@ function stubFetch() {
   );
 }
 
-describe('V5-02 RootRouter (/, /app, /agents), Legacy Deep-Links & Default Jellykit Hoang Giay Theme', () => {
+describe('V5-02 RootRouter (/, /vi/east, /en/west, /agents), /app* -> /vi/east* Redirect & Default Hoang Giay Theme', () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.history.replaceState(null, '', '/');
@@ -68,29 +68,37 @@ describe('V5-02 RootRouter (/, /app, /agents), Legacy Deep-Links & Default Jelly
     vi.restoreAllMocks();
   });
 
-  it('resolves /, /app, /agents and auto-redirects legacy /#name=..., /?tab=..., /?step=2 into /app', () => {
+  it('resolves /, /vi/east, /en/west, /agents and redirects /app* and legacy /#name=... into /vi/east*', () => {
     expect(resolveRoute('/', '', '')).toEqual({ route: 'landing', redirectUrl: null });
-    expect(resolveRoute('/app', '', '')).toEqual({ route: 'studio', redirectUrl: null });
+    expect(resolveRoute('/vi/east', '', '')).toEqual({ route: 'studio', redirectUrl: null });
+    expect(resolveRoute('/en/west', '', '')).toEqual({ route: 'west', redirectUrl: null });
+    expect(resolveRoute('/en/west/transits', '', '')).toEqual({ route: 'west', redirectUrl: null });
     expect(resolveRoute('/agents', '', '')).toEqual({ route: 'agents', redirectUrl: null });
+    expect(resolveRoute('/app', '', '')).toEqual({ route: 'studio', redirectUrl: '/vi/east' });
+    expect(resolveRoute('/app/chart', '?tab=la-so', '#foo=1')).toEqual({
+      route: 'studio',
+      redirectUrl: '/vi/east/chart?tab=la-so#foo=1',
+    });
     expect(resolveRoute('/', '?tab=chon-ngay', '')).toEqual({
       route: 'studio',
-      redirectUrl: '/app?tab=chon-ngay',
+      redirectUrl: '/vi/east?tab=chon-ngay',
     });
     expect(resolveRoute('/', '?step=2', '')).toEqual({
       route: 'studio',
-      redirectUrl: '/app?step=2',
+      redirectUrl: '/vi/east?step=2',
     });
     expect(resolveRoute('/', '', '#name=Minh&y=1995&loc=H%C3%A0+N%E1%BB%99i')).toEqual({
       route: 'studio',
-      redirectUrl: '/app#name=Minh&y=1995&loc=H%C3%A0+N%E1%BB%99i',
+      redirectUrl: '/vi/east#name=Minh&y=1995&loc=H%C3%A0+N%E1%BB%99i',
     });
   });
 
-  it('defaults /app to Jellykit Warm Neo-Analog (hoang-giay) when no stored preference exists and persists 1-click toggle to son-mai', () => {
+  it('defaults /vi/east (and redirected /app) to Jellykit Warm Neo-Analog (hoang-giay) and persists 1-click toggle to son-mai', () => {
     stubFetch();
     window.history.replaceState(null, '', '/app');
 
     render(<RootRouter />);
+    expect(window.location.pathname).toBe('/vi/east');
     expect(document.documentElement.dataset.theme).toBe('hoang-giay');
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
 
@@ -104,14 +112,14 @@ describe('V5-02 RootRouter (/, /app, /agents), Legacy Deep-Links & Default Jelly
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('hoang-giay');
   });
 
-  it('auto-routes legacy /#name=... into /app preserving profile state and renders /app?demo=1 cleanly', async () => {
+  it('auto-routes legacy /#name=... into /vi/east preserving profile state and renders /app?demo=1 redirected cleanly', async () => {
     stubFetch();
     const legacyHash = new URL(serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3, { realm: 'tu-vi' })).hash;
     window.history.replaceState(null, '', `/${legacyHash}`);
 
     const first = render(<RootRouter />);
     await waitFor(() => {
-      expect(window.location.pathname).toBe('/app');
+      expect(window.location.pathname).toBe('/vi/east');
     });
     expect(window.location.hash).toContain('silo=nam-phai');
     expect(document.documentElement.dataset.theme).toBe('hoang-giay');
@@ -120,7 +128,7 @@ describe('V5-02 RootRouter (/, /app, /agents), Legacy Deep-Links & Default Jelly
     window.history.replaceState(null, '', '/app?demo=1');
     render(<RootRouter />);
     await waitFor(() => {
-      expect(window.location.pathname).toBe('/app');
+      expect(window.location.pathname).toBe('/vi/east');
     });
     expect(screen.getByTestId('birth-profile-onboarding-card')).toBeTruthy();
     expect(window.location.hash).toBe('');

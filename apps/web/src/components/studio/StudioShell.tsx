@@ -64,6 +64,7 @@ export interface StudioShellProps {
   onToggleTheme: () => void;
   onToggleAudio: () => void;
   onNavigateHome: () => void;
+  onOpenWest?: () => void;
   onSelectView: (view: StudioWorkspaceView) => void;
   onSelectMobileTab: (tab: MobileBottomNavTab) => void;
   onNewProfile: () => void;
@@ -110,6 +111,7 @@ export function StudioShell({
   onToggleTheme,
   onToggleAudio,
   onNavigateHome,
+  onOpenWest,
   onSelectView,
   onSelectMobileTab,
   onNewProfile,
@@ -161,10 +163,11 @@ export function StudioShell({
                     onNavigateHome();
                   }}
                   className="inline-flex min-h-[44px] items-center gap-2 no-underline text-[var(--ink-deep)] min-w-0"
-                  aria-label="Về trang giới thiệu VẬN MỆNH"
+                  title="Về trang giới thiệu VẬN MỆNH"
                 >
                   <span
                     lang="zh-Hant"
+                    aria-hidden="true"
                     className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xs bg-[var(--vermilion-anchor)] text-[var(--vermilion-cta-text)] font-display text-sm font-bold"
                   >
                     命
@@ -345,8 +348,8 @@ export function StudioShell({
                       aria-pressed={theme === 'son-mai'}
                       aria-label={
                         theme === 'hoang-giay'
-                          ? 'Chuyển sang giao diện tối (Sơn Mài)'
-                          : 'Chuyển sang giao diện giấy sáng (Hoàng Giấy)'
+                          ? 'Hoàng Giấy — Chuyển sang giao diện tối (Sơn Mài)'
+                          : 'Sơn Mài — Chuyển sang giao diện giấy sáng (Hoàng Giấy)'
                       }
                       onClick={onToggleTheme}
                       className="min-h-[44px] min-w-[44px] inline-flex flex-1 items-center justify-center gap-1.5 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[12px] text-[var(--ink-deep)] hover:border-[var(--border-strong)] cursor-pointer"
@@ -398,6 +401,21 @@ export function StudioShell({
                   align="end"
                 />
               </div>
+
+              {!railCollapsed && onOpenWest && (
+                <a
+                  href="/en/west"
+                  data-testid="studio-rail-west-link"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onOpenWest();
+                  }}
+                  className="inline-flex min-h-[40px] w-full items-center justify-between gap-2 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2.5 text-[12px] font-semibold text-[var(--ink-deep)] no-underline hover:border-[var(--border-strong)]"
+                >
+                  <span>West · EN</span>
+                  <span className="text-[11px] font-normal text-[var(--ink-muted)]">Astrolabe →</span>
+                </a>
+              )}
 
               {!railCollapsed && (
                 <div className="flex items-center justify-between gap-1 pt-0.5">
@@ -453,6 +471,19 @@ export function StudioShell({
             </a>
 
             <div className="flex items-center gap-1 shrink-0">
+              {onOpenWest && (
+                <a
+                  href="/en/west"
+                  data-testid="studio-mobile-west-link"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onOpenWest();
+                  }}
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2 text-[11px] font-semibold text-[var(--ink-deep)] no-underline whitespace-nowrap"
+                >
+                  West · EN
+                </a>
+              )}
               <button
                 type="button"
                 data-sacred-audio-toggle="true"
