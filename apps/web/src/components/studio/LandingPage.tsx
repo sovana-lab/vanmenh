@@ -67,7 +67,7 @@ export function LandingPage({
                   e.preventDefault();
                   onOpenStudio(false);
                 }}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[var(--vermilion-anchor)] px-4 py-2 text-sm font-semibold text-[var(--vermilion-cta-text)] no-underline hover:bg-[var(--vermilion-hover)]"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[var(--ink-deep)] px-4 py-2 text-sm font-semibold text-[var(--bg-surface)] no-underline transition-opacity hover:opacity-90"
               >
                 Mở Studio
               </a>
@@ -123,7 +123,7 @@ export function LandingPage({
       {!hasCast && (
         <section className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3" aria-label="Năng lực cốt lõi">
           <div className="flex flex-col gap-2 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-5">
-            <div className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]">
+            <div className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--bg-recessed)] text-[var(--ink-deep)]">
               <Sparkles size={16} aria-hidden="true" />
             </div>
             <h2 className="m-0 text-base font-bold text-[var(--ink-deep)]">
@@ -135,7 +135,7 @@ export function LandingPage({
           </div>
 
           <div className="flex flex-col gap-2 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-5">
-            <div className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)]">
+            <div className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--bg-recessed)] text-[var(--ink-deep)]">
               <Compass size={16} aria-hidden="true" />
             </div>
             <h2 className="m-0 text-base font-bold text-[var(--ink-deep)]">
@@ -148,7 +148,7 @@ export function LandingPage({
 
           <div className="flex flex-col justify-between gap-3 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-5">
             <div className="flex flex-col gap-2">
-              <div className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--jade-soft)] text-[var(--jade-ink)]">
+              <div className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--bg-recessed)] text-[var(--ink-deep)]">
                 <Terminal size={16} aria-hidden="true" />
               </div>
               <h2 className="m-0 text-base font-bold text-[var(--ink-deep)]">

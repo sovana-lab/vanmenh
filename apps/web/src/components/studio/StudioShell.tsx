@@ -198,7 +198,7 @@ export function StudioShell({
                     onClick={onNewProfile}
                     aria-label="Lập hồ sơ mới"
                     className={cn(
-                      'w-full min-h-[44px] inline-flex items-center rounded-sm border border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)] text-[13px] font-semibold transition-colors hover:border-[var(--astral-gold)] cursor-pointer',
+                      'w-full min-h-[44px] inline-flex items-center rounded-sm border border-[var(--border-strong)] bg-[var(--bg-recessed)] text-[var(--ink-deep)] text-[13px] font-semibold transition-colors hover:border-[var(--ink-deep)] cursor-pointer',
                       railCollapsed ? 'justify-center px-0' : 'justify-start gap-2 px-3',
                     )}
                   >
@@ -242,7 +242,7 @@ export function StudioShell({
                             aria-hidden="true"
                             className={cn(
                               'shrink-0',
-                              isActive ? 'text-[var(--astral-gold-ink)]' : 'text-[var(--ink-muted)]',
+                              isActive ? 'text-[var(--ink-deep)]' : 'text-[var(--ink-muted)]',
                             )}
                           />
                           {!railCollapsed && <span className="truncate">{item.label}</span>}
@@ -264,7 +264,7 @@ export function StudioShell({
                     <button
                       type="button"
                       onClick={onOpenSavedModal}
-                      className="min-h-[44px] px-1.5 text-[12px] font-medium text-[var(--astral-gold-ink)] hover:underline cursor-pointer"
+                      className="min-h-[44px] px-1.5 text-[12px] font-medium text-[var(--ink-deep)] hover:underline cursor-pointer"
                     >
                       Quản lý
                     </button>
@@ -342,10 +342,10 @@ export function StudioShell({
                       onClick={onToggleTheme}
                       className="min-h-[44px] min-w-[44px] inline-flex flex-1 items-center justify-center gap-1.5 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[12px] text-[var(--ink-deep)] hover:border-[var(--border-strong)] cursor-pointer"
                     >
-                      {theme === 'son-mai' ? (
-                        <Moon size={15} aria-hidden="true" />
+                      {theme === 'hoang-giay' ? (
+                        <Moon size={16} aria-hidden="true" />
                       ) : (
-                        <Sun size={15} aria-hidden="true" />
+                        <Sun size={16} aria-hidden="true" />
                       )}
                       {!railCollapsed && <span>{theme === 'son-mai' ? 'Sơn Mài' : 'Hoàng Giấy'}</span>}
                     </button>
@@ -367,7 +367,7 @@ export function StudioShell({
                       className={cn(
                         'min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-sm border transition-colors cursor-pointer',
                         audioPlaying
-                          ? 'border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)]'
+                          ? 'border-[var(--ink-deep)] bg-[var(--bg-recessed)] text-[var(--ink-deep)]'
                           : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]',
                       )}
                     >
@@ -446,7 +446,7 @@ export function StudioShell({
                 className={cn(
                   'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border transition-colors cursor-pointer',
                   audioPlaying
-                    ? 'border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)]'
+                    ? 'border-[var(--ink-deep)] bg-[var(--bg-recessed)] text-[var(--ink-deep)]'
                     : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)]',
                 )}
               >
@@ -469,7 +469,7 @@ export function StudioShell({
                 onClick={onToggleTheme}
                 className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-deep)] cursor-pointer"
               >
-                {theme === 'son-mai' ? (
+                {theme === 'hoang-giay' ? (
                   <Moon size={16} aria-hidden="true" />
                 ) : (
                   <Sun size={16} aria-hidden="true" />
@@ -549,13 +549,13 @@ export function StudioShell({
                   {isSelected && (
                     <span
                       aria-hidden="true"
-                      className="absolute top-0 inset-x-4 h-[2px] rounded-full bg-[var(--astral-gold)]"
+                      className="absolute top-0 inset-x-4 h-[2px] rounded-full bg-[var(--ink-deep)]"
                     />
                   )}
                   <Icon
                     size={18}
                     aria-hidden="true"
-                    className={isSelected ? 'text-[var(--astral-gold-ink)]' : undefined}
+                    className={isSelected ? 'text-[var(--ink-deep)]' : undefined}
                   />
                   <span>{tab.label}</span>
                 </button>

@@ -1,10 +1,10 @@
 export type SacredTheme = 'son-mai' | 'hoang-giay';
 
-export const THEME_STORAGE_KEY = 'vanmenh.theme.v3';
+export const THEME_STORAGE_KEY = 'vanmenh.theme.v4';
 
 export const THEME_META_COLOR: Record<SacredTheme, string> = {
-  'son-mai': '#0A0A0B',
-  'hoang-giay': '#F6F4EF',
+  'son-mai': '#09090B',
+  'hoang-giay': '#FFFFFF',
 };
 
 export function normalizeSacredTheme(value: unknown): SacredTheme {

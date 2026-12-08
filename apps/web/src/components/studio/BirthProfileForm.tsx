@@ -90,7 +90,7 @@ export function BirthProfileForm({
       {inlineNotice && (
         <div
           role="status"
-          className="mb-3 rounded-sm border border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] px-3 py-2 text-xs font-semibold text-[var(--astral-gold-ink)]"
+          className="mb-3 rounded-lg bg-[var(--bg-recessed)] px-3 py-2 text-xs font-semibold text-[var(--ink-deep)]"
         >
           {inlineNotice}
         </div>
@@ -156,7 +156,7 @@ export function BirthProfileForm({
                   form.hasBirthDate ? { fullName: e.target.value, id: 'custom' } : { fullName: e.target.value },
                 )
               }
-              className="min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 text-sm text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] focus:border-[var(--astral-gold)] focus:outline-none"
+              className="min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 text-sm text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] focus:border-[var(--ink-deep)] focus:outline-none"
             />
           </div>
 
@@ -171,7 +171,7 @@ export function BirthProfileForm({
                 const gender = e.target.value === 'female' ? 'female' : 'male';
                 onUpdateProfile(form.hasBirthDate ? { gender, id: 'custom' } : { gender });
               }}
-              className="min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 text-sm text-[var(--ink-deep)] focus:border-[var(--astral-gold)] focus:outline-none cursor-pointer"
+              className="min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 text-sm text-[var(--ink-deep)] focus:border-[var(--ink-deep)] focus:outline-none cursor-pointer"
             >
               <option value="male">Nam</option>
               <option value="female">Nữ</option>
@@ -309,7 +309,7 @@ export function BirthProfileForm({
                 }}
                 onChange={(e) => form.handleDayChange(e.target.value)}
                 onBlur={() => form.handleDateBlur('day')}
-                className="mono min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 text-sm text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] focus:border-[var(--astral-gold)] focus:outline-none"
+                className="mono min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 text-sm text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] focus:border-[var(--ink-deep)] focus:outline-none"
               />
             </div>
 
@@ -343,7 +343,7 @@ export function BirthProfileForm({
                 }}
                 onChange={(e) => form.handleMonthChange(e.target.value)}
                 onBlur={() => form.handleDateBlur('month')}
-                className="mono min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 text-sm text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] focus:border-[var(--astral-gold)] focus:outline-none"
+                className="mono min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 text-sm text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] focus:border-[var(--ink-deep)] focus:outline-none"
               />
             </div>
 
@@ -374,7 +374,7 @@ export function BirthProfileForm({
                 }}
                 onChange={(e) => form.handleYearChange(e.target.value)}
                 onBlur={() => form.handleDateBlur('year')}
-                className="mono min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 text-sm text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] focus:border-[var(--astral-gold)] focus:outline-none"
+                className="mono min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 text-sm text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] focus:border-[var(--ink-deep)] focus:outline-none"
               />
             </div>
           </div>
@@ -391,7 +391,7 @@ export function BirthProfileForm({
                 <input
                   id="vm-lunar-leap"
                   type="checkbox"
-                  style={{ width: '18px', height: '18px', accentColor: 'var(--vermilion-anchor)' }}
+                  style={{ width: '18px', height: '18px', accentColor: 'var(--ink-deep)' }}
                   checked={form.isLeapCheckboxEnabled && form.leapDraft}
                   disabled={!form.isLeapCheckboxEnabled}
                   onChange={(e) => {
@@ -428,11 +428,11 @@ export function BirthProfileForm({
                   {profile.hourCertaintyMode === 'EXACT_TIME' && (
                     <>
                       {' · '}Mặt trời thật{' '}
-                      <strong className="mono text-[var(--vermilion-ink)]">{temporal.trueSolarTime.formattedTime}</strong>
+                      <strong className="mono text-[var(--ink-deep)]">{temporal.trueSolarTime.formattedTime}</strong>
                     </>
                   )}
                 </span>
-                <span className="rounded-xs border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--vermilion-ink)]">
+                <span className="rounded-xs border border-[var(--border-fine)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--ink-secondary)]">
                   {temporal.timezone.utcOffsetLabel}
                 </span>
               </div>
@@ -447,13 +447,13 @@ export function BirthProfileForm({
                       aria-expanded={form.openCalendarNote === 'divergence'}
                       aria-controls="vm-vn-cn-divergence-panel"
                       onClick={() => form.setOpenCalendarNote((cur) => (cur === 'divergence' ? null : 'divergence'))}
-                      className="inline-flex min-h-[44px] items-center gap-1 rounded-xs border border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] px-2.5 text-xs font-semibold text-[var(--astral-gold-ink)] cursor-pointer"
+                      className="inline-flex min-h-[44px] items-center gap-1 rounded-xs border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)] cursor-pointer"
                     >
                       <Info size={14} aria-hidden="true" />
                       <span>Khác giữa lịch VN &amp; TQ</span>
                     </button>
                   ) : form.hasVnCnDivergence ? (
-                    <span className="inline-flex items-center rounded-xs border border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--astral-gold-ink)]">
+                    <span className="inline-flex items-center rounded-xs border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-deep)]">
                       Khác giữa lịch VN &amp; TQ
                     </span>
                   ) : null}
@@ -466,7 +466,7 @@ export function BirthProfileForm({
                       aria-expanded={form.openCalendarNote === 'solarTerm'}
                       aria-controls="vm-solar-term-panel"
                       onClick={() => form.setOpenCalendarNote((cur) => (cur === 'solarTerm' ? null : 'solarTerm'))}
-                      className="inline-flex min-h-[44px] items-center gap-1 rounded-xs border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--ink-deep)] cursor-pointer"
+                      className="inline-flex min-h-[44px] items-center gap-1 rounded-xs border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--ink-deep)] hover:border-[var(--border-strong)] cursor-pointer"
                     >
                       <Info size={14} aria-hidden="true" />
                       <span>Tiết {temporal.solarTerm.termNameVi} · Chi tiết</span>
@@ -481,7 +481,7 @@ export function BirthProfileForm({
                       aria-expanded={form.openCalendarNote === 'festival'}
                       aria-controls="vm-lunar-festival-panel"
                       onClick={() => form.setOpenCalendarNote((cur) => (cur === 'festival' ? null : 'festival'))}
-                      className="inline-flex min-h-[44px] items-center gap-1 rounded-xs border border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] px-2.5 text-xs font-semibold text-[var(--astral-gold-ink)] cursor-pointer"
+                      className="inline-flex min-h-[44px] items-center gap-1 rounded-xs border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)] cursor-pointer"
                     >
                       <Info size={14} aria-hidden="true" />
                       <span>Ngày lễ/tiết: {form.festivalNote.titleVi}</span>
@@ -508,7 +508,7 @@ export function BirthProfileForm({
                 >
                   <div className="flex items-start justify-between gap-2 mb-1">
                     <div>
-                      <div className="text-sm font-bold text-[var(--astral-gold-ink)]">{form.festivalNote.titleVi}</div>
+                      <div className="text-sm font-bold text-[var(--ink-deep)]">{form.festivalNote.titleVi}</div>
                       <div className="text-xs font-semibold text-[var(--ink-deep)]">{form.festivalNote.subtitleVi}</div>
                     </div>
                     <button
@@ -538,7 +538,7 @@ export function BirthProfileForm({
                 >
                   <div className="flex items-start justify-between gap-2 mb-1">
                     <div>
-                      <div className="text-sm font-bold text-[var(--astral-gold-ink)]">Tiết {form.solarTermNote.termNameVi}</div>
+                      <div className="text-sm font-bold text-[var(--ink-deep)]">Tiết {form.solarTermNote.termNameVi}</div>
                       <div className="mono text-xs font-semibold text-[var(--ink-deep)]">
                         Kinh độ hoàng đạo {form.solarTermNote.longitudeDeg}° · {form.solarTermNote.seasonVi}
                       </div>
@@ -570,7 +570,7 @@ export function BirthProfileForm({
                 >
                   <div className="flex items-start justify-between gap-2 mb-1">
                     <div>
-                      <div className="text-sm font-bold text-[var(--astral-gold-ink)]">
+                      <div className="text-sm font-bold text-[var(--ink-deep)]">
                         Chênh lệch Âm lịch Việt Nam (UTC+7) &amp; Bắc Kinh (UTC+8)
                       </div>
                       <div className="mono text-xs font-semibold text-[var(--ink-deep)]">
@@ -600,7 +600,7 @@ export function BirthProfileForm({
             <div
               id="vm-date-error"
               role="alert"
-              className="flex items-start gap-2 rounded-sm border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-3 py-2 text-xs font-semibold text-[var(--vermilion-ink)]"
+              className="flex items-start gap-2 rounded-lg bg-[var(--bg-recessed)] px-3 py-2 text-xs font-semibold text-[var(--vermilion-ink)]"
             >
               <AlertTriangle size={15} aria-hidden="true" className="shrink-0 mt-0.5" />
               <span>{form.dateError}</span>
@@ -671,7 +671,7 @@ export function BirthProfileForm({
                   }}
                   onChange={(e) => form.handleHourChange(e.target.value)}
                   onBlur={form.handleHourBlur}
-                  className="mono min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 text-sm text-[var(--ink-deep)] focus:border-[var(--astral-gold)] focus:outline-none"
+                  className="mono min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 text-sm text-[var(--ink-deep)] focus:border-[var(--ink-deep)] focus:outline-none"
                 />
               </div>
 
@@ -698,7 +698,7 @@ export function BirthProfileForm({
                   }}
                   onChange={(e) => form.handleMinuteChange(e.target.value)}
                   onBlur={form.handleMinuteBlur}
-                  className="mono min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 text-sm text-[var(--ink-deep)] focus:border-[var(--astral-gold)] focus:outline-none"
+                  className="mono min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 text-sm text-[var(--ink-deep)] focus:border-[var(--ink-deep)] focus:outline-none"
                 />
               </div>
 
@@ -728,7 +728,7 @@ export function BirthProfileForm({
                       ...(form.hasBirthDate ? { id: 'custom' } : {}),
                     });
                   }}
-                  className="min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2.5 text-xs text-[var(--ink-deep)] focus:border-[var(--astral-gold)] focus:outline-none cursor-pointer"
+                  className="min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2.5 text-xs text-[var(--ink-deep)] focus:border-[var(--ink-deep)] focus:outline-none cursor-pointer"
                 >
                   <option value="">Chọn theo 12 canh giờ...</option>
                   {SHICHEN_QUICK_OPTIONS.map((opt) => (
@@ -816,7 +816,7 @@ export function BirthProfileForm({
                   className={cn(
                     'min-h-[44px] rounded-sm border px-2.5 text-xs font-medium transition-colors cursor-pointer',
                     isActiveCity
-                      ? 'border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)]'
+                      ? 'border-[var(--ink-deep)] bg-[var(--ink-deep)] text-[var(--bg-surface)]'
                       : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]',
                   )}
                 >
@@ -939,7 +939,7 @@ export function BirthProfileForm({
                   onPointerLeave={form.cancelSealHold}
                   onPointerCancel={form.cancelSealHold}
                   onClick={() => form.handleSealButtonClick(3)}
-                  className="relative overflow-hidden inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-sm border border-[var(--vermilion-anchor)] bg-[var(--vermilion-anchor)] px-4 text-sm font-semibold text-[var(--vermilion-cta-text)] hover:bg-[var(--vermilion-hover)] disabled:opacity-50 cursor-pointer"
+                  className="relative overflow-hidden inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-lg border border-[var(--ink-deep)] bg-[var(--ink-deep)] px-4 text-sm font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
                 >
                   <span
                     className="vm-seal-hold-fill"
@@ -971,7 +971,7 @@ export function BirthProfileForm({
                 onPointerLeave={form.cancelSealHold}
                 onPointerCancel={form.cancelSealHold}
                 onClick={() => form.handleSealButtonClick(2)}
-                className="relative overflow-hidden inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-sm border border-[var(--vermilion-anchor)] bg-[var(--vermilion-anchor)] px-4 text-sm font-semibold text-[var(--vermilion-cta-text)] hover:bg-[var(--vermilion-hover)] disabled:opacity-50 cursor-pointer"
+                className="relative overflow-hidden inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg border border-[var(--ink-deep)] bg-[var(--ink-deep)] px-4 text-sm font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
               >
                 <span
                   className="vm-seal-hold-fill"

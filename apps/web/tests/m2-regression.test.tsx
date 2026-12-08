@@ -170,7 +170,7 @@ describe('Milestone M2 Regression Suite (R2 Mobile/3D UX + 3 M1 Cleanups)', () =
     expect(screen.getByRole('button', { name: 'Hoàn toàn không nhớ giờ sinh' })).toBeTruthy();
 
     const appCss = readFileSync(resolve(process.cwd(), 'src/styles/app.css'), 'utf8');
-    expect(appCss).toContain('#F6F4EF');
+    expect(appCss).toContain('#FFFFFF');
     expect(appCss).toContain('.vm-date-grid');
     expect(appCss).toContain('.vm-certainty-tabs');
     expect(appCss).toContain('.vm-reading-prose');

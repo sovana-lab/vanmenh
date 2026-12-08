@@ -37,14 +37,13 @@ export function ExpertHandbookTab({
   if (report.mode === 'INVARIANT_ONLY' && report.invariantFallback) {
     return (
       <div className="vm-reading-column">
-        <section className="vm-expert-card vm-expert-card-gold">
+        <section className="border-b border-[var(--border-fine)] pb-6">
           <p className="vm-kicker-label">CẨM NANG CHUYÊN GIA 6 CHƯƠNG</p>
           <h2 className="vm-expert-h2">{report.invariantFallback.headlineVi}</h2>
           <p className="vm-reading-prose">{report.invariantFallback.explanationVi}</p>
           <button
             type="button"
-            className="vm-btn vm-btn-primary"
-            style={{ minHeight: '46px' }}
+            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[var(--ink-deep)] px-4 py-2.5 text-sm font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90 cursor-pointer"
             onClick={onGoToRectification}
           >
             <Compass size={17} aria-hidden="true" />
@@ -63,29 +62,29 @@ export function ExpertHandbookTab({
   };
 
   return (
-    <div className="vm-reading-column">
+    <div className="vm-reading-column flex flex-col gap-6">
       {/* Book Header & Controls */}
-      <section className="vm-parchment-sheet">
-        <p className="vm-kicker-label" style={{ margin: '0 0 0.4rem' }}>
+      <section className="border-b border-[var(--border-fine)] pb-6">
+        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
           CẨM NANG CHUYÊN GIA · 6 CHƯƠNG TRỌN ĐỜI
         </p>
 
         <h2 className="vm-expert-h2">
           Luận Giải Toàn Diện Theo Bố Cục 2 Tầng
         </h2>
-        <p className="vm-reading-prose" style={{ color: 'var(--ink-secondary)' }}>
+        <p className="vm-reading-prose text-[var(--ink-secondary)]">
           Mỗi chương tách rõ <strong>Tầng 1 (Giải mã đời thực &amp; việc Nên/Tránh)</strong> để đọc hiểu ngay, và{' '}
           <strong>Tầng 2 (Căn cứ sao &amp; trích dẫn cổ thư)</strong> ngay bên dưới để bạn tự kiểm chứng.
         </p>
 
-        {/* Quick-Jump Chapter Pills (clean Jellykit buttons, no Han seals) */}
-        <nav aria-label="Mục lục 6 chương chuyên gia" className="mb-3.5 flex flex-wrap gap-2">
+        {/* Quick-Jump Chapter Pills */}
+        <nav aria-label="Mục lục 6 chương chuyên gia" className="mb-4 flex flex-wrap gap-2">
           {report.chapters.map((ch) => (
             <button
               key={ch.id}
               type="button"
               onClick={() => scrollToChapter(ch.id)}
-              className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] px-3 py-1.5 text-sm font-semibold text-[var(--ink-deep)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-recessed)] cursor-pointer"
+              className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3 py-1.5 text-sm font-semibold text-[var(--ink-deep)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-recessed)] cursor-pointer"
             >
               <span>{ch.number}. {ch.shortTitleVi}</span>
             </button>
@@ -93,13 +92,16 @@ export function ExpertHandbookTab({
         </nav>
 
         {/* Action Bar */}
-        <div className="vm-print-hide" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
+        <div className="vm-print-hide flex flex-wrap items-center gap-2">
           <button
             type="button"
-            className="vm-btn vm-btn-sm"
-            style={{ minHeight: '44px' }}
             aria-pressed={expandAllSources}
             onClick={() => setExpandAllSources((v) => !v)}
+            className={
+              expandAllSources
+                ? 'inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--ink-deep)] bg-[var(--ink-deep)] px-3 py-2 text-xs font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90 cursor-pointer'
+                : 'inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-recessed)] cursor-pointer'
+            }
           >
             <BookOpen size={15} aria-hidden="true" />
             <span>{expandAllSources ? 'Thu gọn nguồn cổ thư' : 'Hiện sẵn nguồn cổ thư ở mọi chương'}</span>
@@ -107,9 +109,8 @@ export function ExpertHandbookTab({
 
           <button
             type="button"
-            className="vm-btn vm-btn-sm"
-            style={{ minHeight: '44px' }}
             onClick={() => window.print()}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-recessed)] cursor-pointer"
           >
             <Printer size={15} aria-hidden="true" />
             <span>In bài / Lưu PDF</span>
@@ -117,9 +118,8 @@ export function ExpertHandbookTab({
 
           <button
             type="button"
-            className="vm-btn vm-btn-sm"
-            style={{ minHeight: '44px' }}
             onClick={onCopyDossier}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-recessed)] cursor-pointer"
           >
             {copiedToast ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
             <span>{copiedToast ? 'Đã chép toàn bài!' : 'Chép bản chữ'}</span>
@@ -128,9 +128,8 @@ export function ExpertHandbookTab({
           {onOpenXRay && (
             <button
               type="button"
-              className="vm-btn vm-btn-sm"
-              style={{ minHeight: '44px' }}
               onClick={onOpenXRay}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-recessed)] cursor-pointer"
             >
               <Sparkles size={15} aria-hidden="true" />
               <span>Xem đủ {bundle.totalKbRulesLoaded} quy tắc cổ thư</span>
@@ -144,11 +143,11 @@ export function ExpertHandbookTab({
         <article
           key={ch.id}
           id={`chapter-${ch.id}`}
-          className="vm-expert-card"
+          className="border-b border-[var(--border-fine)] pb-6"
           style={{ scrollMarginTop: '122px' }}
         >
-          <div className="mb-2">
-            <div className="text-xs font-bold uppercase tracking-wider text-[var(--vermilion-ink)]">
+          <div className="mb-2.5">
+            <div className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
               Chương {ch.number} · {ch.palacesLabelVi}
             </div>
             <h3 className="m-0 mt-0.5 text-lg font-bold text-[var(--ink-deep)]">
@@ -157,8 +156,8 @@ export function ExpertHandbookTab({
           </div>
 
           {/* TẦNG 1 — GIẢI MÃ ĐỜI THỰC */}
-          <div style={{ marginTop: '0.75rem' }}>
-            <div style={{ fontSize: '0.76rem', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--vermilion-ink)', marginBottom: '0.4rem' }}>
+          <div className="mt-3">
+            <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
               Tầng 1 · Luận giải đời thực &amp; hành động
             </div>
 
@@ -171,9 +170,12 @@ export function ExpertHandbookTab({
             ))}
 
             {ch.layer1Practical.highlightsVi.length > 0 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', margin: '0.75rem 0' }}>
+              <div className="my-3 flex flex-wrap gap-1.5">
                 {ch.layer1Practical.highlightsVi.map((hl, i) => (
-                  <span key={i} className="vm-badge" style={{ fontSize: '0.84rem', padding: '0.28rem 0.65rem' }}>
+                  <span
+                    key={i}
+                    className="rounded-md bg-[var(--bg-recessed)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary)]"
+                  >
                     {hl}
                   </span>
                 ))}
@@ -182,8 +184,8 @@ export function ExpertHandbookTab({
 
             {/* Chapter 6: Visual 10 Đại Vận Timeline (100-Year Span) */}
             {ch.id === 'van-han' && report.daiHanRoadmap.length > 0 && (
-              <div style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                <div style={{ fontWeight: 700, fontSize: '0.96rem', color: 'var(--ink-deep)' }}>
+              <div className="mt-4 flex flex-col gap-2.5">
+                <div className="text-sm font-bold text-[var(--ink-deep)]">
                   Bản đồ {report.daiHanRoadmap.length} Đại Vận (100 năm trọn đời)
                 </div>
                 {report.daiHanRoadmap.map((dh) => {
@@ -192,27 +194,26 @@ export function ExpertHandbookTab({
                       ? 'var(--jade-ink)'
                       : dh.tone === 'THU_THACH'
                         ? 'var(--vermilion-ink)'
-                        : 'var(--astral-gold-ink)';
+                        : 'var(--ink-secondary)';
                   return (
                     <div
                       key={dh.index}
-                      style={{
-                        padding: '0.85rem 0.95rem',
-                        borderRadius: '12px',
-                        border: dh.isCurrent ? '2px solid var(--vermilion-anchor)' : '1px solid var(--border-fine)',
-                        background: dh.isCurrent ? 'var(--vermilion-soft)' : 'var(--bg-recessed)',
-                      }}
+                      className={
+                        dh.isCurrent
+                          ? 'rounded-xl border border-[var(--ink-deep)] bg-[var(--bg-recessed)] p-4'
+                          : 'rounded-xl bg-[var(--bg-recessed)] p-4'
+                      }
                     >
-                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem', marginBottom: '0.35rem' }}>
-                        <strong style={{ fontSize: '0.98rem', color: 'var(--ink-deep)' }}>
+                      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                        <strong className="text-[15px] text-[var(--ink-deep)]">
                           Tuổi {dh.startAge}–{dh.endAge} ({dh.startYear}–{dh.endYear}) · Cung {dh.palaceName} ({dh.branchVi})
                           {dh.isCurrent ? ' · ĐANG ĐI QUA' : ''}
                         </strong>
-                        <span style={{ fontWeight: 700, fontSize: '0.86rem', color: toneColor }}>
+                        <span className="text-xs font-bold" style={{ color: toneColor }}>
                           {dh.score}/100 · {dh.verdictVi}
                         </span>
                       </div>
-                      <p className="vm-reading-prose" style={{ margin: 0 }}>
+                      <p className="vm-reading-prose m-0">
                         {dh.summaryVi}
                       </p>
                     </div>
@@ -221,10 +222,10 @@ export function ExpertHandbookTab({
               </div>
             )}
 
-            {/* Do / Don't Boxes */}
-            <div className="vm-dodont-grid">
-              <div className="vm-do-box">
-                <div style={{ fontWeight: 700, color: 'var(--jade-ink)', fontSize: '0.9rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+            {/* Do / Don't Flat Surface */}
+            <div className="mt-4 grid grid-cols-1 gap-4 rounded-xl bg-[var(--bg-recessed)] p-4 sm:grid-cols-2">
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--jade-ink)]">
                   <CheckCircle2 size={15} aria-hidden="true" />
                   <span>Nên ưu tiên</span>
                 </div>
@@ -234,8 +235,8 @@ export function ExpertHandbookTab({
                   ))}
                 </ul>
               </div>
-              <div className="vm-dont-box">
-                <div style={{ fontWeight: 700, color: 'var(--vermilion-ink)', fontSize: '0.9rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--vermilion-ink)]">
                   <AlertTriangle size={15} aria-hidden="true" />
                   <span>Cần tránh</span>
                 </div>
@@ -261,8 +262,10 @@ export function ExpertHandbookTab({
 
       {/* Structured Classical Patterns & Định Tập Appendix */}
       {(bundle.activeSheet.structuredPatterns?.length || bundle.activeSheet.dinhTapReport?.allHits?.length) ? (
-        <section className="vm-expert-card">
-          <p className="vm-kicker-label">PHỤ LỤC KINH ĐIỂN · CÁCH CỤC &amp; ĐỊNH TẬP</p>
+        <section className="pt-1">
+          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+            PHỤ LỤC KINH ĐIỂN · CÁCH CỤC &amp; ĐỊNH TẬP
+          </p>
           <StructuredPatternsPanel
             patterns={bundle.activeSheet.structuredPatterns}
             dinhTapReport={bundle.activeSheet.dinhTapReport}
