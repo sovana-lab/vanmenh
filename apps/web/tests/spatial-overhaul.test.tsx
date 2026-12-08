@@ -241,9 +241,9 @@ describe('5-Realm Spatial & Classical Typography Overhaul Regression Suite', () 
     expect(indexHtml).toContain('class="notranslate"');
     expect(indexHtml).toContain('<meta name="google" content="notranslate" />');
 
-    const themeCss = readFileSync(resolve(process.cwd(), 'src/styles/theme.css'), 'utf8');
-    expect(themeCss).toContain('overflow-x: clip;');
-    expect(themeCss).toContain('white-space: normal;');
+    const appCss = readFileSync(resolve(process.cwd(), 'src/styles/app.css'), 'utf8');
+    expect(appCss).toContain('overflow-x: clip;');
+    expect(appCss).toContain('white-space: normal;');
   });
 
   it('stageAnchor gates render invalidation when suspended and resumes cleanly when unsuspended', () => {

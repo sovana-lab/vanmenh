@@ -31,7 +31,7 @@ export const AGENT_CORS_HEADERS: Readonly<Record<string, string>> = {
 
 const CONTROL_CHAR_RE = /[\u0000-\u001F\u007F-\u009F]/u;
 const DATE_YMD_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
-const TIME_HM_RE = /^(\d{1,2}):(\d{2})(?::\d{2})?$/;
+const TIME_HM_RE = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
 const MIN_EPHEMERIS_TIMESTAMP_MS = -2_208_988_800_000; // 1900-01-01T00:00:00Z
 const MAX_EPHEMERIS_TIMESTAMP_MS = 4_102_444_800_000; // 2100-01-01T00:00:00Z
 
@@ -208,7 +208,8 @@ function parseAgentBirth(
       }
       hour = Number(tm[1]);
       minute = Number(tm[2]);
-      if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+      const second = tm[3] !== undefined ? Number(tm[3]) : 0;
+      if (hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59) {
         return { ok: false, message: "Field 'time' must be within 00:00..23:59." };
       }
     }
@@ -306,7 +307,7 @@ export function buildAgentManifest(): Record<string, unknown> {
     name: 'Vận Mệnh — Deterministic Eastern Astrology Oracle for AI Agents',
     version: '1.0.0',
     description:
-      'Zero-hallucination Zi Wei Dou Shu (109 stars), BaZi Four Pillars, Synastry (Hợp Bàn), and I Ching Liu Yao (Chu Dịch Lục Hào) API powered by JPL DE440s ephemeris and True Solar Time. Returns compact, SHA-256-verifiable JSON or Markdown.',
+      'Zero-hallucination Zi Wei Dou Shu (105 natal + 9 Lưu Niên stars across 3 schools), BaZi Four Pillars, Synastry (Hợp Bàn), and I Ching Liu Yao (Chu Dịch Lục Hào) API powered by JPL DE440s ephemeris and True Solar Time. Returns compact, SHA-256-verifiable JSON or Markdown.',
     endpoint: AGENT_API_URL,
     skillUrl: AGENT_SKILL_URL,
     llmsUrl: AGENT_LLMS_URL,
@@ -454,7 +455,14 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
       dayMasterElement: string;
       strengthLabelVi: string;
       dieuHauSummaryVi: string;
-      phuUcDungThan?: { favorableElementsVi?: string[] };
+      phuUcDungThan?: {
+        dungThanElementVi?: string;
+        hyThanElementVi?: string;
+      };
+      dungThanSynthesis?: {
+        dungThanElementVi?: string;
+        hyThanElementVi?: string;
+      };
       pillars: Array<{
         roleVi: string;
         stemVi: string;
@@ -512,6 +520,11 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
   const menhPalace = b.activeSheet.palacesByBranch[b.activeSheet.menhBranch];
   const thanPalace = b.activeSheet.palacesByBranch[b.activeSheet.thanBranch];
 
+  const syn = b.bazi.dungThanSynthesis ?? b.bazi.phuUcDungThan;
+  const favorableElements = Array.from(
+    new Set([syn?.dungThanElementVi, syn?.hyThanElementVi].filter((x): x is string => Boolean(x))),
+  );
+
   return {
     ok: true,
     action: 'chart',
@@ -548,7 +561,7 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
         dayMasterElement: b.bazi.dayMasterElement,
         strength: b.bazi.strengthLabelVi,
         climateNote: b.bazi.dieuHauSummaryVi,
-        favorableElements: b.bazi.phuUcDungThan?.favorableElementsVi ?? [],
+        favorableElements,
         pillars: b.bazi.pillars.map((p) => ({
           role: p.roleVi,
           stemBranch: `${p.stemVi} ${p.branchVi}`,

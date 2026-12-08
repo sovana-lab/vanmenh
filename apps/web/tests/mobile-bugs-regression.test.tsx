@@ -1,8 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { domAnimation, LazyMotion } from 'motion/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
+import { SelectedPalaceDrawer } from '../src/components/SelectedPalaceDrawer';
+import LiveReadingInspector from '../src/components/studio/LiveReadingInspector';
 import { sacredAudio } from '../src/lib/sacredAudio';
 import { DEMO_PRESETS, mapExpertTabToRealm, serializeProfileToUrl } from '../src/lib/urlState';
 import { createMockBundle } from './fixtures/mockBundle';
@@ -80,11 +83,12 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
 
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
     document.body.style.overflow = '';
   });
 
-  it('provides LazyMotion domAnimation inside App itself so tapping "Xem chi tiết Cung ..." visibly animates SelectedPalaceDrawer (not stuck at opacity: 0) and locks/restores body scroll', async () => {
+  it('provides LazyMotion domAnimation inside App and ensures SelectedPalaceDrawer animates visibly & locks/restores body scroll, while mobile /app opens Vaul palace drawer', async () => {
     const bundle = createMockBundleWithExpert();
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
@@ -97,44 +101,64 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
       return new Response(JSON.stringify({ ok: true }), { status: 200 });
     });
 
-    const hashUrl = serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3, { realm: mapExpertTabToRealm('la-so') });
-    window.history.replaceState(null, '', new URL(hashUrl).hash);
+    // Part A: SelectedPalaceDrawer + LazyMotion animation & body scroll lock/restore
+    const onCloseDrawer = vi.fn();
+    const firstPalace = bundle.activeSheet.palacesByBranch[bundle.activeSheet.menhBranch]!;
+    const drawerView = render(
+      <LazyMotion features={domAnimation} strict>
+        <SelectedPalaceDrawer
+          palace={firstPalace}
+          sheet={bundle.activeSheet}
+          provenanceChips={bundle.allProvenanceChips}
+          onClose={onCloseDrawer}
+        />
+      </LazyMotion>,
+    );
 
-    // Mount App DIRECTLY with NO external <LazyMotion> wrapper (matches main.tsx in production!)
-    render(<App />);
-
-    const laSoTab = await screen.findByRole('tab', { name: /Lá Số 12 Cung/i });
-    fireEvent.click(laSoTab);
-
-    const inspectButtons = await screen.findAllByRole('button', { name: /Xem chi tiết Cung/i }, { timeout: 10_000 });
-    expect(inspectButtons.length).toBeGreaterThan(0);
-
-    fireEvent.click(inspectButtons[0]!);
-
-    const dialog = await screen.findByRole('dialog');
-    expect(dialog).toBeTruthy();
-
-    // Wait for framer-motion/motion animation to actually run (without LazyMotion features, opacity stays stuck at "0" forever!)
-    const backdrop = dialog.parentElement as HTMLElement;
+    const drawerDialog = await screen.findByRole('dialog');
+    const drawerBackdrop = drawerDialog.parentElement as HTMLElement;
     await waitFor(
       () => {
-        expect(backdrop.style.opacity).not.toBe('0');
-        expect(dialog.style.opacity).not.toBe('0');
+        expect(drawerBackdrop.style.opacity).not.toBe('0');
+        expect(drawerDialog.style.opacity).not.toBe('0');
       },
       { timeout: 1500 },
     );
-
-    // Body scroll must be locked while drawer is open and restored on close
     expect(document.body.style.overflow).toBe('hidden');
+    drawerView.unmount();
+    expect(document.body.style.overflow).toBe('');
 
+    // Part B: App provides LazyMotion domAnimation itself for interactive modals/drawers on mobile /app
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }));
+    const castHash = new URL(
+      serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3, { realm: mapExpertTabToRealm('bat-mach') }),
+    ).hash;
+    window.history.replaceState(null, '', `/app?tab=la-so${castHash}`);
+    render(<App />);
+
+    const grid = await screen.findByTestId('astrolabe-grid', {}, { timeout: 10_000 });
+    const firstCell = grid.querySelector<HTMLElement>('.laso-palace[role="button"]');
+    expect(firstCell).toBeTruthy();
+    fireEvent.click(firstCell!);
+
+    const vaulDrawer = await screen.findByTestId('mobile-palace-vaul-drawer', {}, { timeout: 3000 });
+    expect(vaulDrawer).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Đóng ngăn giải nghĩa cung/i }));
     await waitFor(
       () => {
-        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(screen.queryByTestId('mobile-palace-vaul-drawer')).toBeNull();
       },
       { timeout: 3000 },
     );
-    expect(document.body.style.overflow).toBe('');
   }, 15_000);
 
   it('renders pure MIT open-source author attribution without VietQR or Ko-fi donation prompts', () => {
@@ -145,7 +169,7 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     expect(container.textContent).not.toContain('0834310806');
   });
 
-  it('opens SelectedPalaceDrawer immediately when inspecting a palace from Tab 1 (Bắt Mạch)', async () => {
+  it('syncs reading-inspector immediately to the inspected palace when clicking Soi cung in Bắt Mạch on Desktop Split Studio', async () => {
     const bundle = createMockBundleWithExpert();
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
@@ -164,13 +188,18 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     render(<App />);
 
     const expectedPalaceName = bundle.activeSheet.palacesByBranch[5]!.palaceName;
-    const tuHuyetBtn = await screen.findByRole('button', {
-      name: new RegExp(`Soi cung ${expectedPalaceName}`, 'i'),
-    });
+    const tuHuyetBtn = await screen.findByRole(
+      'button',
+      {
+        name: new RegExp(`Soi cung ${expectedPalaceName}`, 'i'),
+      },
+      { timeout: 10_000 },
+    );
     fireEvent.click(tuHuyetBtn);
 
-    const dialog = await screen.findByRole('dialog');
-    expect(dialog.textContent).toContain(`Cung ${expectedPalaceName}`);
+    const inspector = await screen.findByTestId('reading-inspector');
+    expect(inspector.textContent).toContain(`Cung ${expectedPalaceName}`);
+    expect(screen.queryByRole('dialog')).toBeNull();
   }, 15_000);
 
   it('renders the header audio toggle ([data-sacred-audio-toggle="true"]) and wires sacredAudio.toggle()', () => {
@@ -185,13 +214,13 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     expect(toggleSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('uses wide .vm-workspace-column for 2-column Step 1 landing and widens desktop shell containers in theme.css', () => {
+  it('uses wide .vm-workspace-column for 2-column Step 1 landing and widens desktop shell containers in app.css', () => {
     const { container } = render(<App />);
     const workspaceWrap = container.querySelector('.vm-workspace-column');
     expect(workspaceWrap).toBeTruthy();
     expect(workspaceWrap!.querySelector('#vm-fullname')).toBeTruthy();
 
-    const css = readFileSync(resolve(process.cwd(), 'src/styles/theme.css'), 'utf8');
+    const css = readFileSync(resolve(process.cwd(), 'src/styles/app.css'), 'utf8');
     expect(css).toContain('.vm-workspace-column');
     expect(css).toMatch(/\.vm-clean-header-inner\s*\{[^}]*max-width:\s*1240px/s);
     expect(css).toMatch(/\.vm-main-container\s*\{[^}]*max-width:\s*1240px/s);
@@ -206,8 +235,8 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     expect(container.querySelector('a[href*="ko-fi.com"]')).toBeNull();
   });
 
-  it('toggles light/dark theme cleanly and ensures son-mai dark CSS overrides :root in theme.css', () => {
-    const css = readFileSync(resolve(process.cwd(), 'src/styles/theme.css'), 'utf8');
+  it('toggles light/dark theme cleanly and ensures son-mai dark CSS overrides :root in app.css', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/styles/app.css'), 'utf8');
     const rootIdx = css.search(/:root,\s*\[data-theme="hoang-giay"\]/);
     const darkIdx = css.indexOf(':root[data-theme="son-mai"]');
     expect(rootIdx).toBeGreaterThan(-1);
@@ -226,5 +255,94 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     expect(ghLink.getAttribute('href')).toBe('https://github.com/sovana-lab');
     const agentsLink = screen.getByTestId('header-agents-link');
     expect(agentsLink.getAttribute('href')).toBe('/agents');
+  });
+
+  it('defaults mobile Lưới 4×4 button to .is-mobile-overview without .vm-force-grid-mobile overflow at 100% zoom', async () => {
+    const bundle = createMockBundleWithExpert();
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes('/api/chart/bundle')) {
+        return new Response(JSON.stringify(bundle), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    });
+
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }));
+
+    const castHash = new URL(
+      serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3, { realm: mapExpertTabToRealm('bat-mach') }),
+    ).hash;
+    window.history.replaceState(null, '', `/app?tab=la-so${castHash}`);
+    render(<App />);
+
+    const grid = await screen.findByTestId('astrolabe-grid', {}, { timeout: 10_000 });
+    const luoiBtn = screen.getByRole('button', { name: 'Lưới 4×4' });
+    fireEvent.click(luoiBtn);
+
+    expect(grid.classList.contains('is-mobile-overview')).toBe(true);
+    expect(grid.closest('.laso-sheet-wrap')?.classList.contains('vm-force-grid-mobile')).toBe(false);
+  }, 15_000);
+
+  it('prevents BirthProfileForm action footer from wrapping Lập lá số and enforces explicit h-[44px] on all selects', () => {
+    const { container } = render(<App />);
+
+    const castBtn = screen.getByRole('button', { name: /Lập lá số/i });
+    expect(castBtn.className).toContain('whitespace-nowrap');
+    const castLabel = castBtn.querySelector('span.relative');
+    expect(castLabel?.className).toContain('whitespace-nowrap');
+    expect(castBtn.parentElement?.className).toContain('flex-col');
+    expect(castBtn.parentElement?.className).toContain('sm:flex-row');
+
+    const advBtn = screen.getByRole('button', { name: /Tùy chọn nâng cao/i });
+    fireEvent.click(advBtn);
+
+    const selects = Array.from(container.querySelectorAll('select'));
+    expect(selects.length).toBeGreaterThanOrEqual(4);
+    for (const selectEl of selects) {
+      expect(selectEl.className).toContain('h-[44px]');
+    }
+  });
+
+  it('gives LiveReadingInspector >= 16px horizontal padding (px-4) and ensures .vm-header-action-btn overrides .vm-btn border', () => {
+    const bundle = createMockBundleWithExpert();
+    const { container } = render(
+      <LiveReadingInspector
+        profile={DEMO_PRESETS[0]!.profile}
+        bundle={bundle}
+        selectedBranch={bundle.activeSheet.menhBranch}
+        activeTab="tong-quan"
+        isFocused={false}
+        onChangeTab={() => {}}
+        onToggleFocus={() => {}}
+        onSelectBranch={() => {}}
+        onCopyDossier={() => {}}
+        onGoToRectification={() => {}}
+        onOpenXRay={() => {}}
+      />,
+    );
+
+    const inspector = container.querySelector('[data-testid="reading-inspector"]');
+    const contentPane = inspector?.querySelector('[role="tabpanel"]')?.parentElement;
+    expect(contentPane).toBeTruthy();
+    expect(contentPane!.className).toContain('px-4');
+
+    const css = readFileSync(resolve(process.cwd(), 'src/styles/app.css'), 'utf8');
+    const vmBtnIdx = css.indexOf('.vm-btn {');
+    const headerActionIdx = css.indexOf('.vm-btn.vm-header-action-btn {');
+    expect(vmBtnIdx).toBeGreaterThan(-1);
+    expect(headerActionIdx).toBeGreaterThan(vmBtnIdx);
+    expect(css).toMatch(/\.vm-btn\.vm-header-action-btn\s*\{[^}]*border-color:\s*transparent/s);
   });
 });

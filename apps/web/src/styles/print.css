@@ -1,0 +1,594 @@
+/* ==========================================================================
+   VẬN MỆNH Studio v5 — Isolated Archival Print Media Stylesheet (Ctrl+P)
+   Always renders archival ink-on-white-paper A4 with exact Ngũ Hành colors.
+   ========================================================================== */
+
+.vm-print-dossier {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  :root,
+  :root[data-theme],
+  :root[data-theme="son-mai"],
+  :root[data-theme="hoang-giay"],
+  :root[data-scroll-theme],
+  [data-theme],
+  [data-scroll-theme] {
+    color-scheme: light !important;
+
+    --vm-header-h: 56px;
+
+    /* Paper Surfaces (100% Dark surface tokens neutralized) */
+    --bg-abyss: #ffffff;
+    --bg-canvas: #ffffff;
+    --bg-canvas-glow: #ffffff;
+    --bg-surface: #ffffff;
+    --bg-recessed: #f8f5ef;
+    --bg-elevated: #ffffff;
+    --header-bg: #ffffff;
+    --whisper-wash: #ffffff;
+    --altar-mist: none;
+    --mobile-surface-solid: #ffffff;
+    --mobile-header-solid: #ffffff;
+    --stage-glow-center: #ffffff;
+    --stage-glow-mid: #ffffff;
+    --stage-glow-edge: #ffffff;
+    --tray-bg: #ffffff;
+    --backdrop-scrim: rgba(28, 25, 23, 0.25);
+    --bg-parchment: var(--bg-canvas);
+    --bg-ivory: var(--bg-surface);
+
+    /* Borders & Frames */
+    --border-fine: #c8bca8;
+    --border-strong: #6b5d4d;
+    --ink-frame: #6b5d4d;
+    --border-ink: var(--ink-frame);
+
+    /* Primary & Scroll Ink (WCAG AAA >= 7.3:1 on all print surfaces) */
+    --ink-deep: #111111;
+    --ink-secondary: #2d261e;
+    --ink-muted: #554b3e;
+    --scroll-bg: #ffffff;
+    --scroll-ink: #111111;
+    --scroll-secondary: #2d261e;
+
+    /* Accents: Vermilion, Astral Gold, Jade (all >= 6.1:1 AA/AAA on print surfaces & soft fills) */
+    --vermilion-anchor: #991b1b;
+    --vermilion-cta-text: #ffffff;
+    --vermilion-ink: #8f1d0c;
+    --vermilion-hover: #7f1d1d;
+    --vermilion-soft: #fdf2f2;
+    --vermilion-border: #d9a09a;
+
+    --astral-gold: #7a5412;
+    --astral-gold-ink: #5a3e04;
+    --astral-gold-soft: #faf2e0;
+    --astral-gold-border: #c5a86b;
+
+    --bronze-patina: #166534;
+    --jade-ink: #166534;
+    --jade-soft: #ecfdf3;
+    --jade-border: #86c79c;
+
+    /* Five Elements Star & Pill Colors (all >= 6.29:1 on both white & pill bg) */
+    --elem-kim: #3e4654;
+    --elem-kim-bg: #eceff3;
+    --elem-moc: #166534;
+    --elem-moc-bg: #e6f4ec;
+    --elem-thuy: #154573;
+    --elem-thuy-bg: #e5eff9;
+    --elem-hoa: #8f1d0c;
+    --elem-hoa-bg: #fceaea;
+    --elem-tho: #6b480c;
+    --elem-tho-bg: #f8eed8;
+
+    /* Neutralize dark shadows & glows on paper */
+    --shadow-card: none;
+    --shadow-popover: none;
+    --shadow-drawer: none;
+    --focus-ring-glow: none;
+    --brand-mark-glow: none;
+    --seal-hold-bg: transparent;
+    --ceremonial-glow: none;
+  }
+
+  html,
+  body,
+  .vm-app-shell {
+    background: #ffffff !important;
+    color: #111111 !important;
+    font-size: 10pt;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .vm-sanctuary-stage,
+  .vm-header,
+  .vm-clean-header,
+  .vm-3d-viewport-anchor,
+  .vm-dock-card,
+  .vm-ripple-stage,
+  .vm-footer,
+  .vm-print-hide,
+  .vm-tn-root,
+  .vm-timeline-strip,
+  .vm-expert-tabs-wrap,
+  .vm-profile-bar,
+  .vm-profile-bar-actions,
+  .vm-scroll-top-fab,
+  .vm-qa-form-card,
+  .vm-screen-workspace,
+  [data-testid="studio-left-rail"],
+  [data-testid="studio-mobile-nav"],
+  [data-testid="reading-inspector"],
+  [data-testid="studio-topbar"],
+  [data-testid="studio-chart-toolbar"],
+  [data-testid="studio-split-workspace"],
+  [data-testid="studio-mobile-topbar"],
+  .studio-print-hide,
+  [data-radix-portal],
+  [vaul-drawer-wrapper] {
+    display: none !important;
+  }
+
+  .vm-main-container,
+  .vm-ui-layer,
+  .vm-tuvi-spatial-split,
+  .vm-sheet-column {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    position: static !important;
+  }
+
+  .vm-print-dossier {
+    display: block !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    padding: 6pt 10pt !important;
+    color: #111111 !important;
+    background: #ffffff !important;
+  }
+
+  .vm-print-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8pt;
+    font-size: 8.5pt;
+    border-top: 1.6pt solid #8f1d0c;
+    border-bottom: 1pt solid #6b5d4d;
+    padding: 4pt 2pt;
+    margin-bottom: 7pt;
+    color: #1c1917 !important;
+  }
+
+  .vm-print-page-break {
+    break-before: page;
+    page-break-before: always;
+    margin-top: 108pt;
+  }
+
+  .vm-print-dossier .laso-grid,
+  .vm-print-chart-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(4, minmax(174pt, 1fr)) !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    gap: 0 !important;
+    border: 1.5pt solid #1c1917 !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    position: relative !important;
+    isolation: isolate !important;
+  }
+
+  .vm-print-sightlines {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    pointer-events: none !important;
+    z-index: 2 !important;
+  }
+
+  .vm-print-dossier .laso-palace {
+    border: 0.6pt solid #7d6d58 !important;
+    background: #ffffff !important;
+    padding: 4pt 5pt 3.5pt !important;
+    min-height: 174pt !important;
+    font-size: 7pt !important;
+    line-height: 1.24 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    gap: 2.5pt !important;
+    position: relative !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .vm-print-palace-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2.5pt;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .vm-print-dossier .laso-palace.menh-palace {
+    background: #fdf6f0 !important;
+    box-shadow: inset 0 0 0 1.1pt #8f1d0c !important;
+  }
+
+  .vm-print-dossier .laso-palace-head,
+  .vm-print-dossier .laso-palace-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 3pt;
+    font-size: 6.8pt;
+  }
+
+  .vm-print-dossier .laso-palace-head {
+    border-bottom: 0.5pt dashed #c8bca8 !important;
+    padding-bottom: 2pt !important;
+  }
+
+  .vm-print-dossier .laso-palace-foot {
+    border-top: 0.5pt solid #d8ceb8 !important;
+    padding-top: 2pt !important;
+    font-weight: 600;
+  }
+
+  .vm-print-dossier .laso-palace-name {
+    font-weight: 700;
+    font-size: 7.4pt;
+    letter-spacing: 0.02em;
+    color: #111111 !important;
+  }
+
+  .vm-print-dossier .laso-palace-name.is-menh {
+    color: #8f1d0c !important;
+  }
+
+  .vm-print-dossier .laso-canchi {
+    color: #554b3e !important;
+    font-size: 6.6pt;
+  }
+
+  .vm-print-dossier .laso-daihan {
+    color: #2d261e !important;
+    font-weight: 700;
+    font-size: 6.8pt;
+  }
+
+  .vm-print-invariant-card {
+    border: 1.2pt solid #6b5d4d;
+    background: #faf6ee !important;
+    color: #111111 !important;
+    padding: 10pt 12pt;
+    margin-bottom: 10pt;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .vm-print-invariant-kicker {
+    font-size: 8pt;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #8f1d0c !important;
+    margin: 0 0 4pt;
+  }
+
+  .vm-print-invariant-list {
+    margin: 6pt 0 0;
+    padding-left: 14pt;
+    color: #111111 !important;
+  }
+
+  .vm-print-stars {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 1.5pt;
+    padding: 1.5pt 0;
+  }
+
+  .vm-print-major-star {
+    font-size: 7.8pt;
+    line-height: 1.22;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 2pt;
+  }
+
+  .vm-print-bright {
+    font-size: 6.2pt;
+    font-weight: 500;
+    opacity: 0.85;
+  }
+
+  .vm-print-sihua {
+    display: inline-block;
+    font-size: 5.8pt;
+    font-weight: 700;
+    padding: 0.3pt 2.4pt;
+    border-radius: 1.5pt;
+    line-height: 1.15;
+    margin-left: 1.5pt;
+  }
+
+  .vm-print-sh-loc {
+    background: #e6f4ec !important;
+    color: #166534 !important;
+    border: 0.4pt solid #86c79c;
+  }
+
+  .vm-print-sh-quyen {
+    background: #f8eed8 !important;
+    color: #6b480c !important;
+    border: 0.4pt solid #c5a86b;
+  }
+
+  .vm-print-sh-khoa {
+    background: #e5eff9 !important;
+    color: #154573 !important;
+    border: 0.4pt solid #94b8db;
+  }
+
+  .vm-print-sh-ky {
+    background: #fceaea !important;
+    color: #8f1d0c !important;
+    border: 0.4pt solid #d9a09a;
+  }
+
+  .vm-print-vcd {
+    font-size: 6.6pt;
+    line-height: 1.25;
+    color: #554b3e !important;
+  }
+
+  .vm-print-borrowed {
+    font-size: 6.4pt;
+    margin-top: 1pt;
+  }
+
+  .vm-print-minor-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1pt 3.5pt;
+    margin-top: 1.5pt;
+    align-items: start;
+  }
+
+  .vm-print-minor-col {
+    display: flex;
+    flex-direction: column;
+    gap: 1pt;
+    min-width: 0;
+  }
+
+  .vm-print-minor-hung {
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .vm-print-minor-item {
+    font-size: 6.35pt;
+    line-height: 1.2;
+    font-weight: 500;
+  }
+
+  .vm-print-minor-hung .vm-print-minor-item {
+    font-weight: 600;
+  }
+
+  .vm-print-bridge {
+    position: absolute;
+    z-index: 5;
+    pointer-events: none;
+  }
+
+  .vm-print-tt-stamp {
+    display: inline-block;
+    font-size: 6pt;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 0.8pt 3.5pt;
+    border-radius: 1.5pt;
+    background: #faf2e0 !important;
+    color: #5a3e04 !important;
+    border: 0.6pt solid #8a6420;
+  }
+
+  .vm-print-tt-stamp.is-triet {
+    background: #8f1d0c !important;
+    color: #ffffff !important;
+    border-color: #8f1d0c;
+  }
+
+  .vm-print-dossier .laso-center {
+    grid-column: 2 / 4 !important;
+    grid-row: 2 / 4 !important;
+    border: 0.9pt solid #6b5d4d !important;
+    background: #faf6ee !important;
+    padding: 10pt 12pt !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    position: relative !important;
+    z-index: auto !important;
+  }
+
+  .vm-print-center-content {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 5pt;
+    padding: 6pt 8pt;
+    border-radius: 2pt;
+    background: rgba(250, 246, 238, 0.95) !important;
+    text-shadow: none;
+  }
+
+  .vm-print-center-crest {
+    font-size: 6.8pt;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    color: #8f1d0c !important;
+    text-transform: uppercase;
+  }
+
+  .vm-print-center-title {
+    font-family: var(--font-display);
+    font-size: 13.5pt;
+    font-weight: 700;
+    color: #111111 !important;
+  }
+
+  .vm-print-center-meta {
+    font-size: 7.8pt;
+    line-height: 1.35;
+    color: #2d261e !important;
+    padding-bottom: 4pt;
+    border-bottom: 0.6pt solid #c8bca8;
+  }
+
+  .vm-print-center-dl {
+    margin: 2pt 0 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4.5pt 8pt;
+    font-size: 7.4pt;
+  }
+
+  .vm-print-center-dl dt {
+    font-weight: 700;
+    color: #554b3e !important;
+    font-size: 6.8pt;
+  }
+
+  .vm-print-center-dl dd {
+    margin: 0;
+    color: #111111 !important;
+  }
+
+  .vm-print-tst {
+    color: #8f1d0c !important;
+    font-weight: 700;
+  }
+
+  .vm-print-legend {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8pt;
+    margin-top: 5pt;
+    padding-top: 3pt;
+    border-top: 0.6pt solid #c8bca8;
+    font-size: 6.8pt;
+    color: #554b3e !important;
+  }
+
+  .vm-print-h2 {
+    font-size: 12.5pt;
+    font-weight: 700;
+    margin: 0 0 8pt;
+    padding-bottom: 4pt;
+    border-bottom: 1pt solid #6b5d4d;
+    color: #111111 !important;
+  }
+
+  .vm-print-h3 {
+    font-size: 10.5pt;
+    font-weight: 700;
+    margin: 0 0 4pt;
+    color: #8f1d0c !important;
+  }
+
+  .vm-print-bazi-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.5pt;
+    margin-bottom: 10pt;
+  }
+
+  .vm-print-bazi-table th,
+  .vm-print-bazi-table td {
+    border: 0.6pt solid #6b5d4d;
+    padding: 4pt 5pt;
+    text-align: left;
+    vertical-align: top;
+    color: #111111 !important;
+  }
+
+  .vm-print-bazi-table th {
+    background: #f4ede0 !important;
+    font-weight: 700;
+  }
+
+  .vm-print-bazi-notes p,
+  .vm-print-prose {
+    margin: 0 0 5pt;
+    font-size: 9pt;
+    line-height: 1.48;
+  }
+
+  .vm-print-chapter {
+    border: 0.6pt solid #c8bca8;
+    padding: 7pt 9pt;
+    margin-bottom: 8pt;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .vm-print-advice,
+  .vm-print-citations {
+    font-size: 8.2pt;
+    line-height: 1.4;
+    margin-top: 4pt;
+    color: #2d261e !important;
+  }
+
+  .vm-card,
+  .vm-exec-summary,
+  .vm-callout {
+    background: #ffffff !important;
+    box-shadow: none !important;
+    border: 1px solid #c8bca8 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    margin-bottom: 12pt !important;
+  }
+
+  .laso-cell,
+  .vm-provenance-chip,
+  .vm-expert-card,
+  .vm-qa-answer-sheet {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

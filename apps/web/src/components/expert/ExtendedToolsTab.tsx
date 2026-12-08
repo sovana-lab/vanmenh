@@ -208,7 +208,7 @@ export function ExtendedToolsTab({
     <div className="vm-workspace-column">
       {/* Sub-Navigation Segmented Bar */}
       <div
-        className="vm-subtab-bar vm-print-hide"
+        className="vm-subtab-bar vm-print-hide lg:hidden"
         role="tablist"
         aria-label="Công cụ chuyên sâu và tiện ích"
       >

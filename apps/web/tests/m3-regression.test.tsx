@@ -8,14 +8,14 @@ describe('Milestone M3 Regression Suite (M2-C1 & M2-C2 Cleanups)', () => {
     vi.restoreAllMocks();
   });
 
-  it('M2-C1: theme.css enforces the unified 3-breakpoint responsive cascade (<768px, 768-1023px, >=1024px) without legacy clobber queries', () => {
-    const themeCss = readFileSync(resolve(process.cwd(), 'src/styles/theme.css'), 'utf8');
-    expect(themeCss).toContain('@media (min-width: 1024px) and (max-width: 1279px)');
-    expect(themeCss).toContain('@media (max-width: 1023px)');
-    expect(themeCss).toContain('@media (max-width: 767px)');
-    expect(themeCss).not.toContain('@media (min-width: 1180px)');
-    expect(themeCss).not.toContain('@media (min-width: 1321px)');
-    expect(themeCss).not.toContain('Water Brush');
+  it('M2-C1: app.css enforces the unified 3-breakpoint responsive cascade (<768px, 768-1023px, >=1024px) without legacy clobber queries', () => {
+    const appCss = readFileSync(resolve(process.cwd(), 'src/styles/app.css'), 'utf8');
+    expect(appCss).toContain('@media (min-width: 1024px) and (max-width: 1279px)');
+    expect(appCss).toContain('@media (max-width: 1023px)');
+    expect(appCss).toContain('@media (max-width: 767px)');
+    expect(appCss).not.toContain('@media (min-width: 1180px)');
+    expect(appCss).not.toContain('@media (min-width: 1321px)');
+    expect(appCss).not.toContain('Water Brush');
   });
 
   it('M2-C2: triggerHaptic skips navigator.vibrate until navigator.userActivation.hasBeenActive is true', async () => {

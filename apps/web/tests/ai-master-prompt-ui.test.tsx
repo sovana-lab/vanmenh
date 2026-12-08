@@ -244,8 +244,8 @@ describe('AI Master Prompt UI Wiring (PalaceEditorialSheet, ExtendedToolsTab, Ap
     expect(maskedPrompt).toContain('Ẩn danh');
     expect(maskedPrompt).not.toContain(DEMO_PRESETS[0]!.profile.fullName);
 
-    // Verify theme.css defines .vm-copy-toast and mobile hide rule for .vm-chart-bar-desktop-only
-    const cssText = readFileSync(resolve(process.cwd(), 'src/styles/theme.css'), 'utf8');
+    // Verify app.css defines .vm-copy-toast and mobile hide rule for .vm-chart-bar-desktop-only
+    const cssText = readFileSync(resolve(process.cwd(), 'src/styles/app.css'), 'utf8');
     expect(cssText).toMatch(/\.vm-copy-toast\s*\{[^}]*var\(--bg-surface\)[^}]*var\(--astral-gold\)/s);
     expect(cssText).toMatch(/\.vm-chart-bar\s+\.vm-chart-bar-desktop-only\s*\{\s*display:\s*none\s*!important;\s*\}/);
   });

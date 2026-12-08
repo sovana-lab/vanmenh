@@ -384,6 +384,58 @@ describe('Mobile-First Expert Reading UI Suite', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 
+  it('preserves explicit selectedTopic tinh-duyen when submitting custom question "vợ tôi cung nào"', async () => {
+    const report = createMockExpertReport('FULL');
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          ok: true,
+          answer: {
+            code: 'VM-VO2026',
+            mode: 'FULL',
+            topicId: 'tinh-duyen',
+            topicLabelVi: 'Tình duyên',
+            hanSeal: '夫',
+            questionEchoVi: 'vợ tôi cung nào',
+            focusYear: 2026,
+            stepsTraceVi: ['Xét cung Phu Thê'],
+            verdictVi: 'Chủ đề Tình duyên được giữ nguyên.',
+            starAnalysisVi: 'Phu Thê tại Tỵ.',
+            timingAnalysisVi: 'Năm 2026.',
+            cautionAndAdviceVi: 'Giữ giao tiếp rõ ràng.',
+            evidence: {
+              focusPalaces: [],
+              classicalCitations: [],
+            },
+            disclaimerVi: 'Tham khảo.',
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    render(
+      <ExpertQaTab
+        profile={DEMO_PRESETS[0]!.profile}
+        report={report}
+        onInspectPalace={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tình duyên' }));
+    const textarea = screen.getByLabelText(/Câu hỏi của bạn/i);
+    fireEvent.change(textarea, { target: { value: 'vợ tôi cung nào' } });
+    fireEvent.click(screen.getByRole('button', { name: /Xem luận giải/i }));
+
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    });
+    const init = fetchSpy.mock.calls[0]?.[1] as RequestInit;
+    const payload = JSON.parse(String(init.body));
+    expect(payload.topicId).toBe('tinh-duyen');
+    expect(payload.questionText).toBe('vợ tôi cung nào');
+  });
+
   it('renders MobilePalaceDeck with 4 core palaces first and reveals remaining 8 on demand', () => {
     const bundle = createMockBundle();
     render(

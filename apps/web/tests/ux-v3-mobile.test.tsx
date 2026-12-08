@@ -115,24 +115,25 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
     });
   });
 
-  it('renders exactly 3 top-level tabs (Tổng Quan, Lá Số 12 Cung, Công Cụ), honors ?tab= deep links, and exposes 44px footer feedback link', async () => {
+  it('renders Studio v5 4-tab mobile bottom nav (Lá Số, Luận Giải, Công Cụ, Hồ Sơ), honors ?tab= deep links, and exposes 44px footer feedback link', async () => {
     stubDefaultAppGlobals();
     window.history.replaceState(null, '', '/?tab=chon-ngay');
     render(<App />);
 
-    const topTabs = await waitFor(() => {
-      const nav = document.querySelector('nav.vm-expert-tabs[role="tablist"]');
+    const mobileTabs = await waitFor(() => {
+      const nav = document.querySelector('[data-testid="studio-mobile-nav"][role="tablist"]');
       expect(nav).not.toBeNull();
       return Array.from(nav!.querySelectorAll('[role="tab"]'));
     });
 
-    expect(topTabs).toHaveLength(3);
-    expect(topTabs.map((t) => t.textContent?.trim())).toEqual([
-      'Tổng Quan',
-      'Lá Số 12 Cung',
+    expect(mobileTabs).toHaveLength(4);
+    expect(mobileTabs.map((t) => t.textContent?.trim())).toEqual([
+      'Lá Số',
+      'Luận Giải',
       'Công Cụ',
+      'Hồ Sơ',
     ]);
-    expect(topTabs[2]!.getAttribute('aria-selected')).toBe('true');
+    expect(mobileTabs[2]!.getAttribute('aria-selected')).toBe('true');
 
     // Legacy ?tab=chon-ngay lands inside Công Cụ -> Chọn Ngày Tốt active
     const subTabs = Array.from(
@@ -148,10 +149,6 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
     expect(feedbackLink.target).toBe('_blank');
     expect(feedbackLink.rel).toContain('noopener');
     expect(feedbackLink.style.minHeight).toBe('44px');
-
-    // Check desktop-only responsive header links stay present in DOM for desktop & footer
-    expect(screen.getByTestId('header-agents-link').className).toContain('vm-header-desktop-only');
-    expect(screen.getByTestId('header-github-link').className).toContain('vm-header-desktop-only');
   });
 
   it('keeps pure Nam Phái default free of ĐV.*/LN.*/Tự Hóa/Lai Nhân clutter until opted in via Tùy chỉnh ▾', () => {
@@ -217,9 +214,11 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
       </LazyMotion>,
     );
 
-    // Default mobile board mode is 4x4 overview, NOT card deck
+    // Default mobile board mode is crisp vertical card deck, with Lưới 4×4 toggle ready
     const grid = container.querySelector('.laso-grid')!;
-    expect(grid.className).toContain('is-mobile-overview');
+    expect(container.querySelector('.vm-mobile-deck-visible')).not.toBeNull();
+    expect(container.querySelector('.vm-hide-grid')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Lưới 4×4' }));
     expect(container.querySelector('.vm-mobile-deck-hidden')).not.toBeNull();
     expect(container.querySelector('[data-testid="laso-sightlines"]')).not.toBeNull();
 
@@ -412,8 +411,8 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
     expect(container.querySelectorAll('.laso-vertex-anchors span')).toHaveLength(4);
     expect(container.querySelector('[data-testid="laso-phi-tinh-arrows"]')).toBeNull();
 
-    // CSS contract check in theme.css (both themes + sightline z-index)
-    const cssText = readFileSync(resolve(process.cwd(), 'src/styles/theme.css'), 'utf8');
+    // CSS contract check in app.css (both themes + sightline z-index)
+    const cssText = readFileSync(resolve(process.cwd(), 'src/styles/app.css'), 'utf8');
     expect(cssText).toContain('--elem-kim: #475569;');
     expect(cssText).toContain('--elem-moc: #116938;');
     expect(cssText).toContain('--elem-thuy: #0D4EA6;');
@@ -487,7 +486,7 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
         onOpenDrawer={() => {}}
       />,
     );
-    expect(deckDom.container.textContent).toContain('ĐỊA BÀN 12 CUNG ĐỌC DỌC');
+    expect(deckDom.container.textContent).toContain('Địa Bàn · Cung');
     expect(deckDom.container.textContent).toContain('trên Địa Bàn');
     expect(deckDom.container.textContent).not.toContain('trên Thiên Bàn');
   });

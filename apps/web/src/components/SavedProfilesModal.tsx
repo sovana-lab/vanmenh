@@ -193,7 +193,7 @@ export function SavedProfilesModal({
                       flexWrap: 'wrap',
                     }}
                   >
-                    <div>
+                    <div style={{ minWidth: 0, flex: '1 1 180px' }}>
                       <div style={{ fontWeight: 600, fontSize: '0.9375rem', color: 'var(--ink-deep)' }}>
                         {p.fullName.trim() || 'Hồ sơ cá nhân'}
                       </div>

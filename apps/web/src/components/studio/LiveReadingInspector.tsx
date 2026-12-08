@@ -1,0 +1,214 @@
+import { lazy, Suspense } from 'react';
+import { BookOpen, Compass, Maximize2, MessageSquareText, Minimize2, Sparkles } from 'lucide-react';
+import type { RectificationAnswerInput } from '../../lib/apiClient';
+import { cn } from '../../lib/cn';
+import type { BirthProfileState } from '../../lib/urlState';
+import type { WebFullBundle } from '../../types/viewModels';
+import { ExpertOverviewTab } from '../expert/ExpertOverviewTab';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
+import { PalaceDetailContent } from './PalaceDetailContent';
+
+const ExpertHandbookTab = lazy(() =>
+  import('../expert/ExpertHandbookTab').then((m) => ({ default: m.ExpertHandbookTab })),
+);
+const ExpertQaTab = lazy(() =>
+  import('../expert/ExpertQaTab').then((m) => ({ default: m.ExpertQaTab })),
+);
+
+export type InspectorTabId = 'tong-quan' | 'cung' | 'sau-chuong' | 'hoi-chuyen-gia';
+
+export interface LiveReadingInspectorProps {
+  profile: BirthProfileState;
+  bundle: WebFullBundle;
+  selectedBranch: number | null;
+  activeTab: InspectorTabId;
+  isFocused: boolean;
+  showFocusToggle?: boolean;
+  rectAnswers?: readonly RectificationAnswerInput[];
+  rectStatus?: 'IN_PROGRESS' | 'LOCKED' | 'INVARIANT_INTERSECTION' | 'HOSPITAL_VERIFIED' | null;
+  copiedDossierToast?: boolean;
+  onChangeTab: (tab: InspectorTabId) => void;
+  onToggleFocus: () => void;
+  onSelectBranch: (branchIndex: number) => void;
+  onCopyDossier: () => void;
+  onGoToRectification: () => void;
+  onOpenXRay: () => void;
+}
+
+export function LiveReadingInspector({
+  profile,
+  bundle,
+  selectedBranch,
+  activeTab,
+  isFocused,
+  showFocusToggle = true,
+  rectAnswers = [],
+  rectStatus = null,
+  copiedDossierToast = false,
+  onChangeTab,
+  onToggleFocus,
+  onSelectBranch,
+  onCopyDossier,
+  onGoToRectification,
+  onOpenXRay,
+}: LiveReadingInspectorProps) {
+  const sheet = bundle.activeSheet;
+  const resolvedBranch = selectedBranch ?? (sheet.menhBranch >= 0 ? sheet.menhBranch : 0);
+  const activePalace =
+    sheet.palacesByBranch.find((p) => p.branchIndex === resolvedBranch) ??
+    sheet.palacesByBranch[0] ??
+    null;
+  const activePalaceScore =
+    activePalace && bundle.expertReport?.palaceScores
+      ? bundle.expertReport.palaceScores.find((s) => s.branchIndex === activePalace.branchIndex) ?? null
+      : null;
+
+  const handleInspectFromReport = (branchIndex: number) => {
+    onSelectBranch(branchIndex);
+    onChangeTab('cung');
+  };
+
+  return (
+    <section
+      data-testid="reading-inspector"
+      aria-label="Ngăn Luận Giải Đồng Bộ"
+      className={cn(
+        'vm-print-hide flex flex-col bg-[var(--bg-surface)] text-[var(--ink-deep)] sm:rounded-xl sm:border sm:border-[var(--border-fine)] sm:shadow-[var(--shadow-card)]',
+        isFocused
+          ? 'is-inspector-focused mx-auto w-full max-w-4xl'
+          : 'is-inspector-split lg:sticky lg:top-2.5 lg:max-h-[calc(100dvh-1.25rem)]',
+      )}
+    >
+      <Tabs
+        value={activeTab}
+        onValueChange={(v) => onChangeTab(v as InspectorTabId)}
+        className="flex flex-col min-h-0 h-full"
+      >
+        <div className="flex items-center justify-between gap-1.5 border-b border-[var(--border-fine)] px-2 sm:px-3 py-2 shrink-0 bg-[var(--bg-surface)] sm:rounded-t-xl">
+          <TabsList className="flex-1 min-w-0 justify-start overflow-x-auto bg-[var(--bg-recessed)] p-1 gap-0.5">
+            <TabsTrigger value="tong-quan" className="gap-1 px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 min-h-[44px] lg:min-h-[36px]">
+              <Sparkles size={13} aria-hidden="true" className="hidden 2xl:inline shrink-0" />
+              <span>Bắt Mạch</span>
+            </TabsTrigger>
+            <TabsTrigger value="cung" className="gap-1 px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 min-h-[44px] lg:min-h-[36px]">
+              <Compass size={13} aria-hidden="true" className="hidden 2xl:inline shrink-0" />
+              <span>
+                {activePalace ? `Cung ${activePalace.palaceName}` : 'Cung Đang Chọn'}
+              </span>
+            </TabsTrigger>
+            <TabsTrigger value="sau-chuong" className="gap-1 px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 min-h-[44px] lg:min-h-[36px]">
+              <BookOpen size={13} aria-hidden="true" className="hidden 2xl:inline shrink-0" />
+              <span>6 Chương Sâu</span>
+            </TabsTrigger>
+            <TabsTrigger value="hoi-chuyen-gia" className="gap-1 px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 min-h-[44px] lg:min-h-[36px]">
+              <MessageSquareText size={13} aria-hidden="true" className="hidden 2xl:inline shrink-0" />
+              <span>Hỏi Chuyên Gia</span>
+            </TabsTrigger>
+          </TabsList>
+
+          {showFocusToggle && (
+            <button
+              type="button"
+              data-testid="inspector-focus-toggle"
+              aria-pressed={isFocused}
+              aria-label={isFocused ? 'Thu gọn về chế độ Chia đôi' : 'Mở rộng trình đọc tập trung'}
+              title={isFocused ? 'Thu gọn về chế độ Chia đôi' : 'Mở rộng trình đọc tập trung'}
+              onClick={onToggleFocus}
+              className="inline-flex min-h-[44px] min-w-[44px] lg:min-h-[36px] lg:min-w-[36px] shrink-0 items-center justify-center gap-1 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2 text-xs font-medium text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)] cursor-pointer"
+            >
+              {isFocused ? (
+                <>
+                  <Minimize2 size={14} aria-hidden="true" />
+                  <span className="hidden sm:inline">Chia đôi</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 size={14} aria-hidden="true" />
+                  <span className="hidden 2xl:inline">Mở rộng</span>
+                </>
+              )}
+            </button>
+          )}
+        </div>
+
+        <div className={cn('px-4 py-4 sm:p-5', !isFocused && 'lg:overflow-y-auto lg:flex-1')}>
+          <TabsContent value="tong-quan" className="m-0">
+            {bundle.expertReport && (
+              <ExpertOverviewTab
+                bundle={bundle}
+                report={bundle.expertReport}
+                onInspectPalace={handleInspectFromReport}
+                onGoToHandbook={() => onChangeTab('sau-chuong')}
+                onGoToQa={() => onChangeTab('hoi-chuyen-gia')}
+                onGoToRectification={onGoToRectification}
+              />
+            )}
+          </TabsContent>
+
+          <TabsContent value="cung" className="m-0">
+            {activePalace ? (
+              <PalaceDetailContent
+                palace={activePalace}
+                sheet={sheet}
+                palaceScore={activePalaceScore}
+                provenanceChips={bundle.allProvenanceChips}
+                onSelectBranch={(b) => {
+                  onSelectBranch(b);
+                  onChangeTab('cung');
+                }}
+              />
+            ) : (
+              <div className="rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] p-4 text-sm text-[var(--ink-secondary)]">
+                Chưa khóa giờ sinh nên tạm ẩn chi tiết 12 cung. Hãy dùng Bắt Mạch hoặc Khảo Giờ Sinh.
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="sau-chuong" className="m-0">
+            {bundle.expertReport && (
+              <Suspense
+                fallback={
+                  <div className="p-4 text-sm text-[var(--ink-muted)]">
+                    Đang mở Luận Giải Sâu (6 Chương)...
+                  </div>
+                }
+              >
+                <ExpertHandbookTab
+                  bundle={bundle}
+                  report={bundle.expertReport}
+                  onInspectPalace={handleInspectFromReport}
+                  onCopyDossier={onCopyDossier}
+                  copiedToast={copiedDossierToast}
+                  onGoToRectification={onGoToRectification}
+                  onOpenXRay={onOpenXRay}
+                />
+              </Suspense>
+            )}
+          </TabsContent>
+
+          <TabsContent value="hoi-chuyen-gia" className="m-0">
+            {bundle.expertReport && (
+              <Suspense
+                fallback={
+                  <div className="p-4 text-sm text-[var(--ink-muted)]">
+                    Đang mở Hỏi Chuyên Gia...
+                  </div>
+                }
+              >
+                <ExpertQaTab
+                  profile={profile}
+                  report={bundle.expertReport}
+                  rectAnswers={rectAnswers}
+                  rectStatus={rectStatus}
+                  onInspectPalace={handleInspectFromReport}
+                />
+              </Suspense>
+            )}
+          </TabsContent>
+        </div>
+      </Tabs>
+    </section>
+  );
+}
+
+export default LiveReadingInspector;

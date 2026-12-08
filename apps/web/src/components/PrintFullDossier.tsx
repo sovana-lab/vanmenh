@@ -45,17 +45,17 @@ function getPrintBridgeAnchor(
 ): { hostBranch: number; style: React.CSSProperties } {
   switch (pairFirstBranch) {
     case 0:
-      return { hostBranch: 1, style: { right: 0, top: 0, transform: 'translate(50%, -50%)' } };
+      return { hostBranch: 1, style: { right: 0, top: '16pt', transform: 'translate(50%, 0)' } };
     case 2:
-      return { hostBranch: 3, style: { left: '50%', bottom: 0, transform: 'translate(-50%, 50%)' } };
+      return { hostBranch: 3, style: { left: '50%', bottom: '1pt', transform: 'translate(-50%, 15%)' } };
     case 4:
-      return { hostBranch: 5, style: { left: '50%', bottom: 0, transform: 'translate(-50%, 50%)' } };
+      return { hostBranch: 5, style: { left: '50%', bottom: '1pt', transform: 'translate(-50%, 15%)' } };
     case 6:
-      return { hostBranch: 6, style: { right: 0, bottom: 0, transform: 'translate(50%, 50%)' } };
+      return { hostBranch: 6, style: { right: 0, bottom: '14pt', transform: 'translate(50%, 0)' } };
     case 8:
-      return { hostBranch: 8, style: { left: '50%', bottom: 0, transform: 'translate(-50%, 50%)' } };
+      return { hostBranch: 8, style: { left: '50%', bottom: '1pt', transform: 'translate(-50%, 15%)' } };
     default:
-      return { hostBranch: 10, style: { left: '50%', bottom: 0, transform: 'translate(-50%, 50%)' } };
+      return { hostBranch: 10, style: { left: '50%', bottom: '1pt', transform: 'translate(-50%, 15%)' } };
   }
 }
 
@@ -386,9 +386,11 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
                         <dt>Mệnh Chủ / Thân Chủ</dt>
                         <dd>
                           {sheet.menhChu} · {sheet.thanChu}
-                          {sheet.laiNhanCung
-                            ? ` · Lai Nhân: ${sheet.laiNhanCung.primaryPalaceName}`
-                            : ''}
+                          {sheet.laiNhanCung ? (
+                            <span style={{ whiteSpace: 'nowrap' }}>
+                              {' · '}Lai Nhân: {sheet.laiNhanCung.primaryPalaceName}
+                            </span>
+                          ) : null}
                         </dd>
                       </div>
                       <div>

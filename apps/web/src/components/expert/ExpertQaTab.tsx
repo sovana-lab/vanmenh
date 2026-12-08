@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   CheckCircle2,
   Loader2,
-  MessageSquareText,
   Printer,
   RotateCcw,
   Send,
@@ -13,6 +12,7 @@ import {
   toBirthInputPayload,
   type RectificationAnswerInput,
 } from '../../lib/apiClient';
+import { cn } from '../../lib/cn';
 import type { BirthProfileState } from '../../lib/urlState';
 import type {
   WebExpertQaAnswer,
@@ -87,7 +87,8 @@ export function ExpertQaTab({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const query = questionText.trim() || activeTopicMeta?.defaultQuestionVi || '';
-    void runAsk(query, questionText.trim() ? undefined : selectedTopic);
+    // ponytail: always pass selectedTopic so generic prompts stay grounded in the user's selected chip
+    void runAsk(query, selectedTopic);
   };
 
   const handlePickTopic = (topicId: WebExpertQaTopicId) => {
@@ -102,76 +103,68 @@ export function ExpertQaTab({
   };
 
   return (
-    <div className="vm-reading-column">
-      {/* Ask Form Card (tuvivansu-inspired warm parchment UI, 100% FREE) */}
-      <section className="vm-parchment-sheet vm-qa-form-card" aria-labelledby="expert-qa-heading">
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.35rem' }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
-            <span className="vm-topic-seal" lang="zh-Hant">問</span>
-            <h2 id="expert-qa-heading" className="vm-expert-h2" style={{ margin: 0, fontSize: '1.22rem' }}>
-              Hỏi Chuyên Gia Theo Lá Số
-            </h2>
-          </div>
-          <span className="vm-expert-tab-free" style={{ fontSize: '0.8rem', padding: '0.2rem 0.65rem' }}>
-            Miễn phí không giới hạn
-          </span>
+    <div className="mx-auto flex w-full max-w-[880px] flex-col gap-4">
+      {/* Flat Editorial Ask Section */}
+      <section
+        className="vm-qa-form-card border-b border-[var(--border-fine)] pb-6"
+        aria-labelledby="expert-qa-heading"
+      >
+        <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="expert-qa-heading" className="m-0 text-lg font-bold tracking-tight text-[var(--ink-deep)]">
+            Hỏi Theo Lá Số
+          </h2>
         </div>
 
-        <p style={{ margin: '0.3rem 0 0.9rem', fontSize: '0.94rem', color: 'var(--ink-secondary)', lineHeight: 1.65 }}>
-          Chọn chủ đề hoặc gõ trực tiếp điều bạn đang phân vân (ví dụ: <em>&ldquo;Năm bao nhiêu tuổi phù hợp nên duyên vợ chồng?&rdquo;</em> hoặc <em>&ldquo;Năm 2028 có nên mua nhà không?&rdquo;</em>). Hệ thống xét trực tiếp trên 109 sao lá số của bạn và trả lời thẳng vào trọng tâm.
+        <p className="mb-4 mt-1 text-[14.5px] leading-relaxed text-[var(--ink-secondary)]">
+          Chọn chủ đề rồi nhập câu hỏi của bạn.
         </p>
 
-        {/* 7 Han-Seal Topic Chips */}
-        <div className="vm-topic-grid" role="group" aria-label="Chọn chủ đề hỏi chuyên gia">
-          {topics.map((topic) => (
-            <button
-              key={topic.id}
-              type="button"
-              className={`vm-topic-chip ${selectedTopic === topic.id ? 'active' : ''}`}
-              aria-pressed={selectedTopic === topic.id}
-              onClick={() => handlePickTopic(topic.id)}
-            >
-              <span className="vm-topic-seal" lang="zh-Hant">{topic.hanSeal}</span>
-              <span>{topic.labelVi}</span>
-            </button>
-          ))}
+        {/* Clean 7 Topic Pills (No Han seals) */}
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Chọn chủ đề hỏi chuyên gia">
+          {topics.map((topic) => {
+            const isSelected = selectedTopic === topic.id;
+            return (
+              <button
+                key={topic.id}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => handlePickTopic(topic.id)}
+                className={cn(
+                  'inline-flex min-h-[44px] items-center rounded-lg border px-3.5 py-2 text-sm font-semibold transition-colors cursor-pointer',
+                  isSelected
+                    ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
+                    : 'border-[var(--border-fine)] bg-[var(--bg-surface)] text-[var(--ink-deep)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-recessed)]',
+                )}
+              >
+                <span>{topic.labelVi}</span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Dynamic Chart-Aware Hint Strip */}
+        {/* Compact Inline Chart-Aware Hint */}
         {activeTopicMeta && (
-          <div
-            style={{
-              marginTop: '0.85rem',
-              padding: '0.78rem 0.92rem',
-              borderRadius: '10px',
-              background: 'var(--bg-recessed)',
-              border: '1px solid var(--border-fine)',
-              fontSize: '0.92rem',
-              lineHeight: 1.6,
-              color: 'var(--ink-secondary)',
-            }}
-          >
+          <p className="mt-3 mb-0 border-l-2 border-[var(--border-strong)] pl-3 text-[13.5px] leading-relaxed text-[var(--ink-secondary)]">
             {activeTopicMeta.hintVi}
-          </div>
+          </p>
         )}
 
-        {/* Personalized Age-Aware Suggested Questions */}
+        {/* Personalized Suggested Questions */}
         {suggestedQuestions.length > 0 && (
-          <div style={{ marginTop: '0.85rem' }}>
-            <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.45rem' }}>
-              Câu hỏi gợi ý riêng cho lá số của bạn
+          <div className="mt-4">
+            <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+              Gợi ý theo lá số của bạn
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+            <div className="flex flex-wrap gap-2">
               {suggestedQuestions.map((sq, idx) => (
                 <button
                   key={idx}
                   type="button"
-                  className="vm-btn vm-btn-sm"
-                  style={{ minHeight: '44px', textAlign: 'left', whiteSpace: 'normal', height: 'auto', padding: '0.45rem 0.75rem' }}
                   disabled={loading}
                   onClick={() => handlePickSuggested(sq.topicId, sq.questionVi)}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3 py-2 text-left text-[13.5px] font-medium text-[var(--ink-deep)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-recessed)] disabled:opacity-50 cursor-pointer"
                 >
-                  <Sparkles size={14} aria-hidden="true" style={{ flexShrink: 0 }} />
+                  <Sparkles size={14} className="shrink-0 text-[var(--ink-muted)]" aria-hidden="true" />
                   <span>{sq.labelVi}</span>
                 </button>
               ))}
@@ -179,99 +172,74 @@ export function ExpertQaTab({
           </div>
         )}
 
-        {/* Free-Text Question Input */}
-        <form onSubmit={handleSubmit} style={{ marginTop: '0.95rem', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-          <label htmlFor="vm-expert-question-input" style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--ink-deep)' }}>
-            Câu hỏi của bạn (có thể ghi thêm năm muốn xem)
+        {/* Free-Text Question Input & Single Primary Submit */}
+        <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-3">
+          <label htmlFor="vm-expert-question-input" className="text-sm font-semibold text-[var(--ink-deep)]">
+            Câu hỏi của bạn
           </label>
           <textarea
             id="vm-expert-question-input"
-            className="vm-input"
             rows={3}
             maxLength={600}
             value={questionText}
             onChange={(e) => setQuestionText(e.target.value)}
-            placeholder={activeTopicMeta?.defaultQuestionVi ?? 'Nhập câu hỏi bạn muốn luận giải...'}
-            style={{
-              width: '100%',
-              resize: 'vertical',
-              fontSize: '1rem',
-              lineHeight: 1.6,
-              padding: '0.75rem 0.85rem',
-            }}
+            placeholder="Nhập câu hỏi bạn muốn xem theo lá số..."
+            className="w-full min-h-[88px] resize-y rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-base leading-relaxed text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] focus:border-[var(--ink-deep)] focus:outline-none"
           />
 
           {errorMsg && (
-            <div role="alert" style={{ color: 'var(--vermilion-ink)', fontSize: '0.9rem', fontWeight: 600 }}>
+            <div role="alert" className="text-sm font-semibold text-[var(--vermilion-ink)]">
               {errorMsg}
             </div>
           )}
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem' }}>
-            <button
-              type="submit"
-              className="vm-btn vm-btn-primary"
-              disabled={loading}
-              style={{ minHeight: '46px', flex: '1 1 220px', justifyContent: 'center' }}
-            >
-              {loading ? <Loader2 size={17} className="vm-spin" aria-hidden="true" /> : <Send size={16} aria-hidden="true" />}
-              <span>{loading ? 'Đang soi cung & đối chiếu lưu niên...' : 'Xem Chuyên Gia Luận (Miễn phí)'}</span>
-            </button>
-            {activeTopicMeta && (
-              <button
-                type="button"
-                className="vm-btn"
-                disabled={loading}
-                style={{ minHeight: '46px' }}
-                onClick={() => {
-                  setQuestionText(activeTopicMeta.defaultQuestionVi);
-                  void runAsk(activeTopicMeta.defaultQuestionVi, selectedTopic);
-                }}
-              >
-                <MessageSquareText size={16} aria-hidden="true" />
-                <span>Luận nhanh mục {activeTopicMeta.labelVi}</span>
-              </button>
+          <button
+            type="submit"
+            disabled={loading}
+            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--vermilion-anchor)] px-4 py-2.5 text-sm font-semibold text-[var(--vermilion-cta-text)] transition-colors hover:bg-[var(--vermilion-hover)] disabled:opacity-50 cursor-pointer"
+          >
+            {loading ? (
+              <Loader2 size={17} className="animate-spin" aria-hidden="true" />
+            ) : (
+              <Send size={16} aria-hidden="true" />
             )}
-          </div>
+            <span>
+              {loading ? 'Đang soi cung & đối chiếu lưu niên...' : 'Xem luận giải'}
+            </span>
+          </button>
         </form>
       </section>
 
       {/* Brief Real-Time Reading Progress Card */}
       {loading && (
-        <section className="vm-parchment-sheet" aria-live="polite">
-          <p className="vm-kicker-label">CHUYÊN GIA ĐANG LUẬN</p>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '0.75rem 0' }}>
-            <div
-              style={{
-                width: '84px',
-                height: '84px',
-                borderRadius: '999px',
-                border: '6px solid var(--vermilion-soft)',
-                borderTopColor: 'var(--vermilion-anchor)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: '0.75rem',
-              }}
-            >
-              <span style={{ fontFamily: 'var(--font-han, serif)', fontSize: '1.6rem', color: 'var(--astral-gold-ink)' }} lang="zh-Hant">
-                {activeTopicMeta?.hanSeal ?? '命'}
-              </span>
-            </div>
-            <strong style={{ fontSize: '1.05rem', color: 'var(--ink-deep)', marginBottom: '0.5rem' }}>
+        <section
+          className="rounded-xl bg-[var(--bg-recessed)] p-5"
+          aria-live="polite"
+        >
+          <div className="flex flex-col items-center text-center">
+            <Loader2 size={28} className="mb-3 animate-spin text-[var(--ink-deep)]" aria-hidden="true" />
+            <strong className="mb-3 text-base text-[var(--ink-deep)]">
               Đang xét {activeTopicMeta?.focusPalaceName} ({activeTopicMeta?.focusBranchVi})...
             </strong>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', alignItems: 'flex-start', width: '100%', maxWidth: '420px', fontSize: '0.92rem', color: 'var(--ink-secondary)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                <CheckCircle2 size={15} color="var(--jade-ink)" aria-hidden="true" />
+            <div className="flex w-full max-w-[420px] flex-col gap-2 text-left text-sm text-[var(--ink-secondary)]">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 size={15} className="shrink-0 text-[var(--jade-ink)]" aria-hidden="true" />
                 <span>Đọc câu hỏi và đối chiếu tuổi hiện tại</span>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', opacity: progressStep >= 2 ? 1 : 0.45 }}>
-                <CheckCircle2 size={15} color={progressStep >= 2 ? 'var(--jade-ink)' : 'var(--ink-muted)'} aria-hidden="true" />
+              <div className={cn('flex items-center gap-2', progressStep < 2 && 'opacity-45')}>
+                <CheckCircle2
+                  size={15}
+                  className={cn('shrink-0', progressStep >= 2 ? 'text-[var(--jade-ink)]' : 'text-[var(--ink-muted)]')}
+                  aria-hidden="true"
+                />
                 <span>Soi chính tinh, tam hợp, giáp cung và Tuần/Triệt</span>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', opacity: progressStep >= 3 ? 1 : 0.45 }}>
-                <CheckCircle2 size={15} color={progressStep >= 3 ? 'var(--jade-ink)' : 'var(--ink-muted)'} aria-hidden="true" />
+              <div className={cn('flex items-center gap-2', progressStep < 3 && 'opacity-45')}>
+                <CheckCircle2
+                  size={15}
+                  className={cn('shrink-0', progressStep >= 3 ? 'text-[var(--jade-ink)]' : 'text-[var(--ink-muted)]')}
+                  aria-hidden="true"
+                />
                 <span>Quét đại hạn &amp; lưu niên tìm mốc thuận lợi</span>
               </div>
             </div>
@@ -279,48 +247,41 @@ export function ExpertQaTab({
         </section>
       )}
 
-      {/* Structured Answer Sheet (Matching user's tuvivansu mobile readability screenshots) */}
+      {/* Structured Answer Sheet */}
       {!loading && activeAnswer && (
-        <article className="vm-parchment-sheet vm-qa-answer-sheet" aria-live="polite">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <p className="vm-kicker-label" style={{ margin: 0 }}>
+        <article
+          className="vm-qa-answer-sheet border-b border-[var(--border-fine)] pb-6"
+          aria-live="polite"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="m-0 text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
               CHUYÊN GIA TRẢ LỜI · {activeAnswer.topicLabelVi.toUpperCase()}
             </p>
-            <span style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
-              Đã luận xong
-            </span>
+            <span className="text-xs font-semibold text-[var(--jade-ink)]">Đã luận xong</span>
           </div>
 
-          <div className="vm-qa-question-quote">
+          <div className="my-4 border-l-2 border-[var(--vermilion-anchor)] pl-3.5 text-[15px] leading-relaxed text-[var(--ink-deep)]">
             <strong>Câu hỏi:</strong> {activeAnswer.questionEchoVi}
           </div>
 
-          {/* 4 Crisp Natural-Vietnamese Paragraphs */}
-          <p className="vm-reading-prose" style={{ fontWeight: 500 }}>
-            {activeAnswer.verdictVi}
-          </p>
-          <p className="vm-reading-prose">{activeAnswer.starAnalysisVi}</p>
-          <p className="vm-reading-prose">{activeAnswer.timingAnalysisVi}</p>
-          <p className="vm-reading-prose">{activeAnswer.cautionAndAdviceVi}</p>
+          <div className="space-y-3.5 text-[15.5px] leading-[1.78] text-[var(--ink-deep)] max-w-[65ch]">
+            <p className="m-0 font-medium">{activeAnswer.verdictVi}</p>
+            <p className="m-0">{activeAnswer.starAnalysisVi}</p>
+            <p className="m-0">{activeAnswer.timingAnalysisVi}</p>
+            <p className="m-0">{activeAnswer.cautionAndAdviceVi}</p>
+          </div>
 
-          {/* Special Finance / Health Notice Box */}
           {activeAnswer.specialNoticeVi && (
-            <div className="vm-qa-notice">
-              <span className="vm-topic-seal" lang="zh-Hant" style={{ background: 'var(--bg-surface)' }}>
-                {activeAnswer.specialNoticeVi.hanSeal}
-              </span>
-              <div>
-                <div style={{ fontWeight: 700, color: 'var(--vermilion-ink)', fontSize: '0.94rem', marginBottom: '0.2rem' }}>
-                  {activeAnswer.specialNoticeVi.titleVi}
-                </div>
-                <div style={{ fontSize: '0.92rem', lineHeight: 1.6, color: 'var(--ink-deep)' }}>
-                  {activeAnswer.specialNoticeVi.bodyVi}
-                </div>
+            <div className="mt-4 rounded-xl bg-[var(--bg-recessed)] p-4">
+              <div className="mb-1 text-sm font-bold text-[var(--vermilion-ink)]">
+                {activeAnswer.specialNoticeVi.titleVi}
+              </div>
+              <div className="text-sm leading-relaxed text-[var(--ink-deep)]">
+                {activeAnswer.specialNoticeVi.bodyVi}
               </div>
             </div>
           )}
 
-          {/* Layer 2 Evidence & Classical Sources */}
           <CitationAccordion
             label={`Căn cứ sao & nguồn cổ thư (${activeAnswer.evidence.classicalCitations.length} nguồn)`}
             focusPalaces={activeAnswer.evidence.focusPalaces}
@@ -328,47 +289,31 @@ export function ExpertQaTab({
             onSelectBranch={onInspectPalace}
           />
 
-          {/* Grounded Disclaimer */}
-          <p style={{ margin: '1rem 0 0.85rem', fontSize: '0.88rem', lineHeight: 1.65, color: 'var(--ink-muted)' }}>
+          <p className="mb-3.5 mt-4 text-[13.5px] leading-relaxed text-[var(--ink-muted)]">
             {activeAnswer.disclaimerVi}
           </p>
 
-          {/* Footer Reference Code & Print */}
-          <div
-            style={{
-              borderTop: '1px solid var(--border-fine)',
-              paddingTop: '0.75rem',
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '0.5rem',
-              fontSize: '0.86rem',
-              color: 'var(--ink-muted)',
-            }}
-          >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-fine)] pt-3 text-xs text-[var(--ink-muted)]">
             <span>
-              Mã bài <strong>{activeAnswer.code}</strong>
+              Mã bài <strong className="font-code text-[var(--ink-secondary)]">{activeAnswer.code}</strong>
             </span>
-            <div className="vm-print-hide" style={{ display: 'flex', gap: '0.5rem' }}>
+            <div className="vm-print-hide flex gap-2">
               <button
                 type="button"
-                className="vm-btn vm-btn-sm"
-                style={{ minHeight: '44px' }}
                 onClick={() => window.print()}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-semibold text-[var(--ink-deep)] hover:border-[var(--border-strong)] cursor-pointer"
               >
                 <Printer size={14} aria-hidden="true" />
                 <span>In bài</span>
               </button>
               <button
                 type="button"
-                className="vm-btn vm-btn-sm"
-                style={{ minHeight: '44px' }}
                 onClick={() => {
                   setQuestionText('');
                   const el = document.getElementById('vm-expert-question-input');
                   el?.focus();
                 }}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-semibold text-[var(--ink-deep)] hover:border-[var(--border-strong)] cursor-pointer"
               >
                 <RotateCcw size={14} aria-hidden="true" />
                 <span>Hỏi câu khác</span>
@@ -380,25 +325,27 @@ export function ExpertQaTab({
 
       {/* Session Q&A History */}
       {history.length > 1 && (
-        <section className="vm-expert-card vm-print-hide">
-          <div style={{ fontSize: '0.82rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--ink-muted)', marginBottom: '0.5rem' }}>
+        <section className="vm-print-hide pt-2">
+          <div className="mb-2.5 text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">
             Các câu đã hỏi trong phiên ({history.length})
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+          <div className="flex flex-col gap-2">
             {history.map((item) => (
               <button
                 key={item.code}
                 type="button"
-                className="vm-score-row"
-                style={{
-                  borderColor: activeAnswer?.code === item.code ? 'var(--vermilion-anchor)' : 'var(--border-fine)',
-                }}
                 onClick={() => setActiveAnswer(item)}
+                className={cn(
+                  'flex min-h-[44px] w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors cursor-pointer',
+                  activeAnswer?.code === item.code
+                    ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)]'
+                    : 'border-[var(--border-fine)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]',
+                )}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', width: '100%', fontSize: '0.88rem' }}>
-                  <strong style={{ color: 'var(--ink-deep)' }}>{item.topicLabelVi} · {item.questionEchoVi.slice(0, 72)}</strong>
-                  <span style={{ color: 'var(--ink-muted)', flexShrink: 0 }}>{item.code}</span>
-                </div>
+                <strong className="truncate text-[var(--ink-deep)]">
+                  {item.topicLabelVi} · {item.questionEchoVi.slice(0, 72)}
+                </strong>
+                <span className="shrink-0 font-code text-xs text-[var(--ink-muted)]">{item.code}</span>
               </button>
             ))}
           </div>

@@ -33,6 +33,7 @@ import {
   formatPalaceLabelVi,
   getCareerContextLens,
   getPalaceMajorProfile,
+  STAR_PLAIN_PROFILE,
 } from './expertSynthesis.js';
 import type {
   ExpertCitation,
@@ -103,17 +104,17 @@ export function classifyQuestionIntent(
   }
 
   let detectedTopic: ExpertQaTopicId | null = null;
-  if (/(cuoi|ket hon|vo chong|tinh duyen|nguoi yeu|hon nhan|ban doi|duyen|chia tay|ly hon|yeu duong)/.test(norm)) {
+  if (/(\bvo\b|\bchong\b|phu the|cuoi|ket hon|vo chong|tinh duyen|tinh cam|tinh yeu|nguoi yeu|ban gai|ban trai|hon nhan|ban doi|nua kia|duyen|chia tay|ly hon|yeu duong|lap gia dinh)/.test(norm)) {
     detectedTopic = 'tinh-duyen';
-  } else if (/(nha dat|mua nha|bat dong san|dat dai|dien trach|o dau|chuyen nha|xay nha)/.test(norm)) {
+  } else if (/(nha dat|mua nha|ban nha|mua dat|bat dong san|dat dai|dien trach|can ho|chung cu|chuyen nha|xay nha)/.test(norm)) {
     detectedTopic = 'nha-dat';
-  } else if (/(con cai|sinh con|tu tuc|bau bi|nuoi con)/.test(norm)) {
+  } else if (/(con cai|sinh con|tu tuc|bau bi|nuoi con|em be|hiem muon)/.test(norm)) {
     detectedTopic = 'con-cai';
-  } else if (/(suc khoe|benh|tat ach|dau om|phau thuat|giac ngu|stress)/.test(norm)) {
+  } else if (/(suc khoe|\bbenh\b|tat ach|dau om|phau thuat|giac ngu|mat ngu|stress)/.test(norm)) {
     detectedTopic = 'suc-khoe';
-  } else if (/(tien bac|tai chinh|tai bach|giau|dau tu|hao tien|no nan|kinh te|thu nhap|kiem tien|tich san)/.test(norm)) {
+  } else if (/(tien bac|tai chinh|tai bach|\bgiau\b|dau tu|hao tien|no nan|kinh te|thu nhap|kiem tien|tich san|\bluong\b|tai loc|kinh doanh)/.test(norm)) {
     detectedTopic = 'tien-bac';
-  } else if (/(cong danh|su nghiep|cong viec|nghe nghiep|nhay viec|thang chuc|quan loc|khoi nghiep|mo cong ty|lam chu|lam thue|thi cu|hoc hanh)/.test(norm)) {
+  } else if (/(cong danh|su nghiep|cong viec|nghe nghiep|nhay viec|doi viec|chuyen viec|thang chuc|thang tien|quan loc|khoi nghiep|mo cong ty|lam chu|lam thue|thi cu|hoc hanh)/.test(norm)) {
     detectedTopic = 'cong-danh';
   } else if ((hasExplicitYear && !explicitTopic) || /(nam nay|van han|luu nien|thang nao)/.test(norm)) {
     detectedTopic = 'nam-hien-tai';
@@ -124,9 +125,22 @@ export function classifyQuestionIntent(
 
   let subIntent: ExpertQaSubIntent = 'CAREER_GENERAL';
   if (topicId === 'tinh-duyen') {
-    subIntent = /(bao nhieu tuoi|nam nao|khi nao|bao gio|nen duyen|cuoi|ket hon|lap gia dinh)/.test(norm)
-      ? 'TIMING_MARRIAGE'
-      : 'SPOUSE_PROFILE';
+    const hasExplicitTimingWords =
+      /(bao nhieu tuoi|may tuoi|tuoi nao|nam nao|khi nao|bao gio|luc nao|thoi diem|\bwhen\b|what age|which year)/.test(
+        norm,
+      );
+    const hasSpouseTraitCue =
+      /(nguoi nhu nao|nhu nao|nhu the nao|ra sao|the nao|tinh cach|tinh net|tinh tinh|con nguoi|ngoai hinh|nhan sac|voc dang|dac diem|hinh mau|mau nguoi|hop khong|co hop|tuong hop|cung nao|lam nghe gi|nghe nghiep|gia canh|tuoi gi|menh gi|chan dung|personality|trait|traits|character|appearance|look like|compatible|compatibility|what is .* like|kind of person)/.test(
+        norm,
+      );
+    const hasMarriageTimingCue =
+      /(bao nhieu tuoi|may tuoi|tuoi nao|nam nao|khi nao|bao gio|luc nao|thoi diem|nen duyen|cuoi|ket hon|lap gia dinh|som hay muon|muon hay som|\bwhen\b|what age|which year|get married|wedding|marriage timing)/.test(
+        norm,
+      );
+    subIntent =
+      hasExplicitTimingWords || (hasMarriageTimingCue && !hasSpouseTraitCue)
+        ? 'TIMING_MARRIAGE'
+        : 'SPOUSE_PROFILE';
   } else if (topicId === 'cong-danh') {
     subIntent = /(nhay viec|doi viec|khoi nghiep|mo cong ty|lam chu|lam rieng|chuyen nganh)/.test(norm)
       ? 'CAREER_PIVOT'
@@ -535,7 +549,32 @@ export function computeServerExpertAsk(
 
     const minRecommendAge = hasDelay ? Math.max(26, bestMarriageDh?.startAge ?? 26) : Math.max(24, bestMarriageDh?.startAge ?? 24);
 
-    if (nominalAge < minRecommendAge) {
+    if (intent.subIntent === 'SPOUSE_PROFILE') {
+      const partnerNounCap = input.gender === 'male' ? 'Người vợ' : 'Người chồng';
+      const secondaryProfile = focusInfo.secondaryStar
+        ? STAR_PLAIN_PROFILE[focusInfo.secondaryStar.name]
+        : undefined;
+      const temperamentPhrase = focusInfo.primaryStar
+        ? `${focusInfo.profile.archetypeShort}${
+            secondaryProfile ? `, kết hợp nét ${secondaryProfile.archetypeShort}` : ''
+          }`
+        : 'linh hoạt, dễ thích nghi theo hoàn cảnh';
+      const outerBehaviorPhrase = focusInfo.primaryStar
+        ? focusInfo.isBright
+          ? focusInfo.profile.outerBright
+          : focusInfo.profile.outerDim
+        : 'cách ứng xử uyển chuyển tùy vào tương tác giữa hai bên';
+      const loveDynamicPhrase = focusInfo.primaryStar
+        ? focusInfo.profile.loveStyle
+        : 'ưu tiên sự đồng điệu, chia sẻ thẳng thắn và bổ trợ lẫn nhau trong đời sống hằng ngày';
+      const relationshipDynamic = hasDelay
+        ? 'Do cung Phu Thê có dấu hiệu kỹ tính/chín muộn, hai người gắn bó bền nhất khi giữ sự tôn trọng không gian riêng và đối thoại thẳng thắn.'
+        : focusScore.score >= 70
+          ? 'Nền tảng Phu Thê hài hòa, hai bên dễ tìm thấy tiếng nói chung và hỗ trợ nhau ổn định gia đạo.'
+          : 'Đời sống vợ chồng cần chủ động lắng nghe và nhường nhịn nhau trong cách xử lý việc chung để giữ nhịp êm ấm.';
+
+      verdictVi = `Cung Phu Thê (${focusPalace.branchVi}) đạt ${focusScore.score}/100 (${focusScore.tierVi}), có ${focusInfo.starPhraseVi}. ${partnerNounCap} thường mang khí chất ${temperamentPhrase}; ${outerBehaviorPhrase}. Về tương tác hôn nhân: ${loveDynamicPhrase}. ${relationshipDynamic}`;
+    } else if (nominalAge < minRecommendAge) {
       verdictVi = `Với lá số này, ${addr} chưa nên vội lập gia đình ở tuổi ${nominalAge}. Thuận hơn cả là nên duyên từ khoảng ${minRecommendAge} tuổi trở đi${
         bestMarriageDh ? `, trong đại hạn ${bestMarriageDh.startAge}–${bestMarriageDh.endAge} tuổi (cung ${bestMarriageDh.palaceName})` : ''
       }${hasDelay ? ', và lấy muộn một nhịp thì nét đẹp của cung Phu Thê mới phát huy trọn vẹn.' : ' khi nền tảng công việc và tâm lý đã vững.'}`;
@@ -565,11 +604,17 @@ export function computeServerExpertAsk(
             .map((h) => `năm ${h.year} (tuổi âm ${h.nominalAge}, ${h.yearCanChiVi}: ${h.reasons.join('; ')})`)
             .join('; ')}.`
         : ` Thuận nhất là ưu tiên giai đoạn đại hạn có điểm vận khí cao (${bestMarriageDh ? `${bestMarriageDh.startAge}–${bestMarriageDh.endAge} tuổi` : 'khi nền tảng ổn định'}).`;
+    const spouseTimingHint =
+      intent.subIntent === 'SPOUSE_PROFILE' && nominalAge < minRecommendAge
+        ? ` Xét thêm về thời điểm nên duyên: ở tuổi âm ${nominalAge}, thuận hơn cả là lập gia đình từ khoảng ${minRecommendAge} tuổi trở đi${
+            bestMarriageDh ? ` (đại hạn ${bestMarriageDh.startAge}–${bestMarriageDh.endAge} tuổi tại cung ${bestMarriageDh.palaceName})` : ''
+          }.`
+        : '';
     const lnTrigger = isPhiTinh
       ? ` ${describePhiTinhLuuNguyetTriggers(multiSihua, [focusPalace.branchIndex, oppPalace.branchIndex], intent.focusYear)}`
       : '';
 
-    timingAnalysisVi = `${focusTimingAnchorVi}${yearsLine}${lnTrigger}`;
+    timingAnalysisVi = `${focusTimingAnchorVi}${spouseTimingHint}${yearsLine}${lnTrigger}`;
 
     const spouseStarName = input.gender === 'male' ? 'Thái Âm' : 'Thái Dương';
     const spouseStarPal = findStarPalace(sheet, spouseStarName);

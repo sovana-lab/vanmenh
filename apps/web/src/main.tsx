@@ -1,11 +1,12 @@
 import './styles/fonts.css';
+import './styles/app.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { recordSanctuaryEvent, updateSanctuaryDiag } from './lib/stageAnchor';
 import { applySacredThemeToDocument, readStoredTheme } from './lib/theme';
-import './styles/theme.css';
+import './styles/print.css';
 
 // One-shot recovery if an already-open Zalo/Safari tab hits a stale lazy chunk hash after deploy
 const PRELOAD_RELOAD_KEY = 'vanmenh.preloadReloaded.v1';

@@ -331,7 +331,8 @@ export function LiuyaoJournalPanel({
                     <select
                       id={`journal-status-${entry.id}`}
                       aria-label="Trạng thái nghiệm lý"
-                      className="vm-select vm-journal-select"
+                      className="vm-select vm-journal-select h-[44px]"
+                      style={{ minHeight: '44px', height: '44px' }}
                       value={entry.outcomeStatus}
                       onChange={(e) =>
                         handleStatusChange(entry.id, e.target.value as LiuyaoOutcomeStatus)

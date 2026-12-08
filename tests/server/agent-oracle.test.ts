@@ -43,6 +43,9 @@ describe('Agent-Native Oracle API (/api/agent), Discovery Files (/skill.md, /llm
     expect(optRes.status).toBe(204);
     expect(optRes.headers.get('access-control-allow-origin')).toBe('*');
     expect(optRes.headers.get('access-control-allow-methods')).toContain('POST');
+    expect(optRes.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(optRes.headers.get('x-frame-options')).toBe('DENY');
+    expect(optRes.headers.get('referrer-policy')).toBe('no-referrer');
 
     const res = await agentRoute.fetch(makeAgentReq(undefined, { method: 'GET' }));
     expect(res.status).toBe(200);
@@ -87,7 +90,7 @@ describe('Agent-Native Oracle API (/api/agent), Discovery Files (/skill.md, /llm
       action: string;
       subject: { name: string; inputMode: string; solarDate: string; lunarDate: string };
       ziwei: { palaces: Array<{ palace: string; score: number }>; cuc: string };
-      bazi: { dayMaster: string; pillars: Array<{ role: string; stemBranch: string }> };
+      bazi: { dayMaster: string; favorableElements: string[]; pillars: Array<{ role: string; stemBranch: string }> };
       expertHighlights: { oneMinuteVerdict: string; tuHuyet: { palace: string; riskPercent: number } };
       verification: { chartSha256: string; hallucinationRate: string };
       attribution: { author: string; skillUrl: string };
@@ -99,6 +102,7 @@ describe('Agent-Native Oracle API (/api/agent), Discovery Files (/skill.md, /llm
     expect(data1.subject.inputMode).toBe('iso_timestamp');
     expect(data1.ziwei.palaces).toHaveLength(12);
     expect(data1.bazi.pillars).toHaveLength(4);
+    expect(data1.bazi.favorableElements.length).toBeGreaterThanOrEqual(1);
     expect(data1.expertHighlights.oneMinuteVerdict.length).toBeGreaterThan(20);
     expect(data1.expertHighlights.tuHuyet.riskPercent).toBeGreaterThan(0);
     expect(data1.verification.chartSha256).toMatch(/^[a-f0-9]{64}$/);
@@ -391,6 +395,7 @@ describe('Agent-Native Oracle API (/api/agent), Discovery Files (/skill.md, /llm
     for (const payload of [
       { action: 'chart', createdAt: '+275760-09-13T00:00:00.000Z' },
       { action: 'chart', year: 1992, month: 5, day: 15, hour: 'bad' },
+      { action: 'chart', date: '1992-05-15', time: '14:30:99' },
       { action: 'chart', birth: 'invalid-string', date: '1992-05-15' },
     ]) {
       resetRateLimitStore();

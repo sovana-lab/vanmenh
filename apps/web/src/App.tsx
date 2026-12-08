@@ -10,7 +10,6 @@ import {
   FolderHeart,
   Grid2X2,
   HeartHandshake,
-  Layers,
   Moon,
   PlusCircle,
   Sparkles,
@@ -29,12 +28,17 @@ import {
 } from './lib/apiClient';
 import { buildAiMasterPromptExport } from './lib/aiMasterPromptExport';
 import { copyTextWithFallback } from './lib/clipboard';
+import { resolveRoute, type AppRoute } from './lib/router';
 import { sacredAudio } from './lib/sacredAudio';
 import { buildPlainTextDossier } from './lib/textDossier';
-import { applySacredThemeToDocument, readStoredTheme, type SacredTheme } from './lib/theme';
+import {
+  applySacredThemeToDocument,
+  hasStoredThemePreference,
+  readStoredTheme,
+  type SacredTheme,
+} from './lib/theme';
 import {
   createBlankBirthProfile,
-  DEMO_PRESETS,
   deleteProfileFromStorage,
   loadSavedProfiles,
   mapPrimaryTabToRealm,
@@ -58,7 +62,26 @@ import type {
 import { ExpertOverviewTab } from './components/expert/ExpertOverviewTab';
 import { ExtendedToolsTab } from './components/expert/ExtendedToolsTab';
 import { PrintFullDossier } from './components/PrintFullDossier';
-import { Step1Calibration } from './components/Step1Calibration';
+import { BirthProfileForm } from './components/studio/BirthProfileForm';
+import { LandingPage } from './components/studio/LandingPage';
+import {
+  StudioShell,
+  type MobileBottomNavTab,
+  type StudioWorkspaceView,
+} from './components/studio/StudioShell';
+import { useIsDesktop } from './hooks/useIsDesktop';
+
+const LiveReadingInspector = lazy(() =>
+  import('./components/studio/LiveReadingInspector'),
+);
+const ShareChartDialog = lazy(() =>
+  import('./components/studio/ShareChartDialog'),
+);
+import type { InspectorTabId } from './components/studio/LiveReadingInspector';
+
+const BirthProfileDialog = lazy(() =>
+  import('./components/studio/BirthProfileDialog'),
+);
 
 const ExpertHandbookTab = lazy(() =>
   import('./components/expert/ExpertHandbookTab').then((m) => ({ default: m.ExpertHandbookTab })),
@@ -87,6 +110,7 @@ function pad2(n: number): string {
 }
 
 function getInitialAppState(): {
+  route: AppRoute;
   profile: BirthProfileState;
   hasCast: boolean;
   primaryTab: PrimaryTabId;
@@ -94,8 +118,21 @@ function getInitialAppState(): {
   toolSubTab: ToolSubTabId;
 } {
   if (typeof window !== 'undefined') {
+    const resolvedRoute = resolveRoute(
+      window.location.pathname,
+      window.location.search,
+      window.location.hash,
+    );
+    if (resolvedRoute.redirectUrl) {
+      window.history.replaceState(null, '', resolvedRoute.redirectUrl);
+    }
+
     const search = window.location.search;
     const hash = window.location.hash;
+    const searchParams = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
+    const hashParams = new URLSearchParams(hash.replace(/^[#?]+/, ''));
+    const isStep2 = searchParams.get('step') === '2' || hashParams.get('step') === '2';
+
     const tabOverride = parseTabOverrideFromUrl(search, hash);
     const resolved = parsePrimaryTabAndSubView(search, hash);
     const combinedUrl = search && hash ? `${search}${hash}` : hash || search;
@@ -103,6 +140,7 @@ function getInitialAppState(): {
     if (parsed) {
       const hasCast = parsed.step >= 2 || parsed.realm !== 'thien-thoi' || tabOverride !== null;
       return {
+        route: resolvedRoute.route === 'landing' && hasCast ? 'studio' : resolvedRoute.route,
         profile: parsed.profile,
         hasCast,
         primaryTab: resolved.primaryTab,
@@ -110,12 +148,13 @@ function getInitialAppState(): {
         toolSubTab: resolved.toolSubTab ?? 'hoi-chuyen-gia',
       };
     }
-    if (tabOverride) {
+    if (tabOverride || isStep2) {
       const saved = loadSavedProfiles();
       const fallbackProfile: BirthProfileState = saved[0]
         ? { ...saved[0], hasBirthDate: true, hasBirthTime: true }
-        : { ...DEMO_PRESETS[0]!.profile, hasBirthDate: true, hasBirthTime: true };
+        : createBlankBirthProfile();
       return {
+        route: resolvedRoute.route === 'agents' ? 'agents' : 'studio',
         profile: fallbackProfile,
         hasCast: true,
         primaryTab: resolved.primaryTab,
@@ -123,8 +162,17 @@ function getInitialAppState(): {
         toolSubTab: resolved.toolSubTab ?? 'hoi-chuyen-gia',
       };
     }
+    return {
+      route: resolvedRoute.route,
+      profile: createBlankBirthProfile(),
+      hasCast: false,
+      primaryTab: 'tong-quan',
+      overviewSubView: 'bat-mach',
+      toolSubTab: 'hoi-chuyen-gia',
+    };
   }
   return {
+    route: 'landing',
     profile: createBlankBirthProfile(),
     hasCast: false,
     primaryTab: 'tong-quan',
@@ -139,6 +187,9 @@ export function App() {
     initialRef.current = getInitialAppState();
   }
 
+  const isDesktop = useIsDesktop();
+  const [route, setRoute] = useState<AppRoute>(initialRef.current.route);
+  const hasUserToggledThemeRef = useRef<boolean>(false);
   const [theme, setTheme] = useState<SacredTheme>(() => readStoredTheme());
   const [audioPlaying, setAudioPlaying] = useState<boolean>(() => sacredAudio.isPlaying());
   const [profile, setProfile] = useState<BirthProfileState>(initialRef.current.profile);
@@ -167,6 +218,10 @@ export function App() {
   // Interactive UI states
   const [selectedBranch, setSelectedBranch] = useState<number | null>(null);
   const [palaceDrawerNonce, setPalaceDrawerNonce] = useState<number>(0);
+  const [inspectorTab, setInspectorTab] = useState<InspectorTabId>(() =>
+    initialRef.current?.overviewSubView === 'chuyen-gia' ? 'sau-chuong' : 'tong-quan',
+  );
+  const [isInspectorFocused, setIsInspectorFocused] = useState<boolean>(false);
   const [showDualDiff, setShowDualDiff] = useState<boolean>(false);
   const [castMode, setCastMode] = useState<'mai-hoa' | 'coin-cast'>('mai-hoa');
   const [customCoinLines, setCustomCoinLines] = useState<readonly LiuyaoLineValue[] | null>(null);
@@ -179,6 +234,7 @@ export function App() {
   const [isPosterOpen, setIsPosterOpen] = useState(false);
   const [isSavedOpen, setIsSavedOpen] = useState(false);
   const [isXRayOpen, setIsXRayOpen] = useState(false);
+  const [profileDialogMode, setProfileDialogMode] = useState<'new' | 'edit' | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
   const [shareMaskName, setShareMaskName] = useState(false);
   const [copiedUrlToast, setCopiedUrlToast] = useState(false);
@@ -196,8 +252,14 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    applySacredThemeToDocument(theme, true);
+    applySacredThemeToDocument(theme, hasUserToggledThemeRef.current);
   }, [theme]);
+
+  useEffect(() => {
+    if (!hasUserToggledThemeRef.current && !hasStoredThemePreference()) {
+      setTheme('hoang-giay');
+    }
+  }, [route]);
 
   useEffect(() => {
     setAudioPlaying(sacredAudio.isPlaying());
@@ -266,9 +328,7 @@ export function App() {
     retrySeed,
   ]);
 
-  const [isAgentsRoute, setIsAgentsRoute] = useState<boolean>(
-    () => typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/agents',
-  );
+  const isAgentsRoute = route === 'agents';
 
   // Sync URL hash quietly when cast (skip while viewing /agents guide)
   useEffect(() => {
@@ -278,9 +338,7 @@ export function App() {
     });
     const hashIdx = nextUrl.indexOf('#');
     if (hashIdx >= 0) {
-      const nextRelative = window.location.search
-        ? `${window.location.pathname}${nextUrl.slice(hashIdx)}`
-        : nextUrl.slice(hashIdx);
+      const nextRelative = `/app${nextUrl.slice(hashIdx)}`;
       window.history.replaceState(null, '', nextRelative);
     }
   }, [hasCast, isAgentsRoute, profile, primaryTab, toolSubTab]);
@@ -367,6 +425,7 @@ export function App() {
     setProfile(nextProfile);
     setHasCast(true);
     setIsEditingForm(false);
+    setRoute('studio');
     setToolSubTab('khao-gio');
     setPrimaryTab('cong-cu');
     void startRectificationSession(nextProfile);
@@ -384,6 +443,7 @@ export function App() {
     setProfile(nextProfile);
     setHasCast(true);
     setIsEditingForm(false);
+    setRoute('studio');
 
     const expectedIso = `${String(nextProfile.year).padStart(4, '0')}-${pad2(nextProfile.month)}-${pad2(nextProfile.day)}T${pad2(nextProfile.hour)}:${pad2(nextProfile.minute)}:00`;
     if (bundle && bundle.temporal.inputEcho.isoWallClock !== expectedIso) {
@@ -447,12 +507,19 @@ export function App() {
     void startRectificationSession(nextProfile);
   }, [profile, startRectificationSession]);
 
-  const handleInspectPalace = useCallback((branchIndex: number) => {
-    setSelectedBranch(branchIndex);
-    setPalaceDrawerNonce((n) => n + 1);
-    setPrimaryTab('la-so');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  const handleInspectPalace = useCallback(
+    (branchIndex: number) => {
+      setSelectedBranch(branchIndex);
+      setPrimaryTab('la-so');
+      if (isDesktop && route === 'studio') {
+        setInspectorTab('cung');
+      } else {
+        setPalaceDrawerNonce((n) => n + 1);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [isDesktop, route],
+  );
 
   const handleGoToRectification = useCallback(() => {
     setToolSubTab('khao-gio');
@@ -579,31 +646,53 @@ export function App() {
     { id: 'cong-cu', label: 'Công Cụ', icon: <Wrench size={15} aria-hidden="true" /> },
   ];
 
+  const applyLocationRoute = useCallback((nextPath?: string) => {
+    if (typeof window === 'undefined') return;
+    if (nextPath && `${window.location.pathname}${window.location.search}${window.location.hash}` !== nextPath) {
+      window.history.pushState(null, '', nextPath);
+    }
+    const resolvedRoute = resolveRoute(
+      window.location.pathname,
+      window.location.search,
+      window.location.hash,
+    );
+    if (resolvedRoute.redirectUrl) {
+      window.history.replaceState(null, '', resolvedRoute.redirectUrl);
+    }
+    setRoute(resolvedRoute.route);
+    if (resolvedRoute.route === 'landing') {
+      setIsEditingForm(true);
+    }
+  }, []);
+
   useEffect(() => {
     const onPopState = () => {
-      setIsAgentsRoute(window.location.pathname.replace(/\/+$/, '') === '/agents');
+      applyLocationRoute();
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  }, [applyLocationRoute]);
 
   const openAgentsPage = useCallback(() => {
     sacredAudio.playWoodblockTap();
-    if (window.location.pathname.replace(/\/+$/, '') !== '/agents') {
-      window.history.pushState(null, '', '/agents');
-    }
-    setIsAgentsRoute(true);
+    applyLocationRoute('/agents');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  }, [applyLocationRoute]);
 
   const navigateHome = useCallback(() => {
     sacredAudio.playWoodblockTap();
-    if (window.location.pathname !== '/') {
-      window.history.pushState(null, '', '/');
-    }
-    setIsAgentsRoute(false);
+    applyLocationRoute('/');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  }, [applyLocationRoute]);
+
+  const openStudioPage = useCallback(
+    (_demo = false) => {
+      sacredAudio.playWoodblockTap();
+      applyLocationRoute('/app');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [applyLocationRoute],
+  );
 
   const hasRealBirthDate = profile.hasBirthDate !== false;
   const isInvariantBundle = Boolean(
@@ -614,9 +703,532 @@ export function App() {
         bundle.activeSheet.palacesByBranch.length < 12),
   );
 
+  const handleCommitProfileDialog = useCallback(
+    (nextProfile: BirthProfileState, targetStep: 2 | 3) => {
+      const isUncertainHour =
+        nextProfile.hourCertaintyMode === 'UNKNOWN' ||
+        nextProfile.hourCertaintyMode === 'TIME_WINDOW';
+      setProfile(nextProfile);
+      setHasCast(true);
+      setIsEditingForm(false);
+      setProfileDialogMode(null);
+      setRectAnswers([]);
+      setRectification(null);
+      setSelectedBranch(null);
+
+      if (targetStep === 2) {
+        setRectStatusOverride(null);
+        setToolSubTab('khao-gio');
+        setPrimaryTab('cong-cu');
+        void startRectificationSession(nextProfile);
+      } else if (isUncertainHour && nextProfile.lockedShichenBranch === null) {
+        setRectStatusOverride('INVARIANT_INTERSECTION');
+        setToolSubTab('khao-gio');
+        setPrimaryTab('cong-cu');
+        void startRectificationSession(nextProfile);
+      } else {
+        setRectStatusOverride(null);
+        setPrimaryTab('la-so');
+        setInspectorTab('tong-quan');
+        setIsInspectorFocused(false);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [startRectificationSession],
+  );
+
+  const activeStudioView: StudioWorkspaceView =
+    route === 'agents'
+      ? 'agents'
+      : primaryTab === 'cong-cu'
+        ? toolSubTab === 'bazi-liuyao'
+          ? 'bat-tu'
+          : toolSubTab === 'hop-ban'
+            ? 'hop-ban'
+            : toolSubTab === 'chon-ngay'
+              ? 'chon-ngay'
+              : toolSubTab === 'khao-gio'
+                ? 'khao-gio'
+                : 'la-so'
+        : 'la-so';
+
+  const mobileActiveTab: MobileBottomNavTab = isSavedOpen
+    ? 'ho-so'
+    : primaryTab === 'tong-quan'
+      ? 'luan-giai'
+      : primaryTab === 'cong-cu'
+        ? 'cong-cu'
+        : 'la-so';
+
+  const handleSelectStudioView = useCallback(
+    (view: StudioWorkspaceView) => {
+      sacredAudio.playWoodblockTap();
+      if (view === 'agents') {
+        openAgentsPage();
+        return;
+      }
+      setIsEditingForm(false);
+      if (view === 'la-so') {
+        setHasCast(true);
+        setPrimaryTab('la-so');
+        setIsInspectorFocused(false);
+      } else {
+        setHasCast(true);
+        setPrimaryTab('cong-cu');
+        if (view === 'bat-tu') handleSelectToolSubTab('bazi-liuyao');
+        else if (view === 'hop-ban') handleSelectToolSubTab('hop-ban');
+        else if (view === 'chon-ngay') handleSelectToolSubTab('chon-ngay');
+        else if (view === 'khao-gio') handleSelectToolSubTab('khao-gio');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [handleSelectToolSubTab, openAgentsPage],
+  );
+
+  const handleSelectMobileTab = useCallback((tab: MobileBottomNavTab) => {
+    sacredAudio.playWoodblockTap();
+    if (tab === 'ho-so') {
+      setIsSavedOpen(true);
+      return;
+    }
+    setIsEditingForm(false);
+    if (tab === 'la-so') {
+      setPrimaryTab('la-so');
+    } else if (tab === 'luan-giai') {
+      setPrimaryTab('tong-quan');
+    } else {
+      setPrimaryTab('cong-cu');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleToggleTheme = useCallback(() => {
+    sacredAudio.playWoodblockTap();
+    hasUserToggledThemeRef.current = true;
+    setTheme((t) => (t === 'hoang-giay' ? 'son-mai' : 'hoang-giay'));
+  }, []);
+
+  const handleToggleAudio = useCallback(() => {
+    sacredAudio.toggle();
+    setAudioPlaying(sacredAudio.isPlaying());
+  }, []);
+
+  const studioBody = (
+    <div className="mx-auto w-full max-w-[1600px] px-3 py-2 sm:px-4 sm:py-2">
+      {!hasCast && (
+        <div className="flex min-h-[calc(100dvh-7rem)] items-center justify-center py-4">
+          <BirthProfileForm
+            variant="onboarding"
+            title="Lập Lá Số Mới"
+            subtitle="Nhập ngày giờ sinh và nơi sinh bên dưới."
+            profile={profile}
+            temporal={bundle?.temporal ?? null}
+            isLunarDivergentVnCn={isLunarDivergentVnCn}
+            onUpdateProfile={handleUpdateProfile}
+            onSelectPreset={handleSelectPreset}
+            onResetBlank={handleResetBlank}
+            onProceedStep2={handleProceedStep2}
+            onSkipToStep3={handleSkipToStep3}
+          />
+        </div>
+      )}
+
+      {hasCast && (
+        <>
+          {primaryTab === 'cong-cu' && (
+            <div className="vm-profile-bar">
+              <div className="vm-profile-bar-info">
+                <div className="vm-profile-bar-name">
+                  <User size={16} aria-hidden="true" />
+                  <span>{profile.fullName.trim() || 'Lá Số Cá Nhân'}</span>
+                  <span className="vm-badge" style={{ fontSize: '0.75rem' }}>
+                    {profile.gender === 'male' ? 'Nam' : 'Nữ'}
+                  </span>
+                  {bundle && hasRealBirthDate && !isInvariantBundle && (
+                    <span className="vm-badge vm-badge-gold" style={{ fontSize: '0.75rem' }}>
+                      {bundle.activeSheet.cucNameVi}
+                    </span>
+                  )}
+                </div>
+                <div className="vm-profile-bar-meta">
+                  {pad2(profile.day)}/{pad2(profile.month)}/{profile.year} ·{' '}
+                  {profile.hourCertaintyMode === 'EXACT_TIME'
+                    ? `${pad2(profile.hour)}:${pad2(profile.minute)}`
+                    : profile.hourCertaintyMode === 'TIME_WINDOW'
+                      ? 'Khoảng giờ'
+                      : 'Chưa rõ giờ'}{' '}
+                  · {profile.birthLocation || 'Hà Nội'} · Xem năm {profile.targetYear}
+                </div>
+              </div>
+
+              <div className="vm-profile-bar-actions">
+                <button
+                  type="button"
+                  className="vm-btn vm-btn-sm"
+                  style={{ minHeight: '44px', minWidth: '44px' }}
+                  onClick={() => setProfileDialogMode('edit')}
+                >
+                  <Edit3 size={14} aria-hidden="true" />
+                  <span>Sửa</span>
+                </button>
+                <button
+                  type="button"
+                  className="vm-btn vm-btn-sm"
+                  style={{ minHeight: '44px', minWidth: '44px' }}
+                  onClick={() => setProfileDialogMode('new')}
+                >
+                  <PlusCircle size={14} aria-hidden="true" />
+                  <span>Mới</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {primaryTab !== 'cong-cu' && bundleLoading && !bundle && (
+            <div className="vm-reading-column vm-print-hide">
+              <div className="vm-parchment-sheet" style={{ textAlign: 'center', padding: '2rem 1rem' }}>
+                <p className="vm-kicker-label">ĐANG AN SAO &amp; TỔNG HỢP LUẬN GIẢI</p>
+                <p className="vm-reading-prose" style={{ margin: '0.5rem auto', textAlign: 'center' }}>
+                  Đang hiệu chỉnh Giờ Mặt Trời thật, an 109 sao, đối chiếu 3 năm qua và tổng hợp 6 chương chuyên gia...
+                </p>
+              </div>
+            </div>
+          )}
+
+          {primaryTab !== 'cong-cu' && bundleError && (
+            <div className="vm-reading-column vm-print-hide">
+              <div className="vm-expert-card vm-expert-card-accent" role="alert">
+                <h3 className="vm-expert-h3">Không thể tải dữ liệu lá số</h3>
+                <p className="vm-reading-prose">{bundleError}</p>
+                <button
+                  type="button"
+                  className="vm-btn vm-btn-primary"
+                  style={{ minHeight: '44px' }}
+                  onClick={() => setRetrySeed((n) => n + 1)}
+                >
+                  Thử lại
+                </button>
+              </div>
+            </div>
+          )}
+
+          {primaryTab === 'cong-cu' && (
+            <div className={hasRealBirthDate ? 'vm-screen-workspace' : undefined}>
+              <ExtendedToolsTab
+                initialSubTab={toolSubTab}
+                activeSubTab={toolSubTab}
+                onChangeSubTab={handleSelectToolSubTab}
+                profile={profile}
+                bundle={bundle}
+                bundleLoading={bundleLoading}
+                bundleError={bundleError}
+                onRetryBundle={() => setRetrySeed((n) => n + 1)}
+                rectification={rectification}
+                rectError={rectError}
+                onRetryRectification={() => {
+                  void startRectificationSession(profile);
+                  setRetrySeed((n) => n + 1);
+                }}
+                userAge={userAge}
+                castMode={castMode}
+                onCastMaiHoa={handleCastMaiHoa}
+                onCastThreeCoins={handleCastThreeCoins}
+                onReplayLiuyaoLines={handleReplayLiuyaoLines}
+                onAnswerQuestion={(qid, oid) => void handleAnswerRectQuestion(qid, oid)}
+                onConfirmHospitalHour={handleConfirmHospitalHour}
+                onManualLockBranch={handleManualLockBranch}
+                onResetRectification={handleResetRectification}
+                onProceedToReading={() => {
+                  setPrimaryTab('tong-quan');
+                  setOverviewSubView('bat-mach');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onStartRectificationFromUnknown={() => void startRectificationSession(profile)}
+                onOpenHopBan={() => setIsHopBanOpen(true)}
+                onOpenSavedProfiles={() => setIsSavedOpen(true)}
+                onOpenPoster={() => setIsPosterOpen(true)}
+                onOpenShare={() => setShareOpen((v) => !v)}
+                onOpenCalibration={() =>
+                  route === 'studio' && hasCast ? setProfileDialogMode('edit') : setIsEditingForm(true)
+                }
+                savedCount={savedProfiles.length}
+                rectAnswers={rectAnswers}
+                rectStatus={effectiveRectStatus}
+                onInspectPalace={handleInspectPalace}
+                shareOpen={shareOpen}
+                shareMaskName={shareMaskName}
+                copiedUrlToast={copiedUrlToast}
+                copiedAiPromptToast={copiedAiPromptToast}
+                onToggleShareMask={setShareMaskName}
+                onCopyShareUrl={() => void handleCopyShareUrl()}
+                onCopyAiPrompt={() => void handleCopyAiMasterPrompt()}
+              />
+            </div>
+          )}
+
+          {bundle && (
+            <>
+              {primaryTab !== 'cong-cu' && (
+                <div className={hasRealBirthDate ? 'vm-screen-workspace' : undefined}>
+                  {isDesktop ? (
+                    isInspectorFocused ? (
+                      <Suspense
+                        fallback={
+                          <div className="vm-expert-card">Đang mở ngăn Luận Giải tập trung...</div>
+                        }
+                      >
+                        <LiveReadingInspector
+                          profile={profile}
+                          bundle={bundle}
+                          selectedBranch={selectedBranch}
+                          activeTab={inspectorTab}
+                          isFocused={true}
+                          showFocusToggle={true}
+                          rectAnswers={rectAnswers}
+                          rectStatus={effectiveRectStatus}
+                          copiedDossierToast={copiedDossierToast}
+                          onChangeTab={setInspectorTab}
+                          onToggleFocus={() => setIsInspectorFocused(false)}
+                          onSelectBranch={(b) => {
+                            setSelectedBranch(b);
+                            setInspectorTab('cung');
+                          }}
+                          onCopyDossier={() => void handleCopyTextDossier()}
+                          onGoToRectification={handleGoToRectification}
+                          onOpenXRay={() => setIsXRayOpen(true)}
+                        />
+                      </Suspense>
+                    ) : (
+                      <div
+                        data-testid="studio-split-workspace"
+                        className="grid grid-cols-1 lg:grid-cols-[minmax(0,58%)_minmax(0,42%)] gap-3 items-start"
+                      >
+                        <div className="min-w-0">
+                          {isInvariantBundle ? (
+                            <section className="vm-expert-card vm-expert-card-gold">
+                              <p className="vm-kicker-label">CHẾ ĐỘ BẢO TOÀN · CHƯA KHÓA GIỜ SINH</p>
+                              <h2 className="vm-expert-h2">
+                                Chưa hiển thị bản đồ 12 cung khi giờ sinh chưa được xác nhận
+                              </h2>
+                              <p className="vm-reading-prose">
+                                Vì lá số Tử Vi thay đổi hoàn toàn theo khung giờ 2 tiếng (12 canh giờ), hệ thống không đoán bừa bản đồ 12 cung khi chưa khóa giờ sinh. Hãy hoàn tất bài Khảo Giờ Sinh (chỉ 2–3 phút) để mở chính xác Lá Số 12 Cung.
+                              </p>
+                              <button
+                                type="button"
+                                className="vm-btn vm-btn-primary"
+                                style={{ minHeight: '46px' }}
+                                onClick={handleGoToRectification}
+                              >
+                                <Compass size={17} aria-hidden="true" />
+                                <span>Bắt đầu Khảo Giờ Sinh</span>
+                              </button>
+                            </section>
+                          ) : (
+                            <Suspense
+                              fallback={<div className="vm-expert-card">Đang mở bản đồ 12 cung...</div>}
+                            >
+                              <PalaceEditorialSheet
+                                profileName={profile.fullName}
+                                gender={profile.gender}
+                                sheet={bundle.activeSheet}
+                                temporal={bundle.temporal}
+                                provenanceChips={bundle.allProvenanceChips}
+                                consensusMode={bundle.consensusMode}
+                                hasSihuaFork={bundle.hasSihuaFork}
+                                forkedStars={bundle.forkedStars}
+                                activeSilo={profile.activeSilo}
+                                targetYear={profile.targetYear}
+                                selectedBranch={selectedBranch}
+                                openDrawerNonce={palaceDrawerNonce}
+                                chartSha256={bundle.chartSha256}
+                                showDualDiff={showDualDiff}
+                                palaceScores={bundle.expertReport?.palaceScores}
+                                studioMode={true}
+                                hideInternalDrawer={true}
+                                useVaulDrawerOnMobile={false}
+                                onToggleSilo={handleToggleSilo}
+                                onToggleDualDiff={() => setShowDualDiff((v) => !v)}
+                                onChangeTargetYear={handleChangeTargetYear}
+                                onSelectBranch={(b) => {
+                                  setSelectedBranch(b);
+                                  setInspectorTab('cung');
+                                }}
+                                onPrint={() => window.print()}
+                                onOpenPoster={() => setIsPosterOpen(true)}
+                                onOpenShare={() => setShareOpen(true)}
+                                onOpenXRay={() => setIsXRayOpen(true)}
+                                shareOpen={shareOpen}
+                                shareMaskName={shareMaskName}
+                                copiedUrlToast={copiedUrlToast}
+                                copiedAiPromptToast={copiedAiPromptToast}
+                                onToggleShareMask={setShareMaskName}
+                                onCopyShareUrl={() => void handleCopyShareUrl()}
+                                onCopyAiPrompt={() => void handleCopyAiMasterPrompt()}
+                                onEditProfile={() => setProfileDialogMode('edit')}
+                              />
+                            </Suspense>
+                          )}
+                        </div>
+
+                        <div className="min-w-0">
+                          <Suspense
+                            fallback={
+                              <div className="vm-expert-card">Đang mở ngăn Luận Giải...</div>
+                            }
+                          >
+                            <LiveReadingInspector
+                              profile={profile}
+                              bundle={bundle}
+                              selectedBranch={selectedBranch}
+                              activeTab={inspectorTab}
+                              isFocused={false}
+                              showFocusToggle={true}
+                              rectAnswers={rectAnswers}
+                              rectStatus={effectiveRectStatus}
+                              copiedDossierToast={copiedDossierToast}
+                              onChangeTab={setInspectorTab}
+                              onToggleFocus={() => setIsInspectorFocused(true)}
+                              onSelectBranch={(b) => {
+                                setSelectedBranch(b);
+                                setInspectorTab('cung');
+                              }}
+                              onCopyDossier={() => void handleCopyTextDossier()}
+                              onGoToRectification={handleGoToRectification}
+                              onOpenXRay={() => setIsXRayOpen(true)}
+                            />
+                          </Suspense>
+                        </div>
+                      </div>
+                    )
+                  ) : primaryTab === 'tong-quan' ? (
+                    <Suspense
+                      fallback={<div className="vm-expert-card">Đang mở ngăn Luận Giải...</div>}
+                    >
+                      <LiveReadingInspector
+                        profile={profile}
+                        bundle={bundle}
+                        selectedBranch={selectedBranch}
+                        activeTab={inspectorTab}
+                        isFocused={false}
+                        showFocusToggle={false}
+                        rectAnswers={rectAnswers}
+                        rectStatus={effectiveRectStatus}
+                        copiedDossierToast={copiedDossierToast}
+                        onChangeTab={setInspectorTab}
+                        onToggleFocus={() => {}}
+                        onSelectBranch={(b) => {
+                          setSelectedBranch(b);
+                          setInspectorTab('cung');
+                        }}
+                        onCopyDossier={() => void handleCopyTextDossier()}
+                        onGoToRectification={handleGoToRectification}
+                        onOpenXRay={() => setIsXRayOpen(true)}
+                      />
+                    </Suspense>
+                  ) : isInvariantBundle ? (
+                    <div className="vm-reading-column">
+                      <section className="vm-expert-card vm-expert-card-gold">
+                        <p className="vm-kicker-label">CHẾ ĐỘ BẢO TOÀN · CHƯA KHÓA GIỜ SINH</p>
+                        <h2 className="vm-expert-h2">
+                          Chưa hiển thị bản đồ 12 cung khi giờ sinh chưa được xác nhận
+                        </h2>
+                        <p className="vm-reading-prose">
+                          Vì lá số Tử Vi thay đổi hoàn toàn theo khung giờ 2 tiếng (12 canh giờ), hệ thống không đoán bừa bản đồ 12 cung khi chưa khóa giờ sinh. Hãy hoàn tất bài Khảo Giờ Sinh (chỉ 2–3 phút) để mở chính xác Lá Số 12 Cung.
+                        </p>
+                        <button
+                          type="button"
+                          className="vm-btn vm-btn-primary"
+                          style={{ minHeight: '46px' }}
+                          onClick={handleGoToRectification}
+                        >
+                          <Compass size={17} aria-hidden="true" />
+                          <span>Bắt đầu Khảo Giờ Sinh</span>
+                        </button>
+                      </section>
+                    </div>
+                  ) : (
+                    <Suspense
+                      fallback={<div className="vm-expert-card">Đang mở bản đồ 12 cung...</div>}
+                    >
+                      <PalaceEditorialSheet
+                        profileName={profile.fullName}
+                        gender={profile.gender}
+                        sheet={bundle.activeSheet}
+                        temporal={bundle.temporal}
+                        provenanceChips={bundle.allProvenanceChips}
+                        consensusMode={bundle.consensusMode}
+                        hasSihuaFork={bundle.hasSihuaFork}
+                        forkedStars={bundle.forkedStars}
+                        activeSilo={profile.activeSilo}
+                        targetYear={profile.targetYear}
+                        selectedBranch={selectedBranch}
+                        openDrawerNonce={palaceDrawerNonce}
+                        chartSha256={bundle.chartSha256}
+                        showDualDiff={showDualDiff}
+                        palaceScores={bundle.expertReport?.palaceScores}
+                        studioMode={true}
+                        hideInternalDrawer={true}
+                        useVaulDrawerOnMobile={true}
+                        onToggleSilo={handleToggleSilo}
+                        onToggleDualDiff={() => setShowDualDiff((v) => !v)}
+                        onChangeTargetYear={handleChangeTargetYear}
+                        onSelectBranch={(b) => setSelectedBranch(b)}
+                        onPrint={() => window.print()}
+                        onOpenPoster={() => setIsPosterOpen(true)}
+                        onOpenShare={() => setShareOpen((v) => !v)}
+                        onOpenXRay={() => setIsXRayOpen(true)}
+                        shareOpen={shareOpen}
+                        shareMaskName={shareMaskName}
+                        copiedUrlToast={copiedUrlToast}
+                        copiedAiPromptToast={copiedAiPromptToast}
+                        onToggleShareMask={setShareMaskName}
+                        onCopyShareUrl={() => void handleCopyShareUrl()}
+                        onCopyAiPrompt={() => void handleCopyAiMasterPrompt()}
+                        onEditProfile={() => setProfileDialogMode('edit')}
+                      />
+                    </Suspense>
+                  )}
+                </div>
+              )}
+              {/* PrintFullDossier mounted at root level for exact A4 margins */}
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+
   return (
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
+        {route === 'studio' ? (
+          <StudioShell
+            theme={theme}
+            audioPlaying={audioPlaying}
+            activeView={activeStudioView}
+            mobileActiveTab={mobileActiveTab}
+            profile={profile}
+            hasCast={hasCast}
+            savedProfiles={savedProfiles}
+            onToggleTheme={handleToggleTheme}
+            onToggleAudio={handleToggleAudio}
+            onNavigateHome={navigateHome}
+            onSelectView={handleSelectStudioView}
+            onSelectMobileTab={handleSelectMobileTab}
+            onNewProfile={() => setProfileDialogMode('new')}
+            onOpenSavedModal={() => setIsSavedOpen(true)}
+            onLoadSavedProfile={(loaded) => {
+              setProfile({ ...loaded, hasBirthDate: true, hasBirthTime: true });
+              setHasCast(true);
+              setIsEditingForm(false);
+              setPrimaryTab('la-so');
+              setInspectorTab('tong-quan');
+              setIsInspectorFocused(false);
+            }}
+          >
+            {studioBody}
+          </StudioShell>
+        ) : (
         <div className="vm-app-shell">
         {/* Clean Sticky Header — Single Row at 375px */}
         <header className="vm-clean-header">
@@ -688,6 +1300,7 @@ export function App() {
                 aria-label={theme === 'hoang-giay' ? 'Chuyển sang giao diện tối (Sơn Mài)' : 'Chuyển sang giao diện giấy sáng (Hoàng Giấy)'}
                 onClick={() => {
                   sacredAudio.playWoodblockTap();
+                  hasUserToggledThemeRef.current = true;
                   setTheme((t) => (t === 'hoang-giay' ? 'son-mai' : 'hoang-giay'));
                 }}
               >
@@ -778,67 +1391,28 @@ export function App() {
             <>
           {/* Landing Hero + Input Form (before cast OR when editing) */}
           {(!hasCast || isEditingForm) && (
-            <div className="vm-workspace-column">
-              {!hasCast && (
-                <section className="vm-hero-banner">
-                  <svg
-                    className="vm-hero-astrolabe"
-                    viewBox="0 0 240 240"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <circle cx="120" cy="120" r="112" stroke="currentColor" strokeWidth="0.9" strokeDasharray="3 4" />
-                    <circle cx="120" cy="120" r="88" stroke="currentColor" strokeWidth="0.8" />
-                    <circle cx="120" cy="120" r="56" stroke="currentColor" strokeWidth="0.7" strokeDasharray="2 3" />
-                    <circle cx="120" cy="120" r="18" stroke="currentColor" strokeWidth="0.9" />
-                    <line x1="120" y1="8" x2="120" y2="232" stroke="currentColor" strokeWidth="0.6" />
-                    <line x1="8" y1="120" x2="232" y2="120" stroke="currentColor" strokeWidth="0.6" />
-                    <line x1="40.8" y1="40.8" x2="199.2" y2="199.2" stroke="currentColor" strokeWidth="0.5" />
-                    <line x1="199.2" y1="40.8" x2="40.8" y2="199.2" stroke="currentColor" strokeWidth="0.5" />
-                  </svg>
-                  <div className="vm-hero-banner-text">
-                    <span className="vm-hero-kicker">
-                      Tử Vi Nam Phái · Giờ Mặt Trời Thật
-                    </span>
-                    <h1 className="vm-hero-title">
-                      Lập Lá Số &amp; Luận Giải Chuyên Gia Miễn Phí
-                    </h1>
-                    <p className="vm-hero-sub">
-                      An 109 sao chuẩn thiên văn · Đối chiếu 3 năm qua · 6 chương chuyên sâu.
-                    </p>
-                  </div>
-                  <div className="vm-hero-banner-cta">
-                    <button
-                      type="button"
-                      className="vm-btn vm-btn-sm"
-                      style={{ minHeight: '44px', whiteSpace: 'nowrap' }}
-                      onClick={() => {
-                        sacredAudio.playWoodblockTap();
-                        setHasCast(true);
-                        setIsEditingForm(false);
-                        setToolSubTab('bazi-liuyao');
-                        setPrimaryTab('cong-cu');
-                      }}
-                    >
-                      <Layers size={15} aria-hidden="true" />
-                      <span>Gieo Quẻ Hỏi Việc Ngay</span>
-                    </button>
-                  </div>
-                </section>
-              )}
-
-              <Step1Calibration
-                profile={profile}
-                temporal={bundle?.temporal ?? null}
-                isLunarDivergentVnCn={isLunarDivergentVnCn}
-                onCloseTray={hasCast ? () => setIsEditingForm(false) : undefined}
-                onUpdateProfile={handleUpdateProfile}
-                onSelectPreset={handleSelectPreset}
-                onResetBlank={handleResetBlank}
-                onProceedStep2={handleProceedStep2}
-                onSkipToStep3={handleSkipToStep3}
-              />
-            </div>
+            <LandingPage
+              profile={profile}
+              temporal={bundle?.temporal ?? null}
+              isLunarDivergentVnCn={isLunarDivergentVnCn}
+              hasCast={hasCast}
+              onCloseTray={hasCast ? () => setIsEditingForm(false) : undefined}
+              onUpdateProfile={handleUpdateProfile}
+              onSelectPreset={handleSelectPreset}
+              onResetBlank={handleResetBlank}
+              onProceedStep2={handleProceedStep2}
+              onSkipToStep3={handleSkipToStep3}
+              onOpenStudio={openStudioPage}
+              onOpenGieoQue={() => {
+                sacredAudio.playWoodblockTap();
+                setHasCast(true);
+                setIsEditingForm(false);
+                setRoute('studio');
+                setToolSubTab('bazi-liuyao');
+                setPrimaryTab('cong-cu');
+              }}
+              onOpenAgents={openAgentsPage}
+            />
           )}
 
           {/* Post-Cast Reading Experience */}
@@ -1154,13 +1728,13 @@ export function App() {
                               onToggleShareMask={setShareMaskName}
                               onCopyShareUrl={() => void handleCopyShareUrl()}
                               onCopyAiPrompt={() => void handleCopyAiMasterPrompt()}
-                              onEditProfile={() => setIsEditingForm(true)}
+                              onEditProfile={() => setProfileDialogMode('edit')}
                             />
                           </Suspense>
                         ))}
                     </div>
                   )}
-                  {hasRealBirthDate && <PrintFullDossier profile={profile} bundle={bundle} />}
+                  {/* PrintFullDossier mounted at root level for exact A4 margins */}
                 </>
               )}
             </>
@@ -1245,6 +1819,13 @@ export function App() {
           </button>
         )}
 
+        </div>
+        )}
+
+        {route === 'studio' && hasCast && !isEditingForm && bundle && hasRealBirthDate && (
+          <PrintFullDossier profile={profile} bundle={bundle} />
+        )}
+
         {/* Accessible AI Master Prompt Copied Live Toast */}
         {copiedAiPromptToast && (
           <div
@@ -1263,7 +1844,7 @@ export function App() {
           </div>
         )}
 
-        {/* Lazy Modals */}
+        {/* Lazy Modals (shared across /, /app, /agents) */}
         <Suspense fallback={null}>
           {isHopBanOpen && (
             <HopBanModal
@@ -1322,11 +1903,42 @@ export function App() {
               rectification={rectification}
             />
           )}
+
+          {shareOpen && bundle && (
+            <ShareChartDialog
+              open={shareOpen}
+              onOpenChange={setShareOpen}
+              shareUrl={serializeProfileToUrl(profile, 3, {
+                maskName: shareMaskName,
+                realm: mapPrimaryTabToRealm(primaryTab, toolSubTab),
+              })}
+              shareMaskName={shareMaskName}
+              copiedUrlToast={copiedUrlToast}
+              copiedDossierToast={copiedDossierToast}
+              onToggleShareMask={setShareMaskName}
+              onCopyShareUrl={() => void handleCopyShareUrl()}
+              onCopyTextDossier={() => void handleCopyTextDossier()}
+            />
+          )}
+
+          {profileDialogMode && (
+            <BirthProfileDialog
+              open={Boolean(profileDialogMode)}
+              mode={profileDialogMode}
+              profile={profile}
+              temporal={bundle?.temporal ?? null}
+              isLunarDivergentVnCn={isLunarDivergentVnCn}
+              onOpenChange={(open) => {
+                if (!open) setProfileDialogMode(null);
+              }}
+              onCommitProfile={handleCommitProfileDialog}
+            />
+          )}
         </Suspense>
-        </div>
       </MotionConfig>
     </LazyMotion>
   );
 }
 
+export { App as RootRouter };
 export default App;

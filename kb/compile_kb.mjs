@@ -637,7 +637,8 @@ if (isCli) {
   }
 
   if (checkOnly) {
-    const existing = fs.readFileSync(OUTPUT_PATH, 'utf8');
+    // Normalize Windows CRLF checkouts (core.autocrlf) before strict LF parity check
+    const existing = fs.readFileSync(OUTPUT_PATH, 'utf8').replace(/\r\n/g, '\n');
     if (existing !== serialized) {
       console.error('ERROR: vanmenh_rules.json is out of sync with compile_kb.mjs!');
       process.exit(1);
@@ -655,7 +656,7 @@ if (isCli) {
         process.exit(1);
       }
       const expectedChunk = JSON.stringify(chunkRules) + '\n';
-      const existingChunk = fs.readFileSync(chunkPath, 'utf8');
+      const existingChunk = fs.readFileSync(chunkPath, 'utf8').replace(/\r\n/g, '\n');
       if (existingChunk !== expectedChunk) {
         console.error(`ERROR: KB chunk ${chunkPath} is out of sync with compile_kb.mjs!`);
         process.exit(1);

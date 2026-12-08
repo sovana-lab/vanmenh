@@ -176,10 +176,10 @@ describe('VẬN MỆNH Web Client Smoke, API Client & Decoupled UI Suite', () =>
   it('renders full <App /> cleanly in 3D-free mobile-first paper layout without runtime errors', () => {
     const html = renderToStaticMarkup(<App />);
     expect(html).toContain('VẬN MỆNH');
-    expect(html).toContain('Luận Giải Chuyên Gia Miễn Phí');
+    expect(html).toContain('Lập Lá Số Tử Vi &amp; Bát Tự');
     expect(html).not.toContain('DE440s');
     expect(html).not.toContain('Tĩnh Thất 3D');
-    expect(html).toContain('Sài Gòn 1968');
+    expect(html).not.toContain('Sài Gòn 1968');
   });
 
   it('renders archival <AppErrorBoundary /> fallback cleanly on initialization or runtime failure', () => {

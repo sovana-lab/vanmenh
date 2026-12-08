@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeft, Check, Copy, ExternalLink, Terminal } from 'lucide-react';
 import { copyTextWithFallback } from '../lib/clipboard';
+import { cn } from '../lib/cn';
 
 interface AgentsGuidePageProps {
   onBack: () => void;
@@ -27,7 +28,7 @@ const MCP_CLIENTS: readonly ClientConfigSpec[] = [
         mcpServers: {
           sovana: {
             command: 'npx',
-            args: ['-y', 'sovana-mcp@0.4.0'],
+            args: ['-y', 'sovana-mcp@0.4.1'],
           },
         },
       },
@@ -45,7 +46,7 @@ const MCP_CLIENTS: readonly ClientConfigSpec[] = [
         mcpServers: {
           sovana: {
             command: 'npx',
-            args: ['-y', 'sovana-mcp@0.4.0'],
+            args: ['-y', 'sovana-mcp@0.4.1'],
           },
         },
       },
@@ -63,7 +64,7 @@ const MCP_CLIENTS: readonly ClientConfigSpec[] = [
         mcpServers: {
           sovana: {
             command: 'npx',
-            args: ['-y', 'sovana-mcp@0.4.0'],
+            args: ['-y', 'sovana-mcp@0.4.1'],
           },
         },
       },
@@ -82,7 +83,7 @@ const MCP_CLIENTS: readonly ClientConfigSpec[] = [
           sovana: {
             type: 'stdio',
             command: 'npx',
-            args: ['-y', 'sovana-mcp@0.4.0'],
+            args: ['-y', 'sovana-mcp@0.4.1'],
           },
         },
       },
@@ -100,7 +101,7 @@ const MCP_CLIENTS: readonly ClientConfigSpec[] = [
         mcpServers: {
           sovana: {
             command: 'npx',
-            args: ['-y', 'sovana-mcp@0.4.0'],
+            args: ['-y', 'sovana-mcp@0.4.1'],
           },
         },
       },
@@ -150,7 +151,7 @@ const MCP_TOOLS: readonly { name: string; scope: string; desc: string }[] = [
   },
   {
     name: 'compare_charts_hopban',
-    scope: 'Hợp Bàn 3 chế độ v0.4.0',
+    scope: 'Hợp Bàn 3 chế độ v0.4.1',
     desc: 'Đối chiếu tương hợp 2 lá số theo 3 chế độ (HON_NHAN · HOP_TAC · CHA_ME_CON_CAI): Tử Vi Phi Tứ Hóa + Bát Tự Hỷ Dụng Thần, kèm mã băm RFC 8785 SHA-256 kiểm chứng.',
   },
   {
@@ -190,57 +191,69 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
   };
 
   return (
-    <article className="vm-agents-page" aria-labelledby="agents-guide-heading">
-      <div className="vm-agents-topbar">
+    <article
+      className="mx-auto flex w-full max-w-[920px] flex-col gap-5 px-3 py-4 sm:px-5"
+      aria-labelledby="agents-guide-heading"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
-          className="vm-btn vm-btn-sm"
-          style={{ minHeight: '44px' }}
           onClick={onBack}
+          style={{ minHeight: '44px' }}
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3.5 py-2 text-sm font-semibold text-[var(--ink-deep)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-recessed)] cursor-pointer"
         >
           <ArrowLeft size={15} aria-hidden="true" />
           <span>Quay lại Lập Lá Số</span>
         </button>
 
-        <div className="vm-agents-quicklinks">
-          <a href="/skill.md" target="_blank" rel="noopener noreferrer" className="vm-btn vm-btn-sm" style={{ minHeight: '44px', textDecoration: 'none' }}>
-            <span>/skill.md</span>
-            <ExternalLink size={13} aria-hidden="true" />
-          </a>
-          <a href="/llms.txt" target="_blank" rel="noopener noreferrer" className="vm-btn vm-btn-sm" style={{ minHeight: '44px', textDecoration: 'none' }}>
-            <span>/llms.txt</span>
-            <ExternalLink size={13} aria-hidden="true" />
-          </a>
-          <a href="/api/agent" target="_blank" rel="noopener noreferrer" className="vm-btn vm-btn-sm" style={{ minHeight: '44px', textDecoration: 'none' }}>
-            <span>/api/agent</span>
-            <ExternalLink size={13} aria-hidden="true" />
-          </a>
+        <div className="vm-agents-quicklinks flex flex-wrap items-center gap-2">
+          {['/skill.md', '/llms.txt', '/api/agent'].map((href) => (
+            <a
+              key={href}
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ minHeight: '44px' }}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--ink-secondary)] no-underline hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)]"
+            >
+              <span>{href}</span>
+              <ExternalLink size={13} aria-hidden="true" />
+            </a>
+          ))}
         </div>
       </div>
 
-      <section className="vm-agents-hero">
-        <span className="vm-hero-kicker">
-          AGPL-3.0 Open Source · Zero Auth · RFC 8785 SHA-256 · sovana-mcp@0.4.0
+      {/* Hero Header */}
+      <section className="rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-5 sm:p-6">
+        <span className="inline-block rounded-md border border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--astral-gold-ink)]">
+          AGPL-3.0 Open Source · Zero Auth · RFC 8785 SHA-256 · sovana-mcp@0.4.1
         </span>
-        <h1 id="agents-guide-heading" className="vm-agents-title">
+        <h1
+          id="agents-guide-heading"
+          className="mt-3 mb-2 font-display text-2xl font-bold tracking-tight text-[var(--ink-deep)] sm:text-3xl"
+        >
           Hướng Dẫn Kết Nối Cho AI Agents &amp; MCP
         </h1>
-        <p className="vm-agents-lead">
-          LLM không thể tự tính chính xác lịch Âm–Dương Việt Nam, giờ Mặt Trời thật hay an 109 sao Tử Vi.
-          Kết nối trực tiếp <strong>SOVANA MCP</strong> (<code>npx -y sovana-mcp@0.4.0</code>) hoặc gọi{' '}
-          <strong>HTTP Oracle</strong> (<code>/api/agent</code>, <code>POST /api/hop-ban</code> &amp; <code>POST /api/trach-nhat</code>) để nhận kết quả tất định, đồng nhất 100% trên lõi v0.4.0 và kiểm chứng bằng mã băm SHA-256.
+        <p className="m-0 max-w-[68ch] text-[15px] leading-relaxed text-[var(--ink-secondary)]">
+          LLM không thể tự tính chính xác lịch Âm–Dương Việt Nam, giờ Mặt Trời thật hay an 105+9 sao Tử Vi (104+9 ở Bắc Phái Phi Tinh).
+          Kết nối trực tiếp <strong className="text-[var(--ink-deep)]">SOVANA MCP</strong> (
+          <code className="font-code text-[13px]">npx -y sovana-mcp@0.4.1</code>) hoặc gọi{' '}
+          <strong className="text-[var(--ink-deep)]">HTTP Oracle</strong> (
+          <code className="font-code text-[13px]">/api/agent</code> &amp;{' '}
+          <code className="font-code text-[13px]">POST /api/trach-nhat</code>) để nhận kết quả tất định,
+          đồng nhất 100% trên lõi v0.4.1 và kiểm chứng bằng mã băm SHA-256.
         </p>
 
-        <div className="vm-agents-cmd-bar">
-          <div className="vm-agents-cmd-text">
-            <Terminal size={15} aria-hidden="true" />
-            <code>npx -y sovana-mcp@0.4.0</code>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 py-2.5">
+          <div className="flex items-center gap-2 text-sm text-[var(--ink-deep)]">
+            <Terminal size={15} className="shrink-0 text-[var(--vermilion-ink)]" aria-hidden="true" />
+            <code className="font-code text-[13.5px] font-semibold">npx -y sovana-mcp@0.4.1</code>
           </div>
           <button
             type="button"
-            className="vm-btn vm-btn-sm vm-btn-ink"
+            onClick={() => void handleCopy('npx', 'npx -y sovana-mcp@0.4.1')}
             style={{ minHeight: '44px' }}
-            onClick={() => void handleCopy('npx', 'npx -y sovana-mcp@0.4.0')}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[var(--vermilion-anchor)] px-3.5 py-2 text-xs font-semibold text-[var(--vermilion-cta-text)] hover:bg-[var(--vermilion-hover)] cursor-pointer"
           >
             {copiedKey === 'npx' ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
             <span>{copiedKey === 'npx' ? 'Đã sao chép' : 'Sao chép lệnh'}</span>
@@ -248,42 +261,55 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
         </div>
       </section>
 
-      <section className="vm-agents-card" aria-labelledby="agents-mcp-setup">
-        <div className="vm-agents-card-head">
-          <div>
-            <h2 id="agents-mcp-setup" className="vm-agents-h2">
-              1. Cài đặt Local Stdio MCP (Khuyên dùng — Đầy đủ tính năng v0.4.0)
-            </h2>
-            <p className="vm-agents-sub">
-              Chạy trực tiếp trên máy người dùng (0 giới hạn tốc độ, hỗ trợ đủ 3 phái Tử Vi gồm Bắc Phái Phi Tinh, Hợp Bàn 3 chế độ, Bát Tự 10 Đại Vận, Lục Hào Tăng San Bốc Dịch và Trạch Nhật Chọn Ngày Tốt đồng nhất 100% với bản Web).
-            </p>
-          </div>
+      {/* Section 1: Client Configs */}
+      <section
+        className="rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-5 sm:p-6"
+        aria-labelledby="agents-mcp-setup"
+      >
+        <h2 id="agents-mcp-setup" className="m-0 text-lg font-bold text-[var(--ink-deep)]">
+          1. Cài đặt Local Stdio MCP (Khuyên dùng — Đầy đủ tính năng v0.4.1)
+        </h2>
+        <p className="mt-1.5 mb-4 text-sm leading-relaxed text-[var(--ink-secondary)]">
+          Chạy trực tiếp trên máy người dùng (0 giới hạn tốc độ, hỗ trợ đủ 3 phái Tử Vi gồm Bắc Phái Phi Tinh, Hợp Bàn 3 chế độ, Bát Tự 10 Đại Vận, Lục Hào Tăng San Bốc Dịch và Trạch Nhật Chọn Ngày Tốt đồng nhất 100% với bản Web).
+        </p>
+
+        <div className="mb-3 flex flex-wrap gap-2" role="tablist" aria-label="Chọn ứng dụng AI Agent">
+          {MCP_CLIENTS.map((client) => {
+            const active = activeClient === client.id;
+            return (
+              <button
+                key={client.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveClient(client.id)}
+                style={{ minHeight: '44px' }}
+                className={cn(
+                  'inline-flex min-h-[44px] items-center rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer',
+                  active
+                    ? 'border-[var(--vermilion-anchor)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
+                    : 'border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-deep)] hover:border-[var(--border-strong)]',
+                )}
+              >
+                {client.label}
+              </button>
+            );
+          })}
         </div>
 
-        <div className="vm-client-tabs" role="tablist" aria-label="Chọn ứng dụng AI Agent">
-          {MCP_CLIENTS.map((client) => (
-            <button
-              key={client.id}
-              type="button"
-              role="tab"
-              aria-selected={activeClient === client.id}
-              className={`vm-btn vm-btn-sm ${activeClient === client.id ? 'vm-btn-ink' : ''}`}
-              style={{ minHeight: '44px' }}
-              onClick={() => setActiveClient(client.id)}
-            >
-              {client.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="vm-agents-snippet-box" role="tabpanel">
-          <div className="vm-agents-snippet-header">
-            <span className="vm-agents-filepath">{selectedClient.filePath}</span>
+        <div
+          className="overflow-hidden rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)]"
+          role="tabpanel"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-fine)] px-3.5 py-2">
+            <span className="font-code text-xs font-medium text-[var(--ink-secondary)]">
+              {selectedClient.filePath}
+            </span>
             <button
               type="button"
-              className="vm-btn vm-btn-sm"
-              style={{ minHeight: '44px' }}
               onClick={() => void handleCopy(`client-${selectedClient.id}`, selectedClient.snippet)}
+              style={{ minHeight: '44px' }}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-deep)] hover:border-[var(--border-strong)] cursor-pointer"
             >
               {copiedKey === `client-${selectedClient.id}` ? (
                 <Check size={14} aria-hidden="true" />
@@ -294,57 +320,74 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
             </button>
           </div>
           <pre
-            className="vm-code-block"
+            className="vm-code-block m-0 overflow-x-auto p-3.5 font-code text-[12.5px] leading-relaxed text-[var(--ink-deep)]"
             tabIndex={0}
             role="region"
             aria-label={`Cấu hình MCP JSON cho ${selectedClient.label}`}
           >
             <code>{selectedClient.snippet}</code>
           </pre>
-          <p className="vm-agents-note">{selectedClient.note}</p>
+          <p className="m-0 border-t border-[var(--border-fine)] px-3.5 py-2.5 text-xs text-[var(--ink-secondary)]">
+            {selectedClient.note}
+          </p>
         </div>
       </section>
 
-      <section className="vm-agents-card" aria-labelledby="agents-tools-heading">
-        <h2 id="agents-tools-heading" className="vm-agents-h2">
-          2. 10 Công Cụ Tất Định Trong sovana-mcp@0.4.0
+      {/* Section 2: 10 MCP Tools */}
+      <section
+        className="rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-5 sm:p-6"
+        aria-labelledby="agents-tools-heading"
+      >
+        <h2 id="agents-tools-heading" className="mb-4 mt-0 text-lg font-bold text-[var(--ink-deep)]">
+          2. 10 Công Cụ Tất Định Trong sovana-mcp@0.4.1
         </h2>
-        <div className="vm-agents-tool-grid">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {MCP_TOOLS.map((tool) => (
-            <div key={tool.name} className="vm-agents-tool-item">
-              <div className="vm-agents-tool-top">
-                <code className="vm-agents-tool-name">{tool.name}</code>
-                <span className="vm-agents-badge">{tool.scope}</span>
+            <div
+              key={tool.name}
+              className="flex flex-col gap-1.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] p-3.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <code className="font-code text-[13px] font-bold text-[var(--vermilion-ink)]">{tool.name}</code>
+                <span className="rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-secondary)]">
+                  {tool.scope}
+                </span>
               </div>
-              <p className="vm-agents-tool-desc">{tool.desc}</p>
+              <p className="m-0 text-[13.5px] leading-relaxed text-[var(--ink-secondary)]">{tool.desc}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="vm-agents-card" aria-labelledby="agents-http-heading">
-        <h2 id="agents-http-heading" className="vm-agents-h2">
+      {/* Section 3: HTTP Oracle */}
+      <section
+        className="rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-5 sm:p-6"
+        aria-labelledby="agents-http-heading"
+      >
+        <h2 id="agents-http-heading" className="m-0 text-lg font-bold text-[var(--ink-deep)]">
           3. Gọi Trực Tiếp HTTP Oracle (/api/agent &amp; /api/trach-nhat — Không Cần Cài Đặt)
         </h2>
-        <p className="vm-agents-sub">
+        <p className="mt-1.5 mb-4 text-sm leading-relaxed text-[var(--ink-secondary)]">
           Phù hợp cho agent trên nền web, bot tự động hoặc tác vụ nhanh không cần cài Node.js cục bộ (miễn phí, không cần API key, hỗ trợ <code>GET</code>/<code>HEAD</code>/<code>POST /api/agent</code> 25 req/phút/IP và <code>POST /api/trach-nhat</code> 60 req/phút/IP, JSON &amp; Markdown).
         </p>
 
-        <div className="vm-agents-snippet-box">
-          <div className="vm-agents-snippet-header">
-            <span className="vm-agents-filepath">POST https://vanmenh-tuvi.vercel.app/api/agent</span>
+        <div className="overflow-hidden rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-fine)] px-3.5 py-2">
+            <span className="min-w-0 break-all font-code text-xs font-medium text-[var(--ink-secondary)] sm:break-normal">
+              POST https://vanmenh-tuvi.vercel.app/api/agent
+            </span>
             <button
               type="button"
-              className="vm-btn vm-btn-sm"
-              style={{ minHeight: '44px' }}
               onClick={() => void handleCopy('curl', HTTP_CURL_EXAMPLE)}
+              style={{ minHeight: '44px' }}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-deep)] hover:border-[var(--border-strong)] cursor-pointer"
             >
               {copiedKey === 'curl' ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
               <span>{copiedKey === 'curl' ? 'Đã sao chép curl' : 'Sao chép curl'}</span>
             </button>
           </div>
           <pre
-            className="vm-code-block"
+            className="vm-code-block m-0 overflow-x-auto p-3.5 font-code text-[12.5px] leading-relaxed text-[var(--ink-deep)]"
             tabIndex={0}
             role="region"
             aria-label="Ví dụ lệnh curl gọi HTTP Oracle /api/agent"
@@ -354,76 +397,86 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
         </div>
 
         <div
-          className="vm-agents-table-wrap"
+          className="vm-agents-table-wrap mt-4 overflow-x-auto rounded-lg border border-[var(--border-fine)]"
           tabIndex={0}
           role="region"
           aria-label="Bảng so sánh Local Stdio MCP và Hosted HTTP API"
         >
-          <table className="vm-agents-table">
+          <table className="w-full border-collapse text-left text-xs sm:text-[13.5px]">
             <thead>
-              <tr>
-                <th>Tiêu chí</th>
-                <th>Local Stdio MCP (sovana-mcp@0.4.0)</th>
-                <th>Hosted HTTP (/api/agent, /api/hop-ban &amp; /api/trach-nhat)</th>
+              <tr className="border-b border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-deep)]">
+                <th className="p-3 font-bold">Tiêu chí</th>
+                <th className="p-3 font-bold">Local Stdio MCP (sovana-mcp@0.4.1)</th>
+                <th className="p-3 font-bold">Hosted HTTP (/api/agent, /api/hop-ban &amp; /api/trach-nhat)</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-[var(--border-fine)] text-[var(--ink-secondary)]">
               <tr>
-                <td>Trường phái Tử Vi</td>
-                <td>nam-phai, toan-thu, bac-phai-phi-tinh, both, all</td>
-                <td>nam-phai, toan-thu, bac-phai-phi-tinh (đồng nhất v0.4.0, lộ trình 10 Đại Vận 100 năm)</td>
+                <td className="p-3 font-semibold text-[var(--ink-deep)]">Trường phái Tử Vi</td>
+                <td className="p-3">nam-phai, toan-thu, bac-phai-phi-tinh, both, all</td>
+                <td className="p-3">nam-phai, toan-thu, bac-phai-phi-tinh (đồng nhất v0.4.1, lộ trình 10 Đại Vận 100 năm)</td>
               </tr>
               <tr>
-                <td>Hợp Bàn, Bát Tự, Lục Hào &amp; Trạch Nhật</td>
-                <td>Hợp Bàn 3 chế độ (HON_NHAN/HOP_TAC/CHA_ME_CON_CAI), 10 Đại Vận, Điều Hậu, phiBlocksPhuc &amp; find_auspicious_dates</td>
-                <td>/api/agent (KB 1.683 luật + synastry 3 chế độ), POST /api/hop-ban (3 chế độ) &amp; POST /api/trach-nhat (đồng nhất 100% dungThanSynthesis)</td>
+                <td className="p-3 font-semibold text-[var(--ink-deep)]">Hợp Bàn, Bát Tự, Lục Hào &amp; Trạch Nhật</td>
+                <td className="p-3">Hợp Bàn 3 chế độ (HON_NHAN/HOP_TAC/CHA_ME_CON_CAI), 10 Đại Vận, Điều Hậu, phiBlocksPhuc &amp; find_auspicious_dates</td>
+                <td className="p-3">/api/agent (KB 1.683 luật + synastry 3 chế độ), POST /api/hop-ban (nội bộ cùng nguồn) &amp; POST /api/trach-nhat (đồng nhất 100% dungThanSynthesis)</td>
               </tr>
               <tr>
-                <td>Tốc độ &amp; Giới hạn</td>
-                <td>Offline cục bộ, không giới hạn tốc độ</td>
-                <td>Stateless HTTPS, 25 req/phút (/api/agent) · 60 req/phút (/api/trach-nhat)</td>
+                <td className="p-3 font-semibold text-[var(--ink-deep)]">Tốc độ &amp; Giới hạn</td>
+                <td className="p-3">Offline cục bộ, không giới hạn tốc độ</td>
+                <td className="p-3">Stateless HTTPS, 25 req/phút (/api/agent) · 60 req/phút (/api/trach-nhat)</td>
               </tr>
               <tr>
-                <td>Tài liệu máy đọc</td>
-                <td>server.json · smithery.yaml · glama.json</td>
-                <td>/skill.md · /llms.txt · GET/HEAD /api/agent</td>
+                <td className="p-3 font-semibold text-[var(--ink-deep)]">Tài liệu máy đọc</td>
+                <td className="p-3">server.json · smithery.yaml · glama.json</td>
+                <td className="p-3">/skill.md · /llms.txt · GET/HEAD /api/agent</td>
               </tr>
             </tbody>
           </table>
         </div>
       </section>
 
-      <section className="vm-agents-card" aria-labelledby="agents-repos-heading">
-        <h2 id="agents-repos-heading" className="vm-agents-h2">
-          4. Mã Nguồn Mở AGPL-3.0 &amp; Tài Nguyên Đồng Bộ
+      {/* Section 4: Open-Core Links */}
+      <section
+        className="rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-5 sm:p-6"
+        aria-labelledby="agents-repos-heading"
+      >
+        <h2 id="agents-repos-heading" className="mb-4 mt-0 text-lg font-bold text-[var(--ink-deep)]">
+          4. Lõi Mã Nguồn Mở AGPL-3.0 &amp; Tài Nguyên Đồng Bộ
         </h2>
-        <div className="vm-agents-repo-links">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <a
             href="https://github.com/sovana-lab/sovana"
             target="_blank"
             rel="noopener noreferrer"
-            className="vm-agents-repo-card"
+            className="flex flex-col gap-1 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] p-3.5 no-underline transition-colors hover:border-[var(--border-strong)]"
           >
-            <strong>sovana-lab/sovana</strong>
-            <span>Core Polyglot Engine (TS ↔ Python ↔ Rust lockstep) &amp; sovana-mcp@0.4.0 (AGPL-3.0)</span>
+            <strong className="text-sm text-[var(--ink-deep)]">sovana-lab/sovana</strong>
+            <span className="text-xs leading-relaxed text-[var(--ink-secondary)]">
+              Core Polyglot Engine (TS ↔ Python ↔ Rust lockstep) &amp; sovana-mcp@0.4.1 (AGPL-3.0)
+            </span>
           </a>
           <a
             href="https://github.com/sovana-lab/sovana/discussions"
             target="_blank"
             rel="noopener noreferrer"
-            className="vm-agents-repo-card"
+            className="flex flex-col gap-1 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] p-3.5 no-underline transition-colors hover:border-[var(--border-strong)]"
           >
-            <strong>SOVANA × VẬN MỆNH Discussions</strong>
-            <span>Cộng đồng góp ý, hỏi đáp MCP &amp; đối chiếu lá số trên GitHub Discussions</span>
+            <strong className="text-sm text-[var(--ink-deep)]">SOVANA × VẬN MỆNH Discussions</strong>
+            <span className="text-xs leading-relaxed text-[var(--ink-secondary)]">
+              Cộng đồng góp ý, hỏi đáp MCP &amp; đối chiếu lá số trên GitHub Discussions
+            </span>
           </a>
           <a
             href="https://vanmenh-tuvi.vercel.app/skill.md"
             target="_blank"
             rel="noopener noreferrer"
-            className="vm-agents-repo-card"
+            className="flex flex-col gap-1 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] p-3.5 no-underline transition-colors hover:border-[var(--border-strong)]"
           >
-            <strong>/skill.md &amp; /api/agent</strong>
-            <span>Đặc tả HTTP Oracle phi trạng thái, schema Trạch Nhật &amp; Hợp Bàn cho AI Agents</span>
+            <strong className="text-sm text-[var(--ink-deep)]">/skill.md &amp; /api/agent</strong>
+            <span className="text-xs leading-relaxed text-[var(--ink-secondary)]">
+              Đặc tả HTTP Oracle phi trạng thái, schema Trạch Nhật &amp; Hợp Bàn cho AI Agents
+            </span>
           </a>
         </div>
       </section>

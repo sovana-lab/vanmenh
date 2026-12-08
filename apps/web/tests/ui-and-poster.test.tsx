@@ -680,7 +680,7 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
   });
 
   it('re-enables pointer-events: auto on .vm-preset-strip and .vm-callout inside .vm-ui-layer and keeps .vm-donate- absent (Pure MIT)', () => {
-    const cssText = readFileSync(resolve(process.cwd(), 'src/styles/theme.css'), 'utf8');
+    const cssText = readFileSync(resolve(process.cwd(), 'src/styles/app.css'), 'utf8');
     const pointerRuleMatch = cssText.match(/\.vm-ui-layer\s+header[\s\S]*?\{[\s\S]*?pointer-events:\s*auto;/);
     expect(pointerRuleMatch).not.toBeNull();
     expect(pointerRuleMatch![0]).toContain('.vm-ui-layer .vm-preset-strip');

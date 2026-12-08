@@ -72,9 +72,10 @@ export function Step2Rectification({
             key={cand.branchIndex}
             style={{
               display: 'grid',
-              gridTemplateColumns: 'minmax(92px, auto) 1fr 54px auto',
+              gridTemplateColumns: 'minmax(84px, auto) minmax(36px, 1fr) 48px auto',
               alignItems: 'center',
-              gap: '0.45rem',
+              gap: '0.4rem',
+              minWidth: 0,
               fontSize: '0.875rem',
               padding: '0.28rem 0.45rem',
               borderRadius: 'var(--radius-xs)',
@@ -377,13 +378,13 @@ export function Step2Rectification({
               }}
             >
               {effectiveMode === 'EXACT_TIME' && (
-                <button type="button" className="vm-btn vm-btn-sm" onClick={onConfirmHospitalHour}>
+                <button type="button" className="vm-btn vm-btn-sm min-h-[44px]" onClick={onConfirmHospitalHour}>
                   Bỏ qua, tôi đã chắc chắn giờ sinh (Giờ {BRANCHES_VI[birthInputBranch]})
                 </button>
               )}
 
               {rectification.answeredHistory.length > 0 && (
-                <button type="button" className="vm-btn vm-btn-sm" onClick={onResetRectification}>
+                <button type="button" className="vm-btn vm-btn-sm min-h-[44px]" onClick={onResetRectification}>
                   <RotateCcw size={14} strokeWidth={1.5} aria-hidden="true" />
                   <span>Đặt lại câu trả lời ({rectification.answeredHistory.length})</span>
                 </button>
@@ -457,9 +458,10 @@ export function Step2Rectification({
                   key={cand.branchIndex}
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: '76px 1fr 52px',
+                    gridTemplateColumns: '76px minmax(40px, 1fr) 52px',
                     alignItems: 'center',
                     gap: '0.5rem',
+                    minWidth: 0,
                     fontSize: '0.875rem',
                     padding: '0.28rem 0.45rem',
                     borderRadius: 'var(--radius-xs)',

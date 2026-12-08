@@ -55,26 +55,27 @@ export function ExpertOverviewTab({
   const [showAllScores, setShowAllScores] = useState(false);
   const [showAllMonths, setShowAllMonths] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState<number>(() => {
-    const peak = report.monthlyWave.find((m) => m.tag === 'DINH_LOC');
+    const peak = (report.monthlyWave ?? []).find((m) => m.tag === 'DINH_LOC');
     return peak?.lunarMonth ?? 1;
   });
 
   if (report.mode === 'INVARIANT_ONLY' && report.invariantFallback) {
     return (
       <div className="vm-reading-column">
-        <section className="vm-expert-card vm-expert-card-gold">
-          <p className="vm-kicker-label">CHẾ ĐỘ BẢO TOÀN · CHƯA KHÓA GIỜ SINH</p>
+        <section className="border-b border-[var(--border-fine)] pb-6">
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+            CHẾ ĐỘ BẢO TOÀN · CHƯA KHÓA GIỜ SINH
+          </p>
           <h2 className="vm-expert-h2">{report.invariantFallback.headlineVi}</h2>
           <p className="vm-reading-prose">{report.invariantFallback.explanationVi}</p>
-          <ul className="vm-bullet-list" style={{ marginBottom: '1rem' }}>
+          <ul className="vm-bullet-list mb-4">
             {report.invariantFallback.baziHighlightsVi.map((line, i) => (
               <li key={i}>{line}</li>
             ))}
           </ul>
           <button
             type="button"
-            className="vm-btn vm-btn-primary"
-            style={{ minHeight: '46px' }}
+            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[var(--vermilion-anchor)] px-4 py-2.5 text-sm font-semibold text-[var(--vermilion-cta-text)] transition-colors hover:bg-[var(--vermilion-hover)] cursor-pointer"
             onClick={onGoToRectification}
           >
             <Compass size={17} aria-hidden="true" />
@@ -130,92 +131,80 @@ export function ExpertOverviewTab({
   const tst = bundle.temporal.trueSolarTime;
 
   return (
-    <div className="vm-workspace-column">
+    <div className="vm-workspace-column flex flex-col gap-6">
       {/* Compact True Solar Time & Astronomy Transparency Strip */}
-      <div
-        className="vm-expert-card"
-        style={{
-          padding: '0.75rem 0.95rem',
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '0.5rem',
-          fontSize: '0.86rem',
-          color: 'var(--ink-secondary)',
-        }}
-      >
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-fine)] pb-4 text-[13px] text-[var(--ink-secondary)]">
         <span>
-          <strong>Giờ Mặt Trời thật:</strong> {tst.formattedTime} (giờ {tst.shichenBranchVi}) ·{' '}
-          <strong>Âm lịch:</strong> {lunar.lunarDay}/{lunar.lunarMonth}/{lunar.lunarYear}
+          <strong className="text-[var(--ink-deep)]">Giờ Mặt Trời thật:</strong> {tst.formattedTime} (giờ {tst.shichenBranchVi}) ·{' '}
+          <strong className="text-[var(--ink-deep)]">Âm lịch:</strong> {lunar.lunarDay}/{lunar.lunarMonth}/{lunar.lunarYear}
           {lunar.isLeapMonth ? ' (nhuận)' : ''}
         </span>
-        <span className="vm-badge" style={{ fontSize: '0.78rem' }}>
+        <span className="rounded-md bg-[var(--bg-recessed)] px-2 py-0.5 text-xs font-medium text-[var(--ink-secondary)]">
           {bundle.activeSheet.siloLabelVi}
         </span>
       </div>
 
-      {/* 1. TÂM ĐIỂM LÁ SỐ — 30s Executive Summary + Tử Huyệt */}
-      <section className="vm-expert-card vm-expert-card-accent" aria-labelledby="tam-diem-heading">
+      {/* 1. TỔNG QUAN LÁ SỐ & Điểm cần lưu tâm (Flat Editorial — ZERO nested boxes) */}
+      <section className="border-b border-[var(--border-fine)] pb-6" aria-labelledby="tam-diem-heading">
         <div className="vm-overview-hero-grid">
           <div>
-            <p className="vm-kicker-label">TÂM ĐIỂM LÁ SỐ · ĐỌC HIỂU TRONG 30 GIÂY</p>
+            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+              TỔNG QUAN LÁ SỐ
+            </p>
             <h2 id="tam-diem-heading" className="vm-expert-h2">
               {headline.archetypeTitleVi}
             </h2>
             <p className="vm-reading-lead">{headline.oneMinuteVerdictVi}</p>
-            <p className="vm-reading-prose" style={{ fontSize: '0.97rem', color: 'var(--ink-secondary)' }}>
-              <strong>Cục &amp; Bản Mệnh:</strong> {headline.cucMenhPlainVi}
+            <p className="vm-reading-prose text-[15px] text-[var(--ink-secondary)]">
+              <strong className="text-[var(--ink-deep)]">Cục &amp; Bản Mệnh:</strong> {headline.cucMenhPlainVi}
             </p>
             {/* Quick Jump CTAs */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem', marginTop: '0.9rem' }}>
-              <button type="button" className="vm-btn vm-btn-primary" style={{ minHeight: '44px' }} onClick={onGoToHandbook}>
-                <Sparkles size={16} aria-hidden="true" />
-                <span>Đọc Luận Giải Chuyên Gia (6 Chương)</span>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-[var(--vermilion-anchor)] px-4 py-2 text-sm font-semibold text-[var(--vermilion-cta-text)] transition-colors hover:bg-[var(--vermilion-hover)] cursor-pointer"
+                onClick={onGoToHandbook}
+              >
+                <Sparkles size={15} aria-hidden="true" />
+                <span>Đọc Luận Giải (6 Chương)</span>
               </button>
-              <button type="button" className="vm-btn" style={{ minHeight: '44px' }} onClick={onGoToQa}>
-                <span>Hỏi Chuyên Gia một câu</span>
+              <button
+                type="button"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-recessed)] cursor-pointer"
+                onClick={onGoToQa}
+              >
+                <span>Hỏi Chuyên Gia</span>
                 <ArrowRight size={15} aria-hidden="true" />
               </button>
             </div>
           </div>
 
-          {/* Tử Huyệt Alert */}
-          <div className="vm-risk-box" style={{ marginTop: 0, alignSelf: 'stretch', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+          {/* Tử Huyệt Alert — soft cinnabar archival tint */}
+          <div className="flex flex-col justify-between gap-3 rounded-xl border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] p-4 sm:p-5">
             <div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.4rem' }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700, color: 'var(--vermilion-ink)', fontSize: '0.96rem' }}>
-                  <ShieldAlert size={18} aria-hidden="true" />
+              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[15px] font-bold text-[var(--vermilion-ink)]">
+                  <ShieldAlert size={17} aria-hidden="true" className="shrink-0" />
                   <span>{headline.tuHuyetAlert.headlineVi}</span>
                 </span>
-                <span
-                  style={{
-                    fontSize: '0.8rem',
-                    fontWeight: 700,
-                    padding: '0.18rem 0.55rem',
-                    borderRadius: '999px',
-                    background: 'var(--vermilion-anchor)',
-                    color: 'var(--vermilion-cta-text)',
-                  }}
-                >
+                <span className="shrink-0 text-xs font-semibold text-[var(--vermilion-ink)]">
                   Mức rủi ro {headline.tuHuyetAlert.riskPercent}%
                 </span>
               </div>
-              <p className="vm-reading-prose" style={{ fontSize: '0.95rem', marginBottom: '0.45rem' }}>
+              <p className="vm-reading-prose mb-2 text-[14.5px]">
                 {headline.tuHuyetAlert.plainReasonVi}
               </p>
-              <p className="vm-reading-prose" style={{ fontSize: '0.93rem', marginBottom: '0.65rem', color: 'var(--ink-secondary)' }}>
-                <strong>Cách hóa giải thực tế:</strong> {headline.tuHuyetAlert.remedyVi}
+              <p className="vm-reading-prose mb-0 text-[14px] text-[var(--ink-secondary)]">
+                <strong className="text-[var(--ink-deep)]">Cách hóa giải thực tế:</strong> {headline.tuHuyetAlert.remedyVi}
               </p>
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
-              <span style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-fine)]">
+              <span className="text-xs text-[var(--ink-muted)]">
                 Nguồn: {headline.tuHuyetAlert.sourceVi}
               </span>
               <button
                 type="button"
-                className="vm-btn vm-btn-sm"
-                style={{ minHeight: '44px' }}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-canvas)] cursor-pointer"
                 onClick={() => onInspectPalace(headline.tuHuyetAlert.branchIndex)}
               >
                 <span>Soi cung {headline.tuHuyetAlert.palaceName}</span>
@@ -227,57 +216,38 @@ export function ExpertOverviewTab({
       </section>
 
       {/* 2. BẮT MẠCH BẢN MỆNH & CUNG THÂN (6 KHÍA CẠNH) */}
-      <section aria-labelledby="six-aspects-heading">
-        <div style={{ marginBottom: '0.65rem', padding: '0 0.15rem' }}>
-          <p className="vm-kicker-label">PHẦN 1 · BẮT MẠCH ĐỜI NGƯỜI</p>
-          <h2 id="six-aspects-heading" className="vm-expert-h2" style={{ marginBottom: '0.2rem' }}>
+      <section className="border-b border-[var(--border-fine)] pb-6" aria-labelledby="six-aspects-heading">
+        <div className="mb-4">
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+            PHẦN 1 · BẮT MẠCH ĐỜI NGƯỜI
+          </p>
+          <h2 id="six-aspects-heading" className="vm-expert-h2 mb-1">
             6 Khía Cạnh Cốt Lõi Về Con Người Bạn
           </h2>
-          <p style={{ margin: 0, fontSize: '0.92rem', color: 'var(--ink-muted)' }}>
-            Diễn giải bằng tiếng Việt đời thường — bấm vào cuối mỗi thẻ để xem căn cứ sao &amp; nguồn cổ thư.
+          <p className="m-0 text-sm text-[var(--ink-muted)]">
+            Diễn giải bằng tiếng Việt đời thường — mở cuối mỗi mục để xem căn cứ sao &amp; nguồn cổ thư.
           </p>
         </div>
 
         <div className="vm-expert-grid-3">
           {sixAspects.map((card, idx) => (
-            <article key={card.id} className="vm-expert-card" style={{ display: 'flex', flexDirection: 'column' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.3rem' }}>
-                <span
-                  style={{
-                    width: '26px',
-                    height: '26px',
-                    borderRadius: '999px',
-                    background: 'var(--astral-gold-soft)',
-                    border: '1px solid var(--astral-gold-border)',
-                    color: 'var(--astral-gold-ink)',
-                    fontSize: '0.78rem',
-                    fontWeight: 700,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
-                >
+            <article
+              key={card.id}
+              className="flex flex-col rounded-xl border border-[var(--border-fine)] bg-[var(--bg-recessed)]/65 p-4"
+            >
+              <div className="mb-1 flex items-center gap-2">
+                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] text-xs font-bold text-[var(--vermilion-ink)]">
                   0{idx + 1}
                 </span>
-                <h3 className="vm-expert-h3" style={{ margin: 0 }}>{card.titleVi}</h3>
+                <h3 className="vm-expert-h3 m-0">{card.titleVi}</h3>
               </div>
-              <div style={{ fontSize: '0.82rem', color: 'var(--astral-gold-ink)', fontWeight: 600, marginBottom: '0.55rem' }}>
+              <div className="mb-2 text-xs font-medium text-[var(--ink-muted)]">
                 {card.subtitleVi}
               </div>
-              <p className="vm-reading-prose" style={{ fontSize: '0.97rem', flex: 1 }}>
+              <p className="vm-reading-prose flex-1 text-[14.5px]">
                 {card.plainProseVi}
               </p>
-              <div
-                style={{
-                  fontSize: '0.88rem',
-                  fontWeight: 600,
-                  color: 'var(--ink-deep)',
-                  background: 'var(--bg-recessed)',
-                  padding: '0.5rem 0.7rem',
-                  borderRadius: '8px',
-                }}
-              >
+              <div className="border-l-2 border-[var(--border-strong)] pl-3 text-[13.5px] font-semibold text-[var(--ink-deep)]">
                 {card.keyTakeawayVi}
               </div>
               <CitationAccordion
@@ -291,12 +261,14 @@ export function ExpertOverviewTab({
 
       {/* 3. KIỂM CHỨNG 3 NĂM QUÁ KHỨ */}
       {pastYears.length > 0 && (
-        <section className="vm-expert-card vm-expert-card-gold" aria-labelledby="past-years-heading">
-          <p className="vm-kicker-label">PHẦN 2 · KIỂM CHỨNG ĐỘ CHÍNH XÁC LÁ SỐ</p>
+        <section className="border-b border-[var(--border-fine)] pb-6" aria-labelledby="past-years-heading">
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+            PHẦN 2 · KIỂM CHỨNG ĐỘ CHÍNH XÁC LÁ SỐ
+          </p>
           <h2 id="past-years-heading" className="vm-expert-h2">
             Đối Chiếu {pastYears.length} Năm Gần Nhất Trong Quá Khứ
           </h2>
-          <p style={{ margin: '0 0 0.85rem', fontSize: '0.94rem', color: 'var(--ink-secondary)', lineHeight: 1.65 }}>
+          <p className="mb-4 mt-0 text-sm leading-relaxed text-[var(--ink-secondary)]">
             Thử đối chiếu lại trải nghiệm thực tế của bạn trong các năm vừa qua. Nếu khớp nhịp thì giờ sinh đã rất chuẩn; nếu lệch hẳn, bạn nên thử công cụ Khảo Giờ Sinh.
           </p>
 
@@ -304,39 +276,36 @@ export function ExpertOverviewTab({
             {pastYears.map((py) => (
               <div
                 key={py.year}
-                style={{
-                  padding: '0.9rem',
-                  borderRadius: '12px',
-                  background: 'var(--bg-recessed)',
-                  border: '1px solid var(--border-fine)',
-                }}
+                className="rounded-xl border border-[var(--border-fine)] bg-[var(--bg-recessed)]/65 p-4"
               >
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem', marginBottom: '0.4rem' }}>
-                  <strong style={{ fontSize: '1rem', color: 'var(--ink-deep)' }}>{py.headlineVi}</strong>
+                <div className="mb-2 flex flex-wrap items-baseline justify-between gap-1.5">
+                  <strong className="text-[15px] text-[var(--ink-deep)]">{py.headlineVi}</strong>
                   <span
-                    className="vm-badge"
+                    className="text-xs font-semibold"
                     style={{
-                      fontSize: '0.76rem',
                       color:
                         py.tone === 'THU_THACH'
                           ? 'var(--vermilion-ink)'
                           : py.tone === 'CAT'
                             ? 'var(--jade-ink)'
-                            : 'var(--astral-gold-ink)',
+                            : 'var(--ink-secondary)',
                     }}
                   >
                     {py.tone === 'THU_THACH' ? 'Nhịp thử thách' : py.tone === 'CAT' ? 'Nhịp thuận' : 'Đan xen'}
                   </span>
                 </div>
-                <p className="vm-reading-prose" style={{ fontSize: '0.96rem', marginBottom: '0.5rem' }}>
+                <p className="vm-reading-prose mb-2 text-[14.5px]">
                   {py.summaryVi}
                 </p>
-                <div style={{ fontSize: '0.88rem', color: 'var(--vermilion-ink)', fontWeight: 500, marginBottom: '0.45rem' }}>
+                <div className="mb-2 text-[13.5px] font-medium text-[var(--ink-deep)]">
                   ▸ {py.checkPromptVi}
                 </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                <div className="flex flex-wrap gap-1.5">
                   {py.transitTags.map((tag) => (
-                    <span key={tag} className="vm-badge" style={{ fontSize: '0.76rem' }}>
+                    <span
+                      key={tag}
+                      className="rounded-md bg-[var(--bg-surface)] px-2 py-0.5 text-xs text-[var(--ink-secondary)]"
+                    >
                       {tag}
                     </span>
                   ))}
@@ -345,11 +314,15 @@ export function ExpertOverviewTab({
             ))}
           </div>
 
-          <div style={{ marginTop: '0.85rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
-            <span style={{ fontSize: '0.85rem', color: 'var(--ink-muted)' }}>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs text-[var(--ink-muted)]">
               Cảm thấy các mốc trên chưa khớp với đời thực?
             </span>
-            <button type="button" className="vm-btn vm-btn-sm" style={{ minHeight: '44px' }} onClick={onGoToRectification}>
+            <button
+              type="button"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-recessed)] cursor-pointer"
+              onClick={onGoToRectification}
+            >
               <Compass size={15} aria-hidden="true" />
               <span>Tìm lại giờ sinh (Khảo giờ sinh)</span>
             </button>
@@ -358,12 +331,14 @@ export function ExpertOverviewTab({
       )}
 
       {/* 4. CHỈ SỐ VẬN KHÍ 12 CUNG (/100) */}
-      <section className="vm-expert-card" aria-labelledby="scores-heading">
-        <p className="vm-kicker-label">PHẦN 3 · CHỈ SỐ VẬN KHÍ 12 CUNG</p>
+      <section className="border-b border-[var(--border-fine)] pb-6" aria-labelledby="scores-heading">
+        <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+          PHẦN 3 · CHỈ SỐ VẬN KHÍ 12 CUNG
+        </p>
         <h2 id="scores-heading" className="vm-expert-h2">
           Bức Tranh Mạnh – Yếu Từng Mảng Cuộc Đời (/100)
         </h2>
-        <p style={{ margin: '0 0 0.85rem', fontSize: '0.92rem', color: 'var(--ink-muted)' }}>
+        <p className="mb-4 mt-0 text-sm text-[var(--ink-muted)]">
           Điểm gốc phản ánh nền tảng bản mệnh cả đời (bất biến theo năm); biến động Lưu Niên năm {report.targetYear} được tách riêng. Chạm từng cung để xem chi tiết sao.
         </p>
 
@@ -377,25 +352,20 @@ export function ExpertOverviewTab({
                 className="vm-score-row"
                 onClick={() => onInspectPalace(s.branchIndex)}
               >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', width: '100%' }}>
-                  <span style={{ fontWeight: 700, fontSize: '0.96rem', color: 'var(--ink-deep)' }}>
-                    {s.palaceName} <span style={{ fontWeight: 500, color: 'var(--ink-muted)' }}>({s.branchVi})</span>
+                <div className="flex w-full items-center justify-between gap-2">
+                  <span className="text-[15px] font-bold text-[var(--ink-deep)]">
+                    {s.palaceName} <span className="font-medium text-[var(--ink-muted)]">({s.branchVi})</span>
                   </span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                    <span style={{ fontWeight: 700, fontSize: '0.9rem', color }}>
+                  <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                    <span className="text-sm font-bold" style={{ color }}>
                       {s.score}/100 · {s.tierVi}
                     </span>
                     {typeof s.annualDelta === 'number' && s.annualDelta !== 0 && s.annualYear ? (
                       <span
                         title={`Biến động Lưu Niên Tứ Hóa năm ${s.annualYear} (điểm năm: ${s.annualScore ?? s.score}/100)`}
+                        className="rounded px-1.5 py-0.5 text-xs font-semibold bg-[var(--bg-recessed)]"
                         style={{
-                          fontSize: '0.75rem',
-                          fontWeight: 600,
-                          padding: '1px 6px',
-                          borderRadius: '3px',
-                          border: '1px solid var(--border-fine)',
                           color: s.annualDelta > 0 ? 'var(--elem-moc)' : 'var(--elem-hoa)',
-                          backgroundColor: s.annualDelta > 0 ? 'var(--elem-moc-bg)' : 'var(--elem-hoa-bg)',
                         }}
                       >
                         {s.annualDelta > 0 ? `+${s.annualDelta}` : s.annualDelta} ({s.annualYear})
@@ -406,7 +376,7 @@ export function ExpertOverviewTab({
                 <div className="vm-score-track">
                   <div className="vm-score-fill" style={{ width: `${s.score}%`, backgroundColor: color }} />
                 </div>
-                <div style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)', lineHeight: 1.5 }}>
+                <div className="text-[13px] leading-relaxed text-[var(--ink-secondary)]">
                   {s.summaryVi}
                 </div>
               </button>
@@ -417,8 +387,7 @@ export function ExpertOverviewTab({
         {remainingScores.length > 0 && (
           <button
             type="button"
-            className="vm-btn"
-            style={{ width: '100%', marginTop: '0.75rem', minHeight: '44px', justifyContent: 'center' }}
+            className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-recessed)] cursor-pointer"
             onClick={() => setShowAllScores((v) => !v)}
           >
             {showAllScores ? (
@@ -436,22 +405,24 @@ export function ExpertOverviewTab({
         )}
       </section>
 
-      {/* 5. SÓNG VẬN HẠN 12 THÁNG — MỞ 100% MIỄN PHÍ */}
-      <section className="vm-expert-card" aria-labelledby="wave-heading">
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+      {/* 5. SÓNG VẬN HẠN 12 THÁNG */}
+      <section className="pb-2" aria-labelledby="wave-heading">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
-            <p className="vm-kicker-label">PHẦN 4 · SÓNG VẬN HẠN 12 THÁNG ({report.targetYear})</p>
-            <h2 id="wave-heading" className="vm-expert-h2" style={{ marginBottom: '0.25rem' }}>
+            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+              PHẦN 4 · SÓNG VẬN HẠN 12 THÁNG ({report.targetYear})
+            </p>
+            <h2 id="wave-heading" className="vm-expert-h2 mb-1">
               Nhịp Lên Xuống &amp; Việc Nên / Tránh Đủ 12 Tháng
             </h2>
           </div>
-          <span className="vm-expert-tab-free" style={{ fontSize: '0.8rem', padding: '0.25rem 0.65rem' }}>
+          <span className="rounded-md bg-[var(--bg-recessed)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary)]">
             Mở miễn phí đủ 12/12 tháng
           </span>
         </div>
 
         {/* SVG Wave Chart */}
-        <div style={{ margin: '0.75rem 0', overflowX: 'auto' }}>
+        <div className="my-3 overflow-x-auto">
           <svg
             viewBox={`0 0 ${svgW} ${svgH}`}
             role="img"
@@ -460,14 +431,14 @@ export function ExpertOverviewTab({
           >
             <defs>
               <linearGradient id="vmWaveGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--astral-gold)" stopOpacity="0.28" />
-                <stop offset="100%" stopColor="var(--astral-gold)" stopOpacity="0.02" />
+                <stop offset="0%" stopColor="var(--ink-deep)" stopOpacity="0.12" />
+                <stop offset="100%" stopColor="var(--ink-deep)" stopOpacity="0.01" />
               </linearGradient>
             </defs>
             {/* Midline */}
             <line x1={padX} y1={svgH / 2} x2={svgW - padX} y2={svgH / 2} stroke="var(--border-fine)" strokeDasharray="4 4" />
             {areaPath && <path d={areaPath} fill="url(#vmWaveGrad)" />}
-            <polyline fill="none" stroke="var(--astral-gold-ink)" strokeWidth="2.5" points={polylinePts} />
+            <polyline fill="none" stroke="var(--ink-deep)" strokeWidth="2" points={polylinePts} />
             {wavePoints.map(({ x, y, entry }) => {
               const isSelected = entry.lunarMonth === selectedMonth;
               const dotFill =
@@ -475,7 +446,7 @@ export function ExpertOverviewTab({
                   ? 'var(--jade-ink)'
                   : entry.tag === 'DAY_HAN'
                     ? 'var(--vermilion-ink)'
-                    : 'var(--astral-gold-ink)';
+                    : 'var(--ink-deep)';
               return (
                 <g
                   key={entry.lunarMonth}
@@ -519,15 +490,18 @@ export function ExpertOverviewTab({
         </div>
 
         {/* Month Picker Pills */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.38rem', marginBottom: '0.85rem' }}>
+        <div className="mb-4 flex flex-wrap gap-1.5">
           {monthlyWave.map((m) => {
             const active = m.lunarMonth === selectedMonth;
             return (
               <button
                 key={m.lunarMonth}
                 type="button"
-                className={`vm-quick-city-pill ${active ? 'active' : ''}`}
-                style={{ minHeight: '44px', minWidth: '44px', padding: '0.25rem 0.65rem' }}
+                className={
+                  active
+                    ? 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--ink-deep)] bg-[var(--ink-deep)] px-3 text-xs font-semibold text-[var(--bg-surface)] cursor-pointer'
+                    : 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)] cursor-pointer'
+                }
                 onClick={() => setSelectedMonth(m.lunarMonth)}
               >
                 T{m.lunarMonth}
@@ -537,31 +511,23 @@ export function ExpertOverviewTab({
           })}
         </div>
 
-        {/* Active Month Detail Card */}
+        {/* Active Month Detail — standalone flat surface */}
         {activeMonthEntry && (
-          <div
-            style={{
-              padding: '0.95rem',
-              borderRadius: '12px',
-              background: 'var(--bg-recessed)',
-              border: '1px solid var(--border-fine)',
-            }}
-          >
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.45rem', marginBottom: '0.45rem' }}>
-              <strong style={{ fontSize: '1.02rem', color: 'var(--ink-deep)', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+          <div className="rounded-xl bg-[var(--bg-recessed)] p-4 sm:p-5">
+            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+              <strong className="inline-flex items-center gap-1.5 text-base text-[var(--ink-deep)]">
                 <CalendarRange size={16} aria-hidden="true" />
                 <span>{activeMonthEntry.headlineVi}</span>
               </strong>
               <span
-                className="vm-badge"
+                className="text-xs font-bold"
                 style={{
-                  fontWeight: 700,
                   color:
                     activeMonthEntry.tag === 'DINH_LOC'
                       ? 'var(--jade-ink)'
                       : activeMonthEntry.tag === 'DAY_HAN'
                         ? 'var(--vermilion-ink)'
-                        : 'var(--astral-gold-ink)',
+                        : 'var(--ink-secondary)',
                 }}
               >
                 {activeMonthEntry.score}/100 ·{' '}
@@ -576,16 +542,21 @@ export function ExpertOverviewTab({
             </div>
 
             {activeMonthEntry.sihuaTags.length > 0 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginBottom: '0.6rem' }}>
+              <div className="mb-3 flex flex-wrap gap-1.5">
                 {activeMonthEntry.sihuaTags.map((t) => (
-                  <span key={t} className="vm-badge" style={{ fontSize: '0.76rem' }}>{t}</span>
+                  <span
+                    key={t}
+                    className="rounded-md bg-[var(--bg-surface)] px-2 py-0.5 text-xs text-[var(--ink-secondary)]"
+                  >
+                    {t}
+                  </span>
                 ))}
               </div>
             )}
 
-            <div className="vm-dodont-grid" style={{ marginTop: '0.4rem' }}>
-              <div className="vm-do-box">
-                <div style={{ fontWeight: 700, color: 'var(--jade-ink)', fontSize: '0.9rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+            <div className="mt-3 grid grid-cols-1 gap-4 border-t border-[var(--border-fine)] pt-3 sm:grid-cols-2">
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--jade-ink)]">
                   <CheckCircle2 size={15} aria-hidden="true" />
                   <span>Nên làm</span>
                 </div>
@@ -595,8 +566,8 @@ export function ExpertOverviewTab({
                   ))}
                 </ul>
               </div>
-              <div className="vm-dont-box">
-                <div style={{ fontWeight: 700, color: 'var(--vermilion-ink)', fontSize: '0.9rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--vermilion-ink)]">
                   <AlertTriangle size={15} aria-hidden="true" />
                   <span>Cần tránh</span>
                 </div>
@@ -613,8 +584,7 @@ export function ExpertOverviewTab({
         {/* Expand all 12 months list */}
         <button
           type="button"
-          className="vm-btn"
-          style={{ width: '100%', marginTop: '0.75rem', minHeight: '44px', justifyContent: 'center' }}
+          className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-recessed)] cursor-pointer"
           onClick={() => setShowAllMonths((v) => !v)}
         >
           <TrendingUp size={15} aria-hidden="true" />
@@ -622,26 +592,32 @@ export function ExpertOverviewTab({
         </button>
 
         {showAllMonths && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', marginTop: '0.75rem' }}>
+          <div className="mt-3 divide-y divide-[var(--border-fine)] border-t border-[var(--border-fine)]">
             {monthlyWave.map((m) => (
-              <div
-                key={m.lunarMonth}
-                style={{
-                  padding: '0.8rem',
-                  borderRadius: '10px',
-                  border: '1px solid var(--border-fine)',
-                  background: 'var(--bg-elevated)',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
-                  <strong>{m.headlineVi}</strong>
-                  <span style={{ fontWeight: 700, fontSize: '0.85rem', color: m.tag === 'DINH_LOC' ? 'var(--jade-ink)' : m.tag === 'DAY_HAN' ? 'var(--vermilion-ink)' : 'var(--astral-gold-ink)' }}>
+              <div key={m.lunarMonth} className="py-3">
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <strong className="text-sm text-[var(--ink-deep)]">{m.headlineVi}</strong>
+                  <span
+                    className="text-xs font-bold"
+                    style={{
+                      color:
+                        m.tag === 'DINH_LOC'
+                          ? 'var(--jade-ink)'
+                          : m.tag === 'DAY_HAN'
+                            ? 'var(--vermilion-ink)'
+                            : 'var(--ink-secondary)',
+                    }}
+                  >
                     {m.score}/100
                   </span>
                 </div>
-                <div style={{ fontSize: '0.88rem', lineHeight: 1.6, color: 'var(--ink-secondary)' }}>
-                  <div><strong style={{ color: 'var(--jade-ink)' }}>Nên:</strong> {m.nenLamVi[0]}</div>
-                  <div><strong style={{ color: 'var(--vermilion-ink)' }}>Tránh:</strong> {m.canTranhVi[0]}</div>
+                <div className="text-sm leading-relaxed text-[var(--ink-secondary)]">
+                  <div>
+                    <strong className="text-[var(--jade-ink)]">Nên:</strong> {m.nenLamVi[0]}
+                  </div>
+                  <div>
+                    <strong className="text-[var(--vermilion-ink)]">Tránh:</strong> {m.canTranhVi[0]}
+                  </div>
                 </div>
               </div>
             ))}
