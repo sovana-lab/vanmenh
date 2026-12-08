@@ -69,18 +69,18 @@ export function InlineStarRatingBar({ chartContext, className }: InlineStarRatin
       aria-label="Đánh giá độ khớp lá số và góp ý nhanh"
       data-testid="inline-star-rating-bar"
       className={cn(
-        'vm-print-hide print:hidden flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] px-4 py-3 text-xs text-[var(--ink-secondary)] shadow-[var(--shadow-card)]',
+        'vm-print-hide print:hidden flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border-fine)] bg-[var(--bg-recessed)]/50 px-3 py-2 text-xs text-[var(--ink-secondary)]',
         className,
       )}
     >
-      <div className="flex flex-wrap items-center gap-2.5">
-        <span className="font-semibold text-[var(--ink-deep)]">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-medium text-[var(--ink-deep)]">
           Lá số có khớp với thực tế của bạn không?
         </span>
         <div
           role="group"
           aria-label="Chọn số sao từ 1 đến 5"
-          className="inline-flex items-center gap-1"
+          className="inline-flex items-center gap-0.5"
           onMouseLeave={() => setHovered(0)}
         >
           {[1, 2, 3, 4, 5].map((star) => {
@@ -93,10 +93,10 @@ export function InlineStarRatingBar({ chartContext, className }: InlineStarRatin
                 aria-label={`Đánh giá ${star} sao — ${STAR_LABELS[star]}`}
                 onMouseEnter={() => setHovered(star)}
                 onClick={() => handleStarClick(star)}
-                className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-xs transition-transform hover:scale-110 cursor-pointer"
+                className="inline-flex min-h-[36px] min-w-[36px] lg:min-h-[32px] lg:min-w-[32px] items-center justify-center rounded-xs transition-transform hover:scale-110 cursor-pointer"
               >
                 <Star
-                  size={20}
+                  size={18}
                   className={cn(
                     'transition-colors',
                     filled
@@ -123,7 +123,7 @@ export function InlineStarRatingBar({ chartContext, className }: InlineStarRatin
             category: chartContext ? 'chart_mismatch' : 'bug',
           })
         }
-        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-3 text-xs font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-elevated)] cursor-pointer"
+        className="inline-flex min-h-[36px] lg:min-h-[32px] items-center gap-1.5 rounded-sm border border-transparent bg-transparent px-2 text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--ink-deep)] cursor-pointer"
       >
         <MessageSquareHeart size={14} aria-hidden="true" />
         <span>Báo lỗi / Góp ý trực tiếp</span>
@@ -227,11 +227,11 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
           setErrorText(null);
           setOpen(true);
         }}
-        className="vm-print-hide print:hidden fixed right-4 bottom-20 lg:bottom-5 z-40 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--vermilion-anchor)] bg-[var(--bg-elevated)] px-3.5 py-2 text-xs font-semibold text-[var(--ink-deep)] shadow-lg transition-transform hover:scale-[1.03] cursor-pointer"
+        className="vm-print-hide print:hidden fixed right-4 bottom-20 lg:bottom-4 z-40 inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)]/95 px-2.5 py-1.5 text-[11px] font-medium text-[var(--ink-secondary)] shadow-sm opacity-85 transition-opacity hover:opacity-100 hover:text-[var(--ink-deep)] cursor-pointer"
         aria-label="Mở hộp thoại đánh giá sao và góp ý trực tiếp"
       >
-        <MessageSquareHeart size={16} className="text-[var(--vermilion-anchor)]" aria-hidden="true" />
-        <span>Góp ý · Đánh giá</span>
+        <MessageSquareHeart size={14} className="text-[var(--ink-muted)]" aria-hidden="true" />
+        <span>Góp ý</span>
       </button>
 
       {open && (

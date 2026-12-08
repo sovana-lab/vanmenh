@@ -152,8 +152,8 @@ export function StudioShell({
             {/* Brand + Collapse */}
             <div
               className={cn(
-                'flex items-center border-b border-[var(--border-fine)] px-2.5 h-14 shrink-0',
-                railCollapsed ? 'justify-center' : 'justify-between gap-2',
+                'flex items-center border-b border-[var(--border-fine)] px-2 h-12 shrink-0',
+                railCollapsed ? 'justify-center' : 'justify-between gap-1',
               )}
             >
               {!railCollapsed && (
@@ -163,17 +163,17 @@ export function StudioShell({
                     e.preventDefault();
                     onNavigateHome();
                   }}
-                  className="inline-flex min-h-[44px] items-center gap-2 no-underline text-[var(--ink-deep)] min-w-0"
+                  className="inline-flex min-h-[44px] lg:min-h-[36px] items-center gap-1.5 no-underline text-[var(--ink-deep)] min-w-0"
                   title="Về trang giới thiệu VẬN MỆNH"
                 >
                   <span
                     lang="zh-Hant"
                     aria-hidden="true"
-                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xs bg-[var(--vermilion-anchor)] text-[var(--vermilion-cta-text)] font-display text-sm font-bold"
+                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-xs bg-[var(--vermilion-anchor)] text-[var(--vermilion-cta-text)] font-display text-[13px] font-bold"
                   >
                     命
                   </span>
-                  <span className="font-display text-base font-bold tracking-wide truncate">
+                  <span className="font-display text-[14.5px] font-bold tracking-[0.01em] whitespace-nowrap">
                     VẬN MỆNH
                   </span>
                 </a>
@@ -186,7 +186,7 @@ export function StudioShell({
                     onClick={() => setRailCollapsed((v) => !v)}
                     aria-label={railCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
                     aria-expanded={!railCollapsed}
-                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
+                    className="inline-flex min-h-[44px] min-w-[44px] lg:min-h-[36px] lg:min-w-[36px] lg:w-9 lg:h-9 shrink-0 items-center justify-center rounded-sm border border-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
                   >
                     {railCollapsed ? (
                       <PanelLeftOpen size={17} aria-hidden="true" />
@@ -211,7 +211,7 @@ export function StudioShell({
                     onClick={onNewProfile}
                     aria-label="Lập hồ sơ mới"
                     className={cn(
-                      'w-full min-h-[44px] inline-flex items-center rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--ink-deep)] text-[13px] font-semibold transition-colors hover:border-[var(--vermilion-border)] hover:text-[var(--vermilion-ink)] cursor-pointer',
+                      'w-full min-h-[44px] lg:min-h-[38px] inline-flex items-center rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--ink-deep)] text-[13px] font-semibold transition-colors hover:border-[var(--vermilion-border)] hover:text-[var(--vermilion-ink)] cursor-pointer',
                       railCollapsed ? 'justify-center px-0' : 'justify-start gap-2 px-3',
                     )}
                   >
@@ -224,8 +224,8 @@ export function StudioShell({
             </div>
 
             {/* Scrollable Workspace Views & Saved Profiles */}
-            <div className="flex-1 overflow-y-auto px-2 py-2.5 flex flex-col gap-3">
-              <nav aria-label="Không gian làm việc Studio" className="flex flex-col gap-1">
+            <div className="flex-1 overflow-y-auto px-2 py-2 flex flex-col gap-2.5">
+              <nav aria-label="Không gian làm việc Studio" className="flex flex-col gap-0.5">
                 {!railCollapsed && (
                   <div className="px-2 pb-1 text-[11px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">
                     Không gian
@@ -243,7 +243,7 @@ export function StudioShell({
                           aria-current={isActive ? 'page' : undefined}
                           aria-label={item.label}
                           className={cn(
-                            'w-full min-h-[44px] inline-flex items-center rounded-sm border text-[13px] transition-colors cursor-pointer',
+                            'w-full min-h-[44px] lg:min-h-[38px] inline-flex items-center rounded-sm border text-[13px] transition-colors cursor-pointer',
                             railCollapsed ? 'justify-center px-0' : 'justify-start gap-2.5 px-2.5',
                             isActive
                               ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)] font-semibold'
@@ -277,7 +277,7 @@ export function StudioShell({
                     <button
                       type="button"
                       onClick={onOpenSavedModal}
-                      className="min-h-[44px] px-1.5 text-[12px] font-medium text-[var(--ink-deep)] hover:underline cursor-pointer"
+                      className="min-h-[44px] lg:min-h-[32px] px-1.5 text-[12px] font-medium text-[var(--ink-deep)] hover:underline cursor-pointer"
                     >
                       Quản lý
                     </button>
@@ -291,7 +291,7 @@ export function StudioShell({
                         type="button"
                         onClick={onOpenSavedModal}
                         aria-label={`Hồ sơ đã lưu (${savedProfiles.length})`}
-                        className="w-full min-h-[44px] inline-flex items-center justify-center rounded-sm border border-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
+                        className="w-full min-h-[44px] lg:min-h-[38px] inline-flex items-center justify-center rounded-sm border border-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
                       >
                         <FolderHeart size={16} aria-hidden="true" />
                       </button>
@@ -309,7 +309,7 @@ export function StudioShell({
                         type="button"
                         onClick={() => onLoadSavedProfile(saved)}
                         className={cn(
-                          'w-full min-h-[44px] inline-flex items-center gap-2 rounded-sm border px-2.5 text-left text-[12.5px] transition-colors cursor-pointer',
+                          'w-full min-h-[44px] lg:min-h-[38px] inline-flex items-center gap-2 rounded-sm border px-2.5 text-left text-[12.5px] transition-colors cursor-pointer',
                           isCurrent
                             ? 'border-[var(--border-strong)] bg-[var(--bg-recessed)] text-[var(--ink-deep)] font-semibold'
                             : 'border-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]/70 hover:text-[var(--ink-deep)]',
@@ -324,7 +324,7 @@ export function StudioShell({
                   <button
                     type="button"
                     onClick={onOpenSavedModal}
-                    className="w-full min-h-[44px] inline-flex items-center gap-2 rounded-sm border border-dashed border-[var(--border-fine)] px-2.5 text-left text-[12px] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)] cursor-pointer"
+                    className="w-full min-h-[44px] lg:min-h-[38px] inline-flex items-center gap-2 rounded-sm border border-dashed border-[var(--border-fine)] px-2.5 text-left text-[12px] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)] cursor-pointer"
                   >
                     <FolderHeart size={14} aria-hidden="true" className="shrink-0" />
                     <span className="truncate">Chưa lưu hồ sơ</span>
@@ -353,7 +353,7 @@ export function StudioShell({
                           : 'Sơn Mài — Chuyển sang giao diện giấy sáng (Hoàng Giấy)'
                       }
                       onClick={onToggleTheme}
-                      className="min-h-[44px] min-w-[44px] inline-flex flex-1 items-center justify-center gap-1.5 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[12px] text-[var(--ink-deep)] hover:border-[var(--border-strong)] cursor-pointer"
+                      className="min-h-[44px] min-w-[44px] lg:min-h-[38px] lg:min-w-[38px] inline-flex flex-1 items-center justify-center gap-1.5 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[12px] text-[var(--ink-deep)] hover:border-[var(--border-strong)] cursor-pointer"
                     >
                       {theme === 'hoang-giay' ? (
                         <Moon size={16} aria-hidden="true" />
@@ -378,7 +378,7 @@ export function StudioShell({
                       aria-pressed={audioPlaying}
                       onClick={onToggleAudio}
                       className={cn(
-                        'min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-sm border transition-colors cursor-pointer',
+                        'min-h-[44px] min-w-[44px] lg:min-h-[38px] lg:min-w-[38px] inline-flex items-center justify-center rounded-sm border transition-colors cursor-pointer',
                         audioPlaying
                           ? 'border-[var(--ink-deep)] bg-[var(--bg-recessed)] text-[var(--ink-deep)]'
                           : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]',
@@ -411,7 +411,7 @@ export function StudioShell({
                     e.preventDefault();
                     onOpenWest();
                   }}
-                  className="inline-flex min-h-[40px] w-full items-center justify-between gap-2 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2.5 text-[12px] font-semibold text-[var(--ink-deep)] no-underline hover:border-[var(--border-strong)]"
+                  className="inline-flex min-h-[40px] lg:min-h-[36px] w-full items-center justify-between gap-2 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2.5 text-[12px] font-semibold text-[var(--ink-deep)] no-underline hover:border-[var(--border-strong)]"
                 >
                   <span>West · EN</span>
                   <span className="text-[11px] font-normal text-[var(--ink-muted)]">Astrolabe →</span>

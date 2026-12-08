@@ -869,6 +869,24 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
 
   const showStudioOnboarding = !hasCast || (!hasRealBirthDate && !isStandaloneToolView);
 
+  const feedbackChartContext: FeedbackChartContext | null =
+    hasCast && bundle && hasRealBirthDate
+      ? {
+          birthDate: `${profile.year}-${String(profile.month).padStart(2, '0')}-${String(profile.day).padStart(2, '0')}`,
+          birthTime: `${String(profile.hour).padStart(2, '0')}:${String(profile.minute).padStart(2, '0')}`,
+          timeMode: profile.timeMode ?? 'civil',
+          civilShichenVi: bundle.temporal.civilTime?.shichenBranchVi,
+          trueSolarTime: bundle.temporal.trueSolarTime.formattedTime,
+          trueSolarShichenVi: bundle.temporal.trueSolarTime.shichenBranchVi,
+          birthLocation: profile.birthLocation || bundle.temporal.location.canonicalName,
+          activeSilo: profile.activeSilo,
+          calendarMode: profile.calendarMode,
+          leapMonthPolicy: profile.leapMonthPolicy,
+          chartSha256: bundle.chartSha256,
+          effectiveShichenBranch: bundle.effectiveShichenBranch ?? null,
+        }
+      : null;
+
   const studioBody = (
     <div className="mx-auto w-full max-w-[1600px] px-3 py-2 sm:px-4 sm:py-2">
       {showStudioOnboarding && (
@@ -1082,6 +1100,43 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
                             <Suspense
                               fallback={<div className="vm-expert-card">Đang mở bản đồ 12 cung...</div>}
                             >
+                              {bundle.temporal.civilTime?.isDivergentFromSolar && (
+                                <div
+                                  role="status"
+                                  data-testid="chart-civil-solar-banner"
+                                  className="vm-print-hide mb-2 flex items-center justify-between gap-2 rounded-md border border-[var(--border-fine)] bg-[var(--bg-recessed)]/60 px-2.5 py-1.5 text-[11.5px] text-[var(--ink-secondary)]"
+                                >
+                                  <span className="truncate">
+                                    Đồng hồ:{' '}
+                                    <strong className="text-[var(--ink-deep)]">
+                                      giờ {bundle.temporal.civilTime.shichenBranchVi}
+                                    </strong>{' '}
+                                    ({String(profile.hour).padStart(2, '0')}:{String(profile.minute).padStart(2, '0')}) · Mặt Trời thật:{' '}
+                                    <strong className="text-[var(--ink-deep)]">
+                                      giờ {bundle.temporal.trueSolarTime.shichenBranchVi}
+                                    </strong>{' '}
+                                    ({bundle.temporal.trueSolarTime.formattedTime}) · Đang xem:{' '}
+                                    <strong className="text-[var(--ink-deep)]">
+                                      {(profile.timeMode ?? 'civil') === 'true-solar' ? 'Mặt Trời thật' : 'Đồng Hồ'}
+                                    </strong>
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setProfile((prev) => ({
+                                        ...prev,
+                                        timeMode: (prev.timeMode ?? 'civil') === 'true-solar' ? 'civil' : 'true-solar',
+                                        lockedShichenBranch: null,
+                                      }))
+                                    }
+                                    className="inline-flex min-h-[28px] shrink-0 items-center rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-[11px] font-semibold text-[var(--vermilion-ink)] hover:bg-[var(--bg-elevated)] cursor-pointer whitespace-nowrap"
+                                  >
+                                    {(profile.timeMode ?? 'civil') === 'true-solar'
+                                      ? `Đổi sang giờ ${bundle.temporal.civilTime.shichenBranchVi}`
+                                      : `Thử giờ ${bundle.temporal.trueSolarTime.shichenBranchVi}`}
+                                  </button>
+                                </div>
+                              )}
                               <PalaceEditorialSheet
                                 profileName={profile.fullName}
                                 gender={profile.gender}
@@ -1120,6 +1175,10 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
                                 onCopyShareUrl={() => void handleCopyShareUrl()}
                                 onCopyAiPrompt={() => void handleCopyAiMasterPrompt()}
                                 onEditProfile={() => setProfileDialogMode('edit')}
+                              />
+                              <InlineStarRatingBar
+                                className="mt-3"
+                                chartContext={feedbackChartContext}
                               />
                             </Suspense>
                           )}
@@ -1271,20 +1330,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
                       />
                       <InlineStarRatingBar
                         className="mt-4"
-                        chartContext={{
-                          birthDate: `${profile.year}-${String(profile.month).padStart(2, '0')}-${String(profile.day).padStart(2, '0')}`,
-                          birthTime: `${String(profile.hour).padStart(2, '0')}:${String(profile.minute).padStart(2, '0')}`,
-                          timeMode: profile.timeMode ?? 'civil',
-                          civilShichenVi: bundle.temporal.civilTime?.shichenBranchVi,
-                          trueSolarTime: bundle.temporal.trueSolarTime.formattedTime,
-                          trueSolarShichenVi: bundle.temporal.trueSolarTime.shichenBranchVi,
-                          birthLocation: profile.birthLocation || bundle.temporal.location.canonicalName,
-                          activeSilo: profile.activeSilo,
-                          calendarMode: profile.calendarMode,
-                          leapMonthPolicy: profile.leapMonthPolicy,
-                          chartSha256: bundle.chartSha256,
-                          effectiveShichenBranch: bundle.effectiveShichenBranch ?? null,
-                        }}
+                        chartContext={feedbackChartContext}
                       />
                     </Suspense>
                   )}
@@ -1712,26 +1758,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
             />
           )}
         </Suspense>
-        <FeedbackWidget
-          chartContext={
-            hasCast && bundle && hasRealBirthDate
-              ? ({
-                  birthDate: `${profile.year}-${String(profile.month).padStart(2, '0')}-${String(profile.day).padStart(2, '0')}`,
-                  birthTime: `${String(profile.hour).padStart(2, '0')}:${String(profile.minute).padStart(2, '0')}`,
-                  timeMode: profile.timeMode ?? 'civil',
-                  civilShichenVi: bundle.temporal.civilTime?.shichenBranchVi,
-                  trueSolarTime: bundle.temporal.trueSolarTime.formattedTime,
-                  trueSolarShichenVi: bundle.temporal.trueSolarTime.shichenBranchVi,
-                  birthLocation: profile.birthLocation || bundle.temporal.location.canonicalName,
-                  activeSilo: profile.activeSilo,
-                  calendarMode: profile.calendarMode,
-                  leapMonthPolicy: profile.leapMonthPolicy,
-                  chartSha256: bundle.chartSha256,
-                  effectiveShichenBranch: bundle.effectiveShichenBranch ?? null,
-                } satisfies FeedbackChartContext)
-              : null
-          }
-        />
+        <FeedbackWidget chartContext={feedbackChartContext} />
       </MotionConfig>
     </LazyMotion>
   );

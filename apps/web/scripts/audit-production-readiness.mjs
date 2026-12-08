@@ -98,9 +98,9 @@ async function checkNoOverflowAndNoControlOverlap(page, label) {
         const A = items[i];
         const B = items[j];
         if (A.contains(B) || B.contains(A)) continue;
-        // Do not flag scrolling body controls passing behind fixed overlays (header/mobile nav/left rail/dialog)
-        const layerA = A.closest('[data-testid="studio-mobile-nav"], header, [role="dialog"], aside[data-testid="studio-left-rail"]');
-        const layerB = B.closest('[data-testid="studio-mobile-nav"], header, [role="dialog"], aside[data-testid="studio-left-rail"]');
+        // Do not flag scrolling body controls passing behind fixed overlays (header/mobile nav/left rail/floating feedback/dialog)
+        const layerA = A.closest('[data-testid="studio-mobile-nav"], [data-testid="floating-feedback-btn"], header, [role="dialog"], aside[data-testid="studio-left-rail"]');
+        const layerB = B.closest('[data-testid="studio-mobile-nav"], [data-testid="floating-feedback-btn"], header, [role="dialog"], aside[data-testid="studio-left-rail"]');
         if (layerA !== layerB) continue;
         const a = A.getBoundingClientRect();
         const b = B.getBoundingClientRect();

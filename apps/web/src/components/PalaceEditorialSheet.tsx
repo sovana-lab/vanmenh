@@ -154,36 +154,53 @@ function branchInnerAnchorCoords(branchIndex: number): [number, number] {
 
 function getCellBridgeAnchor(
   pairFirstBranch: number,
-): { hostBranch: number; style: React.CSSProperties } {
+): {
+  hostBranch: number;
+  neighborBranch: number;
+  orientation: 'horizontal' | 'vertical';
+  style: React.CSSProperties;
+} {
   switch (pairFirstBranch) {
-    case 0: // Tý (3,4) & Sửu (2,4) -> clear of top header & Thiên Bàn bottom border
+    case 0: // Tý (3,4) & Sửu (2,4) -> true vertical midpoint clear of header/footer & Thiên Bàn border
       return {
         hostBranch: 1,
-        style: { right: 0, top: '20px', transform: 'translate(50%, 0)' },
+        neighborBranch: 0,
+        orientation: 'vertical',
+        style: { right: 0, top: '50%', transform: 'translate(50%, -50%)' },
       };
     case 2: // Dần (1,4) & Mão (1,3) -> centered cleanly on horizontal border seam between Mão & Dần
       return {
         hostBranch: 3,
+        neighborBranch: 2,
+        orientation: 'horizontal',
         style: { left: '50%', bottom: 0, transform: 'translate(-50%, 50%)' },
       };
     case 4: // Thìn (1,2) & Tỵ (1,1) -> centered cleanly on horizontal border seam between Tỵ & Thìn
       return {
         hostBranch: 5,
+        neighborBranch: 4,
+        orientation: 'horizontal',
         style: { left: '50%', bottom: 0, transform: 'translate(-50%, 50%)' },
       };
-    case 6: // Ngọ (2,1) & Mùi (3,1) -> clear of Mộc Dục / Phúc Đức footers & Thiên Bàn top border
+    case 6: // Ngọ (2,1) & Mùi (3,1) -> true vertical midpoint clear of header/footer & Thiên Bàn top border
       return {
         hostBranch: 6,
-        style: { right: 0, bottom: '20px', transform: 'translate(50%, 0)' },
+        neighborBranch: 7,
+        orientation: 'vertical',
+        style: { right: 0, top: '50%', transform: 'translate(50%, -50%)' },
       };
     case 8: // Thân (4,1) & Dậu (4,2) -> centered cleanly on horizontal border seam between Thân & Dậu
       return {
         hostBranch: 8,
+        neighborBranch: 9,
+        orientation: 'horizontal',
         style: { left: '50%', bottom: 0, transform: 'translate(-50%, 50%)' },
       };
     default: // (10,11) Tuất (4,3) & Hợi (4,4) -> centered cleanly on horizontal border seam between Tuất & Hợi
       return {
         hostBranch: 10,
+        neighborBranch: 11,
+        orientation: 'horizontal',
         style: { left: '50%', bottom: 0, transform: 'translate(-50%, 50%)' },
       };
   }
@@ -230,7 +247,7 @@ function renderStarItem(
         <span className={`elem-${elem} laso-major-star-name`}>
           {star.name}
           {star.brightness ? (
-            <span className="mono laso-star-brightness" style={{ fontSize: '0.75rem', fontWeight: 500 }}>
+            <span className="mono laso-star-brightness">
               {' '}({star.brightness})
             </span>
           ) : null}
@@ -474,6 +491,7 @@ export function PalaceEditorialSheet({
   const sameTuanTriet = tuanStart === trietStart;
   const tuanBridgeAnchor = getCellBridgeAnchor(tuanStart);
   const trietBridgeAnchor = getCellBridgeAnchor(trietStart);
+  const seamAnchors = sameTuanTriet ? [tuanBridgeAnchor] : [tuanBridgeAnchor, trietBridgeAnchor];
 
   function handleSelectPalace(branchIndex: number) {
     setInternalBranch(branchIndex);
@@ -715,6 +733,19 @@ export function PalaceEditorialSheet({
       lnSihuaTags.length > 0 ||
       visibleLuuDongTinh.length > 0;
 
+    const hasSeamBottom = seamAnchors.some(
+      (a) => a.orientation === 'horizontal' && a.hostBranch === palace.branchIndex,
+    );
+    const hasSeamTop = seamAnchors.some(
+      (a) => a.orientation === 'horizontal' && a.neighborBranch === palace.branchIndex,
+    );
+    const hasSeamRight = seamAnchors.some(
+      (a) => a.orientation === 'vertical' && a.hostBranch === palace.branchIndex,
+    );
+    const hasSeamLeft = seamAnchors.some(
+      (a) => a.orientation === 'vertical' && a.neighborBranch === palace.branchIndex,
+    );
+
     return (
       <div
         key={palace.branchIndex}
@@ -727,7 +758,7 @@ export function PalaceEditorialSheet({
               ? 'var(--astral-gold-soft)'
               : undefined,
         }}
-        className={`laso-palace ${isSelected ? 'selected' : ''} ${palace.isMenh ? 'menh-palace' : ''} ${isActiveDaiHan && showDvMenhOverlay ? 'is-active-daihan' : ''}`}
+        className={`laso-palace ${isSelected ? 'selected' : ''} ${palace.isMenh ? 'menh-palace' : ''} ${isActiveDaiHan && showDvMenhOverlay ? 'is-active-daihan' : ''} ${hasSeamBottom ? 'has-seam-bottom' : ''} ${hasSeamTop ? 'has-seam-top' : ''} ${hasSeamRight ? 'has-seam-right' : ''} ${hasSeamLeft ? 'has-seam-left' : ''}`}
         tabIndex={0}
         role="button"
         onClick={() => handleSelectPalace(palace.branchIndex)}
@@ -824,7 +855,7 @@ export function PalaceEditorialSheet({
                             {st.sihuaTransform && (
                               <span
                                 className="mono laso-sihua-pill"
-                                style={{ ...sihuaBadgeStyle(st.sihuaTransform), marginLeft: '2px' }}
+                                style={sihuaBadgeStyle(st.sihuaTransform)}
                               >
                                 {st.sihuaTransform.replace('Hóa ', '')}
                               </span>
@@ -870,7 +901,7 @@ export function PalaceEditorialSheet({
                       {s.sihuaTransform ? (
                         <span
                           className="mono laso-sihua-pill"
-                          style={{ ...sihuaBadgeStyle(s.sihuaTransform), marginLeft: '3px' }}
+                          style={sihuaBadgeStyle(s.sihuaTransform)}
                         >
                           {s.sihuaTransform.replace('Hóa ', '')}
                         </span>
@@ -896,7 +927,7 @@ export function PalaceEditorialSheet({
                         {s.sihuaTransform ? (
                           <span
                             className="mono laso-sihua-pill"
-                            style={{ ...sihuaBadgeStyle(s.sihuaTransform), marginLeft: '3px' }}
+                            style={sihuaBadgeStyle(s.sihuaTransform)}
                           >
                             {s.sihuaTransform.replace('Hóa ', '')}
                           </span>
@@ -1062,7 +1093,7 @@ export function PalaceEditorialSheet({
         {/* Tuần / Triệt Seam Bridges (zIndex 6 above SVG sightlines and Thiên Bàn text; desktop/full-grid only) */}
         {sameTuanTriet && tuanBridgeAnchor.hostBranch === palace.branchIndex && (
           <div
-            className="laso-seam-bridge"
+            className={`laso-seam-bridge ${tuanBridgeAnchor.orientation === 'vertical' ? 'is-vertical-seam' : 'is-horizontal-seam'}`}
             style={{
               position: 'absolute',
               zIndex: 6,
@@ -1075,7 +1106,7 @@ export function PalaceEditorialSheet({
         )}
         {!sameTuanTriet && tuanBridgeAnchor.hostBranch === palace.branchIndex && (
           <div
-            className="laso-seam-bridge"
+            className={`laso-seam-bridge ${tuanBridgeAnchor.orientation === 'vertical' ? 'is-vertical-seam' : 'is-horizontal-seam'}`}
             style={{
               position: 'absolute',
               zIndex: 6,
@@ -1088,7 +1119,7 @@ export function PalaceEditorialSheet({
         )}
         {!sameTuanTriet && trietBridgeAnchor.hostBranch === palace.branchIndex && (
           <div
-            className="laso-seam-bridge"
+            className={`laso-seam-bridge ${trietBridgeAnchor.orientation === 'vertical' ? 'is-vertical-seam' : 'is-horizontal-seam'}`}
             style={{
               position: 'absolute',
               zIndex: 6,
@@ -1807,27 +1838,27 @@ export function PalaceEditorialSheet({
               {/* Full Desktop / Full-Grid Thiên Bàn */}
               <div className="laso-center-desktop-wrap">
                 <div>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <div className="laso-center-kicker-row">
                     <span className="vm-section-index">
                       LÁ SỐ 12 CUNG · {sheet.siloLabelVi.toUpperCase()}
                     </span>
                     {showScholarlyXRay ? (
                       <span className="sovana-badge">
-                        <Compass size={14} strokeWidth={1.5} aria-hidden="true" />
+                        <Compass size={13} strokeWidth={1.5} aria-hidden="true" />
                         <span>THIÊN BÀN GỐC</span>
                       </span>
                     ) : (
                       <span className="vm-badge vm-badge-vermilion">
-                        <Compass size={14} strokeWidth={1.5} aria-hidden="true" />
+                        <Compass size={13} strokeWidth={1.5} aria-hidden="true" />
                         <span>THIÊN BÀN</span>
                       </span>
                     )}
                   </div>
 
-                  <h3 style={{ margin: '0.4rem 0 0.2rem', fontSize: '1.125rem', fontWeight: 700, color: 'var(--ink-deep)' }}>
+                  <h3 className="laso-center-title">
                     {profileName?.trim() || 'Lá Số Cá Nhân'}
                   </h3>
-                  <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
+                  <div className="mono laso-center-subtitle">
                     {sheet.yinYangLabelVi ?? (gender === 'male' ? 'Nam Mạng' : 'Nữ Mạng')}
                     {sheet.amDuongLyVi ? ` (${sheet.amDuongLyVi})` : ''}
                     {temporal ? ` · Năm ${temporal.pillars.lunarYearPillar.labelVi}` : ''} ·{' '}
@@ -1836,40 +1867,29 @@ export function PalaceEditorialSheet({
                   </div>
                 </div>
 
-                <dl
-                  className="laso-center-desktop-dl"
-                  style={{
-                    margin: 0,
-                    display: 'grid',
-                    gridTemplateColumns: '1fr 1fr',
-                    gap: '0.5rem 0.85rem',
-                    paddingTop: '0.65rem',
-                    borderTop: '1px solid var(--border-fine)',
-                    fontSize: '0.8125rem',
-                  }}
-                >
+                <dl className="laso-center-desktop-dl">
                   {temporal && (
                     <div>
-                      <dt style={{ color: 'var(--ink-muted)', fontSize: '0.75rem' }}>Dương lịch gốc:</dt>
-                      <dd className="mono" style={{ margin: 0, fontWeight: 600, fontSize: '0.75rem' }}>
+                      <dt>Dương lịch:</dt>
+                      <dd className="mono">
                         {temporal.inputEcho.isoWallClock.replace('T', ' ')} ({temporal.timezone.utcOffsetLabel})
                       </dd>
                     </div>
                   )}
                   {temporal && (
                     <div>
-                      <dt style={{ color: 'var(--ink-muted)', fontSize: '0.75rem' }}>Giờ Mặt Trời Thật:</dt>
-                      <dd className="mono" style={{ margin: 0, fontWeight: 700, fontSize: '0.75rem', color: 'var(--vermilion-ink)' }}>
+                      <dt>Giờ MT thật:</dt>
+                      <dd className="mono laso-center-dd-highlight">
                         {temporal.trueSolarTime.formattedTime} (Giờ {temporal.trueSolarTime.shichenBranchVi})
                       </dd>
                     </div>
                   )}
                   {temporal && (
                     <div>
-                      <dt style={{ color: 'var(--ink-muted)', fontSize: '0.75rem' }}>
+                      <dt>
                         Âm lịch ({formatCalendarModeVi(temporal.lunarActive.calendarMode)}):
                       </dt>
-                      <dd className="mono" style={{ margin: 0, fontWeight: 600, fontSize: '0.75rem' }}>
+                      <dd className="mono">
                         {temporal.lunarActive.lunarDay}/{temporal.lunarActive.lunarMonth}
                         {temporal.lunarActive.isLeapMonth ? ' (Nhuận)' : ''}/{temporal.lunarActive.lunarYear}
                       </dd>
@@ -1877,17 +1897,17 @@ export function PalaceEditorialSheet({
                   )}
                   {temporal && (
                     <div>
-                      <dt style={{ color: 'var(--ink-muted)', fontSize: '0.75rem' }}>Tọa độ nơi sinh:</dt>
-                      <dd className="mono" style={{ margin: 0, fontWeight: 600, fontSize: '0.75rem' }}>
+                      <dt>Tọa độ:</dt>
+                      <dd className="mono">
                         {temporal.location.lat.toFixed(3)}°N, {temporal.location.lon.toFixed(3)}°E
                       </dd>
                     </div>
                   )}
                   <div>
-                    <dt style={{ color: 'var(--ink-muted)', fontSize: '0.75rem' }}>
-                      Mệnh Chủ / Thân Chủ{isPhiTinh && sheet.laiNhanCung ? ' / Lai Nhân' : ''}:
+                    <dt>
+                      Mệnh / Thân Chủ{isPhiTinh && sheet.laiNhanCung ? ' / Lai Nhân' : ''}:
                     </dt>
-                    <dd style={{ margin: 0, fontWeight: 600, fontSize: '0.8125rem' }}>
+                    <dd>
                       {sheet.menhChu} · {sheet.thanChu}
                       {isPhiTinh && sheet.laiNhanCung
                         ? ` · ${sheet.laiNhanCung.primaryPalaceName} (${sheet.laiNhanCung.stemVi[0]}.${sheet.laiNhanCung.primaryBranchVi})`
@@ -1896,8 +1916,8 @@ export function PalaceEditorialSheet({
                   </div>
                   {temporal && (
                     <div>
-                      <dt style={{ color: 'var(--ink-muted)', fontSize: '0.75rem' }}>Tứ Trụ Bát Tự:</dt>
-                      <dd className="mono" style={{ margin: 0, fontWeight: 600, fontSize: '0.75rem' }}>
+                      <dt>Tứ Trụ Bát Tự:</dt>
+                      <dd className="mono">
                         {temporal.pillars.baziYearPillar.labelVi} · {temporal.pillars.baziMonthPillar.labelVi} ·{' '}
                         {temporal.pillars.dayPillar.labelVi} · {temporal.pillars.hourPillar.labelVi}
                       </dd>
@@ -1906,15 +1926,7 @@ export function PalaceEditorialSheet({
                 </dl>
 
                 {isPhiTinh && focusedPalace && focusedLocKyFlows.length > 0 && (
-                  <div
-                    className="mono"
-                    style={{
-                      fontSize: '0.75rem',
-                      color: 'var(--ink-secondary)',
-                      paddingTop: '0.35rem',
-                      borderTop: '1px dashed var(--border-fine)',
-                    }}
-                  >
+                  <div className="mono laso-center-phitinh-flows">
                     <strong>Lộc–Kỵ nhập/xung {focusedPalace.palaceName}:</strong>{' '}
                     {focusedLocKyFlows
                       .slice(0, 4)
@@ -1923,20 +1935,7 @@ export function PalaceEditorialSheet({
                   </div>
                 )}
 
-                <div
-                  className="mono laso-center-desktop-foot"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    flexWrap: 'wrap',
-                    gap: '0.4rem',
-                    fontSize: '0.75rem',
-                    color: 'var(--ink-muted)',
-                    borderTop: '1px solid var(--border-fine)',
-                    paddingTop: '0.45rem',
-                  }}
-                >
+                <div className="mono laso-center-desktop-foot">
                   <span>
                     {showScholarlyXRay && chartSha256
                       ? `SHA-256: ${chartSha256.slice(0, 16)}…`
@@ -1950,102 +1949,34 @@ export function PalaceEditorialSheet({
         </div>
       </div>
 
-      {/* Ngũ Hành 5-Element Legend */}
+      {/* Ngũ Hành 5-Element Legend + quiet 10 Đại Vận toggle */}
       <div
         className="vm-ngu-hanh-legend"
         data-testid="ngu-hanh-legend"
         aria-label="Chú giải màu Ngũ Hành các sao"
       >
-        <span className="vm-ngu-hanh-legend-label">Ngũ Hành:</span>
-        <div className="vm-ngu-hanh-items">
-          {FIVE_ELEMENTS_LIST.map((el) => (
-            <span key={el} className={`vm-ngu-hanh-chip elem-pill-${el}`}>
-              <span className="vm-ngu-hanh-dot" aria-hidden="true" />
-              <span>{el}</span>
-            </span>
-          ))}
-        </div>
-      </div>
-
-      {/* Desktop Quick Bát Tự & 10-Đại-Vận Summary Bar (fills left column cleanly without adding clutter on mobile) */}
-      {studioMode && !showDaiVanScrubber && daiHanCycles.length > 0 && (
-        <section
-          data-testid="desktop-chart-footer-summary"
-          aria-label="Tóm tắt Tứ Trụ và lộ trình 10 Đại Vận"
-          className="vm-print-hide hidden lg:flex flex-col gap-2 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--ink-secondary)] shadow-[var(--shadow-card)]"
-        >
-          {temporal && (
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[var(--border-fine)] pb-1.5">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-semibold text-[var(--ink-deep)]">Tứ Trụ:</span>
-                <span className="mono font-medium text-[var(--ink-deep)]">
-                  {temporal.pillars.baziYearPillar.labelVi} · {temporal.pillars.baziMonthPillar.labelVi} ·{' '}
-                  {temporal.pillars.dayPillar.labelVi} · {temporal.pillars.hourPillar.labelVi}
-                </span>
-              </div>
-              <span className="text-[11px] text-[var(--ink-muted)]">
-                {sheet.napAmVi} · {sheet.cucNameVi} · Mệnh Chủ {sheet.menhChu}
+        <div className="vm-ngu-hanh-legend-group">
+          <span className="vm-ngu-hanh-legend-label">Ngũ Hành:</span>
+          <div className="vm-ngu-hanh-items">
+            {FIVE_ELEMENTS_LIST.map((el) => (
+              <span key={el} className={`vm-ngu-hanh-chip elem-pill-${el}`}>
+                <span className="vm-ngu-hanh-dot" aria-hidden="true" />
+                <span>{el}</span>
               </span>
-            </div>
-          )}
-
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-                10 Đại Vận (chọn để soi lớp vận hạn)
-              </span>
-              {selectedDaiHanBranch !== null && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedDaiHanBranch(null);
-                    setShowDvMenhOverlay(false);
-                    setShowDvSihuaOverlay(false);
-                  }}
-                  className="text-[11px] font-semibold text-[var(--vermilion-ink)] hover:underline cursor-pointer"
-                >
-                  Tắt lớp ĐV
-                </button>
-              )}
-            </div>
-            <div className="grid grid-cols-5 gap-1">
-              {daiHanCycles.slice(0, 10).map((cycle) => {
-                const isSelected = effectiveDaiHanBranch === cycle.branchIndex && (showDvMenhOverlay || selectedDaiHanBranch !== null);
-                const isNow = cycle.isCurrent;
-                return (
-                  <button
-                    key={cycle.branchIndex}
-                    type="button"
-                    aria-pressed={isSelected}
-                    title={`Đại vận ${cycle.startAge}–${cycle.endAge} tuổi (${cycle.startYear}–${cycle.endYear}) · Cung ${cycle.palaceName}`}
-                    onClick={() => {
-                      if (selectedDaiHanBranch === cycle.branchIndex && showDvMenhOverlay) {
-                        setSelectedDaiHanBranch(null);
-                        setShowDvMenhOverlay(false);
-                        setShowDvSihuaOverlay(false);
-                      } else {
-                        setSelectedDaiHanBranch(cycle.branchIndex);
-                        setShowDvMenhOverlay(true);
-                        setShowDvSihuaOverlay(true);
-                      }
-                    }}
-                    className={
-                      isSelected
-                        ? 'flex flex-col items-start rounded-sm border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-1.5 py-1 text-left text-[11px] font-semibold text-[var(--vermilion-ink)] cursor-pointer'
-                        : isNow
-                          ? 'flex flex-col items-start rounded-sm border border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] px-1.5 py-1 text-left text-[11px] font-semibold text-[var(--astral-gold-ink)] cursor-pointer'
-                          : 'flex flex-col items-start rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/65 px-1.5 py-1 text-left text-[11px] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)] cursor-pointer'
-                    }
-                  >
-                    <span className="mono leading-tight">{cycle.startAge}–{cycle.endAge}t</span>
-                    <span className="truncate w-full text-[10px]">{cycle.palaceName}</span>
-                  </button>
-                );
-              })}
-            </div>
+            ))}
           </div>
-        </section>
-      )}
+        </div>
+        {daiHanCycles.length > 0 && (
+          <button
+            type="button"
+            className={`vm-print-hide vm-daivan-footer-toggle ${showDaiVanScrubber ? 'is-open' : ''}`}
+            aria-expanded={showDaiVanScrubber}
+            onClick={() => setShowDaiVanScrubber((v) => !v)}
+          >
+            <span>10 Đại Vận {showDaiVanScrubber ? '▴' : '▾'}</span>
+          </button>
+        )}
+      </div>
 
       {/* Optional 100-Year 10-Đại-Vận Interactive Timeline Scrubber (BELOW chart + legend when toggled ON) */}
       {showDaiVanScrubber && (

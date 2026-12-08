@@ -84,23 +84,26 @@ export function LiveReadingInspector({
         onValueChange={(v) => onChangeTab(v as InspectorTabId)}
         className="flex flex-col min-h-0 h-full"
       >
-        <div className="flex items-start sm:items-center justify-between gap-1.5 border-b border-[var(--border-fine)] px-2 sm:px-3 py-2 shrink-0 bg-[var(--bg-surface)] sm:rounded-t-xl">
-          <TabsList className="flex flex-wrap flex-1 min-w-0 justify-start bg-[var(--bg-recessed)] p-1 gap-1">
-            <TabsTrigger value="tong-quan" className="gap-1 px-2 py-1 text-[12px] font-semibold whitespace-nowrap shrink-0 min-h-[44px] lg:min-h-[36px]">
+        <div className="flex items-center justify-between gap-1 border-b border-[var(--border-fine)] px-2 sm:px-2.5 py-1.5 shrink-0 bg-[var(--bg-surface)] sm:rounded-t-xl">
+          <TabsList className="flex flex-nowrap flex-1 min-w-0 justify-start overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-[var(--bg-recessed)] p-0.5 gap-0.5">
+            <TabsTrigger value="tong-quan" className="gap-1 px-2 py-1 text-[12px] font-semibold whitespace-nowrap shrink-0 min-h-[44px] lg:min-h-[34px]">
               <Sparkles size={13} aria-hidden="true" className="hidden 2xl:inline shrink-0" />
               <span>Bắt Mạch</span>
             </TabsTrigger>
-            <TabsTrigger value="cung" className="gap-1 px-2 py-1 text-[12px] font-semibold whitespace-nowrap shrink-0 min-h-[44px] lg:min-h-[36px]">
+            <TabsTrigger value="cung" className="gap-1 px-2 py-1 text-[12px] font-semibold whitespace-nowrap shrink-0 min-h-[44px] lg:min-h-[34px]">
               <Compass size={13} aria-hidden="true" className="hidden 2xl:inline shrink-0" />
-              <span>
+              <span
+                className="max-w-[96px] truncate"
+                title={activePalace ? `Cung ${activePalace.palaceName}` : 'Cung Đang Chọn'}
+              >
                 {activePalace ? `Cung ${activePalace.palaceName}` : 'Cung Đang Chọn'}
               </span>
             </TabsTrigger>
-            <TabsTrigger value="sau-chuong" className="gap-1 px-2 py-1 text-[12px] font-semibold whitespace-nowrap shrink-0 min-h-[44px] lg:min-h-[36px]">
+            <TabsTrigger value="sau-chuong" className="gap-1 px-2 py-1 text-[12px] font-semibold whitespace-nowrap shrink-0 min-h-[44px] lg:min-h-[34px]">
               <BookOpen size={13} aria-hidden="true" className="hidden 2xl:inline shrink-0" />
               <span>6 Chương Sâu</span>
             </TabsTrigger>
-            <TabsTrigger value="hoi-chuyen-gia" className="gap-1 px-2 py-1 text-[12px] font-semibold whitespace-nowrap shrink-0 min-h-[44px] lg:min-h-[36px]">
+            <TabsTrigger value="hoi-chuyen-gia" className="gap-1 px-2 py-1 text-[12px] font-semibold whitespace-nowrap shrink-0 min-h-[44px] lg:min-h-[34px]">
               <MessageSquareText size={13} aria-hidden="true" className="hidden 2xl:inline shrink-0" />
               <span>Hỏi Chuyên Gia</span>
             </TabsTrigger>
@@ -114,7 +117,10 @@ export function LiveReadingInspector({
               aria-label={isFocused ? 'Thu gọn về chế độ Chia đôi' : 'Mở rộng trình đọc tập trung'}
               title={isFocused ? 'Thu gọn về chế độ Chia đôi' : 'Mở rộng trình đọc tập trung'}
               onClick={onToggleFocus}
-              className="inline-flex min-h-[44px] min-w-[44px] lg:min-h-[36px] lg:min-w-[36px] shrink-0 items-center justify-center gap-1 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2 text-[12px] font-medium text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)] cursor-pointer"
+              className={cn(
+                'inline-flex min-h-[44px] min-w-[44px] lg:min-h-[34px] lg:min-w-[34px] shrink-0 items-center justify-center gap-1 rounded-sm border border-transparent bg-transparent px-1.5 text-[12px] font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer',
+                !isFocused && 'lg:w-[34px] lg:h-[34px]',
+              )}
             >
               {isFocused ? (
                 <>
@@ -122,10 +128,7 @@ export function LiveReadingInspector({
                   <span className="hidden sm:inline">Chia đôi</span>
                 </>
               ) : (
-                <>
-                  <Maximize2 size={14} aria-hidden="true" />
-                  <span className="hidden 2xl:inline">Mở rộng</span>
-                </>
+                <Maximize2 size={14} aria-hidden="true" />
               )}
             </button>
           )}
