@@ -53,8 +53,8 @@ export function LandingPage({
           <div className="flex flex-col gap-4 pt-1 h-full min-w-0">
             {/* Compact, breathable header with minimal text */}
             <div className="flex flex-col gap-2.5 min-w-0">
-              <p className="m-0 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--astral-gold-ink)]">
-                Tử Vi 3 Phái · Bát Tự · Chu Dịch
+              <p className="m-0 text-xs font-medium text-[var(--astral-gold-ink)]">
+                Tử Vi 3 Phái, Bát Tự và Chu Dịch
               </p>
 
               <h1 className="m-0 font-display text-[1.75rem] font-bold leading-[1.15] tracking-tight text-[var(--ink-deep)] sm:text-[2.25rem]">
@@ -68,14 +68,14 @@ export function LandingPage({
                     e.preventDefault();
                     onOpenStudio(false);
                   }}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--ink-deep)] no-underline shadow-[var(--shadow-card)] transition-colors hover:bg-[var(--bg-recessed)]"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--ink-deep)] no-underline shadow-[var(--shadow-card)] transition-colors hover:bg-[var(--bg-recessed)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--vermilion-anchor)]"
                 >
                   Mở Studio
                 </a>
                 <button
                   type="button"
                   onClick={onOpenGieoQue}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] px-4 py-2 text-sm font-semibold text-[var(--astral-gold-ink)] transition-colors hover:brightness-95 cursor-pointer"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] px-4 py-2 text-sm font-semibold text-[var(--astral-gold-ink)] transition-colors hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--astral-gold-ink)] cursor-pointer"
                 >
                   <Layers size={15} aria-hidden="true" />
                   <span>Gieo Quẻ Ngay</span>
@@ -194,7 +194,7 @@ export function LandingPage({
               <Compass size={16} aria-hidden="true" />
             </div>
             <h2 className="m-0 font-display text-lg font-bold text-[var(--ink-deep)]">
-              Bát Tự · Hợp Bàn · Trạch Nhật · Khảo Giờ
+              Bát Tự, Hợp Bàn, Trạch Nhật và Khảo Giờ
             </h2>
             <p className="m-0 text-sm leading-relaxed text-[var(--ink-secondary)]">
               Tứ Trụ Ngũ Hành Sinh Khắc, Lục Hào 3D, Hợp Bàn 3 chế độ, Chọn Ngày Tốt &amp; Định Bàn Bayes 96 câu.
@@ -210,7 +210,7 @@ export function LandingPage({
                 Lõi Mở SOVANA &amp; MCP
               </h2>
               <p className="m-0 text-sm leading-relaxed text-[var(--ink-secondary)]">
-                14 công cụ Đông – Tây chuẩn thiên văn cho Claude, Cursor, Antigravity hoặc HTTP <code className="font-code text-xs">/api/agent</code>.
+                14 công cụ Đông và Tây chuẩn thiên văn cho Claude, Cursor, Antigravity hoặc HTTP <code className="font-code text-xs">/api/agent</code>.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
