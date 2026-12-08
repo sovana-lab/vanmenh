@@ -115,24 +115,25 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
     });
   });
 
-  it('renders exactly 3 top-level tabs (Tổng Quan, Lá Số 12 Cung, Công Cụ), honors ?tab= deep links, and exposes 44px footer feedback link', async () => {
+  it('renders Studio v5 4-tab mobile bottom nav (Lá Số, Luận Giải, Công Cụ, Hồ Sơ), honors ?tab= deep links, and exposes 44px footer feedback link', async () => {
     stubDefaultAppGlobals();
     window.history.replaceState(null, '', '/?tab=chon-ngay');
     render(<App />);
 
-    const topTabs = await waitFor(() => {
-      const nav = document.querySelector('nav.vm-expert-tabs[role="tablist"]');
+    const mobileTabs = await waitFor(() => {
+      const nav = document.querySelector('[data-testid="studio-mobile-nav"][role="tablist"]');
       expect(nav).not.toBeNull();
       return Array.from(nav!.querySelectorAll('[role="tab"]'));
     });
 
-    expect(topTabs).toHaveLength(3);
-    expect(topTabs.map((t) => t.textContent?.trim())).toEqual([
-      'Tổng Quan',
-      'Lá Số 12 Cung',
+    expect(mobileTabs).toHaveLength(4);
+    expect(mobileTabs.map((t) => t.textContent?.trim())).toEqual([
+      'Lá Số',
+      'Luận Giải',
       'Công Cụ',
+      'Hồ Sơ',
     ]);
-    expect(topTabs[2]!.getAttribute('aria-selected')).toBe('true');
+    expect(mobileTabs[2]!.getAttribute('aria-selected')).toBe('true');
 
     // Legacy ?tab=chon-ngay lands inside Công Cụ -> Chọn Ngày Tốt active
     const subTabs = Array.from(
@@ -148,10 +149,6 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
     expect(feedbackLink.target).toBe('_blank');
     expect(feedbackLink.rel).toContain('noopener');
     expect(feedbackLink.style.minHeight).toBe('44px');
-
-    // Check desktop-only responsive header links stay present in DOM for desktop & footer
-    expect(screen.getByTestId('header-agents-link').className).toContain('vm-header-desktop-only');
-    expect(screen.getByTestId('header-github-link').className).toContain('vm-header-desktop-only');
   });
 
   it('keeps pure Nam Phái default free of ĐV.*/LN.*/Tự Hóa/Lai Nhân clutter until opted in via Tùy chỉnh ▾', () => {

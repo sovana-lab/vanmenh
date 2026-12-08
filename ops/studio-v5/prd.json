@@ -36,7 +36,7 @@
         "Mobile < 1024px: native 4-item Bottom Navigation Bar (Lá Số, Luận Giải, Công Cụ, Hồ Sơ) with >= 44x44px tap targets and 0px horizontal overflow at 375px and 390px",
         "Zero raw DOM clutter, crisp 1px rgba(238,234,224,0.12) Obsidian borders and Hoàng Giấy archival parity"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "V5-04",
