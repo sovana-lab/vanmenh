@@ -5410,6 +5410,29 @@ html::-webkit-scrollbar-thumb:hover,
   white-space: nowrap;
 }
 
+.vm-copy-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1.25rem;
+  transform: translateX(-50%);
+  z-index: var(--z-fx);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  padding: 0.65rem 1rem;
+  background: var(--bg-surface);
+  color: var(--ink-deep);
+  border: 1px solid var(--astral-gold);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-popover);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  pointer-events: auto;
+}
+
 /* Customize Popover (Desktop) / Bottom Sheet (Mobile) */
 .vm-customize-backdrop {
   position: fixed;
@@ -5598,6 +5621,10 @@ html::-webkit-scrollbar-thumb:hover,
   .vm-chart-bar-btn {
     padding: 0.3rem 0.5rem;
     font-size: 0.8125rem;
+  }
+
+  .vm-chart-bar .vm-chart-bar-desktop-only {
+    display: none !important;
   }
 
   .vm-customize-backdrop {

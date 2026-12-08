@@ -1308,7 +1308,7 @@ export async function openScholarlyXRay(page) {
 export async function openShareAndCopyUrl(page, { maskName = false } = {}) {
   await switchExpertTab(page, 'la-so');
   const sheet = await openChartCustomize(page);
-  const maskCheckbox = sheet.getByLabel(/Ẩn họ tên thật trong liên kết chia sẻ/i);
+  const maskCheckbox = sheet.getByLabel(/Ẩn họ tên thật/i);
   await maskCheckbox.waitFor({ state: 'visible', timeout: 5_000 });
   if (maskName) {
     await maskCheckbox.check();

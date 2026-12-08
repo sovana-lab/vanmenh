@@ -1,6 +1,8 @@
 import { lazy, Suspense, useState } from 'react';
 import {
+  Bot,
   CalendarCheck,
+  Check,
   Compass,
   FileImage,
   FolderHeart,
@@ -73,8 +75,10 @@ export interface ExtendedToolsTabProps {
   shareOpen?: boolean;
   shareMaskName?: boolean;
   copiedUrlToast?: boolean;
+  copiedAiPromptToast?: boolean;
   onToggleShareMask?: (masked: boolean) => void;
   onCopyShareUrl?: () => void;
+  onCopyAiPrompt?: () => void;
 }
 
 const TOOL_SUBTABS: ReadonlyArray<{
@@ -144,8 +148,10 @@ export function ExtendedToolsTab({
   shareOpen = false,
   shareMaskName = false,
   copiedUrlToast = false,
+  copiedAiPromptToast = false,
   onToggleShareMask,
   onCopyShareUrl,
+  onCopyAiPrompt,
 }: ExtendedToolsTabProps) {
   const [internalSubTab, setInternalSubTab] = useState<ToolSubTabId>(() =>
     normalizeSubTab(initialSubTab),
@@ -329,9 +335,35 @@ export function ExtendedToolsTab({
                 <Link2 size={18} aria-hidden="true" />
                 <span>{copiedUrlToast ? 'Đã sao chép liên kết!' : 'Chia sẻ liên kết riêng tư'}</span>
               </button>
+              <button
+                type="button"
+                data-testid="tools-copy-ai-prompt-btn"
+                className={`vm-btn ${copiedAiPromptToast ? 'vm-btn-ink' : ''}`}
+                style={{ minHeight: '52px', justifyContent: 'flex-start' }}
+                disabled={!bundle || isInvariantOnly}
+                title={
+                  !bundle || isInvariantOnly
+                    ? 'Cần khóa giờ sinh (Khảo Giờ Sinh) trước khi xuất hồ sơ AI Thầy Số'
+                    : 'Sao chép hồ sơ Markdown (<4KB) để dán vào ChatGPT, Claude, Gemini, Cursor...'
+                }
+                onClick={() => onCopyAiPrompt?.()}
+              >
+                {copiedAiPromptToast ? (
+                  <Check size={18} aria-hidden="true" />
+                ) : (
+                  <Bot size={18} aria-hidden="true" />
+                )}
+                <span>
+                  {copiedAiPromptToast
+                    ? 'Đã sao chép cho AI Thầy Số!'
+                    : !bundle || isInvariantOnly
+                      ? 'Copy cho AI Thầy Số (Cần khóa giờ sinh)'
+                      : 'Copy cho AI Thầy Số'}
+                </span>
+              </button>
             </div>
 
-            {effectiveShareOpen && onToggleShareMask && onCopyShareUrl && (
+            {(onToggleShareMask || (effectiveShareOpen && onCopyShareUrl)) && (
               <div
                 style={{
                   marginTop: '0.85rem',
@@ -344,31 +376,36 @@ export function ExtendedToolsTab({
                   gap: '0.6rem',
                 }}
               >
-                <label
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.45rem',
-                    minHeight: '44px',
-                    cursor: 'pointer',
-                    fontSize: '0.92rem',
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={shareMaskName}
-                    onChange={(e) => onToggleShareMask(e.target.checked)}
-                  />
-                  <span>Ẩn họ tên thật trong liên kết chia sẻ</span>
-                </label>
-                <button
-                  type="button"
-                  className="vm-btn vm-btn-primary vm-btn-sm"
-                  style={{ minHeight: '44px' }}
-                  onClick={onCopyShareUrl}
-                >
-                  {copiedUrlToast ? 'Đã sao chép liên kết!' : 'Sao chép liên kết'}
-                </button>
+                {onToggleShareMask && (
+                  <label
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      minHeight: '44px',
+                      cursor: 'pointer',
+                      fontSize: '0.92rem',
+                      color: 'var(--ink-secondary)',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={shareMaskName}
+                      onChange={(e) => onToggleShareMask(e.target.checked)}
+                    />
+                    <span>Ẩn họ tên thật khi chia sẻ &amp; xuất AI</span>
+                  </label>
+                )}
+                {effectiveShareOpen && onCopyShareUrl && (
+                  <button
+                    type="button"
+                    className="vm-btn vm-btn-primary vm-btn-sm"
+                    style={{ minHeight: '44px' }}
+                    onClick={onCopyShareUrl}
+                  >
+                    {copiedUrlToast ? 'Đã sao chép liên kết!' : 'Sao chép liên kết'}
+                  </button>
+                )}
               </div>
             )}
           </section>

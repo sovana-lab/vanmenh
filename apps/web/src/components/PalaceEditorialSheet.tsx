@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { m, useReducedMotion } from 'motion/react';
 import {
   ArrowLeftRight,
+  Bot,
   Check,
   Compass,
   Edit3,
@@ -55,8 +56,10 @@ export interface PalaceEditorialSheetProps {
   shareOpen?: boolean;
   shareMaskName?: boolean;
   copiedUrlToast?: boolean;
+  copiedAiPromptToast?: boolean;
   onToggleShareMask?: (masked: boolean) => void;
   onCopyShareUrl?: () => void;
+  onCopyAiPrompt?: () => void;
   onEditProfile?: () => void;
   defaultShowDaiVanScrubber?: boolean;
   defaultShowDvOverlay?: boolean;
@@ -280,8 +283,10 @@ export function PalaceEditorialSheet({
   shareOpen = false,
   shareMaskName = false,
   copiedUrlToast = false,
+  copiedAiPromptToast = false,
   onToggleShareMask,
   onCopyShareUrl,
+  onCopyAiPrompt,
   onEditProfile,
   defaultShowDaiVanScrubber = false,
   defaultShowDvOverlay = false,
@@ -1097,6 +1102,22 @@ export function PalaceEditorialSheet({
               <span>Sửa</span>
             </button>
           )}
+          {onCopyAiPrompt && (
+            <button
+              type="button"
+              data-testid="chart-bar-copy-ai-btn"
+              className={`vm-btn vm-btn-sm vm-chart-bar-btn vm-chart-bar-desktop-only ${copiedAiPromptToast ? 'vm-btn-ink' : ''}`}
+              title="Sao chép hồ sơ Markdown (<4KB) để dán vào ChatGPT, Claude, Gemini, Cursor..."
+              onClick={onCopyAiPrompt}
+            >
+              {copiedAiPromptToast ? (
+                <Check size={14} strokeWidth={1.6} aria-hidden="true" />
+              ) : (
+                <Bot size={14} strokeWidth={1.6} aria-hidden="true" />
+              )}
+              <span>{copiedAiPromptToast ? 'Đã sao chép AI!' : 'Copy cho AI Thầy Số'}</span>
+            </button>
+          )}
           <button
             type="button"
             data-testid="chart-customize-trigger"
@@ -1354,7 +1375,7 @@ export function PalaceEditorialSheet({
             </section>
 
             {/* Section 4: Xuất & Chia sẻ */}
-            {(onOpenPoster || onCopyShareUrl || onOpenShare) && (
+            {(onOpenPoster || onCopyShareUrl || onOpenShare || onCopyAiPrompt) && (
               <section className="vm-customize-section">
                 <div className="vm-customize-section-label">Xuất &amp; Chia sẻ</div>
                 <div className="vm-customize-btn-row">
@@ -1389,8 +1410,26 @@ export function PalaceEditorialSheet({
                       <span>{copiedUrlToast ? 'Đã sao chép liên kết!' : 'Chia sẻ liên kết'}</span>
                     </button>
                   )}
+                  {onCopyAiPrompt && (
+                    <button
+                      type="button"
+                      data-testid="chart-copy-ai-prompt-btn"
+                      className={`vm-btn vm-btn-sm ${copiedAiPromptToast ? 'vm-btn-ink' : ''}`}
+                      style={{ minHeight: '44px' }}
+                      onClick={onCopyAiPrompt}
+                    >
+                      {copiedAiPromptToast ? (
+                        <Check size={15} strokeWidth={1.5} aria-hidden="true" />
+                      ) : (
+                        <Bot size={15} strokeWidth={1.5} aria-hidden="true" />
+                      )}
+                      <span>
+                        {copiedAiPromptToast ? 'Đã sao chép cho AI Thầy Số!' : 'Copy cho AI Thầy Số'}
+                      </span>
+                    </button>
+                  )}
                 </div>
-                {(onCopyShareUrl || onOpenShare) && (
+                {onToggleShareMask && (
                   <label
                     style={{
                       display: 'inline-flex',
@@ -1405,9 +1444,9 @@ export function PalaceEditorialSheet({
                     <input
                       type="checkbox"
                       checked={Boolean(shareMaskName)}
-                      onChange={(e) => onToggleShareMask?.(e.target.checked)}
+                      onChange={(e) => onToggleShareMask(e.target.checked)}
                     />
-                    <span>Ẩn họ tên thật trong liên kết chia sẻ</span>
+                    <span>Ẩn họ tên thật khi chia sẻ &amp; xuất AI</span>
                   </label>
                 )}
               </section>

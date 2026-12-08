@@ -4,6 +4,7 @@ import {
   ArrowUp,
   BookOpen,
   Bot,
+  Check,
   Compass,
   Edit3,
   FolderHeart,
@@ -26,6 +27,7 @@ import {
   toBirthInputPayload,
   type RectificationAnswerInput,
 } from './lib/apiClient';
+import { buildAiMasterPromptExport } from './lib/aiMasterPromptExport';
 import { copyTextWithFallback } from './lib/clipboard';
 import { sacredAudio } from './lib/sacredAudio';
 import { buildPlainTextDossier } from './lib/textDossier';
@@ -181,7 +183,17 @@ export function App() {
   const [shareMaskName, setShareMaskName] = useState(false);
   const [copiedUrlToast, setCopiedUrlToast] = useState(false);
   const [copiedDossierToast, setCopiedDossierToast] = useState(false);
+  const [copiedAiPromptToast, setCopiedAiPromptToast] = useState(false);
+  const aiPromptToastTimerRef = useRef<number | null>(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (aiPromptToastTimerRef.current !== null) {
+        window.clearTimeout(aiPromptToastTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     applySacredThemeToDocument(theme, true);
@@ -504,6 +516,22 @@ export function App() {
       window.setTimeout(() => setCopiedDossierToast(false), 2200);
     }
   }, [bundle, profile, rectification]);
+
+  const handleCopyAiMasterPrompt = useCallback(async () => {
+    if (!bundle) return;
+    const text = buildAiMasterPromptExport(profile, bundle, { maskIdentity: shareMaskName });
+    const ok = await copyTextWithFallback(text);
+    if (ok) {
+      setCopiedAiPromptToast(true);
+      if (aiPromptToastTimerRef.current !== null) {
+        window.clearTimeout(aiPromptToastTimerRef.current);
+      }
+      aiPromptToastTimerRef.current = window.setTimeout(() => {
+        setCopiedAiPromptToast(false);
+        aiPromptToastTimerRef.current = null;
+      }, 2400);
+    }
+  }, [bundle, profile, shareMaskName]);
 
   const handleCastMaiHoa = useCallback(() => {
     setCastMode('mai-hoa');
@@ -975,8 +1003,10 @@ export function App() {
                     shareOpen={shareOpen}
                     shareMaskName={shareMaskName}
                     copiedUrlToast={copiedUrlToast}
+                    copiedAiPromptToast={copiedAiPromptToast}
                     onToggleShareMask={setShareMaskName}
                     onCopyShareUrl={() => void handleCopyShareUrl()}
+                    onCopyAiPrompt={() => void handleCopyAiMasterPrompt()}
                   />
                 </div>
               )}
@@ -1120,8 +1150,10 @@ export function App() {
                               shareOpen={shareOpen}
                               shareMaskName={shareMaskName}
                               copiedUrlToast={copiedUrlToast}
+                              copiedAiPromptToast={copiedAiPromptToast}
                               onToggleShareMask={setShareMaskName}
                               onCopyShareUrl={() => void handleCopyShareUrl()}
+                              onCopyAiPrompt={() => void handleCopyAiMasterPrompt()}
                               onEditProfile={() => setIsEditingForm(true)}
                             />
                           </Suspense>
@@ -1220,6 +1252,24 @@ export function App() {
           >
             <ArrowUp size={20} aria-hidden="true" />
           </button>
+        )}
+
+        {/* Accessible AI Master Prompt Copied Live Toast */}
+        {copiedAiPromptToast && (
+          <div
+            role="status"
+            aria-live="polite"
+            data-testid="ai-prompt-copied-toast"
+            className="vm-copy-toast vm-print-hide"
+          >
+            <Check
+              size={16}
+              strokeWidth={2}
+              aria-hidden="true"
+              style={{ color: 'var(--jade-ink)', flexShrink: 0 }}
+            />
+            <span>Đã sao chép hồ sơ AI Thầy Số (dán vào ChatGPT, Claude, Gemini, Cursor...)</span>
+          </div>
         )}
 
         {/* Lazy Modals */}
