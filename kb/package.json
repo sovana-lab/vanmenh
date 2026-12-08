@@ -18,10 +18,11 @@
       "default": "./lazy.ts"
     },
     "./vanmenh_rules.json": "./vanmenh_rules.json",
+    "./zhouyi_64.json": "./zhouyi_64.json",
     "./chunks/*": "./chunks/*"
   },
   "scripts": {
-    "compile": "node ./compile_kb.mjs",
-    "validate": "node ./compile_kb.mjs --check"
+    "compile": "node ./compile_kb.mjs && node ./compile_zhouyi.mjs",
+    "validate": "node ./compile_kb.mjs --check && node ./compile_zhouyi.mjs --check"
   }
 }

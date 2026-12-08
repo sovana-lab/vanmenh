@@ -9,11 +9,48 @@ import type { VanmenhRuleIR } from '@vanmenh/kb';
 
 const require = createRequire(import.meta.url);
 
+export interface ZhouyiLineClassicRecord {
+  lineNumber: number;
+  lineTitleVi: string;
+  haoTuZh: string;
+  haoTuVi: string;
+  tieuTuongZh?: string;
+  polarity: 'CAT' | 'TRUNG' | 'HUNG';
+  modernAdviceVi: string;
+}
+
+export interface ZhouyiExtraLineRecord {
+  lineTitleVi: string;
+  haoTuZh: string;
+  haoTuVi: string;
+  modernAdviceVi: string;
+}
+
+export interface ZhouyiHexagramClassicRecord {
+  kingWenNumber: number;
+  code6bit: string;
+  nameZh: string;
+  nameVi: string;
+  hanViet: string;
+  polarity: 'CAT' | 'TRUNG' | 'HUNG';
+  coreThemeVi: string;
+  quaiTuZh: string;
+  quaiTuVi: string;
+  daiTuongZh: string;
+  daiTuongVi: string;
+  modernInterpretationVi: string;
+  everydaySymbolsVi: string[];
+  actionableAdviceVi: string;
+  lines: ZhouyiLineClassicRecord[];
+  extraLine?: ZhouyiExtraLineRecord;
+}
+
 let preloadPromise: Promise<void> | null = null;
 let cachedRules: VanmenhRuleIR[] | null = null;
 let cachedInvariantRules: RuleIR[] | null = null;
 let cachedRuleMap: Map<string, VanmenhRuleIR> | null = null;
 let cachedQuestions: RectificationQuestion[] | null = null;
+let cachedZhouyiMap: Map<number, ZhouyiHexagramClassicRecord> | null = null;
 
 function resolveJsonAsset(specifier: string, fallbackRelativePath: string): string {
   try {
@@ -66,6 +103,23 @@ function loadQuestionsFromDisk(): RectificationQuestion[] {
   return cachedQuestions;
 }
 
+function loadZhouyi64FromDisk(): Map<number, ZhouyiHexagramClassicRecord> {
+  if (cachedZhouyiMap) return cachedZhouyiMap;
+  const filePath = resolveJsonAsset('@vanmenh/kb/zhouyi_64.json', 'kb/zhouyi_64.json');
+  const raw = JSON.parse(fs.readFileSync(filePath, 'utf8')) as unknown;
+  const list =
+    raw && typeof raw === 'object' && Array.isArray((raw as { hexagrams?: unknown }).hexagrams)
+      ? ((raw as { hexagrams: ZhouyiHexagramClassicRecord[] }).hexagrams)
+      : Array.isArray(raw)
+        ? (raw as ZhouyiHexagramClassicRecord[])
+        : null;
+  if (!list || list.length !== 64) {
+    throw new Error('Invalid zhouyi_64.json payload (expected 64 hexagrams)');
+  }
+  cachedZhouyiMap = new Map(list.map((h) => [h.kingWenNumber, h]));
+  return cachedZhouyiMap;
+}
+
 export async function ensureServerDataReady(): Promise<void> {
   if (!preloadPromise) {
     preloadPromise = Promise.all([
@@ -76,6 +130,7 @@ export async function ensureServerDataReady(): Promise<void> {
       .then(() => {
         loadKbRulesFromDisk();
         loadQuestionsFromDisk();
+        loadZhouyi64FromDisk();
       })
       .catch((err) => {
         preloadPromise = null;
@@ -83,6 +138,10 @@ export async function ensureServerDataReady(): Promise<void> {
       });
   }
   return preloadPromise;
+}
+
+export function getZhouyiHexagramMap(): Map<number, ZhouyiHexagramClassicRecord> {
+  return loadZhouyi64FromDisk();
 }
 
 export function getKbRules(): RuleIR[] {

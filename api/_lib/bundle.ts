@@ -36,6 +36,8 @@ import {
   getKbRuleMap,
   getKbRules,
   getRectificationQuestions,
+  getZhouyiHexagramMap,
+  type ZhouyiHexagramClassicRecord,
 } from './data.js';
 import {
   buildMaskedZiweiSheet,
@@ -360,6 +362,46 @@ function mapBaziViewModel(b: BaziChartIR) {
   };
 }
 
+function toZhouyiSummary(rec: ZhouyiHexagramClassicRecord) {
+  return {
+    kingWenNumber: rec.kingWenNumber,
+    nameZh: rec.nameZh,
+    nameVi: rec.nameVi,
+    hanViet: rec.hanViet,
+    polarity: rec.polarity,
+    coreThemeVi: rec.coreThemeVi,
+    quaiTuZh: rec.quaiTuZh,
+    quaiTuVi: rec.quaiTuVi,
+    daiTuongZh: rec.daiTuongZh,
+    daiTuongVi: rec.daiTuongVi,
+    modernInterpretationVi: rec.modernInterpretationVi,
+    everydaySymbolsVi: rec.everydaySymbolsVi,
+    actionableAdviceVi: rec.actionableAdviceVi,
+  };
+}
+
+function buildZhouyiClassicReading(liuyao: LiuyaoChartIR) {
+  const zhouyiMap = getZhouyiHexagramMap();
+  const primaryRec = zhouyiMap.get(liuyao.primaryHexagram.kingWenNumber);
+  if (!primaryRec) return null;
+  const transformedRec = liuyao.hasMovingLines
+    ? (zhouyiMap.get(liuyao.transformedHexagram.kingWenNumber) ?? null)
+    : null;
+  const movingSet = new Set(liuyao.movingLines);
+  const movingLineTexts = primaryRec.lines.filter((ln) => movingSet.has(ln.lineNumber));
+  const useExtraLine =
+    liuyao.movingLines.length === 6 && primaryRec.extraLine ? primaryRec.extraLine : null;
+
+  return {
+    primary: toZhouyiSummary(primaryRec),
+    transformed: transformedRec ? toZhouyiSummary(transformedRec) : null,
+    movingLineTexts,
+    allLines: primaryRec.lines,
+    extraLine: useExtraLine,
+    classicalSource: 'Chu Dịch (周易 · Quái Từ, Đại Tượng & 384 Hào Từ · Public Domain)',
+  };
+}
+
 function mapLiuyaoViewModel(liuyao: LiuyaoChartIR, inquiryTimeLabelVi: string) {
   const phucByLine = new Map(
     liuyao.phucThan.map((pt) => [
@@ -368,6 +410,7 @@ function mapLiuyaoViewModel(liuyao: LiuyaoChartIR, inquiryTimeLabelVi: string) {
     ]),
   );
   const dta = liuyao.dungThanAnalysis;
+  const zhouyiClassic = buildZhouyiClassicReading(liuyao);
 
   return {
     primaryNameVi: liuyao.primaryHexagram.nameVi,
@@ -402,6 +445,7 @@ function mapLiuyaoViewModel(liuyao: LiuyaoChartIR, inquiryTimeLabelVi: string) {
     },
     dungThanAnalysis: dta,
     hexagramDiagnostics: liuyao.hexagramDiagnostics,
+    zhouyiClassic,
     linesBottomToTop: liuyao.lines.map((ln) => ({
       lineNumber: ln.lineNumber,
       rawVal: ln.rawValue,

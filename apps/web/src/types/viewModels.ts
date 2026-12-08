@@ -618,6 +618,46 @@ export interface WebLiuyaoLineViewModel {
   phucThanVi?: string | null;
 }
 
+export interface WebZhouyiLineClassic {
+  lineNumber: number;
+  lineTitleVi: string;
+  haoTuZh: string;
+  haoTuVi: string;
+  tieuTuongZh?: string;
+  polarity: 'CAT' | 'TRUNG' | 'HUNG';
+  modernAdviceVi: string;
+}
+
+export interface WebZhouyiHexagramSummary {
+  kingWenNumber: number;
+  nameZh: string;
+  nameVi: string;
+  hanViet: string;
+  polarity: 'CAT' | 'TRUNG' | 'HUNG';
+  coreThemeVi: string;
+  quaiTuZh: string;
+  quaiTuVi: string;
+  daiTuongZh: string;
+  daiTuongVi: string;
+  modernInterpretationVi: string;
+  everydaySymbolsVi: string[];
+  actionableAdviceVi: string;
+}
+
+export interface WebZhouyiClassicReading {
+  primary: WebZhouyiHexagramSummary;
+  transformed: WebZhouyiHexagramSummary | null;
+  movingLineTexts: WebZhouyiLineClassic[];
+  allLines: WebZhouyiLineClassic[];
+  extraLine?: {
+    lineTitleVi: string;
+    haoTuZh: string;
+    haoTuVi: string;
+    modernAdviceVi: string;
+  } | null;
+  classicalSource: string;
+}
+
 export interface WebLiuyaoViewModel {
   primaryNameVi: string;
   primaryHouseVi: string;
@@ -658,6 +698,7 @@ export interface WebLiuyaoViewModel {
     isQuyHon: boolean;
     summaryTags: string[];
   };
+  zhouyiClassic?: WebZhouyiClassicReading | null;
   linesBottomToTop: WebLiuyaoLineViewModel[];
 }
 

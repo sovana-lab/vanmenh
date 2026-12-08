@@ -1,0 +1,1230 @@
+[
+  {
+    "kingWenNumber": 1,
+    "code6bit": "111111",
+    "nameZh": "乾",
+    "nameVi": "Thuần Càn",
+    "hanViet": "Càn vi Thiên",
+    "polarity": "CAT",
+    "coreThemeVi": "Khởi nguyên mạnh mẽ, chính đạo và bền bỉ tự cường",
+    "quaiTuZh": "乾：元亨。利貞。",
+    "quaiTuVi": "Quẻ Càn: Hanh thông lớn lao từ khởi nguyên; lợi ở sự giữ vững đạo chính bền.",
+    "daiTuongZh": "天行健，君子以自強不息。",
+    "daiTuongVi": "Trời vận hành mạnh mẽ không ngừng nghỉ; người quân tử noi theo đó mà tự cường rèn luyện chẳng thôi.",
+    "modernInterpretationVi": "Thời vận đang ở thế dương cương sung mãn, mở ra cơ hội khởi xướng dự án lớn, dẫn dắt tập thể hoặc tạo bước đột phá sự nghiệp. Tuy nhiên, sức mạnh càng lớn càng đòi hỏi tính kỷ luật, sự chính trực và biết tiết chế đúng thời điểm để tránh kiêu căng quá đà.",
+    "everydaySymbolsVi": [
+      "Khởi nghiệp hoặc mở rộng quy mô kinh doanh từ nền tảng vững chắc",
+      "Người lãnh đạo tiên phong gánh vác trọng trách và truyền cảm hứng",
+      "Chu kỳ tăng trưởng mạnh mẽ đòi hỏi kỷ luật bền bỉ mỗi ngày"
+    ],
+    "actionableAdviceVi": "Chủ động nắm bắt thời cơ để khởi xướng việc lớn, đồng thời giữ chuẩn mực đạo đức và lộ trình bài bản theo từng giai đoạn chín muồi.",
+    "lines": [
+      {
+        "lineNumber": 1,
+        "lineTitleVi": "Sơ Cửu",
+        "haoTuZh": "初九：潛龍勿用。",
+        "haoTuVi": "Rồng còn ẩn mình nơi vực sâu, chưa nên đem ra thi thố.",
+        "tieuTuongZh": "潛龍勿用，陽在下也。",
+        "polarity": "TRUNG",
+        "modernAdviceVi": "Năng lực và hoài bão đã có nhưng thời cơ bên ngoài chưa chín muồi; hãy âm thầm tích lũy chuyên môn, vốn liếng và quan sát cục diện trước khi xuất đầu lộ diện."
+      },
+      {
+        "lineNumber": 2,
+        "lineTitleVi": "Cửu Nhị",
+        "haoTuZh": "九二：見龍在田，利見大人。",
+        "haoTuVi": "Rồng đã hiện ra nơi đồng nội; lợi cho việc ra mắt bậc đại nhân.",
+        "tieuTuongZh": "見龍在田，德施普也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Tài năng bắt đầu được ghi nhận trong môi trường thực tế; đây là lúc thích hợp để tìm kiếm người thầy, đối tác tầm cỡ hoặc cấp trên công tâm để mở rộng tầm ảnh hưởng."
+      },
+      {
+        "lineNumber": 3,
+        "lineTitleVi": "Cửu Tam",
+        "haoTuZh": "九三：君子終日乾乾，夕惕若；厲，无咎。",
+        "haoTuVi": "Người quân tử suốt ngày nỗ lực tinh tiến, đến tối vẫn dè dặt cảnh giác; tuy có nguy cơ nhưng không mắc lỗi.",
+        "tieuTuongZh": "終日乾乾，反復道也。",
+        "polarity": "TRUNG",
+        "modernAdviceVi": "Đang ở vị thế giao thời áp lực cao và dễ bị soi xét; hãy làm việc hết công suất ban ngày và tự kiểm điểm kỹ lưỡng vào cuối ngày để giữ an toàn."
+      },
+      {
+        "lineNumber": 4,
+        "lineTitleVi": "Cửu Tứ",
+        "haoTuZh": "九四：或躍在淵，无咎。",
+        "haoTuVi": "Hoặc tung mình nhảy lên, hoặc nương lại nơi vực sâu để thử sức; không có lỗi lầm.",
+        "tieuTuongZh": "或躍在淵，進无咎也。",
+        "polarity": "TRUNG",
+        "modernAdviceVi": "Đứng trước ngã rẽ thăng tiến hoặc chuyển hướng lớn; bạn được quyền cân nhắc kỹ giữa tiến và lùi, miễn là hành động đúng thực lực và không cưỡng cầu."
+      },
+      {
+        "lineNumber": 5,
+        "lineTitleVi": "Cửu Ngũ",
+        "haoTuZh": "九五：飛龍在天，利見大人。",
+        "haoTuVi": "Rồng bay lượn trên bầu trời cao; rất lợi cho việc gặp gỡ bậc đại nhân.",
+        "tieuTuongZh": "飛龍在天，大人造也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Thời kỳ đỉnh cao của uy tín và năng lực thực thi; hãy kết nối với những người cùng tầm nhìn để tạo dựng thành quả lớn và lan tỏa giá trị chung."
+      },
+      {
+        "lineNumber": 6,
+        "lineTitleVi": "Thượng Cửu",
+        "haoTuZh": "上九：亢龍，有悔。",
+        "haoTuVi": "Rồng bay lên quá cao đến mức cùng cực, ắt phải có điều hối tiếc.",
+        "tieuTuongZh": "亢龍有悔，盈不可久也。",
+        "polarity": "HUNG",
+        "modernAdviceVi": "Thịnh cực tất suy; nếu cố chấp giữ quyền lực, mở rộng quá sức hoặc không chịu lắng nghe góp ý khi đã ở đỉnh cao, rất dễ vấp phải phản tác dụng."
+      }
+    ],
+    "extraLine": {
+      "lineTitleVi": "Dụng Cửu",
+      "haoTuZh": "用九：見羣龍无首，吉。",
+      "haoTuVi": "Dùng toàn hào chín: thấy đàn rồng cùng vận động mà không ai tranh giành ngôi đầu, tốt lành.",
+      "modernAdviceVi": "Đỉnh cao của sức mạnh là biết dùng cương nhưng biểu hiện nhu hòa, chia sẻ quyền lợi và không độc đoán giành phần hơn về mình."
+    }
+  },
+  {
+    "kingWenNumber": 2,
+    "code6bit": "000000",
+    "nameZh": "坤",
+    "nameVi": "Thuần Khôn",
+    "hanViet": "Khôn vi Địa",
+    "polarity": "CAT",
+    "coreThemeVi": "Thuận thời nâng đỡ, đức dày bao dung và bền chí thực thi",
+    "quaiTuZh": "坤：元亨。利牝馬之貞。君子有攸往，先迷後得主。利西南得朋，東北喪朋。安貞，吉。",
+    "quaiTuVi": "Quẻ Khôn: Hanh thông lớn lao từ cội nguồn; lợi ở sự chính bền nhu thuận như loài ngựa cái. Người quân tử có nơi định đi: đi trước thì lạc lối, theo sau thì gặp được chủ hướng; lợi ở phương Tây Nam để kết bạn đồng hành, phương Đông Bắc thì lìa bạn để quy về một mối; an giữ chính đạo thì tốt lành.",
+    "daiTuongZh": "地勢坤，君子以厚德載物。",
+    "daiTuongVi": "Thế đất rộng dày và thuận theo quy luật tự nhiên; người quân tử noi theo đó mà bồi đắp đức dày để nâng đỡ, bao dung vạn vật.",
+    "modernInterpretationVi": "Bối cảnh hiện tại đề cao vai trò hậu thuẫn, điều phối, vận hành bền bỉ và lắng nghe thị trường thay vì đối đầu trực diện hay tranh công dẫn đầu. Sự điềm tĩnh, khả năng dung nạp khác biệt và kiên định thực thi kế hoạch sẽ mang lại thành quả vững bền.",
+    "everydaySymbolsVi": [
+      "Đội ngũ vận hành hậu cần, tài chính hoặc đối tác đồng hành đáng tin cậy",
+      "Chiến lược theo sát nhu cầu thực tế thay vì áp đặt ý chí chủ quan",
+      "Tài sản tích lũy từ bất động sản, nông nghiệp hoặc giá trị bền vững lâu dài"
+    ],
+    "actionableAdviceVi": "Tạm nhường bước tiên phong cho người phù hợp hơn, tập trung hoàn thiện nền tảng nội bộ và phối hợp nhịp nhàng theo định hướng chung.",
+    "lines": [
+      {
+        "lineNumber": 1,
+        "lineTitleVi": "Sơ Lục",
+        "haoTuZh": "初六：履霜，堅冰至。",
+        "haoTuVi": "Chân dẫm lên lớp sương mỏng, biết rằng mùa băng giá khắc nghiệt sắp tới nơi.",
+        "tieuTuongZh": "履霜堅冰，陰始凝也。馴致其道，至堅冰也。",
+        "polarity": "TRUNG",
+        "modernAdviceVi": "Những dấu hiệu trục trặc nhỏ ban đầu chính là cảnh báo sớm của rủi ro lớn; hãy xử lý ngay từ mầm mống thay vì chủ quan bỏ qua."
+      },
+      {
+        "lineNumber": 2,
+        "lineTitleVi": "Lục Nhị",
+        "haoTuZh": "六二：直方大，不習无不利。",
+        "haoTuVi": "Ngay thẳng, vuông vắn và rộng lớn; chẳng cần gượng ép tập tành mà việc gì cũng thuận lợi.",
+        "tieuTuongZh": "六二之動，直以方也。不習无不利，地道光也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Giữ tâm thế trung thực, nguyên tắc minh bạch và tấm lòng rộng mở thì công việc tự nhiên trôi chảy mà không cần chiêu trò phức tạp."
+      },
+      {
+        "lineNumber": 3,
+        "lineTitleVi": "Lục Tam",
+        "haoTuZh": "六三：含章，可貞。或從王事，无成有終。",
+        "haoTuVi": "Giữ kín vẻ đẹp tài hoa bên trong, có thể giữ vững chính đạo; nếu theo phò giúp việc lớn, không tranh công thành về mình nhưng giữ trọn kết cục tốt đẹp.",
+        "tieuTuongZh": "含章可貞，以時發也。或從王事，知光大也。",
+        "polarity": "TRUNG",
+        "modernAdviceVi": "Có năng lực nổi trội nhưng cần biết tiết chế đúng lúc; hãy đóng góp thầm lặng vào thành công chung của tập thể thay vì vội giành hào quang cá nhân."
+      },
+      {
+        "lineNumber": 4,
+        "lineTitleVi": "Lục Tứ",
+        "haoTuZh": "六四：括囊，无咎无譽。",
+        "haoTuVi": "Thắt chặt miệng túi lại để kín tiếng giữ mình, chẳng mắc lỗi lầm mà cũng không cầu tiếng khen.",
+        "tieuTuongZh": "括囊无咎，慎不害也。",
+        "polarity": "TRUNG",
+        "modernAdviceVi": "Môi trường xung quanh đang nhạy cảm hoặc nhiều biến động; giữ kín thông tin, thận trọng lời nói và tránh can dự vào tranh cãi là lựa chọn khôn ngoan."
+      },
+      {
+        "lineNumber": 5,
+        "lineTitleVi": "Lục Ngũ",
+        "haoTuZh": "六五：黃裳，元吉。",
+        "haoTuVi": "Mặc xiêm y màu vàng trung chính khiêm nhường, đại cát lành.",
+        "tieuTuongZh": "黃裳元吉，文在中也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Dù nắm giữ vị trí quan trọng hay nguồn lực lớn, thái độ khiêm cung, chuẩn mực và không phô trương sẽ đem lại sự tín nhiệm tuyệt đối."
+      },
+      {
+        "lineNumber": 6,
+        "lineTitleVi": "Thượng Lục",
+        "haoTuZh": "上六：龍戰于野，其血玄黃。",
+        "haoTuVi": "Rồng giao chiến nơi đồng hoang, máu đổ lẫn lộn sắc đen vàng.",
+        "tieuTuongZh": "龍戰于野，其道窮也。",
+        "polarity": "HUNG",
+        "modernAdviceVi": "Sự đối đầu kéo dài giữa hai phe hoặc việc giữ mãi tâm thế chống đối sẽ dẫn đến tổn thất nặng nề cho cả hai phía; cần sớm tìm đường xuống thang."
+      }
+    ],
+    "extraLine": {
+      "lineTitleVi": "Dụng Lục",
+      "haoTuZh": "用六：利永貞。",
+      "haoTuVi": "Dùng toàn hào sáu: lợi ở việc giữ vững chính đạo lâu dài bền bỉ.",
+      "modernAdviceVi": "Nhu thuận không có nghĩa là nhu nhược; sức mạnh bền bỉ nhất nằm ở khả năng kiên trì giữ vững nguyên tắc cốt lõi qua mọi thăng trầm."
+    }
+  },
+  {
+    "kingWenNumber": 3,
+    "code6bit": "100010",
+    "nameZh": "屯",
+    "nameVi": "Thủy Lôi Truân",
+    "hanViet": "Thủy Lôi Truân",
+    "polarity": "TRUNG",
+    "coreThemeVi": "Khởi đầu gian nan, tích tụ lực lượng và lập nền móng",
+    "quaiTuZh": "屯：元亨，利貞。勿用有攸往，利建侯。",
+    "quaiTuVi": "Quẻ Truân: Có cơ hội hanh thông lớn nếu giữ vững chính đạo. Chưa nên vội vàng tiến xa, mà lợi cho việc dựng lập người hiền tài, xây dựng nền móng.",
+    "daiTuongZh": "雲雷，屯；君子以經綸。",
+    "daiTuongVi": "Mây và sấm tụ lại mà chưa thành mưa, đó là tượng quẻ Truân; người quân tử noi theo đó mà sắp đặt, gỡ rối và tổ chức kỷ cương.",
+    "modernInterpretationVi": "Giai đoạn khởi sự thường đối mặt với sự ngổn ngang, thiếu đồng bộ hoặc trở ngại kỹ thuật ban đầu. Đây không phải dấu hiệu thất bại mà là quá trình chuyển hóa tất yếu đòi hỏi sắp xếp lại quy trình, phân công nhân sự rõ ràng trước khi tăng tốc.",
+    "everydaySymbolsVi": [
+      "Dự án mới khởi động còn vướng thủ tục hoặc thiếu nhân sự chủ chốt",
+      "Cơn chuyển mình trước bước ngoặt nghề nghiệp đầy bỡ ngỡ",
+      "Việc dọn dẹp, phân loại và thiết lập lại trật tự hệ thống"
+    ],
+    "actionableAdviceVi": "Đừng nóng vội đánh nhanh thắng nhanh; hãy chia nhỏ mục tiêu, tìm đúng cộng sự tin cậy và xây xong bộ khung quy chuẩn trước.",
+    "lines": [
+      {
+        "lineNumber": 1,
+        "lineTitleVi": "Sơ Cửu",
+        "haoTuZh": "初九：桓，利居貞，利建侯。",
+        "haoTuVi": "Còn dùng dằng chưa thể tiến ngay; lợi ở việc đứng vững giữ chính đạo và thu phục nhân tâm để dựng nền móng.",
+        "tieuTuongZh": "雖磐桓，志行正也。以貴下賤，大得民也。",
+        "polarity": "TRUNG",
+        "modernAdviceVi": "Khởi đầu còn nhiều vướng mắc khiến bạn muốn bỏ cuộc hoặc liều lĩnh tiến bừa; hãy kiên định bám trụ mục tiêu và tạo thiện cảm với những người xung quanh."
+      },
+      {
+        "lineNumber": 2,
+        "lineTitleVi": "Lục Nhị",
+        "haoTuZh": "六二：屯如邅如，乘馬班如，匪寇婚媾，女子貞不字，十年乃字。",
+        "haoTuVi": "Gian nan quanh co, cưỡi ngựa mà cứ dùng dằng xoay chuyển; kẻ đến không phải giặc cướp mà là người cầu thân kết nghĩa; người con gái giữ tiết chưa nhận lời ngay, trải mười năm thử thách mới thành đôi.",
+        "tieuTuongZh": "六二之難，乘剛也。十年乃字，反常也。",
+        "polarity": "TRUNG",
+        "modernAdviceVi": "Áp lực hiện tại có thể khiến bạn hiểu nhầm ý định của người muốn hợp tác hoặc bị giục giã cam kết vội vàng; hãy giữ vững tiêu chuẩn của mình và chờ thời gian kiểm chứng."
+      },
+      {
+        "lineNumber": 3,
+        "lineTitleVi": "Lục Tam",
+        "haoTuZh": "六三：即鹿无虞，惟入于林中，君子幾不如舍，往吝。",
+        "haoTuVi": "Đuổi theo con hươu mà không có người dẫn đường am hiểu rừng núi, chỉ tổ sa vào rừng sâu lạc lối; người quân tử thấy cơ sự bất ổn chi bằng buông bỏ, cố tiến tới sẽ gặp điều đáng tiếc.",
+        "tieuTuongZh": "即鹿无虞，以從禽也。君子舍之，往吝窮也。",
+        "polarity": "HUNG",
+        "modernAdviceVi": "Lao vào lĩnh vực mới hoặc cơ hội hấp dẫn khi thiếu người cố vấn chuyên môn sẽ khiến bạn mất phương hướng và tốn kém vô ích; nên biết dừng đúng lúc."
+      },
+      {
+        "lineNumber": 4,
+        "lineTitleVi": "Lục Tứ",
+        "haoTuZh": "六四：乘馬班如，求婚媾，往，吉无不利。",
+        "haoTuVi": "Cưỡi ngựa dùng dằng chờ đợi, biết chủ động tìm đến người tri kỷ hợp tác; tiến bước lúc này thì tốt lành, không gì bất lợi.",
+        "tieuTuongZh": "求而往，明也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Đã đến lúc gạt bỏ tự ái cá nhân để chủ động kết nối với đối tác có năng lực bổ trợ cho mình; sự phối hợp này sẽ mở nút thắt hiện tại."
+      },
+      {
+        "lineNumber": 5,
+        "lineTitleVi": "Cửu Ngũ",
+        "haoTuZh": "九五：屯其膏；小貞吉，大貞凶。",
+        "haoTuVi": "Ân trạch và nguồn lực bị ứ đọng không ban phát ra được; làm việc nhỏ mà giữ bền thì tốt, mưu việc lớn vội vã trong thế bế tắc sẽ gặp hung hiểm.",
+        "tieuTuongZh": "屯其膏，施未光也。",
+        "polarity": "HUNG",
+        "modernAdviceVi": "Khi nguồn lực tài chính hoặc quyền hạn bị giới hạn, hãy ưu tiên giải quyết từng việc nhỏ thiết thực thay vì tung ra kế hoạch đại trà vượt quá khả năng."
+      },
+      {
+        "lineNumber": 6,
+        "lineTitleVi": "Thượng Lục",
+        "haoTuZh": "上六：乘馬班如，泣血漣如。",
+        "haoTuVi": "Cưỡi ngựa loay hoay không lối thoát, đau buồn khóc đến rơi lệ đầm đìa.",
+        "tieuTuongZh": "泣血漣如，何可長也。",
+        "polarity": "HUNG",
+        "modernAdviceVi": "Sự bế tắc kéo dài khiến tinh thần suy sụp do thiếu điểm tựa chiến lược; cần dừng lại tìm sự hỗ trợ bên ngoài hoặc thay đổi hoàn toàn cách tiếp cận."
+      }
+    ]
+  },
+  {
+    "kingWenNumber": 4,
+    "code6bit": "010001",
+    "nameZh": "蒙",
+    "nameVi": "Sơn Thủy Mông",
+    "hanViet": "Sơn Thủy Mông",
+    "polarity": "TRUNG",
+    "coreThemeVi": "Khai mở nhận thức, học hỏi nghiêm túc và uốn nắn kỷ luật",
+    "quaiTuZh": "蒙：亨。匪我求童蒙，童蒙求我。初筮告，再三瀆，瀆則不告。利貞。",
+    "quaiTuVi": "Quẻ Mông: Hanh thông. Không phải ta đi cầu cạnh kẻ non trẻ mờ mịt, mà người cầu học tự tìm đến ta. Lần đầu thành tâm hỏi thì chỉ bảo; hỏi đi hỏi lại vặn vẹo là khinh nhờn, đã nhờn thì không bảo nữa. Lợi ở việc giữ chính đạo.",
+    "daiTuongZh": "山下出泉，蒙；君子以果行育德。",
+    "daiTuongVi": "Dưới chân núi có dòng suối mới tuôn ra còn chưa định hướng, đó là tượng quẻ Mông; người quân tử noi theo đó mà hành động quả quyết để nuôi dưỡng đức hạnh.",
+    "modernInterpretationVi": "Tình huống đang tồn tại vùng mù thông tin, thiếu kinh nghiệm thực chiến hoặc nhận thức chưa đồng đều trong đội ngũ. Muốn giải quyết tận gốc, cần tinh thần cầu thị thật sự, đào tạo bài bản và thiết lập ranh giới kỷ luật ngay từ đầu.",
+    "everydaySymbolsVi": [
+      "Khóa đào tạo, hướng dẫn nhân sự mới hoặc học một kỹ năng hoàn toàn mới",
+      "Giai đoạn nghiên cứu thị trường khi mọi dữ liệu còn sơ khai",
+      "Việc đặt ra nội quy rõ ràng để tránh sự tùy tiện ban đầu"
+    ],
+    "actionableAdviceVi": "Thừa nhận thẳng thắn những chỗ mình chưa biết để học từ người giỏi, đồng thời đừng lãng phí thời gian giải thích lặp lại cho người thiếu thiện chí.",
+    "lines": [
+      {
+        "lineNumber": 1,
+        "lineTitleVi": "Sơ Lục",
+        "haoTuZh": "初六：發蒙，利用刑人，用說桎梏，以往吝。",
+        "haoTuVi": "Khai mở sự u tối ban đầu: nên dùng kỷ luật nghiêm minh để uốn nắn, rồi tháo bỏ gông cùm khi đã biết sửa; nếu quá khắt khe mãi sẽ sinh điều đáng tiếc.",
+        "tieuTuongZh": "利用刑人，以正法也。",
+        "polarity": "TRUNG",
+        "modernAdviceVi": "Khi hướng dẫn người mới hoặc chấn chỉnh thói quen xấu, cần đặt kỷ luật rõ ràng trước, nhưng khi họ đã vào khuôn phép thì nên nới lỏng để phát huy sáng tạo."
+      },
+      {
+        "lineNumber": 2,
+        "lineTitleVi": "Cửu Nhị",
+        "haoTuZh": "九二：包蒙吉，納婦吉，子克家。",
+        "haoTuVi": "Bao dung độ lượng với kẻ non nớt thì tốt lành, thu nạp người hiền hòa hợp tác thì tốt, bậc con cháu đủ sức gánh vác gia nghiệp.",
+        "tieuTuongZh": "子克家，剛柔接也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Thái độ kiên nhẫn nâng đỡ người yếu hơn kết hợp với năng lực quản trị vững vàng sẽ giúp bạn xây dựng được đội ngũ kế cận tin cậy."
+      },
+      {
+        "lineNumber": 3,
+        "lineTitleVi": "Lục Tam",
+        "haoTuZh": "六三：勿用女，見金夫，不有躬，无攸利。",
+        "haoTuVi": "Chớ nên kết nạp hay lập người thiếu bản lĩnh, như kẻ thấy lợi vật chất mà đánh mất mình, không có điều gì lợi cả.",
+        "tieuTuongZh": "勿用取女，行不順也。",
+        "polarity": "HUNG",
+        "modernAdviceVi": "Cảnh giác trước những mối quan hệ hợp tác chỉ chạy theo lợi ích trước mắt mà thiếu nguyên tắc; đặt niềm tin nhầm người sẽ kéo lùi cả tập thể."
+      },
+      {
+        "lineNumber": 4,
+        "lineTitleVi": "Lục Tứ",
+        "haoTuZh": "六四：困蒙，吝。",
+        "haoTuVi": "Bị vây khốn trong sự thiếu hiểu biết mà không có thầy bạn dẫn dắt, thật đáng tiếc bế tắc.",
+        "tieuTuongZh": "困蒙之吝，獨遠實也。",
+        "polarity": "HUNG",
+        "modernAdviceVi": "Tự cô lập mình trong cái tôi cố chấp khiến bạn bỏ lỡ góc nhìn mới và lặp lại sai lầm cũ; hãy chủ động mở lòng tìm người cố vấn."
+      },
+      {
+        "lineNumber": 5,
+        "lineTitleVi": "Lục Ngũ",
+        "haoTuZh": "六五：童蒙，吉。",
+        "haoTuVi": "Giữ tấm lòng thuần hậu, khiêm nhường cầu học như trẻ thơ không thành kiến, rất tốt lành.",
+        "tieuTuongZh": "童蒙之吉，順以巽也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Sự chân thành và tâm thế sẵn sàng lắng nghe giúp bạn tiếp thu nhanh chóng tri thức mới và nhận được sự chỉ dạy tận tình từ người đi trước."
+      },
+      {
+        "lineNumber": 6,
+        "lineTitleVi": "Thượng Cửu",
+        "haoTuZh": "上九：擊蒙，不利為寇，利禦寇。",
+        "haoTuVi": "Đánh dẹp thói u mê ngoan cố: không lợi cho việc đi xâm lấn quá tay như giặc, chỉ lợi cho việc phòng vệ ngăn chặn cái sai lầm.",
+        "tieuTuongZh": "利禦寇，上下順也。",
+        "polarity": "TRUNG",
+        "modernAdviceVi": "Khi phải xử lý sai phạm cứng đầu, mục tiêu là bảo vệ trật tự chung chứ không phải trút giận hay triệt hạ đối phương quá mức."
+      }
+    ]
+  },
+  {
+    "kingWenNumber": 5,
+    "code6bit": "111010",
+    "nameZh": "需",
+    "nameVi": "Thủy Thiên Nhu",
+    "hanViet": "Thủy Thiên Nhu",
+    "polarity": "CAT",
+    "coreThemeVi": "Kiên nhẫn đợi thời, giữ chữ tín và bồi dưỡng nội lực",
+    "quaiTuZh": "需：有孚，光亨。貞吉，利涉大川。",
+    "quaiTuVi": "Quẻ Nhu: Có lòng thành tín vững vàng thì sáng sủa hanh thông. Giữ chính đạo sẽ tốt lành, lợi cho việc vượt qua sông lớn.",
+    "daiTuongZh": "雲上於天，需；君子以飲食宴樂。",
+    "daiTuongVi": "Mây bay lên trên trời chờ thời hóa mưa, đó là tượng quẻ Nhu; người quân tử noi theo đó mà giữ tâm an định, ăn uống vui vầy dưỡng sức đợi thời.",
+    "modernInterpretationVi": "Phía trước vẫn còn chướng ngại khách quan chưa thể vượt qua ngay bằng sự nóng vội. Tuy nhiên, nội lực và tính chính danh của bạn đang vững vàng; việc chờ đợi chủ động, chăm sóc sức khỏe tinh thần và chuẩn bị kỹ phương án sẽ bảo đảm thắng lợi.",
+    "everydaySymbolsVi": [
+      "Chờ phê duyệt hồ sơ, giải ngân hoặc tín hiệu chín muồi từ thị trường",
+      "Khoảng nghỉ phục hồi thể lực và tinh thần trước chiến dịch lớn",
+      "Chuẩn bị chu đáo hậu cần trước khi lên đường công tác xa"
+    ],
+    "actionableAdviceVi": "Giữ vững nhịp sinh hoạt điều độ, kiểm tra lại mọi cam kết uy tín và kiên nhẫn chờ đúng cửa sổ cơ hội thay vì đốt cháy giai đoạn.",
+    "lines": [
+      {
+        "lineNumber": 1,
+        "lineTitleVi": "Sơ Cửu",
+        "haoTuZh": "初九：需于郊，利用恆，无咎。",
+        "haoTuVi": "Chờ đợi ở vùng ngoại ô còn xa chốn hiểm nguy; lợi về giữ lòng kiên định bền bỉ thì không có lỗi.",
+        "tieuTuongZh": "需于郊，不犯難行也。利用恆，无咎，未失常也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Đứng ở vị trí an toàn bên ngoài vùng tranh chấp và duy trì đều đặn công việc thường ngày là cách chờ thời sáng suốt nhất lúc này."
+      },
+      {
+        "lineNumber": 2,
+        "lineTitleVi": "Cửu Nhị",
+        "haoTuZh": "九二：需于沙，小有言，終吉。",
+        "haoTuVi": "Chờ đợi trên bãi cát gần dòng nước; tuy có chút lời qua tiếng lại dị nghị nhỏ, nhưng sau rốt vẫn tốt lành.",
+        "tieuTuongZh": "需于沙，衍在中也。雖小有言，以吉終也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Khi đã tiến gần hơn tới mục tiêu, khó tránh khỏi vài lời bàn tán hoặc áp lực nhỏ; giữ bình tĩnh không đôi co thì mọi việc sẽ êm đẹp."
+      },
+      {
+        "lineNumber": 3,
+        "lineTitleVi": "Cửu Tam",
+        "haoTuZh": "九三：需于泥，致寇至。",
+        "haoTuVi": "Đợi ở nơi bùn lầy sát mép hiểm họa, dễ tự chiêu mời rắc rối, kẻ thù kéo tới.",
+        "tieuTuongZh": "需于泥，災在外也。自我致寇，敬慎不敗也。",
+        "polarity": "HUNG",
+        "modernAdviceVi": "Sự nôn nóng đẩy bản thân tiến sát vào vùng rủi ro không cần thiết; hãy lùi lại một bước và kiểm tra kỹ bảo mật để tránh tự rước họa."
+      },
+      {
+        "lineNumber": 4,
+        "lineTitleVi": "Lục Tứ",
+        "haoTuZh": "六四：需于血，出自穴。",
+        "haoTuVi": "Chờ đợi giữa cảnh thương tích hiểm nghèo, biết thuận thời lánh khỏi hang ổ nguy nan để giữ mình.",
+        "tieuTuongZh": "需于血，順以聽也。",
+        "polarity": "TRUNG",
+        "modernAdviceVi": "Nếu đã lỡ kẹt trong tình huống căng thẳng hoặc môi trường độc hại, đừng cố chấp đối đầu; hãy biết nhượng bộ khéo léo để thoát thân an toàn."
+      },
+      {
+        "lineNumber": 5,
+        "lineTitleVi": "Cửu Ngũ",
+        "haoTuZh": "九五：需于酒食，貞吉。",
+        "haoTuVi": "Chờ thời trong sự ung dung, đầy đủ cơm rượu an hòa, giữ vững chính đạo thì tốt lành.",
+        "tieuTuongZh": "酒食，貞吉，以中正也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Ở vào vị thế thuận lợi và đầy đủ nguồn lực; sự điềm đạm, hào phóng và giữ đúng nguyên tắc sẽ thu hút cơ hội tốt tự tìm đến."
+      },
+      {
+        "lineNumber": 6,
+        "lineTitleVi": "Thượng Lục",
+        "haoTuZh": "上六：入于穴，有不速之客三人來，敬之終吉。",
+        "haoTuVi": "Đã bước vào nơi hang ẩn cùng đường, bỗng có ba vị khách không mời mà đến; nếu biết tiếp đãi kính trọng thì rốt cuộc vẫn tốt lành.",
+        "tieuTuongZh": "不速之客來，敬之終吉。雖不當位，未大失也。",
+        "polarity": "TRUNG",
+        "modernAdviceVi": "Khi tưởng chừng hết cách xoay xở, có thể xuất hiện những nhân tố hoặc người liên hệ bất ngờ; thái độ tôn trọng và cầu thị sẽ biến nguy thành an."
+      }
+    ]
+  },
+  {
+    "kingWenNumber": 6,
+    "code6bit": "010111",
+    "nameZh": "訟",
+    "nameVi": "Thiên Thủy Tụng",
+    "hanViet": "Thiên Thủy Tụng",
+    "polarity": "HUNG",
+    "coreThemeVi": "Phòng ngừa tranh chấp, biết dừng đúng lúc và cầu người công minh",
+    "quaiTuZh": "訟：有孚，窒，惕，中吉，終凶。利見大人，不利涉大川。",
+    "quaiTuVi": "Quẻ Tụng: Có lẽ phải nhưng bị ngăn trở; biết lo sợ dè dặt, dừng lại ở mức trung hòa thì tốt, theo đuổi tranh chấp đến cùng thì hung hiểm. Lợi cho việc gặp bậc đại nhân công minh, bất lợi cho việc vượt sông lớn.",
+    "daiTuongZh": "天與水違行，訟；君子以作事謀始。",
+    "daiTuongVi": "Trời xoay lên trên còn nước chảy xuống dưới, hai chiều trái ngược nhau, đó là tượng quẻ Tụng; người quân tử noi theo đó mà khi làm việc gì đều tính toán minh bạch ngay từ bước khởi đầu.",
+    "modernInterpretationVi": "Dấu hiệu bất đồng quan điểm, xung đột hợp đồng hoặc kiện tụng pháp lý đang nổi lên do thiếu minh bạch ban đầu. Dù bạn có lý đi nữa, việc sa đà vào tranh thắng thua kéo dài sẽ tiêu hao nặng nề tài chính và uy tín; giải pháp hòa giải trung gian là thượng sách.",
+    "everydaySymbolsVi": [
+      "Tranh chấp điều khoản hợp đồng, quyền lợi tài chính hoặc ranh giới trách nhiệm",
+      "Mâu thuẫn nội bộ do hiểu lầm thông tin chưa được đối thoại thẳng thắn",
+      "Tìm đến trọng tài, luật sư hoặc cấp lãnh đạo trung lập phân xử"
+    ],
+    "actionableAdviceVi": "Rà soát lại văn bản thỏa thuận từ gốc, ưu tiên thương lượng ôn hòa tìm điểm dừng hợp lý thay vì cố chấp ăn thua đến cùng.",
+    "lines": [
+      {
+        "lineNumber": 1,
+        "lineTitleVi": "Sơ Lục",
+        "haoTuZh": "初六：不永所事，小有言，終吉。",
+        "haoTuVi": "Không kéo dài chuyện tranh chấp; tuy có lời qua tiếng lại ban đầu nhưng rốt cuộc lại tốt lành.",
+        "tieuTuongZh": "不永所事，訟不可長也。雖小有言，其辯明也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Phát hiện bất đồng sớm và chủ động khép lại vấn đề ngay từ đầu sẽ giúp đôi bên tránh được cuộc đối đầu tốn kém về sau."
+      },
+      {
+        "lineNumber": 2,
+        "lineTitleVi": "Cửu Nhị",
+        "haoTuZh": "九二：不克訟，歸而逋，其邑人三百戶无眚。",
+        "haoTuVi": "Không thắng nổi vụ kiện nên rút lui về ẩn lánh, nhờ vậy cả dân ấp ba trăm hộ đều tránh được tai họa vạ lây.",
+        "tieuTuongZh": "不克訟，歸逋竄也。自下訟上，患至掇也。",
+        "polarity": "TRUNG",
+        "modernAdviceVi": "Khi nhận ra thế lực đối phương quá chênh lệch hoặc tranh chấp vô ích, chủ động lùi bước giữ an toàn cho tập thể và gia đình là bản lĩnh khôn ngoan."
+      },
+      {
+        "lineNumber": 3,
+        "lineTitleVi": "Lục Tam",
+        "haoTuZh": "六三：食舊德，貞厲，終吉。或從王事，无成。",
+        "haoTuVi": "An hưởng phúc đức và nền tảng cũ, giữ chính đạo dẫu gặp cảnh lo âu nhưng cuối cùng vẫn tốt; nếu tham dự việc lớn của bậc trên thì không nên tranh công.",
+        "tieuTuongZh": "食舊德，從上吉也。",
+        "polarity": "TRUNG",
+        "modernAdviceVi": "Bảo toàn thành quả sẵn có và tránh tham gia tranh giành quyền lực; nếu được giao việc quan trọng, hãy làm tròn bổn phận mà đừng đòi hỏi danh vị."
+      },
+      {
+        "lineNumber": 4,
+        "lineTitleVi": "Cửu Tứ",
+        "haoTuZh": "九四：不克訟，復即命渝，安貞吉。",
+        "haoTuVi": "Tự thấy kiện tụng không thắng được, bèn quay về thuận theo lẽ phải và thay đổi ý định tranh chấp, an giữ chính đạo thì tốt lành.",
+        "tieuTuongZh": "復即命渝，安貞，不失也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Biết tự soi xét lại lập trường của mình và chấp nhận điều chỉnh thỏa thuận kịp thời sẽ mang lại bình yên và danh dự bền vững."
+      },
+      {
+        "lineNumber": 5,
+        "lineTitleVi": "Cửu Ngũ",
+        "haoTuZh": "九五：訟，元吉。",
+        "haoTuVi": "Xử lý việc kiện tụng phân minh ở ngôi chí tôn công chính, đại cát lành.",
+        "tieuTuongZh": "訟，元吉，以中正也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Nếu bạn đang ở vị trí người phân xử hoặc có chứng cứ pháp lý minh bạch đứng về phía công lý, sự việc sẽ được giải quyết thỏa đáng."
+      },
+      {
+        "lineNumber": 6,
+        "lineTitleVi": "Thượng Cửu",
+        "haoTuZh": "上九：或錫之鞶帶，終朝三之。",
+        "haoTuVi": "Giả sử có tranh thắng mà được ban đai da vinh hiển, thì chưa hết một buổi sáng cũng bị tước đoạt lại đến ba lần.",
+        "tieuTuongZh": "以訟受服，亦不足敬也。",
+        "polarity": "HUNG",
+        "modernAdviceVi": "Chiến thắng bằng sự hơn thua cực đoan sẽ không bao giờ bền vững, thậm chí còn kéo theo sự trả đũa và mất mát ngay sau đó."
+      }
+    ]
+  },
+  {
+    "kingWenNumber": 7,
+    "code6bit": "010000",
+    "nameZh": "師",
+    "nameVi": "Địa Thủy Sư",
+    "hanViet": "Địa Thủy Sư",
+    "polarity": "TRUNG",
+    "coreThemeVi": "Tổ chức kỷ luật, dùng đúng tướng tài và hành động chính danh",
+    "quaiTuZh": "師：貞丈人吉，无咎。",
+    "quaiTuVi": "Quẻ Sư: Ra quân phải giữ chính nghĩa và giao cho bậc trưởng lão dày dạn kinh nghiệm đức trọng tài cao cầm đầu thì mới tốt lành, không lỗi lầm.",
+    "daiTuongZh": "地中有水，師；君子以容民畜衆。",
+    "daiTuongVi": "Trong lòng đất chứa nguồn nước dồi dào, đó là tượng quẻ Sư; người quân tử noi theo đó mà khoan dung nuôi dưỡng dân chúng, quy tụ lòng người.",
+    "modernInterpretationVi": "Công việc đòi hỏi huy động nguồn lực tập trung, triển khai chiến dịch có kỷ luật cao và phân cấp chỉ huy thống nhất. Thành bại phụ thuộc rất lớn vào năng lực thực chiến của người đứng đầu và sự chăm lo công bằng cho đời sống anh em tuyến đầu.",
+    "everydaySymbolsVi": [
+      "Chiến dịch bán hàng, dự án tổng lực hoặc tái cấu trúc nhân sự quy mô lớn",
+      "Bổ nhiệm người quản lý kỳ cựu có uy tín thực chiến cầm trịch dự án",
+      "Siết chặt quy trình vận hành và kỷ luật thực thi trong đội nhóm"
+    ],
+    "actionableAdviceVi": "Xác định rõ mục tiêu chính danh, giao quyền chỉ huy cho người giàu kinh nghiệm nhất và thiết lập kỷ luật rõ ràng trước khi phát động.",
+    "lines": [
+      {
+        "lineNumber": 1,
+        "lineTitleVi": "Sơ Lục",
+        "haoTuZh": "初六：師出以律，否臧，凶。",
+        "haoTuVi": "Xuất quân phải tuân theo kỷ luật nghiêm minh; nếu kỷ luật lỏng lẻo hỗn loạn thì ắt gặp hung họa.",
+        "tieuTuongZh": "師出以律；失律，凶也。",
+        "polarity": "HUNG",
+        "modernAdviceVi": "Ngay từ ngày đầu triển khai dự án, mọi thành viên phải thống nhất quy chuẩn và cam kết tiến độ; sự buông lỏng sớm sẽ phá hỏng toàn cục."
+      },
+      {
+        "lineNumber": 2,
+        "lineTitleVi": "Cửu Nhị",
+        "haoTuZh": "九二：在師中吉，无咎；王三錫命。",
+        "haoTuVi": "Ở vị trí trung tâm cầm quân giữ đúng đạo lý thì tốt lành, không lỗi; được nhà vua ba lần ban sắc mệnh trọng thưởng.",
+        "tieuTuongZh": "在師中吉，承天寵也。王三錫命，懷萬邦也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Người quản lý trực tiếp nắm vững chuyên môn, công bằng và được cấp trên tin tưởng trao trọn quyền hành sẽ lập được thành tích xuất sắc."
+      },
+      {
+        "lineNumber": 3,
+        "lineTitleVi": "Lục Tam",
+        "haoTuZh": "六三：師或輿尸，凶。",
+        "haoTuVi": "Đem quân ra trận mà chẳng may phải chở xác bại trận trở về, rất hung hiểm.",
+        "tieuTuongZh": "師或輿尸，大无功也。",
+        "polarity": "HUNG",
+        "modernAdviceVi": "Dấu hiệu chỉ huy bất lực, nội bộ chia rẽ hoặc giao việc cho kẻ bất tài kiêu ngạo; cần lập tức điều chỉnh nhân sự trước khi tổn thất nặng thêm."
+      },
+      {
+        "lineNumber": 4,
+        "lineTitleVi": "Lục Tứ",
+        "haoTuZh": "六四：師左次，无咎。",
+        "haoTuVi": "Quân đội biết lui về đóng trại bên cánh trái bảo toàn lực lượng, không có lỗi lầm.",
+        "tieuTuongZh": "左次无咎，未失常也。",
+        "polarity": "TRUNG",
+        "modernAdviceVi": "Khi điều kiện thị trường hoặc đối thủ chưa thuận lợi, tạm thời rút về củng cố hậu phương và bảo toàn vốn là quyết định chiến thuật hợp lý."
+      },
+      {
+        "lineNumber": 5,
+        "lineTitleVi": "Lục Ngũ",
+        "haoTuZh": "六五：田有禽，利執言，无咎。長子帥師，弟子輿尸，貞凶。",
+        "haoTuVi": "Trong ruộng có thú dữ phá hoại thì lợi việc lên tiếng chính danh đi trừ diệt, không lỗi; phải cử bậc trưởng tử chín chắn thống lĩnh, nếu trao quyền cho kẻ non nớt ắt thất bại, dẫu chính nghĩa vẫn hung.",
+        "tieuTuongZh": "長子帥師，以中行也。弟子輿尸，使不當也。",
+        "polarity": "TRUNG",
+        "modernAdviceVi": "Xử lý khủng hoảng hay cạnh tranh cần có lý do chính đáng, nhưng tuyệt đối phải chọn đúng người từng trải cầm lái, tránh giao nhầm việc lớn cho người thiếu bản lĩnh."
+      },
+      {
+        "lineNumber": 6,
+        "lineTitleVi": "Thượng Lục",
+        "haoTuZh": "上六：大君有命，開國承家，小人勿用。",
+        "haoTuVi": "Bậc đại quân ban lệnh luận công thưởng phạt, mở nước dựng nhà; tuyệt đối không được trọng dụng kẻ tiểu nhân.",
+        "tieuTuongZh": "大君有命，以正功也。小人勿用，必亂邦也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Khi chiến dịch thành công, hãy thưởng phạt công minh theo đóng góp thực tế và kiên quyết không đưa người cơ hội, thiếu đạo đức vào vị trí lãnh đạo."
+      }
+    ]
+  },
+  {
+    "kingWenNumber": 8,
+    "code6bit": "000010",
+    "nameZh": "比",
+    "nameVi": "Thủy Địa Tỷ",
+    "hanViet": "Thủy Địa Tỷ",
+    "polarity": "CAT",
+    "coreThemeVi": "Đoàn kết gắn bó, quy tụ lòng người và chọn bạn đồng hành",
+    "quaiTuZh": "比：吉。原筮元永貞，无咎。不寧方來，後夫凶。",
+    "quaiTuVi": "Quẻ Tỷ: Tốt lành. Hãy tự xét hỏi cặn kẽ từ gốc xem bản thân có đủ đức lớn, bền bỉ và chính trực không thì mới không lỗi; các phương chưa yên sẽ tìm về nương tựa, kẻ đến muộn chần chừ sẽ gặp hung.",
+    "daiTuongZh": "地上有水，比；先王以建萬國，親諸侯。",
+    "daiTuongVi": "Trên mặt đất có nước chảy thấm nhuần gắn kết, đó là tượng quẻ Tỷ; các bậc tiên vương noi theo đó mà dựng lập muôn nước, thân thiết gắn bó với chư hầu.",
+    "modernInterpretationVi": "Thời điểm thuận lợi để xây dựng liên minh, mở rộng mạng lưới đối tác và gắn kết tinh thần đồng đội. Tuy nhiên, sự liên kết bền vững đòi hỏi một hạt nhân đủ uy tín, công tâm và quyết đoán nắm bắt thời cơ kết nối sớm.",
+    "everydaySymbolsVi": [
+      "Ký kết hợp tác chiến lược, gia nhập cộng đồng hoặc liên minh kinh doanh",
+      "Gắn kết tình cảm gia đình, bạn bè dựa trên sự chân thành",
+      "Quyết định gia nhập thị trường hoặc đội ngũ đúng thời điểm"
+    ],
+    "actionableAdviceVi": "Chủ động kết nối với những người cùng giá trị cốt lõi ngay lúc này, lấy sự chân thành làm gốc và tránh chần chừ đứng ngoài cuộc quá lâu.",
+    "lines": [
+      {
+        "lineNumber": 1,
+        "lineTitleVi": "Sơ Lục",
+        "haoTuZh": "初六：有孚，比之，无咎。有孚盈缶，終來有它，吉。",
+        "haoTuVi": "Có lòng thành thực mà kết giao thân cận thì không lỗi; lòng thành tràn đầy mộc mạc như chiếc vò đất nung, rốt cuộc sẽ đón nhận thêm phúc lộc bất ngờ, tốt lành.",
+        "tieuTuongZh": "比之初六，有它吉也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Sự chân thành không màu mè trong giao tiếp ban đầu sẽ giúp bạn tạo được niềm tin sâu sắc và thu hút những cơ hội quý giá ngoài dự kiến."
+      },
+      {
+        "lineNumber": 2,
+        "lineTitleVi": "Lục Nhị",
+        "haoTuZh": "六二：比之自內，貞吉。",
+        "haoTuVi": "Sự gắn kết xuất phát từ nội tâm chân thành và đúng mực bên trong, giữ chính đạo thì tốt lành.",
+        "tieuTuongZh": "比之自內，不自失也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Không cần chạy theo quan hệ bề nổi; hãy giữ vững giá trị cốt lõi và gắn bó với những người thân cận thực sự xứng đáng."
+      },
+      {
+        "lineNumber": 3,
+        "lineTitleVi": "Lục Tam",
+        "haoTuZh": "六三：比之匪人。",
+        "haoTuVi": "Kết giao thân cận nhầm với kẻ bất lương không xứng đáng.",
+        "tieuTuongZh": "比之匪人，不亦傷乎！",
+        "polarity": "HUNG",
+        "modernAdviceVi": "Cảnh báo chọn sai đối tác, bạn bè hoặc môi trường làm việc thiếu lành mạnh; cần sớm giữ khoảng cách để tránh bị ảnh hưởng xấu."
+      },
+      {
+        "lineNumber": 4,
+        "lineTitleVi": "Lục Tứ",
+        "haoTuZh": "六四：外比之，貞吉。",
+        "haoTuVi": "Hướng ra ngoài kết giao nương tựa bậc hiền đức đứng đắn, giữ chính đạo thì tốt lành.",
+        "tieuTuongZh": "外比於賢，以從上也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Mạnh dạn mở rộng quan hệ ra ngoài vòng tròn quen thuộc để học hỏi và đồng hành cùng những người tài đức hơn mình."
+      },
+      {
+        "lineNumber": 5,
+        "lineTitleVi": "Cửu Ngũ",
+        "haoTuZh": "九五：顯比。王用三，失前禽，邑人不誡，吉。",
+        "haoTuVi": "Công khai quang minh trong việc thu phục lòng người; như bậc đế vương đi săn ba mặt chừa một lối mở, thả cho thú chạy về phía trước, dân trong ấp không cần răn đe nghi ngại mà tự quy thuận, tốt lành.",
+        "tieuTuongZh": "顯比之吉，位正中也。舍逆取順，失前禽也。邑人不誡，上使中也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Phong thái lãnh đạo cởi mở, tôn trọng quyền tự quyết của người khác và không chèn ép sẽ khiến nhân tài tự nguyện gắn bó lâu dài."
+      },
+      {
+        "lineNumber": 6,
+        "lineTitleVi": "Thượng Lục",
+        "haoTuZh": "上六：比之无首，凶。",
+        "haoTuVi": "Muốn gắn kết nhưng lại thiếu người dẫn dắt và thiếu khởi đầu chân thành, kết cục hung hiểm.",
+        "tieuTuongZh": "比之无首，无所終也。",
+        "polarity": "HUNG",
+        "modernAdviceVi": "Một tập thể không có người cầm trịch rõ ràng hoặc mối quan hệ thiếu sự cam kết ngay từ đầu rất dễ tan rã vào phút cuối."
+      }
+    ]
+  },
+  {
+    "kingWenNumber": 9,
+    "code6bit": "111011",
+    "nameZh": "小畜",
+    "nameVi": "Phong Thiên Tiểu Súc",
+    "hanViet": "Phong Thiên Tiểu Súc",
+    "polarity": "TRUNG",
+    "coreThemeVi": "Tích lũy từng bước nhỏ, kiềm chế khéo léo và trau dồi nội hàm",
+    "quaiTuZh": "小畜：亨。密雲不雨，自我西郊。",
+    "quaiTuVi": "Quẻ Tiểu Súc: Hanh thông từng bước nhỏ. Mây dày đặc giăng kín mà chưa đổ cơn mưa, kéo đến từ vùng ngoại ô phía Tây.",
+    "daiTuongZh": "風行天上，小畜，君子以懿文德。",
+    "daiTuongVi": "Gió thổi trên bầu trời cao, đó là tượng quẻ Tiểu Súc; người quân tử noi theo đó mà trau dồi vẻ đẹp văn nhã và đức hạnh bên trong.",
+    "modernInterpretationVi": "Nỗ lực của bạn đã tích tụ được khá nhiều nhưng vẫn còn một rào cản nhỏ khiến kết quả lớn chưa bùng nổ ngay (mây dày chưa mưa). Thay vì nôn nóng ép buộc, hãy tinh chỉnh chi tiết sản phẩm, cải thiện giao tiếp mềm dẻo và tích lũy thêm nguồn lực.",
+    "everydaySymbolsVi": [
+      "Dự án đã chuẩn bị gần xong nhưng còn chờ thông chốt một khâu phê duyệt nhỏ",
+      "Tích góp tài chính từng khoản nhỏ và hoàn thiện hồ sơ năng lực",
+      "Giải quyết bất đồng bằng sự khéo léo mềm mỏng thay vì đối đầu"
+    ],
+    "actionableAdviceVi": "Hoàn thiện những chi tiết văn hóa, chuyên môn bên trong và thuyết phục nhẹ nhàng từng bước thay vì đòi hỏi kết quả đột biến tức thì.",
+    "lines": [
+      {
+        "lineNumber": 1,
+        "lineTitleVi": "Sơ Cửu",
+        "haoTuZh": "初九：復自道，何其咎，吉。",
+        "haoTuVi": "Tự mình quay trở về đúng con đường chính đạo, nào có lỗi lầm gì đâu, tốt lành.",
+        "tieuTuongZh": "復自道，其義吉也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Khi thấy phương hướng hiện tại bị cản trở, biết tự giác điều chỉnh quay lại lộ trình ban đầu sẽ giúp bạn giữ trọn bình an."
+      },
+      {
+        "lineNumber": 2,
+        "lineTitleVi": "Cửu Nhị",
+        "haoTuZh": "九二：牽復，吉。",
+        "haoTuVi": "Biết dìu dắt đồng điệu cùng quay về chính đạo, tốt lành.",
+        "tieuTuongZh": "牽復在中，亦不自失也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Sự nhắc nhở và đồng hành cùng những người chung chí hướng giúp bạn không bị lạc nhịp trước cám dỗ tiến vội."
+      },
+      {
+        "lineNumber": 3,
+        "lineTitleVi": "Cửu Tam",
+        "haoTuZh": "九三：說，夫妻反目。",
+        "haoTuVi": "Xe bị trục trặc không đi tiếp được, vợ chồng quay mặt bất hòa nghi kỵ nhau.",
+        "tieuTuongZh": "夫妻反目，不能正室也。",
+        "polarity": "HUNG",
+        "modernAdviceVi": "Thiếu sự tin cậy giữa đối tác thân cận hoặc vợ chồng dễ làm đình trệ công việc chung; cần hạ cái tôi xuống để lắng nghe nhau."
+      },
+      {
+        "lineNumber": 4,
+        "lineTitleVi": "Lục Tứ",
+        "haoTuZh": "六四：有孚，血去惕出，无咎。",
+        "haoTuVi": "Giữ được lòng tin chân thành, nhờ đó tránh được đổ máu thương tổn và thoát khỏi nỗi lo sợ, không lỗi lầm.",
+        "tieuTuongZh": "有孚。惕出。上合志也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Lấy sự thành thật để hóa giải hiểu lầm với cấp trên hoặc đối tác; áp lực sẽ sớm được tháo gỡ mà không gây tổn hại cho ai."
+      },
+      {
+        "lineNumber": 5,
+        "lineTitleVi": "Cửu Ngũ",
+        "haoTuZh": "九五：有孚攣如，富以其鄰。",
+        "haoTuVi": "Có lòng thành tín gắn bó keo sơn, đem sự giàu có và nguồn lực chia sẻ cùng người lân cận.",
+        "tieuTuongZh": "有孚攣如，不獨富也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Tinh thần chia sẻ lợi ích hài hòa giúp kết nối sức mạnh của cả nhóm, biến thế tích lũy riêng lẻ thành thành công chung."
+      },
+      {
+        "lineNumber": 6,
+        "lineTitleVi": "Thượng Cửu",
+        "haoTuZh": "上九：既雨既處，尚載，婦貞厲，月幾望，君子征凶。",
+        "haoTuVi": "Mưa đã rơi xuống và thế cuộc đã tạm lắng đọng, nhờ tích lũy đức độ mà thành; nhưng nếu cố chấp giữ thế áp đảo thì nguy, như trăng sắp tròn đầy quá độ, người quân tử lúc này mà cưỡng tiến sẽ gặp hung.",
+        "tieuTuongZh": "既雨既處，德積載也。君子征凶，有所疑也。",
+        "polarity": "HUNG",
+        "modernAdviceVi": "Khi mục tiêu nhỏ đã đạt được và cục diện tạm ổn, hãy biết dừng lại bảo toàn thành quả thay vì tham lam đẩy mọi thứ đi quá giới hạn."
+      }
+    ]
+  },
+  {
+    "kingWenNumber": 10,
+    "code6bit": "110111",
+    "nameZh": "履",
+    "nameVi": "Thiên Trạch Lý",
+    "hanViet": "Thiên Trạch Lý",
+    "polarity": "TRUNG",
+    "coreThemeVi": "Hành xử đúng lễ mực, cẩn trọng giữa rủi ro và định rõ tôn ti",
+    "quaiTuZh": "履虎尾，不咥人，亨。",
+    "quaiTuVi": "Quẻ Lý: Đạp lên đuôi cọp mà cọp không cắn người, hanh thông.",
+    "daiTuongZh": "上天下澤，履；君子以辨上下，定民志。",
+    "daiTuongVi": "Trên là trời, dưới là đầm nước, tôn ti rõ ràng, đó là tượng quẻ Lý; người quân tử noi theo đó mà phân định rõ trên dưới lễ nghĩa, ổn định tâm chí của muôn dân.",
+    "modernInterpretationVi": "Bạn đang xử lý một tình huống nhạy cảm, đàm phán với đối tác quyền lực hoặc bước vào môi trường có rủi ro cao. Nếu giữ được thái độ tôn trọng quy tắc, biết trên dưới đúng mực và thận trọng từng bước chân, bạn vẫn có thể vượt qua thuận lợi.",
+    "everydaySymbolsVi": [
+      "Làm việc trực tiếp với lãnh đạo cấp cao, cơ quan quản lý hoặc khách hàng khó tính",
+      "Quy trình tuân thủ pháp lý, an toàn lao động nghiêm ngặt",
+      "Bước đi dè dặt trong môi trường cạnh tranh nhiều áp lực"
+    ],
+    "actionableAdviceVi": "Giữ thái độ khiêm nhường, tôn trọng ranh giới quyền hạn và kiểm tra kỹ từng bước thực hiện để không kích hoạt rủi ro tiềm ẩn.",
+    "lines": [
+      {
+        "lineNumber": 1,
+        "lineTitleVi": "Sơ Cửu",
+        "haoTuZh": "初九：素履，往无咎。",
+        "haoTuVi": "Bước đi mộc mạc giản dị giữ nguyên bản tâm thuần hậu, tiến bước không có lỗi.",
+        "tieuTuongZh": "素履之往，獨行願也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Giữ lối làm việc chân chất, không màu mè vụ lợi giúp bạn tránh được nhiều thị phi khi mới bước chân vào môi trường mới."
+      },
+      {
+        "lineNumber": 2,
+        "lineTitleVi": "Cửu Nhị",
+        "haoTuZh": "九二：履道坦坦，幽人貞吉。",
+        "haoTuVi": "Bước đi trên con đường bằng phẳng thênh thang; người sống ẩn dật thanh cao giữ vững chính đạo thì tốt lành.",
+        "tieuTuongZh": "幽人貞吉，中不自亂也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Chọn lối đi vững chắc, không bon chen danh lợi phù phiếm và giữ tâm bình thản sẽ giúp cuộc sống tự tại, an ổn."
+      },
+      {
+        "lineNumber": 3,
+        "lineTitleVi": "Lục Tam",
+        "haoTuZh": "六三：眇能視，跛能履，履虎尾，咥人，凶。武人為于大君。",
+        "haoTuVi": "Mắt chột mà đòi nhìn xa, chân thọt mà cố bước mạnh; giẫm vào đuôi cọp bị cọp cắn, hung hiểm; chẳng khác kẻ võ phu thô bạo mưu làm việc lớn.",
+        "tieuTuongZh": "眇能視，不足以有明也。跛能履，不足以與行也。咥人之凶，位不當也。武人為于大君，志剛也。",
+        "polarity": "HUNG",
+        "modernAdviceVi": "Đánh giá quá cao năng lực bản thân và hành xử liều lĩnh thiếu chuẩn mực tất yếu dẫn đến thất bại nặng nề; cần biết tự lượng sức mình."
+      },
+      {
+        "lineNumber": 4,
+        "lineTitleVi": "Cửu Tứ",
+        "haoTuZh": "九四：履虎尾，愬愬終吉。",
+        "haoTuVi": "Giẫm lên đuôi cọp nhưng biết nơm nớp kính sợ cẩn trọng, rốt cuộc lại được tốt lành.",
+        "tieuTuongZh": "愬愬終吉，志行也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Nhận thức rõ mức độ nguy hiểm của nhiệm vụ nên luôn chuẩn bị dự phòng chu đáo; chính sự thận trọng đó đưa bạn đến thành công."
+      },
+      {
+        "lineNumber": 5,
+        "lineTitleVi": "Cửu Ngũ",
+        "haoTuZh": "九五：夬履，貞厲。",
+        "haoTuVi": "Quá quyết đoán cứng rắn khi hành xử ở ngôi cao; dù đúng chính đạo cũng tiềm ẩn nguy cơ.",
+        "tieuTuongZh": "夬履貞厲，位正當也。",
+        "polarity": "TRUNG",
+        "modernAdviceVi": "Khi có quyền quyết định trong tay, sự nóng vội hay độc đoán dù xuất phát từ ý tốt cũng dễ gây phản ứng ngược; cần lắng nghe thêm nhiều chiều."
+      },
+      {
+        "lineNumber": 6,
+        "lineTitleVi": "Thượng Cửu",
+        "haoTuZh": "上九：視履考詳，其旋元吉。",
+        "haoTuVi": "Ngoái nhìn lại con đường đã đi và xét đoán tường tận mọi việc, mọi vòng quay kết cục đều đại cát lành.",
+        "tieuTuongZh": "元吉在上，大有慶也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Tổng kết, rút kinh nghiệm nghiêm túc sau mỗi chặng đường sẽ giúp bạn hoàn thiện quy trình và đón nhận thành quả viên mãn."
+      }
+    ]
+  },
+  {
+    "kingWenNumber": 11,
+    "code6bit": "111000",
+    "nameZh": "泰",
+    "nameVi": "Địa Thiên Thái",
+    "hanViet": "Địa Thiên Thái",
+    "polarity": "CAT",
+    "coreThemeVi": "Giao hòa thông suốt, đồng lòng tiến bước và phòng khi thịnh cực",
+    "quaiTuZh": "泰：小往大來，吉亨。",
+    "quaiTuVi": "Quẻ Thái: Cái nhỏ lui đi, cái lớn tiến tới, tốt lành hanh thông.",
+    "daiTuongZh": "天地交，泰；后以財成天地之道，輔相天地之宜，以左右民。",
+    "daiTuongVi": "Trời đất giao hòa thông suốt, đó là tượng quẻ Thái; bậc quân vương noi theo đó mà điều tiết hoàn thiện đạo lý trời đất, phụ trợ những điều thích nghi của tự nhiên để nâng đỡ dân chúng.",
+    "modernInterpretationVi": "Thời kỳ thuận lợi hiếm có khi trên dưới đồng lòng, thông tin minh bạch, hợp tác suôn sẻ và các nguồn lực hỗ trợ lẫn nhau phát triển. Tuy vậy, trong lúc mọi thứ đang ở đỉnh cao thuận buồm xuôi gió, cần sớm chuẩn bị phương án dự phòng cho chu kỳ suy giảm tự nhiên.",
+    "everydaySymbolsVi": [
+      "Sự phối hợp ăn ý giữa ban lãnh đạo và đội ngũ thực thi",
+      "Môi trường kinh doanh thông thoáng, dòng tiền và khách hàng tăng trưởng đều",
+      "Gia đạo hòa thuận, tin vui hội ngộ và hợp tác bền lâu"
+    ],
+    "actionableAdviceVi": "Tận dụng thời điểm thuận lợi này để triển khai các kế hoạch trọng điểm và kết nối nhân tài, nhưng tuyệt đối không chủ quan buông lỏng quản trị rủi ro.",
+    "lines": [
+      {
+        "lineNumber": 1,
+        "lineTitleVi": "Sơ Cửu",
+        "haoTuZh": "初九：拔茅茹以其彙，征吉。",
+        "haoTuVi": "Nhổ một gốc cỏ tranh mà rễ chùm kéo theo cả cụm cùng lên; người đồng chí hướng cùng nhau tiến bước, tốt lành.",
+        "tieuTuongZh": "拔茅征吉，志在外也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Một bước khởi đầu thuận lợi sẽ kéo theo cả mạng lưới đồng nghiệp và cơ hội cùng phát triển; hãy chia sẻ tầm nhìn với những người cộng sự tin cậy."
+      },
+      {
+        "lineNumber": 2,
+        "lineTitleVi": "Cửu Nhị",
+        "haoTuZh": "九二：包荒。用馮河，不遐遺；朋亡。得尚于中行。",
+        "haoTuVi": "Lòng rộng bao dung cả chốn hoang sơ; dám vượt sông lớn mà không bỏ sót người ở xa; không thiên vị bè đảng riêng tư, nhờ vậy hợp với đạo trung dung cao đẹp.",
+        "tieuTuongZh": "包荒，得尚于中行，以光大也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Tầm nhìn rộng mở, công tâm và sẵn sàng dấn thân giải quyết việc khó sẽ giúp bạn nhận được sự ủng hộ từ mọi tầng lớp."
+      },
+      {
+        "lineNumber": 3,
+        "lineTitleVi": "Cửu Tam",
+        "haoTuZh": "九三：无平不陂，无往不復，艱貞无咎。勿恤其孚，于食有福。",
+        "haoTuVi": "Không có đường bằng nào mãi chẳng gặp dốc nghiêng, không có sự ra đi nào mà chẳng quay trở lại; biết gian nan giữ vững chính đạo thì không lỗi; chớ lo âu về lòng tin chân chính, sẽ được hưởng phúc lộc bền lâu.",
+        "tieuTuongZh": "无往不復，天地際也。",
+        "polarity": "TRUNG",
+        "modernAdviceVi": "Trong lúc thuận lợi nhất phải ý thức rằng thời thế luôn luân chuyển; giữ sự khiêm tốn và kỷ luật tài chính sẽ bảo vệ thành quả dài lâu."
+      },
+      {
+        "lineNumber": 4,
+        "lineTitleVi": "Lục Tứ",
+        "haoTuZh": "六四：翩翩，不富以其鄰；不戒以孚。",
+        "haoTuVi": "Bay lượn nhẹ nhàng xuống hòa hợp, chẳng cần cậy giàu sang mà vẫn gắn kết cùng lân cận, không cần răn nhắc vẫn tự tin tưởng nhau.",
+        "tieuTuongZh": "翩翩不富，皆失實也。不戒以孚，中心願也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Bỏ qua rào cản địa vị để chủ động hợp tác chân thành với cấp dưới hoặc cộng đồng xung quanh sẽ mang lại sự gắn bó bền chặt."
+      },
+      {
+        "lineNumber": 5,
+        "lineTitleVi": "Lục Ngũ",
+        "haoTuZh": "六五：帝乙歸妹，以祉，元吉。",
+        "haoTuVi": "Vua Đế Ất gả em gái xuống bậc hiền tài, nhờ đức khiêm nhường hòa hợp mà đem lại phúc lớn, đại cát lành.",
+        "tieuTuongZh": "以祉，元吉。中以行願也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Người có vị thế cao biết hạ mình trọng dụng người hiền tài sẽ tạo nên cuộc kết hợp hoàn hảo, đem lại phúc lợi lớn lao lâu dài."
+      },
+      {
+        "lineNumber": 6,
+        "lineTitleVi": "Thượng Lục",
+        "haoTuZh": "上六：城復于隍，勿用師，自邑告命，貞吝。",
+        "haoTuVi": "Tường thành đổ sập xuống hào sâu; chớ nên dùng binh động võ, chỉ nên tự chấn chỉnh ban lệnh trong ấp mình; cố chấp giữ thế cũ sẽ gặp điều đáng tiếc.",
+        "tieuTuongZh": "城復于隍，其命亂也。",
+        "polarity": "HUNG",
+        "modernAdviceVi": "Cấu trúc cũ đã đến lúc suy tàn; đừng cố dùng biện pháp cưỡng ép bên ngoài để cứu vãn, hãy tập trung thu gọn quy mô và chấn chỉnh nội bộ trước."
+      }
+    ]
+  },
+  {
+    "kingWenNumber": 12,
+    "code6bit": "000111",
+    "nameZh": "否",
+    "nameVi": "Thiên Địa Bĩ",
+    "hanViet": "Thiên Địa Bĩ",
+    "polarity": "HUNG",
+    "coreThemeVi": "Khí vận bế tắc, thu mình giữ đức và chờ thời chuyển hóa",
+    "quaiTuZh": "否之匪人，不利君子貞，大往小來。",
+    "quaiTuVi": "Quẻ Bĩ: Thời bế tắc do kẻ phi nhân hoành hành, không thuận lợi cho người quân tử giữ chính đạo hành sự; cái lớn lui đi, cái nhỏ kéo tới.",
+    "daiTuongZh": "天地不交，否；君子以儉德辟難，不可榮以祿。",
+    "daiTuongVi": "Trời và đất không giao hòa với nhau, đó là tượng quẻ Bĩ; người quân tử noi theo đó mà thu liễm giữ đức thanh bần để tránh tai họa, không để bổng lộc hư vinh cám dỗ.",
+    "modernInterpretationVi": "Kênh giao tiếp giữa các bên bị nghẽn mạch, môi trường xung quanh thiếu thiện chí hợp tác hoặc thị trường rơi vào trạng thái đóng băng. Đây không phải lúc cố đấm ăn xôi hay tranh cãi thắng thua; chiến lược đúng đắn là bảo toàn thực lực, giữ vững đạo đức nghề nghiệp và chờ bước ngoặt đảo chiều.",
+    "everydaySymbolsVi": [
+      "Đàm phán rơi vào ngõ cụt, các bên giữ khư khư quan điểm đối lập",
+      "Thị trường trầm lắng, thủ tục hành chính ách tắc kéo dài",
+      "Giai đoạn sống tối giản, cắt giảm chi phí cố định và trau dồi nội lực"
+    ],
+    "actionableAdviceVi": "Tạm dừng mở rộng đầu tư mạo hiểm, giữ mình trong sạch trước các lời mời gọi thiếu minh bạch và tập trung rèn luyện năng lực cốt lõi chờ thời.",
+    "lines": [
+      {
+        "lineNumber": 1,
+        "lineTitleVi": "Sơ Lục",
+        "haoTuZh": "初六，拔茅茹以其彙，貞吉。亨。",
+        "haoTuVi": "Nhổ cỏ tranh kéo theo cả chùm rễ đồng loại; biết giữ chính đạo ẩn nhẫn cùng nhau thì tốt lành, hanh thông.",
+        "tieuTuongZh": "拔茅貞吉，志在君也。",
+        "polarity": "TRUNG",
+        "modernAdviceVi": "Khi cục diện chung còn bế tắc, hãy cùng những đồng nghiệp đáng tin cậy lặng lẽ giữ vững nguyên tắc nghề nghiệp thay vì chạy theo trào lưu xấu."
+      },
+      {
+        "lineNumber": 2,
+        "lineTitleVi": "Lục Nhị",
+        "haoTuZh": "六二，包承，小人吉，大人否。亨。",
+        "haoTuVi": "Luồn cúi bao dung xu nịnh bề trên: kẻ tiểu nhân thì đắc lợi, còn bậc đại nhân thà chịu cảnh bế tắc giữ tiết thì đạo mới hanh thông.",
+        "tieuTuongZh": "大人否，亨。不亂羣也。",
+        "polarity": "TRUNG",
+        "modernAdviceVi": "Đừng bán rẻ uy tín hay giá trị bản thân để đổi lấy lợi ích ngắn hạn từ những người thiếu ngay thẳng; sự kiên định của bạn mới là vốn quý về sau."
+      },
+      {
+        "lineNumber": 3,
+        "lineTitleVi": "Lục Tam",
+        "haoTuZh": "六三，包羞。",
+        "haoTuVi": "Ôm ấp điều hổ thẹn nhục nhã trong lòng.",
+        "tieuTuongZh": "包羞，位不當也。",
+        "polarity": "HUNG",
+        "modernAdviceVi": "Nhận ra bản thân đang đứng ở vị trí không xứng đáng hoặc làm việc trái lương tâm; cần sớm dứt khoát điều chỉnh trước khi quá muộn."
+      },
+      {
+        "lineNumber": 4,
+        "lineTitleVi": "Cửu Tứ",
+        "haoTuZh": "九四，有命，无咎，疇離祉。",
+        "haoTuVi": "Thuận theo thiên mệnh thời thế chuyển xoay mà hành động, không có lỗi lầm, bạn bè đồng đạo đều được hưởng phúc.",
+        "tieuTuongZh": "有命无咎，志行也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Tín hiệu bế tắc bắt đầu nới lỏng; hành động đúng thời điểm với sự đồng hành của người chính trực sẽ mở ra bước chuyển tích cực."
+      },
+      {
+        "lineNumber": 5,
+        "lineTitleVi": "Cửu Ngũ",
+        "haoTuZh": "九五，休否，大人吉。其亡其亡，繫于桑。",
+        "haoTuVi": "Dẹp yên được thời bế tắc, bậc đại nhân gặp tốt lành; lúc nào cũng tự răn sắp nguy sắp mất thì gốc rễ mới bền chặt như buộc vào khóm dâu rậm.",
+        "tieuTuongZh": "大人之吉，位正當也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Khi cục diện bắt đầu khởi sắc trở lại, càng phải giữ tâm thế cảnh giác cao độ để không tái phạm sai lầm cũ."
+      },
+      {
+        "lineNumber": 6,
+        "lineTitleVi": "Thượng Cửu",
+        "haoTuZh": "上九，傾否，先否後喜。",
+        "haoTuVi": "Đảo ngược đánh đổ thế bế tắc; trước gặp cảnh bĩ cực, sau đón niềm vui hanh thông.",
+        "tieuTuongZh": "否終則傾，何可長也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Giai đoạn khó khăn nhất đã đi đến hồi kết; hãy dứt khoát hành động để khép lại sự trì trệ và bước sang chu kỳ mới tươi sáng hơn."
+      }
+    ]
+  },
+  {
+    "kingWenNumber": 13,
+    "code6bit": "101111",
+    "nameZh": "同人",
+    "nameVi": "Thiên Hỏa Đồng Nhân",
+    "hanViet": "Thiên Hỏa Đồng Nhân",
+    "polarity": "CAT",
+    "coreThemeVi": "Đồng tâm hiệp lực, mở rộng công tâm và vượt qua rào cản phe nhóm",
+    "quaiTuZh": "同人于野，亨。利涉大川，利君子貞。",
+    "quaiTuVi": "Quẻ Đồng Nhân: Hòa đồng hợp tác rộng mở nơi đồng nội, hanh thông. Lợi cho việc vượt sông lớn và lợi cho người quân tử giữ vững chính đạo.",
+    "daiTuongZh": "天與火，同人；君子以類族辨物。",
+    "daiTuongVi": "Trời ở trên và lửa bốc lên cao, đồng thanh tương ứng, đó là tượng quẻ Đồng Nhân; người quân tử noi theo đó mà phân loại dòng tộc và nhận diện rạch ròi từng sự vật để hòa hợp đúng mực.",
+    "modernInterpretationVi": "Sức mạnh của tập thể, cộng đồng và liên minh đa ngành được phát huy tối đa khi mọi người hướng về một mục tiêu minh bạch chung. Tuy nhiên, cần phân biệt rõ năng lực và vai trò của từng cá nhân, tránh cả nể cục bộ hoặc biến sự hợp tác thành phe phái hẹp hòi.",
+    "everydaySymbolsVi": [
+      "Dự án liên phòng ban, hợp tác công tư hoặc cộng đồng chuyên môn mở",
+      "Gặp gỡ những người cùng lý tưởng vượt ra ngoài vòng tròn quen biết cũ",
+      "Phân định rạch ròi vai trò và tiêu chuẩn khi xây dựng đội ngũ"
+    ],
+    "actionableAdviceVi": "Mở rộng cánh cửa hợp tác trên tinh thần công bằng minh bạch, biết tôn trọng sự khác biệt để quy tụ sức mạnh cho mục tiêu lớn.",
+    "lines": [
+      {
+        "lineNumber": 1,
+        "lineTitleVi": "Sơ Cửu",
+        "haoTuZh": "初九：同人于門，無咎。",
+        "haoTuVi": "Ra khỏi cửa gặp gỡ hòa đồng công tâm với mọi người, không thiên vị riêng tư, không lỗi lầm.",
+        "tieuTuongZh": "出門同人，又誰咎也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Bắt đầu mối quan hệ mới bằng sự cởi mở, bình đẳng và không toan tính phe cánh sẽ giúp bạn dễ dàng nhận được sự ủng hộ."
+      },
+      {
+        "lineNumber": 2,
+        "lineTitleVi": "Lục Nhị",
+        "haoTuZh": "六二：同人于宗，吝。",
+        "haoTuVi": "Chỉ lo co cụm hòa đồng trong phạm vi họ hàng phe nhóm hẹp hòi, sẽ sinh điều đáng tiếc hẹp lượng.",
+        "tieuTuongZh": "同人于宗，吝道也。",
+        "polarity": "HUNG",
+        "modernAdviceVi": "Tư duy cục bộ, chỉ ưu ái người thân quen sẽ tự cô lập đội ngũ và đánh mất những nhân tài thực sự bên ngoài."
+      },
+      {
+        "lineNumber": 3,
+        "lineTitleVi": "Cửu Tam",
+        "haoTuZh": "九三：伏戎于莽，升其高陵，三歲不興。",
+        "haoTuVi": "Giấu quân phục kích trong bụi rậm, leo lên gò cao dòm ngó đối thủ, suốt ba năm vẫn không dám khởi sự.",
+        "tieuTuongZh": "伏戎于莽，敵剛也。三歲不興，安行也。",
+        "polarity": "HUNG",
+        "modernAdviceVi": "Sự nghi kỵ và tính toán đối phó ngầm chỉ làm tiêu tốn thời gian và tinh thần; nếu không hợp tác được thì hãy đối thoại thẳng thắn."
+      },
+      {
+        "lineNumber": 4,
+        "lineTitleVi": "Cửu Tứ",
+        "haoTuZh": "九四：乘其，弗克攻，吉。",
+        "haoTuVi": "Đã tiến sát tường thành đối phương nhưng biết lẽ phải không cố công đánh phá mà tự rút lui, tốt lành.",
+        "tieuTuongZh": "乘其，義弗克也，其吉，則困而反則也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Nhận ra cuộc đối đầu là sai lầm và kịp thời dừng lại đúng ranh giới đạo lý sẽ giúp bạn giữ trọn thể diện và mở đường hòa giải."
+      },
+      {
+        "lineNumber": 5,
+        "lineTitleVi": "Cửu Ngũ",
+        "haoTuZh": "九五：同人，先號啕而後笑。大師克相遇。",
+        "haoTuVi": "Muốn hòa hợp với tri kỷ mà trước phải khóc vì bị ngăn trở, sau mới được vui cười đoàn tụ; phải nhờ đại quân vượt qua chướng ngại mới gặp được nhau.",
+        "tieuTuongZh": "同人之先，以中直也。大師相遇，言相克也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Những hiểu lầm hay rào cản bên ngoài từng khiến đôi bên xa cách sẽ được giải tỏa hoàn toàn nhờ tấm lòng chân thành bền bỉ."
+      },
+      {
+        "lineNumber": 6,
+        "lineTitleVi": "Thượng Cửu",
+        "haoTuZh": "上九：同人于郊，無悔。",
+        "haoTuVi": "Hòa đồng ở nơi ngoại ô vắng vẻ không có bè bạn rộng lớn, tuy chí hướng chưa trọn vẹn nhưng cũng chẳng có gì phải hối tiếc.",
+        "tieuTuongZh": "同人于郊，志未得也。",
+        "polarity": "TRUNG",
+        "modernAdviceVi": "Giữ thái độ ôn hòa, không gây thù chuốc oán dù chưa tìm được cộng sự tầm cỡ; cuộc sống yên bình và không vướng thị phi."
+      }
+    ]
+  },
+  {
+    "kingWenNumber": 14,
+    "code6bit": "111101",
+    "nameZh": "大有",
+    "nameVi": "Hỏa Thiên Đại Hữu",
+    "hanViet": "Hỏa Thiên Đại Hữu",
+    "polarity": "CAT",
+    "coreThemeVi": "Thịnh vượng quang minh, quản trị tài nguyên lớn và khiêm cung giữ phúc",
+    "quaiTuZh": "大有：元亨。",
+    "quaiTuVi": "Quẻ Đại Hữu: Hanh thông lớn lao từ căn nguyên.",
+    "daiTuongZh": "火在天上，大有；君子以遏惡揚善，順天休命。",
+    "daiTuongVi": "Ngọn lửa rực sáng trên bầu trời cao soi tỏ muôn nơi, đó là tượng quẻ Đại Hữu; người quân tử noi theo đó mà ngăn chặn điều ác, nêu cao điều thiện, thuận theo thiên mệnh tốt đẹp.",
+    "modernInterpretationVi": "Thời vận hưng thịnh với nguồn lực tài chính, uy tín và nhân tài hội tụ đầy đủ. Khi đang nắm giữ nhiều lợi thế, trách nhiệm lớn nhất của bạn là điều phối minh bạch, khuyến khích người thiện lương và kiên quyết loại bỏ thói xấu để phúc lộc bền vững.",
+    "everydaySymbolsVi": [
+      "Doanh thu tăng trưởng mạnh, nắm giữ tài sản giá trị hoặc uy tín cao",
+      "Lãnh đạo quang minh chính đại biết thưởng phạt nghiêm minh",
+      "Chia sẻ thành quả đóng góp giá trị tích cực cho xã hội"
+    ],
+    "actionableAdviceVi": "Quản lý tài sản và quyền lực bằng sự minh bạch, giữ tâm khiêm nhường, tránh xa phô trương lãng phí và trọng dụng người ngay thẳng.",
+    "lines": [
+      {
+        "lineNumber": 1,
+        "lineTitleVi": "Sơ Cửu",
+        "haoTuZh": "初九：无交害，匪咎，艱則无咎。",
+        "haoTuVi": "Chưa vướng vào sự giao tiếp gây hại thì không có lỗi; biết giữ tâm cảnh giác gian nan ngay từ đầu thì mãi không mắc lỗi.",
+        "tieuTuongZh": "大有初九，无交害也。",
+        "polarity": "TRUNG",
+        "modernAdviceVi": "Khi tài sản hay danh tiếng bắt đầu tăng lên, hãy giữ lối sống giản dị và tránh xa những mối quan hệ dụ dỗ xa hoa."
+      },
+      {
+        "lineNumber": 2,
+        "lineTitleVi": "Cửu Nhị",
+        "haoTuZh": "九二：大以載，有攸往，无咎。",
+        "haoTuVi": "Dùng cỗ xe lớn vững chãi chở đầy trọng trách và tài nguyên; có nơi tiến tới hành sự thì không có lỗi lầm.",
+        "tieuTuongZh": "大以載，積中不敗也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Bạn đã có đủ năng lực, công cụ và đội ngũ hậu thuẫn vững vàng để đảm nhận những dự án quy mô lớn."
+      },
+      {
+        "lineNumber": 3,
+        "lineTitleVi": "Cửu Tam",
+        "haoTuZh": "九三：公用亨于天子，小人弗克。",
+        "haoTuVi": "Bậc công hầu đem tài sản tâm huyết dâng hiến thông đạt lên thiên tử; kẻ tiểu nhân ích kỷ không làm nổi việc này.",
+        "tieuTuongZh": "公用亨于天子，小人害也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Biết dùng nguồn lực mình có để cống hiến cho lợi ích chung lớn hơn thay vì bo bo giữ riêng sẽ mở ra vị thế cao hơn nữa."
+      },
+      {
+        "lineNumber": 4,
+        "lineTitleVi": "Cửu Tứ",
+        "haoTuZh": "九四：匪其，无咎。",
+        "haoTuVi": "Không phô trương thịnh vượng quyền thế quá mức, biết khiêm nhường thu liễm thì không có lỗi.",
+        "tieuTuongZh": "匪其彭，无咎；明辨晰也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Sáng suốt nhận ra giới hạn của bản thân giữa lúc giàu sang, không lấn quyền hay khoe mẽ để tránh trở thành mục tiêu đố kỵ."
+      },
+      {
+        "lineNumber": 5,
+        "lineTitleVi": "Lục Ngũ",
+        "haoTuZh": "六五：厥孚交如，威如；吉。",
+        "haoTuVi": "Lấy lòng tin chân thành giao cảm với mọi người mà vẫn giữ được uy nghiêm chừng mực, tốt lành.",
+        "tieuTuongZh": "厥孚交如，信以發志也。威如之吉，易而无備也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Sự kết hợp giữa lòng tin cậy ấm áp và nguyên tắc kỷ cương rõ ràng giúp bạn quản trị tập thể lớn một cách nhẹ nhàng hiệu quả."
+      },
+      {
+        "lineNumber": 6,
+        "lineTitleVi": "Thượng Cửu",
+        "haoTuZh": "上九：自天之，吉无不利。",
+        "haoTuVi": "Được trời cao che chở ban phúc trợ giúp, mọi sự tốt lành không gì là bất lợi.",
+        "tieuTuongZh": "大有上吉，自天佑也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Nhờ tích đức hành thiện và thuận theo lẽ phải lâu dài, mọi công việc đều hanh thông viên mãn ngoài sức mong đợi."
+      }
+    ]
+  },
+  {
+    "kingWenNumber": 15,
+    "code6bit": "001000",
+    "nameZh": "謙",
+    "nameVi": "Địa Sơn Khiêm",
+    "hanViet": "Địa Sơn Khiêm",
+    "polarity": "CAT",
+    "coreThemeVi": "Khiêm cung thực chất, điều hòa chênh lệch và bền vững lâu dài",
+    "quaiTuZh": "謙：亨，君子有終。",
+    "quaiTuVi": "Quẻ Khiêm: Hanh thông; người quân tử giữ được đức khiêm nhường thì luôn có kết cục viên mãn.",
+    "daiTuongZh": "地中有山，謙；君子以裒多益寡，稱物平施。",
+    "daiTuongVi": "Ngọn núi cao ẩn mình dưới lòng đất bằng, đó là tượng quẻ Khiêm; người quân tử noi theo đó mà bớt chỗ thừa bù chỗ thiếu, cân nhắc sự vật để phân phối công bằng.",
+    "modernInterpretationVi": "Nội lực thực chất của bạn vốn dày dặn (như núi cao), nhưng lại thể hiện ra ngoài bằng sự điềm đạm, nhún nhường và chia sẻ công bằng. Chính đức tính biết lùi một bước và không tranh công giúp bạn hóa giải mọi đố kỵ, đi đường dài vững chắc nhất.",
+    "everydaySymbolsVi": [
+      "Chuyên gia đầu ngành luôn lắng nghe góp ý từ nhân viên trẻ",
+      "Chính sách chia sẻ lợi ích hài hòa, giảm bất bình đẳng trong đội ngũ",
+      "Thành công bền bỉ nhờ làm nhiều nói ít và giữ vững chữ tín"
+    ],
+    "actionableAdviceVi": "Giữ thái độ cầu thị lắng nghe, chia sẻ công lao với cộng sự và chủ động san sẻ nguồn lực hợp lý để tạo sự đồng thuận dài lâu.",
+    "lines": [
+      {
+        "lineNumber": 1,
+        "lineTitleVi": "Sơ Lục",
+        "haoTuZh": "初六：謙謙君子，用涉大川，吉。",
+        "haoTuVi": "Người quân tử khiêm nhường lại càng thêm khiêm nhường; dùng tâm thế ấy mà vượt qua sông lớn hiểm trở cũng đều tốt lành.",
+        "tieuTuongZh": "謙謙君子，卑以自牧也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Bắt đầu nhiệm vụ mới bằng thái độ hạ mình học hỏi sẽ giúp bạn hóa giải trở ngại và nhận được sự giúp đỡ từ nhiều phía."
+      },
+      {
+        "lineNumber": 2,
+        "lineTitleVi": "Lục Nhị",
+        "haoTuZh": "六二：鳴謙，貞吉。",
+        "haoTuVi": "Đức khiêm tốn tự nhiên vang tiếng xa gần từ tận đáy lòng, giữ chính đạo thì tốt lành.",
+        "tieuTuongZh": "鳴謙貞吉，中心得也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Sự khiêm nhường chân thật xuất phát từ nhân cách chứ không phải diễn kịch sẽ tự khắc tạo dựng uy tín bền sâu."
+      },
+      {
+        "lineNumber": 3,
+        "lineTitleVi": "Cửu Tam",
+        "haoTuZh": "九三：勞謙君子，有終吉。",
+        "haoTuVi": "Người quân tử có công lao to lớn mà vẫn giữ lòng khiêm nhường, sẽ có kết cục tốt lành bền vững.",
+        "tieuTuongZh": "勞謙君子，萬民服也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Dù đóng góp thành tích nổi bật nhất tập thể, việc giữ thái độ hòa nhã và không kể công sẽ giúp bạn được mọi người kính phục."
+      },
+      {
+        "lineNumber": 4,
+        "lineTitleVi": "Lục Tứ",
+        "haoTuZh": "六四：无不利，撝謙。",
+        "haoTuVi": "Không có điều gì bất lợi; hãy khéo léo bày tỏ sự khiêm nhường nhã nhặn đúng mực với trên dưới.",
+        "tieuTuongZh": "无不利撝謙；不違則也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Ở vị trí trung gian, thái độ tôn trọng cấp trên và nâng đỡ cấp dưới giúp mọi khâu phối hợp trôi chảy không vướng mắc."
+      },
+      {
+        "lineNumber": 5,
+        "lineTitleVi": "Lục Ngũ",
+        "haoTuZh": "六五：不富，以其鄰，利用侵伐，无不利。",
+        "haoTuVi": "Chẳng khoe khoang giàu có mà lòng người lân cận tự quy thuận; lợi cho việc dùng uy lực chinh phạt kẻ ngỗ ngược, không có gì bất lợi.",
+        "tieuTuongZh": "利用侵伐，征不服也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Khiêm tốn không đồng nghĩa với nhu nhược; khi lòng người đã đồng thuận, bạn hoàn toàn đủ chính danh để xử lý dứt điểm những phần tử phá rối."
+      },
+      {
+        "lineNumber": 6,
+        "lineTitleVi": "Thượng Lục",
+        "haoTuZh": "上六：鳴謙，利用行師，征邑國。",
+        "haoTuVi": "Tiếng tăm khiêm nhường đã lan rộng nhưng chí vẫn chưa thỏa; lợi cho việc tự chỉnh đốn quân ngũ, dẹp loạn ngay trong ấp nước của chính mình.",
+        "tieuTuongZh": "鳴謙，志未得也。可用行師，征邑國也。",
+        "polarity": "TRUNG",
+        "modernAdviceVi": "Trước khi muốn mở rộng ảnh hưởng ra bên ngoài, hãy quay lại chấn chỉnh những kỷ luật nội bộ và thói quen của chính bản thân mình."
+      }
+    ]
+  },
+  {
+    "kingWenNumber": 16,
+    "code6bit": "000100",
+    "nameZh": "豫",
+    "nameVi": "Lôi Địa Dự",
+    "hanViet": "Lôi Địa Dự",
+    "polarity": "CAT",
+    "coreThemeVi": "Thuận lòng người phấn chấn, dự phòng từ sớm và tránh đắm say hưởng lạc",
+    "quaiTuZh": "豫：利建侯行師。",
+    "quaiTuVi": "Quẻ Dự: Thuận lợi cho việc lập người hiền nắm giữ vùng đất và xuất quân hành động theo lòng người.",
+    "daiTuongZh": "雷出地奮，豫。先王以作樂崇德，殷薦之上帝，以配祖考。",
+    "daiTuongVi": "Sấm vang dậy từ lòng đất làm vạn vật phấn chấn, đó là tượng quẻ Dự; các bậc tiên vương noi theo đó mà sáng tác âm nhạc ca ngợi đức hạnh, long trọng tế lễ dâng lên Thượng đế và phối hưởng tổ tiên.",
+    "modernInterpretationVi": "Không khí chung đang hào hứng, tinh thần tập thể lên cao và dễ đạt được sự hưởng ứng mạnh mẽ khi khởi động chiến dịch mới. Song song với sự phấn khởi ấy, cần giữ đầu óc tỉnh táo dự phòng rủi ro và tránh sa vào tự mãn hưởng thụ sớm.",
+    "everydaySymbolsVi": [
+      "Lễ ra mắt sản phẩm, sự kiện truyền cảm hứng thu hút đông đảo công chúng",
+      "Lập kế hoạch dự phòng trước khi triển khai dự án quy mô lớn",
+      "Cảnh giác trước tâm lý hưng phấn quá đà dẫn đến tiêu xài thiếu kiểm soát"
+    ],
+    "actionableAdviceVi": "Tận dụng đà phấn khởi để gắn kết mọi người hành động đúng lúc, đồng thời luôn chuẩn bị phương án dự phòng và giữ kỷ luật chi tiêu.",
+    "lines": [
+      {
+        "lineNumber": 1,
+        "lineTitleVi": "Sơ Lục",
+        "haoTuZh": "初六：鳴豫，凶。",
+        "haoTuVi": "Mới đắc chí chút ít đã vội khoe khoang vui sướng ồn ào, tất dẫn đến hung họa.",
+        "tieuTuongZh": "初六鳴豫，志窮凶也。",
+        "polarity": "HUNG",
+        "modernAdviceVi": "Chớ vội ăn mừng hay khoe thành tích khi công việc chỉ mới có dấu hiệu khả quan ban đầu; sự tự mãn sớm dễ làm hỏng việc."
+      },
+      {
+        "lineNumber": 2,
+        "lineTitleVi": "Lục Nhị",
+        "haoTuZh": "六二：介于石，不終日，貞吉。",
+        "haoTuVi": "Tâm chí vững chãi như tảng đá tảng, không chờ hết một ngày đã sớm nhìn thấu cơ sự mà giữ mình, chính đạo tốt lành.",
+        "tieuTuongZh": "不終日，貞吉；以中正也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Giữa bầu không khí náo nhiệt dễ bị cuốn theo đám đông, sự tỉnh táo nhìn xa trông rộng giúp bạn giữ vững lập trường đúng đắn."
+      },
+      {
+        "lineNumber": 3,
+        "lineTitleVi": "Lục Tam",
+        "haoTuZh": "六三：盱豫，悔。遲有悔。",
+        "haoTuVi": "Ngước mắt trông ngóng nịnh bợ kẻ có quyền để cầu vui, ắt phải hối hận; nếu chần chừ không sớm dứt ra thì càng hối hận thêm.",
+        "tieuTuongZh": "盱豫有悔，位不當也。",
+        "polarity": "HUNG",
+        "modernAdviceVi": "Dựa dẫm vào lời hứa hẹn hào nhoáng hoặc chạy theo lợi ích phù phiếm từ người khác chỉ khiến bạn đánh mất tự chủ; cần tỉnh ngộ ngay."
+      },
+      {
+        "lineNumber": 4,
+        "lineTitleVi": "Cửu Tứ",
+        "haoTuZh": "九四：由豫，大有得。勿疑。朋盍。",
+        "haoTuVi": "Nhờ mình mà muôn người được vui vẻ thuận hòa, thu được thành quả lớn lao; chớ nên nghi ngại, bạn bè đồng chí hướng sẽ tự khắc tụ hội đông đảo.",
+        "tieuTuongZh": "由豫，大有得；志大行也。",
+        "polarity": "CAT",
+        "modernAdviceVi": "Khi bạn làm việc với tâm thế chân thành đem lại lợi ích thiết thực cho số đông, sự tin tưởng sẽ thu hút nhân tài tụ hội quanh bạn."
+      },
+      {
+        "lineNumber": 5,
+        "lineTitleVi": "Lục Ngũ",
+        "haoTuZh": "六五：貞疾，恆不死。",
+        "haoTuVi": "Đang mắc chứng bệnh trì trệ kéo dài vì bị lấn át, nhưng nhờ giữ được vị trí trung chính nên vẫn bền bỉ không bị tiêu vong.",
+        "tieuTuongZh": "六五貞疾，乘剛也。恆不死，中未亡也。",
+        "polarity": "TRUNG",
+        "modernAdviceVi": "Dù đang bị áp lực chi phối hoặc rơi vào thế yếu, việc giữ vững nguyên tắc cốt lõi và sự kiên trì sẽ giúp bạn trụ vững chờ cơ hội phục hồi."
+      },
+      {
+        "lineNumber": 6,
+        "lineTitleVi": "Thượng Lục",
+        "haoTuZh": "上六：冥豫，成有渝，无咎。",
+        "haoTuVi": "Đã sa vào cảnh mê đắm hưởng lạc tận cùng; nhưng nếu việc đã lỡ mà biết kịp thời thay đổi sửa mình thì không còn lỗi lầm.",
+        "tieuTuongZh": "冥豫在上，何可長也。",
+        "polarity": "TRUNG",
+        "modernAdviceVi": "Nếu nhận ra mình đang lún sâu vào thói quen buông thả hay ảo tưởng, chỉ cần dứt khoát điều chỉnh lại nếp sống ngay bây giờ thì vẫn cứu vãn được."
+      }
+    ]
+  }
+]

@@ -293,7 +293,7 @@ describe('POST /api/trach-nhat & HEAD /api/agent (V2-M3b Server Contracts)', () 
     expect(skillMd).not.toContain('phuUcDungThan');
 
     const llmsTxt = readFileSync(resolve(REPO_ROOT, 'apps/web/public/llms.txt'), 'utf8');
-    expect(llmsTxt).toContain('sovana-mcp@0.4.1');
+    expect(llmsTxt).toContain('sovana-mcp@0.5.0');
     expect(llmsTxt).toContain('find_auspicious_dates');
     expect(llmsTxt).toContain('/api/trach-nhat');
     expect(llmsTxt).toContain('CHA_ME_CON_CAI');
@@ -303,7 +303,7 @@ describe('POST /api/trach-nhat & HEAD /api/agent (V2-M3b Server Contracts)', () 
       resolve(REPO_ROOT, 'apps/web/src/components/AgentsGuidePage.tsx'),
       'utf8',
     );
-    expect(agentsPage).toContain('sovana-mcp@0.4.1');
+    expect(agentsPage).toContain('sovana-mcp v0.5.0');
     expect(agentsPage).toContain('find_auspicious_dates');
     expect(agentsPage).toContain('/api/trach-nhat');
     expect(agentsPage).toContain('CHA_ME_CON_CAI');
