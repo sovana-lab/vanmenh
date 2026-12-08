@@ -163,7 +163,7 @@ describe('Client Bundle Decoupling & Zero-Leak Security Verification', () => {
       },
       caches: {
         open: async () => fakeCache,
-        keys: async () => ['vanmenh-shell-v0.3.0'],
+        keys: async () => ['vanmenh-shell-v0.4.0'],
         delete: async () => true,
       },
     };

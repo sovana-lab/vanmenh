@@ -36,12 +36,12 @@
    - **Hỏi Chuyên Gia 7 Chủ Đề:** Đặt câu hỏi theo lá số cho công danh, tài chính, tình cảm, nhà đất, sức khỏe, con cái, và vận năm.
    - **Hợp bàn 2 Lá Số 3 Chế Độ:** Đối chiếu 2 lá số theo chế độ *Hôn nhân*, *Đối tác làm ăn* và *Cha mẹ – Con cái* với phân tích 8 mạch Phi Tứ Hóa giao thoa và Bát Tự bổ trợ Hỷ Dụng Thần.
 
-2. **Lịch pháp Thiên văn & Địa danh Lịch sử Việt Nam (`sovana-geo-time@0.3.0` · `/api/locations` · `/api/calendar/convert` · `/api/trach-nhat`):**
+2. **Lịch pháp Thiên văn & Địa danh Lịch sử Việt Nam (`sovana-geo-time@0.4.0` · `/api/locations` · `/api/calendar/convert` · `/api/trach-nhat`):**
    - Bảng lịch thiên văn nhị phân `ephemeris_1900_2100.bin` (`58.904 B` / `58,9 KB`) biên dịch ngoại tuyến từ **NASA JPL `DE440s`** cho toàn bộ `73.414` ngày (`1900–2100`).
    - Quy đổi hai chiều **Âm lịch ⇄ Dương lịch** (tự động phát hiện Tháng Nhuận, kiểm chứng khứ hồi `146.828` phép thử không lệch ngày) và đối chiếu `2.874` ngày chênh lệch Sóc Vọng Việt Nam `UTC+7` (**Quyết định `121-CP`**) so với Bắc Kinh `UTC+8` (`1968`, `1985`, `2007`, `2030`).
    - Tra cứu địa danh lưỡng thời gian Việt Nam (**63 tỉnh cũ / `696` quận huyện cũ ↔ 34 tỉnh thành theo Nghị quyết `202/2025/QH15`**, cùng `26` biệt danh lịch sử & `24` đơn vị đặc thù/hải đảo), áp dụng lịch sử múi giờ Bắc/Nam (`1945 UTC+9`, `1960–1975` miền Bắc `UTC+7` / miền Nam `UTC+8`), **Giờ Mặt Trời Thật** Jean Meeus và góc phương vị WGS-84 Vincenty.
 
-3. **Nhân An Sao Tất Định & Định Bàn Bayes Mù (`sovana-kernel@0.3.0` · `sovana-solver@0.3.0`):**
+3. **Nhân An Sao Tất Định & Định Bàn Bayes Mù (`sovana-kernel@0.4.0` · `sovana-solver@0.4.0`):**
    - An đầy đủ **`105` sao bản mệnh** trong `nam-phai` và `toan-thu` (`14` chính tinh + `91` phụ tinh / vòng sao / sát tinh) và **`104` sao bản mệnh** trong `bac-phai-phi-tinh` (12×12 Phi Cung Tứ Hóa, Tự Hóa Ly Tâm/Hướng Tâm, Lai Nhân Cung, 6 biến thể Tứ Hóa Canh) cùng **`9` Lưu Động Tinh**, `4` Lưu Niên Tứ Hóa và `12` Nguyệt Hạn Âm lịch, tách biệt silo không pha tạp.
    - **Tứ Trụ Bát Tự Chuyên Sâu & Lục Hào Tăng San Bốc Dịch:** 10 Đại Vận (100 năm), Lưu Niên/Lưu Nguyệt, Hợp–Xung–Hình–Hại–Phá, tổng hợp Dụng Thần (`dungThanSynthesis`), hệ quy chiếu Dụng/Nguyên/Kỵ/Cừu Thần Lục Hào cùng nhật ký nghiệm lý 1–3 tháng tại `localStorage` kèm xuất/nhập JSON an toàn.
    - **Định Bàn Bayes Mù:** Ngân hàng `96` câu hỏi đơn biến phân tầng theo nhóm tuổi (`<25`, `25–40`, `>40`; `0%` lộ tên Địa chi) chấm xác suất Shannon-entropy trên **12 lá số ứng viên thực tế** của ngày sinh.
@@ -61,11 +61,11 @@ Vận Mệnh exposes both an HTTP JSON/Markdown oracle for web agents and a loca
 | **Agent Oracle API** | `GET /api/agent` · `POST https://vanmenh-tuvi.vercel.app/api/agent` | Zero-auth, stateless JSON (~3–5 KB) or Markdown (`format: "markdown"` / `Accept: text/markdown`) for `action` in `["chart", "synastry", "iching", "ask"]` (25 req/min per IP, SHA-256 verification digest) |
 | **Agent Skill Blueprint** | [`https://vanmenh-tuvi.vercel.app/skill.md`](./apps/web/public/skill.md) | Copy-paste YAML skill specification and `curl` schemas for autonomous agents |
 | **LLMs Directory** | [`https://vanmenh-tuvi.vercel.app/llms.txt`](./apps/web/public/llms.txt) | Machine-readable index of oracle capabilities, agent endpoints, and human web UI |
-| **Local MCP Server** | `npx -y sovana-mcp@0.3.0` | Zero-dependency stdio JSON-RPC 2.0 server from [`sovana-lab/sovana`](https://github.com/sovana-lab/sovana) exposing 7 deterministic tools *(note: Python `sovana` PyPI distribution is upcoming — use `npx -y sovana-mcp@0.3.0` or local workspace install)* |
+| **Local MCP Server** | `npx -y sovana-mcp@0.4.0` | Zero-dependency stdio JSON-RPC 2.0 server from [`sovana-lab/sovana`](https://github.com/sovana-lab/sovana) exposing 10 tools (`9` deterministic + `1` opt-in dossier store) & 6 Thầy Số workflows *(note: Python `sovana` PyPI distribution is upcoming — use `npx -y sovana-mcp@0.4.0` or local workspace install)* |
 
 ### Serverless API Endpoints (`/api/*`)
 
-All endpoints run in stateless Vercel Functions (`apiClient.ts`) powered directly by published npm `sovana-geo-time@0.3.0`, `sovana-kernel@0.3.0`, and `sovana-solver@0.3.0` with zero DB persistence:
+All endpoints run in stateless Vercel Functions (`apiClient.ts`) powered directly by published npm `sovana-geo-time@0.4.0`, `sovana-kernel@0.4.0`, and `sovana-solver@0.4.0` with zero DB persistence:
 - `GET /api/health` · `GET /api/thien-thoi` · `GET /api/locations`
 - `POST /api/calendar/convert` · `POST /api/chart/bundle` · `POST /api/expert/ask`
 - `POST /api/rectification/init` · `POST /api/rectification/step` · `POST /api/hop-ban` · `POST /api/trach-nhat`
@@ -77,7 +77,7 @@ All endpoints run in stateless Vercel Functions (`apiClient.ts`) powered directl
 
 ```text
 vanmenh/
-├── api/                     # Stateless Vercel Serverless Functions (/api/* & /api/agent) dùng sovana-*@0.3.0
+├── api/                     # Stateless Vercel Serverless Functions (/api/* & /api/agent) dùng sovana-*@0.4.0
 ├── specs/                   # Dữ liệu cổ thư công cộng & đặc tả JSON tham chiếu biên dịch KB
 ├── kb/                      # Kho 1.683 quy tắc luận giải 12 cung phân mảnh lazy-load (@vanmenh/kb)
 ├── rectification-bank/      # Ngân hàng 96 câu hỏi Định bàn Bayes theo nhóm tuổi (@vanmenh/rectification-bank)

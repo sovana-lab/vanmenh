@@ -413,7 +413,7 @@ describe('Agent-Native Oracle API (/api/agent), Discovery Files (/skill.md, /llm
     const clampedData = (await clampedRes.json()) as { focusYear: number };
     expect(clampedData.focusYear).toBe(2100);
 
-    // skill.md chartSha256 lockstep with live sovana-kernel@0.3.0 execution
+    // skill.md chartSha256 lockstep with live sovana-kernel@0.4.0 execution
     resetRateLimitStore();
     const sampleRes = await agentRoute.fetch(
       makeAgentReq({
