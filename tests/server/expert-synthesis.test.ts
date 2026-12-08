@@ -642,4 +642,92 @@ describe('Deterministic Expert Scoring & Synthesis Engine', () => {
       }
     }
   });
+
+  it('uses plain everyday Vietnamese without finance jargon and blends dual major stars naturally', async () => {
+    const OPAQUE_FINANCE_RE =
+      /khóa trước phần tích sản|quy tắc cắt lỗ|quỹ dự phòng cứng|bắt buộc khóa|khóa lợi nhuận/i;
+
+    const samples = [
+      { label: 'DEMO_NP', overrides: { activeSilo: 'nam-phai', careerCategory: 'finance_business' } },
+      { label: 'DEMO_TT', overrides: { activeSilo: 'toan-thu', careerCategory: 'engineering_tech' } },
+      {
+        label: '1994_DUAL',
+        overrides: {
+          year: 1994,
+          month: 5,
+          day: 22,
+          hour: 14,
+          minute: 5,
+          gender: 'male',
+          birthLocation: 'Đà Nẵng',
+          activeSilo: 'nam-phai',
+        },
+      },
+      {
+        label: '1988_DUAL',
+        overrides: {
+          year: 1988,
+          month: 7,
+          day: 9,
+          hour: 10,
+          minute: 10,
+          gender: 'female',
+          birthLocation: 'Hà Nội',
+          activeSilo: 'nam-phai',
+        },
+      },
+    ];
+
+    let verifiedDualBlend = false;
+
+    for (const s of samples) {
+      const res = await chartBundleRoute.fetch(makeBundleRequest(s.overrides));
+      expect(res.status, s.label).toBe(200);
+      const bundle = (await res.json()) as {
+        activeSheet: {
+          palacesByBranch: Array<{
+            palaceName: string;
+            majorStars: Array<{ name: string }>;
+            borrowedMajorStars: Array<{ name: string }>;
+          }>;
+        };
+        expertReport: ExpertReportViewModel;
+      };
+      const report = bundle.expertReport;
+      expect(JSON.stringify(report), s.label).not.toMatch(OPAQUE_FINANCE_RE);
+
+      const taiPalace = bundle.activeSheet.palacesByBranch.find((p) => p.palaceName === 'Tài Bạch');
+      const taiMajors = taiPalace
+        ? taiPalace.majorStars.length > 0
+          ? taiPalace.majorStars
+          : taiPalace.borrowedMajorStars
+        : [];
+      if (taiMajors.length >= 2) {
+        const secondName = taiMajors[1]!.name;
+        const moneyAspect = report.sixAspects.find((a) => a.id === 'money-habit')!;
+        expect(moneyAspect.plainProseVi, `${s.label} money-habit dual blend`).toMatch(
+          new RegExp(`(kết hợp thêm nét|bù lại có ${secondName}).*${secondName}|bù lại có ${secondName}`),
+        );
+        verifiedDualBlend = true;
+      }
+
+      const menhPalace = bundle.activeSheet.palacesByBranch.find((p) => p.palaceName === 'Mệnh');
+      const menhMajors = menhPalace
+        ? menhPalace.majorStars.length > 0
+          ? menhPalace.majorStars
+          : menhPalace.borrowedMajorStars
+        : [];
+      if (menhMajors.length >= 2) {
+        const secondName = menhMajors[1]!.name;
+        const outerAspect = report.sixAspects.find((a) => a.id === 'outer-self')!;
+        expect(outerAspect.plainProseVi, `${s.label} outer-self dual blend`).toContain(
+          `pha thêm nét`,
+        );
+        expect(outerAspect.plainProseVi, `${s.label} outer-self second star`).toContain(secondName);
+        verifiedDualBlend = true;
+      }
+    }
+
+    expect(verifiedDualBlend).toBe(true);
+  });
 });

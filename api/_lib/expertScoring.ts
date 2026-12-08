@@ -45,7 +45,7 @@ const PALACE_RISK_REMEDY: Record<string, string> = {
   'Nô Bộc': 'Thận trọng khi cho vay mượn, đứng tên bảo lãnh hoặc hùn hạp làm ăn với bạn bè/đối tác chưa kiểm chứng kỹ.',
   'Thiên Di': 'Đi xa hoặc đổi môi trường cần chuẩn bị kế hoạch dự phòng rõ ràng, giữ lời nói chuẩn mực khi giao tiếp xã hội.',
   'Tật Ách': 'Khám sức khỏe định kỳ 6 tháng/lần, điều chỉnh giờ ngủ và ăn uống điều độ thay vì đợi cơ thể lên tiếng.',
-  'Tài Bạch': 'Tách riêng quỹ dự phòng an toàn (tối thiểu 6 tháng chi tiêu), tránh đầu tư lướt sóng hoặc dùng đòn bẩy cao.',
+  'Tài Bạch': 'Tách riêng một khoản tiền dự phòng (tối thiểu 6 tháng chi tiêu), tránh đầu tư lướt sóng hoặc vay nợ quá sức.',
   'Tử Tức': 'Kiên nhẫn lắng nghe con cái và chọn cách đồng hành nhẹ nhàng thay vì áp đặt kỳ vọng cứng nhắc.',
   'Phu Thê': 'Chậm lại để tìm hiểu kỹ trước khi cam kết lâu dài, ưu tiên đối thoại thẳng thắn và tránh mang áp lực bên ngoài về nhà.',
   'Huynh Đệ': 'Minh bạch ranh giới tài chính giữa anh em, giúp nhau bằng công sức hoặc định hướng thay vì đứng ra vay hộ.',
@@ -285,7 +285,7 @@ const MONTH_ACTION_BY_PALACE: Record<string, { do1: string; do2: string; dont1: 
     dont2: 'Không chủ quan khi mệt lặp lại.',
   },
   'Tài Bạch': {
-    do1: 'Rà soát thu chi, chốt công nợ, tích sản.',
+    do1: 'Rà soát thu chi, chốt công nợ, trích tiền để dành.',
     do2: 'Đàm phán giá trị theo kết quả thực.',
     dont1: 'Tránh đầu tư đám đông, vay tiêu dùng.',
     dont2: 'Không dồn vốn vào một kênh rủi ro.',

@@ -724,7 +724,7 @@ function buildDomainSections(
           `Cung Tài Bạch ${taiPalace.branchVi} · ${taiStars} · Điền Sản`,
           activeSheet.silo,
           `Trục Tài Bạch tại ${taiPalace.stemVi} ${taiPalace.branchVi} (${taiStars}) cho thấy dòng tiền gắn chặt với giá trị chuyên môn thực tế và khả năng chuyển hóa tích lũy sang tài sản hữu hình ở cung Điền Trạch.`,
-          'Ưu tiên phân bổ kỷ luật giữa thanh khoản dự phòng và tài sản tích lũy dài hạn.',
+          'Ưu tiên giữ sẵn một khoản tiền mặt phòng thân song song với phần để dành lâu dài.',
           'Tử Vi Đẩu Số Toàn Thư Q.2',
           `taiPalace=${taiPalace.branchVi} ∧ stars=[${taiStars}]`,
         ),

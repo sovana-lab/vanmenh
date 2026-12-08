@@ -89,7 +89,7 @@ export const STAR_PLAIN_PROFILE: Record<string, StarPlainProfile> = {
     innerWorld: 'trọng sự tự chủ tài chính, ít nói lời hoa mỹ nhưng sống có trách nhiệm',
     careerFit: 'tài chính, ngân hàng, kế toán, kỹ thuật sản xuất, thương mại, bất động sản hoặc kinh doanh thực chất',
     careerMode: 'TU_CHU',
-    moneyHabit: 'có tư duy kiếm tiền thực tế và chăm chỉ; hợp tích sản đều đặn hơn là mạo hiểm theo cảm hứng',
+    moneyHabit: 'kiếm tiền thực tế, chịu khó và biết tính toán; hợp dành dụm đều đặn vào tài sản bền vững hơn là đầu tư theo cảm hứng',
     loveStyle: 'yêu bằng hành động thực tế hơn lời nói ngọt; cần chủ động thể hiện sự mềm mỏng để bạn đời không thấy khô khan',
     healthNote: 'hô hấp, phổi, xoang và chấn thương nhẹ do làm việc quá sức',
   },
@@ -122,7 +122,7 @@ export const STAR_PLAIN_PROFILE: Record<string, StarPlainProfile> = {
     innerWorld: 'trọng sự an toàn gia đạo và tích lũy lâu dài, sống có chừng mực và trọng lễ nghĩa',
     careerFit: 'quản trị tài chính, vận hành doanh nghiệp, bất động sản, hậu cần, hành chính hoặc quản lý tài sản',
     careerMode: 'QUAN_LY',
-    moneyHabit: 'giữ tiền và tích sản rất tốt; hợp chiến lược tích lũy đều vào tài sản bền vững thay vì lướt sóng',
+    moneyHabit: 'giữ tiền chắc tay, biết lo xa; hợp tích góp đều vào tài sản an toàn, lâu dài thay vì lướt sóng ngắn hạn',
     loveStyle: 'trọng gia đình, tìm kiếm bạn đời ổn định, chân thành và cùng chí hướng xây dựng tổ ấm',
     healthNote: 'dạ dày, tiêu hóa và cần duy trì vận động đều để tránh ì trệ thể chất',
   },
@@ -144,7 +144,7 @@ export const STAR_PLAIN_PROFILE: Record<string, StarPlainProfile> = {
     innerWorld: 'giàu khát vọng trải nghiệm, thích môi trường mới mẻ và giỏi nắm bắt tâm lý đối phương',
     careerFit: 'marketing, kinh doanh, truyền thông, giải trí, thương mại dịch vụ, đàm phán hoặc khởi nghiệp sáng tạo',
     careerMode: 'TU_CHU',
-    moneyHabit: 'kiếm tiền nhanh từ cơ hội và quan hệ, nhưng dễ tiêu thoáng cho trải nghiệm; cần khóa một phần thu nhập vào tài sản cố định',
+    moneyHabit: 'nhạy bén kiếm tiền từ cơ hội và quan hệ, nhưng dễ tiêu thoáng cho trải nghiệm; có tiền về nên cất sẵn một phần riêng để giữ của',
     loveStyle: 'đào hoa, dễ được chú ý; hạnh phúc bền lâu khi chọn lọc kỹ và giữ sự chung thủy trước cám dỗ xã giao',
     healthNote: 'gan, thận, giấc ngủ và cần tiết chế tiệc tùng hoặc sinh hoạt thất thường',
   },
@@ -188,7 +188,7 @@ export const STAR_PLAIN_PROFILE: Record<string, StarPlainProfile> = {
     innerWorld: 'ghét sự rườm rà, trọng thực lực và càng qua thử thách càng rèn được bản lĩnh sắc bén',
     careerFit: 'kỹ thuật chuyên sâu, quản lý dự án khó, khởi nghiệp, thương mại, sản xuất, logistics hoặc lĩnh vực cạnh tranh cao',
     careerMode: 'TU_CHU',
-    moneyHabit: 'có khả năng tạo đột phá thu nhập khi dám làm; nhưng cần quy tắc cắt lỗ và quỹ dự phòng cứng',
+    moneyHabit: 'dám làm dám chịu nên dễ tạo bước nhảy về thu nhập, nhưng tiền cũng hay biến động mạnh; cần biết dừng đúng lúc khi thấy rủi ro và luôn giữ sẵn một khoản phòng thân',
     loveStyle: 'tình cảm mạnh mẽ, dứt khoát; nên chọn bạn đời bản lĩnh, hiểu tính độc lập và không ghen tuông vụn vặt',
     healthNote: 'hô hấp, cơ xương khớp, tai nạn va chạm nhỏ khi vội vàng và stress cấp tính',
   },
@@ -199,7 +199,7 @@ export const STAR_PLAIN_PROFILE: Record<string, StarPlainProfile> = {
     innerWorld: 'khát khao tự do, không thích bị đóng khung và học nhanh nhất từ thực chiến',
     careerFit: 'công nghệ mới, sáng tạo sản phẩm, tái cấu trúc kinh doanh, kiến trúc/xây dựng, khởi nghiệp hoặc R&D',
     careerMode: 'TU_CHU',
-    moneyHabit: 'dòng tiền lên xuống theo chu kỳ dự án (kiếm được nhưng cũng mạnh tay chi để đầu tư lại); sống còn là khóa lợi nhuận sang tài sản an toàn',
+    moneyHabit: 'tiền bạc hay lên xuống theo từng đợt làm ăn — kiếm được nhưng cũng mạnh tay chi để xoay vòng; mỗi khi có lãi nên cất bớt sang tiết kiệm hoặc tài sản giữ lâu dài',
     loveStyle: 'thích sự mới mẻ và tôn trọng cá tính riêng; nên kết hôn khi cả hai đã đủ chín chắn để cùng nhau ổn định',
     healthNote: 'tiêu hóa, thận – tiết niệu và tình trạng kiệt sức do dồn lực quá mạnh theo đợt',
   },
@@ -220,7 +220,9 @@ export function getPalaceMajorProfile(palace: ZiweiPalaceIR): {
   primaryStar: ZiweiStarIR | null;
   secondaryStar: ZiweiStarIR | null;
   profile: StarPlainProfile;
+  secondaryProfile: StarPlainProfile | null;
   isBright: boolean;
+  secondaryBright: boolean;
   starPhraseVi: string;
 } {
   const majors = getEffectiveMajorStars(palace);
@@ -228,12 +230,57 @@ export function getPalaceMajorProfile(palace: ZiweiPalaceIR): {
   const secondaryStar = majors[1] ?? null;
   const profile =
     (primaryStar && STAR_PLAIN_PROFILE[primaryStar.name]) || STAR_PLAIN_PROFILE['Thiên Phủ']!;
+  const secondaryProfile =
+    (secondaryStar && STAR_PLAIN_PROFILE[secondaryStar.name]) || null;
   const isBright = primaryStar ? isBrightStar(primaryStar.brightness) : false;
+  const secondaryBright = secondaryStar ? isBrightStar(secondaryStar.brightness) : false;
   const rawList = formatStarsWithBrightness(majors);
   const starPhraseVi = palace.voChinhDieu
     ? `Vô Chính Diệu (mượn ${rawList} từ đối cung)`
     : rawList;
-  return { primaryStar, secondaryStar, profile, isBright, starPhraseVi };
+  return {
+    primaryStar,
+    secondaryStar,
+    profile,
+    secondaryProfile,
+    isBright,
+    secondaryBright,
+    starPhraseVi,
+  };
+}
+
+function describeDualStarBlendVi(
+  info: ReturnType<typeof getPalaceMajorProfile>,
+  mode: 'personality' | 'money',
+): string {
+  if (!info.secondaryStar || !info.secondaryProfile) return '';
+  if (mode === 'personality') {
+    return `, pha thêm nét ${info.secondaryProfile.archetypeShort} của ${info.secondaryStar.name}`;
+  }
+  if (!info.isBright && info.secondaryBright) {
+    return `; bù lại có ${info.secondaryStar.name} (${info.secondaryStar.brightness}) đi cùng giúp giữ nét ${info.secondaryProfile.archetypeShort} hơn`;
+  }
+  return `, kết hợp thêm nét ${info.secondaryProfile.archetypeShort} của ${info.secondaryStar.name}`;
+}
+
+function describeTaiDrainGuidanceVi(
+  palace: ZiweiPalaceIR,
+  taiScore: ExpertPalaceScore,
+  drainStars: readonly string[],
+): string {
+  if (drainStars.length === 0) return '';
+  const rescueCues = Array.from(
+    new Set([
+      ...[...palace.majorStars, ...palace.minorStars]
+        .filter((s) => s.sihuaTransform === 'Hóa Khoa' || s.sihuaTransform === 'Hóa Lộc')
+        .map((s) => `${s.name} ${s.sihuaTransform}`),
+      ...(taiScore.catStars.includes('Lộc Tồn') ? ['Lộc Tồn'] : []),
+    ]),
+  );
+  if (rescueCues.length > 0) {
+    return `Vì có ${drainStars.join(', ')} nên đôi lúc dễ phát sinh khoản chi bất ngờ; may nhờ ${rescueCues.slice(0, 2).join(', ')} đỡ lại, chỉ cần có tiền về là trích sẵn một phần cất riêng (tiết kiệm hoặc tài sản giữ lâu dài) trước khi chi tiêu thì vẫn giữ được nền tài chính vững.`;
+  }
+  return `Vì có ${drainStars.join(', ')} nên dễ phát sinh những khoản chi bất ngờ ngoài dự tính; cách giữ tiền hiệu quả nhất là có thu nhập về thì trích sẵn một phần cất riêng trước khi chi tiêu.`;
 }
 
 export function buildFocusPalaceProof(
@@ -415,7 +462,7 @@ const CAREER_CONTEXT_LENS: Record<string, CareerContextLens> = {
       TU_CHU: 'xây sản phẩm số ngách, nhận thầu giải pháp kỹ thuật hoặc khởi nghiệp có đầu ra rõ',
       CHUYEN_MON: 'chuyên gia kỹ thuật sâu, kiến trúc hệ thống, dữ liệu hoặc R&D khó thay thế',
     },
-    cashflowNoteVi: 'tăng thu bền khi gắn thù lao với giá trị hệ thống/sản phẩm thay vì bán lẻ giờ công, kèm quỹ dự phòng 6 tháng trước biến động dự án',
+    cashflowNoteVi: 'thu nhập bền hơn khi gắn với giá trị sản phẩm hoặc hệ thống làm ra thay vì chỉ tính theo giờ công, đồng thời luôn để sẵn khoảng 6 tháng sinh hoạt phí phòng khi đổi dự án',
     guardrailVi: 'tránh làm kỹ thuật thuần túy mà thiếu ghi nhận đóng góp hoặc nhận sửa lỗi ngoài phạm vi cam kết',
   },
   finance_business: {
@@ -426,7 +473,7 @@ const CAREER_CONTEXT_LENS: Record<string, CareerContextLens> = {
       TU_CHU: 'tự chủ thương mại, dịch vụ doanh nghiệp hoặc mô hình tinh gọn có dòng tiền dương sớm',
       CHUYEN_MON: 'phân tích tài chính, thẩm định rủi ro hoặc cố vấn chiến lược thương mại',
     },
-    cashflowNoteVi: 'sống còn là tách vốn lưu động khỏi tài sản an toàn và khóa 25–30% lợi nhuận thực nhận vào kênh ít biến động',
+    cashflowNoteVi: 'nên tách rạch ròi tiền xoay vòng làm ăn với tiền để dành gia đình, mỗi khi có lãi nên cất riêng khoảng 25–30% vào kênh an toàn',
     guardrailVi: 'tránh dùng nợ ngắn hạn mở rộng quá nhanh, đứng tên bảo lãnh hoặc hùn vốn miệng thiếu điều khoản rút lui',
   },
   medicine_research: {
@@ -437,7 +484,7 @@ const CAREER_CONTEXT_LENS: Record<string, CareerContextLens> = {
       TU_CHU: 'phòng chuyên môn độc lập hoặc tư vấn chuyên sâu có kiểm chứng thực tế',
       CHUYEN_MON: 'chuyên gia lâm sàng, y dược chuyên khoa hoặc nghiên cứu sâu tích uy tín theo thâm niên',
     },
-    cashflowNoteVi: 'thu nhập tăng đều theo thâm niên và chữ tín nghề; nên tránh bỏ vốn vào kênh đầu cơ cần bám bảng liên tục gây phân tán tâm sức',
+    cashflowNoteVi: 'thu nhập tăng đều theo tay nghề và uy tín lâu năm; không nên bỏ vốn vào kênh đầu cơ cần canh bảng liên tục gây phân tán tâm sức',
     guardrailVi: 'tránh dồn ca trực hoặc đề tài quá tải kéo dài và giữ chặt chuẩn mực hồ sơ chuyên môn',
   },
   law_governance: {
@@ -448,7 +495,7 @@ const CAREER_CONTEXT_LENS: Record<string, CareerContextLens> = {
       TU_CHU: 'văn phòng tư vấn pháp lý/quản trị độc lập hoặc cố vấn tái cấu trúc',
       CHUYEN_MON: 'luật sư tư vấn/tranh tụng, kiểm toán tuân thủ hoặc hoạch định quy chế',
     },
-    cashflowNoteVi: 'dòng tiền vững nhất đến từ hợp đồng cố vấn định kỳ và sự kín kẽ chứng từ; tuyệt đối tránh hợp tác mập mờ làm tổn hại uy tín',
+    cashflowNoteVi: 'nguồn thu vững nhất đến từ uy tín tư vấn lâu dài và giấy tờ chặt chẽ; tránh hợp tác mập mờ làm ảnh hưởng danh tiếng',
     guardrailVi: 'tránh đối đầu cảm tính nơi tổ chức; mọi phản biện đều neo bằng chứng từ và quy trình',
   },
   arts_education: {
@@ -459,7 +506,7 @@ const CAREER_CONTEXT_LENS: Record<string, CareerContextLens> = {
       TU_CHU: 'thương hiệu giảng dạy/sáng tạo cá nhân hoặc xưởng nội dung – thiết kế tinh gọn',
       CHUYEN_MON: 'giảng dạy chuyên sâu, sáng tạo nội dung hoặc thiết kế ứng dụng mang dấu ấn riêng',
     },
-    cashflowNoteVi: 'thu nhập dễ dao động theo mùa dự án; nên chuẩn hóa tri thức thành học liệu hoặc gói dịch vụ lặp lại và khóa trước chi phí cố định',
+    cashflowNoteVi: 'thu nhập hay lên xuống theo mùa dự án; nên đóng gói kiến thức thành khóa học hoặc gói dịch vụ lặp lại và dự trù trước các khoản chi cố định hằng tháng',
     guardrailVi: 'tránh nhận việc theo nể nang thiếu thỏa thuận bản quyền hoặc định giá thấp công sức sáng tạo',
   },
 };
@@ -474,7 +521,7 @@ export function getCareerContextLens(careerCategory: string): CareerContextLens 
         TU_CHU: 'tự chủ điều hành mảng riêng khi đã có đầu ra khách hàng và quỹ đệm ổn định',
         CHUYEN_MON: 'đào sâu thành chuyên gia lõi hoặc cố vấn nghiệp vụ khó thay thế',
       },
-      cashflowNoteVi: 'tách rõ tài khoản vận hành nghề nghiệp, quỹ dự phòng 6 tháng và kênh tích sản dài hạn',
+      cashflowNoteVi: 'nên chia rõ tiền chi tiêu – làm ăn hằng ngày, khoản dự phòng 6 tháng sinh hoạt và phần để dành lâu dài',
       guardrailVi: 'chốt rõ phạm vi trách nhiệm và quyền lợi bằng văn bản trước khi nhận việc mới hoặc hợp tác',
     }
   );
@@ -907,7 +954,7 @@ function buildQaPresets(
     {
       topicId: 'tien-bac',
       labelVi: 'Giữ tiền & tránh hao tài',
-      questionVi: 'Tài chính dễ hao ở đâu và cách tích sản nào bền nhất?',
+      questionVi: 'Tiền bạc dễ hao ở đâu và cách giữ tiền nào bền nhất?',
     },
   ];
 
@@ -1028,7 +1075,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
       {
         kind: 'classical_axiom',
         sourceVi: `${sourcePrefix} · Luận Cung Tài Bạch`,
-        quoteVi: `Cung Tài Bạch (${tai.branchVi}) cho thấy cách tạo và giữ tài lộc; gặp Lộc thì tụ tài, gặp Hao/Kiếp hay Kỵ xung cần kỷ luật tích sản.`,
+        quoteVi: `Cung Tài Bạch (${tai.branchVi}) cho thấy cách tạo và giữ tài lộc; gặp Lộc thì tụ tài, gặp Hao/Kiếp hay Kỵ xung cần thói quen giữ tiền và để dành đều đặn.`,
       },
     ],
     maxCount: 1,
@@ -1048,7 +1095,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
       id: 'outer-self',
       titleVi: 'Tính cách bên ngoài',
       subtitleVi: `Mệnh (${menh.branchVi}) · ${menhInfo.starPhraseVi}`,
-      plainProseVi: `Ấn tượng bên ngoài nổi rõ nét ${menhInfo.isBright ? menhInfo.profile.outerBright : menhInfo.profile.outerDim}.${
+      plainProseVi: `Ấn tượng bên ngoài nổi rõ nét ${menhInfo.isBright ? menhInfo.profile.outerBright : menhInfo.profile.outerDim}${describeDualStarBlendVi(menhInfo, 'personality')}.${
         menh.voChinhDieu
           ? ` Do Mệnh Vô Chính Diệu mượn lực đối cung ${oppMenh.palaceName} (${oppMenh.branchVi}), bạn thích nghi nhanh nhưng cần giữ chuẩn mực gốc.`
           : ''
@@ -1141,11 +1188,11 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
       id: 'money-habit',
       titleVi: 'Thói quen & dòng chảy tiền bạc',
       subtitleVi: `Tài Bạch (${tai.branchVi}) · ${taiScore.score}/100`,
-      plainProseVi: `Tài Bạch có ${taiInfo.starPhraseVi}: ${taiInfo.profile.moneyHabit}. ${
+      plainProseVi: `Tài Bạch có ${taiInfo.starPhraseVi}: ${taiInfo.profile.moneyHabit}${describeDualStarBlendVi(taiInfo, 'money')}. ${
         isPhiTinh
           ? describePhiTinhPalaceCausality(multiSihua, tai)
           : taiDrainStars.length > 0
-            ? `Sự góp mặt của ${taiDrainStars.join(', ')} dễ kéo theo khoản chi đột biến — bắt buộc khóa trước phần tích sản.`
+            ? describeTaiDrainGuidanceVi(tai, taiScore, taiDrainStars)
             : taiScore.catStars.includes('Lộc Tồn')
               ? 'Lộc Tồn tọa thủ giúp giữ lộc chắc và tích lũy tăng dần theo tuổi.'
               : describeCrossPalaceCausality(sheet, scoreByBranch, tai)
@@ -1197,7 +1244,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     layer1Practical: {
       bottomLineVi: `Cốt cách nền tảng hướng về mẫu người ${menhInfo.profile.archetypeShort}. ${cucMenhPlainVi}`,
       paragraphsVi: [
-        `Mệnh tại ${menh.branchVi} (${menhInfo.starPhraseVi}, ${menhScore.score}/100 — ${menhScore.tierVi}): bên ngoài ${menhInfo.isBright ? menhInfo.profile.outerBright : menhInfo.profile.outerDim}; bên trong ${menhInfo.profile.innerWorld}. ${
+        `Mệnh tại ${menh.branchVi} (${menhInfo.starPhraseVi}, ${menhScore.score}/100 — ${menhScore.tierVi}): bên ngoài ${menhInfo.isBright ? menhInfo.profile.outerBright : menhInfo.profile.outerDim}${describeDualStarBlendVi(menhInfo, 'personality')}; bên trong ${menhInfo.profile.innerWorld}. ${
           isPhiTinh
             ? `${describeLaiNhanCungVi(multiSihua)} ${describePhiTinhPalaceCausality(multiSihua, menh)}`
             : describeCrossPalaceCausality(sheet, scoreByBranch, menh)
@@ -1352,14 +1399,14 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     hanSeal: '財',
     palacesLabelVi: `Tài Bạch (${tai.branchVi}) · Điền Trạch (${dien.branchVi}) · Phúc Đức (${phuc.branchVi})`,
     layer1Practical: {
-      bottomLineVi: `Tài Bạch đạt ${taiScore.score}/100 (${taiScore.tierVi}) và Điền Trạch đạt ${dienScore.score}/100 (${dienScore.tierVi}) — ưu tiên ${taiScore.score >= 70 ? 'nhân nguồn thu chính và khóa lợi nhuận sang tài sản cố định' : 'bịt điểm rò rỉ chi tiêu và giữ biên an toàn vốn'}.`,
+      bottomLineVi: `Tài Bạch đạt ${taiScore.score}/100 (${taiScore.tierVi}) và Điền Trạch đạt ${dienScore.score}/100 (${dienScore.tierVi}) — ưu tiên ${taiScore.score >= 70 ? 'mở rộng nguồn thu chính và đều đặn cất phần dư sang tài sản giữ lâu dài' : 'giảm các khoản chi ngoài kế hoạch và luôn giữ sẵn tiền phòng thân'}.`,
       paragraphsVi: [
-        `Tài Bạch tại ${tai.branchVi} (${taiInfo.starPhraseVi}): ${taiInfo.profile.moneyHabit}. ${
+        `Tài Bạch tại ${tai.branchVi} (${taiInfo.starPhraseVi}): ${taiInfo.profile.moneyHabit}${describeDualStarBlendVi(taiInfo, 'money')}. ${
           isPhiTinh
             ? describePhiTinhPalaceCausality(multiSihua, tai)
             : describeCrossPalaceCausality(sheet, scoreByBranch, tai)
         }`,
-        `Kho tích sản Điền Trạch tại ${dien.branchVi} (${dienInfo.starPhraseVi}, ${dienScore.score}/100): ${
+        `Cung Điền Trạch (nhà cửa, tài sản lâu dài) tại ${dien.branchVi} (${dienInfo.starPhraseVi}, ${dienScore.score}/100): ${
           dien.tuanTrung || dien.trietLo
             ? 'do có Tuần/Triệt, nhà đất thường an cư vững hơn sau một lần chuyển đổi hoặc từ trung vận.'
             : dienScore.score >= 70
@@ -1368,8 +1415,8 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         } Ở góc độ ${careerLens.labelVi}: ${careerLens.cashflowNoteVi}.`,
         `${taiTimingVi} ${
           taiDrainStars.length > 0
-            ? `Cảnh báo trực tiếp từ ${taiDrainStars.join(', ')}: dễ phát sinh khoản chi ngoài dự tính hoặc hụt vốn khi cả nể, nên tự động trích 25–30% tiền dư sang kênh an toàn.`
-            : 'Giữ kỷ luật trích quỹ dự phòng 6 tháng chi tiêu và không dùng đòn bẩy quá 35% thu nhập.'
+            ? describeTaiDrainGuidanceVi(tai, taiScore, taiDrainStars)
+            : 'Nên duy trì thói quen để dành sẵn khoản dự phòng khoảng 6 tháng sinh hoạt và tránh vay trả góp vượt quá 1/3 thu nhập hằng tháng.'
         }`,
       ],
       highlightsVi: [
@@ -1378,14 +1425,14 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         `Cấu trúc tiền: ${careerLens.labelVi}`,
       ],
       doListVi: [
-        `Áp dụng kỷ luật dòng tiền của ${careerLens.labelVi}: tách quỹ vận hành và tài sản tích lũy.`,
-        'Kiểm tra kỹ sổ đỏ, quy hoạch và giữ tỷ lệ nợ trả góp dưới 35% thu nhập ròng.',
+        'Tách riêng tiền chi tiêu hằng ngày, tiền xoay vòng công việc và khoản để dành lâu dài.',
+        'Kiểm tra kỹ sổ đỏ, quy hoạch và giữ tiền trả góp hằng tháng dưới 1/3 thu nhập.',
       ],
       dontListVi: [
         taiDrainStars.length > 0
           ? `Tránh đầu cơ ngắn hạn hoặc cho vay lớn khi Tài Bạch vướng ${taiDrainStars.join(', ')}.`
           : 'Không đứng tên vay hộ, bảo lãnh hay hùn vốn thiếu hợp đồng.',
-        'Không dồn toàn bộ thanh khoản vào một tài sản khó thoát vốn.',
+        'Không dồn hết tiền mặt vào một món tài sản khó bán gấp khi cần xoay xở.',
       ],
     },
     layer2Evidence: {

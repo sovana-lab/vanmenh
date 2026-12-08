@@ -707,8 +707,8 @@ export function computeServerExpertAsk(
     verdictVi = isProperty
       ? `Cung Điền Trạch (${focusPalace.branchVi}) đạt ${focusScore.score}/100 (${focusScore.tierVi}). ${
           focusScore.score >= 68
-            ? 'Lá số có nền tích sản nhà đất tốt; càng về trung vận càng dễ an cư và tích lũy tài sản cố định bền vững.'
-            : 'Chuyện mua nhà đất nên đi theo hướng tích lũy chậm chắc, ưu tiên pháp lý minh bạch và không dùng đòn bẩy vay quá 35% thu nhập.'
+            ? 'Lá số có nền tảng nhà đất khá vững; càng về trung vận càng dễ an cư và tích lũy tài sản cố định bền vững.'
+            : 'Chuyện mua nhà đất nên đi theo hướng tích lũy chậm chắc, ưu tiên pháp lý minh bạch và không vay trả góp vượt quá 1/3 thu nhập hằng tháng.'
         }`
       : `Cung Tài Bạch (${focusPalace.branchVi}) đạt ${focusScore.score}/100 (${focusScore.tierVi}). ${addrCap} ${
           focusScore.score >= 70
