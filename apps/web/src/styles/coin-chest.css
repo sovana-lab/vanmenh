@@ -1,0 +1,938 @@
+/* ==========================================================================
+   VẬN MỆNH — Full-Screen Dark Spotlight Cinema for 3D Liuyao Coin Ritual
+   Pure CSS 3D + SVG loot-chest reveal (0 KB external 3D libs, 60fps mobile)
+   ========================================================================== */
+
+/* Inline Compact Preview Card */
+.vm-chest-inline-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.65rem;
+  min-width: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--astral-gold-border);
+  background: radial-gradient(circle at 50% 25%, rgba(212, 165, 74, 0.14) 0%, var(--bg-surface) 58%, var(--bg-recessed) 100%);
+  padding: 0.85rem 0.95rem;
+}
+
+.vm-chest-mini-coins {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.35rem 0;
+}
+
+.vm-chest-mini-coin {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(28, 25, 23, 0.22);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.vm-chest-mini-coin-yang {
+  background: radial-gradient(circle at 35% 30%, #f7e4a6 0%, #cb983a 58%, #795318 100%);
+  border: 1.5px solid #6b4914;
+}
+
+.vm-chest-mini-coin-yin {
+  background: radial-gradient(circle at 35% 30%, #c6a570 0%, #866331 60%, #4b3314 100%);
+  border: 1.5px solid #3f2b10;
+}
+
+/* ==========================================================================
+   Full-Screen Dark Spotlight Cinema Overlay (Portal -> document.body)
+   ========================================================================== */
+
+.vm-chest-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background-color: rgba(6, 5, 4, 0.94);
+  background-image: radial-gradient(
+    ellipse 85% 68% at 50% 34%,
+    rgba(46, 30, 12, 0.56) 0%,
+    rgba(8, 6, 5, 0.94) 58%,
+    rgba(4, 3, 2, 0.98) 100%
+  );
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: max(0.75rem, env(safe-area-inset-top)) 0.75rem max(1rem, env(safe-area-inset-bottom));
+  animation: vm-chest-overlay-in 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  box-sizing: border-box;
+  color: #f8eed9;
+}
+
+@keyframes vm-chest-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Fixed FX layer strictly clipped so rays/shockwaves never cause horizontal overflow */
+.vm-chest-fx-layer {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Overhead Volumetric Golden Spotlight Beam */
+.vm-chest-spotlight {
+  position: absolute;
+  top: -12%;
+  left: 50%;
+  width: min(760px, 130vw);
+  height: 78vh;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    ellipse 52% 64% at 50% 18%,
+    rgba(247, 212, 122, 0.32) 0%,
+    rgba(218, 158, 56, 0.14) 36%,
+    rgba(164, 72, 34, 0.05) 62%,
+    transparent 82%
+  );
+  filter: blur(10px);
+  opacity: 0.88;
+}
+
+.vm-chest-spotlight-burst {
+  animation: vm-chest-spotlight-pulse 920ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes vm-chest-spotlight-pulse {
+  0% {
+    opacity: 0.45;
+    transform: translateX(-50%) scale(0.92);
+  }
+  26% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1.08);
+  }
+  100% {
+    opacity: 0.88;
+    transform: translateX(-50%) scale(1);
+  }
+}
+
+/* Subtle Rotating God-Rays */
+.vm-chest-rays {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  width: min(860px, 165vw);
+  height: min(860px, 165vw);
+  margin-left: calc(min(860px, 165vw) * -0.5);
+  margin-top: calc(min(860px, 165vw) * -0.5);
+  border-radius: 999px;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(248, 214, 128, 0.14) 0deg 8deg,
+    transparent 8deg 22deg,
+    rgba(212, 152, 54, 0.08) 22deg 27deg,
+    transparent 27deg 40deg
+  );
+  -webkit-mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.92) 8%, rgba(0, 0, 0, 0.4) 38%, transparent 68%);
+  mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.92) 8%, rgba(0, 0, 0, 0.4) 38%, transparent 68%);
+  animation: vm-chest-rays-spin 32s linear infinite;
+  opacity: 0.72;
+}
+
+.vm-chest-rays-complete {
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 224, 138, 0.24) 0deg 10deg,
+    transparent 10deg 20deg,
+    rgba(229, 102, 54, 0.13) 20deg 26deg,
+    transparent 26deg 36deg
+  );
+  opacity: 0.95;
+  animation: vm-chest-rays-spin 20s linear infinite;
+}
+
+@keyframes vm-chest-rays-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Expanding Golden Shockwave Rings on Each Toss */
+.vm-chest-shockwave,
+.vm-chest-shockwave-inner {
+  position: absolute;
+  top: 41%;
+  left: 50%;
+  width: 190px;
+  height: 190px;
+  margin-left: -95px;
+  margin-top: -95px;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.vm-chest-shockwave {
+  border: 2px solid rgba(250, 218, 134, 0.85);
+  box-shadow:
+    0 0 28px rgba(242, 186, 74, 0.55),
+    inset 0 0 20px rgba(250, 218, 134, 0.35);
+  animation: vm-chest-shockwave-expand 860ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.vm-chest-shockwave-inner {
+  border: 1.5px solid rgba(235, 118, 66, 0.7);
+  animation: vm-chest-shockwave-expand 980ms cubic-bezier(0.16, 1, 0.3, 1) 110ms forwards;
+  opacity: 0;
+}
+
+@keyframes vm-chest-shockwave-expand {
+  0% {
+    transform: scale(0.24);
+    opacity: 0.95;
+  }
+  45% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(2.65);
+    opacity: 0;
+  }
+}
+
+/* Brief Chest-Open Core Flash */
+.vm-chest-flash {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  width: 280px;
+  height: 280px;
+  margin-left: -140px;
+  margin-top: -140px;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle at center,
+    rgba(255, 244, 204, 0.65) 0%,
+    rgba(242, 188, 76, 0.28) 38%,
+    transparent 70%
+  );
+  animation: vm-chest-flash-burst 640ms ease-out forwards;
+}
+
+@keyframes vm-chest-flash-burst {
+  0% {
+    transform: scale(0.45);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+/* Floating Golden Ember Particles (pure CSS transform + opacity) */
+.vm-chest-embers {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  width: 0;
+  height: 0;
+}
+
+.vm-chest-ember {
+  position: absolute;
+  width: var(--es, 4px);
+  height: var(--es, 4px);
+  border-radius: 999px;
+  background: radial-gradient(circle, #fff7d6 0%, #f5c85c 55%, rgba(224, 134, 42, 0) 100%);
+  box-shadow: 0 0 8px rgba(249, 205, 102, 0.85);
+  opacity: 0;
+  animation: vm-chest-ember-rise var(--ed, 1100ms) cubic-bezier(0.18, 0.86, 0.32, 1) var(--edelay, 0ms) forwards;
+}
+
+@keyframes vm-chest-ember-rise {
+  0% {
+    transform: translate3d(0, 12px, 0) scale(0.35);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.95;
+  }
+  75% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(var(--ex, 0px), var(--ey, -130px), 0) scale(1.1);
+    opacity: 0;
+  }
+}
+
+/* ==========================================================================
+   Cinema Content Stage
+   ========================================================================== */
+
+.vm-chest-stage {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 620px;
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.25rem 0;
+  box-sizing: border-box;
+}
+
+/* Top Header Bar */
+.vm-chest-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.vm-chest-header-title {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.vm-chest-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #f3ce78;
+  text-shadow: 0 0 14px rgba(243, 206, 120, 0.42);
+}
+
+.vm-chest-subtitle {
+  font-size: 12px;
+  color: rgba(244, 232, 208, 0.72);
+}
+
+.vm-chest-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(243, 206, 120, 0.32);
+  background: rgba(24, 18, 12, 0.78);
+  color: #f6e7c8;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 140ms ease;
+}
+
+.vm-chest-close-btn:hover {
+  background: rgba(54, 38, 20, 0.9);
+  border-color: rgba(246, 214, 134, 0.68);
+}
+
+.vm-chest-close-btn:active {
+  transform: scale(0.95);
+}
+
+.vm-chest-close-btn:focus-visible {
+  outline: 2px solid #f5cf72;
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   3 LARGE 3D Ancient Bronze Coins (96px mobile / 120px desktop)
+   ========================================================================== */
+
+.vm-chest-pedestal {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1.5rem 0 0.35rem;
+}
+
+.vm-chest-coins-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+  justify-items: center;
+}
+
+@media (min-width: 640px) {
+  .vm-chest-coins-row {
+    gap: 28px;
+    max-width: 460px;
+  }
+}
+
+.vm-chest-coin-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.vm-chest-coin-scene {
+  position: relative;
+  width: 96px;
+  height: 116px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  perspective: 1100px;
+}
+
+@media (min-width: 640px) {
+  .vm-chest-coin-scene {
+    width: 120px;
+    height: 142px;
+  }
+}
+
+.vm-chest-coin-disc {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+@media (min-width: 640px) {
+  .vm-chest-coin-disc {
+    width: 120px;
+    height: 120px;
+  }
+}
+
+/* Mid metallic rim plate for 3D depth during high-speed tumble */
+.vm-chest-coin-rim {
+  position: absolute;
+  inset: 1px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f3d27d 0%, #8c601c 50%, #52350e 100%);
+  transform: translateZ(0px);
+  box-shadow: 0 0 18px rgba(245, 198, 92, 0.25);
+}
+
+.vm-chest-coin-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.62));
+}
+
+.vm-chest-coin-face-front {
+  transform: rotateY(0deg) translateZ(2.5px);
+}
+
+.vm-chest-coin-face-back {
+  transform: rotateY(180deg) translateZ(2.5px);
+}
+
+/* Specular Metallic Glint Sweep across landed coin */
+.vm-chest-coin-glint {
+  position: absolute;
+  inset: -15%;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 34%,
+    rgba(255, 250, 224, 0.68) 49%,
+    rgba(255, 228, 148, 0.28) 54%,
+    transparent 68%
+  );
+  transform: translateX(-140%) rotate(8deg);
+  animation: vm-chest-glint-sweep 680ms cubic-bezier(0.22, 1, 0.36, 1) 660ms forwards;
+}
+
+@keyframes vm-chest-glint-sweep {
+  0% {
+    transform: translateX(-135%) rotate(8deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateX(135%) rotate(8deg);
+    opacity: 0;
+  }
+}
+
+.vm-chest-coin-rest-yang {
+  transform: rotateX(10deg) rotateY(0deg);
+}
+
+.vm-chest-coin-rest-yin {
+  transform: rotateX(10deg) rotateY(180deg);
+}
+
+.vm-chest-coin-tossing-yang {
+  animation: vm-chest-toss-yang 860ms cubic-bezier(0.2, 0.88, 0.28, 1) forwards;
+}
+
+.vm-chest-coin-tossing-yin {
+  animation: vm-chest-toss-yin 860ms cubic-bezier(0.2, 0.88, 0.28, 1) forwards;
+}
+
+@keyframes vm-chest-toss-yang {
+  0% {
+    transform: translateY(24px) scale(0.76) rotateX(46deg) rotateY(0deg) rotateZ(-8deg);
+  }
+  30% {
+    transform: translateY(-76px) scale(1.16) rotateX(230deg) rotateY(410deg) rotateZ(7deg);
+  }
+  65% {
+    transform: translateY(-14px) scale(1.05) rotateX(348deg) rotateY(700deg) rotateZ(-3deg);
+  }
+  81% {
+    transform: translateY(7px) scale(0.95) rotateX(375deg) rotateY(720deg) rotateZ(1deg);
+  }
+  91% {
+    transform: translateY(-3px) scale(1.02) rotateX(366deg) rotateY(720deg) rotateZ(0deg);
+  }
+  100% {
+    transform: translateY(0) scale(1) rotateX(370deg) rotateY(720deg) rotateZ(0deg);
+  }
+}
+
+@keyframes vm-chest-toss-yin {
+  0% {
+    transform: translateY(24px) scale(0.76) rotateX(46deg) rotateY(0deg) rotateZ(8deg);
+  }
+  30% {
+    transform: translateY(-76px) scale(1.16) rotateX(230deg) rotateY(500deg) rotateZ(-7deg);
+  }
+  65% {
+    transform: translateY(-14px) scale(1.05) rotateX(348deg) rotateY(880deg) rotateZ(3deg);
+  }
+  81% {
+    transform: translateY(7px) scale(0.95) rotateX(375deg) rotateY(900deg) rotateZ(-1deg);
+  }
+  91% {
+    transform: translateY(-3px) scale(1.02) rotateX(366deg) rotateY(900deg) rotateZ(0deg);
+  }
+  100% {
+    transform: translateY(0) scale(1) rotateX(370deg) rotateY(900deg) rotateZ(0deg);
+  }
+}
+
+@media (min-width: 640px) {
+  @keyframes vm-chest-toss-yang {
+    0% {
+      transform: translateY(28px) scale(0.76) rotateX(46deg) rotateY(0deg) rotateZ(-8deg);
+    }
+    30% {
+      transform: translateY(-96px) scale(1.18) rotateX(230deg) rotateY(410deg) rotateZ(7deg);
+    }
+    65% {
+      transform: translateY(-16px) scale(1.05) rotateX(348deg) rotateY(700deg) rotateZ(-3deg);
+    }
+    81% {
+      transform: translateY(8px) scale(0.95) rotateX(375deg) rotateY(720deg) rotateZ(1deg);
+    }
+    91% {
+      transform: translateY(-4px) scale(1.02) rotateX(366deg) rotateY(720deg) rotateZ(0deg);
+    }
+    100% {
+      transform: translateY(0) scale(1) rotateX(370deg) rotateY(720deg) rotateZ(0deg);
+    }
+  }
+
+  @keyframes vm-chest-toss-yin {
+    0% {
+      transform: translateY(28px) scale(0.76) rotateX(46deg) rotateY(0deg) rotateZ(8deg);
+    }
+    30% {
+      transform: translateY(-96px) scale(1.18) rotateX(230deg) rotateY(500deg) rotateZ(-7deg);
+    }
+    65% {
+      transform: translateY(-16px) scale(1.05) rotateX(348deg) rotateY(880deg) rotateZ(3deg);
+    }
+    81% {
+      transform: translateY(8px) scale(0.95) rotateX(375deg) rotateY(900deg) rotateZ(-1deg);
+    }
+    91% {
+      transform: translateY(-4px) scale(1.02) rotateX(366deg) rotateY(900deg) rotateZ(0deg);
+    }
+    100% {
+      transform: translateY(0) scale(1) rotateX(370deg) rotateY(900deg) rotateZ(0deg);
+    }
+  }
+}
+
+/* Dynamic Glowing Floor Reflection */
+.vm-chest-coin-shadow {
+  width: 78px;
+  height: 14px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(246, 202, 102, 0.42) 0%,
+    rgba(196, 134, 42, 0.18) 46%,
+    transparent 74%
+  );
+  filter: blur(2px);
+}
+
+@media (min-width: 640px) {
+  .vm-chest-coin-shadow {
+    width: 98px;
+    height: 16px;
+  }
+}
+
+.vm-chest-coin-shadow-bouncing {
+  animation: vm-chest-shadow-bounce 860ms cubic-bezier(0.2, 0.88, 0.28, 1) forwards;
+}
+
+@keyframes vm-chest-shadow-bounce {
+  0% {
+    transform: scaleX(0.72);
+    opacity: 0.45;
+  }
+  30% {
+    transform: scaleX(0.42);
+    opacity: 0.2;
+  }
+  81% {
+    transform: scaleX(1.22);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0.82;
+  }
+}
+
+.vm-chest-coin-pill {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.vm-chest-coin-pill-yang {
+  background: rgba(245, 204, 106, 0.18);
+  border: 1px solid rgba(246, 210, 122, 0.56);
+  color: #fce29c;
+  box-shadow: 0 0 14px rgba(245, 200, 96, 0.22);
+}
+
+.vm-chest-coin-pill-yin {
+  background: rgba(160, 126, 78, 0.16);
+  border: 1px solid rgba(182, 146, 94, 0.42);
+  color: #dbc6a2;
+}
+
+/* ==========================================================================
+   Center Glowing Reveal Banner & QUẺ ĐÃ THÀNH Halo
+   ========================================================================== */
+
+.vm-chest-reveal {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  text-align: center;
+  border-radius: 14px;
+  border: 1px solid rgba(240, 200, 114, 0.36);
+  background: linear-gradient(
+    180deg,
+    rgba(38, 27, 14, 0.84) 0%,
+    rgba(16, 12, 8, 0.92) 100%
+  );
+  padding: 0.9rem 1rem;
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 232, 168, 0.28);
+  animation: vm-chest-reveal-pop 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.vm-chest-reveal-moving {
+  border-color: rgba(236, 118, 72, 0.62);
+  box-shadow:
+    0 12px 36px rgba(180, 56, 24, 0.28),
+    inset 0 1px 0 rgba(255, 198, 142, 0.36);
+}
+
+.vm-chest-reveal-complete {
+  border-color: rgba(250, 214, 120, 0.78);
+  box-shadow:
+    0 0 38px rgba(245, 192, 74, 0.3),
+    0 14px 36px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(255, 240, 188, 0.46);
+}
+
+@keyframes vm-chest-reveal-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.vm-chest-complete-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.28rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 224, 134, 0.85);
+  background: linear-gradient(90deg, rgba(176, 56, 30, 0.85) 0%, rgba(214, 148, 42, 0.92) 50%, rgba(176, 56, 30, 0.85) 100%);
+  color: #fff9e8;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  box-shadow: 0 0 24px rgba(246, 196, 82, 0.6);
+  animation: vm-chest-halo-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes vm-chest-halo-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 16px rgba(246, 196, 82, 0.5), 0 0 32px rgba(232, 120, 56, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 28px rgba(255, 224, 130, 0.88), 0 0 54px rgba(232, 120, 56, 0.48);
+  }
+}
+
+.vm-chest-reveal-line {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #fce29d;
+  text-shadow: 0 0 16px rgba(246, 200, 96, 0.36);
+}
+
+.vm-chest-reveal-line-moving {
+  color: #ffbd8f;
+  text-shadow: 0 0 18px rgba(238, 108, 62, 0.48);
+}
+
+.vm-chest-reveal-symbol {
+  font-family: var(--font-code);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.vm-chest-reveal-meta {
+  font-size: 12px;
+  color: rgba(244, 232, 208, 0.78);
+}
+
+/* ==========================================================================
+   Compact 6-Hào Glowing Progress Strip (Hào 1 -> Hào 6)
+   ========================================================================== */
+
+.vm-chest-strip {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+@media (min-width: 640px) {
+  .vm-chest-strip {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+}
+
+.vm-chest-strip-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.18rem;
+  min-width: 0;
+  padding: 0.45rem 0.3rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 236, 194, 0.14);
+  background: rgba(22, 17, 12, 0.72);
+  color: rgba(238, 224, 198, 0.52);
+  transition: border-color 200ms ease, background-color 200ms ease, box-shadow 200ms ease;
+}
+
+.vm-chest-strip-cell-done {
+  border-color: rgba(242, 198, 106, 0.44);
+  background: rgba(48, 34, 16, 0.78);
+  color: #f9e2a8;
+}
+
+.vm-chest-strip-cell-moving {
+  border-color: rgba(236, 118, 72, 0.62);
+  background: rgba(68, 28, 18, 0.78);
+  color: #ffc89f;
+}
+
+.vm-chest-strip-cell-latest {
+  border-color: rgba(255, 222, 134, 0.9);
+  box-shadow: 0 0 16px rgba(248, 202, 92, 0.36);
+}
+
+.vm-chest-strip-cell-next {
+  border-style: dashed;
+  border-color: rgba(242, 198, 106, 0.48);
+  color: rgba(245, 212, 136, 0.88);
+}
+
+.vm-chest-strip-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.vm-chest-strip-symbol {
+  font-family: var(--font-code);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Bottom Cinema Action Bar (all buttons >= 44px touch targets)
+   ========================================================================== */
+
+.vm-chest-actions {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding-top: 0.2rem;
+}
+
+.vm-chest-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.65rem 1.2rem;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 140ms ease, box-shadow 180ms ease, filter 160ms ease, background-color 160ms ease;
+  flex: 1 1 180px;
+  max-width: 280px;
+}
+
+.vm-chest-btn:active {
+  transform: scale(0.97);
+}
+
+.vm-chest-btn:focus-visible {
+  outline: 2px solid #f7d682;
+  outline-offset: 2px;
+}
+
+.vm-chest-btn-primary {
+  border: 1px solid rgba(255, 224, 140, 0.72);
+  background: linear-gradient(135deg, #b83324 0%, #c95724 52%, #b87e24 100%);
+  color: #fffdf8;
+  box-shadow:
+    0 8px 24px rgba(184, 58, 32, 0.45),
+    0 0 18px rgba(242, 184, 72, 0.25);
+}
+
+.vm-chest-btn-primary:hover {
+  filter: brightness(1.09);
+  box-shadow:
+    0 10px 28px rgba(204, 68, 34, 0.58),
+    0 0 24px rgba(250, 206, 102, 0.38);
+}
+
+.vm-chest-btn-secondary {
+  border: 1px solid rgba(242, 204, 122, 0.36);
+  background: rgba(255, 246, 226, 0.08);
+  color: #f6e7c8;
+}
+
+.vm-chest-btn-secondary:hover {
+  background: rgba(255, 246, 226, 0.15);
+  border-color: rgba(248, 214, 138, 0.62);
+}
+
+/* ==========================================================================
+   Reduced Motion Safety
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .vm-chest-overlay,
+  .vm-chest-spotlight-burst,
+  .vm-chest-rays,
+  .vm-chest-rays-complete,
+  .vm-chest-shockwave,
+  .vm-chest-shockwave-inner,
+  .vm-chest-flash,
+  .vm-chest-ember,
+  .vm-chest-coin-tossing-yang,
+  .vm-chest-coin-tossing-yin,
+  .vm-chest-coin-shadow-bouncing,
+  .vm-chest-coin-glint,
+  .vm-chest-reveal,
+  .vm-chest-complete-badge {
+    animation: none !important;
+  }
+
+  .vm-chest-coin-tossing-yang {
+    transform: rotateX(10deg) rotateY(0deg);
+  }
+
+  .vm-chest-coin-tossing-yin {
+    transform: rotateX(10deg) rotateY(180deg);
+  }
+
+  .vm-chest-shockwave,
+  .vm-chest-shockwave-inner,
+  .vm-chest-flash,
+  .vm-chest-ember,
+  .vm-chest-coin-glint {
+    display: none;
+  }
+}

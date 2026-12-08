@@ -7,13 +7,13 @@ import {
   Clock,
   Coins,
   Columns3,
-  Compass,
   X,
 } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
 import { sacredAudio } from '../lib/sacredAudio';
 import { handleRovingTabKeyDown } from '../lib/useDialogA11y';
 import type { LiuyaoLineValue, WebBaziViewModel, WebLiuyaoViewModel } from '../types/viewModels';
+import { LiuyaoCoinRitual3D } from './LiuyaoCoinRitual3D';
 import type { LiuyaoJournalPanelProps } from './LiuyaoJournalPanel';
 
 // ponytail: keep LiuyaoJournalPanel + liuyaoJournal in a separate lazy chunk (~0 B in entry index-*.js),
@@ -883,33 +883,21 @@ export function BaziLiuyaoPanel({
           />
         </div>
 
-        {/* Primary Coin Cast & Time-Based Hexagram Actions */}
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <button
-            type="button"
-            className="vm-btn vm-btn-primary"
-            onClick={() => {
-              sacredAudio.playCoinBounce(1);
+        {/* Interactive 3D Bronze Coin Toss Ritual & Instant Cast */}
+        <LiuyaoCoinRitual3D
+          onCompleteLines={(lines) => {
+            if (onReplayLiuyaoLines) {
+              onReplayLiuyaoLines(lines);
+            } else {
               onCastThreeCoins();
-              setDetailTableOpen(true);
-            }}
-          >
-            <Coins size={16} strokeWidth={1.5} aria-hidden="true" />
-            <span>Gieo 3 Đồng Xu (Lục Hào)</span>
-          </button>
-
-          <button
-            type="button"
-            className="vm-btn vm-btn-sm"
-            onClick={() => {
-              sacredAudio.playBellHarmonic();
-              onCastMaiHoa();
-            }}
-          >
-            <Compass size={15} strokeWidth={1.5} aria-hidden="true" />
-            <span>Lập quẻ theo giờ hiện tại</span>
-          </button>
-        </div>
+            }
+            setDetailTableOpen(true);
+          }}
+          onCastMaiHoa={() => {
+            sacredAudio.playBellHarmonic();
+            onCastMaiHoa();
+          }}
+        />
 
         {/* Clean 3-Line Plain-Vietnamese Hexagram Verdict Summary */}
         <div className="vm-liuyao-verdict" aria-label="Tóm tắt ý nghĩa quẻ Chu Dịch">

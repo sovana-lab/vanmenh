@@ -8,6 +8,12 @@
   --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
   --font-code: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
+  /* Reading Personalization Defaults (site-wide typography with 4x4 astrolabe grid locked) */
+  --vm-reading-font: var(--font-sans);
+  --vm-reading-scale: 1;
+  --vm-reading-leading: 1.76;
+  --vm-reading-gap: 0.85rem;
+
   --color-abyss: var(--bg-abyss);
   --color-canvas: var(--bg-canvas);
   --color-surface: var(--bg-surface);
@@ -53,6 +59,26 @@
    VẬN MỆNH Studio v5 — Giấy Dó & Ấn Chu Sa (Warm Paper & Lacquered Dark)
    ========================================================================== */
 
+:root {
+  --vm-font-sans-default: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+  --vm-font-display-default: 'Chiron Sung HK Variable', Georgia, serif;
+  --vm-font-classical-default: 'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif;
+
+  --font-display: var(--vm-font-display-default);
+  --font-brush: var(--font-display);
+  --font-sac-phong: var(--vm-font-classical-default);
+  --font-classical: var(--vm-font-classical-default);
+  --font-sans: var(--vm-font-sans-default);
+  --font-mono: var(--vm-font-sans-default);
+  --font-code: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Reading Personalization Defaults */
+  --vm-reading-font: var(--font-sans);
+  --vm-reading-scale: 1;
+  --vm-reading-leading: 1.76;
+  --vm-reading-gap: 0.85rem;
+}
+
 :root,
 [data-theme="hoang-giay"],
 [data-scroll-theme="hoang-giay"] {
@@ -71,13 +97,6 @@
   --radius-xs: 6px;
   --radius-sm: 10px;
   --radius-md: 12px;
-
-  --font-display: 'Chiron Sung HK Variable', Georgia, serif;
-  --font-brush: var(--font-display);
-  --font-sac-phong: 'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif;
-  --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
-  --font-mono: 'Be Vietnam Pro', system-ui, sans-serif;
-  --font-code: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* Giấy Dó Archival Light */
   --bg-abyss: #F2EDE3;
@@ -230,9 +249,86 @@
   --ceremonial-glow: none;
 }
 
+/* Global Reading Personalization (Aa): Font, Size, and Line Spacing */
+:root[data-reading-font="modern"] {
+  --font-sans: var(--vm-font-sans-default);
+  --font-display: var(--vm-font-display-default);
+  --font-brush: var(--vm-font-display-default);
+  --font-mono: var(--vm-font-sans-default);
+}
+
+:root[data-reading-font="book"] {
+  --font-sans: 'Chiron Sung HK Variable', Georgia, serif;
+  --font-display: 'Chiron Sung HK Variable', Georgia, serif;
+  --font-brush: 'Chiron Sung HK Variable', Georgia, serif;
+  --font-mono: 'Chiron Sung HK Variable', Georgia, serif;
+}
+
+:root[data-reading-font="calligraphy"] {
+  --font-sans: 'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif;
+  --font-display: 'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif;
+  --font-brush: 'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif;
+  --font-mono: 'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif;
+}
+
+html[data-reading-size="sm"] {
+  font-size: 15px;
+}
+
+html[data-reading-size="md"] {
+  font-size: 16px;
+}
+
+html[data-reading-size="lg"] {
+  font-size: 17.5px;
+}
+
+html[data-reading-size="xl"] {
+  font-size: 19px;
+}
+
+:root[data-reading-spacing="relaxed"] {
+  --leading-snug: 1.55;
+  --leading-normal: 1.82;
+  --leading-relaxed: 1.98;
+  --leading-loose: 2.15;
+}
+
+:root[data-reading-spacing="relaxed"] body {
+  line-height: 1.88;
+}
+
+:root[data-reading-spacing="relaxed"] p:not(.vm-reading-prose),
+:root[data-reading-spacing="relaxed"] li {
+  line-height: 1.92;
+}
+
+:root[data-reading-spacing="relaxed"] .laso-grid p,
+:root[data-reading-spacing="relaxed"] .laso-grid li {
+  line-height: inherit;
+}
+
+:root[data-reading-spacing="relaxed"] [data-testid="reading-prefs-popover"] p,
+:root[data-reading-spacing="relaxed"] [data-testid="reading-prefs-popover"] li {
+  line-height: 1.35;
+}
+
 /* Base Reset & Crisp Typography */
 @layer base {
-  html,
+  html {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    overflow-x: clip;
+    background: var(--bg-canvas);
+    color: var(--ink-deep);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
   body {
     margin: 0;
     padding: 0;
@@ -241,7 +337,7 @@
     background: var(--bg-canvas);
     color: var(--ink-deep);
     font-family: var(--font-sans);
-    font-size: 15px;
+    font-size: 0.9375rem;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -264,11 +360,15 @@
   font-family: var(--font-display);
 }
 
-.font-classical {
-  font-family: var(--font-sac-phong);
+.font-classical,
+[data-testid="humanistic-motto"] {
+  font-family: var(--vm-font-classical-default);
 }
 
-.font-code {
+.font-code,
+.mono,
+code,
+pre {
   font-family: var(--font-code);
   font-variant-numeric: tabular-nums;
 }
@@ -575,12 +675,14 @@
 }
 
 .vm-reading-prose {
-  margin: 0 0 0.85rem;
-  font-size: 0.98rem;
-  line-height: 1.78;
+  margin: 0 0 var(--vm-reading-gap);
+  font-family: var(--vm-reading-font);
+  font-size: calc(15.68px * var(--vm-reading-scale));
+  line-height: var(--vm-reading-leading);
   color: var(--ink-deep);
   max-width: 65ch;
   white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .vm-reading-prose:last-child {
@@ -593,11 +695,13 @@
   background: var(--bg-recessed);
   border: 1px solid var(--border-fine);
   border-left: 3px solid var(--vermilion-anchor);
-  font-size: 0.98rem;
-  line-height: 1.72;
+  font-family: var(--vm-reading-font);
+  font-size: calc(15.68px * var(--vm-reading-scale));
+  line-height: var(--vm-reading-leading);
   color: var(--ink-deep);
   font-weight: 500;
   margin: 0 0 1rem;
+  overflow-wrap: break-word;
 }
 
 .vm-sac-phong-shell {
@@ -607,10 +711,11 @@
 
 .vm-sac-phong-prose {
   max-width: 62ch;
-  font-family: var(--font-sans);
-  font-size: 1rem;
-  line-height: 1.78;
+  font-family: var(--vm-reading-font);
+  font-size: calc(16px * var(--vm-reading-scale));
+  line-height: var(--vm-reading-leading);
   color: var(--ink-deep);
+  overflow-wrap: break-word;
 }
 
 .vm-sac-phong-advice {
@@ -619,9 +724,11 @@
   background: var(--bg-recessed);
   border: none;
   border-radius: var(--radius-sm);
-  font-size: 0.94rem;
-  line-height: 1.68;
+  font-family: var(--vm-reading-font);
+  font-size: calc(15.04px * var(--vm-reading-scale));
+  line-height: var(--vm-reading-leading);
   color: var(--ink-secondary);
+  overflow-wrap: break-word;
 }
 
 .vm-callout {
@@ -1163,6 +1270,13 @@
 }
 
 .laso-grid {
+  --font-sans: var(--vm-font-sans-default);
+  --font-display: var(--vm-font-display-default);
+  --font-brush: var(--vm-font-display-default);
+  --font-mono: var(--vm-font-sans-default);
+  font-family: var(--vm-font-sans-default);
+  font-size: 13px;
+  line-height: 1.35;
   display: grid;
   grid-template-columns: repeat(4, minmax(212px, 1fr));
   grid-template-rows: repeat(4, minmax(144px, 1fr));
@@ -1176,13 +1290,30 @@
   box-shadow: var(--shadow-card);
 }
 
+.laso-grid .laso-center-desktop-wrap h3 {
+  font-size: 18px !important;
+}
+
+.laso-grid .laso-center-desktop-dl {
+  font-size: 13px !important;
+}
+
+.laso-grid .laso-center-desktop-wrap .vm-section-index,
+.laso-grid .laso-center-desktop-wrap .vm-badge,
+.laso-grid .laso-center-desktop-wrap .sovana-badge,
+.laso-grid .laso-center-desktop-dl dt,
+.laso-grid .laso-center-desktop-dl dd,
+.laso-grid .laso-center-desktop-foot {
+  font-size: 12px !important;
+}
+
 .laso-palace {
   border: 0.5px solid var(--border-fine);
-  padding: 0.36rem 0.52rem;
+  padding: 6px 8px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 0.2rem;
+  gap: 3px;
   background: var(--bg-surface);
   cursor: pointer;
   touch-action: manipulation;
@@ -1284,7 +1415,7 @@
 
 .laso-canchi {
   font-family: var(--font-code);
-  font-size: 0.72rem;
+  font-size: 11.5px;
   color: var(--ink-muted);
 }
 
@@ -1304,7 +1435,7 @@
 
 .laso-palace-name {
   font-family: var(--font-display);
-  font-size: 0.875rem;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.025em;
   color: var(--ink-deep);
@@ -1317,7 +1448,7 @@
 
 .laso-daihan {
   font-family: var(--font-code);
-  font-size: 0.72rem;
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--ink-secondary);
   flex-shrink: 0;
@@ -1328,18 +1459,18 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 0.14rem;
-  min-height: 1.95rem;
+  gap: 2px;
+  min-height: 31px;
 }
 
 .laso-major-star {
-  font-size: 0.885rem;
+  font-size: 14px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 0.28rem;
+  gap: 4px;
   min-width: 0;
 }
 
@@ -1350,9 +1481,9 @@
 }
 
 .laso-sihua-pill {
-  font-size: 0.7rem;
+  font-size: 11px;
   font-weight: 700;
-  padding: 0.03rem 0.3rem;
+  padding: 1px 5px;
   border-radius: var(--radius-xs);
   white-space: nowrap;
   flex-shrink: 0;
@@ -1360,14 +1491,14 @@
 }
 
 .laso-vcd-label {
-  font-size: 0.72rem;
+  font-size: 11.5px;
   color: var(--ink-muted);
   font-style: italic;
 }
 
 .laso-borrowed-row {
   font-family: var(--font-sans);
-  font-size: 0.72rem;
+  font-size: 11.5px;
   color: var(--ink-secondary);
   font-style: italic;
   line-height: 1.3;
@@ -1381,8 +1512,8 @@
 .laso-minor-stars {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.1rem 0.36rem;
-  font-size: 0.735rem;
+  gap: 2px 6px;
+  font-size: 11.75px;
   line-height: 1.24;
 }
 
@@ -1413,20 +1544,20 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.25rem;
+  gap: 4px;
   border-top: 1px solid var(--border-fine);
-  padding-top: 0.22rem;
+  padding-top: 3px;
   font-family: var(--font-code);
-  font-size: 0.72rem;
+  font-size: 11.5px;
   color: var(--ink-muted);
 }
 
 .tuan-triet-pill {
   display: inline-flex;
   align-items: center;
-  padding: 0.1rem 0.42rem;
+  padding: 2px 6px;
   font-family: var(--font-sans);
-  font-size: 0.6875rem;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
   border-radius: var(--radius-xs);
@@ -1443,8 +1574,8 @@
 
 .laso-inline-tt {
   display: none;
-  font-size: 0.7rem;
-  padding: 0.02rem 0.3rem;
+  font-size: 11px;
+  padding: 1px 5px;
 }
 
 .vm-ngu-hanh-legend {
@@ -1674,7 +1805,168 @@
 
 .vm-liuyao-verdict-row {
   margin: 0;
+  font-family: var(--vm-reading-font);
+  font-size: calc(15.04px * var(--vm-reading-scale));
+  line-height: var(--vm-reading-leading);
   color: var(--ink-secondary);
+  overflow-wrap: break-word;
+}
+
+/* ==========================================================================
+   3D Bronze Coin Toss Ritual (CSS 3D + SVG, 60fps mobile)
+   ========================================================================== */
+
+.vm-coin-tray {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--astral-gold-border);
+  background: radial-gradient(circle at 50% 45%, var(--bg-surface) 0%, var(--bg-recessed) 100%);
+  padding: 0.75rem 0.85rem;
+}
+
+.vm-coin-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.vm-coin-scene {
+  position: relative;
+  width: 68px;
+  height: 78px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  perspective: 900px;
+}
+
+@media (min-width: 640px) {
+  .vm-coin-scene {
+    width: 76px;
+    height: 86px;
+  }
+}
+
+.vm-coin-disc {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+@media (min-width: 640px) {
+  .vm-coin-disc {
+    width: 72px;
+    height: 72px;
+  }
+}
+
+.vm-coin-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  filter: drop-shadow(0 4px 8px rgba(28, 25, 23, 0.18));
+}
+
+.vm-coin-face-front {
+  transform: rotateY(0deg);
+}
+
+.vm-coin-face-back {
+  transform: rotateY(180deg);
+}
+
+.vm-coin-rest-yang {
+  transform: rotateX(12deg) rotateY(0deg);
+}
+
+.vm-coin-rest-yin {
+  transform: rotateX(12deg) rotateY(180deg);
+}
+
+.vm-coin-tossing-yang {
+  animation: vm-coin-flip-yang 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.vm-coin-tossing-yin {
+  animation: vm-coin-flip-yin 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.vm-coin-shadow {
+  width: 48px;
+  height: 8px;
+  margin-top: 2px;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at center, rgba(28, 25, 23, 0.28) 0%, transparent 72%);
+}
+
+.vm-coin-shadow-bouncing {
+  animation: vm-coin-shadow-bounce 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes vm-coin-flip-yang {
+  0% {
+    transform: translateY(0) scale(1) rotateX(12deg) rotateY(0deg);
+  }
+  38% {
+    transform: translateY(-28px) scale(1.12) rotateX(220deg) rotateY(360deg);
+  }
+  72% {
+    transform: translateY(-8px) scale(1.04) rotateX(345deg) rotateY(700deg);
+  }
+  88% {
+    transform: translateY(2px) scale(0.98) rotateX(368deg) rotateY(720deg);
+  }
+  100% {
+    transform: translateY(0) scale(1) rotateX(372deg) rotateY(720deg);
+  }
+}
+
+@keyframes vm-coin-flip-yin {
+  0% {
+    transform: translateY(0) scale(1) rotateX(12deg) rotateY(0deg);
+  }
+  38% {
+    transform: translateY(-28px) scale(1.12) rotateX(220deg) rotateY(450deg);
+  }
+  72% {
+    transform: translateY(-8px) scale(1.04) rotateX(345deg) rotateY(880deg);
+  }
+  88% {
+    transform: translateY(2px) scale(0.98) rotateX(368deg) rotateY(900deg);
+  }
+  100% {
+    transform: translateY(0) scale(1) rotateX(372deg) rotateY(900deg);
+  }
+}
+
+@keyframes vm-coin-shadow-bounce {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.9;
+  }
+  38% {
+    transform: scaleX(0.58);
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vm-coin-tossing-yang,
+  .vm-coin-tossing-yin,
+  .vm-coin-shadow-bouncing {
+    animation: none !important;
+  }
 }
 
 .vm-liuyao-verdict-row strong {
@@ -1958,26 +2250,26 @@
 
   .laso-grid.vm-studio-laso-grid .laso-canchi,
   .laso-grid.vm-studio-laso-grid .laso-daihan {
-    font-size: 0.65rem;
+    font-size: 10.5px;
   }
 
   .laso-grid.vm-studio-laso-grid .laso-palace-name {
-    font-size: 0.77rem;
+    font-size: 12.25px;
     line-height: 1.14;
   }
 
   .laso-grid.vm-studio-laso-grid .laso-major-stars {
-    margin-top: 0.08rem !important;
-    min-height: 1.15rem;
-    gap: 0.04rem;
+    margin-top: 1px !important;
+    min-height: 18px;
+    gap: 1px;
     max-width: 100%;
   }
 
   .laso-grid.vm-studio-laso-grid .laso-major-star {
-    font-size: 0.76rem;
+    font-size: 12px;
     line-height: 1.12;
     flex-wrap: wrap;
-    gap: 0.14rem;
+    gap: 2px;
   }
 
   .laso-grid.vm-studio-laso-grid .laso-major-star-name {
@@ -1989,10 +2281,10 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 1px 0.22rem;
+    gap: 1px 4px;
     max-width: 100%;
     min-width: 0;
-    font-size: 0.65rem;
+    font-size: 10.5px;
     line-height: 1.15;
   }
 
@@ -2008,9 +2300,9 @@
 
   .laso-grid.vm-studio-laso-grid .laso-minor-stars {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    column-gap: 0.28rem;
-    row-gap: 0.02rem;
-    font-size: 0.635rem;
+    column-gap: 4px;
+    row-gap: 0.5px;
+    font-size: 10.25px;
     line-height: 1.1;
   }
 
@@ -2027,17 +2319,17 @@
   }
 
   .laso-grid.vm-studio-laso-grid .laso-palace-foot {
-    font-size: 0.635rem;
-    padding-top: 0.1rem;
-    padding-bottom: 0.12rem;
-    gap: 0.45rem;
+    font-size: 10.25px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+    gap: 7px;
     line-height: 1.1;
   }
 
   .laso-grid.vm-studio-laso-grid .tuan-triet-pill {
-    font-size: 0.54rem;
+    font-size: 8.75px;
     letter-spacing: 0.02em;
-    padding: 0.04rem 0.3rem;
+    padding: 1px 5px;
     line-height: 1.05;
     white-space: nowrap;
     box-shadow: 0 0 0 1.5px var(--bg-surface);
@@ -2064,11 +2356,53 @@
 }
 
 .laso-grid.vm-studio-laso-grid .laso-center-content {
-  margin: 0.2rem;
-  padding: 0.45rem 0.6rem;
+  margin: 3px;
+  padding: 6px 8px;
   border-radius: var(--radius-sm);
   background: var(--bg-surface);
   text-shadow: none;
+  overflow: hidden;
+}
+
+/* Pin center Thiên Bàn typography in px so xl (19px root) never clips bottom rows */
+.laso-grid.vm-studio-laso-grid .laso-center-desktop-wrap {
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.laso-grid.vm-studio-laso-grid .laso-center-desktop-wrap h3 {
+  margin: 4px 0 2px !important;
+  font-size: 16px !important;
+  line-height: 1.25 !important;
+}
+
+.laso-grid.vm-studio-laso-grid .laso-center-desktop-wrap .vm-section-index {
+  margin: 0 !important;
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+}
+
+.laso-grid.vm-studio-laso-grid .laso-center-desktop-wrap .vm-badge,
+.laso-grid.vm-studio-laso-grid .laso-center-desktop-wrap .sovana-badge {
+  font-size: 10px !important;
+  padding: 2px 6px !important;
+}
+
+.laso-grid.vm-studio-laso-grid .laso-center-desktop-wrap .mono {
+  font-size: 11px !important;
+  line-height: 1.35 !important;
+}
+
+.laso-grid.vm-studio-laso-grid .laso-center-desktop-dl {
+  gap: 4px 8px !important;
+  padding-top: 5px !important;
+  font-size: 11px !important;
+}
+
+.laso-grid.vm-studio-laso-grid .laso-center-desktop-dl dt,
+.laso-grid.vm-studio-laso-grid .laso-center-desktop-dl dd {
+  font-size: 11px !important;
+  line-height: 1.32 !important;
 }
 
 .laso-grid.vm-studio-laso-grid.is-mobile-overview .laso-center-content {
@@ -2132,6 +2466,8 @@
   .laso-grid.is-mobile-overview {
     width: 100% !important;
     min-width: 0 !important;
+    font-size: 11px;
+    overflow: hidden;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-template-rows: repeat(4, minmax(116px, auto));
   }
@@ -2161,7 +2497,7 @@
 
   .laso-grid.is-mobile-overview .laso-canchi-mobile {
     display: inline;
-    font-size: 0.5625rem;
+    font-size: 9px;
     color: var(--ink-muted);
     line-height: 1.1;
     white-space: nowrap;
@@ -2181,36 +2517,38 @@
     background: var(--astral-gold-soft);
     border: 1px solid var(--astral-gold);
     color: var(--astral-gold-ink);
-    font-size: 0.5rem;
+    font-size: 8px;
     font-weight: 700;
     line-height: 1.2;
     vertical-align: middle;
   }
 
-  .laso-grid.is-mobile-overview .laso-palace-name { font-size: 0.65rem; line-height: 1.15; overflow-wrap: break-word; word-break: break-word; min-width: 0; flex: 1 1 auto; }
-  .laso-grid.is-mobile-overview .laso-daihan { font-size: 0.5625rem; line-height: 1.1; white-space: nowrap; }
+  .laso-grid.is-mobile-overview .laso-palace-name { font-size: 10.5px; line-height: 1.15; overflow-wrap: break-word; word-break: break-word; min-width: 0; flex: 1 1 auto; }
+  .laso-grid.is-mobile-overview .laso-daihan { font-size: 9px; line-height: 1.1; white-space: nowrap; }
   .laso-grid.is-mobile-overview .laso-major-stars { min-height: 0; align-items: flex-start; text-align: left; gap: 1px; margin-top: 2px !important; }
-  .laso-grid.is-mobile-overview .laso-major-star { font-size: 0.6875rem; line-height: 1.18; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 1px 2px; max-width: 100%; }
+  .laso-grid.is-mobile-overview .laso-major-star { font-size: 11px; line-height: 1.18; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 1px 2px; max-width: 100%; }
   .laso-grid.is-mobile-overview .laso-major-star-name { white-space: normal; overflow-wrap: break-word; }
-  .laso-grid.is-mobile-overview .laso-sihua-pill { font-size: 0.5625rem; padding: 0 3px; line-height: 1.2; }
-  .laso-grid.is-mobile-overview .laso-vcd-label { font-size: 0.625rem; line-height: 1.15; }
-  .laso-grid.is-mobile-overview .laso-borrowed-row { font-size: 0.625rem; line-height: 1.18; text-align: left; max-width: 100%; overflow-wrap: break-word; }
+  .laso-grid.is-mobile-overview .laso-sihua-pill { font-size: 9px; padding: 0 3px; line-height: 1.2; }
+  .laso-grid.is-mobile-overview .laso-vcd-label { font-size: 10px; line-height: 1.15; }
+  .laso-grid.is-mobile-overview .laso-borrowed-row { font-size: 10px; line-height: 1.18; text-align: left; max-width: 100%; overflow-wrap: break-word; }
   .laso-grid.is-mobile-overview .laso-borrowed-star-item { display: inline; }
-  .laso-grid.is-mobile-overview .laso-minor-stars { display: block; margin-top: 1px !important; font-size: 0.625rem; line-height: 1.15; }
+  .laso-grid.is-mobile-overview .laso-minor-stars { display: block; margin-top: 1px !important; font-size: 10px; line-height: 1.15; }
   .laso-grid.is-mobile-overview .laso-minor-col-hung { align-items: flex-start; text-align: left; }
   .laso-grid.is-mobile-overview .laso-minor-col-hung .laso-minor-star-item { justify-content: flex-start; }
-  .laso-grid.is-mobile-overview .laso-inline-tt { display: inline-flex; }
+  .laso-grid.is-mobile-overview .laso-inline-tt { display: inline-flex; font-size: 9px; padding: 0 3px; }
   .laso-grid.is-mobile-overview .laso-palace-tags { gap: 2px !important; margin-bottom: 1px !important; }
-  .laso-grid.is-mobile-overview .laso-palace-tags .vm-badge { font-size: 0.5625rem !important; padding: 0 3px !important; line-height: 1.25; }
-  .laso-grid.is-mobile-overview .laso-overlay-roles { font-size: 0.5625rem !important; margin-bottom: 1px !important; }
-  .laso-grid.is-mobile-overview .laso-palace-foot { padding-top: 2px; gap: 2px; font-size: 0.5625rem; min-width: 0; }
-  .laso-grid.is-mobile-overview .tuan-triet-pill { font-size: 0.5625rem; padding: 1px 3px; line-height: 1.1; }
-  .laso-grid.is-mobile-overview .laso-center { padding: 4px; gap: 2px; min-width: 0; }
+  .laso-grid.is-mobile-overview .laso-palace-tags .vm-badge { font-size: 9px !important; padding: 0 3px !important; line-height: 1.25; }
+  .laso-grid.is-mobile-overview .laso-overlay-roles { font-size: 9px !important; margin-bottom: 1px !important; }
+  .laso-grid.is-mobile-overview .laso-palace-foot { padding-top: 2px; gap: 2px; font-size: 9px; min-width: 0; }
+  .laso-grid.is-mobile-overview .tuan-triet-pill { font-size: 9px; padding: 1px 3px; line-height: 1.1; }
+  .laso-grid.is-mobile-overview .laso-center { padding: 4px; gap: 2px; min-width: 0; overflow: hidden; }
   .laso-grid.is-mobile-overview .laso-center-content { gap: 2px; min-width: 0; }
   .laso-grid.is-mobile-overview .laso-center-mobile-summary { display: flex; flex-direction: column; justify-content: space-between; flex: 1 1 auto; gap: 3px; min-width: 0; }
-  .laso-grid.is-mobile-overview .laso-center-mobile-name { font-size: 0.8125rem; line-height: 1.2; color: var(--ink-deep); overflow-wrap: break-word; word-break: break-word; }
-  .laso-grid.is-mobile-overview .laso-center-mobile-meta { font-size: 0.625rem; line-height: 1.25; color: var(--ink-secondary); overflow-wrap: break-word; word-break: break-word; }
-  .laso-grid.is-mobile-overview .laso-center-mobile-hint { font-size: 0.625rem; color: var(--ink-muted); padding-top: 2px; border-top: 1px dashed var(--border-fine); }
+  .laso-grid.is-mobile-overview .laso-center-mobile-summary .vm-badge,
+  .laso-grid.is-mobile-overview .laso-center-mobile-summary .mono { font-size: 10px !important; }
+  .laso-grid.is-mobile-overview .laso-center-mobile-name { font-size: 13px; line-height: 1.2; color: var(--ink-deep); overflow-wrap: break-word; word-break: break-word; }
+  .laso-grid.is-mobile-overview .laso-center-mobile-meta { font-size: 10px; line-height: 1.25; color: var(--ink-secondary); overflow-wrap: break-word; word-break: break-word; }
+  .laso-grid.is-mobile-overview .laso-center-mobile-hint { font-size: 10px; color: var(--ink-muted); padding-top: 2px; border-top: 1px dashed var(--border-fine); }
 }
 
 @media (max-width: 400px) {

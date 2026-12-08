@@ -44,6 +44,29 @@ function tierColor(tier: WebExpertPalaceScore['tierVi']): string {
 
 const CORE_PALACE_ORDER = ['Mệnh', 'Quan Lộc', 'Tài Bạch', 'Phu Thê'];
 
+function buildSelfCultivationCueVi(palaceName: string): string {
+  switch (palaceName) {
+    case 'Mệnh':
+      return 'Giữ tâm thế điềm tĩnh trước lời khen chê, tập lắng nghe trọn vẹn trước khi phản ứng.';
+    case 'Tài Bạch':
+      return 'Ghi chép thu chi rành mạch và chừa khoảng dừng 24 giờ trước mọi quyết định chi tiêu hoặc đầu tư lớn.';
+    case 'Quan Lộc':
+      return 'Lấy chữ tín và sự đúng hẹn làm gốc, hoàn thành dứt điểm từng việc nhỏ thay vì ôm đồm nhiều hướng.';
+    case 'Phu Thê':
+      return 'Thực tập nói điều khó nghe bằng giọng điềm đạm và giữ lời hứa nhỏ trong sinh hoạt hằng ngày.';
+    case 'Phúc Đức':
+      return 'Dành 15 phút tĩnh lặng mỗi ngày buông bớt lo âu vặt, giữ lòng biết ơn với gia đình và người nâng đỡ.';
+    case 'Tật Ách':
+      return 'Ưu tiên ngủ đúng giờ, ăn uống điều độ và đi khám định kỳ sớm thay vì đợi mệt mới chỉnh.';
+    case 'Điền Trạch':
+      return 'Giữ nếp sống ngăn nắp từ góc nhà, kiểm tra kỹ giấy tờ pháp lý trước khi giao dịch đất đai, nhà cửa.';
+    case 'Thiên Di':
+      return 'Điềm đạm khi bước vào môi trường mới, chọn lọc bạn đồng hành tin cậy thay vì chạy theo số đông.';
+    default:
+      return 'Chọn một thói quen tốt nhỏ nhất ở phương diện này và giữ đều mỗi ngày trong 30 ngày tới.';
+  }
+}
+
 export function ExpertOverviewTab({
   bundle,
   report,
@@ -212,6 +235,22 @@ export function ExpertOverviewTab({
               </button>
             </div>
           </div>
+        </div>
+
+        {/* Pillar 3 Touchpoint 2: Personalized "Một việc sửa mình" reflection */}
+        <div
+          data-testid="self-cultivation-card"
+          className="mt-4 rounded-lg border border-[var(--jade-border)] border-l-[3px] border-l-[var(--jade-ink)] bg-[var(--jade-soft)] px-4 py-3.5"
+        >
+          <p className="m-0 mb-1 text-[11px] font-bold uppercase tracking-wider text-[var(--jade-ink)]">
+            MỘT VIỆC SỬA MÌNH · CUNG {headline.tuHuyetAlert.palaceName.toUpperCase()}
+          </p>
+          <p className="vm-reading-prose mb-1.5 text-[14.5px]">
+            {buildSelfCultivationCueVi(headline.tuHuyetAlert.palaceName)} {headline.tuHuyetAlert.remedyVi}
+          </p>
+          <p className="m-0 font-classical text-[13.5px] text-[var(--ink-secondary)]">
+            Biết mệnh để tu tâm · Hiểu thời để giữ mình — lá số chỉ là bản đồ khí chất, một thói quen tốt rèn bền bỉ sẽ xoay chuyển cục diện.
+          </p>
         </div>
       </section>
 

@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { recordSanctuaryEvent, updateSanctuaryDiag } from './lib/stageAnchor';
+import { applyReadingPrefsToDocument, readStoredReadingPrefs } from './lib/readingPrefs';
 import { applySacredThemeToDocument, readStoredTheme } from './lib/theme';
 import './styles/print.css';
 
@@ -47,6 +48,7 @@ if (typeof document !== 'undefined' && document.fonts?.ready) {
 }
 
 applySacredThemeToDocument(readStoredTheme(), false);
+applyReadingPrefsToDocument(readStoredReadingPrefs(), false);
 
 const rootEl = document.getElementById('root');
 if (!rootEl) {

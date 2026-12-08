@@ -1,0 +1,409 @@
+/* ==========================================================================
+   Humanistic Calligraphic Motto Plaque — Counterweight & Luminous Shimmer
+   Supports light (hoang-giay) and dark (son-mai) themes, zero-JS CSS motion,
+   and prefers-reduced-motion accessibility.
+   ========================================================================== */
+
+.vm-motto-plaque {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  padding: 0.95rem 1.05rem;
+  border: 1px solid rgba(154, 114, 32, 0.32);
+  background: linear-gradient(148deg, #fffdf9 0%, #fbf5e7 54%, #f5ebd7 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 253, 249, 0.88),
+    inset 0 1px 18px rgba(154, 114, 32, 0.08),
+    var(--shadow-card);
+  text-align: center;
+  isolation: isolate;
+}
+
+/* Soft sweeping silk sheen across the plaque surface */
+.vm-motto-plaque::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  z-index: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 24%,
+    rgba(214, 169, 72, 0.12) 45%,
+    rgba(255, 250, 236, 0.42) 50%,
+    rgba(214, 169, 72, 0.1) 55%,
+    transparent 76%
+  );
+  background-size: 240% 100%;
+  animation: vm-motto-surface-sheen 7.5s ease-in-out infinite;
+}
+
+/* Inner fine ceremonial hairline frame */
+.vm-motto-plaque::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(154, 114, 32, 0.16);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.vm-motto-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.vm-motto-seal-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+}
+
+.vm-motto-rule {
+  display: inline-block;
+  width: 28px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(154, 114, 32, 0.48) 50%,
+    transparent 100%
+  );
+}
+
+.vm-motto-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  background: var(--vermilion-anchor);
+  color: var(--vermilion-cta-text);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 253, 249, 0.34),
+    0 2px 6px rgba(181, 43, 30, 0.24);
+  user-select: none;
+}
+
+.vm-motto-couplet {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.16rem;
+  max-width: 100%;
+}
+
+.vm-motto-shimmer-text {
+  display: block;
+  font-family: 'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif;
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.38;
+  letter-spacing: 0.015em;
+  background-image: linear-gradient(
+    108deg,
+    #5a3910 0%,
+    #875b18 28%,
+    #c68e23 45%,
+    #b52b1e 50%,
+    #deb243 55%,
+    #875b18 72%,
+    #5a3910 100%
+  );
+  background-size: 230% 100%;
+  background-position: 115% 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: vm-motto-shimmer 4.5s ease-in-out infinite;
+}
+
+.vm-motto-shimmer-text--second {
+  animation-delay: 0.28s;
+}
+
+.vm-motto-subtitle {
+  margin: 0.1rem 0 0;
+  max-width: 44ch;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+  text-wrap: balance;
+}
+
+/* Delicate 4-point CSS starlight sparkle glints */
+.vm-motto-sparkle {
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+  clip-path: polygon(
+    50% 0%,
+    59% 41%,
+    100% 50%,
+    59% 59%,
+    50% 100%,
+    41% 59%,
+    0% 50%,
+    41% 41%
+  );
+  background: radial-gradient(
+    circle at center,
+    #f6d475 0%,
+    #c79124 55%,
+    rgba(181, 43, 30, 0.55) 100%
+  );
+  opacity: 0.22;
+  transform: scale(0.68);
+  animation: vm-motto-twinkle 3.8s ease-in-out infinite;
+}
+
+.vm-motto-sparkle--tl {
+  top: 13px;
+  left: 15px;
+  width: 10px;
+  height: 10px;
+  animation-delay: 0s;
+}
+
+.vm-motto-sparkle--tr {
+  top: 16px;
+  right: 17px;
+  width: 8px;
+  height: 8px;
+  animation-duration: 4.4s;
+  animation-delay: 1.15s;
+}
+
+.vm-motto-sparkle--bl {
+  bottom: 14px;
+  left: 20px;
+  width: 7px;
+  height: 7px;
+  animation-duration: 4.1s;
+  animation-delay: 2.2s;
+}
+
+.vm-motto-sparkle--br {
+  bottom: 13px;
+  right: 15px;
+  width: 11px;
+  height: 11px;
+  animation-duration: 3.6s;
+  animation-delay: 2.9s;
+}
+
+/* Tablet & Desktop counterweight proportions */
+@media (min-width: 640px) {
+  .vm-motto-plaque {
+    padding: 1.2rem 1.45rem;
+  }
+
+  .vm-motto-seal {
+    width: 26px;
+    height: 26px;
+    font-size: 14px;
+  }
+
+  .vm-motto-rule {
+    width: 38px;
+  }
+
+  .vm-motto-shimmer-text {
+    font-size: 1.52rem;
+    line-height: 1.36;
+  }
+
+  .vm-motto-subtitle {
+    font-size: 0.78rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .vm-motto-plaque {
+    padding: 1.35rem 1.65rem;
+  }
+
+  .vm-motto-inner {
+    gap: 0.65rem;
+  }
+
+  .vm-motto-seal {
+    width: 28px;
+    height: 28px;
+    font-size: 14.5px;
+  }
+
+  .vm-motto-rule {
+    width: 44px;
+  }
+
+  .vm-motto-shimmer-text {
+    font-size: 1.68rem;
+    line-height: 1.35;
+  }
+
+  .vm-motto-subtitle {
+    font-size: 0.8125rem;
+  }
+}
+
+/* Dark theme (Sơn Mài warm lacquer + luminous antique gold shimmer) */
+[data-theme="son-mai"] .vm-motto-plaque,
+[data-scroll-theme="son-mai"] .vm-motto-plaque {
+  border-color: rgba(224, 190, 118, 0.34);
+  background: linear-gradient(148deg, #1f1c16 0%, #181511 54%, #231d15 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(224, 190, 118, 0.08),
+    inset 0 1px 22px rgba(201, 164, 87, 0.09),
+    0 8px 26px rgba(0, 0, 0, 0.34);
+}
+
+[data-theme="son-mai"] .vm-motto-plaque::before,
+[data-scroll-theme="son-mai"] .vm-motto-plaque::before {
+  background: linear-gradient(
+    115deg,
+    transparent 24%,
+    rgba(224, 190, 118, 0.08) 45%,
+    rgba(255, 241, 200, 0.14) 50%,
+    rgba(224, 190, 118, 0.07) 55%,
+    transparent 76%
+  );
+  background-size: 240% 100%;
+}
+
+[data-theme="son-mai"] .vm-motto-plaque::after,
+[data-scroll-theme="son-mai"] .vm-motto-plaque::after {
+  border-color: rgba(224, 190, 118, 0.16);
+}
+
+[data-theme="son-mai"] .vm-motto-rule,
+[data-scroll-theme="son-mai"] .vm-motto-rule {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(224, 190, 118, 0.48) 50%,
+    transparent 100%
+  );
+}
+
+[data-theme="son-mai"] .vm-motto-seal,
+[data-scroll-theme="son-mai"] .vm-motto-seal {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 243, 214, 0.3),
+    0 2px 10px rgba(201, 59, 43, 0.38);
+}
+
+[data-theme="son-mai"] .vm-motto-shimmer-text,
+[data-scroll-theme="son-mai"] .vm-motto-shimmer-text {
+  background-image: linear-gradient(
+    108deg,
+    #cca34f 0%,
+    #e5c67d 28%,
+    #fff4d0 47%,
+    #f09078 52%,
+    #ffeaa8 57%,
+    #e5c67d 74%,
+    #cca34f 100%
+  );
+  filter: drop-shadow(0 0 10px rgba(224, 190, 118, 0.16));
+}
+
+[data-theme="son-mai"] .vm-motto-sparkle,
+[data-scroll-theme="son-mai"] .vm-motto-sparkle {
+  background: radial-gradient(
+    circle at center,
+    #fff6d6 0%,
+    #e4be6c 58%,
+    rgba(240, 128, 112, 0.52) 100%
+  );
+}
+
+@keyframes vm-motto-shimmer {
+  0% {
+    background-position: 115% 50%;
+  }
+  50% {
+    background-position: -15% 50%;
+  }
+  100% {
+    background-position: 115% 50%;
+  }
+}
+
+@keyframes vm-motto-surface-sheen {
+  0%,
+  100% {
+    background-position: 120% 50%;
+  }
+  50% {
+    background-position: -20% 50%;
+  }
+}
+
+@keyframes vm-motto-twinkle {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: scale(0.65) rotate(0deg);
+  }
+  45% {
+    opacity: 0.92;
+    transform: scale(1.12) rotate(12deg);
+  }
+  70% {
+    opacity: 0.35;
+    transform: scale(0.82) rotate(6deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vm-motto-plaque::before,
+  .vm-motto-shimmer-text,
+  .vm-motto-sparkle {
+    animation: none !important;
+  }
+
+  .vm-motto-plaque::before {
+    opacity: 0;
+  }
+
+  .vm-motto-shimmer-text {
+    background-image: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    color: #7a4f12;
+    -webkit-text-fill-color: #7a4f12;
+    filter: none;
+  }
+
+  [data-theme="son-mai"] .vm-motto-shimmer-text,
+  [data-scroll-theme="son-mai"] .vm-motto-shimmer-text {
+    color: #e6c67c;
+    -webkit-text-fill-color: #e6c67c;
+  }
+
+  .vm-motto-sparkle {
+    opacity: 0.42;
+    transform: scale(0.85);
+  }
+}

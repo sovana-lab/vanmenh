@@ -21,8 +21,13 @@ import {
 } from 'lucide-react';
 import { useIsDesktop } from '../../hooks/useIsDesktop';
 import { cn } from '../../lib/cn';
+import {
+  DEFAULT_READING_PREFS,
+  type ReadingPrefs,
+} from '../../lib/readingPrefs';
 import type { SacredTheme } from '../../lib/theme';
 import type { BirthProfileState } from '../../lib/urlState';
+import { ReadingPrefsPopover } from './ReadingPrefsPopover';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 
 export type StudioWorkspaceView =
@@ -49,6 +54,8 @@ function readInitialRailCollapsed(): boolean {
 export interface StudioShellProps {
   theme: SacredTheme;
   audioPlaying: boolean;
+  readingPrefs?: ReadingPrefs;
+  onChangeReadingPrefs?: (next: ReadingPrefs) => void;
   activeView: StudioWorkspaceView;
   mobileActiveTab: MobileBottomNavTab;
   profile: BirthProfileState;
@@ -93,6 +100,8 @@ const MOBILE_BOTTOM_TABS: ReadonlyArray<{
 export function StudioShell({
   theme,
   audioPlaying,
+  readingPrefs = DEFAULT_READING_PREFS,
+  onChangeReadingPrefs = () => {},
   activeView,
   mobileActiveTab,
   profile,
@@ -380,6 +389,14 @@ export function StudioShell({
                   </TooltipTrigger>
                   <TooltipContent side="right">Âm thanh Ngũ Cung</TooltipContent>
                 </Tooltip>
+
+                <ReadingPrefsPopover
+                  prefs={readingPrefs}
+                  onChange={onChangeReadingPrefs}
+                  triggerVariant="rail"
+                  side="right"
+                  align="end"
+                />
               </div>
 
               {!railCollapsed && (
@@ -457,6 +474,13 @@ export function StudioShell({
                 )}
               </button>
 
+              <ReadingPrefsPopover
+                prefs={readingPrefs}
+                onChange={onChangeReadingPrefs}
+                side="bottom"
+                align="end"
+              />
+
               <button
                 type="button"
                 data-testid="global-theme-toggle"
@@ -502,7 +526,7 @@ export function StudioShell({
 
             {!isDesktop && (
               <footer className="vm-print-hide print:hidden mt-12 border-t border-[var(--border-fine)] px-4 py-4 text-center text-xs text-[var(--ink-muted)]">
-                <div>VẬN MỆNH™ · AGPL-3.0 · Không lưu dữ liệu cá nhân</div>
+                <div>VẬN MỆNH™ · AGPL-3.0 · Không lưu dữ liệu cá nhân · Biết mệnh để tu tâm · Hiểu thời để giữ mình</div>
                 <div className="mt-2 flex items-center justify-center gap-2 flex-wrap">
                   <a
                     href="https://github.com/sovana-lab/sovana/discussions"

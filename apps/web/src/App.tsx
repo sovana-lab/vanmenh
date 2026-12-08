@@ -29,6 +29,11 @@ import {
 import { buildAiMasterPromptExport } from './lib/aiMasterPromptExport';
 import { copyTextWithFallback } from './lib/clipboard';
 import { resolveRoute, type AppRoute } from './lib/router';
+import {
+  applyReadingPrefsToDocument,
+  readStoredReadingPrefs,
+  type ReadingPrefs,
+} from './lib/readingPrefs';
 import { sacredAudio } from './lib/sacredAudio';
 import { buildPlainTextDossier } from './lib/textDossier';
 import {
@@ -69,6 +74,7 @@ import {
   type MobileBottomNavTab,
   type StudioWorkspaceView,
 } from './components/studio/StudioShell';
+import { ReadingPrefsPopover } from './components/studio/ReadingPrefsPopover';
 import { useIsDesktop } from './hooks/useIsDesktop';
 
 const LiveReadingInspector = lazy(() =>
@@ -195,6 +201,7 @@ export function App() {
   const [route, setRoute] = useState<AppRoute>(initialRef.current.route);
   const hasUserToggledThemeRef = useRef<boolean>(false);
   const [theme, setTheme] = useState<SacredTheme>(() => readStoredTheme());
+  const [readingPrefs, setReadingPrefs] = useState<ReadingPrefs>(() => readStoredReadingPrefs());
   const [audioPlaying, setAudioPlaying] = useState<boolean>(() => sacredAudio.isPlaying());
   const [profile, setProfile] = useState<BirthProfileState>(initialRef.current.profile);
   const [hasCast, setHasCast] = useState<boolean>(initialRef.current.hasCast);
@@ -261,6 +268,10 @@ export function App() {
   useEffect(() => {
     applySacredThemeToDocument(theme, hasUserToggledThemeRef.current);
   }, [theme]);
+
+  useEffect(() => {
+    applyReadingPrefsToDocument(readingPrefs, true);
+  }, [readingPrefs]);
 
   useEffect(() => {
     if (!hasUserToggledThemeRef.current && !hasStoredThemePreference()) {
@@ -1248,6 +1259,8 @@ export function App() {
           <StudioShell
             theme={theme}
             audioPlaying={audioPlaying}
+            readingPrefs={readingPrefs}
+            onChangeReadingPrefs={setReadingPrefs}
             activeView={activeStudioView}
             mobileActiveTab={mobileActiveTab}
             profile={profile}
@@ -1333,6 +1346,14 @@ export function App() {
                   </span>
                 )}
               </button>
+
+              <ReadingPrefsPopover
+                prefs={readingPrefs}
+                onChange={setReadingPrefs}
+                side="bottom"
+                align="end"
+                className="vm-btn vm-btn-sm vm-header-action-btn"
+              />
 
               <button
                 type="button"
@@ -1800,6 +1821,9 @@ export function App() {
           >
             <div>
               <strong>VẬN MỆNH™</strong> · Miễn phí 100% · Mã nguồn mở AGPL-3.0 · Tác giả: <strong>Nguyễn Thanh Thế</strong> (Sovana Lab™) · Không lưu dữ liệu cá nhân.
+            </div>
+            <div className="font-classical" style={{ marginTop: '0.25rem', color: 'var(--ink-secondary)' }}>
+              Biết mệnh để tu tâm · Hiểu thời để giữ mình
             </div>
             <div style={{ marginTop: '0.25rem' }}>
               <Compass size={13} style={{ verticalAlign: 'middle', marginRight: '0.25rem' }} aria-hidden="true" />
