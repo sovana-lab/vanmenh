@@ -63,12 +63,17 @@ import { ExpertOverviewTab } from './components/expert/ExpertOverviewTab';
 import { ExtendedToolsTab } from './components/expert/ExtendedToolsTab';
 import { PrintFullDossier } from './components/PrintFullDossier';
 import { Step1Calibration } from './components/Step1Calibration';
+import { BirthProfileForm } from './components/studio/BirthProfileForm';
 import {
   StudioShell,
   type MobileBottomNavTab,
   type StudioWorkspaceView,
 } from './components/studio/StudioShell';
 import { useIsDesktop } from './hooks/useIsDesktop';
+
+const BirthProfileDialog = lazy(() =>
+  import('./components/studio/BirthProfileDialog'),
+);
 
 const ExpertHandbookTab = lazy(() =>
   import('./components/expert/ExpertHandbookTab').then((m) => ({ default: m.ExpertHandbookTab })),
@@ -228,6 +233,7 @@ export function App() {
   const [isPosterOpen, setIsPosterOpen] = useState(false);
   const [isSavedOpen, setIsSavedOpen] = useState(false);
   const [isXRayOpen, setIsXRayOpen] = useState(false);
+  const [profileDialogMode, setProfileDialogMode] = useState<'new' | 'edit' | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
   const [shareMaskName, setShareMaskName] = useState(false);
   const [copiedUrlToast, setCopiedUrlToast] = useState(false);
@@ -675,6 +681,38 @@ export function App() {
         bundle.activeSheet.palacesByBranch.length < 12),
   );
 
+  const handleCommitProfileDialog = useCallback(
+    (nextProfile: BirthProfileState, targetStep: 2 | 3) => {
+      const isUncertainHour =
+        nextProfile.hourCertaintyMode === 'UNKNOWN' ||
+        nextProfile.hourCertaintyMode === 'TIME_WINDOW';
+      setProfile(nextProfile);
+      setHasCast(true);
+      setIsEditingForm(false);
+      setProfileDialogMode(null);
+      setRectAnswers([]);
+      setRectification(null);
+      setSelectedBranch(null);
+
+      if (targetStep === 2) {
+        setRectStatusOverride(null);
+        setToolSubTab('khao-gio');
+        setPrimaryTab('cong-cu');
+        void startRectificationSession(nextProfile);
+      } else if (isUncertainHour && nextProfile.lockedShichenBranch === null) {
+        setRectStatusOverride('INVARIANT_INTERSECTION');
+        setToolSubTab('khao-gio');
+        setPrimaryTab('cong-cu');
+        void startRectificationSession(nextProfile);
+      } else {
+        setRectStatusOverride(null);
+        setPrimaryTab('la-so');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [startRectificationSession],
+  );
+
   const activeStudioView: StudioWorkspaceView =
     route === 'agents'
       ? 'agents'
@@ -752,23 +790,31 @@ export function App() {
 
   const studioBody = (
     <div className="mx-auto w-full max-w-[1380px] px-3 py-3 sm:px-5 sm:py-4">
-      {(!hasCast || isEditingForm) && (
-        <div className="vm-workspace-column">
-          <Step1Calibration
+      {!hasCast && (
+        <div className="flex min-h-[calc(100dvh-7rem)] items-center justify-center py-4">
+          <BirthProfileForm
+            variant="onboarding"
+            title="Khởi tạo Lá Số Cá Nhân"
+            subtitle="Điền ngày giờ sinh bên dưới hoặc dùng ngay hồ sơ mẫu để trải nghiệm Tinh Bàn & Luận Giải."
             profile={profile}
             temporal={bundle?.temporal ?? null}
             isLunarDivergentVnCn={isLunarDivergentVnCn}
-            onCloseTray={hasCast ? () => setIsEditingForm(false) : undefined}
             onUpdateProfile={handleUpdateProfile}
             onSelectPreset={handleSelectPreset}
             onResetBlank={handleResetBlank}
             onProceedStep2={handleProceedStep2}
             onSkipToStep3={handleSkipToStep3}
+            onTryDemo={() => {
+              handleSelectPreset(DEMO_PRESETS[0]!.profile);
+              setHasCast(true);
+              setIsEditingForm(false);
+              setPrimaryTab('la-so');
+            }}
           />
         </div>
       )}
 
-      {hasCast && !isEditingForm && (
+      {hasCast && (
         <>
           {primaryTab !== 'la-so' && (
             <div className="vm-profile-bar">
@@ -801,7 +847,7 @@ export function App() {
                   type="button"
                   className="vm-btn vm-btn-sm"
                   style={{ minHeight: '44px', minWidth: '44px' }}
-                  onClick={() => setIsEditingForm(true)}
+                  onClick={() => setProfileDialogMode('edit')}
                 >
                   <Edit3 size={14} aria-hidden="true" />
                   <span>Sửa</span>
@@ -810,7 +856,7 @@ export function App() {
                   type="button"
                   className="vm-btn vm-btn-sm"
                   style={{ minHeight: '44px', minWidth: '44px' }}
-                  onClick={handleResetBlank}
+                  onClick={() => setProfileDialogMode('new')}
                 >
                   <PlusCircle size={14} aria-hidden="true" />
                   <span>Mới</span>
@@ -927,7 +973,9 @@ export function App() {
                 onOpenSavedProfiles={() => setIsSavedOpen(true)}
                 onOpenPoster={() => setIsPosterOpen(true)}
                 onOpenShare={() => setShareOpen((v) => !v)}
-                onOpenCalibration={() => setIsEditingForm(true)}
+                onOpenCalibration={() =>
+                  route === 'studio' && hasCast ? setProfileDialogMode('edit') : setIsEditingForm(true)
+                }
                 savedCount={savedProfiles.length}
                 rectAnswers={rectAnswers}
                 rectStatus={effectiveRectStatus}
@@ -1081,7 +1129,7 @@ export function App() {
                           copiedUrlToast={copiedUrlToast}
                           onToggleShareMask={setShareMaskName}
                           onCopyShareUrl={() => void handleCopyShareUrl()}
-                          onEditProfile={() => setIsEditingForm(true)}
+                          onEditProfile={() => setProfileDialogMode('edit')}
                         />
                       </Suspense>
                     ))}
@@ -1112,7 +1160,7 @@ export function App() {
             onNavigateHome={navigateHome}
             onSelectView={handleSelectStudioView}
             onSelectMobileTab={handleSelectMobileTab}
-            onNewProfile={handleResetBlank}
+            onNewProfile={() => setProfileDialogMode('new')}
             onOpenSavedModal={() => setIsSavedOpen(true)}
             onLoadSavedProfile={(loaded) => {
               setProfile({ ...loaded, hasBirthDate: true, hasBirthTime: true });
@@ -1681,7 +1729,7 @@ export function App() {
                               copiedUrlToast={copiedUrlToast}
                               onToggleShareMask={setShareMaskName}
                               onCopyShareUrl={() => void handleCopyShareUrl()}
-                              onEditProfile={() => setIsEditingForm(true)}
+                              onEditProfile={() => setProfileDialogMode('edit')}
                             />
                           </Suspense>
                         ))}
@@ -1845,6 +1893,20 @@ export function App() {
               onClose={() => setIsXRayOpen(false)}
               bundle={bundle}
               rectification={rectification}
+            />
+          )}
+
+          {profileDialogMode && (
+            <BirthProfileDialog
+              open={Boolean(profileDialogMode)}
+              mode={profileDialogMode}
+              profile={profile}
+              temporal={bundle?.temporal ?? null}
+              isLunarDivergentVnCn={isLunarDivergentVnCn}
+              onOpenChange={(open) => {
+                if (!open) setProfileDialogMode(null);
+              }}
+              onCommitProfile={handleCommitProfileDialog}
             />
           )}
         </Suspense>

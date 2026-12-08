@@ -47,7 +47,7 @@
         "When chart exists, + Hồ sơ mới and Sửa hồ sơ open in Radix Dialog (desktop) / Vaul Sheet (mobile) without leaving Studio",
         "Replaces the 2,439-line Step1Calibration bloat while preserving 100% leap-month, VN/CN divergence, and rectification flows"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "V5-05",

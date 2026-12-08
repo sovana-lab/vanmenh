@@ -39,7 +39,10 @@ export default defineConfig(({ mode }) => ({
             norm.includes('/node_modules/react-style-singleton/') ||
             norm.includes('/node_modules/use-callback-ref/') ||
             norm.includes('/node_modules/use-sidecar/') ||
-            norm.includes('/node_modules/detect-node-es/')
+            norm.includes('/node_modules/detect-node-es/') ||
+            norm.includes('/node_modules/tailwind-merge/') ||
+            norm.includes('/node_modules/clsx/') ||
+            norm.includes('/node_modules/class-variance-authority/')
           ) {
             return 'radix-vendor';
           }

@@ -1,0 +1,105 @@
+import { useEffect, useState } from 'react';
+import { useIsDesktop } from '../../hooks/useIsDesktop';
+import { createBlankBirthProfile, type BirthProfileState } from '../../lib/urlState';
+import type { WebTemporalViewModel } from '../../types/viewModels';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '../ui/dialog';
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+} from '../ui/drawer';
+import { BirthProfileForm } from './BirthProfileForm';
+
+export interface BirthProfileDialogProps {
+  open: boolean;
+  mode: 'new' | 'edit';
+  profile: BirthProfileState;
+  temporal: WebTemporalViewModel | null;
+  isLunarDivergentVnCn: boolean;
+  showScholarlyXRay?: boolean;
+  onOpenChange: (open: boolean) => void;
+  onCommitProfile: (nextProfile: BirthProfileState, targetStep: 2 | 3) => void;
+}
+
+export function BirthProfileDialog({
+  open,
+  mode,
+  profile,
+  temporal,
+  isLunarDivergentVnCn,
+  showScholarlyXRay = false,
+  onOpenChange,
+  onCommitProfile,
+}: BirthProfileDialogProps) {
+  const isDesktop = useIsDesktop();
+  const [draft, setDraft] = useState<BirthProfileState>(() =>
+    mode === 'new' ? createBlankBirthProfile() : { ...profile },
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    setDraft(mode === 'new' ? createBlankBirthProfile() : { ...profile });
+  }, [open, mode, profile]);
+
+  const title = mode === 'new' ? 'Lập hồ sơ lá số mới' : 'Chỉnh sửa thông tin lá số';
+  const subtitle =
+    mode === 'new'
+      ? 'Nhập thông tin ngày giờ sinh mới mà không làm gián đoạn phiên xem hiện tại.'
+      : 'Cập nhật ngày giờ sinh, múi giờ hoặc nơi sinh và an sao lại tức thì.';
+
+  const body = (
+    <BirthProfileForm
+      variant="dialog"
+      profile={draft}
+      temporal={mode === 'edit' ? temporal : null}
+      isLunarDivergentVnCn={mode === 'edit' ? isLunarDivergentVnCn : false}
+      showScholarlyXRay={showScholarlyXRay}
+      onUpdateProfile={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
+      onSelectPreset={(preset) => setDraft({ ...preset, hasBirthDate: true, hasBirthTime: true })}
+      onProceedStep2={() => {
+        onCommitProfile({ ...draft, hasBirthDate: true, hasBirthTime: true }, 2);
+        onOpenChange(false);
+      }}
+      onSkipToStep3={() => {
+        onCommitProfile({ ...draft, hasBirthDate: true, hasBirthTime: true }, 3);
+        onOpenChange(false);
+      }}
+    />
+  );
+
+  if (isDesktop) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-w-[560px]" closeLabel="Đóng hộp thoại hồ sơ">
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+            <DialogDescription>{subtitle}</DialogDescription>
+          </DialogHeader>
+          <div className="pt-3">{body}</div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  return (
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent data-testid="birth-profile-vaul-drawer">
+        <DrawerHeader>
+          <DrawerTitle>{title}</DrawerTitle>
+          <DrawerDescription>{subtitle}</DrawerDescription>
+        </DrawerHeader>
+        <div className="pt-3 pb-2">{body}</div>
+      </DrawerContent>
+    </Drawer>
+  );
+}
+
+export default BirthProfileDialog;
