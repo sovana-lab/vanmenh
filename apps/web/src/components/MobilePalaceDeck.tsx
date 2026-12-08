@@ -79,20 +79,22 @@ function PalaceMobileCard({
     <article
       className={`vm-mobile-palace-card ${isCore ? 'is-core' : ''} ${isActiveDaiHan ? 'is-active-daihan' : ''}`}
       style={{
+        borderRadius: '12px',
+        padding: '1rem',
         borderWidth: isSelected || isActiveDaiHan ? '2px' : '1px',
         borderColor: isSelected
           ? 'var(--vermilion-anchor)'
           : isActiveDaiHan
             ? 'var(--astral-gold)'
-            : undefined,
+            : 'var(--border-fine)',
       }}
     >
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-          <strong style={{ fontSize: '1.05rem', color: 'var(--ink-deep)' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.45rem' }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <strong style={{ fontSize: '1.0625rem', fontWeight: 700, color: 'var(--ink-deep)' }}>
             Cung {palace.palaceName}
           </strong>
-          <span className="mono" style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
+          <span className="mono" style={{ fontSize: '0.875rem', color: 'var(--ink-secondary)' }}>
             {palace.stemVi} {palace.branchVi} · ĐH {palace.daiHanStartAge}–{palace.daiHanEndAge}
           </span>
         </div>
@@ -140,9 +142,9 @@ function PalaceMobileCard({
       </div>
 
       {/* Major Stars Row */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', alignItems: 'center' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
         {palace.voChinhDieu && (
-          <span className="vm-badge" style={{ fontSize: '0.78rem', fontWeight: 700 }}>
+          <span className="vm-badge" style={{ fontSize: '0.84rem', fontWeight: 700 }}>
             Vô Chính Diệu (mượn đối cung)
           </span>
         )}
@@ -150,7 +152,7 @@ function PalaceMobileCard({
           <span
             key={s.name}
             className="vm-badge"
-            style={{ fontSize: '0.86rem', fontWeight: 700, padding: '0.24rem 0.58rem' }}
+            style={{ fontSize: '0.95rem', fontWeight: 700, padding: '0.3rem 0.65rem' }}
           >
             <span className={`elem-${resolveStarElement(s.name, starBranch, s.elementVi)}`}>
               {s.name}
@@ -168,10 +170,10 @@ function PalaceMobileCard({
       {/* 2-Column Readable Cát / Sát Split */}
       <div className="vm-mobile-palace-cols">
         <div>
-          <div style={{ fontSize: '0.74rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--jade-ink)', marginBottom: '0.25rem' }}>
+          <div style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--jade-ink)', marginBottom: '0.3rem' }}>
             {isPhiTinh ? 'Tứ Hóa phụ tinh' : 'Phụ & Cát tinh'}
           </div>
-          <div style={{ fontSize: '0.86rem', lineHeight: 1.55, color: 'var(--ink-deep)' }}>
+          <div style={{ fontSize: '0.91rem', lineHeight: 1.55, color: 'var(--ink-deep)' }}>
             {catStars.length > 0
               ? catStars.slice(0, 7).map((s, idx) => (
                   <span key={`${s.name}-${idx}`}>
@@ -190,10 +192,10 @@ function PalaceMobileCard({
         </div>
         {(!isPhiTinh || satStars.length > 0 || (showLnSihuaOverlay && palace.luuDongTinh.length > 0)) && (
           <div>
-            <div style={{ fontSize: '0.74rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--vermilion-ink)', marginBottom: '0.25rem' }}>
+            <div style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--vermilion-ink)', marginBottom: '0.3rem' }}>
               Sát tinh{showLnSihuaOverlay ? ' & Lưu niên' : ''}
             </div>
-            <div style={{ fontSize: '0.86rem', lineHeight: 1.55, color: 'var(--ink-secondary)' }}>
+            <div style={{ fontSize: '0.91rem', lineHeight: 1.55, color: 'var(--ink-secondary)' }}>
               {satStars.length > 0
                 ? satStars.slice(0, 5).map((s, idx) => (
                     <span key={`${s.name}-${idx}`}>
@@ -312,8 +314,8 @@ export function MobilePalaceDeck({
           flexWrap: 'wrap',
         }}
       >
-        <span className="mono" style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-deep)' }}>
-          ĐỊA BÀN 12 CUNG ĐỌC DỌC · ĐANG CHỌN: {activePalace.palaceName.toUpperCase()} ({activePalace.branchVi})
+        <span style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--ink-deep)' }}>
+          Địa Bàn · Cung {activePalace.palaceName} ({activePalace.branchVi})
         </span>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
           <button

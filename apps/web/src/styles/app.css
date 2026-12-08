@@ -79,47 +79,47 @@
   --font-mono: 'Be Vietnam Pro', system-ui, sans-serif;
   --font-code: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Warm Mist & Warm Snow (Jellykit Neo-Analog) */
-  --bg-abyss: #EDE7DA;
-  --bg-canvas: #F5F1E8;
-  --bg-canvas-glow: #FFFDF9;
-  --bg-surface: #FFFDF9;
-  --bg-recessed: #EDE7DA;
+  /* Warm Mist & Pure Snow (Jellykit Crisp Light Default) */
+  --bg-abyss: #ECE8DF;
+  --bg-canvas: #F6F4EF;
+  --bg-canvas-glow: #FFFFFF;
+  --bg-surface: #FFFFFF;
+  --bg-recessed: #EEEBE3;
   --bg-elevated: #FFFFFF;
-  --header-bg: rgba(245, 241, 232, 0.94);
-  --whisper-wash: rgba(255, 253, 249, 0.96);
+  --header-bg: #F6F4EF;
+  --whisper-wash: #FFFFFF;
   --altar-mist: none;
-  --mobile-surface-solid: #FFFDF9;
-  --mobile-header-solid: #F5F1E8;
+  --mobile-surface-solid: #FFFFFF;
+  --mobile-header-solid: #F6F4EF;
 
-  --stage-glow-center: #FFFDF9;
-  --stage-glow-mid: #F5F1E8;
-  --stage-glow-edge: #EDE7DA;
-  --tray-bg: #FFFDF9;
-  --backdrop-scrim: rgba(26, 25, 23, 0.44);
+  --stage-glow-center: #FFFFFF;
+  --stage-glow-mid: #F6F4EF;
+  --stage-glow-edge: #ECE8DF;
+  --tray-bg: #FFFFFF;
+  --backdrop-scrim: rgba(17, 17, 17, 0.52);
   --bg-parchment: var(--bg-canvas);
   --bg-ivory: var(--bg-surface);
 
-  --border-fine: rgba(26, 25, 23, 0.12);
-  --border-strong: rgba(26, 25, 23, 0.24);
+  --border-fine: #E2DDD3;
+  --border-strong: #C9C2B5;
   --ink-frame: #6E6254;
   --border-ink: var(--ink-frame);
 
-  /* Crisp Charcoal Ink */
-  --ink-deep: #1A1917;
-  --ink-secondary: #3D3A35;
-  --ink-muted: #5C574F;
-  --scroll-bg: #FFFDF9;
-  --scroll-ink: #1A1917;
-  --scroll-secondary: #3D3A35;
+  /* Crisp Ink (True Black-Charcoal) */
+  --ink-deep: #111111;
+  --ink-secondary: #33302B;
+  --ink-muted: #555049;
+  --scroll-bg: #FFFFFF;
+  --scroll-ink: #111111;
+  --scroll-secondary: #33302B;
 
   /* Single Primary Accent: Chu Sa */
   --vermilion-anchor: #B83227;
-  --vermilion-cta-text: #FFFDF9;
+  --vermilion-cta-text: #FFFFFF;
   --vermilion-ink: #A3261C;
-  --vermilion-hover: #96251C;
+  --vermilion-hover: #99261D;
   --vermilion-soft: #FDF2F1;
-  --vermilion-border: rgba(184, 50, 39, 0.28);
+  --vermilion-border: rgba(184, 50, 39, 0.32);
 
   --astral-gold: #8C621B;
   --astral-gold-ink: #734E10;
@@ -159,49 +159,49 @@
 
   --vm-header-h: 56px;
 
-  /* Clean Deep Obsidian (zero muddy brown) */
-  --bg-abyss: #090A0C;
-  --bg-canvas: #0D0E11;
-  --bg-canvas-glow: #15171B;
-  --bg-surface: #15171B;
-  --bg-recessed: #1D2026;
-  --bg-elevated: #23272F;
-  --header-bg: rgba(13, 14, 17, 0.92);
-  --whisper-wash: rgba(21, 23, 27, 0.94);
+  /* Clean Pure Obsidian (zero muddy brown) */
+  --bg-abyss: #050506;
+  --bg-canvas: #0A0A0B;
+  --bg-canvas-glow: #141416;
+  --bg-surface: #141416;
+  --bg-recessed: #1C1C20;
+  --bg-elevated: #222227;
+  --header-bg: #0A0A0B;
+  --whisper-wash: #141416;
   --altar-mist: none;
-  --mobile-surface-solid: #15171B;
-  --mobile-header-solid: #0D0E11;
+  --mobile-surface-solid: #141416;
+  --mobile-header-solid: #0A0A0B;
 
-  --stage-glow-center: #15171B;
-  --stage-glow-mid: #0D0E11;
-  --stage-glow-edge: #090A0C;
-  --tray-bg: #15171B;
-  --backdrop-scrim: rgba(4, 4, 5, 0.76);
+  --stage-glow-center: #141416;
+  --stage-glow-mid: #0A0A0B;
+  --stage-glow-edge: #050506;
+  --tray-bg: #141416;
+  --backdrop-scrim: rgba(4, 4, 5, 0.8);
   --bg-parchment: var(--bg-canvas);
   --bg-ivory: var(--bg-surface);
 
-  --border-fine: rgba(243, 242, 238, 0.12);
-  --border-strong: rgba(243, 242, 238, 0.24);
+  --border-fine: #27272A;
+  --border-strong: #3F3F46;
   --ink-frame: #8F8B82;
   --border-ink: var(--ink-frame);
 
-  --ink-deep: #F3F2EE;
-  --ink-secondary: #CFCBC3;
-  --ink-muted: #9E9A92;
+  --ink-deep: #FAFAFA;
+  --ink-secondary: #D4D4D8;
+  --ink-muted: #A1A1AA;
   --scroll-bg: var(--bg-surface);
   --scroll-ink: var(--ink-deep);
   --scroll-secondary: var(--ink-secondary);
 
   --vermilion-anchor: #C93B2B;
-  --vermilion-cta-text: #FFFDF9;
+  --vermilion-cta-text: #FFFFFF;
   --vermilion-ink: #FF9485;
   --vermilion-hover: #B13122;
-  --vermilion-soft: #281515;
-  --vermilion-border: rgba(255, 148, 133, 0.3);
+  --vermilion-soft: #241414;
+  --vermilion-border: rgba(255, 148, 133, 0.32);
 
   --astral-gold: #D9B07E;
   --astral-gold-ink: #ECCBA0;
-  --astral-gold-soft: #221D15;
+  --astral-gold-soft: #1E1D1A;
   --astral-gold-border: rgba(217, 176, 126, 0.3);
 
   --bronze-patina: #6EB09D;
@@ -298,7 +298,6 @@
   z-index: var(--z-header);
   background: var(--header-bg);
   border-bottom: 1px solid var(--border-fine);
-  backdrop-filter: blur(8px);
 }
 
 .vm-clean-header-inner {
@@ -960,7 +959,7 @@
 }
 
 .laso-sheet-wrap.vm-hide-grid {
-  display: none;
+  display: block;
 }
 
 .laso-grid {
@@ -1297,7 +1296,6 @@
   inset: 0;
   z-index: 70 !important;
   background: var(--backdrop-scrim);
-  backdrop-filter: blur(4px);
   display: flex;
   justify-content: flex-end;
   align-items: stretch;
@@ -1400,7 +1398,7 @@
   gap: 0.65rem;
 }
 
-.vm-mobile-deck-visible { display: block; }
+.vm-mobile-deck-visible { display: none; }
 .vm-mobile-deck-hidden { display: none; }
 
 /* Bát Tự & Lục Hào */
@@ -1813,8 +1811,7 @@
   margin: 0.2rem;
   padding: 0.45rem 0.6rem;
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--bg-surface) 95%, transparent);
-  backdrop-filter: blur(2px);
+  background: var(--bg-surface);
   text-shadow: none;
 }
 
@@ -1838,6 +1835,9 @@
   .vm-clean-header .vm-header-desktop-only {
     display: none !important;
   }
+
+  .vm-mobile-deck-visible { display: block; }
+  .laso-sheet-wrap.vm-hide-grid { display: none; }
 
   .vm-tn-date-row,
   .vm-tn-pillars-grid,

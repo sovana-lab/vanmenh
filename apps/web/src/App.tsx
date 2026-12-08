@@ -37,7 +37,6 @@ import {
 } from './lib/theme';
 import {
   createBlankBirthProfile,
-  DEMO_PRESETS,
   deleteProfileFromStorage,
   loadSavedProfiles,
   mapPrimaryTabToRealm,
@@ -130,7 +129,6 @@ function getInitialAppState(): {
     const hash = window.location.hash;
     const searchParams = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
     const hashParams = new URLSearchParams(hash.replace(/^[#?]+/, ''));
-    const isDemo = searchParams.get('demo') === '1';
     const isStep2 = searchParams.get('step') === '2' || hashParams.get('step') === '2';
 
     const tabOverride = parseTabOverrideFromUrl(search, hash);
@@ -152,7 +150,7 @@ function getInitialAppState(): {
       const saved = loadSavedProfiles();
       const fallbackProfile: BirthProfileState = saved[0]
         ? { ...saved[0], hasBirthDate: true, hasBirthTime: true }
-        : { ...DEMO_PRESETS[0]!.profile, hasBirthDate: true, hasBirthTime: true };
+        : createBlankBirthProfile();
       return {
         route: resolvedRoute.route === 'agents' ? 'agents' : 'studio',
         profile: fallbackProfile,
@@ -160,16 +158,6 @@ function getInitialAppState(): {
         primaryTab: resolved.primaryTab,
         overviewSubView: resolved.overviewSubView ?? 'bat-mach',
         toolSubTab: resolved.toolSubTab ?? 'hoi-chuyen-gia',
-      };
-    }
-    if (isDemo) {
-      return {
-        route: 'studio',
-        profile: { ...DEMO_PRESETS[0]!.profile, hasBirthDate: true, hasBirthTime: true },
-        hasCast: true,
-        primaryTab: 'la-so',
-        overviewSubView: 'bat-mach',
-        toolSubTab: 'hoi-chuyen-gia',
       };
     }
     return {
@@ -644,13 +632,7 @@ export function App() {
       window.history.replaceState(null, '', resolvedRoute.redirectUrl);
     }
     setRoute(resolvedRoute.route);
-    const params = new URLSearchParams(window.location.search.replace(/^\?/, ''));
-    if (params.get('demo') === '1') {
-      setProfile({ ...DEMO_PRESETS[0]!.profile, hasBirthDate: true, hasBirthTime: true });
-      setHasCast(true);
-      setIsEditingForm(false);
-      setPrimaryTab('la-so');
-    } else if (resolvedRoute.route === 'landing') {
+    if (resolvedRoute.route === 'landing') {
       setIsEditingForm(true);
     }
   }, []);
@@ -676,17 +658,9 @@ export function App() {
   }, [applyLocationRoute]);
 
   const openStudioPage = useCallback(
-    (demo = false) => {
+    (_demo = false) => {
       sacredAudio.playWoodblockTap();
-      if (demo) {
-        setProfile({ ...DEMO_PRESETS[0]!.profile, hasBirthDate: true, hasBirthTime: true });
-        setHasCast(true);
-        setIsEditingForm(false);
-        setPrimaryTab('la-so');
-        setInspectorTab('tong-quan');
-        setIsInspectorFocused(false);
-      }
-      applyLocationRoute(demo ? '/app?demo=1' : '/app');
+      applyLocationRoute('/app');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
     [applyLocationRoute],
@@ -817,8 +791,8 @@ export function App() {
         <div className="flex min-h-[calc(100dvh-7rem)] items-center justify-center py-4">
           <BirthProfileForm
             variant="onboarding"
-            title="Khởi tạo Lá Số Cá Nhân"
-            subtitle="Điền ngày giờ sinh bên dưới hoặc dùng ngay hồ sơ mẫu để trải nghiệm Tinh Bàn & Luận Giải."
+            title="Lập Lá Số Mới"
+            subtitle="Nhập ngày giờ sinh và nơi sinh bên dưới."
             profile={profile}
             temporal={bundle?.temporal ?? null}
             isLunarDivergentVnCn={isLunarDivergentVnCn}
@@ -827,14 +801,6 @@ export function App() {
             onResetBlank={handleResetBlank}
             onProceedStep2={handleProceedStep2}
             onSkipToStep3={handleSkipToStep3}
-            onTryDemo={() => {
-              handleSelectPreset(DEMO_PRESETS[0]!.profile);
-              setHasCast(true);
-              setIsEditingForm(false);
-              setPrimaryTab('la-so');
-              setInspectorTab('tong-quan');
-              setIsInspectorFocused(false);
-            }}
           />
         </div>
       )}

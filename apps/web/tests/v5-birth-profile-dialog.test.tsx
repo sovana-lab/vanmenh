@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
+import { DEMO_PRESETS, serializeProfileToUrl } from '../src/lib/urlState';
 import { createMockBundle } from './fixtures/mockBundle';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -53,7 +54,7 @@ describe('V5-04 Sleek 4-Row Onboarding Card & BirthProfileDialog (Radix Dialog /
     vi.restoreAllMocks();
   });
 
-  it('renders centered 4-row onboarding card on uncast /app and casts demo via Xem thử lá số mẫu trước', async () => {
+  it('renders centered 4-row onboarding card on uncast /app with blank inputs and casts on user submit', async () => {
     mockViewport(true);
     stubStudioFetch();
 
@@ -61,9 +62,16 @@ describe('V5-04 Sleek 4-Row Onboarding Card & BirthProfileDialog (Radix Dialog /
 
     const card = screen.getByTestId('birth-profile-onboarding-card');
     expect(card.className).toContain('max-w-[540px]');
+    expect(screen.queryByTestId('try-demo-chart-btn')).toBeNull();
 
-    const tryDemoBtn = screen.getByTestId('try-demo-chart-btn');
-    fireEvent.click(tryDemoBtn);
+    fireEvent.change(document.getElementById('vm-day')!, { target: { value: '15' } });
+    fireEvent.change(document.getElementById('vm-month')!, { target: { value: '5' } });
+    fireEvent.change(document.getElementById('vm-year')!, { target: { value: '1992' } });
+    fireEvent.change(document.getElementById('vm-hour')!, { target: { value: '9' } });
+    fireEvent.change(document.getElementById('vm-minute')!, { target: { value: '30' } });
+
+    const submitBtn = screen.getByRole('button', { name: /Lập lá số/i });
+    fireEvent.click(submitBtn);
 
     await waitFor(() => {
       expect(screen.queryByTestId('birth-profile-onboarding-card')).toBeNull();
@@ -74,7 +82,8 @@ describe('V5-04 Sleek 4-Row Onboarding Card & BirthProfileDialog (Radix Dialog /
   it('opens BirthProfileDialog inside Radix Dialog on Desktop when clicking + Hồ sơ mới without leaving Studio', async () => {
     mockViewport(true);
     stubStudioFetch();
-    window.history.replaceState(null, '', '/app?demo=1');
+    const castUrl = serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3, { realm: 'tu-vi' });
+    window.history.replaceState(null, '', `/app${new URL(castUrl).hash}`);
 
     render(<App />);
 
@@ -92,7 +101,8 @@ describe('V5-04 Sleek 4-Row Onboarding Card & BirthProfileDialog (Radix Dialog /
   it('opens BirthProfileDialog inside Vaul Drawer on Mobile (<1024px) when clicking + New button', async () => {
     mockViewport(false);
     stubStudioFetch();
-    window.history.replaceState(null, '', '/app?demo=1');
+    const castUrl = serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3, { realm: 'tu-vi' });
+    window.history.replaceState(null, '', `/app${new URL(castUrl).hash}`);
 
     render(<App />);
 

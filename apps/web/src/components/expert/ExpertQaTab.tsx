@@ -111,16 +111,12 @@ export function ExpertQaTab({
       >
         <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="expert-qa-heading" className="m-0 text-lg font-bold tracking-tight text-[var(--ink-deep)]">
-            Hỏi Chuyên Gia Theo Lá Số
+            Hỏi Theo Lá Số
           </h2>
-          <span className="text-xs font-medium text-[var(--ink-muted)]">
-            Đối chiếu 109 sao &amp; lưu niên
-          </span>
         </div>
 
         <p className="mb-4 mt-1 text-[14.5px] leading-relaxed text-[var(--ink-secondary)]">
-          Chọn chủ đề rồi gõ câu hỏi (ví dụ: <em>&ldquo;Vợ tôi cung nào?&rdquo;</em> hoặc{' '}
-          <em>&ldquo;Năm 2028 có nên mua nhà không?&rdquo;</em>).
+          Chọn chủ đề rồi nhập câu hỏi của bạn.
         </p>
 
         {/* Clean 7 Topic Pills (No Han seals) */}
@@ -179,7 +175,7 @@ export function ExpertQaTab({
         {/* Free-Text Question Input & Single Primary Submit */}
         <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-3">
           <label htmlFor="vm-expert-question-input" className="text-sm font-semibold text-[var(--ink-deep)]">
-            Câu hỏi của bạn (có thể ghi thêm năm muốn xem)
+            Câu hỏi của bạn
           </label>
           <textarea
             id="vm-expert-question-input"
@@ -187,7 +183,7 @@ export function ExpertQaTab({
             maxLength={600}
             value={questionText}
             onChange={(e) => setQuestionText(e.target.value)}
-            placeholder={activeTopicMeta?.defaultQuestionVi ?? 'Nhập câu hỏi bạn muốn luận giải...'}
+            placeholder="Nhập câu hỏi bạn muốn xem theo lá số..."
             className="w-full min-h-[88px] resize-y rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 py-2.5 text-base leading-relaxed text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] focus:border-[var(--vermilion-anchor)] focus:outline-none"
           />
 
@@ -208,7 +204,7 @@ export function ExpertQaTab({
               <Send size={16} aria-hidden="true" />
             )}
             <span>
-              {loading ? 'Đang soi cung & đối chiếu lưu niên...' : 'Xem Chuyên Gia Luận (Miễn phí)'}
+              {loading ? 'Đang soi cung & đối chiếu lưu niên...' : 'Xem luận giải'}
             </span>
           </button>
         </form>

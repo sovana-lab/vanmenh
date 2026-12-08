@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
+import { DEMO_PRESETS, serializeProfileToUrl } from '../src/lib/urlState';
 import { createMockBundle } from './fixtures/mockBundle';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -134,7 +135,8 @@ function activateRadixTab(tabEl: HTMLElement) {
 describe('V5-05 Split Studio Core: 58/42 Astrolabe + Synced Live Reading Inspector + Mobile Vaul Drawer', () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.history.replaceState(null, '', '/app?demo=1');
+    const castUrl = serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3, { realm: 'tu-vi' });
+    window.history.replaceState(null, '', `/app?tab=la-so${new URL(castUrl).hash}`);
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   });
 

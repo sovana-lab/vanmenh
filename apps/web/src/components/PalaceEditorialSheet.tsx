@@ -310,7 +310,7 @@ export function PalaceEditorialSheet({
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
   const [isCustomizeOpen, setIsCustomizeOpen] = useState<boolean>(false);
   const [zoomPct, setZoomPct] = useState<100 | 125 | 150>(100);
-  const [mobileBoardMode, setMobileBoardMode] = useState<BoardViewMode>('overview');
+  const [mobileBoardMode, setMobileBoardMode] = useState<BoardViewMode>('cards');
   const [selectedDaiHanBranch, setSelectedDaiHanBranch] = useState<number | null>(null);
   const [showDaiVanScrubber, setShowDaiVanScrubber] = useState<boolean>(defaultShowDaiVanScrubber);
   const [showDvMenhOverlay, setShowDvMenhOverlay] = useState<boolean>(defaultShowDvOverlay);
@@ -1472,6 +1472,44 @@ export function PalaceEditorialSheet({
       )}
         </>
       )}
+
+      {/* Mobile View Mode Switcher: Crisp Palace Cards vs Scrollable 4x4 Grid */}
+      <div
+        className="vm-print-hide flex md:hidden items-center gap-1.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] p-1"
+        role="group"
+        aria-label="Chế độ xem Lá Số trên điện thoại"
+      >
+        <button
+          type="button"
+          aria-pressed={mobileBoardMode === 'cards'}
+          onClick={() => {
+            setMobileBoardMode('cards');
+            setZoomPct(100);
+          }}
+          className={`flex-1 min-h-[44px] rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+            mobileBoardMode === 'cards'
+              ? 'bg-[var(--ink-deep)] text-[var(--bg-surface)]'
+              : 'bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
+          }`}
+        >
+          Thẻ Cung
+        </button>
+        <button
+          type="button"
+          aria-pressed={mobileBoardMode !== 'cards'}
+          onClick={() => {
+            setMobileBoardMode('full-grid');
+            setZoomPct(100);
+          }}
+          className={`flex-1 min-h-[44px] rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+            mobileBoardMode !== 'cards'
+              ? 'bg-[var(--ink-deep)] text-[var(--bg-surface)]'
+              : 'bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
+          }`}
+        >
+          Lưới 4×4
+        </button>
+      </div>
 
       {/* Mobile Vertical Card Deck (hidden unless 'cards' mode is chosen) */}
       <div className={mobileBoardMode === 'cards' ? 'vm-mobile-deck-visible' : 'vm-mobile-deck-hidden'}>

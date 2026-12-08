@@ -138,7 +138,10 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
       removeEventListener: () => {},
       dispatchEvent: () => false,
     }));
-    window.history.replaceState(null, '', '/app?demo=1');
+    const castHash = new URL(
+      serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3, { realm: mapExpertTabToRealm('bat-mach') }),
+    ).hash;
+    window.history.replaceState(null, '', `/app?tab=la-so${castHash}`);
     render(<App />);
 
     const grid = await screen.findByTestId('astrolabe-grid', {}, { timeout: 10_000 });

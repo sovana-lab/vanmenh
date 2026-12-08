@@ -214,9 +214,11 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
       </LazyMotion>,
     );
 
-    // Default mobile board mode is 4x4 overview, NOT card deck
+    // Default mobile board mode is crisp vertical card deck, with Lưới 4×4 toggle ready
     const grid = container.querySelector('.laso-grid')!;
-    expect(grid.className).toContain('is-mobile-overview');
+    expect(container.querySelector('.vm-mobile-deck-visible')).not.toBeNull();
+    expect(container.querySelector('.vm-hide-grid')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Lưới 4×4' }));
     expect(container.querySelector('.vm-mobile-deck-hidden')).not.toBeNull();
     expect(container.querySelector('[data-testid="laso-sightlines"]')).not.toBeNull();
 
@@ -484,7 +486,7 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
         onOpenDrawer={() => {}}
       />,
     );
-    expect(deckDom.container.textContent).toContain('ĐỊA BÀN 12 CUNG ĐỌC DỌC');
+    expect(deckDom.container.textContent).toContain('Địa Bàn · Cung');
     expect(deckDom.container.textContent).toContain('trên Địa Bàn');
     expect(deckDom.container.textContent).not.toContain('trên Thiên Bàn');
   });

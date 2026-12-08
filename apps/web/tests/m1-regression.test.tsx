@@ -145,7 +145,7 @@ describe('Milestone M1 Regression Suite (R1 Audio, Blockers 1–3, R4 Social & E
     );
 
     render(<App />);
-    const gieoQueBtn = screen.getByRole('button', { name: 'Gieo Quẻ Hỏi Việc Ngay' });
+    const gieoQueBtn = screen.getByRole('button', { name: 'Gieo Quẻ Ngay' });
     fireEvent.click(gieoQueBtn);
 
     await waitFor(() => {

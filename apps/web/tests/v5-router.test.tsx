@@ -121,8 +121,8 @@ describe('V5-02 RootRouter (/, /app, /agents), Legacy Deep-Links & Default Jelly
     render(<RootRouter />);
     await waitFor(() => {
       expect(window.location.pathname).toBe('/app');
-      expect(window.location.search).toBe('');
-      expect(window.location.hash).toContain('y=1968');
     });
+    expect(screen.getByTestId('birth-profile-onboarding-card')).toBeTruthy();
+    expect(window.location.hash).toBe('');
   });
 });

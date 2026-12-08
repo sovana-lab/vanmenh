@@ -413,7 +413,7 @@ export function StudioShell({
         ) : (
           <header
             data-testid="studio-topbar"
-            className="vm-print-hide print:hidden sticky top-0 z-40 flex h-[54px] w-full items-center justify-between gap-2 border-b border-[var(--border-fine)] bg-[var(--bg-surface)]/95 px-2.5 backdrop-blur-sm"
+            className="vm-print-hide print:hidden sticky top-0 z-40 flex h-[54px] w-full items-center justify-between gap-2 border-b border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5"
           >
             <a
               href="/"
@@ -481,7 +481,7 @@ export function StudioShell({
                 data-testid="studio-mobile-new-btn"
                 aria-label="Lập hồ sơ mới"
                 onClick={onNewProfile}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)] cursor-pointer"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[var(--border-strong)] bg-[var(--bg-recessed)] text-[var(--ink-deep)] cursor-pointer"
               >
                 <PlusCircle size={16} aria-hidden="true" />
               </button>
@@ -527,7 +527,7 @@ export function StudioShell({
             data-testid="studio-mobile-nav"
             role="tablist"
             aria-label="Điều hướng Studio di động"
-            className="vm-print-hide print:hidden fixed bottom-0 inset-x-0 z-40 grid grid-cols-4 border-t border-[var(--border-fine)] bg-[var(--bg-surface)]/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
+            className="vm-print-hide print:hidden fixed bottom-0 inset-x-0 z-40 grid grid-cols-4 border-t border-[var(--border-fine)] bg-[var(--bg-surface)] pb-[env(safe-area-inset-bottom)]"
           >
             {MOBILE_BOTTOM_TABS.map((tab) => {
               const Icon = tab.icon;

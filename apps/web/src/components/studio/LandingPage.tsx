@@ -46,22 +46,18 @@ export function LandingPage({
 
   return (
     <div className="vm-workspace-column mx-auto max-w-[1120px] py-2 sm:py-4">
-      {/* Jellykit Warm Neo-Analog Hero + Live Cast Form */}
+      {/* Clean Hero + Live Cast Form */}
       {!hasCast && (
         <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,540px)] lg:gap-8">
           <div className="flex flex-col gap-4 pt-1 sm:pt-3">
-            <div className="inline-flex w-fit items-center gap-2 rounded-full border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-semibold text-[var(--ink-secondary)]">
-              <span>Thiên văn NASA JPL · Giờ Mặt Trời Thật · Miễn phí 100%</span>
-            </div>
-
             <h1 className="m-0 font-display text-3xl font-bold leading-[1.18] tracking-tight text-[var(--ink-deep)] sm:text-[2.45rem]">
-              Lập Lá Số &amp; Luận Giải Tử Vi Chuẩn Thiên Văn
+              Lập Lá Số Tử Vi &amp; Bát Tự
             </h1>
 
             <p className="m-0 max-w-[54ch] text-[15.5px] leading-relaxed text-[var(--ink-secondary)]">
-              An sao tất định cho 3 trường phái độc lập (<strong className="text-[var(--ink-deep)]">Nam Phái</strong>,{' '}
+              Tử Vi 3 phái (<strong className="text-[var(--ink-deep)]">Nam Phái</strong>,{' '}
               <strong className="text-[var(--ink-deep)]">Toàn Thư</strong>,{' '}
-              <strong className="text-[var(--ink-deep)]">Bắc Phái Phi Tinh</strong>), tự động đối chiếu múi giờ lịch sử Việt Nam trước 1975 và quy hoạch 63 ↔ 34 tỉnh thành. Không quảng cáo, không lưu dữ liệu cá nhân.
+              <strong className="text-[var(--ink-deep)]">Bắc Phái Phi Tinh</strong>), Tứ Trụ Bát Tự, Chu Dịch Lục Hào và Chọn Ngày Tốt.
             </p>
 
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
@@ -75,48 +71,21 @@ export function LandingPage({
               >
                 Mở Studio
               </a>
-              <a
-                href="/app?demo=1"
-                onClick={(e) => {
-                  e.preventDefault();
-                  onOpenStudio(true);
-                }}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--ink-deep)] no-underline hover:bg-[var(--bg-recessed)]"
-              >
-                Xem thử lá số mẫu
-              </a>
               <button
                 type="button"
                 onClick={onOpenGieoQue}
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3.5 py-2 text-sm font-semibold text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)] cursor-pointer"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-sm font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)] cursor-pointer"
               >
                 <Layers size={15} aria-hidden="true" />
-                <span>Gieo Quẻ Hỏi Việc Ngay</span>
+                <span>Gieo Quẻ Ngay</span>
               </button>
-            </div>
-
-            {/* Quiet Proof Strip */}
-            <div className="mt-1 grid grid-cols-3 gap-2.5 border-t border-[var(--border-fine)] pt-4 text-left">
-              <div>
-                <div className="font-code text-base font-bold text-[var(--ink-deep)]">109 sao</div>
-                <div className="text-xs text-[var(--ink-muted)]">Tách biệt 3 phái</div>
-              </div>
-              <div>
-                <div className="font-code text-base font-bold text-[var(--ink-deep)]">1.683 luật</div>
-                <div className="text-xs text-[var(--ink-muted)]">Đối chiếu 100k lá số</div>
-              </div>
-              <div>
-                <div className="font-code text-base font-bold text-[var(--ink-deep)]">0% lưu trữ</div>
-                <div className="text-xs text-[var(--ink-muted)]">Kiểm chứng SHA-256</div>
-              </div>
             </div>
           </div>
 
           <div className="min-w-0">
             <BirthProfileForm
               variant="onboarding"
-              title="Lập Lá Số Nhanh"
-              subtitle="Nhập ngày giờ sinh để mở Studio Chia Đôi 12 cung & Luận Giải."
+              title="Lập Lá Số Mới"
               profile={profile}
               temporal={temporal}
               isLunarDivergentVnCn={isLunarDivergentVnCn}
@@ -136,8 +105,7 @@ export function LandingPage({
         <div className="mx-auto w-full max-w-[560px]">
           <BirthProfileForm
             variant="onboarding"
-            title="Chỉnh Sửa Hồ Sơ Lá Số"
-            subtitle="Cập nhật ngày giờ sinh hoặc nơi sinh để an sao lại."
+            title="Chỉnh sửa ngày giờ sinh"
             profile={profile}
             temporal={temporal}
             isLunarDivergentVnCn={isLunarDivergentVnCn}

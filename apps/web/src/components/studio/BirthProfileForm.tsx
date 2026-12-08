@@ -7,7 +7,6 @@ import {
   Clock,
   Compass,
   Info,
-  Sparkles,
   Stamp,
   X,
 } from 'lucide-react';
@@ -21,7 +20,7 @@ import {
 } from '../../hooks/useBirthProfileForm';
 import { cn } from '../../lib/cn';
 import { sacredAudio } from '../../lib/sacredAudio';
-import { DEMO_PRESETS, type BirthProfileState } from '../../lib/urlState';
+import type { BirthProfileState } from '../../lib/urlState';
 import type { CalendarMode, LeapMonthPolicy, WebTemporalViewModel } from '../../types/viewModels';
 import { LocationAutocomplete } from '../LocationAutocomplete';
 
@@ -39,11 +38,10 @@ export interface BirthProfileFormProps {
   onCloseTray?: () => void;
   onSealChargeChange?: (progress: number) => void;
   onUpdateProfile: (patch: Partial<BirthProfileState>) => void;
-  onSelectPreset: (presetProfile: BirthProfileState) => void;
+  onSelectPreset?: (presetProfile: BirthProfileState) => void;
   onResetBlank?: () => void;
   onProceedStep2: () => void;
   onSkipToStep3: () => void;
-  onTryDemo?: () => void;
 }
 
 const MAJOR_CITIES = ['Hà Nội', 'TP. Hồ Chí Minh', 'Đà Nẵng', 'Hải Phòng', 'Cần Thơ'] as const;
@@ -62,11 +60,10 @@ export function BirthProfileForm({
   onCloseTray,
   onSealChargeChange,
   onUpdateProfile,
-  onSelectPreset,
-  onResetBlank,
+  onSelectPreset: _onSelectPreset,
+  onResetBlank: _onResetBlank,
   onProceedStep2,
   onSkipToStep3,
-  onTryDemo,
 }: BirthProfileFormProps) {
   const form = useBirthProfileForm({
     profile,
@@ -99,15 +96,12 @@ export function BirthProfileForm({
         </div>
       )}
 
-      {/* Header & Quick Presets (for onboarding / standalone) */}
+      {/* Clean Header (for onboarding / standalone) */}
       {!isDialog && (
         <div className="mb-4 border-b border-[var(--border-fine)] pb-3">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <div className="text-[11px] font-semibold tracking-wider uppercase text-[var(--astral-gold-ink)]">
-                Lập Lá Số Cá Nhân · 100% Riêng Tư
-              </div>
-              <h1 id="step1-form-heading" className="font-display text-xl sm:text-2xl font-bold text-[var(--ink-deep)] mt-0.5">
+              <h1 id="step1-form-heading" className="font-display text-xl sm:text-2xl font-bold text-[var(--ink-deep)] mt-0">
                 {title}
               </h1>
               {subtitle && (
@@ -129,37 +123,8 @@ export function BirthProfileForm({
             )}
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-medium text-[var(--ink-muted)] mr-1">Dùng lá số mẫu:</span>
-            {DEMO_PRESETS.map((preset) => {
-              const isActive = profile.id === preset.id;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  title={preset.description}
-                  onClick={() => onSelectPreset(preset.profile)}
-                  className={cn(
-                    'inline-flex min-h-[44px] items-center rounded-sm border px-2.5 text-xs font-medium transition-colors cursor-pointer',
-                    isActive
-                      ? 'border-[var(--border-strong)] bg-[var(--ink-deep)] text-[var(--bg-surface)]'
-                      : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)]',
-                  )}
-                >
-                  {preset.title}
-                </button>
-              );
-            })}
-            {form.isPresetActive && onResetBlank && (
-              <button
-                type="button"
-                onClick={onResetBlank}
-                className="inline-flex min-h-[44px] items-center rounded-sm border border-[var(--border-fine)] bg-transparent px-2.5 text-xs font-medium text-[var(--ink-secondary)] hover:border-[var(--border-strong)] cursor-pointer"
-              >
-                Xóa mẫu (nhập mới)
-              </button>
-            )}
-            {onToggleChartPreview && (
+          {onToggleChartPreview && (
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 aria-pressed={showChartPreview}
@@ -169,8 +134,8 @@ export function BirthProfileForm({
                 <Compass size={14} aria-hidden="true" />
                 <span>{showChartPreview ? 'Thu gọn biểu đồ 12 cung' : 'Xem trước biểu đồ 12 cung'}</span>
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -184,7 +149,7 @@ export function BirthProfileForm({
             <input
               id="vm-fullname"
               type="text"
-              placeholder="Nhập họ tên (tùy chọn)"
+              placeholder="Họ và tên (tùy chọn)"
               value={profile.fullName}
               onChange={(e) =>
                 onUpdateProfile(
@@ -323,7 +288,7 @@ export function BirthProfileForm({
                 type="text"
                 inputMode="numeric"
                 pattern="[0-9]*"
-                placeholder="VD: 31"
+                placeholder="Ngày"
                 aria-invalid={Boolean(form.dateError)}
                 aria-describedby={form.dateError ? 'vm-date-error' : undefined}
                 value={form.dayDraft}
@@ -357,7 +322,7 @@ export function BirthProfileForm({
                 type="text"
                 inputMode="numeric"
                 pattern="[0-9]*"
-                placeholder="VD: 08"
+                placeholder="Tháng"
                 aria-invalid={Boolean(form.dateError)}
                 aria-describedby={form.dateError ? 'vm-date-error' : undefined}
                 value={form.monthDraft}
@@ -391,7 +356,7 @@ export function BirthProfileForm({
                 type="text"
                 inputMode="numeric"
                 pattern="[0-9]*"
-                placeholder="VD: 2006"
+                placeholder="Năm"
                 aria-invalid={Boolean(form.dateError)}
                 aria-describedby={form.dateError ? 'vm-date-error' : undefined}
                 value={form.yearDraft}
@@ -719,7 +684,7 @@ export function BirthProfileForm({
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
-                  placeholder="00"
+                  placeholder="Phút (0–59)"
                   value={form.minuteDraft}
                   onKeyDown={(e) => {
                     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
@@ -817,7 +782,7 @@ export function BirthProfileForm({
           <LocationAutocomplete
             label="Nơi sinh"
             helperTag={showScholarlyXRay ? 'WGS-84' : 'Tỉnh / Quận'}
-            placeholder="Ví dụ: Hà Nội, Sài Gòn, Đà Nẵng..."
+            placeholder="Nhập tỉnh / thành phố"
             value={profile.birthLocation}
             onChange={(loc) => {
               const patch = form.hasBirthDate ? { birthLocation: loc, id: 'custom' } : { birthLocation: loc };
@@ -881,7 +846,7 @@ export function BirthProfileForm({
               <LocationAutocomplete
                 label="Nơi ở / làm việc hiện nay (tùy chọn)"
                 helperTag="nếu khác nơi sinh"
-                placeholder="Bỏ trống nếu sống tại nơi sinh..."
+                placeholder="Bỏ trống nếu trùng nơi sinh"
                 value={profile.currentLocation}
                 allowEmpty={true}
                 onChange={(dest) =>
@@ -982,7 +947,7 @@ export function BirthProfileForm({
                     aria-hidden="true"
                   />
                   <Stamp size={16} aria-hidden="true" className="relative z-10" />
-                  <span className="relative z-10">Xem lá số &amp; luận giải ngay</span>
+                  <span className="relative z-10">Lập lá số</span>
                   <ArrowRight size={16} aria-hidden="true" className="relative z-10" />
                 </button>
                 <button
@@ -1019,21 +984,6 @@ export function BirthProfileForm({
               </button>
             )}
           </div>
-
-          {!isDialog && onTryDemo && (
-            <button
-              type="button"
-              data-testid="try-demo-chart-btn"
-              onClick={() => {
-                sacredAudio.playWoodblockTap();
-                onTryDemo();
-              }}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-sm border border-transparent text-xs font-semibold text-[var(--astral-gold-ink)] hover:bg-[var(--bg-recessed)] cursor-pointer"
-            >
-              <Sparkles size={14} aria-hidden="true" />
-              <span>Xem thử lá số mẫu trước</span>
-            </button>
-          )}
         </div>
       </form>
     </section>

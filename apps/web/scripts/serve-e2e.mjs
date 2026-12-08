@@ -232,7 +232,7 @@ async function start() {
           ...(pathname === '/sw.js' ? { 'Service-Worker-Allowed': '/' } : {}),
           ...(pathname.startsWith('/assets/')
             ? { 'Cache-Control': 'public, max-age=31536000, immutable' }
-            : { 'Cache-Control': 'no-cache' }),
+            : { 'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0', Pragma: 'no-cache' }),
         };
         res.writeHead(200, headers);
         res.end(fs.readFileSync(candidatePath));
@@ -248,7 +248,8 @@ async function start() {
       res.writeHead(200, {
         ...GLOBAL_SECURITY_HEADERS,
         'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': 'no-cache',
+        'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+        Pragma: 'no-cache',
       });
       res.end(indexHtmlBuffer);
     } catch (err) {

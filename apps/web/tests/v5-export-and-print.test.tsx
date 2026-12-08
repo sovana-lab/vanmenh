@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { BRANCHES_VI } from '../src/lib/constants';
+import { DEMO_PRESETS, serializeProfileToUrl } from '../src/lib/urlState';
 import { createMockBundle } from './fixtures/mockBundle';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -40,7 +41,8 @@ function stubStudioFetch(customBundle?: ReturnType<typeof createMockBundle>) {
 describe('V5-06 PrintFullDossier A4, ShareChartDialog, RetinaPosterModal & ScholarlyXRayDrawer', () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.history.replaceState(null, '', '/app?demo=1');
+    const castUrl = serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3, { realm: 'tu-vi' });
+    window.history.replaceState(null, '', `/app${new URL(castUrl).hash}`);
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   });
 

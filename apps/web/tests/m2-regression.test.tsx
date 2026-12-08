@@ -166,11 +166,11 @@ describe('Milestone M2 Regression Suite (R2 Mobile/3D UX + 3 M1 Cleanups)', () =
     expect(step1Container.querySelector('.vm-date-grid')).not.toBeNull();
     expect(step1Container.querySelector('.vm-certainty-tabs')).not.toBeNull();
     expect(step1Container.querySelector('.vm-quick-city-row')).not.toBeNull();
-    expect((document.getElementById('vm-year') as HTMLInputElement).placeholder).toBe('VD: 2006');
+    expect((document.getElementById('vm-year') as HTMLInputElement).placeholder).toBe('Năm');
     expect(screen.getByRole('button', { name: 'Hoàn toàn không nhớ giờ sinh' })).toBeTruthy();
 
     const appCss = readFileSync(resolve(process.cwd(), 'src/styles/app.css'), 'utf8');
-    expect(appCss).toContain('#F5F1E8');
+    expect(appCss).toContain('#F6F4EF');
     expect(appCss).toContain('.vm-date-grid');
     expect(appCss).toContain('.vm-certainty-tabs');
     expect(appCss).toContain('.vm-reading-prose');
@@ -309,7 +309,7 @@ describe('Milestone M2 Regression Suite (R2 Mobile/3D UX + 3 M1 Cleanups)', () =
 
     fireEvent.click(screen.getByRole('button', { name: 'Khoảng buổi' }));
     fireEvent.click(screen.getByRole('button', { name: 'Hoàn toàn không nhớ giờ sinh' }));
-    fireEvent.change(screen.getByPlaceholderText('Ví dụ: Hà Nội, Sài Gòn, Đà Nẵng...'), {
+    fireEvent.change(screen.getByPlaceholderText('Nhập tỉnh / thành phố'), {
       target: { value: 'Đà Nẵng' },
     });
 

@@ -425,7 +425,7 @@ describe('Mobile-First Expert Reading UI Suite', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tình duyên' }));
     const textarea = screen.getByLabelText(/Câu hỏi của bạn/i);
     fireEvent.change(textarea, { target: { value: 'vợ tôi cung nào' } });
-    fireEvent.click(screen.getByRole('button', { name: /Xem Chuyên Gia Luận/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Xem luận giải/i }));
 
     await waitFor(() => {
       expect(fetchSpy).toHaveBeenCalledTimes(1);

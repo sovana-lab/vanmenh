@@ -862,7 +862,7 @@ export function BaziLiuyaoPanel({
             id="liuyao-question-input"
             type="text"
             className="vm-input"
-            placeholder="Ví dụ: Có nên nhận dự án mới trong quý này không?"
+            placeholder="Nhập câu hỏi cần gieo quẻ..."
             value={inquiryTopic}
             onChange={(e) => setInquiryTopic(e.target.value)}
             style={{ marginTop: '0.3rem' }}
