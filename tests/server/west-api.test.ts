@@ -583,4 +583,48 @@ describe('Western Astrology API Contract v1 (/api/west/[action])', () => {
     expect(vercelCfg.functions['api/west/[action].ts']?.includeFiles).toContain('api/_lib/wasm/**');
     expect(vercelCfg.functions['api/**/*.ts']?.excludeFiles).toContain('api/_lib/wasm/**');
   });
+
+  it('computes Jyotish / Vedic D1, D9, D10, 27 Nakshatras & Vimshottari Dasha via POST /api/west/vedic', async () => {
+    const res = await westHandler.fetch(
+      postWest('vedic', {
+        date: '1990-06-15',
+        time: '14:30',
+        tzOffsetMinutes: 0,
+        latitudeDeg: 51.5074,
+        longitudeDeg: -0.1278,
+        ayanamsa: 'sidereal_lahiri',
+        targetUtcIso: '2026-12-09T00:00:00Z',
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get('X-Contract-Version')).toBe('jyotish-v1');
+    expect(res.headers.get('X-Ephemeris-Source')).toBe('SVNEPH02_JPL_DE440S');
+
+    const data = (await res.json()) as {
+      contractVersion: string;
+      ephemerisSource: string;
+      ayanamsaDeg: number;
+      lagna: { rashiName: string; nakshatraName: string; d9RashiName: string; d10RashiName: string };
+      grahas: Array<{ id: string; house: number; d9House: number; d10House: number }>;
+      vimshottariDasha: {
+        mahadashas: Array<{ lord: string; durationYears: number }>;
+        activeAtTarget: { mahadashaLord: string; antardashaLord: string };
+      };
+      sha256: string;
+    };
+
+    expect(data.contractVersion).toBe('jyotish-v1');
+    expect(data.ephemerisSource).toBe('SVNEPH02_JPL_DE440S');
+    expect(data.ayanamsaDeg).toBeGreaterThan(23);
+    expect(data.lagna.rashiName.length).toBeGreaterThan(0);
+    expect(data.lagna.nakshatraName.length).toBeGreaterThan(0);
+    expect(data.grahas).toHaveLength(9);
+    expect(data.grahas.map((g) => g.id)).toEqual(
+      expect.arrayContaining(['sun', 'moon', 'mars', 'mercury', 'jupiter', 'venus', 'saturn', 'rahu', 'ketu']),
+    );
+    expect(data.vimshottariDasha.mahadashas).toHaveLength(9);
+    expect(data.vimshottariDasha.activeAtTarget.mahadashaLord.length).toBeGreaterThan(0);
+    expect(data.vimshottariDasha.activeAtTarget.antardashaLord.length).toBeGreaterThan(0);
+    expect(data.sha256).toMatch(/^[0-9a-f]{64}$/);
+  });
 });

@@ -1,4 +1,6 @@
 import type {
+  JyotishAyanamsa,
+  JyotishChartResponse,
   WestNatalRequest,
   WestNatalResponse,
   WestSynastryResponse,
@@ -31,7 +33,7 @@ export const WEST_CITY_PRESETS: readonly WestCityPreset[] = [
 ];
 
 async function postWestEndpoint<T>(
-  action: 'natal' | 'transits' | 'synastry',
+  action: 'natal' | 'transits' | 'synastry' | 'vedic',
   payload: unknown,
   signal?: AbortSignal,
 ): Promise<T> {
@@ -73,4 +75,11 @@ export function fetchWestSynastry(
   signal?: AbortSignal,
 ): Promise<WestSynastryResponse> {
   return postWestEndpoint<WestSynastryResponse>('synastry', req, signal);
+}
+
+export function fetchWestVedic(
+  req: WestNatalRequest & { ayanamsa?: JyotishAyanamsa; targetUtcIso?: string },
+  signal?: AbortSignal,
+): Promise<JyotishChartResponse> {
+  return postWestEndpoint<JyotishChartResponse>('vedic', req, signal);
 }

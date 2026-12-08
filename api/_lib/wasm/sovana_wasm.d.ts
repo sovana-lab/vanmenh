@@ -10,6 +10,7 @@ export class SovanaWasmEngine {
     castDivinationAtInstant(input_json: string): string;
     castWesternNatal(input_json: string): string;
     compileChartIR(input_json: string): string;
+    compileJyotishChart(input_json: string): string;
     computeExpertPalaceScores(ziwei_chart_json: string): string;
     computeInvariantIntersection(input_json: string): string;
     computeProfections(input_json: string): string;
@@ -42,6 +43,7 @@ export class SovanaWestWasmEngine {
     free(): void;
     [Symbol.dispose](): void;
     castWesternNatal(input_json: string): string;
+    compileJyotishChart(input_json: string): string;
     computeProfections(input_json: string): string;
     computeSynastry(input_json: string): string;
     computeTransits(input_json: string): string;

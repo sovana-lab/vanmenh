@@ -10,8 +10,10 @@ import {
   computeWestNatal,
   computeWestSynastry,
   computeWestTransits,
+  computeWestVedic,
   validateWestNatalRequest,
   WEST_CONTRACT_VERSION,
+  type JyotishAyanamsa,
 } from '../_lib/westEngine.js';
 
 function westContractHeaders(ephemerisSource: string): Readonly<Record<string, string>> {
@@ -40,7 +42,10 @@ function extractWestAction(requestUrl: string): string | null {
 export default {
   async fetch(request: Request): Promise<Response> {
     const action = extractWestAction(request.url);
-    if (!action || (action !== 'natal' && action !== 'transits' && action !== 'synastry')) {
+    if (
+      !action ||
+      (action !== 'natal' && action !== 'transits' && action !== 'synastry' && action !== 'vedic')
+    ) {
       return errorResponse(404, 'NOT_FOUND', `Unknown Western astrology action: ${action ?? '(missing)'}.`);
     }
 
@@ -99,6 +104,29 @@ export default {
           ...(timeCheck.value ? { transitTime: timeCheck.value } : {}),
         });
         return jsonResponse(result, 200, westContractHeaders(result.ephemerisSource));
+      }
+
+      if (action === 'vedic') {
+        const raw = bodyCheck.data;
+        const birthSource = raw.natal ?? raw;
+        const check = validateWestNatalRequest(birthSource, 'vedic');
+        if (!check.ok) {
+          return errorResponse(400, 'VALIDATION_ERROR', check.message);
+        }
+        const ayanamsaRaw = typeof raw.ayanamsa === 'string' ? raw.ayanamsa.trim() : undefined;
+        const targetUtcIso =
+          typeof raw.targetUtcIso === 'string' && raw.targetUtcIso.trim()
+            ? raw.targetUtcIso.trim()
+            : undefined;
+        const result = computeWestVedic({
+          ...check.data,
+          ...(ayanamsaRaw ? { ayanamsa: ayanamsaRaw as JyotishAyanamsa } : {}),
+          ...(targetUtcIso ? { targetUtcIso } : {}),
+        });
+        return jsonResponse(result, 200, {
+          'X-Contract-Version': result.contractVersion,
+          'X-Ephemeris-Source': result.ephemerisSource,
+        });
       }
 
       // synastry

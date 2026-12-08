@@ -5,10 +5,13 @@ import {
   fetchWestNatal,
   fetchWestSynastry,
   fetchWestTransits,
+  fetchWestVedic,
   WEST_CITY_PRESETS,
 } from './westApi';
 import {
   formatWestSignLabel,
+  type JyotishAyanamsa,
+  type JyotishChartResponse,
   type WestHouseSystem,
   type WestNatalRequest,
   type WestNatalResponse,
@@ -17,8 +20,16 @@ import {
   type WestZodiacMode,
 } from './westTypes';
 
-type WestMode = 'natal' | 'transits' | 'synastry';
+type WestMode = 'natal' | 'transits' | 'synastry' | 'vedic';
 type WestTableTab = 'planets' | 'houses' | 'aspects' | 'dignities' | 'hellenistic';
+
+const JYOTISH_AYANAMSA_OPTIONS: ReadonlyArray<{ id: JyotishAyanamsa; label: string }> = [
+  { id: 'sidereal_lahiri', label: 'Lahiri (Chitra Paksha)' },
+  { id: 'sidereal_raman', label: 'B.V. Raman' },
+  { id: 'sidereal_krishnamurti', label: 'Krishnamurti (KP)' },
+  { id: 'sidereal_fagan_bradley', label: 'Fagan–Bradley' },
+  { id: 'sidereal_true_citra', label: 'True Citra' },
+];
 
 const SIGN_DISPLAY_NAMES: readonly string[] = [
   'Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo',
@@ -129,6 +140,8 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
   const [natalData, setNatalData] = useState<WestNatalResponse | null>(null);
   const [transitsData, setTransitsData] = useState<WestTransitsResponse | null>(null);
   const [synastryData, setSynastryData] = useState<WestSynastryResponse | null>(null);
+  const [vedicData, setVedicData] = useState<JyotishChartResponse | null>(null);
+  const [vedicAyanamsa, setVedicAyanamsa] = useState<JyotishAyanamsa>('sidereal_lahiri');
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -149,6 +162,14 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
             setNatalData(natalRes);
             setTransitsData(transitRes);
           }
+        } else if (mode === 'vedic') {
+          const vedicRes = await fetchWestVedic(
+            { ...personA, ayanamsa: vedicAyanamsa, targetUtcIso: new Date().toISOString() },
+            signal,
+          );
+          if (!signal?.aborted) {
+            setVedicData(vedicRes);
+          }
         } else {
           const synRes = await fetchWestSynastry({ personA, personB }, signal);
           if (!signal?.aborted) {
@@ -164,7 +185,7 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
         if (!signal?.aborted) setLoading(false);
       }
     },
-    [mode, personA, personB, transitDate, transitTime],
+    [mode, personA, personB, transitDate, transitTime, vedicAyanamsa],
   );
 
   useEffect(() => {
@@ -180,11 +201,13 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
 
   const activeChart = mode === 'synastry' ? (synastryData?.chartA ?? natalData) : natalData;
   const activeSource =
-    mode === 'transits'
-      ? (transitsData?.ephemerisSource ?? activeChart?.ephemerisSource)
-      : mode === 'synastry'
-        ? (synastryData?.ephemerisSource ?? activeChart?.ephemerisSource)
-        : activeChart?.ephemerisSource;
+    mode === 'vedic'
+      ? (vedicData?.ephemerisSource ?? activeChart?.ephemerisSource)
+      : mode === 'transits'
+        ? (transitsData?.ephemerisSource ?? activeChart?.ephemerisSource)
+        : mode === 'synastry'
+          ? (synastryData?.ephemerisSource ?? activeChart?.ephemerisSource)
+          : activeChart?.ephemerisSource;
   const isStubPreview = activeSource === 'STUB_PREVIEW';
   const selectedBody = activeChart?.bodies.find((b) => b.id === selectedBodyId) ?? null;
 
@@ -288,6 +311,7 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                 { id: 'natal', label: 'Natal Chart' },
                 { id: 'transits', label: 'Transits' },
                 { id: 'synastry', label: 'Synastry & Composite' },
+                { id: 'vedic', label: 'Vedic · Jyotish' },
               ] as const
             ).map((item) => (
               <button
@@ -656,7 +680,7 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
         )}
 
         {/* Astronomical Telemetry Bar */}
-        {activeChart && (
+        {activeChart && mode !== 'vedic' && (
           <section className="west-telemetry-grid" aria-label="Astronomical telemetry">
             <div className="west-telemetry-item">
               <div className="west-telemetry-label">JD (UT / TT)</div>
@@ -701,7 +725,7 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
         )}
 
         {/* Main Workspace: Interactive Wheel + Structured Tables */}
-        {activeChart && (
+        {activeChart && mode !== 'vedic' && (
           <div className="west-workspace-grid">
             {/* Left Column: Interactive SVG Wheel */}
             <section className="west-card west-wheel-wrap" aria-label="Interactive natal wheel">
@@ -1219,11 +1243,194 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
           </div>
         )}
 
+        {/* Vedic / Jyotish View (D1 Rashi · 27 Nakshatras · D9 Navamsa · D10 Dasamsa · Vimshottari Dasha) */}
+        {mode === 'vedic' && (
+          <section className="west-card" data-testid="west-vedic-panel" aria-label="Jyotish Vedic Astrology Chart">
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '0.9rem' }}>
+              <div>
+                <p className="west-kicker" style={{ marginBottom: '0.2rem' }}>
+                  JYOTISH · SIDEREAL VEDIC ASTROLOGY (D1 · D9 · D10 · VIMSHOTTARI DASHA)
+                </p>
+                {vedicData && (
+                  <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--west-ink-secondary)' }}>
+                    Lagna: <strong style={{ color: 'var(--west-ink-primary)' }}>{vedicData.lagna.rashiName}</strong> (
+                    {formatWestSignLabel(vedicData.lagna.signEn)} {formatDms(vedicData.lagna.degreeInSign)}) ·{' '}
+                    {vedicData.lagna.nakshatraName} Pada {vedicData.lagna.pada} · Ayanamsa{' '}
+                    <span className="west-mono">{vedicData.ayanamsaDeg.toFixed(4)}°</span>
+                  </p>
+                )}
+              </div>
+              <label className="west-field" style={{ minWidth: '200px' }}>
+                <span className="west-label">Sidereal Ayanamsa</span>
+                <select
+                  className="west-select"
+                  data-testid="west-vedic-ayanamsa"
+                  value={vedicAyanamsa}
+                  onChange={(e) => setVedicAyanamsa(e.target.value as JyotishAyanamsa)}
+                >
+                  {JYOTISH_AYANAMSA_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            {vedicData ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+                {/* Active Vimshottari Dasha Highlight */}
+                <div
+                  style={{
+                    borderRadius: '10px',
+                    border: '1px solid var(--west-border-strong)',
+                    background: 'var(--west-bg-recessed)',
+                    padding: '0.8rem 0.95rem',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    justifyContent: 'space-between',
+                    gap: '0.6rem',
+                  }}
+                >
+                  <div>
+                    <p className="west-kicker" style={{ marginBottom: '0.15rem' }}>
+                      Active Vimshottari Dasha
+                    </p>
+                    <strong style={{ fontSize: '0.95rem' }}>
+                      {vedicData.vimshottariDasha.activeAtTarget.mahadashaLord} Mahadasha /{' '}
+                      {vedicData.vimshottariDasha.activeAtTarget.antardashaLord} Antardasha
+                    </strong>
+                    <div className="west-mono" style={{ fontSize: '0.76rem', color: 'var(--west-ink-secondary)', marginTop: '0.15rem' }}>
+                      Antardasha: {vedicData.vimshottariDasha.activeAtTarget.antardashaStartUtcIso.slice(0, 10)} →{' '}
+                      {vedicData.vimshottariDasha.activeAtTarget.antardashaEndUtcIso.slice(0, 10)}
+                    </div>
+                  </div>
+                  <div style={{ textAlign: 'right', fontSize: '0.78rem', color: 'var(--west-ink-secondary)' }}>
+                    <div>
+                      Birth Janma Nakshatra:{' '}
+                      <strong style={{ color: 'var(--west-ink-primary)' }}>
+                        {vedicData.vimshottariDasha.birthNakshatra}
+                      </strong>{' '}
+                      ({vedicData.vimshottariDasha.birthNakshatraLord})
+                    </div>
+                    <div className="west-mono">
+                      Balance at birth: {vedicData.vimshottariDasha.birthBalanceYears.toFixed(2)} yrs
+                    </div>
+                  </div>
+                </div>
+
+                {/* 9 Navagrahas + Lagna Table */}
+                <div className="west-table-wrap">
+                  <table className="west-table">
+                    <thead>
+                      <tr>
+                        <th>Graha</th>
+                        <th>D1 Rashi</th>
+                        <th>Deg</th>
+                        <th>House</th>
+                        <th>Dignity</th>
+                        <th>Nakshatra · Pada</th>
+                        <th>D9 Navamsa</th>
+                        <th>D10 Dasamsa</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[vedicData.lagna, ...vedicData.grahas].map((g) => (
+                        <tr key={`vedic-${g.id}`}>
+                          <td>
+                            <strong>{g.sanskritName}</strong>{' '}
+                            <span style={{ fontSize: '0.75rem', color: 'var(--west-ink-secondary)' }}>
+                              ({g.id}
+                              {g.isRetrograde ? ' ℞' : ''})
+                            </span>
+                          </td>
+                          <td>
+                            {g.rashiName}{' '}
+                            <span style={{ fontSize: '0.75rem', color: 'var(--west-ink-secondary)' }}>
+                              ({formatWestSignLabel(g.signEn)})
+                            </span>
+                          </td>
+                          <td className="west-mono">{formatDms(g.degreeInSign)}</td>
+                          <td className="west-mono">H{g.house}</td>
+                          <td>
+                            <span
+                              className={`west-badge ${
+                                g.dignity === 'exalted' || g.dignity === 'own'
+                                  ? 'west-badge-gold'
+                                  : g.dignity === 'debilitated'
+                                    ? 'west-badge-azure'
+                                    : ''
+                              }`}
+                            >
+                              {g.dignity}
+                            </span>
+                          </td>
+                          <td>
+                            {g.nakshatraName} P{g.pada}{' '}
+                            <span style={{ fontSize: '0.74rem', color: 'var(--west-ink-secondary)' }}>
+                              ({g.nakshatraLord})
+                            </span>
+                          </td>
+                          <td>
+                            {g.d9RashiName} <span className="west-mono">(H{g.d9House})</span>
+                          </td>
+                          <td>
+                            {g.d10RashiName} <span className="west-mono">(H{g.d10House})</span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* 120-Year Vimshottari Mahadasha Timeline */}
+                <div>
+                  <p className="west-kicker" style={{ marginBottom: '0.45rem' }}>
+                    120-Year Vimshottari Mahadasha Cycle
+                  </p>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: '0.5rem' }}>
+                    {vedicData.vimshottariDasha.mahadashas.map((md, idx) => {
+                      const isActive = md.lord === vedicData.vimshottariDasha.activeAtTarget.mahadashaLord;
+                      return (
+                        <div
+                          key={`md-${md.lord}-${idx}`}
+                          style={{
+                            borderRadius: '8px',
+                            border: `1px solid ${isActive ? 'var(--west-gold-ink)' : 'var(--west-border)'}`,
+                            background: isActive ? 'var(--west-bg-recessed)' : 'transparent',
+                            padding: '0.55rem 0.7rem',
+                          }}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <strong>{md.lord}</strong>
+                            <span className="west-mono" style={{ fontSize: '0.74rem', color: 'var(--west-gold-ink)' }}>
+                              {md.durationYears.toFixed(1)}y
+                            </span>
+                          </div>
+                          <div className="west-mono" style={{ fontSize: '0.72rem', color: 'var(--west-ink-secondary)', marginTop: '0.2rem' }}>
+                            {md.startUtcIso.slice(0, 10)} → {md.endUtcIso.slice(0, 10)}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <p style={{ color: 'var(--west-ink-secondary)', fontSize: '0.88rem' }}>
+                Computing Sidereal Jyotish D1 / D9 / D10 &amp; Vimshottari Dasha…
+              </p>
+            )}
+          </section>
+        )}
+
         <footer className="west-footer">
           <div>
             <strong>SOVANA · WEST</strong> · Contract{' '}
-            <code className="west-mono">{activeChart?.contractVersion ?? 'west-v1'}</code> · Engine{' '}
-            <code className="west-mono">{activeChart?.engine ?? 'sovana-west/0.5.0'}</code> · Source{' '}
+            <code className="west-mono">
+              {mode === 'vedic' ? (vedicData?.contractVersion ?? 'jyotish-v1') : (activeChart?.contractVersion ?? 'west-v1')}
+            </code>{' '}
+            · Engine <code className="west-mono">{activeChart?.engine ?? 'sovana-west/0.5.0'}</code> · Source{' '}
             <code className="west-mono">{activeSource ?? 'SVNEPH02_JPL_DE440S'}</code>
           </div>
         </footer>

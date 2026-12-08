@@ -17,6 +17,7 @@ import type {
   WebFullBundle,
 } from '../../types/viewModels';
 import { CitationAccordion } from './CitationAccordion';
+import { NumerologyConvergenceCard } from '../NumerologyConvergenceCard';
 
 export interface ExpertOverviewTabProps {
   bundle: WebFullBundle;
@@ -105,6 +106,14 @@ export function ExpertOverviewTab({
             <span>{report.invariantFallback.ctaLabelVi}</span>
           </button>
         </section>
+        {(bundle.numerology || bundle.convergence) && (
+          <div className="mt-5">
+            <NumerologyConvergenceCard
+              numerology={bundle.numerology}
+              convergence={bundle.convergence}
+            />
+          </div>
+        )}
       </div>
     );
   }
@@ -253,6 +262,13 @@ export function ExpertOverviewTab({
           </p>
         </div>
       </section>
+
+      {(bundle.numerology || bundle.convergence) && (
+        <NumerologyConvergenceCard
+          numerology={bundle.numerology}
+          convergence={bundle.convergence}
+        />
+      )}
 
       {/* 2. BẮT MẠCH BẢN MỆNH & CUNG THÂN (6 KHÍA CẠNH) */}
       <section className="border-b border-[var(--border-fine)] pb-6" aria-labelledby="six-aspects-heading">

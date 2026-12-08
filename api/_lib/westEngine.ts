@@ -233,11 +233,79 @@ const VALID_HOUSE_SYSTEMS = new Set<WestHouseSystem>([
 
 // --- Server-only Node WASM singleton (SVNEPH02_JPL_DE440S) ---
 
+export type JyotishAyanamsa =
+  | 'sidereal_lahiri'
+  | 'sidereal_raman'
+  | 'sidereal_krishnamurti'
+  | 'sidereal_fagan_bradley'
+  | 'sidereal_true_citra';
+
+export interface WestVedicRequest extends WestNatalRequest {
+  ayanamsa?: JyotishAyanamsa;
+  targetUtcIso?: string;
+}
+
+export interface JyotishBodyPlacement {
+  id: string;
+  sanskritName: string;
+  longitudeDeg: number;
+  rashiIndex: number;
+  rashiName: string;
+  signEn: WestSignName;
+  degreeInSign: number;
+  house: number;
+  isRetrograde: boolean;
+  dignity: 'exalted' | 'own' | 'debilitated' | 'neutral';
+  nakshatraIndex: number;
+  nakshatraName: string;
+  pada: number;
+  nakshatraLord: string;
+  d9RashiIndex: number;
+  d9RashiName: string;
+  d9SignEn: WestSignName;
+  d9House: number;
+  d10RashiIndex: number;
+  d10RashiName: string;
+  d10SignEn: WestSignName;
+  d10House: number;
+}
+
+export interface JyotishChartResponse {
+  contractVersion: 'jyotish-v1';
+  ephemerisSource: WestEphemerisSource;
+  ayanamsaMode: JyotishAyanamsa;
+  ayanamsaDeg: number;
+  julianDayUt: number;
+  lagna: JyotishBodyPlacement;
+  grahas: JyotishBodyPlacement[];
+  vimshottariDasha: {
+    birthNakshatra: string;
+    birthNakshatraLord: string;
+    birthBalanceYears: number;
+    yearBasisDays: number;
+    mahadashas: Array<{
+      lord: string;
+      startUtcIso: string;
+      endUtcIso: string;
+      durationYears: number;
+    }>;
+    activeAtTarget: {
+      targetUtcIso: string;
+      mahadashaLord: string;
+      antardashaLord: string;
+      antardashaStartUtcIso: string;
+      antardashaEndUtcIso: string;
+    };
+  };
+  sha256: string;
+}
+
 interface SovanaWestWasmInstance {
   castWesternNatal(inputJson: string): string;
   computeTransits(inputJson: string): string;
   computeSynastry(inputJson: string): string;
   computeProfections(inputJson: string): string;
+  compileJyotishChart(inputJson: string): string;
   engineInfoJson(): string;
 }
 
@@ -601,4 +669,35 @@ export function computeWestSynastry(req: WestSynastryRequest): WestSynastryRespo
     }),
   );
   return JSON.parse(raw) as WestSynastryResponse;
+}
+
+const VALID_JYOTISH_AYANAMSA = new Set<JyotishAyanamsa>([
+  'sidereal_lahiri',
+  'sidereal_raman',
+  'sidereal_krishnamurti',
+  'sidereal_fagan_bradley',
+  'sidereal_true_citra',
+]);
+
+export function computeWestVedic(req: WestVedicRequest): JyotishChartResponse {
+  const engine = getWestWasmEngine();
+  const payload = toRustBirthAndOptions({ ...req, zodiac: 'sidereal', houseSystem: 'whole_sign' });
+  const ayanamsa: JyotishAyanamsa =
+    req.ayanamsa && VALID_JYOTISH_AYANAMSA.has(req.ayanamsa) ? req.ayanamsa : 'sidereal_lahiri';
+  let targetUtcIso: string | undefined;
+  if (req.targetUtcIso) {
+    const parsed = Date.parse(req.targetUtcIso);
+    if (!Number.isFinite(parsed)) {
+      throw new Error('targetUtcIso must be a valid ISO-8601 UTC timestamp.');
+    }
+    targetUtcIso = new Date(parsed).toISOString();
+  }
+  const raw = engine.compileJyotishChart(
+    JSON.stringify({
+      birth: payload.birth,
+      ayanamsa,
+      ...(targetUtcIso ? { targetUtcIso } : {}),
+    }),
+  );
+  return JSON.parse(raw) as JyotishChartResponse;
 }

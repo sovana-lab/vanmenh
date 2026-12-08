@@ -215,3 +215,65 @@ export interface WestSynastryResponse {
   compositeMidpoints: WestCompositeMidpoint[];
   sha256: string;
 }
+
+export type JyotishAyanamsa =
+  | 'sidereal_lahiri'
+  | 'sidereal_raman'
+  | 'sidereal_krishnamurti'
+  | 'sidereal_fagan_bradley'
+  | 'sidereal_true_citra';
+
+export interface JyotishBodyPlacement {
+  id: string;
+  sanskritName: string;
+  longitudeDeg: number;
+  rashiIndex: number;
+  rashiName: string;
+  signEn: WestSignName;
+  degreeInSign: number;
+  house: number;
+  isRetrograde: boolean;
+  dignity: 'exalted' | 'own' | 'debilitated' | 'neutral';
+  nakshatraIndex: number;
+  nakshatraName: string;
+  pada: number;
+  nakshatraLord: string;
+  d9RashiIndex: number;
+  d9RashiName: string;
+  d9SignEn: WestSignName;
+  d9House: number;
+  d10RashiIndex: number;
+  d10RashiName: string;
+  d10SignEn: WestSignName;
+  d10House: number;
+}
+
+export interface JyotishChartResponse {
+  contractVersion: 'jyotish-v1';
+  ephemerisSource: WestEphemerisSource;
+  ayanamsaMode: JyotishAyanamsa;
+  ayanamsaDeg: number;
+  julianDayUt: number;
+  lagna: JyotishBodyPlacement;
+  grahas: JyotishBodyPlacement[];
+  vimshottariDasha: {
+    birthNakshatra: string;
+    birthNakshatraLord: string;
+    birthBalanceYears: number;
+    yearBasisDays: number;
+    mahadashas: Array<{
+      lord: string;
+      startUtcIso: string;
+      endUtcIso: string;
+      durationYears: number;
+    }>;
+    activeAtTarget: {
+      targetUtcIso: string;
+      mahadashaLord: string;
+      antardashaLord: string;
+      antardashaStartUtcIso: string;
+      antardashaEndUtcIso: string;
+    };
+  };
+  sha256: string;
+}

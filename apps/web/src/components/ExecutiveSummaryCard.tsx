@@ -1,6 +1,7 @@
 import { Briefcase, CalendarRange, Compass, HeartPulse } from 'lucide-react';
 import type { BirthProfileState } from '../lib/urlState';
 import type { WebFullBundle, WebPalaceViewModel, WebStarViewModel } from '../types/viewModels';
+import { NumerologyConvergenceCard } from './NumerologyConvergenceCard';
 
 export interface ExecutiveSummaryCardProps {
   profile: BirthProfileState;
@@ -408,6 +409,16 @@ export function ExecutiveSummaryCard({ profile, bundle }: ExecutiveSummaryCardPr
           </p>
         </article>
       </div>
+
+      {(bundle.numerology || bundle.convergence) && (
+        <div style={{ marginTop: '1rem' }}>
+          <NumerologyConvergenceCard
+            numerology={bundle.numerology}
+            convergence={bundle.convergence}
+            defaultExpanded={false}
+          />
+        </div>
+      )}
     </section>
   );
 }

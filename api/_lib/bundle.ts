@@ -62,6 +62,7 @@ import {
   buildInvariantExpertReport,
   cleanClassicalSource,
 } from './expertSynthesis.js';
+import { computeNumerologyAndConvergence } from './numerology.js';
 import type { ValidatedBirthInput, ValidatedChartBundleRequest } from './validation.js';
 
 function sanitizeRuleId(rawId: string): string {
@@ -1296,6 +1297,49 @@ export function computeServerChartBundle(
     : sha256Canonical(chart);
   const solverSha256 = sha256Canonical(solverReport);
 
+  const menhPalaceForConvergence =
+    !isInvariantIntersection && wireActiveSheet.menhBranch >= 0
+      ? wireActiveSheet.palacesByBranch[wireActiveSheet.menhBranch]
+      : undefined;
+  const activeDaiHanForConvergence = !isInvariantIntersection
+    ? wireActiveSheet.daiHanCycles.find((c) => c.isCurrent) ?? null
+    : null;
+  const { numerology, convergence } = computeNumerologyAndConvergence({
+    fullName: canonicalInput.fullName,
+    year: canonicalInput.year,
+    month: canonicalInput.month,
+    day: canonicalInput.day,
+    targetYear: canonicalInput.targetYear,
+    isInvariantOnly: isInvariantIntersection,
+    ziwei: isInvariantIntersection
+      ? { napAmVi: wireActiveSheet.napAmVi }
+      : {
+          napAmVi: wireActiveSheet.napAmVi,
+          menhStars: menhPalaceForConvergence
+            ? menhPalaceForConvergence.voChinhDieu
+              ? ['Vô Chính Diệu']
+              : menhPalaceForConvergence.majorStars.map((s) => s.name)
+            : [],
+          isVoChinhDieu: menhPalaceForConvergence?.voChinhDieu ?? false,
+          cucNameVi: wireActiveSheet.cucNameVi,
+          cucElementVi: CUC_ELEMENT_BY_NUMBER[wireActiveSheet.cucNumber] ?? null,
+          activeDaiHan: activeDaiHanForConvergence
+            ? {
+                palaceName: activeDaiHanForConvergence.palaceName,
+                startAge: activeDaiHanForConvergence.startAge,
+                endAge: activeDaiHanForConvergence.endAge,
+              }
+            : null,
+        },
+    bazi: {
+      dayMasterStemVi: wireBazi.dayMasterStemVi,
+      dayMasterElement: wireBazi.dayMasterElement,
+      strengthLabelVi: wireBazi.strengthLabelVi,
+      dungThanElementVi: (wireBazi.phuUcDungThan?.dungThanElementVi as FiveElementVi | undefined) ?? null,
+      hyThanElementVi: (wireBazi.phuUcDungThan?.hyThanElementVi as FiveElementVi | undefined) ?? null,
+    },
+  });
+
   return {
     ok: true,
     bundle: {
@@ -1323,6 +1367,8 @@ export function computeServerChartBundle(
       totalKbRulesLoaded: rules.length,
       totalQuestionsLoaded: questionBank.length,
       expertReport,
+      numerology,
+      convergence,
     },
   };
 }

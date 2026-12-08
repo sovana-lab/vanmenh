@@ -1,5 +1,5 @@
 /* VẬN MỆNH™ Offline-First PWA Service Worker (AGPL-3.0-only — Sovana Lab) */
-const CACHE_NAME = 'vanmenh-shell-v0.7.1';
+const CACHE_NAME = 'vanmenh-shell-v0.7.2';
 const CORE_STATIC_ASSETS = [
   '/manifest.webmanifest',
   '/brand/vanmenh-mark.svg',

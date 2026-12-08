@@ -784,6 +784,55 @@ export interface WebRectificationViewModel {
   invariantSummaryVi: string | null;
 }
 
+export interface WebNumerologyPinnacle {
+  index: 1 | 2 | 3 | 4;
+  number: number;
+  startAge: number;
+  endAge: number | null;
+  isActive: boolean;
+  themeVi: string;
+}
+
+export interface WebNumerologyChallenge {
+  index: 1 | 2 | 3 | 4;
+  number: number;
+  themeVi: string;
+}
+
+export interface WebNumerologyViewModel {
+  normalizedName: string;
+  lifePath: number;
+  lifePathBase: number;
+  expression: number | null;
+  soulUrge: number | null;
+  personality: number | null;
+  birthday: number;
+  personalYear: number;
+  chaldeanExpression: number | null;
+  chaldeanCompound: number | null;
+  solarSignVi: string;
+  solarElementVi: 'Lửa' | 'Đất' | 'Khí' | 'Nước';
+  pinnacles: WebNumerologyPinnacle[];
+  challenges: WebNumerologyChallenge[];
+  karmicDebts: string[];
+  lifePathThemeVi: string;
+  personalYearThemeVi: string;
+}
+
+export interface WebConvergenceViewModel {
+  alignmentScore: number;
+  headlineVi: string;
+  pillars: {
+    tuViVi: string;
+    batTuVi: string;
+    thanSoHocVi: string;
+  };
+  sharedThemesVi: string[];
+  timingPulseVi: string;
+  actionableFocusVi: string;
+  disclaimerVi: string;
+}
+
 export interface WebFullBundle {
   temporal: WebTemporalViewModel;
   effectiveShichenBranch: number | null;
@@ -805,6 +854,8 @@ export interface WebFullBundle {
   totalKbRulesLoaded: number;
   totalQuestionsLoaded: number;
   expertReport?: WebExpertReportViewModel;
+  numerology?: WebNumerologyViewModel;
+  convergence?: WebConvergenceViewModel;
 }
 
 export type WebExpertScoreTierVi = 'Đại Cát' | 'Thuận Lợi' | 'Trung Hòa' | 'Cần Lưu Tâm' | 'Báo Động';
