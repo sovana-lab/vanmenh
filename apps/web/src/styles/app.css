@@ -2434,6 +2434,12 @@ pre {
     border-radius: 0;
   }
 
+  .vm-clean-header {
+    background: var(--mobile-header-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
   .vm-clean-header .vm-header-desktop-only {
     display: none !important;
   }
@@ -2445,6 +2451,13 @@ pre {
 
   .vm-clean-header-actions {
     gap: 0.25rem;
+  }
+
+  @media (max-width: 540px) {
+    .vm-clean-header-actions {
+      width: 100%;
+      justify-content: space-between;
+    }
   }
 
   .vm-clean-header .vm-header-action-btn {

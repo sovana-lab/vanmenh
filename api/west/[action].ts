@@ -72,24 +72,29 @@ export default {
         if (!natalCheck.ok) {
           return errorResponse(400, 'VALIDATION_ERROR', natalCheck.message);
         }
-        const transitUtcIso =
-          typeof raw.transitUtcIso === 'string' && raw.transitUtcIso.trim()
-            ? raw.transitUtcIso.trim()
-            : undefined;
-        const transitDate =
-          typeof raw.transitDate === 'string' && raw.transitDate.trim()
-            ? raw.transitDate.trim()
-            : undefined;
-        const transitTime =
-          typeof raw.transitTime === 'string' && raw.transitTime.trim()
-            ? raw.transitTime.trim()
-            : undefined;
+        const validateOptionalString = (
+          val: unknown,
+          field: string,
+        ): { ok: true; value?: string } | { ok: false; message: string } => {
+          if (val === undefined || val === null) return { ok: true };
+          if (typeof val !== 'string' || !val.trim()) {
+            return { ok: false, message: `${field} must be a non-empty string.` };
+          }
+          return { ok: true, value: val.trim() };
+        };
+
+        const isoCheck = validateOptionalString(raw.transitUtcIso, 'transitUtcIso');
+        if (!isoCheck.ok) return errorResponse(400, 'VALIDATION_ERROR', isoCheck.message);
+        const dateCheck = validateOptionalString(raw.transitDate, 'transitDate');
+        if (!dateCheck.ok) return errorResponse(400, 'VALIDATION_ERROR', dateCheck.message);
+        const timeCheck = validateOptionalString(raw.transitTime, 'transitTime');
+        if (!timeCheck.ok) return errorResponse(400, 'VALIDATION_ERROR', timeCheck.message);
 
         const result = computeWestTransits({
           natal: natalCheck.data,
-          ...(transitUtcIso ? { transitUtcIso } : {}),
-          ...(transitDate ? { transitDate } : {}),
-          ...(transitTime ? { transitTime } : {}),
+          ...(isoCheck.value ? { transitUtcIso: isoCheck.value } : {}),
+          ...(dateCheck.value ? { transitDate: dateCheck.value } : {}),
+          ...(timeCheck.value ? { transitTime: timeCheck.value } : {}),
         });
         return jsonResponse(result, 200, WEST_CONTRACT_HEADERS);
       }

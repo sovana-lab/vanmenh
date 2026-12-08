@@ -30,12 +30,35 @@ describe('Western Astrology API Contract v1 (/api/west/[action])', () => {
         'POST /api/west/natal': {
           response: {
             properties: {
-              bodies: { items: { properties: { sign: { enum: string[] } } } };
+              bodies: { items: { properties: { id: { enum: string[] }; sign: { enum: string[] } } } };
               hellenistic: {
                 properties: {
                   lots: { items: { required: string[]; properties: { sign: { enum: string[] }; formula: { type: string } } } };
-                  annualProfection: { properties: { profectedSign: { enum: string[] } } };
+                  annualProfection: {
+                    properties: {
+                      profectedSign: { enum: string[] };
+                      lordOfTheYear: { enum: string[] };
+                    };
+                  };
                 };
+              };
+            };
+          };
+        };
+        'POST /api/west/transits': {
+          response: {
+            properties: {
+              transitBodies: { $ref: string };
+              natalToTransitAspects: { $ref: string };
+              sha256: { pattern: string };
+            };
+          };
+        };
+        'POST /api/west/synastry': {
+          response: {
+            properties: {
+              compositeMidpoints: {
+                items: { properties: { sign: { enum: string[] } } };
               };
             };
           };
@@ -75,6 +98,22 @@ describe('Western Astrology API Contract v1 (/api/west/[action])', () => {
     expect(natalProps.hellenistic.properties.annualProfection.properties.profectedSign.enum).toEqual(
       expectedLowerSigns,
     );
+    expect(natalProps.hellenistic.properties.annualProfection.properties.lordOfTheYear.enum).toEqual([
+      'sun',
+      'moon',
+      'mercury',
+      'venus',
+      'mars',
+      'jupiter',
+      'saturn',
+    ]);
+    expect(natalProps.bodies.items.properties.id.enum).toEqual(contract.enums.bodyId);
+    expect(contract.endpoints['POST /api/west/transits'].response.properties.transitBodies.$ref).toBe(
+      '#/endpoints/POST ~1api~1west~1natal/response/properties/bodies',
+    );
+    expect(
+      contract.endpoints['POST /api/west/synastry'].response.properties.compositeMidpoints.items.properties.sign.enum,
+    ).toEqual(expectedLowerSigns);
     expect(Object.keys(contract.endpoints)).toEqual([
       'POST /api/west/natal',
       'POST /api/west/transits',
@@ -320,9 +359,24 @@ describe('Western Astrology API Contract v1 (/api/west/[action])', () => {
       { date: '2000-01-01', time: '12:00', latitudeDeg: '', longitudeDeg: 10 },
       { date: '2000-01-01', time: '12:00', latitudeDeg: false, longitudeDeg: true },
       { date: '2000-01-01', time: '12:00', latitudeDeg: 10, longitudeDeg: 10, timezone: 'Mars/Olympus' },
+      { date: '2000-01-01', time: '12:00', latitudeDeg: 10, longitudeDeg: 10, timezone: 123 },
       { date: '2000-01-01', time: '12:00', latitudeDeg: 10, longitudeDeg: 10, profectionYear: true },
     ]) {
       const res = await westHandler.fetch(postWest('natal', badPayload));
+      expect(res.status).toBe(400);
+    }
+
+    // Reject non-string / blank / invalid transit timing parameters instead of silently falling back
+    const validNatal = { date: '1990-06-15', time: '14:30', latitudeDeg: 51.5, longitudeDeg: -0.13 };
+    for (const badTransit of [
+      { natal: validNatal, transitUtcIso: 12345 },
+      { natal: validNatal, transitUtcIso: '   ' },
+      { natal: validNatal, transitDate: 20261208 },
+      { natal: validNatal, transitDate: '2026-02-30' },
+      { natal: validNatal, transitTime: '99:99' },
+      { natal: validNatal, transitTime: 1200 },
+    ]) {
+      const res = await westHandler.fetch(postWest('transits', badTransit));
       expect(res.status).toBe(400);
     }
   });

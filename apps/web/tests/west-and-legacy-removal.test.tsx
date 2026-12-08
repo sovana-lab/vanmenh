@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { DEMO_PRESETS, serializeProfileToUrl } from '../src/lib/urlState';
@@ -203,5 +203,70 @@ describe('Milestone B: Legacy Layout Removal, Back/Return Flow & Lazy WestApp', 
     for (const cell of lotPosCells) {
       expect(cell).toMatch(/\b(Aries|Taurus|Gemini|Cancer|Leo|Virgo|Libra|Scorpio|Sagittarius|Capricorn|Aquarius|Pisces)$/);
     }
+  });
+
+  it('re-hydrates East Studio profile & realm on browser popstate without clobbering history URLs', async () => {
+    stubFullApi();
+    const hashA = new URL(serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3, { realm: 'tu-vi' })).hash;
+    const hashB = new URL(serializeProfileToUrl(DEMO_PRESETS[1]!.profile, 3, { realm: 'bat-tu' })).hash;
+    window.history.replaceState(null, '', `/vi/east${hashA}`);
+
+    render(<App />);
+    await screen.findByTestId('astrolabe-grid', {}, { timeout: 5000 });
+    expect(window.location.hash).toContain('y=1968');
+
+    // Simulate browser Back/Forward landing on another /vi/east#... history entry
+    act(() => {
+      window.history.replaceState(null, '', `/vi/east${hashB}`);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+
+    await waitFor(() => {
+      expect(window.location.hash).toContain(`y=${DEMO_PRESETS[1]!.profile.year}`);
+      expect(window.location.hash).toContain('realm=bat-tu');
+    });
+
+    // Simulate popping back to Chart A (#...&realm=tu-vi)
+    act(() => {
+      window.history.replaceState(null, '', `/vi/east${hashA}`);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+
+    await screen.findByTestId('astrolabe-grid', {}, { timeout: 5000 });
+    expect(window.location.hash).toContain('y=1968');
+    expect(window.location.hash).toContain('realm=tu-vi');
+  });
+
+  it('keeps NatalWheelSvg ASC/DSC/MC/IC labels inside 640x640 viewBox and clear of outer transit ring', async () => {
+    stubFullApi();
+    window.history.replaceState(null, '', '/en/west');
+    render(<App />);
+
+    const svg = await screen.findByTestId('west-natal-wheel-svg', {}, { timeout: 5000 });
+    const assertLabelsClear = (expectOuterRing: boolean) => {
+      const texts = Array.from(svg.querySelectorAll('text'));
+      const angleLabels = texts.filter((t) => ['ASC', 'DSC', 'MC', 'IC'].includes(t.textContent?.trim() ?? ''));
+      expect(angleLabels).toHaveLength(4);
+      for (const lbl of angleLabels) {
+        const x = Number(lbl.getAttribute('x'));
+        const y = Number(lbl.getAttribute('y'));
+        // Must have >= 12px margin inside 0..640 viewBox so 3-letter labels never clip
+        expect(x).toBeGreaterThanOrEqual(12);
+        expect(x).toBeLessThanOrEqual(628);
+        expect(y).toBeGreaterThanOrEqual(12);
+        expect(y).toBeLessThanOrEqual(628);
+        if (expectOuterRing) {
+          const distFromCenter = Math.hypot(x - 320, y - 320);
+          // Outer ring sits at r=270 (circles r=11 -> outer edge 281), labels must clear it
+          expect(distFromCenter).toBeGreaterThan(295);
+        }
+      }
+    };
+
+    assertLabelsClear(false);
+
+    fireEvent.click(screen.getByTestId('west-mode-transits'));
+    await screen.findByTestId('west-transits-panel', {}, { timeout: 5000 });
+    assertLabelsClear(true);
   });
 });

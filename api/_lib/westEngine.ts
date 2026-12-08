@@ -570,9 +570,16 @@ export function validateWestNatalRequest(
     profectionYear = py;
   }
 
-  const timezone = typeof rec.timezone === 'string' && rec.timezone.trim() ? rec.timezone.trim() : undefined;
-  if (timezone && (timezone.length > 64 || !isValidIanaTimeZone(timezone))) {
-    return { ok: false, message: `${label}.timezone must be a valid IANA time zone identifier.` };
+  let timezone: string | undefined;
+  if (rec.timezone !== undefined && rec.timezone !== null && rec.timezone !== '') {
+    if (typeof rec.timezone !== 'string') {
+      return { ok: false, message: `${label}.timezone must be a valid IANA time zone identifier.` };
+    }
+    const trimmedTz = rec.timezone.trim();
+    if (!trimmedTz || trimmedTz.length > 64 || !isValidIanaTimeZone(trimmedTz)) {
+      return { ok: false, message: `${label}.timezone must be a valid IANA time zone identifier.` };
+    }
+    timezone = trimmedTz;
   }
 
   const name = typeof rec.name === 'string' ? rec.name.trim().slice(0, 120) : undefined;
@@ -1441,6 +1448,10 @@ export function computeWestTransits(req: WestTransitsRequest): WestTransitsRespo
     const tp = parseTimeParts(req.transitTime ?? '12:00');
     if (!tp) throw new Error('transitTime must be HH:MM or HH:MM:SS.');
     transitUtcMs = Date.UTC(dp.year, dp.month - 1, dp.day, tp.hour, tp.minute, tp.second);
+  } else if (req.transitTime) {
+    const tp = parseTimeParts(req.transitTime);
+    if (!tp) throw new Error('transitTime must be HH:MM or HH:MM:SS.');
+    transitUtcMs = Date.UTC(2026, 11, 8, tp.hour, tp.minute, tp.second);
   } else {
     transitUtcMs = Date.UTC(2026, 11, 8, 12, 0, 0);
   }
