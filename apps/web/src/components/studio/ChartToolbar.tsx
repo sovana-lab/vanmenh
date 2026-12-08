@@ -85,7 +85,7 @@ export function ChartToolbar({
     <TooltipProvider delayDuration={250}>
       <div
         data-testid="studio-chart-toolbar"
-        className="vm-print-hide flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2 py-1"
+        className="vm-print-hide flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5 rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 py-1.5 shadow-[var(--shadow-card)]"
       >
         {/* Left: School selector + Year stepper + Đại Vận scrubber */}
         <div className="flex flex-wrap lg:flex-nowrap items-center gap-1.5 min-w-0">
@@ -94,7 +94,7 @@ export function ChartToolbar({
               aria-label="Chọn trường phái Tử Vi"
               value={activeSilo}
               onChange={(e) => onToggleSilo(e.target.value as ActiveSiloMode)}
-              className="min-h-[44px] lg:min-h-[36px] lg:h-9 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2 text-xs font-semibold text-[var(--ink-deep)] focus:border-[var(--astral-gold)] focus:outline-none cursor-pointer"
+              className="h-[44px] min-h-[44px] lg:min-h-[36px] lg:h-9 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2 text-xs font-semibold text-[var(--ink-deep)] focus:border-[var(--astral-gold)] focus:outline-none cursor-pointer"
             >
               {SILO_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id}>
@@ -339,7 +339,7 @@ export function ChartToolbar({
                       className={cn(
                         'min-h-[44px] rounded-sm border px-2.5 text-xs font-medium cursor-pointer',
                         mobileBoardMode === m.id
-                          ? 'border-[var(--border-strong)] bg-[var(--ink-deep)] text-[var(--bg-surface)]'
+                          ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                           : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)]',
                       )}
                     >
@@ -355,7 +355,7 @@ export function ChartToolbar({
                       className={cn(
                         'mono min-h-[44px] rounded-sm border px-2.5 text-xs font-medium cursor-pointer',
                         zoomPct === pct
-                          ? 'border-[var(--border-strong)] bg-[var(--ink-deep)] text-[var(--bg-surface)]'
+                          ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                           : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)]',
                       )}
                     >

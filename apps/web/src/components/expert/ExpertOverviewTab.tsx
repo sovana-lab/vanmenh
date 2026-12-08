@@ -75,7 +75,7 @@ export function ExpertOverviewTab({
           </ul>
           <button
             type="button"
-            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[var(--ink-deep)] px-4 py-2.5 text-sm font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90 cursor-pointer"
+            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[var(--vermilion-anchor)] px-4 py-2.5 text-sm font-semibold text-[var(--vermilion-cta-text)] transition-colors hover:bg-[var(--vermilion-hover)] cursor-pointer"
             onClick={onGoToRectification}
           >
             <Compass size={17} aria-hidden="true" />
@@ -162,7 +162,7 @@ export function ExpertOverviewTab({
             <div className="mt-4 flex flex-wrap gap-2">
               <button
                 type="button"
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-[var(--ink-deep)] px-4 py-2 text-sm font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90 cursor-pointer"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-[var(--vermilion-anchor)] px-4 py-2 text-sm font-semibold text-[var(--vermilion-cta-text)] transition-colors hover:bg-[var(--vermilion-hover)] cursor-pointer"
                 onClick={onGoToHandbook}
               >
                 <Sparkles size={15} aria-hidden="true" />
@@ -179,8 +179,8 @@ export function ExpertOverviewTab({
             </div>
           </div>
 
-          {/* Tử Huyệt Alert — standalone flat surface (NO border, NO pink background) */}
-          <div className="flex flex-col justify-between gap-3 rounded-xl bg-[var(--bg-recessed)] p-4 sm:p-5">
+          {/* Tử Huyệt Alert — soft cinnabar archival tint */}
+          <div className="flex flex-col justify-between gap-3 rounded-xl border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] p-4 sm:p-5">
             <div>
               <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[15px] font-bold text-[var(--vermilion-ink)]">
@@ -233,10 +233,10 @@ export function ExpertOverviewTab({
           {sixAspects.map((card, idx) => (
             <article
               key={card.id}
-              className="flex flex-col rounded-xl bg-[var(--bg-recessed)] p-4"
+              className="flex flex-col rounded-xl border border-[var(--border-fine)] bg-[var(--bg-recessed)]/65 p-4"
             >
               <div className="mb-1 flex items-center gap-2">
-                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[var(--bg-surface)] text-xs font-bold text-[var(--ink-secondary)]">
+                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] text-xs font-bold text-[var(--vermilion-ink)]">
                   0{idx + 1}
                 </span>
                 <h3 className="vm-expert-h3 m-0">{card.titleVi}</h3>
@@ -276,7 +276,7 @@ export function ExpertOverviewTab({
             {pastYears.map((py) => (
               <div
                 key={py.year}
-                className="rounded-xl bg-[var(--bg-recessed)] p-4"
+                className="rounded-xl border border-[var(--border-fine)] bg-[var(--bg-recessed)]/65 p-4"
               >
                 <div className="mb-2 flex flex-wrap items-baseline justify-between gap-1.5">
                   <strong className="text-[15px] text-[var(--ink-deep)]">{py.headlineVi}</strong>

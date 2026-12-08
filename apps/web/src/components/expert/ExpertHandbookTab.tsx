@@ -43,7 +43,7 @@ export function ExpertHandbookTab({
           <p className="vm-reading-prose">{report.invariantFallback.explanationVi}</p>
           <button
             type="button"
-            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[var(--ink-deep)] px-4 py-2.5 text-sm font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90 cursor-pointer"
+            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[var(--vermilion-anchor)] px-4 py-2.5 text-sm font-semibold text-[var(--vermilion-cta-text)] transition-colors hover:bg-[var(--vermilion-hover)] cursor-pointer"
             onClick={onGoToRectification}
           >
             <Compass size={17} aria-hidden="true" />
@@ -99,7 +99,7 @@ export function ExpertHandbookTab({
             onClick={() => setExpandAllSources((v) => !v)}
             className={
               expandAllSources
-                ? 'inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--ink-deep)] bg-[var(--ink-deep)] px-3 py-2 text-xs font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90 cursor-pointer'
+                ? 'inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-3 py-2 text-xs font-semibold text-[var(--vermilion-ink)] transition-colors cursor-pointer'
                 : 'inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-recessed)] cursor-pointer'
             }
           >

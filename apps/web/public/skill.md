@@ -26,7 +26,7 @@ On the web (`https://vanmenh-tuvi.vercel.app`), Vận Mệnh is an installable *
 - **Interactive AI Agents Guide:** `https://vanmenh-tuvi.vercel.app/agents` (1-click MCP setup for Claude Desktop, Cursor, Windsurf, VS Code, Antigravity)
 - **Discovery Manifest:** `GET` / `HEAD` `https://vanmenh-tuvi.vercel.app/api/agent`
 - **Oracle Action Endpoint:** `POST https://vanmenh-tuvi.vercel.app/api/agent`
-- **3-Mode Synastry Endpoint:** `POST https://vanmenh-tuvi.vercel.app/api/hop-ban` (evaluates all 3 modes `HON_NHAN`, `HOP_TAC`, and `CHA_ME_CON_CAI` with optional `mode` parameter, returning `honNhan`, `hopTac`, `chaMeConCai`, and 8 cross-chart Phi Hóa flights; `32 KB` body cap)
+- **3-Mode Synastry Endpoint (Same-Origin Web UI):** `POST https://vanmenh-tuvi.vercel.app/api/hop-ban` (same-origin protected for the web UI; external cross-origin agents should call `POST /api/agent` with `"action": "synastry"` — both evaluate all 3 modes `HON_NHAN`, `HOP_TAC`, and `CHA_ME_CON_CAI`, returning `honNhan`, `hopTac`, `chaMeConCai`, and 8 cross-chart Phi Hóa flights; `32 KB` body cap)
 - **Personalized Trạch Nhật Endpoint:** `POST https://vanmenh-tuvi.vercel.app/api/trach-nhat` (12 Trực, 28 Tú, Hoàng/Hắc Đạo days & 6 Hoàng Đạo hours, personal birth clash filter, max 93-day span, 32 KB body cap, `60` req/min per IP)
 - **LLMs Index & Sitemap:** `https://vanmenh-tuvi.vercel.app/llms.txt` · `https://vanmenh-tuvi.vercel.app/sitemap.xml`
 - **Human Web App:** `https://vanmenh-tuvi.vercel.app` (3-tab mobile-first paper UI: *Tổng Quan*, *Lá Số 12 Cung*, *Công Cụ*; 6-chapter deep reading; 100-year 10-Đại-Vận scrubber; 3-mode Hợp Bàn; *Chọn Ngày Tốt* tool; local-only *Lục Hào* outcome journal)
@@ -43,7 +43,7 @@ On the web (`https://vanmenh-tuvi.vercel.app`), Vận Mệnh is an installable *
 ### Defaults & Accepted Birth Formats (`chart`, `synastry`, `ask`)
 
 - **Request Defaults (`api/_lib/agentOracle.ts`):** `gender: "male"`, `location: "Hà Nội"`, `school: "nam-phai"`, `targetYear`: current UTC+7 year (e.g. `2026`), `hour: 12`, `minute: 0` (when civil `date` or numeric date omits time).
-- **Fixed HTTP Policies (Not Overridable on `/api/agent`):** `api/_lib/agentOracle.ts:254-256` hardcodes `calendarMode: "VN_HISTORICAL"`, `leapMonthPolicy: "keep"`, and `lateZiPolicy: "next-day"` for every HTTP oracle call. To override these policies, use local `npx -y sovana-mcp@0.4.0`.
+- **Fixed HTTP Policies (Not Overridable on `/api/agent`):** `api/_lib/agentOracle.ts` sets `calendarMode: "VN_HISTORICAL"`, `leapMonthPolicy: "keep"`, and `lateZiPolicy: "next-day"` for every HTTP oracle call. To override these policies, use local `npx -y sovana-mcp@0.4.0`.
 - **Field Aliases:**
   - `name` or `fullName` (`<= 80` chars; fallback `'Agent Subject'`, `'Agent A'`, or `'Agent B'`)
   - `location` or `birthLocation` (`<= 80` chars; default `'Hà Nội'`)
@@ -84,9 +84,9 @@ Choose **`POST /api/agent`** / **`POST /api/hop-ban`** / **`POST /api/trach-nhat
 | **Multi-Layer Tứ Hóa & Phi Tinh (`V2-M1`)** | Full `bac-phai-phi-tinh` 12×12 `phiCungMatrix`, `LY_TAM`/`HUONG_TAM`/`SONG_TU_HOA`, expanded `laiNhanCung`, 6 `gengSihuaVariant`, and 10-Đại-Vận `daiHanCycles` on `/api/chart/bundle` | `includeMultiLayerSihua` (auto `true` for `bac-phai-phi-tinh`/`"all"`), `gengVariant` (`6` Canh forks), `nhamVariant` (`3` Nhâm forks), `inquiryDayStemIndex` (`0..9`) / `inquiryHourBranch` (`0..11`), plus `phiTinhSummary` (`laiNhanCung`, `tuHoaPalaces`, `xungMenhFlights`, `nhapKhoFlights`) |
 | **3-Mode Hợp Bàn Synastry (`V2-M5`)** | `action: "synastry"` returns `partnership`, `romance` & `parentChild`; `POST /api/hop-ban` accepts optional `mode` (`HON_NHAN` \| `HOP_TAC` \| `CHA_ME_CON_CAI`) and returns `honNhan`, `hopTac`, `chaMeConCai` | `compare_charts_hopban` returns all 3 modes (`honNhan`, `hopTac`, `chaMeConCai`) with bit-exact `sovana-solver@0.4.0` TS ↔ Python SHA-256 lockstep |
 | **Personalized Trạch Nhật (`V2-M3`)** | Dedicated **`POST /api/trach-nhat`** (12 Trực, 28 Tú, Hoàng/Hắc Đạo day & 6 hours, birth clash filter, max 93 days, `sha256`, 100% bit-exact `dungThanSynthesis` parity with `sovana-mcp@0.4.0`) | Dedicated MCP tool **`find_auspicious_dates`** (bit-exact `sovana-geo-time@0.4.0` + `sovana-kernel@0.4.0` lockstep across TS & Python) |
-| **`chart` SHA-256 Stability** | `chartSha256` is birth-invariant; **`solverSha256` rotates every 2-hour UTC+7 *shichen*** (`inquiryNowMs: Date.now()` at `agentOracle.ts:403`) | `chartSha256`, `baziSha256`, and `sha256` are 100% input-invariant (`cast_iching_hexagram` accepts deterministic `nowMs`) |
+| **`chart` SHA-256 Stability** | `chartSha256` is birth-invariant; **`solverSha256` rotates every 2-hour UTC+7 *shichen*** (`inquiryNowMs: Date.now()` in `api/_lib/agentOracle.ts`) | `chartSha256`, `baziSha256`, and `sha256` are 100% input-invariant (`cast_iching_hexagram` accepts deterministic `nowMs`) |
 | **GIS & Calendar Tools** | Implicit province/alias lookup inside `chart` / `synastry` / `ask` | Dedicated `resolve_vietnam_location` (`{lat, lon}`, `63 ↔ 34`, `24` special zones) & `convert_vietnam_calendar` (`solar_to_lunar`, `lunar_to_solar`) |
-| **Expert Prose & Q&A** | Included (`1,683` 12-palace KB rules, `96`-question age-stratified rectification bank, `expertHighlights`, 7-topic `ask`, `format: "markdown"`) | Structured `ChartIR`, `BaziChart`, `HopBanReport`, `Liuyao`, `multiLayerSihua`, `phiTinhSummary`, `FindAuspiciousDatesResult` + 5 bundled *Thầy Số* `skills/` |
+| **Expert Prose & Q&A** | Included (`1,683` 12-palace KB rules, `96`-question age-stratified rectification bank, `expertHighlights`, 7-topic `ask`, `format: "markdown"`) | Structured `ChartIR`, `BaziChart`, `HopBanReport`, `Liuyao`, `multiLayerSihua`, `phiTinhSummary`, `FindAuspiciousDatesResult` + 6 bundled *Thầy Số* `skills/` |
 | **Rate Limit & Runtime** | `25` rpm (`/api/agent`, `16 KB`), `60` rpm (`/api/trach-nhat`, `32 KB`), stateless HTTP | Unlimited offline local stdio JSON-RPC 2.0 (Node `>= 22`, zero 3rd-party deps) |
 
 ---
@@ -267,7 +267,7 @@ Example payload (`{"action":"chart","date":"1990-06-15","time":"14:30","gender":
     "dayMaster": "Tân",
     "dayMasterElement": "Kim",
     "strength": "Thân Nhược",
-    "favorableElements": [],
+    "favorableElements": ["Thổ", "Kim"],
     "pillars": [
       {
         "role": "Năm",

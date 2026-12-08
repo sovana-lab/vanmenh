@@ -5,6 +5,7 @@ import { domAnimation, LazyMotion } from 'motion/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { SelectedPalaceDrawer } from '../src/components/SelectedPalaceDrawer';
+import LiveReadingInspector from '../src/components/studio/LiveReadingInspector';
 import { sacredAudio } from '../src/lib/sacredAudio';
 import { DEMO_PRESETS, mapExpertTabToRealm, serializeProfileToUrl } from '../src/lib/urlState';
 import { createMockBundle } from './fixtures/mockBundle';
@@ -254,5 +255,94 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     expect(ghLink.getAttribute('href')).toBe('https://github.com/sovana-lab');
     const agentsLink = screen.getByTestId('header-agents-link');
     expect(agentsLink.getAttribute('href')).toBe('/agents');
+  });
+
+  it('defaults mobile Lưới 4×4 button to .is-mobile-overview without .vm-force-grid-mobile overflow at 100% zoom', async () => {
+    const bundle = createMockBundleWithExpert();
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes('/api/chart/bundle')) {
+        return new Response(JSON.stringify(bundle), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    });
+
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }));
+
+    const castHash = new URL(
+      serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3, { realm: mapExpertTabToRealm('bat-mach') }),
+    ).hash;
+    window.history.replaceState(null, '', `/app?tab=la-so${castHash}`);
+    render(<App />);
+
+    const grid = await screen.findByTestId('astrolabe-grid', {}, { timeout: 10_000 });
+    const luoiBtn = screen.getByRole('button', { name: 'Lưới 4×4' });
+    fireEvent.click(luoiBtn);
+
+    expect(grid.classList.contains('is-mobile-overview')).toBe(true);
+    expect(grid.closest('.laso-sheet-wrap')?.classList.contains('vm-force-grid-mobile')).toBe(false);
+  }, 15_000);
+
+  it('prevents BirthProfileForm action footer from wrapping Lập lá số and enforces explicit h-[44px] on all selects', () => {
+    const { container } = render(<App />);
+
+    const castBtn = screen.getByRole('button', { name: /Lập lá số/i });
+    expect(castBtn.className).toContain('whitespace-nowrap');
+    const castLabel = castBtn.querySelector('span.relative');
+    expect(castLabel?.className).toContain('whitespace-nowrap');
+    expect(castBtn.parentElement?.className).toContain('flex-col');
+    expect(castBtn.parentElement?.className).toContain('sm:flex-row');
+
+    const advBtn = screen.getByRole('button', { name: /Tùy chọn nâng cao/i });
+    fireEvent.click(advBtn);
+
+    const selects = Array.from(container.querySelectorAll('select'));
+    expect(selects.length).toBeGreaterThanOrEqual(4);
+    for (const selectEl of selects) {
+      expect(selectEl.className).toContain('h-[44px]');
+    }
+  });
+
+  it('gives LiveReadingInspector >= 16px horizontal padding (px-4) and ensures .vm-header-action-btn overrides .vm-btn border', () => {
+    const bundle = createMockBundleWithExpert();
+    const { container } = render(
+      <LiveReadingInspector
+        profile={DEMO_PRESETS[0]!.profile}
+        bundle={bundle}
+        selectedBranch={bundle.activeSheet.menhBranch}
+        activeTab="tong-quan"
+        isFocused={false}
+        onChangeTab={() => {}}
+        onToggleFocus={() => {}}
+        onSelectBranch={() => {}}
+        onCopyDossier={() => {}}
+        onGoToRectification={() => {}}
+        onOpenXRay={() => {}}
+      />,
+    );
+
+    const inspector = container.querySelector('[data-testid="reading-inspector"]');
+    const contentPane = inspector?.querySelector('[role="tabpanel"]')?.parentElement;
+    expect(contentPane).toBeTruthy();
+    expect(contentPane!.className).toContain('px-4');
+
+    const css = readFileSync(resolve(process.cwd(), 'src/styles/app.css'), 'utf8');
+    const vmBtnIdx = css.indexOf('.vm-btn {');
+    const headerActionIdx = css.indexOf('.vm-btn.vm-header-action-btn {');
+    expect(vmBtnIdx).toBeGreaterThan(-1);
+    expect(headerActionIdx).toBeGreaterThan(vmBtnIdx);
+    expect(css).toMatch(/\.vm-btn\.vm-header-action-btn\s*\{[^}]*border-color:\s*transparent/s);
   });
 });

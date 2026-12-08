@@ -235,12 +235,11 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
           Hướng Dẫn Kết Nối Cho AI Agents &amp; MCP
         </h1>
         <p className="m-0 max-w-[68ch] text-[15px] leading-relaxed text-[var(--ink-secondary)]">
-          LLM không thể tự tính chính xác lịch Âm–Dương Việt Nam, giờ Mặt Trời thật hay an 109 sao Tử Vi.
+          LLM không thể tự tính chính xác lịch Âm–Dương Việt Nam, giờ Mặt Trời thật hay an 105+9 sao Tử Vi (104+9 ở Bắc Phái Phi Tinh).
           Kết nối trực tiếp <strong className="text-[var(--ink-deep)]">SOVANA MCP</strong> (
           <code className="font-code text-[13px]">npx -y sovana-mcp@0.4.0</code>) hoặc gọi{' '}
           <strong className="text-[var(--ink-deep)]">HTTP Oracle</strong> (
-          <code className="font-code text-[13px]">/api/agent</code>,{' '}
-          <code className="font-code text-[13px]">POST /api/hop-ban</code> &amp;{' '}
+          <code className="font-code text-[13px]">/api/agent</code> &amp;{' '}
           <code className="font-code text-[13px]">POST /api/trach-nhat</code>) để nhận kết quả tất định,
           đồng nhất 100% trên lõi v0.4.0 và kiểm chứng bằng mã băm SHA-256.
         </p>
@@ -420,7 +419,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
               <tr>
                 <td className="p-3 font-semibold text-[var(--ink-deep)]">Hợp Bàn, Bát Tự, Lục Hào &amp; Trạch Nhật</td>
                 <td className="p-3">Hợp Bàn 3 chế độ (HON_NHAN/HOP_TAC/CHA_ME_CON_CAI), 10 Đại Vận, Điều Hậu, phiBlocksPhuc &amp; find_auspicious_dates</td>
-                <td className="p-3">/api/agent (KB 1.683 luật + synastry 3 chế độ), POST /api/hop-ban (3 chế độ) &amp; POST /api/trach-nhat (đồng nhất 100% dungThanSynthesis)</td>
+                <td className="p-3">/api/agent (KB 1.683 luật + synastry 3 chế độ), POST /api/hop-ban (nội bộ cùng nguồn) &amp; POST /api/trach-nhat (đồng nhất 100% dungThanSynthesis)</td>
               </tr>
               <tr>
                 <td className="p-3 font-semibold text-[var(--ink-deep)]">Tốc độ &amp; Giới hạn</td>

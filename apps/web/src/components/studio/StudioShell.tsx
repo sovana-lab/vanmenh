@@ -198,7 +198,7 @@ export function StudioShell({
                     onClick={onNewProfile}
                     aria-label="Lập hồ sơ mới"
                     className={cn(
-                      'w-full min-h-[44px] inline-flex items-center rounded-sm border border-[var(--border-strong)] bg-[var(--bg-recessed)] text-[var(--ink-deep)] text-[13px] font-semibold transition-colors hover:border-[var(--ink-deep)] cursor-pointer',
+                      'w-full min-h-[44px] inline-flex items-center rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--ink-deep)] text-[13px] font-semibold transition-colors hover:border-[var(--vermilion-border)] hover:text-[var(--vermilion-ink)] cursor-pointer',
                       railCollapsed ? 'justify-center px-0' : 'justify-start gap-2 px-3',
                     )}
                   >
@@ -233,7 +233,7 @@ export function StudioShell({
                             'w-full min-h-[44px] inline-flex items-center rounded-sm border text-[13px] transition-colors cursor-pointer',
                             railCollapsed ? 'justify-center px-0' : 'justify-start gap-2.5 px-2.5',
                             isActive
-                              ? 'border-[var(--border-strong)] bg-[var(--bg-recessed)] text-[var(--ink-deep)] font-semibold'
+                              ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)] font-semibold'
                               : 'border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]/70 hover:text-[var(--ink-deep)]',
                           )}
                         >
@@ -242,7 +242,7 @@ export function StudioShell({
                             aria-hidden="true"
                             className={cn(
                               'shrink-0',
-                              isActive ? 'text-[var(--ink-deep)]' : 'text-[var(--ink-muted)]',
+                              isActive ? 'text-[var(--vermilion-ink)]' : 'text-[var(--ink-muted)]',
                             )}
                           />
                           {!railCollapsed && <span className="truncate">{item.label}</span>}
@@ -413,7 +413,7 @@ export function StudioShell({
         ) : (
           <header
             data-testid="studio-topbar"
-            className="vm-print-hide print:hidden sticky top-0 z-40 flex h-[54px] w-full items-center justify-between gap-2 border-b border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5"
+            className="vm-print-hide print:hidden sticky top-0 z-40 flex h-[54px] w-full items-center justify-between gap-2 border-b border-[var(--border-fine)] bg-[var(--header-bg)] backdrop-blur-md px-2.5"
           >
             <a
               href="/"
@@ -435,7 +435,7 @@ export function StudioShell({
               </span>
             </a>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
                 data-sacred-audio-toggle="true"
@@ -446,8 +446,8 @@ export function StudioShell({
                 className={cn(
                   'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border transition-colors cursor-pointer',
                   audioPlaying
-                    ? 'border-[var(--ink-deep)] bg-[var(--bg-recessed)] text-[var(--ink-deep)]'
-                    : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)]',
+                    ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
+                    : 'border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)]',
                 )}
               >
                 {audioPlaying ? (
@@ -467,7 +467,7 @@ export function StudioShell({
                     : 'Chuyển sang giao diện giấy sáng (Hoàng Giấy)'
                 }
                 onClick={onToggleTheme}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-deep)] cursor-pointer"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
               >
                 {theme === 'hoang-giay' ? (
                   <Moon size={16} aria-hidden="true" />
@@ -481,7 +481,7 @@ export function StudioShell({
                 data-testid="studio-mobile-new-btn"
                 aria-label="Lập hồ sơ mới"
                 onClick={onNewProfile}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[var(--border-strong)] bg-[var(--bg-recessed)] text-[var(--ink-deep)] cursor-pointer"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-deep)] hover:border-[var(--vermilion-border)] hover:text-[var(--vermilion-ink)] cursor-pointer"
               >
                 <PlusCircle size={16} aria-hidden="true" />
               </button>
@@ -495,7 +495,7 @@ export function StudioShell({
             id="top"
             className={cn(
               'flex-1 min-w-0 w-full',
-              !isDesktop && 'pb-28',
+              !isDesktop && 'pb-32',
             )}
           >
             {children}
@@ -527,7 +527,7 @@ export function StudioShell({
             data-testid="studio-mobile-nav"
             role="tablist"
             aria-label="Điều hướng Studio di động"
-            className="vm-print-hide print:hidden fixed bottom-0 inset-x-0 z-40 grid grid-cols-4 border-t border-[var(--border-fine)] bg-[var(--bg-surface)] pb-[env(safe-area-inset-bottom)]"
+            className="vm-print-hide print:hidden fixed bottom-0 inset-x-0 z-50 grid grid-cols-4 border-t border-[var(--border-fine)] bg-[var(--mobile-surface-solid)] pb-[env(safe-area-inset-bottom)]"
           >
             {MOBILE_BOTTOM_TABS.map((tab) => {
               const Icon = tab.icon;
@@ -542,20 +542,20 @@ export function StudioShell({
                   className={cn(
                     'relative flex min-h-[56px] min-w-[44px] flex-col items-center justify-center gap-1 px-1 py-1.5 text-[11px] leading-none transition-colors cursor-pointer',
                     isSelected
-                      ? 'text-[var(--ink-deep)] font-semibold'
+                      ? 'text-[var(--vermilion-ink)] font-semibold'
                       : 'text-[var(--ink-muted)] font-medium hover:text-[var(--ink-secondary)]',
                   )}
                 >
                   {isSelected && (
                     <span
                       aria-hidden="true"
-                      className="absolute top-0 inset-x-4 h-[2px] rounded-full bg-[var(--ink-deep)]"
+                      className="absolute top-0 inset-x-4 h-[2px] rounded-full bg-[var(--vermilion-anchor)]"
                     />
                   )}
                   <Icon
                     size={18}
                     aria-hidden="true"
-                    className={isSelected ? 'text-[var(--ink-deep)]' : undefined}
+                    className={isSelected ? 'text-[var(--vermilion-ink)]' : undefined}
                   />
                   <span>{tab.label}</span>
                 </button>

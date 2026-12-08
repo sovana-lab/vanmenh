@@ -16,3 +16,6 @@ Thumbs.db
 worktrees
 worktrees/
 ops/studio-v5/snapshots/
+audit-screenshots/
+tmp-*.png
+*.tmp.png

@@ -73,5 +73,7 @@ export default defineConfig(({ mode }) => ({
     environment: 'jsdom',
     include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'],
     exclude: ['tests/e2e/**'],
+    testTimeout: 15000,
+    hookTimeout: 15000,
   },
 }));

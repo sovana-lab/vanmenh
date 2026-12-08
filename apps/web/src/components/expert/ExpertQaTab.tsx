@@ -132,7 +132,7 @@ export function ExpertQaTab({
                 className={cn(
                   'inline-flex min-h-[44px] items-center rounded-lg border px-3.5 py-2 text-sm font-semibold transition-colors cursor-pointer',
                   isSelected
-                    ? 'border-[var(--ink-deep)] bg-[var(--ink-deep)] text-[var(--bg-surface)]'
+                    ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                     : 'border-[var(--border-fine)] bg-[var(--bg-surface)] text-[var(--ink-deep)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-recessed)]',
                 )}
               >
@@ -196,7 +196,7 @@ export function ExpertQaTab({
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--ink-deep)] px-4 py-2.5 text-sm font-semibold text-[var(--bg-surface)] transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
+            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--vermilion-anchor)] px-4 py-2.5 text-sm font-semibold text-[var(--vermilion-cta-text)] transition-colors hover:bg-[var(--vermilion-hover)] disabled:opacity-50 cursor-pointer"
           >
             {loading ? (
               <Loader2 size={17} className="animate-spin" aria-hidden="true" />
@@ -260,7 +260,7 @@ export function ExpertQaTab({
             <span className="text-xs font-semibold text-[var(--jade-ink)]">Đã luận xong</span>
           </div>
 
-          <div className="my-4 border-l-2 border-[var(--ink-deep)] pl-3.5 text-[15px] leading-relaxed text-[var(--ink-deep)]">
+          <div className="my-4 border-l-2 border-[var(--vermilion-anchor)] pl-3.5 text-[15px] leading-relaxed text-[var(--ink-deep)]">
             <strong>Câu hỏi:</strong> {activeAnswer.questionEchoVi}
           </div>
 
@@ -338,7 +338,7 @@ export function ExpertQaTab({
                 className={cn(
                   'flex min-h-[44px] w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors cursor-pointer',
                   activeAnswer?.code === item.code
-                    ? 'border-[var(--ink-deep)] bg-[var(--bg-recessed)]'
+                    ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)]'
                     : 'border-[var(--border-fine)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]',
                 )}
               >

@@ -637,6 +637,20 @@ export function PalaceEditorialSheet({
     return items;
   })();
 
+  function handleChangeMobileBoardMode(mode: BoardViewMode) {
+    setMobileBoardMode(mode);
+    if (mode === 'overview') {
+      setZoomPct(100);
+    }
+  }
+
+  function handleChangeZoomPct(pct: 100 | 125 | 150) {
+    setZoomPct(pct);
+    if (pct > 100 && mobileBoardMode === 'overview') {
+      setMobileBoardMode('full-grid');
+    }
+  }
+
   function renderPalaceCell(palace: WebPalaceViewModel) {
     const [col, row] = GRID_POS_BY_BRANCH[palace.branchIndex]!;
     const oppositeBranch = (palace.branchIndex + 6) % 12;
@@ -1110,8 +1124,8 @@ export function PalaceEditorialSheet({
           onToggleDvMenh={() => setShowDvMenhOverlay((v) => !v)}
           onToggleDvSihua={() => setShowDvSihuaOverlay((v) => !v)}
           onToggleLnSihua={() => setShowLnSihuaOverlay((v) => !v)}
-          onChangeZoomPct={setZoomPct}
-          onChangeMobileBoardMode={setMobileBoardMode}
+          onChangeZoomPct={handleChangeZoomPct}
+          onChangeMobileBoardMode={handleChangeMobileBoardMode}
           onEditProfile={onEditProfile}
           onPrint={onPrint}
           onOpenPoster={onOpenPoster}
@@ -1280,8 +1294,8 @@ export function PalaceEditorialSheet({
                   </label>
                   <select
                     id="vm-target-year"
-                    className="vm-select mono"
-                    style={{ width: 'auto', minHeight: '44px', padding: '0.35rem 0.65rem' }}
+                    className="vm-select mono h-[44px]"
+                    style={{ width: 'auto', minHeight: '44px', height: '44px', padding: '0.35rem 0.65rem' }}
                     value={effectiveTargetYear}
                     onChange={(e) => onChangeTargetYear(Number(e.target.value))}
                   >
@@ -1395,12 +1409,7 @@ export function PalaceEditorialSheet({
                     aria-pressed={zoomPct === pct}
                     className={`vm-btn vm-btn-sm ${zoomPct === pct ? 'vm-btn-ink' : ''}`}
                     style={{ minHeight: '44px', minWidth: '44px', padding: '0.35rem 0.65rem' }}
-                    onClick={() => {
-                      setZoomPct(pct);
-                      if (pct > 100 && mobileBoardMode === 'overview') {
-                        setMobileBoardMode('full-grid');
-                      }
-                    }}
+                    onClick={() => handleChangeZoomPct(pct)}
                   >
                     {pct}%
                   </button>
@@ -1488,8 +1497,8 @@ export function PalaceEditorialSheet({
           }}
           className={`flex-1 min-h-[44px] rounded-md text-xs font-semibold transition-colors cursor-pointer ${
             mobileBoardMode === 'cards'
-              ? 'bg-[var(--ink-deep)] text-[var(--bg-surface)]'
-              : 'bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
+              ? 'border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
+              : 'border border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
           }`}
         >
           Thẻ Cung
@@ -1498,13 +1507,12 @@ export function PalaceEditorialSheet({
           type="button"
           aria-pressed={mobileBoardMode !== 'cards'}
           onClick={() => {
-            setMobileBoardMode('full-grid');
-            setZoomPct(100);
+            setMobileBoardMode(zoomPct > 100 ? 'full-grid' : 'overview');
           }}
           className={`flex-1 min-h-[44px] rounded-md text-xs font-semibold transition-colors cursor-pointer ${
             mobileBoardMode !== 'cards'
-              ? 'bg-[var(--ink-deep)] text-[var(--bg-surface)]'
-              : 'bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
+              ? 'border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
+              : 'border border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
           }`}
         >
           Lưới 4×4

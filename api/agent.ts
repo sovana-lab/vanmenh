@@ -26,6 +26,10 @@ export default {
         status: 204,
         headers: {
           ...AGENT_CORS_HEADERS,
+          'Cache-Control': 'no-store, max-age=0',
+          'X-Content-Type-Options': 'nosniff',
+          'X-Frame-Options': 'DENY',
+          'Referrer-Policy': 'no-referrer',
           'X-Robots-Tag': 'noindex, nofollow',
         },
       });

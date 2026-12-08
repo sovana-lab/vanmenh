@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Compass, Copy, Layers, Sparkles, Terminal } from 'lucide-react';
+import { BookOpen, Check, Compass, Copy, Layers, ShieldCheck, Sparkles, Terminal } from 'lucide-react';
 import { copyTextWithFallback } from '../../lib/clipboard';
 import type { BirthProfileState } from '../../lib/urlState';
 import type { WebTemporalViewModel } from '../../types/viewModels';
@@ -48,13 +48,17 @@ export function LandingPage({
     <div className="vm-workspace-column mx-auto max-w-[1120px] py-2 sm:py-4">
       {/* Clean Hero + Live Cast Form */}
       {!hasCast && (
-        <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,540px)] lg:gap-8">
-          <div className="flex flex-col gap-4 pt-1 sm:pt-3">
-            <h1 className="m-0 font-display text-3xl font-bold leading-[1.18] tracking-tight text-[var(--ink-deep)] sm:text-[2.45rem]">
+        <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,540px)] lg:gap-10">
+          <div className="flex flex-col gap-4 pt-1 sm:pt-4">
+            <p className="m-0 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--astral-gold-ink)]">
+              Tử Vi Đa Phái · Bát Tự · Chu Dịch
+            </p>
+
+            <h1 className="m-0 font-display text-[1.75rem] font-bold leading-[1.16] tracking-tight text-[var(--ink-deep)] sm:text-[2.35rem]">
               Lập Lá Số Tử Vi &amp; Bát Tự
             </h1>
 
-            <p className="m-0 max-w-[54ch] text-[15.5px] leading-relaxed text-[var(--ink-secondary)]">
+            <p className="m-0 max-w-[52ch] text-[15px] leading-relaxed text-[var(--ink-secondary)]">
               Tử Vi 3 phái (<strong className="text-[var(--ink-deep)]">Nam Phái</strong>,{' '}
               <strong className="text-[var(--ink-deep)]">Toàn Thư</strong>,{' '}
               <strong className="text-[var(--ink-deep)]">Bắc Phái Phi Tinh</strong>), Tứ Trụ Bát Tự, Chu Dịch Lục Hào và Chọn Ngày Tốt.
@@ -67,19 +71,56 @@ export function LandingPage({
                   e.preventDefault();
                   onOpenStudio(false);
                 }}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[var(--ink-deep)] px-4 py-2 text-sm font-semibold text-[var(--bg-surface)] no-underline transition-opacity hover:opacity-90"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--ink-deep)] no-underline shadow-[var(--shadow-card)] transition-colors hover:bg-[var(--bg-recessed)]"
               >
                 Mở Studio
               </a>
               <button
                 type="button"
                 onClick={onOpenGieoQue}
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-sm font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)] cursor-pointer"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] px-4 py-2 text-sm font-semibold text-[var(--astral-gold-ink)] transition-colors hover:brightness-95 cursor-pointer"
               >
                 <Layers size={15} aria-hidden="true" />
                 <span>Gieo Quẻ Ngay</span>
               </button>
             </div>
+
+            {/* Quiet desktop feature ledger balancing the right-side form */}
+            <dl className="hidden lg:flex flex-col gap-3.5 mt-4 pt-6 border-t border-[var(--border-fine)]">
+              <div className="flex items-start gap-3">
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]">
+                  <Sparkles size={15} aria-hidden="true" />
+                </span>
+                <div>
+                  <dt className="text-sm font-semibold text-[var(--ink-deep)]">An 109 sao theo 3 phái chuẩn mực</dt>
+                  <dd className="m-0 text-xs leading-relaxed text-[var(--ink-muted)]">
+                    Đối chiếu trực tiếp Nam Phái Việt Nam, Toàn Thư và Bắc Phái Phi Tinh trên cùng một bản đồ.
+                  </dd>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)]">
+                  <BookOpen size={15} aria-hidden="true" />
+                </span>
+                <div>
+                  <dt className="text-sm font-semibold text-[var(--ink-deep)]">6 chương luận giải đời thực kèm cổ thư</dt>
+                  <dd className="m-0 text-xs leading-relaxed text-[var(--ink-muted)]">
+                    Đọc hiểu ngay bằng tiếng Việt tự nhiên và mở căn cứ trích dẫn chữ Hán khi cần kiểm chứng.
+                  </dd>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--jade-border)] bg-[var(--jade-soft)] text-[var(--jade-ink)]">
+                  <ShieldCheck size={15} aria-hidden="true" />
+                </span>
+                <div>
+                  <dt className="text-sm font-semibold text-[var(--ink-deep)]">Riêng tư tại chỗ, miễn phí 100%</dt>
+                  <dd className="m-0 text-xs leading-relaxed text-[var(--ink-muted)]">
+                    Không tài khoản, không lưu hồ sơ lên máy chủ, in A4 chuẩn lưu trữ hoặc xuất ảnh độ nét cao.
+                  </dd>
+                </div>
+              </div>
+            </dl>
           </div>
 
           <div className="min-w-0">
@@ -121,12 +162,12 @@ export function LandingPage({
 
       {/* 3 Single-Surface Capability Cards */}
       {!hasCast && (
-        <section className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3" aria-label="Năng lực cốt lõi">
-          <div className="flex flex-col gap-2 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-5">
-            <div className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--bg-recessed)] text-[var(--ink-deep)]">
+        <section className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3" aria-label="Năng lực cốt lõi">
+          <div className="flex flex-col gap-2.5 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)]">
+            <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]">
               <Sparkles size={16} aria-hidden="true" />
             </div>
-            <h2 className="m-0 text-base font-bold text-[var(--ink-deep)]">
+            <h2 className="m-0 font-display text-lg font-bold text-[var(--ink-deep)]">
               Tinh Bàn 3 Phái &amp; Hỏi Chuyên Gia
             </h2>
             <p className="m-0 text-sm leading-relaxed text-[var(--ink-secondary)]">
@@ -134,11 +175,11 @@ export function LandingPage({
             </p>
           </div>
 
-          <div className="flex flex-col gap-2 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-5">
-            <div className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--bg-recessed)] text-[var(--ink-deep)]">
+          <div className="flex flex-col gap-2.5 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)]">
+            <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)]">
               <Compass size={16} aria-hidden="true" />
             </div>
-            <h2 className="m-0 text-base font-bold text-[var(--ink-deep)]">
+            <h2 className="m-0 font-display text-lg font-bold text-[var(--ink-deep)]">
               Bát Tự · Hợp Bàn · Trạch Nhật · Khảo Giờ
             </h2>
             <p className="m-0 text-sm leading-relaxed text-[var(--ink-secondary)]">
@@ -146,12 +187,12 @@ export function LandingPage({
             </p>
           </div>
 
-          <div className="flex flex-col justify-between gap-3 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-5">
-            <div className="flex flex-col gap-2">
-              <div className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--bg-recessed)] text-[var(--ink-deep)]">
+          <div className="flex flex-col justify-between gap-3 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)]">
+            <div className="flex flex-col gap-2.5">
+              <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--jade-border)] bg-[var(--jade-soft)] text-[var(--jade-ink)]">
                 <Terminal size={16} aria-hidden="true" />
               </div>
-              <h2 className="m-0 text-base font-bold text-[var(--ink-deep)]">
+              <h2 className="m-0 font-display text-lg font-bold text-[var(--ink-deep)]">
                 Lõi Mở SOVANA &amp; MCP 0.4.0
               </h2>
               <p className="m-0 text-sm leading-relaxed text-[var(--ink-secondary)]">

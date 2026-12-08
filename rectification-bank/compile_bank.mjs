@@ -930,7 +930,8 @@ if (isCli) {
   const serialized = JSON.stringify(questions, null, 2) + '\n';
 
   if (checkOnly) {
-    const existing = fs.readFileSync(OUTPUT_PATH, 'utf8');
+    // Normalize Windows CRLF checkouts (core.autocrlf) before strict LF parity check
+    const existing = fs.readFileSync(OUTPUT_PATH, 'utf8').replace(/\r\n/g, '\n');
     if (existing !== serialized) {
       console.error('ERROR: question_bank.json is out of sync with compile_bank.mjs!');
       process.exit(1);

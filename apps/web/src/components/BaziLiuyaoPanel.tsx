@@ -622,7 +622,7 @@ export function BaziLiuyaoPanel({
             style={{
               marginTop: '0.85rem',
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(170px, 100%), 1fr))',
               gap: '0.6rem',
             }}
           >
@@ -752,7 +752,7 @@ export function BaziLiuyaoPanel({
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))',
                 gap: '0.6rem',
               }}
             >

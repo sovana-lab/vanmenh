@@ -267,8 +267,8 @@ export function HopBanModal({
           {savedProfiles.length > 0 && (
             <select
               aria-label={`Chọn nhanh hồ sơ đã lưu cho ${title}`}
-              className="vm-select"
-              style={{ width: 'auto', minHeight: '44px', padding: '0.25rem 0.5rem' }}
+              className="vm-select h-[44px]"
+              style={{ width: 'auto', minHeight: '44px', height: '44px', padding: '0.25rem 0.5rem' }}
               defaultValue=""
               onChange={(e) => {
                 const chosen = savedProfiles.find((sp) => sp.id === e.target.value);
@@ -287,7 +287,7 @@ export function HopBanModal({
           )}
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '0.5rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '0.5rem' }}>
           <div>
             <label htmlFor={`${idPrefix}-name`} style={{ display: 'block', fontSize: '0.75rem', color: 'var(--ink-muted)', marginBottom: '0.2rem' }}>
               Họ tên / Danh xưng
@@ -307,8 +307,8 @@ export function HopBanModal({
             </label>
             <select
               id={`${idPrefix}-gender`}
-              className="vm-select"
-              style={{ minHeight: '44px' }}
+              className="vm-select h-[44px]"
+              style={{ minHeight: '44px', height: '44px' }}
               value={form.gender}
               onChange={(e) => onChange({ ...form, gender: e.target.value === 'female' ? 'female' : 'male' })}
             >
@@ -369,7 +369,7 @@ export function HopBanModal({
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.6fr', gap: '0.45rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr)', gap: '0.45rem' }}>
           <div>
             <label htmlFor={`${idPrefix}-hour`} style={{ display: 'block', fontSize: '0.75rem', color: 'var(--ink-muted)', marginBottom: '0.2rem' }}>
               Giờ (0-23)
@@ -518,8 +518,8 @@ export function HopBanModal({
                 </label>
                 <select
                   id="hopban-silo"
-                  className="vm-select"
-                  style={{ width: 'auto', minHeight: '44px' }}
+                  className="vm-select h-[44px]"
+                  style={{ width: 'auto', minHeight: '44px', height: '44px' }}
                   value={silo}
                   onChange={(e) => setSilo(e.target.value === 'toan-thu' ? 'toan-thu' : 'nam-phai')}
                 >

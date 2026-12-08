@@ -1,7 +1,7 @@
 {
   "version": "studio-v5.0",
   "branch": "refactor/studio-v5",
-  "localOnly": true,
+  "localOnly": false,
   "stories": [
     {
       "id": "V5-01",
@@ -10,7 +10,7 @@
       "acceptance": [
         "tailwindcss, @tailwindcss/vite, Radix primitives, vaul, cva, clsx, tailwind-merge installed in apps/web",
         "apps/web/vite.config.ts uses @tailwindcss/vite and keeps sourcemap: false",
-        "apps/web/src/styles/app.css (Tailwind v4 + Obsidian/Hoàng Giấy @theme tokens) and styles/print.css created",
+        "apps/web/src/styles/app.css (Tailwind v4 + Giấy Dó / Sơn Mài @theme tokens) and styles/print.css created",
         "apps/web/src/lib/cn.ts and core components/ui/* primitives (Button, Dialog, Drawer, Tabs, Popover, Select, Tooltip, ScrollArea, Badge, Separator, Input) created",
         "pnpm run typecheck && pnpm run test && pnpm run build pass with index-*.js < 280000 B"
       ],
@@ -23,7 +23,7 @@
       "acceptance": [
         "RootRouter cleanly routes /, /app, and /agents via History API without breaking Vercel SPA rewrites",
         "Legacy URLs /#name=..., /?tab=..., /?step=2 auto-route cleanly into /app preserving full state",
-        "Default theme for /app is son-mai (Obsidian) when no stored user preference exists; 1-click toggle persists hoang-giay or son-mai"
+        "Default theme for / and /app is hoang-giay (Giấy Dó & Ấn Chu Sa) when no stored user preference exists; 1-click toggle persists hoang-giay or son-mai"
       ],
       "passes": true
     },
@@ -34,7 +34,7 @@
       "acceptance": [
         "Desktop >= 1024px: collapsible Left Rail (224px / 60px icon mode) with Brand, + Hồ sơ mới, Saved Profiles list, 6 workspace links, Theme & Audio toggle",
         "Mobile < 1024px: native 4-item Bottom Navigation Bar (Lá Số, Luận Giải, Công Cụ, Hồ Sơ) with >= 44x44px tap targets and 0px horizontal overflow at 375px and 390px",
-        "Zero raw DOM clutter, crisp 1px rgba(238,234,224,0.12) Obsidian borders and Hoàng Giấy archival parity"
+        "Zero raw DOM clutter, crisp 1px Giấy Dó (#E6DFD2) borders and Sơn Mài dark parity"
       ],
       "passes": true
     },
@@ -69,7 +69,7 @@
       "acceptance": [
         "@media print renders full A4 archival white sheet via styles/print.css with 5 Ngũ Hành colors, 2-col Cát/Hung, inner Mệnh Tam Hợp lines, Page 1 height <= 1055px",
         "INVARIANT_ONLY masked print still hides .laso-grid and leaks zero shichen branches",
-        "RetinaPosterModal, Share Link modal, and Scholarly X-Ray sheet work cleanly in Obsidian and Hoàng Giấy"
+        "RetinaPosterModal, Share Link modal, and Scholarly X-Ray sheet work cleanly in Giấy Dó (hoang-giay) and Sơn Mài (son-mai)"
       ],
       "passes": true
     },
@@ -99,7 +99,7 @@
       "phase": 4,
       "title": "Build starask.io-inspired Editorial Storytelling Landing (/) with live v5 previews",
       "acceptance": [
-        "Alternating Obsidian Dark (#070708) and Warm Ivory (#F7F5F0) editorial storytelling sections with generous whitespace and Chiron Sung HK serif typography",
+        "Giấy Dó (#FAF8F4/#FFFDF9) default and Sơn Mài (#12110F/#1A1815) dark editorial sections with generous whitespace and Chiron Sung HK serif typography",
         "Embeds real live rendered v5 components (Astrolabe preview, Split Inspector preview, Hợp Bàn/Trạch Nhật bento, npx -y sovana-mcp showcase) — zero AI slop",
         "Hero CTA opens /app and Xem thử mẫu opens /app?demo=1 cleanly on both Desktop 1440px and Mobile 375px"
       ],
@@ -111,8 +111,8 @@
       "title": "Final Visual Critic & Multi-Viewport Emulator Polish Loop (Score >= 95/100)",
       "acceptance": [
         "node ops/studio-v5/eval.mjs reports totalScore >= 95/100 with 0 overflow, 0 serious/critical Axe issues, 0 sibling collisions, 0 console errors",
-        "Vision Critic subagent inspects all 7 screenshots (Desktop Obsidian/Hoàng Giấy, Landing, Mobile 375/390, A4 Print) and confirms zero layout, clipping, or aesthetic defects",
-        "Branch refactor/studio-v5 is clean, local-only (not pushed/deployed), ready for user localhost & device review"
+        "Vision Critic subagent inspects all screenshots (Desktop Giấy Dó & Sơn Mài, Landing, Mobile 375/390, A4 Print, Secondary Views) and confirms zero layout, clipping, or aesthetic defects",
+        "Lockstep sovana-*@0.4.1 + Studio v5 merged to main, CI green, and deployed cleanly to Vercel Production"
       ],
       "passes": false
     }
