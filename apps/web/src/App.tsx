@@ -71,6 +71,11 @@ import {
 } from './components/studio/StudioShell';
 import { useIsDesktop } from './hooks/useIsDesktop';
 
+const LiveReadingInspector = lazy(() =>
+  import('./components/studio/LiveReadingInspector'),
+);
+import type { InspectorTabId } from './components/studio/LiveReadingInspector';
+
 const BirthProfileDialog = lazy(() =>
   import('./components/studio/BirthProfileDialog'),
 );
@@ -221,6 +226,10 @@ export function App() {
   // Interactive UI states
   const [selectedBranch, setSelectedBranch] = useState<number | null>(null);
   const [palaceDrawerNonce, setPalaceDrawerNonce] = useState<number>(0);
+  const [inspectorTab, setInspectorTab] = useState<InspectorTabId>(() =>
+    initialRef.current?.overviewSubView === 'chuyen-gia' ? 'sau-chuong' : 'tong-quan',
+  );
+  const [isInspectorFocused, setIsInspectorFocused] = useState<boolean>(false);
   const [showDualDiff, setShowDualDiff] = useState<boolean>(false);
   const [castMode, setCastMode] = useState<'mai-hoa' | 'coin-cast'>('mai-hoa');
   const [customCoinLines, setCustomCoinLines] = useState<readonly LiuyaoLineValue[] | null>(null);
@@ -496,12 +505,19 @@ export function App() {
     void startRectificationSession(nextProfile);
   }, [profile, startRectificationSession]);
 
-  const handleInspectPalace = useCallback((branchIndex: number) => {
-    setSelectedBranch(branchIndex);
-    setPalaceDrawerNonce((n) => n + 1);
-    setPrimaryTab('la-so');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  const handleInspectPalace = useCallback(
+    (branchIndex: number) => {
+      setSelectedBranch(branchIndex);
+      setPrimaryTab('la-so');
+      if (isDesktop && route === 'studio') {
+        setInspectorTab('cung');
+      } else {
+        setPalaceDrawerNonce((n) => n + 1);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [isDesktop, route],
+  );
 
   const handleGoToRectification = useCallback(() => {
     setToolSubTab('khao-gio');
@@ -665,6 +681,8 @@ export function App() {
         setHasCast(true);
         setIsEditingForm(false);
         setPrimaryTab('la-so');
+        setInspectorTab('tong-quan');
+        setIsInspectorFocused(false);
       }
       applyLocationRoute(demo ? '/app?demo=1' : '/app');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -707,6 +725,8 @@ export function App() {
       } else {
         setRectStatusOverride(null);
         setPrimaryTab('la-so');
+        setInspectorTab('tong-quan');
+        setIsInspectorFocused(false);
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
@@ -747,6 +767,7 @@ export function App() {
       if (view === 'la-so') {
         setHasCast(true);
         setPrimaryTab('la-so');
+        setIsInspectorFocused(false);
       } else {
         setHasCast(true);
         setPrimaryTab('cong-cu');
@@ -789,7 +810,7 @@ export function App() {
   }, []);
 
   const studioBody = (
-    <div className="mx-auto w-full max-w-[1380px] px-3 py-3 sm:px-5 sm:py-4">
+    <div className="mx-auto w-full max-w-[1600px] px-3 py-2 sm:px-4 sm:py-2">
       {!hasCast && (
         <div className="flex min-h-[calc(100dvh-7rem)] items-center justify-center py-4">
           <BirthProfileForm
@@ -809,6 +830,8 @@ export function App() {
               setHasCast(true);
               setIsEditingForm(false);
               setPrimaryTab('la-so');
+              setInspectorTab('tong-quan');
+              setIsInspectorFocused(false);
             }}
           />
         </div>
@@ -816,7 +839,7 @@ export function App() {
 
       {hasCast && (
         <>
-          {primaryTab !== 'la-so' && (
+          {primaryTab === 'cong-cu' && (
             <div className="vm-profile-bar">
               <div className="vm-profile-bar-info">
                 <div className="vm-profile-bar-name">
@@ -862,50 +885,6 @@ export function App() {
                   <span>Mới</span>
                 </button>
               </div>
-            </div>
-          )}
-
-          {isDesktop && (
-            <div className="vm-print-hide mb-3">
-              <nav
-                className="inline-flex flex-wrap items-center gap-1 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-surface)] p-1"
-                role="tablist"
-                aria-label="Điều hướng luận giải lá số"
-              >
-                {PRIMARY_TABS.map((t, idx) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={primaryTab === t.id}
-                    tabIndex={primaryTab === t.id ? 0 : -1}
-                    className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xs px-3 py-1.5 text-[13px] transition-colors cursor-pointer ${
-                      primaryTab === t.id
-                        ? 'bg-[var(--bg-recessed)] text-[var(--ink-deep)] border border-[var(--border-strong)] font-semibold'
-                        : 'text-[var(--ink-secondary)] border border-transparent hover:text-[var(--ink-deep)]'
-                    }`}
-                    onClick={() => {
-                      sacredAudio.playWoodblockTap();
-                      setPrimaryTab(t.id);
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    onKeyDown={(e) => {
-                      const target = e.target as HTMLElement | null;
-                      if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
-                      handleRovingTabKeyDown(e, idx, PRIMARY_TABS.length, (nextIdx) => {
-                        const nextTab = PRIMARY_TABS[nextIdx];
-                        if (!nextTab) return;
-                        sacredAudio.playWoodblockTap();
-                        setPrimaryTab(nextTab.id);
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      });
-                    }}
-                  >
-                    {t.icon}
-                    <span>{t.label}</span>
-                  </button>
-                ))}
-              </nav>
             </div>
           )}
 
@@ -993,146 +972,220 @@ export function App() {
             <>
               {primaryTab !== 'cong-cu' && (
                 <div className={hasRealBirthDate ? 'vm-screen-workspace' : undefined}>
-                  {primaryTab === 'tong-quan' && bundle.expertReport && (
-                    <div className="vm-workspace-column">
-                      <div
-                        className="vm-subtab-bar vm-print-hide"
-                        role="tablist"
-                        aria-label="Chế độ đọc Tổng Quan"
+                  {isDesktop ? (
+                    isInspectorFocused ? (
+                      <Suspense
+                        fallback={
+                          <div className="vm-expert-card">Đang mở ngăn Luận Giải tập trung...</div>
+                        }
                       >
-                        {(
-                          [
-                            {
-                              id: 'bat-mach' as const,
-                              label: 'Bắt Mạch',
-                              icon: <Sparkles size={15} aria-hidden="true" />,
-                            },
-                            {
-                              id: 'chuyen-gia' as const,
-                              label: 'Luận Giải Sâu (6 Chương)',
-                              icon: <BookOpen size={15} aria-hidden="true" />,
-                            },
-                          ] as const
-                        ).map((sub, idx) => (
-                          <button
-                            key={sub.id}
-                            type="button"
-                            role="tab"
-                            aria-selected={overviewSubView === sub.id}
-                            tabIndex={overviewSubView === sub.id ? 0 : -1}
-                            className={`vm-subtab-btn ${overviewSubView === sub.id ? 'active' : ''}`}
-                            onClick={() => {
-                              sacredAudio.playWoodblockTap();
-                              setOverviewSubView(sub.id);
-                            }}
-                            onKeyDown={(e) => {
-                              const target = e.target as HTMLElement | null;
-                              if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
-                              handleRovingTabKeyDown(e, idx, 2, (nextIdx) => {
-                                const nextSub: OverviewSubView = nextIdx === 0 ? 'bat-mach' : 'chuyen-gia';
-                                sacredAudio.playWoodblockTap();
-                                setOverviewSubView(nextSub);
-                              });
-                            }}
-                          >
-                            {sub.icon}
-                            <span>{sub.label}</span>
-                          </button>
-                        ))}
-                      </div>
-
-                      {overviewSubView === 'bat-mach' ? (
-                        <ExpertOverviewTab
+                        <LiveReadingInspector
+                          profile={profile}
                           bundle={bundle}
-                          report={bundle.expertReport}
-                          onInspectPalace={handleInspectPalace}
-                          onGoToHandbook={() => {
-                            setPrimaryTab('tong-quan');
-                            setOverviewSubView('chuyen-gia');
-                            window.scrollTo({ top: 0, behavior: 'smooth' });
-                          }}
-                          onGoToQa={() => {
-                            setToolSubTab('hoi-chuyen-gia');
-                            setPrimaryTab('cong-cu');
-                            window.scrollTo({ top: 0, behavior: 'smooth' });
-                          }}
-                          onGoToRectification={handleGoToRectification}
-                        />
-                      ) : (
-                        <Suspense
-                          fallback={
-                            <div className="vm-expert-card">
-                              Đang mở Luận Giải Sâu (6 Chương)...
-                            </div>
-                          }
-                        >
-                          <ExpertHandbookTab
-                            bundle={bundle}
-                            report={bundle.expertReport}
-                            onInspectPalace={handleInspectPalace}
-                            onCopyDossier={() => void handleCopyTextDossier()}
-                            copiedToast={copiedDossierToast}
-                            onGoToRectification={handleGoToRectification}
-                            onOpenXRay={() => setIsXRayOpen(true)}
-                          />
-                        </Suspense>
-                      )}
-                    </div>
-                  )}
-
-                  {primaryTab === 'la-so' &&
-                    (bundle.expertReport?.mode === 'INVARIANT_ONLY' || bundle.activeSheet.isInvariantMasked ? (
-                      <div className="vm-reading-column">
-                        <section className="vm-expert-card vm-expert-card-gold">
-                          <p className="vm-kicker-label">CHẾ ĐỘ BẢO TOÀN · CHƯA KHÓA GIỜ SINH</p>
-                          <h2 className="vm-expert-h2">Chưa hiển thị bản đồ 12 cung khi giờ sinh chưa được xác nhận</h2>
-                          <p className="vm-reading-prose">
-                            Vì lá số Tử Vi thay đổi hoàn toàn theo khung giờ 2 tiếng (12 canh giờ), hệ thống không đoán bừa bản đồ 12 cung khi chưa khóa giờ sinh. Hãy hoàn tất bài Khảo Giờ Sinh (chỉ 2–3 phút) để mở chính xác Lá Số 12 Cung.
-                          </p>
-                          <button
-                            type="button"
-                            className="vm-btn vm-btn-primary"
-                            style={{ minHeight: '46px' }}
-                            onClick={handleGoToRectification}
-                          >
-                            <Compass size={17} aria-hidden="true" />
-                            <span>Bắt đầu Khảo Giờ Sinh</span>
-                          </button>
-                        </section>
-                      </div>
-                    ) : (
-                      <Suspense fallback={<div className="vm-expert-card">Đang mở bản đồ 12 cung...</div>}>
-                        <PalaceEditorialSheet
-                          profileName={profile.fullName}
-                          gender={profile.gender}
-                          sheet={bundle.activeSheet}
-                          temporal={bundle.temporal}
-                          provenanceChips={bundle.allProvenanceChips}
-                          consensusMode={bundle.consensusMode}
-                          hasSihuaFork={bundle.hasSihuaFork}
-                          forkedStars={bundle.forkedStars}
-                          activeSilo={profile.activeSilo}
-                          targetYear={profile.targetYear}
                           selectedBranch={selectedBranch}
-                          openDrawerNonce={palaceDrawerNonce}
-                          chartSha256={bundle.chartSha256}
-                          showDualDiff={showDualDiff}
-                          palaceScores={bundle.expertReport?.palaceScores}
-                          onToggleSilo={handleToggleSilo}
-                          onToggleDualDiff={() => setShowDualDiff((v) => !v)}
-                          onChangeTargetYear={handleChangeTargetYear}
-                          onSelectBranch={(b) => setSelectedBranch(b)}
-                          onOpenPoster={() => setIsPosterOpen(true)}
-                          onOpenShare={() => setShareOpen((v) => !v)}
-                          shareOpen={shareOpen}
-                          shareMaskName={shareMaskName}
-                          copiedUrlToast={copiedUrlToast}
-                          onToggleShareMask={setShareMaskName}
-                          onCopyShareUrl={() => void handleCopyShareUrl()}
-                          onEditProfile={() => setProfileDialogMode('edit')}
+                          activeTab={inspectorTab}
+                          isFocused={true}
+                          showFocusToggle={true}
+                          rectAnswers={rectAnswers}
+                          rectStatus={effectiveRectStatus}
+                          copiedDossierToast={copiedDossierToast}
+                          onChangeTab={setInspectorTab}
+                          onToggleFocus={() => setIsInspectorFocused(false)}
+                          onSelectBranch={(b) => {
+                            setSelectedBranch(b);
+                            setInspectorTab('cung');
+                          }}
+                          onCopyDossier={() => void handleCopyTextDossier()}
+                          onGoToRectification={handleGoToRectification}
+                          onOpenXRay={() => setIsXRayOpen(true)}
                         />
                       </Suspense>
-                    ))}
+                    ) : (
+                      <div
+                        data-testid="studio-split-workspace"
+                        className="grid grid-cols-1 lg:grid-cols-[minmax(0,58%)_minmax(0,42%)] gap-3 items-start"
+                      >
+                        <div className="min-w-0">
+                          {isInvariantBundle ? (
+                            <section className="vm-expert-card vm-expert-card-gold">
+                              <p className="vm-kicker-label">CHẾ ĐỘ BẢO TOÀN · CHƯA KHÓA GIỜ SINH</p>
+                              <h2 className="vm-expert-h2">
+                                Chưa hiển thị bản đồ 12 cung khi giờ sinh chưa được xác nhận
+                              </h2>
+                              <p className="vm-reading-prose">
+                                Vì lá số Tử Vi thay đổi hoàn toàn theo khung giờ 2 tiếng (12 canh giờ), hệ thống không đoán bừa bản đồ 12 cung khi chưa khóa giờ sinh. Hãy hoàn tất bài Khảo Giờ Sinh (chỉ 2–3 phút) để mở chính xác Lá Số 12 Cung.
+                              </p>
+                              <button
+                                type="button"
+                                className="vm-btn vm-btn-primary"
+                                style={{ minHeight: '46px' }}
+                                onClick={handleGoToRectification}
+                              >
+                                <Compass size={17} aria-hidden="true" />
+                                <span>Bắt đầu Khảo Giờ Sinh</span>
+                              </button>
+                            </section>
+                          ) : (
+                            <Suspense
+                              fallback={<div className="vm-expert-card">Đang mở bản đồ 12 cung...</div>}
+                            >
+                              <PalaceEditorialSheet
+                                profileName={profile.fullName}
+                                gender={profile.gender}
+                                sheet={bundle.activeSheet}
+                                temporal={bundle.temporal}
+                                provenanceChips={bundle.allProvenanceChips}
+                                consensusMode={bundle.consensusMode}
+                                hasSihuaFork={bundle.hasSihuaFork}
+                                forkedStars={bundle.forkedStars}
+                                activeSilo={profile.activeSilo}
+                                targetYear={profile.targetYear}
+                                selectedBranch={selectedBranch}
+                                openDrawerNonce={palaceDrawerNonce}
+                                chartSha256={bundle.chartSha256}
+                                showDualDiff={showDualDiff}
+                                palaceScores={bundle.expertReport?.palaceScores}
+                                studioMode={true}
+                                hideInternalDrawer={true}
+                                useVaulDrawerOnMobile={false}
+                                onToggleSilo={handleToggleSilo}
+                                onToggleDualDiff={() => setShowDualDiff((v) => !v)}
+                                onChangeTargetYear={handleChangeTargetYear}
+                                onSelectBranch={(b) => {
+                                  setSelectedBranch(b);
+                                  setInspectorTab('cung');
+                                }}
+                                onPrint={() => window.print()}
+                                onOpenPoster={() => setIsPosterOpen(true)}
+                                onOpenShare={() => setShareOpen((v) => !v)}
+                                onOpenXRay={() => setIsXRayOpen(true)}
+                                shareOpen={shareOpen}
+                                shareMaskName={shareMaskName}
+                                copiedUrlToast={copiedUrlToast}
+                                onToggleShareMask={setShareMaskName}
+                                onCopyShareUrl={() => void handleCopyShareUrl()}
+                                onEditProfile={() => setProfileDialogMode('edit')}
+                              />
+                            </Suspense>
+                          )}
+                        </div>
+
+                        <div className="min-w-0">
+                          <Suspense
+                            fallback={
+                              <div className="vm-expert-card">Đang mở ngăn Luận Giải...</div>
+                            }
+                          >
+                            <LiveReadingInspector
+                              profile={profile}
+                              bundle={bundle}
+                              selectedBranch={selectedBranch}
+                              activeTab={inspectorTab}
+                              isFocused={false}
+                              showFocusToggle={true}
+                              rectAnswers={rectAnswers}
+                              rectStatus={effectiveRectStatus}
+                              copiedDossierToast={copiedDossierToast}
+                              onChangeTab={setInspectorTab}
+                              onToggleFocus={() => setIsInspectorFocused(true)}
+                              onSelectBranch={(b) => {
+                                setSelectedBranch(b);
+                                setInspectorTab('cung');
+                              }}
+                              onCopyDossier={() => void handleCopyTextDossier()}
+                              onGoToRectification={handleGoToRectification}
+                              onOpenXRay={() => setIsXRayOpen(true)}
+                            />
+                          </Suspense>
+                        </div>
+                      </div>
+                    )
+                  ) : primaryTab === 'tong-quan' ? (
+                    <Suspense
+                      fallback={<div className="vm-expert-card">Đang mở ngăn Luận Giải...</div>}
+                    >
+                      <LiveReadingInspector
+                        profile={profile}
+                        bundle={bundle}
+                        selectedBranch={selectedBranch}
+                        activeTab={inspectorTab}
+                        isFocused={false}
+                        showFocusToggle={false}
+                        rectAnswers={rectAnswers}
+                        rectStatus={effectiveRectStatus}
+                        copiedDossierToast={copiedDossierToast}
+                        onChangeTab={setInspectorTab}
+                        onToggleFocus={() => {}}
+                        onSelectBranch={(b) => {
+                          setSelectedBranch(b);
+                          setInspectorTab('cung');
+                        }}
+                        onCopyDossier={() => void handleCopyTextDossier()}
+                        onGoToRectification={handleGoToRectification}
+                        onOpenXRay={() => setIsXRayOpen(true)}
+                      />
+                    </Suspense>
+                  ) : isInvariantBundle ? (
+                    <div className="vm-reading-column">
+                      <section className="vm-expert-card vm-expert-card-gold">
+                        <p className="vm-kicker-label">CHẾ ĐỘ BẢO TOÀN · CHƯA KHÓA GIỜ SINH</p>
+                        <h2 className="vm-expert-h2">
+                          Chưa hiển thị bản đồ 12 cung khi giờ sinh chưa được xác nhận
+                        </h2>
+                        <p className="vm-reading-prose">
+                          Vì lá số Tử Vi thay đổi hoàn toàn theo khung giờ 2 tiếng (12 canh giờ), hệ thống không đoán bừa bản đồ 12 cung khi chưa khóa giờ sinh. Hãy hoàn tất bài Khảo Giờ Sinh (chỉ 2–3 phút) để mở chính xác Lá Số 12 Cung.
+                        </p>
+                        <button
+                          type="button"
+                          className="vm-btn vm-btn-primary"
+                          style={{ minHeight: '46px' }}
+                          onClick={handleGoToRectification}
+                        >
+                          <Compass size={17} aria-hidden="true" />
+                          <span>Bắt đầu Khảo Giờ Sinh</span>
+                        </button>
+                      </section>
+                    </div>
+                  ) : (
+                    <Suspense
+                      fallback={<div className="vm-expert-card">Đang mở bản đồ 12 cung...</div>}
+                    >
+                      <PalaceEditorialSheet
+                        profileName={profile.fullName}
+                        gender={profile.gender}
+                        sheet={bundle.activeSheet}
+                        temporal={bundle.temporal}
+                        provenanceChips={bundle.allProvenanceChips}
+                        consensusMode={bundle.consensusMode}
+                        hasSihuaFork={bundle.hasSihuaFork}
+                        forkedStars={bundle.forkedStars}
+                        activeSilo={profile.activeSilo}
+                        targetYear={profile.targetYear}
+                        selectedBranch={selectedBranch}
+                        openDrawerNonce={palaceDrawerNonce}
+                        chartSha256={bundle.chartSha256}
+                        showDualDiff={showDualDiff}
+                        palaceScores={bundle.expertReport?.palaceScores}
+                        studioMode={true}
+                        hideInternalDrawer={true}
+                        useVaulDrawerOnMobile={true}
+                        onToggleSilo={handleToggleSilo}
+                        onToggleDualDiff={() => setShowDualDiff((v) => !v)}
+                        onChangeTargetYear={handleChangeTargetYear}
+                        onSelectBranch={(b) => setSelectedBranch(b)}
+                        onPrint={() => window.print()}
+                        onOpenPoster={() => setIsPosterOpen(true)}
+                        onOpenShare={() => setShareOpen((v) => !v)}
+                        onOpenXRay={() => setIsXRayOpen(true)}
+                        shareOpen={shareOpen}
+                        shareMaskName={shareMaskName}
+                        copiedUrlToast={copiedUrlToast}
+                        onToggleShareMask={setShareMaskName}
+                        onCopyShareUrl={() => void handleCopyShareUrl()}
+                        onEditProfile={() => setProfileDialogMode('edit')}
+                      />
+                    </Suspense>
+                  )}
                 </div>
               )}
               {/* PrintFullDossier mounted at root level for exact A4 margins */}
@@ -1167,6 +1220,8 @@ export function App() {
               setHasCast(true);
               setIsEditingForm(false);
               setPrimaryTab('la-so');
+              setInspectorTab('tong-quan');
+              setIsInspectorFocused(false);
             }}
           >
             {studioBody}

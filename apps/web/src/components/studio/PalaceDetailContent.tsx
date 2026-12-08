@@ -1,0 +1,587 @@
+import { ArrowRight, BookOpen, Compass } from 'lucide-react';
+import { getStarElement, SHA_STAR_NAMES } from '../../lib/starMetadata';
+import type {
+  FiveElementVi,
+  WebExpertPalaceScore,
+  WebPalaceViewModel,
+  WebProvenanceChip,
+  WebStarViewModel,
+  WebZiweiSheetViewModel,
+} from '../../types/viewModels';
+
+export interface PalaceDetailContentProps {
+  palace: WebPalaceViewModel;
+  sheet: WebZiweiSheetViewModel;
+  palaceScore?: WebExpertPalaceScore | null;
+  provenanceChips?: WebProvenanceChip[];
+  showScholarlyXRay?: boolean;
+  onSelectBranch?: (branchIndex: number) => void;
+}
+
+const PHI_TINH_AUX_STARS = new Set(['Tả Phụ', 'Hữu Bật', 'Văn Xương', 'Văn Khúc']);
+
+const PALACE_TO_DOMAINS: Record<string, string[]> = {
+  'Mệnh': ['menh'],
+  'Huynh Đệ': ['huynh_de'],
+  'Phu Thê': ['phu_the'],
+  'Tử Tức': ['tu_tuc'],
+  'Tài Bạch': ['tai'],
+  'Tật Ách': ['tat_ach'],
+  'Thiên Di': ['thien_di'],
+  'Nô Bộc': ['no_boc'],
+  'Giao Hữu': ['no_boc'],
+  'Quan Lộc': ['quan'],
+  'Điền Trạch': ['dien'],
+  'Phúc Đức': ['phuc'],
+  'Phụ Mẫu': ['phu_mau'],
+};
+
+function resolveStarElement(
+  starName: string,
+  branchIndex: number,
+  explicit?: FiveElementVi,
+): FiveElementVi {
+  if (explicit) return explicit;
+  const normalized = starName.replace(/^(Lưu\s+|L\.)/i, '').trim();
+  return getStarElement(normalized, branchIndex);
+}
+
+function scoreTierColor(tier: WebExpertPalaceScore['tierVi']): string {
+  switch (tier) {
+    case 'Đại Cát':
+      return 'var(--jade-ink)';
+    case 'Thuận Lợi':
+      return 'var(--elem-thuy)';
+    case 'Trung Hòa':
+      return 'var(--elem-kim)';
+    case 'Cần Lưu Tâm':
+      return 'var(--astral-gold-ink)';
+    case 'Báo Động':
+      return 'var(--vermilion-ink)';
+  }
+}
+
+function scoreTierBadgeClass(tier: WebExpertPalaceScore['tierVi']): string {
+  switch (tier) {
+    case 'Đại Cát':
+      return 'vm-badge vm-badge-consensus';
+    case 'Cần Lưu Tâm':
+      return 'vm-badge vm-badge-gold';
+    case 'Báo Động':
+      return 'vm-badge vm-badge-vermilion';
+    default:
+      return 'vm-badge';
+  }
+}
+
+function sihuaBadgeStyle(sihua: string): React.CSSProperties {
+  if (sihua === 'Hóa Lộc') {
+    return {
+      background: 'var(--elem-moc-bg)',
+      color: 'var(--elem-moc)',
+      border: '1px solid var(--border-strong)',
+    };
+  }
+  if (sihua === 'Hóa Quyền') {
+    return {
+      background: 'var(--elem-hoa-bg)',
+      color: 'var(--elem-hoa)',
+      border: '1px solid var(--border-strong)',
+    };
+  }
+  if (sihua === 'Hóa Khoa') {
+    return {
+      background: 'var(--elem-thuy-bg)',
+      color: 'var(--elem-thuy)',
+      border: '1px solid var(--border-strong)',
+    };
+  }
+  return {
+    background: 'var(--ink-deep)',
+    color: 'var(--bg-surface)',
+    border: '1px solid var(--ink-deep)',
+  };
+}
+
+function renderStarPill(star: WebStarViewModel, keyPrefix: string, branchIndex: number) {
+  const elem = resolveStarElement(star.name, branchIndex, star.elementVi);
+  return (
+    <div
+      key={`${keyPrefix}-${star.name}`}
+      className="flex items-center justify-between gap-2 rounded-xs border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2.5 py-1.5 text-sm"
+    >
+      <span className={`elem-${elem}`} style={{ fontWeight: star.isMajor ? 700 : 600 }}>
+        {star.name}
+        {star.brightness ? (
+          <span className="mono text-xs font-medium ml-1">({star.brightness})</span>
+        ) : null}
+      </span>
+      {star.sihuaTransform && (
+        <span
+          className="mono text-xs font-bold px-1.5 py-0.5 rounded-xs whitespace-nowrap"
+          style={sihuaBadgeStyle(star.sihuaTransform)}
+        >
+          {star.sihuaTransform}
+        </span>
+      )}
+    </div>
+  );
+}
+
+export function PalaceDetailContent({
+  palace,
+  sheet,
+  palaceScore = null,
+  provenanceChips = [],
+  showScholarlyXRay = false,
+  onSelectBranch,
+}: PalaceDetailContentProps) {
+  const isPhiTinh = sheet.silo === 'bac-phai-phi-tinh';
+  const luuNienSummary = sheet.luuNienSummary;
+  const oppositeBranch = (palace.branchIndex + 6) % 12;
+  const oppositePalace = sheet.palacesByBranch[oppositeBranch];
+  const tamHop1Branch = (palace.branchIndex + 4) % 12;
+  const tamHop2Branch = (palace.branchIndex + 8) % 12;
+
+  const isLuuNienHere = Boolean(luuNienSummary?.luuNienPalaceBranch === palace.branchIndex);
+  const isTieuHanHere = Boolean(luuNienSummary?.tieuHanPalaceBranch === palace.branchIndex);
+  const isActiveDaiHanHere = Boolean(
+    luuNienSummary?.activeDaiHanPalaceBranch === palace.branchIndex,
+  );
+
+  const luuNienSihuaHere = sheet.luuNienSihua.filter(
+    (item) => item.branchIndex === palace.branchIndex,
+  );
+  const daiHanSihuaHere = sheet.daiHanSihua
+    ? sheet.daiHanSihua.transforms.filter((item) => item.branchIndex === palace.branchIndex)
+    : [];
+  const nguyetHanHere = sheet.nguyetHan.filter((item) => item.branchIndex === palace.branchIndex);
+  const isLaiNhanHere = Boolean(
+    isPhiTinh && sheet.laiNhanCung?.primaryBranchIndex === palace.branchIndex,
+  );
+  const isDongHanHere = Boolean(sheet.dongHan?.activeEntry?.branchIndex === palace.branchIndex);
+  const selfTransformsHere = isPhiTinh ? (palace.selfTransforms ?? []) : [];
+  const outwardOppositeHere = isPhiTinh ? (palace.oppositeOutwardTransforms ?? []) : [];
+  const incomingPhiTinhHere = isPhiTinh
+    ? (palace.incomingPhiTinh ?? []).filter(
+        (inc) => inc.transform === 'Hóa Lộc' || inc.transform === 'Hóa Kỵ',
+      )
+    : [];
+
+  const filteredMinorStars = isPhiTinh
+    ? palace.minorStars.filter((s) => PHI_TINH_AUX_STARS.has(s.name))
+    : palace.minorStars;
+  const catMinorStars = filteredMinorStars.filter(
+    (s) => !SHA_STAR_NAMES.has(s.name) && s.sihuaTransform !== 'Hóa Kỵ',
+  );
+  const satMinorStars = filteredMinorStars.filter(
+    (s) => SHA_STAR_NAMES.has(s.name) || s.sihuaTransform === 'Hóa Kỵ',
+  );
+
+  const excludedSilo = sheet.silo === 'nam-phai' ? 'toan-thu' : 'nam-phai';
+  const matchingChips = provenanceChips.filter((chip) => {
+    if (chip.silo === excludedSilo) return false;
+    const mappedDomains = PALACE_TO_DOMAINS[palace.palaceName];
+    if (mappedDomains && chip.domain && mappedDomains.includes(chip.domain)) {
+      return true;
+    }
+    const needle = palace.palaceName.toLowerCase();
+    return (
+      chip.claimVi.toLowerCase().includes(needle) ||
+      chip.badgeText.toLowerCase().includes(needle)
+    );
+  });
+
+  return (
+    <div className="flex flex-col gap-3.5 text-[var(--ink-deep)]">
+      {/* Palace Identity Header */}
+      <div className="pb-2.5 border-b border-[var(--border-fine)]">
+        <h3 className="font-display text-lg font-bold text-[var(--ink-deep)] m-0">
+          Cung {palace.palaceName} · {palace.stemVi} {palace.branchVi}
+        </h3>
+        <p className="mt-1 mb-0 text-xs text-[var(--ink-secondary)]">
+          Đại hạn {palace.daiHanStartAge}–{palace.daiHanEndAge} tuổi
+          {!isPhiTinh && (
+            <>
+              {' · '}
+              <span className={`elem-${resolveStarElement(palace.trangSinhLabel, palace.branchIndex)}`}>
+                {palace.trangSinhLabel}
+              </span>
+              {' · '}
+              <span className={`elem-${resolveStarElement(palace.thaiTueLabel, palace.branchIndex)}`}>
+                {palace.thaiTueLabel}
+              </span>
+              {palace.bacSyLabel ? (
+                <>
+                  {' · '}
+                  <span className={`elem-${resolveStarElement(palace.bacSyLabel, palace.branchIndex)}`}>
+                    {palace.bacSyLabel}
+                  </span>
+                </>
+              ) : null}
+            </>
+          )}
+          {isPhiTinh ? ` · Cung Can ${palace.stemVi}` : ''}
+        </p>
+      </div>
+
+      {/* Palace Score Strip */}
+      {palaceScore && (
+        <section
+          aria-label="Chỉ số tổng hợp cung"
+          className="flex flex-col gap-1.5 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 py-2.5"
+        >
+          <div className="flex items-center justify-between flex-wrap gap-1.5">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="mono text-sm font-bold text-[var(--ink-deep)]">
+                {palaceScore.score}/100
+              </span>
+              <span className={scoreTierBadgeClass(palaceScore.tierVi)}>
+                {palaceScore.tierVi}
+              </span>
+            </div>
+            {typeof palaceScore.annualDelta === 'number' && (
+              <span
+                className={`mono vm-badge ${
+                  palaceScore.annualDelta > 0
+                    ? 'vm-badge-consensus'
+                    : palaceScore.annualDelta < 0
+                      ? 'vm-badge-vermilion'
+                      : ''
+                }`}
+              >
+                {palaceScore.annualDelta > 0 ? '+' : ''}
+                {palaceScore.annualDelta} ({palaceScore.annualYear ?? luuNienSummary?.targetYear ?? ''})
+              </span>
+            )}
+          </div>
+          <div className="vm-score-track" aria-hidden="true">
+            <div
+              className="vm-score-fill"
+              style={{
+                width: `${Math.max(4, Math.min(100, palaceScore.score))}%`,
+                background: scoreTierColor(palaceScore.tierVi),
+              }}
+            />
+          </div>
+          {palaceScore.summaryVi && (
+            <p className="m-0 text-xs leading-relaxed text-[var(--ink-secondary)]">
+              {palaceScore.summaryVi}
+            </p>
+          )}
+        </section>
+      )}
+
+      {/* Structural Tags */}
+      <div className="flex flex-wrap gap-1.5">
+        {palace.isMenh && <span className="vm-badge vm-badge-vermilion">MỆNH CHỦ CỤC</span>}
+        {palace.isThan && <span className="vm-badge vm-badge-gold">THÂN CƯ</span>}
+        {isLaiNhanHere && (
+          <span className="vm-badge vm-badge-consensus">
+            LAI NHÂN CUNG ({sheet.laiNhanCung?.stemVi})
+          </span>
+        )}
+        {isDongHanHere && sheet.dongHan?.activeEntry && (
+          <span className="vm-badge vm-badge-gold">
+            ĐỒNG HẠN ({sheet.dongHan.activeEntry.nominalAge} TUỔI ÂM)
+          </span>
+        )}
+        {isActiveDaiHanHere && (
+          <span className="vm-badge vm-badge-gold">
+            ĐANG TRONG ĐẠI HẠN {palace.daiHanStartAge}–{palace.daiHanEndAge}t
+          </span>
+        )}
+        {isLuuNienHere && luuNienSummary && (
+          <span className="vm-badge vm-badge-vermilion">
+            LƯU NIÊN {luuNienSummary.targetYear} ({luuNienSummary.yearCanChiVi})
+          </span>
+        )}
+        {isTieuHanHere && <span className="vm-badge">TIỂU HẠN NĂM NAY</span>}
+        {palace.tuanTrung && <span className="tuan-triet-pill">TUẦN TRUNG</span>}
+        {palace.trietLo && <span className="tuan-triet-pill triet">TRIỆT LỘ</span>}
+        {palace.tamKhongTypes.map((tk) => (
+          <span key={tk} className="vm-badge">
+            {tk}
+          </span>
+        ))}
+        {!isPhiTinh &&
+          palace.tuLinhPresent.map((tl) => (
+            <span key={tl} className="vm-badge vm-badge-consensus">
+              Tứ Linh: {tl}
+            </span>
+          ))}
+      </div>
+
+      {/* Major Stars */}
+      <section className="pt-3 border-t border-[var(--border-fine)]">
+        <h4 className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)]">Chính Tinh Tọa Thủ</h4>
+        {palace.voChinhDieu ? (
+          <div className="flex flex-col gap-2">
+            <span className="mono self-start rounded-xs border border-dashed border-[var(--border-strong)] bg-[var(--bg-recessed)] px-2.5 py-1 text-xs font-semibold text-[var(--ink-deep)]">
+              Vô Chính Diệu — Mượn Chính tinh đối cung ({oppositePalace?.palaceName} · {oppositePalace?.branchVi})
+            </span>
+            {palace.borrowedMajorStars.length > 0 ? (
+              <div className="flex flex-col gap-1.5">
+                {palace.borrowedMajorStars.map((st) => renderStarPill(st, 'borrowed', oppositeBranch))}
+              </div>
+            ) : (
+              <p className="m-0 text-xs text-[var(--ink-secondary)]">
+                Đối cung cũng không có Chính tinh tọa thủ; xem xét kỹ Tứ Hóa và Tuần/Triệt, Tam Không đồng hội.
+              </p>
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            {palace.majorStars.map((st) => renderStarPill(st, 'major', palace.branchIndex))}
+          </div>
+        )}
+      </section>
+
+      {/* Minor Stars */}
+      <section className="pt-3 border-t border-[var(--border-fine)]">
+        <h4 className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)]">
+          {isPhiTinh ? 'Tứ Hóa Phụ Tinh (Tả · Hữu · Xương · Khúc)' : 'Phụ Tinh & Sát Tinh'}
+        </h4>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <div className="mono mb-1.5 text-[11px] font-semibold text-[var(--ink-muted)]">
+              VĂN / VÕ / CÁT TINH ({catMinorStars.length})
+            </div>
+            <div className="flex flex-col gap-1">
+              {catMinorStars.length > 0 ? (
+                catMinorStars.map((st) => renderStarPill(st, 'cat', palace.branchIndex))
+              ) : (
+                <span className="text-xs text-[var(--ink-muted)]">Không có</span>
+              )}
+            </div>
+          </div>
+
+          {(!isPhiTinh || satMinorStars.length > 0) && (
+            <div>
+              <div className="mono mb-1.5 text-[11px] font-semibold text-[var(--vermilion-ink)]">
+                SÁT / HÌNH / HAO TINH ({satMinorStars.length})
+              </div>
+              <div className="flex flex-col gap-1">
+                {satMinorStars.length > 0 ? (
+                  satMinorStars.map((st) => renderStarPill(st, 'sat', palace.branchIndex))
+                ) : (
+                  <span className="text-xs text-[var(--ink-muted)]">Không có</span>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Phi Tinh Section */}
+      {isPhiTinh &&
+        (selfTransformsHere.length > 0 ||
+          outwardOppositeHere.length > 0 ||
+          incomingPhiTinhHere.length > 0 ||
+          (palace.tuHoaClass && palace.tuHoaClass !== 'NONE')) && (
+          <section className="pt-3 border-t border-[var(--border-fine)]">
+            <h4 className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)]">
+              Phi Tinh &amp; Tự Hóa Cung Can ({palace.stemVi})
+            </h4>
+            <div className="flex flex-col gap-2 text-xs">
+              {palace.tuHoaClass && palace.tuHoaClass !== 'NONE' && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <strong>Phân loại Tự Hóa:</strong>
+                  <span className="vm-badge vm-badge-gold">
+                    {palace.tuHoaClass === 'SONG_TU_HOA'
+                      ? 'Song Tự Hóa'
+                      : palace.tuHoaClass === 'HUONG_TAM'
+                        ? 'Hướng Tâm ↓'
+                        : 'Ly Tâm ↑'}
+                  </span>
+                </div>
+              )}
+              {selfTransformsHere.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <strong>Tự Hóa bản cung:</strong>
+                  {selfTransformsHere.map((th) => (
+                    <span
+                      key={`self-${th.transform}-${th.starName}`}
+                      className={`vm-badge ${th.transform === 'Hóa Kỵ' ? 'vm-badge-vermilion' : 'vm-badge-gold'}`}
+                    >
+                      Tự {th.transform.replace('Hóa ', '')} ↑ ({th.starName})
+                    </span>
+                  ))}
+                </div>
+              )}
+              {outwardOppositeHere.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <strong>Phóng Hóa sang đối cung ({oppositePalace?.palaceName}):</strong>
+                  {outwardOppositeHere.map((th) => (
+                    <span key={`opp-${th.transform}-${th.starName}`} className="vm-badge">
+                      Xuất {th.transform}: {th.starName}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {incomingPhiTinhHere.length > 0 && (
+                <div>
+                  <strong>Mạch Lộc–Kỵ Phi Tinh chiếu/nhập từ cung khác:</strong>
+                  <div className="flex flex-wrap gap-1.5 mt-1">
+                    {incomingPhiTinhHere.slice(0, 8).map((inc, idx) => (
+                      <span
+                        key={`inc-${inc.fromBranchIndex}-${inc.transform}-${idx}`}
+                        className={`vm-badge ${
+                          inc.transform === 'Hóa Kỵ'
+                            ? 'vm-badge-vermilion'
+                            : inc.relation === 'NHAP_CUNG'
+                              ? 'vm-badge-consensus'
+                              : ''
+                        }`}
+                      >
+                        {inc.fromPalaceName} ({inc.fromStemVi}) phi {inc.transform.replace('Hóa ', '')} ({inc.starName} ·{' '}
+                        {inc.relation === 'NHAP_CUNG' ? 'nhập' : 'xung'})
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+      {/* Transits */}
+      {(daiHanSihuaHere.length > 0 ||
+        palace.luuDongTinh.length > 0 ||
+        luuNienSihuaHere.length > 0 ||
+        nguyetHanHere.length > 0) && (
+        <section className="pt-3 border-t border-[var(--border-fine)]">
+          <h4 className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)]">
+            Tứ Hóa Vận Hạn &amp; Lưu Động Tinh Năm {luuNienSummary?.targetYear ?? ''}
+          </h4>
+          <div className="flex flex-col gap-2 text-xs">
+            {daiHanSihuaHere.length > 0 && sheet.daiHanSihua && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <strong>
+                  {sheet.daiHanSihua.sourceKind === 'DONG_HAN' ? 'Đồng Hạn Tứ Hóa' : 'Đại Hạn Tứ Hóa'} (Can {sheet.daiHanSihua.stemVi}):
+                </strong>
+                {daiHanSihuaHere.map((s) => (
+                  <span
+                    key={`dh-${s.transform}-${s.starName}`}
+                    className={`vm-badge ${s.transform === 'Hóa Kỵ' ? 'vm-badge-vermilion' : 'vm-badge-consensus'}`}
+                  >
+                    ĐH {s.transform}: {s.starName}
+                  </span>
+                ))}
+              </div>
+            )}
+            {palace.luuDongTinh.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <strong>Lưu Động Tinh:</strong>
+                {palace.luuDongTinh.map((st, idx) => (
+                  <span key={`${st}-${idx}`} className={`vm-badge elem-${resolveStarElement(st, palace.branchIndex)}`}>
+                    {st}
+                  </span>
+                ))}
+              </div>
+            )}
+            {luuNienSihuaHere.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <strong>Lưu Niên Tứ Hóa:</strong>
+                {luuNienSihuaHere.map((s) => (
+                  <span key={`${s.transform}-${s.starName}`} className="vm-badge vm-badge-vermilion">
+                    {s.transform}: {s.starName}
+                  </span>
+                ))}
+              </div>
+            )}
+            {nguyetHanHere.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <strong>Nguyệt Hạn ghé cung:</strong>
+                {nguyetHanHere.map((nh) => (
+                  <span key={nh.lunarMonth} className="vm-badge vm-badge-gold">
+                    Tháng {nh.lunarMonth} ÂL
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* Quick-Jump Tam Hợp & Xung Chiếu */}
+      <section className="pt-3 border-t border-[var(--border-fine)]">
+        <h4 className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)] flex items-center gap-1.5">
+          <Compass size={15} aria-hidden="true" />
+          <span>Các cung liên quan trên Địa Bàn (Tam Hợp &amp; Đối Cung)</span>
+        </h4>
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            { label: 'Tam Hợp (+4)', branch: tamHop1Branch },
+            { label: 'Tam Hợp (+8)', branch: tamHop2Branch },
+            { label: 'Xung Chiếu (+6)', branch: oppositeBranch },
+          ].map(({ label, branch }) => {
+            const target = sheet.palacesByBranch[branch];
+            if (!target) return null;
+            return (
+              <button
+                key={`${label}-${branch}`}
+                type="button"
+                onClick={() => onSelectBranch?.(branch)}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 text-xs font-medium text-[var(--ink-deep)] hover:border-[var(--border-strong)] cursor-pointer"
+              >
+                <span>
+                  {label}: {target.palaceName} ({target.branchVi})
+                </span>
+                <ArrowRight size={13} aria-hidden="true" />
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Matching Domain Provenance Chips */}
+      {matchingChips.length > 0 && (
+        <section className="pt-3 border-t border-[var(--border-fine)]">
+          <h4 className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)] flex items-center gap-1.5">
+            <BookOpen size={15} aria-hidden="true" />
+            <span>Luận giải chi tiết cho cung này ({matchingChips.length})</span>
+          </h4>
+          <div className="flex flex-col gap-2.5">
+            {matchingChips.slice(0, 6).map((chip) => (
+              <div key={chip.nodeId} className="pt-2 border-t border-dashed border-[var(--border-fine)]">
+                <div className="flex items-center gap-1.5 flex-wrap mb-1">
+                  <span
+                    className={`vm-badge ${
+                      chip.polarity === 'CAT'
+                        ? 'vm-badge-consensus'
+                        : chip.polarity === 'HUNG'
+                          ? 'vm-badge-vermilion'
+                          : ''
+                    }`}
+                  >
+                    {chip.badgeText}
+                  </span>
+                  {chip.rarityPct !== undefined && (
+                    <span className="mono text-[11px] text-[var(--ink-muted)]">
+                      Tỷ lệ gặp: {chip.rarityPct.toFixed(2)}%
+                    </span>
+                  )}
+                </div>
+                <p className="m-0 mb-1 text-sm leading-relaxed text-[var(--ink-deep)]">{chip.claimVi}</p>
+                {chip.actionableAdviceVi && (
+                  <p className="m-0 mb-1 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
+                    <strong>Gợi ý:</strong> {chip.actionableAdviceVi}
+                  </p>
+                )}
+                {showScholarlyXRay && (
+                  <div className="mono mt-1 text-xs text-[var(--ink-muted)]">
+                    {chip.hanziOriginal && <span lang="zh-Hant">{chip.hanziOriginal} </span>}
+                    {chip.hanViet && <em>({chip.hanViet}) </em>}
+                    {chip.literalMeaningVi ? `— ${chip.literalMeaningVi} · ` : ''}
+                    Nguồn: {chip.classicalSource} · Mã: {chip.nodeId}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

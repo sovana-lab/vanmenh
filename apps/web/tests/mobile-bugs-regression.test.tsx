@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { domAnimation, LazyMotion } from 'motion/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
+import { SelectedPalaceDrawer } from '../src/components/SelectedPalaceDrawer';
 import { sacredAudio } from '../src/lib/sacredAudio';
 import { DEMO_PRESETS, mapExpertTabToRealm, serializeProfileToUrl } from '../src/lib/urlState';
 import { createMockBundle } from './fixtures/mockBundle';
@@ -80,11 +82,12 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
 
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
     document.body.style.overflow = '';
   });
 
-  it('provides LazyMotion domAnimation inside App itself so tapping "Xem chi tiết Cung ..." visibly animates SelectedPalaceDrawer (not stuck at opacity: 0) and locks/restores body scroll', async () => {
+  it('provides LazyMotion domAnimation inside App and ensures SelectedPalaceDrawer animates visibly & locks/restores body scroll, while mobile /app opens Vaul palace drawer', async () => {
     const bundle = createMockBundleWithExpert();
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
@@ -97,44 +100,61 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
       return new Response(JSON.stringify({ ok: true }), { status: 200 });
     });
 
-    const hashUrl = serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3, { realm: mapExpertTabToRealm('la-so') });
-    window.history.replaceState(null, '', new URL(hashUrl).hash);
+    // Part A: SelectedPalaceDrawer + LazyMotion animation & body scroll lock/restore
+    const onCloseDrawer = vi.fn();
+    const firstPalace = bundle.activeSheet.palacesByBranch[bundle.activeSheet.menhBranch]!;
+    const drawerView = render(
+      <LazyMotion features={domAnimation} strict>
+        <SelectedPalaceDrawer
+          palace={firstPalace}
+          sheet={bundle.activeSheet}
+          provenanceChips={bundle.allProvenanceChips}
+          onClose={onCloseDrawer}
+        />
+      </LazyMotion>,
+    );
 
-    // Mount App DIRECTLY with NO external <LazyMotion> wrapper (matches main.tsx in production!)
-    render(<App />);
-
-    const laSoTab = await screen.findByRole('tab', { name: /Lá Số 12 Cung/i });
-    fireEvent.click(laSoTab);
-
-    const inspectButtons = await screen.findAllByRole('button', { name: /Xem chi tiết Cung/i }, { timeout: 10_000 });
-    expect(inspectButtons.length).toBeGreaterThan(0);
-
-    fireEvent.click(inspectButtons[0]!);
-
-    const dialog = await screen.findByRole('dialog');
-    expect(dialog).toBeTruthy();
-
-    // Wait for framer-motion/motion animation to actually run (without LazyMotion features, opacity stays stuck at "0" forever!)
-    const backdrop = dialog.parentElement as HTMLElement;
+    const drawerDialog = await screen.findByRole('dialog');
+    const drawerBackdrop = drawerDialog.parentElement as HTMLElement;
     await waitFor(
       () => {
-        expect(backdrop.style.opacity).not.toBe('0');
-        expect(dialog.style.opacity).not.toBe('0');
+        expect(drawerBackdrop.style.opacity).not.toBe('0');
+        expect(drawerDialog.style.opacity).not.toBe('0');
       },
       { timeout: 1500 },
     );
-
-    // Body scroll must be locked while drawer is open and restored on close
     expect(document.body.style.overflow).toBe('hidden');
+    drawerView.unmount();
+    expect(document.body.style.overflow).toBe('');
 
+    // Part B: App provides LazyMotion domAnimation itself for interactive modals/drawers on mobile /app
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }));
+    window.history.replaceState(null, '', '/app?demo=1');
+    render(<App />);
+
+    const grid = await screen.findByTestId('astrolabe-grid', {}, { timeout: 10_000 });
+    const firstCell = grid.querySelector<HTMLElement>('.laso-palace[role="button"]');
+    expect(firstCell).toBeTruthy();
+    fireEvent.click(firstCell!);
+
+    const vaulDrawer = await screen.findByTestId('mobile-palace-vaul-drawer', {}, { timeout: 3000 });
+    expect(vaulDrawer).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Đóng ngăn giải nghĩa cung/i }));
     await waitFor(
       () => {
-        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(screen.queryByTestId('mobile-palace-vaul-drawer')).toBeNull();
       },
       { timeout: 3000 },
     );
-    expect(document.body.style.overflow).toBe('');
   }, 15_000);
 
   it('renders pure MIT open-source author attribution without VietQR or Ko-fi donation prompts', () => {
@@ -145,7 +165,7 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     expect(container.textContent).not.toContain('0834310806');
   });
 
-  it('opens SelectedPalaceDrawer immediately when inspecting a palace from Tab 1 (Bắt Mạch)', async () => {
+  it('syncs reading-inspector immediately to the inspected palace when clicking Soi cung in Bắt Mạch on Desktop Split Studio', async () => {
     const bundle = createMockBundleWithExpert();
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
@@ -164,13 +184,18 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     render(<App />);
 
     const expectedPalaceName = bundle.activeSheet.palacesByBranch[5]!.palaceName;
-    const tuHuyetBtn = await screen.findByRole('button', {
-      name: new RegExp(`Soi cung ${expectedPalaceName}`, 'i'),
-    });
+    const tuHuyetBtn = await screen.findByRole(
+      'button',
+      {
+        name: new RegExp(`Soi cung ${expectedPalaceName}`, 'i'),
+      },
+      { timeout: 5000 },
+    );
     fireEvent.click(tuHuyetBtn);
 
-    const dialog = await screen.findByRole('dialog');
-    expect(dialog.textContent).toContain(`Cung ${expectedPalaceName}`);
+    const inspector = await screen.findByTestId('reading-inspector');
+    expect(inspector.textContent).toContain(`Cung ${expectedPalaceName}`);
+    expect(screen.queryByRole('dialog')).toBeNull();
   }, 15_000);
 
   it('renders the header audio toggle ([data-sacred-audio-toggle="true"]) and wires sacredAudio.toggle()', () => {

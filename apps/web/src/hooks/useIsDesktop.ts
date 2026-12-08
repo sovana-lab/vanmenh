@@ -6,7 +6,7 @@ function readDesktopMatch(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
     return true;
   }
-  return window.matchMedia(DESKTOP_MEDIA_QUERY).matches;
+  return window.matchMedia(DESKTOP_MEDIA_QUERY)?.matches ?? true;
 }
 
 export function useIsDesktop(): boolean {
@@ -17,7 +17,8 @@ export function useIsDesktop(): boolean {
       return;
     }
     const mql = window.matchMedia(DESKTOP_MEDIA_QUERY);
-    setIsDesktop(mql.matches);
+    if (!mql) return;
+    setIsDesktop(Boolean(mql.matches));
     const onChange = (event: MediaQueryListEvent) => {
       setIsDesktop(event.matches);
     };

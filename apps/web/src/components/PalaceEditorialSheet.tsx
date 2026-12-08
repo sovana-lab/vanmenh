@@ -28,6 +28,15 @@ import type {
 import { DaiVanTimelineScrubber } from './DaiVanTimelineScrubber';
 import { MobilePalaceDeck } from './MobilePalaceDeck';
 import { SelectedPalaceDrawer } from './SelectedPalaceDrawer';
+import { ChartToolbar } from './studio/ChartToolbar';
+import { PalaceDetailContent } from './studio/PalaceDetailContent';
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+} from './ui/drawer';
 
 export interface PalaceEditorialSheetProps {
   profileName?: string;
@@ -61,6 +70,11 @@ export interface PalaceEditorialSheetProps {
   defaultShowDaiVanScrubber?: boolean;
   defaultShowDvOverlay?: boolean;
   defaultShowLnOverlay?: boolean;
+  studioMode?: boolean;
+  hideInternalDrawer?: boolean;
+  useVaulDrawerOnMobile?: boolean;
+  onPrint?: () => void;
+  onOpenXRay?: () => void;
 }
 
 type BoardViewMode = 'overview' | 'full-grid' | 'cards';
@@ -139,35 +153,35 @@ function getCellBridgeAnchor(
   pairFirstBranch: number,
 ): { hostBranch: number; style: React.CSSProperties } {
   switch (pairFirstBranch) {
-    case 0: // Tý (3,4) & Sửu (2,4) -> inner vertical seam between Sửu & Tý (never overflows outer bottom border)
+    case 0: // Tý (3,4) & Sửu (2,4) -> clear of top header & Thiên Bàn bottom border
       return {
         hostBranch: 1,
-        style: { right: 0, top: 0, transform: 'translate(50%, -50%)' },
+        style: { right: 0, top: '20px', transform: 'translate(50%, 0)' },
       };
-    case 2: // Dần (1,4) & Mão (1,3) -> exact horizontal border between Mão & Dần
+    case 2: // Dần (1,4) & Mão (1,3) -> rest just above horizontal border between Mão & Dần
       return {
         hostBranch: 3,
-        style: { left: '50%', bottom: 0, transform: 'translate(-50%, 50%)' },
+        style: { left: '50%', bottom: '1px', transform: 'translate(-50%, 15%)' },
       };
-    case 4: // Thìn (1,2) & Tỵ (1,1) -> exact horizontal border between Tỵ & Thìn
+    case 4: // Thìn (1,2) & Tỵ (1,1) -> rest just above horizontal border between Tỵ & Thìn
       return {
         hostBranch: 5,
-        style: { left: '50%', bottom: 0, transform: 'translate(-50%, 50%)' },
+        style: { left: '50%', bottom: '1px', transform: 'translate(-50%, 15%)' },
       };
-    case 6: // Ngọ (2,1) & Mùi (3,1) -> inner vertical seam between Ngọ & Mùi (never overflows outer top border)
+    case 6: // Ngọ (2,1) & Mùi (3,1) -> clear of Mộc Dục / Phúc Đức footers & Thiên Bàn top border
       return {
         hostBranch: 6,
-        style: { right: 0, bottom: 0, transform: 'translate(50%, 50%)' },
+        style: { right: 0, bottom: '18px', transform: 'translate(50%, 0)' },
       };
-    case 8: // Thân (4,1) & Dậu (4,2) -> exact horizontal border between Thân & Dậu
+    case 8: // Thân (4,1) & Dậu (4,2) -> rest just above horizontal border between Thân & Dậu
       return {
         hostBranch: 8,
-        style: { left: '50%', bottom: 0, transform: 'translate(-50%, 50%)' },
+        style: { left: '50%', bottom: '1px', transform: 'translate(-50%, 15%)' },
       };
-    default: // (10,11) Tuất (4,3) & Hợi (4,4) -> exact horizontal border between Tuất & Hợi
+    default: // (10,11) Tuất (4,3) & Hợi (4,4) -> rest just above horizontal border between Tuất & Hợi
       return {
         hostBranch: 10,
-        style: { left: '50%', bottom: 0, transform: 'translate(-50%, 50%)' },
+        style: { left: '50%', bottom: '1px', transform: 'translate(-50%, 15%)' },
       };
   }
 }
@@ -286,6 +300,11 @@ export function PalaceEditorialSheet({
   defaultShowDaiVanScrubber = false,
   defaultShowDvOverlay = false,
   defaultShowLnOverlay = false,
+  studioMode = false,
+  hideInternalDrawer = false,
+  useVaulDrawerOnMobile = false,
+  onPrint,
+  onOpenXRay,
 }: PalaceEditorialSheetProps) {
   const [internalBranch, setInternalBranch] = useState<number>(sheet.menhBranch);
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
@@ -316,16 +335,16 @@ export function PalaceEditorialSheet({
   }, [sheet]);
 
   useEffect(() => {
-    if (openDrawerNonce > 0) {
+    if (openDrawerNonce > 0 && (!hideInternalDrawer || useVaulDrawerOnMobile)) {
       setIsDrawerOpen(true);
     }
-  }, [openDrawerNonce]);
+  }, [openDrawerNonce, hideInternalDrawer, useVaulDrawerOnMobile]);
 
   useEffect(() => {
-    if (shareOpen) {
+    if (shareOpen && !studioMode) {
       setIsCustomizeOpen(true);
     }
-  }, [shareOpen]);
+  }, [shareOpen, studioMode]);
 
   useEffect(() => {
     const el = gridRef.current;
@@ -453,7 +472,9 @@ export function PalaceEditorialSheet({
 
   function handleSelectPalace(branchIndex: number) {
     setInternalBranch(branchIndex);
-    setIsDrawerOpen(true);
+    if (!hideInternalDrawer || useVaulDrawerOnMobile) {
+      setIsDrawerOpen(true);
+    }
     onSelectBranch?.(branchIndex);
   }
 
@@ -764,18 +785,17 @@ export function PalaceEditorialSheet({
               {palace.majorStars.length > 0 ? (
                 palace.majorStars.map((st) => renderStarItem(st, palace.branchIndex, showDualDiff))
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.18rem' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.16rem', minWidth: 0, maxWidth: '100%' }}>
                   <span className="mono laso-vcd-label">
                     Vô Chính Diệu
                   </span>
                   {palace.borrowedMajorStars.length > 0 && (
                     <div className="laso-borrowed-row">
-                      <span className="laso-borrowed-prefix">Mượn: </span>
+                      <span className="laso-borrowed-prefix">Mượn:</span>
                       {palace.borrowedMajorStars.map((st, idx) => {
                         const elem = resolveStarElement(st.name, oppositeBranch, st.elementVi);
                         return (
                           <span key={st.name} className="laso-borrowed-star-item">
-                            {idx > 0 ? ', ' : ''}
                             <span className={`elem-${elem}`} style={{ fontWeight: 600 }}>
                               {st.name}
                               {st.brightness ? (
@@ -790,6 +810,7 @@ export function PalaceEditorialSheet({
                                 {st.sihuaTransform.replace('Hóa ', '')}
                               </span>
                             )}
+                            {idx < palace.borrowedMajorStars.length - 1 ? <span aria-hidden="true">,</span> : null}
                           </span>
                         );
                       })}
@@ -1064,8 +1085,42 @@ export function PalaceEditorialSheet({
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-      {/* Compact 1-Row Chart Bar */}
+    <div
+      className={studioMode ? 'vm-studio-sheet-root' : undefined}
+      style={{ display: 'flex', flexDirection: 'column', gap: studioMode ? '0.35rem' : '0.65rem' }}
+    >
+      {studioMode ? (
+        <ChartToolbar
+          activeSilo={effectiveSilo}
+          targetYear={effectiveTargetYear}
+          consensusMode={consensusMode}
+          hasSihuaFork={hasSihuaFork}
+          forkedStars={forkedStars}
+          showDualDiff={showDualDiff}
+          showDaiVanScrubber={showDaiVanScrubber}
+          showDvMenhOverlay={showDvMenhOverlay}
+          showDvSihuaOverlay={showDvSihuaOverlay}
+          showLnSihuaOverlay={showLnSihuaOverlay}
+          zoomPct={zoomPct}
+          mobileBoardMode={mobileBoardMode}
+          onToggleSilo={onToggleSilo}
+          onChangeTargetYear={onChangeTargetYear}
+          onToggleDualDiff={onToggleDualDiff}
+          onToggleDaiVanScrubber={() => setShowDaiVanScrubber((v) => !v)}
+          onToggleDvMenh={() => setShowDvMenhOverlay((v) => !v)}
+          onToggleDvSihua={() => setShowDvSihuaOverlay((v) => !v)}
+          onToggleLnSihua={() => setShowLnSihuaOverlay((v) => !v)}
+          onChangeZoomPct={setZoomPct}
+          onChangeMobileBoardMode={setMobileBoardMode}
+          onEditProfile={onEditProfile}
+          onPrint={onPrint}
+          onOpenPoster={onOpenPoster}
+          onOpenShare={onOpenShare}
+          onOpenXRay={onOpenXRay}
+        />
+      ) : (
+        <>
+          {/* Compact 1-Row Chart Bar */}
       <div className="vm-chart-bar">
         <div className="vm-chart-bar-left">
           <span className="vm-badge vm-badge-gold mono vm-chart-school-pill">
@@ -1415,6 +1470,8 @@ export function PalaceEditorialSheet({
           </div>
         </div>
       )}
+        </>
+      )}
 
       {/* Mobile Vertical Card Deck (hidden unless 'cards' mode is chosen) */}
       <div className={mobileBoardMode === 'cards' ? 'vm-mobile-deck-visible' : 'vm-mobile-deck-hidden'}>
@@ -1440,14 +1497,17 @@ export function PalaceEditorialSheet({
         style={{
           maxWidth: '100%',
           overflowX: mobileBoardMode === 'overview' && zoomPct === 100 ? 'clip' : 'auto',
-          paddingTop: '8px',
-          paddingBottom: '12px',
+          paddingTop: studioMode ? '2px' : '8px',
+          paddingBottom: studioMode ? '2px' : '12px',
           WebkitOverflowScrolling: 'touch',
         }}
       >
         <div
           ref={gridRef}
-          className={`laso-grid ${mobileBoardMode === 'overview' ? 'is-mobile-overview' : ''}`}
+          data-testid="astrolabe-grid"
+          className={`laso-grid ${studioMode ? 'vm-studio-laso-grid ' : ''}${
+            mobileBoardMode === 'overview' ? 'is-mobile-overview' : ''
+          }`}
           style={{
             position: 'relative',
             isolation: 'isolate',
@@ -1838,16 +1898,57 @@ export function PalaceEditorialSheet({
         />
       )}
 
-      {/* Slide-Over (Desktop) / Bottom-Sheet (Mobile) Palace Deep-Dive Drawer */}
-      <SelectedPalaceDrawer
-        palace={drawerPalace}
-        sheet={sheet}
-        palaceScore={drawerPalaceScore}
-        provenanceChips={provenanceChips}
-        showScholarlyXRay={showScholarlyXRay}
-        onSelectBranch={handleSelectPalace}
-        onClose={() => setIsDrawerOpen(false)}
-      />
+      {/* Slide-Over (Desktop) / Vaul Bottom-Sheet (Mobile Studio) Palace Deep-Dive Drawer */}
+      {useVaulDrawerOnMobile ? (
+        <Drawer
+          open={Boolean(drawerPalace)}
+          onOpenChange={(open) => {
+            if (!open) setIsDrawerOpen(false);
+          }}
+        >
+          {drawerPalace && (
+            <DrawerContent data-testid="mobile-palace-vaul-drawer">
+              <DrawerHeader className="relative pr-12">
+                <DrawerTitle>
+                  Cung {drawerPalace.palaceName} · {drawerPalace.stemVi} {drawerPalace.branchVi}
+                </DrawerTitle>
+                <DrawerDescription>
+                  Đại hạn {drawerPalace.daiHanStartAge}–{drawerPalace.daiHanEndAge} tuổi ·{' '}
+                  {drawerPalace.trangSinhLabel} · {drawerPalace.thaiTueLabel}
+                </DrawerDescription>
+                <button
+                  type="button"
+                  aria-label="Đóng ngăn giải nghĩa cung"
+                  onClick={() => setIsDrawerOpen(false)}
+                  className="absolute top-0 right-0 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] cursor-pointer"
+                >
+                  <X size={18} strokeWidth={1.5} aria-hidden="true" />
+                </button>
+              </DrawerHeader>
+              <div className="py-3">
+                <PalaceDetailContent
+                  palace={drawerPalace}
+                  sheet={sheet}
+                  palaceScore={drawerPalaceScore}
+                  provenanceChips={provenanceChips}
+                  showScholarlyXRay={showScholarlyXRay}
+                  onSelectBranch={handleSelectPalace}
+                />
+              </div>
+            </DrawerContent>
+          )}
+        </Drawer>
+      ) : !hideInternalDrawer ? (
+        <SelectedPalaceDrawer
+          palace={drawerPalace}
+          sheet={sheet}
+          palaceScore={drawerPalaceScore}
+          provenanceChips={provenanceChips}
+          showScholarlyXRay={showScholarlyXRay}
+          onSelectBranch={handleSelectPalace}
+          onClose={() => setIsDrawerOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }

@@ -342,7 +342,7 @@ export function StudioShell({
                       onClick={onToggleTheme}
                       className="min-h-[44px] min-w-[44px] inline-flex flex-1 items-center justify-center gap-1.5 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[12px] text-[var(--ink-deep)] hover:border-[var(--border-strong)] cursor-pointer"
                     >
-                      {theme === 'hoang-giay' ? (
+                      {theme === 'son-mai' ? (
                         <Moon size={15} aria-hidden="true" />
                       ) : (
                         <Sun size={15} aria-hidden="true" />
@@ -469,7 +469,7 @@ export function StudioShell({
                 onClick={onToggleTheme}
                 className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-deep)] cursor-pointer"
               >
-                {theme === 'hoang-giay' ? (
+                {theme === 'son-mai' ? (
                   <Moon size={16} aria-hidden="true" />
                 ) : (
                   <Sun size={16} aria-hidden="true" />
@@ -501,7 +501,7 @@ export function StudioShell({
             {children}
 
             {!isDesktop && (
-              <footer className="vm-print-hide print:hidden mt-6 border-t border-[var(--border-fine)] px-4 py-4 text-center text-xs text-[var(--ink-muted)]">
+              <footer className="vm-print-hide print:hidden mt-12 border-t border-[var(--border-fine)] px-4 py-4 text-center text-xs text-[var(--ink-muted)]">
                 <div>VẬN MỆNH™ · AGPL-3.0 · Không lưu dữ liệu cá nhân</div>
                 <div className="mt-2 flex items-center justify-center gap-2 flex-wrap">
                   <a

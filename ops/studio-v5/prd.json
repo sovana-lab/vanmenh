@@ -60,7 +60,7 @@
         "Preserves inner-perimeter SVG sightlines [100..300], equal 1fr rows, 2-col Cát/Hung stars, and clean Tuần/Triệt bridges",
         "Mobile 375px/390px opens smooth Vaul Bottom Sheet on palace tap"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "V5-06",
