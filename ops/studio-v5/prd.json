@@ -12,9 +12,9 @@
         "apps/web/vite.config.ts uses @tailwindcss/vite and keeps sourcemap: false",
         "apps/web/src/styles/app.css (Tailwind v4 + Obsidian/Hoàng Giấy @theme tokens) and styles/print.css created",
         "apps/web/src/lib/cn.ts and core components/ui/* primitives (Button, Dialog, Drawer, Tabs, Popover, Select, Tooltip, ScrollArea, Badge, Separator, Input) created",
-        "pnpm run typecheck && pnpm run build pass with index-*.js < 280000 B"
+        "pnpm run typecheck && pnpm run test && pnpm run build pass with index-*.js < 280000 B"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "V5-02",

@@ -1,0 +1,232 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="son-mai"], [data-theme="son-mai"] *));
+
+@theme {
+  --font-display: 'Chiron Sung HK Variable', Georgia, serif;
+  --font-classical: 'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif;
+  --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+  --font-code: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --color-abyss: var(--bg-abyss);
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-recessed: var(--bg-recessed);
+  --color-elevated: var(--bg-elevated);
+
+  --color-ink: var(--ink-deep);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+
+  --color-hairline: var(--border-fine);
+  --color-hairline-strong: var(--border-strong);
+
+  --color-gold: var(--astral-gold);
+  --color-gold-ink: var(--astral-gold-ink);
+  --color-gold-soft: var(--astral-gold-soft);
+  --color-gold-border: var(--astral-gold-border);
+
+  --color-vermilion: var(--vermilion-anchor);
+  --color-vermilion-cta: var(--vermilion-cta-text);
+  --color-vermilion-ink: var(--vermilion-ink);
+  --color-vermilion-hover: var(--vermilion-hover);
+  --color-vermilion-soft: var(--vermilion-soft);
+  --color-vermilion-border: var(--vermilion-border);
+
+  --color-jade: var(--jade-ink);
+  --color-jade-soft: var(--jade-soft);
+  --color-jade-border: var(--jade-border);
+
+  --color-elem-kim: var(--elem-kim);
+  --color-elem-kim-bg: var(--elem-kim-bg);
+  --color-elem-moc: var(--elem-moc);
+  --color-elem-moc-bg: var(--elem-moc-bg);
+  --color-elem-thuy: var(--elem-thuy);
+  --color-elem-thuy-bg: var(--elem-thuy-bg);
+  --color-elem-hoa: var(--elem-hoa);
+  --color-elem-hoa-bg: var(--elem-hoa-bg);
+  --color-elem-tho: var(--elem-tho);
+  --color-elem-tho-bg: var(--elem-tho-bg);
+}
+
+/* Studio v5 Dual-Surface Semantic Tokens — Hoàng Giấy (Light) & Sơn Mài Obsidian (Dark) */
+:root,
+[data-theme="hoang-giay"],
+[data-scroll-theme="hoang-giay"] {
+  color-scheme: light;
+
+  --z-stage: 0;
+  --z-content: 10;
+  --z-dropdown: 30;
+  --z-header: 40;
+  --z-popover: 50;
+  --z-drawer: 60;
+  --z-modal: 70;
+  --z-fx: 80;
+  --vm-header-h: 56px;
+
+  --font-display: 'Chiron Sung HK Variable', Georgia, serif;
+  --font-brush: var(--font-display);
+  --font-sac-phong: 'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif;
+  --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Be Vietnam Pro', system-ui, sans-serif;
+  --font-code: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --bg-abyss: #F1E9D8;
+  --bg-canvas: #FAF6EE;
+  --bg-canvas-glow: #FFFDF9;
+  --bg-surface: #FFFDF9;
+  --bg-recessed: #F4EDE0;
+  --bg-elevated: #FFFFFF;
+  --header-bg: rgba(250, 246, 238, 0.96);
+  --whisper-wash: rgba(255, 253, 249, 0.94);
+  --altar-mist: linear-gradient(180deg, rgba(250, 246, 238, 0.94) 0%, rgba(250, 246, 238, 0.98) 100%);
+  --mobile-surface-solid: #FFFDF9;
+  --mobile-header-solid: #FAF6EE;
+
+  --stage-glow-center: #FFFDF9;
+  --stage-glow-mid: #FAF6EE;
+  --stage-glow-edge: #F1E9D8;
+  --tray-bg: #FFFDF9;
+  --backdrop-scrim: rgba(28, 25, 23, 0.45);
+  --bg-parchment: var(--bg-canvas);
+  --bg-ivory: var(--bg-surface);
+
+  --border-fine: #E6DEC8;
+  --border-strong: #C5B596;
+  --ink-frame: #8B7355;
+  --border-ink: var(--ink-frame);
+
+  --ink-deep: #1C1917;
+  --ink-secondary: #443C34;
+  --ink-muted: #6E6254;
+  --scroll-bg: #FFFDF9;
+  --scroll-ink: #1C1917;
+  --scroll-secondary: #443C34;
+
+  --vermilion-anchor: #991B1B;
+  --vermilion-cta-text: #FFFDF9;
+  --vermilion-ink: #991B1B;
+  --vermilion-hover: #7F1D1D;
+  --vermilion-soft: #FDF2F2;
+  --vermilion-border: #D9A09A;
+
+  --astral-gold: #9A6F22;
+  --astral-gold-ink: #7A5412;
+  --astral-gold-soft: #FAF2E0;
+  --astral-gold-border: #D1B579;
+
+  --bronze-patina: #166534;
+  --jade-ink: #166534;
+  --jade-soft: #ECFDF3;
+  --jade-border: #A7DFB9;
+
+  --elem-kim: #475569;
+  --elem-kim-bg: #E8ECF2;
+  --elem-moc: #116938;
+  --elem-moc-bg: #E4F4EB;
+  --elem-thuy: #0D4EA6;
+  --elem-thuy-bg: #E4EFFB;
+  --elem-hoa: #B91C1C;
+  --elem-hoa-bg: #FCE8E8;
+  --elem-tho: #8A530B;
+  --elem-tho-bg: #F8ECD2;
+
+  --shadow-card: 0 2px 12px rgba(48, 36, 20, 0.06);
+  --shadow-popover: 0 12px 28px rgba(48, 36, 20, 0.14), 0 2px 6px rgba(48, 36, 20, 0.06);
+  --shadow-drawer: -10px 0 36px rgba(48, 36, 20, 0.16);
+  --focus-ring-glow: rgba(153, 27, 27, 0.22);
+  --brand-mark-glow: rgba(107, 77, 8, 0.18);
+  --seal-hold-bg: rgba(255, 248, 242, 0.26);
+  --ceremonial-glow: 0 6px 18px rgba(23, 18, 13, 0.18), inset 0 1px 0 rgba(255, 248, 242, 0.26);
+}
+
+:root[data-theme="son-mai"],
+[data-theme="son-mai"],
+[data-scroll-theme="son-mai"] {
+  color-scheme: dark;
+
+  --vm-header-h: 64px;
+
+  --bg-abyss: #070708;
+  --bg-canvas: #0B0A09;
+  --bg-canvas-glow: #141210;
+  --bg-surface: #121214;
+  --bg-recessed: #18171A;
+  --bg-elevated: #201E22;
+  --header-bg: rgba(11, 10, 9, 0.9);
+  --whisper-wash: rgba(18, 18, 20, 0.84);
+  --altar-mist: linear-gradient(180deg, rgba(11, 10, 9, 0.74) 0%, rgba(12, 12, 14, 0.92) 38%, rgba(7, 7, 8, 0.97) 100%);
+  --mobile-surface-solid: rgba(18, 18, 20, 0.96);
+  --mobile-header-solid: rgba(11, 10, 9, 0.97);
+
+  --stage-glow-center: #191614;
+  --stage-glow-mid: #0D0C0C;
+  --stage-glow-edge: #070708;
+  --tray-bg: rgba(18, 18, 20, 0.96);
+  --backdrop-scrim: rgba(4, 4, 5, 0.76);
+  --bg-parchment: var(--bg-canvas);
+  --bg-ivory: var(--bg-surface);
+
+  --border-fine: rgba(238, 234, 224, 0.12);
+  --border-strong: rgba(213, 170, 130, 0.42);
+  --ink-frame: #8F765A;
+  --border-ink: var(--ink-frame);
+
+  --ink-deep: #EEEAE0;
+  --ink-secondary: #D3CEC4;
+  --ink-muted: #AAA79F;
+  --scroll-bg: var(--bg-surface);
+  --scroll-ink: var(--ink-deep);
+  --scroll-secondary: var(--ink-secondary);
+
+  --vermilion-anchor: #B82914;
+  --vermilion-cta-text: #FFF8F2;
+  --vermilion-ink: #FF9682;
+  --vermilion-hover: #9E210E;
+  --vermilion-soft: #261412;
+  --vermilion-border: #8C3B2D;
+
+  --astral-gold: #D5AA82;
+  --astral-gold-ink: #E8C79F;
+  --astral-gold-soft: #231C15;
+  --astral-gold-border: #78644F;
+
+  --bronze-patina: #6EB09D;
+  --jade-ink: #80E3B0;
+  --jade-soft: #13281E;
+  --jade-border: #2E6B4F;
+
+  --elem-kim: #DCE3EE;
+  --elem-kim-bg: #232730;
+  --elem-moc: #6CE8A4;
+  --elem-moc-bg: #12291F;
+  --elem-thuy: #74C0FF;
+  --elem-thuy-bg: #122438;
+  --elem-hoa: #FF8575;
+  --elem-hoa-bg: #321613;
+  --elem-tho: #F6CA5E;
+  --elem-tho-bg: #2B2111;
+
+  --shadow-card: 0 18px 44px rgba(0, 0, 0, 0.56);
+  --shadow-popover: 0 20px 48px rgba(0, 0, 0, 0.72), 0 2px 10px rgba(0, 0, 0, 0.5);
+  --shadow-drawer: -14px 0 52px rgba(0, 0, 0, 0.76);
+  --focus-ring-glow: rgba(213, 170, 130, 0.24);
+  --brand-mark-glow: rgba(213, 170, 130, 0.3);
+  --seal-hold-bg: rgba(213, 170, 130, 0.28);
+  --ceremonial-glow: 0 10px 26px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(238, 234, 224, 0.16);
+}
+
+/* Typography utilities for Studio v5 */
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-classical {
+  font-family: var(--font-sac-phong);
+}
+
+.font-code {
+  font-family: var(--font-code);
+  font-variant-numeric: tabular-nums;
+}
