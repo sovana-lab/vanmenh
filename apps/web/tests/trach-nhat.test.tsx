@@ -289,7 +289,7 @@ describe('Trạch Nhật Deep-Link Routing (?tab=chon-ngay & #hash&tab=chon-ngay
     // 1. Plain / stays on Step 1 blank form
     window.history.replaceState(null, '', '/');
     const plainRender = render(<App />);
-    expect(screen.getByText(/Lập Lá Số & Luận Giải Chuyên Gia Miễn Phí/i)).toBeTruthy();
+    expect(screen.getByText(/Lập Lá Số & Luận Giải Tử Vi Chuẩn Thiên Văn/i)).toBeTruthy();
     plainRender.unmount();
 
     // 2. /?tab=chon-ngay lands directly on Step 3 with Chọn Ngày Tốt selected & TrachNhatTab mounted

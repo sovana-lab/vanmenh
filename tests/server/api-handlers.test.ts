@@ -937,4 +937,69 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
     expect(hb23Res.status).toBe(200);
     expect(await hb0Res.text()).toBe(await hb23Res.text());
   });
+
+  it('blocks cross-site, mismatched Origin, and headerless VERCEL=1 requests on internal UI APIs while allowing same-origin', async () => {
+    const crossSiteRes = await chartBundleRoute.fetch(
+      new Request('https://vanmenh-tuvi.vercel.app/api/chart/bundle', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'sec-fetch-site': 'cross-site',
+          host: 'vanmenh-tuvi.vercel.app',
+        },
+        body: JSON.stringify(DEMO_BIRTH_INPUT),
+      }),
+    );
+    expect(crossSiteRes.status).toBe(403);
+    expect(((await crossSiteRes.json()) as { error: { code: string } }).error.code).toBe('FORBIDDEN_ORIGIN');
+
+    const badOriginRes = await hopBanRoute.fetch(
+      new Request('https://vanmenh-tuvi.vercel.app/api/hop-ban', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          origin: 'https://evil-clone.example.com',
+          host: 'vanmenh-tuvi.vercel.app',
+        },
+        body: JSON.stringify({}),
+      }),
+    );
+    expect(badOriginRes.status).toBe(403);
+
+    const prevVercel = process.env.VERCEL;
+    process.env.VERCEL = '1';
+    try {
+      const headerlessRes = await chartBundleRoute.fetch(
+        new Request('https://vanmenh-tuvi.vercel.app/api/chart/bundle', {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            host: 'vanmenh-tuvi.vercel.app',
+          },
+          body: JSON.stringify(DEMO_BIRTH_INPUT),
+        }),
+      );
+      expect(headerlessRes.status).toBe(403);
+
+      const sameOriginRes = await chartBundleRoute.fetch(
+        new Request('https://vanmenh-tuvi.vercel.app/api/chart/bundle', {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            host: 'vanmenh-tuvi.vercel.app',
+            origin: 'https://vanmenh-tuvi.vercel.app',
+            'sec-fetch-site': 'same-origin',
+          },
+          body: JSON.stringify(DEMO_BIRTH_INPUT),
+        }),
+      );
+      expect(sameOriginRes.status).toBe(200);
+    } finally {
+      if (prevVercel === undefined) {
+        delete process.env.VERCEL;
+      } else {
+        process.env.VERCEL = prevVercel;
+      }
+    }
+  });
 });

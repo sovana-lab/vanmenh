@@ -210,13 +210,13 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     expect(toggleSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('uses wide .vm-workspace-column for 2-column Step 1 landing and widens desktop shell containers in theme.css', () => {
+  it('uses wide .vm-workspace-column for 2-column Step 1 landing and widens desktop shell containers in app.css', () => {
     const { container } = render(<App />);
     const workspaceWrap = container.querySelector('.vm-workspace-column');
     expect(workspaceWrap).toBeTruthy();
     expect(workspaceWrap!.querySelector('#vm-fullname')).toBeTruthy();
 
-    const css = readFileSync(resolve(process.cwd(), 'src/styles/theme.css'), 'utf8');
+    const css = readFileSync(resolve(process.cwd(), 'src/styles/app.css'), 'utf8');
     expect(css).toContain('.vm-workspace-column');
     expect(css).toMatch(/\.vm-clean-header-inner\s*\{[^}]*max-width:\s*1240px/s);
     expect(css).toMatch(/\.vm-main-container\s*\{[^}]*max-width:\s*1240px/s);
@@ -231,8 +231,8 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     expect(container.querySelector('a[href*="ko-fi.com"]')).toBeNull();
   });
 
-  it('toggles light/dark theme cleanly and ensures son-mai dark CSS overrides :root in theme.css', () => {
-    const css = readFileSync(resolve(process.cwd(), 'src/styles/theme.css'), 'utf8');
+  it('toggles light/dark theme cleanly and ensures son-mai dark CSS overrides :root in app.css', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/styles/app.css'), 'utf8');
     const rootIdx = css.search(/:root,\s*\[data-theme="hoang-giay"\]/);
     const darkIdx = css.indexOf(':root[data-theme="son-mai"]');
     expect(rootIdx).toBeGreaterThan(-1);

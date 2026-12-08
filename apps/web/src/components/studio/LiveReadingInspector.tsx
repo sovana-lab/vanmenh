@@ -86,21 +86,21 @@ export function LiveReadingInspector({
       >
         <div className="flex items-center justify-between gap-1.5 border-b border-[var(--border-fine)] px-2 py-1.5 shrink-0 bg-[var(--bg-surface)] rounded-t-md">
           <TabsList className="flex-1 min-w-0 justify-start overflow-x-auto bg-[var(--bg-recessed)] p-1 gap-0.5">
-            <TabsTrigger value="tong-quan" className="gap-1 px-2 py-1 text-[11.5px] whitespace-nowrap shrink-0 lg:min-h-[34px]">
+            <TabsTrigger value="tong-quan" className="gap-1 px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 min-h-[44px] lg:min-h-[36px]">
               <Sparkles size={13} aria-hidden="true" className="hidden 2xl:inline shrink-0" />
               <span>Bắt Mạch</span>
             </TabsTrigger>
-            <TabsTrigger value="cung" className="gap-1 px-2 py-1 text-[11.5px] whitespace-nowrap shrink-0 lg:min-h-[34px]">
+            <TabsTrigger value="cung" className="gap-1 px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 min-h-[44px] lg:min-h-[36px]">
               <Compass size={13} aria-hidden="true" className="hidden 2xl:inline shrink-0" />
               <span>
                 {activePalace ? `Cung ${activePalace.palaceName}` : 'Cung Đang Chọn'}
               </span>
             </TabsTrigger>
-            <TabsTrigger value="sau-chuong" className="gap-1 px-2 py-1 text-[11.5px] whitespace-nowrap shrink-0 lg:min-h-[34px]">
+            <TabsTrigger value="sau-chuong" className="gap-1 px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 min-h-[44px] lg:min-h-[36px]">
               <BookOpen size={13} aria-hidden="true" className="hidden 2xl:inline shrink-0" />
               <span>6 Chương Sâu</span>
             </TabsTrigger>
-            <TabsTrigger value="hoi-chuyen-gia" className="gap-1 px-2 py-1 text-[11.5px] whitespace-nowrap shrink-0 lg:min-h-[34px]">
+            <TabsTrigger value="hoi-chuyen-gia" className="gap-1 px-2.5 py-1 text-xs font-semibold whitespace-nowrap shrink-0 min-h-[44px] lg:min-h-[36px]">
               <MessageSquareText size={13} aria-hidden="true" className="hidden 2xl:inline shrink-0" />
               <span>Hỏi Chuyên Gia</span>
             </TabsTrigger>

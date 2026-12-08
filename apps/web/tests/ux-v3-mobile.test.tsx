@@ -145,7 +145,7 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
     // Footer feedback link contract
     const feedbackLink = screen.getByTestId('footer-feedback-link') as HTMLAnchorElement;
     expect(feedbackLink.textContent).toContain('Góp ý / Báo lỗi');
-    expect(feedbackLink.href).toBe('https://github.com/sovana-lab/tuvi-master/discussions');
+    expect(feedbackLink.href).toBe('https://github.com/sovana-lab/sovana/discussions');
     expect(feedbackLink.target).toBe('_blank');
     expect(feedbackLink.rel).toContain('noopener');
     expect(feedbackLink.style.minHeight).toBe('44px');
@@ -409,8 +409,8 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
     expect(container.querySelectorAll('.laso-vertex-anchors span')).toHaveLength(4);
     expect(container.querySelector('[data-testid="laso-phi-tinh-arrows"]')).toBeNull();
 
-    // CSS contract check in theme.css (both themes + sightline z-index)
-    const cssText = readFileSync(resolve(process.cwd(), 'src/styles/theme.css'), 'utf8');
+    // CSS contract check in app.css (both themes + sightline z-index)
+    const cssText = readFileSync(resolve(process.cwd(), 'src/styles/app.css'), 'utf8');
     expect(cssText).toContain('--elem-kim: #475569;');
     expect(cssText).toContain('--elem-moc: #116938;');
     expect(cssText).toContain('--elem-thuy: #0D4EA6;');

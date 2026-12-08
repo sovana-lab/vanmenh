@@ -1,6 +1,12 @@
 import { ensureServerDataReady } from './_lib/data.js';
 import { computeServerHopBan } from './_lib/hopban.js';
-import { errorResponse, jsonResponse, methodNotAllowed, readJsonBody } from './_lib/http.js';
+import {
+  enforceSameOriginForWebUi,
+  errorResponse,
+  jsonResponse,
+  methodNotAllowed,
+  readJsonBody,
+} from './_lib/http.js';
 import { checkRateLimit } from './_lib/rateLimit.js';
 import { validateHopBanBody } from './_lib/validation.js';
 
@@ -9,6 +15,8 @@ export default {
     if (request.method !== 'POST') {
       return methodNotAllowed(['POST']);
     }
+    const originErr = enforceSameOriginForWebUi(request);
+    if (originErr) return originErr;
     const limited = checkRateLimit(request, 'hop-ban');
     if (limited) return limited;
 

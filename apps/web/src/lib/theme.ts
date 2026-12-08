@@ -1,12 +1,10 @@
-import { resolveRoute } from './router';
-
 export type SacredTheme = 'son-mai' | 'hoang-giay';
 
 export const THEME_STORAGE_KEY = 'vanmenh.theme.v2';
 
 export const THEME_META_COLOR: Record<SacredTheme, string> = {
-  'son-mai': '#070708',
-  'hoang-giay': '#FAF6EE',
+  'son-mai': '#0D0E11',
+  'hoang-giay': '#F5F1E8',
 };
 
 export function normalizeSacredTheme(value: unknown): SacredTheme {
@@ -23,9 +21,8 @@ export function hasStoredThemePreference(): boolean {
   }
 }
 
-export function getDefaultThemeForRoute(pathname: string, search = '', hash = ''): SacredTheme {
-  const { route } = resolveRoute(pathname, search, hash);
-  return route === 'studio' ? 'son-mai' : 'hoang-giay';
+export function getDefaultThemeForRoute(_pathname: string, _search = '', _hash = ''): SacredTheme {
+  return 'hoang-giay';
 }
 
 export function readStoredTheme(pathname?: string, search?: string, hash?: string): SacredTheme {

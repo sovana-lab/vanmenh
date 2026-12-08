@@ -48,7 +48,7 @@ function stubFetch() {
   );
 }
 
-describe('V5-02 RootRouter (/, /app, /agents), Legacy Deep-Links & Default Obsidian Theme', () => {
+describe('V5-02 RootRouter (/, /app, /agents), Legacy Deep-Links & Default Jellykit Hoang Giay Theme', () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.history.replaceState(null, '', '/');
@@ -86,22 +86,22 @@ describe('V5-02 RootRouter (/, /app, /agents), Legacy Deep-Links & Default Obsid
     });
   });
 
-  it('defaults /app to Obsidian (son-mai) when no stored preference exists and persists 1-click toggle to hoang-giay', () => {
+  it('defaults /app to Jellykit Warm Neo-Analog (hoang-giay) when no stored preference exists and persists 1-click toggle to son-mai', () => {
     stubFetch();
     window.history.replaceState(null, '', '/app');
 
     render(<RootRouter />);
-    expect(document.documentElement.dataset.theme).toBe('son-mai');
+    expect(document.documentElement.dataset.theme).toBe('hoang-giay');
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
 
     const toggle = screen.getByTestId('global-theme-toggle');
     fireEvent.click(toggle);
-    expect(document.documentElement.dataset.theme).toBe('hoang-giay');
-    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('hoang-giay');
-
-    fireEvent.click(toggle);
     expect(document.documentElement.dataset.theme).toBe('son-mai');
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('son-mai');
+
+    fireEvent.click(toggle);
+    expect(document.documentElement.dataset.theme).toBe('hoang-giay');
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('hoang-giay');
   });
 
   it('auto-routes legacy /#name=... into /app preserving profile state and renders /app?demo=1 cleanly', async () => {
@@ -114,7 +114,7 @@ describe('V5-02 RootRouter (/, /app, /agents), Legacy Deep-Links & Default Obsid
       expect(window.location.pathname).toBe('/app');
     });
     expect(window.location.hash).toContain('silo=nam-phai');
-    expect(document.documentElement.dataset.theme).toBe('son-mai');
+    expect(document.documentElement.dataset.theme).toBe('hoang-giay');
     first.unmount();
 
     window.history.replaceState(null, '', '/app?demo=1');

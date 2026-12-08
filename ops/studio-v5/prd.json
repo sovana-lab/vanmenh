@@ -92,7 +92,7 @@
         "Unit tests and E2E helpers updated to v5 contracts without weakening any security, WCAG, or INVARIANT_ONLY assertions",
         "pnpm run typecheck && pnpm run test && pnpm run build exit 0; index-*.js < 280000 B; 0 .map files"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "V5-09",
@@ -103,7 +103,7 @@
         "Embeds real live rendered v5 components (Astrolabe preview, Split Inspector preview, Hợp Bàn/Trạch Nhật bento, npx -y sovana-mcp showcase) — zero AI slop",
         "Hero CTA opens /app and Xem thử mẫu opens /app?demo=1 cleanly on both Desktop 1440px and Mobile 375px"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "V5-10",

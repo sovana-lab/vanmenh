@@ -288,4 +288,27 @@ describe('Deterministic Expert Q&A Engine & POST /api/expert/ask', () => {
       }
     }
   });
+
+  it('classifies standalone relationship words like "vợ tôi cung nào" and preserves explicit topicId when no competing domain keyword appears', async () => {
+    const wifeRes = await expertAskRoute.fetch(
+      makeAskReq({
+        birthInput: USER_BIRTH_INPUT,
+        questionText: 'vợ tôi cung nào',
+      }),
+    );
+    expect(wifeRes.status).toBe(200);
+    const wifeData = (await wifeRes.json()) as { answer: ExpertQaAnswer };
+    expect(wifeData.answer.topicId).toBe('tinh-duyen');
+
+    const genericWithTopicRes = await expertAskRoute.fetch(
+      makeAskReq({
+        birthInput: USER_BIRTH_INPUT,
+        topicId: 'tinh-duyen',
+        questionText: 'tốt hay xấu?',
+      }),
+    );
+    expect(genericWithTopicRes.status).toBe(200);
+    const genericData = (await genericWithTopicRes.json()) as { answer: ExpertQaAnswer };
+    expect(genericData.answer.topicId).toBe('tinh-duyen');
+  });
 });

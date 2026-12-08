@@ -40,6 +40,64 @@ export function methodNotAllowed(allowed: readonly string[]): Response {
   );
 }
 
+function normalizeHeaderHost(raw: string | null): string | null {
+  if (!raw) return null;
+  const first = raw.split(',')[0]?.trim().toLowerCase();
+  return first || null;
+}
+
+function parseUrlHost(raw: string | null): string | null {
+  if (!raw) return null;
+  try {
+    return new URL(raw).host.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+export function enforceSameOriginForWebUi(request: Request): Response | null {
+  const secFetchSite = request.headers.get('sec-fetch-site')?.trim().toLowerCase();
+  if (secFetchSite === 'cross-site') {
+    return errorResponse(
+      403,
+      'FORBIDDEN_ORIGIN',
+      'Yêu cầu từ nguồn ngoài không được phép truy cập API nội bộ.',
+    );
+  }
+
+  const reqHost =
+    normalizeHeaderHost(request.headers.get('x-forwarded-host')) ??
+    normalizeHeaderHost(request.headers.get('host')) ??
+    parseUrlHost(request.url);
+
+  const originHeader = request.headers.get('origin');
+  const originHost = parseUrlHost(originHeader);
+  if (originHeader !== null && (!originHost || !reqHost || originHost !== reqHost)) {
+    return errorResponse(
+      403,
+      'FORBIDDEN_ORIGIN',
+      'Nguồn Origin không khớp với máy chủ dịch vụ.',
+    );
+  }
+
+  const refererHost = parseUrlHost(request.headers.get('referer'));
+  if (process.env.VERCEL === '1') {
+    const hasSameOriginSignal =
+      secFetchSite === 'same-origin' ||
+      Boolean(originHost && reqHost && originHost === reqHost) ||
+      Boolean(refererHost && reqHost && refererHost === reqHost);
+    if (!hasSameOriginSignal) {
+      return errorResponse(
+        403,
+        'FORBIDDEN_ORIGIN',
+        'API nội bộ chỉ phục vụ phiên trình duyệt chính thức.',
+      );
+    }
+  }
+
+  return null;
+}
+
 export function getClientIp(request: Request): string {
   // ponytail: trust edge-injected Vercel IP before spoofable x-forwarded-for
   const vercelIp = request.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim();

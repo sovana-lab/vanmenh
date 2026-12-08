@@ -103,17 +103,17 @@ export function classifyQuestionIntent(
   }
 
   let detectedTopic: ExpertQaTopicId | null = null;
-  if (/(cuoi|ket hon|vo chong|tinh duyen|nguoi yeu|hon nhan|ban doi|duyen|chia tay|ly hon|yeu duong)/.test(norm)) {
+  if (/(\bvo\b|\bchong\b|phu the|cuoi|ket hon|vo chong|tinh duyen|tinh cam|tinh yeu|nguoi yeu|ban gai|ban trai|hon nhan|ban doi|nua kia|duyen|chia tay|ly hon|yeu duong|lap gia dinh)/.test(norm)) {
     detectedTopic = 'tinh-duyen';
-  } else if (/(nha dat|mua nha|bat dong san|dat dai|dien trach|o dau|chuyen nha|xay nha)/.test(norm)) {
+  } else if (/(nha dat|mua nha|ban nha|mua dat|bat dong san|dat dai|dien trach|can ho|chung cu|chuyen nha|xay nha)/.test(norm)) {
     detectedTopic = 'nha-dat';
-  } else if (/(con cai|sinh con|tu tuc|bau bi|nuoi con)/.test(norm)) {
+  } else if (/(con cai|sinh con|tu tuc|bau bi|nuoi con|em be|hiem muon)/.test(norm)) {
     detectedTopic = 'con-cai';
-  } else if (/(suc khoe|benh|tat ach|dau om|phau thuat|giac ngu|stress)/.test(norm)) {
+  } else if (/(suc khoe|\bbenh\b|tat ach|dau om|phau thuat|giac ngu|mat ngu|stress)/.test(norm)) {
     detectedTopic = 'suc-khoe';
-  } else if (/(tien bac|tai chinh|tai bach|giau|dau tu|hao tien|no nan|kinh te|thu nhap|kiem tien|tich san)/.test(norm)) {
+  } else if (/(tien bac|tai chinh|tai bach|\bgiau\b|dau tu|hao tien|no nan|kinh te|thu nhap|kiem tien|tich san|\bluong\b|tai loc|kinh doanh)/.test(norm)) {
     detectedTopic = 'tien-bac';
-  } else if (/(cong danh|su nghiep|cong viec|nghe nghiep|nhay viec|thang chuc|quan loc|khoi nghiep|mo cong ty|lam chu|lam thue|thi cu|hoc hanh)/.test(norm)) {
+  } else if (/(cong danh|su nghiep|cong viec|nghe nghiep|nhay viec|doi viec|chuyen viec|thang chuc|thang tien|quan loc|khoi nghiep|mo cong ty|lam chu|lam thue|thi cu|hoc hanh)/.test(norm)) {
     detectedTopic = 'cong-danh';
   } else if ((hasExplicitYear && !explicitTopic) || /(nam nay|van han|luu nien|thang nao)/.test(norm)) {
     detectedTopic = 'nam-hien-tai';

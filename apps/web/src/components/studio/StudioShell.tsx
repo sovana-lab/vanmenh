@@ -385,7 +385,7 @@ export function StudioShell({
               {!railCollapsed && (
                 <div className="flex items-center justify-between gap-1 pt-0.5">
                   <a
-                    href="https://github.com/sovana-lab/tuvi-master/discussions"
+                    href="https://github.com/sovana-lab/sovana/discussions"
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="footer-feedback-link"
@@ -505,7 +505,7 @@ export function StudioShell({
                 <div>VẬN MỆNH™ · AGPL-3.0 · Không lưu dữ liệu cá nhân</div>
                 <div className="mt-2 flex items-center justify-center gap-2 flex-wrap">
                   <a
-                    href="https://github.com/sovana-lab/tuvi-master/discussions"
+                    href="https://github.com/sovana-lab/sovana/discussions"
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="footer-feedback-link"

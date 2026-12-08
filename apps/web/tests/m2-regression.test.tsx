@@ -169,11 +169,11 @@ describe('Milestone M2 Regression Suite (R2 Mobile/3D UX + 3 M1 Cleanups)', () =
     expect((document.getElementById('vm-year') as HTMLInputElement).placeholder).toBe('VD: 2006');
     expect(screen.getByRole('button', { name: 'Hoàn toàn không nhớ giờ sinh' })).toBeTruthy();
 
-    const themeCss = readFileSync(resolve(process.cwd(), 'src/styles/theme.css'), 'utf8');
-    expect(themeCss).toContain('#FAF6EE');
-    expect(themeCss).toContain('.vm-date-grid');
-    expect(themeCss).toContain('.vm-certainty-tabs');
-    expect(themeCss).toContain('.vm-reading-prose');
+    const appCss = readFileSync(resolve(process.cwd(), 'src/styles/app.css'), 'utf8');
+    expect(appCss).toContain('#F5F1E8');
+    expect(appCss).toContain('.vm-date-grid');
+    expect(appCss).toContain('.vm-certainty-tabs');
+    expect(appCss).toContain('.vm-reading-prose');
   });
 
   it('Bug 2 regression: returning-user pointerup -> click on audio toggle unlocks and stays playing until second click', async () => {

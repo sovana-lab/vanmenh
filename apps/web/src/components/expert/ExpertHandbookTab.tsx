@@ -78,17 +78,15 @@ export function ExpertHandbookTab({
           <strong>Tầng 2 (Căn cứ sao &amp; trích dẫn cổ thư)</strong> ngay bên dưới để bạn tự kiểm chứng.
         </p>
 
-        {/* Quick-Jump Chapter Pills */}
-        <nav aria-label="Mục lục 6 chương chuyên gia" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginBottom: '0.9rem' }}>
+        {/* Quick-Jump Chapter Pills (clean Jellykit buttons, no Han seals) */}
+        <nav aria-label="Mục lục 6 chương chuyên gia" className="mb-3.5 flex flex-wrap gap-2">
           {report.chapters.map((ch) => (
             <button
               key={ch.id}
               type="button"
-              className="vm-topic-chip"
-              style={{ minHeight: '44px', padding: '0.3rem 0.72rem 0.3rem 0.42rem', fontSize: '0.88rem' }}
               onClick={() => scrollToChapter(ch.id)}
+              className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] px-3 py-1.5 text-sm font-semibold text-[var(--ink-deep)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-recessed)] cursor-pointer"
             >
-              <span className="vm-topic-seal" lang="zh-Hant">{ch.hanSeal}</span>
               <span>{ch.number}. {ch.shortTitleVi}</span>
             </button>
           ))}
@@ -149,18 +147,13 @@ export function ExpertHandbookTab({
           className="vm-expert-card"
           style={{ scrollMarginTop: '122px' }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.45rem' }}>
-            <span className="vm-topic-seal" style={{ width: '34px', height: '34px', fontSize: '1rem' }} lang="zh-Hant">
-              {ch.hanSeal}
-            </span>
-            <div>
-              <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--astral-gold-ink)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                {ch.palacesLabelVi}
-              </div>
-              <h3 className="vm-expert-h2" style={{ margin: 0, fontSize: '1.22rem' }}>
-                {ch.titleVi}
-              </h3>
+          <div className="mb-2">
+            <div className="text-xs font-bold uppercase tracking-wider text-[var(--vermilion-ink)]">
+              Chương {ch.number} · {ch.palacesLabelVi}
             </div>
+            <h3 className="m-0 mt-0.5 text-lg font-bold text-[var(--ink-deep)]">
+              {ch.titleVi}
+            </h3>
           </div>
 
           {/* TẦNG 1 — GIẢI MÃ ĐỜI THỰC */}

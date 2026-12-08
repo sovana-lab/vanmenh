@@ -9,7 +9,6 @@ import {
   FolderHeart,
   Grid2X2,
   HeartHandshake,
-  Layers,
   Moon,
   PlusCircle,
   Sparkles,
@@ -62,8 +61,8 @@ import type {
 import { ExpertOverviewTab } from './components/expert/ExpertOverviewTab';
 import { ExtendedToolsTab } from './components/expert/ExtendedToolsTab';
 import { PrintFullDossier } from './components/PrintFullDossier';
-import { Step1Calibration } from './components/Step1Calibration';
 import { BirthProfileForm } from './components/studio/BirthProfileForm';
+import { LandingPage } from './components/studio/LandingPage';
 import {
   StudioShell,
   type MobileBottomNavTab,
@@ -258,7 +257,7 @@ export function App() {
 
   useEffect(() => {
     if (!hasUserToggledThemeRef.current && !hasStoredThemePreference()) {
-      setTheme(route === 'studio' ? 'son-mai' : 'hoang-giay');
+      setTheme('hoang-giay');
     }
   }, [route]);
 
@@ -1392,90 +1391,28 @@ export function App() {
             <>
           {/* Landing Hero + Input Form (before cast OR when editing) */}
           {(!hasCast || isEditingForm) && (
-            <div className="vm-workspace-column">
-              {!hasCast && (
-                <section className="vm-hero-banner">
-                  <svg
-                    className="vm-hero-astrolabe"
-                    viewBox="0 0 240 240"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <circle cx="120" cy="120" r="112" stroke="currentColor" strokeWidth="0.9" strokeDasharray="3 4" />
-                    <circle cx="120" cy="120" r="88" stroke="currentColor" strokeWidth="0.8" />
-                    <circle cx="120" cy="120" r="56" stroke="currentColor" strokeWidth="0.7" strokeDasharray="2 3" />
-                    <circle cx="120" cy="120" r="18" stroke="currentColor" strokeWidth="0.9" />
-                    <line x1="120" y1="8" x2="120" y2="232" stroke="currentColor" strokeWidth="0.6" />
-                    <line x1="8" y1="120" x2="232" y2="120" stroke="currentColor" strokeWidth="0.6" />
-                    <line x1="40.8" y1="40.8" x2="199.2" y2="199.2" stroke="currentColor" strokeWidth="0.5" />
-                    <line x1="199.2" y1="40.8" x2="40.8" y2="199.2" stroke="currentColor" strokeWidth="0.5" />
-                  </svg>
-                  <div className="vm-hero-banner-text">
-                    <span className="vm-hero-kicker">
-                      Tử Vi Nam Phái · Giờ Mặt Trời Thật
-                    </span>
-                    <h1 className="vm-hero-title">
-                      Lập Lá Số &amp; Luận Giải Chuyên Gia Miễn Phí
-                    </h1>
-                    <p className="vm-hero-sub">
-                      An 109 sao chuẩn thiên văn · Đối chiếu 3 năm qua · 6 chương chuyên sâu.
-                    </p>
-                  </div>
-                  <div className="vm-hero-banner-cta" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                    <a
-                      href="/app"
-                      className="vm-btn vm-btn-primary vm-btn-sm"
-                      style={{ minHeight: '44px', whiteSpace: 'nowrap', textDecoration: 'none' }}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        openStudioPage(false);
-                      }}
-                    >
-                      <span>Mở Studio</span>
-                    </a>
-                    <a
-                      href="/app?demo=1"
-                      className="vm-btn vm-btn-sm"
-                      style={{ minHeight: '44px', whiteSpace: 'nowrap', textDecoration: 'none' }}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        openStudioPage(true);
-                      }}
-                    >
-                      <span>Xem thử lá số mẫu</span>
-                    </a>
-                    <button
-                      type="button"
-                      className="vm-btn vm-btn-sm"
-                      style={{ minHeight: '44px', whiteSpace: 'nowrap' }}
-                      onClick={() => {
-                        sacredAudio.playWoodblockTap();
-                        setHasCast(true);
-                        setIsEditingForm(false);
-                        setRoute('studio');
-                        setToolSubTab('bazi-liuyao');
-                        setPrimaryTab('cong-cu');
-                      }}
-                    >
-                      <Layers size={15} aria-hidden="true" />
-                      <span>Gieo Quẻ Hỏi Việc Ngay</span>
-                    </button>
-                  </div>
-                </section>
-              )}
-
-              <Step1Calibration
-                profile={profile}
-                temporal={bundle?.temporal ?? null}
-                isLunarDivergentVnCn={isLunarDivergentVnCn}
-                onCloseTray={hasCast ? () => setIsEditingForm(false) : undefined}
-                onUpdateProfile={handleUpdateProfile}
-                onSelectPreset={handleSelectPreset}
-                onResetBlank={handleResetBlank}
-                onProceedStep2={handleProceedStep2}
-                onSkipToStep3={handleSkipToStep3}
-              />
-            </div>
+            <LandingPage
+              profile={profile}
+              temporal={bundle?.temporal ?? null}
+              isLunarDivergentVnCn={isLunarDivergentVnCn}
+              hasCast={hasCast}
+              onCloseTray={hasCast ? () => setIsEditingForm(false) : undefined}
+              onUpdateProfile={handleUpdateProfile}
+              onSelectPreset={handleSelectPreset}
+              onResetBlank={handleResetBlank}
+              onProceedStep2={handleProceedStep2}
+              onSkipToStep3={handleSkipToStep3}
+              onOpenStudio={openStudioPage}
+              onOpenGieoQue={() => {
+                sacredAudio.playWoodblockTap();
+                setHasCast(true);
+                setIsEditingForm(false);
+                setRoute('studio');
+                setToolSubTab('bazi-liuyao');
+                setPrimaryTab('cong-cu');
+              }}
+              onOpenAgents={openAgentsPage}
+            />
           )}
 
           {/* Post-Cast Reading Experience */}
@@ -1853,16 +1790,7 @@ export function App() {
                 <span>GitHub: sovana</span>
               </a>
               <a
-                href="https://github.com/sovana-lab/vanmenh"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="vm-btn vm-btn-sm"
-                style={{ minHeight: '44px', textDecoration: 'none' }}
-              >
-                <span>GitHub: vanmenh</span>
-              </a>
-              <a
-                href="https://github.com/sovana-lab/tuvi-master/discussions"
+                href="https://github.com/sovana-lab/sovana/discussions"
                 target="_blank"
                 rel="noopener noreferrer"
                 data-testid="footer-feedback-link"
