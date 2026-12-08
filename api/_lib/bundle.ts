@@ -47,10 +47,12 @@ import {
 import {
   adjustTemporalToTargetShichen,
   applyServerRectificationAnswers,
+  branchFromCivilClock,
   compile12CandidateChartsServer,
   initServerRectificationSession,
   makeBaseNormalizeInput,
   normalizeTemporalSafeServer,
+  resolveRequestedShichenBranch,
 } from './rectification.js';
 import { BRANCH_ELEMENTS, STEM_ELEMENTS, getStarElement, type FiveElementVi } from './starMetadata.js';
 import {
@@ -979,14 +981,16 @@ export function computeServerChartBundle(
     lockedBranch,
   });
 
+  const civilBranch = branchFromCivilClock(canonicalInput.hour, canonicalInput.minute);
+  const requestedBranch = resolveRequestedShichenBranch(canonicalInput, baseTemporal);
   const effectiveTemporal = isInvariantIntersection
     ? normalizeTemporalSafeServer(canonicalizeBirthInputForInvariant(input, true))
     : adjustTemporalToTargetShichen(
         baseInput,
         baseTemporal,
-        lockedBranch ?? baseTemporal.trueSolarTime.shichenBranch,
+        lockedBranch ?? requestedBranch,
       );
-  const effectiveBranch = lockedBranch ?? effectiveTemporal.trueSolarTime.shichenBranch;
+  const effectiveBranch = lockedBranch ?? requestedBranch;
 
   const chart = compileChartIR({
     temporal: effectiveTemporal,
@@ -1083,9 +1087,24 @@ export function computeServerChartBundle(
   }
 
   const gengVariant = input.gengSihuaVariant ?? 'default';
+  const civilTimeMeta = {
+    formattedTime: `${String(canonicalInput.hour).padStart(2, '0')}:${String(canonicalInput.minute).padStart(2, '0')}:00`,
+    shichenBranch: civilBranch,
+    shichenBranchVi: BRANCHES_VI[civilBranch]!,
+    isDivergentFromSolar: civilBranch !== baseTemporal.trueSolarTime.shichenBranch,
+  };
   const wireTemporal = isInvariantIntersection
     ? maskTemporalForInvariant(effectiveTemporal, input)
-    : effectiveTemporal;
+    : {
+        ...effectiveTemporal,
+        inputEcho: {
+          ...baseTemporal.inputEcho,
+          timeMode: input.timeMode,
+        },
+        trueSolarTime: baseTemporal.trueSolarTime,
+        timeMode: input.timeMode,
+        ...(canonicalInput.hourCertaintyMode === 'EXACT_TIME' ? { civilTime: civilTimeMeta } : {}),
+      };
 
   let wireNamPhaiSheet: MappedZiweiSheet;
   let wireToanThuSheet: MappedZiweiSheet;

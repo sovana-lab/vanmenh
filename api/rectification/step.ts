@@ -11,6 +11,7 @@ import {
   applyServerRectificationAnswers,
   buildServerRectificationPayload,
   initServerRectificationSession,
+  resolveRequestedShichenBranch,
 } from '../_lib/rectification.js';
 import { validateRectificationStepBody } from '../_lib/validation.js';
 
@@ -46,7 +47,7 @@ export default {
         initialEntropy,
         input.hourCertaintyMode === 'EXACT_TIME' && input.hospitalVerifiedHour,
         input.lockedShichenBranch,
-        temporal.trueSolarTime.shichenBranch,
+        resolveRequestedShichenBranch(input, temporal),
         session.compiledBank,
         input.hourCertaintyMode,
         false,

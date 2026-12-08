@@ -269,6 +269,7 @@ function parseAgentBirth(
     calendarMode: 'VN_HISTORICAL',
     leapMonthPolicy: 'keep',
     lateZiPolicy: 'next-day',
+    timeMode: 'civil',
     birthLocation: location,
     currentLocation: location,
     activeSilo: schoolRes.silo,

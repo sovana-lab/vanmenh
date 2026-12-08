@@ -5,6 +5,7 @@ export type FiveElementVi = 'Kim' | 'Mộc' | 'Thủy' | 'Hỏa' | 'Thổ';
 export type CalendarMode = 'VN_UTC7' | 'CN_UTC8' | 'VN_HISTORICAL';
 export type LeapMonthPolicy = 'keep' | 'split-15' | 'next-month' | 'prev-month';
 export type LateZiPolicy = 'next-day' | 'current-day';
+export type BirthTimeMode = 'civil' | 'true-solar';
 export type BirthTimeCertaintyMode = 'EXACT_TIME' | 'TIME_WINDOW' | 'UNKNOWN';
 export type BirthTimeWindow = 'SANG' | 'TRUA' | 'CHIEU' | 'TOI' | 'DEM';
 export type LiuyaoLineValue = 6 | 7 | 8 | 9;
@@ -85,6 +86,14 @@ export interface WebTemporalViewModel {
     calendarMode: CalendarMode;
     leapMonthPolicy: LeapMonthPolicy;
     lateZiPolicy: LateZiPolicy;
+    timeMode?: BirthTimeMode;
+  };
+  timeMode?: BirthTimeMode;
+  civilTime?: {
+    formattedTime: string;
+    shichenBranch: number;
+    shichenBranchVi: string;
+    isDivergentFromSolar: boolean;
   };
   location: ResolvedLocationViewModel;
   timezone: {

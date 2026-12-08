@@ -1,5 +1,6 @@
 import type {
   BirthTimeCertaintyMode,
+  BirthTimeMode,
   BirthTimeWindow,
   CalendarMode,
   LateZiPolicy,
@@ -47,6 +48,7 @@ export interface BirthInputPayload {
   calendarMode: CalendarMode;
   leapMonthPolicy: LeapMonthPolicy;
   lateZiPolicy: LateZiPolicy;
+  timeMode?: BirthTimeMode;
   birthLocation: string;
   currentLocation: string;
   activeSilo: ActiveSiloMode;
@@ -115,6 +117,7 @@ export function toBirthInputPayload(profile: BirthProfileState): BirthInputPaylo
     calendarMode: profile.calendarMode,
     leapMonthPolicy: profile.leapMonthPolicy,
     lateZiPolicy: profile.lateZiPolicy,
+    timeMode: profile.timeMode ?? 'civil',
     birthLocation: profile.birthLocation.trim() || 'Hà Nội',
     currentLocation: profile.currentLocation.trim(),
     activeSilo: profile.activeSilo,

@@ -21,7 +21,7 @@ import {
 import { cn } from '../../lib/cn';
 import { sacredAudio } from '../../lib/sacredAudio';
 import type { BirthProfileState } from '../../lib/urlState';
-import type { CalendarMode, LeapMonthPolicy, WebTemporalViewModel } from '../../types/viewModels';
+import type { BirthTimeMode, CalendarMode, LeapMonthPolicy, WebTemporalViewModel } from '../../types/viewModels';
 import { LocationAutocomplete } from '../LocationAutocomplete';
 
 export interface BirthProfileFormProps {
@@ -427,8 +427,22 @@ export function BirthProfileForm({
                   <strong className="text-[var(--ink-deep)]">{temporal.solarTerm.termNameVi}</strong>
                   {profile.hourCertaintyMode === 'EXACT_TIME' && (
                     <>
-                      {' · '}Mặt trời thật{' '}
-                      <strong className="mono text-[var(--ink-deep)]">{temporal.trueSolarTime.formattedTime}</strong>
+                      {' · '}
+                      {(profile.timeMode ?? 'civil') === 'true-solar' ? (
+                        <>
+                          Mặt trời thật{' '}
+                          <strong className="mono text-[var(--ink-deep)]">{temporal.trueSolarTime.formattedTime}</strong>
+                          {' '}(giờ {temporal.trueSolarTime.shichenBranchVi})
+                        </>
+                      ) : (
+                        <>
+                          Giờ đồng hồ{' '}
+                          <strong className="mono text-[var(--ink-deep)]">
+                            {pad2(profile.hour)}:{pad2(profile.minute)}
+                          </strong>
+                          {temporal.civilTime ? ` (giờ ${temporal.civilTime.shichenBranchVi})` : ''}
+                        </>
+                      )}
                     </>
                   )}
                 </span>
@@ -652,7 +666,8 @@ export function BirthProfileForm({
           </div>
 
           {profile.hourCertaintyMode === 'EXACT_TIME' && (
-            <div className="grid grid-cols-2 sm:grid-cols-[84px_84px_1fr] gap-2">
+            <div className="flex flex-col gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-[84px_84px_1fr] gap-2">
               <div className="flex flex-col gap-1">
                 <label htmlFor="vm-hour" className="text-[11px] font-medium text-[var(--ink-muted)]">
                   Giờ (0–23)
@@ -746,6 +761,66 @@ export function BirthProfileForm({
                   ))}
                 </select>
               </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/50 px-2.5 py-1.5 text-xs">
+                <span className="text-[11px] font-medium text-[var(--ink-secondary)]">Chuẩn giờ lập lá số:</span>
+                <div role="group" aria-label="Chọn chuẩn giờ lập lá số" className="inline-flex rounded-xs border border-[var(--border-fine)] bg-[var(--bg-surface)] p-0.5">
+                  {([
+                    { id: 'civil', label: 'Giờ đồng hồ (mặc định)' },
+                    { id: 'true-solar', label: 'Giờ Mặt Trời thật' },
+                  ] as const).map((opt) => {
+                    const isActive = (profile.timeMode ?? 'civil') === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        data-testid={`time-mode-${opt.id}`}
+                        aria-pressed={isActive}
+                        onClick={() => {
+                          sacredAudio.playWoodblockTap();
+                          onUpdateProfile({ timeMode: opt.id as BirthTimeMode, lockedShichenBranch: null });
+                        }}
+                        className={cn(
+                          'min-h-[34px] rounded-xs px-2.5 text-[11px] font-semibold transition-colors cursor-pointer',
+                          isActive
+                            ? 'bg-[var(--vermilion-anchor)] text-[var(--vermilion-cta-text)]'
+                            : 'text-[var(--ink-secondary)] hover:text-[var(--ink-deep)]',
+                        )}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {temporal?.civilTime?.isDivergentFromSolar && (
+                <div
+                  role="status"
+                  data-testid="civil-solar-divergence-banner"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-[var(--ink-deep)]"
+                >
+                  <span className="leading-relaxed">
+                    Giờ đồng hồ là <strong>giờ {temporal.civilTime.shichenBranchVi}</strong> ({pad2(profile.hour)}:{pad2(profile.minute)}), còn Giờ Mặt Trời thật tại nơi sinh là{' '}
+                    <strong>giờ {temporal.trueSolarTime.shichenBranchVi}</strong> ({temporal.trueSolarTime.formattedTime}). Đang lập theo{' '}
+                    <strong>{(profile.timeMode ?? 'civil') === 'true-solar' ? 'Giờ Mặt Trời thật' : 'Giờ Đồng Hồ'}</strong>.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sacredAudio.playWoodblockTap();
+                      const nextMode: BirthTimeMode = (profile.timeMode ?? 'civil') === 'true-solar' ? 'civil' : 'true-solar';
+                      onUpdateProfile({ timeMode: nextMode, lockedShichenBranch: null });
+                    }}
+                    className="inline-flex min-h-[36px] shrink-0 items-center rounded-xs border border-[var(--vermilion-anchor)] bg-[var(--bg-surface)] px-2.5 text-[11px] font-semibold text-[var(--vermilion-ink)] hover:bg-[var(--bg-recessed)] cursor-pointer"
+                  >
+                    {(profile.timeMode ?? 'civil') === 'true-solar'
+                      ? `Đổi sang giờ ${temporal.civilTime.shichenBranchVi} (Đồng hồ)`
+                      : `Thử giờ ${temporal.trueSolarTime.shichenBranchVi} (Mặt Trời thật)`}
+                  </button>
+                </div>
+              )}
             </div>
           )}
 

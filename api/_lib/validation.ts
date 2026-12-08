@@ -15,6 +15,7 @@ import type { BirthTimeCertaintyMode, BirthTimeWindow } from 'sovana-solver';
 import { errorResponse } from './http.js';
 
 export type ActiveSiloMode = ZiweiSilo;
+export type BirthTimeMode = 'civil' | 'true-solar';
 
 const VALID_SILOS = new Set<ActiveSiloMode>(['nam-phai', 'toan-thu', 'bac-phai-phi-tinh']);
 const VALID_GENG_VARIANTS = new Set<GengSihuaVariant>([
@@ -47,6 +48,7 @@ export interface ValidatedBirthInput {
   calendarMode: CalendarMode;
   leapMonthPolicy: LeapMonthPolicy;
   lateZiPolicy: LateZiPolicy;
+  timeMode: BirthTimeMode;
   birthLocation: string;
   currentLocation: string;
   activeSilo: ActiveSiloMode;
@@ -356,6 +358,12 @@ export function validateBirthInput(
     return badRequest('lateZiPolicy không hợp lệ.');
   }
 
+  const timeModeRaw = raw['timeMode'];
+  if (timeModeRaw !== undefined && timeModeRaw !== 'civil' && timeModeRaw !== 'true-solar') {
+    return badRequest('timeMode phải là "civil" hoặc "true-solar".');
+  }
+  const timeMode: BirthTimeMode = timeModeRaw === 'true-solar' ? 'true-solar' : 'civil';
+
   const birthLocRaw = raw['birthLocation'] !== undefined ? raw['birthLocation'] : raw['location'];
   if (birthLocRaw !== undefined && typeof birthLocRaw !== 'string') {
     return badRequest('birthLocation phải là chuỗi.');
@@ -457,6 +465,7 @@ export function validateBirthInput(
       calendarMode,
       leapMonthPolicy,
       lateZiPolicy,
+      timeMode,
       birthLocation: birthLocation || 'Hà Nội',
       currentLocation,
       activeSilo,

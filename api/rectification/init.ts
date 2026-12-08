@@ -10,6 +10,7 @@ import { checkRateLimit } from '../_lib/rateLimit.js';
 import {
   buildServerRectificationPayload,
   initServerRectificationSession,
+  resolveRequestedShichenBranch,
 } from '../_lib/rectification.js';
 import { validateRectificationInitBody } from '../_lib/validation.js';
 
@@ -38,7 +39,7 @@ export default {
         session.state.entropyMillibits,
         input.hourCertaintyMode === 'EXACT_TIME' && input.hospitalVerifiedHour,
         input.lockedShichenBranch,
-        temporal.trueSolarTime.shichenBranch,
+        resolveRequestedShichenBranch(input, temporal),
         session.compiledBank,
         input.hourCertaintyMode,
         true,

@@ -13,6 +13,10 @@
     {
       "source": "/((?!api/|assets/|brand/|audio/|manifest\\.webmanifest$|sw\\.js$|skill\\.md$|llms\\.txt$|robots\\.txt$|sitemap\\.xml$).*)",
       "destination": "/index.html"
+    },
+    {
+      "source": "/api/feedback",
+      "destination": "/api/health?action=feedback"
     }
   ],
   "headers": [

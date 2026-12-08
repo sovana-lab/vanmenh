@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useIsDesktop } from '../../hooks/useIsDesktop';
 import { cn } from '../../lib/cn';
+import { openFeedbackModal } from '../FeedbackWidget';
 import {
   DEFAULT_READING_PREFS,
   type ReadingPrefs,
@@ -419,17 +420,16 @@ export function StudioShell({
 
               {!railCollapsed && (
                 <div className="flex items-center justify-between gap-1 pt-0.5">
-                  <a
-                    href="https://github.com/sovana-lab/sovana/discussions"
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    type="button"
+                    onClick={() => openFeedbackModal()}
                     data-testid="footer-feedback-link"
                     style={{ minHeight: '44px' }}
-                    className="inline-flex min-h-[44px] flex-1 items-center gap-1.5 rounded-sm px-2 text-[12px] text-[var(--ink-muted)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] no-underline"
+                    className="inline-flex min-h-[44px] flex-1 items-center gap-1.5 rounded-sm px-2 text-[12px] text-[var(--ink-muted)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer text-left"
                   >
                     <MessageSquareHeart size={14} aria-hidden="true" />
                     <span className="truncate">Góp ý / Báo lỗi</span>
-                  </a>
+                  </button>
                   <a
                     href="https://github.com/sovana-lab"
                     target="_blank"
@@ -559,17 +559,16 @@ export function StudioShell({
               <footer className="vm-print-hide print:hidden mt-12 border-t border-[var(--border-fine)] px-4 py-4 text-center text-xs text-[var(--ink-muted)]">
                 <div>VẬN MỆNH™ · AGPL-3.0 · Không lưu dữ liệu cá nhân · Biết mệnh để tu tâm · Hiểu thời để giữ mình</div>
                 <div className="mt-2 flex items-center justify-center gap-2 flex-wrap">
-                  <a
-                    href="https://github.com/sovana-lab/sovana/discussions"
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    type="button"
+                    onClick={() => openFeedbackModal()}
                     data-testid="footer-feedback-link"
                     style={{ minHeight: '44px' }}
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-[var(--border-fine)] px-3 text-xs text-[var(--ink-secondary)] no-underline"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-[var(--border-fine)] px-3 text-xs text-[var(--ink-secondary)] cursor-pointer"
                   >
                     <MessageSquareHeart size={14} aria-hidden="true" />
                     <span>Góp ý / Báo lỗi</span>
-                  </a>
+                  </button>
                 </div>
               </footer>
             )}

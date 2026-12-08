@@ -32,6 +32,12 @@ import {
 import { sacredAudio } from '../lib/sacredAudio';
 import { buildPlainTextDossier } from '../lib/textDossier';
 import {
+  FeedbackWidget,
+  InlineStarRatingBar,
+  openFeedbackModal,
+  type FeedbackChartContext,
+} from '../components/FeedbackWidget';
+import {
   applySacredThemeToDocument,
   hasStoredThemePreference,
   readStoredTheme,
@@ -1131,6 +1137,34 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
                     <Suspense
                       fallback={<div className="vm-expert-card">Đang mở bản đồ 12 cung...</div>}
                     >
+                      {bundle.temporal.civilTime?.isDivergentFromSolar && (
+                        <div
+                          role="status"
+                          data-testid="chart-civil-solar-banner"
+                          className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 py-2.5 text-xs text-[var(--ink-deep)]"
+                        >
+                          <span className="leading-relaxed">
+                            Giờ đồng hồ là <strong>giờ {bundle.temporal.civilTime.shichenBranchVi}</strong> ({String(profile.hour).padStart(2, '0')}:{String(profile.minute).padStart(2, '0')}), còn Giờ Mặt Trời thật là{' '}
+                            <strong>giờ {bundle.temporal.trueSolarTime.shichenBranchVi}</strong> ({bundle.temporal.trueSolarTime.formattedTime}). Đang hiển thị theo{' '}
+                            <strong>{(profile.timeMode ?? 'civil') === 'true-solar' ? 'Giờ Mặt Trời thật' : 'Giờ Đồng Hồ (UTC+7)'}</strong>.
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setProfile((prev) => ({
+                                ...prev,
+                                timeMode: (prev.timeMode ?? 'civil') === 'true-solar' ? 'civil' : 'true-solar',
+                                lockedShichenBranch: null,
+                              }))
+                            }
+                            className="inline-flex min-h-[36px] shrink-0 items-center rounded-sm border border-[var(--vermilion-anchor)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--vermilion-ink)] hover:bg-[var(--bg-recessed)] cursor-pointer"
+                          >
+                            {(profile.timeMode ?? 'civil') === 'true-solar'
+                              ? `Xem theo giờ ${bundle.temporal.civilTime.shichenBranchVi} (Đồng hồ)`
+                              : `Thử giờ ${bundle.temporal.trueSolarTime.shichenBranchVi} (Mặt Trời thật)`}
+                          </button>
+                        </div>
+                      )}
                       <PalaceEditorialSheet
                         profileName={profile.fullName}
                         gender={profile.gender}
@@ -1166,6 +1200,23 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
                         onCopyShareUrl={() => void handleCopyShareUrl()}
                         onCopyAiPrompt={() => void handleCopyAiMasterPrompt()}
                         onEditProfile={() => setProfileDialogMode('edit')}
+                      />
+                      <InlineStarRatingBar
+                        className="mt-4"
+                        chartContext={{
+                          birthDate: `${profile.year}-${String(profile.month).padStart(2, '0')}-${String(profile.day).padStart(2, '0')}`,
+                          birthTime: `${String(profile.hour).padStart(2, '0')}:${String(profile.minute).padStart(2, '0')}`,
+                          timeMode: profile.timeMode ?? 'civil',
+                          civilShichenVi: bundle.temporal.civilTime?.shichenBranchVi,
+                          trueSolarTime: bundle.temporal.trueSolarTime.formattedTime,
+                          trueSolarShichenVi: bundle.temporal.trueSolarTime.shichenBranchVi,
+                          birthLocation: profile.birthLocation || bundle.temporal.location.canonicalName,
+                          activeSilo: profile.activeSilo,
+                          calendarMode: profile.calendarMode,
+                          leapMonthPolicy: profile.leapMonthPolicy,
+                          chartSha256: bundle.chartSha256,
+                          effectiveShichenBranch: bundle.effectiveShichenBranch ?? null,
+                        }}
                       />
                     </Suspense>
                   )}
@@ -1466,16 +1517,15 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
                   >
                     <span>GitHub: sovana</span>
                   </a>
-                  <a
-                    href="https://github.com/sovana-lab/sovana/discussions"
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    type="button"
+                    onClick={() => openFeedbackModal()}
                     data-testid="footer-feedback-link"
                     className="vm-btn vm-btn-sm"
-                    style={{ minHeight: '44px', textDecoration: 'none' }}
+                    style={{ minHeight: '44px' }}
                   >
                     <span>Góp ý / Báo lỗi</span>
-                  </a>
+                  </button>
                 </div>
               </footer>
             </main>
@@ -1594,6 +1644,26 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
             />
           )}
         </Suspense>
+        <FeedbackWidget
+          chartContext={
+            hasCast && bundle && hasRealBirthDate
+              ? ({
+                  birthDate: `${profile.year}-${String(profile.month).padStart(2, '0')}-${String(profile.day).padStart(2, '0')}`,
+                  birthTime: `${String(profile.hour).padStart(2, '0')}:${String(profile.minute).padStart(2, '0')}`,
+                  timeMode: profile.timeMode ?? 'civil',
+                  civilShichenVi: bundle.temporal.civilTime?.shichenBranchVi,
+                  trueSolarTime: bundle.temporal.trueSolarTime.formattedTime,
+                  trueSolarShichenVi: bundle.temporal.trueSolarTime.shichenBranchVi,
+                  birthLocation: profile.birthLocation || bundle.temporal.location.canonicalName,
+                  activeSilo: profile.activeSilo,
+                  calendarMode: profile.calendarMode,
+                  leapMonthPolicy: profile.leapMonthPolicy,
+                  chartSha256: bundle.chartSha256,
+                  effectiveShichenBranch: bundle.effectiveShichenBranch ?? null,
+                } satisfies FeedbackChartContext)
+              : null
+          }
+        />
       </MotionConfig>
     </LazyMotion>
   );

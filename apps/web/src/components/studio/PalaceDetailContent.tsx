@@ -1,4 +1,5 @@
-import { ArrowRight, BookOpen, Compass } from 'lucide-react';
+import { ArrowRight, BookOpen, Compass, Sparkles } from 'lucide-react';
+import { buildPalaceEverydayCues } from '../../lib/everydaySymbolism';
 import { getStarElement, SHA_STAR_NAMES } from '../../lib/starMetadata';
 import type {
   FiveElementVi,
@@ -171,6 +172,7 @@ export function PalaceDetailContent({
   const filteredMinorStars = isPhiTinh
     ? palace.minorStars.filter((s) => PHI_TINH_AUX_STARS.has(s.name))
     : palace.minorStars;
+  const everydayCues = buildPalaceEverydayCues(palace);
   const catMinorStars = filteredMinorStars.filter(
     (s) => !SHA_STAR_NAMES.has(s.name) && s.sihuaTransform !== 'Hóa Kỵ',
   );
@@ -534,6 +536,38 @@ export function PalaceDetailContent({
           })}
         </div>
       </section>
+
+      {/* Grounded Everyday Symbolic Mapping ("Ứng Tượng Đời Thường") */}
+      {everydayCues && (
+        <section
+          data-testid="palace-everyday-symbolism"
+          className="pt-3 border-t border-[var(--border-fine)]"
+        >
+          <h4 className="m-0 mb-1.5 text-sm font-bold text-[var(--ink-deep)] flex items-center gap-1.5">
+            <Sparkles size={15} aria-hidden="true" className="text-[var(--vermilion-anchor)]" />
+            <span>Ứng tượng đời thường ({palace.palaceName})</span>
+          </h4>
+          <p className="m-0 mb-2 text-xs text-[var(--ink-muted)]">
+            Quy chiếu từ các sao thực sự có mặt tại cung này {everydayCues.contextVi}:
+          </p>
+          <ul className="m-0 pl-4 flex flex-col gap-1.5 text-xs leading-relaxed text-[var(--ink-deep)]">
+            {everydayCues.items.map((item) => (
+              <li key={item.starName}>
+                <strong>
+                  {item.starName}
+                  {item.sihua ? ` (${item.sihua})` : ''}:
+                </strong>{' '}
+                {item.cueVi}
+              </li>
+            ))}
+          </ul>
+          {everydayCues.comboNoteVi && (
+            <p className="mt-2 mb-0 rounded-xs border border-[var(--border-fine)] bg-[var(--bg-recessed)]/70 px-2.5 py-1.5 text-xs font-medium text-[var(--ink-deep)]">
+              {everydayCues.comboNoteVi}
+            </p>
+          )}
+        </section>
+      )}
 
       {/* Matching Domain Provenance Chips */}
       {matchingChips.length > 0 && (

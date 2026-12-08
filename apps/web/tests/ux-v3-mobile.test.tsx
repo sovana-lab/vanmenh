@@ -142,13 +142,14 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
     const chonNgayTab = subTabs.find((t) => /Chọn Ngày Tốt/i.test(t.textContent ?? ''));
     expect(chonNgayTab?.getAttribute('aria-selected')).toBe('true');
 
-    // Footer feedback link contract
-    const feedbackLink = screen.getByTestId('footer-feedback-link') as HTMLAnchorElement;
-    expect(feedbackLink.textContent).toContain('Góp ý / Báo lỗi');
-    expect(feedbackLink.href).toBe('https://github.com/sovana-lab/sovana/discussions');
-    expect(feedbackLink.target).toBe('_blank');
-    expect(feedbackLink.rel).toContain('noopener');
-    expect(feedbackLink.style.minHeight).toBe('44px');
+    // Footer feedback button opens in-app feedback modal (no external GitHub redirect)
+    const feedbackBtn = screen.getByTestId('footer-feedback-link') as HTMLButtonElement;
+    expect(feedbackBtn.textContent).toContain('Góp ý / Báo lỗi');
+    expect(feedbackBtn.style.minHeight).toBe('44px');
+    fireEvent.click(feedbackBtn);
+    await waitFor(() => {
+      expect(screen.getByTestId('feedback-modal')).toBeTruthy();
+    });
   });
 
   it('keeps pure Nam Phái default free of ĐV.*/LN.*/Tự Hóa/Lai Nhân clutter until opted in via Tùy chỉnh ▾', () => {

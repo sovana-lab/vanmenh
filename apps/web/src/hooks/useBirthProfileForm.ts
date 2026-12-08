@@ -43,18 +43,18 @@ export const SHICHEN_QUICK_OPTIONS: readonly {
   repMinute: number;
   matchHours: readonly number[];
 }[] = [
-  { id: 'ty-som', label: 'Giờ Tý Sớm (00:00–00:59)', repHour: 0, repMinute: 15, matchHours: [0] },
-  { id: 'suu', label: 'Giờ Sửu (01:00–02:59)', repHour: 1, repMinute: 30, matchHours: [1, 2] },
-  { id: 'dan', label: 'Giờ Dần (03:00–04:59)', repHour: 3, repMinute: 30, matchHours: [3, 4] },
-  { id: 'mao', label: 'Giờ Mão (05:00–06:59)', repHour: 5, repMinute: 30, matchHours: [5, 6] },
-  { id: 'thin', label: 'Giờ Thìn (07:00–08:59)', repHour: 7, repMinute: 30, matchHours: [7, 8] },
-  { id: 'ty', label: 'Giờ Tỵ (09:00–10:59)', repHour: 9, repMinute: 30, matchHours: [9, 10] },
-  { id: 'ngo', label: 'Giờ Ngọ (11:00–12:59)', repHour: 11, repMinute: 30, matchHours: [11, 12] },
-  { id: 'mui', label: 'Giờ Mùi (13:00–14:59)', repHour: 13, repMinute: 30, matchHours: [13, 14] },
-  { id: 'than', label: 'Giờ Thân (15:00–16:59)', repHour: 15, repMinute: 30, matchHours: [15, 16] },
-  { id: 'dau', label: 'Giờ Dậu (17:00–18:59)', repHour: 17, repMinute: 30, matchHours: [17, 18] },
-  { id: 'tuat', label: 'Giờ Tuất (19:00–20:59)', repHour: 19, repMinute: 30, matchHours: [19, 20] },
-  { id: 'hoi', label: 'Giờ Hợi (21:00–22:59)', repHour: 21, repMinute: 30, matchHours: [21, 22] },
+  { id: 'ty-som', label: 'Giờ Tý Sớm (00:00–00:59)', repHour: 0, repMinute: 30, matchHours: [0] },
+  { id: 'suu', label: 'Giờ Sửu (01:00–02:59)', repHour: 2, repMinute: 0, matchHours: [1, 2] },
+  { id: 'dan', label: 'Giờ Dần (03:00–04:59)', repHour: 4, repMinute: 0, matchHours: [3, 4] },
+  { id: 'mao', label: 'Giờ Mão (05:00–06:59)', repHour: 6, repMinute: 0, matchHours: [5, 6] },
+  { id: 'thin', label: 'Giờ Thìn (07:00–08:59)', repHour: 8, repMinute: 0, matchHours: [7, 8] },
+  { id: 'ty', label: 'Giờ Tỵ (09:00–10:59)', repHour: 10, repMinute: 0, matchHours: [9, 10] },
+  { id: 'ngo', label: 'Giờ Ngọ (11:00–12:59)', repHour: 12, repMinute: 0, matchHours: [11, 12] },
+  { id: 'mui', label: 'Giờ Mùi (13:00–14:59)', repHour: 14, repMinute: 0, matchHours: [13, 14] },
+  { id: 'than', label: 'Giờ Thân (15:00–16:59)', repHour: 16, repMinute: 0, matchHours: [15, 16] },
+  { id: 'dau', label: 'Giờ Dậu (17:00–18:59)', repHour: 18, repMinute: 0, matchHours: [17, 18] },
+  { id: 'tuat', label: 'Giờ Tuất (19:00–20:59)', repHour: 20, repMinute: 0, matchHours: [19, 20] },
+  { id: 'hoi', label: 'Giờ Hợi (21:00–22:59)', repHour: 22, repMinute: 0, matchHours: [21, 22] },
   { id: 'ty-muon', label: 'Giờ Tý Muộn (23:00–23:59)', repHour: 23, repMinute: 30, matchHours: [23] },
 ];
 

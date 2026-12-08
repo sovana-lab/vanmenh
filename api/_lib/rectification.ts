@@ -77,6 +77,21 @@ const CATEGORY_LABEL_MAP: Record<string, string> = {
   KINSHIP_TOPOLOGY: 'Gia đình & người thân',
 };
 
+export function branchFromCivilClock(hour: number, minute: number): number {
+  const ms = (hour * 3600 + minute * 60) * 1000;
+  if (ms >= 82_800_000 || ms < 3_600_000) return 0;
+  return Math.floor((ms - 3_600_000) / 7_200_000) + 1;
+}
+
+export function resolveRequestedShichenBranch(
+  input: Pick<ValidatedBirthInput, 'hour' | 'minute' | 'timeMode'>,
+  baseTemporal: NormalizedBirthTemporal,
+): number {
+  return input.timeMode === 'true-solar'
+    ? baseTemporal.trueSolarTime.shichenBranch
+    : branchFromCivilClock(input.hour, input.minute);
+}
+
 export function makeBaseNormalizeInput(input: ValidatedBirthInput): NormalizeBirthInput {
   const loc = input.birthLocation.trim() || 'Hà Nội';
   const dest = input.currentLocation.trim();

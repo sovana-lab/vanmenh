@@ -1,5 +1,6 @@
 import type {
   BirthTimeCertaintyMode,
+  BirthTimeMode,
   BirthTimeWindow,
   CalendarMode,
   LateZiPolicy,
@@ -241,6 +242,7 @@ export interface BirthProfileState {
   calendarMode: CalendarMode;
   leapMonthPolicy: LeapMonthPolicy;
   lateZiPolicy: LateZiPolicy;
+  timeMode?: BirthTimeMode;
   activeSilo: ActiveSiloMode;
   targetYear: number;
   hospitalVerifiedHour: boolean;
@@ -273,6 +275,7 @@ export function createBlankBirthProfile(): BirthProfileState {
     calendarMode: 'VN_HISTORICAL',
     leapMonthPolicy: 'keep',
     lateZiPolicy: 'next-day',
+    timeMode: 'civil',
     activeSilo: 'nam-phai',
     targetYear: new Date().getFullYear(),
     hospitalVerifiedHour: false,
@@ -565,6 +568,7 @@ export function serializeProfileToUrl(
   params.set('yr', String(profile.targetYear));
   params.set('cal', profile.calendarMode);
   params.set('leap', profile.leapMonthPolicy);
+  if (profile.timeMode === 'true-solar') params.set('tm', 'solar');
   if (profile.hospitalVerifiedHour) params.set('hosp', '1');
   if (profile.lockedShichenBranch !== null) {
     params.set('lock', String(profile.lockedShichenBranch));
@@ -727,6 +731,7 @@ export function parseProfileFromUrl(input: string): {
           : params.get('leap') === 'next-month'
             ? 'next-month'
             : 'keep',
+      timeMode: params.get('tm') === 'solar' ? 'true-solar' : 'civil',
       hospitalVerifiedHour:
         hourCertaintyMode === 'EXACT_TIME' && params.get('hosp') === '1',
       lockedShichenBranch: lockParam !== null && lockParam !== '' ? Number(lockParam) : null,
