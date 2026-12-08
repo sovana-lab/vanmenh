@@ -27,8 +27,16 @@ export const BODY_GLYPHS: Record<string, string> = {
   uranus: '♅',
   neptune: '♆',
   pluto: '♇',
-  north_node: '☊',
   chiron: '⚷',
+  ceres: '⚳',
+  pallas: '⚴',
+  juno: '⚵',
+  vesta: '⚶',
+  mean_north_node: '☊',
+  true_north_node: '☊',
+  north_node: '☊',
+  mean_lilith: '⚸',
+  true_lilith: '⚸',
 };
 
 export const BODY_LABELS: Record<string, string> = {
@@ -42,8 +50,16 @@ export const BODY_LABELS: Record<string, string> = {
   uranus: 'Uranus',
   neptune: 'Neptune',
   pluto: 'Pluto',
-  north_node: 'North Node',
   chiron: 'Chiron',
+  ceres: 'Ceres',
+  pallas: 'Pallas',
+  juno: 'Juno',
+  vesta: 'Vesta',
+  mean_north_node: 'Mean North Node',
+  true_north_node: 'True North Node',
+  north_node: 'North Node',
+  mean_lilith: 'Mean Lilith',
+  true_lilith: 'True Lilith',
 };
 
 const ASPECT_COLORS: Record<string, string> = {
@@ -101,7 +117,7 @@ function describeArcSector(
 
 function spreadBodyDisplayAngles(
   bodies: readonly WestBodyPosition[],
-  minSepDeg = 11.5,
+  minSepDeg = 10.2,
 ): Map<string, number> {
   const map = new Map<string, number>();
   if (bodies.length === 0) return map;

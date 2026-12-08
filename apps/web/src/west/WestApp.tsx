@@ -33,6 +33,8 @@ const HOUSE_SYSTEM_OPTIONS: ReadonlyArray<{ id: WestHouseSystem; label: string }
   { id: 'koch', label: 'Koch' },
   { id: 'regiomontanus', label: 'Regiomontanus' },
   { id: 'campanus', label: 'Campanus' },
+  { id: 'alcabitius', label: 'Alcabitius' },
+  { id: 'topocentric', label: 'Topocentric' },
 ];
 
 const DEFAULT_PERSON_A: WestNatalRequest = {
@@ -216,16 +218,25 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
           </div>
 
           <div className="west-header-controls">
-            {isStubPreview && (
+            {isStubPreview ? (
               <span
                 className="west-preview-pill"
                 data-testid="west-preview-ephemeris-badge"
-                title="Computed deterministically via sovana-west-stub@0.1.0 until SVNEPH02_JPL_DE440S lands."
+                title="Preview ephemeris fallback."
               >
                 <span aria-hidden="true">◉</span>
                 <span>Preview Ephemeris</span>
               </span>
-            )}
+            ) : activeSource === 'SVNEPH02_JPL_DE440S' ? (
+              <span
+                className="west-preview-pill"
+                data-testid="west-jpl-ephemeris-badge"
+                title="Computed deterministically via Rust WASM SVNEPH02 (NASA JPL DE440s, < 1 arcsec)."
+              >
+                <span aria-hidden="true">✦</span>
+                <span>JPL DE440s · SVNEPH02</span>
+              </span>
+            ) : null}
 
             <nav
               className="west-world-switcher"
@@ -1188,14 +1199,14 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                         </thead>
                         <tbody>
                           {synastryData.compositeMidpoints.map((mp) => (
-                            <tr key={mp.bodyId}>
+                            <tr key={mp.id}>
                               <td>
-                                {BODY_GLYPHS[mp.bodyId]} {BODY_LABELS[mp.bodyId] ?? mp.bodyId}
+                                {BODY_GLYPHS[mp.id]} {BODY_LABELS[mp.id] ?? mp.id}
                               </td>
                               <td className="west-mono">
                                 {formatDms(mp.degreeInSign)} {formatWestSignLabel(mp.sign)}
                               </td>
-                              <td className="west-mono">H{mp.house}</td>
+                              <td className="west-mono">{mp.house ? `H${mp.house}` : '—'}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -1212,8 +1223,8 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
           <div>
             <strong>SOVANA · WEST</strong> · Contract{' '}
             <code className="west-mono">{activeChart?.contractVersion ?? 'west-v1'}</code> · Engine{' '}
-            <code className="west-mono">{activeChart?.engine ?? 'sovana-west-stub@0.1.0'}</code> · Source{' '}
-            <code className="west-mono">{activeSource ?? 'STUB_PREVIEW'}</code>
+            <code className="west-mono">{activeChart?.engine ?? 'sovana-west/0.5.0'}</code> · Source{' '}
+            <code className="west-mono">{activeSource ?? 'SVNEPH02_JPL_DE440S'}</code>
           </div>
         </footer>
       </main>

@@ -13,6 +13,9 @@ const FORBIDDEN_CHUNK_PATTERNS = [
   /vanmenh-kb-/i,
   /vanmenh-rect-bank/i,
   /ephemeris_1900_2100/i,
+  /svneph02/i,
+  /sovana_wasm/i,
+  /\.wasm$/i,
   /sovana-engine/i,
   /vn_bi_temporal_geo/i,
   /vn_tz_regimes/i,
@@ -24,6 +27,10 @@ const FORBIDDEN_IDENTIFIERS = [
   '@vanmenh/kb',
   'vanmenh-rect-bank',
   'ephemeris_1900_2100.bin',
+  'svneph02_1900_2100.bin',
+  'sovana_wasm_bg.wasm',
+  'SovanaWestWasmEngine',
+  'SovanaWasmEngine',
   '@sovana/kernel',
   '@sovana/solver',
   '@sovana/geo-time',
@@ -90,6 +97,9 @@ describe('Client Bundle Decoupling & Zero-Leak Security Verification', () => {
     const distFiles = walkFiles(DIST_DIR);
     const mapFiles = distFiles.filter((f) => f.endsWith('.map'));
     expect(mapFiles).toEqual([]);
+
+    const wasmFiles = distFiles.filter((f) => f.endsWith('.wasm'));
+    expect(wasmFiles).toEqual([]);
 
     const assetEntries = fs.readdirSync(ASSETS_DIR);
     const indexChunks = assetEntries.filter((f) => /^index-.*\.js$/i.test(f));

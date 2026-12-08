@@ -1,0 +1,7 @@
+{
+  "name": "sovana-wasm-node",
+  "private": true,
+  "type": "commonjs",
+  "main": "sovana_wasm.js",
+  "types": "sovana_wasm.d.ts"
+}

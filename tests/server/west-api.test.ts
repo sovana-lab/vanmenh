@@ -154,7 +154,7 @@ describe('Western Astrology API Contract v1 (/api/west/[action])', () => {
     const res1 = await westHandler.fetch(postWest('natal', input));
     expect(res1.status).toBe(200);
     expect(res1.headers.get('x-contract-version')).toBe('west-v1');
-    expect(res1.headers.get('x-ephemeris-source')).toBe('STUB_PREVIEW');
+    expect(res1.headers.get('x-ephemeris-source')).toBe('SVNEPH02_JPL_DE440S');
     const data1 = (await res1.json()) as Record<string, unknown>;
 
     const res2 = await westHandler.fetch(postWest('natal', input));
@@ -162,8 +162,8 @@ describe('Western Astrology API Contract v1 (/api/west/[action])', () => {
     expect(data1).toEqual(data2);
 
     expect(data1.contractVersion).toBe('west-v1');
-    expect(data1.engine).toBe('sovana-west-stub@0.1.0');
-    expect(data1.ephemerisSource).toBe('STUB_PREVIEW');
+    expect(data1.engine).toBe('sovana-west/0.5.0');
+    expect(data1.ephemerisSource).toBe('SVNEPH02_JPL_DE440S');
     expect(typeof data1.julianDayUt).toBe('number');
     expect(typeof data1.julianDayTt).toBe('number');
     expect(typeof data1.deltaTSeconds).toBe('number');
@@ -196,9 +196,11 @@ describe('Western Astrology API Contract v1 (/api/west/[action])', () => {
       sign: string;
       dignities: { essentialScore: number; tags: string[] };
     }>;
-    expect(bodies.length).toBeGreaterThanOrEqual(10);
+    expect(bodies.length).toBe(19);
     expect(bodies.map((b) => b.id)).toContain('sun');
     expect(bodies.map((b) => b.id)).toContain('moon');
+    expect(bodies.map((b) => b.id)).toContain('mean_north_node');
+    expect(bodies.map((b) => b.id)).toContain('chiron');
     expect(typeof bodies[0]!.dignities.essentialScore).toBe('number');
     for (const body of bodies) {
       expect(lowerSignSet.has(body.sign)).toBe(true);
@@ -258,7 +260,7 @@ describe('Western Astrology API Contract v1 (/api/west/[action])', () => {
     expect(northPolar.houses.requestedSystem).toBe('placidus');
     expect(northPolar.houses.effectiveSystem).toBe('whole_sign');
     expect(northPolar.houses.houseFallbackApplied).toBe(true);
-    expect(northPolar.houses.fallbackReason).toBe('POLAR_LATITUDE_QUADRANT_UNDEFINED');
+    expect(northPolar.houses.fallbackReason).toContain('66.55');
 
     const southBoundaryRes = await westHandler.fetch(
       postWest('natal', {
@@ -507,9 +509,14 @@ describe('Western Astrology API Contract v1 (/api/west/[action])', () => {
       }),
     );
     expect(synRes.status).toBe(200);
-    const syn = (await synRes.json()) as { compositeMidpoints: Array<{ house: number }> };
-    const distinctHouses = new Set(syn.compositeMidpoints.map((m) => m.house));
-    expect(distinctHouses.size).toBeGreaterThanOrEqual(5);
+    const syn = (await synRes.json()) as {
+      ephemerisSource: string;
+      compositeMidpoints: Array<{ id: string; longitudeDeg: number; sign: string }>;
+    };
+    expect(syn.ephemerisSource).toBe('SVNEPH02_JPL_DE440S');
+    expect(syn.compositeMidpoints).toHaveLength(19);
+    const distinctSigns = new Set(syn.compositeMidpoints.map((m) => m.sign));
+    expect(distinctSigns.size).toBeGreaterThanOrEqual(5);
   });
 
   it('enforces VERCEL=1 same-origin guard and Vercel [action] query fallback routing', async () => {

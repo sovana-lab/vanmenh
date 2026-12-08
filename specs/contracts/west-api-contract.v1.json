@@ -3,10 +3,12 @@
   "$id": "https://vanmenh.sovana.dev/specs/contracts/west-api-contract.v1.json",
   "title": "Sovana Western Astrology API Contract v1",
   "contractVersion": "west-v1",
-  "defaultEngine": "sovana-west-stub@0.1.0",
+  "defaultEngine": "sovana-west/0.5.0",
   "ephemerisSources": [
-    "STUB_PREVIEW",
-    "SVNEPH02_JPL_DE440S"
+    "SVNEPH02_JPL_DE440S",
+    "JPL_SPK_DIRECT",
+    "VSOP87D_ELP2000_FALLBACK",
+    "STUB_PREVIEW"
   ],
   "polarFallbackThresholdLatDeg": 66.55,
   "canonicalHash": {
@@ -33,14 +35,18 @@
       "porphyry",
       "koch",
       "regiomontanus",
-      "campanus"
+      "campanus",
+      "alcabitius",
+      "topocentric"
     ],
     "quadrantHouseSystems": [
       "placidus",
       "porphyry",
       "koch",
       "regiomontanus",
-      "campanus"
+      "campanus",
+      "alcabitius",
+      "topocentric"
     ],
     "zodiacSign": [
       "aries",
@@ -67,8 +73,15 @@
       "uranus",
       "neptune",
       "pluto",
-      "north_node",
-      "chiron"
+      "chiron",
+      "ceres",
+      "pallas",
+      "juno",
+      "vesta",
+      "mean_north_node",
+      "true_north_node",
+      "mean_lilith",
+      "true_lilith"
     ],
     "aspectType": [
       "conjunction",
@@ -127,7 +140,7 @@
         "properties": {
           "contractVersion": { "const": "west-v1" },
           "engine": { "type": "string" },
-          "ephemerisSource": { "type": "string", "enum": ["STUB_PREVIEW", "SVNEPH02_JPL_DE440S"] },
+          "ephemerisSource": { "type": "string", "enum": ["SVNEPH02_JPL_DE440S", "JPL_SPK_DIRECT", "VSOP87D_ELP2000_FALLBACK", "STUB_PREVIEW"] },
           "julianDayUt": { "type": "number" },
           "julianDayTt": { "type": "number" },
           "deltaTSeconds": { "type": "number" },
@@ -203,8 +216,15 @@
                     "uranus",
                     "neptune",
                     "pluto",
-                    "north_node",
-                    "chiron"
+                    "chiron",
+                    "ceres",
+                    "pallas",
+                    "juno",
+                    "vesta",
+                    "mean_north_node",
+                    "true_north_node",
+                    "mean_lilith",
+                    "true_lilith"
                   ]
                 },
                 "longitudeDeg": { "type": "number" },
@@ -365,7 +385,7 @@
         "properties": {
           "contractVersion": { "const": "west-v1" },
           "engine": { "type": "string" },
-          "ephemerisSource": { "type": "string", "enum": ["STUB_PREVIEW", "SVNEPH02_JPL_DE440S"] },
+          "ephemerisSource": { "type": "string", "enum": ["SVNEPH02_JPL_DE440S", "JPL_SPK_DIRECT", "VSOP87D_ELP2000_FALLBACK", "STUB_PREVIEW"] },
           "transitUtcIso": { "type": "string" },
           "transitBodies": { "$ref": "#/endpoints/POST ~1api~1west~1natal/response/properties/bodies" },
           "natalToTransitAspects": { "$ref": "#/endpoints/POST ~1api~1west~1natal/response/properties/aspects" },
@@ -397,7 +417,7 @@
         "properties": {
           "contractVersion": { "const": "west-v1" },
           "engine": { "type": "string" },
-          "ephemerisSource": { "type": "string", "enum": ["STUB_PREVIEW", "SVNEPH02_JPL_DE440S"] },
+          "ephemerisSource": { "type": "string", "enum": ["SVNEPH02_JPL_DE440S", "JPL_SPK_DIRECT", "VSOP87D_ELP2000_FALLBACK", "STUB_PREVIEW"] },
           "chartA": { "$ref": "#/endpoints/POST ~1api~1west~1natal/response" },
           "chartB": { "$ref": "#/endpoints/POST ~1api~1west~1natal/response" },
           "interAspects": { "$ref": "#/endpoints/POST ~1api~1west~1natal/response/properties/aspects" },
@@ -405,9 +425,9 @@
             "type": "array",
             "items": {
               "type": "object",
-              "required": ["bodyId", "longitudeDeg", "sign", "degreeInSign", "house"],
+              "required": ["id", "longitudeDeg", "sign", "degreeInSign"],
               "properties": {
-                "bodyId": {
+                "id": {
                   "type": "string",
                   "enum": [
                     "sun",
@@ -420,8 +440,15 @@
                     "uranus",
                     "neptune",
                     "pluto",
-                    "north_node",
-                    "chiron"
+                    "chiron",
+                    "ceres",
+                    "pallas",
+                    "juno",
+                    "vesta",
+                    "mean_north_node",
+                    "true_north_node",
+                    "mean_lilith",
+                    "true_lilith"
                   ]
                 },
                 "longitudeDeg": { "type": "number" },

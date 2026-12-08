@@ -12,13 +12,14 @@ import {
   computeWestTransits,
   validateWestNatalRequest,
   WEST_CONTRACT_VERSION,
-  WEST_EPHEMERIS_SOURCE,
 } from '../_lib/westEngine.js';
 
-const WEST_CONTRACT_HEADERS: Readonly<Record<string, string>> = {
-  'X-Contract-Version': WEST_CONTRACT_VERSION,
-  'X-Ephemeris-Source': WEST_EPHEMERIS_SOURCE,
-};
+function westContractHeaders(ephemerisSource: string): Readonly<Record<string, string>> {
+  return {
+    'X-Contract-Version': WEST_CONTRACT_VERSION,
+    'X-Ephemeris-Source': ephemerisSource,
+  };
+}
 
 function extractWestAction(requestUrl: string): string | null {
   try {
@@ -62,7 +63,8 @@ export default {
         if (!check.ok) {
           return errorResponse(400, 'VALIDATION_ERROR', check.message);
         }
-        return jsonResponse(computeWestNatal(check.data), 200, WEST_CONTRACT_HEADERS);
+        const result = computeWestNatal(check.data);
+        return jsonResponse(result, 200, westContractHeaders(result.ephemerisSource));
       }
 
       if (action === 'transits') {
@@ -96,7 +98,7 @@ export default {
           ...(dateCheck.value ? { transitDate: dateCheck.value } : {}),
           ...(timeCheck.value ? { transitTime: timeCheck.value } : {}),
         });
-        return jsonResponse(result, 200, WEST_CONTRACT_HEADERS);
+        return jsonResponse(result, 200, westContractHeaders(result.ephemerisSource));
       }
 
       // synastry
@@ -113,7 +115,7 @@ export default {
         personA: checkA.data,
         personB: checkB.data,
       });
-      return jsonResponse(result, 200, WEST_CONTRACT_HEADERS);
+      return jsonResponse(result, 200, westContractHeaders(result.ephemerisSource));
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Failed to compute Western chart.';
       if (msg.includes('must be')) {

@@ -97,8 +97,9 @@ describe('Milestone B: Legacy Layout Removal, Back/Return Flow & Lazy WestApp', 
     await screen.findByTestId('west-app-root', {}, { timeout: 5000 });
     await screen.findByTestId('west-natal-wheel-svg', {}, { timeout: 5000 });
 
-    // Preview Ephemeris label must be displayed when ephemerisSource === STUB_PREVIEW
-    expect(screen.getByTestId('west-preview-ephemeris-badge').textContent).toContain('Preview Ephemeris');
+    // Real SVNEPH02 NASA JPL DE440s ephemeris badge must be displayed (never STUB_PREVIEW)
+    expect(screen.queryByTestId('west-preview-ephemeris-badge')).toBeNull();
+    expect(screen.getByTestId('west-jpl-ephemeris-badge').textContent).toContain('JPL DE440s');
 
     // Switch through Planets, 12 Houses, Aspects, Essential Dignities, Hellenistic tables
     const planetsTable = screen.getByTestId('west-planets-table');

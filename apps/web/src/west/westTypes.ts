@@ -7,7 +7,9 @@ export type WestHouseSystem =
   | 'porphyry'
   | 'koch'
   | 'regiomontanus'
-  | 'campanus';
+  | 'campanus'
+  | 'alcabitius'
+  | 'topocentric';
 
 export type WestSignName =
   | 'aries'
@@ -54,16 +56,29 @@ export type WestBodyId =
   | 'uranus'
   | 'neptune'
   | 'pluto'
-  | 'north_node'
-  | 'chiron';
+  | 'chiron'
+  | 'ceres'
+  | 'pallas'
+  | 'juno'
+  | 'vesta'
+  | 'mean_north_node'
+  | 'true_north_node'
+  | 'mean_lilith'
+  | 'true_lilith';
 
 export type WestAspectType =
   | 'conjunction'
-  | 'sextile'
-  | 'square'
-  | 'trine'
   | 'opposition'
-  | 'quincunx';
+  | 'trine'
+  | 'square'
+  | 'sextile'
+  | 'quincunx'
+  | 'semisextile'
+  | 'semisquare'
+  | 'sesquiquadrate'
+  | 'quintile'
+  | 'parallel'
+  | 'contraparallel';
 
 export interface WestNatalRequest {
   name?: string;
@@ -142,10 +157,16 @@ export interface WestAnnualProfection {
   lordOfTheYear: WestBodyId;
 }
 
+export type WestEphemerisSource =
+  | 'SVNEPH02_JPL_DE440S'
+  | 'JPL_SPK_DIRECT'
+  | 'VSOP87D_ELP2000_FALLBACK'
+  | 'STUB_PREVIEW';
+
 export interface WestNatalResponse {
   contractVersion: 'west-v1';
   engine: string;
-  ephemerisSource: 'STUB_PREVIEW' | 'SVNEPH02_JPL_DE440S';
+  ephemerisSource: WestEphemerisSource;
   julianDayUt: number;
   julianDayTt: number;
   deltaTSeconds: number;
@@ -169,7 +190,7 @@ export interface WestNatalResponse {
 export interface WestTransitsResponse {
   contractVersion: 'west-v1';
   engine: string;
-  ephemerisSource: 'STUB_PREVIEW' | 'SVNEPH02_JPL_DE440S';
+  ephemerisSource: WestEphemerisSource;
   transitUtcIso: string;
   transitBodies: WestBodyPosition[];
   natalToTransitAspects: WestAspect[];
@@ -177,17 +198,17 @@ export interface WestTransitsResponse {
 }
 
 export interface WestCompositeMidpoint {
-  bodyId: WestBodyId;
+  id: WestBodyId;
   longitudeDeg: number;
   sign: WestSignName;
   degreeInSign: number;
-  house: number;
+  house?: number;
 }
 
 export interface WestSynastryResponse {
   contractVersion: 'west-v1';
   engine: string;
-  ephemerisSource: 'STUB_PREVIEW' | 'SVNEPH02_JPL_DE440S';
+  ephemerisSource: WestEphemerisSource;
   chartA: WestNatalResponse;
   chartB: WestNatalResponse;
   interAspects: WestAspect[];
