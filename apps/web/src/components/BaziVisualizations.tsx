@@ -41,32 +41,32 @@ export const ELEMENT_VISUAL_META: Readonly<
 > = {
   Mộc: {
     hanzi: '木',
-    color: '#2e6f40',
-    softBg: 'rgba(46, 111, 64, 0.14)',
+    color: 'var(--elem-moc)',
+    softBg: 'var(--elem-moc-bg)',
     roleHint: 'Sinh trưởng · Học thuật',
   },
   Hỏa: {
     hanzi: '火',
-    color: '#b52b1e',
-    softBg: 'rgba(181, 43, 30, 0.14)',
+    color: 'var(--elem-hoa)',
+    softBg: 'var(--elem-hoa-bg)',
     roleHint: 'Nhiệt huyết · Danh tiếng',
   },
   Thổ: {
     hanzi: '土',
-    color: '#9a6b20',
-    softBg: 'rgba(154, 107, 32, 0.15)',
+    color: 'var(--elem-tho)',
+    softBg: 'var(--elem-tho-bg)',
     roleHint: 'Ổn định · Nền tảng',
   },
   Kim: {
     hanzi: '金',
-    color: '#5a6475',
-    softBg: 'rgba(90, 100, 117, 0.15)',
+    color: 'var(--elem-kim)',
+    softBg: 'var(--elem-kim-bg)',
     roleHint: 'Kỷ luật · Quyết đoán',
   },
   Thủy: {
     hanzi: '水',
-    color: '#1e5b88',
-    softBg: 'rgba(30, 91, 136, 0.14)',
+    color: 'var(--elem-thuy)',
+    softBg: 'var(--elem-thuy-bg)',
     roleHint: 'Trí tuệ · Lưu thông',
   },
 };
@@ -74,11 +74,11 @@ export const ELEMENT_VISUAL_META: Readonly<
 const PENTAGON_ORDER: readonly FiveElementVi[] = ['Mộc', 'Hỏa', 'Thổ', 'Kim', 'Thủy'];
 
 const PENTAGON_COORDS: ReadonlyArray<{ el: FiveElementVi; x: number; y: number; lx: number; ly: number; anchor: 'middle' | 'start' | 'end' }> = [
-  { el: 'Mộc', x: 210, y: 56, lx: 210, ly: 18, anchor: 'middle' },
-  { el: 'Hỏa', x: 344, y: 152, lx: 382, ly: 146, anchor: 'start' },
-  { el: 'Thổ', x: 292, y: 300, lx: 332, ly: 314, anchor: 'start' },
-  { el: 'Kim', x: 128, y: 300, lx: 88, ly: 314, anchor: 'end' },
-  { el: 'Thủy', x: 76, y: 152, lx: 38, ly: 146, anchor: 'end' },
+  { el: 'Mộc', x: 210, y: 66, lx: 210, ly: -6, anchor: 'middle' },
+  { el: 'Hỏa', x: 344, y: 158, lx: 384, ly: 152, anchor: 'start' },
+  { el: 'Thổ', x: 292, y: 304, lx: 334, ly: 318, anchor: 'start' },
+  { el: 'Kim', x: 128, y: 304, lx: 86, ly: 318, anchor: 'end' },
+  { el: 'Thủy', x: 76, y: 158, lx: 36, ly: 152, anchor: 'end' },
 ];
 
 // Generating cycle (Sinh): 0->1->2->3->4->0
@@ -181,10 +181,10 @@ export function DayMasterStrengthGaugeSvg({
   const outerTickY = cy - (r + 8) * Math.sin(angleRad);
   const accent =
     strengthClass === 'THAN_VUONG'
-      ? '#b52b1e'
+      ? 'var(--vermilion-ink)'
       : strengthClass === 'THAN_NHUOC'
-        ? '#9a6b20'
-        : '#2e6f40';
+        ? 'var(--astral-gold-ink)'
+        : 'var(--jade-ink)';
   const largeArc = 0;
   const fillPath = `M 46 112 A 84 84 0 ${largeArc} 1 ${px.toFixed(1)} ${py.toFixed(1)}`;
 
@@ -271,7 +271,7 @@ export function DayMasterStrengthGaugeSvg({
           strokeWidth="3"
           strokeLinecap="round"
         />
-        <circle cx={px} cy={py} r="5.5" fill="#fffdf9" stroke={accent} strokeWidth="2.8" />
+        <circle cx={px} cy={py} r="5.5" fill="var(--bg-surface)" stroke={accent} strokeWidth="2.8" />
 
         {/* Unobstructed center readout */}
         <text
@@ -369,9 +369,9 @@ export function FiveElementsPentagonSvg({
       </div>
 
       <svg
-        viewBox="-64 -8 548 358"
+        viewBox="-64 -26 548 378"
         width="100%"
-        style={{ maxHeight: '308px', display: 'block', margin: '0 auto' }}
+        style={{ maxHeight: '320px', display: 'block', margin: '0 auto' }}
         role="img"
         aria-label="Đồ thị ngũ giác Ngũ Hành Tương Sinh và Tương Khắc kèm Dụng Thần"
       >
@@ -459,7 +459,7 @@ export function FiveElementsPentagonSvg({
                   cy={node.y}
                   r={radius + 7}
                   fill="none"
-                  stroke="#2e6f40"
+                  stroke="var(--jade-ink)"
                   strokeWidth="2.4"
                   strokeDasharray="3 2"
                 />
@@ -479,7 +479,7 @@ export function FiveElementsPentagonSvg({
                 cy={node.y}
                 r={radius}
                 fill={st.count === 0 ? 'var(--bg-surface)' : meta.softBg}
-                stroke={isKyThan ? '#b52b1e' : meta.color}
+                stroke={isKyThan ? 'var(--vermilion-ink)' : meta.color}
                 strokeWidth={isDungThan || isDayMaster ? '2.5' : '1.8'}
                 strokeDasharray={st.count === 0 ? '4 3' : undefined}
               />
@@ -522,7 +522,7 @@ export function FiveElementsPentagonSvg({
                 dominantBaseline="central"
                 fontSize="9.5"
                 fontWeight="700"
-                fill={st.count === 0 ? 'var(--ink-muted)' : '#fffdf9'}
+                fill={st.count === 0 ? 'var(--ink-muted)' : 'var(--bg-surface)'}
               >
                 {st.count}
               </text>
@@ -547,11 +547,11 @@ export function FiveElementsPentagonSvg({
                 fontWeight={isDungThan || isHyThan || isKyThan ? '700' : '500'}
                 fill={
                   isDungThan
-                    ? '#2e6f40'
+                    ? 'var(--jade-ink)'
                     : isKyThan
-                      ? '#b52b1e'
+                      ? 'var(--vermilion-ink)'
                       : isHyThan
-                        ? '#9a6b20'
+                        ? 'var(--astral-gold-ink)'
                         : 'var(--ink-muted)'
                 }
               >

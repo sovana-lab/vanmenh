@@ -241,10 +241,10 @@ export function ExecutiveSummaryCard({ profile, bundle }: ExecutiveSummaryCardPr
         }}
       >
         {[
-          { label: 'Cốt cách · Mệnh', palace: menhPalace, color: '#b52b1e' },
-          { label: 'Sự nghiệp · Quan', palace: quanPalace, color: '#2e6f40' },
-          { label: 'Tài chính · Tài', palace: taiPalace, color: '#9a6b20' },
-          { label: 'Gia đạo · Phu Thê', palace: phuThePalace, color: '#1e5b88' },
+          { label: 'Cốt cách · Mệnh', palace: menhPalace, color: 'var(--vermilion-ink)' },
+          { label: 'Sự nghiệp · Quan', palace: quanPalace, color: 'var(--jade-ink)' },
+          { label: 'Tài chính · Tài', palace: taiPalace, color: 'var(--astral-gold-ink)' },
+          { label: 'Gia đạo · Phu Thê', palace: phuThePalace, color: 'var(--elem-thuy)' },
         ].map((axis) => {
           const val = scorePalaceVitality(axis.palace);
           const circ = 2 * Math.PI * 20;

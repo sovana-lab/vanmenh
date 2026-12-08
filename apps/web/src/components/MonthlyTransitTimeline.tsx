@@ -184,7 +184,7 @@ export function MonthlyTransitTimeline({ sheet, onSelectBranch }: MonthlyTransit
           viewBox="0 0 600 84"
           width="100%"
           style={{ maxHeight: '92px', display: 'block' }}
-          role="img"
+          role="group"
           aria-label={`Biểu đồ nhịp vận 12 tháng Âm lịch năm ${focusYear}`}
         >
           <line
@@ -217,14 +217,28 @@ export function MonthlyTransitTimeline({ sheet, onSelectBranch }: MonthlyTransit
             const y = clamped >= 0 ? 44 - h : 44;
             const isAct = entry.lunarMonth === activeEntry.lunarMonth;
             const fill =
-              clamped > 0.6 ? '#2e6f40' : clamped < -0.6 ? '#b52b1e' : '#9a6b20';
+              clamped > 0.6
+                ? 'var(--jade-ink)'
+                : clamped < -0.6
+                  ? 'var(--vermilion-ink)'
+                  : 'var(--astral-gold-ink)';
             return (
               <g
                 key={entry.lunarMonth}
+                role="button"
+                tabIndex={0}
+                aria-label={`T${entry.lunarMonth} · Tháng ${entry.lunarMonth} Âm lịch${p ? ` · cung ${p.palaceName}` : ''}`}
                 style={{ cursor: 'pointer' }}
                 onClick={() => {
                   hasInteractedRef.current = true;
                   setSelectedMonth(entry.lunarMonth);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    hasInteractedRef.current = true;
+                    setSelectedMonth(entry.lunarMonth);
+                  }
                 }}
               >
                 {isAct && (

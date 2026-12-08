@@ -40,7 +40,7 @@ export function LandingPage({
   const [copiedMcp, setCopiedMcp] = useState(false);
 
   const handleCopyMcp = async () => {
-    await copyTextWithFallback('npx -y sovana-mcp@0.5.0');
+    await copyTextWithFallback('npx -y sovana-mcp');
     setCopiedMcp(true);
     window.setTimeout(() => setCopiedMcp(false), 2000);
   };
@@ -207,7 +207,7 @@ export function LandingPage({
                 <Terminal size={16} aria-hidden="true" />
               </div>
               <h2 className="m-0 font-display text-lg font-bold text-[var(--ink-deep)]">
-                Lõi Mở SOVANA &amp; MCP 0.5.0
+                Lõi Mở SOVANA &amp; MCP
               </h2>
               <p className="m-0 text-sm leading-relaxed text-[var(--ink-secondary)]">
                 14 công cụ Đông – Tây chuẩn thiên văn cho Claude, Cursor, Antigravity hoặc HTTP <code className="font-code text-xs">/api/agent</code>.
@@ -219,7 +219,7 @@ export function LandingPage({
                 onClick={() => void handleCopyMcp()}
                 className="inline-flex min-h-[44px] flex-1 items-center justify-between gap-2 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] px-3 py-1.5 font-code text-xs font-semibold text-[var(--ink-deep)] hover:border-[var(--border-strong)] cursor-pointer"
               >
-                <span className="truncate">npx -y sovana-mcp@0.5.0</span>
+                <span className="truncate">npx -y sovana-mcp</span>
                 {copiedMcp ? <Check size={14} className="shrink-0 text-[var(--jade-ink)]" /> : <Copy size={14} className="shrink-0" />}
               </button>
               <a

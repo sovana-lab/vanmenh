@@ -568,4 +568,19 @@ describe('Western Astrology API Contract v1 (/api/west/[action])', () => {
       else process.env.VERCEL = prevVercel;
     }
   });
+
+  it('scopes Vercel functions config so api/west/[action].ts bundles api/_lib/wasm/** while East functions exclude it', () => {
+    const vercelCfg = JSON.parse(
+      fs.readFileSync(path.resolve(process.cwd(), 'vercel.json'), 'utf8'),
+    ) as {
+      functions: Record<string, { includeFiles?: string; excludeFiles?: string }>;
+    };
+    const keys = Object.keys(vercelCfg.functions);
+    const westIdx = keys.indexOf('api/west/[action].ts');
+    const eastIdx = keys.indexOf('api/**/*.ts');
+    expect(westIdx).toBeGreaterThanOrEqual(0);
+    expect(eastIdx).toBeGreaterThan(westIdx);
+    expect(vercelCfg.functions['api/west/[action].ts']?.includeFiles).toContain('api/_lib/wasm/**');
+    expect(vercelCfg.functions['api/**/*.ts']?.excludeFiles).toContain('api/_lib/wasm/**');
+  });
 });

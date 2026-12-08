@@ -220,8 +220,8 @@ export function DaiVanTimelineScrubber({
             Đường Cong Nhịp Vận 100 Năm · Chạm cột để chiếu Đại Vận
           </span>
           <span style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
-            <span style={{ color: '#2e6f40', fontWeight: 700 }}>■ Thuận thế</span> ·{' '}
-            <span style={{ color: '#b52b1e', fontWeight: 700 }}>■ Rèn luyện</span>
+            <span style={{ color: 'var(--jade-ink)', fontWeight: 700 }}>■ Thuận thế</span> ·{' '}
+            <span style={{ color: 'var(--vermilion-ink)', fontWeight: 700 }}>■ Rèn luyện</span>
           </span>
         </div>
 
@@ -229,7 +229,7 @@ export function DaiVanTimelineScrubber({
           viewBox={`0 0 ${svgW} ${svgH}`}
           width="100%"
           style={{ maxHeight: '164px', display: 'block' }}
-          role="img"
+          role="group"
           aria-label="Biểu đồ đường cong 10 Đại Vận 100 năm"
         >
           {/* Horizon baseline */}
@@ -242,10 +242,10 @@ export function DaiVanTimelineScrubber({
             strokeDasharray="3 4"
             strokeWidth="1"
           />
-          <text x={padX} y="24" fontSize="8.5" fontWeight="700" fill="#2e6f40" opacity="0.82">
+          <text x={padX} y="24" fontSize="8.5" fontWeight="700" fill="var(--jade-ink)" opacity="0.9">
             THUẬN THẾ
           </text>
-          <text x={padX} y={svgH - 22} fontSize="8.5" fontWeight="700" fill="#b52b1e" opacity="0.82">
+          <text x={padX} y={svgH - 22} fontSize="8.5" fontWeight="700" fill="var(--vermilion-ink)" opacity="0.9">
             THỬ THÁCH
           </text>
 
@@ -268,16 +268,27 @@ export function DaiVanTimelineScrubber({
             const barH = Math.max(8, Math.abs(y2 - y1));
             const isSel = activeCycle !== null && c.cycle.branchIndex === activeCycle.branchIndex;
             const barColor =
-              c.tone === 'tailwind' ? '#2e6f40' : c.tone === 'headwind' ? '#b52b1e' : '#9a6b20';
+              c.tone === 'tailwind'
+                ? 'var(--jade-ink)'
+                : c.tone === 'headwind'
+                  ? 'var(--vermilion-ink)'
+                  : 'var(--astral-gold-ink)';
             const isCur = c.cycle.isCurrent;
-            const isPeak = c.cycle.index === peakCandle.cycle.index;
-            const isTest = c.cycle.index === testCandle.cycle.index && !isPeak;
 
             return (
               <g
                 key={c.cycle.index}
+                role="button"
+                tabIndex={0}
+                aria-label={`${c.cycle.startAge}t · Đại Vận ${c.cycle.index} (${c.cycle.startAge}–${c.cycle.endAge} tuổi, cung ${c.cycle.palaceName}, ${c.tagVi})`}
                 style={{ cursor: 'pointer' }}
                 onClick={() => onSelectBranch(c.cycle.branchIndex)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectBranch(c.cycle.branchIndex);
+                  }
+                }}
               >
                 {isCur && (
                   <>
@@ -298,24 +309,6 @@ export function DaiVanTimelineScrubber({
                       strokeWidth="1"
                       opacity="0.4"
                     />
-                    <rect
-                      x={cx - 34}
-                      y={3}
-                      width="68"
-                      height="14"
-                      rx="3"
-                      fill="var(--ink-deep)"
-                    />
-                    <text
-                      x={cx}
-                      y={12.5}
-                      textAnchor="middle"
-                      fontSize="7.5"
-                      fontWeight="700"
-                      fill="var(--bg-surface)"
-                    >
-                      HIỆN TẠI
-                    </text>
                   </>
                 )}
 
@@ -343,28 +336,6 @@ export function DaiVanTimelineScrubber({
                   strokeWidth={isSel ? '1.5' : '0'}
                 />
 
-                {(isPeak || isTest) && (
-                  <>
-                    <circle
-                      cx={cx}
-                      cy={isPeak ? Math.max(24, top - 8) : Math.min(svgH - 28, top + barH + 8)}
-                      r="7"
-                      fill={isPeak ? '#2e6f40' : '#b52b1e'}
-                    />
-                    <text
-                      x={cx}
-                      y={(isPeak ? Math.max(24, top - 8) : Math.min(svgH - 28, top + barH + 8)) + 0.5}
-                      textAnchor="middle"
-                      dominantBaseline="central"
-                      fontSize="8.5"
-                      fontWeight="700"
-                      fill="#fffdf9"
-                    >
-                      {isPeak ? '1' : '2'}
-                    </text>
-                  </>
-                )}
-
                 <text
                   x={cx}
                   y={svgH - 6}
@@ -378,6 +349,68 @@ export function DaiVanTimelineScrubber({
               </g>
             );
           })}
+
+          {/* Decorative pin & peak/trough badges outside interactive role="button" nodes */}
+          <g aria-hidden="true" style={{ pointerEvents: 'none' }}>
+            {candles.map((c, i) => {
+              const cx = padX + (i + 0.5) * stepX;
+              const y1 = mapY(c.open);
+              const y2 = mapY(c.close);
+              const top = Math.min(y1, y2);
+              const barH = Math.max(8, Math.abs(y2 - y1));
+              const isCur = c.cycle.isCurrent;
+              const isPeak = c.cycle.index === peakCandle.cycle.index;
+              const isTest = c.cycle.index === testCandle.cycle.index && !isPeak;
+              if (!isCur && !isPeak && !isTest) return null;
+              return (
+                <g key={`badge-${c.cycle.index}`}>
+                  {isCur && (
+                    <>
+                      <rect
+                        x={cx - 34}
+                        y={3}
+                        width="68"
+                        height="14"
+                        rx="3"
+                        fill="var(--ink-deep)"
+                      />
+                      <text
+                        x={cx}
+                        y={12.5}
+                        textAnchor="middle"
+                        fontSize="7.5"
+                        fontWeight="700"
+                        fill="var(--bg-surface)"
+                      >
+                        HIỆN TẠI
+                      </text>
+                    </>
+                  )}
+                  {(isPeak || isTest) && (
+                    <>
+                      <circle
+                        cx={cx}
+                        cy={isPeak ? Math.max(24, top - 8) : Math.min(svgH - 28, top + barH + 8)}
+                        r="7"
+                        fill={isPeak ? 'var(--jade-ink)' : 'var(--vermilion-ink)'}
+                      />
+                      <text
+                        x={cx}
+                        y={(isPeak ? Math.max(24, top - 8) : Math.min(svgH - 28, top + barH + 8)) + 0.5}
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        fontSize="8.5"
+                        fontWeight="700"
+                        fill="var(--bg-surface)"
+                      >
+                        {isPeak ? '1' : '2'}
+                      </text>
+                    </>
+                  )}
+                </g>
+              );
+            })}
+          </g>
         </svg>
 
         {/* 3 Milestones to Verify ("3 Mốc Đối Chứng") */}
@@ -394,12 +427,12 @@ export function DaiVanTimelineScrubber({
           }}
         >
           <div>
-            <strong style={{ color: '#2e6f40' }}>① Mốc thuận nhất:</strong> ĐV {peakCandle.cycle.startAge}–
+            <strong style={{ color: 'var(--jade-ink)' }}>① Mốc thuận nhất:</strong> ĐV {peakCandle.cycle.startAge}–
             {peakCandle.cycle.endAge}t ({peakCandle.cycle.startYear}–{peakCandle.cycle.endYear} ·{' '}
             {peakCandle.cycle.palaceName})
           </div>
           <div>
-            <strong style={{ color: '#b52b1e' }}>② Mốc rèn bản lĩnh:</strong> ĐV {testCandle.cycle.startAge}–
+            <strong style={{ color: 'var(--vermilion-ink)' }}>② Mốc rèn bản lĩnh:</strong> ĐV {testCandle.cycle.startAge}–
             {testCandle.cycle.endAge}t ({testCandle.cycle.startYear}–{testCandle.cycle.endYear} ·{' '}
             {testCandle.cycle.palaceName})
           </div>

@@ -84,26 +84,26 @@ export function LiveReadingInspector({
         onValueChange={(v) => onChangeTab(v as InspectorTabId)}
         className="flex flex-col min-h-0 h-full"
       >
-        <div className="flex items-center justify-between gap-1 border-b border-[var(--border-fine)] px-2 sm:px-2.5 py-1.5 shrink-0 bg-[var(--bg-surface)] sm:rounded-t-xl">
-          <TabsList className="flex flex-nowrap flex-1 min-w-0 justify-start overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-[var(--bg-recessed)] p-0.5 gap-0.5">
-            <TabsTrigger value="tong-quan" className="gap-1 px-2 py-1 text-[12px] font-semibold whitespace-nowrap shrink-0 min-h-[44px] lg:min-h-[34px]">
+        <div className="flex items-start justify-between gap-1 border-b border-[var(--border-fine)] px-2 sm:px-2.5 py-1.5 shrink-0 bg-[var(--bg-surface)] sm:rounded-t-xl">
+          <TabsList className="flex flex-wrap flex-1 min-w-0 justify-start bg-[var(--bg-recessed)] p-0.5 gap-0.5">
+            <TabsTrigger value="tong-quan" className="gap-1 px-2 lg:px-1.5 xl:px-2 py-1 text-[12px] font-semibold whitespace-nowrap shrink-0 min-h-[44px] lg:min-h-[34px]">
               <Sparkles size={13} aria-hidden="true" className="hidden 2xl:inline shrink-0" />
               <span>Bắt Mạch</span>
             </TabsTrigger>
-            <TabsTrigger value="cung" className="gap-1 px-2 py-1 text-[12px] font-semibold whitespace-nowrap shrink-0 min-h-[44px] lg:min-h-[34px]">
+            <TabsTrigger value="cung" className="gap-1 px-2 lg:px-1.5 xl:px-2 py-1 text-[12px] font-semibold whitespace-nowrap shrink-0 min-h-[44px] lg:min-h-[34px]">
               <Compass size={13} aria-hidden="true" className="hidden 2xl:inline shrink-0" />
               <span
-                className="max-w-[96px] truncate"
+                className="max-w-[72px] xl:max-w-[96px] truncate"
                 title={activePalace ? `Cung ${activePalace.palaceName}` : 'Cung Đang Chọn'}
               >
                 {activePalace ? `Cung ${activePalace.palaceName}` : 'Cung Đang Chọn'}
               </span>
             </TabsTrigger>
-            <TabsTrigger value="sau-chuong" className="gap-1 px-2 py-1 text-[12px] font-semibold whitespace-nowrap shrink-0 min-h-[44px] lg:min-h-[34px]">
+            <TabsTrigger value="sau-chuong" className="gap-1 px-2 lg:px-1.5 xl:px-2 py-1 text-[12px] font-semibold whitespace-nowrap shrink-0 min-h-[44px] lg:min-h-[34px]">
               <BookOpen size={13} aria-hidden="true" className="hidden 2xl:inline shrink-0" />
               <span>6 Chương Sâu</span>
             </TabsTrigger>
-            <TabsTrigger value="hoi-chuyen-gia" className="gap-1 px-2 py-1 text-[12px] font-semibold whitespace-nowrap shrink-0 min-h-[44px] lg:min-h-[34px]">
+            <TabsTrigger value="hoi-chuyen-gia" className="gap-1 px-2 lg:px-1.5 xl:px-2 py-1 text-[12px] font-semibold whitespace-nowrap shrink-0 min-h-[44px] lg:min-h-[34px]">
               <MessageSquareText size={13} aria-hidden="true" className="hidden 2xl:inline shrink-0" />
               <span>Hỏi Chuyên Gia</span>
             </TabsTrigger>

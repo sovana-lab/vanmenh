@@ -46,6 +46,9 @@ describe('Round 3 Visual Overhaul — Mountain Hero Scroll & Maximum Visualizati
     expect(motto.textContent).toContain('Hiểu thời để giữ mình');
     // Dense 3-bullet feature ledger was removed from left column
     expect(screen.queryByText(/An 105\+9 sao theo 3 phái chuẩn mực/i)).toBeNull();
+    // MCP copy button must not reference an unpublished npm version tag
+    expect(screen.getByText('npx -y sovana-mcp')).toBeTruthy();
+    expect(screen.queryByText(/sovana-mcp@0\.5\.0/)).toBeNull();
   });
 
   it('renders Five-Elements Pentagon, Strength Gauge, Day Master highlight, 100-Year Life Curve, 12-Month Wave, and 4-Axis Vitality Rings', () => {

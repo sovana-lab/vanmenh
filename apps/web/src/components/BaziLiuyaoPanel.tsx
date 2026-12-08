@@ -532,7 +532,14 @@ export function BaziLiuyaoPanel({
                 <div style={{ fontSize: '0.8125rem', color: 'var(--ink-secondary)', fontWeight: 500 }}>
                   {p.napAmVi}
                 </div>
-                <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: '0.2rem' }}>
+                <div
+                  className="mono"
+                  style={{
+                    fontSize: '0.75rem',
+                    color: isDayMasterPillar ? 'var(--ink-secondary)' : 'var(--ink-muted)',
+                    marginTop: '0.2rem',
+                  }}
+                >
                   Không vong: {p.tuanKhongVi}
                 </div>
                 {p.trangSinhVi && (
@@ -558,7 +565,10 @@ export function BaziLiuyaoPanel({
                       <span className={`elem-${hs.elementVi}`} style={{ fontWeight: 600 }}>
                         {hs.stemVi} ({hs.tenGodVi})
                       </span>
-                      <span className="mono" style={{ color: 'var(--ink-muted)' }}>
+                      <span
+                        className="mono"
+                        style={{ color: isDayMasterPillar ? 'var(--ink-secondary)' : 'var(--ink-muted)' }}
+                      >
                         {hs.weightPct}%
                       </span>
                     </div>

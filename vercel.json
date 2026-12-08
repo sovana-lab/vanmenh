@@ -5,7 +5,7 @@
   "outputDirectory": "apps/web/dist",
   "functions": {
     "api/west/[action].ts": {
-      "includeFiles": "api/_lib/wasm/*",
+      "includeFiles": "api/_lib/wasm/**",
       "excludeFiles": "{apps/web/**,kb/**,rectification-bank/**}"
     },
     "api/**/*.ts": {

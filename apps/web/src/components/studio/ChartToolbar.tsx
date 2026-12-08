@@ -85,10 +85,10 @@ export function ChartToolbar({
     <TooltipProvider delayDuration={250}>
       <div
         data-testid="studio-chart-toolbar"
-        className="vm-print-hide flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5 rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2 py-1 text-[12px]"
+        className="vm-print-hide flex flex-wrap 2xl:flex-nowrap items-center justify-between gap-1.5 rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2 py-1 text-[12px]"
       >
         {/* Left: School selector + Year stepper + Đại Vận scrubber */}
-        <div className="flex flex-wrap lg:flex-nowrap items-center gap-1 min-w-0">
+        <div className="flex flex-wrap 2xl:flex-nowrap items-center gap-1 min-w-0">
           {onToggleSilo && (
             <select
               aria-label="Chọn trường phái Tử Vi"
@@ -162,7 +162,7 @@ export function ChartToolbar({
         </div>
 
         {/* Right: Quick Action Ghost Icons + Customize Popover */}
-        <div className="flex flex-wrap lg:flex-nowrap items-center gap-0.5 shrink-0">
+        <div className="flex flex-wrap 2xl:flex-nowrap items-center gap-0.5 shrink-0">
           {onEditProfile && (
             <Tooltip>
               <TooltipTrigger asChild>

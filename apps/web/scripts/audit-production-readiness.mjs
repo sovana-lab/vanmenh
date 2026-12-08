@@ -187,6 +187,8 @@ async function main() {
   assert.ok(westJs && westCss, `Expected lazy WestApp JS & CSS chunks, found: ${westJs}, ${westCss}`);
   const indexContent = fs.readFileSync(path.join(WEB_DIR, 'dist', 'assets', indexJs), 'utf8');
   assert.ok(!indexContent.includes('STUB_PREVIEW'), 'East entry bundle must not contain WestApp code');
+  assert.ok(!indexContent.includes('SVNEPH02'), 'East entry bundle must not contain West WASM ephemeris markers');
+  assert.ok(!indexContent.includes('sovana_wasm'), 'East entry bundle must not contain WASM glue');
   assert.ok(!indexContent.includes('SOVANA · WEST'), 'East entry bundle must not contain WestApp UI strings');
 
   // Start local production preview server on 127.0.0.1:4186
@@ -328,8 +330,9 @@ async function main() {
     await page.getByTestId('west-app-root').waitFor({ state: 'visible', timeout: 10_000 });
     await page.getByTestId('west-natal-wheel-svg').waitFor({ state: 'visible', timeout: 10_000 });
 
-    const previewBadge = await page.getByTestId('west-preview-ephemeris-badge').textContent();
-    assert.ok(previewBadge?.includes('Preview Ephemeris'), `Missing Preview Ephemeris badge: ${previewBadge}`);
+    const jplBadge = await page.getByTestId('west-jpl-ephemeris-badge').textContent();
+    assert.ok(jplBadge?.includes('JPL DE440s'), `Missing JPL DE440s ephemeris badge: ${jplBadge}`);
+    assert.equal(await page.getByTestId('west-preview-ephemeris-badge').count(), 0, 'STUB_PREVIEW badge must not render');
 
     const wheelBox = await page.getByTestId('west-natal-wheel-svg').boundingBox();
     assert.ok(wheelBox && wheelBox.width >= 300 && wheelBox.height >= 300, `Unexpected wheel size: ${JSON.stringify(wheelBox)}`);

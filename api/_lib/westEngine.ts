@@ -248,24 +248,16 @@ interface SovanaWasmModule {
 const require = createRequire(import.meta.url);
 let cachedWestEngine: SovanaWestWasmInstance | null = null;
 
-function resolveWasmAssetPath(fileName: string): string {
-  const here = path.dirname(fileURLToPath(import.meta.url));
-  const candidates = [
-    path.resolve(here, 'wasm', fileName),
-    path.resolve(process.cwd(), 'api', '_lib', 'wasm', fileName),
-  ];
-  for (const candidate of candidates) {
-    if (fs.existsSync(candidate)) {
-      return candidate;
-    }
-  }
-  throw new Error(`Unable to locate server-only WASM asset '${fileName}' in api/_lib/wasm/`);
-}
-
 function getWestWasmEngine(): SovanaWestWasmInstance {
   if (cachedWestEngine) return cachedWestEngine;
-  const jsPath = resolveWasmAssetPath('sovana_wasm.js');
-  const ephPath = resolveWasmAssetPath('svneph02_1900_2100.bin');
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  // Explicit static paths so @vercel/nft traces all server-only WASM assets cleanly
+  const jsPath = fs.existsSync(path.join(here, 'wasm', 'sovana_wasm.js'))
+    ? path.join(here, 'wasm', 'sovana_wasm.js')
+    : path.join(process.cwd(), 'api', '_lib', 'wasm', 'sovana_wasm.js');
+  const ephPath = fs.existsSync(path.join(here, 'wasm', 'svneph02_1900_2100.bin'))
+    ? path.join(here, 'wasm', 'svneph02_1900_2100.bin')
+    : path.join(process.cwd(), 'api', '_lib', 'wasm', 'svneph02_1900_2100.bin');
   const mod = require(jsPath) as SovanaWasmModule;
   const svnephBytes = fs.readFileSync(ephPath);
   cachedWestEngine = new mod.SovanaWestWasmEngine(svnephBytes);
