@@ -25,7 +25,7 @@
         "Legacy URLs /#name=..., /?tab=..., /?step=2 auto-route cleanly into /app preserving full state",
         "Default theme for /app is son-mai (Obsidian) when no stored user preference exists; 1-click toggle persists hoang-giay or son-mai"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "V5-03",

@@ -1,9 +1,11 @@
+import { resolveRoute } from './router';
+
 export type SacredTheme = 'son-mai' | 'hoang-giay';
 
 export const THEME_STORAGE_KEY = 'vanmenh.theme.v2';
 
 export const THEME_META_COLOR: Record<SacredTheme, string> = {
-  'son-mai': '#110D0A',
+  'son-mai': '#070708',
   'hoang-giay': '#FAF6EE',
 };
 
@@ -11,13 +13,36 @@ export function normalizeSacredTheme(value: unknown): SacredTheme {
   return value === 'son-mai' ? 'son-mai' : 'hoang-giay';
 }
 
-export function readStoredTheme(): SacredTheme {
+export function hasStoredThemePreference(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
+    return raw === 'son-mai' || raw === 'hoang-giay';
+  } catch {
+    return false;
+  }
+}
+
+export function getDefaultThemeForRoute(pathname: string, search = '', hash = ''): SacredTheme {
+  const { route } = resolveRoute(pathname, search, hash);
+  return route === 'studio' ? 'son-mai' : 'hoang-giay';
+}
+
+export function readStoredTheme(pathname?: string, search?: string, hash?: string): SacredTheme {
   if (typeof window === 'undefined') return 'hoang-giay';
   try {
-    return normalizeSacredTheme(window.localStorage.getItem(THEME_STORAGE_KEY));
+    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (stored === 'son-mai' || stored === 'hoang-giay') {
+      return stored;
+    }
   } catch {
-    return 'hoang-giay';
+    // Ignore storage read restrictions
   }
+  return getDefaultThemeForRoute(
+    pathname ?? window.location.pathname,
+    search ?? window.location.search,
+    hash ?? window.location.hash,
+  );
 }
 
 export function applySacredThemeToDocument(theme: SacredTheme, persist = true): void {

@@ -27,9 +27,15 @@ import {
   type RectificationAnswerInput,
 } from './lib/apiClient';
 import { copyTextWithFallback } from './lib/clipboard';
+import { resolveRoute, type AppRoute } from './lib/router';
 import { sacredAudio } from './lib/sacredAudio';
 import { buildPlainTextDossier } from './lib/textDossier';
-import { applySacredThemeToDocument, readStoredTheme, type SacredTheme } from './lib/theme';
+import {
+  applySacredThemeToDocument,
+  hasStoredThemePreference,
+  readStoredTheme,
+  type SacredTheme,
+} from './lib/theme';
 import {
   createBlankBirthProfile,
   DEMO_PRESETS,
@@ -85,6 +91,7 @@ function pad2(n: number): string {
 }
 
 function getInitialAppState(): {
+  route: AppRoute;
   profile: BirthProfileState;
   hasCast: boolean;
   primaryTab: PrimaryTabId;
@@ -92,8 +99,22 @@ function getInitialAppState(): {
   toolSubTab: ToolSubTabId;
 } {
   if (typeof window !== 'undefined') {
+    const resolvedRoute = resolveRoute(
+      window.location.pathname,
+      window.location.search,
+      window.location.hash,
+    );
+    if (resolvedRoute.redirectUrl) {
+      window.history.replaceState(null, '', resolvedRoute.redirectUrl);
+    }
+
     const search = window.location.search;
     const hash = window.location.hash;
+    const searchParams = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
+    const hashParams = new URLSearchParams(hash.replace(/^[#?]+/, ''));
+    const isDemo = searchParams.get('demo') === '1';
+    const isStep2 = searchParams.get('step') === '2' || hashParams.get('step') === '2';
+
     const tabOverride = parseTabOverrideFromUrl(search, hash);
     const resolved = parsePrimaryTabAndSubView(search, hash);
     const combinedUrl = search && hash ? `${search}${hash}` : hash || search;
@@ -101,6 +122,7 @@ function getInitialAppState(): {
     if (parsed) {
       const hasCast = parsed.step >= 2 || parsed.realm !== 'thien-thoi' || tabOverride !== null;
       return {
+        route: resolvedRoute.route === 'landing' && hasCast ? 'studio' : resolvedRoute.route,
         profile: parsed.profile,
         hasCast,
         primaryTab: resolved.primaryTab,
@@ -108,12 +130,13 @@ function getInitialAppState(): {
         toolSubTab: resolved.toolSubTab ?? 'hoi-chuyen-gia',
       };
     }
-    if (tabOverride) {
+    if (tabOverride || isStep2) {
       const saved = loadSavedProfiles();
       const fallbackProfile: BirthProfileState = saved[0]
         ? { ...saved[0], hasBirthDate: true, hasBirthTime: true }
         : { ...DEMO_PRESETS[0]!.profile, hasBirthDate: true, hasBirthTime: true };
       return {
+        route: resolvedRoute.route === 'agents' ? 'agents' : 'studio',
         profile: fallbackProfile,
         hasCast: true,
         primaryTab: resolved.primaryTab,
@@ -121,8 +144,27 @@ function getInitialAppState(): {
         toolSubTab: resolved.toolSubTab ?? 'hoi-chuyen-gia',
       };
     }
+    if (isDemo) {
+      return {
+        route: 'studio',
+        profile: { ...DEMO_PRESETS[0]!.profile, hasBirthDate: true, hasBirthTime: true },
+        hasCast: true,
+        primaryTab: 'la-so',
+        overviewSubView: 'bat-mach',
+        toolSubTab: 'hoi-chuyen-gia',
+      };
+    }
+    return {
+      route: resolvedRoute.route,
+      profile: createBlankBirthProfile(),
+      hasCast: false,
+      primaryTab: 'tong-quan',
+      overviewSubView: 'bat-mach',
+      toolSubTab: 'hoi-chuyen-gia',
+    };
   }
   return {
+    route: 'landing',
     profile: createBlankBirthProfile(),
     hasCast: false,
     primaryTab: 'tong-quan',
@@ -137,6 +179,8 @@ export function App() {
     initialRef.current = getInitialAppState();
   }
 
+  const [route, setRoute] = useState<AppRoute>(initialRef.current.route);
+  const hasUserToggledThemeRef = useRef<boolean>(false);
   const [theme, setTheme] = useState<SacredTheme>(() => readStoredTheme());
   const [audioPlaying, setAudioPlaying] = useState<boolean>(() => sacredAudio.isPlaying());
   const [profile, setProfile] = useState<BirthProfileState>(initialRef.current.profile);
@@ -184,8 +228,14 @@ export function App() {
   const [showScrollTop, setShowScrollTop] = useState(false);
 
   useEffect(() => {
-    applySacredThemeToDocument(theme, true);
+    applySacredThemeToDocument(theme, hasUserToggledThemeRef.current);
   }, [theme]);
+
+  useEffect(() => {
+    if (!hasUserToggledThemeRef.current && !hasStoredThemePreference()) {
+      setTheme(route === 'studio' ? 'son-mai' : 'hoang-giay');
+    }
+  }, [route]);
 
   useEffect(() => {
     setAudioPlaying(sacredAudio.isPlaying());
@@ -254,9 +304,7 @@ export function App() {
     retrySeed,
   ]);
 
-  const [isAgentsRoute, setIsAgentsRoute] = useState<boolean>(
-    () => typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/agents',
-  );
+  const isAgentsRoute = route === 'agents';
 
   // Sync URL hash quietly when cast (skip while viewing /agents guide)
   useEffect(() => {
@@ -266,9 +314,7 @@ export function App() {
     });
     const hashIdx = nextUrl.indexOf('#');
     if (hashIdx >= 0) {
-      const nextRelative = window.location.search
-        ? `${window.location.pathname}${nextUrl.slice(hashIdx)}`
-        : nextUrl.slice(hashIdx);
+      const nextRelative = `/app${nextUrl.slice(hashIdx)}`;
       window.history.replaceState(null, '', nextRelative);
     }
   }, [hasCast, isAgentsRoute, profile, primaryTab, toolSubTab]);
@@ -355,6 +401,7 @@ export function App() {
     setProfile(nextProfile);
     setHasCast(true);
     setIsEditingForm(false);
+    setRoute('studio');
     setToolSubTab('khao-gio');
     setPrimaryTab('cong-cu');
     void startRectificationSession(nextProfile);
@@ -372,6 +419,7 @@ export function App() {
     setProfile(nextProfile);
     setHasCast(true);
     setIsEditingForm(false);
+    setRoute('studio');
 
     const expectedIso = `${String(nextProfile.year).padStart(4, '0')}-${pad2(nextProfile.month)}-${pad2(nextProfile.day)}T${pad2(nextProfile.hour)}:${pad2(nextProfile.minute)}:00`;
     if (bundle && bundle.temporal.inputEcho.isoWallClock !== expectedIso) {
@@ -551,31 +599,65 @@ export function App() {
     { id: 'cong-cu', label: 'Công Cụ', icon: <Wrench size={15} aria-hidden="true" /> },
   ];
 
+  const applyLocationRoute = useCallback((nextPath?: string) => {
+    if (typeof window === 'undefined') return;
+    if (nextPath && `${window.location.pathname}${window.location.search}${window.location.hash}` !== nextPath) {
+      window.history.pushState(null, '', nextPath);
+    }
+    const resolvedRoute = resolveRoute(
+      window.location.pathname,
+      window.location.search,
+      window.location.hash,
+    );
+    if (resolvedRoute.redirectUrl) {
+      window.history.replaceState(null, '', resolvedRoute.redirectUrl);
+    }
+    setRoute(resolvedRoute.route);
+    const params = new URLSearchParams(window.location.search.replace(/^\?/, ''));
+    if (params.get('demo') === '1') {
+      setProfile({ ...DEMO_PRESETS[0]!.profile, hasBirthDate: true, hasBirthTime: true });
+      setHasCast(true);
+      setIsEditingForm(false);
+      setPrimaryTab('la-so');
+    } else if (resolvedRoute.route === 'landing') {
+      setIsEditingForm(true);
+    }
+  }, []);
+
   useEffect(() => {
     const onPopState = () => {
-      setIsAgentsRoute(window.location.pathname.replace(/\/+$/, '') === '/agents');
+      applyLocationRoute();
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  }, [applyLocationRoute]);
 
   const openAgentsPage = useCallback(() => {
     sacredAudio.playWoodblockTap();
-    if (window.location.pathname.replace(/\/+$/, '') !== '/agents') {
-      window.history.pushState(null, '', '/agents');
-    }
-    setIsAgentsRoute(true);
+    applyLocationRoute('/agents');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  }, [applyLocationRoute]);
 
   const navigateHome = useCallback(() => {
     sacredAudio.playWoodblockTap();
-    if (window.location.pathname !== '/') {
-      window.history.pushState(null, '', '/');
-    }
-    setIsAgentsRoute(false);
+    applyLocationRoute('/');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  }, [applyLocationRoute]);
+
+  const openStudioPage = useCallback(
+    (demo = false) => {
+      sacredAudio.playWoodblockTap();
+      if (demo) {
+        setProfile({ ...DEMO_PRESETS[0]!.profile, hasBirthDate: true, hasBirthTime: true });
+        setHasCast(true);
+        setIsEditingForm(false);
+        setPrimaryTab('la-so');
+      }
+      applyLocationRoute(demo ? '/app?demo=1' : '/app');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [applyLocationRoute],
+  );
 
   const hasRealBirthDate = profile.hasBirthDate !== false;
   const isInvariantBundle = Boolean(
@@ -660,6 +742,7 @@ export function App() {
                 aria-label={theme === 'hoang-giay' ? 'Chuyển sang giao diện tối (Sơn Mài)' : 'Chuyển sang giao diện giấy sáng (Hoàng Giấy)'}
                 onClick={() => {
                   sacredAudio.playWoodblockTap();
+                  hasUserToggledThemeRef.current = true;
                   setTheme((t) => (t === 'hoang-giay' ? 'son-mai' : 'hoang-giay'));
                 }}
               >
@@ -779,7 +862,29 @@ export function App() {
                       An 109 sao chuẩn thiên văn · Đối chiếu 3 năm qua · 6 chương chuyên sâu.
                     </p>
                   </div>
-                  <div className="vm-hero-banner-cta">
+                  <div className="vm-hero-banner-cta" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                    <a
+                      href="/app"
+                      className="vm-btn vm-btn-primary vm-btn-sm"
+                      style={{ minHeight: '44px', whiteSpace: 'nowrap', textDecoration: 'none' }}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        openStudioPage(false);
+                      }}
+                    >
+                      <span>Mở Studio</span>
+                    </a>
+                    <a
+                      href="/app?demo=1"
+                      className="vm-btn vm-btn-sm"
+                      style={{ minHeight: '44px', whiteSpace: 'nowrap', textDecoration: 'none' }}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        openStudioPage(true);
+                      }}
+                    >
+                      <span>Xem thử lá số mẫu</span>
+                    </a>
                     <button
                       type="button"
                       className="vm-btn vm-btn-sm"
@@ -788,6 +893,7 @@ export function App() {
                         sacredAudio.playWoodblockTap();
                         setHasCast(true);
                         setIsEditingForm(false);
+                        setRoute('studio');
                         setToolSubTab('bazi-liuyao');
                         setPrimaryTab('cong-cu');
                       }}
@@ -1288,4 +1394,5 @@ export function App() {
   );
 }
 
+export { App as RootRouter };
 export default App;
