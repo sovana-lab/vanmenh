@@ -28,7 +28,7 @@ const MCP_CLIENTS: readonly ClientConfigSpec[] = [
         mcpServers: {
           sovana: {
             command: 'npx',
-            args: ['-y', 'sovana-mcp@0.4.0'],
+            args: ['-y', 'sovana-mcp@0.4.1'],
           },
         },
       },
@@ -46,7 +46,7 @@ const MCP_CLIENTS: readonly ClientConfigSpec[] = [
         mcpServers: {
           sovana: {
             command: 'npx',
-            args: ['-y', 'sovana-mcp@0.4.0'],
+            args: ['-y', 'sovana-mcp@0.4.1'],
           },
         },
       },
@@ -64,7 +64,7 @@ const MCP_CLIENTS: readonly ClientConfigSpec[] = [
         mcpServers: {
           sovana: {
             command: 'npx',
-            args: ['-y', 'sovana-mcp@0.4.0'],
+            args: ['-y', 'sovana-mcp@0.4.1'],
           },
         },
       },
@@ -83,7 +83,7 @@ const MCP_CLIENTS: readonly ClientConfigSpec[] = [
           sovana: {
             type: 'stdio',
             command: 'npx',
-            args: ['-y', 'sovana-mcp@0.4.0'],
+            args: ['-y', 'sovana-mcp@0.4.1'],
           },
         },
       },
@@ -101,7 +101,7 @@ const MCP_CLIENTS: readonly ClientConfigSpec[] = [
         mcpServers: {
           sovana: {
             command: 'npx',
-            args: ['-y', 'sovana-mcp@0.4.0'],
+            args: ['-y', 'sovana-mcp@0.4.1'],
           },
         },
       },
@@ -151,7 +151,7 @@ const MCP_TOOLS: readonly { name: string; scope: string; desc: string }[] = [
   },
   {
     name: 'compare_charts_hopban',
-    scope: 'Hợp Bàn 3 chế độ v0.4.0',
+    scope: 'Hợp Bàn 3 chế độ v0.4.1',
     desc: 'Đối chiếu tương hợp 2 lá số theo 3 chế độ (HON_NHAN · HOP_TAC · CHA_ME_CON_CAI): Tử Vi Phi Tứ Hóa + Bát Tự Hỷ Dụng Thần, kèm mã băm RFC 8785 SHA-256 kiểm chứng.',
   },
   {
@@ -226,7 +226,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
       {/* Hero Header */}
       <section className="rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-5 sm:p-6">
         <span className="inline-block rounded-md border border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--astral-gold-ink)]">
-          AGPL-3.0 Open Source · Zero Auth · RFC 8785 SHA-256 · sovana-mcp@0.4.0
+          AGPL-3.0 Open Source · Zero Auth · RFC 8785 SHA-256 · sovana-mcp@0.4.1
         </span>
         <h1
           id="agents-guide-heading"
@@ -237,21 +237,21 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
         <p className="m-0 max-w-[68ch] text-[15px] leading-relaxed text-[var(--ink-secondary)]">
           LLM không thể tự tính chính xác lịch Âm–Dương Việt Nam, giờ Mặt Trời thật hay an 105+9 sao Tử Vi (104+9 ở Bắc Phái Phi Tinh).
           Kết nối trực tiếp <strong className="text-[var(--ink-deep)]">SOVANA MCP</strong> (
-          <code className="font-code text-[13px]">npx -y sovana-mcp@0.4.0</code>) hoặc gọi{' '}
+          <code className="font-code text-[13px]">npx -y sovana-mcp@0.4.1</code>) hoặc gọi{' '}
           <strong className="text-[var(--ink-deep)]">HTTP Oracle</strong> (
           <code className="font-code text-[13px]">/api/agent</code> &amp;{' '}
           <code className="font-code text-[13px]">POST /api/trach-nhat</code>) để nhận kết quả tất định,
-          đồng nhất 100% trên lõi v0.4.0 và kiểm chứng bằng mã băm SHA-256.
+          đồng nhất 100% trên lõi v0.4.1 và kiểm chứng bằng mã băm SHA-256.
         </p>
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 py-2.5">
           <div className="flex items-center gap-2 text-sm text-[var(--ink-deep)]">
             <Terminal size={15} className="shrink-0 text-[var(--vermilion-ink)]" aria-hidden="true" />
-            <code className="font-code text-[13.5px] font-semibold">npx -y sovana-mcp@0.4.0</code>
+            <code className="font-code text-[13.5px] font-semibold">npx -y sovana-mcp@0.4.1</code>
           </div>
           <button
             type="button"
-            onClick={() => void handleCopy('npx', 'npx -y sovana-mcp@0.4.0')}
+            onClick={() => void handleCopy('npx', 'npx -y sovana-mcp@0.4.1')}
             style={{ minHeight: '44px' }}
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[var(--vermilion-anchor)] px-3.5 py-2 text-xs font-semibold text-[var(--vermilion-cta-text)] hover:bg-[var(--vermilion-hover)] cursor-pointer"
           >
@@ -267,7 +267,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
         aria-labelledby="agents-mcp-setup"
       >
         <h2 id="agents-mcp-setup" className="m-0 text-lg font-bold text-[var(--ink-deep)]">
-          1. Cài đặt Local Stdio MCP (Khuyên dùng — Đầy đủ tính năng v0.4.0)
+          1. Cài đặt Local Stdio MCP (Khuyên dùng — Đầy đủ tính năng v0.4.1)
         </h2>
         <p className="mt-1.5 mb-4 text-sm leading-relaxed text-[var(--ink-secondary)]">
           Chạy trực tiếp trên máy người dùng (0 giới hạn tốc độ, hỗ trợ đủ 3 phái Tử Vi gồm Bắc Phái Phi Tinh, Hợp Bàn 3 chế độ, Bát Tự 10 Đại Vận, Lục Hào Tăng San Bốc Dịch và Trạch Nhật Chọn Ngày Tốt đồng nhất 100% với bản Web).
@@ -339,7 +339,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
         aria-labelledby="agents-tools-heading"
       >
         <h2 id="agents-tools-heading" className="mb-4 mt-0 text-lg font-bold text-[var(--ink-deep)]">
-          2. 10 Công Cụ Tất Định Trong sovana-mcp@0.4.0
+          2. 10 Công Cụ Tất Định Trong sovana-mcp@0.4.1
         </h2>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {MCP_TOOLS.map((tool) => (
@@ -406,7 +406,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
             <thead>
               <tr className="border-b border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-deep)]">
                 <th className="p-3 font-bold">Tiêu chí</th>
-                <th className="p-3 font-bold">Local Stdio MCP (sovana-mcp@0.4.0)</th>
+                <th className="p-3 font-bold">Local Stdio MCP (sovana-mcp@0.4.1)</th>
                 <th className="p-3 font-bold">Hosted HTTP (/api/agent, /api/hop-ban &amp; /api/trach-nhat)</th>
               </tr>
             </thead>
@@ -414,7 +414,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
               <tr>
                 <td className="p-3 font-semibold text-[var(--ink-deep)]">Trường phái Tử Vi</td>
                 <td className="p-3">nam-phai, toan-thu, bac-phai-phi-tinh, both, all</td>
-                <td className="p-3">nam-phai, toan-thu, bac-phai-phi-tinh (đồng nhất v0.4.0, lộ trình 10 Đại Vận 100 năm)</td>
+                <td className="p-3">nam-phai, toan-thu, bac-phai-phi-tinh (đồng nhất v0.4.1, lộ trình 10 Đại Vận 100 năm)</td>
               </tr>
               <tr>
                 <td className="p-3 font-semibold text-[var(--ink-deep)]">Hợp Bàn, Bát Tự, Lục Hào &amp; Trạch Nhật</td>
@@ -453,7 +453,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
           >
             <strong className="text-sm text-[var(--ink-deep)]">sovana-lab/sovana</strong>
             <span className="text-xs leading-relaxed text-[var(--ink-secondary)]">
-              Core Polyglot Engine (TS ↔ Python ↔ Rust lockstep) &amp; sovana-mcp@0.4.0 (AGPL-3.0)
+              Core Polyglot Engine (TS ↔ Python ↔ Rust lockstep) &amp; sovana-mcp@0.4.1 (AGPL-3.0)
             </span>
           </a>
           <a

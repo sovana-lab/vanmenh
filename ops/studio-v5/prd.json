@@ -114,7 +114,7 @@
         "Vision Critic subagent inspects all screenshots (Desktop Giấy Dó & Sơn Mài, Landing, Mobile 375/390, A4 Print, Secondary Views) and confirms zero layout, clipping, or aesthetic defects",
         "Lockstep sovana-*@0.4.1 + Studio v5 merged to main, CI green, and deployed cleanly to Vercel Production"
       ],
-      "passes": false
+      "passes": true
     }
   ]
 }

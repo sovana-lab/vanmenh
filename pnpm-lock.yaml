@@ -15,14 +15,14 @@ importers:
         specifier: workspace:*
         version: link:rectification-bank
       sovana-geo-time:
-        specifier: 0.4.0
-        version: 0.4.0
+        specifier: 0.4.1
+        version: 0.4.1
       sovana-kernel:
-        specifier: 0.4.0
-        version: 0.4.0
+        specifier: 0.4.1
+        version: 0.4.1
       sovana-solver:
-        specifier: 0.4.0
-        version: 0.4.0
+        specifier: 0.4.1
+        version: 0.4.1
     devDependencies:
       '@types/node':
         specifier: ^22.10.0
@@ -1697,16 +1697,16 @@ packages:
     resolution: {integrity: sha512-J7ZjMvHd9O1fcT/5V09QWaaSl2BbWx3F6O08spde82Namf9UB0GxRVIPiNbVsdKkoizHiSpTodo3vp2bAy91MA==}
     engines: {node: '>=6.0.0'}
 
-  sovana-geo-time@0.4.0:
-    resolution: {integrity: sha512-QDUUl2npWKnupD9XZbczV8lU4lfDdD3AleriFlz2TezQaUyKhzA0wmwAAIUWesKoAC2yggJzZmWpaszbifMNyg==}
+  sovana-geo-time@0.4.1:
+    resolution: {integrity: sha512-MOQJkbFAeMGhsI7JplgOhzMiNBnJrD8XOwGFrUQTcSiDGJJtegvK4fCzV2HgJZAMzE4NXV2DdTTtNVZOD6ow6w==}
     engines: {node: '>=22.0.0'}
 
-  sovana-kernel@0.4.0:
-    resolution: {integrity: sha512-r4jm3MhKAhqfIlYmOkts2CxXxG20ZHs/wmSTEbxGsn2Dn084R3sraaNDVpUIhjgBcAUbtiv2VUK24vtNR97LIQ==}
+  sovana-kernel@0.4.1:
+    resolution: {integrity: sha512-8ByGHXppRR9D2aotqOkJstdJsip3TONKQtILvob3q8JT1hEan6cU+tlExQvfHHYGL12LngxNYpFPQdL+D/6t2w==}
     engines: {node: '>=22.0.0'}
 
-  sovana-solver@0.4.0:
-    resolution: {integrity: sha512-o9cYh8aPNWtNi53YJj4o2meSN96/f8KhEat42rCdY0hLcwO6HPLiZWN3X7+kIc3IeqxNV3rQbIAgJWoXFnpuWw==}
+  sovana-solver@0.4.1:
+    resolution: {integrity: sha512-63EK9a/okmv9wK5fbBieasOrnWxKCbipc41KS1ntLvtykAFW5AC+f7ohoIWFYlYiTwdCwPvAs8MQKQpRoIvlDA==}
     engines: {node: '>=22.0.0'}
 
   stackback@0.0.2:
@@ -3269,16 +3269,16 @@ snapshots:
 
   source-map-js@1.2.4: {}
 
-  sovana-geo-time@0.4.0: {}
+  sovana-geo-time@0.4.1: {}
 
-  sovana-kernel@0.4.0:
+  sovana-kernel@0.4.1:
     dependencies:
-      sovana-geo-time: 0.4.0
+      sovana-geo-time: 0.4.1
 
-  sovana-solver@0.4.0:
+  sovana-solver@0.4.1:
     dependencies:
-      sovana-geo-time: 0.4.0
-      sovana-kernel: 0.4.0
+      sovana-geo-time: 0.4.1
+      sovana-kernel: 0.4.1
 
   stackback@0.0.2: {}
 
