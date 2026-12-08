@@ -25,10 +25,95 @@ describe('Western Astrology API Contract v1 (/api/west/[action])', () => {
     const contract = JSON.parse(fs.readFileSync(CONTRACT_PATH, 'utf8')) as {
       contractVersion: string;
       polarFallbackThresholdLatDeg: number;
-      endpoints: Record<string, unknown>;
+      enums: { zodiacSign: string[]; bodyId: string[] };
+      endpoints: {
+        'POST /api/west/natal': {
+          response: {
+            properties: {
+              bodies: { items: { properties: { id: { enum: string[] }; sign: { enum: string[] } } } };
+              hellenistic: {
+                properties: {
+                  lots: { items: { required: string[]; properties: { sign: { enum: string[] }; formula: { type: string } } } };
+                  annualProfection: {
+                    properties: {
+                      profectedSign: { enum: string[] };
+                      lordOfTheYear: { enum: string[] };
+                    };
+                  };
+                };
+              };
+            };
+          };
+        };
+        'POST /api/west/transits': {
+          response: {
+            properties: {
+              transitBodies: { $ref: string };
+              natalToTransitAspects: { $ref: string };
+              sha256: { pattern: string };
+            };
+          };
+        };
+        'POST /api/west/synastry': {
+          response: {
+            properties: {
+              compositeMidpoints: {
+                items: { properties: { sign: { enum: string[] } } };
+              };
+            };
+          };
+        };
+      } & Record<string, unknown>;
     };
+    const expectedLowerSigns = [
+      'aries',
+      'taurus',
+      'gemini',
+      'cancer',
+      'leo',
+      'virgo',
+      'libra',
+      'scorpio',
+      'sagittarius',
+      'capricorn',
+      'aquarius',
+      'pisces',
+    ];
     expect(contract.contractVersion).toBe('west-v1');
     expect(contract.polarFallbackThresholdLatDeg).toBe(66.55);
+    expect(contract.enums.zodiacSign).toEqual(expectedLowerSigns);
+    const natalProps = contract.endpoints['POST /api/west/natal'].response.properties;
+    expect(natalProps.bodies.items.properties.sign.enum).toEqual(expectedLowerSigns);
+    expect(natalProps.hellenistic.properties.lots.items.required).toEqual([
+      'id',
+      'name',
+      'longitudeDeg',
+      'sign',
+      'degreeInSign',
+      'house',
+    ]);
+    expect(natalProps.hellenistic.properties.lots.items.required).not.toContain('formula');
+    expect(natalProps.hellenistic.properties.lots.items.properties.sign.enum).toEqual(expectedLowerSigns);
+    expect(natalProps.hellenistic.properties.lots.items.properties.formula.type).toBe('string');
+    expect(natalProps.hellenistic.properties.annualProfection.properties.profectedSign.enum).toEqual(
+      expectedLowerSigns,
+    );
+    expect(natalProps.hellenistic.properties.annualProfection.properties.lordOfTheYear.enum).toEqual([
+      'sun',
+      'moon',
+      'mercury',
+      'venus',
+      'mars',
+      'jupiter',
+      'saturn',
+    ]);
+    expect(natalProps.bodies.items.properties.id.enum).toEqual(contract.enums.bodyId);
+    expect(contract.endpoints['POST /api/west/transits'].response.properties.transitBodies.$ref).toBe(
+      '#/endpoints/POST ~1api~1west~1natal/response/properties/bodies',
+    );
+    expect(
+      contract.endpoints['POST /api/west/synastry'].response.properties.compositeMidpoints.items.properties.sign.enum,
+    ).toEqual(expectedLowerSigns);
     expect(Object.keys(contract.endpoints)).toEqual([
       'POST /api/west/natal',
       'POST /api/west/transits',
@@ -102,19 +187,38 @@ describe('Western Astrology API Contract v1 (/api/west/[action])', () => {
     expect(houses.fallbackReason).toBeNull();
     expect(houses.cuspsDeg).toHaveLength(12);
 
-    const bodies = data1.bodies as Array<{ id: string; dignities: { essentialScore: number; tags: string[] } }>;
+    const lowerSignSet = new Set([
+      'aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo',
+      'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces',
+    ]);
+    const bodies = data1.bodies as Array<{
+      id: string;
+      sign: string;
+      dignities: { essentialScore: number; tags: string[] };
+    }>;
     expect(bodies.length).toBeGreaterThanOrEqual(10);
     expect(bodies.map((b) => b.id)).toContain('sun');
     expect(bodies.map((b) => b.id)).toContain('moon');
     expect(typeof bodies[0]!.dignities.essentialScore).toBe('number');
+    for (const body of bodies) {
+      expect(lowerSignSet.has(body.sign)).toBe(true);
+    }
+    expect(bodies.some((b) => b.dignities.essentialScore !== 0)).toBe(true);
 
     const hellenistic = data1.hellenistic as {
-      lots: unknown[];
+      lots: Array<{ id: string; sign: string }>;
       annualProfection: { age: number; profectedHouse: number; profectedSign: string; lordOfTheYear: string };
     };
     expect(hellenistic.lots.length).toBeGreaterThanOrEqual(2);
+    for (const lot of hellenistic.lots) {
+      expect(lowerSignSet.has(lot.sign)).toBe(true);
+    }
     expect(hellenistic.annualProfection.age).toBe(36);
     expect(hellenistic.annualProfection.profectedHouse).toBe(1);
+    expect(lowerSignSet.has(hellenistic.annualProfection.profectedSign)).toBe(true);
+    expect(hellenistic.annualProfection.lordOfTheYear).toBe(
+      hellenistic.annualProfection.lordOfTheYear.toLowerCase(),
+    );
 
     // Verify RFC 8785 JCS SHA-256 matches exact recomputation
     expect(typeof data1.sha256).toBe('string');
@@ -205,6 +309,9 @@ describe('Western Astrology API Contract v1 (/api/west/[action])', () => {
     const transitData = (await transitRes.json()) as Record<string, unknown>;
     expect(transitData.transitUtcIso).toBe('2026-12-08T12:00:00.000Z');
     expect(Array.isArray(transitData.transitBodies)).toBe(true);
+    expect(
+      (transitData.transitBodies as Array<{ sign: string }>).every((b) => b.sign === b.sign.toLowerCase()),
+    ).toBe(true);
     expect(Array.isArray(transitData.natalToTransitAspects)).toBe(true);
     expect(transitData.sha256).toMatch(/^[0-9a-f]{64}$/);
     const transitCore = { ...transitData };
@@ -220,6 +327,9 @@ describe('Western Astrology API Contract v1 (/api/west/[action])', () => {
     expect(synData.chartB).toBeTruthy();
     expect(Array.isArray(synData.interAspects)).toBe(true);
     expect(Array.isArray(synData.compositeMidpoints)).toBe(true);
+    expect(
+      (synData.compositeMidpoints as Array<{ sign: string }>).every((m) => m.sign === m.sign.toLowerCase()),
+    ).toBe(true);
     expect(synData.sha256).toMatch(/^[0-9a-f]{64}$/);
     const synCore = { ...synData };
     delete synCore.sha256;
@@ -249,9 +359,24 @@ describe('Western Astrology API Contract v1 (/api/west/[action])', () => {
       { date: '2000-01-01', time: '12:00', latitudeDeg: '', longitudeDeg: 10 },
       { date: '2000-01-01', time: '12:00', latitudeDeg: false, longitudeDeg: true },
       { date: '2000-01-01', time: '12:00', latitudeDeg: 10, longitudeDeg: 10, timezone: 'Mars/Olympus' },
+      { date: '2000-01-01', time: '12:00', latitudeDeg: 10, longitudeDeg: 10, timezone: 123 },
       { date: '2000-01-01', time: '12:00', latitudeDeg: 10, longitudeDeg: 10, profectionYear: true },
     ]) {
       const res = await westHandler.fetch(postWest('natal', badPayload));
+      expect(res.status).toBe(400);
+    }
+
+    // Reject non-string / blank / invalid transit timing parameters instead of silently falling back
+    const validNatal = { date: '1990-06-15', time: '14:30', latitudeDeg: 51.5, longitudeDeg: -0.13 };
+    for (const badTransit of [
+      { natal: validNatal, transitUtcIso: 12345 },
+      { natal: validNatal, transitUtcIso: '   ' },
+      { natal: validNatal, transitDate: 20261208 },
+      { natal: validNatal, transitDate: '2026-02-30' },
+      { natal: validNatal, transitTime: '99:99' },
+      { natal: validNatal, transitTime: 1200 },
+    ]) {
+      const res = await westHandler.fetch(postWest('transits', badTransit));
       expect(res.status).toBe(400);
     }
   });

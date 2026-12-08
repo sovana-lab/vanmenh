@@ -23,7 +23,7 @@ import {
 } from '../lib/apiClient';
 import { buildAiMasterPromptExport } from '../lib/aiMasterPromptExport';
 import { copyTextWithFallback } from '../lib/clipboard';
-import { EAST_STUDIO_PATH } from '../lib/router';
+import { EAST_STUDIO_PATH, resolveRoute } from '../lib/router';
 import {
   applyReadingPrefsToDocument,
   readStoredReadingPrefs,
@@ -183,6 +183,8 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   const [readingPrefs, setReadingPrefs] = useState<ReadingPrefs>(() => readStoredReadingPrefs());
   const [audioPlaying, setAudioPlaying] = useState<boolean>(() => sacredAudio.isPlaying());
   const [profile, setProfile] = useState<BirthProfileState>(initialRef.current.profile);
+  const profileRef = useRef<BirthProfileState>(profile);
+  profileRef.current = profile;
   const [hasCast, setHasCast] = useState<boolean>(initialRef.current.hasCast);
   const [primaryTab, setPrimaryTab] = useState<PrimaryTabId>(initialRef.current.primaryTab);
   const [, setOverviewSubView] = useState<OverviewSubView>(initialRef.current.overviewSubView);
@@ -318,6 +320,72 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
     hasRealBirthDate,
     isStandaloneToolView,
   ]);
+
+  // Sync Studio profile & realm state when browser Back/Forward lands on a /vi/east URL
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncFromPopState = () => {
+      const resolvedRoute = resolveRoute(
+        window.location.pathname,
+        window.location.search,
+        window.location.hash,
+      );
+      if (resolvedRoute.route !== 'studio') return;
+      const search = window.location.search;
+      const hash = window.location.hash;
+      if (!search && !hash) return;
+
+      const tabOverride = parseTabOverrideFromUrl(search, hash);
+      const tabResolved = parsePrimaryTabAndSubView(search, hash);
+      const combinedUrl = search && hash ? `${search}${hash}` : hash || search;
+      const parsed = parseProfileFromUrl(combinedUrl);
+
+      if (parsed) {
+        const prev = profileRef.current;
+        const sameBirth =
+          prev.fullName === parsed.profile.fullName &&
+          prev.gender === parsed.profile.gender &&
+          prev.year === parsed.profile.year &&
+          prev.month === parsed.profile.month &&
+          prev.day === parsed.profile.day &&
+          prev.hour === parsed.profile.hour &&
+          prev.minute === parsed.profile.minute &&
+          prev.birthLocation === parsed.profile.birthLocation &&
+          prev.currentLocation === parsed.profile.currentLocation &&
+          prev.activeSilo === parsed.profile.activeSilo &&
+          prev.targetYear === parsed.profile.targetYear &&
+          prev.calendarMode === parsed.profile.calendarMode &&
+          prev.leapMonthPolicy === parsed.profile.leapMonthPolicy &&
+          (prev.timeMode ?? 'civil') === (parsed.profile.timeMode ?? 'civil') &&
+          prev.hourCertaintyMode === parsed.profile.hourCertaintyMode &&
+          prev.lockedShichenBranch === parsed.profile.lockedShichenBranch &&
+          prev.hasBirthDate === true;
+        if (!sameBirth) {
+          setProfile(parsed.profile);
+          setRectAnswers([]);
+          setRectStatusOverride(null);
+          setRectification(null);
+          setSelectedBranch(null);
+        }
+        setHasCast(parsed.step >= 2 || parsed.realm !== 'thien-thoi' || tabOverride !== null);
+        setPrimaryTab(tabResolved.primaryTab);
+        setOverviewSubView(tabResolved.overviewSubView ?? 'bat-mach');
+        setToolSubTab(tabResolved.toolSubTab ?? 'hoi-chuyen-gia');
+      } else {
+        const isStandaloneTarget =
+          tabResolved.primaryTab === 'cong-cu' &&
+          (tabResolved.toolSubTab === 'bazi-liuyao' || tabResolved.toolSubTab === 'chon-ngay');
+        if (tabOverride || isStandaloneTarget) {
+          setHasCast(true);
+          setPrimaryTab(tabResolved.primaryTab);
+          setOverviewSubView(tabResolved.overviewSubView ?? 'bat-mach');
+          setToolSubTab(tabResolved.toolSubTab ?? 'hoi-chuyen-gia');
+        }
+      }
+    };
+    window.addEventListener('popstate', syncFromPopState);
+    return () => window.removeEventListener('popstate', syncFromPopState);
+  }, []);
 
   // Sync URL hash strictly when inside East Studio (/vi/east) so / and /agents remain untouched
   useEffect(() => {
@@ -1294,7 +1362,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
                   </span>
                 </a>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                <div className="vm-clean-header-actions">
                   <WorldSwitcher
                     activeWorld="east"
                     onSelectEast={navigateHome}

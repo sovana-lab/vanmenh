@@ -43,18 +43,18 @@
       "campanus"
     ],
     "zodiacSign": [
-      "Aries",
-      "Taurus",
-      "Gemini",
-      "Cancer",
-      "Leo",
-      "Virgo",
-      "Libra",
-      "Scorpio",
-      "Sagittarius",
-      "Capricorn",
-      "Aquarius",
-      "Pisces"
+      "aries",
+      "taurus",
+      "gemini",
+      "cancer",
+      "leo",
+      "virgo",
+      "libra",
+      "scorpio",
+      "sagittarius",
+      "capricorn",
+      "aquarius",
+      "pisces"
     ],
     "bodyId": [
       "sun",
@@ -190,7 +190,23 @@
                 "dignities"
               ],
               "properties": {
-                "id": { "type": "string" },
+                "id": {
+                  "type": "string",
+                  "enum": [
+                    "sun",
+                    "moon",
+                    "mercury",
+                    "venus",
+                    "mars",
+                    "jupiter",
+                    "saturn",
+                    "uranus",
+                    "neptune",
+                    "pluto",
+                    "north_node",
+                    "chiron"
+                  ]
+                },
                 "longitudeDeg": { "type": "number" },
                 "latitudeDeg": { "type": "number" },
                 "distanceAu": { "type": "number" },
@@ -199,7 +215,23 @@
                 "isRetrograde": { "type": "boolean" },
                 "isStationary": { "type": "boolean" },
                 "isOutOfBounds": { "type": "boolean" },
-                "sign": { "type": "string" },
+                "sign": {
+                  "type": "string",
+                  "enum": [
+                    "aries",
+                    "taurus",
+                    "gemini",
+                    "cancer",
+                    "leo",
+                    "virgo",
+                    "libra",
+                    "scorpio",
+                    "sagittarius",
+                    "capricorn",
+                    "aquarius",
+                    "pisces"
+                  ]
+                },
                 "degreeInSign": { "type": "number" },
                 "house": { "type": "integer", "minimum": 1, "maximum": 12 },
                 "dignities": {
@@ -245,7 +277,32 @@
                 "type": "array",
                 "items": {
                   "type": "object",
-                  "required": ["id", "name", "longitudeDeg", "sign", "degreeInSign", "house", "formula"]
+                  "required": ["id", "name", "longitudeDeg", "sign", "degreeInSign", "house"],
+                  "properties": {
+                    "id": { "type": "string" },
+                    "name": { "type": "string" },
+                    "longitudeDeg": { "type": "number" },
+                    "sign": {
+                      "type": "string",
+                      "enum": [
+                        "aries",
+                        "taurus",
+                        "gemini",
+                        "cancer",
+                        "leo",
+                        "virgo",
+                        "libra",
+                        "scorpio",
+                        "sagittarius",
+                        "capricorn",
+                        "aquarius",
+                        "pisces"
+                      ]
+                    },
+                    "degreeInSign": { "type": "number" },
+                    "house": { "type": "integer", "minimum": 1, "maximum": 12 },
+                    "formula": { "type": "string" }
+                  }
                 }
               },
               "annualProfection": {
@@ -254,8 +311,27 @@
                 "properties": {
                   "age": { "type": "integer" },
                   "profectedHouse": { "type": "integer", "minimum": 1, "maximum": 12 },
-                  "profectedSign": { "type": "string" },
-                  "lordOfTheYear": { "type": "string" }
+                  "profectedSign": {
+                    "type": "string",
+                    "enum": [
+                      "aries",
+                      "taurus",
+                      "gemini",
+                      "cancer",
+                      "leo",
+                      "virgo",
+                      "libra",
+                      "scorpio",
+                      "sagittarius",
+                      "capricorn",
+                      "aquarius",
+                      "pisces"
+                    ]
+                  },
+                  "lordOfTheYear": {
+                    "type": "string",
+                    "enum": ["sun", "moon", "mercury", "venus", "mars", "jupiter", "saturn"]
+                  }
                 }
               }
             }
@@ -285,7 +361,16 @@
           "transitBodies",
           "natalToTransitAspects",
           "sha256"
-        ]
+        ],
+        "properties": {
+          "contractVersion": { "const": "west-v1" },
+          "engine": { "type": "string" },
+          "ephemerisSource": { "type": "string", "enum": ["STUB_PREVIEW", "SVNEPH02_JPL_DE440S"] },
+          "transitUtcIso": { "type": "string" },
+          "transitBodies": { "$ref": "#/endpoints/POST ~1api~1west~1natal/response/properties/bodies" },
+          "natalToTransitAspects": { "$ref": "#/endpoints/POST ~1api~1west~1natal/response/properties/aspects" },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        }
       }
     },
     "POST /api/west/synastry": {
@@ -308,7 +393,62 @@
           "interAspects",
           "compositeMidpoints",
           "sha256"
-        ]
+        ],
+        "properties": {
+          "contractVersion": { "const": "west-v1" },
+          "engine": { "type": "string" },
+          "ephemerisSource": { "type": "string", "enum": ["STUB_PREVIEW", "SVNEPH02_JPL_DE440S"] },
+          "chartA": { "$ref": "#/endpoints/POST ~1api~1west~1natal/response" },
+          "chartB": { "$ref": "#/endpoints/POST ~1api~1west~1natal/response" },
+          "interAspects": { "$ref": "#/endpoints/POST ~1api~1west~1natal/response/properties/aspects" },
+          "compositeMidpoints": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["bodyId", "longitudeDeg", "sign", "degreeInSign", "house"],
+              "properties": {
+                "bodyId": {
+                  "type": "string",
+                  "enum": [
+                    "sun",
+                    "moon",
+                    "mercury",
+                    "venus",
+                    "mars",
+                    "jupiter",
+                    "saturn",
+                    "uranus",
+                    "neptune",
+                    "pluto",
+                    "north_node",
+                    "chiron"
+                  ]
+                },
+                "longitudeDeg": { "type": "number" },
+                "sign": {
+                  "type": "string",
+                  "enum": [
+                    "aries",
+                    "taurus",
+                    "gemini",
+                    "cancer",
+                    "leo",
+                    "virgo",
+                    "libra",
+                    "scorpio",
+                    "sagittarius",
+                    "capricorn",
+                    "aquarius",
+                    "pisces"
+                  ]
+                },
+                "degreeInSign": { "type": "number" },
+                "house": { "type": "integer", "minimum": 1, "maximum": 12 }
+              }
+            }
+          },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        }
       }
     }
   }

@@ -1,4 +1,4 @@
-import type { WestAspect, WestBodyPosition, WestNatalResponse } from './westTypes';
+import { formatWestSignLabel, type WestAspect, type WestBodyPosition, type WestNatalResponse } from './westTypes';
 
 const SIGN_GLYPHS: readonly string[] = [
   '♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓',
@@ -177,12 +177,15 @@ export function NatalWheelSvg({
 }: NatalWheelSvgProps) {
   const cx = 320;
   const cy = 320;
-  const rZodiacOuter = outerBodies ? 256 : 292;
-  const rZodiacInner = outerBodies ? 222 : 254;
-  const rHouseLabel = outerBodies ? 204 : 232;
-  const rPlanet = outerBodies ? 174 : 196;
-  const rAspect = outerBodies ? 132 : 144;
-  const rOuterRing = 286;
+  const rZodiacOuter = outerBodies ? 242 : 278;
+  const rZodiacInner = outerBodies ? 210 : 242;
+  const rHouseLabel = outerBodies ? 192 : 220;
+  const rPlanet = outerBodies ? 162 : 186;
+  const rAspect = outerBodies ? 122 : 136;
+  const rOuterRing = 270;
+  const rAngleTickStart = outerBodies ? rOuterRing + 14 : rZodiacOuter;
+  const rAngleTickEnd = rAngleTickStart + (outerBodies ? 8 : 12);
+  const rAngleLabel = outerBodies ? rOuterRing + 33 : rZodiacOuter + 24;
 
   const asc = chart.angles.ascDeg;
   const displayAngles = spreadBodyDisplayAngles(chart.bodies, outerBodies ? 12 : 11);
@@ -306,9 +309,9 @@ export function NatalWheelSvg({
         { label: 'IC', lon: chart.angles.icDeg },
       ].map((angle) => {
         const rad = lonToSvgAngleRad(angle.lon, asc);
-        const pTick1 = polarToXY(cx, cy, rZodiacOuter, rad);
-        const pTick2 = polarToXY(cx, cy, rZodiacOuter + 14, rad);
-        const pLbl = polarToXY(cx, cy, rZodiacOuter + 24, rad);
+        const pTick1 = polarToXY(cx, cy, rAngleTickStart, rad);
+        const pTick2 = polarToXY(cx, cy, rAngleTickEnd, rad);
+        const pLbl = polarToXY(cx, cy, rAngleLabel, rad);
         return (
           <g key={angle.label}>
             <line x1={pTick1.x} y1={pTick1.y} x2={pTick2.x} y2={pTick2.y} stroke="var(--west-gold)" strokeWidth="2" />
@@ -395,7 +398,7 @@ export function NatalWheelSvg({
             key={body.id}
             role="button"
             tabIndex={0}
-            aria-label={`${BODY_LABELS[body.id] ?? body.id}${body.isRetrograde ? ' R (Retrograde)' : ''} at ${body.degreeInSign.toFixed(1)}° ${body.sign}, House ${body.house}`}
+            aria-label={`${BODY_LABELS[body.id] ?? body.id}${body.isRetrograde ? ' R (Retrograde)' : ''} at ${body.degreeInSign.toFixed(1)}° ${formatWestSignLabel(body.sign)}, House ${body.house}`}
             onClick={() => onSelectBody(isSelected ? null : body.id)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
@@ -484,7 +487,7 @@ export function NatalWheelSvg({
                   fill="var(--west-azure)"
                   fontSize="11.5"
                 >
-                  <title>{`${outerLabel ?? 'Outer'} ${BODY_LABELS[body.id] ?? body.id}: ${body.degreeInSign.toFixed(1)}° ${body.sign}`}</title>
+                  <title>{`${outerLabel ?? 'Outer'} ${BODY_LABELS[body.id] ?? body.id}: ${body.degreeInSign.toFixed(1)}° ${formatWestSignLabel(body.sign)}`}</title>
                   {BODY_GLYPHS[body.id] ?? '•'}
                 </text>
               </g>

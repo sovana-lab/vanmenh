@@ -17,18 +17,18 @@ export type WestHouseSystem =
   | 'campanus';
 
 export type WestSignName =
-  | 'Aries'
-  | 'Taurus'
-  | 'Gemini'
-  | 'Cancer'
-  | 'Leo'
-  | 'Virgo'
-  | 'Libra'
-  | 'Scorpio'
-  | 'Sagittarius'
-  | 'Capricorn'
-  | 'Aquarius'
-  | 'Pisces';
+  | 'aries'
+  | 'taurus'
+  | 'gemini'
+  | 'cancer'
+  | 'leo'
+  | 'virgo'
+  | 'libra'
+  | 'scorpio'
+  | 'sagittarius'
+  | 'capricorn'
+  | 'aquarius'
+  | 'pisces';
 
 export type WestBodyId =
   | 'sun'
@@ -131,7 +131,7 @@ export interface WestHellenisticLot {
   sign: WestSignName;
   degreeInSign: number;
   house: number;
-  formula: string;
+  formula?: string;
 }
 
 export interface WestAnnualProfection {
@@ -195,18 +195,18 @@ export interface WestSynastryResponse {
 }
 
 const SIGNS: readonly WestSignName[] = [
-  'Aries',
-  'Taurus',
-  'Gemini',
-  'Cancer',
-  'Leo',
-  'Virgo',
-  'Libra',
-  'Scorpio',
-  'Sagittarius',
-  'Capricorn',
-  'Aquarius',
-  'Pisces',
+  'aries',
+  'taurus',
+  'gemini',
+  'cancer',
+  'leo',
+  'virgo',
+  'libra',
+  'scorpio',
+  'sagittarius',
+  'capricorn',
+  'aquarius',
+  'pisces',
 ];
 
 const VALID_HOUSE_SYSTEMS = new Set<WestHouseSystem>([
@@ -228,58 +228,58 @@ const QUADRANT_HOUSE_SYSTEMS = new Set<WestHouseSystem>([
 ]);
 
 const SIGN_RULERS: Record<WestSignName, WestBodyId> = {
-  Aries: 'mars',
-  Taurus: 'venus',
-  Gemini: 'mercury',
-  Cancer: 'moon',
-  Leo: 'sun',
-  Virgo: 'mercury',
-  Libra: 'venus',
-  Scorpio: 'mars',
-  Sagittarius: 'jupiter',
-  Capricorn: 'saturn',
-  Aquarius: 'saturn',
-  Pisces: 'jupiter',
+  aries: 'mars',
+  taurus: 'venus',
+  gemini: 'mercury',
+  cancer: 'moon',
+  leo: 'sun',
+  virgo: 'mercury',
+  libra: 'venus',
+  scorpio: 'mars',
+  sagittarius: 'jupiter',
+  capricorn: 'saturn',
+  aquarius: 'saturn',
+  pisces: 'jupiter',
 };
 
 const EXALTATION_SIGN: Partial<Record<WestBodyId, WestSignName>> = {
-  sun: 'Aries',
-  moon: 'Taurus',
-  mercury: 'Virgo',
-  venus: 'Pisces',
-  mars: 'Capricorn',
-  jupiter: 'Cancer',
-  saturn: 'Libra',
+  sun: 'aries',
+  moon: 'taurus',
+  mercury: 'virgo',
+  venus: 'pisces',
+  mars: 'capricorn',
+  jupiter: 'cancer',
+  saturn: 'libra',
 };
 
 const DETRIMENT_SIGNS: Partial<Record<WestBodyId, readonly WestSignName[]>> = {
-  sun: ['Aquarius'],
-  moon: ['Capricorn'],
-  mercury: ['Sagittarius', 'Pisces'],
-  venus: ['Aries', 'Scorpio'],
-  mars: ['Libra', 'Taurus'],
-  jupiter: ['Gemini', 'Virgo'],
-  saturn: ['Cancer', 'Leo'],
+  sun: ['aquarius'],
+  moon: ['capricorn'],
+  mercury: ['sagittarius', 'pisces'],
+  venus: ['aries', 'scorpio'],
+  mars: ['libra', 'taurus'],
+  jupiter: ['gemini', 'virgo'],
+  saturn: ['cancer', 'leo'],
 };
 
 const FALL_SIGN: Partial<Record<WestBodyId, WestSignName>> = {
-  sun: 'Libra',
-  moon: 'Scorpio',
-  mercury: 'Pisces',
-  venus: 'Virgo',
-  mars: 'Cancer',
-  jupiter: 'Capricorn',
-  saturn: 'Aries',
+  sun: 'libra',
+  moon: 'scorpio',
+  mercury: 'pisces',
+  venus: 'virgo',
+  mars: 'cancer',
+  jupiter: 'capricorn',
+  saturn: 'aries',
 };
 
 const DOMICILE_SIGNS: Partial<Record<WestBodyId, readonly WestSignName[]>> = {
-  sun: ['Leo'],
-  moon: ['Cancer'],
-  mercury: ['Gemini', 'Virgo'],
-  venus: ['Taurus', 'Libra'],
-  mars: ['Aries', 'Scorpio'],
-  jupiter: ['Sagittarius', 'Pisces'],
-  saturn: ['Capricorn', 'Aquarius'],
+  sun: ['leo'],
+  moon: ['cancer'],
+  mercury: ['gemini', 'virgo'],
+  venus: ['taurus', 'libra'],
+  mars: ['aries', 'scorpio'],
+  jupiter: ['sagittarius', 'pisces'],
+  saturn: ['capricorn', 'aquarius'],
 };
 
 // Dorothean triplicity lords: [dayLord, nightLord, participatingLord]
@@ -291,18 +291,18 @@ const TRIPLICITY_BY_ELEMENT: Record<string, readonly [WestBodyId, WestBodyId, We
 };
 
 const SIGN_ELEMENT: Record<WestSignName, 'fire' | 'earth' | 'air' | 'water'> = {
-  Aries: 'fire',
-  Taurus: 'earth',
-  Gemini: 'air',
-  Cancer: 'water',
-  Leo: 'fire',
-  Virgo: 'earth',
-  Libra: 'air',
-  Scorpio: 'water',
-  Sagittarius: 'fire',
-  Capricorn: 'earth',
-  Aquarius: 'air',
-  Pisces: 'water',
+  aries: 'fire',
+  taurus: 'earth',
+  gemini: 'air',
+  cancer: 'water',
+  leo: 'fire',
+  virgo: 'earth',
+  libra: 'air',
+  scorpio: 'water',
+  sagittarius: 'fire',
+  capricorn: 'earth',
+  aquarius: 'air',
+  pisces: 'water',
 };
 
 // Chaldean decan sequence starting from Mars at 0° Aries
@@ -318,18 +318,18 @@ const CHALDEAN_ORDER: readonly WestBodyId[] = [
 
 // Egyptian bounds (end degree, ruler)
 const EGYPTIAN_BOUNDS: Record<WestSignName, ReadonlyArray<readonly [number, WestBodyId]>> = {
-  Aries: [[6, 'jupiter'], [12, 'venus'], [20, 'mercury'], [25, 'mars'], [30, 'saturn']],
-  Taurus: [[8, 'venus'], [14, 'mercury'], [22, 'jupiter'], [27, 'saturn'], [30, 'mars']],
-  Gemini: [[6, 'mercury'], [12, 'jupiter'], [17, 'venus'], [24, 'mars'], [30, 'saturn']],
-  Cancer: [[7, 'mars'], [13, 'venus'], [19, 'mercury'], [26, 'jupiter'], [30, 'saturn']],
-  Leo: [[6, 'jupiter'], [11, 'venus'], [18, 'saturn'], [24, 'mercury'], [30, 'mars']],
-  Virgo: [[7, 'mercury'], [17, 'venus'], [21, 'jupiter'], [28, 'mars'], [30, 'saturn']],
-  Libra: [[6, 'saturn'], [14, 'mercury'], [21, 'jupiter'], [28, 'venus'], [30, 'mars']],
-  Scorpio: [[7, 'mars'], [11, 'venus'], [19, 'mercury'], [24, 'jupiter'], [30, 'saturn']],
-  Sagittarius: [[12, 'jupiter'], [17, 'venus'], [21, 'mercury'], [26, 'saturn'], [30, 'mars']],
-  Capricorn: [[7, 'mercury'], [14, 'jupiter'], [22, 'venus'], [26, 'saturn'], [30, 'mars']],
-  Aquarius: [[7, 'mercury'], [13, 'venus'], [20, 'jupiter'], [25, 'mars'], [30, 'saturn']],
-  Pisces: [[12, 'venus'], [16, 'jupiter'], [19, 'mercury'], [28, 'mars'], [30, 'saturn']],
+  aries: [[6, 'jupiter'], [12, 'venus'], [20, 'mercury'], [25, 'mars'], [30, 'saturn']],
+  taurus: [[8, 'venus'], [14, 'mercury'], [22, 'jupiter'], [27, 'saturn'], [30, 'mars']],
+  gemini: [[6, 'mercury'], [12, 'jupiter'], [17, 'venus'], [24, 'mars'], [30, 'saturn']],
+  cancer: [[7, 'mars'], [13, 'venus'], [19, 'mercury'], [26, 'jupiter'], [30, 'saturn']],
+  leo: [[6, 'jupiter'], [11, 'venus'], [18, 'saturn'], [24, 'mercury'], [30, 'mars']],
+  virgo: [[7, 'mercury'], [17, 'venus'], [21, 'jupiter'], [28, 'mars'], [30, 'saturn']],
+  libra: [[6, 'saturn'], [14, 'mercury'], [21, 'jupiter'], [28, 'venus'], [30, 'mars']],
+  scorpio: [[7, 'mars'], [11, 'venus'], [19, 'mercury'], [24, 'jupiter'], [30, 'saturn']],
+  sagittarius: [[12, 'jupiter'], [17, 'venus'], [21, 'mercury'], [26, 'saturn'], [30, 'mars']],
+  capricorn: [[7, 'mercury'], [14, 'jupiter'], [22, 'venus'], [26, 'saturn'], [30, 'mars']],
+  aquarius: [[7, 'mercury'], [13, 'venus'], [20, 'jupiter'], [25, 'mars'], [30, 'saturn']],
+  pisces: [[12, 'venus'], [16, 'jupiter'], [19, 'mercury'], [28, 'mars'], [30, 'saturn']],
 };
 
 const DEG2RAD = Math.PI / 180;
@@ -570,9 +570,16 @@ export function validateWestNatalRequest(
     profectionYear = py;
   }
 
-  const timezone = typeof rec.timezone === 'string' && rec.timezone.trim() ? rec.timezone.trim() : undefined;
-  if (timezone && (timezone.length > 64 || !isValidIanaTimeZone(timezone))) {
-    return { ok: false, message: `${label}.timezone must be a valid IANA time zone identifier.` };
+  let timezone: string | undefined;
+  if (rec.timezone !== undefined && rec.timezone !== null && rec.timezone !== '') {
+    if (typeof rec.timezone !== 'string') {
+      return { ok: false, message: `${label}.timezone must be a valid IANA time zone identifier.` };
+    }
+    const trimmedTz = rec.timezone.trim();
+    if (!trimmedTz || trimmedTz.length > 64 || !isValidIanaTimeZone(trimmedTz)) {
+      return { ok: false, message: `${label}.timezone must be a valid IANA time zone identifier.` };
+    }
+    timezone = trimmedTz;
   }
 
   const name = typeof rec.name === 'string' ? rec.name.trim().slice(0, 120) : undefined;
@@ -1441,6 +1448,10 @@ export function computeWestTransits(req: WestTransitsRequest): WestTransitsRespo
     const tp = parseTimeParts(req.transitTime ?? '12:00');
     if (!tp) throw new Error('transitTime must be HH:MM or HH:MM:SS.');
     transitUtcMs = Date.UTC(dp.year, dp.month - 1, dp.day, tp.hour, tp.minute, tp.second);
+  } else if (req.transitTime) {
+    const tp = parseTimeParts(req.transitTime);
+    if (!tp) throw new Error('transitTime must be HH:MM or HH:MM:SS.');
+    transitUtcMs = Date.UTC(2026, 11, 8, tp.hour, tp.minute, tp.second);
   } else {
     transitUtcMs = Date.UTC(2026, 11, 8, 12, 0, 0);
   }

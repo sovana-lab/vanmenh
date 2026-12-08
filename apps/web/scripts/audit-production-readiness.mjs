@@ -53,6 +53,22 @@ async function checkNoOverflowAndNoControlOverlap(page, label) {
     const scrollW = document.documentElement.scrollWidth;
     const innerW = window.innerWidth;
     const overlaps = [];
+    const clippedControls = [];
+
+    const hasHorizontalScrollAncestor = (el) => {
+      let p = el.parentElement;
+      while (p && p !== document.documentElement) {
+        const pcs = window.getComputedStyle(p);
+        if (
+          (pcs.overflowX === 'auto' || pcs.overflowX === 'scroll') &&
+          p.scrollWidth > p.clientWidth + 2
+        ) {
+          return true;
+        }
+        p = p.parentElement;
+      }
+      return false;
+    };
 
     const items = Array.from(document.querySelectorAll('a, button, select, input, [role="tab"]')).filter((el) => {
       const cs = window.getComputedStyle(el);
@@ -65,6 +81,18 @@ async function checkNoOverflowAndNoControlOverlap(page, label) {
         r.height > 6
       );
     });
+    for (const el of items) {
+      if (hasHorizontalScrollAncestor(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.right > innerW + 2 || r.left < -2) {
+        clippedControls.push({
+          label: (el.getAttribute('aria-label') || el.textContent || el.tagName).replace(/\s+/g, ' ').trim().slice(0, 40),
+          left: Math.round(r.left),
+          right: Math.round(r.right),
+          innerW,
+        });
+      }
+    }
     for (let i = 0; i < items.length; i += 1) {
       for (let j = i + 1; j < items.length; j += 1) {
         const A = items[i];
@@ -88,12 +116,17 @@ async function checkNoOverflowAndNoControlOverlap(page, label) {
         }
       }
     }
-    return { scrollW, innerW, overlaps };
+    return { scrollW, innerW, overlaps, clippedControls };
   });
 
   assert.ok(
     result.scrollW <= result.innerW + 1,
     `[${label}] Horizontal overflow: scrollWidth=${result.scrollW} > innerWidth=${result.innerW}`,
+  );
+  assert.equal(
+    result.clippedControls.length,
+    0,
+    `[${label}] Clipped off-screen interactive controls: ${JSON.stringify(result.clippedControls)}`,
   );
   assert.equal(
     result.overlaps.length,
