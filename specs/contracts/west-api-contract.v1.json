@@ -43,18 +43,18 @@
       "campanus"
     ],
     "zodiacSign": [
-      "Aries",
-      "Taurus",
-      "Gemini",
-      "Cancer",
-      "Leo",
-      "Virgo",
-      "Libra",
-      "Scorpio",
-      "Sagittarius",
-      "Capricorn",
-      "Aquarius",
-      "Pisces"
+      "aries",
+      "taurus",
+      "gemini",
+      "cancer",
+      "leo",
+      "virgo",
+      "libra",
+      "scorpio",
+      "sagittarius",
+      "capricorn",
+      "aquarius",
+      "pisces"
     ],
     "bodyId": [
       "sun",
@@ -199,7 +199,23 @@
                 "isRetrograde": { "type": "boolean" },
                 "isStationary": { "type": "boolean" },
                 "isOutOfBounds": { "type": "boolean" },
-                "sign": { "type": "string" },
+                "sign": {
+                  "type": "string",
+                  "enum": [
+                    "aries",
+                    "taurus",
+                    "gemini",
+                    "cancer",
+                    "leo",
+                    "virgo",
+                    "libra",
+                    "scorpio",
+                    "sagittarius",
+                    "capricorn",
+                    "aquarius",
+                    "pisces"
+                  ]
+                },
                 "degreeInSign": { "type": "number" },
                 "house": { "type": "integer", "minimum": 1, "maximum": 12 },
                 "dignities": {
@@ -245,7 +261,32 @@
                 "type": "array",
                 "items": {
                   "type": "object",
-                  "required": ["id", "name", "longitudeDeg", "sign", "degreeInSign", "house", "formula"]
+                  "required": ["id", "name", "longitudeDeg", "sign", "degreeInSign", "house"],
+                  "properties": {
+                    "id": { "type": "string" },
+                    "name": { "type": "string" },
+                    "longitudeDeg": { "type": "number" },
+                    "sign": {
+                      "type": "string",
+                      "enum": [
+                        "aries",
+                        "taurus",
+                        "gemini",
+                        "cancer",
+                        "leo",
+                        "virgo",
+                        "libra",
+                        "scorpio",
+                        "sagittarius",
+                        "capricorn",
+                        "aquarius",
+                        "pisces"
+                      ]
+                    },
+                    "degreeInSign": { "type": "number" },
+                    "house": { "type": "integer", "minimum": 1, "maximum": 12 },
+                    "formula": { "type": "string" }
+                  }
                 }
               },
               "annualProfection": {
@@ -254,7 +295,23 @@
                 "properties": {
                   "age": { "type": "integer" },
                   "profectedHouse": { "type": "integer", "minimum": 1, "maximum": 12 },
-                  "profectedSign": { "type": "string" },
+                  "profectedSign": {
+                    "type": "string",
+                    "enum": [
+                      "aries",
+                      "taurus",
+                      "gemini",
+                      "cancer",
+                      "leo",
+                      "virgo",
+                      "libra",
+                      "scorpio",
+                      "sagittarius",
+                      "capricorn",
+                      "aquarius",
+                      "pisces"
+                    ]
+                  },
                   "lordOfTheYear": { "type": "string" }
                 }
               }

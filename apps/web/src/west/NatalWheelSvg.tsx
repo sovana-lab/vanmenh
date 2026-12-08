@@ -1,4 +1,4 @@
-import type { WestAspect, WestBodyPosition, WestNatalResponse } from './westTypes';
+import { formatWestSignLabel, type WestAspect, type WestBodyPosition, type WestNatalResponse } from './westTypes';
 
 const SIGN_GLYPHS: readonly string[] = [
   '♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓',
@@ -395,7 +395,7 @@ export function NatalWheelSvg({
             key={body.id}
             role="button"
             tabIndex={0}
-            aria-label={`${BODY_LABELS[body.id] ?? body.id}${body.isRetrograde ? ' R (Retrograde)' : ''} at ${body.degreeInSign.toFixed(1)}° ${body.sign}, House ${body.house}`}
+            aria-label={`${BODY_LABELS[body.id] ?? body.id}${body.isRetrograde ? ' R (Retrograde)' : ''} at ${body.degreeInSign.toFixed(1)}° ${formatWestSignLabel(body.sign)}, House ${body.house}`}
             onClick={() => onSelectBody(isSelected ? null : body.id)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
@@ -484,7 +484,7 @@ export function NatalWheelSvg({
                   fill="var(--west-azure)"
                   fontSize="11.5"
                 >
-                  <title>{`${outerLabel ?? 'Outer'} ${BODY_LABELS[body.id] ?? body.id}: ${body.degreeInSign.toFixed(1)}° ${body.sign}`}</title>
+                  <title>{`${outerLabel ?? 'Outer'} ${BODY_LABELS[body.id] ?? body.id}: ${body.degreeInSign.toFixed(1)}° ${formatWestSignLabel(body.sign)}`}</title>
                   {BODY_GLYPHS[body.id] ?? '•'}
                 </text>
               </g>

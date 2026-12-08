@@ -7,20 +7,20 @@ import {
   fetchWestTransits,
   WEST_CITY_PRESETS,
 } from './westApi';
-import type {
-  WestHouseSystem,
-  WestNatalRequest,
-  WestNatalResponse,
-  WestSignName,
-  WestSynastryResponse,
-  WestTransitsResponse,
-  WestZodiacMode,
+import {
+  formatWestSignLabel,
+  type WestHouseSystem,
+  type WestNatalRequest,
+  type WestNatalResponse,
+  type WestSynastryResponse,
+  type WestTransitsResponse,
+  type WestZodiacMode,
 } from './westTypes';
 
 type WestMode = 'natal' | 'transits' | 'synastry';
 type WestTableTab = 'planets' | 'houses' | 'aspects' | 'dignities' | 'hellenistic';
 
-const SIGN_NAMES: readonly WestSignName[] = [
+const SIGN_DISPLAY_NAMES: readonly string[] = [
   'Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo',
   'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces',
 ];
@@ -70,7 +70,7 @@ function formatSignDegree(absLon: number): string {
   const norm = ((absLon % 360) + 360) % 360;
   const idx = Math.floor(norm / 30) % 12;
   const deg = norm - idx * 30;
-  return `${formatDms(deg)} ${SIGN_NAMES[idx]!}`;
+  return `${formatDms(deg)} ${SIGN_DISPLAY_NAMES[idx]!}`;
 }
 
 function parseNumericDraft(
@@ -740,7 +740,7 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                   <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.4rem' }}>
                     <strong>
                       {BODY_GLYPHS[selectedBody.id]} {BODY_LABELS[selectedBody.id] ?? selectedBody.id} —{' '}
-                      {formatDms(selectedBody.degreeInSign)} {selectedBody.sign} (House {selectedBody.house})
+                      {formatDms(selectedBody.degreeInSign)} {formatWestSignLabel(selectedBody.sign)} (House {selectedBody.house})
                     </strong>
                     <span className="west-mono" style={{ color: 'var(--west-gold-ink)', fontSize: '0.82rem' }}>
                       Dignity {selectedBody.dignities.essentialScore >= 0 ? '+' : ''}
@@ -821,7 +821,7 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                                 </strong>
                               </td>
                               <td className="west-mono">
-                                {formatDms(b.degreeInSign)} {b.sign}
+                                {formatDms(b.degreeInSign)} {formatWestSignLabel(b.sign)}
                               </td>
                               <td className="west-mono">H{b.house}</td>
                               <td className="west-mono">{b.speedLonDegPerDay.toFixed(3)}°</td>
@@ -964,7 +964,7 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                                 </strong>
                               </td>
                               <td className="west-mono">
-                                {formatDms(b.degreeInSign)} {b.sign}
+                                {formatDms(b.degreeInSign)} {formatWestSignLabel(b.sign)}
                               </td>
                               <td className="west-mono">
                                 <span
@@ -1014,7 +1014,7 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                           <div>
                             <div className="west-telemetry-label">Profected Sign</div>
                             <div className="west-telemetry-value">
-                              {activeChart.hellenistic.annualProfection.profectedSign}
+                              {formatWestSignLabel(activeChart.hellenistic.annualProfection.profectedSign)}
                             </div>
                           </div>
                           <div>
@@ -1043,11 +1043,11 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                               <tr key={lot.id}>
                                 <td><strong>{lot.name}</strong></td>
                                 <td className="west-mono">
-                                  {formatDms(lot.degreeInSign)} {lot.sign}
+                                  {formatDms(lot.degreeInSign)} {formatWestSignLabel(lot.sign)}
                                 </td>
                                 <td className="west-mono">H{lot.house}</td>
                                 <td className="west-mono" style={{ color: 'var(--west-ink-secondary)' }}>
-                                  {lot.formula}
+                                  {lot.formula ?? '—'}
                                 </td>
                               </tr>
                             ))}
@@ -1118,7 +1118,7 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                                 {BODY_GLYPHS[tb.id]} {BODY_LABELS[tb.id] ?? tb.id}
                               </td>
                               <td className="west-mono">
-                                {formatDms(tb.degreeInSign)} {tb.sign}
+                                {formatDms(tb.degreeInSign)} {formatWestSignLabel(tb.sign)}
                               </td>
                               <td className="west-mono">H{tb.house}</td>
                               <td>
@@ -1193,7 +1193,7 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                                 {BODY_GLYPHS[mp.bodyId]} {BODY_LABELS[mp.bodyId] ?? mp.bodyId}
                               </td>
                               <td className="west-mono">
-                                {formatDms(mp.degreeInSign)} {mp.sign}
+                                {formatDms(mp.degreeInSign)} {formatWestSignLabel(mp.sign)}
                               </td>
                               <td className="west-mono">H{mp.house}</td>
                             </tr>

@@ -101,7 +101,16 @@ describe('Milestone B: Legacy Layout Removal, Back/Return Flow & Lazy WestApp', 
     expect(screen.getByTestId('west-preview-ephemeris-badge').textContent).toContain('Preview Ephemeris');
 
     // Switch through Planets, 12 Houses, Aspects, Essential Dignities, Hellenistic tables
-    expect(screen.getByTestId('west-planets-table')).toBeTruthy();
+    const planetsTable = screen.getByTestId('west-planets-table');
+    expect(planetsTable).toBeTruthy();
+    // Wire JSON uses lowercase signs, but UI renders capitalized display sign labels
+    const planetPosCells = Array.from(planetsTable.querySelectorAll('tbody tr td:nth-child(2)')).map(
+      (td) => td.textContent?.trim() ?? '',
+    );
+    expect(planetPosCells.length).toBeGreaterThanOrEqual(10);
+    for (const cell of planetPosCells) {
+      expect(cell).toMatch(/\b(Aries|Taurus|Gemini|Cancer|Leo|Virgo|Libra|Scorpio|Sagittarius|Capricorn|Aquarius|Pisces)$/);
+    }
     fireEvent.click(screen.getByTestId('west-tab-houses'));
     expect(screen.getByTestId('west-houses-table')).toBeTruthy();
     fireEvent.click(screen.getByTestId('west-tab-aspects'));
@@ -109,7 +118,15 @@ describe('Milestone B: Legacy Layout Removal, Back/Return Flow & Lazy WestApp', 
     fireEvent.click(screen.getByTestId('west-tab-dignities'));
     expect(screen.getByTestId('west-dignities-table')).toBeTruthy();
     fireEvent.click(screen.getByTestId('west-tab-hellenistic'));
-    expect(screen.getByTestId('west-hellenistic-panel')).toBeTruthy();
+    const hellenisticPanel = screen.getByTestId('west-hellenistic-panel');
+    expect(hellenisticPanel).toBeTruthy();
+    const lotPosCells = Array.from(hellenisticPanel.querySelectorAll('tbody tr td:nth-child(2)')).map(
+      (td) => td.textContent?.trim() ?? '',
+    );
+    expect(lotPosCells.length).toBeGreaterThanOrEqual(2);
+    for (const cell of lotPosCells) {
+      expect(cell).toMatch(/\b(Aries|Taurus|Gemini|Cancer|Leo|Virgo|Libra|Scorpio|Sagittarius|Capricorn|Aquarius|Pisces)$/);
+    }
 
     // Clicking Tromsø (69.65°N) preset automatically triggers polar house fallback banner
     const shaBefore = screen.getByTestId('west-telemetry-sha256').textContent;
@@ -138,5 +155,53 @@ describe('Milestone B: Legacy Layout Removal, Back/Return Flow & Lazy WestApp', 
     await waitFor(() => {
       expect(window.location.pathname).toBe('/');
     });
+  });
+
+  it('renders Rust west-v1 natal payload with lowercase signs and omitted optional lot formula cleanly', async () => {
+    const baseNatal = computeWestNatal({
+      name: 'Rust Wire Check',
+      date: '1990-06-15',
+      time: '14:30',
+      tzOffsetMinutes: 0,
+      latitudeDeg: 51.5074,
+      longitudeDeg: -0.1278,
+      houseSystem: 'placidus',
+      zodiac: 'tropical',
+      profectionYear: 2026,
+    });
+    const rustStyleNatal = {
+      ...baseNatal,
+      hellenistic: {
+        ...baseNatal.hellenistic,
+        lots: baseNatal.hellenistic.lots.map(({ formula: _omitted, ...rest }) => rest),
+      },
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url === '/api/west/natal') {
+          return new Response(JSON.stringify(rustStyleNatal), { status: 200 });
+        }
+        return new Response('{}', { status: 200 });
+      }),
+    );
+
+    window.history.replaceState(null, '', '/en/west');
+    render(<App />);
+    await screen.findByTestId('west-natal-wheel-svg', {}, { timeout: 5000 });
+    fireEvent.click(screen.getByTestId('west-tab-hellenistic'));
+    const hellenisticPanel = await screen.findByTestId('west-hellenistic-panel');
+    const formulaCells = Array.from(hellenisticPanel.querySelectorAll('tbody tr td:nth-child(4)')).map(
+      (td) => td.textContent?.trim() ?? '',
+    );
+    expect(formulaCells.length).toBeGreaterThanOrEqual(2);
+    expect(formulaCells.every((c) => c === '—')).toBe(true);
+    const lotPosCells = Array.from(hellenisticPanel.querySelectorAll('tbody tr td:nth-child(2)')).map(
+      (td) => td.textContent?.trim() ?? '',
+    );
+    for (const cell of lotPosCells) {
+      expect(cell).toMatch(/\b(Aries|Taurus|Gemini|Cancer|Leo|Virgo|Libra|Scorpio|Sagittarius|Capricorn|Aquarius|Pisces)$/);
+    }
   });
 });

@@ -10,18 +10,38 @@ export type WestHouseSystem =
   | 'campanus';
 
 export type WestSignName =
-  | 'Aries'
-  | 'Taurus'
-  | 'Gemini'
-  | 'Cancer'
-  | 'Leo'
-  | 'Virgo'
-  | 'Libra'
-  | 'Scorpio'
-  | 'Sagittarius'
-  | 'Capricorn'
-  | 'Aquarius'
-  | 'Pisces';
+  | 'aries'
+  | 'taurus'
+  | 'gemini'
+  | 'cancer'
+  | 'leo'
+  | 'virgo'
+  | 'libra'
+  | 'scorpio'
+  | 'sagittarius'
+  | 'capricorn'
+  | 'aquarius'
+  | 'pisces';
+
+export const WEST_SIGN_LABELS: Readonly<Record<WestSignName, string>> = {
+  aries: 'Aries',
+  taurus: 'Taurus',
+  gemini: 'Gemini',
+  cancer: 'Cancer',
+  leo: 'Leo',
+  virgo: 'Virgo',
+  libra: 'Libra',
+  scorpio: 'Scorpio',
+  sagittarius: 'Sagittarius',
+  capricorn: 'Capricorn',
+  aquarius: 'Aquarius',
+  pisces: 'Pisces',
+};
+
+export function formatWestSignLabel(sign: WestSignName | string): string {
+  const key = sign.toLowerCase() as WestSignName;
+  return WEST_SIGN_LABELS[key] ?? (sign ? sign[0]!.toUpperCase() + sign.slice(1) : '');
+}
 
 export type WestBodyId =
   | 'sun'
@@ -112,7 +132,7 @@ export interface WestHellenisticLot {
   sign: WestSignName;
   degreeInSign: number;
   house: number;
-  formula: string;
+  formula?: string;
 }
 
 export interface WestAnnualProfection {

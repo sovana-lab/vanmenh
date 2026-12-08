@@ -1243,7 +1243,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
                   </span>
                 </a>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                <div className="vm-clean-header-actions">
                   <WorldSwitcher
                     activeWorld="east"
                     onSelectEast={navigateHome}
