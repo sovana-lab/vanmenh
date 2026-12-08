@@ -115,7 +115,7 @@
   --ceremonial-glow: 0 6px 18px rgba(23, 18, 13, 0.18), inset 0 1px 0 rgba(255, 248, 242, 0.26);
 }
 
-/* Dark Lacquer Sanctuary Mode (Sơn Mài Cánh Gián Trầm — declared AFTER :root with higher root specificity) */
+/* Dark Lacquer Sanctuary Mode (Sơn Mài Obsidian & Lưu Kim — inspired by starask.io warm obsidian restraint) */
 :root[data-theme="son-mai"],
 [data-theme="son-mai"],
 [data-scroll-theme="son-mai"] {
@@ -123,81 +123,81 @@
 
   --vm-header-h: 64px;
 
-  /* Core Obsidian Ink & Sơn Mài Cánh Gián Trầm Palette */
-  --bg-abyss: #080605;
-  --bg-canvas: #0E0B08;
-  --bg-canvas-glow: #1B140E;
-  --bg-surface: #16110C;
-  --bg-recessed: #1F1812;
-  --bg-elevated: #281F17;
-  --header-bg: rgba(12, 9, 7, 0.9);
-  --whisper-wash: rgba(16, 12, 9, 0.82);
-  --altar-mist: linear-gradient(180deg, rgba(10, 8, 6, 0.72) 0%, rgba(12, 9, 7, 0.9) 38%, rgba(8, 6, 5, 0.96) 100%);
-  --mobile-surface-solid: rgba(22, 17, 12, 0.94);
-  --mobile-header-solid: rgba(14, 11, 8, 0.96);
+  /* Core Obsidian Lacquer & Champagne Sand Palette (WCAG AA/AAA calibrated) */
+  --bg-abyss: #070708;
+  --bg-canvas: #0B0A09;
+  --bg-canvas-glow: #141210;
+  --bg-surface: #121214;
+  --bg-recessed: #18171A;
+  --bg-elevated: #201E22;
+  --header-bg: rgba(11, 10, 9, 0.9);
+  --whisper-wash: rgba(18, 18, 20, 0.84);
+  --altar-mist: linear-gradient(180deg, rgba(11, 10, 9, 0.74) 0%, rgba(12, 12, 14, 0.92) 38%, rgba(7, 7, 8, 0.97) 100%);
+  --mobile-surface-solid: rgba(18, 18, 20, 0.96);
+  --mobile-header-solid: rgba(11, 10, 9, 0.97);
 
-  --stage-glow-center: #1C140E;
-  --stage-glow-mid: #0D0A07;
-  --stage-glow-edge: #060504;
-  --tray-bg: rgba(20, 15, 11, 0.95);
-  --backdrop-scrim: rgba(5, 4, 3, 0.74);
+  --stage-glow-center: #191614;
+  --stage-glow-mid: #0D0C0C;
+  --stage-glow-edge: #070708;
+  --tray-bg: rgba(18, 18, 20, 0.96);
+  --backdrop-scrim: rgba(4, 4, 5, 0.76);
 
   /* Semantic Surface Aliases */
   --bg-parchment: var(--bg-canvas);
   --bg-ivory: var(--bg-surface);
 
-  --border-fine: #382B1F;
-  --border-strong: #876B4B;
-  --ink-frame: #967752;
+  --border-fine: rgba(238, 234, 224, 0.12);
+  --border-strong: rgba(213, 170, 130, 0.42);
+  --ink-frame: #8F765A;
   --border-ink: var(--ink-frame);
 
-  /* High-Clarity Silk Ivory Ink (11.2:1 to 14.8:1 on dark lacquer) */
-  --ink-deep: #F5EDE0;
-  --ink-secondary: #DDD0BA;
-  --ink-muted: #BDAE95;
+  /* High-Clarity Silk Ivory Ink (14.5:1+ on obsidian surface) */
+  --ink-deep: #EEEAE0;
+  --ink-secondary: #D3CEC4;
+  --ink-muted: #AAA79F;
 
   /* Scroll Reader Scoped Aliases */
   --scroll-bg: var(--bg-surface);
   --scroll-ink: var(--ink-deep);
   --scroll-secondary: var(--ink-secondary);
 
-  /* Signature Anchors: Cinnabar Seal ("Sắc Mệnh Chi Bảo") & Imperial Gold Foil */
+  /* Signature Anchors: Cinnabar Seal ("Sắc Mệnh Chi Bảo") & Champagne Sand Gold */
   --vermilion-anchor: #B82914;
   --vermilion-cta-text: #FFF8F2;
   --vermilion-ink: #FF9682;
   --vermilion-hover: #9E210E;
-  --vermilion-soft: #311611;
-  --vermilion-border: #943F30;
+  --vermilion-soft: #261412;
+  --vermilion-border: #8C3B2D;
 
-  --astral-gold: #E2BE70;
-  --astral-gold-ink: #F0D18A;
-  --astral-gold-soft: #2B2113;
-  --astral-gold-border: #82673A;
+  --astral-gold: #D5AA82;
+  --astral-gold-ink: #E8C79F;
+  --astral-gold-soft: #231C15;
+  --astral-gold-border: #78644F;
 
   --bronze-patina: #6EB09D;
   --jade-ink: #80E3B0;
-  --jade-soft: #142B20;
+  --jade-soft: #13281E;
   --jade-border: #2E6B4F;
 
   /* Five Elements Palette on Dark Lacquer (WCAG AA >= 6.5:1) */
   --elem-kim: #DCE3EE;
-  --elem-kim-bg: #252B36;
+  --elem-kim-bg: #232730;
   --elem-moc: #6CE8A4;
-  --elem-moc-bg: #132D21;
+  --elem-moc-bg: #12291F;
   --elem-thuy: #74C0FF;
-  --elem-thuy-bg: #12263C;
+  --elem-thuy-bg: #122438;
   --elem-hoa: #FF8575;
-  --elem-hoa-bg: #361814;
+  --elem-hoa-bg: #321613;
   --elem-tho: #F6CA5E;
-  --elem-tho-bg: #302511;
+  --elem-tho-bg: #2B2111;
 
-  --shadow-card: 0 18px 44px rgba(4, 3, 2, 0.62);
-  --shadow-popover: 0 20px 48px rgba(4, 3, 2, 0.74), 0 2px 10px rgba(0, 0, 0, 0.5);
-  --shadow-drawer: -14px 0 52px rgba(4, 3, 2, 0.78);
-  --focus-ring-glow: rgba(226, 190, 112, 0.22);
-  --brand-mark-glow: rgba(226, 190, 112, 0.32);
-  --seal-hold-bg: rgba(226, 190, 112, 0.3);
-  --ceremonial-glow: 0 10px 26px rgba(4, 3, 2, 0.56), inset 0 1px 0 rgba(255, 248, 242, 0.22);
+  --shadow-card: 0 18px 44px rgba(0, 0, 0, 0.56);
+  --shadow-popover: 0 20px 48px rgba(0, 0, 0, 0.72), 0 2px 10px rgba(0, 0, 0, 0.5);
+  --shadow-drawer: -14px 0 52px rgba(0, 0, 0, 0.76);
+  --focus-ring-glow: rgba(213, 170, 130, 0.24);
+  --brand-mark-glow: rgba(213, 170, 130, 0.3);
+  --seal-hold-bg: rgba(213, 170, 130, 0.28);
+  --ceremonial-glow: 0 10px 26px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(238, 234, 224, 0.16);
 }
 
 *,
@@ -1619,22 +1619,25 @@ summary:focus-visible,
 
 .laso-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(220px, 1fr));
-  grid-template-rows: repeat(4, minmax(186px, auto));
+  grid-template-columns: repeat(4, minmax(212px, 1fr));
+  grid-template-rows: repeat(4, minmax(144px, 1fr));
+  max-width: 1180px;
+  margin: 0 auto;
   border: 1.5px solid var(--border-strong);
   background: var(--bg-surface);
   border-radius: var(--radius-sm);
   position: relative;
   isolation: isolate;
+  box-shadow: var(--shadow-card);
 }
 
 .laso-palace {
   border: 0.5px solid var(--border-fine);
-  padding: 0.75rem 0.8rem;
+  padding: 0.36rem 0.52rem;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 0.45rem;
+  gap: 0.2rem;
   background: var(--bg-surface);
   cursor: pointer;
   touch-action: manipulation;
@@ -1675,7 +1678,7 @@ summary:focus-visible,
   justify-content: space-between;
   flex: 1 1 auto;
   min-width: 0;
-  gap: 0.4rem;
+  gap: 0.26rem;
 }
 
 .laso-center {
@@ -1683,11 +1686,11 @@ summary:focus-visible,
   grid-row: 2 / 4;
   border: 1px solid var(--border-strong);
   background: var(--bg-canvas);
-  padding: 1.2rem 1.35rem;
+  padding: 0.95rem 1.15rem;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.55rem;
   position: relative;
   /* Keep .laso-center at z-index: auto so z-index: 3 SVG Tam Hợp / Xung Chiếu lines render unbroken above --bg-canvas */
   z-index: auto;
@@ -1702,7 +1705,7 @@ summary:focus-visible,
   flex-direction: column;
   justify-content: space-between;
   flex: 1 1 auto;
-  gap: 0.75rem;
+  gap: 0.55rem;
   min-width: 0;
   text-shadow: 0 0 8px var(--bg-canvas), 0 0 3px var(--bg-canvas);
 }
@@ -1712,7 +1715,7 @@ summary:focus-visible,
   flex-direction: column;
   justify-content: space-between;
   flex: 1 1 auto;
-  gap: 0.75rem;
+  gap: 0.55rem;
   min-width: 0;
 }
 
@@ -1724,15 +1727,15 @@ summary:focus-visible,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.3rem;
+  gap: 0.28rem;
   border-bottom: 1px dashed var(--border-fine);
-  padding-bottom: 0.35rem;
+  padding-bottom: 0.22rem;
   min-width: 0;
 }
 
 .laso-canchi {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   color: var(--ink-muted);
 }
 
@@ -1755,9 +1758,9 @@ summary:focus-visible,
 
 .laso-palace-name {
   font-family: var(--font-display);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.025em;
   color: var(--ink-deep);
   min-width: 0;
 }
@@ -1768,7 +1771,7 @@ summary:focus-visible,
 
 .laso-daihan {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 600;
   color: var(--ink-secondary);
   flex-shrink: 0;
@@ -1777,47 +1780,52 @@ summary:focus-visible,
 .laso-major-stars {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  min-height: 2.6rem;
+  align-items: center;
+  text-align: center;
+  gap: 0.14rem;
+  min-height: 1.95rem;
 }
 
 .laso-major-star {
-  font-size: 0.9375rem;
+  font-size: 0.885rem;
   font-weight: 700;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.3rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.28rem;
   min-width: 0;
 }
 
 .laso-major-star-name {
   min-width: 0;
   overflow-wrap: break-word;
+  letter-spacing: 0.015em;
 }
 
 .laso-sihua-pill {
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  padding: 0.05rem 0.35rem;
+  padding: 0.03rem 0.3rem;
   border-radius: var(--radius-xs);
   white-space: nowrap;
   flex-shrink: 0;
-  line-height: 1.25;
+  line-height: 1.2;
 }
 
 .laso-vcd-label {
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   color: var(--ink-muted);
   font-style: italic;
 }
 
 .laso-borrowed-row {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   color: var(--ink-secondary);
   font-style: italic;
-  line-height: 1.35;
+  line-height: 1.3;
+  text-align: center;
 }
 
 .laso-borrowed-prefix {
@@ -1827,9 +1835,21 @@ summary:focus-visible,
 .laso-minor-stars {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.3rem 0.5rem;
-  font-size: 0.8125rem;
-  line-height: 1.5;
+  gap: 0.1rem 0.36rem;
+  font-size: 0.735rem;
+  line-height: 1.24;
+}
+
+.laso-minor-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.laso-minor-col-hung {
+  align-items: flex-end;
+  text-align: right;
 }
 
 .laso-minor-star-item {
@@ -1839,30 +1859,35 @@ summary:focus-visible,
   gap: 2px;
 }
 
+.laso-minor-col-hung .laso-minor-star-item {
+  justify-content: flex-end;
+}
+
 .laso-palace-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.3rem;
+  gap: 0.25rem;
   border-top: 1px solid var(--border-fine);
-  padding-top: 0.35rem;
+  padding-top: 0.22rem;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   color: var(--ink-muted);
 }
 
 .tuan-triet-pill {
   display: inline-flex;
   align-items: center;
-  padding: 0.14rem 0.45rem;
+  padding: 0.1rem 0.42rem;
   font-family: var(--font-sans);
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   font-weight: 700;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
   border-radius: var(--radius-xs);
   background: var(--bg-elevated);
   border: 1px solid var(--astral-gold-border);
   color: var(--astral-gold-ink);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
 }
 
 .tuan-triet-pill.triet {
@@ -1871,9 +1896,12 @@ summary:focus-visible,
   color: var(--vermilion-cta-text);
 }
 
+/* Desktop/full-grid uses clean seam bridges (.laso-seam-bridge); inline [T]/[Tr] reveals on compact mobile overview only */
 .laso-inline-tt {
-  font-size: 0.75rem;
-  padding: 0.02rem 0.32rem;
+  display: none;
+  font-size: 0.7rem;
+  padding: 0.02rem 0.3rem;
+  box-shadow: none;
 }
 
 /* Mobile 12-Palace Thumb Deck */
@@ -3120,9 +3148,11 @@ html::-webkit-scrollbar-thumb:hover,
     align-items: baseline;
     gap: 8pt;
     font-size: 8.5pt;
-    border-bottom: 1.2pt solid #1c1917;
-    padding-bottom: 4pt;
-    margin-bottom: 8pt;
+    border-top: 1.6pt solid #8f1d0c;
+    border-bottom: 1pt solid #6b5d4d;
+    padding: 4pt 0;
+    margin-bottom: 7pt;
+    color: #1c1917 !important;
   }
 
   .vm-print-page-break {
@@ -3130,34 +3160,58 @@ html::-webkit-scrollbar-thumb:hover,
     page-break-before: always;
   }
 
-  .vm-print-dossier .laso-grid {
+  .vm-print-dossier .laso-grid,
+  .vm-print-chart-grid {
     display: grid !important;
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(4, minmax(168pt, 1fr)) !important;
     width: 100% !important;
+    max-width: none !important;
     min-width: 0 !important;
     gap: 0 !important;
     border: 1.5pt solid #1c1917 !important;
     background: #ffffff !important;
+    box-shadow: none !important;
+    position: relative !important;
+    isolation: isolate !important;
+  }
+
+  .vm-print-sightlines {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    pointer-events: none !important;
+    z-index: 2 !important;
   }
 
   .vm-print-dossier .laso-palace {
-    border: 0.6pt solid #6b5d4d !important;
+    border: 0.6pt solid #7d6d58 !important;
     background: #ffffff !important;
-    padding: 4pt 5pt !important;
-    min-height: 112pt !important;
-    font-size: 7.5pt !important;
-    line-height: 1.28 !important;
+    padding: 4pt 5pt 3.5pt !important;
+    min-height: 168pt !important;
+    font-size: 7pt !important;
+    line-height: 1.24 !important;
     display: flex !important;
     flex-direction: column !important;
     justify-content: space-between !important;
-    gap: 3pt !important;
+    gap: 2.5pt !important;
+    position: relative !important;
     break-inside: avoid;
     page-break-inside: avoid;
   }
 
+  .vm-print-palace-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2.5pt;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
   .vm-print-dossier .laso-palace.menh-palace {
     background: #fdf6f0 !important;
-    border: 1.1pt solid #8f1d0c !important;
+    box-shadow: inset 0 0 0 1.1pt #8f1d0c !important;
   }
 
   .vm-print-dossier .laso-palace-head,
@@ -3166,11 +3220,24 @@ html::-webkit-scrollbar-thumb:hover,
     justify-content: space-between;
     align-items: baseline;
     gap: 3pt;
-    font-size: 7pt;
+    font-size: 6.8pt;
+  }
+
+  .vm-print-dossier .laso-palace-head {
+    border-bottom: 0.5pt dashed #c8bca8 !important;
+    padding-bottom: 2pt !important;
+  }
+
+  .vm-print-dossier .laso-palace-foot {
+    border-top: 0.5pt solid #d8ceb8 !important;
+    padding-top: 2pt !important;
+    font-weight: 600;
   }
 
   .vm-print-dossier .laso-palace-name {
     font-weight: 700;
+    font-size: 7.4pt;
+    letter-spacing: 0.02em;
     color: #111111 !important;
   }
 
@@ -3178,13 +3245,15 @@ html::-webkit-scrollbar-thumb:hover,
     color: #8f1d0c !important;
   }
 
-  .vm-print-dossier .laso-canchi,
-  .vm-print-dossier .laso-palace-foot {
+  .vm-print-dossier .laso-canchi {
     color: #554b3e !important;
+    font-size: 6.6pt;
   }
 
   .vm-print-dossier .laso-daihan {
     color: #2d261e !important;
+    font-weight: 700;
+    font-size: 6.8pt;
   }
 
   .vm-print-invariant-card {
@@ -3212,58 +3281,209 @@ html::-webkit-scrollbar-thumb:hover,
     color: #111111 !important;
   }
 
-  .vm-print-major-star {
-    font-size: 7.8pt;
-    line-height: 1.25;
-    color: #111111 !important;
+  .vm-print-stars {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 1.5pt;
+    padding: 1.5pt 0;
   }
 
-  .vm-print-minor-stars,
+  .vm-print-major-star {
+    font-size: 7.8pt;
+    line-height: 1.22;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 2pt;
+  }
+
+  .vm-print-bright {
+    font-size: 6.2pt;
+    font-weight: 500;
+    opacity: 0.85;
+  }
+
+  .vm-print-sihua {
+    display: inline-block;
+    font-size: 5.8pt;
+    font-weight: 700;
+    padding: 0.3pt 2.4pt;
+    border-radius: 1.5pt;
+    line-height: 1.15;
+    margin-left: 1.5pt;
+  }
+
+  .vm-print-sh-loc {
+    background: #e6f4ec !important;
+    color: #166534 !important;
+    border: 0.4pt solid #86c79c;
+  }
+
+  .vm-print-sh-quyen {
+    background: #f8eed8 !important;
+    color: #6b480c !important;
+    border: 0.4pt solid #c5a86b;
+  }
+
+  .vm-print-sh-khoa {
+    background: #e5eff9 !important;
+    color: #154573 !important;
+    border: 0.4pt solid #94b8db;
+  }
+
+  .vm-print-sh-ky {
+    background: #fceaea !important;
+    color: #8f1d0c !important;
+    border: 0.4pt solid #d9a09a;
+  }
+
   .vm-print-vcd {
-    font-size: 6.8pt;
+    font-size: 6.6pt;
     line-height: 1.25;
-    color: #3d352b !important;
+    color: #554b3e !important;
+  }
+
+  .vm-print-borrowed {
+    font-size: 6.4pt;
+    margin-top: 1pt;
+  }
+
+  .vm-print-minor-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1pt 3.5pt;
+    margin-top: 1.5pt;
+    align-items: start;
+  }
+
+  .vm-print-minor-col {
+    display: flex;
+    flex-direction: column;
+    gap: 1pt;
+    min-width: 0;
+  }
+
+  .vm-print-minor-hung {
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .vm-print-minor-item {
+    font-size: 6.35pt;
+    line-height: 1.2;
+    font-weight: 500;
+  }
+
+  .vm-print-minor-hung .vm-print-minor-item {
+    font-weight: 600;
+  }
+
+  .vm-print-bridge {
+    position: absolute;
+    z-index: 5;
+    pointer-events: none;
+  }
+
+  .vm-print-tt-stamp {
+    display: inline-block;
+    font-size: 6pt;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 0.8pt 3.5pt;
+    border-radius: 1.5pt;
+    background: #faf2e0 !important;
+    color: #5a3e04 !important;
+    border: 0.6pt solid #8a6420;
+  }
+
+  .vm-print-tt-stamp.is-triet {
+    background: #8f1d0c !important;
+    color: #ffffff !important;
+    border-color: #8f1d0c;
   }
 
   .vm-print-dossier .laso-center {
     grid-column: 2 / 4 !important;
     grid-row: 2 / 4 !important;
-    border: 0.8pt solid #6b5d4d !important;
+    border: 0.9pt solid #6b5d4d !important;
     background: #faf6ee !important;
-    padding: 8pt 10pt !important;
+    padding: 10pt 12pt !important;
     display: flex !important;
     flex-direction: column !important;
     justify-content: center !important;
-    gap: 5pt !important;
+    position: relative !important;
+    z-index: auto !important;
+  }
+
+  .vm-print-center-content {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 5pt;
+    text-shadow: 0 0 6pt #faf6ee, 0 0 3pt #faf6ee;
+  }
+
+  .vm-print-center-crest {
+    font-size: 6.8pt;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    color: #8f1d0c !important;
+    text-transform: uppercase;
   }
 
   .vm-print-center-title {
-    font-size: 12pt;
+    font-family: var(--font-display);
+    font-size: 13.5pt;
     font-weight: 700;
     color: #111111 !important;
   }
 
   .vm-print-center-meta {
-    font-size: 8pt;
+    font-size: 7.8pt;
+    line-height: 1.35;
     color: #2d261e !important;
+    padding-bottom: 4pt;
+    border-bottom: 0.6pt solid #c8bca8;
   }
 
   .vm-print-center-dl {
-    margin: 4pt 0 0;
+    margin: 2pt 0 0;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 4pt 8pt;
-    font-size: 7.5pt;
+    gap: 4.5pt 8pt;
+    font-size: 7.4pt;
   }
 
   .vm-print-center-dl dt {
     font-weight: 700;
     color: #554b3e !important;
+    font-size: 6.8pt;
   }
 
   .vm-print-center-dl dd {
     margin: 0;
     color: #111111 !important;
+  }
+
+  .vm-print-tst {
+    color: #8f1d0c !important;
+    font-weight: 700;
+  }
+
+  .vm-print-legend {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8pt;
+    margin-top: 5pt;
+    padding-top: 3pt;
+    border-top: 0.6pt solid #c8bca8;
+    font-size: 6.8pt;
+    color: #554b3e !important;
   }
 
   .vm-print-h2 {
@@ -3404,10 +3624,31 @@ html::-webkit-scrollbar-thumb:hover,
 }
 
 .vm-hero-banner {
+  position: relative;
+  overflow: hidden;
   text-align: center;
   padding: 0.9rem 0.5rem 0.5rem;
   max-width: 720px;
   margin: 0 auto 0.5rem;
+}
+
+.vm-hero-astrolabe {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 210px;
+  height: 210px;
+  transform: translate(-50%, -50%);
+  color: var(--astral-gold);
+  opacity: 0.085;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.vm-hero-banner-text,
+.vm-hero-banner-cta {
+  position: relative;
+  z-index: 1;
 }
 
 .vm-hero-banner-cta {
@@ -3429,13 +3670,22 @@ html::-webkit-scrollbar-thumb:hover,
   .vm-hero-banner {
     max-width: none;
     margin: 0;
-    padding: 0 0 0.35rem;
+    padding: 0.25rem 0 0.45rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 1.2rem;
     text-align: left;
     border-bottom: 1px solid var(--border-fine);
+  }
+
+  .vm-hero-astrolabe {
+    left: auto;
+    right: 11%;
+    width: 170px;
+    height: 170px;
+    transform: translateY(-50%);
+    opacity: 0.09;
   }
 
   .vm-hero-banner-text {
@@ -3448,25 +3698,26 @@ html::-webkit-scrollbar-thumb:hover,
   }
 
   .vm-hero-banner .vm-hero-kicker {
-    padding: 0.12rem 0.58rem;
+    padding: 0.14rem 0.62rem;
     font-size: 0.72rem;
   }
 
   .vm-hero-banner .vm-hero-title {
-    margin: 0.14rem 0 0.1rem;
-    font-size: 1.32rem;
-    line-height: 1.24;
+    margin: 0.18rem 0 0.12rem;
+    font-size: 1.48rem;
+    line-height: 1.22;
   }
 
   .vm-hero-banner .vm-hero-sub {
-    font-size: 0.84rem;
-    line-height: 1.38;
+    font-size: 0.86rem;
+    line-height: 1.4;
     max-width: none;
   }
 
   .vm-workspace-column .vm-ritual-tray {
-    padding: 0.55rem 0.75rem;
+    padding: 0.58rem 0.8rem;
     gap: 0.48rem;
+    box-shadow: var(--shadow-card), inset 0 0 0 1px var(--border-fine);
   }
 
   .vm-workspace-column .vm-preset-strip {
@@ -3533,12 +3784,13 @@ html::-webkit-scrollbar-thumb:hover,
 }
 
 .vm-hero-title {
-  margin: 0.65rem 0 0.4rem;
-  font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+  display: block;
+  margin: 0.55rem 0 0.35rem;
+  font-family: var(--font-display);
   font-weight: 700;
-  font-size: clamp(1.48rem, 4.8vw, 2.05rem);
-  line-height: 1.3;
-  letter-spacing: -0.01em;
+  font-size: clamp(1.52rem, 4.8vw, 2.15rem);
+  line-height: 1.25;
+  letter-spacing: 0.005em;
   color: var(--ink-deep);
 }
 
@@ -5379,7 +5631,7 @@ html::-webkit-scrollbar-thumb:hover,
     width: 100% !important;
     min-width: 0 !important;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-template-rows: repeat(4, minmax(120px, auto));
+    grid-template-rows: repeat(4, minmax(120px, 1fr));
   }
 
   .laso-grid.is-mobile-overview .laso-palace {
@@ -5450,6 +5702,8 @@ html::-webkit-scrollbar-thumb:hover,
 
   .laso-grid.is-mobile-overview .laso-major-stars {
     min-height: 0;
+    align-items: flex-start;
+    text-align: left;
     gap: 1px;
     margin-top: 2px !important;
   }
@@ -5457,6 +5711,7 @@ html::-webkit-scrollbar-thumb:hover,
   .laso-grid.is-mobile-overview .laso-major-star {
     font-size: 0.6875rem;
     line-height: 1.18;
+    display: flex;
     flex-wrap: wrap;
     justify-content: flex-start;
     gap: 1px 2px;
@@ -5476,6 +5731,7 @@ html::-webkit-scrollbar-thumb:hover,
   .laso-grid.is-mobile-overview .laso-borrowed-row {
     font-size: 0.625rem;
     line-height: 1.18;
+    text-align: left;
   }
 
   .laso-grid.is-mobile-overview .laso-minor-stars {
@@ -5483,6 +5739,23 @@ html::-webkit-scrollbar-thumb:hover,
     margin-top: 1px !important;
     font-size: 0.625rem;
     line-height: 1.15;
+  }
+
+  .laso-grid.is-mobile-overview .laso-minor-col-hung {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .laso-grid.is-mobile-overview .laso-minor-col-hung .laso-minor-star-item {
+    justify-content: flex-start;
+  }
+
+  .laso-grid.is-mobile-overview .laso-seam-bridge {
+    display: none !important;
+  }
+
+  .laso-grid.is-mobile-overview .laso-inline-tt {
+    display: inline-flex;
   }
 
   .laso-grid.is-mobile-overview .laso-palace-tags {

@@ -122,44 +122,52 @@ function getSchoolShortLabel(silo: ActiveSiloMode): string {
   }
 }
 
-function branchCenterCoords(branchIndex: number): [number, number] {
+/**
+ * Anchor each of the 12 palaces to the exact inner perimeter of the center 2x2
+ * Thiên Bàn ([100..300] x [100..300] in the 400x400 SVG viewBox) so Tam Hợp
+ * triangles and Xung Chiếu chords stay strictly inside Thiên Bàn and never
+ * slash across star names inside palace cells.
+ */
+function branchInnerAnchorCoords(branchIndex: number): [number, number] {
   const [col, row] = GRID_POS_BY_BRANCH[branchIndex] ?? [1, 1];
-  return [(col - 0.5) * 100, (row - 0.5) * 100];
+  const x = col === 1 ? 100 : col === 4 ? 300 : (col - 0.5) * 100;
+  const y = row === 1 ? 100 : row === 4 ? 300 : (row - 0.5) * 100;
+  return [x, y];
 }
 
 function getCellBridgeAnchor(
   pairFirstBranch: number,
 ): { hostBranch: number; style: React.CSSProperties } {
   switch (pairFirstBranch) {
-    case 0: // Tý (3,4) & Sửu (2,4) -> exact vertical seam at bottom border between Sửu & Tý
+    case 0: // Tý (3,4) & Sửu (2,4) -> inner vertical seam between Sửu & Tý (never overflows outer bottom border)
       return {
         hostBranch: 1,
-        style: { right: 0, bottom: 0, transform: 'translate(50%, 50%)' },
+        style: { right: 0, top: 0, transform: 'translate(50%, -50%)' },
       };
     case 2: // Dần (1,4) & Mão (1,3) -> exact horizontal border between Mão & Dần
       return {
         hostBranch: 3,
-        style: { left: '52%', bottom: 0, transform: 'translate(-50%, 50%)' },
+        style: { left: '50%', bottom: 0, transform: 'translate(-50%, 50%)' },
       };
     case 4: // Thìn (1,2) & Tỵ (1,1) -> exact horizontal border between Tỵ & Thìn
       return {
         hostBranch: 5,
-        style: { left: '52%', bottom: 0, transform: 'translate(-50%, 50%)' },
+        style: { left: '50%', bottom: 0, transform: 'translate(-50%, 50%)' },
       };
-    case 6: // Ngọ (2,1) & Mùi (3,1) -> exact vertical seam at top border between Ngọ & Mùi
+    case 6: // Ngọ (2,1) & Mùi (3,1) -> inner vertical seam between Ngọ & Mùi (never overflows outer top border)
       return {
         hostBranch: 6,
-        style: { right: 0, top: 0, transform: 'translate(50%, -50%)' },
+        style: { right: 0, bottom: 0, transform: 'translate(50%, 50%)' },
       };
     case 8: // Thân (4,1) & Dậu (4,2) -> exact horizontal border between Thân & Dậu
       return {
         hostBranch: 8,
-        style: { left: '52%', bottom: 0, transform: 'translate(-50%, 50%)' },
+        style: { left: '50%', bottom: 0, transform: 'translate(-50%, 50%)' },
       };
     default: // (10,11) Tuất (4,3) & Hợi (4,4) -> exact horizontal border between Tuất & Hợi
       return {
         hostBranch: 10,
-        style: { left: '52%', bottom: 0, transform: 'translate(-50%, 50%)' },
+        style: { left: '50%', bottom: 0, transform: 'translate(-50%, 50%)' },
       };
   }
 }
@@ -469,20 +477,20 @@ export function PalaceEditorialSheet({
         )
       : [];
 
-  // Geodesic sightline coordinates for Tam Phương Tứ Chính
+  // Geodesic sightline coordinates for Tam Phương Tứ Chính (anchored strictly to inner Thiên Bàn perimeter)
   const sightlineData = (() => {
     if (activeBranch === null) return null;
     const tamHop1 = (activeBranch + 4) % 12;
     const tamHop2 = (activeBranch + 8) % 12;
     const xungChieu = (activeBranch + 6) % 12;
-    const [sx, sy] = branchCenterCoords(activeBranch);
-    const [t1x, t1y] = branchCenterCoords(tamHop1);
-    const [t2x, t2y] = branchCenterCoords(tamHop2);
-    const [xx, xy] = branchCenterCoords(xungChieu);
+    const [sx, sy] = branchInnerAnchorCoords(activeBranch);
+    const [t1x, t1y] = branchInnerAnchorCoords(tamHop1);
+    const [t2x, t2y] = branchInnerAnchorCoords(tamHop2);
+    const [xx, xy] = branchInnerAnchorCoords(xungChieu);
 
     const anchorPct = (bIdx: number) => {
-      const [col, row] = GRID_POS_BY_BRANCH[bIdx] ?? [1, 1];
-      return { left: `${(col - 0.5) * 25}%`, top: `${(row - 0.5) * 25}%` };
+      const [ax, ay] = branchInnerAnchorCoords(bIdx);
+      return { left: `${ax / 4}%`, top: `${ay / 4}%` };
     };
 
     return {
@@ -491,15 +499,15 @@ export function PalaceEditorialSheet({
       tamHopChord: `M ${t1x} ${t1y} L ${t2x} ${t2y}`,
       xungChieuPath: `M ${sx} ${sy} L ${xx} ${xy}`,
       anchors: [
-        { key: 'self', ...anchorPct(activeBranch), size: 8, color: 'var(--vermilion-anchor)', opacity: 0.78 },
-        { key: 'th1', ...anchorPct(tamHop1), size: 6, color: 'var(--vermilion-anchor)', opacity: 0.56 },
-        { key: 'th2', ...anchorPct(tamHop2), size: 6, color: 'var(--vermilion-anchor)', opacity: 0.56 },
-        { key: 'xc', ...anchorPct(xungChieu), size: 6, color: 'var(--astral-gold)', opacity: 0.85 },
+        { key: 'self', ...anchorPct(activeBranch), size: 8, color: 'var(--vermilion-anchor)', opacity: 0.86 },
+        { key: 'th1', ...anchorPct(tamHop1), size: 6, color: 'var(--vermilion-anchor)', opacity: 0.62 },
+        { key: 'th2', ...anchorPct(tamHop2), size: 6, color: 'var(--vermilion-anchor)', opacity: 0.62 },
+        { key: 'xc', ...anchorPct(xungChieu), size: 6, color: 'var(--astral-gold)', opacity: 0.9 },
       ],
     };
   })();
 
-  // Bắc Phái Phi Tinh directional Lộc–Kỵ flight arcs (pixel-accurate viewBox so arrowheads never distort)
+  // Bắc Phái Phi Tinh directional Lộc–Kỵ flight arcs (inner-perimeter anchored so arrows arc cleanly across Thiên Bàn)
   const phiArrowPaths = (() => {
     if (!isPhiTinh || activeBranch === null || !focusedPalace) return [];
     const items: Array<{
@@ -511,8 +519,8 @@ export function PalaceEditorialSheet({
     }> = [];
 
     const branchPx = (bIdx: number): [number, number] => {
-      const [c, r] = GRID_POS_BY_BRANCH[bIdx] ?? [1, 1];
-      return [((c - 0.5) / 4) * gridSize.w, ((r - 0.5) / 4) * gridSize.h];
+      const [ax, ay] = branchInnerAnchorCoords(bIdx);
+      return [(ax / 400) * gridSize.w, (ay / 400) * gridSize.h];
     };
 
     const buildCurvedArc = (
@@ -804,9 +812,9 @@ export function PalaceEditorialSheet({
               )}
             </div>
 
-            {/* Two-column Auxiliary Stars */}
-            <div className="laso-minor-stars" style={{ marginTop: '0.32rem' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            {/* Two-column Auxiliary Stars: Cát Tinh left, Hung/Sát Tinh right-aligned */}
+            <div className="laso-minor-stars" style={{ marginTop: '0.24rem' }}>
+              <div className="laso-minor-col laso-minor-col-cat">
                 {catStars.map((s, idx) => {
                   const elem = resolveStarElement(s.name, palace.branchIndex, s.elementVi);
                   return (
@@ -832,7 +840,7 @@ export function PalaceEditorialSheet({
                 })}
               </div>
               {(!isPhiTinh || hungStars.length > 0) && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                <div className="laso-minor-col laso-minor-col-hung">
                   {hungStars.map((s, idx) => {
                     const elem = resolveStarElement(s.name, palace.branchIndex, s.elementVi);
                     return (
@@ -1011,9 +1019,10 @@ export function PalaceEditorialSheet({
           </div>
         </div>
 
-        {/* Tuần / Triệt Seam Bridges (zIndex 6 above SVG sightlines and Thiên Bàn text) */}
+        {/* Tuần / Triệt Seam Bridges (zIndex 6 above SVG sightlines and Thiên Bàn text; desktop/full-grid only) */}
         {sameTuanTriet && tuanBridgeAnchor.hostBranch === palace.branchIndex && (
           <div
+            className="laso-seam-bridge"
             style={{
               position: 'absolute',
               zIndex: 6,
@@ -1026,6 +1035,7 @@ export function PalaceEditorialSheet({
         )}
         {!sameTuanTriet && tuanBridgeAnchor.hostBranch === palace.branchIndex && (
           <div
+            className="laso-seam-bridge"
             style={{
               position: 'absolute',
               zIndex: 6,
@@ -1038,6 +1048,7 @@ export function PalaceEditorialSheet({
         )}
         {!sameTuanTriet && trietBridgeAnchor.hostBranch === palace.branchIndex && (
           <div
+            className="laso-seam-bridge"
             style={{
               position: 'absolute',
               zIndex: 6,

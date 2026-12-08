@@ -1,5 +1,6 @@
+import { getStarElement, SHA_STAR_NAMES } from '../lib/starMetadata';
 import type { BirthProfileState } from '../lib/urlState';
-import type { WebFullBundle, WebPalaceViewModel } from '../types/viewModels';
+import type { FiveElementVi, WebFullBundle, WebPalaceViewModel } from '../types/viewModels';
 
 interface PrintFullDossierProps {
   profile: BirthProfileState;
@@ -23,65 +24,185 @@ const GRID_POS_BY_BRANCH: readonly [number, number][] = [
 
 const ORDERED_GRID_BRANCHES = [5, 6, 7, 8, 4, 9, 3, 10, 2, 1, 0, 11] as const;
 
-function renderPrintPalace(palace: WebPalaceViewModel) {
+function resolvePrintStarElement(
+  starName: string,
+  branchIndex: number,
+  explicit?: FiveElementVi,
+): FiveElementVi {
+  if (explicit) return explicit;
+  return getStarElement(starName.replace(/^(Lưu\s+|L\.)/i, '').trim(), branchIndex);
+}
+
+function branchInnerAnchorCoords(branchIndex: number): [number, number] {
+  const [col, row] = GRID_POS_BY_BRANCH[branchIndex] ?? [1, 1];
+  const x = col === 1 ? 100 : col === 4 ? 300 : (col - 0.5) * 100;
+  const y = row === 1 ? 100 : row === 4 ? 300 : (row - 0.5) * 100;
+  return [x, y];
+}
+
+function getPrintBridgeAnchor(
+  pairFirstBranch: number,
+): { hostBranch: number; style: React.CSSProperties } {
+  switch (pairFirstBranch) {
+    case 0:
+      return { hostBranch: 1, style: { right: 0, top: 0, transform: 'translate(50%, -50%)' } };
+    case 2:
+      return { hostBranch: 3, style: { left: '50%', bottom: 0, transform: 'translate(-50%, 50%)' } };
+    case 4:
+      return { hostBranch: 5, style: { left: '50%', bottom: 0, transform: 'translate(-50%, 50%)' } };
+    case 6:
+      return { hostBranch: 6, style: { right: 0, bottom: 0, transform: 'translate(50%, 50%)' } };
+    case 8:
+      return { hostBranch: 8, style: { left: '50%', bottom: 0, transform: 'translate(-50%, 50%)' } };
+    default:
+      return { hostBranch: 10, style: { left: '50%', bottom: 0, transform: 'translate(-50%, 50%)' } };
+  }
+}
+
+function printSihuaClass(sihua: string): string {
+  if (sihua === 'Hóa Lộc') return 'vm-print-sh-loc';
+  if (sihua === 'Hóa Quyền') return 'vm-print-sh-quyen';
+  if (sihua === 'Hóa Khoa') return 'vm-print-sh-khoa';
+  return 'vm-print-sh-ky';
+}
+
+function renderPrintPalace(
+  palace: WebPalaceViewModel,
+  sameTuanTriet: boolean,
+  tuanBridgeAnchor: { hostBranch: number; style: React.CSSProperties },
+  trietBridgeAnchor: { hostBranch: number; style: React.CSSProperties },
+) {
   const [col, row] = GRID_POS_BY_BRANCH[palace.branchIndex] ?? [1, 1];
+  const oppositeBranch = (palace.branchIndex + 6) % 12;
+  const catStars = palace.minorStars.filter(
+    (s) => !SHA_STAR_NAMES.has(s.name) && s.sihuaTransform !== 'Hóa Kỵ',
+  );
+  const hungStars = palace.minorStars.filter(
+    (s) => SHA_STAR_NAMES.has(s.name) || s.sihuaTransform === 'Hóa Kỵ',
+  );
+
   return (
     <div
       key={palace.branchIndex}
       className={`laso-palace ${palace.isMenh ? 'menh-palace' : ''}`}
       style={{ gridColumn: col, gridRow: row }}
     >
-      <div className="laso-palace-head">
-        <span className="laso-canchi">
-          {palace.stemVi[0]}.{palace.branchVi}
-        </span>
-        <span className={`laso-palace-name ${palace.isMenh ? 'is-menh' : ''}`}>
-          {palace.palaceName}
-          {palace.isThan ? ' · THÂN' : ''}
-        </span>
-        <span className="laso-daihan">{palace.daiHanStartAge}</span>
-      </div>
+      <div className="vm-print-palace-body">
+        <div className="laso-palace-head">
+          <span className="laso-canchi">
+            {palace.stemVi[0]}.{palace.branchVi}
+          </span>
+          <span className={`laso-palace-name ${palace.isMenh ? 'is-menh' : ''}`}>
+            {palace.palaceName}
+            {palace.isThan ? ' · THÂN' : ''}
+          </span>
+          <span className="laso-daihan">{palace.daiHanStartAge}</span>
+        </div>
 
-      <div className="vm-print-stars">
-        {palace.majorStars.length > 0 ? (
-          palace.majorStars.map((st) => (
-            <div key={st.name} className="vm-print-major-star">
-              <strong>{st.name}</strong>
-              {st.brightness ? ` (${st.brightness})` : ''}
-              {st.sihuaTransform ? ` [${st.sihuaTransform.replace('Hóa ', '')}]` : ''}
+        <div className="vm-print-stars">
+          {palace.majorStars.length > 0 ? (
+            palace.majorStars.map((st) => {
+              const elem = resolvePrintStarElement(st.name, palace.branchIndex, st.elementVi);
+              return (
+                <div key={st.name} className="vm-print-major-star">
+                  <strong className={`elem-${elem}`}>
+                    {st.name}
+                    {st.brightness ? <span className="vm-print-bright"> ({st.brightness})</span> : ''}
+                  </strong>
+                  {st.sihuaTransform ? (
+                    <span className={`vm-print-sihua ${printSihuaClass(st.sihuaTransform)}`}>
+                      {st.sihuaTransform.replace('Hóa ', '')}
+                    </span>
+                  ) : null}
+                </div>
+              );
+            })
+          ) : (
+            <div className="vm-print-vcd">
+              <em>Vô Chính Diệu</em>
+              {palace.borrowedMajorStars.length > 0 ? (
+                <div className="vm-print-borrowed">
+                  Mượn:{' '}
+                  {palace.borrowedMajorStars.map((st, idx) => {
+                    const elem = resolvePrintStarElement(st.name, oppositeBranch, st.elementVi);
+                    return (
+                      <span key={st.name}>
+                        {idx > 0 ? ', ' : ''}
+                        <span className={`elem-${elem}`} style={{ fontWeight: 600 }}>
+                          {st.name}
+                          {st.brightness ? ` (${st.brightness})` : ''}
+                        </span>
+                      </span>
+                    );
+                  })}
+                </div>
+              ) : null}
             </div>
-          ))
-        ) : (
-          <div className="vm-print-vcd">
-            <em>Vô Chính Diệu</em>
-            {palace.borrowedMajorStars.length > 0
-              ? ` · Mượn: ${palace.borrowedMajorStars.map((s) => s.name).join(', ')}`
-              : ''}
+          )}
+        </div>
+
+        {(catStars.length > 0 || hungStars.length > 0) && (
+          <div className="vm-print-minor-grid">
+            <div className="vm-print-minor-col vm-print-minor-cat">
+              {catStars.map((s, idx) => {
+                const elem = resolvePrintStarElement(s.name, palace.branchIndex, s.elementVi);
+                return (
+                  <span key={`${s.name}-${idx}`} className={`vm-print-minor-item elem-${elem}`}>
+                    {s.name}
+                    {s.brightness ? <span className="vm-print-bright"> ({s.brightness})</span> : null}
+                    {s.sihuaTransform ? (
+                      <span className={`vm-print-sihua ${printSihuaClass(s.sihuaTransform)}`}>
+                        {s.sihuaTransform.replace('Hóa ', '')}
+                      </span>
+                    ) : null}
+                  </span>
+                );
+              })}
+            </div>
+            <div className="vm-print-minor-col vm-print-minor-hung">
+              {hungStars.map((s, idx) => {
+                const elem = resolvePrintStarElement(s.name, palace.branchIndex, s.elementVi);
+                return (
+                  <span key={`${s.name}-${idx}`} className={`vm-print-minor-item elem-${elem}`}>
+                    {s.name}
+                    {s.brightness ? <span className="vm-print-bright"> ({s.brightness})</span> : null}
+                    {s.sihuaTransform ? (
+                      <span className={`vm-print-sihua ${printSihuaClass(s.sihuaTransform)}`}>
+                        {s.sihuaTransform.replace('Hóa ', '')}
+                      </span>
+                    ) : null}
+                  </span>
+                );
+              })}
+            </div>
           </div>
         )}
       </div>
 
-      {palace.minorStars.length > 0 && (
-        <div className="vm-print-minor-stars">
-          {palace.minorStars
-            .slice(0, 14)
-            .map(
-              (s) =>
-                `${s.name}${s.brightness ? `(${s.brightness})` : ''}${s.sihuaTransform ? `[${s.sihuaTransform.replace('Hóa ', '')}]` : ''}`,
-            )
-            .join(' · ')}
+      <div className="laso-palace-foot">
+        <span className={`elem-${resolvePrintStarElement(palace.thaiTueLabel, palace.branchIndex)}`}>
+          {palace.thaiTueLabel}
+        </span>
+        <span className={`elem-${resolvePrintStarElement(palace.trangSinhLabel, palace.branchIndex)}`}>
+          {palace.trangSinhLabel}
+        </span>
+      </div>
+
+      {sameTuanTriet && tuanBridgeAnchor.hostBranch === palace.branchIndex && (
+        <div className="vm-print-bridge" style={tuanBridgeAnchor.style}>
+          <span className="vm-print-tt-stamp is-triet">TUẦN · TRIỆT</span>
         </div>
       )}
-
-      <div className="laso-palace-foot">
-        <span>{palace.thaiTueLabel}</span>
-        <span>
-          {palace.tuanTrung ? 'Tuần' : ''}
-          {palace.tuanTrung && palace.trietLo ? '·' : ''}
-          {palace.trietLo ? 'Triệt' : ''}
-        </span>
-        <span>{palace.trangSinhLabel}</span>
-      </div>
+      {!sameTuanTriet && tuanBridgeAnchor.hostBranch === palace.branchIndex && (
+        <div className="vm-print-bridge" style={tuanBridgeAnchor.style}>
+          <span className="vm-print-tt-stamp">TUẦN</span>
+        </div>
+      )}
+      {!sameTuanTriet && trietBridgeAnchor.hostBranch === palace.branchIndex && (
+        <div className="vm-print-bridge" style={trietBridgeAnchor.style}>
+          <span className="vm-print-tt-stamp is-triet">TRIỆT</span>
+        </div>
+      )}
     </div>
   );
 }
@@ -178,77 +299,125 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
               </dl>
             </div>
           </>
-        ) : (
-          <>
-            <header className="vm-print-header">
-              <div>
-                <strong>VẬN MỆNH · HỒ SƠ LÁ SỐ LƯU TRỮ</strong>
-                <span> · {sheet.siloLabelVi}</span>
-              </div>
-              <div>
-                Lưu Niên {profile.targetYear} · Mã kiểm chứng {bundle.chartSha256.slice(0, 16)}
-              </div>
-            </header>
+        ) : (() => {
+          const tuanStart = Math.min(sheet.tuanBranches[0], sheet.tuanBranches[1]);
+          const trietStart = Math.min(sheet.trietBranches[0], sheet.trietBranches[1]);
+          const sameTuanTriet = tuanStart === trietStart;
+          const tuanBridgeAnchor = getPrintBridgeAnchor(tuanStart);
+          const trietBridgeAnchor = getPrintBridgeAnchor(trietStart);
+          const mBranch = sheet.menhBranch >= 0 && sheet.menhBranch <= 11 ? sheet.menhBranch : 0;
+          const [mx, my] = branchInnerAnchorCoords(mBranch);
+          const [t1x, t1y] = branchInnerAnchorCoords((mBranch + 4) % 12);
+          const [t2x, t2y] = branchInnerAnchorCoords((mBranch + 8) % 12);
+          const [xx, xy] = branchInnerAnchorCoords((mBranch + 6) % 12);
 
-            <div className="laso-grid">
-              {ORDERED_GRID_BRANCHES.map((bIdx) => renderPrintPalace(sheet.palacesByBranch[bIdx]!))}
-
-              <div className="laso-center">
-                <div className="vm-print-center-title">{displayName}</div>
-                <div className="vm-print-center-meta">
-                  {sheet.yinYangLabelVi ?? (profile.gender === 'male' ? 'Nam Mạng' : 'Nữ Mạng')}
-                  {sheet.amDuongLyVi ? ` (${sheet.amDuongLyVi})` : ''} · {sheet.napAmVi} ·{' '}
-                  <strong>{sheet.cucNameVi}</strong>
+          return (
+            <>
+              <header className="vm-print-header">
+                <div>
+                  <strong>LÁ SỐ TỬ VI · VẬN MỆNH</strong>
+                  <span> · {sheet.siloLabelVi}</span>
                 </div>
-                <dl className="vm-print-center-dl">
-                  <div>
-                    <dt>Dương lịch</dt>
-                    <dd>
-                      {temporal.inputEcho.isoWallClock.replace('T', ' ')} (
-                      {temporal.timezone.utcOffsetLabel})
-                    </dd>
+                <div>
+                  Lưu Niên {profile.targetYear} · Mã kiểm chứng {bundle.chartSha256.slice(0, 16)}
+                </div>
+              </header>
+
+              <div className="laso-grid vm-print-chart-grid">
+                {ORDERED_GRID_BRANCHES.map((bIdx) =>
+                  renderPrintPalace(
+                    sheet.palacesByBranch[bIdx]!,
+                    sameTuanTriet,
+                    tuanBridgeAnchor,
+                    trietBridgeAnchor,
+                  ),
+                )}
+
+                <svg
+                  className="vm-print-sightlines"
+                  viewBox="0 0 400 400"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path d={`M ${mx} ${my} L ${t1x} ${t1y}`} fill="none" stroke="#991B1B" strokeWidth="1.2" strokeOpacity="0.45" vectorEffect="non-scaling-stroke" />
+                  <path d={`M ${mx} ${my} L ${t2x} ${t2y}`} fill="none" stroke="#991B1B" strokeWidth="1.2" strokeOpacity="0.45" vectorEffect="non-scaling-stroke" />
+                  <path d={`M ${t1x} ${t1y} L ${t2x} ${t2y}`} fill="none" stroke="#991B1B" strokeWidth="0.9" strokeOpacity="0.28" vectorEffect="non-scaling-stroke" />
+                  <path d={`M ${mx} ${my} L ${xx} ${xy}`} fill="none" stroke="#9A6F22" strokeWidth="1.2" strokeDasharray="4 4" strokeOpacity="0.62" vectorEffect="non-scaling-stroke" />
+                </svg>
+
+                <div className="laso-center">
+                  <div className="vm-print-center-content">
+                    <div className="vm-print-center-crest">THIÊN BÀN · LỊCH PHÁP ĐẠI VIỆT</div>
+                    <div className="vm-print-center-title">{displayName}</div>
+                    <div className="vm-print-center-meta">
+                      {sheet.yinYangLabelVi ?? (profile.gender === 'male' ? 'Nam Mạng' : 'Nữ Mạng')}
+                      {sheet.amDuongLyVi ? ` (${sheet.amDuongLyVi})` : ''} · {sheet.napAmVi} ·{' '}
+                      <strong>{sheet.cucNameVi}</strong>
+                      {sheet.menhCucRelationVi ? ` (${sheet.menhCucRelationVi})` : ''}
+                    </div>
+                    <dl className="vm-print-center-dl">
+                      <div>
+                        <dt>Dương lịch</dt>
+                        <dd>
+                          {temporal.inputEcho.isoWallClock.replace('T', ' ')} (
+                          {temporal.timezone.utcOffsetLabel})
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Âm lịch</dt>
+                        <dd>
+                          {temporal.lunarActive.lunarDay}/{temporal.lunarActive.lunarMonth}
+                          {temporal.lunarActive.isLeapMonth ? ' (Nhuận)' : ''}/
+                          {temporal.lunarActive.lunarYear}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Giờ Mặt Trời Thật</dt>
+                        <dd className="vm-print-tst">
+                          {temporal.trueSolarTime.formattedTime} (Giờ{' '}
+                          {temporal.trueSolarTime.shichenBranchVi})
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Nơi sinh</dt>
+                        <dd>{temporal.location.canonicalName}</dd>
+                      </div>
+                      <div>
+                        <dt>Mệnh Chủ / Thân Chủ</dt>
+                        <dd>
+                          {sheet.menhChu} · {sheet.thanChu}
+                          {sheet.laiNhanCung
+                            ? ` · Lai Nhân: ${sheet.laiNhanCung.primaryPalaceName}`
+                            : ''}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Tứ Trụ</dt>
+                        <dd>
+                          {temporal.pillars.baziYearPillar.labelVi} ·{' '}
+                          {temporal.pillars.baziMonthPillar.labelVi} ·{' '}
+                          {temporal.pillars.dayPillar.labelVi} · {temporal.pillars.hourPillar.labelVi}
+                        </dd>
+                      </div>
+                    </dl>
                   </div>
-                  <div>
-                    <dt>Âm lịch</dt>
-                    <dd>
-                      {temporal.lunarActive.lunarDay}/{temporal.lunarActive.lunarMonth}
-                      {temporal.lunarActive.isLeapMonth ? ' (Nhuận)' : ''}/
-                      {temporal.lunarActive.lunarYear}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Giờ Mặt Trời Thật</dt>
-                    <dd>
-                      {temporal.trueSolarTime.formattedTime} (Giờ{' '}
-                      {temporal.trueSolarTime.shichenBranchVi})
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Nơi sinh</dt>
-                    <dd>{temporal.location.canonicalName}</dd>
-                  </div>
-                  <div>
-                    <dt>Mệnh Chủ / Thân Chủ</dt>
-                    <dd>
-                      {sheet.menhChu} · {sheet.thanChu}
-                      {sheet.laiNhanCung
-                        ? ` · Lai Nhân: ${sheet.laiNhanCung.primaryPalaceName}`
-                        : ''}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Tứ Trụ</dt>
-                    <dd>
-                      {temporal.pillars.baziYearPillar.labelVi} ·{' '}
-                      {temporal.pillars.baziMonthPillar.labelVi} ·{' '}
-                      {temporal.pillars.dayPillar.labelVi} · {temporal.pillars.hourPillar.labelVi}
-                    </dd>
-                  </div>
-                </dl>
+                </div>
               </div>
-            </div>
-          </>
-        )}
+
+              <footer className="vm-print-legend">
+                <span>
+                  Ngũ Hành:{' '}
+                  <strong className="elem-Kim">Kim</strong> ·{' '}
+                  <strong className="elem-Mộc">Mộc</strong> ·{' '}
+                  <strong className="elem-Thủy">Thủy</strong> ·{' '}
+                  <strong className="elem-Hỏa">Hỏa</strong> ·{' '}
+                  <strong className="elem-Thổ">Thổ</strong>
+                </span>
+                <span>Cột trái: Cát tinh · Cột phải: Hung/Sát tinh · vanmenh-tuvi.vercel.app</span>
+              </footer>
+            </>
+          );
+        })()}
       </section>
 
       {/* Page 2: BaZi Four Pillars (or 3-Pillar Masked Invariant Table) */}

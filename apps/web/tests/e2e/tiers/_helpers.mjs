@@ -106,7 +106,9 @@ export const GRID_POS_BY_BRANCH = [
 
 export function branchCenterCoords(branchIndex) {
   const [col, row] = GRID_POS_BY_BRANCH[branchIndex];
-  return [(col - 0.5) * 100, (row - 0.5) * 100];
+  const x = col === 1 ? 100 : col === 4 ? 300 : (col - 0.5) * 100;
+  const y = row === 1 ? 100 : row === 4 ? 300 : (row - 0.5) * 100;
+  return [x, y];
 }
 
 export const CHI_LEAK_REGEX =

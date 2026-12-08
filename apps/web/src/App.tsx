@@ -753,6 +753,21 @@ export function App() {
             <div className="vm-workspace-column">
               {!hasCast && (
                 <section className="vm-hero-banner">
+                  <svg
+                    className="vm-hero-astrolabe"
+                    viewBox="0 0 240 240"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <circle cx="120" cy="120" r="112" stroke="currentColor" strokeWidth="0.9" strokeDasharray="3 4" />
+                    <circle cx="120" cy="120" r="88" stroke="currentColor" strokeWidth="0.8" />
+                    <circle cx="120" cy="120" r="56" stroke="currentColor" strokeWidth="0.7" strokeDasharray="2 3" />
+                    <circle cx="120" cy="120" r="18" stroke="currentColor" strokeWidth="0.9" />
+                    <line x1="120" y1="8" x2="120" y2="232" stroke="currentColor" strokeWidth="0.6" />
+                    <line x1="8" y1="120" x2="232" y2="120" stroke="currentColor" strokeWidth="0.6" />
+                    <line x1="40.8" y1="40.8" x2="199.2" y2="199.2" stroke="currentColor" strokeWidth="0.5" />
+                    <line x1="199.2" y1="40.8" x2="40.8" y2="199.2" stroke="currentColor" strokeWidth="0.5" />
+                  </svg>
                   <div className="vm-hero-banner-text">
                     <span className="vm-hero-kicker">
                       Tử Vi Nam Phái · Giờ Mặt Trời Thật
