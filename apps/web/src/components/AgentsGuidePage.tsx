@@ -405,25 +405,25 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
             className="vm-agents-repo-card"
           >
             <strong>sovana-lab/sovana</strong>
-            <span>Core Polyglot Engine (TS ↔ Python ↔ Rust lockstep) &amp; sovana-mcp@0.4.0</span>
+            <span>Core Polyglot Engine (TS ↔ Python ↔ Rust lockstep) &amp; sovana-mcp@0.4.0 (AGPL-3.0)</span>
           </a>
           <a
-            href="https://github.com/sovana-lab/vanmenh"
+            href="https://github.com/sovana-lab/sovana/discussions"
             target="_blank"
             rel="noopener noreferrer"
             className="vm-agents-repo-card"
           >
-            <strong>sovana-lab/vanmenh</strong>
-            <span>Ứng dụng Web Paper Sanctuary PWA (3 phái Tử Vi, 10 Đại Vận, Hợp Bàn 3 chế độ, Nhật Ký Lục Hào, In A4 PDF), KB 1.683 luật &amp; Khảo giờ sinh 96 câu</span>
+            <strong>SOVANA × VẬN MỆNH Discussions</strong>
+            <span>Cộng đồng góp ý, hỏi đáp MCP &amp; đối chiếu lá số trên GitHub Discussions</span>
           </a>
           <a
-            href="https://github.com/sovana-lab/tuvi-master"
+            href="https://vanmenh-tuvi.vercel.app/skill.md"
             target="_blank"
             rel="noopener noreferrer"
             className="vm-agents-repo-card"
           >
-            <strong>sovana-lab/tuvi-master</strong>
-            <span>Monorepo cộng đồng, Roadmap V2/V3 &amp; bộ tài liệu DevRel</span>
+            <strong>/skill.md &amp; /api/agent</strong>
+            <span>Đặc tả HTTP Oracle phi trạng thái, schema Trạch Nhật &amp; Hợp Bàn cho AI Agents</span>
           </a>
         </div>
       </section>

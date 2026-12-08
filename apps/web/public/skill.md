@@ -30,7 +30,7 @@ On the web (`https://vanmenh-tuvi.vercel.app`), Vận Mệnh is an installable *
 - **Personalized Trạch Nhật Endpoint:** `POST https://vanmenh-tuvi.vercel.app/api/trach-nhat` (12 Trực, 28 Tú, Hoàng/Hắc Đạo days & 6 Hoàng Đạo hours, personal birth clash filter, max 93-day span, 32 KB body cap, `60` req/min per IP)
 - **LLMs Index & Sitemap:** `https://vanmenh-tuvi.vercel.app/llms.txt` · `https://vanmenh-tuvi.vercel.app/sitemap.xml`
 - **Human Web App:** `https://vanmenh-tuvi.vercel.app` (3-tab mobile-first paper UI: *Tổng Quan*, *Lá Số 12 Cung*, *Công Cụ*; 6-chapter deep reading; 100-year 10-Đại-Vận scrubber; 3-mode Hợp Bàn; *Chọn Ngày Tốt* tool; local-only *Lục Hào* outcome journal)
-- **Open-Source AGPL-3.0 Repos:** `https://github.com/sovana-lab/tuvi-master` · `https://github.com/sovana-lab/sovana` · `https://github.com/sovana-lab/vanmenh`
+- **Open-Source Engine Repo (`AGPL-3.0-only`):** `https://github.com/sovana-lab/sovana` ([Discussions](https://github.com/sovana-lab/sovana/discussions)) · **Live App & Serverless Oracle:** `https://vanmenh-tuvi.vercel.app`
 - **Rate Limit & Body Budget:** `25` requests / minute per IP on `/api/agent` (`16 KB` max JSON body); `60` requests / minute per IP on `/api/trach-nhat` (`32 KB` max JSON body), no API key required.
 - **Output Formats:** Compact JSON by default (`< 12 KB` verified on `/api/agent`). Pass `"format": "markdown"` in the JSON body or header `Accept: text/markdown` to receive ready-to-post Markdown.
 - **HTTP Methods:** `/api/agent` supports `GET`, `HEAD` (`200` with headers and empty body for uptime/link monitors), `POST`, and `OPTIONS` (`Allow: GET, HEAD, POST, OPTIONS`). `/api/trach-nhat` supports `POST` (`405` + `Allow: POST` on other methods).
@@ -348,7 +348,7 @@ For offline, zero-rate-limit, full-precision local execution inside coding agent
 
 ### Client Install Snippets
 
-For additional clients (**VS Code** `.vscode/mcp.json`, **Windsurf**, **Gemini CLI**, **Continue**) and OS-specific paths, see [`CLIENT_SETUP_GUIDES.md`](https://github.com/sovana-lab/tuvi-master/blob/main/marketing/devrel/mcp-directories/CLIENT_SETUP_GUIDES.md).
+For additional clients (**VS Code** `.vscode/mcp.json`, **Windsurf**, **Gemini CLI**, **Continue**) and OS-specific paths, see [`packages/mcp/README.md`](https://github.com/sovana-lab/sovana/blob/main/packages/mcp/README.md) and [`https://vanmenh-tuvi.vercel.app/agents`](https://vanmenh-tuvi.vercel.app/agents).
 
 **Claude Desktop** (`claude_desktop_config.json`):
 
@@ -423,6 +423,6 @@ args = ["-y", "sovana-mcp"]
 ## Deterministic Verification Discipline, Privacy & Support
 
 - **SHA-256 Citation Discipline:** Never compute lunar dates, solar terms, or star charts in LLM weights. On `/api/agent`, `/api/hop-ban`, and `/api/trach-nhat`, cite `verification.chartSha256` (birth-invariant — note `solverSha256` rotates every 2h UTC+7 *shichen*), `synastrySha256`, `castSha256`, `answerSha256`, or Trạch Nhật `sha256`, active `school` (`nam-phai`, `toan-thu`, or `bac-phai-phi-tinh`), and `https://vanmenh-tuvi.vercel.app`. On `npx -y sovana-mcp@0.4.0`, also cite `calendarMode` (`VN_HISTORICAL`, `VN_UTC7`, or `CN_UTC8`), `silo` (`nam-phai`, `toan-thu`, `bac-phai-phi-tinh`, `both`, or `all`), `empiricalForks`, and explicit flags (`isLunarDivergentVnCn`, `isContestedTimezone`, `isShichenBoundaryAmbiguous`).
-- **Clean-Room AGPL-3.0 Provenance & Trademarks:** Built strictly as clean-room `AGPL-3.0-only` open source (`sovana-lab/vanmenh`, `sovana-lab/sovana`, `sovana-lab/tuvi-master`; VẬN MỆNH™ & SOVANA™ trademarks reserved per `TRADEMARK.md`; commercial dual-license available per `NOTICE`), excluding non-commercial share-alike (NC-SA) corpora.
+- **Clean-Room AGPL-3.0 Provenance & Trademarks:** Core calculation packages (`sovana-geo-time`, `sovana-kernel`, `sovana-solver`, `sovana-mcp`) are open source under clean-room `AGPL-3.0-only` (`sovana-lab/sovana`; VẬN MỆNH™ & SOVANA™ trademarks reserved; commercial dual-license available), excluding non-commercial share-alike (NC-SA) corpora.
 - **Zero Retention & Consent:** HTTP requests run statelessly in memory with zero personal profile logging. Only process human birth dates when your operator explicitly consents (or use public agent `createdAt` timestamps).
 - **Open Community Project:** Authored and maintained under `AGPL-3.0-only` by **Nguyễn Thanh Thế ([Sovana Lab](https://github.com/sovana-lab))**. 100% free, zero paywalls, zero ads.

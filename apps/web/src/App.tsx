@@ -1220,16 +1220,7 @@ export function App() {
                 <span>GitHub: sovana</span>
               </a>
               <a
-                href="https://github.com/sovana-lab/vanmenh"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="vm-btn vm-btn-sm"
-                style={{ minHeight: '44px', textDecoration: 'none' }}
-              >
-                <span>GitHub: vanmenh</span>
-              </a>
-              <a
-                href="https://github.com/sovana-lab/tuvi-master/discussions"
+                href="https://github.com/sovana-lab/sovana/discussions"
                 target="_blank"
                 rel="noopener noreferrer"
                 data-testid="footer-feedback-link"

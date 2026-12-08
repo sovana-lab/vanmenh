@@ -144,7 +144,7 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
     // Footer feedback link contract
     const feedbackLink = screen.getByTestId('footer-feedback-link') as HTMLAnchorElement;
     expect(feedbackLink.textContent).toContain('Góp ý / Báo lỗi');
-    expect(feedbackLink.href).toBe('https://github.com/sovana-lab/tuvi-master/discussions');
+    expect(feedbackLink.href).toBe('https://github.com/sovana-lab/sovana/discussions');
     expect(feedbackLink.target).toBe('_blank');
     expect(feedbackLink.rel).toContain('noopener');
     expect(feedbackLink.style.minHeight).toBe('44px');
