@@ -74,6 +74,9 @@ import { useIsDesktop } from './hooks/useIsDesktop';
 const LiveReadingInspector = lazy(() =>
   import('./components/studio/LiveReadingInspector'),
 );
+const ShareChartDialog = lazy(() =>
+  import('./components/studio/ShareChartDialog'),
+);
 import type { InspectorTabId } from './components/studio/LiveReadingInspector';
 
 const BirthProfileDialog = lazy(() =>
@@ -1057,7 +1060,7 @@ export function App() {
                                 }}
                                 onPrint={() => window.print()}
                                 onOpenPoster={() => setIsPosterOpen(true)}
-                                onOpenShare={() => setShareOpen((v) => !v)}
+                                onOpenShare={() => setShareOpen(true)}
                                 onOpenXRay={() => setIsXRayOpen(true)}
                                 shareOpen={shareOpen}
                                 shareMaskName={shareMaskName}
@@ -1948,6 +1951,23 @@ export function App() {
               onClose={() => setIsXRayOpen(false)}
               bundle={bundle}
               rectification={rectification}
+            />
+          )}
+
+          {shareOpen && bundle && (
+            <ShareChartDialog
+              open={shareOpen}
+              onOpenChange={setShareOpen}
+              shareUrl={serializeProfileToUrl(profile, 3, {
+                maskName: shareMaskName,
+                realm: mapPrimaryTabToRealm(primaryTab, toolSubTab),
+              })}
+              shareMaskName={shareMaskName}
+              copiedUrlToast={copiedUrlToast}
+              copiedDossierToast={copiedDossierToast}
+              onToggleShareMask={setShareMaskName}
+              onCopyShareUrl={() => void handleCopyShareUrl()}
+              onCopyTextDossier={() => void handleCopyTextDossier()}
             />
           )}
 

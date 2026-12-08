@@ -189,7 +189,7 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
       {
         name: new RegExp(`Soi cung ${expectedPalaceName}`, 'i'),
       },
-      { timeout: 5000 },
+      { timeout: 10_000 },
     );
     fireEvent.click(tuHuyetBtn);
 

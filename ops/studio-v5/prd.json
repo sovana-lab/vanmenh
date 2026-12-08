@@ -71,7 +71,7 @@
         "INVARIANT_ONLY masked print still hides .laso-grid and leaks zero shichen branches",
         "RetinaPosterModal, Share Link modal, and Scholarly X-Ray sheet work cleanly in Obsidian and Hoàng Giấy"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "V5-07",

@@ -385,3 +385,8 @@
   padding: 0.85rem 0.95rem !important;
 }
 
+/* Keep legacy animated backdrop overlays (Poster, XRay, Drawer) above StudioShell rail/nav */
+.vm-drawer-backdrop {
+  z-index: 70 !important;
+}
+

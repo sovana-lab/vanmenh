@@ -135,6 +135,9 @@
   [data-testid="studio-mobile-nav"],
   [data-testid="reading-inspector"],
   [data-testid="studio-topbar"],
+  [data-testid="studio-chart-toolbar"],
+  [data-testid="studio-split-workspace"],
+  [data-testid="studio-mobile-topbar"],
   .studio-print-hide,
   [data-radix-portal],
   [vaul-drawer-wrapper] {
@@ -155,6 +158,9 @@
 
   .vm-print-dossier {
     display: block !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    padding: 6pt 10pt !important;
     color: #111111 !important;
     background: #ffffff !important;
   }
@@ -167,7 +173,7 @@
     font-size: 8.5pt;
     border-top: 1.6pt solid #8f1d0c;
     border-bottom: 1pt solid #6b5d4d;
-    padding: 4pt 0;
+    padding: 4pt 2pt;
     margin-bottom: 7pt;
     color: #1c1917 !important;
   }
@@ -175,13 +181,14 @@
   .vm-print-page-break {
     break-before: page;
     page-break-before: always;
+    margin-top: 108pt;
   }
 
   .vm-print-dossier .laso-grid,
   .vm-print-chart-grid {
     display: grid !important;
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    grid-template-rows: repeat(4, minmax(168pt, 1fr)) !important;
+    grid-template-rows: repeat(4, minmax(174pt, 1fr)) !important;
     width: 100% !important;
     max-width: none !important;
     min-width: 0 !important;
@@ -206,7 +213,7 @@
     border: 0.6pt solid #7d6d58 !important;
     background: #ffffff !important;
     padding: 4pt 5pt 3.5pt !important;
-    min-height: 168pt !important;
+    min-height: 174pt !important;
     font-size: 7pt !important;
     line-height: 1.24 !important;
     display: flex !important;
@@ -441,7 +448,10 @@
     display: flex;
     flex-direction: column;
     gap: 5pt;
-    text-shadow: 0 0 6pt #faf6ee, 0 0 3pt #faf6ee;
+    padding: 6pt 8pt;
+    border-radius: 2pt;
+    background: rgba(250, 246, 238, 0.95) !important;
+    text-shadow: none;
   }
 
   .vm-print-center-crest {

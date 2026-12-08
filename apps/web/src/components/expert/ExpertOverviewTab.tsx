@@ -55,7 +55,7 @@ export function ExpertOverviewTab({
   const [showAllScores, setShowAllScores] = useState(false);
   const [showAllMonths, setShowAllMonths] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState<number>(() => {
-    const peak = report.monthlyWave.find((m) => m.tag === 'DINH_LOC');
+    const peak = (report.monthlyWave ?? []).find((m) => m.tag === 'DINH_LOC');
     return peak?.lunarMonth ?? 1;
   });
 
