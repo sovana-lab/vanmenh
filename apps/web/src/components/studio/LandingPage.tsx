@@ -86,41 +86,41 @@ export function LandingPage({
             </div>
 
             {/* Quiet desktop feature ledger balancing the right-side form */}
-            <dl className="hidden lg:flex flex-col gap-3.5 mt-4 pt-6 border-t border-[var(--border-fine)]">
-              <div className="flex items-start gap-3">
+            <ul className="hidden lg:flex flex-col gap-3.5 mt-4 pt-6 border-t border-[var(--border-fine)] list-none m-0 p-0">
+              <li className="flex items-start gap-3">
                 <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]">
                   <Sparkles size={15} aria-hidden="true" />
                 </span>
                 <div>
-                  <dt className="text-sm font-semibold text-[var(--ink-deep)]">An 109 sao theo 3 phái chuẩn mực</dt>
-                  <dd className="m-0 text-xs leading-relaxed text-[var(--ink-muted)]">
+                  <p className="m-0 text-sm font-semibold text-[var(--ink-deep)]">An 105+9 sao theo 3 phái chuẩn mực</p>
+                  <p className="m-0 text-xs leading-relaxed text-[var(--ink-muted)]">
                     Đối chiếu trực tiếp Nam Phái Việt Nam, Toàn Thư và Bắc Phái Phi Tinh trên cùng một bản đồ.
-                  </dd>
+                  </p>
                 </div>
-              </div>
-              <div className="flex items-start gap-3">
+              </li>
+              <li className="flex items-start gap-3">
                 <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)]">
                   <BookOpen size={15} aria-hidden="true" />
                 </span>
                 <div>
-                  <dt className="text-sm font-semibold text-[var(--ink-deep)]">6 chương luận giải đời thực kèm cổ thư</dt>
-                  <dd className="m-0 text-xs leading-relaxed text-[var(--ink-muted)]">
+                  <p className="m-0 text-sm font-semibold text-[var(--ink-deep)]">6 chương luận giải đời thực kèm cổ thư</p>
+                  <p className="m-0 text-xs leading-relaxed text-[var(--ink-muted)]">
                     Đọc hiểu ngay bằng tiếng Việt tự nhiên và mở căn cứ trích dẫn chữ Hán khi cần kiểm chứng.
-                  </dd>
+                  </p>
                 </div>
-              </div>
-              <div className="flex items-start gap-3">
+              </li>
+              <li className="flex items-start gap-3">
                 <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--jade-border)] bg-[var(--jade-soft)] text-[var(--jade-ink)]">
                   <ShieldCheck size={15} aria-hidden="true" />
                 </span>
                 <div>
-                  <dt className="text-sm font-semibold text-[var(--ink-deep)]">Riêng tư tại chỗ, miễn phí 100%</dt>
-                  <dd className="m-0 text-xs leading-relaxed text-[var(--ink-muted)]">
+                  <p className="m-0 text-sm font-semibold text-[var(--ink-deep)]">Riêng tư tại chỗ, miễn phí 100%</p>
+                  <p className="m-0 text-xs leading-relaxed text-[var(--ink-muted)]">
                     Không tài khoản, không lưu hồ sơ lên máy chủ, in A4 chuẩn lưu trữ hoặc xuất ảnh độ nét cao.
-                  </dd>
+                  </p>
                 </div>
-              </div>
-            </dl>
+              </li>
+            </ul>
           </div>
 
           <div className="min-w-0">

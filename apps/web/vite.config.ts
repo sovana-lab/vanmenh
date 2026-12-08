@@ -75,5 +75,6 @@ export default defineConfig(({ mode }) => ({
     exclude: ['tests/e2e/**'],
     testTimeout: 15000,
     hookTimeout: 15000,
+    fileParallelism: false,
   },
 }));

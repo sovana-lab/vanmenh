@@ -348,7 +348,7 @@ try {
   await m1.screenshot({ path: path.join(OUT_DIR, '02-landing-mobile-375.png') });
 
   await m1.goto(studioUrl, { waitUntil: 'networkidle' });
-  await m1.waitForSelector('.laso-grid, [data-testid="astrolabe-grid"]', {
+  await m1.waitForSelector('[data-testid="studio-mobile-nav"], .vm-mobile-deck-visible, .laso-sheet-wrap:not(.vm-hide-grid) .laso-grid', {
     state: 'visible',
     timeout: 15000,
   });
@@ -367,10 +367,15 @@ try {
   });
   const m2 = await ctxM2.newPage();
   await m2.goto(studioUrl, { waitUntil: 'networkidle' });
-  await m2.waitForSelector('.laso-grid, [data-testid="astrolabe-grid"]', {
+  await m2.waitForSelector('[data-testid="studio-mobile-nav"], .vm-mobile-deck-visible, .laso-sheet-wrap:not(.vm-hide-grid) .laso-grid', {
     state: 'visible',
     timeout: 15000,
   });
+  const gridBtn390 = m2.getByRole('button', { name: /Lưới 4×4/i });
+  if ((await gridBtn390.count()) > 0) {
+    await gridBtn390.click();
+    await m2.waitForSelector('.laso-grid.is-mobile-overview', { state: 'visible', timeout: 10000 });
+  }
   await m2.evaluate(() => document.fonts.ready);
   await m2.waitForTimeout(300);
   const studioMobile390 = await auditViewportGeometry(m2, { checkTouchTargets: true });

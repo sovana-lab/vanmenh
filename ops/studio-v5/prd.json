@@ -81,7 +81,7 @@
         "All 5 secondary views render inside StudioLayout using Tailwind v4 + shadcn/ui primitives with zero broken dark/light contrast",
         "All tap targets >= 44x44px and 0px horizontal overflow on 375px and 390px mobile emulators"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "V5-08",

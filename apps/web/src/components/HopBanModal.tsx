@@ -267,8 +267,8 @@ export function HopBanModal({
           {savedProfiles.length > 0 && (
             <select
               aria-label={`Chọn nhanh hồ sơ đã lưu cho ${title}`}
-              className="vm-select h-[44px]"
-              style={{ width: 'auto', minHeight: '44px', height: '44px', padding: '0.25rem 0.5rem' }}
+              className="vm-select h-[44px] w-full sm:w-auto max-w-full min-w-0"
+              style={{ minHeight: '44px', height: '44px', padding: '0.25rem 0.5rem' }}
               defaultValue=""
               onChange={(e) => {
                 const chosen = savedProfiles.find((sp) => sp.id === e.target.value);
@@ -287,27 +287,27 @@ export function HopBanModal({
           )}
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '0.5rem' }}>
-          <div>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_120px]">
+          <div className="min-w-0">
             <label htmlFor={`${idPrefix}-name`} style={{ display: 'block', fontSize: '0.75rem', color: 'var(--ink-muted)', marginBottom: '0.2rem' }}>
               Họ tên / Danh xưng
             </label>
             <input
               id={`${idPrefix}-name`}
               type="text"
-              className="vm-input"
+              className="vm-input min-w-0 w-full"
               style={{ minHeight: '44px' }}
               value={form.fullName}
               onChange={(e) => onChange({ ...form, fullName: e.target.value })}
             />
           </div>
-          <div>
+          <div className="min-w-0">
             <label htmlFor={`${idPrefix}-gender`} style={{ display: 'block', fontSize: '0.75rem', color: 'var(--ink-muted)', marginBottom: '0.2rem' }}>
               Giới tính
             </label>
             <select
               id={`${idPrefix}-gender`}
-              className="vm-select h-[44px]"
+              className="vm-select h-[44px] w-full min-w-0"
               style={{ minHeight: '44px', height: '44px' }}
               value={form.gender}
               onChange={(e) => onChange({ ...form, gender: e.target.value === 'female' ? 'female' : 'male' })}
@@ -318,8 +318,8 @@ export function HopBanModal({
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.45rem' }}>
-          <div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.45rem' }}>
+          <div className="min-w-0">
             <label htmlFor={`${idPrefix}-day`} style={{ display: 'block', fontSize: '0.75rem', color: 'var(--ink-muted)', marginBottom: '0.2rem' }}>
               Ngày DL
             </label>
@@ -329,13 +329,13 @@ export function HopBanModal({
               inputMode="numeric"
               pattern="[0-9]*"
               placeholder="1–31"
-              className="vm-input mono"
+              className="vm-input mono min-w-0 w-full"
               style={{ minHeight: '44px' }}
               value={form.day}
               onChange={(e) => onChange({ ...form, day: digitsOnly(e.target.value, 2) })}
             />
           </div>
-          <div>
+          <div className="min-w-0">
             <label htmlFor={`${idPrefix}-month`} style={{ display: 'block', fontSize: '0.75rem', color: 'var(--ink-muted)', marginBottom: '0.2rem' }}>
               Tháng DL
             </label>
@@ -345,13 +345,13 @@ export function HopBanModal({
               inputMode="numeric"
               pattern="[0-9]*"
               placeholder="1–12"
-              className="vm-input mono"
+              className="vm-input mono min-w-0 w-full"
               style={{ minHeight: '44px' }}
               value={form.month}
               onChange={(e) => onChange({ ...form, month: digitsOnly(e.target.value, 2) })}
             />
           </div>
-          <div>
+          <div className="min-w-0">
             <label htmlFor={`${idPrefix}-year`} style={{ display: 'block', fontSize: '0.75rem', color: 'var(--ink-muted)', marginBottom: '0.2rem' }}>
               Năm DL
             </label>
@@ -361,7 +361,7 @@ export function HopBanModal({
               inputMode="numeric"
               pattern="[0-9]*"
               placeholder="1900–2100"
-              className="vm-input mono"
+              className="vm-input mono min-w-0 w-full"
               style={{ minHeight: '44px' }}
               value={form.year}
               onChange={(e) => onChange({ ...form, year: digitsOnly(e.target.value, 4) })}
@@ -369,8 +369,8 @@ export function HopBanModal({
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr)', gap: '0.45rem' }}>
-          <div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.6fr)]">
+          <div className="min-w-0">
             <label htmlFor={`${idPrefix}-hour`} style={{ display: 'block', fontSize: '0.75rem', color: 'var(--ink-muted)', marginBottom: '0.2rem' }}>
               Giờ (0-23)
             </label>
@@ -380,13 +380,13 @@ export function HopBanModal({
               inputMode="numeric"
               pattern="[0-9]*"
               placeholder="0–23"
-              className="vm-input mono"
+              className="vm-input mono min-w-0 w-full"
               style={{ minHeight: '44px' }}
               value={form.hour}
               onChange={(e) => onChange({ ...form, hour: digitsOnly(e.target.value, 2) })}
             />
           </div>
-          <div>
+          <div className="min-w-0">
             <label htmlFor={`${idPrefix}-minute`} style={{ display: 'block', fontSize: '0.75rem', color: 'var(--ink-muted)', marginBottom: '0.2rem' }}>
               Phút
             </label>
@@ -396,20 +396,20 @@ export function HopBanModal({
               inputMode="numeric"
               pattern="[0-9]*"
               placeholder="0–59"
-              className="vm-input mono"
+              className="vm-input mono min-w-0 w-full"
               style={{ minHeight: '44px' }}
               value={form.minute}
               onChange={(e) => onChange({ ...form, minute: digitsOnly(e.target.value, 2) })}
             />
           </div>
-          <div>
+          <div className="col-span-2 min-w-0 sm:col-span-1">
             <label htmlFor={`${idPrefix}-loc`} style={{ display: 'block', fontSize: '0.75rem', color: 'var(--ink-muted)', marginBottom: '0.2rem' }}>
               Nơi sinh
             </label>
             <input
               id={`${idPrefix}-loc`}
               type="text"
-              className="vm-input"
+              className="vm-input min-w-0 w-full"
               style={{ minHeight: '44px' }}
               value={form.birthLocation}
               onChange={(e) => onChange({ ...form, birthLocation: e.target.value })}
@@ -518,7 +518,7 @@ export function HopBanModal({
                 </label>
                 <select
                   id="hopban-silo"
-                  className="vm-select h-[44px]"
+                  className="vm-select h-[44px] max-w-full min-w-0"
                   style={{ width: 'auto', minHeight: '44px', height: '44px' }}
                   value={silo}
                   onChange={(e) => setSilo(e.target.value === 'toan-thu' ? 'toan-thu' : 'nam-phai')}
@@ -546,7 +546,7 @@ export function HopBanModal({
               <button
                 type="button"
                 data-testid="run-hopban-btn"
-                className="vm-btn vm-btn-primary"
+                className="vm-btn vm-btn-primary w-full sm:w-auto"
                 style={{ minHeight: '44px' }}
                 aria-busy={loading}
                 onClick={() => void handleRunHopBan()}
@@ -644,7 +644,7 @@ export function HopBanModal({
                     flexWrap: 'wrap',
                   }}
                 >
-                  <div style={{ flex: 1, minWidth: '240px' }}>
+                  <div style={{ flex: 1, minWidth: 'min(240px, 100%)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginBottom: '0.35rem' }}>
                       {Array.from({ length: 5 }, (_, idx) => (
                         <Star
@@ -809,7 +809,7 @@ export function HopBanModal({
                             {fl.fromPersonLabel} → {fl.toPersonLabel}
                           </span>
                           <span
-                            className={`vm-badge ${
+                            className={`vm-badge text-left whitespace-normal min-w-0 ${
                               fl.impact === 'CAT'
                                 ? 'vm-badge-consensus'
                                 : fl.impact === 'CANH_BAO'
