@@ -22,9 +22,15 @@ const WEST_CONTRACT_HEADERS: Readonly<Record<string, string>> = {
 
 function extractWestAction(requestUrl: string): string | null {
   try {
-    const { pathname } = new URL(requestUrl);
-    const match = /^\/api\/west\/([^/]+)\/?$/.exec(pathname);
-    return match ? match[1]!.toLowerCase() : null;
+    const url = new URL(requestUrl);
+    const match = /^\/api\/west\/([^/]+)\/?$/.exec(url.pathname);
+    if (!match) return null;
+    const segment = match[1]!;
+    if (segment === '[action]') {
+      const q = url.searchParams.get('action')?.trim().toLowerCase();
+      return q || null;
+    }
+    return segment.toLowerCase();
   } catch {
     return null;
   }

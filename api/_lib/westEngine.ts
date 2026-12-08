@@ -346,6 +346,11 @@ function roundTo(val: number, decimals: number): number {
   return Object.is(rounded, -0) ? 0 : rounded;
 }
 
+function roundNorm360(deg: number, decimals: number): number {
+  const r = roundTo(norm360(deg), decimals);
+  return r >= 360 ? 0 : r;
+}
+
 function shortestArcSigned(fromDeg: number, toDeg: number): number {
   let diff = norm360(toDeg - fromDeg);
   if (diff > 180) diff -= 360;
@@ -353,9 +358,13 @@ function shortestArcSigned(fromDeg: number, toDeg: number): number {
 }
 
 function getSignInfo(lonDeg: number): { signIndex: number; sign: WestSignName; degreeInSign: number } {
-  const norm = norm360(lonDeg);
-  const signIndex = Math.floor(norm / 30) % 12;
-  const degreeInSign = roundTo(norm - signIndex * 30, 4);
+  const norm = roundNorm360(lonDeg, 4);
+  let signIndex = Math.floor(norm / 30) % 12;
+  let degreeInSign = roundTo(norm - signIndex * 30, 4);
+  if (degreeInSign >= 30) {
+    degreeInSign = 0;
+    signIndex = (signIndex + 1) % 12;
+  }
   return {
     signIndex,
     sign: SIGNS[signIndex]!,
@@ -429,6 +438,40 @@ function parseTimeParts(timeStr: string): { hour: number; minute: number; second
   return { hour, minute, second };
 }
 
+function isValidIanaTimeZone(tz: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function getTimezoneOffsetAtUtcMs(utcMs: number, timezone: string): number {
+  const fmt = new Intl.DateTimeFormat('en-US', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  });
+  const parts = fmt.formatToParts(new Date(utcMs));
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? '0');
+  const rawHour = get('hour');
+  const localAsUtcMs = Date.UTC(
+    get('year'),
+    get('month') - 1,
+    get('day'),
+    rawHour === 24 ? 0 : rawHour,
+    get('minute'),
+    get('second'),
+  );
+  return Math.round((localAsUtcMs - utcMs) / 60_000);
+}
+
 function resolveTimezoneOffsetMinutes(
   year: number,
   month: number,
@@ -442,35 +485,35 @@ function resolveTimezoneOffsetMinutes(
   if (typeof tzOffsetMinutes === 'number' && Number.isFinite(tzOffsetMinutes)) {
     return tzOffsetMinutes;
   }
-  if (timezone && timezone.trim()) {
+  const tz = timezone?.trim();
+  if (tz) {
     try {
-      const approxUtc = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
-      const fmt = new Intl.DateTimeFormat('en-US', {
-        timeZone: timezone.trim(),
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hourCycle: 'h23',
-      });
-      const parts = fmt.formatToParts(approxUtc);
-      const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? '0');
-      const localAsUtcMs = Date.UTC(
-        get('year'),
-        get('month') - 1,
-        get('day'),
-        get('hour'),
-        get('minute'),
-        get('second'),
-      );
-      return Math.round((localAsUtcMs - approxUtc.getTime()) / 60_000);
+      // Iterative refinement handles DST transitions accurately without 1-hour boundary drift
+      const localAsUtcMs = Date.UTC(year, month - 1, day, hour, minute, second);
+      const offset1 = getTimezoneOffsetAtUtcMs(localAsUtcMs, tz);
+      const guessUtcMs = localAsUtcMs - offset1 * 60_000;
+      const offset2 = getTimezoneOffsetAtUtcMs(guessUtcMs, tz);
+      if (offset2 === offset1) return offset2;
+      const refinedUtcMs = localAsUtcMs - offset2 * 60_000;
+      return getTimezoneOffsetAtUtcMs(refinedUtcMs, tz);
     } catch {
       return 0;
     }
   }
   return 0;
+}
+
+function parseStrictFiniteNumber(raw: unknown): number | null {
+  if (typeof raw === 'number') {
+    return Number.isFinite(raw) ? raw : null;
+  }
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    const n = Number(trimmed);
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
 }
 
 export function validateWestNatalRequest(
@@ -487,12 +530,12 @@ export function validateWestNatalRequest(
   if (typeof rec.time !== 'string' || !parseTimeParts(rec.time)) {
     return { ok: false, message: `${label}.time must be a valid HH:MM or HH:MM:SS 24-hour time.` };
   }
-  const lat = Number(rec.latitudeDeg);
-  const lon = Number(rec.longitudeDeg);
-  if (!Number.isFinite(lat) || lat < -89.99 || lat > 89.99) {
+  const lat = parseStrictFiniteNumber(rec.latitudeDeg);
+  const lon = parseStrictFiniteNumber(rec.longitudeDeg);
+  if (lat === null || lat < -89.99 || lat > 89.99) {
     return { ok: false, message: `${label}.latitudeDeg must be between -89.99 and 89.99.` };
   }
-  if (!Number.isFinite(lon) || lon < -180 || lon > 180) {
+  if (lon === null || lon < -180 || lon > 180) {
     return { ok: false, message: `${label}.longitudeDeg must be between -180 and 180.` };
   }
 
@@ -511,8 +554,8 @@ export function validateWestNatalRequest(
 
   let tzOffsetMinutes: number | undefined;
   if (rec.tzOffsetMinutes !== undefined && rec.tzOffsetMinutes !== null && rec.tzOffsetMinutes !== '') {
-    const parsedTz = Number(rec.tzOffsetMinutes);
-    if (!Number.isFinite(parsedTz) || parsedTz < -720 || parsedTz > 840) {
+    const parsedTz = parseStrictFiniteNumber(rec.tzOffsetMinutes);
+    if (parsedTz === null || parsedTz < -720 || parsedTz > 840) {
       return { ok: false, message: `${label}.tzOffsetMinutes must be between -720 and 840.` };
     }
     tzOffsetMinutes = parsedTz;
@@ -520,16 +563,16 @@ export function validateWestNatalRequest(
 
   let profectionYear: number | undefined;
   if (rec.profectionYear !== undefined && rec.profectionYear !== null && rec.profectionYear !== '') {
-    const py = Number(rec.profectionYear);
-    if (!Number.isInteger(py) || py < 1800 || py > 2200) {
+    const py = parseStrictFiniteNumber(rec.profectionYear);
+    if (py === null || !Number.isInteger(py) || py < 1800 || py > 2200) {
       return { ok: false, message: `${label}.profectionYear must be an integer between 1800 and 2200.` };
     }
     profectionYear = py;
   }
 
   const timezone = typeof rec.timezone === 'string' && rec.timezone.trim() ? rec.timezone.trim() : undefined;
-  if (timezone && timezone.length > 64) {
-    return { ok: false, message: `${label}.timezone is too long.` };
+  if (timezone && (timezone.length > 64 || !isValidIanaTimeZone(timezone))) {
+    return { ok: false, message: `${label}.timezone must be a valid IANA time zone identifier.` };
   }
 
   const name = typeof rec.name === 'string' ? rec.name.trim().slice(0, 120) : undefined;
@@ -813,11 +856,11 @@ function computeAngles(lstDeg: number, latDeg: number, obliquityDeg: number, aya
     vertexTrop = norm360(vertexTrop + 180);
   }
 
-  const ascDeg = roundTo(norm360(ascTrop - ayanamsaDeg), 4);
-  const mcDeg = roundTo(norm360(mcTrop - ayanamsaDeg), 4);
-  const descDeg = roundTo(norm360(ascDeg + 180), 4);
-  const icDeg = roundTo(norm360(mcDeg + 180), 4);
-  const vertexDeg = roundTo(norm360(vertexTrop - ayanamsaDeg), 4);
+  const ascDeg = roundNorm360(ascTrop - ayanamsaDeg, 4);
+  const mcDeg = roundNorm360(mcTrop - ayanamsaDeg, 4);
+  const descDeg = roundNorm360(ascDeg + 180, 4);
+  const icDeg = roundNorm360(mcDeg + 180, 4);
+  const vertexDeg = roundNorm360(vertexTrop - ayanamsaDeg, 4);
 
   return { ascDeg, mcDeg, descDeg, icDeg, vertexDeg };
 }
@@ -846,18 +889,24 @@ function interpolatePorphyryCusps(ascDeg: number, mcDeg: number): number[] {
   ];
 }
 
+/**
+ * Exact Placidus intermediate cusp fixed-point solver:
+ * - H11: RAMC + 30° + (1/3) * AD
+ * - H12: RAMC + 60° + (2/3) * AD
+ * - H2:  RAMC + 120° + (2/3) * AD (= IC - (2/3) * NSA)
+ * - H3:  RAMC + 150° + (1/3) * AD (= IC - (1/3) * NSA)
+ */
 function solvePlacidusIntermediateCusp(
   ramcDeg: number,
   latDeg: number,
   epsDeg: number,
-  fraction: number, // 1/3 or 2/3
-  isNocturnalArc: boolean,
-  offsetDeg: number,
+  baseOffsetDeg: number,
+  adWeight: number,
 ): number {
   const eps = epsDeg * DEG2RAD;
   const lat = latDeg * DEG2RAD;
-  let cuspRamc = norm360(ramcDeg + offsetDeg);
-  for (let iter = 0; iter < 12; iter += 1) {
+  let cuspRamc = norm360(ramcDeg + baseOffsetDeg);
+  for (let iter = 0; iter < 20; iter += 1) {
     const lon = norm360(
       Math.atan2(Math.sin(cuspRamc * DEG2RAD), Math.cos(cuspRamc * DEG2RAD) * Math.cos(eps)) * RAD2DEG,
     );
@@ -867,9 +916,8 @@ function solvePlacidusIntermediateCusp(
       return lon;
     }
     const ad = Math.asin(tanProd) * RAD2DEG;
-    const semiArc = isNocturnalArc ? 90 + ad : 90 - ad;
-    const nextRamc = norm360(ramcDeg + (isNocturnalArc ? 180 + fraction * semiArc : fraction * semiArc));
-    if (Math.abs(shortestArcSigned(cuspRamc, nextRamc)) < 1e-4) {
+    const nextRamc = norm360(ramcDeg + baseOffsetDeg + adWeight * ad);
+    if (Math.abs(shortestArcSigned(cuspRamc, nextRamc)) < 1e-5) {
       cuspRamc = nextRamc;
       break;
     }
@@ -901,16 +949,16 @@ function computeHouses(
     cusps = Array.from({ length: 12 }, (_, idx) => norm360(angles.ascDeg + idx * 30));
   } else if (effectiveSystem === 'placidus') {
     const c11 = norm360(
-      solvePlacidusIntermediateCusp(lstDeg, latDeg, obliquityDeg, 1 / 3, false, 30) - ayanamsaDeg,
+      solvePlacidusIntermediateCusp(lstDeg, latDeg, obliquityDeg, 30, 1 / 3) - ayanamsaDeg,
     );
     const c12 = norm360(
-      solvePlacidusIntermediateCusp(lstDeg, latDeg, obliquityDeg, 2 / 3, false, 60) - ayanamsaDeg,
+      solvePlacidusIntermediateCusp(lstDeg, latDeg, obliquityDeg, 60, 2 / 3) - ayanamsaDeg,
     );
     const c2 = norm360(
-      solvePlacidusIntermediateCusp(lstDeg, latDeg, obliquityDeg, 1 / 3, true, 120) - ayanamsaDeg,
+      solvePlacidusIntermediateCusp(lstDeg, latDeg, obliquityDeg, 120, 2 / 3) - ayanamsaDeg,
     );
     const c3 = norm360(
-      solvePlacidusIntermediateCusp(lstDeg, latDeg, obliquityDeg, 2 / 3, true, 150) - ayanamsaDeg,
+      solvePlacidusIntermediateCusp(lstDeg, latDeg, obliquityDeg, 150, 1 / 3) - ayanamsaDeg,
     );
     cusps = [
       angles.ascDeg,
@@ -958,7 +1006,7 @@ function computeHouses(
     effectiveSystem,
     houseFallbackApplied: needsFallback,
     fallbackReason,
-    cuspsDeg: cusps.map((c) => roundTo(norm360(c), 4)),
+    cuspsDeg: cusps.map((c) => roundNorm360(c, 4)),
   };
 }
 
@@ -1085,7 +1133,7 @@ function computeBodiesAtJd(
       shortestArcSigned(rawBefore.lonDeg, rawAfter.lonDeg) / (2 * dtDays),
       4,
     );
-    const lonAdj = roundTo(norm360(raw.lonDeg - ayanamsaDeg), 4);
+    const lonAdj = roundNorm360(raw.lonDeg - ayanamsaDeg, 4);
     const declinationDeg = roundTo(
       eclipticToDeclinationDeg(raw.lonDeg, raw.latDeg, obliquityDeg),
       4,
@@ -1239,7 +1287,7 @@ function computeHellenistic(
       : norm360(angles.ascDeg + mercury.longitudeDeg - fortuneLon);
 
   const makeLot = (id: string, name: string, lon: number, formula: string): WestHellenisticLot => {
-    const rounded = roundTo(norm360(lon), 4);
+    const rounded = roundNorm360(lon, 4);
     const { sign, degreeInSign } = getSignInfo(rounded);
     return {
       id,
@@ -1358,8 +1406,8 @@ export function computeWestNatal(req: WestNatalRequest): WestNatalResponse {
     julianDayUt: roundTo(jdUt, 6),
     julianDayTt: roundTo(jdTt, 6),
     deltaTSeconds: roundTo(deltaTSeconds, 2),
-    gmstDeg: roundTo(gmstDeg, 4),
-    lstDeg: roundTo(lstDeg, 4),
+    gmstDeg: roundNorm360(gmstDeg, 4),
+    lstDeg: roundNorm360(lstDeg, 4),
     obliquityTrueDeg: roundTo(obliquityTrueDeg, 5),
     zodiac,
     ayanamsaDeg: roundTo(ayanamsaDeg, 4),
@@ -1434,16 +1482,27 @@ export function computeWestSynastry(req: WestSynastryRequest): WestSynastryRespo
   const chartB = computeWestNatal(req.personB);
   const interAspects = computeCrossAspects(chartA.bodies, chartB.bodies);
 
-  const compositeCusps = chartA.houses.cuspsDeg.map((cuspA, idx) => {
-    const cuspB = chartB.houses.cuspsDeg[idx]!;
-    const arc = shortestArcSigned(cuspA, cuspB);
-    return norm360(cuspA + arc / 2);
-  });
+  // Compute strictly monotonic composite cusps from composite ASC & MC (prevents inversion on ~180° opposite charts)
+  const compositeAsc = norm360(
+    chartA.angles.ascDeg + shortestArcSigned(chartA.angles.ascDeg, chartB.angles.ascDeg) / 2,
+  );
+  let compositeMc = norm360(
+    chartA.angles.mcDeg + shortestArcSigned(chartA.angles.mcDeg, chartB.angles.mcDeg) / 2,
+  );
+  const ascAheadOfMc = norm360(compositeAsc - compositeMc);
+  if (ascAheadOfMc <= 10 || ascAheadOfMc >= 170) {
+    compositeMc = norm360(compositeMc + 180);
+  }
+  const finalAscAhead = norm360(compositeAsc - compositeMc);
+  const compositeCusps =
+    finalAscAhead > 10 && finalAscAhead < 170
+      ? interpolatePorphyryCusps(compositeAsc, compositeMc)
+      : Array.from({ length: 12 }, (_, idx) => norm360(compositeAsc + idx * 30));
 
   const compositeMidpoints: WestCompositeMidpoint[] = chartA.bodies.map((bodyA) => {
     const bodyB = chartB.bodies.find((b) => b.id === bodyA.id)!;
     const arc = shortestArcSigned(bodyA.longitudeDeg, bodyB.longitudeDeg);
-    const midLon = roundTo(norm360(bodyA.longitudeDeg + arc / 2), 4);
+    const midLon = roundNorm360(bodyA.longitudeDeg + arc / 2, 4);
     const { sign, degreeInSign } = getSignInfo(midLon);
     return {
       bodyId: bodyA.id,

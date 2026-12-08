@@ -73,6 +73,22 @@ function formatSignDegree(absLon: number): string {
   return `${formatDms(deg)} ${SIGN_NAMES[idx]!}`;
 }
 
+function parseNumericDraft(
+  raw: string,
+  min: number,
+  max: number,
+  integer = false,
+): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === '-' || trimmed === '+' || trimmed === '.' || trimmed === '-.') {
+    return null;
+  }
+  const n = Number(trimmed);
+  if (!Number.isFinite(n) || n < min || n > max) return null;
+  if (integer && !Number.isInteger(n)) return null;
+  return n;
+}
+
 export interface WestAppProps {
   onSwitchToEast: () => void;
 }
@@ -85,8 +101,28 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
 
   const [personA, setPersonA] = useState<WestNatalRequest>(DEFAULT_PERSON_A);
   const [personB, setPersonB] = useState<WestNatalRequest>(DEFAULT_PERSON_B);
+  const [draftsA, setDraftsA] = useState({
+    tzOffsetMinutes: String(DEFAULT_PERSON_A.tzOffsetMinutes ?? 0),
+    latitudeDeg: String(DEFAULT_PERSON_A.latitudeDeg),
+    longitudeDeg: String(DEFAULT_PERSON_A.longitudeDeg),
+    profectionYear: String(DEFAULT_PERSON_A.profectionYear ?? 2026),
+  });
+  const [draftsB, setDraftsB] = useState({
+    tzOffsetMinutes: String(DEFAULT_PERSON_B.tzOffsetMinutes ?? 0),
+    latitudeDeg: String(DEFAULT_PERSON_B.latitudeDeg),
+    longitudeDeg: String(DEFAULT_PERSON_B.longitudeDeg),
+  });
   const [transitDate, setTransitDate] = useState<string>('2026-12-08');
   const [transitTime, setTransitTime] = useState<string>('12:00');
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const prevTitle = document.title;
+    document.title = 'SOVANA · WEST — Celestial Astrolabe & Hellenistic Studio';
+    return () => {
+      document.title = prevTitle;
+    };
+  }, []);
 
   const [natalData, setNatalData] = useState<WestNatalResponse | null>(null);
   const [transitsData, setTransitsData] = useState<WestTransitsResponse | null>(null);
@@ -313,8 +349,18 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                 min={-720}
                 max={840}
                 step={15}
-                value={personA.tzOffsetMinutes ?? 0}
-                onChange={(e) => updatePersonA({ tzOffsetMinutes: Number(e.target.value) })}
+                value={draftsA.tzOffsetMinutes}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  setDraftsA((d) => ({ ...d, tzOffsetMinutes: raw }));
+                  const parsed = parseNumericDraft(raw, -720, 840);
+                  if (parsed !== null) updatePersonA({ tzOffsetMinutes: parsed });
+                }}
+                onBlur={() => {
+                  if (parseNumericDraft(draftsA.tzOffsetMinutes, -720, 840) === null) {
+                    setDraftsA((d) => ({ ...d, tzOffsetMinutes: String(personA.tzOffsetMinutes ?? 0) }));
+                  }
+                }}
               />
             </label>
             <label className="west-field">
@@ -326,8 +372,18 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                 min={-89.99}
                 max={89.99}
                 step={0.01}
-                value={personA.latitudeDeg}
-                onChange={(e) => updatePersonA({ latitudeDeg: Number(e.target.value) })}
+                value={draftsA.latitudeDeg}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  setDraftsA((d) => ({ ...d, latitudeDeg: raw }));
+                  const parsed = parseNumericDraft(raw, -89.99, 89.99);
+                  if (parsed !== null) updatePersonA({ latitudeDeg: parsed });
+                }}
+                onBlur={() => {
+                  if (parseNumericDraft(draftsA.latitudeDeg, -89.99, 89.99) === null) {
+                    setDraftsA((d) => ({ ...d, latitudeDeg: String(personA.latitudeDeg) }));
+                  }
+                }}
               />
             </label>
             <label className="west-field">
@@ -339,8 +395,18 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                 min={-180}
                 max={180}
                 step={0.01}
-                value={personA.longitudeDeg}
-                onChange={(e) => updatePersonA({ longitudeDeg: Number(e.target.value) })}
+                value={draftsA.longitudeDeg}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  setDraftsA((d) => ({ ...d, longitudeDeg: raw }));
+                  const parsed = parseNumericDraft(raw, -180, 180);
+                  if (parsed !== null) updatePersonA({ longitudeDeg: parsed });
+                }}
+                onBlur={() => {
+                  if (parseNumericDraft(draftsA.longitudeDeg, -180, 180) === null) {
+                    setDraftsA((d) => ({ ...d, longitudeDeg: String(personA.longitudeDeg) }));
+                  }
+                }}
               />
             </label>
             <label className="west-field">
@@ -378,8 +444,18 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                 data-testid="west-input-profection-year"
                 min={1800}
                 max={2200}
-                value={personA.profectionYear ?? 2026}
-                onChange={(e) => updatePersonA({ profectionYear: Number(e.target.value) })}
+                value={draftsA.profectionYear}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  setDraftsA((d) => ({ ...d, profectionYear: raw }));
+                  const parsed = parseNumericDraft(raw, 1800, 2200, true);
+                  if (parsed !== null) updatePersonA({ profectionYear: parsed });
+                }}
+                onBlur={() => {
+                  if (parseNumericDraft(draftsA.profectionYear, 1800, 2200, true) === null) {
+                    setDraftsA((d) => ({ ...d, profectionYear: String(personA.profectionYear ?? 2026) }));
+                  }
+                }}
               />
             </label>
           </div>
@@ -396,14 +472,20 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                   type="button"
                   data-testid={`west-preset-${city.id}`}
                   className={`west-chip ${active ? 'active' : ''}`}
-                  onClick={() =>
+                  onClick={() => {
                     updatePersonA({
                       name: city.label,
                       latitudeDeg: city.latitudeDeg,
                       longitudeDeg: city.longitudeDeg,
                       tzOffsetMinutes: city.tzOffsetMinutes,
-                    })
-                  }
+                    });
+                    setDraftsA((d) => ({
+                      ...d,
+                      latitudeDeg: String(city.latitudeDeg),
+                      longitudeDeg: String(city.longitudeDeg),
+                      tzOffsetMinutes: String(city.tzOffsetMinutes),
+                    }));
+                  }}
                 >
                   <span>{city.label}</span>
                   {city.note && <span className="west-badge west-badge-gold">{city.note}</span>}
@@ -479,8 +561,18 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                   <input
                     type="number"
                     className="west-input west-mono"
-                    value={personB.tzOffsetMinutes ?? 0}
-                    onChange={(e) => updatePersonB({ tzOffsetMinutes: Number(e.target.value) })}
+                    value={draftsB.tzOffsetMinutes}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      setDraftsB((d) => ({ ...d, tzOffsetMinutes: raw }));
+                      const parsed = parseNumericDraft(raw, -720, 840);
+                      if (parsed !== null) updatePersonB({ tzOffsetMinutes: parsed });
+                    }}
+                    onBlur={() => {
+                      if (parseNumericDraft(draftsB.tzOffsetMinutes, -720, 840) === null) {
+                        setDraftsB((d) => ({ ...d, tzOffsetMinutes: String(personB.tzOffsetMinutes ?? 0) }));
+                      }
+                    }}
                   />
                 </label>
                 <label className="west-field">
@@ -489,8 +581,18 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                     type="number"
                     className="west-input west-mono"
                     step={0.01}
-                    value={personB.latitudeDeg}
-                    onChange={(e) => updatePersonB({ latitudeDeg: Number(e.target.value) })}
+                    value={draftsB.latitudeDeg}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      setDraftsB((d) => ({ ...d, latitudeDeg: raw }));
+                      const parsed = parseNumericDraft(raw, -89.99, 89.99);
+                      if (parsed !== null) updatePersonB({ latitudeDeg: parsed });
+                    }}
+                    onBlur={() => {
+                      if (parseNumericDraft(draftsB.latitudeDeg, -89.99, 89.99) === null) {
+                        setDraftsB((d) => ({ ...d, latitudeDeg: String(personB.latitudeDeg) }));
+                      }
+                    }}
                   />
                 </label>
                 <label className="west-field">
@@ -499,8 +601,18 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
                     type="number"
                     className="west-input west-mono"
                     step={0.01}
-                    value={personB.longitudeDeg}
-                    onChange={(e) => updatePersonB({ longitudeDeg: Number(e.target.value) })}
+                    value={draftsB.longitudeDeg}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      setDraftsB((d) => ({ ...d, longitudeDeg: raw }));
+                      const parsed = parseNumericDraft(raw, -180, 180);
+                      if (parsed !== null) updatePersonB({ longitudeDeg: parsed });
+                    }}
+                    onBlur={() => {
+                      if (parseNumericDraft(draftsB.longitudeDeg, -180, 180) === null) {
+                        setDraftsB((d) => ({ ...d, longitudeDeg: String(personB.longitudeDeg) }));
+                      }
+                    }}
                   />
                 </label>
               </div>

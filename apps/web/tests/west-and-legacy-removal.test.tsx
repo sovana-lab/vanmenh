@@ -118,6 +118,13 @@ describe('Milestone B: Legacy Layout Removal, Back/Return Flow & Lazy WestApp', 
     expect(screen.getByTestId('west-polar-fallback-banner').textContent).toContain('whole_sign');
     expect(screen.getByTestId('west-telemetry-sha256').textContent).not.toBe(shaBefore);
 
+    // Clearing latitude input keeps draft empty while editing instead of snapping to "0"
+    const latInput = screen.getByTestId('west-input-lat') as HTMLInputElement;
+    fireEvent.change(latInput, { target: { value: '' } });
+    expect(latInput.value).toBe('');
+    fireEvent.change(latInput, { target: { value: '-33.87' } });
+    expect(latInput.value).toBe('-33.87');
+
     // Switch to Transits mode
     fireEvent.click(screen.getByTestId('west-mode-transits'));
     await screen.findByTestId('west-transits-panel', {}, { timeout: 5000 });

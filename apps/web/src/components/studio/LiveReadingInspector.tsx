@@ -84,8 +84,8 @@ export function LiveReadingInspector({
         onValueChange={(v) => onChangeTab(v as InspectorTabId)}
         className="flex flex-col min-h-0 h-full"
       >
-        <div className="flex items-center justify-between gap-1.5 border-b border-[var(--border-fine)] px-2 sm:px-3 py-2 shrink-0 bg-[var(--bg-surface)] sm:rounded-t-xl">
-          <TabsList className="flex-1 min-w-0 justify-start overflow-x-auto bg-[var(--bg-recessed)] p-1 gap-0.5">
+        <div className="flex items-start sm:items-center justify-between gap-1.5 border-b border-[var(--border-fine)] px-2 sm:px-3 py-2 shrink-0 bg-[var(--bg-surface)] sm:rounded-t-xl">
+          <TabsList className="flex flex-wrap flex-1 min-w-0 justify-start bg-[var(--bg-recessed)] p-1 gap-1">
             <TabsTrigger value="tong-quan" className="gap-1 px-2 py-1 text-[12px] font-semibold whitespace-nowrap shrink-0 min-h-[44px] lg:min-h-[36px]">
               <Sparkles size={13} aria-hidden="true" className="hidden 2xl:inline shrink-0" />
               <span>Bắt Mạch</span>

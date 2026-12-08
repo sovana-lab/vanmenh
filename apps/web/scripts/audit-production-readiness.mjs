@@ -48,41 +48,48 @@ async function launchBrowser() {
   throw new Error('Could not launch Chromium/Chrome/Edge');
 }
 
-async function checkNoOverflowAndNoControlOverlap(page, label, containerSelector = 'header, [data-testid="studio-chart-toolbar"], .west-header, .west-mode-bar') {
-  const result = await page.evaluate((sel) => {
+async function checkNoOverflowAndNoControlOverlap(page, label) {
+  const result = await page.evaluate(() => {
     const scrollW = document.documentElement.scrollWidth;
     const innerW = window.innerWidth;
     const overlaps = [];
 
-    const containers = Array.from(document.querySelectorAll(sel));
-    for (const container of containers) {
-      const cRect = container.getBoundingClientRect();
-      if (cRect.width === 0 || cRect.height === 0) continue;
-      const items = Array.from(container.querySelectorAll('a, button, select, input')).filter((el) => {
-        const cs = window.getComputedStyle(el);
-        const r = el.getBoundingClientRect();
-        return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 4 && r.height > 4;
-      });
-      for (let i = 0; i < items.length; i += 1) {
-        for (let j = i + 1; j < items.length; j += 1) {
-          if (items[i].contains(items[j]) || items[j].contains(items[i])) continue;
-          const a = items[i].getBoundingClientRect();
-          const b = items[j].getBoundingClientRect();
-          const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
-          const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-          if (ox > 2 && oy > 2) {
-            overlaps.push({
-              a: (items[i].textContent || items[i].getAttribute('aria-label') || items[i].tagName).trim().slice(0, 32),
-              b: (items[j].textContent || items[j].getAttribute('aria-label') || items[j].tagName).trim().slice(0, 32),
-              ox: Math.round(ox),
-              oy: Math.round(oy),
-            });
-          }
+    const items = Array.from(document.querySelectorAll('a, button, select, input, [role="tab"]')).filter((el) => {
+      const cs = window.getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      return (
+        cs.display !== 'none' &&
+        cs.visibility !== 'hidden' &&
+        Number(cs.opacity) > 0 &&
+        r.width > 6 &&
+        r.height > 6
+      );
+    });
+    for (let i = 0; i < items.length; i += 1) {
+      for (let j = i + 1; j < items.length; j += 1) {
+        const A = items[i];
+        const B = items[j];
+        if (A.contains(B) || B.contains(A)) continue;
+        // Do not flag scrolling body controls passing behind fixed overlays (header/mobile nav/left rail/dialog)
+        const layerA = A.closest('[data-testid="studio-mobile-nav"], header, [role="dialog"], aside[data-testid="studio-left-rail"]');
+        const layerB = B.closest('[data-testid="studio-mobile-nav"], header, [role="dialog"], aside[data-testid="studio-left-rail"]');
+        if (layerA !== layerB) continue;
+        const a = A.getBoundingClientRect();
+        const b = B.getBoundingClientRect();
+        const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (ox > 3 && oy > 3) {
+          overlaps.push({
+            a: (A.textContent || A.getAttribute('aria-label') || A.tagName).replace(/\s+/g, ' ').trim().slice(0, 32),
+            b: (B.textContent || B.getAttribute('aria-label') || B.tagName).replace(/\s+/g, ' ').trim().slice(0, 32),
+            ox: Math.round(ox),
+            oy: Math.round(oy),
+          });
         }
       }
     }
     return { scrollW, innerW, overlaps };
-  }, containerSelector);
+  });
 
   assert.ok(
     result.scrollW <= result.innerW + 1,
@@ -261,15 +268,22 @@ async function main() {
     await page.getByTestId('astrolabe-grid').waitFor({ state: 'visible', timeout: 10_000 });
     assert.equal(await page.locator('nav[aria-label="Điều hướng luận giải lá số"]').count(), 0);
 
-    // Check East Studio at 1280x800 laptop viewport with XL 19px
+    // Check East Studio at 1280x800 & 1024x768 viewports with XL 19px (including Inspector tabs)
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.waitForTimeout(200);
     await checkNoOverflowAndNoControlOverlap(page, 'laptop-1280:east-studio-xl');
 
-    // Check Bát Tự & Lục Hào 3D coin chest tab
-    await page.getByRole('button', { name: 'Bát Tự & Lục Hào' }).click();
-    await page.waitForTimeout(400);
-    await checkNoOverflowAndNoControlOverlap(page, 'laptop-1280:east-bazi-liuyao-xl');
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.waitForTimeout(200);
+    await checkNoOverflowAndNoControlOverlap(page, 'tablet-1024:east-studio-xl');
+
+    // Check secondary East Studio views at 1280x800 XL
+    await page.setViewportSize({ width: 1280, height: 800 });
+    for (const viewLabel of ['Bát Tự & Lục Hào', 'Hợp Bàn 2 Lá Số', 'Trạch Nhật', 'Khảo Giờ Sinh']) {
+      await page.getByRole('button', { name: viewLabel }).click();
+      await page.waitForTimeout(350);
+      await checkNoOverflowAndNoControlOverlap(page, `laptop-1280:east-${viewLabel}-xl`);
+    }
 
     // Confirm STILL zero West chunks loaded across all East views
     assert.equal(westChunksLoadedOnEast.length, 0, `West chunk leaked into East: ${westChunksLoadedOnEast}`);
@@ -294,6 +308,28 @@ async function main() {
       (prev) => document.querySelector('[data-testid="west-telemetry-sha256"]')?.textContent !== prev,
       shaBefore,
     );
+
+    // Verify 2000-05-05 7-body Taurus stellium produces ZERO colliding SVG planet nodes
+    await page.getByTestId('west-input-date').fill('2000-05-05');
+    await page.waitForTimeout(400);
+    const wheelCollisions = await page.evaluate(() => {
+      const nodes = Array.from(document.querySelectorAll('[data-testid="west-natal-wheel-svg"] g[role="button"] circle'));
+      const hits = [];
+      for (let i = 0; i < nodes.length; i += 1) {
+        for (let j = i + 1; j < nodes.length; j += 1) {
+          const a = nodes[i].getBoundingClientRect();
+          const b = nodes[j].getBoundingClientRect();
+          const dist = Math.hypot(
+            (a.left + a.right) / 2 - (b.left + b.right) / 2,
+            (a.top + a.bottom) / 2 - (b.top + b.bottom) / 2,
+          );
+          const minDist = (a.width + b.width) / 2;
+          if (dist < minDist - 1) hits.push({ i, j, dist: Math.round(dist), minDist: Math.round(minDist) });
+        }
+      }
+      return hits;
+    });
+    assert.equal(wheelCollisions.length, 0, `Colliding planet markers on 2000-05-05 stellium: ${JSON.stringify(wheelCollisions)}`);
 
     // Polar fallback at Tromsø (69.65°N)
     await page.getByTestId('west-preset-tromso').click();

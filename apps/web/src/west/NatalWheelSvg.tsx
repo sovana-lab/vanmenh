@@ -101,27 +101,61 @@ function describeArcSector(
 
 function spreadBodyDisplayAngles(
   bodies: readonly WestBodyPosition[],
-  minSepDeg = 9.5,
+  minSepDeg = 11.5,
 ): Map<string, number> {
-  const sorted = [...bodies].sort((a, b) => a.longitudeDeg - b.longitudeDeg);
-  const placed = sorted.map((b) => ({ id: b.id, lon: b.longitudeDeg }));
+  const map = new Map<string, number>();
+  if (bodies.length === 0) return map;
+  if (bodies.length === 1) {
+    map.set(bodies[0]!.id, norm360(bodies[0]!.longitudeDeg));
+    return map;
+  }
 
-  for (let pass = 0; pass < 8; pass += 1) {
-    for (let i = 0; i < placed.length; i += 1) {
-      const curr = placed[i]!;
-      const next = placed[(i + 1) % placed.length]!;
-      let diff = norm360(next.lon - curr.lon);
-      if (diff > 180) diff -= 360;
-      if (diff >= 0 && diff < minSepDeg) {
-        const push = (minSepDeg - diff) / 2;
-        curr.lon = norm360(curr.lon - push);
-        next.lon = norm360(next.lon + push);
-      }
+  const sorted = [...bodies]
+    .map((b) => ({ id: b.id, lon: norm360(b.longitudeDeg) }))
+    .sort((a, b) => a.lon - b.lon);
+
+  // Cut the circle at its largest natural gap so dense stelliums never wrap across 0°/360°
+  let maxGap = -1;
+  let cutIdx = sorted.length - 1;
+  for (let i = 0; i < sorted.length; i += 1) {
+    const curr = sorted[i]!.lon;
+    const next = sorted[(i + 1) % sorted.length]!.lon;
+    const gap = i === sorted.length - 1 ? 360 - curr + next : next - curr;
+    if (gap > maxGap) {
+      maxGap = gap;
+      cutIdx = i;
     }
   }
-  const map = new Map<string, number>();
-  for (const item of placed) {
-    map.set(item.id, item.lon);
+
+  const startIdx = (cutIdx + 1) % sorted.length;
+  const baseLon = sorted[startIdx]!.lon;
+  const linear = Array.from({ length: sorted.length }, (_, k) => {
+    const item = sorted[(startIdx + k) % sorted.length]!;
+    return { id: item.id, orig: norm360(item.lon - baseLon) };
+  });
+
+  // Exact isotonic cluster relaxation: guarantees every adjacent pair has >= minSepDeg separation
+  const clusters: Array<{ ids: string[]; sumOrig: number; count: number; start: number }> = [];
+  for (const item of linear) {
+    clusters.push({ ids: [item.id], sumOrig: item.orig, count: 1, start: item.orig });
+    while (clusters.length >= 2) {
+      const right = clusters[clusters.length - 1]!;
+      const left = clusters[clusters.length - 2]!;
+      const leftEnd = left.start + (left.count - 1) * minSepDeg;
+      if (leftEnd + minSepDeg <= right.start + 1e-6) break;
+      clusters.pop();
+      left.ids.push(...right.ids);
+      left.sumOrig += right.sumOrig;
+      left.count += right.count;
+      const meanOrig = left.sumOrig / left.count;
+      left.start = meanOrig - ((left.count - 1) * minSepDeg) / 2;
+    }
+  }
+
+  for (const cluster of clusters) {
+    for (let k = 0; k < cluster.ids.length; k += 1) {
+      map.set(cluster.ids[k]!, norm360(baseLon + cluster.start + k * minSepDeg));
+    }
   }
   return map;
 }
@@ -151,8 +185,8 @@ export function NatalWheelSvg({
   const rOuterRing = 286;
 
   const asc = chart.angles.ascDeg;
-  const displayAngles = spreadBodyDisplayAngles(chart.bodies, 10);
-  const outerDisplayAngles = outerBodies ? spreadBodyDisplayAngles(outerBodies, 9) : null;
+  const displayAngles = spreadBodyDisplayAngles(chart.bodies, outerBodies ? 12 : 11);
+  const outerDisplayAngles = outerBodies ? spreadBodyDisplayAngles(outerBodies, 9.5) : null;
 
   const bodyById = new Map(chart.bodies.map((b) => [b.id, b]));
   const visibleAspects: WestAspect[] = chart.aspects.filter((asp) => {

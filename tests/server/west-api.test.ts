@@ -242,5 +242,198 @@ describe('Western Astrology API Contract v1 (/api/west/[action])', () => {
       postWest('natal', { date: '2000-01-01', time: '12:00', latitudeDeg: 95, longitudeDeg: 10 }),
     );
     expect(badLat.status).toBe(400);
+
+    // Reject null, empty string, booleans, and invalid IANA timezone names
+    for (const badPayload of [
+      { date: '2000-01-01', time: '12:00', latitudeDeg: null, longitudeDeg: 10 },
+      { date: '2000-01-01', time: '12:00', latitudeDeg: '', longitudeDeg: 10 },
+      { date: '2000-01-01', time: '12:00', latitudeDeg: false, longitudeDeg: true },
+      { date: '2000-01-01', time: '12:00', latitudeDeg: 10, longitudeDeg: 10, timezone: 'Mars/Olympus' },
+      { date: '2000-01-01', time: '12:00', latitudeDeg: 10, longitudeDeg: 10, profectionYear: true },
+    ]) {
+      const res = await westHandler.fetch(postWest('natal', badPayload));
+      expect(res.status).toBe(400);
+    }
+  });
+
+  it('computes genuine Placidus cusps distinct from Porphyry and strictly monotonic in both hemispheres', async () => {
+    for (const lat of [51.5074, -33.8688]) {
+      const base = {
+        date: '1990-06-15',
+        time: '14:30',
+        tzOffsetMinutes: 0,
+        latitudeDeg: lat,
+        longitudeDeg: -0.1278,
+        zodiac: 'tropical',
+      };
+      const placRes = await westHandler.fetch(postWest('natal', { ...base, houseSystem: 'placidus' }));
+      const porpRes = await westHandler.fetch(postWest('natal', { ...base, houseSystem: 'porphyry' }));
+      expect(placRes.status).toBe(200);
+      expect(porpRes.status).toBe(200);
+      const plac = (await placRes.json()) as { houses: { cuspsDeg: number[] } };
+      const porp = (await porpRes.json()) as { houses: { cuspsDeg: number[] } };
+      expect(plac.houses.cuspsDeg).not.toEqual(porp.houses.cuspsDeg);
+      // Verify strict monotonicity around the 360° wheel
+      for (let i = 0; i < 12; i += 1) {
+        const span = ((plac.houses.cuspsDeg[(i + 1) % 12]! - plac.houses.cuspsDeg[i]!) % 360 + 360) % 360;
+        expect(span).toBeGreaterThan(2);
+        expect(span).toBeLessThan(120);
+      }
+    }
+  });
+
+  it('resolves IANA DST transitions accurately, keeps whole_sign/equal un-fallen-back at poles, handles 1800/2200 bounds, and preserves monotonic synastry composite houses', async () => {
+    // Spring-forward EDT (2024-03-10 03:30 America/New_York = UTC-4 = -240m)
+    const dstSpring = await (
+      await westHandler.fetch(
+        postWest('natal', {
+          date: '2024-03-10',
+          time: '03:30',
+          timezone: 'America/New_York',
+          latitudeDeg: 40.7128,
+          longitudeDeg: -74.006,
+        }),
+      )
+    ).json() as { julianDayUt: number };
+    const dstSpringExact = await (
+      await westHandler.fetch(
+        postWest('natal', {
+          date: '2024-03-10',
+          time: '03:30',
+          tzOffsetMinutes: -240,
+          latitudeDeg: 40.7128,
+          longitudeDeg: -74.006,
+        }),
+      )
+    ).json() as { julianDayUt: number };
+    expect(dstSpring.julianDayUt).toBe(dstSpringExact.julianDayUt);
+
+    // Fall-back EST (2024-11-03 02:30 America/New_York = UTC-5 = -300m)
+    const dstFall = await (
+      await westHandler.fetch(
+        postWest('natal', {
+          date: '2024-11-03',
+          time: '02:30',
+          timezone: 'America/New_York',
+          latitudeDeg: 40.7128,
+          longitudeDeg: -74.006,
+        }),
+      )
+    ).json() as { julianDayUt: number };
+    const dstFallExact = await (
+      await westHandler.fetch(
+        postWest('natal', {
+          date: '2024-11-03',
+          time: '02:30',
+          tzOffsetMinutes: -300,
+          latitudeDeg: 40.7128,
+          longitudeDeg: -74.006,
+        }),
+      )
+    ).json() as { julianDayUt: number };
+    expect(dstFall.julianDayUt).toBe(dstFallExact.julianDayUt);
+
+    // whole_sign & equal at polar latitudes do NOT trigger houseFallbackApplied
+    for (const hs of ['whole_sign', 'equal'] as const) {
+      const r = await (
+        await westHandler.fetch(
+          postWest('natal', {
+            date: '1995-07-10',
+            time: '12:00',
+            tzOffsetMinutes: 120,
+            latitudeDeg: 69.65,
+            longitudeDeg: 18.95,
+            houseSystem: hs,
+          }),
+        )
+      ).json() as { houses: { houseFallbackApplied: boolean; effectiveSystem: string } };
+      expect(r.houses.houseFallbackApplied).toBe(false);
+      expect(r.houses.effectiveSystem).toBe(hs);
+    }
+
+    // 1800-01-01 & 2200-12-31 bounds + strict [0, 360) and [0, 30) invariants
+    for (const date of ['1800-01-01', '2200-12-31']) {
+      const res = await westHandler.fetch(
+        postWest('natal', { date, time: '00:00', tzOffsetMinutes: 0, latitudeDeg: 21.03, longitudeDeg: 105.83 }),
+      );
+      expect(res.status).toBe(200);
+      const data = (await res.json()) as {
+        gmstDeg: number;
+        lstDeg: number;
+        bodies: Array<{ longitudeDeg: number; degreeInSign: number }>;
+      };
+      expect(data.gmstDeg).toBeGreaterThanOrEqual(0);
+      expect(data.gmstDeg).toBeLessThan(360);
+      expect(data.lstDeg).toBeGreaterThanOrEqual(0);
+      expect(data.lstDeg).toBeLessThan(360);
+      for (const b of data.bodies) {
+        expect(b.longitudeDeg).toBeGreaterThanOrEqual(0);
+        expect(b.longitudeDeg).toBeLessThan(360);
+        expect(b.degreeInSign).toBeGreaterThanOrEqual(0);
+        expect(b.degreeInSign).toBeLessThan(30);
+      }
+    }
+
+    // Opposite-Ascendant synastry preserves distributed monotonic composite houses (not collapsed into 1 house)
+    const synRes = await westHandler.fetch(
+      postWest('synastry', {
+        personA: { date: '1990-06-15', time: '06:00', tzOffsetMinutes: 0, latitudeDeg: 51.5, longitudeDeg: 0, houseSystem: 'placidus' },
+        personB: { date: '1990-06-15', time: '18:05', tzOffsetMinutes: 0, latitudeDeg: 51.5, longitudeDeg: 0, houseSystem: 'placidus' },
+      }),
+    );
+    expect(synRes.status).toBe(200);
+    const syn = (await synRes.json()) as { compositeMidpoints: Array<{ house: number }> };
+    const distinctHouses = new Set(syn.compositeMidpoints.map((m) => m.house));
+    expect(distinctHouses.size).toBeGreaterThanOrEqual(5);
+  });
+
+  it('enforces VERCEL=1 same-origin guard and Vercel [action] query fallback routing', async () => {
+    const prevVercel = process.env.VERCEL;
+    process.env.VERCEL = '1';
+    try {
+      const payload = JSON.stringify({ date: '1990-06-15', time: '14:30', latitudeDeg: 51.5, longitudeDeg: -0.13 });
+      // Missing origin/same-origin signal -> 403
+      const noOrigin = await westHandler.fetch(
+        new Request('https://vanmenh-tuvi.vercel.app/api/west/natal', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', host: 'vanmenh-tuvi.vercel.app' },
+          body: payload,
+        }),
+      );
+      expect(noOrigin.status).toBe(403);
+
+      // Cross-site -> 403
+      const crossSite = await westHandler.fetch(
+        new Request('https://vanmenh-tuvi.vercel.app/api/west/natal', {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            host: 'vanmenh-tuvi.vercel.app',
+            origin: 'https://evil.example',
+            'sec-fetch-site': 'cross-site',
+          },
+          body: payload,
+        }),
+      );
+      expect(crossSite.status).toBe(403);
+
+      // Same-origin via [action] query fallback -> 200
+      const sameOrigin = await westHandler.fetch(
+        new Request('https://vanmenh-tuvi.vercel.app/api/west/%5Baction%5D?action=natal'.replace('%5Baction%5D', '[action]'), {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            host: 'vanmenh-tuvi.vercel.app',
+            origin: 'https://vanmenh-tuvi.vercel.app',
+            'sec-fetch-site': 'same-origin',
+          },
+          body: payload,
+        }),
+      );
+      expect(sameOrigin.status).toBe(200);
+    } finally {
+      if (prevVercel === undefined) delete process.env.VERCEL;
+      else process.env.VERCEL = prevVercel;
+    }
   });
 });
