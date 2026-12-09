@@ -2380,6 +2380,29 @@ pre {
   }
 }
 
+.laso-grid.is-mobile-autofit .laso-palace.has-seam-bottom {
+  padding-bottom: 13px;
+}
+
+.laso-grid.is-mobile-autofit .laso-palace.has-seam-top {
+  padding-top: 13px;
+}
+
+.laso-grid.is-mobile-autofit .laso-palace.has-seam-right .laso-palace-content {
+  padding-right: 18px;
+}
+
+.laso-grid.is-mobile-autofit .laso-palace.has-seam-left .laso-palace-content {
+  padding-left: 18px;
+}
+
+.laso-grid.is-mobile-autofit .laso-seam-bridge.is-vertical-seam .tuan-triet-pill {
+  white-space: normal;
+  text-align: center;
+  max-width: 48px;
+  line-height: 1.1;
+}
+
 /* Studio v5 12-Palace Tinh Bàn Split-View Precision & Thiên Bàn Safe-Zone */
 @media (min-width: 1024px) {
   .laso-grid.vm-studio-laso-grid {

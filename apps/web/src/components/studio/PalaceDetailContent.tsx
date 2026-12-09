@@ -16,6 +16,7 @@ export interface PalaceDetailContentProps {
   palaceScore?: WebExpertPalaceScore | null;
   provenanceChips?: WebProvenanceChip[];
   showScholarlyXRay?: boolean;
+  hideHeader?: boolean;
   onSelectBranch?: (branchIndex: number) => void;
 }
 
@@ -133,6 +134,7 @@ export function PalaceDetailContent({
   palaceScore = null,
   provenanceChips = [],
   showScholarlyXRay = false,
+  hideHeader = false,
   onSelectBranch,
 }: PalaceDetailContentProps) {
   const isPhiTinh = sheet.silo === 'bac-phai-phi-tinh';
@@ -193,35 +195,37 @@ export function PalaceDetailContent({
   return (
     <div className="flex flex-col gap-3.5 text-[var(--ink-deep)]">
       {/* Palace Identity Header */}
-      <div className="pb-2.5 border-b border-[var(--border-fine)]">
-        <h3 className="font-display text-lg font-bold text-[var(--ink-deep)] m-0">
-          Cung {palace.palaceName} · {palace.stemVi} {palace.branchVi}
-        </h3>
-        <p className="mt-1 mb-0 text-xs text-[var(--ink-secondary)]">
-          Đại hạn {palace.daiHanStartAge}–{palace.daiHanEndAge} tuổi
-          {!isPhiTinh && (
-            <>
-              {' · '}
-              <span className={`elem-${resolveStarElement(palace.trangSinhLabel, palace.branchIndex)}`}>
-                {palace.trangSinhLabel}
-              </span>
-              {' · '}
-              <span className={`elem-${resolveStarElement(palace.thaiTueLabel, palace.branchIndex)}`}>
-                {palace.thaiTueLabel}
-              </span>
-              {palace.bacSyLabel ? (
-                <>
-                  {' · '}
-                  <span className={`elem-${resolveStarElement(palace.bacSyLabel, palace.branchIndex)}`}>
-                    {palace.bacSyLabel}
-                  </span>
-                </>
-              ) : null}
-            </>
-          )}
-          {isPhiTinh ? ` · Cung Can ${palace.stemVi}` : ''}
-        </p>
-      </div>
+      {!hideHeader && (
+        <div className="pb-2.5 border-b border-[var(--border-fine)]">
+          <h3 className="font-display text-lg font-bold text-[var(--ink-deep)] m-0">
+            Cung {palace.palaceName} · {palace.stemVi} {palace.branchVi}
+          </h3>
+          <p className="mt-1 mb-0 text-xs text-[var(--ink-secondary)]">
+            Đại hạn {palace.daiHanStartAge}–{palace.daiHanEndAge} tuổi
+            {!isPhiTinh && (
+              <>
+                {' · '}
+                <span className={`elem-${resolveStarElement(palace.trangSinhLabel, palace.branchIndex)}`}>
+                  {palace.trangSinhLabel}
+                </span>
+                {' · '}
+                <span className={`elem-${resolveStarElement(palace.thaiTueLabel, palace.branchIndex)}`}>
+                  {palace.thaiTueLabel}
+                </span>
+                {palace.bacSyLabel ? (
+                  <>
+                    {' · '}
+                    <span className={`elem-${resolveStarElement(palace.bacSyLabel, palace.branchIndex)}`}>
+                      {palace.bacSyLabel}
+                    </span>
+                  </>
+                ) : null}
+              </>
+            )}
+            {isPhiTinh ? ` · Cung Can ${palace.stemVi}` : ''}
+          </p>
+        </div>
+      )}
 
       {/* Palace Score Strip */}
       {palaceScore && (

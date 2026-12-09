@@ -2124,6 +2124,7 @@ export function PalaceEditorialSheet({
                   palaceScore={drawerPalaceScore}
                   provenanceChips={provenanceChips}
                   showScholarlyXRay={showScholarlyXRay}
+                  hideHeader
                   onSelectBranch={handleSelectPalace}
                 />
               </div>

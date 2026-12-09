@@ -131,6 +131,7 @@ export function SelectedPalaceDrawer({
               palaceScore={palaceScore}
               provenanceChips={provenanceChips}
               showScholarlyXRay={showScholarlyXRay}
+              hideHeader
               onSelectBranch={onSelectBranch}
             />
           </m.aside>
