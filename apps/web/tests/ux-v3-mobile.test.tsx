@@ -397,11 +397,9 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
     );
     expect(tuViSpan?.className).toContain('elem-Thổ');
 
-    // Vô Chính Diệu borrowed major star (Thái Dương -> Hỏa) has elem-Hỏa
-    const borrowedSpan = Array.from(container.querySelectorAll('.laso-borrowed-star-item span')).find(
-      (el) => el.textContent?.includes('Thái Dương'),
-    );
-    expect(borrowedSpan?.className).toContain('elem-Hỏa');
+    // Vô Chính Diệu keeps clean label by default without "Mượn:" borrowed major stars clutter
+    expect(container.querySelector('.laso-vcd-label')?.textContent).toContain('Vô Chính Diệu');
+    expect(container.querySelector('.laso-borrowed-row')).toBeNull();
 
     // Minor stars (Tả Phụ -> Thổ, Kình Dương -> Kim) have elem-* classes
     const kinhDuong = Array.from(container.querySelectorAll('.laso-minor-star-item')).find((el) =>

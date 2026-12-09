@@ -32,6 +32,7 @@ export interface ChartToolbarProps {
   showDvMenhOverlay: boolean;
   showDvSihuaOverlay: boolean;
   showLnSihuaOverlay: boolean;
+  showBorrowedVcdStars?: boolean;
   zoomPct: 100 | 125 | 150;
   mobileBoardMode: BoardViewMode;
   toolbarMode?: ToolbarMode;
@@ -44,6 +45,7 @@ export interface ChartToolbarProps {
   onToggleDvMenh: () => void;
   onToggleDvSihua: () => void;
   onToggleLnSihua: () => void;
+  onToggleBorrowedVcdStars?: () => void;
   onChangeZoomPct: (zoom: 100 | 125 | 150) => void;
   onChangeMobileBoardMode: (mode: BoardViewMode) => void;
   onEditProfile?: () => void;
@@ -70,6 +72,7 @@ export function ChartToolbar({
   showDvMenhOverlay,
   showDvSihuaOverlay,
   showLnSihuaOverlay,
+  showBorrowedVcdStars = false,
   zoomPct,
   mobileBoardMode,
   toolbarMode = 'full',
@@ -82,6 +85,7 @@ export function ChartToolbar({
   onToggleDvMenh,
   onToggleDvSihua,
   onToggleLnSihua,
+  onToggleBorrowedVcdStars,
   onChangeZoomPct,
   onChangeMobileBoardMode,
   onEditProfile,
@@ -322,6 +326,22 @@ export function ChartToolbar({
                   >
                     Lưu Niên {targetYear}
                   </button>
+                  {onToggleBorrowedVcdStars && (
+                    <button
+                      type="button"
+                      data-testid="toolbar-toggle-vcd-borrowed"
+                      aria-pressed={showBorrowedVcdStars}
+                      onClick={onToggleBorrowedVcdStars}
+                      className={cn(
+                        'min-h-[44px] rounded-sm border px-2.5 text-xs font-medium cursor-pointer',
+                        showBorrowedVcdStars
+                          ? 'border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)]'
+                          : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)]',
+                      )}
+                    >
+                      Mượn sao VCD
+                    </button>
+                  )}
                   {onToggleDualDiff && !consensusMode && (
                     <button
                       type="button"
