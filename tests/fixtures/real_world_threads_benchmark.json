@@ -614,14 +614,113 @@
         "thanBranchVi": "Sửu",
         "cucNameVi": "Hỏa Lục Cục",
         "keyPalaceChecks": [
-          { "palaceName": "Mệnh", "stars": ["Văn Xương", "Văn Khúc"] },
-          { "palaceName": "Thiên Di", "stars": ["Vũ Khúc", "Tham Lang", "Linh Tinh"] },
-          { "palaceName": "Phu Thê", "stars": ["Tử Vi", "Thất Sát", "Lộc Tồn", "Thiên Hình"] }
+          {
+            "palaceName": "Mệnh",
+            "stars": [
+              "Văn Xương",
+              "Văn Khúc"
+            ]
+          },
+          {
+            "palaceName": "Thiên Di",
+            "stars": [
+              "Vũ Khúc",
+              "Tham Lang",
+              "Linh Tinh"
+            ]
+          },
+          {
+            "palaceName": "Phu Thê",
+            "stars": [
+              "Tử Vi",
+              "Thất Sát",
+              "Lộc Tồn",
+              "Thiên Hình"
+            ]
+          }
         ]
       },
       "reportedConcernVi": "Hữu duyên xem lá số (sợ coi cá nhân bị scam)",
       "expectedSignals": {
-        "watchedPalaces": ["Phúc Đức", "Tài Bạch", "Phu Thê"],
+        "watchedPalaces": [
+          "Phúc Đức",
+          "Tài Bạch",
+          "Phu Thê"
+        ],
+        "mustNotClaimAllGood": true
+      }
+    },
+    {
+      "caseId": "CASE-11",
+      "source": "tuvivietnam.vn",
+      "knownTrueBranchIndex": 4,
+      "birthInput": {
+        "year": 1997,
+        "month": 5,
+        "day": 25,
+        "hour": 8,
+        "minute": 0,
+        "gender": "male",
+        "targetYear": 2026
+      },
+      "expectedParity": {
+        "menhBranchVi": "Sửu",
+        "thanBranchVi": "Dậu",
+        "cucNameVi": "Mộc Tam Cục",
+        "keyPalaceChecks": [
+          {
+            "palaceName": "Mệnh",
+            "stars": [
+              "Tam Thai",
+              "Bát Tọa"
+            ]
+          },
+          {
+            "palaceName": "Thiên Di",
+            "stars": [
+              "Thái Dương",
+              "Thái Âm",
+              "Tả Phụ",
+              "Hữu Bật",
+              "Kình Dương",
+              "Địa Không"
+            ]
+          },
+          {
+            "palaceName": "Quan Lộc",
+            "stars": [
+              "Thiên Đồng",
+              "Đà La"
+            ]
+          },
+          {
+            "palaceName": "Tài Bạch",
+            "stars": [
+              "Thiên Cơ",
+              "Cự Môn",
+              "Đại Hao",
+              "Bạch Hổ"
+            ],
+            "tuanTrung": true
+          },
+          {
+            "palaceName": "Phu Thê",
+            "stars": [
+              "Thiên Lương",
+              "Thiên Mã"
+            ]
+          }
+        ]
+      },
+      "reportedConcernVi": "Lá số mệnh vô chính diệu, không có tuần triệt tại mệnh, liệu công danh sự nghiệp, tình duyên của đương số có tốt không ạ",
+      "expectedSignals": {
+        "watchedPalaces": [
+          "Mệnh",
+          "Quan Lộc",
+          "Tài Bạch",
+          "Phu Thê",
+          "Thiên Di"
+        ],
         "mustNotClaimAllGood": true
       }
     }

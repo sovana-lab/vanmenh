@@ -374,7 +374,7 @@ export interface RectificationCalibrationPayload {
   askedCount: number;
   answers: Array<{ questionId: string; answerId: string }>;
   lifeEventCategories: string[];
-  headToHeadChoice: 'A' | 'B' | 'NEITHER' | null;
+  headToHeadChoice: 'A' | 'B' | 'UNSURE' | null;
   isMatch: boolean;
   chartSha256?: string | null;
 }

@@ -680,12 +680,13 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
     setInspectorTab('tong-quan');
   }, []);
 
-  const handleManualLockBranch = useCallback((branchIndex: number) => {
+  const handleSelectAndOpenRectificationBranch = useCallback((branchIndex: number) => {
     setProfile((prev) => ({ ...prev, lockedShichenBranch: branchIndex }));
     setRectStatusOverride('LOCKED');
     setPrimaryTab('la-so');
     setOverviewSubView('bat-mach');
     setInspectorTab('tong-quan');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const handleResetRectification = useCallback(() => {
@@ -1138,7 +1139,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
                 onLifeEventsChange={(events) => void handleLifeEventsChange(events)}
                 onHeadToHeadChoice={(choice) => void handleHeadToHeadChoice(choice)}
                 onConfirmHospitalHour={handleConfirmHospitalHour}
-                onManualLockBranch={handleManualLockBranch}
+                onManualLockBranch={handleSelectAndOpenRectificationBranch}
                 onResetRectification={handleResetRectification}
                 onProceedToReading={() => {
                   setPrimaryTab('la-so');

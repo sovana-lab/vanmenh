@@ -81,6 +81,21 @@ export interface ServerHeadToHeadChallenge {
   promptVi: string;
 }
 
+export interface ServerCandidateChartSummary {
+  branchIndex: number;
+  branchVi: string;
+  timeRangeLabel: string;
+  probPct: number;
+  cucNameVi: string;
+  menhMajorsVi: string;
+  thanPalaceNameVi: string;
+  quanLocMajorsVi: string;
+  taiBachMajorsVi: string;
+  phuTheMajorsVi: string;
+  hourPillarVi: string;
+  hourTenGodVi: string;
+}
+
 export interface ServerRectificationViewModel {
   status: 'IN_PROGRESS' | 'LOCKED' | 'INVARIANT_INTERSECTION' | 'HOSPITAL_VERIFIED';
   hourCertaintyMode?: BirthTimeCertaintyMode | undefined;
@@ -104,6 +119,7 @@ export interface ServerRectificationViewModel {
   isInconclusive: boolean;
   disambiguationActive?: boolean | undefined;
   headToHeadChallenge?: ServerHeadToHeadChallenge | undefined;
+  candidateSummaries?: ServerCandidateChartSummary[] | undefined;
 }
 
 export interface ServerRectificationApiPayload extends ServerRectificationViewModel {
@@ -1223,6 +1239,57 @@ export function applyHeadToHeadChoice(
   };
 }
 
+function formatPalaceMajorsVi(
+  palace: ChartIR['ziweiNamPhai']['palaces'][number] | undefined,
+): string {
+  if (!palace) return 'Vô Chính Diệu';
+  if (palace.voChinhDieu) {
+    const borrowed = palace.borrowedMajorStars.map((s) => s.name);
+    return borrowed.length > 0 ? `VCD (mượn ${borrowed.join(', ')})` : 'Vô Chính Diệu';
+  }
+  const majors = palace.majorStars.map((s) => s.name);
+  return majors.length > 0 ? majors.join(', ') : 'Vô Chính Diệu';
+}
+
+function buildCandidateChartSummaries(
+  charts: readonly ChartIR[],
+  posteriors: readonly ServerCandidatePosterior[],
+): ServerCandidateChartSummary[] {
+  const posteriorByBranch = new Map(posteriors.map((p) => [p.branchIndex, p]));
+  const summaries: ServerCandidateChartSummary[] = [];
+
+  for (let branchIndex = 0; branchIndex < 12; branchIndex++) {
+    const chart = charts[branchIndex];
+    if (!chart) continue;
+    const zw = chart.ziweiNamPhai;
+    const menh = zw.palaces[zw.menhBranch];
+    const than = zw.palaces[zw.thanBranch];
+    const quanLoc = zw.palaces.find((p) => p.palaceName === 'Quan Lộc');
+    const taiBach = zw.palaces.find((p) => p.palaceName === 'Tài Bạch');
+    const phuThe = zw.palaces.find((p) => p.palaceName === 'Phu Thê');
+    const post = posteriorByBranch.get(branchIndex);
+    const branchName = BRANCHES_VI[branchIndex] ?? String(branchIndex);
+    const hp = chart.bazi.hourPillar;
+
+    summaries.push({
+      branchIndex,
+      branchVi: post?.branchVi ?? `Giờ ${branchName}`,
+      timeRangeLabel: post?.timeRangeLabel ?? SHICHEN_TIME_RANGES[branchIndex] ?? '',
+      probPct: post?.probPct ?? 0,
+      cucNameVi: zw.cucNameVi,
+      menhMajorsVi: formatPalaceMajorsVi(menh),
+      thanPalaceNameVi: than?.palaceName ?? 'Mệnh',
+      quanLocMajorsVi: formatPalaceMajorsVi(quanLoc),
+      taiBachMajorsVi: formatPalaceMajorsVi(taiBach),
+      phuTheMajorsVi: formatPalaceMajorsVi(phuThe),
+      hourPillarVi: `${hp.pillar.stemVi} ${hp.pillar.branchVi}`,
+      hourTenGodVi: hp.stemTenGod,
+    });
+  }
+
+  return summaries;
+}
+
 export function buildServerRectificationPayload(
   state: RectificationState,
   initialEntropyMillibits: number,
@@ -1352,6 +1419,11 @@ export function buildServerRectificationPayload(
       ? buildHeadToHeadChallenge(state, options.candidateCharts, options.birthYear ?? 2000)
       : undefined;
 
+  const candidateSummaries =
+    options?.candidateCharts && options.candidateCharts.length === 12
+      ? buildCandidateChartSummaries(options.candidateCharts, posteriors)
+      : undefined;
+
   return {
     status,
     hourCertaintyMode,
@@ -1372,6 +1444,7 @@ export function buildServerRectificationPayload(
     isInconclusive,
     ...(selection ? { disambiguationActive: selection.isTop2Disambiguation } : {}),
     ...(headToHeadChallenge ? { headToHeadChallenge } : {}),
+    ...(candidateSummaries ? { candidateSummaries } : {}),
     invariantSummaryVi:
       status === 'INVARIANT_INTERSECTION'
         ? `Hệ thống tổng hợp những nhận định đúng chung trên các khung giờ sinh khả dĩ (${sortedByProb

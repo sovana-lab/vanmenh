@@ -310,15 +310,18 @@ describe('MethodologyPage & Upgraded Step2Rectification UI', () => {
       ...base,
       headToHeadChallenge: {
         id: 'H2H_01',
-        profileA: {
+        promptVi: 'Hai chân dung dưới đây tương ứng 2 khung giờ dẫn đầu. Chân dung nào giống bạn hơn?',
+        optionA: {
+          label: 'A',
           strengthsVi: ['Tư duy hệ thống sắc bén, tự lập sớm'],
           shadowWeaknessesVi: ['Dễ cô độc khi chịu áp lực tài chính kéo dài'],
-          lifeContextVi: ['Ít nhờ cậy gia đình gốc, thể chất dễ mất ngủ'],
+          lifeContextVi: 'Ít nhờ cậy gia đình gốc, thể chất dễ mất ngủ',
         },
-        profileB: {
+        optionB: {
+          label: 'B',
           strengthsVi: ['Giao tiếp linh hoạt, xoay chuyển tình thế nhanh'],
           shadowWeaknessesVi: ['Hay ôm đồm quá sức dẫn tới phân tán mục tiêu'],
-          lifeContextVi: ['Gắn bó họ hàng, hệ tiêu hóa nhạy cảm khi căng thẳng'],
+          lifeContextVi: 'Gắn bó họ hàng, hệ tiêu hóa nhạy cảm khi căng thẳng',
         },
       },
     };

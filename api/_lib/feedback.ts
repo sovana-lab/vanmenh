@@ -56,7 +56,7 @@ export interface SanitizedCalibrationPayload {
   askedCount: number;
   answers: Array<{ questionId: string; answerId: string }>;
   lifeEventCategories: string[];
-  headToHeadChoice: 'A' | 'B' | 'NEITHER' | null;
+  headToHeadChoice: 'A' | 'B' | 'UNSURE' | null;
   isMatch: boolean;
   chartSha256: string | null;
 }
@@ -135,8 +135,12 @@ export function sanitizeCalibrationPayload(raw: unknown): SanitizedCalibrationPa
   }
 
   const h2hRaw = src['headToHeadChoice'];
-  const headToHeadChoice: 'A' | 'B' | 'NEITHER' | null =
-    h2hRaw === 'A' || h2hRaw === 'B' || h2hRaw === 'NEITHER' ? h2hRaw : null;
+  const headToHeadChoice: 'A' | 'B' | 'UNSURE' | null =
+    h2hRaw === 'A' || h2hRaw === 'B' || h2hRaw === 'UNSURE'
+      ? h2hRaw
+      : h2hRaw === 'NEITHER'
+        ? 'UNSURE'
+        : null;
 
   const shaRaw = typeof src['chartSha256'] === 'string' ? src['chartSha256'].trim() : '';
   const chartSha256 = SAFE_HEX_RE.test(shaRaw) ? shaRaw.toLowerCase() : null;

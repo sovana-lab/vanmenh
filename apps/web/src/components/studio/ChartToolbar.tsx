@@ -226,17 +226,17 @@ export function ChartToolbar({
     <TooltipProvider delayDuration={250}>
       <div
         data-testid="studio-chart-toolbar"
-        className="vm-glass-chrome vm-print-hide flex flex-wrap 2xl:flex-nowrap items-center justify-between gap-1.5 rounded-md border px-2 py-1 text-[12px]"
+        className="vm-glass-chrome vm-print-hide flex flex-wrap xl:flex-nowrap items-center justify-between gap-1 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)]/90 px-2 py-1 min-h-[40px] text-[12px]"
       >
         {/* Left: School selector + Year stepper + Đại Vận scrubber */}
-        <div className="flex flex-wrap 2xl:flex-nowrap items-center gap-1 min-w-0">
+        <div className="flex flex-wrap xl:flex-nowrap items-center gap-1 min-w-0">
           {onToggleSilo && (
-            <div className="inline-flex items-center gap-1">
+            <div className="inline-flex items-center gap-0.5">
               <select
                 aria-label="Chọn trường phái Tử Vi"
                 value={activeSilo}
                 onChange={(e) => onToggleSilo(e.target.value as ActiveSiloMode)}
-                className="h-[44px] min-h-[44px] lg:min-h-[32px] lg:h-8 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-1.5 text-[12px] font-semibold text-[var(--ink-deep)] focus:border-[var(--astral-gold)] focus:outline-none cursor-pointer"
+                className="h-[44px] min-h-[44px] lg:min-h-[32px] lg:h-8 rounded-md border border-[var(--border-fine)] bg-transparent hover:bg-[var(--bg-recessed)] px-1.5 text-[12px] font-semibold text-[var(--ink-deep)] focus:border-[var(--astral-gold)] focus:outline-none transition-colors cursor-pointer"
               >
                 {SILO_OPTIONS.map((opt) => (
                   <option key={opt.id} value={opt.id}>
@@ -250,9 +250,16 @@ export function ChartToolbar({
             </div>
           )}
 
+          {onToggleSilo && onChangeTargetYear && (
+            <span
+              aria-hidden="true"
+              className="hidden sm:inline-block w-px h-4 bg-[var(--border-fine)] mx-0.5 shrink-0"
+            />
+          )}
+
           {onChangeTargetYear && (
             <div
-              className="inline-flex items-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]"
+              className="inline-flex items-center rounded-md border border-[var(--border-fine)] bg-transparent"
               role="group"
               aria-label="Chọn năm Lưu Niên"
             >
@@ -261,7 +268,7 @@ export function ChartToolbar({
                 aria-label="Năm trước"
                 disabled={clampedTargetYear <= MIN_TARGET_YEAR}
                 onClick={() => onChangeTargetYear(Math.max(MIN_TARGET_YEAR, clampedTargetYear - 1))}
-                className="inline-flex min-h-[44px] min-w-[40px] lg:min-h-[32px] lg:min-w-[28px] lg:h-8 items-center justify-center text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--ink-deep)] active:scale-95 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                className="inline-flex min-h-[44px] min-w-[40px] lg:min-h-[32px] lg:min-w-[26px] lg:h-8 items-center justify-center rounded-l-md text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] active:scale-95 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
               >
                 <ChevronLeft size={14} aria-hidden="true" />
               </button>
@@ -276,10 +283,10 @@ export function ChartToolbar({
                     aria-expanded={yearPickerOpen}
                     title={`Chọn năm Lưu Niên (${clampedTargetYear} · ${targetYearCanChi})`}
                     className={cn(
-                      'inline-flex min-h-[44px] lg:min-h-[32px] lg:h-8 items-center gap-1 border-x border-[var(--border-fine)] px-2 text-[12px] font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--astral-gold)]',
+                      'inline-flex min-h-[44px] lg:min-h-[32px] lg:h-8 items-center gap-1 border-x border-[var(--border-fine)] px-1.5 text-[12px] font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--astral-gold)]',
                       yearPickerOpen
                         ? 'bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
-                        : 'text-[var(--ink-deep)] hover:bg-[var(--bg-elevated)] hover:text-[var(--vermilion-ink)]',
+                        : 'text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)] hover:text-[var(--vermilion-ink)]',
                     )}
                   >
                     <Calendar size={12} aria-hidden="true" className="opacity-75 shrink-0" />
@@ -440,7 +447,7 @@ export function ChartToolbar({
                 aria-label="Năm sau"
                 disabled={clampedTargetYear >= MAX_TARGET_YEAR}
                 onClick={() => onChangeTargetYear(Math.min(MAX_TARGET_YEAR, clampedTargetYear + 1))}
-                className="inline-flex min-h-[44px] min-w-[40px] lg:min-h-[32px] lg:min-w-[28px] lg:h-8 items-center justify-center text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--ink-deep)] active:scale-95 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                className="inline-flex min-h-[44px] min-w-[40px] lg:min-h-[32px] lg:min-w-[26px] lg:h-8 items-center justify-center rounded-r-md text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] active:scale-95 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
               >
                 <ChevronRight size={14} aria-hidden="true" />
               </button>
@@ -452,10 +459,10 @@ export function ChartToolbar({
             aria-pressed={showDaiVanScrubber}
             onClick={onToggleDaiVanScrubber}
             className={cn(
-              'inline-flex min-h-[44px] lg:min-h-[32px] lg:h-8 items-center gap-1 rounded-sm border px-2 text-[12px] font-semibold transition-colors cursor-pointer whitespace-nowrap',
+              'inline-flex min-h-[44px] lg:min-h-[32px] lg:h-8 items-center gap-1 rounded-md border px-2 text-[12px] font-semibold transition-colors cursor-pointer whitespace-nowrap',
               showDaiVanScrubber
                 ? 'border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)]'
-                : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)]',
+                : 'border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)]',
             )}
           >
             <CalendarDays size={14} aria-hidden="true" />
@@ -477,7 +484,7 @@ export function ChartToolbar({
         </div>
 
         {/* Right: Quick Action Ghost Icons + Focus Mode + Customize Popover */}
-        <div className="flex flex-wrap 2xl:flex-nowrap items-center gap-0.5 shrink-0">
+        <div className="flex flex-wrap xl:flex-nowrap items-center gap-0.5 shrink-0">
           {onToggleInspector && (
             <Tooltip>
               <TooltipTrigger asChild>
@@ -488,22 +495,24 @@ export function ChartToolbar({
                   aria-label={inspectorOpen ? 'Mở rộng toàn lá số (ẩn luận giải)' : 'Hiện lại ngăn luận giải'}
                   onClick={onToggleInspector}
                   className={cn(
-                    'inline-flex min-h-[44px] lg:min-h-[32px] lg:h-8 items-center gap-1 rounded-sm border px-2 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap',
+                    'inline-flex min-h-[44px] min-w-[44px] lg:min-h-[32px] lg:min-w-[32px] lg:h-8 items-center justify-center gap-1 rounded-md border text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap',
                     !inspectorOpen
-                      ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
-                      : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)]',
+                      ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-2 font-semibold text-[var(--vermilion-ink)]'
+                      : 'border-transparent bg-transparent lg:w-8 2xl:w-auto 2xl:px-2 text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)]',
                   )}
                 >
                   {inspectorOpen ? (
-                    <Maximize2 size={13} aria-hidden="true" />
+                    <Maximize2 size={14} aria-hidden="true" />
                   ) : (
-                    <Minimize2 size={13} aria-hidden="true" />
+                    <Minimize2 size={14} aria-hidden="true" />
                   )}
-                  <span className="hidden sm:inline">{inspectorOpen ? 'Toàn lá số' : 'Hiện luận giải'}</span>
+                  <span className={cn(inspectorOpen ? 'hidden 2xl:inline' : 'hidden sm:inline')}>
+                    {inspectorOpen ? 'Toàn lá số' : 'Hiện luận giải'}
+                  </span>
                 </button>
               </TooltipTrigger>
               <TooltipContent>
-                {inspectorOpen ? 'Ẩn panel Luận Giải để xem lá số lớn nhất' : 'Mở lại panel Luận Giải bên phải'}
+                {inspectorOpen ? 'Toàn lá số — Ẩn panel Luận Giải' : 'Mở lại panel Luận Giải bên phải'}
               </TooltipContent>
             </Tooltip>
           )}
@@ -515,7 +524,7 @@ export function ChartToolbar({
                   type="button"
                   aria-label="Sửa thông tin lá số"
                   onClick={onEditProfile}
-                  className="inline-flex min-h-[44px] min-w-[44px] lg:min-h-[32px] lg:min-w-[32px] lg:w-8 lg:h-8 items-center justify-center rounded-sm border border-transparent bg-transparent px-1.5 text-[12px] font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
+                  className="inline-flex min-h-[44px] min-w-[44px] lg:min-h-[32px] lg:min-w-[32px] lg:w-8 lg:h-8 items-center justify-center rounded-md border border-transparent bg-transparent text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
                 >
                   <Edit3 size={14} aria-hidden="true" />
                 </button>
@@ -532,7 +541,7 @@ export function ChartToolbar({
                   data-testid="toolbar-poster-btn"
                   aria-label="Lưu ảnh Poster"
                   onClick={onOpenPoster}
-                  className="hidden sm:inline-flex min-h-[44px] min-w-[44px] lg:min-h-[32px] lg:min-w-[32px] lg:w-8 lg:h-8 items-center justify-center rounded-sm border border-transparent bg-transparent px-1.5 text-[12px] font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
+                  className="hidden sm:inline-flex min-h-[44px] min-w-[44px] lg:min-h-[32px] lg:min-w-[32px] lg:w-8 lg:h-8 items-center justify-center rounded-md border border-transparent bg-transparent text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
                 >
                   <FileImage size={14} aria-hidden="true" />
                 </button>
@@ -549,7 +558,7 @@ export function ChartToolbar({
                   data-testid="toolbar-share-btn"
                   aria-label="Chia sẻ lá số"
                   onClick={onOpenShare}
-                  className="hidden sm:inline-flex min-h-[44px] min-w-[44px] lg:min-h-[32px] lg:min-w-[32px] lg:w-8 lg:h-8 items-center justify-center rounded-sm border border-transparent bg-transparent px-1.5 text-[12px] font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
+                  className="hidden sm:inline-flex min-h-[44px] min-w-[44px] lg:min-h-[32px] lg:min-w-[32px] lg:w-8 lg:h-8 items-center justify-center rounded-md border border-transparent bg-transparent text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
                 >
                   <Link2 size={14} aria-hidden="true" />
                 </button>
@@ -564,10 +573,10 @@ export function ChartToolbar({
                 type="button"
                 data-testid="chart-customize-trigger"
                 aria-label="Tùy chỉnh Địa Bàn và xuất lá số"
-                className="inline-flex min-h-[44px] min-w-[44px] lg:min-h-[32px] lg:h-8 items-center justify-center gap-1 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-2 text-xs font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-elevated)] cursor-pointer whitespace-nowrap"
+                className="inline-flex min-h-[44px] min-w-[44px] lg:min-h-[32px] lg:min-w-[32px] lg:h-8 items-center justify-center gap-1 rounded-md border border-[var(--border-fine)] bg-[var(--bg-recessed)]/70 px-2 text-[12px] font-semibold text-[var(--ink-deep)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-recessed)] cursor-pointer whitespace-nowrap"
               >
                 <SlidersHorizontal size={14} aria-hidden="true" />
-                <span>Tùy chỉnh</span>
+                <span className="hidden xl:inline">Tùy chỉnh</span>
               </button>
             </PopoverTrigger>
             <PopoverContent align="end" className="w-80 flex flex-col gap-3">

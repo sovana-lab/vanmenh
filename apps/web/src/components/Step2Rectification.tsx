@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { m, useReducedMotion } from 'motion/react';
 import {
   AlertTriangle,
@@ -6,8 +6,11 @@ import {
   CalendarClock,
   Check,
   ChevronDown,
+  ChevronUp,
   CircleDot,
+  Eye,
   FileSearch,
+  Layers,
   Plus,
   RotateCcw,
   Scale,
@@ -27,6 +30,7 @@ import type {
   RectificationHeadToHeadChoice,
   RectificationLifeEventAnchor,
   RectificationLifeEventCategory,
+  WebCandidateChartSummary,
   WebRectificationViewModel,
 } from '../types/viewModels';
 import { TermHelpPopover } from './ui/term-help-popover';
@@ -133,6 +137,10 @@ function toBulletList(value: string[] | string | undefined): string[] {
   return trimmed ? [trimmed] : [];
 }
 
+function formatBranchName(branchVi: string): string {
+  return branchVi.replace(/^Giờ\s+/i, '').trim();
+}
+
 interface Step2RectificationProps {
   rectification: ExtendedRectificationViewModel;
   userAge: number;
@@ -148,6 +156,7 @@ interface Step2RectificationProps {
   onAnswerQuestion: (questionId: string, optionId: string) => void;
   onConfirmHospitalHour: () => void;
   onManualLockBranch: (branchIndex: number) => void;
+  onSelectAndOpenBranch?: (branchIndex: number) => void;
   onResetRectification: () => void;
   onProceedStep3: () => void;
 }
@@ -167,6 +176,7 @@ export function Step2Rectification({
   onAnswerQuestion,
   onConfirmHospitalHour,
   onManualLockBranch,
+  onSelectAndOpenBranch,
   onResetRectification,
   onProceedStep3,
 }: Step2RectificationProps) {
@@ -181,7 +191,19 @@ export function Step2Rectification({
   const [calSelectedBranch, setCalSelectedBranch] = useState<number>(rectification.topBranchIndex);
   const [calBranchTouched, setCalBranchTouched] = useState<boolean>(false);
   const [calState, setCalState] = useState<'idle' | 'submitting' | 'sent' | 'error'>('idle');
-  const [lastHeadToHeadChoice, setLastHeadToHeadChoice] = useState<'A' | 'B' | 'NEITHER' | null>(null);
+  const [lastHeadToHeadChoice, setLastHeadToHeadChoice] =
+    useState<RectificationHeadToHeadChoice | null>(null);
+  const [manualRevealComparison, setManualRevealComparison] = useState<boolean>(false);
+  const [showAll12Table, setShowAll12Table] = useState<boolean>(false);
+
+  const handleOpenBranch = (branchIndex: number) => {
+    sacredAudio.playSealImpact();
+    if (onSelectAndOpenBranch) {
+      onSelectAndOpenBranch(branchIndex);
+    } else {
+      onManualLockBranch(branchIndex);
+    }
+  };
 
   useEffect(() => {
     if (!calBranchTouched) {
@@ -194,6 +216,8 @@ export function Step2Rectification({
       setCalState('idle');
       setCalBranchTouched(false);
       setLastHeadToHeadChoice(null);
+      setManualRevealComparison(false);
+      setShowAll12Table(false);
       setCalSelectedBranch(rectification.topBranchIndex);
     }
   }, [chartSha256, rectification.answeredHistory.length, rectification.topBranchIndex]);
@@ -202,7 +226,14 @@ export function Step2Rectification({
     setCalState('idle');
     setCalBranchTouched(false);
     setLastHeadToHeadChoice(null);
+    setManualRevealComparison(false);
+    setShowAll12Table(false);
   }, [chartSha256]);
+
+  useEffect(() => {
+    setLastHeadToHeadChoice(null);
+    setManualRevealComparison(false);
+  }, [rectification.headToHeadChallenge?.id]);
 
   const handleSubmitCalibration = async (trueBranch: number) => {
     if (calState === 'submitting' || calState === 'sent') return;
@@ -296,6 +327,22 @@ export function Step2Rectification({
   const isSealLocked =
     rectification.status === 'LOCKED' || rectification.status === 'HOSPITAL_VERIFIED';
   const isBlindInProgress = rectification.status === 'IN_PROGRESS' && !showScholarlyXRay;
+
+  const orderedCandidateSummaries = useMemo<WebCandidateChartSummary[]>(() => {
+    const raw = rectification.candidateSummaries ?? [];
+    return [...raw].sort((a, b) => a.branchIndex - b.branchIndex);
+  }, [rectification.candidateSummaries]);
+
+  const topComparisonCandidates = useMemo<WebCandidateChartSummary[]>(() => {
+    if (orderedCandidateSummaries.length === 0) return [];
+    const byProb = [...orderedCandidateSummaries].sort((a, b) => b.probPct - a.probPct);
+    const takeCount = byProb.length >= 3 && (byProb[2]?.probPct ?? 0) >= 8 ? 3 : Math.min(2, byProb.length);
+    return byProb.slice(0, takeCount);
+  }, [orderedCandidateSummaries]);
+
+  const isBlindChallengePending =
+    Boolean(rectification.headToHeadChallenge) && lastHeadToHeadChoice === null;
+  const showDirectComparison = !isBlindChallengePending || manualRevealComparison;
 
   const topBlindCandidates = [...rectification.posteriors]
     .sort((a, b) => b.probPct - a.probPct)
@@ -577,9 +624,19 @@ export function Step2Rectification({
               <span>Chưa đủ dữ liệu tách bạch tuyệt đối</span>
             </div>
             <p style={{ margin: '0.4rem 0 0', fontSize: '0.875rem', color: 'var(--ink-secondary)', lineHeight: 1.55 }}>
-              Tỉ lệ vượt trội giữa 2 khung giờ dẫn đầu hiện mới đạt{' '}
-              <strong className="mono">{rectification.top1ToTop2Ratio.toFixed(2)}x</strong> (dưới ngưỡng tách bạch 1.50x).
-              Hệ thống không kết luận gượng ép — hãy trả lời thêm câu hỏi phân tách hoặc đối chiếu trực tiếp hai lá số ứng viên.
+              {rectification.top1ToTop2Ratio < 1.5 ? (
+                <>
+                  Tỉ lệ vượt trội giữa 2 khung giờ dẫn đầu hiện mới đạt{' '}
+                  <strong className="mono">{rectification.top1ToTop2Ratio.toFixed(2)}x</strong> (dưới ngưỡng tách bạch 1.50x).
+                  Hệ thống không kết luận gượng ép — hãy trả lời thêm câu hỏi phân tách hoặc đối chiếu trực tiếp hai lá số ứng viên.
+                </>
+              ) : (
+                <>
+                  Khung giờ dẫn đầu đang vượt trội{' '}
+                  <strong className="mono">{rectification.top1ToTop2Ratio.toFixed(2)}x</strong> nhưng xác suất hội tụ chưa đạt ngưỡng khóa tự động (&ge; 80%).
+                  Hãy trả lời thêm câu hỏi phân tách hoặc xác nhận đối chiếu mù A/B bên dưới để chốt giờ chính xác nhất.
+                </>
+              )}
             </p>
           </div>
         )}
@@ -738,24 +795,24 @@ export function Step2Rectification({
                 gap: '0.75rem',
               }}
             >
-              {(() => {
-                // ponytail: server sends optionA/optionB while legacy/mock shapes may use profileA/profileB
-                const h2h = rectification.headToHeadChallenge as unknown as {
-                  optionA?: { strengthsVi?: string | string[]; shadowWeaknessesVi?: string | string[]; lifeContextVi?: string | string[] };
-                  optionB?: { strengthsVi?: string | string[]; shadowWeaknessesVi?: string | string[]; lifeContextVi?: string | string[] };
-                  profileA?: { strengthsVi?: string | string[]; shadowWeaknessesVi?: string | string[]; lifeContextVi?: string | string[] };
-                  profileB?: { strengthsVi?: string | string[]; shadowWeaknessesVi?: string | string[]; lifeContextVi?: string | string[] };
-                };
-                return (
-                  [
-                    { key: 'A' as const, title: 'Chân dung A', profile: h2h.optionA ?? h2h.profileA },
-                    { key: 'B' as const, title: 'Chân dung B', profile: h2h.optionB ?? h2h.profileB },
-                  ] as const
-                ).map(({ key, title, profile }) => {
-                  if (!profile) return null;
-                  const strengths = toBulletList(profile.strengthsVi);
-                  const shadows = toBulletList(profile.shadowWeaknessesVi);
-                  const lifeContexts = toBulletList(profile.lifeContextVi);
+              {(
+                [
+                  {
+                    key: 'A' as const,
+                    title: 'Chân dung A',
+                    option: rectification.headToHeadChallenge.optionA,
+                  },
+                  {
+                    key: 'B' as const,
+                    title: 'Chân dung B',
+                    option: rectification.headToHeadChallenge.optionB,
+                  },
+                ] as const
+              ).map(({ key, title, option }) => {
+                if (!option) return null;
+                const strengths = toBulletList(option.strengthsVi);
+                const shadows = toBulletList(option.shadowWeaknessesVi);
+                const lifeContexts = toBulletList(option.lifeContextVi);
 
                 return (
                   <div
@@ -815,8 +872,7 @@ export function Step2Rectification({
                     )}
                   </div>
                 );
-              });
-              })()}
+              })}
             </div>
 
             <div
@@ -830,6 +886,7 @@ export function Step2Rectification({
               <button
                 type="button"
                 className="vm-btn vm-btn-primary"
+                style={{ minHeight: '44px' }}
                 data-testid="head-to-head-choose-A"
                 onClick={() => {
                   sacredAudio.playWoodblockTap();
@@ -842,6 +899,7 @@ export function Step2Rectification({
               <button
                 type="button"
                 className="vm-btn vm-btn-primary"
+                style={{ minHeight: '44px' }}
                 data-testid="head-to-head-choose-B"
                 onClick={() => {
                   sacredAudio.playWoodblockTap();
@@ -854,10 +912,11 @@ export function Step2Rectification({
               <button
                 type="button"
                 className="vm-btn vm-btn-sm"
+                style={{ minHeight: '44px' }}
                 data-testid="head-to-head-choose-UNSURE"
                 onClick={() => {
                   sacredAudio.playWoodblockTap();
-                  setLastHeadToHeadChoice('NEITHER');
+                  setLastHeadToHeadChoice('UNSURE');
                   onHeadToHeadChoice?.('UNSURE', rectification.headToHeadChallenge?.id);
                 }}
               >
@@ -1116,6 +1175,287 @@ export function Step2Rectification({
           </div>
         )}
       </section>
+
+      {/* Direct Candidate Comparison (Anti-Barnum gated while blind A/B challenge is active) + 12-Hour Accordion */}
+      {orderedCandidateSummaries.length > 0 && (
+        <section className="vm-card" aria-labelledby="step2-compare-heading" data-testid="rectification-comparison-section">
+          <div className="vm-card-header">
+            <div>
+              <span className="vm-section-index">Đối chiếu trực diện các khung giờ ứng viên</span>
+              <h2 id="step2-compare-heading" className="vm-section-title" style={{ marginTop: '0.2rem' }}>
+                So Sánh Các Khung Giờ Dẫn Đầu &amp; Bảng 12 Giờ (Tý → Hợi)
+              </h2>
+              <p className="vm-subtitle">
+                {isBlindChallengePending && !manualRevealComparison
+                  ? 'Đang bật chế độ mù Anti-Barnum để bạn chọn Chân dung A/B khách quan trước khi xem tên giờ và bố cục sao.'
+                  : 'Đối chiếu trực tiếp Chính tinh Mệnh, Thân cư, Quan–Tài–Phu Thê và Trụ Giờ Bát Tự để mở ngay lá số phù hợp nhất.'}
+              </p>
+            </div>
+            {isBlindChallengePending && (
+              <button
+                type="button"
+                data-testid="toggle-direct-comparison-btn"
+                onClick={() => setManualRevealComparison((v) => !v)}
+                className="vm-btn vm-btn-sm min-h-[44px]"
+              >
+                <Eye size={15} aria-hidden="true" />
+                <span>
+                  {manualRevealComparison
+                    ? 'Ẩn so sánh trực diện (Bật lại chế độ mù)'
+                    : 'Mở so sánh trực diện các khung giờ (Tắt chế độ mù)'}
+                </span>
+              </button>
+            )}
+          </div>
+
+          {showDirectComparison && (
+            <div className="mt-3 flex flex-col gap-4">
+              {/* Top-2 / Top-3 Side-by-Side Comparison Card Grid */}
+              <div
+                data-testid="top-candidates-comparison-grid"
+                className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3"
+              >
+                {topComparisonCandidates.map((cand, idx) => {
+                  const isTop1 = idx === 0;
+                  const isBirthInput = cand.branchIndex === birthInputBranch;
+                  return (
+                    <article
+                      key={cand.branchIndex}
+                      data-testid={`top-candidate-card-${cand.branchIndex}`}
+                      className={`flex flex-col justify-between gap-3 rounded-xl border p-3.5 ${
+                        isTop1
+                          ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)]/35'
+                          : 'border-[var(--border-fine)] bg-[var(--bg-surface)]'
+                      }`}
+                    >
+                      <div className="flex flex-col gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span
+                              className={`rounded-md px-2 py-0.5 text-xs font-bold ${
+                                isTop1
+                                  ? 'bg-[var(--vermilion-anchor)] text-[var(--vermilion-cta-text)]'
+                                  : 'bg-[var(--bg-recessed)] text-[var(--ink-deep)]'
+                              }`}
+                            >
+                              #{idx + 1}
+                            </span>
+                            <strong className="text-[15px] text-[var(--ink-deep)]">
+                              Giờ {formatBranchName(cand.branchVi)} · {cand.timeRangeLabel}
+                            </strong>
+                          </div>
+                          <span className="mono text-sm font-bold text-[var(--vermilion-ink)]">
+                            {cand.probPct.toFixed(1)}%
+                          </span>
+                        </div>
+
+                        {isBirthInput && (
+                          <span className="inline-flex w-fit rounded bg-[var(--bg-recessed)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]">
+                            Giờ nhập ban đầu
+                          </span>
+                        )}
+
+                        <dl className="m-0 grid grid-cols-1 gap-1.5 border-t border-[var(--border-fine)] pt-2 text-[13px] text-[var(--ink-secondary)]">
+                          <div className="flex justify-between gap-2">
+                            <dt className="text-[var(--ink-muted)] shrink-0">Cục:</dt>
+                            <dd className="m-0 text-right font-medium text-[var(--ink-deep)]">{cand.cucNameVi}</dd>
+                          </div>
+                          <div className="flex justify-between gap-2">
+                            <dt className="text-[var(--ink-muted)] shrink-0">Chính tinh Mệnh:</dt>
+                            <dd className="m-0 text-right font-semibold text-[var(--ink-deep)]">{cand.menhMajorsVi}</dd>
+                          </div>
+                          <div className="flex justify-between gap-2">
+                            <dt className="text-[var(--ink-muted)] shrink-0">Thân cư:</dt>
+                            <dd className="m-0 text-right font-medium text-[var(--ink-deep)]">{cand.thanPalaceNameVi}</dd>
+                          </div>
+                          <div className="flex justify-between gap-2">
+                            <dt className="text-[var(--ink-muted)] shrink-0">Quan Lộc:</dt>
+                            <dd className="m-0 text-right">{cand.quanLocMajorsVi}</dd>
+                          </div>
+                          <div className="flex justify-between gap-2">
+                            <dt className="text-[var(--ink-muted)] shrink-0">Tài Bạch:</dt>
+                            <dd className="m-0 text-right">{cand.taiBachMajorsVi}</dd>
+                          </div>
+                          <div className="flex justify-between gap-2">
+                            <dt className="text-[var(--ink-muted)] shrink-0">Phu Thê:</dt>
+                            <dd className="m-0 text-right">{cand.phuTheMajorsVi}</dd>
+                          </div>
+                          <div className="flex justify-between gap-2">
+                            <dt className="text-[var(--ink-muted)] shrink-0">Trụ Giờ Bát Tự:</dt>
+                            <dd className="m-0 text-right mono text-xs font-medium text-[var(--ink-deep)]">
+                              {cand.hourPillarVi} · {cand.hourTenGodVi}
+                            </dd>
+                          </div>
+                        </dl>
+                      </div>
+
+                      <button
+                        type="button"
+                        data-testid={`open-candidate-chart-${cand.branchIndex}`}
+                        onClick={() => handleOpenBranch(cand.branchIndex)}
+                        className={`inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold transition-colors cursor-pointer ${
+                          isTop1
+                            ? 'bg-[var(--vermilion-anchor)] text-[var(--vermilion-cta-text)] hover:bg-[var(--vermilion-hover)]'
+                            : 'border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)]'
+                        }`}
+                      >
+                        <span>Mở lá số giờ này</span>
+                        <ArrowRight size={14} aria-hidden="true" />
+                      </button>
+                    </article>
+                  );
+                })}
+              </div>
+
+              {/* 12-Hour Possibility Table (Tý → Hợi) Collapsible Accordion */}
+              <div className="rounded-xl border border-[var(--border-fine)] bg-[var(--bg-recessed)]/55">
+                <button
+                  type="button"
+                  data-testid="toggle-12-hour-table-btn"
+                  aria-expanded={showAll12Table}
+                  onClick={() => setShowAll12Table((v) => !v)}
+                  className="flex min-h-[44px] w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-sm font-semibold text-[var(--ink-deep)] cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Layers size={15} aria-hidden="true" className="text-[var(--vermilion-ink)]" />
+                    <span>Bảng đối chiếu đủ 12 khung giờ (Tý → Hợi)</span>
+                  </span>
+                  {showAll12Table ? (
+                    <ChevronUp size={16} aria-hidden="true" />
+                  ) : (
+                    <ChevronDown size={16} aria-hidden="true" />
+                  )}
+                </button>
+
+                {showAll12Table && (
+                  <div
+                    data-testid="all-12-hours-accordion-body"
+                    className="border-t border-[var(--border-fine)] p-3"
+                  >
+                    {/* Desktop Table */}
+                    <div className="hidden md:block overflow-x-auto">
+                      <table className="w-full border-collapse text-left text-[13px]">
+                        <thead>
+                          <tr className="border-b border-[var(--border-fine)] text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+                            <th className="py-2 pr-2 font-semibold">Khung giờ</th>
+                            <th className="py-2 px-2 text-right font-semibold">%</th>
+                            <th className="py-2 px-2 font-semibold">Chính tinh Mệnh</th>
+                            <th className="py-2 px-2 font-semibold">Thân cư</th>
+                            <th className="py-2 px-2 font-semibold">Trụ Giờ Bát Tự</th>
+                            <th className="py-2 pl-2 text-right font-semibold">Mở lá số</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[var(--border-fine)]">
+                          {orderedCandidateSummaries.map((cand) => {
+                            const isTop1 = cand.branchIndex === rectification.topBranchIndex;
+                            const isBirthInput = cand.branchIndex === birthInputBranch;
+                            return (
+                              <tr
+                                key={cand.branchIndex}
+                                data-testid={`twelve-hour-row-${cand.branchIndex}`}
+                                className={isTop1 ? 'bg-[var(--vermilion-soft)]/35' : ''}
+                              >
+                                <td className="py-2 pr-2 font-semibold text-[var(--ink-deep)] whitespace-nowrap">
+                                  Giờ {formatBranchName(cand.branchVi)}{' '}
+                                  <span className="mono text-xs font-normal text-[var(--ink-muted)]">
+                                    ({cand.timeRangeLabel})
+                                  </span>
+                                  {isTop1 && (
+                                    <span className="ml-1.5 rounded bg-[var(--vermilion-soft)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--vermilion-ink)]">
+                                      Top 1
+                                    </span>
+                                  )}
+                                  {isBirthInput && (
+                                    <span className="ml-1.5 rounded bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--ink-secondary)] border border-[var(--border-fine)]">
+                                      Giờ nhập
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="py-2 px-2 text-right mono font-semibold text-[var(--ink-deep)]">
+                                  {cand.probPct.toFixed(1)}%
+                                </td>
+                                <td className="py-2 px-2 text-[var(--ink-deep)]">{cand.menhMajorsVi}</td>
+                                <td className="py-2 px-2 text-[var(--ink-secondary)]">{cand.thanPalaceNameVi}</td>
+                                <td className="py-2 px-2 mono text-xs text-[var(--ink-secondary)]">
+                                  {cand.hourPillarVi} · {cand.hourTenGodVi}
+                                </td>
+                                <td className="py-2 pl-2 text-right">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenBranch(cand.branchIndex)}
+                                    className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-canvas)] cursor-pointer whitespace-nowrap"
+                                  >
+                                    Mở lá số
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* Mobile Stacked Rows (360px safe, 0px horizontal scroll) */}
+                    <div className="flex flex-col gap-2 md:hidden">
+                      {orderedCandidateSummaries.map((cand) => {
+                        const isTop1 = cand.branchIndex === rectification.topBranchIndex;
+                        const isBirthInput = cand.branchIndex === birthInputBranch;
+                        return (
+                          <div
+                            key={`mob-${cand.branchIndex}`}
+                            className={`rounded-lg border p-3 ${
+                              isTop1
+                                ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)]/35'
+                                : 'border-[var(--border-fine)] bg-[var(--bg-surface)]'
+                            }`}
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <strong className="text-sm text-[var(--ink-deep)]">
+                                  Giờ {formatBranchName(cand.branchVi)} ({cand.timeRangeLabel})
+                                </strong>
+                                {isTop1 && (
+                                  <span className="rounded bg-[var(--vermilion-soft)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--vermilion-ink)]">
+                                    Top 1
+                                  </span>
+                                )}
+                                {isBirthInput && (
+                                  <span className="rounded border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--ink-secondary)]">
+                                    Giờ nhập
+                                  </span>
+                                )}
+                              </div>
+                              <span className="mono text-xs font-bold text-[var(--vermilion-ink)]">
+                                {cand.probPct.toFixed(1)}%
+                              </span>
+                            </div>
+                            <div className="text-xs leading-relaxed text-[var(--ink-secondary)] mb-2">
+                              <div>
+                                <strong className="text-[var(--ink-deep)]">Mệnh:</strong> {cand.menhMajorsVi} ·{' '}
+                                <strong className="text-[var(--ink-deep)]">Thân:</strong> {cand.thanPalaceNameVi}
+                              </div>
+                              <div>
+                                <strong className="text-[var(--ink-deep)]">Trụ Giờ:</strong> {cand.hourPillarVi} ({cand.hourTenGodVi})
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenBranch(cand.branchIndex)}
+                              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)] cursor-pointer"
+                            >
+                              Mở lá số giờ {formatBranchName(cand.branchVi)}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Secondary Card: Live Convergence Meter & Manual Override Disclosure */}
       <section className="vm-card" aria-labelledby="step2-bayes-heading">

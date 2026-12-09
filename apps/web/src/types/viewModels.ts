@@ -779,17 +779,33 @@ export interface RectificationLifeEventAnchor {
 
 export type RectificationHeadToHeadChoice = 'A' | 'B' | 'UNSURE';
 
-export interface WebRectificationHeadToHeadProfile {
-  strengthsVi: string[] | string;
-  shadowWeaknessesVi: string[] | string;
-  lifeContextVi: string[] | string;
+export interface WebRectificationHeadToHeadOption {
+  label: 'A' | 'B';
+  strengthsVi: string[];
+  shadowWeaknessesVi: string[];
+  lifeContextVi: string;
 }
 
 export interface WebRectificationHeadToHeadChallenge {
-  id?: string;
-  promptVi?: string;
-  profileA: WebRectificationHeadToHeadProfile;
-  profileB: WebRectificationHeadToHeadProfile;
+  id: string;
+  optionA: WebRectificationHeadToHeadOption;
+  optionB: WebRectificationHeadToHeadOption;
+  promptVi: string;
+}
+
+export interface WebCandidateChartSummary {
+  branchIndex: number;
+  branchVi: string;
+  timeRangeLabel: string;
+  probPct: number;
+  cucNameVi: string;
+  menhMajorsVi: string;
+  thanPalaceNameVi: string;
+  quanLocMajorsVi: string;
+  taiBachMajorsVi: string;
+  phuTheMajorsVi: string;
+  hourPillarVi: string;
+  hourTenGodVi: string;
 }
 
 export interface WebRectificationViewModel {
@@ -813,6 +829,7 @@ export interface WebRectificationViewModel {
   invariantSummaryVi: string | null;
   lifeEvents?: RectificationLifeEventAnchor[];
   headToHeadChallenge?: WebRectificationHeadToHeadChallenge | null;
+  candidateSummaries?: WebCandidateChartSummary[];
 }
 
 export interface WebNumerologyPinnacle {
