@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Loader2, Pause, Sparkles, Square, Volume2 } from 'lucide-react';
+import { getTurnstileToken } from '../../lib/turnstile';
 import type { WebExpertReportViewModel, WebFullBundle } from '../../types/viewModels';
 
 export interface AiThaySoCardProps {
@@ -220,9 +221,13 @@ export function AiThaySoCard({ bundle, report }: AiThaySoCardProps) {
     setAiLoading(true);
     setAiError(null);
     try {
+      const turnstileToken = await getTurnstileToken('ai_synthesize');
       const resp = await fetch(`${getWorkerBaseUrl()}/ai/synthesize`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(turnstileToken ? { 'X-Turnstile-Token': turnstileToken } : {}),
+        },
         body: JSON.stringify({
           chartSummary: buildCompactChartSummary(bundle, report),
           focusTopic: selectedTopic,

@@ -1,10 +1,11 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import {
   executeAgentOracleAction,
   renderAgentMarkdown,
 } from './agentOracle.js';
 import { ensureServerDataReady } from './data.js';
-import { API_SECURITY_HEADERS, readJsonBody } from './http.js';
-import { checkRateLimit } from './rateLimit.js';
+import { API_SECURITY_HEADERS, errorResponse, getClientIp, readJsonBody } from './http.js';
+import { evaluateRateLimit } from './rateLimit.js';
 
 const MCP_PROTOCOL_VERSION = '2025-03-26';
 const MCP_SERVER_INFO = {
@@ -18,8 +19,10 @@ const MCP_INSTRUCTIONS =
 const MCP_CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, HEAD, POST, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Accept, Mcp-Session-Id, MCP-Protocol-Version',
-  'Access-Control-Expose-Headers': 'Mcp-Session-Id, MCP-Protocol-Version',
+  'Access-Control-Allow-Headers':
+    'Content-Type, Accept, Mcp-Session-Id, MCP-Protocol-Version, Authorization, X-API-Key',
+  'Access-Control-Expose-Headers':
+    'Mcp-Session-Id, MCP-Protocol-Version, X-RateLimit-Limit, X-RateLimit-Remaining, X-MCP-Tier, Retry-After',
   'Access-Control-Max-Age': '86400',
   'MCP-Protocol-Version': MCP_PROTOCOL_VERSION,
   'Cache-Control': API_SECURITY_HEADERS['Cache-Control']!,
@@ -140,17 +143,100 @@ export const REMOTE_MCP_TOOLS = [
   },
 ] as const;
 
-function rpcJson(body: unknown, status = 200): Response {
+function sha256Buffer(value: string): Buffer {
+  return createHash('sha256').update(value, 'utf8').digest();
+}
+
+function parsePositiveIntEnv(name: string): number | null {
+  const raw = process.env[name];
+  if (!raw) return null;
+  const parsed = Number(raw);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
+function extractPresentedApiKey(request: Request): { provided: boolean; token: string } {
+  const xApiKey = request.headers.get('x-api-key');
+  if (xApiKey !== null) {
+    return { provided: true, token: xApiKey.trim() };
+  }
+  const auth = request.headers.get('authorization');
+  if (auth !== null) {
+    const match = /^bearer\s+(.+)$/i.exec(auth.trim());
+    return { provided: true, token: match ? match[1]!.trim() : '' };
+  }
+  return { provided: false, token: '' };
+}
+
+type McpAuthResult =
+  | { ok: true; tier: 'anonymous'; subjectKey: string; maxRequests: number }
+  | { ok: true; tier: 'api-key'; subjectKey: string; maxRequests: number }
+  | { ok: false; response: Response };
+
+function resolveMcpAuthAndQuota(request: Request): McpAuthResult {
+  const configuredKeys = (process.env.VANMENH_MCP_API_KEYS ?? '')
+    .split(',')
+    .map((k) => k.trim())
+    .filter(Boolean);
+
+  const presented = extractPresentedApiKey(request);
+  if (configuredKeys.length > 0 && presented.provided) {
+    if (presented.token) {
+      const candidateHash = sha256Buffer(presented.token);
+      for (const validKey of configuredKeys) {
+        const validHash = sha256Buffer(validKey);
+        if (timingSafeEqual(candidateHash, validHash)) {
+          const keyMax = parsePositiveIntEnv('MCP_KEY_RATE_LIMIT_MAX') ?? 120;
+          return {
+            ok: true,
+            tier: 'api-key',
+            subjectKey: `mcp:key:${validHash.toString('hex').slice(0, 16)}`,
+            maxRequests: keyMax,
+          };
+        }
+      }
+    }
+    return {
+      ok: false,
+      response: errorResponse(401, 'INVALID_API_KEY', 'API key không hợp lệ.', MCP_CORS_HEADERS),
+    };
+  }
+
+  const anonMax =
+    parsePositiveIntEnv('MCP_ANON_RATE_LIMIT_MAX') ??
+    parsePositiveIntEnv('MCP_RATE_LIMIT_MAX') ??
+    parsePositiveIntEnv('RATE_LIMIT_MAX') ??
+    20;
+
+  return {
+    ok: true,
+    tier: 'anonymous',
+    subjectKey: `mcp:anon:${getClientIp(request)}`,
+    maxRequests: anonMax,
+  };
+}
+
+function rpcJson(
+  body: unknown,
+  status = 200,
+  extraHeaders?: Readonly<Record<string, string>>,
+): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       ...MCP_CORS_HEADERS,
+      ...(extraHeaders ?? {}),
       'Content-Type': 'application/json; charset=utf-8',
     },
   });
 }
 
-function rpcError(id: unknown, code: number, message: string, httpStatus = 200): Response {
+function rpcError(
+  id: unknown,
+  code: number,
+  message: string,
+  httpStatus = 200,
+  extraHeaders?: Readonly<Record<string, string>>,
+): Response {
   return rpcJson(
     {
       jsonrpc: '2.0',
@@ -158,6 +244,7 @@ function rpcError(id: unknown, code: number, message: string, httpStatus = 200):
       error: { code, message },
     },
     httpStatus,
+    extraHeaders,
   );
 }
 
@@ -195,89 +282,123 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
       return new Response(null, { status: 204, headers: MCP_CORS_HEADERS });
     }
 
-    const limited = checkRateLimit(request, 'remote-mcp', {
-      envMaxKey: 'MCP_RATE_LIMIT_MAX',
-      maxRequests: 40,
-      extraHeaders: MCP_CORS_HEADERS,
+    const auth = resolveMcpAuthAndQuota(request);
+    if (!auth.ok) {
+      return auth.response;
+    }
+
+    const windowMs =
+      parsePositiveIntEnv('MCP_RATE_LIMIT_WINDOW_MS') ??
+      parsePositiveIntEnv('RATE_LIMIT_WINDOW_MS') ??
+      60_000;
+
+    const rateEval = evaluateRateLimit(request, 'remote-mcp', {
+      envMaxKey: '__MCP_EXPLICIT_MAX__',
+      envWindowKey: '__MCP_EXPLICIT_WINDOW__',
+      maxRequests: auth.maxRequests,
+      windowMs,
+      subjectKey: auth.subjectKey,
+      extraHeaders: {
+        ...MCP_CORS_HEADERS,
+        'X-MCP-Tier': auth.tier,
+      },
     });
-    if (limited) return limited;
+    if (rateEval.limited) return rateEval.limited;
+
+    const tierHeaders: Record<string, string> = {
+      'X-RateLimit-Limit': String(rateEval.limit),
+      'X-RateLimit-Remaining': String(rateEval.remaining),
+      'X-MCP-Tier': auth.tier,
+    };
 
     if (request.method === 'DELETE') {
-      return new Response(null, { status: 204, headers: MCP_CORS_HEADERS });
+      return new Response(null, { status: 204, headers: { ...MCP_CORS_HEADERS, ...tierHeaders } });
     }
 
     if (request.method === 'GET' || request.method === 'HEAD') {
       if (request.method === 'HEAD') {
-        return new Response(null, { status: 200, headers: MCP_CORS_HEADERS });
+        return new Response(null, { status: 200, headers: { ...MCP_CORS_HEADERS, ...tierHeaders } });
       }
-      return rpcJson({
-        ok: true,
-        server: MCP_SERVER_INFO,
-        protocolVersion: MCP_PROTOCOL_VERSION,
-        transport: 'streamable-http',
-        authentication: 'none',
-        endpoint: 'https://vanmenh-tuvi.vercel.app/api/mcp',
-        tools: REMOTE_MCP_TOOLS.map((t) => ({ name: t.name, title: t.title })),
-        howToConnect:
-          'Paste https://vanmenh-tuvi.vercel.app/api/mcp into ChatGPT (Plugins -> Add custom MCP server, Auth: None), Claude.ai Custom Connectors, Cursor, VS Code, or Antigravity.',
-      });
+      return rpcJson(
+        {
+          ok: true,
+          server: MCP_SERVER_INFO,
+          protocolVersion: MCP_PROTOCOL_VERSION,
+          transport: 'streamable-http',
+          authentication: 'none',
+          endpoint: 'https://vanmenh-tuvi.vercel.app/api/mcp',
+          tools: REMOTE_MCP_TOOLS.map((t) => ({ name: t.name, title: t.title })),
+          howToConnect:
+            'Paste https://vanmenh-tuvi.vercel.app/api/mcp into ChatGPT (Plugins -> Add custom MCP server, Auth: None), Claude.ai Custom Connectors, Cursor, VS Code, or Antigravity.',
+        },
+        200,
+        tierHeaders,
+      );
     }
 
     if (request.method !== 'POST') {
-      return rpcError(null, -32600, 'Method not allowed. Use POST for MCP JSON-RPC.', 405);
+      return rpcError(null, -32600, 'Method not allowed. Use POST for MCP JSON-RPC.', 405, tierHeaders);
     }
 
     const parsed = await readJsonBody(request, 24 * 1024);
     if ('response' in parsed) {
       if (parsed.response.status === 413) {
-        return rpcError(null, -32600, 'Request payload too large (max 24 KB).', 413);
+        return rpcError(null, -32600, 'Request payload too large (max 24 KB).', 413, tierHeaders);
       }
-      return rpcError(null, -32700, 'Invalid JSON-RPC request body.', 400);
+      return rpcError(null, -32700, 'Invalid JSON-RPC request body.', 400, tierHeaders);
     }
 
     const msg = parsed.data;
     const id = 'id' in msg ? msg.id : undefined;
     if (msg.jsonrpc !== '2.0') {
-      return rpcError(id, -32600, "Invalid Request: 'jsonrpc' must be '2.0'.", 400);
+      return rpcError(id, -32600, "Invalid Request: 'jsonrpc' must be '2.0'.", 400, tierHeaders);
     }
     const method = typeof msg.method === 'string' ? msg.method : '';
 
     if (!method) {
-      return rpcError(id, -32600, 'Missing JSON-RPC method.', 400);
+      return rpcError(id, -32600, 'Missing JSON-RPC method.', 400, tierHeaders);
     }
 
     // Notifications (no id) return 202 Accepted per MCP Streamable HTTP spec
     if (method.startsWith('notifications/')) {
-      return new Response(null, { status: 202, headers: MCP_CORS_HEADERS });
+      return new Response(null, { status: 202, headers: { ...MCP_CORS_HEADERS, ...tierHeaders } });
     }
 
     if (method === 'ping') {
-      return rpcJson({ jsonrpc: '2.0', id: id ?? null, result: {} });
+      return rpcJson({ jsonrpc: '2.0', id: id ?? null, result: {} }, 200, tierHeaders);
     }
 
     if (method === 'initialize') {
-      return rpcJson({
-        jsonrpc: '2.0',
-        id: id ?? null,
-        result: {
-          protocolVersion: MCP_PROTOCOL_VERSION,
-          capabilities: {
-            tools: { listChanged: false },
+      return rpcJson(
+        {
+          jsonrpc: '2.0',
+          id: id ?? null,
+          result: {
+            protocolVersion: MCP_PROTOCOL_VERSION,
+            capabilities: {
+              tools: { listChanged: false },
+            },
+            serverInfo: MCP_SERVER_INFO,
+            instructions: MCP_INSTRUCTIONS,
           },
-          serverInfo: MCP_SERVER_INFO,
-          instructions: MCP_INSTRUCTIONS,
         },
-      });
+        200,
+        tierHeaders,
+      );
     }
 
     if (method === 'tools/list') {
-      return rpcJson({
-        jsonrpc: '2.0',
-        id: id ?? null,
-        result: {
-          tools: REMOTE_MCP_TOOLS,
+      return rpcJson(
+        {
+          jsonrpc: '2.0',
+          id: id ?? null,
+          result: {
+            tools: REMOTE_MCP_TOOLS,
+          },
         },
-      });
+        200,
+        tierHeaders,
+      );
     }
 
     if (method === 'tools/call') {
@@ -292,47 +413,59 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
 
       const oracleBody = mapToolToOracleBody(toolName, toolArgs);
       if (!oracleBody) {
-        return rpcError(id, -32602, `Unknown MCP tool: ${sanitizeRpcEcho(toolName)}`);
+        return rpcError(id, -32602, `Unknown MCP tool: ${sanitizeRpcEcho(toolName)}`, 200, tierHeaders);
       }
 
       try {
         await ensureServerDataReady();
         const result = executeAgentOracleAction(oracleBody);
         if (!result.ok) {
-          return rpcJson({
+          return rpcJson(
+            {
+              jsonrpc: '2.0',
+              id: id ?? null,
+              result: {
+                isError: true,
+                content: [{ type: 'text', text: result.message }],
+              },
+            },
+            200,
+            tierHeaders,
+          );
+        }
+        const markdown = renderAgentMarkdown(result);
+        return rpcJson(
+          {
+            jsonrpc: '2.0',
+            id: id ?? null,
+            result: {
+              content: [{ type: 'text', text: markdown }],
+              structuredContent: result.payload,
+            },
+          },
+          200,
+          tierHeaders,
+        );
+      } catch {
+        return rpcJson(
+          {
             jsonrpc: '2.0',
             id: id ?? null,
             result: {
               isError: true,
-              content: [{ type: 'text', text: result.message }],
+              content: [
+                {
+                  type: 'text',
+                  text: 'Internal MCP execution error.',
+                },
+              ],
             },
-          });
-        }
-        const markdown = renderAgentMarkdown(result);
-        return rpcJson({
-          jsonrpc: '2.0',
-          id: id ?? null,
-          result: {
-            content: [{ type: 'text', text: markdown }],
-            structuredContent: result.payload,
           },
-        });
-      } catch {
-        return rpcJson({
-          jsonrpc: '2.0',
-          id: id ?? null,
-          result: {
-            isError: true,
-            content: [
-              {
-                type: 'text',
-                text: 'Internal MCP execution error.',
-              },
-            ],
-          },
-        });
+          200,
+          tierHeaders,
+        );
       }
     }
 
-    return rpcError(id, -32601, `Method not found: ${sanitizeRpcEcho(method)}`);
+    return rpcError(id, -32601, `Method not found: ${sanitizeRpcEcho(method)}`, 200, tierHeaders);
 }

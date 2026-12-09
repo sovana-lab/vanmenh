@@ -17,11 +17,19 @@ export interface AiBinding {
   ): Promise<unknown>;
 }
 
+export interface RateLimitBinding {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+}
+
 export interface Env {
   AI: AiBinding;
   GEMINI_API_KEY?: string;
   ALLOWED_ORIGINS?: string;
   ALLOW_LOCALHOST?: string;
+  SYNTH_RATE_LIMITER?: RateLimitBinding;
+  TTS_RATE_LIMITER?: RateLimitBinding;
+  TURNSTILE_SECRET?: string;
+  TURNSTILE_HOSTNAMES?: string;
 }
 
 interface SynthesizeRequest {
@@ -29,6 +37,7 @@ interface SynthesizeRequest {
   focusTopic?: unknown;
   question?: unknown;
   tone?: unknown;
+  turnstileToken?: unknown;
 }
 
 interface TtsRequest {
@@ -62,6 +71,14 @@ const DEFAULT_ALLOWED_ORIGINS = [
   'https://www.vanmenh.app',
   'https://vanmenh-tuvi.vercel.app',
 ] as const;
+
+const DEFAULT_TURNSTILE_HOSTNAMES = [
+  'vanmenh.app',
+  'www.vanmenh.app',
+  'vanmenh-tuvi.vercel.app',
+] as const;
+
+const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 
 const LOCALHOST_ORIGIN_RE = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
 
@@ -363,7 +380,7 @@ function evaluateCors(
   const headers: Record<string, string> = {
     ...SECURITY_HEADERS,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Turnstile-Token',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
@@ -500,20 +517,100 @@ function getSafeReplyForCategory(category: Exclude<SafetyCategory, 'ok' | 'promp
   return SAFE_MEDICAL_REPLY;
 }
 
+function resolveTurnstileHostnames(env: Env): Set<string> {
+  const raw = (env.TURNSTILE_HOSTNAMES ?? '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  if (raw.length > 0) {
+    return new Set(raw);
+  }
+  return new Set(DEFAULT_TURNSTILE_HOSTNAMES);
+}
+
+async function verifyWorkerTurnstile(
+  request: Request,
+  env: Env,
+  tokenFromBody: unknown,
+  expectedAction: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const secret = env.TURNSTILE_SECRET?.trim();
+  if (!secret) {
+    return { ok: true };
+  }
+
+  const headerToken = request.headers.get('X-Turnstile-Token')?.trim() ?? '';
+  const bodyToken = typeof tokenFromBody === 'string' ? tokenFromBody.trim() : '';
+  const token = headerToken || bodyToken;
+  if (!token) {
+    return { ok: false, error: 'Thiếu mã xác thực chống bot (Turnstile).' };
+  }
+
+  const expectedHostnames = resolveTurnstileHostnames(env);
+  const ip = request.headers.get('CF-Connecting-IP')?.trim();
+  const form = new URLSearchParams({
+    secret,
+    response: token,
+  });
+  if (ip) {
+    form.set('remoteip', ip);
+  }
+
+  try {
+    const resp = await fetch(TURNSTILE_VERIFY_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: form.toString(),
+    });
+    if (!resp.ok) {
+      return { ok: false, error: 'Không thể xác thực chống bot lúc này.' };
+    }
+    const result = (await resp.json()) as {
+      success?: unknown;
+      action?: unknown;
+      hostname?: unknown;
+    };
+    const hostname = typeof result.hostname === 'string' ? result.hostname.trim().toLowerCase() : '';
+    if (
+      result.success !== true ||
+      result.action !== expectedAction ||
+      !hostname ||
+      !expectedHostnames.has(hostname)
+    ) {
+      return { ok: false, error: 'Xác thực chống bot không hợp lệ hoặc đã hết hạn.' };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: 'Lỗi kết nối xác thực chống bot.' };
+  }
+}
+
 async function handleSynthesize(
   request: Request,
   env: Env,
   baseHeaders: Record<string, string>,
 ): Promise<Response> {
   const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
-  const rate = checkRateLimit(ip);
-  if (!rate.allowed) {
-    return jsonResponse(
-      { ok: false, error: 'Bạn đã hỏi quá nhanh, vui lòng chờ vài phút rồi thử lại.' },
-      429,
-      baseHeaders,
-      { 'Retry-After': String(rate.retryAfterSec) },
-    );
+  if (env.SYNTH_RATE_LIMITER) {
+    const outcome = await env.SYNTH_RATE_LIMITER.limit({ key: ip });
+    if (!outcome.success) {
+      return jsonResponse(
+        { ok: false, error: 'Bạn đã hỏi quá nhanh, vui lòng chờ vài phút rồi thử lại.' },
+        429,
+        baseHeaders,
+        { 'Retry-After': '60' },
+      );
+    }
+  } else {
+    const rate = checkRateLimit(ip);
+    if (!rate.allowed) {
+      return jsonResponse(
+        { ok: false, error: 'Bạn đã hỏi quá nhanh, vui lòng chờ vài phút rồi thử lại.' },
+        429,
+        baseHeaders,
+        { 'Retry-After': String(rate.retryAfterSec) },
+      );
+    }
   }
 
   const parsed = await readJsonBodyWithCap<SynthesizeRequest>(request, MAX_SYNTHESIZE_BODY_BYTES);
@@ -525,6 +622,10 @@ async function handleSynthesize(
   }
 
   const body = parsed.data;
+  const turnstile = await verifyWorkerTurnstile(request, env, body.turnstileToken, 'ai_synthesize');
+  if (!turnstile.ok) {
+    return jsonResponse({ ok: false, error: turnstile.error }, 403, baseHeaders);
+  }
   const tone = body.tone === 'chuyen-gia' ? 'chuyen-gia' : 'thay-so';
 
   // Strict allowlist for focusTopic (defaults to 'Tổng quan cốt cách' when omitted/blank)
@@ -691,14 +792,26 @@ async function handleTts(
   baseHeaders: Record<string, string>,
 ): Promise<Response> {
   const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
-  const rate = checkRateLimit(`tts:${ip}`, 35, 10 * 60_000);
-  if (!rate.allowed) {
-    return jsonResponse(
-      { ok: false, error: 'Bạn đã yêu cầu đọc quá nhanh, vui lòng chờ ít phút.' },
-      429,
-      baseHeaders,
-      { 'Retry-After': String(rate.retryAfterSec) },
-    );
+  if (env.TTS_RATE_LIMITER) {
+    const outcome = await env.TTS_RATE_LIMITER.limit({ key: ip });
+    if (!outcome.success) {
+      return jsonResponse(
+        { ok: false, error: 'Bạn đã yêu cầu đọc quá nhanh, vui lòng chờ ít phút.' },
+        429,
+        baseHeaders,
+        { 'Retry-After': '60' },
+      );
+    }
+  } else {
+    const rate = checkRateLimit(`tts:${ip}`, 35, 10 * 60_000);
+    if (!rate.allowed) {
+      return jsonResponse(
+        { ok: false, error: 'Bạn đã yêu cầu đọc quá nhanh, vui lòng chờ ít phút.' },
+        429,
+        baseHeaders,
+        { 'Retry-After': String(rate.retryAfterSec) },
+      );
+    }
   }
 
   const apiKey = env.GEMINI_API_KEY?.trim();

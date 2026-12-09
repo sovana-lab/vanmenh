@@ -521,4 +521,147 @@ describe('vanmenh-ai Worker Guardrails & Hardening', () => {
       expect(new Headers(init.headers).get('x-goog-api-key')).toBe('AIzaDirectHeaderOnlyKey1234567');
     });
   });
+
+  describe('Cloudflare Edge-Persistent RateLimit Bindings & Server-Side Turnstile', () => {
+    it('enforces SYNTH_RATE_LIMITER binding with 429 + Retry-After: 60 and skips LLM', async () => {
+      const synthLimiter = { limit: vi.fn().mockResolvedValue({ success: false }) };
+      const env = makeEnv({ SYNTH_RATE_LIMITER: synthLimiter });
+
+      const resp = await worker.fetch(
+        makeSynthesizeReq(
+          { chartSummary: VALID_CHART_SUMMARY },
+          { 'CF-Connecting-IP': '203.0.113.88' },
+        ),
+        env,
+      );
+
+      expect(resp.status).toBe(429);
+      expect(resp.headers.get('Retry-After')).toBe('60');
+      expect(synthLimiter.limit).toHaveBeenCalledWith({ key: '203.0.113.88' });
+      expect(env.AI.run).not.toHaveBeenCalled();
+    });
+
+    it('enforces TTS_RATE_LIMITER binding with 429 + Retry-After: 60', async () => {
+      const ttsLimiter = { limit: vi.fn().mockResolvedValue({ success: false }) };
+      const env = makeEnv({ TTS_RATE_LIMITER: ttsLimiter });
+
+      const resp = await worker.fetch(
+        makeTtsReq(
+          { text: 'Xin chào mệnh chủ.', voice: 'nam-minh' },
+          { 'CF-Connecting-IP': '203.0.113.89' },
+        ),
+        env,
+      );
+
+      expect(resp.status).toBe(429);
+      expect(resp.headers.get('Retry-After')).toBe('60');
+      expect(ttsLimiter.limit).toHaveBeenCalledWith({ key: '203.0.113.89' });
+    });
+
+    it('accepts valid Turnstile token matching action and hostname when TURNSTILE_SECRET is set', async () => {
+      const fetchMock = vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            success: true,
+            action: 'ai_synthesize',
+            hostname: 'vanmenh.app',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+      vi.stubGlobal('fetch', fetchMock);
+
+      const env = makeEnv({
+        TURNSTILE_SECRET: 'test-turnstile-secret-001',
+        TURNSTILE_HOSTNAMES: 'vanmenh.app,vanmenh-tuvi.vercel.app',
+      });
+
+      const resp = await worker.fetch(
+        makeSynthesizeReq(
+          { chartSummary: VALID_CHART_SUMMARY },
+          { 'X-Turnstile-Token': 'valid-cf-token-123' },
+        ),
+        env,
+      );
+
+      expect(resp.status).toBe(200);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const [calledUrl, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(calledUrl).toBe('https://challenges.cloudflare.com/turnstile/v0/siteverify');
+      expect(String(init.body)).toContain('response=valid-cf-token-123');
+      expect(env.AI.run).toHaveBeenCalledTimes(1);
+    });
+
+    it('fails closed with 403 on missing token, invalid success, wrong action, wrong hostname, or network error', async () => {
+      const env = makeEnv({
+        TURNSTILE_SECRET: 'test-turnstile-secret-001',
+        TURNSTILE_HOSTNAMES: 'vanmenh.app,vanmenh-tuvi.vercel.app',
+      });
+
+      // 1. Missing token
+      const missingResp = await worker.fetch(
+        makeSynthesizeReq({ chartSummary: VALID_CHART_SUMMARY }),
+        env,
+      );
+      expect(missingResp.status).toBe(403);
+      expect(env.AI.run).not.toHaveBeenCalled();
+
+      // 2. success: false
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(
+          new Response(
+            JSON.stringify({ success: false, action: 'ai_synthesize', hostname: 'vanmenh.app' }),
+            { status: 200 },
+          ),
+        ),
+      );
+      const badSuccess = await worker.fetch(
+        makeSynthesizeReq({ chartSummary: VALID_CHART_SUMMARY }, { 'X-Turnstile-Token': 'bad-tok' }),
+        env,
+      );
+      expect(badSuccess.status).toBe(403);
+
+      // 3. wrong action
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(
+          new Response(
+            JSON.stringify({ success: true, action: 'chart_bundle', hostname: 'vanmenh.app' }),
+            { status: 200 },
+          ),
+        ),
+      );
+      const wrongAction = await worker.fetch(
+        makeSynthesizeReq({ chartSummary: VALID_CHART_SUMMARY }, { 'X-Turnstile-Token': 'tok-2' }),
+        env,
+      );
+      expect(wrongAction.status).toBe(403);
+
+      // 4. wrong hostname
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(
+          new Response(
+            JSON.stringify({ success: true, action: 'ai_synthesize', hostname: 'evil.example.com' }),
+            { status: 200 },
+          ),
+        ),
+      );
+      const wrongHost = await worker.fetch(
+        makeSynthesizeReq({ chartSummary: VALID_CHART_SUMMARY }, { 'X-Turnstile-Token': 'tok-3' }),
+        env,
+      );
+      expect(wrongHost.status).toBe(403);
+
+      // 5. network failure (fail closed)
+      vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network timeout')));
+      const netErr = await worker.fetch(
+        makeSynthesizeReq({ chartSummary: VALID_CHART_SUMMARY }, { 'X-Turnstile-Token': 'tok-4' }),
+        env,
+      );
+      expect(netErr.status).toBe(403);
+      expect(env.AI.run).not.toHaveBeenCalled();
+    });
+  });
 });

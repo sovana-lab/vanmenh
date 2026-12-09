@@ -20,6 +20,7 @@ import type {
   WebTrachNhatReport,
 } from '../types/viewModels';
 import type { LiveThienThoiSnapshot } from './qualityGovernor';
+import { getTurnstileToken } from './turnstile';
 import type { ActiveSiloMode, BirthProfileState } from './urlState';
 
 export class ApiClientError extends Error {
@@ -244,13 +245,17 @@ export function convertCalendar(
   });
 }
 
-export function fetchChartBundle(
+export async function fetchChartBundle(
   req: ChartBundleRequest,
   signal?: AbortSignal,
 ): Promise<WebFullBundle> {
+  const turnstileToken = await getTurnstileToken('chart_bundle');
   return requestJson('/api/chart/bundle', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(turnstileToken ? { 'X-Turnstile-Token': turnstileToken } : {}),
+    },
     body: JSON.stringify(req),
     signal,
   });

@@ -26,14 +26,22 @@ export interface RateLimitOptions {
   windowMs?: number;
   envMaxKey?: string;
   envWindowKey?: string;
+  subjectKey?: string;
   extraHeaders?: Readonly<Record<string, string>>;
 }
 
-export function checkRateLimit(
+export interface RateLimitEvaluation {
+  limited: Response | null;
+  limit: number;
+  remaining: number;
+  retryAfterSec: number;
+}
+
+export function evaluateRateLimit(
   request: Request,
   routeKey: string,
   options?: RateLimitOptions,
-): Response | null {
+): RateLimitEvaluation {
   const maxRequests = readPositiveIntEnv(
     options?.envMaxKey ?? 'RATE_LIMIT_MAX',
     options?.maxRequests ?? 60,
@@ -44,8 +52,7 @@ export function checkRateLimit(
   );
   const now = Date.now();
   const windowStart = now - windowMs;
-  const clientIp = getClientIp(request);
-  const key = `${clientIp}:${routeKey}`;
+  const key = options?.subjectKey ?? `${getClientIp(request)}:${routeKey}`;
 
   if (buckets.size > MAX_BUCKETS) {
     for (const [bKey, hits] of buckets.entries()) {
@@ -73,18 +80,38 @@ export function checkRateLimit(
     const retryAfterMs = Math.max(1000, oldest + windowMs - now);
     const retryAfterSec = Math.max(1, Math.ceil(retryAfterMs / 1000));
     buckets.set(key, activeHits);
-    return errorResponse(
-      429,
-      'RATE_LIMITED',
-      'Quá nhiều yêu cầu trong thời gian ngắn, vui lòng thử lại sau.',
-      {
-        'Retry-After': String(retryAfterSec),
-        ...(options?.extraHeaders ?? {}),
-      },
-    );
+    return {
+      limited: errorResponse(
+        429,
+        'RATE_LIMITED',
+        'Quá nhiều yêu cầu trong thời gian ngắn, vui lòng thử lại sau.',
+        {
+          'Retry-After': String(retryAfterSec),
+          'X-RateLimit-Limit': String(maxRequests),
+          'X-RateLimit-Remaining': '0',
+          ...(options?.extraHeaders ?? {}),
+        },
+      ),
+      limit: maxRequests,
+      remaining: 0,
+      retryAfterSec,
+    };
   }
 
   activeHits.push(now);
   buckets.set(key, activeHits);
-  return null;
+  return {
+    limited: null,
+    limit: maxRequests,
+    remaining: Math.max(0, maxRequests - activeHits.length),
+    retryAfterSec: 0,
+  };
+}
+
+export function checkRateLimit(
+  request: Request,
+  routeKey: string,
+  options?: RateLimitOptions,
+): Response | null {
+  return evaluateRateLimit(request, routeKey, options).limited;
 }

@@ -8,6 +8,7 @@ import {
   readJsonBody,
 } from '../_lib/http.js';
 import { checkRateLimit } from '../_lib/rateLimit.js';
+import { verifyTurnstileToken } from '../_lib/turnstile.js';
 import { validateChartBundleBody } from '../_lib/validation.js';
 
 export default {
@@ -22,6 +23,13 @@ export default {
 
     const bodyCheck = await readJsonBody(request, 32 * 1024);
     if ('response' in bodyCheck) return bodyCheck.response;
+
+    const turnstileErr = await verifyTurnstileToken({
+      request,
+      tokenFromBody: bodyCheck.data.turnstileToken,
+      expectedAction: 'chart_bundle',
+    });
+    if (turnstileErr) return turnstileErr;
 
     const reqCheck = validateChartBundleBody(bodyCheck.data);
     if ('response' in reqCheck) return reqCheck.response;
