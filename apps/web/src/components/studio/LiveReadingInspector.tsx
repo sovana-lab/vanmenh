@@ -200,6 +200,7 @@ export function LiveReadingInspector({
               >
                 <ExpertQaTab
                   profile={profile}
+                  bundle={bundle}
                   report={bundle.expertReport}
                   rectAnswers={rectAnswers}
                   rectStatus={rectStatus}

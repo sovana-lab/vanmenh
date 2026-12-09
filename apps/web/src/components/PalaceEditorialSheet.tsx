@@ -354,6 +354,7 @@ export function PalaceEditorialSheet({
   const [showDvMenhOverlay, setShowDvMenhOverlay] = useState<boolean>(defaultShowDvOverlay);
   const [showDvSihuaOverlay, setShowDvSihuaOverlay] = useState<boolean>(defaultShowDvOverlay);
   const [showLnSihuaOverlay, setShowLnSihuaOverlay] = useState<boolean>(defaultShowLnOverlay);
+  const [showBorrowedVcdStars, setShowBorrowedVcdStars] = useState<boolean>(false);
 
   const shouldReduceMotion = useReducedMotion();
   const wrapRef = useRef<HTMLDivElement | null>(null);
@@ -878,7 +879,7 @@ export function PalaceEditorialSheet({
                   <span className="mono laso-vcd-label">
                     Vô Chính Diệu
                   </span>
-                  {palace.borrowedMajorStars.length > 0 && (
+                  {showBorrowedVcdStars && palace.borrowedMajorStars.length > 0 && (
                     <div className="laso-borrowed-row">
                       <span className="laso-borrowed-prefix">Mượn:</span>
                       {palace.borrowedMajorStars.map((st, idx) => {
@@ -1096,14 +1097,12 @@ export function PalaceEditorialSheet({
               <span className={`laso-canchi-mobile ${isPhiTinh ? 'is-phi-stem' : ''}`}>
                 {palace.stemVi[0]}.{palace.branchVi}
               </span>
-              {!isPhiTinh ? (
-                <span className={`laso-foot-ring-label elem-${resolveStarElement(palace.thaiTueLabel, palace.branchIndex)}`}>
-                  {palace.thaiTueLabel}
-                </span>
-              ) : (
+              {isPhiTinh ? (
                 <span className="laso-foot-ring-label" style={{ fontWeight: 700, color: 'var(--ink-secondary)' }}>
                   Can {palace.stemVi}
                 </span>
+              ) : (
+                <span className="laso-foot-ring-label" aria-hidden="true" />
               )}
               <span style={{ display: 'inline-flex', gap: '0.2rem', alignItems: 'center' }}>
                 {palace.tuanTrung && (
@@ -1201,6 +1200,7 @@ export function PalaceEditorialSheet({
           showDvMenhOverlay={showDvMenhOverlay}
           showDvSihuaOverlay={showDvSihuaOverlay}
           showLnSihuaOverlay={showLnSihuaOverlay}
+          showBorrowedVcdStars={showBorrowedVcdStars}
           zoomPct={zoomPct}
           mobileBoardMode={mobileBoardMode}
           toolbarMode={toolbarMode}
@@ -1213,6 +1213,7 @@ export function PalaceEditorialSheet({
           onToggleDvMenh={() => setShowDvMenhOverlay((v) => !v)}
           onToggleDvSihua={() => setShowDvSihuaOverlay((v) => !v)}
           onToggleLnSihua={() => setShowLnSihuaOverlay((v) => !v)}
+          onToggleBorrowedVcdStars={() => setShowBorrowedVcdStars((v) => !v)}
           onChangeZoomPct={handleChangeZoomPct}
           onChangeMobileBoardMode={handleChangeMobileBoardMode}
           onEditProfile={onEditProfile}

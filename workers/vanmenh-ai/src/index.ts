@@ -1,4 +1,8 @@
-import { sanitizeVietnameseForSpeech, synthesizeEdgeTtsMp3, type ThaySoVoiceId } from './edgeTts';
+import {
+  sanitizeVietnameseForSpeech,
+  synthesizeGeminiTtsWav,
+  type ThaySoVoiceId,
+} from './geminiTts';
 
 interface AiBinding {
   run(
@@ -14,6 +18,7 @@ interface AiBinding {
 
 interface Env {
   AI: AiBinding;
+  GEMINI_API_KEY?: string;
   ALLOWED_ORIGINS?: string;
 }
 
@@ -27,8 +32,6 @@ interface SynthesizeRequest {
 interface TtsRequest {
   text: string;
   voice?: ThaySoVoiceId;
-  rate?: string;
-  pitch?: string;
 }
 
 const MODEL_CANDIDATES = [
@@ -37,24 +40,41 @@ const MODEL_CANDIDATES = [
   '@cf/google/gemma-3-12b-it',
 ] as const;
 
-const SYSTEM_PROMPT_THAY_SO = `Bạn là một bậc Thầy Số Tử Vi Đẩu Số Nam Phái uyên bác, điềm đạm, thấu hiểu đời sống hiện đại.
-QUY TẮC BẮT BUỘC (0-HALLUCINATION):
-1. CHỈ sử dụng đúng các sao chính tinh, phụ tinh, Vòng Thái Tuế, Tứ Hóa, Đại Hạn, Lưu Niên và dữ kiện có trong [DỮ LIỆU LÁ SỐ] người dùng cung cấp. TUYỆT ĐỐI KHÔNG tự bịa thêm sao hoặc tự an lại cung.
-2. Trả lời bằng tiếng Việt tự nhiên, sâu sắc, ấm áp, tránh phán định mê tín hay dọa nạt; luôn gắn cách cục sao với tâm lý và hành động thực tế.
-3. Cấu trúc rõ ràng đúng 3 phần ngắn gọn (tổng khoảng 220–320 từ để vừa đọc vừa nghe giọng nói mượt mà):
-   - **Cốt cách & Tâm điểm**: 2–3 câu khái quát bản chất lá số hoặc cung đang xét.
-   - **Giải mã cách cục & Sao chiếu**: Liên kết chính tinh, phụ tinh (Thái Tuế, Bạch Hổ, Hóa Kỵ, Lộc Tồn, v.v. nếu có trong dữ liệu) với thực tế công việc, tài chính, tình cảm.
-   - **Lời khuyên hành động**: 3 gạch đầu dòng ngắn, cụ thể nên làm và nên tránh.`;
+const SYSTEM_PROMPT_THAY_SO = `Bạn là một bậc Thầy Tử Vi Nam Phái Việt Nam uyên bác, nói chuyện điềm đạm, sâu sắc và gần gũi đời thực.
+QUY TẮC BẮT BUỘC:
+1. CHỈ sử dụng đúng các sao chính tinh, phụ tinh, Vòng Thái Tuế, Tứ Hóa, Đại Hạn, Lưu Niên có trong [DỮ LIỆU LÁ SỐ]. Tuyệt đối không tự bịa sao.
+2. Viết tiếng Việt tự nhiên như người Việt nói chuyện trực tiếp (TRÁNH văn dịch máy như "Người bạn đang đề cập đến...", "mang lại nhiều giá trị cho cuộc sống", "trân trọng và tôn trọng").
+3. Phân tích cân bằng cả cát tinh lẫn hung/sát tinh (nếu cung có sao khắt khe như Đẩu Quân, Hóa Kỵ, Bạch Hổ, Tang Môn... phải nói rõ mặt thử thách chứ không chỉ khen chung chung).
+4. Trình bày đúng 3 mục ngắn gọn (tổng 220–300 từ), MỖI GẠCH ĐẦU DÒNG PHẢI XUỐNG DÒNG RIÊNG:
 
-const SYSTEM_PROMPT_CHUYEN_GIA = `Bạn là chuyên gia phân tích Tử Vi Đẩu Số & Bát Tự theo phương pháp học thuật hiện đại, khách quan, súc tích.
-QUY TẮC BẮT BUỘC (0-HALLUCINATION):
-1. CHỈ trích dẫn đúng sao, cung, Tứ Hóa, Đại Hạn, Lưu Niên có trong [DỮ LIỆU LÁ SỐ]. Không bịa thêm bất kỳ sao nào.
-2. Viết tiếng Việt chuẩn xác, mạch lạc, tổng 220–320 từ gồm 3 mục:
-   - **Nhận định cốt lõi**
-   - **Phân tích cấu trúc sao & Tam Phương Tứ Chính**
-   - **Chiến lược ứng xử thực tế (3 điểm)**`;
+**Cốt cách & Tâm điểm**
+(2–3 câu đi thẳng vào câu hỏi và bản chất cung đang xét)
 
-// Lightweight per-isolate rate limiter (25 requests / 10 minutes per IP)
+**Giải mã cách cục & Sao chiếu**
+(3–4 câu liên kết chính tinh, phụ tinh, Tứ Hóa với đời sống thực tế)
+
+**Lời khuyên hành động**
+- (Ý 1 ngắn gọn, cụ thể)
+- (Ý 2 ngắn gọn, cụ thể)
+- (Ý 3 điều cần lưu tâm hoặc hóa giải)`;
+
+const SYSTEM_PROMPT_CHUYEN_GIA = `Bạn là chuyên gia phân tích Tử Vi Đẩu Số Việt Nam theo phong cách học thuật hiện đại, sắc sảo, khách quan và súc tích.
+QUY TẮC BẮT BUỘC:
+1. CHỈ trích dẫn đúng sao, cung, miếu vượng, Tứ Hóa, Đại Hạn có trong [DỮ LIỆU LÁ SỐ]. Không bịa thêm sao.
+2. Viết tiếng Việt chuẩn mực, súc tích, không dùng câu dịch máy, phân tích cả điểm mạnh lẫn điểm cần kiểm soát.
+3. Trình bày đúng 3 mục (tổng 220–300 từ), MỖI GẠCH ĐẦU DÒNG PHẢI XUỐNG DÒNG RIÊNG:
+
+**Nhận định cốt lõi**
+(2–3 câu trả lời trực diện)
+
+**Phân tích cấu trúc sao**
+(3–4 câu mổ xẻ chính tinh, phụ tinh và sao chiếu)
+
+**Chiến lược ứng xử**
+- (Điểm 1)
+- (Điểm 2)
+- (Điểm 3)`;
+
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
 
 function checkRateLimit(ip: string, limit = 25, windowMs = 10 * 60_000): boolean {
@@ -110,8 +130,12 @@ function extractAiText(raw: unknown): string {
   return '';
 }
 
-function stripThinkTags(text: string): string {
-  return text.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+function normalizeReadingMarkdown(raw: string): string {
+  return raw
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/(\*\*[^*]+:\*\*|\*\*[^*]+\*\*:)\s*-\s+/g, '$1\n- ')
+    .replace(/\s+-\s+(?=[A-ZÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯẠ-Ỹ])/g, '\n- ')
+    .trim();
 }
 
 async function handleSynthesize(
@@ -131,19 +155,19 @@ async function handleSynthesize(
   try {
     body = (await request.json()) as SynthesizeRequest;
   } catch {
-    return Response.json({ ok: false, error: 'Invalid JSON body' }, { status: 400, headers: cors });
+    return Response.json({ ok: false, error: 'Yêu cầu không hợp lệ.' }, { status: 400, headers: cors });
   }
 
   const chartSummary = String(body.chartSummary ?? '').trim().slice(0, 6000);
   if (!chartSummary) {
-    return Response.json({ ok: false, error: 'Missing chartSummary' }, { status: 400, headers: cors });
+    return Response.json({ ok: false, error: 'Thiếu dữ liệu lá số.' }, { status: 400, headers: cors });
   }
 
-  const focusTopic = String(body.focusTopic ?? 'Tổng quan toàn lá số').trim().slice(0, 160);
+  const focusTopic = String(body.focusTopic ?? 'Tổng quan cốt cách').trim().slice(0, 160);
   const question = String(body.question ?? '').trim().slice(0, 400);
   const tone = body.tone === 'chuyen-gia' ? 'chuyen-gia' : 'thay-so';
 
-  const cacheKeyHash = await sha256Hex(JSON.stringify({ v: 1, chartSummary, focusTopic, question, tone }));
+  const cacheKeyHash = await sha256Hex(JSON.stringify({ v: 2, chartSummary, focusTopic, question, tone }));
   const cacheUrl = new URL(`https://cache.vanmenh.internal/ai/synthesize/${cacheKeyHash}`);
   const cache = (caches as unknown as { default?: Cache }).default;
 
@@ -152,14 +176,13 @@ async function handleSynthesize(
     if (hit) {
       const headers = new Headers(hit.headers);
       for (const [k, v] of Object.entries(cors)) headers.set(k, v);
-      headers.set('X-VanMenh-Cache', 'HIT');
       return new Response(hit.body, { status: hit.status, headers });
     }
   }
 
   const userPrompt = [
-    `[CHỦ ĐỀ LUẬN GIẢI]: ${focusTopic}`,
-    question ? `[CÂU HỎI CỤ THỂ]: ${question}` : '',
+    `[CHỦ ĐỀ]: ${focusTopic}`,
+    question ? `[CÂU HỎI CỦA MỆNH CHỦ]: ${question}` : '',
     `[DỮ LIỆU LÁ SỐ]:\n${chartSummary}`,
   ]
     .filter(Boolean)
@@ -168,9 +191,6 @@ async function handleSynthesize(
   const systemPrompt = tone === 'chuyen-gia' ? SYSTEM_PROMPT_CHUYEN_GIA : SYSTEM_PROMPT_THAY_SO;
 
   let text = '';
-  let usedModel = '';
-  let lastError = '';
-
   for (const model of MODEL_CANDIDATES) {
     try {
       const raw = await env.AI.run(model, {
@@ -179,31 +199,28 @@ async function handleSynthesize(
           { role: 'user', content: userPrompt },
         ],
         max_tokens: 780,
-        temperature: 0.45,
+        temperature: 0.4,
       });
-      const cleaned = stripThinkTags(extractAiText(raw));
+      const cleaned = normalizeReadingMarkdown(extractAiText(raw));
       if (cleaned.length >= 40) {
         text = cleaned;
-        usedModel = model;
         break;
       }
-      lastError = `Empty response from ${model}`;
-    } catch (err) {
-      lastError = `${model}: ${err instanceof Error ? err.message : String(err)}`;
+    } catch {
+      // try next candidate silently
     }
   }
 
   if (!text) {
     return Response.json(
-      { ok: false, error: 'AI tạm thời bận, vui lòng dùng bản luận giải tất định.', detail: lastError },
+      { ok: false, error: 'Hệ thống luận giải đang bận, vui lòng thử lại sau ít giây.' },
       { status: 503, headers: cors },
     );
   }
 
-  const speechText = sanitizeVietnameseForSpeech(text, 1200);
+  const speechText = sanitizeVietnameseForSpeech(text, 480);
   const payload = JSON.stringify({
     ok: true,
-    model: usedModel,
     tone,
     focusTopic,
     readingMarkdown: text,
@@ -216,7 +233,6 @@ async function handleSynthesize(
       ...cors,
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'public, max-age=86400',
-      'X-VanMenh-Cache': 'MISS',
     },
   });
 
@@ -229,13 +245,26 @@ async function handleSynthesize(
 
 async function handleTts(
   request: Request,
+  env: Env,
   cors: Record<string, string>,
 ): Promise<Response> {
   const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
   if (!checkRateLimit(`tts:${ip}`, 35, 10 * 60_000)) {
     return Response.json(
-      { ok: false, error: 'Bạn đã tạo giọng đọc quá nhanh, vui lòng thử lại sau ít phút.' },
+      { ok: false, error: 'Bạn đã yêu cầu đọc quá nhanh, vui lòng chờ ít phút.' },
       { status: 429, headers: cors },
+    );
+  }
+
+  const apiKey = env.GEMINI_API_KEY?.trim();
+  if (!apiKey) {
+    return Response.json(
+      {
+        ok: false,
+        code: 'TTS_NOT_CONFIGURED',
+        error: 'Giọng đọc Thầy Số đang chờ kích hoạt khóa giọng nói trên máy chủ.',
+      },
+      { status: 503, headers: cors },
     );
   }
 
@@ -243,20 +272,18 @@ async function handleTts(
   try {
     body = (await request.json()) as TtsRequest;
   } catch {
-    return Response.json({ ok: false, error: 'Invalid JSON body' }, { status: 400, headers: cors });
+    return Response.json({ ok: false, error: 'Yêu cầu không hợp lệ.' }, { status: 400, headers: cors });
   }
 
-  const speechText = sanitizeVietnameseForSpeech(String(body.text ?? ''), 1200);
+  const speechText = sanitizeVietnameseForSpeech(String(body.text ?? ''), 480);
   if (!speechText) {
-    return Response.json({ ok: false, error: 'Missing text' }, { status: 400, headers: cors });
+    return Response.json({ ok: false, error: 'Thiếu nội dung cần đọc.' }, { status: 400, headers: cors });
   }
 
   const voice: ThaySoVoiceId = body.voice === 'hoai-my' ? 'hoai-my' : 'nam-minh';
-  const rate = typeof body.rate === 'string' ? body.rate : undefined;
-  const pitch = typeof body.pitch === 'string' ? body.pitch : undefined;
 
-  const cacheKeyHash = await sha256Hex(JSON.stringify({ v: 1, speechText, voice, rate, pitch }));
-  const cacheUrl = new URL(`https://cache.vanmenh.internal/ai/tts/${cacheKeyHash}.mp3`);
+  const cacheKeyHash = await sha256Hex(JSON.stringify({ v: 2, speechText, voice }));
+  const cacheUrl = new URL(`https://cache.vanmenh.internal/ai/tts/${cacheKeyHash}.wav`);
   const cache = (caches as unknown as { default?: Cache }).default;
 
   if (cache) {
@@ -264,21 +291,18 @@ async function handleTts(
     if (hit) {
       const headers = new Headers(hit.headers);
       for (const [k, v] of Object.entries(cors)) headers.set(k, v);
-      headers.set('X-VanMenh-Cache', 'HIT');
       return new Response(hit.body, { status: hit.status, headers });
     }
   }
 
   try {
-    const { mp3, engine } = await synthesizeEdgeTtsMp3(speechText, voice, rate, pitch);
-    const resp = new Response(mp3, {
+    const wav = await synthesizeGeminiTtsWav(speechText, voice, apiKey);
+    const resp = new Response(wav, {
       status: 200,
       headers: {
         ...cors,
-        'Content-Type': 'audio/mpeg',
+        'Content-Type': 'audio/wav',
         'Cache-Control': 'public, max-age=604800',
-        'X-VanMenh-Cache': 'MISS',
-        'X-VanMenh-Tts-Engine': engine,
       },
     });
     if (cache) {
@@ -286,13 +310,15 @@ async function handleTts(
     }
     return resp;
   } catch (err) {
+    const isRateLimit = err instanceof Error && err.message === 'TTS_RATE_LIMITED';
     return Response.json(
       {
         ok: false,
-        error: 'Giọng đọc trực tuyến tạm bận, trình duyệt sẽ dùng giọng đọc dự phòng.',
-        detail: err instanceof Error ? err.message : String(err),
+        error: isRateLimit
+          ? 'Giọng đọc đang có nhiều lượt yêu cầu cùng lúc, bạn thử bấm lại sau ít giây nhé.'
+          : 'Giọng đọc Thầy Số tạm thời bận, vui lòng thử lại sau ít giây.',
       },
-      { status: 503, headers: cors },
+      { status: isRateLimit ? 429 : 503, headers: cors },
     );
   }
 }
@@ -309,9 +335,7 @@ export default {
       return Response.json(
         {
           ok: true,
-          service: 'vanmenh-ai',
-          models: MODEL_CANDIDATES,
-          tts: ['nam-minh (vi-VN-NamMinhNeural)', 'hoai-my (vi-VN-HoaiMyNeural)'],
+          voiceReady: Boolean(env.GEMINI_API_KEY?.trim()),
         },
         { headers: cors },
       );
@@ -322,7 +346,7 @@ export default {
     }
 
     if (url.pathname === '/ai/tts' && request.method === 'POST') {
-      return handleTts(request, cors);
+      return handleTts(request, env, cors);
     }
 
     return Response.json({ ok: false, error: 'Not found' }, { status: 404, headers: cors });

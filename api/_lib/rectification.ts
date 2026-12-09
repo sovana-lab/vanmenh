@@ -110,21 +110,66 @@ export function makeBaseNormalizeInput(input: ValidatedBirthInput): NormalizeBir
   };
 }
 
+function applyLateZiLunarDayAdvance(
+  temporal: NormalizedBirthTemporal,
+  input: ValidatedBirthInput,
+  baseInput: NormalizeBirthInput,
+): NormalizedBirthTemporal {
+  if (input.lateZiPolicy !== 'next-day') return temporal;
+  const isLateZi =
+    input.timeMode === 'true-solar'
+      ? temporal.trueSolarTime.isLateZi
+      : input.hour === 23;
+  if (!isLateZi) return temporal;
+
+  // Vietnamese Tử Vi convention (Issue #20): 23:00–23:59 (Giờ Tý muộn) counts as next lunar day
+  const nextDate = new Date(Date.UTC(input.year, input.month - 1, input.day + 1));
+  try {
+    const nextDayTemporal = normalizeBirthTemporal({
+      ...baseInput,
+      location: temporal.location.canonicalName || baseInput.location,
+      year: nextDate.getUTCFullYear(),
+      month: nextDate.getUTCMonth() + 1,
+      day: nextDate.getUTCDate(),
+      hour: 0,
+      minute: 30,
+      second: 0,
+    });
+    return {
+      ...temporal,
+      lunarVn: nextDayTemporal.lunarVn,
+      lunarCn: nextDayTemporal.lunarCn,
+      lunarActive: nextDayTemporal.lunarActive,
+      pillars:
+        nextDayTemporal.lunarActive.lunarYear !== temporal.lunarActive.lunarYear
+          ? {
+              ...temporal.pillars,
+              lunarYearPillar: nextDayTemporal.pillars.lunarYearPillar,
+            }
+          : temporal.pillars,
+    };
+  } catch {
+    return temporal;
+  }
+}
+
 export function normalizeTemporalSafeServer(input: ValidatedBirthInput): NormalizedBirthTemporal {
   const baseInput = makeBaseNormalizeInput(input);
+  let raw: NormalizedBirthTemporal;
   try {
-    return normalizeBirthTemporal(baseInput);
+    raw = normalizeBirthTemporal(baseInput);
   } catch {
     const { migrationDestination: _ignored, ...withoutMigration } = baseInput;
     try {
-      return normalizeBirthTemporal(withoutMigration);
+      raw = normalizeBirthTemporal(withoutMigration);
     } catch {
-      return normalizeBirthTemporal({
+      raw = normalizeBirthTemporal({
         ...withoutMigration,
         location: 'Hà Nội',
       });
     }
   }
+  return applyLateZiLunarDayAdvance(raw, input, baseInput);
 }
 
 export function adjustTemporalToTargetShichen(

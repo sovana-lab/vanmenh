@@ -44,7 +44,7 @@ function buildCompactChartSummary(bundle: WebFullBundle, report: WebExpertReport
         : `Vô Chính Diệu (mượn ${p.borrowedMajorStars.map((s) => s.name).join(', ')})`;
     const minors = p.minorStars
       .map((s) => `${s.name}${s.sihuaTransform ? `[${s.sihuaTransform}]` : ''}`)
-      .slice(0, 12)
+      .slice(0, 14)
       .join(', ');
     lines.push(
       `Cung ${p.palaceName}${p.isThan ? ' (Thân)' : ''} [${p.stemVi} ${p.branchVi}, ĐH ${p.daiHanStartAge}-${p.daiHanEndAge}]: Chính=${majors}; Phụ=${minors}; Vòng=${p.thaiTueLabel}/${p.trangSinhLabel}${p.tuanTrung ? '/Tuần' : ''}${p.trietLo ? '/Triệt' : ''}.`,
@@ -54,36 +54,6 @@ function buildCompactChartSummary(bundle: WebFullBundle, report: WebExpertReport
     lines.push(`Nhận định tất định: ${report.headline.oneMinuteVerdictVi}`);
   }
   return lines.join('\n').slice(0, 5800);
-}
-
-function renderFormattedReading(markdown: string) {
-  const paragraphs = markdown
-    .split(/\n{2,}/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-
-  return (
-    <div className="flex flex-col gap-2.5 text-[14.5px] leading-relaxed text-[var(--ink-deep)]">
-      {paragraphs.map((block, idx) => {
-        const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
-        const isBulletList = lines.every((l) => /^[-•*]\s+/.test(l));
-        if (isBulletList) {
-          return (
-            <ul key={idx} className="vm-bullet-list my-0">
-              {lines.map((l, li) => (
-                <li key={li}>{renderInlineBold(l.replace(/^[-•*]\s+/, ''))}</li>
-              ))}
-            </ul>
-          );
-        }
-        return (
-          <p key={idx} className="m-0">
-            {renderInlineBold(block.replace(/\n/g, ' '))}
-          </p>
-        );
-      })}
-    </div>
-  );
 }
 
 function renderInlineBold(text: string) {
@@ -100,6 +70,47 @@ function renderInlineBold(text: string) {
   });
 }
 
+function renderFormattedReading(markdown: string) {
+  const normalized = markdown
+    .replace(/(\*\*[^*]+:\*\*|\*\*[^*]+\*\*:)\s*-\s+/g, '$1\n- ')
+    .replace(/\s+-\s+(?=[A-ZÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯẠ-Ỹ])/g, '\n- ');
+
+  const paragraphs = normalized
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  return (
+    <div className="flex flex-col gap-3 text-[14.5px] leading-relaxed text-[var(--ink-deep)]">
+      {paragraphs.map((block, idx) => {
+        const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
+        const bulletStart = lines.findIndex((l) => /^[-•*]\s+/.test(l));
+        if (bulletStart >= 0) {
+          const intro = lines.slice(0, bulletStart);
+          const bullets = lines.slice(bulletStart);
+          return (
+            <div key={idx} className="flex flex-col gap-1.5">
+              {intro.length > 0 && (
+                <p className="m-0">{renderInlineBold(intro.join(' '))}</p>
+              )}
+              <ul className="vm-bullet-list my-0">
+                {bullets.map((l, li) => (
+                  <li key={li}>{renderInlineBold(l.replace(/^[-•*]\s+/, ''))}</li>
+                ))}
+              </ul>
+            </div>
+          );
+        }
+        return (
+          <p key={idx} className="m-0">
+            {renderInlineBold(block.replace(/\n/g, ' '))}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
 export function AiThaySoCard({ bundle, report }: AiThaySoCardProps) {
   const [selectedTopic, setSelectedTopic] = useState<string>(QUICK_TOPICS[0].label);
   const [question, setQuestion] = useState('');
@@ -110,12 +121,11 @@ export function AiThaySoCard({ bundle, report }: AiThaySoCardProps) {
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiReading, setAiReading] = useState<string | null>(null);
   const [aiSpeechText, setAiSpeechText] = useState<string | null>(null);
-  const [aiModel, setAiModel] = useState<string | null>(null);
 
   const [ttsLoading, setTtsLoading] = useState(false);
   const [ttsPlaying, setTtsPlaying] = useState(false);
+  const [ttsMode, setTtsMode] = useState<'cloud' | 'browser' | null>(null);
   const [ttsRate, setTtsRate] = useState<1 | 1.2>(1);
-  const [ttsEngineLabel, setTtsEngineLabel] = useState<string | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
@@ -129,10 +139,50 @@ export function AiThaySoCard({ bundle, report }: AiThaySoCardProps) {
       try {
         window.speechSynthesis.cancel();
       } catch {
-        // ignore
+        // Ignore speechSynthesis cancel errors in restricted environments
       }
     }
     setTtsPlaying(false);
+    setTtsMode(null);
+  };
+
+  const speakWithBrowserFallback = (text: string): boolean => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      return false;
+    }
+    try {
+      const synth = window.speechSynthesis;
+      synth.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'vi-VN';
+      utterance.rate = ttsRate;
+      utterance.pitch = voice === 'nam-minh' ? 0.92 : 1.06;
+      const voices = synth.getVoices();
+      const viVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('vi'));
+      if (viVoices.length > 0) {
+        const preferred =
+          viVoices.find((v) =>
+            voice === 'nam-minh'
+              ? /nam|male|minh|an/i.test(v.name)
+              : /nu|nữ|female|my|linh|mai|hoai/i.test(v.name),
+          ) ?? viVoices[0];
+        if (preferred) utterance.voice = preferred;
+      }
+      utterance.onend = () => {
+        setTtsPlaying(false);
+        setTtsMode(null);
+      };
+      utterance.onerror = () => {
+        setTtsPlaying(false);
+        setTtsMode(null);
+      };
+      synth.speak(utterance);
+      setTtsMode('browser');
+      setTtsPlaying(true);
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   useEffect(() => {
@@ -140,7 +190,6 @@ export function AiThaySoCard({ bundle, report }: AiThaySoCardProps) {
     setAiReading(null);
     setAiSpeechText(null);
     setAiError(null);
-    setAiModel(null);
   }, [bundle.chartSha256]);
 
   useEffect(() => {
@@ -172,37 +221,18 @@ export function AiThaySoCard({ bundle, report }: AiThaySoCardProps) {
         ok?: boolean;
         readingMarkdown?: string;
         speechText?: string;
-        model?: string;
         error?: string;
       };
       if (!resp.ok || !data.ok || !data.readingMarkdown) {
-        throw new Error(data.error || 'Không thể kết nối Thầy Số AI lúc này.');
+        throw new Error(data.error || 'Hệ thống luận giải đang bận, vui lòng thử lại sau.');
       }
       setAiReading(data.readingMarkdown);
       setAiSpeechText(data.speechText || data.readingMarkdown);
-      setAiModel(data.model || 'Cloudflare Workers AI');
     } catch (err) {
-      setAiError(err instanceof Error ? err.message : 'Lỗi kết nối Thầy Số AI.');
+      setAiError(err instanceof Error ? err.message : 'Không thể kết nối lúc này.');
     } finally {
       setAiLoading(false);
     }
-  };
-
-  const playBrowserFallback = (text: string) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      setAiError('Trình duyệt không hỗ trợ giọng đọc dự phòng.');
-      return;
-    }
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = 'vi-VN';
-    utter.rate = ttsRate === 1.2 ? 1.12 : 0.92;
-    utter.pitch = voice === 'nam-minh' ? 0.88 : 1.02;
-    utter.onend = () => setTtsPlaying(false);
-    utter.onerror = () => setTtsPlaying(false);
-    setTtsEngineLabel('Giọng trình duyệt (vi-VN)');
-    setTtsPlaying(true);
-    window.speechSynthesis.speak(utter);
   };
 
   const handlePlayVoice = async () => {
@@ -234,9 +264,9 @@ export function AiThaySoCard({ bundle, report }: AiThaySoCardProps) {
         }),
       });
       if (!resp.ok || !(resp.headers.get('Content-Type') || '').includes('audio')) {
-        throw new Error('TTS worker fallback');
+        const errJson = (await resp.json().catch(() => ({}))) as { error?: string };
+        throw new Error(errJson.error || 'Giọng đọc Thầy Số tạm thời chưa sẵn sàng.');
       }
-      const engine = resp.headers.get('X-VanMenh-Tts-Engine') || 'edge-vi';
       const blob = await resp.blob();
       if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
       const url = URL.createObjectURL(blob);
@@ -246,16 +276,24 @@ export function AiThaySoCard({ bundle, report }: AiThaySoCardProps) {
       audioRef.current = audio;
       audio.src = url;
       audio.playbackRate = ttsRate;
-      audio.onended = () => setTtsPlaying(false);
+      audio.onended = () => {
+        setTtsPlaying(false);
+        setTtsMode(null);
+      };
       audio.onerror = () => {
         setTtsPlaying(false);
-        playBrowserFallback(textToSpeak);
+        setTtsMode(null);
+        if (!speakWithBrowserFallback(textToSpeak)) {
+          setAiError('Không phát được âm thanh trên trình duyệt này.');
+        }
       };
-      setTtsEngineLabel(engine.startsWith('edge') ? 'Giọng Neural Thầy Số' : 'Giọng đọc tiếng Việt');
       await audio.play();
+      setTtsMode('cloud');
       setTtsPlaying(true);
-    } catch {
-      playBrowserFallback(textToSpeak);
+    } catch (err) {
+      if (!speakWithBrowserFallback(textToSpeak)) {
+        setAiError(err instanceof Error ? err.message : 'Giọng đọc Thầy Số tạm thời chưa sẵn sàng.');
+      }
     } finally {
       setTtsLoading(false);
     }
@@ -278,13 +316,13 @@ export function AiThaySoCard({ bundle, report }: AiThaySoCardProps) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--vermilion-ink)]">
-            THẦY SỐ AI · CLOUDFLARE WORKERS AI &amp; GIỌNG NÓI
+            THẦY SỐ VẬN MỆNH · LUẬN GIẢI CHUYÊN SÂU
           </p>
           <h3 id="ai-thay-so-heading" className="m-0 font-display text-lg font-bold text-[var(--ink-deep)]">
-            Luận Giải Chuyên Sâu &amp; Nghe Giọng Thầy Số
+            Luận Giải Theo Lá Số &amp; Nghe Giọng Thầy Số
           </h3>
           <p className="mt-1 mb-0 text-[13px] text-[var(--ink-secondary)]">
-            AI chỉ đọc đúng dữ liệu sao đã an tất định (0 bịa sao), kèm giọng đọc tiếng Việt trầm ấm.
+            Bám sát 100% sao đã an trên lá số (không bịa sao), hỗ trợ đọc thành tiếng.
           </p>
         </div>
 
@@ -301,7 +339,10 @@ export function AiThaySoCard({ bundle, report }: AiThaySoCardProps) {
           <select
             aria-label="Giọng đọc Thầy Số"
             value={voice}
-            onChange={(e) => setVoice(e.target.value === 'hoai-my' ? 'hoai-my' : 'nam-minh')}
+            onChange={(e) => {
+              stopAudio();
+              setVoice(e.target.value === 'hoai-my' ? 'hoai-my' : 'nam-minh');
+            }}
             className="h-[36px] rounded-md border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2 text-xs font-medium text-[var(--ink-deep)]"
           >
             <option value="nam-minh">Giọng Nam trầm</option>
@@ -329,14 +370,14 @@ export function AiThaySoCard({ bundle, report }: AiThaySoCardProps) {
         ))}
       </div>
 
-      {/* Optional custom question + action buttons */}
-      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+      {/* Optional custom question + action buttons (always stacked to fit 28% right pane cleanly) */}
+      <div className="mt-3 flex flex-col gap-2">
         <input
           type="text"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           placeholder="Câu hỏi riêng (tuỳ chọn), vd: Năm nay có nên đổi việc không?"
-          className="h-[44px] flex-1 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 text-sm text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)]"
+          className="h-[42px] w-full min-w-0 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 text-sm text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)]"
         />
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -346,7 +387,7 @@ export function AiThaySoCard({ bundle, report }: AiThaySoCardProps) {
             className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-[var(--vermilion-anchor)] px-4 py-2 text-sm font-semibold text-[var(--vermilion-cta-text)] transition-colors hover:bg-[var(--vermilion-hover)] disabled:opacity-60 cursor-pointer whitespace-nowrap"
           >
             {aiLoading ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Sparkles size={15} aria-hidden="true" />}
-            <span>{aiLoading ? 'Đang luận giải…' : 'Luận giải AI'}</span>
+            <span>{aiLoading ? 'Đang luận giải…' : 'Luận giải chuyên sâu'}</span>
           </button>
 
           <button
@@ -398,10 +439,7 @@ export function AiThaySoCard({ bundle, report }: AiThaySoCardProps) {
         <div className="mt-4 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)] p-3.5 sm:p-4">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-fine)] pb-2 text-[11px] text-[var(--ink-muted)]">
             <span className="font-semibold text-[var(--ink-secondary)]">Chủ đề: {selectedTopic}</span>
-            <span className="mono">
-              {aiModel?.replace('@cf/', '')}
-              {ttsEngineLabel ? ` · ${ttsEngineLabel}` : ''}
-            </span>
+            <span>{tone === 'thay-so' ? 'Văn phong Thầy Số' : 'Văn phong Chuyên gia'}</span>
           </div>
           {renderFormattedReading(aiReading)}
         </div>

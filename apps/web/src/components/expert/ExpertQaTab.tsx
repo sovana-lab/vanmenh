@@ -18,11 +18,14 @@ import type {
   WebExpertQaAnswer,
   WebExpertQaTopicId,
   WebExpertReportViewModel,
+  WebFullBundle,
 } from '../../types/viewModels';
+import { AiThaySoCard } from './AiThaySoCard';
 import { CitationAccordion } from './CitationAccordion';
 
 export interface ExpertQaTabProps {
   profile: BirthProfileState;
+  bundle?: WebFullBundle;
   report: WebExpertReportViewModel;
   rectAnswers?: readonly RectificationAnswerInput[];
   rectStatus?: 'IN_PROGRESS' | 'LOCKED' | 'INVARIANT_INTERSECTION' | 'HOSPITAL_VERIFIED' | null;
@@ -31,6 +34,7 @@ export interface ExpertQaTabProps {
 
 export function ExpertQaTab({
   profile,
+  bundle,
   report,
   rectAnswers = [],
   rectStatus = null,
@@ -104,6 +108,8 @@ export function ExpertQaTab({
 
   return (
     <div className="mx-auto flex w-full max-w-[880px] flex-col gap-4">
+      {bundle && <AiThaySoCard bundle={bundle} report={report} />}
+
       {/* Flat Editorial Ask Section */}
       <section
         className="vm-qa-form-card border-b border-[var(--border-fine)] pb-6"
