@@ -635,6 +635,14 @@ function parseRealmOrTab(
   return parseRealmParam(realmRaw, step);
 }
 
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHARS_RE = /[\u0000-\u001F\u007F-\u009F]/g;
+
+function sanitizeUrlText(raw: string | null, maxLen = 120): string {
+  if (!raw) return '';
+  return raw.replace(CONTROL_CHARS_RE, '').slice(0, maxLen);
+}
+
 export function parseProfileFromUrl(input: string): {
   profile: BirthProfileState;
   step: JourneyStep;
@@ -680,12 +688,29 @@ export function parseProfileFromUrl(input: string): {
   const birthTimeWindow = normalizeBirthTimeWindow(params.get('twin'));
 
   const lockParam = params.get('lock');
+  const lockParsed =
+    lockParam !== null && lockParam.trim() !== '' ? Number(lockParam) : Number.NaN;
+  const lockedShichenBranch =
+    Number.isInteger(lockParsed) && lockParsed >= 0 && lockParsed <= 11
+      ? lockParsed
+      : null;
+
   const stepRaw = Number(params.get('step') ?? 1);
   const step: JourneyStep = stepRaw === 2 ? 2 : stepRaw === 3 ? 3 : 1;
   const fallbackYear = new Date().getFullYear();
+  const yrParam = params.get('yr');
+  const yrParsed =
+    yrParam !== null && yrParam.trim() !== '' ? Number(yrParam) : Number.NaN;
+  const targetYear =
+    Number.isInteger(yrParsed) && yrParsed >= 1900 && yrParsed <= 2100
+      ? yrParsed
+      : fallbackYear;
 
   const maskName = params.get('mask') === '1';
   const queryTabRaw = extractQueryTabRaw(input);
+  const sanitizedName = sanitizeUrlText(params.get('name'));
+  const sanitizedLoc = sanitizeUrlText(params.get('loc')) || 'Hà Nội';
+  const sanitizedDest = sanitizeUrlText(params.get('dest'));
 
   return {
     step,
@@ -694,7 +719,7 @@ export function parseProfileFromUrl(input: string): {
     profile: {
       ...base,
       id: `url-${year}-${month}-${day}`,
-      fullName: maskName ? 'Ẩn danh' : (params.get('name') ?? ''),
+      fullName: maskName ? 'Ẩn danh' : sanitizedName,
       hasBirthDate: true,
       hasBirthTime: true,
       gender: params.get('g') === 'female' ? 'female' : 'male',
@@ -710,15 +735,15 @@ export function parseProfileFromUrl(input: string): {
       lunarIsLeapMonth,
       hourCertaintyMode,
       birthTimeWindow,
-      birthLocation: params.get('loc') ?? 'Hà Nội',
-      currentLocation: params.get('dest') ?? '',
+      birthLocation: sanitizedLoc,
+      currentLocation: sanitizedDest,
       activeSilo:
         params.get('silo') === 'toan-thu'
           ? 'toan-thu'
           : params.get('silo') === 'bac-phai-phi-tinh'
             ? 'bac-phai-phi-tinh'
             : 'nam-phai',
-      targetYear: Number(params.get('yr') ?? fallbackYear) || fallbackYear,
+      targetYear,
       calendarMode:
         params.get('cal') === 'VN_UTC7'
           ? 'VN_UTC7'
@@ -734,7 +759,7 @@ export function parseProfileFromUrl(input: string): {
       timeMode: params.get('tm') === 'solar' ? 'true-solar' : 'civil',
       hospitalVerifiedHour:
         hourCertaintyMode === 'EXACT_TIME' && params.get('hosp') === '1',
-      lockedShichenBranch: lockParam !== null && lockParam !== '' ? Number(lockParam) : null,
+      lockedShichenBranch,
     },
   };
 }

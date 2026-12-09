@@ -494,7 +494,7 @@ describe('Deterministic Expert Scoring & Synthesis Engine', () => {
       makeBundleRequest({
         year: 1968,
         month: 3,
-        day: 12,
+        day: 11,
         hour: 0,
         minute: 30,
         gender: 'male',

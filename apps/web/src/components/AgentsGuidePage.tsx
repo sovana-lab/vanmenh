@@ -295,7 +295,8 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
               type="button"
               data-testid="copy-remote-mcp-url-btn"
               onClick={() => void handleCopy('remote-mcp-url', REMOTE_MCP_URL)}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-[var(--vermilion-anchor)] px-4 py-2 text-xs font-semibold text-[var(--vermilion-cta-text)] hover:bg-[var(--vermilion-hover)] cursor-pointer whitespace-nowrap"
+              style={{ minHeight: '44px' }}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[var(--vermilion-anchor)] px-4 py-2 text-xs font-semibold text-[var(--vermilion-cta-text)] hover:bg-[var(--vermilion-hover)] cursor-pointer whitespace-nowrap"
             >
               {copiedKey === 'remote-mcp-url' ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
               <span>{copiedKey === 'remote-mcp-url' ? 'Đã chép URL!' : 'Sao chép URL MCP'}</span>
@@ -308,7 +309,8 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => void handleCopy('chatgpt-mcp', REMOTE_MCP_URL)}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-deep)] no-underline hover:bg-[var(--bg-recessed)]"
+              style={{ minHeight: '44px' }}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-deep)] no-underline hover:bg-[var(--bg-recessed)]"
             >
               <span>Mở ChatGPT Plugins (đã chép sẵn URL)</span>
               <ExternalLink size={13} aria-hidden="true" />
@@ -318,7 +320,8 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => void handleCopy('claude-mcp', REMOTE_MCP_URL)}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-deep)] no-underline hover:bg-[var(--bg-recessed)]"
+              style={{ minHeight: '44px' }}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-deep)] no-underline hover:bg-[var(--bg-recessed)]"
             >
               <span>Mở Claude Web Connectors</span>
               <ExternalLink size={13} aria-hidden="true" />
@@ -332,20 +335,23 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
                   `gemini mcp add --transport http sovana ${REMOTE_MCP_URL}`,
                 )
               }
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)] cursor-pointer"
+              style={{ minHeight: '44px' }}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)] cursor-pointer"
             >
               {copiedKey === 'gemini-mcp' ? <Check size={13} aria-hidden="true" /> : <Terminal size={13} aria-hidden="true" />}
               <span>{copiedKey === 'gemini-mcp' ? 'Đã chép lệnh Gemini CLI!' : 'Kết nối Gemini CLI (1 lệnh)'}</span>
             </button>
             <a
               href={buildCursorInstallDeeplink()}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-deep)] no-underline hover:bg-[var(--bg-recessed)]"
+              style={{ minHeight: '44px' }}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-deep)] no-underline hover:bg-[var(--bg-recessed)]"
             >
               <span>Cài 1-click vào Cursor</span>
             </a>
             <a
               href={buildVsCodeInstallDeeplink()}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-deep)] no-underline hover:bg-[var(--bg-recessed)]"
+              style={{ minHeight: '44px' }}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-deep)] no-underline hover:bg-[var(--bg-recessed)]"
             >
               <span>Cài 1-click vào VS Code</span>
             </a>

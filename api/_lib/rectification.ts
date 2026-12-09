@@ -110,41 +110,72 @@ export function makeBaseNormalizeInput(input: ValidatedBirthInput): NormalizeBir
   };
 }
 
+function shiftUtcCivilDate(
+  year: number,
+  month: number,
+  day: number,
+  deltaDays: number,
+): { year: number; month: number; day: number } {
+  const d = new Date(Date.UTC(year, month - 1, day + deltaDays));
+  return {
+    year: d.getUTCFullYear(),
+    month: d.getUTCMonth() + 1,
+    day: d.getUTCDate(),
+  };
+}
+
 function applyLateZiLunarDayAdvance(
   temporal: NormalizedBirthTemporal,
   input: ValidatedBirthInput,
   baseInput: NormalizeBirthInput,
 ): NormalizedBirthTemporal {
-  if (input.lateZiPolicy !== 'next-day') return temporal;
-  const isLateZi =
-    input.timeMode === 'true-solar'
-      ? temporal.trueSolarTime.isLateZi
-      : input.hour === 23;
-  if (!isLateZi) return temporal;
+  let targetSolarDate: { year: number; month: number; day: number } | null = null;
 
-  // Vietnamese Tử Vi convention (Issue #20): 23:00–23:59 (Giờ Tý muộn) counts as next lunar day
-  const nextDate = new Date(Date.UTC(input.year, input.month - 1, input.day + 1));
+  if (input.timeMode === 'true-solar') {
+    if (input.lateZiPolicy === 'next-day' && temporal.trueSolarTime.isLateZi) {
+      targetSolarDate = shiftUtcCivilDate(
+        temporal.trueSolarTime.year,
+        temporal.trueSolarTime.month,
+        temporal.trueSolarTime.day,
+        1,
+      );
+    }
+  } else {
+    // Civil clock mode (default):
+    // 1. Late-Tý (23:00–23:59) with next-day policy advances lunar day to civil day + 1.
+    // 2. Midnight drift (e.g. pre-1975 South VN UTC+8 00:30 -> TST 23:40 previous day, dayOffset === -1)
+    //    must keep lunarActive anchored to the civil date instead of the shifted solar day.
+    if (input.lateZiPolicy === 'next-day' && input.hour === 23) {
+      targetSolarDate = shiftUtcCivilDate(input.year, input.month, input.day, 1);
+    } else if (temporal.trueSolarTime.dayOffset !== 0) {
+      targetSolarDate = { year: input.year, month: input.month, day: input.day };
+    }
+  }
+
+  if (!targetSolarDate) return temporal;
+
+  // Probe at 12:00 noon so True Solar Time never crosses midnight even under UTC+8 (-50m) or eastern (+55m) offsets
   try {
-    const nextDayTemporal = normalizeBirthTemporal({
+    const targetDayTemporal = normalizeBirthTemporal({
       ...baseInput,
       location: temporal.location.canonicalName || baseInput.location,
-      year: nextDate.getUTCFullYear(),
-      month: nextDate.getUTCMonth() + 1,
-      day: nextDate.getUTCDate(),
-      hour: 0,
-      minute: 30,
+      year: targetSolarDate.year,
+      month: targetSolarDate.month,
+      day: targetSolarDate.day,
+      hour: 12,
+      minute: 0,
       second: 0,
     });
     return {
       ...temporal,
-      lunarVn: nextDayTemporal.lunarVn,
-      lunarCn: nextDayTemporal.lunarCn,
-      lunarActive: nextDayTemporal.lunarActive,
+      lunarVn: targetDayTemporal.lunarVn,
+      lunarCn: targetDayTemporal.lunarCn,
+      lunarActive: targetDayTemporal.lunarActive,
       pillars:
-        nextDayTemporal.lunarActive.lunarYear !== temporal.lunarActive.lunarYear
+        targetDayTemporal.lunarActive.lunarYear !== temporal.lunarActive.lunarYear
           ? {
               ...temporal.pillars,
-              lunarYearPillar: nextDayTemporal.pillars.lunarYearPillar,
+              lunarYearPillar: targetDayTemporal.pillars.lunarYearPillar,
             }
           : temporal.pillars,
     };
@@ -172,22 +203,41 @@ export function normalizeTemporalSafeServer(input: ValidatedBirthInput): Normali
   return applyLateZiLunarDayAdvance(raw, input, baseInput);
 }
 
+export interface AdjustTemporalOptions {
+  civilDateOffsetDays?: number;
+  forceRecompute?: boolean;
+}
+
 export function adjustTemporalToTargetShichen(
   baseInput: NormalizeBirthInput,
   baseTemporal: NormalizedBirthTemporal,
   targetBranch: number,
+  options?: AdjustTemporalOptions,
 ): NormalizedBirthTemporal {
-  if (baseTemporal.trueSolarTime.shichenBranch === targetBranch) {
+  const civilDateOffsetDays = options?.civilDateOffsetDays ?? 0;
+  const forceRecompute = options?.forceRecompute ?? false;
+  if (!forceRecompute && baseTemporal.trueSolarTime.shichenBranch === targetBranch) {
     return baseTemporal;
   }
   const targetSolarMinutes = targetBranch === 0 ? 40 : targetBranch * 120;
   const corrMinutes = Math.round(baseTemporal.trueSolarTime.totalCorrectionMs / 60_000);
-  const wallTotalMin = floorMod(targetSolarMinutes - corrMinutes, 1440);
+  const rawWallMin = targetSolarMinutes - corrMinutes;
+  const wallDayDelta = Math.floor(rawWallMin / 1440);
+  const wallTotalMin = floorMod(rawWallMin, 1440);
   const nextHour = Math.floor(wallTotalMin / 60);
   const nextMinute = wallTotalMin % 60;
+  const targetDate = shiftUtcCivilDate(
+    baseInput.year,
+    baseInput.month,
+    baseInput.day,
+    civilDateOffsetDays + wallDayDelta,
+  );
 
   const safeBase: NormalizeBirthInput = {
     ...baseInput,
+    year: targetDate.year,
+    month: targetDate.month,
+    day: targetDate.day,
     location: baseTemporal.location.canonicalName || baseInput.location,
   };
   if (!baseTemporal.migration) {
@@ -201,6 +251,21 @@ export function adjustTemporalToTargetShichen(
       minute: nextMinute,
     });
   } catch {
+    if (civilDateOffsetDays !== 0) {
+      const sameDayDate = shiftUtcCivilDate(baseInput.year, baseInput.month, baseInput.day, wallDayDelta);
+      try {
+        return normalizeBirthTemporal({
+          ...safeBase,
+          year: sameDayDate.year,
+          month: sameDayDate.month,
+          day: sameDayDate.day,
+          hour: nextHour,
+          minute: nextMinute,
+        });
+      } catch {
+        // Fall through to Hà Nội fallback
+      }
+    }
     const { migrationDestination: _ignored, ...withoutMigration } = safeBase;
     try {
       return normalizeBirthTemporal({

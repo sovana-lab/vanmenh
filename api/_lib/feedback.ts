@@ -28,10 +28,30 @@ const CATEGORY_TITLES: Record<FeedbackCategory, string> = {
 };
 
 const CONTROL_CHAR_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/gu;
+const DEFAULT_PUBLIC_FEEDBACK_REPO = 'sovana-lab/sovana';
 
 function cleanText(raw: unknown, maxLen: number): string {
   if (typeof raw !== 'string') return '';
   return raw.replace(CONTROL_CHAR_RE, '').trim().slice(0, maxLen);
+}
+
+function sanitizeGitHubMarkdown(text: string): string {
+  return text
+    .replace(/`{3,}/g, (m) => m.replace(/`/g, '\\`'))
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\[/g, '\\[')
+    .replace(/\]/g, '\\]')
+    .replace(/(^|[^\w/])@(?=[a-zA-Z0-9_-])/g, '$1@\u200B');
+}
+
+function sanitizeInlineCode(text: string): string {
+  return text.replace(/[`\r\n]/g, '');
+}
+
+function serializeJsonFenceSafe(payload: unknown): string {
+  // Use JSON unicode escape \u0060 so triple-backticks remain valid JSON yet cannot break out of ```json fences
+  return JSON.stringify(payload, null, 2).replace(/`{3,}/g, (m) => m.replace(/`/g, '\\u0060'));
 }
 
 function sanitizeChartContext(raw: unknown): Record<string, string | number | boolean | null> | null {
@@ -114,9 +134,16 @@ export default {
       );
     }
 
+    const token = process.env['GITHUB_FEEDBACK_TOKEN']?.trim();
+    const configuredRepo = process.env['GITHUB_FEEDBACK_REPO']?.trim();
+    const repo = configuredRepo || DEFAULT_PUBLIC_FEEDBACK_REPO;
+    const isPrivateTriageRepo = Boolean(
+      configuredRepo && configuredRepo !== DEFAULT_PUBLIC_FEEDBACK_REPO,
+    );
+
     const submittedAt = new Date().toISOString();
     const referenceId = `fb-${Date.now().toString(36)}`;
-    const structuredPayload = {
+    const baseStructuredPayload = {
       schemaVersion: '1.0.0',
       referenceId,
       submittedAt,
@@ -124,17 +151,37 @@ export default {
       category,
       categoryVi: CATEGORY_TITLES[category],
       message,
-      ...(contact ? { contact } : {}),
       ...(pagePath ? { pagePath } : {}),
       ...(viewport ? { viewport } : {}),
       ...(chartContext ? { chartContext } : {}),
     };
+    const logPayload = {
+      ...baseStructuredPayload,
+      ...(contact ? { contact: '[REDACTED]' } : {}),
+    };
+    const issueJsonPayload = {
+      ...baseStructuredPayload,
+      ...(contact
+        ? isPrivateTriageRepo
+          ? { contact }
+          : { contactProvided: true }
+        : {}),
+    };
 
-    const summarySnippet = (message || `${CATEGORY_TITLES[category]} (${rating ?? '-'} sao)`)
-      .replace(/\s+/g, ' ')
-      .slice(0, 72);
+    const summarySnippet = sanitizeGitHubMarkdown(
+      (message || `${CATEGORY_TITLES[category]} (${rating ?? '-'} sao)`).replace(/\s+/g, ' '),
+    ).slice(0, 72);
     const ratingTag = rating !== null ? `[${rating}★]` : '[Góp ý]';
     const issueTitle = `[UserFeedback]${ratingTag}[${category}] ${summarySnippet}`;
+
+    const safeMessage = message ? sanitizeGitHubMarkdown(message) : '_(Người dùng chỉ gửi đánh giá sao)_';
+    const safePagePath = sanitizeInlineCode(pagePath);
+    const safeViewport = sanitizeInlineCode(viewport);
+    const contactLine = contact
+      ? isPrivateTriageRepo
+        ? `- **Liên hệ:** ${sanitizeGitHubMarkdown(contact)}`
+        : '- **Liên hệ:** _(đã ẩn trên kho công khai)_'
+      : null;
 
     const issueBody = [
       `## Phản hồi từ người dùng Vận Mệnh (${referenceId})`,
@@ -142,25 +189,22 @@ export default {
       `- **Đánh giá:** ${rating !== null ? `${'★'.repeat(rating)}${'☆'.repeat(5 - rating)} (${rating}/5)` : 'Không chọn sao'}`,
       `- **Phân loại:** ${CATEGORY_TITLES[category]} (\`${category}\`)`,
       `- **Thời gian:** ${submittedAt}`,
-      ...(pagePath ? [`- **Trang:** \`${pagePath}\``] : []),
-      ...(viewport ? [`- **Màn hình:** \`${viewport}\``] : []),
-      ...(contact ? [`- **Liên hệ:** ${contact}`] : []),
+      ...(safePagePath ? [`- **Trang:** \`${safePagePath}\``] : []),
+      ...(safeViewport ? [`- **Màn hình:** \`${safeViewport}\``] : []),
+      ...(contactLine ? [contactLine] : []),
       '',
       '### Nội dung góp ý',
-      message ? message : '_(Người dùng chỉ gửi đánh giá sao)_',
+      safeMessage,
       '',
       '### Dữ liệu chuẩn hóa cho AI Agents (tự động đọc & tái hiện)',
       '```json',
-      JSON.stringify(structuredPayload, null, 2),
+      serializeJsonFenceSafe(issueJsonPayload),
       '```',
     ].join('\n');
 
-    const token = process.env['GITHUB_FEEDBACK_TOKEN']?.trim();
-    const repo = process.env['GITHUB_FEEDBACK_REPO']?.trim() || 'sovana-lab/sovana';
-
     if (!token) {
       // Structured stdout log captured by Vercel Runtime Logs even before token is provisioned
-      console.info('[VANMENH_USER_FEEDBACK]', JSON.stringify(structuredPayload));
+      console.info('[VANMENH_USER_FEEDBACK]', JSON.stringify(logPayload));
       return jsonResponse(
         {
           ok: true,
@@ -190,7 +234,7 @@ export default {
       });
 
       if (!ghRes.ok) {
-        console.error('[VANMENH_USER_FEEDBACK_GH_ERR]', ghRes.status, JSON.stringify(structuredPayload));
+        console.error('[VANMENH_USER_FEEDBACK_GH_ERR]', ghRes.status, JSON.stringify(logPayload));
         return jsonResponse(
           {
             ok: true,
@@ -210,7 +254,7 @@ export default {
         issueNumber: created.number ?? null,
       });
     } catch {
-      console.error('[VANMENH_USER_FEEDBACK_FETCH_ERR]', JSON.stringify(structuredPayload));
+      console.error('[VANMENH_USER_FEEDBACK_FETCH_ERR]', JSON.stringify(logPayload));
       return jsonResponse(
         {
           ok: true,

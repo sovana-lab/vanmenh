@@ -3,7 +3,7 @@ import {
   renderAgentMarkdown,
 } from './agentOracle.js';
 import { ensureServerDataReady } from './data.js';
-import { readJsonBody } from './http.js';
+import { API_SECURITY_HEADERS, readJsonBody } from './http.js';
 import { checkRateLimit } from './rateLimit.js';
 
 const MCP_PROTOCOL_VERSION = '2025-03-26';
@@ -17,13 +17,17 @@ const MCP_INSTRUCTIONS =
 
 const MCP_CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, HEAD, POST, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Accept, Mcp-Session-Id, MCP-Protocol-Version',
   'Access-Control-Expose-Headers': 'Mcp-Session-Id, MCP-Protocol-Version',
   'Access-Control-Max-Age': '86400',
   'MCP-Protocol-Version': MCP_PROTOCOL_VERSION,
-  'Cache-Control': 'no-store, max-age=0',
-  'X-Content-Type-Options': 'nosniff',
+  'Cache-Control': API_SECURITY_HEADERS['Cache-Control']!,
+  Pragma: API_SECURITY_HEADERS['Pragma']!,
+  'X-Content-Type-Options': API_SECURITY_HEADERS['X-Content-Type-Options']!,
+  'X-Frame-Options': API_SECURITY_HEADERS['X-Frame-Options']!,
+  'Referrer-Policy': API_SECURITY_HEADERS['Referrer-Policy']!,
+  'X-Robots-Tag': API_SECURITY_HEADERS['X-Robots-Tag']!,
 };
 
 const READ_ONLY_ANNOTATIONS = {
@@ -181,10 +185,22 @@ function mapToolToOracleBody(
   return null;
 }
 
+function sanitizeRpcEcho(raw: string, maxLen = 64): string {
+  const cleaned = raw.replace(/[\u0000-\u001F\u007F-\u009F<>`[\]]/gu, '').trim().slice(0, maxLen);
+  return cleaned || '(empty)';
+}
+
 export async function handleRemoteMcp(request: Request): Promise<Response> {
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: MCP_CORS_HEADERS });
     }
+
+    const limited = checkRateLimit(request, 'remote-mcp', {
+      envMaxKey: 'MCP_RATE_LIMIT_MAX',
+      maxRequests: 40,
+      extraHeaders: MCP_CORS_HEADERS,
+    });
+    if (limited) return limited;
 
     if (request.method === 'DELETE') {
       return new Response(null, { status: 204, headers: MCP_CORS_HEADERS });
@@ -211,20 +227,19 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
       return rpcError(null, -32600, 'Method not allowed. Use POST for MCP JSON-RPC.', 405);
     }
 
-    const limited = checkRateLimit(request, 'remote-mcp', {
-      envMaxKey: 'MCP_RATE_LIMIT_MAX',
-      maxRequests: 40,
-      extraHeaders: MCP_CORS_HEADERS,
-    });
-    if (limited) return limited;
-
     const parsed = await readJsonBody(request, 24 * 1024);
     if ('response' in parsed) {
+      if (parsed.response.status === 413) {
+        return rpcError(null, -32600, 'Request payload too large (max 24 KB).', 413);
+      }
       return rpcError(null, -32700, 'Invalid JSON-RPC request body.', 400);
     }
 
     const msg = parsed.data;
     const id = 'id' in msg ? msg.id : undefined;
+    if (msg.jsonrpc !== '2.0') {
+      return rpcError(id, -32600, "Invalid Request: 'jsonrpc' must be '2.0'.", 400);
+    }
     const method = typeof msg.method === 'string' ? msg.method : '';
 
     if (!method) {
@@ -277,7 +292,7 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
 
       const oracleBody = mapToolToOracleBody(toolName, toolArgs);
       if (!oracleBody) {
-        return rpcError(id, -32602, `Unknown MCP tool: ${toolName}`);
+        return rpcError(id, -32602, `Unknown MCP tool: ${sanitizeRpcEcho(toolName)}`);
       }
 
       try {
@@ -302,7 +317,7 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
             structuredContent: result.payload,
           },
         });
-      } catch (err) {
+      } catch {
         return rpcJson({
           jsonrpc: '2.0',
           id: id ?? null,
@@ -311,7 +326,7 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
             content: [
               {
                 type: 'text',
-                text: err instanceof Error ? err.message : 'Internal MCP execution error.',
+                text: 'Internal MCP execution error.',
               },
             ],
           },
@@ -319,5 +334,5 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
       }
     }
 
-    return rpcError(id, -32601, `Method not found: ${method}`);
+    return rpcError(id, -32601, `Method not found: ${sanitizeRpcEcho(method)}`);
 }

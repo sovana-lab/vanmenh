@@ -1028,12 +1028,29 @@ export function computeServerChartBundle(
 
   const civilBranch = branchFromCivilClock(canonicalInput.hour, canonicalInput.minute);
   const requestedBranch = resolveRequestedShichenBranch(canonicalInput, baseTemporal);
+  const isCivilMode = canonicalInput.timeMode !== 'true-solar';
+  const isCivilLateZiNextDay =
+    isCivilMode &&
+    lockedBranch === null &&
+    canonicalInput.lateZiPolicy === 'next-day' &&
+    canonicalInput.hour === 23;
+  const civilDateOffsetDays = isCivilLateZiNextDay ? 1 : 0;
+  const needsCivilDateRecompute =
+    isCivilMode &&
+    lockedBranch === null &&
+    (isCivilLateZiNextDay
+      ? !baseTemporal.trueSolarTime.isLateZi && baseTemporal.trueSolarTime.dayOffset !== 1
+      : baseTemporal.trueSolarTime.dayOffset !== 0);
   const effectiveTemporal = isInvariantIntersection
     ? normalizeTemporalSafeServer(canonicalizeBirthInputForInvariant(input, true))
     : adjustTemporalToTargetShichen(
         baseInput,
         baseTemporal,
         lockedBranch ?? requestedBranch,
+        {
+          civilDateOffsetDays,
+          forceRecompute: needsCivilDateRecompute,
+        },
       );
   const effectiveBranch = lockedBranch ?? requestedBranch;
 

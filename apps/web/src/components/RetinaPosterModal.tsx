@@ -773,6 +773,24 @@ export function RetinaPosterModal({
     [isOpen, isInvariantOnly, profile, bundle, embeddedFontCss, layoutMode, maskIdentity],
   );
 
+  const [svgPreviewUrl, setSvgPreviewUrl] = useState<string>('');
+
+  useEffect(() => {
+    if (!svgMarkup) {
+      setSvgPreviewUrl('');
+      return;
+    }
+    if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+      const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+      const objectUrl = URL.createObjectURL(blob);
+      setSvgPreviewUrl(objectUrl);
+      return () => {
+        URL.revokeObjectURL(objectUrl);
+      };
+    }
+    setSvgPreviewUrl(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`);
+  }, [svgMarkup]);
+
   const safeSlug = maskIdentity
     ? 'van-menh-an-danh'
     : profile.fullName
@@ -1018,8 +1036,16 @@ export function RetinaPosterModal({
                 background: 'var(--bg-canvas)',
                 marginBottom: '1rem',
               }}
-              dangerouslySetInnerHTML={{ __html: svgMarkup }}
-            />
+            >
+              {svgPreviewUrl ? (
+                <img
+                  src={svgPreviewUrl}
+                  alt="Xem trước ảnh lá số Vận Mệnh"
+                  data-testid="poster-svg-preview-img"
+                  style={{ display: 'block', width: '100%', height: 'auto' }}
+                />
+              ) : null}
+            </div>
 
             <div
               style={{

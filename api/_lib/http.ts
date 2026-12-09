@@ -66,7 +66,9 @@ export function enforceSameOriginForWebUi(request: Request): Response | null {
   }
 
   const reqHost =
-    normalizeHeaderHost(request.headers.get('x-forwarded-host')) ??
+    (process.env.VERCEL === '1'
+      ? normalizeHeaderHost(request.headers.get('x-forwarded-host'))
+      : null) ??
     normalizeHeaderHost(request.headers.get('host')) ??
     parseUrlHost(request.url);
 

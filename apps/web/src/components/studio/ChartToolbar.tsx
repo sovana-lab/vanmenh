@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   ArrowLeftRight,
   BookOpenCheck,
@@ -94,6 +95,8 @@ export function ChartToolbar({
   onOpenShare,
   onOpenXRay,
 }: ChartToolbarProps) {
+  const [customizeOpen, setCustomizeOpen] = useState(false);
+
   if (toolbarMode === 'hidden') return null;
 
   const isCompact = toolbarMode === 'compact';
@@ -260,7 +263,7 @@ export function ChartToolbar({
             </Tooltip>
           )}
 
-          <Popover>
+          <Popover open={customizeOpen} onOpenChange={setCustomizeOpen}>
             <PopoverTrigger asChild>
               <button
                 type="button"
@@ -418,7 +421,10 @@ export function ChartToolbar({
                         type="button"
                         data-testid="toolbar-print-btn"
                         aria-label="In lá số A4"
-                        onClick={onPrint}
+                        onClick={() => {
+                          setCustomizeOpen(false);
+                          onPrint();
+                        }}
                         className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 text-xs font-medium text-[var(--ink-deep)] cursor-pointer"
                       >
                         <Printer size={14} aria-hidden="true" />
@@ -428,7 +434,10 @@ export function ChartToolbar({
                     {onOpenPoster && (
                       <button
                         type="button"
-                        onClick={onOpenPoster}
+                        onClick={() => {
+                          setCustomizeOpen(false);
+                          onOpenPoster();
+                        }}
                         className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 text-xs font-medium text-[var(--ink-deep)] cursor-pointer"
                       >
                         <FileImage size={14} aria-hidden="true" />
@@ -438,7 +447,10 @@ export function ChartToolbar({
                     {onOpenShare && (
                       <button
                         type="button"
-                        onClick={onOpenShare}
+                        onClick={() => {
+                          setCustomizeOpen(false);
+                          onOpenShare();
+                        }}
                         className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-[var(--vermilion-anchor)] bg-[var(--vermilion-anchor)] px-3 text-xs font-semibold text-[var(--vermilion-cta-text)] cursor-pointer"
                       >
                         <Link2 size={14} aria-hidden="true" />
@@ -449,7 +461,10 @@ export function ChartToolbar({
                       <button
                         type="button"
                         data-testid="toolbar-xray-btn"
-                        onClick={onOpenXRay}
+                        onClick={() => {
+                          setCustomizeOpen(false);
+                          onOpenXRay();
+                        }}
                         className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] px-3 text-xs font-semibold text-[var(--astral-gold-ink)] cursor-pointer"
                       >
                         <BookOpenCheck size={14} aria-hidden="true" />

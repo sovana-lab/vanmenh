@@ -145,11 +145,11 @@ export default {
       });
       return jsonResponse(result, 200, westContractHeaders(result.ephemerisSource));
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to compute Western chart.';
+      const msg = err instanceof Error ? err.message : '';
       if (msg.includes('must be')) {
         return errorResponse(400, 'VALIDATION_ERROR', msg);
       }
-      return errorResponse(500, 'INTERNAL_ERROR', msg);
+      return errorResponse(500, 'INTERNAL_ERROR', 'Failed to compute Western chart.');
     }
   },
 };

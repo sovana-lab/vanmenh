@@ -754,6 +754,11 @@ export function PalaceEditorialSheet({
         : [];
 
     const visibleMinorStars = collectDisplayMinorStars(palace, isPhiTinh);
+    const visibleMinorStarNames = new Set(visibleMinorStars.map((s) => s.name));
+    // ponytail: border bridges/inline pills already show Tuần/Triệt, and minor-star list already shows Địa Không/Thiên Không
+    const dedupedTamKhong = palace.tamKhongTypes.filter(
+      (tk) => tk !== 'Tuần' && tk !== 'Triệt' && !visibleMinorStarNames.has(tk),
+    );
     const catStars = visibleMinorStars.filter(
       (s) => !SHA_STAR_NAMES.has(s.name) && s.sihuaTransform !== 'Hóa Kỵ',
     );
@@ -906,9 +911,9 @@ export function PalaceEditorialSheet({
                       })}
                     </div>
                   )}
-                  {palace.tamKhongTypes.length > 0 && (
+                  {dedupedTamKhong.length > 0 && (
                     <div className="laso-tamkhong-row" style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }}>
-                      {palace.tamKhongTypes.map((tk) => (
+                      {dedupedTamKhong.map((tk) => (
                         <span
                           key={tk}
                           className="vm-badge"

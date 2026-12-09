@@ -648,4 +648,83 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
       expect(skill).toContain(tabLabel);
     }
   });
+
+  it('never duplicates Tuần, Triệt, Địa Không, or Thiên Không inside .laso-tamkhong-row on Vô Chính Diệu palaces', () => {
+    const bundle = createMockBundle('saigon-1968');
+    const vcdBranch = bundle.activeSheet.palacesByBranch.find((p) => p.voChinhDieu)?.branchIndex ?? 0;
+    const sheetWithDupTamKhong = {
+      ...bundle.activeSheet,
+      palacesByBranch: bundle.activeSheet.palacesByBranch.map((p) =>
+        p.branchIndex === vcdBranch
+          ? {
+              ...p,
+              majorStars: [],
+              voChinhDieu: true,
+              tuanTrung: true,
+              trietLo: true,
+              tamKhongTypes: ['Tuần', 'Triệt', 'Địa Không', 'Thiên Không'],
+              minorStars: [
+                ...p.minorStars.filter((s) => s.name !== 'Địa Không' && s.name !== 'Thiên Không'),
+                { name: 'Địa Không', isMajor: false, elementVi: 'Hỏa' as const, brightness: 'Hãm', sihuaTransform: null },
+                { name: 'Thiên Không', isMajor: false, elementVi: 'Hỏa' as const, brightness: 'Đắc', sihuaTransform: null },
+              ],
+            }
+          : {
+              ...p,
+              tamKhongTypes: [],
+            },
+      ),
+    };
+
+    const { container, rerender } = render(
+      <LazyMotion features={domAnimation} strict>
+        <MotionConfig reducedMotion="always">
+          <PalaceEditorialSheet
+            profileName="VCD Dedup Test"
+            gender="male"
+            sheet={sheetWithDupTamKhong}
+            temporal={bundle.temporal}
+          />
+        </MotionConfig>
+      </LazyMotion>,
+    );
+
+    // All 4 Tam Không members are already rendered (Tuần/Triệt on border bridge, Địa Không/Thiên Không in minor stars),
+    // so .laso-tamkhong-row must NOT render at all.
+    expect(container.querySelector('.laso-tamkhong-row')).toBeNull();
+
+    // If a non-Tuần/Triệt Tam Không member is NOT in minorStars, only that residual badge appears (never Tuần/Triệt).
+    const sheetWithPartialTamKhong = {
+      ...sheetWithDupTamKhong,
+      palacesByBranch: sheetWithDupTamKhong.palacesByBranch.map((p) =>
+        p.branchIndex === vcdBranch
+          ? {
+              ...p,
+              tamKhongTypes: ['Tuần', 'Triệt', 'Thiên Không'],
+              minorStars: p.minorStars.filter((s) => s.name !== 'Thiên Không'),
+            }
+          : p,
+      ),
+    };
+
+    rerender(
+      <LazyMotion features={domAnimation} strict>
+        <MotionConfig reducedMotion="always">
+          <PalaceEditorialSheet
+            profileName="VCD Dedup Test"
+            gender="male"
+            sheet={sheetWithPartialTamKhong}
+            temporal={bundle.temporal}
+          />
+        </MotionConfig>
+      </LazyMotion>,
+    );
+
+    const tamKhongBadges = Array.from(container.querySelectorAll('.laso-tamkhong-row .vm-badge')).map((el) =>
+      (el.textContent ?? '').trim(),
+    );
+    expect(tamKhongBadges).toEqual(['Thiên Không']);
+    expect(tamKhongBadges).not.toContain('Tuần');
+    expect(tamKhongBadges).not.toContain('Triệt');
+  });
 });

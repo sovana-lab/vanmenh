@@ -949,6 +949,14 @@ export function executeAgentOracleAction(body: Record<string, unknown>): AgentOr
   };
 }
 
+function escapeMarkdownInline(raw: unknown): string {
+  return String(raw ?? '')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\[/g, '\\[')
+    .replace(/\]/g, '\\]');
+}
+
 export function renderAgentMarkdown(res: AgentOracleSuccess): string {
   const p = res.payload;
   const footer = [
@@ -972,7 +980,7 @@ export function renderAgentMarkdown(res: AgentOracleSuccess): string {
       .join('\n');
 
     return [
-      `# Vận Mệnh Chart — ${String(subj.name)}`,
+      `# Vận Mệnh Chart — ${escapeMarkdownInline(subj.name)}`,
       '',
       `- **Solar:** ${String(subj.solarDate)} · **Lunar:** ${String(subj.lunarDate)} · **Shichen:** ${String(subj.shichen)}`,
       `- **Archetype:** ${String(zw.archetype)} · **Cục:** ${String(zw.cuc)} · **Bản Mệnh:** ${String(zw.banMenhNapAm)}`,
@@ -1003,7 +1011,7 @@ export function renderAgentMarkdown(res: AgentOracleSuccess): string {
     const fam = p.parentChild as Record<string, unknown> | undefined;
     const ver = p.verification as Record<string, unknown>;
     return [
-      `# Vận Mệnh Synastry — ${String(a.name)} × ${String(b.name)}`,
+      `# Vận Mệnh Synastry — ${escapeMarkdownInline(a.name)} × ${escapeMarkdownInline(b.name)}`,
       '',
       `- **Partnership (Hợp Tác):** **${String(part.totalScore)}/100** (${String(part.starRating)}/5 · ${String(part.rating)}) — ${String(part.headline)}`,
       `- **Romance (Hôn Nhân):** **${String(rom.totalScore)}/100** (${String(rom.starRating)}/5 · ${String(rom.rating)}) — ${String(rom.headline)}`,
@@ -1023,7 +1031,7 @@ export function renderAgentMarkdown(res: AgentOracleSuccess): string {
     return [
       '# Vận Mệnh I Ching / Liu Yao Oracle',
       '',
-      `- **Question:** ${String(p.question)}`,
+      `- **Question:** ${escapeMarkdownInline(p.question)}`,
       `- **Primary Hexagram:** **${String(p.primaryHexagram)}** (${String(p.house)})`,
       `- **Transformed Hexagram:** ${p.transformedHexagram ? `**${String(p.transformedHexagram)}**` : 'Static (no moving lines)'}`,
       `- **Moving Lines:** ${moving} · **Time:** ${String(p.inquiryTime)}`,
@@ -1037,7 +1045,7 @@ export function renderAgentMarkdown(res: AgentOracleSuccess): string {
     `# Vận Mệnh Expert Q&A (${String(p.code)})`,
     '',
     `- **Topic:** ${String(p.topicLabel)} (${String(p.focusYear)})`,
-    `- **Question:** ${String(p.question)}`,
+    `- **Question:** ${escapeMarkdownInline(p.question)}`,
     '',
     '## Verdict',
     String(p.verdict),

@@ -128,9 +128,14 @@ async function compileAndLoadApiHandlers() {
   return handlers;
 }
 
-function toWebRequest(req, host, port) {
+const API_REWRITES = new Map([
+  ['/api/mcp', { targetRoute: '/api/agent', queryKey: '__mcp', queryValue: '1' }],
+  ['/api/feedback', { targetRoute: '/api/health', queryKey: 'action', queryValue: 'feedback' }],
+]);
+
+function toWebRequest(req, host, port, overridePathAndQuery) {
   const origin = `http://${req.headers.host || `${host}:${port}`}`;
-  const fullUrl = new URL(req.url || '/', origin).toString();
+  const fullUrl = new URL(overridePathAndQuery ?? (req.url || '/'), origin).toString();
   const headers = new Headers();
   for (const [k, v] of Object.entries(req.headers)) {
     if (v === undefined) continue;
@@ -201,15 +206,26 @@ async function start() {
       }
 
       if (pathname.startsWith('/api/') || pathname === '/api') {
-        const handler =
-          handlers.get(pathname) ??
-          (/^\/api\/west\/[^/]+\/?$/.test(pathname) ? handlers.get('/api/west/:action') : undefined);
+        const rewrite = API_REWRITES.get(pathname);
+        let handler;
+        let forwardPathAndQuery;
+        if (rewrite) {
+          handler = handlers.get(rewrite.targetRoute);
+          const rewritten = new URL(reqUrl.toString());
+          rewritten.pathname = rewrite.targetRoute;
+          rewritten.searchParams.set(rewrite.queryKey, rewrite.queryValue);
+          forwardPathAndQuery = `${rewritten.pathname}${rewritten.search}`;
+        } else {
+          handler =
+            handlers.get(pathname) ??
+            (/^\/api\/west\/[^/]+\/?$/.test(pathname) ? handlers.get('/api/west/:action') : undefined);
+        }
         if (!handler) {
           res.writeHead(404, API_SECURITY_HEADERS);
           res.end(JSON.stringify({ error: { code: 'NOT_FOUND', message: 'API route not found.' } }));
           return;
         }
-        const webReq = toWebRequest(req, opts.host, opts.port);
+        const webReq = toWebRequest(req, opts.host, opts.port, forwardPathAndQuery);
         const webRes = await handler.fetch(webReq);
         await sendWebResponse(req, res, webRes);
         return;

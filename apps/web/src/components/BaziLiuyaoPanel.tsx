@@ -427,9 +427,11 @@ export function BaziLiuyaoPanel({
                   <div style={{ fontSize: '0.8125rem', color: 'var(--ink-secondary)', fontWeight: 500 }}>
                     Chờ khóa giờ sinh
                   </div>
-                  <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: '0.2rem' }}>
-                    Không vong: —
-                  </div>
+                  {showScholarlyXRay && (
+                    <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: '0.2rem' }}>
+                      Không vong: —
+                    </div>
+                  )}
                 </div>
               );
             }
@@ -534,16 +536,18 @@ export function BaziLiuyaoPanel({
                 <div style={{ fontSize: '0.8125rem', color: 'var(--ink-secondary)', fontWeight: 500 }}>
                   {p.napAmVi}
                 </div>
-                <div
-                  className="mono"
-                  style={{
-                    fontSize: '0.75rem',
-                    color: isDayMasterPillar ? 'var(--ink-secondary)' : 'var(--ink-muted)',
-                    marginTop: '0.2rem',
-                  }}
-                >
-                  Không vong: {p.tuanKhongVi}
-                </div>
+                {showScholarlyXRay && (
+                  <div
+                    className="mono"
+                    style={{
+                      fontSize: '0.75rem',
+                      color: isDayMasterPillar ? 'var(--ink-secondary)' : 'var(--ink-muted)',
+                      marginTop: '0.2rem',
+                    }}
+                  >
+                    Không vong: {p.tuanKhongVi}
+                  </div>
+                )}
                 {p.trangSinhVi && (
                   <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-secondary)', marginTop: '0.15rem' }}>
                     Trường Sinh: <strong>{p.trangSinhVi}</strong>
@@ -861,7 +865,7 @@ export function BaziLiuyaoPanel({
                       {dv.napAmVi}
                     </div>
                   )}
-                  {dv.tuanKhongVi && (
+                  {showScholarlyXRay && dv.tuanKhongVi && (
                     <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
                       Không vong: {dv.tuanKhongVi}
                     </div>

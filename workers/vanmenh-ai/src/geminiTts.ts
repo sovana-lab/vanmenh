@@ -80,6 +80,17 @@ function wrapPcm16MonoAsWav(pcm: Uint8Array, sampleRate = 24000): Uint8Array {
   return wav;
 }
 
+function redactSensitive(input: string, apiKey?: string): string {
+  let out = input;
+  if (apiKey && apiKey.length >= 6) {
+    out = out.split(apiKey).join('[REDACTED]');
+  }
+  return out
+    .replace(/([?&]key=)[^&\s"']+/gi, '$1[REDACTED]')
+    .replace(/AIza[0-9A-Za-z_-]{20,}/g, '[REDACTED]')
+    .replace(/(Bearer\s+)[A-Za-z0-9._-]+/gi, '$1[REDACTED]');
+}
+
 export async function synthesizeGeminiTtsWav(
   rawText: string,
   voiceId: ThaySoVoiceId,
@@ -91,7 +102,7 @@ export async function synthesizeGeminiTtsWav(
   }
 
   const profile = GEMINI_VOICE_MAP[voiceId] ?? GEMINI_VOICE_MAP['nam-minh'];
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_TTS_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_TTS_MODEL}:generateContent`;
 
   let lastErr: Error = new Error('TTS upstream failed');
 
@@ -118,7 +129,10 @@ export async function synthesizeGeminiTtsWav(
     for (let attempt = 0; attempt < 2; attempt++) {
       resp = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
         body: payloadBody,
       });
       if (resp.ok || (resp.status !== 429 && resp.status !== 503)) break;
@@ -127,6 +141,10 @@ export async function synthesizeGeminiTtsWav(
 
     if (!resp || !resp.ok) {
       const status = resp?.status ?? 503;
+      const errText = resp ? (await resp.text().catch(() => '')).slice(0, 240) : 'no-response';
+      console.error(
+        `[geminiTts] voice=${voiceName} status=${status} body=${redactSensitive(errText, apiKey)}`,
+      );
       if (status === 429) {
         throw new Error('TTS_RATE_LIMITED');
       }

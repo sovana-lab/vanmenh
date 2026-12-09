@@ -156,7 +156,7 @@ describe('V5-05 Split Studio Core: 58/42 Astrolabe + Synced Live Reading Inspect
 
     const grid = await screen.findByTestId('astrolabe-grid', {}, { timeout: 5000 });
     const toolbar = screen.getByTestId('studio-chart-toolbar');
-    const inspector = screen.getByTestId('reading-inspector');
+    const inspector = await screen.findByTestId('reading-inspector', {}, { timeout: 5000 });
 
     expect(grid).toBeTruthy();
     expect(toolbar).toBeTruthy();

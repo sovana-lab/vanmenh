@@ -301,11 +301,13 @@ export function PalaceDetailContent({
         {isTieuHanHere && <span className="vm-badge">TIỂU HẠN NĂM NAY</span>}
         {palace.tuanTrung && <span className="tuan-triet-pill">TUẦN TRUNG</span>}
         {palace.trietLo && <span className="tuan-triet-pill triet">TRIỆT LỘ</span>}
-        {palace.tamKhongTypes.map((tk) => (
-          <span key={tk} className="vm-badge">
-            {tk}
-          </span>
-        ))}
+        {palace.tamKhongTypes
+          .filter((tk) => tk !== 'Tuần' && tk !== 'Triệt')
+          .map((tk) => (
+            <span key={tk} className="vm-badge">
+              {tk}
+            </span>
+          ))}
         {!isPhiTinh &&
           palace.tuLinhPresent.map((tl) => (
             <span key={tl} className="vm-badge vm-badge-consensus">
