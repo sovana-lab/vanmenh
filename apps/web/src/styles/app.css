@@ -3,8 +3,8 @@
 @custom-variant dark (&:where([data-theme="son-mai"], [data-theme="son-mai"] *));
 
 @theme {
-  --font-display: 'Chiron Sung HK Variable', Georgia, serif;
-  --font-classical: 'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif;
+  --font-display: 'Newsreader', Georgia, 'Chiron Sung HK Variable', serif;
+  --font-classical: 'LXGW WenKai TC', 'Newsreader', Georgia, 'Chiron Sung HK Variable', serif;
   --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
   --font-code: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
@@ -61,8 +61,8 @@
 
 :root {
   --vm-font-sans-default: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
-  --vm-font-display-default: 'Chiron Sung HK Variable', Georgia, serif;
-  --vm-font-classical-default: 'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif;
+  --vm-font-display-default: 'Newsreader', Georgia, 'Chiron Sung HK Variable', serif;
+  --vm-font-classical-default: 'LXGW WenKai TC', 'Newsreader', Georgia, 'Chiron Sung HK Variable', serif;
 
   --font-display: var(--vm-font-display-default);
   --font-brush: var(--font-display);
@@ -272,17 +272,17 @@
 }
 
 :root[data-reading-font="book"] {
-  --font-sans: 'Chiron Sung HK Variable', Georgia, serif;
-  --font-display: 'Chiron Sung HK Variable', Georgia, serif;
-  --font-brush: 'Chiron Sung HK Variable', Georgia, serif;
-  --font-mono: 'Chiron Sung HK Variable', Georgia, serif;
+  --font-sans: 'Newsreader', Georgia, 'Chiron Sung HK Variable', serif;
+  --font-display: 'Newsreader', Georgia, 'Chiron Sung HK Variable', serif;
+  --font-brush: 'Newsreader', Georgia, 'Chiron Sung HK Variable', serif;
+  --font-mono: 'Newsreader', Georgia, 'Chiron Sung HK Variable', serif;
 }
 
 :root[data-reading-font="calligraphy"] {
-  --font-sans: 'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif;
-  --font-display: 'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif;
-  --font-brush: 'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif;
-  --font-mono: 'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif;
+  --font-sans: 'LXGW WenKai TC', 'Newsreader', Georgia, 'Chiron Sung HK Variable', serif;
+  --font-display: 'LXGW WenKai TC', 'Newsreader', Georgia, 'Chiron Sung HK Variable', serif;
+  --font-brush: 'LXGW WenKai TC', 'Newsreader', Georgia, 'Chiron Sung HK Variable', serif;
+  --font-mono: 'LXGW WenKai TC', 'Newsreader', Georgia, 'Chiron Sung HK Variable', serif;
 }
 
 html[data-reading-size="sm"] {

@@ -6,12 +6,14 @@ import {
   type SpeechPlayerState,
   type SpeechProgress,
 } from '../../lib/voiceTts';
+import type { ReadingModeId } from '../../lib/readingPrefs';
 import type { WebFullBundle } from '../../types/viewModels';
 import { StoryInsightCardModal } from '../StoryInsightCardModal';
 import { TermHelpPopover } from '../ui/term-help-popover';
 
 export interface DailyBriefingCardProps {
   bundle: WebFullBundle;
+  readingMode?: ReadingModeId;
   onInspectPalace: (branchIndex: number) => void;
   profileName?: string;
 }
@@ -23,7 +25,13 @@ function getWorkerBaseUrl(): string {
   return (fromEnv && fromEnv.trim()) || DEFAULT_AI_WORKER_URL;
 }
 
-export function DailyBriefingCard({ bundle, onInspectPalace, profileName }: DailyBriefingCardProps) {
+export function DailyBriefingCard({
+  bundle,
+  readingMode = 'plain',
+  onInspectPalace,
+  profileName,
+}: DailyBriefingCardProps) {
+  const isPlain = readingMode === 'plain';
   const briefing = useMemo(() => buildDailyPersonalBriefing(bundle), [bundle]);
   const [speechState, setSpeechState] = useState<SpeechPlayerState>('idle');
   const [speechMode, setSpeechMode] = useState<'cloud' | 'browser' | null>(null);
@@ -251,7 +259,9 @@ export function DailyBriefingCard({ bundle, onInspectPalace, profileName }: Dail
           >
             <Compass size={13} aria-hidden="true" />
             <span>
-              Lưu Nhật: {briefing.luuNhatPalaceName} ({briefing.luuNhatBranchVi}) · {briefing.luuNhatMajorStarsVi}
+              {isPlain
+                ? `Trọng tâm hôm nay: Cung ${briefing.luuNhatPalaceName}`
+                : `Lưu Nhật: ${briefing.luuNhatPalaceName} (${briefing.luuNhatBranchVi}) · ${briefing.luuNhatMajorStarsVi}`}
             </span>
           </button>
           <TermHelpPopover term="Lưu Nhật là gì?">

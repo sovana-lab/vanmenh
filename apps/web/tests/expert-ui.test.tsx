@@ -149,9 +149,51 @@ function createMockExpertReport(mode: 'FULL' | 'INVARIANT_ONLY' = 'FULL'): WebEx
       tag: idx === 1 ? 'DINH_LOC' : idx === 2 ? 'DAY_HAN' : 'BINH',
       sihuaTags: ['L.Nguyệt Hóa Lộc'],
       headlineVi: `Tháng ${idx + 1} ÂL · Cung Mệnh (Dần)`,
+      plainSummaryVi: `Tóm lược đời thường kỳ ${idx + 1}.`,
+      expertDetailVi: `Phân tích chuyên sâu Lưu Nguyệt kỳ ${idx + 1}.`,
       nenLamVi: ['Ưu tiên việc cốt lõi.', 'Chốt kế hoạch quan trọng.'],
       canTranhVi: ['Tránh nóng vội.', 'Không vay đầu cơ.'],
     })),
+    annualTransitSummary: {
+      targetYear: 2026,
+      yearCanChiVi: 'Bính Ngọ',
+      nominalAge: 21,
+      luuNienPalaceName: 'Quan Lộc',
+      luuNienBranchIndex: 9,
+      luuNienBranchVi: 'Dậu',
+      tieuHanPalaceName: 'Mệnh',
+      tieuHanBranchIndex: 2,
+      tieuHanBranchVi: 'Dần',
+      luuNienSihua: [
+        {
+          transform: 'Hóa Lộc',
+          starName: 'Thiên Đồng',
+          palaceName: 'Tài Bạch',
+          branchIndex: 1,
+          branchVi: 'Sửu',
+        },
+      ],
+      brightestMonths: [
+        {
+          lunarMonth: 2,
+          palaceName: 'Mệnh',
+          branchVi: 'Dần',
+          score: 88,
+          reasonVi: 'Đỉnh Lộc hội cát hóa.',
+        },
+      ],
+      defensiveMonths: [
+        {
+          lunarMonth: 3,
+          palaceName: 'Phụ Mẫu',
+          branchVi: 'Mão',
+          score: 42,
+          reasonVi: 'Đáy Hạn cần giữ nhịp.',
+        },
+      ],
+      plainSummaryVi: 'Năm 2026 mở hướng rõ ở công việc, nên tận dụng tháng 2 ÂL và giữ nhịp ở tháng 3 ÂL.',
+      expertSummaryVi: 'Lưu Niên Bính Ngọ nhập cung Quan Lộc (Dậu), Lưu Hóa Lộc chiếu Tài Bạch.',
+    },
     chapters: (['ban-menh', 'su-nghiep', 'tai-san', 'tinh-duyen', 'suc-khoe', 'van-han'] as const).map(
       (id, idx) => ({
         id,
@@ -556,5 +598,118 @@ describe('Mobile-First Expert Reading UI Suite', () => {
       expect(hexMatches, `Unwrapped legacy light hex found in ${rel}`).toEqual([]);
       expect(src, `Stale 48 câu copy found in ${rel}`).not.toMatch(/48\s*câu/i);
     }
+  });
+
+  it('separates readingMode="plain" vs readingMode="expert" structurally and elevates Annual/Monthly transit', () => {
+    const bundle = createMockBundle();
+    const report = createMockExpertReport('FULL');
+
+    const { rerender } = render(
+      <ExpertOverviewTab
+        bundle={bundle}
+        report={report}
+        readingMode="plain"
+        onInspectPalace={vi.fn()}
+        onGoToHandbook={vi.fn()}
+        onGoToQa={vi.fn()}
+        onGoToRectification={vi.fn()}
+      />,
+    );
+
+    // Plain mode: 30s summary, 3 highlight months, hidden 12-palace score table by default, HonestCheckCard in plain mode
+    expect(screen.getByTestId('plain-30s-summary')).toBeTruthy();
+    expect(screen.getByText(/Chốt Mệnh 30 giây/)).toBeTruthy();
+    expect(screen.getByTestId('plain-highlight-months')).toBeTruthy();
+    expect(screen.queryByTestId('expert-cuc-menh-strip')).toBeNull();
+    expect(screen.queryByTestId('palace-scores-section')).toBeNull();
+    expect(screen.queryByTestId('aspect-3layer-meta')).toBeNull();
+    expect(screen.getByTestId('honest-check-card').getAttribute('data-reading-mode')).toBe('plain');
+
+    // Annual & Monthly elevated right after HonestCheckCard (before AiThaySoCard)
+    const honestEl = screen.getByTestId('honest-check-card');
+    const annualEl = screen.getByTestId('annual-monthly-elevated-section');
+    const aiEl = screen.getByTestId('ai-thay-so-card');
+    expect(honestEl.compareDocumentPosition(annualEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(annualEl.compareDocumentPosition(aiEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    // Expandable 12-palace score table in Plain mode
+    fireEvent.click(screen.getByRole('button', { name: /Xem bảng điểm 12 cung/i }));
+    expect(screen.getByTestId('palace-scores-section')).toBeTruthy();
+
+    // Switch to Expert mode: full Cục–Mệnh–Thân–Lai Nhân, 3-layer aspects, 12-palace scores, expert HonestCheckCard
+    rerender(
+      <ExpertOverviewTab
+        bundle={bundle}
+        report={report}
+        readingMode="expert"
+        onInspectPalace={vi.fn()}
+        onGoToHandbook={vi.fn()}
+        onGoToQa={vi.fn()}
+        onGoToRectification={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByTestId('plain-30s-summary')).toBeNull();
+    expect(screen.getByTestId('expert-cuc-menh-strip')).toBeTruthy();
+    expect(screen.getByTestId('palace-scores-section')).toBeTruthy();
+    expect(screen.getAllByTestId('aspect-3layer-meta').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('honest-check-card').getAttribute('data-reading-mode')).toBe('expert');
+    expect(screen.getByText(/Lưu Niên Bính Ngọ nhập cung Quan Lộc/)).toBeTruthy();
+  });
+
+  it('includes quick topic "Hạn năm & Hạn tháng" in AiThaySoCard and submits Zero-PII reading_calibration in HonestCheckCard', async () => {
+    window.sessionStorage.clear();
+    const bundle = createMockBundle();
+    const report = createMockExpertReport('FULL');
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(JSON.stringify({ ok: true, referenceId: 'CAL-001' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+
+    render(
+      <ExpertOverviewTab
+        bundle={bundle}
+        report={report}
+        readingMode="plain"
+        onInspectPalace={vi.fn()}
+        onGoToHandbook={vi.fn()}
+        onGoToQa={vi.fn()}
+        onGoToRectification={vi.fn()}
+      />,
+    );
+
+    // Quick topic "Hạn năm & Hạn tháng" button in AiThaySoCard
+    const annualTopicBtn = screen.getByRole('button', { name: 'Hạn năm & Hạn tháng' });
+    expect(annualTopicBtn).toBeTruthy();
+    fireEvent.click(annualTopicBtn);
+    expect(annualTopicBtn.getAttribute('aria-pressed')).toBe('true');
+
+    // Calibration bar in HonestCheckCard
+    expect(screen.getByTestId('honest-calibration-bar')).toBeTruthy();
+    expect(screen.getByText(/Nhận định này khớp với thực tế của bạn không\?/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Hạn năm' }));
+    fireEvent.click(screen.getByTestId('calibration-match-btn'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('calibration-confirmation')).toBeTruthy();
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchSpy.mock.calls[0]!;
+    expect(String(url)).toBe('/api/feedback');
+    const body = JSON.parse(String((init as RequestInit).body));
+    expect(body.category).toBe('reading_calibration');
+    expect(body.includeChartContext).toBe(false);
+    expect(body.calibrationData).toMatchObject({
+      chartSha256: bundle.chartSha256,
+      readingMode: 'plain',
+      topic: 'annual_monthly',
+      isMatch: true,
+    });
+
+    // Duplicate submission prevented for same chartSha256 + topic
+    expect((screen.getByTestId('calibration-match-btn') as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByTestId('calibration-mismatch-btn') as HTMLButtonElement).disabled).toBe(true);
   });
 });

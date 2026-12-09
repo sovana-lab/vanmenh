@@ -1,11 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Calendar, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
+import type { ReadingModeId } from '../lib/readingPrefs';
 import { handleRovingTabKeyDown } from '../lib/useDialogA11y';
-import type { WebPalaceViewModel, WebZiweiSheetViewModel } from '../types/viewModels';
+import type {
+  WebExpertAnnualTransitSummary,
+  WebExpertMonthlyWaveEntry,
+  WebPalaceViewModel,
+  WebZiweiSheetViewModel,
+} from '../types/viewModels';
 
 export interface MonthlyTransitTimelineProps {
   sheet: WebZiweiSheetViewModel;
+  readingMode?: ReadingModeId;
+  annualTransitSummary?: WebExpertAnnualTransitSummary;
+  monthlyWave?: WebExpertMonthlyWaveEntry[];
   onSelectBranch?: (branchIndex: number) => void;
 }
 
@@ -78,13 +87,27 @@ function buildMonthlyGuidance(
   return parts.join(' ');
 }
 
-export function MonthlyTransitTimeline({ sheet, onSelectBranch }: MonthlyTransitTimelineProps) {
+export function MonthlyTransitTimeline({
+  sheet,
+  readingMode = 'expert',
+  annualTransitSummary,
+  monthlyWave,
+  onSelectBranch,
+}: MonthlyTransitTimelineProps) {
+  const isPlain = readingMode === 'plain';
   const shouldReduceMotion = useReducedMotion();
 
   const sortedMonths = useMemo(
     () => [...sheet.nguyetHan].sort((a, b) => a.lunarMonth - b.lunarMonth),
     [sheet.nguyetHan],
   );
+  const waveByMonth = useMemo(() => {
+    const map = new Map<number, WebExpertMonthlyWaveEntry>();
+    for (const entry of monthlyWave ?? []) {
+      map.set(entry.lunarMonth, entry);
+    }
+    return map;
+  }, [monthlyWave]);
 
   const [selectedMonth, setSelectedMonth] = useState<number>(() => sortedMonths[0]?.lunarMonth ?? 1);
   const stripRef = useRef<HTMLDivElement | null>(null);
@@ -109,6 +132,7 @@ export function MonthlyTransitTimeline({ sheet, onSelectBranch }: MonthlyTransit
 
   const activeEntry =
     sortedMonths.find((mEntry) => mEntry.lunarMonth === selectedMonth) ?? sortedMonths[0]!;
+  const activeWave = waveByMonth.get(activeEntry.lunarMonth);
   const activeIdx = sortedMonths.findIndex((mEntry) => mEntry.lunarMonth === activeEntry.lunarMonth);
   const palace = sheet.palacesByBranch[activeEntry.branchIndex];
   const oppositePalace = sheet.palacesByBranch[(activeEntry.branchIndex + 6) % 12];
@@ -123,7 +147,28 @@ export function MonthlyTransitTimeline({ sheet, onSelectBranch }: MonthlyTransit
   const isTieuHanPalace = sheet.luuNienSummary?.tieuHanPalaceBranch === activeEntry.branchIndex;
   const isDaiHanPalace = sheet.luuNienSummary?.activeDaiHanPalaceBranch === activeEntry.branchIndex;
 
-  const focusYear = sheet.luuNienSummary?.targetYear ?? new Date().getFullYear();
+  const focusYear =
+    annualTransitSummary?.targetYear ?? sheet.luuNienSummary?.targetYear ?? new Date().getFullYear();
+
+  const resolvedMonthNarrative = isPlain
+    ? activeWave?.plainSummaryVi ||
+      (palace
+        ? buildMonthlyGuidance(
+            palace,
+            matchingSihua.map((s) => s.transform),
+            isLuuNienPalace,
+            isTieuHanPalace,
+          )
+        : '')
+    : activeWave?.expertDetailVi ||
+      (palace
+        ? buildMonthlyGuidance(
+            palace,
+            matchingSihua.map((s) => s.transform),
+            isLuuNienPalace,
+            isTieuHanPalace,
+          )
+        : '');
 
   function handleStepMonth(delta: number) {
     const nextIdx = (activeIdx + delta + sortedMonths.length) % sortedMonths.length;
@@ -138,12 +183,18 @@ export function MonthlyTransitTimeline({ sheet, onSelectBranch }: MonthlyTransit
     <section className="vm-card" aria-labelledby="monthly-transit-heading">
       <div className="vm-card-header" style={{ marginBottom: '1rem' }}>
         <div>
-          <span className="vm-section-index">NHỊP VẬN 12 THÁNG ÂM LỊCH · NĂM {focusYear}</span>
+          <span className="vm-section-index">
+            {isPlain
+              ? `HẠN NĂM & 12 THÁNG ÂM LỊCH · NĂM ${focusYear}`
+              : `LƯU NIÊN × 12 LƯU NGUYỆT · NĂM ${focusYear}`}
+          </span>
           <h2 id="monthly-transit-heading" className="vm-section-title" style={{ marginTop: '0.25rem' }}>
-            Dòng Thời Gian Lưu Nguyệt 12 Tháng
+            {isPlain ? `Nhịp Vận 12 Tháng Năm ${focusYear}` : `Ma Trận Lưu Niên × 12 Lưu Nguyệt (${focusYear})`}
           </h2>
           <p className="vm-subtitle">
-            Chạm từng tháng Âm lịch để xem Nguyệt Hạn đi qua cung nào, đón sao lưu động và Lưu Niên Tứ Hóa nào.
+            {isPlain
+              ? 'Chạm từng tháng Âm lịch để biết tháng nào thuận lợi, tháng nào cần giữ nhịp và việc nên làm.'
+              : 'Chạm từng tháng Âm lịch để xem Nguyệt Hạn đi qua cung nào, Tứ Hóa 4 tầng và sao lưu động (Lộc Tồn/Kình/Đà/Thái Tuế).'}
           </p>
         </div>
 
@@ -168,6 +219,51 @@ export function MonthlyTransitTimeline({ sheet, onSelectBranch }: MonthlyTransit
           </button>
         </div>
       </div>
+
+      {/* Annual Transit Summary Banner (from backend annualTransitSummary) */}
+      {annualTransitSummary && (
+        <div
+          data-testid="annual-transit-summary-banner"
+          style={{
+            marginBottom: '0.85rem',
+            padding: '0.85rem 1rem',
+            borderRadius: 'var(--radius-sm)',
+            border: '1px solid var(--border-fine)',
+            background: 'var(--bg-recessed)',
+          }}
+        >
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.35rem' }}>
+            <strong style={{ fontSize: '0.9375rem', color: 'var(--ink-deep)' }}>
+              Năm {annualTransitSummary.targetYear} ({annualTransitSummary.yearCanChiVi} · {annualTransitSummary.nominalAge} tuổi Âm)
+            </strong>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+              <span className="vm-badge vm-badge-vermilion">
+                Lưu Niên: {annualTransitSummary.luuNienPalaceName} ({annualTransitSummary.luuNienBranchVi})
+              </span>
+              {!isPlain && (
+                <span className="vm-badge vm-badge-gold">
+                  Tiểu Hạn: {annualTransitSummary.tieuHanPalaceName} ({annualTransitSummary.tieuHanBranchVi})
+                </span>
+              )}
+            </div>
+          </div>
+          <p style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.6, color: 'var(--ink-secondary)' }}>
+            {isPlain ? annualTransitSummary.plainSummaryVi : annualTransitSummary.expertSummaryVi}
+          </p>
+          {!isPlain && annualTransitSummary.luuNienSihua.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginTop: '0.5rem' }}>
+              {annualTransitSummary.luuNienSihua.map((sh) => (
+                <span
+                  key={`${sh.transform}-${sh.starName}`}
+                  className={`vm-badge ${sh.transform === 'Hóa Kỵ' ? 'vm-badge-vermilion' : 'vm-badge-gold'}`}
+                >
+                  Lưu {sh.transform}: {sh.starName} ({sh.palaceName})
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* 12-Month Rhythm Wave Visual Bar Strip */}
       <div
@@ -416,6 +512,7 @@ export function MonthlyTransitTimeline({ sheet, onSelectBranch }: MonthlyTransit
                 <button
                   type="button"
                   className="vm-btn vm-btn-sm"
+                  style={{ minHeight: '44px' }}
                   onClick={() => onSelectBranch(activeEntry.branchIndex)}
                 >
                   <span>Soi cung {palace.palaceName} trên Địa Bàn</span>
@@ -424,7 +521,8 @@ export function MonthlyTransitTimeline({ sheet, onSelectBranch }: MonthlyTransit
               )}
             </div>
 
-            {/* Stars & Annual Transits */}
+            {/* Stars & Annual Transits — Expert Mode */}
+            {!isPlain && (
             <div
               style={{
                 display: 'grid',
@@ -516,6 +614,7 @@ export function MonthlyTransitTimeline({ sheet, onSelectBranch }: MonthlyTransit
                 )}
               </div>
             </div>
+            )}
 
             {/* Practical Monthly Guidance */}
             <div className="vm-callout">
@@ -530,16 +629,41 @@ export function MonthlyTransitTimeline({ sheet, onSelectBranch }: MonthlyTransit
                 }}
               >
                 <Sparkles size={16} strokeWidth={1.5} color="var(--vermilion-ink)" aria-hidden="true" />
-                <span>Gợi ý nhịp hành động Tháng {activeEntry.lunarMonth}</span>
+                <span>
+                  Gợi ý nhịp hành động Tháng {activeEntry.lunarMonth}
+                  {isPlain ? '' : ' · Chi tiết Lưu Nguyệt'}
+                </span>
               </div>
               <p style={{ margin: 0, fontSize: '0.9375rem', lineHeight: 1.65, color: 'var(--ink-secondary)' }}>
-                {buildMonthlyGuidance(
-                  palace,
-                  matchingSihua.map((s) => s.transform),
-                  isLuuNienPalace,
-                  isTieuHanPalace,
-                )}
+                {resolvedMonthNarrative}
               </p>
+              {activeWave && (activeWave.nenLamVi.length > 0 || activeWave.canTranhVi.length > 0) && (
+                <div
+                  style={{
+                    marginTop: '0.6rem',
+                    paddingTop: '0.5rem',
+                    borderTop: '1px solid var(--border-fine)',
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                    gap: '0.5rem 1rem',
+                    fontSize: '0.85rem',
+                    color: 'var(--ink-secondary)',
+                  }}
+                >
+                  {activeWave.nenLamVi[0] && (
+                    <div>
+                      <strong style={{ color: 'var(--jade-ink)' }}>Nên làm: </strong>
+                      {activeWave.nenLamVi[0]}
+                    </div>
+                  )}
+                  {activeWave.canTranhVi[0] && (
+                    <div>
+                      <strong style={{ color: 'var(--vermilion-ink)' }}>Cần tránh: </strong>
+                      {activeWave.canTranhVi[0]}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </m.div>
         </AnimatePresence>

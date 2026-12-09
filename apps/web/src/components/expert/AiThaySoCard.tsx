@@ -30,6 +30,7 @@ const DEFAULT_AI_WORKER_URL = 'https://vanmenh-ai.toanhinh1977.workers.dev';
 
 const QUICK_TOPICS = [
   { id: 'overview', label: 'Tổng quan cốt cách' },
+  { id: 'annual_monthly', label: 'Hạn năm & Hạn tháng' },
   { id: 'career', label: 'Sự nghiệp & Tài lộc' },
   { id: 'love', label: 'Tình duyên & Gia đạo' },
   { id: 'caution', label: 'Sao hung & cách hóa giải' },
@@ -42,9 +43,20 @@ function getWorkerBaseUrl(): string {
 
 function buildReadingModeDirective(readingMode: ReadingModeId): string {
   if (readingMode === 'expert') {
-    return '[CHẾ ĐỘ ĐỌC: CHUYÊN SÂU] Phân tích đầy đủ theo cổ thư, nêu rõ chính tinh, phụ tinh, độ sáng (Miếu/Vượng/Đắc/Hãm), Tứ Hóa, Tuần-Triệt và tam phương tứ chính.';
+    return [
+      '[CHẾ ĐỘ ĐỌC: CHUYÊN SÂU — CẤU TRÚC HỌC THUẬT 4 PHẦN]',
+      'Trình bày đúng 4 mục rõ ràng:',
+      '1. Cách cục & Miếu/Vượng/Đắc/Hãm của Chính tinh/Phụ tinh chủ chốt;',
+      '2. Tam Phương Tứ Chính & Tứ Hóa 4 tầng (Bản Mệnh / Đại Hạn / Lưu Niên / Lưu Nguyệt) cùng Tuần-Triệt;',
+      '3. Căn cứ cổ thư (Tử Vi Đẩu Số Toàn Thư / Tam Hợp Phái / Đẩu Số Tuyên Vi) — chỉ trích dẫn nguyên lý phù hợp sao đã an;',
+      '4. Định hướng hành động & cách hóa giải thực tế.',
+    ].join(' ');
   }
-  return '[CHẾ ĐỘ ĐỌC: DỄ HIỂU] Luận giải bằng tiếng Việt đời thường dễ hiểu cho người mới; tránh dùng thuật ngữ Hán-Việt chưa giải thích; tập trung vào ứng dụng và lời khuyên thực tế.';
+  return [
+    '[CHẾ ĐỘ ĐỌC: DỄ HIỂU — CHỐNG LAN MAN]',
+    'Trả lời tối đa 4 gạch đầu dòng súc tích bằng tiếng Việt đời thường, thẳng vào ý chính và việc nên làm ngay.',
+    'TUYỆT ĐỐI KHÔNG liệt kê danh sách sao dài dòng hay dùng thuật ngữ Hán-Việt chưa giải thích (nếu bắt buộc nhắc, dịch ngay sang ý nghĩa thực tế).',
+  ].join(' ');
 }
 
 function buildCompactChartSummary(
@@ -59,9 +71,30 @@ function buildCompactChartSummary(
     `Phái: ${sheet.siloLabelVi} | ${sheet.yinYangLabelVi ?? ''} | ${sheet.napAmVi} | ${sheet.cucNameVi}`,
     `Âm lịch: ${lunar.lunarDay}/${lunar.lunarMonth}/${lunar.lunarYear} | Giờ ${bundle.temporal.trueSolarTime.shichenBranchVi}`,
   ];
-  if (sheet.luuNienSummary) {
+  if (report.annualTransitSummary) {
+    const ats = report.annualTransitSummary;
+    const atsSummary = readingMode === 'plain' ? ats.plainSummaryVi : ats.expertSummaryVi;
     lines.push(
-      `Lưu Niên ${sheet.luuNienSummary.targetYear} (${sheet.luuNienSummary.yearCanChiVi}, ${sheet.luuNienSummary.nominalAge} tuổi Âm).`,
+      `Tổng quan Lưu Niên ${ats.targetYear} (${ats.yearCanChiVi}, ${ats.nominalAge} tuổi): Lưu Niên cung ${ats.luuNienPalaceName} (${ats.luuNienBranchVi}), Tiểu Hạn cung ${ats.tieuHanPalaceName} (${ats.tieuHanBranchVi}). ${atsSummary}`,
+    );
+  } else if (sheet.luuNienSummary) {
+    const lnPalace = sheet.palacesByBranch[sheet.luuNienSummary.luuNienPalaceBranch];
+    const thPalace = sheet.palacesByBranch[sheet.luuNienSummary.tieuHanPalaceBranch];
+    const lnSihua = sheet.luuNienSihua
+      .map((sh) => `${sh.transform}: ${sh.starName} (${sh.palaceName})`)
+      .join('; ');
+    lines.push(
+      `Lưu Niên ${sheet.luuNienSummary.targetYear} (${sheet.luuNienSummary.yearCanChiVi}, ${sheet.luuNienSummary.nominalAge} tuổi Âm): cung Lưu Niên ${lnPalace?.palaceName ?? ''} (${lnPalace?.branchVi ?? ''}), Tiểu Hạn ${thPalace?.palaceName ?? ''} (${thPalace?.branchVi ?? ''})${lnSihua ? ` | Lưu Niên Tứ Hóa: ${lnSihua}` : ''}.`,
+    );
+  }
+  if (report.monthlyWave && report.monthlyWave.length > 0) {
+    const peaks = report.monthlyWave.filter((m) => m.tag === 'DINH_LOC').map((m) => `T${m.lunarMonth}(${m.palaceName}, ${m.score}đ)`);
+    const lows = report.monthlyWave.filter((m) => m.tag === 'DAY_HAN').map((m) => `T${m.lunarMonth}(${m.palaceName}, ${m.score}đ)`);
+    const monthDigest = report.monthlyWave
+      .map((m) => `T${m.lunarMonth}:${m.palaceName}(${m.score}đ${m.sihuaTags.length ? `,${m.sihuaTags.slice(0, 2).join('/')}` : ''})`)
+      .join(' | ');
+    lines.push(
+      `12 Lưu Nguyệt năm ${report.targetYear}: Đỉnh Lộc=${peaks.join(', ') || '—'}; Đáy Hạn=${lows.join(', ') || '—'}. Nhịp 12 tháng: ${monthDigest}.`,
     );
   }
   const keyPalaces = ['Mệnh', 'Quan Lộc', 'Tài Bạch', 'Phu Thê', 'Phúc Đức', 'Thiên Di', 'Điền Trạch', 'Tật Ách'];
@@ -412,13 +445,17 @@ export function AiThaySoCard({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--vermilion-ink)]">
-            THẦY SỐ VẬN MỆNH · LUẬN GIẢI CHUYÊN SÂU
+            {isPlain
+              ? 'THẦY SỐ VẬN MỆNH · TÓM GỌN DỄ HIỂU'
+              : 'THẦY SỐ VẬN MỆNH · LUẬN GIẢI CHUYÊN SÂU'}
           </p>
           <h3 id="ai-thay-so-heading" className="m-0 font-display text-lg font-bold text-[var(--ink-deep)]">
             Luận Giải Theo Lá Số &amp; Nghe Giọng Thầy Số
           </h3>
           <p className="mt-1 mb-0 text-[13px] text-[var(--ink-secondary)]">
-            Bám sát 100% sao đã an trên lá số (không bịa sao), hỗ trợ đọc thành tiếng.
+            {isPlain
+              ? 'Chế độ Dễ hiểu: trả lời tối đa 4 ý ngắn gọn, thẳng vào việc cần làm, không liệt kê sao dài dòng.'
+              : 'Chế độ Chuyên sâu: bám sát 100% sao đã an, trình bày đủ 4 phần học thuật (Cách cục · Tam Phương Tứ Hóa · Cổ thư · Hóa giải).'}
           </p>
         </div>
 
@@ -459,7 +496,7 @@ export function AiThaySoCard({
             type="button"
             aria-pressed={selectedTopic === t.label}
             onClick={() => setSelectedTopic(t.label)}
-            className={`min-h-[34px] rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer ${
+            className={`min-h-[44px] rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer ${
               selectedTopic === t.label
                 ? 'border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                 : 'border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] hover:text-[var(--ink-deep)]'
@@ -489,7 +526,13 @@ export function AiThaySoCard({
             className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-[var(--vermilion-anchor)] px-4 py-2 text-sm font-semibold text-[var(--vermilion-cta-text)] transition-colors hover:bg-[var(--vermilion-hover)] disabled:opacity-60 cursor-pointer whitespace-nowrap"
           >
             {aiLoading ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Sparkles size={15} aria-hidden="true" />}
-            <span>{aiLoading ? 'Đang luận giải…' : 'Luận giải chuyên sâu'}</span>
+            <span>
+              {aiLoading
+                ? 'Đang luận giải…'
+                : isPlain
+                  ? 'Luận giải nhanh (4 ý)'
+                  : 'Luận giải chuyên sâu'}
+            </span>
           </button>
 
           <button

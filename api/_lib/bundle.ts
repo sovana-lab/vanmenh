@@ -62,6 +62,7 @@ import {
   buildInvariantExpertReport,
   cleanClassicalSource,
 } from './expertSynthesis.js';
+import { computeAnnualTransitSummary } from './expertScoring.js';
 import { computeNumerologyAndConvergence } from './numerology.js';
 import type { ValidatedBirthInput, ValidatedChartBundleRequest } from './validation.js';
 
@@ -1306,7 +1307,7 @@ export function computeServerChartBundle(
       : input.activeSilo === 'toan-thu'
         ? chart.ziweiToanThu
         : chart.ziweiNamPhai;
-  const expertReport = isInvariantIntersection
+  const baseExpertReport = isInvariantIntersection
     ? buildInvariantExpertReport({
         targetYear: input.targetYear,
         birthYear: effectiveTemporal.lunarActive.lunarYear || input.year,
@@ -1321,6 +1322,18 @@ export function computeServerChartBundle(
         solverReport,
         kbRuleMap,
       });
+  const expertReport = isInvariantIntersection
+    ? baseExpertReport
+    : {
+        ...baseExpertReport,
+        annualTransitSummary: computeAnnualTransitSummary(
+          activeSheetIr,
+          effectiveTemporal,
+          baseExpertReport.palaceScores,
+          baseExpertReport.monthlyWave,
+          input.targetYear,
+        ),
+      };
 
   const chartSha256 = isInvariantIntersection
     ? sha256Canonical({

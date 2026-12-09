@@ -14,6 +14,7 @@ export type FeedbackCategory =
   | 'feature'
   | 'praise'
   | 'rectification_calibration'
+  | 'reading_calibration'
   | 'other';
 
 const VALID_CATEGORIES = new Set<FeedbackCategory>([
@@ -23,6 +24,7 @@ const VALID_CATEGORIES = new Set<FeedbackCategory>([
   'feature',
   'praise',
   'rectification_calibration',
+  'reading_calibration',
   'other',
 ]);
 
@@ -33,6 +35,7 @@ const CATEGORY_TITLES: Record<FeedbackCategory, string> = {
   feature: 'Đề xuất tính năng',
   praise: 'Đánh giá tích cực',
   rectification_calibration: 'Hiệu chuẩn Khảo Giờ Sinh (Ẩn danh)',
+  reading_calibration: 'Hiệu chuẩn Độ khớp Luận giải (Ẩn danh)',
   other: 'Góp ý khác',
 };
 
@@ -151,6 +154,96 @@ export function sanitizeCalibrationPayload(raw: unknown): SanitizedCalibrationPa
   };
 }
 
+export type ReadingCalibrationMode = 'plain' | 'expert';
+export type ReadingCalibrationTopic =
+  | 'overview'
+  | 'career'
+  | 'love'
+  | 'annual_monthly'
+  | 'caution';
+export type ReadingCalibrationTag =
+  | 'CAT_TRUNG_TANG_SAT'
+  | 'LOVE_GAP'
+  | 'CAREER_SHIFT'
+  | 'FINANCE_PRESSURE'
+  | 'HEALTH_ALERT'
+  | 'ANNUAL_ACCURATE';
+
+const VALID_READING_MODES = new Set<ReadingCalibrationMode>(['plain', 'expert']);
+const VALID_READING_TOPICS = new Set<ReadingCalibrationTopic>([
+  'overview',
+  'career',
+  'love',
+  'annual_monthly',
+  'caution',
+]);
+const VALID_READING_TAGS = new Set<ReadingCalibrationTag>([
+  'CAT_TRUNG_TANG_SAT',
+  'LOVE_GAP',
+  'CAREER_SHIFT',
+  'FINANCE_PRESSURE',
+  'HEALTH_ALERT',
+  'ANNUAL_ACCURATE',
+]);
+
+export interface SanitizedReadingCalibrationPayload {
+  chartSha256: string;
+  readingMode: ReadingCalibrationMode;
+  topic: ReadingCalibrationTopic;
+  isMatch: boolean;
+  lifeEventTags: ReadingCalibrationTag[];
+}
+
+/**
+ * Strict Zero-PII sanitizer for anonymous reading calibration feedback.
+ * Strips/ignores all unapproved keys (names, birth dates, emails, phones, free text).
+ */
+export function sanitizeReadingCalibrationPayload(
+  raw: unknown,
+): SanitizedReadingCalibrationPayload | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const src = raw as Record<string, unknown>;
+
+  const shaRaw = typeof src['chartSha256'] === 'string' ? src['chartSha256'].trim() : '';
+  if (!SAFE_HEX_RE.test(shaRaw)) return null;
+
+  const modeRaw = src['readingMode'];
+  if (typeof modeRaw !== 'string' || !VALID_READING_MODES.has(modeRaw as ReadingCalibrationMode)) {
+    return null;
+  }
+
+  const topicRaw = src['topic'];
+  if (typeof topicRaw !== 'string' || !VALID_READING_TOPICS.has(topicRaw as ReadingCalibrationTopic)) {
+    return null;
+  }
+
+  const isMatchRaw = src['isMatch'];
+  if (typeof isMatchRaw !== 'boolean') return null;
+
+  const lifeEventTags: ReadingCalibrationTag[] = [];
+  if (Array.isArray(src['lifeEventTags'])) {
+    const seen = new Set<ReadingCalibrationTag>();
+    for (const item of src['lifeEventTags']) {
+      if (lifeEventTags.length >= 6) break;
+      if (typeof item === 'string' && VALID_READING_TAGS.has(item as ReadingCalibrationTag)) {
+        const tag = item as ReadingCalibrationTag;
+        if (!seen.has(tag)) {
+          seen.add(tag);
+          lifeEventTags.push(tag);
+        }
+      }
+    }
+  }
+
+  return {
+    chartSha256: shaRaw.toLowerCase(),
+    readingMode: modeRaw as ReadingCalibrationMode,
+    topic: topicRaw as ReadingCalibrationTopic,
+    isMatch: isMatchRaw,
+    lifeEventTags,
+  };
+}
+
 const CONTROL_CHAR_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/gu;
 const DEFAULT_PUBLIC_FEEDBACK_REPO = 'sovana-lab/sovana';
 
@@ -243,20 +336,35 @@ export default {
       ? (catRaw as FeedbackCategory)
       : 'other';
 
-    const isCalibration = category === 'rectification_calibration';
-    const calibrationData = isCalibration
+    const isRectificationCalibration = category === 'rectification_calibration';
+    const isReadingCalibration = category === 'reading_calibration';
+    const isCalibration = isRectificationCalibration || isReadingCalibration;
+
+    const rectificationCalibrationData = isRectificationCalibration
       ? sanitizeCalibrationPayload(body['calibrationData'])
       : null;
+    const readingCalibrationData = isReadingCalibration
+      ? sanitizeReadingCalibrationPayload(body['calibrationData'])
+      : null;
+    const calibrationData = rectificationCalibrationData ?? readingCalibrationData;
 
-    if (isCalibration && !calibrationData) {
+    if (isRectificationCalibration && !rectificationCalibrationData) {
       return errorResponse(
         400,
         'VALIDATION_ERROR',
         'Dữ liệu hiệu chuẩn giờ sinh không hợp lệ (cần predictedBranch, trueBranch 0..11, top1ProbPct, askedCount).',
       );
     }
+    if (isReadingCalibration && !readingCalibrationData) {
+      return errorResponse(
+        400,
+        'VALIDATION_ERROR',
+        'Dữ liệu hiệu chuẩn luận giải không hợp lệ (cần chartSha256, readingMode, topic, isMatch).',
+      );
+    }
 
     // Strict Zero-PII: calibration issues never accept free-text message, contact, chartContext, or arbitrary pagePath/viewport
+    const effectiveRating = isCalibration ? null : rating;
     const message = isCalibration ? '' : cleanText(body['message'], 2000);
     const contact = isCalibration ? '' : cleanText(body['contact'], 120);
     const rawPagePath = cleanText(body['pagePath'], 160);
@@ -274,7 +382,7 @@ export default {
     const includeChartContext = !isCalibration && body['includeChartContext'] !== false;
     const chartContext = includeChartContext ? sanitizeChartContext(body['chartContext']) : null;
 
-    if (!isCalibration && rating === null && message.length < 3) {
+    if (!isCalibration && effectiveRating === null && message.length < 3) {
       return errorResponse(
         400,
         'VALIDATION_ERROR',
@@ -290,14 +398,16 @@ export default {
     );
 
     const submittedAt = new Date().toISOString();
-    const referenceId = isCalibration
-      ? `cal-${Date.now().toString(36)}`
-      : `fb-${Date.now().toString(36)}`;
+    const referenceId = isReadingCalibration
+      ? `rcal-${Date.now().toString(36)}`
+      : isRectificationCalibration
+        ? `cal-${Date.now().toString(36)}`
+        : `fb-${Date.now().toString(36)}`;
     const baseStructuredPayload = {
       schemaVersion: '1.0.0',
       referenceId,
       submittedAt,
-      rating,
+      rating: effectiveRating,
       category,
       categoryVi: CATEGORY_TITLES[category],
       message,
@@ -319,25 +429,32 @@ export default {
         : {}),
     };
 
-    const summarySnippet = isCalibration && calibrationData
-      ? `pred=${calibrationData.predictedBranch} true=${calibrationData.trueBranch} match=${calibrationData.isMatch} asked=${calibrationData.askedCount}`
-      : sanitizeGitHubMarkdown(
-          (message || `${CATEGORY_TITLES[category]} (${rating ?? '-'} sao)`).replace(/\s+/g, ' '),
-        ).slice(0, 72);
+    const summarySnippet =
+      isReadingCalibration && readingCalibrationData
+        ? `topic=${readingCalibrationData.topic} mode=${readingCalibrationData.readingMode} match=${readingCalibrationData.isMatch} tags=${readingCalibrationData.lifeEventTags.length}`
+        : isRectificationCalibration && rectificationCalibrationData
+          ? `pred=${rectificationCalibrationData.predictedBranch} true=${rectificationCalibrationData.trueBranch} match=${rectificationCalibrationData.isMatch} asked=${rectificationCalibrationData.askedCount}`
+          : sanitizeGitHubMarkdown(
+              (message || `${CATEGORY_TITLES[category]} (${effectiveRating ?? '-'} sao)`).replace(/\s+/g, ' '),
+            ).slice(0, 72);
     const ratingTag = isCalibration
       ? '[Calibration]'
-      : rating !== null
-        ? `[${rating}★]`
+      : effectiveRating !== null
+        ? `[${effectiveRating}★]`
         : '[Góp ý]';
-    const issueTitle = isCalibration
-      ? `[RectificationCalibration] ${summarySnippet}`
-      : `[UserFeedback]${ratingTag}[${category}] ${summarySnippet}`;
+    const issueTitle = isReadingCalibration
+      ? `[ReadingCalibration] ${summarySnippet}`
+      : isRectificationCalibration
+        ? `[RectificationCalibration] ${summarySnippet}`
+        : `[UserFeedback]${ratingTag}[${category}] ${summarySnippet}`;
 
-    const safeMessage = isCalibration
-      ? '_(Dữ liệu hiệu chuẩn Khảo Giờ Sinh 100% ẩn danh — không chứa thông tin định danh cá nhân)_'
-      : message
-        ? sanitizeGitHubMarkdown(message)
-        : '_(Người dùng chỉ gửi đánh giá sao)_';
+    const safeMessage = isReadingCalibration
+      ? '_(Dữ liệu hiệu chuẩn Độ khớp Luận giải 100% ẩn danh — không chứa thông tin định danh cá nhân)_'
+      : isRectificationCalibration
+        ? '_(Dữ liệu hiệu chuẩn Khảo Giờ Sinh 100% ẩn danh — không chứa thông tin định danh cá nhân)_'
+        : message
+          ? sanitizeGitHubMarkdown(message)
+          : '_(Người dùng chỉ gửi đánh giá sao)_';
     const safePagePath = sanitizeInlineCode(pagePath);
     const safeViewport = sanitizeInlineCode(viewport);
     const contactLine = contact
@@ -349,7 +466,7 @@ export default {
     const issueBody = [
       `## Phản hồi từ người dùng Vận Mệnh (${referenceId})`,
       '',
-      `- **Đánh giá:** ${rating !== null ? `${'★'.repeat(rating)}${'☆'.repeat(5 - rating)} (${rating}/5)` : 'Không chọn sao'}`,
+      `- **Đánh giá:** ${effectiveRating !== null ? `${'★'.repeat(effectiveRating)}${'☆'.repeat(5 - effectiveRating)} (${effectiveRating}/5)` : 'Không chọn sao'}`,
       `- **Phân loại:** ${CATEGORY_TITLES[category]} (\`${category}\`)`,
       `- **Thời gian:** ${submittedAt}`,
       ...(safePagePath ? [`- **Trang:** \`${safePagePath}\``] : []),
@@ -365,9 +482,11 @@ export default {
       '```',
     ].join('\n');
 
-    const issueLabels = isCalibration
-      ? ['calibration-data', 'cat:rectification_calibration']
-      : ['user-feedback', `cat:${category}`, ...(rating !== null ? [`rating:${rating}`] : [])];
+    const issueLabels = isReadingCalibration
+      ? ['calibration-data', 'reading-calibration']
+      : isRectificationCalibration
+        ? ['calibration-data', 'cat:rectification_calibration']
+        : ['user-feedback', `cat:${category}`, ...(effectiveRating !== null ? [`rating:${effectiveRating}`] : [])];
 
     if (!token) {
       // Structured stdout log captured by Vercel Runtime Logs even before token is provisioned

@@ -395,3 +395,49 @@ export function submitRectificationCalibration(
     signal,
   });
 }
+
+export type ReadingCalibrationMode = 'plain' | 'expert';
+export type ReadingCalibrationTopic =
+  | 'overview'
+  | 'career'
+  | 'love'
+  | 'annual_monthly'
+  | 'caution';
+export type ReadingCalibrationTag =
+  | 'CAT_TRUNG_TANG_SAT'
+  | 'LOVE_GAP'
+  | 'CAREER_SHIFT'
+  | 'FINANCE_PRESSURE'
+  | 'HEALTH_ALERT'
+  | 'ANNUAL_ACCURATE';
+
+export interface ReadingCalibrationPayload {
+  chartSha256: string;
+  readingMode: ReadingCalibrationMode;
+  topic: ReadingCalibrationTopic;
+  isMatch: boolean;
+  lifeEventTags?: ReadingCalibrationTag[];
+}
+
+export function submitReadingCalibration(
+  calibrationData: ReadingCalibrationPayload,
+  signal?: AbortSignal,
+): Promise<{ ok: true; referenceId?: string }> {
+  return requestJson('/api/feedback', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      category: 'reading_calibration',
+      includeChartContext: false,
+      calibrationData: {
+        chartSha256: calibrationData.chartSha256,
+        readingMode: calibrationData.readingMode,
+        topic: calibrationData.topic,
+        isMatch: calibrationData.isMatch,
+        lifeEventTags: calibrationData.lifeEventTags ?? [],
+      },
+      pagePath: typeof window !== 'undefined' ? window.location.pathname : undefined,
+    }),
+    signal,
+  });
+}

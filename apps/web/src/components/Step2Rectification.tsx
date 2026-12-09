@@ -738,15 +738,24 @@ export function Step2Rectification({
                 gap: '0.75rem',
               }}
             >
-              {(
-                [
-                  { key: 'A' as const, title: 'Chân dung A', profile: rectification.headToHeadChallenge.profileA },
-                  { key: 'B' as const, title: 'Chân dung B', profile: rectification.headToHeadChallenge.profileB },
-                ] as const
-              ).map(({ key, title, profile }) => {
-                const strengths = toBulletList(profile.strengthsVi);
-                const shadows = toBulletList(profile.shadowWeaknessesVi);
-                const lifeContexts = toBulletList(profile.lifeContextVi);
+              {(() => {
+                // ponytail: server sends optionA/optionB while legacy/mock shapes may use profileA/profileB
+                const h2h = rectification.headToHeadChallenge as unknown as {
+                  optionA?: { strengthsVi?: string | string[]; shadowWeaknessesVi?: string | string[]; lifeContextVi?: string | string[] };
+                  optionB?: { strengthsVi?: string | string[]; shadowWeaknessesVi?: string | string[]; lifeContextVi?: string | string[] };
+                  profileA?: { strengthsVi?: string | string[]; shadowWeaknessesVi?: string | string[]; lifeContextVi?: string | string[] };
+                  profileB?: { strengthsVi?: string | string[]; shadowWeaknessesVi?: string | string[]; lifeContextVi?: string | string[] };
+                };
+                return (
+                  [
+                    { key: 'A' as const, title: 'Chân dung A', profile: h2h.optionA ?? h2h.profileA },
+                    { key: 'B' as const, title: 'Chân dung B', profile: h2h.optionB ?? h2h.profileB },
+                  ] as const
+                ).map(({ key, title, profile }) => {
+                  if (!profile) return null;
+                  const strengths = toBulletList(profile.strengthsVi);
+                  const shadows = toBulletList(profile.shadowWeaknessesVi);
+                  const lifeContexts = toBulletList(profile.lifeContextVi);
 
                 return (
                   <div
@@ -806,7 +815,8 @@ export function Step2Rectification({
                     )}
                   </div>
                 );
-              })}
+              });
+              })()}
             </div>
 
             <div

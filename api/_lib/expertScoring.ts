@@ -143,7 +143,7 @@ export function computeExpertPalaceScores(sheet: ZiweiChartIR): ExpertPalaceScor
     const maleficLabel = severeMalefics.slice(0, 4).join(', ');
     const catTrungTangSatVi =
       hasBrightMask && severeMalefics.length > 0
-        ? `Cát trung tàng Sát: dù có chính tinh/cát tinh trợ lực, cung ${entry.palaceName} (${entry.branchVi}) vẫn đồng cung ${maleficLabel} — dễ phát sinh điểm gãy đột ngột hoặc áp lực ngầm nếu chủ quan.`
+        ? `Cát trung tàng Sát: cung ${entry.palaceName} đồng cung ${maleficLabel}, dễ có áp lực ngầm nếu chủ quan.`
         : null;
 
     const annualDelta = entry.annualDelta ?? 0;
@@ -165,18 +165,18 @@ export function computeExpertPalaceScores(sheet: ZiweiChartIR): ExpertPalaceScor
 }
 
 const PALACE_RISK_REMEDY: Record<string, string> = {
-  Mệnh: 'Giữ nhịp quyết định điềm tĩnh, tránh nóng vội khi gặp áp lực và luôn có người phản biện đáng tin trước quyết định lớn.',
-  'Phụ Mẫu': 'Chủ động quan tâm sức khỏe cha mẹ và giữ giao tiếp mềm mỏng với cấp trên để tránh hiểu lầm không đáng có.',
-  'Phúc Đức': 'Ưu tiên ngủ đủ, giải tỏa căng thẳng tinh thần định kỳ và hạn chế dính vào chuyện thị phi dòng họ.',
-  'Điền Trạch': 'Kiểm tra kỹ giấy tờ pháp lý trước khi mua bán nhà đất, giữ không gian sống gọn gàng thoáng sáng.',
-  'Quan Lộc': 'Làm việc theo quy trình rõ ràng, lưu bằng chứng bằng văn bản và tránh ôm đồm nhiều đầu việc một lúc.',
-  'Nô Bộc': 'Thận trọng khi cho vay mượn, đứng tên bảo lãnh hoặc hùn hạp làm ăn với bạn bè/đối tác chưa kiểm chứng kỹ.',
-  'Thiên Di': 'Đi xa hoặc đổi môi trường cần chuẩn bị kế hoạch dự phòng rõ ràng, giữ lời nói chuẩn mực khi giao tiếp xã hội.',
-  'Tật Ách': 'Khám sức khỏe định kỳ 6 tháng/lần, điều chỉnh giờ ngủ và ăn uống điều độ thay vì đợi cơ thể lên tiếng.',
-  'Tài Bạch': 'Tách riêng một khoản tiền dự phòng (tối thiểu 6 tháng chi tiêu), tránh đầu tư lướt sóng hoặc vay nợ quá sức.',
-  'Tử Tức': 'Kiên nhẫn lắng nghe con cái và chọn cách đồng hành nhẹ nhàng thay vì áp đặt kỳ vọng cứng nhắc.',
-  'Phu Thê': 'Chậm lại để tìm hiểu kỹ trước khi cam kết lâu dài, ưu tiên đối thoại thẳng thắn và tránh mang áp lực bên ngoài về nhà.',
-  'Huynh Đệ': 'Minh bạch ranh giới tài chính giữa anh em, giúp nhau bằng công sức hoặc định hướng thay vì đứng ra vay hộ.',
+  Mệnh: 'Giữ nhịp quyết định điềm tĩnh, tránh nóng vội khi gặp áp lực.',
+  'Phụ Mẫu': 'Quan tâm sức khỏe cha mẹ và giữ giao tiếp mềm mỏng với cấp trên.',
+  'Phúc Đức': 'Ưu tiên ngủ đủ, giải tỏa căng thẳng định kỳ và tránh thị phi.',
+  'Điền Trạch': 'Kiểm tra kỹ giấy tờ pháp lý trước khi mua bán nhà đất.',
+  'Quan Lộc': 'Làm việc theo quy trình rõ ràng, lưu văn bản và tránh ôm đồm.',
+  'Nô Bộc': 'Thận trọng khi cho vay mượn, bảo lãnh hoặc hùn hạp làm ăn.',
+  'Thiên Di': 'Chuẩn bị kế hoạch dự phòng khi đi xa và giữ lời nói chuẩn mực.',
+  'Tật Ách': 'Khám sức khỏe định kỳ, điều chỉnh giờ ngủ và ăn uống điều độ.',
+  'Tài Bạch': 'Giữ quỹ dự phòng tối thiểu 6 tháng, tránh lướt sóng hay vay nợ quá sức.',
+  'Tử Tức': 'Kiên nhẫn lắng nghe con cái, đồng hành nhẹ nhàng thay vì áp đặt.',
+  'Phu Thê': 'Tìm hiểu kỹ trước khi cam kết, ưu tiên đối thoại thẳng thắn.',
+  'Huynh Đệ': 'Minh bạch ranh giới tài chính giữa anh em, tránh đứng ra vay hộ.',
 };
 
 export function detectTuHuyetAlert(
@@ -244,18 +244,18 @@ export function detectTuHuyetAlert(
 }
 
 const PALACE_YEAR_THEME: Record<string, string> = {
-  Mệnh: 'tự nhìn lại định hướng cá nhân, thay đổi tư duy hoặc bước ngoặt bản thân',
-  'Phụ Mẫu': 'gia đình, cha mẹ, chuyện học hành – giấy tờ hoặc mối quan hệ với cấp trên',
-  'Phúc Đức': 'đời sống tinh thần, tâm lý, chuyện họ hàng và nhu cầu tìm lại sự cân bằng',
-  'Điền Trạch': 'chỗ ở, nhà cửa, chuyển dọn, sửa sang hoặc tài sản tích lũy',
-  'Quan Lộc': 'công việc, học tập, áp lực thành tích hoặc đổi hướng nghề nghiệp',
-  'Nô Bộc': 'bạn bè, đồng nghiệp, cộng sự và các mối quan hệ hợp tác xung quanh',
-  'Thiên Di': 'di chuyển, đi xa, thay đổi môi trường sống/làm việc hoặc giao tiếp bên ngoài',
-  'Tật Ách': 'sức khỏe thể chất, giấc ngủ, áp lực tinh thần và nếp sinh hoạt',
-  'Tài Bạch': 'dòng tiền, thu nhập, chi tiêu lớn hoặc cách xoay xở tài chính',
-  'Tử Tức': 'con cái, chuyện sáng tạo, dự án riêng hoặc lứa tuổi đàn em',
-  'Phu Thê': 'tình cảm, người yêu/bạn đời, cam kết gắn bó hoặc khoảng lặng cảm xúc',
-  'Huynh Đệ': 'anh chị em, bạn bè thân thiết và chia sẻ tài chính – trách nhiệm gần',
+  Mệnh: 'định hướng cá nhân',
+  'Phụ Mẫu': 'gia đình & giấy tờ',
+  'Phúc Đức': 'tinh thần & nghỉ ngơi',
+  'Điền Trạch': 'nhà cửa & tài sản',
+  'Quan Lộc': 'công việc & học tập',
+  'Nô Bộc': 'đồng nghiệp & hợp tác',
+  'Thiên Di': 'di chuyển & giao tiếp',
+  'Tật Ách': 'sức khỏe & sinh hoạt',
+  'Tài Bạch': 'thu chi & dòng tiền',
+  'Tử Tức': 'con cái & sáng tạo',
+  'Phu Thê': 'tình cảm & gia đạo',
+  'Huynh Đệ': 'anh em & bạn thân',
 };
 
 export function computePastThreeYears(
@@ -313,34 +313,28 @@ export function computePastThreeYears(
 
     const headlineVi =
       tone === 'THU_THACH'
-        ? `Năm ${y} (${ln.yearCanChiVi}) · Nhịp thử thách & tái sắp xếp ở cung ${lnPalace.palaceName}`
+        ? `Năm ${y} (${ln.yearCanChiVi}) · Thử thách tại ${lnPalace.palaceName}`
         : tone === 'CAT'
-          ? `Năm ${y} (${ln.yearCanChiVi}) · Điểm sáng mở lối ở cung ${lnPalace.palaceName}`
-          : `Năm ${y} (${ln.yearCanChiVi}) · Chuyển nhịp & đan xen cơ hội tại cung ${lnPalace.palaceName}`;
+          ? `Năm ${y} (${ln.yearCanChiVi}) · Điểm sáng tại ${lnPalace.palaceName}`
+          : `Năm ${y} (${ln.yearCanChiVi}) · Chuyển nhịp tại ${lnPalace.palaceName}`;
 
     const transitNotes: string[] = [];
-    if (hoaLoc) transitNotes.push(`Lưu Hóa Lộc chiếu cung ${hoaLoc.palaceName}`);
-    if (hoaKy) transitNotes.push(`Lưu Hóa Kỵ đặt áp lực lên cung ${hoaKy.palaceName}`);
-    if (lnStars.length > 0) transitNotes.push(`tụ ${lnStars.slice(0, 3).join(', ')}`);
+    if (hoaLoc) transitNotes.push(`Lưu Hóa Lộc tại ${hoaLoc.palaceName}`);
+    if (hoaKy) transitNotes.push(`Lưu Hóa Kỵ tại ${hoaKy.palaceName}`);
+    if (lnStars.length > 0) transitNotes.push(lnStars.slice(0, 2).join(', '));
 
-    const summaryVi = `Tuổi âm ${ln.nominalAge} (ĐH ${dhPalace.palaceName}), trọng tâm năm ${y} xoay quanh ${themeMain}${themeSub}. ${
-      transitNotes.length > 0 ? `Nổi bật: ${transitNotes.join('; ')}. ` : ''
-    }${
-      tone === 'THU_THACH'
-        ? 'Năm dễ phải xoay xở việc phát sinh hoặc điều chỉnh kế hoạch.'
-        : tone === 'CAT'
-          ? 'Năm dễ xuất hiện cơ hội rõ rệt hoặc người hỗ trợ đúng lúc.'
-          : 'Năm đan xen cơ hội thuận lợi và vài nhịp chững lại để cân chỉnh ưu tiên.'
+    const summaryVi = `Tuổi ${ln.nominalAge} (ĐH ${dhPalace.palaceName}), trọng tâm ${themeMain}${themeSub}.${
+      transitNotes.length > 0 ? ` ${transitNotes.join('; ')}.` : ''
     }`;
 
-    const checkPromptVi = `Đối chiếu năm ${y}: mảng ${themeMain} có đúng là điểm đáng nhớ nhất năm đó không?`;
+    const checkPromptVi = `Đối chiếu ${y}: mảng ${themeMain} có nổi bật không?`;
 
     const transitTags = Array.from(
       new Set([
-        `Lưu Niên: ${lnPalace.palaceName}`,
-        `Tiểu Hạn: ${tieuHanPalace.palaceName}`,
-        ...lnStars.slice(0, 2),
-        ...sihuaInLn.slice(0, 2).map((s) => `Lưu ${s.transform}`),
+        `LN: ${lnPalace.palaceName}`,
+        `TH: ${tieuHanPalace.palaceName}`,
+        ...lnStars.slice(0, 1),
+        ...sihuaInLn.slice(0, 1).map((s) => `Lưu ${s.transform}`),
       ]),
     );
 
@@ -365,131 +359,320 @@ export function computePastThreeYears(
 
 const MONTH_ACTION_BY_PALACE: Record<string, { do1: string; do2: string; dont1: string; dont2: string }> = {
   Mệnh: {
-    do1: 'Hoàn tất mục tiêu cốt lõi.',
-    do2: 'Rà soát lịch quý tới.',
-    dont1: 'Tránh cầu toàn quá sức.',
-    dont2: 'Tránh quyết định nóng vội.',
+    do1: 'Chốt mục tiêu cốt lõi.',
+    do2: 'Giữ kỷ luật kế hoạch.',
+    dont1: 'Tránh ôm việc quá sức.',
+    dont2: 'Tránh quyết định vội.',
   },
   'Phụ Mẫu': {
-    do1: 'Hoàn thiện giấy tờ, trao đổi rõ cấp trên.',
-    do2: 'Quan tâm sức khỏe cha mẹ.',
-    dont1: 'Tránh tranh cãi cấp trên hay ký vội.',
-    dont2: 'Không để giấy tờ tồn sát hạn.',
+    do1: 'Hoàn tất giấy tờ, trao đổi rõ.',
+    do2: 'Quan tâm sức khỏe gia đình.',
+    dont1: 'Tránh tranh cãi, ký vội.',
+    dont2: 'Tránh quyết định vội.',
   },
   'Phúc Đức': {
-    do1: 'Nghỉ ngơi chất lượng, gắn kết gia đình.',
-    do2: 'Lập kế hoạch dài hạn thay việc gấp.',
-    dont1: 'Tránh thức khuya, lo nghĩ luẩn quẩn.',
-    dont2: 'Không xen vào mâu thuẫn ngoài việc.',
+    do1: 'Nghỉ ngơi đều, giữ tinh thần.',
+    do2: 'Giữ kỷ luật kế hoạch.',
+    dont1: 'Tránh thức khuya, lo nghĩ.',
+    dont2: 'Tránh tranh cãi không cần thiết.',
   },
   'Điền Trạch': {
-    do1: 'Dọn dẹp chỗ ở, khảo sát kỹ nhà đất.',
-    do2: 'Rà soát chi phí cố định gia đình.',
-    dont1: 'Tránh cọc nhà đất thiếu pháp lý.',
-    dont2: 'Không sửa nhà thiếu dự trù vốn.',
+    do1: 'Kiểm kỹ pháp lý nhà đất.',
+    do2: 'Giữ quỹ dự phòng an toàn.',
+    dont1: 'Tránh cọc thiếu giấy tờ.',
+    dont2: 'Tránh quyết định vội.',
   },
   'Quan Lộc': {
-    do1: 'Bàn giao kết quả đo đếm rõ ràng.',
-    do2: 'Rèn thêm kỹ năng lõi cho vị trí.',
-    dont1: 'Tránh ôm việc ngoài thỏa thuận.',
-    dont2: 'Không nhảy việc thiếu bến đỗ.',
+    do1: 'Bàn giao kết quả rõ ràng.',
+    do2: 'Giữ kỷ luật kế hoạch.',
+    dont1: 'Tránh ôm việc quá sức.',
+    dont2: 'Tránh quyết định vội.',
   },
   'Nô Bộc': {
-    do1: 'Kết nối người có chuyên môn thật.',
-    do2: 'Chốt rõ trách nhiệm từng thành viên.',
-    dont1: 'Tránh cho vay lớn hay bảo lãnh nể.',
-    dont2: 'Không lộ kế hoạch tiền với người mới.',
+    do1: 'Kết nối cộng sự tin cậy.',
+    do2: 'Rà soát kỹ trước khi chốt.',
+    dont1: 'Tránh cho vay, bảo lãnh.',
+    dont2: 'Tránh tranh cãi không cần thiết.',
   },
   'Thiên Di': {
-    do1: 'Tận dụng chuyến đi, gặp đối tác mới.',
-    do2: 'Giữ tác phong chuẩn khi giao tiếp.',
-    dont1: 'Tránh đi vội, giữ an toàn di chuyển.',
-    dont2: 'Không tin lời hứa chưa kiểm chứng.',
+    do1: 'Chủ động gặp đối tác mới.',
+    do2: 'Rà soát kỹ trước khi chốt.',
+    dont1: 'Tránh đi vội, giữ an toàn.',
+    dont2: 'Tránh quyết định vội.',
   },
   'Tật Ách': {
-    do1: 'Ưu tiên giấc ngủ, vận động, khám sớm.',
-    do2: 'Giảm xã giao thừa để giữ sức bền.',
-    dont1: 'Tránh thức đêm hay bỏ bữa kéo dài.',
-    dont2: 'Không chủ quan khi mệt lặp lại.',
+    do1: 'Ưu tiên giấc ngủ, khám sớm.',
+    do2: 'Quan tâm sức khỏe gia đình.',
+    dont1: 'Tránh thức khuya, bỏ bữa.',
+    dont2: 'Tránh ôm việc quá sức.',
   },
   'Tài Bạch': {
-    do1: 'Rà soát thu chi, chốt công nợ, trích tiền để dành.',
-    do2: 'Đàm phán giá trị theo kết quả thực.',
-    dont1: 'Tránh đầu tư đám đông, vay tiêu dùng.',
-    dont2: 'Không dồn vốn vào một kênh rủi ro.',
+    do1: 'Rà soát thu chi, giữ quỹ.',
+    do2: 'Giữ quỹ dự phòng an toàn.',
+    dont1: 'Tránh vay nợ, lướt sóng.',
+    dont2: 'Tránh quyết định vội.',
   },
   'Tử Tức': {
-    do1: 'Dành thời gian cho con hoặc sáng tạo.',
-    do2: 'Lắng nghe và giữ không khí ấm áp.',
-    dont1: 'Tránh nóng nảy áp đặt, so sánh.',
-    dont2: 'Không chi quá tay giải trí ngắn hạn.',
+    do1: 'Dành thời gian cho gia đình.',
+    do2: 'Quan tâm sức khỏe gia đình.',
+    dont1: 'Tránh nóng nảy, áp đặt.',
+    dont2: 'Tránh tranh cãi không cần thiết.',
   },
   'Phu Thê': {
-    do1: 'Trò chuyện thẳng thắn, lắng nghe nhau.',
-    do2: 'Thống nhất việc chung, tránh đoán ý.',
-    dont1: 'Tránh lôi chuyện cũ lúc nóng giận.',
-    dont2: 'Không mang áp lực việc về tổ ấm.',
+    do1: 'Trò chuyện thẳng thắn.',
+    do2: 'Giữ kỷ luật kế hoạch.',
+    dont1: 'Tránh nóng nảy, áp đặt.',
+    dont2: 'Tránh tranh cãi không cần thiết.',
   },
   'Huynh Đệ': {
-    do1: 'Giữ hòa nhã với anh em, bạn thân.',
-    do2: 'Tách bạch tình cảm với tiền bạc.',
-    dont1: 'Tránh hùn vốn mập mờ không sổ sách.',
-    dont2: 'Hạn chế tranh đúng sai chuyện nhỏ.',
+    do1: 'Giữ hòa nhã, minh bạch tiền.',
+    do2: 'Rà soát kỹ trước khi chốt.',
+    dont1: 'Tránh cho vay, bảo lãnh.',
+    dont2: 'Tránh tranh cãi không cần thiết.',
   },
 };
+
+const LUC_SAT_STARS = new Set([
+  'Địa Không',
+  'Địa Kiếp',
+  'Kình Dương',
+  'Đà La',
+  'Hỏa Tinh',
+  'Linh Tinh',
+]);
+
+const PALACE_PLAIN_DOMAIN: Record<string, string> = {
+  Mệnh: 'định hướng cá nhân',
+  'Phụ Mẫu': 'gia đình & giấy tờ',
+  'Phúc Đức': 'tinh thần & nghỉ ngơi',
+  'Điền Trạch': 'nhà cửa & tài sản',
+  'Quan Lộc': 'công việc & học tập',
+  'Nô Bộc': 'đồng nghiệp & hợp tác',
+  'Thiên Di': 'di chuyển & giao tiếp',
+  'Tật Ách': 'sức khỏe & sinh hoạt',
+  'Tài Bạch': 'thu chi & dòng tiền',
+  'Tử Tức': 'con cái & sáng tạo',
+  'Phu Thê': 'tình cảm & gia đạo',
+  'Huynh Đệ': 'anh em & bạn thân',
+};
+
+export interface EnrichedExpertMonthlyWaveEntry extends ExpertMonthlyWaveEntry {
+  plainSummaryVi: string;
+  expertDetailVi: string;
+}
+
+export interface ExpertAnnualSihuaPlacement {
+  transform: 'Hóa Lộc' | 'Hóa Quyền' | 'Hóa Khoa' | 'Hóa Kỵ';
+  starName: string;
+  palaceName: string;
+  branchIndex: number;
+  branchVi: string;
+}
+
+export interface ExpertAnnualMonthHighlight {
+  lunarMonth: number;
+  palaceName: string;
+  branchVi: string;
+  score: number;
+  reasonVi: string;
+}
+
+export interface ExpertAnnualTransitSummary {
+  targetYear: number;
+  yearCanChiVi: string;
+  nominalAge: number;
+  luuNienPalaceName: string;
+  luuNienBranchIndex: number;
+  luuNienBranchVi: string;
+  tieuHanPalaceName: string;
+  tieuHanBranchIndex: number;
+  tieuHanBranchVi: string;
+  luuNienSihua: ExpertAnnualSihuaPlacement[];
+  brightestMonths: ExpertAnnualMonthHighlight[];
+  defensiveMonths: ExpertAnnualMonthHighlight[];
+  plainSummaryVi: string;
+  expertSummaryVi: string;
+}
 
 export function computeMonthlyFortuneWave(
   sheet: ZiweiChartIR,
   temporal: NormalizedBirthTemporal,
   scores: readonly ExpertPalaceScore[],
   targetYear: number,
-): ExpertMonthlyWaveEntry[] {
+): EnrichedExpertMonthlyWaveEntry[] {
   const ln = sheet.luuNien;
   const multi = analyzeZiweiMultiLayerSihua(sheet, temporal, { targetYear });
   const scoreByBranch = new Map(scores.map((s) => [s.branchIndex, s.score]));
 
-  const entries: ExpertMonthlyWaveEntry[] = [];
+  const entries: EnrichedExpertMonthlyWaveEntry[] = [];
 
   for (let m = 1; m <= 12; m++) {
     const nh = ln?.nguyetHan[m - 1];
     const branchIndex = nh?.branchIndex ?? (m - 1) % 12;
+    const oppBranchIndex = (branchIndex + 6) % 12;
     const palace = sheet.palaces[branchIndex]!;
     const baseScore = scoreByBranch.get(branchIndex) ?? 64;
 
-    const monthSihuaEntry = multi.luuNguyetSihua.find((x) => x.lunarMonth === m);
-    const sihuaHere = (monthSihuaEntry?.transforms ?? []).filter(
-      (t) => t.branchIndex === branchIndex || t.branchIndex === (branchIndex + 6) % 12,
-    );
+    // 1. Chính tinh (Miếu/Vượng/Hãm) including borrowed major stars for Vô Chính Diệu
+    const effectiveMajors = getEffectiveMajorStars(palace);
+    const brightMajors = effectiveMajors.filter((s) => isStrongBrightness(s.brightness));
+    const dimMajors = effectiveMajors.filter((s) => isHamBrightness(s.brightness));
+    let majorDelta = 0;
+    majorDelta += Math.min(6, brightMajors.length * 3);
+    majorDelta -= Math.min(6, dimMajors.length * 3);
+    if (palace.voChinhDieu) majorDelta -= 1;
 
-    let monthDelta = 0;
+    // 2. Lục Sát Tinh (Không/Kiếp/Kình/Đà/Hỏa/Linh)
+    const satStarsHere = palace.minorStars
+      .filter((s) => LUC_SAT_STARS.has(s.name))
+      .map((s) => (isHamBrightness(s.brightness) ? `${s.name} (Hãm)` : s.name));
+    let satDelta = 0;
+    for (const s of palace.minorStars) {
+      if (s.name === 'Địa Không' || s.name === 'Địa Kiếp') satDelta -= 4;
+      else if (s.name === 'Kình Dương' || s.name === 'Đà La') satDelta -= 3;
+      else if (s.name === 'Hỏa Tinh' || s.name === 'Linh Tinh') satDelta -= 2;
+    }
+    satDelta = Math.max(-12, satDelta);
+
+    // 3. Tứ Hóa Lưu Nguyệt + Lưu Niên + Bản Mệnh (Song Lộc, Song Kỵ, Lộc Kỵ giao chiến)
+    const monthSihuaEntry = multi.luuNguyetSihua.find((x) => x.lunarMonth === m);
+    const monthSihuaHere = (monthSihuaEntry?.transforms ?? []).filter(
+      (t) => t.branchIndex === branchIndex || t.branchIndex === oppBranchIndex,
+    );
+    const annualSihuaHere = (ln?.luuNienSihua ?? []).filter(
+      (t) => t.branchIndex === branchIndex || t.branchIndex === oppBranchIndex,
+    );
+    const natalSihuaHere = [...palace.majorStars, ...palace.minorStars].filter((s) => Boolean(s.sihuaTransform));
+
+    let sihuaDelta = 0;
     const sihuaTags: string[] = [];
-    for (const t of monthSihuaEntry?.transforms ?? []) {
+    let locCount = 0;
+    let kyCount = 0;
+
+    for (const s of natalSihuaHere) {
+      if (s.sihuaTransform === 'Hóa Lộc') locCount += 1;
+      else if (s.sihuaTransform === 'Hóa Kỵ') kyCount += 1;
+    }
+
+    for (const t of monthSihuaHere) {
       const hitSelf = t.branchIndex === branchIndex;
-      const hitOpp = t.branchIndex === (branchIndex + 6) % 12;
-      if (hitSelf || hitOpp) {
-        sihuaTags.push(`L.Nguyệt ${t.transform} (${t.starName})`);
-        if (t.transform === 'Hóa Lộc') monthDelta += hitSelf ? 12 : 7;
-        else if (t.transform === 'Hóa Khoa') monthDelta += hitSelf ? 9 : 5;
-        else if (t.transform === 'Hóa Quyền') monthDelta += hitSelf ? 8 : 4;
-        else if (t.transform === 'Hóa Kỵ') monthDelta -= hitSelf ? 14 : 9;
+      sihuaTags.push(`L.Nguyệt ${t.transform} (${t.starName})`);
+      if (t.transform === 'Hóa Lộc') {
+        sihuaDelta += hitSelf ? 12 : 7;
+        locCount += 1;
+      } else if (t.transform === 'Hóa Khoa') {
+        sihuaDelta += hitSelf ? 9 : 5;
+      } else if (t.transform === 'Hóa Quyền') {
+        sihuaDelta += hitSelf ? 8 : 4;
+      } else if (t.transform === 'Hóa Kỵ') {
+        sihuaDelta -= hitSelf ? 14 : 9;
+        kyCount += 1;
       }
     }
 
-    const lnStarsHere = ln?.luuDongTinhByBranch[branchIndex] ?? [];
-    for (const s of lnStarsHere) {
-      if (s === 'Lưu Lộc Tồn' || s === 'Lưu Thiên Mã') monthDelta += 6;
-      else if (s === 'Lưu Kình Dương' || s === 'Lưu Đà La' || s === 'Lưu Bạch Hổ') monthDelta -= 7;
-      else if (s === 'Lưu Tang Môn' || s === 'Lưu Thiên Khốc' || s === 'Lưu Thiên Hư') monthDelta -= 4;
+    for (const t of annualSihuaHere) {
+      const hitSelf = t.branchIndex === branchIndex;
+      sihuaTags.push(`L.Niên ${t.transform} (${t.starName})`);
+      if (t.transform === 'Hóa Lộc') {
+        sihuaDelta += hitSelf ? 7 : 4;
+        locCount += 1;
+      } else if (t.transform === 'Hóa Khoa') {
+        sihuaDelta += hitSelf ? 5 : 3;
+      } else if (t.transform === 'Hóa Quyền') {
+        sihuaDelta += hitSelf ? 5 : 3;
+      } else if (t.transform === 'Hóa Kỵ') {
+        sihuaDelta -= hitSelf ? 8 : 5;
+        kyCount += 1;
+      }
     }
 
-    if (ln && ln.luuNienPalaceBranch === branchIndex) monthDelta += 3;
-    if (ln && ln.tieuHanPalaceBranch === branchIndex) monthDelta += 2;
+    // Lưu Động Tinh
+    const lnStarsHere = ln?.luuDongTinhByBranch[branchIndex] ?? [];
+    let luuTinhDelta = 0;
+    let hasLuuLocTon = false;
+    const maleficLuuTinh: string[] = [];
+    for (const s of lnStarsHere) {
+      if (s === 'Lưu Lộc Tồn') {
+        luuTinhDelta += 6;
+        hasLuuLocTon = true;
+      } else if (s === 'Lưu Thiên Mã') {
+        luuTinhDelta += 5;
+      } else if (s === 'Lưu Kình Dương' || s === 'Lưu Đà La' || s === 'Lưu Bạch Hổ') {
+        luuTinhDelta -= 7;
+        maleficLuuTinh.push(s);
+      } else if (s === 'Lưu Tang Môn' || s === 'Lưu Thiên Khốc' || s === 'Lưu Thiên Hư') {
+        luuTinhDelta -= 4;
+        maleficLuuTinh.push(s);
+      }
+    }
 
-    const finalScore = clamp(baseScore + monthDelta, 30, 96);
+    const isSongLoc = locCount >= 2 || (locCount >= 1 && hasLuuLocTon);
+    const isSongKy = kyCount >= 2;
+    const isLocKyClash = locCount >= 1 && kyCount >= 1;
+    const comboTags: string[] = [];
+    if (isSongLoc && !isLocKyClash) {
+      sihuaDelta += 7;
+      comboTags.push('Song Lộc');
+    }
+    if (isSongKy) {
+      sihuaDelta -= 10;
+      comboTags.push('Song Kỵ');
+    }
+    if (isLocKyClash) {
+      sihuaDelta -= 4;
+      comboTags.push('Lộc Kỵ giao chiến');
+    }
+    const monthlyOnlyTags = monthSihuaHere.map((t) => `L.Nguyệt ${t.transform} (${t.starName})`);
+    const finalSihuaTags = Array.from(new Set([...comboTags, ...monthlyOnlyTags])).slice(0, 3);
+
+    // 4. Tuần / Triệt modifier
+    const tuanTrietFlags: string[] = [];
+    if (palace.tuanTrung) tuanTrietFlags.push('Tuần Trung');
+    if (palace.trietLo) tuanTrietFlags.push('Triệt Lộ');
+    let tuanTrietDelta = 0;
+    if (tuanTrietFlags.length > 0) {
+      if (satDelta <= -6 || kyCount >= 1) {
+        tuanTrietDelta = 2;
+      } else if (sihuaDelta >= 8 || brightMajors.length > 0) {
+        tuanTrietDelta = -3;
+      }
+    }
+
+    let anchorDelta = 0;
+    if (ln && ln.luuNienPalaceBranch === branchIndex) anchorDelta += 3;
+    if (ln && ln.tieuHanPalaceBranch === branchIndex) anchorDelta += 2;
+
+    const totalDelta = majorDelta + satDelta + sihuaDelta + luuTinhDelta + tuanTrietDelta + anchorDelta;
+    const finalScore = clamp(baseScore + totalDelta, 30, 96);
     const acts = MONTH_ACTION_BY_PALACE[palace.palaceName] ?? MONTH_ACTION_BY_PALACE.Mệnh!;
 
-    const hasKy = sihuaHere.some((t) => t.transform === 'Hóa Kỵ');
-    const hasLoc = sihuaHere.some((t) => t.transform === 'Hóa Lộc');
+    const hasKy = kyCount > 0;
+    const hasLoc = locCount > 0;
+
+    // 2-tier narrative: plainSummaryVi (everyday Vietnamese, zero jargon, gzip-friendly via shared tokens)
+    const plainTone =
+      isSongKy || finalScore <= 50 || satStarsHere.length >= 2 || maleficLuuTinh.length > 0
+        ? 'ưu tiên an toàn.'
+        : isSongLoc || finalScore >= 78
+          ? 'thuận đẩy tiến độ.'
+          : 'ổn định từng bước.';
+    const plainSummaryVi = `T${m} ÂL: ${plainTone} ${acts.do1}`;
+
+    // 2-tier narrative: expertDetailVi (palace, key stars, monthly/annual Tứ Hóa, malefic alerts, Tuần/Triệt)
+    const majorLabel = palace.voChinhDieu
+      ? effectiveMajors.length > 0
+        ? `Vô Chính Diệu (${effectiveMajors.map((s) => s.name).join(', ')})`
+        : 'Vô Chính Diệu'
+      : effectiveMajors.length > 0
+        ? `Chính tinh: ${effectiveMajors.map((s) => s.name).join(', ')}`
+        : 'Chính tinh: Không';
+
+    const primaryMalefic = satStarsHere[0] ?? maleficLuuTinh[0] ?? null;
+    const expertParts: string[] = [`Cung ${palace.palaceName}: ${majorLabel}`];
+    if (finalSihuaTags.length > 0) expertParts.push(finalSihuaTags[0]!);
+    if (tuanTrietFlags.length > 0) expertParts.push(tuanTrietFlags.join('/'));
+    if (primaryMalefic) expertParts.push(`Sát: ${primaryMalefic}`);
+    const expertDetailVi = `${expertParts.join('; ')}.`;
 
     entries.push({
       lunarMonth: m,
@@ -498,15 +681,17 @@ export function computeMonthlyFortuneWave(
       palaceName: palace.palaceName,
       score: finalScore,
       tag: 'BINH',
-      sihuaTags: sihuaTags.slice(0, 3),
-      headlineVi: `Tháng ${m} ÂL · Cung ${palace.palaceName} (${palace.branchVi})`,
+      sihuaTags: finalSihuaTags,
+      headlineVi: `T${m} ÂL · ${palace.palaceName}`,
+      plainSummaryVi,
+      expertDetailVi,
       nenLamVi: [
         acts.do1,
-        hasLoc ? `Tận dụng Lưu Nguyệt Hóa Lộc tại ${palace.palaceName} để chốt việc.` : acts.do2,
+        hasLoc ? 'Tận dụng Hóa Lộc để chốt việc.' : acts.do2,
       ],
       canTranhVi: [
         acts.dont1,
-        hasKy ? `Lưu Nguyệt Hóa Kỵ tại ${palace.palaceName}: kiểm kỹ, tránh vội.` : acts.dont2,
+        hasKy ? 'Kiểm kỹ, tránh vội do Hóa Kỵ.' : acts.dont2,
       ],
     });
   }
@@ -542,6 +727,83 @@ export function computeMonthlyFortuneWave(
   }
 
   return entries;
+}
+
+export function computeAnnualTransitSummary(
+  sheet: ZiweiChartIR,
+  _temporal: NormalizedBirthTemporal,
+  _scores: readonly ExpertPalaceScore[],
+  monthlyWave: readonly ExpertMonthlyWaveEntry[],
+  targetYear: number,
+): ExpertAnnualTransitSummary {
+  const ln = sheet.luuNien;
+  const lnBranch = ln?.luuNienPalaceBranch ?? sheet.menhBranch;
+  const thBranch = ln?.tieuHanPalaceBranch ?? sheet.menhBranch;
+  const lnPalace = sheet.palaces[lnBranch] ?? sheet.palaces[sheet.menhBranch]!;
+  const thPalace = sheet.palaces[thBranch] ?? sheet.palaces[sheet.menhBranch]!;
+
+  const luuNienSihua: ExpertAnnualSihuaPlacement[] = (ln?.luuNienSihua ?? []).map((item) => {
+    const p = sheet.palaces[item.branchIndex];
+    return {
+      transform: item.transform,
+      starName: item.starName,
+      palaceName: item.palaceName,
+      branchIndex: item.branchIndex,
+      branchVi: p?.branchVi ?? '',
+    };
+  });
+
+  const sortedDesc = [...monthlyWave].sort((a, b) => b.score - a.score || a.lunarMonth - b.lunarMonth);
+  const brightestMonths: ExpertAnnualMonthHighlight[] = sortedDesc.slice(0, 2).map((m) => ({
+    lunarMonth: m.lunarMonth,
+    palaceName: m.palaceName,
+    branchVi: m.branchVi,
+    score: m.score,
+    reasonVi: `${m.palaceName} (${m.score}/100)`,
+  }));
+
+  const brightSet = new Set(brightestMonths.map((m) => m.lunarMonth));
+  const sortedAsc = [...monthlyWave]
+    .filter((m) => !brightSet.has(m.lunarMonth))
+    .sort((a, b) => a.score - b.score || a.lunarMonth - b.lunarMonth);
+  const defensiveMonths: ExpertAnnualMonthHighlight[] = sortedAsc.slice(0, 2).map((m) => ({
+    lunarMonth: m.lunarMonth,
+    palaceName: m.palaceName,
+    branchVi: m.branchVi,
+    score: m.score,
+    reasonVi: `${m.palaceName} (${m.score}/100)`,
+  }));
+
+  const yearCanChiVi = ln?.yearCanChiVi ?? String(targetYear);
+  const nominalAge = ln?.nominalAge ?? 0;
+
+  const mainTheme = PALACE_PLAIN_DOMAIN[lnPalace.palaceName] ?? 'định hướng chung';
+  const brightLabel = brightestMonths.map((m) => `T${m.lunarMonth}`).join(', ');
+  const defensiveLabel = defensiveMonths.map((m) => `T${m.lunarMonth}`).join(', ');
+
+  const plainSummaryVi = `Năm ${targetYear} (${yearCanChiVi}): trọng tâm ${mainTheme}. Thuận: ${brightLabel} ÂL; phòng thủ: ${defensiveLabel} ÂL.`;
+
+  const sihuaSummary = luuNienSihua
+    .map((s) => `${s.transform.replace('Hóa ', '')}(${s.starName})→${s.palaceName}`)
+    .join(', ');
+  const expertSummaryVi = `Lưu Niên ${targetYear} (${yearCanChiVi}, ${nominalAge}t) ${lnPalace.palaceName}(${lnPalace.branchVi}), Tiểu Hạn ${thPalace.palaceName}(${thPalace.branchVi}). Tứ Hóa Lưu Niên: ${sihuaSummary}.`;
+
+  return {
+    targetYear,
+    yearCanChiVi,
+    nominalAge,
+    luuNienPalaceName: lnPalace.palaceName,
+    luuNienBranchIndex: lnPalace.branchIndex,
+    luuNienBranchVi: lnPalace.branchVi,
+    tieuHanPalaceName: thPalace.palaceName,
+    tieuHanBranchIndex: thPalace.branchIndex,
+    tieuHanBranchVi: thPalace.branchVi,
+    luuNienSihua,
+    brightestMonths,
+    defensiveMonths,
+    plainSummaryVi,
+    expertSummaryVi,
+  };
 }
 
 export interface BaziStrengthAssessment {

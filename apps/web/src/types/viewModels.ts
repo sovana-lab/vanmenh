@@ -974,8 +974,43 @@ export interface WebExpertMonthlyWaveEntry {
   tag: 'DINH_LOC' | 'THUAN' | 'BINH' | 'DAY_HAN';
   sihuaTags: string[];
   headlineVi: string;
+  plainSummaryVi?: string;
+  expertDetailVi?: string;
   nenLamVi: string[];
   canTranhVi: string[];
+}
+
+export interface WebExpertAnnualSihuaPlacement {
+  transform: SihuaTransform;
+  starName: string;
+  palaceName: string;
+  branchIndex: number;
+  branchVi: string;
+}
+
+export interface WebExpertAnnualMonthHighlight {
+  lunarMonth: number;
+  palaceName: string;
+  branchVi: string;
+  score: number;
+  reasonVi: string;
+}
+
+export interface WebExpertAnnualTransitSummary {
+  targetYear: number;
+  yearCanChiVi: string;
+  nominalAge: number;
+  luuNienPalaceName: string;
+  luuNienBranchIndex: number;
+  luuNienBranchVi: string;
+  tieuHanPalaceName: string;
+  tieuHanBranchIndex: number;
+  tieuHanBranchVi: string;
+  luuNienSihua: WebExpertAnnualSihuaPlacement[];
+  brightestMonths: WebExpertAnnualMonthHighlight[];
+  defensiveMonths: WebExpertAnnualMonthHighlight[];
+  plainSummaryVi: string;
+  expertSummaryVi: string;
 }
 
 export interface WebExpertHeadline {
@@ -1102,6 +1137,7 @@ export interface WebExpertReportViewModel {
   pastYears: WebExpertPastYearCheck[];
   palaceScores: WebExpertPalaceScore[];
   monthlyWave: WebExpertMonthlyWaveEntry[];
+  annualTransitSummary?: WebExpertAnnualTransitSummary;
   chapters: WebExpertChapter[];
   daiHanRoadmap: WebExpertDaiHanItem[];
   qaPresets: WebExpertQaPresets;
