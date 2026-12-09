@@ -16,6 +16,7 @@ import { getCivilMonthDays } from '../lib/constants';
 import { createBlankBirthProfile, type ActiveSiloMode, type BirthProfileState } from '../lib/urlState';
 import { handleRovingTabKeyDown, useDialogA11y } from '../lib/useDialogA11y';
 import type { WebHopBanMode, WebHopBanModeEvaluation, WebHopBanReport } from '../types/viewModels';
+import { TermHelpPopover } from './ui/term-help-popover';
 
 const HOPBAN_MODE_ORDER: readonly WebHopBanMode[] = ['HON_NHAN', 'HOP_TAC', 'CHA_ME_CON_CAI'];
 
@@ -475,9 +476,14 @@ export function HopBanModal({
             <div className="vm-card-header" style={{ marginBottom: 0 }}>
               <div>
                 <span className="vm-section-index">SONG BÀN ĐỐI CHIẾU TẤT ĐỊNH · TỬ VI × PHI HÓA × BÁT TỰ</span>
-                <h2 id="hopban-modal-title" className="vm-section-title" style={{ marginTop: '0.2rem' }}>
-                  Hợp Bàn Đôi Bên — 3 Chế Độ Đối Chiếu
-                </h2>
+                <div className="flex flex-wrap items-center gap-1.5" style={{ marginTop: '0.2rem' }}>
+                  <h2 id="hopban-modal-title" className="vm-section-title" style={{ margin: 0 }}>
+                    Hợp Bàn Đôi Bên — 3 Chế Độ Đối Chiếu
+                  </h2>
+                  <TermHelpPopover term="Hợp Bàn Đôi Bên" contentClassName="z-[120]">
+                    Đối chiếu song song 2 lá số Tử Vi &amp; Bát Tự để thấy điểm tương trợ và điểm dễ lệch nhịp giữa hai người, kèm gợi ý cách dung hòa.
+                  </TermHelpPopover>
+                </div>
                 <p className="vm-subtitle">
                   Đối chiếu 5 trụ cột toán học cho Hôn nhân, Đối tác làm ăn và Cha mẹ – Con cái: cốt cách Mệnh – Phúc, cung chuyên trách (Phu Thê / Quan Tài / Phụ Mẫu – Tử Tức), 8 mạch Phi Hóa chéo, Dụng Thần Bát Tự và nhịp Đại Hạn.
                 </p>
@@ -788,10 +794,15 @@ export function HopBanModal({
 
                 {/* Cross-Chart 8 Phi Hóa Flights */}
                 <div>
-                  <h3 style={{ margin: '0 0 0.55rem', fontSize: '1rem', fontWeight: 700, color: 'var(--ink-deep)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                    <ArrowLeftRight size={16} strokeWidth={1.5} aria-hidden="true" />
-                    <span>8 Mạch Phi Hóa Bay Chéo Giữa Hai Lá Số</span>
-                  </h3>
+                  <div style={{ margin: '0 0 0.55rem', display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                    <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: 'var(--ink-deep)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                      <ArrowLeftRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                      <span>8 Mạch Phi Hóa Bay Chéo Giữa Hai Lá Số</span>
+                    </h3>
+                    <TermHelpPopover term="8 Mạch Phi Hóa Bay Chéo" contentClassName="z-[120]">
+                      Cách lá số người này kích hoạt cảm xúc, tài lộc hoặc áp lực lên cung của người kia. Phi Lộc/Khoa là nâng đỡ; Phi Kỵ là điểm dễ vướng mắc cần trao đổi rõ.
+                    </TermHelpPopover>
+                  </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))', gap: '0.5rem' }}>
                     {report.crossPhiHoaFlights.map((fl, i) => (
                       <div

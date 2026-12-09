@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Clock, Compass, Loader2, ShieldAlert, Square, Sun, Volume2 } from 'lucide-react';
 import { buildDailyPersonalBriefing } from '../../lib/dailyBriefing';
 import type { WebFullBundle } from '../../types/viewModels';
+import { TermHelpPopover } from '../ui/term-help-popover';
 
 export interface DailyBriefingCardProps {
   bundle: WebFullBundle;
@@ -157,17 +158,22 @@ export function DailyBriefingCard({ bundle, onInspectPalace }: DailyBriefingCard
 
       {/* Lưu Nhật Palace + Giờ Hoàng Đạo */}
       <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
-        <button
-          type="button"
-          data-testid="daily-briefing-palace-btn"
-          onClick={() => onInspectPalace(briefing.dayBranchIndex)}
-          className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-2.5 font-semibold text-[var(--vermilion-ink)] hover:opacity-90 cursor-pointer"
-        >
-          <Compass size={13} aria-hidden="true" />
-          <span>
-            Lưu Nhật: {briefing.luuNhatPalaceName} ({briefing.luuNhatBranchVi}) · {briefing.luuNhatMajorStarsVi}
-          </span>
-        </button>
+        <div className="inline-flex items-center gap-1.5">
+          <button
+            type="button"
+            data-testid="daily-briefing-palace-btn"
+            onClick={() => onInspectPalace(briefing.dayBranchIndex)}
+            className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-2.5 font-semibold text-[var(--vermilion-ink)] hover:opacity-90 cursor-pointer"
+          >
+            <Compass size={13} aria-hidden="true" />
+            <span>
+              Lưu Nhật: {briefing.luuNhatPalaceName} ({briefing.luuNhatBranchVi}) · {briefing.luuNhatMajorStarsVi}
+            </span>
+          </button>
+          <TermHelpPopover term="Lưu Nhật là gì?">
+            Cung trên lá số đang được kích hoạt mạnh nhất trong hôm nay. Chạm vào nút này để xem chi tiết các sao đang ảnh hưởng trong ngày.
+          </TermHelpPopover>
+        </div>
 
         <div className="inline-flex flex-wrap items-center gap-1 text-[11.5px] text-[var(--ink-secondary)]">
           <Clock size={12} className="text-[var(--jade-ink)] shrink-0" aria-hidden="true" />

@@ -5,6 +5,7 @@ import type { LocationCandidate, ResolvedLocationViewModel } from '../types/view
 
 interface LocationAutocompleteProps {
   label: string;
+  labelHelp?: React.ReactNode;
   helperTag?: string;
   placeholder: string;
   value: string;
@@ -14,6 +15,7 @@ interface LocationAutocompleteProps {
 
 export function LocationAutocomplete({
   label,
+  labelHelp,
   helperTag,
   placeholder,
   value,
@@ -141,14 +143,28 @@ export function LocationAutocomplete({
         }
       }}
     >
-      <label className="vm-label" htmlFor={inputId}>
-        <span>{label}</span>
-        {helperTag && (
-          <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
-            {helperTag}
-          </span>
-        )}
-      </label>
+      {labelHelp ? (
+        <div className="flex items-center gap-1.5">
+          <label className="vm-label flex-1" htmlFor={inputId}>
+            <span>{label}</span>
+            {helperTag && (
+              <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
+                {helperTag}
+              </span>
+            )}
+          </label>
+          {labelHelp}
+        </div>
+      ) : (
+        <label className="vm-label" htmlFor={inputId}>
+          <span>{label}</span>
+          {helperTag && (
+            <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
+              {helperTag}
+            </span>
+          )}
+        </label>
+      )}
 
       <input
         id={inputId}

@@ -319,6 +319,16 @@ async function runViewportSweep(browser, baseUrl, vpName, viewport, hasTouch, tm
     await page.locator('#vm-day').waitFor({ state: 'visible', timeout: 15_000 });
     await inspectHorizontalOverflow(page, `${vpName}:landing`);
 
+    // 1b) TermHelpPopover check on Landing ("Chuẩn giờ lập lá số")
+    const timeModeHelpBtn = page.locator('[data-testid="help-time-mode"]').first();
+    await timeModeHelpBtn.waitFor({ state: 'visible', timeout: 8_000 });
+    await timeModeHelpBtn.click();
+    const timeModeHelpText = page.getByText('Giờ đồng hồ và Giờ Mặt Trời thật').first();
+    await timeModeHelpText.waitFor({ state: 'visible', timeout: 5_000 });
+    await inspectHorizontalOverflow(page, `${vpName}:landing-help-time-mode`);
+    await page.keyboard.press('Escape');
+    await timeModeHelpText.waitFor({ state: 'hidden', timeout: 5_000 });
+
     await fillInput(page, '#vm-fullname', 'Nguyễn Minh Khôi');
     await page.locator('#vm-gender').selectOption('male');
     await page

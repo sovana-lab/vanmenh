@@ -15,6 +15,7 @@ import {
 } from '../lib/apiClient';
 import { copyTextWithFallback } from '../lib/clipboard';
 import { formatCalendarModeVi, type BirthProfileState } from '../lib/urlState';
+import { TermHelpPopover } from './ui/term-help-popover';
 import type {
   WebTrachNhatActivity,
   WebTrachNhatDayResult,
@@ -484,7 +485,12 @@ function TrachNhatDayCard({
       {/* 12 Trực & 28 Tú Summary */}
       <div className="vm-tn-pillars-grid">
         <div className="vm-tn-pillar-box">
-          <span className="vm-tn-pillar-kicker">12 Trực (Kiến Trừ)</span>
+          <div className="flex items-center gap-1.5">
+            <span className="vm-tn-pillar-kicker">12 Trực (Kiến Trừ)</span>
+            <TermHelpPopover term="12 Trực (Kiến Trừ)">
+              Chu kỳ 12 trạng thái luân phiên mỗi ngày (Kiến, Trừ, Mãn, Bình, Định, Chấp, Phá, Nguy, Thành, Thu, Khai, Bế). Ví dụ trực Khai, Thành hợp khởi sự; Phá, Nguy nên tránh việc lớn.
+            </TermHelpPopover>
+          </div>
           <strong className="vm-tn-pillar-val">
             Trực {day.truc12.nameVi} ({day.truc12.hanZi})
             {day.truc12.isNguyetPha ? ' · Nguyệt Phá' : ''}
@@ -493,7 +499,12 @@ function TrachNhatDayCard({
         </div>
 
         <div className="vm-tn-pillar-box">
-          <span className="vm-tn-pillar-kicker">28 Tú (Nhị Thập Bát Tú)</span>
+          <div className="flex items-center gap-1.5">
+            <span className="vm-tn-pillar-kicker">28 Tú (Nhị Thập Bát Tú)</span>
+            <TermHelpPopover term="28 Tú (Nhị Thập Bát Tú)">
+              28 chòm sao cổ luân phiên trực ngày, giúp lọc ngày thuận cho cưới hỏi, ký kết hay nên giữ ổn định.
+            </TermHelpPopover>
+          </div>
           <strong className="vm-tn-pillar-val">
             Sao {day.tu28.fullNameVi} ({day.tu28.hanZi})
           </strong>
@@ -508,6 +519,9 @@ function TrachNhatDayCard({
         <div className="vm-tn-hours-label">
           <Clock size={14} aria-hidden="true" />
           <span>6 Giờ Hoàng Đạo trong ngày</span>
+          <TermHelpPopover term="6 Giờ Hoàng Đạo trong ngày">
+            Các khung giờ cát lợi nhất trong ngày. Nếu có nhãn &ldquo;Xung bản mệnh&rdquo;, bạn nên ưu tiên chọn khung giờ Hoàng Đạo khác để an tâm hơn.
+          </TermHelpPopover>
         </div>
         <div className="vm-tn-hours-grid">
           {day.hoangDaoHours.map((slot) => (

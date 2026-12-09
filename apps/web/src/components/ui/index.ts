@@ -38,4 +38,5 @@ export {
 } from './select';
 export { Separator } from './separator';
 export { Tabs, TabsContent, TabsList, TabsTrigger } from './tabs';
+export { TermHelpPopover, type TermHelpPopoverProps } from './term-help-popover';
 export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './tooltip';

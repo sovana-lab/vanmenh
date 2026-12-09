@@ -23,6 +23,7 @@ import { sacredAudio } from '../../lib/sacredAudio';
 import type { BirthProfileState } from '../../lib/urlState';
 import type { BirthTimeMode, CalendarMode, LeapMonthPolicy, WebTemporalViewModel } from '../../types/viewModels';
 import { LocationAutocomplete } from '../LocationAutocomplete';
+import { TermHelpPopover } from '../ui/term-help-popover';
 
 export interface BirthProfileFormProps {
   profile: BirthProfileState;
@@ -381,36 +382,41 @@ export function BirthProfileForm({
 
           {form.isLunar && (
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-dashed border-[var(--border-fine)]">
-              <label
-                htmlFor="vm-lunar-leap"
-                className={cn(
-                  'inline-flex min-h-[44px] items-center gap-2 text-xs font-semibold',
-                  form.isLeapCheckboxEnabled ? 'text-[var(--ink-deep)] cursor-pointer' : 'text-[var(--ink-muted)] cursor-not-allowed',
-                )}
-              >
-                <input
-                  id="vm-lunar-leap"
-                  type="checkbox"
-                  style={{ width: '18px', height: '18px', accentColor: 'var(--ink-deep)' }}
-                  checked={form.isLeapCheckboxEnabled && form.leapDraft}
-                  disabled={!form.isLeapCheckboxEnabled}
-                  onChange={(e) => {
-                    const checked = e.target.checked;
-                    form.setLeapDraft(checked);
-                    form.validateAndCommitLunar(form.dayDraft, form.monthDraft, form.yearDraft, checked);
-                  }}
-                />
-                <span>
-                  Tháng Nhuận
-                  {form.matchedLeapInfo
-                    ? form.isLeapCheckboxEnabled
-                      ? ` (Năm ${form.matchedLeapInfo.lunarYear} có nhuận tháng ${form.matchedLeapInfo.leapMonth})`
-                      : form.matchedLeapInfo.leapMonth
-                        ? ` (Năm ${form.matchedLeapInfo.lunarYear} chỉ nhuận tháng ${form.matchedLeapInfo.leapMonth})`
-                        : ` (Năm ${form.matchedLeapInfo.lunarYear} không nhuận)`
-                    : ''}
-                </span>
-              </label>
+              <div className="inline-flex items-center gap-1.5">
+                <label
+                  htmlFor="vm-lunar-leap"
+                  className={cn(
+                    'inline-flex min-h-[44px] items-center gap-2 text-xs font-semibold',
+                    form.isLeapCheckboxEnabled ? 'text-[var(--ink-deep)] cursor-pointer' : 'text-[var(--ink-muted)] cursor-not-allowed',
+                  )}
+                >
+                  <input
+                    id="vm-lunar-leap"
+                    type="checkbox"
+                    style={{ width: '18px', height: '18px', accentColor: 'var(--ink-deep)' }}
+                    checked={form.isLeapCheckboxEnabled && form.leapDraft}
+                    disabled={!form.isLeapCheckboxEnabled}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      form.setLeapDraft(checked);
+                      form.validateAndCommitLunar(form.dayDraft, form.monthDraft, form.yearDraft, checked);
+                    }}
+                  />
+                  <span>
+                    Tháng Nhuận
+                    {form.matchedLeapInfo
+                      ? form.isLeapCheckboxEnabled
+                        ? ` (Năm ${form.matchedLeapInfo.lunarYear} có nhuận tháng ${form.matchedLeapInfo.leapMonth})`
+                        : form.matchedLeapInfo.leapMonth
+                          ? ` (Năm ${form.matchedLeapInfo.lunarYear} chỉ nhuận tháng ${form.matchedLeapInfo.leapMonth})`
+                          : ` (Năm ${form.matchedLeapInfo.lunarYear} không nhuận)`
+                      : ''}
+                  </span>
+                </label>
+                <TermHelpPopover term="Tháng nhuận Âm lịch">
+                  Khoảng 2–3 năm Âm lịch có thêm một tháng lặp lại gọi là tháng nhuận. Chỉ tích ô này nếu bạn biết chắc mình sinh vào tháng nhuận thứ hai của năm đó.
+                </TermHelpPopover>
+              </div>
 
               <span className="inline-flex items-center rounded-xs border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-2 py-1 text-xs font-medium text-[var(--ink-deep)]">
                 Quy đổi Dương lịch: {pad2(profile.day)}/{pad2(profile.month)}/{profile.year}
@@ -625,10 +631,15 @@ export function BirthProfileForm({
         {/* ROW 3: Birth Time & Certainty */}
         <div className="flex flex-col gap-2 pt-3 border-t border-[var(--border-fine)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-secondary)]">
-              <Clock size={14} aria-hidden="true" />
-              <span>Bạn có nhớ giờ sinh không?</span>
-            </span>
+            <div className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-secondary)]">
+                <Clock size={14} aria-hidden="true" />
+                <span>Bạn có nhớ giờ sinh không?</span>
+              </span>
+              <TermHelpPopover term="Khi chưa rõ giờ sinh">
+                Lá số Tử Vi thay đổi theo từng khung 2 tiếng. Nếu không nhớ giờ, hãy chọn &ldquo;Khoảng buổi&rdquo; hoặc &ldquo;Chưa rõ giờ&rdquo; — hệ thống sẽ hỏi vài mốc cuộc đời để giúp bạn tìm lại khung giờ khớp nhất.
+              </TermHelpPopover>
+            </div>
           </div>
 
           <div
@@ -726,9 +737,14 @@ export function BirthProfileForm({
               </div>
 
               <div className="col-span-2 sm:col-span-1 flex flex-col gap-1">
-                <label htmlFor="vm-shichen-quick" className="text-[11px] font-medium text-[var(--ink-muted)]">
-                  Chọn nhanh canh giờ
-                </label>
+                <div className="flex items-center gap-1.5">
+                  <label htmlFor="vm-shichen-quick" className="text-[11px] font-medium text-[var(--ink-muted)]">
+                    Chọn nhanh canh giờ
+                  </label>
+                  <TermHelpPopover term="12 canh giờ là gì?">
+                    Tử Vi chia 24 tiếng thành 12 canh giờ, mỗi canh dài 2 tiếng (như giờ Tý 23h–1h, Sửu 1h–3h...). Nếu chỉ nhớ đại khái canh giờ mà không nhớ phút, bạn chọn nhanh ở đây.
+                  </TermHelpPopover>
+                </div>
                 <select
                   id="vm-shichen-quick"
                   value={(() => {
@@ -764,7 +780,16 @@ export function BirthProfileForm({
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/50 px-2.5 py-1.5 text-xs">
-                <span className="text-[11px] font-medium text-[var(--ink-secondary)]">Chuẩn giờ lập lá số:</span>
+                <div className="inline-flex items-center gap-1.5">
+                  <span className="text-[11px] font-medium text-[var(--ink-secondary)]">Chuẩn giờ lập lá số:</span>
+                  <TermHelpPopover
+                    term="Giờ đồng hồ và Giờ Mặt Trời thật"
+                    testId="help-time-mode"
+                    defaultTip="Đa số chỉ cần giữ Giờ đồng hồ (mặc định). Chỉ nên thử Giờ Mặt Trời thật nếu bạn sinh sát ranh giới đổi canh giờ (ví dụ 12:50–13:10) để đối chiếu."
+                  >
+                    Giờ đồng hồ là giờ ghi trên giấy khai sinh hoặc đồng hồ treo tường. Giờ Mặt Trời thật tính theo vị trí Mặt Trời mọc/lặn thực tế tại nơi bạn sinh (thường chênh 10–30 phút tùy kinh độ).
+                  </TermHelpPopover>
+                </div>
                 <div role="group" aria-label="Chọn chuẩn giờ lập lá số" className="inline-flex rounded-xs border border-[var(--border-fine)] bg-[var(--bg-surface)] p-0.5">
                   {([
                     { id: 'civil', label: 'Giờ đồng hồ (mặc định)' },
@@ -864,6 +889,11 @@ export function BirthProfileForm({
         <div className="flex flex-col gap-2 pt-3 border-t border-[var(--border-fine)]">
           <LocationAutocomplete
             label="Nơi sinh"
+            labelHelp={
+              <TermHelpPopover term="Nơi sinh">
+                Dùng để xác định đúng múi giờ lịch sử Việt Nam và kinh độ tính Giờ Mặt Trời thật. Chọn tỉnh/thành phố nơi bạn chào đời.
+              </TermHelpPopover>
+            }
             helperTag={showScholarlyXRay ? 'WGS-84' : 'Tỉnh / Quận'}
             placeholder="Nhập tỉnh / thành phố"
             value={profile.birthLocation}
@@ -928,6 +958,11 @@ export function BirthProfileForm({
             <div id="step1-advanced-fields" className="flex flex-col gap-3 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/40 p-3">
               <LocationAutocomplete
                 label="Nơi ở / làm việc hiện nay (tùy chọn)"
+                labelHelp={
+                  <TermHelpPopover term="Nơi ở hiện nay">
+                    Tùy chọn giúp phần luận giải tham khảo thêm bối cảnh nơi bạn đang sống. Nếu trùng nơi sinh thì cứ bỏ trống.
+                  </TermHelpPopover>
+                }
                 helperTag="nếu khác nơi sinh"
                 placeholder="Bỏ trống nếu trùng nơi sinh"
                 value={profile.currentLocation}
@@ -941,9 +976,14 @@ export function BirthProfileForm({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div className="flex flex-col gap-1">
-                  <label htmlFor="vm-cal-mode" className="text-[11px] font-medium text-[var(--ink-muted)]">
-                    Lịch Âm áp dụng
-                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <label htmlFor="vm-cal-mode" className="text-[11px] font-medium text-[var(--ink-muted)]">
+                      Lịch Âm áp dụng
+                    </label>
+                    <TermHelpPopover term="Lịch Âm áp dụng">
+                      Việt Nam (UTC+7) và Trung Quốc (UTC+8) chênh 1 múi giờ nên đôi khi lệch 1 ngày Âm lịch. Đa số chỉ cần giữ Lịch Việt Nam (mặc định).
+                    </TermHelpPopover>
+                  </div>
                   <select
                     id="vm-cal-mode"
                     value={profile.calendarMode}
@@ -972,9 +1012,14 @@ export function BirthProfileForm({
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label htmlFor="vm-leap-policy" className="text-[11px] font-medium text-[var(--ink-muted)]">
-                    Cách tính tháng nhuận
-                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <label htmlFor="vm-leap-policy" className="text-[11px] font-medium text-[var(--ink-muted)]">
+                      Cách tính tháng nhuận
+                    </label>
+                    <TermHelpPopover term="Cách tính tháng nhuận">
+                      Các phái có 3 cách xử lý người sinh tháng nhuận: giữ nguyên, tách trước/sau rằm hoặc tính sang tháng sau. Không ảnh hưởng nếu bạn không sinh tháng nhuận.
+                    </TermHelpPopover>
+                  </div>
                   <select
                     id="vm-leap-policy"
                     value={profile.leapMonthPolicy}

@@ -1,4 +1,5 @@
 import { ArrowRight, BookOpen, Compass, Sparkles } from 'lucide-react';
+import { TermHelpPopover } from '../ui/term-help-popover';
 import { buildPalaceEverydayCues } from '../../lib/everydaySymbolism';
 import { collectDisplayMinorStars, getStarElement, SHA_STAR_NAMES } from '../../lib/starMetadata';
 import type {
@@ -301,6 +302,11 @@ export function PalaceDetailContent({
         {isTieuHanHere && <span className="vm-badge">TIỂU HẠN NĂM NAY</span>}
         {palace.tuanTrung && <span className="tuan-triet-pill">TUẦN TRUNG</span>}
         {palace.trietLo && <span className="tuan-triet-pill triet">TRIỆT LỘ</span>}
+        {(palace.tuanTrung || palace.trietLo) && (
+          <TermHelpPopover term="Tuần và Triệt">
+            Giống như &ldquo;bộ giảm xóc&rdquo; trên lá số: làm dịu cái xấu của sao hung, nhưng cũng khiến sao tốt phát huy muộn hơn (Triệt mạnh trước 30 tuổi, Tuần trải đều hơn).
+          </TermHelpPopover>
+        )}
         {palace.tamKhongTypes
           .filter((tk) => tk !== 'Tuần' && tk !== 'Triệt')
           .map((tk) => (
@@ -321,9 +327,14 @@ export function PalaceDetailContent({
         <h4 className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)]">Chính Tinh Tọa Thủ</h4>
         {palace.voChinhDieu ? (
           <div className="flex flex-col gap-2">
-            <span className="mono self-start rounded-xs border border-dashed border-[var(--border-strong)] bg-[var(--bg-recessed)] px-2.5 py-1 text-xs font-semibold text-[var(--ink-deep)]">
-              Vô Chính Diệu — Mượn Chính tinh đối cung ({oppositePalace?.palaceName} · {oppositePalace?.branchVi})
-            </span>
+            <div className="flex items-center gap-1.5 self-start">
+              <span className="mono rounded-xs border border-dashed border-[var(--border-strong)] bg-[var(--bg-recessed)] px-2.5 py-1 text-xs font-semibold text-[var(--ink-deep)]">
+                Vô Chính Diệu — Mượn Chính tinh đối cung ({oppositePalace?.palaceName} · {oppositePalace?.branchVi})
+              </span>
+              <TermHelpPopover term="Vô Chính Diệu là gì?">
+                Cung không có chính tinh tọa thủ nên mượn sức mạnh từ cung đối diện. Không phải cung xấu — người có cung này thường linh hoạt, dễ thích nghi.
+              </TermHelpPopover>
+            </div>
             {palace.borrowedMajorStars.length > 0 ? (
               <div className="flex flex-col gap-1.5">
                 {palace.borrowedMajorStars.map((st) => renderStarPill(st, 'borrowed', oppositeBranch))}
@@ -455,9 +466,14 @@ export function PalaceDetailContent({
         luuNienSihuaHere.length > 0 ||
         nguyetHanHere.length > 0) && (
         <section className="pt-3 border-t border-[var(--border-fine)]">
-          <h4 className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)]">
-            Tứ Hóa Vận Hạn &amp; Lưu Động Tinh Năm {luuNienSummary?.targetYear ?? ''}
-          </h4>
+          <div className="mb-2 flex items-center gap-1.5">
+            <h4 className="m-0 text-sm font-bold text-[var(--ink-deep)]">
+              Tứ Hóa Vận Hạn &amp; Lưu Động Tinh Năm {luuNienSummary?.targetYear ?? ''}
+            </h4>
+            <TermHelpPopover term="Tứ Hóa là gì?">
+              4 năng lượng nổi bật: Hóa Lộc (thuận lợi, tài lộc), Hóa Quyền (chủ động, vị thế), Hóa Khoa (học vấn, quý nhân, hóa giải) và Hóa Kỵ (trở ngại cần chú tâm).
+            </TermHelpPopover>
+          </div>
           <div className="flex flex-col gap-2 text-xs">
             {daiHanSihuaHere.length > 0 && sheet.daiHanSihua && (
               <div className="flex flex-wrap items-center gap-1.5">
@@ -510,10 +526,15 @@ export function PalaceDetailContent({
 
       {/* Quick-Jump Tam Hợp & Xung Chiếu */}
       <section className="pt-3 border-t border-[var(--border-fine)]">
-        <h4 className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)] flex items-center gap-1.5">
-          <Compass size={15} aria-hidden="true" />
-          <span>Các cung liên quan trên Địa Bàn (Tam Hợp &amp; Đối Cung)</span>
-        </h4>
+        <div className="mb-2 flex items-center gap-1.5">
+          <h4 className="m-0 text-sm font-bold text-[var(--ink-deep)] flex items-center gap-1.5">
+            <Compass size={15} aria-hidden="true" />
+            <span>Các cung liên quan trên Địa Bàn (Tam Hợp &amp; Đối Cung)</span>
+          </h4>
+          <TermHelpPopover term="Tam Phương Tứ Chính">
+            Mỗi cung luôn chịu ảnh hưởng từ 3 cung liên kết: 2 cung Tam Hợp (nền tảng hỗ trợ) và 1 cung Xung Chiếu đối diện (tác động trực tiếp từ bên ngoài).
+          </TermHelpPopover>
+        </div>
         <div className="flex flex-wrap gap-1.5">
           {[
             { label: 'Tam Hợp (+4)', branch: tamHop1Branch },

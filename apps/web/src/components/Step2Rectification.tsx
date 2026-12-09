@@ -4,6 +4,7 @@ import { BRANCHES_VI } from '../lib/constants';
 import { sacredAudio } from '../lib/sacredAudio';
 import { SHICHEN_TIME_RANGES } from '../lib/starMetadata';
 import type { BirthTimeCertaintyMode, WebRectificationViewModel } from '../types/viewModels';
+import { TermHelpPopover } from './ui/term-help-popover';
 
 const ROMAN_TWELVE = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'] as const;
 
@@ -148,7 +149,12 @@ export function Step2Rectification({
       <section className="vm-card" aria-labelledby="step2-question-heading">
         <div className="vm-card-header">
           <div>
-            <span className="vm-section-index">Khảo giờ sinh thần · Đối chiếu thực nghiệm</span>
+            <div className="inline-flex items-center gap-1.5">
+              <span className="vm-section-index">Khảo giờ sinh thần · Đối chiếu thực nghiệm</span>
+              <TermHelpPopover term="Khảo giờ sinh thần">
+                Vì 24 tiếng chia thành 12 khung giờ sinh, hệ thống hỏi vài mốc cuộc đời bạn đã trải qua để khoanh vùng khung giờ khớp nhất.
+              </TermHelpPopover>
+            </div>
             <h2 id="step2-question-heading" className="vm-section-title" style={{ marginTop: '0.2rem' }}>
               {effectiveMode === 'UNKNOWN'
                 ? 'Tìm Lại Giờ Sinh Qua Các Mốc Cuộc Đời'

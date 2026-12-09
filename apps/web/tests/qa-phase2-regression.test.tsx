@@ -3,9 +3,11 @@ import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BaziLiuyaoPanel } from '../src/components/BaziLiuyaoPanel';
 import { RetinaPosterModal } from '../src/components/RetinaPosterModal';
+import { BirthProfileForm } from '../src/components/studio/BirthProfileForm';
 import { ChartToolbar } from '../src/components/studio/ChartToolbar';
 import { PalaceDetailContent } from '../src/components/studio/PalaceDetailContent';
 import { ShareChartDialog } from '../src/components/studio/ShareChartDialog';
+import { TermHelpPopover } from '../src/components/ui/term-help-popover';
 import { DEMO_PRESETS, parseProfileFromUrl } from '../src/lib/urlState';
 import { createMockBundle } from './fixtures/mockBundle';
 
@@ -293,5 +295,65 @@ describe('Phase 2 QA & Security Regressions', () => {
     const validLock11 = parseProfileFromUrl('#y=1992&m=3&d=9&loc=Hu%E1%BA%BF&yr=1900&lock=11');
     expect(validLock11!.profile.targetYear).toBe(1900);
     expect(validLock11!.profile.lockedShichenBranch).toBe(11);
+  });
+
+  it('TermHelpPopover opens on click with title, body, and defaultTip, and closes on Escape or second click', () => {
+    render(
+      <TermHelpPopover
+        term="Giờ đồng hồ và Giờ Mặt Trời thật"
+        testId="help-demo-popover"
+        defaultTip="Mặc định cứ giữ Giờ đồng hồ."
+      >
+        Giải thích ngắn gọn bằng tiếng Việt dễ hiểu cho người mới.
+      </TermHelpPopover>,
+    );
+
+    const trigger = screen.getByTestId('help-demo-popover');
+    expect(trigger.getAttribute('aria-label')).toBe('Giải thích: Giờ đồng hồ và Giờ Mặt Trời thật');
+    expect(screen.queryByText('Giải thích ngắn gọn bằng tiếng Việt dễ hiểu cho người mới.')).toBeNull();
+
+    // Open on click
+    fireEvent.click(trigger);
+    expect(screen.getByText('Giờ đồng hồ và Giờ Mặt Trời thật')).toBeTruthy();
+    expect(screen.getByText('Giải thích ngắn gọn bằng tiếng Việt dễ hiểu cho người mới.')).toBeTruthy();
+    expect(screen.getByText('Mặc định cứ giữ Giờ đồng hồ.')).toBeTruthy();
+
+    // Close on Escape
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByText('Giải thích ngắn gọn bằng tiếng Việt dễ hiểu cho người mới.')).toBeNull();
+
+    // Re-open and close on second click
+    fireEvent.click(trigger);
+    expect(screen.getByText('Giải thích ngắn gọn bằng tiếng Việt dễ hiểu cho người mới.')).toBeTruthy();
+    fireEvent.click(trigger);
+    expect(screen.queryByText('Giải thích ngắn gọn bằng tiếng Việt dễ hiểu cho người mới.')).toBeNull();
+  });
+
+  it('BirthProfileForm renders [data-testid="help-time-mode"] beside Chuẩn giờ lập lá số and reveals plain-Vietnamese explanation on click', () => {
+    const bundle = createMockBundle('saigon-1968');
+    const profile = { ...DEMO_PRESETS[0]!.profile, hourCertaintyMode: 'EXACT_TIME' as const };
+
+    render(
+      <BirthProfileForm
+        profile={profile}
+        temporal={bundle.temporal}
+        isLunarDivergentVnCn={false}
+        onUpdateProfile={() => {}}
+        onProceedStep2={() => {}}
+        onSkipToStep3={() => {}}
+      />,
+    );
+
+    expect(screen.getByText('Chuẩn giờ lập lá số:')).toBeTruthy();
+    const helpBtn = screen.getByTestId('help-time-mode');
+    expect(helpBtn).toBeTruthy();
+    expect(helpBtn.closest('label')).toBeNull();
+
+    fireEvent.click(helpBtn);
+    expect(screen.getByText('Giờ đồng hồ và Giờ Mặt Trời thật')).toBeTruthy();
+    expect(
+      screen.getByText(/Giờ đồng hồ là giờ ghi trên giấy khai sinh hoặc đồng hồ treo tường/i),
+    ).toBeTruthy();
+    expect(screen.getByText(/Đa số chỉ cần giữ Giờ đồng hồ \(mặc định\)/i)).toBeTruthy();
   });
 });

@@ -18,6 +18,7 @@ import { cn } from '../../lib/cn';
 import type { ActiveSiloMode } from '../../lib/urlState';
 import type { ToolbarMode } from '../../lib/workspacePrefs';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { TermHelpPopover } from '../ui/term-help-popover';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 
 export type BoardViewMode = 'overview' | 'full-grid' | 'cards';
@@ -110,18 +111,23 @@ export function ChartToolbar({
         {/* Left: School selector + Year stepper + Đại Vận scrubber */}
         <div className="flex flex-wrap 2xl:flex-nowrap items-center gap-1 min-w-0">
           {onToggleSilo && (
-            <select
-              aria-label="Chọn trường phái Tử Vi"
-              value={activeSilo}
-              onChange={(e) => onToggleSilo(e.target.value as ActiveSiloMode)}
-              className="h-[44px] min-h-[44px] lg:min-h-[32px] lg:h-8 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-1.5 text-[12px] font-semibold text-[var(--ink-deep)] focus:border-[var(--astral-gold)] focus:outline-none cursor-pointer"
-            >
-              {SILO_OPTIONS.map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+            <div className="inline-flex items-center gap-1">
+              <select
+                aria-label="Chọn trường phái Tử Vi"
+                value={activeSilo}
+                onChange={(e) => onToggleSilo(e.target.value as ActiveSiloMode)}
+                className="h-[44px] min-h-[44px] lg:min-h-[32px] lg:h-8 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-1.5 text-[12px] font-semibold text-[var(--ink-deep)] focus:border-[var(--astral-gold)] focus:outline-none cursor-pointer"
+              >
+                {SILO_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <TermHelpPopover term="3 trường phái Tử Vi" side="bottom" align="start">
+                Nam Phái phổ biến nhất tại Việt Nam, cân bằng sao và ngũ hành. Toàn Thư bám sát cổ thư gốc; Bắc Phái Phi Tinh chuyên soi dòng chảy Tứ Hóa giữa các cung. Mới xem chỉ cần giữ Nam Phái.
+              </TermHelpPopover>
+            </div>
           )}
 
           {onChangeTargetYear && (
@@ -286,9 +292,14 @@ export function ChartToolbar({
               </div>
 
               <div className="flex flex-col gap-1.5 border-t border-[var(--border-fine)] pt-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-                  Lớp phủ sao &amp; hạn
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                    Lớp phủ sao &amp; hạn
+                  </span>
+                  <TermHelpPopover term="Đại Vận, Lưu Niên & VCD">
+                    Đại Vận là chặng 10 năm lớn; Lưu Niên là vận hạn riêng từng năm; Tứ Hóa (Lộc–Quyền–Khoa–Kỵ) là 4 biến hóa nổi bật. &ldquo;Mượn sao VCD&rdquo; hiện sao mượn từ cung đối diện cho cung trống chính tinh.
+                  </TermHelpPopover>
+                </div>
                 <div className="flex flex-wrap gap-1.5">
                   <button
                     type="button"
@@ -458,18 +469,23 @@ export function ChartToolbar({
                       </button>
                     )}
                     {onOpenXRay && (
-                      <button
-                        type="button"
-                        data-testid="toolbar-xray-btn"
-                        onClick={() => {
-                          setCustomizeOpen(false);
-                          onOpenXRay();
-                        }}
-                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] px-3 text-xs font-semibold text-[var(--astral-gold-ink)] cursor-pointer"
-                      >
-                        <BookOpenCheck size={14} aria-hidden="true" />
-                        <span>Đối chiếu học thuật</span>
-                      </button>
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          data-testid="toolbar-xray-btn"
+                          onClick={() => {
+                            setCustomizeOpen(false);
+                            onOpenXRay();
+                          }}
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] px-3 text-xs font-semibold text-[var(--astral-gold-ink)] cursor-pointer"
+                        >
+                          <BookOpenCheck size={14} aria-hidden="true" />
+                          <span>Đối chiếu học thuật</span>
+                        </button>
+                        <TermHelpPopover term="Đối chiếu học thuật">
+                          Mở phụ lục nguồn cổ thư, tọa độ thiên văn và mã kiểm chứng toán học. Dành cho người nghiên cứu sâu — người xem thông thường không cần bật.
+                        </TermHelpPopover>
+                      </div>
                     )}
                   </div>
                 </div>

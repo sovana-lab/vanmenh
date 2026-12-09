@@ -14,6 +14,7 @@ import { sacredAudio } from '../lib/sacredAudio';
 import { handleRovingTabKeyDown } from '../lib/useDialogA11y';
 import type { LiuyaoLineValue, WebBaziViewModel, WebLiuyaoViewModel } from '../types/viewModels';
 import { LiuyaoCoinRitual3D } from './LiuyaoCoinRitual3D';
+import { TermHelpPopover } from './ui/term-help-popover';
 import type { LiuyaoJournalPanelProps } from './LiuyaoJournalPanel';
 import {
   BRANCH_HANZI,
@@ -292,18 +293,28 @@ export function BaziLiuyaoPanel({
       <section aria-labelledby="bazi-card-heading">
         <div className="vm-card-header">
           <div>
-            <h3 id="bazi-card-heading" className="vm-section-title">
-              <span className="vm-section-index" style={{ marginRight: '0.55rem' }}>
-                Bát Tự
-              </span>
-              Tứ Trụ Tử Bình · Nhật Chủ {bazi.dayMasterStemVi} ({bazi.dayMasterElement})
-            </h3>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <h3 id="bazi-card-heading" className="vm-section-title">
+                <span className="vm-section-index" style={{ marginRight: '0.55rem' }}>
+                  Bát Tự
+                </span>
+                Tứ Trụ Tử Bình · Nhật Chủ {bazi.dayMasterStemVi} ({bazi.dayMasterElement})
+              </h3>
+              <TermHelpPopover term="Tứ Trụ Tử Bình · Nhật Chủ">
+                Bát Tự quy đổi Năm–Tháng–Ngày–Giờ sinh thành 4 cặp Can Chi (8 chữ). Nhật Chủ là hành của ngày sinh, đại diện cho chính bạn.
+              </TermHelpPopover>
+            </div>
             <p className="vm-subtitle">
               Đo lường vượng suy nguyên khí bản mệnh, xác định Dụng Thần cân bằng Ngũ Hành và cách ứng dụng vào nhịp sống thường ngày.
             </p>
           </div>
           {isInvariantOnly ? (
-            <span className="vm-badge vm-badge-gold">Chế độ bảo toàn · 3 trụ bất biến</span>
+            <div className="inline-flex items-center gap-1.5">
+              <span className="vm-badge vm-badge-gold">Chế độ bảo toàn · 3 trụ bất biến</span>
+              <TermHelpPopover term="Chế độ bảo toàn · 3 trụ bất biến">
+                Khi chưa khóa giờ sinh, hệ thống chỉ hiện phần chắc chắn đúng theo ngày tháng năm sinh và tạm ẩn Trụ Giờ để tránh luận đoán sai lệch.
+              </TermHelpPopover>
+            </div>
           ) : (
             <span
               className={`vm-badge ${
@@ -618,7 +629,12 @@ export function BaziLiuyaoPanel({
           }}
         >
           <div>
-            <strong>Điều Hậu Dụng Thần (Cùng Thông Bảo Giám):</strong>{' '}
+            <span className="inline-flex items-center gap-1.5 mr-1 align-middle">
+              <strong>Điều Hậu Dụng Thần (Cùng Thông Bảo Giám):</strong>
+              <TermHelpPopover term="Điều Hậu & Dụng Thần">
+                Dụng Thần là ngũ hành lá số đang cần nhất để cân bằng (như mùa hè nóng cần Thủy — gọi là Điều Hậu). Hỷ Thần hỗ trợ thêm, còn Kỵ Thần là hành đang dư cần tiết chế.
+              </TermHelpPopover>
+            </span>{' '}
             {bazi.dieuHauGodsVi.length > 0 && (
               <span className="vm-badge vm-badge-gold" style={{ marginRight: '0.45rem' }}>
                 Ưu tiên: {bazi.dieuHauGodsVi.join(' · ')}
@@ -645,9 +661,14 @@ export function BaziLiuyaoPanel({
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
-              <strong style={{ color: 'var(--ink-deep)', fontSize: '0.9375rem' }}>
-                Dụng Thần &amp; Hỷ Kỵ Thần
-              </strong>
+              <div className="inline-flex items-center gap-1.5">
+                <strong style={{ color: 'var(--ink-deep)', fontSize: '0.9375rem' }}>
+                  Dụng Thần &amp; Hỷ Kỵ Thần
+                </strong>
+                <TermHelpPopover term="Dụng Thần & Hỷ Kỵ Thần">
+                  Dụng Thần là ngũ hành lá số đang cần nhất để cân bằng (như mùa hè nóng cần Thủy — gọi là Điều Hậu). Hỷ Thần hỗ trợ thêm, còn Kỵ Thần là hành đang dư cần tiết chế.
+                </TermHelpPopover>
+              </div>
               <span className="vm-badge vm-badge-gold">
                 {bazi.dungThanSynthesis
                   ? (SYNTHESIS_MODE_LABEL[bazi.dungThanSynthesis.priorityMode] ?? 'Tổng hợp Bát Tự')
@@ -824,8 +845,14 @@ export function BaziLiuyaoPanel({
         {/* Chu kỳ Đại Vận 10 năm — hidden when hour is unconfirmed */}
         {!isInvariantOnly && bazi.daiVanList.length > 0 && (
           <div style={{ marginTop: '0.95rem' }}>
-            <div className="mono" style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--ink-muted)', marginBottom: '0.45rem' }}>
-              Chu kỳ Đại Vận 10 năm
+            <div
+              className="mono flex items-center gap-1.5"
+              style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--ink-muted)', marginBottom: '0.45rem' }}
+            >
+              <span>Chu kỳ Đại Vận 10 năm</span>
+              <TermHelpPopover term="Chu kỳ Đại Vận 10 năm">
+                Mỗi thẻ là một chặng 10 năm với bối cảnh năng lượng khác nhau. Gặp Đại Vận mang hành Dụng/Hỷ Thần thường hanh thông hơn.
+              </TermHelpPopover>
             </div>
             <div
               role="region"
@@ -1162,9 +1189,14 @@ export function BaziLiuyaoPanel({
               {/* Moving Lines Focus */}
               {liuyao.zhouyiClassic.movingLineTexts.length > 0 && (
                 <div className="pt-2 border-t border-[var(--border-fine)]">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-[var(--vermilion)]">
-                    Hào Động Trọng Tâm ({liuyao.zhouyiClassic.movingLineTexts.length} hào)
-                  </p>
+                  <div className="flex items-center gap-1.5">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-[var(--vermilion)]">
+                      Hào Động Trọng Tâm ({liuyao.zhouyiClassic.movingLineTexts.length} hào)
+                    </p>
+                    <TermHelpPopover term="Hào Động Trọng Tâm">
+                      Quẻ Dịch gồm 6 hào từ dưới lên. Hào Động là hào đang biến chuyển — điểm nhấn quan trọng nhất cho biết sự việc sắp đổi hướng thế nào.
+                    </TermHelpPopover>
+                  </div>
                   <div className="mt-2 space-y-2">
                     {liuyao.zhouyiClassic.movingLineTexts.map((ln) => (
                       <div
