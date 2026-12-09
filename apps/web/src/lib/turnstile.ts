@@ -1,11 +1,15 @@
 interface TurnstileRenderOptions {
   sitekey: string;
   action?: string;
-  size?: 'normal' | 'compact' | 'flexible';
+  theme?: 'light' | 'dark' | 'auto';
   appearance?: 'always' | 'execute' | 'interaction-only';
+  retry?: 'auto' | 'never';
+  'retry-interval'?: number;
   callback?: (token: string) => void;
-  'error-callback'?: () => void;
+  'error-callback'?: (errorCode?: string | number) => void;
   'expired-callback'?: () => void;
+  'before-interactive-callback'?: () => void;
+  'after-interactive-callback'?: () => void;
 }
 
 interface TurnstileApi {
@@ -22,7 +26,8 @@ declare global {
 
 const TURNSTILE_SCRIPT_SRC =
   'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-const TOKEN_TIMEOUT_MS = 15_000;
+const SILENT_TIMEOUT_MS = 12_000;
+const INTERACTIVE_TIMEOUT_MS = 60_000;
 
 let scriptLoadPromise: Promise<TurnstileApi | null> | null = null;
 
@@ -69,8 +74,10 @@ function loadTurnstileScript(): Promise<TurnstileApi | null> {
 }
 
 /**
- * Acquires a single-use Cloudflare Turnstile token in invisible/managed compact mode.
- * Returns `null` immediately (zero DOM / network cost) when `VITE_TURNSTILE_SITE_KEY` is unset.
+ * Acquires a single-use Cloudflare Turnstile token in Managed + interaction-only mode.
+ * Stays invisible during normal verification and surfaces a centered verification card
+ * only if Cloudflare explicitly requests interactive confirmation (e.g., Brave Shields / VPN).
+ * Returns `null` immediately when `VITE_TURNSTILE_SITE_KEY` is unset.
  */
 export async function getTurnstileToken(action: 'chart_bundle' | 'ai_synthesize'): Promise<string | null> {
   const siteKey = getTurnstileSiteKey();
@@ -84,15 +91,46 @@ export async function getTurnstileToken(action: 'chart_bundle' | 'ai_synthesize'
   }
 
   return new Promise<string | null>((resolve) => {
+    const overlay = document.createElement('div');
+    overlay.style.position = 'fixed';
+    overlay.style.inset = '0';
+    overlay.style.zIndex = '10000';
+    overlay.style.display = 'flex';
+    overlay.style.alignItems = 'center';
+    overlay.style.justifyContent = 'center';
+    overlay.style.background = 'rgba(15, 14, 12, 0.35)';
+    overlay.style.opacity = '0';
+    overlay.style.pointerEvents = 'none';
+    overlay.style.transition = 'opacity 150ms ease';
+
+    const card = document.createElement('div');
+    card.style.background = '#faf7f0';
+    card.style.border = '1px solid rgba(28, 25, 23, 0.14)';
+    card.style.borderRadius = '12px';
+    card.style.padding = '16px 20px';
+    card.style.boxShadow = '0 12px 32px rgba(0, 0, 0, 0.18)';
+    card.style.display = 'flex';
+    card.style.flexDirection = 'column';
+    card.style.alignItems = 'center';
+    card.style.gap = '10px';
+
+    const label = document.createElement('p');
+    label.textContent = 'Xác minh nhanh để tiếp tục';
+    label.style.margin = '0';
+    label.style.fontSize = '13px';
+    label.style.fontWeight = '600';
+    label.style.color = '#1c1917';
+
     const host = document.createElement('div');
-    host.style.position = 'fixed';
-    host.style.bottom = '12px';
-    host.style.right = '12px';
-    host.style.zIndex = '9999';
-    document.body.appendChild(host);
+    card.appendChild(label);
+    card.appendChild(host);
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
 
     let settled = false;
     let widgetId: string | null = null;
+    let timer = globalThis.setTimeout(() => finish(null), SILENT_TIMEOUT_MS);
+
     const cleanup = () => {
       if (widgetId !== null) {
         try {
@@ -102,7 +140,7 @@ export async function getTurnstileToken(action: 'chart_bundle' | 'ai_synthesize'
         }
         widgetId = null;
       }
-      host.remove();
+      overlay.remove();
     };
 
     const finish = (token: string | null) => {
@@ -113,15 +151,24 @@ export async function getTurnstileToken(action: 'chart_bundle' | 'ai_synthesize'
       resolve(token);
     };
 
-    const timer = globalThis.setTimeout(() => finish(null), TOKEN_TIMEOUT_MS);
-
     try {
       widgetId = api.render(host, {
         sitekey: siteKey,
         action,
-        size: 'compact',
+        theme: 'auto',
         appearance: 'interaction-only',
+        retry: 'never',
         callback: (token: string) => finish(token || null),
+        'before-interactive-callback': () => {
+          overlay.style.opacity = '1';
+          overlay.style.pointerEvents = 'auto';
+          globalThis.clearTimeout(timer);
+          timer = globalThis.setTimeout(() => finish(null), INTERACTIVE_TIMEOUT_MS);
+        },
+        'after-interactive-callback': () => {
+          overlay.style.opacity = '0';
+          overlay.style.pointerEvents = 'none';
+        },
         'error-callback': () => finish(null),
         'expired-callback': () => finish(null),
       });
