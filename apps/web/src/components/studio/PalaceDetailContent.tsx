@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, Compass, Sparkles } from 'lucide-react';
+import { ArrowRight, BookOpen, Compass, MessageSquareText, Sparkles } from 'lucide-react';
 import { TermHelpPopover } from '../ui/term-help-popover';
 import { buildPalaceEverydayCues } from '../../lib/everydaySymbolism';
 import { collectDisplayMinorStars, getStarElement, SHA_STAR_NAMES } from '../../lib/starMetadata';
@@ -19,6 +19,7 @@ export interface PalaceDetailContentProps {
   showScholarlyXRay?: boolean;
   hideHeader?: boolean;
   onSelectBranch?: (branchIndex: number) => void;
+  onAskAboutPalace?: (palaceName: string, suggestedQuestion: string) => void;
 }
 
 const PALACE_TO_DOMAINS: Record<string, string[]> = {
@@ -137,6 +138,7 @@ export function PalaceDetailContent({
   showScholarlyXRay = false,
   hideHeader = false,
   onSelectBranch,
+  onAskAboutPalace,
 }: PalaceDetailContentProps) {
   const isPhiTinh = sheet.silo === 'bac-phai-phi-tinh';
   const luuNienSummary = sheet.luuNienSummary;
@@ -321,6 +323,27 @@ export function PalaceDetailContent({
             </span>
           ))}
       </div>
+
+      {/* Palace-Context AI Q&A Shortcut */}
+      {onAskAboutPalace && (
+        <div>
+          <button
+            type="button"
+            data-testid="palace-ask-ai-btn"
+            style={{ minHeight: '44px' }}
+            onClick={() =>
+              onAskAboutPalace(
+                palace.palaceName,
+                `Phân tích sâu cung ${palace.palaceName} (${palace.branchVi}) trên lá số này và lời khuyên thực tế cho năm nay?`,
+              )
+            }
+            className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-lg border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--vermilion-ink)] transition-colors hover:bg-[var(--bg-recessed)] cursor-pointer"
+          >
+            <MessageSquareText size={15} aria-hidden="true" />
+            <span>Hỏi Thầy Số về cung {palace.palaceName}</span>
+          </button>
+        </div>
+      )}
 
       {/* Major Stars */}
       <section className="pt-3 border-t border-[var(--border-fine)]">

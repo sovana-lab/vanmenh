@@ -1,11 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Loader2, Pause, Sparkles, Square, Volume2 } from 'lucide-react';
 import { getTurnstileToken } from '../../lib/turnstile';
 import type { WebExpertReportViewModel, WebFullBundle } from '../../types/viewModels';
 
+export interface ExternalAiQuestion {
+  text: string;
+  nonce: number;
+}
+
+export const AiExternalQuestionContext = createContext<ExternalAiQuestion | null>(null);
+
 export interface AiThaySoCardProps {
   bundle: WebFullBundle;
   report: WebExpertReportViewModel;
+  externalQuestion?: ExternalAiQuestion | null;
 }
 
 const DEFAULT_AI_WORKER_URL = 'https://vanmenh-ai.toanhinh1977.workers.dev';
@@ -112,7 +120,12 @@ function renderFormattedReading(markdown: string) {
   );
 }
 
-export function AiThaySoCard({ bundle, report }: AiThaySoCardProps) {
+export function AiThaySoCard({ bundle, report, externalQuestion = null }: AiThaySoCardProps) {
+  const ctxExternalQuestion = useContext(AiExternalQuestionContext);
+  const activeExternalQuestion = externalQuestion ?? ctxExternalQuestion;
+  const lastExternalNonceRef = useRef<number | null>(null);
+  const questionInputRef = useRef<HTMLInputElement | null>(null);
+
   const [selectedTopic, setSelectedTopic] = useState<string>(QUICK_TOPICS[0].label);
   const [question, setQuestion] = useState('');
   const [tone, setTone] = useState<'thay-so' | 'chuyen-gia'>('thay-so');
@@ -198,6 +211,18 @@ export function AiThaySoCard({ bundle, report }: AiThaySoCardProps) {
       return false;
     }
   };
+
+  useEffect(() => {
+    if (
+      activeExternalQuestion &&
+      activeExternalQuestion.nonce !== lastExternalNonceRef.current &&
+      activeExternalQuestion.text.trim()
+    ) {
+      lastExternalNonceRef.current = activeExternalQuestion.nonce;
+      setQuestion(activeExternalQuestion.text);
+      questionInputRef.current?.focus();
+    }
+  }, [activeExternalQuestion]);
 
   useEffect(() => {
     stopAudio();
@@ -395,6 +420,8 @@ export function AiThaySoCard({ bundle, report }: AiThaySoCardProps) {
       {/* Optional custom question + action buttons (always stacked to fit 28% right pane cleanly) */}
       <div className="mt-3 flex flex-col gap-2">
         <input
+          ref={questionInputRef}
+          data-testid="ai-custom-question-input"
           type="text"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}

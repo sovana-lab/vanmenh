@@ -1,0 +1,607 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Copy, Download, Share2, X } from 'lucide-react';
+import type { DailyPersonalBriefing } from '../lib/dailyBriefing';
+import { useDialogA11y } from '../lib/useDialogA11y';
+import { ARCHIVAL_COLORS } from '../styles/tokens';
+import type { WebFullBundle } from '../types/viewModels';
+
+export interface StoryInsightCardModalProps {
+  isOpen: boolean;
+  bundle: WebFullBundle;
+  briefing: DailyPersonalBriefing;
+  profileName?: string;
+  defaultMaskIdentity?: boolean;
+  onClose: () => void;
+}
+
+export interface StoryInsightSvgOptions {
+  bundle: WebFullBundle;
+  briefing: DailyPersonalBriefing;
+  profileName?: string;
+  maskIdentity?: boolean;
+}
+
+const STORY_WIDTH = 1080;
+const STORY_HEIGHT = 1920;
+const CINNABAR = '#B5352A';
+const CINNABAR_SOFT = '#FAF0ED';
+const PAPER_BG = '#FBF8F3';
+const SHARE_URL = 'https://vanmenh-tuvi.vercel.app';
+const FOOTER_TEXT = 'Lập lá số miễn phí tại vanmenh-tuvi.vercel.app';
+
+export function escapeXml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function wrapTextLines(text: string, maxCharsPerLine: number, maxLines: number): string[] {
+  const normalized = text.replace(/\s+/g, ' ').trim();
+  if (!normalized) return [];
+  const words = normalized.split(' ');
+  const lines: string[] = [];
+  let current = '';
+
+  for (let i = 0; i < words.length; i++) {
+    const word = words[i]!;
+    const candidate = current ? `${current} ${word}` : word;
+    if (candidate.length <= maxCharsPerLine) {
+      current = candidate;
+      continue;
+    }
+
+    if (current) {
+      if (lines.length + 1 >= maxLines) {
+        const remaining = `${current} ${word}`;
+        lines.push(`${remaining.slice(0, Math.max(1, maxCharsPerLine - 1)).trimEnd()}…`);
+        return lines;
+      }
+      lines.push(current);
+      current = word;
+    } else {
+      // Single very long token
+      if (lines.length + 1 >= maxLines) {
+        lines.push(`${word.slice(0, Math.max(1, maxCharsPerLine - 1))}…`);
+        return lines;
+      }
+      lines.push(word.slice(0, maxCharsPerLine));
+      current = word.slice(maxCharsPerLine);
+    }
+  }
+
+  if (current) {
+    if (lines.length >= maxLines) {
+      lines[maxLines - 1] = `${lines[maxLines - 1]!.slice(0, Math.max(1, maxCharsPerLine - 1)).trimEnd()}…`;
+    } else {
+      lines.push(current);
+    }
+  }
+
+  return lines.slice(0, maxLines);
+}
+
+function renderWrappedSvgText(
+  lines: readonly string[],
+  x: number,
+  startY: number,
+  lineHeight: number,
+  attrs: string,
+): string {
+  return lines
+    .map(
+      (line, idx) =>
+        `<text x="${x}" y="${startY + idx * lineHeight}" ${attrs}>${escapeXml(line)}</text>`,
+    )
+    .join('\n  ');
+}
+
+function resolveTargetYearAndLuuNien(bundle: WebFullBundle, briefing: DailyPersonalBriefing): {
+  targetYear: number;
+  luuNienLabelVi: string;
+} {
+  const summary = bundle.activeSheet.luuNienSummary;
+  const fallbackYear = Number(briefing.solarDateVi.split('/')[2]) || new Date().getFullYear();
+  const targetYear = summary?.targetYear ?? fallbackYear;
+
+  if (summary) {
+    const lnPalace = bundle.activeSheet.palacesByBranch.find(
+      (p) => p.branchIndex === summary.luuNienPalaceBranch,
+    );
+    if (lnPalace) {
+      return {
+        targetYear,
+        luuNienLabelVi: `Lưu Niên ${targetYear}: ${lnPalace.palaceName} (${lnPalace.branchVi})`,
+      };
+    }
+  }
+
+  return {
+    targetYear,
+    luuNienLabelVi: `Lưu Niên ${targetYear}: ${bundle.activeSheet.siloLabelVi}`,
+  };
+}
+
+export function buildStoryCaptionVi({
+  bundle,
+  briefing,
+  profileName,
+  maskIdentity = false,
+}: StoryInsightSvgOptions): string {
+  const { targetYear } = resolveTargetYearAndLuuNien(bundle, briefing);
+  const identityPrefix =
+    !maskIdentity && profileName?.trim()
+      ? `${profileName.trim()} · `
+      : '';
+  const bestHour = briefing.hoangDaoHoursVi[0]
+    ? `${briefing.hoangDaoHoursVi[0].branchVi} (${briefing.hoangDaoHoursVi[0].rangeVi})`
+    : 'Giờ Hoàng Đạo';
+  const doLine = briefing.doListVi[0] ?? 'Giữ nhịp công việc đều đặn và chủ động.';
+  const avoidLine = briefing.avoidListVi[0] ?? 'Tránh vội vàng quyết định khi chưa rõ dữ kiện.';
+
+  return [
+    `✨ Vận Mệnh 10 giây (${briefing.solarDateVi} · Năm ${targetYear}): ${identityPrefix}${briefing.energyToneVi} · Lưu Nhật ${briefing.luuNhatPalaceName} (${briefing.luuNhatBranchVi})`,
+    `✅ Nên làm: ${doLine}`,
+    `⚠️ Cần tránh: ${avoidLine} · Giờ đẹp: ${bestHour}`,
+    `🔮 Lập lá số miễn phí tại ${SHARE_URL}`,
+  ].join('\n');
+}
+
+export function buildStoryInsightSvgMarkup({
+  bundle,
+  briefing,
+  profileName,
+  maskIdentity = false,
+}: StoryInsightSvgOptions): string {
+  const { activeSheet } = bundle;
+  const { targetYear, luuNienLabelVi } = resolveTargetYearAndLuuNien(bundle, briefing);
+
+  const displayName = maskIdentity
+    ? 'Hồ Sơ Ẩn Danh'
+    : profileName?.trim() || 'Lá Số Cá Nhân';
+
+  const toneColors =
+    briefing.energyToneVi === 'Thuận khí'
+      ? { bg: ARCHIVAL_COLORS.elemMocBg, stroke: '#9DCBB4', text: ARCHIVAL_COLORS.elemMoc }
+      : briefing.energyToneVi === 'Cần điềm tĩnh'
+        ? { bg: CINNABAR_SOFT, stroke: '#E0A39A', text: CINNABAR }
+        : { bg: ARCHIVAL_COLORS.bgRecessed, stroke: ARCHIVAL_COLORS.borderStrong, text: ARCHIVAL_COLORS.inkSecondary };
+
+  const headlineLines = wrapTextLines(briefing.headlineVi, 34, 3);
+  const doLines = wrapTextLines(
+    briefing.doListVi[0] ?? 'Giữ nhịp công việc ổn định, ưu tiên một mục tiêu rõ ràng.',
+    38,
+    3,
+  );
+  const avoidLines = wrapTextLines(
+    briefing.avoidListVi[0] ?? 'Tránh phản ứng vội vàng hoặc ôm đồm nhiều đầu việc cùng lúc.',
+    38,
+    3,
+  );
+
+  const hoursSummary = briefing.hoangDaoHoursVi
+    .map((h) => `${h.branchVi} (${h.rangeVi})`)
+    .join('  ·  ');
+  const hourLines = wrapTextLines(
+    hoursSummary || 'Chọn khung giờ thanh tĩnh trong ngày để xử lý việc quan trọng.',
+    40,
+    2,
+  );
+  const energySubLine = `Thập Thần: ${briefing.tenGodVi} · Khí ngày ${briefing.dayCanChiVi} (${briefing.dayElementVi})`;
+
+  const identityMetaLine = `${activeSheet.napAmVi} · ${activeSheet.cucNameVi}`;
+  const luuNhatLine = `Lưu Nhật: ${briefing.luuNhatPalaceName} (${briefing.luuNhatBranchVi}) · ${briefing.luuNhatMajorStarsVi}`;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${STORY_WIDTH} ${STORY_HEIGHT}" width="${STORY_WIDTH}" height="${STORY_HEIGHT}" role="img" aria-label="Thẻ tóm tắt Vận Mệnh 9:16">
+  <defs>
+    <linearGradient id="storyPaperGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${PAPER_BG}"/>
+      <stop offset="100%" stop-color="${ARCHIVAL_COLORS.bgCanvas}"/>
+    </linearGradient>
+    <linearGradient id="storySealGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="${CINNABAR}"/>
+      <stop offset="100%" stop-color="#8F261D"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Archival Paper Backdrop -->
+  <rect x="0" y="0" width="${STORY_WIDTH}" height="${STORY_HEIGHT}" fill="url(#storyPaperGrad)"/>
+  <rect x="44" y="44" width="${STORY_WIDTH - 88}" height="${STORY_HEIGHT - 88}" rx="28" fill="${ARCHIVAL_COLORS.bgSurface}" stroke="${ARCHIVAL_COLORS.borderStrong}" stroke-width="2.5"/>
+  <rect x="60" y="60" width="${STORY_WIDTH - 120}" height="${STORY_HEIGHT - 120}" rx="20" fill="none" stroke="${ARCHIVAL_COLORS.borderFine}" stroke-width="1.5"/>
+
+  <!-- Top Header Badge -->
+  <rect x="96" y="106" width="560" height="58" rx="29" fill="url(#storySealGrad)"/>
+  <text x="376" y="143" text-anchor="middle" fill="#FFFFFF" font-family="'Be Vietnam Pro', 'Inter', system-ui, sans-serif" font-size="23" font-weight="700" letter-spacing="2.2">VẬN MỆNH · TÓM TẮT 10 GIÂY</text>
+
+  <text x="984" y="143" text-anchor="end" fill="${ARCHIVAL_COLORS.inkMuted}" font-family="'Be Vietnam Pro', 'Inter', system-ui, sans-serif" font-size="24" font-weight="600">Năm ${escapeXml(String(targetYear))}</text>
+
+  <!-- Date & Energy Strip -->
+  <text x="96" y="218" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'Be Vietnam Pro', 'Inter', system-ui, sans-serif" font-size="28" font-weight="600">Hôm nay · ${escapeXml(briefing.weekdayVi)}, ${escapeXml(briefing.solarDateVi)}</text>
+
+  <rect x="96" y="246" width="380" height="54" rx="27" fill="${toneColors.bg}" stroke="${toneColors.stroke}" stroke-width="1.8"/>
+  <text x="286" y="281" text-anchor="middle" fill="${toneColors.text}" font-family="'Be Vietnam Pro', 'Inter', system-ui, sans-serif" font-size="25" font-weight="700">${escapeXml(briefing.energyToneVi)} · ${escapeXml(briefing.dayCanChiVi)}</text>
+
+  <!-- Identity Card -->
+  <rect x="96" y="336" width="888" height="264" rx="24" fill="${ARCHIVAL_COLORS.bgRecessed}" stroke="${ARCHIVAL_COLORS.borderFine}" stroke-width="2"/>
+  <text x="136" y="392" fill="${CINNABAR}" font-family="'Be Vietnam Pro', 'Inter', system-ui, sans-serif" font-size="21" font-weight="700" letter-spacing="2">HỒ SƠ BẢN MỆNH</text>
+  <text x="136" y="452" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'Chiron Sung HK Variable', Georgia, serif" font-size="44" font-weight="700">${escapeXml(displayName.slice(0, 32))}</text>
+  <text x="136" y="500" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'Be Vietnam Pro', 'Inter', system-ui, sans-serif" font-size="26" font-weight="600">${escapeXml(identityMetaLine)}</text>
+  <line x1="136" y1="524" x2="944" y2="524" stroke="${ARCHIVAL_COLORS.borderStrong}" stroke-width="1.2"/>
+  <text x="136" y="560" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'Be Vietnam Pro', 'Inter', system-ui, sans-serif" font-size="23" font-weight="600">${escapeXml(luuNhatLine.slice(0, 62))}</text>
+  <text x="136" y="588" fill="${ARCHIVAL_COLORS.inkMuted}" font-family="'Be Vietnam Pro', 'Inter', system-ui, sans-serif" font-size="21" font-weight="500">${escapeXml(luuNienLabelVi.slice(0, 62))}</text>
+
+  <!-- Headline -->
+  ${renderWrappedSvgText(
+    headlineLines,
+    96,
+    668,
+    52,
+    `fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'Chiron Sung HK Variable', Georgia, serif" font-size="38" font-weight="700"`,
+  )}
+
+  <!-- Insight 1: Nên làm -->
+  <rect x="96" y="838" width="888" height="276" rx="24" fill="${ARCHIVAL_COLORS.elemMocBg}" stroke="#9DCBB4" stroke-width="2"/>
+  <rect x="132" y="874" width="186" height="44" rx="22" fill="${ARCHIVAL_COLORS.elemMoc}"/>
+  <text x="225" y="903" text-anchor="middle" fill="#FFFFFF" font-family="'Be Vietnam Pro', 'Inter', system-ui, sans-serif" font-size="21" font-weight="700" letter-spacing="1.4">01 · NÊN LÀM</text>
+  ${renderWrappedSvgText(
+    doLines,
+    132,
+    966,
+    46,
+    `fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'Be Vietnam Pro', 'Inter', system-ui, sans-serif" font-size="31" font-weight="500"`,
+  )}
+
+  <!-- Insight 2: Cần tránh -->
+  <rect x="96" y="1148" width="888" height="276" rx="24" fill="${CINNABAR_SOFT}" stroke="#E0A39A" stroke-width="2"/>
+  <rect x="132" y="1184" width="212" height="44" rx="22" fill="${CINNABAR}"/>
+  <text x="238" y="1213" text-anchor="middle" fill="#FFFFFF" font-family="'Be Vietnam Pro', 'Inter', system-ui, sans-serif" font-size="21" font-weight="700" letter-spacing="1.4">02 · CẦN TRÁNH</text>
+  ${renderWrappedSvgText(
+    avoidLines,
+    132,
+    1276,
+    46,
+    `fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'Be Vietnam Pro', 'Inter', system-ui, sans-serif" font-size="31" font-weight="500"`,
+  )}
+
+  <!-- Insight 3: Giờ đẹp & Khí ngày -->
+  <rect x="96" y="1458" width="888" height="236" rx="24" fill="${ARCHIVAL_COLORS.elemThoBg}" stroke="#D8C28F" stroke-width="2"/>
+  <rect x="132" y="1494" width="230" height="44" rx="22" fill="${ARCHIVAL_COLORS.elemTho}"/>
+  <text x="247" y="1523" text-anchor="middle" fill="#FFFFFF" font-family="'Be Vietnam Pro', 'Inter', system-ui, sans-serif" font-size="21" font-weight="700" letter-spacing="1.4">03 · GIỜ HOÀNG ĐẠO</text>
+  ${renderWrappedSvgText(
+    hourLines,
+    132,
+    1586,
+    44,
+    `fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'Be Vietnam Pro', 'Inter', system-ui, sans-serif" font-size="30" font-weight="700"`,
+  )}
+  <text x="132" y="1668" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'Be Vietnam Pro', 'Inter', system-ui, sans-serif" font-size="24" font-weight="500">${escapeXml(energySubLine)}</text>
+
+  <!-- Clean Footer -->
+  <line x1="96" y1="1748" x2="984" y2="1748" stroke="${ARCHIVAL_COLORS.borderStrong}" stroke-width="1.5"/>
+  <text x="540" y="1798" text-anchor="middle" fill="${CINNABAR}" font-family="'Be Vietnam Pro', 'Inter', system-ui, sans-serif" font-size="27" font-weight="700">${escapeXml(FOOTER_TEXT)}</text>
+  <text x="540" y="1836" text-anchor="middle" fill="${ARCHIVAL_COLORS.inkMuted}" font-family="'Be Vietnam Pro', 'Inter', system-ui, sans-serif" font-size="20" font-weight="500" letter-spacing="1.8">VẬN MỆNH · TỬ VI &amp; BÁT TỰ CÁ NHÂN</text>
+</svg>`;
+}
+
+function renderStorySvgToPngBlob(svgMarkup: string): Promise<Blob | null> {
+  return new Promise((resolve) => {
+    const svgBlob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(svgBlob);
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = STORY_WIDTH;
+      canvas.height = STORY_HEIGHT;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        URL.revokeObjectURL(url);
+        resolve(null);
+        return;
+      }
+      ctx.fillStyle = PAPER_BG;
+      ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
+      ctx.drawImage(img, 0, 0, STORY_WIDTH, STORY_HEIGHT);
+      canvas.toBlob((pngBlob) => {
+        URL.revokeObjectURL(url);
+        resolve(pngBlob);
+      }, 'image/png');
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(null);
+    };
+    img.src = url;
+  });
+}
+
+export function StoryInsightCardModal({
+  isOpen,
+  bundle,
+  briefing,
+  profileName,
+  defaultMaskIdentity = false,
+  onClose,
+}: StoryInsightCardModalProps) {
+  const [maskIdentity, setMaskIdentity] = useState<boolean>(defaultMaskIdentity);
+  const [isRenderingPng, setIsRenderingPng] = useState(false);
+  const [copiedCaption, setCopiedCaption] = useState(false);
+  const [svgPreviewUrl, setSvgPreviewUrl] = useState<string>('');
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogA11y(isOpen, onClose, dialogRef);
+
+  useEffect(() => {
+    setMaskIdentity(defaultMaskIdentity);
+  }, [defaultMaskIdentity]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setCopiedCaption(false);
+    }
+  }, [isOpen]);
+
+  const svgMarkup = useMemo(
+    () =>
+      isOpen
+        ? buildStoryInsightSvgMarkup({
+            bundle,
+            briefing,
+            profileName,
+            maskIdentity,
+          })
+        : '',
+    [isOpen, bundle, briefing, profileName, maskIdentity],
+  );
+
+  const captionText = useMemo(
+    () =>
+      buildStoryCaptionVi({
+        bundle,
+        briefing,
+        profileName,
+        maskIdentity,
+      }),
+    [bundle, briefing, profileName, maskIdentity],
+  );
+
+  useEffect(() => {
+    if (!svgMarkup) {
+      setSvgPreviewUrl('');
+      return;
+    }
+    if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+      const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+      const objectUrl = URL.createObjectURL(blob);
+      setSvgPreviewUrl(objectUrl);
+      return () => {
+        URL.revokeObjectURL(objectUrl);
+      };
+    }
+    setSvgPreviewUrl(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`);
+  }, [svgMarkup]);
+
+  if (!isOpen) return null;
+
+  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  const safeDateSlug = briefing.solarDateVi.replace(/\//g, '-');
+
+  const handleDownloadPng = async () => {
+    setIsRenderingPng(true);
+    try {
+      const pngBlob = await renderStorySvgToPngBlob(svgMarkup);
+      if (pngBlob) {
+        const pngUrl = URL.createObjectURL(pngBlob);
+        const a = document.createElement('a');
+        a.href = pngUrl;
+        a.download = `van-menh-story-${safeDateSlug}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(pngUrl);
+      }
+    } finally {
+      setIsRenderingPng(false);
+    }
+  };
+
+  const handleCopyCaption = async () => {
+    if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(captionText);
+      setCopiedCaption(true);
+    } catch {
+      // Ignore restricted clipboard environments
+    }
+  };
+
+  const handleQuickShare = async () => {
+    if (!canShare) return;
+    setIsRenderingPng(true);
+    try {
+      const pngBlob = await renderStorySvgToPngBlob(svgMarkup);
+      if (pngBlob && typeof navigator.canShare === 'function') {
+        const file = new File([pngBlob], `van-menh-story-${safeDateSlug}.png`, {
+          type: 'image/png',
+        });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: 'Vận Mệnh · Tóm tắt 10 giây',
+            text: captionText,
+            files: [file],
+          });
+          return;
+        }
+      }
+      await navigator.share({
+        title: 'Vận Mệnh · Tóm tắt 10 giây',
+        text: captionText,
+        url: SHARE_URL,
+      });
+    } catch {
+      // User cancelled share sheet
+    } finally {
+      setIsRenderingPng(false);
+    }
+  };
+
+  return (
+    <div
+      ref={dialogRef}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="story-card-modal-title"
+      data-testid="story-card-modal"
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 100,
+        background: 'var(--backdrop-scrim, rgba(18, 14, 11, 0.72))',
+        backdropFilter: 'blur(4px)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '1rem',
+        overflowY: 'auto',
+      }}
+      onClick={onClose}
+    >
+      <div
+        className="vm-modal-sheet"
+        style={{
+          maxWidth: '520px',
+          width: '100%',
+          maxHeight: '92vh',
+          overflowY: 'auto',
+          background: 'var(--bg-surface, #FCFBF8)',
+          border: '1px solid var(--border-strong, #BFB5A2)',
+          borderRadius: '14px',
+          padding: '1rem',
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'flex-start',
+            justifyContent: 'space-between',
+            gap: '0.75rem',
+            paddingBottom: '0.75rem',
+            marginBottom: '0.75rem',
+            borderBottom: '1px solid var(--border-fine, #DED7C8)',
+          }}
+        >
+          <div>
+            <h3
+              id="story-card-modal-title"
+              className="m-0 text-base font-bold text-[var(--ink-deep)]"
+            >
+              Thẻ Story 9:16 · Tóm Tắt 10 Giây
+            </h3>
+            <p className="m-0 mt-0.5 text-xs text-[var(--ink-muted)]">
+              Chuẩn 1080×1920 cho TikTok, Threads, Instagram Story &amp; Zalo.
+            </p>
+          </div>
+          <button
+            type="button"
+            data-testid="story-card-close-btn"
+            aria-label="Đóng cửa sổ thẻ Story"
+            onClick={onClose}
+            style={{ minWidth: '44px', minHeight: '44px' }}
+            className="inline-flex items-center justify-center gap-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-2.5 text-xs font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-elevated)] cursor-pointer shrink-0"
+          >
+            <X size={16} aria-hidden="true" />
+            <span>Đóng</span>
+          </button>
+        </div>
+
+        {/* Privacy Toggle */}
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <label className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-deep)] cursor-pointer">
+            <input
+              type="checkbox"
+              data-testid="story-card-mask-checkbox"
+              checked={maskIdentity}
+              onChange={(e) => setMaskIdentity(e.target.checked)}
+              style={{ width: '16px', height: '16px', accentColor: CINNABAR }}
+            />
+            <span>Ẩn tên cá nhân</span>
+          </label>
+          <span className="mono text-[11px] text-[var(--ink-muted)]">1080×1920 px</span>
+        </div>
+
+        {/* Sandboxed 9:16 SVG Preview */}
+        <div
+          className="mx-auto mb-3.5 overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)]"
+          style={{ maxWidth: '280px', aspectRatio: '9 / 16' }}
+        >
+          {svgPreviewUrl ? (
+            <img
+              src={svgPreviewUrl}
+              alt="Xem trước thẻ Story 9:16 Vận Mệnh"
+              data-testid="story-card-svg-preview"
+              style={{ display: 'block', width: '100%', height: '100%', objectFit: 'contain' }}
+            />
+          ) : null}
+        </div>
+
+        {/* Actions */}
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            data-testid="story-card-download-png-btn"
+            disabled={isRenderingPng}
+            onClick={() => void handleDownloadPng()}
+            style={{ minHeight: '44px', backgroundColor: CINNABAR }}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg px-3.5 text-xs font-semibold text-white hover:opacity-95 cursor-pointer disabled:opacity-60"
+          >
+            <Download size={15} aria-hidden="true" />
+            <span>
+              {isRenderingPng
+                ? 'Đang xuất ảnh PNG 1080×1920…'
+                : 'Tải ảnh Story 9:16 (PNG 1080×1920)'}
+            </span>
+          </button>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              data-testid="story-card-copy-caption-btn"
+              onClick={() => void handleCopyCaption()}
+              style={{ minHeight: '44px' }}
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-3 text-xs font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-elevated)] cursor-pointer"
+            >
+              {copiedCaption ? (
+                <Check size={14} aria-hidden="true" />
+              ) : (
+                <Copy size={14} aria-hidden="true" />
+              )}
+              <span>
+                {copiedCaption ? 'Đã sao chép caption' : 'Sao chép caption Threads / Zalo'}
+              </span>
+            </button>
+
+            {canShare && (
+              <button
+                type="button"
+                data-testid="story-card-share-btn"
+                disabled={isRenderingPng}
+                onClick={() => void handleQuickShare()}
+                style={{ minHeight: '44px' }}
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-3 text-xs font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-elevated)] cursor-pointer disabled:opacity-60"
+              >
+                <Share2 size={14} aria-hidden="true" />
+                <span>Chia sẻ nhanh</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

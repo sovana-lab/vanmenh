@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, Clock, Compass, Loader2, ShieldAlert, Square, Sun, Volume2 } from 'lucide-react';
+import { CheckCircle2, Clock, Compass, Loader2, Share2, ShieldAlert, Square, Sun, Volume2 } from 'lucide-react';
 import { buildDailyPersonalBriefing } from '../../lib/dailyBriefing';
 import type { WebFullBundle } from '../../types/viewModels';
+import { StoryInsightCardModal } from '../StoryInsightCardModal';
 import { TermHelpPopover } from '../ui/term-help-popover';
 
 export interface DailyBriefingCardProps {
   bundle: WebFullBundle;
   onInspectPalace: (branchIndex: number) => void;
+  profileName?: string;
 }
 
 const DEFAULT_AI_WORKER_URL = 'https://vanmenh-ai.toanhinh1977.workers.dev';
@@ -16,10 +18,11 @@ function getWorkerBaseUrl(): string {
   return (fromEnv && fromEnv.trim()) || DEFAULT_AI_WORKER_URL;
 }
 
-export function DailyBriefingCard({ bundle, onInspectPalace }: DailyBriefingCardProps) {
+export function DailyBriefingCard({ bundle, onInspectPalace, profileName }: DailyBriefingCardProps) {
   const briefing = useMemo(() => buildDailyPersonalBriefing(bundle), [bundle]);
   const [speaking, setSpeaking] = useState(false);
   const [loadingAudio, setLoadingAudio] = useState(false);
+  const [storyModalOpen, setStoryModalOpen] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
 
@@ -139,6 +142,16 @@ export function DailyBriefingCard({ bundle, onInspectPalace }: DailyBriefingCard
           </span>
           <button
             type="button"
+            data-testid="daily-briefing-story-btn"
+            onClick={() => setStoryModalOpen(true)}
+            style={{ minHeight: '44px' }}
+            className="inline-flex items-center gap-1 rounded-md border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-2.5 text-xs font-semibold text-[var(--vermilion-ink)] hover:opacity-90 cursor-pointer whitespace-nowrap"
+          >
+            <Share2 size={13} aria-hidden="true" />
+            <span>Tạo thẻ Story 9:16</span>
+          </button>
+          <button
+            type="button"
             data-testid="daily-briefing-voice-btn"
             disabled={loadingAudio}
             onClick={() => void handleToggleVoice()}
@@ -215,6 +228,13 @@ export function DailyBriefingCard({ bundle, onInspectPalace }: DailyBriefingCard
           </ul>
         </div>
       </div>
+      <StoryInsightCardModal
+        isOpen={storyModalOpen}
+        bundle={bundle}
+        briefing={briefing}
+        profileName={profileName}
+        onClose={() => setStoryModalOpen(false)}
+      />
     </section>
   );
 }

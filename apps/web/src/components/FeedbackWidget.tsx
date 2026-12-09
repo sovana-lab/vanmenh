@@ -218,7 +218,7 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
 
   return (
     <>
-      {/* Always-accessible Floating Action Pill (above mobile bottom nav) */}
+      {/* Always-accessible Floating Action Button (compact icon-only circle on <640px mobile, pill on sm: desktop) */}
       <button
         type="button"
         data-testid="floating-feedback-btn"
@@ -227,11 +227,11 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
           setErrorText(null);
           setOpen(true);
         }}
-        className="vm-print-hide print:hidden fixed right-4 bottom-20 lg:bottom-4 z-40 inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)]/95 px-2.5 py-1.5 text-[11px] font-medium text-[var(--ink-secondary)] shadow-sm opacity-85 transition-opacity hover:opacity-100 hover:text-[var(--ink-deep)] cursor-pointer"
-        aria-label="Mở hộp thoại đánh giá sao và góp ý trực tiếp"
+        className="vm-print-hide print:hidden fixed right-3 bottom-3 mb-[env(safe-area-inset-bottom)] sm:right-4 sm:bottom-4 sm:mb-0 z-40 inline-flex h-11 w-11 sm:h-auto sm:w-auto sm:min-h-[38px] items-center justify-center sm:gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)]/95 p-0 sm:px-2.5 sm:py-1.5 text-[11px] font-medium text-[var(--ink-secondary)] shadow-sm opacity-80 transition-opacity hover:opacity-100 hover:text-[var(--ink-deep)] cursor-pointer"
+        aria-label="Góp ý"
       >
-        <MessageSquareHeart size={14} className="text-[var(--ink-muted)]" aria-hidden="true" />
-        <span>Góp ý</span>
+        <MessageSquareHeart size={16} className="text-[var(--ink-muted)] sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+        <span className="sr-only sm:not-sr-only">Góp ý</span>
       </button>
 
       {open && (

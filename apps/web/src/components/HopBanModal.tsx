@@ -23,7 +23,7 @@ const HOPBAN_MODE_ORDER: readonly WebHopBanMode[] = ['HON_NHAN', 'HOP_TAC', 'CHA
 export interface HopBanModalProps {
   isOpen: boolean;
   currentProfile: BirthProfileState;
-  savedProfiles: BirthProfileState[];
+  savedProfiles?: BirthProfileState[];
   initialPartnerProfile?: BirthProfileState | null;
   onClose: () => void;
 }
@@ -128,7 +128,7 @@ function formToProfile(form: CompactPersonForm, activeSilo: ActiveSiloMode, targ
 export function HopBanModal({
   isOpen,
   currentProfile,
-  savedProfiles,
+  savedProfiles = [],
   initialPartnerProfile = null,
   onClose,
 }: HopBanModalProps) {
@@ -139,7 +139,7 @@ export function HopBanModal({
   );
   const [personB, setPersonB] = useState<CompactPersonForm>(() =>
     initialPartnerProfile
-      ? profileToForm(initialPartnerProfile, 'Người thứ hai (B)', 'female')
+      ? profileToForm(initialPartnerProfile, 'Người thứ hai (B)', initialPartnerProfile.gender)
       : {
           fullName: 'Người đồng hành (B)',
           gender: currentProfile.gender === 'male' ? 'female' : 'male',
@@ -287,6 +287,44 @@ export function HopBanModal({
             </select>
           )}
         </div>
+
+        {tag === 'B' && savedProfiles.length > 0 && (
+          <div
+            data-testid="hopban-quick-profiles"
+            style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}
+          >
+            <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--ink-secondary)' }}>
+              Chọn nhanh hồ sơ đã lưu
+            </span>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+              {savedProfiles.map((sp) => {
+                const isSelected =
+                  form.fullName === (sp.fullName.trim() || title) &&
+                  form.year === String(sp.year) &&
+                  form.month === String(sp.month) &&
+                  form.day === String(sp.day);
+                return (
+                  <button
+                    key={sp.id}
+                    type="button"
+                    data-testid={`hopban-quick-chip-${sp.id}`}
+                    aria-pressed={isSelected}
+                    className={`vm-btn vm-btn-sm ${isSelected ? 'vm-btn-primary' : ''}`}
+                    style={{ minHeight: '36px', fontSize: '0.75rem', padding: '0.25rem 0.6rem' }}
+                    onClick={() => {
+                      setErrorMsg(null);
+                      onChange(profileToForm(sp, 'Người thứ hai (B)', sp.gender));
+                    }}
+                  >
+                    <span>
+                      {sp.fullName.trim() || 'Hồ sơ'} ({sp.day}/{sp.month}/{sp.year})
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_120px]">
           <div className="min-w-0">

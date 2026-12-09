@@ -1,9 +1,10 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { BookOpen, Compass, Maximize2, MessageSquareText, Minimize2, Sparkles } from 'lucide-react';
 import type { RectificationAnswerInput } from '../../lib/apiClient';
 import { cn } from '../../lib/cn';
 import type { BirthProfileState } from '../../lib/urlState';
 import type { WebFullBundle } from '../../types/viewModels';
+import { AiExternalQuestionContext, type ExternalAiQuestion } from '../expert/AiThaySoCard';
 import { ExpertOverviewTab } from '../expert/ExpertOverviewTab';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { PalaceDetailContent } from './PalaceDetailContent';
@@ -63,9 +64,19 @@ export function LiveReadingInspector({
       ? bundle.expertReport.palaceScores.find((s) => s.branchIndex === activePalace.branchIndex) ?? null
       : null;
 
+  const [externalAiQuestion, setExternalAiQuestion] = useState<ExternalAiQuestion | null>(null);
+
   const handleInspectFromReport = (branchIndex: number) => {
     onSelectBranch(branchIndex);
     onChangeTab('cung');
+  };
+
+  const handleAskAboutPalace = (_palaceName: string, suggestedQuestion: string) => {
+    setExternalAiQuestion((prev) => ({
+      text: suggestedQuestion,
+      nonce: (prev?.nonce ?? 0) + 1,
+    }));
+    onChangeTab('hoi-chuyen-gia');
   };
 
   return (
@@ -134,6 +145,7 @@ export function LiveReadingInspector({
           )}
         </div>
 
+        <AiExternalQuestionContext.Provider value={externalAiQuestion}>
         <div className={cn('px-4 py-4 sm:p-5', !isFocused && 'lg:overflow-y-auto lg:flex-1')}>
           <TabsContent value="tong-quan" className="m-0">
             {bundle.expertReport && (
@@ -159,6 +171,7 @@ export function LiveReadingInspector({
                   onSelectBranch(b);
                   onChangeTab('cung');
                 }}
+                onAskAboutPalace={handleAskAboutPalace}
               />
             ) : (
               <div className="rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] p-4 text-sm text-[var(--ink-secondary)]">
@@ -210,6 +223,7 @@ export function LiveReadingInspector({
             )}
           </TabsContent>
         </div>
+        </AiExternalQuestionContext.Provider>
       </Tabs>
     </section>
   );

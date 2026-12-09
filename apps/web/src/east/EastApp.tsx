@@ -1847,11 +1847,15 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
                 setIsInspectorFocused(false);
                 onNavigatePath(EAST_STUDIO_PATH);
               }}
-              onCompareWithCurrent={(partner) => {
-                setIsSavedOpen(false);
-                setHopBanPartner(partner);
-                setIsHopBanOpen(true);
-              }}
+              onCompareHopBan={
+                hasCast && hasRealBirthDate
+                  ? (partner) => {
+                      setIsSavedOpen(false);
+                      setHopBanPartner(partner);
+                      setIsHopBanOpen(true);
+                    }
+                  : undefined
+              }
               onDeleteProfile={(id) => setSavedProfiles(deleteProfileFromStorage(id))}
               onClose={() => setIsSavedOpen(false)}
             />

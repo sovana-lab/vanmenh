@@ -492,7 +492,7 @@ export function StudioShell({
         ) : (
           <header
             data-testid="studio-topbar"
-            className="vm-print-hide print:hidden sticky top-0 z-40 flex h-[54px] w-full items-center justify-between gap-2 border-b border-[var(--border-fine)] bg-[var(--header-bg)] backdrop-blur-md px-2.5"
+            className="vm-print-hide print:hidden sticky top-0 z-40 flex h-[54px] w-full items-center justify-between gap-1.5 sm:gap-2 border-b border-[var(--border-fine)] bg-[var(--header-bg)] backdrop-blur-md px-2 sm:px-2.5"
           >
             <a
               href="/"
@@ -501,31 +501,39 @@ export function StudioShell({
                 onNavigateHome();
               }}
               aria-label="Về trang chủ VẬN MỆNH"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center gap-2 no-underline text-[var(--ink-deep)] min-w-0"
+              className="inline-flex flex-1 min-h-[44px] min-w-0 items-center gap-1.5 sm:gap-2 no-underline text-[var(--ink-deep)]"
             >
               <span
                 lang="zh-Hant"
-                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xs bg-[var(--vermilion-anchor)] text-[var(--vermilion-cta-text)] font-display text-sm font-bold"
+                className="inline-flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-xs bg-[var(--vermilion-anchor)] text-[var(--vermilion-cta-text)] font-display text-xs sm:text-sm font-bold"
               >
                 命
               </span>
-              <span className="font-display text-[15px] font-bold tracking-wide truncate">
+              <span
+                data-testid="studio-topbar-title"
+                className="font-display text-[14px] sm:text-[15px] font-bold tracking-tight sm:tracking-wide truncate"
+              >
                 {activeProfileTitle}
               </span>
             </a>
 
-            <div className="flex items-center gap-1 shrink-0">
+            <div
+              data-testid="studio-topbar-actions"
+              className="flex items-center gap-0.5 sm:gap-1.5 shrink-0"
+            >
               {onOpenWest && (
                 <a
                   href="/en/west"
                   data-testid="studio-mobile-west-link"
+                  aria-label="West · EN — Chiêm tinh phương Tây"
                   onClick={(e) => {
                     e.preventDefault();
                     onOpenWest();
                   }}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2 text-[11px] font-semibold text-[var(--ink-deep)] no-underline whitespace-nowrap"
+                  className="inline-flex min-h-[44px] min-w-[34px] sm:min-w-[44px] items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-1.5 sm:px-2 text-[11px] font-semibold text-[var(--ink-deep)] no-underline whitespace-nowrap"
                 >
-                  West · EN
+                  <span className="sr-only sm:not-sr-only">West · </span>
+                  <span>EN</span>
                 </a>
               )}
               <button
@@ -536,7 +544,7 @@ export function StudioShell({
                 aria-pressed={audioPlaying}
                 onClick={onToggleAudio}
                 className={cn(
-                  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border transition-colors cursor-pointer',
+                  'inline-flex max-[420px]:hidden min-h-[44px] min-w-[34px] sm:min-w-[44px] items-center justify-center rounded-sm border transition-colors cursor-pointer',
                   audioPlaying
                     ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                     : 'border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)]',
@@ -554,6 +562,7 @@ export function StudioShell({
                 onChange={onChangeReadingPrefs}
                 side="bottom"
                 align="end"
+                className="min-w-[34px] sm:min-w-[44px]"
               />
 
               <button
@@ -566,7 +575,7 @@ export function StudioShell({
                     : 'Chuyển sang giao diện giấy sáng (Hoàng Giấy)'
                 }
                 onClick={onToggleTheme}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
+                className="inline-flex min-h-[44px] min-w-[34px] sm:min-w-[44px] items-center justify-center rounded-sm border border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
               >
                 {theme === 'hoang-giay' ? (
                   <Moon size={16} aria-hidden="true" />
@@ -580,7 +589,7 @@ export function StudioShell({
                 data-testid="studio-mobile-new-btn"
                 aria-label="Lập hồ sơ mới"
                 onClick={onNewProfile}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-deep)] hover:border-[var(--vermilion-border)] hover:text-[var(--vermilion-ink)] cursor-pointer"
+                className="inline-flex min-h-[44px] min-w-[36px] sm:min-w-[44px] items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-deep)] hover:border-[var(--vermilion-border)] hover:text-[var(--vermilion-ink)] cursor-pointer"
               >
                 <PlusCircle size={16} aria-hidden="true" />
               </button>

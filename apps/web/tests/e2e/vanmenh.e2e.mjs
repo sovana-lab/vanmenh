@@ -70,9 +70,10 @@ async function runDesktopSuite(browser, target, tmpDir) {
     await openApp(page, baseUrl);
     await waitForLoadedFonts(page);
 
-    // 0) Post-b190441 Clean Paper Sanctuary Landing + Hero + Global Light/Dark + Audio
+    // 0) Post-V5 Clean Paper Sanctuary Landing + Hero + Global Light/Dark + Audio
     await page.locator('header.vm-clean-header').waitFor({ state: 'visible' });
-    await page.locator('section.vm-hero-banner').waitFor({ state: 'visible' });
+    await page.locator('h1').first().waitFor({ state: 'visible' });
+    await page.locator('[data-testid="birth-profile-onboarding-card"]').waitFor({ state: 'visible' });
     assert.equal(await page.locator('[data-testid="sacred-sanctuary-webgl"]').count(), 0);
     assert.equal(await page.locator('[data-testid="sacred-sanctuary-fallback-2d"]').count(), 0);
 
@@ -414,7 +415,8 @@ async function runMobileSuite(browser, target) {
     await waitForLoadedFonts(page);
     const mobileHeaderBox = await page.locator('header.vm-clean-header').boundingBox();
     assert.ok(mobileHeaderBox && mobileHeaderBox.height <= 120);
-    await page.locator('section.vm-hero-banner').waitFor({ state: 'visible' });
+    await page.locator('h1').first().waitFor({ state: 'visible' });
+    await page.locator('[data-testid="birth-profile-onboarding-card"]').waitFor({ state: 'visible' });
     await assertNoDefaultJargon(page, 'mobile:landing');
     await assertStateLayoutAndAxe(page, 'mobile:landing-light');
 

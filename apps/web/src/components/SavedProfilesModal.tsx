@@ -10,6 +10,7 @@ export interface SavedProfilesModalProps {
   currentProfile: BirthProfileState;
   onSaveCurrent: () => void;
   onLoadProfile: (profile: BirthProfileState) => void;
+  onCompareHopBan?: (profile: BirthProfileState) => void;
   onCompareWithCurrent?: (partnerProfile: BirthProfileState) => void;
   onDeleteProfile: (id: string) => void;
   onClose: () => void;
@@ -21,10 +22,12 @@ export function SavedProfilesModal({
   currentProfile,
   onSaveCurrent,
   onLoadProfile,
+  onCompareHopBan,
   onCompareWithCurrent,
   onDeleteProfile,
   onClose,
 }: SavedProfilesModalProps) {
+  const compareHandler = onCompareHopBan ?? onCompareWithCurrent;
   const shouldReduceMotion = useReducedMotion();
   const canSaveCurrent = currentProfile.hasBirthDate !== false && currentProfile.id !== 'blank';
   const [justSaved, setJustSaved] = useState(false);
@@ -203,17 +206,19 @@ export function SavedProfilesModal({
                       </div>
                     </div>
                     <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                      {onCompareWithCurrent && (
+                      {compareHandler && (
                         <button
                           type="button"
+                          data-testid="saved-profile-hopban-btn"
+                          aria-label={`Hợp Bàn với ${p.fullName.trim() || 'hồ sơ cá nhân'}`}
                           className="vm-btn vm-btn-sm"
                           onClick={() => {
-                            onCompareWithCurrent(p);
+                            compareHandler(p);
                             onClose();
                           }}
                         >
                           <Users size={15} strokeWidth={1.5} aria-hidden="true" />
-                          <span>Hợp bàn</span>
+                          <span>Hợp Bàn</span>
                         </button>
                       )}
                       <button
