@@ -172,7 +172,7 @@ export function NumerologyConvergenceCard({
           {/* Core Numbers Strip (Pythagorean + Chaldean) */}
           {numerology && (
             <div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+              <div className="grid grid-cols-2 gap-2 @md:grid-cols-3 @2xl:grid-cols-6">
                 {numberChips.map((chip) => (
                   <div
                     key={chip.label}
@@ -226,7 +226,7 @@ export function NumerologyConvergenceCard({
               </div>
               <div
                 data-testid="numerology-pinnacles-bar"
-                className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+                className="grid grid-cols-2 gap-2 @lg:grid-cols-4"
               >
                 {numerology.pinnacles.map((pin) => (
                   <div

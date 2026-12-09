@@ -176,17 +176,22 @@ export function DailyBriefingCard({
     <section
       data-testid="daily-briefing-card"
       aria-label="Hôm Nay Của Bạn"
-      className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 mb-5"
+      className="overflow-hidden min-w-0 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 mb-5"
     >
-      <div className="flex flex-wrap items-start justify-between gap-2 pb-2.5 border-b border-[var(--border-fine)]">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-1.5 mb-1">
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[var(--vermilion-ink)]">
-              <Sun size={13} aria-hidden="true" />
-              Hôm Nay Của Bạn
-            </span>
-            <span className="mono text-[11px] text-[var(--ink-muted)]">
-              · {briefing.weekdayVi}, {briefing.solarDateVi} ({briefing.dayCanChiVi})
+      <div className="flex flex-col gap-2 pb-2.5 border-b border-[var(--border-fine)]">
+        <div className="min-w-0 w-full">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1">
+            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[var(--vermilion-ink)]">
+                <Sun size={13} aria-hidden="true" />
+                Hôm Nay Của Bạn
+              </span>
+              <span className="mono text-[11px] text-[var(--ink-muted)]">
+                · {briefing.weekdayVi}, {briefing.solarDateVi} ({briefing.dayCanChiVi})
+              </span>
+            </div>
+            <span className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${toneBadgeClass}`}>
+              {briefing.energyToneVi}
             </span>
           </div>
           <p className="m-0 text-[13.5px] font-semibold text-[var(--ink-deep)] leading-snug">
@@ -194,16 +199,12 @@ export function DailyBriefingCard({
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${toneBadgeClass}`}>
-            {briefing.energyToneVi}
-          </span>
+        <div className="flex flex-wrap items-center gap-1.5 w-full pt-1">
           <button
             type="button"
             data-testid="daily-briefing-story-btn"
             onClick={() => setStoryModalOpen(true)}
-            style={{ minHeight: '44px' }}
-            className="inline-flex items-center gap-1 rounded-md border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-2.5 text-xs font-semibold text-[var(--vermilion-ink)] hover:opacity-90 cursor-pointer whitespace-nowrap"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-2.5 text-xs font-semibold text-[var(--vermilion-ink)] hover:opacity-90 cursor-pointer whitespace-nowrap"
           >
             <Share2 size={13} aria-hidden="true" />
             <span>Tạo thẻ Story 9:16</span>
@@ -213,7 +214,7 @@ export function DailyBriefingCard({
             data-testid="daily-briefing-voice-btn"
             disabled={loadingAudio}
             onClick={() => void handleToggleVoice()}
-            className="inline-flex min-h-[34px] items-center gap-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-2.5 text-xs font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-elevated)] cursor-pointer whitespace-nowrap"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-2.5 text-xs font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-elevated)] cursor-pointer whitespace-nowrap"
           >
             {loadingAudio ? (
               <Loader2 size={13} className="animate-spin" aria-hidden="true" />
@@ -240,7 +241,7 @@ export function DailyBriefingCard({
               data-testid="daily-briefing-stop-btn"
               onClick={stopSpeech}
               aria-label="Dừng đọc bản tin"
-              className="inline-flex min-h-[34px] w-[34px] items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-recessed)] text-[var(--ink-deep)] hover:bg-[var(--bg-elevated)] cursor-pointer"
+              className="inline-flex min-h-[36px] w-[36px] items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-recessed)] text-[var(--ink-deep)] hover:bg-[var(--bg-elevated)] cursor-pointer"
             >
               <Square size={12} aria-hidden="true" />
             </button>
@@ -250,14 +251,14 @@ export function DailyBriefingCard({
 
       {/* Lưu Nhật Palace + Giờ Hoàng Đạo */}
       <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
-        <div className="inline-flex items-center gap-1.5">
+        <div className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
           <button
             type="button"
             data-testid="daily-briefing-palace-btn"
             onClick={() => onInspectPalace(briefing.dayBranchIndex)}
-            className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-2.5 font-semibold text-[var(--vermilion-ink)] hover:opacity-90 cursor-pointer"
+            className="inline-flex min-h-[32px] max-w-full items-center gap-1 rounded-md border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-2.5 py-1 text-left leading-snug font-semibold text-[var(--vermilion-ink)] hover:opacity-90 cursor-pointer"
           >
-            <Compass size={13} aria-hidden="true" />
+            <Compass size={13} aria-hidden="true" className="shrink-0" />
             <span>
               {isPlain
                 ? `Trọng tâm hôm nay: Cung ${briefing.luuNhatPalaceName}`
@@ -284,10 +285,10 @@ export function DailyBriefingCard({
       </div>
 
       {/* Do / Avoid */}
-      <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[12.5px] leading-relaxed">
+      <div className="mt-3 grid grid-cols-1 @md:grid-cols-2 gap-2.5 text-[12.5px] leading-relaxed">
         <div className="rounded-lg border border-[var(--jade-border)] bg-[var(--jade-soft)]/50 p-2.5">
           <div className="flex items-center gap-1 font-semibold text-[var(--jade-ink)] mb-1">
-            <CheckCircle2 size={13} aria-hidden="true" />
+            <CheckCircle2 size={13} aria-hidden="true" className="shrink-0" />
             <span>Nên làm hôm nay</span>
           </div>
           <ul className="m-0 pl-4 space-y-1 text-[var(--ink-deep)]">
@@ -299,7 +300,7 @@ export function DailyBriefingCard({
 
         <div className="rounded-lg border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)]/50 p-2.5">
           <div className="flex items-center gap-1 font-semibold text-[var(--vermilion-ink)] mb-1">
-            <ShieldAlert size={13} aria-hidden="true" />
+            <ShieldAlert size={13} aria-hidden="true" className="shrink-0" />
             <span>Cần lưu tâm</span>
           </div>
           <ul className="m-0 pl-4 space-y-1 text-[var(--ink-deep)]">

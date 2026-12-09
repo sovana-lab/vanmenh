@@ -92,7 +92,7 @@ export function LiveReadingInspector({
       data-testid="reading-inspector"
       aria-label="Ngăn Luận Giải Đồng Bộ"
       className={cn(
-        'vm-print-hide flex flex-col bg-[var(--bg-surface)] text-[var(--ink-deep)] sm:rounded-xl sm:border sm:border-[var(--border-fine)] sm:shadow-[var(--shadow-card)]',
+        'vm-print-hide @container overflow-x-clip min-w-0 flex flex-col bg-[var(--bg-surface)] text-[var(--ink-deep)] sm:rounded-xl sm:border sm:border-[var(--border-fine)] sm:shadow-[var(--shadow-card)]',
         isFocused
           ? 'is-inspector-focused mx-auto w-full max-w-4xl'
           : 'is-inspector-split lg:sticky lg:top-2.5 lg:max-h-[calc(100dvh-1.25rem)]',
@@ -282,7 +282,7 @@ export function LiveReadingInspector({
         </TooltipProvider>
 
         <AiExternalQuestionContext.Provider value={externalAiQuestion}>
-        <div className={cn('px-4 py-4 sm:p-5', !isFocused && 'lg:overflow-y-auto lg:flex-1')}>
+        <div className={cn('px-4 py-4 sm:p-5 pb-16 lg:pb-14', !isFocused && 'lg:overflow-y-auto lg:flex-1')}>
           <TabsContent value="tong-quan" className="m-0">
             {bundle.expertReport && (
               <ExpertOverviewTab

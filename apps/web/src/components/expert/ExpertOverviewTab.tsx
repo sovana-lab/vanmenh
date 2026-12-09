@@ -278,7 +278,7 @@ export function ExpertOverviewTab({
                 </p>
                 <div
                   data-testid="expert-cuc-menh-strip"
-                  className="mb-3 grid grid-cols-1 gap-2 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-recessed)]/75 p-3.5 text-[13.5px] sm:grid-cols-2"
+                  className="mb-3 grid grid-cols-1 gap-2 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-recessed)]/75 p-3.5 text-[13.5px] @md:grid-cols-2"
                 >
                   <div>
                     <span className="text-xs font-semibold uppercase text-[var(--ink-muted)]">Cục – Bản Mệnh: </span>
@@ -646,7 +646,7 @@ export function ExpertOverviewTab({
                   </div>
                 )}
 
-                <div className="mt-3 grid grid-cols-1 gap-4 border-t border-[var(--border-fine)] pt-3 sm:grid-cols-2">
+                <div className="mt-3 grid grid-cols-1 gap-4 border-t border-[var(--border-fine)] pt-3 @md:grid-cols-2">
                   <div>
                     <div className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--jade-ink)]">
                       <CheckCircle2 size={15} aria-hidden="true" />

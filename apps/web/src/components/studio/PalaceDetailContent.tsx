@@ -463,7 +463,7 @@ export function PalaceDetailContent({
           </h4>
         )}
         {showMinorStars && (
-          <div className={`grid grid-cols-1 sm:grid-cols-2 gap-3 ${isPlain ? 'mt-3' : ''}`}>
+          <div className={`grid grid-cols-1 @md:grid-cols-2 gap-3 ${isPlain ? 'mt-3' : ''}`}>
             <div>
               <div className="mono mb-1.5 text-[11px] font-semibold text-[var(--ink-muted)]">
                 VĂN / VÕ / CÁT TINH ({catMinorStars.length})

@@ -1,5 +1,11 @@
 import { ensureServerDataReady } from './_lib/data.js';
-import { errorResponse, jsonResponse, methodNotAllowed, readJsonBody } from './_lib/http.js';
+import {
+  enforceSameOriginForWebUi,
+  errorResponse,
+  jsonResponse,
+  methodNotAllowed,
+  readJsonBody,
+} from './_lib/http.js';
 import { checkRateLimit } from './_lib/rateLimit.js';
 import { computeServerTrachNhat } from './_lib/trachNhat.js';
 import { validateTrachNhatBody } from './_lib/validation.js';
@@ -9,6 +15,8 @@ export default {
     if (request.method !== 'POST') {
       return methodNotAllowed(['POST']);
     }
+    const originErr = enforceSameOriginForWebUi(request);
+    if (originErr) return originErr;
     const limited = checkRateLimit(request, 'trach-nhat');
     if (limited) return limited;
 

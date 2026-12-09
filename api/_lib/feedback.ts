@@ -303,6 +303,19 @@ function sanitizeChartContext(raw: unknown): Record<string, string | number | bo
   return Object.keys(out).length > 0 ? out : null;
 }
 
+const BIRTH_PII_CHART_CONTEXT_KEYS = new Set(['birthDate', 'birthTime', 'birthLocation']);
+
+function stripBirthPiiFromChartContext(
+  ctx: Record<string, string | number | boolean | null> | null,
+): Record<string, string | number | boolean | null> | null {
+  if (!ctx) return null;
+  const out: Record<string, string | number | boolean | null> = {};
+  for (const [k, v] of Object.entries(ctx)) {
+    if (!BIRTH_PII_CHART_CONTEXT_KEYS.has(k)) out[k] = v;
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
 export default {
   async fetch(request: Request): Promise<Response> {
     if (request.method !== 'POST') {
@@ -407,6 +420,7 @@ export default {
       : isRectificationCalibration
         ? `cal-${Date.now().toString(36)}`
         : `fb-${Date.now().toString(36)}`;
+    const safeChartContext = stripBirthPiiFromChartContext(chartContext);
     const baseStructuredPayload = {
       schemaVersion: '1.0.0',
       referenceId,
@@ -417,7 +431,7 @@ export default {
       message,
       ...(pagePath ? { pagePath } : {}),
       ...(viewport ? { viewport } : {}),
-      ...(chartContext ? { chartContext } : {}),
+      ...(safeChartContext ? { chartContext: safeChartContext } : {}),
       ...(calibrationData ? { calibrationData } : {}),
     };
     const logPayload = {
@@ -426,6 +440,7 @@ export default {
     };
     const issueJsonPayload = {
       ...baseStructuredPayload,
+      ...(isPrivateTriageRepo && chartContext ? { chartContext } : {}),
       ...(contact
         ? isPrivateTriageRepo
           ? { contact }

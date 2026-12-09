@@ -460,7 +460,7 @@ export function HonestCheckCard({
         </h3>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 @lg:grid-cols-2">
         {/* Real Strengths */}
         <div className="rounded-xl border border-[var(--jade-border)] bg-[var(--jade-soft)]/70 p-3.5 sm:p-4">
           <div className="mb-3 flex items-center gap-1.5 text-sm font-bold text-[var(--jade-ink)]">

@@ -253,7 +253,7 @@ export function ExpertHandbookTab({
             )}
 
             {/* Do / Don't Flat Surface */}
-            <div className="mt-4 grid grid-cols-1 gap-4 rounded-xl bg-[var(--bg-recessed)] p-4 sm:grid-cols-2">
+            <div className="mt-4 grid grid-cols-1 gap-4 rounded-xl bg-[var(--bg-recessed)] p-4 @md:grid-cols-2">
               <div>
                 <div className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--jade-ink)]">
                   <CheckCircle2 size={15} aria-hidden="true" />

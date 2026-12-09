@@ -60,7 +60,7 @@ describe('StoryInsightCardModal & DailyBriefingCard Story 9:16 integration', () 
 
     const openBtn = container.querySelector('[data-testid="daily-briefing-story-btn"]') as HTMLButtonElement | null;
     expect(openBtn).not.toBeNull();
-    expect(openBtn!.style.minHeight).toBe('44px');
+    expect(openBtn!.className).toContain('min-h-[36px]');
 
     act(() => {
       openBtn!.click();

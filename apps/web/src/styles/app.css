@@ -2912,6 +2912,18 @@ pre {
   padding: 0.9rem 0 !important;
 }
 
+[data-testid="reading-inspector"].is-inspector-split .vm-expert-h2,
+[data-testid="reading-inspector"].is-inspector-split .vm-section-title,
+[data-testid="reading-inspector"].is-inspector-split .vm-chapter-title {
+  font-size: 1.12rem;
+}
+
+[data-testid="reading-inspector"].is-inspector-split .vm-reading-prose,
+[data-testid="reading-inspector"].is-inspector-split .vm-reading-lead {
+  font-size: calc(14.4px * var(--vm-reading-scale));
+  line-height: 1.68;
+}
+
 /* Keep legacy animated backdrop overlays (Poster, XRay, Drawer) above StudioShell rail/nav */
 .vm-drawer-backdrop {
   z-index: 70 !important;
