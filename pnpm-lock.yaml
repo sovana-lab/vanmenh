@@ -1703,7 +1703,7 @@ packages:
     engines: {node: '>=6.0.0'}
 
   sovana-geo-time@file:vendor/sovana-geo-time-0.6.0.tgz:
-    resolution: {integrity: sha512-eHhGOR3AtksM7+wmkHONferz0QTjvUNTz8AwOPAfoDQvA4svG/h1vJ12MyGCIzLgG8MoDEfd52Veniv0OJVkvA==, tarball: file:vendor/sovana-geo-time-0.6.0.tgz}
+    resolution: {integrity: sha512-LLkiMZajzizBlwqiF0+DHDlzKdgOM8psnUiILQeQ9JLo8zzJKMtdPBwkiMKUDoMfSaRK6LpqNdpjrUppOS4/Mg==, tarball: file:vendor/sovana-geo-time-0.6.0.tgz}
     version: 0.6.0
     engines: {node: '>=22.0.0'}
 
