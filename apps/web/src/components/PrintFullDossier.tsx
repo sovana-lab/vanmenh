@@ -1,4 +1,4 @@
-import { getStarElement, SHA_STAR_NAMES } from '../lib/starMetadata';
+import { collectDisplayMinorStars, getStarElement, SHA_STAR_NAMES } from '../lib/starMetadata';
 import type { BirthProfileState } from '../lib/urlState';
 import type { FiveElementVi, WebFullBundle, WebPalaceViewModel } from '../types/viewModels';
 
@@ -74,10 +74,11 @@ function renderPrintPalace(
 ) {
   const [col, row] = GRID_POS_BY_BRANCH[palace.branchIndex] ?? [1, 1];
   const oppositeBranch = (palace.branchIndex + 6) % 12;
-  const catStars = palace.minorStars.filter(
+  const visibleMinorStars = collectDisplayMinorStars(palace, false);
+  const catStars = visibleMinorStars.filter(
     (s) => !SHA_STAR_NAMES.has(s.name) && s.sihuaTransform !== 'Hóa Kỵ',
   );
-  const hungStars = palace.minorStars.filter(
+  const hungStars = visibleMinorStars.filter(
     (s) => SHA_STAR_NAMES.has(s.name) || s.sihuaTransform === 'Hóa Kỵ',
   );
 

@@ -13,7 +13,7 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import { BRANCHES_VI, STEMS_VI } from '../lib/constants';
-import { getRelativePalaceShortName, getStarElement, SHA_STAR_NAMES } from '../lib/starMetadata';
+import { collectDisplayMinorStars, getRelativePalaceShortName, getStarElement, SHA_STAR_NAMES } from '../lib/starMetadata';
 import { formatCalendarModeVi, type ActiveSiloMode } from '../lib/urlState';
 import { useDialogA11y } from '../lib/useDialogA11y';
 import type {
@@ -99,7 +99,6 @@ const GRID_POS_BY_BRANCH: readonly [number, number][] = [
 ] as const;
 
 const ORDERED_GRID_BRANCHES = [5, 6, 7, 8, 4, 9, 3, 10, 2, 1, 0, 11] as const;
-const PHI_TINH_AUX_STARS = new Set(['Tả Phụ', 'Hữu Bật', 'Văn Xương', 'Văn Khúc']);
 const FIVE_ELEMENTS_LIST: readonly FiveElementVi[] = ['Kim', 'Mộc', 'Thủy', 'Hỏa', 'Thổ'];
 
 function resolveStarElement(
@@ -711,9 +710,7 @@ export function PalaceEditorialSheet({
           )
         : [];
 
-    const visibleMinorStars = isPhiTinh
-      ? palace.minorStars.filter((s) => PHI_TINH_AUX_STARS.has(s.name))
-      : palace.minorStars;
+    const visibleMinorStars = collectDisplayMinorStars(palace, isPhiTinh);
     const catStars = visibleMinorStars.filter(
       (s) => !SHA_STAR_NAMES.has(s.name) && s.sihuaTransform !== 'Hóa Kỵ',
     );

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, PanelRightOpen } from 'lucide-react';
-import { getRelativePalaceShortName, getStarElement, SHA_STAR_NAMES } from '../lib/starMetadata';
+import { collectDisplayMinorStars, getRelativePalaceShortName, getStarElement, SHA_STAR_NAMES } from '../lib/starMetadata';
 import type {
   FiveElementVi,
   WebExpertPalaceScore,
@@ -22,7 +22,6 @@ export interface MobilePalaceDeckProps {
 }
 
 const CORE_PALACE_NAMES = ['Mệnh', 'Quan Lộc', 'Tài Bạch', 'Phu Thê'] as const;
-const PHI_TINH_AUX_STARS = new Set(['Tả Phụ', 'Hữu Bật', 'Văn Xương', 'Văn Khúc']);
 
 function resolveStarElement(
   starName: string,
@@ -65,9 +64,7 @@ function PalaceMobileCard({
 }) {
   const effectiveMajors = palace.voChinhDieu ? palace.borrowedMajorStars : palace.majorStars;
   const starBranch = palace.voChinhDieu ? (palace.branchIndex + 6) % 12 : palace.branchIndex;
-  const visibleMinorStars = isPhiTinh
-    ? palace.minorStars.filter((s) => PHI_TINH_AUX_STARS.has(s.name))
-    : palace.minorStars;
+  const visibleMinorStars = collectDisplayMinorStars(palace, isPhiTinh);
   const catStars = visibleMinorStars.filter(
     (s) => !SHA_STAR_NAMES.has(s.name) && s.sihuaTransform !== 'Hóa Kỵ',
   );
@@ -175,7 +172,7 @@ function PalaceMobileCard({
           </div>
           <div style={{ fontSize: '0.91rem', lineHeight: 1.55, color: 'var(--ink-deep)' }}>
             {catStars.length > 0
-              ? catStars.slice(0, 7).map((s, idx) => (
+              ? catStars.map((s, idx) => (
                   <span key={`${s.name}-${idx}`}>
                     {idx > 0 ? ', ' : ''}
                     <span
@@ -197,7 +194,7 @@ function PalaceMobileCard({
             </div>
             <div style={{ fontSize: '0.91rem', lineHeight: 1.55, color: 'var(--ink-secondary)' }}>
               {satStars.length > 0
-                ? satStars.slice(0, 5).map((s, idx) => (
+                ? satStars.map((s, idx) => (
                     <span key={`${s.name}-${idx}`}>
                       {idx > 0 ? ', ' : ''}
                       <span

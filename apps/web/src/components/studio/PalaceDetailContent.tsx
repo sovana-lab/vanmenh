@@ -1,6 +1,6 @@
 import { ArrowRight, BookOpen, Compass, Sparkles } from 'lucide-react';
 import { buildPalaceEverydayCues } from '../../lib/everydaySymbolism';
-import { getStarElement, SHA_STAR_NAMES } from '../../lib/starMetadata';
+import { collectDisplayMinorStars, getStarElement, SHA_STAR_NAMES } from '../../lib/starMetadata';
 import type {
   FiveElementVi,
   WebExpertPalaceScore,
@@ -18,8 +18,6 @@ export interface PalaceDetailContentProps {
   showScholarlyXRay?: boolean;
   onSelectBranch?: (branchIndex: number) => void;
 }
-
-const PHI_TINH_AUX_STARS = new Set(['Tả Phụ', 'Hữu Bật', 'Văn Xương', 'Văn Khúc']);
 
 const PALACE_TO_DOMAINS: Record<string, string[]> = {
   'Mệnh': ['menh'],
@@ -169,9 +167,7 @@ export function PalaceDetailContent({
       )
     : [];
 
-  const filteredMinorStars = isPhiTinh
-    ? palace.minorStars.filter((s) => PHI_TINH_AUX_STARS.has(s.name))
-    : palace.minorStars;
+  const filteredMinorStars = collectDisplayMinorStars(palace, isPhiTinh);
   const everydayCues = buildPalaceEverydayCues(palace);
   const catMinorStars = filteredMinorStars.filter(
     (s) => !SHA_STAR_NAMES.has(s.name) && s.sihuaTransform !== 'Hóa Kỵ',

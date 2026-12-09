@@ -1,5 +1,5 @@
 import { ARCHIVAL_COLORS } from '../styles/tokens';
-import type { FiveElementVi } from '../types/viewModels';
+import type { FiveElementVi, WebPalaceViewModel, WebStarViewModel } from '../types/viewModels';
 
 export const STEM_ELEMENTS: readonly FiveElementVi[] = [
   'Mộc',  // 0 Giáp
@@ -182,9 +182,15 @@ export const SHA_STAR_NAMES: ReadonlySet<string> = new Set([
   'Cô Thần',
   'Quả Tú',
   'Thiên Không',
+  // Vòng Thái Tuế (8 hung/ám tinh; 4 cát tinh Thiếu Dương/Thiếu Âm/Long Đức/Phúc Đức ở cột Cát)
+  'Thái Tuế',
   'Tang Môn',
+  'Quan Phù',
+  'Tử Phù',
+  'Tuế Phá',
   'Bạch Hổ',
   'Điếu Khách',
+  'Trực Phù',
   'Thiên Hư',
   'Thiên Khốc',
   'Thiên La',
@@ -203,7 +209,56 @@ export const SHA_STAR_NAMES: ReadonlySet<string> = new Set([
   'Đại Hao',
   'Phục Binh',
   'Quan Phủ',
+  // Tứ Hóa hung tinh
+  'Hóa Kỵ',
 ]);
+
+export const PHI_TINH_AUX_STARS: ReadonlySet<string> = new Set([
+  'Tả Phụ',
+  'Hữu Bật',
+  'Văn Xương',
+  'Văn Khúc',
+]);
+
+// ponytail: surface Vòng Thái Tuế fallback + standalone Tứ Hóa (Hóa Lộc/Quyền/Khoa/Kỵ) in Nam Phái/Toàn Thư minor columns
+export function collectDisplayMinorStars(
+  palace: Pick<WebPalaceViewModel, 'branchIndex' | 'majorStars' | 'minorStars' | 'thaiTueLabel'>,
+  isPhiTinh: boolean,
+): WebStarViewModel[] {
+  if (isPhiTinh) {
+    return palace.minorStars.filter((s) => PHI_TINH_AUX_STARS.has(s.name));
+  }
+  const result: WebStarViewModel[] = [...palace.minorStars];
+  const seen = new Set(result.map((s) => s.name));
+  if (palace.thaiTueLabel && !seen.has(palace.thaiTueLabel)) {
+    seen.add(palace.thaiTueLabel);
+    result.push({
+      name: palace.thaiTueLabel,
+      isMajor: false,
+      elementVi: getStarElement(palace.thaiTueLabel, palace.branchIndex),
+      brightness: null,
+      sihuaTransform: null,
+      altSiloSihua: null,
+      isForked: false,
+    });
+  }
+  for (const star of [...palace.majorStars, ...palace.minorStars]) {
+    const tr = star.sihuaTransform;
+    if (tr && !seen.has(tr)) {
+      seen.add(tr);
+      result.push({
+        name: tr,
+        isMajor: false,
+        elementVi: getStarElement(tr, palace.branchIndex),
+        brightness: null,
+        sihuaTransform: null,
+        altSiloSihua: null,
+        isForked: false,
+      });
+    }
+  }
+  return result;
+}
 
 // Short palace names in counter-clockwise order from anchor (Mệnh = 0, Huynh = 1, ..., Phụ = 11)
 export const PALACE_SHORT_NAMES_CCW: readonly string[] = [

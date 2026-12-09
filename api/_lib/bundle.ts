@@ -151,10 +151,10 @@ function mapZiweiSheet(
       };
     });
 
-    // ponytail: keep Vòng Bác Sỹ (12 stars) in minorStars so they render with brightness & element colors;
-    // Thái Tuế and Tràng Sinh rings render in dedicated palace footer slots
+    // ponytail: keep Vòng Bác Sỹ + Vòng Thái Tuế (24 stars) in minorStars so Thái Tuế, Bạch Hổ, Tang Môn, etc.
+    // render in Cát/Hung columns with brightness & element colors; only Vòng Tràng Sinh sits in the palace footer
     const minorStars = p.minorStars
-      .filter((s) => s.category !== 'ring' || s.name === p.bacSyStar)
+      .filter((s) => s.category !== 'ring' || s.name === p.bacSyStar || s.name === p.thaiTueStar)
       .map((s) => {
         const altStar = altMinorMap.get(s.name);
         const effectiveSihua = overrideBanMenhSihua ? (overrideBanMenhSihua.get(s.name) ?? null) : s.sihuaTransform;
