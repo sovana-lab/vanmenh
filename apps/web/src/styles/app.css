@@ -2721,7 +2721,22 @@ pre {
     min-width: 720px;
   }
 
-  .laso-grid.is-mobile-overview {
+  /* Auto-fit full-fidelity 760px canvas on mobile: preserve desktop 2-col stars, Thiên Bàn & seam bridges */
+  .laso-grid.is-mobile-autofit {
+    font-size: 13px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(4, minmax(176px, auto));
+    overflow: visible;
+  }
+
+  .laso-grid.is-mobile-autofit .laso-canchi-desktop { display: inline !important; }
+  .laso-grid.is-mobile-autofit .laso-canchi-mobile,
+  .laso-grid.is-mobile-autofit .laso-center-mobile-summary { display: none !important; }
+  .laso-grid.is-mobile-autofit .laso-center-desktop-wrap { display: flex !important; }
+  .laso-grid.is-mobile-autofit .laso-seam-bridge { display: inline-flex !important; }
+  .laso-grid.is-mobile-autofit .laso-inline-tt { display: none !important; }
+
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) {
     width: 100% !important;
     min-width: 0 !important;
     font-size: 11px;
@@ -2730,7 +2745,7 @@ pre {
     grid-template-rows: repeat(4, minmax(116px, auto));
   }
 
-  .laso-grid.is-mobile-overview .laso-palace {
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-palace {
     min-height: 116px;
     min-width: 0;
     padding: 4px 4px 3px;
@@ -2738,20 +2753,20 @@ pre {
     overflow: hidden;
   }
 
-  .laso-grid.is-mobile-overview .laso-palace-content { gap: 2px; min-width: 0; }
-  .laso-grid.is-mobile-overview .laso-palace-head { padding-bottom: 2px; gap: 2px; align-items: flex-start; }
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-palace-content { gap: 2px; min-width: 0; }
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-palace-head { padding-bottom: 2px; gap: 2px; align-items: flex-start; }
 
-  .laso-grid.is-mobile-overview .laso-canchi-desktop,
-  .laso-grid.is-mobile-overview .laso-than-sep,
-  .laso-grid.is-mobile-overview .laso-star-brightness,
-  .laso-grid.is-mobile-overview .laso-tamkhong-row,
-  .laso-grid.is-mobile-overview .laso-dual-diff-pill,
-  .laso-grid.is-mobile-overview .laso-center-desktop-wrap,
-  .laso-grid.is-mobile-overview .laso-seam-bridge {
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-canchi-desktop,
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-than-sep,
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-star-brightness,
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-tamkhong-row,
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-dual-diff-pill,
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-center-desktop-wrap,
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-seam-bridge {
     display: none !important;
   }
 
-  .laso-grid.is-mobile-overview .laso-canchi-mobile {
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-canchi-mobile {
     display: inline;
     font-size: 9px;
     color: var(--ink-muted);
@@ -2759,12 +2774,12 @@ pre {
     white-space: nowrap;
   }
 
-  .laso-grid.is-mobile-overview .laso-canchi-mobile.is-phi-stem {
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-canchi-mobile.is-phi-stem {
     color: var(--vermilion-ink);
     font-weight: 700;
   }
 
-  .laso-grid.is-mobile-overview .laso-than-badge {
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-than-badge {
     display: inline-block;
     margin-left: 2px;
     margin-right: 1px;
@@ -2779,33 +2794,33 @@ pre {
     vertical-align: middle;
   }
 
-  .laso-grid.is-mobile-overview .laso-palace-name { font-size: 10.5px; line-height: 1.15; overflow-wrap: break-word; word-break: break-word; min-width: 0; flex: 1 1 auto; }
-  .laso-grid.is-mobile-overview .laso-daihan { font-size: 9px; line-height: 1.1; white-space: nowrap; }
-  .laso-grid.is-mobile-overview .laso-major-stars { min-height: 0; align-items: flex-start; text-align: left; gap: 1px; margin-top: 2px !important; }
-  .laso-grid.is-mobile-overview .laso-major-star { font-size: 11px; line-height: 1.18; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 1px 2px; max-width: 100%; }
-  .laso-grid.is-mobile-overview .laso-major-star-name { white-space: normal; overflow-wrap: break-word; }
-  .laso-grid.is-mobile-overview .laso-sihua-pill { font-size: 9px; padding: 0 3px; line-height: 1.2; }
-  .laso-grid.is-mobile-overview .laso-vcd-label { font-size: 10px; line-height: 1.15; }
-  .laso-grid.is-mobile-overview .laso-borrowed-row { font-size: 10px; line-height: 1.18; text-align: left; max-width: 100%; overflow-wrap: break-word; }
-  .laso-grid.is-mobile-overview .laso-borrowed-star-item { display: inline; }
-  .laso-grid.is-mobile-overview .laso-minor-stars { display: flex; flex-direction: column; gap: 2px; margin-top: 2px !important; font-size: 9px; line-height: 1.16; }
-  .laso-grid.is-mobile-overview .laso-minor-col-hung { align-items: flex-start; text-align: left; padding-top: 2px; border-top: 1px dashed var(--border-fine); }
-  .laso-grid.is-mobile-overview .laso-minor-col-hung .laso-minor-star-item { justify-content: flex-start; }
-  .laso-grid.is-mobile-overview .laso-foot-ring-label { font-size: 8.5px; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .laso-grid.is-mobile-overview .laso-inline-tt { display: inline-flex; font-size: 9px; padding: 0 3px; }
-  .laso-grid.is-mobile-overview .laso-palace-tags { gap: 2px !important; margin-bottom: 1px !important; }
-  .laso-grid.is-mobile-overview .laso-palace-tags .vm-badge { font-size: 9px !important; padding: 0 3px !important; line-height: 1.25; }
-  .laso-grid.is-mobile-overview .laso-overlay-roles { font-size: 9px !important; margin-bottom: 1px !important; }
-  .laso-grid.is-mobile-overview .laso-palace-foot { padding-top: 2px; gap: 2px; font-size: 9px; min-width: 0; }
-  .laso-grid.is-mobile-overview .tuan-triet-pill { font-size: 9px; padding: 1px 3px; line-height: 1.1; }
-  .laso-grid.is-mobile-overview .laso-center { padding: 4px; gap: 2px; min-width: 0; overflow: hidden; }
-  .laso-grid.is-mobile-overview .laso-center-content { gap: 2px; min-width: 0; }
-  .laso-grid.is-mobile-overview .laso-center-mobile-summary { display: flex; flex-direction: column; justify-content: space-between; flex: 1 1 auto; gap: 3px; min-width: 0; }
-  .laso-grid.is-mobile-overview .laso-center-mobile-summary .vm-badge,
-  .laso-grid.is-mobile-overview .laso-center-mobile-summary .mono { font-size: 10px !important; }
-  .laso-grid.is-mobile-overview .laso-center-mobile-name { font-size: 13px; line-height: 1.2; color: var(--ink-deep); overflow-wrap: break-word; word-break: break-word; }
-  .laso-grid.is-mobile-overview .laso-center-mobile-meta { font-size: 10px; line-height: 1.25; color: var(--ink-secondary); overflow-wrap: break-word; word-break: break-word; }
-  .laso-grid.is-mobile-overview .laso-center-mobile-hint { font-size: 10px; color: var(--ink-muted); padding-top: 2px; border-top: 1px dashed var(--border-fine); }
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-palace-name { font-size: 10.5px; line-height: 1.15; overflow-wrap: break-word; word-break: break-word; min-width: 0; flex: 1 1 auto; }
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-daihan { font-size: 9px; line-height: 1.1; white-space: nowrap; }
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-major-stars { min-height: 0; align-items: flex-start; text-align: left; gap: 1px; margin-top: 2px !important; }
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-major-star { font-size: 11px; line-height: 1.18; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 1px 2px; max-width: 100%; }
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-major-star-name { white-space: normal; overflow-wrap: break-word; }
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-sihua-pill { font-size: 9px; padding: 0 3px; line-height: 1.2; }
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-vcd-label { font-size: 10px; line-height: 1.15; }
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-borrowed-row { font-size: 10px; line-height: 1.18; text-align: left; max-width: 100%; overflow-wrap: break-word; }
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-borrowed-star-item { display: inline; }
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-minor-stars { display: flex; flex-direction: column; gap: 2px; margin-top: 2px !important; font-size: 9px; line-height: 1.16; }
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-minor-col-hung { align-items: flex-start; text-align: left; padding-top: 2px; border-top: 1px dashed var(--border-fine); }
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-minor-col-hung .laso-minor-star-item { justify-content: flex-start; }
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-foot-ring-label { font-size: 8.5px; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-inline-tt { display: inline-flex; font-size: 9px; padding: 0 3px; }
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-palace-tags { gap: 2px !important; margin-bottom: 1px !important; }
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-palace-tags .vm-badge { font-size: 9px !important; padding: 0 3px !important; line-height: 1.25; }
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-overlay-roles { font-size: 9px !important; margin-bottom: 1px !important; }
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-palace-foot { padding-top: 2px; gap: 2px; font-size: 9px; min-width: 0; }
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .tuan-triet-pill { font-size: 9px; padding: 1px 3px; line-height: 1.1; }
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-center { padding: 4px; gap: 2px; min-width: 0; overflow: hidden; }
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-center-content { gap: 2px; min-width: 0; }
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-center-mobile-summary { display: flex; flex-direction: column; justify-content: space-between; flex: 1 1 auto; gap: 3px; min-width: 0; }
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-center-mobile-summary .vm-badge,
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-center-mobile-summary .mono { font-size: 10px !important; }
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-center-mobile-name { font-size: 13px; line-height: 1.2; color: var(--ink-deep); overflow-wrap: break-word; word-break: break-word; }
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-center-mobile-meta { font-size: 10px; line-height: 1.25; color: var(--ink-secondary); overflow-wrap: break-word; word-break: break-word; }
+  .laso-grid.is-mobile-overview:not(.is-mobile-autofit) .laso-center-mobile-hint { font-size: 10px; color: var(--ink-muted); padding-top: 2px; border-top: 1px dashed var(--border-fine); }
 }
 
 @media (max-width: 400px) {

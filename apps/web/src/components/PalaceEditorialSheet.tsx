@@ -98,6 +98,8 @@ const GRID_POS_BY_BRANCH: readonly [number, number][] = [
   [4, 4], // 11 Hợi
 ] as const;
 
+const CANONICAL_MOBILE_GRID_WIDTH = 760;
+
 const ORDERED_GRID_BRANCHES = [5, 6, 7, 8, 4, 9, 3, 10, 2, 1, 0, 11] as const;
 const FIVE_ELEMENTS_LIST: readonly FiveElementVi[] = ['Kim', 'Mộc', 'Thủy', 'Hỏa', 'Thổ'];
 
@@ -331,7 +333,8 @@ export function PalaceEditorialSheet({
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
   const [isCustomizeOpen, setIsCustomizeOpen] = useState<boolean>(false);
   const [zoomPct, setZoomPct] = useState<100 | 125 | 150>(100);
-  const [mobileBoardMode, setMobileBoardMode] = useState<BoardViewMode>('cards');
+  const [mobileBoardMode, setMobileBoardMode] = useState<BoardViewMode>('overview');
+  const [mobileZoom, setMobileZoom] = useState<1 | 1.4 | 1.85>(1);
   const [selectedDaiHanBranch, setSelectedDaiHanBranch] = useState<number | null>(null);
   const [showDaiVanScrubber, setShowDaiVanScrubber] = useState<boolean>(defaultShowDaiVanScrubber);
   const [showDvMenhOverlay, setShowDvMenhOverlay] = useState<boolean>(defaultShowDvOverlay);
@@ -339,7 +342,9 @@ export function PalaceEditorialSheet({
   const [showLnSihuaOverlay, setShowLnSihuaOverlay] = useState<boolean>(defaultShowLnOverlay);
 
   const shouldReduceMotion = useReducedMotion();
+  const wrapRef = useRef<HTMLDivElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
+  const [wrapWidth, setWrapWidth] = useState<number>(0);
   const [gridSize, setGridSize] = useState<{ w: number; h: number }>({ w: 400, h: 400 });
 
   const customizeDialogRef = useRef<HTMLDivElement | null>(null);
@@ -368,6 +373,25 @@ export function PalaceEditorialSheet({
   }, [shareOpen, studioMode]);
 
   useEffect(() => {
+    const wrapEl = wrapRef.current;
+    if (!wrapEl) return;
+    const measureWrap = () => {
+      const w = wrapEl.clientWidth;
+      if (w > 0) {
+        setWrapWidth((prev) => (prev === w ? prev : w));
+      }
+    };
+    measureWrap();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(measureWrap);
+      ro.observe(wrapEl);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', measureWrap);
+    return () => window.removeEventListener('resize', measureWrap);
+  }, [mobileBoardMode, sheet]);
+
+  useEffect(() => {
     const el = gridRef.current;
     if (!el) return;
     const measure = () => {
@@ -384,7 +408,7 @@ export function PalaceEditorialSheet({
       return () => ro.disconnect();
     }
     return undefined;
-  }, [mobileBoardMode, zoomPct, sheet]);
+  }, [mobileBoardMode, zoomPct, mobileZoom, wrapWidth, sheet]);
 
   if (sheet.isInvariantMasked || sheet.palacesByBranch.length < 12) {
     return null;
@@ -1131,6 +1155,17 @@ export function PalaceEditorialSheet({
     );
   }
 
+  const isMobileAutoFit =
+    mobileBoardMode === 'overview' &&
+    wrapWidth > 0 &&
+    wrapWidth < CANONICAL_MOBILE_GRID_WIDTH;
+  const baseFitScale = isMobileAutoFit
+    ? Math.min(1, Math.max(0.36, wrapWidth / CANONICAL_MOBILE_GRID_WIDTH))
+    : 1;
+  const effectiveAutoFitScale = isMobileAutoFit
+    ? Math.min(1.15, baseFitScale * mobileZoom)
+    : 1;
+
   return (
     <div
       className={studioMode ? 'vm-studio-sheet-root' : undefined}
@@ -1549,41 +1584,77 @@ export function PalaceEditorialSheet({
         </>
       )}
 
-      {/* Mobile View Mode Switcher: Crisp Palace Cards vs Scrollable 4x4 Grid */}
-      <div
-        className="vm-print-hide flex md:hidden items-center gap-1.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] p-1"
-        role="group"
-        aria-label="Chế độ xem Lá Số trên điện thoại"
-      >
-        <button
-          type="button"
-          aria-pressed={mobileBoardMode === 'cards'}
-          onClick={() => {
-            setMobileBoardMode('cards');
-            setZoomPct(100);
-          }}
-          className={`flex-1 min-h-[44px] rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-            mobileBoardMode === 'cards'
-              ? 'border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
-              : 'border border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
-          }`}
+      {/* Mobile View Mode Switcher: Auto-Fit 4x4 Full Lá Số (Default) vs Crisp Palace Cards */}
+      <div className="vm-print-hide flex md:hidden flex-col gap-1.5">
+        <div
+          className="flex items-center gap-1.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] p-1"
+          role="group"
+          aria-label="Chế độ xem Lá Số trên điện thoại"
         >
-          Thẻ Cung
-        </button>
-        <button
-          type="button"
-          aria-pressed={mobileBoardMode !== 'cards'}
-          onClick={() => {
-            setMobileBoardMode(zoomPct > 100 ? 'full-grid' : 'overview');
-          }}
-          className={`flex-1 min-h-[44px] rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-            mobileBoardMode !== 'cards'
-              ? 'border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
-              : 'border border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
-          }`}
-        >
-          Lưới 4×4
-        </button>
+          <button
+            type="button"
+            aria-pressed={mobileBoardMode !== 'cards'}
+            onClick={() => {
+              setMobileBoardMode(zoomPct > 100 ? 'full-grid' : 'overview');
+            }}
+            className={`flex-1 min-h-[44px] rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+              mobileBoardMode !== 'cards'
+                ? 'border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
+                : 'border border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
+            }`}
+          >
+            Lưới 4×4
+          </button>
+          <button
+            type="button"
+            aria-pressed={mobileBoardMode === 'cards'}
+            onClick={() => {
+              setMobileBoardMode('cards');
+              setZoomPct(100);
+              setMobileZoom(1);
+            }}
+            className={`flex-1 min-h-[44px] rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+              mobileBoardMode === 'cards'
+                ? 'border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
+                : 'border border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
+            }`}
+          >
+            Thẻ Cung
+          </button>
+        </div>
+
+        {mobileBoardMode === 'overview' && (
+          <div
+            className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2.5 py-1"
+            role="group"
+            aria-label="Phóng to thu nhỏ Lá Số"
+          >
+            <span className="text-[11px] text-[var(--ink-muted)] truncate">
+              Tự vừa khung · chạm cung để soi
+            </span>
+            <div className="flex items-center gap-1 shrink-0">
+              {([
+                { val: 1 as const, label: 'Vừa khung' },
+                { val: 1.4 as const, label: '1.4×' },
+                { val: 1.85 as const, label: '1.85×' },
+              ]).map((opt) => (
+                <button
+                  key={opt.val}
+                  type="button"
+                  aria-pressed={mobileZoom === opt.val}
+                  onClick={() => setMobileZoom(opt.val)}
+                  className={`min-h-[32px] px-2 rounded text-[11px] font-semibold transition-colors cursor-pointer ${
+                    mobileZoom === opt.val
+                      ? 'bg-[var(--vermilion-anchor)] text-white'
+                      : 'bg-[var(--bg-surface)] text-[var(--ink-secondary)] border border-[var(--border-fine)]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Mobile Vertical Card Deck (hidden unless 'cards' mode is chosen) */}
@@ -1604,30 +1675,56 @@ export function PalaceEditorialSheet({
 
       {/* 4x4 Traditional 12-Palace Địa Bàn + Center 2x2 Thiên Bàn */}
       <div
+        ref={wrapRef}
         className={`laso-sheet-wrap laso-scroll-wrap ${
           mobileBoardMode === 'full-grid' ? 'vm-force-grid-mobile' : ''
         } ${mobileBoardMode === 'cards' ? 'vm-hide-grid' : ''}`}
         style={{
           maxWidth: '100%',
-          overflowX: mobileBoardMode === 'overview' && zoomPct === 100 ? 'clip' : 'auto',
+          overflowX: mobileBoardMode === 'overview' && zoomPct === 100 && mobileZoom === 1 ? 'clip' : 'auto',
           paddingTop: studioMode ? '2px' : '8px',
           paddingBottom: studioMode ? '2px' : '12px',
           WebkitOverflowScrolling: 'touch',
+          touchAction: isMobileAutoFit ? 'pan-x pan-y pinch-zoom' : undefined,
         }}
       >
         <div
-          ref={gridRef}
-          data-testid="astrolabe-grid"
-          className={`laso-grid ${studioMode ? 'vm-studio-laso-grid ' : ''}${
-            mobileBoardMode === 'overview' ? 'is-mobile-overview' : ''
-          }`}
-          style={{
-            position: 'relative',
-            isolation: 'isolate',
-            width: zoomPct === 100 ? '100%' : `${zoomPct}%`,
-            minWidth: zoomPct === 100 ? undefined : `${zoomPct}%`,
-          }}
+          className={isMobileAutoFit ? 'laso-autofit-stage' : undefined}
+          style={
+            isMobileAutoFit
+              ? {
+                  position: 'relative',
+                  width: `${Math.round(CANONICAL_MOBILE_GRID_WIDTH * effectiveAutoFitScale)}px`,
+                  height: gridSize.h > 0 ? `${Math.ceil(gridSize.h * effectiveAutoFitScale)}px` : undefined,
+                  overflow: 'hidden',
+                }
+              : undefined
+          }
         >
+          <div
+            ref={gridRef}
+            data-testid="astrolabe-grid"
+            className={`laso-grid ${studioMode ? 'vm-studio-laso-grid ' : ''}${
+              mobileBoardMode === 'overview' ? 'is-mobile-overview ' : ''
+            }${isMobileAutoFit ? 'is-mobile-autofit' : ''}`.trim()}
+            style={
+              isMobileAutoFit
+                ? {
+                    position: 'relative',
+                    isolation: 'isolate',
+                    width: `${CANONICAL_MOBILE_GRID_WIDTH}px`,
+                    minWidth: `${CANONICAL_MOBILE_GRID_WIDTH}px`,
+                    transform: `scale(${effectiveAutoFitScale})`,
+                    transformOrigin: 'top left',
+                  }
+                : {
+                    position: 'relative',
+                    isolation: 'isolate',
+                    width: zoomPct === 100 ? '100%' : `${zoomPct}%`,
+                    minWidth: zoomPct === 100 ? undefined : `${zoomPct}%`,
+                  }
+            }
+          >
           {ORDERED_GRID_BRANCHES.map((bIdx) => renderPalaceCell(sheet.palacesByBranch[bIdx]!))}
 
           {/* Tam Phương Tứ Chính Sightlines (animate opacity only so non-scaling-stroke never breaks dasharray lengths) */}
@@ -1943,6 +2040,7 @@ export function PalaceEditorialSheet({
               </div>
             </div>
           </div>
+        </div>
         </div>
       </div>
 

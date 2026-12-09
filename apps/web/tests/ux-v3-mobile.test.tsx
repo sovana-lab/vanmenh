@@ -215,13 +215,16 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
       </LazyMotion>,
     );
 
-    // Default mobile board mode is crisp vertical card deck, with Lưới 4×4 toggle ready
+    // Default mobile board mode is auto-fit 4×4 grid, with Thẻ Cung vertical card deck toggle ready
     const grid = container.querySelector('.laso-grid')!;
+    expect(container.querySelector('.vm-mobile-deck-hidden')).not.toBeNull();
+    expect(container.querySelector('.vm-hide-grid')).toBeNull();
+    expect(container.querySelector('[data-testid="laso-sightlines"]')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Thẻ Cung' }));
     expect(container.querySelector('.vm-mobile-deck-visible')).not.toBeNull();
     expect(container.querySelector('.vm-hide-grid')).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Lưới 4×4' }));
     expect(container.querySelector('.vm-mobile-deck-hidden')).not.toBeNull();
-    expect(container.querySelector('[data-testid="laso-sightlines"]')).not.toBeNull();
 
     // Pure Nam Phái default: zero ĐV.*, L.*, LN.*, Tự Lộc, or Lai Nhân clutter
     const gridText = grid.textContent ?? '';
