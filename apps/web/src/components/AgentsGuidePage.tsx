@@ -323,6 +323,20 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
               <span>Mở Claude Web Connectors</span>
               <ExternalLink size={13} aria-hidden="true" />
             </a>
+            <button
+              type="button"
+              data-testid="copy-gemini-mcp-cmd-btn"
+              onClick={() =>
+                void handleCopy(
+                  'gemini-mcp',
+                  `gemini mcp add --transport http sovana ${REMOTE_MCP_URL}`,
+                )
+              }
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)] cursor-pointer"
+            >
+              {copiedKey === 'gemini-mcp' ? <Check size={13} aria-hidden="true" /> : <Terminal size={13} aria-hidden="true" />}
+              <span>{copiedKey === 'gemini-mcp' ? 'Đã chép lệnh Gemini CLI!' : 'Kết nối Gemini CLI (1 lệnh)'}</span>
+            </button>
             <a
               href={buildCursorInstallDeeplink()}
               className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-deep)] no-underline hover:bg-[var(--bg-recessed)]"
