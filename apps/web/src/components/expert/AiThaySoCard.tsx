@@ -124,7 +124,7 @@ export function AiThaySoCard({ bundle, report }: AiThaySoCardProps) {
 
   const [ttsLoading, setTtsLoading] = useState(false);
   const [ttsPlaying, setTtsPlaying] = useState(false);
-  const [ttsMode, setTtsMode] = useState<'cloud' | 'browser' | null>(null);
+  const [, setTtsMode] = useState<'cloud' | 'browser' | null>(null);
   const [ttsRate, setTtsRate] = useState<1 | 1.2>(1);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -428,6 +428,12 @@ export function AiThaySoCard({ bundle, report }: AiThaySoCardProps) {
           )}
         </div>
       </div>
+
+      {ttsPlaying && ttsMode === 'browser' && (
+        <p className="mt-2 mb-0 text-[11.5px] text-[var(--ink-muted)]">
+          Đang phát bằng giọng đọc thiết bị (dự phòng khi máy chủ giọng nói bận).
+        </p>
+      )}
 
       {aiError && (
         <p className="mt-2.5 mb-0 rounded-md border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-3 py-2 text-xs text-[var(--vermilion-ink)]">
