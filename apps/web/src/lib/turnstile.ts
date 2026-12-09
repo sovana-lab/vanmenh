@@ -22,7 +22,7 @@ declare global {
 
 const TURNSTILE_SCRIPT_SRC =
   'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-const TOKEN_TIMEOUT_MS = 8_000;
+const TOKEN_TIMEOUT_MS = 15_000;
 
 let scriptLoadPromise: Promise<TurnstileApi | null> | null = null;
 
@@ -85,14 +85,10 @@ export async function getTurnstileToken(action: 'chart_bundle' | 'ai_synthesize'
 
   return new Promise<string | null>((resolve) => {
     const host = document.createElement('div');
-    host.setAttribute('aria-hidden', 'true');
     host.style.position = 'fixed';
-    host.style.bottom = '0';
-    host.style.right = '0';
-    host.style.width = '0';
-    host.style.height = '0';
-    host.style.overflow = 'hidden';
-    host.style.pointerEvents = 'none';
+    host.style.bottom = '12px';
+    host.style.right = '12px';
+    host.style.zIndex = '9999';
     document.body.appendChild(host);
 
     let settled = false;
