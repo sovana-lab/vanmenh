@@ -11,6 +11,7 @@ import {
   jsonResponse,
   readJsonBody,
 } from './_lib/http.js';
+import { handleRemoteMcp } from './_lib/mcpRemote.js';
 import { checkRateLimit } from './_lib/rateLimit.js';
 
 const AGENT_LIMIT_OPTS = {
@@ -21,6 +22,11 @@ const AGENT_LIMIT_OPTS = {
 
 export default {
   async fetch(request: Request): Promise<Response> {
+    const reqUrl = new URL(request.url);
+    if (reqUrl.pathname === '/api/mcp' || reqUrl.searchParams.get('__mcp') === '1') {
+      return handleRemoteMcp(request);
+    }
+
     if (request.method === 'OPTIONS') {
       return new Response(null, {
         status: 204,

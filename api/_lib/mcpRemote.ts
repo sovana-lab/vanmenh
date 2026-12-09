@@ -1,10 +1,10 @@
 import {
   executeAgentOracleAction,
   renderAgentMarkdown,
-} from './_lib/agentOracle.js';
-import { ensureServerDataReady } from './_lib/data.js';
-import { readJsonBody } from './_lib/http.js';
-import { checkRateLimit } from './_lib/rateLimit.js';
+} from './agentOracle.js';
+import { ensureServerDataReady } from './data.js';
+import { readJsonBody } from './http.js';
+import { checkRateLimit } from './rateLimit.js';
 
 const MCP_PROTOCOL_VERSION = '2025-03-26';
 const MCP_SERVER_INFO = {
@@ -181,8 +181,7 @@ function mapToolToOracleBody(
   return null;
 }
 
-export default {
-  async fetch(request: Request): Promise<Response> {
+export async function handleRemoteMcp(request: Request): Promise<Response> {
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: MCP_CORS_HEADERS });
     }
@@ -321,5 +320,4 @@ export default {
     }
 
     return rpcError(id, -32601, `Method not found: ${method}`);
-  },
-};
+}

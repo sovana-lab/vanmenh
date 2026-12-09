@@ -21,6 +21,10 @@
     {
       "source": "/api/feedback",
       "destination": "/api/health?action=feedback"
+    },
+    {
+      "source": "/api/mcp",
+      "destination": "/api/agent?__mcp=1"
     }
   ],
   "headers": [

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import mcpHandler, { REMOTE_MCP_TOOLS } from '../../api/mcp';
+import mcpHandler from '../../api/agent';
+import { REMOTE_MCP_TOOLS } from '../../api/_lib/mcpRemote';
 
 function makeRpcRequest(payload: Record<string, unknown>): Request {
   return new Request('https://vanmenh-tuvi.vercel.app/api/mcp', {
