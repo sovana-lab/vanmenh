@@ -8,11 +8,14 @@ import {
   Edit3,
   FileImage,
   Link2,
+  Maximize2,
+  Minimize2,
   Printer,
   SlidersHorizontal,
 } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import type { ActiveSiloMode } from '../../lib/urlState';
+import type { ToolbarMode } from '../../lib/workspacePrefs';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 
@@ -31,6 +34,9 @@ export interface ChartToolbarProps {
   showLnSihuaOverlay: boolean;
   zoomPct: 100 | 125 | 150;
   mobileBoardMode: BoardViewMode;
+  toolbarMode?: ToolbarMode;
+  inspectorOpen?: boolean;
+  onToggleInspector?: () => void;
   onToggleSilo?: (silo: ActiveSiloMode) => void;
   onChangeTargetYear?: (year: number) => void;
   onToggleDualDiff?: () => void;
@@ -66,6 +72,9 @@ export function ChartToolbar({
   showLnSihuaOverlay,
   zoomPct,
   mobileBoardMode,
+  toolbarMode = 'full',
+  inspectorOpen = true,
+  onToggleInspector,
   onToggleSilo,
   onChangeTargetYear,
   onToggleDualDiff,
@@ -81,11 +90,15 @@ export function ChartToolbar({
   onOpenShare,
   onOpenXRay,
 }: ChartToolbarProps) {
+  if (toolbarMode === 'hidden') return null;
+
+  const isCompact = toolbarMode === 'compact';
+
   return (
     <TooltipProvider delayDuration={250}>
       <div
         data-testid="studio-chart-toolbar"
-        className="vm-print-hide flex flex-wrap 2xl:flex-nowrap items-center justify-between gap-1.5 rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2 py-1 text-[12px]"
+        className="vm-glass-chrome vm-print-hide flex flex-wrap 2xl:flex-nowrap items-center justify-between gap-1.5 rounded-md border px-2 py-1 text-[12px]"
       >
         {/* Left: School selector + Year stepper + Đại Vận scrubber */}
         <div className="flex flex-wrap 2xl:flex-nowrap items-center gap-1 min-w-0">
@@ -161,9 +174,39 @@ export function ChartToolbar({
           )}
         </div>
 
-        {/* Right: Quick Action Ghost Icons + Customize Popover */}
+        {/* Right: Quick Action Ghost Icons + Focus Mode + Customize Popover */}
         <div className="flex flex-wrap 2xl:flex-nowrap items-center gap-0.5 shrink-0">
-          {onEditProfile && (
+          {onToggleInspector && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  data-testid="toolbar-focus-chart-btn"
+                  aria-pressed={!inspectorOpen}
+                  aria-label={inspectorOpen ? 'Mở rộng toàn lá số (ẩn luận giải)' : 'Hiện lại ngăn luận giải'}
+                  onClick={onToggleInspector}
+                  className={cn(
+                    'inline-flex min-h-[44px] lg:min-h-[32px] lg:h-8 items-center gap-1 rounded-sm border px-2 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap',
+                    !inspectorOpen
+                      ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
+                      : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)]',
+                  )}
+                >
+                  {inspectorOpen ? (
+                    <Maximize2 size={13} aria-hidden="true" />
+                  ) : (
+                    <Minimize2 size={13} aria-hidden="true" />
+                  )}
+                  <span className="hidden sm:inline">{inspectorOpen ? 'Toàn lá số' : 'Hiện luận giải'}</span>
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>
+                {inspectorOpen ? 'Ẩn panel Luận Giải để xem lá số lớn nhất' : 'Mở lại panel Luận Giải bên phải'}
+              </TooltipContent>
+            </Tooltip>
+          )}
+
+          {!isCompact && onEditProfile && (
             <Tooltip>
               <TooltipTrigger asChild>
                 <button

@@ -26,6 +26,7 @@ import {
   DEFAULT_READING_PREFS,
   type ReadingPrefs,
 } from '../../lib/readingPrefs';
+import type { WorkspacePrefs } from '../../lib/workspacePrefs';
 import type { SacredTheme } from '../../lib/theme';
 import type { BirthProfileState } from '../../lib/urlState';
 import { ReadingPrefsPopover } from './ReadingPrefsPopover';
@@ -57,6 +58,8 @@ export interface StudioShellProps {
   audioPlaying: boolean;
   readingPrefs?: ReadingPrefs;
   onChangeReadingPrefs?: (next: ReadingPrefs) => void;
+  workspacePrefs?: WorkspacePrefs;
+  onChangeWorkspacePrefs?: (next: WorkspacePrefs) => void;
   activeView: StudioWorkspaceView;
   mobileActiveTab: MobileBottomNavTab;
   profile: BirthProfileState;
@@ -104,6 +107,8 @@ export function StudioShell({
   audioPlaying,
   readingPrefs = DEFAULT_READING_PREFS,
   onChangeReadingPrefs = () => {},
+  workspacePrefs,
+  onChangeWorkspacePrefs,
   activeView,
   mobileActiveTab,
   profile,
@@ -123,40 +128,76 @@ export function StudioShell({
   const isDesktop = useIsDesktop();
   const [railCollapsed, setRailCollapsed] = useState<boolean>(() => readInitialRailCollapsed());
 
+  const railHidden = workspacePrefs?.railMode === 'hidden';
+  const effectiveRailCollapsed = workspacePrefs
+    ? workspacePrefs.railMode === 'collapsed'
+    : railCollapsed;
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
-      window.localStorage.setItem(RAIL_COLLAPSED_STORAGE_KEY, railCollapsed ? '1' : '0');
+      window.localStorage.setItem(
+        RAIL_COLLAPSED_STORAGE_KEY,
+        effectiveRailCollapsed ? '1' : '0',
+      );
     } catch {
       // Ignore storage failures
     }
-  }, [railCollapsed]);
+  }, [effectiveRailCollapsed]);
+
+  const handleToggleRailCollapse = () => {
+    const nextCollapsed = !effectiveRailCollapsed;
+    setRailCollapsed(nextCollapsed);
+    if (workspacePrefs && onChangeWorkspacePrefs) {
+      onChangeWorkspacePrefs({
+        ...workspacePrefs,
+        railMode: nextCollapsed ? 'collapsed' : 'expanded',
+      });
+    }
+  };
 
   const activeProfileTitle =
     hasCast && profile.hasBirthDate !== false
-      ? profile.fullName.trim() || 'Lá Số Cá Nhân'
+      ? (profile.fullName ?? '').trim() || 'Lá Số Cá Nhân'
       : 'Hồ sơ mới';
 
   return (
     <TooltipProvider delayDuration={250}>
       <div className="vm-print-hide print:hidden min-h-dvh w-full bg-[var(--bg-canvas)] text-[var(--ink-deep)] flex flex-col lg:flex-row">
         {isDesktop ? (
+          railHidden ? (
+            <button
+              type="button"
+              data-testid="studio-rail-restore-btn"
+              aria-label="Hiện thanh điều hướng Studio"
+              title="Hiện thanh điều hướng Studio"
+              onClick={() => {
+                setRailCollapsed(false);
+                if (workspacePrefs && onChangeWorkspacePrefs) {
+                  onChangeWorkspacePrefs({ ...workspacePrefs, railMode: 'expanded' });
+                }
+              }}
+              className="vm-glass-chrome fixed top-3 left-3 z-50 inline-flex h-10 w-10 items-center justify-center rounded-md border text-[var(--ink-deep)] hover:text-[var(--vermilion-ink)] transition-colors cursor-pointer"
+            >
+              <PanelLeftOpen size={17} aria-hidden="true" />
+            </button>
+          ) : (
           <aside
             data-testid="studio-left-rail"
             aria-label="Thanh điều hướng Studio"
             className={cn(
-              'vm-print-hide print:hidden sticky top-0 h-dvh shrink-0 flex flex-col border-r border-[var(--border-fine)] bg-[var(--bg-surface)] transition-[width] duration-200 z-40 select-none',
-              railCollapsed ? 'w-[60px]' : 'w-[224px]',
+              'vm-glass-chrome vm-print-hide print:hidden sticky top-0 h-dvh shrink-0 flex flex-col border-r transition-[width] duration-200 z-40 select-none',
+              effectiveRailCollapsed ? 'w-[60px]' : 'w-[224px]',
             )}
           >
             {/* Brand + Collapse */}
             <div
               className={cn(
                 'flex items-center border-b border-[var(--border-fine)] px-2 h-12 shrink-0',
-                railCollapsed ? 'justify-center' : 'justify-between gap-1',
+                effectiveRailCollapsed ? 'justify-center' : 'justify-between gap-1',
               )}
             >
-              {!railCollapsed && (
+              {!effectiveRailCollapsed && (
                 <a
                   href="/"
                   onClick={(e) => {
@@ -183,12 +224,12 @@ export function StudioShell({
                   <button
                     type="button"
                     data-testid="studio-rail-collapse-btn"
-                    onClick={() => setRailCollapsed((v) => !v)}
-                    aria-label={railCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
-                    aria-expanded={!railCollapsed}
+                    onClick={handleToggleRailCollapse}
+                    aria-label={effectiveRailCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+                    aria-expanded={!effectiveRailCollapsed}
                     className="inline-flex min-h-[44px] min-w-[44px] lg:min-h-[36px] lg:min-w-[36px] lg:w-9 lg:h-9 shrink-0 items-center justify-center rounded-sm border border-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
                   >
-                    {railCollapsed ? (
+                    {effectiveRailCollapsed ? (
                       <PanelLeftOpen size={17} aria-hidden="true" />
                     ) : (
                       <PanelLeftClose size={17} aria-hidden="true" />
@@ -196,7 +237,7 @@ export function StudioShell({
                   </button>
                 </TooltipTrigger>
                 <TooltipContent side="right">
-                  {railCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+                  {effectiveRailCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
                 </TooltipContent>
               </Tooltip>
             </div>
@@ -212,21 +253,21 @@ export function StudioShell({
                     aria-label="Lập hồ sơ mới"
                     className={cn(
                       'w-full min-h-[44px] lg:min-h-[38px] inline-flex items-center rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--ink-deep)] text-[13px] font-semibold transition-colors hover:border-[var(--vermilion-border)] hover:text-[var(--vermilion-ink)] cursor-pointer',
-                      railCollapsed ? 'justify-center px-0' : 'justify-start gap-2 px-3',
+                      effectiveRailCollapsed ? 'justify-center px-0' : 'justify-start gap-2 px-3',
                     )}
                   >
                     <PlusCircle size={16} aria-hidden="true" className="shrink-0" />
-                    {!railCollapsed && <span className="truncate">Hồ sơ mới</span>}
+                    {!effectiveRailCollapsed && <span className="truncate">Hồ sơ mới</span>}
                   </button>
                 </TooltipTrigger>
-                {railCollapsed && <TooltipContent side="right">Lập hồ sơ mới</TooltipContent>}
+                {effectiveRailCollapsed && <TooltipContent side="right">Lập hồ sơ mới</TooltipContent>}
               </Tooltip>
             </div>
 
             {/* Scrollable Workspace Views & Saved Profiles */}
             <div className="flex-1 overflow-y-auto px-2 py-2 flex flex-col gap-2.5">
               <nav aria-label="Không gian làm việc Studio" className="flex flex-col gap-0.5">
-                {!railCollapsed && (
+                {!effectiveRailCollapsed && (
                   <div className="px-2 pb-1 text-[11px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">
                     Không gian
                   </div>
@@ -244,7 +285,7 @@ export function StudioShell({
                           aria-label={item.label}
                           className={cn(
                             'w-full min-h-[44px] lg:min-h-[38px] inline-flex items-center rounded-sm border text-[13px] transition-colors cursor-pointer',
-                            railCollapsed ? 'justify-center px-0' : 'justify-start gap-2.5 px-2.5',
+                            effectiveRailCollapsed ? 'justify-center px-0' : 'justify-start gap-2.5 px-2.5',
                             isActive
                               ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)] font-semibold'
                               : 'border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]/70 hover:text-[var(--ink-deep)]',
@@ -258,10 +299,10 @@ export function StudioShell({
                               isActive ? 'text-[var(--vermilion-ink)]' : 'text-[var(--ink-muted)]',
                             )}
                           />
-                          {!railCollapsed && <span className="truncate">{item.label}</span>}
+                          {!effectiveRailCollapsed && <span className="truncate">{item.label}</span>}
                         </button>
                       </TooltipTrigger>
-                      {railCollapsed && <TooltipContent side="right">{item.label}</TooltipContent>}
+                      {effectiveRailCollapsed && <TooltipContent side="right">{item.label}</TooltipContent>}
                     </Tooltip>
                   );
                 })}
@@ -269,7 +310,7 @@ export function StudioShell({
 
               {/* Saved Profiles Dock */}
               <div className="pt-2 border-t border-[var(--border-fine)] flex flex-col gap-1">
-                {!railCollapsed && (
+                {!effectiveRailCollapsed && (
                   <div className="flex items-center justify-between px-2 pb-0.5">
                     <span className="text-[11px] font-semibold tracking-wider uppercase text-[var(--ink-muted)]">
                       Hồ sơ ({savedProfiles.length})
@@ -284,7 +325,7 @@ export function StudioShell({
                   </div>
                 )}
 
-                {railCollapsed ? (
+                {effectiveRailCollapsed ? (
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <button
@@ -338,7 +379,7 @@ export function StudioShell({
               <div
                 className={cn(
                   'flex items-center gap-1',
-                  railCollapsed ? 'flex-col' : 'justify-between',
+                  effectiveRailCollapsed ? 'flex-col' : 'justify-between',
                 )}
               >
                 <Tooltip>
@@ -360,7 +401,7 @@ export function StudioShell({
                       ) : (
                         <Sun size={16} aria-hidden="true" />
                       )}
-                      {!railCollapsed && <span>{theme === 'son-mai' ? 'Sơn Mài' : 'Hoàng Giấy'}</span>}
+                      {!effectiveRailCollapsed && <span>{theme === 'son-mai' ? 'Sơn Mài' : 'Hoàng Giấy'}</span>}
                     </button>
                   </TooltipTrigger>
                   <TooltipContent side="right">
@@ -397,13 +438,15 @@ export function StudioShell({
                 <ReadingPrefsPopover
                   prefs={readingPrefs}
                   onChange={onChangeReadingPrefs}
+                  workspacePrefs={workspacePrefs}
+                  onChangeWorkspacePrefs={onChangeWorkspacePrefs}
                   triggerVariant="rail"
                   side="right"
                   align="end"
                 />
               </div>
 
-              {!railCollapsed && onOpenWest && (
+              {!effectiveRailCollapsed && onOpenWest && (
                 <a
                   href="/en/west"
                   data-testid="studio-rail-west-link"
@@ -418,7 +461,7 @@ export function StudioShell({
                 </a>
               )}
 
-              {!railCollapsed && (
+              {!effectiveRailCollapsed && (
                 <div className="flex items-center justify-between gap-1 pt-0.5">
                   <button
                     type="button"
@@ -445,6 +488,7 @@ export function StudioShell({
               )}
             </div>
           </aside>
+          )
         ) : (
           <header
             data-testid="studio-topbar"

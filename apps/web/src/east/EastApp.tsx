@@ -29,6 +29,12 @@ import {
   readStoredReadingPrefs,
   type ReadingPrefs,
 } from '../lib/readingPrefs';
+import {
+  applyWorkspacePrefsToDocument,
+  clampInspectorWidthPct,
+  readStoredWorkspacePrefs,
+  type WorkspacePrefs,
+} from '../lib/workspacePrefs';
 import { sacredAudio } from '../lib/sacredAudio';
 import { buildPlainTextDossier } from '../lib/textDossier';
 import {
@@ -181,6 +187,9 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   const hasUserToggledThemeRef = useRef<boolean>(false);
   const [theme, setTheme] = useState<SacredTheme>(() => readStoredTheme());
   const [readingPrefs, setReadingPrefs] = useState<ReadingPrefs>(() => readStoredReadingPrefs());
+  const [workspacePrefs, setWorkspacePrefs] = useState<WorkspacePrefs>(() => readStoredWorkspacePrefs());
+  const splitContainerRef = useRef<HTMLDivElement | null>(null);
+  const [isDraggingSplit, setIsDraggingSplit] = useState<boolean>(false);
   const [audioPlaying, setAudioPlaying] = useState<boolean>(() => sacredAudio.isPlaying());
   const [profile, setProfile] = useState<BirthProfileState>(initialRef.current.profile);
   const profileRef = useRef<BirthProfileState>(profile);
@@ -252,6 +261,32 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   useEffect(() => {
     applyReadingPrefsToDocument(readingPrefs, true);
   }, [readingPrefs]);
+
+  useEffect(() => {
+    applyWorkspacePrefsToDocument(workspacePrefs, true);
+  }, [workspacePrefs]);
+
+  useEffect(() => {
+    if (!isDraggingSplit) return;
+    const handlePointerMove = (ev: PointerEvent) => {
+      const container = splitContainerRef.current;
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const rightPx = rect.right - ev.clientX;
+      const nextPct = clampInspectorWidthPct((rightPx / rect.width) * 100);
+      setWorkspacePrefs((prev) =>
+        prev.inspectorWidthPct === nextPct ? prev : { ...prev, inspectorWidthPct: nextPct },
+      );
+    };
+    const handlePointerUp = () => setIsDraggingSplit(false);
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+    };
+  }, [isDraggingSplit]);
 
   useEffect(() => {
     if (!hasUserToggledThemeRef.current && !hasStoredThemePreference()) {
@@ -1073,10 +1108,29 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
                       </Suspense>
                     ) : (
                       <div
+                        ref={splitContainerRef}
                         data-testid="studio-split-workspace"
-                        className="grid grid-cols-1 lg:grid-cols-[minmax(0,58%)_minmax(0,42%)] gap-3 items-start"
+                        className={
+                          workspacePrefs.inspectorOpen
+                            ? 'flex flex-col lg:flex-row lg:items-start gap-3 lg:gap-1 w-full'
+                            : 'mx-auto w-full max-w-[1140px]'
+                        }
                       >
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
+                          {workspacePrefs.toolbarMode === 'hidden' && (
+                            <div className="vm-print-hide mb-2 flex justify-end gap-1.5">
+                              <button
+                                type="button"
+                                data-testid="studio-restore-toolbar-btn"
+                                onClick={() =>
+                                  setWorkspacePrefs((prev) => ({ ...prev, toolbarMode: 'full' }))
+                                }
+                                className="vm-glass-chrome inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-semibold text-[var(--ink-deep)] cursor-pointer"
+                              >
+                                <span>Hiện thanh công cụ</span>
+                              </button>
+                            </div>
+                          )}
                           {isInvariantBundle ? (
                             <section className="vm-expert-card vm-expert-card-gold">
                               <p className="vm-kicker-label">CHẾ ĐỘ BẢO TOÀN · CHƯA KHÓA GIỜ SINH</p>
@@ -1156,6 +1210,15 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
                                 studioMode={true}
                                 hideInternalDrawer={true}
                                 useVaulDrawerOnMobile={false}
+                                toolbarMode={workspacePrefs.toolbarMode}
+                                inspectorOpen={workspacePrefs.inspectorOpen}
+                                defaultShowDaiVanScrubber={workspacePrefs.showDaiVanBar}
+                                onToggleInspector={() =>
+                                  setWorkspacePrefs((prev) => ({
+                                    ...prev,
+                                    inspectorOpen: !prev.inspectorOpen,
+                                  }))
+                                }
                                 onToggleSilo={handleToggleSilo}
                                 onToggleDualDiff={() => setShowDualDiff((v) => !v)}
                                 onChangeTargetYear={handleChangeTargetYear}
@@ -1184,34 +1247,103 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
                           )}
                         </div>
 
-                        <div className="min-w-0">
-                          <Suspense
-                            fallback={
-                              <div className="vm-expert-card">Đang mở ngăn Luận Giải...</div>
-                            }
-                          >
-                            <LiveReadingInspector
-                              profile={profile}
-                              bundle={bundle}
-                              selectedBranch={selectedBranch}
-                              activeTab={inspectorTab}
-                              isFocused={false}
-                              showFocusToggle={true}
-                              rectAnswers={rectAnswers}
-                              rectStatus={effectiveRectStatus}
-                              copiedDossierToast={copiedDossierToast}
-                              onChangeTab={setInspectorTab}
-                              onToggleFocus={() => setIsInspectorFocused(true)}
-                              onSelectBranch={(b) => {
-                                setSelectedBranch(b);
-                                setInspectorTab('cung');
+                        {workspacePrefs.inspectorOpen ? (
+                          <>
+                            <div
+                              role="separator"
+                              tabIndex={0}
+                              aria-orientation="vertical"
+                              aria-label="Kéo để thay đổi độ rộng ngăn Luận Giải"
+                              aria-valuemin={22}
+                              aria-valuemax={48}
+                              aria-valuenow={workspacePrefs.inspectorWidthPct}
+                              data-testid="studio-split-resizer"
+                              onPointerDown={(e) => {
+                                e.preventDefault();
+                                setIsDraggingSplit(true);
                               }}
-                              onCopyDossier={() => void handleCopyTextDossier()}
-                              onGoToRectification={handleGoToRectification}
-                              onOpenXRay={() => setIsXRayOpen(true)}
-                            />
-                          </Suspense>
-                        </div>
+                              onKeyDown={(e) => {
+                                if (e.key === 'ArrowLeft') {
+                                  e.preventDefault();
+                                  setWorkspacePrefs((prev) => ({
+                                    ...prev,
+                                    inspectorWidthPct: clampInspectorWidthPct(
+                                      prev.inspectorWidthPct + 2,
+                                    ),
+                                  }));
+                                } else if (e.key === 'ArrowRight') {
+                                  e.preventDefault();
+                                  setWorkspacePrefs((prev) => ({
+                                    ...prev,
+                                    inspectorWidthPct: clampInspectorWidthPct(
+                                      prev.inspectorWidthPct - 2,
+                                    ),
+                                  }));
+                                }
+                              }}
+                              className="hidden lg:flex w-2.5 shrink-0 self-stretch min-h-[240px] cursor-col-resize items-center justify-center group select-none"
+                              title="Kéo để chỉnh độ rộng lá số & ngăn luận giải"
+                            >
+                              <span
+                                className={`h-16 w-1 rounded-full transition-colors ${
+                                  isDraggingSplit
+                                    ? 'bg-[var(--vermilion-anchor)]'
+                                    : 'bg-[var(--border-strong)] group-hover:bg-[var(--vermilion-anchor)]'
+                                }`}
+                              />
+                            </div>
+
+                            <div
+                              className="min-w-0 w-full lg:shrink-0"
+                              style={
+                                isDesktop
+                                  ? {
+                                      width: `${workspacePrefs.inspectorWidthPct}%`,
+                                      minWidth: '320px',
+                                    }
+                                  : undefined
+                              }
+                            >
+                              <Suspense
+                                fallback={
+                                  <div className="vm-expert-card">Đang mở ngăn Luận Giải...</div>
+                                }
+                              >
+                                <LiveReadingInspector
+                                  profile={profile}
+                                  bundle={bundle}
+                                  selectedBranch={selectedBranch}
+                                  activeTab={inspectorTab}
+                                  isFocused={false}
+                                  showFocusToggle={true}
+                                  rectAnswers={rectAnswers}
+                                  rectStatus={effectiveRectStatus}
+                                  copiedDossierToast={copiedDossierToast}
+                                  onChangeTab={setInspectorTab}
+                                  onToggleFocus={() => setIsInspectorFocused(true)}
+                                  onSelectBranch={(b) => {
+                                    setSelectedBranch(b);
+                                    setInspectorTab('cung');
+                                  }}
+                                  onCopyDossier={() => void handleCopyTextDossier()}
+                                  onGoToRectification={handleGoToRectification}
+                                  onOpenXRay={() => setIsXRayOpen(true)}
+                                />
+                              </Suspense>
+                            </div>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            data-testid="studio-open-inspector-btn"
+                            onClick={() =>
+                              setWorkspacePrefs((prev) => ({ ...prev, inspectorOpen: true }))
+                            }
+                            className="vm-glass-chrome vm-print-hide fixed bottom-5 right-5 z-50 inline-flex h-11 items-center gap-2 rounded-full border px-4 text-xs font-semibold text-[var(--ink-deep)] hover:text-[var(--vermilion-ink)] cursor-pointer"
+                          >
+                            <span>Mở ngăn Luận Giải</span>
+                          </button>
+                        )}
                       </div>
                     )
                   ) : primaryTab === 'tong-quan' ? (
@@ -1352,6 +1484,8 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
             audioPlaying={audioPlaying}
             readingPrefs={readingPrefs}
             onChangeReadingPrefs={setReadingPrefs}
+            workspacePrefs={workspacePrefs}
+            onChangeWorkspacePrefs={setWorkspacePrefs}
             activeView={activeStudioView}
             mobileActiveTab={mobileActiveTab}
             profile={profile}

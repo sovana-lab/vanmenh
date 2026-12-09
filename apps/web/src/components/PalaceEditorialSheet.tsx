@@ -30,6 +30,7 @@ import { DaiVanTimelineScrubber } from './DaiVanTimelineScrubber';
 import { MobilePalaceDeck } from './MobilePalaceDeck';
 import { SelectedPalaceDrawer } from './SelectedPalaceDrawer';
 import { ChartToolbar } from './studio/ChartToolbar';
+import type { ToolbarMode } from '../lib/workspacePrefs';
 import { PalaceDetailContent } from './studio/PalaceDetailContent';
 import {
   Drawer,
@@ -76,6 +77,9 @@ export interface PalaceEditorialSheetProps {
   studioMode?: boolean;
   hideInternalDrawer?: boolean;
   useVaulDrawerOnMobile?: boolean;
+  toolbarMode?: ToolbarMode;
+  inspectorOpen?: boolean;
+  onToggleInspector?: () => void;
   onPrint?: () => void;
   onOpenXRay?: () => void;
 }
@@ -99,6 +103,9 @@ const GRID_POS_BY_BRANCH: readonly [number, number][] = [
 ] as const;
 
 const CANONICAL_MOBILE_GRID_WIDTH = 760;
+
+// Lục Hợp / Nhị Hợp pairs (Tý↔Sửu, Dần↔Hợi, Mão↔Tuất, Thìn↔Dậu, Tỵ↔Thân, Ngọ↔Mùi)
+const NHI_HOP_BY_BRANCH = [1, 0, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2] as const;
 
 const ORDERED_GRID_BRANCHES = [5, 6, 7, 8, 4, 9, 3, 10, 2, 1, 0, 11] as const;
 const FIVE_ELEMENTS_LIST: readonly FiveElementVi[] = ['Kim', 'Mộc', 'Thủy', 'Hỏa', 'Thổ'];
@@ -326,6 +333,9 @@ export function PalaceEditorialSheet({
   studioMode = false,
   hideInternalDrawer = false,
   useVaulDrawerOnMobile = false,
+  toolbarMode = 'full',
+  inspectorOpen = true,
+  onToggleInspector,
   onPrint,
   onOpenXRay,
 }: PalaceEditorialSheetProps) {
@@ -337,6 +347,10 @@ export function PalaceEditorialSheet({
   const [mobileZoom, setMobileZoom] = useState<1 | 1.4 | 1.85>(1);
   const [selectedDaiHanBranch, setSelectedDaiHanBranch] = useState<number | null>(null);
   const [showDaiVanScrubber, setShowDaiVanScrubber] = useState<boolean>(defaultShowDaiVanScrubber);
+
+  useEffect(() => {
+    setShowDaiVanScrubber(defaultShowDaiVanScrubber);
+  }, [defaultShowDaiVanScrubber]);
   const [showDvMenhOverlay, setShowDvMenhOverlay] = useState<boolean>(defaultShowDvOverlay);
   const [showDvSihuaOverlay, setShowDvSihuaOverlay] = useState<boolean>(defaultShowDvOverlay);
   const [showLnSihuaOverlay, setShowLnSihuaOverlay] = useState<boolean>(defaultShowLnOverlay);
@@ -537,23 +551,24 @@ export function PalaceEditorialSheet({
     drawerPalace ? (palaceScoreByBranch.get(drawerPalace.branchIndex) ?? null) : null;
 
   const focusedPalace = activeBranch !== null ? (sheet.palacesByBranch[activeBranch] ?? null) : null;
-  const focusedLocKyFlows =
-    isPhiTinh && focusedPalace
-      ? (focusedPalace.incomingPhiTinh ?? []).filter(
-          (inc) => inc.transform === 'Hóa Lộc' || inc.transform === 'Hóa Kỵ',
-        )
-      : [];
+  const focusedPhiFlows =
+    isPhiTinh && focusedPalace ? (focusedPalace.incomingPhiTinh ?? []) : [];
+  const focusedLocKyFlows = focusedPhiFlows.filter(
+    (inc) => inc.transform === 'Hóa Lộc' || inc.transform === 'Hóa Kỵ',
+  );
 
-  // Geodesic sightline coordinates for Tam Phương Tứ Chính (anchored strictly to inner Thiên Bàn perimeter)
+  // Geodesic sightline coordinates for Tam Phương Tứ Chính + Nhị Hợp (anchored strictly to inner Thiên Bàn perimeter)
   const sightlineData = (() => {
     if (activeBranch === null) return null;
     const tamHop1 = (activeBranch + 4) % 12;
     const tamHop2 = (activeBranch + 8) % 12;
     const xungChieu = (activeBranch + 6) % 12;
+    const nhiHop = NHI_HOP_BY_BRANCH[activeBranch] ?? 0;
     const [sx, sy] = branchInnerAnchorCoords(activeBranch);
     const [t1x, t1y] = branchInnerAnchorCoords(tamHop1);
     const [t2x, t2y] = branchInnerAnchorCoords(tamHop2);
     const [xx, xy] = branchInnerAnchorCoords(xungChieu);
+    const [nx, ny] = branchInnerAnchorCoords(nhiHop);
 
     const anchorPct = (bIdx: number) => {
       const [ax, ay] = branchInnerAnchorCoords(bIdx);
@@ -565,22 +580,29 @@ export function PalaceEditorialSheet({
       tamHopPath2: `M ${sx} ${sy} L ${t2x} ${t2y}`,
       tamHopChord: `M ${t1x} ${t1y} L ${t2x} ${t2y}`,
       xungChieuPath: `M ${sx} ${sy} L ${xx} ${xy}`,
+      nhiHopPath: `M ${sx} ${sy} L ${nx} ${ny}`,
       anchors: [
-        { key: 'self', ...anchorPct(activeBranch), size: 8, color: 'var(--vermilion-anchor)', opacity: 0.86 },
-        { key: 'th1', ...anchorPct(tamHop1), size: 6, color: 'var(--vermilion-anchor)', opacity: 0.62 },
-        { key: 'th2', ...anchorPct(tamHop2), size: 6, color: 'var(--vermilion-anchor)', opacity: 0.62 },
-        { key: 'xc', ...anchorPct(xungChieu), size: 6, color: 'var(--astral-gold)', opacity: 0.9 },
+        { key: 'self', ...anchorPct(activeBranch), size: 8, color: 'var(--vermilion-anchor)', opacity: 0.9 },
+        { key: 'th1', ...anchorPct(tamHop1), size: 6, color: 'var(--vermilion-anchor)', opacity: 0.68 },
+        { key: 'th2', ...anchorPct(tamHop2), size: 6, color: 'var(--vermilion-anchor)', opacity: 0.68 },
+        { key: 'xc', ...anchorPct(xungChieu), size: 6.5, color: 'var(--jade-ink)', opacity: 0.92 },
+        { key: 'nh', ...anchorPct(nhiHop), size: 5.5, color: 'var(--elem-thuy)', opacity: 0.78 },
       ],
     };
   })();
 
-  // Bắc Phái Phi Tinh directional Lộc–Kỵ flight arcs (inner-perimeter anchored so arrows arc cleanly across Thiên Bàn)
+  // Bắc Phái Phi Tinh directional 4-way Tứ Hóa flight arcs (Lộc / Quyền / Khoa / Kỵ)
   const phiArrowPaths = (() => {
     if (!isPhiTinh || activeBranch === null || !focusedPalace) return [];
+    type PhiTransform = 'Hóa Lộc' | 'Hóa Quyền' | 'Hóa Khoa' | 'Hóa Kỵ';
+    const normalizeTransform = (t: string): PhiTransform => {
+      if (t === 'Hóa Lộc' || t === 'Hóa Quyền' || t === 'Hóa Khoa' || t === 'Hóa Kỵ') return t;
+      return 'Hóa Kỵ';
+    };
     const items: Array<{
       key: string;
       kind: 'IN' | 'OUT' | 'SELF';
-      transform: 'Hóa Lộc' | 'Hóa Kỵ';
+      transform: PhiTransform;
       d: string;
       label: string;
     }> = [];
@@ -627,11 +649,11 @@ export function PalaceEditorialSheet({
 
     const seenIn = new Set<string>();
     let inIdx = 0;
-    for (const inc of focusedLocKyFlows) {
-      const dedupKey = `${inc.fromBranchIndex}-${inc.transform}-${inc.relation}`;
+    for (const inc of focusedPhiFlows) {
+      const dedupKey = `${inc.fromBranchIndex}-${inc.transform}-${inc.relation ?? 'IN'}`;
       if (seenIn.has(dedupKey)) continue;
       seenIn.add(dedupKey);
-      const transform = inc.transform === 'Hóa Lộc' ? 'Hóa Lộc' : 'Hóa Kỵ';
+      const transform = normalizeTransform(inc.transform);
       if (inc.fromBranchIndex === activeBranch) {
         const [px, py] = branchPx(activeBranch);
         const r = Math.min(16, Math.min(gridSize.w, gridSize.h) * 0.04);
@@ -657,18 +679,14 @@ export function PalaceEditorialSheet({
     let outIdx = 0;
     for (const targetPalace of sheet.palacesByBranch) {
       for (const inc of targetPalace.incomingPhiTinh ?? []) {
-        if (
-          inc.fromBranchIndex !== activeBranch ||
-          inc.relation !== 'NHAP_CUNG' ||
-          (inc.transform !== 'Hóa Lộc' && inc.transform !== 'Hóa Kỵ')
-        ) {
+        if (inc.fromBranchIndex !== activeBranch || inc.relation !== 'NHAP_CUNG') {
           continue;
         }
         const dedupKey = `${targetPalace.branchIndex}-${inc.transform}`;
         if (seenOut.has(dedupKey)) continue;
         seenOut.add(dedupKey);
         if (targetPalace.branchIndex !== activeBranch) {
-          const transform = inc.transform === 'Hóa Lộc' ? 'Hóa Lộc' : 'Hóa Kỵ';
+          const transform = normalizeTransform(inc.transform);
           items.push({
             key: `out-${dedupKey}`,
             kind: 'OUT',
@@ -1185,6 +1203,9 @@ export function PalaceEditorialSheet({
           showLnSihuaOverlay={showLnSihuaOverlay}
           zoomPct={zoomPct}
           mobileBoardMode={mobileBoardMode}
+          toolbarMode={toolbarMode}
+          inspectorOpen={inspectorOpen}
+          onToggleInspector={onToggleInspector}
           onToggleSilo={onToggleSilo}
           onChangeTargetYear={onChangeTargetYear}
           onToggleDualDiff={onToggleDualDiff}
@@ -1689,7 +1710,13 @@ export function PalaceEditorialSheet({
         }}
       >
         <div
-          className={isMobileAutoFit ? 'laso-autofit-stage' : undefined}
+          className={
+            isMobileAutoFit
+              ? 'laso-autofit-stage'
+              : studioMode
+                ? 'laso-glass-frame'
+                : undefined
+          }
           style={
             isMobileAutoFit
               ? {
@@ -1779,12 +1806,26 @@ export function PalaceEditorialSheet({
                     transition={{ duration: shouldReduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
                   />
                   <m.path
+                    data-sightline="xung-chieu"
                     d={sightlineData.xungChieuPath}
                     fill="none"
-                    stroke="var(--astral-gold)"
-                    strokeWidth="1.5"
-                    strokeDasharray="5 5"
-                    strokeOpacity={isPhiTinh ? '0.35' : '0.85'}
+                    stroke="var(--jade-ink)"
+                    strokeWidth="1.6"
+                    strokeDasharray="5 4"
+                    strokeOpacity={isPhiTinh ? '0.38' : '0.88'}
+                    vectorEffect="non-scaling-stroke"
+                    initial={shouldReduceMotion ? false : { opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: shouldReduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+                  />
+                  <m.path
+                    data-sightline="nhi-hop"
+                    d={sightlineData.nhiHopPath}
+                    fill="none"
+                    stroke="var(--elem-thuy)"
+                    strokeWidth="1.35"
+                    strokeDasharray="3 4"
+                    strokeOpacity={isPhiTinh ? '0.28' : '0.68'}
                     vectorEffect="non-scaling-stroke"
                     initial={shouldReduceMotion ? false : { opacity: 0 }}
                     animate={{ opacity: 1 }}
@@ -1852,7 +1893,7 @@ export function PalaceEditorialSheet({
                   <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="var(--elem-moc)" />
                 </marker>
                 <marker
-                  id="vm-phi-arrow-ky"
+                  id="vm-phi-arrow-quyen"
                   viewBox="0 0 10 10"
                   refX="8"
                   refY="5"
@@ -1862,10 +1903,47 @@ export function PalaceEditorialSheet({
                 >
                   <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="var(--vermilion-anchor)" />
                 </marker>
+                <marker
+                  id="vm-phi-arrow-khoa"
+                  viewBox="0 0 10 10"
+                  refX="8"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="var(--elem-thuy)" />
+                </marker>
+                <marker
+                  id="vm-phi-arrow-ky"
+                  viewBox="0 0 10 10"
+                  refX="8"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="var(--ink-deep)" />
+                </marker>
               </defs>
               <g key={`phi-arrows-${activeBranch}`}>
                 {phiArrowPaths.map((arc) => {
-                  const isLoc = arc.transform === 'Hóa Lộc';
+                  const strokeColor =
+                    arc.transform === 'Hóa Lộc'
+                      ? 'var(--elem-moc)'
+                      : arc.transform === 'Hóa Quyền'
+                        ? 'var(--vermilion-anchor)'
+                        : arc.transform === 'Hóa Khoa'
+                          ? 'var(--elem-thuy)'
+                          : 'var(--ink-deep)';
+                  const markerId =
+                    arc.transform === 'Hóa Lộc'
+                      ? 'url(#vm-phi-arrow-loc)'
+                      : arc.transform === 'Hóa Quyền'
+                        ? 'url(#vm-phi-arrow-quyen)'
+                        : arc.transform === 'Hóa Khoa'
+                          ? 'url(#vm-phi-arrow-khoa)'
+                          : 'url(#vm-phi-arrow-ky)';
                   return (
                     <path
                       key={arc.key}
@@ -1873,11 +1951,11 @@ export function PalaceEditorialSheet({
                       data-phi-transform={arc.transform}
                       d={arc.d}
                       fill="none"
-                      stroke={isLoc ? 'var(--elem-moc)' : 'var(--vermilion-anchor)'}
+                      stroke={strokeColor}
                       strokeWidth={arc.kind === 'IN' ? '1.85' : '1.45'}
                       strokeOpacity={arc.kind === 'IN' ? '0.88' : '0.72'}
                       strokeDasharray={arc.kind === 'OUT' ? '5 3' : undefined}
-                      markerEnd={isLoc ? 'url(#vm-phi-arrow-loc)' : 'url(#vm-phi-arrow-ky)'}
+                      markerEnd={markerId}
                     />
                   );
                 })}

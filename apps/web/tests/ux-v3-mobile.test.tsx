@@ -409,19 +409,19 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
     );
     expect(kinhDuong?.className).toContain('elem-Kim');
 
-    // Center content sits inside .laso-center-content over SVG sightlines & true circular anchor dots
+    // Center content sits inside .laso-center-content over SVG sightlines (Tam Phương Tứ Chính + Nhị Hợp) & true circular anchor dots
     expect(container.querySelector('.laso-center .laso-center-content')).not.toBeNull();
-    expect(container.querySelectorAll('[data-testid="laso-sightlines"] path')).toHaveLength(4);
-    expect(container.querySelectorAll('.laso-vertex-anchors span')).toHaveLength(4);
+    expect(container.querySelectorAll('[data-testid="laso-sightlines"] path')).toHaveLength(5);
+    expect(container.querySelectorAll('.laso-vertex-anchors span')).toHaveLength(5);
     expect(container.querySelector('[data-testid="laso-phi-tinh-arrows"]')).toBeNull();
 
     // CSS contract check in app.css (both themes + sightline z-index)
     const cssText = readFileSync(resolve(process.cwd(), 'src/styles/app.css'), 'utf8');
     expect(cssText).toContain('--elem-kim: #475569;');
-    expect(cssText).toContain('--elem-moc: #116938;');
-    expect(cssText).toContain('--elem-thuy: #0D4EA6;');
+    expect(cssText).toContain('--elem-moc: #047857;');
+    expect(cssText).toContain('--elem-thuy: #1D4ED8;');
     expect(cssText).toContain('--elem-hoa: #B91C1C;');
-    expect(cssText).toContain('--elem-tho: #8A530B;');
+    expect(cssText).toContain('--elem-tho: #7C4A15;');
     expect(cssText).toContain('--elem-kim: #DCE3EE;');
     expect(cssText).toContain('--elem-moc: #6CE8A4;');
     expect(cssText).toMatch(/\.laso-center\s*\{[^}]*z-index:\s*auto;/);
