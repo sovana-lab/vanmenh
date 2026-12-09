@@ -188,14 +188,14 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     render(<App />);
 
     const expectedPalaceName = bundle.activeSheet.palacesByBranch[5]!.palaceName;
-    const tuHuyetBtn = await screen.findByRole(
+    const tuHuyetBtns = await screen.findAllByRole(
       'button',
       {
         name: new RegExp(`Soi cung ${expectedPalaceName}`, 'i'),
       },
       { timeout: 10_000 },
     );
-    fireEvent.click(tuHuyetBtn);
+    fireEvent.click(tuHuyetBtns[0]!);
 
     const inspector = await screen.findByTestId('reading-inspector');
     expect(inspector.textContent).toContain(`Cung ${expectedPalaceName}`);

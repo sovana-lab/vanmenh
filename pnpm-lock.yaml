@@ -4,6 +4,11 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  sovana-geo-time: file:./vendor/sovana-geo-time-0.6.0.tgz
+  sovana-kernel: file:./vendor/sovana-kernel-0.6.0.tgz
+  sovana-solver: file:./vendor/sovana-solver-0.6.0.tgz
+
 importers:
 
   .:
@@ -15,14 +20,14 @@ importers:
         specifier: workspace:*
         version: link:rectification-bank
       sovana-geo-time:
-        specifier: 0.5.0
-        version: 0.5.0
+        specifier: file:vendor/sovana-geo-time-0.6.0.tgz
+        version: file:vendor/sovana-geo-time-0.6.0.tgz
       sovana-kernel:
-        specifier: 0.5.0
-        version: 0.5.0
+        specifier: file:vendor/sovana-kernel-0.6.0.tgz
+        version: file:vendor/sovana-kernel-0.6.0.tgz
       sovana-solver:
-        specifier: 0.5.0
-        version: 0.5.0
+        specifier: file:vendor/sovana-solver-0.6.0.tgz
+        version: file:vendor/sovana-solver-0.6.0.tgz
     devDependencies:
       '@types/node':
         specifier: ^22.10.0
@@ -1697,16 +1702,19 @@ packages:
     resolution: {integrity: sha512-J7ZjMvHd9O1fcT/5V09QWaaSl2BbWx3F6O08spde82Namf9UB0GxRVIPiNbVsdKkoizHiSpTodo3vp2bAy91MA==}
     engines: {node: '>=6.0.0'}
 
-  sovana-geo-time@0.5.0:
-    resolution: {integrity: sha512-EKqDfsyyhxDP6xFm7VTlwSc/zm5qXZWCme4YEwZ2hbBq5e4+mTbLyXpDVM0ANnJuhQnxSLDKIUOJsiDhf0a7PQ==}
+  sovana-geo-time@file:vendor/sovana-geo-time-0.6.0.tgz:
+    resolution: {integrity: sha512-eHhGOR3AtksM7+wmkHONferz0QTjvUNTz8AwOPAfoDQvA4svG/h1vJ12MyGCIzLgG8MoDEfd52Veniv0OJVkvA==, tarball: file:vendor/sovana-geo-time-0.6.0.tgz}
+    version: 0.6.0
     engines: {node: '>=22.0.0'}
 
-  sovana-kernel@0.5.0:
-    resolution: {integrity: sha512-4jM+Kjh/Fgo3euJdHxuIH4fBXB/Vf6X6sihxa+zh866ZKmepWElBSuwS3v2UYthwQB3zKL+Wu04AsZ1GiLMX4w==}
+  sovana-kernel@file:vendor/sovana-kernel-0.6.0.tgz:
+    resolution: {integrity: sha512-N7gOnFb4m2OwDJ67r7DbU9nxWSVrIbFeUYc7nDn0A5cjeMmCSPGmE3E+Hj5ijyr5CZvfug5AhTEOBWkMDMVe3w==, tarball: file:vendor/sovana-kernel-0.6.0.tgz}
+    version: 0.6.0
     engines: {node: '>=22.0.0'}
 
-  sovana-solver@0.5.0:
-    resolution: {integrity: sha512-ovKNZKECH6ViefKMEBdfBv/01P1UlebjTJGwJvc+85AoMD5HhJmxr/HLe05XtNtNl+fJqk693lqw+M1FeUyfkw==}
+  sovana-solver@file:vendor/sovana-solver-0.6.0.tgz:
+    resolution: {integrity: sha512-uaFZ0DIZb41H8u344fw0CRvgJc4tw4Rg46dRoXPOIxhQMb8UzvsAhq7jXMr5mBa4U+EZ0QLRfjUWvHPbtke3fQ==, tarball: file:vendor/sovana-solver-0.6.0.tgz}
+    version: 0.6.0
     engines: {node: '>=22.0.0'}
 
   stackback@0.0.2:
@@ -3269,16 +3277,16 @@ snapshots:
 
   source-map-js@1.2.4: {}
 
-  sovana-geo-time@0.5.0: {}
+  sovana-geo-time@file:vendor/sovana-geo-time-0.6.0.tgz: {}
 
-  sovana-kernel@0.5.0:
+  sovana-kernel@file:vendor/sovana-kernel-0.6.0.tgz:
     dependencies:
-      sovana-geo-time: 0.5.0
+      sovana-geo-time: file:vendor/sovana-geo-time-0.6.0.tgz
 
-  sovana-solver@0.5.0:
+  sovana-solver@file:vendor/sovana-solver-0.6.0.tgz:
     dependencies:
-      sovana-geo-time: 0.5.0
-      sovana-kernel: 0.5.0
+      sovana-geo-time: file:vendor/sovana-geo-time-0.6.0.tgz
+      sovana-kernel: file:vendor/sovana-kernel-0.6.0.tgz
 
   stackback@0.0.2: {}
 

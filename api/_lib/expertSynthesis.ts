@@ -14,12 +14,17 @@ import {
 import type { SolverReportIR } from 'sovana-solver';
 import type { VanmenhRuleIR } from '@vanmenh/kb';
 import {
+  assessBaziStrengthConsistency,
   computeExpertPalaceScores,
   computeMonthlyFortuneWave,
   computePastThreeYears,
   detectTuHuyetAlert,
   getEffectiveMajorStars,
+  isRuleConsistentWithBaziStrength,
+  rankStructuralHierarchy,
   STRONG_SAT_STARS,
+  type BaziStrengthAssessment,
+  type StructuralHierarchySummary,
 } from './expertScoring.js';
 import type {
   ExpertAspectCard,
@@ -322,6 +327,70 @@ function capCitationText(text: string, maxLen: number): string {
   return text.length > maxLen ? `${text.slice(0, maxLen - 3).trimEnd()}...` : text;
 }
 
+export interface TechnicalSynthesisNote {
+  ruleId: string;
+  labelVi: 'Tổng hợp kỹ thuật';
+  sourceVi: string;
+  noteVi: string;
+  domain: string;
+}
+
+export interface VerifiedClassicalCitation extends ExpertCitation {
+  ruleId?: string;
+  classicalStatus: 'verified';
+}
+
+export function isVerifiedClassicalRule(
+  rule: VanmenhRuleIR & { classicalQuoteVi?: string },
+): boolean {
+  if (rule.classicalStatus !== 'verified') return false;
+  const hasHanzi = typeof rule.hanziOriginal === 'string' && rule.hanziOriginal.trim().length > 0;
+  const hasClassicalQuoteVi =
+    typeof rule.classicalQuoteVi === 'string' && rule.classicalQuoteVi.trim().length > 0;
+  return hasHanzi || hasClassicalQuoteVi;
+}
+
+export function isEditorialSynthesisRule(rule: VanmenhRuleIR): boolean {
+  return rule.classicalStatus === 'editorial_synthesis';
+}
+
+export function collectTechnicalSynthesisNotes(params: {
+  domains: readonly string[];
+  solverReport: SolverReportIR;
+  kbRuleMap: Map<string, VanmenhRuleIR>;
+  bazi?: BaziChartIR;
+  maxCount?: number;
+}): TechnicalSynthesisNote[] {
+  const maxCount = params.maxCount ?? 4;
+  const domainSet = new Set(params.domains);
+  const baziEval = params.bazi ? assessBaziStrengthConsistency(params.bazi) : null;
+  const out: TechnicalSynthesisNote[] = [];
+  const seen = new Set<string>();
+
+  for (const node of params.solverReport.nodes) {
+    if (out.length >= maxCount) break;
+    const rule = params.kbRuleMap.get(node.nodeId);
+    if (!rule || !isEditorialSynthesisRule(rule)) continue;
+    const dom = String(node.domain || rule.domain || '');
+    if (!domainSet.has(dom)) continue;
+    if (baziEval && !isRuleConsistentWithBaziStrength(rule, baziEval.effectiveStrengthClass)) {
+      continue;
+    }
+    const noteVi = capCitationText(node.claimVi || rule.claimVi, 140);
+    if (!noteVi || seen.has(noteVi)) continue;
+    seen.add(noteVi);
+    out.push({
+      ruleId: rule.id,
+      labelVi: 'Tổng hợp kỹ thuật',
+      sourceVi: 'Tổng hợp kỹ thuật Vận Mệnh (không phải trích dẫn cổ thư)',
+      noteVi,
+      domain: dom,
+    });
+  }
+
+  return out;
+}
+
 export function collectClassicalCitations(params: {
   domains: readonly string[];
   solverReport: SolverReportIR;
@@ -330,12 +399,14 @@ export function collectClassicalCitations(params: {
   palaceNames: readonly string[];
   fallbackAxioms: readonly ExpertCitation[];
   activeSilo?: 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh';
+  bazi?: BaziChartIR;
   maxCount?: number;
 }): ExpertCitation[] {
   const maxCount = params.maxCount ?? 2;
   const maxPatterns = maxCount >= 2 ? 1 : maxCount;
   const domainSet = new Set(params.domains);
   const palaceSet = new Set(params.palaceNames);
+  const baziEval = params.bazi ? assessBaziStrengthConsistency(params.bazi) : null;
   const out: ExpertCitation[] = [];
   const seenQuotes = new Set<string>();
 
@@ -381,6 +452,11 @@ export function collectClassicalCitations(params: {
       if (excludedSilo && node.silo === excludedSilo) return false;
       const rule = params.kbRuleMap.get(node.nodeId);
       if (!rule) return false;
+      // Strict citation separation: ONLY verified classical rules with hanziOriginal/classicalQuoteVi
+      if (!isVerifiedClassicalRule(rule)) return false;
+      if (baziEval && !isRuleConsistentWithBaziStrength(rule, baziEval.effectiveStrengthClass)) {
+        return false;
+      }
       const dom = String(node.domain || (rule as unknown as Record<string, unknown>).domain || '');
       return domainSet.has(dom);
     })
@@ -420,6 +496,87 @@ export function collectClassicalCitations(params: {
   }
 
   return out;
+}
+
+export interface CombinatorialSynthesisBrief {
+  hierarchy: StructuralHierarchySummary;
+  baziAssessment: BaziStrengthAssessment;
+  verifiedRuleCitations: Array<{
+    ruleId: string;
+    sourceVi: string;
+    quoteVi: string;
+    hanziOriginal: string;
+    classicalStatus: 'verified';
+  }>;
+  technicalSynthesisNotes: TechnicalSynthesisNote[];
+}
+
+export function buildCombinatorialSynthesisBrief(params: {
+  chart: ChartIR;
+  activeSheet: ZiweiChartIR;
+  solverReport: SolverReportIR;
+  kbRuleMap: Map<string, VanmenhRuleIR>;
+  domains: readonly string[];
+  focusPalace?: ZiweiPalaceIR;
+  multiSihua?: ZiweiMultiLayerSihuaIR;
+  activeSilo?: 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh';
+  maxCitations?: number;
+}): CombinatorialSynthesisBrief {
+  const scores = computeExpertPalaceScores(params.activeSheet);
+  const patterns = detectStructuredPatterns(params.activeSheet);
+  const hierarchy = rankStructuralHierarchy(
+    params.activeSheet,
+    scores,
+    patterns,
+    params.focusPalace,
+    params.multiSihua,
+  );
+  const baziAssessment = assessBaziStrengthConsistency(params.chart.bazi);
+  const domainSet = new Set(params.domains);
+  const excludedSilo =
+    params.activeSilo === 'nam-phai'
+      ? 'toan-thu'
+      : params.activeSilo === 'toan-thu' || params.activeSilo === 'bac-phai-phi-tinh'
+        ? 'nam-phai'
+        : null;
+
+  const verifiedRuleCitations: CombinatorialSynthesisBrief['verifiedRuleCitations'] = [];
+  const seenIds = new Set<string>();
+  const maxCitations = params.maxCitations ?? 6;
+
+  for (const node of params.solverReport.nodes) {
+    if (verifiedRuleCitations.length >= maxCitations) break;
+    if (excludedSilo && node.silo === excludedSilo) continue;
+    const rule = params.kbRuleMap.get(node.nodeId);
+    if (!rule || seenIds.has(rule.id)) continue;
+    if (!isVerifiedClassicalRule(rule)) continue;
+    if (!isRuleConsistentWithBaziStrength(rule, baziAssessment.effectiveStrengthClass)) continue;
+    const dom = String(node.domain || rule.domain || '');
+    if (domainSet.size > 0 && !domainSet.has(dom)) continue;
+    seenIds.add(rule.id);
+    verifiedRuleCitations.push({
+      ruleId: rule.id,
+      sourceVi: cleanClassicalSource(rule.classicalSource || 'Tử Vi Đẩu Số Toàn Thư'),
+      quoteVi: node.claimVi || rule.claimVi,
+      hanziOriginal: (rule.hanziOriginal ?? '').trim(),
+      classicalStatus: 'verified',
+    });
+  }
+
+  const technicalSynthesisNotes = collectTechnicalSynthesisNotes({
+    domains: params.domains,
+    solverReport: params.solverReport,
+    kbRuleMap: params.kbRuleMap,
+    bazi: params.chart.bazi,
+    maxCount: 4,
+  });
+
+  return {
+    hierarchy,
+    baziAssessment,
+    verifiedRuleCitations,
+    technicalSynthesisNotes,
+  };
 }
 
 const PALACE_PLAIN_LABEL: Record<string, string> = {
@@ -1045,6 +1202,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     patterns,
     palaceNames: ['Mệnh', 'Phúc Đức'],
     activeSilo: input.activeSilo,
+    bazi: chart.bazi,
     fallbackAxioms: [
       {
         kind: 'classical_axiom',
@@ -1062,6 +1220,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     patterns,
     palaceNames: ['Tài Bạch', 'Điền Trạch'],
     activeSilo: input.activeSilo,
+    bazi: chart.bazi,
     fallbackAxioms: [
       {
         kind: 'classical_axiom',
@@ -1275,6 +1434,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         patterns,
         palaceNames: ['Mệnh', 'Phúc Đức', 'Thiên Di'],
         activeSilo: input.activeSilo,
+        bazi: chart.bazi,
         fallbackAxioms: [
           {
             kind: 'classical_axiom',
@@ -1361,6 +1521,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         patterns,
         palaceNames: ['Quan Lộc'],
         activeSilo: input.activeSilo,
+        bazi: chart.bazi,
         fallbackAxioms: [
           {
             kind: 'classical_axiom',
@@ -1440,6 +1601,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         patterns,
         palaceNames: ['Tài Bạch', 'Điền Trạch'],
         activeSilo: input.activeSilo,
+        bazi: chart.bazi,
         fallbackAxioms: [
           {
             kind: 'classical_axiom',
@@ -1536,6 +1698,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         patterns,
         palaceNames: ['Phu Thê', 'Tử Tức'],
         activeSilo: input.activeSilo,
+        bazi: chart.bazi,
         fallbackAxioms: [
           {
             kind: 'classical_axiom',
@@ -1549,8 +1712,9 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
 
   // Chapter 5: Sức Khỏe & Cân Bằng Ngũ Hành (Tật Ách + Bát Tự)
   const bazi = chart.bazi;
-  const dungThanVi = bazi.phuUcDungThan.dungThanElementVi || 'hành cân bằng';
-  const hyThanVi = bazi.phuUcDungThan.hyThanElementVi || dungThanVi;
+  const baziEval = assessBaziStrengthConsistency(bazi);
+  const dungThanVi = baziEval.dungThanElementVi;
+  const hyThanVi = baziEval.hyThanElementVi;
   const tatTimingVi = describeTimingAnchor({
     palaceScore: tatScore,
     activeDh,
@@ -1560,6 +1724,13 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     multiSihua,
   });
   const lowHealthMonths = monthlyWave.filter((m) => m.tag === 'DAY_HAN').map((m) => `T${m.lunarMonth}`);
+  const baziStrengthClause =
+    baziEval.effectiveStrengthClass === 'THAN_VUONG'
+      ? 'Thân Vượng — cần vận động đều để xả nhiệt dư'
+      : baziEval.effectiveStrengthClass === 'THAN_NHUOC'
+        ? 'Thân Nhược — cần dưỡng sức và giữ giấc ngủ sâu'
+        : 'Cân Bằng — giữ nhịp ăn ngủ ổn định';
+  const borderlineSuffix = baziEval.isBorderline ? ` (${baziEval.borderlineNoteVi})` : '';
 
   const ch5: ExpertChapter = {
     id: 'suc-khoe',
@@ -1569,20 +1740,14 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     hanSeal: '疾',
     palacesLabelVi: `Tật Ách (${tat.branchVi}) · Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElementVi})`,
     layer1Practical: {
-      bottomLineVi: `Tật Ách đạt ${tatScore.score}/100 (${tatScore.tierVi}), lưu tâm nhất về ${tatInfo.profile.healthNote}. Kết hợp Bát Tự Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElementVi}) hợp bổ trợ hành ${dungThanVi}.`,
+      bottomLineVi: `Tật Ách đạt ${tatScore.score}/100 (${tatScore.tierVi}), lưu tâm nhất về ${tatInfo.profile.healthNote}. Kết hợp Bát Tự Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElementVi}, ${baziEval.strengthLabelVi}) hợp bổ trợ hành ${dungThanVi}.`,
       paragraphsVi: [
         `Về thể trạng và sức khỏe, phương diện cần chú ý nhất là ${tatInfo.profile.healthNote}. ${
           isPhiTinh
             ? describePhiTinhPalaceCausality(multiSihua, tat)
             : describeCrossPalaceCausality(sheet, scoreByBranch, tat)
         }`,
-        `Đối chiếu Bát Tự: Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElementVi}, ${
-          bazi.strengthClass === 'THAN_VUONG'
-            ? 'Thân Vượng — cần vận động đều để xả nhiệt dư'
-            : bazi.strengthClass === 'THAN_NHUOC'
-              ? 'Thân Nhược — cần dưỡng sức và giữ giấc ngủ sâu'
-              : 'Cân Bằng — giữ nhịp ăn ngủ ổn định'
-        }). Dụng Thần hành ${dungThanVi} (Hỷ Thần ${hyThanVi}) khuyên ${describeDungThanHealthPlain(dungThanVi)}.`,
+        `Đối chiếu Bát Tự: Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElementVi}, ${baziStrengthClause}${borderlineSuffix}). Dụng Thần hành ${dungThanVi} (Hỷ Thần ${hyThanVi}) khuyên ${describeDungThanHealthPlain(dungThanVi)}.`,
         `${tatTimingVi} Trong năm ${targetYear}, nên giảm thức đêm và kiểm tra sức khỏe chủ động vào các tháng đáy nhịp (${lowHealthMonths.join(', ')} ÂL).`,
       ],
       highlightsVi: [
@@ -1612,6 +1777,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         patterns,
         palaceNames: ['Tật Ách'],
         activeSilo: input.activeSilo,
+        bazi,
         fallbackAxioms: [
           {
             kind: 'classical_axiom',
@@ -1750,17 +1916,12 @@ export function buildInvariantExpertReport(params: {
 }): ExpertReportViewModel {
   const { targetYear, birthYear, bazi } = params;
   const nominalAge = Math.max(1, targetYear - birthYear + 1);
-  const dungThan =
-    bazi.dungThanSynthesis?.dungThanElementVi ||
-    bazi.phuUcDungThan.dungThanElementVi ||
-    'hành cân bằng';
-  const hyThan =
-    bazi.dungThanSynthesis?.hyThanElementVi ||
-    bazi.phuUcDungThan.hyThanElementVi ||
-    dungThan;
+  const baziEval = assessBaziStrengthConsistency(bazi);
+  const dungThan = baziEval.dungThanElementVi;
+  const hyThan = baziEval.hyThanElementVi;
 
   const baziHighlightsVi = [
-    `Nhật Chủ (trụ Ngày): ${bazi.dayMasterStemVi} thuộc hành ${bazi.dayMasterElementVi} — trạng thái ${bazi.strengthClass === 'THAN_VUONG' ? 'Thân Vượng' : bazi.strengthClass === 'THAN_NHUOC' ? 'Thân Nhược' : 'Cân Bằng'}.`,
+    `Nhật Chủ (trụ Ngày): ${bazi.dayMasterStemVi} thuộc hành ${bazi.dayMasterElementVi} — trạng thái ${baziEval.strengthLabelVi}${baziEval.isBorderline ? ` (${baziEval.borderlineNoteVi})` : ''}.`,
     `Dụng Thần ưu tiên bổ trợ: hành ${dungThan} (Hỷ Thần: ${hyThan}).`,
     bazi.dieuHau.summaryVi || 'Cân bằng nếp sinh hoạt theo mùa giúp duy trì sức bền ổn định.',
     `Ba trụ Năm – Tháng – Ngày (${bazi.yearPillar.pillar.stemVi} ${bazi.yearPillar.pillar.branchVi} · ${bazi.monthPillar.pillar.stemVi} ${bazi.monthPillar.pillar.branchVi} · ${bazi.dayPillar.pillar.stemVi} ${bazi.dayPillar.pillar.branchVi}) hoàn toàn bất biến, không phụ thuộc giờ sinh.`,

@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { answerQuestion, evalChartPredicate } from 'sovana-solver';
 import chartBundleRoute from '../../api/chart/bundle.js';
-import expertAskRoute from '../../api/expert/ask.js';
+import expertAskRoute from '../../api/expert/[action].js';
 import rectInitRoute from '../../api/rectification/init.js';
 import rectStepRoute from '../../api/rectification/step.js';
 import trachNhatRoute from '../../api/trach-nhat.js';

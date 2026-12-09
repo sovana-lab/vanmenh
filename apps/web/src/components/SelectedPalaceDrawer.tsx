@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { X } from 'lucide-react';
+import type { ReadingModeId } from '../lib/readingPrefs';
 import { getStarElement } from '../lib/starMetadata';
 import { useDialogA11y } from '../lib/useDialogA11y';
 import type {
@@ -18,6 +19,7 @@ export interface SelectedPalaceDrawerProps {
   palaceScore?: WebExpertPalaceScore | null;
   provenanceChips?: WebProvenanceChip[];
   showScholarlyXRay?: boolean;
+  readingMode?: ReadingModeId;
   onSelectBranch?: (branchIndex: number) => void;
   onClose: () => void;
 }
@@ -38,6 +40,7 @@ export function SelectedPalaceDrawer({
   palaceScore = null,
   provenanceChips = [],
   showScholarlyXRay = false,
+  readingMode = 'expert',
   onSelectBranch,
   onClose,
 }: SelectedPalaceDrawerProps) {
@@ -131,6 +134,7 @@ export function SelectedPalaceDrawer({
               palaceScore={palaceScore}
               provenanceChips={provenanceChips}
               showScholarlyXRay={showScholarlyXRay}
+              readingMode={readingMode}
               hideHeader
               onSelectBranch={onSelectBranch}
             />

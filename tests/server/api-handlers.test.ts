@@ -4,7 +4,7 @@ import thienThoiRoute from '../../api/thien-thoi.js';
 import locationsRoute from '../../api/locations.js';
 import calendarConvertRoute from '../../api/calendar/convert.js';
 import chartBundleRoute from '../../api/chart/bundle.js';
-import expertAskRoute from '../../api/expert/ask.js';
+import expertAskRoute from '../../api/expert/[action].js';
 import hopBanRoute from '../../api/hop-ban.js';
 import rectInitRoute from '../../api/rectification/init.js';
 import rectStepRoute from '../../api/rectification/step.js';

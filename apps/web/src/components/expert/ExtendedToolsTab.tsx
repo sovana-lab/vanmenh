@@ -17,6 +17,8 @@ import { handleRovingTabKeyDown } from '../../lib/useDialogA11y';
 import type { BirthProfileState, ToolSubTabId } from '../../lib/urlState';
 import type {
   LiuyaoLineValue,
+  RectificationHeadToHeadChoice,
+  RectificationLifeEventAnchor,
   WebFullBundle,
   WebRectificationViewModel,
 } from '../../types/viewModels';
@@ -58,6 +60,9 @@ export interface ExtendedToolsTabProps {
   onCastThreeCoins: () => void;
   onReplayLiuyaoLines?: (lines: readonly LiuyaoLineValue[]) => void;
   onAnswerQuestion: (questionId: string, optionId: string) => void;
+  rectLifeEvents?: RectificationLifeEventAnchor[];
+  onLifeEventsChange?: (lifeEvents: RectificationLifeEventAnchor[]) => void;
+  onHeadToHeadChoice?: (choice: RectificationHeadToHeadChoice, challengeId?: string) => void;
   onConfirmHospitalHour: () => void;
   onManualLockBranch: (branchIndex: number) => void;
   onResetRectification: () => void;
@@ -131,6 +136,9 @@ export function ExtendedToolsTab({
   onCastThreeCoins,
   onReplayLiuyaoLines,
   onAnswerQuestion,
+  rectLifeEvents,
+  onLifeEventsChange,
+  onHeadToHeadChoice,
   onConfirmHospitalHour,
   onManualLockBranch,
   onResetRectification,
@@ -515,6 +523,9 @@ export function ExtendedToolsTab({
                   bundle?.temporal.trueSolarTime.shichenBranch ?? rectification.topBranchIndex
                 }
                 hourCertaintyMode={profile.hourCertaintyMode}
+                lifeEvents={rectLifeEvents}
+                onLifeEventsChange={onLifeEventsChange}
+                onHeadToHeadChoice={onHeadToHeadChoice}
                 onAnswerQuestion={onAnswerQuestion}
                 onConfirmHospitalHour={onConfirmHospitalHour}
                 onManualLockBranch={onManualLockBranch}

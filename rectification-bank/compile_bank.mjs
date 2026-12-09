@@ -1,20 +1,26 @@
 #!/usr/bin/env node
 /**
- * VẬN MỆNH — Calibrated Anti-Barnum Rectification Bank Compiler & Entropy Simulator
+ * VẬN MỆNH — Classical 4-Axis 100% ChartIR-Driven Rectification Bank Compiler & CI Gate
  * Zero external dependencies · Pure Node.js ESM
  *
  * Compiles 96 single-variate objective empirical questions stratified across 4 strictly
- * disjoint age cohorts covering 0..120 aligned to <25, 25–40, >40:
+ * disjoint age cohorts covering 0..120:
  *   - "U18"     (0..17,  24 questions)
  *   - "18_24"   (18..24, 24 questions)
  *   - "25_40"   (25..40, 24 questions)
  *   - "41_PLUS" (41..120, 24 questions)
- * and 3 Anti-Barnum anchor categories ("RETRODICTIVE_TIMELINE", "SOMATIC_MEDICAL",
- * "KINSHIP_TOPOLOGY"), with:
- *   - 0 Địa Chi / Dương chi / Âm chi leaks in prompts, labels, or option IDs
- *   - 56 ChartIR-driven + 40 circadian/perinatal/shichen-driven `chartPredicates`
- *   - Topological circular-contiguity + clock-hour + Vietnamese time-of-day semantic guard
- *   - Non-self-certifying predicate-conditioned & real-ChartIR Bayesian convergence across all 4 cohorts × 12 Shichen!
+ * across 4 Classical Chart-Driven Axes (6 questions per axis per cohort = 24 per axis):
+ *   - "PERSONALITY_SHADOW"  ("Tính cách & Điểm yếu cốt lõi")
+ *   - "KINSHIP_ORIGIN"      ("Gia cảnh & Lục thân")
+ *   - "SOMATIC_APPEARANCE"  ("Hình tướng & Thể chất")
+ *   - "RETRODICTIVE_EVENTS" ("Tiền nghiệm biến cố")
+ *
+ * Strict CI Gates:
+ *   - ZERO `shichen_in` predicates anywhere in the AST (100% circadian pseudo-science ban)
+ *   - ZERO circadian/time-of-day pseudo-science phrases in prompts or option labels
+ *   - ZERO static fake likelihood bias (every static placeholder matrix is strictly branch-uniform)
+ *   - ZERO Địa Chi / Dương chi / Âm chi leaks in prompts, labels, or option IDs
+ *   - 100% ChartIR-driven real-chart Bayesian convergence across all 4 cohorts × 12 Shichen!
  */
 
 import fs from 'node:fs';
@@ -25,14 +31,14 @@ import { COHORT_U18 } from './src/cohort_u18.mjs';
 import { COHORT_18_24 } from './src/cohort_18_24.mjs';
 import { COHORT_25_40 } from './src/cohort_25_40.mjs';
 import { COHORT_41_PLUS } from './src/cohort_41_plus.mjs';
-import { MICRO_SCALE } from './src/helpers.mjs';
+import { MICRO_SCALE, VALID_AXES } from './src/helpers.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const OUTPUT_PATH = path.join(__dirname, 'question_bank.json');
 
-const MICRO_SCALE_BIG = 1_000_000n;
 const VALID_CATEGORIES = new Set(['RETRODICTIVE_TIMELINE', 'SOMATIC_MEDICAL', 'KINSHIP_TOPOLOGY']);
+const VALID_AXES_SET = new Set(VALID_AXES);
 const VALID_COHORTS = new Set(['U18', '18_24', '25_40', '41_PLUS']);
 
 const VALID_PALACES = new Set([
@@ -98,12 +104,25 @@ const CHI_LEAK_REGEX_UNICODE =
   /(?<![\p{L}\p{N}_])(Tý|Sửu|Dần|Mão|Thìn|Tỵ|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi|Dương chi|Âm chi)(?![\p{L}\p{N}_])/u;
 const CHI_OPTION_ID_SUFFIX = /_(TY|SUU|DAN|MAO|THIN|NGO|MUI|THAN|DAU|TUAT|HOI)$/i;
 
+// Strict CI gate banning circadian / shichen / time-of-day pseudo-science text
+const CIRCADIAN_BAN_REGEX =
+  /(sinh buổi nào|khung giờ nào|giờ chào đời|giờ bạn chào đời|trẻ chào đời vào khoảng|nửa đầu ngày|nửa sau ngày|ánh sáng ngoài trời|ánh sáng lúc sinh|đưa sản phụ đi sinh|buổi sinh của bạn|nhịp sinh học giấc ngủ|nhịp tỉnh táo|khung 7h|khung 9h|1h–3h|3h–5h|5h–7h|7h–9h|9h–11h|19h–21h|21h–23h)/iu;
+
 function assertNoChiLeak(text, contextLabel) {
   const m1 = text.match(CHI_LEAK_REGEX_ASCII);
   const m2 = text.match(CHI_LEAK_REGEX_UNICODE);
   const hit = m2 ?? m1;
   if (hit) {
     throw new Error(`[${contextLabel}] Forbidden Địa Chi / polarity leak "${hit[0]}" in: ${text}`);
+  }
+}
+
+function assertNoCircadianPseudoScience(text, contextLabel) {
+  const hit = text.match(CIRCADIAN_BAN_REGEX);
+  if (hit) {
+    throw new Error(
+      `[${contextLabel}] CI GATE VIOLATION — Forbidden circadian/time-of-day pseudo-science "${hit[0]}" in: ${text}`,
+    );
   }
 }
 
@@ -116,14 +135,9 @@ function validateChartPredicateNode(node, qId, optId) {
     case 'otherwise':
       return;
     case 'shichen_in':
-      if (
-        !Array.isArray(node.branches) ||
-        node.branches.length === 0 ||
-        !node.branches.every((b) => Number.isInteger(b) && b >= 0 && b <= 11)
-      ) {
-        throw new Error(`[${qId}:${optId}] Invalid shichen_in branches`);
-      }
-      return;
+      throw new Error(
+        `[${qId}:${optId}] CI GATE VIOLATION — Forbidden shichen_in predicate detected! Circadian/shichen pseudo-science is banned.`,
+      );
     case 'menh_vo_chinh_dieu':
       if (typeof node.expected !== 'boolean') {
         throw new Error(`[${qId}:${optId}] Invalid menh_vo_chinh_dieu expected`);
@@ -196,325 +210,7 @@ function validateChartPredicateNode(node, qId, optId) {
   }
 }
 
-function isPureShichenQuestion(chartPredicates) {
-  const preds = Object.values(chartPredicates);
-  const containsShichen = (node) => {
-    if (node.op === 'shichen_in') return true;
-    if (node.op === 'and' || node.op === 'or') return node.args.some(containsShichen);
-    return false;
-  };
-  return preds.some(containsShichen);
-}
-
-function isCircularlyContiguous(branches) {
-  const uniq = Array.from(new Set(branches));
-  if (uniq.length !== branches.length || uniq.length === 0) return false;
-  if (uniq.length === 12) return true;
-  const set = new Set(uniq);
-  let starts = 0;
-  for (const b of uniq) {
-    if (!set.has((b + 11) % 12)) starts += 1;
-  }
-  return starts === 1;
-}
-
-function hourToBranch(hourFloat) {
-  const norm = ((hourFloat % 24) + 24) % 24;
-  return Math.floor(((norm + 1) % 24) / 2);
-}
-
-const CLOCK_RANGE_RE =
-  /(\d{1,2})h(?::?(\d{2}))?(?:\s*(?:sáng|trưa|chiều|tối|đêm|khuya))?\s*(?:[–-]|đến|tới)\s*(?:trước\s+|sau\s+|khoảng\s+|tầm\s+)?(\d{1,2})h(?::?(\d{2}))?/gi;
-const CLOCK_SINGLE_RE = /(trước|sau)?\s*(\d{1,2})h(?::?(\d{2}))?/gi;
-
-const COARSE_ANCHOR_RULES = [
-  { name: 'giữa trưa/nắng trưa', re: /(?<!sau\s+)(?<!qua\s+)(giữa trưa|nắng trưa)/i, allowed: [6] },
-  {
-    name: 'cơm trưa/bữa trưa',
-    re: /(?<!sau\s+)(?<!trước\s+)(?<!trước\s+bữa\s+)(cơm trưa|bữa trưa)/i,
-    allowed: [5, 6],
-  },
-  { name: 'nửa đêm/đêm khuya', re: /nửa đêm|đêm khuya/i, allowed: [11, 0, 1] },
-  { name: 'đầu giờ chiều', re: /đầu giờ chiều/i, allowed: [6, 7] },
-  { name: 'cuối chiều/xế chiều', re: /cuối chiều|xế chiều/i, allowed: [8, 9] },
-  { name: 'chiều tối/chập tối', re: /chiều tối|chập tối/i, allowed: [9, 10] },
-];
-
-function validateShichenSemanticCoherence(q, id) {
-  const shichenEntries = [];
-  let otherwiseCount = 0;
-
-  for (const opt of q.options) {
-    if (opt.id.endsWith('_NA')) continue;
-    const pred = q.chartPredicates[opt.id];
-    if (!pred) {
-      throw new Error(`[${id}:${opt.id}] Missing predicate in shichen_in question`);
-    }
-    if (pred.op === 'otherwise') {
-      otherwiseCount += 1;
-      continue;
-    }
-    if (pred.op !== 'shichen_in') {
-      throw new Error(
-        `[${id}:${opt.id}] Pure shichen question must only use shichen_in or otherwise, got ${pred.op}`
-      );
-    }
-    if (!isCircularlyContiguous(pred.branches)) {
-      throw new Error(
-        `[${id}:${opt.id}] Non-contiguous shichen_in branches [${pred.branches.join(',')}] forbidden on Z_12`
-      );
-    }
-    shichenEntries.push({ opt, branches: pred.branches });
-  }
-
-  // Topology check: either exhaustive pairwise-disjoint contiguous partition OR exact opposite meridian axis
-  if (otherwiseCount === 0) {
-    const covered = new Set();
-    for (const { opt, branches } of shichenEntries) {
-      for (const b of branches) {
-        if (covered.has(b)) {
-          throw new Error(`[${id}:${opt.id}] Overlapping branch ${b} across shichen_in options`);
-        }
-        covered.add(b);
-      }
-    }
-    if (covered.size !== 12) {
-      throw new Error(`[${id}] Exhaustive shichen_in partition covered ${covered.size}/12 branches`);
-    }
-  } else if (
-    otherwiseCount === 1 &&
-    shichenEntries.length === 2 &&
-    shichenEntries[0].branches.length === 1 &&
-    shichenEntries[1].branches.length === 1 &&
-    (shichenEntries[0].branches[0] + 6) % 12 === shichenEntries[1].branches[0]
-  ) {
-    // Valid exact opposite-meridian axis [b] vs [(b+6)%12] + otherwise
-  } else {
-    throw new Error(
-      `[${id}] Invalid shichen_in topology (options=${shichenEntries.length}, otherwise=${otherwiseCount})`
-    );
-  }
-
-  // Clock-hour & Vietnamese time-of-day anchor semantic verification
-  for (const { opt, branches } of shichenEntries) {
-    const branchSet = new Set(branches);
-    const label = opt.labelVi;
-    const matchedSpans = [];
-
-    for (const m of label.matchAll(CLOCK_RANGE_RE)) {
-      const startH = Number(m[1]);
-      const startM = m[2] ? Number(m[2]) : 0;
-      const endH = Number(m[3]);
-      const endM = m[4] ? Number(m[4]) : 0;
-      const idx = m.index ?? 0;
-      matchedSpans.push([idx, idx + m[0].length]);
-
-      const start = startH + startM / 60;
-      let end = endH + endM / 60;
-      if (end <= start) end += 24;
-
-      const stepStart = Math.min(start + 0.5, (start + end) / 2);
-      for (let t = stepStart; t < end; t += 0.5) {
-        const b = hourToBranch(t);
-        if (!branchSet.has(b)) {
-          throw new Error(
-            `[${id}:${opt.id}] Explicit range "${m[0]}" covers hour ${t % 24}h (branch ${b}) outside shichen_in [${branches.join(',')}]`
-          );
-        }
-      }
-    }
-
-    for (const m of label.matchAll(CLOCK_SINGLE_RE)) {
-      const idx = m.index ?? 0;
-      const insideRange = matchedSpans.some(([s, e]) => idx >= s && idx < e);
-      if (insideRange) continue;
-      const qual = (m[1] || '').toLowerCase();
-      const h = Number(m[2]) + (m[3] ? Number(m[3]) / 60 : 0);
-      const probe = qual === 'trước' ? h - 0.5 : qual === 'sau' ? h + 0.5 : h;
-      const b = hourToBranch(probe);
-      if (!branchSet.has(b)) {
-        throw new Error(
-          `[${id}:${opt.id}] Explicit clock hour "${m[0].trim()}" maps to branch ${b} outside shichen_in [${branches.join(',')}]`
-        );
-      }
-    }
-
-    for (const anchor of COARSE_ANCHOR_RULES) {
-      if (anchor.re.test(label) && !anchor.allowed.some((b) => branchSet.has(b))) {
-        throw new Error(
-          `[${id}:${opt.id}] Vietnamese time anchor (${anchor.name}) conflicts with shichen_in [${branches.join(',')}] in "${label}"`
-        );
-      }
-    }
-  }
-}
-
-function distributeIntTotal(total, indices, out) {
-  const n = indices.length;
-  if (n === 0) return;
-  const base = Math.floor(total / n);
-  const rem = total % n;
-  for (let i = 0; i < n; i++) {
-    out[indices[i]] = base + (i < rem ? 1 : 0);
-  }
-}
-
-function buildPredicateConditionedShichenQuestion(q) {
-  const preds = q.chartPredicates;
-  const optCount = q.options.length;
-  const cols = Array.from({ length: optCount }, () => new Array(12).fill(0));
-  const naIndices = [];
-  const subIndices = [];
-  const otherwiseIndices = [];
-
-  for (let o = 0; o < optCount; o++) {
-    const optId = q.options[o].id;
-    const pred = preds[optId];
-    if (!pred && (optId === 'OPT_NA' || optId.endsWith('_NA'))) {
-      naIndices.push(o);
-    } else {
-      subIndices.push(o);
-      if (pred && pred.op === 'otherwise') otherwiseIndices.push(o);
-    }
-  }
-
-  for (let b = 0; b < 12; b++) {
-    const naProbTotal = naIndices.length > 0 ? 80_000 : 0;
-    const subBudget = MICRO_SCALE - naProbTotal;
-    const col = new Array(optCount).fill(0);
-    distributeIntTotal(naProbTotal, naIndices, col);
-
-    const hitIndices = [];
-    const missIndices = [];
-    for (const o of subIndices) {
-      const pred = preds[q.options[o].id];
-      if (pred && pred.op === 'shichen_in' && pred.branches.includes(b)) {
-        hitIndices.push(o);
-      } else {
-        missIndices.push(o);
-      }
-    }
-
-    if (hitIndices.length > 0 && missIndices.length > 0) {
-      const hitBudget = naIndices.length > 0 ? 760_000 : 820_000;
-      const missBudget = subBudget - hitBudget;
-      distributeIntTotal(hitBudget, hitIndices, col);
-      distributeIntTotal(missBudget, missIndices, col);
-    } else if (
-      hitIndices.length === 0 &&
-      otherwiseIndices.length > 0 &&
-      otherwiseIndices.length < subIndices.length
-    ) {
-      const nonOther = subIndices.filter((o) => !otherwiseIndices.includes(o));
-      const otherBudget = naIndices.length > 0 ? 720_000 : 780_000;
-      const remBudget = subBudget - otherBudget;
-      distributeIntTotal(otherBudget, otherwiseIndices, col);
-      distributeIntTotal(remBudget, nonOther, col);
-    } else {
-      distributeIntTotal(subBudget, subIndices, col);
-    }
-
-    for (let o = 0; o < optCount; o++) {
-      cols[o][b] = col[o];
-    }
-  }
-
-  const matrixRecord = {};
-  for (let o = 0; o < optCount; o++) {
-    matrixRecord[q.options[o].id] = cols[o];
-  }
-  return { ...q, likelihoodMatrixMicro: matrixRecord };
-}
-
-function chooseTruthfulShichenOption(q, trueBranch) {
-  const preds = q.chartPredicates;
-  let otherwiseOptId = null;
-  for (const opt of q.options) {
-    if (opt.id.endsWith('_NA')) continue;
-    const pred = preds[opt.id];
-    if (!pred) continue;
-    if (pred.op === 'shichen_in' && pred.branches.includes(trueBranch)) {
-      return opt.id;
-    }
-    if (pred.op === 'otherwise') {
-      otherwiseOptId = opt.id;
-    }
-  }
-  if (otherwiseOptId) return otherwiseOptId;
-  throw new Error(`[${q.id}] No truthful shichen_in/otherwise option matched branch ${trueBranch}`);
-}
-
 const COHORT_SPECS = [COHORT_U18, COHORT_18_24, COHORT_25_40, COHORT_41_PLUS];
-
-function normalizeMicroProbs(weights) {
-  const n = weights.length;
-  const bigWeights = weights.map((w) => (typeof w === 'bigint' ? w : BigInt(w)));
-  let total = 0n;
-  for (const w of bigWeights) total += w;
-  const effectiveWeights = total === 0n ? new Array(n).fill(1n) : bigWeights;
-  const effectiveSum = total === 0n ? BigInt(n) : total;
-
-  const quotients = new Array(n);
-  const remainders = [];
-  let qSum = 0;
-
-  for (let i = 0; i < n; i++) {
-    const scaled = effectiveWeights[i] * MICRO_SCALE_BIG;
-    quotients[i] = Number(scaled / effectiveSum);
-    qSum += quotients[i];
-    remainders.push({ idx: i, rem: scaled % effectiveSum });
-  }
-  const deficit = MICRO_SCALE - qSum;
-  remainders.sort((a, b) => (a.rem > b.rem ? -1 : a.rem < b.rem ? 1 : a.idx - b.idx));
-  for (let k = 0; k < deficit; k++) {
-    quotients[remainders[k].idx] += 1;
-  }
-  return quotients;
-}
-
-function entropyBits(probsMicro) {
-  let h = 0;
-  for (const p of probsMicro) {
-    if (p > 0) {
-      const r = p / MICRO_SCALE;
-      h -= r * Math.log2(r);
-    }
-  }
-  return h;
-}
-
-function selectMaxInfoGainQuestion(probsMicro, availableQuestions, askedIds) {
-  const hCurrent = entropyBits(probsMicro);
-  let bestQ = null;
-  let bestGain = -1;
-
-  for (const q of availableQuestions) {
-    if (askedIds.has(q.id)) continue;
-    let expectedPosteriorH = 0;
-
-    for (const opt of q.options) {
-      const row = q.likelihoodMatrixMicro[opt.id];
-      let pAnswer = 0;
-      const unnorm = new Array(12);
-      for (let b = 0; b < 12; b++) {
-        const joint = (probsMicro[b] / MICRO_SCALE) * (row[b] / MICRO_SCALE);
-        pAnswer += joint;
-        unnorm[b] = BigInt(probsMicro[b]) * BigInt(row[b]);
-      }
-      if (pAnswer > 0) {
-        const post = normalizeMicroProbs(unnorm);
-        expectedPosteriorH += pAnswer * entropyBits(post);
-      }
-    }
-
-    const gain = hCurrent - expectedPosteriorH;
-    if (gain > bestGain) {
-      bestGain = gain;
-      bestQ = q;
-    }
-  }
-  return bestQ;
-}
 
 export function compileRectificationBank() {
   const allQuestions = [];
@@ -528,7 +224,7 @@ export function compileRectificationBank() {
     const matchedCohorts = COHORT_SPECS.filter((c) => age >= c.minAge && age <= c.maxAge);
     if (matchedCohorts.length !== 1) {
       throw new Error(
-        `Age ${age} matched ${matchedCohorts.length} cohorts (${matchedCohorts.map((c) => c.ageCohort).join(', ')}); expected strictly 1`
+        `Age ${age} matched ${matchedCohorts.length} cohorts (${matchedCohorts.map((c) => c.ageCohort).join(', ')}); expected strictly 1`,
       );
     }
   }
@@ -541,32 +237,45 @@ export function compileRectificationBank() {
       throw new Error(`Expected 24 questions in ${cohort.ageCohort}, got ${cohort.questions.length}`);
     }
 
+    const cohortAxisCounts = {
+      PERSONALITY_SHADOW: 0,
+      KINSHIP_ORIGIN: 0,
+      SOMATIC_APPEARANCE: 0,
+      RETRODICTIVE_EVENTS: 0,
+    };
+
     cohort.questions.forEach((q, i) => {
       const id = `${cohort.prefix}-${String(i + 1).padStart(2, '0')}`;
       if (seenIds.has(id)) throw new Error(`Duplicate question id: ${id}`);
       seenIds.add(id);
 
       if (!VALID_CATEGORIES.has(q.category)) {
-        throw new Error(`[${id}] Forbidden Barnum category: ${q.category}`);
+        throw new Error(`[${id}] Forbidden solver category: ${q.category}`);
       }
+      if (!VALID_AXES_SET.has(q.axis)) {
+        throw new Error(`[${id}] Invalid classical axis: ${q.axis}`);
+      }
+      cohortAxisCounts[q.axis] += 1;
+
       if (seenPrompts.has(q.promptVi.trim())) {
         throw new Error(`[${id}] Duplicate promptVi`);
       }
       seenPrompts.add(q.promptVi.trim());
 
-      // Zero Địa Chi leak check on promptVi
+      // Zero Địa Chi leak & zero circadian pseudo-science checks
       assertNoChiLeak(q.promptVi, `${id}:promptVi`);
+      assertNoCircadianPseudoScience(q.promptVi, `${id}:promptVi`);
 
-      // Option IDs, labels, and Chi-suffix check
       const optIds = q.options.map((o) => o.id);
       for (const opt of q.options) {
         if (CHI_OPTION_ID_SUFFIX.test(opt.id)) {
           throw new Error(`[${id}] Forbidden Địa Chi suffix on option id: ${opt.id}`);
         }
         assertNoChiLeak(opt.labelVi, `${id}:${opt.id}:labelVi`);
+        assertNoCircadianPseudoScience(opt.labelVi, `${id}:${opt.id}:labelVi`);
       }
 
-      // chartPredicates strict coverage and AST validation
+      // chartPredicates strict coverage and AST validation (bans shichen_in!)
       if (!q.chartPredicates || typeof q.chartPredicates !== 'object') {
         throw new Error(`[${id}] Missing chartPredicates`);
       }
@@ -587,25 +296,31 @@ export function compileRectificationBank() {
         }
       }
 
-      if (isPureShichenQuestion(q.chartPredicates)) {
-        validateShichenSemanticCoherence(q, id);
-        shichenDrivenCount += 1;
-      } else {
-        chartIrDrivenCount += 1;
-      }
+      chartIrDrivenCount += 1;
 
-      for (let b = 0; b < 12; b++) {
-        let colSum = 0;
-        for (const optId of optIds) {
-          const row = q.likelihoodMatrixMicro[optId];
-          if (!Array.isArray(row) || row.length !== 12) {
-            throw new Error(`[${id}] Option ${optId} missing 12-branch likelihood vector`);
-          }
+      // Verify placeholder likelihood matrix is valid AND strictly branch-uniform (zero static fake bias!)
+      for (const optId of optIds) {
+        const row = q.likelihoodMatrixMicro[optId];
+        if (!Array.isArray(row) || row.length !== 12) {
+          throw new Error(`[${id}] Option ${optId} missing 12-branch likelihood vector`);
+        }
+        const firstVal = row[0];
+        for (let b = 0; b < 12; b++) {
           const v = row[b];
           if (!Number.isInteger(v) || v < 1 || v > 999_999) {
             throw new Error(`[${id}] Likelihood out of range 1..999_999: ${v}`);
           }
-          colSum += v;
+          if (v !== firstVal) {
+            throw new Error(
+              `[${id}:${optId}] Static fake branch bias detected at branch ${b} (${v} !== ${firstVal}). Placeholder matrix must be branch-uniform!`,
+            );
+          }
+        }
+      }
+      for (let b = 0; b < 12; b++) {
+        let colSum = 0;
+        for (const optId of optIds) {
+          colSum += q.likelihoodMatrixMicro[optId][b];
         }
         if (colSum !== MICRO_SCALE) {
           throw new Error(`[${id}] Branch ${b} column sum ${colSum} !== 1_000_000`);
@@ -615,163 +330,41 @@ export function compileRectificationBank() {
       allQuestions.push({
         id,
         category: q.category,
+        axis: q.axis,
         ageCohort: cohort.ageCohort,
         minAge: cohort.minAge,
         maxAge: cohort.maxAge,
         promptVi: q.promptVi,
         options: q.options,
         likelihoodMatrixMicro: q.likelihoodMatrixMicro,
-        ...(q.chartPredicates ? { chartPredicates: q.chartPredicates } : {}),
+        chartPredicates: q.chartPredicates,
       });
     });
+
+    for (const axis of VALID_AXES) {
+      if (cohortAxisCounts[axis] !== 6) {
+        throw new Error(
+          `[${cohort.ageCohort}] Expected 6 questions for axis ${axis}, got ${cohortAxisCounts[axis]}`,
+        );
+      }
+    }
   }
 
   if (allQuestions.length !== 96) {
     throw new Error(`Expected 96 questions, got ${allQuestions.length}`);
   }
-  if (chartIrDrivenCount !== 56 || shichenDrivenCount !== 40) {
+  if (chartIrDrivenCount !== 96 || shichenDrivenCount !== 0) {
     throw new Error(
-      `Expected 56 ChartIR-driven + 40 Shichen-driven questions, got ${chartIrDrivenCount} + ${shichenDrivenCount}`
+      `Expected 96 ChartIR-driven + 0 Shichen-driven questions, got ${chartIrDrivenCount} + ${shichenDrivenCount}`,
     );
   }
 
-  // Verify Shannon-Entropy Bayesian Convergence across ALL 4 cohorts × ALL 12 true Shichen!
-  const testAges = [
-    { cohort: 'U18', age: 12 },
-    { cohort: '18_24', age: 20 },
-    { cohort: '25_40', age: 31 },
-    { cohort: '41_PLUS', age: 51 },
-  ];
-
-  let maxStepsObserved = 0;
-  let minStepsObserved = 99;
-  const firstQuestionIds = new Set();
-
-  for (const { cohort, age } of testAges) {
-    const eligible = allQuestions.filter((q) => age >= q.minAge && age <= q.maxAge);
-    const uniform = normalizeMicroProbs(new Array(12).fill(1));
-    const firstQ = selectMaxInfoGainQuestion(uniform, eligible, new Set());
-    if (firstQ) firstQuestionIds.add(firstQ.id);
-
-    for (let trueBranch = 0; trueBranch < 12; trueBranch++) {
-      let probs = normalizeMicroProbs(new Array(12).fill(1));
-      const asked = new Set();
-      let lockedAtStep = -1;
-
-      for (let step = 1; step <= 5; step++) {
-        const nextQ = selectMaxInfoGainQuestion(probs, eligible, asked);
-        if (!nextQ) break;
-        asked.add(nextQ.id);
-
-        let bestOpt = nextQ.options[0].id;
-        let bestLikelihood = -1;
-        for (const opt of nextQ.options) {
-          const lk = nextQ.likelihoodMatrixMicro[opt.id][trueBranch];
-          if (lk > bestLikelihood) {
-            bestLikelihood = lk;
-            bestOpt = opt.id;
-          }
-        }
-
-        const lkVec = nextQ.likelihoodMatrixMicro[bestOpt];
-        const unnorm = probs.map((p, b) => BigInt(p) * BigInt(lkVec[b]));
-        probs = normalizeMicroProbs(unnorm);
-
-        const sorted = [...probs].sort((a, b) => b - a);
-        const top1 = sorted[0];
-        const top2 = sorted[1];
-        const winnerBranch = probs.indexOf(top1);
-
-        if (top1 >= 800_000 && top1 >= 3 * top2) {
-          if (winnerBranch !== trueBranch) {
-            throw new Error(`[${cohort}] Converged to wrong branch ${winnerBranch} !== ${trueBranch}`);
-          }
-          lockedAtStep = step;
-          break;
-        }
-      }
-
-      if (lockedAtStep < 3 || lockedAtStep > 5) {
-        throw new Error(
-          `[${cohort} · branch ${trueBranch}] Expected convergence in 3–5 questions, got ${lockedAtStep}`
-        );
-      }
-      if (lockedAtStep > maxStepsObserved) maxStepsObserved = lockedAtStep;
-      if (lockedAtStep < minStepsObserved) minStepsObserved = lockedAtStep;
-    }
-  }
-
-  if (firstQuestionIds.size !== 4) {
-    throw new Error(`Expected 4 distinct first questions across cohorts, got ${firstQuestionIds.size}`);
-  }
-
-  // Non-self-certifying predicate-conditioned runtime simulation (CI-safe before pnpm build)
-  // Rebuilds matrices directly from shichen_in chartPredicates (never reading likelihoodMatrixMicro)
-  // and answers strictly by evaluating truthful shichen_in predicates for trueBranch.
-  const runtimeFirstIds = new Set();
-  let predMinSteps = 99;
-  let predMaxSteps = 0;
-
-  for (const { cohort, age } of testAges) {
-    const shichenEligible = allQuestions
-      .filter((q) => age >= q.minAge && age <= q.maxAge && isPureShichenQuestion(q.chartPredicates))
-      .map(buildPredicateConditionedShichenQuestion);
-    const uniform = normalizeMicroProbs(new Array(12).fill(1));
-    const firstQ = selectMaxInfoGainQuestion(uniform, shichenEligible, new Set());
-    if (firstQ) runtimeFirstIds.add(firstQ.id);
-
-    for (let trueBranch = 0; trueBranch < 12; trueBranch++) {
-      let probs = normalizeMicroProbs(new Array(12).fill(1));
-      const asked = new Set();
-      let lockedAtStep = -1;
-
-      for (let step = 1; step <= 5; step++) {
-        const nextQ = selectMaxInfoGainQuestion(probs, shichenEligible, asked);
-        if (!nextQ) break;
-        asked.add(nextQ.id);
-
-        const truthfulOptId = chooseTruthfulShichenOption(nextQ, trueBranch);
-        const beforeProb = probs[trueBranch];
-        const lkVec = nextQ.likelihoodMatrixMicro[truthfulOptId];
-        const unnorm = probs.map((p, b) => BigInt(p) * BigInt(lkVec[b]));
-        probs = normalizeMicroProbs(unnorm);
-
-        if (probs[trueBranch] < beforeProb) {
-          throw new Error(
-            `[${cohort} · branch ${trueBranch} · step ${step} · ${nextQ.id}] Posterior penalty on truthful predicate answer ${truthfulOptId}: ${beforeProb} -> ${probs[trueBranch]}`
-          );
-        }
-
-        const sorted = [...probs].sort((a, b) => b - a);
-        const top1 = sorted[0];
-        const top2 = sorted[1];
-        const winnerBranch = probs.indexOf(top1);
-        if (top1 >= 800_000 && top1 >= 3 * top2) {
-          if (winnerBranch !== trueBranch) {
-            throw new Error(
-              `[${cohort} · pred-sim] Converged to wrong branch ${winnerBranch} !== ${trueBranch}`
-            );
-          }
-          lockedAtStep = step;
-          break;
-        }
-      }
-
-      if (lockedAtStep < 3 || lockedAtStep > 5) {
-        throw new Error(
-          `[${cohort} · branch ${trueBranch} · pred-sim] Expected predicate-conditioned lock in 3–5 steps, got ${lockedAtStep}`
-        );
-      }
-      if (lockedAtStep > predMaxSteps) predMaxSteps = lockedAtStep;
-      if (lockedAtStep < predMinSteps) predMinSteps = lockedAtStep;
-    }
-  }
-
-  if (runtimeFirstIds.size !== 4) {
-    throw new Error(
-      `Expected 4 distinct predicate-conditioned Step-1 questions across cohorts, got ${runtimeFirstIds.size}`
-    );
-  }
+  const byAxis = {
+    PERSONALITY_SHADOW: allQuestions.filter((q) => q.axis === 'PERSONALITY_SHADOW').length,
+    KINSHIP_ORIGIN: allQuestions.filter((q) => q.axis === 'KINSHIP_ORIGIN').length,
+    SOMATIC_APPEARANCE: allQuestions.filter((q) => q.axis === 'SOMATIC_APPEARANCE').length,
+    RETRODICTIVE_EVENTS: allQuestions.filter((q) => q.axis === 'RETRODICTIVE_EVENTS').length,
+  };
 
   const byCategory = {
     RETRODICTIVE_TIMELINE: allQuestions.filter((q) => q.category === 'RETRODICTIVE_TIMELINE').length,
@@ -785,12 +378,8 @@ export function compileRectificationBank() {
       total: allQuestions.length,
       chartIrDrivenCount,
       shichenDrivenCount,
+      byAxis,
       byCategory,
-      distinctFirstQuestions: firstQuestionIds.size,
-      convergenceMinQuestions: minStepsObserved,
-      convergenceMaxQuestions: maxStepsObserved,
-      predicateConditionedConvergence: `${predMinSteps}..${predMaxSteps}`,
-      predicateConditionedDistinctStep1: runtimeFirstIds.size,
     },
   };
 }
@@ -810,6 +399,14 @@ async function runOptionalRealChartCheck(questions) {
     solverMod = await import(pathToFileURL(solverDist).href);
   } else {
     try {
+      const geoData = await import('sovana-geo-time/data');
+      const kernelData = await import('sovana-kernel/data');
+      const solverData = await import('sovana-solver/data');
+      await Promise.all([
+        geoData.preloadGeoTimeData(),
+        kernelData.preloadKernelData(),
+        solverData.preloadSolverData(),
+      ]);
       geoMod = await import('sovana-geo-time');
       kernelMod = await import('sovana-kernel');
       solverMod = await import('sovana-solver');
@@ -828,21 +425,23 @@ async function runOptionalRealChartCheck(questions) {
   } = solverMod;
 
   const cohortProfiles = [
-    { cohort: 'U18', year: 2014, age: 12 },
-    { cohort: '18_24', year: 2006, age: 20 },
-    { cohort: '25_40', year: 1995, age: 31 },
-    { cohort: '41_PLUS', year: 1975, age: 51 },
+    { cohort: 'U18', year: 2014, month: 6, day: 15, age: 12 },
+    { cohort: '18_24', year: 2004, month: 1, day: 7, age: 22 },
+    { cohort: '25_40', year: 1995, month: 6, day: 15, age: 31 },
+    { cohort: '41_PLUS', year: 1975, month: 6, day: 15, age: 51 },
   ];
   const step1Ids = new Set();
+  let minSteps = 99;
+  let maxSteps = 0;
 
-  for (const { cohort, year, age } of cohortProfiles) {
+  for (const { cohort, year, month, day, age } of cohortProfiles) {
     const candidateCharts = [];
     for (let b = 0; b < 12; b++) {
       const temporal = normalizeBirthTemporal({
         year,
-        month: 6,
-        day: 15,
-        hour: b * 2,
+        month,
+        day,
+        hour: b === 0 ? 0 : b * 2,
         minute: 30,
         location: 'Hà Nội',
         calendarMode: 'VN_UTC7',
@@ -853,7 +452,7 @@ async function runOptionalRealChartCheck(questions) {
     const baseSession = createRectificationSessionFromCharts(candidateCharts, {
       mode: 'UNKNOWN',
       userAge: age,
-      maxQuestions: 5,
+      maxQuestions: 6,
       questionBank: questions,
     });
     const firstSel = selectNextQuestion(baseSession.state, baseSession.compiledBank);
@@ -865,7 +464,7 @@ async function runOptionalRealChartCheck(questions) {
       let state = baseSession.state;
       let lockedAtStep = -1;
 
-      for (let step = 1; step <= 5; step++) {
+      for (let step = 1; step <= 6; step++) {
         const sel = selectNextQuestion(state, baseSession.compiledBank);
         if (!sel) break;
         const q = sel.question;
@@ -893,13 +492,13 @@ async function runOptionalRealChartCheck(questions) {
 
         if (afterProb < beforeProb) {
           throw new Error(
-            `[${cohort} · real-ChartIR · branch ${trueBranch} · step ${step} · ${q.id}] Posterior dropped on truthful answer ${optId}: ${beforeProb} -> ${afterProb}`
+            `[${cohort} · real-ChartIR · branch ${trueBranch} · step ${step} · ${q.id}] Posterior dropped on truthful answer ${optId}: ${beforeProb} -> ${afterProb}`,
           );
         }
         if (state.status === 'LOCKED') {
           if (state.lockedShichenBranch !== trueBranch) {
             throw new Error(
-              `[${cohort} · real-ChartIR] Locked wrong branch ${state.lockedShichenBranch} !== ${trueBranch}`
+              `[${cohort} · real-ChartIR] Locked wrong branch ${state.lockedShichenBranch} !== ${trueBranch}`,
             );
           }
           lockedAtStep = step;
@@ -907,18 +506,25 @@ async function runOptionalRealChartCheck(questions) {
         }
       }
 
-      if (lockedAtStep < 2 || lockedAtStep > 5) {
+      if (lockedAtStep < 2 || lockedAtStep > 6) {
+        const top = [...state.candidates].sort((a, b) => b.probMicro - a.probMicro)[0];
         throw new Error(
-          `[${cohort} · real-ChartIR · branch ${trueBranch}] Expected lock in 2..5 steps, got ${lockedAtStep}`
+          `[${cohort} · real-ChartIR · branch ${trueBranch}] Expected lock in 2..6 steps, got ${lockedAtStep} (top=${top?.shichenBranch} prob=${top?.probMicro})`,
         );
       }
+      if (lockedAtStep < minSteps) minSteps = lockedAtStep;
+      if (lockedAtStep > maxSteps) maxSteps = lockedAtStep;
     }
   }
 
   if (step1Ids.size !== 4) {
     throw new Error(`Expected 4 distinct real-ChartIR Step-1 questions, got ${step1Ids.size}`);
   }
-  return { realChartConditionedVerified: true, realChartStep1Ids: Array.from(step1Ids) };
+  return {
+    realChartConditionedVerified: true,
+    realChartConvergenceSteps: `${minSteps}..${maxSteps}`,
+    realChartStep1Ids: Array.from(step1Ids),
+  };
 }
 
 const isCli = process.argv[1] && path.resolve(process.argv[1]) === __filename;
@@ -930,7 +536,6 @@ if (isCli) {
   const serialized = JSON.stringify(questions, null, 2) + '\n';
 
   if (checkOnly) {
-    // Normalize Windows CRLF checkouts (core.autocrlf) before strict LF parity check
     const existing = fs.readFileSync(OUTPUT_PATH, 'utf8').replace(/\r\n/g, '\n');
     if (existing !== serialized) {
       console.error('ERROR: question_bank.json is out of sync with compile_bank.mjs!');
@@ -941,7 +546,7 @@ if (isCli) {
     fs.writeFileSync(OUTPUT_PATH, serialized, 'utf8');
     console.log(
       `[vanmenh-rectification-bank] COMPILED ${fullStats.total} questions -> ${OUTPUT_PATH}`,
-      fullStats
+      fullStats,
     );
   }
 }

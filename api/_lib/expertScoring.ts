@@ -4,9 +4,14 @@ import {
   castZiweiChart,
   detectDinhTapCuc,
   detectStructuredPatterns,
+  type BaziChartIR,
+  type BaziStrengthClass,
   type Gender,
   type ZiweiChartIR,
+  type ZiweiMultiLayerSihuaIR,
+  type ZiweiPalaceIR,
   type ZiweiSilo,
+  type ZiweiStructuredPatternIR,
 } from 'sovana-kernel';
 import {
   CAT_AUX_STARS,
@@ -414,4 +419,255 @@ export function computeMonthlyFortuneWave(
   }
 
   return entries;
+}
+
+export interface BaziStrengthAssessment {
+  effectiveStrengthClass: BaziStrengthClass;
+  rawStrengthClass: BaziStrengthClass;
+  effectiveDayMasterScoreBps: number;
+  isBorderline: boolean;
+  strengthLabelVi: 'Thân Vượng' | 'Thân Nhược' | 'Cân Bằng';
+  borderlineNoteVi: string | null;
+  specialPattern: string;
+  specialPatternLabelVi: string;
+  priorityMode: string;
+  dungThanElementVi: string;
+  hyThanElementVi: string;
+  kyThanElementsVi: string[];
+  dieuHauPrimaryStemsVi: string[];
+  benhDuocSummaryVi: string;
+  dieuHauSummaryVi: string;
+}
+
+const BORDERLINE_HALF_BAND_BPS = 450;
+
+export function formatBaziStrengthLabelVi(cls: BaziStrengthClass): 'Thân Vượng' | 'Thân Nhược' | 'Cân Bằng' {
+  if (cls === 'THAN_VUONG') return 'Thân Vượng';
+  if (cls === 'THAN_NHUOC') return 'Thân Nhược';
+  return 'Cân Bằng';
+}
+
+export function assessBaziStrengthConsistency(bazi: BaziChartIR): BaziStrengthAssessment {
+  const breakdown = bazi.strengthBreakdown;
+  const effectiveStrengthClass: BaziStrengthClass =
+    breakdown?.effectiveStrengthClass ?? bazi.strengthClass;
+  const rawStrengthClass: BaziStrengthClass = bazi.strengthClass;
+  const effectiveDayMasterScoreBps =
+    typeof breakdown?.effectiveDayMasterScoreBps === 'number'
+      ? breakdown.effectiveDayMasterScoreBps
+      : bazi.dayMasterScoreBps;
+  const isBorderline =
+    effectiveStrengthClass === 'CAN_BANG' ||
+    Math.abs(effectiveDayMasterScoreBps - 5000) <= BORDERLINE_HALF_BAND_BPS ||
+    effectiveStrengthClass !== rawStrengthClass;
+
+  const strengthLabelVi = formatBaziStrengthLabelVi(effectiveStrengthClass);
+  const borderlineNoteVi = isBorderline
+    ? 'sát ngưỡng cân bằng nên đại vận và lưu niên có thể xoay nhẹ thế vượng suy'
+    : null;
+
+  const synth = bazi.dungThanSynthesis;
+  const dungThanElementVi =
+    synth?.dungThanElementVi || bazi.phuUcDungThan?.dungThanElementVi || 'hành cân bằng';
+  const hyThanElementVi =
+    synth?.hyThanElementVi || bazi.phuUcDungThan?.hyThanElementVi || dungThanElementVi;
+  const kyThanElementsVi =
+    synth?.kyThanElementsVi?.length
+      ? [...synth.kyThanElementsVi]
+      : [...(bazi.phuUcDungThan?.kyThanElementsVi ?? [])];
+  const dieuHauPrimaryStemsVi =
+    synth?.dieuHauPrimaryStemsVi?.length
+      ? [...synth.dieuHauPrimaryStemsVi]
+      : [...(bazi.dieuHau?.primaryGodStemsVi ?? [])];
+
+  return {
+    effectiveStrengthClass,
+    rawStrengthClass,
+    effectiveDayMasterScoreBps,
+    isBorderline,
+    strengthLabelVi,
+    borderlineNoteVi,
+    specialPattern: breakdown?.specialPattern ?? synth?.specialPattern ?? 'NONE',
+    specialPatternLabelVi: breakdown?.specialPatternLabelVi ?? '',
+    priorityMode: synth?.priorityMode ?? 'PHU_UC_PRIMARY',
+    dungThanElementVi,
+    hyThanElementVi,
+    kyThanElementsVi,
+    dieuHauPrimaryStemsVi,
+    benhDuocSummaryVi: synth?.benhDuocSummaryVi || bazi.phuUcDungThan?.summaryVi || '',
+    dieuHauSummaryVi: bazi.dieuHau?.summaryVi || '',
+  };
+}
+
+const STRONG_CLAIM_RE = /thân\s*(vượng|cường)/i;
+const WEAK_CLAIM_RE = /thân\s*(nhược|yếu)/i;
+
+function extractAstStrengthValue(node: unknown): BaziStrengthClass | null {
+  if (!node || typeof node !== 'object') return null;
+  const rec = node as Record<string, unknown>;
+  if (rec.op === 'bazi_strength_is' && typeof rec.value === 'string') {
+    if (rec.value === 'THAN_VUONG' || rec.value === 'THAN_NHUOC' || rec.value === 'CAN_BANG') {
+      return rec.value;
+    }
+  }
+  if (rec.op === 'and' && Array.isArray(rec.args)) {
+    for (const child of rec.args) {
+      const found = extractAstStrengthValue(child);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+export function isRuleConsistentWithBaziStrength(
+  rule: { silo?: string; claimVi?: string; when?: unknown },
+  effectiveStrengthClass: BaziStrengthClass,
+): boolean {
+  const astStrength = extractAstStrengthValue(rule.when);
+  if (astStrength && astStrength !== effectiveStrengthClass) {
+    return false;
+  }
+  if (rule.silo !== 'bazi' && rule.silo !== 'cross') {
+    return true;
+  }
+  const claim = rule.claimVi ?? '';
+  const claimsStrong = STRONG_CLAIM_RE.test(claim);
+  const claimsWeak = WEAK_CLAIM_RE.test(claim);
+  if (claimsStrong && !claimsWeak && effectiveStrengthClass === 'THAN_NHUOC') {
+    return false;
+  }
+  if (claimsWeak && !claimsStrong && effectiveStrengthClass === 'THAN_VUONG') {
+    return false;
+  }
+  return true;
+}
+
+export interface StructuralPatternPriorityItem {
+  nameVi: string;
+  hanziOriginal: string;
+  effectiveLevel: string;
+  isBroken: boolean;
+  palaces: string[];
+  tuanTrietModifiers: string[];
+  satModifiers: string[];
+  classicalSource: string;
+}
+
+export interface TamPhuongSihuaConvergence {
+  focusPalaceName: string;
+  focusBranchVi: string;
+  oppositePalaceName: string;
+  tamHopPalaces: [string, string];
+  sihuaHits: string[];
+  tuanTrietOnFocus: string[];
+  netCatVsSat: number;
+}
+
+export interface StructuralHierarchySummary {
+  topPatterns: StructuralPatternPriorityItem[];
+  brokenPatterns: StructuralPatternPriorityItem[];
+  tamPhuongConvergence: TamPhuongSihuaConvergence;
+}
+
+const PATTERN_LEVEL_RANK: Record<string, number> = {
+  THUONG_CACH: 0,
+  PHA_CACH: 1,
+  CANH_BAO: 2,
+  CAT_CACH: 3,
+};
+
+export function rankStructuralHierarchy(
+  sheet: ZiweiChartIR,
+  scores: readonly ExpertPalaceScore[],
+  patterns: readonly ZiweiStructuredPatternIR[],
+  focusPalace?: ZiweiPalaceIR,
+  multiSihua?: ZiweiMultiLayerSihuaIR,
+): StructuralHierarchySummary {
+  const scoreByPalaceName = new Map(scores.map((s) => [s.palaceName, s]));
+  const rankedPatterns: StructuralPatternPriorityItem[] = [...patterns]
+    .sort((a, b) => {
+      const ra = PATTERN_LEVEL_RANK[a.effectiveLevel] ?? 9;
+      const rb = PATTERN_LEVEL_RANK[b.effectiveLevel] ?? 9;
+      if (ra !== rb) return ra - rb;
+      return Number(b.isBroken) - Number(a.isBroken);
+    })
+    .map((p) => {
+      const tuanTrietModifiers: string[] = [];
+      const satModifiers: string[] = [];
+      for (const pn of p.palaces) {
+        const sc = scoreByPalaceName.get(pn);
+        if (!sc) continue;
+        for (const f of sc.tuanTrietFlags) {
+          if (!tuanTrietModifiers.includes(f)) tuanTrietModifiers.push(f);
+        }
+        for (const sat of sc.satStars) {
+          if ((STRONG_SAT_STARS.has(sat) || sat === 'Hóa Kỵ') && !satModifiers.includes(sat)) {
+            satModifiers.push(sat);
+          }
+        }
+      }
+      return {
+        nameVi: p.nameVi,
+        hanziOriginal: p.hanziOriginal,
+        effectiveLevel: p.effectiveLevel,
+        isBroken: p.isBroken,
+        palaces: [...p.palaces],
+        tuanTrietModifiers,
+        satModifiers: satModifiers.slice(0, 4),
+        classicalSource: p.classicalSource,
+      };
+    });
+
+  const target = focusPalace ?? sheet.palaces[sheet.menhBranch]!;
+  const opp = sheet.palaces[(target.branchIndex + 6) % 12]!;
+  const tri1 = sheet.palaces[(target.branchIndex + 4) % 12]!;
+  const tri2 = sheet.palaces[(target.branchIndex + 8) % 12]!;
+  const tpBranches = new Set([target.branchIndex, opp.branchIndex, tri1.branchIndex, tri2.branchIndex]);
+  const tpPalaces = [target, opp, tri1, tri2];
+
+  const sihuaHits: string[] = [];
+  for (const p of tpPalaces) {
+    for (const s of [...p.majorStars, ...p.minorStars]) {
+      if (s.sihuaTransform) {
+        sihuaHits.push(`${s.name} ${s.sihuaTransform} (${p.palaceName})`);
+      }
+    }
+  }
+  for (const tr of multiSihua?.daiHanSihua?.transforms ?? []) {
+    if (tpBranches.has(tr.branchIndex)) {
+      sihuaHits.push(`ĐH ${tr.starName} ${tr.transform} (${tr.palaceName})`);
+    }
+  }
+  for (const tr of sheet.luuNien?.luuNienSihua ?? []) {
+    if (tpBranches.has(tr.branchIndex)) {
+      sihuaHits.push(`LN ${tr.starName} ${tr.transform} (${tr.palaceName})`);
+    }
+  }
+
+  let catTotal = 0;
+  let satTotal = 0;
+  for (const p of tpPalaces) {
+    const sc = scores.find((s) => s.branchIndex === p.branchIndex);
+    if (!sc) continue;
+    catTotal += sc.catStars.length;
+    satTotal += sc.satStars.filter((s) => STRONG_SAT_STARS.has(s) || s === 'Hóa Kỵ').length;
+  }
+
+  const tuanTrietOnFocus: string[] = [];
+  if (target.tuanTrung) tuanTrietOnFocus.push('Tuần Trung');
+  if (target.trietLo) tuanTrietOnFocus.push('Triệt Lộ');
+
+  return {
+    topPatterns: rankedPatterns.filter((p) => !p.isBroken).slice(0, 4),
+    brokenPatterns: rankedPatterns.filter((p) => p.isBroken || p.effectiveLevel === 'PHA_CACH').slice(0, 4),
+    tamPhuongConvergence: {
+      focusPalaceName: target.palaceName,
+      focusBranchVi: target.branchVi,
+      oppositePalaceName: opp.palaceName,
+      tamHopPalaces: [tri1.palaceName, tri2.palaceName],
+      sihuaHits: Array.from(new Set(sihuaHits)).slice(0, 8),
+      tuanTrietOnFocus,
+      netCatVsSat: catTotal - satTotal,
+    },
+  };
 }

@@ -1,4 +1,7 @@
-import { ArrowRight, BookOpen, Compass, MessageSquareText, Sparkles } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowRight, BookOpen, ChevronDown, ChevronUp, Compass, MessageSquareText, Sparkles } from 'lucide-react';
+import type { ReadingModeId } from '../../lib/readingPrefs';
+import { GlossaryText } from '../ui/GlossaryText';
 import { TermHelpPopover } from '../ui/term-help-popover';
 import { buildPalaceEverydayCues } from '../../lib/everydaySymbolism';
 import { collectDisplayMinorStars, getStarElement, SHA_STAR_NAMES } from '../../lib/starMetadata';
@@ -16,6 +19,7 @@ export interface PalaceDetailContentProps {
   sheet: WebZiweiSheetViewModel;
   palaceScore?: WebExpertPalaceScore | null;
   provenanceChips?: WebProvenanceChip[];
+  readingMode?: ReadingModeId;
   showScholarlyXRay?: boolean;
   hideHeader?: boolean;
   onSelectBranch?: (branchIndex: number) => void;
@@ -135,11 +139,16 @@ export function PalaceDetailContent({
   sheet,
   palaceScore = null,
   provenanceChips = [],
+  readingMode = 'plain',
   showScholarlyXRay = false,
   hideHeader = false,
   onSelectBranch,
   onAskAboutPalace,
 }: PalaceDetailContentProps) {
+  const isPlain = readingMode === 'plain';
+  // ponytail: track expanded branch directly so switching palaces auto-collapses without useEffect
+  const [expandedMinorBranch, setExpandedMinorBranch] = useState<number | null>(null);
+  const showMinorStars = !isPlain || expandedMinorBranch === palace.branchIndex;
   const isPhiTinh = sheet.silo === 'bac-phai-phi-tinh';
   const luuNienSummary = sheet.luuNienSummary;
   const oppositeBranch = (palace.branchIndex + 6) % 12;
@@ -195,6 +204,57 @@ export function PalaceDetailContent({
     );
   });
 
+  const everydayCuesBlock = everydayCues ? (
+    <section
+      data-testid="palace-everyday-symbolism"
+      className={isPlain ? 'rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)]/70 p-3' : 'pt-3 border-t border-[var(--border-fine)]'}
+    >
+      <h4 className="m-0 mb-1.5 text-sm font-bold text-[var(--ink-deep)] flex items-center gap-1.5">
+        <Sparkles size={15} aria-hidden="true" className="text-[var(--vermilion-anchor)]" />
+        <span>Ứng tượng đời thường ({palace.palaceName})</span>
+      </h4>
+      <p className="m-0 mb-2 text-xs text-[var(--ink-muted)]">
+        Quy chiếu từ các sao thực sự có mặt tại cung này {everydayCues.contextVi}:
+      </p>
+      <ul className="m-0 pl-4 flex flex-col gap-1.5 text-xs leading-relaxed text-[var(--ink-deep)]">
+        {everydayCues.items.map((item) => (
+          <li key={item.starName}>
+            <strong>
+              {item.starName}
+              {item.sihua ? ` (${item.sihua})` : ''}:
+            </strong>{' '}
+            <GlossaryText text={item.cueVi} enabled={isPlain} />
+          </li>
+        ))}
+      </ul>
+      {everydayCues.comboNoteVi && (
+        <p className="mt-2 mb-0 rounded-xs border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink-deep)]">
+          <GlossaryText text={everydayCues.comboNoteVi} enabled={isPlain} />
+        </p>
+      )}
+    </section>
+  ) : null;
+
+  const askPalaceBlock = onAskAboutPalace ? (
+    <div>
+      <button
+        type="button"
+        data-testid="palace-ask-ai-btn"
+        style={{ minHeight: '44px' }}
+        onClick={() =>
+          onAskAboutPalace(
+            palace.palaceName,
+            `Phân tích sâu cung ${palace.palaceName} (${palace.branchVi}) trên lá số này và lời khuyên thực tế cho năm nay?`,
+          )
+        }
+        className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-lg border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--vermilion-ink)] transition-colors hover:bg-[var(--bg-recessed)] cursor-pointer"
+      >
+        <MessageSquareText size={15} aria-hidden="true" />
+        <span>Hỏi Thầy Số về cung {palace.palaceName}</span>
+      </button>
+    </div>
+  ) : null;
+
   return (
     <div className="flex flex-col gap-3.5 text-[var(--ink-deep)]">
       {/* Palace Identity Header */}
@@ -230,8 +290,21 @@ export function PalaceDetailContent({
         </div>
       )}
 
-      {/* Palace Score Strip */}
-      {palaceScore && (
+      {/* Plain Mode Lead: Everyday Cues & Suggested Question First */}
+      {isPlain && (
+        <>
+          {palaceScore?.summaryVi && (
+            <p className="m-0 text-sm leading-relaxed text-[var(--ink-deep)]">
+              <GlossaryText text={palaceScore.summaryVi} enabled />
+            </p>
+          )}
+          {everydayCuesBlock}
+          {askPalaceBlock}
+        </>
+      )}
+
+      {/* Palace Score Strip (Expert Mode Only) */}
+      {!isPlain && palaceScore && (
         <section
           aria-label="Chỉ số tổng hợp cung"
           className="flex flex-col gap-1.5 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 py-2.5"
@@ -324,26 +397,8 @@ export function PalaceDetailContent({
           ))}
       </div>
 
-      {/* Palace-Context AI Q&A Shortcut */}
-      {onAskAboutPalace && (
-        <div>
-          <button
-            type="button"
-            data-testid="palace-ask-ai-btn"
-            style={{ minHeight: '44px' }}
-            onClick={() =>
-              onAskAboutPalace(
-                palace.palaceName,
-                `Phân tích sâu cung ${palace.palaceName} (${palace.branchVi}) trên lá số này và lời khuyên thực tế cho năm nay?`,
-              )
-            }
-            className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-lg border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--vermilion-ink)] transition-colors hover:bg-[var(--bg-recessed)] cursor-pointer"
-          >
-            <MessageSquareText size={15} aria-hidden="true" />
-            <span>Hỏi Thầy Số về cung {palace.palaceName}</span>
-          </button>
-        </div>
-      )}
+      {/* Palace-Context AI Q&A Shortcut (Expert Mode Position) */}
+      {!isPlain && askPalaceBlock}
 
       {/* Major Stars */}
       <section className="pt-3 border-t border-[var(--border-fine)]">
@@ -364,7 +419,10 @@ export function PalaceDetailContent({
               </div>
             ) : (
               <p className="m-0 text-xs text-[var(--ink-secondary)]">
-                Đối cung cũng không có Chính tinh tọa thủ; xem xét kỹ Tứ Hóa và Tuần/Triệt, Tam Không đồng hội.
+                <GlossaryText
+                  text="Đối cung cũng không có Chính tinh tọa thủ; xem xét kỹ Tứ Hóa và Tuần/Triệt, Tam Không đồng hội."
+                  enabled={isPlain}
+                />
               </p>
             )}
           </div>
@@ -377,38 +435,64 @@ export function PalaceDetailContent({
 
       {/* Minor Stars */}
       <section className="pt-3 border-t border-[var(--border-fine)]">
-        <h4 className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)]">
-          {isPhiTinh ? 'Tứ Hóa Phụ Tinh (Tả · Hữu · Xương · Khúc)' : 'Phụ Tinh & Sát Tinh'}
-        </h4>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {isPlain ? (
           <div>
-            <div className="mono mb-1.5 text-[11px] font-semibold text-[var(--ink-muted)]">
-              VĂN / VÕ / CÁT TINH ({catMinorStars.length})
-            </div>
-            <div className="flex flex-col gap-1">
-              {catMinorStars.length > 0 ? (
-                catMinorStars.map((st) => renderStarPill(st, 'cat', palace.branchIndex))
+            <button
+              type="button"
+              aria-expanded={showMinorStars}
+              onClick={() =>
+                setExpandedMinorBranch((prev) =>
+                  prev === palace.branchIndex ? null : palace.branchIndex,
+                )
+              }
+              className="inline-flex min-h-[44px] w-full items-center justify-between gap-2 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 py-2 text-xs font-semibold text-[var(--ink-deep)] transition-colors hover:border-[var(--border-strong)] cursor-pointer"
+            >
+              <span>
+                Xem đủ các sao trong cung ({filteredMinorStars.length} phụ tinh)
+              </span>
+              {showMinorStars ? (
+                <ChevronUp size={15} aria-hidden="true" />
               ) : (
-                <span className="text-xs text-[var(--ink-muted)]">Không có</span>
+                <ChevronDown size={15} aria-hidden="true" />
               )}
-            </div>
+            </button>
           </div>
-
-          {(!isPhiTinh || satMinorStars.length > 0) && (
+        ) : (
+          <h4 className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)]">
+            {isPhiTinh ? 'Tứ Hóa Phụ Tinh (Tả · Hữu · Xương · Khúc)' : 'Phụ Tinh & Sát Tinh'}
+          </h4>
+        )}
+        {showMinorStars && (
+          <div className={`grid grid-cols-1 sm:grid-cols-2 gap-3 ${isPlain ? 'mt-3' : ''}`}>
             <div>
-              <div className="mono mb-1.5 text-[11px] font-semibold text-[var(--vermilion-ink)]">
-                SÁT / HÌNH / HAO TINH ({satMinorStars.length})
+              <div className="mono mb-1.5 text-[11px] font-semibold text-[var(--ink-muted)]">
+                VĂN / VÕ / CÁT TINH ({catMinorStars.length})
               </div>
               <div className="flex flex-col gap-1">
-                {satMinorStars.length > 0 ? (
-                  satMinorStars.map((st) => renderStarPill(st, 'sat', palace.branchIndex))
+                {catMinorStars.length > 0 ? (
+                  catMinorStars.map((st) => renderStarPill(st, 'cat', palace.branchIndex))
                 ) : (
                   <span className="text-xs text-[var(--ink-muted)]">Không có</span>
                 )}
               </div>
             </div>
-          )}
-        </div>
+
+            {(!isPhiTinh || satMinorStars.length > 0) && (
+              <div>
+                <div className="mono mb-1.5 text-[11px] font-semibold text-[var(--vermilion-ink)]">
+                  SÁT / HÌNH / HAO TINH ({satMinorStars.length})
+                </div>
+                <div className="flex flex-col gap-1">
+                  {satMinorStars.length > 0 ? (
+                    satMinorStars.map((st) => renderStarPill(st, 'sat', palace.branchIndex))
+                  ) : (
+                    <span className="text-xs text-[var(--ink-muted)]">Không có</span>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </section>
 
       {/* Phi Tinh Section */}
@@ -583,40 +667,11 @@ export function PalaceDetailContent({
         </div>
       </section>
 
-      {/* Grounded Everyday Symbolic Mapping ("Ứng Tượng Đời Thường") */}
-      {everydayCues && (
-        <section
-          data-testid="palace-everyday-symbolism"
-          className="pt-3 border-t border-[var(--border-fine)]"
-        >
-          <h4 className="m-0 mb-1.5 text-sm font-bold text-[var(--ink-deep)] flex items-center gap-1.5">
-            <Sparkles size={15} aria-hidden="true" className="text-[var(--vermilion-anchor)]" />
-            <span>Ứng tượng đời thường ({palace.palaceName})</span>
-          </h4>
-          <p className="m-0 mb-2 text-xs text-[var(--ink-muted)]">
-            Quy chiếu từ các sao thực sự có mặt tại cung này {everydayCues.contextVi}:
-          </p>
-          <ul className="m-0 pl-4 flex flex-col gap-1.5 text-xs leading-relaxed text-[var(--ink-deep)]">
-            {everydayCues.items.map((item) => (
-              <li key={item.starName}>
-                <strong>
-                  {item.starName}
-                  {item.sihua ? ` (${item.sihua})` : ''}:
-                </strong>{' '}
-                {item.cueVi}
-              </li>
-            ))}
-          </ul>
-          {everydayCues.comboNoteVi && (
-            <p className="mt-2 mb-0 rounded-xs border border-[var(--border-fine)] bg-[var(--bg-recessed)]/70 px-2.5 py-1.5 text-xs font-medium text-[var(--ink-deep)]">
-              {everydayCues.comboNoteVi}
-            </p>
-          )}
-        </section>
-      )}
+      {/* Grounded Everyday Symbolic Mapping ("Ứng Tượng Đời Thường") — Expert Mode Position */}
+      {!isPlain && everydayCuesBlock}
 
-      {/* Matching Domain Provenance Chips */}
-      {matchingChips.length > 0 && (
+      {/* Matching Domain Provenance Chips (Expert Mode Only) */}
+      {!isPlain && matchingChips.length > 0 && (
         <section className="pt-3 border-t border-[var(--border-fine)]">
           <h4 className="m-0 mb-2 text-sm font-bold text-[var(--ink-deep)] flex items-center gap-1.5">
             <BookOpen size={15} aria-hidden="true" />

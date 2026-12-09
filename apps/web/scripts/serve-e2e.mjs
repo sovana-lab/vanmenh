@@ -62,7 +62,7 @@ const API_ROUTES = [
   { urlPath: '/api/locations', entry: 'locations.ts', compiled: 'locations.mjs' },
   { urlPath: '/api/calendar/convert', entry: 'calendar/convert.ts', compiled: 'calendar/convert.mjs' },
   { urlPath: '/api/chart/bundle', entry: 'chart/bundle.ts', compiled: 'chart/bundle.mjs' },
-  { urlPath: '/api/expert/ask', entry: 'expert/ask.ts', compiled: 'expert/ask.mjs' },
+  { urlPath: '/api/expert/:action', entry: 'expert/[action].ts', compiled: 'expert/[action].mjs' },
   { urlPath: '/api/hop-ban', entry: 'hop-ban.ts', compiled: 'hop-ban.mjs' },
   { urlPath: '/api/trach-nhat', entry: 'trach-nhat.ts', compiled: 'trach-nhat.mjs' },
   { urlPath: '/api/rectification/init', entry: 'rectification/init.ts', compiled: 'rectification/init.mjs' },

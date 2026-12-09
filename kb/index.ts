@@ -43,7 +43,7 @@ export type LiuyaoStateFlag =
   | 'theAmDong';
 
 export type ZiweiRelativePalaceRelation = 'opposite' | 'prev' | 'next' | 'nhi_hop';
-export type ClassicalRuleStatus = 'verified' | 'unreachable' | 'disputed';
+export type ClassicalRuleStatus = 'verified' | 'unreachable' | 'disputed' | 'editorial_synthesis';
 export type ZiweiASTSilo = 'nam-phai' | 'toan-thu';
 
 export type ConditionAST =

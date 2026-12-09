@@ -1,23 +1,21 @@
 /**
- * Cohort 2: 18_24 (minAge: 18, maxAge: 24) — 24 Objective Anti-Barnum Questions
- * (14 ChartIR-driven + 10 Shichen/Circadian-driven; 0% Địa Chi leakage)
- * Covers university, vocational training, early relocation & first-income milestones (<25 adult tier).
+ * Cohort 2: 18_24 (minAge: 18, maxAge: 24) — 24 Classical 100% ChartIR-Driven Questions
+ * 4 Classical Axes (6 PERSONALITY_SHADOW, 6 KINSHIP_ORIGIN, 6 SOMATIC_APPEARANCE, 6 RETRODICTIVE_EVENTS)
+ * 0% shichen_in circadian pseudo-science · 0% static fake likelihoods · 0% Địa Chi leakage
  */
 
-import {
-  P_ADJ_PAIRS_4,
-  P_ALT_QUAD,
-  P_CLOCK_SHIFT1,
-  P_HALF_DAY,
-  P_PARITY,
-  P_QUADRANT,
-  P_SEASON_SHIFT,
-  P_TAM_HOP,
-  P_THAN_PALACE,
-  P_TU_LOAI,
-  buildAxisMatrix,
-  buildPartitionMatrix,
-} from './helpers.mjs';
+import { AXIS_TO_SOLVER_CATEGORY, buildUniformPlaceholderMatrix } from './helpers.mjs';
+
+function makeQ(axis, promptVi, options, chartPredicates) {
+  return {
+    axis,
+    category: AXIS_TO_SOLVER_CATEGORY[axis],
+    promptVi,
+    options,
+    chartPredicates,
+    likelihoodMatrixMicro: buildUniformPlaceholderMatrix(options.map((o) => o.id)),
+  };
+}
 
 export const COHORT_18_24 = {
   ageCohort: '18_24',
@@ -25,55 +23,154 @@ export const COHORT_18_24 = {
   maxAge: 24,
   prefix: 'RB-1824',
   questions: [
-    // ── Q01..Q12: Core Orthogonal & Opposite-Axis Questions (6 Shichen + 6 ChartIR) ──
-    {
-      category: 'SOMATIC_MEDICAL',
-      promptVi:
-        'Khi ôn thi đại học hoặc tập trung làm đồ án khó ở tuổi 18–24, khung giờ nào não bộ bạn minh mẫn và đạt hiệu suất cao nhất?',
-      options: [
-        { id: 'Y18_Q1_A', labelVi: 'Tập trung sâu nhất từ đêm khuya tới rạng sáng' },
-        { id: 'Y18_Q1_B', labelVi: 'Minh mẫn và xử lý bài vở nhanh nhất suốt buổi sáng' },
-        { id: 'Y18_Q1_C', labelVi: 'Năng suất cao và sung sức nhất từ trưa tới xế chiều' },
-        { id: 'Y18_Q1_D', labelVi: 'Tập trung hiệu quả nhất vào chập tối đến trước nửa đêm' },
-        { id: 'Y18_Q1_NA', labelVi: 'Linh hoạt đều mọi khung giờ / Không cố định' },
+    // ── AXIS 1: PERSONALITY_SHADOW (6 questions) ──
+    makeQ(
+      'PERSONALITY_SHADOW',
+      'Trong giai đoạn 18–24 tuổi hiện nay, trọng tâm thực tế chiếm nhiều tâm trí và ngân sách nhất của bạn nằm ở trục nào?',
+      [
+        { id: 'Y18_Q1_A', labelVi: 'Khẳng định bản sắc cá nhân, chiều sâu tư duy và tự do tinh thần' },
+        { id: 'Y18_Q1_B', labelVi: 'Tích lũy kinh nghiệm thực tập, chứng chỉ nghề nghiệp và vị thế học tập' },
+        { id: 'Y18_Q1_C', labelVi: 'Mở rộng trải nghiệm xa nhà, du học/chuyển vùng và kiếm thu nhập độc lập sớm' },
+        { id: 'Y18_Q1_D', labelVi: 'Gắn bó với một mối quan hệ tình cảm nghiêm túc hướng tới tương lai chung' },
+        { id: 'Y18_Q1_NA', labelVi: 'Cân bằng đều các mặt / Chưa rõ trọng tâm' },
       ],
-      chartPredicates: {
-        Y18_Q1_A: { op: 'shichen_in', branches: [0, 1, 2] },
-        Y18_Q1_B: { op: 'shichen_in', branches: [3, 4, 5] },
-        Y18_Q1_C: { op: 'shichen_in', branches: [6, 7, 8] },
-        Y18_Q1_D: { op: 'shichen_in', branches: [9, 10, 11] },
+      {
+        Y18_Q1_A: { op: 'than_palace_in', palaces: ['Mệnh', 'Phúc Đức'] },
+        Y18_Q1_B: { op: 'than_palace_in', palaces: ['Quan Lộc'] },
+        Y18_Q1_C: { op: 'than_palace_in', palaces: ['Thiên Di', 'Tài Bạch'] },
+        Y18_Q1_D: { op: 'than_palace_in', palaces: ['Phu Thê'] },
       },
-      likelihoodMatrixMicro: buildPartitionMatrix(P_QUADRANT, 760_000, 60_000, [
-        'Y18_Q1_A', 'Y18_Q1_B', 'Y18_Q1_C', 'Y18_Q1_D', 'Y18_Q1_NA',
-      ]),
-    },
-    {
-      category: 'KINSHIP_TOPOLOGY',
-      promptVi:
-        'Vị thế tự lập chi tiêu và sự gắn kết của bạn trong hàng anh chị em ruột hiện nay khớp với mẫu nào?',
-      options: [
-        { id: 'Y18_Q2_A', labelVi: 'Là con một hoặc người tự chủ tài chính sớm nhất trong anh chị em' },
-        { id: 'Y18_Q2_B', labelVi: 'Anh chị em cách tuổi xa hoặc mỗi người theo một hướng hoàn toàn tách biệt' },
-        { id: 'Y18_Q2_C', labelVi: 'Bạn thường là người đứng ra quyết định hoặc gánh vác việc chung cho anh chị em' },
-        { id: 'Y18_Q2_D', labelVi: 'Anh chị em gần tuổi, từng hỗ trợ chỗ ở hoặc giới thiệu việc làm thêm cho nhau' },
-        { id: 'Y18_Q2_NA', labelVi: 'Không rõ / Không khớp đặc thù nào' },
+    ),
+    makeQ(
+      'PERSONALITY_SHADOW',
+      'Khi tham gia dự án nhóm ở đại học hoặc kỳ thực tập đầu tiên, vai trò thực tế bạn thường đảm nhận là gì?',
+      [
+        { id: 'Y18_Q2_A', labelVi: 'Làm trưởng nhóm điều phối tiến độ, định hướng khung chung và đại diện bảo vệ' },
+        { id: 'Y18_Q2_B', labelVi: 'Phụ trách phân tích chuyên sâu, viết tài liệu kỹ thuật hoặc lập kế hoạch hậu cần' },
+        { id: 'Y18_Q2_C', labelVi: 'Trực tiếp xông pha xử lý khâu khó nhất, làm việc tốc độ cao dưới áp lực hạn chót' },
+        { id: 'Y18_Q2_D', labelVi: 'Phụ trách thuyết trình, đối ngoại, sáng tạo ý tưởng hoặc phản biện góc nhìn mới' },
+        { id: 'Y18_Q2_NA', labelVi: 'Đảm nhận linh hoạt nhiều vai trò khác nhau' },
       ],
-      chartPredicates: {
-        Y18_Q2_A: {
+      {
+        Y18_Q2_A: { op: 'palace_has_any_star', palace: 'Mệnh', stars: ['Tử Vi', 'Thiên Phủ', 'Thiên Tướng', 'Thái Dương'] },
+        Y18_Q2_B: { op: 'palace_has_any_star', palace: 'Mệnh', stars: ['Thiên Cơ', 'Thái Âm', 'Thiên Lương', 'Văn Xương'] },
+        Y18_Q2_C: { op: 'palace_has_any_star', palace: 'Mệnh', stars: ['Thất Sát', 'Phá Quân', 'Vũ Khúc', 'Liêm Trinh'] },
+        Y18_Q2_D: { op: 'palace_has_any_star', palace: 'Mệnh', stars: ['Thiên Đồng', 'Tham Lang', 'Cự Môn', 'Văn Khúc'] },
+      },
+    ),
+    makeQ(
+      'PERSONALITY_SHADOW',
+      'Khi chọn ngành học hoặc định hướng nghề nghiệp đầu tiên sau tuổi 18, cơ chế ra quyết định thực tế của bạn giống mẫu nào?',
+      [
+        { id: 'Y18_Q3_A', labelVi: 'Tự mình quyết định dứt khoát theo nguyên tắc lõi dù gia đình hay bạn bè góp ý hướng khác' },
+        { id: 'Y18_Q3_B', labelVi: 'Chịu ảnh hưởng mạnh từ môi trường xung quanh, gợi ý của thầy cô hoặc xu hướng tập thể' },
+        { id: 'Y18_Q3_NA', labelVi: 'Kết hợp cả hai / Không nghiêng hẳn bên nào' },
+      ],
+      {
+        Y18_Q3_A: { op: 'menh_vo_chinh_dieu', expected: false },
+        Y18_Q3_B: { op: 'menh_vo_chinh_dieu', expected: true },
+      },
+    ),
+    makeQ(
+      'PERSONALITY_SHADOW',
+      'Dưới áp lực thi cử, thất bại hoặc xung đột cá nhân ở tuổi 18–24, điểm yếu tâm lý nào của bản thân khiến bạn tốn sức nhất?',
+      [
+        { id: 'Y18_Q4_A', labelVi: 'Tự tạo áp lực cầu toàn quá mức, dễ đa nghi hoặc rơi vào vòng xoáy suy nghĩ tiêu cực kéo dài' },
+        { id: 'Y18_Q4_B', labelVi: 'Tính tự tôn và hiếu thắng cao, dễ nóng nảy cắt đứt quan hệ hoặc quyết định vội vàng' },
+        { id: 'Y18_Q4_C', labelVi: 'Tương đối ôn hòa, biết tự trấn an và hiếm khi để cảm xúc cực đoan kéo dài' },
+        { id: 'Y18_Q4_NA', labelVi: 'Không rõ / Biến đổi tùy hoàn cảnh' },
+      ],
+      {
+        Y18_Q4_A: {
+          op: 'or',
+          args: [
+            { op: 'palace_has_sihua', palace: 'Mệnh', transforms: ['Hóa Kỵ'] },
+            { op: 'palace_has_sihua', palace: 'Phúc Đức', transforms: ['Hóa Kỵ'] },
+            { op: 'palace_has_any_star', palace: 'Mệnh', stars: ['Địa Không', 'Địa Kiếp', 'Đà La'] },
+          ],
+        },
+        Y18_Q4_B: {
+          op: 'or',
+          args: [
+            { op: 'palace_has_sihua', palace: 'Mệnh', transforms: ['Hóa Quyền'] },
+            { op: 'palace_has_any_star', palace: 'Mệnh', stars: ['Kình Dương', 'Hỏa Tinh', 'Linh Tinh'] },
+          ],
+        },
+        Y18_Q4_C: { op: 'otherwise' },
+      },
+    ),
+    makeQ(
+      'PERSONALITY_SHADOW',
+      'Khi mệt mỏi tinh thần hoặc cần nạp lại năng lượng sau đợt chạy dự án căng, bạn thường tìm về trạng thái nào?',
+      [
+        { id: 'Y18_Q5_A', labelVi: 'Sắp xếp lại kế hoạch trật tự, tìm sự an tâm qua gia đình và nề nếp ổn định' },
+        { id: 'Y18_Q5_B', labelVi: 'Rút vào không gian riêng tư đọc sách, nghe nhạc, chiêm nghiệm nội tâm một mình' },
+        { id: 'Y18_Q5_C', labelVi: 'Lao vào rèn luyện thể lực, đi xa hoặc đặt ngay mục tiêu thử thách mới để quên mệt mỏi' },
+        { id: 'Y18_Q5_D', labelVi: 'Gặp gỡ bạn bè trò chuyện, trải nghiệm ẩm thực – giải trí hoặc thay đổi không khí liên tục' },
+        { id: 'Y18_Q5_NA', labelVi: 'Không có thói quen cố định' },
+      ],
+      {
+        Y18_Q5_A: { op: 'palace_has_any_star', palace: 'Phúc Đức', stars: ['Tử Vi', 'Thiên Phủ', 'Thiên Tướng', 'Thiên Lương'] },
+        Y18_Q5_B: { op: 'palace_has_any_star', palace: 'Phúc Đức', stars: ['Thái Dương', 'Thái Âm', 'Thiên Cơ', 'Thiên Đồng'] },
+        Y18_Q5_C: { op: 'palace_has_any_star', palace: 'Phúc Đức', stars: ['Thất Sát', 'Phá Quân', 'Vũ Khúc', 'Liêm Trinh'] },
+        Y18_Q5_D: { op: 'palace_has_any_star', palace: 'Phúc Đức', stars: ['Tham Lang', 'Cự Môn', 'Văn Xương', 'Văn Khúc'] },
+      },
+    ),
+    makeQ(
+      'PERSONALITY_SHADOW',
+      'Nhìn thẳng vào cá tính thật của mình ở tuổi đôi mươi, câu nhận xét nào mô tả sát nhất con người bạn?',
+      [
+        { id: 'Y18_Q6_A', labelVi: 'Ưa đột phá khác biệt, từng trải qua giai đoạn hoang mang định hướng hoặc tự đập bỏ lộ trình cũ' },
+        { id: 'Y18_Q6_B', labelVi: 'Rất thực tế, tham vọng rõ ràng, có kỷ luật thép và khó chấp nhận vị thế lép vế' },
+        { id: 'Y18_Q6_C', labelVi: 'Dĩ hòa vi quý, ưu tiên sự yên ổn và khéo léo dung hòa nhiều phía' },
+        { id: 'Y18_Q6_NA', labelVi: 'Không nghiêng rõ về kiểu nào' },
+      ],
+      {
+        Y18_Q6_A: {
+          op: 'or',
+          args: [
+            { op: 'palace_has_tuan_triet', palace: 'Mệnh' },
+            { op: 'palace_has_any_star', palace: 'Mệnh', stars: ['Phá Quân', 'Địa Không', 'Địa Kiếp'] },
+          ],
+        },
+        Y18_Q6_B: {
+          op: 'or',
+          args: [
+            { op: 'palace_has_any_star', palace: 'Mệnh', stars: ['Tử Vi', 'Vũ Khúc', 'Thất Sát', 'Kình Dương'] },
+            { op: 'palace_has_sihua', palace: 'Mệnh', transforms: ['Hóa Quyền', 'Hóa Khoa'] },
+          ],
+        },
+        Y18_Q6_C: { op: 'otherwise' },
+      },
+    ),
+
+    // ── AXIS 2: KINSHIP_ORIGIN (6 questions) ──
+    makeQ(
+      'KINSHIP_ORIGIN',
+      'Vị thế tự lập và sự gắn kết của bạn trong hàng anh chị em ruột hiện nay khớp với mẫu nào?',
+      [
+        { id: 'Y18_Q7_A', labelVi: 'Là con một hoặc người tự chủ tài chính – sinh hoạt sớm nhất trong anh chị em' },
+        { id: 'Y18_Q7_B', labelVi: 'Anh chị em cách tuổi xa hoặc mỗi người theo một hướng hoàn toàn tách biệt' },
+        { id: 'Y18_Q7_C', labelVi: 'Bạn thường là người đứng ra quyết định hoặc gánh vác việc chung cho anh chị em' },
+        { id: 'Y18_Q7_D', labelVi: 'Anh chị em gần tuổi, từng hỗ trợ chỗ ở hoặc giới thiệu cơ hội học – làm cho nhau' },
+        { id: 'Y18_Q7_NA', labelVi: 'Không rõ / Không khớp đặc thù nào' },
+      ],
+      {
+        Y18_Q7_A: {
           op: 'or',
           args: [
             { op: 'cuc_in', cucNumbers: [2] },
             { op: 'palace_has_any_star', palace: 'Huynh Đệ', stars: ['Cô Thần', 'Quả Tú', 'Đà La'] },
           ],
         },
-        Y18_Q2_B: {
+        Y18_Q7_B: {
           op: 'or',
           args: [
             { op: 'cuc_in', cucNumbers: [4] },
             { op: 'palace_has_any_star', palace: 'Huynh Đệ', stars: ['Thất Sát', 'Kình Dương', 'Vũ Khúc'] },
           ],
         },
-        Y18_Q2_C: {
+        Y18_Q7_C: {
           op: 'or',
           args: [
             { op: 'cuc_in', cucNumbers: [6] },
@@ -81,7 +178,7 @@ export const COHORT_18_24 = {
             { op: 'palace_has_sihua', palace: 'Huynh Đệ', transforms: ['Hóa Quyền'] },
           ],
         },
-        Y18_Q2_D: {
+        Y18_Q7_D: {
           op: 'or',
           args: [
             { op: 'cuc_in', cucNumbers: [3] },
@@ -89,414 +186,73 @@ export const COHORT_18_24 = {
           ],
         },
       },
-      likelihoodMatrixMicro: buildPartitionMatrix(P_TAM_HOP, 760_000, 60_000, [
-        'Y18_Q2_A', 'Y18_Q2_B', 'Y18_Q2_C', 'Y18_Q2_D', 'Y18_Q2_NA',
-      ]),
-    },
-    {
-      category: 'RETRODICTIVE_TIMELINE',
-      promptVi:
-        'Quỹ đạo học tập và dịch chuyển địa bàn sống của bạn từ năm 18 tuổi tới nay diễn ra thế nào?',
-      options: [
-        { id: 'Y18_Q3_A', labelVi: 'Đi thẳng một chuyên ngành chọn từ đầu, bước ngoặt lớn đến từ một kỳ thi tuyển duy nhất' },
-        { id: 'Y18_Q3_B', labelVi: 'Học tập và làm việc ngay tại địa phương gia đình hoặc ưu tiên nền tảng ổn định ít xê dịch' },
-        { id: 'Y18_Q3_C', labelVi: 'Rời quê đi tỉnh/nước khác ngay tuổi 18 hoặc từng chủ động rẽ ngang đổi ngành học' },
-        { id: 'Y18_Q3_NA', labelVi: 'Lộ trình khác / Không xác định rõ' },
+    ),
+    makeQ(
+      'KINSHIP_ORIGIN',
+      'Tính cách và cách định hướng cuộc sống của cha mẹ đối với bạn từ nhỏ đến tuổi trưởng thành giống kiểu nào?',
+      [
+        { id: 'Y18_Q8_A', labelVi: 'Cha mẹ năng động, tự lập bươn chải mạnh hoặc công việc gia đình có nhiều biến chuyển' },
+        { id: 'Y18_Q8_B', labelVi: 'Cha mẹ làm công chức, giáo dục, y tế hoặc giữ gia phong chuẩn mực ổn định' },
+        { id: 'Y18_Q8_C', labelVi: 'Cha mẹ thẳng tính, đặt kỳ vọng cao về thành tích và có uy quyền rõ trong nhà' },
+        { id: 'Y18_Q8_D', labelVi: 'Cha mẹ nhẹ nhàng tâm lý, tôn trọng lựa chọn riêng của con và ít ép buộc' },
+        { id: 'Y18_Q8_NA', labelVi: 'Không rõ / Khó phân loại' },
       ],
-      chartPredicates: {
-        Y18_Q3_A: { op: 'menh_branch_group', group: 'TU_CHINH' },
-        Y18_Q3_B: { op: 'menh_branch_group', group: 'TU_MO' },
-        Y18_Q3_C: { op: 'menh_branch_group', group: 'TU_SINH' },
+      {
+        Y18_Q8_A: { op: 'palace_has_any_star', palace: 'Phụ Mẫu', stars: ['Thất Sát', 'Phá Quân', 'Tham Lang', 'Thiên Mã'] },
+        Y18_Q8_B: { op: 'palace_has_any_star', palace: 'Phụ Mẫu', stars: ['Thiên Phủ', 'Thiên Lương', 'Thiên Tướng', 'Văn Xương'] },
+        Y18_Q8_C: { op: 'palace_has_any_star', palace: 'Phụ Mẫu', stars: ['Vũ Khúc', 'Thái Dương', 'Cự Môn', 'Liêm Trinh'] },
+        Y18_Q8_D: { op: 'palace_has_any_star', palace: 'Phụ Mẫu', stars: ['Thái Âm', 'Thiên Đồng', 'Tử Vi', 'Thiên Cơ'] },
       },
-      likelihoodMatrixMicro: buildPartitionMatrix(P_TU_LOAI, 760_000, 80_000, [
-        'Y18_Q3_A', 'Y18_Q3_B', 'Y18_Q3_C', 'Y18_Q3_NA',
-      ]),
-    },
-    {
-      category: 'SOMATIC_MEDICAL',
-      promptVi:
-        'Nếu từng có vết sẹo nhỏ, nhổ răng khôn lệch hoặc bên cơ vai – cổ hay mỏi hơn khi ngồi học, chúng tập trung ở phía nào?',
-      options: [
-        { id: 'Y18_Q4_A', labelVi: 'Tập trung rõ hơn ở nửa người bên trái hoặc vùng đầu mặt' },
-        { id: 'Y18_Q4_B', labelVi: 'Tập trung rõ hơn ở nửa người bên phải' },
-        { id: 'Y18_Q4_NA', labelVi: 'Cân bằng hai bên / Chưa từng có sẹo hay tiểu phẫu' },
+    ),
+    makeQ(
+      'KINSHIP_ORIGIN',
+      'Thực tế sự gắn kết giữa bạn với cha mẹ ở tuổi 18–24 thiên về trạng thái nào?',
+      [
+        { id: 'Y18_Q9_A', labelVi: 'Cha mẹ là hậu phương tài chính – tinh thần vững vàng, giao tiếp rất thuận hòa' },
+        { id: 'Y18_Q9_B', labelVi: 'Bất đồng quan điểm rõ với cha hoặc mẹ, ít chia sẻ chuyện riêng hoặc sớm tự lập xa nhà' },
+        { id: 'Y18_Q9_C', labelVi: 'Hòa nhã chừng mực, giữ sự độc lập vừa phải' },
+        { id: 'Y18_Q9_NA', labelVi: 'Không muốn chia sẻ / Không rõ' },
       ],
-      chartPredicates: {
-        Y18_Q4_A: { op: 'menh_branch_parity', parity: 0 },
-        Y18_Q4_B: { op: 'menh_branch_parity', parity: 1 },
-      },
-      likelihoodMatrixMicro: buildPartitionMatrix(P_PARITY, 800_000, 100_000, [
-        'Y18_Q4_A', 'Y18_Q4_B', 'Y18_Q4_NA',
-      ]),
-    },
-    {
-      category: 'RETRODICTIVE_TIMELINE',
-      promptVi:
-        'Khoản thu nhập tự kiếm đáng kể đầu tiên của bạn trong giai đoạn sinh viên/khởi đầu sự nghiệp đến từ mảng nào?',
-      options: [
-        { id: 'Y18_Q5_A', labelVi: 'Nghiên cứu, lập trình, phân tích dữ liệu hoặc nhận dự án độc lập làm từ xa' },
-        { id: 'Y18_Q5_B', labelVi: 'Giảng dạy, gia sư, biên tập, thiết kế hoặc trợ giảng học thuật' },
-        { id: 'Y18_Q5_C', labelVi: 'Kinh doanh, truyền thông, tổ chức sự kiện hoặc bán hàng trực tiếp' },
-        { id: 'Y18_Q5_D', labelVi: 'Kỹ thuật vận hành, tài chính kế toán hoặc thực tập doanh nghiệp quy chuẩn' },
-        { id: 'Y18_Q5_NA', labelVi: 'Chưa đi làm hoặc đa dạng không phân nhóm' },
-      ],
-      chartPredicates: {
-        Y18_Q5_A: {
+      {
+        Y18_Q9_A: {
           op: 'or',
           args: [
-            { op: 'palace_has_any_star', palace: 'Quan Lộc', stars: ['Thiên Cơ', 'Cự Môn', 'Thái Âm'] },
-            { op: 'palace_has_sihua', palace: 'Quan Lộc', transforms: ['Hóa Kỵ'] },
+            { op: 'palace_has_sihua', palace: 'Phụ Mẫu', transforms: ['Hóa Lộc', 'Hóa Khoa'] },
+            { op: 'palace_has_any_star', palace: 'Phụ Mẫu', stars: ['Thiên Phủ', 'Thiên Lương', 'Thái Âm', 'Thiên Đồng'] },
           ],
         },
-        Y18_Q5_B: {
+        Y18_Q9_B: {
           op: 'or',
           args: [
-            { op: 'palace_has_any_star', palace: 'Quan Lộc', stars: ['Văn Xương', 'Văn Khúc', 'Thiên Lương'] },
-            { op: 'palace_has_sihua', palace: 'Quan Lộc', transforms: ['Hóa Khoa'] },
+            { op: 'palace_has_sihua', palace: 'Phụ Mẫu', transforms: ['Hóa Kỵ'] },
+            { op: 'palace_has_tuan_triet', palace: 'Phụ Mẫu' },
+            { op: 'palace_has_any_star', palace: 'Phụ Mẫu', stars: ['Kình Dương', 'Đà La', 'Hỏa Tinh', 'Địa Kiếp'] },
           ],
         },
-        Y18_Q5_C: {
-          op: 'or',
-          args: [
-            { op: 'palace_has_any_star', palace: 'Quan Lộc', stars: ['Thái Dương', 'Tham Lang', 'Thiên Mã'] },
-            { op: 'palace_has_sihua', palace: 'Quan Lộc', transforms: ['Hóa Lộc'] },
-          ],
-        },
-        Y18_Q5_D: {
-          op: 'or',
-          args: [
-            { op: 'palace_has_any_star', palace: 'Quan Lộc', stars: ['Vũ Khúc', 'Thiên Phủ', 'Thất Sát'] },
-            { op: 'palace_has_sihua', palace: 'Quan Lộc', transforms: ['Hóa Quyền'] },
-          ],
-        },
+        Y18_Q9_C: { op: 'otherwise' },
       },
-      likelihoodMatrixMicro: buildPartitionMatrix(P_SEASON_SHIFT, 740_000, 80_000, [
-        'Y18_Q5_A', 'Y18_Q5_B', 'Y18_Q5_C', 'Y18_Q5_D', 'Y18_Q5_NA',
-      ]),
-    },
-    {
-      category: 'KINSHIP_TOPOLOGY',
-      promptVi:
-        'Trong giai đoạn 18–24 tuổi hiện nay, ưu tiên thực tế chiếm nhiều thời gian và ngân sách nhất của bạn nằm ở trục nào?',
-      options: [
-        { id: 'Y18_Q6_A', labelVi: 'Khẳng định bản sắc cá nhân, nâng cấp học vấn và tự do tinh thần' },
-        { id: 'Y18_Q6_B', labelVi: 'Tích lũy kinh nghiệm thực tập, chứng chỉ nghề nghiệp và thăng tiến sớm' },
-        { id: 'Y18_Q6_C', labelVi: 'Mở rộng trải nghiệm xa nhà, du học/chuyển vùng và kiếm thu nhập độc lập' },
-        { id: 'Y18_Q6_D', labelVi: 'Gắn bó với một mối quan hệ tình cảm nghiêm túc hướng tới tương lai chung' },
-        { id: 'Y18_Q6_NA', labelVi: 'Cân bằng đều các mặt / Chưa rõ trọng tâm' },
+    ),
+    makeQ(
+      'KINSHIP_ORIGIN',
+      'Mối tình nghiêm túc đầu tiên (hoặc xu hướng tình cảm từ 18 đến 24 tuổi) của bạn phản ánh đặc điểm nào?',
+      [
+        { id: 'Y18_Q10_A', labelVi: 'Quen qua môi trường học tập/công việc và gắn bó bền bỉ, ổn định lâu dài' },
+        { id: 'Y18_Q10_B', labelVi: 'Có chênh lệch tuổi tác/nền tảng rõ hoặc từng trải qua giai đoạn yêu xa khác tỉnh/nước' },
+        { id: 'Y18_Q10_C', labelVi: 'Tập trung hoàn toàn vào học tập sự nghiệp, chưa từng có mối quan hệ kéo dài trên 1 năm' },
+        { id: 'Y18_Q10_D', labelVi: 'Từng có bước ngoặt chia tay hoặc biến cố cảm xúc sâu sắc trước tuổi 24' },
+        { id: 'Y18_Q10_NA', labelVi: 'Không rõ / Không thuộc các mẫu trên' },
       ],
-      chartPredicates: {
-        Y18_Q6_A: { op: 'than_palace_in', palaces: ['Mệnh', 'Phúc Đức'] },
-        Y18_Q6_B: { op: 'than_palace_in', palaces: ['Quan Lộc'] },
-        Y18_Q6_C: { op: 'than_palace_in', palaces: ['Thiên Di', 'Tài Bạch'] },
-        Y18_Q6_D: { op: 'than_palace_in', palaces: ['Phu Thê'] },
-      },
-      likelihoodMatrixMicro: buildPartitionMatrix(P_THAN_PALACE, 720_000, 100_000, [
-        'Y18_Q6_A', 'Y18_Q6_B', 'Y18_Q6_C', 'Y18_Q6_D', 'Y18_Q6_NA',
-      ]),
-    },
-    {
-      category: 'SOMATIC_MEDICAL',
-      promptVi:
-        'Khi thức khuya chạy hạn bài tập hoặc thiếu ngủ nhiều ngày liên tiếp, biểu hiện cơ thể nào rõ nhất ở bạn?',
-      options: [
-        { id: 'Y18_Q7_A', labelVi: 'Bàn chân dễ lạnh buốt hoặc mỏi vùng thắt lưng khi ngồi học lâu' },
-        { id: 'Y18_Q7_B', labelVi: 'Nhịp tim đập nhanh rõ khi uống cà phê, kèm khô rát mắt' },
-        { id: 'Y18_Q7_OTH', labelVi: 'Không nhạy cảm đặc biệt ở hai nhóm biểu hiện này' },
-        { id: 'Y18_Q7_NA', labelVi: 'Không rõ' },
-      ],
-      chartPredicates: {
-        Y18_Q7_A: { op: 'shichen_in', branches: [0] },
-        Y18_Q7_B: { op: 'shichen_in', branches: [6] },
-        Y18_Q7_OTH: { op: 'otherwise' },
-      },
-      likelihoodMatrixMicro: buildAxisMatrix(0, 6, 'Y18_Q7_A', 'Y18_Q7_B', 'Y18_Q7_OTH', 'Y18_Q7_NA'),
-    },
-    {
-      category: 'SOMATIC_MEDICAL',
-      promptVi:
-        'Khi bỏ bữa hoặc ăn uống lệch giờ trong mùa thi cử, phản ứng tiêu hóa – giấc ngủ nào hay gặp nhất?',
-      options: [
-        { id: 'Y18_Q8_A', labelVi: 'Dễ căng tức vùng hạ sườn và ngủ chập chờn đoạn 1h–3h sáng' },
-        { id: 'Y18_Q8_B', labelVi: 'Dễ trào ngược dạ dày hoặc đầy hơi chướng bụng vào đầu giờ chiều' },
-        { id: 'Y18_Q8_OTH', labelVi: 'Hệ tiêu hóa ổn định ít biểu hiện' },
-        { id: 'Y18_Q8_NA', labelVi: 'Không rõ' },
-      ],
-      chartPredicates: {
-        Y18_Q8_A: { op: 'shichen_in', branches: [1] },
-        Y18_Q8_B: { op: 'shichen_in', branches: [7] },
-        Y18_Q8_OTH: { op: 'otherwise' },
-      },
-      likelihoodMatrixMicro: buildAxisMatrix(1, 7, 'Y18_Q8_A', 'Y18_Q8_B', 'Y18_Q8_OTH', 'Y18_Q8_NA'),
-    },
-    {
-      category: 'SOMATIC_MEDICAL',
-      promptVi:
-        'Trong nhịp sinh hoạt tuổi sinh viên khi thời tiết chuyển mùa, bạn hay gặp dấu hiệu nào hơn?',
-      options: [
-        { id: 'Y18_Q9_A', labelVi: 'Dễ nghẹt mũi, ho khan hoặc nhạy cảm phế quản lúc sáng sớm (3h–5h)' },
-        { id: 'Y18_Q9_B', labelVi: 'Dễ khát nước về chiều hoặc căng mỏi bắp chân cuối ngày' },
-        { id: 'Y18_Q9_OTH', labelVi: 'Không gặp hai biểu hiện trên' },
-        { id: 'Y18_Q9_NA', labelVi: 'Không rõ' },
-      ],
-      chartPredicates: {
-        Y18_Q9_A: { op: 'shichen_in', branches: [2] },
-        Y18_Q9_B: { op: 'shichen_in', branches: [8] },
-        Y18_Q9_OTH: { op: 'otherwise' },
-      },
-      likelihoodMatrixMicro: buildAxisMatrix(2, 8, 'Y18_Q9_A', 'Y18_Q9_B', 'Y18_Q9_OTH', 'Y18_Q9_NA'),
-    },
-    {
-      category: 'SOMATIC_MEDICAL',
-      promptVi:
-        'Về cơ địa nhạy cảm niêm mạc hằng ngày ở tuổi 18–24, bạn thường gặp tình huống nào rõ hơn?',
-      options: [
-        { id: 'Y18_Q10_A', labelVi: 'Đường ruột nhạy cảm với sữa hoặc đồ lạnh vào sáng sớm (5h–7h)' },
-        { id: 'Y18_Q10_B', labelVi: 'Viêm mũi dị ứng hoặc khô rát họng mỗi khi gió lạnh chiều tối' },
-        { id: 'Y18_Q10_OTH', labelVi: 'Không có cơ địa nhạy cảm trên' },
-        { id: 'Y18_Q10_NA', labelVi: 'Không rõ' },
-      ],
-      chartPredicates: {
-        Y18_Q10_A: { op: 'shichen_in', branches: [3] },
-        Y18_Q10_B: { op: 'shichen_in', branches: [9] },
-        Y18_Q10_OTH: { op: 'otherwise' },
-      },
-      likelihoodMatrixMicro: buildAxisMatrix(3, 9, 'Y18_Q10_A', 'Y18_Q10_B', 'Y18_Q10_OTH', 'Y18_Q10_NA'),
-    },
-    {
-      category: 'RETRODICTIVE_TIMELINE',
-      promptVi:
-        'Theo lời kể của cha mẹ hoặc giấy chứng sinh, thời điểm bạn chào đời rơi vào khung nào sau đây?',
-      options: [
-        { id: 'Y18_Q11_A', labelVi: 'Buổi sáng lúc phố xá vừa nhộn nhịp bắt đầu ngày làm việc (7h–9h)' },
-        { id: 'Y18_Q11_B', labelVi: 'Buổi tối sau giờ cơm chiều khi gia đình đã sum họp nghỉ ngơi (19h–21h)' },
-        { id: 'Y18_Q11_OTH', labelVi: 'Sinh vào khung giờ khác trong ngày hoặc đêm' },
-        { id: 'Y18_Q11_NA', labelVi: 'Gia đình hoàn toàn không nhớ khung giờ sinh' },
-      ],
-      chartPredicates: {
-        Y18_Q11_A: { op: 'shichen_in', branches: [4] },
-        Y18_Q11_B: { op: 'shichen_in', branches: [10] },
-        Y18_Q11_OTH: { op: 'otherwise' },
-      },
-      likelihoodMatrixMicro: buildAxisMatrix(4, 10, 'Y18_Q11_A', 'Y18_Q11_B', 'Y18_Q11_OTH', 'Y18_Q11_NA'),
-    },
-    {
-      category: 'KINSHIP_TOPOLOGY',
-      promptVi:
-        'Khoảng cách địa lý sinh sống hiện tại giữa bạn và gia đình gốc (cha mẹ, anh chị em) thuộc nhóm nào?',
-      options: [
-        { id: 'Y18_Q12_A', labelVi: 'Đang học đại học hoặc làm việc ở thành phố/quốc gia khác xa gia đình' },
-        { id: 'Y18_Q12_B', labelVi: 'Sống chung nhà hoặc ở cùng thành phố, gặp gỡ gia đình hằng tuần' },
-        { id: 'Y18_Q12_OTH', labelVi: 'Ở cách một quãng trung bình, đi về định kỳ theo tháng hoặc dịp lễ' },
-        { id: 'Y18_Q12_NA', labelVi: 'Không rõ' },
-      ],
-      chartPredicates: {
-        Y18_Q12_A: {
-          op: 'or',
-          args: [
-            { op: 'palace_has_any_star', palace: 'Thiên Di', stars: ['Thiên Mã', 'Thái Dương', 'Thất Sát'] },
-            { op: 'palace_has_tuan_triet', palace: 'Điền Trạch' },
-          ],
-        },
-        Y18_Q12_B: {
-          op: 'or',
-          args: [
-            { op: 'palace_has_any_star', palace: 'Điền Trạch', stars: ['Thiên Phủ', 'Thái Âm', 'Tả Phụ'] },
-            { op: 'palace_has_sihua', palace: 'Điền Trạch', transforms: ['Hóa Lộc'] },
-          ],
-        },
-        Y18_Q12_OTH: { op: 'otherwise' },
-      },
-      likelihoodMatrixMicro: buildAxisMatrix(5, 11, 'Y18_Q12_A', 'Y18_Q12_B', 'Y18_Q12_OTH', 'Y18_Q12_NA'),
-    },
-
-    // ── Q13..Q24: Expanded 18–24 Deepening Questions (8 ChartIR + 4 Shichen) ──
-    {
-      category: 'RETRODICTIVE_TIMELINE',
-      promptVi:
-        'Khi tham gia dự án nhóm ở đại học hoặc kỳ thực tập đầu tiên (18–24 tuổi), vai trò thực tế bạn thường đảm nhận là gì?',
-      options: [
-        { id: 'Y18_Q13_A', labelVi: 'Làm trưởng nhóm điều phối phân công tiến độ và đại diện bảo vệ trước hội đồng' },
-        { id: 'Y18_Q13_B', labelVi: 'Phụ trách phân tích chuyên sâu, viết báo cáo kỹ thuật hoặc thiết kế phương án hậu cần' },
-        { id: 'Y18_Q13_C', labelVi: 'Trực tiếp xông pha giải quyết khâu khó nhất, làm việc tốc độ cao dưới áp lực hạn chót' },
-        { id: 'Y18_Q13_D', labelVi: 'Phụ trách thuyết trình, kết nối đối ngoại, sáng tạo nội dung hoặc phản biện ý tưởng' },
-        { id: 'Y18_Q13_NA', labelVi: 'Đảm nhận linh hoạt nhiều vai trò khác nhau' },
-      ],
-      chartPredicates: {
-        Y18_Q13_A: { op: 'palace_has_any_star', palace: 'Mệnh', stars: ['Tử Vi', 'Thiên Phủ', 'Thiên Tướng', 'Thái Dương'] },
-        Y18_Q13_B: { op: 'palace_has_any_star', palace: 'Mệnh', stars: ['Thiên Cơ', 'Thái Âm', 'Thiên Lương', 'Văn Xương'] },
-        Y18_Q13_C: { op: 'palace_has_any_star', palace: 'Mệnh', stars: ['Thất Sát', 'Phá Quân', 'Vũ Khúc', 'Liêm Trinh'] },
-        Y18_Q13_D: { op: 'palace_has_any_star', palace: 'Mệnh', stars: ['Thiên Đồng', 'Tham Lang', 'Cự Môn', 'Văn Khúc'] },
-      },
-      likelihoodMatrixMicro: buildPartitionMatrix(P_ALT_QUAD, 700_000, 100_000, [
-        'Y18_Q13_A', 'Y18_Q13_B', 'Y18_Q13_C', 'Y18_Q13_D', 'Y18_Q13_NA',
-      ]),
-    },
-    {
-      category: 'RETRODICTIVE_TIMELINE',
-      promptVi:
-        'Khi chọn ngành học hoặc định hướng nghề nghiệp đầu tiên sau tuổi 18, cơ chế ra quyết định thực tế của bạn giống mẫu nào nhất?',
-      options: [
-        { id: 'Y18_Q14_A', labelVi: 'Tự mình quyết định dứt khoát theo sở thích lõi dù gia đình góp ý hướng khác' },
-        { id: 'Y18_Q14_B', labelVi: 'Chịu ảnh hưởng mạnh từ môi trường xung quanh, gợi ý của thầy cô hoặc bạn bè cùng khóa' },
-        { id: 'Y18_Q14_NA', labelVi: 'Kết hợp cả hai / Không nghiêng hẳn bên nào' },
-      ],
-      chartPredicates: {
-        Y18_Q14_A: { op: 'menh_vo_chinh_dieu', expected: false },
-        Y18_Q14_B: { op: 'menh_vo_chinh_dieu', expected: true },
-      },
-      likelihoodMatrixMicro: buildPartitionMatrix(P_PARITY, 740_000, 120_000, [
-        'Y18_Q14_A', 'Y18_Q14_B', 'Y18_Q14_NA',
-      ]),
-    },
-    {
-      category: 'RETRODICTIVE_TIMELINE',
-      promptVi:
-        'Theo thông tin từ sổ tiêm chủng hoặc lời kể mẹ, bạn ra đời vào khoảng ánh sáng nào trong ngày?',
-      options: [
-        { id: 'Y18_Q15_A', labelVi: 'Tối muộn tới nửa đêm rạng sáng (khoảng 21h đến 3h)' },
-        { id: 'Y18_Q15_B', labelVi: 'Rạng sáng tới giữa buổi sáng (khoảng 3h đến 9h)' },
-        { id: 'Y18_Q15_C', labelVi: 'Gần trưa tới đầu giờ chiều (khoảng 9h đến 15h)' },
-        { id: 'Y18_Q15_D', labelVi: 'Chiều muộn tới đầu buổi tối (khoảng 15h đến 21h)' },
-        { id: 'Y18_Q15_NA', labelVi: 'Không có thông tin khoảng ánh sáng lúc sinh' },
-      ],
-      chartPredicates: {
-        Y18_Q15_A: { op: 'shichen_in', branches: [11, 0, 1] },
-        Y18_Q15_B: { op: 'shichen_in', branches: [2, 3, 4] },
-        Y18_Q15_C: { op: 'shichen_in', branches: [5, 6, 7] },
-        Y18_Q15_D: { op: 'shichen_in', branches: [8, 9, 10] },
-      },
-      likelihoodMatrixMicro: buildPartitionMatrix(P_SEASON_SHIFT, 750_000, 70_000, [
-        'Y18_Q15_A', 'Y18_Q15_B', 'Y18_Q15_C', 'Y18_Q15_D', 'Y18_Q15_NA',
-      ]),
-    },
-    {
-      category: 'KINSHIP_TOPOLOGY',
-      promptVi:
-        'Nguồn hỗ trợ quan trọng nhất giúp bạn có cơ hội thực tập, học bổng hoặc dự án đầu tiên thường đến từ đâu?',
-      options: [
-        { id: 'Y18_Q16_A', labelVi: 'Thầy cô hướng dẫn, đàn anh đàn chị khóa trên hoặc người cố vấn lớn tuổi' },
-        { id: 'Y18_Q16_B', labelVi: 'Nhóm bạn thân cùng lớp, câu lạc bộ sinh viên hoặc cộng đồng chuyên ngành' },
-        { id: 'Y18_Q16_C', labelVi: 'Hoàn toàn tự nộp hồ sơ cạnh tranh công khai không qua giới thiệu' },
-        { id: 'Y18_Q16_D', labelVi: 'Mạng lưới quen biết của cha mẹ hoặc người thân trong gia đình' },
-        { id: 'Y18_Q16_NA', labelVi: 'Chưa từng đi thực tập hoặc nhiều nguồn đan xen' },
-      ],
-      chartPredicates: {
-        Y18_Q16_A: { op: 'palace_has_any_star', palace: 'Nô Bộc', stars: ['Thiên Khôi', 'Thiên Việt', 'Thiên Lương', 'Văn Xương'] },
-        Y18_Q16_B: { op: 'palace_has_any_star', palace: 'Nô Bộc', stars: ['Tả Phụ', 'Hữu Bật', 'Thiên Đồng', 'Tham Lang'] },
-        Y18_Q16_C: { op: 'palace_has_any_star', palace: 'Nô Bộc', stars: ['Thất Sát', 'Vũ Khúc', 'Cô Thần', 'Kình Dương'] },
-        Y18_Q16_D: { op: 'palace_has_any_star', palace: 'Phụ Mẫu', stars: ['Tử Vi', 'Thiên Phủ', 'Thái Dương', 'Lộc Tồn'] },
-      },
-      likelihoodMatrixMicro: buildPartitionMatrix(P_ALT_QUAD, 700_000, 100_000, [
-        'Y18_Q16_A', 'Y18_Q16_B', 'Y18_Q16_C', 'Y18_Q16_D', 'Y18_Q16_NA',
-      ]),
-    },
-    {
-      category: 'SOMATIC_MEDICAL',
-      promptVi:
-        'Trong giai đoạn 18–24 tuổi, tình trạng sức khỏe nào từng khiến bạn phải đi khám hoặc uống thuốc nhiều lần nhất?',
-      options: [
-        { id: 'Y18_Q17_A', labelVi: 'Mất ngủ, đau nửa đầu, căng thẳng thần kinh hoặc tăng độ cận nhanh' },
-        { id: 'Y18_Q17_B', labelVi: 'Đau dạ dày, viêm đại tràng nhẹ hoặc rối loạn tiêu hóa khi ăn ngoài' },
-        { id: 'Y18_Q17_C', labelVi: 'Viêm xoang, viêm mũi dị ứng hoặc cảm cúm đường hô hấp' },
-        { id: 'Y18_Q17_D', labelVi: 'Mụn nội tiết, dị ứng da hoặc chấn thương khớp khi tập thể thao' },
-        { id: 'Y18_Q17_NA', labelVi: 'Khỏe mạnh, hầu như không phải khám bệnh' },
-      ],
-      chartPredicates: {
-        Y18_Q17_A: { op: 'palace_has_any_star', palace: 'Tật Ách', stars: ['Thiên Cơ', 'Thái Dương', 'Thái Âm', 'Linh Tinh'] },
-        Y18_Q17_B: { op: 'palace_has_any_star', palace: 'Tật Ách', stars: ['Tử Vi', 'Thiên Phủ', 'Thiên Đồng', 'Cự Môn'] },
-        Y18_Q17_C: { op: 'palace_has_any_star', palace: 'Tật Ách', stars: ['Vũ Khúc', 'Thất Sát', 'Kình Dương', 'Đà La'] },
-        Y18_Q17_D: { op: 'palace_has_any_star', palace: 'Tật Ách', stars: ['Liêm Trinh', 'Tham Lang', 'Phá Quân', 'Hỏa Tinh'] },
-      },
-      likelihoodMatrixMicro: buildPartitionMatrix(P_QUADRANT, 690_000, 100_000, [
-        'Y18_Q17_A', 'Y18_Q17_B', 'Y18_Q17_C', 'Y18_Q17_D', 'Y18_Q17_NA',
-      ]),
-    },
-    {
-      category: 'RETRODICTIVE_TIMELINE',
-      promptVi:
-        'Chuyện quản lý tiền sinh hoạt và khoản tiết kiệm cá nhân đầu tiên ở tuổi 18–24 của bạn có đặc điểm nào?',
-      options: [
-        { id: 'Y18_Q18_A', labelVi: 'Sớm có quỹ tiết kiệm hoặc đầu tư nhỏ có kỷ luật ngay từ những năm đại học' },
-        { id: 'Y18_Q18_B', labelVi: 'Từng có một lần hao hụt tiền đáng nhớ do mua sắm bốc đồng, cho mượn hoặc đầu tư thử' },
-        { id: 'Y18_Q18_C', labelVi: 'Thu chi vừa đủ dùng theo từng tháng, chưa có biến động lớn' },
-        { id: 'Y18_Q18_NA', labelVi: 'Chưa tự quản lý tài chính riêng' },
-      ],
-      chartPredicates: {
-        Y18_Q18_A: {
-          op: 'or',
-          args: [
-            { op: 'palace_has_sihua', palace: 'Tài Bạch', transforms: ['Hóa Lộc', 'Hóa Khoa'] },
-            { op: 'palace_has_any_star', palace: 'Tài Bạch', stars: ['Lộc Tồn', 'Thiên Phủ', 'Vũ Khúc'] },
-          ],
-        },
-        Y18_Q18_B: {
-          op: 'or',
-          args: [
-            { op: 'palace_has_any_star', palace: 'Tài Bạch', stars: ['Địa Không', 'Địa Kiếp', 'Phá Quân'] },
-            { op: 'palace_has_sihua', palace: 'Tài Bạch', transforms: ['Hóa Kỵ'] },
-          ],
-        },
-        Y18_Q18_C: { op: 'otherwise' },
-      },
-      likelihoodMatrixMicro: buildPartitionMatrix(P_TU_LOAI, 700_000, 100_000, [
-        'Y18_Q18_A', 'Y18_Q18_B', 'Y18_Q18_C', 'Y18_Q18_NA',
-      ]),
-    },
-    {
-      category: 'KINSHIP_TOPOLOGY',
-      promptVi:
-        'Khi đối mặt áp lực thi cử hoặc biến cố đầu đời ở tuổi 18–24, điểm tựa tinh thần và nếp sống dòng họ của bạn giống mẫu nào?',
-      options: [
-        { id: 'Y18_Q19_A', labelVi: 'Hậu phương gia đình – dòng họ hòa thuận vững vàng, dễ tìm thấy sự nâng đỡ tinh thần khi khó khăn' },
-        { id: 'Y18_Q19_B', labelVi: 'Tự gồng gánh áp lực một mình, hay suy tư căng thẳng hoặc ít chia sẻ khó khăn với họ hàng' },
-        { id: 'Y18_Q19_C', labelVi: 'Đời sống tinh thần bình ổn, tự cân bằng dần theo thời gian' },
-        { id: 'Y18_Q19_NA', labelVi: 'Không rõ / Không nghiêng về mẫu nào' },
-      ],
-      chartPredicates: {
-        Y18_Q19_A: {
-          op: 'or',
-          args: [
-            { op: 'palace_has_any_star', palace: 'Phúc Đức', stars: ['Thiên Đồng', 'Thiên Lương', 'Thiên Phủ', 'Thái Âm'] },
-            { op: 'palace_has_sihua', palace: 'Phúc Đức', transforms: ['Hóa Lộc', 'Hóa Khoa'] },
-          ],
-        },
-        Y18_Q19_B: {
-          op: 'or',
-          args: [
-            { op: 'palace_has_any_star', palace: 'Phúc Đức', stars: ['Phá Quân', 'Thất Sát', 'Địa Không', 'Hỏa Tinh'] },
-            { op: 'palace_has_sihua', palace: 'Phúc Đức', transforms: ['Hóa Kỵ'] },
-            { op: 'palace_has_tuan_triet', palace: 'Phúc Đức' },
-          ],
-        },
-        Y18_Q19_C: { op: 'otherwise' },
-      },
-      likelihoodMatrixMicro: buildPartitionMatrix(P_TU_LOAI, 700_000, 100_000, [
-        'Y18_Q19_A', 'Y18_Q19_B', 'Y18_Q19_C', 'Y18_Q19_NA',
-      ]),
-    },
-    {
-      category: 'KINSHIP_TOPOLOGY',
-      promptVi:
-        'Mối tình nghiêm túc đầu tiên (hoặc xu hướng tình cảm từ 18 đến 24 tuổi) của bạn phản ánh đặc điểm nào?',
-      options: [
-        { id: 'Y18_Q20_A', labelVi: 'Quen qua môi trường học tập/công việc và gắn bó bền bỉ nhiều năm' },
-        { id: 'Y18_Q20_B', labelVi: 'Có chênh lệch tuổi tác rõ hoặc từng trải qua giai đoạn yêu xa khác tỉnh/nước' },
-        { id: 'Y18_Q20_C', labelVi: 'Tập trung hoàn toàn vào học tập sự nghiệp, chưa từng có mối quan hệ kéo dài trên 1 năm' },
-        { id: 'Y18_Q20_D', labelVi: 'Từng có bước ngoặt chia tay hoặc biến cố cảm xúc sâu sắc trước tuổi 24' },
-        { id: 'Y18_Q20_NA', labelVi: 'Không rõ / Không thuộc các mẫu trên' },
-      ],
-      chartPredicates: {
-        Y18_Q20_A: { op: 'palace_has_any_star', palace: 'Phu Thê', stars: ['Thiên Phủ', 'Thái Âm', 'Thiên Tướng', 'Tả Phụ'] },
-        Y18_Q20_B: { op: 'palace_has_any_star', palace: 'Phu Thê', stars: ['Thiên Lương', 'Thiên Mã', 'Thái Dương', 'Thiên Cơ'] },
-        Y18_Q20_C: {
+      {
+        Y18_Q10_A: { op: 'palace_has_any_star', palace: 'Phu Thê', stars: ['Thiên Phủ', 'Thái Âm', 'Thiên Tướng', 'Tả Phụ'] },
+        Y18_Q10_B: { op: 'palace_has_any_star', palace: 'Phu Thê', stars: ['Thiên Lương', 'Thiên Mã', 'Thái Dương', 'Thiên Cơ'] },
+        Y18_Q10_C: {
           op: 'or',
           args: [
             { op: 'palace_has_any_star', palace: 'Phu Thê', stars: ['Cô Thần', 'Quả Tú', 'Vũ Khúc'] },
             { op: 'palace_has_tuan_triet', palace: 'Phu Thê' },
           ],
         },
-        Y18_Q20_D: {
+        Y18_Q10_D: {
           op: 'or',
           args: [
             { op: 'palace_has_any_star', palace: 'Phu Thê', stars: ['Phá Quân', 'Thất Sát', 'Liêm Trinh'] },
@@ -504,58 +260,277 @@ export const COHORT_18_24 = {
           ],
         },
       },
-      likelihoodMatrixMicro: buildPartitionMatrix(P_ADJ_PAIRS_4, 690_000, 100_000, [
-        'Y18_Q20_A', 'Y18_Q20_B', 'Y18_Q20_C', 'Y18_Q20_D', 'Y18_Q20_NA',
-      ]),
-    },
-    {
-      category: 'SOMATIC_MEDICAL',
-      promptVi:
-        'Nếu chỉ nhớ đại khái bạn sinh vào nửa đầu ngày (đêm khuya tới trước trưa) hay nửa sau ngày (trưa tới tối), thông tin nào khớp hơn?',
-      options: [
-        { id: 'Y18_Q21_A', labelVi: 'Sinh trong nửa đầu ngày (từ sau 23h đêm đến trước 11h trưa)' },
-        { id: 'Y18_Q21_B', labelVi: 'Sinh trong nửa sau ngày (từ 11h trưa đến trước 23h đêm)' },
-        { id: 'Y18_Q21_NA', labelVi: 'Hoàn toàn không nhớ sinh ban sáng hay ban chiều' },
+    ),
+    makeQ(
+      'KINSHIP_ORIGIN',
+      'Nguồn hỗ trợ quan trọng nhất giúp bạn có cơ hội thực tập, học bổng hoặc dự án đầu tiên thường đến từ đâu?',
+      [
+        { id: 'Y18_Q11_A', labelVi: 'Thầy cô hướng dẫn, đàn anh đàn chị khóa trên hoặc người cố vấn lớn tuổi' },
+        { id: 'Y18_Q11_B', labelVi: 'Nhóm bạn thân cùng lớp, câu lạc bộ sinh viên hoặc cộng đồng chuyên ngành' },
+        { id: 'Y18_Q11_C', labelVi: 'Hoàn toàn tự nộp hồ sơ cạnh tranh công khai không qua giới thiệu' },
+        { id: 'Y18_Q11_D', labelVi: 'Mạng lưới quen biết của cha mẹ hoặc người thân trong gia đình' },
+        { id: 'Y18_Q11_NA', labelVi: 'Chưa từng đi thực tập hoặc nhiều nguồn đan xen' },
       ],
-      chartPredicates: {
-        Y18_Q21_A: { op: 'shichen_in', branches: [0, 1, 2, 3, 4, 5] },
-        Y18_Q21_B: { op: 'shichen_in', branches: [6, 7, 8, 9, 10, 11] },
+      {
+        Y18_Q11_A: { op: 'palace_has_any_star', palace: 'Nô Bộc', stars: ['Thiên Khôi', 'Thiên Việt', 'Thiên Lương', 'Văn Xương'] },
+        Y18_Q11_B: { op: 'palace_has_any_star', palace: 'Nô Bộc', stars: ['Tả Phụ', 'Hữu Bật', 'Thiên Đồng', 'Tham Lang'] },
+        Y18_Q11_C: { op: 'palace_has_any_star', palace: 'Nô Bộc', stars: ['Thất Sát', 'Vũ Khúc', 'Cô Thần', 'Kình Dương'] },
+        Y18_Q11_D: { op: 'palace_has_any_star', palace: 'Phụ Mẫu', stars: ['Tử Vi', 'Thiên Phủ', 'Thái Dương', 'Lộc Tồn'] },
       },
-      likelihoodMatrixMicro: buildPartitionMatrix(P_HALF_DAY, 800_000, 100_000, [
-        'Y18_Q21_A', 'Y18_Q21_B', 'Y18_Q21_NA',
-      ]),
-    },
-    {
-      category: 'RETRODICTIVE_TIMELINE',
-      promptVi:
-        'Khi nhắc lại ngày bạn chào đời, gia đình còn nhớ mốc sinh hoạt liên tục nào diễn ra đúng lúc đó?',
-      options: [
-        { id: 'Y18_Q22_A', labelVi: 'Khuya muộn tới sáng tinh mơ (1h–7h): cả nhà còn ngủ say tới lúc mở cửa chuẩn bị ngày mới' },
-        { id: 'Y18_Q22_B', labelVi: 'Buổi sáng tới hết giờ trưa (7h–13h): giờ hành chính buổi sáng tới lúc ăn cơm trưa' },
-        { id: 'Y18_Q22_C', labelVi: 'Đầu giờ chiều tới chập tối (13h–19h): sau giờ nghỉ trưa tới lúc tan học, tan ca chiều' },
-        { id: 'Y18_Q22_D', labelVi: 'Buổi tối tới qua nửa đêm (19h–1h): sau bữa cơm chiều tối tới lúc phố xá tắt đèn' },
-        { id: 'Y18_Q22_NA', labelVi: 'Gia đình không còn nhớ mốc sinh hoạt lúc sinh' },
+    ),
+    makeQ(
+      'KINSHIP_ORIGIN',
+      'Khi đối mặt áp lực thi cử hoặc biến cố đầu đời, điểm tựa tinh thần từ gia đình – dòng họ của bạn giống mẫu nào?',
+      [
+        { id: 'Y18_Q12_A', labelVi: 'Hậu phương gia đình – dòng họ hòa thuận vững vàng, dễ tìm thấy sự nâng đỡ tinh thần' },
+        { id: 'Y18_Q12_B', labelVi: 'Tự gồng gánh áp lực một mình, hay suy tư căng thẳng hoặc ít chia sẻ khó khăn với họ hàng' },
+        { id: 'Y18_Q12_C', labelVi: 'Đời sống tinh thần bình ổn, tự cân bằng dần theo thời gian' },
+        { id: 'Y18_Q12_NA', labelVi: 'Không rõ / Không nghiêng về mẫu nào' },
       ],
-      chartPredicates: {
-        Y18_Q22_A: { op: 'shichen_in', branches: [1, 2, 3] },
-        Y18_Q22_B: { op: 'shichen_in', branches: [4, 5, 6] },
-        Y18_Q22_C: { op: 'shichen_in', branches: [7, 8, 9] },
-        Y18_Q22_D: { op: 'shichen_in', branches: [10, 11, 0] },
+      {
+        Y18_Q12_A: {
+          op: 'or',
+          args: [
+            { op: 'palace_has_any_star', palace: 'Phúc Đức', stars: ['Thiên Đồng', 'Thiên Lương', 'Thiên Phủ', 'Thái Âm'] },
+            { op: 'palace_has_sihua', palace: 'Phúc Đức', transforms: ['Hóa Lộc', 'Hóa Khoa'] },
+          ],
+        },
+        Y18_Q12_B: {
+          op: 'or',
+          args: [
+            { op: 'palace_has_any_star', palace: 'Phúc Đức', stars: ['Phá Quân', 'Thất Sát', 'Địa Không', 'Hỏa Tinh'] },
+            { op: 'palace_has_sihua', palace: 'Phúc Đức', transforms: ['Hóa Kỵ'] },
+            { op: 'palace_has_tuan_triet', palace: 'Phúc Đức' },
+          ],
+        },
+        Y18_Q12_C: { op: 'otherwise' },
       },
-      likelihoodMatrixMicro: buildPartitionMatrix(P_CLOCK_SHIFT1, 740_000, 80_000, [
-        'Y18_Q22_A', 'Y18_Q22_B', 'Y18_Q22_C', 'Y18_Q22_D', 'Y18_Q22_NA',
-      ]),
-    },
-    {
-      category: 'RETRODICTIVE_TIMELINE',
-      promptVi:
-        'Khi bước vào môi trường học tập hay làm việc mới xa nơi sinh ra, trải nghiệm thích nghi bên ngoài của bạn giống mẫu nào?',
-      options: [
+    ),
+
+    // ── AXIS 3: SOMATIC_APPEARANCE (6 questions) ──
+    makeQ(
+      'SOMATIC_APPEARANCE',
+      'Nếu từng có vết sẹo nhỏ, nhổ răng khôn lệch hoặc bên cơ vai – cổ hay mỏi hơn khi ngồi học, chúng tập trung ở phía nào?',
+      [
+        { id: 'Y18_Q13_A', labelVi: 'Tập trung rõ hơn ở nửa người bên trái hoặc vùng đầu mặt' },
+        { id: 'Y18_Q13_B', labelVi: 'Tập trung rõ hơn ở nửa người bên phải' },
+        { id: 'Y18_Q13_NA', labelVi: 'Cân bằng hai bên / Chưa từng có sẹo hay tiểu phẫu' },
+      ],
+      {
+        Y18_Q13_A: { op: 'menh_branch_parity', parity: 0 },
+        Y18_Q13_B: { op: 'menh_branch_parity', parity: 1 },
+      },
+    ),
+    makeQ(
+      'SOMATIC_APPEARANCE',
+      'Trong giai đoạn 18–24 tuổi, tình trạng sức khỏe nào từng khiến bạn phải đi khám hoặc chú ý theo dõi nhiều lần nhất?',
+      [
+        { id: 'Y18_Q14_A', labelVi: 'Mất ngủ, đau nửa đầu, căng thẳng thần kinh hoặc tăng độ cận nhanh' },
+        { id: 'Y18_Q14_B', labelVi: 'Đau dạ dày, trào ngược thực quản hoặc rối loạn tiêu hóa khi ăn uống thất thường' },
+        { id: 'Y18_Q14_C', labelVi: 'Viêm xoang, viêm mũi dị ứng, đường hô hấp hoặc đau mỏi xương khớp' },
+        { id: 'Y18_Q14_D', labelVi: 'Mụn nội tiết, dị ứng da liễu hoặc chấn thương khớp khi tập thể thao' },
+        { id: 'Y18_Q14_NA', labelVi: 'Khỏe mạnh, hầu như không phải khám bệnh' },
+      ],
+      {
+        Y18_Q14_A: { op: 'palace_has_any_star', palace: 'Tật Ách', stars: ['Thiên Cơ', 'Thái Dương', 'Thái Âm', 'Linh Tinh'] },
+        Y18_Q14_B: { op: 'palace_has_any_star', palace: 'Tật Ách', stars: ['Tử Vi', 'Thiên Phủ', 'Thiên Đồng', 'Cự Môn'] },
+        Y18_Q14_C: { op: 'palace_has_any_star', palace: 'Tật Ách', stars: ['Vũ Khúc', 'Thất Sát', 'Kình Dương', 'Đà La'] },
+        Y18_Q14_D: { op: 'palace_has_any_star', palace: 'Tật Ách', stars: ['Liêm Trinh', 'Tham Lang', 'Phá Quân', 'Hỏa Tinh'] },
+      },
+    ),
+    makeQ(
+      'SOMATIC_APPEARANCE',
+      'Về tạng người và đường nét gương mặt của bạn ở tuổi trưởng thành sớm, mô tả nào sát thực tế nhất?',
+      [
+        { id: 'Y18_Q15_A', labelVi: 'Khung vai vững chắc, gương mặt vuông hoặc đầy đặn, giọng nói trầm ổn' },
+        { id: 'Y18_Q15_B', labelVi: 'Tạng người thanh mảnh hoặc cao gầy, nét mặt dài gọn, ánh nhìn linh hoạt' },
+        { id: 'Y18_Q15_C', labelVi: 'Đường nét mềm mại tròn trịa, da sáng hoặc dễ tăng cân khi ít vận động' },
+        { id: 'Y18_Q15_D', labelVi: 'Đường nét góc cạnh sắc nét, ánh mắt sâu mạnh, biểu cảm rõ rệt khi nói chuyện' },
+        { id: 'Y18_Q15_NA', labelVi: 'Thể hình cân đối phổ thông, không nổi trội một kiểu' },
+      ],
+      {
+        Y18_Q15_A: { op: 'palace_has_any_star', palace: 'Mệnh', stars: ['Tử Vi', 'Thiên Phủ', 'Thiên Tướng', 'Vũ Khúc'] },
+        Y18_Q15_B: { op: 'palace_has_any_star', palace: 'Mệnh', stars: ['Thiên Cơ', 'Thiên Lương', 'Thái Dương', 'Thất Sát'] },
+        Y18_Q15_C: { op: 'palace_has_any_star', palace: 'Mệnh', stars: ['Thái Âm', 'Thiên Đồng', 'Tham Lang'] },
+        Y18_Q15_D: { op: 'palace_has_any_star', palace: 'Mệnh', stars: ['Liêm Trinh', 'Phá Quân', 'Cự Môn'] },
+      },
+    ),
+    makeQ(
+      'SOMATIC_APPEARANCE',
+      'Khi thức khuya học tập hoặc làm việc cường độ cao nhiều ngày liên tiếp, phản ứng cơ địa nhiệt – hàn của bạn ra sao?',
+      [
+        { id: 'Y18_Q16_A', labelVi: 'Cơ địa thiên nhiệt: dễ nổi mụn nóng trong, nhiệt miệng, khô rát mắt hoặc tim đập nhanh khi uống cà phê' },
+        { id: 'Y18_Q16_B', labelVi: 'Cơ địa thiên hàn: bàn chân dễ lạnh, nhạy gió điều hòa, dễ mệt lả khi trời ẩm lạnh' },
+        { id: 'Y18_Q16_C', labelVi: 'Cơ địa trung tính, ít phản ứng cực đoan với nóng hay lạnh' },
+        { id: 'Y18_Q16_NA', labelVi: 'Không rõ' },
+      ],
+      {
+        Y18_Q16_A: {
+          op: 'or',
+          args: [
+            { op: 'palace_has_any_star', palace: 'Tật Ách', stars: ['Thái Dương', 'Liêm Trinh', 'Hỏa Tinh', 'Linh Tinh'] },
+            { op: 'palace_has_any_star', palace: 'Mệnh', stars: ['Thái Dương', 'Hỏa Tinh'] },
+          ],
+        },
+        Y18_Q16_B: {
+          op: 'or',
+          args: [
+            { op: 'palace_has_any_star', palace: 'Tật Ách', stars: ['Thái Âm', 'Thiên Đồng', 'Cự Môn', 'Đà La'] },
+            { op: 'palace_has_any_star', palace: 'Mệnh', stars: ['Thái Âm', 'Thiên Đồng'] },
+          ],
+        },
+        Y18_Q16_C: { op: 'otherwise' },
+      },
+    ),
+    makeQ(
+      'SOMATIC_APPEARANCE',
+      'Về tiền sử chấn thương thể thao, tiểu phẫu hoặc triệu chứng dai dẳng của bản thân tới tuổi 24:',
+      [
+        { id: 'Y18_Q17_A', labelVi: 'Từng có ít nhất một lần khâu vết thương, gãy/rạn xương, tiểu phẫu hoặc tai nạn va chạm nhẹ' },
+        { id: 'Y18_Q17_B', labelVi: 'Không bị chấn thương lớn nhưng có vấn đề sức khỏe mạn tính âm ỉ (xoang, dạ dày, dị ứng) hay tái lại' },
+        { id: 'Y18_Q17_C', labelVi: 'Thể chất bền bỉ, ít bị cả chấn thương lẫn triệu chứng lặp lại' },
+        { id: 'Y18_Q17_NA', labelVi: 'Không rõ' },
+      ],
+      {
+        Y18_Q17_A: { op: 'palace_has_any_star', palace: 'Tật Ách', stars: ['Kình Dương', 'Hỏa Tinh', 'Địa Kiếp', 'Thiên Hình', 'Thất Sát'] },
+        Y18_Q17_B: {
+          op: 'or',
+          args: [
+            { op: 'palace_has_sihua', palace: 'Tật Ách', transforms: ['Hóa Kỵ'] },
+            { op: 'palace_has_any_star', palace: 'Tật Ách', stars: ['Đà La', 'Linh Tinh', 'Địa Không'] },
+            { op: 'palace_has_tuan_triet', palace: 'Tật Ách' },
+          ],
+        },
+        Y18_Q17_C: { op: 'otherwise' },
+      },
+    ),
+    makeQ(
+      'SOMATIC_APPEARANCE',
+      'Khi mới gặp lần đầu trong môi trường đại học hoặc phỏng vấn, người khác thường nhận xét khí chất bề ngoài của bạn thế nào?',
+      [
+        { id: 'Y18_Q18_A', labelVi: 'Nhã nhặn, dễ gần, ngoại hình có duyên hoặc toát nét thư sinh – nghệ sĩ' },
+        { id: 'Y18_Q18_B', labelVi: 'Nghiêm nghị, ánh nhìn sắc lạnh hoặc tạo cảm giác khó tiếp cận lúc ban đầu' },
+        { id: 'Y18_Q18_C', labelVi: 'Hài hòa bình dị, không quá thiên về vẻ mềm mại hay sắc lạnh' },
+        { id: 'Y18_Q18_NA', labelVi: 'Không rõ nhận xét của người mới gặp' },
+      ],
+      {
+        Y18_Q18_A: { op: 'palace_has_any_star', palace: 'Mệnh', stars: ['Văn Xương', 'Văn Khúc', 'Hồng Loan', 'Đào Hoa', 'Thiên Hỷ'] },
+        Y18_Q18_B: { op: 'palace_has_any_star', palace: 'Mệnh', stars: ['Kình Dương', 'Đà La', 'Thiên Hình', 'Thất Sát', 'Phá Quân', 'Cô Thần'] },
+        Y18_Q18_C: { op: 'otherwise' },
+      },
+    ),
+
+    // ── AXIS 4: RETRODICTIVE_EVENTS (6 questions) ──
+    makeQ(
+      'RETRODICTIVE_EVENTS',
+      'Quỹ đạo học tập và dịch chuyển địa bàn sống của bạn từ năm 18 tuổi tới nay diễn ra thế nào?',
+      [
+        { id: 'Y18_Q19_A', labelVi: 'Đi thẳng một chuyên ngành chọn từ đầu, bước ngoặt lớn đến từ một kỳ thi tuyển duy nhất' },
+        { id: 'Y18_Q19_B', labelVi: 'Học tập và làm việc ngay tại địa phương gia đình hoặc ưu tiên nền tảng ổn định ít xê dịch' },
+        { id: 'Y18_Q19_C', labelVi: 'Rời quê đi tỉnh/nước khác ngay tuổi 18 hoặc từng chủ động rẽ ngang đổi ngành học' },
+        { id: 'Y18_Q19_NA', labelVi: 'Lộ trình khác / Không xác định rõ' },
+      ],
+      {
+        Y18_Q19_A: { op: 'menh_branch_group', group: 'TU_CHINH' },
+        Y18_Q19_B: { op: 'menh_branch_group', group: 'TU_MO' },
+        Y18_Q19_C: { op: 'menh_branch_group', group: 'TU_SINH' },
+      },
+    ),
+    makeQ(
+      'RETRODICTIVE_EVENTS',
+      'Nhịp bứt phá về học tập, thành tích hoặc tự lập đầu đời của bạn diễn ra theo kiểu nào?',
+      [
+        { id: 'Y18_Q20_A', labelVi: 'Bật lên khá sớm, linh hoạt thích nghi nhanh với môi trường mới và dễ xoay xở' },
+        { id: 'Y18_Q20_B', labelVi: 'Tích lũy bền bỉ theo chiều sâu học thuật, càng học lên cao càng vững chắc' },
+        { id: 'Y18_Q20_C', labelVi: 'Rất rõ ràng nguyên tắc, sớm định hình chuyên môn cứng hoặc kỹ năng nghề nghiệp cụ thể' },
+        { id: 'Y18_Q20_D', labelVi: 'Giai đoạn đầu có sự chậm nhịp hoặc thử sai rồi mới tăng tốc mạnh từ sau tuổi 20' },
+        { id: 'Y18_Q20_NA', labelVi: 'Nhịp phát triển đều, không có giai đoạn phân hóa rõ' },
+      ],
+      {
+        Y18_Q20_A: { op: 'cuc_in', cucNumbers: [2] },
+        Y18_Q20_B: { op: 'cuc_in', cucNumbers: [3] },
+        Y18_Q20_C: { op: 'cuc_in', cucNumbers: [4] },
+        Y18_Q20_D: { op: 'cuc_in', cucNumbers: [5, 6] },
+      },
+    ),
+    makeQ(
+      'RETRODICTIVE_EVENTS',
+      'Khoản thu nhập tự kiếm đáng kể đầu tiên (hoặc chuyên ngành cốt lõi) của bạn ở tuổi 18–24 thuộc mảng nào?',
+      [
+        { id: 'Y18_Q21_A', labelVi: 'Nghiên cứu, lập trình, phân tích dữ liệu hoặc nhận dự án độc lập làm từ xa' },
+        { id: 'Y18_Q21_B', labelVi: 'Giảng dạy, gia sư, biên tập, thiết kế hoặc trợ giảng học thuật' },
+        { id: 'Y18_Q21_C', labelVi: 'Kinh doanh, truyền thông, tổ chức sự kiện hoặc bán hàng trực tiếp' },
+        { id: 'Y18_Q21_D', labelVi: 'Kỹ thuật vận hành, tài chính kế toán hoặc thực tập doanh nghiệp quy chuẩn' },
+        { id: 'Y18_Q21_NA', labelVi: 'Chưa đi làm hoặc đa dạng không phân nhóm' },
+      ],
+      {
+        Y18_Q21_A: {
+          op: 'or',
+          args: [
+            { op: 'palace_has_any_star', palace: 'Quan Lộc', stars: ['Thiên Cơ', 'Cự Môn', 'Thái Âm'] },
+            { op: 'palace_has_sihua', palace: 'Quan Lộc', transforms: ['Hóa Kỵ'] },
+          ],
+        },
+        Y18_Q21_B: {
+          op: 'or',
+          args: [
+            { op: 'palace_has_any_star', palace: 'Quan Lộc', stars: ['Văn Xương', 'Văn Khúc', 'Thiên Lương'] },
+            { op: 'palace_has_sihua', palace: 'Quan Lộc', transforms: ['Hóa Khoa'] },
+          ],
+        },
+        Y18_Q21_C: {
+          op: 'or',
+          args: [
+            { op: 'palace_has_any_star', palace: 'Quan Lộc', stars: ['Thái Dương', 'Tham Lang', 'Thiên Mã'] },
+            { op: 'palace_has_sihua', palace: 'Quan Lộc', transforms: ['Hóa Lộc'] },
+          ],
+        },
+        Y18_Q21_D: {
+          op: 'or',
+          args: [
+            { op: 'palace_has_any_star', palace: 'Quan Lộc', stars: ['Vũ Khúc', 'Thiên Phủ', 'Thất Sát', 'Tử Vi'] },
+            { op: 'palace_has_sihua', palace: 'Quan Lộc', transforms: ['Hóa Quyền'] },
+          ],
+        },
+      },
+    ),
+    makeQ(
+      'RETRODICTIVE_EVENTS',
+      'Chuyện quản lý tiền sinh hoạt và khoản tiết kiệm cá nhân đầu tiên ở tuổi 18–24 của bạn có đặc điểm nào?',
+      [
+        { id: 'Y18_Q22_A', labelVi: 'Sớm có quỹ tiết kiệm hoặc đầu tư nhỏ có kỷ luật ngay từ những năm đại học' },
+        { id: 'Y18_Q22_B', labelVi: 'Từng có một lần hao hụt tiền đáng nhớ do mua sắm bốc đồng, cho mượn hoặc đầu tư thử' },
+        { id: 'Y18_Q22_C', labelVi: 'Thu chi vừa đủ dùng theo từng tháng, chưa có biến động lớn' },
+        { id: 'Y18_Q22_NA', labelVi: 'Chưa tự quản lý tài chính riêng' },
+      ],
+      {
+        Y18_Q22_A: {
+          op: 'or',
+          args: [
+            { op: 'palace_has_sihua', palace: 'Tài Bạch', transforms: ['Hóa Lộc', 'Hóa Khoa'] },
+            { op: 'palace_has_any_star', palace: 'Tài Bạch', stars: ['Lộc Tồn', 'Thiên Phủ', 'Vũ Khúc'] },
+          ],
+        },
+        Y18_Q22_B: {
+          op: 'or',
+          args: [
+            { op: 'palace_has_any_star', palace: 'Tài Bạch', stars: ['Địa Không', 'Địa Kiếp', 'Phá Quân'] },
+            { op: 'palace_has_sihua', palace: 'Tài Bạch', transforms: ['Hóa Kỵ'] },
+          ],
+        },
+        Y18_Q22_C: { op: 'otherwise' },
+      },
+    ),
+    makeQ(
+      'RETRODICTIVE_EVENTS',
+      'Khi bước vào môi trường học tập hay làm việc mới xa nơi sinh ra, trải nghiệm thích nghi bên ngoài của bạn giống mẫu nào?',
+      [
         { id: 'Y18_Q23_A', labelVi: 'Thích xê dịch, nhanh chóng mở rộng quan hệ xã hội và dễ gặp cơ hội ở tỉnh/nước ngoài' },
-        { id: 'Y18_Q23_B', labelVi: 'Ban đầu hay dè dặt, cần có người quen hoặc bạn thân đi cùng mới yên tâm ổn định' },
+        { id: 'Y18_Q23_B', labelVi: 'Ưu tiên chỗ ở và sinh hoạt yên ổn quen thuộc, ít thay đổi môi trường' },
+        { id: 'Y18_Q23_C', labelVi: 'Khi ra ngoài dễ gặp thử thách cạnh tranh gay gắt hoặc phải tự bươn chải một mình' },
         { id: 'Y18_Q23_NA', labelVi: 'Trung tính / Chưa từng sống xa nơi sinh' },
       ],
-      chartPredicates: {
+      {
         Y18_Q23_A: {
           op: 'or',
           args: [
@@ -563,28 +538,43 @@ export const COHORT_18_24 = {
             { op: 'palace_has_sihua', palace: 'Thiên Di', transforms: ['Hóa Lộc', 'Hóa Quyền'] },
           ],
         },
-        Y18_Q23_B: { op: 'otherwise' },
+        Y18_Q23_B: { op: 'palace_has_any_star', palace: 'Thiên Di', stars: ['Thiên Phủ', 'Thái Âm', 'Thiên Đồng', 'Thiên Lương'] },
+        Y18_Q23_C: {
+          op: 'or',
+          args: [
+            { op: 'palace_has_any_star', palace: 'Thiên Di', stars: ['Thất Sát', 'Phá Quân', 'Cự Môn', 'Kình Dương'] },
+            { op: 'palace_has_sihua', palace: 'Thiên Di', transforms: ['Hóa Kỵ'] },
+          ],
+        },
       },
-      likelihoodMatrixMicro: buildPartitionMatrix(P_PARITY, 740_000, 120_000, [
-        'Y18_Q23_A', 'Y18_Q23_B', 'Y18_Q23_NA',
-      ]),
-    },
-    {
-      category: 'SOMATIC_MEDICAL',
-      promptVi:
-        'Khi theo dõi sức bền và nhịp tỉnh táo ở tuổi 18–24, bạn có gặp rõ một trong hai phản ứng vào khung 9h–11h sáng hoặc 21h–23h tối không?',
-      options: [
-        { id: 'Y18_Q24_A', labelVi: 'Giữa buổi sáng (9h–11h) dễ tụt đường huyết nhẹ, cồn cào hoặc giảm tập trung nếu chưa nạp tinh bột' },
-        { id: 'Y18_Q24_B', labelVi: 'Khung 21h–23h tối vẫn còn tỉnh táo cao độ, dễ khó tắt mạch suy nghĩ để ngủ trước 23h' },
-        { id: 'Y18_Q24_OTH', labelVi: 'Không gặp rõ hai biểu hiện ở khung 9h–11h và 21h–23h' },
-        { id: 'Y18_Q24_NA', labelVi: 'Không rõ / Thể lực thay đổi thất thường' },
+    ),
+    makeQ(
+      'RETRODICTIVE_EVENTS',
+      'Khoảng cách sinh sống và hoàn cảnh chỗ ở hiện tại của bạn so với gia đình gốc thuộc nhóm nào?',
+      [
+        { id: 'Y18_Q24_A', labelVi: 'Sống chung nhà hoặc ở cùng thành phố, điều kiện nhà cửa gia đình ổn định vững vàng' },
+        { id: 'Y18_Q24_B', labelVi: 'Đang thuê trọ/ký túc xá xa nhà hoặc đã thay đổi chỗ ở nhiều lần trong vài năm qua' },
+        { id: 'Y18_Q24_C', labelVi: 'Ở cách một quãng trung bình, đi về định kỳ và ít xáo trộn lớn' },
+        { id: 'Y18_Q24_NA', labelVi: 'Không rõ' },
       ],
-      chartPredicates: {
-        Y18_Q24_A: { op: 'shichen_in', branches: [5] },
-        Y18_Q24_B: { op: 'shichen_in', branches: [11] },
-        Y18_Q24_OTH: { op: 'otherwise' },
+      {
+        Y18_Q24_A: {
+          op: 'or',
+          args: [
+            { op: 'palace_has_any_star', palace: 'Điền Trạch', stars: ['Thiên Phủ', 'Thái Âm', 'Lộc Tồn', 'Tử Vi'] },
+            { op: 'palace_has_sihua', palace: 'Điền Trạch', transforms: ['Hóa Lộc', 'Hóa Khoa'] },
+          ],
+        },
+        Y18_Q24_B: {
+          op: 'or',
+          args: [
+            { op: 'palace_has_any_star', palace: 'Điền Trạch', stars: ['Phá Quân', 'Địa Không', 'Địa Kiếp', 'Thiên Mã'] },
+            { op: 'palace_has_tuan_triet', palace: 'Điền Trạch' },
+            { op: 'palace_has_sihua', palace: 'Điền Trạch', transforms: ['Hóa Kỵ'] },
+          ],
+        },
+        Y18_Q24_C: { op: 'otherwise' },
       },
-      likelihoodMatrixMicro: buildAxisMatrix(5, 11, 'Y18_Q24_A', 'Y18_Q24_B', 'Y18_Q24_OTH', 'Y18_Q24_NA'),
-    },
+    ),
   ],
 };

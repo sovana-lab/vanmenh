@@ -293,7 +293,7 @@ Example payload (`{"action":"chart","date":"1990-06-15","time":"14:30","gender":
     "cautionMonths": [{ "lunarMonth": 4, "palace": "Huynh Đệ", "score": 61 }]
   },
   "verification": {
-    "chartSha256": "94be8ff5404060bee8269f06fd9a4a154995ccc854d86899fd05213c68aea704",
+    "chartSha256": "56885453606e23013980ba98c6088db0d77c5493385948a02562a64aa377fb0a",
     "solverSha256": "<64-hex-sha256; rotates every 2h UTC+7 shichen via Date.now()>",
     "engine": "sovana-kernel-v1",
     "astronomy": "JPL DE440s + True Solar Time",

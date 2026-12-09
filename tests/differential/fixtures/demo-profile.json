@@ -86,7 +86,7 @@
     "fourPillars": ["Bính Tuất", "Bính Thân", "Nhâm Thìn", "Tân Sửu"],
     "dayMasterStemVi": "Nhâm",
     "dayMasterElementVi": "Thủy",
-    "strengthClass": "THAN_VUONG",
+    "strengthClass": "CAN_BANG",
     "taiYuan": "Đinh Hợi",
     "mingGong": "Bính Thân",
     "diShi": ["Quan Đới", "Tràng Sinh", "Mộ", "Suy"],
@@ -98,6 +98,6 @@
       { "pillar": "Kỷ Hợi", "startAge": 24, "endAge": 33, "startYear": 2029, "endYear": 2038 }
     ],
     "phuUcDungThanElementVi": "Mộc",
-    "phuUcHyThanElementVi": "Hỏa"
+    "phuUcHyThanElementVi": "Thủy"
   }
 }

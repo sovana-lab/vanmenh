@@ -23,6 +23,20 @@ const GRID_POS_BY_BRANCH: readonly [number, number][] = [
 ] as const;
 
 const ORDERED_GRID_BRANCHES = [5, 6, 7, 8, 4, 9, 3, 10, 2, 1, 0, 11] as const;
+const TUAN_TRIET_VARIANTS: ReadonlySet<string> = new Set([
+  'tuần',
+  'tuần trung',
+  'tuần không',
+  'triệt',
+  'triệt lộ',
+  'triệt không',
+  'tuần · triệt',
+  'tuần triệt',
+]);
+
+function isTuanTrietVariant(label: string): boolean {
+  return TUAN_TRIET_VARIANTS.has(label.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase());
+}
 
 function resolvePrintStarElement(
   starName: string,
@@ -74,7 +88,10 @@ function renderPrintPalace(
 ) {
   const [col, row] = GRID_POS_BY_BRANCH[palace.branchIndex] ?? [1, 1];
   const oppositeBranch = (palace.branchIndex + 6) % 12;
-  const visibleMinorStars = collectDisplayMinorStars(palace, false);
+  // ponytail: print border seam bridges already render TUẦN/TRIỆT stamps, so strip all variants from minor stars
+  const visibleMinorStars = collectDisplayMinorStars(palace, false).filter(
+    (s) => !isTuanTrietVariant(s.name),
+  );
   const catStars = visibleMinorStars.filter(
     (s) => !SHA_STAR_NAMES.has(s.name) && s.sihuaTransform !== 'Hóa Kỵ',
   );

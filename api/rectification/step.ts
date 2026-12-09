@@ -8,10 +8,12 @@ import {
 } from '../_lib/http.js';
 import { checkRateLimit } from '../_lib/rateLimit.js';
 import {
+  applyHeadToHeadChoice,
   applyServerRectificationAnswers,
   buildServerRectificationPayload,
   initServerRectificationSession,
   resolveRequestedShichenBranch,
+  type ServerRectificationEvidenceTrace,
 } from '../_lib/rectification.js';
 import { validateRectificationStepBody } from '../_lib/validation.js';
 
@@ -34,7 +36,12 @@ export default {
     try {
       await ensureServerDataReady();
       const input = reqCheck.data.birthInput;
-      const { session, temporal } = initServerRectificationSession(input);
+      const { session, temporal, charts, lifeEventTraces } = initServerRectificationSession(
+        input,
+        undefined,
+        undefined,
+        { lifeEvents: reqCheck.data.lifeEvents },
+      );
       const initialEntropy = session.state.entropyMillibits;
 
       const applied = applyServerRectificationAnswers(session, reqCheck.data.answers);
@@ -42,8 +49,24 @@ export default {
         return errorResponse(400, 'INVALID_RECTIFICATION_ANSWER', applied.message);
       }
 
+      let finalState = applied.state;
+      const extraTraces: ServerRectificationEvidenceTrace[] = [...lifeEventTraces];
+      let headToHeadApplied = false;
+
+      if (reqCheck.data.headToHeadChoice) {
+        const h2h = applyHeadToHeadChoice(
+          finalState,
+          charts,
+          input.year,
+          reqCheck.data.headToHeadChoice,
+        );
+        finalState = h2h.state;
+        extraTraces.push(h2h.trace);
+        headToHeadApplied = true;
+      }
+
       const payload = buildServerRectificationPayload(
-        applied.state,
+        finalState,
         initialEntropy,
         input.hourCertaintyMode === 'EXACT_TIME' && input.hospitalVerifiedHour,
         input.lockedShichenBranch,
@@ -51,6 +74,12 @@ export default {
         session.compiledBank,
         input.hourCertaintyMode,
         false,
+        {
+          candidateCharts: charts,
+          birthYear: input.year,
+          extraTraces,
+          headToHeadApplied,
+        },
       );
       return jsonResponse(payload);
     } catch {

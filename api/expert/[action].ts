@@ -1,4 +1,11 @@
 import { ensureServerDataReady } from '../_lib/data.js';
+import {
+  buildGroundedDeepReadPrompt,
+  handleExpertDeepReadBody,
+  type BuildGroundedPromptOptions,
+  type GroundedDeepReadPrompt,
+  type GroundedVerifiedCitation,
+} from '../_lib/deepRead.js';
 import { computeServerExpertAsk } from '../_lib/expertQa.js';
 import {
   enforceSameOriginForWebUi,
@@ -10,18 +17,50 @@ import {
 import { checkRateLimit } from '../_lib/rateLimit.js';
 import { validateExpertAskBody } from '../_lib/validation.js';
 
+export {
+  buildGroundedDeepReadPrompt,
+  type BuildGroundedPromptOptions,
+  type GroundedDeepReadPrompt,
+  type GroundedVerifiedCitation,
+};
+
+function extractExpertAction(requestUrl: string): string | null {
+  try {
+    const url = new URL(requestUrl);
+    const match = /^\/api\/expert\/([^/]+)\/?$/.exec(url.pathname);
+    if (!match) return null;
+    const segment = match[1]!;
+    if (segment === '[action]') {
+      const q = url.searchParams.get('action')?.trim().toLowerCase();
+      return q || null;
+    }
+    return segment.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
 export default {
   async fetch(request: Request): Promise<Response> {
+    const action = extractExpertAction(request.url);
+    if (!action || (action !== 'ask' && action !== 'deep-read')) {
+      return errorResponse(404, 'NOT_FOUND', `Unknown expert action: ${action ?? '(missing)'}.`);
+    }
+
     if (request.method !== 'POST') {
       return methodNotAllowed(['POST']);
     }
     const originErr = enforceSameOriginForWebUi(request);
     if (originErr) return originErr;
-    const limited = checkRateLimit(request, 'expert-ask');
+    const limited = checkRateLimit(request, `expert-${action}`);
     if (limited) return limited;
 
     const bodyCheck = await readJsonBody(request, 32 * 1024);
     if ('response' in bodyCheck) return bodyCheck.response;
+
+    if (action === 'deep-read') {
+      return handleExpertDeepReadBody(bodyCheck.data);
+    }
 
     const reqCheck = validateExpertAskBody(bodyCheck.data);
     if ('response' in reqCheck) return reqCheck.response;

@@ -109,6 +109,24 @@ const NHI_HOP_BY_BRANCH = [1, 0, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2] as const;
 
 const ORDERED_GRID_BRANCHES = [5, 6, 7, 8, 4, 9, 3, 10, 2, 1, 0, 11] as const;
 const FIVE_ELEMENTS_LIST: readonly FiveElementVi[] = ['Kim', 'Mộc', 'Thủy', 'Hỏa', 'Thổ'];
+const TUAN_TRIET_VARIANTS: ReadonlySet<string> = new Set([
+  'tuần',
+  'tuần trung',
+  'tuần không',
+  'triệt',
+  'triệt lộ',
+  'triệt không',
+  'tuần · triệt',
+  'tuần triệt',
+]);
+
+function normalizeStarLabel(label: string): string {
+  return label.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+function isTuanTrietVariant(label: string): boolean {
+  return TUAN_TRIET_VARIANTS.has(normalizeStarLabel(label));
+}
 
 function resolveStarElement(
   starName: string,
@@ -754,12 +772,15 @@ export function PalaceEditorialSheet({
           )
         : [];
 
-    const visibleMinorStars = collectDisplayMinorStars(palace, isPhiTinh);
-    const visibleMinorStarNames = new Set(visibleMinorStars.map((s) => s.name));
-    // ponytail: border bridges/inline pills already show Tuần/Triệt, and minor-star list already shows Địa Không/Thiên Không
-    const dedupedTamKhong = palace.tamKhongTypes.filter(
-      (tk) => tk !== 'Tuần' && tk !== 'Triệt' && !visibleMinorStarNames.has(tk),
+    // ponytail: border seam bridges (and mobile-overview T/Tr) already show Tuần/Triệt; filter all variants from body lists
+    const visibleMinorStars = collectDisplayMinorStars(palace, isPhiTinh).filter(
+      (s) => !isTuanTrietVariant(s.name),
     );
+    const visibleMinorStarNames = new Set(visibleMinorStars.map((s) => normalizeStarLabel(s.name)));
+    const dedupedTamKhong = palace.tamKhongTypes.filter((tk) => {
+      const norm = normalizeStarLabel(tk);
+      return !isTuanTrietVariant(norm) && !visibleMinorStarNames.has(norm);
+    });
     const catStars = visibleMinorStars.filter(
       (s) => !SHA_STAR_NAMES.has(s.name) && s.sihuaTransform !== 'Hóa Kỵ',
     );

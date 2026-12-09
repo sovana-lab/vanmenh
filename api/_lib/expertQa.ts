@@ -9,6 +9,8 @@ import {
   compileChartIR,
   detectDinhTapCuc,
   detectStructuredPatterns,
+  type BaziChartIR,
+  type ChartIR,
   type Gender,
   type ZiweiChartIR,
   type ZiweiPalaceIR,
@@ -17,11 +19,13 @@ import {
 import { evaluateRulesDAG } from 'sovana-solver';
 import { getKbRuleMap, getKbRules } from './data.js';
 import {
+  assessBaziStrengthConsistency,
   computeExpertPalaceScores,
   computeMonthlyFortuneWave,
   STRONG_SAT_STARS,
 } from './expertScoring.js';
 import {
+  buildCombinatorialSynthesisBrief,
   buildDaiHanRoadmap,
   buildFocusPalaceProof,
   collectClassicalCitations,
@@ -34,6 +38,7 @@ import {
   getCareerContextLens,
   getPalaceMajorProfile,
   STAR_PLAIN_PROFILE,
+  type CombinatorialSynthesisBrief,
 } from './expertSynthesis.js';
 import type {
   ExpertCitation,
@@ -311,9 +316,26 @@ function makeArticleCode(seedObj: unknown): string {
   return `VM-${hash}`;
 }
 
+export interface ExpertAskContextResult {
+  ok: true;
+  answer: ExpertQaAnswer;
+  chart: ChartIR | null;
+  bazi: BaziChartIR;
+  activeSheet: ZiweiChartIR | null;
+  combinatorialBrief: CombinatorialSynthesisBrief | null;
+}
+
 export function computeServerExpertAsk(
   req: ValidatedExpertAskRequest,
 ): { ok: true; answer: ExpertQaAnswer } | { ok: false; message: string } {
+  const res = computeServerExpertAskWithContext(req);
+  if (!res.ok) return res;
+  return { ok: true, answer: res.answer };
+}
+
+export function computeServerExpertAskWithContext(
+  req: ValidatedExpertAskRequest,
+): ExpertAskContextResult | { ok: false; message: string } {
   const input = req.birthInput;
   const canonicalInput = canonicalizeBirthInputForInvariant(
     input,
@@ -380,14 +402,9 @@ export function computeServerExpertAsk(
     const bazi = projectInvariantThreePillarBazi(
       castBaziChart(invariantTemporal, input.gender, intent.focusYear),
     );
-    const dungThan =
-      bazi.dungThanSynthesis?.dungThanElementVi ||
-      bazi.phuUcDungThan.dungThanElementVi ||
-      'hành cân bằng';
-    const hyThan =
-      bazi.dungThanSynthesis?.hyThanElementVi ||
-      bazi.phuUcDungThan.hyThanElementVi ||
-      dungThan;
+    const baziEval = assessBaziStrengthConsistency(bazi);
+    const dungThan = baziEval.dungThanElementVi;
+    const hyThan = baziEval.hyThanElementVi;
     const answer: ExpertQaAnswer = {
       code,
       mode: 'INVARIANT_ONLY',
@@ -401,8 +418,8 @@ export function computeServerExpertAsk(
         'Khóa chế độ bất biến — không suy đoán bừa 12 cung khi chưa rõ giờ sinh',
         `Đối chiếu Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElementVi}) & Dụng Thần hành ${dungThan}`,
       ],
-      verdictVi: `Vì bạn chưa xác nhận giờ sinh chính xác, hệ thống không đoán bừa cung Tử Vi cho câu hỏi về ${topicLabelVi.toLowerCase()}. Xét theo 3 trụ Bát Tự bất biến (Năm – Tháng – Ngày), Nhật Chủ ${bazi.dayMasterStemVi} thuộc hành ${bazi.dayMasterElementVi} (${bazi.strengthClass === 'THAN_VUONG' ? 'Thân Vượng' : bazi.strengthClass === 'THAN_NHUOC' ? 'Thân Nhược' : 'Cân Bằng'}), nên ưu tiên yếu tố hành ${dungThan} và ${hyThan}.`,
-      starAnalysisVi: `Ba trụ bất biến của ngày sinh là ${bazi.yearPillar.pillar.stemVi} ${bazi.yearPillar.pillar.branchVi} (Năm), ${bazi.monthPillar.pillar.stemVi} ${bazi.monthPillar.pillar.branchVi} (Tháng) và ${bazi.dayPillar.pillar.stemVi} ${bazi.dayPillar.pillar.branchVi} (Ngày). ${bazi.dieuHau.summaryVi}`,
+      verdictVi: `Vì bạn chưa xác nhận giờ sinh chính xác, hệ thống không đoán bừa cung Tử Vi cho câu hỏi về ${topicLabelVi.toLowerCase()}. Xét theo 3 trụ Bát Tự bất biến (Năm – Tháng – Ngày), Nhật Chủ ${bazi.dayMasterStemVi} thuộc hành ${bazi.dayMasterElementVi} (${baziEval.strengthLabelVi}${baziEval.isBorderline ? ', sát ngưỡng cân bằng' : ''}), nên ưu tiên yếu tố hành ${dungThan} và ${hyThan}.`,
+      starAnalysisVi: `Ba trụ bất biến của ngày sinh là ${bazi.yearPillar.pillar.stemVi} ${bazi.yearPillar.pillar.branchVi} (Năm), ${bazi.monthPillar.pillar.stemVi} ${bazi.monthPillar.pillar.branchVi} (Tháng) và ${bazi.dayPillar.pillar.stemVi} ${bazi.dayPillar.pillar.branchVi} (Ngày). ${baziEval.benhDuocSummaryVi || bazi.dieuHau.summaryVi}`,
       timingAnalysisVi: `Để xác định chính xác từng năm thuận lợi hay thử thách quanh mốc ${intent.focusYear}, bạn cần hoàn tất bước Khảo Giờ Sinh (chỉ mất khoảng 2 phút với bộ câu hỏi trắc nghiệm đời thực) để hệ thống định đúng 12 cung.`,
       cautionAndAdviceVi: `Trong lúc chưa khóa giờ sinh, hãy bám vào nguyên tắc cân bằng của Dụng Thần hành ${dungThan} và tránh đưa ra quyết định lớn vội vàng. Vào mục "Mở Rộng → Khảo Giờ Sinh" để mở toàn bộ luận giải 12 cung.`,
       evidence: {
@@ -412,15 +429,14 @@ export function computeServerExpertAsk(
             kind: 'classical_axiom',
             sourceVi: 'Cùng Thông Bảo Giám · Tứ Trụ Bát Tự',
             quoteVi:
-              bazi.dungThanSynthesis?.benhDuocSummaryVi ||
-              bazi.phuUcDungThan.summaryVi ||
+              baziEval.benhDuocSummaryVi ||
               `Nhật Chủ ${bazi.dayMasterStemVi} lấy hành ${dungThan} làm Dụng Thần điều tiết.`,
           },
         ],
       },
       disclaimerVi: baseDisclaimer,
     };
-    return { ok: true, answer };
+    return { ok: true, answer, chart: null, bazi, activeSheet: null, combinatorialBrief: null };
   }
 
   const temporal = adjustTemporalToTargetShichen(baseInput, baseTemporal, effectiveBranch);
@@ -748,13 +764,12 @@ export function computeServerExpertAsk(
     };
   } else if (intent.topicId === 'suc-khoe') {
     const bazi = chart.bazi;
-    const dungThan = bazi.phuUcDungThan.dungThanElementVi || 'hành cân bằng';
-    const hyThan = bazi.phuUcDungThan.hyThanElementVi || dungThan;
-    verdictVi = `Cung Tật Ách (${focusPalace.branchVi}) đạt ${focusScore.score}/100 (${focusScore.tierVi}), lưu tâm nhất về ${focusInfo.profile.healthNote}; kết hợp Bát Tự Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElementVi}) bổ trợ hành ${dungThan} (Hỷ Thần ${hyThan}).`;
+    const baziEval = assessBaziStrengthConsistency(bazi);
+    const dungThan = baziEval.dungThanElementVi;
+    const hyThan = baziEval.hyThanElementVi;
+    verdictVi = `Cung Tật Ách (${focusPalace.branchVi}) đạt ${focusScore.score}/100 (${focusScore.tierVi}), lưu tâm nhất về ${focusInfo.profile.healthNote}; kết hợp Bát Tự Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElementVi}, ${baziEval.strengthLabelVi}) bổ trợ hành ${dungThan} (Hỷ Thần ${hyThan}).`;
 
-    starAnalysisVi = `Tật Ách có ${focusInfo.starPhraseVi}. ${focusCausalityVi} Đối chiếu sang Bát Tự: Nhật Chủ ${bazi.dayMasterStemVi} (${
-      bazi.strengthClass === 'THAN_VUONG' ? 'Thân Vượng' : bazi.strengthClass === 'THAN_NHUOC' ? 'Thân Nhược' : 'Cân Bằng'
-    }) cần điều tiết hành ${dungThan} — cơ thể thường báo hiệu mệt mỏi trước tiên qua giấc ngủ và tiêu hóa khi ${addr} chịu áp lực kéo dài.`;
+    starAnalysisVi = `Tật Ách có ${focusInfo.starPhraseVi}. ${focusCausalityVi} Đối chiếu sang Bát Tự: Nhật Chủ ${bazi.dayMasterStemVi} (${baziEval.strengthLabelVi}${baziEval.isBorderline ? `, ${baziEval.borderlineNoteVi}` : ''}) cần điều tiết hành ${dungThan} — cơ thể thường báo hiệu mệt mỏi trước tiên qua giấc ngủ và tiêu hóa khi ${addr} chịu áp lực kéo dài.`;
 
     const wave = computeMonthlyFortuneWave(sheet, temporal, palaceScores, intent.focusYear);
     const lowMonths = wave.filter((m) => m.tag === 'DAY_HAN').map((m) => `tháng ${m.lunarMonth} ÂL`);
@@ -869,8 +884,21 @@ export function computeServerExpertAsk(
     patterns,
     palaceNames: [focusPalace.palaceName, oppPalace.palaceName],
     activeSilo: input.activeSilo,
+    bazi: chart.bazi,
     fallbackAxioms: [...dinhTapActive, ...fallbackAxioms],
     maxCount: 3,
+  });
+
+  const combinatorialBrief = buildCombinatorialSynthesisBrief({
+    chart,
+    activeSheet: sheet,
+    solverReport,
+    kbRuleMap,
+    domains: meta.kbDomains,
+    focusPalace,
+    multiSihua,
+    activeSilo: input.activeSilo,
+    maxCitations: 6,
   });
 
   const everydayCueParts: string[] = [];
@@ -929,5 +957,5 @@ export function computeServerExpertAsk(
     ...(specialNoticeVi ? { specialNoticeVi } : {}),
   };
 
-  return { ok: true, answer };
+  return { ok: true, answer, chart, bazi: chart.bazi, activeSheet: sheet, combinatorialBrief };
 }

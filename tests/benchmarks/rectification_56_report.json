@@ -1,0 +1,14 @@
+{
+  "totalCases": 56,
+  "top1Count": 56,
+  "top1Pct": 100,
+  "top2Count": 56,
+  "top2Pct": 100,
+  "avgQuestions": 3.3,
+  "inconclusiveCount": 0,
+  "realizedNaPct": 10.27,
+  "vcdCount": 9,
+  "vcdTop1Count": 9,
+  "zeroCircadian": true,
+  "runDateUtc": "2026-12-09T18:28:54.541Z"
+}

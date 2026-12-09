@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import {
+  BookOpen,
   Bot,
   CalendarCheck,
   Compass,
@@ -69,6 +70,7 @@ export interface StudioShellProps {
   onToggleAudio: () => void;
   onNavigateHome: () => void;
   onOpenWest?: () => void;
+  onOpenGlossary?: () => void;
   onSelectView: (view: StudioWorkspaceView) => void;
   onSelectMobileTab: (tab: MobileBottomNavTab) => void;
   onNewProfile: () => void;
@@ -118,6 +120,7 @@ export function StudioShell({
   onToggleAudio,
   onNavigateHome,
   onOpenWest,
+  onOpenGlossary,
   onSelectView,
   onSelectMobileTab,
   onNewProfile,
@@ -446,6 +449,27 @@ export function StudioShell({
                 />
               </div>
 
+              {onOpenGlossary && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      data-testid="studio-rail-glossary-btn"
+                      onClick={onOpenGlossary}
+                      aria-label="Mở Từ điển Hán-Việt"
+                      className={cn(
+                        'w-full min-h-[40px] lg:min-h-[36px] inline-flex items-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[12px] font-semibold text-[var(--ink-deep)] transition-colors hover:border-[var(--vermilion-border)] hover:text-[var(--vermilion-ink)] cursor-pointer',
+                        effectiveRailCollapsed ? 'justify-center px-0' : 'justify-start gap-2 px-2.5',
+                      )}
+                    >
+                      <BookOpen size={15} aria-hidden="true" className="shrink-0 text-[var(--vermilion-ink)]" />
+                      {!effectiveRailCollapsed && <span className="truncate">Từ điển Hán-Việt</span>}
+                    </button>
+                  </TooltipTrigger>
+                  {effectiveRailCollapsed && <TooltipContent side="right">Từ điển Hán-Việt</TooltipContent>}
+                </Tooltip>
+              )}
+
               {!effectiveRailCollapsed && onOpenWest && (
                 <a
                   href="/en/west"
@@ -556,6 +580,19 @@ export function StudioShell({
                   <VolumeX size={16} aria-hidden="true" />
                 )}
               </button>
+
+              {onOpenGlossary && (
+                <button
+                  type="button"
+                  data-testid="studio-mobile-glossary-btn"
+                  aria-label="Mở Từ điển Hán-Việt"
+                  title="Từ điển Hán-Việt"
+                  onClick={onOpenGlossary}
+                  className="inline-flex min-h-[44px] min-w-[34px] sm:min-w-[44px] items-center justify-center rounded-sm border border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
+                >
+                  <BookOpen size={16} aria-hidden="true" />
+                </button>
+              )}
 
               <ReadingPrefsPopover
                 prefs={readingPrefs}

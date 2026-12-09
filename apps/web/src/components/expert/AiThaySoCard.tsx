@@ -1,7 +1,16 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { Loader2, Pause, Sparkles, Square, Volume2 } from 'lucide-react';
+import { Loader2, Pause, Play, Sparkles, Square, Volume2 } from 'lucide-react';
+import type { ReadingModeId } from '../../lib/readingPrefs';
 import { getTurnstileToken } from '../../lib/turnstile';
+import {
+  buildFullReportSpeechText,
+  ChunkedSpeechPlayer,
+  stripMarkdownForSpeech,
+  type SpeechPlayerState,
+  type SpeechProgress,
+} from '../../lib/voiceTts';
 import type { WebExpertReportViewModel, WebFullBundle } from '../../types/viewModels';
+import { GlossaryText } from '../ui/GlossaryText';
 
 export interface ExternalAiQuestion {
   text: string;
@@ -13,6 +22,7 @@ export const AiExternalQuestionContext = createContext<ExternalAiQuestion | null
 export interface AiThaySoCardProps {
   bundle: WebFullBundle;
   report: WebExpertReportViewModel;
+  readingMode?: ReadingModeId;
   externalQuestion?: ExternalAiQuestion | null;
 }
 
@@ -30,10 +40,22 @@ function getWorkerBaseUrl(): string {
   return (fromEnv && fromEnv.trim()) || DEFAULT_AI_WORKER_URL;
 }
 
-function buildCompactChartSummary(bundle: WebFullBundle, report: WebExpertReportViewModel): string {
+function buildReadingModeDirective(readingMode: ReadingModeId): string {
+  if (readingMode === 'expert') {
+    return '[CHẾ ĐỘ ĐỌC: CHUYÊN SÂU] Phân tích đầy đủ theo cổ thư, nêu rõ chính tinh, phụ tinh, độ sáng (Miếu/Vượng/Đắc/Hãm), Tứ Hóa, Tuần-Triệt và tam phương tứ chính.';
+  }
+  return '[CHẾ ĐỘ ĐỌC: DỄ HIỂU] Luận giải bằng tiếng Việt đời thường dễ hiểu cho người mới; tránh dùng thuật ngữ Hán-Việt chưa giải thích; tập trung vào ứng dụng và lời khuyên thực tế.';
+}
+
+function buildCompactChartSummary(
+  bundle: WebFullBundle,
+  report: WebExpertReportViewModel,
+  readingMode: ReadingModeId,
+): string {
   const sheet = bundle.activeSheet;
   const lunar = bundle.temporal.lunarActive;
   const lines: string[] = [
+    buildReadingModeDirective(readingMode),
     `Phái: ${sheet.siloLabelVi} | ${sheet.yinYangLabelVi ?? ''} | ${sheet.napAmVi} | ${sheet.cucNameVi}`,
     `Âm lịch: ${lunar.lunarDay}/${lunar.lunarMonth}/${lunar.lunarYear} | Giờ ${bundle.temporal.trueSolarTime.shichenBranchVi}`,
   ];
@@ -65,21 +87,25 @@ function buildCompactChartSummary(bundle: WebFullBundle, report: WebExpertReport
   return lines.join('\n').slice(0, 5800);
 }
 
-function renderInlineBold(text: string) {
+function renderInlineBold(text: string, enableGlossary: boolean) {
   const parts = text.split(/(\*\*[^*]+\*\*)/g);
   return parts.map((part, i) => {
     if (part.startsWith('**') && part.endsWith('**')) {
       return (
         <strong key={i} className="text-[var(--ink-deep)] font-semibold">
-          {part.slice(2, -2)}
+          <GlossaryText text={part.slice(2, -2)} enabled={enableGlossary} />
         </strong>
       );
     }
-    return <span key={i}>{part}</span>;
+    return (
+      <span key={i}>
+        <GlossaryText text={part} enabled={enableGlossary} />
+      </span>
+    );
   });
 }
 
-function renderFormattedReading(markdown: string) {
+function renderFormattedReading(markdown: string, enableGlossary: boolean) {
   const normalized = markdown
     .replace(/(\*\*[^*]+:\*\*|\*\*[^*]+\*\*:)\s*-\s+/g, '$1\n- ')
     .replace(/\s+-\s+(?=[A-ZÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯẠ-Ỹ])/g, '\n- ');
@@ -100,11 +126,11 @@ function renderFormattedReading(markdown: string) {
           return (
             <div key={idx} className="flex flex-col gap-1.5">
               {intro.length > 0 && (
-                <p className="m-0">{renderInlineBold(intro.join(' '))}</p>
+                <p className="m-0">{renderInlineBold(intro.join(' '), enableGlossary)}</p>
               )}
               <ul className="vm-bullet-list my-0">
                 {bullets.map((l, li) => (
-                  <li key={li}>{renderInlineBold(l.replace(/^[-•*]\s+/, ''))}</li>
+                  <li key={li}>{renderInlineBold(l.replace(/^[-•*]\s+/, ''), enableGlossary)}</li>
                 ))}
               </ul>
             </div>
@@ -112,7 +138,7 @@ function renderFormattedReading(markdown: string) {
         }
         return (
           <p key={idx} className="m-0">
-            {renderInlineBold(block.replace(/\n/g, ' '))}
+            {renderInlineBold(block.replace(/\n/g, ' '), enableGlossary)}
           </p>
         );
       })}
@@ -120,7 +146,13 @@ function renderFormattedReading(markdown: string) {
   );
 }
 
-export function AiThaySoCard({ bundle, report, externalQuestion = null }: AiThaySoCardProps) {
+export function AiThaySoCard({
+  bundle,
+  report,
+  readingMode = 'plain',
+  externalQuestion = null,
+}: AiThaySoCardProps) {
+  const isPlain = readingMode === 'plain';
   const ctxExternalQuestion = useContext(AiExternalQuestionContext);
   const activeExternalQuestion = externalQuestion ?? ctxExternalQuestion;
   const lastExternalNonceRef = useRef<number | null>(null);
@@ -137,79 +169,62 @@ export function AiThaySoCard({ bundle, report, externalQuestion = null }: AiThay
   const [aiSpeechText, setAiSpeechText] = useState<string | null>(null);
 
   const [ttsLoading, setTtsLoading] = useState(false);
-  const [ttsPlaying, setTtsPlaying] = useState(false);
+  const [ttsState, setTtsState] = useState<SpeechPlayerState>('idle');
   const [ttsMode, setTtsMode] = useState<'cloud' | 'browser' | null>(null);
   const [ttsRate, setTtsRate] = useState<1 | 1.2>(1);
+  const [ttsProgress, setTtsProgress] = useState<SpeechProgress>({ current: 0, total: 0, percent: 0 });
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
+  const speechPlayerRef = useRef<ChunkedSpeechPlayer | null>(null);
+
+  const ensureSpeechPlayer = () => {
+    if (!speechPlayerRef.current) {
+      speechPlayerRef.current = new ChunkedSpeechPlayer({
+        onStateChange: (nextState) => {
+          setTtsState(nextState);
+          if (nextState === 'idle') {
+            setTtsMode(null);
+          }
+        },
+        onProgress: (progress) => {
+          setTtsProgress(progress);
+        },
+        onEnd: () => {
+          setTtsState('idle');
+          setTtsMode(null);
+          setTtsProgress({ current: 0, total: 0, percent: 0 });
+        },
+        onError: (msg) => {
+          setTtsState('idle');
+          setTtsMode(null);
+          setTtsProgress({ current: 0, total: 0, percent: 0 });
+          setAiError(msg);
+        },
+      });
+    }
+    return speechPlayerRef.current;
+  };
 
   const stopAudio = () => {
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
     }
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      try {
-        window.speechSynthesis.cancel();
-      } catch {
-        // Ignore speechSynthesis cancel errors in restricted environments
-      }
-    }
-    setTtsPlaying(false);
+    speechPlayerRef.current?.stop();
+    setTtsState('idle');
     setTtsMode(null);
+    setTtsProgress({ current: 0, total: 0, percent: 0 });
   };
 
   const speakWithBrowserFallback = (text: string): boolean => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-      return false;
-    }
-    try {
-      const synth = window.speechSynthesis;
-      synth.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'vi-VN';
-      const voices = synth.getVoices();
-      const viVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('vi'));
-
-      let chosenVoice: SpeechSynthesisVoice | undefined;
-      let isTrueFemaleVoice = false;
-      if (viVoices.length > 0) {
-        if (voice === 'hoai-my') {
-          chosenVoice = viVoices.find((v) =>
-            /hoaimy|hoài\s*mỹ|linh|mai|my|lan|ngoc|thu|female|nữ/i.test(v.name),
-          );
-          if (chosenVoice) {
-            isTrueFemaleVoice = true;
-          } else {
-            chosenVoice =
-              viVoices.find((v) => !/namminh|nam\s*minh|\ban\b|male/i.test(v.name)) ?? viVoices[0];
-          }
-        } else {
-          chosenVoice =
-            viVoices.find((v) => /namminh|nam\s*minh|\ban\b|male|nam/i.test(v.name)) ?? viVoices[0];
-        }
-        if (chosenVoice) utterance.voice = chosenVoice;
-      }
-
-      utterance.rate = voice === 'hoai-my' ? Math.min(1.4, ttsRate * 1.02) : ttsRate;
-      utterance.pitch =
-        voice === 'hoai-my' ? (isTrueFemaleVoice ? 1.04 : 1.32) : 0.86;
-      utterance.onend = () => {
-        setTtsPlaying(false);
-        setTtsMode(null);
-      };
-      utterance.onerror = () => {
-        setTtsPlaying(false);
-        setTtsMode(null);
-      };
-      synth.speak(utterance);
+    const player = ensureSpeechPlayer();
+    const started = player.speak(text, { voice, rate: ttsRate });
+    if (started) {
       setTtsMode('browser');
-      setTtsPlaying(true);
-      return true;
-    } catch {
-      return false;
+      setTtsState('playing');
     }
+    return started;
   };
 
   useEffect(() => {
@@ -233,7 +248,11 @@ export function AiThaySoCard({ bundle, report, externalQuestion = null }: AiThay
 
   useEffect(() => {
     return () => {
-      stopAudio();
+      speechPlayerRef.current?.dispose();
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+      }
       if (audioUrlRef.current) {
         URL.revokeObjectURL(audioUrlRef.current);
         audioUrlRef.current = null;
@@ -254,7 +273,7 @@ export function AiThaySoCard({ bundle, report, externalQuestion = null }: AiThay
           ...(turnstileToken ? { 'X-Turnstile-Token': turnstileToken } : {}),
         },
         body: JSON.stringify({
-          chartSummary: buildCompactChartSummary(bundle, report),
+          chartSummary: buildCompactChartSummary(bundle, report, readingMode),
           focusTopic: selectedTopic,
           question: question.trim() || undefined,
           tone,
@@ -278,25 +297,57 @@ export function AiThaySoCard({ bundle, report, externalQuestion = null }: AiThay
     }
   };
 
+  const resolveFullSpeechText = (): string => {
+    const cleanedAiReading = aiReading ? stripMarkdownForSpeech(aiReading) : '';
+    const cleanedAiSpeech = aiSpeechText ? stripMarkdownForSpeech(aiSpeechText) : '';
+    if (cleanedAiReading || cleanedAiSpeech) {
+      return cleanedAiReading.length >= cleanedAiSpeech.length ? cleanedAiReading : cleanedAiSpeech;
+    }
+    return buildFullReportSpeechText(report);
+  };
+
   const handlePlayVoice = async () => {
-    if (ttsPlaying) {
-      if (audioRef.current && !audioRef.current.paused) {
+    if (ttsState === 'playing') {
+      if (ttsMode === 'cloud' && audioRef.current && !audioRef.current.paused) {
         audioRef.current.pause();
-        setTtsPlaying(false);
+        setTtsState('paused');
+        return;
+      }
+      if (ttsMode === 'browser' && speechPlayerRef.current) {
+        speechPlayerRef.current.pause();
         return;
       }
       stopAudio();
       return;
     }
 
-    const fallbackDeterministicText = report.headline
-      ? `${report.headline.archetypeTitleVi}. ${report.headline.oneMinuteVerdictVi} ${report.headline.cucMenhPlainVi}`
-      : '';
-    const textToSpeak = (aiSpeechText || fallbackDeterministicText).trim();
+    if (ttsState === 'paused') {
+      if (ttsMode === 'cloud' && audioRef.current) {
+        await audioRef.current.play();
+        setTtsState('playing');
+        return;
+      }
+      if (ttsMode === 'browser' && speechPlayerRef.current) {
+        speechPlayerRef.current.resume();
+        return;
+      }
+    }
+
+    const textToSpeak = resolveFullSpeechText().trim();
     if (!textToSpeak) return;
 
-    setTtsLoading(true);
     setAiError(null);
+
+    // For full-passage readings (>450 chars), use chunked Web Speech directly so
+    // the entire passage is spoken from start to finish without cloud 30-40s truncation.
+    if (textToSpeak.length > 450) {
+      if (!speakWithBrowserFallback(textToSpeak)) {
+        setAiError('Trình duyệt này chưa hỗ trợ đọc giọng nói.');
+      }
+      return;
+    }
+
+    setTtsLoading(true);
     try {
       const resp = await fetch(`${getWorkerBaseUrl()}/ai/tts`, {
         method: 'POST',
@@ -320,11 +371,12 @@ export function AiThaySoCard({ bundle, report, externalQuestion = null }: AiThay
       audio.src = url;
       audio.playbackRate = ttsRate;
       audio.onended = () => {
-        setTtsPlaying(false);
+        setTtsState('idle');
         setTtsMode(null);
+        setTtsProgress({ current: 0, total: 0, percent: 0 });
       };
       audio.onerror = () => {
-        setTtsPlaying(false);
+        setTtsState('idle');
         setTtsMode(null);
         if (!speakWithBrowserFallback(textToSpeak)) {
           setAiError('Không phát được âm thanh trên trình duyệt này.');
@@ -332,7 +384,7 @@ export function AiThaySoCard({ bundle, report, externalQuestion = null }: AiThay
       };
       await audio.play();
       setTtsMode('cloud');
-      setTtsPlaying(true);
+      setTtsState('playing');
     } catch (err) {
       if (!speakWithBrowserFallback(textToSpeak)) {
         setAiError(err instanceof Error ? err.message : 'Giọng đọc Thầy Số tạm thời chưa sẵn sàng.');
@@ -345,6 +397,7 @@ export function AiThaySoCard({ bundle, report, externalQuestion = null }: AiThay
   const toggleRate = () => {
     const next: 1 | 1.2 = ttsRate === 1 ? 1.2 : 1;
     setTtsRate(next);
+    speechPlayerRef.current?.setRate(next);
     if (audioRef.current) {
       audioRef.current.playbackRate = next;
     }
@@ -441,21 +494,32 @@ export function AiThaySoCard({ bundle, report, externalQuestion = null }: AiThay
 
           <button
             type="button"
+            data-testid="ai-tts-play-btn"
             disabled={ttsLoading}
             onClick={handlePlayVoice}
             className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-sm font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-recessed)] disabled:opacity-60 cursor-pointer whitespace-nowrap"
           >
             {ttsLoading ? (
               <Loader2 size={15} className="animate-spin" aria-hidden="true" />
-            ) : ttsPlaying ? (
+            ) : ttsState === 'playing' ? (
               <Pause size={15} aria-hidden="true" />
+            ) : ttsState === 'paused' ? (
+              <Play size={15} aria-hidden="true" />
             ) : (
               <Volume2 size={15} aria-hidden="true" />
             )}
-            <span>{ttsLoading ? 'Đang tạo giọng…' : ttsPlaying ? 'Tạm dừng' : 'Nghe Thầy luận'}</span>
+            <span>
+              {ttsLoading
+                ? 'Đang tạo giọng…'
+                : ttsState === 'playing'
+                  ? 'Tạm dừng'
+                  : ttsState === 'paused'
+                    ? 'Tiếp tục đọc'
+                    : 'Nghe Thầy luận'}
+            </span>
           </button>
 
-          {ttsPlaying && (
+          {ttsState !== 'idle' && (
             <>
               <button
                 type="button"
@@ -467,20 +531,30 @@ export function AiThaySoCard({ bundle, report, externalQuestion = null }: AiThay
               </button>
               <button
                 type="button"
+                data-testid="ai-tts-stop-btn"
                 onClick={stopAudio}
                 aria-label="Dừng đọc"
                 className="inline-flex min-h-[44px] w-[44px] items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-deep)] cursor-pointer"
               >
                 <Square size={14} aria-hidden="true" />
               </button>
+              {ttsProgress.total > 0 && (
+                <span
+                  data-testid="tts-progress"
+                  aria-live="polite"
+                  className="inline-flex min-h-[34px] items-center rounded-md border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2.5 text-xs font-medium text-[var(--ink-secondary)]"
+                >
+                  Đoạn {ttsProgress.current}/{ttsProgress.total} ({ttsProgress.percent}%)
+                </span>
+              )}
             </>
           )}
         </div>
       </div>
 
-      {ttsPlaying && ttsMode === 'browser' && (
+      {ttsState !== 'idle' && ttsMode === 'browser' && (
         <p className="mt-2 mb-0 text-[11.5px] text-[var(--ink-muted)]">
-          Đang phát bằng giọng đọc thiết bị (dự phòng khi máy chủ giọng nói bận).
+          Đang đọc trọn bài bằng giọng đọc thiết bị{ttsProgress.total > 1 ? ` · ${ttsProgress.total} đoạn nối tiếp không cắt ngang` : ''}.
         </p>
       )}
 
@@ -496,7 +570,7 @@ export function AiThaySoCard({ bundle, report, externalQuestion = null }: AiThay
             <span className="font-semibold text-[var(--ink-secondary)]">Chủ đề: {selectedTopic}</span>
             <span>{tone === 'thay-so' ? 'Văn phong Thầy Số' : 'Văn phong Chuyên gia'}</span>
           </div>
-          {renderFormattedReading(aiReading)}
+          {renderFormattedReading(aiReading, isPlain)}
         </div>
       )}
     </section>

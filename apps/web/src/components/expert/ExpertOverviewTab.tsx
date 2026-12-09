@@ -16,14 +16,19 @@ import type {
   WebExpertReportViewModel,
   WebFullBundle,
 } from '../../types/viewModels';
+import type { ReadingModeId } from '../../lib/readingPrefs';
+import { GlossaryText } from '../ui/GlossaryText';
 import { CitationAccordion } from './CitationAccordion';
 import { AiThaySoCard } from './AiThaySoCard';
 import { DailyBriefingCard } from './DailyBriefingCard';
+import { HonestCheckCard } from './HonestCheckCard';
 import { NumerologyConvergenceCard } from '../NumerologyConvergenceCard';
 
 export interface ExpertOverviewTabProps {
   bundle: WebFullBundle;
   report: WebExpertReportViewModel;
+  readingMode?: ReadingModeId;
+  onSwitchToExpert?: () => void;
   onInspectPalace: (branchIndex: number) => void;
   onGoToHandbook: () => void;
   onGoToQa: () => void;
@@ -73,11 +78,14 @@ function buildSelfCultivationCueVi(palaceName: string): string {
 export function ExpertOverviewTab({
   bundle,
   report,
+  readingMode = 'plain',
+  onSwitchToExpert,
   onInspectPalace,
   onGoToHandbook,
   onGoToQa,
   onGoToRectification,
 }: ExpertOverviewTabProps) {
+  const isPlain = readingMode === 'plain';
   const [showAllScores, setShowAllScores] = useState(false);
   const [showAllMonths, setShowAllMonths] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState<number>(() => {
@@ -191,9 +199,12 @@ export function ExpertOverviewTab({
             <h2 id="tam-diem-heading" className="vm-expert-h2">
               {headline.archetypeTitleVi}
             </h2>
-            <p className="vm-reading-lead">{headline.oneMinuteVerdictVi}</p>
+            <p className="vm-reading-lead">
+              <GlossaryText text={headline.oneMinuteVerdictVi} enabled={isPlain} />
+            </p>
             <p className="vm-reading-prose text-[15px] text-[var(--ink-secondary)]">
-              <strong className="text-[var(--ink-deep)]">Cục &amp; Bản Mệnh:</strong> {headline.cucMenhPlainVi}
+              <strong className="text-[var(--ink-deep)]">Cục &amp; Bản Mệnh:</strong>{' '}
+              <GlossaryText text={headline.cucMenhPlainVi} enabled={isPlain} />
             </p>
             {/* Quick Jump CTAs */}
             <div className="mt-4 flex flex-wrap gap-2">
@@ -229,10 +240,11 @@ export function ExpertOverviewTab({
                 </span>
               </div>
               <p className="vm-reading-prose mb-2 text-[14.5px]">
-                {headline.tuHuyetAlert.plainReasonVi}
+                <GlossaryText text={headline.tuHuyetAlert.plainReasonVi} enabled={isPlain} />
               </p>
               <p className="vm-reading-prose mb-0 text-[14px] text-[var(--ink-secondary)]">
-                <strong className="text-[var(--ink-deep)]">Cách hóa giải thực tế:</strong> {headline.tuHuyetAlert.remedyVi}
+                <strong className="text-[var(--ink-deep)]">Cách hóa giải thực tế:</strong>{' '}
+                <GlossaryText text={headline.tuHuyetAlert.remedyVi} enabled={isPlain} />
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-fine)]">
@@ -268,8 +280,17 @@ export function ExpertOverviewTab({
         </div>
       </section>
 
+      {/* 1.2. Anti-Barnum Honest Check Card (Plain Mode) */}
+      {isPlain && (
+        <HonestCheckCard
+          bundle={bundle}
+          report={report}
+          onInspectPalace={onInspectPalace}
+        />
+      )}
+
       {/* 1.5. Thầy Số AI (Cloudflare Workers AI) + Giọng đọc tiếng Việt */}
-      <AiThaySoCard bundle={bundle} report={report} />
+      <AiThaySoCard bundle={bundle} report={report} readingMode={readingMode} />
 
       {(bundle.numerology || bundle.convergence) && (
         <NumerologyConvergenceCard
@@ -288,7 +309,9 @@ export function ExpertOverviewTab({
             6 Khía Cạnh Cốt Lõi Về Con Người Bạn
           </h2>
           <p className="m-0 text-sm text-[var(--ink-muted)]">
-            Diễn giải bằng tiếng Việt đời thường — mở cuối mỗi mục để xem căn cứ sao &amp; nguồn cổ thư.
+            {isPlain
+              ? 'Diễn giải bằng tiếng Việt đời thường — chạm vào thuật ngữ gạch chân để xem giải nghĩa nhanh.'
+              : 'Diễn giải bằng tiếng Việt đời thường — mở cuối mỗi mục để xem căn cứ sao & nguồn cổ thư.'}
           </p>
         </div>
 
@@ -308,15 +331,17 @@ export function ExpertOverviewTab({
                 {card.subtitleVi}
               </div>
               <p className="vm-reading-prose flex-1 text-[14.5px]">
-                {card.plainProseVi}
+                <GlossaryText text={card.plainProseVi} enabled={isPlain} />
               </p>
               <div className="border-l-2 border-[var(--border-strong)] pl-3 text-[13.5px] font-semibold text-[var(--ink-deep)]">
-                {card.keyTakeawayVi}
+                <GlossaryText text={card.keyTakeawayVi} enabled={isPlain} />
               </div>
-              <CitationAccordion
-                label={`Xem căn cứ sao & nguồn (${card.citations.length})`}
-                citations={card.citations}
-              />
+              {!isPlain && (
+                <CitationAccordion
+                  label={`Xem căn cứ sao & nguồn (${card.citations.length})`}
+                  citations={card.citations}
+                />
+              )}
             </article>
           ))}
         </div>
@@ -358,10 +383,10 @@ export function ExpertOverviewTab({
                   </span>
                 </div>
                 <p className="vm-reading-prose mb-2 text-[14.5px]">
-                  {py.summaryVi}
+                  <GlossaryText text={py.summaryVi} enabled={isPlain} />
                 </p>
                 <div className="mb-2 text-[13.5px] font-medium text-[var(--ink-deep)]">
-                  ▸ {py.checkPromptVi}
+                  ▸ <GlossaryText text={py.checkPromptVi} enabled={isPlain} />
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {py.transitTags.map((tag) => (
@@ -393,80 +418,98 @@ export function ExpertOverviewTab({
         </section>
       )}
 
-      {/* 4. CHỈ SỐ VẬN KHÍ 12 CUNG (/100) */}
-      <section className="border-b border-[var(--border-fine)] pb-6" aria-labelledby="scores-heading">
-        <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-          PHẦN 3 · CHỈ SỐ VẬN KHÍ 12 CUNG
-        </p>
-        <h2 id="scores-heading" className="vm-expert-h2">
-          Bức Tranh Mạnh – Yếu Từng Mảng Cuộc Đời (/100)
-        </h2>
-        <p className="mb-4 mt-0 text-sm text-[var(--ink-muted)]">
-          Điểm gốc phản ánh nền tảng bản mệnh cả đời (bất biến theo năm); biến động Lưu Niên năm {report.targetYear} được tách riêng. Chạm từng cung để xem chi tiết sao.
-        </p>
+      {/* 4. CHỈ SỐ VẬN KHÍ 12 CUNG (/100) — Expert Mode Only; Plain Mode shows compact switch CTA */}
+      {isPlain ? (
+        onSwitchToExpert && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-recessed)]/65 px-4 py-3.5">
+            <div className="text-[13.5px] text-[var(--ink-secondary)]">
+              <strong className="text-[var(--ink-deep)]">Muốn xem sâu hơn?</strong> Mở bảng chấm điểm 12 cung (/100) và toàn bộ trích dẫn cổ thư.
+            </div>
+            <button
+              type="button"
+              onClick={onSwitchToExpert}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-canvas)] cursor-pointer"
+            >
+              <span>Chuyển sang Chuyên sâu</span>
+              <ArrowRight size={14} aria-hidden="true" />
+            </button>
+          </div>
+        )
+      ) : (
+        <section className="border-b border-[var(--border-fine)] pb-6" aria-labelledby="scores-heading">
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+            PHẦN 3 · CHỈ SỐ VẬN KHÍ 12 CUNG
+          </p>
+          <h2 id="scores-heading" className="vm-expert-h2">
+            Bức Tranh Mạnh – Yếu Từng Mảng Cuộc Đời (/100)
+          </h2>
+          <p className="mb-4 mt-0 text-sm text-[var(--ink-muted)]">
+            Điểm gốc phản ánh nền tảng bản mệnh cả đời (bất biến theo năm); biến động Lưu Niên năm {report.targetYear} được tách riêng. Chạm từng cung để xem chi tiết sao.
+          </p>
 
-        <div className="vm-expert-grid-2">
-          {visibleScores.map((s) => {
-            const color = tierColor(s.tierVi);
-            return (
-              <button
-                key={s.branchIndex}
-                type="button"
-                className="vm-score-row"
-                onClick={() => onInspectPalace(s.branchIndex)}
-              >
-                <div className="flex w-full items-center justify-between gap-2">
-                  <span className="text-[15px] font-bold text-[var(--ink-deep)]">
-                    {s.palaceName} <span className="font-medium text-[var(--ink-muted)]">({s.branchVi})</span>
-                  </span>
-                  <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
-                    <span className="text-sm font-bold" style={{ color }}>
-                      {s.score}/100 · {s.tierVi}
+          <div className="vm-expert-grid-2">
+            {visibleScores.map((s) => {
+              const color = tierColor(s.tierVi);
+              return (
+                <button
+                  key={s.branchIndex}
+                  type="button"
+                  className="vm-score-row"
+                  onClick={() => onInspectPalace(s.branchIndex)}
+                >
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span className="text-[15px] font-bold text-[var(--ink-deep)]">
+                      {s.palaceName} <span className="font-medium text-[var(--ink-muted)]">({s.branchVi})</span>
                     </span>
-                    {typeof s.annualDelta === 'number' && s.annualDelta !== 0 && s.annualYear ? (
-                      <span
-                        title={`Biến động Lưu Niên Tứ Hóa năm ${s.annualYear} (điểm năm: ${s.annualScore ?? s.score}/100)`}
-                        className="rounded px-1.5 py-0.5 text-xs font-semibold bg-[var(--bg-recessed)]"
-                        style={{
-                          color: s.annualDelta > 0 ? 'var(--elem-moc)' : 'var(--elem-hoa)',
-                        }}
-                      >
-                        {s.annualDelta > 0 ? `+${s.annualDelta}` : s.annualDelta} ({s.annualYear})
+                    <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                      <span className="text-sm font-bold" style={{ color }}>
+                        {s.score}/100 · {s.tierVi}
                       </span>
-                    ) : null}
-                  </span>
-                </div>
-                <div className="vm-score-track">
-                  <div className="vm-score-fill" style={{ width: `${s.score}%`, backgroundColor: color }} />
-                </div>
-                <div className="text-[13px] leading-relaxed text-[var(--ink-secondary)]">
-                  {s.summaryVi}
-                </div>
-              </button>
-            );
-          })}
-        </div>
+                      {typeof s.annualDelta === 'number' && s.annualDelta !== 0 && s.annualYear ? (
+                        <span
+                          title={`Biến động Lưu Niên Tứ Hóa năm ${s.annualYear} (điểm năm: ${s.annualScore ?? s.score}/100)`}
+                          className="rounded px-1.5 py-0.5 text-xs font-semibold bg-[var(--bg-recessed)]"
+                          style={{
+                            color: s.annualDelta > 0 ? 'var(--elem-moc)' : 'var(--elem-hoa)',
+                          }}
+                        >
+                          {s.annualDelta > 0 ? `+${s.annualDelta}` : s.annualDelta} ({s.annualYear})
+                        </span>
+                      ) : null}
+                    </span>
+                  </div>
+                  <div className="vm-score-track">
+                    <div className="vm-score-fill" style={{ width: `${s.score}%`, backgroundColor: color }} />
+                  </div>
+                  <div className="text-[13px] leading-relaxed text-[var(--ink-secondary)]">
+                    {s.summaryVi}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
 
-        {remainingScores.length > 0 && (
-          <button
-            type="button"
-            className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-recessed)] cursor-pointer"
-            onClick={() => setShowAllScores((v) => !v)}
-          >
-            {showAllScores ? (
-              <>
-                <ChevronUp size={16} aria-hidden="true" />
-                <span>Thu gọn còn các cung trọng tâm</span>
-              </>
-            ) : (
-              <>
-                <ChevronDown size={16} aria-hidden="true" />
-                <span>Xem tiếp chỉ số {remainingScores.length} cung còn lại</span>
-              </>
-            )}
-          </button>
-        )}
-      </section>
+          {remainingScores.length > 0 && (
+            <button
+              type="button"
+              className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-recessed)] cursor-pointer"
+              onClick={() => setShowAllScores((v) => !v)}
+            >
+              {showAllScores ? (
+                <>
+                  <ChevronUp size={16} aria-hidden="true" />
+                  <span>Thu gọn còn các cung trọng tâm</span>
+                </>
+              ) : (
+                <>
+                  <ChevronDown size={16} aria-hidden="true" />
+                  <span>Xem tiếp chỉ số {remainingScores.length} cung còn lại</span>
+                </>
+              )}
+            </button>
+          )}
+        </section>
+      )}
 
       {/* 5. SÓNG VẬN HẠN 12 THÁNG */}
       <section className="pb-2" aria-labelledby="wave-heading">

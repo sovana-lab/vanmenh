@@ -1,0 +1,408 @@
+{
+  "totalCases": 116,
+  "exactMatches": 70,
+  "borderlineAccepted": 12,
+  "effectiveMatchPct": 70.69,
+  "obviousFlips": 3,
+  "obviousFlipDetails": [
+    {
+      "id": "BZ-YHZP-002",
+      "pillars": "戊子 丁巳 甲辰 丙寅",
+      "expectedStrength": "THAN_VUONG",
+      "predictedStrengthClass": "THAN_NHUOC",
+      "predictedSpecialPattern": "NONE",
+      "rawScoreBps": 3069,
+      "adjBps": 850,
+      "effectiveScoreBps": 3919,
+      "classicalSource": "淵海子平 · 論正財 (zh_bazi_yuan_hai_zi_ping.md:L466)"
+    },
+    {
+      "id": "BZ-YHZP-008",
+      "pillars": "丁未 丁未 己亥 丁卯",
+      "expectedStrength": "THAN_NHUOC",
+      "predictedStrengthClass": "THAN_VUONG",
+      "predictedSpecialPattern": "NONE",
+      "rawScoreBps": 8285,
+      "adjBps": -950,
+      "effectiveScoreBps": 7335,
+      "classicalSource": "淵海子平 · 論倒食 (zh_bazi_yuan_hai_zi_ping.md:L716)"
+    },
+    {
+      "id": "BZ-SFTK-008",
+      "pillars": "丁巳 戊申 丁巳 乙巳",
+      "expectedStrength": "THAN_NHUOC",
+      "predictedStrengthClass": "THAN_VUONG",
+      "predictedSpecialPattern": "NONE",
+      "rawScoreBps": 5139,
+      "adjBps": 350,
+      "effectiveScoreBps": 5489,
+      "classicalSource": "神峰通考 · 正官格 · 夭女官輕制重 (zh_bazi_shen_feng_tong_kao.md:L160-L164)"
+    }
+  ],
+  "byCategory": {
+    "THAN_VUONG": {
+      "total": 20,
+      "exact": 15,
+      "borderline": 0,
+      "miss": 5
+    },
+    "THAN_NHUOC": {
+      "total": 19,
+      "exact": 14,
+      "borderline": 0,
+      "miss": 5
+    },
+    "CAN_BANG": {
+      "total": 12,
+      "exact": 2,
+      "borderline": 1,
+      "miss": 9
+    },
+    "TONG_TAI": {
+      "total": 8,
+      "exact": 7,
+      "borderline": 0,
+      "miss": 1
+    },
+    "BORDERLINE": {
+      "total": 13,
+      "exact": 0,
+      "borderline": 1,
+      "miss": 12
+    },
+    "TONG_SAT": {
+      "total": 14,
+      "exact": 12,
+      "borderline": 0,
+      "miss": 2
+    },
+    "TONG_NHI": {
+      "total": 11,
+      "exact": 11,
+      "borderline": 0,
+      "miss": 0
+    },
+    "TONG_VUONG": {
+      "total": 7,
+      "exact": 4,
+      "borderline": 3,
+      "miss": 0
+    },
+    "CHUYEN_VUONG": {
+      "total": 12,
+      "exact": 5,
+      "borderline": 7,
+      "miss": 0
+    }
+  },
+  "contestedNotes": [
+    {
+      "id": "BZ-YHZP-001",
+      "pillars": "辛丑 丁酉 丁巳 丁未",
+      "expectedStrength": "THAN_VUONG",
+      "predictedStrengthClass": "CAN_BANG",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 4690,
+      "classicalSource": "淵海子平 · 論正財 (zh_bazi_yuan_hai_zi_ping.md:L458)"
+    },
+    {
+      "id": "BZ-YHZP-002",
+      "pillars": "戊子 丁巳 甲辰 丙寅",
+      "expectedStrength": "THAN_VUONG",
+      "predictedStrengthClass": "THAN_NHUOC",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 3919,
+      "classicalSource": "淵海子平 · 論正財 (zh_bazi_yuan_hai_zi_ping.md:L466)"
+    },
+    {
+      "id": "BZ-SFTK-001",
+      "pillars": "庚辰 甲申 丁未 丙午",
+      "expectedStrength": "THAN_VUONG",
+      "predictedStrengthClass": "CAN_BANG",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 5113,
+      "classicalSource": "神峰通考 · 偏官格 · 譚二華尚書命 (zh_bazi_shen_feng_tong_kao.md:L422-L426)"
+    },
+    {
+      "id": "BZ-SFTK-002",
+      "pillars": "戊寅 乙丑 丙申 庚寅",
+      "expectedStrength": "THAN_VUONG",
+      "predictedStrengthClass": "CAN_BANG",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 4432,
+      "classicalSource": "神峰通考 · 月支正財格 · 雲南富命 (zh_bazi_shen_feng_tong_kao.md:L652-L656)"
+    },
+    {
+      "id": "BZ-YHZP-008",
+      "pillars": "丁未 丁未 己亥 丁卯",
+      "expectedStrength": "THAN_NHUOC",
+      "predictedStrengthClass": "THAN_VUONG",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 7335,
+      "classicalSource": "淵海子平 · 論倒食 (zh_bazi_yuan_hai_zi_ping.md:L716)"
+    },
+    {
+      "id": "BZ-SFTK-008",
+      "pillars": "丁巳 戊申 丁巳 乙巳",
+      "expectedStrength": "THAN_NHUOC",
+      "predictedStrengthClass": "THAN_VUONG",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 5489,
+      "classicalSource": "神峰通考 · 正官格 · 夭女官輕制重 (zh_bazi_shen_feng_tong_kao.md:L160-L164)"
+    },
+    {
+      "id": "BZ-SFTK-012",
+      "pillars": "己巳 癸酉 戊辰 丙辰",
+      "expectedStrength": "THAN_NHUOC",
+      "predictedStrengthClass": "CAN_BANG",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 5186,
+      "classicalSource": "神峰通考 · 傷官食神格 · 饒惠徽富命 (zh_bazi_shen_feng_tong_kao.md:L788-L792)"
+    },
+    {
+      "id": "BZ-SFTK-016",
+      "pillars": "己酉 丙寅 癸巳 庚申",
+      "expectedStrength": "THAN_NHUOC",
+      "predictedStrengthClass": "THAN_VUONG",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 5392,
+      "classicalSource": "神峰通考 · 財官雙美格 (zh_bazi_shen_feng_tong_kao.md:L1798-L1800)"
+    },
+    {
+      "id": "BZ-YHZP-010",
+      "pillars": "丁巳 戊申 壬子 戊申",
+      "expectedStrength": "CAN_BANG",
+      "predictedStrengthClass": "THAN_VUONG",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 6362,
+      "classicalSource": "淵海子平 · 論七殺 (zh_bazi_yuan_hai_zi_ping.md:L618)"
+    },
+    {
+      "id": "BZ-SFTK-017",
+      "pillars": "乙丑 乙酉 辛巳 甲午",
+      "expectedStrength": "CAN_BANG",
+      "predictedStrengthClass": "THAN_VUONG",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 6003,
+      "classicalSource": "神峰通考 · 時上一位貴格 · 徐少初貴命 (zh_bazi_shen_feng_tong_kao.md:L582-L586)"
+    },
+    {
+      "id": "BZ-SFTK-018",
+      "pillars": "己巳 丙寅 甲寅 乙亥",
+      "expectedStrength": "CAN_BANG",
+      "predictedStrengthClass": "THAN_VUONG",
+      "predictedSpecialPattern": "CHUYEN_VUONG",
+      "effectiveScoreBps": 6535,
+      "classicalSource": "神峰通考 · 傷官食神格 · 劉翰十一公命 (zh_bazi_shen_feng_tong_kao.md:L866-L870)"
+    },
+    {
+      "id": "BZ-SFTK-019",
+      "pillars": "乙巳 乙酉 庚午 丁亥",
+      "expectedStrength": "CAN_BANG",
+      "predictedStrengthClass": "THAN_NHUOC",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 4267,
+      "classicalSource": "神峰通考 · 年時上官星格 · 楊洪六公富命 (zh_bazi_shen_feng_tong_kao.md:L1610-L1614)"
+    },
+    {
+      "id": "BZ-SFTK-020",
+      "pillars": "戊午 戊午 乙丑 辛巳",
+      "expectedStrength": "CAN_BANG",
+      "predictedStrengthClass": "THAN_NHUOC",
+      "predictedSpecialPattern": "TONG_TAI",
+      "effectiveScoreBps": 1325,
+      "classicalSource": "神峰通考 · 雜論 · 都尉命 (zh_bazi_shen_feng_tong_kao.md:L4972)"
+    },
+    {
+      "id": "BZ-SMTH-002",
+      "pillars": "壬辰 辛亥 己卯 己巳",
+      "expectedStrength": "CAN_BANG",
+      "predictedStrengthClass": "THAN_NHUOC",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 3412,
+      "classicalSource": "三命通會 · 論女命 · 和 (zh_bazi_san_ming_tong_hui.md:L1470-L1474)"
+    },
+    {
+      "id": "BZ-SFTK-023",
+      "pillars": "癸巳 丁巳 癸酉 戊午",
+      "expectedStrength": "BORDERLINE",
+      "predictedStrengthClass": "THAN_NHUOC",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 2894,
+      "classicalSource": "神峰通考 · 從化格 · 宋蕭丞相造 (zh_bazi_shen_feng_tong_kao.md:L1634-L1636)"
+    },
+    {
+      "id": "BZ-SFTK-030",
+      "pillars": "甲寅 癸酉 乙酉 乙酉",
+      "expectedStrength": "TONG_SAT",
+      "predictedStrengthClass": "CAN_BANG",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 4738,
+      "classicalSource": "神峰通考 · 雜論 · 三公太保命 (zh_bazi_shen_feng_tong_kao.md:L5236)"
+    },
+    {
+      "id": "BZ-SFTK-047",
+      "pillars": "甲辰 丙子 己未 戊辰",
+      "expectedStrength": "BORDERLINE",
+      "predictedStrengthClass": "THAN_VUONG",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 5503,
+      "classicalSource": "神峰通考 · 月支正財格 · 臨忠所貴命 (zh_bazi_shen_feng_tong_kao.md:L664-L668)"
+    },
+    {
+      "id": "BZ-SFTK-048",
+      "pillars": "戊午 己未 丙戌 己亥",
+      "expectedStrength": "BORDERLINE",
+      "predictedStrengthClass": "THAN_NHUOC",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 4031,
+      "classicalSource": "神峰通考 · 傷官食神格 · 叔祖仲器公命 (zh_bazi_shen_feng_tong_kao.md:L806-L810)"
+    },
+    {
+      "id": "BZ-SFTK-049",
+      "pillars": "乙巳 丁亥 壬午 庚戌",
+      "expectedStrength": "BORDERLINE",
+      "predictedStrengthClass": "THAN_NHUOC",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 4066,
+      "classicalSource": "神峰通考 · 傷官食神格 · 盱江羽造 (zh_bazi_shen_feng_tong_kao.md:L854-L858)"
+    },
+    {
+      "id": "BZ-SFTK-050",
+      "pillars": "壬辰 辛亥 甲戌 丙寅",
+      "expectedStrength": "BORDERLINE",
+      "predictedStrengthClass": "THAN_VUONG",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 5786,
+      "classicalSource": "神峰通考 · 傷官食神格 · 吳開六公富命 (zh_bazi_shen_feng_tong_kao.md:L884-L888)"
+    },
+    {
+      "id": "BZ-SFTK-051",
+      "pillars": "乙丑 辛巳 己巳 庚午",
+      "expectedStrength": "BORDERLINE",
+      "predictedStrengthClass": "THAN_VUONG",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 5958,
+      "classicalSource": "神峰通考 · 印綬格 · 孫世佑布政貴命 (zh_bazi_shen_feng_tong_kao.md:L1048-L1052)"
+    },
+    {
+      "id": "BZ-SFTK-052",
+      "pillars": "庚午 辛巳 丙申 壬辰",
+      "expectedStrength": "BORDERLINE",
+      "predictedStrengthClass": "THAN_NHUOC",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 3855,
+      "classicalSource": "神峰通考 · 陽刃格 · 何泳一命 (zh_bazi_shen_feng_tong_kao.md:L1194-L1198)"
+    },
+    {
+      "id": "BZ-SFTK-053",
+      "pillars": "甲子 丁卯 壬申 乙巳",
+      "expectedStrength": "BORDERLINE",
+      "predictedStrengthClass": "THAN_NHUOC",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 3742,
+      "classicalSource": "神峰通考 · 從化格 · 化木不成賤造 (zh_bazi_shen_feng_tong_kao.md:L1648)"
+    },
+    {
+      "id": "BZ-SFTK-054",
+      "pillars": "癸丑 甲寅 乙卯 己卯",
+      "expectedStrength": "BORDERLINE",
+      "predictedStrengthClass": "THAN_VUONG",
+      "predictedSpecialPattern": "CHUYEN_VUONG",
+      "effectiveScoreBps": 7996,
+      "classicalSource": "神峰通考 · 雜論 · 長山知縣命 (zh_bazi_shen_feng_tong_kao.md:L5052)"
+    },
+    {
+      "id": "BZ-YHZP-012",
+      "pillars": "己未 己巳 丁未 辛丑",
+      "expectedStrength": "BORDERLINE",
+      "predictedStrengthClass": "THAN_NHUOC",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 3191,
+      "classicalSource": "淵海子平 · 論食神 (zh_bazi_yuan_hai_zi_ping.md:L405)"
+    },
+    {
+      "id": "BZ-DTSCW-010",
+      "pillars": "丁丑 壬寅 丙申 壬辰",
+      "expectedStrength": "TONG_SAT",
+      "predictedStrengthClass": "CAN_BANG",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 4807,
+      "classicalSource": "滴天髓闡微 · 假從 (zh_bazi_di_tian_sui_chan_wei.md:L7770-L7788)"
+    },
+    {
+      "id": "BZ-DTSCW-014",
+      "pillars": "癸巳 乙卯 己亥 癸酉",
+      "expectedStrength": "BORDERLINE",
+      "predictedStrengthClass": "THAN_NHUOC",
+      "predictedSpecialPattern": "TONG_SAT",
+      "effectiveScoreBps": 1307,
+      "classicalSource": "滴天髓闡微 · 假從 (zh_bazi_di_tian_sui_chan_wei.md:L7750-L7768)"
+    },
+    {
+      "id": "BZ-QLMG-004",
+      "pillars": "庚子 庚辰 甲子 戊辰",
+      "expectedStrength": "BORDERLINE",
+      "predictedStrengthClass": "THAN_NHUOC",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 4250,
+      "classicalSource": "千里命稿 · 評斷篇 · 詹姓乾命 (zh_bazi_qian_li_ming_gao.md:L7650-L7678)"
+    },
+    {
+      "id": "BZ-QLMG-005",
+      "pillars": "壬子 丙午 癸亥 戊午",
+      "expectedStrength": "CAN_BANG",
+      "predictedStrengthClass": "THAN_NHUOC",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 4189,
+      "classicalSource": "千里命稿 · 評斷篇 · 陳姓乾命 (zh_bazi_qian_li_ming_gao.md:L7718-L7748)"
+    },
+    {
+      "id": "BZ-QLMG-007",
+      "pillars": "甲戌 戊辰 戊申 壬子",
+      "expectedStrength": "THAN_VUONG",
+      "predictedStrengthClass": "CAN_BANG",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 4872,
+      "classicalSource": "千里命稿 · 評斷篇 · 吳佩孚命造 (zh_bazi_qian_li_ming_gao.md:L7918-L7950)"
+    },
+    {
+      "id": "BZ-QLMG-011",
+      "pillars": "辛亥 辛卯 庚子 庚辰",
+      "expectedStrength": "THAN_NHUOC",
+      "predictedStrengthClass": "CAN_BANG",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 4683,
+      "classicalSource": "千里命稿 · 評斷篇 · 韋千里自造 (zh_bazi_qian_li_ming_gao.md:L9340-L9378)"
+    },
+    {
+      "id": "BZ-QLMG-012",
+      "pillars": "丁丑 癸卯 乙巳 丙子",
+      "expectedStrength": "CAN_BANG",
+      "predictedStrengthClass": "THAN_VUONG",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 5747,
+      "classicalSource": "千里命稿 · 評斷篇 · 顏惠慶命造 (zh_bazi_qian_li_ming_gao.md:L8248-L8284)"
+    },
+    {
+      "id": "BZ-DTSCW-033",
+      "pillars": "庚辰 己丑 己亥 壬申",
+      "expectedStrength": "TONG_TAI",
+      "predictedStrengthClass": "CAN_BANG",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 4585,
+      "classicalSource": "滴天髓闡微 · 疾病 (zh_bazi_di_tian_sui_chan_wei.md:L10107-L10125)"
+    },
+    {
+      "id": "BZ-DTSCW-036",
+      "pillars": "庚申 庚辰 戊辰 戊午",
+      "expectedStrength": "CAN_BANG",
+      "predictedStrengthClass": "THAN_VUONG",
+      "predictedSpecialPattern": "NONE",
+      "effectiveScoreBps": 5794,
+      "classicalSource": "滴天髓闡微 · 通神頌 · 董中堂造 (zh_bazi_di_tian_sui_chan_wei.md:L65-L87)"
+    }
+  ],
+  "engineVersion": "0.6.0",
+  "runDateUtc": "2026-12-09T17:20:05.086Z"
+}

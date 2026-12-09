@@ -22,6 +22,20 @@ export interface MobilePalaceDeckProps {
 }
 
 const CORE_PALACE_NAMES = ['Mệnh', 'Quan Lộc', 'Tài Bạch', 'Phu Thê'] as const;
+const TUAN_TRIET_VARIANTS: ReadonlySet<string> = new Set([
+  'tuần',
+  'tuần trung',
+  'tuần không',
+  'triệt',
+  'triệt lộ',
+  'triệt không',
+  'tuần · triệt',
+  'tuần triệt',
+]);
+
+function isTuanTrietVariant(label: string): boolean {
+  return TUAN_TRIET_VARIANTS.has(label.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase());
+}
 
 function resolveStarElement(
   starName: string,
@@ -64,7 +78,10 @@ function PalaceMobileCard({
 }) {
   const effectiveMajors = palace.voChinhDieu ? palace.borrowedMajorStars : palace.majorStars;
   const starBranch = palace.voChinhDieu ? (palace.branchIndex + 6) % 12 : palace.branchIndex;
-  const visibleMinorStars = collectDisplayMinorStars(palace, isPhiTinh);
+  // ponytail: card header already renders Tuần/Triệt badges, so strip all variants from minor stars
+  const visibleMinorStars = collectDisplayMinorStars(palace, isPhiTinh).filter(
+    (s) => !isTuanTrietVariant(s.name),
+  );
   const catStars = visibleMinorStars.filter(
     (s) => !SHA_STAR_NAMES.has(s.name) && s.sihuaTransform !== 'Hóa Kỵ',
   );

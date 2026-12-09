@@ -1,11 +1,13 @@
 export type ReadingFontId = 'modern' | 'book' | 'calligraphy';
 export type ReadingSizeId = 'sm' | 'md' | 'lg' | 'xl';
 export type ReadingSpacingId = 'normal' | 'relaxed';
+export type ReadingModeId = 'plain' | 'expert';
 
 export interface ReadingPrefs {
   font: ReadingFontId;
   size: ReadingSizeId;
   spacing: ReadingSpacingId;
+  mode: ReadingModeId;
 }
 
 export const READING_PREFS_STORAGE_KEY = 'vanmenh.readingPrefs.v1';
@@ -14,6 +16,7 @@ export const DEFAULT_READING_PREFS: ReadingPrefs = {
   font: 'modern',
   size: 'md',
   spacing: 'normal',
+  mode: 'plain',
 };
 
 export const READING_FONT_CSS: Record<ReadingFontId, string> = {
@@ -61,14 +64,17 @@ export function normalizeReadingPrefs(raw: unknown): ReadingPrefs {
     rec.size === 'sm' || rec.size === 'lg' || rec.size === 'xl' ? rec.size : 'md';
   const spacing: ReadingSpacingId =
     rec.spacing === 'relaxed' ? 'relaxed' : 'normal';
-  return { font, size, spacing };
+  const mode: ReadingModeId =
+    rec.mode === 'expert' ? 'expert' : 'plain';
+  return { font, size, spacing, mode };
 }
 
 export function isDefaultReadingPrefs(prefs: ReadingPrefs): boolean {
   return (
     prefs.font === DEFAULT_READING_PREFS.font &&
     prefs.size === DEFAULT_READING_PREFS.size &&
-    prefs.spacing === DEFAULT_READING_PREFS.spacing
+    prefs.spacing === DEFAULT_READING_PREFS.spacing &&
+    prefs.mode === DEFAULT_READING_PREFS.mode
   );
 }
 
@@ -95,6 +101,7 @@ export function applyReadingPrefsToDocument(
     root.dataset.readingFont = safe.font;
     root.dataset.readingSize = safe.size;
     root.dataset.readingSpacing = safe.spacing;
+    root.dataset.readingMode = safe.mode;
     root.style.setProperty('--vm-reading-font', READING_FONT_CSS[safe.font]);
     root.style.setProperty('--vm-reading-scale', String(READING_SIZE_SCALE[safe.size]));
     const sp = READING_SPACING_CONFIG[safe.spacing];

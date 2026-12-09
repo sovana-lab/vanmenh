@@ -252,6 +252,7 @@ describe('Mobile-First Expert Reading UI Suite', () => {
       <ExpertOverviewTab
         bundle={bundle}
         report={report}
+        readingMode="expert"
         onInspectPalace={onInspect}
         onGoToHandbook={vi.fn()}
         onGoToQa={vi.fn()}
@@ -302,6 +303,7 @@ describe('Mobile-First Expert Reading UI Suite', () => {
       <ExpertHandbookTab
         bundle={bundle}
         report={report}
+        readingMode="expert"
         onInspectPalace={vi.fn()}
         onCopyDossier={vi.fn()}
         copiedToast={false}

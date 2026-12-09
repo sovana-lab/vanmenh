@@ -1,19 +1,144 @@
+import { useEffect, useState } from 'react';
 import { m, useReducedMotion } from 'motion/react';
-import { ArrowRight, Check, ChevronDown, CircleDot, RotateCcw, Scale, Stamp } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  CalendarClock,
+  Check,
+  ChevronDown,
+  CircleDot,
+  FileSearch,
+  Plus,
+  RotateCcw,
+  Scale,
+  Stamp,
+  Trash2,
+} from 'lucide-react';
 import { BRANCHES_VI } from '../lib/constants';
 import { sacredAudio } from '../lib/sacredAudio';
 import { SHICHEN_TIME_RANGES } from '../lib/starMetadata';
-import type { BirthTimeCertaintyMode, WebRectificationViewModel } from '../types/viewModels';
+import type {
+  BirthTimeCertaintyMode,
+  BirthTimeMode,
+  RectificationHeadToHeadChoice,
+  RectificationLifeEventAnchor,
+  RectificationLifeEventCategory,
+  WebRectificationViewModel,
+} from '../types/viewModels';
 import { TermHelpPopover } from './ui/term-help-popover';
 
 const ROMAN_TWELVE = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'] as const;
 
+export interface RectificationEvidenceTraceEntry {
+  questionId: string;
+  answerLabelVi: string;
+  favoredBranches: string[];
+  disfavoredBranches: string[];
+  reasonVi: string;
+}
+
+export type ExtendedRectificationViewModel = Omit<WebRectificationViewModel, 'nextQuestion'> & {
+  timeMode?: BirthTimeMode;
+  isInconclusive?: boolean;
+  evidenceTrace?: RectificationEvidenceTraceEntry[];
+  nextQuestion:
+    | (Omit<NonNullable<WebRectificationViewModel['nextQuestion']>, 'category'> & {
+        category: string;
+      })
+    | null;
+};
+
+interface CategoryBadgeStyle {
+  labelVi: string;
+  badgeClassName: string;
+}
+
+const RECTIFICATION_CATEGORY_META: Record<string, CategoryBadgeStyle> = {
+  PERSONALITY_SHADOW: {
+    labelVi: 'Tính cách & Điểm yếu cốt lõi',
+    badgeClassName: 'vm-badge vm-badge-vermilion',
+  },
+  KINSHIP_ORIGIN: {
+    labelVi: 'Gia cảnh & Lục thân',
+    badgeClassName: 'vm-badge vm-badge-gold',
+  },
+  SOMATIC_APPEARANCE: {
+    labelVi: 'Hình tướng & Thể chất',
+    badgeClassName: 'vm-badge',
+  },
+  RETRODICTIVE_EVENTS: {
+    labelVi: 'Tiền nghiệm biến cố',
+    badgeClassName: 'vm-badge vm-badge-vermilion',
+  },
+  // Legacy category fallbacks
+  KINSHIP_TOPOLOGY: {
+    labelVi: 'Gia cảnh & Lục thân',
+    badgeClassName: 'vm-badge vm-badge-gold',
+  },
+  SOMATIC_MEDICAL: {
+    labelVi: 'Hình tướng & Thể chất',
+    badgeClassName: 'vm-badge',
+  },
+  RETRODICTIVE_TIMELINE: {
+    labelVi: 'Tiền nghiệm biến cố',
+    badgeClassName: 'vm-badge vm-badge-vermilion',
+  },
+};
+
+function resolveCategoryBadge(category: string, categoryLabelVi?: string): CategoryBadgeStyle {
+  const mapped = RECTIFICATION_CATEGORY_META[category];
+  if (mapped) {
+    return {
+      labelVi: categoryLabelVi?.trim() || mapped.labelVi,
+      badgeClassName: mapped.badgeClassName,
+    };
+  }
+  return {
+    labelVi: categoryLabelVi?.trim() || category,
+    badgeClassName: 'vm-badge vm-badge-vermilion',
+  };
+}
+
+const LIFE_EVENT_CATEGORY_OPTIONS: ReadonlyArray<{
+  value: RectificationLifeEventCategory;
+  labelVi: string;
+}> = [
+  { value: 'RELOCATION', labelVi: 'Chuyển nhà / Xa quê' },
+  { value: 'CAREER_EXAM', labelVi: 'Thi cử / Công danh' },
+  { value: 'FINANCE_LOSS', labelVi: 'Tài chính / Hao tài' },
+  { value: 'RELATIONSHIP', labelVi: 'Tình cảm / Hôn nhân' },
+  { value: 'HEALTH_ACCIDENT', labelVi: 'Sức khỏe / Phẫu thuật' },
+];
+
+const LIFE_EVENT_CATEGORY_LABELS: Record<RectificationLifeEventCategory, string> = {
+  RELOCATION: 'Chuyển nhà / Xa quê',
+  CAREER_EXAM: 'Thi cử / Công danh',
+  FINANCE_LOSS: 'Tài chính / Hao tài',
+  RELATIONSHIP: 'Tình cảm / Hôn nhân',
+  HEALTH_ACCIDENT: 'Sức khỏe / Phẫu thuật',
+};
+
+const MAX_LIFE_EVENT_ANCHORS = 3;
+
+function toBulletList(value: string[] | string | undefined): string[] {
+  if (!value) return [];
+  if (Array.isArray(value)) {
+    return value.map((item) => item.trim()).filter(Boolean);
+  }
+  const trimmed = value.trim();
+  return trimmed ? [trimmed] : [];
+}
+
 interface Step2RectificationProps {
-  rectification: WebRectificationViewModel;
+  rectification: ExtendedRectificationViewModel;
   userAge: number;
   birthInputBranch: number;
   hourCertaintyMode?: BirthTimeCertaintyMode;
+  timeMode?: BirthTimeMode;
   showScholarlyXRay?: boolean;
+  lifeEvents?: RectificationLifeEventAnchor[];
+  onLifeEventsChange?: (lifeEvents: RectificationLifeEventAnchor[]) => void;
+  onHeadToHeadChoice?: (choice: RectificationHeadToHeadChoice, challengeId?: string) => void;
   onAnswerQuestion: (questionId: string, optionId: string) => void;
   onConfirmHospitalHour: () => void;
   onManualLockBranch: (branchIndex: number) => void;
@@ -26,7 +151,11 @@ export function Step2Rectification({
   userAge,
   birthInputBranch,
   hourCertaintyMode,
+  timeMode,
   showScholarlyXRay = false,
+  lifeEvents,
+  onLifeEventsChange,
+  onHeadToHeadChoice,
   onAnswerQuestion,
   onConfirmHospitalHour,
   onManualLockBranch,
@@ -34,7 +163,57 @@ export function Step2Rectification({
   onProceedStep3,
 }: Step2RectificationProps) {
   const shouldReduceMotion = useReducedMotion();
+  const currentYear = new Date().getFullYear();
+  const [internalLifeEvents, setInternalLifeEvents] = useState<RectificationLifeEventAnchor[]>(
+    () => lifeEvents ?? rectification.lifeEvents ?? [],
+  );
+  const [draftEventYear, setDraftEventYear] = useState<string>(String(currentYear - 1));
+  const [draftEventCategory, setDraftEventCategory] =
+    useState<RectificationLifeEventCategory>('CAREER_EXAM');
+
+  useEffect(() => {
+    if (lifeEvents !== undefined) {
+      setInternalLifeEvents(lifeEvents);
+    }
+  }, [lifeEvents]);
+
+  const activeLifeEvents = lifeEvents ?? internalLifeEvents;
+  const parsedDraftYear = Number.parseInt(draftEventYear, 10);
+  const isDraftYearValid =
+    Number.isInteger(parsedDraftYear) && parsedDraftYear >= 1900 && parsedDraftYear <= currentYear;
+  const canAddLifeEvent = activeLifeEvents.length < MAX_LIFE_EVENT_ANCHORS && isDraftYearValid;
+
+  const handleAddLifeEvent = () => {
+    if (!canAddLifeEvent) return;
+    const isDuplicate = activeLifeEvents.some(
+      (ev) => ev.year === parsedDraftYear && ev.category === draftEventCategory,
+    );
+    if (isDuplicate) return;
+    const nextEvents: RectificationLifeEventAnchor[] = [
+      ...activeLifeEvents,
+      { year: parsedDraftYear, category: draftEventCategory },
+    ];
+    setInternalLifeEvents(nextEvents);
+    onLifeEventsChange?.(nextEvents);
+  };
+
+  const handleRemoveLifeEvent = (indexToRemove: number) => {
+    const nextEvents = activeLifeEvents.filter((_, idx) => idx !== indexToRemove);
+    setInternalLifeEvents(nextEvents);
+    onLifeEventsChange?.(nextEvents);
+  };
   const effectiveMode = hourCertaintyMode ?? rectification.hourCertaintyMode ?? 'EXACT_TIME';
+  const effectiveTimeMode: BirthTimeMode = timeMode ?? rectification.timeMode ?? 'civil';
+  const evidenceTrace = rectification.evidenceTrace ?? [];
+  const hasEvidenceForInconclusiveCheck =
+    rectification.askedCount > 0 ||
+    rectification.answeredHistory.length > 0 ||
+    rectification.status === 'INVARIANT_INTERSECTION';
+  const showInconclusiveNotice =
+    rectification.isInconclusive === true ||
+    (rectification.status !== 'HOSPITAL_VERIFIED' &&
+      hasEvidenceForInconclusiveCheck &&
+      rectification.top1ToTop2Ratio < 1.5);
 
   const entropyReductionPct =
     rectification.initialEntropyBits > 0
@@ -263,7 +442,15 @@ export function Step2Rectification({
               </m.div>
             </div>
             <p style={{ margin: '0.45rem 0 0.75rem', fontSize: '0.875rem', color: 'var(--ink-secondary)' }}>
-              Giữ nguyên giờ sinh bạn đã nhập (đã quy đổi theo giờ Mặt Trời tại nơi sinh).
+              {effectiveTimeMode === 'true-solar' ? (
+                <>
+                  Giữ nguyên giờ sinh bạn đã nhập (đã quy đổi theo <strong>Giờ Mặt Trời thật</strong> tại nơi sinh).
+                </>
+              ) : (
+                <>
+                  Giữ nguyên giờ sinh bạn đã nhập (đang dùng <strong>Giờ Đồng Hồ</strong> theo múi giờ chuẩn tại nơi sinh).
+                </>
+              )}
             </p>
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
               <button type="button" className="vm-btn vm-btn-primary" onClick={onProceedStep3}>
@@ -310,8 +497,312 @@ export function Step2Rectification({
           </div>
         )}
 
+        {showInconclusiveNotice && (
+          <div
+            className="vm-callout vm-callout-gold"
+            role="status"
+            aria-live="polite"
+            data-testid="rectification-inconclusive-notice"
+            style={{ marginBottom: '1rem' }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.45rem',
+                fontWeight: 700,
+                color: 'var(--astral-gold-ink)',
+                fontSize: '0.9375rem',
+              }}
+            >
+              <AlertTriangle size={16} strokeWidth={1.6} aria-hidden="true" style={{ flexShrink: 0 }} />
+              <span>Chưa đủ dữ liệu tách bạch tuyệt đối</span>
+            </div>
+            <p style={{ margin: '0.4rem 0 0', fontSize: '0.875rem', color: 'var(--ink-secondary)', lineHeight: 1.55 }}>
+              Tỉ lệ vượt trội giữa 2 khung giờ dẫn đầu hiện mới đạt{' '}
+              <strong className="mono">{rectification.top1ToTop2Ratio.toFixed(2)}x</strong> (dưới ngưỡng tách bạch 1.50x).
+              Hệ thống không kết luận gượng ép — hãy trả lời thêm câu hỏi phân tách hoặc đối chiếu trực tiếp hai lá số ứng viên.
+            </p>
+          </div>
+        )}
+
+        {/* Collapsible Life-Event Anchors Section (up to 3 { year, category } anchors) */}
+        <details
+          className="vm-manual-shichen-details"
+          data-testid="rectification-life-events-details"
+          style={{ marginBottom: '1rem' }}
+        >
+          <summary className="vm-manual-shichen-summary">
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+              <CalendarClock size={15} strokeWidth={1.5} aria-hidden="true" />
+              <span>
+                Neo 2–3 năm biến cố lớn trong đời (tăng độ chính xác thực chiến lên ~99%)
+                {activeLifeEvents.length > 0 ? ` · ${activeLifeEvents.length}/${MAX_LIFE_EVENT_ANCHORS}` : ''}
+              </span>
+            </span>
+            <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" />
+          </summary>
+
+          <div style={{ marginTop: '0.7rem', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+            <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--ink-secondary)', lineHeight: 1.5 }}>
+              Nhập tối đa 3 năm có biến cố rõ rệt để hệ thống đối chiếu Lưu Niên / Đại Hạn giữa 12 lá số ứng viên.
+            </p>
+
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '0.5rem',
+                alignItems: 'center',
+              }}
+            >
+              <input
+                type="number"
+                min={1900}
+                max={currentYear}
+                value={draftEventYear}
+                onChange={(e) => setDraftEventYear(e.target.value)}
+                aria-label="Năm xảy ra biến cố"
+                placeholder="VD: 2022"
+                data-testid="life-event-year-input"
+                style={{
+                  width: '96px',
+                  minHeight: '40px',
+                  padding: '0.4rem 0.6rem',
+                  borderRadius: 'var(--radius-xs)',
+                  border: '1px solid var(--border-fine)',
+                  background: 'var(--bg-surface)',
+                  color: 'var(--ink-deep)',
+                  fontSize: '0.875rem',
+                }}
+              />
+
+              <select
+                value={draftEventCategory}
+                onChange={(e) => setDraftEventCategory(e.target.value as RectificationLifeEventCategory)}
+                aria-label="Nhóm biến cố"
+                data-testid="life-event-category-select"
+                style={{
+                  flex: '1 1 200px',
+                  minHeight: '40px',
+                  padding: '0.4rem 0.65rem',
+                  borderRadius: 'var(--radius-xs)',
+                  border: '1px solid var(--border-fine)',
+                  background: 'var(--bg-surface)',
+                  color: 'var(--ink-deep)',
+                  fontSize: '0.875rem',
+                }}
+              >
+                {LIFE_EVENT_CATEGORY_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.labelVi}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                className="vm-btn vm-btn-sm"
+                data-testid="life-event-add-btn"
+                disabled={!canAddLifeEvent}
+                onClick={handleAddLifeEvent}
+                style={{ minHeight: '40px' }}
+              >
+                <Plus size={14} strokeWidth={1.6} aria-hidden="true" />
+                <span>Thêm mốc ({activeLifeEvents.length}/{MAX_LIFE_EVENT_ANCHORS})</span>
+              </button>
+            </div>
+
+            {activeLifeEvents.length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+                {activeLifeEvents.map((ev, idx) => (
+                  <span
+                    key={`${ev.year}-${ev.category}-${idx}`}
+                    className="vm-badge"
+                    data-testid="life-event-item"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.4rem',
+                      padding: '0.32rem 0.55rem',
+                    }}
+                  >
+                    <strong className="mono">{ev.year}</strong>
+                    <span>· {LIFE_EVENT_CATEGORY_LABELS[ev.category]}</span>
+                    <button
+                      type="button"
+                      aria-label={`Xóa mốc ${ev.year} ${LIFE_EVENT_CATEGORY_LABELS[ev.category]}`}
+                      data-testid="life-event-remove-btn"
+                      onClick={() => handleRemoveLifeEvent(idx)}
+                      style={{
+                        border: 'none',
+                        background: 'transparent',
+                        color: 'var(--ink-muted)',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        padding: '0.1rem',
+                      }}
+                    >
+                      <Trash2 size={13} strokeWidth={1.6} aria-hidden="true" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </details>
+
+        {/* Blind Head-to-Head A vs B Comparison Cards (zero branch/hour leakage) */}
+        {rectification.headToHeadChallenge && (
+          <div
+            data-testid="rectification-head-to-head"
+            style={{
+              marginBottom: '1rem',
+              padding: '0.9rem',
+              borderRadius: 'var(--radius-sm)',
+              border: '1px solid var(--border-fine)',
+              background: 'var(--bg-recessed)',
+            }}
+          >
+            <div style={{ marginBottom: '0.75rem' }}>
+              <span className="vm-badge vm-badge-vermilion">Đối chiếu mù A vs B · Chống hiệu ứng Barnum</span>
+              <h3 style={{ margin: '0.4rem 0 0.2rem', fontSize: '1.02rem', color: 'var(--ink-deep)' }}>
+                {rectification.headToHeadChallenge.promptVi ??
+                  'Hai chân dung dưới đây tương ứng 2 khung giờ dẫn đầu. Chân dung nào giống trải nghiệm thật của bạn hơn?'}
+              </h3>
+            </div>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                gap: '0.75rem',
+              }}
+            >
+              {(
+                [
+                  { key: 'A' as const, title: 'Chân dung A', profile: rectification.headToHeadChallenge.profileA },
+                  { key: 'B' as const, title: 'Chân dung B', profile: rectification.headToHeadChallenge.profileB },
+                ] as const
+              ).map(({ key, title, profile }) => {
+                const strengths = toBulletList(profile.strengthsVi);
+                const shadows = toBulletList(profile.shadowWeaknessesVi);
+                const lifeContexts = toBulletList(profile.lifeContextVi);
+
+                return (
+                  <div
+                    key={key}
+                    data-testid={`head-to-head-card-${key}`}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.55rem',
+                      padding: '0.8rem',
+                      borderRadius: 'var(--radius-xs)',
+                      border: '1px solid var(--border-fine)',
+                      background: 'var(--bg-surface)',
+                    }}
+                  >
+                    <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--ink-deep)' }}>
+                      {title}
+                    </div>
+
+                    {strengths.length > 0 && (
+                      <div>
+                        <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--elem-moc)' }}>
+                          Điểm mạnh thật
+                        </div>
+                        <ul style={{ margin: '0.25rem 0 0', paddingLeft: '1.1rem', fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
+                          {strengths.map((item, idx) => (
+                            <li key={idx}>{item}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {shadows.length > 0 && (
+                      <div>
+                        <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--vermilion-ink)' }}>
+                          Điểm gãy chí mạng
+                        </div>
+                        <ul style={{ margin: '0.25rem 0 0', paddingLeft: '1.1rem', fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
+                          {shadows.map((item, idx) => (
+                            <li key={idx}>{item}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {lifeContexts.length > 0 && (
+                      <div>
+                        <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--astral-gold-ink)' }}>
+                          Gia cảnh &amp; Thể chất
+                        </div>
+                        <ul style={{ margin: '0.25rem 0 0', paddingLeft: '1.1rem', fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
+                          {lifeContexts.map((item, idx) => (
+                            <li key={idx}>{item}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '0.5rem',
+                marginTop: '0.8rem',
+              }}
+            >
+              <button
+                type="button"
+                className="vm-btn vm-btn-primary"
+                data-testid="head-to-head-choose-A"
+                onClick={() => {
+                  sacredAudio.playWoodblockTap();
+                  onHeadToHeadChoice?.('A', rectification.headToHeadChallenge?.id);
+                }}
+              >
+                Khớp tôi hơn — Chọn A
+              </button>
+              <button
+                type="button"
+                className="vm-btn vm-btn-primary"
+                data-testid="head-to-head-choose-B"
+                onClick={() => {
+                  sacredAudio.playWoodblockTap();
+                  onHeadToHeadChoice?.('B', rectification.headToHeadChallenge?.id);
+                }}
+              >
+                Khớp tôi hơn — Chọn B
+              </button>
+              <button
+                type="button"
+                className="vm-btn vm-btn-sm"
+                data-testid="head-to-head-choose-UNSURE"
+                onClick={() => {
+                  sacredAudio.playWoodblockTap();
+                  onHeadToHeadChoice?.('UNSURE', rectification.headToHeadChallenge?.id);
+                }}
+              >
+                Chưa rõ
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Active Question Block */}
-        {rectification.status === 'IN_PROGRESS' && rectification.nextQuestion && (
+        {rectification.status === 'IN_PROGRESS' && rectification.nextQuestion && (() => {
+          const categoryBadge = resolveCategoryBadge(
+            rectification.nextQuestion.category,
+            rectification.nextQuestion.categoryLabelVi,
+          );
+          return (
           <div>
             <div
               style={{
@@ -323,8 +814,12 @@ export function Step2Rectification({
                 flexWrap: 'wrap',
               }}
             >
-              <span className="vm-badge vm-badge-vermilion">
-                {rectification.nextQuestion.categoryLabelVi}
+              <span
+                className={categoryBadge.badgeClassName}
+                data-testid="rectification-category-badge"
+                data-category={rectification.nextQuestion.category}
+              >
+                {categoryBadge.labelVi}
               </span>
               {showScholarlyXRay && (
                 <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
@@ -366,7 +861,8 @@ export function Step2Rectification({
               ))}
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {/* Quick Skip (EXACT_TIME & IN_PROGRESS only) & Reset Action (IN_PROGRESS only) */}
         {rectification.status === 'IN_PROGRESS' &&
@@ -417,6 +913,60 @@ export function Step2Rectification({
               ))}
             </ul>
           </div>
+        )}
+
+        {/* Expandable Evidence Trace */}
+        {evidenceTrace.length > 0 && (
+          <details
+            className="vm-manual-shichen-details"
+            data-testid="rectification-evidence-trace"
+            style={{ marginTop: '0.85rem' }}
+          >
+            <summary className="vm-manual-shichen-summary">
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                <FileSearch size={15} strokeWidth={1.5} aria-hidden="true" />
+                <span>Giải trình đối chứng từng câu hỏi ({evidenceTrace.length})</span>
+              </span>
+              <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" />
+            </summary>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', marginTop: '0.6rem' }}>
+              {evidenceTrace.map((entry, idx) => (
+                <div
+                  key={`${entry.questionId}-${idx}`}
+                  style={{
+                    padding: '0.65rem 0.75rem',
+                    borderRadius: 'var(--radius-xs)',
+                    border: '1px solid var(--border-fine)',
+                    background: 'var(--bg-surface)',
+                    fontSize: '0.84rem',
+                    lineHeight: 1.55,
+                  }}
+                >
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem', marginBottom: '0.3rem' }}>
+                    <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
+                      #{idx + 1} · {entry.questionId}
+                    </span>
+                    <strong style={{ color: 'var(--ink-deep)' }}>{entry.answerLabelVi}</strong>
+                  </div>
+                  <p style={{ margin: '0 0 0.4rem', color: 'var(--ink-secondary)' }}>
+                    {entry.reasonVi}
+                  </p>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', fontSize: '0.75rem' }}>
+                    {entry.favoredBranches.length > 0 && (
+                      <span className="vm-badge" style={{ background: 'var(--elem-moc-bg)', color: 'var(--elem-moc)' }}>
+                        Tăng điểm: {entry.favoredBranches.join(', ')}
+                      </span>
+                    )}
+                    {entry.disfavoredBranches.length > 0 && (
+                      <span className="vm-badge" style={{ background: 'var(--vermilion-soft)', color: 'var(--vermilion-ink)' }}>
+                        Giảm điểm: {entry.disfavoredBranches.join(', ')}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </details>
         )}
       </section>
 

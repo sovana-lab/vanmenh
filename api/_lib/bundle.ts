@@ -493,7 +493,7 @@ interface SanitizedChip {
   literalMeaningVi?: string | undefined;
   rarityPct?: number | undefined;
   frequencyBps?: number | undefined;
-  classicalStatus?: 'verified' | 'unreachable' | 'disputed' | undefined;
+  classicalStatus?: 'verified' | 'unreachable' | 'disputed' | 'editorial_synthesis' | undefined;
 }
 
 function nodeToProvenanceChip(
@@ -1080,9 +1080,27 @@ export function computeServerChartBundle(
   }
   const liuyaoIr: LiuyaoChartIR = inquiry.liuyao;
   const invariantBazi = isInvariantIntersection ? projectInvariantThreePillarBazi(chart.bazi) : null;
+  // Rust WASM sovana-solver@0.6.0 requires unsigned indices (>= 0); sanitize masked -1 sentinels for solver calls only
+  const solverSafeInvariantBazi: BaziChartIR | null = invariantBazi
+    ? {
+        ...invariantBazi,
+        hourPillar: {
+          ...invariantBazi.hourPillar,
+          pillar: {
+            ...invariantBazi.hourPillar.pillar,
+            stemIndex: Math.max(0, invariantBazi.hourPillar.pillar.stemIndex),
+            branchIndex: Math.max(0, invariantBazi.hourPillar.pillar.branchIndex),
+          },
+          tuanKhongBranches: [
+            Math.max(0, invariantBazi.hourPillar.tuanKhongBranches[0]),
+            Math.max(0, invariantBazi.hourPillar.tuanKhongBranches[1]),
+          ],
+        },
+      }
+    : null;
   const evalChart: ChartIR = {
     ...chart,
-    ...(invariantBazi ? { bazi: invariantBazi } : {}),
+    ...(solverSafeInvariantBazi ? { bazi: solverSafeInvariantBazi } : {}),
     liuyao: liuyaoIr,
   };
 
@@ -1114,13 +1132,13 @@ export function computeServerChartBundle(
             shichenBranch: cand.shichenBranch,
             probMicro: cand.probMicro,
             report: evaluateRulesDAG(
-              { ...candChart, bazi: invariantBazi!, liuyao: liuyaoIr },
+              { ...candChart, bazi: solverSafeInvariantBazi!, liuyao: liuyaoIr },
               rules,
               { careerCategory: input.careerCategory },
             ),
           };
         });
-        const inv = computeInvariantIntersection(candidateReports, invariantBazi!);
+        const inv = computeInvariantIntersection(candidateReports, solverSafeInvariantBazi!);
         const invIdSet = new Set(inv.invariantNodes.map((n) => n.nodeId));
         const baseRep = candidateReports[0]!.report;
         const filteredConflicts = baseRep.conflicts

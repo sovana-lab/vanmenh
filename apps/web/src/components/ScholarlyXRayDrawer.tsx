@@ -259,7 +259,9 @@ export function ScholarlyXRayDrawer({
                               ? 'verified'
                               : chip.classicalStatus === 'disputed'
                                 ? 'disputed'
-                                : 'unreachable'}
+                                : chip.classicalStatus === 'editorial_synthesis'
+                                  ? 'Tổng hợp kỹ thuật'
+                                  : 'unreachable'}
                           </span>
                         </>
                       )}

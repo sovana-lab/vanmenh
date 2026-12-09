@@ -9,6 +9,8 @@ import type {
   LocationCandidate,
   LunarDateViewModel,
   LunarYearLeapInfo,
+  RectificationHeadToHeadChoice,
+  RectificationLifeEventAnchor,
   ResolvedLocationViewModel,
   WebExpertQaAnswer,
   WebExpertQaTopicId,
@@ -284,24 +286,41 @@ export function askExpertQuestion(
 export function initRectification(
   birthInput: BirthInputPayload,
   signal?: AbortSignal,
+  lifeEvents?: readonly RectificationLifeEventAnchor[],
 ): Promise<WebRectificationViewModel> {
   return requestJson('/api/rectification/init', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ birthInput }),
+    body: JSON.stringify({
+      birthInput,
+      ...(lifeEvents && lifeEvents.length > 0 ? { lifeEvents } : {}),
+    }),
     signal,
   });
+}
+
+export interface StepRectificationOptions {
+  lifeEvents?: readonly RectificationLifeEventAnchor[];
+  headToHeadChoice?: RectificationHeadToHeadChoice;
 }
 
 export function stepRectification(
   birthInput: BirthInputPayload,
   answers: readonly RectificationAnswerInput[],
   signal?: AbortSignal,
+  options?: StepRectificationOptions,
 ): Promise<WebRectificationViewModel> {
   return requestJson('/api/rectification/step', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ birthInput, answers }),
+    body: JSON.stringify({
+      birthInput,
+      answers,
+      ...(options?.lifeEvents && options.lifeEvents.length > 0
+        ? { lifeEvents: options.lifeEvents }
+        : {}),
+      ...(options?.headToHeadChoice ? { headToHeadChoice: options.headToHeadChoice } : {}),
+    }),
     signal,
   });
 }

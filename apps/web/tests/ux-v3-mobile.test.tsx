@@ -436,6 +436,7 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
           <SelectedPalaceDrawer
             palace={menhPalace}
             sheet={bundle.activeSheet}
+            readingMode="expert"
             palaceScore={{
               branchIndex: menhPalace.branchIndex,
               branchVi: menhPalace.branchVi,

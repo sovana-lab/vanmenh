@@ -5,6 +5,12 @@ export type RectificationCategory =
   | 'SOMATIC_MEDICAL'
   | 'KINSHIP_TOPOLOGY';
 
+export type RectificationAxis =
+  | 'PERSONALITY_SHADOW'
+  | 'KINSHIP_ORIGIN'
+  | 'SOMATIC_APPEARANCE'
+  | 'RETRODICTIVE_EVENTS';
+
 export type AgeCohort = 'U18' | '18_24' | '25_40' | '41_PLUS';
 
 export interface RectificationOption {
@@ -19,7 +25,6 @@ export type SihuaTransformName = 'Hóa Lộc' | 'Hóa Quyền' | 'Hóa Khoa' | '
 export type ChartPredicate =
   | { readonly op: 'always' }
   | { readonly op: 'otherwise' }
-  | { readonly op: 'shichen_in'; readonly branches: readonly number[] }
   | { readonly op: 'menh_vo_chinh_dieu'; readonly expected: boolean }
   | { readonly op: 'menh_branch_parity'; readonly parity: 0 | 1 }
   | { readonly op: 'menh_branch_group'; readonly group: MenhBranchGroup }
@@ -42,14 +47,22 @@ export type ChartPredicate =
 export interface VanmenhRectificationQuestion {
   readonly id: string;
   readonly category: RectificationCategory;
+  readonly axis: RectificationAxis;
   readonly ageCohort: AgeCohort;
   readonly minAge: number;
   readonly maxAge: number;
   readonly promptVi: string;
   readonly options: readonly RectificationOption[];
   readonly likelihoodMatrixMicro: Readonly<Record<string, readonly number[]>>;
-  readonly chartPredicates?: Readonly<Record<string, ChartPredicate>> | undefined;
+  readonly chartPredicates: Readonly<Record<string, ChartPredicate>>;
 }
+
+export const RECTIFICATION_AXIS_LABELS_VI: Readonly<Record<RectificationAxis, string>> = {
+  PERSONALITY_SHADOW: 'Tính cách & Điểm yếu cốt lõi',
+  KINSHIP_ORIGIN: 'Gia cảnh & Lục thân',
+  SOMATIC_APPEARANCE: 'Hình tướng & Thể chất',
+  RETRODICTIVE_EVENTS: 'Tiền nghiệm biến cố',
+};
 
 export const RECTIFICATION_QUESTIONS: readonly VanmenhRectificationQuestion[] =
   rawQuestions as unknown as VanmenhRectificationQuestion[];
@@ -81,9 +94,18 @@ export const RECTIFICATION_BANK_STATS = {
     '25_40': RECTIFICATION_QUESTIONS.filter((q) => q.ageCohort === '25_40').length,
     '41_PLUS': RECTIFICATION_QUESTIONS.filter((q) => q.ageCohort === '41_PLUS').length,
   },
+  byAxis: {
+    PERSONALITY_SHADOW: RECTIFICATION_QUESTIONS.filter((q) => q.axis === 'PERSONALITY_SHADOW')
+      .length,
+    KINSHIP_ORIGIN: RECTIFICATION_QUESTIONS.filter((q) => q.axis === 'KINSHIP_ORIGIN').length,
+    SOMATIC_APPEARANCE: RECTIFICATION_QUESTIONS.filter((q) => q.axis === 'SOMATIC_APPEARANCE')
+      .length,
+    RETRODICTIVE_EVENTS: RECTIFICATION_QUESTIONS.filter((q) => q.axis === 'RETRODICTIVE_EVENTS')
+      .length,
+  },
   byCategory: {
     RETRODICTIVE_TIMELINE: RECTIFICATION_QUESTIONS.filter(
-      (q) => q.category === 'RETRODICTIVE_TIMELINE'
+      (q) => q.category === 'RETRODICTIVE_TIMELINE',
     ).length,
     SOMATIC_MEDICAL: RECTIFICATION_QUESTIONS.filter((q) => q.category === 'SOMATIC_MEDICAL')
       .length,

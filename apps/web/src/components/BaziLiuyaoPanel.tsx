@@ -189,6 +189,7 @@ export function BaziLiuyaoPanel({
   );
   // Collapsed by default in Realm V so users read the 3-line plain Vietnamese verdict first
   const [detailTableOpen, setDetailTableOpen] = useState(false);
+  const [strengthBreakdownOpen, setStrengthBreakdownOpen] = useState(false);
   const [zhouyiAllLinesOpen, setZhouyiAllLinesOpen] = useState(false);
   const [showZhouyiHanzi, setShowZhouyiHanzi] = useState(false);
   const [inquiryTopic, setInquiryTopic] = useState('');
@@ -197,8 +198,18 @@ export function BaziLiuyaoPanel({
   );
 
   const currentSection = activeSection ?? internalSection;
-  const scorePct = (bazi.dayMasterScoreBps / 100).toFixed(1);
-  const strengthRatio = Math.min(1, Math.max(0.04, bazi.dayMasterScoreBps / 10000));
+  const strengthBreakdown = bazi.strengthBreakdown as
+    | (NonNullable<WebBaziViewModel['strengthBreakdown']> & {
+        supportScoreBps?: number;
+        tietHaoKhacScoreBps?: number;
+        interactionAdjustmentBps?: number;
+      })
+    | undefined;
+  const effectiveScoreBps =
+    strengthBreakdown?.effectiveDayMasterScoreBps ?? bazi.dayMasterScoreBps;
+  const scorePct = (effectiveScoreBps / 100).toFixed(1);
+  const strengthRatio = Math.min(1, Math.max(0.04, effectiveScoreBps / 10000));
+  const isBorderlineStrength = effectiveScoreBps >= 4600 && effectiveScoreBps <= 5400;
 
   useEffect(() => {
     if (revealDetailTrigger > 0) {
@@ -326,7 +337,7 @@ export function BaziLiuyaoPanel({
               }`}
             >
               {bazi.strengthLabelVi} · {scorePct}%
-              {showScholarlyXRay ? ` (${bazi.dayMasterScoreBps} bps)` : ''}
+              {showScholarlyXRay ? ` (${effectiveScoreBps} bps)` : ''}
             </span>
           )}
         </div>
@@ -394,6 +405,220 @@ export function BaziLiuyaoPanel({
                 }}
               />
             </div>
+
+            {strengthBreakdown && (() => {
+              const supportBps = strengthBreakdown.supportScoreBps ?? bazi.dayMasterScoreBps;
+              const oppBps =
+                strengthBreakdown.tietHaoKhacScoreBps ?? Math.max(0, 10000 - supportBps);
+              const adjBps =
+                strengthBreakdown.interactionAdjustmentBps ??
+                effectiveScoreBps - bazi.dayMasterScoreBps;
+              const adjSign = adjBps > 0 ? '+' : adjBps < 0 ? '−' : '';
+              const adjPctLabel = `${adjSign}${(Math.abs(adjBps) / 100).toFixed(1)}%`;
+              const rootedLabels = strengthBreakdown.rootedPositions.map(
+                (pos) => PILLAR_POS_LABEL[pos as keyof typeof PILLAR_POS_LABEL] ?? pos,
+              );
+
+              return (
+                <div
+                  style={{
+                    marginTop: '0.65rem',
+                    background: 'var(--bg-canvas)',
+                    border: '1px solid var(--border-fine)',
+                    borderRadius: 'var(--radius-sm)',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <button
+                    type="button"
+                    aria-expanded={strengthBreakdownOpen}
+                    aria-controls="bazi-strength-breakdown-body"
+                    onClick={() => {
+                      sacredAudio.playWoodblockTap();
+                      setStrengthBreakdownOpen((prev) => !prev);
+                    }}
+                    style={{
+                      width: '100%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '0.6rem',
+                      padding: '0.62rem 0.85rem',
+                      background: 'transparent',
+                      border: 'none',
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                      color: 'var(--ink-deep)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.45rem' }}>
+                      <strong style={{ fontSize: '0.875rem' }}>
+                        Giải trình Vượng Suy (Đắc Lệnh · Đắc Địa · Đắc Thế · Hợp Hóa)
+                      </strong>
+                      <span
+                        className={`vm-badge ${
+                          strengthBreakdown.dacLenh ? 'vm-badge-consensus' : ''
+                        }`}
+                        style={{ fontSize: '0.72rem' }}
+                      >
+                        {strengthBreakdown.dacLenh ? 'Đắc Lệnh' : 'Thất Lệnh'}
+                      </span>
+                      <span
+                        className={`vm-badge ${
+                          strengthBreakdown.dacDia ? 'vm-badge-consensus' : ''
+                        }`}
+                        style={{ fontSize: '0.72rem' }}
+                      >
+                        {strengthBreakdown.dacDia ? 'Đắc Địa' : 'Thất Địa'}
+                      </span>
+                      <span
+                        className={`vm-badge ${
+                          strengthBreakdown.dacTro ? 'vm-badge-consensus' : ''
+                        }`}
+                        style={{ fontSize: '0.72rem' }}
+                      >
+                        {strengthBreakdown.dacTro ? 'Đắc Thế' : 'Thất Thế'}
+                      </span>
+                      {adjBps !== 0 && (
+                        <span
+                          className={`vm-badge ${
+                            adjBps > 0 ? 'vm-badge-gold' : 'vm-badge-vermilion'
+                          }`}
+                          style={{ fontSize: '0.72rem' }}
+                        >
+                          Hợp Hóa: {adjPctLabel}
+                        </span>
+                      )}
+                    </div>
+                    {strengthBreakdownOpen ? (
+                      <ChevronUp size={16} strokeWidth={1.6} aria-hidden="true" />
+                    ) : (
+                      <ChevronDown size={16} strokeWidth={1.6} aria-hidden="true" />
+                    )}
+                  </button>
+
+                  {isBorderlineStrength && (
+                    <div
+                      role="note"
+                      style={{
+                        margin: '0 0.85rem 0.65rem',
+                        padding: '0.5rem 0.7rem',
+                        borderRadius: 'var(--radius-xs)',
+                        background: 'var(--astral-gold-soft)',
+                        border: '1px solid var(--astral-gold-border)',
+                        fontSize: '0.8125rem',
+                        color: 'var(--ink-deep)',
+                      }}
+                    >
+                      <strong>Lưu ý vùng giáp ranh (46%–54%):</strong> Điểm hiệu dụng đạt{' '}
+                      <span className="mono">{scorePct}%</span> nằm sát ngưỡng phân định Thân Nhược / Thân Vượng — nên đối chiếu thêm Đại Vận, Lưu Niên và Điều Hậu trước khi chốt Dụng Thần.
+                    </div>
+                  )}
+
+                  {strengthBreakdownOpen && (
+                    <div
+                      id="bazi-strength-breakdown-body"
+                      style={{
+                        padding: '0.75rem 0.85rem 0.85rem',
+                        borderTop: '1px dashed var(--border-fine)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '0.65rem',
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: 'repeat(auto-fit, minmax(min(175px, 100%), 1fr))',
+                          gap: '0.55rem',
+                        }}
+                      >
+                        <div
+                          style={{
+                            padding: '0.55rem 0.7rem',
+                            borderRadius: 'var(--radius-xs)',
+                            background: 'var(--bg-recessed)',
+                            border: '1px solid var(--border-fine)',
+                          }}
+                        >
+                          <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
+                            1. Đắc Lệnh (Nguyệt Lệnh)
+                          </div>
+                          <div style={{ fontSize: '0.875rem', fontWeight: 700, marginTop: '0.15rem', color: 'var(--ink-deep)' }}>
+                            {strengthBreakdown.dacLenh ? 'Đắc Lệnh' : 'Thất Lệnh'} · {strengthBreakdown.monthPhaseVi || '—'}
+                          </div>
+                        </div>
+
+                        <div
+                          style={{
+                            padding: '0.55rem 0.7rem',
+                            borderRadius: 'var(--radius-xs)',
+                            background: 'var(--bg-recessed)',
+                            border: '1px solid var(--border-fine)',
+                          }}
+                        >
+                          <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
+                            2. Đắc Địa (Thông Căn)
+                          </div>
+                          <div style={{ fontSize: '0.875rem', fontWeight: 700, marginTop: '0.15rem', color: 'var(--ink-deep)' }}>
+                            {strengthBreakdown.dacDia
+                              ? `Có gốc (${rootedLabels.join(', ')})`
+                              : 'Không có gốc mạnh'}
+                          </div>
+                        </div>
+
+                        <div
+                          style={{
+                            padding: '0.55rem 0.7rem',
+                            borderRadius: 'var(--radius-xs)',
+                            background: 'var(--bg-recessed)',
+                            border: '1px solid var(--border-fine)',
+                          }}
+                        >
+                          <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
+                            3. Đắc Thế (Sinh Trợ / Khắc Tiết)
+                          </div>
+                          <div style={{ fontSize: '0.875rem', fontWeight: 700, marginTop: '0.15rem', color: 'var(--ink-deep)' }}>
+                            {strengthBreakdown.dacTro ? 'Đắc Thế' : 'Thất Thế'}
+                          </div>
+                          <div className="mono" style={{ fontSize: '0.74rem', color: 'var(--ink-secondary)', marginTop: '0.12rem' }}>
+                            Sinh trợ {(supportBps / 100).toFixed(1)}% · Khắc/Tiết {(oppBps / 100).toFixed(1)}%
+                          </div>
+                        </div>
+
+                        <div
+                          style={{
+                            padding: '0.55rem 0.7rem',
+                            borderRadius: 'var(--radius-xs)',
+                            background: 'var(--bg-recessed)',
+                            border: '1px solid var(--border-fine)',
+                          }}
+                        >
+                          <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
+                            4. Hợp Hóa &amp; Hiệu Dụng
+                          </div>
+                          <div style={{ fontSize: '0.875rem', fontWeight: 700, marginTop: '0.15rem', color: 'var(--ink-deep)' }}>
+                            Điều chỉnh: {adjPctLabel}
+                          </div>
+                          <div className="mono" style={{ fontSize: '0.74rem', color: 'var(--ink-secondary)', marginTop: '0.12rem' }}>
+                            Gốc {(bazi.dayMasterScoreBps / 100).toFixed(1)}% {adjBps >= 0 ? '+' : '−'}{' '}
+                            {(Math.abs(adjBps) / 100).toFixed(1)}% = <strong>{scorePct}%</strong>
+                          </div>
+                        </div>
+                      </div>
+
+                      {strengthBreakdown.specialPattern &&
+                        strengthBreakdown.specialPattern !== 'NONE' && (
+                          <div className="mono" style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)' }}>
+                            Đặc cách nhận diện:{' '}
+                            <strong>{strengthBreakdown.specialPatternLabelVi}</strong>
+                          </div>
+                        )}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         )}
 
@@ -607,7 +832,7 @@ export function BaziLiuyaoPanel({
         >
           {!isInvariantOnly && (
             <DayMasterStrengthGaugeSvg
-              scoreBps={bazi.dayMasterScoreBps}
+              scoreBps={effectiveScoreBps}
               strengthClass={bazi.strengthClass}
               strengthLabelVi={bazi.strengthLabelVi}
               dayMasterStemVi={bazi.dayMasterStemVi}

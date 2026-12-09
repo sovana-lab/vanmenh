@@ -25,7 +25,10 @@ const RULES = [
     },
     "claimVi": "Bát Tự Thân Vượng kiến Chính Quan thấu xuất: nội lực sung mãn gánh vác trọn vẹn kỷ cương trách nhiệm, đường công danh chính thống rộng mở.",
     "actionableAdviceVi": "Tự tin ứng tuyển các vị trí lãnh đạo định chế lớn và duy trì chuẩn mực quản trị minh bạch.",
-    "classicalSource": "Uyên Hải Tử Bình · Luận Chính Quan Cách (Thân Vượng Quan Khinh Trọng)",
+    "classicalSource": "淵海子平 · 正官論 (zh_bazi_yuan_hai_zi_ping.md:509)",
+    "hanziOriginal": "又曰，于月令得之是也，喜身旺、印綬。",
+    "hanViet": "Hựu viết, ư nguyệt lệnh đắc chi thị dã, hỉ thân vượng, ấn thụ.",
+    "literalMeaningVi": "Chính Quan đắc lệnh nơi nguyệt lệnh rất ưa Thân Vượng và Ấn Thụ trợ lực để gánh vác quý khí.",
     "classicalStatus": "verified"
   },
   {
@@ -49,7 +52,10 @@ const RULES = [
     },
     "claimVi": "Bát Tự Thân Vượng địch nổi Thất Sát (\"Thân Sát lưỡng đình\"): bản lĩnh thép chuyển hóa áp lực khắc nghiệt thành uy quyền điều hành thực chiến.",
     "actionableAdviceVi": "Nhận trọng trách giải quyết khủng hoảng hoặc mở rộng địa bàn cạnh tranh cao để tối ưu lợi thế.",
-    "classicalSource": "Uyên Hải Tử Bình · Luận Thiên Quan Thất Sát Cách",
+    "classicalSource": "淵海子平 · 論偏官 (zh_bazi_yuan_hai_zi_ping.md:569)",
+    "hanziOriginal": "偏官如虎怕冲多，运旺身强岂奈何；身弱虎强成祸患，身强制伏贵中和。",
+    "hanViet": "Thiên Quan như hổ phạ xung đa, vận vượng thân cường khởi nại hà; thân nhược hổ cường thành họa hoạn, thân cường chế phục quý trung hòa.",
+    "literalMeaningVi": "Thất Sát mạnh như mãnh hổ; khi Thân Vượng đủ sức chế phục điều hòa thì biến thành đại quý.",
     "classicalStatus": "verified"
   },
   {
@@ -73,7 +79,10 @@ const RULES = [
     },
     "claimVi": "Bát Tự Thân Vượng gặp Chính Tài đắc căn (\"Thân cường thắng Tài\"): đủ năng lực vận hành và nắm giữ khối tài sản thực bền vững.",
     "actionableAdviceVi": "Đẩy mạnh hoạt động sản xuất kinh doanh cốt lõi và tích lũy tài sản tạo dòng tiền định kỳ.",
-    "classicalSource": "Uyên Hải Tử Bình · Luận Chính Tài Cách",
+    "classicalSource": "子平真詮 · 論財 (zh_bazi_zi_ping_zhen_quan.md:424)",
+    "hanziOriginal": "有财旺生官者，身强而不透伤官，不混七煞，贵格也。",
+    "hanViet": "Hữu tài vượng sinh quan giả, thân cường nhi bất thấu Thương Quan, bất hỗn Thất Sát, quý cách dã.",
+    "literalMeaningVi": "Thân cường gánh được Tài vượng sinh Quan, không tạp Thương Sát, là cách cục phú quý vững bền.",
     "classicalStatus": "verified"
   },
   {
@@ -97,7 +106,10 @@ const RULES = [
     },
     "claimVi": "Bát Tự Thân Vượng hội Thiên Tài: nhãn quan phân bổ vốn nhạy bén, đủ bản lĩnh nắm bắt các thương vụ đầu tư quy mô lớn.",
     "actionableAdviceVi": "Kết hợp đầu tư tăng trưởng đa ngành với nguyên tắc phân bổ danh mục khoa học.",
-    "classicalSource": "Uyên Hải Tử Bình · Luận Thiên Tài Cách",
+    "classicalSource": "淵海子平 · 論偏財 (zh_bazi_yuan_hai_zi_ping.md:480)",
+    "hanziOriginal": "偏财主人慷慨、不甚吝财，惟是得地不止。",
+    "hanViet": "Thiên Tài chủ nhân khảng khái, bất thậm lận tài, duy thị đắc địa bất chỉ.",
+    "literalMeaningVi": "Thiên Tài chủ tính hào sảng rộng rãi, khi Thân Tài đắc địa thì nguồn tài lộc phát triển không ngừng.",
     "classicalStatus": "verified"
   },
   {
@@ -121,7 +133,10 @@ const RULES = [
     },
     "claimVi": "Bát Tự Thân Vượng có Thực Thần tiết tú: khí lực dồi dào chuyển hóa thành tài năng sáng tạo chuyên môn thanh nhã và phúc lộc tự nhiên.",
     "actionableAdviceVi": "Đầu tư xây dựng sản phẩm trí tuệ, thương hiệu chuyên gia hoặc nghệ thuật ẩm thực - văn hóa chất lượng cao.",
-    "classicalSource": "Trích Thiên Tủy · Luận Thực Thần Tiết Tú",
+    "classicalSource": "子平真詮 · 論食神 (zh_bazi_zi_ping_zhen_quan.md:494)",
+    "hanziOriginal": "如身强食旺而财透，大贵之格。",
+    "hanViet": "Như thân cường thực vượng nhi tài thấu, đại quý chi cách.",
+    "literalMeaningVi": "Thân cường lại có Thực Thần vượng tiết tú sinh Tài thấu lộ là cách cục đại quý.",
     "classicalStatus": "verified"
   },
   {
@@ -145,7 +160,10 @@ const RULES = [
     },
     "claimVi": "Bát Tự Thân Vượng phát lộ Thương Quan (\"Thương Quan thổ tú\"): tư duy đột phá vượt khuôn mẫu, sắc bén trong công nghệ mới và hùng biện.",
     "actionableAdviceVi": "Hướng sự sắc sảo vào đổi mới sáng tạo sản phẩm thay vì công kích quy trình hành chính truyền thống.",
-    "classicalSource": "Trích Thiên Tủy · Luận Thương Quan Dụng Tài Ấn",
+    "classicalSource": "子平真詮 · 論傷官 (zh_bazi_zi_ping_zhen_quan.md:564)",
+    "hanziOriginal": "伤官虽非吉神，实为秀气。故文人学士，多与伤官格内详之。",
+    "hanViet": "Thương Quan tuy phi cát thần, thực vi tú khí. Cố văn nhân học sĩ, đa dữ Thương Quan cách nội tường chi.",
+    "literalMeaningVi": "Thương Quan tuy không phải cát thần thuần túy nhưng thực chất là tú khí phát lộ tài hoa của bậc văn nhân học sĩ.",
     "classicalStatus": "verified"
   },
   {
@@ -169,7 +187,10 @@ const RULES = [
     },
     "claimVi": "Bát Tự Thân Vượng lại lộ Kiếp Tài (\"Tỷ Kiếp tranh Tài\"): nội lực dư thừa dễ sinh chủ quan lấn át đối tác hoặc hao hụt do hùn hạp chia phần.",
     "actionableAdviceVi": "Ưu tiên mô hình sở hữu cổ phần độc lập rõ ràng và trích ngân sách chủ động cho đào tạo/cộng đồng để hóa giải tranh đoạt.",
-    "classicalSource": "Uyên Hải Tử Bình · Luận Dương Nhẫn & Kiếp Tài",
+    "classicalSource": "淵海子平 · 論劫財 (zh_bazi_yuan_hai_zi_ping.md:727)",
+    "hanziOriginal": "五阴见五阳为劫财，主破耗、防小人，不剋妻。",
+    "hanViet": "Ngũ âm kiến ngũ dương vi Kiếp Tài, chủ phá hao, phòng tiểu nhân, bất khắc thê.",
+    "literalMeaningVi": "Kiếp Tài dễ gây phá hao tài sản và tranh đoạt lợi ích, cần đề phòng tiểu nhân và minh bạch quyền lợi.",
     "classicalStatus": "verified"
   },
   {
@@ -193,7 +214,10 @@ const RULES = [
     },
     "claimVi": "Bát Tự Thân Vượng thêm Chính Ấn sinh phù dày: nền tảng bằng cấp bảo hộ vững nhưng dễ sinh tâm lý ỷ lại vùng an toàn nếu thiếu Thực Tài tiết khí.",
     "actionableAdviceVi": "Chủ động dấn thân thực chiến thương trường để chuyển hóa kho lý thuyết thành giá trị thương mại thực tế.",
-    "classicalSource": "Uyên Hải Tử Bình · Luận Ấn Trọng Thân Cường",
+    "classicalSource": "子平真詮 · 論印綬 (zh_bazi_zi_ping_zhen_quan.md:464)",
+    "hanziOriginal": "有印而用伤食者，身强印旺，恐其太过，泄身以为秀气。",
+    "hanViet": "Hữu Ấn nhi dụng Thương Thực giả, thân cường Ấn vượng, khủng kỳ thái quá, tiết thân dĩ vi tú khí.",
+    "literalMeaningVi": "Thân đã mạnh mà Ấn lại vượng sợ thái quá trì trệ, cần Thực Thương tiết khí để phát lộ tú khí.",
     "classicalStatus": "verified"
   },
   {
@@ -217,7 +241,10 @@ const RULES = [
     },
     "claimVi": "Bát Tự Thân Nhược đắc Chính Ấn hộ thân: tri thức học thuật, bằng cấp chuẩn mực và quý nhân trưởng bối là nguồn sinh lực nâng đỡ cốt tử.",
     "actionableAdviceVi": "Không ngừng học tập nâng chuẩn chuyên môn và làm việc trong các tổ chức có hệ thống bảo trợ bài bản.",
-    "classicalSource": "Uyên Hải Tử Bình · Luận Quan Ấn Tương Sinh",
+    "classicalSource": "淵海子平 · 論正財 (zh_bazi_yuan_hai_zi_ping.md:444)",
+    "hanziOriginal": "喜印綬者，能生身主弱故也。",
+    "hanViet": "Hỉ Ấn Thụ giả, năng sinh thân chủ nhược cố dã.",
+    "literalMeaningVi": "Mệnh Thân Nhược rất ưa Ấn Thụ vì Ấn có công năng sinh phù, bồi đắp nguyên khí cho Nhật Chủ.",
     "classicalStatus": "verified"
   },
   {
@@ -241,7 +268,10 @@ const RULES = [
     },
     "claimVi": "Bát Tự Thân Nhược gặp Thiên Ấn trợ lực: trực giác chuyên sâu ở lĩnh vực ngách (công nghệ đặc thù, y học, nghiên cứu dữ liệu) bù đắp hoàn hảo cho thể lực.",
     "actionableAdviceVi": "Trở thành chuyên gia sở hữu bí quyết kỹ thuật ngách khó thay thế thay vì cạnh tranh bằng quy mô vốn.",
-    "classicalSource": "Uyên Hải Tử Bình · Luận Thiên Ấn Cách",
+    "classicalSource": "子平真詮 · 論印綬 (zh_bazi_zi_ping_zhen_quan.md:460)",
+    "hanziOriginal": "印缓喜忌生财，正偏同为美格，故财与印，不分偏正，同为一格而论之。",
+    "hanViet": "Ấn thụ hỉ kỵ sinh tài, chính thiên đồng vi mỹ cách, cố Tài dữ Ấn, bất phân thiên chính, đồng vi nhất cách nhi luận chi.",
+    "literalMeaningVi": "Chính Ấn và Thiên Ấn khi sinh phù đúng lúc cho Nhật Chủ đều thành mỹ cách hộ thân đắc lực.",
     "classicalStatus": "verified"
   },
   {
@@ -265,7 +295,10 @@ const RULES = [
     },
     "claimVi": "Bát Tự Thân Nhược đắc Tỷ Kiên đồng hành (\"Đắc bằng trợ lực\"): hợp tác cùng anh em, đồng nghiệp cùng chí hướng giúp nhân đôi sức chịu tải.",
     "actionableAdviceVi": "Chọn mô hình đồng sáng lập (co-founder) hoặc liên danh chuyên gia để chia sẻ áp lực vận hành.",
-    "classicalSource": "Trích Thiên Tủy · Luận Suy Vượng Tỷ Kiếp Trợ Thân",
+    "classicalSource": "子平真詮 · 論建祿月劫取運 (zh_bazi_zi_ping_zhen_quan.md:648)",
+    "hanziOriginal": "禄劫用财而带伤食，财食重则喜印缓，而不忌比肩。",
+    "hanViet": "Lộc Kiếp dụng Tài nhi đới Thương Thực, Tài Thực trọng tắc hỉ Ấn thụ, nhi bất kỵ Tỷ Kiên.",
+    "literalMeaningVi": "Khi Tài Thực nặng làm Thân Nhược, mệnh rất cần Ấn thụ và chẳng ngại Tỷ Kiên đồng hành trợ lực.",
     "classicalStatus": "verified"
   },
   {
@@ -289,7 +322,10 @@ const RULES = [
     },
     "claimVi": "Bát Tự Thân Nhược có Kiếp Tài trợ lực ngoài xã hội: mạng lưới cộng đồng và đối tác liên kết giúp vượt qua những bài toán vượt sức một người.",
     "actionableAdviceVi": "Tham gia sâu vào hiệp hội nghề nghiệp và thiết lập cơ chế chia sẻ lợi ích win-win minh bạch.",
-    "classicalSource": "Uyên Hải Tử Bình · Luận Thân Nhược Dụng Tỷ Kiếp",
+    "classicalSource": "滴天髓闡微 · 辟謬 (zh_bazi_di_tian_sui_chan_wei.md:243)",
+    "hanziOriginal": "命中至理，只存用神，不拘财、官、印绶、比劫、食伤、枭杀，皆可为用，勿以名之美者为佳，恶者为憎。",
+    "hanViet": "Mệnh trung chí lý, chỉ tồn dụng thần, bất câu Tài, Quan, Ấn thụ, Tỷ Kiếp, Thực Thương, Kiêu Sát, giai khả vi dụng, vật dĩ danh chi mỹ giả vi giai, ác giả vi tăng.",
+    "literalMeaningVi": "Chí lý mệnh học cốt ở dụng thần; khi Thân Nhược thì Tỷ Kiếp cũng trở thành trợ lực quý, chớ câu nệ tên gọi cát hung.",
     "classicalStatus": "verified"
   },
   {
@@ -313,7 +349,10 @@ const RULES = [
     },
     "claimVi": "Bát Tự Thân Nhược gặp Thất Sát công thân: áp lực trách nhiệm và cạnh tranh ngoại cảnh vượt ngưỡng chịu đựng cơ địa nếu thiếu Ấn tinh hóa giải.",
     "actionableAdviceVi": "Học cách từ chối các cam kết quá tải, ưu tiên bảo dưỡng sức khỏe nền và dùng quy trình pháp lý che chắn.",
-    "classicalSource": "Uyên Hải Tử Bình · Luận Sát Trọng Thân Khinh",
+    "classicalSource": "子平真詮 · 論偏官 (zh_bazi_zi_ping_zhen_quan.md:538)",
+    "hanziOriginal": "亦有煞重身轻，用食则身不能当，不若专而朝印。",
+    "hanViet": "Diệc hữu Sát trọng thân khinh, dụng Thực tắc thân bất năng đương, bất nhược chuyên nhi triều Ấn.",
+    "literalMeaningVi": "Khi Thất Sát nặng mà Thân nhẹ, sức bản thân khó kham nổi nên cần chuyên tâm lấy Ấn tinh để hóa Sát sinh Thân.",
     "classicalStatus": "verified"
   },
   {
@@ -337,7 +376,10 @@ const RULES = [
     },
     "claimVi": "Bát Tự Thân Nhược gặp Tài tinh vượng (\"Phú ốc bần nhân — Tài đa thân nhược\"): cơ hội thị trường hiển hiện nhiều nhưng tự gồng gánh dễ kiệt sức hoặc hụt vốn.",
     "actionableAdviceVi": "Tuyệt đối tránh vay nợ đòn bẩy cao; hãy cổ phần hóa hoặc thuê đội ngũ vận hành để mượn lực gánh tài.",
-    "classicalSource": "Uyên Hải Tử Bình · Luận Tài Đa Thân Nhược",
+    "classicalSource": "淵海子平 · 論正財 (zh_bazi_yuan_hai_zi_ping.md:422)",
+    "hanziOriginal": "如吾身方且自萎懦而不振，虽妻财丰厚，但能目视，终不可一毫受用。",
+    "hanViet": "Như ngô thân phương thả tự ủy nọa nhi bất chấn, tuy thê tài phong hậu, đản năng mục thị, chung bất khả nhất hào thụ dụng.",
+    "literalMeaningVi": "Nếu Thân tự yếu nhược không đủ lực gánh thì dù tài lộc trước mắt dồi dào cũng chỉ trông thấy mà khó hưởng trọn vẹn.",
     "classicalStatus": "verified"
   },
   {
@@ -361,7 +403,10 @@ const RULES = [
     },
     "claimVi": "Bát Tự Thân Nhược lộ Thiên Tài: dễ bị hấp dẫn bởi các dự án đầu tư quy mô vượt tầm kiểm soát thanh khoản cá nhân.",
     "actionableAdviceVi": "Giới hạn tỷ trọng đầu tư mạo hiểm dưới 15% tổng tài sản ròng và ưu tiên bồi đắp kỹ năng tạo thu nhập chủ động.",
-    "classicalSource": "Trích Thiên Tủy · Luận Thân Nhược Kiến Thiên Tài",
+    "classicalSource": "淵海子平 · 論偏財 (zh_bazi_yuan_hai_zi_ping.md:478)",
+    "hanziOriginal": "财盛无所往而不妙，且恐身势无力耳。",
+    "hanViet": "Tài thịnh vô sở vãng nhi bất diệu, thả khủng thân thế vô lực nhĩ.",
+    "literalMeaningVi": "Thiên Tài tuy vượng đẹp nhưng điều đáng ngại nhất là thế Thân không đủ lực để khống chế và giữ vững.",
     "classicalStatus": "verified"
   },
   {
@@ -385,7 +430,10 @@ const RULES = [
     },
     "claimVi": "Bát Tự Thân Nhược lại gặp Thương Quan tiết khí mạnh: tâm huyết dốc cạn cho sáng tạo và công việc dễ gây suy nhược khí huyết, mất ngủ.",
     "actionableAdviceVi": "Áp dụng nhịp làm việc có chu kỳ nghỉ phục hồi bắt buộc và bồi bổ dinh dưỡng ấm bổ tỳ thận.",
-    "classicalSource": "Uyên Hải Tử Bình · Luận Đạo Khí Thái Quá",
+    "classicalSource": "子平真詮 · 論傷官 (zh_bazi_zi_ping_zhen_quan.md:578)",
+    "hanziOriginal": "有伤官用煞印者，伤多身弱，赖煞生印以帮身而制伤。",
+    "hanViet": "Hữu Thương Quan dụng Sát Ấn giả, Thương đa thân nhược, lại Sát sinh Ấn dĩ bang thân nhi chế Thương.",
+    "literalMeaningVi": "Khi Thương Quan nhiều làm Thân Nhược hao tiết, cần dựa vào Ấn tinh để nâng đỡ bản thân và tiết chế Thương Quan.",
     "classicalStatus": "verified"
   },
   {
@@ -409,7 +457,10 @@ const RULES = [
     },
     "claimVi": "Bát Tự Cân Bằng Trung Hòa hội Chính Quan: khí mạch ngũ hành lưu thông êm ả, sự nghiệp thăng tiến bền vững ít biến động cực đoan.",
     "actionableAdviceVi": "Duy trì nhịp độ phát triển đều đặn, lấy sự ổn định và uy tín dài hạn làm lợi thế cạnh tranh.",
-    "classicalSource": "Trích Thiên Tủy · Luận Trung Hòa Chi Quý",
+    "classicalSource": "淵海子平 · 正官論 (zh_bazi_yuan_hai_zi_ping.md:505)",
+    "hanziOriginal": "盖人之命，宜得中和之气，太过与不及同；中和之气为福厚，偏党之剋为灾殃。",
+    "hanViet": "Cái nhân chi mệnh, nghi đắc trung hòa chi khí, thái quá dữ bất cập đồng; trung hòa chi khí vi phúc hậu, thiên đảng chi khắc vi tai ương.",
+    "literalMeaningVi": "Mệnh người quý nhất ở khí trung hòa không thái quá cũng không bất cập; Chính Quan hội trung hòa tất phúc hậu bền lâu.",
     "classicalStatus": "verified"
   },
   {
@@ -433,7 +484,10 @@ const RULES = [
     },
     "claimVi": "Bát Tự Cân Bằng gặp Chính Tài điều hòa: thu chi chừng mực, năng lực kiếm tiền và khả năng giữ tiền cân xứng hài hòa.",
     "actionableAdviceVi": "Thực hiện chiến lược tích sản đa lớp đều đặn theo từng cột mốc đại vận mười năm.",
-    "classicalSource": "Uyên Hải Tử Bình · Luận Trung Hòa Tài Mệnh",
+    "classicalSource": "滴天髓闡微 · 官殺 (zh_bazi_di_tian_sui_chan_wei.md:2103)",
+    "hanziOriginal": "官星独发而清，癸水润土养金，生化不悖，财旺生官，中和纯粹。",
+    "hanViet": "Quan tinh độc phát nhi thanh, Quý Thủy nhuận Thổ dưỡng Kim, sinh hóa bất bội, tài vượng sinh quan, trung hòa thuần túy.",
+    "literalMeaningVi": "Khí mạch sinh hóa không trái nghịch, Tài tinh vượng mà trung hòa thuần túy thì tài lộc và địa vị cùng vững bền.",
     "classicalStatus": "verified"
   },
   {
@@ -457,7 +511,10 @@ const RULES = [
     },
     "claimVi": "Bát Tự Cân Bằng hội Thực Thần: đời sống tinh thần và vật chất dung thông, biết thưởng thức giá trị văn hóa mà không sa đà phung phí.",
     "actionableAdviceVi": "Phát triển các dự án tri thức hoặc dịch vụ chăm sóc sức khỏe - giáo dục bền vững.",
-    "classicalSource": "Uyên Hải Tử Bình · Luận Thực Thần Hữu Khí",
+    "classicalSource": "淵海子平 · 論食神 (zh_bazi_yuan_hai_zi_ping.md:395)",
+    "hanziOriginal": "命中带此者，主人财厚食丰、腹量宽洪、肌体肥大、优游自足、有子息、有寿考。",
+    "hanViet": "Mệnh trung đới thử giả, chủ nhân tài hậu thực phong, phúc lượng khoan hồng, cơ thể phì đại, ưu du tự túc, hữu tử tức, hữu thọ khảo.",
+    "literalMeaningVi": "Thực Thần điều hòa trong mệnh chủ tài thực dồi dào, lòng dạ khoan hòa, cuộc sống ung dung tự tại và phúc thọ.",
     "classicalStatus": "verified"
   },
   {
@@ -481,7 +538,10 @@ const RULES = [
     },
     "claimVi": "Bát Tự Cân Bằng đắc Chính Ấn ôn hòa: gia đạo êm ấm, cách ứng xử điềm đạm thấu tình đạt lý tạo nền tảng hôn nhân bền chặt.",
     "actionableAdviceVi": "Tiếp tục vun đắp văn hóa đối thoại tôn trọng và hiếu học trong gia đình.",
-    "classicalSource": "Trích Thiên Tủy · Luận Khí Tượng Hòa Bình",
+    "classicalSource": "滴天髓闡微 · 天道 (zh_bazi_di_tian_sui_chan_wei.md:87)",
+    "hanziOriginal": "日主印绶不伤，精神旺足，纯粹中和。",
+    "hanViet": "Nhật chủ Ấn thụ bất thương, tinh thần vượng túc, thuần túy trung hòa.",
+    "literalMeaningVi": "Nhật Chủ và Ấn Thụ không bị tổn thương, tinh thần sung mãn, khí tượng thuần túy trung hòa thì gia đạo và sự nghiệp đều an hòa.",
     "classicalStatus": "verified"
   },
   {

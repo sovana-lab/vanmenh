@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, Clock, Compass, Loader2, Share2, ShieldAlert, Square, Sun, Volume2 } from 'lucide-react';
+import { CheckCircle2, Clock, Compass, Loader2, Pause, Play, Share2, ShieldAlert, Square, Sun, Volume2 } from 'lucide-react';
 import { buildDailyPersonalBriefing } from '../../lib/dailyBriefing';
+import {
+  ChunkedSpeechPlayer,
+  type SpeechPlayerState,
+  type SpeechProgress,
+} from '../../lib/voiceTts';
 import type { WebFullBundle } from '../../types/viewModels';
 import { StoryInsightCardModal } from '../StoryInsightCardModal';
 import { TermHelpPopover } from '../ui/term-help-popover';
@@ -20,30 +25,58 @@ function getWorkerBaseUrl(): string {
 
 export function DailyBriefingCard({ bundle, onInspectPalace, profileName }: DailyBriefingCardProps) {
   const briefing = useMemo(() => buildDailyPersonalBriefing(bundle), [bundle]);
-  const [speaking, setSpeaking] = useState(false);
+  const [speechState, setSpeechState] = useState<SpeechPlayerState>('idle');
+  const [speechMode, setSpeechMode] = useState<'cloud' | 'browser' | null>(null);
+  const [speechProgress, setSpeechProgress] = useState<SpeechProgress>({ current: 0, total: 0, percent: 0 });
   const [loadingAudio, setLoadingAudio] = useState(false);
   const [storyModalOpen, setStoryModalOpen] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
+  const speechPlayerRef = useRef<ChunkedSpeechPlayer | null>(null);
+
+  const ensureSpeechPlayer = () => {
+    if (!speechPlayerRef.current) {
+      speechPlayerRef.current = new ChunkedSpeechPlayer({
+        onStateChange: (nextState) => {
+          setSpeechState(nextState);
+          if (nextState === 'idle') {
+            setSpeechMode(null);
+          }
+        },
+        onProgress: (progress) => setSpeechProgress(progress),
+        onEnd: () => {
+          setSpeechState('idle');
+          setSpeechMode(null);
+          setSpeechProgress({ current: 0, total: 0, percent: 0 });
+        },
+        onError: () => {
+          setSpeechState('idle');
+          setSpeechMode(null);
+          setSpeechProgress({ current: 0, total: 0, percent: 0 });
+        },
+      });
+    }
+    return speechPlayerRef.current;
+  };
 
   const stopSpeech = () => {
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
     }
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      try {
-        window.speechSynthesis.cancel();
-      } catch {
-        // Ignore restricted browser environments
-      }
-    }
-    setSpeaking(false);
+    speechPlayerRef.current?.stop();
+    setSpeechState('idle');
+    setSpeechMode(null);
+    setSpeechProgress({ current: 0, total: 0, percent: 0 });
   };
 
   useEffect(() => {
     return () => {
-      stopSpeech();
+      speechPlayerRef.current?.dispose();
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+      }
       if (audioUrlRef.current) {
         URL.revokeObjectURL(audioUrlRef.current);
         audioUrlRef.current = null;
@@ -52,32 +85,45 @@ export function DailyBriefingCard({ bundle, onInspectPalace, profileName }: Dail
   }, []);
 
   const speakBrowserFallback = () => {
-    if (
-      typeof window === 'undefined' ||
-      !('speechSynthesis' in window) ||
-      typeof SpeechSynthesisUtterance === 'undefined'
-    ) {
-      return;
+    const player = ensureSpeechPlayer();
+    if (player.speak(briefing.speechScriptVi, { voice: 'nam-minh', rate: 1 })) {
+      setSpeechMode('browser');
+      setSpeechState('playing');
     }
-    const synth = window.speechSynthesis;
-    synth.cancel();
-    const u = new SpeechSynthesisUtterance(briefing.speechScriptVi);
-    u.lang = 'vi-VN';
-    u.rate = 1;
-    u.pitch = 0.92;
-    const vi = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith('vi'));
-    if (vi) u.voice = vi;
-    u.onend = () => setSpeaking(false);
-    u.onerror = () => setSpeaking(false);
-    synth.speak(u);
-    setSpeaking(true);
   };
 
   const handleToggleVoice = async () => {
-    if (speaking) {
+    if (speechState === 'playing') {
+      if (speechMode === 'cloud' && audioRef.current && !audioRef.current.paused) {
+        audioRef.current.pause();
+        setSpeechState('paused');
+        return;
+      }
+      if (speechMode === 'browser' && speechPlayerRef.current) {
+        speechPlayerRef.current.pause();
+        return;
+      }
       stopSpeech();
       return;
     }
+
+    if (speechState === 'paused') {
+      if (speechMode === 'cloud' && audioRef.current) {
+        await audioRef.current.play();
+        setSpeechState('playing');
+        return;
+      }
+      if (speechMode === 'browser' && speechPlayerRef.current) {
+        speechPlayerRef.current.resume();
+        return;
+      }
+    }
+
+    if (briefing.speechScriptVi.length > 450) {
+      speakBrowserFallback();
+      return;
+    }
+
     setLoadingAudio(true);
     try {
       const resp = await fetch(`${getWorkerBaseUrl()}/ai/tts`, {
@@ -96,10 +142,14 @@ export function DailyBriefingCard({ bundle, onInspectPalace, profileName }: Dail
       const audio = audioRef.current ?? new Audio();
       audioRef.current = audio;
       audio.src = url;
-      audio.onended = () => setSpeaking(false);
+      audio.onended = () => {
+        setSpeechState('idle');
+        setSpeechMode(null);
+      };
       audio.onerror = () => speakBrowserFallback();
       await audio.play();
-      setSpeaking(true);
+      setSpeechMode('cloud');
+      setSpeechState('playing');
     } catch {
       speakBrowserFallback();
     } finally {
@@ -159,13 +209,34 @@ export function DailyBriefingCard({ bundle, onInspectPalace, profileName }: Dail
           >
             {loadingAudio ? (
               <Loader2 size={13} className="animate-spin" aria-hidden="true" />
-            ) : speaking ? (
-              <Square size={12} aria-hidden="true" />
+            ) : speechState === 'playing' ? (
+              <Pause size={12} aria-hidden="true" />
+            ) : speechState === 'paused' ? (
+              <Play size={12} aria-hidden="true" />
             ) : (
               <Volume2 size={13} aria-hidden="true" />
             )}
-            <span>{speaking ? 'Dừng' : 'Nghe 30s'}</span>
+            <span>
+              {speechState === 'playing'
+                ? speechProgress.total > 1
+                  ? `Tạm dừng (${speechProgress.current}/${speechProgress.total})`
+                  : 'Tạm dừng'
+                : speechState === 'paused'
+                  ? 'Tiếp tục'
+                  : 'Nghe bản tin'}
+            </span>
           </button>
+          {speechState !== 'idle' && (
+            <button
+              type="button"
+              data-testid="daily-briefing-stop-btn"
+              onClick={stopSpeech}
+              aria-label="Dừng đọc bản tin"
+              className="inline-flex min-h-[34px] w-[34px] items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-recessed)] text-[var(--ink-deep)] hover:bg-[var(--bg-elevated)] cursor-pointer"
+            >
+              <Square size={12} aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
 

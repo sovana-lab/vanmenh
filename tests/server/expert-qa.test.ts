@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import expertAskRoute from '../../api/expert/ask.js';
+import expertAskRoute from '../../api/expert/[action].js';
 import { ensureServerDataReady, getKbRules } from '../../api/_lib/data.js';
 import { classifyQuestionIntent } from '../../api/_lib/expertQa.js';
 import type { ExpertQaAnswer, ExpertQaTopicId } from '../../api/_lib/expertTypes.js';

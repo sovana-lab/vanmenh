@@ -19,6 +19,7 @@ import { buildCat1dSongTinh144Rules } from './src/cat1d_song_tinh_144.mjs';
 import { buildCat1eTuHoa12PalaceRules } from './src/cat1e_tu_hoa_12palace.mjs';
 import { buildCat1fPhuTinh12PalaceARules } from './src/cat1f_phu_tinh_12palace_a.mjs';
 import { buildCat1gPhuTinh12PalaceBRules } from './src/cat1g_phu_tinh_12palace_b.mjs';
+import { buildCat1hTuHoaTamHop40Rules } from './src/cat1h_tu_hoa_tam_hop_40.mjs';
 import { buildCat2CachCucRules } from './src/cat2_cach_cuc.mjs';
 import { buildCat2bToanThu49Rules } from './src/cat2b_toan_thu_49.mjs';
 import { buildCat3BaziDieuHauRules } from './src/cat3_bazi_dieu_hau.mjs';
@@ -36,13 +37,19 @@ const CHUNKS_DIR = path.join(__dirname, 'chunks');
 const LAZY_PATH = path.join(__dirname, 'lazy.ts');
 const MAX_CHUNK_BYTES = 260_000;
 const MIN_RULES_FLOOR = 1500;
+const KNOWLEDGE_CORPUS_DIRS = [
+  path.resolve(__dirname, '../../knowledge/public-domain-classics/markdown'),
+  path.resolve(__dirname, '../../knowledge/vn-namphai-reference/markdown'),
+];
+const MD_SOURCE_REF_RE = /([a-z0-9_.-]+\.md)(?::(\d+))?/gi;
+const UNVERIFIED_SOURCE_RE = /chưa đối chiếu nguyên văn/i;
 
 const FOREIGN_SCRIPT_RE =
   /[\u4e00-\u9fff\u3400-\u4dbf\uac00-\ud7af\u1100-\u11ff\u3040-\u30ff\u0400-\u04ff]/u;
 
 const VALID_SILOS = new Set(['nam-phai', 'toan-thu', 'bazi', 'liuyao', 'cross']);
 const VALID_ZIWEI_SILOS = new Set(['nam-phai', 'toan-thu']);
-const VALID_CLASSICAL_STATUS = new Set(['verified', 'unreachable', 'disputed']);
+const VALID_CLASSICAL_STATUS = new Set(['verified', 'editorial_synthesis', 'unreachable', 'disputed']);
 const VALID_DOMAINS = new Set([
   'menh',
   'quan',
@@ -405,6 +412,7 @@ export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
   const cat1e = applyEmpiricalRarity(buildCat1eTuHoa12PalaceRules(), rarityById);
   const cat1f = applyEmpiricalRarity(buildCat1fPhuTinh12PalaceARules(), rarityById);
   const cat1g = applyEmpiricalRarity(buildCat1gPhuTinh12PalaceBRules(), rarityById);
+  const cat1h = applyEmpiricalRarity(buildCat1hTuHoaTamHop40Rules(), rarityById);
   const cat2 = applyEmpiricalRarity(buildCat2CachCucRules(), rarityById);
   const cat2b = applyEmpiricalRarity(buildCat2bToanThu49Rules(), rarityById);
   const cat3 = applyEmpiricalRarity(buildCat3BaziDieuHauRules(), rarityById);
@@ -422,6 +430,7 @@ export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
     ...cat1e,
     ...cat1f,
     ...cat1g,
+    ...cat1h,
     ...cat2,
     ...cat2b,
     ...cat3,
@@ -457,6 +466,32 @@ export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
   const ruleMap = new Map();
   const seenClaims = new Set();
   let calibratedCount = 0;
+  const classicalStatusCounts = {
+    verified: 0,
+    editorial_synthesis: 0,
+    disputed: 0,
+    unreachable: 0,
+    untagged: 0,
+  };
+
+  const availableKnowledgeDirs = KNOWLEDGE_CORPUS_DIRS.filter((dir) => fs.existsSync(dir));
+  const knowledgeLineCountCache = new Map();
+  const resolveKnowledgeFile = (filename) => {
+    for (const dir of availableKnowledgeDirs) {
+      const candidate = path.join(dir, filename);
+      if (fs.existsSync(candidate)) {
+        return candidate;
+      }
+    }
+    return null;
+  };
+  const getKnowledgeLineCount = (filePath) => {
+    if (!knowledgeLineCountCache.has(filePath)) {
+      const content = fs.readFileSync(filePath, 'utf8');
+      knowledgeLineCountCache.set(filePath, content.split(/\r?\n/).length);
+    }
+    return knowledgeLineCountCache.get(filePath);
+  };
 
   for (const rule of allRules) {
     if (typeof rule.id !== 'string' || rule.id.length === 0) {
@@ -514,6 +549,12 @@ export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
       throw new Error(`[${rule.id}] hanziOriginal must be a non-empty string when present`);
     }
     if (
+      rule.classicalQuoteVi !== undefined &&
+      (typeof rule.classicalQuoteVi !== 'string' || rule.classicalQuoteVi.trim().length === 0)
+    ) {
+      throw new Error(`[${rule.id}] classicalQuoteVi must be a non-empty string when present`);
+    }
+    if (
       rule.hanViet !== undefined &&
       (typeof rule.hanViet !== 'string' || rule.hanViet.trim().length === 0)
     ) {
@@ -544,6 +585,50 @@ export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
     }
     if (rule.classicalStatus !== undefined && !VALID_CLASSICAL_STATUS.has(rule.classicalStatus)) {
       throw new Error(`[${rule.id}] Invalid classicalStatus: ${rule.classicalStatus}`);
+    }
+
+    // Zero-Fake-Citation CI Gate
+    if (rule.classicalStatus === 'verified') {
+      const hasHanzi = typeof rule.hanziOriginal === 'string' && rule.hanziOriginal.trim().length > 0;
+      const hasQuoteVi =
+        typeof rule.classicalQuoteVi === 'string' && rule.classicalQuoteVi.trim().length > 0;
+      if (!hasHanzi && !hasQuoteVi) {
+        throw new Error(
+          `[${rule.id}] Zero-Fake-Citation CI Gate violation: classicalStatus === 'verified' requires non-empty hanziOriginal or classicalQuoteVi`
+        );
+      }
+      if (UNVERIFIED_SOURCE_RE.test(rule.classicalSource)) {
+        throw new Error(
+          `[${rule.id}] Zero-Fake-Citation CI Gate violation: verified rule cannot use unverified placeholder classicalSource`
+        );
+      }
+      if (availableKnowledgeDirs.length > 0) {
+        for (const match of rule.classicalSource.matchAll(MD_SOURCE_REF_RE)) {
+          const filename = match[1];
+          const lineStr = match[2];
+          const resolved = resolveKnowledgeFile(filename);
+          if (!resolved) {
+            throw new Error(
+              `[${rule.id}] Zero-Fake-Citation CI Gate violation: source file "${filename}" not found in knowledge markdown corpora`
+            );
+          }
+          if (lineStr !== undefined) {
+            const lineNum = Number(lineStr);
+            const maxLines = getKnowledgeLineCount(resolved);
+            if (!Number.isInteger(lineNum) || lineNum < 1 || lineNum > maxLines) {
+              throw new Error(
+                `[${rule.id}] Zero-Fake-Citation CI Gate violation: source reference "${filename}:${lineStr}" out of range (1..${maxLines})`
+              );
+            }
+          }
+        }
+      }
+    }
+
+    if (rule.classicalStatus === undefined) {
+      classicalStatusCounts.untagged += 1;
+    } else {
+      classicalStatusCounts[rule.classicalStatus] += 1;
     }
   }
 
@@ -587,6 +672,7 @@ export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
       cat1e_tu_hoa_12palace: cat1e,
       cat1f_phu_tinh_12palace_a: cat1f,
       cat1g_phu_tinh_12palace_b: cat1g,
+      cat1h_tu_hoa_tam_hop_40: cat1h,
       cat2_cach_cuc: cat2,
       cat2b_toan_thu_49: cat2b,
       cat3_bazi_dieu_hau: cat3,
@@ -599,6 +685,7 @@ export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
     stats: {
       total: allRules.length,
       calibratedCount,
+      classicalStatusCounts,
       cat1ChinhTinh: cat1.length,
       cat1bChinhTinhFull12: cat1b.length,
       cat1cToanThu12Palace: cat1c.length,
@@ -606,6 +693,7 @@ export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
       cat1eTuHoa12Palace: cat1e.length,
       cat1fPhuTinh12PalaceA: cat1f.length,
       cat1gPhuTinh12PalaceB: cat1g.length,
+      cat1hTuHoaTamHop40: cat1h.length,
       cat2CachCuc: cat2.length,
       cat2bToanThu49: cat2b.length,
       cat3BaziDieuHau: cat3.length,
@@ -669,6 +757,10 @@ if (isCli) {
         process.exit(1);
       }
     }
+    const c = stats.classicalStatusCounts;
+    console.log(
+      `[vanmenh-kb] Citation Audit: verified=${c.verified}, editorial_synthesis=${c.editorial_synthesis}, disputed=${c.disputed}, unreachable=${c.unreachable}, untagged=${c.untagged}`
+    );
     console.log(`[vanmenh-kb] VALIDATED OK — ${stats.total} deterministic rules in sync:`, stats);
   } else {
     fs.writeFileSync(OUTPUT_PATH, serialized, 'utf8');
@@ -677,6 +769,10 @@ if (isCli) {
       const chunkPath = path.join(CHUNKS_DIR, `${chunkName}.json`);
       fs.writeFileSync(chunkPath, JSON.stringify(chunkRules) + '\n', 'utf8');
     }
+    const c = stats.classicalStatusCounts;
+    console.log(
+      `[vanmenh-kb] Citation Audit: verified=${c.verified}, editorial_synthesis=${c.editorial_synthesis}, disputed=${c.disputed}, unreachable=${c.unreachable}, untagged=${c.untagged}`
+    );
     console.log(
       `[vanmenh-kb] COMPILED ${stats.total} rules -> ${OUTPUT_PATH} + ${chunkEntries.length} chunks`,
       stats

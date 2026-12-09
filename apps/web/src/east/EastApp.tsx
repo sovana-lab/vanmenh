@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
 import {
+  BookOpenCheck,
   Bot,
   Check,
   Compass,
@@ -27,6 +28,7 @@ import { EAST_STUDIO_PATH, resolveRoute } from '../lib/router';
 import {
   applyReadingPrefsToDocument,
   readStoredReadingPrefs,
+  type ReadingModeId,
   type ReadingPrefs,
 } from '../lib/readingPrefs';
 import {
@@ -67,6 +69,8 @@ import {
 } from '../lib/urlState';
 import type {
   LiuyaoLineValue,
+  RectificationHeadToHeadChoice,
+  RectificationLifeEventAnchor,
   WebFullBundle,
   WebRectificationViewModel,
 } from '../types/viewModels';
@@ -110,6 +114,14 @@ const SavedProfilesModal = lazy(() =>
 );
 const ScholarlyXRayDrawer = lazy(() =>
   import('../components/ScholarlyXRayDrawer').then((m) => ({ default: m.ScholarlyXRayDrawer })),
+);
+const MethodologyModal = lazy(() =>
+  import('../components/MethodologyPage').then((m) => ({ default: m.MethodologyModal })),
+);
+const HanVietGlossaryDrawer = lazy(() =>
+  import('../components/studio/HanVietGlossaryDrawer').then((m) => ({
+    default: m.HanVietGlossaryDrawer,
+  })),
 );
 
 function pad2(n: number): string {
@@ -208,6 +220,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   // Rectification state
   const [rectification, setRectification] = useState<WebRectificationViewModel | null>(null);
   const [rectAnswers, setRectAnswers] = useState<RectificationAnswerInput[]>([]);
+  const [rectLifeEvents, setRectLifeEvents] = useState<RectificationLifeEventAnchor[]>([]);
   const [rectStatusOverride, setRectStatusOverride] = useState<
     'IN_PROGRESS' | 'LOCKED' | 'INVARIANT_INTERSECTION' | 'HOSPITAL_VERIFIED' | null
   >(null);
@@ -232,6 +245,8 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   const [isPosterOpen, setIsPosterOpen] = useState(false);
   const [isSavedOpen, setIsSavedOpen] = useState(false);
   const [isXRayOpen, setIsXRayOpen] = useState(false);
+  const [isMethodologyOpen, setIsMethodologyOpen] = useState(false);
+  const [isGlossaryOpen, setIsGlossaryOpen] = useState(false);
   const [profileDialogMode, setProfileDialogMode] = useState<'new' | 'edit' | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
   const [shareMaskName, setShareMaskName] = useState(false);
@@ -494,10 +509,17 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   }, []);
 
   const startRectificationSession = useCallback(
-    async (targetProfile: BirthProfileState) => {
+    async (
+      targetProfile: BirthProfileState,
+      lifeEventsOverride?: readonly RectificationLifeEventAnchor[],
+    ) => {
       setRectError(null);
       try {
-        const res = await initRectification(toBirthInputPayload(targetProfile));
+        const res = await initRectification(
+          toBirthInputPayload(targetProfile),
+          undefined,
+          lifeEventsOverride ?? rectLifeEvents,
+        );
         setRectification(res);
         setRectAnswers([]);
         setRectStatusOverride(null);
@@ -507,7 +529,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
         );
       }
     },
-    [],
+    [rectLifeEvents],
   );
 
   // Auto-init rectification session when landing directly on #step=2 / realm=khao-gio
@@ -579,7 +601,9 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
       setRectAnswers(nextAnswers);
       setRectError(null);
       try {
-        const res = await stepRectification(toBirthInputPayload(profile), nextAnswers);
+        const res = await stepRectification(toBirthInputPayload(profile), nextAnswers, undefined, {
+          lifeEvents: rectLifeEvents,
+        });
         setRectification(res);
         if (res.status === 'LOCKED') {
           setProfile((prev) => ({
@@ -592,7 +616,60 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
         setRectError(err instanceof Error ? err.message : 'Không thể cập nhật câu trả lời.');
       }
     },
+    [profile, rectAnswers, rectLifeEvents],
+  );
+
+  const handleLifeEventsChange = useCallback(
+    async (nextLifeEvents: RectificationLifeEventAnchor[]) => {
+      setRectLifeEvents(nextLifeEvents);
+      setRectError(null);
+      try {
+        const res =
+          rectAnswers.length > 0
+            ? await stepRectification(toBirthInputPayload(profile), rectAnswers, undefined, {
+                lifeEvents: nextLifeEvents,
+              })
+            : await initRectification(toBirthInputPayload(profile), undefined, nextLifeEvents);
+        setRectification(res);
+        if (res.status === 'LOCKED') {
+          setProfile((prev) => ({
+            ...prev,
+            lockedShichenBranch: res.topBranchIndex,
+          }));
+          setRectStatusOverride('LOCKED');
+        }
+      } catch (err) {
+        setRectError(
+          err instanceof Error ? err.message : 'Không thể cập nhật mốc biến cố cuộc đời.',
+        );
+      }
+    },
     [profile, rectAnswers],
+  );
+
+  const handleHeadToHeadChoice = useCallback(
+    async (choice: RectificationHeadToHeadChoice) => {
+      setRectError(null);
+      try {
+        const res = await stepRectification(toBirthInputPayload(profile), rectAnswers, undefined, {
+          lifeEvents: rectLifeEvents,
+          headToHeadChoice: choice,
+        });
+        setRectification(res);
+        if (res.status === 'LOCKED') {
+          setProfile((prev) => ({
+            ...prev,
+            lockedShichenBranch: res.topBranchIndex,
+          }));
+          setRectStatusOverride('LOCKED');
+        }
+      } catch (err) {
+        setRectError(
+          err instanceof Error ? err.message : 'Không thể cập nhật lựa chọn đối chiếu A/B.',
+        );
+      }
+    },
+    [profile, rectAnswers, rectLifeEvents],
   );
 
   const handleConfirmHospitalHour = useCallback(() => {
@@ -907,6 +984,14 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
     setAudioPlaying(sacredAudio.isPlaying());
   }, []);
 
+  const handleChangeReadingMode = useCallback((mode: ReadingModeId) => {
+    setReadingPrefs((prev) => (prev.mode === mode ? prev : { ...prev, mode }));
+  }, []);
+
+  const handleOpenGlossary = useCallback(() => {
+    setIsGlossaryOpen(true);
+  }, []);
+
   const showStudioOnboarding = !hasCast || (!hasRealBirthDate && !isStandaloneToolView);
 
   const feedbackChartContext: FeedbackChartContext | null =
@@ -1049,6 +1134,9 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
                 onCastThreeCoins={handleCastThreeCoins}
                 onReplayLiuyaoLines={handleReplayLiuyaoLines}
                 onAnswerQuestion={(qid, oid) => void handleAnswerRectQuestion(qid, oid)}
+                rectLifeEvents={rectLifeEvents}
+                onLifeEventsChange={(events) => void handleLifeEventsChange(events)}
+                onHeadToHeadChoice={(choice) => void handleHeadToHeadChoice(choice)}
                 onConfirmHospitalHour={handleConfirmHospitalHour}
                 onManualLockBranch={handleManualLockBranch}
                 onResetRectification={handleResetRectification}
@@ -1097,6 +1185,9 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
                           activeTab={inspectorTab}
                           isFocused={true}
                           showFocusToggle={true}
+                          readingMode={readingPrefs.mode}
+                          onChangeReadingMode={handleChangeReadingMode}
+                          onOpenGlossary={handleOpenGlossary}
                           rectAnswers={rectAnswers}
                           rectStatus={effectiveRectStatus}
                           copiedDossierToast={copiedDossierToast}
@@ -1321,6 +1412,9 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
                                   activeTab={inspectorTab}
                                   isFocused={false}
                                   showFocusToggle={true}
+                                  readingMode={readingPrefs.mode}
+                                  onChangeReadingMode={handleChangeReadingMode}
+                                  onOpenGlossary={handleOpenGlossary}
                                   rectAnswers={rectAnswers}
                                   rectStatus={effectiveRectStatus}
                                   copiedDossierToast={copiedDossierToast}
@@ -1362,6 +1456,9 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
                         activeTab={inspectorTab}
                         isFocused={false}
                         showFocusToggle={false}
+                        readingMode={readingPrefs.mode}
+                        onChangeReadingMode={handleChangeReadingMode}
+                        onOpenGlossary={handleOpenGlossary}
                         rectAnswers={rectAnswers}
                         rectStatus={effectiveRectStatus}
                         copiedDossierToast={copiedDossierToast}
@@ -1500,6 +1597,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
             onToggleAudio={handleToggleAudio}
             onNavigateHome={navigateHome}
             onOpenWest={onOpenWest}
+            onOpenGlossary={handleOpenGlossary}
             onSelectView={handleSelectStudioView}
             onSelectMobileTab={handleSelectMobileTab}
             onNewProfile={() => setProfileDialogMode('new')}
@@ -1640,6 +1738,21 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
                     </button>
                   )}
 
+                  <button
+                    type="button"
+                    data-testid="header-methodology-btn"
+                    className="vm-btn vm-btn-sm vm-header-action-btn vm-header-desktop-only"
+                    style={{ minWidth: '44px', minHeight: '44px', whiteSpace: 'nowrap', flexShrink: 0 }}
+                    aria-label="Phương pháp luận & Kiểm chứng Học thuật"
+                    onClick={() => {
+                      sacredAudio.playWoodblockTap();
+                      setIsMethodologyOpen(true);
+                    }}
+                  >
+                    <BookOpenCheck size={16} aria-hidden="true" />
+                    <span className="vm-header-desktop-only">Phương pháp luận</span>
+                  </button>
+
                   <a
                     href="/agents"
                     data-testid="header-agents-link"
@@ -1740,6 +1853,19 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
                   Lịch thiên văn chuẩn mực · Giờ Mặt Trời thật · Tử Vi Nam Phái · Toàn Thư · Tứ Trụ Bát Tự · Chu Dịch Lục Hào
                 </div>
                 <div style={{ marginTop: '0.75rem', display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+                  <button
+                    type="button"
+                    data-testid="footer-methodology-btn"
+                    className="vm-btn vm-btn-sm"
+                    style={{ minHeight: '44px' }}
+                    onClick={() => {
+                      sacredAudio.playWoodblockTap();
+                      setIsMethodologyOpen(true);
+                    }}
+                  >
+                    <BookOpenCheck size={14} aria-hidden="true" />
+                    <span>Phương pháp luận &amp; Kiểm chứng</span>
+                  </button>
                   <a
                     href="/agents"
                     className="vm-btn vm-btn-sm"
@@ -1870,6 +1996,13 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
             />
           )}
 
+          {isMethodologyOpen && (
+            <MethodologyModal
+              isOpen={isMethodologyOpen}
+              onClose={() => setIsMethodologyOpen(false)}
+            />
+          )}
+
           {shareOpen && bundle && (
             <ShareChartDialog
               open={shareOpen}
@@ -1898,6 +2031,14 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
                 if (!open) setProfileDialogMode(null);
               }}
               onCommitProfile={handleCommitProfileDialog}
+            />
+          )}
+
+          {isGlossaryOpen && (
+            <HanVietGlossaryDrawer
+              open={isGlossaryOpen}
+              onOpenChange={setIsGlossaryOpen}
+              bundle={bundle}
             />
           )}
         </Suspense>

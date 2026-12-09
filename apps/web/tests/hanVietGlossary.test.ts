@@ -1,0 +1,266 @@
+import { describe, expect, it } from 'vitest';
+import type { WebFullBundle } from '../src/types/viewModels';
+import { STAR_EVERYDAY_SYMBOLISM } from '../src/lib/everydaySymbolism';
+import {
+  extractChartGlossaryTerms,
+  GLOSSARY_CATEGORIES,
+  HAN_VIET_GLOSSARY,
+  lookupGlossaryTerm,
+  searchGlossaryEntries,
+} from '../src/lib/hanVietGlossary';
+import {
+  applyReadingPrefsToDocument,
+  DEFAULT_READING_PREFS,
+  isDefaultReadingPrefs,
+  normalizeReadingPrefs,
+} from '../src/lib/readingPrefs';
+
+describe('readingPrefs (mode)', () => {
+  it('defaults mode to plain', () => {
+    expect(DEFAULT_READING_PREFS.mode).toBe('plain');
+    expect(isDefaultReadingPrefs({ ...DEFAULT_READING_PREFS })).toBe(true);
+  });
+
+  it('normalizes valid and invalid mode values safely', () => {
+    expect(normalizeReadingPrefs(null).mode).toBe('plain');
+    expect(normalizeReadingPrefs({}).mode).toBe('plain');
+    expect(normalizeReadingPrefs({ mode: 'unknown' }).mode).toBe('plain');
+    expect(normalizeReadingPrefs({ mode: 'expert' }).mode).toBe('expert');
+    expect(
+      isDefaultReadingPrefs({ ...DEFAULT_READING_PREFS, mode: 'expert' }),
+    ).toBe(false);
+  });
+
+  it('sets dataset.readingMode on documentElement', () => {
+    applyReadingPrefsToDocument({ ...DEFAULT_READING_PREFS, mode: 'expert' }, false);
+    expect(document.documentElement.dataset.readingMode).toBe('expert');
+
+    applyReadingPrefsToDocument({ ...DEFAULT_READING_PREFS, mode: 'plain' }, false);
+    expect(document.documentElement.dataset.readingMode).toBe('plain');
+  });
+});
+
+describe('hanVietGlossary', () => {
+  it('includes all stars from STAR_EVERYDAY_SYMBOLISM without duplicating source text', () => {
+    for (const [starName, lex] of Object.entries(STAR_EVERYDAY_SYMBOLISM)) {
+      const entry = lookupGlossaryTerm(starName);
+      expect(entry, `Missing star ${starName}`).toBeDefined();
+      expect(entry!.shortMeaningVi.toLowerCase()).toContain(
+        lex.everydayVi.slice(0, 12).toLowerCase(),
+      );
+      expect(entry!.everydayExampleVi).toContain(lex.workHabitVi);
+    }
+  });
+
+  it('covers 12 Cung + Thân, Tứ Hóa, Độ sáng, and core concepts', () => {
+    const requiredTerms = [
+      'Mệnh',
+      'Thân',
+      'Phụ Mẫu',
+      'Phúc Đức',
+      'Điền Trạch',
+      'Quan Lộc',
+      'Nô Bộc',
+      'Thiên Di',
+      'Tật Ách',
+      'Tài Bạch',
+      'Tử Tức',
+      'Phu Thê',
+      'Huynh Đệ',
+      'Hóa Lộc',
+      'Hóa Quyền',
+      'Hóa Khoa',
+      'Hóa Kỵ',
+      'Miếu địa',
+      'Vượng địa',
+      'Đắc địa',
+      'Bình hòa',
+      'Hãm địa',
+      'Tuần Trung',
+      'Triệt Lộ',
+      'Vô Chính Diệu',
+      'Tam Hợp',
+      'Xung Chiếu',
+      'Đại Hạn',
+      'Lưu Niên',
+      'Mệnh khắc Cục',
+      'Cục khắc Mệnh',
+      'Sát Phá Lang',
+      'Cơ Nguyệt Đồng Lương',
+      'Tử Phủ Vũ Tướng',
+      'Phủ Tướng Triều Viên',
+    ];
+
+    for (const term of requiredTerms) {
+      expect(lookupGlossaryTerm(term), `Missing required term: ${term}`).toBeDefined();
+    }
+    expect(GLOSSARY_CATEGORIES.length).toBeGreaterThanOrEqual(6);
+    expect(HAN_VIET_GLOSSARY.length).toBeGreaterThanOrEqual(requiredTerms.length);
+  });
+
+  it('supports accent-insensitive lookup and alias resolution', () => {
+    expect(lookupGlossaryTerm('hoa ky')?.term).toBe('Hóa Kỵ');
+    expect(lookupGlossaryTerm('dac dia')?.term).toBe('Đắc địa');
+    expect(lookupGlossaryTerm('Đ')?.term).toBe('Đắc địa');
+    expect(lookupGlossaryTerm('Cung Mệnh')?.term).toBe('Mệnh');
+    expect(lookupGlossaryTerm('Giao Hữu')?.term).toBe('Nô Bộc');
+    expect(lookupGlossaryTerm('vo chinh dieu')?.term).toBe('Vô Chính Diệu');
+  });
+
+  it('supports accent-insensitive search, category filtering, and on-chart filtering', () => {
+    const byAccentless = searchGlossaryEntries('sat pha lang', 'all');
+    expect(byAccentless[0]?.term).toBe('Sát Phá Lang');
+
+    const byTuHoa = searchGlossaryEntries('hoa', 'tu-hoa');
+    expect(byTuHoa).toHaveLength(4);
+    expect(byTuHoa.every((e) => e.category === 'tu-hoa')).toBe(true);
+
+    const chartTerms = new Set(['Tử Vi', 'Hóa Lộc', 'Vô Chính Diệu']);
+    const onChart = searchGlossaryEntries('', 'on-chart', chartTerms);
+    expect(onChart.map((e) => e.term).sort()).toEqual(
+      ['Hóa Lộc', 'Tử Vi', 'Vô Chính Diệu'].sort(),
+    );
+
+    const onChartFiltered = searchGlossaryEntries('tu vi', 'on-chart', chartTerms);
+    expect(onChartFiltered.map((e) => e.term)).toEqual(['Tử Vi']);
+  });
+
+  it('extracts glossary terms present on a chart bundle', () => {
+    const mockBundle = {
+      activeSheet: {
+        menhCucRelationVi: 'Mệnh khắc Cục — tự chủ nhưng cần kiên nhẫn',
+        palacesByBranch: [
+          {
+            branchIndex: 0,
+            branchVi: 'Tý',
+            stemIndex: 0,
+            stemVi: 'Giáp',
+            palaceName: 'Mệnh',
+            isMenh: true,
+            isThan: false,
+            tuanTrung: true,
+            trietLo: false,
+            daiHanStartAge: 4,
+            daiHanEndAge: 13,
+            trangSinhLabel: 'Tràng Sinh',
+            thaiTueLabel: 'Thái Tuế',
+            majorStars: [
+              {
+                name: 'Tử Vi',
+                isMajor: true,
+                elementVi: 'Thổ',
+                brightness: 'M',
+                sihuaTransform: 'Hóa Quyền',
+              },
+            ],
+            minorStars: [
+              {
+                name: 'Lộc Tồn',
+                isMajor: false,
+                elementVi: 'Thổ',
+                brightness: null,
+                sihuaTransform: null,
+              },
+            ],
+            voChinhDieu: false,
+            borrowedMajorStars: [],
+            tamKhongTypes: [],
+            tuLinhPresent: [],
+            luuDongTinh: [],
+          },
+          {
+            branchIndex: 6,
+            branchVi: 'Ngọ',
+            stemIndex: 6,
+            stemVi: 'Canh',
+            palaceName: 'Thiên Di',
+            isMenh: false,
+            isThan: true,
+            tuanTrung: false,
+            trietLo: true,
+            daiHanStartAge: 64,
+            daiHanEndAge: 73,
+            trangSinhLabel: 'Suy',
+            thaiTueLabel: 'Tuế Phá',
+            majorStars: [],
+            minorStars: [],
+            voChinhDieu: true,
+            borrowedMajorStars: [
+              {
+                name: 'Tham Lang',
+                isMajor: true,
+                elementVi: 'Thủy',
+                brightness: 'Hãm',
+                sihuaTransform: 'Hóa Kỵ',
+              },
+            ],
+            tamKhongTypes: [],
+            tuLinhPresent: [],
+            luuDongTinh: [],
+          },
+        ],
+        luuNienSihua: [
+          {
+            transform: 'Hóa Lộc',
+            starName: 'Thiên Cơ',
+            branchIndex: 2,
+            palaceName: 'Phu Thê',
+          },
+        ],
+        daiHanCycles: [
+          {
+            index: 0,
+            branchIndex: 0,
+            branchVi: 'Tý',
+            stemIndex: 0,
+            stemVi: 'Giáp',
+            palaceName: 'Mệnh',
+            startAge: 4,
+            endAge: 13,
+            startYear: 2000,
+            endYear: 2009,
+            isCurrent: true,
+            transforms: [],
+          },
+        ],
+        structuredPatterns: [
+          {
+            id: 'tu-phu-vu-tuong',
+            nameVi: 'Tử Phủ Vũ Tướng',
+            hanziOriginal: '紫府武相',
+            baseLevel: 'CAT_CACH',
+            effectiveLevel: 'CAT_CACH',
+            isBroken: false,
+            palaces: ['Mệnh'],
+            classicalSource: 'Tử Vi Đẩu Số Toàn Thư',
+            conditions: { required: [], bonus: [], breaking: [] },
+            descriptionVi: '',
+            adviceVi: '',
+          },
+        ],
+      },
+    } as unknown as WebFullBundle;
+
+    const terms = extractChartGlossaryTerms(mockBundle);
+    expect(terms.has('Mệnh')).toBe(true);
+    expect(terms.has('Thân')).toBe(true);
+    expect(terms.has('Thiên Di')).toBe(true);
+    expect(terms.has('Tử Vi')).toBe(true);
+    expect(terms.has('Lộc Tồn')).toBe(true);
+    expect(terms.has('Tham Lang')).toBe(true);
+    expect(terms.has('Thiên Cơ')).toBe(true);
+    expect(terms.has('Hóa Quyền')).toBe(true);
+    expect(terms.has('Hóa Kỵ')).toBe(true);
+    expect(terms.has('Hóa Lộc')).toBe(true);
+    expect(terms.has('Miếu địa')).toBe(true);
+    expect(terms.has('Hãm địa')).toBe(true);
+    expect(terms.has('Tuần Trung')).toBe(true);
+    expect(terms.has('Triệt Lộ')).toBe(true);
+    expect(terms.has('Vô Chính Diệu')).toBe(true);
+    expect(terms.has('Xung Chiếu')).toBe(true);
+    expect(terms.has('Đại Hạn')).toBe(true);
+    expect(terms.has('Lưu Niên')).toBe(true);
+    expect(terms.has('Mệnh khắc Cục')).toBe(true);
+    expect(terms.has('Tử Phủ Vũ Tướng')).toBe(true);
+  });
+});

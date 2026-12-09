@@ -148,7 +148,7 @@ describe('Reading Personalization (Aa), 3D Coin Toss Ritual & Humanistic Touchpo
     );
     expect(document.documentElement.style.getPropertyValue('--vm-reading-scale')).toBe('1.24');
     expect(document.documentElement.style.getPropertyValue('--vm-reading-leading')).toBe('1.98');
-    expect(readStoredReadingPrefs()).toEqual({
+    expect(readStoredReadingPrefs()).toMatchObject({
       font: 'calligraphy',
       size: 'xl',
       spacing: 'relaxed',

@@ -719,7 +719,7 @@ export interface WebProvenanceChip {
   literalMeaningVi?: string;
   rarityPct?: number;
   frequencyBps?: number;
-  classicalStatus?: 'verified' | 'unreachable' | 'disputed';
+  classicalStatus?: 'verified' | 'unreachable' | 'disputed' | 'editorial_synthesis';
 }
 
 export interface WebParaconsistentConflict {
@@ -763,6 +763,33 @@ export interface WebCandidatePosterior {
   isBirthInput: boolean;
 }
 
+export type RectificationLifeEventCategory =
+  | 'RELOCATION'
+  | 'CAREER_EXAM'
+  | 'FINANCE_LOSS'
+  | 'RELATIONSHIP'
+  | 'HEALTH_ACCIDENT';
+
+export interface RectificationLifeEventAnchor {
+  year: number;
+  category: RectificationLifeEventCategory;
+}
+
+export type RectificationHeadToHeadChoice = 'A' | 'B' | 'UNSURE';
+
+export interface WebRectificationHeadToHeadProfile {
+  strengthsVi: string[] | string;
+  shadowWeaknessesVi: string[] | string;
+  lifeContextVi: string[] | string;
+}
+
+export interface WebRectificationHeadToHeadChallenge {
+  id?: string;
+  promptVi?: string;
+  profileA: WebRectificationHeadToHeadProfile;
+  profileB: WebRectificationHeadToHeadProfile;
+}
+
 export interface WebRectificationViewModel {
   status: 'IN_PROGRESS' | 'LOCKED' | 'INVARIANT_INTERSECTION' | 'HOSPITAL_VERIFIED';
   hourCertaintyMode?: BirthTimeCertaintyMode;
@@ -782,6 +809,8 @@ export interface WebRectificationViewModel {
     answerLabelVi: string;
   }[];
   invariantSummaryVi: string | null;
+  lifeEvents?: RectificationLifeEventAnchor[];
+  headToHeadChallenge?: WebRectificationHeadToHeadChallenge | null;
 }
 
 export interface WebNumerologyPinnacle {

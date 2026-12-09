@@ -9,13 +9,17 @@ import {
   Printer,
   Sparkles,
 } from 'lucide-react';
+import type { ReadingModeId } from '../../lib/readingPrefs';
 import type { WebExpertReportViewModel, WebFullBundle } from '../../types/viewModels';
+import { GlossaryText } from '../ui/GlossaryText';
 import { StructuredPatternsPanel } from '../StructuredPatternsPanel';
 import { CitationAccordion } from './CitationAccordion';
 
 export interface ExpertHandbookTabProps {
   bundle: WebFullBundle;
   report: WebExpertReportViewModel;
+  readingMode?: ReadingModeId;
+  onSwitchToExpert?: () => void;
   onInspectPalace: (branchIndex: number) => void;
   onCopyDossier: () => void;
   copiedToast: boolean;
@@ -26,12 +30,15 @@ export interface ExpertHandbookTabProps {
 export function ExpertHandbookTab({
   bundle,
   report,
+  readingMode = 'plain',
+  onSwitchToExpert,
   onInspectPalace,
   onCopyDossier,
   copiedToast,
   onGoToRectification,
   onOpenXRay,
 }: ExpertHandbookTabProps) {
+  const isPlain = readingMode === 'plain';
   const [expandAllSources, setExpandAllSources] = useState(false);
 
   if (report.mode === 'INVARIANT_ONLY' && report.invariantFallback) {
@@ -70,11 +77,19 @@ export function ExpertHandbookTab({
         </p>
 
         <h2 className="vm-expert-h2">
-          Luận Giải Toàn Diện Theo Bố Cục 2 Tầng
+          {isPlain ? 'Cẩm Nang Đời Thực 6 Chương' : 'Luận Giải Toàn Diện Theo Bố Cục 2 Tầng'}
         </h2>
         <p className="vm-reading-prose text-[var(--ink-secondary)]">
-          Mỗi chương tách rõ <strong>Tầng 1 (Giải mã đời thực &amp; việc Nên/Tránh)</strong> để đọc hiểu ngay, và{' '}
-          <strong>Tầng 2 (Căn cứ sao &amp; trích dẫn cổ thư)</strong> ngay bên dưới để bạn tự kiểm chứng.
+          {isPlain ? (
+            <>
+              Tập trung vào <strong>giải mã đời thường và việc Nên/Tránh</strong> cho từng mảng cuộc sống. Chạm vào các thuật ngữ gạch chân để xem giải nghĩa nhanh.
+            </>
+          ) : (
+            <>
+              Mỗi chương tách rõ <strong>Tầng 1 (Giải mã đời thực &amp; việc Nên/Tránh)</strong> để đọc hiểu ngay, và{' '}
+              <strong>Tầng 2 (Căn cứ sao &amp; trích dẫn cổ thư)</strong> ngay bên dưới để bạn tự kiểm chứng.
+            </>
+          )}
         </p>
 
         {/* Quick-Jump Chapter Pills */}
@@ -93,19 +108,32 @@ export function ExpertHandbookTab({
 
         {/* Action Bar */}
         <div className="vm-print-hide flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            aria-pressed={expandAllSources}
-            onClick={() => setExpandAllSources((v) => !v)}
-            className={
-              expandAllSources
-                ? 'inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-3 py-2 text-xs font-semibold text-[var(--vermilion-ink)] transition-colors cursor-pointer'
-                : 'inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-recessed)] cursor-pointer'
-            }
-          >
-            <BookOpen size={15} aria-hidden="true" />
-            <span>{expandAllSources ? 'Thu gọn nguồn cổ thư' : 'Hiện sẵn nguồn cổ thư ở mọi chương'}</span>
-          </button>
+          {isPlain ? (
+            onSwitchToExpert && (
+              <button
+                type="button"
+                onClick={onSwitchToExpert}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-recessed)] cursor-pointer"
+              >
+                <BookOpen size={15} aria-hidden="true" />
+                <span>Xem nguồn cổ thư &amp; cách cục (Chuyên sâu)</span>
+              </button>
+            )
+          ) : (
+            <button
+              type="button"
+              aria-pressed={expandAllSources}
+              onClick={() => setExpandAllSources((v) => !v)}
+              className={
+                expandAllSources
+                  ? 'inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-3 py-2 text-xs font-semibold text-[var(--vermilion-ink)] transition-colors cursor-pointer'
+                  : 'inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-recessed)] cursor-pointer'
+              }
+            >
+              <BookOpen size={15} aria-hidden="true" />
+              <span>{expandAllSources ? 'Thu gọn nguồn cổ thư' : 'Hiện sẵn nguồn cổ thư ở mọi chương'}</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -125,7 +153,7 @@ export function ExpertHandbookTab({
             <span>{copiedToast ? 'Đã chép toàn bài!' : 'Chép bản chữ'}</span>
           </button>
 
-          {onOpenXRay && (
+          {!isPlain && onOpenXRay && (
             <button
               type="button"
               onClick={onOpenXRay}
@@ -161,11 +189,13 @@ export function ExpertHandbookTab({
               Tầng 1 · Luận giải đời thực &amp; hành động
             </div>
 
-            <div className="vm-reading-lead">{ch.layer1Practical.bottomLineVi}</div>
+            <div className="vm-reading-lead">
+              <GlossaryText text={ch.layer1Practical.bottomLineVi} enabled={isPlain} />
+            </div>
 
             {ch.layer1Practical.paragraphsVi.map((para, i) => (
               <p key={i} className="vm-reading-prose">
-                {para}
+                <GlossaryText text={para} enabled={isPlain} />
               </p>
             ))}
 
@@ -214,7 +244,7 @@ export function ExpertHandbookTab({
                         </span>
                       </div>
                       <p className="vm-reading-prose m-0">
-                        {dh.summaryVi}
+                        <GlossaryText text={dh.summaryVi} enabled={isPlain} />
                       </p>
                     </div>
                   );
@@ -231,7 +261,9 @@ export function ExpertHandbookTab({
                 </div>
                 <ul className="vm-bullet-list">
                   {ch.layer1Practical.doListVi.map((item, i) => (
-                    <li key={i}>{item}</li>
+                    <li key={i}>
+                      <GlossaryText text={item} enabled={isPlain} />
+                    </li>
                   ))}
                 </ul>
               </div>
@@ -242,26 +274,30 @@ export function ExpertHandbookTab({
                 </div>
                 <ul className="vm-bullet-list">
                   {ch.layer1Practical.dontListVi.map((item, i) => (
-                    <li key={i}>{item}</li>
+                    <li key={i}>
+                      <GlossaryText text={item} enabled={isPlain} />
+                    </li>
                   ))}
                 </ul>
               </div>
             </div>
           </div>
 
-          {/* TẦNG 2 — CĂN CỨ TINH ĐẨU & NGUỒN CỔ THƯ */}
-          <CitationAccordion
-            focusPalaces={ch.layer2Evidence.focusPalaces}
-            matchedPatterns={ch.layer2Evidence.matchedPatterns}
-            citations={ch.layer2Evidence.classicalCitations}
-            forceOpen={expandAllSources}
-            onSelectBranch={onInspectPalace}
-          />
+          {/* TẦNG 2 — CĂN CỨ TINH ĐẨU & NGUỒN CỔ THƯ (Expert Mode Only) */}
+          {!isPlain && (
+            <CitationAccordion
+              focusPalaces={ch.layer2Evidence.focusPalaces}
+              matchedPatterns={ch.layer2Evidence.matchedPatterns}
+              citations={ch.layer2Evidence.classicalCitations}
+              forceOpen={expandAllSources}
+              onSelectBranch={onInspectPalace}
+            />
+          )}
         </article>
       ))}
 
-      {/* Structured Classical Patterns & Định Tập Appendix */}
-      {(bundle.activeSheet.structuredPatterns?.length || bundle.activeSheet.dinhTapReport?.allHits?.length) ? (
+      {/* Structured Classical Patterns & Định Tập Appendix (Expert Mode Only) */}
+      {!isPlain && (bundle.activeSheet.structuredPatterns?.length || bundle.activeSheet.dinhTapReport?.allHits?.length) ? (
         <section className="pt-1">
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
             PHỤ LỤC KINH ĐIỂN · CÁCH CỤC &amp; ĐỊNH TẬP

@@ -33,7 +33,12 @@ export default {
     try {
       await ensureServerDataReady();
       const input = reqCheck.data.birthInput;
-      const { session, temporal } = initServerRectificationSession(input);
+      const { session, temporal, charts, lifeEventTraces } = initServerRectificationSession(
+        input,
+        undefined,
+        undefined,
+        { lifeEvents: reqCheck.data.lifeEvents },
+      );
       const payload = buildServerRectificationPayload(
         session.state,
         session.state.entropyMillibits,
@@ -43,6 +48,11 @@ export default {
         session.compiledBank,
         input.hourCertaintyMode,
         true,
+        {
+          candidateCharts: charts,
+          birthYear: input.year,
+          extraTraces: lifeEventTraces,
+        },
       );
       return jsonResponse(payload);
     } catch {

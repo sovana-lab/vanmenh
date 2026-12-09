@@ -1,0 +1,258 @@
+import * as React from 'react';
+import { BookOpen, Search, Sparkles, X } from 'lucide-react';
+import { useIsDesktop } from '../../hooks/useIsDesktop';
+import { cn } from '../../lib/cn';
+import {
+  extractChartGlossaryTerms,
+  GLOSSARY_CATEGORIES,
+  HAN_VIET_GLOSSARY,
+  searchGlossaryEntries,
+  type GlossaryFilterCategory,
+} from '../../lib/hanVietGlossary';
+import type { WebFullBundle } from '../../types/viewModels';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '../ui/dialog';
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+} from '../ui/drawer';
+
+export interface HanVietGlossaryDrawerProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  bundle?: WebFullBundle | null;
+}
+
+const CATEGORY_LABEL_MAP: ReadonlyMap<string, string> = new Map(
+  GLOSSARY_CATEGORIES.map((c) => [c.id, c.shortLabelVi]),
+);
+
+export function HanVietGlossaryDrawer({
+  open,
+  onOpenChange,
+  bundle,
+}: HanVietGlossaryDrawerProps) {
+  const isDesktop = useIsDesktop();
+  const [query, setQuery] = React.useState('');
+  const [category, setCategory] = React.useState<GlossaryFilterCategory>('all');
+
+  const chartTerms = React.useMemo(
+    () => (bundle ? extractChartGlossaryTerms(bundle) : undefined),
+    [bundle],
+  );
+  const hasChartTerms = Boolean(chartTerms && chartTerms.size > 0);
+
+  React.useEffect(() => {
+    if (!hasChartTerms && category === 'on-chart') {
+      setCategory('all');
+    }
+  }, [hasChartTerms, category]);
+
+  const entries = React.useMemo(
+    () => searchGlossaryEntries(query, category, chartTerms),
+    [query, category, chartTerms],
+  );
+
+  const filterChips = React.useMemo(() => {
+    const chips: Array<{ id: GlossaryFilterCategory; label: string; isChart?: boolean }> = [
+      { id: 'all', label: 'Tất cả' },
+    ];
+    if (hasChartTerms) {
+      chips.push({
+        id: 'on-chart',
+        label: `Trên lá số này (${chartTerms!.size})`,
+        isChart: true,
+      });
+    }
+    for (const cat of GLOSSARY_CATEGORIES) {
+      chips.push({ id: cat.id, label: cat.shortLabelVi });
+    }
+    return chips;
+  }, [hasChartTerms, chartTerms]);
+
+  const body = (
+    <div className="flex flex-col gap-3 pt-3">
+      {/* Search bar */}
+      <div className="relative">
+        <Search
+          size={15}
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--ink-secondary)]"
+        />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Tìm thuật ngữ (VD: Hóa Kỵ, Vô Chính Diệu, Đắc địa, Tử Vi...)"
+          aria-label="Tìm kiếm thuật ngữ Hán Việt"
+          data-testid="glossary-search-input"
+          className="h-10 w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] pr-9 pl-9 text-sm text-[var(--ink-deep)] placeholder:text-[var(--ink-secondary)]/75 focus:border-[var(--vermilion-anchor)] focus:outline-none"
+        />
+        {query && (
+          <button
+            type="button"
+            onClick={() => setQuery('')}
+            aria-label="Xóa từ khóa tìm kiếm"
+            className="absolute top-1/2 right-2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-sm text-[var(--ink-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--ink-deep)] cursor-pointer"
+          >
+            <X size={14} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+
+      {/* Category filter chips */}
+      <div
+        role="tablist"
+        aria-label="Lọc theo nhóm thuật ngữ"
+        className="flex flex-wrap gap-1.5"
+      >
+        {filterChips.map((chip) => {
+          const active = category === chip.id;
+          return (
+            <button
+              key={chip.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              data-testid={`glossary-chip-${chip.id}`}
+              onClick={() => setCategory(chip.id)}
+              className={cn(
+                'inline-flex min-h-[32px] items-center gap-1 rounded-sm border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer',
+                active
+                  ? 'border-[var(--vermilion-anchor)] bg-[var(--vermilion-anchor)] text-[var(--bg-surface)]'
+                  : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] hover:border-[var(--vermilion-anchor)]/50 hover:text-[var(--ink-deep)]',
+              )}
+            >
+              {chip.isChart && <Sparkles size={12} aria-hidden="true" />}
+              <span>{chip.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Result count */}
+      <div className="flex items-center justify-between text-xs text-[var(--ink-secondary)]">
+        <span>
+          Hiển thị <strong className="text-[var(--ink-deep)]">{entries.length}</strong> /{' '}
+          {HAN_VIET_GLOSSARY.length} thuật ngữ
+        </span>
+        {(query || category !== 'all') && (
+          <button
+            type="button"
+            onClick={() => {
+              setQuery('');
+              setCategory('all');
+            }}
+            className="text-xs font-semibold text-[var(--vermilion-anchor)] hover:underline cursor-pointer"
+          >
+            Xem tất cả
+          </button>
+        )}
+      </div>
+
+      {/* Glossary cards */}
+      <div className="flex max-h-[55dvh] flex-col gap-2 overflow-y-auto pr-0.5">
+        {entries.length === 0 ? (
+          <div className="rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-4 py-8 text-center">
+            <p className="m-0 text-sm font-semibold text-[var(--ink-deep)]">
+              Không tìm thấy thuật ngữ phù hợp
+            </p>
+            <p className="mt-1 mb-0 text-xs text-[var(--ink-secondary)]">
+              Thử gõ không dấu (ví dụ: &ldquo;hoa loc&rdquo;, &ldquo;sat pha lang&rdquo;) hoặc đổi bộ lọc nhóm.
+            </p>
+          </div>
+        ) : (
+          entries.map((entry) => {
+            const onChart = Boolean(chartTerms?.has(entry.term));
+            const catLabel = CATEGORY_LABEL_MAP.get(entry.category) ?? 'Thuật ngữ';
+            return (
+              <article
+                key={entry.id}
+                data-testid={`glossary-card-${entry.id}`}
+                className="rounded-sm border border-[var(--border-fine)] bg-[var(--bg-surface)] p-3 transition-colors hover:border-[var(--vermilion-anchor)]/45"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-baseline gap-2">
+                    <h3 className="m-0 font-display text-[15px] font-bold text-[var(--ink-deep)]">
+                      {entry.term}
+                    </h3>
+                    {entry.aliases && entry.aliases.length > 0 && (
+                      <span className="text-[11px] text-[var(--ink-secondary)]">
+                        ({entry.aliases.slice(0, 2).join(', ')})
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {onChart && (
+                      <span className="inline-flex items-center gap-1 rounded-sm border border-[var(--vermilion-anchor)]/35 bg-[var(--bg-recessed)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--vermilion-anchor)]">
+                        <Sparkles size={10} aria-hidden="true" />
+                        Trên lá số
+                      </span>
+                    )}
+                    <span className="rounded-sm bg-[var(--bg-recessed)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--ink-secondary)]">
+                      {catLabel}
+                    </span>
+                  </div>
+                </div>
+
+                <p className="mt-1.5 mb-0 text-[13px] leading-relaxed text-[var(--ink-deep)]">
+                  {entry.shortMeaningVi}
+                </p>
+                <p className="mt-1.5 mb-0 rounded-sm bg-[var(--bg-recessed)] px-2.5 py-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                  {entry.everydayExampleVi}
+                </p>
+              </article>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+
+  if (isDesktop) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent
+          data-testid="han-viet-glossary-drawer"
+          className="max-w-[680px] bg-[var(--bg-surface)] text-[var(--ink-deep)]"
+        >
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <BookOpen size={18} aria-hidden="true" className="text-[var(--vermilion-anchor)]" />
+              <span>Từ điển Hán – Việt đời thường</span>
+            </DialogTitle>
+            <DialogDescription>
+              Giải thích nhanh 12 cung, chính tinh, phụ tinh, Tứ Hóa, độ sáng và các khái niệm Tử Vi bằng ngôn ngữ dễ hiểu.
+            </DialogDescription>
+          </DialogHeader>
+          {body}
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  return (
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent data-testid="han-viet-glossary-drawer">
+        <DrawerHeader>
+          <DrawerTitle className="flex items-center gap-2">
+            <BookOpen size={17} aria-hidden="true" className="text-[var(--vermilion-anchor)]" />
+            <span>Từ điển Hán – Việt đời thường</span>
+          </DrawerTitle>
+          <DrawerDescription>
+            Tra nhanh thuật ngữ Tử Vi sang tiếng Việt đời thường, hỗ trợ tìm không dấu.
+          </DrawerDescription>
+        </DrawerHeader>
+        {body}
+      </DrawerContent>
+    </Drawer>
+  );
+}

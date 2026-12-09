@@ -13,6 +13,7 @@ import {
   type RectificationAnswerInput,
 } from '../../lib/apiClient';
 import { cn } from '../../lib/cn';
+import type { ReadingModeId } from '../../lib/readingPrefs';
 import type { BirthProfileState } from '../../lib/urlState';
 import type {
   WebExpertQaAnswer,
@@ -20,6 +21,7 @@ import type {
   WebExpertReportViewModel,
   WebFullBundle,
 } from '../../types/viewModels';
+import { GlossaryText } from '../ui/GlossaryText';
 import { AiThaySoCard } from './AiThaySoCard';
 import { CitationAccordion } from './CitationAccordion';
 
@@ -27,6 +29,7 @@ export interface ExpertQaTabProps {
   profile: BirthProfileState;
   bundle?: WebFullBundle;
   report: WebExpertReportViewModel;
+  readingMode?: ReadingModeId;
   rectAnswers?: readonly RectificationAnswerInput[];
   rectStatus?: 'IN_PROGRESS' | 'LOCKED' | 'INVARIANT_INTERSECTION' | 'HOSPITAL_VERIFIED' | null;
   onInspectPalace: (branchIndex: number) => void;
@@ -36,10 +39,12 @@ export function ExpertQaTab({
   profile,
   bundle,
   report,
+  readingMode = 'plain',
   rectAnswers = [],
   rectStatus = null,
   onInspectPalace,
 }: ExpertQaTabProps) {
+  const isPlain = readingMode === 'plain';
   const { topics, suggestedQuestions } = report.qaPresets;
   const [selectedTopic, setSelectedTopic] = useState<WebExpertQaTopicId>('cong-danh');
   const [questionText, setQuestionText] = useState<string>('');
@@ -108,7 +113,7 @@ export function ExpertQaTab({
 
   return (
     <div className="mx-auto flex w-full max-w-[880px] flex-col gap-4">
-      {bundle && <AiThaySoCard bundle={bundle} report={report} />}
+      {bundle && <AiThaySoCard bundle={bundle} report={report} readingMode={readingMode} />}
 
       {/* Flat Editorial Ask Section */}
       <section
@@ -271,10 +276,18 @@ export function ExpertQaTab({
           </div>
 
           <div className="space-y-3.5 text-[15.5px] leading-[1.78] text-[var(--ink-deep)] max-w-[65ch]">
-            <p className="m-0 font-medium">{activeAnswer.verdictVi}</p>
-            <p className="m-0">{activeAnswer.starAnalysisVi}</p>
-            <p className="m-0">{activeAnswer.timingAnalysisVi}</p>
-            <p className="m-0">{activeAnswer.cautionAndAdviceVi}</p>
+            <p className="m-0 font-medium">
+              <GlossaryText text={activeAnswer.verdictVi} enabled={isPlain} />
+            </p>
+            <p className="m-0">
+              <GlossaryText text={activeAnswer.starAnalysisVi} enabled={isPlain} />
+            </p>
+            <p className="m-0">
+              <GlossaryText text={activeAnswer.timingAnalysisVi} enabled={isPlain} />
+            </p>
+            <p className="m-0">
+              <GlossaryText text={activeAnswer.cautionAndAdviceVi} enabled={isPlain} />
+            </p>
           </div>
 
           {activeAnswer.specialNoticeVi && (
@@ -283,17 +296,19 @@ export function ExpertQaTab({
                 {activeAnswer.specialNoticeVi.titleVi}
               </div>
               <div className="text-sm leading-relaxed text-[var(--ink-deep)]">
-                {activeAnswer.specialNoticeVi.bodyVi}
+                <GlossaryText text={activeAnswer.specialNoticeVi.bodyVi} enabled={isPlain} />
               </div>
             </div>
           )}
 
-          <CitationAccordion
-            label={`Căn cứ sao & nguồn cổ thư (${activeAnswer.evidence.classicalCitations.length} nguồn)`}
-            focusPalaces={activeAnswer.evidence.focusPalaces}
-            citations={activeAnswer.evidence.classicalCitations}
-            onSelectBranch={onInspectPalace}
-          />
+          {!isPlain && (
+            <CitationAccordion
+              label={`Căn cứ sao & nguồn cổ thư (${activeAnswer.evidence.classicalCitations.length} nguồn)`}
+              focusPalaces={activeAnswer.evidence.focusPalaces}
+              citations={activeAnswer.evidence.classicalCitations}
+              onSelectBranch={onInspectPalace}
+            />
+          )}
 
           <p className="mb-3.5 mt-4 text-[13.5px] leading-relaxed text-[var(--ink-muted)]">
             {activeAnswer.disclaimerVi}

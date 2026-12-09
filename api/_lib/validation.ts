@@ -91,13 +91,30 @@ export interface ValidatedLocationQuery {
   limit: number;
 }
 
+export type RectificationLifeEventCategory =
+  | 'RELOCATION'
+  | 'CAREER_EXAM'
+  | 'FINANCE_LOSS'
+  | 'RELATIONSHIP'
+  | 'HEALTH_ACCIDENT';
+
+export interface ValidatedRectificationLifeEvent {
+  year: number;
+  category: RectificationLifeEventCategory;
+}
+
+export type HeadToHeadChoice = 'A' | 'B' | 'UNSURE';
+
 export interface ValidatedRectificationInitRequest {
   birthInput: ValidatedBirthInput;
+  lifeEvents?: readonly ValidatedRectificationLifeEvent[];
 }
 
 export interface ValidatedRectificationStepRequest {
   birthInput: ValidatedBirthInput;
   answers: readonly ValidatedRectificationAnswer[];
+  lifeEvents?: readonly ValidatedRectificationLifeEvent[];
+  headToHeadChoice?: HeadToHeadChoice;
 }
 
 export type ValidatedHopBanMode = 'HON_NHAN' | 'HOP_TAC' | 'CHA_ME_CON_CAI';
@@ -611,13 +628,75 @@ export function validateChartBundleBody(
   };
 }
 
+const VALID_LIFE_EVENT_CATEGORIES = new Set<RectificationLifeEventCategory>([
+  'RELOCATION',
+  'CAREER_EXAM',
+  'FINANCE_LOSS',
+  'RELATIONSHIP',
+  'HEALTH_ACCIDENT',
+]);
+
+function validateLifeEventsArray(
+  rawEvents: unknown,
+): { ok: true; data: ValidatedRectificationLifeEvent[] | undefined } | { ok: false; response: Response } {
+  if (rawEvents === undefined || rawEvents === null) {
+    return { ok: true, data: undefined };
+  }
+  if (!Array.isArray(rawEvents)) {
+    return badRequest('lifeEvents phải là một mảng.');
+  }
+  if (rawEvents.length > 5) {
+    return badRequest('Số lượng lifeEvents tối đa là 5 mốc biến cố.');
+  }
+  const out: ValidatedRectificationLifeEvent[] = [];
+  for (const item of rawEvents) {
+    if (!isPlainObject(item)) {
+      return badRequest('Mỗi phần tử trong lifeEvents phải là object { year, category }.');
+    }
+    const year = parseIntInRange(item['year'], 1900, 2100);
+    if (year === null) {
+      return badRequest('year trong lifeEvents phải là số nguyên trong khoảng 1900..2100.');
+    }
+    const cat = item['category'];
+    if (typeof cat !== 'string' || !VALID_LIFE_EVENT_CATEGORIES.has(cat as RectificationLifeEventCategory)) {
+      return badRequest(
+        'category trong lifeEvents phải là RELOCATION, CAREER_EXAM, FINANCE_LOSS, RELATIONSHIP hoặc HEALTH_ACCIDENT.',
+      );
+    }
+    out.push({ year, category: cat as RectificationLifeEventCategory });
+  }
+  return { ok: true, data: out.length > 0 ? out : undefined };
+}
+
+function validateHeadToHeadChoice(
+  raw: unknown,
+): { ok: true; data: HeadToHeadChoice | undefined } | { ok: false; response: Response } {
+  if (raw === undefined || raw === null) {
+    return { ok: true, data: undefined };
+  }
+  if (raw !== 'A' && raw !== 'B' && raw !== 'UNSURE') {
+    return badRequest('headToHeadChoice phải là "A", "B" hoặc "UNSURE".');
+  }
+  return { ok: true, data: raw };
+}
+
 export function validateRectificationInitBody(
   body: Record<string, unknown>,
 ): { ok: true; data: ValidatedRectificationInitRequest } | { ok: false; response: Response } {
   const birthObj = isPlainObject(body['birthInput']) ? body['birthInput'] : body;
   const birthCheck = validateBirthInput(birthObj);
   if ('response' in birthCheck) return { ok: false, response: birthCheck.response };
-  return { ok: true, data: { birthInput: birthCheck.data } };
+
+  const eventsCheck = validateLifeEventsArray(body['lifeEvents']);
+  if ('response' in eventsCheck) return { ok: false, response: eventsCheck.response };
+
+  return {
+    ok: true,
+    data: {
+      birthInput: birthCheck.data,
+      ...(eventsCheck.data ? { lifeEvents: eventsCheck.data } : {}),
+    },
+  };
 }
 
 export function validateRectificationStepBody(
@@ -632,11 +711,19 @@ export function validateRectificationStepBody(
   const answersCheck = validateAnswersArray(body['answers']);
   if ('response' in answersCheck) return { ok: false, response: answersCheck.response };
 
+  const eventsCheck = validateLifeEventsArray(body['lifeEvents']);
+  if ('response' in eventsCheck) return { ok: false, response: eventsCheck.response };
+
+  const h2hCheck = validateHeadToHeadChoice(body['headToHeadChoice']);
+  if ('response' in h2hCheck) return { ok: false, response: h2hCheck.response };
+
   return {
     ok: true,
     data: {
       birthInput: birthCheck.data,
       answers: answersCheck.data,
+      ...(eventsCheck.data ? { lifeEvents: eventsCheck.data } : {}),
+      ...(h2hCheck.data ? { headToHeadChoice: h2hCheck.data } : {}),
     },
   };
 }
