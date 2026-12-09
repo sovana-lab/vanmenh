@@ -124,7 +124,7 @@ export function AiThaySoCard({ bundle, report }: AiThaySoCardProps) {
 
   const [ttsLoading, setTtsLoading] = useState(false);
   const [ttsPlaying, setTtsPlaying] = useState(false);
-  const [, setTtsMode] = useState<'cloud' | 'browser' | null>(null);
+  const [ttsMode, setTtsMode] = useState<'cloud' | 'browser' | null>(null);
   const [ttsRate, setTtsRate] = useState<1 | 1.2>(1);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
