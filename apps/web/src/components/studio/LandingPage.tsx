@@ -130,7 +130,9 @@ export function LandingPage({
                   </p>
 
                   <p className="vm-motto-subtitle">
-                    Soi lá số để tỏ lòng mình · Gặp sóng gió biết đường chuyển hóa
+                    Soi lá số để tỏ lòng mình
+                    <br />
+                    Gặp sóng gió biết đường chuyển hóa
                   </p>
                 </div>
               </aside>
