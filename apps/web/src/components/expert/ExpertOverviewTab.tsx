@@ -17,6 +17,7 @@ import type {
   WebFullBundle,
 } from '../../types/viewModels';
 import { CitationAccordion } from './CitationAccordion';
+import { AiThaySoCard } from './AiThaySoCard';
 import { NumerologyConvergenceCard } from '../NumerologyConvergenceCard';
 
 export interface ExpertOverviewTabProps {
@@ -262,6 +263,9 @@ export function ExpertOverviewTab({
           </p>
         </div>
       </section>
+
+      {/* 1.5. Thầy Số AI (Cloudflare Workers AI) + Giọng đọc tiếng Việt */}
+      <AiThaySoCard bundle={bundle} report={report} />
 
       {(bundle.numerology || bundle.convergence) && (
         <NumerologyConvergenceCard

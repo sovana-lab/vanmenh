@@ -1,0 +1,9 @@
+name = "vanmenh-ai"
+main = "src/index.ts"
+compatibility_date = "2026-04-01"
+
+[ai]
+binding = "AI"
+
+[vars]
+ALLOWED_ORIGINS = "https://vanmenh.app,https://www.vanmenh.app,https://vanmenh-tuvi.vercel.app,http://localhost:4173,http://localhost:5173"
