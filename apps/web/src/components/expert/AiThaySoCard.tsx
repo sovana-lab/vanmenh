@@ -155,19 +155,32 @@ export function AiThaySoCard({ bundle, report }: AiThaySoCardProps) {
       synth.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = 'vi-VN';
-      utterance.rate = ttsRate;
-      utterance.pitch = voice === 'nam-minh' ? 0.92 : 1.06;
       const voices = synth.getVoices();
       const viVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('vi'));
+
+      let chosenVoice: SpeechSynthesisVoice | undefined;
+      let isTrueFemaleVoice = false;
       if (viVoices.length > 0) {
-        const preferred =
-          viVoices.find((v) =>
-            voice === 'nam-minh'
-              ? /nam|male|minh|an/i.test(v.name)
-              : /nu|nữ|female|my|linh|mai|hoai/i.test(v.name),
-          ) ?? viVoices[0];
-        if (preferred) utterance.voice = preferred;
+        if (voice === 'hoai-my') {
+          chosenVoice = viVoices.find((v) =>
+            /hoaimy|hoài\s*mỹ|linh|mai|my|lan|ngoc|thu|female|nữ/i.test(v.name),
+          );
+          if (chosenVoice) {
+            isTrueFemaleVoice = true;
+          } else {
+            chosenVoice =
+              viVoices.find((v) => !/namminh|nam\s*minh|\ban\b|male/i.test(v.name)) ?? viVoices[0];
+          }
+        } else {
+          chosenVoice =
+            viVoices.find((v) => /namminh|nam\s*minh|\ban\b|male|nam/i.test(v.name)) ?? viVoices[0];
+        }
+        if (chosenVoice) utterance.voice = chosenVoice;
       }
+
+      utterance.rate = voice === 'hoai-my' ? Math.min(1.4, ttsRate * 1.02) : ttsRate;
+      utterance.pitch =
+        voice === 'hoai-my' ? (isTrueFemaleVoice ? 1.04 : 1.32) : 0.86;
       utterance.onend = () => {
         setTtsPlaying(false);
         setTtsMode(null);
@@ -341,6 +354,10 @@ export function AiThaySoCard({ bundle, report }: AiThaySoCardProps) {
             value={voice}
             onChange={(e) => {
               stopAudio();
+              if (audioUrlRef.current) {
+                URL.revokeObjectURL(audioUrlRef.current);
+                audioUrlRef.current = null;
+              }
               setVoice(e.target.value === 'hoai-my' ? 'hoai-my' : 'nam-minh');
             }}
             className="h-[36px] rounded-md border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2 text-xs font-medium text-[var(--ink-deep)]"

@@ -18,6 +18,7 @@ import type {
 } from '../../types/viewModels';
 import { CitationAccordion } from './CitationAccordion';
 import { AiThaySoCard } from './AiThaySoCard';
+import { DailyBriefingCard } from './DailyBriefingCard';
 import { NumerologyConvergenceCard } from '../NumerologyConvergenceCard';
 
 export interface ExpertOverviewTabProps {
@@ -176,6 +177,9 @@ export function ExpertOverviewTab({
           {bundle.activeSheet.siloLabelVi}
         </span>
       </div>
+
+      {/* Daily Personal Briefing — Hôm Nay Của Bạn */}
+      <DailyBriefingCard bundle={bundle} onInspectPalace={onInspectPalace} />
 
       {/* 1. TỔNG QUAN LÁ SỐ & Điểm cần lưu tâm (Flat Editorial — ZERO nested boxes) */}
       <section className="border-b border-[var(--border-fine)] pb-6" aria-labelledby="tam-diem-heading">

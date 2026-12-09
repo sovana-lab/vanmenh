@@ -4,14 +4,14 @@
 export type ThaySoVoiceId = 'nam-minh' | 'hoai-my';
 
 const GEMINI_TTS_MODEL = 'gemini-2.5-flash-preview-tts';
-const GEMINI_VOICE_MAP: Record<ThaySoVoiceId, { voiceName: string; styleCue: string }> = {
+const GEMINI_VOICE_MAP: Record<ThaySoVoiceId, { voiceNames: readonly string[]; styleCue: string }> = {
   'nam-minh': {
-    voiceName: 'Charon',
+    voiceNames: ['Charon', 'Fenrir'],
     styleCue:
       'Đọc bằng giọng nam Việt Nam trầm ấm, khoan thai, điềm đạm như một bậc thầy Tử Vi giàu kinh nghiệm, phát âm chuẩn từng từ Hán-Việt và ngắt nghỉ tự nhiên:',
   },
   'hoai-my': {
-    voiceName: 'Aoede',
+    voiceNames: ['Kore', 'Aoede', 'Leda'],
     styleCue:
       'Đọc bằng giọng nữ Việt Nam dịu dàng, truyền cảm, mạch lạc và ấm áp, phát âm chuẩn từng từ Hán-Việt và ngắt nghỉ tự nhiên:',
   },
@@ -93,62 +93,73 @@ export async function synthesizeGeminiTtsWav(
   const profile = GEMINI_VOICE_MAP[voiceId] ?? GEMINI_VOICE_MAP['nam-minh'];
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_TTS_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-  const payloadBody = JSON.stringify({
-    contents: [
-      {
-        parts: [{ text: `${profile.styleCue}\n\n${text}` }],
-      },
-    ],
-    generationConfig: {
-      responseModalities: ['AUDIO'],
-      speechConfig: {
-        voiceConfig: {
-          prebuiltVoiceConfig: {
-            voiceName: profile.voiceName,
+  let lastErr: Error = new Error('TTS upstream failed');
+
+  for (const voiceName of profile.voiceNames) {
+    const payloadBody = JSON.stringify({
+      contents: [
+        {
+          parts: [{ text: `${profile.styleCue}\n\n${text}` }],
+        },
+      ],
+      generationConfig: {
+        responseModalities: ['AUDIO'],
+        speechConfig: {
+          voiceConfig: {
+            prebuiltVoiceConfig: {
+              voiceName,
+            },
           },
         },
       },
-    },
-  });
-
-  let resp: Response | null = null;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    resp = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: payloadBody,
     });
-    if (resp.ok || (resp.status !== 429 && resp.status !== 503)) break;
-    await new Promise((r) => setTimeout(r, 1200));
+
+    let resp: Response | null = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      resp = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: payloadBody,
+      });
+      if (resp.ok || (resp.status !== 429 && resp.status !== 503)) break;
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+
+    if (!resp || !resp.ok) {
+      const status = resp?.status ?? 503;
+      if (status === 429) {
+        throw new Error('TTS_RATE_LIMITED');
+      }
+      lastErr = new Error(`TTS upstream HTTP ${status}`);
+      continue;
+    }
+
+    const json = (await resp.json()) as {
+      candidates?: Array<{
+        content?: {
+          parts?: Array<{
+            inlineData?: { mimeType?: string; data?: string };
+          }>;
+        };
+      }>;
+    };
+
+    const inline = json.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData;
+    if (!inline?.data) {
+      lastErr = new Error('TTS upstream returned no audio');
+      continue;
+    }
+
+    const rawBytes = base64ToUint8Array(inline.data);
+    const mime = (inline.mimeType ?? '').toLowerCase();
+    if (mime.includes('wav') || mime.includes('mpeg') || mime.includes('mp3')) {
+      return rawBytes;
+    }
+
+    const rateMatch = mime.match(/rate=(\d+)/);
+    const sampleRate = rateMatch ? Number(rateMatch[1]) || 24000 : 24000;
+    return wrapPcm16MonoAsWav(rawBytes, sampleRate);
   }
 
-  if (!resp || !resp.ok) {
-    const status = resp?.status ?? 503;
-    throw new Error(status === 429 ? 'TTS_RATE_LIMITED' : `TTS upstream HTTP ${status}`);
-  }
-
-  const json = (await resp.json()) as {
-    candidates?: Array<{
-      content?: {
-        parts?: Array<{
-          inlineData?: { mimeType?: string; data?: string };
-        }>;
-      };
-    }>;
-  };
-
-  const inline = json.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData;
-  if (!inline?.data) {
-    throw new Error('TTS upstream returned no audio');
-  }
-
-  const rawBytes = base64ToUint8Array(inline.data);
-  const mime = (inline.mimeType ?? '').toLowerCase();
-  if (mime.includes('wav') || mime.includes('mpeg') || mime.includes('mp3')) {
-    return rawBytes;
-  }
-
-  const rateMatch = mime.match(/rate=(\d+)/);
-  const sampleRate = rateMatch ? Number(rateMatch[1]) || 24000 : 24000;
-  return wrapPcm16MonoAsWav(rawBytes, sampleRate);
+  throw lastErr;
 }
