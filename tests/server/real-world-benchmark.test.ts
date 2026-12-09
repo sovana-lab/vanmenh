@@ -90,7 +90,7 @@ describe('Real-World Tu Vi Benchmark (Parity + Blind-Spot Fix + Anti-Barnum + Ze
       { name: 'social-handle', re: /(?:^|[\s"])@[a-zA-Z0-9._]{2,}/ },
       { name: 'threads-url', re: /threads\.net\/@/i },
       { name: 'facebook-url', re: /facebook\.com\//i },
-      { name: 'real-name-leak', re: /nguyễn thanh thế|phạm hoàng anh|phạm quốc hưng/i },
+      { name: 'pii-field-key', re: /"(?:fullName|username|handle|author|email|phone|sdt)"\s*:/i },
     ];
     for (const { name, re } of piiPatterns) {
       expect(rawFixtureText, `Zero-PII violation: detected ${name}`).not.toMatch(re);

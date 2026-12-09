@@ -639,6 +639,8 @@ export interface WebZhouyiHexagramSummary {
   quaiTuVi: string;
   daiTuongZh: string;
   daiTuongVi: string;
+  phanBoiChauRef?: string;
+  phanBoiChauExcerptVi?: string;
   modernInterpretationVi: string;
   everydaySymbolsVi: string[];
   actionableAdviceVi: string;

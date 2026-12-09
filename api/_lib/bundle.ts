@@ -375,6 +375,8 @@ function toZhouyiSummary(rec: ZhouyiHexagramClassicRecord) {
     quaiTuVi: rec.quaiTuVi,
     daiTuongZh: rec.daiTuongZh,
     daiTuongVi: rec.daiTuongVi,
+    phanBoiChauRef: rec.phanBoiChauRef,
+    phanBoiChauExcerptVi: rec.phanBoiChauExcerptVi,
     modernInterpretationVi: rec.modernInterpretationVi,
     everydaySymbolsVi: rec.everydaySymbolsVi,
     actionableAdviceVi: rec.actionableAdviceVi,
@@ -399,7 +401,8 @@ function buildZhouyiClassicReading(liuyao: LiuyaoChartIR) {
     movingLineTexts,
     allLines: primaryRec.lines,
     extraLine: useExtraLine,
-    classicalSource: 'Chu Dịch (周易 · Quái Từ, Đại Tượng & 384 Hào Từ · Public Domain)',
+    classicalSource:
+      'Chu Dịch (周易 · Quái Từ, Đại Tượng, 384 Hào Từ) & Chu Dịch Quốc Văn Diễn Giải — Phan Bội Châu (Public Domain)',
   };
 }
 

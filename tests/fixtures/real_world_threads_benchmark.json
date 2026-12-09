@@ -595,6 +595,35 @@
         ],
         "mustNotClaimAllGood": true
       }
+    },
+    {
+      "caseId": "CASE-10",
+      "source": "tuvi.vn",
+      "knownTrueBranchIndex": 3,
+      "birthInput": {
+        "year": 2008,
+        "month": 10,
+        "day": 22,
+        "hour": 6,
+        "minute": 0,
+        "gender": "female",
+        "targetYear": 2026
+      },
+      "expectedParity": {
+        "menhBranchVi": "Mùi",
+        "thanBranchVi": "Sửu",
+        "cucNameVi": "Hỏa Lục Cục",
+        "keyPalaceChecks": [
+          { "palaceName": "Mệnh", "stars": ["Văn Xương", "Văn Khúc"] },
+          { "palaceName": "Thiên Di", "stars": ["Vũ Khúc", "Tham Lang", "Linh Tinh"] },
+          { "palaceName": "Phu Thê", "stars": ["Tử Vi", "Thất Sát", "Lộc Tồn", "Thiên Hình"] }
+        ]
+      },
+      "reportedConcernVi": "Hữu duyên xem lá số (sợ coi cá nhân bị scam)",
+      "expectedSignals": {
+        "watchedPalaces": ["Phúc Đức", "Tài Bạch", "Phu Thê"],
+        "mustNotClaimAllGood": true
+      }
     }
   ]
 }

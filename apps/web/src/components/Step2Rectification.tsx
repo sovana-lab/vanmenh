@@ -179,7 +179,30 @@ export function Step2Rectification({
   const [draftEventCategory, setDraftEventCategory] =
     useState<RectificationLifeEventCategory>('CAREER_EXAM');
   const [calSelectedBranch, setCalSelectedBranch] = useState<number>(rectification.topBranchIndex);
+  const [calBranchTouched, setCalBranchTouched] = useState<boolean>(false);
   const [calState, setCalState] = useState<'idle' | 'submitting' | 'sent' | 'error'>('idle');
+  const [lastHeadToHeadChoice, setLastHeadToHeadChoice] = useState<'A' | 'B' | 'NEITHER' | null>(null);
+
+  useEffect(() => {
+    if (!calBranchTouched) {
+      setCalSelectedBranch(rectification.topBranchIndex);
+    }
+  }, [rectification.topBranchIndex, calBranchTouched]);
+
+  useEffect(() => {
+    if (rectification.answeredHistory.length === 0) {
+      setCalState('idle');
+      setCalBranchTouched(false);
+      setLastHeadToHeadChoice(null);
+      setCalSelectedBranch(rectification.topBranchIndex);
+    }
+  }, [chartSha256, rectification.answeredHistory.length, rectification.topBranchIndex]);
+
+  useEffect(() => {
+    setCalState('idle');
+    setCalBranchTouched(false);
+    setLastHeadToHeadChoice(null);
+  }, [chartSha256]);
 
   const handleSubmitCalibration = async (trueBranch: number) => {
     if (calState === 'submitting' || calState === 'sent') return;
@@ -196,7 +219,7 @@ export function Step2Rectification({
         askedCount: rectification.answeredHistory.length,
         answers: answersPayload,
         lifeEventCategories: activeLifeEvents.map((e) => e.category),
-        headToHeadChoice: null,
+        headToHeadChoice: lastHeadToHeadChoice,
         isMatch: rectification.topBranchIndex === trueBranch,
         chartSha256,
       });
@@ -800,6 +823,7 @@ export function Step2Rectification({
                 data-testid="head-to-head-choose-A"
                 onClick={() => {
                   sacredAudio.playWoodblockTap();
+                  setLastHeadToHeadChoice('A');
                   onHeadToHeadChoice?.('A', rectification.headToHeadChallenge?.id);
                 }}
               >
@@ -811,6 +835,7 @@ export function Step2Rectification({
                 data-testid="head-to-head-choose-B"
                 onClick={() => {
                   sacredAudio.playWoodblockTap();
+                  setLastHeadToHeadChoice('B');
                   onHeadToHeadChoice?.('B', rectification.headToHeadChallenge?.id);
                 }}
               >
@@ -822,6 +847,7 @@ export function Step2Rectification({
                 data-testid="head-to-head-choose-UNSURE"
                 onClick={() => {
                   sacredAudio.playWoodblockTap();
+                  setLastHeadToHeadChoice('NEITHER');
                   onHeadToHeadChoice?.('UNSURE', rectification.headToHeadChallenge?.id);
                 }}
               >
@@ -1048,7 +1074,10 @@ export function Step2Rectification({
                   <select
                     aria-label="Chọn giờ sinh thật để hiệu chuẩn ẩn danh"
                     value={calSelectedBranch}
-                    onChange={(e) => setCalSelectedBranch(Number(e.target.value))}
+                    onChange={(e) => {
+                      setCalBranchTouched(true);
+                      setCalSelectedBranch(Number(e.target.value));
+                    }}
                     className="vm-input"
                     style={{ padding: '0.25rem 0.5rem', minHeight: '36px', width: 'auto' }}
                   >

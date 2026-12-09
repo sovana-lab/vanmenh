@@ -60,6 +60,14 @@ for (let i = 0; i < 64; i++) {
       throw new Error(`Hexagram #${kw} missing/empty field '${field}'`);
     }
   }
+  if (
+    h.phanBoiChauExcerptVi.includes('theo trục Thời – Vị – Nhân sự:') ||
+    h.phanBoiChauExcerptVi.includes(h.quaiTuVi)
+  ) {
+    throw new Error(
+      `Hexagram #${kw} phanBoiChauExcerptVi must be distinct commentary grounded in Phan Bội Châu, not a verbatim copy of quaiTuVi`,
+    );
+  }
   if (!VALID_POLARITY.has(h.polarity)) {
     throw new Error(`Hexagram #${kw} invalid polarity: ${h.polarity}`);
   }

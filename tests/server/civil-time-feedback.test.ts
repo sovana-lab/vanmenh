@@ -130,36 +130,54 @@ describe('POST /api/feedback proxy', () => {
   });
 
   it('accepts anonymous rectification_calibration payload and strips any free-text PII fields', async () => {
-    const req = new Request('https://vanmenh.sovana.ai/api/feedback', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Origin: 'https://vanmenh.sovana.ai',
-        'X-Forwarded-For': '203.0.113.79',
-      },
-      body: JSON.stringify({
-        category: 'rectification_calibration',
-        message: 'ignore@pii.example 0912345678',
-        contact: 'secret@example.com',
-        calibrationData: {
-          predictedBranch: 4,
-          trueBranch: 4,
-          top1ProbPct: 86.5,
-          askedCount: 5,
-          answers: [{ questionId: 'Q01_APPEARANCE', answerId: 'A' }],
-          lifeEventCategories: ['CAREER_EXAM', 'INVALID_CAT'],
-          headToHeadChoice: 'A',
-          isMatch: true,
-          chartSha256: '0123456789abcdef0123456789abcdef',
+    const infoLogs: string[] = [];
+    const origInfo = console.info;
+    console.info = (...args: unknown[]) => {
+      infoLogs.push(args.map(String).join(' '));
+    };
+    try {
+      const req = new Request('https://vanmenh.sovana.ai/api/feedback', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: 'https://vanmenh.sovana.ai',
+          'X-Forwarded-For': '203.0.113.79',
         },
-      }),
-    });
+        body: JSON.stringify({
+          category: 'rectification_calibration',
+          message: 'ignore@pii.example 0912345678',
+          contact: 'secret@example.com',
+          pagePath: '/?name=NguyenVanA&phone=0912345678',
+          viewport: 'evil@pii.example',
+          calibrationData: {
+            predictedBranch: 4,
+            trueBranch: 4,
+            top1ProbPct: 86.5,
+            askedCount: 5,
+            answers: [{ questionId: 'Q01_APPEARANCE', answerId: 'A' }],
+            lifeEventCategories: ['CAREER_EXAM', 'INVALID_CAT'],
+            headToHeadChoice: 'A',
+            isMatch: true,
+            chartSha256: '0123456789abcdef0123456789abcdef',
+          },
+        }),
+      });
 
-    const res = await feedbackHandler.fetch(req);
-    expect([200, 202]).toContain(res.status);
-    const json = (await res.json()) as { ok: boolean; referenceId?: string };
-    expect(json.ok).toBe(true);
-    expect(json.referenceId).toMatch(/^cal-/);
+      const res = await feedbackHandler.fetch(req);
+      expect([200, 202]).toContain(res.status);
+      const json = (await res.json()) as { ok: boolean; referenceId?: string };
+      expect(json.ok).toBe(true);
+      expect(json.referenceId).toMatch(/^cal-/);
+
+      const combinedLogs = infoLogs.join('\n');
+      expect(combinedLogs).not.toContain('ignore@pii.example');
+      expect(combinedLogs).not.toContain('secret@example.com');
+      expect(combinedLogs).not.toContain('NguyenVanA');
+      expect(combinedLogs).not.toContain('0912345678');
+      expect(combinedLogs).not.toContain('evil@pii.example');
+    } finally {
+      console.info = origInfo;
+    }
   });
 
   it('rejects invalid rectification_calibration payload with out-of-range branch', async () => {

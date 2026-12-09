@@ -256,11 +256,21 @@ export default {
       );
     }
 
-    // Strict Zero-PII: calibration issues never accept free-text message, contact, or chartContext
+    // Strict Zero-PII: calibration issues never accept free-text message, contact, chartContext, or arbitrary pagePath/viewport
     const message = isCalibration ? '' : cleanText(body['message'], 2000);
     const contact = isCalibration ? '' : cleanText(body['contact'], 120);
-    const pagePath = cleanText(body['pagePath'], 160);
-    const viewport = cleanText(body['viewport'], 40);
+    const rawPagePath = cleanText(body['pagePath'], 160);
+    const pagePath = isCalibration
+      ? /^\/[a-zA-Z0-9/_-]{0,60}$/.test(rawPagePath)
+        ? rawPagePath
+        : ''
+      : rawPagePath;
+    const rawViewport = cleanText(body['viewport'], 40);
+    const viewport = isCalibration
+      ? /^\d{2,5}x\d{2,5}$/.test(rawViewport)
+        ? rawViewport
+        : ''
+      : rawViewport;
     const includeChartContext = !isCalibration && body['includeChartContext'] !== false;
     const chartContext = includeChartContext ? sanitizeChartContext(body['chartContext']) : null;
 

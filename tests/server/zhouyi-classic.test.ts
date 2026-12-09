@@ -57,8 +57,12 @@ describe('Zhouyi 64 Hexagrams & 384 Lines Clean-Room Classic Integration', () =>
     expect(classic).toBeTruthy();
     expect(classic?.primary.kingWenNumber).toBe(1);
     expect(classic?.primary.nameVi).toBe('Thuần Càn');
+    expect(classic?.primary.phanBoiChauRef).toContain('vi_iching_chu_dich_phan_boi_chau.md:74');
+    expect(classic?.primary.phanBoiChauExcerptVi).toContain('Phan Bội Châu');
+    expect(classic?.primary.phanBoiChauExcerptVi).not.toContain(classic!.primary.quaiTuVi);
     expect(classic?.transformed?.kingWenNumber).toBe(2);
     expect(classic?.transformed?.nameVi).toBe('Thuần Khôn');
+    expect(classic?.transformed?.phanBoiChauExcerptVi).toContain('Phan Bội Châu');
     expect(classic?.movingLineTexts).toHaveLength(6);
     expect(classic?.allLines).toHaveLength(6);
     expect(classic?.extraLine?.lineTitleVi).toContain('Dụng Cửu');

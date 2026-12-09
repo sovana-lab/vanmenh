@@ -128,6 +128,12 @@ async function main() {
 
   const [year, month, day] = dateStr.split('-').map(Number);
   const [hour, minute] = timeStr.split(':').map(Number);
+  if (year < 1900 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) {
+    throw new Error(`Invalid calendar date values: ${dateStr}`);
+  }
+  if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+    throw new Error(`Invalid clock time values: ${timeStr}`);
+  }
 
   const fixture = JSON.parse(fs.readFileSync(FIXTURE_PATH, 'utf8'));
   const dup = fixture.cases.find(

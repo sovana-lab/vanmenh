@@ -1396,6 +1396,26 @@ export function BaziLiuyaoPanel({
                 )}
               </div>
 
+              {liuyao.zhouyiClassic.primary.phanBoiChauExcerptVi && (
+                <div
+                  className="rounded-lg border border-[var(--border-fine)] p-2.5"
+                  style={{ background: 'var(--bg-recessed)' }}
+                  data-testid="zhouyi-phan-boi-chau-card"
+                >
+                  <p className="text-xs font-semibold uppercase tracking-wide text-[var(--vermilion)]">
+                    Chu Dịch Quốc Văn Diễn Giải · Phan Bội Châu
+                  </p>
+                  <p className="mt-0.5 text-[var(--ink-deep)]">
+                    {liuyao.zhouyiClassic.primary.phanBoiChauExcerptVi}
+                  </p>
+                  {liuyao.zhouyiClassic.primary.phanBoiChauRef && (
+                    <p className="mt-1 font-code text-[11px] text-[var(--ink-muted)]">
+                      {liuyao.zhouyiClassic.primary.phanBoiChauRef}
+                    </p>
+                  )}
+                </div>
+              )}
+
               {liuyao.zhouyiClassic.primary.everydaySymbolsVi.length > 0 && (
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
