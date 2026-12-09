@@ -196,6 +196,19 @@ const MCP_TOOLS: readonly { name: string; scope: string; desc: string }[] = [
   },
 ];
 
+const REMOTE_MCP_URL = 'https://vanmenh-tuvi.vercel.app/api/mcp';
+
+function buildCursorInstallDeeplink(): string {
+  const cfg = JSON.stringify({ url: REMOTE_MCP_URL });
+  const b64 = typeof btoa === 'function' ? btoa(cfg) : '';
+  return `cursor://anysphere.cursor-deeplink/mcp/install?name=sovana&config=${encodeURIComponent(b64)}`;
+}
+
+function buildVsCodeInstallDeeplink(): string {
+  const cfg = JSON.stringify({ name: 'sovana', type: 'http', url: REMOTE_MCP_URL });
+  return `vscode:mcp/install?${encodeURIComponent(cfg)}`;
+}
+
 export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
   const [activeClient, setActiveClient] = useState<ClientId>('claude');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -227,7 +240,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
         </button>
 
         <div className="vm-agents-quicklinks flex flex-wrap items-center gap-2">
-          {['/skill.md', '/llms.txt', '/api/agent'].map((href) => (
+          {['/api/mcp', '/skill.md', '/llms.txt', '/api/agent'].map((href) => (
             <a
               key={href}
               href={href}
@@ -254,6 +267,80 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
         >
           Hướng Dẫn Kết Nối Cho AI Agents &amp; MCP
         </h1>
+
+        {/* Instant 1-Click Remote MCP URL (ChatGPT Free/Plus, Claude Web, Cursor, VS Code, Gemini) */}
+        <div
+          data-testid="remote-mcp-connect-card"
+          className="mt-4 rounded-xl border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)]/50 p-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="m-0 text-xs font-bold uppercase tracking-wider text-[var(--vermilion-ink)]">
+                KẾT NỐI NHANH KHÔNG CẦN CÀI NODE.JS · REMOTE MCP URL (AUTH: NONE)
+              </p>
+              <p className="mt-1 mb-0 text-[13px] text-[var(--ink-secondary)]">
+                Chỉ cần dán 1 đường link duy nhất dưới đây vào ChatGPT (kể cả gói Free), Claude.ai Web, Cursor, VS Code hoặc Gemini — không cần mở terminal hay chạy <code className="mono">npx</code>.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <code
+              data-testid="remote-mcp-url-value"
+              className="mono flex-1 min-w-[240px] rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2.5 text-xs font-semibold text-[var(--ink-deep)] select-all"
+            >
+              {REMOTE_MCP_URL}
+            </code>
+            <button
+              type="button"
+              data-testid="copy-remote-mcp-url-btn"
+              onClick={() => void handleCopy('remote-mcp-url', REMOTE_MCP_URL)}
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-[var(--vermilion-anchor)] px-4 py-2 text-xs font-semibold text-[var(--vermilion-cta-text)] hover:bg-[var(--vermilion-hover)] cursor-pointer whitespace-nowrap"
+            >
+              {copiedKey === 'remote-mcp-url' ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+              <span>{copiedKey === 'remote-mcp-url' ? 'Đã chép URL!' : 'Sao chép URL MCP'}</span>
+            </button>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <a
+              href="https://chatgpt.com/plugins"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => void handleCopy('chatgpt-mcp', REMOTE_MCP_URL)}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-deep)] no-underline hover:bg-[var(--bg-recessed)]"
+            >
+              <span>Mở ChatGPT Plugins (đã chép sẵn URL)</span>
+              <ExternalLink size={13} aria-hidden="true" />
+            </a>
+            <a
+              href="https://claude.ai/settings/connectors"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => void handleCopy('claude-mcp', REMOTE_MCP_URL)}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-deep)] no-underline hover:bg-[var(--bg-recessed)]"
+            >
+              <span>Mở Claude Web Connectors</span>
+              <ExternalLink size={13} aria-hidden="true" />
+            </a>
+            <a
+              href={buildCursorInstallDeeplink()}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-deep)] no-underline hover:bg-[var(--bg-recessed)]"
+            >
+              <span>Cài 1-click vào Cursor</span>
+            </a>
+            <a
+              href={buildVsCodeInstallDeeplink()}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-deep)] no-underline hover:bg-[var(--bg-recessed)]"
+            >
+              <span>Cài 1-click vào VS Code</span>
+            </a>
+          </div>
+
+          <p className="mt-2.5 mb-0 text-[11.5px] text-[var(--ink-muted)]">
+            Trong ChatGPT: bấm <strong>Add → Custom MCP server</strong> → dán URL trên vào <strong>Server URL</strong> → mục Authentication chọn <strong>No authentication</strong> → tích đồng ý → <strong>Create as a plugin</strong>.
+          </p>
+        </div>
         <p className="m-0 max-w-[68ch] text-[15px] leading-relaxed text-[var(--ink-secondary)]">
           LLM không thể tự tính chính xác lịch Âm–Dương Việt Nam, giờ Mặt Trời thật hay an 105+9 sao Tử Vi (104+9 ở Bắc Phái Phi Tinh).
           Kết nối trực tiếp <strong className="text-[var(--ink-deep)]">SOVANA MCP</strong> (
