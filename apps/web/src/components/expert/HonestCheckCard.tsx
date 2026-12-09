@@ -149,6 +149,30 @@ function deriveFlaws(
   const results: HonestPoint[] = [];
   const usedBranches = new Set<number>();
 
+  // 0. "Cát trung tàng Sát" alerts (high/bright palaces hiding Không/Kiếp or Hình-Đà-Cô-Quả)
+  const hiddenSatPalaces = [...report.palaceScores]
+    .filter((s) => Boolean(s.catTrungTangSatVi))
+    .sort((a, b) => {
+      const ca = CORE_PALACES.has(a.palaceName) ? 0 : 1;
+      const cb = CORE_PALACES.has(b.palaceName) ? 0 : 1;
+      if (ca !== cb) return ca - cb;
+      return a.score - b.score;
+    });
+
+  for (const s of hiddenSatPalaces) {
+    if (results.length >= 2) break;
+    usedBranches.add(s.branchIndex);
+    results.push({
+      id: `risk-cat-tang-sat-${s.branchIndex}`,
+      palaceName: s.palaceName,
+      branchVi: s.branchVi,
+      branchIndex: s.branchIndex,
+      titleVi: `Cát trung tàng Sát tại cung ${s.palaceName}`,
+      detailVi: s.catTrungTangSatVi!,
+      badgeVi: 'Cát trung tàng Sát',
+    });
+  }
+
   // 1. Natal Hóa Kỵ palaces (prioritize core palaces)
   const hoaKyPalaces = bundle.activeSheet.palacesByBranch
     .map((palace) => {

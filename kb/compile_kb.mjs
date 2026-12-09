@@ -20,6 +20,7 @@ import { buildCat1eTuHoa12PalaceRules } from './src/cat1e_tu_hoa_12palace.mjs';
 import { buildCat1fPhuTinh12PalaceARules } from './src/cat1f_phu_tinh_12palace_a.mjs';
 import { buildCat1gPhuTinh12PalaceBRules } from './src/cat1g_phu_tinh_12palace_b.mjs';
 import { buildCat1hTuHoaTamHop40Rules } from './src/cat1h_tu_hoa_tam_hop_40.mjs';
+import { buildCat1iZhongzhou60TinhHeRules } from './src/cat1i_zhongzhou_60_tinh_he.mjs';
 import { buildCat2CachCucRules } from './src/cat2_cach_cuc.mjs';
 import { buildCat2bToanThu49Rules } from './src/cat2b_toan_thu_49.mjs';
 import { buildCat3BaziDieuHauRules } from './src/cat3_bazi_dieu_hau.mjs';
@@ -413,6 +414,7 @@ export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
   const cat1f = applyEmpiricalRarity(buildCat1fPhuTinh12PalaceARules(), rarityById);
   const cat1g = applyEmpiricalRarity(buildCat1gPhuTinh12PalaceBRules(), rarityById);
   const cat1h = applyEmpiricalRarity(buildCat1hTuHoaTamHop40Rules(), rarityById);
+  const cat1i = applyEmpiricalRarity(buildCat1iZhongzhou60TinhHeRules(), rarityById);
   const cat2 = applyEmpiricalRarity(buildCat2CachCucRules(), rarityById);
   const cat2b = applyEmpiricalRarity(buildCat2bToanThu49Rules(), rarityById);
   const cat3 = applyEmpiricalRarity(buildCat3BaziDieuHauRules(), rarityById);
@@ -431,6 +433,7 @@ export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
     ...cat1f,
     ...cat1g,
     ...cat1h,
+    ...cat1i,
     ...cat2,
     ...cat2b,
     ...cat3,
@@ -673,6 +676,7 @@ export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
       cat1f_phu_tinh_12palace_a: cat1f,
       cat1g_phu_tinh_12palace_b: cat1g,
       cat1h_tu_hoa_tam_hop_40: cat1h,
+      cat1i_zhongzhou_60_tinh_he: cat1i,
       cat2_cach_cuc: cat2,
       cat2b_toan_thu_49: cat2b,
       cat3_bazi_dieu_hau: cat3,
@@ -694,6 +698,7 @@ export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
       cat1fPhuTinh12PalaceA: cat1f.length,
       cat1gPhuTinh12PalaceB: cat1g.length,
       cat1hTuHoaTamHop40: cat1h.length,
+      cat1iZhongzhou60TinhHe: cat1i.length,
       cat2CachCuc: cat2.length,
       cat2bToanThu49: cat2b.length,
       cat3BaziDieuHau: cat3.length,

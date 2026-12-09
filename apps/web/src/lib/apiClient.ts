@@ -366,3 +366,32 @@ export function fetchTrachNhat(
     signal,
   });
 }
+
+export interface RectificationCalibrationPayload {
+  predictedBranch: number;
+  trueBranch: number;
+  top1ProbPct: number;
+  askedCount: number;
+  answers: Array<{ questionId: string; answerId: string }>;
+  lifeEventCategories: string[];
+  headToHeadChoice: 'A' | 'B' | 'NEITHER' | null;
+  isMatch: boolean;
+  chartSha256?: string | null;
+}
+
+export function submitRectificationCalibration(
+  calibrationData: RectificationCalibrationPayload,
+  signal?: AbortSignal,
+): Promise<{ ok: true; referenceId?: string }> {
+  return requestJson('/api/feedback', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      category: 'rectification_calibration',
+      includeChartContext: false,
+      calibrationData,
+      pagePath: typeof window !== 'undefined' ? window.location.pathname : undefined,
+    }),
+    signal,
+  });
+}

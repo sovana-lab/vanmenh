@@ -51,6 +51,8 @@ for (let i = 0; i < 64; i++) {
     'quaiTuVi',
     'daiTuongZh',
     'daiTuongVi',
+    'phanBoiChauRef',
+    'phanBoiChauExcerptVi',
     'modernInterpretationVi',
     'actionableAdviceVi',
   ]) {

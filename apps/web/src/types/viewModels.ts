@@ -933,6 +933,7 @@ export interface WebExpertPalaceScore {
   externalPressures: string[];
   tuanTrietFlags: string[];
   summaryVi: string;
+  catTrungTangSatVi?: string | null;
 }
 
 export interface WebExpertTuHuyetAlert {

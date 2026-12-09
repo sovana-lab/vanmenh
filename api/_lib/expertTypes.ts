@@ -44,6 +44,7 @@ export interface ExpertPalaceScore {
   externalPressures: string[];
   tuanTrietFlags: string[];
   summaryVi: string;
+  catTrungTangSatVi?: string | null;
 }
 
 export interface ExpertTuHuyetAlert {

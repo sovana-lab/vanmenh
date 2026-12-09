@@ -17,6 +17,8 @@ describe('Zhouyi 64 Hexagrams & 384 Lines Clean-Room Classic Integration', () =>
       expect(hex!.quaiTuZh.length).toBeGreaterThan(0);
       expect(hex!.quaiTuVi.length).toBeGreaterThan(0);
       expect(hex!.daiTuongVi.length).toBeGreaterThan(0);
+      expect(hex!.phanBoiChauRef, `Missing phanBoiChauRef on #${kw}`).toContain('vi_iching_chu_dich_phan_boi_chau.md:');
+      expect(hex!.phanBoiChauExcerptVi?.length ?? 0, `Missing phanBoiChauExcerptVi on #${kw}`).toBeGreaterThan(20);
       expect(hex!.everydaySymbolsVi.length).toBeGreaterThanOrEqual(2);
       lineTotal += hex!.lines.length;
     }

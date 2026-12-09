@@ -6,7 +6,7 @@
     "calendarDaysSpan": 73414,
     "stride": 49999,
     "liuyaoSampling": "deterministic-3coin-splitmix64",
-    "rulesCount": 1723,
+    "rulesCount": 1783,
     "workersUsed": 2,
     "elapsedSeconds": 238.004,
     "zeroHitNonUnreachableCount": 0,
@@ -8629,6 +8629,306 @@
       "hitCount": 2958,
       "frequencyBps": 296,
       "rarityPct": 2.958
+    },
+    "VM-ZZ60-001": {
+      "hitCount": 292,
+      "frequencyBps": 29,
+      "rarityPct": 0.292
+    },
+    "VM-ZZ60-002": {
+      "hitCount": 792,
+      "frequencyBps": 79,
+      "rarityPct": 0.792
+    },
+    "VM-ZZ60-003": {
+      "hitCount": 750,
+      "frequencyBps": 75,
+      "rarityPct": 0.75
+    },
+    "VM-ZZ60-004": {
+      "hitCount": 917,
+      "frequencyBps": 92,
+      "rarityPct": 0.917
+    },
+    "VM-ZZ60-005": {
+      "hitCount": 625,
+      "frequencyBps": 63,
+      "rarityPct": 0.625
+    },
+    "VM-ZZ60-006": {
+      "hitCount": 583,
+      "frequencyBps": 58,
+      "rarityPct": 0.583
+    },
+    "VM-ZZ60-007": {
+      "hitCount": 1042,
+      "frequencyBps": 104,
+      "rarityPct": 1.042
+    },
+    "VM-ZZ60-008": {
+      "hitCount": 583,
+      "frequencyBps": 58,
+      "rarityPct": 0.583
+    },
+    "VM-ZZ60-009": {
+      "hitCount": 1042,
+      "frequencyBps": 104,
+      "rarityPct": 1.042
+    },
+    "VM-ZZ60-010": {
+      "hitCount": 375,
+      "frequencyBps": 38,
+      "rarityPct": 0.375
+    },
+    "VM-ZZ60-011": {
+      "hitCount": 875,
+      "frequencyBps": 88,
+      "rarityPct": 0.875
+    },
+    "VM-ZZ60-012": {
+      "hitCount": 542,
+      "frequencyBps": 54,
+      "rarityPct": 0.542
+    },
+    "VM-ZZ60-013": {
+      "hitCount": 708,
+      "frequencyBps": 71,
+      "rarityPct": 0.708
+    },
+    "VM-ZZ60-014": {
+      "hitCount": 875,
+      "frequencyBps": 88,
+      "rarityPct": 0.875
+    },
+    "VM-ZZ60-015": {
+      "hitCount": 875,
+      "frequencyBps": 88,
+      "rarityPct": 0.875
+    },
+    "VM-ZZ60-016": {
+      "hitCount": 750,
+      "frequencyBps": 75,
+      "rarityPct": 0.75
+    },
+    "VM-ZZ60-017": {
+      "hitCount": 958,
+      "frequencyBps": 96,
+      "rarityPct": 0.958
+    },
+    "VM-ZZ60-018": {
+      "hitCount": 625,
+      "frequencyBps": 63,
+      "rarityPct": 0.625
+    },
+    "VM-ZZ60-019": {
+      "hitCount": 1042,
+      "frequencyBps": 104,
+      "rarityPct": 1.042
+    },
+    "VM-ZZ60-020": {
+      "hitCount": 500,
+      "frequencyBps": 50,
+      "rarityPct": 0.5
+    },
+    "VM-ZZ60-021": {
+      "hitCount": 875,
+      "frequencyBps": 88,
+      "rarityPct": 0.875
+    },
+    "VM-ZZ60-022": {
+      "hitCount": 542,
+      "frequencyBps": 54,
+      "rarityPct": 0.542
+    },
+    "VM-ZZ60-023": {
+      "hitCount": 875,
+      "frequencyBps": 88,
+      "rarityPct": 0.875
+    },
+    "VM-ZZ60-024": {
+      "hitCount": 458,
+      "frequencyBps": 46,
+      "rarityPct": 0.458
+    },
+    "VM-ZZ60-025": {
+      "hitCount": 792,
+      "frequencyBps": 79,
+      "rarityPct": 0.792
+    },
+    "VM-ZZ60-026": {
+      "hitCount": 625,
+      "frequencyBps": 63,
+      "rarityPct": 0.625
+    },
+    "VM-ZZ60-027": {
+      "hitCount": 1042,
+      "frequencyBps": 104,
+      "rarityPct": 1.042
+    },
+    "VM-ZZ60-028": {
+      "hitCount": 542,
+      "frequencyBps": 54,
+      "rarityPct": 0.542
+    },
+    "VM-ZZ60-029": {
+      "hitCount": 1000,
+      "frequencyBps": 100,
+      "rarityPct": 1
+    },
+    "VM-ZZ60-030": {
+      "hitCount": 458,
+      "frequencyBps": 46,
+      "rarityPct": 0.458
+    },
+    "VM-ZZ60-031": {
+      "hitCount": 667,
+      "frequencyBps": 67,
+      "rarityPct": 0.667
+    },
+    "VM-ZZ60-032": {
+      "hitCount": 375,
+      "frequencyBps": 38,
+      "rarityPct": 0.375
+    },
+    "VM-ZZ60-033": {
+      "hitCount": 583,
+      "frequencyBps": 58,
+      "rarityPct": 0.583
+    },
+    "VM-ZZ60-034": {
+      "hitCount": 708,
+      "frequencyBps": 71,
+      "rarityPct": 0.708
+    },
+    "VM-ZZ60-035": {
+      "hitCount": 542,
+      "frequencyBps": 54,
+      "rarityPct": 0.542
+    },
+    "VM-ZZ60-036": {
+      "hitCount": 625,
+      "frequencyBps": 63,
+      "rarityPct": 0.625
+    },
+    "VM-ZZ60-037": {
+      "hitCount": 1167,
+      "frequencyBps": 117,
+      "rarityPct": 1.167
+    },
+    "VM-ZZ60-038": {
+      "hitCount": 625,
+      "frequencyBps": 63,
+      "rarityPct": 0.625
+    },
+    "VM-ZZ60-039": {
+      "hitCount": 958,
+      "frequencyBps": 96,
+      "rarityPct": 0.958
+    },
+    "VM-ZZ60-040": {
+      "hitCount": 458,
+      "frequencyBps": 46,
+      "rarityPct": 0.458
+    },
+    "VM-ZZ60-041": {
+      "hitCount": 833,
+      "frequencyBps": 83,
+      "rarityPct": 0.833
+    },
+    "VM-ZZ60-042": {
+      "hitCount": 417,
+      "frequencyBps": 42,
+      "rarityPct": 0.417
+    },
+    "VM-ZZ60-043": {
+      "hitCount": 667,
+      "frequencyBps": 67,
+      "rarityPct": 0.667
+    },
+    "VM-ZZ60-044": {
+      "hitCount": 667,
+      "frequencyBps": 67,
+      "rarityPct": 0.667
+    },
+    "VM-ZZ60-045": {
+      "hitCount": 542,
+      "frequencyBps": 54,
+      "rarityPct": 0.542
+    },
+    "VM-ZZ60-046": {
+      "hitCount": 625,
+      "frequencyBps": 63,
+      "rarityPct": 0.625
+    },
+    "VM-ZZ60-047": {
+      "hitCount": 458,
+      "frequencyBps": 46,
+      "rarityPct": 0.458
+    },
+    "VM-ZZ60-048": {
+      "hitCount": 1042,
+      "frequencyBps": 104,
+      "rarityPct": 1.042
+    },
+    "VM-ZZ60-049": {
+      "hitCount": 833,
+      "frequencyBps": 83,
+      "rarityPct": 0.833
+    },
+    "VM-ZZ60-050": {
+      "hitCount": 417,
+      "frequencyBps": 42,
+      "rarityPct": 0.417
+    },
+    "VM-ZZ60-051": {
+      "hitCount": 875,
+      "frequencyBps": 88,
+      "rarityPct": 0.875
+    },
+    "VM-ZZ60-052": {
+      "hitCount": 292,
+      "frequencyBps": 29,
+      "rarityPct": 0.292
+    },
+    "VM-ZZ60-053": {
+      "hitCount": 750,
+      "frequencyBps": 75,
+      "rarityPct": 0.75
+    },
+    "VM-ZZ60-054": {
+      "hitCount": 625,
+      "frequencyBps": 63,
+      "rarityPct": 0.625
+    },
+    "VM-ZZ60-055": {
+      "hitCount": 708,
+      "frequencyBps": 71,
+      "rarityPct": 0.708
+    },
+    "VM-ZZ60-056": {
+      "hitCount": 792,
+      "frequencyBps": 79,
+      "rarityPct": 0.792
+    },
+    "VM-ZZ60-057": {
+      "hitCount": 500,
+      "frequencyBps": 50,
+      "rarityPct": 0.5
+    },
+    "VM-ZZ60-058": {
+      "hitCount": 1042,
+      "frequencyBps": 104,
+      "rarityPct": 1.042
+    },
+    "VM-ZZ60-059": {
+      "hitCount": 542,
+      "frequencyBps": 54,
+      "rarityPct": 0.542
+    },
+    "VM-ZZ60-060": {
+      "hitCount": 917,
+      "frequencyBps": 92,
+      "rarityPct": 0.917
     }
   }
 }

@@ -15,6 +15,10 @@ import {
   Trash2,
 } from 'lucide-react';
 import { BRANCHES_VI } from '../lib/constants';
+import {
+  submitRectificationCalibration,
+  type RectificationAnswerInput,
+} from '../lib/apiClient';
 import { sacredAudio } from '../lib/sacredAudio';
 import { SHICHEN_TIME_RANGES } from '../lib/starMetadata';
 import type {
@@ -136,6 +140,8 @@ interface Step2RectificationProps {
   hourCertaintyMode?: BirthTimeCertaintyMode;
   timeMode?: BirthTimeMode;
   showScholarlyXRay?: boolean;
+  chartSha256?: string | null;
+  rectAnswers?: readonly RectificationAnswerInput[];
   lifeEvents?: RectificationLifeEventAnchor[];
   onLifeEventsChange?: (lifeEvents: RectificationLifeEventAnchor[]) => void;
   onHeadToHeadChoice?: (choice: RectificationHeadToHeadChoice, challengeId?: string) => void;
@@ -153,6 +159,8 @@ export function Step2Rectification({
   hourCertaintyMode,
   timeMode,
   showScholarlyXRay = false,
+  chartSha256 = null,
+  rectAnswers,
   lifeEvents,
   onLifeEventsChange,
   onHeadToHeadChoice,
@@ -170,6 +178,33 @@ export function Step2Rectification({
   const [draftEventYear, setDraftEventYear] = useState<string>(String(currentYear - 1));
   const [draftEventCategory, setDraftEventCategory] =
     useState<RectificationLifeEventCategory>('CAREER_EXAM');
+  const [calSelectedBranch, setCalSelectedBranch] = useState<number>(rectification.topBranchIndex);
+  const [calState, setCalState] = useState<'idle' | 'submitting' | 'sent' | 'error'>('idle');
+
+  const handleSubmitCalibration = async (trueBranch: number) => {
+    if (calState === 'submitting' || calState === 'sent') return;
+    setCalState('submitting');
+    try {
+      const answersPayload = (rectAnswers ?? []).map((a) => ({
+        questionId: a.questionId,
+        answerId: a.optionId,
+      }));
+      await submitRectificationCalibration({
+        predictedBranch: rectification.topBranchIndex,
+        trueBranch,
+        top1ProbPct: Number(rectification.topProbabilityPct.toFixed(2)),
+        askedCount: rectification.answeredHistory.length,
+        answers: answersPayload,
+        lifeEventCategories: activeLifeEvents.map((e) => e.category),
+        headToHeadChoice: null,
+        isMatch: rectification.topBranchIndex === trueBranch,
+        chartSha256,
+      });
+      setCalState('sent');
+    } catch {
+      setCalState('error');
+    }
+  };
 
   useEffect(() => {
     if (lifeEvents !== undefined) {
@@ -967,6 +1002,79 @@ export function Step2Rectification({
               ))}
             </div>
           </details>
+        )}
+        {/* Anonymous Real-World Rectification Calibration (when >= 1 question answered) */}
+        {rectification.answeredHistory.length >= 1 && (
+          <div
+            data-testid="rectification-calibration-box"
+            style={{
+              marginTop: '0.9rem',
+              padding: '0.75rem 0.85rem',
+              borderRadius: 'var(--radius-sm)',
+              border: '1px dashed var(--border-strong)',
+              background: 'var(--bg-recessed)',
+              fontSize: '0.84rem',
+            }}
+          >
+            <div style={{ fontWeight: 600, color: 'var(--ink-deep)', marginBottom: '0.35rem' }}>
+              Bạn đã biết giờ sinh thật? Giúp hiệu chuẩn thuật toán (100% ẩn danh)
+            </div>
+            {calState === 'sent' ? (
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  color: 'var(--elem-moc)',
+                  fontWeight: 600,
+                }}
+              >
+                <Check size={15} aria-hidden="true" />
+                <span>Đã ghi nhận ẩn danh — cảm ơn bạn đã giúp tăng độ chính xác cho cộng đồng!</span>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
+                <button
+                  type="button"
+                  className="vm-btn vm-btn-sm min-h-[38px]"
+                  disabled={calState === 'submitting'}
+                  onClick={() => void handleSubmitCalibration(rectification.topBranchIndex)}
+                >
+                  Đúng giờ của tôi (Giờ {BRANCHES_VI[rectification.topBranchIndex]})
+                </button>
+                <span style={{ color: 'var(--ink-muted)' }}>hoặc</span>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <span>Giờ thật là:</span>
+                  <select
+                    aria-label="Chọn giờ sinh thật để hiệu chuẩn ẩn danh"
+                    value={calSelectedBranch}
+                    onChange={(e) => setCalSelectedBranch(Number(e.target.value))}
+                    className="vm-input"
+                    style={{ padding: '0.25rem 0.5rem', minHeight: '36px', width: 'auto' }}
+                  >
+                    {BRANCHES_VI.map((b, idx) => (
+                      <option key={b} value={idx}>
+                        Giờ {b} ({SHICHEN_TIME_RANGES[idx] ?? ''})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  className="vm-btn vm-btn-sm min-h-[38px]"
+                  disabled={calState === 'submitting'}
+                  onClick={() => void handleSubmitCalibration(calSelectedBranch)}
+                >
+                  {calState === 'submitting' ? 'Đang gửi...' : 'Gửi ẩn danh'}
+                </button>
+                {calState === 'error' && (
+                  <span style={{ color: 'var(--vermilion-ink)', fontSize: '0.78rem' }}>
+                    Chưa gửi được, bạn có thể thử lại sau.
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
         )}
       </section>
 

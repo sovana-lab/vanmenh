@@ -7,7 +7,14 @@ import {
 } from './http.js';
 import { checkRateLimit } from './rateLimit.js';
 
-export type FeedbackCategory = 'chart_mismatch' | 'bug' | 'ux' | 'feature' | 'praise' | 'other';
+export type FeedbackCategory =
+  | 'chart_mismatch'
+  | 'bug'
+  | 'ux'
+  | 'feature'
+  | 'praise'
+  | 'rectification_calibration'
+  | 'other';
 
 const VALID_CATEGORIES = new Set<FeedbackCategory>([
   'chart_mismatch',
@@ -15,6 +22,7 @@ const VALID_CATEGORIES = new Set<FeedbackCategory>([
   'ux',
   'feature',
   'praise',
+  'rectification_calibration',
   'other',
 ]);
 
@@ -24,8 +32,124 @@ const CATEGORY_TITLES: Record<FeedbackCategory, string> = {
   ux: 'Giao diện / Trải nghiệm',
   feature: 'Đề xuất tính năng',
   praise: 'Đánh giá tích cực',
+  rectification_calibration: 'Hiệu chuẩn Khảo Giờ Sinh (Ẩn danh)',
   other: 'Góp ý khác',
 };
+
+const VALID_LIFE_EVENT_CATS = new Set([
+  'RELOCATION',
+  'CAREER_EXAM',
+  'FINANCE_LOSS',
+  'RELATIONSHIP',
+  'HEALTH_ACCIDENT',
+]);
+const SAFE_ID_RE = /^[a-zA-Z0-9_-]{1,48}$/;
+const SAFE_HEX_RE = /^[a-f0-9]{16,64}$/i;
+
+export interface SanitizedCalibrationPayload {
+  predictedBranch: number;
+  trueBranch: number;
+  top1ProbPct: number;
+  askedCount: number;
+  answers: Array<{ questionId: string; answerId: string }>;
+  lifeEventCategories: string[];
+  headToHeadChoice: 'A' | 'B' | 'NEITHER' | null;
+  isMatch: boolean;
+  chartSha256: string | null;
+}
+
+/**
+ * Strict Zero-PII sanitizer for anonymous rectification calibration feedback.
+ * Rejects free-form text, names, usernames, emails, and phones.
+ */
+export function sanitizeCalibrationPayload(raw: unknown): SanitizedCalibrationPayload | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const src = raw as Record<string, unknown>;
+
+  const predictedBranch = src['predictedBranch'];
+  const trueBranch = src['trueBranch'];
+  const top1ProbPct = src['top1ProbPct'];
+  const askedCount = src['askedCount'];
+
+  if (
+    typeof predictedBranch !== 'number' ||
+    !Number.isInteger(predictedBranch) ||
+    predictedBranch < 0 ||
+    predictedBranch > 11
+  ) {
+    return null;
+  }
+  if (
+    typeof trueBranch !== 'number' ||
+    !Number.isInteger(trueBranch) ||
+    trueBranch < 0 ||
+    trueBranch > 11
+  ) {
+    return null;
+  }
+  if (
+    typeof top1ProbPct !== 'number' ||
+    !Number.isFinite(top1ProbPct) ||
+    top1ProbPct < 0 ||
+    top1ProbPct > 100
+  ) {
+    return null;
+  }
+  if (
+    typeof askedCount !== 'number' ||
+    !Number.isInteger(askedCount) ||
+    askedCount < 0 ||
+    askedCount > 50
+  ) {
+    return null;
+  }
+
+  const answers: Array<{ questionId: string; answerId: string }> = [];
+  if (Array.isArray(src['answers'])) {
+    for (const item of src['answers'].slice(0, 30)) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+      const rec = item as Record<string, unknown>;
+      const qid = typeof rec['questionId'] === 'string' ? rec['questionId'].trim() : '';
+      const aid =
+        typeof rec['answerId'] === 'string'
+          ? rec['answerId'].trim()
+          : typeof rec['optionId'] === 'string'
+            ? rec['optionId'].trim()
+            : '';
+      if (SAFE_ID_RE.test(qid) && SAFE_ID_RE.test(aid)) {
+        answers.push({ questionId: qid, answerId: aid });
+      }
+    }
+  }
+
+  const lifeEventCategories: string[] = [];
+  if (Array.isArray(src['lifeEventCategories'])) {
+    for (const cat of src['lifeEventCategories'].slice(0, 10)) {
+      if (typeof cat === 'string' && VALID_LIFE_EVENT_CATS.has(cat)) {
+        lifeEventCategories.push(cat);
+      }
+    }
+  }
+
+  const h2hRaw = src['headToHeadChoice'];
+  const headToHeadChoice: 'A' | 'B' | 'NEITHER' | null =
+    h2hRaw === 'A' || h2hRaw === 'B' || h2hRaw === 'NEITHER' ? h2hRaw : null;
+
+  const shaRaw = typeof src['chartSha256'] === 'string' ? src['chartSha256'].trim() : '';
+  const chartSha256 = SAFE_HEX_RE.test(shaRaw) ? shaRaw.toLowerCase() : null;
+
+  return {
+    predictedBranch,
+    trueBranch,
+    top1ProbPct: Number(top1ProbPct.toFixed(2)),
+    askedCount,
+    answers,
+    lifeEventCategories,
+    headToHeadChoice,
+    isMatch: predictedBranch === trueBranch,
+    chartSha256,
+  };
+}
 
 const CONTROL_CHAR_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/gu;
 const DEFAULT_PUBLIC_FEEDBACK_REPO = 'sovana-lab/sovana';
@@ -119,14 +243,28 @@ export default {
       ? (catRaw as FeedbackCategory)
       : 'other';
 
-    const message = cleanText(body['message'], 2000);
-    const contact = cleanText(body['contact'], 120);
+    const isCalibration = category === 'rectification_calibration';
+    const calibrationData = isCalibration
+      ? sanitizeCalibrationPayload(body['calibrationData'])
+      : null;
+
+    if (isCalibration && !calibrationData) {
+      return errorResponse(
+        400,
+        'VALIDATION_ERROR',
+        'Dữ liệu hiệu chuẩn giờ sinh không hợp lệ (cần predictedBranch, trueBranch 0..11, top1ProbPct, askedCount).',
+      );
+    }
+
+    // Strict Zero-PII: calibration issues never accept free-text message, contact, or chartContext
+    const message = isCalibration ? '' : cleanText(body['message'], 2000);
+    const contact = isCalibration ? '' : cleanText(body['contact'], 120);
     const pagePath = cleanText(body['pagePath'], 160);
     const viewport = cleanText(body['viewport'], 40);
-    const includeChartContext = body['includeChartContext'] !== false;
+    const includeChartContext = !isCalibration && body['includeChartContext'] !== false;
     const chartContext = includeChartContext ? sanitizeChartContext(body['chartContext']) : null;
 
-    if (rating === null && message.length < 3) {
+    if (!isCalibration && rating === null && message.length < 3) {
       return errorResponse(
         400,
         'VALIDATION_ERROR',
@@ -142,7 +280,9 @@ export default {
     );
 
     const submittedAt = new Date().toISOString();
-    const referenceId = `fb-${Date.now().toString(36)}`;
+    const referenceId = isCalibration
+      ? `cal-${Date.now().toString(36)}`
+      : `fb-${Date.now().toString(36)}`;
     const baseStructuredPayload = {
       schemaVersion: '1.0.0',
       referenceId,
@@ -154,6 +294,7 @@ export default {
       ...(pagePath ? { pagePath } : {}),
       ...(viewport ? { viewport } : {}),
       ...(chartContext ? { chartContext } : {}),
+      ...(calibrationData ? { calibrationData } : {}),
     };
     const logPayload = {
       ...baseStructuredPayload,
@@ -168,13 +309,25 @@ export default {
         : {}),
     };
 
-    const summarySnippet = sanitizeGitHubMarkdown(
-      (message || `${CATEGORY_TITLES[category]} (${rating ?? '-'} sao)`).replace(/\s+/g, ' '),
-    ).slice(0, 72);
-    const ratingTag = rating !== null ? `[${rating}★]` : '[Góp ý]';
-    const issueTitle = `[UserFeedback]${ratingTag}[${category}] ${summarySnippet}`;
+    const summarySnippet = isCalibration && calibrationData
+      ? `pred=${calibrationData.predictedBranch} true=${calibrationData.trueBranch} match=${calibrationData.isMatch} asked=${calibrationData.askedCount}`
+      : sanitizeGitHubMarkdown(
+          (message || `${CATEGORY_TITLES[category]} (${rating ?? '-'} sao)`).replace(/\s+/g, ' '),
+        ).slice(0, 72);
+    const ratingTag = isCalibration
+      ? '[Calibration]'
+      : rating !== null
+        ? `[${rating}★]`
+        : '[Góp ý]';
+    const issueTitle = isCalibration
+      ? `[RectificationCalibration] ${summarySnippet}`
+      : `[UserFeedback]${ratingTag}[${category}] ${summarySnippet}`;
 
-    const safeMessage = message ? sanitizeGitHubMarkdown(message) : '_(Người dùng chỉ gửi đánh giá sao)_';
+    const safeMessage = isCalibration
+      ? '_(Dữ liệu hiệu chuẩn Khảo Giờ Sinh 100% ẩn danh — không chứa thông tin định danh cá nhân)_'
+      : message
+        ? sanitizeGitHubMarkdown(message)
+        : '_(Người dùng chỉ gửi đánh giá sao)_';
     const safePagePath = sanitizeInlineCode(pagePath);
     const safeViewport = sanitizeInlineCode(viewport);
     const contactLine = contact
@@ -201,6 +354,10 @@ export default {
       serializeJsonFenceSafe(issueJsonPayload),
       '```',
     ].join('\n');
+
+    const issueLabels = isCalibration
+      ? ['calibration-data', 'cat:rectification_calibration']
+      : ['user-feedback', `cat:${category}`, ...(rating !== null ? [`rating:${rating}`] : [])];
 
     if (!token) {
       // Structured stdout log captured by Vercel Runtime Logs even before token is provisioned
@@ -229,7 +386,7 @@ export default {
         body: JSON.stringify({
           title: issueTitle,
           body: issueBody,
-          labels: ['user-feedback', `cat:${category}`, ...(rating !== null ? [`rating:${rating}`] : [])],
+          labels: issueLabels,
         }),
       });
 

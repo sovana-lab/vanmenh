@@ -523,6 +523,8 @@ export function ExtendedToolsTab({
                   bundle?.temporal.trueSolarTime.shichenBranch ?? rectification.topBranchIndex
                 }
                 hourCertaintyMode={profile.hourCertaintyMode}
+                chartSha256={bundle?.chartSha256 ?? null}
+                rectAnswers={rectAnswers}
                 lifeEvents={rectLifeEvents}
                 onLifeEventsChange={onLifeEventsChange}
                 onHeadToHeadChoice={onHeadToHeadChoice}

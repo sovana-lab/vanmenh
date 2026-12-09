@@ -17,7 +17,7 @@ import {
   CAT_AUX_STARS,
   SAT_AUX_STARS,
   STRONG_SAT_STARS,
-  computeExpertPalaceScores,
+  computeExpertPalaceScores as computeWasmExpertPalaceScores,
   getEffectiveMajorStars,
   scoreTierFromNumber,
 } from 'sovana-solver';
@@ -32,13 +32,136 @@ export {
   CAT_AUX_STARS,
   SAT_AUX_STARS,
   STRONG_SAT_STARS,
-  computeExpertPalaceScores,
   getEffectiveMajorStars,
   scoreTierFromNumber,
 };
 
 function clamp(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, Math.round(v)));
+}
+
+const SENSITIVE_MALEFIC_PALACES = new Set([
+  'Phu Thê',
+  'Phúc Đức',
+  'Mệnh',
+  'Tài Bạch',
+  'Tật Ách',
+]);
+
+function isStrongBrightness(b: string | null | undefined): boolean {
+  return Boolean(b && /^(Miếu|Vượng|M|V)/i.test(b.trim()));
+}
+
+function isHamBrightness(b: string | null | undefined): boolean {
+  return Boolean(b && /^(Hãm|H)/i.test(b.trim()));
+}
+
+/**
+ * Non-Masking Malefic Cap & "Cát trung tàng Sát" detector.
+ * Prevents bright major stars or auspicious combos from inflating palaces that
+ * co-locate Địa Không / Địa Kiếp or compound Kình/Đà Hãm + Thiên Hình + Cô/Quả
+ * into deceptive 90+ scores.
+ */
+export function computeExpertPalaceScores(sheet: ZiweiChartIR): ExpertPalaceScore[] {
+  const baseScores = computeWasmExpertPalaceScores(sheet) as ExpertPalaceScore[];
+
+  return baseScores.map((entry) => {
+    const palace = sheet.palaces[entry.branchIndex];
+    if (!palace) return entry;
+
+    const allStars = [...palace.majorStars, ...palace.minorStars];
+    const minorNames = new Set(palace.minorStars.map((s) => s.name));
+    const hasDiaKhong = minorNames.has('Địa Không');
+    const hasDiaKiep = minorNames.has('Địa Kiếp');
+    const khongKiepCount = (hasDiaKhong ? 1 : 0) + (hasDiaKiep ? 1 : 0);
+
+    const kinhDaStars = palace.minorStars.filter(
+      (s) => s.name === 'Kình Dương' || s.name === 'Đà La',
+    );
+    const hasKinhDa = kinhDaStars.length > 0;
+    const hasKinhDaHam = kinhDaStars.some((s) => isHamBrightness(s.brightness));
+    const hasThienHinh = minorNames.has('Thiên Hình');
+    const hasCoQua = minorNames.has('Cô Thần') || minorNames.has('Quả Tú');
+    const hasHoaLinh = minorNames.has('Hỏa Tinh') || minorNames.has('Linh Tinh');
+    const hasHoaKy = allStars.some((s) => s.sihuaTransform === 'Hóa Kỵ');
+
+    const severeMalefics: string[] = [];
+    if (hasDiaKhong) severeMalefics.push('Địa Không');
+    if (hasDiaKiep) severeMalefics.push('Địa Kiếp');
+    for (const kd of kinhDaStars) {
+      severeMalefics.push(isHamBrightness(kd.brightness) ? `${kd.name} (Hãm)` : kd.name);
+    }
+    if (hasThienHinh) severeMalefics.push('Thiên Hình');
+    if (minorNames.has('Cô Thần')) severeMalefics.push('Cô Thần');
+    if (minorNames.has('Quả Tú')) severeMalefics.push('Quả Tú');
+    if (hasHoaKy) severeMalefics.push('Hóa Kỵ');
+
+    const extraCluster =
+      (hasKinhDa ? 1 : 0) +
+      (hasThienHinh ? 1 : 0) +
+      (hasCoQua ? 1 : 0) +
+      (hasHoaLinh ? 1 : 0) +
+      (hasHoaKy ? 1 : 0);
+
+    const isSensitive = SENSITIVE_MALEFIC_PALACES.has(entry.palaceName);
+    let penalty = 0;
+    let cap = 100;
+
+    if (isSensitive) {
+      if (
+        khongKiepCount >= 2 ||
+        (khongKiepCount >= 1 && (hasKinhDaHam || extraCluster >= 2))
+      ) {
+        penalty = 18;
+        cap = 60;
+      } else if (khongKiepCount === 1) {
+        penalty = 14;
+        cap = 74;
+      } else if (hasKinhDaHam && (hasThienHinh || hasCoQua || hasHoaKy)) {
+        penalty = 12;
+        cap = 68;
+      }
+    } else if (khongKiepCount >= 2) {
+      penalty = 12;
+      cap = 72;
+    } else if (khongKiepCount === 1 && extraCluster >= 2) {
+      penalty = 10;
+      cap = 74;
+    }
+
+    if (penalty === 0 && cap === 100) {
+      return entry;
+    }
+
+    const rawScore = entry.score;
+    const adjustedScore = clamp(Math.min(rawScore - penalty, cap), 18, 98);
+    const hasBrightMask =
+      rawScore >= 72 ||
+      palace.majorStars.some((s) => isStrongBrightness(s.brightness)) ||
+      entry.catStars.length >= 2;
+
+    const maleficLabel = severeMalefics.slice(0, 4).join(', ');
+    const catTrungTangSatVi =
+      hasBrightMask && severeMalefics.length > 0
+        ? `Cát trung tàng Sát: dù có chính tinh/cát tinh trợ lực, cung ${entry.palaceName} (${entry.branchVi}) vẫn đồng cung ${maleficLabel} — dễ phát sinh điểm gãy đột ngột hoặc áp lực ngầm nếu chủ quan.`
+        : null;
+
+    const annualDelta = entry.annualDelta ?? 0;
+    const adjustedAnnualScore = clamp(adjustedScore + annualDelta, 15, 99);
+    const adjustedTier = scoreTierFromNumber(adjustedScore);
+
+    return {
+      ...entry,
+      score: adjustedScore,
+      tierVi: adjustedTier,
+      annualScore: adjustedAnnualScore,
+      catTrungTangSatVi,
+      summaryVi:
+        catTrungTangSatVi && !entry.summaryVi.includes('Cát trung tàng Sát')
+          ? `${entry.summaryVi} [Cát trung tàng Sát: đồng cung ${maleficLabel}]`
+          : entry.summaryVi,
+    };
+  });
 }
 
 const PALACE_RISK_REMEDY: Record<string, string> = {

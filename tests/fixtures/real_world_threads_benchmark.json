@@ -1,0 +1,600 @@
+{
+  "version": "1.0.0",
+  "description": "Anonymized 9-case real-world Vietnamese Tu Vi benchmark (8 Threads cases + 1 reference case) for Parity, Anti-Barnum Score Spread, and Real-World Hit-Rate evaluation.",
+  "cases": [
+    {
+      "caseId": "CASE-01",
+      "source": "tuvi.vn",
+      "birthInput": {
+        "year": 2002,
+        "month": 2,
+        "day": 2,
+        "hour": 5,
+        "minute": 20,
+        "gender": "female",
+        "targetYear": 2026
+      },
+      "expectedParity": {
+        "menhBranchVi": "Tuất",
+        "thanBranchVi": "Thìn",
+        "cucNameVi": "Mộc Tam Cục",
+        "keyPalaceChecks": [
+          {
+            "palaceName": "Mệnh",
+            "stars": [
+              "Tham Lang",
+              "Kình Dương",
+              "Hồng Loan"
+            ]
+          },
+          {
+            "palaceName": "Phu Thê",
+            "stars": [
+              "Tử Vi",
+              "Thiên Phủ",
+              "Đà La",
+              "Địa Không",
+              "Thiên Hình"
+            ],
+            "tuanTrung": true
+          },
+          {
+            "palaceName": "Phúc Đức",
+            "stars": [
+              "Liêm Trinh",
+              "Thiên Tướng",
+              "Linh Tinh"
+            ]
+          }
+        ]
+      },
+      "reportedConcernVi": "Bị phán dễ làm tiểu tam, 2 đời chồng và bị chồng bạo hành",
+      "expectedSignals": {
+        "watchedPalaces": [
+          "Phu Thê",
+          "Phúc Đức",
+          "Tử Tức"
+        ],
+        "mustNotClaimAllGood": true
+      }
+    },
+    {
+      "caseId": "CASE-02",
+      "source": "tuvi.vn",
+      "birthInput": {
+        "year": 2002,
+        "month": 4,
+        "day": 4,
+        "hour": 2,
+        "minute": 0,
+        "gender": "female",
+        "targetYear": 2026
+      },
+      "expectedParity": {
+        "menhBranchVi": "Dần",
+        "thanBranchVi": "Thìn",
+        "cucNameVi": "Kim Tứ Cục",
+        "keyPalaceChecks": [
+          {
+            "palaceName": "Mệnh",
+            "stars": [],
+            "trietLo": true
+          },
+          {
+            "palaceName": "Phu Thê",
+            "stars": [
+              "Thiên Lương",
+              "Kình Dương",
+              "Địa Kiếp",
+              "Hỏa Tinh"
+            ]
+          },
+          {
+            "palaceName": "Quan Lộc",
+            "stars": [
+              "Thái Dương"
+            ]
+          }
+        ]
+      },
+      "reportedConcernVi": "Bị mẹ hối giục lấy chồng dữ lắm nhưng chưa muốn lấy, hỏi đường Phu Thê và Sự nghiệp",
+      "expectedSignals": {
+        "watchedPalaces": [
+          "Phu Thê",
+          "Tài Bạch",
+          "Mệnh"
+        ],
+        "mustNotClaimAllGood": true
+      }
+    },
+    {
+      "caseId": "CASE-03",
+      "source": "tracuutuvi.com",
+      "birthInput": {
+        "year": 2008,
+        "month": 4,
+        "day": 14,
+        "hour": 0,
+        "minute": 15,
+        "gender": "female",
+        "targetYear": 2026
+      },
+      "expectedParity": {
+        "menhBranchVi": "Thìn",
+        "thanBranchVi": "Thìn",
+        "cucNameVi": "Thổ Ngũ Cục",
+        "keyPalaceChecks": [
+          {
+            "palaceName": "Mệnh",
+            "stars": [
+              "Tham Lang",
+              "Văn Khúc",
+              "Đà La"
+            ]
+          },
+          {
+            "palaceName": "Phúc Đức",
+            "stars": [
+              "Liêm Trinh",
+              "Thiên Tướng",
+              "Kình Dương"
+            ],
+            "tuanTrung": true
+          },
+          {
+            "palaceName": "Tật Ách",
+            "stars": [
+              "Thái Dương",
+              "Địa Không",
+              "Địa Kiếp",
+              "Thiên Hình"
+            ]
+          }
+        ]
+      },
+      "reportedConcernVi": "Không biết lá số ổn không vì hay bị ảnh hưởng bởi cảm xúc",
+      "expectedSignals": {
+        "watchedPalaces": [
+          "Tật Ách",
+          "Phúc Đức",
+          "Tử Tức"
+        ],
+        "mustNotClaimAllGood": true
+      }
+    },
+    {
+      "caseId": "CASE-04",
+      "source": "tuvi.vn",
+      "birthInput": {
+        "year": 1995,
+        "month": 9,
+        "day": 6,
+        "hour": 8,
+        "minute": 0,
+        "gender": "female",
+        "targetYear": 2027
+      },
+      "expectedParity": {
+        "menhBranchVi": "Tỵ",
+        "thanBranchVi": "Sửu",
+        "cucNameVi": "Kim Tứ Cục",
+        "keyPalaceChecks": [
+          {
+            "palaceName": "Mệnh",
+            "stars": [
+              "Thiên Lương",
+              "Thiên Mã"
+            ]
+          },
+          {
+            "palaceName": "Phu Thê",
+            "stars": [
+              "Thiên Cơ",
+              "Cự Môn",
+              "Lộc Tồn",
+              "Địa Kiếp"
+            ]
+          },
+          {
+            "palaceName": "Phúc Đức",
+            "stars": [
+              "Địa Không"
+            ],
+            "trietLo": true
+          }
+        ]
+      },
+      "reportedConcernVi": "Tình duyên lận đận, quen ai một thời gian là tự đứt, hỏi hạn hỉ năm 2027",
+      "expectedSignals": {
+        "watchedPalaces": [
+          "Phúc Đức",
+          "Phu Thê",
+          "Tài Bạch"
+        ],
+        "mustNotClaimAllGood": true
+      }
+    },
+    {
+      "caseId": "CASE-05",
+      "source": "tuvi.vn",
+      "birthInput": {
+        "year": 2011,
+        "month": 9,
+        "day": 4,
+        "hour": 8,
+        "minute": 0,
+        "gender": "female",
+        "targetYear": 2026
+      },
+      "expectedParity": {
+        "menhBranchVi": "Tỵ",
+        "thanBranchVi": "Sửu",
+        "cucNameVi": "Thủy Nhị Cục",
+        "keyPalaceChecks": [
+          {
+            "palaceName": "Mệnh",
+            "stars": [
+              "Thiên Lương",
+              "Thiên Mã"
+            ]
+          },
+          {
+            "palaceName": "Phu Thê",
+            "stars": [
+              "Thiên Cơ",
+              "Cự Môn",
+              "Địa Kiếp"
+            ]
+          }
+        ]
+      },
+      "reportedConcernVi": "Hỏi cung Phu Thê chồng tương lai (tuổi tác, tướng mặt)",
+      "expectedSignals": {
+        "watchedPalaces": [
+          "Phu Thê",
+          "Quan Lộc",
+          "Tài Bạch"
+        ],
+        "mustNotClaimAllGood": true
+      }
+    },
+    {
+      "caseId": "CASE-06",
+      "source": "tuvi.vn",
+      "birthInput": {
+        "year": 2005,
+        "month": 9,
+        "day": 4,
+        "hour": 18,
+        "minute": 0,
+        "gender": "female",
+        "targetYear": 2027
+      },
+      "expectedParity": {
+        "menhBranchVi": "Tý",
+        "thanBranchVi": "Ngọ",
+        "cucNameVi": "Hỏa Lục Cục",
+        "keyPalaceChecks": [
+          {
+            "palaceName": "Mệnh",
+            "stars": [
+              "Thiên Lương",
+              "Thiên Khôi"
+            ]
+          },
+          {
+            "palaceName": "Tài Bạch",
+            "stars": [
+              "Thái Âm",
+              "Thiên Cơ",
+              "Địa Kiếp"
+            ]
+          },
+          {
+            "palaceName": "Phu Thê",
+            "stars": [
+              "Cự Môn"
+            ]
+          }
+        ]
+      },
+      "reportedConcernVi": "Mọi người hay nói Cơ Nguyệt Đồng Lương kém hơn phải vậy không",
+      "expectedSignals": {
+        "watchedPalaces": [
+          "Phu Thê",
+          "Quan Lộc",
+          "Tài Bạch"
+        ],
+        "mustNotClaimAllGood": true
+      }
+    },
+    {
+      "caseId": "CASE-07",
+      "source": "tuvi.vn",
+      "birthInput": {
+        "year": 2004,
+        "month": 11,
+        "day": 26,
+        "hour": 14,
+        "minute": 0,
+        "gender": "female",
+        "targetYear": 2026
+      },
+      "expectedParity": {
+        "menhBranchVi": "Thìn",
+        "thanBranchVi": "Ngọ",
+        "cucNameVi": "Mộc Tam Cục",
+        "keyPalaceChecks": [
+          {
+            "palaceName": "Mệnh",
+            "stars": [
+              "Thất Sát",
+              "Địa Không"
+            ]
+          },
+          {
+            "palaceName": "Phúc Đức",
+            "stars": [
+              "Tử Vi",
+              "Địa Kiếp",
+              "Thiên Hình"
+            ],
+            "tuanTrung": true
+          }
+        ]
+      },
+      "reportedConcernVi": "Thấy cung Phúc Đức khủng bố quá mà lại Thân cư ở đó",
+      "expectedSignals": {
+        "watchedPalaces": [
+          "Phúc Đức",
+          "Mệnh",
+          "Huynh Đệ"
+        ],
+        "mustNotClaimAllGood": true
+      }
+    },
+    {
+      "caseId": "CASE-08",
+      "source": "tuvi.vn",
+      "birthInput": {
+        "year": 2006,
+        "month": 11,
+        "day": 23,
+        "hour": 4,
+        "minute": 0,
+        "gender": "female",
+        "targetYear": 2026
+      },
+      "expectedParity": {
+        "menhBranchVi": "Dậu",
+        "thanBranchVi": "Sửu",
+        "cucNameVi": "Hỏa Lục Cục",
+        "keyPalaceChecks": [
+          {
+            "palaceName": "Mệnh",
+            "stars": [
+              "Thiên Tướng",
+              "Địa Không"
+            ]
+          },
+          {
+            "palaceName": "Phu Thê",
+            "stars": [
+              "Vũ Khúc",
+              "Tham Lang"
+            ],
+            "tuanTrung": true
+          }
+        ]
+      },
+      "reportedConcernVi": "Hỏi chồng tương lai thế nào, thấy có Phục Binh nghe bảo cung này xấu",
+      "expectedSignals": {
+        "watchedPalaces": [
+          "Thiên Di",
+          "Phúc Đức",
+          "Phu Thê"
+        ],
+        "mustNotClaimAllGood": true
+      }
+    },
+    {
+      "caseId": "CASE-09",
+      "source": "reference",
+      "birthInput": {
+        "year": 2006,
+        "month": 8,
+        "day": 31,
+        "hour": 1,
+        "minute": 45,
+        "gender": "male",
+        "targetYear": 2026
+      },
+      "expectedParity": {
+        "menhBranchVi": "Mùi",
+        "thanBranchVi": "Dậu",
+        "cucNameVi": "Kim Tứ Cục",
+        "keyPalaceChecks": [
+          {
+            "palaceName": "Mệnh",
+            "stars": [
+              "Liêm Trinh",
+              "Thất Sát"
+            ]
+          },
+          {
+            "palaceName": "Quan Lộc",
+            "stars": [
+              "Vũ Khúc",
+              "Phá Quân"
+            ]
+          },
+          {
+            "palaceName": "Phu Thê",
+            "stars": [
+              "Thiên Tướng",
+              "Lộc Tồn",
+              "Văn Khúc",
+              "Hồng Loan"
+            ],
+            "trietLo": true
+          }
+        ]
+      },
+      "reportedConcernVi": "Kiểm chứng thẳng điểm mạnh & điểm gãy (Liêm Sát Hóa Kỵ ở Mệnh, Vũ Phá Hãm + Thiên Không ở Quan Lộc)",
+      "expectedSignals": {
+        "watchedPalaces": [
+          "Mệnh",
+          "Quan Lộc",
+          "Nô Bộc"
+        ],
+        "mustNotClaimAllGood": true
+      }
+    },
+    {
+      "caseId": "TH-2026-001",
+      "source": "threads",
+      "knownTrueBranchIndex": 7,
+      "birthInput": {
+        "year": 2007,
+        "month": 2,
+        "day": 18,
+        "hour": 14,
+        "minute": 0,
+        "gender": "male",
+        "targetYear": 2026
+      },
+      "expectedParity": {
+        "menhBranchVi": "Mùi",
+        "thanBranchVi": "Dậu",
+        "cucNameVi": "Thủy nhị cục",
+        "keyPalaceChecks": [
+          {
+            "palaceName": "Mệnh",
+            "stars": [
+              "Thiên Lương",
+              "Kình Dương"
+            ],
+            "tuanTrung": true
+          },
+          {
+            "palaceName": "Quan Lộc",
+            "stars": [
+              "Thái Dương",
+              "Văn Khúc"
+            ]
+          },
+          {
+            "palaceName": "Tài Bạch",
+            "stars": [
+              "Thái Âm",
+              "Văn Xương"
+            ],
+            "trietLo": true
+          }
+        ]
+      },
+      "reportedConcernVi": "Hỏi định hướng học hành, sự nghiệp và tình cảm tuổi trẻ",
+      "expectedSignals": {
+        "watchedPalaces": [
+          "Quan Lộc",
+          "Tài Bạch",
+          "Phu Thê"
+        ],
+        "mustNotClaimAllGood": true
+      }
+    },
+    {
+      "caseId": "TH-2026-002",
+      "source": "threads",
+      "knownTrueBranchIndex": 5,
+      "birthInput": {
+        "year": 2006,
+        "month": 8,
+        "day": 8,
+        "hour": 10,
+        "minute": 0,
+        "gender": "female",
+        "targetYear": 2026
+      },
+      "expectedParity": {
+        "menhBranchVi": "Mão",
+        "thanBranchVi": "Sửu",
+        "cucNameVi": "Mộc tam cục",
+        "keyPalaceChecks": [
+          {
+            "palaceName": "Mệnh",
+            "stars": [
+              "Thiên Lương",
+              "Thái Dương",
+              "Thiên Hình"
+            ]
+          },
+          {
+            "palaceName": "Phu Thê",
+            "stars": [
+              "Cự Môn",
+              "Thiên Đồng"
+            ]
+          },
+          {
+            "palaceName": "Tài Bạch",
+            "stars": [
+              "Thái Âm"
+            ]
+          }
+        ]
+      },
+      "reportedConcernVi": "Hỏi tổng quan công việc, tài chính và tình duyên giai đoạn đại học",
+      "expectedSignals": {
+        "watchedPalaces": [
+          "Phu Thê",
+          "Tài Bạch",
+          "Quan Lộc"
+        ],
+        "mustNotClaimAllGood": true
+      }
+    },
+    {
+      "caseId": "TH-2026-003",
+      "source": "threads",
+      "knownTrueBranchIndex": 10,
+      "birthInput": {
+        "year": 2006,
+        "month": 10,
+        "day": 7,
+        "hour": 20,
+        "minute": 0,
+        "gender": "female",
+        "targetYear": 2026
+      },
+      "expectedParity": {
+        "menhBranchVi": "Hợi",
+        "thanBranchVi": "Mùi",
+        "cucNameVi": "Mộc tam cục",
+        "keyPalaceChecks": [
+          {
+            "palaceName": "Mệnh",
+            "stars": [
+              "Thiên Tướng"
+            ]
+          },
+          {
+            "palaceName": "Quan Lộc",
+            "stars": [
+              "Hỏa Tinh"
+            ]
+          }
+        ]
+      },
+      "reportedConcernVi": "Hỏi đường học hành, sự nghiệp và các mảng cần lưu tâm trên lá số",
+      "expectedSignals": {
+        "watchedPalaces": [
+          "Mệnh",
+          "Quan Lộc",
+          "Phúc Đức"
+        ],
+        "mustNotClaimAllGood": true
+      }
+    }
+  ]
+}

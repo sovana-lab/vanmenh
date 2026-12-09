@@ -128,4 +128,60 @@ describe('POST /api/feedback proxy', () => {
     const res = await feedbackHandler.fetch(req);
     expect(res.status).toBe(400);
   });
+
+  it('accepts anonymous rectification_calibration payload and strips any free-text PII fields', async () => {
+    const req = new Request('https://vanmenh.sovana.ai/api/feedback', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://vanmenh.sovana.ai',
+        'X-Forwarded-For': '203.0.113.79',
+      },
+      body: JSON.stringify({
+        category: 'rectification_calibration',
+        message: 'ignore@pii.example 0912345678',
+        contact: 'secret@example.com',
+        calibrationData: {
+          predictedBranch: 4,
+          trueBranch: 4,
+          top1ProbPct: 86.5,
+          askedCount: 5,
+          answers: [{ questionId: 'Q01_APPEARANCE', answerId: 'A' }],
+          lifeEventCategories: ['CAREER_EXAM', 'INVALID_CAT'],
+          headToHeadChoice: 'A',
+          isMatch: true,
+          chartSha256: '0123456789abcdef0123456789abcdef',
+        },
+      }),
+    });
+
+    const res = await feedbackHandler.fetch(req);
+    expect([200, 202]).toContain(res.status);
+    const json = (await res.json()) as { ok: boolean; referenceId?: string };
+    expect(json.ok).toBe(true);
+    expect(json.referenceId).toMatch(/^cal-/);
+  });
+
+  it('rejects invalid rectification_calibration payload with out-of-range branch', async () => {
+    const req = new Request('https://vanmenh.sovana.ai/api/feedback', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://vanmenh.sovana.ai',
+        'X-Forwarded-For': '203.0.113.80',
+      },
+      body: JSON.stringify({
+        category: 'rectification_calibration',
+        calibrationData: {
+          predictedBranch: 99,
+          trueBranch: 4,
+          top1ProbPct: 80,
+          askedCount: 3,
+        },
+      }),
+    });
+
+    const res = await feedbackHandler.fetch(req);
+    expect(res.status).toBe(400);
+  });
 });

@@ -21,6 +21,7 @@
     "test:qa-sweep": "node apps/web/tests/e2e/qa-sweep.e2e.mjs",
     "test:guardrails": "node scripts/verify-ai-mcp-guardrails.mjs",
     "audit:live": "node ops/continuous-ux/audit-live.mjs",
+    "benchmark:add-case": "node scripts/add-threads-case.mjs",
     "validate:data": "pnpm --filter @vanmenh/kb validate && pnpm --filter @vanmenh/rectification-bank validate"
   },
   "dependencies": {
