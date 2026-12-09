@@ -179,6 +179,171 @@ describe('Phase 2 QA & Security Regressions', () => {
     expect(screen.queryByText(/Lớp phủ Vận Hạn/i)).toBeNull();
   });
 
+  it('ChartToolbar opens a 12-year Can-Chi calendar popover on year click, supports cycle navigation, quick jump to current year, and clamps [1900, 2100]', () => {
+    const onChangeTargetYear = vi.fn();
+
+    const { rerender } = render(
+      <ChartToolbar
+        activeSilo="nam-phai"
+        targetYear={2028}
+        birthYear={1995}
+        consensusMode={true}
+        showDualDiff={false}
+        showDaiVanScrubber={false}
+        showDvMenhOverlay={false}
+        showDvSihuaOverlay={false}
+        showLnSihuaOverlay={false}
+        zoomPct={100}
+        mobileBoardMode="overview"
+        onChangeTargetYear={onChangeTargetYear}
+        onToggleDaiVanScrubber={() => {}}
+        onToggleDvMenh={() => {}}
+        onToggleDvSihua={() => {}}
+        onToggleLnSihua={() => {}}
+        onChangeZoomPct={() => {}}
+        onChangeMobileBoardMode={() => {}}
+      />,
+    );
+
+    // Stepper arrows work
+    fireEvent.click(screen.getByRole('button', { name: 'Năm trước' }));
+    expect(onChangeTargetYear).toHaveBeenLastCalledWith(2027);
+    fireEvent.click(screen.getByRole('button', { name: 'Năm sau' }));
+    expect(onChangeTargetYear).toHaveBeenLastCalledWith(2029);
+
+    // Clicking the year button opens the 12-year calendar popover (2020 - 2031)
+    const yearTrigger = screen.getByTestId('toolbar-year-picker-trigger');
+    fireEvent.click(yearTrigger);
+    expect(screen.getByTestId('toolbar-year-calendar-popover')).toBeTruthy();
+    expect(screen.getByTestId('year-calendar-range-label').textContent).toBe('2020 – 2031');
+
+    // WAI-ARIA 1.2 grid structure: role="grid" -> 4 role="row" -> 12 role="gridcell"
+    const grid = screen.getByRole('grid', { name: /Danh sách năm trong chu kỳ 12 năm/i });
+    expect(grid.querySelectorAll('[role="row"]').length).toBe(4);
+    expect(grid.querySelectorAll('[role="gridcell"]').length).toBe(12);
+
+    const cell2028 = screen.getByTestId('year-calendar-cell-2028');
+    expect(cell2028.getAttribute('aria-pressed')).toBe('true');
+    expect(cell2028.getAttribute('tabindex')).toBe('0');
+    expect(cell2028.textContent).toContain('Mậu Thân');
+
+    // Keyboard roving navigation inside the 12-year calendar grid (ArrowRight, ArrowDown, PageUp)
+    fireEvent.keyDown(cell2028, { key: 'ArrowRight' });
+    expect(screen.getByTestId('year-calendar-cell-2029').getAttribute('tabindex')).toBe('0');
+    fireEvent.keyDown(screen.getByTestId('year-calendar-cell-2029'), { key: 'ArrowDown' });
+    expect(screen.getByTestId('year-calendar-range-label').textContent).toBe('2032 – 2043');
+    expect(screen.getByTestId('year-calendar-cell-2032').getAttribute('tabindex')).toBe('0');
+    fireEvent.keyDown(screen.getByTestId('year-calendar-cell-2032'), { key: 'PageUp' });
+    expect(screen.getByTestId('year-calendar-range-label').textContent).toBe('2020 – 2031');
+
+    // Clicking the already-selected year closes popover without redundant onChangeTargetYear call
+    const callsBeforeSameYear = onChangeTargetYear.mock.calls.length;
+    fireEvent.click(screen.getByTestId('year-calendar-cell-2028'));
+    expect(onChangeTargetYear.mock.calls.length).toBe(callsBeforeSameYear);
+    expect(screen.queryByTestId('toolbar-year-calendar-popover')).toBeNull();
+
+    // Reopen and navigate previous 12-year cycle -> 2008 – 2019
+    fireEvent.click(yearTrigger);
+    fireEvent.click(screen.getByTestId('year-calendar-prev-cycle'));
+    expect(screen.getByTestId('year-calendar-range-label').textContent).toBe('2008 – 2019');
+    expect(screen.getByTestId('year-calendar-cell-2012').textContent).toContain('Nhâm Thìn');
+
+    // Navigate forward 2 cycles -> 2032 – 2043
+    fireEvent.click(screen.getByTestId('year-calendar-next-cycle'));
+    fireEvent.click(screen.getByTestId('year-calendar-next-cycle'));
+    expect(screen.getByTestId('year-calendar-range-label').textContent).toBe('2032 – 2043');
+
+    // Select a year from the grid -> calls onChangeTargetYear and closes popover
+    fireEvent.click(screen.getByTestId('year-calendar-cell-2035'));
+    expect(onChangeTargetYear).toHaveBeenLastCalledWith(2035);
+    expect(screen.queryByTestId('toolbar-year-calendar-popover')).toBeNull();
+
+    // Reopen and click "Năm nay" quick jump
+    fireEvent.click(yearTrigger);
+    const todayYear = new Date().getFullYear();
+    fireEvent.click(screen.getByTestId('year-calendar-today-btn'));
+    expect(onChangeTargetYear).toHaveBeenLastCalledWith(todayYear);
+    expect(screen.queryByTestId('toolbar-year-calendar-popover')).toBeNull();
+
+    // Non-finite targetYear (NaN) safely falls back to current calendar year
+    rerender(
+      <ChartToolbar
+        activeSilo="nam-phai"
+        targetYear={Number.NaN}
+        consensusMode={true}
+        showDualDiff={false}
+        showDaiVanScrubber={false}
+        showDvMenhOverlay={false}
+        showDvSihuaOverlay={false}
+        showLnSihuaOverlay={false}
+        zoomPct={100}
+        mobileBoardMode="overview"
+        onChangeTargetYear={onChangeTargetYear}
+        onToggleDaiVanScrubber={() => {}}
+        onToggleDvMenh={() => {}}
+        onToggleDvSihua={() => {}}
+        onToggleLnSihua={() => {}}
+        onChangeZoomPct={() => {}}
+        onChangeMobileBoardMode={() => {}}
+      />,
+    );
+    expect(screen.getByTestId('toolbar-year-picker-trigger').textContent).toContain(String(todayYear));
+
+    // Boundary check at MIN (1900): prev stepper and prev cycle disabled
+    rerender(
+      <ChartToolbar
+        activeSilo="nam-phai"
+        targetYear={1900}
+        consensusMode={true}
+        showDualDiff={false}
+        showDaiVanScrubber={false}
+        showDvMenhOverlay={false}
+        showDvSihuaOverlay={false}
+        showLnSihuaOverlay={false}
+        zoomPct={100}
+        mobileBoardMode="overview"
+        onChangeTargetYear={onChangeTargetYear}
+        onToggleDaiVanScrubber={() => {}}
+        onToggleDvMenh={() => {}}
+        onToggleDvSihua={() => {}}
+        onToggleLnSihua={() => {}}
+        onChangeZoomPct={() => {}}
+        onChangeMobileBoardMode={() => {}}
+      />,
+    );
+    expect((screen.getByRole('button', { name: 'Năm trước' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByTestId('toolbar-year-picker-trigger'));
+    expect(screen.getByTestId('year-calendar-range-label').textContent).toBe('1900 – 1911');
+    expect((screen.getByTestId('year-calendar-prev-cycle') as HTMLButtonElement).disabled).toBe(true);
+
+    // Boundary check at MAX (2100): next stepper and next cycle disabled, no 2101 cell
+    rerender(
+      <ChartToolbar
+        activeSilo="nam-phai"
+        targetYear={2100}
+        consensusMode={true}
+        showDualDiff={false}
+        showDaiVanScrubber={false}
+        showDvMenhOverlay={false}
+        showDvSihuaOverlay={false}
+        showLnSihuaOverlay={false}
+        zoomPct={100}
+        mobileBoardMode="overview"
+        onChangeTargetYear={onChangeTargetYear}
+        onToggleDaiVanScrubber={() => {}}
+        onToggleDvMenh={() => {}}
+        onToggleDvSihua={() => {}}
+        onToggleLnSihua={() => {}}
+        onChangeZoomPct={() => {}}
+        onChangeMobileBoardMode={() => {}}
+      />,
+    );
+    expect((screen.getByRole('button', { name: 'Năm sau' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('year-calendar-range-label').textContent).toBe('2092 – 2100');
+    expect((screen.getByTestId('year-calendar-next-cycle') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByTestId('year-calendar-cell-2101')).toBeNull();
+  });
+
   it('ShareChartDialog renders an explicit accessible close button on mobile drawer without #hash jargon', () => {
     mockViewport(false);
     const onOpenChange = vi.fn();

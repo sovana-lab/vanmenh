@@ -305,11 +305,16 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   const effectiveRectStatus =
     rectStatusOverride ?? (rectification ? rectification.status : null);
 
+  const prevFetchedTargetYearRef = useRef<number>(profile.targetYear);
+
   useEffect(() => {
     const shouldFetchBundle = hasRealBirthDate || (hasCast && isStandaloneToolView);
     if (!shouldFetchBundle) return;
     const ctrl = new AbortController();
-    const delayMs = isLandingRoute ? 350 : 0;
+    const isTargetYearStep = prevFetchedTargetYearRef.current !== profile.targetYear;
+    prevFetchedTargetYearRef.current = profile.targetYear;
+    // Coalesce rapid `<` / `>` year stepper clicks while keeping initial cast instant
+    const delayMs = isLandingRoute ? 350 : isTargetYearStep ? 160 : 0;
 
     const timer = window.setTimeout(() => {
       setBundleLoading(true);
@@ -648,11 +653,11 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   );
 
   const handleToggleSilo = useCallback((silo: ActiveSiloMode) => {
-    setProfile((prev) => ({ ...prev, activeSilo: silo }));
+    setProfile((prev) => (prev.activeSilo === silo ? prev : { ...prev, activeSilo: silo }));
   }, []);
 
   const handleChangeTargetYear = useCallback((year: number) => {
-    setProfile((prev) => ({ ...prev, targetYear: year }));
+    setProfile((prev) => (prev.targetYear === year ? prev : { ...prev, targetYear: year }));
   }, []);
 
   const handleCopyShareUrl = useCallback(async () => {

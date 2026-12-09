@@ -436,6 +436,7 @@ export function PalaceEditorialSheet({
 
   const effectiveTargetYear =
     sheet.luuNienSummary?.targetYear ?? targetYear ?? new Date().getFullYear();
+  const displayTargetYear = targetYear ?? effectiveTargetYear;
   const eastAsianAge =
     sheet.luuNienSummary?.nominalAge ??
     (temporal ? Math.max(1, effectiveTargetYear - temporal.lunarActive.lunarYear + 1) : 1);
@@ -1196,7 +1197,8 @@ export function PalaceEditorialSheet({
       {studioMode ? (
         <ChartToolbar
           activeSilo={effectiveSilo}
-          targetYear={effectiveTargetYear}
+          targetYear={displayTargetYear}
+          birthYear={temporal?.lunarActive.lunarYear}
           consensusMode={consensusMode}
           hasSihuaFork={hasSihuaFork}
           forkedStars={forkedStars}

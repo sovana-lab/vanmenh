@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState, type KeyboardEvent } from 'react';
 import {
   ArrowLeftRight,
   BookOpenCheck,
+  Calendar,
   CalendarDays,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Compass,
@@ -12,6 +14,7 @@ import {
   Maximize2,
   Minimize2,
   Printer,
+  RotateCcw,
   SlidersHorizontal,
 } from 'lucide-react';
 import { cn } from '../../lib/cn';
@@ -26,6 +29,7 @@ export type BoardViewMode = 'overview' | 'full-grid' | 'cards';
 export interface ChartToolbarProps {
   activeSilo: ActiveSiloMode;
   targetYear: number;
+  birthYear?: number;
   consensusMode: boolean;
   hasSihuaFork?: boolean;
   forkedStars?: string[];
@@ -63,9 +67,50 @@ const SILO_OPTIONS: readonly { id: ActiveSiloMode; label: string }[] = [
   { id: 'bac-phai-phi-tinh', label: 'Phi Tinh' },
 ];
 
+const MIN_TARGET_YEAR = 1900;
+const MAX_TARGET_YEAR = 2100;
+const CALENDAR_PAGE_SIZE = 12;
+
+const CAN_VI = ['Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ', 'Canh', 'Tân', 'Nhâm', 'Quý'] as const;
+const CHI_VI = [
+  'Tý',
+  'Sửu',
+  'Dần',
+  'Mão',
+  'Thìn',
+  'Tỵ',
+  'Ngọ',
+  'Mùi',
+  'Thân',
+  'Dậu',
+  'Tuất',
+  'Hợi',
+] as const;
+
+function clampTargetYear(year: number): number {
+  const safeYear = Number.isFinite(year) ? Math.trunc(year) : new Date().getFullYear();
+  return Math.min(MAX_TARGET_YEAR, Math.max(MIN_TARGET_YEAR, safeYear));
+}
+
+function formatYearCanChi(year: number): string {
+  const stem = CAN_VI[((year - 4) % 10 + 10) % 10] ?? '';
+  const branch = CHI_VI[((year - 4) % 12 + 12) % 12] ?? '';
+  return `${stem} ${branch}`;
+}
+
+/**
+ * Aligns each 12-year calendar page to a full 12-year Địa Chi cycle (Tý -> Hợi),
+ * starting from 1900 (Canh Tý).
+ */
+function getCalendarPageStart(year: number): number {
+  const clamped = clampTargetYear(year);
+  return Math.floor((clamped - MIN_TARGET_YEAR) / CALENDAR_PAGE_SIZE) * CALENDAR_PAGE_SIZE + MIN_TARGET_YEAR;
+}
+
 export function ChartToolbar({
   activeSilo,
   targetYear,
+  birthYear,
   consensusMode,
   hasSihuaFork = false,
   forkedStars = [],
@@ -97,10 +142,85 @@ export function ChartToolbar({
   onOpenXRay,
 }: ChartToolbarProps) {
   const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [yearPickerOpen, setYearPickerOpen] = useState(false);
+  const clampedTargetYear = clampTargetYear(targetYear);
+  const [calendarPageStart, setCalendarPageStart] = useState(() => getCalendarPageStart(clampedTargetYear));
+  const [focusedCalendarYear, setFocusedCalendarYear] = useState<number>(clampedTargetYear);
+
+  useEffect(() => {
+    setCalendarPageStart(getCalendarPageStart(clampedTargetYear));
+    setFocusedCalendarYear(clampedTargetYear);
+  }, [clampedTargetYear]);
 
   if (toolbarMode === 'hidden') return null;
 
   const isCompact = toolbarMode === 'compact';
+  const currentCalendarYear = clampTargetYear(new Date().getFullYear());
+  const targetYearCanChi = formatYearCanChi(clampedTargetYear);
+  const calendarPageEnd = Math.min(MAX_TARGET_YEAR, calendarPageStart + CALENDAR_PAGE_SIZE - 1);
+  const canPrevPage = calendarPageStart > MIN_TARGET_YEAR;
+  const canNextPage = calendarPageStart + CALENDAR_PAGE_SIZE <= MAX_TARGET_YEAR;
+  const pageYears = Array.from(
+    { length: calendarPageEnd - calendarPageStart + 1 },
+    (_, idx) => calendarPageStart + idx,
+  );
+  const pageRows: number[][] = [];
+  for (let i = 0; i < pageYears.length; i += 3) {
+    pageRows.push(pageYears.slice(i, i + 3));
+  }
+  const activeGridFocusYear =
+    focusedCalendarYear >= calendarPageStart && focusedCalendarYear <= calendarPageEnd
+      ? focusedCalendarYear
+      : clampedTargetYear >= calendarPageStart && clampedTargetYear <= calendarPageEnd
+        ? clampedTargetYear
+        : calendarPageStart;
+
+  function focusCalendarCell(year: number) {
+    window.requestAnimationFrame(() => {
+      const btn = document.querySelector<HTMLButtonElement>(
+        `[data-testid="year-calendar-cell-${year}"]`,
+      );
+      btn?.focus();
+    });
+  }
+
+  function handleYearPickerOpenChange(nextOpen: boolean) {
+    if (nextOpen) {
+      setCalendarPageStart(getCalendarPageStart(clampedTargetYear));
+      setFocusedCalendarYear(clampedTargetYear);
+    }
+    setYearPickerOpen(nextOpen);
+  }
+
+  function handleSelectCalendarYear(year: number) {
+    const next = clampTargetYear(year);
+    if (next !== clampedTargetYear) {
+      onChangeTargetYear?.(next);
+    }
+    setYearPickerOpen(false);
+  }
+
+  function handleCalendarCellKeyDown(e: KeyboardEvent<HTMLButtonElement>, year: number) {
+    let delta = 0;
+    if (e.key === 'ArrowRight') delta = 1;
+    else if (e.key === 'ArrowLeft') delta = -1;
+    else if (e.key === 'ArrowDown') delta = 3;
+    else if (e.key === 'ArrowUp') delta = -3;
+    else if (e.key === 'PageDown') delta = CALENDAR_PAGE_SIZE;
+    else if (e.key === 'PageUp') delta = -CALENDAR_PAGE_SIZE;
+    else if (e.key === 'Home') delta = calendarPageStart - year;
+    else if (e.key === 'End') delta = calendarPageEnd - year;
+    else return;
+
+    e.preventDefault();
+    const nextYear = clampTargetYear(year + delta);
+    const nextPageStart = getCalendarPageStart(nextYear);
+    if (nextPageStart !== calendarPageStart) {
+      setCalendarPageStart(nextPageStart);
+    }
+    setFocusedCalendarYear(nextYear);
+    focusCalendarCell(nextYear);
+  }
 
   return (
     <TooltipProvider delayDuration={250}>
@@ -139,19 +259,188 @@ export function ChartToolbar({
               <button
                 type="button"
                 aria-label="Năm trước"
-                onClick={() => onChangeTargetYear(Math.max(1900, targetYear - 1))}
-                className="inline-flex min-h-[44px] min-w-[40px] lg:min-h-[32px] lg:min-w-[28px] lg:h-8 items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--ink-deep)] cursor-pointer"
+                disabled={clampedTargetYear <= MIN_TARGET_YEAR}
+                onClick={() => onChangeTargetYear(Math.max(MIN_TARGET_YEAR, clampedTargetYear - 1))}
+                className="inline-flex min-h-[44px] min-w-[40px] lg:min-h-[32px] lg:min-w-[28px] lg:h-8 items-center justify-center text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--ink-deep)] active:scale-95 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
               >
                 <ChevronLeft size={14} aria-hidden="true" />
               </button>
-              <span className="mono px-1 text-[12px] font-semibold text-[var(--ink-deep)] whitespace-nowrap">
-                {targetYear}
-              </span>
+
+              <Popover open={yearPickerOpen} onOpenChange={handleYearPickerOpenChange}>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    data-testid="toolbar-year-picker-trigger"
+                    aria-label={`Mở lịch chọn năm Lưu Niên (đang xem ${clampedTargetYear} · ${targetYearCanChi})`}
+                    aria-haspopup="dialog"
+                    aria-expanded={yearPickerOpen}
+                    title={`Chọn năm Lưu Niên (${clampedTargetYear} · ${targetYearCanChi})`}
+                    className={cn(
+                      'inline-flex min-h-[44px] lg:min-h-[32px] lg:h-8 items-center gap-1 border-x border-[var(--border-fine)] px-2 text-[12px] font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--astral-gold)]',
+                      yearPickerOpen
+                        ? 'bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
+                        : 'text-[var(--ink-deep)] hover:bg-[var(--bg-elevated)] hover:text-[var(--vermilion-ink)]',
+                    )}
+                  >
+                    <Calendar size={12} aria-hidden="true" className="opacity-75 shrink-0" />
+                    <span className="mono">{clampedTargetYear}</span>
+                    <ChevronDown
+                      size={11}
+                      aria-hidden="true"
+                      className={cn(
+                        'opacity-65 transition-transform duration-150 shrink-0',
+                        yearPickerOpen && 'rotate-180',
+                      )}
+                    />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="start"
+                  sideOffset={6}
+                  data-testid="toolbar-year-calendar-popover"
+                  aria-label="Lịch chọn năm Lưu Niên"
+                  onOpenAutoFocus={(e) => {
+                    e.preventDefault();
+                    focusCalendarCell(clampedTargetYear);
+                  }}
+                  className="w-[min(292px,calc(100vw-2rem))] p-3 flex flex-col gap-2.5"
+                >
+                  {/* Calendar Header: 12-year cycle navigation */}
+                  <div className="flex items-center justify-between gap-1">
+                    <button
+                      type="button"
+                      data-testid="year-calendar-prev-cycle"
+                      aria-label="Chu kỳ 12 năm trước"
+                      disabled={!canPrevPage}
+                      onClick={() =>
+                        setCalendarPageStart((prev) => {
+                          const next = Math.max(MIN_TARGET_YEAR, prev - CALENDAR_PAGE_SIZE);
+                          setFocusedCalendarYear(next);
+                          return next;
+                        })
+                      }
+                      className="inline-flex h-10 w-10 lg:h-8 lg:w-8 items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] hover:text-[var(--ink-deep)] active:scale-95 disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
+                    >
+                      <ChevronLeft size={15} aria-hidden="true" />
+                    </button>
+                    <div className="flex flex-col items-center leading-tight">
+                      <span
+                        data-testid="year-calendar-range-label"
+                        className="mono text-[13px] font-bold text-[var(--ink-deep)]"
+                      >
+                        {calendarPageStart} – {calendarPageEnd}
+                      </span>
+                      <span className="text-[10px] font-medium text-[var(--ink-muted)]">
+                        Lịch năm Lưu Niên (12 Chi)
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      data-testid="year-calendar-next-cycle"
+                      aria-label="Chu kỳ 12 năm sau"
+                      disabled={!canNextPage}
+                      onClick={() =>
+                        setCalendarPageStart((prev) => {
+                          const next = Math.min(getCalendarPageStart(MAX_TARGET_YEAR), prev + CALENDAR_PAGE_SIZE);
+                          setFocusedCalendarYear(next);
+                          return next;
+                        })
+                      }
+                      className="inline-flex h-10 w-10 lg:h-8 lg:w-8 items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] hover:text-[var(--ink-deep)] active:scale-95 disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
+                    >
+                      <ChevronRight size={15} aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  {/* 3x4 Calendar Year Grid (Tý -> Hợi) */}
+                  <div
+                    role="grid"
+                    aria-label="Danh sách năm trong chu kỳ 12 năm"
+                    className="flex flex-col gap-1.5"
+                  >
+                    {pageRows.map((rowYears) => (
+                      <div key={rowYears[0]} role="row" className="grid grid-cols-3 gap-1.5">
+                        {rowYears.map((year) => {
+                          const isSelected = year === clampedTargetYear;
+                          const isCurrent = year === currentCalendarYear;
+                          const canChi = formatYearCanChi(year);
+                          const age =
+                            birthYear !== undefined && year >= birthYear ? year - birthYear + 1 : null;
+                          return (
+                            <div key={year} role="gridcell" aria-selected={isSelected}>
+                              <button
+                                type="button"
+                                data-testid={`year-calendar-cell-${year}`}
+                                tabIndex={year === activeGridFocusYear ? 0 : -1}
+                                aria-pressed={isSelected}
+                                aria-current={isCurrent ? 'date' : undefined}
+                                title={
+                                  age !== null
+                                    ? `Năm ${year} (${canChi}) · ${age} tuổi Âm`
+                                    : `Năm ${year} (${canChi})`
+                                }
+                                onClick={() => handleSelectCalendarYear(year)}
+                                onFocus={() => setFocusedCalendarYear(year)}
+                                onKeyDown={(e) => handleCalendarCellKeyDown(e, year)}
+                                className={cn(
+                                  'group relative flex min-h-[44px] w-full flex-col items-center justify-center rounded-sm border px-1.5 py-2 text-center transition-all duration-150 cursor-pointer active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--astral-gold)]',
+                                  isSelected
+                                    ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)] shadow-xs'
+                                    : isCurrent
+                                      ? 'border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--ink-deep)] hover:border-[var(--astral-gold)]'
+                                      : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-deep)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]',
+                                )}
+                              >
+                                <span className="mono text-[13px] font-bold leading-tight">{year}</span>
+                                <span
+                                  className={cn(
+                                    'mt-0.5 text-[10px] leading-tight whitespace-nowrap',
+                                    isSelected ? 'text-[var(--vermilion-ink)] font-semibold' : 'text-[var(--ink-muted)]',
+                                  )}
+                                >
+                                  {canChi}
+                                </span>
+                                {isCurrent && (
+                                  <span
+                                    aria-hidden="true"
+                                    className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-[var(--astral-gold)]"
+                                  />
+                                )}
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Footer: Quick jump to current year + active Can Chi summary */}
+                  <div className="flex items-center justify-between gap-2 border-t border-[var(--border-fine)] pt-2">
+                    <button
+                      type="button"
+                      data-testid="year-calendar-today-btn"
+                      onClick={() => handleSelectCalendarYear(currentCalendarYear)}
+                      className="inline-flex min-h-[38px] lg:min-h-[32px] items-center gap-1 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2.5 text-[11px] font-semibold text-[var(--ink-deep)] transition-colors hover:border-[var(--astral-gold-border)] hover:bg-[var(--astral-gold-soft)] hover:text-[var(--astral-gold-ink)] active:scale-[0.98] cursor-pointer"
+                    >
+                      <RotateCcw size={11} aria-hidden="true" />
+                      <span>Năm nay ({currentCalendarYear})</span>
+                    </button>
+                    <span className="text-[11px] font-medium text-[var(--ink-muted)] whitespace-nowrap">
+                      {targetYearCanChi}
+                      {birthYear !== undefined && clampedTargetYear >= birthYear
+                        ? ` · ${clampedTargetYear - birthYear + 1}t`
+                        : ''}
+                    </span>
+                  </div>
+                </PopoverContent>
+              </Popover>
+
               <button
                 type="button"
                 aria-label="Năm sau"
-                onClick={() => onChangeTargetYear(Math.min(2100, targetYear + 1))}
-                className="inline-flex min-h-[44px] min-w-[40px] lg:min-h-[32px] lg:min-w-[28px] lg:h-8 items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--ink-deep)] cursor-pointer"
+                disabled={clampedTargetYear >= MAX_TARGET_YEAR}
+                onClick={() => onChangeTargetYear(Math.min(MAX_TARGET_YEAR, clampedTargetYear + 1))}
+                className="inline-flex min-h-[44px] min-w-[40px] lg:min-h-[32px] lg:min-w-[28px] lg:h-8 items-center justify-center text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--ink-deep)] active:scale-95 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
               >
                 <ChevronRight size={14} aria-hidden="true" />
               </button>
@@ -338,7 +627,7 @@ export function ChartToolbar({
                         : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)]',
                     )}
                   >
-                    Lưu Niên {targetYear}
+                    Lưu Niên {clampedTargetYear}
                   </button>
                   {onToggleBorrowedVcdStars && (
                     <button
