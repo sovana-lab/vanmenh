@@ -21,6 +21,10 @@ import { TopographicTimeRing } from '../src/components/TopographicTimeRing';
 import { DEMO_PRESETS, parseProfileFromUrl, serializeProfileToUrl } from '../src/lib/urlState';
 import { createMockBundle, createMockRectification } from './fixtures/mockBundle';
 
+vi.mock('../src/lib/posterFontCss', () => ({
+  getEmbeddedPosterFontCss: () => '',
+}));
+
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 let mountedRoot: Root | null = null;

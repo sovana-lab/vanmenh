@@ -227,4 +227,50 @@ describe('Client Bundle Decoupling & Zero-Leak Security Verification', () => {
     expect(validAsset.intercepted).toBe(true);
     expect(validAsset.status).toBe(200);
   });
+
+  it('vercel.json serves X-Robots-Tag index, follow on / while keeping noindex, nofollow on /vi/east*, /en/west*, and /api/*', () => {
+    const vercelConfig = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'vercel.json'), 'utf8')) as {
+      headers?: Array<{
+        source: string;
+        headers: Array<{ key: string; value: string }>;
+      }>;
+    };
+
+    const rules = vercelConfig.headers ?? [];
+    expect(rules.length).toBeGreaterThan(0);
+
+    const resolveHeaders = (pathname: string): Record<string, string> => {
+      const resolved: Record<string, string> = {};
+      for (const rule of rules) {
+        const pattern = new RegExp(`^${rule.source}$`);
+        if (pattern.test(pathname)) {
+          for (const h of rule.headers) {
+            resolved[h.key.toLowerCase()] = h.value;
+          }
+        }
+      }
+      return resolved;
+    };
+
+    expect(resolveHeaders('/')['x-robots-tag']).toBe('index, follow');
+    expect(resolveHeaders('/agents')['x-robots-tag']).toBe('index, follow');
+    expect(resolveHeaders('/sitemap.xml')['x-robots-tag']).toBe('index, follow');
+    expect(resolveHeaders('/skill.md')['x-robots-tag']).toBe('index, follow');
+    expect(resolveHeaders('/llms.txt')['x-robots-tag']).toBe('index, follow');
+
+    for (const noindexPath of [
+      '/vi/east',
+      '/vi/east/tu-vi',
+      '/en/west',
+      '/en/west/natal',
+      '/api/health',
+      '/api/agent',
+      '/api/mcp',
+      '/api/west/natal',
+    ]) {
+      expect(resolveHeaders(noindexPath)['x-robots-tag'], `X-Robots-Tag for ${noindexPath}`).toBe(
+        'noindex, nofollow',
+      );
+    }
+  });
 });

@@ -11,6 +11,10 @@ import { TermHelpPopover } from '../src/components/ui/term-help-popover';
 import { DEMO_PRESETS, parseProfileFromUrl } from '../src/lib/urlState';
 import { createMockBundle } from './fixtures/mockBundle';
 
+vi.mock('../src/lib/posterFontCss', () => ({
+  getEmbeddedPosterFontCss: () => '',
+}));
+
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 function mockViewport(isDesktop: boolean) {
@@ -375,25 +379,31 @@ describe('Phase 2 QA & Security Regressions', () => {
     const profile = DEMO_PRESETS[0]!.profile;
     const bundle = createMockBundle('saigon-1968');
 
-    // 1) Fallback data:image/svg+xml path when URL.createObjectURL is unavailable (default JSDOM)
-    const fallbackView = render(
-      <LazyMotion features={domAnimation} strict>
-        <MotionConfig reducedMotion="always">
-          <RetinaPosterModal isOpen={true} profile={profile} bundle={bundle} onClose={() => {}} />
-        </MotionConfig>
-      </LazyMotion>,
-    );
-    const fallbackPreview = fallbackView.container.querySelector('.vm-poster-preview');
-    expect(fallbackPreview).not.toBeNull();
-    expect(fallbackPreview!.querySelector('svg')).toBeNull();
-    const fallbackImg = screen.getByTestId('poster-svg-preview-img') as HTMLImageElement;
-    expect(fallbackImg.tagName).toBe('IMG');
-    expect(fallbackImg.getAttribute('src')).toMatch(/^data:image\/svg\+xml;charset=utf-8,/);
-    fallbackView.unmount();
-
-    // 2) Blob URL path when URL.createObjectURL / revokeObjectURL exist (browser runtime)
     const origCreate = URL.createObjectURL;
     const origRevoke = URL.revokeObjectURL;
+
+    // 1) Fallback data:image/svg+xml path when URL.createObjectURL is unavailable
+    Object.defineProperty(URL, 'createObjectURL', { value: undefined, configurable: true, writable: true });
+    try {
+      const fallbackView = render(
+        <LazyMotion features={domAnimation} strict>
+          <MotionConfig reducedMotion="always">
+            <RetinaPosterModal isOpen={true} profile={profile} bundle={bundle} onClose={() => {}} />
+          </MotionConfig>
+        </LazyMotion>,
+      );
+      const fallbackPreview = fallbackView.container.querySelector('.vm-poster-preview');
+      expect(fallbackPreview).not.toBeNull();
+      expect(fallbackPreview!.querySelector('svg')).toBeNull();
+      const fallbackImg = screen.getByTestId('poster-svg-preview-img') as HTMLImageElement;
+      expect(fallbackImg.tagName).toBe('IMG');
+      expect(fallbackImg.getAttribute('src')).toMatch(/^data:image\/svg\+xml;charset=utf-8,/);
+      fallbackView.unmount();
+    } finally {
+      Object.defineProperty(URL, 'createObjectURL', { value: origCreate, configurable: true, writable: true });
+    }
+
+    // 2) Blob URL path when URL.createObjectURL / revokeObjectURL exist (browser runtime)
     const createMock = vi.fn(() => 'blob:mock-poster-svg');
     const revokeMock = vi.fn();
     Object.defineProperty(URL, 'createObjectURL', { value: createMock, configurable: true, writable: true });

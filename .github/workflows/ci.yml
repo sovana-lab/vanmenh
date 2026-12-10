@@ -40,3 +40,6 @@ jobs:
 
       - name: Run unit & integration tests
         run: pnpm run test
+
+      - name: Verify AI & MCP guardrails
+        run: pnpm run test:guardrails
