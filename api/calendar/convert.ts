@@ -29,13 +29,13 @@ export default {
     const bodyCheck = await readJsonBody(request, 32 * 1024);
     if ('response' in bodyCheck) return bodyCheck.response;
 
-    const inputCheck = validateCalendarConvertBody(bodyCheck.data);
-    if ('response' in inputCheck) return inputCheck.response;
-
-    const req = inputCheck.data;
-
     try {
       await ensureServerDataReady();
+
+      const inputCheck = validateCalendarConvertBody(bodyCheck.data);
+      if ('response' in inputCheck) return inputCheck.response;
+
+      const req = inputCheck.data;
 
       if (req.mode === 'solar-to-lunar') {
         let temporal;

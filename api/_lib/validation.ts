@@ -131,13 +131,20 @@ export interface ValidatedTrachNhatRequest {
   topN: number;
 }
 
-function preserveNonFinite(val: unknown): unknown {
+class DepthLimitError extends Error {}
+
+const MAX_VALIDATION_DEPTH = 24;
+
+function preserveNonFinite(val: unknown, depth = 0): unknown {
+  if (depth > MAX_VALIDATION_DEPTH) {
+    throw new DepthLimitError('Dữ liệu đầu vào có cấu trúc lồng nhau quá sâu.');
+  }
   if (typeof val === 'number' && !Number.isFinite(val)) return '__NON_FINITE__';
-  if (Array.isArray(val)) return val.map(preserveNonFinite);
+  if (Array.isArray(val)) return val.map((item) => preserveNonFinite(item, depth + 1));
   if (val && typeof val === 'object') {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
-      if (v !== undefined) out[k] = preserveNonFinite(v);
+      if (v !== undefined) out[k] = preserveNonFinite(v, depth + 1);
     }
     return out;
   }
@@ -148,9 +155,18 @@ function runVal<T>(
   op: string,
   payload: unknown,
 ): { ok: true; data: T } | { ok: false; response: Response } {
+  let sanitized: unknown;
+  try {
+    sanitized = preserveNonFinite(payload, 0);
+  } catch (err) {
+    if (err instanceof DepthLimitError) {
+      return { ok: false, response: errorResponse(400, 'VALIDATION_ERROR', err.message) };
+    }
+    throw err;
+  }
   const res = vanmenhWasm<{ ok: true; data: T } | { ok: false; message: string }>(
     op,
-    preserveNonFinite(payload),
+    sanitized,
   );
   if (!res.ok) {
     return { ok: false, response: errorResponse(400, 'VALIDATION_ERROR', res.message) };
@@ -161,8 +177,19 @@ function runVal<T>(
 export function validateLocationQuery(
   url: URL,
 ): { ok: true; data: ValidatedLocationQuery } | { ok: false; response: Response } {
+  const q = url.searchParams.get('q') ?? '';
+  if (q.length > 120) {
+    return {
+      ok: false,
+      response: errorResponse(
+        400,
+        'VALIDATION_ERROR',
+        'Từ khóa tìm kiếm địa danh không được vượt quá 120 ký tự.',
+      ),
+    };
+  }
   return runVal('val.locationQuery', {
-    q: url.searchParams.get('q') ?? '',
+    q,
     limitRaw: url.searchParams.get('limit'),
   });
 }
@@ -170,7 +197,16 @@ export function validateLocationQuery(
 export function validateCalendarConvertBody(
   body: Record<string, unknown>,
 ): { ok: true; data: ValidatedCalendarConvertRequest } | { ok: false; response: Response } {
-  return runVal('val.calendarConvert', body);
+  return runVal('val.calendarConvert', {
+    mode: body.mode,
+    year: body.year,
+    month: body.month,
+    day: body.day,
+    isLeapMonth: body.isLeapMonth,
+    location: body.location,
+    calendarMode: body.calendarMode,
+    leapMonthPolicy: body.leapMonthPolicy,
+  });
 }
 
 export function validateBirthInput(
