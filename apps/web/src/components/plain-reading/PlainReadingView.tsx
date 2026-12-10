@@ -173,7 +173,7 @@ export function PlainReadingView({
                 >
                   {idx + 1}
                 </span>
-                <p className="m-0 text-[16.5px] sm:text-[17px] leading-[1.75] text-[var(--ink-deep)] max-w-[62ch]">
+                <p className="m-0 text-[1.03rem] sm:text-[1.06rem] leading-[var(--vm-reading-leading,1.75)] text-[var(--ink-deep)] max-w-[62ch]">
                   {point}
                 </p>
               </li>
@@ -193,10 +193,10 @@ export function PlainReadingView({
           <h3 className="m-0 font-display text-[1.25rem] sm:text-[1.4rem] font-bold leading-[1.35] text-[var(--ink-deep)]">
             {model.primaryFocus.titleVi}
           </h3>
-          <p className="m-0 text-[16.5px] sm:text-[17px] leading-[1.78] text-[var(--ink-secondary)] max-w-[62ch]">
+          <p className="m-0 text-[1.03rem] sm:text-[1.06rem] leading-[var(--vm-reading-leading,1.78)] text-[var(--ink-secondary)] max-w-[62ch]">
             {model.primaryFocus.bodyVi}
           </p>
-          <p className="m-0 pt-1 text-[14px] leading-relaxed text-[var(--astral-gold-ink)]">
+          <p className="m-0 pt-1 text-[0.9rem] leading-relaxed text-[var(--astral-gold-ink)]">
             {model.primaryFocus.timingHintVi}
           </p>
         </div>
@@ -248,7 +248,7 @@ export function PlainReadingView({
                     </span>
                   </div>
 
-                  <p className="m-0 text-[15.5px] leading-[1.68] text-[var(--ink-secondary)]">
+                  <p className="m-0 text-[0.97rem] leading-[var(--vm-reading-leading,1.68)] text-[var(--ink-secondary)]">
                     {card.oneLineSummaryVi}
                   </p>
                 </div>

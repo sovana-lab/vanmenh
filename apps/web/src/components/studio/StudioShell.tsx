@@ -117,6 +117,12 @@ const SIZE_OPTIONS: ReadonlyArray<{ id: ReadingSizeId; label: string }> = [
 const FONT_OPTIONS: ReadonlyArray<{ id: ReadingFontId; label: string }> = [
   { id: 'modern', label: 'Hiện đại' },
   { id: 'book', label: 'Sách in' },
+  { id: 'calligraphy', label: 'Thư pháp' },
+];
+
+const SPACING_OPTIONS: ReadonlyArray<{ id: ReadingPrefs['spacing']; label: string }> = [
+  { id: 'normal', label: 'Chuẩn' },
+  { id: 'relaxed', label: 'Thoáng' },
 ];
 
 export function StudioShell({
@@ -473,7 +479,7 @@ export function StudioShell({
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                     Kiểu chữ
                   </div>
-                  <div className="grid grid-cols-2 gap-1.5">
+                  <div className="grid grid-cols-3 gap-1">
                     {FONT_OPTIONS.map((opt) => (
                       <button
                         key={opt.id}
@@ -483,6 +489,31 @@ export function StudioShell({
                         className={cn(
                           'min-h-[40px] rounded-lg border text-xs font-medium cursor-pointer',
                           readingPrefs.font === opt.id
+                            ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)] font-semibold'
+                            : 'border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:text-[var(--ink-deep)]',
+                        )}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Line Spacing */}
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                    Giãn dòng
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {SPACING_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        aria-pressed={readingPrefs.spacing === opt.id}
+                        onClick={() => onChangeReadingPrefs({ ...readingPrefs, spacing: opt.id })}
+                        className={cn(
+                          'min-h-[40px] rounded-lg border text-xs font-medium cursor-pointer',
+                          readingPrefs.spacing === opt.id
                             ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)] font-semibold'
                             : 'border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:text-[var(--ink-deep)]',
                         )}
@@ -582,7 +613,7 @@ export function StudioShell({
 
           <footer className="vm-print-hide print:hidden mt-10 border-t border-[var(--border-fine)] px-4 py-5 text-center text-xs text-[var(--ink-muted)] space-y-2">
             <div>
-              VẬN MỆNH™ · Không lưu dữ liệu cá nhân · Biết mệnh để tu tâm · Hiểu thời để giữ mình
+              VẬN MỆNH™ · Hồ sơ chỉ lưu cục bộ trên máy bạn · Biết mệnh để tu tâm · Hiểu thời để giữ mình
             </div>
             <div>
               <button

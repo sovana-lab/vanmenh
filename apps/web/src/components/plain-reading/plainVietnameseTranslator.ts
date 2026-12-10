@@ -125,6 +125,10 @@ const HAN_VIET_REPLACEMENTS: ReadonlyArray<readonly [RegExp, string]> = [
   [/Cung\s*Điền\s*Trạch|Điền\s*Trạch/gi, 'nhà cửa và tài sản ổn định'],
   [/Cung\s*Mệnh/gi, 'tính cách cốt lõi'],
   [/\((?:Miếu|Vượng|Đắc|Bình|Hãm)\)/gi, ''],
+  [/Bát\s*Tự\s*Nhật\s*Chủ/gi, 'thể trạng nền tự nhiên'],
+  [/Nhật\s*Chủ/gi, 'thể trạng nền'],
+  [/\s*\(\d{1,3}\/100(?:\s*[·•-][^)]*)?\)/g, ''],
+  [/\b\d{1,3}\/100\b/g, ''],
   [/(?:Kim\s*tứ\s*cục|Mộc\s*tam\s*cục|Thủy\s*nhị\s*cục|Hỏa\s*lục\s*cục|Thổ\s*ngũ\s*cục)/gi, 'nhịp vận hành tự nhiên của bạn'],
 ];
 
@@ -256,9 +260,12 @@ function buildLifeCard(params: {
   const starTraits = describePalaceStarsEveryday(palace);
 
   const oneLineRaw = chapter?.layer1Practical?.bottomLineVi || '';
-  const oneLineSummaryVi = oneLineRaw
-    ? translateToPlainVi(oneLineRaw)
-    : ensureSentence(fallbackOneLine);
+  const hasRawTechnicalHealthMetric =
+    id === 'suc-khoe' && /(?:Bát\s*Tự|Nhật\s*Chủ|\d+\/100)/i.test(oneLineRaw);
+  const oneLineSummaryVi =
+    oneLineRaw && !hasRawTechnicalHealthMetric
+      ? translateToPlainVi(oneLineRaw)
+      : ensureSentence(fallbackOneLine);
 
   const chapterParagraphs = (chapter?.layer1Practical?.paragraphsVi ?? [])
     .slice(0, 2)
@@ -517,10 +524,9 @@ export function buildPlainReadingModel(
         ? `Giữ nền thật chắc và giảm bớt việc dàn trải trong năm ${focusYear}`
         : `Tập trung tích lũy chiều sâu cho mảng ${strongestCard.titleVi.toLowerCase()} trong năm ${focusYear}`;
 
-  const primaryFocusBody = annualSummary?.plainSummaryVi
-    ? translateToPlainVi(annualSummary.plainSummaryVi)
-    : strongestCard.doListVi[0] ??
-      'Chọn một mục tiêu rõ ràng nhất trong 3 tháng tới, chia thành các bước nhỏ hàng tuần và hoàn thành dứt điểm trước khi mở việc mới.';
+  const primaryFocusBody =
+    strongestCard.doListVi[0] ??
+    'Chọn một mục tiêu rõ ràng nhất trong 3 tháng tới, chia thành các bước nhỏ hàng tuần và hoàn thành dứt điểm trước khi mở việc mới.';
 
   const timingParts: string[] = [];
   if (brightestMonth) {

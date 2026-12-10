@@ -517,6 +517,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
       setStudioTier(nextTier);
       setPrimaryTab('la-so');
       setIsInspectorFocused(false);
+      setPalaceDrawerNonce(0);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
     [hasRealBirthDate],
@@ -729,6 +730,8 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
                 setStudioTier('plain');
                 setInspectorTab('tong-quan');
                 setOverviewSubView('bat-mach');
+                setIsInspectorFocused(false);
+                setPalaceDrawerNonce(0);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               onStartRectificationFromUnknown={() => void startRectificationSession(profile)}

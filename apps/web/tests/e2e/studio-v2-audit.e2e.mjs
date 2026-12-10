@@ -29,15 +29,22 @@ function findFreePort() {
 }
 
 async function waitForHealth(baseUrl, timeoutMs = 20000) {
-  const start = Date.now();
-  while (Date.now() - start < timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
     try {
-      const res = await fetch(`${baseUrl}/api/health`);
+      const res = await fetch(`${baseUrl}/api/health`, {
+        signal: AbortSignal.timeout(Math.min(remaining, 5000)),
+      });
       if (res.ok) return;
     } catch {
       // retry
     }
-    await new Promise((r) => setTimeout(r, 250));
+    const waitMs = Math.min(250, Math.max(0, deadline - Date.now()));
+    if (waitMs > 0) {
+      await new Promise((r) => setTimeout(r, waitMs));
+    }
   }
   throw new Error(`Timed out waiting for ${baseUrl}/api/health`);
 }
@@ -90,6 +97,10 @@ async function launchBrowser() {
 }
 
 async function main() {
+  if (SCREENSHOT_DIR) {
+    fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+  }
+
   const port = await findFreePort();
   const baseUrl = `http://127.0.0.1:${port}`;
   const serverProc = spawn(
@@ -102,10 +113,6 @@ async function main() {
   serverProc.stderr.on('data', (chunk) => {
     serverErr += String(chunk);
   });
-
-  if (SCREENSHOT_DIR) {
-    fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
-  }
 
   let browser;
   try {

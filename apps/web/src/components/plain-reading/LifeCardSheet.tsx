@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   Briefcase,
@@ -76,11 +76,11 @@ function LifeCardSheetBody({
     <div className="flex flex-col gap-6 pt-4 pb-2">
       {/* Main Plain-Vietnamese Narrative */}
       <div className="space-y-4">
-        <p className="m-0 text-[18px] font-semibold leading-[1.6] text-[var(--ink-deep)] max-w-[62ch]">
+        <p className="m-0 text-[1.125rem] font-semibold leading-[1.6] text-[var(--ink-deep)] max-w-[62ch]">
           {card.oneLineSummaryVi}
         </p>
 
-        <div className="space-y-3.5 text-[17px] leading-[1.78] text-[var(--ink-secondary)] max-w-[62ch]">
+        <div className="space-y-3.5 text-[1.06rem] leading-[var(--vm-reading-leading,1.78)] text-[var(--ink-secondary)] max-w-[62ch]">
           {card.deepParagraphsVi.map((para, idx) => (
             <p key={idx} className="m-0">
               {para}
@@ -100,7 +100,7 @@ function LifeCardSheetBody({
               <CheckCircle2 size={16} aria-hidden="true" className="shrink-0 text-[var(--jade-ink)]" />
               <span>Nên ưu tiên</span>
             </div>
-            <ul className="m-0 space-y-2 pl-5 text-[15.5px] leading-[1.7] text-[var(--ink-secondary)]">
+            <ul className="m-0 space-y-2 pl-5 text-[0.97rem] leading-[var(--vm-reading-leading,1.7)] text-[var(--ink-secondary)]">
               {card.doListVi.map((item, idx) => (
                 <li key={idx}>{item}</li>
               ))}
@@ -117,7 +117,7 @@ function LifeCardSheetBody({
               <ShieldAlert size={16} aria-hidden="true" className="shrink-0 text-[var(--astral-gold-ink)]" />
               <span>Nên tránh</span>
             </div>
-            <ul className="m-0 space-y-2 pl-5 text-[15.5px] leading-[1.7] text-[var(--ink-secondary)]">
+            <ul className="m-0 space-y-2 pl-5 text-[0.97rem] leading-[var(--vm-reading-leading,1.7)] text-[var(--ink-secondary)]">
               {card.dontListVi.map((item, idx) => (
                 <li key={idx}>{item}</li>
               ))}
@@ -234,6 +234,18 @@ export function LifeCardSheet({ card, onClose, onOpenBoardPalace }: LifeCardShee
   const isDesktop = useIsDesktop();
   const isOpen = card !== null;
   const Icon = card ? CARD_ICONS[card.id] : Briefcase;
+  const lastTriggerRef = useRef<HTMLElement | null>(null);
+  const skipReturnFocusRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      skipReturnFocusRef.current = false;
+      const active = document.activeElement;
+      if (active instanceof HTMLElement) {
+        lastTriggerRef.current = active;
+      }
+    }
+  }, [isOpen]);
 
   if (isDesktop) {
     return (
@@ -242,6 +254,14 @@ export function LifeCardSheet({ card, onClose, onOpenBoardPalace }: LifeCardShee
           <DialogContent
             hideCloseButton
             data-testid="life-card-sheet"
+            onCloseAutoFocus={(e) => {
+              if (skipReturnFocusRef.current) return;
+              const trigger = lastTriggerRef.current;
+              if (trigger && trigger.isConnected) {
+                e.preventDefault();
+                trigger.focus();
+              }
+            }}
             className="left-auto right-0 top-0 bottom-0 translate-x-0 translate-y-0 h-dvh max-h-dvh w-full max-w-[540px] rounded-none rounded-l-2xl border-l border-[var(--border-strong)] bg-[var(--bg-surface)] p-0 flex flex-col overflow-hidden"
           >
             <div className="flex items-start justify-between gap-3 border-b border-[var(--border-fine)] px-6 py-5 shrink-0">
@@ -282,6 +302,7 @@ export function LifeCardSheet({ card, onClose, onOpenBoardPalace }: LifeCardShee
                 onOpenBoardPalace={
                   onOpenBoardPalace
                     ? (branchIndex) => {
+                        skipReturnFocusRef.current = true;
                         onClose();
                         onOpenBoardPalace(branchIndex);
                       }
@@ -296,7 +317,7 @@ export function LifeCardSheet({ card, onClose, onOpenBoardPalace }: LifeCardShee
   }
 
   return (
-    <Drawer open={isOpen} onOpenChange={(open) => !open && onClose()}>
+    <Drawer open={isOpen} autoFocus onOpenChange={(open) => !open && onClose()}>
       {card && (
         <DrawerContent data-testid="life-card-sheet" className="max-h-[90dvh]">
           <DrawerHeader className="flex-row items-start justify-between gap-3">
@@ -332,6 +353,7 @@ export function LifeCardSheet({ card, onClose, onOpenBoardPalace }: LifeCardShee
             onOpenBoardPalace={
               onOpenBoardPalace
                 ? (branchIndex) => {
+                    skipReturnFocusRef.current = true;
                     onClose();
                     onOpenBoardPalace(branchIndex);
                   }

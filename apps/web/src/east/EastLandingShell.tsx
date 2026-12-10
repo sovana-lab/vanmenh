@@ -133,7 +133,7 @@ export function EastLandingShell({
               audioPlaying={audioPlaying}
               onToggleAudio={onToggleAudio}
               userElement={audioUserElement}
-              triggerVariant="mobile"
+              triggerVariant="rail"
               side="bottom"
               align="end"
             />

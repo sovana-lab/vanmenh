@@ -142,7 +142,7 @@ function DualLayerBody({
               sheet={sheet}
               palaceScore={palaceScore}
               provenanceChips={provenanceChips}
-              showScholarlyXRay={showScholarlyXRay}
+              showScholarlyXRay={showScholarlyXRay || showScholarly}
               readingMode="expert"
               hideHeader
               onSelectBranch={onSelectBranch}
