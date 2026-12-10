@@ -82,6 +82,7 @@ export interface PalaceCellProps {
   scoreObj?: WebExpertPalaceScore;
   isPhiTinh: boolean;
   showDualDiff: boolean;
+  showAllStars?: boolean;
   showDvMenhOverlay: boolean;
   showDvSihuaOverlay: boolean;
   showLnSihuaOverlay: boolean;
@@ -109,6 +110,7 @@ export function PalaceCell({
   scoreObj,
   isPhiTinh,
   showDualDiff,
+  showAllStars = false,
   showDvMenhOverlay,
   showDvSihuaOverlay,
   showLnSihuaOverlay,
@@ -160,9 +162,14 @@ export function PalaceCell({
       : [];
 
   // ponytail: border seam bridges (and mobile-overview T/Tr) already show Tuần/Triệt; filter all variants from body lists
-  const visibleMinorStars = collectDisplayMinorStars(palace, isPhiTinh).filter(
+  const allDisplayMinorStars = collectDisplayMinorStars(palace, isPhiTinh).filter(
     (s) => !isTuanTrietVariant(s.name),
   );
+  // In clean Tier 2 default mode (showAllStars === false), only show minor stars carrying Tứ Hóa
+  // so every cell stays breathable with Chính Tinh + Tứ Hóa + Tuần/Triệt.
+  const visibleMinorStars = showAllStars
+    ? allDisplayMinorStars
+    : allDisplayMinorStars.filter((s) => Boolean(s.sihuaTransform));
   const visibleMinorStarNames = new Set(visibleMinorStars.map((s) => normalizeStarLabel(s.name)));
   const dedupedTamKhong = palace.tamKhongTypes.filter((tk) => {
     const norm = normalizeStarLabel(tk);
@@ -336,42 +343,17 @@ export function PalaceCell({
             )}
           </div>
 
-          {/* Two-column Auxiliary Stars: Cát Tinh left, Hung/Sát Tinh right-aligned */}
-          <div className="laso-minor-stars" style={{ marginTop: '0.24rem' }}>
-            <div className="laso-minor-col laso-minor-col-cat">
-              {catStars.map((s, idx) => {
-                const elem = resolveStarElement(s.name, palace.branchIndex, s.elementVi);
-                return (
-                  <span
-                    key={`${s.name}-${idx}`}
-                    className={`laso-minor-star-item ${s.sihuaTransform ? 'has-sihua' : 'is-plain'} elem-${elem}`}
-                    style={{ fontWeight: s.sihuaTransform ? 700 : 500 }}
-                  >
-                    {s.name}
-                    {s.brightness ? (
-                      <span className="laso-star-brightness"> ({s.brightness})</span>
-                    ) : null}
-                    {s.sihuaTransform ? (
-                      <span
-                        className="mono laso-sihua-pill"
-                        style={sihuaBadgeStyle(s.sihuaTransform)}
-                      >
-                        {s.sihuaTransform.replace('Hóa ', '')}
-                      </span>
-                    ) : null}
-                  </span>
-                );
-              })}
-            </div>
-            {(!isPhiTinh || hungStars.length > 0) && (
-              <div className="laso-minor-col laso-minor-col-hung">
-                {hungStars.map((s, idx) => {
+          {/* Two-column Auxiliary Stars: hidden when empty (clean default shows Chính Tinh + Tứ Hóa + Tuần/Triệt only) */}
+          {(catStars.length > 0 || hungStars.length > 0) && (
+            <div className="laso-minor-stars" style={{ marginTop: '0.24rem' }}>
+              <div className="laso-minor-col laso-minor-col-cat">
+                {catStars.map((s, idx) => {
                   const elem = resolveStarElement(s.name, palace.branchIndex, s.elementVi);
                   return (
                     <span
                       key={`${s.name}-${idx}`}
                       className={`laso-minor-star-item ${s.sihuaTransform ? 'has-sihua' : 'is-plain'} elem-${elem}`}
-                      style={{ fontWeight: 600 }}
+                      style={{ fontWeight: s.sihuaTransform ? 700 : 500 }}
                     >
                       {s.name}
                       {s.brightness ? (
@@ -389,8 +371,35 @@ export function PalaceCell({
                   );
                 })}
               </div>
-            )}
-          </div>
+              {(!isPhiTinh || hungStars.length > 0) && (
+                <div className="laso-minor-col laso-minor-col-hung">
+                  {hungStars.map((s, idx) => {
+                    const elem = resolveStarElement(s.name, palace.branchIndex, s.elementVi);
+                    return (
+                      <span
+                        key={`${s.name}-${idx}`}
+                        className={`laso-minor-star-item ${s.sihuaTransform ? 'has-sihua' : 'is-plain'} elem-${elem}`}
+                        style={{ fontWeight: 600 }}
+                      >
+                        {s.name}
+                        {s.brightness ? (
+                          <span className="laso-star-brightness"> ({s.brightness})</span>
+                        ) : null}
+                        {s.sihuaTransform ? (
+                          <span
+                            className="mono laso-sihua-pill"
+                            style={sihuaBadgeStyle(s.sihuaTransform)}
+                          >
+                            {s.sihuaTransform.replace('Hóa ', '')}
+                          </span>
+                        ) : null}
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Palace Footer: Overlays (only when enabled) / Phi Tinh (only in Phi Tinh) & Tuần/Triệt */}
@@ -529,7 +538,7 @@ export function PalaceCell({
                 </span>
               )}
             </span>
-            {!isPhiTinh && (
+            {!isPhiTinh && showAllStars && (
               <span
                 className={`laso-foot-ring-label elem-${resolveStarElement(palace.trangSinhLabel, palace.branchIndex)}`}
                 style={{ fontWeight: 600 }}

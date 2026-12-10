@@ -46,7 +46,7 @@ export function LandingPage({
   };
 
   return (
-    <div className="vm-workspace-column mx-auto max-w-[1140px] py-2 sm:py-4">
+    <div className="vm-workspace-column mx-auto max-w-[1140px] overflow-x-clip px-3 py-2 sm:px-4 sm:py-4">
       {/* Clean 50/50 Editorial Sheet: Minimal Title + Mountain Scroll + Motto | Live Cast Form */}
       {!hasCast && (
         <section className="grid grid-cols-1 items-start lg:items-stretch gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:gap-9">
@@ -60,6 +60,10 @@ export function LandingPage({
               <h1 className="m-0 font-display text-[1.75rem] font-bold leading-[1.15] tracking-tight text-[var(--ink-deep)] sm:text-[2.25rem]">
                 Lập Lá Số Tử Vi &amp; Bát Tự
               </h1>
+
+              <p className="m-0 max-w-[46ch] text-[15px] leading-relaxed text-[var(--ink-secondary)]">
+                Đọc bản tóm tắt tiếng Việt đời thường dễ hiểu trước, mở toàn bàn 12 cung bất cứ lúc nào bạn muốn soi kỹ hơn.
+              </p>
 
               <div className="flex flex-wrap items-center gap-2.5 pt-1">
                 <a

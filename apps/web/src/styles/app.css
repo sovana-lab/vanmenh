@@ -2957,3 +2957,22 @@ pre {
     bottom: 1.25rem;
   }
 }
+
+/* Studio v2 Tier 2 clean-stars breathing room & Helio P35 mobile compositor hygiene */
+.laso-grid.is-clean-stars .laso-palace {
+  min-height: 128px;
+  padding: 0.7rem 0.75rem;
+}
+
+.laso-grid.is-clean-stars .laso-major-star-name {
+  font-size: 0.96rem;
+  letter-spacing: -0.005em;
+}
+
+@media (max-width: 1023px) {
+  .vm-glass-chrome,
+  .laso-glass-frame {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}

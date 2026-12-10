@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
-import { X } from 'lucide-react';
 import type { ActiveSiloMode } from '../lib/urlState';
 import { useDialogA11y } from '../lib/useDialogA11y';
 import type {
@@ -12,19 +11,11 @@ import type {
 } from '../types/viewModels';
 import { DaiVanTimelineScrubber } from './DaiVanTimelineScrubber';
 import { MobilePalaceDeck } from './MobilePalaceDeck';
-import { SelectedPalaceDrawer } from './SelectedPalaceDrawer';
 import { ChartToolbar } from './studio/ChartToolbar';
 import type { ToolbarMode } from '../lib/workspacePrefs';
-import { PalaceDetailContent } from './studio/PalaceDetailContent';
-import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-} from './ui/drawer';
 import { CenterThienBan } from './palace-editorial/CenterThienBan';
 import { ChartCustomizeSheet } from './palace-editorial/ChartCustomizeSheet';
+import { DualLayerPalaceSheet } from './palace-editorial/DualLayerPalaceSheet';
 import { PalaceCell } from './palace-editorial/PalaceCell';
 import {
   CANONICAL_MOBILE_GRID_WIDTH,
@@ -140,6 +131,7 @@ export function PalaceEditorialSheet({
   const [showDvSihuaOverlay, setShowDvSihuaOverlay] = useState<boolean>(defaultShowDvOverlay);
   const [showLnSihuaOverlay, setShowLnSihuaOverlay] = useState<boolean>(defaultShowLnOverlay);
   const [showBorrowedVcdStars, setShowBorrowedVcdStars] = useState<boolean>(false);
+  const [showAllStars, setShowAllStars] = useState<boolean>(false);
 
   const shouldReduceMotion = Boolean(useReducedMotion());
   const wrapRef = useRef<HTMLDivElement | null>(null);
@@ -392,6 +384,7 @@ export function PalaceEditorialSheet({
           hasSihuaFork={hasSihuaFork}
           forkedStars={forkedStars}
           showDualDiff={showDualDiff}
+          showAllStars={showAllStars}
           showDaiVanScrubber={showDaiVanScrubber}
           showDvMenhOverlay={showDvMenhOverlay}
           showDvSihuaOverlay={showDvSihuaOverlay}
@@ -405,6 +398,7 @@ export function PalaceEditorialSheet({
           onToggleSilo={onToggleSilo}
           onChangeTargetYear={onChangeTargetYear}
           onToggleDualDiff={onToggleDualDiff}
+          onToggleAllStars={() => setShowAllStars((v) => !v)}
           onToggleDaiVanScrubber={() => setShowDaiVanScrubber((v) => !v)}
           onToggleDvMenh={() => setShowDvMenhOverlay((v) => !v)}
           onToggleDvSihua={() => setShowDvSihuaOverlay((v) => !v)}
@@ -517,7 +511,7 @@ export function PalaceEditorialSheet({
                   type="button"
                   aria-pressed={mobileZoom === opt.val}
                   onClick={() => setMobileZoom(opt.val)}
-                  className={`min-h-[32px] px-2 rounded text-[11px] font-semibold transition-colors cursor-pointer ${
+                  className={`min-h-[44px] min-w-[44px] px-2.5 rounded text-[12px] font-semibold transition-colors cursor-pointer ${
                     mobileZoom === opt.val
                       ? 'bg-[var(--vermilion-anchor)] text-white'
                       : 'bg-[var(--bg-surface)] text-[var(--ink-secondary)] border border-[var(--border-fine)]'
@@ -585,6 +579,8 @@ export function PalaceEditorialSheet({
             ref={gridRef}
             data-testid="astrolabe-grid"
             className={`laso-grid ${studioMode ? 'vm-studio-laso-grid ' : ''}${
+              !showAllStars ? 'is-clean-stars ' : ''
+            }${
               mobileBoardMode === 'overview' ? 'is-mobile-overview ' : ''
             }${isMobileAutoFit ? 'is-mobile-autofit' : ''}`.trim()}
             style={
@@ -617,6 +613,7 @@ export function PalaceEditorialSheet({
                   scoreObj={palaceScoreByBranch.get(palace.branchIndex)}
                   isPhiTinh={isPhiTinh}
                   showDualDiff={showDualDiff}
+                  showAllStars={showAllStars}
                   showDvMenhOverlay={showDvMenhOverlay}
                   showDvSihuaOverlay={showDvSihuaOverlay}
                   showLnSihuaOverlay={showLnSihuaOverlay}
@@ -710,49 +707,9 @@ export function PalaceEditorialSheet({
         />
       )}
 
-      {/* Slide-Over (Desktop) / Vaul Bottom-Sheet (Mobile Studio) Palace Deep-Dive Drawer */}
-      {useVaulDrawerOnMobile ? (
-        <Drawer
-          open={Boolean(drawerPalace)}
-          onOpenChange={(open) => {
-            if (!open) setIsDrawerOpen(false);
-          }}
-        >
-          {drawerPalace && (
-            <DrawerContent data-testid="mobile-palace-vaul-drawer">
-              <DrawerHeader className="relative pr-12">
-                <DrawerTitle>
-                  Cung {drawerPalace.palaceName} · {drawerPalace.stemVi} {drawerPalace.branchVi}
-                </DrawerTitle>
-                <DrawerDescription>
-                  Đại hạn {drawerPalace.daiHanStartAge}–{drawerPalace.daiHanEndAge} tuổi ·{' '}
-                  {drawerPalace.trangSinhLabel} · {drawerPalace.thaiTueLabel}
-                </DrawerDescription>
-                <button
-                  type="button"
-                  aria-label="Đóng ngăn giải nghĩa cung"
-                  onClick={() => setIsDrawerOpen(false)}
-                  className="absolute top-0 right-0 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] cursor-pointer"
-                >
-                  <X size={18} strokeWidth={1.5} aria-hidden="true" />
-                </button>
-              </DrawerHeader>
-              <div className="py-3">
-                <PalaceDetailContent
-                  palace={drawerPalace}
-                  sheet={sheet}
-                  palaceScore={drawerPalaceScore}
-                  provenanceChips={provenanceChips}
-                  showScholarlyXRay={showScholarlyXRay}
-                  hideHeader
-                  onSelectBranch={handleSelectPalace}
-                />
-              </div>
-            </DrawerContent>
-          )}
-        </Drawer>
-      ) : !hideInternalDrawer ? (
-        <SelectedPalaceDrawer
+      {/* Dual-Layer Palace Sheet: Plain Vietnamese (Top) + Scholarly/Classics (Bottom) */}
+      {(!hideInternalDrawer || useVaulDrawerOnMobile) && (
+        <DualLayerPalaceSheet
           palace={drawerPalace}
           sheet={sheet}
           palaceScore={drawerPalaceScore}
@@ -761,7 +718,7 @@ export function PalaceEditorialSheet({
           onSelectBranch={handleSelectPalace}
           onClose={() => setIsDrawerOpen(false)}
         />
-      ) : null}
+      )}
     </div>
   );
 }

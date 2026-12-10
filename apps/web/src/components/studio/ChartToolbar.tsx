@@ -16,6 +16,7 @@ import {
   Printer,
   RotateCcw,
   SlidersHorizontal,
+  Sparkles,
 } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import type { ActiveSiloMode } from '../../lib/urlState';
@@ -34,6 +35,7 @@ export interface ChartToolbarProps {
   hasSihuaFork?: boolean;
   forkedStars?: string[];
   showDualDiff: boolean;
+  showAllStars?: boolean;
   showDaiVanScrubber: boolean;
   showDvMenhOverlay: boolean;
   showDvSihuaOverlay: boolean;
@@ -47,6 +49,7 @@ export interface ChartToolbarProps {
   onToggleSilo?: (silo: ActiveSiloMode) => void;
   onChangeTargetYear?: (year: number) => void;
   onToggleDualDiff?: () => void;
+  onToggleAllStars?: () => void;
   onToggleDaiVanScrubber: () => void;
   onToggleDvMenh: () => void;
   onToggleDvSihua: () => void;
@@ -115,6 +118,7 @@ export function ChartToolbar({
   hasSihuaFork = false,
   forkedStars = [],
   showDualDiff,
+  showAllStars = false,
   showDaiVanScrubber,
   showDvMenhOverlay,
   showDvSihuaOverlay,
@@ -128,6 +132,7 @@ export function ChartToolbar({
   onToggleSilo,
   onChangeTargetYear,
   onToggleDualDiff,
+  onToggleAllStars,
   onToggleDaiVanScrubber,
   onToggleDvMenh,
   onToggleDvSihua,
@@ -468,6 +473,24 @@ export function ChartToolbar({
             <CalendarDays size={14} aria-hidden="true" />
             <span>Đại Vận</span>
           </button>
+
+          {onToggleAllStars && (
+            <button
+              type="button"
+              data-testid="toggle-all-stars-btn"
+              aria-pressed={showAllStars}
+              onClick={onToggleAllStars}
+              className={cn(
+                'inline-flex min-h-[44px] lg:min-h-[32px] lg:h-8 items-center gap-1.5 rounded-md border px-2.5 text-[12px] font-semibold transition-colors cursor-pointer whitespace-nowrap',
+                showAllStars
+                  ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
+                  : 'border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)]',
+              )}
+            >
+              <Sparkles size={13} aria-hidden="true" />
+              <span>Hiện đủ 105 sao</span>
+            </button>
+          )}
 
           {!consensusMode && (
             <span
