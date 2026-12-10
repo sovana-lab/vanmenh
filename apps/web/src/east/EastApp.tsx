@@ -38,6 +38,7 @@ import type { LiuyaoLineValue } from '../types/viewModels';
 import {
   StudioShell,
   type MobileBottomNavTab,
+  type StudioTierMode,
   type StudioWorkspaceView,
 } from '../components/studio/StudioShell';
 import { useIsDesktop } from '../hooks/useIsDesktop';
@@ -74,6 +75,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   profileRef.current = profile;
   const [hasCast, setHasCast] = useState<boolean>(initialRef.current.hasCast);
   const [primaryTab, setPrimaryTab] = useState<PrimaryTabId>(initialRef.current.primaryTab);
+  const [studioTier, setStudioTier] = useState<StudioTierMode>('plain');
   const [, setOverviewSubView] = useState<OverviewSubView>(initialRef.current.overviewSubView);
   const [toolSubTab, setToolSubTab] = useState<ToolSubTabId>(initialRef.current.toolSubTab);
 
@@ -336,6 +338,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
     } else {
       setRectStatusOverride(null);
       setPrimaryTab('la-so');
+      setStudioTier('plain');
       setOverviewSubView('bat-mach');
       setInspectorTab('tong-quan');
       setIsInspectorFocused(false);
@@ -347,14 +350,12 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
     (branchIndex: number) => {
       setSelectedBranch(branchIndex);
       setPrimaryTab('la-so');
-      if (isDesktop && route === 'studio') {
-        setInspectorTab('cung');
-      } else {
-        setPalaceDrawerNonce((n) => n + 1);
-      }
+      setStudioTier('board');
+      setIsInspectorFocused(false);
+      setPalaceDrawerNonce((n) => n + 1);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [isDesktop, route],
+    [],
   );
 
   const handleGoToRectification = useCallback(() => {
@@ -467,6 +468,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
       } else {
         setRectStatusOverride(null);
         setPrimaryTab('la-so');
+        setStudioTier('plain');
         setInspectorTab('tong-quan');
         setIsInspectorFocused(false);
       }
@@ -478,25 +480,46 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   const activeStudioView: StudioWorkspaceView =
     route === 'agents'
       ? 'agents'
-      : primaryTab === 'cong-cu'
-        ? toolSubTab === 'bazi-liuyao'
-          ? 'bat-tu'
-          : toolSubTab === 'hop-ban'
-            ? 'hop-ban'
-            : toolSubTab === 'chon-ngay'
-              ? 'chon-ngay'
-              : toolSubTab === 'khao-gio'
-                ? 'khao-gio'
-                : 'la-so'
-        : 'la-so';
+      : primaryTab === 'tong-quan'
+        ? inspectorTab === 'hoi-chuyen-gia'
+          ? 'hoi-chuyen-gia'
+          : 'sau-chuong'
+        : primaryTab === 'cong-cu'
+          ? toolSubTab === 'bazi-liuyao'
+            ? 'bat-tu'
+            : toolSubTab === 'hop-ban'
+              ? 'hop-ban'
+              : toolSubTab === 'chon-ngay'
+                ? 'chon-ngay'
+                : toolSubTab === 'khao-gio'
+                  ? 'khao-gio'
+                  : 'la-so'
+          : 'la-so';
 
   const mobileActiveTab: MobileBottomNavTab = isSavedOpen
     ? 'ho-so'
-    : primaryTab === 'tong-quan'
-      ? 'luan-giai'
-      : primaryTab === 'cong-cu'
-        ? 'cong-cu'
-        : 'la-so';
+    : primaryTab === 'cong-cu'
+      ? 'cong-cu'
+      : primaryTab === 'la-so' && studioTier === 'board'
+        ? 'la-so'
+        : 'luan-giai';
+
+  const handleSelectStudioTier = useCallback(
+    (nextTier: StudioTierMode) => {
+      sacredAudio.playWoodblockTap();
+      if (!hasRealBirthDate) {
+        setHasCast(false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      setHasCast(true);
+      setStudioTier(nextTier);
+      setPrimaryTab('la-so');
+      setIsInspectorFocused(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [hasRealBirthDate],
+  );
 
   const handleSelectStudioView = useCallback(
     (view: StudioWorkspaceView) => {
@@ -517,7 +540,12 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
       }
-      if (view === 'la-so') {
+      if (view === 'hoi-chuyen-gia' || view === 'sau-chuong') {
+        setHasCast(true);
+        setPrimaryTab('tong-quan');
+        setInspectorTab(view === 'hoi-chuyen-gia' ? 'hoi-chuyen-gia' : 'sau-chuong');
+        setIsInspectorFocused(true);
+      } else if (view === 'la-so') {
         setHasCast(true);
         setPrimaryTab('la-so');
         setIsInspectorFocused(false);
@@ -544,10 +572,16 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
       }
-      if (tab === 'la-so') {
+      if (tab === 'luan-giai') {
+        setHasCast(true);
+        setStudioTier('plain');
         setPrimaryTab('la-so');
-      } else if (tab === 'luan-giai') {
-        setPrimaryTab('tong-quan');
+        setIsInspectorFocused(false);
+      } else if (tab === 'la-so') {
+        setHasCast(true);
+        setStudioTier('board');
+        setPrimaryTab('la-so');
+        setIsInspectorFocused(false);
       } else {
         setHasCast(true);
         if (toolSubTab !== 'bazi-liuyao' && toolSubTab !== 'chon-ngay' && !hasRealBirthDate) {
@@ -594,6 +628,8 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
             onChangeReadingPrefs={setReadingPrefs}
             workspacePrefs={workspacePrefs}
             onChangeWorkspacePrefs={setWorkspacePrefs}
+            studioTier={studioTier}
+            onSelectStudioTier={handleSelectStudioTier}
             activeView={activeStudioView}
             mobileActiveTab={mobileActiveTab}
             profile={profile}
@@ -607,10 +643,12 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
             onSelectView={handleSelectStudioView}
             onSelectMobileTab={handleSelectMobileTab}
             onNewProfile={() => setProfileDialogMode('new')}
+            onEditProfile={() => setProfileDialogMode('edit')}
             onOpenSavedModal={() => setIsSavedOpen(true)}
             onLoadSavedProfile={(loaded) => {
               setProfile({ ...loaded, hasBirthDate: true, hasBirthTime: true });
               setHasCast(true);
+              setStudioTier('plain');
               setPrimaryTab('la-so');
               setInspectorTab('tong-quan');
               setIsInspectorFocused(false);
@@ -620,6 +658,9 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
               showStudioOnboarding={showStudioOnboarding}
               isDesktop={isDesktop}
               primaryTab={primaryTab}
+              studioTier={studioTier}
+              onSelectStudioTier={handleSelectStudioTier}
+              onSelectStudioView={handleSelectStudioView}
               toolSubTab={toolSubTab}
               hasRealBirthDate={hasRealBirthDate}
               isLunarDivergentVnCn={isLunarDivergentVnCn}
@@ -682,6 +723,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
               onResetRectification={handleResetRectification}
               onProceedToReading={() => {
                 setPrimaryTab('la-so');
+                setStudioTier('plain');
                 setInspectorTab('tong-quan');
                 setOverviewSubView('bat-mach');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
