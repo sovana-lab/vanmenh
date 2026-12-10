@@ -254,11 +254,11 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
 
     render(<App />);
     const toggle = screen.getByTestId('global-theme-toggle');
-    expect(document.documentElement.dataset.theme).toBe('hoang-giay');
-    fireEvent.click(toggle);
     expect(document.documentElement.dataset.theme).toBe('son-mai');
     fireEvent.click(toggle);
     expect(document.documentElement.dataset.theme).toBe('hoang-giay');
+    fireEvent.click(toggle);
+    expect(document.documentElement.dataset.theme).toBe('son-mai');
 
     const ghLink = screen.getByTestId('header-github-link');
     expect(ghLink.getAttribute('href')).toBe('https://github.com/sovana-lab');

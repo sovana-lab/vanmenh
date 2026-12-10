@@ -9,6 +9,7 @@ import {
   Sun,
 } from 'lucide-react';
 import { openFeedbackModal } from '../components/FeedbackWidget';
+import { ImperialAtmosphere } from '../components/studio/ImperialAtmosphere';
 import { LandingPage } from '../components/studio/LandingPage';
 import { ReadingPrefsPopover } from '../components/studio/ReadingPrefsPopover';
 import { SacredAudioPopover } from '../components/studio/SacredAudioPopover';
@@ -83,13 +84,14 @@ export function EastLandingShell({
   onSkipToStep3,
 }: EastLandingShellProps) {
   return (
-    <div className="vm-app-shell">
-      {/* Clean Sticky Header — East VI Landing / Agents with compact World Switcher */}
-      <header className="vm-clean-header">
+    <div className="vm-app-shell relative">
+      <ImperialAtmosphere variant="landing" />
+      {/* Single-Row Ceremonial Header — Zero Vibecode Pills */}
+      <header className="vm-clean-header relative z-40">
         <div className="vm-clean-header-inner">
           <a
             href="/"
-            className="vm-brand"
+            className="vm-brand shrink-0"
             style={{ textDecoration: 'none', minHeight: '44px' }}
             onClick={(e) => {
               e.preventDefault();
@@ -103,15 +105,19 @@ export function EastLandingShell({
             <span
               className="vm-topic-seal"
               lang="zh-Hant"
-              style={{ width: '30px', height: '30px', fontSize: '0.95rem' }}
+              style={{ width: '30px', height: '30px', fontSize: '0.95rem', boxShadow: 'var(--brand-mark-glow)' }}
             >
               命
             </span>
-            <span className="vm-brand-title" style={{ fontSize: '1.1rem', whiteSpace: 'nowrap' }}>
+            <span className="vm-brand-title" style={{ fontSize: '1.08rem', whiteSpace: 'nowrap', letterSpacing: '0.03em' }}>
               VẬN MỆNH
             </span>
-            <span className="vm-expert-tab-free vm-header-desktop-only" style={{ whiteSpace: 'nowrap' }}>
-              Miễn phí 100%
+            <span
+              aria-hidden="true"
+              className="hidden xl:inline-block h-4 w-px bg-[var(--border-strong)] mx-1"
+            />
+            <span className="hidden xl:inline text-[11px] font-medium tracking-[0.14em] uppercase text-[var(--astral-gold-ink)] whitespace-nowrap">
+              Khâm Thiên Giám
             </span>
           </a>
 
@@ -127,7 +133,7 @@ export function EastLandingShell({
               audioPlaying={audioPlaying}
               onToggleAudio={onToggleAudio}
               userElement={audioUserElement}
-              triggerVariant="header"
+              triggerVariant="mobile"
               side="bottom"
               align="end"
             />
@@ -199,7 +205,7 @@ export function EastLandingShell({
               }}
             >
               <BookOpenCheck size={16} aria-hidden="true" />
-              <span className="vm-header-desktop-only">Phương pháp luận</span>
+              <span className="vm-header-desktop-only">Phương pháp</span>
             </button>
 
             <a
@@ -240,7 +246,7 @@ export function EastLandingShell({
         </div>
       </header>
 
-      <main className="vm-main-container" id="top">
+      <main className="vm-main-container relative z-10" id="top">
         {isAgentsRoute ? (
           <Suspense
             fallback={

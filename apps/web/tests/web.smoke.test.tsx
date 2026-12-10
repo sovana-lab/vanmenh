@@ -195,7 +195,7 @@ describe('VẬN MỆNH Web Client Smoke, API Client & Decoupled UI Suite', () =>
     expect(html).not.toContain('Hidden content');
   });
 
-  it('mounts <App /> in default warm light paper theme (hoang-giay), toggles Dark mode, and persists in localStorage across reload', async () => {
+  it('mounts <App /> in default Sơn Mài sanctuary theme (son-mai), toggles Hoàng Giấy Daylight mode, and persists in localStorage across reload', async () => {
     vi.stubGlobal(
       'matchMedia',
       vi.fn().mockImplementation((query: string) => ({
@@ -230,24 +230,24 @@ describe('VẬN MỆNH Web Client Smoke, API Client & Decoupled UI Suite', () =>
     };
 
     const dom1 = await mountApp();
-    expect(document.documentElement.dataset.theme).toBe('hoang-giay');
-    expect(document.documentElement.dataset.scrollTheme).toBe('hoang-giay');
+    expect(document.documentElement.dataset.theme).toBe('son-mai');
+    expect(document.documentElement.dataset.scrollTheme).toBe('son-mai');
 
     const toggle1 = dom1.querySelector('[data-testid="global-theme-toggle"]') as HTMLButtonElement | null;
     expect(toggle1).not.toBeNull();
-    expect(toggle1!.getAttribute('aria-pressed')).toBe('false');
-    expect(toggle1!.getAttribute('aria-label')).toContain('Sơn Mài');
+    expect(toggle1!.getAttribute('aria-pressed')).toBe('true');
+    expect(toggle1!.getAttribute('aria-label')).toContain('Hoàng Giấy');
 
     await act(async () => {
       toggle1!.click();
     });
 
-    expect(document.documentElement.dataset.theme).toBe('son-mai');
-    expect(document.documentElement.dataset.scrollTheme).toBe('son-mai');
-    expect(document.documentElement.style.colorScheme).toBe('dark');
-    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('son-mai');
-    expect(toggle1!.getAttribute('aria-pressed')).toBe('true');
-    expect(toggle1!.getAttribute('aria-label')).toContain('Hoàng Giấy');
+    expect(document.documentElement.dataset.theme).toBe('hoang-giay');
+    expect(document.documentElement.dataset.scrollTheme).toBe('hoang-giay');
+    expect(document.documentElement.style.colorScheme).toBe('light');
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('hoang-giay');
+    expect(toggle1!.getAttribute('aria-pressed')).toBe('false');
+    expect(toggle1!.getAttribute('aria-label')).toContain('Sơn Mài');
 
     // Simulate reload: unmount, synchronously hydrate via readStoredTheme(), and remount
     act(() => {
@@ -257,16 +257,16 @@ describe('VẬN MỆNH Web Client Smoke, API Client & Decoupled UI Suite', () =>
     mountedContainer!.remove();
     mountedContainer = null;
 
-    document.documentElement.dataset.theme = 'hoang-giay';
-    document.documentElement.dataset.scrollTheme = 'hoang-giay';
+    document.documentElement.dataset.theme = 'son-mai';
+    document.documentElement.dataset.scrollTheme = 'son-mai';
     applySacredThemeToDocument(readStoredTheme(), false);
-    expect(document.documentElement.dataset.theme).toBe('son-mai');
+    expect(document.documentElement.dataset.theme).toBe('hoang-giay');
 
     const dom2 = await mountApp();
     const toggle2 = dom2.querySelector('[data-testid="global-theme-toggle"]') as HTMLButtonElement | null;
     expect(toggle2).not.toBeNull();
-    expect(toggle2!.getAttribute('aria-pressed')).toBe('true');
-    expect(document.documentElement.dataset.theme).toBe('son-mai');
-    expect(document.documentElement.dataset.scrollTheme).toBe('son-mai');
+    expect(toggle2!.getAttribute('aria-pressed')).toBe('false');
+    expect(document.documentElement.dataset.theme).toBe('hoang-giay');
+    expect(document.documentElement.dataset.scrollTheme).toBe('hoang-giay');
   });
 });

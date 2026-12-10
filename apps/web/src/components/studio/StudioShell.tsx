@@ -36,6 +36,7 @@ import type { SacredTheme } from '../../lib/theme';
 import type { BirthProfileState } from '../../lib/urlState';
 import type { FiveElementVi } from '../../types/viewModels';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { ImperialAtmosphere } from './ImperialAtmosphere';
 
 export type StudioTierMode = 'plain' | 'board';
 
@@ -164,7 +165,8 @@ export function StudioShell({
   };
 
   return (
-    <div className="vm-print-hide print:hidden min-h-dvh w-full overflow-x-clip bg-[var(--bg-canvas)] text-[var(--ink-deep)] flex flex-col">
+    <div className="vm-print-hide print:hidden relative min-h-dvh w-full overflow-x-clip bg-[var(--bg-canvas)] text-[var(--ink-deep)] flex flex-col">
+      <ImperialAtmosphere variant="studio" />
       {/* SINGLE-ROW ULTRA-CLEAN TOP BAR (PC + Mobile) */}
       <header
         data-testid="studio-topbar"
@@ -568,7 +570,7 @@ export function StudioShell({
       </header>
 
       {/* MAIN CONTENT CANVAS */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="relative z-10 flex-1 min-w-0 flex flex-col">
         <main
           id="top"
           className={cn(

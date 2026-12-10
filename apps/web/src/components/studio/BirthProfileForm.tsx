@@ -85,7 +85,7 @@ export function BirthProfileForm({
       className={cn(
         'w-full text-[var(--ink-deep)]',
         !isDialog &&
-          'mx-auto max-w-[540px] rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-4 sm:p-6 shadow-[var(--shadow-card)]',
+          'vm-imperial-card mx-auto max-w-[540px] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 sm:p-6 shadow-[var(--shadow-card)]',
       )}
     >
       {inlineNotice && (

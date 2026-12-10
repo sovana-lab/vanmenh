@@ -220,7 +220,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
 
   useEffect(() => {
     if (!hasUserToggledThemeRef.current && !hasStoredThemePreference()) {
-      setTheme('hoang-giay');
+      setTheme('son-mai');
     }
   }, [route]);
 

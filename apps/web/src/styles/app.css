@@ -98,83 +98,83 @@
   --radius-sm: 10px;
   --radius-md: 12px;
 
-  /* Crisp Archival White & Cool Slate (Zero-Yellow Glare) */
-  --bg-abyss: #EEF2F6;
-  --bg-canvas: #F8FAFC;
-  --bg-canvas-glow: #F8FAFC;
-  --bg-surface: #FFFFFF;
-  --bg-recessed: #F1F5F9;
-  --bg-elevated: #FFFFFF;
-  --header-bg: rgba(255, 255, 255, 0.82);
-  --whisper-wash: #FFFFFF;
+  /* Sắc Phong Hoàng Giấy Nghĩa Đô — Warm Handcrafted Dó Paper (Opt-In Daylight, WCAG AA >= 4.5:1) */
+  --bg-abyss: #E6D8BC;
+  --bg-canvas: #EFE4CE;
+  --bg-canvas-glow: #F6EDE0;
+  --bg-surface: #F7EFE0;
+  --bg-recessed: #E7D9BE;
+  --bg-elevated: #FBF5E9;
+  --header-bg: rgba(239, 228, 206, 0.94);
+  --whisper-wash: #F7EFE0;
   --altar-mist: none;
-  --mobile-surface-solid: #FFFFFF;
-  --mobile-header-solid: #F8FAFC;
+  --mobile-surface-solid: #F7EFE0;
+  --mobile-header-solid: #EFE4CE;
 
-  --glass-surface: rgba(255, 255, 255, 0.78);
-  --glass-surface-strong: rgba(255, 255, 255, 0.88);
-  --glass-border: rgba(148, 163, 184, 0.34);
-  --glass-highlight: rgba(255, 255, 255, 0.72);
-  --glass-shadow: 0 8px 28px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
-  --glass-ring: rgba(185, 28, 28, 0.22);
+  --glass-surface: rgba(247, 239, 224, 0.86);
+  --glass-surface-strong: rgba(247, 239, 224, 0.94);
+  --glass-border: rgba(140, 114, 78, 0.34);
+  --glass-highlight: rgba(255, 252, 244, 0.72);
+  --glass-shadow: 0 10px 30px rgba(42, 30, 16, 0.09), 0 1px 3px rgba(42, 30, 16, 0.06);
+  --glass-ring: rgba(168, 38, 22, 0.22);
 
-  --stage-glow-center: #FFFFFF;
-  --stage-glow-mid: #F8FAFC;
-  --stage-glow-edge: #EEF2F6;
-  --tray-bg: #FFFFFF;
-  --backdrop-scrim: rgba(15, 23, 42, 0.44);
+  --stage-glow-center: #FAF3E5;
+  --stage-glow-mid: #EFE4CE;
+  --stage-glow-edge: #E4D4B5;
+  --tray-bg: #F7EFE0;
+  --backdrop-scrim: rgba(24, 19, 15, 0.48);
   --bg-parchment: var(--bg-canvas);
   --bg-ivory: var(--bg-surface);
 
-  --border-fine: #E2E8F0;
-  --border-strong: #CBD5E1;
-  --ink-frame: #475569;
+  --border-fine: #D4C2A3;
+  --border-strong: #B69E76;
+  --ink-frame: #5B4A37;
   --border-ink: var(--ink-frame);
 
-  /* Crisp Slate Charcoal Ink */
-  --ink-deep: #0F172A;
-  --ink-secondary: #334155;
-  --ink-muted: #64748B;
-  --scroll-bg: #FFFFFF;
-  --scroll-ink: #0F172A;
-  --scroll-secondary: #334155;
+  /* Warm Charcoal Calligraphy Ink (13.6:1 / 8.9:1 / 5.7:1) */
+  --ink-deep: #18130F;
+  --ink-secondary: #3E3328;
+  --ink-muted: #5F5040;
+  --scroll-bg: #EFE4CE;
+  --scroll-ink: #18130F;
+  --scroll-secondary: #3E3328;
 
-  /* Ấn Chu Sa & Ngọc Lam (High Contrast, No Pale Yellow) */
-  --vermilion-anchor: #B91C1C;
-  --vermilion-cta-text: #FFFFFF;
-  --vermilion-ink: #991B1B;
-  --vermilion-hover: #991B1B;
-  --vermilion-soft: #FEF2F2;
-  --vermilion-border: rgba(185, 28, 28, 0.28);
+  /* Ấn Chu Sa & Kim Sách Antique Gold (Zero Cold Teal / Mint Vibecode) */
+  --vermilion-anchor: #A82616;
+  --vermilion-cta-text: #FFFBF4;
+  --vermilion-ink: #8E1E11;
+  --vermilion-hover: #8E1E11;
+  --vermilion-soft: rgba(168, 38, 22, 0.10);
+  --vermilion-border: rgba(168, 38, 22, 0.32);
 
-  --astral-gold: #0F766E;
-  --astral-gold-ink: #115E59;
-  --astral-gold-soft: #F0FDFA;
-  --astral-gold-border: rgba(15, 118, 110, 0.28);
+  --astral-gold: #8C621F;
+  --astral-gold-ink: #6D4A12;
+  --astral-gold-soft: rgba(140, 98, 31, 0.12);
+  --astral-gold-border: rgba(140, 98, 31, 0.34);
 
-  --bronze-patina: #0F766E;
-  --jade-ink: #0F766E;
-  --jade-soft: #F0FDFA;
-  --jade-border: rgba(15, 118, 110, 0.26);
+  --bronze-patina: #2D6A4F;
+  --jade-ink: #1F5B42;
+  --jade-soft: rgba(31, 91, 66, 0.11);
+  --jade-border: rgba(31, 91, 66, 0.30);
 
-  /* Ngũ Hành 5-Element Colors (WCAG AAA on Crisp White) */
-  --elem-kim: #475569;
-  --elem-kim-bg: #F1F5F9;
-  --elem-moc: #047857;
-  --elem-moc-bg: #ECFDF5;
-  --elem-thuy: #1D4ED8;
-  --elem-thuy-bg: #EFF6FF;
-  --elem-hoa: #B91C1C;
-  --elem-hoa-bg: #FEF2F2;
-  --elem-tho: #7C4A15;
-  --elem-tho-bg: #FBF6EE;
+  /* Ngũ Hành 5-Element Colors (WCAG AA/AAA on Warm Dó Paper) */
+  --elem-kim: #4A443C;
+  --elem-kim-bg: rgba(74, 68, 60, 0.09);
+  --elem-moc: #1E6342;
+  --elem-moc-bg: rgba(30, 99, 66, 0.10);
+  --elem-thuy: #1B4E8C;
+  --elem-thuy-bg: rgba(27, 78, 140, 0.10);
+  --elem-hoa: #A82616;
+  --elem-hoa-bg: rgba(168, 38, 22, 0.10);
+  --elem-tho: #7A4B14;
+  --elem-tho-bg: rgba(122, 75, 20, 0.11);
 
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px rgba(15, 23, 42, 0.04);
-  --shadow-popover: 0 14px 34px rgba(15, 23, 42, 0.12), 0 2px 8px rgba(15, 23, 42, 0.06);
-  --shadow-drawer: -8px 0 32px rgba(15, 23, 42, 0.12);
-  --focus-ring-glow: rgba(181, 43, 30, 0.16);
+  --shadow-card: 0 2px 6px rgba(42, 30, 16, 0.06), 0 10px 28px rgba(42, 30, 16, 0.07);
+  --shadow-popover: 0 16px 38px rgba(42, 30, 16, 0.16), 0 2px 8px rgba(42, 30, 16, 0.08);
+  --shadow-drawer: -8px 0 32px rgba(42, 30, 16, 0.16);
+  --focus-ring-glow: rgba(168, 38, 22, 0.18);
   --brand-mark-glow: none;
-  --seal-hold-bg: rgba(255, 253, 249, 0.20);
+  --seal-hold-bg: rgba(255, 251, 244, 0.22);
   --ceremonial-glow: none;
 }
 
@@ -185,82 +185,82 @@
 
   --vm-header-h: 56px;
 
-  /* Sơn Mài Warm Lacquer Dark */
-  --bg-abyss: #0E0D0B;
-  --bg-canvas: #12110F;
-  --bg-canvas-glow: #1A1815;
-  --bg-surface: #1A1815;
-  --bg-recessed: #23201C;
-  --bg-elevated: #2A2621;
-  --header-bg: rgba(18, 17, 15, 0.92);
-  --whisper-wash: #1A1815;
+  /* Sơn Mài Đêm & Ánh Đèn Dầu — Default Sanctuary Mode (DESIGN.md v2.1) */
+  --bg-abyss: #0B0907;
+  --bg-canvas: #120E0B;
+  --bg-canvas-glow: #1E1712;
+  --bg-surface: #1A1410;
+  --bg-recessed: #241C16;
+  --bg-elevated: #2B211A;
+  --header-bg: rgba(18, 14, 11, 0.94);
+  --whisper-wash: #1A1410;
   --altar-mist: none;
-  --mobile-surface-solid: #1A1815;
-  --mobile-header-solid: #12110F;
+  --mobile-surface-solid: #1A1410;
+  --mobile-header-solid: #120E0B;
 
-  --glass-surface: rgba(26, 24, 21, 0.78);
-  --glass-surface-strong: rgba(26, 24, 21, 0.88);
-  --glass-border: rgba(148, 163, 184, 0.20);
-  --glass-highlight: rgba(255, 255, 255, 0.06);
-  --glass-shadow: 0 12px 36px rgba(0, 0, 0, 0.42), 0 1px 3px rgba(0, 0, 0, 0.28);
-  --glass-ring: rgba(240, 128, 112, 0.28);
+  --glass-surface: rgba(26, 20, 16, 0.84);
+  --glass-surface-strong: rgba(26, 20, 16, 0.94);
+  --glass-border: rgba(216, 179, 101, 0.20);
+  --glass-highlight: rgba(242, 232, 213, 0.06);
+  --glass-shadow: 0 14px 40px rgba(0, 0, 0, 0.50), 0 1px 3px rgba(0, 0, 0, 0.34);
+  --glass-ring: rgba(216, 179, 101, 0.28);
 
-  --stage-glow-center: #1A1815;
-  --stage-glow-mid: #12110F;
-  --stage-glow-edge: #0E0D0B;
-  --tray-bg: #1A1815;
-  --backdrop-scrim: rgba(8, 7, 6, 0.72);
+  --stage-glow-center: #211912;
+  --stage-glow-mid: #120E0B;
+  --stage-glow-edge: #0B0907;
+  --tray-bg: #1A1410;
+  --backdrop-scrim: rgba(7, 5, 4, 0.76);
   --bg-parchment: var(--bg-canvas);
   --bg-ivory: var(--bg-surface);
 
-  --border-fine: #2D2924;
-  --border-strong: #423B33;
-  --ink-frame: #7D7162;
+  --border-fine: #382C22;
+  --border-strong: #594634;
+  --ink-frame: #8F7C63;
   --border-ink: var(--ink-frame);
 
-  --ink-deep: #F3ECE1;
-  --ink-secondary: #CBC1B3;
-  --ink-muted: #968B7C;
+  --ink-deep: #F2E8D5;
+  --ink-secondary: #D0C3AC;
+  --ink-muted: #A99B84;
   --scroll-bg: var(--bg-surface);
   --scroll-ink: var(--ink-deep);
   --scroll-secondary: var(--ink-secondary);
 
-  --vermilion-anchor: #C93B2B;
-  --vermilion-cta-text: #FFFDF9;
-  --vermilion-ink: #F08070;
-  --vermilion-hover: #B53123;
-  --vermilion-soft: rgba(201, 59, 43, 0.14);
-  --vermilion-border: rgba(240, 128, 112, 0.30);
+  --vermilion-anchor: #C83219;
+  --vermilion-cta-text: #FFFBF4;
+  --vermilion-ink: #F28B77;
+  --vermilion-hover: #B12A13;
+  --vermilion-soft: rgba(200, 50, 25, 0.16);
+  --vermilion-border: rgba(242, 139, 119, 0.34);
 
-  --astral-gold: #C9A457;
-  --astral-gold-ink: #E0BE76;
-  --astral-gold-soft: rgba(201, 164, 87, 0.14);
-  --astral-gold-border: rgba(224, 190, 118, 0.30);
+  --astral-gold: #D8B365;
+  --astral-gold-ink: #E6C77E;
+  --astral-gold-soft: rgba(216, 179, 101, 0.14);
+  --astral-gold-border: rgba(216, 179, 101, 0.34);
 
-  --bronze-patina: #6AD49B;
-  --jade-ink: #6AD49B;
-  --jade-soft: rgba(106, 212, 155, 0.12);
-  --jade-border: rgba(106, 212, 155, 0.28);
+  --bronze-patina: #72D3A0;
+  --jade-ink: #72D3A0;
+  --jade-soft: rgba(114, 211, 160, 0.13);
+  --jade-border: rgba(114, 211, 160, 0.30);
 
   /* Ngũ Hành 5-Element Colors (WCAG AA/AAA on Sơn Mài) */
-  --elem-kim: #DCE3EE;
-  --elem-kim-bg: rgba(220, 227, 238, 0.10);
-  --elem-moc: #6CE8A4;
-  --elem-moc-bg: rgba(108, 232, 164, 0.10);
-  --elem-thuy: #7AC0FA;
-  --elem-thuy-bg: rgba(122, 192, 250, 0.10);
-  --elem-hoa: #F5897A;
-  --elem-hoa-bg: rgba(245, 137, 122, 0.10);
-  --elem-tho: #EBC46A;
-  --elem-tho-bg: rgba(235, 196, 106, 0.10);
+  --elem-kim: #E2E7F0;
+  --elem-kim-bg: rgba(226, 231, 240, 0.11);
+  --elem-moc: #74E8AA;
+  --elem-moc-bg: rgba(116, 232, 170, 0.11);
+  --elem-thuy: #82C4FC;
+  --elem-thuy-bg: rgba(130, 196, 252, 0.11);
+  --elem-hoa: #F68D7E;
+  --elem-hoa-bg: rgba(246, 141, 126, 0.12);
+  --elem-tho: #ECC66F;
+  --elem-tho-bg: rgba(236, 198, 111, 0.12);
 
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 8px 24px rgba(0, 0, 0, 0.22);
-  --shadow-popover: 0 18px 40px rgba(0, 0, 0, 0.52), 0 2px 8px rgba(0, 0, 0, 0.34);
-  --shadow-drawer: -12px 0 44px rgba(0, 0, 0, 0.58);
-  --focus-ring-glow: rgba(240, 128, 112, 0.22);
-  --brand-mark-glow: none;
-  --seal-hold-bg: rgba(255, 253, 249, 0.20);
-  --ceremonial-glow: none;
+  --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.34), 0 12px 32px rgba(0, 0, 0, 0.32);
+  --shadow-popover: 0 18px 44px rgba(0, 0, 0, 0.58), 0 2px 8px rgba(0, 0, 0, 0.38);
+  --shadow-drawer: -12px 0 44px rgba(0, 0, 0, 0.62);
+  --focus-ring-glow: rgba(216, 179, 101, 0.24);
+  --brand-mark-glow: 0 0 18px rgba(200, 50, 25, 0.32);
+  --seal-hold-bg: rgba(255, 251, 244, 0.20);
+  --ceremonial-glow: 0 0 60px rgba(216, 179, 101, 0.08);
 }
 
 /* Global Reading Personalization (Aa): Font, Size, and Line Spacing */
@@ -2975,4 +2975,93 @@ pre {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
+}
+
+/* ==========================================================================
+   Khâm Thiên Giám Full-Bleed Atmospheric Stage & Golden Editorial Rails
+   ========================================================================== */
+.vm-atmosphere-glow {
+  background:
+    radial-gradient(ellipse 68% 54% at 50% 18%, rgba(216, 179, 101, 0.10) 0%, rgba(216, 179, 101, 0.03) 44%, transparent 72%),
+    radial-gradient(ellipse 95% 85% at 50% 50%, transparent 45%, var(--bg-abyss) 100%);
+}
+
+[data-theme="hoang-giay"] .vm-atmosphere-glow {
+  background:
+    radial-gradient(ellipse 65% 55% at 50% 18%, rgba(255, 251, 240, 0.65) 0%, rgba(239, 228, 206, 0.2) 55%, transparent 80%),
+    radial-gradient(ellipse 95% 88% at 50% 50%, transparent 50%, rgba(182, 158, 118, 0.26) 100%);
+}
+
+.vm-atmosphere-rings {
+  color: var(--astral-gold);
+  opacity: 0.13;
+}
+
+[data-theme="hoang-giay"] .vm-atmosphere-rings {
+  color: var(--astral-gold);
+  opacity: 0.16;
+}
+
+.vm-rail-line {
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    var(--astral-gold-border) 18%,
+    var(--astral-gold-border) 82%,
+    transparent 100%
+  );
+  opacity: 0.55;
+}
+
+.vm-rail-diamond {
+  background: var(--astral-gold);
+  opacity: 0.65;
+}
+
+.vm-rail-inscription {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  font-family: var(--font-code);
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  color: var(--astral-gold-ink);
+  opacity: 0.48;
+  background: var(--bg-canvas);
+  padding: 14px 3px;
+  white-space: nowrap;
+}
+
+/* Sắc Phong Imperial Card Framing (Top Gold Leaf Hairline) */
+.vm-imperial-card {
+  position: relative;
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-card), var(--ceremonial-glow);
+}
+
+.vm-imperial-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 16%;
+  right: 16%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--astral-gold), transparent);
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+/* Clean Single-Row Landing Header (Zero Wrapping, Zero Vibecode Pills) */
+.vm-clean-header {
+  background: var(--bg-canvas);
+  border-bottom: 1px solid var(--border-fine);
+}
+
+.vm-clean-header-inner {
+  flex-wrap: nowrap !important;
+  gap: 0.5rem;
+}
+
+.vm-clean-header-actions {
+  flex-wrap: nowrap !important;
+  gap: 0.25rem;
 }

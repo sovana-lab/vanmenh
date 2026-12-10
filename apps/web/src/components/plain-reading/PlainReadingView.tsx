@@ -181,7 +181,7 @@ export function PlainReadingView({
         {/* 1 Primary Focus Card */}
         <div
           data-testid="plain-primary-focus"
-          className="rounded-2xl border border-[var(--vermilion-border)] bg-[var(--bg-surface)] p-5 sm:p-6 shadow-[var(--shadow-card)] space-y-2.5"
+          className="vm-imperial-card rounded-2xl border border-[var(--vermilion-border)] bg-[var(--bg-surface)] p-5 sm:p-6 shadow-[var(--shadow-card)] space-y-2.5"
         >
           <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--vermilion-ink)]">
             <Sparkles size={14} aria-hidden="true" />
