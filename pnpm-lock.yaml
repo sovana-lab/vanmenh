@@ -1557,17 +1557,17 @@ packages:
     engines: {node: '>=6.0.0'}
 
   sovana-geo-time@file:vendor/sovana-geo-time-0.7.0.tgz:
-    resolution: {integrity: sha512-R/jE2eGbS8lAxlhubp4+1Ivpkgehvgyg9abbeG6tS6UFWpCsf1dBihyulXWIQerGU/HPCb1o+UWetoeNDbrTTA==, tarball: file:vendor/sovana-geo-time-0.7.0.tgz}
+    resolution: {integrity: sha512-Kvbg3x+/3EnwqreqDHJPvVFVUYGKw6CDnH/LVlhSd4om0JE4YTb3feV6c0anq99bGKnwegOzhduIsGqFFe5uPQ==, tarball: file:vendor/sovana-geo-time-0.7.0.tgz}
     version: 0.7.0
     engines: {node: '>=22.0.0'}
 
   sovana-kernel@file:vendor/sovana-kernel-0.7.0.tgz:
-    resolution: {integrity: sha512-bBzNxoehEDFYATWiBQJ8tmSFvGYuB0NyDbttwWsPGS8iUABGzRaAEjbYuEmw+RKv8qfbXc8ncdQGiaP3UfyOkw==, tarball: file:vendor/sovana-kernel-0.7.0.tgz}
+    resolution: {integrity: sha512-PlDEQLjDO2PgI5KX75N6h/p5KwnzsFUxUDCpwIC1UD8NaRmMHPJ+fmhUZbja1djCiTSCLswuisHz6tQGuslZkQ==, tarball: file:vendor/sovana-kernel-0.7.0.tgz}
     version: 0.7.0
     engines: {node: '>=22.0.0'}
 
   sovana-solver@file:vendor/sovana-solver-0.7.0.tgz:
-    resolution: {integrity: sha512-pf3JwDvh/MtEQJIkZBsDbLOitLABvOY8AUI1Zb7wWwT4lSrJGyIiRwWENckdhsXmPAHWlBbg7ouGHkIb8Kq4qg==, tarball: file:vendor/sovana-solver-0.7.0.tgz}
+    resolution: {integrity: sha512-uNnlA1Wh3G7PyalD74Upd0q42b+X0gsIm4a5mFwYgra2GT5xGYPRs+rMC4BmUuAmYYyPZGuDnCkAsYPwYhDExg==, tarball: file:vendor/sovana-solver-0.7.0.tgz}
     version: 0.7.0
     engines: {node: '>=22.0.0'}
 
