@@ -1840,6 +1840,132 @@
         ],
         "mustNotClaimAllGood": true
       }
+    },
+    {
+      "caseId": "CASE-29",
+      "source": "threads-tuvi.vn-2009-male",
+      "knownTrueBranchIndex": 1,
+      "birthInput": {
+        "year": 2009,
+        "month": 4,
+        "day": 7,
+        "hour": 1,
+        "minute": 15,
+        "gender": "male",
+        "targetYear": 2026
+      },
+      "expectedParity": {
+        "menhBranchVi": "Mão",
+        "thanBranchVi": "Tỵ",
+        "cucNameVi": "Hỏa Lục Cục",
+        "keyPalaceChecks": [
+          {
+            "palaceName": "Mệnh",
+            "stars": [
+              "Liêm Trinh",
+              "Phá Quân",
+              "Tang Môn"
+            ]
+          },
+          {
+            "palaceName": "Phúc Đức",
+            "stars": [
+              "Thiên Phủ",
+              "Văn Khúc",
+              "Đà La"
+            ]
+          },
+          {
+            "palaceName": "Quan Lộc",
+            "stars": [
+              "Tham Lang",
+              "Vũ Khúc",
+              "Kình Dương"
+            ],
+            "tuanTrung": true
+          },
+          {
+            "palaceName": "Tài Bạch",
+            "stars": [
+              "Tử Vi",
+              "Thất Sát",
+              "Thiên Hình",
+              "Thiên Mã"
+            ]
+          }
+        ]
+      },
+      "reportedConcernVi": "có ai biết xem tử vi k ak=))))",
+      "expectedSignals": {
+        "watchedPalaces": [
+          "Mệnh",
+          "Phúc Đức",
+          "Quan Lộc",
+          "Tài Bạch"
+        ],
+        "mustNotClaimAllGood": true
+      }
+    },
+    {
+      "caseId": "CASE-30",
+      "source": "threads-tracuutuvi-2004-female",
+      "knownTrueBranchIndex": 8,
+      "birthInput": {
+        "year": 2004,
+        "month": 4,
+        "day": 20,
+        "hour": 16,
+        "minute": 0,
+        "gender": "female",
+        "targetYear": 2026
+      },
+      "expectedParity": {
+        "menhBranchVi": "Thân",
+        "thanBranchVi": "Tý",
+        "cucNameVi": "Kim Tứ Cục",
+        "keyPalaceChecks": [
+          {
+            "palaceName": "Mệnh",
+            "stars": [
+              "Liêm Trinh"
+            ],
+            "trietLo": true
+          },
+          {
+            "palaceName": "Quan Lộc",
+            "stars": [
+              "Vũ Khúc",
+              "Thiên Phủ",
+              "Văn Khúc"
+            ]
+          },
+          {
+            "palaceName": "Tài Bạch",
+            "stars": [
+              "Tử Vi",
+              "Thiên Tướng"
+            ]
+          },
+          {
+            "palaceName": "Phu Thê",
+            "stars": [
+              "Thất Sát",
+              "Hỏa Tinh",
+              "Linh Tinh"
+            ],
+            "tuanTrung": true
+          }
+        ]
+      },
+      "reportedConcernVi": "Thầy phán có bệnh nặng ung thư, không nên lấy chồng vì bị chồng đánh, khuyên đi tu cải mệnh",
+      "expectedSignals": {
+        "watchedPalaces": [
+          "Phu Thê",
+          "Tật Ách",
+          "Mệnh"
+        ],
+        "mustNotClaimAllGood": true
+      }
     }
   ]
 }
