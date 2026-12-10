@@ -1,53 +1,79 @@
-# DESIGN.md — Vận Mệnh Spatial & Visual System (v2.0)
+# DESIGN.md — Vận Mệnh Spatial & Visual System (v2.1 — Single Source of Truth)
 
-## Aesthetic North Star: "Tĩnh Thất Quan Tượng & Sắc Phong Đại Việt" (Sacred Vietnamese Lacquer, Ngọc Lũ Bronze & Candlelit Scroll)
-Inspired by **Đình Bát Phong – Khâm Thiên Giám Huế**, **Am Bạch Vân (Trạng Trình Nguyễn Bỉnh Khiêm)**, and **5 Vietnamese National Treasures** (*Sao 14 cánh Trống đồng Ngọc Lũ, Kim Sách triều Nguyễn, Ấn Sắc Mệnh Chi Bảo, Đồng xu Cảnh Hưng Thông Bảo, Sắc phong Hoàng Giấy Nghĩa Đô*), executed with the atmospheric spatial craft of *Where Winds Meet* and *Black Myth: Wukong*.
+> **Quy tắc tối thượng:** Đây là **nguồn chân lý duy nhất** cho mọi quyết định UI/UX của `vanmenh`. Khi chỉnh sửa hoặc đại tu giao diện, **KHÔNG** load chồng chéo các skill thiết kế khác (`ui-ux-pro-max`, `hallmark`, `design-system`, `frontend-design-direction`, `gemini-frontend-design`). Mọi component mới phải tuân thủ tuyệt đối tài liệu này.
 
-## Typography & Effortless Readability
-- **Ceremonial Display & Verdicts:** `'Newsreader'` paired with `'Be Vietnam Pro'` (`20px–28px`, tight tracking `-0.015em`, clean Vietnamese diacritics).
-- **Sacred Scroll Body Copy (`.vm-sac-phong-prose`):** `'Be Vietnam Pro'`, **`18px` (`1.125rem`)**, **`line-height: 1.8`**, strict measure **`max-width: 60ch`** — engineered for zero eye-strain on stacked Vietnamese diacritics (`ấ, ể, ữ, ậ`), zero `<strong>` spam inside paragraphs.
-- **Astronomical Coordinates & Tabular Figures:** `'JetBrains Mono'`, `font-variant-numeric: tabular-nums`, minimum `12px` (`0.75rem`).
-- **Lazy Classical CJK / Hanzi Font Strategy (`@fontsource-variable/chiron-sung-hk`):** The ~884 KiB (`905 kB`) 6-file `Chiron Sung HK Variable` WOFF2 set is decoupled from eager critical CSS (`apps/web/src/styles/fonts.css`) into a lazy-loaded stylesheet (`apps/web/src/styles/chiron-cjk.css`) injected on demand via `ensureClassicalCjkFont()` (`apps/web/src/lib/loadClassicalCjkFont.ts`) only when Calligraphy font mode, Hán-Việt Glossary, Scholarly X-Ray, Retina Poster / Story Insight export, or Bát Tự / Chu Dịch views are opened. `apps/web/src/lib/posterFontCss.ts` continues to embed inline poster font data lazily on poster export.
+---
 
-## Modular UI Architecture (Phase 3 Component Boundaries)
-- **12-Palace Astrolabe (`apps/web/src/components/PalaceEditorialSheet.tsx` + `palace-editorial/`):**
-  - `palace-editorial/palaceGeometry.ts` — pure 4×4 branch coordinates, Tuần/Triệt seam bridge anchors, Tam Phương Tứ Chính sightline geometry, and Bắc Phái Phi Tinh flight-arc math.
-  - `palace-editorial/PalaceCell.tsx` — single-palace card with keyboard roving navigation, Major/Vô Chính Diệu stars, Cát/Hung auxiliary columns, ĐV/LN overlays, and seam bridges.
-  - `palace-editorial/PalaceSightlineOverlay.tsx` — SVG sightlines, circular vertex anchor dots, and Phi Tinh directional arrows.
-  - `palace-editorial/CenterThienBan.tsx` — responsive mobile + desktop center 2×2 Thiên Bàn archival plaque.
-  - `palace-editorial/ChartCustomizeSheet.tsx` — non-studio compact chart bar and customize dialog/bottom sheet.
-- **East Application Shell (`apps/web/src/east/EastApp.tsx` + `east/`):**
-  - `east/eastInitialState.ts` — URL/hash/profile bootstrap hydration (`getInitialEastState`, `pad2`).
-  - `east/useEastRectification.ts` — Bayesian birth-hour rectification session state & callbacks.
-  - `east/useEastBundleAndSync.ts` — chart bundle fetching, `popstate`/hash URL sync, and share/dossier/AI-prompt clipboard exports.
-  - `east/EastStudioWorkspace.tsx` — desktop split workspace (resizable chart + `LiveReadingInspector`), onboarding, and mobile views.
-  - `east/EastLandingShell.tsx` — sticky East landing/agents header, route switcher, and grounded footer.
-  - `east/EastModalsLayer.tsx` — shared lazy modal/drawer layer, `PrintFullDossier`, live AI-prompt toast, and `FeedbackWidget`.
-- **Bát Tự & Chu Dịch Lục Hào (`apps/web/src/components/BaziLiuyaoPanel.tsx` + `bazi-liuyao/`):**
-  - `bazi-liuyao/baziLiuyaoLabels.ts` — domain label maps and plain-Vietnamese hexagram verdict builder.
-  - `bazi-liuyao/BaziStrengthSection.tsx` — Day Master strength bar and collapsible Đắc Lệnh / Đắc Địa / Đắc Thế / Hợp Hóa breakdown.
-  - `bazi-liuyao/BaziFourPillarsSection.tsx` — 4 Pillars grid, visual telemetry SVGs, Điều Hậu / Dụng Thần, Can Chi interactions, Đại Vận strip, Thần Sát, and missing-date prompt.
-  - `bazi-liuyao/LiuyaoZhouyiClassicCard.tsx` — classical Zhouyi 64 hexagrams & 384 lines card with on-demand Hanzi toggle.
-  - `bazi-liuyao/LiuyaoScholarlyLinesTable.tsx` — responsive mobile cards + desktop scholarly 6-line table.
-  - `bazi-liuyao/LiuyaoDivinationSection.tsx` — coin-cast ritual, plain verdict, classical card, scholarly table, and lazy journal.
+## 1. Aesthetic North Star: "Tĩnh Thất Quan Tượng & Sắc Phong Đại Việt"
+Lấy cảm hứng từ **Đình Bát Phong – Khâm Thiên Giám Huế**, **Am Bạch Vân (Trạng Trình Nguyễn Bỉnh Khiêm)** và **5 Quốc Bảo Đại Việt** (*Trống đồng Ngọc Lũ, Kim Sách triều Nguyễn, Ấn Sắc Mệnh Chi Bảo, Đồng xu Cảnh Hưng, Sắc phong Hoàng Giấy Nghĩa Đô*). Cảm giác chủ đạo: **tĩnh tại, thoáng đãng, sang trọng như một cuốn sách in mỹ thuật**, tuyệt đối không giống bảng điều khiển kỹ thuật (dashboard) nhồi nhét.
 
-## Dual-Mode Semantic Color Tokens (WCAG AA Verified >= 4.5:1)
+---
+
+## 2. Kiến trúc Trải nghiệm 2 Tầng (Progressive Disclosure — Chống Ngợp Thông Tin)
+Được thiết kế trực tiếp từ phản hồi người dùng thật (người mới bị ngợp khi thấy quá nhiều cột/sao/thuật ngữ cùng lúc trên PC & Mobile):
+
+### Tầng 1 (MẶC ĐỊNH): Chế độ "Đọc Dễ Hiểu" (Plain-Vietnamese Focus Mode)
+- **Bố cục tập trung 1 cột (`max-width: 760px` trên PC, full-bleed padding `16px–20px` trên Mobile):**
+  - **Loại bỏ sidebar nhồi nhét bên trái** khỏi luồng đọc mặc định.
+  - **Top Bar siêu gọn (1 hàng duy nhất):** Logo Vận Mệnh · Chọn/Đổi hồ sơ · Công tắc 2 trạng thái **`[ Dễ hiểu | Toàn bàn 12 cung ]`** · Nút Tùy chỉnh/Tiện ích gom gọn trong 1 menu/drawer.
+- **Thứ tự đọc tuyến tính, mỗi màn hình chỉ 1 điểm tập trung:**
+  1. **Hero Kết Luận (1 câu chốt bản chất):** Tóm tắt con người & thế vận hiện tại bằng tiếng Việt tự nhiên, không thuật ngữ Hán-Việt.
+  2. **3 Điểm Cốt Lõi + 1 Việc Cần Tập Trung Nhất:** Tối đa 3 gạch đầu dòng ngắn + 1 thẻ hành động nổi bật cho giai đoạn hiện tại.
+  3. **4 Thẻ Đời Sống (Grid 2×2 trên PC, 1 cột trên Mobile):** **Sự nghiệp · Tiền bạc · Tình cảm · Sức khỏe**. Mỗi thẻ chỉ hiện tiêu đề + 1 câu tóm tắt; **bấm vào mới mở Sheet/Drawer đọc sâu**.
+  4. **Các công cụ mở rộng (Bát Tự, Lục Hào, Hợp Bàn, Trạch Nhật, Khảo Giờ Sinh, Hỏi Chuyên Gia):** Đưa vào thanh điều hướng gọn (tabs hoặc bottom bar trên Mobile) — không tranh giành diện tích với bài đọc chính.
+
+### Tầng 2 (1 CHẠM): Chế độ "Toàn bàn 12 cung / Học thuật" (Scholarly Mode)
+- **Mặc định tối giản trên bàn 12 cung:** Chỉ hiển thị **Chính Tinh + Tứ Hóa + Tuần/Triệt** và tên cung rõ ràng để mắt không bị rối bởi 15–20 sao nhỏ li ti trong mỗi ô.
+- **Công tắc `"Hiện đủ 105 sao"` (tắt mặc định):** Người nghiên cứu bật 1 chạm để xem toàn bộ phụ tinh, Lưu Niên, Phi Tinh.
+- **Drawer luận giải song tầng khi bấm vào 1 cung:**
+  - Phần trên: **Ý nghĩa đời thường** (dễ hiểu với người không biết Tử Vi).
+  - Phần dưới (thu gọn/mở rộng): **Cơ sở học thuật & Trích dẫn cổ thư** (Chính tinh, Miếu/Vượng/Hãm, Cục–Mệnh, Phi Tinh).
+
+---
+
+## 3. Quy chuẩn Văn phong Đời thường (Plain-Vietnamese Copywriting Law)
+- **Cấm thuật ngữ trần ở Tầng 1:** Tuyệt đối không ném thẳng các cụm như *"Phủ Tướng Triều Viên"*, *"Cục (Kim tứ cục) hỗ Bản Mệnh (Tuyền Trung Thủy)"*, *"Hóa Kỵ xung Thiên Di"* ra màn hình mặc định mà không có câu dịch nghĩa đời thường đi trước.
+- **Công thức viết chuẩn:** `[Điều này có nghĩa gì với cuộc sống của bạn]` → `[Gợi ý hành động cụ thể]` → *(Ẩn trong nút "Xem cơ sở Tử Vi")* `[Thuật ngữ & trích dẫn cổ thư]`.
+- **Độ dài đoạn văn:** Tối đa 2–3 câu mỗi đoạn, khoảng trắng rộng (`gap >= 24px` giữa các khối), không spam chữ đậm (`<strong>`) trong đoạn văn.
+
+---
+
+## 4. Danh sách Chống mẫu (Anti-Patterns — Cấm tái phạm)
+- ❌ **Cấm** bố cục 3 cột dày đặc cùng lúc (Sidebar + 12 cung đầy 105 sao + Inspector panel) làm màn hình mặc định.
+- ❌ **Cấm** chữ nhỏ dưới `13px` cho nội dung đọc (ngoại trừ nhãn tọa độ/mono phụ trợ tối thiểu `12px`).
+- ❌ **Cấm** tràn ngang (`scrollWidth > clientWidth`) ở bất kỳ viewport nào từ `360px` đến `1920px`.
+- ❌ **Cấm** vùng chạm nhỏ hơn `44×44px` trên Mobile, hoặc nút bấm bị thanh điều hướng / bàn phím ảo (IME) che khuất.
+- ❌ **Cấm** để audio player, nút quản lý hồ sơ, nút AI Agents, nút chuyển phái dàn hàng ngang chiếm >20% chiều cao màn hình đầu tiên.
+
+---
+
+## 5. Typography & Effortless Readability
+- **Ceremonial Display & Verdicts:** `'Newsreader'` paired with `'Be Vietnam Pro'` (`22px–32px`, tight tracking `-0.015em`, clean Vietnamese diacritics).
+- **Body Copy (`.vm-sac-phong-prose`):** `'Be Vietnam Pro'`, **`17px–18px`**, **`line-height: 1.75–1.8`**, strict measure **`max-width: 62ch`**.
+- **Tabular Figures / Coordinates:** `'JetBrains Mono'`, `font-variant-numeric: tabular-nums`, minimum `12px`.
+- **Lazy Classical CJK / Hanzi Font (`@fontsource-variable/chiron-sung-hk`):** Giữ nguyên cơ chế lazy-load qua `apps/web/src/styles/chiron-cjk.css` + `ensureClassicalCjkFont()` (~905 kB WOFF2 không bao giờ được lọt vào critical CSS ban đầu).
+
+---
+
+## 6. Dual-Mode Semantic Color Tokens (WCAG AA >= 4.5:1)
 - **Default Sanctuary Mode (Sơn Mài Đêm & Ánh Đèn Dầu):**
-  - `--bg-abyss: #0B0907` (Deep Ironwood Sanctuary Void)
-  - `--bg-canvas: #120E0B` (Dark Sơn Then Lacquer Base)
-  - `--bg-surface: #1A1410` (Frosted Cánh Gián Lacquer Sheet)
-  - `--bg-recessed: #241C16` (Carved Wood Well)
-  - `--bg-elevated: #2B211A` (Elevated Relic Surface)
-  - `--ink-deep: #F2E8D5` (Warm Dó Ivory Ink — contrast `13.4:1` on `#1A1410`)
-  - `--ink-secondary: #D0C3AC` (Aged Silk Ink — contrast `8.7:1`)
-  - `--ink-muted: #A99B84` (Ash Bronze Caption — contrast `5.4:1`, strictly `>= 4.5:1`)
-  - `--border-fine: #382C22` · `--border-strong: #594634`
-  - `--astral-gold: #D8B365` · `--vermilion-anchor: #C83219`
+  - `--bg-abyss: #0B0907` · `--bg-canvas: #120E0B` · `--bg-surface: #1A1410` · `--bg-recessed: #241C16` · `--bg-elevated: #2B211A`
+  - `--ink-deep: #F2E8D5` (`13.4:1`) · `--ink-secondary: #D0C3AC` (`8.7:1`) · `--ink-muted: #A99B84` (`5.4:1`)
+  - `--border-fine: #382C22` · `--border-strong: #594634` · `--astral-gold: #D8B365` · `--vermilion-anchor: #C83219`
 - **Opt-In Daylight Scroll Mode (`[data-scroll-theme="hoang-giay"]` — Sắc Phong Hoàng Giấy):**
   - `--scroll-bg: #EFE4CE` · `--scroll-ink: #18130F` (`13.6:1`) · `--scroll-secondary: #3E3328` (`8.9:1`).
 
-## Spatial 3D & Multi-Sensory Rules
-- **Persistent 3D Sanctuary (`<SacredSanctuaryCanvas />`):** 100% offline/procedural geometries & HiDPI CanvasTextures (`0` external network requests).
-- **Camera-Settles-First Law:** 3D camera glides settle before text resolves (`+120ms`); opening a reading scroll dims the 3D background so prose stays razor-sharp.
-- **Zero-Latency Foley & Haptics:** Procedural Web Audio API pentatonic chimes, bronze `30°` detent snaps, and woodblock taps (mute-first default) + `navigator.vibrate(10)` micro-haptics.
-- **Accessibility Guardrail:** Full support for `prefers-reduced-motion: reduce` and fallback 2D engraved plate when WebGL is unavailable; all interactive targets `>= 44×44px`.
+---
+
+## 7. Modular UI Architecture (Current Boundaries)
+- **12-Palace Astrolabe:** `PalaceEditorialSheet.tsx` + `components/palace-editorial/{palaceGeometry,PalaceCell,PalaceSightlineOverlay,CenterThienBan,ChartCustomizeSheet}`.
+- **East Application Shell:** `EastApp.tsx` + `east/{eastInitialState,useEastRectification,useEastBundleAndSync,EastStudioWorkspace,EastLandingShell,EastModalsLayer}`.
+- **Bát Tự & Lục Hào:** `BaziLiuyaoPanel.tsx` + `components/bazi-liuyao/{baziLiuyaoLabels,BaziStrengthSection,BaziFourPillarsSection,LiuyaoZhouyiClassicCard,LiuyaoScholarlyLinesTable,LiuyaoDivinationSection}`.
+- **Tầng 1 Mới (Studio Redesign):** Tạo thư mục `apps/web/src/components/plain-reading/` cho lớp Đọc Dễ Hiểu (Hero Verdict, 3 Key Takeaways, 4 Life Cards, Plain-Vietnamese Translator) tách biệt sạch với Tầng 2 Học thuật.
+
+---
+
+## 8. Cổng Kiểm thử 3 Lớp Trên Thiết bị Thật (Bắt buộc trước Production)
+1. **Lớp 1 — Playwright + Axe a11y:** Kiểm tra `1440×900`, `1280×800`, `390×844`, `360×800`; `0` critical/serious Axe errors; `scrollWidth <= clientWidth`; main JS chunk `< 280 KB`; `assertBuiltBundleSecurity()` PASS.
+2. **Lớp 2 — Thiết bị thật Samsung Galaxy A03s (`SM-A037F`, ADB `192.168.1.188:5555`):** Chạy `vite preview --host 0.0.0.0 --port 4173`, mở trên Chrome Android thật qua ADB, chụp ảnh thực tế (`adb exec-out screencap -p`) ở đủ 5 màn hình (Landing → Form → Đọc Dễ Hiểu → Thẻ Đời Sống → Toàn bàn 12 cung), kiểm tra tốc độ cuộn & vùng chạm thật trên máy yếu (Helio P35).
+3. **Lớp 3 — Vercel Preview URL:** Deploy bản preview (`vercel` **không** `--prod`) để chủ dự án & người dùng thật duyệt trực tiếp trên iPhone/PC trước khi promote lên Production.
