@@ -1,0 +1,10 @@
+# Default repository owner for all Pull Requests
+* @nguyenthanhthe
+
+# Explicit critical-path ownership
+/AGENTS.md @nguyenthanhthe
+/DESIGN.md @nguyenthanhthe
+/.coderabbit.yaml @nguyenthanhthe
+/.github/ @nguyenthanhthe
+/api/ @nguyenthanhthe
+/apps/web/ @nguyenthanhthe

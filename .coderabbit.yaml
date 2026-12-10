@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: "en-US"
+early_access: false
+
+reviews:
+  profile: "assertive"
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: false
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - main
+  path_filters:
+    - "!**/dist/**"
+    - "!**/node_modules/**"
+    - "!pnpm-lock.yaml"
+    - "!vendor/**"
+  path_instructions:
+    - path: "apps/web/src/**"
+      instructions: |
+        Enforce VẬN MỆNH Studio v2 invariants:
+        1. Controlled Radix Dialog and Vaul Drawer roots must stay mounted while open transitions true->false (never short-circuit return null before the root) and must manage keyboard focus (autoFocus + onCloseAutoFocus).
+        2. Main JS entry bundle must remain < 280 KB; heavy tabs/panels must stay React.lazy() and classical CJK fonts must stay lazy-loaded.
+        3. Guard against stale cross-profile chart renders when switching profiles or when API fetches fail.
+        4. Protect low-end mobile GPUs (Helio P35): avoid backdrop-filter and full-viewport fixed blur/glow layers below 1024px; keep touch targets >= 44x44px and zero horizontal overflow at 360px.
+        5. Plain-Vietnamese Tier 1 defaults must keep raw Hán-Việt jargon and n/100 scores inside collapsible scholarly sections.
+        6. Intentionally keep localStorage theme key `vanmenh.theme.v5` (do not flag v4->v5 reset as a bug; it intentionally migrates users to the Imperial Sơn Mài default).
+    - path: "api/**"
+      instructions: |
+        Enforce Zero-PII server policy (never log or store user birth dates, names, or coordinates), strict input validation, CORS/origin allowlisting, and deterministic calculation parity with @sovana/solver.
+    - path: "DESIGN.md"
+      instructions: |
+        Verify design tokens and component contracts stay aligned with apps/web/src/styles/app.css (Imperial Sơn Mài default + warm Dó-paper Hoàng Giấy daylight theme).
+
+chat:
+  auto_reply: true
