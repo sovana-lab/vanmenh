@@ -61,7 +61,7 @@ describe('Milestone B: Legacy Layout Removal, Back/Return Flow & Lazy WestApp', 
     window.history.replaceState(null, '', `/vi/east${castHash}`);
 
     render(<App />);
-    await screen.findByTestId('astrolabe-grid', {}, { timeout: 5000 });
+    await screen.findByTestId('plain-reading-view', {}, { timeout: 5000 });
 
     // Navigate back to `/` via brand link (simulating screen recording path)
     const homeLink = screen.getByRole('link', { name: /VẬN MỆNH/i });
@@ -78,7 +78,7 @@ describe('Milestone B: Legacy Layout Removal, Back/Return Flow & Lazy WestApp', 
     await waitFor(() => {
       expect(window.location.pathname).toBe('/vi/east');
     });
-    await screen.findByTestId('astrolabe-grid', {}, { timeout: 5000 });
+    await screen.findByTestId('plain-reading-view', {}, { timeout: 5000 });
     expect(screen.queryByRole('navigation', { name: 'Điều hướng luận giải lá số' })).toBeNull();
   });
 
@@ -213,7 +213,7 @@ describe('Milestone B: Legacy Layout Removal, Back/Return Flow & Lazy WestApp', 
     window.history.replaceState(null, '', `/vi/east${hashA}`);
 
     render(<App />);
-    await screen.findByTestId('astrolabe-grid', {}, { timeout: 5000 });
+    await screen.findByTestId('plain-reading-view', {}, { timeout: 5000 });
     expect(window.location.hash).toContain('y=1968');
 
     // Simulate browser Back/Forward landing on another /vi/east#... history entry
@@ -233,7 +233,7 @@ describe('Milestone B: Legacy Layout Removal, Back/Return Flow & Lazy WestApp', 
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
 
-    await screen.findByTestId('astrolabe-grid', {}, { timeout: 5000 });
+    await screen.findByTestId('plain-reading-view', {}, { timeout: 5000 });
     expect(window.location.hash).toContain('y=1968');
     expect(window.location.hash).toContain('realm=tu-vi');
   });

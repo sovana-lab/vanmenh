@@ -75,11 +75,11 @@ describe('V5-04 Sleek 4-Row Onboarding Card & BirthProfileDialog (Radix Dialog /
 
     await waitFor(() => {
       expect(screen.queryByTestId('birth-profile-onboarding-card')).toBeNull();
-      expect(document.querySelector('.laso-grid')).not.toBeNull();
+      expect(screen.getByTestId('plain-reading-view')).toBeTruthy();
     });
   });
 
-  it('opens BirthProfileDialog inside Radix Dialog on Desktop when clicking + Hồ sơ mới without leaving Studio', async () => {
+  it('opens BirthProfileDialog inside Radix Dialog on Desktop when clicking Lập hồ sơ mới from profile menu without leaving Studio', async () => {
     mockViewport(true);
     stubStudioFetch();
     const castUrl = serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3, { realm: 'tu-vi' });
@@ -87,18 +87,17 @@ describe('V5-04 Sleek 4-Row Onboarding Card & BirthProfileDialog (Radix Dialog /
 
     render(<App />);
 
-    await waitFor(() => {
-      expect(document.querySelector('.laso-grid')).not.toBeNull();
-    });
+    await screen.findByTestId('plain-reading-view', {}, { timeout: 5000 });
 
-    fireEvent.click(screen.getByTestId('studio-new-profile-btn'));
+    fireEvent.click(screen.getByTestId('studio-profile-trigger'));
+    fireEvent.click(await screen.findByTestId('studio-new-profile-btn'));
 
     const dialog = await screen.findByRole('dialog', {}, { timeout: 5000 });
     expect(dialog.textContent).toContain('Lập hồ sơ lá số mới');
-    expect(document.querySelector('.laso-grid')).not.toBeNull();
+    expect(screen.getByTestId('plain-reading-view')).toBeTruthy();
   });
 
-  it('opens BirthProfileDialog inside Vaul Drawer on Mobile (<1024px) when clicking + New button', async () => {
+  it('opens BirthProfileDialog inside Vaul Drawer on Mobile (<1024px) when clicking Lập hồ sơ mới from utility menu', async () => {
     mockViewport(false);
     stubStudioFetch();
     const castUrl = serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3, { realm: 'tu-vi' });
@@ -106,11 +105,10 @@ describe('V5-04 Sleek 4-Row Onboarding Card & BirthProfileDialog (Radix Dialog /
 
     render(<App />);
 
-    await waitFor(() => {
-      expect(document.querySelector('.laso-grid')).not.toBeNull();
-    });
+    await screen.findByTestId('plain-reading-view', {}, { timeout: 5000 });
 
-    fireEvent.click(screen.getByTestId('studio-mobile-new-btn'));
+    fireEvent.click(screen.getByTestId('studio-utility-menu-btn'));
+    fireEvent.click(await screen.findByTestId('studio-mobile-new-btn'));
 
     const drawer = await screen.findByTestId('birth-profile-vaul-drawer', {}, { timeout: 5000 });
     expect(drawer.textContent).toContain('Lập hồ sơ lá số mới');

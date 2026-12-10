@@ -2,7 +2,6 @@ import { useEffect, useState, type KeyboardEvent } from 'react';
 import {
   ArrowLeftRight,
   BookOpenCheck,
-  Calendar,
   CalendarDays,
   ChevronDown,
   ChevronLeft,
@@ -16,6 +15,7 @@ import {
   Printer,
   RotateCcw,
   SlidersHorizontal,
+  Sparkles,
 } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import type { ActiveSiloMode } from '../../lib/urlState';
@@ -34,6 +34,7 @@ export interface ChartToolbarProps {
   hasSihuaFork?: boolean;
   forkedStars?: string[];
   showDualDiff: boolean;
+  showAllStars?: boolean;
   showDaiVanScrubber: boolean;
   showDvMenhOverlay: boolean;
   showDvSihuaOverlay: boolean;
@@ -47,6 +48,7 @@ export interface ChartToolbarProps {
   onToggleSilo?: (silo: ActiveSiloMode) => void;
   onChangeTargetYear?: (year: number) => void;
   onToggleDualDiff?: () => void;
+  onToggleAllStars?: () => void;
   onToggleDaiVanScrubber: () => void;
   onToggleDvMenh: () => void;
   onToggleDvSihua: () => void;
@@ -115,6 +117,7 @@ export function ChartToolbar({
   hasSihuaFork = false,
   forkedStars = [],
   showDualDiff,
+  showAllStars = false,
   showDaiVanScrubber,
   showDvMenhOverlay,
   showDvSihuaOverlay,
@@ -128,6 +131,7 @@ export function ChartToolbar({
   onToggleSilo,
   onChangeTargetYear,
   onToggleDualDiff,
+  onToggleAllStars,
   onToggleDaiVanScrubber,
   onToggleDvMenh,
   onToggleDvSihua,
@@ -236,10 +240,14 @@ export function ChartToolbar({
                 aria-label="Chọn trường phái Tử Vi"
                 value={activeSilo}
                 onChange={(e) => onToggleSilo(e.target.value as ActiveSiloMode)}
-                className="h-[44px] min-h-[44px] lg:min-h-[32px] lg:h-8 rounded-md border border-[var(--border-fine)] bg-transparent hover:bg-[var(--bg-recessed)] px-1.5 text-[12px] font-semibold text-[var(--ink-deep)] focus:border-[var(--astral-gold)] focus:outline-none transition-colors cursor-pointer"
+                className="h-[44px] min-h-[44px] lg:min-h-[32px] lg:h-8 rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] hover:bg-[var(--bg-recessed)] px-1.5 text-[12px] font-semibold text-[var(--ink-deep)] focus:border-[var(--astral-gold)] focus:outline-none transition-colors cursor-pointer"
               >
                 {SILO_OPTIONS.map((opt) => (
-                  <option key={opt.id} value={opt.id}>
+                  <option
+                    key={opt.id}
+                    value={opt.id}
+                    className="bg-[var(--bg-surface)] text-[var(--ink-deep)]"
+                  >
                     {opt.label}
                   </option>
                 ))}
@@ -278,21 +286,20 @@ export function ChartToolbar({
                   <button
                     type="button"
                     data-testid="toolbar-year-picker-trigger"
-                    aria-label={`Mở lịch chọn năm Lưu Niên (đang xem ${clampedTargetYear} · ${targetYearCanChi})`}
+                    aria-label={`${clampedTargetYear} — Mở lịch chọn năm Lưu Niên (${targetYearCanChi})`}
                     aria-haspopup="dialog"
                     aria-expanded={yearPickerOpen}
                     title={`Chọn năm Lưu Niên (${clampedTargetYear} · ${targetYearCanChi})`}
                     className={cn(
-                      'inline-flex min-h-[44px] lg:min-h-[32px] lg:h-8 items-center gap-1 border-x border-[var(--border-fine)] px-1.5 text-[12px] font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--astral-gold)]',
+                      'inline-flex min-h-[44px] lg:min-h-[32px] lg:h-8 items-center gap-1.5 border-x border-[var(--border-fine)] px-2.5 text-[12px] font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--astral-gold)]',
                       yearPickerOpen
                         ? 'bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                         : 'text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)] hover:text-[var(--vermilion-ink)]',
                     )}
                   >
-                    <Calendar size={12} aria-hidden="true" className="opacity-75 shrink-0" />
-                    <span className="mono">{clampedTargetYear}</span>
+                    <span className="mono shrink-0">{clampedTargetYear}</span>
                     <ChevronDown
-                      size={11}
+                      size={12}
                       aria-hidden="true"
                       className={cn(
                         'opacity-65 transition-transform duration-150 shrink-0',
@@ -319,13 +326,11 @@ export function ChartToolbar({
                       data-testid="year-calendar-prev-cycle"
                       aria-label="Chu kỳ 12 năm trước"
                       disabled={!canPrevPage}
-                      onClick={() =>
-                        setCalendarPageStart((prev) => {
-                          const next = Math.max(MIN_TARGET_YEAR, prev - CALENDAR_PAGE_SIZE);
-                          setFocusedCalendarYear(next);
-                          return next;
-                        })
-                      }
+                      onClick={() => {
+                        const next = Math.max(MIN_TARGET_YEAR, calendarPageStart - CALENDAR_PAGE_SIZE);
+                        setCalendarPageStart(next);
+                        setFocusedCalendarYear(next);
+                      }}
                       className="inline-flex h-10 w-10 lg:h-8 lg:w-8 items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] hover:text-[var(--ink-deep)] active:scale-95 disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
                     >
                       <ChevronLeft size={15} aria-hidden="true" />
@@ -346,13 +351,11 @@ export function ChartToolbar({
                       data-testid="year-calendar-next-cycle"
                       aria-label="Chu kỳ 12 năm sau"
                       disabled={!canNextPage}
-                      onClick={() =>
-                        setCalendarPageStart((prev) => {
-                          const next = Math.min(getCalendarPageStart(MAX_TARGET_YEAR), prev + CALENDAR_PAGE_SIZE);
-                          setFocusedCalendarYear(next);
-                          return next;
-                        })
-                      }
+                      onClick={() => {
+                        const next = Math.min(getCalendarPageStart(MAX_TARGET_YEAR), calendarPageStart + CALENDAR_PAGE_SIZE);
+                        setCalendarPageStart(next);
+                        setFocusedCalendarYear(next);
+                      }}
                       className="inline-flex h-10 w-10 lg:h-8 lg:w-8 items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] hover:text-[var(--ink-deep)] active:scale-95 disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
                     >
                       <ChevronRight size={15} aria-hidden="true" />
@@ -468,6 +471,24 @@ export function ChartToolbar({
             <CalendarDays size={14} aria-hidden="true" />
             <span>Đại Vận</span>
           </button>
+
+          {onToggleAllStars && (
+            <button
+              type="button"
+              data-testid="toggle-all-stars-btn"
+              aria-pressed={showAllStars}
+              onClick={onToggleAllStars}
+              className={cn(
+                'inline-flex min-h-[44px] lg:min-h-[32px] lg:h-8 items-center gap-1.5 rounded-md border px-2.5 text-[12px] font-semibold transition-colors cursor-pointer whitespace-nowrap',
+                showAllStars
+                  ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
+                  : 'border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)]',
+              )}
+            >
+              <Sparkles size={13} aria-hidden="true" />
+              <span>Hiện đủ 105 sao</span>
+            </button>
+          )}
 
           {!consensusMode && (
             <span

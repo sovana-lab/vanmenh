@@ -85,7 +85,7 @@ export function BirthProfileForm({
       className={cn(
         'w-full text-[var(--ink-deep)]',
         !isDialog &&
-          'mx-auto max-w-[540px] rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-4 sm:p-6 shadow-[var(--shadow-card)]',
+          'vm-imperial-card mx-auto max-w-[540px] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 sm:p-6 shadow-[var(--shadow-card)]',
       )}
     >
       {inlineNotice && (
@@ -202,7 +202,7 @@ export function BirthProfileForm({
                     'min-h-[44px] rounded-xs px-3 text-xs font-semibold transition-colors cursor-pointer',
                     !form.isLunar
                       ? 'bg-[var(--bg-elevated)] text-[var(--ink-deep)] border border-[var(--border-strong)] shadow-xs'
-                      : 'text-[var(--ink-muted)] hover:text-[var(--ink-deep)] border border-transparent',
+                      : 'text-[var(--ink-secondary)] hover:text-[var(--ink-deep)] border border-transparent',
                   )}
                 >
                   Dương lịch
@@ -215,7 +215,7 @@ export function BirthProfileForm({
                     'min-h-[44px] rounded-xs px-3 text-xs font-semibold transition-colors cursor-pointer',
                     form.isLunar
                       ? 'bg-[var(--bg-elevated)] text-[var(--ink-deep)] border border-[var(--border-strong)] shadow-xs'
-                      : 'text-[var(--ink-muted)] hover:text-[var(--ink-deep)] border border-transparent',
+                      : 'text-[var(--ink-secondary)] hover:text-[var(--ink-deep)] border border-transparent',
                   )}
                 >
                   Âm lịch
@@ -665,7 +665,7 @@ export function BirthProfileForm({
                     'min-h-[44px] rounded-xs px-1.5 sm:px-2.5 text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer text-center leading-tight',
                     active
                       ? 'bg-[var(--bg-elevated)] text-[var(--ink-deep)] border border-[var(--border-strong)] shadow-xs'
-                      : 'text-[var(--ink-muted)] hover:text-[var(--ink-deep)] border border-transparent',
+                      : 'text-[var(--ink-secondary)] hover:text-[var(--ink-deep)] border border-transparent',
                   )}
                 >
                   <span className="sr-only">{mode.label}</span>

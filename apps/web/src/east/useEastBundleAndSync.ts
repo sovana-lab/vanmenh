@@ -76,9 +76,18 @@ export function useEastBundleAndSync({
   setSelectedBranch,
 }: UseEastBundleAndSyncParams) {
   const [bundle, setBundle] = useState<WebFullBundle | null>(null);
+  const [bundleIdentityKey, setBundleIdentityKey] = useState<string | null>(null);
   const [bundleLoading, setBundleLoading] = useState<boolean>(false);
   const [bundleError, setBundleError] = useState<string | null>(null);
   const [retrySeed, setRetrySeed] = useState<number>(0);
+
+  const currentIdentityKey = JSON.stringify({
+    ...toBirthInputPayload(profile),
+    targetYear: undefined,
+    hasBirthDate: profile.hasBirthDate ?? true,
+    hasBirthTime: profile.hasBirthTime ?? true,
+  });
+  const shouldFetchBundle = hasRealBirthDate || (hasCast && isStandaloneToolView);
 
   const [copiedUrlToast, setCopiedUrlToast] = useState(false);
   const [copiedDossierToast, setCopiedDossierToast] = useState(false);
@@ -96,8 +105,8 @@ export function useEastBundleAndSync({
 
   // Fetch chart bundle whenever profile has valid birth date (preview or cast)
   useEffect(() => {
-    const shouldFetchBundle = hasRealBirthDate || (hasCast && isStandaloneToolView);
     if (!shouldFetchBundle) return;
+    const requestIdentityKey = currentIdentityKey;
     const ctrl = new AbortController();
     const isTargetYearStep = prevFetchedTargetYearRef.current !== profile.targetYear;
     prevFetchedTargetYearRef.current = profile.targetYear;
@@ -120,6 +129,7 @@ export function useEastBundleAndSync({
         .then((res) => {
           if (!ctrl.signal.aborted) {
             setBundle(res);
+            setBundleIdentityKey(requestIdentityKey);
             setBundleLoading(false);
           }
         })
@@ -139,6 +149,8 @@ export function useEastBundleAndSync({
     hasCast,
     isLandingRoute,
     profile,
+    currentIdentityKey,
+    shouldFetchBundle,
     inquiryNowMs,
     customCoinLines,
     rectAnswers,
@@ -288,10 +300,15 @@ export function useEastBundleAndSync({
     }
   }, [bundle, profile, shareMaskName]);
 
+  const isBundleMatched = bundle !== null && bundleIdentityKey === currentIdentityKey;
+  const effectiveBundle = isBundleMatched ? bundle : null;
+  const effectiveBundleLoading =
+    bundleLoading || (shouldFetchBundle && !isBundleMatched && !bundleError);
+
   return {
-    bundle,
+    bundle: effectiveBundle,
     setBundle,
-    bundleLoading,
+    bundleLoading: effectiveBundleLoading,
     bundleError,
     setRetrySeed,
     copiedUrlToast,

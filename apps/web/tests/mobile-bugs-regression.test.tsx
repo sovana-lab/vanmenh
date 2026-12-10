@@ -145,6 +145,9 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     window.history.replaceState(null, '', `/app?tab=la-so${castHash}`);
     render(<App />);
 
+    await screen.findByTestId('plain-reading-view', {}, { timeout: 10_000 });
+    fireEvent.click(screen.getByTestId('studio-tier-board-btn'));
+
     const grid = await screen.findByTestId('astrolabe-grid', {}, { timeout: 10_000 });
     const firstCell = grid.querySelector<HTMLElement>('.laso-palace[role="button"]');
     expect(firstCell).toBeTruthy();
@@ -169,7 +172,7 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     expect(container.textContent).not.toContain('0834310806');
   });
 
-  it('syncs reading-inspector immediately to the inspected palace when clicking Soi cung in Bắt Mạch on Desktop Split Studio', async () => {
+  it('syncs reading-inspector immediately to the inspected palace when clicking Soi cung in Bắt Mạch deep view', async () => {
     const bundle = createMockBundleWithExpert();
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
@@ -186,6 +189,12 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     window.history.replaceState(null, '', new URL(hashUrl).hash);
 
     render(<App />);
+
+    await screen.findByTestId('plain-reading-view', {}, { timeout: 10_000 });
+    fireEvent.click(screen.getByRole('button', { name: /Đọc 6 Chương Sâu/i }));
+    const batMachTab = await screen.findByRole('tab', { name: /Bắt Mạch/i }, { timeout: 5000 });
+    fireEvent.mouseDown(batMachTab, { button: 0, ctrlKey: false });
+    fireEvent.click(batMachTab);
 
     const expectedPalaceName = bundle.activeSheet.palacesByBranch[5]!.palaceName;
     const tuHuyetBtns = await screen.findAllByRole(
@@ -245,11 +254,11 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
 
     render(<App />);
     const toggle = screen.getByTestId('global-theme-toggle');
-    expect(document.documentElement.dataset.theme).toBe('hoang-giay');
-    fireEvent.click(toggle);
     expect(document.documentElement.dataset.theme).toBe('son-mai');
     fireEvent.click(toggle);
     expect(document.documentElement.dataset.theme).toBe('hoang-giay');
+    fireEvent.click(toggle);
+    expect(document.documentElement.dataset.theme).toBe('son-mai');
 
     const ghLink = screen.getByTestId('header-github-link');
     expect(ghLink.getAttribute('href')).toBe('https://github.com/sovana-lab');
@@ -286,6 +295,9 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     ).hash;
     window.history.replaceState(null, '', `/app?tab=la-so${castHash}`);
     render(<App />);
+
+    await screen.findByTestId('plain-reading-view', {}, { timeout: 10_000 });
+    fireEvent.click(screen.getByTestId('studio-tier-board-btn'));
 
     const grid = await screen.findByTestId('astrolabe-grid', {}, { timeout: 10_000 });
     const luoiBtn = screen.getByRole('button', { name: 'Lưới 4×4' });
@@ -381,8 +393,8 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     expect(document.body.textContent).not.toContain('01/01/1995');
     expect(document.body.textContent).not.toContain('Lá Số Cá Nhân');
 
-    // Clicking Lá Số without birth date MUST show onboarding BirthProfileForm instead of casting 1995 phantom chart
-    fireEvent.click(screen.getByRole('tab', { name: 'Lá Số' }));
+    // Clicking 12 Cung without birth date MUST show onboarding BirthProfileForm instead of casting 1995 phantom chart
+    fireEvent.click(screen.getByRole('tab', { name: '12 Cung' }));
     await screen.findByLabelText(/Họ và tên/i, {}, { timeout: 3000 });
     expect(screen.queryByTestId('astrolabe-grid')).toBeNull();
     expect(screen.queryByRole('button', { name: /Quay lại lá số/i })).toBeNull();

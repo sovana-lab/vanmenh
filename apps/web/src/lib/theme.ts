@@ -1,14 +1,14 @@
 export type SacredTheme = 'son-mai' | 'hoang-giay';
 
-export const THEME_STORAGE_KEY = 'vanmenh.theme.v4';
+export const THEME_STORAGE_KEY = 'vanmenh.theme.v5';
 
 export const THEME_META_COLOR: Record<SacredTheme, string> = {
-  'son-mai': '#12110F',
-  'hoang-giay': '#FAF8F4',
+  'son-mai': '#120E0B',
+  'hoang-giay': '#EFE4CE',
 };
 
 export function normalizeSacredTheme(value: unknown): SacredTheme {
-  return value === 'son-mai' ? 'son-mai' : 'hoang-giay';
+  return value === 'hoang-giay' ? 'hoang-giay' : 'son-mai';
 }
 
 export function hasStoredThemePreference(): boolean {
@@ -22,11 +22,11 @@ export function hasStoredThemePreference(): boolean {
 }
 
 export function getDefaultThemeForRoute(_pathname: string, _search = '', _hash = ''): SacredTheme {
-  return 'hoang-giay';
+  return 'son-mai';
 }
 
 export function readStoredTheme(pathname?: string, search?: string, hash?: string): SacredTheme {
-  if (typeof window === 'undefined') return 'hoang-giay';
+  if (typeof window === 'undefined') return 'son-mai';
   try {
     const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
     if (stored === 'son-mai' || stored === 'hoang-giay') {

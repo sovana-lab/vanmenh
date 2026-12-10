@@ -46,20 +46,27 @@ export function LandingPage({
   };
 
   return (
-    <div className="vm-workspace-column mx-auto max-w-[1140px] py-2 sm:py-4">
-      {/* Clean 50/50 Editorial Sheet: Minimal Title + Mountain Scroll + Motto | Live Cast Form */}
+    <div className="vm-workspace-column mx-auto max-w-[1200px] overflow-x-clip px-3 py-3 sm:px-5 sm:py-6">
+      {/* Clean 50/50 Editorial Sheet: Ceremonial Title + Mountain Scroll + Motto | Live Cast Form */}
       {!hasCast && (
-        <section className="grid grid-cols-1 items-start lg:items-stretch gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:gap-9">
-          <div className="flex flex-col gap-4 pt-1 h-full min-w-0">
-            {/* Compact, breathable header with minimal text */}
-            <div className="flex flex-col gap-2.5 min-w-0">
-              <p className="m-0 text-xs font-medium text-[var(--astral-gold-ink)]">
-                Tử Vi 3 Phái, Bát Tự và Chu Dịch
-              </p>
+        <section className="grid grid-cols-1 items-start lg:items-stretch gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:gap-10">
+          <div className="flex flex-col gap-5 pt-1 h-full min-w-0">
+            {/* Ceremonial Eyebrow + Display Title */}
+            <div className="flex flex-col gap-3 min-w-0">
+              <div className="flex items-center gap-2.5">
+                <span aria-hidden="true" className="h-px w-6 bg-[var(--astral-gold)]/70" />
+                <p className="m-0 font-code text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--astral-gold-ink)]">
+                  Tử Vi 3 Phái · Bát Tự · Chu Dịch
+                </p>
+              </div>
 
-              <h1 className="m-0 font-display text-[1.75rem] font-bold leading-[1.15] tracking-tight text-[var(--ink-deep)] sm:text-[2.25rem]">
+              <h1 className="m-0 font-display text-[1.95rem] font-bold leading-[1.12] tracking-[-0.018em] text-[var(--ink-deep)] sm:text-[2.55rem]">
                 Lập Lá Số Tử Vi &amp; Bát Tự
               </h1>
+
+              <p className="m-0 max-w-[48ch] text-[15.5px] leading-[1.7] text-[var(--ink-secondary)]">
+                Đọc bản tóm tắt tiếng Việt đời thường dễ hiểu trước, mở toàn bàn 12 cung bất cứ lúc nào bạn muốn soi kỹ hơn.
+              </p>
 
               <div className="flex flex-wrap items-center gap-2.5 pt-1">
                 <a
@@ -68,14 +75,14 @@ export function LandingPage({
                     e.preventDefault();
                     onOpenStudio(false);
                   }}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--ink-deep)] no-underline shadow-[var(--shadow-card)] transition-colors hover:bg-[var(--bg-recessed)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--vermilion-anchor)]"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4.5 py-2 text-sm font-semibold text-[var(--ink-deep)] no-underline shadow-[var(--shadow-card)] transition-colors hover:border-[var(--astral-gold-border)] hover:bg-[var(--bg-elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--vermilion-anchor)]"
                 >
                   Mở Studio
                 </a>
                 <button
                   type="button"
                   onClick={onOpenGieoQue}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] px-4 py-2 text-sm font-semibold text-[var(--astral-gold-ink)] transition-colors hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--astral-gold-ink)] cursor-pointer"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] px-4.5 py-2 text-sm font-semibold text-[var(--astral-gold-ink)] transition-colors hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--astral-gold-ink)] cursor-pointer"
                 >
                   <Layers size={15} aria-hidden="true" />
                   <span>Gieo Quẻ Ngay</span>
@@ -85,7 +92,7 @@ export function LandingPage({
 
             {/* Mountain Landscape Sơn Thủy Scroll + Shimmering Motto Below */}
             <div
-              className="vm-hero-scroll-card flex-1"
+              className="vm-hero-scroll-card vm-imperial-card flex-1"
               data-testid="hero-mountain-artwork"
             >
               <div className="vm-hero-mountain-frame flex-1">
@@ -176,10 +183,26 @@ export function LandingPage({
         </div>
       )}
 
+      {/* Refined Engineering Craft Signature Strip */}
+      {!hasCast && (
+        <div
+          aria-label="Chuẩn mực kỹ thuật và quyền riêng tư"
+          className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-y border-[var(--border-fine)] py-3 font-code text-[11.5px] tracking-[0.06em] text-[var(--ink-muted)]"
+        >
+          <span className="text-[var(--astral-gold-ink)]">Lịch Thiên Văn Chuẩn Mực</span>
+          <span aria-hidden="true">·</span>
+          <span>Giờ Mặt Trời Thật</span>
+          <span aria-hidden="true">·</span>
+          <span>Khảo Giờ Sinh Bayesian</span>
+          <span aria-hidden="true">·</span>
+          <span>Miễn Phí 100% &amp; Không Lưu PII</span>
+        </div>
+      )}
+
       {/* 3 Single-Surface Capability Cards */}
       {!hasCast && (
         <section className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3" aria-label="Năng lực cốt lõi">
-          <div className="flex flex-col gap-2.5 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)]">
+          <div className="vm-imperial-card flex flex-col gap-2.5 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)]">
             <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]">
               <Sparkles size={16} aria-hidden="true" />
             </div>

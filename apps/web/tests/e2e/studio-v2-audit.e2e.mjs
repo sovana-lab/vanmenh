@@ -1,0 +1,219 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import net from 'node:net';
+import path from 'node:path';
+import AxeBuilder from '@axe-core/playwright';
+import { chromium } from 'playwright';
+import { DEMO_PROFILE_HASH, SERVE_E2E_SCRIPT } from './tiers/_helpers.mjs';
+
+const VIEWPORTS = [
+  { name: 'pc-1440', width: 1440, height: 900, isMobile: false },
+  { name: 'pc-1280', width: 1280, height: 800, isMobile: false },
+  { name: 'mobile-390', width: 390, height: 844, isMobile: true },
+  { name: 'mobile-360', width: 360, height: 800, isMobile: true },
+];
+
+const SCREENSHOT_DIR = process.env.SCREENSHOT_DIR || '';
+
+function findFreePort() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 4199;
+      server.close(() => resolve(port));
+    });
+    server.on('error', reject);
+  });
+}
+
+async function waitForHealth(baseUrl, timeoutMs = 20000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+    try {
+      const res = await fetch(`${baseUrl}/api/health`, {
+        signal: AbortSignal.timeout(Math.min(remaining, 5000)),
+      });
+      if (res.ok) return;
+    } catch {
+      // retry
+    }
+    const waitMs = Math.min(250, Math.max(0, deadline - Date.now()));
+    if (waitMs > 0) {
+      await new Promise((r) => setTimeout(r, waitMs));
+    }
+  }
+  throw new Error(`Timed out waiting for ${baseUrl}/api/health`);
+}
+
+async function assertNoOverflow(page, label) {
+  const metrics = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  assert.ok(
+    metrics.scrollWidth <= metrics.clientWidth + 1,
+    `[${label}] Horizontal overflow detected: scrollWidth=${metrics.scrollWidth} > clientWidth=${metrics.clientWidth}`,
+  );
+}
+
+async function assertNoCriticalAxe(page, label) {
+  const results = await new AxeBuilder({ page })
+    .exclude('[data-testid="print-full-dossier"]')
+    .analyze();
+  const severe = results.violations.filter(
+    (v) => v.impact === 'critical' || v.impact === 'serious',
+  );
+  if (severe.length > 0) {
+    const summary = severe
+      .map(
+        (v) =>
+          `${v.impact.toUpperCase()} ${v.id}: ${v.help} (${v.nodes.length} nodes: ${v.nodes
+            .slice(0, 3)
+            .map((n) => `${n.target.join(' ')} => ${n.html}`)
+            .join(' | ')})`,
+      )
+      .join('\n  ');
+    assert.fail(`[${label}] Axe critical/serious violations:\n  ${summary}`);
+  }
+}
+
+async function launchBrowser() {
+  for (const opts of [
+    { headless: true },
+    { headless: true, channel: 'chrome' },
+    { headless: true, channel: 'msedge' },
+  ]) {
+    try {
+      return await chromium.launch(opts);
+    } catch {
+      // try next installed browser channel
+    }
+  }
+  throw new Error('Could not launch Chromium, Chrome, or Edge for Playwright audit');
+}
+
+async function main() {
+  if (SCREENSHOT_DIR) {
+    fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+  }
+
+  const port = await findFreePort();
+  const baseUrl = `http://127.0.0.1:${port}`;
+  const serverProc = spawn(
+    process.execPath,
+    [SERVE_E2E_SCRIPT, '--host', '127.0.0.1', '--port', String(port), '--rate-limit-max', '200'],
+    { stdio: ['ignore', 'pipe', 'pipe'] },
+  );
+
+  let serverErr = '';
+  serverProc.stderr.on('data', (chunk) => {
+    serverErr += String(chunk);
+  });
+
+  let browser;
+  try {
+    await waitForHealth(baseUrl);
+    browser = await launchBrowser();
+
+    for (const vp of VIEWPORTS) {
+      const context = await browser.newContext({
+        viewport: { width: vp.width, height: vp.height },
+        hasTouch: vp.isMobile,
+        isMobile: vp.isMobile,
+      });
+      await context.route('**/_vercel/insights/**', (route) =>
+        route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }),
+      );
+      const page = await context.newPage();
+      const consoleErrors = [];
+      page.on('console', (msg) => {
+        if (msg.type() === 'error') {
+          consoleErrors.push(msg.text());
+        }
+      });
+      page.on('pageerror', (err) => {
+        consoleErrors.push(String(err));
+      });
+
+      // 1. Landing Page
+      await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('h1', { timeout: 10000 });
+      await assertNoOverflow(page, `${vp.name}:landing`);
+      await assertNoCriticalAxe(page, `${vp.name}:landing`);
+      if (SCREENSHOT_DIR && vp.name === 'pc-1440') {
+        await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'pc-1440-landing.png'), fullPage: false });
+      }
+
+      // 2. Tier 1 (Default Plain-Vietnamese Focus Mode)
+      await page.goto(`${baseUrl}/vi/east${DEMO_PROFILE_HASH}`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('[data-testid="plain-reading-view"]', { timeout: 15000 });
+      assert.equal(await page.locator('[data-testid="studio-left-rail"]').count(), 0, `${vp.name}: left rail must not exist`);
+      assert.equal(await page.locator('[data-testid="astrolabe-grid"]').count(), 0, `${vp.name}: astrolabe grid must be hidden in Tier 1`);
+      assert.equal(await page.locator('[data-testid="plain-scholarly-content"]').count(), 0, `${vp.name}: scholarly basis hidden by default`);
+      await assertNoOverflow(page, `${vp.name}:tier1`);
+      await assertNoCriticalAxe(page, `${vp.name}:tier1`);
+      if (SCREENSHOT_DIR && vp.name === 'pc-1440') {
+        await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'pc-1440-tier1-plain.png'), fullPage: true });
+      }
+
+      // 3. Open Life Card Sheet
+      await page.locator('[data-testid="plain-life-card-su-nghiep"]').click();
+      await page.waitForSelector('[data-testid="life-card-sheet"]', { timeout: 5000 });
+      await assertNoOverflow(page, `${vp.name}:lifecard-sheet`);
+      await assertNoCriticalAxe(page, `${vp.name}:lifecard-sheet`);
+      if (SCREENSHOT_DIR && vp.name === 'pc-1440') {
+        await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'pc-1440-tier1-lifecard-sheet.png'), fullPage: false });
+      }
+      await page.getByRole('button', { name: 'Đóng bảng đọc chi tiết' }).click();
+      await page.waitForSelector('[data-testid="life-card-sheet"]', { state: 'detached', timeout: 5000 });
+
+      // 4. Switch to Tier 2 (Toàn bàn 12 cung)
+      await page.locator('[data-testid="studio-tier-board-btn"]').click();
+      await page.waitForSelector('[data-testid="astrolabe-grid"]', { timeout: 10000 });
+      const toggle105 = page.locator('[data-testid="toggle-all-stars-btn"]');
+      assert.equal(await toggle105.getAttribute('aria-pressed'), 'false', `${vp.name}: 105-star toggle must default OFF`);
+      await assertNoOverflow(page, `${vp.name}:tier2-clean`);
+      await assertNoCriticalAxe(page, `${vp.name}:tier2-clean`);
+      if (SCREENSHOT_DIR && vp.name === 'pc-1440') {
+        await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'pc-1440-tier2-board-clean.png'), fullPage: false });
+      }
+
+      // 5. Click a palace cell -> Dual-Layer Palace Sheet
+      await page.locator('.laso-palace[role="button"]').first().click();
+      const sheetSel = vp.isMobile ? '[data-testid="mobile-palace-vaul-drawer"]' : '[data-testid="palace-dual-sheet"]';
+      await page.waitForSelector(sheetSel, { timeout: 5000 });
+      assert.equal(await page.locator('[data-testid="palace-plain-layer"]').count(), 1, `${vp.name}: plain layer visible`);
+      assert.equal(await page.locator('[data-testid="palace-scholarly-layer"]').count(), 0, `${vp.name}: scholarly layer collapsed by default`);
+      await assertNoCriticalAxe(page, `${vp.name}:tier2-palace-sheet`);
+      if (SCREENSHOT_DIR && vp.name === 'pc-1440') {
+        await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'pc-1440-tier2-palace-sheet.png'), fullPage: false });
+      }
+      await page.locator('[data-testid="palace-scholarly-toggle"]').click();
+      await page.waitForSelector('[data-testid="palace-scholarly-layer"]', { timeout: 5000 });
+      await page.getByRole('button', { name: 'Đóng ngăn giải nghĩa cung' }).click();
+
+      assert.equal(
+        consoleErrors.length,
+        0,
+        `[${vp.name}] Console/page errors:\n${consoleErrors.join('\n')}`,
+      );
+      console.log(`[PASS] ${vp.name} (${vp.width}x${vp.height}): 0 Axe critical/serious, 0 overflow, 0 console errors`);
+      await context.close();
+    }
+  } finally {
+    if (browser) await browser.close();
+    serverProc.kill('SIGTERM');
+    if (serverErr.trim()) {
+      console.error('[serve-e2e stderr]', serverErr.trim());
+    }
+  }
+}
+
+main().catch((err) => {
+  console.error('[studio-v2-audit] FAILED:', err);
+  process.exit(1);
+});

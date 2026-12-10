@@ -66,10 +66,10 @@ Lấy cảm hứng từ **Đình Bát Phong – Khâm Thiên Giám Huế**, **Am
 ---
 
 ## 7. Modular UI Architecture (Current Boundaries)
-- **12-Palace Astrolabe:** `PalaceEditorialSheet.tsx` + `components/palace-editorial/{palaceGeometry,PalaceCell,PalaceSightlineOverlay,CenterThienBan,ChartCustomizeSheet}`.
-- **East Application Shell:** `EastApp.tsx` + `east/{eastInitialState,useEastRectification,useEastBundleAndSync,EastStudioWorkspace,EastLandingShell,EastModalsLayer}`.
+- **12-Palace Astrolabe (Tầng 2):** `PalaceEditorialSheet.tsx` + `components/palace-editorial/{palaceGeometry,PalaceCell,PalaceSightlineOverlay,CenterThienBan,ChartCustomizeSheet,DualLayerPalaceSheet}` (mặc định `showAllStars = false` chỉ hiện Chính Tinh + Tứ Hóa + Tuần/Triệt, bật công tắc `Hiện đủ 105 sao` khi cần soi học thuật; bấm cung mở `DualLayerPalaceSheet` song tầng Ý nghĩa đời thường trên / Cơ sở học thuật & Cổ thư thu gọn dưới).
+- **East Application Shell (Single-Row Top Bar):** `EastApp.tsx` + `east/{eastInitialState,useEastRectification,useEastBundleAndSync,EastStudioWorkspace,EastLandingShell,EastModalsLayer}` + `components/studio/StudioShell.tsx` (Top Bar 1 hàng `Logo · Hồ sơ · [ Dễ hiểu | Toàn bàn 12 cung ] · Công cụ ▾ · Tiện ích`, bỏ sidebar trái dày đặc; Mobile Bottom Bar 4 mục `Dễ hiểu · 12 Cung · Công cụ · Hồ sơ` chuẩn `>= 44×44px` & `safe-area-inset-bottom`, bề mặt solid tối ưu Helio P35).
 - **Bát Tự & Lục Hào:** `BaziLiuyaoPanel.tsx` + `components/bazi-liuyao/{baziLiuyaoLabels,BaziStrengthSection,BaziFourPillarsSection,LiuyaoZhouyiClassicCard,LiuyaoScholarlyLinesTable,LiuyaoDivinationSection}`.
-- **Tầng 1 Mới (Studio Redesign):** Tạo thư mục `apps/web/src/components/plain-reading/` cho lớp Đọc Dễ Hiểu (Hero Verdict, 3 Key Takeaways, 4 Life Cards, Plain-Vietnamese Translator) tách biệt sạch với Tầng 2 Học thuật.
+- **Tầng 1 (Studio v2 — Mặc định Đọc Dễ Hiểu):** `apps/web/src/components/plain-reading/{plainVietnameseTranslator,PlainReadingView,LifeCardSheet,index}.ts(x)` (lazy-loaded để giữ main JS chunk `< 280 KB`; Hero Kết Luận 1 câu, 3 Điểm Cốt Lõi + 1 Việc Cần Tập Trung Nhất, 4 Thẻ Đời Sống 2×2 PC / 1 cột Mobile mở Sheet đọc sâu, và nút thu gọn `"Xem cơ sở Tử Vi"`).
 
 ---
 

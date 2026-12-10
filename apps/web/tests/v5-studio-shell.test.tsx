@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { createMockBundle } from './fixtures/mockBundle';
@@ -38,7 +38,7 @@ function stubStudioFetch() {
   );
 }
 
-describe('V5-03 Pro Split Studio App Shell (Desktop Left Rail + Mobile 4-Tab Bottom Nav)', () => {
+describe('V5-03 Studio v2 App Shell (Single-Row Top Bar + Mobile 4-Tab Bottom Nav)', () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.history.replaceState(null, '', '/app?demo=1');
@@ -53,38 +53,23 @@ describe('V5-03 Pro Split Studio App Shell (Desktop Left Rail + Mobile 4-Tab Bot
     vi.restoreAllMocks();
   });
 
-  it('renders collapsible Desktop Left Rail (224px / 60px) with 6 workspace links, theme/audio toggles, and no mobile nav', () => {
+  it('renders single-row Desktop Top Bar with 2-mode switch, zero left sidebar rail, tools/utility menus, and no mobile nav', () => {
     mockViewport(true);
     stubStudioFetch();
 
     render(<App />);
 
-    const rail = screen.getByTestId('studio-left-rail');
-    expect(rail).toBeTruthy();
-    expect(rail.className).toContain('w-[224px]');
+    expect(screen.queryByTestId('studio-left-rail')).toBeNull();
     expect(screen.queryByTestId('studio-mobile-nav')).toBeNull();
+    expect(screen.getByTestId('studio-topbar')).toBeTruthy();
+    expect(screen.getByTestId('studio-tier-switch')).toBeTruthy();
+    expect(screen.getByTestId('studio-tier-plain-btn').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('studio-tools-menu-btn')).toBeTruthy();
+    expect(screen.getByTestId('studio-utility-menu-btn')).toBeTruthy();
     expect(screen.getAllByTestId('global-theme-toggle')).toHaveLength(1);
-    expect(screen.getAllByTestId('global-audio-toggle')).toHaveLength(1);
-
-    // 6 workspace views
-    expect(screen.getByRole('button', { name: 'Tinh Bàn & Luận Giải' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Bát Tự & Lục Hào' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Hợp Bàn 2 Lá Số' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Trạch Nhật' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Khảo Giờ Sinh' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'AI Agents / MCP' })).toBeTruthy();
-
-    const collapseBtn = screen.getByTestId('studio-rail-collapse-btn');
-    fireEvent.click(collapseBtn);
-    expect(screen.getByTestId('studio-left-rail').className).toContain('w-[60px]');
-    expect(window.localStorage.getItem('vanmenh.railCollapsed.v1')).toBe('1');
-
-    fireEvent.click(collapseBtn);
-    expect(screen.getByTestId('studio-left-rail').className).toContain('w-[224px]');
-    expect(window.localStorage.getItem('vanmenh.railCollapsed.v1')).toBe('0');
   });
 
-  it('renders Mobile top mini-bar and 4-item native Bottom Nav (Lá Số, Luận Giải, Công Cụ, Hồ Sơ) under <1024px', () => {
+  it('renders Mobile top bar and 4-item native Bottom Nav (Dễ hiểu, 12 Cung, Công cụ, Hồ sơ) under <1024px', () => {
     mockViewport(false);
     stubStudioFetch();
 
@@ -95,12 +80,11 @@ describe('V5-03 Pro Split Studio App Shell (Desktop Left Rail + Mobile 4-Tab Bot
     const bottomNav = screen.getByTestId('studio-mobile-nav');
     const tabs = Array.from(bottomNav.querySelectorAll('[role="tab"]'));
     expect(tabs.map((t) => t.textContent?.trim())).toEqual([
-      'Lá Số',
-      'Luận Giải',
-      'Công Cụ',
-      'Hồ Sơ',
+      'Dễ hiểu',
+      '12 Cung',
+      'Công cụ',
+      'Hồ sơ',
     ]);
     expect(screen.getAllByTestId('global-theme-toggle')).toHaveLength(1);
-    expect(screen.getAllByTestId('global-audio-toggle')).toHaveLength(1);
   });
 });

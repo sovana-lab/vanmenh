@@ -63,52 +63,27 @@ describe('Mobile 360dp Polish (Topbar truncation, compact Feedback FAB, and V5 E
     );
 
     const topbar = screen.getByTestId('studio-topbar');
-    expect(topbar.className).toContain('gap-1.5');
-    expect(topbar.className).toContain('sm:gap-2');
+    expect(topbar).toBeTruthy();
 
-    // Brand/profile link takes remaining space without being squeezed to 1-2 chars
     const homeLink = screen.getByRole('link', { name: 'Về trang chủ VẬN MỆNH' });
-    expect(homeLink.className).toContain('flex-1');
-    expect(homeLink.className).toContain('min-w-0');
+    expect(homeLink.className).toContain('min-h-[44px]');
 
-    const title = screen.getByTestId('studio-topbar-title');
-    expect(title.textContent).toBe('Lê Minh Anh');
-    expect(title.className).toContain('truncate');
-
-    // Compact right-side controls
-    const actions = screen.getByTestId('studio-topbar-actions');
-    expect(actions.className).toContain('gap-0.5');
-    expect(actions.className).toContain('sm:gap-1.5');
-
-    // West · EN compacts to EN on < sm: while keeping full accessible text
-    const westLink = screen.getByTestId('studio-mobile-west-link');
-    expect(westLink.getAttribute('aria-label')).toContain('West · EN');
-    expect(westLink.textContent).toBe('West · EN');
-    const srPrefix = westLink.querySelector('span.sr-only.sm\\:not-sr-only');
-    expect(srPrefix?.textContent).toBe('West · ');
-
-    // Non-essential audio icon hides on <420px while staying mounted with accessible label
-    const audioBtn = screen.getByTestId('global-audio-toggle');
-    expect(audioBtn.getAttribute('aria-label')).toBe('Nhạc nền & Âm thanh tĩnh thất');
-    expect(audioBtn.className).toContain('max-[420px]:hidden');
-    expect(audioBtn.className).toContain('min-w-[34px]');
-    expect(audioBtn.className).toContain('sm:min-w-[44px]');
-
-    // Reading prefs, theme toggle, and new profile button keep tightened mobile widths & accessible labels
-    const readingBtn = screen.getByTestId('reading-prefs-trigger');
-    expect(readingBtn.getAttribute('aria-label')).toBe('Tùy chỉnh kiểu chữ và cỡ chữ đọc');
-    expect(readingBtn.className).toContain('min-w-[34px]');
-    expect(readingBtn.className).toContain('sm:min-w-[44px]');
+    const tierSwitch = screen.getByTestId('studio-tier-switch');
+    expect(tierSwitch).toBeTruthy();
 
     const themeBtn = screen.getByTestId('global-theme-toggle');
     expect(themeBtn.getAttribute('aria-label')).toBe('Chuyển sang giao diện tối (Sơn Mài)');
-    expect(themeBtn.className).toContain('min-w-[34px]');
-    expect(themeBtn.className).toContain('sm:min-w-[44px]');
+    expect(themeBtn.className).toContain('min-h-[44px]');
+    expect(themeBtn.className).toContain('min-w-[44px]');
 
-    const newBtn = screen.getByTestId('studio-mobile-new-btn');
-    expect(newBtn.getAttribute('aria-label')).toBe('Lập hồ sơ mới');
-    expect(newBtn.className).toContain('min-w-[36px]');
-    expect(newBtn.className).toContain('sm:min-w-[44px]');
+    const utilityBtn = screen.getByTestId('studio-utility-menu-btn');
+    expect(utilityBtn.className).toContain('min-h-[44px]');
+    expect(utilityBtn.className).toContain('min-w-[44px]');
+
+    // Opening consolidated utility menu surfaces mobile New Profile & West EN cleanly
+    fireEvent.click(utilityBtn);
+    expect(screen.getByTestId('studio-mobile-new-btn')).toBeTruthy();
+    expect(screen.getByTestId('studio-mobile-west-link')).toBeTruthy();
   });
 
   it('renders FeedbackWidget floating trigger as a compact 44x44 icon-only circle on mobile with sr-only sm:not-sr-only label', () => {
