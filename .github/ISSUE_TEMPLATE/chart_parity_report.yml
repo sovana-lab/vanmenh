@@ -1,0 +1,50 @@
+name: Chart Parity Report
+description: Report a Zi Wei Dou Shu, BaZi, Liu Yao, Lunar/Solar Calendar, or Ephemeris calculation discrepancy against an oracle or classical rule.
+title: "[Parity]: "
+labels: ["parity", "bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **Privacy Notice (Zero-PII Policy):** Do **NOT** paste real personal names, `@handles`, emails, phone numbers, or identifiable personal stories. Use synthetic or anonymized birth dates/times whenever possible.
+  - type: dropdown
+    id: engine
+    attributes:
+      label: Engine / School
+      options:
+        - Zi Wei Nam Phái (nam-phai)
+        - Zi Wei Đẩu Số Toàn Thư (toan-thu)
+        - Zi Wei Bắc Phái Phi Tinh (bac-phai-phi-tinh)
+        - Tứ Trụ Bát Tự (BaZi)
+        - Chu Dịch Lục Hào (Liu Yao)
+        - Lunar / Solar Calendar & True Solar Time (sovana-geo-time)
+        - Historical Vietnam GIS (63 <-> 34 provinces)
+    validations:
+      required: true
+  - type: textarea
+    id: input_params
+    attributes:
+      label: Birth / Calendar Input Parameters (Anonymized)
+      description: Provide calendar mode, date, time, gender, location, leap-month policy, and late-Zi policy.
+      placeholder: |
+        - Calendar Mode: VN_UTC7 (or CN_UTC8)
+        - Gregorian Date & Time: YYYY-MM-DD HH:mm
+        - Gender: male / female
+        - Birth Location: e.g. Hà Nội (or lat/lon)
+        - Leap Month / Late Zi Policy: keep / next-day
+    validations:
+      required: true
+  - type: textarea
+    id: comparison
+    attributes:
+      label: Observed vs. Expected Output
+      description: Paste the observed output from VẬN MỆNH alongside the expected placement/value and reference oracle or classical text citation.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy_confirm
+    attributes:
+      label: Privacy Confirmation
+      options:
+        - label: I confirm this report contains NO real personal names, social handles, emails, phone numbers, or sensitive third-party PII.
+          required: true

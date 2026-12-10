@@ -14,6 +14,6 @@ body:
     id: proposal
     attributes:
       label: Proposed Solution & Acceptance Criteria
-      description: Outline expected UI/API behavior and how it respects the < 280 KB entry chunk budget and stateless privacy model.
+      description: Outline expected UI/API behavior and how it respects the < 280 KB entry chunk budget and stateless Zero-PII privacy model (do not paste real personal birth details or third-party PII).
     validations:
       required: true
