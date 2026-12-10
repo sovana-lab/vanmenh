@@ -22,8 +22,9 @@ import {
 } from './agentOracle.js';
 import { ensureServerDataReady } from './data.js';
 import { API_SECURITY_HEADERS, errorResponse, getClientIp, readJsonBody } from './http.js';
-import { evaluateRateLimit } from './rateLimit.js';
+import { evaluateRateLimitAsync } from './rateLimit.js';
 import {
+  callQimenWasmFromTemporal,
   callWestWasmCastNatal,
   callWestWasmComputeProfections,
   callWestWasmComputeSynastry,
@@ -37,7 +38,7 @@ const MCP_SERVER_INFO = {
 } as const;
 
 const MCP_INSTRUCTIONS =
-  'SOVANA v0.6.0 Remote MCP provides 11 stateless, Zero-PII deterministic tools: Vietnamese Zi Wei Dou Shu (3 schools: nam-phai, toan-thu, bac-phai-phi-tinh), BaZi Four Pillars, Synastry (Hợp Bàn), I Ching Liu Yao, bi-temporal 63<->34 Vietnam GIS, solar<->lunar calendar conversion, Trạch Nhật electional dates, and Western Astrology (Natal, Transits, Synastry, Profections) backed by NASA JPL DE440s ephemeris and True Solar Time. Always ground your readings strictly in the returned placements, palaces, and SHA-256 digests — never invent or guess stars.';
+  'SOVANA v0.6.0 Remote MCP provides 12 stateless, Zero-PII deterministic tools: Vietnamese Zi Wei Dou Shu (3 schools: nam-phai, toan-thu, bac-phai-phi-tinh), BaZi Four Pillars, Synastry (Hợp Bàn), I Ching Liu Yao, QiMen Dun Jia (Kỳ Môn Độn Giáp Chai Bu), bi-temporal 63<->34 Vietnam GIS, solar<->lunar calendar conversion, Trạch Nhật electional dates, and Western Astrology (Natal, Transits, Synastry, Profections) backed by NASA JPL DE440s ephemeris and True Solar Time. Always ground your readings strictly in the returned placements, palaces, and SHA-256 digests — never invent or guess stars.';
 
 const MCP_CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
@@ -380,6 +381,30 @@ export const REMOTE_MCP_TOOLS = [
       },
     },
   },
+  {
+    name: 'cast_qimen_chart',
+    title: 'Cast QiMen Dun Jia Chart (Chai Bu Thời Gia Kỳ Môn Độn Giáp)',
+    description:
+      'Cast a deterministic Chai Bu (拆補) Thời Gia Chuyển Bàn QiMen Dun Jia (Kỳ Môn Độn Giáp) chart using NASA JPL DE440s 24 Solar Terms: Yang/Yin Dun, Thượng/Trung/Hạ Nguyên (Yuan), Ju (1..9), Earth & Heaven Plates, 9 Stars (Cửu Tinh), 8 Gates (Bát Môn), 8 Deities (Bát Thần), Tuần Thủ, Trực Phù, Trực Sử, Tuần Không, Mã Tinh, and RFC 8785 SHA-256 digest.',
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      required: ['year', 'month', 'day', 'hour'],
+      additionalProperties: false,
+      properties: {
+        year: { type: 'integer', minimum: 1900, maximum: 2100 },
+        month: { type: 'integer', minimum: 1, maximum: 12 },
+        day: { type: 'integer', minimum: 1, maximum: 31 },
+        hour: { type: 'integer', minimum: 0, maximum: 23 },
+        minute: { type: 'integer', minimum: 0, maximum: 59, description: 'Default 0.' },
+        second: { type: 'integer', minimum: 0, maximum: 59, description: 'Default 0.' },
+        location: { type: 'string', description: 'Location in Vietnam (default "Hà Nội").' },
+        calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'] },
+        timeMode: { type: 'string', enum: ['civil', 'true-solar'] },
+        lateZiPolicy: { type: 'string', enum: ['next-day', 'current-day'] },
+      },
+    },
+  },
 ] as const;
 
 function sha256Buffer(value: string): Buffer {
@@ -580,6 +605,7 @@ const DIRECT_STATELESS_TOOLS = new Set<string>([
   'compute_transits',
   'compute_synastry',
   'compute_profections',
+  'cast_qimen_chart',
 ]);
 
 function executeDirectStatelessTool(
@@ -816,6 +842,37 @@ function executeDirectStatelessTool(
       return callWestWasmComputeProfections(args);
     }
 
+    case 'cast_qimen_chart': {
+      const year = asInt(args.year, 'year', 1900, 2100);
+      const month = asInt(args.month, 'month', 1, 12);
+      const day = asInt(args.day, 'day', 1, 31);
+      if (!isValidCivilDate(year, month, day)) {
+        throw new Error(
+          `Invalid Gregorian civil date: ${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+        );
+      }
+      const hour = asInt(args.hour, 'hour', 0, 23);
+      const minute = asInt(args.minute, 'minute', 0, 59, 0);
+      const second = asInt(args.second, 'second', 0, 59, 0);
+      const location = asOptionalCleanString(args.location, 'location', 'Hà Nội');
+      const calendarMode = asCalendarMode(args.calendarMode);
+      const timeMode = asTimeMode(args.timeMode);
+      const lateZiPolicy = asLateZiPolicy(args.lateZiPolicy);
+      const temporal = normalizeBirthTemporal({
+        year,
+        month,
+        day,
+        hour,
+        minute,
+        second,
+        location,
+        calendarMode,
+        lateZiPolicy,
+        ...(timeMode !== undefined ? { timeMode } : {}),
+      });
+      return callQimenWasmFromTemporal(temporal);
+    }
+
     default:
       throw new Error(`Unknown direct MCP tool: ${sanitizeRpcEcho(toolName)}`);
   }
@@ -836,7 +893,7 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
       parsePositiveIntEnv('RATE_LIMIT_WINDOW_MS') ??
       60_000;
 
-    const rateEval = evaluateRateLimit(request, 'remote-mcp', {
+    const rateEval = await evaluateRateLimitAsync(request, 'remote-mcp', {
       envMaxKey: '__MCP_EXPLICIT_MAX__',
       envWindowKey: '__MCP_EXPLICIT_WINDOW__',
       maxRequests: auth.maxRequests,

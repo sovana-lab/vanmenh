@@ -311,9 +311,11 @@ interface SovanaWestWasmInstance {
 
 interface SovanaWasmModule {
   SovanaWestWasmEngine: new (svneph02Bin: Uint8Array) => SovanaWestWasmInstance;
+  castQimenChartFromTemporal(temporalJson: string): string;
 }
 
 const require = createRequire(import.meta.url);
+let cachedWasmMod: SovanaWasmModule | null = null;
 let cachedWestEngine: SovanaWestWasmInstance | null = null;
 
 function resolveSharedWasmJsPath(here: string): string {
@@ -343,15 +345,22 @@ function resolveSharedWasmJsPath(here: string): string {
   throw new Error('Unable to locate shared sovana-geo-time/data/wasm/sovana_wasm.js runtime.');
 }
 
+function getSharedWasmModule(): SovanaWasmModule {
+  if (cachedWasmMod) return cachedWasmMod;
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const jsPath = resolveSharedWasmJsPath(here);
+  cachedWasmMod = require(jsPath) as SovanaWasmModule;
+  return cachedWasmMod;
+}
+
 function getWestWasmEngine(): SovanaWestWasmInstance {
   if (cachedWestEngine) return cachedWestEngine;
   const here = path.dirname(fileURLToPath(import.meta.url));
-  const jsPath = resolveSharedWasmJsPath(here);
   // Explicit static path so @vercel/nft traces svneph02_1900_2100.bin cleanly
   const ephPath = fs.existsSync(path.join(here, 'wasm', 'svneph02_1900_2100.bin'))
     ? path.join(here, 'wasm', 'svneph02_1900_2100.bin')
     : path.join(process.cwd(), 'api', '_lib', 'wasm', 'svneph02_1900_2100.bin');
-  const mod = require(jsPath) as SovanaWasmModule;
+  const mod = getSharedWasmModule();
   const svnephBytes = fs.readFileSync(ephPath);
   cachedWestEngine = new mod.SovanaWestWasmEngine(svnephBytes);
   return cachedWestEngine;
@@ -745,4 +754,9 @@ export function callWestWasmComputeSynastry(args: Record<string, unknown>): Reco
 export function callWestWasmComputeProfections(args: Record<string, unknown>): Record<string, unknown> {
   const engine = getWestWasmEngine();
   return JSON.parse(engine.computeProfections(JSON.stringify(args))) as Record<string, unknown>;
+}
+
+export function callQimenWasmFromTemporal(temporal: unknown): Record<string, unknown> {
+  const mod = getSharedWasmModule();
+  return JSON.parse(mod.castQimenChartFromTemporal(JSON.stringify(temporal))) as Record<string, unknown>;
 }

@@ -1,6 +1,6 @@
 import { ensureServerDataReady } from './_lib/data.js';
 import { errorResponse, jsonResponse, methodNotAllowed } from './_lib/http.js';
-import { checkRateLimit } from './_lib/rateLimit.js';
+import { checkRateLimitAsync } from './_lib/rateLimit.js';
 import { computeServerThienThoi } from './_lib/thienThoi.js';
 
 export default {
@@ -8,7 +8,7 @@ export default {
     if (request.method !== 'GET') {
       return methodNotAllowed(['GET']);
     }
-    const limited = checkRateLimit(request, 'thien-thoi');
+    const limited = await checkRateLimitAsync(request, 'thien-thoi');
     if (limited) return limited;
 
     try {

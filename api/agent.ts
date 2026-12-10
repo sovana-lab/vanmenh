@@ -12,7 +12,7 @@ import {
   readJsonBody,
 } from './_lib/http.js';
 import { handleRemoteMcp } from './_lib/mcpRemote.js';
-import { checkRateLimit } from './_lib/rateLimit.js';
+import { checkRateLimitAsync } from './_lib/rateLimit.js';
 
 const AGENT_LIMIT_OPTS = {
   envMaxKey: 'AGENT_RATE_LIMIT_MAX',
@@ -42,7 +42,7 @@ export default {
     }
 
     if (request.method === 'GET' || request.method === 'HEAD') {
-      const limited = checkRateLimit(request, 'agent-manifest', AGENT_LIMIT_OPTS);
+      const limited = await checkRateLimitAsync(request, 'agent-manifest', AGENT_LIMIT_OPTS);
       if (limited) return limited;
       const manifestHeaders = {
         ...AGENT_CORS_HEADERS,
@@ -70,7 +70,7 @@ export default {
       );
     }
 
-    const limited = checkRateLimit(request, 'agent-oracle', AGENT_LIMIT_OPTS);
+    const limited = await checkRateLimitAsync(request, 'agent-oracle', AGENT_LIMIT_OPTS);
     if (limited) return limited;
 
     const rawBody = await readJsonBody(request, 16 * 1024);

@@ -408,7 +408,7 @@ describe('Milestone M1 Regression Suite (R1 Audio, Blockers 1–3, R4 Social & E
     };
     const cspHeader = vercelCfg.headers[0]!.headers.find((h) => h.key === 'Content-Security-Policy')!.value;
     expect(cspHeader).toContain("media-src 'self' data: blob:;");
-    expect(cspHeader).toContain("script-src 'self' https://challenges.cloudflare.com;");
+    expect(cspHeader).toContain("script-src 'self' https://challenges.cloudflare.com https://va.vercel-scripts.com;");
     expect(cspHeader).toContain("frame-src 'self' https://challenges.cloudflare.com;");
 
     const wavBuf = readFileSync(resolve(process.cwd(), 'public/audio/silence.wav'));

@@ -7,7 +7,7 @@ import {
   methodNotAllowed,
   readJsonBody,
 } from '../_lib/http.js';
-import { checkRateLimit } from '../_lib/rateLimit.js';
+import { checkRateLimitAsync } from '../_lib/rateLimit.js';
 import { verifyTurnstileToken } from '../_lib/turnstile.js';
 import { validateChartBundleBody } from '../_lib/validation.js';
 
@@ -18,7 +18,7 @@ export default {
     }
     const originErr = enforceSameOriginForWebUi(request);
     if (originErr) return originErr;
-    const limited = checkRateLimit(request, 'chart-bundle');
+    const limited = await checkRateLimitAsync(request, 'chart-bundle');
     if (limited) return limited;
 
     const bodyCheck = await readJsonBody(request, 32 * 1024);

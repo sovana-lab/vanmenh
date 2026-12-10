@@ -14,7 +14,7 @@ import {
   methodNotAllowed,
   readJsonBody,
 } from '../_lib/http.js';
-import { checkRateLimit } from '../_lib/rateLimit.js';
+import { checkRateLimitAsync } from '../_lib/rateLimit.js';
 import { validateExpertAskBody } from '../_lib/validation.js';
 
 export {
@@ -52,7 +52,7 @@ export default {
     }
     const originErr = enforceSameOriginForWebUi(request);
     if (originErr) return originErr;
-    const limited = checkRateLimit(request, `expert-${action}`);
+    const limited = await checkRateLimitAsync(request, `expert-${action}`);
     if (limited) return limited;
 
     const bodyCheck = await readJsonBody(request, 32 * 1024);

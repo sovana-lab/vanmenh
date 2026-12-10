@@ -13,7 +13,7 @@ import {
   methodNotAllowed,
   readJsonBody,
 } from '../_lib/http.js';
-import { checkRateLimit } from '../_lib/rateLimit.js';
+import { checkRateLimitAsync } from '../_lib/rateLimit.js';
 import { validateCalendarConvertBody } from '../_lib/validation.js';
 
 export default {
@@ -23,7 +23,7 @@ export default {
     }
     const originErr = enforceSameOriginForWebUi(request);
     if (originErr) return originErr;
-    const limited = checkRateLimit(request, 'calendar-convert');
+    const limited = await checkRateLimitAsync(request, 'calendar-convert');
     if (limited) return limited;
 
     const bodyCheck = await readJsonBody(request, 32 * 1024);

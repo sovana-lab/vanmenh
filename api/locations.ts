@@ -1,7 +1,7 @@
 import { ensureServerDataReady } from './_lib/data.js';
 import { errorResponse, jsonResponse, methodNotAllowed } from './_lib/http.js';
 import { searchServerLocations } from './_lib/locations.js';
-import { checkRateLimit } from './_lib/rateLimit.js';
+import { checkRateLimitAsync } from './_lib/rateLimit.js';
 import { validateLocationQuery } from './_lib/validation.js';
 
 export default {
@@ -9,7 +9,7 @@ export default {
     if (request.method !== 'GET') {
       return methodNotAllowed(['GET']);
     }
-    const limited = checkRateLimit(request, 'locations');
+    const limited = await checkRateLimitAsync(request, 'locations');
     if (limited) return limited;
 
     let url: URL;

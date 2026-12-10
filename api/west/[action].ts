@@ -5,7 +5,7 @@ import {
   methodNotAllowed,
   readJsonBody,
 } from '../_lib/http.js';
-import { checkRateLimit } from '../_lib/rateLimit.js';
+import { checkRateLimitAsync } from '../_lib/rateLimit.js';
 import {
   computeWestNatal,
   computeWestSynastry,
@@ -56,7 +56,7 @@ export default {
     const originErr = enforceSameOriginForWebUi(request);
     if (originErr) return originErr;
 
-    const limited = checkRateLimit(request, `west-${action}`);
+    const limited = await checkRateLimitAsync(request, `west-${action}`);
     if (limited) return limited;
 
     const bodyCheck = await readJsonBody(request, 32 * 1024);

@@ -1,7 +1,7 @@
 import { ensureServerDataReady } from './_lib/data.js';
 import feedbackHandler from './_lib/feedback.js';
 import { errorResponse, jsonResponse, methodNotAllowed } from './_lib/http.js';
-import { checkRateLimit } from './_lib/rateLimit.js';
+import { checkRateLimitAsync } from './_lib/rateLimit.js';
 
 const APP_VERSION = '0.1.0';
 
@@ -13,7 +13,7 @@ export default {
     if (request.method !== 'GET') {
       return methodNotAllowed(['GET', 'POST']);
     }
-    const limited = checkRateLimit(request, 'health');
+    const limited = await checkRateLimitAsync(request, 'health');
     if (limited) return limited;
 
     try {

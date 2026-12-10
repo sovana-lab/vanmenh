@@ -5,7 +5,7 @@ import {
   methodNotAllowed,
   readJsonBody,
 } from './http.js';
-import { checkRateLimit } from './rateLimit.js';
+import { checkRateLimitAsync } from './rateLimit.js';
 
 export type FeedbackCategory =
   | 'chart_mismatch'
@@ -324,7 +324,7 @@ export default {
     const originErr = enforceSameOriginForWebUi(request);
     if (originErr) return originErr;
 
-    const limited = checkRateLimit(request, 'feedback', {
+    const limited = await checkRateLimitAsync(request, 'feedback', {
       maxRequests: 10,
       windowMs: 300_000,
     });

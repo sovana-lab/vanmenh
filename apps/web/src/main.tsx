@@ -4,6 +4,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
+import { initZeroPiiAnalytics } from './lib/analytics';
 import { recordSanctuaryEvent, updateSanctuaryDiag } from './lib/stageAnchor';
 import { applyReadingPrefsToDocument, readStoredReadingPrefs } from './lib/readingPrefs';
 import { applySacredThemeToDocument, readStoredTheme } from './lib/theme';
@@ -49,6 +50,7 @@ if (typeof document !== 'undefined' && document.fonts?.ready) {
 
 applySacredThemeToDocument(readStoredTheme(), false);
 applyReadingPrefsToDocument(readStoredReadingPrefs(), false);
+initZeroPiiAnalytics();
 
 const rootEl = document.getElementById('root');
 if (!rootEl) {

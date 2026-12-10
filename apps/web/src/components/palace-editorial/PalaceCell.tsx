@@ -1,0 +1,586 @@
+import { ArrowLeftRight } from 'lucide-react';
+import {
+  collectDisplayMinorStars,
+  getRelativePalaceShortName,
+  SHA_STAR_NAMES,
+} from '../../lib/starMetadata';
+import type {
+  WebExpertPalaceScore,
+  WebPalaceViewModel,
+  WebStarViewModel,
+  WebZiweiSheetViewModel,
+} from '../../types/viewModels';
+import {
+  GRID_POS_BY_BRANCH,
+  ORDERED_GRID_BRANCHES,
+  getTierBarColor,
+  isTuanTrietVariant,
+  normalizeStarLabel,
+  resolveStarElement,
+  sihuaBadgeStyle,
+  type CellBridgeAnchor,
+} from './palaceGeometry';
+
+function renderStarItem(
+  star: WebStarViewModel,
+  branchIndex: number,
+  showDualDiff: boolean,
+) {
+  const elem = resolveStarElement(star.name, branchIndex, star.elementVi);
+  return (
+    <div key={star.name} style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
+      <div className="laso-major-star">
+        <span className={`elem-${elem} laso-major-star-name`}>
+          {star.name}
+          {star.brightness ? (
+            <span className="mono laso-star-brightness">
+              {' '}({star.brightness})
+            </span>
+          ) : null}
+        </span>
+        {star.sihuaTransform && (
+          <span
+            className="mono laso-sihua-pill"
+            style={sihuaBadgeStyle(star.sihuaTransform)}
+          >
+            {star.sihuaTransform.replace('Hóa ', '')}
+          </span>
+        )}
+      </div>
+      {showDualDiff && star.isForked && (
+        <span
+          className="mono laso-dual-diff-pill"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.25rem',
+            fontSize: '0.75rem',
+            color: 'var(--astral-gold-ink)',
+            background: 'var(--astral-gold-soft)',
+            padding: '0.1rem 0.35rem',
+            borderRadius: 'var(--radius-xs)',
+          }}
+        >
+          <ArrowLeftRight size={12} strokeWidth={1.5} aria-hidden="true" />
+          <span>
+            Khác phái: {star.altSiloSihua ?? 'Không Hóa'}
+            {star.altSiloBrightness && star.altSiloBrightness !== star.brightness
+              ? ` · ${star.altSiloBrightness}`
+              : ''}
+          </span>
+        </span>
+      )}
+    </div>
+  );
+}
+
+export interface PalaceCellProps {
+  palace: WebPalaceViewModel;
+  sheet: WebZiweiSheetViewModel;
+  activeBranch: number | null;
+  tamPhuongBranches: ReadonlySet<number>;
+  scoreObj?: WebExpertPalaceScore;
+  isPhiTinh: boolean;
+  showDualDiff: boolean;
+  showDvMenhOverlay: boolean;
+  showDvSihuaOverlay: boolean;
+  showLnSihuaOverlay: boolean;
+  showBorrowedVcdStars: boolean;
+  effectiveDaiHanBranch: number | null;
+  eastAsianAge: number;
+  luuNienBranch: number;
+  effectiveTargetYear: number;
+  nguyetMonth?: number;
+  dvSihuaTags: readonly string[];
+  lnSihuaTags: readonly string[];
+  sameTuanTriet: boolean;
+  tuanBridgeAnchor: CellBridgeAnchor;
+  trietBridgeAnchor: CellBridgeAnchor;
+  seamAnchors: readonly CellBridgeAnchor[];
+  onSelectPalace: (branchIndex: number) => void;
+  onPreviewBranch: (branchIndex: number) => void;
+}
+
+export function PalaceCell({
+  palace,
+  sheet,
+  activeBranch,
+  tamPhuongBranches,
+  scoreObj,
+  isPhiTinh,
+  showDualDiff,
+  showDvMenhOverlay,
+  showDvSihuaOverlay,
+  showLnSihuaOverlay,
+  showBorrowedVcdStars,
+  effectiveDaiHanBranch,
+  eastAsianAge,
+  luuNienBranch,
+  effectiveTargetYear,
+  nguyetMonth,
+  dvSihuaTags,
+  lnSihuaTags,
+  sameTuanTriet,
+  tuanBridgeAnchor,
+  trietBridgeAnchor,
+  seamAnchors,
+  onSelectPalace,
+  onPreviewBranch,
+}: PalaceCellProps) {
+  const [col, row] = GRID_POS_BY_BRANCH[palace.branchIndex]!;
+  const oppositeBranch = (palace.branchIndex + 6) % 12;
+  const isSelected = activeBranch === palace.branchIndex;
+  const isTamPhuong = tamPhuongBranches.has(palace.branchIndex);
+
+  const isActiveDaiHan =
+    (showDvMenhOverlay || showDvSihuaOverlay) &&
+    (effectiveDaiHanBranch !== null
+      ? effectiveDaiHanBranch === palace.branchIndex
+      : eastAsianAge >= palace.daiHanStartAge && eastAsianAge <= palace.daiHanEndAge);
+  const isLuuNien = showLnSihuaOverlay && palace.branchIndex === luuNienBranch;
+  const dvRoleShort =
+    showDvMenhOverlay && effectiveDaiHanBranch !== null
+      ? getRelativePalaceShortName(effectiveDaiHanBranch, palace.branchIndex)
+      : '';
+  const lnRoleShort = showLnSihuaOverlay
+    ? getRelativePalaceShortName(luuNienBranch, palace.branchIndex)
+    : '';
+  const visibleLuuDongTinh = showLnSihuaOverlay ? palace.luuDongTinh : [];
+  const showDongHanBadge =
+    (showDvMenhOverlay || showLnSihuaOverlay) &&
+    sheet.dongHan?.activeEntry?.branchIndex === palace.branchIndex;
+  const isLaiNhan = isPhiTinh && sheet.laiNhanCung?.primaryBranchIndex === palace.branchIndex;
+  const selfTransforms = isPhiTinh ? (palace.selfTransforms ?? []) : [];
+  const tuHoaClass = isPhiTinh ? palace.tuHoaClass : 'NONE';
+  const cellLocKyFlows =
+    isPhiTinh && isSelected
+      ? (palace.incomingPhiTinh ?? []).filter(
+          (inc) => inc.transform === 'Hóa Lộc' || inc.transform === 'Hóa Kỵ',
+        )
+      : [];
+
+  // ponytail: border seam bridges (and mobile-overview T/Tr) already show Tuần/Triệt; filter all variants from body lists
+  const visibleMinorStars = collectDisplayMinorStars(palace, isPhiTinh).filter(
+    (s) => !isTuanTrietVariant(s.name),
+  );
+  const visibleMinorStarNames = new Set(visibleMinorStars.map((s) => normalizeStarLabel(s.name)));
+  const dedupedTamKhong = palace.tamKhongTypes.filter((tk) => {
+    const norm = normalizeStarLabel(tk);
+    return !isTuanTrietVariant(norm) && !visibleMinorStarNames.has(norm);
+  });
+  const catStars = visibleMinorStars.filter(
+    (s) => !SHA_STAR_NAMES.has(s.name) && s.sihuaTransform !== 'Hóa Kỵ',
+  );
+  const hungStars = visibleMinorStars.filter(
+    (s) => SHA_STAR_NAMES.has(s.name) || s.sihuaTransform === 'Hóa Kỵ',
+  );
+
+  const hasFooterPills =
+    isActiveDaiHan ||
+    isLuuNien ||
+    showDongHanBadge ||
+    isLaiNhan ||
+    (isPhiTinh && tuHoaClass && tuHoaClass !== 'NONE') ||
+    selfTransforms.length > 0 ||
+    cellLocKyFlows.length > 0 ||
+    dvSihuaTags.length > 0 ||
+    lnSihuaTags.length > 0 ||
+    visibleLuuDongTinh.length > 0;
+
+  const hasSeamBottom = seamAnchors.some(
+    (a) => a.orientation === 'horizontal' && a.hostBranch === palace.branchIndex,
+  );
+  const hasSeamTop = seamAnchors.some(
+    (a) => a.orientation === 'horizontal' && a.neighborBranch === palace.branchIndex,
+  );
+  const hasSeamRight = seamAnchors.some(
+    (a) => a.orientation === 'vertical' && a.hostBranch === palace.branchIndex,
+  );
+  const hasSeamLeft = seamAnchors.some(
+    (a) => a.orientation === 'vertical' && a.neighborBranch === palace.branchIndex,
+  );
+
+  return (
+    <div
+      style={{
+        gridColumn: col,
+        gridRow: row,
+        background: isSelected
+          ? 'var(--vermilion-soft)'
+          : isTamPhuong
+            ? 'var(--astral-gold-soft)'
+            : undefined,
+      }}
+      className={`laso-palace ${isSelected ? 'selected' : ''} ${palace.isMenh ? 'menh-palace' : ''} ${isActiveDaiHan && showDvMenhOverlay ? 'is-active-daihan' : ''} ${hasSeamBottom ? 'has-seam-bottom' : ''} ${hasSeamTop ? 'has-seam-top' : ''} ${hasSeamRight ? 'has-seam-right' : ''} ${hasSeamLeft ? 'has-seam-left' : ''}`}
+      tabIndex={0}
+      role="button"
+      onClick={() => onSelectPalace(palace.branchIndex)}
+      onKeyDown={(e) => {
+        const target = e.target as HTMLElement | null;
+        if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelectPalace(palace.branchIndex);
+          return;
+        }
+        const grid = e.currentTarget.closest('.laso-grid');
+        if (!grid) return;
+        const cells = Array.from(grid.querySelectorAll<HTMLElement>('.laso-palace[role="button"]'));
+        const idx = cells.indexOf(e.currentTarget);
+        if (idx < 0 || cells.length === 0) return;
+        let nextIdx: number | null = null;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+          nextIdx = (idx + 1) % cells.length;
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          nextIdx = (idx - 1 + cells.length) % cells.length;
+        } else if (e.key === 'Home') {
+          nextIdx = 0;
+        } else if (e.key === 'End') {
+          nextIdx = cells.length - 1;
+        }
+        if (nextIdx !== null) {
+          e.preventDefault();
+          const nextBranch = ORDERED_GRID_BRANCHES[nextIdx];
+          if (nextBranch !== undefined) {
+            onPreviewBranch(nextBranch);
+          }
+          cells[nextIdx]?.focus({ preventScroll: false });
+        }
+      }}
+    >
+      {scoreObj && (
+        <span
+          className="laso-palace-tier-bar"
+          aria-hidden="true"
+          style={{ background: getTierBarColor(scoreObj.tierVi) }}
+        />
+      )}
+
+      <div className="laso-palace-content">
+        <div>
+          <div className="laso-palace-head">
+            <span className={`laso-canchi laso-canchi-desktop ${isPhiTinh ? 'is-phi-stem' : ''}`}>
+              {isPhiTinh ? `${palace.stemVi} ${palace.branchVi}` : `${palace.stemVi[0]}.${palace.branchVi}`}
+            </span>
+            <span className={`laso-palace-name ${palace.isMenh ? 'is-menh' : ''}`}>
+              {palace.palaceName}
+              {palace.isThan ? (
+                <span className="laso-than-badge">
+                  <span className="laso-than-sep"> · </span>THÂN
+                </span>
+              ) : null}
+            </span>
+            <span
+              className="laso-daihan"
+              title={
+                nguyetMonth !== undefined
+                  ? `Đại hạn từ ${palace.daiHanStartAge} tuổi · Nguyệt hạn Tháng ${nguyetMonth} (${effectiveTargetYear})`
+                  : 'Tuổi bắt đầu Đại Hạn'
+              }
+            >
+              {palace.daiHanStartAge}
+              {nguyetMonth !== undefined ? ` · Th.${nguyetMonth}` : ''}
+            </span>
+          </div>
+
+          {/* Major Stars */}
+          <div className="laso-major-stars" style={{ marginTop: '0.28rem' }}>
+            {palace.majorStars.length > 0 ? (
+              palace.majorStars.map((st) => renderStarItem(st, palace.branchIndex, showDualDiff))
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.16rem', minWidth: 0, maxWidth: '100%' }}>
+                <span className="mono laso-vcd-label">
+                  Vô Chính Diệu
+                </span>
+                {showBorrowedVcdStars && palace.borrowedMajorStars.length > 0 && (
+                  <div className="laso-borrowed-row">
+                    <span className="laso-borrowed-prefix">Mượn:</span>
+                    {palace.borrowedMajorStars.map((st, idx) => {
+                      const elem = resolveStarElement(st.name, oppositeBranch, st.elementVi);
+                      return (
+                        <span key={st.name} className="laso-borrowed-star-item">
+                          <span className={`elem-${elem}`} style={{ fontWeight: 600 }}>
+                            {st.name}
+                            {st.brightness ? (
+                              <span className="laso-star-brightness"> ({st.brightness})</span>
+                            ) : null}
+                          </span>
+                          {st.sihuaTransform && (
+                            <span
+                              className="mono laso-sihua-pill"
+                              style={sihuaBadgeStyle(st.sihuaTransform)}
+                            >
+                              {st.sihuaTransform.replace('Hóa ', '')}
+                            </span>
+                          )}
+                          {idx < palace.borrowedMajorStars.length - 1 ? <span aria-hidden="true">,</span> : null}
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+                {dedupedTamKhong.length > 0 && (
+                  <div className="laso-tamkhong-row" style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }}>
+                    {dedupedTamKhong.map((tk) => (
+                      <span
+                        key={tk}
+                        className="vm-badge"
+                        style={{ fontSize: '0.75rem', padding: '0.05rem 0.35rem', color: 'var(--ink-secondary)' }}
+                      >
+                        {tk}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Two-column Auxiliary Stars: Cát Tinh left, Hung/Sát Tinh right-aligned */}
+          <div className="laso-minor-stars" style={{ marginTop: '0.24rem' }}>
+            <div className="laso-minor-col laso-minor-col-cat">
+              {catStars.map((s, idx) => {
+                const elem = resolveStarElement(s.name, palace.branchIndex, s.elementVi);
+                return (
+                  <span
+                    key={`${s.name}-${idx}`}
+                    className={`laso-minor-star-item ${s.sihuaTransform ? 'has-sihua' : 'is-plain'} elem-${elem}`}
+                    style={{ fontWeight: s.sihuaTransform ? 700 : 500 }}
+                  >
+                    {s.name}
+                    {s.brightness ? (
+                      <span className="laso-star-brightness"> ({s.brightness})</span>
+                    ) : null}
+                    {s.sihuaTransform ? (
+                      <span
+                        className="mono laso-sihua-pill"
+                        style={sihuaBadgeStyle(s.sihuaTransform)}
+                      >
+                        {s.sihuaTransform.replace('Hóa ', '')}
+                      </span>
+                    ) : null}
+                  </span>
+                );
+              })}
+            </div>
+            {(!isPhiTinh || hungStars.length > 0) && (
+              <div className="laso-minor-col laso-minor-col-hung">
+                {hungStars.map((s, idx) => {
+                  const elem = resolveStarElement(s.name, palace.branchIndex, s.elementVi);
+                  return (
+                    <span
+                      key={`${s.name}-${idx}`}
+                      className={`laso-minor-star-item ${s.sihuaTransform ? 'has-sihua' : 'is-plain'} elem-${elem}`}
+                      style={{ fontWeight: 600 }}
+                    >
+                      {s.name}
+                      {s.brightness ? (
+                        <span className="laso-star-brightness"> ({s.brightness})</span>
+                      ) : null}
+                      {s.sihuaTransform ? (
+                        <span
+                          className="mono laso-sihua-pill"
+                          style={sihuaBadgeStyle(s.sihuaTransform)}
+                        >
+                          {s.sihuaTransform.replace('Hóa ', '')}
+                        </span>
+                      ) : null}
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Palace Footer: Overlays (only when enabled) / Phi Tinh (only in Phi Tinh) & Tuần/Triệt */}
+        <div>
+          {hasFooterPills && (
+            <div className="laso-palace-tags" style={{ display: 'flex', gap: '0.2rem', flexWrap: 'wrap', marginBottom: '0.22rem' }}>
+              {isLaiNhan && (
+                <span className="vm-badge vm-badge-vermilion" style={{ fontSize: '0.75rem', padding: '0.05rem 0.35rem' }}>
+                  Lai Nhân Cung
+                </span>
+              )}
+              {isPhiTinh &&
+                tuHoaClass &&
+                tuHoaClass !== 'NONE' && (
+                  <span className="vm-badge vm-badge-gold" style={{ fontSize: '0.75rem', padding: '0.05rem 0.35rem' }}>
+                    {tuHoaClass === 'SONG_TU_HOA'
+                      ? 'Song Tự Hóa'
+                      : tuHoaClass === 'HUONG_TAM'
+                        ? 'Hướng Tâm ↓'
+                        : 'Ly Tâm ↑'}
+                  </span>
+                )}
+              {selfTransforms.map((th) => (
+                <span
+                  key={`tu-${th.transform}-${th.starName}`}
+                  className={`vm-badge ${th.transform === 'Hóa Kỵ' ? 'vm-badge-vermilion' : ''}`}
+                  style={{ fontSize: '0.75rem', padding: '0.05rem 0.35rem' }}
+                  title={`Cung Can ${palace.stemVi} tự ${th.transform} (${th.starName})`}
+                >
+                  Tự {th.transform.replace('Hóa ', '')} ↑
+                </span>
+              ))}
+              {cellLocKyFlows.slice(0, 3).map((inc, idx) => (
+                <span
+                  key={`lk-${inc.fromBranchIndex}-${inc.transform}-${idx}`}
+                  className={`vm-badge ${inc.transform === 'Hóa Kỵ' ? 'vm-badge-vermilion' : 'vm-badge-consensus'}`}
+                  style={{ fontSize: '0.75rem', padding: '0.05rem 0.35rem' }}
+                  title={`${inc.fromPalaceName} (${inc.fromStemVi}) phi ${inc.transform} (${inc.starName} · ${inc.relation === 'NHAP_CUNG' ? 'Nhập' : 'Xung'})`}
+                >
+                  {inc.fromPalaceName}→{inc.transform.replace('Hóa ', '')}
+                </span>
+              ))}
+              {showDongHanBadge && sheet.dongHan?.activeEntry && (
+                <span className="vm-badge vm-badge-gold" style={{ fontSize: '0.75rem', padding: '0.05rem 0.35rem' }}>
+                  Đồng hạn {sheet.dongHan.activeEntry.nominalAge}t
+                </span>
+              )}
+              {isActiveDaiHan && (
+                <span className="vm-badge vm-badge-gold" style={{ fontSize: '0.75rem', padding: '0.05rem 0.35rem' }}>
+                  ĐH {palace.daiHanStartAge}–{palace.daiHanEndAge}t
+                </span>
+              )}
+              {isLuuNien && (
+                <span className="vm-badge vm-badge-vermilion" style={{ fontSize: '0.75rem', padding: '0.05rem 0.35rem' }}>
+                  LN {effectiveTargetYear}
+                </span>
+              )}
+              {dvSihuaTags.map((tag) => (
+                <span
+                  key={`dv-sh-${tag}`}
+                  className="vm-badge vm-badge-gold"
+                  style={{ fontSize: '0.75rem', padding: '0.05rem 0.32rem' }}
+                  title={`Đại Hạn ${tag}`}
+                >
+                  {tag}
+                </span>
+              ))}
+              {lnSihuaTags.map((tag) => (
+                <span
+                  key={`ln-sh-${tag}`}
+                  className="vm-badge vm-badge-vermilion"
+                  style={{ fontSize: '0.75rem', padding: '0.05rem 0.32rem' }}
+                  title={`Lưu Niên ${effectiveTargetYear} ${tag}`}
+                >
+                  {tag}
+                </span>
+              ))}
+              {visibleLuuDongTinh.length > 0 && (
+                <span className="mono" style={{ fontSize: '0.75rem' }} title={visibleLuuDongTinh.join(', ')}>
+                  {visibleLuuDongTinh.map((st, idx) => (
+                    <span key={`${st}-${idx}`}>
+                      {idx > 0 ? ' · ' : ''}
+                      <span className={`elem-${resolveStarElement(st, palace.branchIndex)}`}>{st}</span>
+                    </span>
+                  ))}
+                </span>
+              )}
+            </div>
+          )}
+
+          {(dvRoleShort || lnRoleShort) && (
+            <div
+              className="mono laso-overlay-roles"
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                gap: '0.3rem',
+                fontSize: '0.75rem',
+                color: 'var(--ink-muted)',
+                marginBottom: '0.15rem',
+              }}
+            >
+              <span
+                style={
+                  dvRoleShort === 'Mệnh'
+                    ? { fontWeight: 700, color: 'var(--astral-gold-ink)' }
+                    : undefined
+                }
+              >
+                {dvRoleShort ? `ĐV.${dvRoleShort}` : ''}
+              </span>
+              <span>{lnRoleShort ? `LN.${lnRoleShort}` : ''}</span>
+            </div>
+          )}
+
+          <div className="laso-palace-foot">
+            <span className={`laso-canchi-mobile ${isPhiTinh ? 'is-phi-stem' : ''}`}>
+              {palace.stemVi[0]}.{palace.branchVi}
+            </span>
+            {isPhiTinh ? (
+              <span className="laso-foot-ring-label" style={{ fontWeight: 700, color: 'var(--ink-secondary)' }}>
+                Can {palace.stemVi}
+              </span>
+            ) : (
+              <span className="laso-foot-ring-label" aria-hidden="true" />
+            )}
+            <span style={{ display: 'inline-flex', gap: '0.2rem', alignItems: 'center' }}>
+              {palace.tuanTrung && (
+                <span className="tuan-triet-pill laso-inline-tt">
+                  T
+                </span>
+              )}
+              {palace.trietLo && (
+                <span className="tuan-triet-pill triet laso-inline-tt">
+                  Tr
+                </span>
+              )}
+            </span>
+            {!isPhiTinh && (
+              <span
+                className={`laso-foot-ring-label elem-${resolveStarElement(palace.trangSinhLabel, palace.branchIndex)}`}
+                style={{ fontWeight: 600 }}
+              >
+                {palace.trangSinhLabel}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Tuần / Triệt Seam Bridges (zIndex 6 above SVG sightlines and Thiên Bàn text; desktop/full-grid only) */}
+      {sameTuanTriet && tuanBridgeAnchor.hostBranch === palace.branchIndex && (
+        <div
+          className={`laso-seam-bridge ${tuanBridgeAnchor.orientation === 'vertical' ? 'is-vertical-seam' : 'is-horizontal-seam'}`}
+          style={{
+            position: 'absolute',
+            zIndex: 6,
+            pointerEvents: 'none',
+            ...tuanBridgeAnchor.style,
+          }}
+        >
+          <span className="tuan-triet-pill triet">TUẦN · TRIỆT</span>
+        </div>
+      )}
+      {!sameTuanTriet && tuanBridgeAnchor.hostBranch === palace.branchIndex && (
+        <div
+          className={`laso-seam-bridge ${tuanBridgeAnchor.orientation === 'vertical' ? 'is-vertical-seam' : 'is-horizontal-seam'}`}
+          style={{
+            position: 'absolute',
+            zIndex: 6,
+            pointerEvents: 'none',
+            ...tuanBridgeAnchor.style,
+          }}
+        >
+          <span className="tuan-triet-pill">TUẦN</span>
+        </div>
+      )}
+      {!sameTuanTriet && trietBridgeAnchor.hostBranch === palace.branchIndex && (
+        <div
+          className={`laso-seam-bridge ${trietBridgeAnchor.orientation === 'vertical' ? 'is-vertical-seam' : 'is-horizontal-seam'}`}
+          style={{
+            position: 'absolute',
+            zIndex: 6,
+            pointerEvents: 'none',
+            ...trietBridgeAnchor.style,
+          }}
+        >
+          <span className="tuan-triet-pill triet">TRIỆT</span>
+        </div>
+      )}
+    </div>
+  );
+}

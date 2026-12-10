@@ -740,7 +740,9 @@ export function RetinaPosterModal({
   }, [defaultMaskIdentity]);
 
   useEffect(() => {
-    if (!isOpen || embeddedFontCss) return;
+    if (!isOpen) return;
+    void import('../lib/loadClassicalCjkFont').then((m) => m.ensureClassicalCjkFont());
+    if (embeddedFontCss) return;
     let cancelled = false;
     void import('../lib/posterFontCss').then((mod) => {
       if (!cancelled) {

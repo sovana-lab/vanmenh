@@ -337,7 +337,9 @@ export function StoryInsightCardModal({
   }, [defaultMaskIdentity]);
 
   useEffect(() => {
-    if (!isOpen) {
+    if (isOpen) {
+      void import('../lib/loadClassicalCjkFont').then((m) => m.ensureClassicalCjkFont());
+    } else {
       setCopiedCaption(false);
     }
   }, [isOpen]);

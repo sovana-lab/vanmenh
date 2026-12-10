@@ -1,0 +1,193 @@
+import { Compass } from 'lucide-react';
+import { formatCalendarModeVi, type ActiveSiloMode } from '../../lib/urlState';
+import type {
+  WebPalaceViewModel,
+  WebTemporalViewModel,
+  WebZiweiSheetViewModel,
+} from '../../types/viewModels';
+import { getSchoolShortLabel } from './palaceGeometry';
+
+export interface CenterThienBanProps {
+  profileName: string;
+  gender: 'male' | 'female';
+  sheet: WebZiweiSheetViewModel;
+  temporal?: WebTemporalViewModel;
+  effectiveSilo: ActiveSiloMode;
+  isPhiTinh: boolean;
+  showScholarlyXRay: boolean;
+  chartSha256?: string;
+  effectiveTargetYear: number;
+  focusedPalace: WebPalaceViewModel | null;
+  focusedLocKyFlows: NonNullable<WebPalaceViewModel['incomingPhiTinh']>;
+}
+
+export function CenterThienBan({
+  profileName,
+  gender,
+  sheet,
+  temporal,
+  effectiveSilo,
+  isPhiTinh,
+  showScholarlyXRay,
+  chartSha256,
+  effectiveTargetYear,
+  focusedPalace,
+  focusedLocKyFlows,
+}: CenterThienBanProps) {
+  return (
+    <div className="laso-center">
+      <div className="laso-center-content">
+        {/* Concise Mobile Overview Thiên Bàn */}
+        <div className="laso-center-mobile-summary">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px', flexWrap: 'wrap' }}>
+            <span className="vm-badge vm-badge-vermilion" style={{ fontSize: '0.625rem', padding: '1px 5px' }}>
+              THIÊN BÀN
+            </span>
+            <span className="mono" style={{ fontSize: '0.625rem', fontWeight: 700, color: 'var(--astral-gold-ink)' }}>
+              {getSchoolShortLabel(effectiveSilo)}
+            </span>
+          </div>
+          <strong className="laso-center-mobile-name">
+            {profileName?.trim() || 'Lá Số Cá Nhân'}
+          </strong>
+          <div className="mono laso-center-mobile-meta">
+            {gender === 'male' ? 'Nam' : 'Nữ'} · {sheet.cucNameVi}
+          </div>
+          {temporal && (
+            <div className="mono laso-center-mobile-meta">
+              ÂL {temporal.lunarActive.lunarDay}/{temporal.lunarActive.lunarMonth}
+              {temporal.lunarActive.isLeapMonth ? 'N' : ''}/{temporal.lunarActive.lunarYear} ·{' '}
+              <span style={{ color: 'var(--vermilion-ink)', fontWeight: 700 }}>
+                {temporal.trueSolarTime.formattedTime} ({temporal.trueSolarTime.shichenBranchVi})
+              </span>
+            </div>
+          )}
+          <div className="laso-center-mobile-meta">
+            M.Chủ: {sheet.menhChu} · T.Chủ: {sheet.thanChu}
+            {isPhiTinh && sheet.laiNhanCung
+              ? ` · Lai Nhân: ${sheet.laiNhanCung.primaryPalaceName} (${sheet.laiNhanCung.stemVi[0]}.${sheet.laiNhanCung.primaryBranchVi})`
+              : ''}
+          </div>
+          {isPhiTinh && focusedPalace && focusedLocKyFlows.length > 0 && (
+            <div className="mono laso-center-mobile-meta" style={{ color: 'var(--vermilion-ink)', fontWeight: 600 }}>
+              {focusedPalace.palaceName}: {focusedLocKyFlows.slice(0, 2).map((f) => `${f.fromPalaceName}→${f.transform.replace('Hóa ', '')}`).join(', ')}
+            </div>
+          )}
+          <div className="laso-center-mobile-hint">
+            Chạm cung để xem sâu
+          </div>
+        </div>
+
+        {/* Full Desktop / Full-Grid Thiên Bàn */}
+        <div className="laso-center-desktop-wrap">
+          <div>
+            <div className="laso-center-kicker-row">
+              <span className="vm-section-index">
+                LÁ SỐ 12 CUNG · {sheet.siloLabelVi.toUpperCase()}
+              </span>
+              {showScholarlyXRay ? (
+                <span className="sovana-badge">
+                  <Compass size={13} strokeWidth={1.5} aria-hidden="true" />
+                  <span>THIÊN BÀN GỐC</span>
+                </span>
+              ) : (
+                <span className="vm-badge vm-badge-vermilion">
+                  <Compass size={13} strokeWidth={1.5} aria-hidden="true" />
+                  <span>THIÊN BÀN</span>
+                </span>
+              )}
+            </div>
+
+            <h3 className="laso-center-title">
+              {profileName?.trim() || 'Lá Số Cá Nhân'}
+            </h3>
+            <div className="mono laso-center-subtitle">
+              {sheet.yinYangLabelVi ?? (gender === 'male' ? 'Nam Mạng' : 'Nữ Mạng')}
+              {sheet.amDuongLyVi ? ` (${sheet.amDuongLyVi})` : ''}
+              {temporal ? ` · Năm ${temporal.pillars.lunarYearPillar.labelVi}` : ''} ·{' '}
+              {sheet.napAmVi} · <strong>{sheet.cucNameVi}</strong>
+              {sheet.menhCucRelationVi ? ` (${sheet.menhCucRelationVi})` : ''}
+            </div>
+          </div>
+
+          <dl className="laso-center-desktop-dl">
+            {temporal && (
+              <div>
+                <dt>Dương lịch:</dt>
+                <dd className="mono">
+                  {temporal.inputEcho.isoWallClock.replace('T', ' ')} ({temporal.timezone.utcOffsetLabel})
+                </dd>
+              </div>
+            )}
+            {temporal && (
+              <div>
+                <dt>Giờ MT thật:</dt>
+                <dd className="mono laso-center-dd-highlight">
+                  {temporal.trueSolarTime.formattedTime} (Giờ {temporal.trueSolarTime.shichenBranchVi})
+                </dd>
+              </div>
+            )}
+            {temporal && (
+              <div>
+                <dt>
+                  Âm lịch ({formatCalendarModeVi(temporal.lunarActive.calendarMode)}):
+                </dt>
+                <dd className="mono">
+                  {temporal.lunarActive.lunarDay}/{temporal.lunarActive.lunarMonth}
+                  {temporal.lunarActive.isLeapMonth ? ' (Nhuận)' : ''}/{temporal.lunarActive.lunarYear}
+                </dd>
+              </div>
+            )}
+            {temporal && (
+              <div>
+                <dt>Tọa độ:</dt>
+                <dd className="mono">
+                  {temporal.location.lat.toFixed(3)}°N, {temporal.location.lon.toFixed(3)}°E
+                </dd>
+              </div>
+            )}
+            <div>
+              <dt>
+                Mệnh / Thân Chủ{isPhiTinh && sheet.laiNhanCung ? ' / Lai Nhân' : ''}:
+              </dt>
+              <dd>
+                {sheet.menhChu} · {sheet.thanChu}
+                {isPhiTinh && sheet.laiNhanCung
+                  ? ` · ${sheet.laiNhanCung.primaryPalaceName} (${sheet.laiNhanCung.stemVi[0]}.${sheet.laiNhanCung.primaryBranchVi})`
+                  : ''}
+              </dd>
+            </div>
+            {temporal && (
+              <div>
+                <dt>Tứ Trụ Bát Tự:</dt>
+                <dd className="mono">
+                  {temporal.pillars.baziYearPillar.labelVi} · {temporal.pillars.baziMonthPillar.labelVi} ·{' '}
+                  {temporal.pillars.dayPillar.labelVi} · {temporal.pillars.hourPillar.labelVi}
+                </dd>
+              </div>
+            )}
+          </dl>
+
+          {isPhiTinh && focusedPalace && focusedLocKyFlows.length > 0 && (
+            <div className="mono laso-center-phitinh-flows">
+              <strong>Lộc–Kỵ nhập/xung {focusedPalace.palaceName}:</strong>{' '}
+              {focusedLocKyFlows
+                .slice(0, 4)
+                .map((inc) => `${inc.fromPalaceName} (${inc.fromStemVi})→${inc.transform.replace('Hóa ', '')} (${inc.starName})`)
+                .join(' · ')}
+            </div>
+          )}
+
+          <div className="mono laso-center-desktop-foot">
+            <span>
+              {showScholarlyXRay && chartSha256
+                ? `SHA-256: ${chartSha256.slice(0, 16)}…`
+                : `Lưu Niên ${effectiveTargetYear} · ${sheet.luuNienSummary?.yearCanChiVi ?? ''}`}
+            </span>
+            {temporal && <span>Tiết khí: {temporal.solarTerm.termNameVi}</span>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

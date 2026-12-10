@@ -6,7 +6,7 @@ import {
   methodNotAllowed,
   readJsonBody,
 } from '../_lib/http.js';
-import { checkRateLimit } from '../_lib/rateLimit.js';
+import { checkRateLimitAsync } from '../_lib/rateLimit.js';
 import {
   buildServerRectificationPayload,
   initServerRectificationSession,
@@ -21,7 +21,7 @@ export default {
     }
     const originErr = enforceSameOriginForWebUi(request);
     if (originErr) return originErr;
-    const limited = checkRateLimit(request, 'rectification-init');
+    const limited = await checkRateLimitAsync(request, 'rectification-init');
     if (limited) return limited;
 
     const bodyCheck = await readJsonBody(request, 32 * 1024);

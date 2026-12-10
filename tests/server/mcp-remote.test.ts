@@ -91,7 +91,7 @@ describe('Remote Streamable HTTP MCP Endpoint (/api/mcp)', () => {
       makeRpcRequest({ jsonrpc: '2.0', id: 2, method: 'tools/list' }),
     );
     const listJson = (await listRes.json()) as { result: { tools: Array<{ name: string }> } };
-    expect(listJson.result.tools).toHaveLength(11);
+    expect(listJson.result.tools).toHaveLength(12);
     expect(listJson.result.tools.map((t) => t.name)).toEqual([
       'cast_ziwei_bazi_chart',
       'ask_ziwei_master',
@@ -104,6 +104,7 @@ describe('Remote Streamable HTTP MCP Endpoint (/api/mcp)', () => {
       'compute_transits',
       'compute_synastry',
       'compute_profections',
+      'cast_qimen_chart',
     ]);
     expect(listJson.result.tools.map((t) => t.name)).toEqual(REMOTE_MCP_TOOLS.map((t) => t.name));
     expect(listJson.result.tools.map((t) => t.name)).not.toContain('manage_dossier');
@@ -191,6 +192,22 @@ describe('Remote Streamable HTTP MCP Endpoint (/api/mcp)', () => {
     expect(annual.profectedHouse).toBe(1);
     expect(typeof annual.lordOfTheYear).toBe('string');
     expect(typeof prof.sha256).toBe('string');
+
+    const qimen = await callTool(17, 'cast_qimen_chart', {
+      year: 2024,
+      month: 12,
+      day: 22,
+      hour: 10,
+      minute: 0,
+      location: 'Hà Nội',
+      calendarMode: 'VN_UTC7',
+      timeMode: 'true-solar',
+    });
+    expect(qimen.method).toBe('chai_bu');
+    expect(qimen.dunType).toBe('yang');
+    expect(qimen.solarTermVi).toBe('Đông Chí');
+    expect(qimen.juNumber).toBe(4);
+    expect(qimen.digest).toBe('afe7969d893b88d46ffa6254f08b4a3dc93c6a5f6001c38bda5404055f84d147');
   });
 
   it('executes cast_ziwei_bazi_chart via tools/call and returns grounded markdown + structuredContent', async () => {

@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BookOpenCheck, Scale, ShieldCheck, X } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
+import { ensureClassicalCjkFont } from '../lib/loadClassicalCjkFont';
 import { useDialogA11y } from '../lib/useDialogA11y';
 import type { WebFullBundle, WebRectificationViewModel } from '../types/viewModels';
 
@@ -21,6 +22,12 @@ export function ScholarlyXRayDrawer({
   const [onlyClassicalQuotes, setOnlyClassicalQuotes] = useState(true);
   const dialogRef = useRef<HTMLElement | null>(null);
   useDialogA11y(open, onClose, dialogRef);
+
+  useEffect(() => {
+    if (open) {
+      void ensureClassicalCjkFont();
+    }
+  }, [open]);
 
   const classicalChips = bundle.allProvenanceChips.filter(
     (c) => Boolean(c.hanziOriginal || c.hanViet || c.literalMeaningVi || c.rarityPct !== undefined),
