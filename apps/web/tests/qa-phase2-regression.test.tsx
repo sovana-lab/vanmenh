@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BaziLiuyaoPanel } from '../src/components/BaziLiuyaoPanel';
@@ -31,7 +31,10 @@ function mockViewport(isDesktop: boolean) {
 }
 
 describe('Phase 2 QA & Security Regressions', () => {
-  afterEach(() => {
+  afterEach(async () => {
+    await act(async () => {
+      await vi.dynamicImportSettled();
+    });
     cleanup();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();

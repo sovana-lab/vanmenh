@@ -76,22 +76,69 @@ function capitalizeVi(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-const STAR_GLOSSARY_ENTRIES: readonly GlossaryEntry[] = Object.entries(
-  STAR_EVERYDAY_SYMBOLISM,
-).map(([starName, lex]) => {
-  const isMajor = MAJOR_STAR_NAMES.has(starName);
-  const baseMeaning = `${capitalizeVi(lex.everydayVi)}.`;
-  const workExample = `Trong công việc thường thiên về ${lex.workHabitVi}.${
-    lex.triggerVi ? ` Lưu ý: ${lex.triggerVi}.` : ''
-  }`;
-  return {
-    id: `${isMajor ? 'chinh-tinh' : 'phu-tinh'}-${toSlug(starName)}`,
-    term: starName,
-    category: isMajor ? 'chinh-tinh' : 'phu-tinh',
-    shortMeaningVi: baseMeaning,
-    everydayExampleVi: workExample,
-  };
-});
+const SINGLE_WORD_STAR_NAMES = new Set<string>([
+  'Suy',
+  'Bệnh',
+  'Tử',
+  'Mộ',
+  'Tuyệt',
+  'Thai',
+  'Dưỡng',
+]);
+
+const STAR_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  'Phúc Đức': ['Sao Phúc Đức'],
+  'Bác Sỹ': ['Bác Sĩ'],
+  'Lực Sĩ': ['Lực Sỹ'],
+  'Thiên Hỷ': ['Thiên Hỉ'],
+  'Hỷ Thần': ['Hỉ Thần'],
+  'Tràng Sinh': ['Trường Sinh'],
+};
+
+const STAR_GLOSSARY_ENTRIES: readonly GlossaryEntry[] = (() => {
+  const seenIds = new Set<string>();
+  return Object.entries(STAR_EVERYDAY_SYMBOLISM).map(([starName, lex]) => {
+    const isMajor = MAJOR_STAR_NAMES.has(starName);
+    const baseMeaning = `${capitalizeVi(lex.everydayVi)}.`;
+    const workExample = `Trong công việc thường thiên về ${lex.workHabitVi}.${
+      lex.triggerVi ? ` Lưu ý: ${lex.triggerVi}.` : ''
+    }`;
+    const baseId = `${isMajor ? 'chinh-tinh' : 'phu-tinh'}-${toSlug(starName)}`;
+    let id = baseId;
+    let suffix = 2;
+    while (seenIds.has(id)) {
+      id = `${baseId}-${suffix}`;
+      suffix += 1;
+    }
+    seenIds.add(id);
+    const aliases = STAR_ALIASES[starName];
+    const inlineTerms = SINGLE_WORD_STAR_NAMES.has(starName)
+      ? [`Sao ${starName}`]
+      : (() => {
+          const base = [starName, ...(aliases ?? [])];
+          const prefixed = base
+            .filter((name) => {
+              const firstWord = name.split(' ')[0];
+              return (
+                name.includes(' ') &&
+                firstWord !== undefined &&
+                SINGLE_WORD_STAR_NAMES.has(firstWord)
+              );
+            })
+            .map((name) => `Sao ${name}`);
+          return prefixed.length > 0 ? [...base, ...prefixed] : undefined;
+        })();
+    return {
+      id,
+      term: starName,
+      ...(aliases ? { aliases } : {}),
+      ...(inlineTerms ? { inlineTerms } : {}),
+      category: isMajor ? 'chinh-tinh' : 'phu-tinh',
+      shortMeaningVi: baseMeaning,
+      everydayExampleVi: workExample,
+    };
+  });
+})();
 
 const PALACE_GLOSSARY_ENTRIES: readonly GlossaryEntry[] = [
   {
@@ -422,6 +469,26 @@ export const HAN_VIET_GLOSSARY: readonly GlossaryEntry[] = [
   ...CONCEPT_GLOSSARY_ENTRIES,
 ];
 
+function normalizeExactKey(input: string): string {
+  return input.trim().toLowerCase().normalize('NFC').replace(/\s+/g, ' ');
+}
+
+const EXACT_LOOKUP_INDEX: ReadonlyMap<string, GlossaryEntry> = (() => {
+  const map = new Map<string, GlossaryEntry>();
+  for (const entry of HAN_VIET_GLOSSARY) {
+    map.set(normalizeExactKey(entry.term), entry);
+    if (entry.aliases) {
+      for (const alias of entry.aliases) {
+        const key = normalizeExactKey(alias);
+        if (!map.has(key)) {
+          map.set(key, entry);
+        }
+      }
+    }
+  }
+  return map;
+})();
+
 const LOOKUP_INDEX: ReadonlyMap<string, GlossaryEntry> = (() => {
   const map = new Map<string, GlossaryEntry>();
   for (const entry of HAN_VIET_GLOSSARY) {
@@ -458,6 +525,8 @@ const BRIGHTNESS_CODE_TO_TERM: Readonly<Record<string, string>> = {
 
 export function lookupGlossaryTerm(term: string): GlossaryEntry | undefined {
   if (!term) return undefined;
+  const exact = EXACT_LOOKUP_INDEX.get(normalizeExactKey(term));
+  if (exact) return exact;
   const key = normalizeVietnamese(term);
   const direct = LOOKUP_INDEX.get(key);
   if (direct) return direct;
