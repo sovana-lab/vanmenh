@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { WebFullBundle } from '../src/types/viewModels';
 import { STAR_EVERYDAY_SYMBOLISM } from '../src/lib/everydaySymbolism';
+import { STAR_ELEMENT_MAP } from '../src/lib/starMetadata';
 import {
   extractChartGlossaryTerms,
   GLOSSARY_CATEGORIES,
@@ -262,5 +263,57 @@ describe('hanVietGlossary', () => {
     expect(terms.has('Lưu Niên')).toBe(true);
     expect(terms.has('Mệnh khắc Cục')).toBe(true);
     expect(terms.has('Tử Phủ Vũ Tướng')).toBe(true);
+  });
+
+  it('covers 100% of all 105 placed Nam Phái stars in STAR_ELEMENT_MAP with tone-distinct lookup', () => {
+    const tuHoa = new Set(['Hóa Lộc', 'Hóa Quyền', 'Hóa Khoa', 'Hóa Kỵ']);
+    const placedStars = Object.keys(STAR_ELEMENT_MAP).filter((name) => !tuHoa.has(name));
+    expect(placedStars.length).toBeGreaterThanOrEqual(105);
+
+    const missingFromSymbolism: string[] = [];
+    const missingFromGlossary: string[] = [];
+    for (const starName of placedStars) {
+      if (!STAR_EVERYDAY_SYMBOLISM[starName]) {
+        missingFromSymbolism.push(starName);
+      }
+      if (!lookupGlossaryTerm(starName)) {
+        missingFromGlossary.push(starName);
+      }
+    }
+    expect(missingFromSymbolism).toEqual([]);
+    expect(missingFromGlossary).toEqual([]);
+
+    for (const name of tuHoa) {
+      expect(lookupGlossaryTerm(name)).toBeDefined();
+    }
+
+    // Spot-check previously missing minor & ring stars
+    for (const spot of [
+      'Đẩu Quân',
+      'dau quan',
+      'Tam Thai',
+      'Bát Tọa',
+      'Ân Quang',
+      'Thiên Quý',
+      'Bác Sỹ',
+      'Thái Tuế',
+      'Tràng Sinh',
+      'Sao Phúc Đức',
+      'Cung Phúc Đức',
+      'Quan Phù',
+      'Quan Phủ',
+    ]) {
+      expect(lookupGlossaryTerm(spot), `Spot check failed for ${spot}`).toBeDefined();
+    }
+
+    // Tone-distinct star pairs must resolve distinctly and have unique glossary IDs
+    const quanPhuThaiTue = lookupGlossaryTerm('Quan Phù');
+    const quanPhuBacSy = lookupGlossaryTerm('Quan Phủ');
+    expect(quanPhuThaiTue?.term).toBe('Quan Phù');
+    expect(quanPhuBacSy?.term).toBe('Quan Phủ');
+    expect(quanPhuThaiTue?.id).not.toBe(quanPhuBacSy?.id);
+
+    const allIds = HAN_VIET_GLOSSARY.map((e) => e.id);
+    expect(new Set(allIds).size).toBe(allIds.length);
   });
 });
