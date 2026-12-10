@@ -480,7 +480,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   const activeStudioView: StudioWorkspaceView =
     route === 'agents'
       ? 'agents'
-      : primaryTab === 'tong-quan'
+      : isInspectorFocused && primaryTab !== 'cong-cu'
         ? inspectorTab === 'hoi-chuyen-gia'
           ? 'hoi-chuyen-gia'
           : 'sau-chuong'
@@ -500,7 +500,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
     ? 'ho-so'
     : primaryTab === 'cong-cu'
       ? 'cong-cu'
-      : primaryTab === 'la-so' && studioTier === 'board'
+      : !isInspectorFocused && studioTier === 'board'
         ? 'la-so'
         : 'luan-giai';
 

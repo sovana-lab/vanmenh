@@ -179,7 +179,6 @@ export function StudioShell({
                 e.preventDefault();
                 onNavigateHome();
               }}
-              aria-label="Về trang chủ VẬN MỆNH"
               title="Về trang chủ VẬN MỆNH"
               className="inline-flex min-h-[44px] min-w-[44px] sm:min-w-0 shrink-0 items-center justify-center sm:justify-start gap-2 rounded-lg px-1 sm:px-1.5 no-underline text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)]/70 transition-colors"
             >
@@ -190,7 +189,8 @@ export function StudioShell({
               >
                 命
               </span>
-              <span className="hidden sm:inline font-display text-[15px] font-bold tracking-[0.015em] whitespace-nowrap">
+              <span className="sr-only">Về trang chủ </span>
+              <span className="sr-only sm:not-sr-only font-display text-[15px] font-bold tracking-[0.015em] whitespace-nowrap">
                 VẬN MỆNH
               </span>
             </a>
@@ -551,7 +551,6 @@ export function StudioShell({
 
                   <button
                     type="button"
-                    data-testid="footer-feedback-link"
                     onClick={() => {
                       setUtilityMenuOpen(false);
                       openFeedbackModal();
@@ -579,9 +578,21 @@ export function StudioShell({
         >
           {children}
 
-          <footer className="vm-print-hide print:hidden mt-10 border-t border-[var(--border-fine)] px-4 py-5 text-center text-xs text-[var(--ink-muted)]">
+          <footer className="vm-print-hide print:hidden mt-10 border-t border-[var(--border-fine)] px-4 py-5 text-center text-xs text-[var(--ink-muted)] space-y-2">
             <div>
               VẬN MỆNH™ · Không lưu dữ liệu cá nhân · Biết mệnh để tu tâm · Hiểu thời để giữ mình
+            </div>
+            <div>
+              <button
+                type="button"
+                data-testid="footer-feedback-link"
+                onClick={() => openFeedbackModal()}
+                style={{ minHeight: '44px' }}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-fine)] px-3 text-xs text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)] cursor-pointer"
+              >
+                <MessageSquareHeart size={14} aria-hidden="true" />
+                <span>Góp ý / Báo lỗi</span>
+              </button>
             </div>
           </footer>
         </main>

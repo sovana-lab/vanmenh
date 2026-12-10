@@ -8,7 +8,6 @@ import { DEFAULT_READING_PREFS } from '../src/lib/readingPrefs';
 import { DEMO_PRESETS } from '../src/lib/urlState';
 import {
   DEFAULT_WORKSPACE_PREFS,
-  type WorkspacePrefs,
 } from '../src/lib/workspacePrefs';
 import { createMockBundle } from './fixtures/mockBundle';
 
@@ -77,13 +76,9 @@ describe('Ziwei Studio UI Refactor — Workspace Customizer, Focus Controls & Dy
     );
   });
 
-  it('hides desktop left rail when railMode is hidden and renders a floating restore button', () => {
+  it('removes desktop left sidebar rail in Studio v2 and renders single-row Top Bar with 2-mode switch', () => {
     mockViewport(true);
-    const onChangeWorkspace = vi.fn();
-    const hiddenPrefs: WorkspacePrefs = {
-      ...DEFAULT_WORKSPACE_PREFS,
-      railMode: 'hidden',
-    };
+    const onSelectStudioTier = vi.fn();
 
     render(
       <StudioShell
@@ -91,10 +86,10 @@ describe('Ziwei Studio UI Refactor — Workspace Customizer, Focus Controls & Dy
         audioPlaying={false}
         readingPrefs={DEFAULT_READING_PREFS}
         onChangeReadingPrefs={vi.fn()}
-        workspacePrefs={hiddenPrefs}
-        onChangeWorkspacePrefs={onChangeWorkspace}
+        studioTier="plain"
+        onSelectStudioTier={onSelectStudioTier}
         activeView="la-so"
-        mobileActiveTab="la-so"
+        mobileActiveTab="luan-giai"
         profile={DEMO_PRESETS[0]!.profile}
         hasCast={true}
         savedProfiles={[]}
@@ -112,11 +107,8 @@ describe('Ziwei Studio UI Refactor — Workspace Customizer, Focus Controls & Dy
     );
 
     expect(screen.queryByTestId('studio-left-rail')).toBeNull();
-    const restoreBtn = screen.getByTestId('studio-rail-restore-btn');
-    fireEvent.click(restoreBtn);
-    expect(onChangeWorkspace).toHaveBeenCalledWith(
-      expect.objectContaining({ railMode: 'expanded' }),
-    );
+    fireEvent.click(screen.getByTestId('studio-tier-board-btn'));
+    expect(onSelectStudioTier).toHaveBeenCalledWith('board');
   });
 
   it('renders 1-click Focus Mode toggle on ChartToolbar with glass chrome styling', () => {

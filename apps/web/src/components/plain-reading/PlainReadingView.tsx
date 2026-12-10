@@ -78,9 +78,12 @@ export function PlainReadingView({
   const [selectedCard, setSelectedCard] = useState<PlainLifeCard | null>(null);
   const [showBasis, setShowBasis] = useState(false);
 
-  const model = useMemo(() => buildPlainReadingModel(bundle, profile), [bundle, profile]);
+  const model = useMemo(
+    () => (isInvariantBundle ? null : buildPlainReadingModel(bundle, profile)),
+    [bundle, profile, isInvariantBundle],
+  );
 
-  if (isInvariantBundle) {
+  if (isInvariantBundle || !model) {
     return (
       <div
         data-testid="plain-reading-view"

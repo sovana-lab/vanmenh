@@ -2,7 +2,6 @@ import { lazy, Suspense } from 'react';
 import { ArrowLeft, BookOpen, Compass, Edit3, MessageSquareText, PlusCircle, User } from 'lucide-react';
 import { InlineStarRatingBar, type FeedbackChartContext } from '../components/FeedbackWidget';
 import { ExtendedToolsTab } from '../components/expert/ExtendedToolsTab';
-import { PlainReadingView } from '../components/plain-reading';
 import { BirthProfileForm } from '../components/studio/BirthProfileForm';
 import type { InspectorTabId } from '../components/studio/LiveReadingInspector';
 import type { StudioTierMode, StudioWorkspaceView } from '../components/studio/StudioShell';
@@ -26,6 +25,11 @@ import { pad2 } from './eastInitialState';
 import type { RectStatusOverride } from './useEastRectification';
 
 const LiveReadingInspector = lazy(() => import('../components/studio/LiveReadingInspector'));
+const PlainReadingView = lazy(() =>
+  import('../components/plain-reading/PlainReadingView').then((m) => ({
+    default: m.PlainReadingView,
+  })),
+);
 const PalaceEditorialSheet = lazy(() =>
   import('../components/PalaceEditorialSheet').then((m) => ({ default: m.PalaceEditorialSheet })),
 );
@@ -140,6 +144,7 @@ export function EastStudioWorkspace({
   palaceDrawerNonce,
   inspectorTab,
   setInspectorTab,
+  isInspectorFocused,
   setIsInspectorFocused,
   showDualDiff,
   setShowDualDiff,
@@ -345,7 +350,7 @@ export function EastStudioWorkspace({
           {bundle && hasRealBirthDate && primaryTab !== 'cong-cu' && (
             <div className="vm-screen-workspace">
               {/* Deep reading sub-views (Hỏi Chuyên Gia / 6 Chương Sâu) */}
-              {primaryTab === 'tong-quan' ? (
+              {isInspectorFocused ? (
                 <div className="mx-auto w-full max-w-[920px] px-2 sm:px-4 py-3 space-y-4">
                   <div className="flex items-center justify-between gap-3">
                     <button
@@ -388,26 +393,30 @@ export function EastStudioWorkspace({
                 </div>
               ) : studioTier === 'plain' ? (
                 /* TIER 1 (DEFAULT): Plain-Vietnamese Focus Mode */
-                <PlainReadingView
-                  profile={profile}
-                  bundle={bundle}
-                  isInvariantBundle={isInvariantBundle}
-                  feedbackChartContext={feedbackChartContext}
-                  onOpenBoard={(branchIndex) => {
-                    if (typeof branchIndex === 'number') {
-                      onInspectPalace(branchIndex);
-                    } else {
-                      onSelectStudioTier('board');
-                    }
-                  }}
-                  onOpenQa={() => onSelectStudioView('hoi-chuyen-gia')}
-                  onOpenHandbook={() => onSelectStudioView('sau-chuong')}
-                  onOpenBaziLiuyao={() => onSelectStudioView('bat-tu')}
-                  onOpenHopBan={onOpenHopBan}
-                  onOpenTrachNhat={() => onSelectStudioView('chon-ngay')}
-                  onOpenRectification={onGoToRectification}
-                  onOpenShare={() => setShareOpen(true)}
-                />
+                <Suspense
+                  fallback={<div className="mx-auto w-full max-w-[760px] px-4 py-8 text-sm text-[var(--ink-muted)]">Đang mở bản đọc dễ hiểu...</div>}
+                >
+                  <PlainReadingView
+                    profile={profile}
+                    bundle={bundle}
+                    isInvariantBundle={isInvariantBundle}
+                    feedbackChartContext={feedbackChartContext}
+                    onOpenBoard={(branchIndex) => {
+                      if (typeof branchIndex === 'number') {
+                        onInspectPalace(branchIndex);
+                      } else {
+                        onSelectStudioTier('board');
+                      }
+                    }}
+                    onOpenQa={() => onSelectStudioView('hoi-chuyen-gia')}
+                    onOpenHandbook={() => onSelectStudioView('sau-chuong')}
+                    onOpenBaziLiuyao={() => onSelectStudioView('bat-tu')}
+                    onOpenHopBan={onOpenHopBan}
+                    onOpenTrachNhat={() => onSelectStudioView('chon-ngay')}
+                    onOpenRectification={onGoToRectification}
+                    onOpenShare={() => setShareOpen(true)}
+                  />
+                </Suspense>
               ) : isInvariantBundle ? (
                 /* TIER 2 INVARIANT GUARD */
                 <div className="mx-auto w-full max-w-[760px] px-4 py-8">

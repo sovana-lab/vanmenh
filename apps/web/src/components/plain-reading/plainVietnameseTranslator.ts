@@ -219,18 +219,19 @@ function formatRawMajorStars(palace: WebPalaceViewModel): string {
   return 'Vô Chính Diệu';
 }
 
-function findPalace(sheet: WebZiweiSheetViewModel, name: string, fallbackOffset: number): WebPalaceViewModel {
+function findPalace(sheet: WebZiweiSheetViewModel, name: string, fallbackOffset: number): WebPalaceViewModel | undefined {
   return (
     sheet.palacesByBranch.find((p) => p.palaceName === name) ??
     sheet.palacesByBranch[(sheet.menhBranch + fallbackOffset) % 12] ??
-    sheet.palacesByBranch[0]!
+    sheet.palacesByBranch[0]
   );
 }
 
 function findScore(
   scores: readonly WebExpertPalaceScore[] | undefined,
-  palace: WebPalaceViewModel,
+  palace?: WebPalaceViewModel,
 ): WebExpertPalaceScore | undefined {
+  if (!palace) return undefined;
   return scores?.find((s) => s.branchIndex === palace.branchIndex);
 }
 
@@ -323,11 +324,42 @@ export function buildPlainReadingModel(
   profile: BirthProfileState,
 ): PlainReadingModel {
   const { activeSheet, expertReport, bazi } = bundle;
-  const menhPalace = activeSheet.palacesByBranch[activeSheet.menhBranch] ?? activeSheet.palacesByBranch[0]!;
-  const quanPalace = findPalace(activeSheet, 'Quan Lộc', 4);
-  const taiPalace = findPalace(activeSheet, 'Tài Bạch', 8);
-  const phuThePalace = findPalace(activeSheet, 'Phu Thê', 10);
-  const tatAchPalace = findPalace(activeSheet, 'Tật Ách', 5);
+  const menhPalace = activeSheet.palacesByBranch[activeSheet.menhBranch] ?? activeSheet.palacesByBranch[0];
+  const quanPalace = findPalace(activeSheet, 'Quan Lộc', 4) ?? menhPalace;
+  const taiPalace = findPalace(activeSheet, 'Tài Bạch', 8) ?? menhPalace;
+  const phuThePalace = findPalace(activeSheet, 'Phu Thê', 10) ?? menhPalace;
+  const tatAchPalace = findPalace(activeSheet, 'Tật Ách', 5) ?? menhPalace;
+  if (!menhPalace || !quanPalace || !taiPalace || !phuThePalace || !tatAchPalace) {
+    const profileName = profile.fullName.trim() || 'Lá số của bạn';
+    const focusYear = profile.targetYear ?? new Date().getFullYear();
+    return {
+      profileLabelVi: profileName,
+      contextMetaVi: `${profile.gender === 'male' ? 'Nam' : 'Nữ'} · Xem năm ${focusYear}`,
+      heroVerdictVi: 'Cần xác nhận khung giờ sinh để luận giải chi tiết 12 mảng đời sống.',
+      heroSubtitleVi: 'Hoàn tất bài khảo giờ sinh ngắn để mở đầy đủ bản đọc cá nhân hóa.',
+      keyTakeawaysVi: [
+        'Bản đồ 12 cung thay đổi theo từng khung 2 tiếng trong ngày.',
+        'Bạn vẫn có thể xem trước Bát Tự theo ngày sinh trong mục Công cụ.',
+        'Khảo giờ sinh giúp khoanh vùng chính xác chỉ trong vài phút.',
+      ],
+      primaryFocus: {
+        kickerVi: `BƯỚC TIẾP THEO · NĂM ${focusYear}`,
+        titleVi: 'Xác nhận lại khung giờ sinh gần đúng nhất',
+        bodyVi: 'Trả lời vài câu hỏi ngắn về thói quen và cột mốc đã qua để khóa giờ sinh.',
+        timingHintVi: 'Mất khoảng 2 phút.',
+      },
+      lifeCards: [],
+      overallScholarlyBasis: {
+        siloLabelVi: getSiloLabelVi(activeSheet.silo),
+        cucMenhRawVi: activeSheet.cucNameVi || 'Chưa khóa giờ sinh',
+        napAmVi: activeSheet.napAmVi || '',
+        menhPalaceRawVi: 'Chưa khóa giờ sinh',
+        daiHanRawVi: '',
+        luuNienRawVi: '',
+        rawHeadlineVi: '',
+      },
+    };
+  }
 
   const scores = expertReport?.palaceScores;
   const chapters = expertReport?.chapters;

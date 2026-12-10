@@ -66,6 +66,9 @@ describe('V5-06 PrintFullDossier A4, ShareChartDialog, RetinaPosterModal & Schol
 
     render(<App />);
 
+    await screen.findByTestId('plain-reading-view', {}, { timeout: 5000 });
+    fireEvent.click(screen.getByTestId('studio-tier-board-btn'));
+
     const shareBtn = await screen.findByTestId('toolbar-share-btn', {}, { timeout: 5000 });
     fireEvent.click(shareBtn);
 
@@ -95,6 +98,9 @@ describe('V5-06 PrintFullDossier A4, ShareChartDialog, RetinaPosterModal & Schol
     stubStudioFetch();
 
     render(<App />);
+
+    await screen.findByTestId('plain-reading-view', {}, { timeout: 5000 });
+    fireEvent.click(screen.getByTestId('studio-tier-board-btn'));
 
     const posterBtn = await screen.findByTestId('toolbar-poster-btn', {}, { timeout: 5000 });
     fireEvent.click(posterBtn);

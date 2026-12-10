@@ -62,6 +62,7 @@ export interface PalaceEditorialSheetProps {
   defaultShowDaiVanScrubber?: boolean;
   defaultShowDvOverlay?: boolean;
   defaultShowLnOverlay?: boolean;
+  defaultShowAllStars?: boolean;
   studioMode?: boolean;
   hideInternalDrawer?: boolean;
   useVaulDrawerOnMobile?: boolean;
@@ -106,6 +107,7 @@ export function PalaceEditorialSheet({
   defaultShowDaiVanScrubber = false,
   defaultShowDvOverlay = false,
   defaultShowLnOverlay = false,
+  defaultShowAllStars,
   studioMode = false,
   hideInternalDrawer = false,
   useVaulDrawerOnMobile = false,
@@ -131,7 +133,7 @@ export function PalaceEditorialSheet({
   const [showDvSihuaOverlay, setShowDvSihuaOverlay] = useState<boolean>(defaultShowDvOverlay);
   const [showLnSihuaOverlay, setShowLnSihuaOverlay] = useState<boolean>(defaultShowLnOverlay);
   const [showBorrowedVcdStars, setShowBorrowedVcdStars] = useState<boolean>(false);
-  const [showAllStars, setShowAllStars] = useState<boolean>(false);
+  const [showAllStars, setShowAllStars] = useState<boolean>(defaultShowAllStars ?? !studioMode);
 
   const shouldReduceMotion = Boolean(useReducedMotion());
   const wrapRef = useRef<HTMLDivElement | null>(null);
@@ -497,7 +499,7 @@ export function PalaceEditorialSheet({
             role="group"
             aria-label="Phóng to thu nhỏ Lá Số"
           >
-            <span className="text-[11px] text-[var(--ink-muted)] truncate">
+            <span className="text-[12px] text-[var(--ink-secondary)] truncate">
               Tự vừa khung · chạm cung để soi
             </span>
             <div className="flex items-center gap-1 shrink-0">

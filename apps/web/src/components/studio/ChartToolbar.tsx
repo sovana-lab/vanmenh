@@ -283,7 +283,7 @@ export function ChartToolbar({
                   <button
                     type="button"
                     data-testid="toolbar-year-picker-trigger"
-                    aria-label={`Mở lịch chọn năm Lưu Niên (đang xem ${clampedTargetYear} · ${targetYearCanChi})`}
+                    aria-label={`${clampedTargetYear} — Mở lịch chọn năm Lưu Niên (${targetYearCanChi})`}
                     aria-haspopup="dialog"
                     aria-expanded={yearPickerOpen}
                     title={`Chọn năm Lưu Niên (${clampedTargetYear} · ${targetYearCanChi})`}

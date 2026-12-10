@@ -165,12 +165,14 @@ export function PalaceCell({
   const allDisplayMinorStars = collectDisplayMinorStars(palace, isPhiTinh).filter(
     (s) => !isTuanTrietVariant(s.name),
   );
-  // In clean Tier 2 default mode (showAllStars === false), only show minor stars carrying Tứ Hóa
-  // so every cell stays breathable with Chính Tinh + Tứ Hóa + Tuần/Triệt.
-  const visibleMinorStars = showAllStars
-    ? allDisplayMinorStars
-    : allDisplayMinorStars.filter((s) => Boolean(s.sihuaTransform));
-  const visibleMinorStarNames = new Set(visibleMinorStars.map((s) => normalizeStarLabel(s.name)));
+  // Compute deduplication set against ALL display minor stars so Địa Không / Thiên Không never leak into tamKhong row.
+  const visibleMinorStarNames = new Set(allDisplayMinorStars.map((s) => normalizeStarLabel(s.name)));
+  // In clean Tier 2 default mode (showAllStars === false), keep Bắc Phái Phi Tinh's canonical 4 phụ tinh
+  // intact, and in Nam Phái/Toàn Thư only show minor stars carrying Tứ Hóa.
+  const visibleMinorStars =
+    showAllStars || isPhiTinh
+      ? allDisplayMinorStars
+      : allDisplayMinorStars.filter((s) => Boolean(s.sihuaTransform));
   const dedupedTamKhong = palace.tamKhongTypes.filter((tk) => {
     const norm = normalizeStarLabel(tk);
     return !isTuanTrietVariant(norm) && !visibleMinorStarNames.has(norm);

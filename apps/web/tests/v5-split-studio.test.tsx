@@ -148,25 +148,28 @@ describe('V5-05 Split Studio Core: 58/42 Astrolabe + Synced Live Reading Inspect
     vi.restoreAllMocks();
   });
 
-  it('Desktop renders 58/42 Split Studio with ChartToolbar + LiveReadingInspector synced on palace click without dialog overlay', async () => {
+  it('Desktop defaults to Tier 1 PlainReadingView, switches to Tier 2 12-palace board with dual-layer sheet on click, and opens deep views cleanly', async () => {
     mockViewport(true);
     const bundle = stubStudioFetch();
 
     render(<App />);
 
+    // Defaults to Tier 1 Plain-Vietnamese Focus Mode (zero left sidebar, zero split clutter)
+    expect(await screen.findByTestId('plain-reading-view', {}, { timeout: 5000 })).toBeTruthy();
+    expect(screen.queryByTestId('astrolabe-grid')).toBeNull();
+
+    // Switch to Tier 2: Toàn bàn 12 cung
+    fireEvent.click(screen.getByTestId('studio-tier-board-btn'));
     const grid = await screen.findByTestId('astrolabe-grid', {}, { timeout: 5000 });
     const toolbar = screen.getByTestId('studio-chart-toolbar');
-    const inspector = await screen.findByTestId('reading-inspector', {}, { timeout: 5000 });
 
     expect(grid).toBeTruthy();
     expect(toolbar).toBeTruthy();
-    expect(inspector).toBeTruthy();
     expect(grid.className).toContain('vm-studio-laso-grid');
-
-    // Legacy redundant horizontal Tổng Quan | Lá Số 12 Cung | Công Cụ strip removed on Desktop Studio
+    expect(grid.className).toContain('is-clean-stars');
     expect(screen.queryByRole('navigation', { name: 'Điều hướng luận giải lá số' })).toBeNull();
 
-    // Click another palace cell on the astrolabe -> updates LiveReadingInspector without opening modal
+    // Click a palace cell -> opens dual-layer Sheet (plain top + scholarly collapsible bottom)
     const targetBranch = 5;
     const targetPalace = bundle.activeSheet.palacesByBranch[targetBranch]!;
     const palaceCells = Array.from(grid.querySelectorAll<HTMLElement>('.laso-palace[role="button"]'));
@@ -175,11 +178,17 @@ describe('V5-05 Split Studio Core: 58/42 Astrolabe + Synced Live Reading Inspect
     expect(targetCell).toBeTruthy();
 
     fireEvent.click(targetCell!);
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByTestId('reading-inspector').textContent).toContain(`Cung ${targetPalace.palaceName}`);
+    const sheet = await screen.findByTestId('palace-dual-sheet', {}, { timeout: 3000 });
+    expect(sheet.textContent).toContain(`Cung ${targetPalace.palaceName}`);
+    expect(screen.getByTestId('palace-plain-layer')).toBeTruthy();
+    expect(screen.queryByTestId('palace-scholarly-layer')).toBeNull();
 
-    // Switch through Inspector tabs (6 Chương Sâu & Hỏi Chuyên Gia)
-    activateRadixTab(screen.getByRole('tab', { name: /6 Chương Sâu/i }));
+    fireEvent.click(screen.getByTestId('palace-scholarly-toggle'));
+    expect(screen.getByTestId('palace-scholarly-layer')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Đóng ngăn giải nghĩa cung/i }));
+
+    // Open 6 Chương Sâu & Hỏi Chuyên Gia via deep reading actions
+    fireEvent.click(screen.getByRole('button', { name: /Đọc 6 Chương Sâu/i }));
     await waitFor(() => {
       expect(screen.getByTestId('reading-inspector').textContent).toContain('Bản Mệnh & Khí Chất Cốt Lõi');
     });
@@ -188,22 +197,16 @@ describe('V5-05 Split Studio Core: 58/42 Astrolabe + Synced Live Reading Inspect
     await waitFor(() => {
       expect(screen.getByTestId('reading-inspector').textContent).toContain('Định hướng tài lộc năm 2026');
     });
-
-    // Expand-to-Focus toggles astrolabe visibility and restores Split View cleanly
-    const focusToggle = screen.getByTestId('inspector-focus-toggle');
-    fireEvent.click(focusToggle);
-    expect(screen.queryByTestId('astrolabe-grid')).toBeNull();
-    expect(screen.getByTestId('reading-inspector')).toBeTruthy();
-
-    fireEvent.click(screen.getByTestId('inspector-focus-toggle'));
-    expect(await screen.findByTestId('astrolabe-grid', {}, { timeout: 5000 })).toBeTruthy();
   });
 
-  it('Mobile renders full chart without desktop split inspector and opens Vaul bottom drawer on palace tap', async () => {
+  it('Mobile renders Tier 1 by default, switches to Tier 2 12-palace board and opens Vaul bottom drawer on palace tap', async () => {
     mockViewport(false);
     const bundle = stubStudioFetch();
 
     render(<App />);
+
+    expect(await screen.findByTestId('plain-reading-view', {}, { timeout: 5000 })).toBeTruthy();
+    fireEvent.click(screen.getByTestId('studio-tier-board-btn'));
 
     const grid = await screen.findByTestId('astrolabe-grid', {}, { timeout: 5000 });
     expect(screen.queryByTestId('studio-split-workspace')).toBeNull();
@@ -225,7 +228,7 @@ describe('V5-05 Split Studio Core: 58/42 Astrolabe + Synced Live Reading Inspect
     });
   });
 
-  it('INVARIANT_ONLY masked bundle keeps astrolabe-grid completely hidden in Split Studio', async () => {
+  it('INVARIANT_ONLY masked bundle keeps astrolabe-grid completely hidden in both Studio tiers', async () => {
     mockViewport(true);
     const inv = createExpertBundle();
     inv.effectiveShichenBranch = null;
@@ -242,6 +245,10 @@ describe('V5-05 Split Studio Core: 58/42 Astrolabe + Synced Live Reading Inspect
 
     render(<App />);
 
+    expect(await screen.findByText(/Cần xác nhận giờ sinh/i, {}, { timeout: 5000 })).toBeTruthy();
+    expect(screen.queryByTestId('astrolabe-grid')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('studio-tier-board-btn'));
     const matches = await screen.findAllByText(
       /CHẾ ĐỘ BẢO TOÀN · CHƯA KHÓA GIỜ SINH/i,
       {},

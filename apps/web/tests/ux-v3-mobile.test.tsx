@@ -128,10 +128,10 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
 
     expect(mobileTabs).toHaveLength(4);
     expect(mobileTabs.map((t) => t.textContent?.trim())).toEqual([
-      'Lá Số',
-      'Luận Giải',
-      'Công Cụ',
-      'Hồ Sơ',
+      'Dễ hiểu',
+      '12 Cung',
+      'Công cụ',
+      'Hồ sơ',
     ]);
     expect(mobileTabs[2]!.getAttribute('aria-selected')).toBe('true');
 
