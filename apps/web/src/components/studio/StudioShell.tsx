@@ -448,7 +448,11 @@ export function StudioShell({
                   <SlidersHorizontal size={16} aria-hidden="true" />
                 </button>
               </PopoverTrigger>
-              <PopoverContent align="end" sideOffset={8} className="w-72 p-3 space-y-3">
+              <PopoverContent
+                align="end"
+                sideOffset={8}
+                className="w-72 max-h-[min(75dvh,calc(100dvh-5rem))] overflow-y-auto p-3 space-y-3"
+              >
                 {/* Reading Size */}
                 <div className="space-y-1.5">
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">

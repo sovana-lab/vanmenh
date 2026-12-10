@@ -319,7 +319,18 @@ export function LifeCardSheet({ card, onClose, onOpenBoardPalace }: LifeCardShee
   return (
     <Drawer open={isOpen} autoFocus onOpenChange={(open) => !open && onClose()}>
       {card && (
-        <DrawerContent data-testid="life-card-sheet" className="max-h-[90dvh]">
+        <DrawerContent
+          data-testid="life-card-sheet"
+          onCloseAutoFocus={(e) => {
+            if (skipReturnFocusRef.current) return;
+            const trigger = lastTriggerRef.current;
+            if (trigger && trigger.isConnected) {
+              e.preventDefault();
+              trigger.focus();
+            }
+          }}
+          className="max-h-[90dvh]"
+        >
           <DrawerHeader className="flex-row items-start justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--astral-gold-ink)]">
