@@ -295,7 +295,7 @@ describe('Trạch Nhật Deep-Link Routing (?tab=chon-ngay & #hash&tab=chon-ngay
     // 2. /?tab=chon-ngay lands directly on Step 3 with Chọn Ngày Tốt selected & TrachNhatTab mounted
     window.history.replaceState(null, '', '/?tab=chon-ngay');
     render(<App />);
-    const tnTab = screen.getByRole('tab', { name: /Chọn Ngày Tốt/i });
+    const tnTab = await screen.findByRole('tab', { name: /Chọn Ngày Tốt/i });
     expect(tnTab.getAttribute('aria-selected')).toBe('true');
 
     await waitFor(() => {

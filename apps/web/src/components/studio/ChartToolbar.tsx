@@ -240,10 +240,14 @@ export function ChartToolbar({
                 aria-label="Chọn trường phái Tử Vi"
                 value={activeSilo}
                 onChange={(e) => onToggleSilo(e.target.value as ActiveSiloMode)}
-                className="h-[44px] min-h-[44px] lg:min-h-[32px] lg:h-8 rounded-md border border-[var(--border-fine)] bg-transparent hover:bg-[var(--bg-recessed)] px-1.5 text-[12px] font-semibold text-[var(--ink-deep)] focus:border-[var(--astral-gold)] focus:outline-none transition-colors cursor-pointer"
+                className="h-[44px] min-h-[44px] lg:min-h-[32px] lg:h-8 rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] hover:bg-[var(--bg-recessed)] px-1.5 text-[12px] font-semibold text-[var(--ink-deep)] focus:border-[var(--astral-gold)] focus:outline-none transition-colors cursor-pointer"
               >
                 {SILO_OPTIONS.map((opt) => (
-                  <option key={opt.id} value={opt.id}>
+                  <option
+                    key={opt.id}
+                    value={opt.id}
+                    className="bg-[var(--bg-surface)] text-[var(--ink-deep)]"
+                  >
                     {opt.label}
                   </option>
                 ))}
@@ -322,13 +326,11 @@ export function ChartToolbar({
                       data-testid="year-calendar-prev-cycle"
                       aria-label="Chu kỳ 12 năm trước"
                       disabled={!canPrevPage}
-                      onClick={() =>
-                        setCalendarPageStart((prev) => {
-                          const next = Math.max(MIN_TARGET_YEAR, prev - CALENDAR_PAGE_SIZE);
-                          setFocusedCalendarYear(next);
-                          return next;
-                        })
-                      }
+                      onClick={() => {
+                        const next = Math.max(MIN_TARGET_YEAR, calendarPageStart - CALENDAR_PAGE_SIZE);
+                        setCalendarPageStart(next);
+                        setFocusedCalendarYear(next);
+                      }}
                       className="inline-flex h-10 w-10 lg:h-8 lg:w-8 items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] hover:text-[var(--ink-deep)] active:scale-95 disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
                     >
                       <ChevronLeft size={15} aria-hidden="true" />
@@ -349,13 +351,11 @@ export function ChartToolbar({
                       data-testid="year-calendar-next-cycle"
                       aria-label="Chu kỳ 12 năm sau"
                       disabled={!canNextPage}
-                      onClick={() =>
-                        setCalendarPageStart((prev) => {
-                          const next = Math.min(getCalendarPageStart(MAX_TARGET_YEAR), prev + CALENDAR_PAGE_SIZE);
-                          setFocusedCalendarYear(next);
-                          return next;
-                        })
-                      }
+                      onClick={() => {
+                        const next = Math.min(getCalendarPageStart(MAX_TARGET_YEAR), calendarPageStart + CALENDAR_PAGE_SIZE);
+                        setCalendarPageStart(next);
+                        setFocusedCalendarYear(next);
+                      }}
                       className="inline-flex h-10 w-10 lg:h-8 lg:w-8 items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] hover:text-[var(--ink-deep)] active:scale-95 disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
                     >
                       <ChevronRight size={15} aria-hidden="true" />

@@ -49,6 +49,7 @@ function DualLayerBody({
   palace,
   sheet,
   palaceScore,
+  plainSummary,
   provenanceChips,
   showScholarlyXRay,
   onSelectBranch,
@@ -56,6 +57,7 @@ function DualLayerBody({
   palace: WebPalaceViewModel;
   sheet: WebZiweiSheetViewModel;
   palaceScore?: WebExpertPalaceScore | null;
+  plainSummary: ReturnType<typeof buildPalacePlainSummary>;
   provenanceChips?: WebProvenanceChip[];
   showScholarlyXRay?: boolean;
   onSelectBranch?: (branchIndex: number) => void;
@@ -71,11 +73,6 @@ function DualLayerBody({
       void ensureClassicalCjkFont();
     }
   }, [showScholarly]);
-
-  const plainSummary = useMemo(
-    () => buildPalacePlainSummary(palace, palaceScore),
-    [palace, palaceScore],
-  );
 
   return (
     <div className="flex flex-col gap-6 pt-4 pb-3">
@@ -174,75 +171,83 @@ export function DualLayerPalaceSheet({
     [palace, palaceScore],
   );
 
-  if (!palace || !plainSummary) return null;
-
-  const subtitleText = `Cung ${palace.palaceName} · ${palace.stemVi} ${palace.branchVi} · Đại hạn ${palace.daiHanStartAge}–${palace.daiHanEndAge} tuổi`;
+  const subtitleText = palace
+    ? `Cung ${palace.palaceName} · ${palace.stemVi} ${palace.branchVi} · Đại hạn ${palace.daiHanStartAge}–${palace.daiHanEndAge} tuổi`
+    : '';
 
   if (isDesktop) {
     return (
       <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-        <DialogContent
-          hideCloseButton
-          data-testid="palace-dual-sheet"
-          className="left-auto right-0 top-0 bottom-0 translate-x-0 translate-y-0 h-dvh max-h-dvh w-full max-w-[540px] rounded-none rounded-l-2xl border-l border-[var(--border-strong)] bg-[var(--bg-surface)] p-0 flex flex-col overflow-hidden"
-        >
-          <div className="flex items-start justify-between gap-3 border-b border-[var(--border-fine)] px-6 py-5 shrink-0">
-            <div className="min-w-0">
-              <DialogTitle className="font-display text-2xl font-bold text-[var(--ink-deep)]">
-                {plainSummary.palaceTitlePlainVi}
-              </DialogTitle>
-              <DialogDescription className="mt-1 text-sm text-[var(--ink-muted)]">
-                {subtitleText}
-              </DialogDescription>
+        {palace && plainSummary && (
+          <DialogContent
+            hideCloseButton
+            data-testid="palace-dual-sheet"
+            className="left-auto right-0 top-0 bottom-0 translate-x-0 translate-y-0 h-dvh max-h-dvh w-full max-w-[540px] rounded-none rounded-l-2xl border-l border-[var(--border-strong)] bg-[var(--bg-surface)] p-0 flex flex-col overflow-hidden"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-[var(--border-fine)] px-6 py-5 shrink-0">
+              <div className="min-w-0">
+                <DialogTitle className="font-display text-2xl font-bold text-[var(--ink-deep)]">
+                  {plainSummary.palaceTitlePlainVi}
+                </DialogTitle>
+                <DialogDescription className="mt-1 text-sm text-[var(--ink-muted)]">
+                  {subtitleText}
+                </DialogDescription>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Đóng ngăn giải nghĩa cung"
+                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)] cursor-pointer"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Đóng ngăn giải nghĩa cung"
-              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)] cursor-pointer"
-            >
-              <X size={18} aria-hidden="true" />
-            </button>
-          </div>
-          <div className="flex-1 overflow-y-auto px-6 pb-8">
-            <DualLayerBody
-              palace={palace}
-              sheet={sheet}
-              palaceScore={palaceScore}
-              provenanceChips={provenanceChips}
-              showScholarlyXRay={showScholarlyXRay}
-              onSelectBranch={onSelectBranch}
-            />
-          </div>
-        </DialogContent>
+            <div className="flex-1 overflow-y-auto px-6 pb-8">
+              <DualLayerBody
+                palace={palace}
+                sheet={sheet}
+                palaceScore={palaceScore}
+                plainSummary={plainSummary}
+                provenanceChips={provenanceChips}
+                showScholarlyXRay={showScholarlyXRay}
+                onSelectBranch={onSelectBranch}
+              />
+            </div>
+          </DialogContent>
+        )}
       </Dialog>
     );
   }
 
   return (
     <Drawer open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DrawerContent data-testid="mobile-palace-vaul-drawer" className="max-h-[90dvh]">
-        <DrawerHeader className="relative pr-12">
-          <DrawerTitle className="text-xl">{plainSummary.palaceTitlePlainVi}</DrawerTitle>
-          <DrawerDescription>{subtitleText}</DrawerDescription>
-          <button
-            type="button"
-            aria-label="Đóng ngăn giải nghĩa cung"
-            onClick={onClose}
-            className="absolute top-0 right-0 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] cursor-pointer"
-          >
-            <X size={18} strokeWidth={1.5} aria-hidden="true" />
-          </button>
-        </DrawerHeader>
-        <DualLayerBody
-          palace={palace}
-          sheet={sheet}
-          palaceScore={palaceScore}
-          provenanceChips={provenanceChips}
-          showScholarlyXRay={showScholarlyXRay}
-          onSelectBranch={onSelectBranch}
-        />
-      </DrawerContent>
+      {palace && plainSummary && (
+        <DrawerContent data-testid="mobile-palace-vaul-drawer" className="max-h-[90dvh]">
+          <DrawerHeader className="flex-row items-start justify-between gap-3">
+            <div className="min-w-0">
+              <DrawerTitle className="text-xl">{plainSummary.palaceTitlePlainVi}</DrawerTitle>
+              <DrawerDescription>{subtitleText}</DrawerDescription>
+            </div>
+            <button
+              type="button"
+              aria-label="Đóng ngăn giải nghĩa cung"
+              onClick={onClose}
+              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] cursor-pointer"
+            >
+              <X size={18} strokeWidth={1.5} aria-hidden="true" />
+            </button>
+          </DrawerHeader>
+          <DualLayerBody
+            palace={palace}
+            sheet={sheet}
+            palaceScore={palaceScore}
+            plainSummary={plainSummary}
+            provenanceChips={provenanceChips}
+            showScholarlyXRay={showScholarlyXRay}
+            onSelectBranch={onSelectBranch}
+          />
+        </DrawerContent>
+      )}
     </Drawer>
   );
 }

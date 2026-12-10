@@ -223,6 +223,7 @@ export function PalaceCell({
       className={`laso-palace ${isSelected ? 'selected' : ''} ${palace.isMenh ? 'menh-palace' : ''} ${isActiveDaiHan && showDvMenhOverlay ? 'is-active-daihan' : ''} ${hasSeamBottom ? 'has-seam-bottom' : ''} ${hasSeamTop ? 'has-seam-top' : ''} ${hasSeamRight ? 'has-seam-right' : ''} ${hasSeamLeft ? 'has-seam-left' : ''}`}
       tabIndex={0}
       role="button"
+      aria-pressed={isSelected}
       onClick={() => onSelectPalace(palace.branchIndex)}
       onKeyDown={(e) => {
         const target = e.target as HTMLElement | null;

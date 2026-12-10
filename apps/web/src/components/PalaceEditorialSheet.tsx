@@ -152,6 +152,8 @@ export function PalaceEditorialSheet({
 
   useEffect(() => {
     setSelectedDaiHanBranch(null);
+    setInternalBranch(sheet.menhBranch);
+    setIsDrawerOpen(false);
   }, [sheet]);
 
   useEffect(() => {

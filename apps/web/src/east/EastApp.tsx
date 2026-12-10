@@ -251,12 +251,13 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   }, [audioScene]);
 
   useEffect(() => {
+    if (route !== 'studio') return;
     void import('../components/BaziLiuyaoPanel')
       .then((m) => m.preloadLiuyaoJournal())
       .catch(() => {
         // Ignore transient preload errors
       });
-  }, []);
+  }, [route]);
 
   const handleUpdateProfile = useCallback(
     (patch: Partial<BirthProfileState>) => {
@@ -646,7 +647,9 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
             onEditProfile={() => setProfileDialogMode('edit')}
             onOpenSavedModal={() => setIsSavedOpen(true)}
             onLoadSavedProfile={(loaded) => {
+              clearRectificationState();
               setProfile({ ...loaded, hasBirthDate: true, hasBirthTime: true });
+              setSelectedBranch(null);
               setHasCast(true);
               setStudioTier('plain');
               setPrimaryTab('la-so');
@@ -820,9 +823,12 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
           setIsGlossaryOpen={setIsGlossaryOpen}
           feedbackChartContext={feedbackChartContext}
           onLoadSavedProfile={(loaded) => {
+            clearRectificationState();
             setProfile({ ...loaded, hasBirthDate: true, hasBirthTime: true });
+            setSelectedBranch(null);
             setHasCast(true);
             setIsSavedOpen(false);
+            setStudioTier('plain');
             setPrimaryTab('la-so');
             setInspectorTab('tong-quan');
             setOverviewSubView('bat-mach');

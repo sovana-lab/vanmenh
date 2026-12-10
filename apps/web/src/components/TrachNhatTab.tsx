@@ -358,7 +358,7 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
       )}
 
       {/* Top Auspicious Days */}
-      {report && report.topDays.length > 0 && (
+      {report && Array.isArray(report.topDays) && report.topDays.length > 0 && (
         <section className="vm-expert-card" aria-labelledby="trach-nhat-top-heading">
           <div className="vm-tn-section-head">
             <div>
@@ -401,7 +401,7 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
       )}
 
       {/* Detailed Day-by-Day Cards */}
-      {report && report.days.length > 0 && (
+      {report && Array.isArray(report.days) && report.days.length > 0 && (
         <section className="vm-expert-card" aria-labelledby="trach-nhat-days-heading">
           <p className="vm-kicker-label">BẢNG CHẤM ĐIỂM CHI TIẾT</p>
           <h3 id="trach-nhat-days-heading" className="vm-expert-h3">

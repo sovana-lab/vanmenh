@@ -25,7 +25,6 @@ import { LifeCardSheet } from './LifeCardSheet';
 import {
   buildPlainReadingModel,
   type PlainCardTone,
-  type PlainLifeCard,
   type PlainLifeCardId,
 } from './plainVietnameseTranslator';
 
@@ -75,12 +74,16 @@ export function PlainReadingView({
   onOpenRectification,
   onOpenShare,
 }: PlainReadingViewProps) {
-  const [selectedCard, setSelectedCard] = useState<PlainLifeCard | null>(null);
+  const [selectedCardId, setSelectedCardId] = useState<PlainLifeCardId | null>(null);
   const [showBasis, setShowBasis] = useState(false);
 
   const model = useMemo(
     () => (isInvariantBundle ? null : buildPlainReadingModel(bundle, profile)),
     [bundle, profile, isInvariantBundle],
+  );
+  const selectedCard = useMemo(
+    () => (selectedCardId && model ? model.lifeCards.find((c) => c.id === selectedCardId) ?? null : null),
+    [model, selectedCardId],
   );
 
   if (isInvariantBundle || !model) {
@@ -222,7 +225,7 @@ export function PlainReadingView({
                 key={card.id}
                 type="button"
                 data-testid={`plain-life-card-${card.id}`}
-                onClick={() => setSelectedCard(card)}
+                onClick={() => setSelectedCardId(card.id)}
                 className="group flex min-h-[144px] w-full flex-col justify-between gap-4 rounded-2xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-5 text-left transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--vermilion-anchor)] cursor-pointer"
               >
                 <div className="space-y-3">
@@ -383,7 +386,7 @@ export function PlainReadingView({
 
       <LifeCardSheet
         card={selectedCard}
-        onClose={() => setSelectedCard(null)}
+        onClose={() => setSelectedCardId(null)}
         onOpenBoardPalace={(branchIndex) => onOpenBoard(branchIndex)}
       />
     </article>

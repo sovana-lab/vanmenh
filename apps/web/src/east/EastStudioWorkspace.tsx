@@ -1,7 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { ArrowLeft, BookOpen, Compass, Edit3, MessageSquareText, PlusCircle, User } from 'lucide-react';
 import { InlineStarRatingBar, type FeedbackChartContext } from '../components/FeedbackWidget';
-import { ExtendedToolsTab } from '../components/expert/ExtendedToolsTab';
 import { BirthProfileForm } from '../components/studio/BirthProfileForm';
 import type { InspectorTabId } from '../components/studio/LiveReadingInspector';
 import type { StudioTierMode, StudioWorkspaceView } from '../components/studio/StudioShell';
@@ -32,6 +31,9 @@ const PlainReadingView = lazy(() =>
 );
 const PalaceEditorialSheet = lazy(() =>
   import('../components/PalaceEditorialSheet').then((m) => ({ default: m.PalaceEditorialSheet })),
+);
+const ExtendedToolsTab = lazy(() =>
+  import('../components/expert/ExtendedToolsTab').then((m) => ({ default: m.ExtendedToolsTab })),
 );
 
 export interface EastStudioWorkspaceProps {
@@ -301,49 +303,57 @@ export function EastStudioWorkspace({
 
           {primaryTab === 'cong-cu' && (
             <div className={hasRealBirthDate ? 'mx-auto max-w-[1040px] vm-screen-workspace' : 'mx-auto max-w-[1040px]'}>
-              <ExtendedToolsTab
-                initialSubTab={toolSubTab}
-                activeSubTab={toolSubTab}
-                onChangeSubTab={onSelectToolSubTab}
-                profile={profile}
-                bundle={bundle}
-                bundleLoading={bundleLoading}
-                bundleError={bundleError}
-                onRetryBundle={onRetryBundle}
-                rectification={rectification}
-                rectError={rectError}
-                onRetryRectification={onRetryRectification}
-                userAge={userAge}
-                castMode={castMode}
-                onCastMaiHoa={onCastMaiHoa}
-                onCastThreeCoins={onCastThreeCoins}
-                onReplayLiuyaoLines={onReplayLiuyaoLines}
-                onAnswerQuestion={onAnswerRectQuestion}
-                rectLifeEvents={rectLifeEvents}
-                onLifeEventsChange={onLifeEventsChange}
-                onHeadToHeadChoice={onHeadToHeadChoice}
-                onConfirmHospitalHour={onConfirmHospitalHour}
-                onManualLockBranch={onManualLockBranch}
-                onResetRectification={onResetRectification}
-                onProceedToReading={onProceedToReading}
-                onStartRectificationFromUnknown={onStartRectificationFromUnknown}
-                onOpenHopBan={onOpenHopBan}
-                onOpenSavedProfiles={onOpenSavedProfiles}
-                onOpenPoster={onOpenPoster}
-                onOpenShare={() => setShareOpen((v) => !v)}
-                onOpenCalibration={() => onOpenProfileDialog('edit')}
-                savedCount={savedProfilesCount}
-                rectAnswers={rectAnswers}
-                rectStatus={effectiveRectStatus}
-                onInspectPalace={onInspectPalace}
-                shareOpen={shareOpen}
-                shareMaskName={shareMaskName}
-                copiedUrlToast={copiedUrlToast}
-                copiedAiPromptToast={copiedAiPromptToast}
-                onToggleShareMask={setShareMaskName}
-                onCopyShareUrl={onCopyShareUrl}
-                onCopyAiPrompt={onCopyAiMasterPrompt}
-              />
+              <Suspense
+                fallback={
+                  <div className="rounded-2xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-8 text-center text-sm text-[var(--ink-secondary)]">
+                    Đang mở công cụ chuyên sâu...
+                  </div>
+                }
+              >
+                <ExtendedToolsTab
+                  initialSubTab={toolSubTab}
+                  activeSubTab={toolSubTab}
+                  onChangeSubTab={onSelectToolSubTab}
+                  profile={profile}
+                  bundle={bundle}
+                  bundleLoading={bundleLoading}
+                  bundleError={bundleError}
+                  onRetryBundle={onRetryBundle}
+                  rectification={rectification}
+                  rectError={rectError}
+                  onRetryRectification={onRetryRectification}
+                  userAge={userAge}
+                  castMode={castMode}
+                  onCastMaiHoa={onCastMaiHoa}
+                  onCastThreeCoins={onCastThreeCoins}
+                  onReplayLiuyaoLines={onReplayLiuyaoLines}
+                  onAnswerQuestion={onAnswerRectQuestion}
+                  rectLifeEvents={rectLifeEvents}
+                  onLifeEventsChange={onLifeEventsChange}
+                  onHeadToHeadChoice={onHeadToHeadChoice}
+                  onConfirmHospitalHour={onConfirmHospitalHour}
+                  onManualLockBranch={onManualLockBranch}
+                  onResetRectification={onResetRectification}
+                  onProceedToReading={onProceedToReading}
+                  onStartRectificationFromUnknown={onStartRectificationFromUnknown}
+                  onOpenHopBan={onOpenHopBan}
+                  onOpenSavedProfiles={onOpenSavedProfiles}
+                  onOpenPoster={onOpenPoster}
+                  onOpenShare={() => setShareOpen((v) => !v)}
+                  onOpenCalibration={() => onOpenProfileDialog('edit')}
+                  savedCount={savedProfilesCount}
+                  rectAnswers={rectAnswers}
+                  rectStatus={effectiveRectStatus}
+                  onInspectPalace={onInspectPalace}
+                  shareOpen={shareOpen}
+                  shareMaskName={shareMaskName}
+                  copiedUrlToast={copiedUrlToast}
+                  copiedAiPromptToast={copiedAiPromptToast}
+                  onToggleShareMask={setShareMaskName}
+                  onCopyShareUrl={onCopyShareUrl}
+                  onCopyAiPrompt={onCopyAiMasterPrompt}
+                />
+              </Suspense>
             </div>
           )}
 

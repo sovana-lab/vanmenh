@@ -235,109 +235,111 @@ export function LifeCardSheet({ card, onClose, onOpenBoardPalace }: LifeCardShee
   const isOpen = card !== null;
   const Icon = card ? CARD_ICONS[card.id] : Briefcase;
 
-  if (!card) return null;
-
   if (isDesktop) {
     return (
       <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-        <DialogContent
-          hideCloseButton
-          data-testid="life-card-sheet"
-          className="left-auto right-0 top-0 bottom-0 translate-x-0 translate-y-0 h-dvh max-h-dvh w-full max-w-[540px] rounded-none rounded-l-2xl border-l border-[var(--border-strong)] bg-[var(--bg-surface)] p-0 flex flex-col overflow-hidden"
-        >
-          <div className="flex items-start justify-between gap-3 border-b border-[var(--border-fine)] px-6 py-5 shrink-0">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2.5">
-                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--astral-gold-ink)]">
-                  <Icon size={18} aria-hidden="true" />
-                </span>
-                <div>
-                  <DialogTitle className="font-display text-2xl font-bold text-[var(--ink-deep)]">
-                    {card.titleVi}
-                  </DialogTitle>
-                  <DialogDescription className="mt-1 flex items-center gap-2">
-                    <span
-                      className={cn(
-                        'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium',
-                        toneBadgeClass(card.tone),
-                      )}
-                    >
-                      {card.toneLabelVi}
-                    </span>
-                  </DialogDescription>
+        {card && (
+          <DialogContent
+            hideCloseButton
+            data-testid="life-card-sheet"
+            className="left-auto right-0 top-0 bottom-0 translate-x-0 translate-y-0 h-dvh max-h-dvh w-full max-w-[540px] rounded-none rounded-l-2xl border-l border-[var(--border-strong)] bg-[var(--bg-surface)] p-0 flex flex-col overflow-hidden"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-[var(--border-fine)] px-6 py-5 shrink-0">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--astral-gold-ink)]">
+                    <Icon size={18} aria-hidden="true" />
+                  </span>
+                  <div>
+                    <DialogTitle className="font-display text-2xl font-bold text-[var(--ink-deep)]">
+                      {card.titleVi}
+                    </DialogTitle>
+                    <DialogDescription className="mt-1 flex items-center gap-2">
+                      <span
+                        className={cn(
+                          'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium',
+                          toneBadgeClass(card.tone),
+                        )}
+                      >
+                        {card.toneLabelVi}
+                      </span>
+                    </DialogDescription>
+                  </div>
                 </div>
               </div>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Đóng bảng đọc chi tiết"
+                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)] cursor-pointer"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Đóng bảng đọc chi tiết"
-              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)] cursor-pointer"
-            >
-              <X size={18} aria-hidden="true" />
-            </button>
-          </div>
-          <div className="flex-1 overflow-y-auto px-6 pb-8">
-            <LifeCardSheetBody
-              card={card}
-              onOpenBoardPalace={
-                onOpenBoardPalace
-                  ? (branchIndex) => {
-                      onClose();
-                      onOpenBoardPalace(branchIndex);
-                    }
-                  : undefined
-              }
-            />
-          </div>
-        </DialogContent>
+            <div className="flex-1 overflow-y-auto px-6 pb-8">
+              <LifeCardSheetBody
+                card={card}
+                onOpenBoardPalace={
+                  onOpenBoardPalace
+                    ? (branchIndex) => {
+                        onClose();
+                        onOpenBoardPalace(branchIndex);
+                      }
+                    : undefined
+                }
+              />
+            </div>
+          </DialogContent>
+        )}
       </Dialog>
     );
   }
 
   return (
     <Drawer open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DrawerContent data-testid="life-card-sheet" className="max-h-[90dvh]">
-        <DrawerHeader className="flex-row items-start justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--astral-gold-ink)]">
-              <Icon size={18} aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <DrawerTitle className="text-xl">{card.titleVi}</DrawerTitle>
-              <DrawerDescription className="mt-1">
-                <span
-                  className={cn(
-                    'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium',
-                    toneBadgeClass(card.tone),
-                  )}
-                >
-                  {card.toneLabelVi}
-                </span>
-              </DrawerDescription>
+      {card && (
+        <DrawerContent data-testid="life-card-sheet" className="max-h-[90dvh]">
+          <DrawerHeader className="flex-row items-start justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--astral-gold-ink)]">
+                <Icon size={18} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <DrawerTitle className="text-xl">{card.titleVi}</DrawerTitle>
+                <DrawerDescription className="mt-1">
+                  <span
+                    className={cn(
+                      'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium',
+                      toneBadgeClass(card.tone),
+                    )}
+                  >
+                    {card.toneLabelVi}
+                  </span>
+                </DrawerDescription>
+              </div>
             </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Đóng bảng đọc chi tiết"
-            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] cursor-pointer"
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
-        </DrawerHeader>
-        <LifeCardSheetBody
-          card={card}
-          onOpenBoardPalace={
-            onOpenBoardPalace
-              ? (branchIndex) => {
-                  onClose();
-                  onOpenBoardPalace(branchIndex);
-                }
-              : undefined
-          }
-        />
-      </DrawerContent>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Đóng bảng đọc chi tiết"
+              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] cursor-pointer"
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </DrawerHeader>
+          <LifeCardSheetBody
+            card={card}
+            onOpenBoardPalace={
+              onOpenBoardPalace
+                ? (branchIndex) => {
+                    onClose();
+                    onOpenBoardPalace(branchIndex);
+                  }
+                : undefined
+            }
+          />
+        </DrawerContent>
+      )}
     </Drawer>
   );
 }

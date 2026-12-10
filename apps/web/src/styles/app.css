@@ -3050,18 +3050,28 @@ pre {
   pointer-events: none;
 }
 
-/* Clean Single-Row Landing Header (Zero Wrapping, Zero Vibecode Pills) */
+/* Clean Single-Row Landing Header (Desktop nowrap; Mobile wraps gracefully without clipping) */
 .vm-clean-header {
   background: var(--bg-canvas);
   border-bottom: 1px solid var(--border-fine);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
-.vm-clean-header-inner {
-  flex-wrap: nowrap !important;
-  gap: 0.5rem;
+@media (min-width: 541px) {
+  .vm-clean-header-inner {
+    flex-wrap: nowrap !important;
+    gap: 0.5rem;
+  }
+
+  .vm-clean-header-actions {
+    flex-wrap: nowrap !important;
+    gap: 0.25rem;
+  }
 }
 
-.vm-clean-header-actions {
-  flex-wrap: nowrap !important;
-  gap: 0.25rem;
+@media (prefers-reduced-motion: reduce) {
+  .vm-spin {
+    animation: none !important;
+  }
 }

@@ -41,8 +41,8 @@ export function ImperialAtmosphere({ variant = 'studio' }: ImperialAtmospherePro
       data-testid="imperial-atmosphere"
       className="vm-print-hide print:hidden pointer-events-none fixed inset-0 z-0 overflow-hidden select-none"
     >
-      {/* 1. Warm Oil-Lamp Sanctuary Radial Glow (Sơn Mài) / Warm Dó Paper Vignette (Hoàng Giấy) */}
-      <div className="vm-atmosphere-glow absolute inset-0" />
+      {/* 1. Warm Oil-Lamp Sanctuary Radial Glow (PC >= 1024px to avoid Helio P35 full-viewport mobile overdraw) */}
+      <div className="vm-atmosphere-glow hidden lg:block absolute inset-0" />
 
       {/* 2. Subtle Full-Bleed Khâm Thiên Giám / Trống Đồng Ngọc Lũ Celestial Astrolabe Rings (PC >= 1024px) */}
       <svg

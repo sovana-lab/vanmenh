@@ -238,7 +238,7 @@ describe('5-Realm Spatial & Classical Typography Overhaul Regression Suite', () 
     const indexHtml = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
     expect(indexHtml).toContain('lang="vi"');
     expect(indexHtml).toContain('translate="no"');
-    expect(indexHtml).toContain('class="notranslate"');
+    expect(indexHtml).toMatch(/class="[^"]*\bnotranslate\b[^"]*"/);
     expect(indexHtml).toContain('<meta name="google" content="notranslate" />');
 
     const appCss = readFileSync(resolve(process.cwd(), 'src/styles/app.css'), 'utf8');

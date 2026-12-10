@@ -125,7 +125,7 @@ const HAN_VIET_REPLACEMENTS: ReadonlyArray<readonly [RegExp, string]> = [
   [/Cung\s*Điền\s*Trạch|Điền\s*Trạch/gi, 'nhà cửa và tài sản ổn định'],
   [/Cung\s*Mệnh/gi, 'tính cách cốt lõi'],
   [/\((?:Miếu|Vượng|Đắc|Bình|Hãm)\)/gi, ''],
-  [/\b(?:Kim\s*tứ\s*cục|Mộc\s*tam\s*cục|Thủy\s*nhị\s*cục|Hỏa\s*lục\s*cục|Thổ\s*ngũ\s*cục)\b/gi, 'nhịp vận hành tự nhiên của bạn'],
+  [/(?:Kim\s*tứ\s*cục|Mộc\s*tam\s*cục|Thủy\s*nhị\s*cục|Hỏa\s*lục\s*cục|Thổ\s*ngũ\s*cục)/gi, 'nhịp vận hành tự nhiên của bạn'],
 ];
 
 function ensureSentence(text: string): string {
@@ -163,13 +163,10 @@ function describePalaceStarsEveryday(palace: WebPalaceViewModel): {
   trigger?: string;
 } {
   const stars = getEffectiveMajorStars(palace);
-  const firstSymbol = stars
+  const matchedSymbols = stars
     .map((s) => STAR_EVERYDAY_SYMBOLISM[s.name])
-    .find((sym): sym is NonNullable<typeof sym> => Boolean(sym));
-  const secondSymbol = stars
-    .slice(1)
-    .map((s) => STAR_EVERYDAY_SYMBOLISM[s.name])
-    .find((sym): sym is NonNullable<typeof sym> => Boolean(sym));
+    .filter((sym): sym is NonNullable<typeof sym> => Boolean(sym));
+  const [firstSymbol, secondSymbol] = matchedSymbols;
 
   if (firstSymbol && secondSymbol) {
     return {
@@ -220,9 +217,10 @@ function formatRawMajorStars(palace: WebPalaceViewModel): string {
 }
 
 function findPalace(sheet: WebZiweiSheetViewModel, name: string, fallbackOffset: number): WebPalaceViewModel | undefined {
+  const safeIdx = ((sheet.menhBranch + fallbackOffset) % 12 + 12) % 12;
   return (
     sheet.palacesByBranch.find((p) => p.palaceName === name) ??
-    sheet.palacesByBranch[(sheet.menhBranch + fallbackOffset) % 12] ??
+    sheet.palacesByBranch[safeIdx] ??
     sheet.palacesByBranch[0]
   );
 }
@@ -257,12 +255,12 @@ function buildLifeCard(params: {
   const { tone, label } = toneFromScore(score?.annualScore ?? score?.score);
   const starTraits = describePalaceStarsEveryday(palace);
 
-  const oneLineRaw = chapter?.layer1Practical.bottomLineVi || '';
+  const oneLineRaw = chapter?.layer1Practical?.bottomLineVi || '';
   const oneLineSummaryVi = oneLineRaw
     ? translateToPlainVi(oneLineRaw)
     : ensureSentence(fallbackOneLine);
 
-  const chapterParagraphs = (chapter?.layer1Practical.paragraphsVi ?? [])
+  const chapterParagraphs = (chapter?.layer1Practical?.paragraphsVi ?? [])
     .slice(0, 2)
     .map((p) => translateToPlainVi(p))
     .filter(Boolean);
@@ -282,12 +280,12 @@ function buildLifeCard(params: {
       : [ensureSentence(everydayLead), ...fallbackDeep.map(ensureSentence)];
 
   const doListVi =
-    chapter && chapter.layer1Practical.doListVi.length > 0
+    chapter && (chapter.layer1Practical?.doListVi?.length ?? 0) > 0
       ? chapter.layer1Practical.doListVi.slice(0, 3).map(translateToPlainVi)
       : fallbackDo.map(ensureSentence);
 
   const dontListVi =
-    chapter && chapter.layer1Practical.dontListVi.length > 0
+    chapter && (chapter.layer1Practical?.dontListVi?.length ?? 0) > 0
       ? chapter.layer1Practical.dontListVi.slice(0, 2).map(translateToPlainVi)
       : fallbackDont.map(ensureSentence);
 
@@ -306,9 +304,9 @@ function buildLifeCard(params: {
       branchIndex: palace.branchIndex,
       majorStarsLabel: formatRawMajorStars(palace),
       scoreLabel: score ? `${score.score}/100 · ${score.tierVi}` : undefined,
-      rawSummaryVi: score?.summaryVi || chapter?.layer1Practical.bottomLineVi || '',
-      matchedPatterns: (chapter?.layer2Evidence.matchedPatterns ?? []).slice(0, 3),
-      citations: (chapter?.layer2Evidence.classicalCitations ?? []).slice(0, 3),
+      rawSummaryVi: score?.summaryVi || chapter?.layer1Practical?.bottomLineVi || '',
+      matchedPatterns: (chapter?.layer2Evidence?.matchedPatterns ?? []).slice(0, 3),
+      citations: (chapter?.layer2Evidence?.classicalCitations ?? []).slice(0, 3),
     },
   };
 }
@@ -380,7 +378,7 @@ export function buildPlainReadingModel(
     expertReport?.nominalAge ??
     Math.max(1, focusYear - profile.year + 1);
 
-  const currentDaiHan = expertReport?.daiHanRoadmap.find((d) => d.isCurrent);
+  const currentDaiHan = expertReport?.daiHanRoadmap?.find((d) => d.isCurrent);
   const daiHanToneText =
     currentDaiHan?.tone === 'BUT_PHA'
       ? 'đang ở giai đoạn thuận đà để mở rộng và khẳng định mình'
@@ -465,7 +463,7 @@ export function buildPlainReadingModel(
       palace: tatAchPalace,
       score: tatAchScore,
       chapter: findChapter(chapters, 'suc-khoe'),
-      fallbackOneLine: bazi.dieuHauSummaryVi
+      fallbackOneLine: bazi?.dieuHauSummaryVi
         ? translateToPlainVi(bazi.dieuHauSummaryVi)
         : 'Giữ giờ ngủ đều, vận động nhẹ mỗi ngày và xả bớt căng thẳng đầu óc là chìa khóa giữ bền thể lực.',
       fallbackDeep: [
@@ -499,7 +497,7 @@ export function buildPlainReadingModel(
   const takeaway2 = ensureSentence(
     `Mảng đang có nền tảng tốt nhất là ${strongestCard.titleVi.toLowerCase()}: ${strongestCard.oneLineSummaryVi.replace(/\.$/, '').charAt(0).toLowerCase()}${strongestCard.oneLineSummaryVi.replace(/\.$/, '').slice(1)}`,
   );
-  const alertPlain = expertReport?.headline.tuHuyetAlert?.remedyVi
+  const alertPlain = expertReport?.headline?.tuHuyetAlert?.remedyVi
     ? translateToPlainVi(expertReport.headline.tuHuyetAlert.remedyVi)
     : `Điểm nên giữ nhịp đều là ${mindfulCard.titleVi.toLowerCase()}: chủ động đi từng bước chắc chắn để tránh áp lực dồn cuối kỳ.`;
   const takeaway3 = ensureSentence(
@@ -510,8 +508,8 @@ export function buildPlainReadingModel(
 
   // 1 Primary Focus Action
   const annualSummary = expertReport?.annualTransitSummary;
-  const brightestMonth = annualSummary?.brightestMonths[0];
-  const defensiveMonth = annualSummary?.defensiveMonths[0];
+  const brightestMonth = annualSummary?.brightestMonths?.[0];
+  const defensiveMonth = annualSummary?.defensiveMonths?.[0];
   const primaryFocusTitle =
     currentDaiHan?.tone === 'BUT_PHA'
       ? `Tận dụng đà năm ${focusYear} để chốt 1 mục tiêu quan trọng nhất`
@@ -555,7 +553,7 @@ export function buildPlainReadingModel(
     overallScholarlyBasis: {
       siloLabelVi: getSiloLabelVi(activeSheet.silo),
       cucMenhRawVi:
-        expertReport?.headline.cucMenhPlainVi ||
+        expertReport?.headline?.cucMenhPlainVi ||
         `${activeSheet.cucNameVi} · Bản mệnh ${activeSheet.napAmVi}`,
       napAmVi: activeSheet.napAmVi,
       menhPalaceRawVi: `Cung Mệnh tại ${menhPalace.stemVi} ${menhPalace.branchVi}: ${formatRawMajorStars(menhPalace)}${menhScore ? ` (${menhScore.score}/100 · ${menhScore.tierVi})` : ''}`,
@@ -565,7 +563,7 @@ export function buildPlainReadingModel(
       luuNienRawVi: activeSheet.luuNienSummary
         ? `Lưu Niên ${activeSheet.luuNienSummary.yearCanChiVi} (${focusYear}) nhập cung ${activeSheet.palacesByBranch[activeSheet.luuNienSummary.luuNienPalaceBranch]?.palaceName ?? ''}`
         : `Năm xem: ${focusYear}`,
-      rawHeadlineVi: expertReport?.headline.oneMinuteVerdictVi || '',
+      rawHeadlineVi: expertReport?.headline?.oneMinuteVerdictVi || '',
     },
   };
 }
