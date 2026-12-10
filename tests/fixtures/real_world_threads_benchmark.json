@@ -723,6 +723,333 @@
         ],
         "mustNotClaimAllGood": true
       }
+    },
+    {
+      "caseId": "CASE-12",
+      "source": "tuvi.vn",
+      "knownTrueBranchIndex": 5,
+      "birthInput": {
+        "year": 2003,
+        "month": 12,
+        "day": 2,
+        "hour": 10,
+        "minute": 0,
+        "gender": "female",
+        "targetYear": 2026
+      },
+      "expectedParity": {
+        "menhBranchVi": "Mùi",
+        "thanBranchVi": "Tỵ",
+        "cucNameVi": "Hỏa Lục Cục",
+        "keyPalaceChecks": [
+          {
+            "palaceName": "Mệnh",
+            "stars": [
+              "Thiên Đồng",
+              "Cự Môn",
+              "Thiên Hình"
+            ]
+          },
+          {
+            "palaceName": "Quan Lộc",
+            "stars": [
+              "Thiên Cơ",
+              "Đà La",
+              "Long Trì"
+            ]
+          },
+          {
+            "palaceName": "Phu Thê",
+            "stars": [
+              "Thái Âm",
+              "Văn Xương",
+              "Thiên Mã",
+              "Linh Tinh"
+            ]
+          },
+          {
+            "palaceName": "Phúc Đức",
+            "stars": [
+              "Thái Dương",
+              "Thiên Lương",
+              "Văn Khúc"
+            ],
+            "tuanTrung": true
+          }
+        ]
+      },
+      "reportedConcernVi": "Đường công danh sự nghiệp và tình duyên có ổn không ạ",
+      "expectedSignals": {
+        "watchedPalaces": [
+          "Mệnh",
+          "Quan Lộc",
+          "Phu Thê",
+          "Phúc Đức"
+        ],
+        "mustNotClaimAllGood": true
+      }
+    },
+    {
+      "caseId": "CASE-13",
+      "source": "tracuutuvi.com",
+      "knownTrueBranchIndex": 10,
+      "birthInput": {
+        "year": 2005,
+        "month": 1,
+        "day": 17,
+        "hour": 20,
+        "minute": 0,
+        "gender": "female",
+        "targetYear": 2026
+      },
+      "expectedParity": {
+        "menhBranchVi": "Mão",
+        "thanBranchVi": "Hợi",
+        "cucNameVi": "Hỏa Lục Cục",
+        "keyPalaceChecks": [
+          {
+            "palaceName": "Mệnh",
+            "stars": [
+              "Vũ Khúc",
+              "Thất Sát",
+              "Kình Dương",
+              "Tả Phụ"
+            ]
+          },
+          {
+            "palaceName": "Quan Lộc",
+            "stars": [
+              "Tử Vi",
+              "Phá Quân",
+              "Thiên Việt",
+              "Hồng Loan"
+            ],
+            "tuanTrung": true
+          },
+          {
+            "palaceName": "Tài Bạch",
+            "stars": [
+              "Liêm Trinh",
+              "Tham Lang",
+              "Hữu Bật",
+              "Tiểu Hao"
+            ]
+          },
+          {
+            "palaceName": "Thiên Di",
+            "stars": [
+              "Thiên Phủ",
+              "Địa Kiếp"
+            ],
+            "trietLo": true
+          }
+        ]
+      },
+      "reportedConcernVi": "Mới đi phỏng vấn xong lo trượt, hỏi trong tháng này có tìm được việc không",
+      "expectedSignals": {
+        "watchedPalaces": [
+          "Mệnh",
+          "Quan Lộc",
+          "Phụ Mẫu",
+          "Thiên Di"
+        ],
+        "mustNotClaimAllGood": true
+      }
+    },
+    {
+      "caseId": "CASE-14",
+      "source": "tuvi.vn",
+      "knownTrueBranchIndex": 8,
+      "birthInput": {
+        "year": 2005,
+        "month": 8,
+        "day": 6,
+        "hour": 15,
+        "minute": 20,
+        "gender": "female",
+        "targetYear": 2027
+      },
+      "expectedParity": {
+        "menhBranchVi": "Tý",
+        "thanBranchVi": "Thìn",
+        "cucNameVi": "Hỏa Lục Cục",
+        "keyPalaceChecks": [
+          {
+            "palaceName": "Mệnh",
+            "stars": [
+              "Tham Lang",
+              "Văn Khúc",
+              "Thiên Khôi",
+              "Đại Hao"
+            ]
+          },
+          {
+            "palaceName": "Quan Lộc",
+            "stars": [
+              "Thất Sát",
+              "Hữu Bật",
+              "Kình Dương"
+            ]
+          },
+          {
+            "palaceName": "Phụ Mẫu",
+            "stars": [
+              "Thiên Đồng",
+              "Cự Môn",
+              "Phục Binh"
+            ]
+          },
+          {
+            "palaceName": "Tật Ách",
+            "stars": [
+              "Địa Kiếp",
+              "Quả Tú"
+            ],
+            "tuanTrung": true,
+            "trietLo": true
+          }
+        ]
+      },
+      "reportedConcernVi": "Mong được hữu duyên đôi lời cho năm 2027 ạ",
+      "expectedSignals": {
+        "watchedPalaces": [
+          "Tật Ách",
+          "Phụ Mẫu",
+          "Quan Lộc",
+          "Mệnh"
+        ],
+        "mustNotClaimAllGood": true
+      }
+    },
+    {
+      "caseId": "CASE-15",
+      "source": "aituvi.com",
+      "knownTrueBranchIndex": 3,
+      "birthInput": {
+        "year": 2004,
+        "month": 8,
+        "day": 27,
+        "hour": 6,
+        "minute": 0,
+        "gender": "female",
+        "targetYear": 2027
+      },
+      "expectedParity": {
+        "menhBranchVi": "Tỵ",
+        "thanBranchVi": "Hợi",
+        "cucNameVi": "Mộc Tam Cục",
+        "keyPalaceChecks": [
+          {
+            "palaceName": "Mệnh",
+            "stars": [
+              "Tử Vi",
+              "Thất Sát",
+              "Đại Hao"
+            ]
+          },
+          {
+            "palaceName": "Phu Thê",
+            "stars": [
+              "Thiên Tướng",
+              "Kình Dương",
+              "Thiên Hình"
+            ]
+          },
+          {
+            "palaceName": "Phúc Đức",
+            "stars": [
+              "Văn Xương",
+              "Văn Khúc",
+              "Hồng Loan",
+              "Thiên Việt"
+            ],
+            "tuanTrung": true
+          },
+          {
+            "palaceName": "Thiên Di",
+            "stars": [
+              "Thiên Phủ",
+              "Hỏa Tinh",
+              "Cô Thần"
+            ]
+          }
+        ]
+      },
+      "reportedConcernVi": "Mong được hữu duyên chuyện tình duyên năm sau (2027) ạ",
+      "expectedSignals": {
+        "watchedPalaces": [
+          "Phu Thê",
+          "Phúc Đức",
+          "Thiên Di",
+          "Mệnh"
+        ],
+        "mustNotClaimAllGood": true
+      }
+    },
+    {
+      "caseId": "CASE-16",
+      "source": "tuvi.vn",
+      "knownTrueBranchIndex": 4,
+      "birthInput": {
+        "year": 2003,
+        "month": 8,
+        "day": 14,
+        "hour": 8,
+        "minute": 0,
+        "gender": "female",
+        "targetYear": 2027
+      },
+      "expectedParity": {
+        "menhBranchVi": "Thìn",
+        "thanBranchVi": "Tý",
+        "cucNameVi": "Thổ Ngũ Cục",
+        "keyPalaceChecks": [
+          {
+            "palaceName": "Mệnh",
+            "stars": [
+              "Tham Lang",
+              "Hữu Bật",
+              "Quả Tú"
+            ]
+          },
+          {
+            "palaceName": "Phu Thê",
+            "stars": [
+              "Tử Vi",
+              "Thiên Phủ",
+              "Thiên Hỷ"
+            ]
+          },
+          {
+            "palaceName": "Quan Lộc",
+            "stars": [
+              "Thất Sát",
+              "Văn Khúc",
+              "Hồng Loan"
+            ],
+            "tuanTrung": true
+          },
+          {
+            "palaceName": "Tài Bạch",
+            "stars": [
+              "Phá Quân",
+              "Lộc Tồn",
+              "Đào Hoa"
+            ],
+            "trietLo": true
+          }
+        ]
+      },
+      "reportedConcernVi": "Năm sau (2027) công việc và tình duyên có ổn hơn năm nay không ạ",
+      "expectedSignals": {
+        "watchedPalaces": [
+          "Quan Lộc",
+          "Phu Thê",
+          "Phúc Đức",
+          "Điền Trạch"
+        ],
+        "mustNotClaimAllGood": true
+      }
     }
   ]
 }

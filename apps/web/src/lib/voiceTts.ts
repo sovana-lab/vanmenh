@@ -1,4 +1,5 @@
 import type { WebExpertReportViewModel } from '../types/viewModels';
+import { sacredAudio } from './sacredAudio';
 
 export type VoicePreference = 'nam-minh' | 'hoai-my';
 export type SpeechPlayerState = 'idle' | 'playing' | 'paused';
@@ -328,11 +329,13 @@ export class ChunkedSpeechPlayer {
       this.callbacks.onProgress?.({ current: 0, total: 0, percent: 0 });
     } else {
       this.state = 'idle';
+      sacredAudio.setDucked(false);
     }
   }
 
   private setState(next: SpeechPlayerState): void {
     this.state = next;
+    sacredAudio.setDucked(next === 'playing');
     this.callbacks.onStateChange?.(next);
   }
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -34,6 +34,7 @@ export interface ExpertOverviewTabProps {
   onGoToHandbook: () => void;
   onGoToQa: () => void;
   onGoToRectification: () => void;
+  onChangeTargetYear?: (year: number) => void;
 }
 
 function tierColor(tier: WebExpertPalaceScore['tierVi']): string {
@@ -85,6 +86,7 @@ export function ExpertOverviewTab({
   onGoToHandbook,
   onGoToQa,
   onGoToRectification,
+  onChangeTargetYear,
 }: ExpertOverviewTabProps) {
   const isPlain = readingMode === 'plain';
   const [showAllScores, setShowAllScores] = useState(false);
@@ -94,6 +96,20 @@ export function ExpertOverviewTab({
     const peak = (report.monthlyWave ?? []).find((m) => m.tag === 'DINH_LOC');
     return peak?.lunarMonth ?? 1;
   });
+
+  const currentCalendarYear = new Date().getFullYear();
+  const isCustomTargetYear = report.targetYear !== currentCalendarYear;
+
+  const prevTargetYearRef = useRef<number>(report.targetYear);
+  useEffect(() => {
+    if (prevTargetYearRef.current !== report.targetYear) {
+      prevTargetYearRef.current = report.targetYear;
+      const el = document.getElementById('vm-annual-focus-section');
+      if (el && typeof el.scrollIntoView === 'function') {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  }, [report.targetYear]);
 
   if (report.mode === 'INVARIANT_ONLY' && report.invariantFallback) {
     return (
@@ -204,203 +220,25 @@ export function ExpertOverviewTab({
   const lunar = bundle.temporal.lunarActive;
   const tst = bundle.temporal.trueSolarTime;
 
-  return (
-    <div className="vm-workspace-column flex flex-col gap-6">
-      {/* Compact True Solar Time & Astronomy Transparency Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-fine)] pb-4 text-[13px] text-[var(--ink-secondary)]">
-        <span>
-          <strong className="text-[var(--ink-deep)]">Giờ Mặt Trời thật:</strong> {tst.formattedTime} (giờ {tst.shichenBranchVi}) ·{' '}
-          <strong className="text-[var(--ink-deep)]">Âm lịch:</strong> {lunar.lunarDay}/{lunar.lunarMonth}/{lunar.lunarYear}
-          {lunar.isLeapMonth ? ' (nhuận)' : ''}
-        </span>
-        <span className="rounded-md bg-[var(--bg-recessed)] px-2 py-0.5 text-xs font-medium text-[var(--ink-secondary)]">
-          {bundle.activeSheet.siloLabelVi}
-        </span>
-      </div>
+  const quickYears = Array.from(
+    new Set([
+      report.targetYear - 1,
+      report.targetYear,
+      report.targetYear + 1,
+      report.targetYear + 2,
+      report.targetYear + 3,
+    ]),
+  ).sort((a, b) => a - b);
 
-      {/* Daily Personal Briefing — Hôm Nay Của Bạn */}
-      <DailyBriefingCard
-        bundle={bundle}
-        readingMode={readingMode}
-        onInspectPalace={onInspectPalace}
-      />
-
-      {/* 1. TỔNG QUAN LÁ SỐ & Điểm cần lưu tâm (2-Tier Plain vs Expert) */}
-      <section
-        className="border-b border-[var(--border-fine)] pb-6"
-        aria-labelledby="tam-diem-heading"
-        data-testid="overview-hero-section"
-        data-reading-mode={readingMode}
-      >
-        <div className="vm-overview-hero-grid">
-          <div>
-            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-              {isPlain ? 'CHỐT MỆNH 30 GIÂY · DỄ HIỂU' : 'TỔNG QUAN HỌC THUẬT · CỤC – MỆNH – THÂN – LAI NHÂN'}
-            </p>
-            <h2 id="tam-diem-heading" className="vm-expert-h2">
-              {headline.archetypeTitleVi}
-            </h2>
-
-            {isPlain ? (
-              <div
-                data-testid="plain-30s-summary"
-                className="mt-3 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-recessed)]/70 p-4"
-              >
-                <p className="m-0 mb-2 text-xs font-bold uppercase tracking-wider text-[var(--vermilion-ink)]">
-                  Chốt Mệnh 30 giây
-                </p>
-                <ul className="m-0 flex list-none flex-col gap-2 p-0 text-[14.5px] leading-relaxed text-[var(--ink-deep)]">
-                  <li>
-                    <strong className="text-[var(--jade-ink)]">Điểm mạnh: </strong>
-                    <GlossaryText
-                      text={
-                        topStrengthPalace
-                          ? `${headline.oneMinuteVerdictVi} (Nổi bật ở mảng ${topStrengthPalace.palaceName}).`
-                          : headline.oneMinuteVerdictVi
-                      }
-                      enabled
-                    />
-                  </li>
-                  <li>
-                    <strong className="text-[var(--vermilion-ink)]">Điểm cần đề phòng: </strong>
-                    <GlossaryText text={headline.tuHuyetAlert.plainReasonVi} enabled />
-                  </li>
-                  <li>
-                    <strong className="text-[var(--ink-deep)]">Hướng hành động ngay: </strong>
-                    <GlossaryText text={headline.tuHuyetAlert.remedyVi} enabled />
-                  </li>
-                </ul>
-              </div>
-            ) : (
-              <>
-                <p className="vm-reading-lead">
-                  <GlossaryText text={headline.oneMinuteVerdictVi} enabled={false} />
-                </p>
-                <div
-                  data-testid="expert-cuc-menh-strip"
-                  className="mb-3 grid grid-cols-1 gap-2 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-recessed)]/75 p-3.5 text-[13.5px] @md:grid-cols-2"
-                >
-                  <div>
-                    <span className="text-xs font-semibold uppercase text-[var(--ink-muted)]">Cục – Bản Mệnh: </span>
-                    <strong className="text-[var(--ink-deep)]">
-                      {sheet.cucNameVi} · {sheet.napAmVi}
-                    </strong>
-                    {sheet.menhCucRelationVi ? (
-                      <span className="text-[var(--ink-secondary)]"> ({sheet.menhCucRelationVi})</span>
-                    ) : null}
-                  </div>
-                  <div>
-                    <span className="text-xs font-semibold uppercase text-[var(--ink-muted)]">Mệnh / Thân: </span>
-                    <strong className="text-[var(--ink-deep)]">
-                      Mệnh ({menhPalace?.branchVi ?? '—'}) · Thân cư {thanPalace?.palaceName ?? '—'} ({thanPalace?.branchVi ?? '—'})
-                    </strong>
-                  </div>
-                  <div>
-                    <span className="text-xs font-semibold uppercase text-[var(--ink-muted)]">Đại Hạn hiện tại: </span>
-                    <span className="text-[var(--ink-deep)]">{headline.activeDaiHanSummaryVi}</span>
-                  </div>
-                  <div>
-                    <span className="text-xs font-semibold uppercase text-[var(--ink-muted)]">Lai Nhân Cung: </span>
-                    <strong className="text-[var(--ink-deep)]">
-                      {sheet.laiNhanCung
-                        ? `${sheet.laiNhanCung.primaryPalaceName} (${sheet.laiNhanCung.stemVi} ${sheet.laiNhanCung.primaryBranchVi})`
-                        : headline.cucMenhPlainVi}
-                    </strong>
-                  </div>
-                </div>
-              </>
-            )}
-
-            {/* Quick Jump CTAs */}
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button
-                type="button"
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-[var(--vermilion-anchor)] px-4 py-2 text-sm font-semibold text-[var(--vermilion-cta-text)] transition-colors hover:bg-[var(--vermilion-hover)] cursor-pointer"
-                onClick={onGoToHandbook}
-              >
-                <Sparkles size={15} aria-hidden="true" />
-                <span>Đọc Luận Giải (6 Chương)</span>
-              </button>
-              <button
-                type="button"
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-recessed)] cursor-pointer"
-                onClick={onGoToQa}
-              >
-                <span>Hỏi Chuyên Gia</span>
-                <ArrowRight size={15} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-
-          {/* Tử Huyệt Alert — soft cinnabar archival tint */}
-          <div className="flex flex-col justify-between gap-3 rounded-xl border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] p-4 sm:p-5">
-            <div>
-              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[15px] font-bold text-[var(--vermilion-ink)]">
-                  <ShieldAlert size={17} aria-hidden="true" className="shrink-0" />
-                  <span>{headline.tuHuyetAlert.headlineVi}</span>
-                </span>
-                {!isPlain && (
-                  <span className="shrink-0 text-xs font-semibold text-[var(--vermilion-ink)]">
-                    Mức rủi ro {headline.tuHuyetAlert.riskPercent}%
-                  </span>
-                )}
-              </div>
-              <p className="vm-reading-prose mb-2 text-[14.5px]">
-                <GlossaryText text={headline.tuHuyetAlert.plainReasonVi} enabled={isPlain} />
-              </p>
-              <p className="vm-reading-prose mb-0 text-[14px] text-[var(--ink-secondary)]">
-                <strong className="text-[var(--ink-deep)]">Cách hóa giải thực tế:</strong>{' '}
-                <GlossaryText text={headline.tuHuyetAlert.remedyVi} enabled={isPlain} />
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-fine)]">
-              <span className="text-xs text-[var(--ink-muted)]">
-                {isPlain ? 'Điểm cần lưu tâm nhất trên lá số' : `Nguồn: ${headline.tuHuyetAlert.sourceVi}`}
-              </span>
-              <button
-                type="button"
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-canvas)] cursor-pointer"
-                onClick={() => onInspectPalace(headline.tuHuyetAlert.branchIndex)}
-              >
-                <span>Soi cung {headline.tuHuyetAlert.palaceName}</span>
-                <ArrowRight size={14} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Pillar 3 Touchpoint 2: Personalized "Một việc sửa mình" reflection */}
-        <div
-          data-testid="self-cultivation-card"
-          className="mt-4 rounded-lg border border-[var(--jade-border)] border-l-[3px] border-l-[var(--jade-ink)] bg-[var(--jade-soft)] px-4 py-3.5"
-        >
-          <p className="m-0 mb-1 text-[11px] font-bold uppercase tracking-wider text-[var(--jade-ink)]">
-            MỘT VIỆC SỬA MÌNH · CUNG {headline.tuHuyetAlert.palaceName.toUpperCase()}
-          </p>
-          <p className="vm-reading-prose mb-1.5 text-[14.5px]">
-            {buildSelfCultivationCueVi(headline.tuHuyetAlert.palaceName)} {headline.tuHuyetAlert.remedyVi}
-          </p>
-          <p className="m-0 font-classical text-[13.5px] text-[var(--ink-secondary)]">
-            Biết mệnh để tu tâm · Hiểu thời để giữ mình — lá số chỉ là bản đồ khí chất, một thói quen tốt rèn bền bỉ sẽ xoay chuyển cục diện.
-          </p>
-        </div>
-      </section>
-
-      {/* 1.2. Anti-Barnum Honest Check Card + Calibration Bar (BOTH Modes, adapted to readingMode) */}
-      <HonestCheckCard
-        bundle={bundle}
-        report={report}
-        readingMode={readingMode}
-        onInspectPalace={onInspectPalace}
-      />
-
-      {/* 1.3. ELEVATED ANNUAL & MONTHLY TRANSIT (Lưu Niên × 12 Lưu Nguyệt) — right after main verdict & HonestCheckCard */}
-      <section
-        className="border-b border-[var(--border-fine)] pb-6"
-        aria-labelledby="wave-heading"
-        data-testid="annual-monthly-elevated-section"
-      >
+  const annualSectionNode = (
+    <section
+      id="vm-annual-focus-section"
+      data-testid="annual-focus-section"
+      className="border-b border-[var(--border-fine)] pb-6"
+      aria-labelledby="wave-heading"
+      style={{ scrollMarginTop: '112px' }}
+    >
+      <div data-testid="annual-monthly-elevated-section">
         <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
           <div>
             <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--vermilion-ink)]">
@@ -414,10 +252,60 @@ export function ExpertOverviewTab({
                 : `Nhịp Lên Xuống & Việc Nên / Tránh Đủ 12 Tháng (${report.targetYear})`}
             </h2>
           </div>
-          <span className="rounded-md bg-[var(--bg-recessed)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary)]">
-            Mở miễn phí đủ 12/12 tháng
-          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {isCustomTargetYear && (
+              <span
+                data-testid="custom-year-badge"
+                className="rounded-md border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--vermilion-ink)]"
+              >
+                Đang xem riêng năm {report.targetYear}
+              </span>
+            )}
+            <span className="rounded-md bg-[var(--bg-recessed)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary)]">
+              Mở miễn phí đủ 12/12 tháng
+            </span>
+          </div>
         </div>
+
+        {/* Single-year quick switcher */}
+        {onChangeTargetYear && (
+          <div
+            aria-label="Chọn nhanh từng năm xem vận hạn"
+            data-testid="annual-year-quick-switcher"
+            className="mb-4 flex flex-wrap items-center gap-1.5"
+          >
+            <span className="mr-1 text-xs font-medium text-[var(--ink-muted)]">Xem từng năm:</span>
+            {quickYears.map((yr) => {
+              const isSelected = yr === report.targetYear;
+              return (
+                <button
+                  key={yr}
+                  type="button"
+                  aria-pressed={isSelected}
+                  data-testid={`annual-year-pill-${yr}`}
+                  onClick={() => onChangeTargetYear(yr)}
+                  className={
+                    isSelected
+                      ? 'inline-flex min-h-[34px] items-center rounded-md border border-[var(--vermilion-anchor)] bg-[var(--vermilion-anchor)] px-2.5 text-xs font-semibold text-[var(--vermilion-cta-text)] cursor-pointer'
+                      : 'inline-flex min-h-[34px] items-center rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)] cursor-pointer'
+                  }
+                >
+                  {yr}
+                </button>
+              );
+            })}
+            {isCustomTargetYear && (
+              <button
+                type="button"
+                data-testid="annual-reset-current-year-btn"
+                onClick={() => onChangeTargetYear(currentCalendarYear)}
+                className="inline-flex min-h-[34px] items-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-2.5 text-xs font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-surface)] cursor-pointer"
+              >
+                Về năm {currentCalendarYear}
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Annual Transit Overview Card */}
         {annualTransitSummary && (
@@ -738,7 +626,206 @@ export function ExpertOverviewTab({
             ))}
           </div>
         )}
+      </div>
+    </section>
+  );
+
+  return (
+    <div className="vm-workspace-column flex flex-col gap-6">
+      {/* When user selects a specific non-current year (e.g. 2027), lead with that year's dedicated analysis */}
+      {isCustomTargetYear && annualSectionNode}
+
+      {/* Compact True Solar Time & Astronomy Transparency Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-fine)] pb-4 text-[13px] text-[var(--ink-secondary)]">
+        <span>
+          <strong className="text-[var(--ink-deep)]">Giờ Mặt Trời thật:</strong> {tst.formattedTime} (giờ {tst.shichenBranchVi}) ·{' '}
+          <strong className="text-[var(--ink-deep)]">Âm lịch:</strong> {lunar.lunarDay}/{lunar.lunarMonth}/{lunar.lunarYear}
+          {lunar.isLeapMonth ? ' (nhuận)' : ''}
+        </span>
+        <span className="rounded-md bg-[var(--bg-recessed)] px-2 py-0.5 text-xs font-medium text-[var(--ink-secondary)]">
+          {bundle.activeSheet.siloLabelVi}
+        </span>
+      </div>
+
+      {/* Daily Personal Briefing — Hôm Nay Của Bạn */}
+      <DailyBriefingCard
+        bundle={bundle}
+        readingMode={readingMode}
+        onInspectPalace={onInspectPalace}
+      />
+
+      {/* 1. TỔNG QUAN LÁ SỐ & Điểm cần lưu tâm (2-Tier Plain vs Expert) */}
+      <section
+        className="border-b border-[var(--border-fine)] pb-6"
+        aria-labelledby="tam-diem-heading"
+        data-testid="overview-hero-section"
+        data-reading-mode={readingMode}
+      >
+        <div className="vm-overview-hero-grid">
+          <div>
+            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+              {isPlain ? 'CHỐT MỆNH 30 GIÂY · DỄ HIỂU' : 'TỔNG QUAN HỌC THUẬT · CỤC – MỆNH – THÂN – LAI NHÂN'}
+            </p>
+            <h2 id="tam-diem-heading" className="vm-expert-h2">
+              {headline.archetypeTitleVi}
+            </h2>
+
+            {isPlain ? (
+              <div
+                data-testid="plain-30s-summary"
+                className="mt-3 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-recessed)]/70 p-4"
+              >
+                <p className="m-0 mb-2 text-xs font-bold uppercase tracking-wider text-[var(--vermilion-ink)]">
+                  Chốt Mệnh 30 giây
+                </p>
+                <ul className="m-0 flex list-none flex-col gap-2 p-0 text-[14.5px] leading-relaxed text-[var(--ink-deep)]">
+                  <li>
+                    <strong className="text-[var(--jade-ink)]">Điểm mạnh: </strong>
+                    <GlossaryText
+                      text={
+                        topStrengthPalace
+                          ? `${headline.oneMinuteVerdictVi} (Nổi bật ở mảng ${topStrengthPalace.palaceName}).`
+                          : headline.oneMinuteVerdictVi
+                      }
+                      enabled
+                    />
+                  </li>
+                  <li>
+                    <strong className="text-[var(--vermilion-ink)]">Điểm cần đề phòng: </strong>
+                    <GlossaryText text={headline.tuHuyetAlert.plainReasonVi} enabled />
+                  </li>
+                  <li>
+                    <strong className="text-[var(--ink-deep)]">Hướng hành động ngay: </strong>
+                    <GlossaryText text={headline.tuHuyetAlert.remedyVi} enabled />
+                  </li>
+                </ul>
+              </div>
+            ) : (
+              <>
+                <p className="vm-reading-lead">
+                  <GlossaryText text={headline.oneMinuteVerdictVi} enabled={false} />
+                </p>
+                <div
+                  data-testid="expert-cuc-menh-strip"
+                  className="mb-3 grid grid-cols-1 gap-2 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-recessed)]/75 p-3.5 text-[13.5px] @md:grid-cols-2"
+                >
+                  <div>
+                    <span className="text-xs font-semibold uppercase text-[var(--ink-muted)]">Cục – Bản Mệnh: </span>
+                    <strong className="text-[var(--ink-deep)]">
+                      {sheet.cucNameVi} · {sheet.napAmVi}
+                    </strong>
+                    {sheet.menhCucRelationVi ? (
+                      <span className="text-[var(--ink-secondary)]"> ({sheet.menhCucRelationVi})</span>
+                    ) : null}
+                  </div>
+                  <div>
+                    <span className="text-xs font-semibold uppercase text-[var(--ink-muted)]">Mệnh / Thân: </span>
+                    <strong className="text-[var(--ink-deep)]">
+                      Mệnh ({menhPalace?.branchVi ?? '—'}) · Thân cư {thanPalace?.palaceName ?? '—'} ({thanPalace?.branchVi ?? '—'})
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="text-xs font-semibold uppercase text-[var(--ink-muted)]">Đại Hạn hiện tại: </span>
+                    <span className="text-[var(--ink-deep)]">{headline.activeDaiHanSummaryVi}</span>
+                  </div>
+                  <div>
+                    <span className="text-xs font-semibold uppercase text-[var(--ink-muted)]">Lai Nhân Cung: </span>
+                    <strong className="text-[var(--ink-deep)]">
+                      {sheet.laiNhanCung
+                        ? `${sheet.laiNhanCung.primaryPalaceName} (${sheet.laiNhanCung.stemVi} ${sheet.laiNhanCung.primaryBranchVi})`
+                        : headline.cucMenhPlainVi}
+                    </strong>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* Quick Jump CTAs */}
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-[var(--vermilion-anchor)] px-4 py-2 text-sm font-semibold text-[var(--vermilion-cta-text)] transition-colors hover:bg-[var(--vermilion-hover)] cursor-pointer"
+                onClick={onGoToHandbook}
+              >
+                <Sparkles size={15} aria-hidden="true" />
+                <span>Đọc Luận Giải (6 Chương)</span>
+              </button>
+              <button
+                type="button"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-recessed)] cursor-pointer"
+                onClick={onGoToQa}
+              >
+                <span>Hỏi Chuyên Gia</span>
+                <ArrowRight size={15} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          {/* Tử Huyệt Alert — soft cinnabar archival tint */}
+          <div className="flex flex-col justify-between gap-3 rounded-xl border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] p-4 sm:p-5">
+            <div>
+              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[15px] font-bold text-[var(--vermilion-ink)]">
+                  <ShieldAlert size={17} aria-hidden="true" className="shrink-0" />
+                  <span>{headline.tuHuyetAlert.headlineVi}</span>
+                </span>
+                {!isPlain && (
+                  <span className="shrink-0 text-xs font-semibold text-[var(--vermilion-ink)]">
+                    Mức rủi ro {headline.tuHuyetAlert.riskPercent}%
+                  </span>
+                )}
+              </div>
+              <p className="vm-reading-prose mb-2 text-[14.5px]">
+                <GlossaryText text={headline.tuHuyetAlert.plainReasonVi} enabled={isPlain} />
+              </p>
+              <p className="vm-reading-prose mb-0 text-[14px] text-[var(--ink-secondary)]">
+                <strong className="text-[var(--ink-deep)]">Cách hóa giải thực tế:</strong>{' '}
+                <GlossaryText text={headline.tuHuyetAlert.remedyVi} enabled={isPlain} />
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-fine)]">
+              <span className="text-xs text-[var(--ink-muted)]">
+                {isPlain ? 'Điểm cần lưu tâm nhất trên lá số' : `Nguồn: ${headline.tuHuyetAlert.sourceVi}`}
+              </span>
+              <button
+                type="button"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-canvas)] cursor-pointer"
+                onClick={() => onInspectPalace(headline.tuHuyetAlert.branchIndex)}
+              >
+                <span>Soi cung {headline.tuHuyetAlert.palaceName}</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Pillar 3 Touchpoint 2: Personalized "Một việc sửa mình" reflection */}
+        <div
+          data-testid="self-cultivation-card"
+          className="mt-4 rounded-lg border border-[var(--jade-border)] border-l-[3px] border-l-[var(--jade-ink)] bg-[var(--jade-soft)] px-4 py-3.5"
+        >
+          <p className="m-0 mb-1 text-[11px] font-bold uppercase tracking-wider text-[var(--jade-ink)]">
+            MỘT VIỆC SỬA MÌNH · CUNG {headline.tuHuyetAlert.palaceName.toUpperCase()}
+          </p>
+          <p className="vm-reading-prose mb-1.5 text-[14.5px]">
+            {buildSelfCultivationCueVi(headline.tuHuyetAlert.palaceName)} {headline.tuHuyetAlert.remedyVi}
+          </p>
+          <p className="m-0 font-classical text-[13.5px] text-[var(--ink-secondary)]">
+            Biết mệnh để tu tâm · Hiểu thời để giữ mình — lá số chỉ là bản đồ khí chất, một thói quen tốt rèn bền bỉ sẽ xoay chuyển cục diện.
+          </p>
+        </div>
       </section>
+
+      {/* 1.2. Anti-Barnum Honest Check Card + Calibration Bar (BOTH Modes, adapted to readingMode) */}
+      <HonestCheckCard
+        bundle={bundle}
+        report={report}
+        readingMode={readingMode}
+        onInspectPalace={onInspectPalace}
+      />
+
+      {/* 1.3. ELEVATED ANNUAL & MONTHLY TRANSIT (Lưu Niên × 12 Lưu Nguyệt) — normal position when viewing current calendar year */}
+      {!isCustomTargetYear && annualSectionNode}
 
       {/* 1.5. Thầy Số AI (Cloudflare Workers AI) + Giọng đọc tiếng Việt */}
       <AiThaySoCard bundle={bundle} report={report} readingMode={readingMode} />

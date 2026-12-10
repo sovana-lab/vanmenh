@@ -21,14 +21,14 @@ export const DEFAULT_READING_PREFS: ReadingPrefs = {
 
 export const READING_FONT_CSS: Record<ReadingFontId, string> = {
   modern: "'Be Vietnam Pro', system-ui, -apple-system, sans-serif",
-  book: "'Chiron Sung HK Variable', Georgia, serif",
-  calligraphy: "'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif",
+  book: "'Newsreader', Georgia, serif",
+  calligraphy: "'LXGW WenKai TC', 'Newsreader', Georgia, serif",
 };
 
 export const READING_DISPLAY_FONT_CSS: Record<ReadingFontId, string> = {
-  modern: "'Chiron Sung HK Variable', Georgia, serif",
-  book: "'Chiron Sung HK Variable', Georgia, serif",
-  calligraphy: "'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif",
+  modern: "'Newsreader', Georgia, serif",
+  book: "'Newsreader', Georgia, serif",
+  calligraphy: "'LXGW WenKai TC', 'Newsreader', Georgia, serif",
 };
 
 export const READING_ROOT_FONT_SIZE: Record<ReadingSizeId, string> = {

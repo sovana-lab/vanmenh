@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import {
   AlertTriangle,
+  ArrowRight,
   BookOpen,
+  CalendarRange,
   Check,
   CheckCircle2,
   Compass,
@@ -182,6 +184,117 @@ export function ExpertHandbookTab({
               {ch.titleVi}
             </h3>
           </div>
+
+          {/* Chapter 6: Selected-Year Specific Focus Card (alongside decadal Đại Vận roadmap) */}
+          {(ch.number === 6 || ch.id === 'van-han') && report.annualTransitSummary && (() => {
+            const annual = report.annualTransitSummary;
+            const standoutMonths = Array.from(
+              new Map(
+                [
+                  ...annual.brightestMonths.slice(0, 2).map((m) => ({
+                    ...m,
+                    tone: 'jade' as const,
+                    labelVi: 'Tháng sáng',
+                  })),
+                  ...annual.defensiveMonths.slice(0, 1).map((m) => ({
+                    ...m,
+                    tone: 'vermilion' as const,
+                    labelVi: 'Cần giữ nhịp',
+                  })),
+                  ...(annual.brightestMonths.length === 0 && annual.defensiveMonths.length === 0
+                    ? report.monthlyWave.slice(0, 3).map((m) => ({
+                        lunarMonth: m.lunarMonth,
+                        palaceName: m.palaceName,
+                        branchVi: m.branchVi,
+                        score: m.score,
+                        reasonVi: m.plainSummaryVi || m.headlineVi,
+                        tone: m.tag === 'DINH_LOC' ? ('jade' as const) : m.tag === 'DAY_HAN' ? ('vermilion' as const) : ('neutral' as const),
+                        labelVi: m.tag === 'DINH_LOC' ? 'Tháng sáng' : m.tag === 'DAY_HAN' ? 'Cần giữ nhịp' : 'Bình ổn',
+                      }))
+                    : []),
+                ].map((m) => [m.lunarMonth, m]),
+              ).values(),
+            ).slice(0, 3);
+
+            return (
+              <div
+                data-testid="chapter6-annual-card"
+                className="mb-4 rounded-xl border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)]/55 p-4"
+              >
+                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--vermilion-ink)]">
+                    <CalendarRange size={14} aria-hidden="true" />
+                    <span>Tiêu điểm Riêng Năm {report.targetYear}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onInspectPalace(annual.luuNienBranchIndex)}
+                    className="inline-flex min-h-[34px] items-center gap-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)] cursor-pointer"
+                  >
+                    <span>
+                      Lưu Niên: {annual.luuNienPalaceName} ({annual.luuNienBranchVi})
+                    </span>
+                    <ArrowRight size={12} aria-hidden="true" />
+                  </button>
+                </div>
+
+                <p className="m-0 mb-1.5 text-sm font-semibold text-[var(--ink-deep)]">
+                  Năm {annual.yearCanChiVi} · {annual.nominalAge} tuổi Âm · Cung Lưu Niên: {annual.luuNienPalaceName} ({annual.luuNienBranchVi})
+                </p>
+
+                <p className="vm-reading-prose m-0 text-[14px]">
+                  <GlossaryText
+                    text={isPlain ? annual.plainSummaryVi : annual.expertSummaryVi}
+                    enabled={isPlain}
+                  />
+                </p>
+
+                {!isPlain && annual.luuNienSihua.length > 0 && (
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {annual.luuNienSihua.map((sh) => (
+                      <span
+                        key={`ch6-ln-${sh.transform}-${sh.starName}`}
+                        className="rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2 py-0.5 text-xs font-medium text-[var(--ink-deep)]"
+                      >
+                        Lưu {sh.transform}: {sh.starName} ({sh.palaceName})
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {standoutMonths.length > 0 && (
+                  <div className="mt-3 grid grid-cols-1 gap-2 @md:grid-cols-3">
+                    {standoutMonths.map((m) => (
+                      <div
+                        key={`ch6-m-${m.lunarMonth}`}
+                        className="rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] p-2.5 text-xs"
+                      >
+                        <div className="mb-0.5 flex items-center justify-between gap-1">
+                          <strong className="text-[var(--ink-deep)]">
+                            Tháng {m.lunarMonth} ÂL · {m.palaceName}
+                          </strong>
+                          <span
+                            className="font-bold"
+                            style={{
+                              color:
+                                m.tone === 'jade'
+                                  ? 'var(--jade-ink)'
+                                  : m.tone === 'vermilion'
+                                    ? 'var(--vermilion-ink)'
+                                    : 'var(--ink-secondary)',
+                            }}
+                          >
+                            {m.labelVi}
+                          </span>
+                        </div>
+                        <p className="m-0 text-[var(--ink-secondary)] leading-relaxed">{m.reasonVi}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {/* TẦNG 1 — GIẢI MÃ ĐỜI THỰC */}
           <div className="mt-3">

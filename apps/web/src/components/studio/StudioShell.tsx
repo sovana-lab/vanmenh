@@ -16,8 +16,6 @@ import {
   Sparkles,
   Sun,
   User,
-  Volume2,
-  VolumeX,
   Wrench,
 } from 'lucide-react';
 import { useIsDesktop } from '../../hooks/useIsDesktop';
@@ -30,7 +28,9 @@ import {
 import type { WorkspacePrefs } from '../../lib/workspacePrefs';
 import type { SacredTheme } from '../../lib/theme';
 import type { BirthProfileState } from '../../lib/urlState';
+import type { FiveElementVi } from '../../types/viewModels';
 import { ReadingPrefsPopover } from './ReadingPrefsPopover';
+import { SacredAudioPopover } from './SacredAudioPopover';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 
 export type StudioWorkspaceView =
@@ -57,6 +57,7 @@ function readInitialRailCollapsed(): boolean {
 export interface StudioShellProps {
   theme: SacredTheme;
   audioPlaying: boolean;
+  userElement?: FiveElementVi | null;
   readingPrefs?: ReadingPrefs;
   onChangeReadingPrefs?: (next: ReadingPrefs) => void;
   workspacePrefs?: WorkspacePrefs;
@@ -107,6 +108,7 @@ const MOBILE_BOTTOM_TABS: ReadonlyArray<{
 export function StudioShell({
   theme,
   audioPlaying,
+  userElement = null,
   readingPrefs = DEFAULT_READING_PREFS,
   onChangeReadingPrefs = () => {},
   workspacePrefs,
@@ -412,31 +414,14 @@ export function StudioShell({
                   </TooltipContent>
                 </Tooltip>
 
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      data-sacred-audio-toggle="true"
-                      data-testid="global-audio-toggle"
-                      aria-label="Nhạc nền & Âm thanh tĩnh thất"
-                      aria-pressed={audioPlaying}
-                      onClick={onToggleAudio}
-                      className={cn(
-                        'min-h-[44px] min-w-[44px] lg:min-h-[38px] lg:min-w-[38px] inline-flex items-center justify-center rounded-sm border transition-colors cursor-pointer',
-                        audioPlaying
-                          ? 'border-[var(--ink-deep)] bg-[var(--bg-recessed)] text-[var(--ink-deep)]'
-                          : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]',
-                      )}
-                    >
-                      {audioPlaying ? (
-                        <Volume2 size={15} aria-hidden="true" />
-                      ) : (
-                        <VolumeX size={15} aria-hidden="true" />
-                      )}
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="right">Âm thanh Ngũ Cung</TooltipContent>
-                </Tooltip>
+                <SacredAudioPopover
+                  audioPlaying={audioPlaying}
+                  onToggleAudio={onToggleAudio}
+                  userElement={userElement}
+                  triggerVariant="rail"
+                  side="right"
+                  align="end"
+                />
 
                 <ReadingPrefsPopover
                   prefs={readingPrefs}
@@ -560,26 +545,14 @@ export function StudioShell({
                   <span>EN</span>
                 </a>
               )}
-              <button
-                type="button"
-                data-sacred-audio-toggle="true"
-                data-testid="global-audio-toggle"
-                aria-label="Nhạc nền & Âm thanh tĩnh thất"
-                aria-pressed={audioPlaying}
-                onClick={onToggleAudio}
-                className={cn(
-                  'inline-flex max-[420px]:hidden min-h-[44px] min-w-[34px] sm:min-w-[44px] items-center justify-center rounded-sm border transition-colors cursor-pointer',
-                  audioPlaying
-                    ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
-                    : 'border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)]',
-                )}
-              >
-                {audioPlaying ? (
-                  <Volume2 size={16} aria-hidden="true" />
-                ) : (
-                  <VolumeX size={16} aria-hidden="true" />
-                )}
-              </button>
+              <SacredAudioPopover
+                audioPlaying={audioPlaying}
+                onToggleAudio={onToggleAudio}
+                userElement={userElement}
+                triggerVariant="mobile"
+                side="bottom"
+                align="end"
+              />
 
               {onOpenGlossary && (
                 <button

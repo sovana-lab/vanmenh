@@ -12,8 +12,6 @@ import {
   PlusCircle,
   Sun,
   User,
-  Volume2,
-  VolumeX,
 } from 'lucide-react';
 import {
   fetchChartBundle,
@@ -38,6 +36,10 @@ import {
   type WorkspacePrefs,
 } from '../lib/workspacePrefs';
 import { sacredAudio } from '../lib/sacredAudio';
+import {
+  extractFiveElementFromText,
+  type AudioSceneId,
+} from '../lib/sacredAudioPrefs';
 import { buildPlainTextDossier } from '../lib/textDossier';
 import {
   FeedbackWidget,
@@ -85,6 +87,7 @@ import {
   type StudioWorkspaceView,
 } from '../components/studio/StudioShell';
 import { ReadingPrefsPopover } from '../components/studio/ReadingPrefsPopover';
+import { SacredAudioPopover } from '../components/studio/SacredAudioPopover';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import type { InspectorTabId } from '../components/studio/LiveReadingInspector';
 
@@ -315,6 +318,25 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
       setAudioPlaying(playing);
     });
   }, []);
+
+  // Derive active audio scene (Sảnh/Tinh Bàn vs Đọc Luận Giải vs Gieo Quẻ/Khảo Giờ)
+  const audioUserElement = extractFiveElementFromText(bundle?.activeSheet?.napAmVi);
+  const audioScene: AudioSceneId =
+    route === 'studio' &&
+    primaryTab === 'cong-cu' &&
+    (toolSubTab === 'bazi-liuyao' || toolSubTab === 'chon-ngay' || toolSubTab === 'khao-gio')
+      ? 'ritual'
+      : route === 'studio' &&
+          (inspectorTab === 'sau-chuong' ||
+            inspectorTab === 'hoi-chuyen-gia' ||
+            isInspectorFocused ||
+            (!isDesktop && primaryTab === 'tong-quan'))
+        ? 'reading'
+        : 'sanctuary';
+
+  useEffect(() => {
+    sacredAudio.setScene(audioScene);
+  }, [audioScene]);
 
   // Fetch chart bundle whenever profile has valid birth date (preview or cast)
   const effectiveRectStatus =
@@ -1201,6 +1223,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
                           onCopyDossier={() => void handleCopyTextDossier()}
                           onGoToRectification={handleGoToRectification}
                           onOpenXRay={() => setIsXRayOpen(true)}
+                          onChangeTargetYear={handleChangeTargetYear}
                         />
                       </Suspense>
                     ) : (
@@ -1428,6 +1451,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
                                   onCopyDossier={() => void handleCopyTextDossier()}
                                   onGoToRectification={handleGoToRectification}
                                   onOpenXRay={() => setIsXRayOpen(true)}
+                                  onChangeTargetYear={handleChangeTargetYear}
                                 />
                               </Suspense>
                             </div>
@@ -1472,6 +1496,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
                         onCopyDossier={() => void handleCopyTextDossier()}
                         onGoToRectification={handleGoToRectification}
                         onOpenXRay={() => setIsXRayOpen(true)}
+                        onChangeTargetYear={handleChangeTargetYear}
                       />
                     </Suspense>
                   ) : isInvariantBundle ? (
@@ -1585,6 +1610,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
           <StudioShell
             theme={theme}
             audioPlaying={audioPlaying}
+            userElement={audioUserElement}
             readingPrefs={readingPrefs}
             onChangeReadingPrefs={setReadingPrefs}
             workspacePrefs={workspacePrefs}
@@ -1654,35 +1680,14 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
                     compact
                   />
 
-                  <button
-                    type="button"
-                    data-sacred-audio-toggle="true"
-                    data-testid="global-audio-toggle"
-                    className={`vm-btn vm-btn-sm vm-header-action-btn vm-audio-toggle-btn ${audioPlaying ? 'vm-btn-ink' : ''}`}
-                    style={{ minWidth: '44px', minHeight: '44px', whiteSpace: 'nowrap', flexShrink: 0 }}
-                    aria-label="Nhạc nền & Âm thanh tĩnh thất"
-                    title={
-                      audioPlaying
-                        ? 'Đang phát nhạc nền Ngũ Cung tĩnh thất — Bấm để tắt'
-                        : 'Bật nhạc nền Ngũ Cung & âm thanh tĩnh thất'
-                    }
-                    aria-pressed={audioPlaying}
-                    onClick={handleToggleAudio}
-                  >
-                    {audioPlaying ? (
-                      <Volume2 size={16} strokeWidth={1.6} aria-hidden="true" />
-                    ) : (
-                      <VolumeX size={16} strokeWidth={1.6} aria-hidden="true" />
-                    )}
-                    <span className="vm-header-desktop-only">Âm thanh</span>
-                    {audioPlaying && (
-                      <span className="vm-eq-bars" aria-hidden="true">
-                        <span />
-                        <span />
-                        <span />
-                      </span>
-                    )}
-                  </button>
+                  <SacredAudioPopover
+                    audioPlaying={audioPlaying}
+                    onToggleAudio={handleToggleAudio}
+                    userElement={audioUserElement}
+                    triggerVariant="header"
+                    side="bottom"
+                    align="end"
+                  />
 
                   <ReadingPrefsPopover
                     prefs={readingPrefs}

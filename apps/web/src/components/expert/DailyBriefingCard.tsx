@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Clock, Compass, Loader2, Pause, Play, Share2, ShieldAlert, Square, Sun, Volume2 } from 'lucide-react';
 import { buildDailyPersonalBriefing } from '../../lib/dailyBriefing';
+import { sacredAudio } from '../../lib/sacredAudio';
 import {
   ChunkedSpeechPlayer,
   type SpeechPlayerState,
@@ -79,7 +80,12 @@ export function DailyBriefingCard({
   };
 
   useEffect(() => {
+    sacredAudio.setDucked(speechState === 'playing');
+  }, [speechState]);
+
+  useEffect(() => {
     return () => {
+      sacredAudio.setDucked(false);
       speechPlayerRef.current?.dispose();
       if (audioRef.current) {
         audioRef.current.pause();

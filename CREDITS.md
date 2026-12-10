@@ -45,3 +45,24 @@ All code and compiled data specifications in `sovana-lab/vanmenh` and `sovana-la
 ## 4. Non-Contamination Pledge (`CC BY-NC-SA 4.0` Exclusion)
 
 `sovana-lab/vanmenh` and `sovana-lab/sovana` strictly maintain **clean-room AGPL-3.0 & public-domain provenance**. No source code, rules, corpora, or non-commercial datasets licensed under `CC BY-NC-SA 4.0` (such as `nihai-*`, `nihai-tianji-corpus`, `nihai-diji-corpus`, `ni-haixia-reasoning-chain`, or `tianji-ziwei/`) or non-commercial GIS dumps (such as `GADM`) are read, copied, embedded, cited, or derived in this repository.
+
+## 5. Ambient Audio (CC0 / Public Domain)
+
+All ambient audio loops in `apps/web/public/audio/` are mastered as seamless head-to-tail crossfaded stereo MP3 loops (`96 kbps`, `-18 LUFS`, `11 kHz` warm low-pass) from verified **CC0 1.0 Universal** or **Public Domain** recordings:
+
+* **`co-cam.mp3` (Cổ Cầm — Traditional East Asian Plucked-String Ambience):**
+  * **Source:** *Moonlit Whispers — Chinese Music Traditional Instruments* (`moonlit-whispers-chinese-music-traditional-instruments-353045.mp3` from Internet Archive collection `chinese-instrumental-music`, uploader `cl0udn0te`).
+  * **URL:** `https://archive.org/details/chinese-instrumental-music`
+  * **License:** Creative Commons Zero 1.0 Universal (`CC0 1.0` — `https://creativecommons.org/publicdomain/zero/1.0/`).
+* **`mua-dem.mp3` (Mưa Đêm — Gentle Night Rain Ambience):**
+  * **Source:** *Rain against the Window* (`File:Rain against the window.ogg`, author `cori`) on Wikimedia Commons.
+  * **URL:** `https://commons.wikimedia.org/wiki/File:Rain_against_the_window.ogg`
+  * **License:** Public Domain.
+* **`thien-chuong.mp3` (Thiền Chuông — Tibetan Singing Bowl Ambience):**
+  * **Source:** *Singing Bowl Improvisation* (`bowls.mp3`, artist Luke Jones) on Internet Archive.
+  * **URL:** `https://archive.org/details/SingingBowlImprovisation`
+  * **License:** Public Domain (`http://creativecommons.org/licenses/publicdomain/`).
+* **`suoi-rung.mp3` (Suối Rừng — Calm Forest Stream Ambience):**
+  * **Source:** *Soft stream flowing water* (`File:433589 jackthemurray stream-river-water-up-close.wav`, artist `jackthemurray`, Freesound #433589) on Wikimedia Commons.
+  * **URL:** `https://commons.wikimedia.org/wiki/File:433589_jackthemurray_stream-river-water-up-close.wav`
+  * **License:** Creative Commons Zero 1.0 Universal (`CC0 1.0` — `http://creativecommons.org/publicdomain/zero/1.0/deed.en`).

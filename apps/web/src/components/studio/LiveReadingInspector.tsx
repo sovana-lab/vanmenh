@@ -39,6 +39,7 @@ export interface LiveReadingInspectorProps {
   onCopyDossier: () => void;
   onGoToRectification: () => void;
   onOpenXRay: () => void;
+  onChangeTargetYear?: (year: number) => void;
 }
 
 export function LiveReadingInspector({
@@ -60,6 +61,7 @@ export function LiveReadingInspector({
   onCopyDossier,
   onGoToRectification,
   onOpenXRay,
+  onChangeTargetYear,
 }: LiveReadingInspectorProps) {
   const sheet = bundle.activeSheet;
   const resolvedBranch = selectedBranch ?? (sheet.menhBranch >= 0 ? sheet.menhBranch : 0);
@@ -294,6 +296,7 @@ export function LiveReadingInspector({
                 onGoToHandbook={() => onChangeTab('sau-chuong')}
                 onGoToQa={() => onChangeTab('hoi-chuyen-gia')}
                 onGoToRectification={onGoToRectification}
+                onChangeTargetYear={onChangeTargetYear}
               />
             )}
           </TabsContent>
