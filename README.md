@@ -45,7 +45,7 @@
    - **Định Bàn Bayes Mù:** Ngân hàng `96` câu hỏi đơn biến phân tầng theo nhóm tuổi (`<25`, `25–40`, `>40`; `0%` lộ tên Địa chi) chấm xác suất Shannon-entropy trên **12 lá số ứng viên thực tế** của ngày sinh.
 
 4. **Kho Tri Thức Cổ Thư Kiểm Chứng & Xuất Ấn Bản Retina (`kb` · `RetinaPosterModal`):**
-   - `@vanmenh/kb` gồm `1.683` quy tắc luận giải phủ đủ 12 cung phân mảnh lazy-load (`15` chunks `< 260 KB`), đính kèm nguyên văn chữ Hán, phiên âm Hán–Việt và `100%` tỷ lệ hiếm thực nghiệm hiệu chuẩn trên `100.000` lá số.
+   - `@vanmenh/kb` gồm `1.863` quy tắc luận giải phủ đủ 12 cung phân mảnh lazy-load (`18` chunks `< 200 KB`), đính kèm nguyên văn chữ Hán, phiên âm Hán–Việt và `100%` tỷ lệ hiếm thực nghiệm hiệu chuẩn trên `100.000` lá số.
    - Xuất ảnh **Lá Số 12 Cung Truyền Thống** và **Bản Đồ Địa Hình & Tứ Trụ** độ phân giải Retina `3200×2400 px` (`.PNG` & `.SVG`), hỗ trợ chia sẻ qua liên kết `#hash` không lưu server với tùy chọn **ẩn họ tên & ngày sinh gốc**.
 
 ---
@@ -80,7 +80,7 @@ vanmenh/
 ├── apps/
 │   └── web/                 # Ứng dụng Web React + TypeScript + Vite Offline-First PWA (@vanmenh/web)
 ├── design-system/           # Design tokens & quy chuẩn thị giác Hoàng Giấy / Sơn Mài
-├── kb/                      # Kho 1.683 quy tắc luận giải 12 cung phân mảnh lazy-load (@vanmenh/kb)
+├── kb/                      # Kho 1.863 quy tắc luận giải 12 cung phân mảnh lazy-load (@vanmenh/kb)
 ├── rectification-bank/      # Ngân hàng 96 câu hỏi Định bàn Bayes theo nhóm tuổi (@vanmenh/rectification-bank)
 ├── scripts/                 # Công cụ kiểm định guardrails, calibration & benchmark helpers
 ├── specs/                   # Dữ liệu cổ thư công cộng & đặc tả JSON tham chiếu biên dịch KB
@@ -106,7 +106,7 @@ pnpm run dev
 
 | Command | Purpose |
 |---|---|
-| `pnpm run validate:data` | Validates `@vanmenh/kb` (`1,683` rules) and `@vanmenh/rectification-bank` (`96` questions) |
+| `pnpm run validate:data` | Validates `@vanmenh/kb` (`1,863` rules across `18` chunks) and `@vanmenh/rectification-bank` (`96` questions) |
 | `pnpm run typecheck` | TypeScript strict check across `tsconfig.api.json` and all workspace packages |
 | `pnpm run test` | Runs workspace unit tests, differential parity tests (`vitest.differential.config.ts`), and server tests (`vitest.server.config.ts`) |
 | `pnpm run build` | Builds `apps/web/dist` production bundle |
@@ -122,7 +122,7 @@ pnpm run dev
 - **Code of Conduct:** [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)
 - **Security Policy:** [SECURITY.md](./SECURITY.md)
 - **Agent & Repo Governance:** [AGENTS.md](./AGENTS.md)
-- **Community Discussions:** [`sovana-lab/tuvi-master` Discussions](https://github.com/sovana-lab/tuvi-master/discussions)
+- **Community Discussions:** [`sovana-lab/vanmenh` Discussions](https://github.com/sovana-lab/vanmenh/discussions)
 - **Author:** Nguyễn Thanh Thế ([Sovana Lab](https://github.com/sovana-lab))
 
 ---
