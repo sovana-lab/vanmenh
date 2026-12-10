@@ -27,15 +27,15 @@
   "dependencies": {
     "@vanmenh/kb": "workspace:*",
     "@vanmenh/rectification-bank": "workspace:*",
-    "sovana-geo-time": "file:./vendor/sovana-geo-time-0.6.0.tgz",
-    "sovana-kernel": "file:./vendor/sovana-kernel-0.6.0.tgz",
-    "sovana-solver": "file:./vendor/sovana-solver-0.6.0.tgz"
+    "sovana-geo-time": "file:./vendor/sovana-geo-time-0.7.0.tgz",
+    "sovana-kernel": "file:./vendor/sovana-kernel-0.7.0.tgz",
+    "sovana-solver": "file:./vendor/sovana-solver-0.7.0.tgz"
   },
   "pnpm": {
     "overrides": {
-      "sovana-geo-time": "file:./vendor/sovana-geo-time-0.6.0.tgz",
-      "sovana-kernel": "file:./vendor/sovana-kernel-0.6.0.tgz",
-      "sovana-solver": "file:./vendor/sovana-solver-0.6.0.tgz"
+      "sovana-geo-time": "file:./vendor/sovana-geo-time-0.7.0.tgz",
+      "sovana-kernel": "file:./vendor/sovana-kernel-0.7.0.tgz",
+      "sovana-solver": "file:./vendor/sovana-solver-0.7.0.tgz"
     },
     "onlyBuiltDependencies": [
       "esbuild"

@@ -75,7 +75,7 @@ describe('MethodologyPage & Upgraded Step2Rectification UI', () => {
     expect(scoreboard).not.toBeNull();
     const scoreboardText = scoreboard?.textContent ?? '';
     expect(scoreboardText).toContain('Bảng Điểm Kiểm Định Thực Nghiệm (172 Ca Cổ Thư & Thực Tế)');
-    expect(scoreboardText).toContain('Sovana v0.6.0');
+    expect(scoreboardText).toContain('Sovana v0.7.0');
 
     // Bazi 116-case benchmark card
     const baziCard = container.querySelector('[data-testid="benchmark-card-bazi"]');

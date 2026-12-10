@@ -162,7 +162,7 @@ describe('Western Astrology API Contract v1 (/api/west/[action])', () => {
     expect(data1).toEqual(data2);
 
     expect(data1.contractVersion).toBe('west-v1');
-    expect(data1.engine).toBe('sovana-west/0.6.0');
+    expect(data1.engine).toBe('sovana-west/0.7.0');
     expect(data1.ephemerisSource).toBe('SVNEPH02_JPL_DE440S');
     expect(typeof data1.julianDayUt).toBe('number');
     expect(typeof data1.julianDayTt).toBe('number');

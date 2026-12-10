@@ -1084,7 +1084,7 @@ export function computeServerChartBundle(
   }
   const liuyaoIr: LiuyaoChartIR = inquiry.liuyao;
   const invariantBazi = isInvariantIntersection ? projectInvariantThreePillarBazi(chart.bazi) : null;
-  // Rust WASM sovana-solver@0.6.0 requires unsigned indices (>= 0); sanitize masked -1 sentinels for solver calls only
+  // Rust WASM sovana-solver@0.7.0 requires unsigned indices (>= 0); sanitize masked -1 sentinels for solver calls only
   const solverSafeInvariantBazi: BaziChartIR | null = invariantBazi
     ? {
         ...invariantBazi,

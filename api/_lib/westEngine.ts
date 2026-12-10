@@ -5,7 +5,7 @@ import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const WEST_CONTRACT_VERSION = 'west-v1' as const;
-export const WEST_ENGINE_ID = 'sovana-west/0.6.0' as const;
+export const WEST_ENGINE_ID = 'sovana-west/0.7.0' as const;
 export const WEST_EPHEMERIS_SOURCE = 'SVNEPH02_JPL_DE440S' as const;
 export const POLAR_FALLBACK_THRESHOLD_LAT_DEG = 66.55;
 

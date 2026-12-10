@@ -34,11 +34,11 @@ import {
 const MCP_PROTOCOL_VERSION = '2025-03-26';
 const MCP_SERVER_INFO = {
   name: 'sovana-vanmenh-mcp',
-  version: '0.6.0',
+  version: '0.7.0',
 } as const;
 
 const MCP_INSTRUCTIONS =
-  'SOVANA v0.6.0 Remote MCP provides 12 stateless, Zero-PII deterministic tools: Vietnamese Zi Wei Dou Shu (3 schools: nam-phai, toan-thu, bac-phai-phi-tinh), BaZi Four Pillars, Synastry (Hợp Bàn), I Ching Liu Yao, QiMen Dun Jia (Kỳ Môn Độn Giáp Chai Bu), bi-temporal 63<->34 Vietnam GIS, solar<->lunar calendar conversion, Trạch Nhật electional dates, and Western Astrology (Natal, Transits, Synastry, Profections) backed by NASA JPL DE440s ephemeris and True Solar Time. Always ground your readings strictly in the returned placements, palaces, and SHA-256 digests — never invent or guess stars.';
+  'SOVANA v0.7.0 Remote MCP provides 12 stateless, Zero-PII deterministic tools: Vietnamese Zi Wei Dou Shu (3 schools: nam-phai, toan-thu, bac-phai-phi-tinh), BaZi Four Pillars, Synastry (Hợp Bàn), I Ching Liu Yao, QiMen Dun Jia (Kỳ Môn Độn Giáp Chai Bu), bi-temporal 63<->34 Vietnam GIS, solar<->lunar calendar conversion, Trạch Nhật electional dates, and Western Astrology (Natal, Transits, Synastry, Profections) backed by NASA JPL DE440s ephemeris and True Solar Time. Always ground your readings strictly in the returned placements, palaces, and SHA-256 digests — never invent or guess stars.';
 
 const MCP_CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',

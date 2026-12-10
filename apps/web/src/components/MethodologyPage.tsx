@@ -118,7 +118,7 @@ const BENCHMARK_CARDS = [
   {
     id: 'bazi',
     title: 'Bát Tự Tử Bình (116 ca cổ thư)',
-    badge: 'Sovana v0.6.0',
+    badge: 'Sovana v0.7.0',
     headline: '94.23% (49/52)',
     headlineLabel: 'Cách cục đặc biệt (Tòng Tài / Tòng Sát / Tòng Nhi / Tòng Vượng / Chuyên Vượng)',
     metrics: [
@@ -309,7 +309,7 @@ export function MethodologyPage({ onClose }: MethodologyPageProps) {
             </p>
           </div>
           <span className="vm-badge vm-badge-gold mono" style={{ fontSize: '0.72rem', flexShrink: 0 }}>
-            Sovana v0.6.0
+            Sovana v0.7.0
           </span>
         </div>
 

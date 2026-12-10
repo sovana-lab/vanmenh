@@ -3,7 +3,7 @@
   "$id": "https://vanmenh.sovana.dev/specs/contracts/west-api-contract.v1.json",
   "title": "Sovana Western Astrology API Contract v1",
   "contractVersion": "west-v1",
-  "defaultEngine": "sovana-west/0.5.0",
+  "defaultEngine": "sovana-west/0.7.0",
   "ephemerisSources": [
     "SVNEPH02_JPL_DE440S",
     "JPL_SPK_DIRECT",
