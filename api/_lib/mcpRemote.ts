@@ -23,6 +23,7 @@ import {
 import { ensureServerDataReady } from './data.js';
 import { API_SECURITY_HEADERS, errorResponse, getClientIp, readJsonBody } from './http.js';
 import { evaluateRateLimitAsync } from './rateLimit.js';
+import { vanmenhWasm } from './wasmDispatch.js';
 import {
   callQimenWasmFromTemporal,
   callWestWasmCastNatal,
@@ -57,355 +58,43 @@ const MCP_CORS_HEADERS: Record<string, string> = {
   'X-Robots-Tag': API_SECURITY_HEADERS['X-Robots-Tag']!,
 };
 
-const READ_ONLY_ANNOTATIONS = {
-  readOnlyHint: true,
-  destructiveHint: false,
-  idempotentHint: true,
-  openWorldHint: false,
-} as const;
+export interface RemoteMcpToolDefinition {
+  readonly name: string;
+  readonly title: string;
+  readonly description: string;
+  readonly annotations: {
+    readonly readOnlyHint: boolean;
+    readonly destructiveHint: boolean;
+    readonly idempotentHint: boolean;
+    readonly openWorldHint: boolean;
+  };
+  readonly inputSchema: Record<string, unknown>;
+}
 
-const WEST_BIRTH_MOMENT_SCHEMA = {
-  type: 'object',
-  required: ['utcIso', 'latitudeDeg', 'longitudeDeg'],
-  additionalProperties: false,
-  properties: {
-    name: { type: 'string', maxLength: 120 },
-    utcIso: { type: 'string', format: 'date-time' },
-    latitudeDeg: { type: 'number', minimum: -90, maximum: 90 },
-    longitudeDeg: { type: 'number', minimum: -180, maximum: 180 },
-    elevationMeters: { type: 'number', default: 0 },
-    timezoneId: { type: 'string' },
-  },
-} as const;
+let cachedRemoteTools: readonly RemoteMcpToolDefinition[] | null = null;
+function loadRemoteTools(): readonly RemoteMcpToolDefinition[] {
+  if (!cachedRemoteTools) {
+    cachedRemoteTools = vanmenhWasm<RemoteMcpToolDefinition[]>("mcp.remoteToolsJson", {});
+  }
+  return cachedRemoteTools;
+}
 
-const WEST_CHART_OPTIONS_SCHEMA = {
-  type: 'object',
-  additionalProperties: false,
-  properties: {
-    zodiac: { type: 'string', enum: ['tropical', 'sidereal'], default: 'tropical' },
-    ayanamsa: {
-      type: 'string',
-      enum: ['none', 'lahiri', 'fagan_bradley', 'raman', 'krishnamurti', 'true_citra'],
-      default: 'none',
-    },
-    houseSystem: {
-      type: 'string',
-      enum: [
-        'whole_sign',
-        'placidus',
-        'koch',
-        'porphyry',
-        'equal',
-        'regiomontanus',
-        'campanus',
-        'alcabitius',
-        'topocentric',
-      ],
-      default: 'placidus',
-    },
-    polarFallback: {
-      type: 'string',
-      enum: ['porphyry', 'whole_sign', 'equal'],
-      default: 'whole_sign',
-    },
-    includeAsteroids: { type: 'boolean', default: true },
-    includeMinorAspects: { type: 'boolean', default: false },
-    includeHellenistic: { type: 'boolean', default: true },
-    profectionTargetAge: { type: 'integer', minimum: 0, maximum: 130 },
-  },
-} as const;
-
-export const REMOTE_MCP_TOOLS = [
+export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = new Proxy(
+  [] as RemoteMcpToolDefinition[],
   {
-    name: 'cast_ziwei_bazi_chart',
-    title: 'Cast Zi Wei Dou Shu & BaZi Chart (Zero-Hallucination)',
-    description:
-      'Compute a deterministic Vietnamese Zi Wei Dou Shu (105 natal + 9 Lưu Niên stars across Nam Phái, Toàn Thư, or Bắc Phái Phi Tinh) and BaZi Four Pillars chart using NASA JPL DE440s ephemeris, Vietnam historical timezones, and 63<->34 province GIS.',
-    annotations: READ_ONLY_ANNOTATIONS,
-    inputSchema: {
-      type: 'object',
-      properties: {
-        name: { type: 'string', description: 'Optional display name for the subject.' },
-        date: { type: 'string', description: 'Gregorian birth date in YYYY-MM-DD (e.g. 1996-05-15).' },
-        time: { type: 'string', description: 'Local civil birth time in HH:MM 24h format (e.g. 14:30).' },
-        gender: { type: 'string', enum: ['male', 'female'], description: 'Biological gender (male or female).' },
-        location: { type: 'string', description: 'Birth city or province in Vietnam (e.g. Hà Nội, TP.HCM, Đà Nẵng).' },
-        silo: {
-          type: 'string',
-          enum: ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'],
-          description: 'Zi Wei school (default: nam-phai).',
-        },
-        targetYear: { type: 'integer', description: 'Transit / Lưu Niên year (1900..2100, default: current year).' },
-      },
-      required: ['date', 'time'],
+    get(_t, prop) {
+      const list = loadRemoteTools();
+      const v = Reflect.get(list, prop, list);
+      return typeof v === "function" ? v.bind(list) : v;
+    },
+    ownKeys() {
+      return Reflect.ownKeys(loadRemoteTools());
+    },
+    getOwnPropertyDescriptor(_t, prop) {
+      return Reflect.getOwnPropertyDescriptor(loadRemoteTools(), prop);
     },
   },
-  {
-    name: 'ask_ziwei_master',
-    title: 'Ask Deterministic Zi Wei Expert Question',
-    description:
-      'Answer a targeted life question (career, wealth, relationships, property, health, children, or annual luck) grounded 100% in the subject chart with classical Vietnamese & Chinese citations.',
-    annotations: READ_ONLY_ANNOTATIONS,
-    inputSchema: {
-      type: 'object',
-      properties: {
-        date: { type: 'string', description: 'Gregorian birth date YYYY-MM-DD.' },
-        time: { type: 'string', description: 'Birth time HH:MM (24h).' },
-        gender: { type: 'string', enum: ['male', 'female'] },
-        location: { type: 'string', description: 'Birth location in Vietnam (default: Hà Nội).' },
-        topic: {
-          type: 'string',
-          enum: ['career', 'wealth', 'relationships', 'property', 'health', 'children', 'year'],
-          description: 'Domain topic to focus on.',
-        },
-        question: { type: 'string', description: 'Specific question from the user.' },
-        targetYear: { type: 'integer', description: 'Target year (default: current year).' },
-      },
-      required: ['date', 'time', 'question'],
-    },
-  },
-  {
-    name: 'analyze_hop_ban_synastry',
-    title: 'Analyze 2-Chart Compatibility (Hợp Bàn)',
-    description:
-      'Compute deterministic compatibility (partnership, romance, and parent-child synastry) between two people from their birth dates and times.',
-    annotations: READ_ONLY_ANNOTATIONS,
-    inputSchema: {
-      type: 'object',
-      properties: {
-        personA: {
-          type: 'object',
-          description: 'First person birth details.',
-          properties: {
-            name: { type: 'string' },
-            date: { type: 'string', description: 'YYYY-MM-DD' },
-            time: { type: 'string', description: 'HH:MM' },
-            gender: { type: 'string', enum: ['male', 'female'] },
-            location: { type: 'string' },
-          },
-          required: ['date', 'time'],
-        },
-        personB: {
-          type: 'object',
-          description: 'Second person birth details.',
-          properties: {
-            name: { type: 'string' },
-            date: { type: 'string', description: 'YYYY-MM-DD' },
-            time: { type: 'string', description: 'HH:MM' },
-            gender: { type: 'string', enum: ['male', 'female'] },
-            location: { type: 'string' },
-          },
-          required: ['date', 'time'],
-        },
-        targetYear: { type: 'integer' },
-      },
-      required: ['personA', 'personB'],
-    },
-  },
-  {
-    name: 'cast_liuyao_iching',
-    title: 'Cast I Ching / Liu Yao Hexagram (Chu Dịch Lục Hào)',
-    description:
-      'Cast a deterministic Mai Hoa / Liu Yao 6-line I Ching hexagram with primary/transformed hexagrams, moving lines, and classical Zhouyi texts for a strategic question.',
-    annotations: READ_ONLY_ANNOTATIONS,
-    inputSchema: {
-      type: 'object',
-      properties: {
-        question: { type: 'string', description: 'The question to cast an I Ching hexagram for.' },
-      },
-      required: ['question'],
-    },
-  },
-  {
-    name: 'resolve_vietnam_location',
-    title: 'Resolve Vietnam Bi-Temporal Location (63 <-> 34 GIS)',
-    description:
-      'Resolve any Vietnamese province, district, historical alias (e.g. Sài Gòn, Gia Định, Hà Tây), or WGS-84 coordinate with bidirectional 63 legacy <-> 34 post-2025 province mapping (Nghị quyết 202/2025/QH15), Köppen climate zone, and historical timezone zone.',
-    annotations: READ_ONLY_ANNOTATIONS,
-    inputSchema: {
-      type: 'object',
-      properties: {
-        query: {
-          type: 'string',
-          description: 'Province/district/city name, GSO code, or historical alias (e.g. "Sài Gòn", "Huế", "Hà Nội").',
-        },
-        lat: { type: 'number', minimum: -90, maximum: 90, description: 'Optional WGS-84 latitude.' },
-        lon: { type: 'number', minimum: -180, maximum: 180, description: 'Optional WGS-84 longitude.' },
-      },
-      additionalProperties: false,
-    },
-  },
-  {
-    name: 'convert_vietnam_calendar',
-    title: 'Convert Vietnam Solar <-> Lunar Calendar (JPL DE440s)',
-    description:
-      'Deterministic NASA JPL DE440s (1900-2100) solar <-> lunar calendar conversion, Meeus True Solar Time, 24 Solar Terms, historical Vietnam timezones (1960-1975 South UTC+8 vs North UTC+7), and VN UTC+7 (121-CP) vs CN UTC+8 divergence check.',
-    annotations: READ_ONLY_ANNOTATIONS,
-    inputSchema: {
-      type: 'object',
-      properties: {
-        mode: {
-          type: 'string',
-          enum: ['solar_to_lunar', 'lunar_to_solar'],
-          description: 'Conversion direction. Defaults to "solar_to_lunar".',
-        },
-        year: { type: 'integer', minimum: 1900, maximum: 2100 },
-        month: { type: 'integer', minimum: 1, maximum: 12 },
-        day: { type: 'integer', minimum: 1, maximum: 31 },
-        hour: { type: 'integer', minimum: 0, maximum: 23 },
-        minute: { type: 'integer', minimum: 0, maximum: 59 },
-        second: { type: 'integer', minimum: 0, maximum: 59 },
-        isLeapMonth: { type: 'boolean' },
-        location: { type: 'string' },
-        calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'] },
-        leapMonthPolicy: { type: 'string', enum: ['keep', 'split-15', 'next-month', 'prev-month'] },
-        lateZiPolicy: { type: 'string', enum: ['next-day', 'current-day'] },
-        timeMode: { type: 'string', enum: ['civil', 'true-solar'] },
-      },
-      required: ['year', 'month', 'day'],
-      additionalProperties: false,
-    },
-  },
-  {
-    name: 'find_auspicious_dates',
-    title: 'Find Auspicious Dates (Trạch Nhật Electional Astrology)',
-    description:
-      'Deterministic electional astrology (Trạch Nhật) over NASA JPL DE440s (1900-2100): scores each date in a bounded range (<= 93 days) across 12 Trực, 28 Lunar Mansions, Hoàng/Hắc Đạo days & hours, classical taboos, and optional personal birth-chart resonance.',
-    annotations: READ_ONLY_ANNOTATIONS,
-    inputSchema: {
-      type: 'object',
-      properties: {
-        startDate: { type: 'string', description: 'Start civil date in YYYY-MM-DD format.' },
-        endDate: { type: 'string', description: 'Optional end civil date YYYY-MM-DD (max 93 days inclusive).' },
-        activity: {
-          type: 'string',
-          enum: [
-            'tong-quat',
-            'khai-truong',
-            'ky-hop-dong',
-            'cuoi-hoi',
-            'dong-tho',
-            'nhap-trach',
-            'xuat-hanh',
-            'giao-dich',
-          ],
-        },
-        location: { type: 'string' },
-        calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'] },
-        topN: { type: 'integer', minimum: 1, maximum: 31 },
-        birth: {
-          type: 'object',
-          properties: {
-            year: { type: 'integer', minimum: 1900, maximum: 2100 },
-            month: { type: 'integer', minimum: 1, maximum: 12 },
-            day: { type: 'integer', minimum: 1, maximum: 31 },
-            hour: { type: 'integer', minimum: 0, maximum: 23 },
-            minute: { type: 'integer', minimum: 0, maximum: 59 },
-            gender: { type: 'string', enum: ['male', 'female'] },
-            location: { type: 'string' },
-            calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'] },
-            timeMode: { type: 'string', enum: ['civil', 'true-solar'] },
-          },
-          required: ['year', 'month', 'day', 'hour', 'gender'],
-          additionalProperties: false,
-        },
-      },
-      required: ['startDate'],
-      additionalProperties: false,
-    },
-  },
-  {
-    name: 'cast_western_natal',
-    title: 'Cast Western Natal Chart (JPL DE440s SVNEPH02)',
-    description:
-      'Compute a deterministic Western natal chart (SVNEPH02 NASA JPL DE440s + Small-Body SPK, 9 house systems with >=66.55 deg Polar Fallback, Tropical & 5 Sidereal ayanamsas, Aspects, Hellenistic Dignities & Lots) with RFC 8785 SHA-256.',
-    annotations: READ_ONLY_ANNOTATIONS,
-    inputSchema: {
-      type: 'object',
-      required: ['birth'],
-      additionalProperties: false,
-      properties: {
-        birth: WEST_BIRTH_MOMENT_SCHEMA,
-        options: WEST_CHART_OPTIONS_SCHEMA,
-      },
-    },
-  },
-  {
-    name: 'compute_transits',
-    title: 'Compute Western Planetary Transits',
-    description:
-      'Compute planetary transits at transitUtcIso over a Western natal chart with house placements and applying/separating natal-to-transit aspects.',
-    annotations: READ_ONLY_ANNOTATIONS,
-    inputSchema: {
-      type: 'object',
-      required: ['natal', 'transitUtcIso'],
-      additionalProperties: false,
-      properties: {
-        natal: WEST_BIRTH_MOMENT_SCHEMA,
-        transitUtcIso: { type: 'string', format: 'date-time' },
-        options: WEST_CHART_OPTIONS_SCHEMA,
-      },
-    },
-  },
-  {
-    name: 'compute_synastry',
-    title: 'Compute Western Dual-Chart Synastry',
-    description:
-      'Compute dual-chart Western synastry returning both natal charts, inter-chart aspects, and shortest-arc composite midpoints with RFC 8785 SHA-256.',
-    annotations: READ_ONLY_ANNOTATIONS,
-    inputSchema: {
-      type: 'object',
-      required: ['personA', 'personB'],
-      additionalProperties: false,
-      properties: {
-        personA: WEST_BIRTH_MOMENT_SCHEMA,
-        personB: WEST_BIRTH_MOMENT_SCHEMA,
-        options: WEST_CHART_OPTIONS_SCHEMA,
-      },
-    },
-  },
-  {
-    name: 'compute_profections',
-    title: 'Compute Whole-Sign Annual Profections',
-    description:
-      'Compute Whole-Sign Annual Profection (profected house, sign, Lord of the Year, and activated natal placements) for targetAge.',
-    annotations: READ_ONLY_ANNOTATIONS,
-    inputSchema: {
-      type: 'object',
-      required: ['birth', 'targetAge'],
-      additionalProperties: false,
-      properties: {
-        birth: WEST_BIRTH_MOMENT_SCHEMA,
-        targetAge: { type: 'integer', minimum: 0, maximum: 130 },
-        options: WEST_CHART_OPTIONS_SCHEMA,
-      },
-    },
-  },
-  {
-    name: 'cast_qimen_chart',
-    title: 'Cast QiMen Dun Jia Chart (Chai Bu Thời Gia Kỳ Môn Độn Giáp)',
-    description:
-      'Cast a deterministic Chai Bu (拆補) Thời Gia Chuyển Bàn QiMen Dun Jia (Kỳ Môn Độn Giáp) chart using NASA JPL DE440s 24 Solar Terms: Yang/Yin Dun, Thượng/Trung/Hạ Nguyên (Yuan), Ju (1..9), Earth & Heaven Plates, 9 Stars (Cửu Tinh), 8 Gates (Bát Môn), 8 Deities (Bát Thần), Tuần Thủ, Trực Phù, Trực Sử, Tuần Không, Mã Tinh, and RFC 8785 SHA-256 digest.',
-    annotations: READ_ONLY_ANNOTATIONS,
-    inputSchema: {
-      type: 'object',
-      required: ['year', 'month', 'day', 'hour'],
-      additionalProperties: false,
-      properties: {
-        year: { type: 'integer', minimum: 1900, maximum: 2100 },
-        month: { type: 'integer', minimum: 1, maximum: 12 },
-        day: { type: 'integer', minimum: 1, maximum: 31 },
-        hour: { type: 'integer', minimum: 0, maximum: 23 },
-        minute: { type: 'integer', minimum: 0, maximum: 59, description: 'Default 0.' },
-        second: { type: 'integer', minimum: 0, maximum: 59, description: 'Default 0.' },
-        location: { type: 'string', description: 'Location in Vietnam (default "Hà Nội").' },
-        calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'] },
-        timeMode: { type: 'string', enum: ['civil', 'true-solar'] },
-        lateZiPolicy: { type: 'string', enum: ['next-day', 'current-day'] },
-      },
-    },
-  },
-] as const;
+);
 
 function sha256Buffer(value: string): Buffer {
   return createHash('sha256').update(value, 'utf8').digest();
