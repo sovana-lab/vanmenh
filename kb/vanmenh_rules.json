@@ -28335,6 +28335,831 @@
     "frequencyBps": 92
   },
   {
+    "id": "VM-BP-001",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "tai",
+    "polarity": "CAT",
+    "when": {
+      "op": "palace_flies_sihua_to",
+      "fromPalace": "Mệnh",
+      "toPalace": "Tài Bạch",
+      "transform": "Hóa Lộc",
+      "mode": "NHAP_CUNG",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Mệnh Phi Lộc Nhập Tài] Thiên Can cung Mệnh phi Hóa Lộc nhập cung Tài Bạch: bản thân có duyên tự lực kiếm tiền, tâm trí hướng về sinh tài và dễ tạo dòng thu nhập bền vững.",
+    "actionableAdviceVi": "Chủ động phát triển năng lực tạo doanh thu trực tiếp thay vì phụ thuộc vào nguồn vốn thụ động từ bên ngoài.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Phi Cung Tứ Hóa Quyết (Mệnh Cung Phi Lộc Nhập Tài Bạch)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.318,
+    "frequencyBps": 832
+  },
+  {
+    "id": "VM-BP-002",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "quan",
+    "polarity": "CAT",
+    "when": {
+      "op": "palace_flies_sihua_to",
+      "fromPalace": "Mệnh",
+      "toPalace": "Quan Lộc",
+      "transform": "Hóa Lộc",
+      "mode": "NHAP_CUNG",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Mệnh Phi Lộc Nhập Quan] Cung Mệnh phi Hóa Lộc nhập cung Quan Lộc: đương số yêu thích công việc, có duyên nghề nghiệp tốt và thường gặp thuận lợi khi mở rộng sự nghiệp.",
+    "actionableAdviceVi": "Đầu tư sâu vào chuyên môn cốt lõi và mở rộng quy mô dự án tại lĩnh vực mình đam mê nhất.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Phi Cung Tứ Hóa Quyết (Mệnh Cung Phi Lộc Nhập Quan Lộc)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.488,
+    "frequencyBps": 849
+  },
+  {
+    "id": "VM-BP-003",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "quan",
+    "polarity": "CAT",
+    "when": {
+      "op": "palace_flies_sihua_to",
+      "fromPalace": "Mệnh",
+      "toPalace": "Quan Lộc",
+      "transform": "Hóa Quyền",
+      "mode": "NHAP_CUNG",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Mệnh Phi Quyền Nhập Quan] Cung Mệnh phi Hóa Quyền nhập cung Quan Lộc: đương số có khát vọng làm chủ, quyết đoán trong quản trị và thường nắm thực quyền trong môi trường công sở hoặc kinh doanh.",
+    "actionableAdviceVi": "Phát huy năng lực điều hành gắn với cơ chế phân quyền rõ ràng để tránh ôm đồm quá tải.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Phi Cung Tứ Hóa Quyết (Mệnh Cung Phi Quyền Nhập Quan Lộc)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.573,
+    "frequencyBps": 857
+  },
+  {
+    "id": "VM-BP-004",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "quan",
+    "polarity": "CAT",
+    "when": {
+      "op": "palace_flies_sihua_to",
+      "fromPalace": "Mệnh",
+      "toPalace": "Quan Lộc",
+      "transform": "Hóa Khoa",
+      "mode": "NHAP_CUNG",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Mệnh Phi Khoa Nhập Quan] Cung Mệnh phi Hóa Khoa nhập cung Quan Lộc: tác phong làm việc bài bản, coi trọng uy tín học thuật – chuyên môn và dễ được quý nhân đồng nghiệp nâng đỡ.",
+    "actionableAdviceVi": "Xây dựng thương hiệu cá nhân dựa trên tri thức chuẩn mực, chứng chỉ chuyên sâu và quy trình minh bạch.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Phi Cung Tứ Hóa Quyết (Mệnh Cung Phi Khoa Nhập Quan Lộc)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.227,
+    "frequencyBps": 823
+  },
+  {
+    "id": "VM-BP-005",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "tai",
+    "polarity": "TRUNG",
+    "when": {
+      "op": "palace_flies_sihua_to",
+      "fromPalace": "Mệnh",
+      "toPalace": "Tài Bạch",
+      "transform": "Hóa Kỵ",
+      "mode": "NHAP_CUNG",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Mệnh Phi Kỵ Nhập Tài] Cung Mệnh phi Hóa Kỵ nhập cung Tài Bạch (Lục Nội Cung thu tàng): tâm trí rất coi trọng tiền bạc và tiết kiệm chặt chẽ, nhưng dễ lo âu về dòng tiền và xung chiếu cung Phúc Đức.",
+    "actionableAdviceVi": "Lập kế hoạch tài chính dự phòng minh bạch và dành ngân sách hợp lý cho sức khỏe tinh thần để tránh áp lực kéo dài.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Mệnh Kỵ Nhập Tài Thu Tàng Luận (Xung Phúc Đức)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.221,
+    "frequencyBps": 822
+  },
+  {
+    "id": "VM-BP-006",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "quan",
+    "polarity": "TRUNG",
+    "when": {
+      "op": "palace_flies_sihua_to",
+      "fromPalace": "Mệnh",
+      "toPalace": "Quan Lộc",
+      "transform": "Hóa Kỵ",
+      "mode": "NHAP_CUNG",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Mệnh Phi Kỵ Nhập Quan] Cung Mệnh phi Hóa Kỵ nhập cung Quan Lộc: đương số dồn nhiều tâm huyết, chấp niệm vào sự nghiệp nên làm việc rất bền bỉ, song dễ tự tạo áp lực và xung chiếu cung Phu Thê.",
+    "actionableAdviceVi": "Cân bằng thời gian giữa công việc và gia đạo, tránh mang căng thẳng nghề nghiệp về đời sống hôn nhân.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Mệnh Kỵ Nhập Quan Chấp Niệm Sự Nghiệp Luận",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.482,
+    "frequencyBps": 848
+  },
+  {
+    "id": "VM-BP-007",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "tai",
+    "polarity": "CAT",
+    "when": {
+      "op": "palace_flies_sihua_to",
+      "fromPalace": "Tài Bạch",
+      "toPalace": "Mệnh",
+      "transform": "Hóa Lộc",
+      "mode": "NHAP_CUNG",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Tài Phi Lộc Nhập Mệnh] Cung Tài Bạch phi Hóa Lộc nhập cung Mệnh: tiền tài chủ động tìm đến đương số, cơ hội thu nhập đến thuận tay và dễ chuyển hóa thành phúc lợi cá nhân.",
+    "actionableAdviceVi": "Tận dụng các kênh thu nhập tự nhiên và tái đầu tư có kỷ luật vào tài sản sinh lời dài hạn.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Tài Bạch Phi Lộc Nhập Mệnh (Tài Lai Tựu Ngã)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.524,
+    "frequencyBps": 852
+  },
+  {
+    "id": "VM-BP-008",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "dien",
+    "polarity": "CAT",
+    "when": {
+      "op": "palace_flies_sihua_to",
+      "fromPalace": "Tài Bạch",
+      "toPalace": "Điền Trạch",
+      "transform": "Hóa Lộc",
+      "mode": "NHAP_CUNG",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Tài Phi Lộc Nhập Điền] Cung Tài Bạch phi Hóa Lộc nhập cung Điền Trạch (Tài Khố): dòng tiền kiếm được dễ tích tụ vào bất động sản, gia sản và nền tảng kinh tế vững chắc cho gia đình.",
+    "actionableAdviceVi": "Ưu tiên chiến lược tích lũy tài sản thực (nhà đất, quỹ dự trữ dài hạn) thay vì đầu cơ ngắn hạn.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Tài Lộc Nhập Điền Khố Tích Tụ Luận",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.049,
+    "frequencyBps": 805
+  },
+  {
+    "id": "VM-BP-009",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "dien",
+    "polarity": "CAT",
+    "when": {
+      "op": "palace_flies_sihua_to",
+      "fromPalace": "Tài Bạch",
+      "toPalace": "Điền Trạch",
+      "transform": "Hóa Kỵ",
+      "mode": "NHAP_CUNG",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Tài Phi Kỵ Nhập Điền] Cung Tài Bạch phi Hóa Kỵ nhập cung Điền Trạch: trong Bắc Phái đây là thế \"Kỵ nhập Điền khố\" — tiền bạc quy về kho cất giữ, chi tiêu thận trọng và có xu hướng gom tài sản.",
+    "actionableAdviceVi": "Kiểm soát tính thanh khoản của tài sản cố định để vừa giữ được kho tài sản vừa đủ dòng tiền xoay vòng.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Tài Kỵ Nhập Khố Thu Tàng Quyết",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.29,
+    "frequencyBps": 829
+  },
+  {
+    "id": "VM-BP-010",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "tai",
+    "polarity": "CAT",
+    "when": {
+      "op": "palace_flies_sihua_to",
+      "fromPalace": "Quan Lộc",
+      "toPalace": "Tài Bạch",
+      "transform": "Hóa Lộc",
+      "mode": "NHAP_CUNG",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Quan Phi Lộc Nhập Tài] Cung Quan Lộc phi Hóa Lộc nhập cung Tài Bạch: công việc và sự nghiệp trực tiếp sinh ra lợi nhuận thực chất, càng chuyên tâm nghề nghiệp càng vượng tài lộc.",
+    "actionableAdviceVi": "Tập trung mở rộng doanh số và giá trị từ nghề chính thay vì phân tán vốn sang lĩnh vực trái tay.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Quan Lộc Phi Lộc Nhập Tài Bạch (Nghiệp Sinh Tài)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.476,
+    "frequencyBps": 848
+  },
+  {
+    "id": "VM-BP-011",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "phu_the",
+    "polarity": "CAT",
+    "when": {
+      "op": "palace_flies_sihua_to",
+      "fromPalace": "Phu Thê",
+      "toPalace": "Mệnh",
+      "transform": "Hóa Lộc",
+      "mode": "NHAP_CUNG",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Phu Thê Phi Lộc Nhập Mệnh] Cung Phu Thê phi Hóa Lộc nhập cung Mệnh: người bạn đời có tình cảm nồng hậu, bao dung và thường mang lại trợ lực tinh thần hoặc tài chính cho đương số.",
+    "actionableAdviceVi": "Trân trọng và hồi đáp sự chăm sóc của bạn đời bằng giao tiếp ấm áp, minh bạch trong các quyết định chung.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Phu Thê Phi Lộc Nhập Mệnh (Phối Ngẫu Hữu Tình)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.319,
+    "frequencyBps": 832
+  },
+  {
+    "id": "VM-BP-012",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "phu_the",
+    "polarity": "HUNG",
+    "when": {
+      "op": "palace_flies_sihua_to",
+      "fromPalace": "Phu Thê",
+      "toPalace": "Mệnh",
+      "transform": "Hóa Kỵ",
+      "mode": "NHAP_CUNG",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Phu Thê Phi Kỵ Nhập Mệnh] Cung Phu Thê phi Hóa Kỵ nhập cung Mệnh: duyên nợ hôn nhân sâu nặng nhưng dễ có tâm lý kiểm soát, ghen tuông hoặc áp đặt kỳ vọng từ phía bạn đời.",
+    "actionableAdviceVi": "Thiết lập ranh giới tôn trọng lẫn nhau ngay từ đầu và hóa giải hiểu lầm bằng đối thoại thẳng thắn thay vì im lặng.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Phu Thê Phi Kỵ Nhập Mệnh (Chấp Niệm Duyên Nợ)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.485,
+    "frequencyBps": 849
+  },
+  {
+    "id": "VM-BP-013",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "phuc",
+    "polarity": "CAT",
+    "when": {
+      "op": "palace_flies_sihua_to",
+      "fromPalace": "Phúc Đức",
+      "toPalace": "Tài Bạch",
+      "transform": "Hóa Lộc",
+      "mode": "NHAP_CUNG",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Phúc Đức Phi Lộc Nhập Tài] Cung Phúc Đức phi Hóa Lộc nhập cung Tài Bạch: nền tảng phúc khí, tư duy lạc quan và dòng họ có duyên hỗ trợ giúp đường tài lộc hanh thông nhẹ nhàng.",
+    "actionableAdviceVi": "Nuôi dưỡng đạo đức kinh doanh và các hoạt động thiện nguyện vì phúc đức trực tiếp nuôi dưỡng tài vận.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Phúc Đức Vi Tài Chi Nguyên (Phúc Lộc Nhập Tài)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.319,
+    "frequencyBps": 832
+  },
+  {
+    "id": "VM-BP-014",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "thien_di",
+    "polarity": "CAT",
+    "when": {
+      "op": "palace_flies_sihua_to",
+      "fromPalace": "Thiên Di",
+      "toPalace": "Mệnh",
+      "transform": "Hóa Lộc",
+      "mode": "NHAP_CUNG",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Thiên Di Phi Lộc Nhập Mệnh] Cung Thiên Di phi Hóa Lộc nhập cung Mệnh: ra ngoài xã hội dễ gặp quý nhân, khách hàng thiện chí và cơ hội phát triển thuận lợi ở phương xa.",
+    "actionableAdviceVi": "Mở rộng mạng lưới đối ngoại, công tác liên vùng hoặc thị trường quốc tế để đón dòng cơ hội bên ngoài.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Thiên Di Phi Lộc Nhập Mệnh (Xuất Ngoại Đắc Quý)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.058,
+    "frequencyBps": 806
+  },
+  {
+    "id": "VM-BP-015",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "phu_mau",
+    "polarity": "CAT",
+    "when": {
+      "op": "palace_flies_sihua_to",
+      "fromPalace": "Phụ Mẫu",
+      "toPalace": "Mệnh",
+      "transform": "Hóa Khoa",
+      "mode": "NHAP_CUNG",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Phụ Mẫu Phi Khoa Nhập Mệnh] Cung Phụ Mẫu phi Hóa Khoa nhập cung Mệnh: cha mẹ, thầy cô hoặc cấp trên có ảnh hưởng giáo dục ôn hòa, văn nhã và là chỗ dựa tri thức bền vững.",
+    "actionableAdviceVi": "Giữ liên kết chặt chẽ với người dẫn dắt và phát huy truyền thống học vấn, lễ nghĩa của gia đình.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Phụ Mẫu Phi Khoa Nhập Mệnh (Trưởng Bối Quý Nhân)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.403,
+    "frequencyBps": 840
+  },
+  {
+    "id": "VM-BP-016",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "no_boc",
+    "polarity": "HUNG",
+    "when": {
+      "op": "palace_flies_sihua_to",
+      "fromPalace": "Nô Bộc",
+      "toPalace": "Mệnh",
+      "transform": "Hóa Kỵ",
+      "mode": "NHAP_CUNG",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Nô Bộc Phi Kỵ Nhập Mệnh] Cung Nô Bộc (Giao Hữu) phi Hóa Kỵ nhập cung Mệnh: bạn bè, cộng sự hoặc nhân sự dễ mang lại phiền toái, thị phi hoặc kéo đương số vào trách nhiệm liên đới.",
+    "actionableAdviceVi": "Thận trọng khi đứng tên bảo lãnh, góp vốn chung với bạn bè; mọi hợp tác cần hợp đồng rạch ròi.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Giao Hữu Phi Kỵ Nhập Mệnh (Tổn Hữu Chi Tượng)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.519,
+    "frequencyBps": 852
+  },
+  {
+    "id": "VM-BP-017",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "menh",
+    "polarity": "TRUNG",
+    "when": {
+      "op": "palace_has_tu_hoa",
+      "palace": "Mệnh",
+      "direction": "LY_TAM",
+      "transform": "Hóa Lộc",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Mệnh Cung Ly Tâm Tự Hóa Lộc] Cung Mệnh có Ly Tâm Tự Hóa Lộc: tính tình cởi mở, hào phóng, dễ tạo thiện cảm tức thì nhưng cảm xúc và động lực dễ đến nhanh đi nhanh nếu thiếu kỷ luật.",
+    "actionableAdviceVi": "Biến sự cởi mở thành thế mạnh giao tiếp, đồng thời thiết lập thói quen kiên trì để giữ thành quả lâu dài.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Tự Hóa Quyết (Ly Tâm Tự Hóa Lộc Chi Tượng)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.289,
+    "frequencyBps": 829
+  },
+  {
+    "id": "VM-BP-018",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "menh",
+    "polarity": "TRUNG",
+    "when": {
+      "op": "palace_has_tu_hoa",
+      "palace": "Mệnh",
+      "direction": "LY_TAM",
+      "transform": "Hóa Quyền",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Mệnh Cung Ly Tâm Tự Hóa Quyền] Cung Mệnh có Ly Tâm Tự Hóa Quyền: cá tính mạnh mẽ, tự chủ cao và thích phản ứng nhanh trước thách thức, đôi khi dễ bộc phát ý chí cá nhân quá gắt.",
+    "actionableAdviceVi": "Rèn luyện nghệ thuật lắng nghe trước khi ra quyết định để sức mạnh chủ động không biến thành xung đột không cần thiết.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Tự Hóa Quyết (Ly Tâm Tự Hóa Quyền Chi Tượng)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.08,
+    "frequencyBps": 808
+  },
+  {
+    "id": "VM-BP-019",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "menh",
+    "polarity": "CAT",
+    "when": {
+      "op": "palace_has_tu_hoa",
+      "palace": "Mệnh",
+      "direction": "LY_TAM",
+      "transform": "Hóa Khoa",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Mệnh Cung Ly Tâm Tự Hóa Khoa] Cung Mệnh có Ly Tâm Tự Hóa Khoa: đương số có phong thái điềm đạm, tự biết tiết chế cảm xúc và có khả năng tự hóa giải rắc rối bằng lý trí, học thức.",
+    "actionableAdviceVi": "Duy trì thói quen học tập suốt đời và phát huy phong thái chuyên gia ôn hòa trong các tình huống nhạy cảm.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Tự Hóa Quyết (Ly Tâm Tự Hóa Khoa Tự Giải Ách)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.557,
+    "frequencyBps": 856
+  },
+  {
+    "id": "VM-BP-020",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "menh",
+    "polarity": "HUNG",
+    "when": {
+      "op": "palace_has_tu_hoa",
+      "palace": "Mệnh",
+      "direction": "LY_TAM",
+      "transform": "Hóa Kỵ",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Mệnh Cung Ly Tâm Tự Hóa Kỵ] Cung Mệnh có Ly Tâm Tự Hóa Kỵ: dễ tự mâu thuẫn nội tâm, hay nghĩ nhiều rồi tự làm hao tổn lợi thế của mình hoặc bỏ lỡ cơ hội vào phút chót.",
+    "actionableAdviceVi": "Viết rõ tiêu chí ra quyết định trước khi hành động để tránh dao động hoặc tự phá vỡ kế hoạch đã chọn.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Tự Hóa Quyết (Ly Tâm Tự Hóa Kỵ Hao Tán Luận)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.242,
+    "frequencyBps": 824
+  },
+  {
+    "id": "VM-BP-021",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "tai",
+    "polarity": "HUNG",
+    "when": {
+      "op": "palace_has_tu_hoa",
+      "palace": "Tài Bạch",
+      "direction": "LY_TAM",
+      "transform": "Hóa Lộc",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Tài Bạch Ly Tâm Tự Hóa Lộc] Cung Tài Bạch có Ly Tâm Tự Hóa Lộc: kiếm tiền nhanh và phóng khoáng nhưng dòng tiền dễ \"tự hóa xuất\" — chi tiêu rộng tay, khó giữ tiền mặt lâu.",
+    "actionableAdviceVi": "Tự động trích lập khoản tiết kiệm hoặc đầu tư cố định ngay khi nhận thu nhập để ngăn dòng tiền trôi đi.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Tài Cung Tự Hóa Lộc Xuất Luận",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.56,
+    "frequencyBps": 856
+  },
+  {
+    "id": "VM-BP-022",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "tai",
+    "polarity": "HUNG",
+    "when": {
+      "op": "palace_has_tu_hoa",
+      "palace": "Tài Bạch",
+      "direction": "LY_TAM",
+      "transform": "Hóa Kỵ",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Tài Bạch Ly Tâm Tự Hóa Kỵ] Cung Tài Bạch có Ly Tâm Tự Hóa Kỵ: dòng tiền dễ biến động thất thường, có xu hướng phát sinh khoản chi ngoài dự kiến hoặc khó giữ vốn khi đầu tư mạo hiểm.",
+    "actionableAdviceVi": "Tránh đòn bẩy tài chính cao, quản trị dòng tiền theo hạn mức tuần/tháng và luôn giữ quỹ dự phòng khẩn cấp.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Tài Cung Tự Hóa Kỵ Phá Hao Luận",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.446,
+    "frequencyBps": 845
+  },
+  {
+    "id": "VM-BP-023",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "quan",
+    "polarity": "TRUNG",
+    "when": {
+      "op": "palace_has_tu_hoa",
+      "palace": "Quan Lộc",
+      "direction": "LY_TAM",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Quan Lộc Ly Tâm Tự Hóa] Cung Quan Lộc có Ly Tâm Tự Hóa: nghề nghiệp dễ có chu kỳ thay đổi vai trò, chuyển hướng dự án hoặc tự làm mới phương thức làm việc theo từng đại vận.",
+    "actionableAdviceVi": "Chủ động nâng cấp kỹ năng linh hoạt và chuẩn bị lộ trình chuyển đổi nghề nghiệp có tính toán thay vì phản ứng bị động.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Quan Cung Tự Hóa Biến Động Luận",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 30.983,
+    "frequencyBps": 3098
+  },
+  {
+    "id": "VM-BP-024",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "phu_the",
+    "polarity": "HUNG",
+    "when": {
+      "op": "palace_has_tu_hoa",
+      "palace": "Phu Thê",
+      "direction": "LY_TAM",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Phu Thê Ly Tâm Tự Hóa] Cung Phu Thê có Ly Tâm Tự Hóa: tình cảm hôn nhân dễ phát sinh biến số, khoảng cách cảm xúc hoặc thay đổi tâm ý nếu hai người thiếu sự gắn kết chủ động.",
+    "actionableAdviceVi": "Duy trì thói quen trò chuyện định kỳ, tôn trọng không gian riêng nhưng luôn giữ cam kết chung rõ ràng.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Phu Thê Tự Hóa Ly Tâm Chi Tượng",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 30.249,
+    "frequencyBps": 3025
+  },
+  {
+    "id": "VM-BP-025",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "menh",
+    "polarity": "CAT",
+    "when": {
+      "op": "palace_has_tu_hoa",
+      "palace": "Mệnh",
+      "direction": "HUONG_TAM",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Mệnh Cung Hướng Tâm Tự Hóa] Cung Mệnh có Hướng Tâm Tự Hóa (phi hóa nhập đối cung Thiên Di): nội lực hướng ra xã hội rất rõ, có động lực phấn đấu vươn ra ngoài và tạo dấu ấn công chúng.",
+    "actionableAdviceVi": "Định hướng phát triển ở môi trường rộng mở, tận dụng các cơ hội giao thương, đối ngoại và hợp tác liên vùng.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Hướng Tâm Tự Hóa Quyết (Nội Hướng Ngoại Phát)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 30.187,
+    "frequencyBps": 3019
+  },
+  {
+    "id": "VM-BP-026",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "dien",
+    "polarity": "TRUNG",
+    "when": {
+      "op": "palace_has_tu_hoa",
+      "palace": "Điền Trạch",
+      "direction": "HUONG_TAM",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Điền Trạch Hướng Tâm Tự Hóa] Cung Điền Trạch có Hướng Tâm Tự Hóa hướng về cung Tử Tức: nguồn lực gia sản và tổ ấm thường hướng về việc nuôi dưỡng, đầu tư cho con cái hoặc mở rộng hợp tác.",
+    "actionableAdviceVi": "Hoạch định rõ ngân sách gia đình và phần đầu tư giáo dục con cái để cân bằng giữa tích lũy và chi tiêu.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Điền Trạch Hướng Tâm Tự Hóa (Điền Tử Tuyến)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 31.012,
+    "frequencyBps": 3101
+  },
+  {
+    "id": "VM-BP-027",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "menh",
+    "polarity": "CAT",
+    "when": {
+      "op": "lai_nhan_cung_in",
+      "palaceGroup": "LUC_NOI_CUNG",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Lai Nhân Cung Tại Lục Nội Cung] Lai Nhân Cung (cung đồng Thiên Can với Năm Sinh) nằm trong Lục Nội Cung (Mệnh, Tài, Quan, Điền, Phúc, Tật): trọng tâm nhân sinh quy về tự lực cánh sinh và tự chủ định mệnh.",
+    "actionableAdviceVi": "Tập trung xây dựng nội lực, tài sản và chuyên môn tự thân thay vì trông chờ quá nhiều vào yếu tố bên ngoài.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Lai Nhân Cung Quyết (Lục Nội Cung Tự Lập Cách)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 49.997,
+    "frequencyBps": 5000
+  },
+  {
+    "id": "VM-BP-028",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "thien_di",
+    "polarity": "TRUNG",
+    "when": {
+      "op": "lai_nhan_cung_in",
+      "palaceGroup": "LUC_NGOAI_CUNG",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Lai Nhân Cung Tại Lục Ngoại Cung] Lai Nhân Cung nằm trong Lục Ngoại Cung (Phu Thê, Thiên Di, Nô Bộc, Phụ Mẫu, Huynh Đệ, Tử Tức): nhân duyên và thành tựu gắn mật thiết với đối tác, xã hội và người thân.",
+    "actionableAdviceVi": "Đầu tư nghiêm túc vào xây dựng mạng lưới nhân mạch, chọn đúng bạn đồng hành và môi trường hợp tác.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Lai Nhân Cung Quyết (Lục Ngoại Cung Tha Lực Cách)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 50.003,
+    "frequencyBps": 5000
+  },
+  {
+    "id": "VM-BP-029",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "menh",
+    "polarity": "CAT",
+    "when": {
+      "op": "lai_nhan_cung_in",
+      "palaces": [
+        "Mệnh"
+      ],
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Lai Nhân Cung Tại Mệnh] Lai Nhân Cung tọa thủ ngay cung Mệnh: ý chí độc lập rất mạnh, bản thân là cội nguồn khởi phát cả cát hung lẫn cơ hội lớn nhất trong cuộc đời.",
+    "actionableAdviceVi": "Giữ kỷ luật tự thân cao và chủ động cầm lái các bước ngoặt lớn thay vì giao phó quyết định cho người khác.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Lai Nhân Tại Mệnh (Tự Lập Tự Cường Luận)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.322,
+    "frequencyBps": 832
+  },
+  {
+    "id": "VM-BP-030",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "tai",
+    "polarity": "CAT",
+    "when": {
+      "op": "lai_nhan_cung_in",
+      "palaces": [
+        "Tài Bạch"
+      ],
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Lai Nhân Cung Tại Tài Bạch] Lai Nhân Cung đóng tại cung Tài Bạch: duyên nghiệp cả đời xoay quanh tài chính, thương mại và quản trị dòng tiền; có bản năng nhạy bén với giá trị kinh tế.",
+    "actionableAdviceVi": "Phát triển nghề nghiệp gắn với kinh tế, tài chính, thương mại hoặc đầu tư minh bạch để đi đúng sở trường.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Lai Nhân Tại Tài Bạch (Tài Duyên Trọng Tâm)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.321,
+    "frequencyBps": 832
+  },
+  {
+    "id": "VM-BP-031",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "quan",
+    "polarity": "CAT",
+    "when": {
+      "op": "lai_nhan_cung_in",
+      "palaces": [
+        "Quan Lộc"
+      ],
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Lai Nhân Cung Tại Quan Lộc] Lai Nhân Cung đóng tại cung Quan Lộc: sự nghiệp và vị thế xã hội là trục trung tâm của đời người; đương số dễ toàn tâm cống hiến cho lý tưởng nghề nghiệp.",
+    "actionableAdviceVi": "Chọn lĩnh vực có lộ trình thăng tiến dài hạn và giữ cân bằng sức khỏe trong giai đoạn tăng tốc sự nghiệp.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Lai Nhân Tại Quan Lộc (Sự Nghiệp Trọng Tâm)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.342,
+    "frequencyBps": 834
+  },
+  {
+    "id": "VM-BP-032",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "phu_the",
+    "polarity": "TRUNG",
+    "when": {
+      "op": "lai_nhan_cung_in",
+      "palaces": [
+        "Phu Thê"
+      ],
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Lai Nhân Cung Tại Phu Thê] Lai Nhân Cung đóng tại cung Phu Thê: hôn nhân và người bạn đời đóng vai trò bước ngoặt lớn đối với vận mệnh, cảm xúc lẫn sự nghiệp của đương số.",
+    "actionableAdviceVi": "Coi trọng sự tương hợp giá trị sống khi kết hôn và cùng bạn đời xây dựng mục tiêu chung dài hạn.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Lai Nhân Tại Phu Thê (Hôn Nhân Duyên Nghiệp)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.334,
+    "frequencyBps": 833
+  },
+  {
+    "id": "VM-BP-033",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "dien",
+    "polarity": "CAT",
+    "when": {
+      "op": "lai_nhan_cung_in",
+      "palaces": [
+        "Điền Trạch"
+      ],
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Lai Nhân Cung Tại Điền Trạch] Lai Nhân Cung đóng tại cung Điền Trạch: gia đạo, tổ ấm và bất động sản là trụ cột tạo nên cảm giác an toàn và động lực phấn đấu suốt đời.",
+    "actionableAdviceVi": "Xây dựng nền tảng gia đình vững chắc và ưu tiên tích lũy tài sản bền vững như nhà đất hoặc doanh nghiệp gia đình.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Lai Nhân Tại Điền Trạch (Gia Đạo Tài Khố)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.328,
+    "frequencyBps": 833
+  },
+  {
+    "id": "VM-BP-034",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "phuc",
+    "polarity": "CAT",
+    "when": {
+      "op": "lai_nhan_cung_in",
+      "palaces": [
+        "Phúc Đức"
+      ],
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Lai Nhân Cung Tại Phúc Đức] Lai Nhân Cung đóng tại cung Phúc Đức: đời sống tinh thần, lý tưởng sống, dòng họ và giá trị văn hóa – triết lý là nguồn năng lượng dẫn dắt số mệnh.",
+    "actionableAdviceVi": "Duy trì sự an tịnh nội tâm, học hỏi triết lý sống sâu sắc và gắn kết với truyền thống tốt đẹp của gia tộc.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Lai Nhân Tại Phúc Đức (Tâm Linh Phúc Nguyên)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.333,
+    "frequencyBps": 833
+  },
+  {
+    "id": "VM-BP-035",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "menh",
+    "polarity": "HUNG",
+    "when": {
+      "op": "palace_flies_sihua_to",
+      "fromPalace": "Thiên Di",
+      "toPalace": "Mệnh",
+      "transform": "Hóa Kỵ",
+      "mode": "XUNG_CHIEU",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Thiên Di Phi Kỵ Xung Mệnh] Cung Thiên Di phi Hóa Kỵ xung chiếu bản Mệnh: môi trường bên ngoài hoặc các chuyến đi xa dễ mang lại áp lực bất ngờ, cần thận trọng khi thay đổi địa bàn.",
+    "actionableAdviceVi": "Chuẩn bị kỹ phương án dự phòng trước mỗi chuyến đi xa, giữ thái độ hòa nhã khi giao tiếp xã hội.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Phi Kỵ Xung Chiếu Quyết (Thiên Di Kỵ Xung Mệnh)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.448,
+    "frequencyBps": 845
+  },
+  {
+    "id": "VM-BP-036",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "tai",
+    "polarity": "HUNG",
+    "when": {
+      "op": "palace_flies_sihua_to",
+      "fromPalace": "Phúc Đức",
+      "toPalace": "Tài Bạch",
+      "transform": "Hóa Kỵ",
+      "mode": "XUNG_CHIEU",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Phúc Đức Phi Kỵ Xung Tài] Cung Phúc Đức phi Hóa Kỵ xung chiếu cung Tài Bạch: tâm lý nóng vội hoặc quyết định cảm tính dễ làm hao tổn nguồn tiền, khó tụ tài nếu thiếu kỷ luật.",
+    "actionableAdviceVi": "Tuyệt đối tránh đầu tư theo cảm xúc nhất thời; luôn kiểm chứng dữ liệu khách quan trước khi giải ngân.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Phúc Tài Tuyến Xung Chiếu Luận (Phúc Kỵ Xung Tài)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.391,
+    "frequencyBps": 839
+  },
+  {
+    "id": "VM-BP-037",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "phu_the",
+    "polarity": "HUNG",
+    "when": {
+      "op": "palace_flies_sihua_to",
+      "fromPalace": "Quan Lộc",
+      "toPalace": "Phu Thê",
+      "transform": "Hóa Kỵ",
+      "mode": "XUNG_CHIEU",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Quan Lộc Phi Kỵ Xung Phu Thê] Cung Quan Lộc phi Hóa Kỵ xung chiếu cung Phu Thê: áp lực công việc hoặc lịch trình bận rộn dễ tác động tiêu cực đến sự hòa hợp của hôn nhân.",
+    "actionableAdviceVi": "Đặt lịch dành riêng cho gia đình và chia sẻ sớm áp lực công việc để bạn đời thấu hiểu thay vì xa cách.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Phu Quan Tuyến Xung Chiếu Luận (Quan Kỵ Xung Phu Thê)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.427,
+    "frequencyBps": 843
+  },
+  {
+    "id": "VM-BP-038",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "dien",
+    "polarity": "HUNG",
+    "when": {
+      "op": "palace_flies_sihua_to",
+      "fromPalace": "Tử Tức",
+      "toPalace": "Điền Trạch",
+      "transform": "Hóa Kỵ",
+      "mode": "XUNG_CHIEU",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Tử Tức Phi Kỵ Xung Điền Trạch] Cung Tử Tức phi Hóa Kỵ xung chiếu cung Điền Trạch: việc hợp tác đầu tư bên ngoài hoặc chi phí phát sinh liên quan con cái dễ gây biến động gia sản.",
+    "actionableAdviceVi": "Tách bạch tài sản gia đình với vốn góp hợp tác bên ngoài để bảo vệ an toàn cho tổ ấm.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Tử Điền Tuyến Xung Chiếu Luận (Tử Kỵ Xung Điền)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.48,
+    "frequencyBps": 848
+  },
+  {
+    "id": "VM-BP-039",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "tat_ach",
+    "polarity": "HUNG",
+    "when": {
+      "op": "palace_flies_sihua_to",
+      "fromPalace": "Phụ Mẫu",
+      "toPalace": "Tật Ách",
+      "transform": "Hóa Kỵ",
+      "mode": "XUNG_CHIEU",
+      "silo": "bac-phai-phi-tinh"
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Phụ Mẫu Phi Kỵ Xung Tật Ách] Cung Phụ Mẫu phi Hóa Kỵ xung chiếu cung Tật Ách: trong trục Phụ – Tật (tuyến văn thư và thể chất), cần lưu tâm sức khỏe di truyền, giấc ngủ và giấy tờ pháp lý.",
+    "actionableAdviceVi": "Khám sức khỏe định kỳ theo tiền sử gia đình và rà soát kỹ hồ sơ, hợp đồng pháp lý trước khi ký kết.",
+    "classicalSource": "Khâm Thiên Tứ Hóa · Phụ Tật Tuyến Xung Chiếu Luận (Phụ Kỵ Xung Tật)",
+    "classicalStatus": "editorial_synthesis",
+    "rarityPct": 8.317,
+    "frequencyBps": 832
+  },
+  {
+    "id": "VM-BP-040",
+    "silo": "bac-phai-phi-tinh",
+    "stratum": 1,
+    "domain": "menh",
+    "polarity": "CAT",
+    "when": {
+      "op": "and",
+      "args": [
+        {
+          "op": "sihua_in_palace",
+          "transform": "Hóa Lộc",
+          "palace": "Mệnh",
+          "silo": "bac-phai-phi-tinh"
+        },
+        {
+          "op": "lai_nhan_cung_in",
+          "palaceGroup": "LUC_NOI_CUNG",
+          "silo": "bac-phai-phi-tinh"
+        }
+      ]
+    },
+    "claimVi": "[Bắc Phái Phi Tinh · Sinh Niên Lộc Tọa Mệnh Hội Lục Nội Lai Nhân] Hóa Lộc sinh niên thủ Mệnh kết hợp Lai Nhân Cung thuộc Lục Nội Cung: bản thân có sẵn phúc lộc tự thân, lạc quan và năng lực tự tạo dựng cơ nghiệp vững bền.",
+    "actionableAdviceVi": "Phát huy sự tự tin và tinh thần chủ động khởi nghiệp hoặc nâng cấp vị thế chuyên môn ngay từ giai đoạn sớm.",
+    "classicalSource": "紫微斗數全書 · 命宮化祿 (zh_ziwei_doushu_quanshu.md:960) · Đối chiếu Khâm Thiên Tứ Hóa",
+    "hanziOriginal": "第一看命宫吉凶庙旺化吉化忌生克。",
+    "hanViet": "Đệ nhất khán Mệnh cung cát hung miếu vượng hóa cát hóa kỵ sinh khắc.",
+    "literalMeaningVi": "Xem lá số trước hết xét cát hung miếu vượng và Hóa Cát, Hóa Kỵ tại cung Mệnh.",
+    "classicalStatus": "verified",
+    "rarityPct": 4.507,
+    "frequencyBps": 451
+  },
+  {
     "id": "VM-CC-001",
     "silo": "nam-phai",
     "stratum": 2,
@@ -53985,5 +54810,879 @@
     "classicalStatus": "verified",
     "rarityPct": 14.164,
     "frequencyBps": 1416
+  },
+  {
+    "id": "VM-LY-053",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "menh",
+    "polarity": "CAT",
+    "when": {
+      "op": "liuyao_dung_than_status",
+      "source": "HEXAGRAM_LINE"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Dụng Thần Hiển Hiện Bản Quái] Dụng Thần xuất hiện trực tiếp trên sáu hào của Bản Quái: đối tượng cầu hỏi, mục tiêu hoặc nhân sự then chốt đang hiện diện rõ ràng trong cục diện thực tế.",
+    "actionableAdviceVi": "Tập trung quan sát vượng suy và tương tác trực tiếp của hào Dụng Thần với Nhật Nguyệt để định thời điểm hành động.",
+    "classicalSource": "增刪卜易 · 用神章第八 (zh_liuyao_zeng_shan_bu_yi.md:192)",
+    "hanziOriginal": "凡占諸事，先看用神。用神旺相，諸事皆吉。",
+    "hanViet": "Phàm chiêm chư sự, tiên khán Dụng Thần. Dụng Thần vượng tướng, chư sự giai cát.",
+    "literalMeaningVi": "Khi gieo quẻ hỏi mọi việc, trước hết phải xét Dụng Thần; Dụng Thần vượng tướng thì sự việc hanh thông.",
+    "classicalStatus": "verified",
+    "rarityPct": 82.547,
+    "frequencyBps": 8255
+  },
+  {
+    "id": "VM-LY-054",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "quan",
+    "polarity": "CAT",
+    "when": {
+      "op": "liuyao_dung_than_status",
+      "source": "NHAT_NGUYET"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Nhật Nguyệt Kiến Tác Dụng Thần] Dụng Thần tuy không hiện trên quẻ nhưng lại chính là Nhật Thần hoặc Nguyệt Kiến đương lệnh: mục tiêu được thời vận và bối cảnh vĩ mô trực tiếp bảo chứng.",
+    "actionableAdviceVi": "Bám sát nhịp thời vụ, chính sách hoặc lịch trình chung của thị trường vì thời thế đang nâng đỡ mục tiêu này.",
+    "classicalSource": "增刪卜易 · 月將章第十六 · 日辰章第十七 (zh_liuyao_zeng_shan_bu_yi.md:210-212)",
+    "hanziOriginal": "卦中無用神，以日月為用神，大旺之象。",
+    "hanViet": "Quái trung vô Dụng Thần, dĩ Nhật Nguyệt vi Dụng Thần, đại vượng chi tượng.",
+    "literalMeaningVi": "Trong quẻ không hiện Dụng Thần mà lấy Nhật hoặc Nguyệt làm Dụng Thần là tượng đắc thời đại vượng.",
+    "classicalStatus": "verified",
+    "rarityPct": 5.472,
+    "frequencyBps": 547
+  },
+  {
+    "id": "VM-LY-055",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "tai",
+    "polarity": "TRUNG",
+    "when": {
+      "op": "liuyao_dung_than_status",
+      "isLuongHien": true
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Dụng Thần Lưỡng Hiện] Dụng Thần xuất hiện ở hai hào khác nhau trong cùng một quẻ: trước mắt có hơn một lựa chọn, nguồn thu hoặc phương án song song cần phân biệt chính – phụ.",
+    "actionableAdviceVi": "So sánh kỹ phương án nào đang phát động hoặc không bị Không – Phá để dồn nguồn lực vào lựa chọn thực chất nhất.",
+    "classicalSource": "增刪卜易 · 用神章第八 · 用神兩現 (zh_liuyao_zeng_shan_bu_yi.md:192)",
+    "hanziOriginal": "用神兩現，舍其休囚而用旺相，舍其靜爻而用動爻。",
+    "hanViet": "Dụng Thần lưỡng hiện, xả kỳ hưu tù nhi dụng vượng tướng, xả kỳ tĩnh hào nhi dụng động hào.",
+    "literalMeaningVi": "Khi Dụng Thần hiện hai lần, bỏ hào hưu tù lấy hào vượng tướng, bỏ hào tĩnh lấy hào động làm trọng tâm.",
+    "classicalStatus": "verified",
+    "rarityPct": 37.523,
+    "frequencyBps": 3752
+  },
+  {
+    "id": "VM-LY-056",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "phuc",
+    "polarity": "TRUNG",
+    "when": {
+      "op": "liuyao_dung_than_status",
+      "source": "PHUC_THAN"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Dụng Thần Ẩn Phục] Dụng Thần không lộ trên Bản Quái mà ẩn tàng ở tầng Phục Thần dưới Phi Thần: cơ hội, thông tin hoặc đối tượng cầu tìm hiện còn bị che khuất, chưa lộ diện hoàn toàn.",
+    "actionableAdviceVi": "Kiên nhẫn điều tra sâu hơn đằng sau bề nổi sự việc và chờ thời điểm Phi Thần bị xung khai để Dụng Thần xuất lộ.",
+    "classicalSource": "增刪卜易 · 飛伏神章 (zh_liuyao_zeng_shan_bu_yi.md:192)",
+    "hanziOriginal": "卦無用神，須尋伏神；伏神得引拔則出。",
+    "hanViet": "Quái vô Dụng Thần, tu tầm Phục Thần; Phục Thần đắc dẫn bạt tắc xuất.",
+    "literalMeaningVi": "Quẻ không có Dụng Thần phải tìm Phục Thần; Phục Thần được dẫn dắt hoặc xung khai thì mới hiển lộ.",
+    "classicalStatus": "verified",
+    "rarityPct": 11.981,
+    "frequencyBps": 1198
+  },
+  {
+    "id": "VM-LY-057",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "tai",
+    "polarity": "CAT",
+    "when": {
+      "op": "liuyao_dung_than_status",
+      "source": "PHUC_THAN",
+      "phucStatus": "HUU_DUNG"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Phục Thần Hữu Dụng] Dụng Thần tuy ẩn phục nhưng đắc Nhật Nguyệt sinh phù, Phi Thần sinh hoặc Phi Thần lâm Không Phá: nguồn lực ngầm hoàn toàn có khả năng bứt phá lộ diện đúng lúc.",
+    "actionableAdviceVi": "Tiếp tục theo đuổi phương án dự phòng đang ấp ủ và chuẩn bị sẵn điều kiện kích hoạt khi đến ngày xung Phi Thần.",
+    "classicalSource": "增刪卜易 · 飛伏神章 · 伏神有用 (zh_liuyao_zeng_shan_bu_yi.md:192)",
+    "hanziOriginal": "伏神旺相、得日月生扶、飛神生伏、飛神空破者，皆為有用。",
+    "hanViet": "Phục Thần vượng tướng, đắc Nhật Nguyệt sinh phù, Phi Thần sinh Phục, Phi Thần Không Phá giả, giai vi hữu dụng.",
+    "literalMeaningVi": "Phục Thần vượng tướng, được Nhật Nguyệt hay Phi Thần sinh phù hoặc Phi Thần gặp Không Phá đều là Phục Thần hữu dụng.",
+    "classicalStatus": "verified",
+    "rarityPct": 8.149,
+    "frequencyBps": 815
+  },
+  {
+    "id": "VM-LY-058",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "tat_ach",
+    "polarity": "HUNG",
+    "when": {
+      "op": "liuyao_dung_than_status",
+      "source": "PHUC_THAN",
+      "phucStatus": "VO_DUNG"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Phục Thần Vô Dụng] Dụng Thần ẩn phục lại bị hưu tù, Nhật Nguyệt khắc chế hoặc bị Phi Thần đè nén không thể thoát ra: điều kiện khách quan hiện chưa hội đủ để sự việc thành hình.",
+    "actionableAdviceVi": "Không nên đổ thêm chi phí theo đuổi mục tiêu đang bế tắc này; hãy chuyển hướng sang kế hoạch khả thi hơn.",
+    "classicalSource": "增刪卜易 · 飛伏神章 · 伏神無用 (zh_liuyao_zeng_shan_bu_yi.md:192)",
+    "hanziOriginal": "伏神休囚無氣、被日月沖克、飛神克伏者，終不得出。",
+    "hanViet": "Phục Thần hưu tù vô khí, bị Nhật Nguyệt xung khắc, Phi Thần khắc Phục giả, chung bất đắc xuất.",
+    "literalMeaningVi": "Phục Thần suy yếu vô khí lại bị Nhật Nguyệt hay Phi Thần khắc chế thì khó lòng xuất hiện thành việc.",
+    "classicalStatus": "verified",
+    "rarityPct": 3.832,
+    "frequencyBps": 383
+  },
+  {
+    "id": "VM-LY-059",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "tai",
+    "polarity": "CAT",
+    "when": {
+      "op": "and",
+      "args": [
+        {
+          "op": "liuyao_the_ung_relation",
+          "relation": "UNG_SINH_THE"
+        },
+        {
+          "op": "liuyao_state_flag",
+          "flag": "theVuongTuong"
+        }
+      ]
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Nguyên Thần Vượng Tương Sinh Thế] Hào Thế đắc lệnh vượng tướng lại có hào Ứng đóng vai trò Nguyên Thần tương sinh: nội lực vững vàng kết hợp nguồn trợ lực dồi dào, mưu sự đại cát.",
+    "actionableAdviceVi": "Mạnh dạn mở rộng quy mô hợp tác hoặc ký kết dài hạn vì cả chủ thể lẫn nguồn sinh trợ đều sung sức.",
+    "classicalSource": "增刪卜易 · 用神元神忌神仇神章第九 (zh_liuyao_zeng_shan_bu_yi.md:194)",
+    "hanziOriginal": "生用神者為元神，元神旺相發動，則用神得益。",
+    "hanViet": "Sinh Dụng Thần giả vi Nguyên Thần, Nguyên Thần vượng tướng phát động, tắc Dụng Thần đắc ích.",
+    "literalMeaningVi": "Hào sinh cho Dụng Thần gọi là Nguyên Thần; Nguyên Thần vượng tướng trợ giúp thì bản thân và sự việc đắc lợi.",
+    "classicalStatus": "verified",
+    "rarityPct": 10.544,
+    "frequencyBps": 1054
+  },
+  {
+    "id": "VM-LY-060",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "quan",
+    "polarity": "CAT",
+    "when": {
+      "op": "and",
+      "args": [
+        {
+          "op": "liuyao_the_ung_relation",
+          "relation": "UNG_SINH_THE"
+        },
+        {
+          "op": "liuyao_state_flag",
+          "flag": "ungDong"
+        }
+      ]
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Nguyên Thần Phát Động Sinh Thế] Hào Ứng sinh Thế lại phát động trực tiếp: quý nhân, nhà đầu tư hoặc đối tác đang chủ động triển khai hành động hỗ trợ thực tế cho đương số.",
+    "actionableAdviceVi": "Chủ động kết nối và chốt lịch làm việc ngay để đón trọn nhịp thiện chí đang phát động từ phía đối phương.",
+    "classicalSource": "增刪卜易 · 元神忌神衰旺章第十 (zh_liuyao_zeng_shan_bu_yi.md:196)",
+    "hanziOriginal": "元神發動來生，事必有成。",
+    "hanViet": "Nguyên Thần phát động lai sinh, sự tất hữu thành.",
+    "literalMeaningVi": "Nguyên Thần phát động đến tương sinh là dấu hiệu sự việc chắc chắn có trợ lực để hoàn thành.",
+    "classicalStatus": "verified",
+    "rarityPct": 5.879,
+    "frequencyBps": 588
+  },
+  {
+    "id": "VM-LY-061",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "quan",
+    "polarity": "HUNG",
+    "when": {
+      "op": "and",
+      "args": [
+        {
+          "op": "liuyao_the_ung_relation",
+          "relation": "UNG_KHAC_THE"
+        },
+        {
+          "op": "liuyao_state_flag",
+          "flag": "ungDong"
+        }
+      ]
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Kỵ Thần Phát Động Khắc Thế] Hào Ứng khắc Thế lại phát động mạnh: đối thủ cạnh tranh, rào cản pháp lý hoặc yêu cầu khắt khe từ đối tác đang trực tiếp gây áp lực lên vị thế của mình.",
+    "actionableAdviceVi": "Giữ vững thế phòng thủ, kiểm tra chặt điều khoản phạt hợp đồng và không ký cam kết bất lợi dưới áp lực gấp gáp.",
+    "classicalSource": "增刪卜易 · 用神元神忌神仇神章第九 (zh_liuyao_zeng_shan_bu_yi.md:194)",
+    "hanziOriginal": "克用神者為忌神，忌神發動來克，諸事多阻。",
+    "hanViet": "Khắc Dụng Thần giả vi Kỵ Thần, Kỵ Thần phát động lai khắc, chư sự đa trở.",
+    "literalMeaningVi": "Hào khắc chế Dụng Thần gọi là Kỵ Thần; Kỵ Thần phát động tấn công khiến sự việc gặp nhiều trở lực.",
+    "classicalStatus": "verified",
+    "rarityPct": 6.237,
+    "frequencyBps": 624
+  },
+  {
+    "id": "VM-LY-062",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "tat_ach",
+    "polarity": "HUNG",
+    "when": {
+      "op": "and",
+      "args": [
+        {
+          "op": "liuyao_the_ung_relation",
+          "relation": "UNG_KHAC_THE"
+        },
+        {
+          "op": "liuyao_state_flag",
+          "flag": "theHuuTu"
+        }
+      ]
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Thế Nhược Phùng Kỵ Thần Áp Chế] Hào Thế hưu tù thất lệnh lại gặp hào Ứng khắc chế (thế Kỵ Thần lấn át): lực bất tòng tâm, dễ chịu thiệt thòi nếu cố đối đầu trực diện.",
+    "actionableAdviceVi": "Tạm rút về củng cố sức khỏe, tài chính và tìm người trung gian hóa giải thay vì tranh chấp tay đôi.",
+    "classicalSource": "增刪卜易 · 元神忌神衰旺章第十 (zh_liuyao_zeng_shan_bu_yi.md:196)",
+    "hanziOriginal": "用神休囚，忌神旺相而克，凶莫大焉。",
+    "hanViet": "Dụng Thần hưu tù, Kỵ Thần vượng tướng nhi khắc, hung mạc đại yên.",
+    "literalMeaningVi": "Bản thân suy yếu mà gặp lực khắc chế đang mạnh là thế bất lợi, cần tránh đối đầu mạo hiểm.",
+    "classicalStatus": "verified",
+    "rarityPct": 15.135,
+    "frequencyBps": 1514
+  },
+  {
+    "id": "VM-LY-063",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "tai",
+    "polarity": "TRUNG",
+    "when": {
+      "op": "and",
+      "args": [
+        {
+          "op": "liuyao_the_ung_relation",
+          "relation": "THE_SINH_UNG"
+        },
+        {
+          "op": "liuyao_state_flag",
+          "flag": "theDong"
+        }
+      ]
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Cừu Thần Tiết Khí — Thế Động Sinh Ứng] Hào Thế phát động sinh xuất cho hào Ứng: bản thân chủ động dốc vốn, công sức hoặc nhượng bộ cho phía bên kia (tượng tiết khí sinh trợ ngoại lực).",
+    "actionableAdviceVi": "Định rõ điều kiện hoàn vốn và mốc nghiệm thu cụ thể trước khi tiếp tục bỏ thêm nguồn lực một chiều.",
+    "classicalSource": "增刪卜易 · 用神元神忌神仇神章第九 (zh_liuyao_zeng_shan_bu_yi.md:194)",
+    "hanziOriginal": "克制元神、助忌神者為仇神；世動生應，主耗泄於彼。",
+    "hanViet": "Khắc chế Nguyên Thần, trợ Kỵ Thần giả vi Cừu Thần; Thế động sinh Ứng, chủ hao tiết ư bỉ.",
+    "literalMeaningVi": "Hào làm hao tiết Nguyên Thần hoặc sinh trợ lực cản gọi là Cừu Thần; Thế động sinh Ứng dễ hao sức cho đối phương.",
+    "classicalStatus": "verified",
+    "rarityPct": 2.822,
+    "frequencyBps": 282
+  },
+  {
+    "id": "VM-LY-064",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "phu_the",
+    "polarity": "CAT",
+    "when": {
+      "op": "and",
+      "args": [
+        {
+          "op": "liuyao_the_ung_relation",
+          "relation": "TY_HOA"
+        },
+        {
+          "op": "liuyao_state_flag",
+          "flag": "theVuongTuong"
+        }
+      ]
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Thế Vượng Ứng Hòa — Đồng Tâm Hiệp Lực] Hào Thế vượng tướng kết hợp Thế – Ứng tỷ hòa: đôi bên có thực lực ngang hàng, đồng điệu mục tiêu và rất thuận lợi cho hợp tác song phương.",
+    "actionableAdviceVi": "Thống nhất nguyên tắc chia sẻ quyền lợi 50-50 minh bạch để quan hệ hợp tác phát triển bền vững lâu dài.",
+    "classicalSource": "增刪卜易 · 世應章第六 (zh_liuyao_zeng_shan_bu_yi.md:188)",
+    "hanziOriginal": "世應比和旺相，主客同心，謀事易就。",
+    "hanViet": "Thế Ứng tỷ hòa vượng tướng, chủ khách đồng tâm, mưu sự dị tựu.",
+    "literalMeaningVi": "Thế và Ứng đồng hành lại vượng tướng thì chủ khách đồng lòng, mọi kế hoạch dễ dàng thành công.",
+    "classicalStatus": "verified",
+    "rarityPct": 6.594,
+    "frequencyBps": 659
+  },
+  {
+    "id": "VM-LY-065",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "quan",
+    "polarity": "CAT",
+    "when": {
+      "op": "liuyao_line_diagnostic",
+      "target": "THE",
+      "diagnostic": "AM_DONG"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Hào Thế Ám Động] Hào Thế vốn vượng tướng gặp Nhật Thần xung thành Ám Động: cơ hội hoặc chuyển biến diễn ra nhanh chóng, ngầm thúc đẩy sự việc tăng tốc ngay trong ngắn hạn.",
+    "actionableAdviceVi": "Chớp lấy nhịp hành động nhanh gọn vì nội lực đang đủ mạnh để biến xung lực bất ngờ thành đòn bẩy bứt phá.",
+    "classicalSource": "增刪卜易 · 暗動章第二十二 (zh_liuyao_zeng_shan_bu_yi.md:222)",
+    "hanziOriginal": "旺相之靜爻，日辰沖之為暗動，主事速成。",
+    "hanViet": "Vượng tướng chi tĩnh hào, Nhật Thần xung chi vi Ám Động, chủ sự tốc thành.",
+    "literalMeaningVi": "Hào tĩnh đang vượng tướng được Nhật Thần xung kích trở thành Ám Động, báo hiệu diễn biến nhanh và có lực.",
+    "classicalStatus": "verified",
+    "rarityPct": 4.398,
+    "frequencyBps": 440
+  },
+  {
+    "id": "VM-LY-066",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "tai",
+    "polarity": "CAT",
+    "when": {
+      "op": "liuyao_line_diagnostic",
+      "target": "DUNG_THAN",
+      "diagnostic": "AM_DONG"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Dụng Thần Ám Động] Dụng Thần vượng tướng đắc Nhật Thần xung thành Ám Động: tín hiệu tích cực đang vận hành ngầm, kết quả hoặc tin vui dễ xuất hiện sớm hơn dự kiến.",
+    "actionableAdviceVi": "Hoàn tất khâu chuẩn bị hồ sơ, sản phẩm hoặc nguồn vốn sẵn sàng để tiếp nhận kết quả ngay khi cơ hội mở ra.",
+    "classicalSource": "增刪卜易 · 暗動章第二十二 (zh_liuyao_zeng_shan_bu_yi.md:222)",
+    "hanziOriginal": "用神暗動，有暗中相助之機，應期甚速。",
+    "hanViet": "Dụng Thần Ám Động, hữu ám trung tương trợ chi cơ, ứng kỳ thậm tốc.",
+    "literalMeaningVi": "Dụng Thần gặp Ám Động là có cơ duyên trợ lực ngầm, thời điểm ứng nghiệm thường diễn ra rất nhanh.",
+    "classicalStatus": "verified",
+    "rarityPct": 3.34,
+    "frequencyBps": 334
+  },
+  {
+    "id": "VM-LY-067",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "tat_ach",
+    "polarity": "HUNG",
+    "when": {
+      "op": "liuyao_line_diagnostic",
+      "target": "THE",
+      "diagnostic": "NHAT_PHA"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Hào Thế Nhật Phá] Hào Thế suy yếu hưu tù lại bị Nhật Thần xung phá (Nhật Phá): tinh thần hoặc điều kiện thực thi trong ngày hiện tại đang phân tán, dễ gặp trục trặc đột xuất.",
+    "actionableAdviceVi": "Hoãn các quyết định quan trọng sang ngày khác và tránh ký kết hay tranh luận căng thẳng trong hôm nay.",
+    "classicalSource": "增刪卜易 · 日辰章第十七 · 動散章第二十三 (zh_liuyao_zeng_shan_bu_yi.md:212-224)",
+    "hanziOriginal": "休囚之靜爻，日辰沖之為日破，主事難成。",
+    "hanViet": "Hưu tù chi tĩnh hào, Nhật Thần xung chi vi Nhật Phá, chủ sự nan thành.",
+    "literalMeaningVi": "Hào tĩnh đang suy yếu mà bị Nhật Thần xung kích thành Nhật Phá, báo hiệu sức lực bị đánh tan khó thành việc.",
+    "classicalStatus": "verified",
+    "rarityPct": 1.64,
+    "frequencyBps": 164
+  },
+  {
+    "id": "VM-LY-068",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "tai",
+    "polarity": "HUNG",
+    "when": {
+      "op": "liuyao_line_diagnostic",
+      "target": "DUNG_THAN",
+      "diagnostic": "NHAT_PHA"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Dụng Thần Nhật Phá] Dụng Thần suy yếu gặp Nhật Thần xung phá: mục tiêu cầu tài hoặc giao dịch dự kiến đang gặp biến cố làm phân tán nguồn lực, khó chốt được ngay.",
+    "actionableAdviceVi": "Kiểm tra lại tính khả thi của giao dịch, không giải ngân vội khi các cam kết cốt lõi chưa được củng cố.",
+    "classicalSource": "增刪卜易 · 日辰章第十七 (zh_liuyao_zeng_shan_bu_yi.md:212)",
+    "hanziOriginal": "用神休囚遇日沖破，則如散沙難聚。",
+    "hanViet": "Dụng Thần hưu tù ngộ Nhật xung phá, tắc như tán sa nan tụ.",
+    "literalMeaningVi": "Dụng Thần yếu ớt lại bị Nhật Thần xung phá thì khó tụ khí thành công, cần chờ thời điểm bồi bổ lại.",
+    "classicalStatus": "verified",
+    "rarityPct": 1.606,
+    "frequencyBps": 161
+  },
+  {
+    "id": "VM-LY-069",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "quan",
+    "polarity": "HUNG",
+    "when": {
+      "op": "liuyao_line_diagnostic",
+      "target": "DUNG_THAN",
+      "diagnostic": "NGUYET_PHA_BROKEN"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Dụng Thần Chân Nguyệt Phá] Dụng Thần bị Nguyệt Kiến xung phá mà không được Nhật Thần sinh hợp hay phát động cứu giải: trong tháng hiện tại mục tiêu bị cản phá nặng, khó đạt kết quả.",
+    "actionableAdviceVi": "Đợi qua hết tháng xung (xuất nguyệt) hoặc đợi ngày Hợp – Thực Phá hãy tái khởi động kế hoạch.",
+    "classicalSource": "增刪卜易 · 月將章第十六 · 月破章 (zh_liuyao_zeng_shan_bu_yi.md:210)",
+    "hanziOriginal": "月破而無日辰生合、又不動變者，目下終破。",
+    "hanViet": "Nguyệt Phá nhi vô Nhật Thần sinh hợp, hựu bất động biến giả, mục hạ chung phá.",
+    "literalMeaningVi": "Hào bị Nguyệt Phá mà không có Nhật Thần sinh hợp cứu trợ cũng không phát động thì trong tháng này khó thành.",
+    "classicalStatus": "verified",
+    "rarityPct": 1.774,
+    "frequencyBps": 177
+  },
+  {
+    "id": "VM-LY-070",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "quan",
+    "polarity": "TRUNG",
+    "when": {
+      "op": "liuyao_line_diagnostic",
+      "target": "DUNG_THAN",
+      "diagnostic": "NGUYET_PHA_RESCUED"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Nguyệt Phá Hữu Cứu] Dụng Thần tuy gặp Nguyệt Phá nhưng được Nhật Thần sinh hợp hoặc tự phát động cứu giải: khó khăn chỉ là tạm thời trong tháng này, qua tháng hoặc gặp ngày Hợp sẽ lật ngược tình thế.",
+    "actionableAdviceVi": "Kiên trì giữ vững khung kế hoạch, xử lý từng vướng mắc nhỏ và chuẩn bị tăng tốc vào ngày Hợp hoặc sang tiết khí mới.",
+    "classicalSource": "增刪卜易 · 月將章第十六 · 破而有救 (zh_liuyao_zeng_shan_bu_yi.md:210)",
+    "hanziOriginal": "月破得日辰生合，或動而化生，出月填實則成。",
+    "hanViet": "Nguyệt Phá đắc Nhật Thần sinh hợp, hoặc động nhi hóa sinh, xuất nguyệt điền thực tắc thành.",
+    "literalMeaningVi": "Tuy phạm Nguyệt Phá nhưng được Nhật Thần sinh hợp cứu giải thì ra khỏi tháng xung sẽ điền thực thành công.",
+    "classicalStatus": "verified",
+    "rarityPct": 5.838,
+    "frequencyBps": 584
+  },
+  {
+    "id": "VM-LY-071",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "menh",
+    "polarity": "TRUNG",
+    "when": {
+      "op": "liuyao_line_diagnostic",
+      "target": "THE",
+      "diagnostic": "TUAN_KHONG_GIA"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Thế Lâm Giả Không] Hào Thế rơi vào Tuần Không nhưng đang vượng tướng, phát động hoặc được Nhật Nguyệt sinh phù (Giả Không): sự chậm trễ chỉ là tạm thời, đến ngày Xung Không hoặc Xuất Không sẽ ứng nghiệm.",
+    "actionableAdviceVi": "Tiếp tục hoàn thiện công việc chuẩn bị; mốc triển khai thuận lợi nhất thường rơi vào ngày Xung hoặc tuần Giáp kế tiếp.",
+    "classicalSource": "增刪卜易 · 旬空章第二十六 (zh_liuyao_zeng_shan_bu_yi.md:230)",
+    "hanziOriginal": "旺不為空，動不為空，有日建動爻生扶者，亦不為空。",
+    "hanViet": "Vượng bất vi Không, động bất vi Không, hữu Nhật Kiến động hào sinh phù giả, diệc bất vi Không.",
+    "literalMeaningVi": "Hào vượng tướng, phát động hoặc được Nhật Kiến và hào động sinh trợ tuy lâm Tuần Không nhưng là Giả Không, xuất Không là thành.",
+    "classicalStatus": "verified",
+    "rarityPct": 13.568,
+    "frequencyBps": 1357
+  },
+  {
+    "id": "VM-LY-072",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "tat_ach",
+    "polarity": "HUNG",
+    "when": {
+      "op": "liuyao_line_diagnostic",
+      "target": "THE",
+      "diagnostic": "TUAN_KHONG_CHAN"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Thế Lâm Chân Không] Hào Thế lâm Tuần Không lại hưu tù thất lệnh, không có sinh phù (Chân Không): đương số chưa thực sự sẵn sàng hoặc điều kiện cốt lõi còn trống rỗng, khó triển khai thành công ngay.",
+    "actionableAdviceVi": "Tạm dừng ý định mạo hiểm, quay lại xây dựng nền tảng kiến thức, tài chính và cam kết thực tế trước.",
+    "classicalSource": "增刪卜易 · 旬空章第二十六 · 真空論 (zh_liuyao_zeng_shan_bu_yi.md:230)",
+    "hanziOriginal": "休囚不動，又無生扶，乃真空也，到底成空。",
+    "hanViet": "Hưu tù bất động, hựu vô sinh phù, nãi Chân Không dã, đáo để thành không.",
+    "literalMeaningVi": "Hào suy yếu không động lại không được sinh trợ khi gặp Tuần Không là Chân Không, sự việc khó có thực chất.",
+    "classicalStatus": "verified",
+    "rarityPct": 3.155,
+    "frequencyBps": 316
+  },
+  {
+    "id": "VM-LY-073",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "tai",
+    "polarity": "TRUNG",
+    "when": {
+      "op": "liuyao_line_diagnostic",
+      "target": "DUNG_THAN",
+      "diagnostic": "TUAN_KHONG_GIA"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Dụng Thần Giả Không Đợi Xuất Không] Dụng Thần gặp Giả Không: mục tiêu hoặc khoản lợi ích cầu hỏi là có thật nhưng chưa đến kỳ giải ngân; sẽ hiện thực hóa khi Xuất Không hoặc gặp ngày Xung Thực.",
+    "actionableAdviceVi": "Giữ vững kiên nhẫn và theo dõi lịch trình thanh toán/phản hồi vào tuần tới thay vì nóng vội hủy bỏ.",
+    "classicalSource": "增刪卜易 · 旬空章第二十六 (zh_liuyao_zeng_shan_bu_yi.md:230)",
+    "hanziOriginal": "用神旺相逢空，出空沖空之日必成。",
+    "hanViet": "Dụng Thần vượng tướng phùng Không, xuất Không xung Không chi nhật tất thành.",
+    "literalMeaningVi": "Dụng Thần vượng tướng gặp Tuần Không thì đến ngày Xuất Không hoặc Xung Không nhất định thành sự.",
+    "classicalStatus": "verified",
+    "rarityPct": 12.813,
+    "frequencyBps": 1281
+  },
+  {
+    "id": "VM-LY-074",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "tai",
+    "polarity": "HUNG",
+    "when": {
+      "op": "liuyao_line_diagnostic",
+      "target": "DUNG_THAN",
+      "diagnostic": "TUAN_KHONG_CHAN"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Dụng Thần Chân Không] Dụng Thần rơi vào Chân Không (suy yếu, tĩnh và vô trợ trong Tuần Không): cơ hội hoặc lời hứa lợi ích trước mắt mang tính hư ảo, khó thu được kết quả thực tế.",
+    "actionableAdviceVi": "Không đặt cược vốn lớn vào cơ hội này; yêu cầu tài sản bảo chứng rõ ràng hoặc chuyển sang dự án khác.",
+    "classicalSource": "增刪卜易 · 旬空章第二十六 · 真空論 (zh_liuyao_zeng_shan_bu_yi.md:230)",
+    "hanziOriginal": "用神真空，所求多屬畫餅，難見實效。",
+    "hanViet": "Dụng Thần Chân Không, sở cầu đa thuộc họa bính, nan kiến thực hiệu.",
+    "literalMeaningVi": "Dụng Thần gặp Chân Không thì điều mong cầu dễ chỉ là bánh vẽ, khó thấy hiệu quả thực chất.",
+    "classicalStatus": "verified",
+    "rarityPct": 2.614,
+    "frequencyBps": 261
+  },
+  {
+    "id": "VM-LY-075",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "phu_the",
+    "polarity": "HUNG",
+    "when": {
+      "op": "liuyao_line_diagnostic",
+      "target": "UNG",
+      "diagnostic": "TUAN_KHONG_CHAN"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Hào Ứng Chân Không] Hào Ứng rơi vào Chân Không: phía đối tác hoặc đối tượng được hỏi chưa có ý định thực tâm hoặc chưa đủ năng lực thực hiện lời hứa.",
+    "actionableAdviceVi": "Không vội tin vào cam kết miệng; hãy kiểm chứng năng lực pháp lý và tài chính thực tế của đối phương.",
+    "classicalSource": "增刪卜易 · 旬空章第二十六 (zh_liuyao_zeng_shan_bu_yi.md:230)",
+    "hanziOriginal": "應落真空，彼心不實，難以憑信。",
+    "hanViet": "Ứng lạc Chân Không, bỉ tâm bất thực, nan dĩ bằng tín.",
+    "literalMeaningVi": "Hào Ứng rơi vào Chân Không báo hiệu phía đối phương thiếu thực chất hoặc chưa chắc chắn, khó tin cậy ngay.",
+    "classicalStatus": "verified",
+    "rarityPct": 3.459,
+    "frequencyBps": 346
+  },
+  {
+    "id": "VM-LY-076",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "quan",
+    "polarity": "CAT",
+    "when": {
+      "op": "liuyao_line_diagnostic",
+      "target": "DUNG_THAN",
+      "diagnostic": "HOA_TIEN_THAN"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Dụng Thần Hóa Tiến Thần] Dụng Thần phát động hóa Tiến Thần (Hợi hóa Tý, Dần hóa Mão, Tỵ hóa Ngọ, Thân hóa Dậu, Sửu hóa Thìn, Thìn hóa Mùi, Mùi hóa Tuất, Tuất hóa Sửu): sự việc có đà tăng trưởng đều đặn, càng về sau càng thuận.",
+    "actionableAdviceVi": "Tự tin đẩy mạnh tiến độ theo lộ trình dài hạn vì xu hướng phát triển đang đi lên vững chắc.",
+    "classicalSource": "增刪卜易 · 進神退神章 (zh_liuyao_zeng_shan_bu_yi.md:206)",
+    "hanziOriginal": "化進神者，如春木之向榮，漸進而旺。",
+    "hanViet": "Hóa Tiến Thần giả, như xuân mộc chi hướng vinh, tiệm tiến nhi vượng.",
+    "literalMeaningVi": "Hào động hóa Tiến Thần ví như cây mùa xuân vươn chồi, từng bước tiến lên ngày càng thịnh vượng.",
+    "classicalStatus": "verified",
+    "rarityPct": 1.508,
+    "frequencyBps": 151
+  },
+  {
+    "id": "VM-LY-077",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "tai",
+    "polarity": "HUNG",
+    "when": {
+      "op": "liuyao_line_diagnostic",
+      "target": "DUNG_THAN",
+      "diagnostic": "HOA_THOAI_THAN"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Dụng Thần Hóa Thoái Thần] Dụng Thần phát động hóa Thoái Thần: động lực tăng trưởng có dấu hiệu giảm dần theo thời gian, kết quả thực tế thường thấp hơn kỳ vọng ban đầu.",
+    "actionableAdviceVi": "Chốt lời sớm, thu gọn quy mô chi phí cố định và không nên kỳ vọng tăng trưởng đột biến ở chặng cuối.",
+    "classicalSource": "增刪卜易 · 進神退神章 (zh_liuyao_zeng_shan_bu_yi.md:206)",
+    "hanziOriginal": "化退神者，如秋草之漸衰，日退一日。",
+    "hanViet": "Hóa Thoái Thần giả, như thu thảo chi tiệm suy, nhật thoái nhất nhật.",
+    "literalMeaningVi": "Hào động hóa Thoái Thần như cỏ mùa thu suy dần, mỗi ngày một giảm lực nên cần biết điểm dừng.",
+    "classicalStatus": "verified",
+    "rarityPct": 1.499,
+    "frequencyBps": 150
+  },
+  {
+    "id": "VM-LY-078",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "menh",
+    "polarity": "CAT",
+    "when": {
+      "op": "liuyao_line_diagnostic",
+      "target": "THE",
+      "diagnostic": "HOA_HOI_DAU_SINH"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Hào Thế Hóa Hồi Đầu Sinh] Hào Thế phát động biến xuất Hồi Đầu Sinh: quyết định chuyển mình của đương số trực tiếp tạo ra nguồn hậu thuẫn nuôi dưỡng ngược lại bản thân.",
+    "actionableAdviceVi": "Kiên định thực hiện bước chuyển đổi đã chọn vì hệ quả trung – dài hạn mang lại sự nâng đỡ rõ rệt.",
+    "classicalSource": "增刪卜易 · 卦變生克墓絕章第二十四 (zh_liuyao_zeng_shan_bu_yi.md:226)",
+    "hanziOriginal": "世爻發動化回頭生，諸事得助而吉。",
+    "hanViet": "Thế hào phát động hóa Hồi Đầu Sinh, chư sự đắc trợ nhi cát.",
+    "literalMeaningVi": "Hào Thế phát động biến ra hào sinh ngược lại mình là tượng chuyển biến mang lại hậu thuẫn cát lợi.",
+    "classicalStatus": "verified",
+    "rarityPct": 5.375,
+    "frequencyBps": 538
+  },
+  {
+    "id": "VM-LY-079",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "tat_ach",
+    "polarity": "HUNG",
+    "when": {
+      "op": "liuyao_line_diagnostic",
+      "target": "THE",
+      "diagnostic": "HOA_HOI_DAU_KHAC"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Hào Thế Hóa Hồi Đầu Khắc] Hào Thế phát động hóa Hồi Đầu Khắc: hành động nóng vội hiện tại dễ tạo ra hệ lụy phản ngược gây bất lợi cho chính bản thân ở chặng sau.",
+    "actionableAdviceVi": "Dừng lại rà soát toàn bộ rủi ro pháp lý, tài chính và điều chỉnh phương án trước khi triển khai.",
+    "classicalSource": "增刪卜易 · 卦變生克墓絕章第二十四 (zh_liuyao_zeng_shan_bu_yi.md:226)",
+    "hanziOriginal": "世爻化回頭克，乃自招其損，宜慎行止。",
+    "hanViet": "Thế hào hóa Hồi Đầu Khắc, nãi tự chiêu kỳ tổn, nghi thận hành chỉ.",
+    "literalMeaningVi": "Hào Thế biến ra hào khắc ngược lại mình là dấu hiệu tự chuốc lấy thiệt hại, cần cực kỳ thận trọng.",
+    "classicalStatus": "verified",
+    "rarityPct": 5.509,
+    "frequencyBps": 551
+  },
+  {
+    "id": "VM-LY-080",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "dien",
+    "polarity": "TRUNG",
+    "when": {
+      "op": "liuyao_line_diagnostic",
+      "target": "MOVING",
+      "diagnostic": "HOA_MO"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Hào Động Hóa Mộ Khố] Trong quẻ có hào động hóa nhập Mộ Khố: nguồn lực hoặc diễn biến đang tạm thời bị giam hãm, trì hoãn trong trạng thái chờ ngày Xung Khai Mộ mới thông suốt.",
+    "actionableAdviceVi": "Kiên nhẫn giải quyết nút thắt thủ tục, tồn kho hoặc pháp lý; tránh nóng vội đốt cháy giai đoạn.",
+    "classicalSource": "增刪卜易 · 卦變生克墓絕章第二十四 · 生旺墓絕章 (zh_liuyao_zeng_shan_bu_yi.md:226-232)",
+    "hanziOriginal": "動爻化墓，如物入庫，必待沖開方能施用。",
+    "hanViet": "Động hào hóa Mộ, như vật nhập khố, tất đãi xung khai phương năng thi dụng.",
+    "literalMeaningVi": "Hào động hóa Mộ giống như vật cất vào kho kín, cần chờ ngày xung mở Mộ Khố mới phát huy tác dụng.",
+    "classicalStatus": "verified",
+    "rarityPct": 11.448,
+    "frequencyBps": 1145
+  },
+  {
+    "id": "VM-LY-081",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "tat_ach",
+    "polarity": "HUNG",
+    "when": {
+      "op": "liuyao_line_diagnostic",
+      "target": "MOVING",
+      "diagnostic": "HOA_TUYET"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Hào Động Hóa Tuyệt] Hào phát động hóa vào đất Tuyệt: sức bền của phương án đang suy giảm nhanh, dễ đứt gãy giữa chừng nếu không có Nhật Nguyệt sinh phù kịp thời.",
+    "actionableAdviceVi": "Chuẩn bị phương án dự phòng sớm và giới hạn mức tổn thất tối đa (stop-loss) cho kế hoạch hiện tại.",
+    "classicalSource": "增刪卜易 · 卦變生克墓絕章第二十四 (zh_liuyao_zeng_shan_bu_yi.md:226)",
+    "hanziOriginal": "動爻化絕，氣數將盡，若無生扶難久。",
+    "hanViet": "Động hào hóa Tuyệt, khí số tương tận, nhược vô sinh phù nan cửu.",
+    "literalMeaningVi": "Hào động hóa Tuyệt là dấu hiệu khí lực cạn dần, không có trợ lực bổ sung thì khó duy trì bền lâu.",
+    "classicalStatus": "verified",
+    "rarityPct": 15.196,
+    "frequencyBps": 1520
+  },
+  {
+    "id": "VM-LY-082",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "thien_di",
+    "polarity": "HUNG",
+    "when": {
+      "op": "liuyao_line_diagnostic",
+      "target": "MOVING",
+      "diagnostic": "DONG_TAN"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Hào Động Phùng Xung Tán] Hào động suy yếu lại bị Nhật Thần xung thành Động Tán: nỗ lực phát động bị phân tán giữa chừng, khó tụ lực để tạo ra bước ngoặt như dự tính.",
+    "actionableAdviceVi": "Thu gọn mục tiêu lại một đầu việc trọng tâm nhất và tránh dàn trải nguồn lực trong giai đoạn này.",
+    "classicalSource": "增刪卜易 · 動散章第二十三 (zh_liuyao_zeng_shan_bu_yi.md:224)",
+    "hanziOriginal": "休囚之動爻，日辰沖之為沖散，雖動猶靜。",
+    "hanViet": "Hưu tù chi động hào, Nhật Thần xung chi vi Xung Tán, tuy động do tĩnh.",
+    "literalMeaningVi": "Hào động đang suy yếu mà gặp Nhật Thần xung kích thành Xung Tán, tuy động nhưng lực đã tan rã.",
+    "classicalStatus": "verified",
+    "rarityPct": 3.428,
+    "frequencyBps": 343
+  },
+  {
+    "id": "VM-LY-083",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "phu_the",
+    "polarity": "CAT",
+    "when": {
+      "op": "liuyao_hexagram_flag",
+      "flag": "QUE_LUC_HOP"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Quẻ Lục Hợp] Bản Quái thuộc Quẻ Lục Hợp (ba cặp hào nội ngoại tương hợp): chủ sự gắn kết hài hòa, đàm phán dễ tìm được tiếng nói chung và thuận lợi cho hôn nhân, hợp tác dài hạn.",
+    "actionableAdviceVi": "Tận dụng bầu không khí thiện chí để chốt thỏa thuận dài hạn, tuy nhiên nếu đang muốn chấm dứt rắc rối thì cần kiên nhẫn gỡ dần.",
+    "classicalSource": "增刪卜易 · 六合章第十九 (zh_liuyao_zeng_shan_bu_yi.md:216)",
+    "hanziOriginal": "凡得六合卦，諸占皆吉，主和合久遠。",
+    "hanViet": "Phàm đắc Lục Hợp quái, chư chiêm giai cát, chủ hòa hợp cửu viễn.",
+    "literalMeaningVi": "Gieo được quẻ Lục Hợp chủ về sự hòa hợp, gắn bó lâu bền và thuận lợi cho các việc cầu thành, cầu hợp.",
+    "classicalStatus": "verified",
+    "rarityPct": 12.525,
+    "frequencyBps": 1253
+  },
+  {
+    "id": "VM-LY-084",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "thien_di",
+    "polarity": "TRUNG",
+    "when": {
+      "op": "liuyao_hexagram_flag",
+      "flag": "QUE_LUC_XUNG"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Quẻ Lục Xung] Bản Quái thuộc Quẻ Lục Xung (ba cặp hào nội ngoại tương xung): cục diện biến động nhanh, khó giữ nguyên trạng lâu; lợi cho việc thoát khỏi rắc rối nhưng bất lợi cho việc cần ổn định lâu dài.",
+    "actionableAdviceVi": "Nếu muốn dứt điểm vướng mắc hoặc cắt lỗ thì hành động dứt khoát; nếu muốn hợp tác dài lâu thì cần gia cố cam kết chặt chẽ.",
+    "classicalSource": "增刪卜易 · 六沖章第二十 (zh_liuyao_zeng_shan_bu_yi.md:218)",
+    "hanziOriginal": "六沖卦，吉事易散，凶事易解。",
+    "hanViet": "Lục Xung quái, cát sự dị tán, hung sự dị giải.",
+    "literalMeaningVi": "Quẻ Lục Xung khiến việc tốt dễ phân tán nếu thiếu nền tảng, nhưng việc xấu hay kiện tụng bệnh tật lại dễ tan giải nhanh.",
+    "classicalStatus": "verified",
+    "rarityPct": 15.903,
+    "frequencyBps": 1590
+  },
+  {
+    "id": "VM-LY-085",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "tai",
+    "polarity": "CAT",
+    "when": {
+      "op": "liuyao_hexagram_flag",
+      "flag": "HOA_LUC_HOP"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Biến Quái Thành Lục Hợp] Quẻ biến hóa thành Quẻ Lục Hợp: dù quá trình khởi đầu có thể còn nhiều ý kiến khác biệt, kết cục cuối cùng vẫn hướng về sự đồng thuận và gắn kết bền chặt.",
+    "actionableAdviceVi": "Kiên trì thương lượng trên tinh thần cùng có lợi vì xu thế cuối cùng sẽ hội tụ về điểm chung.",
+    "classicalSource": "增刪卜易 · 六合章第十九 (zh_liuyao_zeng_shan_bu_yi.md:216)",
+    "hanziOriginal": "卦變六合，事終和諧而有成。",
+    "hanViet": "Quái biến Lục Hợp, sự chung hòa hài nhi hữu thành.",
+    "literalMeaningVi": "Bản Quái biến sang Biến Quái Lục Hợp báo hiệu kết cục hài hòa và đi đến thỏa thuận trọn vẹn.",
+    "classicalStatus": "verified",
+    "rarityPct": 10.355,
+    "frequencyBps": 1036
+  },
+  {
+    "id": "VM-LY-086",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "phu_the",
+    "polarity": "HUNG",
+    "when": {
+      "op": "liuyao_hexagram_flag",
+      "flag": "HOA_LUC_XUNG"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Biến Quái Thành Lục Xung] Quẻ biến hóa thành Quẻ Lục Xung: tiến trình càng đi về cuối càng dễ phát sinh bất đồng hoặc chia tách nếu không chủ động giữ nhịp đối thoại.",
+    "actionableAdviceVi": "Thiết lập điều khoản giải quyết tranh chấp rõ ràng ngay từ đầu và tránh để mâu thuẫn nhỏ tích tụ đến phút cuối.",
+    "classicalSource": "增刪卜易 · 六沖章第二十 (zh_liuyao_zeng_shan_bu_yi.md:218)",
+    "hanziOriginal": "卦變六沖，先合後離，凡事防終局生變。",
+    "hanViet": "Quái biến Lục Xung, tiên hợp hậu ly, phàm sự phòng chung cục sinh biến.",
+    "literalMeaningVi": "Quẻ biến hóa Lục Xung là tượng trước hòa sau tán, cần đề phòng biến cố bất ngờ vào giai đoạn kết thúc.",
+    "classicalStatus": "verified",
+    "rarityPct": 12.899,
+    "frequencyBps": 1290
+  },
+  {
+    "id": "VM-LY-087",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "quan",
+    "polarity": "CAT",
+    "when": {
+      "op": "liuyao_hexagram_flag",
+      "flag": "XUNG_HOA_HOP"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Xung Trung Phùng Hợp] Bản Quái Lục Xung biến thành Biến Quái Lục Hợp (Xung Hóa Hợp): tình thế ban đầu đầy xung đột, bế tắc nhưng về sau được hóa giải bất ngờ, chuyển nguy thành an.",
+    "actionableAdviceVi": "Không nản lòng trước khó khăn khởi đầu; hãy chủ động đề xuất giải pháp dung hòa để mở khóa bước ngoặt tích cực.",
+    "classicalSource": "增刪卜易 · 六合章第十九 · 沖中逢合 (zh_liuyao_zeng_shan_bu_yi.md:216-218)",
+    "hanziOriginal": "六沖變六合，先難後易，散而復聚之象。",
+    "hanViet": "Lục Xung biến Lục Hợp, tiên nan hậu dị, tán nhi phục tụ chi tượng.",
+    "literalMeaningVi": "Lục Xung biến sang Lục Hợp là tượng trước khó sau dễ, chuyện tưởng tan vỡ lại có cơ hội tái hợp thành công.",
+    "classicalStatus": "verified",
+    "rarityPct": 1.915,
+    "frequencyBps": 192
+  },
+  {
+    "id": "VM-LY-088",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "tai",
+    "polarity": "HUNG",
+    "when": {
+      "op": "liuyao_hexagram_flag",
+      "flag": "HOP_HOA_XUNG"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Hợp Xứ Phùng Xung] Bản Quái Lục Hợp biến thành Biến Quái Lục Xung (Hợp Hóa Xung): khởi đầu tưởng chừng suôn sẻ đồng thuận nhưng về sau dễ đổ vỡ hợp đồng hoặc đổi ý phút chót.",
+    "actionableAdviceVi": "Không chủ quan khi mới đạt thỏa thuận miệng; cần ký kết văn bản ràng buộc chặt và thu tiền theo từng giai đoạn.",
+    "classicalSource": "增刪卜易 · 六沖章第二十 · 合處逢沖 (zh_liuyao_zeng_shan_bu_yi.md:216-218)",
+    "hanziOriginal": "六合變六沖，先易後難，成而復敗之象。",
+    "hanViet": "Lục Hợp biến Lục Xung, tiên dị hậu nan, thành nhi phục bại chi tượng.",
+    "literalMeaningVi": "Lục Hợp biến sang Lục Xung là tượng trước dễ sau khó, dễ phát sinh rạn nứt sau khi đã thỏa thuận.",
+    "classicalStatus": "verified",
+    "rarityPct": 1.842,
+    "frequencyBps": 184
+  },
+  {
+    "id": "VM-LY-089",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "thien_di",
+    "polarity": "HUNG",
+    "when": {
+      "op": "liuyao_hexagram_flag",
+      "flag": "PHAN_NGAM"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Quẻ Phản Ngâm] Quẻ xuất hiện thế Phản Ngâm (Bản Quái và Biến Quái tương xung đảo ngược): sự việc lặp đi lặp lại, tiến thoái lưỡng nan, dễ đổi kế hoạch nhiều lần hoặc phải đi lại hai lượt mới xong.",
+    "actionableAdviceVi": "Chuẩn bị tâm thế kiên nhẫn cho phương án dự phòng, kiểm tra kỹ hợp đồng để tránh phải sửa đi sửa lại nhiều lần.",
+    "classicalSource": "增刪卜易 · 反伏章第二十五 (zh_liuyao_zeng_shan_bu_yi.md:122,228)",
+    "hanziOriginal": "卦逢反吟，主事反復不定，去而復返。",
+    "hanViet": "Quái phùng Phản Ngâm, chủ sự phản phúc bất định, khứ nhi phục phản.",
+    "literalMeaningVi": "Gặp quẻ Phản Ngâm báo hiệu diễn biến đảo chiều lặp đi lặp lại, đi rồi lại quay về điểm cũ.",
+    "classicalStatus": "verified",
+    "rarityPct": 2.337,
+    "frequencyBps": 234
+  },
+  {
+    "id": "VM-LY-090",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "tat_ach",
+    "polarity": "HUNG",
+    "when": {
+      "op": "liuyao_hexagram_flag",
+      "flag": "PHUC_NGAM"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Quẻ Phục Ngâm] Quẻ xuất hiện thế Phục Ngâm (hào biến lặp lại địa chi ngũ hành của hào gốc): tình thế trì trệ, giậm chân tại chỗ, nội tâm lo âu rên rỉ vì tiến độ bị níu kéo chậm chạp.",
+    "actionableAdviceVi": "Giữ bình tĩnh, không cưỡng ép tiến độ nhanh trong lúc bế tắc; tập trung tháo gỡ từng nút thắt gốc rễ.",
+    "classicalSource": "增刪卜易 · 反伏章第二十五 (zh_liuyao_zeng_shan_bu_yi.md:127,228)",
+    "hanziOriginal": "卦之伏吟，主淹留呻吟，遲滯不前。",
+    "hanViet": "Quái chi Phục Ngâm, chủ yêm lưu thân ngâm, trì trệ bất tiền.",
+    "literalMeaningVi": "Quẻ Phục Ngâm chủ về sự kéo dài trì trệ, khó tiến nhanh và dễ gây tâm lý mệt mỏi chờ đợi.",
+    "classicalStatus": "verified",
+    "rarityPct": 2.296,
+    "frequencyBps": 230
+  },
+  {
+    "id": "VM-LY-091",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "thien_di",
+    "polarity": "TRUNG",
+    "when": {
+      "op": "liuyao_hexagram_flag",
+      "flag": "DU_HON"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Quẻ Du Hồn] Bản Quái thuộc tám quẻ Du Hồn: tâm trí còn đang dao động chưa định hướng cố định, rất hợp cho việc khảo sát, du lịch hoặc thăm dò thị trường nhưng chưa chín muồi để an cư cố định.",
+    "actionableAdviceVi": "Dành thêm thời gian thu thập dữ liệu thực tế trước khi đưa ra cam kết ràng buộc dài hạn.",
+    "classicalSource": "增刪卜易 · 八宮圖第三 · 遊魂卦 (zh_liuyao_zeng_shan_bu_yi.md:182)",
+    "hanziOriginal": "遊魂卦主行止不定，宜動不宜靜守。",
+    "hanViet": "Du Hồn quái chủ hành chỉ bất định, nghi động bất nghi tĩnh thủ.",
+    "literalMeaningVi": "Quẻ Du Hồn biểu thị trạng thái dịch chuyển, tâm ý chưa an định một chỗ, hợp khảo sát hơn là cố thủ.",
+    "classicalStatus": "verified",
+    "rarityPct": 12.382,
+    "frequencyBps": 1238
+  },
+  {
+    "id": "VM-LY-092",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "dien",
+    "polarity": "CAT",
+    "when": {
+      "op": "liuyao_hexagram_flag",
+      "flag": "QUY_HON"
+    },
+    "claimVi": "[Tăng San Bốc Dịch · Quẻ Quy Hồn] Bản Quái thuộc tám quẻ Quy Hồn: tâm thế hướng về sự ổn định, quy tụ về gốc rễ gia đình hoặc trụ sở chính; rất thuận lợi cho việc hồi hương, an cư và củng cố hậu phương.",
+    "actionableAdviceVi": "Ưu tiên ổn định tổ ấm, kiện toàn bộ máy nội bộ và thu hồi nguồn lực về mảng kinh doanh cốt lõi.",
+    "classicalSource": "增刪卜易 · 八宮圖第三 · 歸魂卦 (zh_liuyao_zeng_shan_bu_yi.md:182)",
+    "hanziOriginal": "歸魂卦主收斂歸宗，宜靜守不宜遠行。",
+    "hanViet": "Quy Hồn quái chủ thu liễm quy tông, nghi tĩnh thủ bất nghi viễn hành.",
+    "literalMeaningVi": "Quẻ Quy Hồn chủ về sự quy tụ về nhà, an cư lạc nghiệp và giữ vững nền tảng sẵn có.",
+    "classicalStatus": "verified",
+    "rarityPct": 12.485,
+    "frequencyBps": 1249
   }
 ]

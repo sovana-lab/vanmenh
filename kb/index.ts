@@ -1,6 +1,6 @@
 import rawRules from './vanmenh_rules.json' with { type: 'json' };
 
-export type RuleSilo = 'nam-phai' | 'toan-thu' | 'bazi' | 'liuyao' | 'cross';
+export type RuleSilo = 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh' | 'bazi' | 'liuyao' | 'cross';
 export type RuleDomain =
   | 'menh'
   | 'quan'
@@ -44,7 +44,7 @@ export type LiuyaoStateFlag =
 
 export type ZiweiRelativePalaceRelation = 'opposite' | 'prev' | 'next' | 'nhi_hop';
 export type ClassicalRuleStatus = 'verified' | 'unreachable' | 'disputed' | 'editorial_synthesis';
-export type ZiweiASTSilo = 'nam-phai' | 'toan-thu';
+export type ZiweiASTSilo = 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh';
 
 export type ConditionAST =
   | { op: 'star_in_palace'; star: string; palace: string; silo?: ZiweiASTSilo }
@@ -85,6 +85,66 @@ export type ConditionAST =
   | { op: 'vo_chinh_dieu'; palace: string; value: boolean; silo?: ZiweiASTSilo }
   | { op: 'tam_khong_in_tam_phuong'; palace: string; minCount: number; silo?: ZiweiASTSilo }
   | { op: 'thai_tue_tu_linh'; scope: 'tam_hop' | 'tam_phuong'; silo?: ZiweiASTSilo }
+  | {
+      op: 'palace_flies_sihua_to';
+      fromPalace: string;
+      toPalace: string;
+      transform: 'Hóa Lộc' | 'Hóa Quyền' | 'Hóa Khoa' | 'Hóa Kỵ';
+      mode?: 'NHAP_CUNG' | 'XUNG_CHIEU' | 'ANY';
+      silo?: ZiweiASTSilo;
+    }
+  | {
+      op: 'palace_has_tu_hoa';
+      palace: string;
+      direction?: 'LY_TAM' | 'HUONG_TAM' | 'SONG_TU_HOA' | 'ANY';
+      transform?: 'Hóa Lộc' | 'Hóa Quyền' | 'Hóa Khoa' | 'Hóa Kỵ';
+      silo?: ZiweiASTSilo;
+    }
+  | {
+      op: 'lai_nhan_cung_in';
+      palaces?: string[];
+      palaceGroup?: 'LUC_NOI_CUNG' | 'LUC_NGOAI_CUNG';
+      silo?: ZiweiASTSilo;
+    }
+  | {
+      op: 'liuyao_line_diagnostic';
+      target: 'THE' | 'UNG' | 'DUNG_THAN' | 'MOVING' | 'ANY';
+      diagnostic:
+        | 'TUAN_KHONG_CHAN'
+        | 'TUAN_KHONG_GIA'
+        | 'NGUYET_PHA_BROKEN'
+        | 'NGUYET_PHA_RESCUED'
+        | 'AM_DONG'
+        | 'NHAT_PHA'
+        | 'DONG_TAN'
+        | 'HOA_TIEN_THAN'
+        | 'HOA_THOAI_THAN'
+        | 'HOA_HOI_DAU_SINH'
+        | 'HOA_HOI_DAU_KHAC'
+        | 'HOA_MO'
+        | 'HOA_TUYET';
+    }
+  | {
+      op: 'liuyao_dung_than_status';
+      source?: 'HEXAGRAM_LINE' | 'NHAT_NGUYET' | 'PHUC_THAN';
+      isLuongHien?: boolean;
+      phucStatus?: 'HUU_DUNG' | 'VO_DUNG';
+    }
+  | {
+      op: 'liuyao_hexagram_flag';
+      flag:
+        | 'QUE_LUC_HOP'
+        | 'QUE_LUC_XUNG'
+        | 'HOA_LUC_HOP'
+        | 'HOA_LUC_XUNG'
+        | 'XUNG_HOA_HOP'
+        | 'HOP_HOA_XUNG'
+        | 'PHAN_NGAM'
+        | 'PHUC_NGAM'
+        | 'DU_HON'
+        | 'QUY_HON'
+        | 'TINH_QUAI';
+    }
   | { op: 'year_stem_in'; stems: number[] }
   | { op: 'day_stem_in'; stems: number[] }
   | { op: 'month_branch_in'; branches: number[] }

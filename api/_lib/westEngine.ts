@@ -5,7 +5,7 @@ import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const WEST_CONTRACT_VERSION = 'west-v1' as const;
-export const WEST_ENGINE_ID = 'sovana-west/0.5.0' as const;
+export const WEST_ENGINE_ID = 'sovana-west/0.6.0' as const;
 export const WEST_EPHEMERIS_SOURCE = 'SVNEPH02_JPL_DE440S' as const;
 export const POLAR_FALLBACK_THRESHOLD_LAT_DEG = 66.55;
 
@@ -316,13 +316,38 @@ interface SovanaWasmModule {
 const require = createRequire(import.meta.url);
 let cachedWestEngine: SovanaWestWasmInstance | null = null;
 
+function resolveSharedWasmJsPath(here: string): string {
+  const candidates: string[] = [];
+  try {
+    const geoTimeEntry = require.resolve('sovana-geo-time');
+    candidates.push(path.resolve(path.dirname(geoTimeEntry), '..', 'data', 'wasm', 'sovana_wasm.js'));
+  } catch {
+    // Continue to ESM / path fallbacks
+  }
+  try {
+    if (typeof import.meta.resolve === 'function') {
+      const geoTimeEntry = fileURLToPath(import.meta.resolve('sovana-geo-time'));
+      candidates.push(path.resolve(path.dirname(geoTimeEntry), '..', 'data', 'wasm', 'sovana_wasm.js'));
+    }
+  } catch {
+    // Continue to path fallbacks
+  }
+  candidates.push(
+    path.resolve(here, '..', '..', 'node_modules', 'sovana-geo-time', 'data', 'wasm', 'sovana_wasm.js'),
+    path.join(process.cwd(), 'node_modules', 'sovana-geo-time', 'data', 'wasm', 'sovana_wasm.js'),
+    path.resolve(process.cwd(), '..', '..', 'node_modules', 'sovana-geo-time', 'data', 'wasm', 'sovana_wasm.js'),
+  );
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  throw new Error('Unable to locate shared sovana-geo-time/data/wasm/sovana_wasm.js runtime.');
+}
+
 function getWestWasmEngine(): SovanaWestWasmInstance {
   if (cachedWestEngine) return cachedWestEngine;
   const here = path.dirname(fileURLToPath(import.meta.url));
-  // Explicit static paths so @vercel/nft traces all server-only WASM assets cleanly
-  const jsPath = fs.existsSync(path.join(here, 'wasm', 'sovana_wasm.js'))
-    ? path.join(here, 'wasm', 'sovana_wasm.js')
-    : path.join(process.cwd(), 'api', '_lib', 'wasm', 'sovana_wasm.js');
+  const jsPath = resolveSharedWasmJsPath(here);
+  // Explicit static path so @vercel/nft traces svneph02_1900_2100.bin cleanly
   const ephPath = fs.existsSync(path.join(here, 'wasm', 'svneph02_1900_2100.bin'))
     ? path.join(here, 'wasm', 'svneph02_1900_2100.bin')
     : path.join(process.cwd(), 'api', '_lib', 'wasm', 'svneph02_1900_2100.bin');
@@ -700,4 +725,24 @@ export function computeWestVedic(req: WestVedicRequest): JyotishChartResponse {
     }),
   );
   return JSON.parse(raw) as JyotishChartResponse;
+}
+
+export function callWestWasmCastNatal(args: Record<string, unknown>): Record<string, unknown> {
+  const engine = getWestWasmEngine();
+  return JSON.parse(engine.castWesternNatal(JSON.stringify(args))) as Record<string, unknown>;
+}
+
+export function callWestWasmComputeTransits(args: Record<string, unknown>): Record<string, unknown> {
+  const engine = getWestWasmEngine();
+  return JSON.parse(engine.computeTransits(JSON.stringify(args))) as Record<string, unknown>;
+}
+
+export function callWestWasmComputeSynastry(args: Record<string, unknown>): Record<string, unknown> {
+  const engine = getWestWasmEngine();
+  return JSON.parse(engine.computeSynastry(JSON.stringify(args))) as Record<string, unknown>;
+}
+
+export function callWestWasmComputeProfections(args: Record<string, unknown>): Record<string, unknown> {
+  const engine = getWestWasmEngine();
+  return JSON.parse(engine.computeProfections(JSON.stringify(args))) as Record<string, unknown>;
 }

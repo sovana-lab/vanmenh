@@ -1430,7 +1430,7 @@ export function WestApp({ onSwitchToEast }: WestAppProps) {
             <code className="west-mono">
               {mode === 'vedic' ? (vedicData?.contractVersion ?? 'jyotish-v1') : (activeChart?.contractVersion ?? 'west-v1')}
             </code>{' '}
-            · Engine <code className="west-mono">{activeChart?.engine ?? 'sovana-west/0.5.0'}</code> · Source{' '}
+            · Engine <code className="west-mono">{activeChart?.engine ?? 'sovana-west/0.6.0'}</code> · Source{' '}
             <code className="west-mono">{activeSource ?? 'SVNEPH02_JPL_DE440S'}</code>
           </div>
         </footer>

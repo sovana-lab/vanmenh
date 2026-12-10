@@ -76,10 +76,11 @@ describe('Remote Streamable HTTP MCP Endpoint (/api/mcp)', () => {
     );
     expect(initRes.status).toBe(200);
     const initJson = (await initRes.json()) as {
-      result: { protocolVersion: string; serverInfo: { name: string } };
+      result: { protocolVersion: string; serverInfo: { name: string; version: string } };
     };
     expect(initJson.result.protocolVersion).toBe('2025-03-26');
     expect(initJson.result.serverInfo.name).toBe('sovana-vanmenh-mcp');
+    expect(initJson.result.serverInfo.version).toBe('0.6.0');
 
     const notifRes = await mcpHandler.fetch(
       makeRpcRequest({ jsonrpc: '2.0', method: 'notifications/initialized' }),
@@ -90,7 +91,106 @@ describe('Remote Streamable HTTP MCP Endpoint (/api/mcp)', () => {
       makeRpcRequest({ jsonrpc: '2.0', id: 2, method: 'tools/list' }),
     );
     const listJson = (await listRes.json()) as { result: { tools: Array<{ name: string }> } };
+    expect(listJson.result.tools).toHaveLength(11);
+    expect(listJson.result.tools.map((t) => t.name)).toEqual([
+      'cast_ziwei_bazi_chart',
+      'ask_ziwei_master',
+      'analyze_hop_ban_synastry',
+      'cast_liuyao_iching',
+      'resolve_vietnam_location',
+      'convert_vietnam_calendar',
+      'find_auspicious_dates',
+      'cast_western_natal',
+      'compute_transits',
+      'compute_synastry',
+      'compute_profections',
+    ]);
     expect(listJson.result.tools.map((t) => t.name)).toEqual(REMOTE_MCP_TOOLS.map((t) => t.name));
+    expect(listJson.result.tools.map((t) => t.name)).not.toContain('manage_dossier');
+  });
+
+  it('executes all 7 stateless deterministic Zero-PII tools via tools/call', async () => {
+    const callTool = async (id: number, name: string, args: Record<string, unknown>) => {
+      const res = await mcpHandler.fetch(
+        makeRpcRequest(
+          { jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args } },
+          { 'x-real-ip': `198.51.100.${10 + id}` },
+        ),
+      );
+      expect(res.status).toBe(200);
+      const json = (await res.json()) as {
+        result: { isError?: boolean; content: Array<{ text: string }>; structuredContent?: Record<string, unknown> };
+      };
+      expect(json.result.isError, `Tool ${name} returned error: ${json.result.content[0]?.text}`).toBeUndefined();
+      expect(json.result.structuredContent).toBeTruthy();
+      return json.result.structuredContent!;
+    };
+
+    const loc = await callTool(10, 'resolve_vietnam_location', { query: 'Sài Gòn' });
+    expect((loc.resolved as { post2025Id?: string }).post2025Id).toBe('tp-ho-chi-minh');
+
+    const cal = await callTool(11, 'convert_vietnam_calendar', {
+      year: 2006,
+      month: 8,
+      day: 31,
+      hour: 1,
+      minute: 45,
+      location: 'Thái Bình',
+    });
+    expect(cal.mode).toBe('solar_to_lunar');
+    expect(typeof cal.sha256).toBe('string');
+
+    const dates = await callTool(12, 'find_auspicious_dates', {
+      startDate: '2026-09-01',
+      endDate: '2026-09-07',
+      activity: 'khai-truong',
+      location: 'Hà Nội',
+    });
+    expect(Array.isArray(dates.topDays)).toBe(true);
+    expect(typeof dates.sha256).toBe('string');
+
+    const birthA = {
+      name: 'Ada',
+      utcIso: '1990-06-15T14:30:00Z',
+      latitudeDeg: 51.5074,
+      longitudeDeg: -0.1278,
+    };
+    const birthB = {
+      name: 'Grace',
+      utcIso: '1992-03-21T08:15:00Z',
+      latitudeDeg: 40.7128,
+      longitudeDeg: -74.006,
+    };
+
+    const natal = await callTool(13, 'cast_western_natal', { birth: birthA });
+    expect(natal.contractVersion).toBe('west-v1');
+    expect(natal.engine).toBe('sovana-west/0.6.0');
+    expect(typeof natal.sha256).toBe('string');
+
+    const transits = await callTool(14, 'compute_transits', {
+      natal: birthA,
+      transitUtcIso: '2026-12-08T12:00:00Z',
+    });
+    expect(Array.isArray(transits.transitBodies)).toBe(true);
+    expect(typeof transits.sha256).toBe('string');
+
+    const synastry = await callTool(15, 'compute_synastry', {
+      personA: birthA,
+      personB: birthB,
+    });
+    expect(Array.isArray(synastry.interAspects)).toBe(true);
+    expect(typeof synastry.sha256).toBe('string');
+
+    const prof = await callTool(16, 'compute_profections', {
+      birth: birthA,
+      targetAge: 36,
+    });
+    expect(prof.contractVersion).toBe('west-v1');
+    const annual = prof.annualProfection as { age: number; profectedHouse: number; lordOfTheYear: string };
+    expect(annual.age).toBe(36);
+    expect(annual.profectedHouse).toBe(1);
+    expect(typeof annual.lordOfTheYear).toBe('string');
+    expect(typeof prof.sha256).toBe('string');
   });
 
   it('executes cast_ziwei_bazi_chart via tools/call and returns grounded markdown + structuredContent', async () => {

@@ -5,8 +5,12 @@
   "outputDirectory": "apps/web/dist",
   "functions": {
     "api/west/[action].ts": {
-      "includeFiles": "api/_lib/wasm/**",
+      "includeFiles": "{api/_lib/wasm/**,node_modules/.pnpm/sovana-geo-time@*/node_modules/sovana-geo-time/data/wasm/**}",
       "excludeFiles": "{apps/web/**,kb/**,rectification-bank/**}"
+    },
+    "api/agent.ts": {
+      "includeFiles": "{api/_lib/wasm/*,node_modules/.pnpm/sovana-geo-time@*/*/sovana-geo-time/data/**,node_modules/.pnpm/sovana-kernel@*/*/sovana-kernel/data/*,node_modules/.pnpm/sovana-solver@*/*/sovana-solver/data/*,kb/*.json,rectification-bank/*.json}",
+      "excludeFiles": "{apps/web/**}"
     },
     "api/**/*.ts": {
       "includeFiles": "{node_modules/.pnpm/sovana-geo-time@*/node_modules/sovana-geo-time/data/**,node_modules/.pnpm/sovana-kernel@*/node_modules/sovana-kernel/data/*,node_modules/.pnpm/sovana-solver@*/node_modules/sovana-solver/data/*,kb/*.json,rectification-bank/*.json}",

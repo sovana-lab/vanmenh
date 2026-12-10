@@ -6,7 +6,7 @@
     "calendarDaysSpan": 73414,
     "stride": 49999,
     "liuyaoSampling": "deterministic-3coin-splitmix64",
-    "rulesCount": 1783,
+    "rulesCount": 1863,
     "workersUsed": 2,
     "elapsedSeconds": 238.004,
     "zeroHitNonUnreachableCount": 0,
@@ -8929,6 +8929,406 @@
       "hitCount": 917,
       "frequencyBps": 92,
       "rarityPct": 0.917
+    },
+    "VM-BP-001": {
+      "hitCount": 8318,
+      "frequencyBps": 832,
+      "rarityPct": 8.318
+    },
+    "VM-BP-002": {
+      "hitCount": 8488,
+      "frequencyBps": 849,
+      "rarityPct": 8.488
+    },
+    "VM-BP-003": {
+      "hitCount": 8573,
+      "frequencyBps": 857,
+      "rarityPct": 8.573
+    },
+    "VM-BP-004": {
+      "hitCount": 8227,
+      "frequencyBps": 823,
+      "rarityPct": 8.227
+    },
+    "VM-BP-005": {
+      "hitCount": 8221,
+      "frequencyBps": 822,
+      "rarityPct": 8.221
+    },
+    "VM-BP-006": {
+      "hitCount": 8482,
+      "frequencyBps": 848,
+      "rarityPct": 8.482
+    },
+    "VM-BP-007": {
+      "hitCount": 8524,
+      "frequencyBps": 852,
+      "rarityPct": 8.524
+    },
+    "VM-BP-008": {
+      "hitCount": 8049,
+      "frequencyBps": 805,
+      "rarityPct": 8.049
+    },
+    "VM-BP-009": {
+      "hitCount": 8290,
+      "frequencyBps": 829,
+      "rarityPct": 8.29
+    },
+    "VM-BP-010": {
+      "hitCount": 8476,
+      "frequencyBps": 848,
+      "rarityPct": 8.476
+    },
+    "VM-BP-011": {
+      "hitCount": 8319,
+      "frequencyBps": 832,
+      "rarityPct": 8.319
+    },
+    "VM-BP-012": {
+      "hitCount": 8485,
+      "frequencyBps": 849,
+      "rarityPct": 8.485
+    },
+    "VM-BP-013": {
+      "hitCount": 8319,
+      "frequencyBps": 832,
+      "rarityPct": 8.319
+    },
+    "VM-BP-014": {
+      "hitCount": 8058,
+      "frequencyBps": 806,
+      "rarityPct": 8.058
+    },
+    "VM-BP-015": {
+      "hitCount": 8403,
+      "frequencyBps": 840,
+      "rarityPct": 8.403
+    },
+    "VM-BP-016": {
+      "hitCount": 8519,
+      "frequencyBps": 852,
+      "rarityPct": 8.519
+    },
+    "VM-BP-017": {
+      "hitCount": 8289,
+      "frequencyBps": 829,
+      "rarityPct": 8.289
+    },
+    "VM-BP-018": {
+      "hitCount": 8080,
+      "frequencyBps": 808,
+      "rarityPct": 8.08
+    },
+    "VM-BP-019": {
+      "hitCount": 8557,
+      "frequencyBps": 856,
+      "rarityPct": 8.557
+    },
+    "VM-BP-020": {
+      "hitCount": 8242,
+      "frequencyBps": 824,
+      "rarityPct": 8.242
+    },
+    "VM-BP-021": {
+      "hitCount": 8560,
+      "frequencyBps": 856,
+      "rarityPct": 8.56
+    },
+    "VM-BP-022": {
+      "hitCount": 8446,
+      "frequencyBps": 845,
+      "rarityPct": 8.446
+    },
+    "VM-BP-023": {
+      "hitCount": 30983,
+      "frequencyBps": 3098,
+      "rarityPct": 30.983
+    },
+    "VM-BP-024": {
+      "hitCount": 30249,
+      "frequencyBps": 3025,
+      "rarityPct": 30.249
+    },
+    "VM-BP-025": {
+      "hitCount": 30187,
+      "frequencyBps": 3019,
+      "rarityPct": 30.187
+    },
+    "VM-BP-026": {
+      "hitCount": 31012,
+      "frequencyBps": 3101,
+      "rarityPct": 31.012
+    },
+    "VM-BP-027": {
+      "hitCount": 49997,
+      "frequencyBps": 5000,
+      "rarityPct": 49.997
+    },
+    "VM-BP-028": {
+      "hitCount": 50003,
+      "frequencyBps": 5000,
+      "rarityPct": 50.003
+    },
+    "VM-BP-029": {
+      "hitCount": 8322,
+      "frequencyBps": 832,
+      "rarityPct": 8.322
+    },
+    "VM-BP-030": {
+      "hitCount": 8321,
+      "frequencyBps": 832,
+      "rarityPct": 8.321
+    },
+    "VM-BP-031": {
+      "hitCount": 8342,
+      "frequencyBps": 834,
+      "rarityPct": 8.342
+    },
+    "VM-BP-032": {
+      "hitCount": 8334,
+      "frequencyBps": 833,
+      "rarityPct": 8.334
+    },
+    "VM-BP-033": {
+      "hitCount": 8328,
+      "frequencyBps": 833,
+      "rarityPct": 8.328
+    },
+    "VM-BP-034": {
+      "hitCount": 8333,
+      "frequencyBps": 833,
+      "rarityPct": 8.333
+    },
+    "VM-BP-035": {
+      "hitCount": 8448,
+      "frequencyBps": 845,
+      "rarityPct": 8.448
+    },
+    "VM-BP-036": {
+      "hitCount": 8391,
+      "frequencyBps": 839,
+      "rarityPct": 8.391
+    },
+    "VM-BP-037": {
+      "hitCount": 8427,
+      "frequencyBps": 843,
+      "rarityPct": 8.427
+    },
+    "VM-BP-038": {
+      "hitCount": 8480,
+      "frequencyBps": 848,
+      "rarityPct": 8.48
+    },
+    "VM-BP-039": {
+      "hitCount": 8317,
+      "frequencyBps": 832,
+      "rarityPct": 8.317
+    },
+    "VM-BP-040": {
+      "hitCount": 4507,
+      "frequencyBps": 451,
+      "rarityPct": 4.507
+    },
+    "VM-LY-053": {
+      "hitCount": 82547,
+      "frequencyBps": 8255,
+      "rarityPct": 82.547
+    },
+    "VM-LY-054": {
+      "hitCount": 5472,
+      "frequencyBps": 547,
+      "rarityPct": 5.472
+    },
+    "VM-LY-055": {
+      "hitCount": 37523,
+      "frequencyBps": 3752,
+      "rarityPct": 37.523
+    },
+    "VM-LY-056": {
+      "hitCount": 11981,
+      "frequencyBps": 1198,
+      "rarityPct": 11.981
+    },
+    "VM-LY-057": {
+      "hitCount": 8149,
+      "frequencyBps": 815,
+      "rarityPct": 8.149
+    },
+    "VM-LY-058": {
+      "hitCount": 3832,
+      "frequencyBps": 383,
+      "rarityPct": 3.832
+    },
+    "VM-LY-059": {
+      "hitCount": 10544,
+      "frequencyBps": 1054,
+      "rarityPct": 10.544
+    },
+    "VM-LY-060": {
+      "hitCount": 5879,
+      "frequencyBps": 588,
+      "rarityPct": 5.879
+    },
+    "VM-LY-061": {
+      "hitCount": 6237,
+      "frequencyBps": 624,
+      "rarityPct": 6.237
+    },
+    "VM-LY-062": {
+      "hitCount": 15135,
+      "frequencyBps": 1514,
+      "rarityPct": 15.135
+    },
+    "VM-LY-063": {
+      "hitCount": 2822,
+      "frequencyBps": 282,
+      "rarityPct": 2.822
+    },
+    "VM-LY-064": {
+      "hitCount": 6594,
+      "frequencyBps": 659,
+      "rarityPct": 6.594
+    },
+    "VM-LY-065": {
+      "hitCount": 4398,
+      "frequencyBps": 440,
+      "rarityPct": 4.398
+    },
+    "VM-LY-066": {
+      "hitCount": 3340,
+      "frequencyBps": 334,
+      "rarityPct": 3.34
+    },
+    "VM-LY-067": {
+      "hitCount": 1640,
+      "frequencyBps": 164,
+      "rarityPct": 1.64
+    },
+    "VM-LY-068": {
+      "hitCount": 1606,
+      "frequencyBps": 161,
+      "rarityPct": 1.606
+    },
+    "VM-LY-069": {
+      "hitCount": 1774,
+      "frequencyBps": 177,
+      "rarityPct": 1.774
+    },
+    "VM-LY-070": {
+      "hitCount": 5838,
+      "frequencyBps": 584,
+      "rarityPct": 5.838
+    },
+    "VM-LY-083": {
+      "hitCount": 12525,
+      "frequencyBps": 1253,
+      "rarityPct": 12.525
+    },
+    "VM-LY-084": {
+      "hitCount": 15903,
+      "frequencyBps": 1590,
+      "rarityPct": 15.903
+    },
+    "VM-LY-085": {
+      "hitCount": 10355,
+      "frequencyBps": 1036,
+      "rarityPct": 10.355
+    },
+    "VM-LY-086": {
+      "hitCount": 12899,
+      "frequencyBps": 1290,
+      "rarityPct": 12.899
+    },
+    "VM-LY-087": {
+      "hitCount": 1915,
+      "frequencyBps": 192,
+      "rarityPct": 1.915
+    },
+    "VM-LY-088": {
+      "hitCount": 1842,
+      "frequencyBps": 184,
+      "rarityPct": 1.842
+    },
+    "VM-LY-089": {
+      "hitCount": 2337,
+      "frequencyBps": 234,
+      "rarityPct": 2.337
+    },
+    "VM-LY-090": {
+      "hitCount": 2296,
+      "frequencyBps": 230,
+      "rarityPct": 2.296
+    },
+    "VM-LY-091": {
+      "hitCount": 12382,
+      "frequencyBps": 1238,
+      "rarityPct": 12.382
+    },
+    "VM-LY-092": {
+      "hitCount": 12485,
+      "frequencyBps": 1249,
+      "rarityPct": 12.485
+    },
+    "VM-LY-071": {
+      "hitCount": 13568,
+      "frequencyBps": 1357,
+      "rarityPct": 13.568
+    },
+    "VM-LY-072": {
+      "hitCount": 3155,
+      "frequencyBps": 316,
+      "rarityPct": 3.155
+    },
+    "VM-LY-073": {
+      "hitCount": 12813,
+      "frequencyBps": 1281,
+      "rarityPct": 12.813
+    },
+    "VM-LY-074": {
+      "hitCount": 2614,
+      "frequencyBps": 261,
+      "rarityPct": 2.614
+    },
+    "VM-LY-075": {
+      "hitCount": 3459,
+      "frequencyBps": 346,
+      "rarityPct": 3.459
+    },
+    "VM-LY-076": {
+      "hitCount": 1508,
+      "frequencyBps": 151,
+      "rarityPct": 1.508
+    },
+    "VM-LY-077": {
+      "hitCount": 1499,
+      "frequencyBps": 150,
+      "rarityPct": 1.499
+    },
+    "VM-LY-078": {
+      "hitCount": 5375,
+      "frequencyBps": 538,
+      "rarityPct": 5.375
+    },
+    "VM-LY-079": {
+      "hitCount": 5509,
+      "frequencyBps": 551,
+      "rarityPct": 5.509
+    },
+    "VM-LY-080": {
+      "hitCount": 11448,
+      "frequencyBps": 1145,
+      "rarityPct": 11.448
+    },
+    "VM-LY-081": {
+      "hitCount": 15196,
+      "frequencyBps": 1520,
+      "rarityPct": 15.196
+    },
+    "VM-LY-082": {
+      "hitCount": 3428,
+      "frequencyBps": 343,
+      "rarityPct": 3.428
     }
   }
 }

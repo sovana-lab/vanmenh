@@ -21,6 +21,7 @@ import { buildCat1fPhuTinh12PalaceARules } from './src/cat1f_phu_tinh_12palace_a
 import { buildCat1gPhuTinh12PalaceBRules } from './src/cat1g_phu_tinh_12palace_b.mjs';
 import { buildCat1hTuHoaTamHop40Rules } from './src/cat1h_tu_hoa_tam_hop_40.mjs';
 import { buildCat1iZhongzhou60TinhHeRules } from './src/cat1i_zhongzhou_60_tinh_he.mjs';
+import { buildCat1jBacPhaiPhiTinhRules } from './src/cat1j_bac_phai_phi_tinh.mjs';
 import { buildCat2CachCucRules } from './src/cat2_cach_cuc.mjs';
 import { buildCat2bToanThu49Rules } from './src/cat2b_toan_thu_49.mjs';
 import { buildCat3BaziDieuHauRules } from './src/cat3_bazi_dieu_hau.mjs';
@@ -48,8 +49,8 @@ const UNVERIFIED_SOURCE_RE = /chưa đối chiếu nguyên văn/i;
 const FOREIGN_SCRIPT_RE =
   /[\u4e00-\u9fff\u3400-\u4dbf\uac00-\ud7af\u1100-\u11ff\u3040-\u30ff\u0400-\u04ff]/u;
 
-const VALID_SILOS = new Set(['nam-phai', 'toan-thu', 'bazi', 'liuyao', 'cross']);
-const VALID_ZIWEI_SILOS = new Set(['nam-phai', 'toan-thu']);
+const VALID_SILOS = new Set(['nam-phai', 'toan-thu', 'bac-phai-phi-tinh', 'bazi', 'liuyao', 'cross']);
+const VALID_ZIWEI_SILOS = new Set(['nam-phai', 'toan-thu', 'bac-phai-phi-tinh']);
 const VALID_CLASSICAL_STATUS = new Set(['verified', 'editorial_synthesis', 'unreachable', 'disputed']);
 const VALID_DOMAINS = new Set([
   'menh',
@@ -124,6 +125,41 @@ const VALID_LIUYAO_FLAGS = new Set([
   'phiKhacPhuc',
   'phiLamKhongPha',
   'theAmDong',
+]);
+
+const VALID_PHI_CUNG_MODES = new Set(['NHAP_CUNG', 'XUNG_CHIEU', 'ANY']);
+const VALID_TU_HOA_DIRS = new Set(['LY_TAM', 'HUONG_TAM', 'SONG_TU_HOA', 'ANY']);
+const VALID_PALACE_GROUPS = new Set(['LUC_NOI_CUNG', 'LUC_NGOAI_CUNG']);
+const VALID_LIUYAO_TARGETS = new Set(['THE', 'UNG', 'DUNG_THAN', 'MOVING', 'ANY']);
+const VALID_LIUYAO_DIAGNOSTICS = new Set([
+  'TUAN_KHONG_CHAN',
+  'TUAN_KHONG_GIA',
+  'NGUYET_PHA_BROKEN',
+  'NGUYET_PHA_RESCUED',
+  'AM_DONG',
+  'NHAT_PHA',
+  'DONG_TAN',
+  'HOA_TIEN_THAN',
+  'HOA_THOAI_THAN',
+  'HOA_HOI_DAU_SINH',
+  'HOA_HOI_DAU_KHAC',
+  'HOA_MO',
+  'HOA_TUYET',
+]);
+const VALID_LIUYAO_DUNG_THAN_SOURCES = new Set(['HEXAGRAM_LINE', 'NHAT_NGUYET', 'PHUC_THAN']);
+const VALID_LIUYAO_PHUC_STATUS = new Set(['HUU_DUNG', 'VO_DUNG']);
+const VALID_LIUYAO_HEX_FLAGS = new Set([
+  'QUE_LUC_HOP',
+  'QUE_LUC_XUNG',
+  'HOA_LUC_HOP',
+  'HOA_LUC_XUNG',
+  'XUNG_HOA_HOP',
+  'HOP_HOA_XUNG',
+  'PHAN_NGAM',
+  'PHUC_NGAM',
+  'DU_HON',
+  'QUY_HON',
+  'TINH_QUAI',
 ]);
 
 function validateOptionalSilo(ast, rule) {
@@ -298,6 +334,77 @@ function validateConditionAST(ast, rule, ruleMap) {
       }
       break;
     }
+    case 'palace_flies_sihua_to': {
+      validateOptionalSilo(ast, rule);
+      if (!VALID_PALACES.has(ast.fromPalace)) {
+        throw new Error(`[${rule.id}] palace_flies_sihua_to invalid fromPalace: ${ast.fromPalace}`);
+      }
+      if (!VALID_PALACES.has(ast.toPalace)) {
+        throw new Error(`[${rule.id}] palace_flies_sihua_to invalid toPalace: ${ast.toPalace}`);
+      }
+      if (!VALID_SIHUA.has(ast.transform)) {
+        throw new Error(`[${rule.id}] palace_flies_sihua_to invalid transform: ${ast.transform}`);
+      }
+      if (ast.mode !== undefined && !VALID_PHI_CUNG_MODES.has(ast.mode)) {
+        throw new Error(`[${rule.id}] palace_flies_sihua_to invalid mode: ${ast.mode}`);
+      }
+      break;
+    }
+    case 'palace_has_tu_hoa': {
+      validateOptionalSilo(ast, rule);
+      if (!VALID_PALACES.has(ast.palace)) {
+        throw new Error(`[${rule.id}] palace_has_tu_hoa invalid palace: ${ast.palace}`);
+      }
+      if (ast.direction !== undefined && !VALID_TU_HOA_DIRS.has(ast.direction)) {
+        throw new Error(`[${rule.id}] palace_has_tu_hoa invalid direction: ${ast.direction}`);
+      }
+      if (ast.transform !== undefined && !VALID_SIHUA.has(ast.transform)) {
+        throw new Error(`[${rule.id}] palace_has_tu_hoa invalid transform: ${ast.transform}`);
+      }
+      break;
+    }
+    case 'lai_nhan_cung_in': {
+      validateOptionalSilo(ast, rule);
+      if (ast.palaces !== undefined) {
+        if (!Array.isArray(ast.palaces) || ast.palaces.length === 0 || !ast.palaces.every((p) => VALID_PALACES.has(p))) {
+          throw new Error(`[${rule.id}] lai_nhan_cung_in invalid palaces`);
+        }
+      }
+      if (ast.palaceGroup !== undefined && !VALID_PALACE_GROUPS.has(ast.palaceGroup)) {
+        throw new Error(`[${rule.id}] lai_nhan_cung_in invalid palaceGroup: ${ast.palaceGroup}`);
+      }
+      if (ast.palaces === undefined && ast.palaceGroup === undefined) {
+        throw new Error(`[${rule.id}] lai_nhan_cung_in requires palaces or palaceGroup`);
+      }
+      break;
+    }
+    case 'liuyao_line_diagnostic': {
+      if (!VALID_LIUYAO_TARGETS.has(ast.target)) {
+        throw new Error(`[${rule.id}] liuyao_line_diagnostic invalid target: ${ast.target}`);
+      }
+      if (!VALID_LIUYAO_DIAGNOSTICS.has(ast.diagnostic)) {
+        throw new Error(`[${rule.id}] liuyao_line_diagnostic invalid diagnostic: ${ast.diagnostic}`);
+      }
+      break;
+    }
+    case 'liuyao_dung_than_status': {
+      if (ast.source !== undefined && !VALID_LIUYAO_DUNG_THAN_SOURCES.has(ast.source)) {
+        throw new Error(`[${rule.id}] liuyao_dung_than_status invalid source: ${ast.source}`);
+      }
+      if (ast.isLuongHien !== undefined && typeof ast.isLuongHien !== 'boolean') {
+        throw new Error(`[${rule.id}] liuyao_dung_than_status isLuongHien must be boolean`);
+      }
+      if (ast.phucStatus !== undefined && !VALID_LIUYAO_PHUC_STATUS.has(ast.phucStatus)) {
+        throw new Error(`[${rule.id}] liuyao_dung_than_status invalid phucStatus: ${ast.phucStatus}`);
+      }
+      break;
+    }
+    case 'liuyao_hexagram_flag': {
+      if (!VALID_LIUYAO_HEX_FLAGS.has(ast.flag)) {
+        throw new Error(`[${rule.id}] liuyao_hexagram_flag invalid flag: ${ast.flag}`);
+      }
+      break;
+    }
     case 'year_stem_in':
     case 'day_stem_in': {
       if (
@@ -415,6 +522,7 @@ export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
   const cat1g = applyEmpiricalRarity(buildCat1gPhuTinh12PalaceBRules(), rarityById);
   const cat1h = applyEmpiricalRarity(buildCat1hTuHoaTamHop40Rules(), rarityById);
   const cat1i = applyEmpiricalRarity(buildCat1iZhongzhou60TinhHeRules(), rarityById);
+  const cat1j = applyEmpiricalRarity(buildCat1jBacPhaiPhiTinhRules(), rarityById);
   const cat2 = applyEmpiricalRarity(buildCat2CachCucRules(), rarityById);
   const cat2b = applyEmpiricalRarity(buildCat2bToanThu49Rules(), rarityById);
   const cat3 = applyEmpiricalRarity(buildCat3BaziDieuHauRules(), rarityById);
@@ -434,6 +542,7 @@ export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
     ...cat1g,
     ...cat1h,
     ...cat1i,
+    ...cat1j,
     ...cat2,
     ...cat2b,
     ...cat3,
@@ -677,6 +786,7 @@ export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
       cat1g_phu_tinh_12palace_b: cat1g,
       cat1h_tu_hoa_tam_hop_40: cat1h,
       cat1i_zhongzhou_60_tinh_he: cat1i,
+      cat1j_bac_phai_phi_tinh: cat1j,
       cat2_cach_cuc: cat2,
       cat2b_toan_thu_49: cat2b,
       cat3_bazi_dieu_hau: cat3,
@@ -699,6 +809,7 @@ export function compileVanmenhKB({ requireCalibratedRarity = false } = {}) {
       cat1gPhuTinh12PalaceB: cat1g.length,
       cat1hTuHoaTamHop40: cat1h.length,
       cat1iZhongzhou60TinhHe: cat1i.length,
+      cat1jBacPhaiPhiTinh: cat1j.length,
       cat2CachCuc: cat2.length,
       cat2bToanThu49: cat2b.length,
       cat3BaziDieuHau: cat3.length,

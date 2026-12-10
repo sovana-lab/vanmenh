@@ -1,20 +1,43 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import {
+  convertLunarToSolar,
+  findAuspiciousDates,
+  isValidCivilDate,
+  map34To63,
+  map63To34,
+  normalizeBirthTemporal,
+  resolveLocation,
+  sha256Canonical,
+  type CalendarMode,
+  type ElectionalPersonalProfile,
+  type LateZiPolicy,
+  type LeapMonthPolicy,
+  type LocationQuery,
+  type TimeMode,
+} from 'sovana-geo-time';
+import { compileChartIR, type Gender } from 'sovana-kernel';
+import {
   executeAgentOracleAction,
   renderAgentMarkdown,
 } from './agentOracle.js';
 import { ensureServerDataReady } from './data.js';
 import { API_SECURITY_HEADERS, errorResponse, getClientIp, readJsonBody } from './http.js';
 import { evaluateRateLimit } from './rateLimit.js';
+import {
+  callWestWasmCastNatal,
+  callWestWasmComputeProfections,
+  callWestWasmComputeSynastry,
+  callWestWasmComputeTransits,
+} from './westEngine.js';
 
 const MCP_PROTOCOL_VERSION = '2025-03-26';
 const MCP_SERVER_INFO = {
   name: 'sovana-vanmenh-mcp',
-  version: '0.5.0',
+  version: '0.6.0',
 } as const;
 
 const MCP_INSTRUCTIONS =
-  'SOVANA Remote MCP provides zero-hallucination Vietnamese Zi Wei Dou Shu (3 schools: nam-phai, toan-thu, bac-phai-phi-tinh), BaZi Four Pillars, Synastry (Hợp Bàn), and I Ching Liu Yao calculations backed by NASA JPL DE440s ephemeris and True Solar Time. Always ground your readings strictly in the returned star placements, palaces, and SHA-256 digests — never invent or guess stars.';
+  'SOVANA v0.6.0 Remote MCP provides 11 stateless, Zero-PII deterministic tools: Vietnamese Zi Wei Dou Shu (3 schools: nam-phai, toan-thu, bac-phai-phi-tinh), BaZi Four Pillars, Synastry (Hợp Bàn), I Ching Liu Yao, bi-temporal 63<->34 Vietnam GIS, solar<->lunar calendar conversion, Trạch Nhật electional dates, and Western Astrology (Natal, Transits, Synastry, Profections) backed by NASA JPL DE440s ephemeris and True Solar Time. Always ground your readings strictly in the returned placements, palaces, and SHA-256 digests — never invent or guess stars.';
 
 const MCP_CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
@@ -38,6 +61,57 @@ const READ_ONLY_ANNOTATIONS = {
   destructiveHint: false,
   idempotentHint: true,
   openWorldHint: false,
+} as const;
+
+const WEST_BIRTH_MOMENT_SCHEMA = {
+  type: 'object',
+  required: ['utcIso', 'latitudeDeg', 'longitudeDeg'],
+  additionalProperties: false,
+  properties: {
+    name: { type: 'string', maxLength: 120 },
+    utcIso: { type: 'string', format: 'date-time' },
+    latitudeDeg: { type: 'number', minimum: -90, maximum: 90 },
+    longitudeDeg: { type: 'number', minimum: -180, maximum: 180 },
+    elevationMeters: { type: 'number', default: 0 },
+    timezoneId: { type: 'string' },
+  },
+} as const;
+
+const WEST_CHART_OPTIONS_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    zodiac: { type: 'string', enum: ['tropical', 'sidereal'], default: 'tropical' },
+    ayanamsa: {
+      type: 'string',
+      enum: ['none', 'lahiri', 'fagan_bradley', 'raman', 'krishnamurti', 'true_citra'],
+      default: 'none',
+    },
+    houseSystem: {
+      type: 'string',
+      enum: [
+        'whole_sign',
+        'placidus',
+        'koch',
+        'porphyry',
+        'equal',
+        'regiomontanus',
+        'campanus',
+        'alcabitius',
+        'topocentric',
+      ],
+      default: 'placidus',
+    },
+    polarFallback: {
+      type: 'string',
+      enum: ['porphyry', 'whole_sign', 'equal'],
+      default: 'whole_sign',
+    },
+    includeAsteroids: { type: 'boolean', default: true },
+    includeMinorAspects: { type: 'boolean', default: false },
+    includeHellenistic: { type: 'boolean', default: true },
+    profectionTargetAge: { type: 'integer', minimum: 0, maximum: 130 },
+  },
 } as const;
 
 export const REMOTE_MCP_TOOLS = [
@@ -139,6 +213,171 @@ export const REMOTE_MCP_TOOLS = [
         question: { type: 'string', description: 'The question to cast an I Ching hexagram for.' },
       },
       required: ['question'],
+    },
+  },
+  {
+    name: 'resolve_vietnam_location',
+    title: 'Resolve Vietnam Bi-Temporal Location (63 <-> 34 GIS)',
+    description:
+      'Resolve any Vietnamese province, district, historical alias (e.g. Sài Gòn, Gia Định, Hà Tây), or WGS-84 coordinate with bidirectional 63 legacy <-> 34 post-2025 province mapping (Nghị quyết 202/2025/QH15), Köppen climate zone, and historical timezone zone.',
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        query: {
+          type: 'string',
+          description: 'Province/district/city name, GSO code, or historical alias (e.g. "Sài Gòn", "Huế", "Hà Nội").',
+        },
+        lat: { type: 'number', minimum: -90, maximum: 90, description: 'Optional WGS-84 latitude.' },
+        lon: { type: 'number', minimum: -180, maximum: 180, description: 'Optional WGS-84 longitude.' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'convert_vietnam_calendar',
+    title: 'Convert Vietnam Solar <-> Lunar Calendar (JPL DE440s)',
+    description:
+      'Deterministic NASA JPL DE440s (1900-2100) solar <-> lunar calendar conversion, Meeus True Solar Time, 24 Solar Terms, historical Vietnam timezones (1960-1975 South UTC+8 vs North UTC+7), and VN UTC+7 (121-CP) vs CN UTC+8 divergence check.',
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        mode: {
+          type: 'string',
+          enum: ['solar_to_lunar', 'lunar_to_solar'],
+          description: 'Conversion direction. Defaults to "solar_to_lunar".',
+        },
+        year: { type: 'integer', minimum: 1900, maximum: 2100 },
+        month: { type: 'integer', minimum: 1, maximum: 12 },
+        day: { type: 'integer', minimum: 1, maximum: 31 },
+        hour: { type: 'integer', minimum: 0, maximum: 23 },
+        minute: { type: 'integer', minimum: 0, maximum: 59 },
+        second: { type: 'integer', minimum: 0, maximum: 59 },
+        isLeapMonth: { type: 'boolean' },
+        location: { type: 'string' },
+        calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'] },
+        leapMonthPolicy: { type: 'string', enum: ['keep', 'split-15', 'next-month', 'prev-month'] },
+        lateZiPolicy: { type: 'string', enum: ['next-day', 'current-day'] },
+        timeMode: { type: 'string', enum: ['civil', 'true-solar'] },
+      },
+      required: ['year', 'month', 'day'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'find_auspicious_dates',
+    title: 'Find Auspicious Dates (Trạch Nhật Electional Astrology)',
+    description:
+      'Deterministic electional astrology (Trạch Nhật) over NASA JPL DE440s (1900-2100): scores each date in a bounded range (<= 93 days) across 12 Trực, 28 Lunar Mansions, Hoàng/Hắc Đạo days & hours, classical taboos, and optional personal birth-chart resonance.',
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        startDate: { type: 'string', description: 'Start civil date in YYYY-MM-DD format.' },
+        endDate: { type: 'string', description: 'Optional end civil date YYYY-MM-DD (max 93 days inclusive).' },
+        activity: {
+          type: 'string',
+          enum: [
+            'tong-quat',
+            'khai-truong',
+            'ky-hop-dong',
+            'cuoi-hoi',
+            'dong-tho',
+            'nhap-trach',
+            'xuat-hanh',
+            'giao-dich',
+          ],
+        },
+        location: { type: 'string' },
+        calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'] },
+        topN: { type: 'integer', minimum: 1, maximum: 31 },
+        birth: {
+          type: 'object',
+          properties: {
+            year: { type: 'integer', minimum: 1900, maximum: 2100 },
+            month: { type: 'integer', minimum: 1, maximum: 12 },
+            day: { type: 'integer', minimum: 1, maximum: 31 },
+            hour: { type: 'integer', minimum: 0, maximum: 23 },
+            minute: { type: 'integer', minimum: 0, maximum: 59 },
+            gender: { type: 'string', enum: ['male', 'female'] },
+            location: { type: 'string' },
+            calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'] },
+            timeMode: { type: 'string', enum: ['civil', 'true-solar'] },
+          },
+          required: ['year', 'month', 'day', 'hour', 'gender'],
+          additionalProperties: false,
+        },
+      },
+      required: ['startDate'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'cast_western_natal',
+    title: 'Cast Western Natal Chart (JPL DE440s SVNEPH02)',
+    description:
+      'Compute a deterministic Western natal chart (SVNEPH02 NASA JPL DE440s + Small-Body SPK, 9 house systems with >=66.55 deg Polar Fallback, Tropical & 5 Sidereal ayanamsas, Aspects, Hellenistic Dignities & Lots) with RFC 8785 SHA-256.',
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      required: ['birth'],
+      additionalProperties: false,
+      properties: {
+        birth: WEST_BIRTH_MOMENT_SCHEMA,
+        options: WEST_CHART_OPTIONS_SCHEMA,
+      },
+    },
+  },
+  {
+    name: 'compute_transits',
+    title: 'Compute Western Planetary Transits',
+    description:
+      'Compute planetary transits at transitUtcIso over a Western natal chart with house placements and applying/separating natal-to-transit aspects.',
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      required: ['natal', 'transitUtcIso'],
+      additionalProperties: false,
+      properties: {
+        natal: WEST_BIRTH_MOMENT_SCHEMA,
+        transitUtcIso: { type: 'string', format: 'date-time' },
+        options: WEST_CHART_OPTIONS_SCHEMA,
+      },
+    },
+  },
+  {
+    name: 'compute_synastry',
+    title: 'Compute Western Dual-Chart Synastry',
+    description:
+      'Compute dual-chart Western synastry returning both natal charts, inter-chart aspects, and shortest-arc composite midpoints with RFC 8785 SHA-256.',
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      required: ['personA', 'personB'],
+      additionalProperties: false,
+      properties: {
+        personA: WEST_BIRTH_MOMENT_SCHEMA,
+        personB: WEST_BIRTH_MOMENT_SCHEMA,
+        options: WEST_CHART_OPTIONS_SCHEMA,
+      },
+    },
+  },
+  {
+    name: 'compute_profections',
+    title: 'Compute Whole-Sign Annual Profections',
+    description:
+      'Compute Whole-Sign Annual Profection (profected house, sign, Lord of the Year, and activated natal placements) for targetAge.',
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      required: ['birth', 'targetAge'],
+      additionalProperties: false,
+      properties: {
+        birth: WEST_BIRTH_MOMENT_SCHEMA,
+        targetAge: { type: 'integer', minimum: 0, maximum: 130 },
+        options: WEST_CHART_OPTIONS_SCHEMA,
+      },
     },
   },
 ] as const;
@@ -277,6 +516,311 @@ function sanitizeRpcEcho(raw: string, maxLen = 64): string {
   return cleaned || '(empty)';
 }
 
+function hasControlChar(s: string): boolean {
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c < 32 || c === 127) return true;
+  }
+  return false;
+}
+
+function asInt(val: unknown, name: string, min: number, max: number, fallback?: number): number {
+  if (val === undefined) {
+    if (fallback !== undefined) return fallback;
+    throw new Error(`Missing required integer field '${name}'.`);
+  }
+  if (typeof val !== 'number' || !Number.isSafeInteger(val) || val < min || val > max) {
+    throw new Error(`Field '${name}' must be an integer in [${min}, ${max}].`);
+  }
+  return val === 0 ? 0 : val;
+}
+
+function asOptionalCleanString(val: unknown, name: string, fallback: string): string {
+  if (val === undefined) return fallback;
+  if (typeof val !== 'string' || hasControlChar(val) || !val.trim()) {
+    throw new Error(`Field '${name}' must be a clean non-empty string.`);
+  }
+  return val.trim();
+}
+
+function asCalendarMode(val: unknown): CalendarMode {
+  if (val === undefined) return 'VN_HISTORICAL';
+  if (val === 'VN_HISTORICAL' || val === 'VN_UTC7' || val === 'CN_UTC8') return val;
+  throw new Error(`Invalid calendarMode.`);
+}
+
+function asLeapPolicy(val: unknown): LeapMonthPolicy {
+  if (val === undefined) return 'keep';
+  if (val === 'keep' || val === 'split-15' || val === 'next-month' || val === 'prev-month') return val;
+  throw new Error(`Invalid leapMonthPolicy.`);
+}
+
+function asLateZiPolicy(val: unknown): LateZiPolicy {
+  if (val === undefined) return 'next-day';
+  if (val === 'next-day' || val === 'current-day') return val;
+  throw new Error(`Invalid lateZiPolicy.`);
+}
+
+function asTimeMode(val: unknown): TimeMode | undefined {
+  if (val === undefined) return undefined;
+  if (val === 'civil' || val === 'true-solar') return val;
+  throw new Error(`Invalid timeMode.`);
+}
+
+function asGender(val: unknown): Gender {
+  if (val === 'male' || val === 'female') return val;
+  throw new Error(`Field 'gender' must be "male" or "female".`);
+}
+
+const DIRECT_STATELESS_TOOLS = new Set<string>([
+  'resolve_vietnam_location',
+  'convert_vietnam_calendar',
+  'find_auspicious_dates',
+  'cast_western_natal',
+  'compute_transits',
+  'compute_synastry',
+  'compute_profections',
+]);
+
+function executeDirectStatelessTool(
+  toolName: string,
+  args: Record<string, unknown>,
+): Record<string, unknown> {
+  switch (toolName) {
+    case 'resolve_vietnam_location': {
+      if (args.query !== undefined) {
+        if (typeof args.query !== 'string' || hasControlChar(args.query) || !args.query.trim()) {
+          throw new Error('Field "query" must be a clean non-empty string.');
+        }
+      }
+      let query: LocationQuery;
+      if (args.lat !== undefined || args.lon !== undefined) {
+        if (
+          typeof args.lat !== 'number' ||
+          !Number.isFinite(args.lat) ||
+          typeof args.lon !== 'number' ||
+          !Number.isFinite(args.lon) ||
+          args.lat < -90 ||
+          args.lat > 90 ||
+          args.lon < -180 ||
+          args.lon > 180
+        ) {
+          throw new Error('Fields "lat" and "lon" must both be finite WGS-84 numbers.');
+        }
+        query = { lat: args.lat, lon: args.lon };
+      } else if (typeof args.query === 'string' && args.query.trim()) {
+        query = args.query.trim();
+      } else {
+        throw new Error('Provide either non-empty string "query" or finite numeric "lat" & "lon".');
+      }
+      const resolved = resolveLocation(query);
+      const mapped34 = resolved.province63Code ? map63To34(resolved.province63Code) : null;
+      const mapped63 = resolved.post2025Id ? map34To63(resolved.post2025Id) : [];
+      return {
+        resolved,
+        post2025Province: mapped34,
+        mergedFromLegacy63: mapped63.map((p) => ({ code: p.code, name: p.name })),
+      };
+    }
+
+    case 'convert_vietnam_calendar': {
+      const mode =
+        args.mode === undefined
+          ? 'solar_to_lunar'
+          : args.mode === 'solar_to_lunar' || args.mode === 'lunar_to_solar'
+            ? args.mode
+            : (() => {
+                throw new Error('Invalid conversion mode (expected "solar_to_lunar" or "lunar_to_solar").');
+              })();
+      const calendarMode = asCalendarMode(args.calendarMode);
+      const location = asOptionalCleanString(args.location, 'location', 'Hà Nội');
+      const hour = asInt(args.hour, 'hour', 0, 23, 12);
+      const minute = asInt(args.minute, 'minute', 0, 59, 0);
+      const second = asInt(args.second, 'second', 0, 59, 0);
+      const isLeapMonth =
+        args.isLeapMonth === undefined
+          ? false
+          : typeof args.isLeapMonth === 'boolean'
+            ? args.isLeapMonth
+            : (() => {
+                throw new Error("Field 'isLeapMonth' must be a boolean.");
+              })();
+      const leapMonthPolicy = asLeapPolicy(args.leapMonthPolicy);
+      const lateZiPolicy = asLateZiPolicy(args.lateZiPolicy);
+      const timeMode = asTimeMode(args.timeMode);
+
+      if (mode === 'lunar_to_solar') {
+        const lunarYear = asInt(args.year, 'year', 1900, 2100);
+        const lunarMonth = asInt(args.month, 'month', 1, 12);
+        const lunarDay = asInt(args.day, 'day', 1, 30);
+        const solar = convertLunarToSolar({
+          lunarYear,
+          lunarMonth,
+          lunarDay,
+          isLeapMonth,
+          calendarMode,
+          location,
+        });
+        return { mode, solar };
+      }
+
+      const year = asInt(args.year, 'year', 1900, 2100);
+      const month = asInt(args.month, 'month', 1, 12);
+      const day = asInt(args.day, 'day', 1, 31);
+      if (!isValidCivilDate(year, month, day)) {
+        throw new Error(
+          `Invalid Gregorian civil date: ${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+        );
+      }
+      const temporal = normalizeBirthTemporal({
+        year,
+        month,
+        day,
+        hour,
+        minute,
+        second,
+        location,
+        calendarMode,
+        leapMonthPolicy,
+        lateZiPolicy,
+        ...(timeMode !== undefined ? { timeMode } : {}),
+      });
+      const isLunarDivergentVnCn =
+        temporal.lunarVn.lunarYear !== temporal.lunarCn.lunarYear ||
+        temporal.lunarVn.lunarMonth !== temporal.lunarCn.lunarMonth ||
+        temporal.lunarVn.lunarDay !== temporal.lunarCn.lunarDay ||
+        temporal.lunarVn.isLeapMonth !== temporal.lunarCn.isLeapMonth;
+      return {
+        mode,
+        isLunarDivergentVnCn,
+        sha256: sha256Canonical(temporal),
+        temporal,
+      };
+    }
+
+    case 'find_auspicious_dates': {
+      if (typeof args.startDate !== 'string' || hasControlChar(args.startDate) || !args.startDate.trim()) {
+        throw new Error('Missing required YYYY-MM-DD string field "startDate".');
+      }
+      if (args.endDate !== undefined && (typeof args.endDate !== 'string' || hasControlChar(args.endDate))) {
+        throw new Error('Field "endDate" must be a clean YYYY-MM-DD string.');
+      }
+      if (args.activity !== undefined && (typeof args.activity !== 'string' || hasControlChar(args.activity))) {
+        throw new Error('Field "activity" must be a clean string.');
+      }
+      const location = asOptionalCleanString(args.location, 'location', 'Hà Nội');
+      const calendarMode = asCalendarMode(args.calendarMode);
+      const topN = args.topN !== undefined ? asInt(args.topN, 'topN', 1, 31) : 5;
+
+      let personal: ElectionalPersonalProfile | undefined;
+      let personalProfile: Record<string, unknown> | undefined;
+      if (args.birth !== undefined) {
+        if (!args.birth || typeof args.birth !== 'object' || Array.isArray(args.birth)) {
+          throw new Error('Field "birth" must be an object with year, month, day, hour, gender.');
+        }
+        const b = args.birth as Record<string, unknown>;
+        const bYear = asInt(b.year, 'birth.year', 1900, 2100);
+        const bMonth = asInt(b.month, 'birth.month', 1, 12);
+        const bDay = asInt(b.day, 'birth.day', 1, 31);
+        if (!isValidCivilDate(bYear, bMonth, bDay)) {
+          throw new Error('Invalid Gregorian civil date in "birth".');
+        }
+        const bHour = asInt(b.hour, 'birth.hour', 0, 23);
+        const bMinute = asInt(b.minute, 'birth.minute', 0, 59, 0);
+        const bGender = asGender(b.gender);
+        const bLocation = asOptionalCleanString(b.location, 'birth.location', 'Hà Nội');
+        const bCalMode = asCalendarMode(b.calendarMode);
+        const bTimeMode = asTimeMode(b.timeMode);
+        const temporal = normalizeBirthTemporal({
+          year: bYear,
+          month: bMonth,
+          day: bDay,
+          hour: bHour,
+          minute: bMinute,
+          second: 0,
+          location: bLocation,
+          calendarMode: bCalMode,
+          ...(bTimeMode !== undefined ? { timeMode: bTimeMode } : {}),
+        });
+        const chart = compileChartIR({ temporal, gender: bGender });
+        const syn = chart.bazi.dungThanSynthesis;
+        personal = {
+          natalYearStemIndex: temporal.pillars.baziYearPillar.stemIndex,
+          natalYearBranchIndex: temporal.pillars.baziYearPillar.branchIndex,
+          natalDayStemIndex: temporal.pillars.dayPillar.stemIndex,
+          natalDayBranchIndex: temporal.pillars.dayPillar.branchIndex,
+          dungThanElementVi: syn.dungThanElementVi,
+          hyThanElementVi: syn.hyThanElementVi,
+          kyThanElementsVi: syn.kyThanElementsVi,
+          menhBranchIndex: chart.ziweiNamPhai.menhBranch,
+        };
+        personalProfile = {
+          natalYearCanChi: temporal.pillars.baziYearPillar.labelVi,
+          natalDayCanChi: temporal.pillars.dayPillar.labelVi,
+          dayMasterVi: `${chart.bazi.dayMasterStemVi} (${chart.bazi.dayMasterElementVi})`,
+          dungThanElementVi: syn.dungThanElementVi,
+          hyThanElementVi: syn.hyThanElementVi,
+          kyThanElementsVi: syn.kyThanElementsVi,
+          menhBranchVi: chart.ziweiNamPhai.palaces[chart.ziweiNamPhai.menhBranch]?.branchVi ?? '',
+        };
+      }
+
+      const result = findAuspiciousDates({
+        startDate: args.startDate.trim(),
+        ...(typeof args.endDate === 'string' && args.endDate.trim() ? { endDate: args.endDate.trim() } : {}),
+        ...(typeof args.activity === 'string' && args.activity.trim() ? { activity: args.activity.trim() } : {}),
+        location,
+        calendarMode,
+        topN,
+        ...(personal !== undefined ? { personal } : {}),
+      });
+      return {
+        ...result,
+        ...(personalProfile !== undefined ? { personalProfile } : {}),
+        sha256: sha256Canonical(result),
+      };
+    }
+
+    case 'cast_western_natal': {
+      if (!args.birth || typeof args.birth !== 'object' || Array.isArray(args.birth)) {
+        throw new Error('Missing required object field "birth".');
+      }
+      return callWestWasmCastNatal(args);
+    }
+
+    case 'compute_transits': {
+      if (!args.natal || typeof args.natal !== 'object' || Array.isArray(args.natal)) {
+        throw new Error('Missing required object field "natal".');
+      }
+      if (typeof args.transitUtcIso !== 'string' || !args.transitUtcIso.trim()) {
+        throw new Error('Missing required string field "transitUtcIso".');
+      }
+      return callWestWasmComputeTransits(args);
+    }
+
+    case 'compute_synastry': {
+      if (!args.personA || typeof args.personA !== 'object' || Array.isArray(args.personA)) {
+        throw new Error('Missing required object field "personA".');
+      }
+      if (!args.personB || typeof args.personB !== 'object' || Array.isArray(args.personB)) {
+        throw new Error('Missing required object field "personB".');
+      }
+      return callWestWasmComputeSynastry(args);
+    }
+
+    case 'compute_profections': {
+      if (!args.birth || typeof args.birth !== 'object' || Array.isArray(args.birth)) {
+        throw new Error('Missing required object field "birth".');
+      }
+      asInt(args.targetAge, 'targetAge', 0, 130);
+      return callWestWasmComputeProfections(args);
+    }
+
+    default:
+      throw new Error(`Unknown direct MCP tool: ${sanitizeRpcEcho(toolName)}`);
+  }
+}
+
 export async function handleRemoteMcp(request: Request): Promise<Response> {
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: MCP_CORS_HEADERS });
@@ -412,59 +956,99 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
       ) as Record<string, unknown>;
 
       const oracleBody = mapToolToOracleBody(toolName, toolArgs);
-      if (!oracleBody) {
-        return rpcError(id, -32602, `Unknown MCP tool: ${sanitizeRpcEcho(toolName)}`, 200, tierHeaders);
-      }
-
-      try {
-        await ensureServerDataReady();
-        const result = executeAgentOracleAction(oracleBody);
-        if (!result.ok) {
+      if (oracleBody) {
+        try {
+          await ensureServerDataReady();
+          const result = executeAgentOracleAction(oracleBody);
+          if (!result.ok) {
+            return rpcJson(
+              {
+                jsonrpc: '2.0',
+                id: id ?? null,
+                result: {
+                  isError: true,
+                  content: [{ type: 'text', text: result.message }],
+                },
+              },
+              200,
+              tierHeaders,
+            );
+          }
+          const markdown = renderAgentMarkdown(result);
+          return rpcJson(
+            {
+              jsonrpc: '2.0',
+              id: id ?? null,
+              result: {
+                content: [{ type: 'text', text: markdown }],
+                structuredContent: result.payload,
+              },
+            },
+            200,
+            tierHeaders,
+          );
+        } catch {
           return rpcJson(
             {
               jsonrpc: '2.0',
               id: id ?? null,
               result: {
                 isError: true,
-                content: [{ type: 'text', text: result.message }],
+                content: [
+                  {
+                    type: 'text',
+                    text: 'Internal MCP execution error.',
+                  },
+                ],
               },
             },
             200,
             tierHeaders,
           );
         }
-        const markdown = renderAgentMarkdown(result);
-        return rpcJson(
-          {
-            jsonrpc: '2.0',
-            id: id ?? null,
-            result: {
-              content: [{ type: 'text', text: markdown }],
-              structuredContent: result.payload,
-            },
-          },
-          200,
-          tierHeaders,
-        );
-      } catch {
-        return rpcJson(
-          {
-            jsonrpc: '2.0',
-            id: id ?? null,
-            result: {
-              isError: true,
-              content: [
-                {
-                  type: 'text',
-                  text: 'Internal MCP execution error.',
-                },
-              ],
-            },
-          },
-          200,
-          tierHeaders,
-        );
       }
+
+      if (DIRECT_STATELESS_TOOLS.has(toolName)) {
+        try {
+          if (
+            toolName === 'resolve_vietnam_location' ||
+            toolName === 'convert_vietnam_calendar' ||
+            toolName === 'find_auspicious_dates'
+          ) {
+            await ensureServerDataReady();
+          }
+          const payload = executeDirectStatelessTool(toolName, toolArgs);
+          return rpcJson(
+            {
+              jsonrpc: '2.0',
+              id: id ?? null,
+              result: {
+                content: [{ type: 'text', text: JSON.stringify(payload, null, 2) }],
+                structuredContent: payload,
+              },
+            },
+            200,
+            tierHeaders,
+          );
+        } catch (err) {
+          const message =
+            err instanceof Error && err.message ? err.message.slice(0, 512) : 'Internal MCP execution error.';
+          return rpcJson(
+            {
+              jsonrpc: '2.0',
+              id: id ?? null,
+              result: {
+                isError: true,
+                content: [{ type: 'text', text: message }],
+              },
+            },
+            200,
+            tierHeaders,
+          );
+        }
+      }
+
+      return rpcError(id, -32602, `Unknown MCP tool: ${sanitizeRpcEcho(toolName)}`, 200, tierHeaders);
     }
 
     return rpcError(id, -32601, `Method not found: ${sanitizeRpcEcho(method)}`, 200, tierHeaders);
