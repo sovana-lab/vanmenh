@@ -62,6 +62,7 @@ import {
   resolveRequestedShichenBranch,
 } from './rectification.js';
 import type { ValidatedExpertAskRequest } from './validation.js';
+import { vanmenhWasm } from './wasmDispatch.js';
 
 export type ExpertQaSubIntent =
   | 'TIMING_MARRIAGE'
@@ -81,89 +82,16 @@ export interface ExpertQaIntent {
   hasExplicitYear: boolean;
 }
 
-function stripVietnamese(input: string): string {
-  return input
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-    .toLowerCase();
-}
-
 export function classifyQuestionIntent(
   questionText: string,
   explicitTopic?: ExpertQaTopicId,
   defaultYear = new Date().getFullYear(),
 ): ExpertQaIntent {
-  const norm = stripVietnamese(questionText);
-
-  // Extract explicit year 1950..2100 if user mentioned one, clamped to DE440s [1900, 2100]
-  const yearMatch = norm.match(/\b(19[5-9]\d|20\d\d|2100)\b/);
-  let focusYear = Math.min(2100, Math.max(1900, defaultYear));
-  let hasExplicitYear = false;
-  if (yearMatch) {
-    focusYear = Math.min(2100, Math.max(1900, Number(yearMatch[1])));
-    hasExplicitYear = true;
-  } else if (norm.includes('sang nam') || norm.includes('nam sau') || norm.includes('nam toi')) {
-    focusYear = Math.min(2100, Math.max(1900, defaultYear + 1));
-    hasExplicitYear = true;
-  }
-
-  let detectedTopic: ExpertQaTopicId | null = null;
-  if (/(\bvo\b|\bchong\b|phu the|cuoi|ket hon|vo chong|tinh duyen|tinh cam|tinh yeu|nguoi yeu|ban gai|ban trai|hon nhan|ban doi|nua kia|duyen|chia tay|ly hon|yeu duong|lap gia dinh)/.test(norm)) {
-    detectedTopic = 'tinh-duyen';
-  } else if (/(nha dat|mua nha|ban nha|mua dat|bat dong san|dat dai|dien trach|can ho|chung cu|chuyen nha|xay nha)/.test(norm)) {
-    detectedTopic = 'nha-dat';
-  } else if (/(con cai|sinh con|tu tuc|bau bi|nuoi con|em be|hiem muon)/.test(norm)) {
-    detectedTopic = 'con-cai';
-  } else if (/(suc khoe|\bbenh\b|tat ach|dau om|phau thuat|giac ngu|mat ngu|stress)/.test(norm)) {
-    detectedTopic = 'suc-khoe';
-  } else if (/(tien bac|tai chinh|tai bach|\bgiau\b|dau tu|hao tien|no nan|kinh te|thu nhap|kiem tien|tich san|\bluong\b|tai loc|kinh doanh)/.test(norm)) {
-    detectedTopic = 'tien-bac';
-  } else if (/(cong danh|su nghiep|cong viec|nghe nghiep|nhay viec|doi viec|chuyen viec|thang chuc|thang tien|quan loc|khoi nghiep|mo cong ty|lam chu|lam thue|thi cu|hoc hanh)/.test(norm)) {
-    detectedTopic = 'cong-danh';
-  } else if ((hasExplicitYear && !explicitTopic) || /(nam nay|van han|luu nien|thang nao)/.test(norm)) {
-    detectedTopic = 'nam-hien-tai';
-  }
-
-  // Prefer detected strong domain keyword if user typed a specific domain question, else fall back to explicit chip
-  const topicId: ExpertQaTopicId = detectedTopic ?? explicitTopic ?? 'cong-danh';
-
-  let subIntent: ExpertQaSubIntent = 'CAREER_GENERAL';
-  if (topicId === 'tinh-duyen') {
-    const hasExplicitTimingWords =
-      /(bao nhieu tuoi|may tuoi|tuoi nao|nam nao|khi nao|bao gio|luc nao|thoi diem|\bwhen\b|what age|which year)/.test(
-        norm,
-      );
-    const hasSpouseTraitCue =
-      /(nguoi nhu nao|nhu nao|nhu the nao|ra sao|the nao|tinh cach|tinh net|tinh tinh|con nguoi|ngoai hinh|nhan sac|voc dang|dac diem|hinh mau|mau nguoi|hop khong|co hop|tuong hop|cung nao|lam nghe gi|nghe nghiep|gia canh|tuoi gi|menh gi|chan dung|personality|trait|traits|character|appearance|look like|compatible|compatibility|what is .* like|kind of person)/.test(
-        norm,
-      );
-    const hasMarriageTimingCue =
-      /(bao nhieu tuoi|may tuoi|tuoi nao|nam nao|khi nao|bao gio|luc nao|thoi diem|nen duyen|cuoi|ket hon|lap gia dinh|som hay muon|muon hay som|\bwhen\b|what age|which year|get married|wedding|marriage timing)/.test(
-        norm,
-      );
-    subIntent =
-      hasExplicitTimingWords || (hasMarriageTimingCue && !hasSpouseTraitCue)
-        ? 'TIMING_MARRIAGE'
-        : 'SPOUSE_PROFILE';
-  } else if (topicId === 'cong-danh') {
-    subIntent = /(nhay viec|doi viec|khoi nghiep|mo cong ty|lam chu|lam rieng|chuyen nganh)/.test(norm)
-      ? 'CAREER_PIVOT'
-      : 'CAREER_GENERAL';
-  } else if (topicId === 'tien-bac') {
-    subIntent = 'WEALTH_RISK';
-  } else if (topicId === 'nha-dat') {
-    subIntent = 'PROPERTY_TIMING';
-  } else if (topicId === 'suc-khoe') {
-    subIntent = 'HEALTH_CARE';
-  } else if (topicId === 'con-cai') {
-    subIntent = 'CHILDREN_CARE';
-  } else {
-    subIntent = 'ANNUAL_OUTLOOK';
-  }
-
-  return { topicId, subIntent, focusYear, hasExplicitYear };
+  return vanmenhWasm<ExpertQaIntent>('qa.classifyIntent', {
+    questionText,
+    ...(explicitTopic ? { explicitTopic } : {}),
+    defaultYear,
+  });
 }
 
 interface ScannedYearHighlight {
@@ -188,103 +116,7 @@ function scanForwardYears(params: {
   bonusBranches: number[];
   daiHanRoadmap: readonly ExpertDaiHanItem[];
 }): ScannedYearHighlight[] {
-  const {
-    temporal,
-    gender,
-    silo,
-    startYear,
-    spanYears,
-    targetPalaceName,
-    targetBranchIndex,
-    oppBranchIndex,
-    tri1BranchIndex,
-    tri2BranchIndex,
-    bonusBranches,
-    daiHanRoadmap,
-  } = params;
-
-  const bonusSet = new Set(bonusBranches);
-  const hits: ScannedYearHighlight[] = [];
-
-  for (let offset = 0; offset < spanYears; offset++) {
-    const y = startYear + offset;
-    if (y > 2100) break;
-    const ys = castZiweiChart(temporal, gender, silo, y);
-    const ln = ys.luuNien;
-    if (!ln) continue;
-
-    let score = 0;
-    const reasons: string[] = [];
-
-    const dh = daiHanRoadmap.find((d) => ln.nominalAge >= d.startAge && ln.nominalAge <= d.endAge);
-    if (dh) {
-      if (dh.score >= 70) score += 3;
-      else if (dh.score <= 52) score -= 2;
-    }
-
-    if (ln.luuNienPalaceBranch === targetBranchIndex) {
-      score += 5;
-      reasons.push(`Lưu Thái Tuế nhập trực tiếp cung ${targetPalaceName}`);
-    } else if (ln.luuNienPalaceBranch === oppBranchIndex) {
-      score += 3;
-      reasons.push(`Lưu Thái Tuế xung chiếu cung ${targetPalaceName}`);
-    } else if (ln.luuNienPalaceBranch === tri1BranchIndex || ln.luuNienPalaceBranch === tri2BranchIndex) {
-      score += 2;
-      reasons.push(`Lưu Thái Tuế hội tam hợp cung ${targetPalaceName}`);
-    }
-
-    if (ln.tieuHanPalaceBranch === targetBranchIndex) {
-      score += 4;
-      reasons.push(`Tiểu Hạn đi vào cung ${targetPalaceName}`);
-    } else if (bonusSet.has(ln.tieuHanPalaceBranch)) {
-      score += 3;
-      reasons.push(`Tiểu Hạn kích hoạt cung chứa cát tinh liên quan (${ys.palaces[ln.tieuHanPalaceBranch]!.palaceName})`);
-    }
-
-    if (bonusSet.has(ln.luuNienPalaceBranch) && ln.luuNienPalaceBranch !== targetBranchIndex) {
-      score += 3;
-      reasons.push(`Lưu Thái Tuế kích hoạt cung ${ys.palaces[ln.luuNienPalaceBranch]!.palaceName}`);
-    }
-
-    const lnStarsTarget = ln.luuDongTinhByBranch[targetBranchIndex] ?? [];
-    if (lnStarsTarget.includes('Lưu Lộc Tồn')) {
-      score += 3;
-      reasons.push(`Lưu Lộc Tồn nhập cung ${targetPalaceName}`);
-    }
-    if (lnStarsTarget.includes('Lưu Thiên Mã')) {
-      score += 2;
-      reasons.push(`Lưu Thiên Mã kích động cung ${targetPalaceName}`);
-    }
-
-    for (const sh of ln.luuNienSihua) {
-      if (sh.branchIndex === targetBranchIndex || sh.branchIndex === oppBranchIndex) {
-        if (sh.transform === 'Hóa Lộc') {
-          score += 4;
-          reasons.push(`Lưu Hóa Lộc (${sh.starName}) chiếu cung ${targetPalaceName}`);
-        } else if (sh.transform === 'Hóa Khoa') {
-          score += 3;
-          reasons.push(`Lưu Hóa Khoa (${sh.starName}) trợ lực cung ${targetPalaceName}`);
-        } else if (sh.transform === 'Hóa Quyền') {
-          score += 2;
-          reasons.push(`Lưu Hóa Quyền (${sh.starName}) thúc đẩy cung ${targetPalaceName}`);
-        } else if (sh.transform === 'Hóa Kỵ') {
-          score -= 3;
-        }
-      }
-    }
-
-    if (reasons.length > 0 && score >= 4) {
-      hits.push({
-        year: y,
-        yearCanChiVi: ln.yearCanChiVi,
-        nominalAge: ln.nominalAge,
-        score,
-        reasons: Array.from(new Set(reasons)).slice(0, 2),
-      });
-    }
-  }
-
-  return hits.sort((a, b) => b.score - a.score || a.year - b.year).slice(0, 3);
+  return vanmenhWasm<ScannedYearHighlight[]>('qa.scanForwardYears', params);
 }
 
 const TOPIC_META: Record<ExpertQaTopicId, { labelVi: string; hanSeal: string; palaceName: string; kbDomains: string[] }> = {

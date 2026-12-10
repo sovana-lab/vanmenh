@@ -65,6 +65,7 @@ import {
 import { computeAnnualTransitSummary } from './expertScoring.js';
 import { computeNumerologyAndConvergence } from './numerology.js';
 import type { ValidatedBirthInput, ValidatedChartBundleRequest } from './validation.js';
+import { vanmenhWasm } from './wasmDispatch.js';
 
 function sanitizeRuleId(rawId: string): string {
   return rawId.replace(/\bVM-/g, 'KBR-');
@@ -82,32 +83,8 @@ const CUC_ELEMENT_BY_NUMBER: Record<number, FiveElementVi> = {
   6: 'Hỏa',
 };
 
-const ELEMENT_GENERATES: Record<FiveElementVi, FiveElementVi> = {
-  Kim: 'Thủy',
-  Thủy: 'Mộc',
-  Mộc: 'Hỏa',
-  Hỏa: 'Thổ',
-  Thổ: 'Kim',
-};
-
-const ELEMENT_OVERCOMES: Record<FiveElementVi, FiveElementVi> = {
-  Kim: 'Mộc',
-  Mộc: 'Thổ',
-  Thổ: 'Thủy',
-  Thủy: 'Hỏa',
-  Hỏa: 'Kim',
-};
-
 function computeMenhCucRelationVi(napAmVi: string, cucNumber: number): string {
-  const tokens = napAmVi.trim().split(/\s+/);
-  const last = tokens[tokens.length - 1] as FiveElementVi | undefined;
-  const cucEl = CUC_ELEMENT_BY_NUMBER[cucNumber];
-  if (!last || !cucEl || !(last in ELEMENT_GENERATES)) return '';
-  if (last === cucEl) return `Mệnh Cục bình hòa (${last})`;
-  if (ELEMENT_GENERATES[last] === cucEl) return `Mệnh ${last} sinh Cục ${cucEl}`;
-  if (ELEMENT_GENERATES[cucEl] === last) return `Cục ${cucEl} sinh Mệnh ${last}`;
-  if (ELEMENT_OVERCOMES[last] === cucEl) return `Mệnh ${last} khắc Cục ${cucEl}`;
-  return `Cục ${cucEl} khắc Mệnh ${last}`;
+  return vanmenhWasm<string>('helpers.menhCucRelation', { napAmVi, cucNumber });
 }
 
 function mapZiweiSheet(

@@ -19,11 +19,10 @@ export default {
       return errorResponse(400, 'INVALID_URL', 'URL truy vấn không hợp lệ.');
     }
 
-    const queryCheck = validateLocationQuery(url);
-    if ('response' in queryCheck) return queryCheck.response;
-
     try {
       await ensureServerDataReady();
+      const queryCheck = validateLocationQuery(url);
+      if ('response' in queryCheck) return queryCheck.response;
       const result = searchServerLocations(queryCheck.data.q, queryCheck.data.limit);
       return jsonResponse(result);
     } catch {
