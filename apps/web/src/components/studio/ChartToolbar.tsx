@@ -2,7 +2,6 @@ import { useEffect, useState, type KeyboardEvent } from 'react';
 import {
   ArrowLeftRight,
   BookOpenCheck,
-  Calendar,
   CalendarDays,
   ChevronDown,
   ChevronLeft,
@@ -288,16 +287,15 @@ export function ChartToolbar({
                     aria-expanded={yearPickerOpen}
                     title={`Chọn năm Lưu Niên (${clampedTargetYear} · ${targetYearCanChi})`}
                     className={cn(
-                      'inline-flex min-h-[44px] lg:min-h-[32px] lg:h-8 items-center gap-1 border-x border-[var(--border-fine)] px-1.5 text-[12px] font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--astral-gold)]',
+                      'inline-flex min-h-[44px] lg:min-h-[32px] lg:h-8 items-center gap-1.5 border-x border-[var(--border-fine)] px-2.5 text-[12px] font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--astral-gold)]',
                       yearPickerOpen
                         ? 'bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                         : 'text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)] hover:text-[var(--vermilion-ink)]',
                     )}
                   >
-                    <Calendar size={12} aria-hidden="true" className="opacity-75 shrink-0" />
-                    <span className="mono">{clampedTargetYear}</span>
+                    <span className="mono shrink-0">{clampedTargetYear}</span>
                     <ChevronDown
-                      size={11}
+                      size={12}
                       aria-hidden="true"
                       className={cn(
                         'opacity-65 transition-transform duration-150 shrink-0',

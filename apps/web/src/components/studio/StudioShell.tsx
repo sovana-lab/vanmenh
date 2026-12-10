@@ -168,7 +168,7 @@ export function StudioShell({
       {/* SINGLE-ROW ULTRA-CLEAN TOP BAR (PC + Mobile) */}
       <header
         data-testid="studio-topbar"
-        className="vm-print-hide print:hidden sticky top-0 z-40 w-full border-b border-[var(--border-fine)] bg-[var(--bg-canvas)]/96"
+        className="vm-print-hide print:hidden sticky top-0 z-40 w-full border-b border-[var(--border-fine)] bg-[var(--bg-canvas)] shadow-xs"
       >
         <div className="mx-auto flex h-[56px] w-full max-w-[1280px] items-center justify-between gap-2 px-2.5 sm:px-4">
           {/* Left: Brand Logo + Compact Profile Trigger */}

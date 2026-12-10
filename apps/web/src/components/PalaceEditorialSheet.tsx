@@ -499,8 +499,8 @@ export function PalaceEditorialSheet({
             role="group"
             aria-label="Phóng to thu nhỏ Lá Số"
           >
-            <span className="text-[12px] text-[var(--ink-secondary)] truncate">
-              Tự vừa khung · chạm cung để soi
+            <span className="text-[12px] text-[var(--ink-secondary)] whitespace-nowrap">
+              Chạm cung để soi
             </span>
             <div className="flex items-center gap-1 shrink-0">
               {([
