@@ -112,11 +112,27 @@ const STAR_GLOSSARY_ENTRIES: readonly GlossaryEntry[] = (() => {
     }
     seenIds.add(id);
     const aliases = STAR_ALIASES[starName];
+    const inlineTerms = SINGLE_WORD_STAR_NAMES.has(starName)
+      ? [`Sao ${starName}`]
+      : (() => {
+          const base = [starName, ...(aliases ?? [])];
+          const prefixed = base
+            .filter((name) => {
+              const firstWord = name.split(' ')[0];
+              return (
+                name.includes(' ') &&
+                firstWord !== undefined &&
+                SINGLE_WORD_STAR_NAMES.has(firstWord)
+              );
+            })
+            .map((name) => `Sao ${name}`);
+          return prefixed.length > 0 ? [...base, ...prefixed] : undefined;
+        })();
     return {
       id,
       term: starName,
       ...(aliases ? { aliases } : {}),
-      ...(SINGLE_WORD_STAR_NAMES.has(starName) ? { inlineTerms: [`Sao ${starName}`] } : {}),
+      ...(inlineTerms ? { inlineTerms } : {}),
       category: isMajor ? 'chinh-tinh' : 'phu-tinh',
       shortMeaningVi: baseMeaning,
       everydayExampleVi: workExample,
