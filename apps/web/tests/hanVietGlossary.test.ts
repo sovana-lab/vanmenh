@@ -315,5 +315,22 @@ describe('hanVietGlossary', () => {
 
     const allIds = HAN_VIET_GLOSSARY.map((e) => e.id);
     expect(new Set(allIds).size).toBe(allIds.length);
+
+    // Orthographic Vietnamese variants (y/i, Trường/Tràng) must resolve cleanly
+    expect(lookupGlossaryTerm('Bác Sĩ')?.term).toBe('Bác Sỹ');
+    expect(lookupGlossaryTerm('Lực Sỹ')?.term).toBe('Lực Sĩ');
+    expect(lookupGlossaryTerm('Thiên Hỉ')?.term).toBe('Thiên Hỷ');
+    expect(lookupGlossaryTerm('Hỉ Thần')?.term).toBe('Hỷ Thần');
+    expect(lookupGlossaryTerm('Trường Sinh')?.term).toBe('Tràng Sinh');
+
+    // Search drawer queries for ambiguous / tone-distinct terms return both distinct entries
+    const quanPhuResults = searchGlossaryEntries('quan phu', 'all');
+    expect(quanPhuResults.map((e) => e.term)).toEqual(
+      expect.arrayContaining(['Quan Phù', 'Quan Phủ']),
+    );
+    const phucDucResults = searchGlossaryEntries('phuc duc', 'all');
+    expect(phucDucResults.map((e) => e.id)).toEqual(
+      expect.arrayContaining(['cung-phuc-duc', 'phu-tinh-phuc-duc']),
+    );
   });
 });

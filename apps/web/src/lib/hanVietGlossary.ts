@@ -86,6 +86,15 @@ const SINGLE_WORD_STAR_NAMES = new Set<string>([
   'Dưỡng',
 ]);
 
+const STAR_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  'Phúc Đức': ['Sao Phúc Đức'],
+  'Bác Sỹ': ['Bác Sĩ'],
+  'Lực Sĩ': ['Lực Sỹ'],
+  'Thiên Hỷ': ['Thiên Hỉ'],
+  'Hỷ Thần': ['Hỉ Thần'],
+  'Tràng Sinh': ['Trường Sinh'],
+};
+
 const STAR_GLOSSARY_ENTRIES: readonly GlossaryEntry[] = (() => {
   const seenIds = new Set<string>();
   return Object.entries(STAR_EVERYDAY_SYMBOLISM).map(([starName, lex]) => {
@@ -102,10 +111,11 @@ const STAR_GLOSSARY_ENTRIES: readonly GlossaryEntry[] = (() => {
       suffix += 1;
     }
     seenIds.add(id);
+    const aliases = STAR_ALIASES[starName];
     return {
       id,
       term: starName,
-      ...(starName === 'Phúc Đức' ? { aliases: ['Sao Phúc Đức'] } : {}),
+      ...(aliases ? { aliases } : {}),
       ...(SINGLE_WORD_STAR_NAMES.has(starName) ? { inlineTerms: [`Sao ${starName}`] } : {}),
       category: isMajor ? 'chinh-tinh' : 'phu-tinh',
       shortMeaningVi: baseMeaning,
