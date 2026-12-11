@@ -781,6 +781,13 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
               setPrimaryTab('cong-cu');
               onNavigatePath(EAST_STUDIO_PATH);
             }}
+            onOpenTrachNhat={() => {
+              sacredAudio.playWoodblockTap();
+              setHasCast(true);
+              setToolSubTab('chon-ngay');
+              setPrimaryTab('cong-cu');
+              onNavigatePath(EAST_STUDIO_PATH);
+            }}
             onUpdateProfile={handleUpdateProfile}
             onSelectPreset={handleSelectPreset}
             onResetBlank={handleResetBlank}

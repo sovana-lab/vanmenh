@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Compass, Copy, Layers, Sparkles, Terminal } from 'lucide-react';
+import { CalendarCheck, Check, Compass, Copy, Layers, Sparkles, Terminal } from 'lucide-react';
 import '../../styles/motto-shimmer.css';
 import { copyTextWithFallback } from '../../lib/clipboard';
 import type { BirthProfileState } from '../../lib/urlState';
@@ -19,6 +19,7 @@ export interface LandingPageProps {
   onSkipToStep3: () => void;
   onOpenStudio: (demo?: boolean) => void;
   onOpenGieoQue: () => void;
+  onOpenTrachNhat?: () => void;
   onOpenAgents: () => void;
 }
 
@@ -35,6 +36,7 @@ export function LandingPage({
   onSkipToStep3,
   onOpenStudio,
   onOpenGieoQue,
+  onOpenTrachNhat,
   onOpenAgents,
 }: LandingPageProps) {
   const [copiedMcp, setCopiedMcp] = useState(false);
@@ -87,6 +89,17 @@ export function LandingPage({
                   <Layers size={15} aria-hidden="true" />
                   <span>Gieo Quẻ Ngay</span>
                 </button>
+                {onOpenTrachNhat && (
+                  <button
+                    type="button"
+                    onClick={onOpenTrachNhat}
+                    data-testid="landing-trach-nhat-cta"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4.5 py-2 text-sm font-semibold text-[var(--ink-deep)] transition-colors hover:border-[var(--astral-gold-border)] hover:bg-[var(--bg-elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--vermilion-anchor)] cursor-pointer"
+                  >
+                    <CalendarCheck size={15} aria-hidden="true" />
+                    <span>Xem Ngày Đẹp</span>
+                  </button>
+                )}
               </div>
             </div>
 
