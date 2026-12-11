@@ -47,6 +47,7 @@ export interface EastLandingShellProps {
   onOpenHopBan: () => void;
   onOpenMethodology: () => void;
   onOpenGieoQue: () => void;
+  onOpenTrachNhat?: () => void;
   onUpdateProfile: (patch: Partial<BirthProfileState>) => void;
   onSelectPreset: (presetProfile: BirthProfileState) => void;
   onResetBlank: () => void;
@@ -77,6 +78,7 @@ export function EastLandingShell({
   onOpenHopBan,
   onOpenMethodology,
   onOpenGieoQue,
+  onOpenTrachNhat,
   onUpdateProfile,
   onSelectPreset,
   onResetBlank,
@@ -273,6 +275,7 @@ export function EastLandingShell({
             onSkipToStep3={onSkipToStep3}
             onOpenStudio={onOpenStudio}
             onOpenGieoQue={onOpenGieoQue}
+            onOpenTrachNhat={onOpenTrachNhat}
             onOpenAgents={onOpenAgents}
           />
         )}
