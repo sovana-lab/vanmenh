@@ -11,11 +11,11 @@
 > **Dự án Mã nguồn mở Cộng đồng 100% Miễn phí (AGPL-3.0-only · Trademark Protected)** — tác giả **Nguyễn Thanh Thế ([Sovana Lab](https://github.com/sovana-lab))**. Không quảng cáo, không paywall, không thu phí. Mọi bản fork hoặc dịch vụ SaaS phái sinh bắt buộc công khai mã nguồn theo [AGPL-3.0](./LICENSE) và tuân thủ [Chính sách Nhãn hiệu](./TRADEMARK.md) (hoặc xin cấp [Giấy phép Thương mại](./NOTICE)).
 
 <p align="center">
-  <a href="https://github.com/sovana-lab/.github/releases/download/media-v1/sovana-lab-intro-1080p.mp4" title="Xem video giới thiệu tổng quan 60 giây hệ sinh thái SOVANA × VẬN MỆNH (1080p MP4)">
-    <img src="https://raw.githubusercontent.com/sovana-lab/.github/main/brand/intro-video-poster.png" alt="Video giới thiệu hệ sinh thái SOVANA × VẬN MỆNH (60s · 1080p)" width="780" />
+  <a href="https://www.youtube.com/watch?v=or415NS4cik" title="Xem video giới thiệu tổng quan 60 giây hệ sinh thái SOVANA × VẬN MỆNH trên YouTube">
+    <img src="https://img.youtube.com/vi/or415NS4cik/maxresdefault.jpg" alt="Video giới thiệu hệ sinh thái SOVANA × VẬN MỆNH trên YouTube" width="780" />
   </a>
   <br />
-  <sub>▶ <strong>Video giới thiệu tổng quan 60 giây (1080p · Có âm thanh):</strong> <a href="https://github.com/sovana-lab/.github/releases/download/media-v1/sovana-lab-intro-1080p.mp4">Xem / Tải MP4</a> · <a href="https://github.com/sovana-lab/.github/releases/tag/media-v1">Trang phát hành Media</a></sub>
+  <sub>▶ <strong>Video giới thiệu tổng quan 60 giây:</strong> <a href="https://www.youtube.com/watch?v=or415NS4cik">Xem trên YouTube</a></sub>
 </p>
 
 **VẬN MỆNH** là ứng dụng web tính toán và luận giải đa hệ (**Tử Vi Nam Phái · Tử Vi Đẩu Số Toàn Thư · Tử Vi Bắc Phái Phi Tinh · Tứ Trụ Bát Tự Định Lượng · Chu Dịch Lục Hào · Trạch Nhật**) xây dựng trên **kiến trúc React + TypeScript + Vite SPA (Offline-First PWA) kết hợp Vercel Serverless Functions phi trạng thái (`/api/*`), không cơ sở dữ liệu và không lưu trữ dữ liệu cá nhân (stateless, zero-database, zero-retention)**. Backend compute được hợp nhất qua [`api/_lib/wasmDispatch.ts`](./api/_lib/wasmDispatch.ts) gọi trực tiếp bộ nhân Rust/WASM clean-room từ [`sovana-lab/sovana`](https://github.com/sovana-lab/sovana) (`vendor/sovana-geo-time-0.7.0.tgz`, `vendor/sovana-kernel-0.7.0.tgz`, `vendor/sovana-solver-0.7.0.tgz`).
