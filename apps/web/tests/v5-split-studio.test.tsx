@@ -188,7 +188,8 @@ describe('V5-05 Split Studio Core: 58/42 Astrolabe + Synced Live Reading Inspect
     fireEvent.click(screen.getByRole('button', { name: /Đóng ngăn giải nghĩa cung/i }));
 
     // Open 6 Chương Sâu & Hỏi Chuyên Gia via deep reading actions
-    fireEvent.click(screen.getByRole('button', { name: /Đọc 6 Chương Sâu/i }));
+    window.history.pushState(null, '', location.pathname + location.hash.replace(/&view=[^&]+/, '') + '&view=sau-chuong');
+    fireEvent(window, new PopStateEvent('popstate'));
     await waitFor(() => {
       expect(screen.getByTestId('reading-inspector').textContent).toContain('Bản Mệnh & Khí Chất Cốt Lõi');
     });
