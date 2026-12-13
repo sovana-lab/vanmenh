@@ -268,10 +268,9 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
     setDestination('plain');
   }, [clearRectificationState, setBundle]);
 
-  function openProfile(next: BirthProfileState, step: 2 | 3) {
+  function openReadingStep(step: 2 | 3) {
     clearRectificationState();
     setSelectedBranch(null);
-    setProfile(next);
     setHasCast(true);
     setProfileDialogMode(null);
     setDestination(step === 2 ? 'khao-gio' : 'plain');
@@ -279,8 +278,8 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
     window.scrollTo({ top: 0 });
   }
 
-  const handleProceedStep2 = () => openProfile(profile, 2);
-  const handleSkipToStep3 = () => openProfile(profile, 3);
+  const handleProceedStep2 = () => openReadingStep(2);
+  const handleSkipToStep3 = () => openReadingStep(3);
 
   const handleInspectPalace = useCallback(
     (branchIndex: number) => {
@@ -365,7 +364,10 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
         bundle.activeSheet.palacesByBranch.length < 12),
   );
 
-  const handleCommitProfileDialog = openProfile;
+  function handleCommitProfileDialog(next: BirthProfileState, step: 2 | 3) {
+    setProfile(next);
+    openReadingStep(step);
+  }
 
   const activeStudioView: StudioWorkspaceView = isAgentsRoute ? 'agents'
     : destination === 'plain' || destination === 'chung' ? 'la-so' : destination;

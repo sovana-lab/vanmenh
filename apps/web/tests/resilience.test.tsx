@@ -71,6 +71,25 @@ describe('Cycle 3 Production Resilience & Feedback Suite', () => {
     await assertion;
   });
 
+  it.each(['timeout', 'caller abort'])('interrupts a stalled response body on %s', async (mode) => {
+    vi.useFakeTimers();
+    const caller = new AbortController();
+    let rejectBody: ((reason: Error) => void) | undefined;
+    const text = vi.fn(() => new Promise<string>((_, reject) => { rejectBody = reject; }));
+    vi.stubGlobal('fetch', vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      init?.signal?.addEventListener('abort', () => rejectBody?.(new DOMException('Aborted', 'AbortError')));
+      return { ok: true, text } as unknown as Response;
+    }));
+
+    const result = fetchHealth(caller.signal).catch((error: unknown) => error);
+    await Promise.resolve();
+    expect(text).toHaveBeenCalledOnce();
+    if (mode === 'timeout') await vi.advanceTimersByTimeAsync(15_000);
+    else caller.abort();
+    expect(await Promise.race([result, Promise.resolve().then(() => Promise.resolve()).then(() => 'still pending')]))
+      .toMatchObject(mode === 'timeout' ? { code: 'REQUEST_TIMEOUT' } : { name: 'AbortError' });
+  });
+
   it('shows brief "Đã lưu hồ sơ!" confirmation feedback in SavedProfilesModal', () => {
     const onSave = vi.fn();
     render(

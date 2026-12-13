@@ -156,6 +156,7 @@ async function requestJson<T>(url: string, init: RequestInit): Promise<T> {
   }, REQUEST_TIMEOUT_MS);
 
   let response: Response;
+  let text: string;
   try {
     response = await globalThis.fetch(url, {
       ...init,
@@ -166,6 +167,7 @@ async function requestJson<T>(url: string, init: RequestInit): Promise<T> {
         ...(init.headers ?? {}),
       },
     });
+    text = await response.text();
   } catch (err: unknown) {
     if (timedOut && !callerSignal?.aborted) {
       throw new ApiClientError(
@@ -180,7 +182,6 @@ async function requestJson<T>(url: string, init: RequestInit): Promise<T> {
     callerSignal?.removeEventListener('abort', onCallerAbort);
   }
 
-  const text = await response.text();
   let parsed: unknown = null;
   if (text) {
     try {
