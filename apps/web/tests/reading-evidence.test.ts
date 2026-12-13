@@ -16,6 +16,9 @@ it('keeps both polarities, orders active school and drops missing or misclassifi
   expect(group.positive.map(c=>c.nodeId)).toEqual(['b','a']);
   expect(group.negative.map(c=>c.nodeId)).toEqual(['c']);
   expect(group.message).toContain('Ngay trong');
+  bundle.allProvenanceChips[2]!.classicalStatus = 'disputed';
+  expect(groupedEvidence(bundle)[0]!.negative).toEqual([]);
+  bundle.allProvenanceChips[2]!.classicalStatus = 'verified';
   bundle.conflicts[0]!.negativeNodeIds = ['d'];
   expect(groupedEvidence(bundle)[0]!.message).toContain('Chưa đủ');
 });

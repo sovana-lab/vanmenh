@@ -17,7 +17,7 @@ export function groupedEvidence(bundle: WebFullBundle) {
     function resolve(ids: string[], polarity: WebProvenanceChip['polarity']) {
       return [...new Set(ids)].flatMap(id => {
         const chip = chips.get(id);
-        return chip && chip.domain === conflict.domain && chip.polarity === polarity ? [chip] : [];
+        return chip && chip.classicalStatus !== 'disputed' && chip.classicalStatus !== 'unreachable' && chip.domain === conflict.domain && chip.polarity === polarity ? [chip] : [];
       }).sort((a,b) => Number(b.silo === active) - Number(a.silo === active));
     }
     const positive = resolve(conflict.positiveNodeIds, 'CAT');
@@ -33,17 +33,28 @@ export function groupedEvidence(bundle: WebFullBundle) {
 
 export function ReadingEvidence({bundle}: {bundle: WebFullBundle}) {
   const groups = groupedEvidence(bundle);
-  if (!groups.length) return null;
+  const variants = [...new Map((bundle.allProvenanceChips ?? [])
+    .filter(c => c.classicalStatus === 'disputed' && c.domain !== 'tat_ach' && c.claimVi)
+    .map(c => [c.claimVi, c])).values()];
+  if (!groups.length && !variants.length) return null;
   return <details className="my-4 leading-relaxed">
     <summary className="cursor-pointer py-3">Vì sao có những nhận định khác nhau?</summary>
     <p>Đang xem {bundle.activeSheet.siloLabelVi}. Nguồn thuộc trường phái này được xếp trước trong từng nhóm. Các ý dưới đây là diễn giải của ứng dụng.</p>
+    {variants.length > 0 && <section className="my-3 space-y-3">
+      <strong>Cách luận còn tranh luận</strong>
+      <p>Các dấu hiệu này cần thêm điều kiện hoặc có cách hiểu khác nhau giữa các sách. Tạm để riêng khi cân nhắc thuận lợi và trở ngại.</p>
+      {variants.map(c => <details key={c.nodeId}>
+        <summary className="cursor-pointer py-3">{c.claimVi}</summary>
+        <p>{c.classicalSource}</p>
+      </details>)}
+    </section>}
     {groups.map(g => <details key={g.conflictId} className="border-b border-[var(--border-fine)]">
       <summary className="cursor-pointer py-3">{topics[g.domain] ?? 'Chủ đề khác'} · {g.kind === 'CROSS_SILO' ? 'Giữa các hệ' : 'Trong cùng hệ'}</summary>
       <p>{g.message}</p>
       {[g.positive, g.negative].map((items,i) => <section key={i} className="my-3">
         <strong>{i ? 'Điều cần lưu ý' : 'Điểm thuận'}</strong>
         {items.map(c => <details key={c.nodeId}>
-          <summary className="cursor-pointer py-3">{schools[c.silo] ?? c.silo} · {c.classicalSource || 'Chưa rõ nguồn'}</summary>
+          <summary className="cursor-pointer py-3">{c.classicalStatus === 'editorial_synthesis' && 'Diễn giải · '}{schools[c.silo] ?? c.silo} · {c.classicalSource || 'Chưa rõ nguồn'}</summary>
           <p>{c.premisesSummaryVi}</p>
           {c.classicalSource && c.premisesSummaryVi && g.domain !== 'tat_ach' && <p>{c.claimVi}</p>}
         </details>)}
