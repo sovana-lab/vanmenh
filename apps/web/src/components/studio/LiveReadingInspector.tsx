@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
-import { BookMarked, BookOpen, Compass, Maximize2, MessageSquareText, Minimize2, Sparkles } from 'lucide-react';
+import { BookMarked, BookOpen, Compass, Maximize2, MessageSquareText, Minimize2, CalendarDays } from 'lucide-react';
 import type { RectificationAnswerInput } from '../../lib/apiClient';
 import { cn } from '../../lib/cn';
 import type { ReadingModeId } from '../../lib/readingPrefs';
@@ -77,6 +77,7 @@ export function LiveReadingInspector({
   const [externalAiQuestion, setExternalAiQuestion] = useState<ExternalAiQuestion | null>(null);
 
   const handleInspectFromReport = (branchIndex: number) => {
+    setExternalAiQuestion(null);
     onSelectBranch(branchIndex);
     onChangeTab('cung');
   };
@@ -102,7 +103,10 @@ export function LiveReadingInspector({
     >
       <Tabs
         value={activeTab}
-        onValueChange={(v) => onChangeTab(v as InspectorTabId)}
+        onValueChange={(v) => {
+          setExternalAiQuestion(null);
+          onChangeTab(v as InspectorTabId);
+        }}
         className="flex flex-col min-h-0 h-full"
       >
         <TooltipProvider delayDuration={250}>
@@ -116,7 +120,7 @@ export function LiveReadingInspector({
           >
             <TabsList
               className={cn(
-                'flex flex-wrap lg:flex-nowrap min-w-0 justify-start border-0 bg-transparent p-0 gap-0.5 rounded-none',
+                'flex flex-wrap min-w-0 justify-start border-0 bg-transparent p-0 gap-0.5 rounded-none',
                 isFocused ? 'flex-1' : 'w-full justify-between overflow-hidden',
               )}
             >
@@ -125,20 +129,20 @@ export function LiveReadingInspector({
                 className={cn(
                   'gap-1 rounded-none border-0 border-b-2 border-transparent bg-transparent py-1 font-medium text-[var(--ink-secondary)] shadow-none hover:text-[var(--ink-deep)] data-[state=active]:border-0 data-[state=active]:border-b-2 data-[state=active]:border-[var(--vermilion-anchor)] data-[state=active]:bg-transparent data-[state=active]:text-[var(--vermilion-ink)] data-[state=active]:shadow-none data-[state=active]:font-semibold whitespace-nowrap min-w-0 min-h-[44px]',
                   isFocused
-                    ? 'px-2 text-[12px] shrink-0 lg:min-h-[34px]'
-                    : 'px-1 text-[11.5px] shrink lg:min-h-[30px]',
+                    ? 'px-2 text-[13px] shrink-0'
+                    : 'px-1 text-[13px] shrink-0',
                 )}
               >
-                <Sparkles size={13} aria-hidden="true" className="hidden 2xl:inline shrink-0" />
-                <span className="truncate">Bắt Mạch</span>
+                <CalendarDays size={13} aria-hidden="true" className="hidden 2xl:inline shrink-0" />
+                <span className="whitespace-nowrap">Xem theo năm</span>
               </TabsTrigger>
               <TabsTrigger
                 value="cung"
                 className={cn(
                   'gap-1 rounded-none border-0 border-b-2 border-transparent bg-transparent py-1 font-medium text-[var(--ink-secondary)] shadow-none hover:text-[var(--ink-deep)] data-[state=active]:border-0 data-[state=active]:border-b-2 data-[state=active]:border-[var(--vermilion-anchor)] data-[state=active]:bg-transparent data-[state=active]:text-[var(--vermilion-ink)] data-[state=active]:shadow-none data-[state=active]:font-semibold whitespace-nowrap min-w-0 min-h-[44px]',
                   isFocused
-                    ? 'px-2 text-[12px] shrink-0 lg:min-h-[34px]'
-                    : 'px-1 text-[11.5px] shrink lg:min-h-[30px]',
+                    ? 'px-2 text-[13px] shrink-0'
+                    : 'px-1 text-[13px] shrink-0',
                 )}
               >
                 <Compass size={13} aria-hidden="true" className="hidden 2xl:inline shrink-0" />
@@ -156,8 +160,8 @@ export function LiveReadingInspector({
                 className={cn(
                   'gap-1 rounded-none border-0 border-b-2 border-transparent bg-transparent py-1 font-medium text-[var(--ink-secondary)] shadow-none hover:text-[var(--ink-deep)] data-[state=active]:border-0 data-[state=active]:border-b-2 data-[state=active]:border-[var(--vermilion-anchor)] data-[state=active]:bg-transparent data-[state=active]:text-[var(--vermilion-ink)] data-[state=active]:shadow-none data-[state=active]:font-semibold whitespace-nowrap min-w-0 min-h-[44px]',
                   isFocused
-                    ? 'px-2 text-[12px] shrink-0 lg:min-h-[34px]'
-                    : 'px-1 text-[11.5px] shrink lg:min-h-[30px]',
+                    ? 'px-2 text-[13px] shrink-0'
+                    : 'px-1 text-[13px] shrink-0',
                 )}
               >
                 <BookOpen size={13} aria-hidden="true" className="hidden 2xl:inline shrink-0" />
@@ -170,8 +174,8 @@ export function LiveReadingInspector({
                 className={cn(
                   'gap-1 rounded-none border-0 border-b-2 border-transparent bg-transparent py-1 font-medium text-[var(--ink-secondary)] shadow-none hover:text-[var(--ink-deep)] data-[state=active]:border-0 data-[state=active]:border-b-2 data-[state=active]:border-[var(--vermilion-anchor)] data-[state=active]:bg-transparent data-[state=active]:text-[var(--vermilion-ink)] data-[state=active]:shadow-none data-[state=active]:font-semibold whitespace-nowrap min-w-0 min-h-[44px]',
                   isFocused
-                    ? 'px-2 text-[12px] shrink-0 lg:min-h-[34px]'
-                    : 'px-1 text-[11.5px] shrink lg:min-h-[30px]',
+                    ? 'px-2 text-[13px] shrink-0'
+                    : 'px-1 text-[13px] shrink-0',
                 )}
               >
                 <MessageSquareText size={13} aria-hidden="true" className="hidden 2xl:inline shrink-0" />
@@ -317,7 +321,7 @@ export function LiveReadingInspector({
               />
             ) : (
               <div className="rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] p-4 text-sm text-[var(--ink-secondary)]">
-                Chưa khóa giờ sinh nên tạm ẩn chi tiết 12 cung. Hãy dùng Bắt Mạch hoặc Khảo Giờ Sinh.
+                Để xem chi tiết 12 cung, bạn cần chọn giờ sinh.
               </div>
             )}
           </TabsContent>

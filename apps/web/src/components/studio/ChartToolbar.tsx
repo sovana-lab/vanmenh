@@ -702,7 +702,7 @@ export function ChartToolbar({
                   {(
                     [
                       { id: 'overview', label: 'Lá số 4×4' },
-                      { id: 'full-grid', label: 'Đủ sao' },
+                      { id: 'full-grid', label: 'Bảng 4×4 phóng to' },
                       { id: 'cards', label: 'Thẻ cung' },
                     ] as const
                   ).map((m) => (

@@ -59,48 +59,15 @@ describe('MethodologyPage & Upgraded Step2Rectification UI', () => {
     expect(text).toContain('Đắc Địa');
     expect(text).toContain('46%–54%');
 
-    // Section 3: Zero-Fake-Citation
     expect(container.querySelector('[data-testid="methodology-section-zero-fake-citation"]')).not.toBeNull();
-    expect(text).toContain('Zero-Fake-Citation');
     expect(text).toContain('Đã kiểm chứng cổ thư');
     expect(text).toContain('Tổng hợp kỹ thuật');
-
-    // Section 4: Dynamic 12-chart rectification
     expect(container.querySelector('[data-testid="methodology-section-dynamic-rectification"]')).not.toBeNull();
-    expect(text).toContain('Khảo Giờ Sinh Động 12 Lá Số');
-    expect(text).toContain('Loại bỏ 100% câu hỏi nhịp sinh học');
-
-    // Section 5: Empirical Benchmark Scoreboard (172 cases)
+    expect(text).toContain('12 lá số');
     const scoreboard = container.querySelector('[data-testid="methodology-benchmark-scoreboard"]');
-    expect(scoreboard).not.toBeNull();
-    const scoreboardText = scoreboard?.textContent ?? '';
-    expect(scoreboardText).toContain('Bảng Điểm Kiểm Định Thực Nghiệm (172 Ca Cổ Thư & Thực Tế)');
-    expect(scoreboardText).toContain('Sovana v0.7.0');
-
-    // Bazi 116-case benchmark card
-    const baziCard = container.querySelector('[data-testid="benchmark-card-bazi"]');
-    expect(baziCard).not.toBeNull();
-    expect(baziCard?.textContent).toContain('94.23% (49/52)');
-    expect(baziCard?.textContent).toContain('Tòng Nhi 100% (11/11)');
-    expect(baziCard?.textContent).toContain('93.41% không đảo chiều (85/91)');
-    expect(baziCard?.textContent).toContain('85.71% khớp chính xác (78/91)');
-    expect(baziCard?.textContent).toContain('4400..5400 bps');
-
-    // Rectification 56-case benchmark card
-    const rectCard = container.querySelector('[data-testid="benchmark-card-rectification"]');
-    expect(rectCard).not.toBeNull();
-    expect(rectCard?.textContent).toContain('100% (56/56)');
-    expect(rectCard?.textContent).toContain('3.30 câu hỏi');
-    expect(rectCard?.textContent).toContain('0% câu hỏi nhịp sinh học (shichen_in)');
-
-    // KB & Zero-Fake-Citation CI gate card
-    const kbCard = container.querySelector('[data-testid="benchmark-card-kb"]');
-    expect(kbCard).not.toBeNull();
-    expect(kbCard?.textContent).toContain('34 tác phẩm cổ thư');
-    expect(kbCard?.textContent).toContain('1,723 quy tắc xác định');
-    expect(kbCard?.textContent).toContain('1,069 trích dẫn verified');
-    expect(kbCard?.textContent).toContain('40/40 tổ hợp Tứ Hóa Tam Hợp Phái');
-    expect(kbCard?.textContent).toContain('120/120 Điều Hậu Cùng Thông Bảo Giám');
+    expect(scoreboard?.textContent).toContain('kiểm thử nội bộ');
+    expect(scoreboard?.textContent).toContain('không đo độ chính xác');
+    expect(text).not.toMatch(/100%|0% Bịa|56 hồ sơ thật|94.23%|1,069 verified/);
 
     const closeBtn = container.querySelector('button[aria-label*="Đóng"]') as HTMLButtonElement;
     expect(closeBtn).not.toBeNull();

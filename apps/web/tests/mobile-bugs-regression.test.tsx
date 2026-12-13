@@ -142,11 +142,11 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     const castHash = new URL(
       serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3, { realm: mapExpertTabToRealm('bat-mach') }),
     ).hash;
-    window.history.replaceState(null, '', `/app?tab=la-so${castHash}`);
+    window.history.replaceState(null, '', `/app${castHash}`);
     render(<App />);
 
     await screen.findByTestId('plain-reading-view', {}, { timeout: 10_000 });
-    fireEvent.click(screen.getByTestId('studio-tier-board-btn'));
+    fireEvent.click(screen.getByRole('tab', { name: '12 Cung' }));
 
     const grid = await screen.findByTestId('astrolabe-grid', {}, { timeout: 10_000 });
     const firstCell = grid.querySelector<HTMLElement>('.laso-palace[role="button"]');
@@ -172,7 +172,7 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     expect(container.textContent).not.toContain('0834310806');
   });
 
-  it('syncs reading-inspector immediately to the inspected palace when clicking Soi cung in Bắt Mạch deep view', async () => {
+  it('syncs reading-inspector immediately to the inspected palace when clicking Soi cung in Xem theo năm deep view', async () => {
     const bundle = createMockBundleWithExpert();
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
@@ -192,7 +192,7 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
 
     await screen.findByTestId('plain-reading-view', {}, { timeout: 10_000 });
     fireEvent.click(screen.getByRole('button', { name: /Đọc 6 Chương Sâu/i }));
-    const batMachTab = await screen.findByRole('tab', { name: /Bắt Mạch/i }, { timeout: 5000 });
+    const batMachTab = await screen.findByRole('tab', { name: /Xem theo năm/i }, { timeout: 5000 });
     fireEvent.mouseDown(batMachTab, { button: 0, ctrlKey: false });
     fireEvent.click(batMachTab);
 
@@ -293,11 +293,11 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     const castHash = new URL(
       serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3, { realm: mapExpertTabToRealm('bat-mach') }),
     ).hash;
-    window.history.replaceState(null, '', `/app?tab=la-so${castHash}`);
+    window.history.replaceState(null, '', `/app${castHash}`);
     render(<App />);
 
     await screen.findByTestId('plain-reading-view', {}, { timeout: 10_000 });
-    fireEvent.click(screen.getByTestId('studio-tier-board-btn'));
+    fireEvent.click(screen.getByRole('tab', { name: '12 Cung' }));
 
     const grid = await screen.findByTestId('astrolabe-grid', {}, { timeout: 10_000 });
     const luoiBtn = screen.getByRole('button', { name: 'Lưới 4×4' });

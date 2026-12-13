@@ -444,18 +444,14 @@ export function AiThaySoCard({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--vermilion-ink)]">
-            {isPlain
-              ? 'THẦY SỐ VẬN MỆNH · TÓM GỌN DỄ HIỂU'
-              : 'THẦY SỐ VẬN MỆNH · LUẬN GIẢI CHUYÊN SÂU'}
-          </p>
           <h3 id="ai-thay-so-heading" className="m-0 font-display text-lg font-bold text-[var(--ink-deep)]">
-            Luận Giải Theo Lá Số &amp; Nghe Giọng Thầy Số
+            {isPlain ? 'Hỏi AI để nhận câu trả lời ngắn gọn' : 'Hỏi AI để đọc phân tích chuyên sâu'}
           </h3>
-          <p className="mt-1 mb-0 text-[13px] text-[var(--ink-secondary)]">
-            {isPlain
-              ? 'Chế độ Dễ hiểu: trả lời tối đa 4 ý ngắn gọn, thẳng vào việc cần làm, không liệt kê sao dài dòng.'
-              : 'Chế độ Chuyên sâu: bám sát 100% sao đã an, trình bày đủ 4 phần học thuật (Cách cục · Tam Phương Tứ Hóa · Cổ thư · Hóa giải).'}
+          <p className="mt-1 mb-0 text-sm text-[var(--ink-secondary)]">
+            Khi bạn bấm “Gửi cho AI”, dịch vụ AI sẽ nhận câu hỏi, chủ đề và tóm tắt lá số, gồm ngày sinh âm lịch và khung giờ sinh.
+          </p>
+          <p className="mt-1 mb-0 text-sm text-[var(--ink-secondary)]">
+            Nếu chọn nghe, nội dung cần đọc có thể được gửi đến dịch vụ tạo giọng nói.
           </p>
         </div>
 
@@ -464,7 +460,7 @@ export function AiThaySoCard({
             aria-label="Văn phong luận giải"
             value={tone}
             onChange={(e) => setTone(e.target.value === 'chuyen-gia' ? 'chuyen-gia' : 'thay-so')}
-            className="h-[36px] rounded-md border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2 text-xs font-medium text-[var(--ink-deep)]"
+            className="min-h-[44px] rounded-md border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2 text-xs font-medium text-[var(--ink-deep)]"
           >
             <option value="thay-so">Văn phong Thầy Số</option>
             <option value="chuyen-gia">Văn phong Chuyên gia</option>
@@ -480,7 +476,7 @@ export function AiThaySoCard({
               }
               setVoice(e.target.value === 'hoai-my' ? 'hoai-my' : 'nam-minh');
             }}
-            className="h-[36px] rounded-md border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2 text-xs font-medium text-[var(--ink-deep)]"
+            className="min-h-[44px] rounded-md border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2 text-xs font-medium text-[var(--ink-deep)]"
           >
             <option value="nam-minh">Giọng Nam trầm</option>
             <option value="hoai-my">Giọng Nữ dịu</option>
@@ -512,11 +508,12 @@ export function AiThaySoCard({
         <input
           ref={questionInputRef}
           data-testid="ai-custom-question-input"
+          aria-label="Câu hỏi dành cho AI"
           type="text"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           placeholder="Câu hỏi riêng (tuỳ chọn), vd: Năm nay có nên đổi việc không?"
-          className="h-[42px] w-full min-w-0 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 text-sm text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)]"
+          className="min-h-[44px] w-full min-w-0 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3 text-sm text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)]"
         />
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -527,11 +524,7 @@ export function AiThaySoCard({
           >
             {aiLoading ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Sparkles size={15} aria-hidden="true" />}
             <span>
-              {aiLoading
-                ? 'Đang luận giải…'
-                : isPlain
-                  ? 'Luận giải nhanh (4 ý)'
-                  : 'Luận giải chuyên sâu'}
+              {aiLoading ? 'Đang gửi…' : 'Gửi cho AI'}
             </span>
           </button>
 

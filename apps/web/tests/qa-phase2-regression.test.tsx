@@ -163,6 +163,8 @@ describe('Phase 2 QA & Security Regressions', () => {
     // Open popover -> click Chia sẻ -> popover must close
     fireEvent.click(trigger);
     expect(screen.getByText(/Lớp phủ Vận Hạn/i)).toBeTruthy();
+    expect(screen.queryByText('Đủ sao')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Bảng 4×4 phóng to' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^Chia sẻ$/i }));
     expect(onOpenShare).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(/Lớp phủ Vận Hạn/i)).toBeNull();

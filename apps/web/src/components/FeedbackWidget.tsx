@@ -5,18 +5,10 @@ import { cn } from '../lib/cn';
 export type FeedbackCategory = 'chart_mismatch' | 'bug' | 'ux' | 'feature' | 'praise' | 'other';
 
 export interface FeedbackChartContext {
-  birthDate?: string;
-  birthTime?: string;
   timeMode?: string;
-  civilShichenVi?: string;
-  trueSolarTime?: string;
-  trueSolarShichenVi?: string;
-  birthLocation?: string;
   activeSilo?: string;
   calendarMode?: string;
   leapMonthPolicy?: string;
-  chartSha256?: string;
-  effectiveShichenBranch?: number | null;
 }
 
 export interface OpenFeedbackDetail {
@@ -69,7 +61,7 @@ export function InlineStarRatingBar({ chartContext, className }: InlineStarRatin
       aria-label="Đánh giá độ khớp lá số và góp ý nhanh"
       data-testid="inline-star-rating-bar"
       className={cn(
-        'vm-print-hide print:hidden flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border-fine)] bg-[var(--bg-recessed)]/50 px-3 py-2 text-xs text-[var(--ink-secondary)]',
+        'vm-print-hide print:hidden flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border-fine)] bg-[var(--bg-recessed)]/50 px-3 py-2 text-[13px] text-[var(--ink-secondary)]',
         className,
       )}
     >
@@ -93,7 +85,7 @@ export function InlineStarRatingBar({ chartContext, className }: InlineStarRatin
                 aria-label={`Đánh giá ${star} sao — ${STAR_LABELS[star]}`}
                 onMouseEnter={() => setHovered(star)}
                 onClick={() => handleStarClick(star)}
-                className="inline-flex min-h-[36px] min-w-[36px] lg:min-h-[32px] lg:min-w-[32px] items-center justify-center rounded-xs transition-transform hover:scale-110 cursor-pointer"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xs transition-transform hover:scale-110 cursor-pointer"
               >
                 <Star
                   size={18}
@@ -109,7 +101,7 @@ export function InlineStarRatingBar({ chartContext, className }: InlineStarRatin
           })}
         </div>
         {(hovered > 0 || quickSent !== null) && (
-          <span className="text-[11px] font-medium text-[var(--ink-muted)]">
+          <span className="text-sm font-medium text-[var(--ink-muted)]">
             {STAR_LABELS[hovered || quickSent || 5]}
           </span>
         )}
@@ -123,7 +115,7 @@ export function InlineStarRatingBar({ chartContext, className }: InlineStarRatin
             category: chartContext ? 'chart_mismatch' : 'bug',
           })
         }
-        className="inline-flex min-h-[36px] lg:min-h-[32px] items-center gap-1.5 rounded-sm border border-transparent bg-transparent px-2 text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--ink-deep)] cursor-pointer"
+        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-transparent bg-transparent px-2 text-[13px] font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--ink-deep)] cursor-pointer"
       >
         <MessageSquareHeart size={14} aria-hidden="true" />
         <span>Báo lỗi / Góp ý trực tiếp</span>
@@ -144,7 +136,7 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
   const [message, setMessage] = useState('');
   const [contact, setContact] = useState('');
   const [website, setWebsite] = useState('');
-  const [includeChartContext, setIncludeChartContext] = useState(true);
+  const [includeChartContext, setIncludeChartContext] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
@@ -156,6 +148,7 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
       if (detail.category) setCategory(detail.category);
       setSubmittedRef(null);
       setErrorText(null);
+      setIncludeChartContext(false);
       setOpen(true);
     };
     window.addEventListener(FEEDBACK_EVENT, onOpen);
@@ -193,7 +186,12 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
           contact: contact.trim() || undefined,
           website,
           includeChartContext: Boolean(chartContext && includeChartContext),
-          chartContext: chartContext && includeChartContext ? chartContext : undefined,
+          chartContext: chartContext && includeChartContext ? {
+            timeMode: chartContext.timeMode,
+            activeSilo: chartContext.activeSilo,
+            calendarMode: chartContext.calendarMode,
+            leapMonthPolicy: chartContext.leapMonthPolicy,
+          } : undefined,
           pagePath: typeof window !== 'undefined' ? window.location.pathname : '/',
           viewport: typeof window !== 'undefined' ? `${window.innerWidth}x${window.innerHeight}` : undefined,
         }),
@@ -209,6 +207,8 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
       }
       setSubmittedRef(json.referenceId ?? 'ok');
       setMessage('');
+      setContact('');
+      setIncludeChartContext(false);
     } catch {
       setErrorText('Mất kết nối mạng, vui lòng thử lại sau giây lát.');
     } finally {
@@ -225,9 +225,10 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
         onClick={() => {
           setSubmittedRef(null);
           setErrorText(null);
+          setIncludeChartContext(false);
           setOpen(true);
         }}
-        className="vm-print-hide print:hidden fixed right-3 bottom-3 mb-[env(safe-area-inset-bottom)] sm:right-4 sm:bottom-4 sm:mb-0 z-40 inline-flex h-11 w-11 sm:h-auto sm:w-auto sm:min-h-[38px] items-center justify-center sm:gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)]/95 p-0 sm:px-2.5 sm:py-1.5 text-[11px] font-medium text-[var(--ink-secondary)] shadow-sm opacity-80 transition-opacity hover:opacity-100 hover:text-[var(--ink-deep)] cursor-pointer"
+        className="vm-print-hide print:hidden fixed right-3 bottom-3 mb-[env(safe-area-inset-bottom)] sm:right-4 sm:bottom-4 sm:mb-0 z-40 inline-flex h-11 w-11 sm:h-auto sm:w-auto sm:min-h-[44px] items-center justify-center sm:gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)]/95 p-0 sm:px-2.5 sm:py-1.5 text-sm font-medium text-[var(--ink-secondary)] shadow-sm opacity-80 transition-opacity hover:opacity-100 hover:text-[var(--ink-deep)] cursor-pointer"
         aria-label="Góp ý"
       >
         <MessageSquareHeart size={16} className="text-[var(--ink-muted)] sm:h-3.5 sm:w-3.5" aria-hidden="true" />
@@ -240,7 +241,7 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
           aria-modal="true"
           aria-labelledby="vm-feedback-title"
           data-testid="feedback-modal"
-          className="vm-print-hide print:hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 p-0 sm:p-4 backdrop-blur-[2px]"
+          className="vm-print-hide print:hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 p-0 sm:p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setOpen(false);
           }}
@@ -251,15 +252,15 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
                 <h2 id="vm-feedback-title" className="m-0 font-display text-lg font-bold text-[var(--ink-deep)]">
                   Đánh giá &amp; Góp ý trực tiếp
                 </h2>
-                <p className="mt-1 mb-0 text-xs text-[var(--ink-secondary)]">
-                  Phản hồi được gửi thẳng tới đội ngũ &amp; AI phát triển để sửa lỗi nhanh nhất.
+                <p className="mt-1 mb-0 text-[13px] text-[var(--ink-secondary)]">
+                  Góp ý sẽ được gửi cho nhóm phát triển. Vui lòng bỏ họ tên, ngày giờ và nơi sinh khỏi nội dung.
                 </p>
               </div>
               <button
                 type="button"
                 aria-label="Đóng hộp thoại góp ý"
                 onClick={() => setOpen(false)}
-                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-deep)] cursor-pointer"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-deep)] cursor-pointer"
               >
                 <X size={16} aria-hidden="true" />
               </button>
@@ -273,13 +274,13 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
                 <div className="text-sm font-bold text-[var(--ink-deep)]">
                   Cảm ơn bạn đã góp ý!
                 </div>
-                <p className="m-0 text-xs text-[var(--ink-secondary)] max-w-[340px] leading-relaxed">
-                  Phản hồi mã <code className="mono font-semibold">{submittedRef}</code> đã được chuyển thẳng vào hàng đợi xử lý của đội ngũ &amp; AI phát triển.
+                <p className="m-0 text-[13px] text-[var(--ink-secondary)] max-w-[340px] leading-relaxed">
+                  Phản hồi mã <code className="mono font-semibold">{submittedRef}</code> đã được ghi nhận.
                 </p>
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="mt-2 inline-flex min-h-[42px] items-center justify-center rounded-lg bg-[var(--vermilion-anchor)] px-5 text-xs font-semibold text-[var(--vermilion-cta-text)] cursor-pointer"
+                  className="mt-2 inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[var(--vermilion-anchor)] px-5 text-[13px] font-semibold text-[var(--vermilion-cta-text)] cursor-pointer"
                 >
                   Đóng
                 </button>
@@ -288,13 +289,13 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
               <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-3.5">
                 {/* 1-5 Star Selector */}
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-xs font-semibold text-[var(--ink-deep)]">
+                  <span className="text-[13px] font-semibold text-[var(--ink-deep)]">
                     Mức độ hài lòng / độ khớp lá số
                   </span>
                   <div
                     role="group"
                     aria-label="Chọn mức đánh giá 1 đến 5 sao"
-                    className="flex items-center gap-1.5"
+                    className="flex flex-wrap items-center gap-1.5"
                     onMouseLeave={() => setHoverRating(0)}
                   >
                     {[1, 2, 3, 4, 5].map((star) => {
@@ -308,7 +309,7 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
                           aria-label={`${star} sao — ${STAR_LABELS[star]}`}
                           onMouseEnter={() => setHoverRating(star)}
                           onClick={() => setRating(star)}
-                          className="inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/60 transition-transform hover:scale-105 cursor-pointer"
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/60 transition-transform hover:scale-105 cursor-pointer"
                         >
                           <Star
                             size={22}
@@ -320,7 +321,7 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
                       );
                     })}
                     {(hoverRating > 0 || rating > 0) && (
-                      <span className="ml-1 text-xs font-medium text-[var(--ink-secondary)]">
+                      <span className="ml-1 text-[13px] font-medium text-[var(--ink-secondary)]">
                         {STAR_LABELS[hoverRating || rating]}
                       </span>
                     )}
@@ -329,7 +330,7 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
 
                 {/* Category */}
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-xs font-semibold text-[var(--ink-deep)]">Phân loại</span>
+                  <span className="text-[13px] font-semibold text-[var(--ink-deep)]">Phân loại</span>
                   <div className="flex flex-wrap gap-1.5">
                     {CATEGORIES.map((c) => {
                       const active = category === c.id;
@@ -340,7 +341,7 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
                           aria-pressed={active}
                           onClick={() => setCategory(c.id)}
                           className={cn(
-                            'min-h-[36px] rounded-sm border px-2.5 text-xs font-medium transition-colors cursor-pointer',
+                            'min-h-[44px] rounded-sm border px-2.5 text-[13px] font-medium transition-colors cursor-pointer',
                             active
                               ? 'border-[var(--vermilion-anchor)] bg-[var(--vermilion-anchor)] text-[var(--vermilion-cta-text)]'
                               : 'border-[var(--border-fine)] bg-[var(--bg-recessed)]/60 text-[var(--ink-secondary)] hover:text-[var(--ink-deep)]',
@@ -355,7 +356,7 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
 
                 {/* Message */}
                 <div className="flex flex-col gap-1">
-                  <label htmlFor="vm-feedback-msg" className="text-xs font-semibold text-[var(--ink-deep)]">
+                  <label htmlFor="vm-feedback-msg" className="text-[13px] font-semibold text-[var(--ink-deep)]">
                     Nội dung góp ý / mô tả lỗi
                   </label>
                   <textarea
@@ -365,14 +366,14 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
                     maxLength={2000}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Ví dụ: Mình sinh 08:50 nhưng lá số bị lệch sang giờ Tỵ, hoặc muốn thêm tính năng..."
-                    className="w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/60 px-3 py-2 text-xs text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] focus:border-[var(--vermilion-anchor)] focus:bg-[var(--bg-elevated)] focus:outline-none"
+                    placeholder="Bạn gặp khó khăn ở bước nào?"
+                    className="w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/60 px-3 py-2 text-[13px] text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] focus:border-[var(--vermilion-anchor)] focus:bg-[var(--bg-elevated)] focus:outline-none"
                   />
                 </div>
 
                 {/* Optional Contact */}
                 <div className="flex flex-col gap-1">
-                  <label htmlFor="vm-feedback-contact" className="text-[11px] font-medium text-[var(--ink-muted)]">
+                  <label htmlFor="vm-feedback-contact" className="text-sm font-medium text-[var(--ink-muted)]">
                     Liên hệ (không bắt buộc — email hoặc @threads để báo lại khi sửa xong)
                   </label>
                   <input
@@ -382,7 +383,7 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
                     value={contact}
                     onChange={(e) => setContact(e.target.value)}
                     placeholder="@threads hoặc email..."
-                    className="min-h-[40px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/60 px-3 text-xs text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] focus:border-[var(--vermilion-anchor)] focus:bg-[var(--bg-elevated)] focus:outline-none"
+                    className="min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/60 px-3 text-[13px] text-[var(--ink-deep)] placeholder:text-[var(--ink-muted)] focus:border-[var(--vermilion-anchor)] focus:bg-[var(--bg-elevated)] focus:outline-none"
                   />
                 </div>
 
@@ -400,7 +401,7 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
 
                 {/* Technical Context Checkbox */}
                 {chartContext && (
-                  <label className="flex items-start gap-2 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/45 p-2.5 text-[11px] text-[var(--ink-secondary)] cursor-pointer">
+                  <label className="flex items-start gap-2 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)]/45 p-2.5 text-sm text-[var(--ink-secondary)] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={includeChartContext}
@@ -408,13 +409,13 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
                       className="mt-0.5 h-4 w-4 shrink-0"
                     />
                     <span className="leading-relaxed">
-                      Đính kèm thông số kỹ thuật lá số ẩn danh (ngày/giờ nhập, chuẩn giờ, mã lá số — <strong>không gửi họ tên</strong>) để AI tái hiện và sửa lỗi ngay.
+                      Gửi kèm cách tính giờ, trường phái, loại lịch và cách tính tháng nhuận. Không kèm dữ liệu sinh hay mã lá số.
                     </span>
                   </label>
                 )}
 
                 {errorText && (
-                  <div role="alert" className="rounded-sm bg-[var(--bg-recessed)] px-3 py-2 text-xs font-semibold text-[var(--vermilion-ink)]">
+                  <div role="alert" className="rounded-sm bg-[var(--bg-recessed)] px-3 py-2 text-[13px] font-semibold text-[var(--vermilion-ink)]">
                     {errorText}
                   </div>
                 )}
@@ -423,7 +424,7 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
                   type="submit"
                   data-testid="feedback-submit-btn"
                   disabled={submitting}
-                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-[var(--vermilion-anchor)] bg-[var(--vermilion-anchor)] px-4 text-xs font-semibold text-[var(--vermilion-cta-text)] hover:bg-[var(--vermilion-hover)] disabled:opacity-50 cursor-pointer"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-[var(--vermilion-anchor)] bg-[var(--vermilion-anchor)] px-4 text-[13px] font-semibold text-[var(--vermilion-cta-text)] hover:bg-[var(--vermilion-hover)] disabled:opacity-50 cursor-pointer"
                 >
                   <Send size={14} aria-hidden="true" />
                   <span>{submitting ? 'Đang gửi...' : 'Gửi đánh giá & góp ý'}</span>

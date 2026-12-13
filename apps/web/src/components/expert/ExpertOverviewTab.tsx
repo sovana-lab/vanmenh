@@ -19,7 +19,6 @@ import type {
 import type { ReadingModeId } from '../../lib/readingPrefs';
 import { GlossaryText } from '../ui/GlossaryText';
 import { CitationAccordion } from './CitationAccordion';
-import { AiThaySoCard } from './AiThaySoCard';
 import { DailyBriefingCard } from './DailyBriefingCard';
 import { HonestCheckCard } from './HonestCheckCard';
 import { MonthlyTransitTimeline } from '../MonthlyTransitTimeline';
@@ -174,8 +173,6 @@ export function ExpertOverviewTab({
     ).values(),
   );
 
-  // Top strength palace for Plain 30s summary
-  const topStrengthPalace = [...palaceScores].sort((a, b) => b.score - a.score)[0];
   const sheet = bundle.activeSheet;
   const menhPalace = sheet.palacesByBranch[sheet.menhBranch];
   const thanPalace = sheet.palacesByBranch[sheet.thanBranch];
@@ -243,12 +240,12 @@ export function ExpertOverviewTab({
           <div>
             <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--vermilion-ink)]">
               {isPlain
-                ? `HẠN NĂM & 12 THÁNG ÂM LỊCH (${report.targetYear})`
+                ? `Xem theo năm`
                 : `LƯU NIÊN × 12 LƯU NGUYỆT (${report.targetYear})`}
             </p>
             <h2 id="wave-heading" className="vm-expert-h2 mb-1">
               {isPlain
-                ? `Vận Hạn Năm ${report.targetYear} & 3 Tháng Đáng Chú Ý`
+                ? `Năm ${report.targetYear} có gì đáng chú ý?`
                 : `Nhịp Lên Xuống & Việc Nên / Tránh Đủ 12 Tháng (${report.targetYear})`}
             </h2>
           </div>
@@ -632,8 +629,7 @@ export function ExpertOverviewTab({
 
   return (
     <div className="vm-workspace-column flex flex-col gap-6">
-      {/* When user selects a specific non-current year (e.g. 2027), lead with that year's dedicated analysis */}
-      {isCustomTargetYear && annualSectionNode}
+      {annualSectionNode}
 
       {/* Compact True Solar Time & Astronomy Transparency Strip */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-fine)] pb-4 text-[13px] text-[var(--ink-secondary)]">
@@ -664,43 +660,13 @@ export function ExpertOverviewTab({
         <div className="vm-overview-hero-grid">
           <div>
             <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-              {isPlain ? 'CHỐT MỆNH 30 GIÂY · DỄ HIỂU' : 'TỔNG QUAN HỌC THUẬT · CỤC – MỆNH – THÂN – LAI NHÂN'}
+              {isPlain ? 'ĐIỂM CẦN LƯU Ý' : 'TỔNG QUAN HỌC THUẬT · CỤC – MỆNH – THÂN – LAI NHÂN'}
             </p>
             <h2 id="tam-diem-heading" className="vm-expert-h2">
               {headline.archetypeTitleVi}
             </h2>
 
-            {isPlain ? (
-              <div
-                data-testid="plain-30s-summary"
-                className="mt-3 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-recessed)]/70 p-4"
-              >
-                <p className="m-0 mb-2 text-xs font-bold uppercase tracking-wider text-[var(--vermilion-ink)]">
-                  Chốt Mệnh 30 giây
-                </p>
-                <ul className="m-0 flex list-none flex-col gap-2 p-0 text-[14.5px] leading-relaxed text-[var(--ink-deep)]">
-                  <li>
-                    <strong className="text-[var(--jade-ink)]">Điểm mạnh: </strong>
-                    <GlossaryText
-                      text={
-                        topStrengthPalace
-                          ? `${headline.oneMinuteVerdictVi} (Nổi bật ở mảng ${topStrengthPalace.palaceName}).`
-                          : headline.oneMinuteVerdictVi
-                      }
-                      enabled
-                    />
-                  </li>
-                  <li>
-                    <strong className="text-[var(--vermilion-ink)]">Điểm cần đề phòng: </strong>
-                    <GlossaryText text={headline.tuHuyetAlert.plainReasonVi} enabled />
-                  </li>
-                  <li>
-                    <strong className="text-[var(--ink-deep)]">Hướng hành động ngay: </strong>
-                    <GlossaryText text={headline.tuHuyetAlert.remedyVi} enabled />
-                  </li>
-                </ul>
-              </div>
-            ) : (
+            {!isPlain && (
               <>
                 <p className="vm-reading-lead">
                   <GlossaryText text={headline.oneMinuteVerdictVi} enabled={false} />
@@ -823,12 +789,6 @@ export function ExpertOverviewTab({
         readingMode={readingMode}
         onInspectPalace={onInspectPalace}
       />
-
-      {/* 1.3. ELEVATED ANNUAL & MONTHLY TRANSIT (Lưu Niên × 12 Lưu Nguyệt) — normal position when viewing current calendar year */}
-      {!isCustomTargetYear && annualSectionNode}
-
-      {/* 1.5. Thầy Số AI (Cloudflare Workers AI) + Giọng đọc tiếng Việt */}
-      <AiThaySoCard bundle={bundle} report={report} readingMode={readingMode} />
 
       {(bundle.numerology || bundle.convergence) && (
         <NumerologyConvergenceCard

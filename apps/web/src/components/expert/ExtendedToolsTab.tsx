@@ -44,6 +44,8 @@ function normalizeSubTab(raw: ExtendedSubTab): ToolSubTabId {
 
 export interface ExtendedToolsTabProps {
   initialSubTab?: ExtendedSubTab;
+  section?: 'gieo-que' | 'bat-tu';
+  onChangeSection?: (next: 'gieo-que' | 'bat-tu') => void;
   activeSubTab?: ToolSubTabId;
   onChangeSubTab?: (next: ToolSubTabId) => void;
   profile: BirthProfileState;
@@ -123,7 +125,7 @@ const TOOL_SUBTABS: ReadonlyArray<{
 
 export function ExtendedToolsTab({
   initialSubTab = 'bazi-liuyao',
-  activeSubTab,
+  activeSubTab, section, onChangeSection,
   onChangeSubTab,
   profile,
   bundle,
@@ -254,7 +256,7 @@ export function ExtendedToolsTab({
 
   return (
     <div className="vm-workspace-column">
-      {/* Sub-Navigation Segmented Bar */}
+      {!section && (<>
       <div
         className="vm-subtab-bar vm-print-hide lg:hidden"
         role="tablist"
@@ -324,9 +326,20 @@ export function ExtendedToolsTab({
         </div>
       )}
 
+      </>)}
       {subTab === 'hop-ban' && !hasRealBirthDate && renderMissingBirthDateCard('Hợp Bàn & Xuất Ấn Bản', true)}
 
-      {subTab === 'hop-ban' && hasRealBirthDate && (
+      {section && subTab === 'hop-ban' && hasRealBirthDate && (
+        <section className="vm-expert-card">
+          <h2 className="vm-expert-h2">So sánh hai lá số</h2>
+          <p className="vm-reading-prose">Chọn người thứ hai để xem điểm chung và khác biệt.</p>
+          <div className="vm-expert-grid-2">
+            <button type="button" className="vm-btn vm-btn-primary" onClick={onOpenHopBan}>Nhập thông tin</button>
+            <button type="button" className="vm-btn" onClick={onOpenSavedProfiles}>Chọn hồ sơ đã lưu</button>
+          </div>
+        </section>
+      )}
+      {!section && subTab === 'hop-ban' && hasRealBirthDate && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
           <section className="vm-expert-card">
             <p className="vm-kicker-label">HỢP BÀN, LƯU TRỮ &amp; CHIA SẺ</p>
@@ -485,7 +498,9 @@ export function ExtendedToolsTab({
                 hasBirthDate={profile.hasBirthDate !== false}
                 isInvariantOnly={isInvariantOnly}
                 onOpenCalibration={onOpenCalibration}
-                mode="stacked"
+                mode={section ? 'realm5' : 'stacked'}
+                activeSection={section}
+                onChangeSection={onChangeSection}
               />
             </Suspense>
           </section>

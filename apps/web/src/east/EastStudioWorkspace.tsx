@@ -43,6 +43,7 @@ export interface EastStudioWorkspaceProps {
   studioTier: StudioTierMode;
   onSelectStudioTier: (tier: StudioTierMode) => void;
   onSelectStudioView: (view: StudioWorkspaceView) => void;
+  section: 'bat-tu' | 'gieo-que';
   toolSubTab: ToolSubTabId;
   hasRealBirthDate: boolean;
   isLunarDivergentVnCn: boolean;
@@ -72,9 +73,6 @@ export interface EastStudioWorkspaceProps {
   readingMode: ReadingModeId;
   workspacePrefs: WorkspacePrefs;
   setWorkspacePrefs: React.Dispatch<React.SetStateAction<WorkspacePrefs>>;
-  splitContainerRef: React.RefObject<HTMLDivElement>;
-  isDraggingSplit: boolean;
-  setIsDraggingSplit: (dragging: boolean) => void;
   shareOpen: boolean;
   setShareOpen: React.Dispatch<React.SetStateAction<boolean>>;
   shareMaskName: boolean;
@@ -126,7 +124,7 @@ export function EastStudioWorkspace({
   studioTier,
   onSelectStudioTier,
   onSelectStudioView,
-  toolSubTab,
+  toolSubTab, section,
   hasRealBirthDate,
   isLunarDivergentVnCn,
   isInvariantBundle,
@@ -315,6 +313,8 @@ export function EastStudioWorkspace({
                 }
               >
                 <ExtendedToolsTab
+                  section={section}
+                  onChangeSection={onSelectStudioView}
                   initialSubTab={toolSubTab}
                   activeSubTab={toolSubTab}
                   onChangeSubTab={onSelectToolSubTab}
@@ -391,7 +391,7 @@ export function EastStudioWorkspace({
                       readingMode={readingMode}
                       onChangeReadingMode={onChangeReadingMode}
                       onOpenGlossary={onOpenGlossary}
-                      rectAnswers={[]}
+                      rectAnswers={rectAnswers}
                       rectStatus={effectiveRectStatus}
                       copiedDossierToast={copiedDossierToast}
                       onChangeTab={setInspectorTab}
@@ -424,6 +424,7 @@ export function EastStudioWorkspace({
                         onSelectStudioTier('board');
                       }
                     }}
+                    onOpenAnnual={() => onSelectStudioView('tong-quan')}
                     onOpenQa={() => onSelectStudioView('hoi-chuyen-gia')}
                     onOpenHandbook={() => onSelectStudioView('sau-chuong')}
                     onOpenBaziLiuyao={() => onSelectStudioView('bat-tu')}

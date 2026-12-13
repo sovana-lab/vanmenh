@@ -437,7 +437,7 @@ export function hasExactClock(p: Partial<BirthProfileState>): boolean {
 }
 
 export function hasResolvedHour(profile: BirthProfileState): boolean {
-  return hasExactClock(profile) || profile.lockedShichenBranch !== null;
+  return hasExactClock(profile) || profile.lockedShichenBranch != null;
 }
 
 export function normalizeBirthProfile(raw: Partial<BirthProfileState>): BirthProfileState {

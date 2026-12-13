@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import {
   CheckCircle2,
   Loader2,
@@ -22,7 +22,7 @@ import type {
   WebFullBundle,
 } from '../../types/viewModels';
 import { GlossaryText } from '../ui/GlossaryText';
-import { AiThaySoCard } from './AiThaySoCard';
+import { AiExternalQuestionContext, AiThaySoCard } from './AiThaySoCard';
 import { CitationAccordion } from './CitationAccordion';
 
 export interface ExpertQaTabProps {
@@ -44,6 +44,8 @@ export function ExpertQaTab({
   rectStatus = null,
   onInspectPalace,
 }: ExpertQaTabProps) {
+  const draft = useContext(AiExternalQuestionContext);
+  const [showAi, setShowAi] = useState(Boolean(draft?.text.trim()));
   const isPlain = readingMode === 'plain';
   const { topics, suggestedQuestions } = report.qaPresets;
   const [selectedTopic, setSelectedTopic] = useState<WebExpertQaTopicId>('cong-danh');
@@ -113,8 +115,6 @@ export function ExpertQaTab({
 
   return (
     <div className="mx-auto flex w-full max-w-[880px] flex-col gap-4">
-      {bundle && <AiThaySoCard bundle={bundle} report={report} readingMode={readingMode} />}
-
       {/* Flat Editorial Ask Section */}
       <section
         className="vm-qa-form-card border-b border-[var(--border-fine)] pb-6"
@@ -221,6 +221,14 @@ export function ExpertQaTab({
         </form>
       </section>
 
+      {bundle && report.mode === 'FULL' && (
+        <details open={showAi} onToggle={(event) => setShowAi(event.currentTarget.open)}>
+          <summary className="min-h-[44px] cursor-pointer py-3 text-sm font-semibold text-[var(--ink-deep)]">
+            Hỏi AI (tùy chọn)
+          </summary>
+          {showAi && <AiThaySoCard key={bundle.chartSha256} bundle={bundle} report={report} readingMode={readingMode} />}
+        </details>
+      )}
       {/* Brief Real-Time Reading Progress Card */}
       {loading && (
         <section

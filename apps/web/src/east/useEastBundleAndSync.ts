@@ -1,3 +1,4 @@
+import { readDestination, type Destination } from './studioDestination';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   fetchChartBundle,
@@ -10,12 +11,10 @@ import { EAST_STUDIO_PATH, resolveRoute } from '../lib/router';
 import { buildPlainTextDossier } from '../lib/textDossier';
 import {
   mapPrimaryTabToRealm,
-  parsePrimaryTabAndSubView,
   parseProfileFromUrl,
   parseTabOverrideFromUrl,
   serializeProfileToUrl,
   type BirthProfileState,
-  type OverviewSubView,
   type PrimaryTabId,
   type ToolSubTabId,
 } from '../lib/urlState';
@@ -37,10 +36,9 @@ export interface UseEastBundleAndSyncParams {
   isStandaloneToolView: boolean;
   isLandingRoute: boolean;
   primaryTab: PrimaryTabId;
-  setPrimaryTab: React.Dispatch<React.SetStateAction<PrimaryTabId>>;
-  setOverviewSubView: React.Dispatch<React.SetStateAction<OverviewSubView>>;
+  destination?: Destination;
+  setDestination?: (next: Destination) => void;
   toolSubTab: ToolSubTabId;
-  setToolSubTab: React.Dispatch<React.SetStateAction<ToolSubTabId>>;
   inquiryNowMs: number;
   customCoinLines: readonly LiuyaoLineValue[] | null;
   rectification: WebRectificationViewModel | null;
@@ -62,10 +60,8 @@ export function useEastBundleAndSync({
   isStandaloneToolView,
   isLandingRoute,
   primaryTab,
-  setPrimaryTab,
-  setOverviewSubView,
+  destination = 'plain', setDestination,
   toolSubTab,
-  setToolSubTab,
   inquiryNowMs,
   customCoinLines,
   rectification,
@@ -169,117 +165,63 @@ export function useEastBundleAndSync({
       if (resolvedRoute.route !== 'studio') return;
       const search = window.location.search;
       const hash = window.location.hash;
-      if (!search && !hash) return;
+      if (!search && !hash) {
+        setHasCast(false);
+        return;
+      }
 
       const tabOverride = parseTabOverrideFromUrl(search, hash);
-      const tabResolved = parsePrimaryTabAndSubView(search, hash);
+      const view = readDestination(search, hash);
+      setDestination?.(view);
       const combinedUrl = search && hash ? `${search}${hash}` : hash || search;
       const parsed = parseProfileFromUrl(combinedUrl);
 
       if (parsed) {
         const prev = profileRef.current;
-        const sameBirth =
-          prev.fullName === parsed.profile.fullName &&
-          prev.gender === parsed.profile.gender &&
-          prev.year === parsed.profile.year &&
-          prev.month === parsed.profile.month &&
-          prev.day === parsed.profile.day &&
-          prev.hour === parsed.profile.hour &&
-          prev.minute === parsed.profile.minute &&
-          prev.birthLocation === parsed.profile.birthLocation &&
-          prev.currentLocation === parsed.profile.currentLocation &&
-          prev.activeSilo === parsed.profile.activeSilo &&
-          prev.targetYear === parsed.profile.targetYear &&
-          prev.calendarMode === parsed.profile.calendarMode &&
-          prev.leapMonthPolicy === parsed.profile.leapMonthPolicy &&
-          (prev.timeMode ?? 'civil') === (parsed.profile.timeMode ?? 'civil') &&
-          prev.hourCertaintyMode === parsed.profile.hourCertaintyMode &&
-          prev.lockedShichenBranch === parsed.profile.lockedShichenBranch &&
-          prev.hasBirthDate === true;
+        const sameBirth = serializeProfileToUrl(prev, 3) === serializeProfileToUrl(parsed.profile, 3);
         if (!sameBirth) {
           setProfile(parsed.profile);
           clearRectificationState();
           setSelectedBranch(null);
         }
         setHasCast(parsed.step >= 2 || parsed.realm !== 'thien-thoi' || tabOverride !== null);
-        setPrimaryTab(tabResolved.primaryTab);
-        setOverviewSubView(tabResolved.overviewSubView ?? 'bat-mach');
-        setToolSubTab(tabResolved.toolSubTab ?? 'hoi-chuyen-gia');
       } else {
-        const isStandaloneTarget =
-          tabResolved.primaryTab === 'cong-cu' &&
-          (tabResolved.toolSubTab === 'bazi-liuyao' || tabResolved.toolSubTab === 'chon-ngay');
-        if (tabOverride || isStandaloneTarget) {
-          setHasCast(true);
-          setPrimaryTab(tabResolved.primaryTab);
-          setOverviewSubView(tabResolved.overviewSubView ?? 'bat-mach');
-          setToolSubTab(tabResolved.toolSubTab ?? 'hoi-chuyen-gia');
-        }
+        setHasCast(view === 'bat-tu' || view === 'gieo-que' || view === 'chon-ngay');
       }
     };
     window.addEventListener('popstate', syncFromPopState);
     return () => window.removeEventListener('popstate', syncFromPopState);
-  }, [clearRectificationState, profileRef, setHasCast, setOverviewSubView, setPrimaryTab, setProfile, setSelectedBranch, setToolSubTab]);
+  }, [clearRectificationState, profileRef, setHasCast, setDestination, setProfile, setSelectedBranch]);
 
-  // Sync URL hash strictly when inside East Studio (/vi/east) so / and /agents remain untouched
+  const realm = destination === 'gieo-que' ? 'gieo-que' : mapPrimaryTabToRealm(primaryTab, toolSubTab);
   useEffect(() => {
-    if (route !== 'studio' || !hasCast || typeof window === 'undefined') return;
-    if (!hasRealBirthDate) {
-      if (isStandaloneToolView) {
-        const realm = mapPrimaryTabToRealm(primaryTab, toolSubTab);
-        window.history.replaceState(
-          null,
-          '',
-          `${EAST_STUDIO_PATH}#step=3&realm=${encodeURIComponent(realm)}`,
-        );
-      }
-      return;
-    }
-    const nextUrl = serializeProfileToUrl(profile, 3, {
-      realm: mapPrimaryTabToRealm(primaryTab, toolSubTab),
-    });
-    const hashIdx = nextUrl.indexOf('#');
-    if (hashIdx >= 0) {
-      const nextRelative = `${EAST_STUDIO_PATH}${nextUrl.slice(hashIdx)}`;
-      window.history.replaceState(null, '', nextRelative);
-    }
-  }, [route, hasCast, hasRealBirthDate, isStandaloneToolView, profile, primaryTab, toolSubTab]);
+    if (route !== 'studio' || !hasCast || (!hasRealBirthDate && !isStandaloneToolView)) return;
+    const fragment = hasRealBirthDate ? serializeProfileToUrl(profile, 3, { realm }).split('#')[1]
+      : 'step=3&realm=' + realm;
+    const next = EAST_STUDIO_PATH + '#' + fragment + '&view=' + destination;
+    const existing = new URLSearchParams(location.hash.slice(1)).get('view');
+    if (existing && existing !== destination) window.history.pushState(null, '', next);
+    else window.history.replaceState(null, '', next);
+  }, [route, hasCast, hasRealBirthDate, isStandaloneToolView, profile, destination, realm]);
 
   const handleCopyShareUrl = useCallback(async () => {
-    const url = serializeProfileToUrl(profile, 3, {
-      maskName: shareMaskName,
-      realm: mapPrimaryTabToRealm(primaryTab, toolSubTab),
-    });
+    const url = serializeProfileToUrl(profile, 3, { maskName: shareMaskName, realm }) + '&view=' + destination;
     const ok = await copyTextWithFallback(url);
     if (ok) {
       setCopiedUrlToast(true);
       window.setTimeout(() => setCopiedUrlToast(false), 2200);
     }
-  }, [profile, shareMaskName, primaryTab, toolSubTab]);
+  }, [profile, shareMaskName, realm, destination]);
 
   const handleCopyTextDossier = useCallback(async () => {
     if (!bundle || bundleIdentityKey !== currentIdentityKey || !shouldFetchBundle) return;
-    const fallbackRect: WebRectificationViewModel = rectification ?? {
-      status: 'HOSPITAL_VERIFIED',
-      entropyBits: 0,
-      initialEntropyBits: 0,
-      askedCount: 0,
-      maxQuestions: 0,
-      topBranchIndex: bundle.effectiveShichenBranch ?? bundle.temporal.trueSolarTime.shichenBranch,
-      topProbabilityPct: 100,
-      top1ToTop2Ratio: 99,
-      posteriors: [],
-      nextQuestion: null,
-      answeredHistory: [],
-      invariantSummaryVi: null,
-    };
-    const text = buildPlainTextDossier(profile, bundle, fallbackRect);
+    const text = buildPlainTextDossier(profile, bundle, rectification, { maskIdentity: shareMaskName });
     const ok = await copyTextWithFallback(text);
     if (ok) {
       setCopiedDossierToast(true);
       window.setTimeout(() => setCopiedDossierToast(false), 2200);
     }
-  }, [bundle, profile, rectification, bundleIdentityKey, currentIdentityKey, shouldFetchBundle]);
+  }, [bundle, profile, rectification, shareMaskName, bundleIdentityKey, currentIdentityKey, shouldFetchBundle]);
 
   const handleCopyAiMasterPrompt = useCallback(async () => {
     if (!bundle || bundleIdentityKey !== currentIdentityKey || !shouldFetchBundle) return;

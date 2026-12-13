@@ -1,37 +1,37 @@
-import { formatCalendarModeVi, type BirthProfileState } from './urlState';
+import { BRANCHES_VI } from './constants';
+import { formatCalendarModeVi, hasExactClock, type BirthProfileState } from './urlState';
 import type { WebFullBundle, WebRectificationViewModel } from '../types/viewModels';
 
 export interface TextDossierOptions {
   maskIdentity?: boolean;
 }
 
-export function formatRectificationStatusVi(
-  status: WebRectificationViewModel['status'],
-): string {
-  switch (status) {
-    case 'HOSPITAL_VERIFIED':
-      return 'Giờ sinh xác thực (độ tin cậy cao)';
-    case 'LOCKED':
-      return 'Đã hội tụ khung giờ sinh';
-    case 'INVARIANT_INTERSECTION':
-      return 'Tổng hợp điểm chung chắc chắn (chưa rõ giờ sinh)';
-    case 'IN_PROGRESS':
-      return 'Đang đối chiếu khảo giờ sinh';
-    default:
-      return 'Đang đối chiếu giờ sinh';
+export function describeBirthHour(profile: BirthProfileState, result?: WebRectificationViewModel | null) {
+  if (profile.lockedShichenBranch != null && BRANCHES_VI[profile.lockedShichenBranch]) {
+    const branch = BRANCHES_VI[profile.lockedShichenBranch];
+    const source = profile.hourOrigin === 'estimated' ? 'ước tính qua đối chiếu'
+      : profile.hourOrigin === 'manual' ? 'tự chọn' : 'từ hồ sơ cũ';
+    return { showClock: false, label: `Khung giờ ${branch} (${source})` };
   }
+  if (hasExactClock(profile)) {
+    return {
+      showClock: true,
+      label: profile.hourOrigin === 'entered' ? 'Giờ do bạn nhập'
+        : profile.hourOrigin === 'legacy' ? 'Giờ trong hồ sơ cũ' : 'Giờ trong hồ sơ',
+    };
+  }
+  return { showClock: false, label: result?.status === 'IN_PROGRESS' ? 'Đang đối chiếu giờ sinh' : 'Chưa rõ giờ sinh' };
 }
 
 export function buildPlainTextDossier(
   profile: BirthProfileState,
   bundle: WebFullBundle,
-  rectification: WebRectificationViewModel,
+  rectification: WebRectificationViewModel | null,
   options: TextDossierOptions = {},
 ): string {
   const { temporal, activeSheet, bazi, liuyao, allProvenanceChips, conflicts, chartSha256 } = bundle;
-  const displayName = options.maskIdentity
-    ? 'Hồ Sơ Ẩn Danh'
-    : (profile.fullName.trim() || 'Lá Số Cá Nhân');
+  const { showClock, label } = describeBirthHour(profile, rectification);
+  const displayName = profile.fullName.trim() || 'Lá Số Cá Nhân';
 
   const palaceLines = activeSheet.palacesByBranch.map((p) => {
     const borrowedDesc = p.borrowedMajorStars
@@ -65,6 +65,17 @@ export function buildPlainTextDossier(
     return `- Cung ${p.palaceName} (${p.stemVi} ${p.branchVi}${flags ? ` | ${flags}` : ''} | ĐH ${p.daiHanStartAge}–${p.daiHanEndAge}): Chính tinh [${majors}] | Phụ tinh [${minors}]`;
   });
 
+  // Use an allowlist: narrative sections may repeat birth details or precise locations.
+  if (options.maskIdentity) {
+    return [
+      'VẬN MỆNH — Hồ sơ ẩn danh',
+      `- Giờ sinh: ${label}`,
+      `- Năm xem: ${profile.targetYear}`,
+      `Bản đồ 12 cung · ${activeSheet.siloLabelVi}`,
+      ...palaceLines,
+    ].join('\n');
+  }
+
   const baziLines = bazi.pillars.map(
     (p) =>
       `- Trụ ${p.roleVi}: ${p.stemVi} ${p.branchVi} (${p.tenGodStemVi} · ${p.napAmVi} · Tàng can: ${p.hiddenStems
@@ -87,21 +98,17 @@ export function buildPlainTextDossier(
   const migNote =
     temporal.migration && temporal.migration.isSignificantMigration
       ? `${(temporal.migration.distanceMeters / 1000).toFixed(1)} km, phương vị ${temporal.migration.forwardAzimuthDeg.toFixed(1)}° -> Cung ${temporal.migration.palaceBranchVi}`
-      : 'Lập nghiệp tại bản quán hoặc bán kính < 30 km';
+      : null;
 
-  const identityLines = options.maskIdentity
-    ? [
-        `- Danh xưng: ${displayName} (${profile.gender === 'male' ? 'Nam mạng' : 'Nữ mạng'})`,
-        `- Tứ Trụ Can Chi: Năm ${temporal.pillars.baziYearPillar.labelVi} · Tháng ${temporal.pillars.baziMonthPillar.labelVi} · Ngày ${temporal.pillars.dayPillar.labelVi} · Giờ ${temporal.pillars.hourPillar.labelVi}`,
-        `- Múi giờ lịch sử áp dụng: ${temporal.timezone.utcOffsetLabel}`,
-      ]
-    : [
-        `- Hồ sơ: ${displayName} (${profile.gender === 'male' ? 'Nam mạng' : 'Nữ mạng'})`,
-        `- Dương lịch khai sinh: ${temporal.inputEcho.isoWallClock.replace('T', ' ')} (${temporal.timezone.utcOffsetLabel})`,
-        `- Nơi sinh: ${temporal.location.canonicalName} (${temporal.location.lat.toFixed(4)}°N, ${temporal.location.lon.toFixed(4)}°E)`,
-        `- Giờ Mặt Trời Thật: ${temporal.trueSolarTime.formattedTime} (Giờ ${temporal.trueSolarTime.shichenBranchVi})`,
-        `- Âm lịch (${formatCalendarModeVi(temporal.lunarActive.calendarMode)}): Ngày ${temporal.lunarActive.lunarDay}/${temporal.lunarActive.lunarMonth}${temporal.lunarActive.isLeapMonth ? ' Nhuận' : ''}/${temporal.lunarActive.lunarYear}`,
-      ];
+  const solarDate = temporal.inputEcho.isoWallClock.split('T')[0];
+  const identityLines = [
+    `- Hồ sơ: ${displayName} (${profile.gender === 'male' ? 'Nam mạng' : 'Nữ mạng'})`,
+    `- Giờ sinh: ${label}`,
+    `- Dương lịch: ${showClock ? temporal.inputEcho.isoWallClock.replace('T', ' ') : solarDate} (${temporal.timezone.utcOffsetLabel})`,
+    `- Nơi sinh: ${temporal.location.canonicalName} (${temporal.location.lat.toFixed(4)}°N, ${temporal.location.lon.toFixed(4)}°E)`,
+    ...(showClock ? [`- Giờ Mặt Trời Thật: ${temporal.trueSolarTime.formattedTime} (Giờ ${temporal.trueSolarTime.shichenBranchVi})`] : []),
+    `- Âm lịch (${formatCalendarModeVi(temporal.lunarActive.calendarMode)}): Ngày ${temporal.lunarActive.lunarDay}/${temporal.lunarActive.lunarMonth}${temporal.lunarActive.isLeapMonth ? ' Nhuận' : ''}/${temporal.lunarActive.lunarYear}`,
+  ];
 
   return [
     '========================================================================',
@@ -110,8 +117,7 @@ export function buildPlainTextDossier(
     '',
     '1. THÔNG TIN HIỆU CHUẨN THỜI GIAN & ĐỊA LÝ',
     ...identityLines,
-    `- Trạng thái tìm giờ sinh: ${formatRectificationStatusVi(rectification.status)} (mức độ phù hợp ${rectification.topProbabilityPct.toFixed(1)}%)`,
-    `- Hướng lập nghiệp: ${migNote}`,
+    ...(migNote ? [`- Hướng lập nghiệp: ${migNote}`] : []),
     `- Năm Lưu Niên khảo sát: ${profile.targetYear}`,
     '',
     `2. BẢN ĐỒ 12 CUNG (${activeSheet.siloLabelVi} · ${activeSheet.yinYangLabelVi ?? ''}${activeSheet.amDuongLyVi ? ` · ${activeSheet.amDuongLyVi}` : ''} · ${activeSheet.cucNameVi}${activeSheet.menhCucRelationVi ? ` (${activeSheet.menhCucRelationVi})` : ''} · Bản mệnh ${activeSheet.napAmVi}${activeSheet.laiNhanCung ? ` · Lai Nhân Cung: ${activeSheet.laiNhanCung.primaryPalaceName}` : ''})`,

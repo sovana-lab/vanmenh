@@ -388,7 +388,7 @@ describe('Bidirectional Lunar-Solar UI, Date Validation, Hour Certainty & Step 2
         onProceedStep3={() => {}}
       />,
     );
-    expect(unknownDom.textContent).not.toContain('đã chắc chắn giờ sinh');
+    expect(unknownDom.textContent).not.toContain('Xác nhận giờ sinh đã nhập');
     expect(unknownDom.textContent).not.toContain('SHANNON');
     expect(unknownDom.textContent).not.toContain('bits');
 
@@ -405,7 +405,7 @@ describe('Bidirectional Lunar-Solar UI, Date Validation, Hour Certainty & Step 2
         onProceedStep3={() => {}}
       />,
     );
-    expect(exactDom.textContent).toContain('đã chắc chắn giờ sinh');
+    expect(exactDom.textContent).toContain('Xác nhận giờ sinh đã nhập');
   });
 
   it('prevents lunar month/year draft snapback, stale leap enablement, blank-day wipe, and out-of-order/aborted convert races', async () => {
