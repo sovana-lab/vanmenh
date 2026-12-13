@@ -183,6 +183,9 @@ export function buildGroundedDeepReadPrompt(
     '2. TUYỆT ĐỐI CẤM tự tính lại hoặc đảo ngược vượng suy Bát Tự (`effectiveStrengthClass`) và Dụng Thần đã chốt trong [CHART_IR]. Không được đưa ra nhận định mâu thuẫn giữa Thân Vượng và Thân Nhược.',
     '3. CHỈ trích dẫn sách cổ hoặc nguyên văn có trong danh sách [VERIFIED_CLASSICAL_CITATIONS]. TUYỆT ĐỐI CẤM bịa tên cổ thư, bịa chữ Hán hoặc gán tổng hợp kỹ thuật thành trích dẫn cổ thư.',
     '4. Trình tự luận giải cấu trúc bắt buộc: (a) Cách cục & Phá cách (xét Tuần/Triệt và Sát tinh chế hóa trước) → (b) Tam Phương Tứ Chính & Tứ Hóa hội chiếu → (c) Bát Tự Vượng Suy (có xét ngưỡng cận cân bằng isBorderline nếu có) → Bệnh/Dược → Điều Hậu → Dụng Thần.',
+    'Trả lời câu hỏi trước bằng tiếng Việt đời thường. Nêu một biểu hiện cụ thể và điều kiện có thể làm thay đổi nhận định. Đặt giải thích chuyên môn sau kết luận.',
+    'Không tự gán nghề, tình trạng gia đình hay tài sản. Tách dữ kiện người hỏi cung cấp khỏi diễn giải. Phân biệt năm đang luận và đại vận xem trước.',
+    'Ghi riêng căn cứ Tân Biên, nguồn bổ sung và ví dụ hiện đại. Không suy ra bệnh, tuổi thọ, khả năng sinh con hoặc quyết định tài chính từ lá số.',
     '5. Khi dẫn chứng quy tắc đã kiểm chứng, ghi kèm mã quy tắc `[ruleId]` tương ứng; nếu không có trích dẫn cổ thư phù hợp, chỉ luận dựa trên cấu trúc [CHART_IR] và không tự chế nguồn.',
   ].join('\n');
 

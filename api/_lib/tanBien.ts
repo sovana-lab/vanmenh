@@ -1,0 +1,69 @@
+import type { ConditionAST, VanmenhRuleIR } from '@vanmenh/kb';
+
+// References point to the 1956 edition. The grades below concern attribution,
+// not the probability of an event. A matching pattern never verifies modern advice.
+export const tanBienIndex = {
+  TB01: ['Lập thành', 'I, tr. 4–30'],
+  TB02: ['Âm dương, Mệnh và Cục', 'II, 1.1–1.5'],
+  TB03: ['Chính tinh', 'II, 1.6 và 3'],
+  TB04: ['Phụ tinh và sát tinh', 'II, 1.10–1.11 và 3'],
+  TB05: ['Độ sáng theo vị trí', 'II, 1.9'],
+  TB06: ['Tuần và Triệt', 'I, 8.37'],
+  TB07: ['Đối cung và hội hợp', 'II, 1.6, tr. 31–32'],
+  TB08: ['Mệnh và Thân', 'II, 1.7 và 4, tr. 52–55'],
+  TB09: ['Mệnh vô chính diệu', 'II, 1.6, tr. 31–32'],
+  TB10: ['Mười hai cung', 'II, 4–15'],
+  TB11: ['Cách cục', 'II, 19, tr. 229–231'],
+  TB12: ['Đại hạn', 'I, 10.1–10.2 và III, 1'],
+  TB13: ['Lưu niên tiểu hạn', 'I, 10.3 và III, 1'],
+  TB14: ['Lưu nguyệt hạn', 'I, 10.4'],
+} as const;
+
+const bright = (star: string): ConditionAST => ({
+  op: 'star_brightness_in', star, palace: 'Mệnh', levels: ['Miếu', 'Vượng', 'Đắc'],
+});
+const meets = (star: string): ConditionAST => ({ op: 'star_in_tam_phuong', palace: 'Mệnh', star });
+const all = (...args: ConditionAST[]): ConditionAST => ({ op: 'and', args });
+
+export function reviewTanBien(rule: VanmenhRuleIR): VanmenhRuleIR {
+  if (!rule.classicalSource.includes('Tân Biên')) return rule;
+  let when = rule.when;
+  let claimVi = rule.claimVi;
+  let reference = '';
+  switch (rule.id) {
+    case 'VM-CC-031':
+      reference = '19.2.7';
+      when = all(when, { op: 'palace_branch_in', palace: 'Quan Lộc', branches: [3, 9] });
+      break;
+    case 'VM-CC-072':
+      reference = '19.2.19';
+      when = all(when, meets('Thiên Hình'), meets('Thiên Mã'));
+      break;
+    case 'VM-CC-078':
+      reference = '19.2.3–4';
+      when = all(when, bright('Tử Vi'), ...['Văn Xương', 'Văn Khúc', 'Thiên Khôi',
+        'Thiên Việt', 'Long Trì', 'Phượng Các'].map(meets));
+      break;
+    case 'VM-CC-079':
+      reference = '19.2.5';
+      when = all(when, { op: 'or', args: ['Thiên Phủ', 'Thiên Tướng'].map(star =>
+        all({ op: 'star_in_palace', star, palace: 'Mệnh' }, bright(star))) });
+      break;
+    case 'VM-CC-080':
+      claimVi = 'Khoa, Quyền và Lộc cùng hội về Mệnh. Cần xét thêm Hóa Kỵ và Kình Dương trước khi đánh giá thuận lợi về công danh.';
+      break;
+    case 'VM-CC-086':
+      reference = '19.2.11';
+      break;
+    case 'VM-CC-093':
+      reference = '1.6, tr. 31–32';
+      claimVi = 'Mệnh không có chính tinh. Cần đối chiếu sao ở Thiên Di với các sao tại Mệnh và sao hội hợp trước khi nhận xét tính cách.';
+      break;
+  }
+  // A mixed bibliography or a translated predicate does not establish a verbatim citation.
+  const { hanziOriginal, hanViet, literalMeaningVi, ...base } = rule;
+  const source = reference ? 'Tân Biên, phần II mục ' + reference : rule.classicalSource;
+  return { ...base, when, claimVi, classicalStatus: 'editorial_synthesis',
+    classicalSource: reference ? 'Diễn giải theo điều kiện trong ' + source
+      : 'Tổng hợp chưa xác minh từng luận điểm · ' + source };
+}

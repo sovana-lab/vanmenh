@@ -1,6 +1,8 @@
+import { reviewTanBien } from './tanBien.js';
 import * as fs from 'node:fs';
 import { createRequire } from 'node:module';
 import * as path from 'node:path';
+import { getSovanaWasmEngine } from 'sovana-geo-time';
 import { preloadGeoTimeData } from 'sovana-geo-time/data';
 import { preloadKernelData } from 'sovana-kernel/data';
 import type { RectificationQuestion, RuleIR } from 'sovana-solver';
@@ -78,11 +80,11 @@ function loadKbRulesFromDisk(): VanmenhRuleIR[] {
   if (!list) {
     throw new Error('Invalid vanmenh_rules.json payload');
   }
-  cachedRules = list;
-  cachedInvariantRules = list.filter(
+  cachedRules = list.map(reviewTanBien);
+  cachedInvariantRules = cachedRules.filter(
     (r) => r.silo === 'bazi' || r.silo === 'liuyao',
   ) as unknown as RuleIR[];
-  cachedRuleMap = new Map(list.map((r) => [r.id, r]));
+  cachedRuleMap = new Map(cachedRules.map((r) => [r.id, r]));
   return cachedRules;
 }
 
@@ -130,6 +132,7 @@ export async function ensureServerDataReady(): Promise<void> {
       preloadSolverData(),
     ])
       .then(() => {
+        getSovanaWasmEngine();
         loadKbRulesFromDisk();
         loadQuestionsFromDisk();
         loadZhouyi64FromDisk();

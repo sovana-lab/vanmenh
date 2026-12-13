@@ -564,9 +564,7 @@ function buildDomainSections(
 
   const excludedZiweiSilo = input.activeSilo === 'nam-phai' ? 'toan-thu' : 'nam-phai';
   const byDomain = (domains: string[]) =>
-    report.nodes
-      .filter((n) => domains.includes(n.domain) && n.silo !== excludedZiweiSilo)
-      .map((n) => nodeToProvenanceChip(n, conflictNodeSet, kbRuleMap));
+    mappedChips.filter(n => n.domain !== undefined && domains.includes(n.domain) && n.silo !== excludedZiweiSilo);
 
   const conflictsByDomain = (domains: string[]) =>
     sanitizedConflicts.filter((c) => domains.includes(c.domain));
@@ -1226,6 +1224,10 @@ export function computeServerChartBundle(
         chart,
         activeSheetIr,
         menhCucRelationVi: wireActiveSheet.menhCucRelationVi,
+        ...('structuredPatterns' in wireActiveSheet && wireActiveSheet.structuredPatterns
+          ? { patterns: wireActiveSheet.structuredPatterns } : {}),
+        ...('dinhTapReport' in wireActiveSheet && wireActiveSheet.dinhTapReport && effectiveTemporal.lunarActive.lunarYear
+          ? { dinhTap: wireActiveSheet.dinhTapReport } : {}),
         solverReport,
         kbRuleMap,
       });

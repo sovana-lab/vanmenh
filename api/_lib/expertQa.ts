@@ -450,9 +450,11 @@ export function computeServerExpertAskWithContext(
     });
 
     const roleGuide =
-      nominalAge > 55
-        ? `ở tuổi ${nominalAge}, vai trò hiệu quả nhất trong ngành ${careerLens.labelVi} là cố vấn, kiểm soát chất lượng hoặc dẫn dắt đội ngũ kế cận`
-        : `trong ngành ${careerLens.labelVi}, ${addr} hợp vị thế ${careerLens.roleByMode[focusInfo.profile.careerMode]}`;
+      nominalAge < 18
+        ? 'hãy thử các hoạt động học tập khác nhau trước khi chọn nghề'
+        : nominalAge > 55
+        ? `ở tuổi ${nominalAge}, vai trò hiệu quả nhất với ${careerLens.labelVi} là cố vấn, kiểm soát chất lượng hoặc dẫn dắt đội ngũ kế cận`
+        : `với ${careerLens.labelVi}, ${addr} hợp vị thế ${careerLens.roleByMode[focusInfo.profile.careerMode]}`;
 
     verdictVi = `Quan Lộc (${focusPalace.branchVi}) đạt ${focusScore.score}/100 (${focusScore.tierVi}); ${roleGuide}. ${
       intent.subIntent === 'CAREER_PIVOT'
@@ -520,7 +522,7 @@ export function computeServerExpertAskWithContext(
     );
     starAnalysisVi = `Tại cung ${focusPalace.palaceName} (${focusPalace.branchVi}) có ${focusInfo.starPhraseVi}: ${focusInfo.profile.moneyHabit}. ${focusCausalityVi}${
       drainList.length > 0 ? ` Điểm dễ hao hụt nằm ở ${drainList.slice(0, 3).join(', ')}.` : ''
-    } Gắn với đặc thù ngành ${careerLens.labelVi}: ${careerLens.cashflowNoteVi}.${
+    } Với ${careerLens.labelVi}: ${careerLens.cashflowNoteVi}.${
       focusPalace.trietLo || focusPalace.tuanTrung ? ' Do gặp Tuần/Triệt nên tài sản tích lũy rõ rệt nhất từ trung vận trở đi.' : ''
     }`;
 
@@ -549,22 +551,14 @@ export function computeServerExpertAskWithContext(
     const baziEval = assessBaziStrengthConsistency(bazi);
     const dungThan = baziEval.dungThanElementVi;
     const hyThan = baziEval.hyThanElementVi;
-    verdictVi = `Cung Tật Ách (${focusPalace.branchVi}) đạt ${focusScore.score}/100 (${focusScore.tierVi}), lưu tâm nhất về ${focusInfo.profile.healthNote}; kết hợp Bát Tự Nhật Chủ ${bazi.dayMasterStemVi} (${bazi.dayMasterElementVi}, ${baziEval.strengthLabelVi}) bổ trợ hành ${dungThan} (Hỷ Thần ${hyThan}).`;
-
-    starAnalysisVi = `Tật Ách có ${focusInfo.starPhraseVi}. ${focusCausalityVi} Đối chiếu sang Bát Tự: Nhật Chủ ${bazi.dayMasterStemVi} (${baziEval.strengthLabelVi}${baziEval.isBorderline ? `, ${baziEval.borderlineNoteVi}` : ''}) cần điều tiết hành ${dungThan} — cơ thể thường báo hiệu mệt mỏi trước tiên qua giấc ngủ và tiêu hóa khi ${addr} chịu áp lực kéo dài.`;
-
-    const wave = computeMonthlyFortuneWave(sheet, temporal, palaceScores, intent.focusYear);
-    const lowMonths = wave.filter((m) => m.tag === 'DAY_HAN').map((m) => `tháng ${m.lunarMonth} ÂL`);
-    const lnTrigger = isPhiTinh
-      ? ` ${describePhiTinhLuuNguyetTriggers(multiSihua, [focusPalace.branchIndex, menh.branchIndex], intent.focusYear)}`
-      : '';
-    timingAnalysisVi = `${focusTimingAnchorVi} Trong năm ${intent.focusYear}, các thời điểm cần ưu tiên nghỉ ngơi, tránh thức đêm quá sức rơi vào ${lowMonths.join(', ')}.${lnTrigger}`;
-
-    cautionAndAdviceVi = `Lời khuyên thực tế: duy trì giờ ngủ cố định trước 23h, vận động nhẹ tối thiểu 30 phút/ngày và kiểm tra y tế sớm ngay khi có triệu chứng lặp lại — không đợi mệt nặng mới đi khám.`;
+    verdictVi = `Cung Tật Ách (${focusPalace.branchVi}) gợi bạn nhìn lại nhịp sinh hoạt khi chịu áp lực. Lá số không xác định bệnh hay nguy cơ mắc bệnh.`;
+    starAnalysisVi = `Tật Ách có ${focusInfo.starPhraseVi}. Đối chiếu riêng theo Bát Tự · Nhật Chủ ${bazi.dayMasterStemVi}, Dụng Thần ${dungThan}, Hỷ Thần ${hyThan}. Đây là cách gọi trong hệ thống truyền thống.`;
+    timingAnalysisVi = `Trong năm ${intent.focusYear}, khi lịch làm việc thay đổi, thói quen nào của bạn bị gián đoạn trước tiên?`;
+    cautionAndAdviceVi = 'Hãy dựa vào triệu chứng thực tế và ý kiến chuyên môn khi quyết định đi khám.';
     specialNoticeVi = {
       hanSeal: '疾',
       titleVi: 'Lưu ý về sức khỏe',
-      bodyVi: 'Tử Vi và Bát Tự chỉ phản ánh xu hướng cơ địa mang tính tham khảo, hoàn toàn không thay thế chẩn đoán hay phác đồ điều trị của bác sĩ chuyên khoa.',
+      bodyVi: 'Tử Vi và Bát Tự không thay thế chẩn đoán hay phác đồ điều trị của bác sĩ chuyên khoa.',
     };
   } else if (intent.topicId === 'con-cai') {
     const childYears = scanForwardYears({

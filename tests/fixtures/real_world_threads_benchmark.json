@@ -1966,6 +1966,76 @@
         ],
         "mustNotClaimAllGood": true
       }
+    },
+    {
+      "caseId": "CASE-31",
+      "source": "threads-tuvi.vn-2003-female",
+      "knownTrueBranchIndex": 1,
+      "birthInput": {
+        "year": 2003,
+        "month": 2,
+        "day": 7,
+        "hour": 2,
+        "minute": 30,
+        "gender": "female",
+        "targetYear": 2026
+      },
+      "expectedParity": {
+        "menhBranchVi": "Sửu",
+        "thanBranchVi": "Mão",
+        "cucNameVi": "Kim Tứ Cục",
+        "keyPalaceChecks": [
+          {
+            "palaceName": "Mệnh",
+            "stars": [
+              "Thiên Cơ",
+              "Kình Dương"
+            ],
+            "trietLo": true
+          },
+          {
+            "palaceName": "Phúc Đức",
+            "stars": [
+              "Thái Âm",
+              "Thiên Khôi"
+            ]
+          },
+          {
+            "palaceName": "Quan Lộc",
+            "stars": [
+              "Cự Môn",
+              "Văn Khúc",
+              "Thiên Việt",
+              "Thiên Mã"
+            ]
+          },
+          {
+            "palaceName": "Tài Bạch",
+            "stars": [
+              "Thiên Đồng",
+              "Thiên Hình"
+            ],
+            "tuanTrung": true
+          },
+          {
+            "palaceName": "Phu Thê",
+            "stars": [
+              "Thái Dương",
+              "Đà La"
+            ]
+          }
+        ]
+      },
+      "reportedConcernVi": "Dạ hữu duyên xem giúp em về công việc. Em đã nộp hồ, e có cơ hội nhận việc không.",
+      "expectedSignals": {
+        "watchedPalaces": [
+          "Quan Lộc",
+          "Tài Bạch",
+          "Mệnh",
+          "Phúc Đức"
+        ],
+        "mustNotClaimAllGood": true
+      }
     }
   ]
 }

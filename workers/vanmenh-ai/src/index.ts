@@ -725,7 +725,12 @@ async function handleSynthesize(
     .filter(Boolean)
     .join('\n\n');
 
-  const systemPrompt = tone === 'chuyen-gia' ? SYSTEM_PROMPT_CHUYEN_GIA : SYSTEM_PROMPT_THAY_SO;
+  const systemPrompt = [
+    tone === 'chuyen-gia' ? SYSTEM_PROMPT_CHUYEN_GIA : SYSTEM_PROMPT_THAY_SO,
+    'Tách thông tin người hỏi tự khai khỏi dữ kiện lá số. Không tự đặt ngành nghề, tình trạng hôn nhân, tài sản hoặc con cái.',
+    'Phân biệt vận 10 năm với năm đang luận. Nếu thiếu giờ hoặc căn cứ, nêu rõ giới hạn thay vì lấp chỗ trống.',
+    'Chỉ ghi nguồn Tân Biên khi dữ liệu có dẫn chứng tương ứng. Tách diễn giải hiện đại khỏi nguồn cổ. Không dự đoán bệnh, tuổi thọ, khả năng sinh con hoặc chỉ định đầu tư.',
+  ].join('\n');
 
   let text = '';
   for (const model of MODEL_CANDIDATES) {

@@ -1,5 +1,4 @@
 import { computeServerChartBundle } from '../_lib/bundle.js';
-import { ensureServerDataReady } from '../_lib/data.js';
 import {
   enforceSameOriginForWebUi,
   errorResponse,
@@ -35,7 +34,8 @@ export default {
     if ('response' in reqCheck) return reqCheck.response;
 
     try {
-      await ensureServerDataReady();
+      // The Node data providers load and cache on demand. Avoid loading unrelated
+      // rectification, electional and Zhouyi assets on the first chart request.
       const result = computeServerChartBundle(reqCheck.data);
       if ('message' in result) {
         return errorResponse(400, 'VALIDATION_ERROR', result.message);
