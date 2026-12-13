@@ -1,0 +1,47 @@
+.vm-plain-prose {
+  max-width: 62ch;
+  font-family: var(--vm-reading-font);
+  font-size: calc(17px * var(--vm-reading-scale));
+  line-height: var(--vm-reading-leading);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.vm-plain-heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 1.1rem + 1.8vw, 2rem);
+  line-height: 1.32;
+  letter-spacing: -0.015em;
+  font-weight: 700;
+  text-wrap: balance;
+  color: var(--ink-deep);
+}
+
+.vm-plain-action {
+  padding: 0.875rem 1rem;
+  background: var(--astral-gold-soft);
+  border-inline-start: 3px solid var(--astral-gold);
+  border-radius: 0 0.75rem 0.75rem 0;
+}
+
+.vm-plain-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: max(13px, 0.875rem);
+  font-weight: 600;
+  color: var(--astral-gold-ink);
+  cursor: pointer;
+}
+
+.vm-plain-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.vm-plain-link:focus-visible,
+[data-testid="plain-reading-view"] button:focus-visible {
+  outline: 2px solid var(--astral-gold-ink);
+  outline-offset: 3px;
+}

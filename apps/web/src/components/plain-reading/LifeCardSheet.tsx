@@ -73,14 +73,14 @@ function LifeCardSheetBody({
   }, [showBasis]);
 
   return (
-    <div className="flex flex-col gap-6 pt-4 pb-2">
+    <div className="flex flex-col gap-6 pt-4 pb-2 [overflow-wrap:anywhere]">
       {/* Main Plain-Vietnamese Narrative */}
       <div className="space-y-4">
-        <p className="m-0 text-[1.125rem] font-semibold leading-[1.6] text-[var(--ink-deep)] max-w-[62ch]">
+        <p className="m-0 vm-plain-prose font-semibold text-[var(--ink-deep)] max-w-[62ch]">
           {card.oneLineSummaryVi}
         </p>
 
-        <div className="space-y-3.5 text-[1.06rem] leading-[var(--vm-reading-leading,1.78)] text-[var(--ink-secondary)] max-w-[62ch]">
+        <div className="space-y-[var(--vm-reading-gap)] vm-plain-prose text-[var(--ink-secondary)] max-w-[62ch]">
           {card.deepParagraphsVi.map((para, idx) => (
             <p key={idx} className="m-0">
               {para}
@@ -100,7 +100,7 @@ function LifeCardSheetBody({
               <CheckCircle2 size={16} aria-hidden="true" className="shrink-0 text-[var(--jade-ink)]" />
               <span>Nên ưu tiên</span>
             </div>
-            <ul className="m-0 space-y-2 pl-5 text-[0.97rem] leading-[var(--vm-reading-leading,1.7)] text-[var(--ink-secondary)]">
+            <ul className="m-0 space-y-2 pl-5 vm-plain-prose text-[var(--ink-secondary)]">
               {card.doListVi.map((item, idx) => (
                 <li key={idx}>{item}</li>
               ))}
@@ -117,7 +117,7 @@ function LifeCardSheetBody({
               <ShieldAlert size={16} aria-hidden="true" className="shrink-0 text-[var(--astral-gold-ink)]" />
               <span>Nên tránh</span>
             </div>
-            <ul className="m-0 space-y-2 pl-5 text-[0.97rem] leading-[var(--vm-reading-leading,1.7)] text-[var(--ink-secondary)]">
+            <ul className="m-0 space-y-2 pl-5 vm-plain-prose text-[var(--ink-secondary)]">
               {card.dontListVi.map((item, idx) => (
                 <li key={idx}>{item}</li>
               ))}
@@ -152,7 +152,7 @@ function LifeCardSheetBody({
                 Cung {card.scholarlyBasis.palaceName} ({card.scholarlyBasis.branchVi})
               </span>
               {card.scholarlyBasis.scoreLabel && (
-                <span className="mono rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2 py-0.5 text-xs text-[var(--ink-muted)]">
+                <span className="mono rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2 py-0.5 text-[13px] text-[var(--ink-muted)]">
                   {card.scholarlyBasis.scoreLabel}
                 </span>
               )}
@@ -173,7 +173,7 @@ function LifeCardSheetBody({
 
             {card.scholarlyBasis.matchedPatterns.length > 0 && (
               <div className="space-y-1.5 pt-1">
-                <div className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                <div className="text-[13px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                   Cách cục ghi nhận
                 </div>
                 <ul className="m-0 space-y-1 pl-4 text-[13.5px]">
@@ -194,7 +194,7 @@ function LifeCardSheetBody({
 
             {card.scholarlyBasis.citations.length > 0 && (
               <div className="space-y-2 pt-1">
-                <div className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                <div className="text-[13px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                   Trích dẫn cổ thư
                 </div>
                 {card.scholarlyBasis.citations.map((cit, idx) => (
@@ -203,7 +203,7 @@ function LifeCardSheetBody({
                     className="m-0 border-l-2 border-[var(--border-strong)] pl-3 text-[13.5px] text-[var(--ink-secondary)]"
                   >
                     <p className="m-0">“{cit.quoteVi}”</p>
-                    <footer className="mt-1 text-xs text-[var(--ink-muted)]">
+                    <footer className="mt-1 text-[13px] text-[var(--ink-muted)]">
                       — {cit.sourceVi}
                     </footer>
                   </blockquote>
@@ -216,7 +216,7 @@ function LifeCardSheetBody({
                 <button
                   type="button"
                   onClick={() => onOpenBoardPalace(card.scholarlyBasis.branchIndex)}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--ink-deep)] transition-colors hover:border-[var(--vermilion-border)] hover:text-[var(--vermilion-ink)] cursor-pointer"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-[13px] font-semibold text-[var(--ink-deep)] transition-colors hover:border-[var(--vermilion-border)] hover:text-[var(--vermilion-ink)] cursor-pointer"
                 >
                   <Grid2X2 size={14} aria-hidden="true" />
                   <span>Xem cung {card.scholarlyBasis.palaceName} trên Toàn bàn 12 cung</span>
@@ -277,7 +277,7 @@ export function LifeCardSheet({ card, onClose, onOpenBoardPalace }: LifeCardShee
                     <DialogDescription className="mt-1 flex items-center gap-2">
                       <span
                         className={cn(
-                          'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium',
+                          'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[13px] font-medium',
                           toneBadgeClass(card.tone),
                         )}
                       >
@@ -341,7 +341,7 @@ export function LifeCardSheet({ card, onClose, onOpenBoardPalace }: LifeCardShee
                 <DrawerDescription className="mt-1">
                   <span
                     className={cn(
-                      'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium',
+                      'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[13px] font-medium',
                       toneBadgeClass(card.tone),
                     )}
                   >
