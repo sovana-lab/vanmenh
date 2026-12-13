@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { DEMO_PRESETS, serializeProfileToUrl } from '../src/lib/urlState';
@@ -73,10 +73,9 @@ describe('V5-04 Sleek 4-Row Onboarding Card & BirthProfileDialog (Radix Dialog /
     const submitBtn = screen.getByRole('button', { name: /Lập lá số/i });
     fireEvent.click(submitBtn);
 
-    await waitFor(() => {
-      expect(screen.queryByTestId('birth-profile-onboarding-card')).toBeNull();
-      expect(screen.getByTestId('plain-reading-view')).toBeTruthy();
-    });
+    // The first cast loads the reading chunk and waits for the bundle request.
+    expect(await screen.findByTestId('plain-reading-view', {}, { timeout: 5000 })).toBeTruthy();
+    expect(screen.queryByTestId('birth-profile-onboarding-card')).toBeNull();
   });
 
   it('opens BirthProfileDialog inside Radix Dialog on Desktop when clicking Lập hồ sơ mới from profile menu without leaving Studio', async () => {
