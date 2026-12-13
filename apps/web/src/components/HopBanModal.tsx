@@ -12,8 +12,8 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { fetchHopBan, toBirthInputPayload } from '../lib/apiClient';
-import { getCivilMonthDays } from '../lib/constants';
-import { createBlankBirthProfile, type ActiveSiloMode, type BirthProfileState } from '../lib/urlState';
+import { BRANCHES_VI, getCivilMonthDays } from '../lib/constants';
+import { createBlankBirthProfile, hasExactClock, type ActiveSiloMode, type BirthProfileState } from '../lib/urlState';
 import { handleRovingTabKeyDown, useDialogA11y } from '../lib/useDialogA11y';
 import type { WebHopBanMode, WebHopBanModeEvaluation, WebHopBanReport } from '../types/viewModels';
 import { TermHelpPopover } from './ui/term-help-popover';
@@ -29,6 +29,8 @@ export interface HopBanModalProps {
 }
 
 interface CompactPersonForm {
+  source: BirthProfileState;
+  confirmed: boolean;
   fullName: string;
   gender: 'male' | 'female';
   year: string;
@@ -52,15 +54,32 @@ function parseIntStrict(raw: string): number | null {
 
 function profileToForm(p: BirthProfileState, fallbackName: string, defaultGender: 'male' | 'female'): CompactPersonForm {
   const hasRealDate = p.hasBirthDate !== false && p.year >= 1900 && p.year <= 2100;
+  const clock = hasRealDate && hasExactClock(p) && p.lockedShichenBranch === null;
   return {
+    source: p,
+    confirmed: p.hourOrigin !== 'legacy' || p.hospitalVerifiedHour,
     fullName: p.fullName.trim() || fallbackName,
     gender: hasRealDate ? p.gender : defaultGender,
-    year: String(hasRealDate ? p.year : defaultGender === 'male' ? 1994 : 1997),
-    month: String(hasRealDate ? p.month : defaultGender === 'male' ? 6 : 10),
-    day: String(hasRealDate ? p.day : defaultGender === 'male' ? 18 : 12),
-    hour: String(hasRealDate ? (Number.isFinite(p.hour) ? Math.trunc(p.hour) : 12) : defaultGender === 'male' ? 9 : 14),
-    minute: String(hasRealDate ? (Number.isFinite(p.minute) ? Math.trunc(p.minute) : 0) : 30),
-    birthLocation: p.birthLocation.trim() || 'Hà Nội',
+    year: hasRealDate ? String(p.year) : '',
+    month: hasRealDate ? String(p.month) : '',
+    day: hasRealDate ? String(p.day) : '',
+    hour: clock ? String(p.hour) : '',
+    minute: clock ? String(p.minute) : '',
+    birthLocation: p.birthLocation.trim(),
+  };
+}
+
+function emptyPartner(gender: BirthProfileState['gender']) {
+  return profileToForm(createBlankBirthProfile(), '', gender === 'male' ? 'female' : 'male');
+}
+
+function editPerson(form: CompactPersonForm): CompactPersonForm {
+  return {
+    ...form, confirmed: true,
+    source: {
+      ...form.source, lockedShichenBranch: null, hospitalVerifiedHour: false,
+      hourOrigin: 'entered', hourCertaintyMode: 'EXACT_TIME',
+    },
   };
 }
 
@@ -81,7 +100,10 @@ function validatePersonForm(label: string, form: CompactPersonForm): string | nu
   if (day === null || day < 1 || day > maxDays) {
     return `${label}: Ngày ${day ?? '?'}/${month}/${year} không hợp lệ (tháng ${month}/${year} có ${maxDays} ngày).`;
   }
-  if (hour === null || hour < 0 || hour > 23) {
+  if (!form.confirmed) return `${label}: Hãy xác nhận giờ sinh đã lưu trước khi so sánh.`;
+  if (form.source.lockedShichenBranch !== null) return null;
+  if (hour === null || minute === null) return `${label}: Hãy nhập hoặc xác nhận giờ sinh. Nếu chưa rõ, hãy khảo giờ trước.`;
+  if (hour < 0 || hour > 23) {
     return `${label}: Giờ sinh hợp lệ phải từ 0 đến 23.`;
   }
   if (minute === null || minute < 0 || minute > 59) {
@@ -91,37 +113,17 @@ function validatePersonForm(label: string, form: CompactPersonForm): string | nu
 }
 
 function formToProfile(form: CompactPersonForm, activeSilo: ActiveSiloMode, targetYear: number): BirthProfileState {
-  const base = createBlankBirthProfile();
-  const yearRaw = parseIntStrict(form.year);
-  const monthRaw = parseIntStrict(form.month);
-  const dayRaw = parseIntStrict(form.day);
-  const hourRaw = parseIntStrict(form.hour);
-  const minuteRaw = parseIntStrict(form.minute);
-
-  const year = yearRaw !== null ? Math.max(1900, Math.min(2100, yearRaw)) : 1995;
-  const month = monthRaw !== null ? Math.max(1, Math.min(12, monthRaw)) : 1;
-  const maxDays = getCivilMonthDays(year, month);
-  const day = dayRaw !== null ? Math.max(1, Math.min(maxDays, dayRaw)) : 1;
-  const hour = hourRaw !== null ? Math.max(0, Math.min(23, hourRaw)) : 12;
-  const minute = minuteRaw !== null ? Math.max(0, Math.min(59, minuteRaw)) : 0;
-
+  const locked = form.source.lockedShichenBranch !== null;
   return {
-    ...base,
-    id: 'hopban-person',
-    fullName: form.fullName.trim(),
-    gender: form.gender,
-    year,
-    month,
-    day,
-    hour,
-    minute,
-    birthLocation: form.birthLocation.trim() || 'Hà Nội',
-    activeSilo,
-    targetYear,
-    hasBirthDate: true,
-    hasBirthTime: true,
-    hourCertaintyMode: 'EXACT_TIME',
-    hospitalVerifiedHour: true,
+    ...form.source, fullName: form.fullName.trim(), gender: form.gender,
+    year: Number(form.year), month: Number(form.month), day: Number(form.day),
+    hour: locked ? form.source.hour : Number(form.hour),
+    minute: locked ? form.source.minute : Number(form.minute),
+    birthLocation: form.birthLocation.trim(),
+    activeSilo, targetYear, hasBirthDate: true,
+    hasBirthTime: locked ? form.source.hasBirthTime !== false : true,
+    hourCertaintyMode: locked ? form.source.hourCertaintyMode : 'EXACT_TIME',
+    hospitalVerifiedHour: !locked && form.source.hospitalVerifiedHour,
   };
 }
 
@@ -140,16 +142,7 @@ export function HopBanModal({
   const [personB, setPersonB] = useState<CompactPersonForm>(() =>
     initialPartnerProfile
       ? profileToForm(initialPartnerProfile, 'Người thứ hai (B)', initialPartnerProfile.gender)
-      : {
-          fullName: 'Người đồng hành (B)',
-          gender: currentProfile.gender === 'male' ? 'female' : 'male',
-          year: String(currentProfile.gender === 'male' ? Math.min(2008, currentProfile.year + 2) : Math.max(1950, currentProfile.year - 2)),
-          month: '10',
-          day: '12',
-          hour: '14',
-          minute: '15',
-          birthLocation: 'Hà Nội',
-        },
+      : emptyPartner(currentProfile.gender),
   );
   const [modeTab, setModeTab] = useState<WebHopBanMode>('HON_NHAN');
   const [silo, setSilo] = useState<ActiveSiloMode>(currentProfile.activeSilo ?? 'nam-phai');
@@ -175,12 +168,12 @@ export function HopBanModal({
       setLoading(false);
       return;
     }
-    if (currentProfile.hasBirthDate !== false) {
-      setPersonA(profileToForm(currentProfile, 'Người thứ nhất (A)', currentProfile.gender));
-    }
-    if (initialPartnerProfile) {
-      setPersonB(profileToForm(initialPartnerProfile, 'Người thứ hai (B)', initialPartnerProfile.gender));
-    }
+    setReport(null);
+    setErrorMsg(null);
+    setPersonA(profileToForm(currentProfile, 'Người thứ nhất (A)', currentProfile.gender));
+    setPersonB(initialPartnerProfile
+      ? profileToForm(initialPartnerProfile, 'Người thứ hai (B)', initialPartnerProfile.gender)
+      : emptyPartner(currentProfile.gender));
   }, [isOpen, currentProfile, initialPartnerProfile]);
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -248,8 +241,16 @@ export function HopBanModal({
     tag: 'A' | 'B',
     title: string,
     form: CompactPersonForm,
-    onChange: (next: CompactPersonForm) => void,
+    update: (next: CompactPersonForm) => void,
   ) {
+    function onChange(next: CompactPersonForm) {
+      seqRef.current++;
+      abortRef.current?.abort();
+      setReport(null);
+      setErrorMsg(null);
+      setLoading(false);
+      update(next);
+    }
     const idPrefix = `hopban-${tag.toLowerCase()}`;
     return (
       <div
@@ -310,7 +311,7 @@ export function HopBanModal({
                     data-testid={`hopban-quick-chip-${sp.id}`}
                     aria-pressed={isSelected}
                     className={`vm-btn vm-btn-sm ${isSelected ? 'vm-btn-primary' : ''}`}
-                    style={{ minHeight: '36px', fontSize: '0.75rem', padding: '0.25rem 0.6rem' }}
+                    style={{ minHeight: '44px', fontSize: '0.75rem', padding: '0.25rem 0.6rem' }}
                     onClick={() => {
                       setErrorMsg(null);
                       onChange(profileToForm(sp, 'Người thứ hai (B)', sp.gender));
@@ -349,7 +350,7 @@ export function HopBanModal({
               className="vm-select h-[44px] w-full min-w-0"
               style={{ minHeight: '44px', height: '44px' }}
               value={form.gender}
-              onChange={(e) => onChange({ ...form, gender: e.target.value === 'female' ? 'female' : 'male' })}
+              onChange={(e) => onChange({ ...editPerson(form), gender: e.target.value === 'female' ? 'female' : 'male' })}
             >
               <option value="male">Nam</option>
               <option value="female">Nữ</option>
@@ -371,7 +372,7 @@ export function HopBanModal({
               className="vm-input mono min-w-0 w-full"
               style={{ minHeight: '44px' }}
               value={form.day}
-              onChange={(e) => onChange({ ...form, day: digitsOnly(e.target.value, 2) })}
+              onChange={(e) => onChange({ ...editPerson(form), day: digitsOnly(e.target.value, 2) })}
             />
           </div>
           <div className="min-w-0">
@@ -387,7 +388,7 @@ export function HopBanModal({
               className="vm-input mono min-w-0 w-full"
               style={{ minHeight: '44px' }}
               value={form.month}
-              onChange={(e) => onChange({ ...form, month: digitsOnly(e.target.value, 2) })}
+              onChange={(e) => onChange({ ...editPerson(form), month: digitsOnly(e.target.value, 2) })}
             />
           </div>
           <div className="min-w-0">
@@ -403,11 +404,23 @@ export function HopBanModal({
               className="vm-input mono min-w-0 w-full"
               style={{ minHeight: '44px' }}
               value={form.year}
-              onChange={(e) => onChange({ ...form, year: digitsOnly(e.target.value, 4) })}
+              onChange={(e) => onChange({ ...editPerson(form), year: digitsOnly(e.target.value, 4) })}
             />
           </div>
         </div>
 
+        {form.source.lockedShichenBranch !== null && (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span>Đang dùng giờ {BRANCHES_VI[form.source.lockedShichenBranch]} đã chọn.</span>
+            <button type="button" className="vm-btn min-h-[44px]" onClick={() => onChange(editPerson(form))}>Nhập giờ khác</button>
+          </div>
+        )}
+        {!form.confirmed && (
+          <label className="flex min-h-[44px] items-center gap-2 text-sm">
+            <input type="checkbox" onChange={() => onChange({ ...form, confirmed: true })} />
+            Tôi xác nhận giờ sinh đã lưu
+          </label>
+        )}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.6fr)]">
           <div className="min-w-0">
             <label htmlFor={`${idPrefix}-hour`} style={{ display: 'block', fontSize: '0.75rem', color: 'var(--ink-muted)', marginBottom: '0.2rem' }}>
@@ -421,8 +434,9 @@ export function HopBanModal({
               placeholder="0–23"
               className="vm-input mono min-w-0 w-full"
               style={{ minHeight: '44px' }}
+              disabled={form.source.lockedShichenBranch !== null}
               value={form.hour}
-              onChange={(e) => onChange({ ...form, hour: digitsOnly(e.target.value, 2) })}
+              onChange={(e) => onChange({ ...editPerson(form), hour: digitsOnly(e.target.value, 2) })}
             />
           </div>
           <div className="min-w-0">
@@ -437,8 +451,9 @@ export function HopBanModal({
               placeholder="0–59"
               className="vm-input mono min-w-0 w-full"
               style={{ minHeight: '44px' }}
+              disabled={form.source.lockedShichenBranch !== null}
               value={form.minute}
-              onChange={(e) => onChange({ ...form, minute: digitsOnly(e.target.value, 2) })}
+              onChange={(e) => onChange({ ...editPerson(form), minute: digitsOnly(e.target.value, 2) })}
             />
           </div>
           <div className="col-span-2 min-w-0 sm:col-span-1">
@@ -451,7 +466,7 @@ export function HopBanModal({
               className="vm-input min-w-0 w-full"
               style={{ minHeight: '44px' }}
               value={form.birthLocation}
-              onChange={(e) => onChange({ ...form, birthLocation: e.target.value })}
+              onChange={(e) => onChange({ ...editPerson(form), birthLocation: e.target.value })}
             />
           </div>
         </div>

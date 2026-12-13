@@ -89,6 +89,8 @@ export interface EastStudioWorkspaceProps {
   onProceedStep2: () => void;
   onSkipToStep3: () => void;
   onRetryBundle: () => void;
+  rectBusy?: boolean;
+  onBackRectification?: () => void;
   onRetryRectification: () => void;
   onSelectToolSubTab: (next: ToolSubTabId) => void;
   onCastMaiHoa: () => void;
@@ -101,7 +103,7 @@ export interface EastStudioWorkspaceProps {
   onManualLockBranch: (branchIndex: number) => void;
   onResetRectification: () => void;
   onProceedToReading: () => void;
-  onStartRectificationFromUnknown: () => void;
+  onReadGeneral: () => void;
   onInspectPalace: (branchIndex: number) => void;
   onGoToRectification: () => void;
   onToggleSilo: (silo: ActiveSiloMode) => void;
@@ -167,6 +169,8 @@ export function EastStudioWorkspace({
   onSkipToStep3,
   onRetryBundle,
   onRetryRectification,
+  onBackRectification,
+  rectBusy,
   onSelectToolSubTab,
   onCastMaiHoa,
   onCastThreeCoins,
@@ -178,7 +182,7 @@ export function EastStudioWorkspace({
   onManualLockBranch,
   onResetRectification,
   onProceedToReading,
-  onStartRectificationFromUnknown,
+  onReadGeneral,
   onInspectPalace,
   onGoToRectification,
   onToggleSilo,
@@ -322,6 +326,8 @@ export function EastStudioWorkspace({
                   rectification={rectification}
                   rectError={rectError}
                   onRetryRectification={onRetryRectification}
+                  onBackRectification={onBackRectification}
+                  rectBusy={rectBusy}
                   userAge={userAge}
                   castMode={castMode}
                   onCastMaiHoa={onCastMaiHoa}
@@ -335,7 +341,7 @@ export function EastStudioWorkspace({
                   onManualLockBranch={onManualLockBranch}
                   onResetRectification={onResetRectification}
                   onProceedToReading={onProceedToReading}
-                  onStartRectificationFromUnknown={onStartRectificationFromUnknown}
+                  onReadGeneral={onReadGeneral}
                   onOpenHopBan={onOpenHopBan}
                   onOpenSavedProfiles={onOpenSavedProfiles}
                   onOpenPoster={onOpenPoster}
@@ -385,7 +391,7 @@ export function EastStudioWorkspace({
                       readingMode={readingMode}
                       onChangeReadingMode={onChangeReadingMode}
                       onOpenGlossary={onOpenGlossary}
-                      rectAnswers={rectAnswers}
+                      rectAnswers={[]}
                       rectStatus={effectiveRectStatus}
                       copiedDossierToast={copiedDossierToast}
                       onChangeTab={setInspectorTab}

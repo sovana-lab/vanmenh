@@ -53,6 +53,8 @@ export interface ExtendedToolsTabProps {
   onRetryBundle?: () => void;
   rectification: WebRectificationViewModel | null;
   rectError: string | null;
+  rectBusy?: boolean;
+  onBackRectification?: () => void;
   onRetryRectification?: () => void;
   userAge: number;
   castMode: 'mai-hoa' | 'coin-cast';
@@ -67,6 +69,7 @@ export interface ExtendedToolsTabProps {
   onManualLockBranch: (branchIndex: number) => void;
   onResetRectification: () => void;
   onProceedToReading: () => void;
+  onReadGeneral?: () => void;
   onStartRectificationFromUnknown?: () => void;
   onOpenHopBan: () => void;
   onOpenSavedProfiles: () => void;
@@ -130,6 +133,8 @@ export function ExtendedToolsTab({
   rectification,
   rectError,
   onRetryRectification,
+  onBackRectification,
+  rectBusy,
   userAge,
   castMode,
   onCastMaiHoa,
@@ -143,7 +148,7 @@ export function ExtendedToolsTab({
   onManualLockBranch,
   onResetRectification,
   onProceedToReading,
-  onStartRectificationFromUnknown,
+  onReadGeneral = onProceedToReading,
   onOpenHopBan,
   onOpenSavedProfiles,
   onOpenPoster,
@@ -495,8 +500,9 @@ export function ExtendedToolsTab({
         <section className="vm-expert-card">
           {rectError ? (
             <div className="vm-expert-card-accent" role="alert" style={{ padding: '0.4rem 0 0.4rem 0.85rem' }}>
-              <h3 className="vm-expert-h3">Không thể khởi tạo Khảo Giờ Sinh</h3>
+              <h3 className="vm-expert-h3">Chưa thể cập nhật câu trả lời</h3>
               <p className="vm-reading-prose">{rectError}</p>
+              <button type="button" className="vm-btn min-h-[44px]" onClick={onReadGeneral}>Đọc phần chung</button>
               {onRetryRectification && (
                 <button
                   type="button"
@@ -519,9 +525,11 @@ export function ExtendedToolsTab({
               <Step2Rectification
                 rectification={rectification}
                 userAge={userAge}
-                birthInputBranch={
-                  bundle?.temporal.trueSolarTime.shichenBranch ?? rectification.topBranchIndex
-                }
+                birthInputBranch={rectification.posteriors.find(item => item.isBirthInput)?.branchIndex ?? -1}
+                onReadGeneral={onReadGeneral}
+                timeMode={profile.timeMode}
+                busy={rectBusy}
+                onBack={onBackRectification}
                 hourCertaintyMode={profile.hourCertaintyMode}
                 chartSha256={bundle?.chartSha256 ?? null}
                 rectAnswers={rectAnswers}
@@ -536,24 +544,9 @@ export function ExtendedToolsTab({
               />
             </Suspense>
           ) : (
-            <div style={{ padding: '0.5rem 0' }}>
-              <h3 className="vm-expert-h3">
-                Khảo Giờ Sinh (Tìm lại giờ sinh · {bundle?.totalQuestionsLoaded || 96} Câu)
-              </h3>
-              <p className="vm-reading-prose" style={{ fontSize: '0.95rem' }}>
-                Công cụ trắc nghiệm {bundle?.totalQuestionsLoaded || 96} câu hỏi đời thực giúp đối chiếu và xác định lại đúng khung giờ sinh (2 tiếng) khi bạn chưa chắc chắn hoặc thấy phần Đối chiếu 3 năm quá khứ chưa khớp.
-              </p>
-              {onStartRectificationFromUnknown && (
-                <button
-                  type="button"
-                  className="vm-btn vm-btn-primary"
-                  style={{ minHeight: '44px' }}
-                  onClick={onStartRectificationFromUnknown}
-                >
-                  <Compass size={16} aria-hidden="true" />
-                  <span>Bắt đầu bài Khảo Giờ Sinh ngay</span>
-                </button>
-              )}
+            <div role="status" className="py-6 text-center text-sm">
+              Đang chuẩn bị câu hỏi…
+              <button type="button" className="vm-btn min-h-[44px]" onClick={onReadGeneral}>Đọc phần chung</button>
             </div>
           )}
         </section>

@@ -69,7 +69,6 @@ export function useEastBundleAndSync({
   inquiryNowMs,
   customCoinLines,
   rectification,
-  rectAnswers,
   effectiveRectStatus,
   shareMaskName,
   clearRectificationState,
@@ -82,12 +81,12 @@ export function useEastBundleAndSync({
   const [retrySeed, setRetrySeed] = useState<number>(0);
 
   const currentIdentityKey = JSON.stringify({
-    ...toBirthInputPayload(profile),
-    targetYear: undefined,
-    hasBirthDate: profile.hasBirthDate ?? true,
-    hasBirthTime: profile.hasBirthTime ?? true,
+    ...toBirthInputPayload(profile), inquiryNowMs, customCoinLines, effectiveRectStatus,
+    hasBirthDate: hasRealBirthDate, hasBirthTime: profile.hasBirthTime,
   });
-  const shouldFetchBundle = hasRealBirthDate || (hasCast && isStandaloneToolView);
+  const shouldFetchBundle = route === 'studio' && hasCast &&
+    !(primaryTab === 'cong-cu' && (toolSubTab === 'chon-ngay' || toolSubTab === 'khao-gio')) &&
+    (hasRealBirthDate || (isStandaloneToolView && toolSubTab === 'bazi-liuyao'));
 
   const [copiedUrlToast, setCopiedUrlToast] = useState(false);
   const [copiedDossierToast, setCopiedDossierToast] = useState(false);
@@ -103,7 +102,7 @@ export function useEastBundleAndSync({
     };
   }, []);
 
-  // Fetch chart bundle whenever profile has valid birth date (preview or cast)
+  // The chart is independent of pending questionnaire answers.
   useEffect(() => {
     if (!shouldFetchBundle) return;
     const requestIdentityKey = currentIdentityKey;
@@ -121,7 +120,6 @@ export function useEastBundleAndSync({
           birthInput: toBirthInputPayload(profile),
           inquiryNowMs,
           ...(customCoinLines ? { customCoinLines } : {}),
-          rectAnswers,
           rectStatus: effectiveRectStatus,
         },
         ctrl.signal,
@@ -153,7 +151,6 @@ export function useEastBundleAndSync({
     shouldFetchBundle,
     inquiryNowMs,
     customCoinLines,
-    rectAnswers,
     effectiveRectStatus,
     retrySeed,
     hasRealBirthDate,
@@ -261,7 +258,7 @@ export function useEastBundleAndSync({
   }, [profile, shareMaskName, primaryTab, toolSubTab]);
 
   const handleCopyTextDossier = useCallback(async () => {
-    if (!bundle) return;
+    if (!bundle || bundleIdentityKey !== currentIdentityKey || !shouldFetchBundle) return;
     const fallbackRect: WebRectificationViewModel = rectification ?? {
       status: 'HOSPITAL_VERIFIED',
       entropyBits: 0,
@@ -282,10 +279,10 @@ export function useEastBundleAndSync({
       setCopiedDossierToast(true);
       window.setTimeout(() => setCopiedDossierToast(false), 2200);
     }
-  }, [bundle, profile, rectification]);
+  }, [bundle, profile, rectification, bundleIdentityKey, currentIdentityKey, shouldFetchBundle]);
 
   const handleCopyAiMasterPrompt = useCallback(async () => {
-    if (!bundle) return;
+    if (!bundle || bundleIdentityKey !== currentIdentityKey || !shouldFetchBundle) return;
     const text = buildAiMasterPromptExport(profile, bundle, { maskIdentity: shareMaskName });
     const ok = await copyTextWithFallback(text);
     if (ok) {
@@ -298,9 +295,9 @@ export function useEastBundleAndSync({
         aiPromptToastTimerRef.current = null;
       }, 2400);
     }
-  }, [bundle, profile, shareMaskName]);
+  }, [bundle, profile, shareMaskName, bundleIdentityKey, currentIdentityKey, shouldFetchBundle]);
 
-  const isBundleMatched = bundle !== null && bundleIdentityKey === currentIdentityKey;
+  const isBundleMatched = shouldFetchBundle && bundle !== null && bundleIdentityKey === currentIdentityKey;
   const effectiveBundle = isBundleMatched ? bundle : null;
   const effectiveBundleLoading =
     bundleLoading || (shouldFetchBundle && !isBundleMatched && !bundleError);

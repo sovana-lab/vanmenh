@@ -51,7 +51,7 @@ export function getInitialEastState(): InitialEastState {
       const saved = loadSavedProfiles();
       const hasSaved = saved.length > 0;
       const fallbackProfile: BirthProfileState = hasSaved
-        ? { ...saved[0]!, hasBirthDate: true, hasBirthTime: true }
+        ? saved[0]!
         : createBlankBirthProfile();
       return {
         profile: fallbackProfile,

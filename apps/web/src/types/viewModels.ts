@@ -749,7 +749,7 @@ export interface WebRectificationQuestionOption {
 
 export interface WebRectificationQuestion {
   id: string;
-  category: 'RETRODICTIVE_TIMELINE' | 'SOMATIC_MEDICAL' | 'KINSHIP_TOPOLOGY';
+  category: string;
   categoryLabelVi: string;
   promptVi: string;
   options: WebRectificationQuestionOption[];
@@ -828,6 +828,7 @@ export interface WebRectificationViewModel {
   }[];
   invariantSummaryVi: string | null;
   lifeEvents?: RectificationLifeEventAnchor[];
+  headToHeadChoice?: RectificationHeadToHeadChoice | null;
   headToHeadChallenge?: WebRectificationHeadToHeadChallenge | null;
   candidateSummaries?: WebCandidateChartSummary[];
 }

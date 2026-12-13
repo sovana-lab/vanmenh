@@ -43,7 +43,7 @@ import {
 } from '../components/studio/StudioShell';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import type { InspectorTabId } from '../components/studio/LiveReadingInspector';
-import { buildFeedbackChartContext, getInitialEastState, pad2 } from './eastInitialState';
+import { buildFeedbackChartContext, getInitialEastState } from './eastInitialState';
 import { useEastRectification } from './useEastRectification';
 import { useEastBundleAndSync } from './useEastBundleAndSync';
 import { EastStudioWorkspace } from './EastStudioWorkspace';
@@ -116,11 +116,10 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
     rectLifeEvents,
     rectError,
     effectiveRectStatus,
-    setRectification,
-    setRectAnswers,
-    setRectStatusOverride,
     clearRectificationState,
-    startRectificationSession,
+    retryRectification,
+    handleBackRectification,
+    rectBusy,
     handleAnswerRectQuestion,
     handleLifeEventsChange,
     handleHeadToHeadChoice,
@@ -130,13 +129,18 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   } = useEastRectification({
     profile,
     setProfile,
-    hasCast,
-    primaryTab,
-    toolSubTab,
-    setPrimaryTab,
-    setOverviewSubView,
-    setInspectorTab,
+    active: route === 'studio' && hasCast && hasRealBirthDate && primaryTab === 'cong-cu' && toolSubTab === 'khao-gio',
+    onRead: openPlainReading,
   });
+
+  function openPlainReading() {
+    setPrimaryTab('la-so');
+    setStudioTier('plain');
+    setInspectorTab('tong-quan');
+    setIsInspectorFocused(false);
+    setPalaceDrawerNonce(0);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
   const {
     bundle,
@@ -301,51 +305,23 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
     setToolSubTab('hoi-chuyen-gia');
   }, [clearRectificationState, setBundle]);
 
-  const handleProceedStep2 = useCallback(() => {
-    const nextProfile: BirthProfileState = {
-      ...profile,
-      hasBirthDate: true,
-      hasBirthTime: true,
-    };
-    setProfile(nextProfile);
+  function openProfile(next: BirthProfileState, step: 2 | 3) {
+    clearRectificationState();
+    setSelectedBranch(null);
+    setProfile(next);
     setHasCast(true);
-    setToolSubTab('khao-gio');
-    setPrimaryTab('cong-cu');
-    onNavigatePath(EAST_STUDIO_PATH);
-    void startRectificationSession(nextProfile);
-  }, [onNavigatePath, profile, startRectificationSession]);
-
-  const handleSkipToStep3 = useCallback(() => {
-    const isUncertainHour =
-      profile.hourCertaintyMode === 'UNKNOWN' || profile.hourCertaintyMode === 'TIME_WINDOW';
-    const nextProfile: BirthProfileState = {
-      ...profile,
-      hasBirthDate: true,
-      hasBirthTime: true,
-    };
-    setProfile(nextProfile);
-    setHasCast(true);
-
-    const expectedIso = `${String(nextProfile.year).padStart(4, '0')}-${pad2(nextProfile.month)}-${pad2(nextProfile.day)}T${pad2(nextProfile.hour)}:${pad2(nextProfile.minute)}:00`;
-    if (bundle && bundle.temporal.inputEcho.isoWallClock !== expectedIso) {
-      setBundle(null);
-    }
-
-    if (isUncertainHour && profile.lockedShichenBranch === null) {
-      setRectStatusOverride('INVARIANT_INTERSECTION');
+    setProfileDialogMode(null);
+    if (step === 2) {
       setToolSubTab('khao-gio');
       setPrimaryTab('cong-cu');
-      void startRectificationSession(nextProfile);
     } else {
-      setRectStatusOverride(null);
-      setPrimaryTab('la-so');
-      setStudioTier('plain');
-      setOverviewSubView('bat-mach');
-      setInspectorTab('tong-quan');
-      setIsInspectorFocused(false);
+      openPlainReading();
     }
     onNavigatePath(EAST_STUDIO_PATH);
-  }, [bundle, onNavigatePath, profile, setBundle, setRectStatusOverride, startRectificationSession]);
+  }
+
+  const handleProceedStep2 = () => openProfile(profile, 2);
+  const handleSkipToStep3 = () => openProfile(profile, 3);
 
   const handleInspectPalace = useCallback(
     (branchIndex: number) => {
@@ -362,21 +338,10 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   const handleGoToRectification = useCallback(() => {
     setToolSubTab('khao-gio');
     setPrimaryTab('cong-cu');
-    if (!rectification) {
-      void startRectificationSession(profile);
-    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [profile, rectification, startRectificationSession]);
+  }, []);
 
-  const handleSelectToolSubTab = useCallback(
-    (next: ToolSubTabId) => {
-      setToolSubTab(next);
-      if (next === 'khao-gio' && !rectification && !rectError) {
-        void startRectificationSession(profile);
-      }
-    },
-    [profile, rectError, rectification, startRectificationSession],
-  );
+  const handleSelectToolSubTab = setToolSubTab;
 
   const handleToggleSilo = useCallback((silo: ActiveSiloMode) => {
     setProfile((prev) => (prev.activeSilo === silo ? prev : { ...prev, activeSilo: silo }));
@@ -411,7 +376,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
     setInquiryNowMs(Date.now());
   }, []);
 
-  const userAge = Math.max(1, profile.targetYear - profile.year + 1);
+  const userAge = Math.max(0, new Date(Date.now() + 7 * 3600_000).getUTCFullYear() - profile.year);
   const isLunarDivergentVnCn = Boolean(
     bundle &&
       (bundle.temporal.lunarVn.lunarDay !== bundle.temporal.lunarCn.lunarDay ||
@@ -444,39 +409,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
         bundle.activeSheet.palacesByBranch.length < 12),
   );
 
-  const handleCommitProfileDialog = useCallback(
-    (nextProfile: BirthProfileState, targetStep: 2 | 3) => {
-      const isUncertainHour =
-        nextProfile.hourCertaintyMode === 'UNKNOWN' ||
-        nextProfile.hourCertaintyMode === 'TIME_WINDOW';
-      setProfile(nextProfile);
-      setHasCast(true);
-      setProfileDialogMode(null);
-      setRectAnswers([]);
-      setRectification(null);
-      setSelectedBranch(null);
-
-      if (targetStep === 2) {
-        setRectStatusOverride(null);
-        setToolSubTab('khao-gio');
-        setPrimaryTab('cong-cu');
-        void startRectificationSession(nextProfile);
-      } else if (isUncertainHour && nextProfile.lockedShichenBranch === null) {
-        setRectStatusOverride('INVARIANT_INTERSECTION');
-        setToolSubTab('khao-gio');
-        setPrimaryTab('cong-cu');
-        void startRectificationSession(nextProfile);
-      } else {
-        setRectStatusOverride(null);
-        setPrimaryTab('la-so');
-        setStudioTier('plain');
-        setInspectorTab('tong-quan');
-        setIsInspectorFocused(false);
-      }
-      onNavigatePath(EAST_STUDIO_PATH);
-    },
-    [onNavigatePath, setRectAnswers, setRectification, setRectStatusOverride, startRectificationSession],
-  );
+  const handleCommitProfileDialog = openProfile;
 
   const activeStudioView: StudioWorkspaceView =
     route === 'agents'
@@ -649,7 +582,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
             onOpenSavedModal={() => setIsSavedOpen(true)}
             onLoadSavedProfile={(loaded) => {
               clearRectificationState();
-              setProfile({ ...loaded, hasBirthDate: true, hasBirthTime: true });
+              setProfile(loaded);
               setSelectedBranch(null);
               setHasCast(true);
               setStudioTier('plain');
@@ -711,10 +644,9 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
               onProceedStep2={handleProceedStep2}
               onSkipToStep3={handleSkipToStep3}
               onRetryBundle={() => setRetrySeed((n) => n + 1)}
-              onRetryRectification={() => {
-                void startRectificationSession(profile);
-                setRetrySeed((n) => n + 1);
-              }}
+              onRetryRectification={retryRectification}
+              onBackRectification={handleBackRectification}
+              rectBusy={rectBusy}
               onSelectToolSubTab={handleSelectToolSubTab}
               onCastMaiHoa={handleCastMaiHoa}
               onCastThreeCoins={handleCastThreeCoins}
@@ -725,16 +657,8 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
               onConfirmHospitalHour={handleConfirmHospitalHour}
               onManualLockBranch={handleSelectAndOpenRectificationBranch}
               onResetRectification={handleResetRectification}
-              onProceedToReading={() => {
-                setPrimaryTab('la-so');
-                setStudioTier('plain');
-                setInspectorTab('tong-quan');
-                setOverviewSubView('bat-mach');
-                setIsInspectorFocused(false);
-                setPalaceDrawerNonce(0);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              onStartRectificationFromUnknown={() => void startRectificationSession(profile)}
+              onProceedToReading={openPlainReading}
+              onReadGeneral={openPlainReading}
               onInspectPalace={handleInspectPalace}
               onGoToRectification={handleGoToRectification}
               onToggleSilo={handleToggleSilo}
@@ -834,7 +758,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
           feedbackChartContext={feedbackChartContext}
           onLoadSavedProfile={(loaded) => {
             clearRectificationState();
-            setProfile({ ...loaded, hasBirthDate: true, hasBirthTime: true });
+            setProfile(loaded);
             setSelectedBranch(null);
             setHasCast(true);
             setIsSavedOpen(false);

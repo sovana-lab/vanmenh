@@ -65,11 +65,11 @@ export function BirthProfileDialog({
       onUpdateProfile={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
       onSelectPreset={(preset) => setDraft({ ...preset, hasBirthDate: true, hasBirthTime: true })}
       onProceedStep2={() => {
-        onCommitProfile({ ...draft, hasBirthDate: true, hasBirthTime: true }, 2);
+        onCommitProfile({ ...draft, hasBirthDate: true }, 2);
         onOpenChange(false);
       }}
       onSkipToStep3={() => {
-        onCommitProfile({ ...draft, hasBirthDate: true, hasBirthTime: true }, 3);
+        onCommitProfile({ ...draft, hasBirthDate: true }, 3);
         onOpenChange(false);
       }}
     />
