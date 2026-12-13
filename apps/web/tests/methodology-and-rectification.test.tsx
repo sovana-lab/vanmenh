@@ -155,7 +155,7 @@ describe('MethodologyPage & Upgraded Step2Rectification UI', () => {
     expect(solarDom.textContent).not.toContain('Giờ Đồng Hồ');
   });
 
-  it('renders 4-axis category badges, expandable evidenceTrace, and honest isInconclusive notice', () => {
+  it('keeps the evidence hidden until the result, then explains why a decision is uncertain', () => {
     const base = createMockRectification('IN_PROGRESS', 'UNKNOWN');
     const upgraded: ExtendedRectificationViewModel = {
       ...base,
@@ -197,25 +197,25 @@ describe('MethodologyPage & Upgraded Step2Rectification UI', () => {
       />,
     );
 
-    const badge = container.querySelector('[data-testid="rectification-category-badge"]');
-    expect(badge?.textContent).toBe('Tính cách & Điểm yếu cốt lõi');
-    expect(badge?.getAttribute('data-category')).toBe('PERSONALITY_SHADOW');
-
-    const inconclusive = container.querySelector('[data-testid="rectification-inconclusive-notice"]');
-    expect(inconclusive).not.toBeNull();
-    expect(inconclusive?.textContent).toContain('Chưa đủ dữ liệu tách bạch tuyệt đối');
-    expect(inconclusive?.textContent).toContain('1.22x');
-
+    expect(container.textContent).not.toContain('Tính cách & Điểm yếu cốt lõi');
+    expect(container.textContent).not.toContain('Cung Phụ Mẫu');
+    const click = (label: string) => {
+      const button = Array.from(container.querySelectorAll('button')).find((node) => node.textContent === label);
+      act(() => button!.click());
+    };
+    click('Xem kết quả');
+    expect(container.querySelector('[data-testid="rectification-inconclusive-notice"]')).not.toBeNull();
+    expect(container.textContent).not.toContain('1,22');
+    click('Xem chi tiết đối chiếu');
     const traceDetails = container.querySelector('[data-testid="rectification-evidence-trace"]');
-    expect(traceDetails).not.toBeNull();
-    expect(traceDetails?.textContent).toContain('Giải trình đối chứng từng câu hỏi (1)');
+    expect(traceDetails?.textContent).toContain('1,22');
     expect(traceDetails?.textContent).toContain('Cung Phụ Mẫu và Phúc Đức ở giờ Tý/Dần có cách cục tự lập sớm.');
     expect(traceDetails?.textContent).toContain('Tăng điểm: Tý, Dần');
     expect(traceDetails?.textContent).toContain('Giảm điểm: Ngọ, Hợi');
   });
-
   it('adds and removes up to 3 life-event anchors and notifies parent callback', () => {
     const base = createMockRectification('IN_PROGRESS', 'UNKNOWN');
+    base.askedCount = 3;
     const onLifeEventsChange = vi.fn();
 
     const container = mountElement(
@@ -233,10 +233,11 @@ describe('MethodologyPage & Upgraded Step2Rectification UI', () => {
       />,
     );
 
+    openRefinement(container);
     const details = container.querySelector('[data-testid="rectification-life-events-details"]');
     expect(details).not.toBeNull();
     expect(details?.textContent).toContain(
-      'Neo 2–3 năm biến cố lớn trong đời (tăng độ chính xác thực chiến lên ~99%)',
+      'tối đa 3 mốc',
     );
 
     const yearInput = container.querySelector('[data-testid="life-event-year-input"]') as HTMLInputElement;
@@ -295,6 +296,11 @@ describe('MethodologyPage & Upgraded Step2Rectification UI', () => {
     });
 
     expect(container.querySelectorAll('[data-testid="life-event-item"]')).toHaveLength(2);
+    act(() => setNativeValue(yearInput, '2023'));
+    expect(addBtn.disabled).toBe(true); // Duplicate event.
+    act(() => setNativeValue(yearInput, '1900'));
+    expect(addBtn.disabled).toBe(true); // Before birth.
+    act(() => setNativeValue(yearInput, '2022'));
     expect(addBtn.disabled).toBe(false);
     expect(onLifeEventsChange).toHaveBeenLastCalledWith([
       { year: 2019, category: 'RELOCATION' },
@@ -302,8 +308,9 @@ describe('MethodologyPage & Upgraded Step2Rectification UI', () => {
     ]);
   });
 
-  it('renders Blind A/B head-to-head shadow cards with zero branch leakage and fires selection callback', () => {
+  it.each(['A', 'B', 'UNSURE'])('keeps portraits blind and submits %s with its challenge id', (choice) => {
     const base = createMockRectification('IN_PROGRESS', 'UNKNOWN');
+    base.askedCount = 3;
     const onHeadToHeadChoice = vi.fn();
 
     const withHeadToHead: ExtendedRectificationViewModel = {
@@ -341,15 +348,16 @@ describe('MethodologyPage & Upgraded Step2Rectification UI', () => {
       />,
     );
 
+    openRefinement(container);
     const h2h = container.querySelector('[data-testid="rectification-head-to-head"]');
     expect(h2h).not.toBeNull();
 
     const cardA = container.querySelector('[data-testid="head-to-head-card-A"]');
     const cardB = container.querySelector('[data-testid="head-to-head-card-B"]');
     expect(cardA?.textContent).toContain('Chân dung A');
-    expect(cardA?.textContent).toContain('Điểm mạnh thật');
-    expect(cardA?.textContent).toContain('Điểm gãy chí mạng');
-    expect(cardA?.textContent).toContain('Gia cảnh & Thể chất');
+    expect(cardA?.textContent).toContain('Tư duy hệ thống sắc bén');
+    expect(cardA?.textContent).not.toContain('chí mạng');
+    expect(cardA?.textContent).toContain('Ít nhờ cậy gia đình gốc');
     expect(cardA?.textContent).toContain('Dễ cô độc khi chịu áp lực tài chính kéo dài');
 
     expect(cardB?.textContent).toContain('Chân dung B');
@@ -361,18 +369,14 @@ describe('MethodologyPage & Upgraded Step2Rectification UI', () => {
       expect(h2hText).not.toContain(leakedToken);
     }
 
-    const chooseABtn = container.querySelector('[data-testid="head-to-head-choose-A"]') as HTMLButtonElement;
-    const chooseBBtn = container.querySelector('[data-testid="head-to-head-choose-B"]') as HTMLButtonElement;
-    const unsureBtn = container.querySelector('[data-testid="head-to-head-choose-UNSURE"]') as HTMLButtonElement;
-
-    act(() => {
-      chooseABtn.click();
-      chooseBBtn.click();
-      unsureBtn.click();
-    });
-
-    expect(onHeadToHeadChoice).toHaveBeenNthCalledWith(1, 'A', 'H2H_01');
-    expect(onHeadToHeadChoice).toHaveBeenNthCalledWith(2, 'B', 'H2H_01');
-    expect(onHeadToHeadChoice).toHaveBeenNthCalledWith(3, 'UNSURE', 'H2H_01');
+    const button = container.querySelector(`[data-testid="head-to-head-choose-${choice}"]`) as HTMLButtonElement;
+    act(() => button.click());
+    expect(onHeadToHeadChoice).toHaveBeenCalledOnce();
+    expect(onHeadToHeadChoice).toHaveBeenCalledWith(choice, 'H2H_01');
   });
 });
+
+function openRefinement(container: HTMLDivElement) {
+  const button = Array.from(container.querySelectorAll('button')).find((node) => node.textContent === 'Đối chiếu thêm');
+  act(() => button!.click());
+}
