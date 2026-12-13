@@ -1,3 +1,4 @@
+import { evaluateChartRules } from './chartRules.js';
 import { resolveReadingHour } from './readingHour.js';
 import {
   BRANCHES_VI,
@@ -25,14 +26,12 @@ import {
 } from 'sovana-kernel';
 import {
   computeInvariantIntersection,
-  evaluateRulesDAG,
   type ParaconsistentConflict,
   type ProvenanceNode,
   type SolverReportIR,
 } from 'sovana-solver';
 import type { VanmenhRuleIR } from '@vanmenh/kb';
 import {
-  getInvariantNonZiweiKbRules,
   getKbRuleMap,
   getKbRules,
   getRectificationQuestions,
@@ -1040,9 +1039,8 @@ export function computeServerChartBundle(
           return {
             shichenBranch: cand.shichenBranch,
             probMicro: cand.probMicro,
-            report: evaluateRulesDAG(
+            report: evaluateChartRules(
               { ...candChart, bazi: solverSafeInvariantBazi!, liuyao: liuyaoIr },
-              rules,
               { careerCategory: input.careerCategory },
             ),
           };
@@ -1066,11 +1064,11 @@ export function computeServerChartBundle(
     }
     solverReport =
       intersectedReport ??
-      evaluateRulesDAG(evalChart, getInvariantNonZiweiKbRules(), {
+      evaluateChartRules(evalChart, {
         careerCategory: input.careerCategory,
-      });
+      }, true);
   } else {
-    solverReport = evaluateRulesDAG(evalChart, rules, {
+    solverReport = evaluateChartRules(evalChart, {
       careerCategory: input.careerCategory,
     });
   }
