@@ -1,3 +1,4 @@
+import { resolveReadingHour } from './readingHour.js';
 import {
   sha256Canonical,
   type NormalizedBirthTemporal,
@@ -48,19 +49,8 @@ import type {
   ExpertQaTopicId,
 } from './expertTypes.js';
 import {
-  canonicalizeBirthInputForInvariant,
   projectInvariantThreePillarBazi,
-  shouldEnforceInvariantOnly,
 } from './invariantSanitizer.js';
-import {
-  adjustTemporalToTargetShichen,
-  applyServerRectificationAnswers,
-  compile12CandidateChartsServer,
-  initServerRectificationSession,
-  makeBaseNormalizeInput,
-  normalizeTemporalSafeServer,
-  resolveRequestedShichenBranch,
-} from './rectification.js';
 import type { ValidatedExpertAskRequest } from './validation.js';
 import { vanmenhWasm } from './wasmDispatch.js';
 
@@ -169,48 +159,12 @@ export function computeServerExpertAskWithContext(
   req: ValidatedExpertAskRequest,
 ): ExpertAskContextResult | { ok: false; message: string } {
   const input = req.birthInput;
-  const canonicalInput = canonicalizeBirthInputForInvariant(
-    input,
-    req.rectStatus === 'INVARIANT_INTERSECTION',
-  );
-  const baseInput = makeBaseNormalizeInput(canonicalInput);
-  const baseTemporal = normalizeTemporalSafeServer(canonicalInput);
-
-  let rectStatusResolved: string | null = null;
-  let lockedBranch: number | null = input.lockedShichenBranch;
-
-  if (
-    lockedBranch === null &&
-    !(input.hourCertaintyMode === 'EXACT_TIME' && input.hospitalVerifiedHour) &&
-    req.rectAnswers.length > 0
-  ) {
-    const candidateCharts = compile12CandidateChartsServer(canonicalInput);
-    const { session } = initServerRectificationSession(
-      canonicalInput,
-      candidateCharts,
-      baseTemporal,
-    );
-    const applied = applyServerRectificationAnswers(session, req.rectAnswers);
-    if ('message' in applied) {
-      return { ok: false, message: applied.message };
-    }
-    rectStatusResolved = applied.state.status;
-    if (applied.state.status === 'LOCKED' && applied.state.lockedShichenBranch !== null) {
-      lockedBranch = applied.state.lockedShichenBranch;
-    }
-  }
-
+  const resolved = resolveReadingHour(req);
+  if (!resolved.ok) return resolved;
+  const { isInvariant, effectiveBranch, effectiveTemporal: temporal } = resolved;
   const intent = classifyQuestionIntent(req.questionText, req.topicId, input.targetYear);
   const meta = TOPIC_META[intent.topicId];
   const topicLabelVi = intent.topicId === 'nam-hien-tai' ? `Năm ${intent.focusYear}` : meta.labelVi;
-
-  const isInvariant = shouldEnforceInvariantOnly({
-    input,
-    reqRectStatus: req.rectStatus,
-    resolvedRectStatus: rectStatusResolved,
-    lockedBranch,
-  });
-  const effectiveBranch = lockedBranch ?? resolveRequestedShichenBranch(input, baseTemporal);
 
   const code = makeArticleCode({
     y: input.year,
@@ -228,11 +182,8 @@ export function computeServerExpertAskWithContext(
 
   // Strict zero-hour-leak INVARIANT_ONLY branch (strictly 3-pillar BaZi on canonical 12:00)
   if (isInvariant) {
-    const invariantTemporal = normalizeTemporalSafeServer(
-      canonicalizeBirthInputForInvariant(input, true),
-    );
     const bazi = projectInvariantThreePillarBazi(
-      castBaziChart(invariantTemporal, input.gender, intent.focusYear),
+      castBaziChart(temporal, input.gender, intent.focusYear),
     );
     const baziEval = assessBaziStrengthConsistency(bazi);
     const dungThan = baziEval.dungThanElementVi;
@@ -271,7 +222,6 @@ export function computeServerExpertAskWithContext(
     return { ok: true, answer, chart: null, bazi, activeSheet: null, combinatorialBrief: null };
   }
 
-  const temporal = adjustTemporalToTargetShichen(baseInput, baseTemporal, effectiveBranch);
   const chart = compileChartIR({
     temporal,
     gender: input.gender,

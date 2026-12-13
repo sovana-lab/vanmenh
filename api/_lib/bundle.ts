@@ -1,3 +1,4 @@
+import { resolveReadingHour } from './readingHour.js';
 import {
   BRANCHES_VI,
   STEMS_VI,
@@ -27,7 +28,6 @@ import {
   evaluateRulesDAG,
   type ParaconsistentConflict,
   type ProvenanceNode,
-  type RectificationState,
   type SolverReportIR,
 } from 'sovana-solver';
 import type { VanmenhRuleIR } from '@vanmenh/kb';
@@ -41,20 +41,12 @@ import {
 } from './data.js';
 import {
   buildMaskedZiweiSheet,
-  canonicalizeBirthInputForInvariant,
   maskTemporalForInvariant,
   projectInvariantThreePillarBazi,
-  shouldEnforceInvariantOnly,
 } from './invariantSanitizer.js';
 import {
   adjustTemporalToTargetShichen,
-  applyServerRectificationAnswers,
   branchFromCivilClock,
-  compile12CandidateChartsServer,
-  initServerRectificationSession,
-  makeBaseNormalizeInput,
-  normalizeTemporalSafeServer,
-  resolveRequestedShichenBranch,
 } from './rectification.js';
 import { BRANCH_ELEMENTS, STEM_ELEMENTS, getStarElement, type FiveElementVi } from './starMetadata.js';
 import {
@@ -966,75 +958,13 @@ export function computeServerChartBundle(
   req: ValidatedChartBundleRequest,
 ): { ok: true; bundle: Record<string, unknown> } | { ok: false; message: string } {
   const input = req.birthInput;
-  const canonicalInput = canonicalizeBirthInputForInvariant(
-    input,
-    req.rectStatus === 'INVARIANT_INTERSECTION',
-  );
-  const baseInput = makeBaseNormalizeInput(canonicalInput);
-  const baseTemporal = normalizeTemporalSafeServer(canonicalInput);
-
-  let rectState: RectificationState | null = null;
-  let cachedCandidateCharts: ChartIR[] | null = null;
-  if (
-    input.lockedShichenBranch === null &&
-    !(input.hourCertaintyMode === 'EXACT_TIME' && input.hospitalVerifiedHour) &&
-    req.rectAnswers.length > 0
-  ) {
-    cachedCandidateCharts = compile12CandidateChartsServer(canonicalInput);
-    const { session } = initServerRectificationSession(
-      canonicalInput,
-      cachedCandidateCharts,
-      baseTemporal,
-    );
-    const applied = applyServerRectificationAnswers(session, req.rectAnswers);
-    if ('message' in applied) {
-      return { ok: false, message: applied.message };
-    }
-    rectState = applied.state;
-  }
-
-  const lockedBranch =
-    input.lockedShichenBranch !== null
-      ? input.lockedShichenBranch
-      : rectState?.status === 'LOCKED' && rectState.lockedShichenBranch !== null
-        ? rectState.lockedShichenBranch
-        : null;
-
-  const isInvariantIntersection = shouldEnforceInvariantOnly({
-    input,
-    reqRectStatus: req.rectStatus,
-    resolvedRectStatus: rectState?.status ?? null,
-    lockedBranch,
-  });
-
+  const resolved = resolveReadingHour(req);
+  if (!resolved.ok) return resolved;
+  const {
+    canonicalInput, baseInput, baseTemporal, effectiveBranch, effectiveTemporal,
+    rectState, cachedCandidateCharts, isInvariant: isInvariantIntersection,
+  } = resolved;
   const civilBranch = branchFromCivilClock(canonicalInput.hour, canonicalInput.minute);
-  const requestedBranch = resolveRequestedShichenBranch(canonicalInput, baseTemporal);
-  const isCivilMode = canonicalInput.timeMode !== 'true-solar';
-  const isCivilLateZiNextDay =
-    isCivilMode &&
-    lockedBranch === null &&
-    canonicalInput.lateZiPolicy === 'next-day' &&
-    canonicalInput.hour === 23;
-  const civilDateOffsetDays = isCivilLateZiNextDay ? 1 : 0;
-  const needsCivilDateRecompute =
-    isCivilMode &&
-    lockedBranch === null &&
-    (isCivilLateZiNextDay
-      ? !baseTemporal.trueSolarTime.isLateZi && baseTemporal.trueSolarTime.dayOffset !== 1
-      : baseTemporal.trueSolarTime.dayOffset !== 0);
-  const effectiveTemporal = isInvariantIntersection
-    ? normalizeTemporalSafeServer(canonicalizeBirthInputForInvariant(input, true))
-    : adjustTemporalToTargetShichen(
-        baseInput,
-        baseTemporal,
-        lockedBranch ?? requestedBranch,
-        {
-          civilDateOffsetDays,
-          forceRecompute: needsCivilDateRecompute,
-        },
-      );
-  const effectiveBranch = lockedBranch ?? requestedBranch;
-
   const chart = compileChartIR({
     temporal: effectiveTemporal,
     gender: input.gender,

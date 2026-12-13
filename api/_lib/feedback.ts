@@ -440,7 +440,6 @@ export default {
     };
     const issueJsonPayload = {
       ...baseStructuredPayload,
-      ...(isPrivateTriageRepo && chartContext ? { chartContext } : {}),
       ...(contact
         ? isPrivateTriageRepo
           ? { contact }
