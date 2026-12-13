@@ -1,8 +1,8 @@
 // Source audit. A source reference alone is not proof of a literal quotation.
 // Preserve contested historical variants for the inspector, never certify them as quotes.
 export const disputedReview = {
-  'VM-CC-091': 'Canh · Nam Phái đặt Khoa ở Thiên Đồng và Kỵ ở Thái Âm. Toàn Thư đảo hai vị trí. Dùng can năm sinh đã quy đổi.',
-  'VM-CC-092': 'Nhâm · Nam Phái đặt Khoa ở Thiên Phủ, Toàn Thư ở Tả Phụ. Đọc riêng từng hệ theo can năm sinh.',
+  'VM-CC-091': 'Canh · Cấu hình Nam Phái đặt Khoa ở Thiên Đồng và Kỵ ở Thái Âm. Hai bản sách đang đối chiếu ghi Khoa ở Thái Âm và Kỵ ở Thiên Đồng.',
+  'VM-CC-092': 'Nhâm · Cấu hình Nam Phái dùng Thiên Phủ Hóa Khoa như bản Toàn Thư. Cấu hình mang tên Toàn Thư dùng Tả Phụ Hóa Khoa như bảng của Thái Thứ Lang.',
   'VM-TT-014': 'Toàn Thư, dòng 633 và 907. Có tên cách, nhưng câu phú chưa xác lập duy nhất cặp vị trí Tỵ và Dậu.',
   'VM-TT-028': 'Toàn Thư, dòng 628 và 921. Có tên cách, nhưng chưa đủ căn cứ để đồng nhất ám Lộc với Lộc Tồn đối cung.',
   'VM-TT-031': 'Toàn Thư, dòng 929. Có luận về Mã gặp Không Vong. Quy đổi thành Tuần hoặc Triệt tại Mệnh là giả định của ứng dụng.',
@@ -10,7 +10,94 @@ export const disputedReview = {
   'VM-TT-035': 'Toàn Thư, dòng 933. Cần xét Tứ Sát, Mệnh, Thân và thế hãm. Ngưỡng hai sao tại Mệnh là quy ước của ứng dụng.',
 };
 
+// 0 = Tý. Require the placement actually named by the claim, even if
+// two co-located stars usually imply the same branch in a complete chart.
+const placements = {
+  '008': [4, 10], '010': [2, 8], '013': [0], '014': [2, 8], '015': [2, 8],
+  '021': [0, 6], '022': [3, 9], '024': [5, 11], '027': [3], '028': [11],
+  '030': [2], '032': [0, 6], '034': [1, 7], '048': [5, 11],
+};
+
 export function reviewSource(rule) {
+  if (rule.id === 'VM-BP-040' || rule.id === 'VM-TH40-035') {
+    // The text mentions general chart judgment or a different star. Neither
+    // verifies the entire predicate used by the application.
+    delete rule.hanziOriginal;
+    delete rule.hanViet;
+    delete rule.literalMeaningVi;
+    rule.classicalStatus = 'editorial_synthesis';
+    if (rule.id === 'VM-BP-040') {
+      rule.classicalSource = 'Tổng hợp Bắc Phái · Toàn Thư dòng 960 chỉ nêu nguyên tắc xem Mệnh, không nêu Lai Nhân Cung';
+    } else {
+      rule.classicalSource = 'Tổng hợp Tứ Hóa · Tân Biên dòng 518 và Toàn Thư dòng 1704 khác nhau về sao Hóa Khoa';
+      rule.claimVi = 'Tuổi Nhâm có Tả Phụ hội Mệnh. Bảng Tứ Hóa của Thái Thứ Lang đặt Khoa ở Tả Phụ, còn bản Toàn Thư đang đối chiếu đặt Khoa ở Thiên Phủ.';
+      rule.actionableAdviceVi = 'Cần chọn cùng một bảng an sao khi so sánh hai lá số.';
+    }
+    return;
+  }
+  const branches = rule.id.startsWith('VM-CC-') && placements[rule.id.slice(6)];
+  if (branches && rule.when.op === 'and' && !rule.when.args.some(x => x.op === 'palace_branch_in')) {
+    const palace = rule.when.args[0].palace;
+    if (!palace) throw new Error('Missing palace for ' + rule.id);
+    rule.when = { op: 'and', args: [...rule.when.args, { op: 'palace_branch_in', palace, branches }] };
+  }
+  if (rule.id === 'VM-CC-036') {
+    rule.classicalSource = 'Tử Vi Đẩu Số Toàn Thư · dòng 1550, đối chiếu Lộc Mã';
+    rule.claimVi = 'Thiên Mã ở Thiên Di có sao Lộc hội chiếu. Khi cân nhắc việc đi xa, hãy xem cơ hội đến từ công việc hay từ người giới thiệu. Cần xét thêm các sao cản trở.';
+    rule.actionableAdviceVi = 'So sánh điều kiện làm việc thực tế ở hai nơi trước khi quyết định.';
+  }
+  if (rule.id === 'VM-CC-040') {
+    rule.classicalSource = 'Tử Vi Đẩu Số Tân Biên · mục 3.30, Thiên Mã';
+    rule.claimVi = 'Thiên Mã tại Thiên Di gặp dấu hiệu cản trở. Sách phân biệt Đà La đồng cung hoặc xung chiếu (Chiết Túc Mã) với Tuần hoặc Triệt án ngữ (Tử Mã).';
+    rule.actionableAdviceVi = 'Nếu phải di chuyển, hãy dành thời gian dự phòng cho thay đổi lịch trình.';
+  }
+  if (rule.id === 'VM-CC-042') {
+    rule.classicalSource = 'Tử Vi Đẩu Số Toàn Thư · dòng 2345, điều kiện khác với quy tắc ứng dụng';
+    rule.claimVi = 'Có dấu hiệu liên quan đến Xương hoặc Khúc và Hóa Kỵ ở Quan Lộc. Chuyện hợp đồng là ví dụ hiện đại, không phải dự báo sự cố.';
+    rule.actionableAdviceVi = 'Khi bàn giao văn bản, kiểm tra ngày tháng và nội dung đã thống nhất.';
+  }
+  if (rule.id === 'VM-CC-046') {
+    rule.classicalSource = 'Tử Vi Đẩu Số Tân Biên · mục 14.34';
+    rule.claimVi = 'Tuần hoặc Triệt ở Phu Thê gợi ý xem xét những trở ngại khi hai người lập kế hoạch chung. Dấu hiệu này không xác định kết cục của mối quan hệ.';
+    rule.actionableAdviceVi = 'Hãy trao đổi về thời điểm, khoảng cách và những cam kết mỗi người có thể thực hiện.';
+  }
+  if (rule.id === 'VM-CC-047') {
+    rule.classicalSource = 'Tử Vi Đẩu Số Tân Biên · mục 7.32, điều kiện loại Địa Kiếp do ứng dụng bổ sung';
+    rule.claimVi = 'Có Tuần ở Điền Trạch. Cần xem các sao tại cung trước khi bàn về thuận lợi hay trở ngại trong chuyện nơi ở.';
+    rule.actionableAdviceVi = 'Không suy từ vị trí này rằng căn nhà đầu tiên sẽ phải sửa chữa.';
+  }
+  if (rule.id === 'VM-CC-034') {
+    rule.classicalSource = 'Tổng hợp Vận Mệnh · Đối chiếu Tân Biên mục 19.2.14 (khác điều kiện)';
+    rule.claimVi = 'Mặt Trời và Mặt Trăng cùng ở cung Phu Thê. Đây là quan sát trên lá số, chưa đủ để nhận cách Nhật Nguyệt Đồng Lâm trong sách.';
+    rule.actionableAdviceVi = 'Khi bất đồng, thử hỏi xem hai người đang khác mục tiêu hay chỉ khác cách thực hiện.';
+  }
+  if (rule.id === 'VM-CC-064') {
+    rule.claimVi = 'Kình Dương ở Mệnh, Thiên Mã hội chiếu. Chỉ hai dấu hiệu này chưa đủ xác nhận cách Mã Đầu Đới Kiếm.';
+    rule.actionableAdviceVi = 'Đối chiếu từng bản sách trước khi dùng tên cách cục.';
+    rule.classicalSource = 'Tử Vi Đẩu Số Toàn Thư · Định Quý Cục, dòng 905 · Không đồng nhất với quy ước của ứng dụng';
+  }
+  if (rule.id === 'VM-LY-024') {
+    rule.claimVi = 'Hào Thế vượng và khắc Ứng. Muốn xét việc cầu tài còn cần xét hào Tài và Phúc, chưa thể kết luận có lợi.';
+    rule.actionableAdviceVi = 'Không dùng hai dấu hiệu này để quyết định giao dịch.';
+  }
+  // Sections 8 (table headings L509, Canh L516, Nhâm L518) and
+  // 安四化訣 L1702–1704 in the local editions. School presets can differ.
+  if (['VM-CC-051', 'VM-CC-053', 'VM-CC-055', 'VM-CC-057', 'VM-CC-059',
+       'VM-CC-061', 'VM-CC-062'].includes(rule.id)) {
+    const nham = ['VM-CC-061', 'VM-CC-062'].includes(rule.id);
+    const preset = rule.id === 'VM-CC-062' ? 'Toàn Thư' : 'Nam Phái';
+    const position = rule.when.args[1];
+    const placement = position.op === 'star_in_palace' ? 'tại' : 'trong tam phương của';
+    const variant = nham
+      ? 'Bản Toàn Thư ghi Thiên Phủ Hóa Khoa, bảng Tân Biên ghi Tả Phụ Hóa Khoa.'
+      : 'Cả bảng Tân Biên và bản Toàn Thư đang đối chiếu đều ghi Thái Âm Hóa Khoa, Thiên Đồng Hóa Kỵ.';
+    const transform = position.star === 'Thái Âm' ? 'Kỵ' : 'Khoa';
+    rule.classicalSource = 'Quy ước ' + preset + ' của ứng dụng · Đối chiếu Tân Biên, bảng Tứ Hóa và Toàn Thư, An Tứ Hóa Quyết';
+    rule.claimVi = `Theo cấu hình ${preset} cho tuổi ${nham ? 'Nhâm' : 'Canh'}, ${position.star} Hóa ${transform} ${placement} cung ${position.palace}. ${variant}`;
+    rule.actionableAdviceVi = 'Kiểm tra hệ an sao đang chọn trước khi đối chiếu. Chỉ riêng vị trí này chưa đủ để luận sự việc.';
+    rule.classicalStatus = 'editorial_synthesis';
+    return;
+  }
   const dispute = disputedReview[rule.id];
   if (dispute) {
     if (rule.classicalStatus !== 'disputed') throw new Error('Review variant before changing ' + rule.id);

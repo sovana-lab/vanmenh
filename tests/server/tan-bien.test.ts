@@ -40,7 +40,7 @@ it('keeps reviewed interpretations and disputed variants outside direct quotatio
   const rows = VANMENH_RULES;
   expect(new Set(rows.map(r => r.id)).size).toBe(1863);
   expect(rows.every(r => r.classicalStatus && r.when.op && r.classicalSource.trim())).toBe(true);
-  expect(rows.filter(r => r.classicalStatus === 'editorial_synthesis')).toHaveLength(746);
+  expect(rows.filter(r => r.classicalStatus === 'editorial_synthesis')).toHaveLength(748);
   expect(rows.filter(r => r.classicalStatus === 'disputed').map(r => r.id).sort()).toEqual([
     'VM-CC-091', 'VM-CC-092', 'VM-TT-014', 'VM-TT-028', 'VM-TT-031', 'VM-TT-032', 'VM-TT-035',
   ]);
@@ -51,4 +51,43 @@ it('links 24 star and palace topics without certifying the modern interpretation
   expect(links).toHaveLength(24);
   expect(links.find(r => r.id === 'VM-CT-049')?.classicalSource).toContain('4.2.3');
   expect(links.find(r => r.id === 'VM-CT-144')?.classicalSource).toContain('11.2.10');
+});
+
+it('distinguishes preset names from the Canh and Nhâm tables in the local books', () => {
+  const row = (id: string) => rules.find(r => r.id === 'VM-CC-' + id)!;
+  for (const id of ['051', '053', '055', '057', '059']) {
+    expect(row(id).claimVi).toContain('Thái Âm Hóa Khoa, Thiên Đồng Hóa Kỵ');
+  }
+  for (const id of ['061', '062']) {
+    expect(row(id).claimVi).toContain('Toàn Thư ghi Thiên Phủ Hóa Khoa');
+    expect(row(id).claimVi).toContain('Tân Biên ghi Tả Phụ Hóa Khoa');
+  }
+});
+
+it('requires the exact named positions and avoids overclaiming conditional patterns', () => {
+  const get = (id: string) => VANMENH_RULES.find(r => r.id === 'VM-CC-' + id)!;
+  for (const [id, branches] of Object.entries({ '027': [3], '028': [11], '030': [2], '032': [0, 6], '034': [1, 7] })) {
+    expect(get(id).when).toMatchObject({ op: 'and', args: expect.arrayContaining([
+      expect.objectContaining({ op: 'palace_branch_in', branches }),
+    ]) });
+  }
+  expect(get('034').claimVi).toContain('chưa đủ');
+  expect(get('064').claimVi).toContain('chưa đủ');
+  expect(get('092').claimVi).toContain('như bản Toàn Thư');
+});
+
+it('does not certify a composite claim using a partial or contradictory passage', () => {
+  for (const id of ['VM-BP-040', 'VM-TH40-035']) {
+    const row = VANMENH_RULES.find(r => r.id === id)!;
+    expect(row.classicalStatus).toBe('editorial_synthesis');
+    expect(row.hanziOriginal).toBeUndefined();
+  }
+});
+
+it('keeps the two Thiên Mã cases separate and avoids predicting repairs', () => {
+  const get = (id: string) => VANMENH_RULES.find(r => r.id === 'VM-CC-' + id)!;
+  expect(get('040').claimVi).toContain('Chiết Túc Mã');
+  expect(get('040').claimVi).toContain('Tử Mã');
+  expect(get('047').claimVi).not.toContain('mua ban đầu');
+  expect(get('047').classicalSource).toContain('7.32');
 });

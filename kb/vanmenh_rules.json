@@ -26529,13 +26529,10 @@
         }
       ]
     },
-    "claimVi": "[Tam Hợp Tứ Hóa · Nhâm — Tả Phụ Hóa Khoa (Ghi chú dị biệt học phái)] Theo Nam Phái Tam Hợp (Cụ Thiên Lương, Thái Thứ Lang, Lê Quang Lăng), Tả Phụ Hóa Khoa nâng cao hiệu quả cộng tác, quý nhân phò tá và đóng vai trò \"đệ nhị Thiên Phủ\" giúp giảm nhẹ Vũ Khúc Hóa Kỵ. Lưu ý dị biệt học phái: Toàn Thư cổ bản và Trung Châu Phái (Vương Đình Chi) an Thiên Phủ Hóa Khoa cho can Nhâm.",
-    "actionableAdviceVi": "Xây dựng mạng lưới cộng sự tin cậy, phát huy năng lực điều phối và đối chiếu thêm cung vị Thiên Phủ khi xem hạn can Nhâm.",
-    "classicalSource": "紫微斗數全書 · 四化歌訣 (zh_ziwei_doushu_quanshu.md:1704) · Đối chiếu Nam Phái (Cụ Thiên Lương, Thái Thứ Lang, Lê Quang Lăng) & ghi chú dị biệt Trung Châu Phái (Vương Đình Chi)",
-    "hanziOriginal": "壬梁紫府武宿是，癸破巨阴贪狼停。",
-    "hanViet": "Nhâm Lương Tử Phủ Vũ túc thị, Quý Phá Cự Âm Tham Lang đình.",
-    "literalMeaningVi": "Khẩu quyết Toàn Thư viết Nhâm Lương Tử Phủ Vũ; hệ Nam Phái Việt Nam phổ biến an Tả Phụ Hóa Khoa.",
-    "classicalStatus": "verified",
+    "claimVi": "Tuổi Nhâm có Tả Phụ hội Mệnh. Bảng Tứ Hóa của Thái Thứ Lang đặt Khoa ở Tả Phụ, còn bản Toàn Thư đang đối chiếu đặt Khoa ở Thiên Phủ.",
+    "actionableAdviceVi": "Cần chọn cùng một bảng an sao khi so sánh hai lá số.",
+    "classicalSource": "Tổng hợp Tứ Hóa · Tân Biên dòng 518 và Toàn Thư dòng 1704 khác nhau về sao Hóa Khoa",
+    "classicalStatus": "editorial_synthesis",
     "rarityPct": 3.167,
     "frequencyBps": 317
   },
@@ -29511,11 +29508,8 @@
     },
     "claimVi": "[Bắc Phái Phi Tinh · Sinh Niên Lộc Tọa Mệnh Hội Lục Nội Lai Nhân] Hóa Lộc sinh niên thủ Mệnh kết hợp Lai Nhân Cung thuộc Lục Nội Cung: bản thân có sẵn phúc lộc tự thân, lạc quan và năng lực tự tạo dựng cơ nghiệp vững bền.",
     "actionableAdviceVi": "Phát huy sự tự tin và tinh thần chủ động khởi nghiệp hoặc nâng cấp vị thế chuyên môn ngay từ giai đoạn sớm.",
-    "classicalSource": "紫微斗數全書 · 命宮化祿 (zh_ziwei_doushu_quanshu.md:960) · Đối chiếu Khâm Thiên Tứ Hóa",
-    "hanziOriginal": "第一看命宫吉凶庙旺化吉化忌生克。",
-    "hanViet": "Đệ nhất khán Mệnh cung cát hung miếu vượng hóa cát hóa kỵ sinh khắc.",
-    "literalMeaningVi": "Xem lá số trước hết xét cát hung miếu vượng và Hóa Cát, Hóa Kỵ tại cung Mệnh.",
-    "classicalStatus": "verified",
+    "classicalSource": "Tổng hợp Bắc Phái · Toàn Thư dòng 960 chỉ nêu nguyên tắc xem Mệnh, không nêu Lai Nhân Cung",
+    "classicalStatus": "editorial_synthesis",
     "rarityPct": 4.507,
     "frequencyBps": 451
   },
@@ -29784,6 +29778,14 @@
           "op": "star_in_palace",
           "star": "Thiên Tướng",
           "palace": "Quan Lộc"
+        },
+        {
+          "op": "palace_branch_in",
+          "palace": "Quan Lộc",
+          "branches": [
+            4,
+            10
+          ]
         }
       ]
     },
@@ -29850,6 +29852,14 @@
           "op": "star_in_palace",
           "star": "Thiên Tướng",
           "palace": "Mệnh"
+        },
+        {
+          "op": "palace_branch_in",
+          "palace": "Mệnh",
+          "branches": [
+            2,
+            8
+          ]
         }
       ]
     },
@@ -29968,6 +29978,13 @@
             "Miếu",
             "Vượng"
           ]
+        },
+        {
+          "op": "palace_branch_in",
+          "palace": "Mệnh",
+          "branches": [
+            0
+          ]
         }
       ]
     },
@@ -30005,6 +30022,14 @@
             "Miếu",
             "Vượng"
           ]
+        },
+        {
+          "op": "palace_branch_in",
+          "palace": "Mệnh",
+          "branches": [
+            2,
+            8
+          ]
         }
       ]
     },
@@ -30040,6 +30065,14 @@
           "palace": "Mệnh",
           "levels": [
             "Hãm"
+          ]
+        },
+        {
+          "op": "palace_branch_in",
+          "palace": "Mệnh",
+          "branches": [
+            2,
+            8
           ]
         }
       ]
@@ -30303,6 +30336,14 @@
           "op": "star_in_palace",
           "star": "Thiên Tướng",
           "palace": "Quan Lộc"
+        },
+        {
+          "op": "palace_branch_in",
+          "palace": "Quan Lộc",
+          "branches": [
+            0,
+            6
+          ]
         }
       ]
     },
@@ -30331,6 +30372,14 @@
           "op": "star_in_palace",
           "star": "Thất Sát",
           "palace": "Quan Lộc"
+        },
+        {
+          "op": "palace_branch_in",
+          "palace": "Quan Lộc",
+          "branches": [
+            3,
+            9
+          ]
         }
       ]
     },
@@ -30387,6 +30436,14 @@
           "op": "star_in_palace",
           "star": "Tham Lang",
           "palace": "Phu Thê"
+        },
+        {
+          "op": "palace_branch_in",
+          "palace": "Phu Thê",
+          "branches": [
+            5,
+            11
+          ]
         }
       ]
     },
@@ -30505,6 +30562,13 @@
             "Miếu",
             "Vượng"
           ]
+        },
+        {
+          "op": "palace_branch_in",
+          "palace": "Mệnh",
+          "branches": [
+            3
+          ]
         }
       ]
     },
@@ -30544,6 +30608,13 @@
           "op": "star_in_tam_phuong",
           "star": "Thái Dương",
           "palace": "Mệnh"
+        },
+        {
+          "op": "palace_branch_in",
+          "palace": "Mệnh",
+          "branches": [
+            11
+          ]
         }
       ]
     },
@@ -30622,6 +30693,13 @@
             "Miếu",
             "Vượng"
           ]
+        },
+        {
+          "op": "palace_branch_in",
+          "palace": "Mệnh",
+          "branches": [
+            2
+          ]
         }
       ]
     },
@@ -30697,6 +30775,14 @@
               "palace": "Mệnh"
             }
           ]
+        },
+        {
+          "op": "palace_branch_in",
+          "palace": "Mệnh",
+          "branches": [
+            0,
+            6
+          ]
         }
       ]
     },
@@ -30753,12 +30839,20 @@
           "op": "star_in_palace",
           "star": "Thái Âm",
           "palace": "Phu Thê"
+        },
+        {
+          "op": "palace_branch_in",
+          "palace": "Phu Thê",
+          "branches": [
+            1,
+            7
+          ]
         }
       ]
     },
-    "claimVi": "Nhật Nguyệt đồng lâm tại Phu Thê (Sửu/Mùi) biểu thị người bạn đời có hai mặt tính cách vừa hướng ngoại nhiệt tình vừa hướng nội trầm tư theo từng giai đoạn.",
-    "actionableAdviceVi": "Thấu hiểu chu kỳ năng lượng của người bạn đời thay vì đòi hỏi họ lúc nào cũng giữ một trạng thái cảm xúc cố định.",
-    "classicalSource": "Tử Vi Đẩu Số Tân Biên — Thái Thứ Lang · Luận Nhật Nguyệt Sửu Mùi",
+    "claimVi": "Mặt Trời và Mặt Trăng cùng ở cung Phu Thê. Đây là quan sát trên lá số, chưa đủ để nhận cách Nhật Nguyệt Đồng Lâm trong sách.",
+    "actionableAdviceVi": "Khi bất đồng, thử hỏi xem hai người đang khác mục tiêu hay chỉ khác cách thực hiện.",
+    "classicalSource": "Tổng hợp Vận Mệnh · Đối chiếu Tân Biên mục 19.2.14 (khác điều kiện)",
     "rarityPct": 1.451,
     "frequencyBps": 145,
     "classicalStatus": "editorial_synthesis"
@@ -30832,9 +30926,9 @@
         }
       ]
     },
-    "claimVi": "Thiên Mã tọa Thiên Di gặp Lộc tinh chiếu mệnh khẳng định cơ hội phát đạt lớn nằm ở phương xa, công tác quốc tế hoặc dịch chuyển nơi lập nghiệp.",
-    "actionableAdviceVi": "Chủ động đón nhận các cơ hội luân chuyển vùng miền và xây dựng năng lực làm việc đa văn hóa.",
-    "classicalSource": "Tử Vi Nghiệm Lý — Cụ Thiên Lương · Luận Thiên Mã Ngộ Lộc",
+    "claimVi": "Thiên Mã ở Thiên Di có sao Lộc hội chiếu. Khi cân nhắc việc đi xa, hãy xem cơ hội đến từ công việc hay từ người giới thiệu. Cần xét thêm các sao cản trở.",
+    "actionableAdviceVi": "So sánh điều kiện làm việc thực tế ở hai nơi trước khi quyết định.",
+    "classicalSource": "Tử Vi Đẩu Số Toàn Thư · dòng 1550, đối chiếu Lộc Mã",
     "rarityPct": 4.756,
     "frequencyBps": 476,
     "classicalStatus": "editorial_synthesis"
@@ -30992,9 +31086,9 @@
         }
       ]
     },
-    "claimVi": "Thiên Mã tại Thiên Di gặp Triệt Lộ hoặc Đà La (\"Chiết túc mã / Mã vướng rào\") báo hiệu việc đi xa, xuất ngoại hay đổi địa bàn dễ gặp trì hoãn thủ tục ban đầu.",
-    "actionableAdviceVi": "Chuẩn bị hồ sơ thị thực, phương tiện và kế hoạch dự phòng sớm gấp đôi thời gian thông lệ trước mỗi chuyến đi lớn.",
-    "classicalSource": "Tử Vi Đẩu Số Tân Biên — Thái Thứ Lang · Luận Thiên Mã Ngộ Triệt Đà",
+    "claimVi": "Thiên Mã tại Thiên Di gặp dấu hiệu cản trở. Sách phân biệt Đà La đồng cung hoặc xung chiếu (Chiết Túc Mã) với Tuần hoặc Triệt án ngữ (Tử Mã).",
+    "actionableAdviceVi": "Nếu phải di chuyển, hãy dành thời gian dự phòng cho thay đổi lịch trình.",
+    "classicalSource": "Tử Vi Đẩu Số Tân Biên · mục 3.30, Thiên Mã",
     "rarityPct": 2.688,
     "frequencyBps": 269,
     "classicalStatus": "editorial_synthesis"
@@ -31063,9 +31157,9 @@
         }
       ]
     },
-    "claimVi": "Văn tinh Xương/Khúc gặp Hóa Kỵ tại Quan Lộc nhắc nhở rủi ro sai sót câu chữ hợp đồng, nhầm lẫn chứng từ hoặc chậm trễ thủ tục hành chính.",
-    "actionableAdviceVi": "Áp dụng quy trình đối soát chéo (four-eyes check) cho mọi hợp đồng, báo cáo tài chính và hồ sơ pháp lý trước khi phát hành.",
-    "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Luận Văn Tinh Ngộ Kỵ",
+    "claimVi": "Có dấu hiệu liên quan đến Xương hoặc Khúc và Hóa Kỵ ở Quan Lộc. Chuyện hợp đồng là ví dụ hiện đại, không phải dự báo sự cố.",
+    "actionableAdviceVi": "Khi bàn giao văn bản, kiểm tra ngày tháng và nội dung đã thống nhất.",
+    "classicalSource": "Tử Vi Đẩu Số Toàn Thư · dòng 2345, điều kiện khác với quy tắc ứng dụng",
     "rarityPct": 2.73,
     "frequencyBps": 273,
     "classicalStatus": "editorial_synthesis"
@@ -31253,9 +31347,9 @@
         }
       ]
     },
-    "claimVi": "Tuần hoặc Triệt án ngữ cung Phu Thê báo hiệu duyên đầu khó thành hoặc cần trải qua khoảng cách địa lý/thời gian thử thách trước khi ổn định gia thất.",
-    "actionableAdviceVi": "Chủ động lựa chọn kết hôn muộn khi sự nghiệp đã vững và tôn trọng không gian độc lập của người bạn đời.",
-    "classicalSource": "Tử Vi Đẩu Số Tân Biên — Thái Thứ Lang · Luận Phu Thê Ngộ Tuần Triệt",
+    "claimVi": "Tuần hoặc Triệt ở Phu Thê gợi ý xem xét những trở ngại khi hai người lập kế hoạch chung. Dấu hiệu này không xác định kết cục của mối quan hệ.",
+    "actionableAdviceVi": "Hãy trao đổi về thời điểm, khoảng cách và những cam kết mỗi người có thể thực hiện.",
+    "classicalSource": "Tử Vi Đẩu Số Tân Biên · mục 14.34",
     "rarityPct": 30.558,
     "frequencyBps": 3056,
     "classicalStatus": "editorial_synthesis"
@@ -31284,9 +31378,9 @@
         }
       ]
     },
-    "claimVi": "Tuần Trung đóng tại Điền Trạch cho thấy nhà đất mua ban đầu thường qua một nhịp chỉnh sửa thủ tục nhưng về trung - hậu vận giữ được cơ ngơi bền chặt.",
-    "actionableAdviceVi": "Kiên nhẫn hoàn tất sổ sách pháp lý nhà đất trọn vẹn và nắm giữ dài hạn thay vì lướt sóng ngắn ngày.",
-    "classicalSource": "Tử Vi Nghiệm Lý — Cụ Thiên Lương · Luận Cung Điền Trạch",
+    "claimVi": "Có Tuần ở Điền Trạch. Cần xem các sao tại cung trước khi bàn về thuận lợi hay trở ngại trong chuyện nơi ở.",
+    "actionableAdviceVi": "Không suy từ vị trí này rằng căn nhà đầu tiên sẽ phải sửa chữa.",
+    "classicalSource": "Tử Vi Đẩu Số Tân Biên · mục 7.32, điều kiện loại Địa Kiếp do ứng dụng bổ sung",
     "rarityPct": 15.316,
     "frequencyBps": 1532,
     "classicalStatus": "editorial_synthesis"
@@ -31309,6 +31403,14 @@
           "op": "star_in_palace",
           "star": "Địa Kiếp",
           "palace": "Mệnh"
+        },
+        {
+          "op": "palace_branch_in",
+          "palace": "Mệnh",
+          "branches": [
+            5,
+            11
+          ]
         }
       ]
     },
@@ -31422,9 +31524,9 @@
         }
       ]
     },
-    "claimVi": "[Nam Phái · Tuổi Canh] Thiên Đồng Hóa Khoa tại tam phương Phúc Đức mang lại khả năng tự giải tỏa áp lực tinh thần và gặp tri thức thiện lành nâng đỡ.",
-    "actionableAdviceVi": "Khi đối diện nghịch cảnh, hãy quay về bồi dưỡng học thuật và không gian gia đình để khôi phục sự sáng suốt.",
-    "classicalSource": "Tử Vi Nghiệm Lý — Cụ Thiên Lương · Tứ Hóa Tuổi Canh (Đồng Khoa - Âm Kỵ)",
+    "claimVi": "Theo cấu hình Nam Phái cho tuổi Canh, Thiên Đồng Hóa Khoa trong tam phương của cung Phúc Đức. Cả bảng Tân Biên và bản Toàn Thư đang đối chiếu đều ghi Thái Âm Hóa Khoa, Thiên Đồng Hóa Kỵ.",
+    "actionableAdviceVi": "Kiểm tra hệ an sao đang chọn trước khi đối chiếu. Chỉ riêng vị trí này chưa đủ để luận sự việc.",
+    "classicalSource": "Quy ước Nam Phái của ứng dụng · Đối chiếu Tân Biên, bảng Tứ Hóa và Toàn Thư, An Tứ Hóa Quyết",
     "rarityPct": 3.586,
     "frequencyBps": 359,
     "classicalStatus": "editorial_synthesis"
@@ -31480,9 +31582,9 @@
         }
       ]
     },
-    "claimVi": "[Nam Phái · Tuổi Canh] Thái Âm Hóa Kỵ hội chiếu Tài Bạch nhắc nhở đề phòng thất thoát ngầm trong đầu tư điền sản hoặc hùn vốn với nữ giới.",
-    "actionableAdviceVi": "Thẩm định pháp lý sổ đỏ và dòng tiền độc lập, tránh ký kết ủy thác tài chính dựa trên tình cảm cá nhân.",
-    "classicalSource": "Tử Vi Nghiệm Lý — Cụ Thiên Lương · Tứ Hóa Tuổi Canh (Thái Âm Hóa Kỵ)",
+    "claimVi": "Theo cấu hình Nam Phái cho tuổi Canh, Thái Âm Hóa Kỵ trong tam phương của cung Tài Bạch. Cả bảng Tân Biên và bản Toàn Thư đang đối chiếu đều ghi Thái Âm Hóa Khoa, Thiên Đồng Hóa Kỵ.",
+    "actionableAdviceVi": "Kiểm tra hệ an sao đang chọn trước khi đối chiếu. Chỉ riêng vị trí này chưa đủ để luận sự việc.",
+    "classicalSource": "Quy ước Nam Phái của ứng dụng · Đối chiếu Tân Biên, bảng Tứ Hóa và Toàn Thư, An Tứ Hóa Quyết",
     "rarityPct": 3.429,
     "frequencyBps": 343,
     "classicalStatus": "editorial_synthesis"
@@ -31538,9 +31640,9 @@
         }
       ]
     },
-    "claimVi": "[Nam Phái · Tuổi Canh] Thái Âm Hóa Kỵ hội Mệnh báo hiệu thiếu thời dễ thiệt thòi tình cảm bên mẫu thân/nữ quyến hoặc thị lực mắt cần chăm sóc kỹ.",
-    "actionableAdviceVi": "Chủ động chăm sóc sức khỏe mắt và học cách cởi mở giãi bày tâm tư với người thân.",
-    "classicalSource": "Tử Vi Đẩu Số Tân Biên — Thái Thứ Lang · Luận Tứ Hóa Can Canh",
+    "claimVi": "Theo cấu hình Nam Phái cho tuổi Canh, Thái Âm Hóa Kỵ trong tam phương của cung Mệnh. Cả bảng Tân Biên và bản Toàn Thư đang đối chiếu đều ghi Thái Âm Hóa Khoa, Thiên Đồng Hóa Kỵ.",
+    "actionableAdviceVi": "Kiểm tra hệ an sao đang chọn trước khi đối chiếu. Chỉ riêng vị trí này chưa đủ để luận sự việc.",
+    "classicalSource": "Quy ước Nam Phái của ứng dụng · Đối chiếu Tân Biên, bảng Tứ Hóa và Toàn Thư, An Tứ Hóa Quyết",
     "rarityPct": 3.525,
     "frequencyBps": 352,
     "classicalStatus": "editorial_synthesis"
@@ -31596,9 +31698,9 @@
         }
       ]
     },
-    "claimVi": "[Nam Phái · Tuổi Canh] Thiên Đồng Hóa Khoa hội Mệnh giúp tính cách đôn hậu, ham học hỏi văn hóa nghệ thuật và có duyên hóa giải hiềm khích.",
-    "actionableAdviceVi": "Đóng vai trò cầu nối hòa giải và phát triển tri thức nhân văn trong tập thể.",
-    "classicalSource": "Tử Vi Nghiệm Lý — Cụ Thiên Lương · Luận Can Canh Thiên Đồng Hóa Khoa",
+    "claimVi": "Theo cấu hình Nam Phái cho tuổi Canh, Thiên Đồng Hóa Khoa trong tam phương của cung Mệnh. Cả bảng Tân Biên và bản Toàn Thư đang đối chiếu đều ghi Thái Âm Hóa Khoa, Thiên Đồng Hóa Kỵ.",
+    "actionableAdviceVi": "Kiểm tra hệ an sao đang chọn trước khi đối chiếu. Chỉ riêng vị trí này chưa đủ để luận sự việc.",
+    "classicalSource": "Quy ước Nam Phái của ứng dụng · Đối chiếu Tân Biên, bảng Tứ Hóa và Toàn Thư, An Tứ Hóa Quyết",
     "rarityPct": 3.415,
     "frequencyBps": 342,
     "classicalStatus": "editorial_synthesis"
@@ -31654,9 +31756,9 @@
         }
       ]
     },
-    "claimVi": "[Nam Phái · Tuổi Canh] Thái Âm Hóa Kỵ tọa Điền Trạch cảnh báo nhà ở dễ gặp vấn đề thấm ẩm, thiếu sáng hoặc vướng thủ tục đồng sở hữu.",
-    "actionableAdviceVi": "Kiểm tra kỹ chống thấm thoát nước và sang tên tách thửa dứt điểm khi giao dịch bất động sản.",
-    "classicalSource": "Tử Vi Đẩu Số Tân Biên — Thái Thứ Lang · Luận Điền Trạch Hóa Kỵ",
+    "claimVi": "Theo cấu hình Nam Phái cho tuổi Canh, Thái Âm Hóa Kỵ tại cung Điền Trạch. Cả bảng Tân Biên và bản Toàn Thư đang đối chiếu đều ghi Thái Âm Hóa Khoa, Thiên Đồng Hóa Kỵ.",
+    "actionableAdviceVi": "Kiểm tra hệ an sao đang chọn trước khi đối chiếu. Chỉ riêng vị trí này chưa đủ để luận sự việc.",
+    "classicalSource": "Quy ước Nam Phái của ứng dụng · Đối chiếu Tân Biên, bảng Tứ Hóa và Toàn Thư, An Tứ Hóa Quyết",
     "rarityPct": 0.817,
     "frequencyBps": 82,
     "classicalStatus": "editorial_synthesis"
@@ -31712,9 +31814,9 @@
         }
       ]
     },
-    "claimVi": "[Nam Phái · Tuổi Nhâm] Thiên Phủ Hóa Khoa hội Tài Bạch gia tăng năng lực quản trị kho tàng bài bản, giữ uy tín tài chính bền vững qua biến động.",
-    "actionableAdviceVi": "Phát huy lợi thế quản lý quỹ chuẩn mực, dùng sự minh bạch sổ sách làm lá chắn bảo toàn gia sản.",
-    "classicalSource": "Tử Vi Nghiệm Lý — Cụ Thiên Lương · Tứ Hóa Tuổi Nhâm (Thiên Phủ Hóa Khoa)",
+    "claimVi": "Theo cấu hình Nam Phái cho tuổi Nhâm, Thiên Phủ Hóa Khoa trong tam phương của cung Tài Bạch. Bản Toàn Thư ghi Thiên Phủ Hóa Khoa, bảng Tân Biên ghi Tả Phụ Hóa Khoa.",
+    "actionableAdviceVi": "Kiểm tra hệ an sao đang chọn trước khi đối chiếu. Chỉ riêng vị trí này chưa đủ để luận sự việc.",
+    "classicalSource": "Quy ước Nam Phái của ứng dụng · Đối chiếu Tân Biên, bảng Tứ Hóa và Toàn Thư, An Tứ Hóa Quyết",
     "rarityPct": 3.262,
     "frequencyBps": 326,
     "classicalStatus": "editorial_synthesis"
@@ -31741,9 +31843,9 @@
         }
       ]
     },
-    "claimVi": "[Toàn Thư · Tuổi Nhâm] Tả Phụ Hóa Khoa hội Quan Lộc chủ về cộng sự đắc lực có trình độ chuyên môn cao cùng nâng bước tiến sự nghiệp.",
-    "actionableAdviceVi": "Chú trọng tuyển chọn trợ lý và cộng sự giỏi chuyên môn để tạo thế liên minh học thuật - thực thi bền chặt.",
-    "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Thập Can Tứ Hóa Quyết (Nhâm: Tả Phụ Hóa Khoa)",
+    "claimVi": "Theo cấu hình Toàn Thư cho tuổi Nhâm, Tả Phụ Hóa Khoa trong tam phương của cung Quan Lộc. Bản Toàn Thư ghi Thiên Phủ Hóa Khoa, bảng Tân Biên ghi Tả Phụ Hóa Khoa.",
+    "actionableAdviceVi": "Kiểm tra hệ an sao đang chọn trước khi đối chiếu. Chỉ riêng vị trí này chưa đủ để luận sự việc.",
+    "classicalSource": "Quy ước Toàn Thư của ứng dụng · Đối chiếu Tân Biên, bảng Tứ Hóa và Toàn Thư, An Tứ Hóa Quyết",
     "rarityPct": 3.378,
     "frequencyBps": 338,
     "classicalStatus": "editorial_synthesis"
@@ -31805,9 +31907,9 @@
         }
       ]
     },
-    "claimVi": "Kình Dương tọa Mệnh hội Thiên Mã (\"Mã đầu đới kiếm\") tạo khí phách xông pha gan dạ nơi biên viễn thương trường nhưng dễ gặp va chạm nếu quá nôn nóng.",
-    "actionableAdviceVi": "Rèn kỷ luật kiểm soát tốc độ và an toàn pháp lý - thân thể mỗi khi mở chiến dịch kinh doanh hoặc di chuyển xa.",
-    "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Thái Vi Phú (Mã Đầu Đới Kiếm)",
+    "claimVi": "Kình Dương ở Mệnh, Thiên Mã hội chiếu. Chỉ hai dấu hiệu này chưa đủ xác nhận cách Mã Đầu Đới Kiếm.",
+    "actionableAdviceVi": "Đối chiếu từng bản sách trước khi dùng tên cách cục.",
+    "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Định Quý Cục, dòng 905 · Không đồng nhất với quy ước của ứng dụng",
     "rarityPct": 2.698,
     "frequencyBps": 270,
     "classicalStatus": "editorial_synthesis"
@@ -33405,12 +33507,12 @@
         6
       ]
     },
-    "claimVi": "Canh · Nam Phái đặt Khoa ở Thiên Đồng và Kỵ ở Thái Âm. Toàn Thư đảo hai vị trí. Dùng can năm sinh đã quy đổi.",
+    "claimVi": "Canh · Cấu hình Nam Phái đặt Khoa ở Thiên Đồng và Kỵ ở Thái Âm. Hai bản sách đang đối chiếu ghi Khoa ở Thái Âm và Kỵ ở Thiên Đồng.",
     "actionableAdviceVi": "Chỉ dùng để đối chiếu cách luận. Không suy ra kết quả chắc chắn từ dấu hiệu này.",
     "classicalSource": "specs/axioms/nam-phai.json vs specs/axioms/toan-thu.json",
     "hanziOriginal": "庚干四化：陽武同陰 vs 陽武陰同。",
     "hanViet": "Canh can Tứ Hóa: Dương Vũ Đồng Âm vs Dương Vũ Âm Đồng.",
-    "literalMeaningVi": "Canh · Nam Phái đặt Khoa ở Thiên Đồng và Kỵ ở Thái Âm. Toàn Thư đảo hai vị trí. Dùng can năm sinh đã quy đổi.",
+    "literalMeaningVi": "Canh · Cấu hình Nam Phái đặt Khoa ở Thiên Đồng và Kỵ ở Thái Âm. Hai bản sách đang đối chiếu ghi Khoa ở Thái Âm và Kỵ ở Thiên Đồng.",
     "rarityPct": 10.421,
     "frequencyBps": 1042,
     "classicalStatus": "disputed"
@@ -33427,12 +33529,12 @@
         8
       ]
     },
-    "claimVi": "Nhâm · Nam Phái đặt Khoa ở Thiên Phủ, Toàn Thư ở Tả Phụ. Đọc riêng từng hệ theo can năm sinh.",
+    "claimVi": "Nhâm · Cấu hình Nam Phái dùng Thiên Phủ Hóa Khoa như bản Toàn Thư. Cấu hình mang tên Toàn Thư dùng Tả Phụ Hóa Khoa như bảng của Thái Thứ Lang.",
     "actionableAdviceVi": "Chỉ dùng để đối chiếu cách luận. Không suy ra kết quả chắc chắn từ dấu hiệu này.",
     "classicalSource": "specs/axioms/nam-phai.json vs specs/axioms/toan-thu.json",
     "hanziOriginal": "壬干四化：梁紫府武 vs 梁紫輔武。",
     "hanViet": "Nhâm can Tứ Hóa: Lương Tử Phủ Vũ vs Lương Tử Phụ Vũ.",
-    "literalMeaningVi": "Nhâm · Nam Phái đặt Khoa ở Thiên Phủ, Toàn Thư ở Tả Phụ. Đọc riêng từng hệ theo can năm sinh.",
+    "literalMeaningVi": "Nhâm · Cấu hình Nam Phái dùng Thiên Phủ Hóa Khoa như bản Toàn Thư. Cấu hình mang tên Toàn Thư dùng Tả Phụ Hóa Khoa như bảng của Thái Thứ Lang.",
     "rarityPct": 9.93,
     "frequencyBps": 993,
     "classicalStatus": "disputed"
@@ -54757,8 +54859,8 @@
         }
       ]
     },
-    "claimVi": "[Lục Hào · Thân Cường Khắc Ứng Đắc Tài] Hào Thế vượng tướng chủ động khắc chế hào Ứng: đủ năng lực chinh phục mục tiêu thương mại và thu hồi thành quả thực chất.",
-    "actionableAdviceVi": "Chủ động dẫn dắt tiến trình thương thảo và chốt mục tiêu bằng các cam kết định lượng rõ ràng.",
+    "claimVi": "Hào Thế vượng và khắc Ứng. Muốn xét việc cầu tài còn cần xét hào Tài và Phúc, chưa thể kết luận có lợi.",
+    "actionableAdviceVi": "Không dùng hai dấu hiệu này để quyết định giao dịch.",
     "classicalSource": "Hoàng Kim Sách · Cầu Tài Đoạn Quyết",
     "rarityPct": 10.56,
     "frequencyBps": 1056,
