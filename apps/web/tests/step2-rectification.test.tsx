@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Step2Rectification, type ExtendedRectificationViewModel } from '../src/components/Step2Rectification';
+import * as api from '../src/lib/apiClient';
 import { BRANCHES_VI } from '../src/lib/constants';
 import { SHICHEN_TIME_RANGES } from '../src/lib/starMetadata';
 import type { WebCandidateChartSummary } from '../src/types/viewModels';
@@ -86,89 +87,167 @@ function buildMockRectification(
   };
 }
 
-describe('Step2Rectification Contract, Anti-Barnum Comparison & 12-Hour Accordion', () => {
+function propsFor(askedCount: number) {
+  return {
+    rectification: { ...buildMockRectification(), askedCount },
+    userAge: 28, birthInputBranch: 6, showScholarlyXRay: true,
+    onHeadToHeadChoice: vi.fn(), onAnswerQuestion: vi.fn(),
+    onConfirmHospitalHour: vi.fn(), onManualLockBranch: vi.fn(),
+    onResetRectification: vi.fn(), onProceedStep3: vi.fn(),
+    onBack: vi.fn(), onReadGeneral: vi.fn(),
+  };
+}
+
+function click(name: RegExp) {
+  fireEvent.click(screen.getByRole('button', { name }));
+}
+
+function expectBlind() {
+  expect(document.body.textContent).not.toMatch(/Giờ (Dần|Ngọ)|03:00|%|Thiên Cơ|1[.,]66/);
+  expect(screen.queryByTestId('top-candidates-comparison-grid')).toBeNull();
+  expect(screen.queryByTestId('twelve-hour-row-2')).toBeNull();
+}
+
+describe('Khảo giờ sinh', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
   });
 
-  it('renders server-shaped optionA/optionB headToHeadChallenge without crashing and keeps direct comparison collapsed (Anti-Barnum) until opted in', () => {
-    const rectification = buildMockRectification(true);
-
-    render(
-      <Step2Rectification
-        rectification={rectification}
-        userAge={28}
-        birthInputBranch={6}
-        onAnswerQuestion={vi.fn()}
-        onConfirmHospitalHour={vi.fn()}
-        onManualLockBranch={vi.fn()}
-        onSelectAndOpenBranch={vi.fn()}
-        onResetRectification={vi.fn()}
-        onProceedStep3={vi.fn()}
-      />,
-    );
-
-    // Blind A vs B cards render optionA/optionB strengthsVi, shadowWeaknessesVi, lifeContextVi cleanly
-    expect(screen.getByTestId('head-to-head-card-A')).toBeTruthy();
-    expect(screen.getByTestId('head-to-head-card-B')).toBeTruthy();
-    expect(screen.getByText(/Tư duy mạch lạc, giỏi lập kế hoạch dài hạn/)).toBeTruthy();
-    expect(screen.getByText(/Quyết đoán, dám xông pha mở đường mới/)).toBeTruthy();
-    expect(screen.getByText(/Dễ suy nghĩ quá nhiều trước quyết định lớn/)).toBeTruthy();
-
-    // Anti-Barnum default: direct comparison grid is collapsed while blind A/B challenge is pending
-    expect(screen.queryByTestId('top-candidates-comparison-grid')).toBeNull();
-    const revealBtn = screen.getByTestId('toggle-direct-comparison-btn');
-    expect(revealBtn.textContent).toContain('Mở so sánh trực diện các khung giờ');
-
-    // Manual reveal toggle opens Top-3 comparison grid (since 3rd candidate probPct 10.5% >= 8%)
-    fireEvent.click(revealBtn);
-    expect(screen.getByTestId('top-candidates-comparison-grid')).toBeTruthy();
-    expect(screen.getByTestId('top-candidate-card-2')).toBeTruthy();
-    expect(screen.getByTestId('top-candidate-card-6')).toBeTruthy();
-    expect(screen.getByTestId('top-candidate-card-9')).toBeTruthy();
+  it('shows one prompt even in scholarly mode, preserves ids and delegates undo and exit', () => {
+    const props = propsFor(1);
+    const { rerender } = render(<Step2Rectification {...props} />);
+    expectBlind();
+    expect(screen.getByText(/Câu 2/)).toBeTruthy();
+    expect(screen.queryByTestId('head-to-head-card-A')).toBeNull();
+    expect(screen.queryByText(/Phong cách giao tiếp/)).toBeNull();
+    click(/Phân tích lại/);
+    expect(props.onAnswerQuestion).toHaveBeenCalledWith('Q-05', 'opt-1');
+    click(/Quay lại/);
+    expect(props.onBack).toHaveBeenCalledOnce();
+    rerender(<Step2Rectification {...props} busy />);
+    click(/Phân tích lại/);
+    expect(props.onAnswerQuestion).toHaveBeenCalledOnce();
+    click(/Đọc phần chung/);
+    expect(props.onReadGeneral).toHaveBeenCalledOnce();
+    expect(props.onManualLockBranch).not.toHaveBeenCalled();
   });
 
-  it('auto-reveals Top-2/Top-3 comparison after choosing A/B/UNSURE, expands 12-hour accordion (Tý → Hợi), and triggers onSelectAndOpenBranch', () => {
-    const rectification = buildMockRectification(true);
-    const onH2h = vi.fn();
-    const onSelectAndOpen = vi.fn();
+  it('pauses at three and makes the sixth question optional only for an unknown hour', () => {
+    const props = propsFor(3);
+    const { rerender } = render(<Step2Rectification {...props} />);
+    expectBlind();
+    expect(screen.queryByText(/Phân tích lại/)).toBeNull();
+    click(/Trả lời thêm/);
+    expect(screen.getByText(/Câu 4/)).toBeTruthy();
+    rerender(<Step2Rectification {...propsFor(5)} hourCertaintyMode="TIME_WINDOW" />);
+    expect(screen.queryByText(/câu thứ 6/)).toBeNull();
+    rerender(<Step2Rectification {...propsFor(5)} />);
+    click(/Trả lời câu thứ 6/);
+    expect(screen.getByText(/Câu 6/)).toBeTruthy();
+    rerender(<Step2Rectification {...propsFor(6)} />);
+    expectBlind();
+    expect(screen.queryByText(/Phân tích lại/)).toBeNull();
+    click(/Xem kết quả/);
+    expect(screen.getByText(/Chưa đủ căn cứ/)).toBeTruthy();
+  });
 
-    render(
-      <Step2Rectification
-        rectification={rectification}
-        userAge={28}
-        birthInputBranch={6}
-        onHeadToHeadChoice={onH2h}
-        onAnswerQuestion={vi.fn()}
-        onConfirmHospitalHour={vi.fn()}
-        onManualLockBranch={vi.fn()}
-        onSelectAndOpenBranch={onSelectAndOpen}
-        onResetRectification={vi.fn()}
-        onProceedStep3={vi.fn()}
-      />,
-    );
-
-    // Collapsed initially
-    expect(screen.queryByTestId('top-candidates-comparison-grid')).toBeNull();
-
-    // Click "Chưa rõ" (UNSURE) -> calls onHeadToHeadChoice('UNSURE', id) and auto-expands comparison
+  it('keeps the optional final A/B blind, consumes it once and offers only two comparisons', () => {
+    const props = propsFor(3);
+    const { rerender } = render(<Step2Rectification {...props} />);
+    click(/Đối chiếu thêm/);
+    expectBlind();
+    expect(screen.getByTestId('head-to-head-card-A')).toBeTruthy();
+    expect(screen.getByTestId('head-to-head-card-B')).toBeTruthy();
+    expect(screen.getByText(/Tư duy mạch lạc/)).toBeTruthy();
+    expect(screen.getByText(/Dễ suy nghĩ quá nhiều/)).toBeTruthy();
+    expect(screen.getByText(/Quyết đoán/)).toBeTruthy();
     fireEvent.click(screen.getByTestId('head-to-head-choose-UNSURE'));
-    expect(onH2h).toHaveBeenCalledWith('UNSURE', 'h2h-2-vs-6');
-    expect(screen.getByTestId('top-candidates-comparison-grid')).toBeTruthy();
-
-    // 12-hour accordion starts collapsed, then renders all 12 branches Tý (0) -> Hợi (11) when expanded
+    expect(props.onHeadToHeadChoice).toHaveBeenCalledWith('UNSURE', 'h2h-2-vs-6');
+    rerender(<Step2Rectification {...props} rectification={{ ...props.rectification, headToHeadChoice: 'UNSURE' }} />);
+    expect(screen.queryByTestId('head-to-head-card-A')).toBeNull();
+    expect(screen.queryByText(/Phân tích lại/)).toBeNull();
+    expectBlind();
+    click(/So sánh hai/);
+    expect(screen.getByTestId('top-candidate-card-2')).toBeTruthy();
+    expect(screen.getByTestId('top-candidate-card-6')).toBeTruthy();
+    expect(screen.queryByTestId('top-candidate-card-9')).toBeNull();
     expect(screen.queryByTestId('all-12-hours-accordion-body')).toBeNull();
-    fireEvent.click(screen.getByTestId('toggle-12-hour-table-btn'));
-    const accordionBody = screen.getByTestId('all-12-hours-accordion-body');
-    expect(accordionBody).toBeTruthy();
-    expect(accordionBody.textContent).not.toMatch(/Giờ\s+Giờ/i);
-    for (let i = 0; i < 12; i += 1) {
-      expect(screen.getByTestId(`twelve-hour-row-${i}`)).toBeTruthy();
-    }
-
-    // Clicking "Mở lá số giờ này" on Top #1 card triggers onSelectAndOpenBranch(2)
+    click(/12 khung giờ/);
+    expect(screen.getByTestId('all-12-hours-accordion-body').textContent).not.toMatch(/Giờ\s+Giờ/i);
+    for (let i = 0; i < 12; i++) expect(screen.getByTestId(`twelve-hour-row-${i}`)).toBeTruthy();
     fireEvent.click(screen.getByTestId('open-candidate-chart-2'));
-    expect(onSelectAndOpen).toHaveBeenCalledWith(2);
+    expect(props.onManualLockBranch).toHaveBeenCalledWith(2);
+  });
+
+  it('respects an early terminal suggestion and requires explicit acceptance', () => {
+    const props = propsFor(2);
+    props.rectification.status = 'LOCKED';
+    props.rectification.topProbabilityPct = 85;
+    render(<Step2Rectification {...props} />);
+    expect(screen.queryByText(/Phân tích lại/)).toBeNull();
+    expect(props.onManualLockBranch).not.toHaveBeenCalled();
+    click(/Dùng giờ Dần/);
+    expect(props.onManualLockBranch).toHaveBeenCalledWith(2);
+    expect(props.onProceedStep3).not.toHaveBeenCalled();
+  });
+
+  it('does not recommend an hour when the evidence conflicts or ties', () => {
+    const props = propsFor(2);
+    props.rectification.status = 'LOCKED';
+    props.rectification.top1ToTop2Ratio = 1;
+    render(<Step2Rectification {...props} />);
+    expect(screen.getByText(/Chưa đủ căn cứ/)).toBeTruthy();
+    expectBlind();
+    click(/Đọc phần chung/);
+    expect(props.onReadGeneral).toHaveBeenCalledOnce();
+  });
+
+  it('offers confirmation of the entered hour only when exact', () => {
+    const props = propsFor(1);
+    const { rerender } = render(<Step2Rectification {...props} />);
+    expect(screen.queryByText(/giờ sinh đã nhập/)).toBeNull();
+    rerender(<Step2Rectification {...props} hourCertaintyMode="EXACT_TIME" />);
+    click(/giờ sinh đã nhập/);
+    expect(props.onConfirmHospitalHour).toHaveBeenCalledOnce();
+  });
+  it('requires an independent verified hour and a deliberate submission for feedback', async () => {
+    const send = vi.spyOn(api, 'submitRectificationCalibration').mockResolvedValue({ ok: true });
+    const props = propsFor(3);
+    render(<Step2Rectification {...props}
+      rectification={{ ...props.rectification, headToHeadChoice: 'B' }}
+      lifeEvents={[{ year: 2020, category: 'RELOCATION' }]}
+      rectAnswers={[{ questionId: 'Q-01', optionId: 'a1' }]} />);
+    expect(screen.queryByTestId('rectification-calibration-box')).toBeNull();
+    click(/Xem chi tiết đối chiếu/);
+    fireEvent.click(screen.getByText(/Góp ý nếu/));
+    click(/Gửi góp ý/);
+    expect(send).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText(/Giờ đã kiểm chứng/), { target: { value: '0' } });
+    expect(send).not.toHaveBeenCalled();
+    click(/Gửi góp ý/);
+    expect(await screen.findByText('Đã gửi góp ý.')).toBeTruthy();
+    click(/Thu gọn chi tiết/);
+    click(/Xem chi tiết đối chiếu/);
+    fireEvent.click(screen.getByText(/Góp ý nếu/));
+    click(/Gửi góp ý/);
+    expect(send).toHaveBeenCalledOnce();
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({
+      predictedBranch: 2, trueBranch: 0, isMatch: false, headToHeadChoice: 'B',
+      lifeEventCategories: ['RELOCATION'], answers: [{ questionId: 'Q-01', answerId: 'a1' }],
+    }));
+    expect(props.onManualLockBranch).not.toHaveBeenCalled();
+  });
+
+  it('does not pick arbitrary options from an evenly split field', () => {
+    const props = propsFor(3);
+    for (const row of props.rectification.posteriors) row.probPct = 8.33;
+    render(<Step2Rectification {...props} />);
+    click(/Xem kết quả/);
+    expectBlind();
+    expect(screen.queryByText(/So sánh hai/)).toBeNull();
+    click(/12 khung giờ/);
+    click(/Dùng giờ Hợi/);
+    expect(props.onManualLockBranch).toHaveBeenCalledWith(11);
   });
 });

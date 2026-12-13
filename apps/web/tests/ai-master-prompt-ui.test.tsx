@@ -208,13 +208,14 @@ describe('AI Master Prompt UI Wiring (PalaceEditorialSheet, ExtendedToolsTab, Ap
   it('copies masked/unmasked AI Master Prompt from App and renders accessible live toast', async () => {
     const mockBundle = createMockBundle('saigon-1968');
     const { writeText } = stubAppGlobals(mockBundle);
-    const seededUrl = `${serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3)}&tab=hop-ban`;
+    const seededUrl = `${serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3)}&view=plain`;
     window.history.replaceState(null, '', seededUrl);
 
     render(<App />);
 
+    fireEvent.click(await screen.findByRole('button', { name: /^Chia sẻ$/ }));
     const toolsBtn = await waitFor(() => {
-      const btn = screen.getByTestId('tools-copy-ai-prompt-btn') as HTMLButtonElement;
+      const btn = screen.getByRole('button', { name: 'Sao chép cho AI' }) as HTMLButtonElement;
       expect(btn.disabled).toBe(false);
       return btn;
     });
@@ -233,11 +234,11 @@ describe('AI Master Prompt UI Wiring (PalaceEditorialSheet, ExtendedToolsTab, Ap
     expect(unmaskedPrompt).toContain(mockBundle.chartSha256);
 
     // Toggle maskIdentity via checkbox and copy again
-    const maskCheckbox = screen.getByLabelText('Ẩn họ tên thật khi chia sẻ & xuất AI') as HTMLInputElement;
+    const maskCheckbox = screen.getByLabelText('Ẩn họ tên trong liên kết, bản chữ và nội dung cho AI') as HTMLInputElement;
     fireEvent.click(maskCheckbox);
     expect(maskCheckbox.checked).toBe(true);
 
-    fireEvent.click(screen.getByTestId('tools-copy-ai-prompt-btn'));
+    fireEvent.click(screen.getByRole('button', { name: 'Sao chép cho AI' }));
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledTimes(2);
     });

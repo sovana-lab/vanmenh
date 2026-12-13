@@ -48,7 +48,7 @@ export type StudioWorkspaceView =
   | 'khao-gio'
   | 'hoi-chuyen-gia'
   | 'sau-chuong'
-  | 'agents';
+  | 'tong-quan' | 'cung' | 'gieo-que' | 'agents';
 
 export type MobileBottomNavTab = 'luan-giai' | 'la-so' | 'cong-cu' | 'ho-so';
 
@@ -87,12 +87,13 @@ const TOOL_MENU_ITEMS: ReadonlyArray<{
   hint: string;
   icon: typeof Grid2X2;
 }> = [
+  { id: 'tong-quan', label: 'Xem theo năm', hint: 'Điểm cần chú ý trong năm bạn chọn', icon: CalendarCheck },
   { id: 'hoi-chuyen-gia', label: 'Hỏi Chuyên Gia', hint: 'Đặt câu hỏi trực tiếp theo lá số', icon: MessageSquareText },
   { id: 'sau-chuong', label: 'Đọc 6 Chương Sâu', hint: 'Luận giải chi tiết từng mảng lớn', icon: BookOpen },
   { id: 'bat-tu', label: 'Bát Tự & Lục Hào', hint: 'Tứ Trụ Ngũ Hành và gieo quẻ', icon: Layers },
   { id: 'hop-ban', label: 'Hợp Bàn 2 Lá Số', hint: 'So sánh độ hòa hợp giữa 2 người', icon: HeartHandshake },
-  { id: 'chon-ngay', label: 'Trạch Nhật', hint: 'Chọn ngày giờ thuận lợi', icon: CalendarCheck },
-  { id: 'khao-gio', label: 'Khảo Giờ Sinh', hint: 'Tìm lại giờ sinh chuẩn', icon: Compass },
+  { id: 'chon-ngay', label: 'Chọn ngày', hint: 'Chọn ngày giờ thuận lợi', icon: CalendarCheck },
+  { id: 'khao-gio', label: 'Khảo Giờ Sinh', hint: 'Đối chiếu các khung giờ có thể', icon: Compass },
   { id: 'agents', label: 'AI Agents / MCP', hint: 'Kết nối công cụ tự động', icon: Bot },
 ];
 
@@ -160,6 +161,56 @@ export function StudioShell({
       ? (profile.fullName ?? '').trim() || 'Lá Số Cá Nhân'
       : 'Hồ sơ mới';
 
+  const toolsList = (
+              <PopoverContent align="end" sideOffset={8} className="w-72 max-h-[min(75vh,var(--radix-popover-content-available-height))] overflow-y-auto p-2">
+                <div className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                  Công cụ mở rộng
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  {TOOL_MENU_ITEMS.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = activeView === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setToolsMenuOpen(false);
+                          onSelectView(item.id);
+                        }}
+                        className={cn(
+                          'flex min-h-[44px] w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors cursor-pointer',
+                          isActive
+                            ? 'bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
+                            : 'text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)]',
+                        )}
+                      >
+                        <Icon size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-[var(--astral-gold-ink)]" />
+                        <span className="min-w-0">
+                          <span className="block text-[13.5px] font-semibold leading-snug">{item.label}</span>
+                          <span className="block text-[12px] text-[var(--ink-muted)] leading-snug">{item.hint}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                  {onOpenWest && (
+                    <a
+                      href="/en/west"
+                      data-testid="studio-tools-west-link"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setToolsMenuOpen(false);
+                        onOpenWest();
+                      }}
+                      className="mt-1 flex min-h-[44px] w-full items-center justify-between rounded-lg border-t border-[var(--border-fine)] px-2.5 pt-2 text-[13px] font-semibold text-[var(--ink-deep)] no-underline hover:bg-[var(--bg-recessed)]"
+                    >
+                      <span>Chiêm tinh Phương Tây</span>
+                      <span className="text-xs font-normal text-[var(--ink-muted)]">West · EN →</span>
+                    </a>
+                  )}
+                </div>
+              </PopoverContent>
+  );
   const isOnReadingCanvas = activeView === 'la-so';
 
   const handleSelectTier = (nextTier: StudioTierMode) => {
@@ -308,6 +359,7 @@ export function StudioShell({
 
           {/* Center: 2-State Mode Switch [ Dễ hiểu | Toàn bàn 12 cung ] */}
           <div
+            style={isDesktop ? undefined : { display: "none" }}
             data-testid="studio-tier-switch"
             role="group"
             aria-label="Chế độ xem lá số"
@@ -352,7 +404,7 @@ export function StudioShell({
             className="flex shrink-0 items-center gap-1 sm:gap-1.5"
           >
             {/* Tools Dropdown (PC / tablet) */}
-            <Popover open={toolsMenuOpen} onOpenChange={setToolsMenuOpen}>
+            {isDesktop && <Popover open={toolsMenuOpen} onOpenChange={setToolsMenuOpen}>
               <PopoverTrigger asChild>
                 <button
                   type="button"
@@ -368,55 +420,8 @@ export function StudioShell({
                   <ChevronDown size={14} aria-hidden="true" className="text-[var(--ink-muted)]" />
                 </button>
               </PopoverTrigger>
-              <PopoverContent align="end" sideOffset={8} className="w-72 p-2">
-                <div className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-                  Công cụ mở rộng
-                </div>
-                <div className="flex flex-col gap-0.5">
-                  {TOOL_MENU_ITEMS.map((item) => {
-                    const Icon = item.icon;
-                    const isActive = activeView === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => {
-                          setToolsMenuOpen(false);
-                          onSelectView(item.id);
-                        }}
-                        className={cn(
-                          'flex min-h-[44px] w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors cursor-pointer',
-                          isActive
-                            ? 'bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
-                            : 'text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)]',
-                        )}
-                      >
-                        <Icon size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-[var(--astral-gold-ink)]" />
-                        <span className="min-w-0">
-                          <span className="block text-[13.5px] font-semibold leading-snug">{item.label}</span>
-                          <span className="block text-[12px] text-[var(--ink-muted)] leading-snug">{item.hint}</span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                  {onOpenWest && (
-                    <a
-                      href="/en/west"
-                      data-testid="studio-tools-west-link"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        setToolsMenuOpen(false);
-                        onOpenWest();
-                      }}
-                      className="mt-1 flex min-h-[44px] w-full items-center justify-between rounded-lg border-t border-[var(--border-fine)] px-2.5 pt-2 text-[13px] font-semibold text-[var(--ink-deep)] no-underline hover:bg-[var(--bg-recessed)]"
-                    >
-                      <span>Chiêm tinh Phương Tây</span>
-                      <span className="text-xs font-normal text-[var(--ink-muted)]">West · EN →</span>
-                    </a>
-                  )}
-                </div>
-              </PopoverContent>
-            </Popover>
+              {toolsList}
+            </Popover>}
 
             {/* Quick Theme Toggle */}
             <button
@@ -646,7 +651,7 @@ export function StudioShell({
           {MOBILE_BOTTOM_TABS.map((tab) => {
             const Icon = tab.icon;
             const isSelected = mobileActiveTab === tab.id;
-            return (
+            const button = (
               <button
                 key={tab.id}
                 type="button"
@@ -674,6 +679,12 @@ export function StudioShell({
                 <span>{tab.label}</span>
               </button>
             );
+            return tab.id === 'cong-cu' ? (
+              <Popover key={tab.id} open={toolsMenuOpen} onOpenChange={setToolsMenuOpen}>
+                <PopoverTrigger asChild>{button}</PopoverTrigger>
+                {toolsList}
+              </Popover>
+            ) : button;
           })}
         </nav>
       )}

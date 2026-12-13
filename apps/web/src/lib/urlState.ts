@@ -250,6 +250,8 @@ export interface BirthProfileState {
   careerCategory: string;
   hasBirthDate?: boolean;
   hasBirthTime?: boolean;
+  // Older shared or stored times carry no assertion about who chose them.
+  hourOrigin?: 'entered' | 'manual' | 'estimated' | 'legacy';
 }
 
 // ponytail: fresh visitors get a clean empty form instead of someone else's sample profile
@@ -280,7 +282,7 @@ export function createBlankBirthProfile(): BirthProfileState {
     targetYear: new Date().getFullYear(),
     hospitalVerifiedHour: false,
     lockedShichenBranch: null,
-    careerCategory: 'finance_business',
+    careerCategory: '',
     hasBirthDate: false,
     hasBirthTime: false,
   };
@@ -428,13 +430,33 @@ function normalizeHourCertaintyMode(value: unknown): BirthTimeCertaintyMode {
   return 'EXACT_TIME';
 }
 
+export function hasExactClock(p: Partial<BirthProfileState>): boolean {
+  return (p.hourCertaintyMode ?? 'EXACT_TIME') === 'EXACT_TIME' && p.hasBirthTime !== false &&
+    Number.isInteger(p.hour) && p.hour! >= 0 && p.hour! <= 23 &&
+    Number.isInteger(p.minute) && p.minute! >= 0 && p.minute! <= 59;
+}
+
+export function hasResolvedHour(profile: BirthProfileState): boolean {
+  return hasExactClock(profile) || profile.lockedShichenBranch != null;
+}
+
 export function normalizeBirthProfile(raw: Partial<BirthProfileState>): BirthProfileState {
   const base = createBlankBirthProfile();
   const merged = { ...base, ...raw };
+  const exact = hasExactClock(raw);
+  const mode = normalizeHourCertaintyMode(raw.hourCertaintyMode);
+  const lock = raw.lockedShichenBranch;
+  const validLock = typeof lock === 'number' && Number.isInteger(lock) && lock >= 0 && lock < 12;
+  const hourCertaintyMode = !exact && mode === 'EXACT_TIME' && raw.hasBirthDate !== false
+    ? 'UNKNOWN' : mode;
   return {
     ...merged,
     hasBirthDate: raw.hasBirthDate ?? true,
-    hasBirthTime: raw.hasBirthTime ?? true,
+    hasBirthTime: exact,
+    hourOrigin: raw.hourOrigin ?? 'legacy',
+    hospitalVerifiedHour: exact && !validLock && raw.hospitalVerifiedHour === true,
+    lockedShichenBranch: validLock ? lock : null,
+    ...(!exact && hourCertaintyMode === 'UNKNOWN' ? { hour: 12, minute: 0 } : {}),
     inputCalendarType: raw.inputCalendarType === 'lunar' ? 'lunar' : 'solar',
     lunarYear:
       typeof raw.lunarYear === 'number' && Number.isInteger(raw.lunarYear)
@@ -449,7 +471,7 @@ export function normalizeBirthProfile(raw: Partial<BirthProfileState>): BirthPro
         ? raw.lunarDay
         : merged.day,
     lunarIsLeapMonth: Boolean(raw.lunarIsLeapMonth),
-    hourCertaintyMode: normalizeHourCertaintyMode(raw.hourCertaintyMode),
+    hourCertaintyMode,
     birthTimeWindow: normalizeBirthTimeWindow(raw.birthTimeWindow),
   };
 }
@@ -548,8 +570,12 @@ export function serializeProfileToUrl(
   params.set('y', String(profile.year));
   params.set('m', String(profile.month));
   params.set('d', String(profile.day));
-  params.set('h', String(profile.hour));
-  params.set('min', String(profile.minute));
+  if (hasExactClock(profile) || profile.hourCertaintyMode === 'TIME_WINDOW') {
+    params.set('h', String(profile.hour));
+    params.set('min', String(profile.minute));
+  }
+  if (profile.hourOrigin && profile.hourOrigin !== 'legacy') params.set('hs', profile.hourOrigin);
+  if (profile.lateZiPolicy === 'current-day') params.set('zi', 'current-day');
   params.set('calin', profile.inputCalendarType);
   // ponytail: omit stale lunar params when calin=solar so preset ly=1968 never leaks into solar URLs
   if (profile.inputCalendarType === 'lunar') {
@@ -569,7 +595,7 @@ export function serializeProfileToUrl(
   params.set('cal', profile.calendarMode);
   params.set('leap', profile.leapMonthPolicy);
   if (profile.timeMode === 'true-solar') params.set('tm', 'solar');
-  if (profile.hospitalVerifiedHour) params.set('hosp', '1');
+  if (hasExactClock(profile) && profile.hospitalVerifiedHour && profile.lockedShichenBranch === null) params.set('hosp', '1');
   if (profile.lockedShichenBranch !== null) {
     params.set('lock', String(profile.lockedShichenBranch));
   }
@@ -654,7 +680,7 @@ export function parseProfileFromUrl(input: string): {
   const params = new URLSearchParams(paramString);
   if (!params.has('y') || !params.has('loc')) return null;
 
-  const base = DEMO_PRESETS[0]!.profile;
+  const base = createBlankBirthProfile();
   const year = Math.trunc(Number(params.get('y')));
   const monthRaw = Math.trunc(Number(params.get('m') ?? 1));
   const dayRaw = Math.trunc(Number(params.get('d') ?? 1));
@@ -684,7 +710,11 @@ export function parseProfileFromUrl(input: string): {
   const lunarDay = Math.min(30, Math.max(1, Number.isFinite(lunarDayRaw) ? lunarDayRaw : day));
   const lunarIsLeapMonth = params.get('lleap') === '1';
 
-  const hourCertaintyMode = normalizeHourCertaintyMode(params.get('hmode'));
+  const requestedMode = normalizeHourCertaintyMode(params.get('hmode'));
+  const hasClock = /^\d{1,2}$/.test(params.get('h') ?? '') && /^\d{1,2}$/.test(params.get('min') ?? '') &&
+    hourRaw >= 0 && hourRaw <= 23 && minuteRaw >= 0 && minuteRaw <= 59;
+  const hourCertaintyMode = requestedMode === 'EXACT_TIME' && !hasClock ? 'UNKNOWN' : requestedMode;
+  const origin = params.get('hs');
   const birthTimeWindow = normalizeBirthTimeWindow(params.get('twin'));
 
   const lockParam = params.get('lock');
@@ -721,7 +751,9 @@ export function parseProfileFromUrl(input: string): {
       id: `url-${year}-${month}-${day}`,
       fullName: maskName ? 'Ẩn danh' : sanitizedName,
       hasBirthDate: true,
-      hasBirthTime: true,
+      hasBirthTime: hourCertaintyMode === 'EXACT_TIME',
+      hourOrigin: origin === 'manual' || origin === 'estimated' || origin === 'entered' ? origin : 'legacy',
+      lateZiPolicy: params.get('zi') === 'current-day' ? 'current-day' : 'next-day',
       gender: params.get('g') === 'female' ? 'female' : 'male',
       year,
       month,
@@ -758,7 +790,7 @@ export function parseProfileFromUrl(input: string): {
             : 'keep',
       timeMode: params.get('tm') === 'solar' ? 'true-solar' : 'civil',
       hospitalVerifiedHour:
-        hourCertaintyMode === 'EXACT_TIME' && params.get('hosp') === '1',
+        hourCertaintyMode === 'EXACT_TIME' && lockedShichenBranch === null && params.get('hosp') === '1',
       lockedShichenBranch,
     },
   };

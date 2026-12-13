@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { BarChart3, BookOpenCheck, Compass, Scale, ShieldCheck, Sun, X } from 'lucide-react';
+import { BookOpenCheck, Compass, Scale, ShieldCheck, Sun, X } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useDialogA11y } from '../lib/useDialogA11y';
 
@@ -63,92 +63,37 @@ const METHODOLOGY_SECTIONS = [
   {
     id: 'zero-fake-citation',
     index: '03 · KỶ LUẬT TRÍCH DẪN',
-    engineBadge: 'Zero-Fake-Citation',
-    title: 'Kỷ luật Trích dẫn 0% Bịa đặt (Zero-Fake-Citation)',
+    engineBadge: 'Nguồn tham khảo',
+    title: 'Cách đọc trích dẫn',
     icon: ShieldCheck,
-    summary:
-      'Mọi mệnh đề học thuật đều phải chứng minh nguồn gốc rõ ràng; tuyệt đối không mượn tên sách cổ cho nội dung biên tập lại.',
+    summary: 'Bạn có thể phân biệt nội dung có nguồn cổ thư với lời diễn giải của nhóm biên soạn.',
     points: [
       {
-        label: 'Đã kiểm chứng cổ thư (verified)',
-        detail:
-          'Chỉ những quy tắc có nguyên văn chữ Hán, bản dịch Việt và vị trí số dòng đối chiếu trực tiếp trong kho văn bản cổ (corpus) mới được gắn nhãn Đã kiểm chứng cổ thư.',
+        label: 'Đã kiểm chứng cổ thư',
+        detail: 'Đối chiếu trích dẫn với nguyên văn, bản dịch và vị trí trong sách. Việc tìm được nguồn chưa chứng minh lời luận đúng với từng người.',
       },
       {
-        label: 'Tổng hợp kỹ thuật (editorial_synthesis)',
-        detail:
-          'Các nhận định suy diễn từ cấu trúc tổ hợp tinh bàn hoặc diễn giải hiện đại được tách riêng dưới nhãn Tổng hợp kỹ thuật và không bao giờ gắn tên sách cổ như Tử Vi Đẩu Số Toàn Thư hay Trích Thiên Tủy.',
-      },
-      {
-        label: 'Khóa chống ảo giác (Deterministic ChartIR)',
-        detail:
-          'Lớp tổng hợp ngôn ngữ chỉ được phép đọc dữ kiện từ ChartIR tất định và danh sách trích dẫn đã kiểm chứng, không tự an lại sao hay tính lại vượng suy.',
+        label: 'Tổng hợp kỹ thuật',
+        detail: 'Đây là cách nhóm biên soạn diễn giải các dấu hiệu trên lá số. Hãy đọc như một góc nhìn tham khảo.',
       },
     ],
   },
   {
     id: 'dynamic-rectification',
-    index: '04 · KHẢO GIỜ SINH ĐỘNG',
-    engineBadge: '12 Lá Số Ứng Viên',
-    title: 'Khảo Giờ Sinh Động 12 Lá Số',
+    index: '04 · KHẢO GIỜ SINH',
+    engineBadge: '12 khung giờ',
+    title: 'Đối chiếu 12 lá số',
     icon: Compass,
-    summary:
-      'An song song toàn bộ 12 lá số ứng viên theo 12 canh giờ và dùng suy luận Bayes trên 4 trục đối chứng thực chiến.',
+    summary: 'Khi bạn chưa biết giờ sinh, hệ thống so sánh các khung giờ dựa trên câu trả lời của bạn.',
     points: [
       {
-        label: '4 trục đối chứng thực chiến',
-        detail:
-          'Mỗi câu hỏi đều gắn trực tiếp với điều kiện tinh bàn thật trên 4 trục: Tính cách & Điểm yếu cốt lõi, Gia cảnh & Lục thân, Hình tướng & Thể chất, và Tiền nghiệm biến cố.',
+        label: 'Cách đối chiếu',
+        detail: 'Các câu hỏi gợi lại tính cách, gia đình, sức khỏe và những sự kiện bạn còn nhớ. Bạn có thể bỏ qua điều mình không chắc.',
       },
       {
-        label: 'Loại bỏ 100% câu hỏi nhịp sinh học',
-        detail:
-          'Cổng kiểm định dữ liệu (CI gate) cấm tuyệt đối các câu hỏi giả khoa học về giờ buồn ngủ, giờ học bài hay năng lượng theo buổi (circadian / shichen_in).',
+        label: 'Giới hạn của kết quả',
+        detail: 'Khung giờ phù hợp nhất chỉ là ước tính. Nếu có thể, hãy đối chiếu với giấy tờ hoặc hỏi lại người thân.',
       },
-      {
-        label: 'Minh bạch đối chứng & Trung thực khi chưa rõ',
-        detail:
-          'Công khai giải trình từng câu hỏi đã làm tăng/giảm xác suất khung giờ nào (evidenceTrace) và trung thực báo "Chưa đủ dữ liệu tách bạch tuyệt đối" khi tỉ lệ Top 1 / Top 2 thấp hơn 1.5 lần.',
-      },
-    ],
-  },
-] as const;
-
-const BENCHMARK_CARDS = [
-  {
-    id: 'bazi',
-    title: 'Bát Tự Tử Bình (116 ca cổ thư)',
-    badge: 'Sovana v0.7.0',
-    headline: '94.23% (49/52)',
-    headlineLabel: 'Cách cục đặc biệt (Tòng Tài / Tòng Sát / Tòng Nhi / Tòng Vượng / Chuyên Vượng)',
-    metrics: [
-      'Tòng Nhi 100% (11/11) · Tòng Vượng 100% (7/7) · Chuyên Vượng 100% (12/12).',
-      '91 ca có nhãn rõ (non-borderline): 93.41% không đảo chiều (85/91) · 85.71% khớp chính xác (78/91).',
-      'Minh bạch ghi nhận các ca tranh cãi / vùng biên (4400..5400 bps) và 3 ca đảo chiều rõ rệt trên toàn bộ 116 ca (hiệu dụng chung 70.69%).',
-    ],
-  },
-  {
-    id: 'rectification',
-    title: 'Khảo Giờ Sinh Động 12 Lá Số (56 hồ sơ thật + 10% nhiễu "Không rõ")',
-    badge: '12 Canh Giờ',
-    headline: '100% (56/56)',
-    headlineLabel: 'Top-1: 100% (56/56) · Top-2: 100% (56/56)',
-    metrics: [
-      'Trung bình 3.30 câu hỏi · 0 ca chưa đủ tách bạch (mức nhiễu thực tế 10.27% "Không rõ").',
-      'Giữ vững 9/9 ca Mệnh Vô Chính Diệu đạt Top-1.',
-      '0% câu hỏi nhịp sinh học (shichen_in) — thuần đối chứng 4 trục tinh bàn.',
-    ],
-  },
-  {
-    id: 'kb',
-    title: 'Kho Tri Thức & Trích Dẫn (Zero-Fake-Citation CI Gate)',
-    badge: '0 Trích Dẫn Giả',
-    headline: '1,069 verified',
-    headlineLabel: '34 tác phẩm cổ thư (8.18 triệu ký tự) · 1,723 quy tắc xác định',
-    metrics: [
-      '1,069 trích dẫn verified có nguyên văn + số dòng thật (0 trích dẫn giả, 0 editorial_synthesis Bát Tự còn tồn).',
-      'Phủ đủ 40/40 tổ hợp Tứ Hóa Tam Hợp Phái (Toàn Thư + Clean-Room Trung Châu Phái & Nam Phái).',
-      'Phủ đủ 120/120 Điều Hậu Cùng Thông Bảo Giám.',
     ],
   },
 ] as const;
@@ -166,7 +111,7 @@ export function MethodologyPage({ onClose }: MethodologyPageProps) {
           <div style={{ flex: '1 1 0', minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
               <span className="vm-section-index">CHUẨN MỰC HỌC THUẬT · SOVANA LAB</span>
-              <span className="vm-badge vm-badge-vermilion">0% Bịa đặt trích dẫn</span>
+              <span className="vm-badge vm-badge-vermilion">Có nguồn đối chiếu</span>
               <span className="vm-badge vm-badge-gold">Tất định &amp; Kiểm chứng được</span>
             </div>
             <h2
@@ -178,7 +123,7 @@ export function MethodologyPage({ onClose }: MethodologyPageProps) {
             </h2>
             <p className="vm-subtitle" style={{ marginTop: '0.3rem', maxWidth: '68ch' }}>
               Tài liệu công khai cơ sở thiên văn, mô hình định lượng Bát Tự, kỷ luật trích dẫn cổ thư và thuật toán
-              Khảo Giờ Sinh động 12 lá số mà hệ thống Vận Mệnh đang vận hành.
+              khảo giờ sinh qua 12 lá số mà hệ thống Vận Mệnh đang vận hành.
             </p>
           </div>
 
@@ -283,103 +228,13 @@ export function MethodologyPage({ onClose }: MethodologyPageProps) {
       >
         <div className="vm-card-header" style={{ marginBottom: 0, alignItems: 'flex-start' }}>
           <div style={{ minWidth: 0 }}>
-            <span className="vm-section-index">05 · KIỂM ĐỊNH THỰC NGHIỆM</span>
-            <h3
-              id="methodology-benchmark-heading"
-              className="vm-section-title"
-              style={{
-                marginTop: '0.2rem',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-                fontSize: '1.1rem',
-              }}
-            >
-              <BarChart3
-                size={18}
-                strokeWidth={1.6}
-                aria-hidden="true"
-                style={{ color: 'var(--vermilion-anchor)', flexShrink: 0 }}
-              />
-              <span>Bảng Điểm Kiểm Định Thực Nghiệm (172 Ca Cổ Thư &amp; Thực Tế)</span>
-            </h3>
-            <p className="vm-subtitle" style={{ marginTop: '0.25rem', maxWidth: '72ch' }}>
-              Số liệu công bố nguyên văn từ bộ kiểm định tự động trên 116 ca Bát Tự cổ thư và 56 hồ sơ Khảo Giờ Sinh
-              thực tế, ghi nhận trung thực cả các ca tranh cãi và vùng biên.
+            <span className="vm-section-index">05 · GIỚI HẠN KIỂM THỬ</span>
+            <h3 className="vm-section-title">Kết quả kiểm thử nội bộ cho biết điều gì?</h3>
+            <p className="vm-subtitle">
+              Các bài kiểm thử đối chiếu kết quả tính toán với đáp án có sẵn trong bộ mẫu.
+              Chúng không đo độ chính xác khi dự đoán cuộc sống hay xác nhận giờ sinh của bạn.
             </p>
           </div>
-          <span className="vm-badge vm-badge-gold mono" style={{ fontSize: '0.72rem', flexShrink: 0 }}>
-            Sovana v0.7.0
-          </span>
-        </div>
-
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
-            gap: '0.75rem',
-          }}
-        >
-          {BENCHMARK_CARDS.map((card) => (
-            <div
-              key={card.id}
-              data-testid={`benchmark-card-${card.id}`}
-              style={{
-                padding: '0.8rem 0.9rem',
-                borderRadius: 'var(--radius-sm)',
-                border: '1px solid var(--border-fine)',
-                background: 'var(--bg-surface)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.55rem',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.45rem' }}>
-                <h4 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 700, color: 'var(--ink-deep)', lineHeight: 1.4 }}>
-                  {card.title}
-                </h4>
-                <span className="vm-badge mono" style={{ fontSize: '0.7rem', flexShrink: 0 }}>
-                  {card.badge}
-                </span>
-              </div>
-
-              <div
-                style={{
-                  padding: '0.5rem 0.65rem',
-                  borderRadius: 'var(--radius-xs)',
-                  border: '1px solid var(--border-fine)',
-                  background: 'var(--bg-elevated, var(--bg-canvas))',
-                }}
-              >
-                <div
-                  className="mono"
-                  style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--vermilion-anchor)', lineHeight: 1.25 }}
-                >
-                  {card.headline}
-                </div>
-                <div style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)', marginTop: '0.2rem', lineHeight: 1.45 }}>
-                  {card.headlineLabel}
-                </div>
-              </div>
-
-              <ul
-                style={{
-                  margin: 0,
-                  paddingLeft: '1.05rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.35rem',
-                  fontSize: '0.82rem',
-                  color: 'var(--ink-secondary)',
-                  lineHeight: 1.5,
-                }}
-              >
-                {card.metrics.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-            </div>
-          ))}
         </div>
       </section>
 

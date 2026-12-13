@@ -403,7 +403,7 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
         </MotionConfig>
       </LazyMotion>,
     );
-    expect(step2Html).toContain('Tổng hợp những điểm chung chắc chắn');
+    expect(step2Html).toContain('Chưa đủ căn cứ để chọn giờ sinh');
     expect(step2Html).toContain('Đã xong');
     expect(step2Html).not.toContain('Đặt lại câu trả lời');
 

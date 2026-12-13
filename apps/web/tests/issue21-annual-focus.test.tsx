@@ -224,7 +224,7 @@ describe('Issue #21 — Dedicated Single-Year Focus (2027)', () => {
     expect(onChangeTargetYear).toHaveBeenCalledWith(currentYear);
   });
 
-  it('keeps annual-focus-section in its normal position when targetYear is the current calendar year', () => {
+  it('also leads with annual-focus-section when targetYear is the current calendar year', () => {
     const currentYear = new Date().getFullYear();
     const bundle = createMockBundle();
     const reportCurrent = createAnnualFocusReport(currentYear);
@@ -245,9 +245,9 @@ describe('Issue #21 — Dedicated Single-Year Focus (2027)', () => {
     const annualSection = screen.getByTestId('annual-focus-section');
     const dailyBriefing = screen.getByTestId('daily-briefing-card');
 
-    // Normal position: daily-briefing-card appears BEFORE annual-focus-section
+    // The year selector is always in the same place.
     expect(
-      dailyBriefing.compareDocumentPosition(annualSection) & Node.DOCUMENT_POSITION_FOLLOWING,
+      annualSection.compareDocumentPosition(dailyBriefing) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(screen.queryByTestId('custom-year-badge')).toBeNull();
   });

@@ -135,14 +135,7 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
     ]);
     expect(mobileTabs[2]!.getAttribute('aria-selected')).toBe('true');
 
-    // Legacy ?tab=chon-ngay lands inside Công Cụ -> Chọn Ngày Tốt active (ExtendedToolsTab is lazy-loaded)
-    await waitFor(() => {
-      const subTabs = Array.from(
-        document.querySelectorAll('[role="tablist"][aria-label="Công cụ chuyên sâu và tiện ích"] [role="tab"]'),
-      );
-      const chonNgayTab = subTabs.find((t) => /Chọn Ngày Tốt/i.test(t.textContent ?? ''));
-      expect(chonNgayTab?.getAttribute('aria-selected')).toBe('true');
-    });
+    expect(new URLSearchParams(location.hash.slice(1)).get('view')).toBe('chon-ngay');
 
     // Footer feedback button opens in-app feedback modal (no external GitHub redirect)
     const feedbackBtn = screen.getByTestId('footer-feedback-link') as HTMLButtonElement;

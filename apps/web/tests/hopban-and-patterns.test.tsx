@@ -286,7 +286,7 @@ describe('StructuredPatternsPanel & HopBanModal UI Verification', () => {
     const prof = {
       ...createBlankBirthProfile(),
       fullName: 'Minh Quân',
-      hasBirthDate: true,
+      hasBirthDate: true, hasBirthTime: true, hour: 9, minute: 30,
       year: 1994,
       month: 6,
       day: 18,
@@ -298,6 +298,7 @@ describe('StructuredPatternsPanel & HopBanModal UI Verification', () => {
           <HopBanModal
             isOpen={true}
             currentProfile={prof}
+            initialPartnerProfile={{ ...prof, fullName: 'Thu Hà', gender: 'female', year: 1996, hour: 14 }}
             savedProfiles={[]}
             onClose={() => {}}
           />

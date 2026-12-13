@@ -1,3 +1,4 @@
+import { cueFor, suggestions } from './readingCopy';
 import { STAR_EVERYDAY_SYMBOLISM } from '../../lib/everydaySymbolism';
 import type { BirthProfileState } from '../../lib/urlState';
 import type {
@@ -7,7 +8,6 @@ import type {
   WebFullBundle,
   WebPalaceViewModel,
   WebStarViewModel,
-  WebZiweiSheetViewModel,
 } from '../../types/viewModels';
 
 export type PlainLifeCardId = 'su-nghiep' | 'tien-bac' | 'tinh-cam' | 'suc-khoe';
@@ -35,6 +35,7 @@ export interface PlainLifeCard {
   readonly tone: PlainCardTone;
   readonly toneLabelVi: string;
   readonly oneLineSummaryVi: string;
+  readonly takeawayVi?: string;
   readonly deepParagraphsVi: readonly string[];
   readonly doListVi: readonly string[];
   readonly dontListVi: readonly string[];
@@ -46,12 +47,10 @@ export interface PlainReadingModel {
   readonly contextMetaVi: string;
   readonly heroVerdictVi: string;
   readonly heroSubtitleVi: string;
-  readonly keyTakeawaysVi: readonly [string, string, string];
+  readonly keyTakeawaysVi: readonly string[];
   readonly primaryFocus: {
     readonly kickerVi: string;
     readonly titleVi: string;
-    readonly bodyVi: string;
-    readonly timingHintVi: string;
   };
   readonly lifeCards: readonly PlainLifeCard[];
   readonly overallScholarlyBasis: {
@@ -194,10 +193,10 @@ function describePalaceStarsEveryday(palace: WebPalaceViewModel): {
 
 function toneFromScore(score?: number | null): { tone: PlainCardTone; label: string } {
   if (typeof score !== 'number' || !Number.isFinite(score)) {
-    return { tone: 'steady', label: 'Ổn định, bền nhịp' };
+    return { tone: 'steady', label: 'Chưa có điểm' };
   }
   if (score >= 70) {
-    return { tone: 'good', label: 'Đang thuận đà' };
+    return { tone: 'good', label: 'Có điểm thuận lợi' };
   }
   if (score >= 54) {
     return { tone: 'steady', label: 'Ổn định, bền nhịp' };
@@ -220,356 +219,130 @@ function formatRawMajorStars(palace: WebPalaceViewModel): string {
   return 'Vô Chính Diệu';
 }
 
-function findPalace(sheet: WebZiweiSheetViewModel, name: string, fallbackOffset: number): WebPalaceViewModel | undefined {
-  const safeIdx = ((sheet.menhBranch + fallbackOffset) % 12 + 12) % 12;
-  return (
-    sheet.palacesByBranch.find((p) => p.palaceName === name) ??
-    sheet.palacesByBranch[safeIdx] ??
-    sheet.palacesByBranch[0]
-  );
+const topics = [
+  {
+    id: 'su-nghiep', title: 'Sự nghiệp', palace: 'Quan Lộc', chapter: 'su-nghiep', key: 'work',
+    question: 'Trong lần làm việc gần nhất, phần nào khiến bạn muốn tự tay làm lại?',
+    try: 'Chọn một việc đã hoàn thành và hỏi người nhận xem điều gì hữu ích nhất.',
+    avoid: 'Nhận thêm phần việc khi hai bên chưa rõ ai chịu trách nhiệm.',
+  },
+  {
+    id: 'tien-bac', title: 'Tiền bạc', palace: 'Tài Bạch', chapter: 'tai-san', key: 'money',
+    question: 'Khoản nào trong tuần qua khác nhiều nhất so với điều bạn dự tính?',
+    try: 'Ghi số tiền bạn định chi bên cạnh số tiền thực trả cho lần mua tiếp theo.',
+    avoid: 'Đồng ý chia tiền khi chưa rõ tổng chi phí.',
+  },
+  {
+    id: 'tinh-cam', title: 'Tình cảm', palace: 'Phu Thê', chapter: 'tinh-duyen', key: 'love',
+    question: 'Lần gần nhất hai người thấy thật gần gũi, mỗi người đã làm gì?',
+    try: 'Kể một việc cụ thể bạn muốn hai người làm cùng nhau tuần này.',
+    avoid: 'Cho rằng người ấy đã hiểu một mong muốn bạn chưa nói ra.',
+  },
+  {
+    id: 'suc-khoe', title: 'Sức khỏe', palace: 'Tật Ách', chapter: 'suc-khoe', key: 'rest',
+    question: 'Bạn muốn dành khoảng thời gian nào trong ngày cho riêng mình?',
+    try: 'Chọn một việc có thể để sang hôm sau nếu lịch hôm nay đã kín.',
+    avoid: 'Dùng lá số để tự đánh giá tình trạng sức khỏe.',
+  },
+] as const;
+
+function natalLabel(score?: WebExpertPalaceScore) {
+  return score && Number.isFinite(score.score) ? `Gốc ${score.score}/100 · ${score.tierVi}` : undefined;
 }
 
-function findScore(
-  scores: readonly WebExpertPalaceScore[] | undefined,
-  palace?: WebPalaceViewModel,
-): WebExpertPalaceScore | undefined {
-  if (!palace) return undefined;
-  return scores?.find((s) => s.branchIndex === palace.branchIndex);
-}
-
-function findChapter(
-  chapters: readonly WebExpertChapter[] | undefined,
-  id: WebExpertChapter['id'],
-): WebExpertChapter | undefined {
-  return chapters?.find((c) => c.id === id);
-}
-
-function buildLifeCard(params: {
-  id: PlainLifeCardId;
-  titleVi: string;
-  palace: WebPalaceViewModel;
-  score?: WebExpertPalaceScore;
-  chapter?: WebExpertChapter;
-  fallbackOneLine: string;
-  fallbackDeep: readonly string[];
-  fallbackDo: readonly string[];
-  fallbackDont: readonly string[];
-}): PlainLifeCard {
-  const { id, titleVi, palace, score, chapter, fallbackOneLine, fallbackDeep, fallbackDo, fallbackDont } = params;
-  const { tone, label } = toneFromScore(score?.annualScore ?? score?.score);
-  const starTraits = describePalaceStarsEveryday(palace);
-
-  const oneLineRaw = chapter?.layer1Practical?.bottomLineVi || '';
-  const hasRawTechnicalHealthMetric =
-    id === 'suc-khoe' && /(?:Bát\s*Tự|Nhật\s*Chủ|\d+\/100)/i.test(oneLineRaw);
-  const oneLineSummaryVi =
-    oneLineRaw && !hasRawTechnicalHealthMetric
-      ? translateToPlainVi(oneLineRaw)
-      : ensureSentence(fallbackOneLine);
-
-  const chapterParagraphs = (chapter?.layer1Practical?.paragraphsVi ?? [])
-    .slice(0, 2)
-    .map((p) => translateToPlainVi(p))
-    .filter(Boolean);
-
-  const everydayLead =
-    id === 'su-nghiep'
-      ? `Trong công việc, điểm mạnh tự nhiên của bạn nằm ở khả năng ${starTraits.workHabit}.`
-      : id === 'tien-bac'
-        ? `Về tiền bạc, bạn thường tạo sự an tâm tốt nhất khi đi theo nhịp ${starTraits.everydayTrait}.`
-        : id === 'tinh-cam'
-          ? `Trong chuyện tình cảm, bạn thường thể hiện sự gắn bó qua nét ${starTraits.everydayTrait}.`
-          : `Về sức khỏe và sinh hoạt, cơ thể bạn phản ứng rõ nhất với nhịp sống ${starTraits.everydayTrait}.`;
-
-  const deepParagraphsVi =
-    chapterParagraphs.length > 0
-      ? [ensureSentence(everydayLead), ...chapterParagraphs]
-      : [ensureSentence(everydayLead), ...fallbackDeep.map(ensureSentence)];
-
-  const doListVi =
-    chapter && (chapter.layer1Practical?.doListVi?.length ?? 0) > 0
-      ? chapter.layer1Practical.doListVi.slice(0, 3).map(translateToPlainVi)
-      : fallbackDo.map(ensureSentence);
-
-  const dontListVi =
-    chapter && (chapter.layer1Practical?.dontListVi?.length ?? 0) > 0
-      ? chapter.layer1Practical.dontListVi.slice(0, 2).map(translateToPlainVi)
-      : fallbackDont.map(ensureSentence);
-
+function buildLifeCard(
+  topic: typeof topics[number],
+  palace: WebPalaceViewModel,
+  score?: WebExpertPalaceScore,
+  chapter?: WebExpertChapter,
+): PlainLifeCard {
+  const cue = cueFor(palace);
+  const observation = topic.key !== 'rest' && cue ? cue[topic.key] : undefined;
+  const { tone, label } = toneFromScore(score?.score);
   return {
-    id,
-    titleVi,
+    id: topic.id,
+    titleVi: topic.title,
     tone,
-    toneLabelVi: label,
-    oneLineSummaryVi,
-    deepParagraphsVi,
-    doListVi,
-    dontListVi,
+    toneLabelVi: topic.key === 'rest' ? 'Nhịp sinh hoạt' : natalLabel(score) ? label : 'Gợi ý để tự đối chiếu',
+    oneLineSummaryVi: cue ? suggestions[cue.approach][topic.key] : topic.question,
+    takeawayVi: observation,
+    deepParagraphsVi: [cue ? topic.question : 'Chưa đủ dữ liệu để nhận xét riêng về phần này.'],
+    doListVi: [topic.try],
+    dontListVi: [topic.avoid],
     scholarlyBasis: {
       palaceName: palace.palaceName,
       branchVi: palace.branchVi,
       branchIndex: palace.branchIndex,
       majorStarsLabel: formatRawMajorStars(palace),
-      scoreLabel: score ? `${score.score}/100 · ${score.tierVi}` : undefined,
-      rawSummaryVi: score?.summaryVi || chapter?.layer1Practical?.bottomLineVi || '',
+      scoreLabel: natalLabel(score),
+      rawSummaryVi: score?.summaryVi ?? '',
       matchedPatterns: (chapter?.layer2Evidence?.matchedPatterns ?? []).slice(0, 3),
       citations: (chapter?.layer2Evidence?.classicalCitations ?? []).slice(0, 3),
     },
   };
 }
 
-function getSiloLabelVi(silo: WebZiweiSheetViewModel['silo']): string {
-  if (silo === 'bac-phai-phi-tinh') return 'Bắc Phái Phi Tinh';
-  if (silo === 'toan-thu') return 'Tử Vi Đẩu Số Toàn Thư';
-  return 'Tử Vi Nam Phái Việt Nam';
+export function needsDateOnlyReading(bundle: WebFullBundle) {
+  return bundle.activeSheet.isInvariantMasked || bundle.effectiveShichenBranch === null ||
+    bundle.expertReport?.mode === 'INVARIANT_ONLY' || bundle.activeSheet.palacesByBranch.length < 12;
+}
+
+const images = { Kim: 'kim loại', Mộc: 'cây', Thủy: 'nước', Hỏa: 'lửa', Thổ: 'đất' };
+
+export function dateOnlySymbols(bundle: WebFullBundle) {
+  // Do not use the hour, strength, forecasts or unstructured report strings here.
+  return (['Năm', 'Tháng', 'Ngày'] as const).flatMap((role, i) => {
+    const pillar = bundle.bazi?.pillars?.[i];
+    if (!pillar || pillar.roleVi !== role || pillar.stemElement === '—' || pillar.branchElement === '—') return [];
+    const first = images[pillar.stemElement];
+    const second = images[pillar.branchElement];
+    if (!first || !second) return [];
+    return [{ role, image: first === second ? `cả hai đều là ${first}` : `${first} và ${second}` }];
+  });
 }
 
 export function buildPlainReadingModel(
   bundle: WebFullBundle,
   profile: BirthProfileState,
 ): PlainReadingModel {
-  const { activeSheet, expertReport, bazi } = bundle;
-  const menhPalace = activeSheet.palacesByBranch[activeSheet.menhBranch] ?? activeSheet.palacesByBranch[0];
-  const quanPalace = findPalace(activeSheet, 'Quan Lộc', 4) ?? menhPalace;
-  const taiPalace = findPalace(activeSheet, 'Tài Bạch', 8) ?? menhPalace;
-  const phuThePalace = findPalace(activeSheet, 'Phu Thê', 10) ?? menhPalace;
-  const tatAchPalace = findPalace(activeSheet, 'Tật Ách', 5) ?? menhPalace;
-  if (!menhPalace || !quanPalace || !taiPalace || !phuThePalace || !tatAchPalace) {
-    const profileName = profile.fullName.trim() || 'Lá số của bạn';
-    const focusYear = profile.targetYear ?? new Date().getFullYear();
-    return {
-      profileLabelVi: profileName,
-      contextMetaVi: `${profile.gender === 'male' ? 'Nam' : 'Nữ'} · Xem năm ${focusYear}`,
-      heroVerdictVi: 'Cần xác nhận khung giờ sinh để luận giải chi tiết 12 mảng đời sống.',
-      heroSubtitleVi: 'Hoàn tất bài khảo giờ sinh ngắn để mở đầy đủ bản đọc cá nhân hóa.',
-      keyTakeawaysVi: [
-        'Bản đồ 12 cung thay đổi theo từng khung 2 tiếng trong ngày.',
-        'Bạn vẫn có thể xem trước Bát Tự theo ngày sinh trong mục Công cụ.',
-        'Khảo giờ sinh giúp khoanh vùng chính xác chỉ trong vài phút.',
-      ],
-      primaryFocus: {
-        kickerVi: `BƯỚC TIẾP THEO · NĂM ${focusYear}`,
-        titleVi: 'Xác nhận lại khung giờ sinh gần đúng nhất',
-        bodyVi: 'Trả lời vài câu hỏi ngắn về thói quen và cột mốc đã qua để khóa giờ sinh.',
-        timingHintVi: 'Mất khoảng 2 phút.',
-      },
-      lifeCards: [],
-      overallScholarlyBasis: {
-        siloLabelVi: getSiloLabelVi(activeSheet.silo),
-        cucMenhRawVi: activeSheet.cucNameVi || 'Chưa khóa giờ sinh',
-        napAmVi: activeSheet.napAmVi || '',
-        menhPalaceRawVi: 'Chưa khóa giờ sinh',
-        daiHanRawVi: '',
-        luuNienRawVi: '',
-        rawHeadlineVi: '',
-      },
-    };
-  }
-
-  const scores = expertReport?.palaceScores;
-  const chapters = expertReport?.chapters;
-  const menhScore = findScore(scores, menhPalace);
-  const quanScore = findScore(scores, quanPalace);
-  const taiScore = findScore(scores, taiPalace);
-  const phuTheScore = findScore(scores, phuThePalace);
-  const tatAchScore = findScore(scores, tatAchPalace);
-
-  const menhTraits = describePalaceStarsEveryday(menhPalace);
-  const focusYear =
-    activeSheet.luuNienSummary?.targetYear ??
-    expertReport?.targetYear ??
-    profile.targetYear ??
-    new Date().getFullYear();
-  const nominalAge =
-    activeSheet.luuNienSummary?.nominalAge ??
-    expertReport?.nominalAge ??
-    Math.max(1, focusYear - profile.year + 1);
-
-  const currentDaiHan = expertReport?.daiHanRoadmap?.find((d) => d.isCurrent);
-  const daiHanToneText =
-    currentDaiHan?.tone === 'BUT_PHA'
-      ? 'đang ở giai đoạn thuận đà để mở rộng và khẳng định mình'
-      : currentDaiHan?.tone === 'THU_THACH'
-        ? 'đang ở giai đoạn cần đi chắc, giữ sức và ưu tiên chiều sâu'
-        : 'đang ở giai đoạn tích lũy đều đặn để xây nền dài hạn';
-
-  const heroVerdictVi = ensureSentence(
-    `Bạn là người có nét ${menhTraits.everydayTrait}, và ${daiHanToneText}`,
+  const { activeSheet, expertReport } = bundle;
+  const palaces = needsDateOnlyReading(bundle) ? [] : activeSheet.palacesByBranch;
+  const menh = palaces.find((p) => p.palaceName === 'Mệnh');
+  const cue = menh && cueFor(menh);
+  const scoreFor = (palace: WebPalaceViewModel) => expertReport?.palaceScores?.find(
+    (score) => score.branchIndex === palace.branchIndex && score.palaceName === palace.palaceName,
   );
+  const lifeCards = topics.flatMap((topic) => {
+    const palace = palaces.find((p) => p.palaceName === topic.palace);
+    if (!palace) return [];
+    const chapter = expertReport?.chapters?.find((entry) => entry.id === topic.chapter);
+    return [buildLifeCard(topic, palace, scoreFor(palace), chapter)];
+  });
 
-  const activeLifeScope = currentDaiHan
-    ? PALACE_LIFE_MEANING[currentDaiHan.palaceName]?.label.toLowerCase() ?? 'nhịp sống hiện tại'
-    : 'nhịp sống hiện tại';
-
-  const heroSubtitleVi = ensureSentence(
-    `Năm ${focusYear} (${nominalAge} tuổi), trọng tâm lớn nhất xoay quanh ${activeLifeScope} và cách bạn chọn ưu tiên đúng việc`,
-  );
-
-  // Build 4 life cards first so we can identify strongest / mindful pillars deterministically
-  const lifeCards: PlainLifeCard[] = [
-    buildLifeCard({
-      id: 'su-nghiep',
-      titleVi: 'Sự nghiệp',
-      palace: quanPalace,
-      score: quanScore,
-      chapter: findChapter(chapters, 'su-nghiep'),
-      fallbackOneLine: `Công việc tiến vững nhất khi bạn phát huy thế mạnh ${describePalaceStarsEveryday(quanPalace).workHabit}.`,
-      fallbackDeep: [
-        'Bạn phù hợp với môi trường có mục tiêu rõ ràng, đánh giá bằng kết quả thực tế hơn là hình thức.',
-        'Khi tập trung hoàn thành dứt điểm từng đầu việc quan trọng, uy tín của bạn sẽ tăng lên rất tự nhiên.',
-      ],
-      fallbackDo: [
-        'Chọn 1–2 kỹ năng cốt lõi để đào sâu thành lợi thế lâu dài',
-        'Đặt mốc hoàn thành cụ thể cho từng dự án thay vì làm dàn trải',
-      ],
-      fallbackDont: [
-        'Tránh ôm quá nhiều đầu việc cùng lúc làm giảm chất lượng quyết định',
-      ],
-    }),
-    buildLifeCard({
-      id: 'tien-bac',
-      titleVi: 'Tiền bạc',
-      palace: taiPalace,
-      score: taiScore,
-      chapter: findChapter(chapters, 'tai-san'),
-      fallbackOneLine: 'Tài chính bền vững khi ưu tiên dòng tiền thực chất, tích lũy đều và giữ quỹ dự phòng rõ ràng.',
-      fallbackDeep: [
-        'Tiền bạc của bạn thường đến tốt nhất qua năng lực chuyên môn và sự tin cậy tích lũy theo thời gian.',
-        'Mỗi khi đứng trước quyết định chi lớn hoặc đầu tư, kiểm tra lại khả năng chịu rủi ro sẽ giúp bạn luôn chủ động.',
-      ],
-      fallbackDo: [
-        'Tách riêng khoản tiết kiệm/tích lũy cố định trước khi chi tiêu linh hoạt',
-        'Rà soát hợp đồng, điều khoản và chi phí ẩn trước khi cam kết tài chính',
-      ],
-      fallbackDont: [
-        'Tránh quyết định tài chính vội vàng theo cảm xúc hoặc lời rủ rê ngắn hạn',
-      ],
-    }),
-    buildLifeCard({
-      id: 'tinh-cam',
-      titleVi: 'Tình cảm',
-      palace: phuThePalace,
-      score: phuTheScore,
-      chapter: findChapter(chapters, 'tinh-duyen'),
-      fallbackOneLine: 'Sự gắn kết bền lâu đến từ việc nói thẳng điều mình nghĩ một cách nhẹ nhàng và tôn trọng khoảng riêng của nhau.',
-      fallbackDeep: [
-        'Trong mối quan hệ, bạn coi trọng sự chân thành, tin cậy và cảm giác cùng chung nhịp sống hơn là lời hứa hoa mỹ.',
-        'Khi xảy ra khác biệt, lắng nghe hết ý đối phương trước khi phản hồi sẽ giúp gỡ nút thắt rất nhanh.',
-      ],
-      fallbackDo: [
-        'Duy trì những cuộc trò chuyện ngắn, đều đặn về mong muốn và kế hoạch chung',
-        'Chủ động nói rõ nhu cầu cá nhân thay vì để đối phương tự đoán',
-      ],
-      fallbackDont: [
-        'Tránh im lặng kéo dài hoặc tranh đúng sai lúc cả hai đang mệt mỏi',
-      ],
-    }),
-    buildLifeCard({
-      id: 'suc-khoe',
-      titleVi: 'Sức khỏe',
-      palace: tatAchPalace,
-      score: tatAchScore,
-      chapter: findChapter(chapters, 'suc-khoe'),
-      fallbackOneLine: bazi?.dieuHauSummaryVi
-        ? translateToPlainVi(bazi.dieuHauSummaryVi)
-        : 'Giữ giờ ngủ đều, vận động nhẹ mỗi ngày và xả bớt căng thẳng đầu óc là chìa khóa giữ bền thể lực.',
-      fallbackDeep: [
-        'Cơ thể bạn nhạy cảm với tình trạng thức khuya kéo dài hoặc làm việc quá tải mà quên nghỉ giữa giờ.',
-        'Những điều chỉnh nhỏ nhưng đều đặn về giấc ngủ, nước uống và vận động sẽ mang lại cải thiện rõ rệt hơn các đợt cố sức ngắn hạn.',
-      ],
-      fallbackDo: [
-        'Giữ giờ ngủ và bữa ăn ổn định, đặc biệt trong những tuần công việc dày',
-        'Dành 20–30 phút vận động nhẹ hoặc đi bộ mỗi ngày để giải tỏa áp lực',
-      ],
-      fallbackDont: [
-        'Tránh bỏ qua các dấu hiệu mệt mỏi kéo dài và dùng caffeine thay cho giấc ngủ',
-      ],
-    }),
-  ];
-
-  // Deterministic 3 key takeaways
-  const rankedCards = [
-    { card: lifeCards[0]!, score: quanScore?.score ?? 60 },
-    { card: lifeCards[1]!, score: taiScore?.score ?? 60 },
-    { card: lifeCards[2]!, score: phuTheScore?.score ?? 60 },
-    { card: lifeCards[3]!, score: tatAchScore?.score ?? 60 },
-  ].sort((a, b) => b.score - a.score);
-
-  const strongestCard = rankedCards[0]!.card;
-  const mindfulCard = rankedCards[rankedCards.length - 1]!.card;
-
-  const takeaway1 = ensureSentence(
-    `Điểm mạnh cốt lõi của bạn là ${menhTraits.workHabit}`,
-  );
-  const takeaway2 = ensureSentence(
-    `Mảng đang có nền tảng tốt nhất là ${strongestCard.titleVi.toLowerCase()}: ${strongestCard.oneLineSummaryVi.replace(/\.$/, '').charAt(0).toLowerCase()}${strongestCard.oneLineSummaryVi.replace(/\.$/, '').slice(1)}`,
-  );
-  const alertPlain = expertReport?.headline?.tuHuyetAlert?.remedyVi
-    ? translateToPlainVi(expertReport.headline.tuHuyetAlert.remedyVi)
-    : `Điểm nên giữ nhịp đều là ${mindfulCard.titleVi.toLowerCase()}: chủ động đi từng bước chắc chắn để tránh áp lực dồn cuối kỳ.`;
-  const takeaway3 = ensureSentence(
-    menhTraits.trigger
-      ? `Lưu ý nhỏ để nhẹ đầu hơn: ${menhTraits.trigger}; hãy ưu tiên trao đổi rõ ràng và giữ nhịp nghỉ hợp lý`
-      : alertPlain,
-  );
-
-  // 1 Primary Focus Action
-  const annualSummary = expertReport?.annualTransitSummary;
-  const brightestMonth = annualSummary?.brightestMonths?.[0];
-  const defensiveMonth = annualSummary?.defensiveMonths?.[0];
-  const primaryFocusTitle =
-    currentDaiHan?.tone === 'BUT_PHA'
-      ? `Tận dụng đà năm ${focusYear} để chốt 1 mục tiêu quan trọng nhất`
-      : currentDaiHan?.tone === 'THU_THACH'
-        ? `Giữ nền thật chắc và giảm bớt việc dàn trải trong năm ${focusYear}`
-        : `Tập trung tích lũy chiều sâu cho mảng ${strongestCard.titleVi.toLowerCase()} trong năm ${focusYear}`;
-
-  const primaryFocusBody =
-    strongestCard.doListVi[0] ??
-    'Chọn một mục tiêu rõ ràng nhất trong 3 tháng tới, chia thành các bước nhỏ hàng tuần và hoàn thành dứt điểm trước khi mở việc mới.';
-
-  const timingParts: string[] = [];
-  if (brightestMonth) {
-    timingParts.push(`Tháng ${brightestMonth.lunarMonth} âm lịch thuận lợi để đẩy tiến độ`);
-  }
-  if (defensiveMonth) {
-    timingParts.push(`tháng ${defensiveMonth.lunarMonth} âm lịch nên đi chậm và rà kỹ`);
-  }
-  const timingHintVi =
-    timingParts.length > 0
-      ? ensureSentence(timingParts.join('; '))
-      : `Ưu tiên giữ nhịp đều trong suốt năm ${focusYear} và rà lại mục tiêu mỗi quý.`;
-
-  const profileName = profile.fullName.trim() || 'Lá số của bạn';
-  const genderLabel = profile.gender === 'male' ? 'Nam' : 'Nữ';
-
+  const points = lifeCards.flatMap((card) => card.takeawayVi ? [card.takeawayVi] : []);
+  const cycle = menh && expertReport?.daiHanRoadmap?.find((item) => item.isCurrent);
+  const annual = menh && activeSheet.luuNienSummary;
+  const annualPalace = annual && palaces.find((p) => p.branchIndex === annual.luuNienPalaceBranch);
+  const menhScore = menh && natalLabel(scoreFor(menh));
   return {
-    profileLabelVi: profileName,
-    contextMetaVi: `${genderLabel} · ${nominalAge} tuổi · Xem năm ${focusYear}`,
-    heroVerdictVi,
-    heroSubtitleVi,
-    keyTakeawaysVi: [takeaway1, takeaway2, takeaway3],
+    profileLabelVi: profile.fullName.trim() || 'Bạn',
+    contextMetaVi: 'Theo ngày và giờ sinh',
+    heroVerdictVi: cue?.portrait ?? 'Chưa đủ dữ liệu để đọc nét riêng của bạn.',
+    heroSubtitleVi: cycle ? `Từ ${cycle.startAge} đến ${cycle.endAge} tuổi, chủ đề đáng để bạn suy ngẫm là ${PALACE_LIFE_MEANING[cycle.palaceName]?.label.toLowerCase().replace(' & ', ' và ') ?? 'những thay đổi trong cuộc sống'}.` : '',
+    keyTakeawaysVi: points,
     primaryFocus: {
-      kickerVi: `1 VIỆC NÊN TẬP TRUNG NHẤT · NĂM ${focusYear}`,
-      titleVi: primaryFocusTitle,
-      bodyVi: primaryFocusBody,
-      timingHintVi,
+      kickerVi: 'Thử hôm nay',
+      titleVi: cue?.action ?? 'Kiểm tra lại ngày và giờ sinh trong hồ sơ.',
     },
     lifeCards,
     overallScholarlyBasis: {
-      siloLabelVi: getSiloLabelVi(activeSheet.silo),
-      cucMenhRawVi:
-        expertReport?.headline?.cucMenhPlainVi ||
-        `${activeSheet.cucNameVi} · Bản mệnh ${activeSheet.napAmVi}`,
+      siloLabelVi: activeSheet.siloLabelVi,
+      cucMenhRawVi: menh ? expertReport?.headline?.cucMenhPlainVi || `${activeSheet.cucNameVi} · ${activeSheet.napAmVi}` : '',
       napAmVi: activeSheet.napAmVi,
-      menhPalaceRawVi: `Cung Mệnh tại ${menhPalace.stemVi} ${menhPalace.branchVi}: ${formatRawMajorStars(menhPalace)}${menhScore ? ` (${menhScore.score}/100 · ${menhScore.tierVi})` : ''}`,
-      daiHanRawVi: currentDaiHan
-        ? `Đại Hạn ${currentDaiHan.startAge}–${currentDaiHan.endAge} tuổi tại cung ${currentDaiHan.palaceName} (${currentDaiHan.branchVi})`
-        : `Đang xem vận trình năm ${focusYear}`,
-      luuNienRawVi: activeSheet.luuNienSummary
-        ? `Lưu Niên ${activeSheet.luuNienSummary.yearCanChiVi} (${focusYear}) nhập cung ${activeSheet.palacesByBranch[activeSheet.luuNienSummary.luuNienPalaceBranch]?.palaceName ?? ''}`
-        : `Năm xem: ${focusYear}`,
-      rawHeadlineVi: expertReport?.headline?.oneMinuteVerdictVi || '',
+      menhPalaceRawVi: menh ? `Cung Mệnh tại ${menh.stemVi} ${menh.branchVi}: ${formatRawMajorStars(menh)}${menhScore ? ` (${menhScore})` : ''}` : '',
+      daiHanRawVi: cycle && menh ? `Đại Hạn ${cycle.startAge}–${cycle.endAge} tuổi tại cung ${cycle.palaceName} (${cycle.branchVi})` : '',
+      luuNienRawVi: annual && annualPalace ? `Lưu Niên ${annual.yearCanChiVi} (${annual.targetYear}) nhập cung ${annualPalace.palaceName}` : '',
+      rawHeadlineVi: menh ? expertReport?.headline?.oneMinuteVerdictVi || '' : '',
     },
   };
 }
@@ -585,7 +358,7 @@ export function buildPalacePlainSummary(
     label: palace.palaceName,
     scope: 'một khía cạnh riêng trong đời sống của bạn',
   };
-  const { tone, label } = toneFromScore(palaceScore?.annualScore ?? palaceScore?.score);
+  const { tone, label } = toneFromScore(palaceScore?.score);
   const starTraits = describePalaceStarsEveryday(palace);
   const effectiveStars = getEffectiveMajorStars(palace);
 

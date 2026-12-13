@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ExpertHandbookTab } from '../src/components/expert/ExpertHandbookTab';
 import { ExpertOverviewTab } from '../src/components/expert/ExpertOverviewTab';
+import { AiExternalQuestionContext } from '../src/components/expert/AiThaySoCard';
 import { ExpertQaTab } from '../src/components/expert/ExpertQaTab';
 import { ExtendedToolsTab } from '../src/components/expert/ExtendedToolsTab';
 import { MobilePalaceDeck } from '../src/components/MobilePalaceDeck';
@@ -501,7 +502,7 @@ describe('Mobile-First Expert Reading UI Suite', () => {
     expect(screen.getByText(/Thu gọn 8 cung phụ/i)).toBeTruthy();
   });
 
-  it('T6a: renders ExtendedToolsTab idle rectification card with 96-question copy (zero stale 48 Câu)', () => {
+  it('T6a: prepares the guided questionnaire without advertising a fixed number of questions', () => {
     const bundle = createMockBundle();
     const { container } = render(
       <ExtendedToolsTab
@@ -528,8 +529,8 @@ describe('Mobile-First Expert Reading UI Suite', () => {
       />,
     );
 
-    expect(container.textContent).toContain('96 Câu');
-    expect(container.textContent).toContain('96 câu hỏi');
+    expect(container.textContent).toContain('Đang chuẩn bị câu hỏi');
+    expect(container.textContent).not.toMatch(/96\s*câu/i);
     expect(container.textContent).not.toMatch(/48\s*câu/i);
   });
 
@@ -616,21 +617,21 @@ describe('Mobile-First Expert Reading UI Suite', () => {
       />,
     );
 
-    // Plain mode: 30s summary, 3 highlight months, hidden 12-palace score table by default, HonestCheckCard in plain mode
-    expect(screen.getByTestId('plain-30s-summary')).toBeTruthy();
-    expect(screen.getByText(/Chốt Mệnh 30 giây/)).toBeTruthy();
+    // Plain mode: annual focus, 3 highlight months, hidden 12-palace score table by default, HonestCheckCard in plain mode
+    expect(screen.queryByTestId('plain-30s-summary')).toBeNull();
+    expect(screen.queryByText(/Chốt Mệnh 30 giây/i)).toBeNull();
     expect(screen.getByTestId('plain-highlight-months')).toBeTruthy();
     expect(screen.queryByTestId('expert-cuc-menh-strip')).toBeNull();
     expect(screen.queryByTestId('palace-scores-section')).toBeNull();
     expect(screen.queryByTestId('aspect-3layer-meta')).toBeNull();
     expect(screen.getByTestId('honest-check-card').getAttribute('data-reading-mode')).toBe('plain');
 
-    // Annual & Monthly elevated right after HonestCheckCard (before AiThaySoCard)
+    // Annual content leads, no AI card in either reading mode
     const honestEl = screen.getByTestId('honest-check-card');
     const annualEl = screen.getByTestId('annual-monthly-elevated-section');
-    const aiEl = screen.getByTestId('ai-thay-so-card');
-    expect(honestEl.compareDocumentPosition(annualEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(annualEl.compareDocumentPosition(aiEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByTestId('ai-thay-so-card')).toBeNull();
+    expect(annualEl.compareDocumentPosition(honestEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
 
     // Expandable 12-palace score table in Plain mode
     fireEvent.click(screen.getByRole('button', { name: /Xem bảng điểm 12 cung/i }));
@@ -650,6 +651,7 @@ describe('Mobile-First Expert Reading UI Suite', () => {
     );
 
     expect(screen.queryByTestId('plain-30s-summary')).toBeNull();
+    expect(screen.queryByTestId('ai-thay-so-card')).toBeNull();
     expect(screen.getByTestId('expert-cuc-menh-strip')).toBeTruthy();
     expect(screen.getByTestId('palace-scores-section')).toBeTruthy();
     expect(screen.getAllByTestId('aspect-3layer-meta').length).toBeGreaterThan(0);
@@ -657,7 +659,41 @@ describe('Mobile-First Expert Reading UI Suite', () => {
     expect(screen.getByText(/Lưu Niên Bính Ngọ nhập cung Quan Lộc/)).toBeTruthy();
   });
 
-  it('includes quick topic "Hạn năm & Hạn tháng" in AiThaySoCard and submits Zero-PII reading_calibration in HonestCheckCard', async () => {
+  it('offers AI only after disclosure in Q&A and only sends after explicit confirmation', async () => {
+    const bundle = createMockBundle();
+    const report = createMockExpertReport();
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ ok: true, readingMarkdown: 'Đã nhận' }), { status: 200 }),
+    );
+    render(<ExpertQaTab profile={DEMO_PRESETS[0]!.profile} report={report} bundle={bundle} onInspectPalace={vi.fn()} />);
+    expect(screen.queryByTestId('ai-thay-so-card')).toBeNull();
+    fireEvent.click(screen.getByText('Hỏi AI (tùy chọn)'));
+    const topic = await screen.findByRole('button', { name: 'Hạn năm & Hạn tháng' });
+    fireEvent.click(topic);
+    expect(topic.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.change(screen.getByTestId('ai-custom-question-input'), { target: { value: 'Năm tới ra sao?' } });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi cho AI' }));
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledOnce());
+    const [url, init] = fetchSpy.mock.calls[0]!;
+    expect(String(url)).toContain('/ai/synthesize');
+    expect(JSON.parse(String(init?.body)).question).toBe('Năm tới ra sao?');
+  });
+
+  it('lets a palace question open as a draft without sending it', () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const text = 'Công việc có gì đáng chú ý?';
+    render(
+      <AiExternalQuestionContext.Provider value={{ text, nonce: 1 }}>
+        <ExpertQaTab profile={DEMO_PRESETS[0]!.profile} report={createMockExpertReport()} bundle={createMockBundle()} onInspectPalace={vi.fn()} />
+      </AiExternalQuestionContext.Provider>,
+    );
+    const input = screen.getByTestId('ai-custom-question-input') as HTMLInputElement;
+    expect(input.closest('details')?.open).toBe(true);
+    expect(input.value).toBe(text);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+  it('submits Zero-PII reading_calibration in HonestCheckCard', async () => {
     window.sessionStorage.clear();
     const bundle = createMockBundle();
     const report = createMockExpertReport('FULL');
@@ -679,12 +715,6 @@ describe('Mobile-First Expert Reading UI Suite', () => {
         onGoToRectification={vi.fn()}
       />,
     );
-
-    // Quick topic "Hạn năm & Hạn tháng" button in AiThaySoCard
-    const annualTopicBtn = screen.getByRole('button', { name: 'Hạn năm & Hạn tháng' });
-    expect(annualTopicBtn).toBeTruthy();
-    fireEvent.click(annualTopicBtn);
-    expect(annualTopicBtn.getAttribute('aria-pressed')).toBe('true');
 
     // Calibration bar in HonestCheckCard
     expect(screen.getByTestId('honest-calibration-bar')).toBeTruthy();

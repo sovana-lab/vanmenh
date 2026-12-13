@@ -59,48 +59,15 @@ describe('MethodologyPage & Upgraded Step2Rectification UI', () => {
     expect(text).toContain('Đắc Địa');
     expect(text).toContain('46%–54%');
 
-    // Section 3: Zero-Fake-Citation
     expect(container.querySelector('[data-testid="methodology-section-zero-fake-citation"]')).not.toBeNull();
-    expect(text).toContain('Zero-Fake-Citation');
     expect(text).toContain('Đã kiểm chứng cổ thư');
     expect(text).toContain('Tổng hợp kỹ thuật');
-
-    // Section 4: Dynamic 12-chart rectification
     expect(container.querySelector('[data-testid="methodology-section-dynamic-rectification"]')).not.toBeNull();
-    expect(text).toContain('Khảo Giờ Sinh Động 12 Lá Số');
-    expect(text).toContain('Loại bỏ 100% câu hỏi nhịp sinh học');
-
-    // Section 5: Empirical Benchmark Scoreboard (172 cases)
+    expect(text).toContain('12 lá số');
     const scoreboard = container.querySelector('[data-testid="methodology-benchmark-scoreboard"]');
-    expect(scoreboard).not.toBeNull();
-    const scoreboardText = scoreboard?.textContent ?? '';
-    expect(scoreboardText).toContain('Bảng Điểm Kiểm Định Thực Nghiệm (172 Ca Cổ Thư & Thực Tế)');
-    expect(scoreboardText).toContain('Sovana v0.7.0');
-
-    // Bazi 116-case benchmark card
-    const baziCard = container.querySelector('[data-testid="benchmark-card-bazi"]');
-    expect(baziCard).not.toBeNull();
-    expect(baziCard?.textContent).toContain('94.23% (49/52)');
-    expect(baziCard?.textContent).toContain('Tòng Nhi 100% (11/11)');
-    expect(baziCard?.textContent).toContain('93.41% không đảo chiều (85/91)');
-    expect(baziCard?.textContent).toContain('85.71% khớp chính xác (78/91)');
-    expect(baziCard?.textContent).toContain('4400..5400 bps');
-
-    // Rectification 56-case benchmark card
-    const rectCard = container.querySelector('[data-testid="benchmark-card-rectification"]');
-    expect(rectCard).not.toBeNull();
-    expect(rectCard?.textContent).toContain('100% (56/56)');
-    expect(rectCard?.textContent).toContain('3.30 câu hỏi');
-    expect(rectCard?.textContent).toContain('0% câu hỏi nhịp sinh học (shichen_in)');
-
-    // KB & Zero-Fake-Citation CI gate card
-    const kbCard = container.querySelector('[data-testid="benchmark-card-kb"]');
-    expect(kbCard).not.toBeNull();
-    expect(kbCard?.textContent).toContain('34 tác phẩm cổ thư');
-    expect(kbCard?.textContent).toContain('1,723 quy tắc xác định');
-    expect(kbCard?.textContent).toContain('1,069 trích dẫn verified');
-    expect(kbCard?.textContent).toContain('40/40 tổ hợp Tứ Hóa Tam Hợp Phái');
-    expect(kbCard?.textContent).toContain('120/120 Điều Hậu Cùng Thông Bảo Giám');
+    expect(scoreboard?.textContent).toContain('kiểm thử nội bộ');
+    expect(scoreboard?.textContent).toContain('không đo độ chính xác');
+    expect(text).not.toMatch(/100%|0% Bịa|56 hồ sơ thật|94.23%|1,069 verified/);
 
     const closeBtn = container.querySelector('button[aria-label*="Đóng"]') as HTMLButtonElement;
     expect(closeBtn).not.toBeNull();
@@ -155,7 +122,7 @@ describe('MethodologyPage & Upgraded Step2Rectification UI', () => {
     expect(solarDom.textContent).not.toContain('Giờ Đồng Hồ');
   });
 
-  it('renders 4-axis category badges, expandable evidenceTrace, and honest isInconclusive notice', () => {
+  it('keeps the evidence hidden until the result, then explains why a decision is uncertain', () => {
     const base = createMockRectification('IN_PROGRESS', 'UNKNOWN');
     const upgraded: ExtendedRectificationViewModel = {
       ...base,
@@ -197,25 +164,25 @@ describe('MethodologyPage & Upgraded Step2Rectification UI', () => {
       />,
     );
 
-    const badge = container.querySelector('[data-testid="rectification-category-badge"]');
-    expect(badge?.textContent).toBe('Tính cách & Điểm yếu cốt lõi');
-    expect(badge?.getAttribute('data-category')).toBe('PERSONALITY_SHADOW');
-
-    const inconclusive = container.querySelector('[data-testid="rectification-inconclusive-notice"]');
-    expect(inconclusive).not.toBeNull();
-    expect(inconclusive?.textContent).toContain('Chưa đủ dữ liệu tách bạch tuyệt đối');
-    expect(inconclusive?.textContent).toContain('1.22x');
-
+    expect(container.textContent).not.toContain('Tính cách & Điểm yếu cốt lõi');
+    expect(container.textContent).not.toContain('Cung Phụ Mẫu');
+    const click = (label: string) => {
+      const button = Array.from(container.querySelectorAll('button')).find((node) => node.textContent === label);
+      act(() => button!.click());
+    };
+    click('Xem kết quả');
+    expect(container.querySelector('[data-testid="rectification-inconclusive-notice"]')).not.toBeNull();
+    expect(container.textContent).not.toContain('1,22');
+    click('Xem chi tiết đối chiếu');
     const traceDetails = container.querySelector('[data-testid="rectification-evidence-trace"]');
-    expect(traceDetails).not.toBeNull();
-    expect(traceDetails?.textContent).toContain('Giải trình đối chứng từng câu hỏi (1)');
+    expect(traceDetails?.textContent).toContain('1,22');
     expect(traceDetails?.textContent).toContain('Cung Phụ Mẫu và Phúc Đức ở giờ Tý/Dần có cách cục tự lập sớm.');
     expect(traceDetails?.textContent).toContain('Tăng điểm: Tý, Dần');
     expect(traceDetails?.textContent).toContain('Giảm điểm: Ngọ, Hợi');
   });
-
   it('adds and removes up to 3 life-event anchors and notifies parent callback', () => {
     const base = createMockRectification('IN_PROGRESS', 'UNKNOWN');
+    base.askedCount = 3;
     const onLifeEventsChange = vi.fn();
 
     const container = mountElement(
@@ -233,10 +200,11 @@ describe('MethodologyPage & Upgraded Step2Rectification UI', () => {
       />,
     );
 
+    openRefinement(container);
     const details = container.querySelector('[data-testid="rectification-life-events-details"]');
     expect(details).not.toBeNull();
     expect(details?.textContent).toContain(
-      'Neo 2–3 năm biến cố lớn trong đời (tăng độ chính xác thực chiến lên ~99%)',
+      'tối đa 3 mốc',
     );
 
     const yearInput = container.querySelector('[data-testid="life-event-year-input"]') as HTMLInputElement;
@@ -295,6 +263,11 @@ describe('MethodologyPage & Upgraded Step2Rectification UI', () => {
     });
 
     expect(container.querySelectorAll('[data-testid="life-event-item"]')).toHaveLength(2);
+    act(() => setNativeValue(yearInput, '2023'));
+    expect(addBtn.disabled).toBe(true); // Duplicate event.
+    act(() => setNativeValue(yearInput, '1900'));
+    expect(addBtn.disabled).toBe(true); // Before birth.
+    act(() => setNativeValue(yearInput, '2022'));
     expect(addBtn.disabled).toBe(false);
     expect(onLifeEventsChange).toHaveBeenLastCalledWith([
       { year: 2019, category: 'RELOCATION' },
@@ -302,8 +275,9 @@ describe('MethodologyPage & Upgraded Step2Rectification UI', () => {
     ]);
   });
 
-  it('renders Blind A/B head-to-head shadow cards with zero branch leakage and fires selection callback', () => {
+  it.each(['A', 'B', 'UNSURE'])('keeps portraits blind and submits %s with its challenge id', (choice) => {
     const base = createMockRectification('IN_PROGRESS', 'UNKNOWN');
+    base.askedCount = 3;
     const onHeadToHeadChoice = vi.fn();
 
     const withHeadToHead: ExtendedRectificationViewModel = {
@@ -341,15 +315,16 @@ describe('MethodologyPage & Upgraded Step2Rectification UI', () => {
       />,
     );
 
+    openRefinement(container);
     const h2h = container.querySelector('[data-testid="rectification-head-to-head"]');
     expect(h2h).not.toBeNull();
 
     const cardA = container.querySelector('[data-testid="head-to-head-card-A"]');
     const cardB = container.querySelector('[data-testid="head-to-head-card-B"]');
     expect(cardA?.textContent).toContain('Chân dung A');
-    expect(cardA?.textContent).toContain('Điểm mạnh thật');
-    expect(cardA?.textContent).toContain('Điểm gãy chí mạng');
-    expect(cardA?.textContent).toContain('Gia cảnh & Thể chất');
+    expect(cardA?.textContent).toContain('Tư duy hệ thống sắc bén');
+    expect(cardA?.textContent).not.toContain('chí mạng');
+    expect(cardA?.textContent).toContain('Ít nhờ cậy gia đình gốc');
     expect(cardA?.textContent).toContain('Dễ cô độc khi chịu áp lực tài chính kéo dài');
 
     expect(cardB?.textContent).toContain('Chân dung B');
@@ -361,18 +336,14 @@ describe('MethodologyPage & Upgraded Step2Rectification UI', () => {
       expect(h2hText).not.toContain(leakedToken);
     }
 
-    const chooseABtn = container.querySelector('[data-testid="head-to-head-choose-A"]') as HTMLButtonElement;
-    const chooseBBtn = container.querySelector('[data-testid="head-to-head-choose-B"]') as HTMLButtonElement;
-    const unsureBtn = container.querySelector('[data-testid="head-to-head-choose-UNSURE"]') as HTMLButtonElement;
-
-    act(() => {
-      chooseABtn.click();
-      chooseBBtn.click();
-      unsureBtn.click();
-    });
-
-    expect(onHeadToHeadChoice).toHaveBeenNthCalledWith(1, 'A', 'H2H_01');
-    expect(onHeadToHeadChoice).toHaveBeenNthCalledWith(2, 'B', 'H2H_01');
-    expect(onHeadToHeadChoice).toHaveBeenNthCalledWith(3, 'UNSURE', 'H2H_01');
+    const button = container.querySelector(`[data-testid="head-to-head-choose-${choice}"]`) as HTMLButtonElement;
+    act(() => button.click());
+    expect(onHeadToHeadChoice).toHaveBeenCalledOnce();
+    expect(onHeadToHeadChoice).toHaveBeenCalledWith(choice, 'H2H_01');
   });
 });
+
+function openRefinement(container: HTMLDivElement) {
+  const button = Array.from(container.querySelectorAll('button')).find((node) => node.textContent === 'Đối chiếu thêm');
+  act(() => button!.click());
+}

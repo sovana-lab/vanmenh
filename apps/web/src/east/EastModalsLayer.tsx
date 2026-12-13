@@ -76,6 +76,7 @@ export interface EastModalsLayerProps {
   feedbackChartContext: FeedbackChartContext | null;
   onLoadSavedProfile: (loaded: BirthProfileState) => void;
   onCopyShareUrl: () => void;
+  onCopyAiPrompt?: () => void;
   onCopyTextDossier: () => void;
   onCommitProfileDialog: (nextProfile: BirthProfileState, targetStep: 2 | 3) => void;
 }
@@ -118,6 +119,7 @@ export function EastModalsLayer({
   feedbackChartContext,
   onLoadSavedProfile,
   onCopyShareUrl,
+  onCopyAiPrompt,
   onCopyTextDossier,
   onCommitProfileDialog,
 }: EastModalsLayerProps) {
@@ -222,6 +224,9 @@ export function EastModalsLayer({
             onToggleShareMask={setShareMaskName}
             onCopyShareUrl={onCopyShareUrl}
             onCopyTextDossier={onCopyTextDossier}
+            onCopyAiPrompt={onCopyAiPrompt}
+            onPrint={onCopyAiPrompt ? () => { setShareOpen(false); window.setTimeout(() => window.print(), 150); } : undefined}
+            onOpenPoster={onCopyAiPrompt ? () => { setShareOpen(false); setIsPosterOpen(true); } : undefined}
           />
         )}
 

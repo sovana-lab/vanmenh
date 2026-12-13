@@ -1,3 +1,4 @@
+import { describeBirthHour } from './textDossier';
 import { BRANCHES_VI } from './constants';
 import { formatCalendarModeVi, type BirthProfileState } from './urlState';
 import type {
@@ -205,7 +206,9 @@ function renderPromptVariant(
   const isContestedTz = Boolean(
     temporal.timezone.isContestedZone || temporal.uncertainty.isContestedTimezone,
   );
-  const solarText = `${temporal.inputEcho.isoWallClock.replace('T', ' ')} (${temporal.timezone.utcOffsetLabel}${
+  const { showClock, label } = describeBirthHour(profile);
+  const date = showClock ? temporal.inputEcho.isoWallClock.replace('T', ' ') : temporal.inputEcho.isoWallClock.split('T')[0];
+  const solarText = `${date} (${temporal.timezone.utcOffsetLabel}${
     isContestedTz ? ' · Múi giờ tranh chấp lịch sử' : ''
   })`;
 
@@ -323,7 +326,7 @@ function renderPromptVariant(
   let daiHanTransforms = activeSheet.daiHanSihua?.transforms ?? [];
   if (activeCycle) {
     const yearSpan =
-      Number.isFinite(activeCycle.startYear) && Number.isFinite(activeCycle.endYear)
+      !maskIdentity && Number.isFinite(activeCycle.startYear) && Number.isFinite(activeCycle.endYear)
         ? ` · ${activeCycle.startYear}–${activeCycle.endYear}`
         : '';
     daiHanLine = `- **Đại Hạn:** Cung ${cleanInline(activeCycle.palaceName)} (${cleanInline(
@@ -387,7 +390,7 @@ function renderPromptVariant(
     .join(' · ');
 
   const yearCanChiPart = lnSummary?.yearCanChiVi ? ` (${cleanInline(lnSummary.yearCanChiVi)})` : '';
-  const luuNienLine = `- **Lưu Niên ${targetYear}${yearCanChiPart} · ${nominalAge} tuổi:** Cung ${lnPalaceLabel} · Tiểu Hạn ${thPalaceLabel}${
+  const luuNienLine = `- **Lưu Niên ${targetYear}${yearCanChiPart}${maskIdentity ? '' : ` · ${nominalAge} tuổi`}:** Cung ${lnPalaceLabel} · Tiểu Hạn ${thPalaceLabel}${
     lnSihuaText ? ` · Tứ Hóa: ${lnSihuaText}` : ''
   }`;
 
@@ -395,12 +398,15 @@ function renderPromptVariant(
     '# Hồ sơ Lá Số Tử Vi (SOVANA)',
     `- **Họ tên:** ${displayName}`,
     `- **Giới tính:** ${genderLabel}`,
-    `- **Dương lịch:** ${solarText}`,
-    `- **Âm lịch:** ${lunarText}`,
-    `- **Giờ Mặt Trời Thật:** ${tstText}`,
-    `- **Nơi sinh:** ${locationText}`,
+    `- **Giờ sinh:** ${label}`,
+    ...(!maskIdentity ? [
+      `- **Dương lịch:** ${solarText}`,
+      `- **Âm lịch:** ${lunarText}`,
+      ...(showClock ? [`- **Giờ Mặt Trời Thật:** ${tstText}`] : []),
+      `- **Nơi sinh:** ${locationText}`,
+      `- **Mã kiểm chứng:** chartSha256: \`${bundle.chartSha256}\``,
+    ] : []),
     `- **Trường phái:** ${schoolText}`,
-    `- **Mã kiểm chứng:** chartSha256: \`${bundle.chartSha256}\``,
     '',
     '### Bản đồ 12 Cung',
     tableHeader,
@@ -528,7 +534,7 @@ function renderPromptVariant(
     sections.push(
       '',
       '### Hướng dẫn cho AI Thầy Số (3 bước)',
-      '1. **Không bịa dữ liệu:** Giữ nguyên Chính tinh, Tứ Hóa, âm/dương lịch, Giờ Mặt Trời Thật và `chartSha256` ở trên.',
+      '1. **Không bịa dữ liệu:** Giữ nguyên dữ liệu đã cho. Không suy đoán thông tin còn thiếu.',
       '2. **Hỏi bối cảnh & Nghiệm Lý (giải song sinh cùng giờ):** Hỏi 2–3 câu bối cảnh hiện tại và đối chiếu 1–2 mốc quá khứ trước khi luận sâu.',
       `3. **Luận nhân quả đúng phái:** Chỉ dùng phái ${schoolLabelClean}, luận Tam Phương Tứ Chính, Đại Hạn, Lưu Niên${phiTinhStepClause} và khuyến nghị cụ thể.`,
     );
@@ -536,7 +542,7 @@ function renderPromptVariant(
     sections.push(
       '',
       '### Hướng dẫn cho AI Thầy Số (3 bước)',
-      '1. **Không bịa dữ liệu:** Tuyệt đối KHÔNG tự tính lại hay thay đổi Chính tinh, Tứ Hóa, ngày âm/dương, Giờ Mặt Trời Thật hoặc `chartSha256` trong hồ sơ đã xác thực trên.',
+      '1. **Không bịa dữ liệu:** Giữ nguyên Chính tinh, Tứ Hóa và các thông tin đã cho. Không suy đoán ngày giờ hay nơi sinh còn thiếu.',
       '2. **Hỏi bối cảnh & Nghiệm Lý trước (giải giới hạn song sinh cùng giờ):** Trước khi luận sâu, hỏi ngắn gọn 2–3 câu về bối cảnh đời thực hiện tại và đối chiếu 1–2 mốc quá khứ (Nghiệm Lý) để định tầng ứng nghiệm.',
       `3. **Luận nhân quả đúng phái:** Luận sâu theo đúng trường phái ${schoolLabelClean} (không trộn "lẩu phái"), nêu rõ chuỗi nhân–quả qua Tam Phương Tứ Chính, Đại Hạn, Lưu Niên${phiTinhStepClause}, kèm khuyến nghị cụ thể.`,
     );

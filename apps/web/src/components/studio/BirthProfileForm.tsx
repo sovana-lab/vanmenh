@@ -676,6 +676,7 @@ export function BirthProfileForm({
             })}
           </div>
 
+          {form.timeError && <p role="alert" id="vm-time-error" className="text-sm text-[var(--vermilion-ink)]">{form.timeError}</p>}
           {profile.hourCertaintyMode === 'EXACT_TIME' && (
             <div className="flex flex-col gap-2">
               <div className="grid grid-cols-2 sm:grid-cols-[84px_84px_1fr] gap-2">
@@ -685,6 +686,8 @@ export function BirthProfileForm({
                 </label>
                 <input
                   id="vm-hour"
+                  aria-invalid={Boolean(form.timeError)}
+                  aria-describedby={form.timeError ? "vm-time-error" : undefined}
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
@@ -715,6 +718,8 @@ export function BirthProfileForm({
                 </label>
                 <input
                   id="vm-minute"
+                  aria-invalid={Boolean(form.timeError)}
+                  aria-describedby={form.timeError ? "vm-time-error" : undefined}
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
@@ -763,6 +768,8 @@ export function BirthProfileForm({
                       hour: chosen.repHour,
                       minute: chosen.repMinute,
                       hasBirthTime: true,
+                      hospitalVerifiedHour: false,
+                      hourOrigin: 'entered',
                       lockedShichenBranch: null,
                       ...(form.hasBirthDate ? { id: 'custom' } : {}),
                     });
@@ -1042,6 +1049,7 @@ export function BirthProfileForm({
                     onChange={(e) => onUpdateProfile({ careerCategory: e.target.value })}
                     className="h-[44px] min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--ink-deep)]"
                   >
+                    <option value="">Chưa chọn</option>
                     <option value="engineering_tech">Kỹ thuật · Công nghệ</option>
                     <option value="finance_business">Tài chính · Kinh doanh</option>
                     <option value="medicine_research">Y dược · Nghiên cứu</option>
@@ -1091,6 +1099,7 @@ export function BirthProfileForm({
                 </button>
               </>
             ) : (
+              <>
               <button
                 type="button"
                 disabled={Boolean(form.dateError)}
@@ -1110,6 +1119,10 @@ export function BirthProfileForm({
                 <span className="relative z-10 whitespace-nowrap">Tìm giờ sinh phù hợp</span>
                 <ArrowRight size={16} aria-hidden="true" className="relative z-10 shrink-0" />
               </button>
+              <button type="button" className="vm-btn min-h-[46px]" onClick={() => form.handleSubmitStep(3)}>
+                Đọc phần chung
+              </button>
+              </>
             )}
           </div>
         </div>

@@ -136,7 +136,7 @@ describe('V5-05 Split Studio Core: 58/42 Astrolabe + Synced Live Reading Inspect
   beforeEach(() => {
     window.localStorage.clear();
     const castUrl = serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3, { realm: 'tu-vi' });
-    window.history.replaceState(null, '', `/app?tab=la-so${new URL(castUrl).hash}`);
+    window.history.replaceState(null, '', `/app${new URL(castUrl).hash}`);
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   });
 
@@ -188,7 +188,8 @@ describe('V5-05 Split Studio Core: 58/42 Astrolabe + Synced Live Reading Inspect
     fireEvent.click(screen.getByRole('button', { name: /Đóng ngăn giải nghĩa cung/i }));
 
     // Open 6 Chương Sâu & Hỏi Chuyên Gia via deep reading actions
-    fireEvent.click(screen.getByRole('button', { name: /Đọc 6 Chương Sâu/i }));
+    window.history.pushState(null, '', location.pathname + location.hash.replace(/&view=[^&]+/, '') + '&view=sau-chuong');
+    fireEvent(window, new PopStateEvent('popstate'));
     await waitFor(() => {
       expect(screen.getByTestId('reading-inspector').textContent).toContain('Bản Mệnh & Khí Chất Cốt Lõi');
     });
@@ -206,7 +207,7 @@ describe('V5-05 Split Studio Core: 58/42 Astrolabe + Synced Live Reading Inspect
     render(<App />);
 
     expect(await screen.findByTestId('plain-reading-view', {}, { timeout: 5000 })).toBeTruthy();
-    fireEvent.click(screen.getByTestId('studio-tier-board-btn'));
+    fireEvent.click(screen.getByRole('tab', { name: /12 Cung/i }));
 
     const grid = await screen.findByTestId('astrolabe-grid', {}, { timeout: 5000 });
     expect(screen.queryByTestId('studio-split-workspace')).toBeNull();
@@ -245,7 +246,7 @@ describe('V5-05 Split Studio Core: 58/42 Astrolabe + Synced Live Reading Inspect
 
     render(<App />);
 
-    expect(await screen.findByText(/Cần xác nhận giờ sinh/i, {}, { timeout: 5000 })).toBeTruthy();
+    expect(await screen.findByText(/giờ sinh chưa được xác nhận/i, {}, { timeout: 5000 })).toBeTruthy();
     expect(screen.queryByTestId('astrolabe-grid')).toBeNull();
 
     fireEvent.click(screen.getByTestId('studio-tier-board-btn'));

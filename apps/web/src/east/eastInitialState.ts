@@ -51,7 +51,7 @@ export function getInitialEastState(): InitialEastState {
       const saved = loadSavedProfiles();
       const hasSaved = saved.length > 0;
       const fallbackProfile: BirthProfileState = hasSaved
-        ? { ...saved[0]!, hasBirthDate: true, hasBirthTime: true }
+        ? saved[0]!
         : createBlankBirthProfile();
       return {
         profile: fallbackProfile,
@@ -79,17 +79,9 @@ export function buildFeedbackChartContext(
 ): import('../components/FeedbackWidget').FeedbackChartContext | null {
   if (!hasCast || !bundle || !hasRealBirthDate) return null;
   return {
-    birthDate: `${profile.year}-${pad2(profile.month)}-${pad2(profile.day)}`,
-    birthTime: `${pad2(profile.hour)}:${pad2(profile.minute)}`,
     timeMode: profile.timeMode ?? 'civil',
-    civilShichenVi: bundle.temporal.civilTime?.shichenBranchVi,
-    trueSolarTime: bundle.temporal.trueSolarTime.formattedTime,
-    trueSolarShichenVi: bundle.temporal.trueSolarTime.shichenBranchVi,
-    birthLocation: profile.birthLocation || bundle.temporal.location.canonicalName,
     activeSilo: profile.activeSilo,
     calendarMode: profile.calendarMode,
     leapMonthPolicy: profile.leapMonthPolicy,
-    chartSha256: bundle.chartSha256,
-    effectiveShichenBranch: bundle.effectiveShichenBranch ?? null,
   };
 }

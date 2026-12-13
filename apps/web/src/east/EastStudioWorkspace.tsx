@@ -43,6 +43,7 @@ export interface EastStudioWorkspaceProps {
   studioTier: StudioTierMode;
   onSelectStudioTier: (tier: StudioTierMode) => void;
   onSelectStudioView: (view: StudioWorkspaceView) => void;
+  section: 'bat-tu' | 'gieo-que';
   toolSubTab: ToolSubTabId;
   hasRealBirthDate: boolean;
   isLunarDivergentVnCn: boolean;
@@ -72,9 +73,6 @@ export interface EastStudioWorkspaceProps {
   readingMode: ReadingModeId;
   workspacePrefs: WorkspacePrefs;
   setWorkspacePrefs: React.Dispatch<React.SetStateAction<WorkspacePrefs>>;
-  splitContainerRef: React.RefObject<HTMLDivElement>;
-  isDraggingSplit: boolean;
-  setIsDraggingSplit: (dragging: boolean) => void;
   shareOpen: boolean;
   setShareOpen: React.Dispatch<React.SetStateAction<boolean>>;
   shareMaskName: boolean;
@@ -89,6 +87,8 @@ export interface EastStudioWorkspaceProps {
   onProceedStep2: () => void;
   onSkipToStep3: () => void;
   onRetryBundle: () => void;
+  rectBusy?: boolean;
+  onBackRectification?: () => void;
   onRetryRectification: () => void;
   onSelectToolSubTab: (next: ToolSubTabId) => void;
   onCastMaiHoa: () => void;
@@ -101,7 +101,7 @@ export interface EastStudioWorkspaceProps {
   onManualLockBranch: (branchIndex: number) => void;
   onResetRectification: () => void;
   onProceedToReading: () => void;
-  onStartRectificationFromUnknown: () => void;
+  onReadGeneral: () => void;
   onInspectPalace: (branchIndex: number) => void;
   onGoToRectification: () => void;
   onToggleSilo: (silo: ActiveSiloMode) => void;
@@ -124,7 +124,7 @@ export function EastStudioWorkspace({
   studioTier,
   onSelectStudioTier,
   onSelectStudioView,
-  toolSubTab,
+  toolSubTab, section,
   hasRealBirthDate,
   isLunarDivergentVnCn,
   isInvariantBundle,
@@ -167,6 +167,8 @@ export function EastStudioWorkspace({
   onSkipToStep3,
   onRetryBundle,
   onRetryRectification,
+  onBackRectification,
+  rectBusy,
   onSelectToolSubTab,
   onCastMaiHoa,
   onCastThreeCoins,
@@ -178,7 +180,7 @@ export function EastStudioWorkspace({
   onManualLockBranch,
   onResetRectification,
   onProceedToReading,
-  onStartRectificationFromUnknown,
+  onReadGeneral,
   onInspectPalace,
   onGoToRectification,
   onToggleSilo,
@@ -311,6 +313,8 @@ export function EastStudioWorkspace({
                 }
               >
                 <ExtendedToolsTab
+                  section={section}
+                  onChangeSection={onSelectStudioView}
                   initialSubTab={toolSubTab}
                   activeSubTab={toolSubTab}
                   onChangeSubTab={onSelectToolSubTab}
@@ -322,6 +326,8 @@ export function EastStudioWorkspace({
                   rectification={rectification}
                   rectError={rectError}
                   onRetryRectification={onRetryRectification}
+                  onBackRectification={onBackRectification}
+                  rectBusy={rectBusy}
                   userAge={userAge}
                   castMode={castMode}
                   onCastMaiHoa={onCastMaiHoa}
@@ -335,7 +341,7 @@ export function EastStudioWorkspace({
                   onManualLockBranch={onManualLockBranch}
                   onResetRectification={onResetRectification}
                   onProceedToReading={onProceedToReading}
-                  onStartRectificationFromUnknown={onStartRectificationFromUnknown}
+                  onReadGeneral={onReadGeneral}
                   onOpenHopBan={onOpenHopBan}
                   onOpenSavedProfiles={onOpenSavedProfiles}
                   onOpenPoster={onOpenPoster}
@@ -418,6 +424,7 @@ export function EastStudioWorkspace({
                         onSelectStudioTier('board');
                       }
                     }}
+                    onOpenAnnual={() => onSelectStudioView('tong-quan')}
                     onOpenQa={() => onSelectStudioView('hoi-chuyen-gia')}
                     onOpenHandbook={() => onSelectStudioView('sau-chuong')}
                     onOpenBaziLiuyao={() => onSelectStudioView('bat-tu')}

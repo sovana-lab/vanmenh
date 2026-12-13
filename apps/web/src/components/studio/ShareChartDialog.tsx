@@ -26,6 +26,9 @@ export interface ShareChartDialogProps {
   onToggleShareMask: (masked: boolean) => void;
   onCopyShareUrl: () => void;
   onCopyTextDossier: () => void;
+  onCopyAiPrompt?: () => void;
+  onPrint?: () => void;
+  onOpenPoster?: () => void;
 }
 
 function ShareChartBody({
@@ -36,6 +39,9 @@ function ShareChartBody({
   onToggleShareMask,
   onCopyShareUrl,
   onCopyTextDossier,
+  onCopyAiPrompt,
+  onPrint,
+  onOpenPoster,
 }: Omit<ShareChartDialogProps, 'open' | 'onOpenChange'>) {
   return (
     <div className="flex flex-col gap-3.5 pt-2 text-[var(--ink-deep)]">
@@ -48,12 +54,12 @@ function ShareChartBody({
           className="h-4 w-4 accent-[var(--vermilion-anchor)]"
         />
         <Shield size={15} aria-hidden="true" className="text-[var(--astral-gold-ink)] shrink-0" />
-        <span>Ẩn họ tên thật trong liên kết chia sẻ</span>
+        <span>Ẩn họ tên trong liên kết, bản chữ và nội dung cho AI</span>
       </label>
 
       <div className="flex flex-col gap-1.5">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-          Liên kết chia sẻ riêng tư (Không gửi máy chủ)
+        <span className="text-sm font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+          Xem trước liên kết
         </span>
         <div
           data-testid="share-url-preview"
@@ -82,15 +88,31 @@ function ShareChartBody({
         >
           {copiedDossierToast ? <Check size={16} aria-hidden="true" /> : <FileText size={16} aria-hidden="true" />}
           <span>
-            {copiedDossierToast ? 'Đã sao chép toàn văn (.TXT)' : 'Sao chép toàn văn (.TXT)'}
+            {copiedDossierToast ? 'Đã sao chép văn bản' : 'Sao chép văn bản'}
           </span>
         </button>
       </div>
 
-      <p className="m-0 flex items-center gap-1.5 text-xs text-[var(--ink-muted)]">
+      <p className="m-0 flex items-center gap-1.5 text-sm text-[var(--ink-secondary)]">
         <Copy size={13} aria-hidden="true" className="shrink-0" />
-        <span>Toàn bộ thông số được giữ trực tiếp trên trình duyệt để bảo vệ quyền riêng tư.</span>
+        <span>{shareMaskName
+          ? 'Bản chữ và nội dung cho AI ẩn ngày, giờ cụ thể và nơi sinh nhưng vẫn có dữ liệu lá số. Kiểm tra riêng bản in và ảnh.'
+          : 'Liên kết và các bản sao có thể chứa họ tên và thông tin sinh. Chỉ gửi cho người bạn tin cậy.'}</span>
       </p>
+      {(onCopyAiPrompt || onPrint || onOpenPoster) && (
+        <div className="flex flex-wrap gap-2">
+          {[
+            { label: 'Sao chép cho AI', action: onCopyAiPrompt },
+            { label: 'In lá số', action: onPrint },
+            { label: 'Tạo ảnh lá số', action: onOpenPoster },
+          ].map(({ label, action }) => action && (
+            <button key={label} type="button" onClick={action}
+              className="min-h-[44px] rounded-sm border border-[var(--border-strong)] px-3 text-sm hover:bg-[var(--bg-elevated)]">
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -107,9 +129,9 @@ export function ShareChartDialog({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent data-testid="share-chart-dialog">
           <DialogHeader>
-            <DialogTitle>Chia sẻ &amp; Xuất Hồ Sơ Lá Số</DialogTitle>
+            <DialogTitle>Chia sẻ lá số</DialogTitle>
             <DialogDescription>
-              Gửi liên kết lá số hoặc sao chép bản tóm tắt toàn văn thuần chữ.
+              Tùy chọn này chỉ ẩn họ tên trong liên kết. Người có liên kết vẫn xem được ngày sinh, thông tin giờ sinh, nơi sinh và nơi ở nếu bạn đã nhập.
             </DialogDescription>
           </DialogHeader>
           <ShareChartBody {...bodyProps} />
@@ -124,9 +146,9 @@ export function ShareChartDialog({
         <DrawerHeader>
           <div className="flex items-start justify-between gap-2">
             <div className="flex flex-col gap-1 min-w-0">
-              <DrawerTitle>Chia sẻ &amp; Xuất Hồ Sơ Lá Số</DrawerTitle>
+              <DrawerTitle>Chia sẻ lá số</DrawerTitle>
               <DrawerDescription>
-                Gửi liên kết lá số hoặc sao chép bản tóm tắt toàn văn thuần chữ.
+                Tùy chọn này chỉ ẩn họ tên trong liên kết. Người có liên kết vẫn xem được ngày sinh, thông tin giờ sinh, nơi sinh và nơi ở nếu bạn đã nhập.
               </DrawerDescription>
             </div>
             <DrawerClose asChild>

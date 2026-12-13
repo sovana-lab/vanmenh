@@ -98,6 +98,7 @@ export function useBirthProfileForm({
   const hasBirthDate = profile.hasBirthDate !== false;
   const hasBirthTime = profile.hasBirthTime !== false;
 
+  const [timeError, setTimeError] = useState<string | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [openCalendarNote, setOpenCalendarNote] = useState<
     'festival' | 'solarTerm' | 'divergence' | null
@@ -242,8 +243,12 @@ export function useBirthProfileForm({
     }
   }, [hasBirthDate, profile.inputCalendarType, profile.lunarDay, profile.lunarMonth, profile.lunarYear]);
 
+  // Keep partially typed values until both parts form a real clock.
+  const editingTime = useRef(false);
   useEffect(() => {
-    if (!hasBirthTime) {
+    if (editingTime.current && profile.hourCertaintyMode === 'EXACT_TIME') return;
+    setTimeError(null);
+    if (!hasBirthTime || profile.hourCertaintyMode !== 'EXACT_TIME') {
       setHourDraft('');
       setMinuteDraft('');
       return;
@@ -776,73 +781,43 @@ export function useBirthProfileForm({
     }
   }
 
-  function handleHourChange(raw: string) {
-    const next = digitsOnly(raw, 2);
-    setHourDraft(next);
-    if (next === '') return;
-    const h = Number(next);
-    if (Number.isInteger(h) && h >= 0 && h <= 23) {
-      onUpdateProfile({
-        hour: h,
-        hasBirthTime: true,
-        lockedShichenBranch: null,
-        ...(hasBirthDate ? { id: 'custom' } : {}),
-      });
-    }
+  function editClock(h: string, m: string) {
+    const valid = !!h && !!m && Number(h) < 24 && Number(m) < 60;
+    editingTime.current = !valid;
+    setHourDraft(h);
+    setMinuteDraft(m);
+    setTimeError(null);
+    pendingSubmitTargetRef.current = null;
+    onUpdateProfile({
+      ...(valid ? { hour: Number(h), minute: Number(m) } : {}),
+      hasBirthTime: valid, hourOrigin: 'entered', hospitalVerifiedHour: false,
+      lockedShichenBranch: null, ...(hasBirthDate ? { id: 'custom' } : {}),
+    });
   }
 
-  function handleHourBlur() {
-    if (hourDraft === '') {
-      if (hasBirthTime) {
-        setHourDraft(String(profile.hour));
-      }
-      return;
-    }
-    const clamped = Math.min(23, Math.max(0, Number(hourDraft) || 0));
-    setHourDraft(String(clamped));
-    onUpdateProfile({
-      hour: clamped,
-      hasBirthTime: true,
-      lockedShichenBranch: null,
-      ...(hasBirthDate ? { id: 'custom' } : {}),
-    });
+  function handleHourChange(raw: string) {
+    editClock(digitsOnly(raw, 2), minuteDraft);
   }
 
   function handleMinuteChange(raw: string) {
-    const next = digitsOnly(raw, 2);
-    setMinuteDraft(next);
-    if (next === '') return;
-    const m = Number(next);
-    if (Number.isInteger(m) && m >= 0 && m <= 59) {
-      onUpdateProfile({
-        minute: m,
-        hasBirthTime: true,
-        lockedShichenBranch: null,
-        ...(hasBirthDate ? { id: 'custom' } : {}),
-      });
-    }
+    editClock(hourDraft, digitsOnly(raw, 2));
   }
 
-  function handleMinuteBlur() {
-    if (minuteDraft === '') {
-      if (hasBirthTime) {
-        setMinuteDraft(String(profile.minute));
-      }
-      return;
+  function handleClockBlur() {
+    if (Number(hourDraft) > 23 || Number(minuteDraft) > 59) {
+      setTimeError('Giờ từ 0 đến 23, phút từ 0 đến 59.');
     }
-    const clamped = Math.min(59, Math.max(0, Number(minuteDraft) || 0));
-    setMinuteDraft(String(clamped));
-    onUpdateProfile({
-      minute: clamped,
-      hasBirthTime: true,
-      lockedShichenBranch: null,
-      ...(hasBirthDate ? { id: 'custom' } : {}),
-    });
   }
 
   function handleCertaintyModeChange(mode: BirthTimeCertaintyMode) {
+    if (mode === profile.hourCertaintyMode) return;
+    editingTime.current = false;
+    setTimeError(null);
+    pendingSubmitTargetRef.current = null;
     if (mode === 'EXACT_TIME') {
       onUpdateProfile({
+        hasBirthTime: false,
+        hospitalVerifiedHour: false,
         hourCertaintyMode: 'EXACT_TIME',
         lockedShichenBranch: null,
         ...(hasBirthDate ? { id: 'custom' } : {}),
@@ -852,6 +827,7 @@ export function useBirthProfileForm({
         TIME_WINDOW_CHIPS.find((c) => c.id === profile.birthTimeWindow) ?? TIME_WINDOW_CHIPS[0]!;
       onUpdateProfile({
         hourCertaintyMode: 'TIME_WINDOW',
+        hasBirthTime: false,
         birthTimeWindow: chip.id,
         hour: chip.repHour,
         minute: chip.repMinute,
@@ -862,6 +838,7 @@ export function useBirthProfileForm({
     } else {
       onUpdateProfile({
         hourCertaintyMode: 'UNKNOWN',
+        hasBirthTime: false,
         hour: 12,
         minute: 0,
         hospitalVerifiedHour: false,
@@ -874,6 +851,7 @@ export function useBirthProfileForm({
   function handleSelectWindowChip(chip: (typeof TIME_WINDOW_CHIPS)[number]) {
     onUpdateProfile({
       hourCertaintyMode: 'TIME_WINDOW',
+      hasBirthTime: false,
       birthTimeWindow: chip.id,
       hour: chip.repHour,
       minute: chip.repMinute,
@@ -885,6 +863,12 @@ export function useBirthProfileForm({
 
   function handleSubmitStep(target: 2 | 3) {
     if (dateError) return;
+    if (profile.hourCertaintyMode === 'EXACT_TIME' && (!hasBirthTime || !hourDraft || !minuteDraft ||
+      Number(hourDraft) > 23 || Number(minuteDraft) > 59)) {
+      setTimeError('Hãy nhập đủ giờ và phút, hoặc chọn Khoảng buổi hay Chưa rõ giờ.');
+      document.getElementById(!hourDraft || Number(hourDraft) > 23 ? 'vm-hour' : 'vm-minute')?.focus();
+      return;
+    }
     if (isLunar && isConvertingCalendar) {
       pendingSubmitTargetRef.current = target;
       return;
@@ -1022,9 +1006,10 @@ export function useBirthProfileForm({
     handleDateArrowStep,
     handleDateBlur,
     handleHourChange,
-    handleHourBlur,
+    timeError,
+    handleHourBlur: handleClockBlur,
     handleMinuteChange,
-    handleMinuteBlur,
+    handleMinuteBlur: handleClockBlur,
     handleCertaintyModeChange,
     handleSelectWindowChip,
     handleSubmitStep,

@@ -1,230 +1,141 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  initRectification,
-  stepRectification,
-  toBirthInputPayload,
-  type RectificationAnswerInput,
-} from '../lib/apiClient';
-import type {
-  BirthProfileState,
-  OverviewSubView,
-  PrimaryTabId,
-  ToolSubTabId,
-} from '../lib/urlState';
+import { initRectification, stepRectification, toBirthInputPayload, type RectificationAnswerInput } from '../lib/apiClient';
+import { hasExactClock, hasResolvedHour, type BirthProfileState } from '../lib/urlState';
 import type {
   RectificationHeadToHeadChoice,
   RectificationLifeEventAnchor,
   WebRectificationViewModel,
 } from '../types/viewModels';
-import type { InspectorTabId } from '../components/studio/LiveReadingInspector';
 
-export type RectStatusOverride =
-  | 'IN_PROGRESS'
-  | 'LOCKED'
-  | 'INVARIANT_INTERSECTION'
-  | 'HOSPITAL_VERIFIED'
-  | null;
+export type RectStatusOverride = WebRectificationViewModel['status'] | null;
 
-export interface UseEastRectificationParams {
-  profile: BirthProfileState;
-  setProfile: React.Dispatch<React.SetStateAction<BirthProfileState>>;
-  hasCast: boolean;
-  primaryTab: PrimaryTabId;
-  toolSubTab: ToolSubTabId;
-  setPrimaryTab: React.Dispatch<React.SetStateAction<PrimaryTabId>>;
-  setOverviewSubView: React.Dispatch<React.SetStateAction<OverviewSubView>>;
-  setInspectorTab: React.Dispatch<React.SetStateAction<InspectorTabId>>;
+interface Evidence {
+  answers: RectificationAnswerInput[];
+  events: RectificationLifeEventAnchor[];
+  choice?: RectificationHeadToHeadChoice;
 }
 
-export function useEastRectification({
-  profile,
-  setProfile,
-  hasCast,
-  primaryTab,
-  toolSubTab,
-  setPrimaryTab,
-  setOverviewSubView,
-  setInspectorTab,
-}: UseEastRectificationParams) {
-  const [rectification, setRectification] = useState<WebRectificationViewModel | null>(null);
-  const [rectAnswers, setRectAnswers] = useState<RectificationAnswerInput[]>([]);
-  const [rectLifeEvents, setRectLifeEvents] = useState<RectificationLifeEventAnchor[]>([]);
-  const [rectStatusOverride, setRectStatusOverride] = useState<RectStatusOverride>(null);
-  const [rectError, setRectError] = useState<string | null>(null);
+interface Session {
+  key: string;
+  evidence: Evidence;
+  result: WebRectificationViewModel | null;
+  error: string | null;
+  pending: boolean;
+}
 
-  const effectiveRectStatus =
-    rectStatusOverride ?? (rectification ? rectification.status : null);
+interface Params {
+  profile: BirthProfileState;
+  setProfile: React.Dispatch<React.SetStateAction<BirthProfileState>>;
+  active: boolean;
+  onRead: () => void;
+}
+
+const emptyEvidence: Evidence = { answers: [], events: [] };
+
+export function useEastRectification({ profile, setProfile, active, onRead }: Params) {
+  // The server chooses age cohorts from today's date, not the forecast year.
+  const key = JSON.stringify({ ...toBirthInputPayload(profile), targetYear: undefined });
+  const [session, setSession] = useState<Session | null>(null);
+  const controller = useRef<AbortController | null>(null);
+  const current = session?.key === key ? session : null;
+  const evidence = current?.evidence ?? emptyEvidence;
+  const rectification = current?.result ?? null;
 
   const clearRectificationState = useCallback(() => {
-    setRectAnswers([]);
-    setRectStatusOverride(null);
-    setRectification(null);
+    controller.current?.abort();
+    controller.current = null;
+    setSession(null);
   }, []);
 
-  const startRectificationSession = useCallback(
-    async (
-      targetProfile: BirthProfileState,
-      lifeEventsOverride?: readonly RectificationLifeEventAnchor[],
-    ) => {
-      setRectError(null);
-      try {
-        const res = await initRectification(
-          toBirthInputPayload(targetProfile),
-          undefined,
-          lifeEventsOverride ?? rectLifeEvents,
-        );
-        setRectification(res);
-        setRectAnswers([]);
-        setRectStatusOverride(null);
-      } catch (err) {
-        setRectError(
-          err instanceof Error ? err.message : 'Không thể khởi tạo phiên Khảo giờ sinh.',
-        );
-      }
-    },
-    [rectLifeEvents],
-  );
-
-  // Auto-init rectification session when landing directly on #step=2 / realm=khao-gio
-  const didAutoInitRectRef = useRef(false);
-  useEffect(() => {
-    if (
-      !didAutoInitRectRef.current &&
-      hasCast &&
-      primaryTab === 'cong-cu' &&
-      toolSubTab === 'khao-gio' &&
-      !rectification
-    ) {
-      didAutoInitRectRef.current = true;
-      void startRectificationSession(profile);
+  const run = useCallback(async (next: Evidence) => {
+    if (controller.current) return;
+    const ctrl = new AbortController();
+    controller.current = ctrl;
+    const input = toBirthInputPayload(profile);
+    setSession(prev => ({
+      key, evidence: next, result: prev?.key === key ? prev.result : null, pending: true, error: null,
+    }));
+    try {
+      const result = next.answers.length || next.choice
+        ? await stepRectification(input, next.answers, ctrl.signal, {
+            lifeEvents: next.events, ...(next.choice ? { headToHeadChoice: next.choice } : {}),
+          })
+        : await initRectification(input, ctrl.signal, next.events);
+      if (ctrl.signal.aborted) return;
+      setSession({
+        key, evidence: next, pending: false, error: null,
+        result: next.choice ? { ...result, headToHeadChoice: next.choice, headToHeadChallenge: null } : result,
+      });
+    } catch (err) {
+      if (ctrl.signal.aborted) return;
+      setSession({
+        key, evidence: next, pending: false, result: null,
+        error: err instanceof Error ? err.message : 'Không thể cập nhật câu trả lời.',
+      });
+    } finally {
+      if (controller.current === ctrl) controller.current = null;
     }
-  }, [hasCast, primaryTab, toolSubTab, rectification, profile, startRectificationSession]);
+  }, [key, profile]);
 
-  const handleAnswerRectQuestion = useCallback(
-    async (questionId: string, optionId: string) => {
-      const nextAnswers = [
-        ...rectAnswers.filter((a) => a.questionId !== questionId),
-        { questionId, optionId },
-      ];
-      setRectAnswers(nextAnswers);
-      setRectError(null);
-      try {
-        const res = await stepRectification(toBirthInputPayload(profile), nextAnswers, undefined, {
-          lifeEvents: rectLifeEvents,
-        });
-        setRectification(res);
-        if (res.status === 'LOCKED') {
-          setProfile((prev) => ({
-            ...prev,
-            lockedShichenBranch: res.topBranchIndex,
-          }));
-          setRectStatusOverride('LOCKED');
-        }
-      } catch (err) {
-        setRectError(err instanceof Error ? err.message : 'Không thể cập nhật câu trả lời.');
-      }
-    },
-    [profile, rectAnswers, rectLifeEvents, setProfile],
-  );
+  useEffect(() => {
+    setSession(prev => prev?.key === key ? prev : null);
+    return () => {
+      controller.current?.abort();
+      controller.current = null;
+    };
+  }, [key]);
 
-  const handleLifeEventsChange = useCallback(
-    async (nextLifeEvents: RectificationLifeEventAnchor[]) => {
-      setRectLifeEvents(nextLifeEvents);
-      setRectError(null);
-      try {
-        const res =
-          rectAnswers.length > 0
-            ? await stepRectification(toBirthInputPayload(profile), rectAnswers, undefined, {
-                lifeEvents: nextLifeEvents,
-              })
-            : await initRectification(toBirthInputPayload(profile), undefined, nextLifeEvents);
-        setRectification(res);
-        if (res.status === 'LOCKED') {
-          setProfile((prev) => ({
-            ...prev,
-            lockedShichenBranch: res.topBranchIndex,
-          }));
-          setRectStatusOverride('LOCKED');
-        }
-      } catch (err) {
-        setRectError(
-          err instanceof Error ? err.message : 'Không thể cập nhật mốc biến cố cuộc đời.',
-        );
-      }
-    },
-    [profile, rectAnswers, setProfile],
-  );
+  useEffect(() => {
+    if (!active || current) return;
+    // Cancel the first development StrictMode mount before sending any data.
+    const timer = window.setTimeout(() => void run(emptyEvidence), 0);
+    return () => window.clearTimeout(timer);
+  }, [active, current, run]);
 
-  const handleHeadToHeadChoice = useCallback(
-    async (choice: RectificationHeadToHeadChoice) => {
-      setRectError(null);
-      try {
-        const res = await stepRectification(toBirthInputPayload(profile), rectAnswers, undefined, {
-          lifeEvents: rectLifeEvents,
-          headToHeadChoice: choice,
-        });
-        setRectification(res);
-        if (res.status === 'LOCKED') {
-          setProfile((prev) => ({
-            ...prev,
-            lockedShichenBranch: res.topBranchIndex,
-          }));
-          setRectStatusOverride('LOCKED');
-        }
-      } catch (err) {
-        setRectError(
-          err instanceof Error ? err.message : 'Không thể cập nhật lựa chọn đối chiếu A/B.',
-        );
-      }
-    },
-    [profile, rectAnswers, rectLifeEvents, setProfile],
-  );
+  function handleAnswerRectQuestion(questionId: string, optionId: string) {
+    const index = evidence.answers.findIndex(answer => answer.questionId === questionId);
+    const prefix = index === -1 ? evidence.answers : evidence.answers.slice(0, index);
+    return run({ events: evidence.events, answers: [...prefix, { questionId, optionId }] });
+  }
 
-  const handleConfirmHospitalHour = useCallback(() => {
-    setProfile((prev) => ({ ...prev, hospitalVerifiedHour: true }));
-    setRectStatusOverride('HOSPITAL_VERIFIED');
-    setPrimaryTab('la-so');
-    setOverviewSubView('bat-mach');
-    setInspectorTab('tong-quan');
-  }, [setInspectorTab, setOverviewSubView, setPrimaryTab, setProfile]);
+  function handleSelectAndOpenRectificationBranch(branch: number) {
+    if (current?.pending || !Number.isInteger(branch) || branch < 0 || branch > 11) return;
+    const estimated = rectification?.status === 'LOCKED' && rectification.topBranchIndex === branch &&
+      profile.lockedShichenBranch === null;
+    setProfile(prev => ({
+      ...prev, lockedShichenBranch: branch, hospitalVerifiedHour: false,
+      hourOrigin: estimated ? 'estimated' : 'manual',
+    }));
+    clearRectificationState();
+    onRead();
+  }
 
-  const handleSelectAndOpenRectificationBranch = useCallback(
-    (branchIndex: number) => {
-      setProfile((prev) => ({ ...prev, lockedShichenBranch: branchIndex }));
-      setRectStatusOverride('LOCKED');
-      setPrimaryTab('la-so');
-      setOverviewSubView('bat-mach');
-      setInspectorTab('tong-quan');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    },
-    [setInspectorTab, setOverviewSubView, setPrimaryTab, setProfile],
-  );
+  function handleConfirmHospitalHour() {
+    if (!hasExactClock(profile)) return;
+    setProfile(prev => ({ ...prev, hospitalVerifiedHour: true, lockedShichenBranch: null, hourOrigin: 'entered' }));
+    clearRectificationState();
+    onRead();
+  }
 
-  const handleResetRectification = useCallback(() => {
-    setRectAnswers([]);
-    setRectStatusOverride(null);
-    const nextProfile: BirthProfileState = { ...profile, lockedShichenBranch: null };
-    setProfile(nextProfile);
-    void startRectificationSession(nextProfile);
-  }, [profile, setProfile, startRectificationSession]);
+  function handleResetRectification() {
+    clearRectificationState();
+    setProfile(prev => ({ ...prev, lockedShichenBranch: null, hospitalVerifiedHour: false }));
+  }
+
+  // A proposed hour only becomes a chart input when the reader accepts it.
+  const effectiveRectStatus: RectStatusOverride = !hasResolvedHour(profile) ? 'INVARIANT_INTERSECTION'
+    : profile.lockedShichenBranch !== null ? 'LOCKED'
+    : profile.hospitalVerifiedHour ? 'HOSPITAL_VERIFIED' : null;
 
   return {
-    rectification,
-    rectAnswers,
-    rectLifeEvents,
-    rectStatusOverride,
-    rectError,
-    effectiveRectStatus,
-    setRectification,
-    setRectAnswers,
-    setRectStatusOverride,
-    clearRectificationState,
-    startRectificationSession,
-    handleAnswerRectQuestion,
-    handleLifeEventsChange,
-    handleHeadToHeadChoice,
-    handleConfirmHospitalHour,
-    handleSelectAndOpenRectificationBranch,
-    handleResetRectification,
+    rectification, rectAnswers: evidence.answers, rectLifeEvents: evidence.events,
+    rectBusy: Boolean(current?.pending), rectError: current?.error ?? null, effectiveRectStatus,
+    clearRectificationState, handleAnswerRectQuestion, handleConfirmHospitalHour,
+    handleSelectAndOpenRectificationBranch, handleResetRectification,
+    retryRectification: () => run(evidence),
+    handleBackRectification: () => run({ answers: evidence.answers.slice(0, -1), events: evidence.events }),
+    handleLifeEventsChange: (events: RectificationLifeEventAnchor[]) =>
+      run({ answers: evidence.answers, events: events.slice(0, 3) }),
+    handleHeadToHeadChoice: (choice: RectificationHeadToHeadChoice) => run({ ...evidence, choice }),
   };
 }
