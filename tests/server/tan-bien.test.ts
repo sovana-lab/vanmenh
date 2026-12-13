@@ -45,3 +45,10 @@ it('keeps reviewed interpretations and disputed variants outside direct quotatio
     'VM-CC-091', 'VM-CC-092', 'VM-TT-014', 'VM-TT-028', 'VM-TT-031', 'VM-TT-032', 'VM-TT-035',
   ]);
 });
+
+it('links 24 star and palace topics without certifying the modern interpretation', () => {
+  const links = rules.map(reviewTanBien).filter(r => r.classicalSource.startsWith('Đối chiếu chủ đề'));
+  expect(links).toHaveLength(24);
+  expect(links.find(r => r.id === 'VM-CT-049')?.classicalSource).toContain('4.2.3');
+  expect(links.find(r => r.id === 'VM-CT-144')?.classicalSource).toContain('11.2.10');
+});

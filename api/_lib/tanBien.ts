@@ -25,11 +25,38 @@ const bright = (star: string): ConditionAST => ({
 const meets = (star: string): ConditionAST => ({ op: 'star_in_tam_phuong', palace: 'Mệnh', star });
 const all = (...args: ConditionAST[]): ConditionAST => ({ op: 'and', args });
 
+const topicSections: Record<string, string> = {
+  'VM-CT-049': '4.2.3',
+  'VM-CT-050': '4.2.3',
+  'VM-CT-051': '8.3',
+  'VM-CT-052': '8.3',
+  'VM-CT-053': '12.3',
+  'VM-CT-054': '12.3',
+  'VM-CT-055': '14.3',
+  'VM-CT-056': '14.3',
+  'VM-CT-057': '7.3',
+  'VM-CT-058': '6.1.3',
+  'VM-CT-059': '10.3',
+  'VM-CT-060': '11.2.2',
+  'VM-CT-133': '4.2.12',
+  'VM-CT-134': '4.2.12',
+  'VM-CT-135': '8.12',
+  'VM-CT-136': '8.12',
+  'VM-CT-137': '12.12',
+  'VM-CT-138': '12.12',
+  'VM-CT-139': '14.12',
+  'VM-CT-140': '14.12',
+  'VM-CT-141': '7.11',
+  'VM-CT-142': '6.1.12',
+  'VM-CT-143': '10.12',
+  'VM-CT-144': '11.2.10',
+};
+
 export function reviewTanBien(rule: VanmenhRuleIR): VanmenhRuleIR {
   if (!rule.classicalSource.includes('Tân Biên')) return rule;
   let when = rule.when;
   let claimVi = rule.claimVi;
-  let reference = '';
+  let reference = topicSections[rule.id] ?? '';
   switch (rule.id) {
     case 'VM-CC-031':
       reference = '19.2.7';
@@ -64,6 +91,7 @@ export function reviewTanBien(rule: VanmenhRuleIR): VanmenhRuleIR {
   const { hanziOriginal, hanViet, literalMeaningVi, ...base } = rule;
   const source = reference ? 'Tân Biên, phần II mục ' + reference : rule.classicalSource;
   return { ...base, when, claimVi, classicalStatus: 'editorial_synthesis',
-    classicalSource: reference ? 'Diễn giải theo điều kiện trong ' + source
+    classicalSource: topicSections[rule.id] ? 'Đối chiếu chủ đề · ' + source + ' · Lời diễn giải của ứng dụng'
+      : reference ? 'Diễn giải theo điều kiện trong ' + source
       : 'Tổng hợp chưa xác minh từng luận điểm · ' + source };
 }
