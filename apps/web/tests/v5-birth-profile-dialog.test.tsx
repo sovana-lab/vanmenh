@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { DEMO_PRESETS, serializeProfileToUrl } from '../src/lib/urlState';
@@ -76,6 +76,39 @@ describe('V5-04 Sleek 4-Row Onboarding Card & BirthProfileDialog (Radix Dialog /
     // The first cast loads the reading chunk and waits for the bundle request.
     expect(await screen.findByTestId('plain-reading-view', {}, { timeout: 5000 })).toBeTruthy();
     expect(screen.queryByTestId('birth-profile-onboarding-card')).toBeNull();
+  });
+
+  it('opens the reading with the converted date when submitted before lunar conversion finishes', async () => {
+    mockViewport(true);
+    stubStudioFetch();
+    const studioFetch = globalThis.fetch;
+    let finishConversion: ((response: Response) => void) | undefined;
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) === '/api/calendar/convert' && JSON.parse(String(init?.body)).day === 15) {
+        return new Promise<Response>((resolve) => { finishConversion = resolve; });
+      }
+      return studioFetch(input, init);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<App />);
+    fireEvent.click(screen.getByText('Âm lịch', { exact: true }));
+    for (const [field, value] of Object.entries({ day: '15', month: '5', year: '1992', hour: '9', minute: '30' })) {
+      fireEvent.change(document.getElementById('vm-' + field)!, { target: { value } });
+    }
+
+    expect(finishConversion).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: /Lập lá số/i }));
+    expect(screen.queryByTestId('plain-reading-view')).toBeNull();
+    await act(async () => {
+      finishConversion!(new Response(JSON.stringify({
+        solar: { year: 1992, month: 6, day: 15 },
+        lunar: { lunarYear: 1992, lunarMonth: 5, lunarDay: 15, isLeapMonth: false },
+      })));
+    });
+
+    expect(await screen.findByTestId('plain-reading-view', {}, { timeout: 5000 })).toBeTruthy();
+    const request = fetchMock.mock.calls.find(([url]) => url === '/api/chart/bundle');
+    expect(JSON.parse(String(request?.[1]?.body)).birthInput).toMatchObject({ year: 1992, month: 6, day: 15 });
   });
 
   it('opens BirthProfileDialog inside Radix Dialog on Desktop when clicking Lập hồ sơ mới from profile menu without leaving Studio', async () => {
