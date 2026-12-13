@@ -1,3 +1,4 @@
+import { palaceGuide } from './palaceGuide';
 import { cueFor, suggestions } from './readingCopy';
 import { STAR_EVERYDAY_SYMBOLISM } from '../../lib/everydaySymbolism';
 import type { BirthProfileState } from '../../lib/urlState';
@@ -328,7 +329,7 @@ export function buildPlainReadingModel(
     profileLabelVi: profile.fullName.trim() || 'Bạn',
     contextMetaVi: 'Theo ngày và giờ sinh',
     heroVerdictVi: cue?.portrait ?? 'Chưa đủ dữ liệu để đọc nét riêng của bạn.',
-    heroSubtitleVi: cycle ? `Từ ${cycle.startAge} đến ${cycle.endAge} tuổi, chủ đề đáng để bạn suy ngẫm là ${PALACE_LIFE_MEANING[cycle.palaceName]?.label.toLowerCase().replace(' & ', ' và ') ?? 'những thay đổi trong cuộc sống'}.` : '',
+    heroSubtitleVi: cycle ? `Giai đoạn ${cycle.startYear}–${cycle.endYear} (${cycle.startAge}–${cycle.endAge} tuổi âm) gợi bạn nhìn lại ${PALACE_LIFE_MEANING[cycle.palaceName]?.label.toLowerCase().replace(' & ', ' và ') ?? 'những thay đổi trong cuộc sống'}.` : '',
     keyTakeawaysVi: points,
     primaryFocus: {
       kickerVi: 'Thử hôm nay',
@@ -359,44 +360,15 @@ export function buildPalacePlainSummary(
     scope: 'một khía cạnh riêng trong đời sống của bạn',
   };
   const { tone, label } = toneFromScore(palaceScore?.score);
-  const starTraits = describePalaceStarsEveryday(palace);
-  const effectiveStars = getEffectiveMajorStars(palace);
-
-  const sihuaNotes: string[] = [];
-  for (const st of [...effectiveStars, ...palace.minorStars]) {
-    if (st.sihuaTransform === 'Hóa Lộc') {
-      sihuaNotes.push('Có điểm hanh thông tự nhiên, dễ mở ra cơ hội thuận lợi.');
-    } else if (st.sihuaTransform === 'Hóa Quyền') {
-      sihuaNotes.push('Có xu hướng chủ động cầm trịch và muốn tự quyết rõ ràng.');
-    } else if (st.sihuaTransform === 'Hóa Khoa') {
-      sihuaNotes.push('Dễ giữ được uy tín và tìm ra cách xử lý êm đẹp khi có việc phát sinh.');
-    } else if (st.sihuaTransform === 'Hóa Kỵ') {
-      sihuaNotes.push('Có điểm cần thận trọng để tránh lo nghĩ nhiều hoặc hiểu lầm không đáng có.');
-    }
+  const { overview, question, caution, action: actionTipVi } = palaceGuide(palace);
+  const traits: string[] = [];
+  if (caution) traits.push(caution);
+  if (question) traits.push(question);
+  if (palace.palaceName === 'Mệnh' && cueFor(palace)) {
+    const { everydayTrait, trigger } = describePalaceStarsEveryday(palace);
+    traits.unshift(ensureSentence(everydayTrait));
+    if (trigger) traits.push(ensureSentence(trigger));
   }
-  const uniqueSihua = Array.from(new Set(sihuaNotes)).slice(0, 2);
-
-  const traits: string[] = [
-    ensureSentence(`Nét nổi bật: ${starTraits.everydayTrait}`),
-    ensureSentence(`Cách xử lý quen thuộc: ${starTraits.workHabit}`),
-    ...uniqueSihua,
-  ];
-  if (palace.tuanTrung || palace.trietLo) {
-    traits.push('Giai đoạn đầu thường cần thêm chút kiên nhẫn và kiểm tra kỹ trước khi đi nhanh.');
-  }
-
-  const overview = palaceScore?.summaryVi
-    ? translateToPlainVi(palaceScore.summaryVi)
-    : ensureSentence(
-        `Phần này phản ánh ${lifeInfo.scope}. Xu hướng tự nhiên của bạn ở đây là ${starTraits.everydayTrait}`,
-      );
-
-  const actionTipVi =
-    tone === 'mindful'
-      ? `Nên đi chậm lại một nhịp ở mảng ${lifeInfo.label.toLowerCase()}, giữ mọi trao đổi rõ ràng và ưu tiên sự bền vững.`
-      : tone === 'good'
-        ? `Đây là vùng năng lượng khá thuận lợi — bạn có thể chủ động đầu tư thời gian để phát huy rõ hơn.`
-        : `Giữ nếp đều đặn và tránh thay đổi quá đột ngột sẽ giúp mảng ${lifeInfo.label.toLowerCase()} ổn định lâu dài.`;
 
   return {
     palaceTitlePlainVi: lifeInfo.label,

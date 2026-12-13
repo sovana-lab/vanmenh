@@ -176,7 +176,7 @@ export function EastLandingShell({
             >
               <FolderHeart size={16} aria-hidden="true" />
               <span className="vm-header-desktop-only">Đã lưu</span>
-              <span>({savedProfilesCount})</span>
+              <span className="max-[419px]:hidden">({savedProfilesCount})</span>
             </button>
 
             {hasCast && bundle && !isAgentsRoute && (

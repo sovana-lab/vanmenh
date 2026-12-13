@@ -157,7 +157,7 @@ const PALACE_GLOSSARY_ENTRIES: readonly GlossaryEntry[] = [
     aliases: ['Cung Thân', 'Thân cung'],
     inlineTerms: ['Cung Thân', 'Thân cung'],
     category: 'cung',
-    shortMeaningVi: 'Xu hướng hành động và trọng tâm cuộc sống rõ dần từ khoảng sau tuổi 30.',
+    shortMeaningVi: 'Cung Thân gợi ý lĩnh vực bạn thường thể hiện tính cách qua hành động.',
     everydayExampleVi:
       'Ví dụ: Thân cư Quan Lộc nghĩa là càng trưởng thành bạn càng dồn tâm sức cho sự nghiệp.',
   },

@@ -11,6 +11,7 @@ export interface DaiVanTimelineScrubberProps {
   palacesByBranch?: readonly WebPalaceViewModel[];
   selectedBranch: number | null;
   currentBranch: number | null;
+  targetYear?: number;
   showDvMenhOverlay: boolean;
   showDvSihuaOverlay: boolean;
   activeTransforms: readonly WebSihuaPlacementViewModel[];
@@ -77,6 +78,7 @@ export function DaiVanTimelineScrubber({
   palacesByBranch,
   selectedBranch,
   currentBranch,
+  targetYear,
   showDvMenhOverlay,
   showDvSihuaOverlay,
   activeTransforms,
@@ -133,7 +135,12 @@ export function DaiVanTimelineScrubber({
     <section className="vm-daivan-scrubber" aria-label="Thanh chọn giai đoạn 100 năm">
       <div className="vm-daivan-head">
         <div className="vm-daivan-title-wrap">
-          <span className="vm-daivan-kicker">LỘ TRÌNH 100 NĂM · 10 ĐẠI VẬN</span>
+          <span className="vm-daivan-kicker">HÀNH TRÌNH {cycles.length} ĐẠI VẬN</span>
+          <p aria-live="polite" className="my-2 text-base leading-relaxed">
+              {isCustomSelected && activeCycle && <>Xem trước {activeCycle.startYear}–{activeCycle.endYear}. </>}
+              {targetYear && <>Năm đang luận là {targetYear}. </>}
+              Mỗi đại vận kéo dài 10 năm. Mốc tuổi không dự báo tuổi thọ.
+          </p>
           <h3 className="vm-daivan-title">
             {activeCycle ? (
               <>
@@ -474,7 +481,7 @@ export function DaiVanTimelineScrubber({
                   {cycle.startAge}–{cycle.endAge}t
                 </span>
                 {cycle.isCurrent ? (
-                  <span className="vm-daivan-tag is-now">Đang đi qua</span>
+                  <span className="vm-daivan-tag is-now">Vận của năm xem</span>
                 ) : (
                   <span className="vm-daivan-tag">
                     {idx === 0 ? 'Khởi vận' : 'Giao vận'}

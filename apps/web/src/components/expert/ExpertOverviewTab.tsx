@@ -949,7 +949,7 @@ export function ExpertOverviewTab({
       {isPlain && !showPlainScores ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-recessed)]/65 px-4 py-3.5">
           <div className="text-[13.5px] text-[var(--ink-secondary)]">
-            <strong className="text-[var(--ink-deep)]">Muốn xem sâu hơn?</strong> Mở bảng chấm điểm 12 cung (/100) hoặc chuyển sang chế độ Chuyên sâu để xem đủ cổ thư.
+            <strong className="text-[var(--ink-deep)]">Muốn xem sâu hơn?</strong> Điểm là chỉ số nội bộ, không phải xác suất. Mở bảng chấm điểm 12 cung (/100) hoặc chuyển sang chế độ Chuyên sâu để xem đủ cổ thư.
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button

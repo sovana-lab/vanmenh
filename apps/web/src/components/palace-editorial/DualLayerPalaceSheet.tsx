@@ -1,3 +1,4 @@
+import { palaceGuide, relatedReading } from '../plain-reading/palaceGuide';
 import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, ChevronDown, ChevronUp, Compass, Sparkles, X } from 'lucide-react';
 import { useIsDesktop } from '../../hooks/useIsDesktop';
@@ -74,6 +75,7 @@ function DualLayerBody({
     }
   }, [showScholarly]);
 
+  const comparison = relatedReading(palace, sheet.palacesByBranch);
   return (
     <div className="flex flex-col gap-6 pt-4 pb-3">
       {/* LAYER 1 (TOP): Ý NGHĨA ĐỜI THƯỜNG */}
@@ -114,6 +116,7 @@ function DualLayerBody({
             {plainSummary.actionTipVi}
           </p>
         </div>
+        {comparison && <p className="leading-relaxed">{comparison.text}</p>}
       </section>
 
       {/* LAYER 2 (BOTTOM): CƠ SỞ HỌC THUẬT & CỔ THƯ (Collapsible) */}
@@ -137,6 +140,8 @@ function DualLayerBody({
 
         {showScholarly && (
           <div data-testid="palace-scholarly-layer" className="mt-4">
+            <p className="mb-3 leading-relaxed">{palaceGuide(palace).source}</p>
+            {comparison && <p>Ví dụ trên đối chiếu với {comparison.basis}. Các cung liên quan · {comparison.source}.</p>}
             <PalaceDetailContent
               palace={palace}
               sheet={sheet}
@@ -172,7 +177,7 @@ export function DualLayerPalaceSheet({
   );
 
   const subtitleText = palace
-    ? `Cung ${palace.palaceName} · ${palace.stemVi} ${palace.branchVi} · Đại hạn ${palace.daiHanStartAge}–${palace.daiHanEndAge} tuổi`
+    ? `Cung ${palace.palaceName} · ${palace.stemVi} ${palace.branchVi}`
     : '';
 
   if (isDesktop) {

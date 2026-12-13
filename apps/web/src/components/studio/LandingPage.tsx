@@ -77,8 +77,8 @@ export function LandingPage({
 
   return (
     <div className="vm-workspace-column mx-auto max-w-[1180px] px-4 py-3 sm:px-6 sm:py-6">
-      <section className="mx-auto grid w-full max-w-[540px] grid-cols-1 gap-4 lg:max-w-none lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:grid-rows-[auto_1fr] lg:gap-x-10 lg:gap-y-6">
-        <header className="min-w-0 lg:pt-3">
+      <section className="mx-auto grid w-full max-w-[540px] grid-cols-1 gap-4 lg:max-w-none lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:grid-rows-[auto_1fr] lg:gap-x-10 lg:gap-y-4">
+        <header className="min-w-0 lg:pt-1">
           <p className="mb-3 hidden items-center gap-3 text-[13px] font-semibold uppercase tracking-[0.15em] text-[var(--astral-gold-ink)] lg:flex">
             <span aria-hidden="true" className="h-px w-8 bg-[var(--astral-gold)]" />
             Đọc lá số trong 30 giây
@@ -87,17 +87,24 @@ export function LandingPage({
             Lập Lá Số Tử Vi &amp; Bát Tự
           </h1>
           <p className="mt-2 max-w-[45ch] text-[1rem] leading-relaxed text-[var(--ink-secondary)] lg:text-[1.1rem]">
-            Nhập ngày sinh để đọc bản tóm tắt. Nếu chưa rõ giờ sinh, bạn vẫn có thể bắt đầu.
+            Nhập ngày sinh để xem lá số, kể cả khi chưa rõ giờ sinh.
           </p>
-          <button
-            type="button"
-            aria-controls="landing-profile"
-            onClick={focusProfile}
-            className="mt-1 inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-sm font-semibold text-[var(--astral-gold-ink)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--astral-gold-ink)] lg:mt-4 lg:rounded-lg lg:bg-[var(--vermilion-anchor)] lg:px-5 lg:text-[var(--vermilion-cta-text)]"
-          >
-            Mở Studio
-            <ArrowRight size={16} aria-hidden="true" className="rotate-90 lg:rotate-0" />
-          </button>
+          <nav aria-label="Công cụ khác" className="vm-entry-actions">
+            <button type="button" aria-controls="landing-profile" onClick={focusProfile}>
+              <ArrowRight size={18} aria-hidden="true" className="rotate-90 lg:rotate-0" />
+              <span>Mở Studio</span>
+            </button>
+            <button type="button" onClick={onOpenGieoQue}>
+              <Layers size={18} aria-hidden="true" />
+              <span>Gieo Quẻ Ngay</span>
+            </button>
+            {onOpenTrachNhat && (
+              <button type="button" onClick={onOpenTrachNhat} data-testid="landing-trach-nhat-cta">
+                <CalendarCheck size={18} aria-hidden="true" />
+                <span>Xem Ngày Đẹp</span>
+              </button>
+            )}
+          </nav>
         </header>
 
         {form}
@@ -154,29 +161,7 @@ export function LandingPage({
         </div>
       </section>
 
-      <nav aria-label="Công cụ khác" className="mx-auto flex w-full max-w-[540px] flex-wrap items-center justify-center gap-3 border-y border-[var(--border-fine)] py-4 lg:max-w-none">
-        <button
-          type="button"
-          onClick={onOpenGieoQue}
-          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] px-4.5 py-2 text-sm font-semibold text-[var(--astral-gold-ink)] transition-colors hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--astral-gold-ink)] cursor-pointer"
-        >
-          <Layers size={15} aria-hidden="true" />
-          <span>Gieo Quẻ Ngay</span>
-        </button>
-        {onOpenTrachNhat && (
-          <button
-            type="button"
-            onClick={onOpenTrachNhat}
-            data-testid="landing-trach-nhat-cta"
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4.5 py-2 text-sm font-semibold text-[var(--ink-deep)] transition-colors hover:border-[var(--astral-gold-border)] hover:bg-[var(--bg-elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--vermilion-anchor)] cursor-pointer"
-          >
-            <CalendarCheck size={15} aria-hidden="true" />
-            <span>Xem Ngày Đẹp</span>
-          </button>
-        )}
-      </nav>
-
-      <div className="mx-auto flex w-full max-w-[540px] flex-col items-start gap-2 text-[var(--ink-secondary)] lg:max-w-none lg:flex-row lg:justify-between">
+      <div className="mx-auto flex w-full max-w-[540px] flex-col items-start gap-2 border-t border-[var(--border-fine)] pt-2 text-[var(--ink-secondary)] lg:max-w-none lg:flex-row lg:justify-between">
         <p className="py-2 text-sm leading-relaxed">
           Miễn phí. Hồ sơ bạn chọn lưu chỉ nằm trong trình duyệt này.
         </p>

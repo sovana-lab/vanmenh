@@ -126,13 +126,14 @@ export function PlainReadingView(props: PlainReadingViewProps) {
         <header data-testid="plain-hero-verdict" className="space-y-3">
           <p className={eyebrow}>Đọc trong 30 giây</p>
           <h1 className="vm-plain-heading">{model.heroVerdictVi}</h1>
+
         </header>
 
         {model.keyTakeawaysVi.length > 0 && (
           <ol aria-label="Điểm nổi bật" className="space-y-2">
             {model.keyTakeawaysVi.map((point, index) => (
               <li key={point} className="flex items-baseline gap-3">
-                <span aria-hidden="true" className="mono text-[13px] text-[var(--astral-gold-ink)]">0{index + 1}</span>
+                <span aria-hidden="true" className="mono shrink-0 whitespace-nowrap text-[13px] text-[var(--astral-gold-ink)]">0{index + 1}</span>
                 <span className="vm-plain-prose text-[var(--ink-secondary)]">{point}</span>
               </li>
             ))}
@@ -145,6 +146,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
         </section>
       </div>
 
+      {model.heroSubtitleVi && <p className="vm-plain-prose">{model.heroSubtitleVi}</p>}
       <div className="space-y-3 border-b border-[var(--border-fine)] pb-3">
         <div className="flex flex-wrap justify-between gap-x-4">
           <button type="button" className="vm-plain-link" data-testid="plain-details-toggle" aria-expanded={showDetails}
@@ -162,7 +164,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
           <div data-testid="plain-details" className="space-y-3 pb-3">
             <p className="text-sm font-semibold">{model.profileLabelVi} · {model.contextMetaVi}</p>
             <p className="vm-plain-prose text-[var(--ink-secondary)]">
-              {model.heroSubtitleVi} Hãy thử đối chiếu từng gợi ý với trải nghiệm của bạn.
+              Hãy thử đối chiếu từng gợi ý với trải nghiệm của bạn.
               Các nét tính cách ở trên được đọc theo ngày giờ sinh và không dự báo một năm cụ thể.
             </p>
             <button type="button" data-testid="plain-scholarly-disclosure" className="vm-plain-link"

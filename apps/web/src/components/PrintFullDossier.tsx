@@ -570,6 +570,8 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
                   </h3>
                   <p className="vm-print-prose">
                     <strong>{ch.layer1Practical.bottomLineVi}</strong>
+                    {ch.number === 1 && <small> · Đối chiếu Mệnh và Thân theo Tử Vi Đẩu Số Tân Biên, phần II, trang 31–32. Gợi ý đời sống là diễn giải hiện đại.</small>}
+                    {ch.number === 6 && <small> · Xem phần III, trang 248. Các mốc tuổi không dự báo tuổi thọ. Điểm là quy ước của ứng dụng.</small>}
                   </p>
                   {ch.layer1Practical.paragraphsVi.map((para, idx) => (
                     <p key={`${ch.id}-p-${idx}`} className="vm-print-prose">

@@ -1,3 +1,4 @@
+import { palaceGuide } from '../plain-reading/palaceGuide';
 import { useState } from 'react';
 import { ArrowRight, BookOpen, ChevronDown, ChevronUp, Compass, MessageSquareText, Sparkles } from 'lucide-react';
 import type { ReadingModeId } from '../../lib/readingPrefs';
@@ -145,6 +146,7 @@ export function PalaceDetailContent({
   onSelectBranch,
   onAskAboutPalace,
 }: PalaceDetailContentProps) {
+  const guide = palaceGuide(palace);
   const isPlain = readingMode === 'plain';
   // ponytail: track expanded branch directly so switching palaces auto-collapses without useEffect
   const [expandedMinorBranch, setExpandedMinorBranch] = useState<number | null>(null);
@@ -264,8 +266,8 @@ export function PalaceDetailContent({
             Cung {palace.palaceName} · {palace.stemVi} {palace.branchVi}
           </h3>
           <p className="mt-1 mb-0 text-xs text-[var(--ink-secondary)]">
-            Đại hạn {palace.daiHanStartAge}–{palace.daiHanEndAge} tuổi
-            {!isPhiTinh && (
+            {!isPlain && <>Đại hạn {palace.daiHanStartAge}–{palace.daiHanEndAge} tuổi</>}
+            {!isPlain && !isPhiTinh && (
               <>
                 {' · '}
                 <span className={`elem-${resolveStarElement(palace.trangSinhLabel, palace.branchIndex)}`}>
@@ -293,12 +295,17 @@ export function PalaceDetailContent({
       {/* Plain Mode Lead: Everyday Cues & Suggested Question First */}
       {isPlain && (
         <>
-          {palaceScore?.summaryVi && (
-            <p className="m-0 text-sm leading-relaxed text-[var(--ink-deep)]">
-              <GlossaryText text={palaceScore.summaryVi} enabled />
-            </p>
-          )}
-          {everydayCuesBlock}
+          <div className="space-y-3 text-base leading-relaxed">
+            <p>{guide.overview}</p>
+            {guide.caution && <p>{guide.caution}</p>}
+            {guide.question && <p>{guide.question}</p>}
+            <p>{guide.action}</p>
+            <details>
+              <summary className="cursor-pointer py-3">Vì sao có gợi ý này?</summary>
+              <p>{guide.source}</p>
+              {palace.palaceName !== 'Tật Ách' && everydayCuesBlock}
+            </details>
+          </div>
           {askPalaceBlock}
         </>
       )}
@@ -374,12 +381,12 @@ export function PalaceDetailContent({
             LƯU NIÊN {luuNienSummary.targetYear} ({luuNienSummary.yearCanChiVi})
           </span>
         )}
-        {isTieuHanHere && <span className="vm-badge">TIỂU HẠN NĂM NAY</span>}
+        {isTieuHanHere && <span className="vm-badge">TIỂU HẠN NĂM ĐANG XEM</span>}
         {palace.tuanTrung && <span className="tuan-triet-pill">TUẦN TRUNG</span>}
         {palace.trietLo && <span className="tuan-triet-pill triet">TRIỆT LỘ</span>}
         {(palace.tuanTrung || palace.trietLo) && (
           <TermHelpPopover term="Tuần và Triệt">
-            Giống như &ldquo;bộ giảm xóc&rdquo; trên lá số: làm dịu cái xấu của sao hung, nhưng cũng khiến sao tốt phát huy muộn hơn (Triệt mạnh trước 30 tuổi, Tuần trải đều hơn).
+            Tuần và Triệt có thể làm thay đổi cách luận. Cần xét cùng các sao trong cung và các cung liên quan.
           </TermHelpPopover>
         )}
         {palace.tamKhongTypes

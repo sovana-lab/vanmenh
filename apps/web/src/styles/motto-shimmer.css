@@ -509,3 +509,54 @@
     transform: scale(0.85);
   }
 }
+
+.vm-entry-actions {
+  display: flex;
+  align-items: stretch;
+  margin-top: 1rem;
+  padding: 4px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+}
+.vm-entry-actions button {
+  display: flex;
+  flex: 1 1 0;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 6px 2px;
+  background: transparent;
+  border-radius: 10px;
+  color: var(--ink-deep);
+  font-size: .875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.vm-entry-actions svg { color: var(--astral-gold-ink); flex-shrink: 0; }
+.vm-entry-actions button:hover { background: var(--astral-gold-soft); }
+.vm-entry-actions button:first-child {
+  background: var(--vermilion-anchor);
+  color: var(--vermilion-cta-text);
+}
+.vm-entry-actions button:first-child svg { color: inherit; }
+.vm-entry-actions button:focus-visible { outline: 2px solid var(--astral-gold-ink); outline-offset: 2px; }
+@media (max-width: 520px), (min-width: 1024px) and (max-width: 1140px) {
+  .vm-entry-actions button { flex-direction: column; gap: 4px; font-size: .8125rem; }
+}
+@media (min-width: 1024px) {
+  .vm-hero-scroll-card .vm-hero-mountain-frame { min-height: 185px; }
+  .vm-hero-scroll-card .vm-motto-plaque { padding-block: 16px; }
+}
+
+@media (max-width: 419px) {
+  .vm-clean-header .vm-clean-header-actions { gap: 2px; }
+  .vm-clean-header .vm-clean-header-actions a[data-testid^="world-switch-"] {
+    min-height: 44px;
+    padding-inline: 4px;
+  }
+  .vm-clean-header .vm-header-action-btn { padding-inline: 4px; }
+  .vm-entry-actions button { text-wrap: balance; }
+}

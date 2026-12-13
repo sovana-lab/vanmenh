@@ -701,6 +701,7 @@ export function PalaceEditorialSheet({
           palacesByBranch={sheet.palacesByBranch}
           selectedBranch={effectiveDaiHanBranch}
           currentBranch={serverActiveDaiHanBranch}
+          targetYear={effectiveTargetYear}
           showDvMenhOverlay={showDvMenhOverlay}
           showDvSihuaOverlay={showDvSihuaOverlay}
           activeTransforms={effectiveDaiHanTransforms}

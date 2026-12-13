@@ -1,3 +1,5 @@
+import { ReadingEvidence } from './ReadingEvidence';
+import { ReadingGuide } from './ReadingGuide';
 import { useState } from 'react';
 import {
   AlertTriangle,
@@ -75,7 +77,7 @@ export function ExpertHandbookTab({
       {/* Book Header & Controls */}
       <section className="border-b border-[var(--border-fine)] pb-6">
         <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-          CẨM NANG CHUYÊN GIA · 6 CHƯƠNG TRỌN ĐỜI
+          ĐỌC THEO CHỦ ĐỀ
         </p>
 
         <h2 className="vm-expert-h2">
@@ -169,6 +171,7 @@ export function ExpertHandbookTab({
       </section>
 
       {/* 6 Chapters */}
+      <ReadingEvidence bundle={bundle} />
       {report.chapters.map((ch) => (
         <article
           key={ch.id}
@@ -185,6 +188,7 @@ export function ExpertHandbookTab({
             </h3>
           </div>
 
+          <ReadingGuide report={report} bundle={bundle} chapter={ch} plain={isPlain} />
           {/* Chapter 6: Selected-Year Specific Focus Card (alongside decadal Đại Vận roadmap) */}
           {(ch.number === 6 || ch.id === 'van-han') && report.annualTransitSummary && (() => {
             const annual = report.annualTransitSummary;
@@ -287,7 +291,7 @@ export function ExpertHandbookTab({
                             {m.labelVi}
                           </span>
                         </div>
-                        <p className="m-0 text-[var(--ink-secondary)] leading-relaxed">{m.reasonVi}</p>
+                        {!isPlain && <p className="m-0 text-[var(--ink-secondary)] leading-relaxed">{m.reasonVi}</p>}
                       </div>
                     ))}
                   </div>
@@ -296,7 +300,7 @@ export function ExpertHandbookTab({
             );
           })()}
 
-          {/* TẦNG 1 — GIẢI MÃ ĐỜI THỰC */}
+          {!isPlain && (
           <div className="mt-3">
             <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
               Tầng 1 · Luận giải đời thực &amp; hành động
@@ -322,46 +326,6 @@ export function ExpertHandbookTab({
                     {hl}
                   </span>
                 ))}
-              </div>
-            )}
-
-            {/* Chapter 6: Visual 10 Đại Vận Timeline (100-Year Span) */}
-            {ch.id === 'van-han' && report.daiHanRoadmap.length > 0 && (
-              <div className="mt-4 flex flex-col gap-2.5">
-                <div className="text-sm font-bold text-[var(--ink-deep)]">
-                  Bản đồ {report.daiHanRoadmap.length} Đại Vận (100 năm trọn đời)
-                </div>
-                {report.daiHanRoadmap.map((dh) => {
-                  const toneColor =
-                    dh.tone === 'BUT_PHA'
-                      ? 'var(--jade-ink)'
-                      : dh.tone === 'THU_THACH'
-                        ? 'var(--vermilion-ink)'
-                        : 'var(--ink-secondary)';
-                  return (
-                    <div
-                      key={dh.index}
-                      className={
-                        dh.isCurrent
-                          ? 'rounded-xl border border-[var(--ink-deep)] bg-[var(--bg-recessed)] p-4'
-                          : 'rounded-xl bg-[var(--bg-recessed)] p-4'
-                      }
-                    >
-                      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                        <strong className="text-[15px] text-[var(--ink-deep)]">
-                          Tuổi {dh.startAge}–{dh.endAge} ({dh.startYear}–{dh.endYear}) · Cung {dh.palaceName} ({dh.branchVi})
-                          {dh.isCurrent ? ' · ĐANG ĐI QUA' : ''}
-                        </strong>
-                        <span className="text-xs font-bold" style={{ color: toneColor }}>
-                          {dh.score}/100 · {dh.verdictVi}
-                        </span>
-                      </div>
-                      <p className="vm-reading-prose m-0">
-                        <GlossaryText text={dh.summaryVi} enabled={isPlain} />
-                      </p>
-                    </div>
-                  );
-                })}
               </div>
             )}
 
@@ -396,6 +360,7 @@ export function ExpertHandbookTab({
             </div>
           </div>
 
+          )}
           {/* TẦNG 2 — CĂN CỨ TINH ĐẨU & NGUỒN CỔ THƯ (Expert Mode Only) */}
           {!isPlain && (
             <CitationAccordion
