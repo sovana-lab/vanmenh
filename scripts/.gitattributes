@@ -1,0 +1,2 @@
+# Vitest transforms the Node shebang incorrectly on CRLF checkouts.
+calibrate-reading-weights.mjs text eol=lf
