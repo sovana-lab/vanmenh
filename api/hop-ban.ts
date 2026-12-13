@@ -1,3 +1,4 @@
+import { isUnconfirmedHourMode } from './_lib/invariantSanitizer.js';
 import { ensureServerDataReady } from './_lib/data.js';
 import { computeServerHopBan } from './_lib/hopban.js';
 import {
@@ -25,6 +26,10 @@ export default {
 
     const reqCheck = validateHopBanBody(bodyCheck.data);
     if ('response' in reqCheck) return reqCheck.response;
+
+    if (isUnconfirmedHourMode(reqCheck.data.personA) || isUnconfirmedHourMode(reqCheck.data.personB)) {
+      return errorResponse(400, 'VALIDATION_ERROR', 'Hãy xác nhận giờ sinh của cả hai người trước khi so sánh.');
+    }
 
     try {
       await ensureServerDataReady();

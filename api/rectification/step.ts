@@ -7,14 +7,7 @@ import {
   readJsonBody,
 } from '../_lib/http.js';
 import { checkRateLimitAsync } from '../_lib/rateLimit.js';
-import {
-  applyHeadToHeadChoice,
-  applyServerRectificationAnswers,
-  buildServerRectificationPayload,
-  initServerRectificationSession,
-  resolveRequestedShichenBranch,
-  type ServerRectificationEvidenceTrace,
-} from '../_lib/rectification.js';
+import { evaluateRectificationStep } from '../_lib/readingHour.js';
 import { validateRectificationStepBody } from '../_lib/validation.js';
 
 export default {
@@ -35,53 +28,9 @@ export default {
 
     try {
       await ensureServerDataReady();
-      const input = reqCheck.data.birthInput;
-      const { session, temporal, charts, lifeEventTraces } = initServerRectificationSession(
-        input,
-        undefined,
-        undefined,
-        { lifeEvents: reqCheck.data.lifeEvents },
-      );
-      const initialEntropy = session.state.entropyMillibits;
-
-      const applied = applyServerRectificationAnswers(session, reqCheck.data.answers);
-      if ('message' in applied) {
-        return errorResponse(400, 'INVALID_RECTIFICATION_ANSWER', applied.message);
-      }
-
-      let finalState = applied.state;
-      const extraTraces: ServerRectificationEvidenceTrace[] = [...lifeEventTraces];
-      let headToHeadApplied = false;
-
-      if (reqCheck.data.headToHeadChoice) {
-        const h2h = applyHeadToHeadChoice(
-          finalState,
-          charts,
-          input.year,
-          reqCheck.data.headToHeadChoice,
-        );
-        finalState = h2h.state;
-        extraTraces.push(h2h.trace);
-        headToHeadApplied = true;
-      }
-
-      const payload = buildServerRectificationPayload(
-        finalState,
-        initialEntropy,
-        input.hourCertaintyMode === 'EXACT_TIME' && input.hospitalVerifiedHour,
-        input.lockedShichenBranch,
-        resolveRequestedShichenBranch(input, temporal),
-        session.compiledBank,
-        input.hourCertaintyMode,
-        false,
-        {
-          candidateCharts: charts,
-          birthYear: input.year,
-          extraTraces,
-          headToHeadApplied,
-        },
-      );
-      return jsonResponse(payload);
+      const result = evaluateRectificationStep(reqCheck.data);
+      if (!result.ok) return errorResponse(400, 'INVALID_RECTIFICATION_ANSWER', result.message);
+      return jsonResponse(result.payload);
     } catch {
       return errorResponse(500, 'INTERNAL_ERROR', 'Không thể cập nhật phân tích khảo giờ sinh.');
     }

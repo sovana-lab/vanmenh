@@ -1,11 +1,7 @@
 import { compileChartIR } from 'sovana-kernel';
 import { evaluateHopBan, type HopBanReportIR } from 'sovana-solver';
 import { canonicalizeBirthInputForInvariant } from './invariantSanitizer.js';
-import {
-  adjustTemporalToTargetShichen,
-  makeBaseNormalizeInput,
-  normalizeTemporalSafeServer,
-} from './rectification.js';
+import { resolveChartTime } from './readingHour.js';
 import type { ValidatedBirthInput, ValidatedHopBanRequest } from './validation.js';
 
 function compileValidatedChart(
@@ -14,13 +10,7 @@ function compileValidatedChart(
   includeBacPhaiPhiTinh: boolean,
 ) {
   const effectiveInput = canonicalizeBirthInputForInvariant(input);
-  const baseInput = makeBaseNormalizeInput(effectiveInput);
-  const baseTemporal = normalizeTemporalSafeServer(effectiveInput);
-  const effectiveBranch =
-    effectiveInput.lockedShichenBranch !== null
-      ? effectiveInput.lockedShichenBranch
-      : baseTemporal.trueSolarTime.shichenBranch;
-  const temporal = adjustTemporalToTargetShichen(baseInput, baseTemporal, effectiveBranch);
+  const { effectiveTemporal: temporal } = resolveChartTime(effectiveInput);
   return compileChartIR({
     temporal,
     gender: effectiveInput.gender,

@@ -1,0 +1,105 @@
+import type { ChartIR } from 'sovana-kernel';
+import type { RectificationState } from 'sovana-solver';
+import { canonicalizeBirthInputForInvariant, shouldEnforceInvariantOnly } from './invariantSanitizer.js';
+import {
+  adjustTemporalToTargetShichen,
+  applyHeadToHeadChoice,
+  applyServerRectificationAnswers,
+  buildServerRectificationPayload,
+  initServerRectificationSession,
+  makeBaseNormalizeInput,
+  normalizeTemporalSafeServer,
+  resolveRequestedShichenBranch,
+} from './rectification.js';
+import type {
+  ValidatedBirthInput,
+  ValidatedChartBundleRequest,
+  ValidatedRectificationStepRequest,
+} from './validation.js';
+
+// A raw solver lock can still lack corroboration. Only the calibrated step
+// payload decides whether a statistical result is usable by a reading.
+export function evaluateRectificationStep(req: ValidatedRectificationStepRequest) {
+  const input = req.birthInput;
+  const { session, temporal, charts, lifeEventTraces } = initServerRectificationSession(
+    input, undefined, undefined, { lifeEvents: req.lifeEvents },
+  );
+  const applied = applyServerRectificationAnswers(session, req.answers);
+  if (!applied.ok) return applied;
+  const comparison = req.headToHeadChoice
+    ? applyHeadToHeadChoice(applied.state, charts, input.year, req.headToHeadChoice)
+    : null;
+  const state = comparison?.state ?? applied.state;
+  const payload = buildServerRectificationPayload(
+    state,
+    session.state.entropyMillibits,
+    input.hourCertaintyMode === 'EXACT_TIME' && input.hospitalVerifiedHour,
+    input.lockedShichenBranch,
+    resolveRequestedShichenBranch(input, temporal),
+    session.compiledBank,
+    input.hourCertaintyMode,
+    false,
+    {
+      candidateCharts: charts,
+      birthYear: input.year,
+      extraTraces: comparison ? [...lifeEventTraces, comparison.trace] : lifeEventTraces,
+      headToHeadApplied: Boolean(comparison),
+    },
+  );
+  return { ok: true as const, payload, state, temporal, charts };
+}
+
+type ReadingRequest = Pick<ValidatedChartBundleRequest, 'birthInput' | 'rectAnswers' | 'rectStatus'>;
+
+export function resolveReadingHour({ birthInput: input, rectAnswers, rectStatus }: ReadingRequest) {
+  const canonicalInput = canonicalizeBirthInputForInvariant(input, rectStatus === 'INVARIANT_INTERSECTION');
+  let lockedBranch = input.lockedShichenBranch;
+  let rectState: RectificationState | null = null;
+  let cachedCandidateCharts: ChartIR[] | null = null;
+  let resolvedRectStatus: string | null = null;
+  let replayTemporal;
+  if (
+    lockedBranch === null &&
+    !(input.hourCertaintyMode === 'EXACT_TIME' && input.hospitalVerifiedHour) &&
+    rectAnswers.length > 0
+  ) {
+    const replay = evaluateRectificationStep({ birthInput: canonicalInput, answers: rectAnswers });
+    if (!replay.ok) return replay;
+    rectState = replay.state;
+    cachedCandidateCharts = replay.charts;
+    replayTemporal = replay.temporal;
+    resolvedRectStatus = replay.payload.status;
+    // A pending client may have additional private evidence which is not
+    // sent to chart / Q&A. A client status can restrict, never grant, access.
+    if (rectStatus !== 'IN_PROGRESS' && resolvedRectStatus === 'LOCKED' && !replay.payload.isInconclusive) {
+      lockedBranch = replay.payload.topBranchIndex;
+    }
+  }
+  const isInvariant = shouldEnforceInvariantOnly({
+    input, reqRectStatus: rectStatus, resolvedRectStatus, lockedBranch,
+  });
+  return {
+    ok: true as const, rectState, cachedCandidateCharts, isInvariant,
+    ...resolveChartTime(canonicalInput, lockedBranch, isInvariant, replayTemporal),
+  };
+}
+
+export function resolveChartTime(
+  canonicalInput: ValidatedBirthInput,
+  lockedBranch = canonicalInput.lockedShichenBranch,
+  isInvariant = false,
+  baseTemporal = normalizeTemporalSafeServer(canonicalInput),
+) {
+  const baseInput = makeBaseNormalizeInput(canonicalInput);
+  const effectiveBranch = lockedBranch ?? resolveRequestedShichenBranch(canonicalInput, baseTemporal);
+  const civil = canonicalInput.timeMode !== 'true-solar' && lockedBranch === null;
+  const lateZi = civil && canonicalInput.lateZiPolicy === 'next-day' && canonicalInput.hour === 23;
+  const solar = baseTemporal.trueSolarTime;
+  const effectiveTemporal = isInvariant
+    ? normalizeTemporalSafeServer(canonicalizeBirthInputForInvariant(canonicalInput, true))
+    : adjustTemporalToTargetShichen(baseInput, baseTemporal, effectiveBranch, {
+        civilDateOffsetDays: lateZi ? 1 : 0,
+        forceRecompute: civil && (lateZi ? !solar.isLateZi && solar.dayOffset !== 1 : solar.dayOffset !== 0),
+      });
+  return { canonicalInput, baseInput, baseTemporal, effectiveBranch, effectiveTemporal };
+}
