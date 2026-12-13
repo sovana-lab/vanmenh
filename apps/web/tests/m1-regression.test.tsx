@@ -111,7 +111,7 @@ describe('Milestone M1 Regression Suite (R1 Audio, Blockers 1–3, R4 Social & E
     expect(apiCalls.filter((u) => u === '/api/chart/bundle')).toHaveLength(0);
     expect(apiCalls.filter((u) => u === '/api/rectification/init')).toHaveLength(0);
 
-    // Entering valid birth date in Step 1 debounces (~350ms) and fires bundle once
+    // Entering a birth date keeps the draft local until submitted
     fireEvent.change(document.getElementById('vm-day') as HTMLInputElement, { target: { value: '15' } });
     fireEvent.change(document.getElementById('vm-month') as HTMLInputElement, { target: { value: '5' } });
     fireEvent.change(document.getElementById('vm-year') as HTMLInputElement, { target: { value: '1990' } });
@@ -119,7 +119,7 @@ describe('Milestone M1 Regression Suite (R1 Audio, Blockers 1–3, R4 Social & E
     expect(apiCalls.filter((u) => u === '/api/chart/bundle')).toHaveLength(0);
     await waitFor(
       () => {
-        expect(apiCalls.filter((u) => u === '/api/chart/bundle')).toHaveLength(1);
+        expect(apiCalls.filter((u) => u === '/api/chart/bundle')).toHaveLength(0);
       },
       { timeout: 1000 },
     );
@@ -205,6 +205,9 @@ describe('Milestone M1 Regression Suite (R1 Audio, Blockers 1–3, R4 Social & E
     fireEvent.change(hourA, { target: { value: '0' } });
     fireEvent.change(minA, { target: { value: '30' } });
 
+    for (const [field, value] of Object.entries({ day: '12', month: '6', year: '1992', hour: '10', minute: '15' })) {
+      fireEvent.change(document.getElementById('hopban-b-' + field)!, { target: { value } });
+    }
     const runBtn = screen.getByTestId('run-hopban-btn');
     fireEvent.click(runBtn);
     await waitFor(() => {

@@ -40,7 +40,6 @@ export function ExpertQaTab({
   bundle,
   report,
   readingMode = 'plain',
-  rectAnswers = [],
   rectStatus = null,
   onInspectPalace,
 }: ExpertQaTabProps) {
@@ -74,7 +73,7 @@ export function ExpertQaTab({
     try {
       const res = await askExpertQuestion({
         birthInput: toBirthInputPayload(profile),
-        rectAnswers,
+        rectAnswers: [],
         rectStatus,
         ...(explicitTopic ? { topicId: explicitTopic } : {}),
         questionText: clean,

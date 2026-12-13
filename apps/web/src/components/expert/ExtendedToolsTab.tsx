@@ -312,6 +312,7 @@ export function ExtendedToolsTab({
         )
       )}
 
+      </>)}
       {subTab === 'chon-ngay' && (
         <div className="vm-print-hide">
           <Suspense
@@ -326,7 +327,6 @@ export function ExtendedToolsTab({
         </div>
       )}
 
-      </>)}
       {subTab === 'hop-ban' && !hasRealBirthDate && renderMissingBirthDateCard('Hợp Bàn & Xuất Ấn Bản', true)}
 
       {section && subTab === 'hop-ban' && hasRealBirthDate && (

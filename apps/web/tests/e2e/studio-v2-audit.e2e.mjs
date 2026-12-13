@@ -172,7 +172,7 @@ async function main() {
       await page.waitForSelector('[data-testid="life-card-sheet"]', { state: 'detached', timeout: 5000 });
 
       // 4. Switch to Tier 2 (Toàn bàn 12 cung)
-      await page.locator('[data-testid="studio-tier-board-btn"]').click();
+      await (vp.isMobile ? page.getByTestId('studio-mobile-nav').getByRole('tab', { name: /12 Cung/i }) : page.getByTestId('studio-tier-board-btn')).click();
       await page.waitForSelector('[data-testid="astrolabe-grid"]', { timeout: 10000 });
       const toggle105 = page.locator('[data-testid="toggle-all-stars-btn"]');
       assert.equal(await toggle105.getAttribute('aria-pressed'), 'false', `${vp.name}: 105-star toggle must default OFF`);

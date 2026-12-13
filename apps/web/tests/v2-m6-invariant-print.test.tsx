@@ -295,7 +295,7 @@ describe('V2-M6b PrintFullDossier, BaziLiuyaoPanel & RetinaPosterModal INVARIANT
 
     const resetBtn = await screen.findByRole(
       'button',
-      { name: /Trả lời lại từ đầu/i },
+      { name: /Làm lại/i },
       { timeout: 5000 },
     );
     expect(initBodies.length).toBeGreaterThanOrEqual(1);

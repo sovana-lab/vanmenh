@@ -105,7 +105,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
     rectAnswers,
     rectLifeEvents,
     rectError,
-    effectiveRectStatus,
+    effectiveRectStatus: profileRectStatus,
     clearRectificationState,
     retryRectification,
     handleBackRectification,
@@ -122,6 +122,8 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
     active: route === 'studio' && hasCast && hasRealBirthDate && primaryTab === 'cong-cu' && toolSubTab === 'khao-gio',
     onRead: openPlainReading,
   });
+
+  const effectiveRectStatus = destination === 'chung' ? 'INVARIANT_INTERSECTION' : profileRectStatus;
 
   function openPlainReading() {
     setDestination('plain');
@@ -509,11 +511,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
               onManualLockBranch={handleSelectAndOpenRectificationBranch}
               onResetRectification={handleResetRectification}
               onProceedToReading={openPlainReading}
-              onReadGeneral={() => {
-                setProfile(prev => ({ ...prev, hourCertaintyMode: 'UNKNOWN', hasBirthTime: false,
-                  lockedShichenBranch: null, hour: 12, minute: 0 }));
-                selectDestination('chung');
-              }}
+              onReadGeneral={() => selectDestination('chung')}
               onInspectPalace={handleInspectPalace}
               onGoToRectification={handleGoToRectification}
               onToggleSilo={handleToggleSilo}

@@ -10,6 +10,7 @@ import { copyTextWithFallback } from '../lib/clipboard';
 import { EAST_STUDIO_PATH, resolveRoute } from '../lib/router';
 import { buildPlainTextDossier } from '../lib/textDossier';
 import {
+  createBlankBirthProfile,
   mapPrimaryTabToRealm,
   parseProfileFromUrl,
   parseTabOverrideFromUrl,
@@ -186,6 +187,9 @@ export function useEastBundleAndSync({
         }
         setHasCast(parsed.step >= 2 || parsed.realm !== 'thien-thoi' || tabOverride !== null);
       } else {
+        setProfile(createBlankBirthProfile());
+        clearRectificationState();
+        setSelectedBranch(null);
         setHasCast(view === 'bat-tu' || view === 'gieo-que' || view === 'chon-ngay');
       }
     };
