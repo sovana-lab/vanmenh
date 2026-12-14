@@ -131,4 +131,6 @@ Ba lần chạy scripts/chart-concurrency.mjs trên localhost với 15 lần kh�
 | 15.2.41 | Anh chị em dễ tranh chấp. |
 | 15.2.42 | Văn chương và công danh của một người trong số anh chị em. |
 
-Kết quả này áp dụng cho bảng phụ tinh đã đối chiếu. Các quy tắc nằm ngoài bảng và tổ hợp phát sinh cần căn cứ riêng khi đưa ra luận điểm cụ thể.
+Ngoài bảng phụ tinh, đối chiếu thêm các nhận định xuất hiện trong luồng đọc cung. Mệnh với Cơ, Nguyệt cùng Xương, Riêu giữ địa chi Dần/Thân và phân biệt sao chiếu về (dòng 4195–4205). Cự, Nhật ở Dần/Thân gặp Lộc Tồn tại Mệnh và Quyền, Phượng chiếu về giữ cả nhánh có và thiếu hỗ trợ (dòng 5037–5048). Phúc Đức giữ ngoại lệ Hỏa hoặc Linh với Tham, Vũ ở Sửu/Mùi (6.1.45). Quan Lộc giữ riêng Đồng, Âm, Kình ở Ngọ (8.25) và Tham, Hỏa tại Tứ Mộ (19.2.9). Phu Thê giữ khó tìm người phù hợp khi đủ Cự, Hỏa, Linh (14.36). Huynh Đệ giữ hai hướng hòa thuận và bất hòa khi thêm Tang Môn (15.2.35–36).
+
+Phạm vi gồm các mục được liệt kê. Các quy tắc nằm ngoài bảng và tổ hợp phát sinh cần căn cứ riêng khi đưa ra luận điểm cụ thể.
