@@ -416,3 +416,14 @@ it('retains the Cự Kỵ exception and limits personality claims for Không Ki�
   expect(catalog.find(rule => rule.id === 'VM-CC-033')?.claimVi).toContain('tuổi Tân');
   expect(catalog.find(rule => rule.id === 'VM-CC-048')?.claimVi).toContain('xét thêm chính tinh');
 });
+
+it('keeps the Canh school variants assigned to their own catalog silos', async () => {
+  await ensureServerDataReady();
+  const catalog = getKbRules();
+  for (const id of ['051','053','055','057','059']) {
+    expect(catalog.find(rule => rule.id === 'VM-CC-' + id)?.silo).toBe('nam-phai');
+  }
+  for (const id of ['052','054','056','058','060']) {
+    expect(catalog.find(rule => rule.id === 'VM-CC-' + id)?.silo).toBe('toan-thu');
+  }
+});
