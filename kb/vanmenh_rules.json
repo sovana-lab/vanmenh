@@ -53944,8 +53944,8 @@
       "op": "liuyao_state_flag",
       "flag": "theTuanKhong"
     },
-    "claimVi": "[Lục Hào · Thế Lâm Tuần Không] Hào Thế lâm Tuần Không: tâm ý đương số còn đang phân vân chưa quyết hẳn, hoặc điều kiện thực thi cần đợi ngày Xuất Không mới thành hình.",
-    "actionableAdviceVi": "Xác định lại cam kết thực sự của bản thân; về mặt ứng kỳ, các cột mốc thường mở khóa khi qua hết tuần Giáp hiện tại.",
+    "claimVi": "[Lục Hào · Thế Lâm Tuần Không] Hào Thế lâm Tuần Không. Tăng San phân biệt hào vượng, động và các tình trạng khác; chỉ riêng dấu hiệu này chưa đủ định thời điểm ứng hay tâm ý của người hỏi.",
+    "actionableAdviceVi": "Xét thêm trạng thái động tĩnh, vượng suy và toàn quẻ trước khi luận ứng kỳ.",
     "classicalSource": "Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Tuần Không Chương",
     "rarityPct": 16.784,
     "frequencyBps": 1678,
@@ -53956,13 +53956,13 @@
     "silo": "liuyao",
     "stratum": 1,
     "domain": "phu_the",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "liuyao_state_flag",
       "flag": "ungTuanKhong"
     },
-    "claimVi": "[Lục Hào · Ứng Lâm Tuần Không] Hào Ứng rơi vào Tuần Không: lời hứa của đối tác hoặc thông tin từ phía bên kia chưa có thực chất bảo chứng ngay lúc này.",
-    "actionableAdviceVi": "Kiểm chứng năng lực thực thi bằng đặt cọc hoặc văn bản ràng buộc cụ thể trước khi giải ngân nguồn lực.",
+    "claimVi": "[Lục Hào · Ứng Lâm Tuần Không] Hào Ứng lâm Tuần Không. Tăng San có luận về Thế, Ứng lâm không, nhưng điều kiện này chưa xác lập ý định hay độ tin cậy của người khác.",
+    "actionableAdviceVi": "Xét hào Ứng đại diện cho điều gì trong câu hỏi và đối chiếu toàn quẻ.",
     "classicalSource": "Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Luận Ứng Không Bất Thực",
     "rarityPct": 16.575,
     "frequencyBps": 1658,
@@ -53973,13 +53973,13 @@
     "silo": "liuyao",
     "stratum": 1,
     "domain": "quan",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "liuyao_state_flag",
       "flag": "theNguyetPha"
     },
-    "claimVi": "[Lục Hào · Thế Phùng Nguyệt Phá] Hào Thế bị Nguyệt Kiến xung phá: kế hoạch trong tháng hiện tại chịu sức ép hao tổn từ bối cảnh vĩ mô, cần đợi xuất nguyệt hoặc ngày Hợp để hàn gắn.",
-    "actionableAdviceVi": "Tạm hoãn ký kết mạo hiểm ngay trong tháng xung; dùng thời gian này gia cố lỗ hổng vận hành.",
+    "claimVi": "[Lục Hào · Thế Phùng Nguyệt Phá] Hào Thế bị Nguyệt Kiến xung phá. Tăng San phân biệt hào động với hào tĩnh và các điều kiện sinh trợ; dấu hiệu này chưa xác định nguyên nhân khó khăn hay ngày giải quyết.",
+    "actionableAdviceVi": "Xét động tĩnh và các yếu tố sinh trợ trước khi luận ứng kỳ.",
     "classicalSource": "Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Nguyệt Phá Chương",
     "rarityPct": 8.424,
     "frequencyBps": 842,
@@ -54161,7 +54161,7 @@
     "silo": "liuyao",
     "stratum": 2,
     "domain": "menh",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -54175,8 +54175,8 @@
         }
       ]
     },
-    "claimVi": "[Lục Hào · Động Không Bất Không] Hào Thế tuy lâm Tuần Không nhưng phát động (\"Vượng không, động không xuất không tắc ứng\"): không phải hư không mà chỉ chờ đúng ngày Xuất Không để bùng phát.",
-    "actionableAdviceVi": "Hoàn tất mọi khâu chuẩn bị ngay trong tuần hiện tại để sẵn sàng đón nhịp thành tựu ngay khi bước sang tuần can chi mới.",
+    "claimVi": "[Lục Hào · Động Không Bất Không] Hào Thế vừa động vừa lâm Tuần Không. Tăng San cho rằng hào động không vì không vong mà vô dụng, nhưng ứng cát hay hung còn tùy vai trò của hào.",
+    "actionableAdviceVi": "Xét dụng thần và toàn quẻ trước khi luận ứng kỳ; không mặc định đây là thời điểm thành công.",
     "classicalSource": "Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Không Vong Ứng Kỳ Chương",
     "rarityPct": 4.253,
     "frequencyBps": 425,
@@ -54201,8 +54201,8 @@
         }
       ]
     },
-    "claimVi": "[Lục Hào · Phá Nhi Phùng Động] Hào Thế Nguyệt Phá nhưng phát động: tuy hiện tại vướng trở lực lớn nhưng vẫn còn cơ chuyển mình khi sang tháng mới hoặc gặp ngày Lục Hợp.",
-    "actionableAdviceVi": "Kiên trì sửa chữa điểm nghẽn hiện tại và dời lịch chốt quyết định sang sau tiết khí tháng kế tiếp.",
+    "claimVi": "[Lục Hào · Phá Nhi Phùng Động] Hào Thế vừa động vừa gặp Nguyệt Phá. Tăng San xét khả năng ứng khi ra khỏi tháng phá hoặc gặp hợp, nhưng không mặc định kết quả thuận lợi.",
+    "actionableAdviceVi": "Đối chiếu vai trò của hào Thế, ngày tháng và các hào khác trước khi luận ứng kỳ.",
     "classicalSource": "Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Nguyệt Phá Ứng Kỳ Chương",
     "rarityPct": 2.123,
     "frequencyBps": 212,
@@ -54373,7 +54373,7 @@
     "silo": "liuyao",
     "stratum": 2,
     "domain": "phu_the",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -54387,8 +54387,8 @@
         }
       ]
     },
-    "claimVi": "[Lục Hào · Thế Ứng Giai Không] Cả hào Thế lẫn hào Ứng cùng lâm Tuần Không: đôi bên đều chưa sẵn sàng cam kết thực chất, kế hoạch còn nằm trên ý tưởng.",
-    "actionableAdviceVi": "Chưa nên ép ký kết vội; hãy để cả hai bên hoàn thiện điều kiện thực tế trước khi quay lại bàn đàm phán.",
+    "claimVi": "[Lục Hào · Thế Ứng Giai Không] Cả hào Thế và hào Ứng cùng lâm Tuần Không. Tăng San có nhận xét về sự thiếu chắc chắn trong trường hợp này; không thể từ đó xác định cam kết của hai bên.",
+    "actionableAdviceVi": "Xét câu hỏi, động tĩnh và vượng suy của từng hào trước khi áp dụng nhận xét.",
     "classicalSource": "Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Thế Ứng Giai Không Luận",
     "rarityPct": 2.104,
     "frequencyBps": 210,
@@ -54525,18 +54525,15 @@
     "silo": "liuyao",
     "stratum": 1,
     "domain": "phu_the",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "liuyao_state_flag",
       "flag": "ungTuanKhong"
     },
-    "claimVi": "[Tăng San Bốc Dịch · Tuần Không — Ứng Lâm Tuần Không] Đối tác, khách hàng hoặc điều kiện bên ngoài hiện chưa dứt khoát; hợp đồng hoặc lời hứa cần chờ kiểm chứng sau khi qua hạn Tuần Không.",
-    "actionableAdviceVi": "Xác minh lại điều khoản bằng văn bản, đặt mốc thời gian phản hồi cụ thể và giữ phương án dự phòng.",
+    "claimVi": "[Tăng San Bốc Dịch · Ứng Lâm Tuần Không] Hào Ứng lâm Tuần Không. Xét thêm động tĩnh và vượng suy trước khi luận; dấu hiệu này không xác lập ý định hay độ tin cậy của người khác.",
+    "actionableAdviceVi": "Đối chiếu vai trò của hào Ứng với câu hỏi và toàn quẻ.",
     "classicalSource": "增刪卜易 · 旬空章第二十六 (zh_liuyao_zeng_shan_bu_yi.md:5349-5360)",
-    "hanziOriginal": "應爻旬空，對方猶疑未決或事未實。",
-    "hanViet": "Ứng hào Tuần Không, đối phương do dự vị quyết hoặc sự vị thực.",
-    "literalMeaningVi": "Hào Ứng (đối tác, mục tiêu hoặc hoàn cảnh đối diện) lâm Tuần Không báo hiệu phía đối ứng còn thiếu cam kết rõ ràng hoặc thông tin chưa đầy đủ.",
-    "classicalStatus": "verified",
+    "classicalStatus": "editorial_synthesis",
     "rarityPct": 16.575,
     "frequencyBps": 1658
   },

@@ -58,3 +58,21 @@ it('limits Thế–Ứng relationships to the commercial context of the cited pa
     expect(rule.actionableAdviceVi).not.toMatch(/ký kết|thực thi dứt khoát|đầu tư/i);
   }
 });
+
+it('does not turn Không and Phá into unconditional timing or judgments about people', async () => {
+  await ensureServerDataReady();
+  const rules = getKbRules();
+  for (const id of ['010', '011', '012', '022', '023', '030']) {
+    const rule = rules.find(row => row.id === 'VM-LY-' + id)!;
+    expect(rule.polarity).toBe('TRUNG');
+    expect(rule.classicalSource).toContain('Tăng San Bốc Dịch');
+    expect(rule.actionableAdviceVi).not.toMatch(/đặt cọc|ký kết|thành tựu ngay|dời lịch/i);
+  }
+  expect(rules.find(row => row.id === 'VM-LY-022')!.claimVi).toContain('cát hay hung');
+  expect(rules.find(row => row.id === 'VM-LY-023')!.claimVi).toContain('không mặc định kết quả thuận lợi');
+  const duplicate = rules.find(row => row.id === 'VM-LY-035')!;
+  expect(duplicate.when).toEqual(rules.find(row => row.id === 'VM-LY-011')!.when);
+  expect(duplicate.polarity).toBe('TRUNG');
+  expect(duplicate.classicalStatus).toBe('editorial_synthesis');
+  expect(duplicate.hanziOriginal).toBeUndefined();
+});
