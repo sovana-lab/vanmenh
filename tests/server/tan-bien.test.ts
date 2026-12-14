@@ -239,3 +239,12 @@ it('does not infer the medicine or teaching variants from the natal group alone'
   expect(rule.claimVi).toContain('công chức');
   expect(rule.claimVi).not.toMatch(/giáo dục|y tế/i);
 });
+
+it('keeps Tử Phủ Vũ Tướng neutral until the full Tân Biên conditions are checked', async () => {
+  await ensureServerDataReady();
+  const rule = getKbRules().find(rule => rule.id === 'VM-CC-001')!;
+  expect(rule.polarity).toBe('TRUNG');
+  expect(rule.classicalSource).toContain('17.1');
+  expect(rule.claimVi).toContain('Mệnh–Cục');
+  expect(rule.actionableAdviceVi).not.toContain('định chế tài chính');
+});
