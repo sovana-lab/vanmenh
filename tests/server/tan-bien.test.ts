@@ -305,3 +305,17 @@ it('applies the same source limits to parallel catalog records', async () => {
     expect(get(id).classicalStatus).toBe('editorial_synthesis');
   }
 });
+
+it('does not use the Đào Hoa star to trigger Phiếm Thủy Đào Hoa', async () => {
+  await ensureServerDataReady();
+  const rule = getKbRules().find(rule => rule.id === 'VM-CC-071')!;
+  expect(rule.when).toMatchObject({op:'and',args:[
+    {op:'palace_branch_in',branches:[0,11]},
+    {op:'star_in_palace',star:'Tham Lang'},
+    {op:'or',args:[
+      {op:'star_in_palace',star:'Kình Dương'},
+      {op:'star_in_palace',star:'Đà La'},
+    ]},
+  ]});
+  expect(JSON.stringify(rule.when)).not.toContain('Đào Hoa');
+});

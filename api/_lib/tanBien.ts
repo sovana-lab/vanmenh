@@ -169,6 +169,21 @@ export function reviewTanBien(rule: VanmenhRuleIR): VanmenhRuleIR {
       classicalSource: 'Diễn giải theo điều kiện trong Tân Biên, phần II mục 12.44',
     };
   }
+  if (rule.id === 'VM-CC-036' && rule.silo === 'nam-phai') {
+    const { hanziOriginal, hanViet, literalMeaningVi, rarityPct, frequencyBps, ...base } = rule;
+    const palace = 'Thiên Di';
+    return {
+      ...base,
+      when: all(
+        { op: 'sihua_in_palace', transform: 'Hóa Lộc', palace },
+        { op: 'star_in_palace', star: 'Thiên Mã', palace },
+      ),
+      claimVi: 'Hóa Lộc gặp Thiên Mã ở Thiên Di. Sách liên hệ tổ hợp này với làm ăn ở nơi khác hoặc công việc có di chuyển.',
+      actionableAdviceVi: 'So sánh cơ hội, chi phí và điều kiện làm việc thực tế ở hai nơi trước khi quyết định.',
+      classicalStatus: 'editorial_synthesis',
+      classicalSource: 'Diễn giải theo điều kiện trong Tân Biên, phần II mục 10.29',
+    };
+  }
   if (rule.id === 'VM-CC-039' && rule.silo === 'nam-phai') {
     const { hanziOriginal, hanViet, literalMeaningVi, rarityPct, frequencyBps, ...base } = rule;
     const palace = 'Tài Bạch';
@@ -212,6 +227,18 @@ export function reviewTanBien(rule: VanmenhRuleIR): VanmenhRuleIR {
       )) };
       claimVi = 'Cự Môn và Thiên Cơ đồng cung tại Mão hoặc Dậu ở Mệnh hay Quan Lộc. Sách xếp cách này vào nhóm thuận về danh chức.';
       actionableAdviceVi = 'Hãy đối chiếu hướng công việc với kỹ năng và kinh nghiệm thực tế.';
+      break;
+    case 'VM-CC-071':
+      reference = '4.2.9';
+      when = all(
+        { op: 'palace_branch_in', palace: 'Mệnh', branches: [0, 11] },
+        { op: 'star_in_palace', palace: 'Mệnh', star: 'Tham Lang' },
+        { op: 'or', args: ['Kình Dương', 'Đà La'].map(star => (
+          { op: 'star_in_palace', palace: 'Mệnh', star }
+        )) },
+      );
+      claimVi = 'Tham Lang tọa Mệnh ở Tý hoặc Hợi và đồng cung với Kình Dương hoặc Đà La. Sách gọi trường hợp này là Phiếm Thủy Đào Hoa và nhắc đến xu hướng hay dịch chuyển.';
+      actionableAdviceVi = 'Nếu thấy mình hay đổi môi trường, hãy tự đối chiếu lý do và những ưu tiên thực tế.';
       break;
     case 'VM-CC-072':
       reference = '19.2.19';
