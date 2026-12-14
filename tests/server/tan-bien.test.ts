@@ -156,3 +156,17 @@ it('requires Ngọ and both outside influences for Mã Đầu Đới Kiếm', ()
     ],
   }))});
 });
+
+it('requires all three transformations to project into the same eligible palace', () => {
+  const rule = reviewTanBien(rules.find(r => r.id === 'VM-CC-080')!);
+  expect(rule.when).toEqual({op:'or',args:['Mệnh','Quan Lộc'].map(palace => ({
+    op:'and',args:['Hóa Khoa','Hóa Quyền','Hóa Lộc'].map(star => ({
+      op:'and',args:[
+        {op:'star_in_tam_phuong',palace,star},
+        {op:'not',arg:{op:'star_in_palace',palace,star}},
+      ],
+    })),
+  }))});
+  expect(rule.classicalSource).toContain('19.2.23');
+  expect(rule.frequencyBps).toBeUndefined();
+});
