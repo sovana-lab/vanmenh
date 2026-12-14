@@ -1,4 +1,3 @@
-import { palaceContext } from '../../shared/palaceContext.js';
 import type { NormalizedBirthTemporal } from 'sovana-geo-time';
 import type {
   BaziChartIR,
@@ -117,64 +116,7 @@ export interface StructuralHierarchySummary {
 }
 
 export function computeExpertPalaceScores(sheet: ZiweiChartIR): ExpertPalaceScore[] {
-  const calculate = (input: ZiweiChartIR) =>
-    vanmenhWasm<ExpertPalaceScore[]>('scoring.expertPalaceScores', input);
-  const base = calculate(sheet);
-  if (sheet.silo !== 'nam-phai') return base;
-
-  // Editorial policy, not a numerical scale from Tân Biên. Replay the same
-  // engine without the local penalty, never changing another palace's inputs
-  // for its own reading. Keep the original star inventory and transit delta.
-  return base.map(row => {
-    const p = sheet.palaces.find(x => x.branchIndex === row.branchIndex);
-    if (!p) return row;
-    const reading = palaceContext(p,sheet.palaces);
-    const { directExceptions, helpfulBlock, adverseBlock } = reading;
-    const names = new Set([...p.majorStars,...p.minorStars].map(x => x.name));
-    const blocks = p.trietLo || p.tuanTrung;
-    const pressure = ['Kình Dương','Đà La','Hỏa Tinh','Linh Tinh','Địa Không','Địa Kiếp']
-      .some(s => names.has(s) && !directExceptions.includes(s));
-    const mixed = reading.tension || adverseBlock || (p.palaceName === 'Phu Thê' && (pressure || blocks || names.has('Thất Sát') ||
-      (names.has('Cự Môn') && (p.majorStars.length === 1 || names.has('Thiên Cơ') || names.has('Thái Dương'))) ||
-      (names.has('Thiên Cơ') && names.has('Thái Âm') && p.branchIndex === 2) ||
-      (names.has('Vũ Khúc') && names.has('Thiên Phủ')))) ||
-      (p.palaceName === 'Huynh Đệ' && pressure) ||
-      (p.palaceName === 'Phụ Mẫu' && (names.has('Thất Sát') || names.has('Kình Dương') || names.has('Đà La')));
-    let score = row.score;
-    let warning = row.catTrungTangSatVi;
-    if (directExceptions.length || helpfulBlock || adverseBlock) {
-      const adjust = (star: ZiweiPalaceIR['majorStars'][number]) =>
-        star.sihuaTransform && directExceptions.includes(star.sihuaTransform)
-          ? {...star,sihuaTransform:null} : star;
-      const local = {
-        ...p,
-        ...(helpfulBlock || adverseBlock ? {tuanTrung:false,trietLo:false} : {}),
-        majorStars:p.majorStars.map(adjust),
-        minorStars:p.minorStars.filter(s => !directExceptions.includes(s.name)).map(adjust),
-      };
-      const replay = calculate({...sheet,palaces:sheet.palaces.map(x => x===p ? local : x)})
-        .find(x => x.branchIndex===row.branchIndex);
-      if (replay) {
-        score = adverseBlock ? Math.min(score,replay.score) : Math.max(score,replay.score);
-        warning = replay.catTrungTangSatVi;
-      }
-    }
-    // A mixed outcome cannot be labelled uniformly favourable (70+).
-    if (mixed) score = Math.min(score,69);
-    if (!mixed && !blocks && !directExceptions.length) return row;
-    const tierVi = scoreTierFromNumber(score);
-    const annualScore = score === row.score && row.annualScore !== undefined ? row.annualScore
-      : Math.max(25,Math.min(98,score + (row.annualDelta ?? 0)));
-    const explanation = reading.overview ?? reading.caution;
-    return { ...row,score,tierVi,annualScore,
-      catTrungTangSatVi:warning ?? null,
-      summaryVi: [p.palaceName + ' · ' + tierVi + '.',explanation,
-        directExceptions.length ? 'Xét riêng ' + directExceptions.join(', ') + ' theo tổ hợp tại cung.' : '',
-        blocks ? [p.tuanTrung && 'Tuần',p.trietLo && 'Triệt'].filter(Boolean).join(' và ') +
-          (helpfulBlock ? ' có thể hỗ trợ trong trường hợp này.' : ' cần xét cùng các sao tại cung.') : '',
-        warning].filter(Boolean).join(' '),
-    };
-  });
+  return vanmenhWasm('scoring.expertPalaceScores', sheet);
 }
 
 export function detectTuHuyetAlert(

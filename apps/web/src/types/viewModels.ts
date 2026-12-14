@@ -969,6 +969,9 @@ export interface WebExpertTuHuyetAlert {
 }
 
 export interface WebExpertPastYearCheck {
+  natalScore?: number;
+  annualDelta?: number;
+  annualScore?: number;
   year: number;
   yearCanChiVi: string;
   nominalAge: number;

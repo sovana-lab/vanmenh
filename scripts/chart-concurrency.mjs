@@ -37,7 +37,16 @@ for (let run = 1; run <= 5; run++) {
           headers: { origin: base, 'content-type': 'application/json' }, signal: AbortSignal.timeout(15000) });
         const data = await response.json();
         const ms = performance.now() - start;
-        const valid = response.status === 200 && data.expertReport?.nominalAge === 2027-year &&
+        const report = data.expertReport;
+        // All generated profiles are adults. Guard against a fast but partial
+        // payload, or cross-request contamination of historical scores.
+        const historical = report?.pastYears?.length === 3 &&
+          report.pastYears.every((past, index) => {
+            const current = report.palaceScores?.find(p => p.palaceName === past.luuNienPalaceName);
+            return current && past.year === 2023 + index && past.natalScore === current.score &&
+              Number.isInteger(past.annualScore) && Number.isInteger(past.annualDelta);
+          });
+        const valid = historical && response.status === 200 && data.expertReport?.nominalAge === 2027-year &&
           data.activeSheet?.palacesByBranch?.length === 12 && data.totalKbRulesLoaded === 1863;
         return [run, wave, size, seq, response.status, valid, ms.toFixed(2)];
       }));

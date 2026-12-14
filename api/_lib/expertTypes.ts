@@ -60,6 +60,9 @@ export interface ExpertTuHuyetAlert {
 }
 
 export interface ExpertPastYearCheck {
+  natalScore?: number;
+  annualDelta?: number;
+  annualScore?: number;
   year: number;
   yearCanChiVi: string;
   nominalAge: number;

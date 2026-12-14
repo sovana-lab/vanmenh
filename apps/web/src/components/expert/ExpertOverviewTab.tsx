@@ -912,6 +912,11 @@ export function ExpertOverviewTab({
                 <p className="vm-reading-prose mb-2 text-[14.5px]">
                   <GlossaryText text={py.summaryVi} enabled={isPlain} />
                 </p>
+                {!isPlain && py.natalScore != null && py.annualScore != null && py.annualDelta != null && (
+                  <p className="mb-2 text-sm">
+                    {py.luuNienPalaceName} · Điểm nền {py.natalScore}/100 · Biến động {py.annualDelta > 0 ? '+' : ''}{py.annualDelta} · Điểm năm {py.annualScore}/100
+                  </p>
+                )}
                 <div className="mb-2 text-[13.5px] font-medium text-[var(--ink-deep)]">
                   ▸ <GlossaryText text={py.checkPromptVi} enabled={isPlain} />
                 </div>

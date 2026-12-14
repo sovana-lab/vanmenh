@@ -37,7 +37,7 @@ Các quyết định trên áp dụng cho lời cũ của từng dòng. Một c�
 
 ## Điểm nền trong API Vận Mệnh
 
-Điểm là quy ước phần mềm. Sách không cung cấp thang 100. Chỉ lớp computeExpertPalaceScores của Nam Phái dùng hiệu chỉnh. WASM gốc, Toàn Thư và Phi Tinh giữ nguyên. Cung có tổ hợp hỗ trợ đặc biệt được so với một lần chạy đối chứng bỏ tác nhân bị trừ tại chính cung ấy. Lấy mức cao hơn để bỏ phạt sai, không tự cộng thưởng. Với cản trở rõ ràng thì dùng mức thấp hơn để tránh thưởng do chính tinh hãm. Không đưa kết quả đối chứng sang điểm của cung khác.
+Điểm là quy ước phần mềm. Sách không cung cấp thang 100. Nam Phái dùng chung hàm Rust compute_expert_palace_scores_capped tại API, WASM và khi lập lại từng năm. Toàn Thư và Phi Tinh giữ cách chấm nền riêng. Cung có tổ hợp hỗ trợ đặc biệt được so với một lần chạy đối chứng bỏ tác nhân bị trừ tại chính cung ấy. Lấy mức cao hơn để bỏ phạt sai, không tự cộng thưởng. Với cản trở rõ ràng thì dùng mức thấp hơn để tránh thưởng do chính tinh hãm. Không đưa kết quả đối chứng sang điểm của cung khác.
 
 Các trường hợp có xung đột rõ về quan hệ gia đình hoặc cộng sự được giới hạn ở 69, ngay dưới ngưỡng Thuận Lợi 70. Đây là giới hạn biên tập có thể điều chỉnh, chưa được hiệu chuẩn bằng dữ liệu thực nghiệm. Điểm năm giữ biến động theo năm của bộ máy, tính lại từ điểm nền khi nền đổi. Không biến điểm thành xác suất dự báo.
 
@@ -51,13 +51,39 @@ Các trường hợp có xung đột rõ về quan hệ gia đình hoặc cộng
 
 ## Hạn chế
 
-Danh sách sao hiển thị theo nơi tọa thủ. Chỉ các tổ hợp đã mã hóa có diễn giải riêng. Nhóm hỗ trợ và trở ngại là gợi ý biên tập, chưa có bảng ngoại lệ đầy đủ cho mọi phụ tinh hay tổ hợp nhiều sao. Các đoạn liên quan Tuần, Triệt được diễn giải thận trọng, chưa mô phỏng mọi trường hợp đảo nghĩa theo từng mục. Điểm hiệu chỉnh chỉ dùng trong các luồng gọi hàm API nêu trên. Bản máy tính điểm độc lập và công cụ tính năm quá khứ trong WASM chưa nhận các ngoại lệ này. Các ví dụ đời sống không phải là nguyên văn hay bằng chứng dự đoán.
+Danh sách sao hiển thị theo nơi tọa thủ. Chỉ các tổ hợp đã mã hóa có diễn giải riêng. Nhóm hỗ trợ và trở ngại là gợi ý biên tập, chưa có bảng ngoại lệ đầy đủ cho mọi phụ tinh hay tổ hợp nhiều sao. Các đoạn liên quan Tuần, Triệt được diễn giải thận trọng, chưa mô phỏng mọi trường hợp đảo nghĩa theo từng mục. Bản WASM độc lập và API cùng trả điểm nền, mức biến động năm và điểm năm. Chú thích riêng của Vận Mệnh chỉ đi kèm bản API. Khi xét quá khứ, cung lưu niên được xác định lại theo năm. Sát tinh cố định không tự nó chứng minh một biến cố trong năm. Các ví dụ đời sống không phải là nguyên văn hay bằng chứng dự đoán.
 
 ## Tái kiểm tra
 
 Chạy python scripts/check-brightness.py rồi python scripts/check-palace-evidence.py với bộ PDF và bản văn ở thư mục knowledge cùng cấp dự án. Chạy bộ kiểm thử web và máy chủ, đặc biệt palace-context.test.ts, palace-guide.test.ts, tan-bien.test.ts và chart-corpus.test.ts. Đo tải riêng bằng node scripts/chart-concurrency.mjs.
 
-## Kiểm thử cục bộ sau hiệu chỉnh
+## Phụ tinh và đối chiếu điểm ngày 14/12/2026
+
+- Bản lõi Sovana dcfdcfb. SHA-256 của WASM trong gói web và gói lõi cùng là 8B48E8EE94FC4B5DE7C3FBEDC621FA5A869D12BA36CFD37DE7893F033BD490AD.
+- Xem [41 điều kiện đồng cung](auxiliary-evidence.csv). Script check-palace-evidence.py kiểm tra tiêu đề và một dòng nội dung trên trang PDF. Phép kiểm này định vị nguồn, không tự xác nhận nghĩa của từng câu viết lại.
+- Với mỗi điều kiện, kiểm tra mọi tập con thiếu sao khi đặt phần còn thiếu ở một trong hai cung tam hợp hoặc xung chiếu. Kiểm tra cả địa chi ngoài phạm vi. Không lấy sao mượn để hoàn tất bộ sao đồng cung.
+- Thử hiển thị 1.378 cặp trong 53 yếu tố trên 12 cung với bốn trạng thái Tuần, Triệt (66.144 trường hợp). Thử riêng mọi tập con của Lục Sát và Tứ Hóa cùng bốn trạng thái trên 12 cung (49.152 trường hợp). Hai tập thử có phần giao nhau. Chúng kiểm tra nhận diện, không đại diện cho số luận điểm trong sách.
+- Lập lại riêng các năm 2023–2025 ở sáu giờ sinh. So điểm từng cung giữa WASM và API, đối chiếu ba trường điểm lịch sử với cung tương ứng của lá số lập riêng. Bộ lockstep gồm cả 120 mẫu điểm cung và 2.520 lá số được chấm.
+
+## Kiểm thử ngày 14/12/2026
+
+Ba lần chạy scripts/chart-concurrency.mjs trên localhost với 15 lần khởi động máy chủ, giữ giới hạn tần suất mặc định. Đo đến khi đọc xong JSON. Cả 858 phản hồi đều hợp lệ, có 12 cung, 1.863 quy tắc được nạp và điểm nền của ba năm trước khớp theo cung. Dùng lại bộ mẫu giữa các lượt. P95 tính theo thứ hạng làm tròn lên.
+
+| Đồng thời | Yêu cầu | P95 (ms) | Tối đa (ms) | Từ 1.500 ms |
+|---:|---:|---:|---:|---:|
+| 2 | 18 | 131.58 | 131.58 | 0 |
+| 4 | 36 | 218.24 | 235.12 | 0 |
+| 8 | 120 | 349.00 | 417.16 | 0 |
+| 12 | 108 | 538.90 | 625.98 | 0 |
+| 16 | 288 | 793.52 | 1048.47 | 0 |
+| 24 | 288 | 1064.88 | 1311.20 | 0 |
+| Chung | 858 | 952.07 | 1311.20 | 0 |
+
+Đạt 201 bài máy chủ và chạy riêng lại 7 bài pair-score sau khi thêm phép thử Lục Sát và Tứ Hóa. Đạt 317 bài web và chạy lại 45 bài palace-context sau khi mở rộng phép thử tập con. Đạt 10 bài Rust, 10 bài đối chiếu, typecheck, build và validate:data. Studio ở 360, 390, 1280 và 1440 px không ghi nhận tràn ngang, lỗi console hay lỗi Axe nghiêm trọng trong hành trình kiểm thử.
+
+Đạt ngưỡng hiệu năng trên máy thử. Chưa xác minh độ trễ qua mạng, khởi động lạnh của hạ tầng triển khai hoặc tải duy trì trên môi trường tương đương production. Chưa xác nhận đủ nghĩa riêng cho mọi tổ hợp nhiều sao.
+
+## Kết quả đợt trước
 
 - Typecheck, build, kiểm tra dữ liệu và 10 phép thử đối chiếu đều đạt.
 - 199/199 bài máy chủ đạt khi bật VERIFY_SIBLING_SOVANA=1. 316/316 bài web đạt. Kiểm tra Studio tại 360, 390, 1280, 1440 px không thấy tràn ngang, lỗi console hoặc lỗi Axe mức nghiêm trọng trong hành trình đo.

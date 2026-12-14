@@ -1,5 +1,8 @@
 import { beforeAll, expect, it } from 'vitest';
 import { normalizeBirthTemporal } from 'sovana-geo-time';
+import { computeExpertPalaceScores as standalone, CAT_AUX_STARS, SAT_AUX_STARS } from 'sovana-solver';
+import { computePastThreeYears } from '../../api/_lib/expertScoring.js';
+import { palaceContext } from '../../shared/palaceContext.js';
 import { castZiweiChart } from 'sovana-kernel';
 import { ensureServerDataReady } from '../../api/_lib/data.js';
 import { computeExpertPalaceScores,scoreTierFromNumber } from '../../api/_lib/expertScoring.js';
@@ -32,7 +35,7 @@ it('keeps direct malefics visible even with bright majors and several helpers',(
   p.majorStars=[{...major,name:'Tử Vi',brightness:'Miếu',sihuaTransform:'Hóa Lộc'}];
   p.minorStars=['Tả Phụ','Hữu Bật','Thiên Khôi','Kình Dương'].map(name=>({...minor,name,brightness:'Đắc',sihuaTransform:null}));
   const original=raw(sheet)[p.branchIndex]!;
-  expect(original.score).toBeGreaterThanOrEqual(70);
+  expect(original.score).toBe(69);
   const out=computeExpertPalaceScores(sheet)[p.branchIndex]!;
   expect(out.score).toBe(69);
   expect(out.tierVi).toBe(scoreTierFromNumber(out.score));
@@ -59,7 +62,7 @@ it('removes a local penalty without manufacturing a bonus or mutating the chart'
   const out=computeExpertPalaceScores(sheet);
   expect(sheet).toEqual(snapshot);
   expect(out[1]!.score).toBe(baseline.score);
-  expect(out[1]!.score).toBeGreaterThan(original[1]!.score);
+  expect(out[1]!.score).toBe(original[1]!.score);
   expect(out[1]!.tuanTrietFlags).toContain('Tuần');
   expect(out[1]!.summaryVi).toContain('Hóa Kỵ');
   expect(out[1]!.annualDelta).toBe(original[1]!.annualDelta);
@@ -77,4 +80,54 @@ it('does not reward an adverse obstruction on a dim marriage palace',()=>{
   const result=computeExpertPalaceScores(sheet)[p.branchIndex]!;
   expect(result.score).toBeLessThanOrEqual(base.score);
   expect(result.annualDelta).toBe(base.annualDelta);
+});
+
+it('matches standalone WASM, dispatch and past years when each year is cast independently',()=>{
+  for(const hour of [0,4,8,12,16,20]){
+    const temporal=normalizeBirthTemporal({year:1995,month:6,day:15,hour,minute:30,
+      location:'Hà Nội',calendarMode:'VN_HISTORICAL',leapMonthPolicy:'keep',lateZiPolicy:'next-day'});
+    const past=computePastThreeYears(temporal,'male',1995,2026,'nam-phai');
+    expect(past.map(x=>x.year)).toEqual([2023,2024,2025]);
+    for(const check of past){
+      const sheet=castZiweiChart(temporal,'male','nam-phai',check.year);
+      const natal=computeExpertPalaceScores(sheet);
+      expect(standalone(sheet)).toEqual(raw(sheet).map(({catTrungTangSatVi,...score})=>score));
+      const values=(rows:ExpertPalaceScore[])=>rows.map(s=>[s.score,s.tierVi,s.annualDelta,s.annualScore]);
+      expect(values(natal)).toEqual(values(raw(sheet)));
+      const row=natal.find(x=>x.palaceName===check.luuNienPalaceName)!;
+      expect([check.natalScore,check.annualDelta,check.annualScore]).toEqual([row.score,row.annualDelta,row.annualScore]);
+    }
+  }
+});
+
+it('keeps every scored auxiliary pair visible in each palace and all four obstruction states',()=>{
+  const names=[...CAT_AUX_STARS,...SAT_AUX_STARS];
+  expect(new Set(names).size).toBe(53);
+  let checked=0;
+  for(const p of fixture().palaces){
+    for(const [i,a] of names.entries()) for(const b of names.slice(i+1)){
+      for(let mask=0;mask<4;mask++){
+        const reading=palaceContext({...p,majorStars:[],minorStars:[{name:a},{name:b}],
+          tuanTrung:!!(mask&1),trietLo:!!(mask&2)});
+        if(!reading.explanation.includes(a) || !reading.explanation.includes(b))
+          throw new Error([p.palaceName,a,b,mask].join('/'));
+        checked++;
+      }
+    }
+  }
+  expect(checked).toBe(66144);
+});
+
+it('retains all combinations of six malefics and four transformations under each obstruction',()=>{
+  const stars=['Kình Dương','Đà La','Hỏa Tinh','Linh Tinh','Địa Không','Địa Kiếp',
+    'Hóa Khoa','Hóa Quyền','Hóa Lộc','Hóa Kỵ'];
+  for(const p of fixture().palaces){
+    for(let mask=0;mask<4096;mask++){
+      const names=stars.filter((_,i)=>mask&(1<<i));
+      const reading=palaceContext({...p,majorStars:[],minorStars:names.map(name=>({name})),
+        tuanTrung:!!(mask&1024),trietLo:!!(mask&2048)});
+      if(names.some(name=>!reading.explanation.includes(name)) ||
+        (mask&63 && !reading.limited)) throw new Error(p.palaceName+' '+mask);
+    }
+  }
 });
