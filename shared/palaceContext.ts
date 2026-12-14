@@ -333,6 +333,10 @@ export function palaceContext(p: Place, chart: readonly Place[] = []) {
     const majors = ['Thiên Cơ','Thái Âm','Thiên Đồng','Thiên Lương'];
     const related = [local,...linked];
     const meetsAll = (stars: string[]) => stars.every(star => related.some(group => group.names.has(star)));
+    const performingArts = ['Hồng Loan','Đào Hoa','Thiên Riêu','Tấu Thư','Thiên Cơ','Vũ Khúc'];
+    if (p.majorStars.some(star => ['Thiên Cơ','Vũ Khúc'].includes(star.name)) && meetsAll(performingArts)) {
+      notes.unshift(['8.36','Sách liên hệ tổ hợp này với múa, hát và sân khấu. Bạn có thể đối chiếu với sở thích hoặc kinh nghiệm biểu diễn của mình.']);
+    }
     if (p.majorStars.some(star => majors.includes(star.name)) && meetsAll([...majors,'Tả Phụ','Hữu Bật'])) {
       if ([2,4,8,10].includes(p.branchIndex) && meetsAll(['Văn Xương','Văn Khúc'])) {
         notes.unshift(['8.27','Sách liên hệ bộ sao này với nghề y hoặc dạy học. Nếu quan tâm, bạn có thể đối chiếu với sở thích và kinh nghiệm học tập thực tế.']);

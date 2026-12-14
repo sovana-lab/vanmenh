@@ -166,3 +166,5 @@ Kiểm tra lại bản có các điều kiện cách cục mới (c889ee1). 205/
 Mục 8.27 (dòng 10361–10364) được áp dụng riêng ở Quan Lộc Dần, Thân, Thìn hoặc Tuất. Luồng đọc cung yêu cầu một chính tinh thuộc nhóm Cơ Nguyệt Đồng Lương tại cung và đủ cả nhóm cùng Xương, Khúc, Tả, Hữu trong khu vực đồng cung, tam hợp và xung chiếu. Luận nghề y hoặc dạy học được trình bày như liên hệ trong sách để người đọc tự đối chiếu.
 
 Mục 8.28 (dòng 10367–10369) là nhánh nghề y riêng. Ngoài Cơ, Nguyệt, Đồng, Lương và Tả, Hữu, kiểm tra đủ Khoa, Quang, Quý, Quan, Phúc. Không dùng yêu cầu Xương, Khúc của mục 8.27 để thay thế nhóm sao này.
+
+Mục 8.36 (dòng 10414–10416) liên hệ Hồng, Đào, Riêu, Tấu, Cơ, Vũ với múa, hát và sân khấu. Khi áp dụng, yêu cầu Cơ hoặc Vũ tại Quan Lộc và kiểm tra đủ sáu yếu tố trong phạm vi cung cùng tam hợp, xung chiếu. Đây là cách triển khai thận trọng vì tiêu đề sách liệt kê sao mà không chỉ rõ từng vị trí.

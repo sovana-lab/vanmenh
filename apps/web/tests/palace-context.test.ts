@@ -246,3 +246,12 @@ it('requires every companion for the separate Quan Lộc medical reading',()=>{
       .not.toContain('8.28');
   }
 });
+
+it('requires every performing-arts factor for Quan Lộc 8.36',()=>{
+  const local=make('Quan Lộc',4,['Thiên Cơ'],['Hồng Loan','Đào Hoa']);
+  const linked=make('Mệnh',8,['Vũ Khúc'],['Thiên Riêu','Tấu Thư']);
+  expect(palaceContext(local,[linked]).references).toContain('8.36');
+  expect(palaceContext(local,[{...linked,minorStars:[{name:'Tấu Thư'}]}]).references).not.toContain('8.36');
+  expect(palaceContext(local,[{...linked,branchIndex:9}]).references).not.toContain('8.36');
+  expect(palaceContext({...local,palaceName:'Mệnh'},[linked]).references).not.toContain('8.36');
+});
