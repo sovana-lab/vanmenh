@@ -40,6 +40,7 @@ describe('Thiên Tướng đắc địa in sourced plain readings', () => {
     for (const card of [...foundation, ...specialization]) {
       expect(card.scholarlyBasis.majorStarsLabel).toContain('Thiên Tướng (Đắc)');
       expect(card.scholarlyBasis.sourceNoteVi).toContain('phần II, mục 8.11');
+      expect(card.scholarlyBasis.sourceNoteVi).toContain('phần II, mục 3.11');
       expect(card.doListVi).toEqual([]);
       expect(card.dontListVi).toEqual([]);
     }
@@ -82,5 +83,43 @@ describe('Thiên Tướng đắc địa in sourced plain readings', () => {
     const { bundle } = fixture('Quan Lộc', 5);
     bundle.effectiveShichenBranch = null;
     expect(buildPlainReadingModel(bundle, createBlankBirthProfile()).lifeCards).toEqual([]);
+  });
+});
+
+describe('Thất Sát đắc với Liêm Trinh xét theo cung', () => {
+  function pair(palaceName: 'Quan Lộc' | 'Phu Thê', branch: 1 | 7, names = ['Liêm Trinh', 'Thất Sát']) {
+    const input = fixture(palaceName, branch);
+    input.palace.majorStars = names.map((name) => ({ ...thienTuong, name }));
+    return input;
+  }
+
+  it('uses the catalogued exact pair and its separate source sections', () => {
+    const work = readCard(pair('Quan Lộc', 1));
+    const love = readCard(pair('Phu Thê', 7, ['Thất Sát', 'Liêm Trinh']));
+    expect(work.scholarlyBasis.sourceNoteVi).toContain('phần II, mục 8.2');
+    expect(love.scholarlyBasis.sourceNoteVi).toContain('phần II, mục 14.2');
+    expect(work.deepParagraphsVi.join(' ')).toContain('thay đổi vị trí');
+    expect(love.deepParagraphsVi.join(' ')).toContain('cam kết');
+    expect(work.doListVi).toEqual([]);
+    expect(love.doListVi).toEqual([]);
+  });
+
+  it('does not misread solo, borrowed or modified Thất Sát as that pair', () => {
+    const solo = pair('Quan Lộc', 1, ['Thất Sát']);
+    const borrowed = pair('Quan Lộc', 1, ['Liêm Trinh']);
+    borrowed.palace.borrowedMajorStars = [{ ...thienTuong, name: 'Thất Sát' }];
+    const conflicting = pair('Quan Lộc', 7);
+    conflicting.palace.majorStars[1]!.sihuaTransform = 'Hóa Kỵ';
+    const kinh = pair('Quan Lộc', 1);
+    kinh.palace.minorStars = [{ ...thienTuong, name: 'Kình Dương', isMajor: false }];
+    const loveWithoutPair = pair('Phu Thê', 1, ['Thất Sát']);
+    const loveConflict = pair('Phu Thê', 7);
+    loveConflict.palace.majorStars[0]!.sihuaTransform = 'Hóa Kỵ';
+    for (const input of [solo, borrowed, conflicting, kinh, loveWithoutPair, loveConflict]) {
+      const card = readCard(input);
+      expect(card.oneLineSummaryVi).toContain('Chưa đủ căn cứ');
+      expect(card.scholarlyBasis.sourceNoteVi).toBeUndefined();
+      expect(card.doListVi).toEqual([]);
+    }
   });
 });

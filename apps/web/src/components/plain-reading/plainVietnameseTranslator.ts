@@ -1,6 +1,6 @@
 import { chartPalaceGuide } from './palaceGuide';
 import { relationshipAdvice } from './relationshipAdvice';
-import { hasThienTuongContext, thienTuongContext } from './thienTuongContext';
+import { hasPrimarySatPlacement, hasReviewedTopicPlacement, reviewedTopicContext } from './reviewedTopicContext';
 import { cueFor, suggestions } from './readingCopy';
 import { STAR_EVERYDAY_SYMBOLISM } from '../../lib/everydaySymbolism';
 import type { BirthProfileState } from '../../lib/urlState';
@@ -252,13 +252,13 @@ function natalLabel(score?: WebExpertPalaceScore) {
   return score && Number.isFinite(score.score) ? `Gốc ${score.score}/100 · ${score.tierVi}` : undefined;
 }
 
-function buildThienTuongCard(
+function buildReviewedTopicCard(
   id: 'su-nghiep' | 'tinh-cam',
   palace: WebPalaceViewModel,
   useTanBien: boolean,
   score?: WebExpertPalaceScore,
 ): PlainLifeCard {
-  const reading = thienTuongContext(palace, useTanBien);
+  const reading = reviewedTopicContext(palace, useTanBien);
   const { tone, label } = toneFromScore(reading ? score?.score : undefined);
   return {
     id,
@@ -289,8 +289,8 @@ function buildRelationshipCard(
   score?: WebExpertPalaceScore,
 ): PlainLifeCard {
   const advice = relationshipAdvice(palace, useTanBien);
-  if (!advice && hasThienTuongContext(palace)) {
-    return buildThienTuongCard('tinh-cam', palace, useTanBien, score);
+  if (hasPrimarySatPlacement(palace) || (!advice && hasReviewedTopicPlacement(palace))) {
+    return buildReviewedTopicCard('tinh-cam', palace, useTanBien, score);
   }
   const { tone, label } = toneFromScore(score?.score);
   const byName = (a: WebStarViewModel, b: WebStarViewModel) => a.name.localeCompare(b.name, 'vi');
@@ -391,8 +391,8 @@ export function buildPlainReadingModel(
     if (!palace) return [];
     const score = scoreFor(palace);
     if (topic.id === 'tinh-cam') return [buildRelationshipCard(palace, activeSheet.silo === 'nam-phai', score)];
-    if (topic.id === 'su-nghiep' && hasThienTuongContext(palace)) {
-      return [buildThienTuongCard('su-nghiep', palace, activeSheet.silo === 'nam-phai', score)];
+    if (topic.id === 'su-nghiep' && hasReviewedTopicPlacement(palace)) {
+      return [buildReviewedTopicCard('su-nghiep', palace, activeSheet.silo === 'nam-phai', score)];
     }
     const chapter = expertReport?.chapters?.find((entry) => entry.id === topic.chapter);
     return [buildLifeCard(topic, palace, palaces, score, chapter)];
