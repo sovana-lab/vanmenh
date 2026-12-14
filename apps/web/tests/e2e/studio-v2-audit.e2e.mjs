@@ -103,6 +103,29 @@ async function assertDesktopStudioTargets(page, label) {
   assert.ok(Math.max(...centers) - Math.min(...centers) <= 1, label + ': desktop controls must remain on one row');
 }
 
+async function assertDesktopBoardTargets(page, label) {
+  const toolbar = page.getByTestId('studio-chart-toolbar');
+  const targets = [
+    toolbar.getByRole('combobox', { name: 'Chọn trường phái Tử Vi' }),
+    toolbar.getByRole('button', { name: 'Năm trước', exact: true }),
+    toolbar.getByRole('button', { name: 'Năm sau', exact: true }),
+    toolbar.getByTestId('toolbar-year-picker-trigger'),
+    toolbar.getByRole('button', { name: 'Đại Vận', exact: true }),
+    toolbar.getByTestId('toggle-all-stars-btn'),
+    toolbar.getByRole('button', { name: 'Sửa thông tin lá số', exact: true }),
+    toolbar.getByTestId('toolbar-poster-btn'),
+    toolbar.getByTestId('toolbar-share-btn'),
+    toolbar.getByTestId('chart-customize-trigger'),
+    page.getByTestId('ngu-hanh-legend').getByRole('button', { name: /^10 Đại Vận/ }),
+  ];
+  for (const target of targets) {
+    await target.waitFor({ state: 'visible', timeout: 5_000 });
+    const box = await target.boundingBox();
+    assert.ok(box && box.width >= 44 && box.height >= 44,
+      label + ': target below 44×44: ' + target.toString() + ' ' + JSON.stringify(box));
+  }
+}
+
 async function assertNoCriticalAxe(page, label) {
   const results = await new AxeBuilder({ page })
     .exclude('[data-testid="print-full-dossier"]')
@@ -270,6 +293,7 @@ async function main() {
       assert.equal(await toggle105.getAttribute('aria-pressed'), 'false', `${vp.name}: 105-star toggle must default OFF`);
       await assertNoOverflow(page, `${vp.name}:tier2-clean`);
       await assertNoCriticalAxe(page, `${vp.name}:tier2-clean`);
+      if (!vp.isMobile) await assertDesktopBoardTargets(page, `${vp.name}:board-targets`);
       if (SCREENSHOT_DIR && vp.name === 'pc-1440') {
         await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'pc-1440-tier2-board-clean.png'), fullPage: false });
       }
