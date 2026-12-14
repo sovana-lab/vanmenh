@@ -30,3 +30,5 @@
 "T-UI09-COIN","Nghi lễ và bảng sáu hào","L2","pass","a70ea6c","2026-12-14","3/3 unit mục tiêu, L2 UI, E2E desktop qua hộp gieo và bảng sáu hào.","docs/project/ui-09-coin-ritual-2026-12-14.md"
 "T-UI10-STUDIO","Tùy chỉnh và ghi công trong Studio","L2","pass","a70ea6c","2026-12-14","L2 UI và E2E desktop sáng/tối qua phần tùy chỉnh và ghi công.","docs/project/ui-10-studio-utilities-2026-12-14.md"
 "T-QA03-L2","Hợp đồng và hồi quy QA","L2","pass","a70ea6c","2026-12-14","L1 và L2 QA qua dữ liệu, hợp đồng máy chủ và hồi quy API; không thay E2E.","docs/project/ui-10-studio-utilities-2026-12-14.md"
+"T-UI11-HOVER","Tương phản hover và ảnh xuất","L2","pass","b4f16c2","2026-12-14","Axe desktop qua nút địa hình được hover; SVG và PNG 3200×2400 được tải và kiểm.","docs/project/ui-11-ink-hover-2026-12-14.md"
+"T-QA05-DASH","Kiểm kê và dashboard live sau khi đóng batch","L2","pass","d574907","2026-12-14","11 unit và smoke live 360/1440; 172 mục khớp API.","docs/project/qa-05-closed-source-batches-2026-12-14.md"
