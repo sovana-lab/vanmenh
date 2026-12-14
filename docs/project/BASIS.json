@@ -1,8 +1,8 @@
 {
   "project": "Vận Mệnh",
   "branch": "codex/reading-release",
-  "commit": "e923829dca37cbcbf838297b0884cb38b7f9b5d7",
-  "reportCommit": "826cdbf2cad8a05e1371f5bc17d608b218fe4c74",
+  "commit": "8433e5ec0c821e6bd159e9d8171f839af8e18c74",
+  "reportCommit": "ef5eedf3de2895de6030779549df906e1ae0be0d",
   "date": "2026-12-14",
-  "evidence": "docs/project/release-local-2026-12-14.md"
+  "evidence": "docs/project/preaudit-local-2026-12-14.md"
 }

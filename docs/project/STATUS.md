@@ -2,7 +2,7 @@
 
 > Tệp tự sinh. Chỉnh TASKS.csv, CHECKS.csv và BASIS.json; chạy project:snapshot. Không sửa tay.
 
-**Chưa duyệt production.** Bằng chứng tại mã `e923829`; [bàn giao](../../docs/project/release-local-2026-12-14.md) `826cdbf`, 2026-12-14.
+**Chưa duyệt production.** Bằng chứng tại mã `8433e5e`; [bàn giao](../../docs/project/preaudit-local-2026-12-14.md) `ef5eedf`, 2026-12-14.
 
 [Mở dashboard local](dashboard.html) · [Bảng việc](TASKS.csv) · [Tiêu chí kiểm thử](TEST-RESULTS.md) · [Brief phiên sau](HANDOFF.md)
 
@@ -16,7 +16,7 @@
 
 ## Điểm chặn phát hành
 
-- **UI-02 · Thử luồng chính trên Galaxy A03s thật:** Chưa thử Galaxy A03s thật. MuMu Headless tại UI-12 là bằng chứng bổ sung, không thay thiết bị đích.
+- **UI-02 · Thử luồng chính trên Galaxy A03s thật:** MuMu đối chiếu bổ sung 20/20 ở ứng viên 8433e5e. Galaxy A03s thật chưa thử.
 - **RELEASE-02 · Preview và duyệt thử đúng commit:** Chưa có Preview của ứng viên; không tự tạo, không push hay deploy.
 - **RELEASE-03 · Đo tải trên môi trường tương đương production:** Số liệu loopback không bao gồm mạng hay khởi động serverless.
 - **RELEASE-04 · Có CI, review và người có quyền duyệt ứng viên:** Không có phê duyệt production cho mốc này. Các cổng local không thay người duyệt.
