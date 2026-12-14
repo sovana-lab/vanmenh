@@ -555,7 +555,10 @@ async function runDesktopSuite(browser, target, tmpDir) {
     assert.match(maskedSvgText, /@font-face/);
     assert.match(maskedSvgText, /data:font\/woff2;base64,/);
 
-    await posterDialog.getByRole('button', { name: 'Bản Đồ Địa Hình & Tứ Trụ' }).click();
+    const topographicLayout = posterDialog.getByRole('button', { name: 'Bản Đồ Địa Hình & Tứ Trụ' });
+    await topographicLayout.click();
+    assert.equal(await topographicLayout.getAttribute('aria-pressed'), 'true');
+    await topographicLayout.hover();
     await assertStateLayoutAndAxe(page, 'desktop:poster-topographic');
     await posterDialog.getByRole('button', { name: 'Lá Số 12 Cung Truyền Thống' }).click();
 
@@ -573,6 +576,7 @@ async function runDesktopSuite(browser, target, tmpDir) {
 
     await posterDialog.getByRole('button', { name: 'Đóng cửa sổ lưu ảnh' }).click();
     await posterDialog.waitFor({ state: 'detached' });
+    console.log('[vanmenh-e2e] Desktop offline masked SVG and 3200×2400 PNG exports: PASS');
 
     assertClean('desktop');
   } finally {

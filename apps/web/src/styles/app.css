@@ -939,6 +939,8 @@ pre {
 }
 
 .vm-btn-ink:hover:not(:disabled) {
+  background: var(--ink-deep);
+  border-color: var(--ink-deep);
   opacity: 0.9;
 }
 
