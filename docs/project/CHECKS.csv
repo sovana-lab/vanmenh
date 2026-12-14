@@ -22,3 +22,4 @@
 "T-KB03-L2","Vô Chính Diệu ngoài Mệnh, nhóm một","L2","pass","1e37c26","2026-12-14","10/10 mục, L2 KB đạt; API chỉ ghi nhận vị trí, kiểm kê hiệu lực 172/172.","docs/project/kb-03-vcd-context-2026-12-14.md"
 "T-KB04-L2","Vô Chính Diệu ngoài Mệnh, nhóm hai","L2","pass","0e105ac","2026-12-14","10/10 đã rà và chỉnh, L2 KB đạt. Điều kiện và kiểm kê hiệu lực 172/172 không lệch.","docs/project/kb-04-vcd-context-2026-12-14.md"
 "T-KB05-L2","Bảy dị bản và ba cách cục chưa đủ điều kiện","L2","pass","e3480b5","2026-12-14","L2 KB đạt; 7 nhãn dị bản giữ nguyên, 3 luật giới hạn trung tính, kiểm kê 172/172.","docs/project/kb-05-variants-2026-12-14.md"
+"T-CORE01-L2","Đặc tả và kiểm thử Nguyệt Phá","L2","pass","39f754e","2026-12-14","Fixture 4 ca đạt; L2 engine và 10 kiểm thử đối chiếu đạt.","docs/project/core-01-moon-break-2026-12-14.md"
