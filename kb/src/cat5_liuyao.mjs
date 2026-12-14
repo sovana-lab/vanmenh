@@ -463,7 +463,7 @@ export function buildCat5LiuyaoRules() {
   {
     "stratum": 2,
     "domain": "quan",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [

@@ -75,4 +75,7 @@ it('does not turn Không and Phá into unconditional timing or judgments about p
   expect(duplicate.polarity).toBe('TRUNG');
   expect(duplicate.classicalStatus).toBe('editorial_synthesis');
   expect(duplicate.hanziOriginal).toBeUndefined();
+  const incompleteSupport = rules.find(row => row.id === 'VM-LY-036')!;
+  expect(incompleteSupport.polarity).toBe('TRUNG');
+  expect(incompleteSupport.claimVi).toContain('chưa kiểm tra');
 });
