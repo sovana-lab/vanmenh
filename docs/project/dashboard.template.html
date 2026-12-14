@@ -46,6 +46,8 @@ section{min-width:0;scroll-margin-top:16px}
 .metric dd{font:normal clamp(1.4rem,3.2vw,2.22rem)/1.12 Georgia,serif;letter-spacing:-.02em}
 .metric small{font-size:.79rem;color:var(--muted)}
 .note{margin:10px 0 0;font-size:.89rem;color:var(--muted)}
+.sync{padding:10px 14px;border-left:4px solid var(--green);background:var(--sheet);border-radius:6px;overflow-wrap:anywhere}
+.sync[data-state=offline]{border-color:var(--wine)}
 .area{display:grid;gap:7px;padding:12px;align-content:start;overflow-wrap:anywhere;text-align:left}
 .area:hover,.area[aria-pressed=true]{border-color:var(--wine);background:#fae7d9}
 .area b{font-size:.95rem}
@@ -95,6 +97,7 @@ footer{border-top:1px solid var(--line);font-size:.85rem;color:var(--muted);padd
 </nav>
 <main class="shell">
  <p id="snapshot-message" role="status" hidden></p>
+ <p id="live-status" class="sync muted" role="status" hidden></p>
  <section id="release" aria-labelledby="release-heading"><div class="release">
   <p class="eyebrow">Trước khi phát hành</p><h2 id="release-heading">Quyết định phát hành</h2>
   <p id="release-status" class="meta-inline"></p><ul id="release-blockers" hidden></ul>
@@ -123,7 +126,7 @@ footer{border-top:1px solid var(--line);font-size:.85rem;color:var(--muted);padd
   <div class="collection"><div id="local-run" class="panel detail"></div><div id="check-list" class="list"></div></div>
  </section>
 </main>
-<footer class="shell">Bảng tĩnh · Dữ liệu được đưa vào khi tạo bản HTML · Mở từ checkout để truy cập tệp căn cứ.</footer>
+<footer id="dashboard-footer" class="shell">Bảng tĩnh · Dữ liệu được đưa vào khi tạo bản HTML · Mở từ checkout để truy cập tệp căn cứ.</footer>
 <!-- PROJECT_SNAPSHOT -->
 <script>
 'use strict';
@@ -141,7 +144,7 @@ footer{border-top:1px solid var(--line);font-size:.85rem;color:var(--muted);padd
    if(typeof v!=='string'||v.length>500) return '';
    const parts=v.split('/');
    if(!parts.length||parts.some(p=>p==='.'||p==='..'||!/^[\p{L}\p{N} _().+@,-]+$/u.test(p))) return '';
-   return '../../'+parts.map(encodeURIComponent).join('/');
+   return (snapshot.watch===true?'/evidence/':'../../')+parts.map(encodeURIComponent).join('/');
  };
  const evidenceLink = v => {const href=safePath(v); if(!href) return null; const a=node('a',v); a.href=href; return a;};
  const field = (dl,key,value) => {
@@ -156,6 +159,16 @@ footer{border-top:1px solid var(--line);font-size:.85rem;color:var(--muted);padd
  let snapshot;
  try {const script=$('project-snapshot'); if(!script) throw new Error(); snapshot=JSON.parse(script.textContent); if(!snapshot||snapshot.schema!==1) throw new Error();}
  catch {say('Chưa có bản ghi hợp lệ trong tệp này. Hãy mở bản dashboard.html đã được tạo cho checkout.',true);return;}
+ const search=$('task-search'), areaFilter=$('area-filter'), statusFilter=$('status-filter');
+ let renderTasks;
+ function render(){
+ const selectedArea=areaFilter.value;
+ const open=new Set([...document.querySelectorAll('details[open][data-record]')].map(d=>d.dataset.record));
+ const active=document.activeElement, activeRecord=active?.closest('details[data-record]')?.dataset.record;
+ const activeType=['summary','button','textarea','a'].find(tag=>active?.matches(tag));
+ const activeArea=active?.dataset.area;
+ for(const id of ['git-meta','release-status','release-blockers','evidence-metrics','area-progress','task-list','local-run','check-list']) $(id).replaceChildren();
+ areaFilter.querySelectorAll('option:not(:first-child)').forEach(option=>option.remove());
  const areas=arr(snapshot.areas),tasks=arr(snapshot.tasks),checks=arr(snapshot.checks);
  const areaName=new Map(areas.map(a=>[idOf(a),text(a.label)||idOf(a)]));
  const taskName=new Map(tasks.map(t=>[idOf(t),text(t.title)||idOf(t)]));
@@ -165,6 +178,7 @@ footer{border-top:1px solid var(--line);font-size:.85rem;color:var(--muted);padd
  const live=git.live===true;
  field(meta,live?'Nhánh checkout':'Nhánh trong bản ghi',git.branch);
  field(meta,live?'Commit checkout':'Commit trong bản ghi',git.head);
+ if(live) field(meta,'Thay đổi mới nhất',git.subject);
  field(meta,'Trạng thái checkout',live?cleanState(git):'Bản ghi lưu sẵn, chưa đọc lại checkout.');
  field(meta,'Commit đã kiểm thử',[basis.commit,basis.date].filter(v=>text(v)).join(' · '));
  field(meta,'Commit bàn giao',basis.reportCommit);
@@ -197,17 +211,18 @@ footer{border-top:1px solid var(--line);font-size:.85rem;color:var(--muted);padd
   dd.append(node('small',description));dl.append(node('dt',label),dd);$('evidence-metrics').append(dl);
  }
  if(!$('evidence-metrics').children.length) $('evidence-metrics').append(noData('Bản ghi chưa có số liệu đối chiếu.'));
- const search=$('task-search'), areaFilter=$('area-filter'), statusFilter=$('status-filter'), areaButtons=new Map();
+ const areaButtons=new Map();
  for(const area of areas){
   const id=idOf(area);if(!id)continue; const label=areaName.get(id);
   const option=node('option',label);option.value=id;areaFilter.append(option);
   const subset=tasks.filter(t=>text(t.area)===id),done=subset.filter(t=>taskStatus(t)==='done').length,blocked=subset.filter(t=>['blocked','invalidated'].includes(taskStatus(t))).length;
-  const button=node('button','','area');button.type='button';button.setAttribute('aria-pressed','false');
+  const button=node('button','','area');button.type='button';button.dataset.area=id;button.setAttribute('aria-pressed','false');
   const bar=node('progress');bar.max=Math.max(subset.length,1);bar.value=done;bar.setAttribute('aria-label',label+': '+done+' trên '+subset.length+' việc xong');
   button.append(node('b',label),bar,node('small',done+'/'+subset.length+' việc xong'+(blocked?' · '+blocked+' đang vướng hoặc cần rà':'')));
   button.addEventListener('click',()=>{areaFilter.value=areaFilter.value===id?'':id;renderTasks();});
   $('area-progress').append(button);areaButtons.set(id,button);
  }
+ if(areaName.has(selectedArea)) areaFilter.value=selectedArea;
  if(!$('area-progress').children.length) $('area-progress').append(noData('Bản ghi chưa có mảng công việc.'));
  const listIds = (value, names) => Array.isArray(value)?value.map(id=>names.get(text(id))||text(id)).filter(Boolean).join('\n'):'';
  const copy = async (value, ta, message) => {
@@ -216,7 +231,7 @@ footer{border-top:1px solid var(--line);font-size:.85rem;color:var(--muted);padd
   try {if(document.execCommand('copy')){message.textContent='Đã sao chép prompt.';return;}} catch {}
   message.textContent='Đã chọn prompt. Nhấn Ctrl+C hoặc ⌘C để sao chép.';
  };
- function renderTasks(){
+ renderTasks=()=>{
   for(const [id,button] of areaButtons)button.setAttribute('aria-pressed',String(areaFilter.value===id));
   const query=normalize(search.value).trim().split(/\s+/u).filter(Boolean);
   const list=tasks.filter(t=> {
@@ -230,6 +245,7 @@ footer{border-top:1px solid var(--line);font-size:.85rem;color:var(--muted);padd
   for(const t of list){
    const id=idOf(t),name=text(t.title)||id,status=taskStatus(t);
    const details=node('details'),summary=node('summary'),body=node('div','','detail'),dl=node('dl','','facts');
+   details.dataset.record='task:'+id;
    summary.append(node('span',[id,name].filter(Boolean).join(' · '),'summary-title'),badge(status));
    field(dl,'Mảng',areaName.get(text(t.area))||t.area);field(dl,'Phạm vi',t.scope);
    field(dl,'Căn cứ',evidenceLink(t.evidence)|| (text(t.evidence)?'Đường dẫn không hợp lệ trong checkout.':''));
@@ -246,8 +262,7 @@ footer{border-top:1px solid var(--line);font-size:.85rem;color:var(--muted);padd
   }
   if(!list.length)fragment.append(noData(tasks.length?'Không có việc khớp bộ lọc.':'Bản ghi chưa có công việc.'));
   $('task-list').replaceChildren(fragment);
- }
- for(const e of [search,areaFilter,statusFilter])e.addEventListener(e===search?'input':'change',renderTasks);
+ };
  renderTasks();
  const local=$('local-run'),run=snapshot.localRun;
  local.append(node('h3','Lần chạy cục bộ mới nhất'));
@@ -263,6 +278,7 @@ footer{border-top:1px solid var(--line);font-size:.85rem;color:var(--muted);padd
  }
  for(const c of checks){
   const d=node('details'),s=node('summary'),panel=node('div','','detail'),dl=node('dl','','facts');
+  d.dataset.record='check:'+idOf(c);
   s.append(node('span',[idOf(c),text(c.label)].filter(Boolean).join(' · '),'summary-title'),badge(c.status));
   field(dl,'Mức kiểm tra',c.level);field(dl,'Commit',c.commit);field(dl,'Ngày',c.date);field(dl,'Kết quả',c.result);
   field(dl,'Căn cứ',evidenceLink(c.evidence)||(text(c.evidence)?'Đường dẫn không hợp lệ trong checkout.':''));
@@ -270,6 +286,45 @@ footer{border-top:1px solid var(--line);font-size:.85rem;color:var(--muted);padd
   $('check-list').append(d);
  }
  if(!checks.length)$('check-list').append(noData('Bản ghi chưa có kết quả kiểm thử.'));
+ for(const details of document.querySelectorAll('details[data-record]')){
+  if(open.has(details.dataset.record)) details.open=true;
+  if(activeRecord===details.dataset.record && activeType) details.querySelector(activeType)?.focus({preventScroll:true});
+ }
+ if(activeArea) areaButtons.get(activeArea)?.focus({preventScroll:true});
+ }
+ for(const e of [search,areaFilter,statusFilter])e.addEventListener(e===search?'input':'change',()=>renderTasks());
+ render();
+ if(snapshot.watch!==true || location.protocol!=='http:') return;
+ const banner=$('live-status');banner.hidden=false;
+ $('dashboard-footer').textContent='Live trên máy này · Chỉ đọc checkout đang chạy · Không đọc hội thoại Codex, không gọi AI, không deploy.';
+ let etag='', timer, pending=false, updated=snapshot.git?new Date():null;
+ const connection=(state,message)=>{banner.dataset.state=state;if(banner.textContent!==message)banner.textContent=message;};
+ const healthy=()=>connection('online','Đang cập nhật tự động · Lần đổi mới nhất: '+updated.toLocaleTimeString('vi-VN'));
+ if(updated) healthy(); else connection('offline','Đang chờ bản ghi hợp lệ…');
+ async function refresh(){
+  clearTimeout(timer);
+  if(document.hidden||pending)return;
+  pending=true;
+  try{
+   const response=await fetch('/api/snapshot',{cache:'no-store',headers:etag?{'If-None-Match':etag}:{},signal:AbortSignal.timeout(5000)});
+   if(response.status!==304){
+    if(!response.ok){const error=await response.json();throw new Error(text(error.error)||'Chưa đọc được checkout.');}
+    const next=await response.json();
+    if(next?.schema!==1||next.watch!==true||!next.git)throw new Error('Bản ghi không hợp lệ.');
+    if(JSON.stringify(next)!==JSON.stringify(snapshot)){snapshot=next;render();updated=new Date();}
+    etag=response.headers.get('ETag')||'';
+   }
+   healthy();
+  }catch(error){
+   const reason=error instanceof TypeError||error.name==='TimeoutError'?'Không kết nối được dashboard local.':error.message;
+   connection('offline',reason+(updated?' Đang giữ bản ghi lúc '+updated.toLocaleTimeString('vi-VN')+'.':' Chưa có bản ghi đã xác nhận.')+' Sẽ tự thử lại.');
+  }finally{
+   pending=false;
+   if(!document.hidden) timer=setTimeout(refresh,2000);
+  }
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(timer);else void refresh();});
+ void refresh();
 })();
 </script>
 </body>

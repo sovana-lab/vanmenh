@@ -38,4 +38,4 @@
 | `KB-04` | Kiểm tra điều kiện ngoại suy theo cung, nhóm hai | 10 | Chưa làm |
 | `KB-05` | Đối chiếu bảy dị bản và ba cách cục có giới hạn | 10 | Chưa làm |
 
-Tạo prompt: `pnpm run project:batch KB-01`. Cập nhật dashboard local theo HEAD và lượt kiểm tra cuối: `pnpm run project:status`.
+Tạo prompt: `pnpm run project:batch KB-01`. Mở bảng tự cập nhật bằng `pnpm run project:live` hoặc tạo bản HTML offline bằng `pnpm run project:status`.

@@ -112,13 +112,13 @@ pnpm run dev
 
 ### Theo dõi tiến độ dự án (local)
 
-Mở [trạng thái](docs/project/STATUS.md) hoặc mở tệp `docs/project/dashboard.html`
-trên máy để lọc việc, xem bằng chứng và lấy brief từng batch. Dùng
-`pnpm run project:status` để làm mới dashboard local theo Git và lần kiểm tra cuối,
-hoặc `pnpm run project:verify L1 kb --plan` để xem lệnh trước khi chạy.
+Chạy `pnpm run project:live`, rồi mở <http://127.0.0.1:4381/>. Khi tab hiển thị,
+Git, bảng việc và kết quả kiểm thử cập nhật khoảng mỗi 2 giây. Dịch vụ chỉ chạy
+trên máy này, không cần tài khoản, AI hay deploy. Nhấn Ctrl+C trong terminal để dừng.
+Để xem không cần dịch vụ, mở [trạng thái](docs/project/STATUS.md) hoặc tệp
+`docs/project/dashboard.html`; `pnpm run project:status` tạo bản offline theo HEAD hiện tại.
 [Quy trình bàn giao](docs/project/HANDOFF.md) hướng dẫn worktree và các cấp L1–L3.
-Không cần server web, tài khoản hay triển khai dashboard. Dùng Python ≥3.10;
-nếu lệnh là `python3`, có thể gọi thẳng `python3 scripts/project-status.py status`.
+Dùng Python ≥3.10; nếu lệnh là `python3`, gọi `python3 scripts/project-status.py serve`.
 
 ### Verification Commands
 

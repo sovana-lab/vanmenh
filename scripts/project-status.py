@@ -1,14 +1,18 @@
-"""Generate the local Vận Mệnh release dashboard without AI or network access."""
+"""Generate the Vận Mệnh dashboard offline or serve it on local loopback."""
 import argparse
 import csv
 from collections import Counter
 from datetime import date
+import hashlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import sys
+from threading import Lock
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / 'docs/project'
@@ -47,7 +51,7 @@ def require(condition, message):
 def git(*args):
     return subprocess.run(
         ['git', '-C', str(ROOT), *args], capture_output=True, encoding='utf-8',
-        errors='replace', env={**os.environ, 'GIT_OPTIONAL_LOCKS': '0'},
+        errors='replace', env={**os.environ, 'GIT_OPTIONAL_LOCKS': '0'}, timeout=10,
     )
 
 
@@ -275,7 +279,7 @@ def brief(task):
     if task['status'] != 'done':
         lines += [
             f'Chạy pnpm run project:verify L1 {area} và L2 {area} khi chốt batch; không chạy L3 nếu không cần.',
-            'Cập nhật bằng chứng và Git. Không đánh dấu xong nếu thiếu kiểm thử; không mở batch khác, không push/deploy.',
+            'Ghi trạng thái vào docs/project/TASKS.csv, kết quả có SHA vào CHECKS.csv và commit. Không đánh dấu xong nếu thiếu kiểm thử; không mở batch khác, không push/deploy.',
             'Dừng khi xong hoặc có blocker. Báo ID, số mục rà/sửa/vướng, test và SHA trong tối đa 300 từ.',
         ]
     return '\n'.join(lines)
@@ -299,12 +303,15 @@ def local_run(meta):
         return {'status': 'unknown', 'current': False, 'git': {}, 'steps': []}
 
 
-def payload(basis, checks, tasks, metrics, *, live):
-    if live:
-        meta = dict(branch=git_text('branch', '--show-current') or '(detached HEAD)',
-                    head=git_text('rev-parse', 'HEAD'), dirty=bool(git_text('status','--porcelain')), live=True)
-    else:
-        meta = dict(branch=basis['branch'], head=basis['reportCommit'], dirty=None, live=False)
+def checkout():
+    head, _, subject = git_text('log', '-1', '--format=%H%n%s').partition('\n')
+    return dict(branch=git_text('branch', '--show-current') or '(detached HEAD)',
+                head=head, subject=subject, dirty=bool(git_text('status', '--porcelain')), live=True)
+
+
+def payload(basis, checks, tasks, metrics, *, live, meta=None):
+    if meta is None:
+        meta = checkout() if live else dict(branch=basis['branch'], head=basis['reportCommit'], dirty=None, live=False)
     test_items = [{**entry, 'current': live and meta['dirty'] is False and entry['commit'] == meta['head']}
                   for entry in checks.values()]
     task_items = [{**entry, 'prompt': brief(entry)} for entry in tasks.values()]
@@ -352,7 +359,7 @@ def markdown(data):
     for t in tasks:
         if re.fullmatch(r'KB-\d\d', t['id']):
             top.append(f"| `{t['id']}` | {display(t['title'])} | {len(RULE_ID.findall(t['scope']))} | {STATUS[t['status']]} |")
-    top += ['', 'Tạo prompt: `pnpm run project:batch KB-01`. Cập nhật dashboard local theo HEAD và lượt kiểm tra cuối: `pnpm run project:status`.', '']
+    top += ['', 'Tạo prompt: `pnpm run project:batch KB-01`. Mở bảng tự cập nhật bằng `pnpm run project:live` hoặc tạo bản HTML offline bằng `pnpm run project:status`.', '']
     return '\n'.join(top)
 
 
@@ -372,6 +379,117 @@ def atomic(path, value):
         tmp.replace(path)
     finally:
         tmp.unlink(missing_ok=True)
+
+
+def file_stamp(path):
+    try:
+        record = path.stat()
+        return record.st_mtime_ns, record.st_size, record.st_ino
+    except FileNotFoundError:
+        return None
+
+
+class LiveSnapshot:
+    """Cache validated project data; only read the checkout and ignored test record."""
+
+    def __init__(self):
+        self.lock = Lock()
+        self.key = None
+        self.value = None
+
+    def read(self):
+        with self.lock:
+            meta = checkout()
+            inputs = [PROJECT / name for name in ('BASIS.json', 'TASKS.csv', 'CHECKS.csv')]
+            inputs += [KB / name for name in ('vanmenh_rules.json', 'open-evidence-inventory.csv',
+                                             'liuyao-quote-screen.csv', 'evidence-ledger.csv')]
+            inputs.append(ROOT / '.project-checks/latest.json')
+            stamps = tuple(map(file_stamp, inputs))
+            key = (meta, stamps)
+            if key != self.key:
+                basis, checks, tasks, rules = read_state()
+                metrics, _ = read_metrics(rules)
+                data = payload(basis, checks, tasks, metrics, live=True, meta=meta)
+                data['watch'] = True
+                require(tuple(map(file_stamp, inputs)) == stamps and checkout() == meta,
+                        'Checkout vừa thay đổi, sẽ đọc lại ở lượt kế tiếp.')
+                body = json.dumps(data, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+                evidence_paths = {basis['evidence'], *(r['evidence'] for r in tasks.values()),
+                                  *(r['evidence'] for r in checks.values())}
+                self.value = (data, body, '"' + hashlib.sha256(body).hexdigest() + '"', evidence_paths)
+                self.key = key
+            return self.value
+
+
+LIVE_ERRORS = (OSError, ValueError, KeyError, TypeError, csv.Error, subprocess.TimeoutExpired)
+
+
+def live_server(port):
+    snapshot = LiveSnapshot()
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *_):
+            pass  # Polling and evidence paths don't need an access log.
+
+        def reply(self, code, body=b'', mime='text/plain; charset=utf-8', etag=None):
+            self.send_response(code)
+            self.send_header('Content-Type', mime)
+            self.send_header('Content-Length', str(len(body)))
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('X-Content-Type-Options', 'nosniff')
+            self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
+            self.send_header('Content-Security-Policy', "default-src 'none'; script-src 'unsafe-inline'; "
+                             "style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; "
+                             "frame-ancestors 'none'; form-action 'none'")
+            if etag:
+                self.send_header('ETag', etag)
+            self.end_headers()
+            if body:
+                self.wfile.write(body)
+
+        def do_GET(self):
+            if (self.headers.get('Host') != f'127.0.0.1:{self.server.server_port}'
+                    or self.headers.get('Sec-Fetch-Site') == 'cross-site'):
+                self.reply(403)
+                return
+            path = self.path
+            if path not in ('/', '/api/snapshot') and not path.startswith('/evidence/'):
+                self.reply(404)
+                return
+            try:
+                try:
+                    data, body, etag, evidence_paths = snapshot.read()
+                except LIVE_ERRORS as error:
+                    if path != '/':
+                        self.reply(503, json.dumps({'error': str(error)[:250]}, ensure_ascii=False).encode('utf-8'),
+                                   'application/json; charset=utf-8')
+                        return
+                    data = {'schema': 1, 'watch': True}
+                if path == '/':
+                    self.reply(200, html(data).encode('utf-8'), 'text/html; charset=utf-8')
+                elif path == '/api/snapshot':
+                    if self.headers.get('If-None-Match') == etag:
+                        self.reply(304, etag=etag)
+                    else:
+                        self.reply(200, body, 'application/json; charset=utf-8', etag)
+                else:
+                    value = unquote(path.removeprefix('/evidence/'))
+                    if not value or value not in evidence_paths or any(p.startswith('.') for p in value.split('/')):
+                        self.reply(404)
+                        return
+                    safe_evidence(value, 'Bằng chứng')
+                    with (ROOT / value).resolve().open('rb') as handle:
+                        evidence_bytes = handle.read(8 * 1024 * 1024 + 1)
+                    if len(evidence_bytes) > 8 * 1024 * 1024:
+                        self.reply(413)
+                    else:
+                        self.reply(200, evidence_bytes)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            except LIVE_ERRORS:
+                self.reply(404)
+
+    return ThreadingHTTPServer(('127.0.0.1', port), Handler)
 
 
 def evidence(task, rules, ledger):
@@ -440,10 +558,21 @@ def verify_effective_inventory():
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('command',nargs='?',default='status',
-                        choices=('status','snapshot','check','batch','evidence','duplicates','audit'))
+                        choices=('status','snapshot','check','batch','evidence','duplicates','audit','serve'))
     parser.add_argument('id',nargs='?')
+    parser.add_argument('--port',type=int,default=None)
     args=parser.parse_args()
     require(bool(args.id) == (args.command in ('batch','evidence')), 'Chỉ batch/evidence nhận một ID.')
+    require(args.port is None or (args.command == 'serve' and 0 <= args.port <= 65535),
+            '--port chỉ dùng với serve (0–65535).')
+    if args.command == 'serve':
+        with live_server(4381 if args.port is None else args.port) as server:
+            print(f'Dashboard Vận Mệnh: http://127.0.0.1:{server.server_port}/  (Ctrl+C để dừng)', flush=True)
+            try:
+                server.serve_forever()
+            except KeyboardInterrupt:
+                pass
+        return
     basis, checks, tasks, rules = read_state()
     if args.command == 'batch':
         require(args.id in tasks, f'Không có task {args.id}')

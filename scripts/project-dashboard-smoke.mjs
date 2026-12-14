@@ -7,8 +7,11 @@ const requireWeb = createRequire(new URL('../apps/web/package.json', import.meta
 const { chromium } = requireWeb('playwright');
 const { default: AxeBuilder } = requireWeb('@axe-core/playwright');
 const args = process.argv.slice(2);
+if (args.length === 1 && args[0] === '--live') {
+  await import('./project-dashboard-live-smoke.mjs');
+} else {
 assert.ok(args.length === 0 || (args.length === 1 && args[0] === '--local'),
-  'Usage: node scripts/project-dashboard-smoke.mjs [--local]');
+  'Usage: node scripts/project-dashboard-smoke.mjs [--local|--live]');
 const filename = args.length ? 'dashboard.local.html' : 'dashboard.html';
 const dashboardFile = fileURLToPath(new URL('../docs/project/' + filename, import.meta.url));
 const executablePath = resolveChromiumExecutable();
@@ -73,4 +76,5 @@ try {
   }
 } finally {
   await browser.close();
+}
 }
