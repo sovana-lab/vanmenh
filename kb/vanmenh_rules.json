@@ -53820,14 +53820,14 @@
     "silo": "liuyao",
     "stratum": 1,
     "domain": "quan",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "liuyao_the_ung_relation",
       "relation": "UNG_SINH_THE"
     },
-    "claimVi": "[Lục Hào · Ứng Sinh Thế] Hào Ứng tương sinh hào Thế: đối tác, khách hàng hoặc hoàn cảnh bên ngoài chủ động thuận chiều nâng đỡ cho mục tiêu của đương số.",
-    "actionableAdviceVi": "Mạnh dạn mở lời đề xuất hợp tác, đàm phán ký kết vì thiện chí từ phía đối phương đang ở mức thuận lợi.",
-    "classicalSource": "Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Luận Thế Ứng Tương Sinh",
+    "claimVi": "[Lục Hào · Ứng Sinh Thế] Hào Ứng sinh hào Thế. Trong mục hỏi việc buôn bán, Tăng San luận quan hệ này theo chiều người ngoài giúp mình; ý nghĩa còn tùy câu hỏi và toàn quẻ.",
+    "actionableAdviceVi": "Xác định người hoặc việc mà hào Ứng đại diện trước khi liên hệ với hoàn cảnh thực tế.",
+    "classicalSource": "Tăng San Bốc Dịch · Cầu tài, buôn bán",
     "rarityPct": 23.487,
     "frequencyBps": 2349,
     "classicalStatus": "editorial_synthesis"
@@ -53842,9 +53842,9 @@
       "op": "liuyao_the_ung_relation",
       "relation": "THE_SINH_UNG"
     },
-    "claimVi": "[Lục Hào · Thế Sinh Ứng] Hào Thế sinh xuất cho hào Ứng: bản thân phải chủ động bỏ công sức, chi phí hoặc nhượng bộ trước để vun đắp mối quan hệ hay dự án.",
-    "actionableAdviceVi": "Tính toán rõ biên lợi nhuận và giới hạn đầu tư ban đầu để tránh hao tổn nguồn lực một chiều.",
-    "classicalSource": "Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Thế Sinh Ứng Tiết Khí Luận",
+    "claimVi": "[Lục Hào · Thế Sinh Ứng] Hào Thế sinh hào Ứng. Trong mục hỏi việc buôn bán, Tăng San luận theo chiều mình giúp người ngoài; chưa xác định khoản chi hay nhượng bộ cụ thể.",
+    "actionableAdviceVi": "Xác định người hoặc việc mà hào Ứng đại diện trước khi liên hệ với hoàn cảnh thực tế.",
+    "classicalSource": "Tăng San Bốc Dịch · Cầu tài, buôn bán",
     "rarityPct": 10.996,
     "frequencyBps": 1100,
     "classicalStatus": "editorial_synthesis"
@@ -53854,14 +53854,14 @@
     "silo": "liuyao",
     "stratum": 1,
     "domain": "quan",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "liuyao_the_ung_relation",
       "relation": "UNG_KHAC_THE"
     },
-    "claimVi": "[Lục Hào · Ứng Khắc Thế] Hào Ứng khắc chế hào Thế: phía đối tác, thị trường hoặc điều kiện khách quan đang đặt ra rào cản và áp lực kiểm soát đối với mình.",
-    "actionableAdviceVi": "Giữ thế phòng thủ chặt chẽ về điều khoản pháp lý, không vội nhượng bộ nguyên tắc cốt lõi khi vị thế đàm phán chưa cân bằng.",
-    "classicalSource": "Bốc Phệ Chính Tông · Thập Bát Vấn Đáp (Ứng Khắc Thế)",
+    "claimVi": "[Lục Hào · Ứng Khắc Thế] Hào Ứng khắc hào Thế. Tăng San bàn đến quan hệ này trong mục hỏi việc buôn bán; chỉ dấu này không xác định hành vi hay ý định của đối phương.",
+    "actionableAdviceVi": "Xác định người hoặc việc mà hào Ứng đại diện và xét thêm các hào khác.",
+    "classicalSource": "Tăng San Bốc Dịch · Cầu tài, buôn bán",
     "rarityPct": 25.013,
     "frequencyBps": 2501,
     "classicalStatus": "editorial_synthesis"
@@ -53871,14 +53871,14 @@
     "silo": "liuyao",
     "stratum": 1,
     "domain": "tai",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "liuyao_the_ung_relation",
       "relation": "THE_KHAC_UNG"
     },
-    "claimVi": "[Lục Hào · Thế Khắc Ứng] Hào Thế khắc được hào Ứng: quyền chủ động điều phối và khả năng làm chủ bài toán nằm trong tầm kiểm soát thực tế của đương số.",
-    "actionableAdviceVi": "Tiến hành thực thi dứt khoát theo lộ trình đã định, song giữ thái độ lịch thiệp để đối tác tâm phục.",
-    "classicalSource": "Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Thế Khắc Ứng Chủ Động Luận",
+    "claimVi": "[Lục Hào · Thế Khắc Ứng] Hào Thế khắc hào Ứng. Tăng San bàn đến quan hệ này trong mục hỏi việc buôn bán; chỉ dấu này không bảo đảm quyền kiểm soát thực tế.",
+    "actionableAdviceVi": "Xác định người hoặc việc mà hào Ứng đại diện và xét thêm các hào khác.",
+    "classicalSource": "Tăng San Bốc Dịch · Cầu tài, buôn bán",
     "rarityPct": 26.34,
     "frequencyBps": 2634,
     "classicalStatus": "editorial_synthesis"

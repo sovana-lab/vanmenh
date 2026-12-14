@@ -35,6 +35,42 @@ const qualifications: Record<string,string> = {
 };
 
 const additionalLimits: Record<string, {claim: string; source: string}> = {
+  'VM-CR-025': {
+    claim: 'Thái Dương hãm tại Mệnh hoặc Tật Ách, và tháng Bát Tự thuộc nhóm Hợi, Tý, Sửu. Tổ hợp này không xác định triệu chứng hay chức năng cơ thể.',
+    source: 'Tổng hợp của ứng dụng · Tử Vi và Bát Tự',
+  },
+  'VM-CR-026': {
+    claim: 'Tật Ách có ít nhất một trong Liêm Trinh, Hỏa Tinh, Linh Tinh, và tháng Bát Tự thuộc nhóm Tỵ, Ngọ, Mùi. Tổ hợp này không xác định triệu chứng hay chức năng cơ thể.',
+    source: 'Tổng hợp của ứng dụng · Tử Vi và Bát Tự',
+  },
+  'VM-CR-027': {
+    claim: 'Tật Ách có Thái Âm hoặc Thiên Đồng hãm, và tháng Bát Tự thuộc nhóm Hợi, Tý, Sửu. Tổ hợp này không xác định triệu chứng hay chức năng cơ thể.',
+    source: 'Tổng hợp của ứng dụng · Tử Vi và Bát Tự',
+  },
+  'VM-CR-028': {
+    claim: 'Tật Ách có Vũ Khúc hoặc Thất Sát, và tháng Bát Tự thuộc nhóm Tỵ, Ngọ, Mùi. Tổ hợp này không xác định triệu chứng hay chức năng cơ thể.',
+    source: 'Tổng hợp của ứng dụng · Tử Vi và Bát Tự',
+  },
+  'VM-CR-029': {
+    claim: 'Tật Ách có Thiên Cơ hoặc Tham Lang hãm, và tháng Bát Tự thuộc nhóm Thân, Dậu, Tuất. Tổ hợp này không xác định triệu chứng hay chức năng cơ thể.',
+    source: 'Tổng hợp của ứng dụng · Tử Vi và Bát Tự',
+  },
+  'VM-CR-030': {
+    claim: 'Tật Ách có Tử Vi hoặc Thiên Phủ, và tháng Bát Tự thuộc nhóm Dần, Mão, Thìn. Tổ hợp này không xác định triệu chứng hay chức năng cơ thể.',
+    source: 'Tổng hợp của ứng dụng · Tử Vi và Bát Tự',
+  },
+  'VM-CR-031': {
+    claim: 'Thiên Lương miếu hoặc vượng tại Phúc Đức và Bát Tự được phân loại cân bằng. Tổ hợp này không xác định khả năng phục hồi hay tuổi thọ.',
+    source: 'Tổng hợp của ứng dụng · Tử Vi và Bát Tự',
+  },
+  'VM-CR-032': {
+    claim: 'Hóa Kỵ tại Phúc Đức và Bát Tự được phân loại thân nhược. Tổ hợp này không xác định tình trạng thần kinh hay mức độ lo âu.',
+    source: 'Tổng hợp của ứng dụng · Tử Vi và Bát Tự',
+  },
+  'VM-CR-033': {
+    claim: 'Tật Ách có Tuần hoặc Triệt và Bát Tự được phân loại thân vượng. Tổ hợp này không xác định sức đề kháng hay kết quả điều trị.',
+    source: 'Tổng hợp của ứng dụng · Tử Vi và Bát Tự',
+  },
   'VM-CC-052': {
     claim: 'Tuổi Canh có Thiên Đồng hội Phúc Đức. Theo bảng Tứ Hóa Toàn Thư, Thiên Đồng hóa Kỵ; bảng an sao không xác lập riêng tình trạng lo nghĩ hay mất ngủ.',
     source: 'Đối chiếu giới hạn · Tử Vi Đẩu Số Toàn Thư, An Tứ Hóa Tinh',
