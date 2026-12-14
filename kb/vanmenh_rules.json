@@ -54784,18 +54784,15 @@
     "silo": "liuyao",
     "stratum": 1,
     "domain": "phu_the",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "liuyao_the_ung_relation",
       "relation": "UNG_SINH_THE"
     },
-    "claimVi": "[Tăng San Bốc Dịch · Tương Quan Thế – Ứng Hỗ Trợ] Hoàn cảnh và đối tác (Ứng) đang có xu hướng nâng đỡ, thuận lợi cho phía chủ thể (Thế).",
-    "actionableAdviceVi": "Chủ động đề xuất hợp tác minh bạch để tận dụng thiện chí sẵn có từ đối tác.",
-    "classicalSource": "增刪卜易 · 世應章 (zh_liuyao_zeng_shan_bu_yi.md)",
-    "hanziOriginal": "世應相生相合，主客協和；世應相沖相克，多有阻隔。",
-    "hanViet": "Thế Ứng tương sinh tương hợp, chủ khách hiệp hòa; Thế Ứng tương xung tương khắc, đa hữu trở cách.",
-    "literalMeaningVi": "Hào Thế và Hào Ứng sinh hợp thì chủ – khách thuận thảo; xung khắc thì cần thương lượng điều chỉnh kỳ vọng.",
-    "classicalStatus": "verified",
+    "claimVi": "[Lục Hào · Ứng Sinh Thế] Hào Ứng sinh hào Thế. Tăng San bàn về quan hệ này trong mục buôn bán; điều kiện này chưa xác định thiện chí hay tình cảm của người khác.",
+    "actionableAdviceVi": "Xác định hào Ứng đại diện cho ai hoặc việc gì theo câu hỏi, rồi xét toàn quẻ.",
+    "classicalSource": "Tăng San Bốc Dịch · Cầu tài, buôn bán (zh_liuyao_zeng_shan_bu_yi.md:3460)",
+    "classicalStatus": "editorial_synthesis",
     "rarityPct": 23.487,
     "frequencyBps": 2349
   },
