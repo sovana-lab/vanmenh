@@ -11,7 +11,7 @@
 | Kho luận giải | 7 | 0 | 0 | 0 |
 | Engine lá số | 6 | 0 | 0 | 0 |
 | Giao diện | 18 | 0 | 1 | 1 |
-| Kiểm thử | 7 | 1 | 0 | 0 |
+| Kiểm thử | 8 | 0 | 0 | 0 |
 | Production | 0 | 0 | 0 | 4 |
 
 ## Điểm chặn phát hành
