@@ -153,3 +153,7 @@ Typecheck, 45 bài palace-context, 7 bài pair-score và đối chiếu vị tr�
 Bản dựng cục bộ bằng vercel build --prod hoàn tất. Chạy trực tiếp hàm API trong thư mục bundle.func trả HTTP 200, đủ 1.863 quy tắc và ba năm lịch sử sau 216,38 ms tính từ trước khi nạp mô-đun. Phép thử gói chạy trên Node 24.14.1. Cấu hình hàm do Vercel tạo chỉ định Node 26, nên phép thử này xác nhận cấu trúc gói và đường đọc dữ liệu trên máy thử.
 
 Lặp lại trên Node 26.15.0 với chính gói bundle.func. Cả 12 tiến trình mới trả HTTP 200, đủ 1.863 quy tắc và ba năm lịch sử. Tính từ trước khi nạp mô-đun, yêu cầu chậm nhất là 248,94 ms. Ba đợt gọi cùng tiến trình (24, 16 và 16 yêu cầu đồng thời) trả 56 phản hồi hợp lệ, chậm nhất 930,20 ms ở đợt 24. Phép đo gọi trực tiếp hàm fetch của gói phát hành trên máy cục bộ, không gồm lớp định tuyến của Vercel hay độ trễ mạng.
+
+Bổ sung mục 10.33 về Thiên Di với Tướng Quân, Phục Binh, Hồng Loan và Đào Hoa. Nguồn nhận định chuyện tình cảm dễ rắc rối. Lời nhắc kiểm chứng cam kết là gợi ý thực hành. Bảng đối chiếu hiện có 42 điều kiện, trong đó có 27 mục từ ba sao trở lên. Bộ palace-context đạt 46 bài.
+
+Trên Node 26.15.0, đợt tải HTTP cục bộ trước khi thêm mục 10.33 đạt 240/240 phản hồi trong năm phút, P95 285.31 ms, chậm nhất 454.43 ms. Sau khi thêm mục 10.33, dựng lại gói Vercel thành công. Chạy trực tiếp gói mới đạt 12/12 lần gọi lạnh, chậm nhất 249,38 ms, và 56/56 yêu cầu theo đợt, chậm nhất 1.072,35 ms ở mức 24 đồng thời. Thay đổi mục 10.33 nằm trong lớp diễn giải, không thay đổi bộ lập lá số.
