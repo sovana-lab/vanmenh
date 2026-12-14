@@ -40,7 +40,7 @@ it('keeps reviewed interpretations and disputed variants outside direct quotatio
   const rows = VANMENH_RULES;
   expect(new Set(rows.map(r => r.id)).size).toBe(1863);
   expect(rows.every(r => r.classicalStatus && r.when.op && r.classicalSource.trim())).toBe(true);
-  expect(rows.filter(r => r.classicalStatus === 'editorial_synthesis')).toHaveLength(769);
+  expect(rows.filter(r => r.classicalStatus === 'editorial_synthesis')).toHaveLength(770);
   expect(rows.filter(r => r.classicalStatus === 'disputed').map(r => r.id).sort()).toEqual([
     'VM-CC-091', 'VM-CC-092', 'VM-TT-014', 'VM-TT-028', 'VM-TT-031', 'VM-TT-032', 'VM-TT-035',
   ]);
