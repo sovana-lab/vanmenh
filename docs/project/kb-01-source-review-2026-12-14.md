@@ -16,3 +16,7 @@
 | VM-LY-052 | MH 1183, 1185, 1187 | Tỷ hòa được sách xem là thuận, không phải bảo đảm kết quả hay hai bên sẽ đồng ý. Bản dịch sát chữ cần giữ attribution cho sách; xét thêm Hỗ, Biến và quái khí khi diễn giải Mai Hoa. |
 
 **Tổng:** 10/10 mục đã đọc; 2 mục giữ nguyên phạm vi hiện tại, 1 mục cần làm rõ cờ máy, 2 lời luận và 5 bản dịch sát chữ cần biên tập. Năm lời luận Mai Hoa hiện đã nêu giới hạn đúng, nhưng `literalMeaningVi` vẫn hiển thị dưới nhãn **Nghĩa sát chữ** ở `ScholarlyXRayDrawer.tsx`. Không sửa catalog, bản dịch, engine hay UI trong lượt chỉ đọc này; không áp kết luận ra ngoài 10 ID. Bước tiếp theo nếu có phiên biên tập: thu hẹp đúng các trường trong bảng, giữ đoạn Hán đã khớp, kiểm tra bản API hiệu lực và giao diện học thuật rồi mới đóng KB-01.
+
+## Chốt biên tập
+
+Ở `ea03878`, đã sửa đúng tám mục trong bảng: thu hẹp hai lời Tiến/Thoái, nói rõ cờ Ám Động xếp vượng/tướng theo tháng và sửa năm bản dịch sát chữ Mai Hoa. Hai mục Phi–Phục giữ nguyên. Bản JSON biên dịch thay đổi đúng 8/1.863 mục; không đổi điều kiện, chữ Hán, âm đọc, nhãn hay cát/hung. L1/L2 KB đạt trên cây sạch, gồm kiểm tra văn bản mà API dùng; 10/10 trích đoạn vẫn khớp tại dòng dẫn, 172/172 mục kiểm kê hiệu lực khớp. Không thay engine/hiển thị trong lượt biên tập.

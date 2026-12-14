@@ -16,3 +16,4 @@
 "T-QA03-L1","Cổng hợp đồng QA","L1","pass","881bfb2","2026-12-14","Runner và hợp đồng máy chủ E2E/bundle đạt.","docs/project/qa-03-rectification-2026-12-14.md"
 "T-QA03-L2","Hồi quy liên quan QA","L2","pass","a11d03a","2026-12-14","Dữ liệu đã biên dịch, runner, hợp đồng QA, API/MCP/Worker đều đạt.","docs/project/qa-03-exact-hour-2026-12-14.md"
 "T-UI03-L2","Hồi quy giao diện và typecheck Studio","L2","pass","f68da6e","2026-12-14","L1 và L2 UI đạt: kiểm tra giao diện chính và liên quan, catalog biên dịch và typecheck web.","docs/project/ui-03-studio-targets-2026-12-14.md"
+"T-KB01-L2","Đối chiếu bản hiệu lực KB-01","L2","pass","ea03878","2026-12-14","L1/L2 đạt, 10/10 chữ Hán khớp dòng dẫn; kiểm kê hiệu lực 172/172. Tám mục đổi nội dung.","docs/project/kb-01-source-review-2026-12-14.md"
