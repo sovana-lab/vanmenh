@@ -282,3 +282,12 @@ it('keeps Thiên Phủ with one or both Không Kiếp factors from becoming a fi
   expect(rule.claimVi).toContain('Địa Không hoặc Địa Kiếp');
   expect(rule.actionableAdviceVi).not.toContain('tài khoản');
 });
+
+it('does not treat a bright natal Sát Phá Tham factor as the full uy dũng condition', async () => {
+  await ensureServerDataReady();
+  const rule = getKbRules().find(rule => rule.id === 'VM-CC-017')!;
+  expect(rule.polarity).toBe('TRUNG');
+  expect(rule.classicalSource).toContain('20.11');
+  expect(rule.claimVi).toContain('còn xét Thân');
+  expect(rule.claimVi).not.toContain('sinh ra để');
+});
