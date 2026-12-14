@@ -19,9 +19,7 @@ const REGIONS = [
 
 const SHICHEN_HOURS = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22] as const;
 const SIBLING_SOVANA_DIR = resolve(__dirname, '../../..', 'sovana');
-// Gated behind VERIFY_SIBLING_SOVANA=1 because vanmenh's packages/kernel intentionally fixed
-// Nam Phái Phá Toái ([9, 1, 5]) and Bát Tự Đại Vận start-age/Phù Ức/Thần Sát against canonical
-// lasotuvi-vn / lunar-javascript (verified by root tests/differential/), diverging from legacy sibling sovana.
+// Optional sibling checkout. Compare the same time convention on both sides.
 const HAS_SIBLING_PYTHON_ENGINE =
   process.env.VERIFY_SIBLING_SOVANA === '1' && existsSync(resolve(SIBLING_SOVANA_DIR, 'pyproject.toml'));
 
@@ -345,12 +343,13 @@ describe('Server 200-Chart Corpus Verification — 105 Placed Stars, Vô Chính 
   });
 
   it.runIf(HAS_SIBLING_PYTHON_ENGINE)(
-    'achieves 0 TS<->Python chartSha256 drift across 200 charts via sovana.kernel',
+    'achieves 0 TS<->Python chartSha256 drift across 200 charts in both civil and true-solar modes via sovana.kernel',
     () => {
       const corpus = buildCorpus200();
       const fixedMs = Date.UTC(2026, 10, 25, 3, 15, 0);
 
-      const vectors = corpus.map((p) => {
+      const vectors = corpus.flatMap(input => (['civil','true-solar'] as const).map(timeMode => {
+      const p = {...input,timeMode};
         const r = computeServerChartBundle({
           birthInput: p,
           customCoinLines: null,
@@ -360,7 +359,8 @@ describe('Server 200-Chart Corpus Verification — 105 Placed Stars, Vô Chính 
         });
         if (!r.ok) throw new Error(r.message);
         return {
-          id: p.id,
+          id: p.id + '-' + timeMode,
+          timeMode,
           year: p.year,
           month: p.month,
           day: p.day,
@@ -373,10 +373,11 @@ describe('Server 200-Chart Corpus Verification — 105 Placed Stars, Vô Chính 
           tsSha256: r.bundle.chartSha256,
           tsShichenBranch: r.bundle.effectiveShichenBranch,
         };
-      });
+      }));
 
       const pyScript = `
 import json, sys
+from datetime import datetime, timedelta
 from sovana.geo_time import normalize_birth_temporal
 from sovana.geo_time.canonical import sha256_canonical
 from sovana.kernel import compile_chart_ir
@@ -394,6 +395,33 @@ for row in rows:
         location=row["location"],
         calendar_mode=row["calendarMode"],
     )
+    # Independently reconstruct civil-hour adjustment from the original input.
+    # Do not use the TS-computed branch or adjusted temporal as the oracle.
+    temporal = t.model_dump(mode="json", by_alias=True)
+    solar = temporal["trueSolarTime"]
+    location = temporal["location"]["canonicalName"] or row["location"]
+    if row["timeMode"] == "civil":
+        branch = ((row["hour"] + 1) // 2) % 12
+        late = row["hour"] == 23
+        shift = (not solar["isLateZi"] and solar["dayOffset"] != 1) if late else solar["dayOffset"] != 0
+        if shift or solar["shichenBranch"] != branch:
+            correction = (solar["totalCorrectionMs"] + 30000) // 60000
+            wall = datetime(row["year"],row["month"],row["day"]) + timedelta(
+                days=int(late), minutes=(branch*120 if branch else 40)-correction)
+            t = normalize_birth_temporal(year=wall.year, month=wall.month, day=wall.day,
+                hour=wall.hour, minute=wall.minute, second=0, location=location,
+                calendar_mode=row["calendarMode"])
+    elif solar["isLateZi"]:
+        # The late Zi policy advances only the lunar calendar. Use local noon
+        # on the next solar day so the boundary correction cannot recur.
+        day = datetime(solar["year"],solar["month"],solar["day"]) + timedelta(days=1)
+        noon = normalize_birth_temporal(year=day.year,month=day.month,day=day.day,
+            hour=12,minute=0,second=0,location=location,calendar_mode=row["calendarMode"])
+        next_day = noon.model_dump(mode="json",by_alias=True)
+        for key in ("lunarVn","lunarCn","lunarActive"):
+            temporal[key] = next_day[key]
+        temporal["pillars"]["lunarYearPillar"] = next_day["pillars"]["lunarYearPillar"]
+        t = type(t).model_validate(temporal)
     chart = compile_chart_ir(temporal=t, gender=row["gender"], target_year=row["targetYear"])
     py_sha = sha256_canonical(chart)
     if py_sha != row["tsSha256"]:
@@ -408,7 +436,7 @@ print(json.dumps({"checked": len(rows), "mismatches": mismatches}))
         maxBuffer: 10 * 1024 * 1024,
       });
       const parsed = JSON.parse(stdout.trim()) as { checked: number; mismatches: unknown[] };
-      expect(parsed.checked).toBe(200);
+      expect(parsed.checked).toBe(400);
       expect(parsed.mismatches).toEqual([]);
     },
   );
