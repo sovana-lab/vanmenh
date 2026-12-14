@@ -1,3 +1,4 @@
+import { auxiliaryRules } from '../../../shared/auxiliaryRules';
 import { expect, it } from 'vitest';
 import { palaceContext } from '../../../shared/palaceContext';
 import { pairReadings } from '../../../shared/pairReadings';
@@ -184,4 +185,24 @@ it('distinguishes direct Kỵ in Thiên Di and the ambiguous repeated Tuần wor
   expect(palaceContext(p).directExceptions).toContain('Hóa Kỵ');
   expect(palaceContext({...p,trietLo:true}).helpfulBlock).toBe(false);
   expect(palaceContext({...p,tuanTrung:true}).helpfulBlock).toBe(true);
+});
+
+it('requires the complete local set for every additional auxiliary reading',()=>{
+  for(const rule of auxiliaryRules){
+    const i=rule.branches?.[0] ?? 1;
+    const reading=(stars:string[])=>palaceContext(make(rule.palace,i,[],stars));
+    expect(reading([...rule.stars].reverse()).references).toContain(rule.text);
+    for(let mask=0;mask<(1<<rule.stars.length)-1;mask++){
+      const local=rule.stars.filter((_,bit)=>mask&(1<<bit));
+      const remote=rule.stars.filter(star=>!local.includes(star));
+      for(const offset of [4,6,8]){
+        const other=make('Khác',(i+offset)%12,[],remote);
+        expect(palaceContext(make(rule.palace,i,[],local),[other]).references).not.toContain(rule.text);
+      }
+    }
+    for(let branch=0;branch<12;branch++){
+      if(rule.branches && !rule.branches.includes(branch))
+        expect(palaceContext(make(rule.palace,branch,[],rule.stars)).references).not.toContain(rule.text);
+    }
+  }
 });

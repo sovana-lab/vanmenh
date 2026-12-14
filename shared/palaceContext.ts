@@ -1,3 +1,4 @@
+import { auxiliaryRules } from './auxiliaryRules.js';
 import { pairReadings } from './pairReadings.js';
 
 // Section numbers refer to part II of the local Tân Biên. These are modern
@@ -8,8 +9,11 @@ type Place = {
   majorStars: readonly Star[]; minorStars: readonly Star[];
   tuanTrung?: boolean | undefined; trietLo?: boolean | undefined;
 };
-const pressures = new Set(['Kình Dương','Đà La','Hỏa Tinh','Linh Tinh','Địa Không','Địa Kiếp','Hóa Kỵ']);
-const supports = new Set(['Tả Phụ','Hữu Bật','Văn Xương','Văn Khúc','Thiên Khôi','Thiên Việt','Lộc Tồn','Hóa Lộc','Hóa Khoa','Hóa Quyền']);
+// Scoring inventory is tested against the solver. Membership indicates a
+// generic factor, never proof of a named combination or a prediction.
+const six = new Set(['Kình Dương','Đà La','Hỏa Tinh','Linh Tinh','Địa Không','Địa Kiếp']);
+const pressures = new Set('Kình Dương|Đà La|Hỏa Tinh|Linh Tinh|Địa Không|Địa Kiếp|Thiên Hình|Thiên Riêu|Đại Hao|Tiểu Hao|Cô Thần|Quả Tú|Phục Binh|Kiếp Sát|Thiên Không|Bạch Hổ|Tang Môn|Thiên Khốc|Thiên Hư|Quan Phù|Điếu Khách|Phá Toái|Hóa Kỵ'.split('|'));
+const supports = new Set('Lộc Tồn|Thiên Mã|Tả Phụ|Hữu Bật|Văn Xương|Văn Khúc|Thiên Khôi|Thiên Việt|Hồng Loan|Thiên Hỷ|Thiên Quan|Thiên Phúc|Long Trì|Phượng Các|Quốc Ấn|Đường Phù|Hóa Lộc|Hóa Quyền|Hóa Khoa|Ân Quang|Thiên Quý|Tam Thai|Bát Tọa|Thai Phụ|Phong Cáo|Thiên Tài|Thiên Thọ|Giải Thần|Thiên Giải|Địa Giải'.split('|'));
 const topics: Record<string,string> = {
   'Mệnh':'cách bạn quyết định khi chịu áp lực',
   'Phụ Mẫu':'khoảng cách giữa mong muốn của bạn và kỳ vọng của cha mẹ',
@@ -205,7 +209,7 @@ function directNotes(p: Place, name: string, local: ReturnType<typeof inspect>):
       if (sunGate) add('15.2.5',dan ? 'Anh chị em có thể tự lo được cuộc sống riêng.' : 'Khi sống xa nhau, anh chị em có thể cần chủ động trao đổi để tránh bất đồng.');
       if (gate || change) add(gate ? '15.2.10' : '15.2.14','Dù mỗi người có cuộc sống riêng ổn định, anh chị em vẫn có thể khó thống nhất việc nhà.');
       if (!pair && (rat || tiger || (seven && major('Liêm Trinh')))) add('15.2.13','Điều kiện sống của từng người và sự hòa thuận giữa anh chị em cần được xét riêng.');
-      if (local.pressure.some(s => s !== 'Hóa Kỵ')) add('15.2.15','Dù có nhiều điểm thuận, anh chị em vẫn có thể bất đồng khi giải quyết việc chung.');
+      if (local.pressure.some(s => six.has(s))) add('15.2.15','Dù có nhiều điểm thuận, anh chị em vẫn có thể bất đồng khi giải quyết việc chung.');
   }
   return out;
 }
@@ -267,7 +271,7 @@ function menhNotes(p: Place, chart: readonly Place[], local: ReturnType<typeof i
   if ([4,10].includes(p.branchIndex) && pair(p,'Thiên Cơ','Thiên Lương'))
     notes.push(['4.2.6','Bạn có thể thích tìm hiểu nhiều lĩnh vực rồi so sánh các hướng đi trước khi chọn cách làm.']);
   if ([1,7].includes(p.branchIndex) && pair(p,'Vũ Khúc','Tham Lang')) {
-    const concern = here('Địa Kiếp') && [...pressures].filter(s => s !== 'Hóa Kỵ' && s !== 'Địa Kiếp' && sees(s)).length >= 2;
+    const concern = here('Địa Kiếp') && [...six].filter(s => s !== 'Địa Kiếp' && sees(s)).length >= 2;
     notes.push(['4.2.4',concern
       ? 'Cần kiểm tra lại khả năng giữ thành quả khi nhiều trở ngại cùng xuất hiện, tránh mặc định càng về sau càng khá.'
       : 'Những khó khăn ban đầu về thu nhập chưa nói lên khả năng tích lũy lâu dài.']);
@@ -316,13 +320,13 @@ export function palaceContext(p: Place, chart: readonly Place[] = []) {
     const other = chart.find(x => x.branchIndex === (p.branchIndex + offset) % 12);
     return other ? [inspect(other, (offset === 6 ? 'Xung chiếu' : 'Tam hợp') + ' từ')] : [];
   });
-  // Section 12.5 is a local exception only. Hóa Kỵ on another branch retains its own context.
-  const exception = ['Tài Bạch','Thiên Di'].includes(name) && [1,7].includes(p.branchIndex) &&
+  // Sections 6.1.43, 10.5 and 12.5 are local exceptions only. Hóa Kỵ on another branch retains its own context.
+  const exception = ['Tài Bạch','Thiên Di','Phúc Đức'].includes(name) && [1,7].includes(p.branchIndex) &&
     p.majorStars.length === 2 && p.majorStars.every(s => ['Thái Dương','Thái Âm'].includes(s.name)) &&
     local.names.has('Thái Dương') && local.names.has('Thái Âm') && local.names.has('Hóa Kỵ');
   if (exception) {
     local.pressure = local.pressure.filter(n => n !== 'Hóa Kỵ');
-    local.support.push('Hóa Kỵ theo mục ' + (name === 'Tài Bạch' ? '12.5' : '10.5'));
+    local.support.push('Hóa Kỵ theo mục ' + (name === 'Tài Bạch' ? '12.5' : name === 'Phúc Đức' ? '6.1.43' : '10.5'));
   }
   const notes = directNotes(p,name,local);
   if (name === 'Nô Bộc') {
@@ -358,11 +362,20 @@ export function palaceContext(p: Place, chart: readonly Place[] = []) {
     (name === 'Mệnh' && !p.majorStars.length && notes.some(([section]) => section === '4.2.5'))
   );
   const directExceptions = [...pressures].filter(star => local.names.has(star) && !local.pressure.includes(star));
-  const tension = notes.some(([section]) => ['15.2.36','9.2.12','10.28','7.33'].includes(section));
+
   const adverseBlock = !!local.flags && !helpfulBlock && (
     ['Phu Thê','Tử Tức','Huynh Đệ'].includes(name) ||
     (name === 'Thiên Di' && !solarPair) || (name === 'Điền Trạch' && !!p.trietLo && !!p.tuanTrung) ||
     (name === 'Mệnh' && [5,11].includes(p.branchIndex) && local.names.has('Tử Vi') && local.names.has('Thất Sát')));
+  for (const rule of auxiliaryRules) {
+    if (name === 'Điền Trạch' && p.tuanTrung && p.trietLo) break;
+    if (rule.palace !== name || !rule.stars.every(star => local.names.has(star))) continue;
+    if (rule.branches && !rule.branches.includes(p.branchIndex)) continue;
+    if (notes.some(([section]) => section === rule.section)) continue;
+    notes.push([rule.section,rule.text]);
+  }
+  const tension = notes.some(([section]) =>
+    ['15.2.36','9.2.12','10.28','7.33','10.30','12.50'].includes(section));
   const groups = [local,...linked];
   const pressure = groups.some(g => g.pressure.length);
   const support = groups.some(g => g.support.length);

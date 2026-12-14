@@ -106,3 +106,25 @@ with (root/'kb/palace-evidence.csv').open('w',encoding='utf-8-sig',newline='') a
                   'Dòng đối chiếu','PDF','Giới hạn hoặc lời diễn giải có điều kiện'])
     out.writerows(rows)
 print(len(rows),'placements;',len(pair_notes),'pair decisions with PDF anchors')
+
+# Match the full section heading and at least one line of its body, including
+# page breaks. A heading match by itself cannot establish a modern paraphrase.
+aux = (root/'shared/auxiliaryRules.ts').read_text(encoding='utf8')
+entries = re.findall(r"section: '([0-9.]+)', line: ([0-9]+), stars: (\[.*?\])",aux)
+assert len(entries) == 41
+audit = []
+for section, number, stars in entries:
+    pos = int(number)
+    assert lines[pos].startswith(section+'. '), (section, pos)
+    heading = ''.join(lines[pos].split())
+    first = next(i for i in range(pos+1,pos+8)
+                 if lines[i].strip() and not lines[i].startswith(( '\f', 'Tử Vi đẩu số')))
+    body = ''.join(lines[first].split())
+    matches = [page for page,text in pages.items() if heading in text and body in text]
+    assert len(matches)==1, (section,pos,matches,body[:24])
+    audit.append([section,pos,first,matches[0],', '.join(ast.literal_eval(stars))])
+with (root/'kb/auxiliary-evidence.csv').open('w',encoding='utf-8-sig',newline='') as f:
+    out = csv.writer(f,lineterminator='\n')
+    out.writerow(['Mục','Dòng tiêu đề','Dòng nội dung','Trang PDF','Sao xét tại cung'])
+    out.writerows(audit)
+print(len(audit),'auxiliary conditions with PDF anchors')
