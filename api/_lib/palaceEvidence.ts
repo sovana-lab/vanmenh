@@ -103,6 +103,14 @@ const additionalLimits: Record<string, {claim: string; source: string}> = {
     claim: 'Cự Môn và Thái Dương đồng cung Mệnh tại Dần. Sách luận thuận về danh và tài, cần xét thêm sao đi cùng trước khi áp dụng.',
     source: 'Diễn giải theo Tân Biên II mục 4.2.10',
   },
+  'VM-CC-037': {
+    claim: 'Lộc Tồn và Hóa Lộc hội Tài Bạch, cung này không gặp Triệt. Điều kiện trên chưa xác nhận tổ hợp nhị hợp Minh Lộc Ám Lộc được sách mô tả.',
+    source: 'Đối chiếu giới hạn · Tân Biên II mục 19.2.26',
+  },
+  'VM-CC-063': {
+    claim: 'Thiên Phủ và Thiên Tướng hội Mệnh. Cần kiểm tra sao tọa thủ, độ sáng và sao chiếu về trước khi nhận cách Phủ Tướng Triều Viên.',
+    source: 'Đối chiếu giới hạn · Tân Biên II mục 19.2.5',
+  },
   'VM-CC-033': {
     claim: 'Cự Môn và Hóa Kỵ cùng ở Mệnh. Sách luận dè dặt về tổ hợp này và nêu ngoại lệ riêng tại Thìn cho tuổi Tân.',
     source: 'Đối chiếu giới hạn · Tân Biên II mục 4.2.10',

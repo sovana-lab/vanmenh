@@ -427,3 +427,10 @@ it('keeps the Canh school variants assigned to their own catalog silos', async (
     expect(catalog.find(rule => rule.id === 'VM-CC-' + id)?.silo).toBe('toan-thu');
   }
 });
+
+it('keeps partial Song Lộc and Phủ Tướng matches distinct from named patterns', async () => {
+  await ensureServerDataReady();
+  const catalog = getKbRules();
+  expect(catalog.find(rule => rule.id === 'VM-CC-037')?.claimVi).toContain('chưa xác nhận');
+  expect(catalog.find(rule => rule.id === 'VM-CC-063')?.claimVi).toContain('độ sáng');
+});
