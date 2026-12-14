@@ -231,3 +231,11 @@ it('does not turn the natal Sát Phá Tham match into a period prediction', asyn
   expect(rule.classicalSource).toContain('luận Mệnh và Hạn');
   expect(rule.classicalSource).not.toContain('Trúc La Tam Hạn');
 });
+
+it('does not infer the medicine or teaching variants from the natal group alone', async () => {
+  await ensureServerDataReady();
+  const rule = getKbRules().find(rule => rule.id === 'VM-CC-011')!;
+  expect(rule.classicalSource).toContain('4.2.6');
+  expect(rule.claimVi).toContain('công chức');
+  expect(rule.claimVi).not.toMatch(/giáo dục|y tế/i);
+});

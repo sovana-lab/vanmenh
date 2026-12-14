@@ -93,6 +93,16 @@ export function reviewTanBien(rule: VanmenhRuleIR): VanmenhRuleIR {
       classicalSource: 'Diễn giải theo điều kiện trong Tân Biên, phần II mục ' + (isLiterary ? '19.2.22' : '19.2.21'),
     };
   }
+  if (rule.id === 'VM-CC-011' && rule.silo === 'nam-phai') {
+    const { hanziOriginal, hanViet, literalMeaningVi, ...base } = rule;
+    return {
+      ...base,
+      claimVi: 'Thiên Cơ, Thái Âm, Thiên Đồng và Thiên Lương hội Mệnh. Sách liên hệ tổ hợp này với công việc công chức.',
+      actionableAdviceVi: 'Nếu quan tâm công việc trong cơ quan, hãy so sánh nhiệm vụ, môi trường và yêu cầu tuyển dụng với kinh nghiệm của mình.',
+      classicalStatus: 'editorial_synthesis',
+      classicalSource: 'Diễn giải theo điều kiện trong Tân Biên, phần II mục 4.2.6',
+    };
+  }
   if (rule.id === 'VM-CC-029' && rule.silo === 'nam-phai') {
     const { hanziOriginal, hanViet, literalMeaningVi, rarityPct, frequencyBps, ...base } = rule;
     const brightInTrine = (star: string): ConditionAST => ({
