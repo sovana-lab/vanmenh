@@ -277,6 +277,12 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
       expect(chip.classicalSource).toContain('Tổng hợp Tử Vi và Bát Tự');
     }
 
+    const financialCross = crossChips.filter((chip: { domain?: string }) => chip.domain === 'tai');
+    for (const chip of financialCross) {
+      expect(chip.claimVi).not.toMatch(/ziwei:|bazi:/);
+      expect(chip.classicalSource).toContain('Tổng hợp');
+    }
+
     // Verify M1 BaziChartIR enriched fields are surfaced
     expect(bundle.bazi.pillars[0]?.trangSinhVi).toBeTruthy();
     expect(bundle.bazi.daiVanStartDetail?.nominalStartAge).toBe(4);
