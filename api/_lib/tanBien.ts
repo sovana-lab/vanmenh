@@ -89,7 +89,13 @@ export function reviewTanBien(rule: VanmenhRuleIR): VanmenhRuleIR {
   switch (rule.id) {
     case 'VM-CC-031':
       reference = '19.2.7';
-      when = all(when, { op: 'palace_branch_in', palace: 'Quan Lộc', branches: [3, 9] });
+      when = { op: 'or', args: ['Mệnh', 'Quan Lộc'].map(palace => all(
+        { op: 'palace_branch_in', palace, branches: [3, 9] },
+        { op: 'star_in_palace', palace, star: 'Cự Môn' },
+        { op: 'star_in_palace', palace, star: 'Thiên Cơ' },
+      )) };
+      claimVi = 'Cự Môn và Thiên Cơ đồng cung tại Mão hoặc Dậu ở Mệnh hay Quan Lộc. Sách xếp cách này vào nhóm thuận về danh chức.';
+      actionableAdviceVi = 'Hãy đối chiếu hướng công việc với kỹ năng và kinh nghiệm thực tế.';
       break;
     case 'VM-CC-072':
       reference = '19.2.19';
@@ -117,10 +123,21 @@ export function reviewTanBien(rule: VanmenhRuleIR): VanmenhRuleIR {
       claimVi = 'Thiên Phủ hoặc Thiên Tướng sáng tọa Mệnh hay Quan Lộc và được sao còn lại chiếu về. Sách xếp tổ hợp này vào nhóm thuận về danh chức.';
       break;
     case 'VM-CC-080':
-      claimVi = 'Khoa, Quyền và Lộc cùng hội về Mệnh. Cần xét thêm Hóa Kỵ và Kình Dương trước khi đánh giá thuận lợi về công danh.';
+      reference = '19.2.23';
+      when = { op: 'or', args: ['Mệnh', 'Quan Lộc'].map(palace =>
+        all(...['Hóa Khoa', 'Hóa Quyền', 'Hóa Lộc'].map(star => projectsFromAnotherPalace(star, palace))),
+      ) };
+      claimVi = 'Hóa Khoa, Hóa Quyền và Hóa Lộc cùng chiếu về Mệnh hoặc Quan Lộc. Sách xếp đây là cách Khoa Quyền Lộc Củng, thuận về danh chức.';
+      actionableAdviceVi = 'Hãy đối chiếu cơ hội công việc với trách nhiệm, quyền hạn và cách chuyên môn được ghi nhận.';
       break;
     case 'VM-CC-086':
       reference = '19.2.11';
+      when = { op: 'or', args: ['Mệnh', 'Quan Lộc'].map(palace => all(
+        { op: 'palace_branch_in', palace, branches: [11] },
+        { op: 'star_in_palace', palace, star: 'Thái Âm' },
+      )) };
+      claimVi = 'Thái Âm tọa Hợi ở Mệnh hoặc Quan Lộc. Sách gọi đây là Nguyệt Lãng Thiên Môn và xếp vào nhóm cách cục về danh chức.';
+      actionableAdviceVi = 'Hãy đối chiếu cơ hội được ghi nhận với việc bạn đã làm và phản hồi thực tế.';
       break;
     case 'VM-CC-093':
       reference = '1.6, tr. 31–32';
