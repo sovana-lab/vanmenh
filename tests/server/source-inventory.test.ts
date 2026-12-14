@@ -21,6 +21,23 @@ it('accounts for historically unresolved records after API adjustments', async (
   expect(original.every(rule => catalog.has(rule.id))).toBe(true);
 });
 
+it('does not carry the Vô Chính Diệu inference from Mệnh into the five KB-03 palaces', async () => {
+  await ensureServerDataReady();
+  const effective = new Map(getKbRules().map(rule => [rule.id, rule]));
+  const compiled = new Map(VANMENH_RULES.map(rule => [rule.id, rule]));
+  for (const [base, palace] of [[341, 'Phu Thê'], [343, 'Tử Tức'], [345, 'Tài Bạch'], [347, 'Tật Ách'], [349, 'Thiên Di']] as const) {
+    for (const offset of [0, 1]) {
+      const rule = effective.get('VM-CT-' + (base + offset))!;
+      expect(rule.classicalSource).toContain('Toàn Thư mục ' + palace);
+      expect(rule.claimVi).toBe(palace + ' không có chính tinh, ' + (offset ? '' : 'không ') + 'gặp Tuần hoặc Triệt.');
+      expect(rule.polarity).toBe('TRUNG');
+      expect(rule.when).toEqual(compiled.get(rule.id)!.when);
+    }
+  }
+  expect(compiled.get('VM-CT-343')!.claimVi).toContain('bản cung không có sao');
+  expect(compiled.get('VM-CT-348')!.claimVi).toContain('không xác định bệnh');
+});
+
 it('keeps KB-02 attributions and Vô Chính Diệu scope bounded in effective rules', async () => {
   await ensureServerDataReady();
   const rules = new Map(getKbRules().map(rule => [rule.id, rule]));

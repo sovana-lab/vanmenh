@@ -118,6 +118,15 @@ def assess(r):
         return 'Liên hệ hai hệ',f"TT:{sections[r['domain']]} NH:{anchor}", 'Hai sách xét riêng. Không có phép kết hợp này trong hai đoạn dẫn.'
     if family == 'CT':
         if n >= 337:
+            detailed = {
+                341: ('TT:967,970,2966,2968,2972', 'Mục Phu Thê xét từng sao và tổ hợp, không chứng minh ngoại suy từ cờ Vô Chính Diệu/Tuần/Triệt.'),
+                343: ('TT:967,970,2995,2996', 'Văn bản nói bản cung không có sao; khác điều kiện máy chỉ xét không có chính tinh. Không chuyển thành lời đoán về con cái.'),
+                345: ('TT:967,970,3028,3030,3034,3035', 'Mục Tài Bạch xét từng sao, không suy tuổi phát tài hoặc dòng tiền từ cờ này.'),
+                347: ('TT:967,970,3060,3062', 'Đối chiếu vị trí theo sách cổ, không kết luận bệnh hay giảm rủi ro từ Vô Chính Diệu/Tuần/Triệt.'),
+                349: ('TT:967,970,3086,3088,3089', 'Điều kiện của Mệnh không phải cách luận Thiên Di; mục Thiên Di có tổ hợp riêng.'),
+            }
+            if n in range(341,351):
+                return 'Ngoại suy', *detailed[n if n % 2 else n-1]
             return 'Ngoại suy','TT:967,970', 'Đoạn này xét Mệnh và tam phương. Không xác lập phép mượn đối cung hoặc tác động của Tuần Triệt cho cả 12 cung.'
         context = {
             108: ('TT:3066,3068 TB:11509,11511,11513', 'Sách nêu đồng cung hoặc vị trí cụ thể. Không xác nhận cờ Hãm độc lập hay dự đoán sức khỏe.'),

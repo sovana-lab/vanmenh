@@ -21,7 +21,14 @@ const contextNotes = {
   ],
 };
 
-const vcdPalaces = new Set(['Mệnh', 'Huynh Đệ']);
+const vcdContext = {
+  'Phu Thê': ['Phu Thê, dòng 2966–2973', 'Đoạn Phu Thê xét từng sao và tổ hợp, không xác định tuổi cưới hay độ bền hôn nhân từ hai dấu hiệu này.'],
+  'Tử Tức': ['Tử Tức, dòng 2995–2996', 'Toàn Thư xét đối cung khi bản cung không có sao; điều đó rộng hơn việc chỉ không có chính tinh. Không suy ra số con hay việc sinh con từ cờ này.'],
+  'Tài Bạch': ['Tài Bạch, dòng 3028–3035', 'Đoạn Tài Bạch xét từng sao và tổ hợp, không xác định nguồn thu, mức tiền hay tuổi phát tài từ cờ này.'],
+  'Tật Ách': ['Tật Ách, dòng 3060–3062', 'Đoạn Tật Ách là cách luận cổ; hai dấu hiệu trên không xác định bệnh, di truyền hoặc mức độ rủi ro sức khỏe.'],
+  'Thiên Di': ['Thiên Di, dòng 3086–3090', 'Đoạn Thiên Di xét từng tổ hợp sao; không chuyển điều kiện về Mệnh thành dự báo đi xa hay thành công.'],
+};
+const vcdPalaces = new Set(['Mệnh', 'Huynh Đệ', ...Object.keys(vcdContext)]);
 
 export function applyNamPhaiContextReview(rule) {
   const context = contextNotes[rule.id];
@@ -39,11 +46,13 @@ export function applyNamPhaiContextReview(rule) {
     const palace = placement.palace;
     const blocking = flags.op !== 'not';
     const flagText = blocking ? 'có Tuần Trung hoặc Triệt Lộ tại cung' : 'không có Tuần Trung hoặc Triệt Lộ tại cung';
+    const context = vcdContext[palace];
     rule.claimVi = 'Cung ' + palace + ' không có chính tinh tọa thủ và ' + flagText + '. '
-      + (palace === 'Mệnh'
+      + (context?.[1] ?? (palace === 'Mệnh'
         ? 'Toàn Thư xét thêm các cung tam phương; đoạn dẫn không xác lập cách mượn đối cung hay tác động riêng của dấu hiệu này lên tính cách.'
-        : 'Đoạn Toàn Thư đang đối chiếu nói về Mệnh, không dùng làm căn cứ suy số lượng, nơi ở hoặc quan hệ anh chị em.');
-    rule.classicalSource = 'Đối chiếu ngữ cảnh · Quy ước ứng dụng; Toàn Thư mục luận Mệnh và tam phương, dòng 967, 970';
+        : 'Đoạn Toàn Thư đang đối chiếu nói về Mệnh, không dùng làm căn cứ suy số lượng, nơi ở hoặc quan hệ anh chị em.'));
+    rule.classicalSource = 'Đối chiếu ngữ cảnh · Quy ước ứng dụng; Toàn Thư mục ' +
+      (context?.[0] ?? 'luận Mệnh và tam phương, dòng 967, 970');
     rule.actionableAdviceVi = 'Phân biệt cờ Tuần/Triệt trong ứng dụng với điều kiện của sách trước khi liên hệ đời sống.';
   }
   rule.polarity = 'TRUNG';
