@@ -233,3 +233,16 @@ it('requires the full career combination and an eligible branch for Tân Biên 8
   expect(palaceContext(quan,[{...trine,branchIndex:7}]).references).not.toContain('8.27');
   expect(palaceContext({...quan,branchIndex:3},[{...trine,branchIndex:7}]).references).not.toContain('8.27');
 });
+
+it('requires every companion for the separate Quan Lộc medical reading',()=>{
+  const quan=make('Quan Lộc',2,['Thiên Cơ','Thái Âm'],['Tả Phụ','Hóa Khoa','Ân Quang']);
+  const companions=['Hữu Bật','Thiên Quý','Thiên Quan','Thiên Phúc'];
+  const other=make('Mệnh',6,['Thiên Đồng','Thiên Lương'],companions);
+  const complete=palaceContext(quan,[other]);
+  expect(complete.references).toContain('8.28');
+  expect(complete.references).not.toContain('8.27');
+  for(const star of companions){
+    expect(palaceContext(quan,[{...other,minorStars:other.minorStars.filter(s=>s.name!==star)}]).references)
+      .not.toContain('8.28');
+  }
+});

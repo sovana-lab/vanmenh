@@ -164,3 +164,5 @@ Trên Node 26.15.0, đợt tải HTTP cục bộ trước khi thêm mục 10.33 
 Kiểm tra lại bản có các điều kiện cách cục mới (c889ee1). 205/205 bài máy chủ đạt khi bật đối chiếu Sovana. Trên Node 26.15.0, tải HTTP cục bộ 5 phút đạt 240/240 phản hồi, P95 277.52 ms, chậm nhất 464.98 ms. Gói dựng bằng vercel build --prod đạt 12/12 lần gọi lạnh (chậm nhất 255,36 ms) và 56/56 yêu cầu theo đợt (chậm nhất 1.141,01 ms ở mức 24 đồng thời).
 
 Mục 8.27 (dòng 10361–10364) được áp dụng riêng ở Quan Lộc Dần, Thân, Thìn hoặc Tuất. Luồng đọc cung yêu cầu một chính tinh thuộc nhóm Cơ Nguyệt Đồng Lương tại cung và đủ cả nhóm cùng Xương, Khúc, Tả, Hữu trong khu vực đồng cung, tam hợp và xung chiếu. Luận nghề y hoặc dạy học được trình bày như liên hệ trong sách để người đọc tự đối chiếu.
+
+Mục 8.28 (dòng 10367–10369) là nhánh nghề y riêng. Ngoài Cơ, Nguyệt, Đồng, Lương và Tả, Hữu, kiểm tra đủ Khoa, Quang, Quý, Quan, Phúc. Không dùng yêu cầu Xương, Khúc của mục 8.27 để thay thế nhóm sao này.

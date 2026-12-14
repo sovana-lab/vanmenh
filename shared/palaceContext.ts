@@ -329,16 +329,19 @@ export function palaceContext(p: Place, chart: readonly Place[] = []) {
     local.support.push('Hóa Kỵ theo mục ' + (name === 'Tài Bạch' ? '12.5' : name === 'Phúc Đức' ? '6.1.43' : '10.5'));
   }
   const notes = directNotes(p,name,local);
-  if (name === 'Quan Lộc' && [2,4,8,10].includes(p.branchIndex)) {
+  if (name === 'Quan Lộc') {
     const majors = ['Thiên Cơ','Thái Âm','Thiên Đồng','Thiên Lương'];
-    const companions = ['Văn Xương','Văn Khúc','Tả Phụ','Hữu Bật'];
     const related = [local,...linked];
-    if (p.majorStars.some(star => majors.includes(star.name)) &&
-        [...majors,...companions].every(star => related.some(group => group.names.has(star)))) {
-      notes.unshift(['8.27','Sách liên hệ bộ sao này với nghề y hoặc dạy học. Nếu quan tâm, bạn có thể đối chiếu với sở thích và kinh nghiệm học tập thực tế.']);
+    const meetsAll = (stars: string[]) => stars.every(star => related.some(group => group.names.has(star)));
+    if (p.majorStars.some(star => majors.includes(star.name)) && meetsAll([...majors,'Tả Phụ','Hữu Bật'])) {
+      if ([2,4,8,10].includes(p.branchIndex) && meetsAll(['Văn Xương','Văn Khúc'])) {
+        notes.unshift(['8.27','Sách liên hệ bộ sao này với nghề y hoặc dạy học. Nếu quan tâm, bạn có thể đối chiếu với sở thích và kinh nghiệm học tập thực tế.']);
+      }
+      if (meetsAll(['Hóa Khoa','Ân Quang','Thiên Quý','Thiên Quan','Thiên Phúc'])) {
+        notes.unshift(['8.28','Sách liên hệ tổ hợp đầy đủ này với sự ghi nhận trong nghề y. Bạn có thể đối chiếu với sở thích, việc học và kinh nghiệm thực tế.']);
+      }
     }
   }
-
   if (name === 'Nô Bộc') {
     const note = friendNote(p,chart);
     if (note && !notes.some(([section]) => section === note[0])) notes.push(note);
