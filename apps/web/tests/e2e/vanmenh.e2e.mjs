@@ -84,6 +84,8 @@ async function runDesktopSuite(browser, target, tmpDir) {
     await toggleSacredAudio(page, true);
     await toggleSacredAudio(page, false);
 
+    await assertThemeApplied(page, 'son-mai');
+    await setTheme(page, 'hoang-giay');
     await assertThemeApplied(page, 'hoang-giay');
     await assertNoDefaultJargon(page, 'desktop:landing-hoang-giay');
     await assertStateLayoutAndAxe(page, 'desktop:landing-hoang-giay');
