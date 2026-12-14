@@ -584,7 +584,14 @@ export async function createSession(ctxEnv, viewport = { width: 1440, height: 90
   };
 }
 
-export async function waitForLoadedFonts(page, { requireSacPhong = false } = {}) {
+export async function waitForLoadedFonts(page, { requireSacPhong = false, requireClassical = false } = {}) {
+  if (requireClassical) {
+    await page.waitForFunction(() =>
+      [...document.fonts].some((f) => f.family.toLowerCase().includes('chiron sung hk variable')),
+      null, { timeout: 10_000 },
+    );
+    await page.evaluate(() => document.fonts.load('16px "Chiron Sung HK Variable"', '易'));
+  }
   const fontState = await page.evaluate(async () => {
     await document.fonts.ready;
     const all = Array.from(document.fonts);
@@ -601,7 +608,8 @@ export async function waitForLoadedFonts(page, { requireSacPhong = false } = {})
     return { loaded, declared };
   });
 
-  for (const required of ['Chiron Sung HK Variable', 'Be Vietnam Pro']) {
+  const requiredFonts = requireClassical ? ['Be Vietnam Pro', 'Chiron Sung HK Variable'] : ['Be Vietnam Pro'];
+  for (const required of requiredFonts) {
     assert.ok(
       fontState.loaded.some((fam) => fam.toLowerCase().includes(required.toLowerCase())),
       `Expected local font '${required}' to load, got loaded=[${fontState.loaded.join(', ')}]`,
@@ -1302,6 +1310,7 @@ export async function openScholarlyXRay(page) {
   await xrayBtn.click();
   const drawer = page.locator('aside.vm-xray-drawer[role="dialog"]');
   await drawer.waitFor({ state: 'visible', timeout: 10_000 });
+  await waitForLoadedFonts(page, { requireClassical: true });
   return drawer;
 }
 

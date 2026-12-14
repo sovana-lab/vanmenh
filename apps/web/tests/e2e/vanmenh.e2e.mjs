@@ -69,6 +69,10 @@ async function runDesktopSuite(browser, target, tmpDir) {
   try {
     await openApp(page, baseUrl);
     await waitForLoadedFonts(page);
+    const eagerClassicalFont = await page.evaluate(() =>
+      performance.getEntriesByType('resource').some((entry) => /chiron-sung-hk.*\.woff2/i.test(entry.name)),
+    );
+    assert.equal(eagerClassicalFont, false, 'Classical CJK font must be lazy on landing');
 
     // 0) Post-V5 Clean Paper Sanctuary Landing + Hero + Global Light/Dark + Audio
     await page.locator('header.vm-clean-header').waitFor({ state: 'visible' });
