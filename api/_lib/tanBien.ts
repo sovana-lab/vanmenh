@@ -25,14 +25,18 @@ const bright = (star: string): ConditionAST => ({
 const meets = (star: string): ConditionAST => ({ op: 'star_in_tam_phuong', palace: 'Mệnh', star });
 const all = (...args: ConditionAST[]): ConditionAST => ({ op: 'and', args });
 
+function projectsFromAnotherPalace(star: string, palace: string): ConditionAST {
+  return all(
+    { op: 'star_in_tam_phuong', star, palace },
+    { op: 'not', arg: { op: 'star_in_palace', star, palace } },
+  );
+}
+
 function courtCombination(resident: string, projecting: string[], companions: string[] = []): ConditionAST {
   return { op: 'or', args: ['Mệnh', 'Quan Lộc'].map(palace =>
     all(
       { op: 'star_brightness_in', star: resident, palace, levels: ['Miếu', 'Vượng', 'Đắc'] },
-      ...projecting.map((star): ConditionAST => all(
-        { op: 'star_in_tam_phuong', star, palace },
-        { op: 'not', arg: { op: 'star_in_palace', star, palace } },
-      )),
+      ...projecting.map(star => projectsFromAnotherPalace(star, palace)),
       ...companions.map((star): ConditionAST => ({ op: 'star_in_tam_phuong', star, palace })),
     )) };
 }
@@ -80,6 +84,7 @@ export function reviewTanBien(rule: VanmenhRuleIR): VanmenhRuleIR {
   }
   let when = rule.when;
   let claimVi = rule.claimVi;
+  let actionableAdviceVi = rule.actionableAdviceVi;
   let reference = topicSections[rule.id] ?? '';
   switch (rule.id) {
     case 'VM-CC-031':
@@ -88,7 +93,14 @@ export function reviewTanBien(rule: VanmenhRuleIR): VanmenhRuleIR {
       break;
     case 'VM-CC-072':
       reference = '19.2.19';
-      when = all(when, meets('Thiên Hình'), meets('Thiên Mã'));
+      when = { op: 'or', args: ['Mệnh', 'Quan Lộc'].map(palace => all(
+        { op: 'palace_branch_in', palace, branches: [6] },
+        { op: 'star_in_palace', palace, star: 'Kình Dương' },
+        projectsFromAnotherPalace('Thiên Hình', palace),
+        projectsFromAnotherPalace('Thiên Mã', palace),
+      )) };
+      claimVi = 'Kình Dương tọa Ngọ ở Mệnh hoặc Quan Lộc, có Thiên Hình và Thiên Mã chiếu về. Sách xếp riêng tổ hợp này vào nhóm cách cục về danh chức.';
+      actionableAdviceVi = 'Khi cân nhắc việc có áp lực cao, hãy đối chiếu với kỹ năng và kinh nghiệm của mình.';
       break;
     case 'VM-CC-078':
       reference = '19.2.3–4';
@@ -119,7 +131,7 @@ export function reviewTanBien(rule: VanmenhRuleIR): VanmenhRuleIR {
   const { hanziOriginal, hanViet, literalMeaningVi, ...base } = rule;
   const source = reference ? 'Tân Biên, phần II mục ' + reference : rule.classicalSource;
   const { rarityPct, frequencyBps, ...withoutFrequency } = base;
-  return { ...(when === rule.when ? base : withoutFrequency), when, claimVi, classicalStatus: 'editorial_synthesis',
+  return { ...(when === rule.when ? base : withoutFrequency), when, claimVi, actionableAdviceVi, classicalStatus: 'editorial_synthesis',
     classicalSource: topicSections[rule.id] ? 'Đối chiếu chủ đề · ' + source + ' · Lời diễn giải của ứng dụng'
       : reference ? 'Diễn giải theo điều kiện trong ' + source
       : 'Tổng hợp chưa xác minh từng luận điểm · ' + source };

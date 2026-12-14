@@ -142,3 +142,17 @@ it('applies the Tử Vi, Xương and Khúc source to Mệnh rather than Quan L�
   expect(rule.rarityPct).toBeUndefined();
   expect(rule.frequencyBps).toBeUndefined();
 });
+
+it('requires Ngọ and both outside influences for Mã Đầu Đới Kiếm', () => {
+  const rule = reviewTanBien(rules.find(r => r.id === 'VM-CC-072')!);
+  expect(rule.when).toEqual({op:'or', args:['Mệnh','Quan Lộc'].map(palace => ({
+    op:'and', args:[
+      {op:'palace_branch_in', palace, branches:[6]},
+      {op:'star_in_palace', palace, star:'Kình Dương'},
+      ...['Thiên Hình','Thiên Mã'].map(star => ({op:'and',args:[
+        {op:'star_in_tam_phuong',palace,star},
+        {op:'not',arg:{op:'star_in_palace',palace,star}},
+      ]})),
+    ],
+  }))});
+});
