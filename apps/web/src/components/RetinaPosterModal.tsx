@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Share2, X } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { formatCalendarModeVi, type BirthProfileState } from '../lib/urlState';
+import { describeBirthHour, describeTemporalBirth } from '../lib/textDossier';
 import { SHA_STAR_NAMES } from '../lib/starMetadata';
 import { useDialogA11y } from '../lib/useDialogA11y';
 import { ARCHIVAL_COLORS } from '../styles/tokens';
@@ -220,6 +221,12 @@ function getSeamPosition(
   }
 }
 
+function posterBirthMetadata(profile: BirthProfileState, temporal: WebFullBundle['temporal']): string {
+  const hour = describeBirthHour(profile);
+  const birth = describeTemporalBirth(temporal, hour);
+  return escapeXml(`DL: ${birth.solarDate} · ${birth.solarClock ? `Giờ Mặt Trời Thật: ${birth.solarClock}` : hour.label}`);
+}
+
 function buildTraditionalSheetSvg(
   profile: BirthProfileState,
   bundle: WebFullBundle,
@@ -350,7 +357,7 @@ function buildTraditionalSheetSvg(
       </text>`
     : `
       <text x="${centerX + 36}" y="${centerY + 126}" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'Chiron Sung HK Variable', Georgia, serif" font-size="12.5">
-        DL: ${escapeXml(temporal.inputEcho.isoWallClock.replace('T', ' '))} (${escapeXml(temporal.timezone.utcOffsetLabel)}) · Giờ Mặt Trời Thật: ${escapeXml(temporal.trueSolarTime.formattedTime)} (Giờ ${escapeXml(temporal.trueSolarTime.shichenBranchVi)})
+        ${posterBirthMetadata(profile, temporal)}
       </text>
       <text x="${centerX + 36}" y="${centerY + 150}" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'Chiron Sung HK Variable', Georgia, serif" font-size="12.5">
         ${escapeXml(lunarLineText)}
@@ -465,6 +472,8 @@ function buildTopographicPosterSvg(
     : (profile.fullName.trim() || 'Lá Số Cá Nhân');
   const cx = 370;
   const cy = 570;
+  const hourBranch = describeBirthHour(profile).showClock
+    ? temporal.trueSolarTime.shichenBranch : profile.lockedShichenBranch;
 
   const ringPaths: string[] = [];
   const seed = temporal.pillars.lunarYearPillar.stemIndex * 1.6 + activeSheet.cucNumber * 1.1;
@@ -481,7 +490,7 @@ function buildTopographicPosterSvg(
       const y = cy - r * 0.97 * Math.cos(th);
       pts.push(`${s === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
     }
-    const isShichen = rIdx === temporal.trueSolarTime.shichenBranch;
+    const isShichen = rIdx === hourBranch;
     const stroke = isShichen ? ARCHIVAL_COLORS.vermilionAnchor : ARCHIVAL_COLORS.inkDeep;
     const sw = isShichen ? '2.6' : '1.4';
     const op = isShichen ? '0.92' : (0.24 + ((11 - rIdx) / 11) * 0.62).toFixed(2);
@@ -490,7 +499,7 @@ function buildTopographicPosterSvg(
     );
   }
 
-  const anchorR = 56 + temporal.trueSolarTime.shichenBranch * 19.5;
+  const anchorR = 56 + (hourBranch ?? 0) * 19.5;
   const menhRad = (activeSheet.menhBranch * 30 * Math.PI) / 180;
   const ax = cx + anchorR * Math.sin(menhRad);
   const ay = cy - anchorR * Math.cos(menhRad);
@@ -591,7 +600,7 @@ function buildTopographicPosterSvg(
   </text>`
     : `
   <text x="72" y="260" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'Chiron Sung HK Variable', Georgia, serif" font-size="13">
-    DL: ${escapeXml(temporal.inputEcho.isoWallClock.replace('T', ' '))} (${escapeXml(temporal.timezone.utcOffsetLabel)}) · Giờ Mặt Trời Thật: ${escapeXml(temporal.trueSolarTime.formattedTime)} (${escapeXml(temporal.trueSolarTime.shichenBranchVi)})
+    ${posterBirthMetadata(profile, temporal)}
   </text>
   <text x="72" y="284" fill="${ARCHIVAL_COLORS.inkSecondary}" font-family="'Chiron Sung HK Variable', Georgia, serif" font-size="13">
     Nơi sinh: ${escapeXml(temporal.location.canonicalName)} (${temporal.location.lat.toFixed(4)}°N, ${temporal.location.lon.toFixed(4)}°E) · ${escapeXml(activeSheet.cucNameVi)}
@@ -629,7 +638,7 @@ function buildTopographicPosterSvg(
   <line x1="72" y1="156" x2="1528" y2="156" stroke="${ARCHIVAL_COLORS.inkDeep}" stroke-width="1.5"/>
 
   <text x="72" y="200" fill="${ARCHIVAL_COLORS.vermilionInk}" font-family="'Chiron Sung HK Variable', Georgia, serif" font-size="13" font-weight="600" letter-spacing="1.4">
-    HỒ SƠ TỌA ĐỘ &amp; THỜI KHẮC SINH THẬT
+    HỒ SƠ NGÀY SINH
   </text>
   <text x="72" y="232" fill="${ARCHIVAL_COLORS.inkDeep}" font-family="'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif" font-size="24" font-weight="700">
     ${escapeXml(displayName)} (${profile.gender === 'male' ? 'Nam mạng' : 'Nữ mạng'})

@@ -113,7 +113,7 @@ export function Result(props: Step2RectificationProps) {
           </div>
         )}
         <button type="button" className="vm-btn mt-auto" data-testid={detailed ? undefined : `open-candidate-chart-${i}`}
-          onClick={() => onManualLockBranch(i)}>Dùng giờ {BRANCHES_VI[i]}</button>
+          onClick={() => onManualLockBranch(i, detailed ? 'manual' : 'estimated')}>Dùng giờ {BRANCHES_VI[i]}</button>
       </article>
     );
   }
@@ -130,7 +130,7 @@ export function Result(props: Step2RectificationProps) {
         <>
           <strong>{hour(vm.topBranchIndex)}</strong>
           <p>Sau khi đối chiếu {vm.askedCount} câu trả lời, khung giờ này nổi bật hơn các giờ còn lại. Đây chỉ là gợi ý để bạn tham khảo.</p>
-          <button type="button" className="vm-btn vm-btn-primary" onClick={() => onManualLockBranch(vm.topBranchIndex)}>
+          <button type="button" className="vm-btn vm-btn-primary" onClick={() => onManualLockBranch(vm.topBranchIndex, 'estimated')}>
             Dùng giờ {BRANCHES_VI[vm.topBranchIndex]}
           </button>
         </>

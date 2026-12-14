@@ -1,4 +1,5 @@
 import { collectDisplayMinorStars, getStarElement, SHA_STAR_NAMES } from '../lib/starMetadata';
+import { describeBirthHour, describeTemporalBirth } from '../lib/textDossier';
 import type { BirthProfileState } from '../lib/urlState';
 import type { FiveElementVi, WebFullBundle, WebPalaceViewModel } from '../types/viewModels';
 
@@ -232,6 +233,8 @@ function renderPrintPalace(
  */
 export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
   const { activeSheet: sheet, temporal, bazi, expertReport } = bundle;
+  const birthHour = describeBirthHour(profile);
+  const birth = describeTemporalBirth(temporal, birthHour);
   const chapters = expertReport?.chapters ?? [];
   const synth = bazi.dungThanSynthesis ?? bazi.phuUcDungThan;
   const displayName = profile.fullName.trim() || 'Lá Số Cá Nhân';
@@ -377,8 +380,7 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
                       <div>
                         <dt>Dương lịch</dt>
                         <dd>
-                          {temporal.inputEcho.isoWallClock.replace('T', ' ')} (
-                          {temporal.timezone.utcOffsetLabel})
+                          {birth.solarDate}
                         </dd>
                       </div>
                       <div>
@@ -390,10 +392,9 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
                         </dd>
                       </div>
                       <div>
-                        <dt>Giờ Mặt Trời Thật</dt>
+                        <dt>{birth.solarClock ? 'Giờ Mặt Trời Thật' : 'Giờ sinh'}</dt>
                         <dd className="vm-print-tst">
-                          {temporal.trueSolarTime.formattedTime} (Giờ{' '}
-                          {temporal.trueSolarTime.shichenBranchVi})
+                          {birth.solarClock ?? birthHour.label}
                         </dd>
                       </div>
                       <div>

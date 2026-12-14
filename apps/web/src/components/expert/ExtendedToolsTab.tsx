@@ -69,7 +69,7 @@ export interface ExtendedToolsTabProps {
   onLifeEventsChange?: (lifeEvents: RectificationLifeEventAnchor[]) => void;
   onHeadToHeadChoice?: (choice: RectificationHeadToHeadChoice, challengeId?: string) => void;
   onConfirmHospitalHour: () => void;
-  onManualLockBranch: (branchIndex: number) => void;
+  onManualLockBranch: (branchIndex: number, origin?: 'manual' | 'estimated') => void;
   onResetRectification: () => void;
   onProceedToReading: () => void;
   onReadGeneral?: () => void;

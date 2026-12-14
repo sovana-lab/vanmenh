@@ -47,7 +47,7 @@ export interface Step2RectificationProps {
   onAnswerQuestion: (questionId: string, optionId: string) => void;
   onSkipQuestion?: (questionId: string) => void;
   onConfirmHospitalHour: () => void;
-  onManualLockBranch: (branchIndex: number) => void;
+  onManualLockBranch: (branchIndex: number, origin?: 'manual' | 'estimated') => void;
   onSelectAndOpenBranch?: (branchIndex: number) => void;
   onResetRectification: () => void;
   onProceedStep3: () => void;

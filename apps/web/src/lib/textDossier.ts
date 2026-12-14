@@ -1,4 +1,5 @@
 import { BRANCHES_VI } from './constants';
+import { SHICHEN_TIME_RANGES } from './starMetadata';
 import { formatCalendarModeVi, hasExactClock, type BirthProfileState } from './urlState';
 import type { WebFullBundle, WebRectificationViewModel } from '../types/viewModels';
 
@@ -11,7 +12,7 @@ export function describeBirthHour(profile: BirthProfileState, result?: WebRectif
     const branch = BRANCHES_VI[profile.lockedShichenBranch];
     const source = profile.hourOrigin === 'estimated' ? 'ước tính qua đối chiếu'
       : profile.hourOrigin === 'manual' ? 'tự chọn' : 'từ hồ sơ cũ';
-    return { showClock: false, label: `Khung giờ ${branch} (${source})` };
+    return { showClock: false, label: `Khung giờ ${branch} · ${SHICHEN_TIME_RANGES[profile.lockedShichenBranch]} (${source})` };
   }
   if (hasExactClock(profile)) {
     return {
@@ -20,7 +21,22 @@ export function describeBirthHour(profile: BirthProfileState, result?: WebRectif
         : profile.hourOrigin === 'legacy' ? 'Giờ trong hồ sơ cũ' : 'Giờ trong hồ sơ',
     };
   }
-  return { showClock: false, label: result?.status === 'IN_PROGRESS' ? 'Đang đối chiếu giờ sinh' : 'Chưa rõ giờ sinh' };
+  return {
+    showClock: false,
+    label: result?.status === 'IN_PROGRESS' ? 'Đang đối chiếu giờ sinh'
+      : profile.hourCertaintyMode === 'TIME_WINDOW' ? 'Chỉ biết khoảng giờ sinh' : 'Chưa rõ giờ sinh',
+  };
+}
+
+export type BirthHourDescription = ReturnType<typeof describeBirthHour>;
+
+export function describeTemporalBirth(temporal: WebFullBundle['temporal'], hour: BirthHourDescription) {
+  const iso = temporal.inputEcho.isoWallClock;
+  return {
+    solarDate: hour.showClock ? `${iso.replace('T', ' ')} (${temporal.timezone.utcOffsetLabel})` : iso.split('T')[0],
+    solarClock: hour.showClock
+      ? `${temporal.trueSolarTime.formattedTime} (Giờ ${temporal.trueSolarTime.shichenBranchVi})` : null,
+  };
 }
 
 export function buildPlainTextDossier(

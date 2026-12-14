@@ -1,4 +1,5 @@
 import { Compass } from 'lucide-react';
+import { describeTemporalBirth, type BirthHourDescription } from '../../lib/textDossier';
 import { formatCalendarModeVi, type ActiveSiloMode } from '../../lib/urlState';
 import type {
   WebPalaceViewModel,
@@ -12,6 +13,7 @@ export interface CenterThienBanProps {
   gender: 'male' | 'female';
   sheet: WebZiweiSheetViewModel;
   temporal?: WebTemporalViewModel;
+  birthHour?: BirthHourDescription;
   effectiveSilo: ActiveSiloMode;
   isPhiTinh: boolean;
   showScholarlyXRay: boolean;
@@ -26,6 +28,7 @@ export function CenterThienBan({
   gender,
   sheet,
   temporal,
+  birthHour = { showClock: false, label: 'Chưa rõ giờ sinh' },
   effectiveSilo,
   isPhiTinh,
   showScholarlyXRay,
@@ -34,6 +37,7 @@ export function CenterThienBan({
   focusedPalace,
   focusedLocKyFlows,
 }: CenterThienBanProps) {
+  const birth = temporal && describeTemporalBirth(temporal, birthHour);
   return (
     <div className="laso-center">
       <div className="laso-center-content">
@@ -58,7 +62,7 @@ export function CenterThienBan({
               ÂL {temporal.lunarActive.lunarDay}/{temporal.lunarActive.lunarMonth}
               {temporal.lunarActive.isLeapMonth ? 'N' : ''}/{temporal.lunarActive.lunarYear} ·{' '}
               <span style={{ color: 'var(--vermilion-ink)', fontWeight: 700 }}>
-                {temporal.trueSolarTime.formattedTime} ({temporal.trueSolarTime.shichenBranchVi})
+                {birth?.solarClock ?? birthHour.label}
               </span>
             </div>
           )}
@@ -115,15 +119,15 @@ export function CenterThienBan({
               <div>
                 <dt>Dương lịch:</dt>
                 <dd className="mono">
-                  {temporal.inputEcho.isoWallClock.replace('T', ' ')} ({temporal.timezone.utcOffsetLabel})
+                  {birth?.solarDate}
                 </dd>
               </div>
             )}
             {temporal && (
               <div>
-                <dt>Giờ MT thật:</dt>
+                <dt>{birth?.solarClock ? 'Giờ MT thật:' : 'Giờ sinh:'}</dt>
                 <dd className="mono laso-center-dd-highlight">
-                  {temporal.trueSolarTime.formattedTime} (Giờ {temporal.trueSolarTime.shichenBranchVi})
+                  {birth?.solarClock ?? birthHour.label}
                 </dd>
               </div>
             )}

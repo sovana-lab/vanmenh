@@ -30,6 +30,7 @@ import { PalaceSightlineOverlay } from './palace-editorial/PalaceSightlineOverla
 
 export interface PalaceEditorialSheetProps {
   profileName?: string;
+  birthHour?: import('../lib/textDossier').BirthHourDescription;
   gender?: 'male' | 'female';
   sheet: WebZiweiSheetViewModel;
   temporal?: WebTemporalViewModel;
@@ -75,6 +76,7 @@ export interface PalaceEditorialSheetProps {
 
 export function PalaceEditorialSheet({
   profileName = 'Hồ Sơ Lá Số',
+  birthHour,
   gender = 'male',
   sheet,
   temporal,
@@ -650,6 +652,7 @@ export function PalaceEditorialSheet({
 
             <CenterThienBan
               profileName={profileName}
+              birthHour={birthHour}
               gender={gender}
               sheet={sheet}
               temporal={temporal}

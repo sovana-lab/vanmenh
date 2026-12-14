@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import { describeBirthHour } from '../lib/textDossier';
 import { ArrowLeft, BookOpen, Compass, Edit3, MessageSquareText, PlusCircle, User } from 'lucide-react';
 import { InlineStarRatingBar, type FeedbackChartContext } from '../components/FeedbackWidget';
 import { BirthProfileForm } from '../components/studio/BirthProfileForm';
@@ -99,7 +100,7 @@ export interface EastStudioWorkspaceProps {
   onLifeEventsChange: (events: RectificationLifeEventAnchor[]) => void;
   onHeadToHeadChoice: (choice: RectificationHeadToHeadChoice) => void;
   onConfirmHospitalHour: () => void;
-  onManualLockBranch: (branchIndex: number) => void;
+  onManualLockBranch: (branchIndex: number, origin?: 'manual' | 'estimated') => void;
   onResetRectification: () => void;
   onProceedToReading: () => void;
   onReadGeneral: () => void;
@@ -198,6 +199,7 @@ export function EastStudioWorkspace({
   onCopyTextDossier,
   onCopyAiMasterPrompt,
 }: EastStudioWorkspaceProps) {
+  const birthHour = describeBirthHour(profile);
   return (
     <div className="mx-auto w-full max-w-[1280px] px-2 sm:px-4 py-2">
       {showStudioOnboarding && (
@@ -238,11 +240,9 @@ export function EastStudioWorkspace({
                   </div>
                   <div className="vm-profile-bar-meta">
                     {pad2(profile.day)}/{pad2(profile.month)}/{profile.year} ·{' '}
-                    {profile.hourCertaintyMode === 'EXACT_TIME'
+                    {birthHour.showClock
                       ? `${pad2(profile.hour)}:${pad2(profile.minute)}`
-                      : profile.hourCertaintyMode === 'TIME_WINDOW'
-                        ? 'Khoảng giờ'
-                        : 'Chưa rõ giờ'}{' '}
+                      : birthHour.label}{' '}
                     · {profile.birthLocation || 'Hà Nội'} · Xem năm {profile.targetYear}
                   </div>
                 </div>
@@ -464,7 +464,7 @@ export function EastStudioWorkspace({
                   <Suspense
                     fallback={<div className="vm-expert-card">Đang mở toàn bàn 12 cung...</div>}
                   >
-                    {bundle.temporal.civilTime?.isDivergentFromSolar && (
+                    {birthHour.showClock && bundle.temporal.civilTime?.isDivergentFromSolar && (
                       <div
                         role="status"
                         data-testid="chart-civil-solar-banner"
@@ -504,6 +504,7 @@ export function EastStudioWorkspace({
 
                     <PalaceEditorialSheet
                       profileName={profile.fullName}
+                      birthHour={birthHour}
                       gender={profile.gender}
                       sheet={bundle.activeSheet}
                       temporal={bundle.temporal}

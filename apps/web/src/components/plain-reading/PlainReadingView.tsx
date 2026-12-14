@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { describeBirthHour } from '../../lib/textDossier';
 import {
   BookOpen,
   Briefcase,
@@ -97,11 +98,20 @@ export function PlainReadingView(props: PlainReadingViewProps) {
   if (!model) return <DateReading {...props} />;
 
   const basis = model.overallScholarlyBasis;
+  const birthHour = describeBirthHour(profile);
   return (
     <article data-testid="plain-reading-view" aria-label="Luận giải" className={column}>
       <div data-testid="plain-quick-read" className="space-y-6">
         <header data-testid="plain-hero-verdict" className="space-y-3">
           <p className={eyebrow}>Luận lá số</p>
+          {!birthHour.showClock && (
+            <p className="m-0 flex flex-wrap items-center gap-x-3 text-sm text-[var(--ink-secondary)]">
+              <span>{birthHour.label}</span>
+              <button type="button" className="vm-plain-link min-h-[44px]" onClick={props.onOpenRectification}>
+                Xem lại giờ sinh
+              </button>
+            </p>
+          )}
           <h1 className="vm-plain-heading">{model.heroVerdictVi}</h1>
 
         </header>

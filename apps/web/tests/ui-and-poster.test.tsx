@@ -10,6 +10,7 @@ import { ExecutiveSummaryCard } from '../src/components/ExecutiveSummaryCard';
 import { MobilePalaceDeck } from '../src/components/MobilePalaceDeck';
 import { MonthlyTransitTimeline } from '../src/components/MonthlyTransitTimeline';
 import { PalaceEditorialSheet } from '../src/components/PalaceEditorialSheet';
+import { PrintFullDossier } from '../src/components/PrintFullDossier';
 import { buildPosterSvgMarkup, RetinaPosterModal } from '../src/components/RetinaPosterModal';
 import { SacPhongScrollReader } from '../src/components/SacPhongScrollReader';
 import { SavedProfilesModal } from '../src/components/SavedProfilesModal';
@@ -154,6 +155,25 @@ describe('UI Choreography, #hash Privacy URLs, Dual-Layout Poster Export & Schol
       }
       expect(markup).not.toMatch(/font-family="'JetBrains Mono', monospace"[^>]*font-weight="700"/);
     }
+  });
+
+  it('describes a branch assumption without the synthetic noon used to calculate the bundle', () => {
+    const profile = parseProfileFromUrl('#name=QA+Synthetic&g=male&y=1990&m=3&d=12&loc=H%C3%A0+N%E1%BB%99i&hmode=UNKNOWN&lock=3&hs=estimated&step=3')!.profile;
+    const bundle = createMockBundle('saigon-1968');
+    bundle.temporal.inputEcho.isoWallClock = '1990-03-12T12:00:00';
+    bundle.temporal.trueSolarTime.formattedTime = '11:53:30';
+    for (const markup of [
+      renderToStaticMarkup(<PrintFullDossier profile={profile} bundle={bundle} />),
+      buildPosterSvgMarkup(profile, bundle, '', { layout: 'traditional' }),
+      buildPosterSvgMarkup(profile, bundle, '', { layout: 'topographic' }),
+    ]) {
+      expect(markup).toContain('Khung giờ Mão');
+      expect(markup).toContain('05:00 – 07:00');
+      expect(markup).toContain('ước tính qua đối chiếu');
+      expect(markup).not.toMatch(/12:00:00|11:53:30/);
+    }
+    const anonymous = buildPosterSvgMarkup(profile, bundle, '', { maskIdentity: true });
+    expect(anonymous).not.toMatch(/QA Synthetic|1990-03-12|12:00:00|11:53:30/);
   });
 
   it('renders ExecutiveSummaryCard & 12-month MonthlyTransitTimeline with interactive month switching', async () => {

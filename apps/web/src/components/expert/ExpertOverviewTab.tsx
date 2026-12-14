@@ -17,6 +17,7 @@ import type {
   WebFullBundle,
 } from '../../types/viewModels';
 import { convertCalendar } from '../../lib/apiClient';
+import { describeTemporalBirth, type BirthHourDescription } from '../../lib/textDossier';
 import type { ReadingModeId } from '../../lib/readingPrefs';
 import { GlossaryText } from '../ui/GlossaryText';
 import { CitationAccordion } from './CitationAccordion';
@@ -27,6 +28,7 @@ import { NumerologyConvergenceCard } from '../NumerologyConvergenceCard';
 
 export interface ExpertOverviewTabProps {
   bundle: WebFullBundle;
+  birthHour?: BirthHourDescription;
   report: WebExpertReportViewModel;
   readingMode?: ReadingModeId;
   onSwitchToExpert?: () => void;
@@ -79,6 +81,7 @@ function buildSelfCultivationCueVi(palaceName: string): string {
 
 export function ExpertOverviewTab({
   bundle,
+  birthHour = { showClock: false, label: 'Chưa rõ giờ sinh' },
   report,
   readingMode = 'plain',
   onSwitchToExpert,
@@ -232,7 +235,7 @@ export function ExpertOverviewTab({
       : '';
 
   const lunar = bundle.temporal.lunarActive;
-  const tst = bundle.temporal.trueSolarTime;
+  const { solarClock } = describeTemporalBirth(bundle.temporal, birthHour);
 
   const quickYears = Array.from(
     new Set([
@@ -649,7 +652,8 @@ export function ExpertOverviewTab({
       {/* Compact True Solar Time & Astronomy Transparency Strip */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-fine)] pb-4 text-[13px] text-[var(--ink-secondary)]">
         <span>
-          <strong className="text-[var(--ink-deep)]">Giờ Mặt Trời thật:</strong> {tst.formattedTime} (giờ {tst.shichenBranchVi}) ·{' '}
+          <strong className="text-[var(--ink-deep)]">{solarClock ? 'Giờ Mặt Trời thật:' : 'Giờ sinh:'}</strong>{' '}
+          {solarClock ?? birthHour.label} ·{' '}
           <strong className="text-[var(--ink-deep)]">Âm lịch:</strong> {lunar.lunarDay}/{lunar.lunarMonth}/{lunar.lunarYear}
           {lunar.isLeapMonth ? ' (nhuận)' : ''}
         </span>

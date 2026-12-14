@@ -1,4 +1,5 @@
 import { Briefcase, CalendarRange, Compass, HeartPulse } from 'lucide-react';
+import { describeBirthHour, describeTemporalBirth } from '../lib/textDossier';
 import type { BirthProfileState } from '../lib/urlState';
 import type { WebFullBundle, WebPalaceViewModel, WebStarViewModel } from '../types/viewModels';
 import { NumerologyConvergenceCard } from './NumerologyConvergenceCard';
@@ -56,6 +57,8 @@ function scorePalaceVitality(palace: WebPalaceViewModel): number {
 }
 
 export function ExecutiveSummaryCard({ profile, bundle }: ExecutiveSummaryCardProps) {
+  const birthHour = describeBirthHour(profile);
+  const { solarClock } = describeTemporalBirth(bundle.temporal, birthHour);
   const { activeSheet, bazi, domainSections, temporal } = bundle;
   const palaces = activeSheet.palacesByBranch;
 
@@ -212,9 +215,9 @@ export function ExecutiveSummaryCard({ profile, bundle }: ExecutiveSummaryCardPr
           </strong>
         </div>
         <div className="vm-calibrated-cell">
-          <span className="vm-calibrated-label">Giờ mặt trời thực</span>
+          <span className="vm-calibrated-label">{solarClock ? 'Giờ mặt trời thực' : 'Giờ sinh'}</span>
           <strong className="vm-calibrated-val mono">
-            {temporal.trueSolarTime.formattedTime} · Giờ {temporal.trueSolarTime.shichenBranchVi}
+            {solarClock ?? birthHour.label}
           </strong>
         </div>
         <div className="vm-calibrated-cell">

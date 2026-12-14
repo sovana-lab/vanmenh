@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
+import { describeBirthHour } from '../../lib/textDossier';
 import { BookMarked, BookOpen, Compass, Maximize2, MessageSquareText, Minimize2, CalendarDays } from 'lucide-react';
 import type { RectificationAnswerInput } from '../../lib/apiClient';
 import { cn } from '../../lib/cn';
@@ -293,6 +294,7 @@ export function LiveReadingInspector({
             {bundle.expertReport && (
               <ExpertOverviewTab
                 bundle={bundle}
+                birthHour={describeBirthHour(profile)}
                 report={bundle.expertReport}
                 readingMode={readingMode}
                 onSwitchToExpert={() => onChangeReadingMode?.('expert')}

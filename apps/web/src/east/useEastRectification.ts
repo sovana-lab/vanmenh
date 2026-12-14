@@ -100,13 +100,11 @@ export function useEastRectification({ profile, setProfile, active, onRead }: Pa
     return run({ ...evidence, choice: undefined, answers: [...prefix, { questionId, optionId }] });
   }
 
-  function handleSelectAndOpenRectificationBranch(branch: number) {
+  function handleSelectAndOpenRectificationBranch(branch: number, origin: 'manual' | 'estimated' = 'manual') {
     if (current?.pending || !Number.isInteger(branch) || branch < 0 || branch > 11) return;
-    const estimated = rectification?.status === 'LOCKED' && rectification.topBranchIndex === branch &&
-      profile.lockedShichenBranch === null;
     setProfile(prev => ({
       ...prev, lockedShichenBranch: branch, hospitalVerifiedHour: false,
-      hourOrigin: estimated ? 'estimated' : 'manual',
+      hourOrigin: origin,
     }));
     clearRectificationState();
     onRead();
