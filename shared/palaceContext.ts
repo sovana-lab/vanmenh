@@ -374,8 +374,12 @@ export function palaceContext(p: Place, chart: readonly Place[] = []) {
     if (notes.some(([section]) => section === rule.section)) continue;
     notes.push([rule.section,rule.text]);
   }
-  const tension = notes.some(([section]) =>
+  const warning = notes.find(([section]) =>
     ['15.2.36','9.2.12','10.28','7.33','10.30','12.50'].includes(section));
+  const first = notes[0];
+  const overview = first && warning && first !== warning
+    ? [first[1], warning[1]].join(' ')
+    : first?.[1];
   const groups = [local,...linked];
   const pressure = groups.some(g => g.pressure.length);
   const support = groups.some(g => g.support.length);
@@ -392,7 +396,7 @@ export function palaceContext(p: Place, chart: readonly Place[] = []) {
     g.flags && 'có ' + g.flags,
   ].filter(Boolean).join(', ')).map((s,i) => s && groups[i]!.title + ' — ' + s).filter(Boolean);
   const references = notes.map(([section,text]) => text + ' (Tân Biên II, mục ' + section + ')').join(' ');
-  return { tension, adverseBlock, directExceptions, helpfulBlock, limited, linkedOnly, caution, focus, overview: notes[0]?.[1], basis, references,
+  return { tension: !!warning, adverseBlock, directExceptions, helpfulBlock, limited, linkedOnly, caution, focus, overview, basis, references,
     explanation: [references, ...reasons, linked.length < 3 && 'Chưa đủ dữ liệu tam hợp và xung chiếu.',
       !p.majorStars.length && 'Không tính chính tinh ở đối cung như một sao đồng cung.',
       name === 'Nô Bộc' && !chart.some(x => x.palaceName === 'Mệnh') && 'Cần đối chiếu thêm Mệnh (mục 9.1).',

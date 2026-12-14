@@ -206,3 +206,13 @@ it('requires the complete local set for every additional auxiliary reading',()=>
     }
   }
 });
+
+it('keeps the Thiên Di caution in the overview when Nhật Nguyệt and Kỵ also apply',()=>{
+  const p=make('Thiên Di',1,['Thái Dương','Thái Âm'],
+    ['Hóa Kỵ','Tả Phụ','Hữu Bật','Địa Không','Địa Kiếp']);
+  const reading=palaceContext(p);
+  expect(reading.overview).toContain('được ghi nhận');
+  expect(reading.overview).toContain('kiểm tra thông tin và cam kết');
+  expect(reading.references).toContain('10.5');
+  expect(reading.references).toContain('10.28');
+});
