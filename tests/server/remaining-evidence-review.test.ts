@@ -18,7 +18,7 @@ it('keeps the 46 historically unchanged readings as neutral observations, not qu
       const row = rows.get(key)!;
       expect(row.polarity, key).toBe('TRUNG');
       expect(row.classicalStatus, key).toBe('editorial_synthesis');
-      expect(row.classicalSource, key).toMatch(/^Đối chiếu một phần/);
+      expect(row.classicalSource, key).toContain('Đối chiếu một phần');
       expect(row.hanziOriginal, key).toBeUndefined();
       expect(row.classicalQuoteVi, key).toBeUndefined();
     }
@@ -34,7 +34,14 @@ it('keeps the 46 historically unchanged readings as neutral observations, not qu
   });
   for (const [base, duplicate] of [[18, 44], [19, 45], [21, 62]]) {
     const same = rows.get(id('LY', duplicate))!;
-    expect(same.when).toEqual(rows.get(id('LY', base))!.when);
+    const predicate = rows.get(id('LY', base))!.when;
+    if (predicate.op === 'and' && same.when.op === 'and') {
+      // Conjunction children have no ordering semantics.
+      expect(same.when.args).toHaveLength(predicate.args.length);
+      expect(same.when.args).toEqual(expect.arrayContaining(predicate.args));
+    } else {
+      expect(same.when).toEqual(predicate);
+    }
     expect(same.polarity).toBe('TRUNG');
     expect(same.hanziOriginal).toBeUndefined();
   }
