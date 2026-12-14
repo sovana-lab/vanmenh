@@ -248,3 +248,16 @@ it('keeps Tử Phủ Vũ Tướng neutral until the full Tân Biên conditions a
   expect(rule.claimVi).toContain('Mệnh–Cục');
   expect(rule.actionableAdviceVi).not.toContain('định chế tài chính');
 });
+
+it('keeps the two Tử Vi combinations distinct in the runtime catalog', async () => {
+  await ensureServerDataReady();
+  const catalog = getKbRules();
+  const resident = (star: string) => ({op:'star_in_palace',palace:'Mệnh',star});
+  const related = (star: string) => ({op:'star_in_tam_phuong',palace:'Mệnh',star});
+  expect(catalog.find(rule => rule.id === 'VM-CC-003')?.when).toEqual({
+    op:'and',args:['Tử Vi','Tả Phụ','Hữu Bật'].map(resident),
+  });
+  expect(catalog.find(rule => rule.id === 'VM-CC-006')?.when).toEqual({
+    op:'and',args:[resident('Tử Vi'),related('Địa Không'),related('Địa Kiếp')],
+  });
+});

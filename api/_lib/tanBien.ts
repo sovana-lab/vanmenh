@@ -77,6 +77,24 @@ const topicSections: Record<string, string> = {
 };
 
 export function reviewTanBien(rule: VanmenhRuleIR): VanmenhRuleIR {
+  if (rule.silo === 'nam-phai' && (rule.id === 'VM-CC-003' || rule.id === 'VM-CC-006')) {
+    const { hanziOriginal, hanViet, literalMeaningVi, rarityPct, frequencyBps, ...base } = rule;
+    const palace = 'Mệnh';
+    const hasAssistants = rule.id === 'VM-CC-003';
+    const resident = (star: string): ConditionAST => ({ op: 'star_in_palace', palace, star });
+    return {
+      ...base,
+      when: hasAssistants
+        ? all(resident('Tử Vi'), resident('Tả Phụ'), resident('Hữu Bật'))
+        : all(resident('Tử Vi'), meets('Địa Không'), meets('Địa Kiếp')),
+      claimVi: hasAssistants
+        ? 'Tử Vi, Tả Phụ và Hữu Bật cùng tọa Mệnh. Sách luận thuận về quyền hạn và sự hưởng ứng của người khác.'
+        : 'Tử Vi tọa Mệnh gặp cả Địa Không và Địa Kiếp hội hợp. Sách lưu ý công danh có thể gặp trở ngại.',
+      actionableAdviceVi: 'Hãy đối chiếu với mức hỗ trợ và những trở ngại thực tế trong công việc.',
+      classicalStatus: 'editorial_synthesis',
+      classicalSource: 'Diễn giải theo điều kiện trong Tân Biên, phần II mục 4.2.1',
+    };
+  }
   if (rule.silo === 'nam-phai' && (rule.id === 'VM-CC-005' || rule.id === 'VM-CC-041')) {
     const { hanziOriginal, hanViet, literalMeaningVi, rarityPct, frequencyBps, ...base } = rule;
     const isLiterary = rule.id === 'VM-CC-041';
