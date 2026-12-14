@@ -174,6 +174,23 @@ async function runRectificationOnly(browser, target) {
   if (failures.length) throw new AggregateError(failures, 'Rectification gates failed');
 }
 
+// Birth form and shared chart links open the current plain-reading canvas, not the retired Bắt Mạch tab.
+async function waitForExactReading(page) {
+  const reading = page.getByTestId('plain-reading-view');
+  await reading.getByTestId('plain-hero-verdict').waitFor({ state: 'visible', timeout: 12_000 });
+  assert.ok((await reading.getByRole('heading', { level: 1 }).innerText()).trim());
+}
+
+async function openStudioBoard(page, { mobile = false } = {}) {
+  const button = mobile
+    ? page.getByTestId('studio-mobile-nav').getByRole('tab', { name: '12 Cung', exact: true })
+    : page.getByTestId('studio-tier-board-btn');
+  await button.click();
+  const grid = page.getByTestId('astrolabe-grid');
+  await grid.waitFor({ state: 'visible', timeout: 12_000 });
+  return grid;
+}
+
 async function runDesktopSuite(browser, target, tmpDir) {
   const { context, attachPageTelemetry, assertClean } = await createLegacyContext(
     browser,
@@ -295,7 +312,7 @@ async function runDesktopSuite(browser, target, tmpDir) {
     await page.getByRole('button', { name: 'Hoàn toàn không nhớ giờ sinh' }).click();
     await verifyUnknownHour(page, { checkTheme: true });
 
-    // 3) Return to Form -> Mệnh Vô Chính Diệu (09/03/1992 10:00) -> 5 Expert Tabs + 12 Palaces
+    // 3) Edit birth time -> Đọc Dễ Hiểu -> twelve palaces, including Mệnh Vô Chính Diệu.
     await page.getByTestId('studio-profile-trigger').click();
     await page.getByRole('button', { name: 'Sửa ngày giờ sinh', exact: true }).click();
     await page.locator('#vm-day').waitFor({ state: 'visible' });
@@ -309,16 +326,14 @@ async function runDesktopSuite(browser, target, tmpDir) {
     await fillInput(page, '#vm-minute', '0');
 
     await page.getByRole('button', { name: 'Lập lá số', exact: true }).first().click();
-    await visibleScreenLocator(page, '#tam-diem-heading').waitFor({ state: 'visible' });
+    await waitForExactReading(page);
 
-    // Tab 1 Bắt Mạch
+    // Current default reading
     await assertNoDefaultJargon(page, 'desktop:bat-mach');
     await assertStateLayoutAndAxe(page, 'desktop:bat-mach');
 
     // Tab 2 Lá Số 12 Cung
-    await switchExpertTab(page, 'la-so');
-    const screenGrid = visibleScreenLocator(page, '.laso-sheet-wrap .laso-grid, .laso-grid').first();
-    await screenGrid.waitFor({ state: 'visible' });
+    const screenGrid = await openStudioBoard(page);
     const palaceCells = screenGrid.locator('.laso-palace[role="button"]');
     await palaceCells.first().waitFor({ state: 'visible' });
     assert.equal(await palaceCells.count(), 12);
@@ -326,30 +341,43 @@ async function runDesktopSuite(browser, target, tmpDir) {
     const menhCell = screenGrid.locator('.laso-palace.menh-palace');
     const menhText = (await menhCell.textContent()) ?? '';
     assert.ok(menhText.includes('Vô Chính Diệu'));
-    assert.ok(menhText.includes('Mượn:'));
-    assert.ok(menhText.includes('Thiên Cơ') && menhText.includes('Thiên Lương'));
-    assert.ok((await menhCell.locator('.tuan-triet-pill', { hasText: 'T' }).count()) >= 1);
+    assert.equal(await menhCell.locator('.laso-borrowed-row').count(), 0, 'Borrowed stars are not shown by default');
 
     for (let idx = 0; idx < 12; idx++) {
       const cell = palaceCells.nth(idx);
       const isMenh = await cell.evaluate((el) => el.classList.contains('menh-palace'));
       await cell.click();
-      const sightlinePaths = screenGrid.locator('svg[viewBox="0 0 400 400"] path');
-      assert.equal(await sightlinePaths.count(), 4);
+      const sightlines = screenGrid.getByTestId('laso-sightlines');
+      const sightlinePaths = sightlines.locator('path');
+      assert.equal(await sightlinePaths.count(), 5);
       const branch = ORDERED_GRID_BRANCHES[idx];
-      const [sx, sy] = branchCenterCoords(branch);
-      const [t1x, t1y] = branchCenterCoords((branch + 4) % 12);
-      const [t2x, t2y] = branchCenterCoords((branch + 8) % 12);
-      const [xx, xy] = branchCenterCoords((branch + 6) % 12);
+      // Lines now terminate on the inner perimeter rather than on text inside the cells.
+      const anchor = branchCenterCoords;
+      const [sx, sy] = anchor(branch);
+      const [t1x, t1y] = anchor((branch + 4) % 12);
+      const [t2x, t2y] = anchor((branch + 8) % 12);
+      const [xx, xy] = anchor((branch + 6) % 12);
+      const [nx, ny] = anchor((13 - branch) % 12);
       assert.equal(await sightlinePaths.nth(0).getAttribute('d'), `M ${sx} ${sy} L ${t1x} ${t1y}`);
       assert.equal(await sightlinePaths.nth(1).getAttribute('d'), `M ${sx} ${sy} L ${t2x} ${t2y}`);
       assert.equal(await sightlinePaths.nth(2).getAttribute('d'), `M ${t1x} ${t1y} L ${t2x} ${t2y}`);
       assert.equal(await sightlinePaths.nth(3).getAttribute('d'), `M ${sx} ${sy} L ${xx} ${xy}`);
-      assert.equal(await sightlinePaths.nth(3).getAttribute('stroke'), 'var(--astral-gold)');
+      assert.equal(await sightlines.locator('[data-sightline="xung-chieu"]').getAttribute('stroke'), 'var(--jade-ink)');
+      assert.equal(await sightlines.locator('[data-sightline="nhi-hop"]').getAttribute('d'), 'M ' + sx + ' ' + sy + ' L ' + nx + ' ' + ny);
 
-      const drawer = page.locator('aside.vm-palace-drawer[role="dialog"]');
+      const drawer = page.getByTestId('palace-dual-sheet');
       await drawer.waitFor({ state: 'visible' });
       if (isMenh) {
+        const scholarly = drawer.getByTestId('palace-scholarly-layer');
+        assert.equal(await scholarly.count(), 0, 'Scholarly details start collapsed');
+        await drawer.getByTestId('palace-scholarly-toggle').click();
+        await scholarly.getByText(/Mượn Chính tinh đối cung/).waitFor({ state: 'visible' });
+        await scholarly.getByText('Thiên Cơ', { exact: true }).first().waitFor({ state: 'visible' });
+        await scholarly.getByText('Thiên Lương', { exact: true }).first().waitFor({ state: 'visible' });
+        assert.ok(await scholarly.getByText(/TUẦN TRUNG|TRIỆT LỘ/).count() > 0, 'Mệnh must disclose its Tuần/Triệt marker');
+        await drawer.getByTestId('palace-scholarly-toggle').click();
+        await scholarly.waitFor({ state: 'detached' });
+        console.log('[vanmenh-e2e] Desktop exact-hour chart and Vô Chính Diệu disclosure: PASS');
         await assertStateLayoutAndAxe(page, 'desktop:selected-palace-drawer-vcd');
       }
       await page.getByRole('button', { name: 'Đóng ngăn giải nghĩa cung' }).click();
@@ -426,12 +454,10 @@ async function runDesktopSuite(browser, target, tmpDir) {
       `${baseUrl}/#name=Nguy%E1%BB%85n+Thanh+Th%E1%BA%BF+&g=male&y=2006&m=8&d=31&h=1&min=45&calin=solar&ly=1968&lm=4&ld=19&hmode=EXACT_TIME&twin=SANG&loc=Th%C3%A1i+B%C3%ACnh&dest=H%C3%A0+N%E1%BB%99i&silo=nam-phai&yr=2026&cal=VN_HISTORICAL&leap=keep&hosp=1&step=3`,
       { waitUntil: 'networkidle' },
     );
-    await visibleScreenLocator(userRefPage, '#tam-diem-heading').waitFor({ state: 'visible' });
+    await waitForExactReading(userRefPage);
     const cleanedHash = await userRefPage.evaluate(() => window.location.hash);
     assert.equal(cleanedHash.includes('ly=1968'), false);
-    await switchExpertTab(userRefPage, 'la-so');
-    const userRefGrid = visibleScreenLocator(userRefPage, '.laso-sheet-wrap .laso-grid, .laso-grid').first();
-    await userRefGrid.waitFor({ state: 'visible' });
+    const userRefGrid = await openStudioBoard(userRefPage);
     const menhCellRef = (await userRefGrid.locator('.laso-palace.menh-palace').textContent()) ?? '';
     assert.ok(menhCellRef.includes('Mùi'));
     await userRefPage.close();
@@ -517,16 +543,15 @@ async function runMobileSuite(browser, target) {
     await fillInput(page, '#vm-hour', '10');
     await fillInput(page, '#vm-minute', '0');
     await page.getByRole('button', { name: 'Lập lá số', exact: true }).first().click();
-    await visibleScreenLocator(page, '#tam-diem-heading').waitFor({ state: 'visible' });
+    await waitForExactReading(page);
     await assertNoDefaultJargon(page, 'mobile:bat-mach');
     await assertStateLayoutAndAxe(page, 'mobile:bat-mach-dark');
 
-    await switchExpertTab(page, 'la-so');
-    const mobileGrid = visibleScreenLocator(page, '.laso-sheet-wrap .laso-grid, .laso-grid').first();
-    await mobileGrid.waitFor({ state: 'visible' });
+    const mobileGrid = await openStudioBoard(page, { mobile: true });
+    assert.equal(await mobileGrid.locator('.laso-palace[role="button"]').count(), 12);
     await assertStateLayoutAndAxe(page, 'mobile:la-so-4x4-dark');
 
-    const drawerLocator = page.locator('aside.vm-palace-drawer[role="dialog"]');
+    const drawerLocator = page.getByTestId('mobile-palace-vaul-drawer');
     assert.equal(await drawerLocator.count(), 0);
     await mobileGrid.locator('.laso-palace.menh-palace').click();
     await drawerLocator.waitFor({ state: 'visible' });
@@ -602,11 +627,9 @@ async function runReducedMotionSuite(browser, target) {
     assert.equal(matchesReduced, true);
     await assertStateLayoutAndAxe(page, 'reduced-motion:bat-mach');
 
-    await switchExpertTab(page, 'la-so');
-    const reducedGrid = visibleScreenLocator(page, '.laso-sheet-wrap .laso-grid, .laso-grid').first();
-    await reducedGrid.waitFor({ state: 'visible' });
+    const reducedGrid = await openStudioBoard(page);
     await reducedGrid.locator('.laso-palace.menh-palace').click();
-    await page.locator('aside.vm-palace-drawer[role="dialog"]').waitFor({ state: 'visible' });
+    await page.getByTestId('palace-dual-sheet').waitFor({ state: 'visible' });
     await assertStateLayoutAndAxe(page, 'reduced-motion:drawer');
     await page.getByRole('button', { name: 'Đóng ngăn giải nghĩa cung' }).click();
 
