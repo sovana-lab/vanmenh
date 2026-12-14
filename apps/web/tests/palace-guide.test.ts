@@ -48,6 +48,9 @@ it('distinguishes the major Thất Sát from six minor malefics and never treats
     const p = { ...palace, majorStars: [], minorStars: [{ ...star, name, brightness: 'Đắc' as const }] };
     expect(palaceGuide(p).source).toContain(name + ' (Đắc)');
     expect(buildPalacePlainSummary(p).tone).toBe('mindful');
-    expect(palaceGuide({ ...p, palaceName: 'Mệnh' }).mixed).toBe(false);
+    const other = palaceGuide({ ...p, palaceName: 'Mệnh' });
+    expect(other.mixed).toBe(true);
+    expect(other.relationship).toBe(false);
+    expect(other.caution).not.toContain('hai người');
   }
 });

@@ -1,4 +1,4 @@
-import { palaceGuide } from './palaceGuide';
+import { chartPalaceGuide } from './palaceGuide';
 import { cueFor, suggestions } from './readingCopy';
 import { STAR_EVERYDAY_SYMBOLISM } from '../../lib/everydaySymbolism';
 import type { BirthProfileState } from '../../lib/urlState';
@@ -254,25 +254,26 @@ function natalLabel(score?: WebExpertPalaceScore) {
 function buildLifeCard(
   topic: typeof topics[number],
   palace: WebPalaceViewModel,
+  chart: readonly WebPalaceViewModel[],
   score?: WebExpertPalaceScore,
   chapter?: WebExpertChapter,
 ): PlainLifeCard {
   const cue = cueFor(palace);
-  const relation = topic.key === 'love' ? palaceGuide(palace) : undefined;
+  const relation = chartPalaceGuide(palace, chart);
   const observation = topic.key !== 'rest' && cue ? cue[topic.key] : undefined;
   const { tone, label } = toneFromScore(score?.score);
   return {
     id: topic.id,
     titleVi: topic.title,
-    tone: relation?.mixed ? 'mindful' : tone,
-    toneLabelVi: relation?.mixed ? 'Cần lưu ý khi bất đồng' : topic.key === 'rest' ? 'Nhịp sinh hoạt' : natalLabel(score) ? label : 'Gợi ý để tự đối chiếu',
+    tone: relation.mixed && !relation.linkedOnly ? 'mindful' : tone,
+    toneLabelVi: relation.linkedOnly ? 'Cần xét thêm hoàn cảnh' : relation.mixed ? (relation.relationship ? 'Cần lưu ý khi bất đồng' : 'Cần xem thêm điều kiện') : topic.key === 'rest' ? 'Nhịp sinh hoạt' : natalLabel(score) ? label : 'Gợi ý để tự đối chiếu',
     oneLineSummaryVi: cue ? suggestions[cue.approach][topic.key] : topic.question,
-    takeawayVi: relation?.mixed
+    takeawayVi: relation.relationship
       ? palace.majorStars.some(s => s.name === 'Thất Sát')
         ? 'Trong tình cảm, quyết nhanh dễ thành áp đặt.'
         : 'Trong tình cảm, hãy nói sớm về điều khiến bạn bất an.'
       : observation,
-    deepParagraphsVi: relation?.mixed ? [relation.overview, relation.caution, relation.source] : [cue ? topic.question : 'Chưa đủ dữ liệu để nhận xét riêng về phần này.'],
+    deepParagraphsVi: relation.mixed ? [relation.overview, relation.caution] : [cue ? topic.question : 'Chưa đủ dữ liệu để nhận xét riêng về phần này.'],
     doListVi: [topic.try],
     dontListVi: [topic.avoid],
     scholarlyBasis: {
@@ -322,7 +323,7 @@ export function buildPlainReadingModel(
     const palace = palaces.find((p) => p.palaceName === topic.palace);
     if (!palace) return [];
     const chapter = expertReport?.chapters?.find((entry) => entry.id === topic.chapter);
-    return [buildLifeCard(topic, palace, scoreFor(palace), chapter)];
+    return [buildLifeCard(topic, palace, palaces, scoreFor(palace), chapter)];
   });
 
   const points = lifeCards.flatMap((card) => card.takeawayVi ? [card.takeawayVi] : []);
@@ -359,13 +360,14 @@ export function buildPlainReadingModel(
 export function buildPalacePlainSummary(
   palace: WebPalaceViewModel,
   palaceScore?: WebExpertPalaceScore | null,
+  chart: readonly WebPalaceViewModel[] = [],
 ): PalacePlainSummary {
   const lifeInfo = PALACE_LIFE_MEANING[palace.palaceName] ?? {
     label: palace.palaceName,
     scope: 'một khía cạnh riêng trong đời sống của bạn',
   };
   const { tone, label } = toneFromScore(palaceScore?.score);
-  const { overview, question, caution, mixed, action: actionTipVi } = palaceGuide(palace);
+  const { overview, question, caution, mixed, linkedOnly, relationship, action: actionTipVi } = chartPalaceGuide(palace, chart);
   const traits: string[] = [];
   if (caution) traits.push(caution);
   if (question) traits.push(question);
@@ -377,8 +379,8 @@ export function buildPalacePlainSummary(
 
   return {
     palaceTitlePlainVi: lifeInfo.label,
-    toneLabelVi: mixed ? 'Cần lưu ý khi bất đồng' : label,
-    tone: mixed ? 'mindful' : tone,
+    toneLabelVi: linkedOnly ? 'Cần xét thêm hoàn cảnh' : mixed ? (relationship ? 'Cần lưu ý khi bất đồng' : 'Cần xem thêm điều kiện') : label,
+    tone: mixed && !linkedOnly ? 'mindful' : tone,
     everydayOverviewVi: overview,
     everydayTraitsVi: traits.slice(0, 4),
     actionTipVi,

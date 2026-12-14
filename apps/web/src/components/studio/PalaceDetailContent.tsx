@@ -1,4 +1,4 @@
-import { palaceGuide } from '../plain-reading/palaceGuide';
+import { chartPalaceGuide } from '../plain-reading/palaceGuide';
 import { useState } from 'react';
 import { ArrowRight, BookOpen, ChevronDown, ChevronUp, Compass, MessageSquareText, Sparkles } from 'lucide-react';
 import type { ReadingModeId } from '../../lib/readingPrefs';
@@ -146,7 +146,7 @@ export function PalaceDetailContent({
   onSelectBranch,
   onAskAboutPalace,
 }: PalaceDetailContentProps) {
-  const guide = palaceGuide(palace);
+  const guide = chartPalaceGuide(palace, sheet.palacesByBranch);
   const isPlain = readingMode === 'plain';
   // ponytail: track expanded branch directly so switching palaces auto-collapses without useEffect
   const [expandedMinorBranch, setExpandedMinorBranch] = useState<number | null>(null);

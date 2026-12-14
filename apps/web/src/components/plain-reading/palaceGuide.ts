@@ -1,3 +1,4 @@
+import { palaceContext } from '../../../../../shared/palaceContext';
 import { relationshipReading } from '../../../../../shared/relationship';
 import type { WebPalaceViewModel } from '../../types/viewModels';
 import { cueFor, suggestions } from './readingCopy';
@@ -45,6 +46,11 @@ const questions = {
 };
 
 export function palaceGuide(p: WebPalaceViewModel) {
+  return chartPalaceGuide(p, []);
+}
+
+export function chartPalaceGuide(p: WebPalaceViewModel, chart: readonly WebPalaceViewModel[]) {
+  const reading = palaceContext(p, chart);
   const name = p.palaceName === 'Giao Hữu' ? 'Nô Bộc' : p.palaceName;
   const guide = guides[name];
   const cue = cueFor(p);
@@ -87,10 +93,14 @@ export function palaceGuide(p: WebPalaceViewModel) {
     'Câu hỏi và gợi ý đời sống là diễn giải hiện đại để bạn tự đối chiếu.',
   ].filter(Boolean).join(' ');
   const relation = name === 'Phu Thê' ? relationshipReading(p) : undefined;
-  return { overview: relation?.overview ?? overview, question, action,
-    source: relation ? relation.source + ' ' + source : source,
-    caution: relation?.caution ?? caution, mixed: !!relation };
-
+  return {
+    overview: reading.overview ?? relation?.overview ?? overview, question, action,
+    source: [relation?.source, source, reading.explanation, reading.basis].filter(Boolean).join(' '),
+    caution: relation?.caution ?? (reading.caution || caution),
+    mixed: !!relation || reading.limited,
+    relationship: !!relation,
+    linkedOnly: reading.linkedOnly && !relation,
+  };
 }
 
 // Compare independent placements only. Borrowed stars would count the same evidence twice.

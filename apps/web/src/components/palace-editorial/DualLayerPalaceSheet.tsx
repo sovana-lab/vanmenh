@@ -1,4 +1,4 @@
-import { palaceGuide, relatedReading } from '../plain-reading/palaceGuide';
+import { chartPalaceGuide, relatedReading } from '../plain-reading/palaceGuide';
 import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, ChevronDown, ChevronUp, Compass, Sparkles, X } from 'lucide-react';
 import { useIsDesktop } from '../../hooks/useIsDesktop';
@@ -140,7 +140,7 @@ function DualLayerBody({
 
         {showScholarly && (
           <div data-testid="palace-scholarly-layer" className="mt-4">
-            <p className="mb-3 leading-relaxed">{palaceGuide(palace).source}</p>
+            <p className="mb-3 leading-relaxed">{chartPalaceGuide(palace, sheet.palacesByBranch).source}</p>
             {comparison && <p>Ví dụ trên đối chiếu với {comparison.basis}. Các cung liên quan · {comparison.source}.</p>}
             <PalaceDetailContent
               palace={palace}
@@ -172,8 +172,8 @@ export function DualLayerPalaceSheet({
   const isOpen = palace !== null;
 
   const plainSummary = useMemo(
-    () => (palace ? buildPalacePlainSummary(palace, palaceScore) : null),
-    [palace, palaceScore],
+    () => (palace ? buildPalacePlainSummary(palace, palaceScore, sheet.palacesByBranch) : null),
+    [palace, palaceScore, sheet.palacesByBranch],
   );
 
   const subtitleText = palace

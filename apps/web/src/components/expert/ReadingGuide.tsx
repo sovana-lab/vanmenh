@@ -1,5 +1,5 @@
 import type { WebExpertChapter, WebExpertReportViewModel, WebFullBundle } from '../../types/viewModels';
-import { palaceGuide, relatedReading } from '../plain-reading/palaceGuide';
+import { chartPalaceGuide, relatedReading } from '../plain-reading/palaceGuide';
 
 const topics = ['Mệnh', 'Quan Lộc', 'Tài Bạch', 'Phu Thê', 'Tật Ách'];
 
@@ -14,7 +14,7 @@ export function ReadingGuide({ report, bundle, chapter, plain }: {
   if (n !== 6) {
     const palace = palaces.find(p => p.palaceName === topics[n - 1]);
     if (!plain || !palace) return null;
-    const guide = palaceGuide(palace);
+    const guide = chartPalaceGuide(palace, palaces);
     const comparison = relatedReading(palace, palaces);
     const lines = chapter.layer1Practical.paragraphsVi;
     const details = n === 1 ? lines.filter((_, i) => i === 0 || i >= 4) : lines;
@@ -47,13 +47,13 @@ export function ReadingGuide({ report, bundle, chapter, plain }: {
     {active ? <>
       <h4 className="font-bold">Năm {report.targetYear} · {report.nominalAge} tuổi âm</h4>
       <p>Đây là năm thứ {report.targetYear - active.startYear + 1} trong 10 năm của cung {active.palaceName}.</p>
-      {annual && minor && <p>Lưu niên {year?.yearCanChiVi} ở cung {annual.palaceName}, tiểu hạn {minor === annual ? 'cũng ở cung này' : 'ở cung ' + minor.palaceName}. Gợi ý cho riêng năm này · {palaceGuide(annual).action}</p>}
+      {annual && minor && <p>Lưu niên {year?.yearCanChiVi} ở cung {annual.palaceName}, tiểu hạn {minor === annual ? 'cũng ở cung này' : 'ở cung ' + minor.palaceName}. Gợi ý cho riêng năm này · {chartPalaceGuide(annual, palaces).action}</p>}
       {cycles.slice(Math.max(0, index - 1), index + 2).map(d => {
         const palace = palaces.find(p => p.palaceName === d.palaceName);
         return <div key={d.index} className={d.isCurrent ? 'border-l-2 border-current pl-3' : ''}>
           <strong>{d.isCurrent ? 'ĐANG ĐI QUA · Theo năm ' + report.targetYear : d.index < active.index ? 'Vận trước' : 'Vận tiếp theo'} · {d.startYear}–{d.endYear} · {d.palaceName}</strong>
           <p>{d.startAge}–{d.endAge} tuổi âm · {d.verdictVi}</p>
-          {palace && <p>{palaceGuide(palace).overview}</p>}
+          {palace && <p>{chartPalaceGuide(palace, palaces).overview}</p>}
         </div>;
       })}
     </> : <p>Năm {report.targetYear} nằm ngoài các đại vận đang hiển thị.</p>}
