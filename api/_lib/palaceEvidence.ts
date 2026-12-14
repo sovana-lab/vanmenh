@@ -35,6 +35,26 @@ const qualifications: Record<string,string> = {
 };
 
 const additionalLimits: Record<string, {claim: string; source: string}> = {
+  'VM-CC-052': {
+    claim: 'Tuổi Canh có Thiên Đồng hội Phúc Đức. Theo bảng Tứ Hóa Toàn Thư, Thiên Đồng hóa Kỵ; bảng an sao không xác lập riêng tình trạng lo nghĩ hay mất ngủ.',
+    source: 'Đối chiếu giới hạn · Tử Vi Đẩu Số Toàn Thư, An Tứ Hóa Tinh',
+  },
+  'VM-CC-054': {
+    claim: 'Tuổi Canh có Thái Âm hội Tài Bạch. Theo bảng Tứ Hóa Toàn Thư, Thái Âm hóa Khoa; bảng an sao không xác lập khả năng đầu tư hay tích lũy.',
+    source: 'Đối chiếu giới hạn · Tử Vi Đẩu Số Toàn Thư, An Tứ Hóa Tinh',
+  },
+  'VM-CC-056': {
+    claim: 'Tuổi Canh có Thái Âm hội Mệnh. Theo bảng Tứ Hóa Toàn Thư, Thái Âm hóa Khoa; bảng an sao không xác lập uy tín học thuật hay sự trợ giúp của một người cụ thể.',
+    source: 'Đối chiếu giới hạn · Tử Vi Đẩu Số Toàn Thư, An Tứ Hóa Tinh',
+  },
+  'VM-CC-058': {
+    claim: 'Tuổi Canh có Thiên Đồng hội Mệnh. Theo bảng Tứ Hóa Toàn Thư, Thiên Đồng hóa Kỵ; bảng an sao không xác lập khó khăn ở một giai đoạn đời cụ thể.',
+    source: 'Đối chiếu giới hạn · Tử Vi Đẩu Số Toàn Thư, An Tứ Hóa Tinh',
+  },
+  'VM-CC-060': {
+    claim: 'Tuổi Canh có Thái Âm tại Điền Trạch. Theo bảng Tứ Hóa Toàn Thư, Thái Âm hóa Khoa; bảng an sao không xác lập đặc điểm nhà ở hay quan hệ gia đình.',
+    source: 'Đối chiếu giới hạn · Tử Vi Đẩu Số Toàn Thư, An Tứ Hóa Tinh',
+  },
   'VM-CC-012': {
     claim: 'Thiên Cơ và Thiên Lương hội Quan Lộc, có Hóa Khoa hoặc Hóa Quyền tại cung. Chỉ riêng điều kiện này chưa xác định nghề hay vị trí chuyên môn.',
     source: 'Đối chiếu giới hạn · Tân Biên II mục 8.6, 8.12 và 8.27–8.28',
