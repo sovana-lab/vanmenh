@@ -55,11 +55,21 @@ Options:
   --help, -h             Show this help`);
 }
 
+async function createLegacyContext(browser, target, options) {
+  const guarded = await createGuardedContext(browser, target.targetOrigin, options);
+  if (!target.isLiveUrl) {
+    // Local serve-e2e has no Vercel Insights service; only stub that optional script,
+    // as the Studio audit does. All app/API requests still use the guarded context.
+    await guarded.context.route(target.targetOrigin + '/_vercel/insights/script.js', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
+  }
+  return guarded;
+}
+
 // The wizard no longer locks an inferred hour after answering questions.
 async function verifyUnknownHour(page, { mobile = false, checkTheme = false } = {}) {
   const label = mobile ? 'mobile' : 'desktop';
-  const form = page.locator('#vm-hour');
-  assert.equal(await form.count(), 0, label + ': unknown-hour mode must not require an hour');
+  assert.equal(await page.locator('#vm-hour').count(), 0, label + ': unknown-hour mode must not require an hour');
   await page.getByRole('button', { name: /Tìm giờ sinh phù hợp/i }).click();
 
   const section = page.locator('section[aria-labelledby="step2-question-heading"]');
@@ -79,9 +89,10 @@ async function verifyUnknownHour(page, { mobile = false, checkTheme = false } = 
       label + ': answers must not leak Địa Chi');
     // Prefer the neutral answer so the test exercises the inconclusive result.
     await options.last().click();
-    await page.waitForFunction(previous =>
-      document.getElementById('step2-question-heading')?.textContent?.trim() !== previous,
-    prompt, { timeout: 12_000 });
+    await page.waitForFunction(previous => {
+      const current = document.getElementById('step2-question-heading')?.textContent?.trim();
+      return current && current !== previous;
+    }, prompt, { timeout: 12_000 });
   }
   await assertNoDefaultJargon(page, label + ':rectification-checkpoint');
   await section.getByRole('button', { name: 'Xem kết quả', exact: true }).click();
@@ -121,7 +132,7 @@ async function verifyUnknownHour(page, { mobile = false, checkTheme = false } = 
   const reading = page.getByTestId('plain-reading-view');
   await reading.waitFor({ state: 'visible', timeout: 12_000 });
   const navigation = page.getByTestId('studio-mobile-nav');
-  await (mobile ? navigation.getByRole('tab', { name: '12 cung', exact: true })
+  await (mobile ? navigation.getByRole('tab', { name: '12 Cung', exact: true })
     : page.getByTestId('studio-tier-board-btn')).click();
   await page.getByRole('heading', { name: /Chưa hiển thị toàn bàn 12 cung khi giờ sinh chưa được xác nhận/ })
     .waitFor({ state: 'visible', timeout: 12_000 });
@@ -136,7 +147,7 @@ async function verifyUnknownHour(page, { mobile = false, checkTheme = false } = 
 async function runRectificationOnly(browser, target) {
   const failures = [];
   for (const mobile of [false, true]) {
-    const { context, attachPageTelemetry, assertClean } = await createGuardedContext(browser, target.targetOrigin, {
+    const { context, attachPageTelemetry, assertClean } = await createLegacyContext(browser, target, {
       viewport: mobile ? { width: 375, height: 812 } : { width: 1440, height: 900 },
       hasTouch: mobile,
     });
@@ -148,7 +159,8 @@ async function runRectificationOnly(browser, target) {
       await setTheme(page, mobile ? 'son-mai' : 'hoang-giay');
       await verifyUnknownHour(page, { mobile, checkTheme: !mobile });
     } catch (error) {
-      failures.push(error);
+      if (error instanceof AggregateError) failures.push(...error.errors);
+      else failures.push(error);
     } finally {
       try {
         assertClean(mobile ? 'mobile:rectification' : 'desktop:rectification');
@@ -163,9 +175,9 @@ async function runRectificationOnly(browser, target) {
 }
 
 async function runDesktopSuite(browser, target, tmpDir) {
-  const { context, attachPageTelemetry, assertClean } = await createGuardedContext(
+  const { context, attachPageTelemetry, assertClean } = await createLegacyContext(
     browser,
-    target.targetOrigin,
+    target,
     { viewport: { width: 1440, height: 900 } },
   );
   const page = await context.newPage();
@@ -466,9 +478,9 @@ async function runDesktopSuite(browser, target, tmpDir) {
 }
 
 async function runMobileSuite(browser, target) {
-  const { context, attachPageTelemetry, assertClean } = await createGuardedContext(
+  const { context, attachPageTelemetry, assertClean } = await createLegacyContext(
     browser,
-    target.targetOrigin,
+    target,
     { viewport: { width: 375, height: 812 }, hasTouch: true },
   );
   const page = await context.newPage();
@@ -574,9 +586,9 @@ async function runMobileSuite(browser, target) {
 }
 
 async function runReducedMotionSuite(browser, target) {
-  const { context, attachPageTelemetry, assertClean } = await createGuardedContext(
+  const { context, attachPageTelemetry, assertClean } = await createLegacyContext(
     browser,
-    target.targetOrigin,
+    target,
     { viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' },
   );
   const page = await context.newPage();
