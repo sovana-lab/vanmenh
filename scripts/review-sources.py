@@ -130,6 +130,8 @@ def assess(r):
             return 'Bảng an sao', cases[n], 'Bảng chỉ cho vị trí Hóa. Không xác nhận hệ quả đời sống hoặc tên trường phái.'
         return 'Đối chiếu cách cục' if n in cases else 'Chưa tìm thấy',cases.get(n,''),notes.get(n,'Chưa xác nhận đủ các điều kiện và hệ quả của câu luận.')
     if family == 'LY':
+        if 48 <= n <= 52:
+            return 'Đối chiếu Lục Hào', 'MH:1183,1185,1187', 'Điều kiện Thế–Ứng của hào không xác lập Thể–Dụng của quái.'
         if n == 47:
             return 'Đối chiếu Lục Hào', 'MH:1183,1185,1187', 'Có hào động chưa phân Thể–Dụng theo Mai Hoa; không xác lập toàn bộ diễn biến.'
         if n == 46:
@@ -183,7 +185,7 @@ for r in json.loads((kb/'vanmenh_rules.json').read_text(encoding='utf8')):
                 assert texts[book][int(line)].strip(), (r['id'],item)
     rows.append([r['id'],kind,ref,note,r['classicalSource'],json.dumps(r['when'],ensure_ascii=False),r['claimVi'],r.get('actionableAdviceVi','')])
 assert set(old).issubset({r[0] for r in rows})
-assert len(rows) == len({r[0] for r in rows}) == 795
+assert len(rows) == len({r[0] for r in rows}) == 800
 assert all(r[2] and r[3] for r in rows)
 # Fail on source drift for critical variants rather than silently shifting the references.
 assert '庚日武阴同' in texts['TT'][1702] and '壬梁紫府武' in texts['TT'][1704]

@@ -1343,6 +1343,22 @@ export function buildCat5LiuyaoRules() {
     },
   ];
 
+  // A line's Thế–Ứng relationship does not establish Mai Hoa's quái Thể–Dụng.
+  const relations = {
+    UNG_SINH_THE: 'Hào Ứng sinh hào Thế.',
+    THE_KHAC_UNG: 'Hào Thế khắc hào Ứng.',
+    THE_SINH_UNG: 'Hào Thế sinh hào Ứng.',
+    UNG_KHAC_THE: 'Hào Ứng khắc hào Thế.',
+    TY_HOA: 'Hào Thế và hào Ứng cùng hành.',
+  };
+  for (const rule of canonicalClassics) {
+    if (!rule.classicalSource.includes('梅花易數') || rule.when.op !== 'liuyao_the_ung_relation') continue;
+    rule.claimVi = relations[rule.when.relation] + ' Quan hệ hào này chưa xác lập Thể–Dụng của Mai Hoa; không đủ để áp dụng kết luận về các quái trong đoạn dẫn.';
+    rule.actionableAdviceVi = 'Phân biệt Thế–Ứng của Lục Hào với Thể–Dụng của Mai Hoa trước khi đối chiếu sách.';
+    rule.polarity = 'TRUNG';
+    rule.classicalStatus = 'editorial_synthesis';
+  }
+
   return [...raw, ...canonicalClassics, ...expandedLiuyaoDiagnostics].map((r, i) => ({
 
     id: `VM-LY-${String(i + 1).padStart(3, '0')}`,
