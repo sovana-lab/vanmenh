@@ -43,7 +43,7 @@ export function applyNamPhaiContextReview(rule) {
       + (palace === 'Mệnh'
         ? 'Toàn Thư xét thêm các cung tam phương; đoạn dẫn không xác lập cách mượn đối cung hay tác động riêng của dấu hiệu này lên tính cách.'
         : 'Đoạn Toàn Thư đang đối chiếu nói về Mệnh, không dùng làm căn cứ suy số lượng, nơi ở hoặc quan hệ anh chị em.');
-    rule.classicalSource = 'Đối chiếu ngữ cảnh · Quy ước ứng dụng; Toàn Thư dòng 967, 970 chỉ xét Mệnh và tam phương';
+    rule.classicalSource = 'Đối chiếu ngữ cảnh · Quy ước ứng dụng; Toàn Thư mục luận Mệnh và tam phương, dòng 967, 970';
     rule.actionableAdviceVi = 'Phân biệt cờ Tuần/Triệt trong ứng dụng với điều kiện của sách trước khi liên hệ đời sống.';
   }
   rule.polarity = 'TRUNG';
