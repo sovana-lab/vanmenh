@@ -22,11 +22,11 @@ class ProjectStatusTest(unittest.TestCase):
         self.assertFalse(snapshot['git']['live'])
         self.assertIsNone(snapshot['git']['dirty'])
         self.assertIsNone(snapshot['localRun'])
-        candidates = [status.RULE_ID.findall(t['scope']) for t in tasks.values()
-                      if t['status'] != 'done' and t['id'].startswith('KB-')
-                      and t['id'][3:].isdigit()]
-        ids = [ident for group in candidates for ident in group]
-        self.assertTrue(candidates and all(8 <= len(group) <= 10 for group in candidates))
+        # Closing the last review must not make the dashboard inventory fail.
+        batches = [status.RULE_ID.findall(t['scope']) for t in tasks.values()
+                   if t['id'].startswith('KB-') and t['id'][3:].isdigit()]
+        ids = [ident for group in batches for ident in group]
+        self.assertTrue(batches and all(8 <= len(group) <= 10 for group in batches))
         self.assertEqual(len(ids), len(set(ids)))
 
     def test_done_requires_evidence(self):
