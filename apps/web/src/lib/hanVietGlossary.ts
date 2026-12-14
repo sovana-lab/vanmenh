@@ -17,6 +17,13 @@ export interface GlossaryCategoryMeta {
   readonly shortLabelVi: string;
 }
 
+export interface GlossaryContextNote {
+  readonly palace: 'Quan Lộc' | 'Phu Thê';
+  readonly condition: string;
+  readonly meaning: string;
+  readonly source: string;
+}
+
 export interface GlossaryEntry {
   readonly id: string;
   readonly term: string;
@@ -24,6 +31,7 @@ export interface GlossaryEntry {
   readonly category: GlossaryCategoryId;
   readonly shortMeaningVi: string;
   readonly everydayExampleVi: string;
+  readonly contextNotes?: readonly GlossaryContextNote[];
   /**
    * Phrases safe to auto-highlight inline inside prose.
    * Defaults to `[term, ...(aliases ?? [])]` when omitted.
@@ -95,6 +103,22 @@ const STAR_ALIASES: Readonly<Record<string, readonly string[]>> = {
   'Tràng Sinh': ['Trường Sinh'],
 };
 
+// These are conditional, Nam Phái reference notes, not labels inferred from a name.
+const CONTEXT_NOTES: Readonly<Partial<Record<string, readonly GlossaryContextNote[]>>> = {
+  'Thiên Tướng': [
+    { palace: 'Quan Lộc', condition: 'Đơn thủ, đắc tại Sửu/Mùi hoặc Tỵ/Hợi', meaning: 'Nguồn đọc Sửu/Mùi thuận về đường nghề, còn Tỵ/Hợi thiên về kỹ năng chuyên môn. Cùng chữ Đắc nhưng không cùng câu luận. Sát tinh là một nhóm sao, không phải tên riêng Thất Sát; gặp Kình đồng cung còn phải xét riêng.', source: 'Tân Biên, phần II mục 3.11, 8.11' },
+    { palace: 'Phu Thê', condition: 'Đơn thủ tại Sửu/Mùi/Tỵ/Hợi; tách riêng trường hợp đồng cung Tử Vi', meaning: 'Khi đọc quan hệ, xét cách hai bên quyết việc chung và thời điểm cam kết. Trường hợp cùng Tử Vi có thêm nét cả hai đều giữ ý riêng; không dùng kết luận nghề nghiệp.', source: 'Tân Biên, phần II mục 14.11' },
+  ],
+  'Thất Sát': [
+    { palace: 'Quan Lộc', condition: 'Đơn thủ Dần/Thân khác với đồng cung Vũ Khúc hoặc Liêm Trinh', meaning: 'Vị trí Dần/Thân nhấn vào cách xử lý việc khó. Tại Sửu/Mùi, nếu đồng cung Liêm Trinh thì đối chiếu riêng cơ hội nghề đi kèm thay đổi ở mục 8.2. Chỉ có Đắc không được lấy câu Dần/Thân.', source: 'Tân Biên, phần II mục 3.13, 8.2, 8.13' },
+    { palace: 'Phu Thê', condition: 'Xét cung, vị trí và chính tinh đi cùng; không suy từ chữ Đắc', meaning: 'Tại Sửu/Mùi, đồng cung Liêm Trinh thì đọc theo khác biệt khi cam kết ở mục 14.2, không lấy lời Quan Lộc. Nếu không có tổ hợp đó, không mượn nhánh này. Gặp Kình Dương là điều kiện khác, không đồng nghĩa với Hóa Kỵ.', source: 'Tân Biên, phần II mục 3.13, 14.2, 14.13' },
+  ],
+  'Đẩu Quân': [
+    { palace: 'Quan Lộc', condition: 'Tọa thủ và được nhiều sao hỗ trợ hội hợp; nguồn nhấn vào Tử Vi và Thiên Phủ', meaning: 'Có thể bổ trợ mặt công danh trong tổ hợp này. Đây là tác dụng có điều kiện, không đổi Đẩu Quân từ phụ tinh thành chính tinh và không gọi nó luôn là cát tinh.', source: 'Tân Biên, phần II mục 3.51' },
+    { palace: 'Phu Thê', condition: 'Xét các sao hội hợp thuận hay bất lợi', meaning: 'Nguồn tách hai chiều theo sao hội hợp. Chỉ thấy Đẩu Quân thì chưa đủ để luận mức hòa hợp hay độ bền của quan hệ.', source: 'Tân Biên, phần II mục 14.32' },
+  ],
+};
+
 const STAR_GLOSSARY_ENTRIES: readonly GlossaryEntry[] = (() => {
   const seenIds = new Set<string>();
   return Object.entries(STAR_EVERYDAY_SYMBOLISM).map(([starName, lex]) => {
@@ -136,6 +160,7 @@ const STAR_GLOSSARY_ENTRIES: readonly GlossaryEntry[] = (() => {
       category: isMajor ? 'chinh-tinh' : 'phu-tinh',
       shortMeaningVi: baseMeaning,
       everydayExampleVi: workExample,
+      ...(CONTEXT_NOTES[starName] ? { contextNotes: CONTEXT_NOTES[starName] } : {}),
     };
   });
 })();
@@ -523,6 +548,34 @@ const BRIGHTNESS_CODE_TO_TERM: Readonly<Record<string, string>> = {
   'ham dia': 'Hãm địa',
 };
 
+export function parseGlossaryStarQuery(raw: string) {
+  const text = normalizeVietnamese(raw);
+  const result = /^(.*?)\s*(?:\(([^()]+)\)|\s+(mieu|vuong|dac|binh|ham)(?: dia| hoa)?)$/.exec(text);
+  if (!result) return undefined;
+  const entry = LOOKUP_INDEX.get(result[1]!.trim());
+  const brightnessTerm = BRIGHTNESS_CODE_TO_TERM[result[2]?.trim() ?? result[3] ?? ''];
+  if (!entry || !brightnessTerm || (entry.category !== 'chinh-tinh' && entry.category !== 'phu-tinh')) return undefined;
+  return { entry, brightnessTerm };
+}
+
+export function extractGlossaryStarPlacements(bundle: WebFullBundle | null | undefined, term: string, grade?: string) {
+  const sheet = bundle?.activeSheet;
+  if (!sheet || sheet.isInvariantMasked || bundle?.effectiveShichenBranch === null || bundle?.expertReport?.mode === 'INVARIANT_ONLY') return [];
+  return sheet.palacesByBranch.flatMap(palace => {
+    const resident = [...palace.majorStars, ...palace.minorStars];
+    const direct = resident.find(star => star.name === term);
+    const star = direct ?? palace.borrowedMajorStars.find(candidate => candidate.name === term);
+    if (!star) return [];
+    const brightness = star.brightness
+      ? BRIGHTNESS_CODE_TO_TERM[normalizeVietnamese(star.brightness)] ?? star.brightness : undefined;
+    if (grade && brightness !== grade) return [];
+    const coPresent = resident.filter(other => other.name !== term && (other.isMajor ||
+      ['Kình Dương', 'Đà La', 'Đẩu Quân'].includes(other.name))).map(other => other.name).sort((a, b) => a.localeCompare(b, 'vi'));
+    return [{ palace: palace.palaceName, branch: palace.branchVi, brightness, borrowed: !direct, coPresent,
+      transform: star.sihuaTransform }];
+  }).sort((a, b) => a.palace.localeCompare(b.palace, 'vi') || a.branch.localeCompare(b.branch, 'vi'));
+}
+
 export function lookupGlossaryTerm(term: string): GlossaryEntry | undefined {
   if (!term) return undefined;
   const exact = EXACT_LOOKUP_INDEX.get(normalizeExactKey(term));
@@ -530,6 +583,8 @@ export function lookupGlossaryTerm(term: string): GlossaryEntry | undefined {
   const key = normalizeVietnamese(term);
   const direct = LOOKUP_INDEX.get(key);
   if (direct) return direct;
+  const decorated = parseGlossaryStarQuery(term);
+  if (decorated) return decorated.entry;
   const mappedBrightness = BRIGHTNESS_CODE_TO_TERM[key];
   if (mappedBrightness) {
     return LOOKUP_INDEX.get(normalizeVietnamese(mappedBrightness));
@@ -560,6 +615,8 @@ export function searchGlossaryEntries(
     return true;
   });
 
+  const decorated = parseGlossaryStarQuery(query);
+  if (decorated) return filtered.filter(entry => entry.id === decorated.entry.id);
   const q = normalizeVietnamese(query);
   if (!q) {
     return [...filtered];

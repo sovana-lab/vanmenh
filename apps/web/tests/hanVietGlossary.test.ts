@@ -4,6 +4,8 @@ import { STAR_EVERYDAY_SYMBOLISM } from '../src/lib/everydaySymbolism';
 import { STAR_ELEMENT_MAP } from '../src/lib/starMetadata';
 import {
   extractChartGlossaryTerms,
+  extractGlossaryStarPlacements,
+  parseGlossaryStarQuery,
   GLOSSARY_CATEGORIES,
   HAN_VIET_GLOSSARY,
   lookupGlossaryTerm,
@@ -15,6 +17,7 @@ import {
   isDefaultReadingPrefs,
   normalizeReadingPrefs,
 } from '../src/lib/readingPrefs';
+import { createMockBundle } from './fixtures/mockBundle';
 
 describe('readingPrefs (mode)', () => {
   it('defaults mode to plain', () => {
@@ -42,6 +45,36 @@ describe('readingPrefs (mode)', () => {
 });
 
 describe('hanVietGlossary', () => {
+  it('accepts a star and Đắc together without turning the grade into a prediction', () => {
+    expect(lookupGlossaryTerm('Thiên Tướng (Đắc)')?.term).toBe('Thiên Tướng');
+    expect(searchGlossaryEntries('that sat dac')[0]?.term).toBe('Thất Sát');
+    expect(parseGlossaryStarQuery('Thiên Tướng (Đắc)')?.brightnessTerm).toBe('Đắc địa');
+    expect(lookupGlossaryTerm('Phu Thê (Đắc)')).toBeUndefined();
+    const dauQuan = lookupGlossaryTerm('Đẩu Quân')!;
+    expect(dauQuan.category).toBe('phu-tinh');
+    expect(dauQuan.contextNotes?.find(note => note.palace === 'Quan Lộc')?.source).toContain('3.51');
+    expect(dauQuan.contextNotes?.find(note => note.palace === 'Phu Thê')?.source).toContain('14.32');
+  });
+
+  it('reports actual chart positions separately from source examples, and never treats borrowed stars as resident', () => {
+    const bundle = structuredClone(createMockBundle());
+    const quan = bundle.activeSheet.palacesByBranch.find(p => p.palaceName === 'Quan Lộc')!;
+    const phu = bundle.activeSheet.palacesByBranch.find(p => p.palaceName === 'Phu Thê')!;
+    const star = { name: 'Thiên Tướng', brightness: 'D', sihuaTransform: null, isMajor: true, elementVi: 'Thủy' } as const;
+    for (const palace of bundle.activeSheet.palacesByBranch) {
+      palace.majorStars = []; palace.borrowedMajorStars = []; palace.minorStars = [];
+    }
+    quan.majorStars = [star];
+    phu.borrowedMajorStars = [star];
+    const placements = extractGlossaryStarPlacements(bundle, 'Thiên Tướng', 'Đắc địa');
+    expect(placements).toMatchObject([{ palace: 'Quan Lộc', brightness: 'Đắc địa', borrowed: false },
+      { palace: 'Phu Thê', brightness: 'Đắc địa', borrowed: true }].sort((a,b) =>
+        a.palace.localeCompare(b.palace, 'vi')));
+    expect(extractGlossaryStarPlacements(bundle, 'Thiên Tướng', 'Hãm địa')).toEqual([]);
+    bundle.activeSheet.isInvariantMasked = true;
+    expect(extractGlossaryStarPlacements(bundle, 'Thiên Tướng')).toEqual([]);
+  });
+
   it('includes all stars from STAR_EVERYDAY_SYMBOLISM without duplicating source text', () => {
     for (const [starName, lex] of Object.entries(STAR_EVERYDAY_SYMBOLISM)) {
       const entry = lookupGlossaryTerm(starName);

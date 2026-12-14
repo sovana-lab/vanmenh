@@ -234,6 +234,33 @@ async function assertAnnualCurrentMonth(browser, baseUrl) {
   }
 }
 
+async function assertGlossaryContext(browser, baseUrl) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  try {
+    const page = await context.newPage();
+    const hash = DEMO_PROFILE_HASH.replace(/name=[^&]+/, 'name=Local+QA');
+    await page.goto(baseUrl + '/vi/east' + hash, { waitUntil: 'networkidle' });
+    await page.getByTestId('studio-utility-menu-btn').click();
+    await page.getByTestId('studio-utility-glossary-btn').click();
+    const search = page.getByTestId('glossary-search-input');
+    await search.fill('Thiên Tướng (Đắc)');
+    const first = page.getByTestId('glossary-card-chinh-tinh-thien-tuong');
+    await first.getByText(/Đắc địa là độ sáng/i).waitFor({ state: 'visible' });
+    await first.locator('summary').click();
+    await first.getByText(/mục 3\.11, 8\.11/).waitFor({ state: 'visible' });
+    await search.fill('Đẩu Quân');
+    const second = page.getByTestId('glossary-card-phu-tinh-dau-quan');
+    await second.locator('summary').click();
+    await second.getByRole('heading', { name: 'Quan Lộc', exact: true }).waitFor({ state: 'visible' });
+    await second.getByRole('heading', { name: 'Phu Thê', exact: true }).waitFor({ state: 'visible' });
+    await assertNoOverflow(page, 'mobile-390:glossary-context');
+    await assertNoCriticalAxe(page, 'mobile-390:glossary-context');
+    console.log('[PASS] Glossary: decorated star search and separate Quan Lộc / Phu Thê notes');
+  } finally {
+    await context.close();
+  }
+}
+
 async function main() {
   if (SCREENSHOT_DIR) {
     fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
@@ -372,6 +399,7 @@ async function main() {
     }
     await assertCurrentRectification(browser, baseUrl);
     await assertAnnualCurrentMonth(browser, baseUrl);
+    await assertGlossaryContext(browser, baseUrl);
   } finally {
     if (browser) await browser.close();
     serverProc.kill('SIGTERM');

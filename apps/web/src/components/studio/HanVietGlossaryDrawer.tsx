@@ -4,6 +4,8 @@ import { useIsDesktop } from '../../hooks/useIsDesktop';
 import { cn } from '../../lib/cn';
 import {
   extractChartGlossaryTerms,
+  extractGlossaryStarPlacements,
+  parseGlossaryStarQuery,
   GLOSSARY_CATEGORIES,
   HAN_VIET_GLOSSARY,
   searchGlossaryEntries,
@@ -78,6 +80,7 @@ export function HanVietGlossaryDrawer({
     return chips;
   }, [hasChartTerms, chartTerms]);
 
+  const gradeQuery = parseGlossaryStarQuery(query);
   const body = (
     <div className="flex flex-col gap-3 pt-3">
       {/* Search bar */}
@@ -173,6 +176,10 @@ export function HanVietGlossaryDrawer({
           entries.map((entry) => {
             const onChart = Boolean(chartTerms?.has(entry.term));
             const catLabel = CATEGORY_LABEL_MAP.get(entry.category) ?? 'Thuật ngữ';
+            const grade = gradeQuery?.entry.id === entry.id ? gradeQuery.brightnessTerm : undefined;
+            const isStar = entry.category === 'chinh-tinh' || entry.category === 'phu-tinh';
+            const occurrences = isStar && (query.trim() || category === 'on-chart')
+              ? extractGlossaryStarPlacements(bundle, entry.term, grade) : [];
             return (
               <article
                 key={entry.id}
@@ -206,9 +213,40 @@ export function HanVietGlossaryDrawer({
                 <p className="mt-1.5 mb-0 text-[13px] leading-relaxed text-[var(--ink-deep)]">
                   {entry.shortMeaningVi}
                 </p>
-                <p className="mt-1.5 mb-0 rounded-sm bg-[var(--bg-recessed)] px-2.5 py-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
-                  {entry.everydayExampleVi}
-                </p>
+                {grade && <p className="mt-1.5 text-xs text-[var(--ink-secondary)]">
+                  {grade} là độ sáng của sao tại một vị trí, không phải kết luận tốt hay xấu.
+                </p>}
+                {occurrences.length > 0 && (
+                  <div className="mt-2 text-xs text-[var(--ink-secondary)]" data-testid="glossary-star-placements">
+                    <strong>Vị trí trên lá số</strong>
+                    <ul className="space-y-1 pl-4">
+                      {occurrences.map(o => <li key={o.palace + o.branch}>
+                        {o.palace} ({o.branch}){o.brightness ? ' · ' + o.brightness : ''}
+                        {o.borrowed ? ' · Mượn đối cung, không phải tọa thủ' : ''}
+                        {!o.borrowed && o.transform ? ' · ' + o.transform : ''}
+                        {o.coPresent.length > 0 && ' · Cùng cung: ' + o.coPresent.join(', ')}
+                      </li>)}
+                    </ul>
+                  </div>
+                )}
+                {entry.contextNotes ? (
+                  <details className="mt-2 border-t border-[var(--border-fine)] pt-1">
+                    <summary className="min-h-[44px] cursor-pointer py-2 text-sm font-semibold">Nghĩa theo cung và tổ hợp</summary>
+                    <p className="text-xs text-[var(--ink-secondary)]">Điều kiện tham khảo theo Nam Phái; không tự áp vào lá số.</p>
+                    {entry.contextNotes.map(note => (
+                      <section key={note.palace} className="mt-2 rounded-sm bg-[var(--bg-recessed)] p-2 text-[13px]">
+                        <h4 className="font-semibold">{note.palace}</h4>
+                        <p>{note.condition}.</p>
+                        <p>{note.meaning}</p>
+                        <p className="text-xs text-[var(--ink-secondary)]">{note.source}</p>
+                      </section>
+                    ))}
+                  </details>
+                ) : (
+                  <p className="mt-1.5 mb-0 rounded-sm bg-[var(--bg-recessed)] px-2.5 py-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                    {entry.everydayExampleVi}
+                  </p>
+                )}
               </article>
             );
           })
