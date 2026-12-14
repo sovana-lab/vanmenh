@@ -216,3 +216,11 @@ it('keeps the Thiên Di caution in the overview when Nhật Nguyệt and Kỵ al
   expect(reading.references).toContain('10.5');
   expect(reading.references).toContain('10.28');
 });
+
+it('keeps the Phu Thê trust caution alongside a favorable spouse reading',()=>{
+  const p=make('Phu Thê',2,['Thiên Tướng'],['Hóa Kỵ','Đà La','Hồng Loan','Đào Hoa']);
+  const reading=palaceContext(p);
+  expect(reading.references).toContain('14.39');
+  expect(reading.references).toContain('14.43');
+  expect(reading.overview).toContain('xây dựng lòng tin');
+});

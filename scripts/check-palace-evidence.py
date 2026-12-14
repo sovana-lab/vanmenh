@@ -111,7 +111,7 @@ print(len(rows),'placements;',len(pair_notes),'pair decisions with PDF anchors')
 # page breaks. A heading match by itself cannot establish a modern paraphrase.
 aux = (root/'shared/auxiliaryRules.ts').read_text(encoding='utf8')
 entries = re.findall(r"section: '([0-9.]+)', line: ([0-9]+), stars: (\[.*?\])",aux)
-assert len(entries) == 42
+assert len(entries) == 43
 audit = []
 for section, number, stars in entries:
     pos = int(number)

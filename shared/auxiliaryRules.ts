@@ -84,6 +84,8 @@ export const auxiliaryRules: readonly AuxiliaryRule[] = [
     text: 'Tay nghề có thể là một nguồn thu đáng chú ý.' },
   { palace: 'Phu Thê', section: '14.39', line: 13710, stars: ['Thiên Tướng', 'Đào Hoa', 'Hồng Loan'],
     text: 'Sách luận thuận về phẩm chất và hoàn cảnh của người phối ngẫu. Có thể tự đối chiếu sự hòa nhã và cách hai người cùng xây dựng cuộc sống.' },
+  { palace: 'Phu Thê', section: '14.43', line: 13730, stars: ['Hóa Kỵ', 'Đà La', 'Hồng Loan', 'Đào Hoa'],
+    text: 'Hai người có thể bị thu hút bởi nhau nhưng vẫn cần thời gian để xây dựng lòng tin. Hãy dựa vào cách cả hai giữ lời và trao đổi kỳ vọng.' },
   { palace: 'Phu Thê', section: '14.48', line: 13754, stars: ['Hóa Lộc', 'Thiên Mã', 'Thanh Long'],
     text: 'Sách gợi ý duyên gặp gỡ ở xa và luận thuận về sự hòa hợp của hai người.' },
   { palace: 'Huynh Đệ', section: '15.2.20', line: 14195, stars: ['Hóa Khoa', 'Hóa Quyền', 'Hóa Lộc'],
