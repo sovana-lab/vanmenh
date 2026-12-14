@@ -106,3 +106,82 @@ it('requires both external modifiers for Cự Nhật Lộc and preserves opposin
   const blocked={...make('Mệnh',5,['Thất Sát','Tử Vi'],['Hóa Quyền']),tuanTrung:true};
   expect(palaceContext(blocked).references).toMatch(/Chức danh.*uy tín/);
 });
+
+it.each([
+  ['Phụ Mẫu','Thiên Cơ','Thái Âm','5.2.6'],
+  ['Phúc Đức','Thiên Cơ','Thái Âm','6.1.8'],
+  ['Điền Trạch','Thiên Cơ','Thái Âm','7.8'],
+  ['Thiên Di','Thiên Cơ','Thái Âm','10.6'],
+  ['Tài Bạch','Thiên Cơ','Thái Âm','12.6'],
+  ['Phu Thê','Thiên Cơ','Thái Âm','14.6'],
+  ['Huynh Đệ','Thái Dương','Cự Môn','15.2.5'],
+  ['Phu Thê','Thái Dương','Cự Môn','14.5'],
+  ['Tài Bạch','Thái Dương','Cự Môn','12.10'],
+  ['Quan Lộc','Thái Dương','Cự Môn','8.5'],
+  ['Điền Trạch','Thái Dương','Cự Môn','7.5'],
+  ['Phụ Mẫu','Thái Dương','Cự Môn','5.2.10'],
+] as const)('distinguishes Dần and Thân in %s for %s and %s',(p,a,b,section)=>{
+  const left=palaceContext(make(p,2,[a,b]));
+  const right=palaceContext(make(p,8,[b,a]));
+  expect(left.references).toContain('mục '+section);
+  expect(right.references).toContain('mục '+section);
+  expect(left.overview).not.toBe(right.overview);
+  expect(palaceContext(make(p,2,[a]),[make('Khác',8,[b])]).references).not.toContain('mục '+section+')');
+});
+
+it('does not silently transfer the disputed Thìn line to Thân',()=>{
+  const career=(i:number)=>palaceContext(make('Quan Lộc',i,['Thiên Cơ','Thái Âm']));
+  expect(career(2).references).toContain('8.6');
+  expect(career(8).references).not.toContain('8.6');
+  expect(career(4).references).not.toContain('8.6');
+});
+
+it('compares Mệnh with Nô Bộc and borrows only the actual opposite for an empty palace',()=>{
+  const bright=(name:string,i:number,names:string[])=>({...make(name,i,[]),
+    majorStars:names.map(name=>({name,brightness:'Miếu'}))});
+  const f=bright('Nô Bộc',5,['Thiên Cơ','Thiên Lương']);
+  const m=bright('Mệnh',0,['Liêm Trinh','Thất Sát']);
+  expect(palaceContext(f,[m]).overview).toContain('bất đồng');
+  expect(palaceContext(make('Giao Hữu',5,[]),[m,{...f,branchIndex:11}]).overview).toContain('bất đồng');
+  expect(palaceContext({...f,trietLo:true},[m]).references).toContain('9.2.11');
+  expect(palaceContext(bright('Nô Bộc',5,['Tử Vi','Thất Sát']),[m]).overview).toContain('Chưa thể');
+});
+
+it('requires both supporting stars and keeps the obstructed solar pair local',()=>{
+  const m=make('Mệnh',2,['Tử Vi','Thiên Phủ']);
+  const a=make('Khác',6,[],['Tả Phụ']);
+  const b=make('Khác',10,[],['Hữu Bật']);
+  expect(palaceContext(m,[a]).references).not.toContain('4.2.1');
+  expect(palaceContext(m,[a,b]).references).toContain('4.2.1');
+  for(const key of ['trietLo','tuanTrung'] as const){
+    const p=make('Quan Lộc',7,['Thái Âm','Thái Dương']);
+    expect(palaceContext({...p,[key]:true}).helpfulBlock).toBe(true);
+    expect(palaceContext(p,[{...b,branchIndex:1,[key]:true}]).helpfulBlock).toBe(false);
+    expect(palaceContext({...p,palaceName:'Tật Ách',[key]:true}).helpfulBlock).toBe(false);
+  }
+});
+
+it('prefers the specific Tang Môn combination over the general Tả Hữu reading',()=>{
+  const p=make('Huynh Đệ',2,['Tử Vi','Thiên Phủ'],['Tả Phụ','Hữu Bật']);
+  expect(palaceContext(p).references).toContain('15.2.35');
+  const changed=palaceContext({...p,minorStars:[...p.minorStars,{name:'Tang Môn'}]});
+  expect(changed.references).toContain('15.2.36');
+  expect(changed.references).not.toContain('15.2.35');
+  expect(changed.tension).toBe(true);
+});
+
+it('subordinates the ordinary property reading when both flags are present',()=>{
+  const p=make('Điền Trạch',2,['Tử Vi','Thiên Phủ']);
+  const both=palaceContext({...p,trietLo:true,tuanTrung:true});
+  expect(both.references).toContain('7.33');
+  expect(both.references).not.toContain('7.7');
+  expect(both.adverseBlock).toBe(true);
+  expect(palaceContext({...p,trietLo:true}).references).toContain('7.32');
+});
+
+it('distinguishes direct Kỵ in Thiên Di and the ambiguous repeated Tuần wording',()=>{
+  const p=make('Thiên Di',1,['Thái Dương','Thái Âm'],['Hóa Kỵ']);
+  expect(palaceContext(p).directExceptions).toContain('Hóa Kỵ');
+  expect(palaceContext({...p,trietLo:true}).helpfulBlock).toBe(false);
+  expect(palaceContext({...p,tuanTrung:true}).helpfulBlock).toBe(true);
+});
