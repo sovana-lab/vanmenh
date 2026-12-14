@@ -2,7 +2,7 @@
 
 > Tệp tự sinh. Chỉnh TASKS.csv, CHECKS.csv và BASIS.json; chạy project:snapshot. Không sửa tay.
 
-**Chưa duyệt production.** Bằng chứng tại mã `0dfc240`; [bàn giao](../../kb/recheck-merged-2026-12-14.md) `fbc2275`, 2026-12-14.
+**Chưa duyệt production.** Bằng chứng tại mã `e923829`; [bàn giao](../../docs/project/release-local-2026-12-14.md) `826cdbf`, 2026-12-14.
 
 [Mở dashboard local](dashboard.html) · [Bảng việc](TASKS.csv) · [Tiêu chí kiểm thử](TEST-RESULTS.md) · [Brief phiên sau](HANDOFF.md)
 
@@ -16,7 +16,7 @@
 
 ## Điểm chặn phát hành
 
-- **UI-02 · Thử luồng chính trên Galaxy A03s thật:** Lần trước ADB chỉ thấy ALT-AL10; chưa kiểm trên thiết bị đích.
+- **UI-02 · Thử luồng chính trên Galaxy A03s thật:** ADB chỉ thấy ALT_AL10; Galaxy A03s chưa kết nối. Không thay bằng Chromium giả lập.
 - **RELEASE-02 · Preview và duyệt thử đúng commit:** Chưa có Preview của ứng viên; không tự tạo, không push hay deploy.
 - **RELEASE-03 · Đo tải trên môi trường tương đương production:** Số liệu loopback không bao gồm mạng hay khởi động serverless.
 - **RELEASE-04 · Có CI, review và người có quyền duyệt ứng viên:** Không có phê duyệt production cho mốc này. Các cổng local không thay người duyệt.

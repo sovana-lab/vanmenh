@@ -1,6 +1,6 @@
 # Cổng kiểm thử và cách ghi kết quả
 
-`CHECKS.csv` là sổ máy đọc được. [E2E mặc định của Studio](qa-03-studio-e2e-2026-12-14.md) đã đạt trên `2097e14`; thiết bị đích và Preview không thuộc phép chạy này. Mốc `0dfc240` trong [báo cáo hợp nhất](../../kb/recheck-merged-2026-12-14.md) là bằng chứng lịch sử, không phải kết quả của mọi commit sau đó. 538 yêu cầu localhost dưới 1,5 giây không đo được hạ tầng production. Không nâng tình trạng từ `fail` hoặc `not_run` khi chưa có bằng chứng mới.
+`CHECKS.csv` là sổ máy đọc được. [Cổng L3 cục bộ](release-local-2026-12-14.md) đã đạt ở `e923829`, gồm E2E mặc định của Studio. 538 lượt HTTP loopback dưới 1,5 giây ở bản có cùng mã chạy không đo được hạ tầng production. Thiết bị đích và Preview chưa kiểm; mốc `0dfc240` trong [báo cáo hợp nhất](../../kb/recheck-merged-2026-12-14.md) chỉ là chứng cứ lịch sử. Không nâng tình trạng từ `fail` hoặc `not_run` khi chưa có bằng chứng mới.
 
 | Cấp | Khi nào | Mặc định |
 |---|---|---|
