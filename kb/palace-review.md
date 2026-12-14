@@ -179,3 +179,5 @@ Bản sản phẩm 91c3359 và bộ kiểm thử với mẫu Phiếm Thủy Đà
 Sau thay đổi gộp nội dung (085c18c), tải HTTP cục bộ năm phút trên Node 26.15.0 đạt 240/240 phản hồi hợp lệ, P95 283.65 ms, tối đa 439.56 ms, với tám yêu cầu đồng thời mỗi mười giây.
 
 Trên commit 05b073b, chạy lại toàn bộ kiểm thử máy chủ với VERIFY_SIBLING_SOVANA=1. Cả 221/221 bài đạt, bao gồm bài đối chiếu Sovana và kiểm tra gộp nội dung trên 200 lá số.
+
+Báo cáo release-review.md ghi 172 dòng chưa tìm được đoạn gốc cho lời kho trước hiệu chỉnh. Danh sách nguồn hiện tại gồm 62 mã CC, 48 mã CR, 32 mã LY và 30 mã CT. CR là quy tắc giao thoa, LY thuộc Lục Hào, còn CT được lớp palaceEvidence thay bằng mô tả vị trí và căn cứ theo cung. Một phần CC đã được sửa riêng. Con số 172 phản ánh dữ liệu trước hiệu chỉnh, chưa thể dùng làm số lượng luận điểm đang hiển thị chưa kiểm chứng. Muốn xác nhận từng mục còn hiệu lực cần đối chiếu kết quả sau cả reviewTanBien và palaceEvidence.
