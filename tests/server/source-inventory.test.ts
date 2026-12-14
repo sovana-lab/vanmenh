@@ -21,11 +21,14 @@ it('accounts for historically unresolved records after API adjustments', async (
   expect(original.every(rule => catalog.has(rule.id))).toBe(true);
 });
 
-it('does not carry the Vô Chính Diệu inference from Mệnh into the five KB-03 palaces', async () => {
+it('does not carry the Vô Chính Diệu inference from Mệnh into the KB-03 and KB-04 palaces', async () => {
   await ensureServerDataReady();
   const effective = new Map(getKbRules().map(rule => [rule.id, rule]));
   const compiled = new Map(VANMENH_RULES.map(rule => [rule.id, rule]));
-  for (const [base, palace] of [[341, 'Phu Thê'], [343, 'Tử Tức'], [345, 'Tài Bạch'], [347, 'Tật Ách'], [349, 'Thiên Di']] as const) {
+  for (const [base, palace] of [
+    [341, 'Phu Thê'], [343, 'Tử Tức'], [345, 'Tài Bạch'], [347, 'Tật Ách'], [349, 'Thiên Di'],
+    [351, 'Nô Bộc'], [353, 'Quan Lộc'], [355, 'Điền Trạch'], [357, 'Phúc Đức'], [359, 'Phụ Mẫu'],
+  ] as const) {
     for (const offset of [0, 1]) {
       const rule = effective.get('VM-CT-' + (base + offset))!;
       expect(rule.classicalSource).toContain('Toàn Thư mục ' + palace);

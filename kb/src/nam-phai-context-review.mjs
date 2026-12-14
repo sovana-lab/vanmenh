@@ -27,6 +27,11 @@ const vcdContext = {
   'Tài Bạch': ['Tài Bạch, dòng 3028–3035', 'Đoạn Tài Bạch xét từng sao và tổ hợp, không xác định nguồn thu, mức tiền hay tuổi phát tài từ cờ này.'],
   'Tật Ách': ['Tật Ách, dòng 3060–3062', 'Đoạn Tật Ách là cách luận cổ; hai dấu hiệu trên không xác định bệnh, di truyền hoặc mức độ rủi ro sức khỏe.'],
   'Thiên Di': ['Thiên Di, dòng 3086–3090', 'Đoạn Thiên Di xét từng tổ hợp sao; không chuyển điều kiện về Mệnh thành dự báo đi xa hay thành công.'],
+  'Nô Bộc': ['Nô Bộc, dòng 3113–3120', 'Đoạn Nô Bộc xét sao và tổ hợp cụ thể, không suy ra phẩm chất, số lượng bạn bè hoặc mức độ thị phi từ cờ này.'],
+  'Quan Lộc': ['Quan Lộc, dòng 3140–3148', 'Đoạn Quan Lộc xét sao, độ sáng và các tổ hợp riêng; không dự báo nghề nghiệp hay thời điểm ổn định từ dấu hiệu này.'],
+  'Điền Trạch': ['Điền Trạch, dòng 3190–3198', 'Đoạn Điền Trạch xét sao và tổ hợp riêng; không đủ để suy thời điểm có nhà, tài sản hoặc mức độ bền vững.'],
+  'Phúc Đức': ['Phúc Đức, dòng 3216–3222', 'Đoạn Phúc Đức xét sao và tổ hợp riêng, không xác định đời sống tinh thần hay mức độc lập tài chính.'],
+  'Phụ Mẫu': ['Phụ Mẫu, dòng 3246–3252', 'Đoạn Phụ Mẫu xét riêng Nhật–Nguyệt, thời điểm sinh và các sao đi kèm; không suy khoảng cách gia đình hay cách ứng xử từ cờ này.'],
 };
 const vcdPalaces = new Set(['Mệnh', 'Huynh Đệ', ...Object.keys(vcdContext)]);
 

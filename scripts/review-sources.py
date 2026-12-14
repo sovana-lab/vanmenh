@@ -124,8 +124,13 @@ def assess(r):
                 345: ('TT:967,970,3028,3030,3034,3035', 'Mục Tài Bạch xét từng sao, không suy tuổi phát tài hoặc dòng tiền từ cờ này.'),
                 347: ('TT:967,970,3060,3062', 'Đối chiếu vị trí theo sách cổ, không kết luận bệnh hay giảm rủi ro từ Vô Chính Diệu/Tuần/Triệt.'),
                 349: ('TT:967,970,3086,3088,3089', 'Điều kiện của Mệnh không phải cách luận Thiên Di; mục Thiên Di có tổ hợp riêng.'),
+                351: ('TT:967,970,3113,3115,3116,3119', 'Nô Bộc xét sao và tổ hợp, không xác định phẩm chất bạn bè từ cờ Vô Chính Diệu/Tuần/Triệt.'),
+                353: ('TT:967,970,3140,3142,3143,3148', 'Quan Lộc xét sao, độ sáng và hội hợp; không chuyển thành dự báo nghề hoặc thời điểm.'),
+                355: ('TT:967,970,3190,3192,3196,3198', 'Điền Trạch xét từng sao và đồng cung; không suy thời điểm hay độ bền tài sản từ cờ.'),
+                357: ('TT:967,970,3216,3218,3219,3222', 'Phúc Đức xét tổ hợp sao; không xác lập mức bình an hay độc lập tài chính.'),
+                359: ('TT:967,970,3246,3248,3249,3250,3252', 'Phụ Mẫu có điều kiện riêng về Nhật–Nguyệt, giờ sinh và sao; không suy khoảng cách gia đình từ cờ.'),
             }
-            if n in range(341,351):
+            if n in range(341,361):
                 return 'Ngoại suy', *detailed[n if n % 2 else n-1]
             return 'Ngoại suy','TT:967,970', 'Đoạn này xét Mệnh và tam phương. Không xác lập phép mượn đối cung hoặc tác động của Tuần Triệt cho cả 12 cung.'
         context = {

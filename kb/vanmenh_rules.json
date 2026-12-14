@@ -7978,9 +7978,9 @@
         }
       ]
     },
-    "claimVi": "Cung Nô Bộc Vô Chính Diệu (thuần cách) mượn chính tinh từ đối cung Huynh Đệ, cho thấy chất lượng vòng bạn bè phản chiếu phong cách ứng xử gần gũi như người nhà.",
-    "actionableAdviceVi": "Chọn lọc nhóm cộng sự tinh gọn, tin cậy và phân định rõ ranh giới công việc với tình cảm cá nhân.",
-    "classicalSource": "紫微斗數全書 · 卷二 · 無正曜借對宮論 (Nô Bộc ↔ Huynh Đệ)",
+    "claimVi": "Cung Nô Bộc không có chính tinh tọa thủ và không có Tuần Trung hoặc Triệt Lộ tại cung. Đoạn Nô Bộc xét sao và tổ hợp cụ thể, không suy ra phẩm chất, số lượng bạn bè hoặc mức độ thị phi từ cờ này.",
+    "actionableAdviceVi": "Phân biệt cờ Tuần/Triệt trong ứng dụng với điều kiện của sách trước khi liên hệ đời sống.",
+    "classicalSource": "Đối chiếu ngữ cảnh · Quy ước ứng dụng; Toàn Thư mục Nô Bộc, dòng 3113–3120",
     "rarityPct": 11.479,
     "frequencyBps": 1148,
     "classicalStatus": "editorial_synthesis"
@@ -7990,7 +7990,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "no_boc",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -8016,9 +8016,9 @@
         }
       ]
     },
-    "claimVi": "Cung Nô Bộc Vô Chính Diệu hội Tuần Trung hoặc Triệt Lộ biểu hiện vòng giao du gọn gàng, ít bè phái ồn ào nhưng tránh được nhiều thị phi xã giao.",
-    "actionableAdviceVi": "Tự nắm giữ kỹ năng cốt lõi và dữ liệu quan trọng thay vì phụ thuộc hoàn toàn vào nhân sự bên ngoài.",
-    "classicalSource": "紫微斗數全書 · 卷一/二 · 無正曜遇空亡論 (Nô Bộc)",
+    "claimVi": "Cung Nô Bộc không có chính tinh tọa thủ và có Tuần Trung hoặc Triệt Lộ tại cung. Đoạn Nô Bộc xét sao và tổ hợp cụ thể, không suy ra phẩm chất, số lượng bạn bè hoặc mức độ thị phi từ cờ này.",
+    "actionableAdviceVi": "Phân biệt cờ Tuần/Triệt trong ứng dụng với điều kiện của sách trước khi liên hệ đời sống.",
+    "classicalSource": "Đối chiếu ngữ cảnh · Quy ước ứng dụng; Toàn Thư mục Nô Bộc, dòng 3113–3120",
     "rarityPct": 5.223,
     "frequencyBps": 522,
     "classicalStatus": "editorial_synthesis"
@@ -8057,9 +8057,9 @@
         }
       ]
     },
-    "claimVi": "Cung Quan Lộc Vô Chính Diệu (thuần cách) mượn chính tinh từ đối cung Phu Thê, biểu thị sự nghiệp linh hoạt đa ngành và dễ tỏa sáng trong vai trò tham mưu, kết nối.",
-    "actionableAdviceVi": "Chọn môi trường tổ chức chuyên nghiệp hoặc đồng sáng lập ăn ý để nhân rộng giá trị năng lực bản thân.",
-    "classicalSource": "紫微斗數全書 · 卷二 · 無正曜借對宮論 (Quan Lộc ↔ Phu Thê)",
+    "claimVi": "Cung Quan Lộc không có chính tinh tọa thủ và không có Tuần Trung hoặc Triệt Lộ tại cung. Đoạn Quan Lộc xét sao, độ sáng và các tổ hợp riêng; không dự báo nghề nghiệp hay thời điểm ổn định từ dấu hiệu này.",
+    "actionableAdviceVi": "Phân biệt cờ Tuần/Triệt trong ứng dụng với điều kiện của sách trước khi liên hệ đời sống.",
+    "classicalSource": "Đối chiếu ngữ cảnh · Quy ước ứng dụng; Toàn Thư mục Quan Lộc, dòng 3140–3148",
     "rarityPct": 11.323,
     "frequencyBps": 1132,
     "classicalStatus": "editorial_synthesis"
@@ -8069,7 +8069,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "quan",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -8095,9 +8095,9 @@
         }
       ]
     },
-    "claimVi": "Cung Quan Lộc Vô Chính Diệu có Tuần hoặc Triệt án ngữ cho thấy đường nghề buổi đầu dễ thử nghiệm vài hướng trước khi chốt đúng lĩnh vực thế mạnh.",
-    "actionableAdviceVi": "Tích lũy bộ kỹ năng nền có thể chuyển giao giữa các ngành để mỗi bước chuyển đổi đều nâng cao vị thế.",
-    "classicalSource": "紫微斗數全書 · 卷一/二 · 無正曜遇空亡論 (Quan Lộc)",
+    "claimVi": "Cung Quan Lộc không có chính tinh tọa thủ và có Tuần Trung hoặc Triệt Lộ tại cung. Đoạn Quan Lộc xét sao, độ sáng và các tổ hợp riêng; không dự báo nghề nghiệp hay thời điểm ổn định từ dấu hiệu này.",
+    "actionableAdviceVi": "Phân biệt cờ Tuần/Triệt trong ứng dụng với điều kiện của sách trước khi liên hệ đời sống.",
+    "classicalSource": "Đối chiếu ngữ cảnh · Quy ước ứng dụng; Toàn Thư mục Quan Lộc, dòng 3140–3148",
     "rarityPct": 4.994,
     "frequencyBps": 499,
     "classicalStatus": "editorial_synthesis"
@@ -8136,9 +8136,9 @@
         }
       ]
     },
-    "claimVi": "Cung Điền Trạch Vô Chính Diệu (thuần cách) mượn chính tinh từ đối cung Tử Tức, cho thấy không gian sống gắn liền với sự phát triển của gia đình nhỏ và nhu cầu thực tế.",
-    "actionableAdviceVi": "Chọn nơi an cư thuận tiện học tập, sinh hoạt cho cả gia đình và tránh chạy theo diện tích quá sức tài chính.",
-    "classicalSource": "紫微斗數全書 · 卷二 · 無正曜借對宮論 (Điền Trạch ↔ Tử Tức)",
+    "claimVi": "Cung Điền Trạch không có chính tinh tọa thủ và không có Tuần Trung hoặc Triệt Lộ tại cung. Đoạn Điền Trạch xét sao và tổ hợp riêng; không đủ để suy thời điểm có nhà, tài sản hoặc mức độ bền vững.",
+    "actionableAdviceVi": "Phân biệt cờ Tuần/Triệt trong ứng dụng với điều kiện của sách trước khi liên hệ đời sống.",
+    "classicalSource": "Đối chiếu ngữ cảnh · Quy ước ứng dụng; Toàn Thư mục Điền Trạch, dòng 3190–3198",
     "rarityPct": 11.043,
     "frequencyBps": 1104,
     "classicalStatus": "editorial_synthesis"
@@ -8148,7 +8148,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "dien",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -8174,9 +8174,9 @@
         }
       ]
     },
-    "claimVi": "Cung Điền Trạch Vô Chính Diệu hội Tuần Trung hoặc Triệt Lộ phản ánh hành trình tự tay tạo dựng nhà cửa tuy đến muộn hơn một nhịp nhưng giữ được bền chắc.",
-    "actionableAdviceVi": "Kiên nhẫn tích lũy vốn tự có và kiểm tra kỹ tính pháp lý lâu dài trước khi ký hợp đồng mua nhà.",
-    "classicalSource": "紫微斗數全書 · 卷一/二 · 無正曜遇空亡論 (Điền Trạch)",
+    "claimVi": "Cung Điền Trạch không có chính tinh tọa thủ và có Tuần Trung hoặc Triệt Lộ tại cung. Đoạn Điền Trạch xét sao và tổ hợp riêng; không đủ để suy thời điểm có nhà, tài sản hoặc mức độ bền vững.",
+    "actionableAdviceVi": "Phân biệt cờ Tuần/Triệt trong ứng dụng với điều kiện của sách trước khi liên hệ đời sống.",
+    "classicalSource": "Đối chiếu ngữ cảnh · Quy ước ứng dụng; Toàn Thư mục Điền Trạch, dòng 3190–3198",
     "rarityPct": 5.499,
     "frequencyBps": 550,
     "classicalStatus": "editorial_synthesis"
@@ -8215,9 +8215,9 @@
         }
       ]
     },
-    "claimVi": "Cung Phúc Đức Vô Chính Diệu (thuần cách) mượn chính tinh từ đối cung Tài Bạch, cho thấy đời sống tinh thần gắn chặt với sự chủ động tài chính và trải nghiệm thực tiễn.",
-    "actionableAdviceVi": "Xây dựng sự an tâm từ kỷ luật tài chính minh bạch kết hợp thói quen thiền tĩnh, đọc sách nuôi dưỡng nội tâm.",
-    "classicalSource": "紫微斗數全書 · 卷二 · 無正曜借對宮論 (Phúc Đức ↔ Tài Bạch)",
+    "claimVi": "Cung Phúc Đức không có chính tinh tọa thủ và không có Tuần Trung hoặc Triệt Lộ tại cung. Đoạn Phúc Đức xét sao và tổ hợp riêng, không xác định đời sống tinh thần hay mức độc lập tài chính.",
+    "actionableAdviceVi": "Phân biệt cờ Tuần/Triệt trong ứng dụng với điều kiện của sách trước khi liên hệ đời sống.",
+    "classicalSource": "Đối chiếu ngữ cảnh · Quy ước ứng dụng; Toàn Thư mục Phúc Đức, dòng 3216–3222",
     "rarityPct": 10.87,
     "frequencyBps": 1087,
     "classicalStatus": "editorial_synthesis"
@@ -8227,7 +8227,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "phuc",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -8253,9 +8253,9 @@
         }
       ]
     },
-    "claimVi": "Cung Phúc Đức Vô Chính Diệu gặp Tuần hoặc Triệt án ngữ khuyến khích tự xây dựng bình an từ bên trong thay vì dựa vào sự công nhận bên ngoài.",
-    "actionableAdviceVi": "Duy trì hoạt động thiện nguyện thầm lặng và giữ nếp sống giản dị để bồi đắp phúc ấm dài lâu.",
-    "classicalSource": "紫微斗數全書 · 卷一/二 · 無正曜遇空亡論 (Phúc Đức)",
+    "claimVi": "Cung Phúc Đức không có chính tinh tọa thủ và có Tuần Trung hoặc Triệt Lộ tại cung. Đoạn Phúc Đức xét sao và tổ hợp riêng, không xác định đời sống tinh thần hay mức độc lập tài chính.",
+    "actionableAdviceVi": "Phân biệt cờ Tuần/Triệt trong ứng dụng với điều kiện của sách trước khi liên hệ đời sống.",
+    "classicalSource": "Đối chiếu ngữ cảnh · Quy ước ứng dụng; Toàn Thư mục Phúc Đức, dòng 3216–3222",
     "rarityPct": 5.519,
     "frequencyBps": 552,
     "classicalStatus": "editorial_synthesis"
@@ -8294,9 +8294,9 @@
         }
       ]
     },
-    "claimVi": "Cung Phụ Mẫu Vô Chính Diệu (thuần cách) mượn chính tinh từ đối cung Tật Ách, cho thấy đương số sớm rèn ý thức tự lập và học cách thấu hiểu cha mẹ qua trải nghiệm sống.",
-    "actionableAdviceVi": "Chủ động quan tâm sức khỏe song thân và giữ nhịp thăm hỏi ấm áp để gắn kết tình thân qua từng giai đoạn.",
-    "classicalSource": "紫微斗數全書 · 卷二 · 無正曜借對宮論 (Phụ Mẫu ↔ Tật Ách)",
+    "claimVi": "Cung Phụ Mẫu không có chính tinh tọa thủ và không có Tuần Trung hoặc Triệt Lộ tại cung. Đoạn Phụ Mẫu xét riêng Nhật–Nguyệt, thời điểm sinh và các sao đi kèm; không suy khoảng cách gia đình hay cách ứng xử từ cờ này.",
+    "actionableAdviceVi": "Phân biệt cờ Tuần/Triệt trong ứng dụng với điều kiện của sách trước khi liên hệ đời sống.",
+    "classicalSource": "Đối chiếu ngữ cảnh · Quy ước ứng dụng; Toàn Thư mục Phụ Mẫu, dòng 3246–3252",
     "rarityPct": 11.354,
     "frequencyBps": 1135,
     "classicalStatus": "editorial_synthesis"
@@ -8306,7 +8306,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "phu_mau",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -8332,9 +8332,9 @@
         }
       ]
     },
-    "claimVi": "Cung Phụ Mẫu Vô Chính Diệu đắc Tuần Trung hoặc Triệt Lộ án ngữ biểu hiện khoảng cách địa lý hoặc sự tự lập sớm giúp giảm va chạm thế hệ với bậc sinh thành.",
-    "actionableAdviceVi": "Gìn giữ hiếu đạo bằng sự chăm lo thiết thực về y tế, tài chính và những cuộc trò chuyện chân thành.",
-    "classicalSource": "紫微斗數全書 · 卷一/二 · 無正曜遇空亡論 (Phụ Mẫu)",
+    "claimVi": "Cung Phụ Mẫu không có chính tinh tọa thủ và có Tuần Trung hoặc Triệt Lộ tại cung. Đoạn Phụ Mẫu xét riêng Nhật–Nguyệt, thời điểm sinh và các sao đi kèm; không suy khoảng cách gia đình hay cách ứng xử từ cờ này.",
+    "actionableAdviceVi": "Phân biệt cờ Tuần/Triệt trong ứng dụng với điều kiện của sách trước khi liên hệ đời sống.",
+    "classicalSource": "Đối chiếu ngữ cảnh · Quy ước ứng dụng; Toàn Thư mục Phụ Mẫu, dòng 3246–3252",
     "rarityPct": 5.126,
     "frequencyBps": 513,
     "classicalStatus": "editorial_synthesis"
