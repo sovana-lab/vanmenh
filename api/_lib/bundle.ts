@@ -493,7 +493,10 @@ function nodeToProvenanceChip(
   const safeFacts = node.matchedFacts.map(sanitizeText);
   const shortFact = safeFacts[0] ?? `Mã ${safeNodeId}`;
 
-  const cleanedSource = cleanClassicalSource(sanitizeText(node.classicalSource));
+  const baseSource = cleanClassicalSource(sanitizeText(node.classicalSource));
+  const cleanedSource = node.silo === 'cross' && kbRule?.classicalStatus === 'editorial_synthesis'
+    ? 'Tổng hợp Tử Vi và Bát Tự · ' + baseSource
+    : baseSource;
 
   return {
     nodeId: safeNodeId,
