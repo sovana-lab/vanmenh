@@ -312,6 +312,18 @@ async function main() {
       await page.waitForSelector('[data-testid="palace-scholarly-layer"]', { timeout: 5000 });
       await page.getByRole('button', { name: 'Đóng ngăn giải nghĩa cung' }).click();
 
+      if (!vp.isMobile) {
+        await page.getByTestId('studio-board-workspace').getByRole('button', { name: 'Hỏi Chuyên Gia', exact: true }).click();
+        const inspector = page.getByTestId('reading-inspector');
+        for (const id of ['reading-mode-plain-btn', 'reading-mode-expert-btn', 'inspector-glossary-btn']) {
+          const target = inspector.getByTestId(id);
+          await target.waitFor({ state: 'visible', timeout: 12_000 });
+          const box = await target.boundingBox();
+          assert.ok(box && box.width >= 44 && box.height >= 44, id + ' target below 44×44: ' + JSON.stringify(box));
+        }
+        await assertNoOverflow(page, `${vp.name}:expert-header`);
+      }
+
       assert.equal(
         consoleErrors.length,
         0,
