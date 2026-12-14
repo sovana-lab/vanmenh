@@ -1,10 +1,24 @@
 /* ==========================================================================
    VẬN MỆNH — Lazy-Loaded Classical CJK / Hanzi Variable Font
-   Chiron Sung HK Variable (200..900, normal + italic, ~884 KiB across 6 WOFF2 files).
+   Chiron Latin/Vietnamese faces plus the corpus-derived normal Han subset.
    Loaded on demand via `ensureClassicalCjkFont()` when classical Hanzi mode,
    Scholarly X-Ray, poster/story card export, or Bazi/Liuyao views are opened.
    Kept off the critical initial render CSS path (`fonts.css`).
    ========================================================================== */
+
+/* See fonts/chiron-sung-hk.OFL.txt and scripts/subset-classical-hanzi.py. */
+@font-face {
+  font-family: 'Chiron Sung HK Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('./fonts/chiron-sung-hk-vanmenh-han.woff2') format('woff2');
+  unicode-range: U+3400-9FFF, U+20000-323AF;
+}
+
+.vm-xray-drawer [lang='zh-Hant'] {
+  font-family: 'Chiron Sung HK Variable', 'LXGW WenKai TC', serif;
+}
 
 @font-face {
   font-family: 'Chiron Sung HK Variable';
