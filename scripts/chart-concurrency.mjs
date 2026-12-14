@@ -5,11 +5,19 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { strict as assert } from 'node:assert';
 
 const rows = [];
-const port = 48137;
+const port = Number(process.env.CHART_LOAD_PORT ?? 48137);
+const sustainedMinutes = Number(process.env.CHART_LOAD_MINUTES ?? 0);
+assert.ok(Number.isSafeInteger(sustainedMinutes) && sustainedMinutes >= 0);
+const coldRuns = Number(process.env.CHART_LOAD_COLD_RUNS ?? 0);
+assert.ok(Number.isSafeInteger(coldRuns) && coldRuns >= 0);
+assert.ok(!(coldRuns && sustainedMinutes), 'Select either cold starts or sustained load');
+const expected = coldRuns || (sustainedMinutes ? sustainedMinutes * 48 : 286);
 const base = 'http://127.0.0.1:' + port;
-for (let run = 1; run <= 5; run++) {
+for (let run = 1; run <= (coldRuns || (sustainedMinutes ? 1 : 5)); run++) {
   const server = spawn(process.execPath, ['apps/web/scripts/serve-e2e.mjs', '--port', String(port)],
-    { windowsHide: true, stdio: ['ignore', 'pipe', 'inherit'] });
+    { windowsHide: true, stdio: ['ignore', 'pipe', 'inherit'],
+      env: { ...process.env, RATE_LIMIT_MAX: '60', RATE_LIMIT_WINDOW_MS: '60000',
+        CHART_LOAD_COLD_START: coldRuns ? '1' : '0' } });
   try {
     await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('Startup timeout')), 30000);
@@ -18,13 +26,17 @@ for (let run = 1; run <= 5; run++) {
         if (data.toString().includes('Listening on')) { clearTimeout(timer); resolve(); }
       });
     });
-    let id = 0;
+    let id = coldRuns ? run : 0;
     // Stay below 60 requests/minute on each isolated server, without overriding the limiter.
-    const waves = run <= 3 ? [16, 2, 4, 8, 12, 16] : [24, 8, 24];
+    const waves = sustainedMinutes
+      ? Array.from({ length: sustainedMinutes * 6 }, () => 8)
+      : coldRuns ? [1] : run <= 3 ? [16, 2, 4, 8, 12, 16] : [24, 8, 24];
+    const scheduleStart = performance.now();
     for (const [wave, size] of waves.entries()) {
+      if (sustainedMinutes) await wait(Math.max(0, scheduleStart + wave * 10000 - performance.now()));
       const batch = await Promise.all(Array.from({length: size}, async () => {
         const seq = ++id;
-        const year = 1950 + seq;
+        const year = 1950 + seq % 56;
         const body = JSON.stringify({birthInput: {
           name: 'Demo', year, month: 8, day: 12, hour: seq % 24, minute: 15,
           gender: seq % 2 ? 'female' : 'male', activeSilo: seq % 3 ? 'nam-phai' : 'toan-thu',
@@ -60,5 +72,5 @@ for (let run = 1; run <= 5; run++) {
 }
 if (process.env.CHART_LOAD_CSV) writeFileSync(process.env.CHART_LOAD_CSV,
   ['run,wave,concurrency,sequence,status,valid,ms', ...rows.map(r => r.join(','))].join('\n') + '\n');
-assert.equal(rows.length,286);
+assert.equal(rows.length, expected);
 assert.ok(rows.every(r => r[5] && Number(r[6]) < 1500), 'Invalid response or latency >= 1500 ms');

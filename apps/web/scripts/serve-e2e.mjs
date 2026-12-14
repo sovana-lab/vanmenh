@@ -190,8 +190,8 @@ async function start() {
   const handlers = await compileAndLoadApiHandlers();
   const indexHtmlBuffer = fs.readFileSync(path.join(DIST_DIR, 'index.html'));
 
-  // Warm /api/health once so ephemeris/geo/KB data are preloaded before accepting requests
-  await handlers.get('/api/health').fetch(new Request(`http://${opts.host}:${opts.port}/api/health`));
+  // Leave the data and WASM cold for first-request latency tests.
+  if (process.env.CHART_LOAD_COLD_START !== '1') await handlers.get('/api/health').fetch(new Request(`http://${opts.host}:${opts.port}/api/health`));
 
   const server = http.createServer(async (req, res) => {
     try {
