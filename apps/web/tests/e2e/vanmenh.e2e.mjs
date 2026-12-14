@@ -209,12 +209,18 @@ async function castSixLines(page, mobile = false) {
   const castTab = page.getByRole('tab', { name: 'Gieo Quẻ Chu Dịch', exact: true });
   await castTab.click();
   await page.getByRole('button', { name: 'Gieo nhanh cả 6 hào', exact: true }).click();
+  const cinema = page.getByRole('dialog', { name: 'Nghi lễ gieo 3 đồng xu 3D', exact: true });
+  await cinema.waitFor({ state: 'visible' });
+  await cinema.getByText('Đã khai mở trọn 6 hào đồng cổ', { exact: false }).waitFor({ state: 'visible' });
+  await cinema.getByTestId('coin-cinema-close-btn').click();
+  await cinema.waitFor({ state: 'hidden' });
   const table = page.getByRole('region', {
     name: mobile ? 'Bảng 6 Hào Chu Dịch trên di động' : 'Bảng 6 Hào Chu Dịch', exact: true,
   });
   await table.waitFor({ state: 'visible', timeout: 15_000 });
   const lines = mobile ? table.getByText(/^Hào [1-6]$/) : table.locator('tbody tr');
   assert.equal(await lines.count(), 6);
+  console.log(`[vanmenh-e2e] ${mobile ? 'Mobile' : 'Desktop'} Lục Hào quick cast and six-line table: PASS`);
 }
 
 async function runDesktopSuite(browser, target, tmpDir) {
