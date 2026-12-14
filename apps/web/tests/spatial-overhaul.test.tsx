@@ -92,6 +92,26 @@ describe('5-Realm Spatial & Classical Typography Overhaul Regression Suite', () 
     expect(window.localStorage.getItem('vanmenh.sacredAudioEnabled.v1')).toBe('1');
   });
 
+  it('keeps the theme swap atomic even when two theme changes overlap', () => {
+    const root = document.documentElement;
+    root.dataset.theme = 'son-mai';
+    delete root.dataset.themeChanging;
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => frames.push(callback));
+    const paint = () => frames.splice(0).forEach((callback) => callback(0));
+
+    applySacredThemeToDocument('hoang-giay', false);
+    expect(root.dataset.theme).toBe('hoang-giay');
+    expect(root.dataset.themeChanging).toBe('true');
+    paint();
+    applySacredThemeToDocument('son-mai', false);
+    paint();
+    expect(root.dataset.themeChanging).toBe('true');
+    paint();
+    expect(root.dataset.themeChanging).toBeUndefined();
+    expect(root.dataset.theme).toBe('son-mai');
+  });
+
   it('Realm V defaults to Gieo Quẻ with plain 3-line verdict and hides bogus 1995 Bát Tự pillars when !hasBirthDate', () => {
     const bundle = createMockBundle('saigon-1968');
     const onOpenCalibration = vi.fn();
