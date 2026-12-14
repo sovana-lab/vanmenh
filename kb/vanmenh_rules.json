@@ -54712,13 +54712,13 @@
         }
       ]
     },
-    "claimVi": "[Tăng San Bốc Dịch · Phi Phục Thần — Không Hạ Phục Thần Dị Ư Dẫn Bạt] Rào cản bề mặt hiện đang lỏng lẻo hoặc tạm thời vắng bóng, tạo điều kiện thuận lợi để cơ hội ẩn tàng nhanh chóng lộ diện.",
-    "actionableAdviceVi": "Chủ động bước ra nắm bắt cơ hội khi khoảng trống thuận lợi xuất hiện.",
+    "claimVi": "[Tăng San Bốc Dịch · Phi Phục Thần] Có Phục Thần nằm dưới Phi Thần gặp Tuần Không hoặc Nguyệt Phá. Quy tắc chưa chọn Dụng Thần theo câu hỏi hoặc xét đủ điều kiện của Phục Thần, nên chưa xác định cơ hội thực tế hay thời điểm xuất hiện.",
+    "actionableAdviceVi": "Xác định Dụng Thần và xét trạng thái của Phục Thần cùng các ngoại lệ trước khi áp dụng đoạn sách.",
     "classicalSource": "增刪卜易 · 飛伏神章第二十八 (zh_liuyao_zeng_shan_bu_yi.md:344-346)",
     "hanziOriginal": "空下伏神，易於引撥…但得飛神臨破休囚入墓而伏神皆易出也。",
     "hanViet": "Không hạ Phục Thần, dị ư dẫn bạt... đãn đắc Phi Thần lâm phá hưu tù nhập mộ nhi Phục Thần giai dị xuất dã.",
-    "literalMeaningVi": "Phục Thần nằm dưới Phi Thần lâm Tuần Không hoặc Nguyệt Phá thì lớp che chắn mỏng yếu nên Phục Thần rất dễ xuất hiện.",
-    "classicalStatus": "verified",
+    "literalMeaningVi": "Đoạn nguồn nêu Phi Thần suy yếu có thể giúp Phục Thần xuất hiện; phần liền sau còn liệt kê các trường hợp Phục Thần không ra được.",
+    "classicalStatus": "editorial_synthesis",
     "rarityPct": 19.388,
     "frequencyBps": 1939
   },
