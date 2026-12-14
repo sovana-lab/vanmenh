@@ -56,3 +56,19 @@ Danh sách sao hiển thị theo nơi tọa thủ. Chỉ các tổ hợp đã m�
 ## Tái kiểm tra
 
 Chạy python scripts/check-brightness.py rồi python scripts/check-palace-evidence.py với bộ PDF và bản văn ở thư mục knowledge cùng cấp dự án. Chạy bộ kiểm thử web và máy chủ, đặc biệt palace-context.test.ts, palace-guide.test.ts, tan-bien.test.ts và chart-corpus.test.ts. Đo tải riêng bằng node scripts/chart-concurrency.mjs.
+
+## Kiểm thử cục bộ sau hiệu chỉnh
+
+- Typecheck, build, kiểm tra dữ liệu và 10 phép thử đối chiếu đều đạt.
+- 199/199 bài máy chủ đạt khi bật VERIFY_SIBLING_SOVANA=1. 316/316 bài web đạt. Kiểm tra Studio tại 360, 390, 1280, 1440 px không thấy tràn ngang, lỗi console hoặc lỗi Axe mức nghiêm trọng trong hành trình đo.
+- Đối chiếu mã băm lá số TypeScript và Python theo cả hai chế độ giờ. Bài cũ so hai quy ước khác nhau, có 25 chênh lệch trong 200 mẫu. Bài mới dựng giờ dân dụng từ dữ liệu đầu vào và so cả giờ Mặt Trời thực, khớp 400/400. Phép kiểm này xác nhận cấu trúc lá số, không đánh giá nội dung dự đoán.
+- 286 phản hồi đầy đủ qua localhost, P95 950,01 ms, tối đa 1.192,08 ms. Đo bằng scripts/chart-concurrency.mjs. Không suy rộng sang môi trường triển khai thực.
+
+| Đồng thời | Số yêu cầu | P95 (ms) | Lớn nhất (ms) |
+|---:|---:|---:|---:|
+| 2 | 6 | 136,69 | 136,69 |
+| 4 | 12 | 209,55 | 209,55 |
+| 8 | 40 | 356,10 | 382,55 |
+| 12 | 36 | 499,82 | 536,36 |
+| 16 | 96 | 823,68 | 931,78 |
+| 24 | 96 | 1.074,38 | 1.192,08 |
