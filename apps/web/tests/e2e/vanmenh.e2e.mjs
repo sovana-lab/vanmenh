@@ -260,7 +260,14 @@ async function runDesktopSuite(browser, target, tmpDir) {
     assert.equal(await page.locator('[data-testid="sacred-sanctuary-webgl"]').count(), 0);
     assert.equal(await page.locator('[data-testid="sacred-sanctuary-fallback-2d"]').count(), 0);
 
-    await toggleSacredAudio(page, true);
+    const [soundtrackRequest] = await Promise.all([
+      page.waitForEvent('requestfinished', {
+        predicate: (request) => request.resourceType() === 'media' &&
+          request.url() === new URL('/audio/co-cam.mp3', baseUrl).href,
+      }),
+      toggleSacredAudio(page, true),
+    ]);
+    assert.ok([200, 206].includes((await soundtrackRequest.response())?.status()));
     await toggleSacredAudio(page, false);
 
     await assertThemeApplied(page, 'son-mai');
@@ -767,10 +774,10 @@ async function main() {
     }
 
     await runDesktopSuite(browser, target, tmpDir);
-    console.log('[vanmenh-e2e] Desktop 1440x900 5-Tab Paper Sanctuary suite: PASS');
+    console.log('[vanmenh-e2e] Desktop 1440×900 Studio suite: PASS');
 
     await runMobileSuite(browser, target);
-    console.log('[vanmenh-e2e] Mobile 375x812 5-Tab Paper Sanctuary suite: PASS');
+    console.log('[vanmenh-e2e] Mobile 375×812 Studio suite: PASS');
 
     await runReducedMotionSuite(browser, target);
     console.log('[vanmenh-e2e] prefers-reduced-motion suite: PASS');
