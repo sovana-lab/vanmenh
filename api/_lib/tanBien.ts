@@ -32,6 +32,14 @@ function projectsFromAnotherPalace(star: string, palace: string): ConditionAST {
   );
 }
 
+function alternatingPlacement(first: string, second: string): ConditionAST {
+  return { op: 'or', args: ['Mệnh', 'Quan Lộc'].flatMap(palace =>
+    ([[first, second], [second, first]] as const).map(([resident, projecting]) =>
+      all({ op: 'star_in_palace', palace, star: resident },
+        projectsFromAnotherPalace(projecting, palace))),
+  ) };
+}
+
 function courtCombination(resident: string, projecting: string[], companions: string[] = []): ConditionAST {
   return { op: 'or', args: ['Mệnh', 'Quan Lộc'].map(palace =>
     all(
@@ -69,6 +77,22 @@ const topicSections: Record<string, string> = {
 };
 
 export function reviewTanBien(rule: VanmenhRuleIR): VanmenhRuleIR {
+  if (rule.silo === 'nam-phai' && (rule.id === 'VM-CC-005' || rule.id === 'VM-CC-041')) {
+    const { hanziOriginal, hanViet, literalMeaningVi, rarityPct, frequencyBps, ...base } = rule;
+    const isLiterary = rule.id === 'VM-CC-041';
+    return {
+      ...base,
+      when: isLiterary
+        ? alternatingPlacement('Văn Xương', 'Văn Khúc')
+        : alternatingPlacement('Thiên Khôi', 'Thiên Việt'),
+      claimVi: isLiterary
+        ? 'Văn Xương hoặc Văn Khúc tọa Mệnh hay Quan Lộc, sao còn lại chiếu về. Sách gọi tổ hợp này là Văn Tinh Ám Củng và xếp vào nhóm thuận về danh chức.'
+        : 'Thiên Khôi hoặc Thiên Việt tọa Mệnh hay Quan Lộc, sao còn lại chiếu về. Sách gọi tổ hợp này là Tọa Quý Hướng Quý và xếp vào nhóm thuận về danh chức.',
+      actionableAdviceVi: 'Hãy đối chiếu các cơ hội được ghi nhận với việc bạn đã làm và sự hỗ trợ thực tế.',
+      classicalStatus: 'editorial_synthesis',
+      classicalSource: 'Diễn giải theo điều kiện trong Tân Biên, phần II mục ' + (isLiterary ? '19.2.22' : '19.2.21'),
+    };
+  }
   if (rule.id === 'VM-CC-029' && rule.silo === 'nam-phai') {
     const { hanziOriginal, hanViet, literalMeaningVi, rarityPct, frequencyBps, ...base } = rule;
     const brightInTrine = (star: string): ConditionAST => ({

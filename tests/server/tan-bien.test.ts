@@ -205,3 +205,20 @@ it('requires Hóa Lộc and both Không Kiếp stars at Tài Bạch in the live 
   expect(rule.classicalSource).toContain('12.43');
   expect(rule.frequencyBps).toBeUndefined();
 });
+
+it.each([
+  ['VM-CC-005','Thiên Khôi','Thiên Việt','19.2.21'],
+  ['VM-CC-041','Văn Xương','Văn Khúc','19.2.22'],
+])('keeps resident and projecting stars distinct for %s', (id, first, second, section) => {
+  const rule = reviewTanBien(VANMENH_RULES.find(r => r.id === id)!);
+  expect(rule.when).toEqual({op:'or',args:['Mệnh','Quan Lộc'].flatMap(palace =>
+    [[first,second],[second,first]].map(([resident,projecting]) => ({op:'and',args:[
+      {op:'star_in_palace',palace,star:resident},
+      {op:'and',args:[
+        {op:'star_in_tam_phuong',palace,star:projecting},
+        {op:'not',arg:{op:'star_in_palace',palace,star:projecting}},
+      ]},
+    ]})),
+  )});
+  expect(rule.classicalSource).toContain(section);
+});
