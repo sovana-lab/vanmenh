@@ -87,6 +87,21 @@ export function reviewTanBien(rule: VanmenhRuleIR): VanmenhRuleIR {
       classicalSource: 'Diễn giải theo điều kiện trong Tân Biên, phần II mục 4.2.5',
     };
   }
+  if (rule.id === 'VM-CC-035' && rule.silo === 'nam-phai') {
+    const { hanziOriginal, hanViet, literalMeaningVi, rarityPct, frequencyBps, ...base } = rule;
+    const palace = 'Tài Bạch';
+    return {
+      ...base,
+      when: all(
+        { op: 'sihua_in_palace', transform: 'Hóa Lộc', palace },
+        { op: 'star_in_palace', star: 'Thiên Mã', palace },
+      ),
+      claimVi: 'Hóa Lộc gặp Thiên Mã tại Tài Bạch. Sách liên hệ tổ hợp với nguồn thu từ buôn bán hoặc làm việc xa.',
+      actionableAdviceVi: 'Khi đối chiếu nguồn thu ở nơi khác, hãy tính cả chi phí và thời gian di chuyển.',
+      classicalStatus: 'editorial_synthesis',
+      classicalSource: 'Diễn giải theo điều kiện trong Tân Biên, phần II mục 12.44',
+    };
+  }
   if (rule.id === 'VM-CC-039' && rule.silo === 'nam-phai') {
     const { hanziOriginal, hanViet, literalMeaningVi, rarityPct, frequencyBps, ...base } = rule;
     const palace = 'Tài Bạch';

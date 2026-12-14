@@ -78,6 +78,8 @@ export const auxiliaryRules: readonly AuxiliaryRule[] = [
     text: 'Các khoản chi nhỏ có thể làm phần tiền giữ lại thấp hơn dự tính.' },
   { palace: 'Tài Bạch', section: '12.43', line: 12395, stars: ['Hóa Lộc', 'Địa Không', 'Địa Kiếp'],
     text: 'Có nguồn thu vẫn có thể đi cùng hao hụt lớn. Hãy xem phần còn lại sau chi phí.' },
+  { palace: 'Tài Bạch', section: '12.45', line: 12405, stars: ['Đại Hao', 'Tiểu Hao', 'Hỏa Tinh', 'Linh Tinh'],
+    text: 'Sách nhấn mạnh nguy cơ hao hụt tiền. Khi tự đối chiếu, hãy xem các khoản chi lặp lại và những lần quyết định chi tiêu vội.' },
   { palace: 'Tài Bạch', section: '12.50', line: 12433, stars: ['Thái Tuế', 'Đà La', 'Hóa Kỵ'],
     text: 'Khi làm việc chung, cần làm rõ cách chia tiền và thời điểm thanh toán để tránh tranh chấp.' },
   { palace: 'Tài Bạch', section: '12.51', line: 12439, stars: ['Thiên Hình', 'Thiên Cơ', 'Thái Tuế'],

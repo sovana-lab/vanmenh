@@ -375,7 +375,7 @@ export function palaceContext(p: Place, chart: readonly Place[] = []) {
     notes.push([rule.section,rule.text]);
   }
   const warning = notes.find(([section]) =>
-    ['15.2.36','9.2.12','10.28','7.33','10.30','10.33','12.50','14.43'].includes(section));
+    ['15.2.36','9.2.12','10.28','7.33','10.30','10.33','12.45','12.50','14.43'].includes(section));
   const first = notes[0];
   const overview = first && warning && first !== warning
     ? [first[1], warning[1]].join(' ')
