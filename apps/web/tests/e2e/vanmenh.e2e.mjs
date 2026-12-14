@@ -371,9 +371,12 @@ async function runDesktopSuite(browser, target, tmpDir) {
         const scholarly = drawer.getByTestId('palace-scholarly-layer');
         assert.equal(await scholarly.count(), 0, 'Scholarly details start collapsed');
         await drawer.getByTestId('palace-scholarly-toggle').click();
-        await scholarly.getByText(/Mượn Chính tinh đối cung/).waitFor({ state: 'visible' });
-        await scholarly.getByText('Thiên Cơ', { exact: true }).first().waitFor({ state: 'visible' });
-        await scholarly.getByText('Thiên Lương', { exact: true }).first().waitFor({ state: 'visible' });
+        const majorStars = scholarly.locator('section').filter({
+          has: page.getByRole('heading', { name: 'Chính Tinh Tọa Thủ', exact: true }),
+        });
+        await majorStars.getByText(/Mượn Chính tinh đối cung/).waitFor({ state: 'visible', timeout: 8_000 });
+        await majorStars.getByText(/^Thiên Cơ(?:\s*\([^)]+\))?$/).first().waitFor({ state: 'visible', timeout: 8_000 });
+        await majorStars.getByText(/^Thiên Lương(?:\s*\([^)]+\))?$/).first().waitFor({ state: 'visible', timeout: 8_000 });
         assert.ok(await scholarly.getByText(/TUẦN TRUNG|TRIỆT LỘ/).count() > 0, 'Mệnh must disclose its Tuần/Triệt marker');
         await drawer.getByTestId('palace-scholarly-toggle').click();
         await scholarly.waitFor({ state: 'detached' });
