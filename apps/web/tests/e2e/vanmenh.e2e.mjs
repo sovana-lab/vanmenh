@@ -12,24 +12,17 @@ import {
   assertThemeApplied,
   branchCenterCoords,
   CHI_LEAK_REGEX,
-  closeChartCustomize,
   createGuardedContext,
   DEMO_PROFILE_HASH,
   fillBirthProfile,
   fillInput,
   killProcessTree,
   openApp,
-  openChartCustomize,
-  openPosterModal,
-  openScholarlyXRay,
-  openShareAndCopyUrl,
   ORDERED_GRID_BRANCHES,
   resolveChromiumExecutable,
   resolveTarget,
   selectLocationCombobox,
   setTheme,
-  switchExpertTab,
-  switchExtendedSubTab,
   toggleSacredAudio,
   visibleScreenLocator,
   waitForLoadedFonts,
@@ -189,6 +182,39 @@ async function openStudioBoard(page, { mobile = false } = {}) {
   const grid = page.getByTestId('astrolabe-grid');
   await grid.waitFor({ state: 'visible', timeout: 12_000 });
   return grid;
+}
+
+async function openStudioTool(page, name, mobile = false) {
+  const trigger = mobile
+    ? page.getByTestId('studio-mobile-nav').getByRole('tab', { name: 'Công cụ', exact: true })
+    : page.getByTestId('studio-tools-menu-btn');
+  await trigger.click();
+  // Each menu action's accessible name also includes its short description.
+  const menu = page.getByRole('dialog').filter({ hasText: 'Công cụ mở rộng' });
+  await menu.getByRole('button', { name }).click({ timeout: 10_000 });
+}
+
+async function openStudioXRay(page, mobile = false) {
+  await openStudioBoard(page, { mobile });
+  await page.getByTestId('chart-customize-trigger').click();
+  await page.getByTestId('toolbar-xray-btn').click();
+  const drawer = page.locator('aside.vm-xray-drawer[role="dialog"]');
+  await drawer.waitFor({ state: 'visible', timeout: 12_000 });
+  await waitForLoadedFonts(page, { requireClassical: true });
+  return drawer;
+}
+
+async function castSixLines(page, mobile = false) {
+  await openStudioTool(page, /^Bát Tự & Lục Hào/, mobile);
+  const castTab = page.getByRole('tab', { name: 'Gieo Quẻ Chu Dịch', exact: true });
+  await castTab.click();
+  await page.getByRole('button', { name: 'Gieo nhanh cả 6 hào', exact: true }).click();
+  const table = page.getByRole('region', {
+    name: mobile ? 'Bảng 6 Hào Chu Dịch trên di động' : 'Bảng 6 Hào Chu Dịch', exact: true,
+  });
+  await table.waitFor({ state: 'visible', timeout: 15_000 });
+  const lines = mobile ? table.getByText(/^Hào [1-6]$/) : table.locator('tbody tr');
+  assert.equal(await lines.count(), 6);
 }
 
 async function runDesktopSuite(browser, target, tmpDir) {
@@ -389,8 +415,8 @@ async function runDesktopSuite(browser, target, tmpDir) {
     await assertNoDefaultJargon(page, 'desktop:la-so');
     await assertStateLayoutAndAxe(page, 'desktop:la-so');
 
-    // Tab 3 Chuyên Gia (6C) + Typography + Scholarly X-Ray Drawer
-    await switchExpertTab(page, 'chuyen-gia');
+    // Current Studio tool: 6 Chương Sâu + Typography + Scholarly X-Ray Drawer
+    await openStudioTool(page, /^Đọc 6 Chương Sâu/);
     const firstProse = visibleScreenLocator(page, '.vm-reading-prose').first();
     await firstProse.waitFor({ state: 'visible' });
     const proseMetrics = await firstProse.evaluate((el) => {
@@ -401,7 +427,7 @@ async function runDesktopSuite(browser, target, tmpDir) {
     assert.ok(proseMetrics.lineHeightPx / proseMetrics.fontSizePx >= 1.7);
     await assertNoDefaultJargon(page, 'desktop:chuyen-gia');
 
-    const xrayDrawer = await openScholarlyXRay(page);
+    const xrayDrawer = await openStudioXRay(page);
     const xrayText = (await xrayDrawer.textContent()) ?? '';
     assert.ok(xrayText.includes('SHA-256'));
     assert.ok((await xrayDrawer.locator('[lang="zh-Hant"]').count()) >= 1);
@@ -412,42 +438,49 @@ async function runDesktopSuite(browser, target, tmpDir) {
     await xrayDrawer.waitFor({ state: 'detached' });
 
     // Tab 4 Hỏi Chuyên Gia
-    await switchExpertTab(page, 'hoi-chuyen-gia');
+    await openStudioTool(page, /^Hỏi Chuyên Gia/);
     await fillInput(page, '#vm-expert-question-input', 'Công danh năm 2027 nên chuyển hướng thế nào?');
-    await page.getByRole('button', { name: /Xem Chuyên Gia Luận/i }).click();
+    await page.getByRole('button', { name: 'Xem luận giải', exact: true }).click();
     await visibleScreenLocator(page, 'article.vm-qa-answer-sheet').waitFor({
       state: 'visible',
       timeout: 12_000,
     });
     await assertStateLayoutAndAxe(page, 'desktop:hoi-chuyen-gia');
 
-    // Tab 5 Mở Rộng -> Lục Hào + Tiện ích (Pure MIT)
-    await switchExtendedSubTab(page, 'bazi-liuyao');
-    await page.getByRole('button', { name: 'Gieo 3 Đồng Xu (Lục Hào)' }).click();
-    const liuyaoTable = visibleScreenLocator(page, '[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]');
-    await liuyaoTable.waitFor({ state: 'visible' });
-    assert.equal(await liuyaoTable.locator('tbody tr').count(), 6);
+    // Lục Hào through Studio tools; verify the current utility menu remains non-commercial.
+    await castSixLines(page);
     await assertStateLayoutAndAxe(page, 'desktop:bazi-liuyao');
 
-    await switchExtendedSubTab(page, 'tien-ich');
-    await assertNoDefaultJargon(page, 'desktop:tien-ich');
+    await page.getByTestId('studio-tier-plain-btn').click();
+    await waitForExactReading(page);
+    await assertNoDefaultJargon(page, 'desktop:utilities');
+    await page.getByTestId('studio-utility-menu-btn').click();
     await assertDonateContent(page.locator('body'), 'desktop:pure-mit-light');
 
     await setTheme(page, 'son-mai');
     await assertThemeApplied(page, 'son-mai');
     await assertDonateContent(page.locator('body'), 'desktop:pure-mit-dark');
     await assertStateLayoutAndAxe(page, 'desktop:tien-ich-dark');
+    await page.keyboard.press('Escape');
     await setTheme(page, 'hoang-giay');
 
-    // 6) #hash Privacy Sharing (maskName=true)
-    const sharedUrl = await openShareAndCopyUrl(page, { maskName: true });
+    // Current share dialog must strip the display name when copying the chart link.
+    await openStudioBoard(page);
+    await page.getByTestId('toolbar-share-btn').click();
+    const share = page.getByTestId('share-chart-dialog');
+    await share.getByTestId('share-mask-name-checkbox').check();
+    await share.getByTestId('share-copy-url-btn').click();
+    await share.getByRole('button', { name: 'Đã sao chép liên kết', exact: true }).waitFor({ state: 'visible' });
+    const sharedUrl = await page.evaluate(() => navigator.clipboard.readText());
     assert.ok(new URL(sharedUrl).hash.includes('mask=1'));
+    await page.keyboard.press('Escape');
+    await share.waitFor({ state: 'hidden' });
 
     const sharedPage = await context.newPage();
     attachPageTelemetry(sharedPage);
     await sharedPage.goto(sharedUrl, { waitUntil: 'networkidle' });
-    const sharedBarName = (await sharedPage.locator('.vm-profile-bar-name').textContent()) ?? '';
-    assert.ok(sharedBarName.includes('Ẩn danh'));
+    await waitForExactReading(sharedPage);
+    assert.match(await sharedPage.getByTestId('studio-topbar-title').innerText(), /ẩn danh/i);
     await sharedPage.close();
 
     // 6b) User demo profile (Nguyễn Thanh Thế 31/08/2006 01:45 Thái Bình -> Hà Nội)
@@ -466,7 +499,9 @@ async function runDesktopSuite(browser, target, tmpDir) {
     await userRefPage.close();
 
     // 7) Offline 3200x2400 PNG Poster Export
-    const posterDialog = await openPosterModal(page);
+    await page.getByTestId('toolbar-poster-btn').click();
+    const posterDialog = page.getByRole('dialog', { name: /lưu.*ảnh|poster/i });
+    await posterDialog.waitFor({ state: 'visible', timeout: 12_000 });
     await page.waitForFunction(() => {
       const styleEl = document.querySelector(
         '[role="dialog"][aria-labelledby="poster-modal-title"] svg[viewBox="0 0 1600 1200"] defs style',
@@ -562,13 +597,9 @@ async function runMobileSuite(browser, target) {
     await page.getByRole('button', { name: 'Đóng ngăn giải nghĩa cung' }).click();
     await drawerLocator.waitFor({ state: 'detached' });
 
-    const customizeSheet = await openChartCustomize(page);
-    await customizeSheet.getByRole('button', { name: /Thẻ đọc dọc/i }).click();
-    await closeChartCustomize(page);
-
-    const deckHeader = visibleScreenLocator(page, 'span.mono')
-      .filter({ hasText: /12 CUNG ĐỌC DỌC/i })
-      .first();
+    await page.getByRole('group', { name: 'Chế độ xem Lá Số trên điện thoại' })
+      .getByRole('button', { name: 'Thẻ Cung', exact: true }).click();
+    const deckHeader = page.locator('.vm-mobile-deck-visible').getByText(/^Địa Bàn · Cung /);
     await deckHeader.waitFor({ state: 'visible' });
     const initialHeader = (await deckHeader.textContent()) ?? '';
 
@@ -588,21 +619,20 @@ async function runMobileSuite(browser, target) {
     await page.getByRole('button', { name: 'Đóng ngăn giải nghĩa cung' }).click();
     await drawerLocator.waitFor({ state: 'detached' });
 
-    await switchExtendedSubTab(page, 'bazi-liuyao');
-    await page.getByRole('button', { name: 'Gieo 3 Đồng Xu (Lục Hào)' }).click();
-    await visibleScreenLocator(page, '[role="region"][aria-label="Bảng 6 Hào Chu Dịch"]').waitFor({
-      state: 'visible',
-    });
+    await castSixLines(page, true);
     await assertStateLayoutAndAxe(page, 'mobile:bazi-liuyao-dark');
 
-    await switchExtendedSubTab(page, 'tien-ich');
+    await page.getByTestId('studio-mobile-nav').getByRole('tab', { name: 'Dễ hiểu', exact: true }).click();
+    await waitForExactReading(page);
+    await page.getByTestId('studio-utility-menu-btn').click();
     await assertDonateContent(page.locator('body'), 'mobile:pure-mit-dark');
     await assertStateLayoutAndAxe(page, 'mobile:tien-ich-dark');
 
     await setTheme(page, 'hoang-giay');
     await assertThemeApplied(page, 'hoang-giay');
 
-    const xrayDrawer = await openScholarlyXRay(page);
+    await page.keyboard.press('Escape');
+    const xrayDrawer = await openStudioXRay(page, true);
     await assertStateLayoutAndAxe(page, 'mobile:scholarly-xray-drawer-light');
     await page.keyboard.press('Escape');
     await xrayDrawer.waitFor({ state: 'detached' });
