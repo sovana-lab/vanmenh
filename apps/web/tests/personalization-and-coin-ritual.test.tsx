@@ -205,18 +205,19 @@ describe('Reading Personalization (Aa), 3D Coin Toss Ritual & Humanistic Touchpo
       fireEvent.click(nextBtn);
     }
 
-    expect(onCompleteLines).toHaveBeenCalledTimes(1);
-    const sequentialLines = onCompleteLines.mock.calls[0]![0] as number[];
-    expect(sequentialLines).toHaveLength(6);
-    for (const v of sequentialLines) {
-      expect([6, 7, 8, 9]).toContain(v);
-    }
+    expect(onCompleteLines).not.toHaveBeenCalled();
 
     // Finish button revealed upon 6/6 completion; clicking closes overlay cleanly
     const finishBtn = screen.getByTestId('coin-cinema-finish-btn');
     expect(finishBtn.textContent).toContain('Xem luận giải quẻ');
     fireEvent.click(finishBtn);
     expect(screen.queryByTestId('coin-cinema-overlay')).toBeNull();
+    expect(onCompleteLines).toHaveBeenCalledTimes(1);
+    const sequentialLines = onCompleteLines.mock.calls[0]![0] as number[];
+    expect(sequentialLines).toHaveLength(6);
+    for (const v of sequentialLines) {
+      expect([6, 7, 8, 9]).toContain(v);
+    }
     expect(screen.getByTestId('coin-ritual-toss-btn').textContent).toContain(
       'Gieo quẻ mới (Hào 1 / 6)',
     );
@@ -225,6 +226,11 @@ describe('Reading Personalization (Aa), 3D Coin Toss Ritual & Humanistic Touchpo
     fireEvent.click(screen.getByTestId('coin-ritual-quick-btn'));
     expect(screen.getByTestId('coin-cinema-overlay')).toBeTruthy();
     expect(screen.getByTestId('coin-cinema-finish-btn')).toBeTruthy();
+    expect(onCompleteLines).toHaveBeenCalledTimes(1);
+
+    // Escape submits the completed result just once, then closes the dialog.
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByTestId('coin-cinema-overlay')).toBeNull();
     expect(onCompleteLines).toHaveBeenCalledTimes(2);
     const quickLines = onCompleteLines.mock.calls[1]![0] as number[];
     expect(quickLines).toHaveLength(6);
@@ -232,15 +238,18 @@ describe('Reading Personalization (Aa), 3D Coin Toss Ritual & Humanistic Touchpo
       expect([6, 7, 8, 9]).toContain(v);
     }
 
-    // Escape key closes overlay cleanly
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.queryByTestId('coin-cinema-overlay')).toBeNull();
-
     // Re-open and close via close button
     fireEvent.click(screen.getByTestId('coin-ritual-quick-btn'));
     expect(screen.getByTestId('coin-cinema-overlay')).toBeTruthy();
     fireEvent.click(screen.getByTestId('coin-cinema-close-btn'));
     expect(screen.queryByTestId('coin-cinema-overlay')).toBeNull();
+    expect(onCompleteLines).toHaveBeenCalledTimes(3);
+
+    // Closing an incomplete toss neither submits partial lines nor repeats a cast.
+    fireEvent.click(tossBtn);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByTestId('coin-cinema-overlay')).toBeNull();
+    expect(onCompleteLines).toHaveBeenCalledTimes(3);
   });
 
   it('renders calligraphic humanistic motto counterweight plaque on LandingPage and personalized self-cultivation card in ExpertOverviewTab', () => {

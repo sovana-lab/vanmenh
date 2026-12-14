@@ -82,8 +82,9 @@ export function BaziLiuyaoPanel({
   const [internalSection, setInternalSection] = useState<'gieo-que' | 'bat-tu'>(
     defaultLiuyaoOpen ? 'gieo-que' : hasBirthDate ? 'bat-tu' : 'gieo-que',
   );
-  // Collapsed by default in Realm V so users read the 3-line plain Vietnamese verdict first
-  const [detailTableOpen, setDetailTableOpen] = useState(false);
+  // A completed coin cast remounts with the new bundle; retain its open table.
+  // The initial, time-based reading still starts with its details collapsed.
+  const [detailTableOpen, setDetailTableOpen] = useState(castMode === 'coin-cast');
   const [inquiryTopic, setInquiryTopic] = useState('');
   const [JournalComponent] = useState<ComponentType<LiuyaoJournalPanelProps>>(
     () => resolvedJournalComponent ?? lazyJournalComponent,

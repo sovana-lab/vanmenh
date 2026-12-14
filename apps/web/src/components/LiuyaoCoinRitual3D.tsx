@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { Coins, Compass, RotateCcw, Sparkles, X } from 'lucide-react';
@@ -282,6 +282,17 @@ export function LiuyaoCoinRitual3D({
   const [cinemaOpen, setCinemaOpen] = useState(false);
   const [wasQuickBurst, setWasQuickBurst] = useState(false);
   const audioTimersRef = useRef<number[]>([]);
+  const readyLinesRef = useRef<readonly LiuyaoLineValue[] | null>(null);
+
+  const handleCloseCinema = useCallback(() => {
+    sacredAudio.playWoodblockTap();
+    setCinemaOpen(false);
+    // Requesting the reading invalidates the current bundle and unmounts this
+    // ritual. Keep the completed six coins visible until the user dismisses it.
+    const readyLines = readyLinesRef.current;
+    readyLinesRef.current = null;
+    if (readyLines) onCompleteLines(readyLines);
+  }, [onCompleteLines]);
 
   const clearAudioTimers = () => {
     for (const id of audioTimersRef.current) {
@@ -304,8 +315,7 @@ export function LiuyaoCoinRitual3D({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        sacredAudio.playWoodblockTap();
-        setCinemaOpen(false);
+        handleCloseCinema();
       }
     };
 
@@ -314,7 +324,7 @@ export function LiuyaoCoinRitual3D({
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [cinemaOpen]);
+  }, [cinemaOpen, handleCloseCinema]);
 
   const scheduleCoinClinkEcho = (baseIntensity: number) => {
     clearAudioTimers();
@@ -340,10 +350,8 @@ export function LiuyaoCoinRitual3D({
     sacredAudio.playCoinBounce(intensity);
     scheduleCoinClinkEcho(intensity);
 
-    if (nextLines.length === 6) {
-      sacredAudio.playBellHarmonic();
-      onCompleteLines(nextLines);
-    }
+    readyLinesRef.current = nextLines.length === 6 ? nextLines : null;
+    if (readyLinesRef.current) sacredAudio.playBellHarmonic();
   };
 
   const handleQuickCastAll = () => {
@@ -359,21 +367,17 @@ export function LiuyaoCoinRitual3D({
     sacredAudio.playCoinBounce(0.95);
     scheduleCoinClinkEcho(0.85);
     sacredAudio.playBellHarmonic();
-    onCompleteLines(sixLines);
+    readyLinesRef.current = sixLines;
   };
 
   const handleReset = () => {
+    readyLinesRef.current = null;
     clearAudioTimers();
     sacredAudio.playWoodblockTap();
     setThrownLines([]);
     setCurrentCoins([3, 2, 3]);
     setWasQuickBurst(false);
     setTossNonce(0);
-  };
-
-  const handleCloseCinema = () => {
-    sacredAudio.playWoodblockTap();
-    setCinemaOpen(false);
   };
 
   const stepsDone = thrownLines.length;
