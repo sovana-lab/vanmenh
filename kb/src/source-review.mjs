@@ -1,5 +1,6 @@
 import { applyRemainingEvidenceReview } from './remaining-evidence-review.mjs';
 import { applyReleaseLiuyaoReview } from './release-liuyao-review.mjs';
+import { applyNamPhaiContextReview } from './nam-phai-context-review.mjs';
 
 // Source audit. A source reference alone is not proof of a literal quotation.
 // Preserve contested historical variants for the inspector, never certify them as quotes.
@@ -45,6 +46,7 @@ export function reviewSource(rule) {
       rule.claimVi = rule.claimVi.replace(/miếu vượng|đắc địa|đắc vị/iu, 'ở thế miếu, vượng hoặc đắc');
     }
   }
+  if (applyNamPhaiContextReview(rule)) return;
   if (rule.id === 'VM-CT-115' || rule.id === 'VM-CT-163' || rule.id === 'VM-CT-103') {
     const [section, observation] = {
       'VM-CT-115': ['14.10', 'Cự Môn ở Phu Thê có thể gợi một đôi khá hợp nhau nhưng vẫn hay tranh luận. Khi bất đồng, hãy để ý người kia hiểu câu nói của mình ra sao.'],

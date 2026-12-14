@@ -119,6 +119,16 @@ def assess(r):
     if family == 'CT':
         if n >= 337:
             return 'Ngoại suy','TT:967,970', 'Đoạn này xét Mệnh và tam phương. Không xác lập phép mượn đối cung hoặc tác động của Tuần Triệt cho cả 12 cung.'
+        context = {
+            108: ('TT:3066,3068 TB:11509,11511,11513', 'Sách nêu đồng cung hoặc vị trí cụ thể. Không xác nhận cờ Hãm độc lập hay dự đoán sức khỏe.'),
+            153: ('TT:3196,3198 TB:9446,9448,9452', 'Toàn Thư nêu đồng cung; Tân Biên phân biệt Dần/Thân và Tý/Ngọ. Không áp chung cho Miếu/Vượng/Đắc.'),
+            268: ('TT:3066,3068 TB:11509,11511,11513', 'Các đoạn đối chiếu không xác nhận cờ Miếu/Vượng/Đắc độc lập hoặc hệ quả sức khỏe.'),
+            302: ('TT:3219,3220,3224 TB:8301,8303,8310,8315', 'Các đoạn nêu vị trí hoặc đồng cung, không quy Thiên Lương hãm thành tính cách khắt khe.'),
+            304: ('TT:3064,3067 TB:11561,11563,11565', 'Nguồn phân biệt tổ hợp và vị trí. Không xác nhận cờ Miếu/Vượng/Đắc độc lập hoặc hệ quả sức khỏe.'),
+            313: ('TT:3196,3198 TB:9448,9452,9463,9467', 'Phân biệt từng vị trí và đồng cung; không suy chung từ Hãm sang biến động tài sản.'),
+        }
+        if n in context:
+            return 'Nguồn khác', *context[n]
         ref = old[key][6]
         if not ref:
             alt = {108:11509,268:11509,153:9446,313:9446,302:8301,304:11561}

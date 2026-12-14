@@ -2388,7 +2388,7 @@
     },
     "claimVi": "Tham Lang tại Tật Ách ở thế hãm. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
     "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
-    "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Đào Hoa & Biến Thông Tinh) · Luận Cung Tật Ách",
+    "classicalSource": "Tân Biên · Tật Ách, mục 11.2.7 (dòng 11509–11515); Toàn Thư chỉ đối chiếu tổ hợp, dòng 3066–3068",
     "rarityPct": 3.931,
     "frequencyBps": 393,
     "classicalStatus": "editorial_synthesis"
@@ -3372,7 +3372,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "dien",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Thất Sát",
@@ -3383,9 +3383,9 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thất Sát ở thế miếu, vượng hoặc đắc tại Điền Trạch chủ về tự lực gây dựng cơ ngơi từ hai bàn tay trắng, quyết đoán khi mua tài sản tiềm năng.",
-    "actionableAdviceVi": "Thẩm định kỹ kết cấu kỹ thuật và quy hoạch hạ tầng trước khi xuống tiền nhanh.",
-    "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Tướng Tinh Quyền Sát) · Luận Cung Điền Trạch",
+    "claimVi": "Thất Sát tại Điền Trạch ở thế miếu, vượng hoặc đắc theo cách xếp của ứng dụng. Tân Biên phân biệt Dần/Thân với Tý/Ngọ khi sao đơn thủ, không luận chung cả nhóm độ sáng.",
+    "actionableAdviceVi": "Không dùng riêng dấu hiệu này để dự báo tài sản hoặc quyết định mua nhà.",
+    "classicalSource": "Tân Biên · Điền Trạch, mục 7.13 (dòng 9446–9455); đối chiếu Thất Sát đồng cung trong Toàn Thư, dòng 3196, 3198",
     "rarityPct": 5.581,
     "frequencyBps": 558,
     "classicalStatus": "editorial_synthesis"
@@ -5900,7 +5900,7 @@
     },
     "claimVi": "Tham Lang tại Tật Ách ở thế miếu, vượng hoặc đắc. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
     "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
-    "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 六疾厄 (Tham Lang)",
+    "classicalSource": "Tân Biên · Tật Ách, mục 11.2.7 (dòng 11509–11515); Toàn Thư chỉ đối chiếu tổ hợp, dòng 3066–3068",
     "rarityPct": 4.202,
     "frequencyBps": 420,
     "classicalStatus": "editorial_synthesis"
@@ -6631,7 +6631,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "phuc",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Thiên Lương",
@@ -6640,9 +6640,9 @@
         "Hãm"
       ]
     },
-    "claimVi": "Thiên Lương hãm cư Phúc Đức cho thấy nội tâm nặng nguyên tắc đạo đức nhưng đôi khi quá khắt khe với bản thân và người xung quanh.",
-    "actionableAdviceVi": "Thực hành lòng bao dung linh hoạt, phân biệt giữa chuẩn mực cốt lõi và tiểu tiết đời thường.",
-    "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 十一福德 (Thiên Lương)",
+    "claimVi": "Thiên Lương tại Phúc Đức ở thế hãm theo cách xếp của ứng dụng. Tân Biên phân biệt vị trí và đồng cung; các đoạn dẫn không xác lập nhận định rằng người này khắt khe.",
+    "actionableAdviceVi": "Đọc đúng vị trí và tổ hợp sao trong đoạn nguồn trước khi đối chiếu.",
+    "classicalSource": "Tân Biên · Phúc Đức, mục 6.1.12 (dòng 8301–8315); đối chiếu Thiên Lương đồng cung trong Toàn Thư, dòng 3219–3224",
     "rarityPct": 1.842,
     "frequencyBps": 184,
     "classicalStatus": "editorial_synthesis"
@@ -6686,7 +6686,7 @@
     },
     "claimVi": "Thiên Lương tại Tật Ách ở thế miếu, vượng hoặc đắc. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
     "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
-    "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 六疾厄 (Thiên Lương)",
+    "classicalSource": "Tân Biên · Tật Ách, mục 11.2.10 (dòng 11561–11565); Toàn Thư chỉ đối chiếu tổ hợp, dòng 3064, 3067",
     "rarityPct": 6.641,
     "frequencyBps": 664,
     "classicalStatus": "editorial_synthesis"
@@ -6872,7 +6872,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "dien",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Thất Sát",
@@ -6881,9 +6881,9 @@
         "Hãm"
       ]
     },
-    "claimVi": "Thất Sát hãm địa tại Điền Trạch báo hiệu hành trình tạo dựng cơ ngơi nhiều sóng gió, dễ phải mua đi bán lại hoặc tự lập hoàn toàn xa tổ nghiệp.",
-    "actionableAdviceVi": "Chỉ đầu tư bất động sản đã hoàn thiện pháp lý và tránh quyết định mua bán vội vàng theo cảm xúc.",
-    "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 十田宅 (Thất Sát)",
+    "claimVi": "Thất Sát tại Điền Trạch ở thế hãm theo cách xếp của ứng dụng. Tân Biên xét các vị trí cụ thể như Thìn/Tuất và nêu riêng trường hợp đồng cung. Điều kiện của máy chưa phân biệt các trường hợp này.",
+    "actionableAdviceVi": "Không dùng riêng dấu hiệu này để suy ra việc mua bán, mất tài sản hay xa tổ nghiệp.",
+    "classicalSource": "Tân Biên · Điền Trạch, mục 7.13 (dòng 9446–9465); đối chiếu Thất Sát đồng cung trong Toàn Thư, dòng 3196, 3198",
     "rarityPct": 2.659,
     "frequencyBps": 266,
     "classicalStatus": "editorial_synthesis"
@@ -7425,9 +7425,9 @@
         }
       ]
     },
-    "claimVi": "Cung Mệnh Vô Chính Diệu (không gặp Tuần Triệt) chủ về tâm thế linh hoạt, khả năng thích ứng cao và mượn mạnh khí lực chính tinh từ đối cung Thiên Di.",
-    "actionableAdviceVi": "Chọn môi trường sống, thầy dẫn dắt và tập thể chất lượng cao vì hoàn cảnh bên ngoài tác động trực tiếp đến tầm vóc phát triển.",
-    "classicalSource": "紫微斗數全書 · 卷二 · 無正曜借對宮論 (Mệnh ↔ Thiên Di)",
+    "claimVi": "Cung Mệnh không có chính tinh tọa thủ và không có Tuần Trung hoặc Triệt Lộ tại cung. Toàn Thư xét thêm các cung tam phương; đoạn dẫn không xác lập cách mượn đối cung hay tác động riêng của dấu hiệu này lên tính cách.",
+    "actionableAdviceVi": "Phân biệt cờ Tuần/Triệt trong ứng dụng với điều kiện của sách trước khi liên hệ đời sống.",
+    "classicalSource": "Quy ước kiểm tra của ứng dụng · Đối chiếu Toàn Thư dòng 967, 970 (Mệnh và tam phương)",
     "rarityPct": 11.25,
     "frequencyBps": 1125,
     "classicalStatus": "editorial_synthesis"
@@ -7437,7 +7437,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "menh",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -7463,9 +7463,9 @@
         }
       ]
     },
-    "claimVi": "Cung Mệnh Vô Chính Diệu đắc Tuần Trung hoặc Triệt Lộ án ngữ tạo thế \"Vô Chính Diệu đắc Không\" giúp nội lực tụ khí, càng qua rèn luyện càng vững bản lĩnh.",
-    "actionableAdviceVi": "Kiên định xây dựng một nền tảng chuyên môn sâu trong giai đoạn đầu đời để tạo bước bật vững chắc từ trung vận.",
-    "classicalSource": "紫微斗數全書 · 卷一/二 · 無正曜遇空亡論 (Mệnh)",
+    "claimVi": "Cung Mệnh không có chính tinh tọa thủ và có Tuần Trung hoặc Triệt Lộ tại cung. Toàn Thư xét thêm các cung tam phương; đoạn dẫn không xác lập cách mượn đối cung hay tác động riêng của dấu hiệu này lên tính cách.",
+    "actionableAdviceVi": "Phân biệt cờ Tuần/Triệt trong ứng dụng với điều kiện của sách trước khi liên hệ đời sống.",
+    "classicalSource": "Quy ước kiểm tra của ứng dụng · Đối chiếu Toàn Thư dòng 967, 970 (Mệnh và tam phương)",
     "rarityPct": 5.093,
     "frequencyBps": 509,
     "classicalStatus": "editorial_synthesis"
@@ -7504,9 +7504,9 @@
         }
       ]
     },
-    "claimVi": "Cung Huynh Đệ Vô Chính Diệu (thuần cách) cho thấy mối dây anh chị em linh hoạt, thường ít người hoặc sống xa nhau, mượn lực chiếu từ trục Nô Bộc.",
-    "actionableAdviceVi": "Chủ động giữ liên lạc định kỳ và mở rộng tình cảm tương trợ với những người bạn thân như anh em kết nghĩa.",
-    "classicalSource": "紫微斗數全書 · 卷二 · 無正曜借對宮論 (Huynh Đệ ↔ Nô Bộc)",
+    "claimVi": "Cung Huynh Đệ không có chính tinh tọa thủ và không có Tuần Trung hoặc Triệt Lộ tại cung. Đoạn Toàn Thư đang đối chiếu nói về Mệnh, không dùng làm căn cứ suy số lượng, nơi ở hoặc quan hệ anh chị em.",
+    "actionableAdviceVi": "Phân biệt cờ Tuần/Triệt trong ứng dụng với điều kiện của sách trước khi liên hệ đời sống.",
+    "classicalSource": "Quy ước kiểm tra của ứng dụng · Đối chiếu Toàn Thư dòng 967, 970 (Mệnh và tam phương)",
     "rarityPct": 11.475,
     "frequencyBps": 1148,
     "classicalStatus": "editorial_synthesis"
@@ -7516,7 +7516,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "huynh_de",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -7542,9 +7542,9 @@
         }
       ]
     },
-    "claimVi": "Cung Huynh Đệ Vô Chính Diệu hội Tuần Trung hoặc Triệt Lộ báo hiệu anh chị em mỗi người tự lập phương xa, giữ sự êm đềm nhờ tách bạch công việc.",
-    "actionableAdviceVi": "Tôn trọng sự độc lập của từng thành viên và dành sự quan tâm thiết thực trong những cột mốc quan trọng.",
-    "classicalSource": "紫微斗數全書 · 卷一/二 · 無正曜遇空亡論 (Huynh Đệ)",
+    "claimVi": "Cung Huynh Đệ không có chính tinh tọa thủ và có Tuần Trung hoặc Triệt Lộ tại cung. Đoạn Toàn Thư đang đối chiếu nói về Mệnh, không dùng làm căn cứ suy số lượng, nơi ở hoặc quan hệ anh chị em.",
+    "actionableAdviceVi": "Phân biệt cờ Tuần/Triệt trong ứng dụng với điều kiện của sách trước khi liên hệ đời sống.",
+    "classicalSource": "Quy ước kiểm tra của ứng dụng · Đối chiếu Toàn Thư dòng 967, 970 (Mệnh và tam phương)",
     "rarityPct": 5.172,
     "frequencyBps": 517,
     "classicalStatus": "editorial_synthesis"

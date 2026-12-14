@@ -20,3 +20,25 @@ it('accounts for historically unresolved records after API adjustments', async (
       .map(([family, rules]) => family + '=' + rules!.length).join(' '));
   expect(original.every(rule => catalog.has(rule.id))).toBe(true);
 });
+
+it('keeps KB-02 attributions and Vô Chính Diệu scope bounded in effective rules', async () => {
+  await ensureServerDataReady();
+  const rules = new Map(getKbRules().map(rule => [rule.id, rule]));
+  for (const n of [108, 153, 268, 302, 304, 313, 337, 338, 339, 340]) {
+    const rule = rules.get('VM-CT-' + n)!;
+    expect(rule.polarity).toBe('TRUNG');
+    expect(rule.classicalStatus).toBe('editorial_synthesis');
+    if (n < 337) expect(rule.classicalSource).toContain('Tân Biên');
+    if ([108, 268, 304].includes(n)) {
+      expect(rule.claimVi).toContain('không thể dùng để xác định bệnh');
+    }
+    if (n >= 337) {
+      expect(rule.claimVi).toContain('không có chính tinh tọa thủ');
+      expect(rule.claimVi).toContain(n % 2 ? 'không có Tuần Trung hoặc Triệt Lộ' : 'có Tuần Trung hoặc Triệt Lộ');
+      expect(rule.classicalSource).toContain('Mệnh và tam phương');
+    }
+  }
+  expect(rules.get('VM-CT-153')!.claimVi).toContain('không luận chung cả nhóm độ sáng');
+  expect(rules.get('VM-CT-302')!.claimVi).toContain('không xác lập nhận định');
+  expect(rules.get('VM-CT-313')!.actionableAdviceVi).toContain('Không dùng riêng dấu hiệu');
+});
