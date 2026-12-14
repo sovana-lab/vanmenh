@@ -30268,7 +30268,7 @@
     "silo": "nam-phai",
     "stratum": 2,
     "domain": "thien_di",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -30294,9 +30294,9 @@
         }
       ]
     },
-    "claimVi": "Thiên Mã ở Thiên Di có sao Lộc hội chiếu. Khi cân nhắc việc đi xa, hãy xem cơ hội đến từ công việc hay từ người giới thiệu. Cần xét thêm các sao cản trở.",
+    "claimVi": "Có Thiên Mã ở Thiên Di và sao Lộc hội chiếu. Các đoạn về Lộc Mã không xác nhận rằng mọi kiểu hội chiếu đều tương đương, hay rằng đi xa sẽ phát tài.",
     "actionableAdviceVi": "So sánh điều kiện làm việc thực tế ở hai nơi trước khi quyết định.",
-    "classicalSource": "Tử Vi Đẩu Số Toàn Thư · dòng 1550, đối chiếu Lộc Mã",
+    "classicalSource": "Đối chiếu giới hạn · Toàn Thư mục Thiên Mã, dòng 1550; Tân Biên II mục 10.29",
     "rarityPct": 4.756,
     "frequencyBps": 476,
     "classicalStatus": "editorial_synthesis"
@@ -31259,7 +31259,7 @@
     "silo": "nam-phai",
     "stratum": 2,
     "domain": "menh",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [

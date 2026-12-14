@@ -94,8 +94,9 @@ export function reviewSource(rule) {
     rule.when = { op: 'and', args: [...rule.when.args, { op: 'palace_branch_in', palace, branches }] };
   }
   if (rule.id === 'VM-CC-036') {
-    rule.classicalSource = 'Tử Vi Đẩu Số Toàn Thư · dòng 1550, đối chiếu Lộc Mã';
-    rule.claimVi = 'Thiên Mã ở Thiên Di có sao Lộc hội chiếu. Khi cân nhắc việc đi xa, hãy xem cơ hội đến từ công việc hay từ người giới thiệu. Cần xét thêm các sao cản trở.';
+    rule.polarity = 'TRUNG';
+    rule.classicalSource = 'Đối chiếu giới hạn · Toàn Thư mục Thiên Mã, dòng 1550; Tân Biên II mục 10.29';
+    rule.claimVi = 'Có Thiên Mã ở Thiên Di và sao Lộc hội chiếu. Các đoạn về Lộc Mã không xác nhận rằng mọi kiểu hội chiếu đều tương đương, hay rằng đi xa sẽ phát tài.';
     rule.actionableAdviceVi = 'So sánh điều kiện làm việc thực tế ở hai nơi trước khi quyết định.';
   }
   if (rule.id === 'VM-CC-040') {
@@ -124,6 +125,7 @@ export function reviewSource(rule) {
     rule.actionableAdviceVi = 'Khi bất đồng, thử hỏi xem hai người đang khác mục tiêu hay chỉ khác cách thực hiện.';
   }
   if (rule.id === 'VM-CC-064') {
+    rule.polarity = 'TRUNG';
     rule.claimVi = 'Kình Dương ở Mệnh, Thiên Mã hội chiếu. Chỉ hai dấu hiệu này chưa đủ xác nhận cách Mã Đầu Đới Kiếm.';
     rule.actionableAdviceVi = 'Đối chiếu từng bản sách trước khi dùng tên cách cục.';
     rule.classicalSource = 'Tử Vi Đẩu Số Toàn Thư · Định Quý Cục, dòng 905 · Không đồng nhất với quy ước của ứng dụng';

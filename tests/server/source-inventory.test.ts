@@ -21,6 +21,23 @@ it('accounts for historically unresolved records after API adjustments', async (
   expect(original.every(rule => catalog.has(rule.id))).toBe(true);
 });
 
+it('leaves the seven KB-05 variants disputed and the three partial matches neutral', async () => {
+  await ensureServerDataReady();
+  const map = new Map(getKbRules().map(rule => [rule.id, rule]));
+  for (const id of ['VM-CC-091','VM-CC-092','VM-TT-014','VM-TT-028','VM-TT-031','VM-TT-032','VM-TT-035']) {
+    expect(map.get(id)?.classicalStatus).toBe('disputed');
+  }
+  for (const id of ['VM-CC-036','VM-CC-042','VM-CC-064']) {
+    const rule = map.get(id)!;
+    expect(rule.polarity).toBe('TRUNG');
+    expect(rule.classicalStatus).toBe('editorial_synthesis');
+    expect(rule.hanziOriginal).toBeUndefined();
+  }
+  expect(map.get('VM-CC-036')?.classicalSource).toContain('10.29');
+  expect(map.get('VM-CC-042')?.classicalSource).toContain('2345');
+  expect(map.get('VM-CC-064')?.claimVi).toContain('chưa đủ xác nhận');
+});
+
 it('does not carry the Vô Chính Diệu inference from Mệnh into the KB-03 and KB-04 palaces', async () => {
   await ensureServerDataReady();
   const effective = new Map(getKbRules().map(rule => [rule.id, rule]));

@@ -178,10 +178,10 @@ export function reviewTanBien(rule: VanmenhRuleIR): VanmenhRuleIR {
         { op: 'sihua_in_palace', transform: 'Hóa Lộc', palace },
         { op: 'star_in_palace', star: 'Thiên Mã', palace },
       ),
-      claimVi: 'Hóa Lộc gặp Thiên Mã ở Thiên Di. Sách liên hệ tổ hợp này với làm ăn ở nơi khác hoặc công việc có di chuyển.',
+      claimVi: 'Hóa Lộc và Thiên Mã cùng ở Thiên Di theo điều kiện của ứng dụng. Mục Lộc Mã có nói về làm ăn lưu động nhưng không nêu rõ loại Lộc ở ngay đoạn này; không dùng dấu hiệu để dự báo thu nhập.',
       actionableAdviceVi: 'So sánh cơ hội, chi phí và điều kiện làm việc thực tế ở hai nơi trước khi quyết định.',
       classicalStatus: 'editorial_synthesis',
-      classicalSource: 'Diễn giải theo điều kiện trong Tân Biên, phần II mục 10.29',
+      classicalSource: 'Đối chiếu giới hạn · Tân Biên II mục 10.29; Toàn Thư mục Thiên Mã, dòng 1550',
     };
   }
   if (rule.id === 'VM-CC-039' && rule.silo === 'nam-phai') {

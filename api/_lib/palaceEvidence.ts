@@ -102,7 +102,7 @@ const additionalLimits: Record<string, {claim: string; source: string}> = {
   },
   'VM-CC-042': {
     claim: 'Văn Xương hoặc Văn Khúc cùng Hóa Kỵ tại Quan Lộc. Kiểm tra kỹ nội dung văn bản là gợi ý thực hành, không phải dự báo sẽ gặp sự cố hợp đồng.',
-    source: 'Diễn giải của ứng dụng · Đối chiếu giới hạn với Tân Biên II phần luận Quan Lộc',
+    source: 'Đối chiếu giới hạn · Toàn Thư dòng 2345, khác vị trí, tổ hợp và điều kiện can',
   },
   'VM-CC-008': {
     claim: 'Tử Vi và Thiên Tướng đồng cung Quan Lộc tại Thìn hoặc Tuất. Sách nhắc khả năng tổ chức và lưu ý có thể lấn quyền người trên.',

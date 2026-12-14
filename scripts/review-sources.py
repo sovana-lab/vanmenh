@@ -19,7 +19,7 @@ sections = dict(zip('menh huynh_de phu_the tu_tuc tai tat_ach thien_di no_boc qu
                     [2190,2941,2966,2993,3028,3060,3086,3113,3140,3190,3216,3246]))
 # Line numbers refer to LF-delimited text, not pages. A related passage may differ.
 cases = {
- 36:'TT:1550',40:'TB:1882,1890',42:'TT:2345',46:'TB:13686,13688',47:'TB:9625,9627',
+ 36:'TT:1550 TB:11269,11271',40:'TB:1882,1890',42:'TT:2345',46:'TB:13686,13688',47:'TB:9625,9627',
  68:'TB:2720,2728',89:'TB:1705,1709',
  1:'TT:634,915',2:'TT:625',3:'TT:901',4:'TB:14504',5:'TT:904',6:'TT:2193',
  7:'TT:3039',8:'TT:2201',9:'TT:3149',10:'TB:14699',11:'TT:635',12:'TT:1314',
@@ -38,7 +38,7 @@ for n in range(51,63):
 notes = {
  7:'Dòng 3039 nói về Phủ ở Tài Bạch, chưa đủ xác nhận tổ hợp Vũ Phủ.',
  8:'Đoạn về Tử Tướng trong Mệnh, không mặc nhiên áp dụng cho Quan Lộc.',
- 36:'Đối chiếu Toàn Thư thay cho nhãn Nghiệm Lý cũ. Không khẳng định đi xa sẽ giàu.',
+ 36:'Toàn Thư nêu sao cản trở; mục 10.29 Tân Biên không ghi rõ loại Lộc ngay trong đoạn. Cùng cung Hóa Lộc là quy ước của API, không bảo đảm thu nhập.',
  40:'Đà cùng cung hoặc xung chiếu khác Triệt án ngữ. Quy tắc chỉ xét Đà đồng cung hoặc Triệt.',
  42:'Khác vị trí, điều kiện can và sao. Không có lời dự đoán hợp đồng.',
  46:'Có mục riêng, không suy thành dự báo chắc chắn về chia tay.',
