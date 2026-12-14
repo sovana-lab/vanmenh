@@ -55237,9 +55237,18 @@
     "domain": "tai",
     "polarity": "CAT",
     "when": {
-      "op": "liuyao_line_diagnostic",
-      "target": "DUNG_THAN",
-      "diagnostic": "AM_DONG"
+      "op": "and",
+      "args": [
+        {
+          "op": "liuyao_dung_than_status",
+          "source": "HEXAGRAM_LINE"
+        },
+        {
+          "op": "liuyao_line_diagnostic",
+          "target": "DUNG_THAN",
+          "diagnostic": "AM_DONG"
+        }
+      ]
     },
     "claimVi": "[Tăng San Bốc Dịch · Dụng Thần Ám Động] Dụng Thần vượng tướng đắc Nhật Thần xung thành Ám Động: tín hiệu tích cực đang vận hành ngầm, kết quả hoặc tin vui dễ xuất hiện sớm hơn dự kiến.",
     "actionableAdviceVi": "Hoàn tất khâu chuẩn bị hồ sơ, sản phẩm hoặc nguồn vốn sẵn sàng để tiếp nhận kết quả ngay khi cơ hội mở ra.",
@@ -55279,9 +55288,18 @@
     "domain": "tai",
     "polarity": "HUNG",
     "when": {
-      "op": "liuyao_line_diagnostic",
-      "target": "DUNG_THAN",
-      "diagnostic": "NHAT_PHA"
+      "op": "and",
+      "args": [
+        {
+          "op": "liuyao_dung_than_status",
+          "source": "HEXAGRAM_LINE"
+        },
+        {
+          "op": "liuyao_line_diagnostic",
+          "target": "DUNG_THAN",
+          "diagnostic": "NHAT_PHA"
+        }
+      ]
     },
     "claimVi": "[Tăng San Bốc Dịch · Dụng Thần Nhật Phá] Dụng Thần suy yếu gặp Nhật Thần xung phá: mục tiêu cầu tài hoặc giao dịch dự kiến đang gặp biến cố làm phân tán nguồn lực, khó chốt được ngay.",
     "actionableAdviceVi": "Kiểm tra lại tính khả thi của giao dịch, không giải ngân vội khi các cam kết cốt lõi chưa được củng cố.",
@@ -55300,9 +55318,18 @@
     "domain": "quan",
     "polarity": "HUNG",
     "when": {
-      "op": "liuyao_line_diagnostic",
-      "target": "DUNG_THAN",
-      "diagnostic": "NGUYET_PHA_BROKEN"
+      "op": "and",
+      "args": [
+        {
+          "op": "liuyao_dung_than_status",
+          "source": "HEXAGRAM_LINE"
+        },
+        {
+          "op": "liuyao_line_diagnostic",
+          "target": "DUNG_THAN",
+          "diagnostic": "NGUYET_PHA_BROKEN"
+        }
+      ]
     },
     "claimVi": "[Tăng San Bốc Dịch · Dụng Thần Chân Nguyệt Phá] Dụng Thần bị Nguyệt Kiến xung phá mà không được Nhật Thần sinh hợp hay phát động cứu giải: trong tháng hiện tại mục tiêu bị cản phá nặng, khó đạt kết quả.",
     "actionableAdviceVi": "Đợi qua hết tháng xung (xuất nguyệt) hoặc đợi ngày Hợp – Thực Phá hãy tái khởi động kế hoạch.",
@@ -55321,9 +55348,18 @@
     "domain": "quan",
     "polarity": "TRUNG",
     "when": {
-      "op": "liuyao_line_diagnostic",
-      "target": "DUNG_THAN",
-      "diagnostic": "NGUYET_PHA_RESCUED"
+      "op": "and",
+      "args": [
+        {
+          "op": "liuyao_dung_than_status",
+          "source": "HEXAGRAM_LINE"
+        },
+        {
+          "op": "liuyao_line_diagnostic",
+          "target": "DUNG_THAN",
+          "diagnostic": "NGUYET_PHA_RESCUED"
+        }
+      ]
     },
     "claimVi": "[Tăng San Bốc Dịch · Nguyệt Phá Hữu Cứu] Dụng Thần tuy gặp Nguyệt Phá nhưng được Nhật Thần sinh hợp hoặc tự phát động cứu giải: khó khăn chỉ là tạm thời trong tháng này, qua tháng hoặc gặp ngày Hợp sẽ lật ngược tình thế.",
     "actionableAdviceVi": "Kiên trì giữ vững khung kế hoạch, xử lý từng vướng mắc nhỏ và chuẩn bị tăng tốc vào ngày Hợp hoặc sang tiết khí mới.",
@@ -55384,9 +55420,18 @@
     "domain": "tai",
     "polarity": "TRUNG",
     "when": {
-      "op": "liuyao_line_diagnostic",
-      "target": "DUNG_THAN",
-      "diagnostic": "TUAN_KHONG_GIA"
+      "op": "and",
+      "args": [
+        {
+          "op": "liuyao_dung_than_status",
+          "source": "HEXAGRAM_LINE"
+        },
+        {
+          "op": "liuyao_line_diagnostic",
+          "target": "DUNG_THAN",
+          "diagnostic": "TUAN_KHONG_GIA"
+        }
+      ]
     },
     "claimVi": "[Tăng San Bốc Dịch · Dụng Thần Giả Không Đợi Xuất Không] Dụng Thần gặp Giả Không: mục tiêu hoặc khoản lợi ích cầu hỏi là có thật nhưng chưa đến kỳ giải ngân; sẽ hiện thực hóa khi Xuất Không hoặc gặp ngày Xung Thực.",
     "actionableAdviceVi": "Giữ vững kiên nhẫn và theo dõi lịch trình thanh toán/phản hồi vào tuần tới thay vì nóng vội hủy bỏ.",
@@ -55405,9 +55450,18 @@
     "domain": "tai",
     "polarity": "HUNG",
     "when": {
-      "op": "liuyao_line_diagnostic",
-      "target": "DUNG_THAN",
-      "diagnostic": "TUAN_KHONG_CHAN"
+      "op": "and",
+      "args": [
+        {
+          "op": "liuyao_dung_than_status",
+          "source": "HEXAGRAM_LINE"
+        },
+        {
+          "op": "liuyao_line_diagnostic",
+          "target": "DUNG_THAN",
+          "diagnostic": "TUAN_KHONG_CHAN"
+        }
+      ]
     },
     "claimVi": "[Tăng San Bốc Dịch · Dụng Thần Chân Không] Dụng Thần rơi vào Chân Không (suy yếu, tĩnh và vô trợ trong Tuần Không): cơ hội hoặc lời hứa lợi ích trước mắt mang tính hư ảo, khó thu được kết quả thực tế.",
     "actionableAdviceVi": "Không đặt cược vốn lớn vào cơ hội này; yêu cầu tài sản bảo chứng rõ ràng hoặc chuyển sang dự án khác.",
@@ -55447,9 +55501,18 @@
     "domain": "quan",
     "polarity": "CAT",
     "when": {
-      "op": "liuyao_line_diagnostic",
-      "target": "DUNG_THAN",
-      "diagnostic": "HOA_TIEN_THAN"
+      "op": "and",
+      "args": [
+        {
+          "op": "liuyao_dung_than_status",
+          "source": "HEXAGRAM_LINE"
+        },
+        {
+          "op": "liuyao_line_diagnostic",
+          "target": "DUNG_THAN",
+          "diagnostic": "HOA_TIEN_THAN"
+        }
+      ]
     },
     "claimVi": "[Tăng San Bốc Dịch · Dụng Thần Hóa Tiến Thần] Dụng Thần phát động hóa Tiến Thần (Hợi hóa Tý, Dần hóa Mão, Tỵ hóa Ngọ, Thân hóa Dậu, Sửu hóa Thìn, Thìn hóa Mùi, Mùi hóa Tuất, Tuất hóa Sửu): sự việc có đà tăng trưởng đều đặn, càng về sau càng thuận.",
     "actionableAdviceVi": "Tự tin đẩy mạnh tiến độ theo lộ trình dài hạn vì xu hướng phát triển đang đi lên vững chắc.",
@@ -55468,9 +55531,18 @@
     "domain": "tai",
     "polarity": "HUNG",
     "when": {
-      "op": "liuyao_line_diagnostic",
-      "target": "DUNG_THAN",
-      "diagnostic": "HOA_THOAI_THAN"
+      "op": "and",
+      "args": [
+        {
+          "op": "liuyao_dung_than_status",
+          "source": "HEXAGRAM_LINE"
+        },
+        {
+          "op": "liuyao_line_diagnostic",
+          "target": "DUNG_THAN",
+          "diagnostic": "HOA_THOAI_THAN"
+        }
+      ]
     },
     "claimVi": "[Tăng San Bốc Dịch · Dụng Thần Hóa Thoái Thần] Dụng Thần phát động hóa Thoái Thần: động lực tăng trưởng có dấu hiệu giảm dần theo thời gian, kết quả thực tế thường thấp hơn kỳ vọng ban đầu.",
     "actionableAdviceVi": "Chốt lời sớm, thu gọn quy mô chi phí cố định và không nên kỳ vọng tăng trưởng đột biến ở chặng cuối.",
