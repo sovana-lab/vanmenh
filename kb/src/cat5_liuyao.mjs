@@ -410,13 +410,13 @@ export function buildCat5LiuyaoRules() {
         }
       ]
     },
-    "claimVi": "[Tăng San Bốc Dịch · Tuần Không — Nguyên Lý Chân / Giả Không] Hào Thế lâm Tuần Không nhưng lại vượng tướng hoặc phát động là trạng thái 'Giả Không': sự việc chỉ tạm thời trì hoãn hay chưa lộ rõ ngay, đến kỳ Xuất Tuần hoặc ngày Xung Không sẽ thực thi.",
-    "actionableAdviceVi": "Chưa nên kết luận thất bại khi kết quả chưa hiện ngay; tiếp tục chuẩn bị nguồn lực và chọn thời điểm chuyển sang chu kỳ mới để triển khai.",
+    "claimVi": "[Tăng San Bốc Dịch · Tuần Không] Hào Thế lâm Tuần Không và vượng tướng hoặc phát động. Sách không coi mọi trường hợp này là vô dụng, nhưng còn xét toàn quẻ trước khi luận kết quả và ứng kỳ.",
+    "actionableAdviceVi": "Đối chiếu toàn quẻ và vai trò của hào Thế trước khi luận thời điểm; chưa thể bảo đảm sự việc sẽ thành khi xuất Không.",
     "classicalSource": "增刪卜易 · 旬空章第二十六 (zh_liuyao_zeng_shan_bu_yi.md:5358)",
     "hanziOriginal": "旺不為空，動不為空，有日建動爻生扶者不為空…月破為空…眞空即春土、夏金、秋木、三冬逢火是眞空。",
     "hanViet": "Vượng bất vi Không, động bất vi Không, hữu Nhật kiến động hào sinh phù giả bất vi Không... Nguyệt phá vi Không... Chân Không tức xuân Thổ, hạ Kim, thu Mộc, tam đông phùng Hỏa thị Chân Không.",
-    "literalMeaningVi": "Hào vượng tướng, hào phát động hoặc được Nhật kiến/hào động sinh phù thì không phải Không thật (chỉ tạm ẩn chờ xuất Tuần); hào bị Nguyệt Phá hoặc rơi vào Chân Không theo mùa mới là Không hoàn toàn.",
-    "classicalStatus": "verified"
+    "literalMeaningVi": "Đoạn dẫn phân biệt vượng, động, sinh trợ, Nguyệt Phá và Chân Không theo mùa; không tự xác lập kết quả thuận lợi hoặc ngày ứng cụ thể.",
+    "classicalStatus": "editorial_synthesis"
   },
   {
     "stratum": 2,
