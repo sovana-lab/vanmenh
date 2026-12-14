@@ -655,18 +655,18 @@ export function buildCat5LiuyaoRules() {
   {
     "stratum": 1,
     "domain": "tat_ach",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "liuyao_state_flag",
       "flag": "hoaHoiDauKhac"
     },
-    "claimVi": "[Tăng San Bốc Dịch · Biến Hào — Hồi Đầu Khắc] Phương án hành động hiện tại tiềm ẩn hệ quả tự triệt tiêu hoặc gây áp lực ngược trở lại bản thân ở chặng cuối.",
-    "actionableAdviceVi": "Rà soát lại rủi ro dài hạn trước khi ký kết hoặc điều chỉnh phương án để tránh tự làm khó mình về sau.",
+    "claimVi": "[Lục Hào · Hồi Đầu Khắc] Có hào biến khắc lại hào động tương ứng. Đoạn dẫn đang xét quan hệ ngũ hành của quẻ biến, nên chưa xác nhận kết luận cho điều kiện một hào này.",
+    "actionableAdviceVi": "Phân biệt quan hệ của quẻ với quan hệ của hào, rồi xét hào liên quan đến việc hỏi.",
     "classicalSource": "增刪卜易 · 卦變生克墓絕章第二十四 (zh_liuyao_zeng_shan_bu_yi.md:5273)",
     "hanziOriginal": "凡遇卦化克者，不論用神之衰旺皆以凶推。",
     "hanViet": "Phàm ngộ quái hóa khắc giả, bất luận Dụng Thần chi suy vượng giai dĩ hung suy.",
-    "literalMeaningVi": "Hào động hoặc quẻ biến quay lại khắc chế gốc (Hồi Đầu Khắc) là dấu hiệu phản tác dụng ở giai đoạn sau.",
-    "classicalStatus": "verified"
+    "literalMeaningVi": "Câu trích xét quẻ hóa khắc, không đồng nhất với việc có bất kỳ hào động nào hóa khắc.",
+    "classicalStatus": "editorial_synthesis"
   },
   {
     "stratum": 1,
