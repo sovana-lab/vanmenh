@@ -445,10 +445,7 @@ export function buildCat5LiuyaoRules() {
     "claimVi": "[Tăng San Bốc Dịch · Tuần Không — Thế Lâm Không Hưu Tù Tĩnh] Tâm thế hoặc thực lực chủ thể (Hào Thế) đang phân tán, thiếu chuẩn bị hoặc chưa có điều kiện ngoại cảnh nâng đỡ trong giai đoạn này.",
     "actionableAdviceVi": "Tạm hoãn quyết định cam kết lớn; ưu tiên bổ sung thông tin, củng cố năng lực và chờ thời điểm chín muồi hơn.",
     "classicalSource": "增刪卜易 · 旬空章第二十六 (zh_liuyao_zeng_shan_bu_yi.md:5358-5360)",
-    "hanziOriginal": "凡遇旬空…靜而休囚無助，乃為到底全空。",
-    "hanViet": "Phàm ngộ Tuần Không... tĩnh nhi hưu tù vô trợ, nãi vi đáo để toàn Không.",
-    "literalMeaningVi": "Hào Thế rơi vào Tuần Không mà tĩnh lặng, lại hưu tù không được sinh trợ thì dễ rơi vào bế tắc hoặc khó thành tựu thực chất.",
-    "classicalStatus": "verified"
+    "classicalStatus": "editorial_synthesis"
   },
   {
     "stratum": 1,
