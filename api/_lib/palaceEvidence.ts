@@ -71,6 +71,22 @@ const additionalLimits: Record<string, {claim: string; source: string}> = {
     claim: 'Liêm Trinh và Tham Lang đồng cung Phu Thê. Sách luận đây là tổ hợp cần lưu ý bất hòa và sự ổn định trong quan hệ.',
     source: 'Diễn giải theo điều kiện trong Tân Biên II mục 14.2',
   },
+  'VM-CC-025': {
+    claim: 'Thái Dương và Thái Âm hội Mệnh. Điều kiện hiện tại chưa xác nhận độ sáng của từng sao ở cung chiếu, nên cần xét thêm trước khi luận Nhật Nguyệt sáng.',
+    source: 'Đối chiếu giới hạn · Tân Biên II mục 4.2.5',
+  },
+  'VM-CC-026': {
+    claim: 'Thái Dương hãm tọa Mệnh và có Thái Âm hội về. Cần xét thêm vị trí và độ sáng của Thái Âm trước khi nhận xét toàn bộ tổ hợp.',
+    source: 'Đối chiếu giới hạn · Tân Biên II mục 4.2.5',
+  },
+  'VM-CC-027': {
+    claim: 'Thái Dương và Thiên Lương đồng cung Mệnh tại Mão. Mục Nhật Xuất Phù Tang xét Thái Dương tại Mão, cần xét các sao đi cùng trước khi luận danh chức.',
+    source: 'Đối chiếu giới hạn · Tân Biên II mục 19.2.10',
+  },
+  'VM-CC-030': {
+    claim: 'Cự Môn và Thái Dương đồng cung Mệnh tại Dần. Sách luận thuận về danh và tài, cần xét thêm sao đi cùng trước khi áp dụng.',
+    source: 'Diễn giải theo Tân Biên II mục 4.2.10',
+  },
   'VM-CC-028': {
     claim: 'Thái Âm miếu tọa Hợi ở Mệnh, không cùng Thiên Đồng và có Thái Dương hội về. Điều kiện này chưa cho biết độ sáng của Thái Dương hoặc khả năng đầu tư.',
     source: 'Đối chiếu giới hạn · Tân Biên II mục 19.2.11',

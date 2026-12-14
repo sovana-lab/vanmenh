@@ -392,3 +392,11 @@ it('keeps the Tử Sát modifiers and Đồng Lương branch-specific reading vi
   expect(catalog.find(rule => rule.id === 'VM-CC-023')?.claimVi).toContain('Hóa Quyền');
   expect(catalog.find(rule => rule.id === 'VM-CC-014')?.classicalSource).toContain('4.2.3');
 });
+
+it('does not infer both lights are bright from their Mệnh positions alone', async () => {
+  await ensureServerDataReady();
+  const catalog = getKbRules();
+  expect(catalog.find(rule => rule.id === 'VM-CC-025')?.claimVi).toContain('chưa xác nhận độ sáng');
+  expect(catalog.find(rule => rule.id === 'VM-CC-026')?.claimVi).toContain('độ sáng của Thái Âm');
+  expect(catalog.find(rule => rule.id === 'VM-CC-030')?.classicalSource).toContain('4.2.10');
+});
