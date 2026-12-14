@@ -31,7 +31,7 @@ describe('Studio v2 — Plain-Vietnamese Translator & 2-Tier Architecture', () =
     const model = buildPlainReadingModel(MOCK_BUNDLE, profile);
 
     expect(model.heroVerdictVi).toBeTruthy();
-    expect(model.keyTakeawaysVi).toHaveLength(3);
+    expect(model.keyTakeawaysVi).toHaveLength(2);
     expect(model.primaryFocus.titleVi).toBeTruthy();
     expect(model.lifeCards.map((c) => c.id)).toEqual([
       'su-nghiep',
@@ -175,8 +175,9 @@ describe('Đọc nhanh trong 30 giây', () => {
         for (const star of [...palace.majorStars, ...palace.borrowedMajorStars]) star.name = name;
       }
       const model = buildPlainReadingModel(bundle, props.profile);
-      expect(model.keyTakeawaysVi).toHaveLength(3);
-      expect(new Set(model.keyTakeawaysVi.map((line) => line.split(' ')[0])).size).toBe(3);
+      // A repeated single star cannot establish a supported Phu Thê pair.
+      expect(model.keyTakeawaysVi).toHaveLength(2);
+      expect(new Set(model.keyTakeawaysVi.map((line) => line.split(' ')[0])).size).toBe(2);
       for (const card of model.lifeCards) expect(words(card.oneLineSummaryVi)).toBeLessThanOrEqual(18);
       return [model.heroVerdictVi, ...model.keyTakeawaysVi, model.primaryFocus.titleVi];
     });
@@ -199,7 +200,7 @@ describe('Đọc nhanh trong 30 giây', () => {
     palace.majorStars = [];
     palace.borrowedMajorStars = [];
     const sparse = buildPlainReadingModel(bundle, props.profile);
-    expect(sparse.keyTakeawaysVi).toHaveLength(2);
+    expect(sparse.keyTakeawaysVi).toHaveLength(1);
     expect(sparse.lifeCards[0]?.oneLineSummaryVi).toMatch(/\?$/);
   });
 
@@ -223,5 +224,83 @@ describe('Đọc nhanh trong 30 giây', () => {
     expect(screen.queryByTestId('plain-primary-focus')).toBeNull();
     expect(screen.getByText(/Chưa đủ dữ liệu/)).toBeTruthy();
     expect(screen.getByRole('button', { name: /tìm giờ sinh/i })).toBeTruthy();
+  });
+});
+
+describe('UI-13: Tình cảm đọc đúng luật tại cung Phu Thê', () => {
+  function fixture(branchIndex: number, names: string[]) {
+    const bundle = structuredClone(MOCK_BUNDLE);
+    const palaces = bundle.activeSheet.palacesByBranch;
+    const at = palaces[branchIndex]!;
+    const original = palaces.find(p => p.palaceName === 'Phu Thê')!;
+    [at.palaceName, original.palaceName] = [original.palaceName, at.palaceName];
+    const star = original.minorStars[0]!;
+    at.majorStars = names.map(name => ({ ...star, name, isMajor: true }));
+    at.minorStars = [];
+    at.borrowedMajorStars = [];
+    at.tuanTrung = false;
+    at.trietLo = false;
+    return bundle;
+  }
+
+  const love = (bundle: ReturnType<typeof fixture>, name = 'Mẫu A') =>
+    buildPlainReadingModel(bundle, { ...createDemoBirthProfile(), fullName: name })
+      .lifeCards.find(card => card.id === 'tinh-cam')!;
+
+  it('distinguishes sharing decisions at home from understanding differences before commitment', () => {
+    const morning = love(fixture(7, ['Phá Quân', 'Tử Vi']));
+    const evening = love(fixture(1, ['Tham Lang', 'Vũ Khúc']));
+    expect(morning.oneLineSummaryVi).toMatch(/quyết.*việc nhà/i);
+    expect(evening.oneLineSummaryVi).toMatch(/khác biệt.*gắn bó/i);
+    expect(morning.deepParagraphsVi.join(' ')).toMatch(/sống chung.*quyết định hằng ngày/i);
+    expect(evening.deepParagraphsVi.join(' ')).toMatch(/hiểu.*khác biệt.*gắn bó/i);
+    expect(morning.doListVi.join(' ')).toMatch(/tự quyết/i);
+    expect(evening.doListVi.join(' ')).toMatch(/chưa thống nhất/i);
+    expect(morning.scholarlyBasis).toMatchObject({ sourceNoteVi: expect.stringContaining('14.1'), branchVi: 'Mùi' });
+    expect(evening.scholarlyBasis).toMatchObject({ sourceNoteVi: expect.stringContaining('14.4'), branchVi: 'Sửu' });
+  });
+
+  it('keeps the same reading and source when name, star order, or unrelated chart data changes', () => {
+    const bundle = fixture(7, ['Phá Quân', 'Tử Vi']);
+    const before = love(bundle);
+    bundle.activeSheet.palacesByBranch[7]!.majorStars.reverse();
+    bundle.activeSheet.palacesByBranch[1]!.majorStars = [];
+    expect(love(bundle, 'Mẫu C')).toEqual(before);
+    const left = love(fixture(3, ['Cự Môn', 'Thiên Cơ']));
+    const right = love(fixture(9, ['Thiên Cơ', 'Cự Môn']));
+    expect(left.oneLineSummaryVi).toEqual(right.oneLineSummaryVi);
+    expect(left.deepParagraphsVi[0]).toEqual(right.deepParagraphsVi[0]);
+    expect(left.scholarlyBasis).toMatchObject({ sourceNoteVi: expect.stringContaining('14.6') });
+  });
+
+  it('does not pad a wrong-branch or borrowed pairing with fixed advice', () => {
+    const wrongBranch = love(fixture(7, ['Cự Môn', 'Thiên Cơ']));
+    expect(wrongBranch.oneLineSummaryVi).toMatch(/chưa đủ căn cứ/i);
+    expect(wrongBranch.takeawayVi).toBeUndefined();
+    expect(wrongBranch.doListVi).toEqual([]);
+    expect(wrongBranch.dontListVi).toEqual([]);
+    const borrowed = fixture(7, ['Phá Quân', 'Tử Vi']);
+    const palace = borrowed.activeSheet.palacesByBranch[7]!;
+    palace.borrowedMajorStars = palace.majorStars;
+    palace.majorStars = [];
+    expect(love(borrowed).doListVi).toEqual([]);
+    expect(love(borrowed).scholarlyBasis.rawSummaryVi).toBe('');
+  });
+
+  it('shows the rule source in the expandable basis and hides the card when hour is unknown', () => {
+    const bundle = fixture(7, ['Phá Quân', 'Tử Vi']);
+    const props = {
+      bundle, profile: createDemoBirthProfile(), isInvariantBundle: false, feedbackChartContext: null,
+      onOpenBoard: vi.fn(), onOpenQa: vi.fn(), onOpenHandbook: vi.fn(), onOpenBaziLiuyao: vi.fn(),
+      onOpenHopBan: vi.fn(), onOpenTrachNhat: vi.fn(), onOpenRectification: vi.fn(), onOpenShare: vi.fn(),
+    };
+    const view = render(<PlainReadingView {...props} />);
+    const tile = screen.getByTestId('plain-life-card-tinh-cam');
+    expect(tile.textContent).toMatch(/quyết.*việc nhà/i);
+    fireEvent.click(tile);
+    fireEvent.click(screen.getByTestId('life-card-basis-toggle'));
+    expect(screen.getByTestId('life-card-basis-content').textContent).toMatch(/Tân Biên.*14\.1/);
+    view.rerender(<PlainReadingView {...props} isInvariantBundle />);
+    expect(screen.queryByTestId('plain-life-card-tinh-cam')).toBeNull();
   });
 });

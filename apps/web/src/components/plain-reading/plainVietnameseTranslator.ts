@@ -1,4 +1,5 @@
 import { chartPalaceGuide } from './palaceGuide';
+import { relationshipAdvice } from './relationshipAdvice';
 import { cueFor, suggestions } from './readingCopy';
 import { STAR_EVERYDAY_SYMBOLISM } from '../../lib/everydaySymbolism';
 import type { BirthProfileState } from '../../lib/urlState';
@@ -21,6 +22,7 @@ export interface PlainScholarlyBasis {
   readonly majorStarsLabel: string;
   readonly scoreLabel?: string;
   readonly rawSummaryVi: string;
+  readonly sourceNoteVi?: string;
   readonly matchedPatterns: ReadonlyArray<{
     readonly nameVi: string;
     readonly hanziOriginal?: string;
@@ -235,9 +237,7 @@ const topics = [
   },
   {
     id: 'tinh-cam', title: 'Tình cảm', palace: 'Phu Thê', chapter: 'tinh-duyen', key: 'love',
-    question: 'Lần gần nhất hai người thấy thật gần gũi, mỗi người đã làm gì?',
-    try: 'Kể một việc cụ thể bạn muốn hai người làm cùng nhau tuần này.',
-    avoid: 'Cho rằng người ấy đã hiểu một mong muốn bạn chưa nói ra.',
+    question: 'Chưa đủ căn cứ để đưa lời khuyên riêng về tình cảm.',
   },
   {
     id: 'suc-khoe', title: 'Sức khỏe', palace: 'Tật Ách', chapter: 'suc-khoe', key: 'rest',
@@ -251,8 +251,44 @@ function natalLabel(score?: WebExpertPalaceScore) {
   return score && Number.isFinite(score.score) ? `Gốc ${score.score}/100 · ${score.tierVi}` : undefined;
 }
 
+function buildRelationshipCard(
+  palace: WebPalaceViewModel,
+  useTanBien: boolean,
+  score?: WebExpertPalaceScore,
+): PlainLifeCard {
+  const advice = relationshipAdvice(palace, useTanBien);
+  const { tone, label } = toneFromScore(score?.score);
+  const byName = (a: WebStarViewModel, b: WebStarViewModel) => a.name.localeCompare(b.name, 'vi');
+  return {
+    id: 'tinh-cam',
+    titleVi: 'Tình cảm',
+    tone,
+    toneLabelVi: advice && natalLabel(score) ? label : 'Cần xét thêm căn cứ',
+    oneLineSummaryVi: advice?.summary ?? 'Chưa đủ căn cứ để đưa lời khuyên riêng về tình cảm.',
+    ...(advice?.takeaway ? { takeawayVi: advice.takeaway } : {}),
+    deepParagraphsVi: advice ? [advice.reading] : [],
+    doListVi: advice?.try ? [advice.try] : [],
+    dontListVi: advice?.avoid ? [advice.avoid] : [],
+    scholarlyBasis: {
+      palaceName: palace.palaceName,
+      branchVi: palace.branchVi,
+      branchIndex: palace.branchIndex,
+      majorStarsLabel: formatRawMajorStars({
+        ...palace,
+        majorStars: [...palace.majorStars].sort(byName),
+        borrowedMajorStars: [...palace.borrowedMajorStars].sort(byName),
+      }),
+      scoreLabel: natalLabel(score),
+      rawSummaryVi: '',
+      ...(advice ? { sourceNoteVi: advice.sourceNoteVi } : {}),
+      matchedPatterns: [],
+      citations: [],
+    },
+  };
+}
+
 function buildLifeCard(
-  topic: typeof topics[number],
+  topic: Exclude<typeof topics[number], { id: 'tinh-cam' }>,
   palace: WebPalaceViewModel,
   chart: readonly WebPalaceViewModel[],
   score?: WebExpertPalaceScore,
@@ -268,11 +304,7 @@ function buildLifeCard(
     tone: relation.mixed && !relation.linkedOnly ? 'mindful' : tone,
     toneLabelVi: relation.linkedOnly ? 'Cần xét thêm hoàn cảnh' : relation.mixed ? (relation.relationship ? 'Cần lưu ý khi bất đồng' : 'Cần xem thêm điều kiện') : topic.key === 'rest' ? 'Nhịp sinh hoạt' : natalLabel(score) ? label : 'Gợi ý để tự đối chiếu',
     oneLineSummaryVi: cue ? suggestions[cue.approach][topic.key] : topic.question,
-    takeawayVi: relation.relationship
-      ? palace.majorStars.some(s => s.name === 'Thất Sát')
-        ? 'Trong tình cảm, quyết nhanh dễ thành áp đặt.'
-        : 'Trong tình cảm, hãy nói sớm về điều khiến bạn bất an.'
-      : observation,
+    takeawayVi: observation,
     deepParagraphsVi: relation.mixed ? [relation.overview, relation.caution] : [cue ? topic.question : 'Chưa đủ dữ liệu để nhận xét riêng về phần này.'],
     doListVi: [topic.try],
     dontListVi: [topic.avoid],
@@ -322,8 +354,10 @@ export function buildPlainReadingModel(
   const lifeCards = topics.flatMap((topic) => {
     const palace = palaces.find((p) => p.palaceName === topic.palace);
     if (!palace) return [];
+    const score = scoreFor(palace);
+    if (topic.id === 'tinh-cam') return [buildRelationshipCard(palace, activeSheet.silo === 'nam-phai', score)];
     const chapter = expertReport?.chapters?.find((entry) => entry.id === topic.chapter);
-    return [buildLifeCard(topic, palace, palaces, scoreFor(palace), chapter)];
+    return [buildLifeCard(topic, palace, palaces, score, chapter)];
   });
 
   const points = lifeCards.flatMap((card) => card.takeawayVi ? [card.takeawayVi] : []);

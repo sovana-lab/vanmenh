@@ -1,5 +1,5 @@
 import { auxiliaryRules } from './auxiliaryRules.js';
-import { pairReadings } from './pairReadings.js';
+import { matchDirectPairReading } from './pairReadings.js';
 
 // Section numbers refer to part II of the local Tân Biên. These are modern
 // paraphrases, not scores. A star seen across the chart cannot satisfy a conjunction.
@@ -62,8 +62,7 @@ function directNotes(p: Place, name: string, local: ReturnType<typeof inspect>):
   const empty = !p.majorStars.length;
   const blades = has('Kình Dương') || has('Đà La');
   const blocked = !!local.flags;
-  const pair = p.majorStars.length === 2 && pairReadings.find(([topic,a,b,branches]) =>
-    name === topic && major(a) && major(b) && branches.includes(p.branchIndex));
+  const pair = matchDirectPairReading(p, name);
   if (pair) add(pair[4],pair[5]);
   const dual = (a:string,b:string) => p.majorStars.length === 2 && major(a) && major(b);
   const sunMoon = dual('Thái Dương','Thái Âm') && [1,7].includes(p.branchIndex);

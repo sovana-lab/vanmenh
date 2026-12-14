@@ -165,6 +165,12 @@ function LifeCardSheetBody({
               </span>
             </p>
 
+            {card.scholarlyBasis.sourceNoteVi && (
+              <p className="m-0 text-[13.5px] text-[var(--ink-muted)]">
+                {card.scholarlyBasis.sourceNoteVi}
+              </p>
+            )}
+
             {card.scholarlyBasis.rawSummaryVi && (
               <p className="m-0 text-[13.5px] text-[var(--ink-muted)]">
                 {card.scholarlyBasis.rawSummaryVi}

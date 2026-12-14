@@ -1,6 +1,15 @@
 // Modern readings of part II. Lines refer to the project's Thai Thu Lang transcription.
 // Only exact major pairs at the listed branches qualify. No implication for other palaces.
 type Pair = [palace:string, first:string, second:string, branches:number[], section:string, reading:string];
+type PairPlacement = { palaceName: string; branchIndex: number; majorStars: readonly { name: string }[] };
+
+export function matchDirectPairReading(place: PairPlacement, palaceName = place.palaceName) {
+  if (place.majorStars.length !== 2) return undefined;
+  const names = new Set(place.majorStars.map(star => star.name));
+  return pairReadings.find(([palace, first, second, branches]) =>
+    palace === palaceName && names.has(first) && names.has(second) && branches.includes(place.branchIndex));
+}
+
 export const pairReadings: readonly Pair[] = [
   ['Huynh Đệ', 'Tử Vi', 'Thiên Phủ', [2, 8], '15.2.1', 'Điều kiện riêng của anh chị em có thể khá thuận, nhưng chưa nói lên mức độ tương trợ.'], // ST-002, L13876
   ['Phu Thê', 'Tử Vi', 'Thiên Phủ', [2, 8], '14.7', 'Hai người có thể tìm được tiếng nói chung khi xây dựng cuộc sống lâu dài.'], // ST-003, L13353
