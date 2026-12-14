@@ -66,6 +66,9 @@ describe('Thiên Tướng đắc địa in sourced plain readings', () => {
     ['named Hóa Kỵ phụ tinh', ({ palace }: ReturnType<typeof fixture>) => {
       palace.minorStars = [{ ...thienTuong, name: 'Hóa Kỵ', isMajor: false }];
     }],
+    ['Kình Dương đồng cung', ({ palace }: ReturnType<typeof fixture>) => {
+      palace.minorStars = [{ ...thienTuong, name: 'Kình Dương', isMajor: false }];
+    }],
     ['missing brightness', ({ palace }: ReturnType<typeof fixture>) => { palace.majorStars[0]!.brightness = null; }],
     ['second direct major', ({ palace }: ReturnType<typeof fixture>) => {
       palace.majorStars.push({ ...thienTuong, name: 'Thiên Cơ' });

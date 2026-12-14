@@ -56,7 +56,8 @@ function thienTuongContext(
   if (!useTanBien || !dacBranches.has(palace.branchIndex) || palace.majorStars.length !== 1 ||
     resident?.name !== 'Thiên Tướng' || !dacLabels.has(resident.brightness ?? '') ||
     palace.voChinhDieu || palace.tuanTrung || palace.trietLo || resident.sihuaTransform ||
-    palace.minorStars.some((star) => star.sihuaTransform === 'Hóa Kỵ' || star.name === 'Hóa Kỵ')) return undefined;
+    palace.minorStars.some((star) => star.sihuaTransform === 'Hóa Kỵ' ||
+      star.name === 'Hóa Kỵ' || star.name === 'Kình Dương')) return undefined;
 
   // Tân Biên, phần II mục 3.11 (Đắc); phần II mục 8.11 & 14.11 (đơn thủ).
   // The prose below is a modern paraphrase, not a claim about life outcomes.

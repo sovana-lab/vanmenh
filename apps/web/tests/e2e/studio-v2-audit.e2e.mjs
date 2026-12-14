@@ -261,6 +261,49 @@ async function assertGlossaryContext(browser, baseUrl) {
   }
 }
 
+async function assertContextReadings(browser, baseUrl) {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce',
+  });
+  try {
+    const page = await context.newPage();
+    async function read({ day, month, hour, topics }) {
+      const hash = new URLSearchParams({
+        name: 'Local QA', g: 'male', y: '1995', m: String(month), d: String(day),
+        h: String(hour), min: '0', calin: 'solar', hmode: 'EXACT_TIME', loc: 'Hà Nội',
+        silo: 'nam-phai', yr: '2026', cal: 'VN_HISTORICAL', hosp: '1', step: '3', realm: 'tu-vi',
+      });
+      await page.goto(baseUrl + '/vi/east#' + hash);
+      await page.reload();
+      const result = [];
+      for (const [topic, palace, citation] of topics) {
+        const card = page.getByTestId('plain-life-card-' + topic);
+        await card.waitFor({ state: 'visible', timeout: 12_000 });
+        result.push(await card.innerText());
+        await card.click();
+        const details = page.getByTestId('life-card-sheet');
+        await details.getByTestId('life-card-basis-toggle').click();
+        const basis = await details.getByTestId('life-card-basis-content').innerText();
+        assert.ok(basis.includes(palace) && basis.includes(citation), basis);
+        await details.getByRole('button', { name: 'Đóng bảng đọc chi tiết', exact: true }).click();
+        await details.waitFor({ state: 'detached' });
+      }
+      return result;
+    }
+    const [workA, loveA] = await read({ day: 24, month: 1, hour: 8,
+      topics: [['su-nghiep', 'Quan Lộc (Sửu)', '8.11'], ['tinh-cam', 'Phu Thê (Mùi)', '14.1']] });
+    const [workB] = await read({ day: 15, month: 5, hour: 20, topics: [['su-nghiep', 'Quan Lộc (Hợi)', '8.11']] });
+    const [pairA] = await read({ day: 15, month: 5, hour: 4, topics: [['tinh-cam', 'Phu Thê (Sửu)', '14.2']] });
+    const [pairB] = await read({ day: 15, month: 5, hour: 16, topics: [['su-nghiep', 'Quan Lộc (Sửu)', '8.2']] });
+    assert.notEqual(workA, workB);
+    assert.notEqual(workA, loveA);
+    assert.notEqual(pairA, pairB);
+    console.log('[PASS] Reading context: same chart / distinct topics, same topic / distinct placements, same pair / distinct palaces');
+  } finally {
+    await context.close();
+  }
+}
+
 async function main() {
   if (SCREENSHOT_DIR) {
     fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
@@ -400,6 +443,7 @@ async function main() {
     await assertCurrentRectification(browser, baseUrl);
     await assertAnnualCurrentMonth(browser, baseUrl);
     await assertGlossaryContext(browser, baseUrl);
+    await assertContextReadings(browser, baseUrl);
   } finally {
     if (browser) await browser.close();
     serverProc.kill('SIGTERM');
