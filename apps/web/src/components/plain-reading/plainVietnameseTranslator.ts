@@ -1,5 +1,6 @@
 import { chartPalaceGuide } from './palaceGuide';
 import { relationshipAdvice } from './relationshipAdvice';
+import { hasThienTuongContext, thienTuongContext } from './thienTuongContext';
 import { cueFor, suggestions } from './readingCopy';
 import { STAR_EVERYDAY_SYMBOLISM } from '../../lib/everydaySymbolism';
 import type { BirthProfileState } from '../../lib/urlState';
@@ -251,12 +252,46 @@ function natalLabel(score?: WebExpertPalaceScore) {
   return score && Number.isFinite(score.score) ? `Gốc ${score.score}/100 · ${score.tierVi}` : undefined;
 }
 
+function buildThienTuongCard(
+  id: 'su-nghiep' | 'tinh-cam',
+  palace: WebPalaceViewModel,
+  useTanBien: boolean,
+  score?: WebExpertPalaceScore,
+): PlainLifeCard {
+  const reading = thienTuongContext(palace, useTanBien);
+  const { tone, label } = toneFromScore(reading ? score?.score : undefined);
+  return {
+    id,
+    titleVi: id === 'su-nghiep' ? 'Sự nghiệp' : 'Tình cảm',
+    tone,
+    toneLabelVi: reading && natalLabel(score) ? label : 'Cần xét thêm căn cứ',
+    oneLineSummaryVi: reading?.summary ?? 'Chưa đủ căn cứ để luận riêng phần này.',
+    deepParagraphsVi: reading ? [reading.reading] : [],
+    doListVi: [],
+    dontListVi: [],
+    scholarlyBasis: {
+      palaceName: palace.palaceName,
+      branchVi: palace.branchVi,
+      branchIndex: palace.branchIndex,
+      majorStarsLabel: formatRawMajorStars(palace),
+      scoreLabel: natalLabel(score),
+      rawSummaryVi: '',
+      ...(reading ? { sourceNoteVi: reading.sourceNoteVi } : {}),
+      matchedPatterns: [],
+      citations: [],
+    },
+  };
+}
+
 function buildRelationshipCard(
   palace: WebPalaceViewModel,
   useTanBien: boolean,
   score?: WebExpertPalaceScore,
 ): PlainLifeCard {
   const advice = relationshipAdvice(palace, useTanBien);
+  if (!advice && hasThienTuongContext(palace)) {
+    return buildThienTuongCard('tinh-cam', palace, useTanBien, score);
+  }
   const { tone, label } = toneFromScore(score?.score);
   const byName = (a: WebStarViewModel, b: WebStarViewModel) => a.name.localeCompare(b.name, 'vi');
   return {
@@ -356,6 +391,9 @@ export function buildPlainReadingModel(
     if (!palace) return [];
     const score = scoreFor(palace);
     if (topic.id === 'tinh-cam') return [buildRelationshipCard(palace, activeSheet.silo === 'nam-phai', score)];
+    if (topic.id === 'su-nghiep' && hasThienTuongContext(palace)) {
+      return [buildThienTuongCard('su-nghiep', palace, activeSheet.silo === 'nam-phai', score)];
+    }
     const chapter = expertReport?.chapters?.find((entry) => entry.id === topic.chapter);
     return [buildLifeCard(topic, palace, palaces, score, chapter)];
   });
