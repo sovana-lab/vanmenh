@@ -261,3 +261,15 @@ it('keeps the two Tử Vi combinations distinct in the runtime catalog', async (
     op:'and',args:[resident('Tử Vi'),related('Địa Không'),related('Địa Kiếp')],
   });
 });
+
+it('requires all three transformations for Thạch Trung Ẩn Ngọc', async () => {
+  await ensureServerDataReady();
+  const rule = getKbRules().find(rule => rule.id === 'VM-CC-032')!;
+  expect(rule.when).toEqual({op:'and',args:[
+    {op:'palace_branch_in',palace:'Mệnh',branches:[0,6]},
+    {op:'star_in_palace',palace:'Mệnh',star:'Cự Môn'},
+    ...['Hóa Khoa','Hóa Quyền','Hóa Lộc'].map(star => ({op:'star_in_tam_phuong',palace:'Mệnh',star})),
+  ]});
+  expect(rule.classicalSource).toContain('4.2.10');
+  expect(rule.frequencyBps).toBeUndefined();
+});

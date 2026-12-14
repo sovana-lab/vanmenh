@@ -139,6 +139,21 @@ export function reviewTanBien(rule: VanmenhRuleIR): VanmenhRuleIR {
       classicalSource: 'Diễn giải theo điều kiện trong Tân Biên, phần II mục 4.2.5',
     };
   }
+  if (rule.id === 'VM-CC-032' && rule.silo === 'nam-phai') {
+    const { hanziOriginal, hanViet, literalMeaningVi, rarityPct, frequencyBps, ...base } = rule;
+    return {
+      ...base,
+      when: all(
+        { op: 'palace_branch_in', palace: 'Mệnh', branches: [0, 6] },
+        { op: 'star_in_palace', palace: 'Mệnh', star: 'Cự Môn' },
+        ...['Hóa Khoa', 'Hóa Quyền', 'Hóa Lộc'].map(meets),
+      ),
+      claimVi: 'Cự Môn tọa Mệnh tại Tý hoặc Ngọ và gặp đủ Khoa, Quyền, Lộc hội hợp. Sách liên hệ tổ hợp này với học vấn và năng lực, ví như ngọc ẩn trong đá.',
+      actionableAdviceVi: 'Hãy tự đối chiếu qua những việc bạn đã học và làm được.',
+      classicalStatus: 'editorial_synthesis',
+      classicalSource: 'Diễn giải theo điều kiện trong Tân Biên, phần II mục 4.2.10',
+    };
+  }
   if (rule.id === 'VM-CC-035' && rule.silo === 'nam-phai') {
     const { hanziOriginal, hanViet, literalMeaningVi, rarityPct, frequencyBps, ...base } = rule;
     const palace = 'Tài Bạch';
