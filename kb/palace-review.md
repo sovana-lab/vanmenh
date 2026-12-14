@@ -159,3 +159,6 @@ Bổ sung mục 10.33 về Thiên Di với Tướng Quân, Phục Binh, Hồng L
 Trên Node 26.15.0, đợt tải HTTP cục bộ trước khi thêm mục 10.33 đạt 240/240 phản hồi trong năm phút, P95 285.31 ms, chậm nhất 454.43 ms. Sau khi thêm mục 10.33, dựng lại gói Vercel thành công. Chạy trực tiếp gói mới đạt 12/12 lần gọi lạnh, chậm nhất 249,38 ms, và 56/56 yêu cầu theo đợt, chậm nhất 1.072,35 ms ở mức 24 đồng thời. Thay đổi mục 10.33 nằm trong lớp diễn giải, không thay đổi bộ lập lá số.
 
 Đối chiếu thêm VM-CC-004 trong kho quy tắc API. Tân Biên II, mục 4.2.1, dòng 3070–3074 yêu cầu Tử Vi tọa Mệnh với Xương, Khúc hội hợp và luận thuận về vật chất. Bản cũ xét ba sao quanh Quan Lộc rồi suy ra năng lực nghề nghiệp. Quy tắc API sửa cung và kiểu tọa thủ, thay diễn giải, giữ nhóm công việc để tra cứu và bỏ tần suất tính trên điều kiện cũ.
+
+
+Kiểm tra lại bản có các điều kiện cách cục mới (c889ee1). 205/205 bài máy chủ đạt khi bật đối chiếu Sovana. Trên Node 26.15.0, tải HTTP cục bộ 5 phút đạt 240/240 phản hồi, P95 277.52 ms, chậm nhất 464.98 ms. Gói dựng bằng vercel build --prod đạt 12/12 lần gọi lạnh (chậm nhất 255,36 ms) và 56/56 yêu cầu theo đợt (chậm nhất 1.141,01 ms ở mức 24 đồng thời).
