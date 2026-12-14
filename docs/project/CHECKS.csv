@@ -6,7 +6,7 @@
 "T-DIFF","Đối chiếu độc lập","L3","pass","0dfc240","2026-12-14","10/10 khi có đủ hệ đối chiếu, PYTHONUTF8=1.","kb/recheck-merged-2026-12-14.md"
 "T-BUILD","Kiểm tra kiểu, build và bundle","L3","pass","0dfc240","2026-12-14","JS chính 249.981 B; 0 source map.","kb/recheck-merged-2026-12-14.md"
 "T-BROWSER","Playwright + Axe và luồng khảo giờ hiện tại","L3","pass","f68da6e","2026-12-14","4 viewport đạt Axe/overflow/console. Sáu nút Studio đạt 44×44 ở 1440 và 1280 px; đáy CTA landing 884,3 px tại 1440×900.","docs/project/ui-03-studio-targets-2026-12-14.md"
-"T-E2E-LEGACY","E2E cũ","L3","fail","623a8ff","2026-12-14","Đã qua luồng đọc chuyên sâu và typography 17 px; dừng ở Chiron khi mở X-Ray.","docs/project/qa-03-studio-tools-2026-12-14.md"
+"T-E2E-LEGACY","E2E cũ","L3","fail","ff364be","2026-12-14","Qua X-Ray; Hỏi Chuyên Gia trả lời rồi dừng ở các mục đầu ngăn 26–28 px và nút thuật ngữ 28,6 px.","docs/project/ui-06-lazy-hanzi-2026-12-14.md"
 "T-LOAD","Tải HTTP loopback","L3","pass","0dfc240","2026-12-14","538/538 dưới 1.500 ms; P95 tải duy trì 360,51 ms, max 500,77 ms.","kb/recheck-merged-sustained.csv"
 "T-DEVICE","Thiết bị Galaxy A03s đích","human","not_run","","","Không xác nhận được thiết bị đích qua ADB.","DESIGN.md"
 "T-PREVIEW","Preview đúng mã","human","not_run","","","Chưa tạo Preview, phù hợp yêu cầu không deploy.","kb/recheck-merged-2026-12-14.md"
@@ -25,3 +25,4 @@
 "T-CORE01-L2","Đặc tả và kiểm thử Nguyệt Phá","L2","pass","39f754e","2026-12-14","Fixture 4 ca đạt; L2 engine và 10 kiểm thử đối chiếu đạt.","docs/project/core-01-moon-break-2026-12-14.md"
 "T-CORE03-L2","Phân biệt hào biến và quẻ biến","L2","pass","1bd7a99","2026-12-14","Sáu fixture tầng hào/quẻ và L2 engine đạt trên cây sạch.","docs/project/core-03-moving-line-vs-hexagram-2026-12-14.md"
 "T-UI05-L2","Cỡ chữ đọc chuyên sâu","L2","pass","623a8ff","2026-12-14","E2E đo 17 px; build, Axe 4 viewport và L2 UI đạt.","docs/project/qa-03-studio-tools-2026-12-14.md"
+"T-UI06-L2","Chữ Hán chỉ tải theo nhu cầu","L2","pass","ff364be","2026-12-14","X-Ray tải Chiron, landing không tải trước; build, 4 viewport và L2 UI đạt.","docs/project/ui-06-lazy-hanzi-2026-12-14.md"

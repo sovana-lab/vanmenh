@@ -10,14 +10,14 @@
 |---|---:|---:|---:|---:|
 | Kho luận giải | 7 | 0 | 0 | 0 |
 | Engine lá số | 3 | 0 | 0 | 1 |
-| Giao diện | 4 | 0 | 1 | 1 |
+| Giao diện | 5 | 0 | 1 | 2 |
 | Kiểm thử | 3 | 0 | 0 | 1 |
 | Production | 0 | 0 | 0 | 4 |
 
 ## Điểm chặn phát hành
 
 - **UI-02 · Thử luồng chính trên Galaxy A03s thật:** Lần trước ADB chỉ thấy ALT-AL10; chưa kiểm trên thiết bị đích.
-- **QA-03 · Cập nhật E2E cũ theo hợp đồng khảo giờ hiện hành:** Qua khảo giờ, Toàn bàn, Vô Chính Diệu và cỡ chữ 17 px. Còn lỗi Chiron không tải chữ Hán; các hành trình phía sau chưa xác nhận.
+- **QA-03 · Cập nhật E2E cũ theo hợp đồng khảo giờ hiện hành:** X-Ray đã qua. E2E hiện dừng ở vùng bấm đầu ngăn và nút thuật ngữ trong Hỏi Chuyên Gia.
 - **RELEASE-02 · Preview và duyệt thử đúng commit:** Chưa có Preview của ứng viên; không tự tạo, không push hay deploy.
 - **RELEASE-03 · Đo tải trên môi trường tương đương production:** Số liệu loopback không bao gồm mạng hay khởi động serverless.
 - **RELEASE-04 · Có CI, review và người có quyền duyệt ứng viên:** Không có phê duyệt production cho mốc này. Các cổng local không thay người duyệt.
