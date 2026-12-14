@@ -719,6 +719,20 @@ pre {
   font-size: calc(17px * var(--vm-reading-scale));
 }
 
+/* Keep in-place glossary help in Q&A. Use real inline boxes so neighboring
+   terms and adjacent lines never share overlapping target overlays. */
+.vm-qa-answer-sheet .vm-glossary-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  padding-inline: 2px;
+  vertical-align: middle;
+}
+
 .vm-reading-lead {
   padding: 1rem 1.15rem;
   border-radius: var(--radius-sm);

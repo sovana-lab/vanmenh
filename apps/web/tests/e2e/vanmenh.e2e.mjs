@@ -447,6 +447,14 @@ async function runDesktopSuite(browser, target, tmpDir) {
       timeout: 12_000,
     });
     await assertStateLayoutAndAxe(page, 'desktop:hoi-chuyen-gia');
+    const inlineTerm = page.locator('.vm-qa-answer-sheet').getByRole('button', { name: /^Giải thích thuật ngữ/ }).first();
+    await inlineTerm.click();
+    const inlineDefinition = page.getByRole('dialog');
+    await inlineDefinition.waitFor({ state: 'visible' });
+    assert.ok((await inlineDefinition.innerText()).trim().length > 20);
+    await page.keyboard.press('Escape');
+    await inlineDefinition.waitFor({ state: 'hidden' });
+    console.log('[vanmenh-e2e] Desktop Q&A answer and inline glossary: PASS');
 
     // Lục Hào through Studio tools; verify the current utility menu remains non-commercial.
     await castSixLines(page);

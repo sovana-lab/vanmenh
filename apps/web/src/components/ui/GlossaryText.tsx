@@ -121,7 +121,7 @@ export function GlossaryText({ text, enabled = true, className }: GlossaryTextPr
                 onClick={(e) => e.stopPropagation()}
                 aria-label={`Giải thích thuật ngữ ${entry.term}`}
                 className={cn(
-                  'inline cursor-pointer rounded-[2px] border-0 border-b border-dotted border-[var(--vermilion-anchor)]/65 bg-transparent p-0 font-inherit text-inherit transition-colors',
+                  'vm-glossary-trigger inline cursor-pointer rounded-[2px] border-0 border-b border-dotted border-[var(--vermilion-anchor)]/65 bg-transparent p-0 font-inherit text-inherit transition-colors',
                   'hover:border-[var(--vermilion-anchor)] hover:text-[var(--vermilion-anchor)]',
                   'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--vermilion-anchor)]',
                 )}
