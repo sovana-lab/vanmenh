@@ -43,7 +43,7 @@ function targeted(area) {
         'remaining-evidence-review', 'release-source-disposition', 'source-inventory'),
     ];
     case 'engine': return [server('engine-target', 'Engine and chart contracts', 'chart-rules', 'birth-hour-integrity',
-      'invariant-invariance', 'liuyao-hidden-dung-than', 'liuyao-moon-break-contract')];
+      'invariant-invariance', 'liuyao-hidden-dung-than', 'liuyao-moon-break-contract', 'liuyao-line-hexagram-contract')];
     case 'ui': return [web('ui-target', 'Core reading and mobile UI', 'tests/plain-reading-studio-v2.test.tsx',
       'tests/reading-evidence.test.ts', 'tests/mobile-360-polish.test.tsx', 'tests/web.smoke.test.tsx')];
     case 'qa': return [runnerTests(), server('qa-target', 'QA contracts', 'serve-e2e', 'bundle-security')];
