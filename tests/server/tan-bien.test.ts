@@ -273,3 +273,12 @@ it('requires all three transformations for Thạch Trung Ẩn Ngọc', async () 
   expect(rule.classicalSource).toContain('4.2.10');
   expect(rule.frequencyBps).toBeUndefined();
 });
+
+it('keeps Thiên Phủ with one or both Không Kiếp factors from becoming a financial forecast', async () => {
+  await ensureServerDataReady();
+  const rule = getKbRules().find(rule => rule.id === 'VM-CC-009')!;
+  expect(rule.polarity).toBe('TRUNG');
+  expect(rule.classicalSource).toContain('12.7 và 12.17');
+  expect(rule.claimVi).toContain('Địa Không hoặc Địa Kiếp');
+  expect(rule.actionableAdviceVi).not.toContain('tài khoản');
+});

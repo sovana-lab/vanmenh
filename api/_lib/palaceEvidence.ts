@@ -19,6 +19,7 @@ const topics: Record<string, Record<string,string>> = {
 
 const qualifications: Record<string,string> = {
   'VM-CC-001': 'Tử Vi, Thiên Phủ, Vũ Khúc và Thiên Tướng cùng hội Mệnh. Khi xét thượng cách, sách còn yêu cầu độ sáng của sao, nhóm sao hội hợp, quan hệ Mệnh–Cục và âm dương thuận lý.',
+  'VM-CC-009': 'Thiên Phủ tọa Tài Bạch và có Địa Không hoặc Địa Kiếp hội về. Cần xét độ sáng và các sao đi cùng trước khi nhận xét khả năng giữ tiền.',
   'VM-CC-018': 'Thất Sát, Phá Quân và Tham Lang hội Mệnh, có Phá Quân hoặc Tham Lang hãm tại Mệnh và có Kình Dương hoặc Địa Kiếp hội về. Điều kiện này chưa xét các sao của hạn đang xem.',
   'VM-CC-019': 'Tham Lang sáng tại Tài Bạch có Hỏa Tinh hội về. Mục 19.2.9 xét Mệnh hoặc Quan Lộc, không xác lập lợi tài ở đây.',
   'VM-CC-020': 'Tham Lang miếu hoặc vượng gặp Linh Tinh đồng cung tại Mệnh. Mục 4.2.9 nhấn mạnh tài ứng biến, không bảo đảm thành công.',
@@ -46,6 +47,7 @@ export function palaceEvidence(rule: VanmenhRuleIR): VanmenhRuleIR {
       classicalSource: rule.id === 'VM-CC-020' ? 'Diễn giải · Tân Biên II mục 4.2.9'
         : rule.id === 'VM-CC-019' ? 'Đối chiếu giới hạn · Tân Biên II mục 19.2.9'
           : rule.id === 'VM-CC-001' ? 'Đối chiếu giới hạn · Tân Biên II mục 17.1'
+          : rule.id === 'VM-CC-009' ? 'Đối chiếu giới hạn · Tân Biên II mục 12.7 và 12.17'
           : rule.id === 'VM-CC-018' ? 'Đối chiếu giới hạn · Tân Biên III mục 1, luận Mệnh và Hạn'
           : rule.id === 'VM-CC-050' ? 'Tổ hợp tổng hợp · Đối chiếu giới hạn với Tân Biên II mục 11.2.18 và 11.2.26'
           : rule.classicalSource,
