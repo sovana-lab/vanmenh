@@ -837,7 +837,7 @@ function buildDomainSections(
             'CORE-GEO-VINCENTY',
             `Đi xa lập nghiệp · ${(mig.distanceMeters / 1000).toFixed(0)} km · Hướng Cung ${mig.palaceBranchVi}`,
             'cross',
-            `Việc chuyển từ ${chart.temporal.location.canonicalName} đến ${input.currentLocation} (khoảng ${(mig.distanceMeters / 1000).toFixed(0)} km) giúp kích hoạt thêm năng lượng của Cung ${activeSheet.palacesByBranch[mig.palaceBranch]?.palaceName} (${mig.palaceBranchVi}).`,
+            `Việc chuyển từ ${chart.temporal.location.canonicalName} đến ${input.currentLocation} (khoảng ${(mig.distanceMeters / 1000).toFixed(0)} km) được đối chiếu với cung ${activeSheet.palacesByBranch[mig.palaceBranch]?.palaceName} (${mig.palaceBranchVi}).`,
             'Tận dụng mạng lưới giao thương và môi trường mở tại nơi ở mới để mở rộng cơ hội phát triển.',
             'Tử Vi Đẩu Số · Cung Thiên Di & Hướng Di Chuyển',
             `distance=${Math.round(mig.distanceMeters)}m ∧ azimuth=${mig.forwardAzimuthDeg.toFixed(2)}° -> branch=${mig.palaceBranchVi}`,
