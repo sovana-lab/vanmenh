@@ -5,7 +5,7 @@ import net from 'node:net';
 import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { chromium } from 'playwright';
-import { DEMO_PROFILE_HASH, SERVE_E2E_SCRIPT } from './tiers/_helpers.mjs';
+import { CHI_LEAK_REGEX, DEMO_PROFILE_HASH, SERVE_E2E_SCRIPT, fillBirthProfile } from './tiers/_helpers.mjs';
 
 const VIEWPORTS = [
   { name: 'pc-1440', width: 1440, height: 900, isMobile: false },
@@ -119,6 +119,48 @@ async function launchBrowser() {
   throw new Error('Could not launch Chromium, Chrome, or Edge for Playwright audit');
 }
 
+async function assertCurrentRectification(browser, baseUrl) {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce',
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto(baseUrl, { waitUntil: 'networkidle' });
+    await fillBirthProfile(page, {
+      day: 20, month: 5, year: 1990,
+      hourCertaintyMode: 'UNKNOWN', birthLocation: 'Hà Nội',
+    });
+    await page.getByRole('button', { name: /Tìm giờ sinh phù hợp/i }).click();
+
+    const section = page.locator('section[aria-labelledby="step2-question-heading"]');
+    const heading = section.locator('#step2-question-heading');
+    const options = section.locator('button.vm-hour-option');
+    await options.first().waitFor({ state: 'visible', timeout: 12_000 });
+    for (let turn = 0; turn < 3; turn++) {
+      await options.first().waitFor({ state: 'visible', timeout: 12_000 });
+      const prompt = (await heading.innerText()).trim();
+      assert.ok(prompt.length > 0 && !CHI_LEAK_REGEX.test(prompt));
+      for (const option of await options.allTextContents()) {
+        assert.equal(CHI_LEAK_REGEX.test(option.trim()), false);
+      }
+      await options.last().click();
+      await page.waitForFunction((previous) => {
+        const el = document.getElementById('step2-question-heading');
+        return el && el.textContent.trim() !== previous;
+      }, prompt, { timeout: 12_000 });
+    }
+    await section.getByRole('button', { name: 'Xem kết quả', exact: true }).click();
+    const hours = section.getByTestId('toggle-12-hour-table-btn');
+    await hours.waitFor({ state: 'visible', timeout: 8_000 });
+    assert.equal(await hours.getAttribute('aria-expanded'), 'false');
+    await section.getByRole('button', { name: 'Đọc phần chung', exact: true }).click();
+    await page.getByTestId('plain-reading-view').waitFor({ state: 'visible', timeout: 12_000 });
+    console.log('[PASS] Current unknown-hour wizard: 3 private answers, collapsed manual hours, general reading without choosing a birth hour');
+  } finally {
+    await context.close();
+  }
+}
+
 async function main() {
   if (SCREENSHOT_DIR) {
     fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
@@ -228,6 +270,7 @@ async function main() {
       console.log(`[PASS] ${vp.name} (${vp.width}x${vp.height}): 0 Axe critical/serious, 0 overflow, 0 console errors`);
       await context.close();
     }
+    await assertCurrentRectification(browser, baseUrl);
   } finally {
     if (browser) await browser.close();
     serverProc.kill('SIGTERM');
