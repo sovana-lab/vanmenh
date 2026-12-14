@@ -20,3 +20,4 @@
 "T-UI04-AUDIT","Vùng bấm Toàn bàn, bốn viewport và L2","L2","pass","c18a5be","2026-12-14","11/11 vùng bấm đủ 44×44 px trên desktop; build, 4 viewport và L2 UI đạt.","docs/project/ui-04-board-targets-2026-12-14.md"
 "T-KB02-L2","Giới hạn nguồn Nam Phái, KB-02","L2","pass","322df04","2026-12-14","L2 KB và kiểm kê hiệu lực 172/172 đạt; API giữ nguồn đã đối chiếu, không nới điều kiện.","docs/project/kb-02-context-review-2026-12-14.md"
 "T-KB03-L2","Vô Chính Diệu ngoài Mệnh, nhóm một","L2","pass","1e37c26","2026-12-14","10/10 mục, L2 KB đạt; API chỉ ghi nhận vị trí, kiểm kê hiệu lực 172/172.","docs/project/kb-03-vcd-context-2026-12-14.md"
+"T-KB04-L2","Vô Chính Diệu ngoài Mệnh, nhóm hai","L2","pass","0e105ac","2026-12-14","10/10 đã rà và chỉnh, L2 KB đạt. Điều kiện và kiểm kê hiệu lực 172/172 không lệch.","docs/project/kb-04-vcd-context-2026-12-14.md"
