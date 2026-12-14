@@ -105,7 +105,7 @@ async function runDesktopSuite(browser, target, tmpDir) {
       `Desktop Step 1 birth form must start above the fold (<812), got y=${desktopFormBox?.y}`,
     );
     const desktopPrimaryCtaBox = await page
-      .getByRole('button', { name: /Xem lá số & luận giải ngay/ })
+      .getByRole('button', { name: 'Lập lá số', exact: true })
       .boundingBox();
     assert.ok(
       desktopPrimaryCtaBox && desktopPrimaryCtaBox.y + desktopPrimaryCtaBox.height < 900,
@@ -237,7 +237,7 @@ async function runDesktopSuite(browser, target, tmpDir) {
     await fillInput(page, '#vm-hour', '10');
     await fillInput(page, '#vm-minute', '0');
 
-    await page.getByRole('button', { name: /Xem lá số & luận giải ngay/ }).first().click();
+    await page.getByRole('button', { name: 'Lập lá số', exact: true }).first().click();
     await visibleScreenLocator(page, '#tam-diem-heading').waitFor({ state: 'visible' });
 
     // Tab 1 Bắt Mạch
@@ -446,7 +446,7 @@ async function runMobileSuite(browser, target) {
     await fillInput(page, '#vm-day', '9');
     await fillInput(page, '#vm-hour', '10');
     await fillInput(page, '#vm-minute', '0');
-    await page.getByRole('button', { name: /Xem lá số & luận giải ngay/ }).first().click();
+    await page.getByRole('button', { name: 'Lập lá số', exact: true }).first().click();
     await visibleScreenLocator(page, '#tam-diem-heading').waitFor({ state: 'visible' });
     await assertNoDefaultJargon(page, 'mobile:bat-mach');
     await assertStateLayoutAndAxe(page, 'mobile:bat-mach-dark');
