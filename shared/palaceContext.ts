@@ -1,0 +1,285 @@
+import { pairReadings } from './pairReadings.js';
+
+// Section numbers refer to part II of the local Tân Biên. These are modern
+// paraphrases, not scores. A star seen across the chart cannot satisfy a conjunction.
+type Star = { name: string; brightness?: string | null | undefined; sihuaTransform?: string | null | undefined };
+type Place = {
+  palaceName: string; branchIndex: number;
+  majorStars: readonly Star[]; minorStars: readonly Star[];
+  tuanTrung?: boolean | undefined; trietLo?: boolean | undefined;
+};
+const pressures = new Set(['Kình Dương','Đà La','Hỏa Tinh','Linh Tinh','Địa Không','Địa Kiếp','Hóa Kỵ']);
+const supports = new Set(['Tả Phụ','Hữu Bật','Văn Xương','Văn Khúc','Thiên Khôi','Thiên Việt','Lộc Tồn','Hóa Lộc','Hóa Khoa','Hóa Quyền']);
+const topics: Record<string,string> = {
+  'Mệnh':'cách bạn quyết định khi chịu áp lực',
+  'Phụ Mẫu':'khoảng cách giữa mong muốn của bạn và kỳ vọng của cha mẹ',
+  'Phúc Đức':'sự gắn bó với họ hàng khi sống xa nhau',
+  'Điền Trạch':'khả năng giữ nơi ở ổn định khi hoàn cảnh thay đổi',
+  'Quan Lộc':'sự khác biệt giữa nhận thêm trách nhiệm và được ghi nhận',
+  'Nô Bộc':'mức độ tin cậy của cộng sự khi công việc gặp khó',
+  'Thiên Di':'phản ứng của người khác khi bạn bước vào một nhóm mới',
+  'Tật Ách':'thời gian nghỉ ngơi khi lịch làm việc thay đổi',
+  'Tài Bạch':'khoảng cách giữa khoản kiếm được và phần thực sự giữ lại',
+  'Tử Tức':'cách lắng nghe khi hai thế hệ có lựa chọn khác nhau',
+  'Phu Thê':'cách hai người xử lý bất đồng',
+  'Huynh Đệ':'cách anh chị em chia sẻ việc gia đình',
+};
+
+function inspect(p: Place, label: string) {
+  const stars = [...p.majorStars, ...p.minorStars];
+  const names = new Set(stars.flatMap(s => s.sihuaTransform ? [s.name,s.sihuaTransform] : [s.name]));
+  const flags = [p.tuanTrung && 'Tuần', p.trietLo && 'Triệt'].filter(Boolean).join(' và ');
+  const list = stars.map(s => [s.name,s.brightness,s.sihuaTransform].filter(Boolean).join(' '));
+  return {
+    names, flags, title: label + ' ' + p.palaceName,
+    pressure: [...names].filter(n => pressures.has(n)),
+    support: [...names].filter(n => supports.has(n)),
+    detail: [label + ' ' + p.palaceName, !p.majorStars.length && 'vô chính diệu', ...list, flags].filter(Boolean).join(' · '),
+  };
+}
+
+type Note = [section:string, text:string];
+function directNotes(p: Place, name: string, local: ReturnType<typeof inspect>): Note[] {
+  const out: Note[] = [];
+  const add = (section:string, text:string) => out.push([section,text]);
+  const has = (...stars:string[]) => stars.every(s => local.names.has(s));
+  const major = (s:string) => p.majorStars.some(x => x.name === s);
+  // Đơn thủ refers to a single major star. Auxiliary stars remain relevant.
+  const single = (star:string,...branches:number[]) =>
+    p.majorStars.length === 1 && major(star) && branches.includes(p.branchIndex);
+  const gate = single('Cự Môn',0,6,11);
+  const change = single('Phá Quân',0,6);
+  const desire = single('Tham Lang',4,10);
+  const integrity = single('Liêm Trinh',2,8);
+  const seven = major('Thất Sát');
+  const solo = seven && p.majorStars.length === 1;
+  const tiger = solo && [2,8].includes(p.branchIndex);
+  const rat = solo && [0,6].includes(p.branchIndex);
+  const empty = !p.majorStars.length;
+  const blades = has('Kình Dương') || has('Đà La');
+  const blocked = !!local.flags;
+  const pair = p.majorStars.length === 2 && pairReadings.find(([topic,a,b,branches]) =>
+    name === topic && major(a) && major(b) && branches.includes(p.branchIndex));
+  if (pair) add(pair[4],pair[5]);
+  const dual = (a:string,b:string) => p.majorStars.length === 2 && major(a) && major(b);
+  const sunMoon = dual('Thái Dương','Thái Âm') && [1,7].includes(p.branchIndex);
+  const sunGate = dual('Thái Dương','Cự Môn') && [2,8].includes(p.branchIndex);
+  const moonPlan = dual('Thiên Cơ','Thái Âm') && [2,8].includes(p.branchIndex);
+  const dan = p.branchIndex === 2;
+  switch (name) {
+    case 'Mệnh':
+      if (p.majorStars.some(s => s.name === 'Tham Lang' && (s.brightness === 'Miếu' || s.brightness === 'Vượng'))) {
+        if (has('Linh Tinh')) add('4.2.9','Khả năng tính đường đi nước bước có thể bộc lộ khi cần xử lý việc khó.');
+        if (has('Hỏa Tinh')) add('4.2.9','Bạn có thể được chú ý khi đứng ra gánh vác việc khó.');
+      }
+      if (!pair && seven) add('4.2.13','Bạn có thể muốn giải quyết việc khó thật nhanh, đôi khi sốt ruột khi người khác cần thêm thời gian.');
+      break;
+    case 'Phụ Mẫu':
+      if (gate) add('5.2.10','Cha mẹ có thể đủ khả năng hỗ trợ bạn mà vẫn khác quan điểm với bạn.');
+      if (desire) add('5.2.9','Điều kiện của cha mẹ không cho biết bạn sẽ nhận được bao nhiêu hỗ trợ.');
+      if (integrity) add('5.2.2','Dù không gần nhau thường xuyên, điều cha mẹ truyền lại có thể là cách sống hơn là vật chất.');
+      if (single('Phá Quân',4,10)) add('5.2.14','Áp lực mưu sinh trong gia đình có thể đi cùng những bất đồng giữa cha mẹ và con.');
+      if (!pair && (seven || blades)) add(seven ? '5.2.13' : '5.2.15','Cha mẹ có thể hỗ trợ bạn mà vẫn bất đồng về những lựa chọn riêng.');
+      if (blocked) add('5.2.30','Cần tách chuyện gần gũi với cha mẹ khỏi điều kiện vật chất của gia đình.');
+      break;
+    case 'Phúc Đức':
+      if (dual('Vũ Khúc','Tham Lang') && [1,7].includes(p.branchIndex) && (has('Hỏa Tinh') || has('Linh Tinh')))
+        add('6.1.45','Ở tổ hợp này, sách nhấn mạnh nền tảng thuận lợi của họ hàng.');
+      if (major('Cự Môn') && has('Hóa Kỵ')) add('6.1.46','Quan hệ họ hàng có thể căng thẳng khi bất đồng kéo dài.');
+
+      if (gate) add('6.1.10','Cảm giác an tâm có thể rõ hơn khi cuộc sống dần ổn định về sau.');
+      if (change) add('6.1.14','Lập nghiệp xa quê vẫn có thể phù hợp dù bạn có chỗ dựa từ gia đình.');
+      if (desire) add('6.1.9','Sự thư thái có thể đến rõ hơn ở giai đoạn sau của cuộc đời.');
+      if (!pair && (tiger || (seven && major('Tử Vi')))) add('6.1.13','Lập nghiệp xa quê vẫn có thể đi cùng sự nâng đỡ từ nền tảng gia đình.');
+      if (blocked) add(empty ? '6.1.61' : '6.1.36', empty ? 'Khi cung trống chính tinh, sách xem đây là một điểm hỗ trợ riêng, không dùng để suy tuổi thọ.' : 'Cần xét lại mức gắn kết với họ hàng khi mỗi người lập nghiệp một nơi.');
+      break;
+    case 'Điền Trạch':
+      if (gate) add('7.9','Bạn có thể phải tự lo nơi ở xa quê dù gia đình có sẵn nhà đất.');
+      if (change) add('7.14','Tạo lập nơi ở nhanh và giữ được tài sản lâu dài là hai việc khác nhau.');
+      if (desire) add('7.8','Rời nơi ở của gia đình có thể là bước đầu để bạn tự gây dựng chỗ ở riêng.');
+      if (integrity) add('7.2','Ngay cả khi gia đình có nhà đất, bạn vẫn có thể phải tự lo chỗ ở.');
+      if (dual('Thiên Cơ','Cự Môn') && [3,9].includes(p.branchIndex)) add('7.9', p.branchIndex === 3 ? 'Gia đình có thể góp một phần vào nền tảng nhà đất.' : 'Bạn có thể phải tự lo nơi ở thay vì tiếp nối phần gia đình để lại.');
+
+      if (!pair && seven && major('Tử Vi')) add('7.13','Được gia đình để lại nhà đất và giữ được lâu dài là hai chuyện khác nhau.');
+      if (tiger || rat) add('7.13',rat ? 'Chỗ ở có thể thay đổi nhiều trước khi bạn tự tạo được nơi ở ổn định.' : 'Việc tự gây dựng nơi ở nổi bật hơn trông đợi vào phần được để lại.');
+      if (blocked) add(p.tuanTrung && p.trietLo ? '7.33' : '7.32','Cần xét lại khả năng tiếp nhận và duy trì tài sản gia đình trước khi dựa vào các dấu hiệu thuận.');
+      break;
+    case 'Quan Lộc':
+      if (major('Tham Lang') && has('Hỏa Tinh') && [1,4,7,10].includes(p.branchIndex))
+        add('19.2.9','Sách xem đây là một điểm thuận về công danh khi có cơ hội thể hiện năng lực.');
+
+      if (change) add('8.14','Bạn có thể làm tốt việc khó trong lúc biến động, dù vị trí công việc chưa chắc ổn định.');
+      if (single('Cự Môn',0,6)) add('8.10','Công việc cần giải thích, giảng dạy hoặc tổ chức nhóm có thể giúp bạn phát huy khả năng diễn đạt.');
+      if (single('Cự Môn',11)) add('8.10','Được giao vai trò lớn sớm chưa chắc là lý do để tiếp tục nhận thêm trách nhiệm.');
+      if (desire) add('8.9','Bạn có thể phát huy năng lực trong công việc kinh doanh hoặc điều hành.');
+      if (single('Tham Lang',0,6)) add('8.9','Công việc có thể thay đổi vị trí nhiều lần. Hãy phân biệt chức danh và quyền quyết định thực tế.');
+      if (integrity) add('8.2','Bạn có thể được giao quyền điều phối nhiều đầu việc cùng lúc.');
+      if (sunMoon) add('8.5',blocked ? 'Trong trường hợp này, bạn có thể vượt trở ngại ban đầu và dần được ghi nhận trong công việc.' : 'Có năng lực nhưng bạn có thể gặp khó khi tìm vị trí phù hợp lúc mới đi làm.');
+      if (sunGate) add('8.5',dan ? 'Bạn có thể phát huy khả năng lập luận khi công việc đòi hỏi phân xử đúng sai.' : 'Vị trí dễ thay đổi, nhất là khi có tranh cãi về trách nhiệm.');
+
+      if (has('Thiên Đồng','Thái Âm','Kình Dương') && p.branchIndex === 6) add('8.25','Khả năng gánh việc khó trong hoàn cảnh biến động là điểm đáng chú ý của tổ hợp này tại Ngọ.');
+      if (has('Kình Dương','Lực Sĩ')) add('8.32','Công sức bỏ ra có thể chưa được ghi nhận tương xứng.');
+      if (!pair && seven && major('Liêm Trinh')) add('8.13','Cơ hội lên nhanh cũng có thể đi cùng thay đổi vị trí bất ngờ.');
+      if (rat || tiger) add('8.13',rat ? 'Ngay khi công việc tiến triển, bạn vẫn có thể gặp trở ngại bất ngờ.' : 'Bạn có thể bộc lộ năng lực rõ hơn khi nhận việc người khác thấy khó.');
+      if (empty && blocked) add('8.45','Cơ hội tiến nhanh sau trở ngại ban đầu chưa bảo đảm vị trí lâu dài.');
+      break;
+    case 'Nô Bộc':
+      if (has('Hóa Kỵ')) add('9.2.5','Khi phân công việc, hãy thống nhất cách phản hồi để tránh hiểu lầm giữa cộng sự.');
+
+      if (has('Tả Phụ','Hữu Bật','Địa Không','Địa Kiếp')) add('9.2.12','Có người nhận hỗ trợ chưa chắc họ sẽ giữ đúng cam kết. Hãy thống nhất trách nhiệm từ đầu.');
+      if (blocked) add('9.2.11','Tìm được cộng sự và giữ được quan hệ hợp tác lâu dài là hai việc khác nhau.');
+      break;
+    case 'Thiên Di':
+      if (gate) add('10.10','Khi gặp người mới, cách bạn trình bày có thể giúp người khác tin tưởng.');
+      if (single('Cự Môn',4,5,10)) add('10.10','Khi làm việc với người chưa quen, hãy làm rõ thỏa thuận để tránh tranh cãi.');
+      if (change) add('10.14','Được người ngoài nể trọng chưa có nghĩa là mọi việc khi đi xa đều thuận.');
+      if (desire || integrity) add(desire ? '10.9' : '10.2','Khi ra ngoài làm việc, bạn có thể gặp người sẵn lòng hỗ trợ.');
+      if (!pair && (tiger || (seven && major('Tử Vi')))) add('10.13','Khi ra ngoài, lời nói của bạn có thể có trọng lượng trong nhóm.');
+      if (rat || blades) add(rat ? '10.13' : '10.14','Được chú ý khi ra ngoài chưa bảo đảm mọi cuộc gặp đều thuận lợi.');
+      if (blocked) add('10.27','Khi đổi môi trường, hãy chừa thời gian cho những việc ngoài dự tính.');
+      break;
+    case 'Tật Ách':
+      if (blocked || seven) add(blocked ? '11.1.10' : '11.2.11','Lá số không thể xác định bệnh hay bảo đảm sức khỏe.');
+      break;
+    case 'Tài Bạch':
+      if (gate) add('12.10','Bạn có thể tự tìm ra nguồn thu khi thị trường thay đổi và nhiều người cùng cạnh tranh.');
+      if (single('Cự Môn',4,5,10)) add('12.10','Thu nhập có thể lên xuống, vì vậy một tháng dư dả chưa đại diện cho cả năm.');
+      if (single('Phá Quân',4,10)) add('12.14','Dòng tiền có thể thay đổi mạnh giữa các đợt thu và chi.');
+      if (single('Phá Quân',2,8)) add('12.14','Bạn có thể gặp lúc chi nhiều hơn thu dù đã bỏ công tìm thêm việc.');
+      if (integrity) add('12.2','Bạn có thể phải cạnh tranh nhiều để kiếm tiền và tích lũy từng bước.');
+      if (desire) add('12.9','Có thể xuất hiện nguồn thu bất ngờ, nhưng chưa đủ căn cứ để xem đó là khoản đều đặn.');
+      if (single('Tham Lang',0,6,2,8)) add('12.9','Bạn có thể kiếm được tiền nhưng khó giữ lại sau khi chi tiêu.');
+      if (sunMoon) add('12.5',blocked || has('Hóa Kỵ') ? 'Trong trường hợp này, khả năng tích lũy có thể cải thiện sau thời gian đầu ít dư dả.' : 'Nguồn thu có thể tăng dần sau giai đoạn khởi đầu khiêm tốn.');
+      if (sunGate) add('12.10',dan ? 'Việc tìm nguồn thu có thể khá thuận lợi.' : 'Bạn có thể phải xoay xở nhiều trước khi thu nhập ổn định.');
+      if (moonPlan) add('12.6',dan ? 'Nguồn thu có thể đến chậm và không đều.' : 'Bạn có thể tự tạo nguồn thu dù vốn khởi đầu ít.');
+
+      if (rat || has('Hỏa Tinh') || has('Linh Tinh')) add(rat ? '12.13' : '12.16','Tiền có thể đến nhanh rồi lại phải chi ngay. Hãy nhìn phần còn lại sau các khoản chi.');
+      if (seven && major('Vũ Khúc')) add('12.13','Khi tự gây dựng nguồn thu, giai đoạn đầu có thể vất vả hơn về sau.');
+      if (!pair && seven && major('Liêm Trinh')) add('12.13','Cơ hội kiếm tiền trong lúc biến động cũng có thể kéo theo rủi ro.');
+      if (blocked && !sunMoon) add(empty ? '12.56' : '12.34',empty ? 'Khi không có chính tinh, sách lưu ý khả năng kiếm tiền cải thiện sau giai đoạn đầu khó khăn.' : 'Cần xét lại cả khả năng kiếm và giữ tiền, kể cả khi có nhiều sao sáng.');
+      break;
+    case 'Tử Tức':
+      if (!pair && seven && major('Tử Vi')) add('13.3.13','Khi con sống xa gia đình, hai thế hệ có thể cần chủ động dành thời gian cho nhau.');
+      if (blocked || blades || has('Địa Không') || has('Địa Kiếp')) add(blocked ? '13.3.45' : '13.3.14','Nên để ý khác biệt giữa các thế hệ, tránh suy đoán số con hay khả năng sinh con.');
+      break;
+    case 'Phu Thê':
+      if (gate) add('14.10','Hai người có thể được xem là đẹp đôi nhưng vẫn thường bất đồng khi quyết định việc chung.');
+      if (change || single('Phá Quân',4,10)) add('14.14','Dù điều kiện sống thuận lợi, hai người vẫn nên dành thời gian hiểu nhau trước khi cam kết.');
+      if (desire) add('14.9','Năng lực của người bạn đời và sự tin tưởng giữa hai người là hai chuyện cần xét riêng.');
+      if (single('Tham Lang',0,2,6,8)) add('14.9','Cả hai nên nói rõ mong đợi về sự tin cậy trước khi tiến tới cam kết lâu dài.');
+      if (sunGate) add('14.5',dan ? 'Hai người có thể xây dựng cuộc sống đủ đầy nhưng vẫn thường tranh luận.' : 'Hai người nên dành thời gian tìm hiểu trước khi quyết định gắn bó.');
+      if (moonPlan) add('14.6',dan ? 'Cả hai có năng lực nhưng việc đi đến hôn nhân có thể gặp trở ngại.' : 'Hai người có thể cùng phát huy năng lực khi xây dựng gia đình.');
+
+      if (has('Cự Môn','Hỏa Tinh','Linh Tinh')) add('14.36','Có nhiều cơ hội làm quen chưa chắc đã dễ tìm được người phù hợp.');
+      if (blocked) add(major('Phá Quân') ? '14.35' : '14.34','Nên dành thời gian hiểu nhau trước khi cam kết. Không thể suy ra số lần kết hôn.');
+      break;
+    case 'Huynh Đệ':
+      if (gate || change) add(gate ? '15.2.10' : '15.2.14','Dù mỗi người có cuộc sống riêng ổn định, anh chị em vẫn có thể khó thống nhất việc nhà.');
+      if (!pair && (rat || tiger || (seven && major('Liêm Trinh')))) add('15.2.13','Điều kiện sống của từng người và sự hòa thuận giữa anh chị em cần được xét riêng.');
+      if (local.pressure.some(s => s !== 'Hóa Kỵ')) add('15.2.15','Dù có nhiều điểm thuận, anh chị em vẫn có thể bất đồng khi giải quyết việc chung.');
+  }
+  return out;
+}
+
+// Distinguish hợp chiếu from xung chiếu, and both from a direct conjunction.
+// A missing branch never establishes absence of a modifying star.
+function menhNotes(p: Place, chart: readonly Place[], local: ReturnType<typeof inspect>): Note[] {
+  const notes: Note[] = [];
+  const at = (offset:number) => chart.find(x => x.branchIndex === (p.branchIndex + offset) % 12);
+  const opposite = at(6);
+  const trines = [at(4),at(8)];
+  const linked = [...trines,opposite];
+  const pair = (place:Place | undefined,a:string,b:string) => place?.majorStars.length === 2 &&
+    [a,b].every(name => place.majorStars.some(s => s.name === name));
+  const sees = (name:string) => linked.some(x => x && [...x.majorStars,...x.minorStars]
+    .some(s => s.name === name || s.sihuaTransform === name));
+  const brightTrine = (name:string) => trines.some(x => x?.majorStars.some(s =>
+    s.name === name && ['Miếu','Vượng','Đắc'].includes(s.brightness ?? '')));
+  const here = (name:string) => local.names.has(name);
+  if (!p.majorStars.length && brightTrine('Thái Dương') && brightTrine('Thái Âm')) {
+    notes.push(['4.2.5',local.flags
+      ? 'Bạn có thể nắm ý nhanh từ vài ví dụ. Trong trường hợp này, sách xem yếu tố án ngữ tại Mệnh là điểm hỗ trợ thêm.'
+      : 'Bạn có thể nắm ý nhanh, suy ra cách giải quyết mới từ vài ví dụ đã biết.']);
+  }
+  if ([1,7].includes(p.branchIndex) && pair(p,'Thái Dương','Thái Âm')) {
+    const letters = ['Thiên Quý','Ân Quang','Văn Xương','Văn Khúc'].every(sees);
+    notes.push(['4.2.5',local.flags
+      ? letters ? 'Viết lách có thể là cách bạn gây dựng uy tín khi được trao trách nhiệm.'
+        : 'Riêng trường hợp này, sách xem yếu tố án ngữ là điểm hỗ trợ. Cần xét thêm các sao chiếu về trước khi luận công danh.'
+      : 'Cần xét cả sự hỗ trợ từ bên ngoài trước khi kết luận về khả năng được ghi nhận.']);
+  }
+  if ([2,8].includes(p.branchIndex)) {
+    if (pair(opposite,'Cự Môn','Thái Dương')) notes.push(['4.2.10',p.branchIndex === 8
+      ? 'Bạn có thể được ghi nhận về năng lực trước khi thu nhập theo kịp.'
+      : 'Cơ hội được ghi nhận có thể đến từ môi trường bên ngoài.']);
+    if (pair(p,'Cự Môn','Thái Dương') && here('Lộc Tồn')) {
+      local.support = local.support.filter(s => s !== 'Lộc Tồn');
+      notes.push(['4.2.10',sees('Hóa Quyền') && sees('Phượng Các')
+        ? 'Khi có thêm sự hỗ trợ từ bên ngoài, bạn có thể vừa được ghi nhận vừa cải thiện thu nhập.'
+        : 'Có nguồn lực trong tay chưa chắc đã đạt điều mong muốn. Cần xét thêm quyền quyết định và sự hỗ trợ bên ngoài.']);
+    }
+  }
+  if ([5,11].includes(p.branchIndex) && pair(p,'Tử Vi','Thất Sát')) {
+    if (local.flags) notes.push(['4.2.1','Chức danh có thể lớn hơn quyền quyết định thực tế. Hãy xem bạn tự chủ được những việc gì.']);
+    if (here('Hóa Quyền')) notes.push(['4.2.1','Khả năng đứng ra quyết định có thể giúp bạn gây dựng uy tín.']);
+  }
+  if ([4,10].includes(p.branchIndex) && pair(p,'Thiên Cơ','Thiên Lương'))
+    notes.push(['4.2.6','Bạn có thể thích tìm hiểu nhiều lĩnh vực rồi so sánh các hướng đi trước khi chọn cách làm.']);
+  if ([1,7].includes(p.branchIndex) && pair(p,'Vũ Khúc','Tham Lang')) {
+    const concern = here('Địa Kiếp') && [...pressures].some(s => s !== 'Hóa Kỵ' && s !== 'Địa Kiếp' && sees(s));
+    notes.push(['4.2.4',concern
+      ? 'Cần kiểm tra lại khả năng giữ thành quả khi nhiều trở ngại cùng xuất hiện, tránh mặc định càng về sau càng khá.'
+      : 'Những khó khăn ban đầu về thu nhập chưa nói lên khả năng tích lũy lâu dài.']);
+  }
+  return notes;
+}
+
+export function palaceContext(p: Place, chart: readonly Place[] = []) {
+  const name = p.palaceName === 'Giao Hữu' ? 'Nô Bộc' : p.palaceName;
+  const local = inspect(p,'Tại');
+  const linked = [4,8,6].flatMap(offset => {
+    const other = chart.find(x => x.branchIndex === (p.branchIndex + offset) % 12);
+    return other ? [inspect(other, (offset === 6 ? 'Xung chiếu' : 'Tam hợp') + ' từ')] : [];
+  });
+  // Section 12.5 is a local exception only. Hóa Kỵ on another branch retains its own context.
+  const exception = name === 'Tài Bạch' && [1,7].includes(p.branchIndex) &&
+    p.majorStars.length === 2 && p.majorStars.every(s => ['Thái Dương','Thái Âm'].includes(s.name)) &&
+    local.names.has('Thái Dương') && local.names.has('Thái Âm') && local.names.has('Hóa Kỵ');
+  if (exception) {
+    local.pressure = local.pressure.filter(n => n !== 'Hóa Kỵ');
+    local.support.push('Hóa Kỵ theo mục 12.5');
+  }
+  const notes = directNotes(p,name,local);
+  if (name === 'Mệnh') notes.unshift(...menhNotes(p,chart,local));
+  for (const [section] of notes) {
+    const exceptions = ['4.2.9','6.1.45','19.2.9'].includes(section)
+      ? ['Hỏa Tinh','Linh Tinh'].filter(star => section !== '19.2.9' || star === 'Hỏa Tinh')
+      : section === '8.25' ? ['Kình Dương'] : [];
+    for (const star of exceptions) {
+      if (!local.pressure.includes(star)) continue;
+      local.pressure = local.pressure.filter(n => n !== star);
+      local.support.push(star + ' trong tổ hợp mục ' + section);
+    }
+  }
+  const groups = [local,...linked];
+  const pressure = groups.some(g => g.pressure.length);
+  const support = groups.some(g => g.support.length);
+  const limited = pressure || groups.some(g => g.flags) || notes.length > 0;
+  const linkedOnly = limited && !local.pressure.length && !local.flags && !notes.length;
+
+  const focus = topics[name] ?? 'hoàn cảnh thực tế';
+  const caution = limited ? (pressure && support ? 'Có cả yếu tố hỗ trợ và trở ngại. ' : '') +
+    'Hãy để ý ' + focus + '.' : '';
+  const basis = groups.map(g => g.detail).join('. ');
+  const reasons = groups.map(g => [
+    g.support.length && 'hỗ trợ từ ' + g.support.join(', '),
+    g.pressure.length && 'cần lưu ý ' + g.pressure.join(', '),
+    g.flags && 'có ' + g.flags,
+  ].filter(Boolean).join(', ')).map((s,i) => s && groups[i]!.title + ' — ' + s).filter(Boolean);
+  const references = notes.map(([section,text]) => text + ' (Tân Biên II, mục ' + section + ')').join(' ');
+  return { limited, linkedOnly, caution, focus, overview: notes[0]?.[1], basis, references,
+    explanation: [references, ...reasons, linked.length < 3 && 'Chưa đủ dữ liệu tam hợp và xung chiếu.',
+      !p.majorStars.length && 'Không tính chính tinh ở đối cung như một sao đồng cung.',
+      name === 'Nô Bộc' && 'Cần đối chiếu thêm Mệnh (mục 9.1).',
+    ].filter(Boolean).join('. ') };
+}

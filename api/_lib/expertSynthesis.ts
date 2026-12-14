@@ -1,3 +1,4 @@
+import { palaceContext } from '../../shared/palaceContext.js';
 import { relationshipReading } from '../../shared/relationship.js';
 import type { NormalizedBirthTemporal } from 'sovana-geo-time';
 import {
@@ -697,57 +698,15 @@ function summarizePalaceBrief(palace: ZiweiPalaceIR): string {
 
 export function describeCrossPalaceCausality(
   sheet: ZiweiChartIR,
-  scoreMap: Map<number, ExpertPalaceScore>,
+  _scoreMap: Map<number, ExpertPalaceScore>,
   palace: ZiweiPalaceIR,
 ): string {
-  const opp = sheet.palaces[(palace.branchIndex + 6) % 12]!;
-  const tri1 = sheet.palaces[(palace.branchIndex + 4) % 12]!;
-  const tri2 = sheet.palaces[(palace.branchIndex + 8) % 12]!;
-  const selfScore = scoreMap.get(palace.branchIndex);
-  const oppScore = scoreMap.get(opp.branchIndex);
-  const tri1Score = scoreMap.get(tri1.branchIndex);
-  const tri2Score = scoreMap.get(tri2.branchIndex);
-
-  const selfLocalSatCount = (selfScore?.satStars ?? []).filter(
-    (s) => STRONG_SAT_STARS.has(s) || s === 'Hóa Kỵ',
-  ).length;
-  const selfHasPosSihua = [...palace.majorStars, ...palace.minorStars].some(
-    (s) => s.sihuaTransform === 'Hóa Lộc' || s.sihuaTransform === 'Hóa Quyền' || s.sihuaTransform === 'Hóa Khoa',
-  );
-  const selfHasKy = [...palace.majorStars, ...palace.minorStars].some((s) => s.sihuaTransform === 'Hóa Kỵ');
-
-  const externalCatCount =
-    (oppScore?.catStars.length ?? 0) + (tri1Score?.catStars.length ?? 0) + (tri2Score?.catStars.length ?? 0);
-  const externalSatCount =
-    ((oppScore?.satStars ?? []).filter((s) => STRONG_SAT_STARS.has(s) || s === 'Hóa Kỵ').length) +
-    ((tri1Score?.satStars ?? []).filter((s) => STRONG_SAT_STARS.has(s) || s === 'Hóa Kỵ').length) +
-    ((tri2Score?.satStars ?? []).filter((s) => STRONG_SAT_STARS.has(s) || s === 'Hóa Kỵ').length);
-
-  const oppAnchor =
-    opp.voChinhDieu || opp.majorStars.length === 0
-      ? `đối cung ${opp.palaceName} (${opp.branchVi}) Vô Chính Diệu`
-      : `đối cung ${opp.palaceName}`;
-
-  const localClause = selfHasKy
-    ? 'Ở nội tại dễ gặp vướng mắc hoặc tự đặt áp lực cao cho bản thân'
-    : selfHasPosSihua
-      ? 'Bản thân mảng này có lực tự thân chủ động và dễ tạo điểm nhấn rõ'
-      : selfLocalSatCount > 0
-        ? 'Ngay bên trong dễ nảy sinh vài áp lực bất ngờ nếu thiếu chuẩn bị kỹ'
-        : palace.voChinhDieu
-          ? 'Nền tảng gốc mang tính linh hoạt cao, dễ thích nghi theo hoàn cảnh xung quanh'
-          : 'Nền tảng nội tại giữ được nhịp phát triển tương đối đều';
-
-  let externalClause: string;
-  if (externalCatCount >= externalSatCount + 2) {
-    externalClause = `bù lại, ảnh hưởng từ ${oppAnchor} và cụm tam hợp ${tri1.palaceName} – ${tri2.palaceName} nâng đỡ khá thuận, biết mở lòng hợp tác sẽ gặp người trợ giúp đúng lúc.`;
-  } else if (externalSatCount >= externalCatCount + 2) {
-    externalClause = `đồng thời sức ép từ ${oppAnchor} cùng cụm tam hợp ${tri1.palaceName} – ${tri2.palaceName} đòi hỏi giữ nguyên tắc chặt, tránh quyết định vội khi chưa đủ thông tin.`;
-  } else {
-    externalClause = `tác động qua lại từ ${oppAnchor} cùng cụm tam hợp ${tri1.palaceName} – ${tri2.palaceName} ở mức cân bằng, kết quả phụ thuộc lớn vào sự chủ động của bạn.`;
-  }
-
-  return `${localClause}; ${externalClause}`;
+  const context = palaceContext(palace, sheet.palaces);
+  const opposite = sheet.palaces.find(p => p.branchIndex === (palace.branchIndex + 6) % 12);
+  const anchor = opposite && !opposite.majorStars.length
+    ? 'Cần lưu ý đối cung ' + opposite.palaceName + ' (' + opposite.branchVi + ') Vô Chính Diệu.'
+    : '';
+  return [anchor,context.explanation].filter(Boolean).join(' ') || 'Cần xét riêng các sao tại cung, tam hợp và đối cung.';
 }
 
 export function describeLaiNhanCungVi(multiSihua: ZiweiMultiLayerSihuaIR): string {
@@ -956,7 +915,7 @@ export function buildDaiHanRoadmap(
           : 'Vận tích lũy & củng cố';
 
     const { starPhraseVi } = getPalaceMajorProfile(p);
-    const ttNote = p.tuanTrung || p.trietLo ? ' (Tuần/Triệt: đầu chậm, sau vững)' : '';
+    const ttNote = p.tuanTrung || p.trietLo ? ' (có Tuần hoặc Triệt, cần xét thêm sao hội chiếu)' : '';
     const opp = sheet.palaces[(p.branchIndex + 6) % 12]!;
     const keyCat = sc.catStars[0];
     const keySat = sc.satStars.find((s) => STRONG_SAT_STARS.has(s) || s === 'Hóa Kỵ');
@@ -1249,7 +1208,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         menh.voChinhDieu
           ? ` Do Mệnh Vô Chính Diệu mượn lực đối cung ${oppMenh.palaceName} (${oppMenh.branchVi}), bạn thích nghi nhanh nhưng cần giữ chuẩn mực gốc.`
           : ''
-      }${menh.tuanTrung || menh.trietLo ? ' Có Tuần/Triệt trấn cung nên càng đi qua trải nghiệm càng trầm ổn.' : ''}`,
+      }${menh.tuanTrung || menh.trietLo ? ' Có Tuần hoặc Triệt, cần đối chiếu thêm các sao hội hợp.' : ''}`,
       keyTakeawayVi: `Điểm nhận diện: ${menhInfo.profile.archetypeShort}.`,
       palacesUsed: ['Mệnh', ...(menh.voChinhDieu ? [oppMenh.palaceName] : [])],
       starsUsed: getEffectiveMajorStars(menh).map((s) => s.name),
@@ -1470,7 +1429,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     layer1Practical: {
       bottomLineVi: `${roleFitByAge}`,
       paragraphsVi: [
-        `Trong công việc, bạn có thể thử nhóm việc: ${quanInfo.profile.careerFit}.${quan.tuanTrung || quan.trietLo ? ' Chặng đầu đi làm thường đổi môi trường hoặc thử vài hướng trước khi ổn định vị thế chắc chắn.' : ''} ${
+        `Trong công việc, bạn có thể thử nhóm việc: ${quanInfo.profile.careerFit}.${quan.tuanTrung || quan.trietLo ? ' Cần xét thêm ảnh hưởng của Tuần hoặc Triệt trước khi nhận xét về độ ổn định.' : ''} ${
           isPhiTinh
             ? describePhiTinhPalaceCausality(multiSihua, quan)
             : describeCrossPalaceCausality(sheet, scoreByBranch, quan)
@@ -1557,7 +1516,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         }`,
         `Về nhà cửa và tài sản tích lũy lâu dài: ${
           dien.tuanTrung || dien.trietLo
-            ? 'chỗ ở hoặc tài sản đầu đời dễ có sự chuyển đổi rồi mới an cư vững chắc từ trung vận.'
+            ? 'cần phân biệt tài sản gia đình để lại với phần bạn có thể tự duy trì.'
             : dienScore.score >= 70
               ? 'nền tích sản sáng, thuận chuyển hóa dần thu nhập nghề nghiệp sang nhà đất hoặc tài sản bền vững.'
               : 'khi giao dịch nhà đất hay vay mua tài sản cần kiểm tra kỹ giấy tờ pháp lý và tính nhẹ tiền trả góp.'
@@ -1612,6 +1571,8 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
 
   // Chapter 4: Tình Duyên, Hôn Nhân & Con Cái
   const relationship = relationshipReading(phuThe);
+  const couple = isPhiTinh ? undefined : palaceContext(phuThe,sheet.palaces);
+  const children = isPhiTinh ? undefined : palaceContext(tuTuc,sheet.palaces);
   const hasLateMarriageSignal =
     !!relationship ||
     phuThe.trietLo ||
@@ -1641,17 +1602,17 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     hanSeal: '夫',
     palacesLabelVi: `Phu Thê (${phuThe.branchVi}) · Tử Tức (${tuTuc.branchVi}) · Quan Lộc (${quan.branchVi})`,
     layer1Practical: {
-      bottomLineVi: relationship?.overview ?? (hasLateMarriageSignal
+      bottomLineVi: couple?.overview ?? relationship?.overview ?? (hasLateMarriageSignal
         ? 'Khi chưa đồng thuận về việc chung, hãy dành thời gian làm rõ mong đợi của mỗi người.'
         : 'Hãy xem hai người thống nhất ra sao về tiền bạc, thời gian và cách chia sẻ việc nhà.'),
       paragraphsVi: [
-        relationship?.source ?? `Trong chuyện tình cảm và hôn nhân: ${phuTheInfo.profile.loveStyle}. ${
+        relationship ? [relationship.source,couple?.explanation].filter(Boolean).join(' ') : `Trong chuyện tình cảm và hôn nhân: ${phuTheInfo.profile.loveStyle}. ${
           isPhiTinh
             ? describePhiTinhPalaceCausality(multiSihua, phuThe)
             : describeCrossPalaceCausality(sheet, scoreByBranch, phuThe)
         }`,
         `${
-          relationship ? relationship.caution : phuThe.trietLo || phuThe.tuanTrung
+          relationship ? relationship.caution : couple?.caution ? couple.caution : phuThe.trietLo || phuThe.tuanTrung
             ? 'Nhịp gắn bó tình cảm thường chín chậm hơn chút hoặc cần đi qua vài thử thách để hiểu sâu tính nết của nhau rồi mới bền.'
             : 'Tiến trình tình cảm tương đối liền mạch nếu hai người giữ được sự chia sẻ thẳng thắn.'
         }${
@@ -1659,7 +1620,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
             ? ' Môi trường bên ngoài và áp lực công việc dễ lấn sang đời sống riêng, nhắc bạn tách rạch ròi việc chung khỏi không khí gia đình.'
             : ''
         } ${phuTheTimingVi}`,
-        `Về đường con cái: nếu đang chăm sóc trẻ, bạn thường lắng nghe mong muốn của trẻ hay đặt ra mục tiêu trước?`,
+        children?.overview ?? `Về đường con cái: nếu đang chăm sóc trẻ, bạn thường lắng nghe mong muốn của trẻ hay đặt ra mục tiêu trước?`,
       ],
       highlightsVi: [
         `Phu Thê (${phuThe.branchVi}): ${phuTheScore.score}/100 · ${describeAnnualShiftPlain(phuTheScore, targetYear)}`,

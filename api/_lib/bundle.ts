@@ -1,3 +1,4 @@
+import { palaceContext } from '../../shared/palaceContext.js';
 import { evaluateChartRules } from './chartRules.js';
 import { resolveReadingHour } from './readingHour.js';
 import {
@@ -558,7 +559,23 @@ function buildDomainSections(
   }
 
   // Keep mappedChips dual-silo so ScholarlyXRayDrawer & CROSS_SILO conflicts remain intact
-  const mappedChips = report.nodes.map((n) => nodeToProvenanceChip(n, conflictNodeSet, kbRuleMap));
+  const palaces = activeSheet.palacesByBranch as ReturnType<typeof mapZiweiSheet>['palacesByBranch'];
+  const hasPalaces = !isInvariantIntersection && palaces.length === 12;
+  const contexts = new Map<string, ReturnType<typeof palaceContext>>();
+  const mappedChips = report.nodes.map(n => {
+    const chip = nodeToProvenanceChip(n, conflictNodeSet, kbRuleMap);
+    if (!hasPalaces || !/^VM-(CT|ST)-/.test(n.nodeId)) return chip;
+    const when = kbRuleMap.get(n.nodeId)?.when;
+    const fact = when?.op === 'and' ? when.args[0] : when;
+    if (!fact || !('palace' in fact)) return chip;
+    const palace = palaces.find(p => p.palaceName === fact.palace ||
+      (fact.palace === 'Nô Bộc' && p.palaceName === 'Giao Hữu'));
+    if (!palace) return chip;
+    const reading = contexts.get(fact.palace) ?? palaceContext(palace,palaces);
+    contexts.set(fact.palace,reading);
+    const detail = reading.overview ?? 'Điều cần đối chiếu là ' + reading.focus + '.';
+    return { ...chip, claimVi: chip.claimVi + ' ' + detail };
+  });
   const sanitizedConflicts = sanitizeConflicts(report.conflicts);
 
   const excludedZiweiSilo = input.activeSilo === 'nam-phai' ? 'toan-thu' : 'nam-phai';
@@ -568,8 +585,6 @@ function buildDomainSections(
   const conflictsByDomain = (domains: string[]) =>
     sanitizedConflicts.filter((c) => domains.includes(c.domain));
 
-  const palaces = activeSheet.palacesByBranch as ReturnType<typeof mapZiweiSheet>['palacesByBranch'];
-  const hasPalaces = !isInvariantIntersection && palaces.length === 12;
   const menhPalace = hasPalaces ? palaces[activeSheet.menhBranch] : undefined;
   const quanPalace = hasPalaces ? palaces[(activeSheet.menhBranch + 4) % 12] : undefined;
   const taiPalace = hasPalaces ? palaces[(activeSheet.menhBranch + 8) % 12] : undefined;

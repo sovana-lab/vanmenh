@@ -1,0 +1,76 @@
+import type { VanmenhRuleIR } from '@vanmenh/kb';
+
+// Topic locators from kb/brightness-review.csv, not proof of the old prose.
+// Repeated section numbers in this edition must be read with the star name.
+const topics: Record<string, Record<string,string>> = {
+  'Mệnh': {"Tử Vi": "4.2.1", "Thiên Cơ": "4.2.6", "Thái Dương": "4.2.5", "Vũ Khúc": "4.2.4", "Thiên Đồng": "4.2.3", "Liêm Trinh": "4.2.2", "Thiên Phủ": "4.2.7", "Thái Âm": "4.2.8", "Tham Lang": "4.2.9", "Cự Môn": "4.2.10", "Thiên Tướng": "4.2.11", "Thiên Lương": "4.2.12", "Thất Sát": "4.2.13", "Phá Quân": "4.2.14"},
+  'Quan Lộc': {"Tử Vi": "8.1", "Thiên Cơ": "8.6", "Thái Dương": "8.5", "Vũ Khúc": "8.4", "Thiên Đồng": "8.3", "Liêm Trinh": "8.2", "Thiên Phủ": "8.7", "Thái Âm": "8.8", "Tham Lang": "8.9", "Cự Môn": "8.10", "Thiên Tướng": "8.11", "Thiên Lương": "8.12", "Thất Sát": "8.13", "Phá Quân": "8.14"},
+  'Tài Bạch': {"Tử Vi": "12.1", "Thiên Cơ": "12.6", "Thái Dương": "12.5", "Vũ Khúc": "12.4", "Thiên Đồng": "12.3", "Liêm Trinh": "12.2", "Thiên Phủ": "12.7", "Thái Âm": "12.8", "Tham Lang": "12.9", "Cự Môn": "12.10", "Thiên Tướng": "12.11", "Thiên Lương": "12.12", "Thất Sát": "12.13", "Phá Quân": "12.14"},
+  'Phu Thê': {"Tử Vi": "14.1", "Thiên Cơ": "14.6", "Thái Dương": "14.5", "Vũ Khúc": "14.4", "Thiên Đồng": "14.3", "Liêm Trinh": "14.2", "Thiên Phủ": "14.7", "Thái Âm": "14.8", "Tham Lang": "14.9", "Cự Môn": "14.10", "Thiên Tướng": "14.11", "Thiên Lương": "14.12", "Thất Sát": "14.13", "Phá Quân": "14.14"},
+  'Điền Trạch': {"Tử Vi": "7.1", "Thiên Cơ": "7.6", "Thái Dương": "7.5", "Vũ Khúc": "7.4", "Thiên Đồng": "7.3", "Liêm Trinh": "7.2", "Thiên Phủ": "7.7", "Thái Âm": "7.8", "Tham Lang": "7.8", "Cự Môn": "7.9", "Thiên Tướng": "7.10", "Thiên Lương": "7.11", "Thất Sát": "7.13", "Phá Quân": "7.14"},
+  'Phúc Đức': {"Tử Vi": "6.1.1", "Thiên Cơ": "6.1.6", "Thái Dương": "6.1.5", "Vũ Khúc": "6.1.4", "Thiên Đồng": "6.1.3", "Liêm Trinh": "6.1.2", "Thiên Phủ": "6.1.7", "Thái Âm": "6.1.8", "Tham Lang": "6.1.9", "Cự Môn": "6.1.10", "Thiên Tướng": "6.1.11", "Thiên Lương": "6.1.12", "Thất Sát": "6.1.13", "Phá Quân": "6.1.14"},
+  'Thiên Di': {"Tử Vi": "10.1", "Thiên Cơ": "10.6", "Thái Dương": "10.5", "Vũ Khúc": "10.4", "Thiên Đồng": "10.3", "Liêm Trinh": "10.2", "Thiên Phủ": "10.7", "Thái Âm": "10.8", "Tham Lang": "10.9", "Cự Môn": "10.10", "Thiên Tướng": "10.11", "Thiên Lương": "10.12", "Thất Sát": "10.13", "Phá Quân": "10.14"},
+  'Tật Ách': {"Tử Vi": "11.1.1", "Thiên Cơ": "11.2.5", "Thái Dương": "11.2.4", "Vũ Khúc": "11.2.3", "Thiên Đồng": "11.2.2", "Liêm Trinh": "11.2.1", "Thiên Phủ": "11.1.1", "Thái Âm": "11.2.6", "Tham Lang": "11.2.7", "Cự Môn": "11.2.8", "Thiên Tướng": "11.2.9", "Thiên Lương": "11.2.10", "Thất Sát": "11.2.11", "Phá Quân": "11.2.12"},
+  'Huynh Đệ': {"Tử Vi": "15.2.1", "Thiên Cơ": "15.2.6", "Thái Dương": "15.2.5", "Vũ Khúc": "15.2.4", "Thiên Đồng": "15.2.3", "Liêm Trinh": "15.2.2", "Thiên Phủ": "15.2.7", "Thái Âm": "15.2.8", "Tham Lang": "15.2.9", "Cự Môn": "15.2.10", "Thiên Tướng": "15.2.11", "Thiên Lương": "15.2.12", "Thất Sát": "15.2.13", "Phá Quân": "15.2.14"},
+  'Tử Tức': {"Tử Vi": "13.2.1", "Thiên Cơ": "13.3.6", "Thái Dương": "13.2.5", "Vũ Khúc": "13.2.4", "Thiên Đồng": "13.2.3", "Liêm Trinh": "13.2.2", "Thiên Phủ": "13.3.7", "Thái Âm": "13.3.8", "Tham Lang": "13.3.9", "Cự Môn": "13.3.10", "Thiên Tướng": "13.3.11", "Thiên Lương": "13.3.12", "Thất Sát": "13.3.13", "Phá Quân": "13.3.14"},
+  'Nô Bộc': {"Tử Vi": "9.1", "Thiên Cơ": "9.1", "Thái Dương": "9.1", "Vũ Khúc": "9.1", "Thiên Đồng": "9.1", "Liêm Trinh": "9.1", "Thiên Phủ": "9.1", "Thái Âm": "9.1", "Tham Lang": "9.1", "Cự Môn": "9.1", "Thiên Tướng": "9.1", "Thiên Lương": "9.1", "Thất Sát": "9.1", "Phá Quân": "9.1"},
+  'Phụ Mẫu': {"Tử Vi": "5.2.1", "Thiên Cơ": "5.2.6", "Thái Dương": "5.2.5", "Vũ Khúc": "5.2.4", "Thiên Đồng": "5.2.3", "Liêm Trinh": "5.2.2", "Thiên Phủ": "5.2.7", "Thái Âm": "5.2.8", "Tham Lang": "5.2.9", "Cự Môn": "5.2.10", "Thiên Tướng": "5.2.11", "Thiên Lương": "5.2.12", "Thất Sát": "5.2.13", "Phá Quân": "5.2.14"},
+};
+
+const qualifications: Record<string,string> = {
+  'VM-CC-019': 'Tham Lang sáng tại Tài Bạch có Hỏa Tinh hội về. Mục 19.2.9 xét Mệnh hoặc Quan Lộc, không xác lập lợi tài ở đây.',
+  'VM-CC-020': 'Tham Lang miếu hoặc vượng gặp Linh Tinh đồng cung tại Mệnh. Mục 4.2.9 nhấn mạnh tài ứng biến, không bảo đảm thành công.',
+  'VM-CC-043': 'Mệnh có chính tinh sáng gặp Triệt. Cần xét riêng tổ hợp sao trước khi nhận xét về giai đoạn đầu đời.',
+  'VM-CC-044': 'Mệnh có chính tinh hãm gặp Tuần hoặc Triệt. Chưa đủ căn cứ để chuyển kết luận cả cung sang thuận lợi.',
+  'VM-CC-045': 'Tật Ách gặp Tuần hoặc Triệt. Không dùng dấu hiệu này để suy đoán bệnh hoặc bảo đảm sức khỏe.',
+  'VM-CC-047': 'Điền Trạch gặp Tuần. Mục 7.32 và 7.33 phân biệt trường hợp có thêm Triệt đồng cung.',
+  'VM-CC-066': 'Mệnh có chính tinh sáng gặp Tuần hoặc Triệt. Chưa thể từ đó kết luận giai đoạn sau sẽ thuận hơn.',
+  'VM-CC-067': 'Tuần hoặc Triệt gặp chính tinh hãm tại Mệnh. Cần xét riêng sao và vị trí, không mặc định đổi hung thành cát.',
+  'VM-CC-068': 'Mệnh và Thân gặp Tuần, Triệt. Cần xét các sao tại từng cung trước khi nhận xét về đường đời.',
+};
+
+// A match is evidence of a placement only. Contextual readings are composed
+// from the chart in shared/palaceContext before presentation, never as votes.
+export function palaceEvidence(rule: VanmenhRuleIR): VanmenhRuleIR {
+  const claim = qualifications[rule.id];
+  if (claim) {
+    const { hanziOriginal, hanViet, literalMeaningVi, ...base } = rule;
+    return { ...base, claimVi: claim, polarity: 'TRUNG', classicalStatus: 'editorial_synthesis',
+      when: rule.id === 'VM-CC-020' ? { op:'and', args:[
+        {op:'star_brightness_in',star:'Tham Lang',palace:'Mệnh',levels:['Miếu','Vượng']},
+        {op:'star_in_palace',star:'Linh Tinh',palace:'Mệnh'},
+      ] } : rule.when,
+      classicalSource: rule.id === 'VM-CC-020' ? 'Diễn giải · Tân Biên II mục 4.2.9'
+        : rule.id === 'VM-CC-019' ? 'Đối chiếu giới hạn · Tân Biên II mục 19.2.9' : rule.classicalSource,
+      actionableAdviceVi:'Đối chiếu điều kiện tại từng cung trước khi áp dụng.' };
+  }
+  if (!/^VM-(CT|ST)-/.test(rule.id)) return rule;
+  const when = rule.when;
+  const fact = when.op === 'and' ? when.args[0] : when;
+  if (!fact || !('palace' in fact)) throw new Error('Missing palace for ' + rule.id);
+  const palace = fact.palace;
+  let placement: string;
+  let stars: string[];
+  if (fact.op === 'star_brightness_in') {
+    stars = [fact.star];
+    placement = fact.star + ' ở ' + palace + ' thuộc nhóm ' + fact.levels.join('/');
+  } else if (fact.op === 'star_co_located') {
+    stars = [...fact.stars];
+    placement = stars.join(' và ') + ' đồng cung tại ' + palace;
+  } else if (fact.op === 'vo_chinh_dieu' && when.op === 'and') {
+    stars = [];
+    placement = palace + ' không có chính tinh, ' + (when.args[1]?.op === 'not' ? 'không gặp' : 'gặp') + ' Tuần hoặc Triệt';
+  } else throw new Error('Review predicate for ' + rule.id);
+  const refs = stars.map(star => {
+    const section = topics[palace]?.[star];
+    if (!section) throw new Error('Missing section for ' + rule.id);
+    return star + ' mục ' + section;
+  });
+  const { hanziOriginal, hanViet, literalMeaningVi, ...base } = rule;
+  return { ...base, classicalStatus:'editorial_synthesis', polarity:'TRUNG',
+    claimVi: placement + '.',
+    classicalSource: 'Đối chiếu vị trí · Tân Biên II · ' + (refs.join(', ') || 'mục 1.6, vô chính diệu'),
+    actionableAdviceVi: palace === 'Nô Bộc' ? 'Xét cùng Mệnh theo mục 9.1 trước khi nhận định về cộng sự.'
+      : 'Đối chiếu sao tại cung, hai cung tam hợp, đối cung và vị trí Tuần, Triệt.',
+  };
+}

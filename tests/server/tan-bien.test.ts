@@ -108,3 +108,26 @@ it('never infers brightness from Tuần or Triệt, or marital harmony from Th�
     expect(row.classicalSource).toContain('mục 14.');
   }
 });
+
+it('keeps all 504 placement predicates separate from unconditional judgments', async () => {
+  await ensureServerDataReady();
+  const rows = getKbRules().filter(r => /^VM-(CT|ST)-/.test(r.id));
+  expect(rows).toHaveLength(504);
+  for (const r of rows) {
+    expect(r.polarity).toBe('TRUNG');
+    expect(r.classicalStatus).toBe('editorial_synthesis');
+    expect(r.classicalSource).toContain('mục');
+    expect(r.hanziOriginal).toBeUndefined();
+  }
+});
+
+it('does not apply Tham Linh from another palace or reverse polarity by obstruction alone', async () => {
+  await ensureServerDataReady();
+  const get = (id:string) => getKbRules().find(r=>r.id==='VM-CC-'+id)!;
+  expect(get('020').when).toMatchObject({op:'and',args:[
+    {star:'Tham Lang',levels:['Miếu','Vượng']},
+    {op:'star_in_palace',star:'Linh Tinh',palace:'Mệnh'},
+  ]});
+  for(const id of ['019','043','044','045','047','066','067','068'])
+    expect(get(id).polarity).toBe('TRUNG');
+});
