@@ -4,7 +4,7 @@
 
 Bảng palace-evidence.csv gồm 42 dòng cho mỗi cung. Có 336 điều kiện độ sáng, 24 điều kiện vô chính diệu và 144 điều kiện song tinh. Bảng giữ lời cũ để truy vết. API tách nhãn cát hung của 504 dòng này khỏi kết luận về cả cung. TRUNG ở đây nghĩa là chỉ xác nhận vị trí, không có nghĩa tốt xấu cân bằng. Bản KB thô vẫn còn nguyên văn cũ. Không dùng trực tiếp bản thô để dựng luận giải.
 
-Bảng sáng kiểm tra 14 chính tinh ở 12 địa chi. Cột PDF của dòng độ sáng chỉ vị trí **mục luận**, còn vị trí bảng sáng nằm ở brightness-review.csv. Với 76 dòng song tinh trong pairReadings.ts, kiểm tra cả hai sao, chi cho phép, mục, số dòng và câu tại trang PDF. Các lời giải là diễn đạt hiện đại có chọn lọc. Trùng đoạn PDF không chứng nhận lời giải thích. Các dòng song tinh còn lại có thể có nhánh riêng trong palaceContext.ts hoặc chỉ được xác nhận vị trí. Không suy số con, bệnh tật hay tuổi thọ từ các đoạn cổ.
+Bảng sáng kiểm tra 14 chính tinh ở 12 địa chi. Cột PDF của dòng độ sáng chỉ vị trí **mục luận**, còn vị trí bảng sáng nằm ở brightness-review.csv. Với 76 dòng song tinh trong pairReadings.ts, kiểm tra cả hai sao, chi cho phép, mục, số dòng và câu tại trang PDF. Các lời giải là diễn đạt hiện đại có chọn lọc. Trùng đoạn PDF không chứng nhận lời giải thích. 68 dòng còn lại có quyết định riêng trong pair-review.json. Mỗi quyết định được gắn với mã băm điều kiện và lời cũ. Thay đổi một trong hai sẽ yêu cầu rà lại. Các dòng có nhiều vị trí PDF được liệt kê theo thứ tự xuất hiện của đoạn đối chiếu. Không suy số con, bệnh tật hay tuổi thọ từ các đoạn cổ.
 
 ## Những khác biệt cần giữ
 
@@ -23,9 +23,35 @@ Bảng sáng kiểm tra 14 chính tinh ở 12 địa chi. Cột PDF của dòng 
 | Phu Thê | Cự Môn đơn thủ tại Tý, Ngọ, Hợi có thể đẹp đôi nhưng bất hòa. Vũ Phủ cần tách tiền bạc khỏi hòa khí. | 14.10, 14.4 |
 | Huynh Đệ | Tách thành tựu từng người khỏi sự hòa thuận. | 15.2.10, 15.2.13–15 |
 
+## Quyết định về 68 dòng song tinh
+
+| Kết quả | Số dòng | Cách dùng |
+|---|---:|---|
+| Theo chi | 13 | Tách Dần khỏi Thân và Mão khỏi Dậu. |
+| Có điều kiện | 22 | Chỉ áp dụng phần có đủ căn cứ. Nếu thiếu can năm, sao hoặc quan hệ cần thiết, không suy thêm. |
+| Loại | 20 | Bỏ lời cũ về bệnh, sinh sản, số con, đặc điểm hình thể hoặc dự báo ngoài phạm vi của đoạn sách. |
+| Chưa đủ | 12 | Không khẳng định từ hai đoạn nói về từng sao riêng, hoặc tự chọn một nhóm của bảng 9.1. |
+| Dị bản | 1 | ST-057. Bản PDF 04 trang 29 và 30 ghi Thìn, Dần ở mục 8.6 và 8.8. Chỉ dùng nhánh Dần. Chưa có căn cứ sửa Thìn thành Thân. |
+
+Các quyết định trên áp dụng cho lời cũ của từng dòng. Một cặp không đạt vẫn có thể có lời giải khác nếu lá số thỏa một điều kiện độc lập. Không dùng số dòng đã đối chiếu làm số dòng được xác nhận đúng.
+
+## Điểm nền trong API Vận Mệnh
+
+Điểm là quy ước phần mềm. Sách không cung cấp thang 100. Chỉ lớp computeExpertPalaceScores của Nam Phái dùng hiệu chỉnh. WASM gốc, Toàn Thư và Phi Tinh giữ nguyên. Cung có tổ hợp hỗ trợ đặc biệt được so với một lần chạy đối chứng bỏ tác nhân bị trừ tại chính cung ấy. Lấy mức cao hơn để bỏ phạt sai, không tự cộng thưởng. Với cản trở rõ ràng thì dùng mức thấp hơn để tránh thưởng do chính tinh hãm. Không đưa kết quả đối chứng sang điểm của cung khác.
+
+Các trường hợp có xung đột rõ về quan hệ gia đình hoặc cộng sự được giới hạn ở 69, ngay dưới ngưỡng Thuận Lợi 70. Đây là giới hạn biên tập có thể điều chỉnh, chưa được hiệu chuẩn bằng dữ liệu thực nghiệm. Điểm năm giữ biến động theo năm của bộ máy, tính lại từ điểm nền khi nền đổi. Không biến điểm thành xác suất dự báo.
+
+## Ngoại lệ có kiểm thử
+
+- Mục 7.33 ưu tiên trường hợp Điền Trạch bị cả Tuần lẫn Triệt. Tách 7.63 khi vô chính diệu. Không chuyển mô tả siêu nhiên ở 7.62 thành sự kiện.
+- Mục 9.1 dùng Mệnh và Nô Bộc, tham chiếu chính tinh đối diện khi cần. Hai sao khác nhóm hoặc độ sáng không đồng nhất không đủ để tự chọn một hàng.
+- Mục 10.5 có chữ Tuần lặp ở dòng 10975. Chỉ xét Tuần hoặc Kỵ tại cung, không suy chữ thứ hai là Triệt.
+- Mục 15.2.36 có Tang Môn thay cho 15.2.35 khi cùng gặp Tử Vi, Tả Phụ, Hữu Bật.
+- Kiểm tra thêm tests/server/pair-score.test.ts về điểm, nhãn, dữ liệu gốc và ranh giới trường phái.
+
 ## Hạn chế
 
-Danh sách sao hiển thị theo nơi tọa thủ. Chỉ các tổ hợp đã mã hóa có diễn giải riêng. Nhóm hỗ trợ và trở ngại là gợi ý biên tập, chưa có bảng ngoại lệ đầy đủ cho mọi phụ tinh hay tổ hợp nhiều sao. Các đoạn liên quan Tuần, Triệt được diễn giải thận trọng, chưa mô phỏng mọi trường hợp đảo nghĩa theo từng mục. Điểm số nền và các trường phái khác vẫn là hệ riêng. Các ví dụ đời sống không phải là nguyên văn hay bằng chứng dự đoán.
+Danh sách sao hiển thị theo nơi tọa thủ. Chỉ các tổ hợp đã mã hóa có diễn giải riêng. Nhóm hỗ trợ và trở ngại là gợi ý biên tập, chưa có bảng ngoại lệ đầy đủ cho mọi phụ tinh hay tổ hợp nhiều sao. Các đoạn liên quan Tuần, Triệt được diễn giải thận trọng, chưa mô phỏng mọi trường hợp đảo nghĩa theo từng mục. Điểm hiệu chỉnh chỉ dùng trong các luồng gọi hàm API nêu trên. Bản máy tính điểm độc lập và công cụ tính năm quá khứ trong WASM chưa nhận các ngoại lệ này. Các ví dụ đời sống không phải là nguyên văn hay bằng chứng dự đoán.
 
 ## Tái kiểm tra
 

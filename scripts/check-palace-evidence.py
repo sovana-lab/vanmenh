@@ -1,5 +1,6 @@
 """Verify placement provenance, not the truth of a prediction or paraphrase."""
 import ast
+import hashlib
 import csv
 import json
 import re
@@ -58,6 +59,30 @@ for line in (root / 'shared/pairReadings.ts').read_text(encoding='utf8').splitli
     assert len(found)==1 and rid not in pair_notes, (rid, found)
     pair_notes[rid] = (section, pos, ' / '.join(found), note)
 
+# The other 68 statements include rejected and conditional readings.
+# Lock each decision to the predicate and the original Vietnamese claim.
+review = json.loads((root/'kb/pair-review.json').read_text(encoding='utf8'))
+assert len(review) == 68 and not review.keys() & pair_notes.keys()
+for rid, item in review.items():
+    rule = rules[rid]
+    digest = hashlib.sha256(json.dumps([rule['when'],rule['claimVi']],sort_keys=True).encode()).hexdigest()
+    assert digest == item['sha256'], rid
+    anchors = []
+    for pos in item['lines']:
+        phrase = ''.join(lines[pos].split())
+        assert phrase, (rid,pos)
+        found = [page for page,text in pages.items() if phrase in text]
+        if len(found) > 1:
+            # Repeated passages in volume 04. Anchor to the page of the
+            # Thái Dương heading at line 8104, then follow page breaks.
+            assert 8104 <= pos <= 11021
+            page = 2 + sum(line.count('\f') for line in lines[8105:pos+1])
+            found = [x for x in found if x == f'TanBien_04.pdf p.{page}']
+        assert len(found) == 1, (rid,pos,found)
+        anchors.append(found[0])
+    pair_notes[rid] = (item['section'], ', '.join(map(str,item['lines'])),
+                       ' / '.join(dict.fromkeys(anchors)), item['decision'] + ' · ' + item['reason'])
+assert set(pair_notes) == {rid for rid in rules if rid.startswith('VM-ST-')}
 rows = []
 for rid,r in sorted(rules.items()):
     cond = r['when']
@@ -72,14 +97,12 @@ for rid,r in sorted(rules.items()):
     elif fact['op']=='vo_chinh_dieu':
         proof = ['1.6','','','Xét đối cung riêng, không biến sao mượn thành sao tọa thủ.']
     else:
-        proof = [' / '.join(dict.fromkeys(x[5] for x in brightness.values()
-                                         if x[1] in fact['stars'] and x[2]==p)), '', '',
-                 'Chỉ xác nhận vị trí. Chưa duyệt lời luận cũ cho cả hai địa chi.']
+        raise AssertionError('Missing review ' + rid)
     rows.append([rid,p,r['polarity'],r['claimVi'],'TRUNG',*proof])
-assert len(rows)==504 and len(brightness)==336 and len(pair_notes)==76
+assert len(rows)==504 and len(brightness)==336 and len(pair_notes)==144
 with (root/'kb/palace-evidence.csv').open('w',encoding='utf-8-sig',newline='') as f:
     out = csv.writer(f,lineterminator='\n')
     out.writerow(['ID','Cung','Nhãn gốc','Lời cũ bị tách khỏi API','Nhãn vị trí','Mục tham khảo',
                   'Dòng đối chiếu','PDF','Giới hạn hoặc lời diễn giải có điều kiện'])
     out.writerows(rows)
-print(len(rows),'placements;',len(pair_notes),'paired passages found in PDF')
+print(len(rows),'placements;',len(pair_notes),'pair decisions with PDF anchors')
