@@ -131,3 +131,14 @@ it('does not apply Tham Linh from another palace or reverse polarity by obstruct
   for(const id of ['019','043','044','045','047','066','067','068'])
     expect(get(id).polarity).toBe('TRUNG');
 });
+
+it('applies the Tử Vi, Xương and Khúc source to Mệnh rather than Quan Lộc', () => {
+  const rule = reviewTanBien(rules.find(r => r.id === 'VM-CC-004')!);
+  expect(rule.when).toEqual({ op: 'and', args: [
+    { op: 'star_in_palace', star: 'Tử Vi', palace: 'Mệnh' },
+    { op: 'star_in_tam_phuong', star: 'Văn Xương', palace: 'Mệnh' },
+    { op: 'star_in_tam_phuong', star: 'Văn Khúc', palace: 'Mệnh' },
+  ] });
+  expect(rule.rarityPct).toBeUndefined();
+  expect(rule.frequencyBps).toBeUndefined();
+});

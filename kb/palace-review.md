@@ -157,3 +157,5 @@ Lặp lại trên Node 26.15.0 với chính gói bundle.func. Cả 12 tiến tr�
 Bổ sung mục 10.33 về Thiên Di với Tướng Quân, Phục Binh, Hồng Loan và Đào Hoa. Nguồn nhận định chuyện tình cảm dễ rắc rối. Lời nhắc kiểm chứng cam kết là gợi ý thực hành. Bảng đối chiếu hiện có 42 điều kiện, trong đó có 27 mục từ ba sao trở lên. Bộ palace-context đạt 46 bài.
 
 Trên Node 26.15.0, đợt tải HTTP cục bộ trước khi thêm mục 10.33 đạt 240/240 phản hồi trong năm phút, P95 285.31 ms, chậm nhất 454.43 ms. Sau khi thêm mục 10.33, dựng lại gói Vercel thành công. Chạy trực tiếp gói mới đạt 12/12 lần gọi lạnh, chậm nhất 249,38 ms, và 56/56 yêu cầu theo đợt, chậm nhất 1.072,35 ms ở mức 24 đồng thời. Thay đổi mục 10.33 nằm trong lớp diễn giải, không thay đổi bộ lập lá số.
+
+Đối chiếu thêm VM-CC-004 trong kho quy tắc API. Tân Biên II, mục 4.2.1, dòng 3070–3074 yêu cầu Tử Vi tọa Mệnh với Xương, Khúc hội hợp và luận thuận về vật chất. Bản cũ xét ba sao quanh Quan Lộc rồi suy ra năng lực nghề nghiệp. Quy tắc API sửa cung và kiểu tọa thủ, thay diễn giải, giữ nhóm công việc để tra cứu và bỏ tần suất tính trên điều kiện cũ.

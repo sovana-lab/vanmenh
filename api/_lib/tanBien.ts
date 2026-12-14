@@ -54,6 +54,18 @@ const topicSections: Record<string, string> = {
 
 export function reviewTanBien(rule: VanmenhRuleIR): VanmenhRuleIR {
   if (!rule.classicalSource.includes('Tân Biên')) return rule;
+  if (rule.id === 'VM-CC-004') {
+    const { hanziOriginal, hanViet, literalMeaningVi, rarityPct, frequencyBps, ...base } = rule;
+    return {
+      ...base,
+      when: all({ op: 'star_in_palace', star: 'Tử Vi', palace: 'Mệnh' },
+        meets('Văn Xương'), meets('Văn Khúc')),
+      claimVi: 'Tử Vi tọa Mệnh, gặp Văn Xương và Văn Khúc hội hợp. Sách xem đây là tổ hợp thuận về điều kiện vật chất.',
+      actionableAdviceVi: 'Khi cân nhắc công việc, hãy đối chiếu cơ hội thực tế và kinh nghiệm của bạn.',
+      classicalStatus: 'editorial_synthesis',
+      classicalSource: 'Diễn giải theo điều kiện trong Tân Biên, phần II mục 4.2.1',
+    };
+  }
   let when = rule.when;
   let claimVi = rule.claimVi;
   let reference = topicSections[rule.id] ?? '';
