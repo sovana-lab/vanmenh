@@ -109,7 +109,7 @@ async function runDesktopSuite(browser, target, tmpDir) {
       .boundingBox();
     assert.ok(
       desktopPrimaryCtaBox && desktopPrimaryCtaBox.y + desktopPrimaryCtaBox.height < 900,
-      'Desktop Step 1 primary CTA bottom must be < 900',
+      `Desktop Step 1 primary CTA bottom must be < 900; measured ${desktopPrimaryCtaBox ? (desktopPrimaryCtaBox.y + desktopPrimaryCtaBox.height).toFixed(1) : 'missing'}px`,
     );
 
     // Location Autocomplete scrollbar, spacing & gutter verification

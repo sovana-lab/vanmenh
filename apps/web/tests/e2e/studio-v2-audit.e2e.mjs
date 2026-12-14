@@ -60,6 +60,29 @@ async function assertNoOverflow(page, label) {
   );
 }
 
+async function assertLandingTargetSizes(page, label) {
+  const results = await page.evaluate(() => {
+    const selectors = [
+      '[data-testid="world-switch-east"]', '[data-testid="world-switch-west"]',
+      '[data-testid="global-audio-toggle"]', 'button[aria-label^="Giải thích:"]',
+      '[aria-label="Chọn chuẩn giờ lập lá số"] button',
+    ];
+    const visible = [...document.querySelectorAll(selectors.join(','))]
+      .map((el) => ({ el, box: el.getBoundingClientRect(), style: getComputedStyle(el) }))
+      .filter(({ box, style }) => box.width > 0 && box.height > 0 && style.visibility === 'visible');
+    return {
+      helpCount: visible.filter(({ el }) => el.getAttribute('aria-label')?.startsWith('Giải thích:')).length,
+      undersized: visible.filter(({ box }) => box.width < 43.5 || box.height < 43.5)
+        .map(({ el, box }) => ({
+          control: el.getAttribute('aria-label') ?? el.getAttribute('data-testid') ?? el.textContent?.trim(),
+          width: box.width, height: box.height,
+        })),
+    };
+  });
+  assert.ok(results.helpCount > 0, `[${label}] Expected visible landing help controls`);
+  assert.deepEqual(results.undersized, [], `[${label}] Landing targets below 44px: ${JSON.stringify(results.undersized)}`);
+}
+
 async function assertNoCriticalAxe(page, label) {
   const results = await new AxeBuilder({ page })
     .exclude('[data-testid="print-full-dossier"]')
@@ -143,6 +166,7 @@ async function main() {
       await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
       await page.waitForSelector('h1', { timeout: 10000 });
       await assertNoOverflow(page, `${vp.name}:landing`);
+      await assertLandingTargetSizes(page, `${vp.name}:landing`);
       await assertNoCriticalAxe(page, `${vp.name}:landing`);
       if (SCREENSHOT_DIR && vp.name === 'pc-1440') {
         await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'pc-1440-landing.png'), fullPage: false });
