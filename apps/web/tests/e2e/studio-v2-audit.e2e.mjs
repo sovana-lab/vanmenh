@@ -280,13 +280,9 @@ async function assertContextReadings(browser, baseUrl) {
         const card = page.getByTestId('plain-life-card-' + topic);
         await card.waitFor({ state: 'visible', timeout: 12_000 });
         result.push(await card.innerText());
-        await card.click();
-        const details = page.getByTestId('life-card-sheet');
-        await details.getByTestId('life-card-basis-toggle').click();
-        const basis = await details.getByTestId('life-card-basis-content').innerText();
+        await card.getByTestId('life-card-basis-toggle').click();
+        const basis = await card.getByTestId('life-card-basis-content').innerText();
         assert.ok(basis.includes(palace) && basis.includes(citation), basis);
-        await details.getByRole('button', { name: 'Đóng bảng đọc chi tiết', exact: true }).click();
-        await details.waitFor({ state: 'detached' });
       }
       return result;
     }
@@ -379,20 +375,13 @@ async function main() {
         await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'pc-1440-tier1-plain.png'), fullPage: true });
       }
 
-      // 3. Open Life Card Sheet
-      await page.locator('[data-testid="plain-life-card-su-nghiep"]').click();
-      await page.waitForSelector('[data-testid="life-card-sheet"]', { timeout: 5000 });
-      const lifeCard = page.getByTestId('life-card-sheet');
+      // 3. Read the inline topic and open its evidence.
+      const lifeCard = page.getByTestId('plain-life-card-su-nghiep');
       assert.equal(await lifeCard.getByText(/Nên ưu tiên|Nên tránh/).count(), 0);
       await lifeCard.getByTestId('life-card-basis-toggle').click();
       await lifeCard.getByTestId('life-card-basis-content').waitFor({ state: 'visible' });
-      await assertNoOverflow(page, `${vp.name}:lifecard-sheet`);
-      await assertNoCriticalAxe(page, `${vp.name}:lifecard-sheet`);
-      if (SCREENSHOT_DIR && vp.name === 'pc-1440') {
-        await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'pc-1440-tier1-lifecard-sheet.png'), fullPage: false });
-      }
-      await page.getByRole('button', { name: 'Đóng bảng đọc chi tiết' }).click();
-      await page.waitForSelector('[data-testid="life-card-sheet"]', { state: 'detached', timeout: 5000 });
+      await assertNoOverflow(page, `${vp.name}:life-card`);
+      await assertNoCriticalAxe(page, `${vp.name}:life-card`);
 
       // 4. Switch to Tier 2 (Toàn bàn 12 cung)
       await (vp.isMobile ? page.getByTestId('studio-mobile-nav').getByRole('tab', { name: /12 Cung/i }) : page.getByTestId('studio-tier-board-btn')).click();

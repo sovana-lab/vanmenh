@@ -378,7 +378,7 @@ export function EastStudioWorkspace({
                       className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3.5 text-sm font-medium text-[var(--ink-deep)] hover:border-[var(--border-strong)] cursor-pointer"
                     >
                       <ArrowLeft size={15} aria-hidden="true" />
-                      <span>Quay lại Đọc Dễ Hiểu</span>
+                      <span>Quay lại Luận giải</span>
                     </button>
                   </div>
                   <Suspense

@@ -158,7 +158,7 @@ async function verifyUnknownHour(page, { mobile = false, checkTheme = false } = 
   await page.getByRole('heading', { name: /Chưa hiển thị toàn bàn 12 cung khi giờ sinh chưa được xác nhận/ })
     .waitFor({ state: 'visible', timeout: 12_000 });
   assert.equal(await page.getByTestId('astrolabe-grid').count(), 0, label + ': general reading must leave the hour unlocked');
-  await (mobile ? navigation.getByRole('tab', { name: 'Dễ hiểu', exact: true })
+  await (mobile ? navigation.getByRole('tab', { name: 'Luận giải', exact: true })
     : page.getByTestId('studio-tier-plain-btn')).click();
   await reading.waitFor({ state: 'visible' });
   console.log('[vanmenh-e2e] ' + label + ' unknown-hour behavior: PASS (3 answers, manual table, no inferred lock)');
@@ -702,7 +702,7 @@ async function runMobileSuite(browser, target) {
     await castSixLines(page, true);
     await assertStateLayoutAndAxe(page, 'mobile:bazi-liuyao-dark');
 
-    await page.getByTestId('studio-mobile-nav').getByRole('tab', { name: 'Dễ hiểu', exact: true }).click();
+    await page.getByTestId('studio-mobile-nav').getByRole('tab', { name: 'Luận giải', exact: true }).click();
     await waitForExactReading(page);
     await verifyStudioUtilities(page, 'mobile:tien-ich-dark');
 

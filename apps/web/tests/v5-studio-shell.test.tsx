@@ -80,7 +80,7 @@ describe('V5-03 Studio v2 App Shell (Single-Row Top Bar + Mobile 4-Tab Bottom Na
     const bottomNav = screen.getByTestId('studio-mobile-nav');
     const tabs = Array.from(bottomNav.querySelectorAll('[role="tab"]'));
     expect(tabs.map((t) => t.textContent?.trim())).toEqual([
-      'Dễ hiểu',
+      'Luận giải',
       '12 Cung',
       'Công cụ',
       'Hồ sơ',

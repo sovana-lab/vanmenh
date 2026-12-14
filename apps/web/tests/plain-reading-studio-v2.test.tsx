@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   buildPlainReadingModel,
@@ -42,40 +42,22 @@ describe('Studio v2 — Plain-Vietnamese Translator & 2-Tier Architecture', () =
     expect(model.overallScholarlyBasis.cucMenhRawVi).toBeTruthy();
   });
 
-  it('renders Tier 1 PlainReadingView with hidden scholarly basis until expanded and opens LifeCardSheet', () => {
+  it('renders each topic inline once with optional evidence', () => {
     const profile = createDemoBirthProfile();
-    const onOpenBoard = vi.fn();
-
-    render(
-      <PlainReadingView
-        profile={profile}
-        bundle={MOCK_BUNDLE}
-        isInvariantBundle={false}
-        feedbackChartContext={null}
-        onOpenBoard={onOpenBoard}
-        onOpenBaziLiuyao={vi.fn()}
-        onOpenRectification={vi.fn()}
-      />,
-    );
-
-    expect(screen.getByTestId('plain-hero-verdict')).toBeTruthy();
-    expect(screen.queryByTestId('plain-primary-focus')).toBeNull();
-    expect(screen.getByTestId('plain-life-cards-grid')).toBeTruthy();
-    expect(screen.queryByTestId('plain-scholarly-content')).toBeNull();
-
-    expect(screen.queryByTestId('plain-scholarly-disclosure')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Xem chi tiết' }));
-    fireEvent.click(screen.getByTestId('plain-scholarly-disclosure'));
-    expect(screen.getByTestId('plain-scholarly-content')).toBeTruthy();
-
-    fireEvent.click(screen.getByTestId('plain-life-card-su-nghiep'));
-    const sheet = screen.getByTestId('life-card-sheet');
-    expect(sheet).toBeTruthy();
-    expect(sheet.textContent).not.toMatch(/Nên ưu tiên|Nên tránh/);
-    expect(screen.queryByTestId('life-card-basis-content')).toBeNull();
-
-    fireEvent.click(screen.getByTestId('life-card-basis-toggle'));
-    expect(screen.getByTestId('life-card-basis-content')).toBeTruthy();
+    const model = buildPlainReadingModel(MOCK_BUNDLE, profile);
+    render(<PlainReadingView profile={profile} bundle={MOCK_BUNDLE} isInvariantBundle={false}
+      feedbackChartContext={null} onOpenBoard={vi.fn()} onOpenBaziLiuyao={vi.fn()} onOpenRectification={vi.fn()} />);
+    for (const card of model.lifeCards) {
+      const topic = screen.getByTestId(`plain-life-card-${card.id}`);
+      expect(topic.tagName).toBe('SECTION');
+      expect(within(topic).getAllByText(card.oneLineSummaryVi)).toHaveLength(1);
+      for (const paragraph of card.deepParagraphsVi) expect(within(topic).getByText(paragraph)).toBeTruthy();
+    }
+    expect(screen.queryByTestId('life-card-sheet')).toBeNull();
+    const topic = screen.getByTestId('plain-life-card-su-nghiep');
+    expect(within(topic).queryByTestId('life-card-basis-content')).toBeNull();
+    fireEvent.click(within(topic).getByTestId('life-card-basis-toggle'));
+    expect(within(topic).getByTestId('life-card-basis-content')).toBeTruthy();
   });
 
   it('renders StudioShell with single-row Top Bar, 2-mode switch, and zero left sidebar rail', () => {
@@ -110,6 +92,7 @@ describe('Studio v2 — Plain-Vietnamese Translator & 2-Tier Architecture', () =
     expect(screen.getByTestId('studio-topbar')).toBeTruthy();
     expect(screen.getByTestId('studio-tier-switch')).toBeTruthy();
     expect(screen.getByTestId('studio-tier-plain-btn').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('studio-tier-plain-btn').textContent).toContain('Luận giải');
 
     fireEvent.click(screen.getByTestId('studio-tier-board-btn'));
     expect(onSelectStudioTier).toHaveBeenCalledWith('board');
@@ -292,9 +275,8 @@ describe('UI-13: Tình cảm đọc đúng luật tại cung Phu Thê', () => {
     const view = render(<PlainReadingView {...props} />);
     const tile = screen.getByTestId('plain-life-card-tinh-cam');
     expect(tile.textContent).toMatch(/quyết.*việc nhà/i);
-    fireEvent.click(tile);
-    fireEvent.click(screen.getByTestId('life-card-basis-toggle'));
-    expect(screen.getByTestId('life-card-basis-content').textContent).toMatch(/Tân Biên.*14\.1/);
+    fireEvent.click(within(tile).getByTestId('life-card-basis-toggle'));
+    expect(within(tile).getByTestId('life-card-basis-content').textContent).toMatch(/Tân Biên.*14\.1/);
     view.rerender(<PlainReadingView {...props} isInvariantBundle />);
     expect(screen.queryByTestId('plain-life-card-tinh-cam')).toBeNull();
   });

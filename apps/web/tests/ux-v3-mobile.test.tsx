@@ -128,7 +128,7 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
 
     expect(mobileTabs).toHaveLength(4);
     expect(mobileTabs.map((t) => t.textContent?.trim())).toEqual([
-      'Dễ hiểu',
+      'Luận giải',
       '12 Cung',
       'Công cụ',
       'Hồ sơ',

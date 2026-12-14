@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import {
-  ArrowRight,
   BookOpen,
   Briefcase,
   ChevronDown,
@@ -15,7 +14,7 @@ import './plainReading.css';
 import type { BirthProfileState } from '../../lib/urlState';
 import type { WebFullBundle } from '../../types/viewModels';
 import { InlineStarRatingBar, type FeedbackChartContext } from '../FeedbackWidget';
-import { LifeCardSheet } from './LifeCardSheet';
+import { LifeCardSheetBody } from './LifeCardSheet';
 import {
   buildPlainReadingModel,
   dateOnlySymbols,
@@ -89,7 +88,6 @@ const eyebrow = 'text-[13px] font-semibold uppercase tracking-[0.1em] text-[var(
 
 export function PlainReadingView(props: PlainReadingViewProps) {
   const { profile, bundle, isInvariantBundle, feedbackChartContext, onOpenBoard, onOpenBaziLiuyao } = props;
-  const [selectedCardId, setSelectedCardId] = useState<PlainLifeCardId | null>(null);
   const [showDetails, setShowDetails] = useState(false);
   const [showBasis, setShowBasis] = useState(false);
   const model = useMemo(
@@ -98,10 +96,9 @@ export function PlainReadingView(props: PlainReadingViewProps) {
   );
   if (!model) return <DateReading {...props} />;
 
-  const selectedCard = model.lifeCards.find((card) => card.id === selectedCardId) ?? null;
   const basis = model.overallScholarlyBasis;
   return (
-    <article data-testid="plain-reading-view" aria-label="Chế độ Đọc Dễ Hiểu" className={column}>
+    <article data-testid="plain-reading-view" aria-label="Luận giải" className={column}>
       <div data-testid="plain-quick-read" className="space-y-6">
         <header data-testid="plain-hero-verdict" className="space-y-3">
           <p className={eyebrow}>Luận lá số</p>
@@ -155,20 +152,17 @@ export function PlainReadingView(props: PlainReadingViewProps) {
 
       <section aria-labelledby="plain-life-cards-heading" className="space-y-4">
         <h2 id="plain-life-cards-heading" className={eyebrow}>Đọc theo chủ đề</h2>
-        <div data-testid="plain-life-cards-grid" className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div data-testid="plain-life-cards-grid" className="space-y-8">
           {model.lifeCards.map((card) => {
             const Icon = CARD_ICONS[card.id];
             return (
-              <button key={card.id} type="button" aria-haspopup="dialog" data-testid={`plain-life-card-${card.id}`}
-                onClick={() => setSelectedCardId(card.id)}
-                className="flex min-w-0 cursor-pointer flex-col items-start gap-2 rounded-2xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-4 text-left transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]">
-                <span className="flex w-full items-center gap-2.5">
-                  <Icon size={18} aria-hidden="true" className="text-[var(--astral-gold-ink)]" />
-                  <span className="font-display text-xl font-bold">{card.titleVi}</span>
-                  <ArrowRight size={16} aria-hidden="true" className="ml-auto text-[var(--ink-muted)]" />
-                </span>
-                <span className="vm-plain-prose text-[var(--ink-secondary)]">{card.oneLineSummaryVi}</span>
-              </button>
+              <section key={card.id} data-testid={`plain-life-card-${card.id}`} aria-labelledby={`topic-${card.id}`}
+                className="min-w-0 border-t border-[var(--border-fine)] pt-5">
+                <h3 id={`topic-${card.id}`} className="flex items-center gap-2.5 font-display text-xl font-bold">
+                  <Icon size={18} aria-hidden="true" className="text-[var(--astral-gold-ink)]" />{card.titleVi}
+                </h3>
+                <LifeCardSheetBody card={card} onOpenBoardPalace={onOpenBoard} />
+              </section>
             );
           })}
         </div>
@@ -180,7 +174,6 @@ export function PlainReadingView(props: PlainReadingViewProps) {
         </button>
       </div>
 
-      <LifeCardSheet card={selectedCard} onClose={() => setSelectedCardId(null)} onOpenBoardPalace={onOpenBoard} />
     </article>
   );
 }

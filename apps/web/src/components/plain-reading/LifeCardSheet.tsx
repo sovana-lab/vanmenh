@@ -51,7 +51,7 @@ function toneBadgeClass(tone: PlainCardTone): string {
   return 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)]';
 }
 
-function LifeCardSheetBody({
+export function LifeCardSheetBody({
   card,
   onOpenBoardPalace,
 }: {

@@ -90,7 +90,7 @@ const MOBILE_BOTTOM_TABS: ReadonlyArray<{
   label: string;
   icon: typeof Grid2X2;
 }> = [
-  { id: 'luan-giai', label: 'Dễ hiểu', icon: Sparkles },
+  { id: 'luan-giai', label: 'Luận giải', icon: Sparkles },
   { id: 'la-so', label: '12 Cung', icon: Grid2X2 },
   { id: 'cong-cu', label: 'Công cụ', icon: Wrench },
   { id: 'ho-so', label: 'Hồ sơ', icon: FolderHeart },
@@ -350,7 +350,7 @@ export function StudioShell({
               )}
             >
               <Sparkles size={14} aria-hidden="true" className="hidden sm:inline shrink-0 text-[var(--astral-gold-ink)]" />
-              <span>Dễ hiểu</span>
+              <span>Luận giải</span>
             </button>
             <button
               type="button"
