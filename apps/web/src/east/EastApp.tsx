@@ -388,6 +388,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
 
   function handleReadGeneral() {
     if (profile.lockedShichenBranch !== null && !hasExactClock(profile)) handleResetRectification();
+    else clearRectificationState();
     selectDestination('chung');
   }
   const handleSelectStudioTier = (tier: StudioTierMode) => selectDestination(tier === 'board' ? 'la-so' : 'plain');

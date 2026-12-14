@@ -15,7 +15,7 @@ const profile = 'g=male&y=1990&m=3&d=12&loc=H%C3%A0+N%E1%BB%99i&step=3';
 
 try {
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
-    const context = await browser.newContext({ viewport, isMobile: viewport.width < 400, hasTouch: viewport.width < 400 });
+    const context = await browser.newContext({ viewport, isMobile: viewport.width < 400, hasTouch: viewport.width < 400, serviceWorkers: 'block' });
     await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     const page = await context.newPage();
     page.setDefaultTimeout(10000);
@@ -51,6 +51,20 @@ try {
           await page.goto(`${local.baseUrl}/vi/east#${profile}&${time}&view=bat-tu`);
           await page.reload();
           assert.match(await page.locator('.vm-profile-bar-meta').innerText(), /Khung giờ Dậu.*ước tính/);
+        }
+        if (branch === null) {
+          await page.goto(`${local.baseUrl}/vi/east#${profile}&${time}&view=khao-gio`);
+          await page.reload();
+          await page.getByRole('button', { name: 'Xác nhận giờ sinh đã nhập' }).waitFor();
+          await page.getByRole('button', { name: 'Đọc phần chung', exact: true }).click();
+          await page.getByTestId('plain-three-pillars').waitFor();
+          const saved = new URLSearchParams(new URL(page.url()).hash.slice(1));
+          assert.equal(saved.get('h'), '8');
+          assert.equal(saved.get('min'), '17');
+          assert.equal(saved.get('hs'), 'entered');
+          await board.click();
+          await center.waitFor();
+          assert.match(await center.textContent(), /08:17:00/);
         }
       } catch (error) {
         failures.push(`${viewport.width}/${branch}: ${error.message}`);
@@ -90,12 +104,31 @@ try {
       await page.getByTestId('plain-three-pillars').waitFor();
       console.log(viewport.width, 'date-only, 3 skips, posterior unchanged, returned to date-only');
 
-      // Start a separate assessment with the OpenCode synthetic comparison path.
-      await page.reload();
-      await reading.getByRole('button', { name: 'Thử tìm giờ sinh' }).click();
+      // Re-enter on the same page, then continue with the synthetic comparison path.
+      assert.equal(rectRequests.length, 4, 'returning to date-only must not initialize an assessment');
+      const [freshInit] = await Promise.all([
+        page.waitForResponse(response => new URL(response.url()).pathname === '/api/rectification/init', { timeout: 5000 }),
+        reading.getByRole('button', { name: 'Thử tìm giờ sinh' }).click(),
+      ]);
+      assert.equal(freshInit.status(), 200);
+      const fresh = await freshInit.json();
+      assert.equal(fresh.askedCount, 0);
+      assert.deepEqual(fresh.answeredHistory, []);
+      await page.getByRole('status').filter({ hasText: /^Câu 1 \/ 3$/ }).waitFor();
+      assert.equal(await page.getByTestId('rectification-inconclusive-notice').count(), 0);
+      assert.equal(await page.getByText(/Đã bỏ qua liên tiếp/).count(), 0);
+      assert.equal(rectRequests.filter(request => new URL(request.url()).pathname.endsWith('/init')).length, 2);
+      let expectedAnswers = 0;
       for (const answer of [/Tự làm chủ nếp sống/i, /Nếp sống ổn định/i, /Nhanh bắt nhịp công việc/i]) {
-        await page.locator('button.vm-hour-option').filter({ hasText: answer }).click();
+        const [response] = await Promise.all([
+          page.waitForResponse(res => new URL(res.url()).pathname === '/api/rectification/step'),
+          page.locator('button.vm-hour-option').filter({ hasText: answer }).click(),
+        ]);
+        const evidence = response.request().postDataJSON();
+        assert.equal(evidence.answers.length, ++expectedAnswers);
+        assert.deepEqual(evidence.skippedQuestionIds ?? [], []);
       }
+      assert.equal(rectRequests.filter(request => new URL(request.url()).pathname.endsWith('/init')).length, 2);
       await page.getByRole('button', { name: 'Xem kết quả', exact: true }).click();
       const comparison = page.getByTestId('top-candidates-comparison-grid');
       assert.equal(await comparison.count(), 0);
@@ -105,7 +138,11 @@ try {
       await verdict.waitFor();
       assert.match(await verdict.innerText(), /Khung giờ Ngọ.*ước tính/);
       assert.equal(new URLSearchParams(new URL(page.url()).hash.slice(1)).get('hs'), 'estimated');
-      console.log(viewport.width, 'optional comparison opens full reading with estimated origin');
+      await verdict.getByRole('button', { name: 'Xem lại giờ sinh' }).click();
+      await page.getByRole('button', { name: 'Đọc phần chung', exact: true }).click();
+      await page.getByTestId('plain-three-pillars').waitFor();
+      assert.equal(new URLSearchParams(new URL(page.url()).hash.slice(1)).has('lock'), false);
+      console.log(viewport.width, 'same-page fresh assessment, optional comparison, and estimated lock cleared');
     } catch (error) {
       failures.push(`${viewport.width}/skip: ${error.message}`);
     }
