@@ -368,3 +368,11 @@ it('tracks every Nam Phái catalog rule with at least three named star factors',
     expect(revised?.classicalSource, original.id).toBeTruthy();
   }
 });
+
+it('retains the Liêm Tham marriage caution without assuming romantic attraction', async () => {
+  await ensureServerDataReady();
+  const rule = getKbRules().find(rule => rule.id === 'VM-CC-024')!;
+  expect(rule.claimVi).toContain('bất hòa');
+  expect(rule.claimVi).not.toContain('sức hút');
+  expect(rule.classicalSource).toContain('14.2');
+});

@@ -47,6 +47,10 @@ const additionalLimits: Record<string, {claim: string; source: string}> = {
     claim: 'Văn Xương hoặc Văn Khúc cùng Hóa Kỵ tại Quan Lộc. Kiểm tra kỹ nội dung văn bản là gợi ý thực hành, không phải dự báo sẽ gặp sự cố hợp đồng.',
     source: 'Diễn giải của ứng dụng · Đối chiếu giới hạn với Tân Biên II phần luận Quan Lộc',
   },
+  'VM-CC-024': {
+    claim: 'Liêm Trinh và Tham Lang đồng cung Phu Thê. Sách luận đây là tổ hợp cần lưu ý bất hòa và sự ổn định trong quan hệ.',
+    source: 'Diễn giải theo điều kiện trong Tân Biên II mục 14.2',
+  },
   'VM-CC-028': {
     claim: 'Thái Âm miếu tọa Hợi ở Mệnh, không cùng Thiên Đồng và có Thái Dương hội về. Điều kiện này chưa cho biết độ sáng của Thái Dương hoặc khả năng đầu tư.',
     source: 'Đối chiếu giới hạn · Tân Biên II mục 19.2.11',
