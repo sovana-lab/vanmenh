@@ -53,18 +53,13 @@ describe('Studio v2 — Plain-Vietnamese Translator & 2-Tier Architecture', () =
         isInvariantBundle={false}
         feedbackChartContext={null}
         onOpenBoard={onOpenBoard}
-        onOpenQa={vi.fn()}
-        onOpenHandbook={vi.fn()}
         onOpenBaziLiuyao={vi.fn()}
-        onOpenHopBan={vi.fn()}
-        onOpenTrachNhat={vi.fn()}
         onOpenRectification={vi.fn()}
-        onOpenShare={vi.fn()}
       />,
     );
 
     expect(screen.getByTestId('plain-hero-verdict')).toBeTruthy();
-    expect(screen.getByTestId('plain-primary-focus')).toBeTruthy();
+    expect(screen.queryByTestId('plain-primary-focus')).toBeNull();
     expect(screen.getByTestId('plain-life-cards-grid')).toBeTruthy();
     expect(screen.queryByTestId('plain-scholarly-content')).toBeNull();
 
@@ -74,7 +69,9 @@ describe('Studio v2 — Plain-Vietnamese Translator & 2-Tier Architecture', () =
     expect(screen.getByTestId('plain-scholarly-content')).toBeTruthy();
 
     fireEvent.click(screen.getByTestId('plain-life-card-su-nghiep'));
-    expect(screen.getByTestId('life-card-sheet')).toBeTruthy();
+    const sheet = screen.getByTestId('life-card-sheet');
+    expect(sheet).toBeTruthy();
+    expect(sheet.textContent).not.toMatch(/Nên ưu tiên|Nên tránh/);
     expect(screen.queryByTestId('life-card-basis-content')).toBeNull();
 
     fireEvent.click(screen.getByTestId('life-card-basis-toggle'));
@@ -145,25 +142,24 @@ describe('Studio v2 — Plain-Vietnamese Translator & 2-Tier Architecture', () =
 describe('Đọc nhanh trong 30 giây', () => {
   const props = {
     bundle: MOCK_BUNDLE, profile: createDemoBirthProfile(), isInvariantBundle: false,
-    feedbackChartContext: null, onOpenBoard: vi.fn(), onOpenAnnual: vi.fn(),
-    onOpenQa: vi.fn(), onOpenHandbook: vi.fn(), onOpenBaziLiuyao: vi.fn(),
-    onOpenHopBan: vi.fn(), onOpenTrachNhat: vi.fn(), onOpenRectification: vi.fn(), onOpenShare: vi.fn(),
+    feedbackChartContext: null, onOpenBoard: vi.fn(), onOpenBaziLiuyao: vi.fn(), onOpenRectification: vi.fn(),
   };
   const words = (s: string) => s.trim().split(/\s+/).length;
 
-  it('keeps all visible copy through the action within 80 words, with distinct points and short cards', () => {
+  it('keeps the brief reading within 80 words and exposes only Bát Tự as a follow-on action', () => {
     render(<PlainReadingView {...props} />);
     const quick = screen.getByTestId('plain-quick-read');
     expect(words(quick.textContent ?? '')).toBeLessThanOrEqual(80);
-    expect(quick.contains(screen.getByTestId('plain-primary-focus'))).toBe(true);
+    expect(screen.queryByTestId('plain-primary-focus')).toBeNull();
     const model = buildPlainReadingModel(props.bundle, props.profile);
     const lines = [model.heroVerdictVi, ...model.keyTakeawaysVi, model.primaryFocus.titleVi,
       ...model.lifeCards.map((card) => card.oneLineSummaryVi)];
     expect(new Set(lines).size).toBe(lines.length);
     for (const card of model.lifeCards) expect(words(card.oneLineSummaryVi)).toBeLessThanOrEqual(18);
     expect(lines.join(' ')).not.toMatch(/\/100|Thiên Cơ|Quan Lộc|Nhật Chủ|Điều hậu|tốt nhất|thể trạng/i);
-    fireEvent.click(screen.getByRole('button', { name: 'Xem theo năm' }));
-    expect(props.onOpenAnnual).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button', { name: /Xem theo năm|Chia sẻ|Trạch Nhật|Hợp Bàn|Lục Hào|Đọc 6 Chương/i })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Đọc Bát Tự' }));
+    expect(props.onOpenBaziLiuyao).toHaveBeenCalledOnce();
   });
 
   it('bounds every major star independently and keeps each takeaway in a distinct context', () => {
@@ -291,8 +287,7 @@ describe('UI-13: Tình cảm đọc đúng luật tại cung Phu Thê', () => {
     const bundle = fixture(7, ['Phá Quân', 'Tử Vi']);
     const props = {
       bundle, profile: createDemoBirthProfile(), isInvariantBundle: false, feedbackChartContext: null,
-      onOpenBoard: vi.fn(), onOpenQa: vi.fn(), onOpenHandbook: vi.fn(), onOpenBaziLiuyao: vi.fn(),
-      onOpenHopBan: vi.fn(), onOpenTrachNhat: vi.fn(), onOpenRectification: vi.fn(), onOpenShare: vi.fn(),
+      onOpenBoard: vi.fn(), onOpenBaziLiuyao: vi.fn(), onOpenRectification: vi.fn(),
     };
     const view = render(<PlainReadingView {...props} />);
     const tile = screen.getByTestId('plain-life-card-tinh-cam');

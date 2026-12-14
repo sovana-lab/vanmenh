@@ -214,8 +214,10 @@ async function assertAnnualCurrentMonth(browser, baseUrl) {
     await page.clock.setFixedTime(new Date('2026-12-13T18:00:00Z'));
     const hash = DEMO_PROFILE_HASH.replace(/name=[^&]+/, 'name=Local+QA');
     await page.goto(baseUrl + '/vi/east' + hash, { waitUntil: 'networkidle' });
-    const reading = page.getByTestId('plain-reading-view');
-    await reading.getByRole('button', { name: 'Xem theo năm', exact: true }).click();
+    await page.getByTestId('plain-reading-view').waitFor({ state: 'visible' });
+    await page.getByTestId('studio-mobile-nav').getByRole('tab', { name: 'Công cụ', exact: true }).click();
+    await page.getByRole('dialog').filter({ hasText: 'Công cụ mở rộng' })
+      .getByRole('button', { name: /^Xem theo năm/ }).click();
     const panel = page.getByTestId('plain-highlight-months');
     await panel.getByText(/Tháng hiện tại.*Tháng 11 ÂL/i).waitFor({ state: 'visible', timeout: 12_000 });
     await assertNoOverflow(page, 'mobile-390:annual');
@@ -289,7 +291,11 @@ async function main() {
 
       // 2. Tier 1 (Default Plain-Vietnamese Focus Mode)
       await page.goto(`${baseUrl}/vi/east${DEMO_PROFILE_HASH}`, { waitUntil: 'networkidle' });
-      await page.waitForSelector('[data-testid="plain-reading-view"]', { timeout: 15000 });
+      const plain = page.getByTestId('plain-reading-view');
+      await plain.waitFor({ state: 'visible', timeout: 15_000 });
+      assert.equal(await plain.getByRole('button', { name: 'Đọc Bát Tự', exact: true }).count(), 1);
+      assert.equal(await plain.getByRole('button', { name: /Xem theo năm|Trạch Nhật|Chia sẻ|Hợp Bàn|Lục Hào|Đọc 6 Chương/i }).count(), 0);
+      assert.equal(await plain.getByTestId('plain-primary-focus').count(), 0);
       assert.equal(await page.locator('[data-testid="studio-left-rail"]').count(), 0, `${vp.name}: left rail must not exist`);
       assert.equal(await page.locator('[data-testid="astrolabe-grid"]').count(), 0, `${vp.name}: astrolabe grid must be hidden in Tier 1`);
       assert.equal(await page.locator('[data-testid="plain-scholarly-content"]').count(), 0, `${vp.name}: scholarly basis hidden by default`);
@@ -303,6 +309,10 @@ async function main() {
       // 3. Open Life Card Sheet
       await page.locator('[data-testid="plain-life-card-su-nghiep"]').click();
       await page.waitForSelector('[data-testid="life-card-sheet"]', { timeout: 5000 });
+      const lifeCard = page.getByTestId('life-card-sheet');
+      assert.equal(await lifeCard.getByText(/Nên ưu tiên|Nên tránh/).count(), 0);
+      await lifeCard.getByTestId('life-card-basis-toggle').click();
+      await lifeCard.getByTestId('life-card-basis-content').waitFor({ state: 'visible' });
       await assertNoOverflow(page, `${vp.name}:lifecard-sheet`);
       await assertNoCriticalAxe(page, `${vp.name}:lifecard-sheet`);
       if (SCREENSHOT_DIR && vp.name === 'pc-1440') {

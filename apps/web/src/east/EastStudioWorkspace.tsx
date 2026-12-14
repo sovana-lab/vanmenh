@@ -427,14 +427,8 @@ export function EastStudioWorkspace({
                         onSelectStudioTier('board');
                       }
                     }}
-                    onOpenAnnual={() => onSelectStudioView('tong-quan')}
-                    onOpenQa={() => onSelectStudioView('hoi-chuyen-gia')}
-                    onOpenHandbook={() => onSelectStudioView('sau-chuong')}
                     onOpenBaziLiuyao={() => onSelectStudioView('bat-tu')}
-                    onOpenHopBan={onOpenHopBan}
-                    onOpenTrachNhat={() => onSelectStudioView('chon-ngay')}
                     onOpenRectification={onGoToRectification}
-                    onOpenShare={() => setShareOpen(true)}
                   />
                 </Suspense>
               ) : isInvariantBundle ? (

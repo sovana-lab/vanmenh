@@ -2,13 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   Briefcase,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
   Grid2X2,
   Heart,
   HeartPulse,
-  ShieldAlert,
   Wallet,
   X,
 } from 'lucide-react';
@@ -87,43 +85,6 @@ function LifeCardSheetBody({
             </p>
           ))}
         </div>
-      </div>
-
-      {/* Actionable Do / Don't */}
-      <div className="grid grid-cols-1 gap-4">
-        {card.doListVi.length > 0 && (
-          <section
-            aria-label="Gợi ý nên làm"
-            className="rounded-xl border border-[var(--border-fine)] bg-[var(--bg-recessed)]/70 p-4"
-          >
-            <div className="mb-2.5 flex items-center gap-2 text-sm font-semibold text-[var(--ink-deep)]">
-              <CheckCircle2 size={16} aria-hidden="true" className="shrink-0 text-[var(--jade-ink)]" />
-              <span>Nên ưu tiên</span>
-            </div>
-            <ul className="m-0 space-y-2 pl-5 vm-plain-prose text-[var(--ink-secondary)]">
-              {card.doListVi.map((item, idx) => (
-                <li key={idx}>{item}</li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {card.dontListVi.length > 0 && (
-          <section
-            aria-label="Điều nên tránh"
-            className="rounded-xl border border-[var(--border-fine)] bg-[var(--bg-canvas)]/70 p-4"
-          >
-            <div className="mb-2.5 flex items-center gap-2 text-sm font-semibold text-[var(--ink-deep)]">
-              <ShieldAlert size={16} aria-hidden="true" className="shrink-0 text-[var(--astral-gold-ink)]" />
-              <span>Nên tránh</span>
-            </div>
-            <ul className="m-0 space-y-2 pl-5 vm-plain-prose text-[var(--ink-secondary)]">
-              {card.dontListVi.map((item, idx) => (
-                <li key={idx}>{item}</li>
-              ))}
-            </ul>
-          </section>
-        )}
       </div>
 
       {/* Collapsible Scholarly Basis ("Xem cơ sở Tử Vi") */}

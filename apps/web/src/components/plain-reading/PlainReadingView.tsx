@@ -3,16 +3,12 @@ import {
   ArrowRight,
   BookOpen,
   Briefcase,
-  CalendarCheck,
   ChevronDown,
   Compass,
   Grid2X2,
   Heart,
-  HeartHandshake,
   HeartPulse,
   Layers,
-  MessageSquareText,
-  Share2,
   Wallet,
 } from 'lucide-react';
 import './plainReading.css';
@@ -33,14 +29,8 @@ export interface PlainReadingViewProps {
   isInvariantBundle: boolean;
   feedbackChartContext: FeedbackChartContext | null;
   onOpenBoard: (branchIndex?: number) => void;
-  onOpenQa: () => void;
-  onOpenHandbook: () => void;
   onOpenBaziLiuyao: () => void;
-  onOpenHopBan: () => void;
-  onOpenTrachNhat: () => void;
   onOpenRectification: () => void;
-  onOpenAnnual?: () => void;
-  onOpenShare: () => void;
 }
 
 const CARD_ICONS: Record<PlainLifeCardId, typeof Briefcase> = {
@@ -98,8 +88,7 @@ const column = 'mx-auto w-full max-w-[760px] space-y-6 px-4 pt-5 pb-10 sm:px-6 s
 const eyebrow = 'text-[13px] font-semibold uppercase tracking-[0.1em] text-[var(--astral-gold-ink)]';
 
 export function PlainReadingView(props: PlainReadingViewProps) {
-  const { profile, bundle, isInvariantBundle, feedbackChartContext, onOpenBoard, onOpenQa,
-    onOpenHandbook, onOpenBaziLiuyao, onOpenHopBan, onOpenTrachNhat, onOpenShare, onOpenAnnual } = props;
+  const { profile, bundle, isInvariantBundle, feedbackChartContext, onOpenBoard, onOpenBaziLiuyao } = props;
   const [selectedCardId, setSelectedCardId] = useState<PlainLifeCardId | null>(null);
   const [showDetails, setShowDetails] = useState(false);
   const [showBasis, setShowBasis] = useState(false);
@@ -111,20 +100,11 @@ export function PlainReadingView(props: PlainReadingViewProps) {
 
   const selectedCard = model.lifeCards.find((card) => card.id === selectedCardId) ?? null;
   const basis = model.overallScholarlyBasis;
-  const tools = [
-    [MessageSquareText, 'Hỏi Chuyên Gia', onOpenQa],
-    [BookOpen, 'Đọc 6 Chương Sâu', onOpenHandbook],
-    [Layers, 'Bát Tự & Lục Hào', onOpenBaziLiuyao],
-    [HeartHandshake, 'Hợp Bàn', onOpenHopBan],
-    [CalendarCheck, 'Trạch Nhật', onOpenTrachNhat],
-    [Share2, 'Chia sẻ', onOpenShare],
-  ] as const;
-
   return (
     <article data-testid="plain-reading-view" aria-label="Chế độ Đọc Dễ Hiểu" className={column}>
       <div data-testid="plain-quick-read" className="space-y-6">
         <header data-testid="plain-hero-verdict" className="space-y-3">
-          <p className={eyebrow}>Đọc trong 30 giây</p>
+          <p className={eyebrow}>Luận lá số</p>
           <h1 className="vm-plain-heading">{model.heroVerdictVi}</h1>
 
         </header>
@@ -140,10 +120,6 @@ export function PlainReadingView(props: PlainReadingViewProps) {
           </ol>
         )}
 
-        <section data-testid="plain-primary-focus" className="vm-plain-action space-y-1">
-          <h2 className={eyebrow}>{model.primaryFocus.kickerVi}</h2>
-          <p className="vm-plain-prose font-medium">{model.primaryFocus.titleVi}</p>
-        </section>
       </div>
 
       {model.heroSubtitleVi && <p className="vm-plain-prose">{model.heroSubtitleVi}</p>}
@@ -154,19 +130,10 @@ export function PlainReadingView(props: PlainReadingViewProps) {
             {showDetails ? 'Thu gọn' : 'Xem chi tiết'}
             <ChevronDown size={16} aria-hidden="true" className={showDetails ? 'rotate-180' : ''} />
           </button>
-          {onOpenAnnual && (
-            <button type="button" className="vm-plain-link" onClick={onOpenAnnual}>
-              Xem theo năm <ArrowRight size={16} aria-hidden="true" />
-            </button>
-          )}
         </div>
         {showDetails && (
           <div data-testid="plain-details" className="space-y-3 pb-3">
             <p className="text-sm font-semibold">{model.profileLabelVi} · {model.contextMetaVi}</p>
-            <p className="vm-plain-prose text-[var(--ink-secondary)]">
-              Hãy thử đối chiếu từng gợi ý với trải nghiệm của bạn.
-              Các nét tính cách ở trên được đọc theo ngày giờ sinh và không dự báo một năm cụ thể.
-            </p>
             <button type="button" data-testid="plain-scholarly-disclosure" className="vm-plain-link"
               aria-expanded={showBasis} onClick={() => setShowBasis(!showBasis)}>
               <BookOpen size={16} aria-hidden="true" />Xem cơ sở Tử Vi
@@ -174,19 +141,20 @@ export function PlainReadingView(props: PlainReadingViewProps) {
             </button>
             {showBasis && (
               <div data-testid="plain-scholarly-content" className="space-y-3 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-4 text-[var(--ink-secondary)]">
-                {[basis.siloLabelVi, basis.cucMenhRawVi, basis.menhPalaceRawVi, basis.daiHanRawVi, basis.luuNienRawVi, basis.rawHeadlineVi]
+                {[basis.siloLabelVi, basis.cucMenhRawVi, basis.menhPalaceRawVi, basis.rawHeadlineVi]
                   .filter(Boolean).map((line) => <p key={line} className="vm-plain-prose">{line}</p>)}
                 <button type="button" onClick={() => onOpenBoard()} className="vm-plain-link">
                   <Grid2X2 size={16} aria-hidden="true" />Mở Toàn bàn 12 cung
                 </button>
               </div>
             )}
+            <InlineStarRatingBar chartContext={feedbackChartContext} />
           </div>
         )}
       </div>
 
       <section aria-labelledby="plain-life-cards-heading" className="space-y-4">
-        <h2 id="plain-life-cards-heading" className={eyebrow}>Gợi ý theo từng mặt đời sống</h2>
+        <h2 id="plain-life-cards-heading" className={eyebrow}>Đọc theo chủ đề</h2>
         <div data-testid="plain-life-cards-grid" className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {model.lifeCards.map((card) => {
             const Icon = CARD_ICONS[card.id];
@@ -206,16 +174,11 @@ export function PlainReadingView(props: PlainReadingViewProps) {
         </div>
       </section>
 
-      <section aria-label="Khám phá sâu hơn" className="space-y-4 border-t border-[var(--border-fine)] pt-4">
-        <div className="flex flex-wrap gap-x-6">
-          {tools.map(([Icon, label, callback]) => (
-            <button key={label} type="button" className="vm-plain-link" onClick={callback}>
-              <Icon size={16} aria-hidden="true" />{label}
-            </button>
-          ))}
-        </div>
-        <InlineStarRatingBar chartContext={feedbackChartContext} />
-      </section>
+      <div className="border-t border-[var(--border-fine)] pt-4">
+        <button type="button" className="vm-plain-link" onClick={onOpenBaziLiuyao}>
+          <Layers size={16} aria-hidden="true" />Đọc Bát Tự
+        </button>
+      </div>
 
       <LifeCardSheet card={selectedCard} onClose={() => setSelectedCardId(null)} onOpenBoardPalace={onOpenBoard} />
     </article>
