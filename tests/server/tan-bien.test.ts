@@ -384,3 +384,11 @@ it('preserves the cautions from Tân Biên for Tử Tướng and Vũ Sát at Qua
   expect(catalog.find(rule => rule.id === 'VM-CC-021')?.classicalSource).toContain('8.2');
   expect(catalog.find(rule => rule.id === 'VM-CC-022')?.claimVi).toContain('thăng giáng');
 });
+
+it('keeps the Tử Sát modifiers and Đồng Lương branch-specific reading visible', async () => {
+  await ensureServerDataReady();
+  const catalog = getKbRules();
+  expect(catalog.find(rule => rule.id === 'VM-CC-023')?.claimVi).toContain('Tuần, Triệt');
+  expect(catalog.find(rule => rule.id === 'VM-CC-023')?.claimVi).toContain('Hóa Quyền');
+  expect(catalog.find(rule => rule.id === 'VM-CC-014')?.classicalSource).toContain('4.2.3');
+});
