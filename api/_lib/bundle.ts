@@ -579,8 +579,17 @@ function buildDomainSections(
   const sanitizedConflicts = sanitizeConflicts(report.conflicts);
 
   const excludedZiweiSilo = input.activeSilo === 'nam-phai' ? 'toan-thu' : 'nam-phai';
-  const byDomain = (domains: string[]) =>
-    mappedChips.filter(n => n.domain !== undefined && domains.includes(n.domain) && n.silo !== excludedZiweiSilo);
+  const byDomain = (domains: string[]) => {
+    const seen = new Set<string>();
+    return mappedChips.filter(chip => {
+      if (chip.domain === undefined || !domains.includes(chip.domain) || chip.silo === excludedZiweiSilo) return false;
+      if (chip.isConflictMember || chip.classicalStatus !== 'editorial_synthesis') return true;
+      const key = JSON.stringify([chip.domain, chip.silo, chip.polarity, chip.classicalSource, chip.claimVi]);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  };
 
   const conflictsByDomain = (domains: string[]) =>
     sanitizedConflicts.filter((c) => domains.includes(c.domain));
