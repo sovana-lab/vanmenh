@@ -1,8 +1,9 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ExpertHandbookTab } from '../src/components/expert/ExpertHandbookTab';
 import { ExpertOverviewTab } from '../src/components/expert/ExpertOverviewTab';
 import type { WebExpertReportViewModel } from '../src/types/viewModels';
+import * as api from '../src/lib/apiClient';
 import { createMockBundle } from './fixtures/mockBundle';
 
 function createAnnualFocusReport(targetYear: number): WebExpertReportViewModel {
@@ -179,6 +180,8 @@ function createAnnualFocusReport(targetYear: number): WebExpertReportViewModel {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 describe('Issue #21 — Dedicated Single-Year Focus (2027)', () => {
@@ -250,6 +253,51 @@ describe('Issue #21 — Dedicated Single-Year Focus (2027)', () => {
       annualSection.compareDocumentPosition(dailyBriefing) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(screen.queryByTestId('custom-year-badge')).toBeNull();
+  });
+
+  it('ranks T3 above T1 and displays Vietnam lunar month only for the current year', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-13T18:00:00Z'));
+    const convert = vi.spyOn(api, 'convertCalendar').mockResolvedValue({
+      lunar: { lunarYear: 2026, lunarMonth: 11 },
+    } as Awaited<ReturnType<typeof api.convertCalendar>>);
+    const report = createAnnualFocusReport(2026);
+    report.monthlyWave[0]!.score = 84;
+    report.monthlyWave[0]!.tag = 'DINH_LOC';
+    report.monthlyWave[2]!.score = 89;
+    report.monthlyWave[2]!.tag = 'DINH_LOC';
+    report.annualTransitSummary!.brightestMonths = [
+      { lunarMonth: 1, palaceName: 'Mệnh', branchVi: 'Dần', score: 84, reasonVi: 'Tháng 1' },
+      { lunarMonth: 3, palaceName: 'Mệnh', branchVi: 'Dần', score: 89, reasonVi: 'Tháng 3' },
+    ];
+    report.annualTransitSummary!.defensiveMonths = [
+      { lunarMonth: 4, palaceName: 'Mệnh', branchVi: 'Dần', score: 38, reasonVi: 'Tháng 4' },
+    ];
+    const props = {
+      bundle: createMockBundle(), report, onInspectPalace: vi.fn(), onGoToHandbook: vi.fn(),
+      onGoToQa: vi.fn(), onGoToRectification: vi.fn(),
+    };
+    const { rerender } = render(<ExpertOverviewTab {...props} />);
+    const highlights = () => within(screen.getByTestId('plain-highlight-months'));
+    const brightest = () => highlights().getByText(/Tháng sáng nhất/i).closest('article')!;
+    expect(within(brightest()).getByRole('heading').textContent).toMatch(/Tháng 3 ÂL/);
+    await waitFor(() => expect(highlights().getByText(/Tháng hiện tại.*Tháng 11 ÂL/i)).toBeTruthy());
+    expect(convert).toHaveBeenCalledWith(expect.objectContaining({
+      mode: 'solar-to-lunar', year: 2026, month: 12, day: 14, calendarMode: 'VN_UTC7',
+    }), expect.any(AbortSignal));
+
+    const reversed = {
+      ...report,
+      monthlyWave: [...report.monthlyWave].reverse(),
+      annualTransitSummary: {
+        ...report.annualTransitSummary!,
+        brightestMonths: [...report.annualTransitSummary!.brightestMonths].reverse(),
+      },
+    };
+    rerender(<ExpertOverviewTab {...props} report={reversed} />);
+    expect(within(brightest()).getByRole('heading').textContent).toMatch(/Tháng 3 ÂL/);
+    rerender(<ExpertOverviewTab {...props} report={createAnnualFocusReport(2027)} />);
+    expect(highlights().queryByText(/Tháng hiện tại/)).toBeNull();
   });
 
   it('renders chapter6-annual-card with 2027 details inside Chapter 6 of ExpertHandbookTab', () => {

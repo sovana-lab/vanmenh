@@ -725,9 +725,9 @@ describe('Mobile-First Expert Reading UI Suite', () => {
     await waitFor(() => {
       expect(screen.getByTestId('calibration-confirmation')).toBeTruthy();
     });
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchSpy.mock.calls[0]!;
-    expect(String(url)).toBe('/api/feedback');
+    const feedbackCalls = fetchSpy.mock.calls.filter(([url]) => String(url) === '/api/feedback');
+    expect(feedbackCalls).toHaveLength(1);
+    const [, init] = feedbackCalls[0]!;
     const body = JSON.parse(String((init as RequestInit).body));
     expect(body.category).toBe('reading_calibration');
     expect(body.includeChartContext).toBe(false);

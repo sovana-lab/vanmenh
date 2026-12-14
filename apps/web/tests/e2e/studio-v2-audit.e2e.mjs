@@ -205,6 +205,30 @@ async function assertCurrentRectification(browser, baseUrl) {
   }
 }
 
+async function assertAnnualCurrentMonth(browser, baseUrl) {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true,
+  });
+  try {
+    const page = await context.newPage();
+    await page.clock.setFixedTime(new Date('2026-12-13T18:00:00Z'));
+    const hash = DEMO_PROFILE_HASH.replace(/name=[^&]+/, 'name=Local+QA');
+    await page.goto(baseUrl + '/vi/east' + hash, { waitUntil: 'networkidle' });
+    const reading = page.getByTestId('plain-reading-view');
+    await reading.getByRole('button', { name: 'Xem theo năm', exact: true }).click();
+    const panel = page.getByTestId('plain-highlight-months');
+    await panel.getByText(/Tháng hiện tại.*Tháng 11 ÂL/i).waitFor({ state: 'visible', timeout: 12_000 });
+    await assertNoOverflow(page, 'mobile-390:annual');
+    await assertNoCriticalAxe(page, 'mobile-390:annual');
+    await page.getByTestId('annual-year-pill-2027').click();
+    await page.getByTestId('custom-year-badge').waitFor({ state: 'visible', timeout: 12_000 });
+    assert.equal(await panel.getByText(/Tháng hiện tại/i).count(), 0);
+    console.log('[PASS] Annual reading: Vietnam lunar month 11 on 14 Dec 2026, no current-month label in 2027');
+  } finally {
+    await context.close();
+  }
+}
+
 async function main() {
   if (SCREENSHOT_DIR) {
     fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
@@ -334,6 +358,7 @@ async function main() {
       await context.close();
     }
     await assertCurrentRectification(browser, baseUrl);
+    await assertAnnualCurrentMonth(browser, baseUrl);
   } finally {
     if (browser) await browser.close();
     serverProc.kill('SIGTERM');

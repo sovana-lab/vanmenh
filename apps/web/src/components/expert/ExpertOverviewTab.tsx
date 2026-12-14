@@ -16,6 +16,7 @@ import type {
   WebExpertReportViewModel,
   WebFullBundle,
 } from '../../types/viewModels';
+import { convertCalendar } from '../../lib/apiClient';
 import type { ReadingModeId } from '../../lib/readingPrefs';
 import { GlossaryText } from '../ui/GlossaryText';
 import { CitationAccordion } from './CitationAccordion';
@@ -91,13 +92,33 @@ export function ExpertOverviewTab({
   const [showAllScores, setShowAllScores] = useState(false);
   const [showPlainScores, setShowPlainScores] = useState(false);
   const [showAllMonths, setShowAllMonths] = useState(false);
-  const [selectedMonth, setSelectedMonth] = useState<number>(() => {
-    const peak = (report.monthlyWave ?? []).find((m) => m.tag === 'DINH_LOC');
-    return peak?.lunarMonth ?? 1;
-  });
+  const [monthSelection, setMonthSelection] = useState<{ year: number; month: number } | null>(null);
+  const [currentLunar, setCurrentLunar] = useState<{ dayKey: string; year: number; month: number } | null>(null);
 
-  const currentCalendarYear = new Date().getFullYear();
+  // Interpret today in Vietnam, independent of the viewer's browser timezone.
+  const vnDate = new Date(Date.now() + 7 * 60 * 60 * 1000);
+  const currentCalendarYear = vnDate.getUTCFullYear();
+  const civilMonth = vnDate.getUTCMonth() + 1;
+  const civilDay = vnDate.getUTCDate();
+  const dayKey = [currentCalendarYear, civilMonth, civilDay].join('-');
   const isCustomTargetYear = report.targetYear !== currentCalendarYear;
+  const needsCurrentMonth = isPlain && report.mode === 'FULL' && !isCustomTargetYear;
+
+  useEffect(() => {
+    if (!needsCurrentMonth) return;
+    const controller = new AbortController();
+    void convertCalendar({
+      mode: 'solar-to-lunar', calendarMode: 'VN_UTC7',
+      year: currentCalendarYear, month: civilMonth, day: civilDay,
+    }, controller.signal).then(({ lunar }) => {
+      if (!controller.signal.aborted && lunar.lunarMonth >= 1 && lunar.lunarMonth <= 12) {
+        setCurrentLunar({ dayKey, year: lunar.lunarYear, month: lunar.lunarMonth });
+      }
+    }).catch(() => {
+      // Hide the label when the civil-to-lunar conversion is unavailable.
+    });
+    return () => controller.abort();
+  }, [needsCurrentMonth, dayKey, currentCalendarYear, civilMonth, civilDay]);
 
   const prevTargetYearRef = useRef<number>(report.targetYear);
   useEffect(() => {
@@ -145,33 +166,29 @@ export function ExpertOverviewTab({
     );
   }
 
-  const { headline, sixAspects, pastYears, palaceScores, monthlyWave, annualTransitSummary } = report;
-  const activeMonthEntry =
-    monthlyWave.find((m) => m.lunarMonth === selectedMonth) ?? monthlyWave[0];
+  const { headline, sixAspects, pastYears, palaceScores, annualTransitSummary } = report;
+  const monthlyWave = [...report.monthlyWave].sort((a, b) => a.lunarMonth - b.lunarMonth);
+  const byMonth = new Map(monthlyWave.map(entry => [entry.lunarMonth, entry]));
+  const rankMonth = (ranked: ReadonlyArray<{ lunarMonth: number; score: number }> | undefined, peak: boolean) => {
+    const compare = (a: { lunarMonth: number; score: number }, b: { lunarMonth: number; score: number }) =>
+      (peak ? b.score - a.score : a.score - b.score) || a.lunarMonth - b.lunarMonth;
+    const first = [...(ranked ?? [])].filter(item => byMonth.has(item.lunarMonth)).sort(compare)[0];
+    return first ? byMonth.get(first.lunarMonth) : [...monthlyWave].sort(compare)[0];
+  };
 
-  // Plain Mode: 3 highlight months (Peak Lộc, Bottom Hạn, Current lunar month)
-  const currentMonthApprox = Math.min(12, Math.max(1, new Date().getMonth() + 1));
-  const peakMonth =
-    monthlyWave.find((m) => m.tag === 'DINH_LOC') ??
-    [...monthlyWave].sort((a, b) => b.score - a.score)[0];
-  const lowMonth =
-    monthlyWave.find((m) => m.tag === 'DAY_HAN') ??
-    [...monthlyWave].sort((a, b) => a.score - b.score)[0];
-  const currentMonthEntry =
-    monthlyWave.find((m) => m.lunarMonth === currentMonthApprox) ?? monthlyWave[0];
-  const plainHighlightMonths = Array.from(
-    new Map(
-      [
-        peakMonth ? { roleVi: 'Tháng sáng nhất (Đỉnh Lộc)', tone: 'jade' as const, entry: peakMonth } : null,
-        lowMonth ? { roleVi: 'Tháng cần giữ nhịp (Đáy Hạn)', tone: 'vermilion' as const, entry: lowMonth } : null,
-        currentMonthEntry
-          ? { roleVi: `Tháng hiện tại (Tháng ${currentMonthEntry.lunarMonth} ÂL)`, tone: 'neutral' as const, entry: currentMonthEntry }
-          : null,
-      ]
-        .filter((x): x is NonNullable<typeof x> => x !== null)
-        .map((item) => [item.entry.lunarMonth, item]),
-    ).values(),
-  );
+  const peakMonth = rankMonth(annualTransitSummary?.brightestMonths, true);
+  const lowMonth = rankMonth(annualTransitSummary?.defensiveMonths, false);
+  const selectedMonth = monthSelection?.year === report.targetYear ? monthSelection.month : peakMonth?.lunarMonth;
+  const setSelectedMonth = (month: number) => setMonthSelection({ year: report.targetYear, month });
+  const activeMonthEntry = monthlyWave.find((m) => m.lunarMonth === selectedMonth) ?? monthlyWave[0];
+  const currentEntry = needsCurrentMonth && currentLunar?.dayKey === dayKey && currentLunar.year === report.targetYear
+    ? byMonth.get(currentLunar.month) : undefined;
+  const plainHighlightMonths = [];
+  if (peakMonth) plainHighlightMonths.push({ roleVi: 'Tháng sáng nhất', tone: 'jade', entry: peakMonth });
+  if (lowMonth && lowMonth !== peakMonth) plainHighlightMonths.push({ roleVi: 'Tháng cần giữ nhịp', tone: 'vermilion', entry: lowMonth });
+  if (currentEntry && currentEntry !== peakMonth && currentEntry !== lowMonth) {
+    plainHighlightMonths.push({ roleVi: null, tone: 'neutral', entry: currentEntry });
+  }
 
   const sheet = bundle.activeSheet;
   const menhPalace = sheet.palacesByBranch[sheet.menhBranch];
@@ -357,19 +374,17 @@ export function ExpertOverviewTab({
                 >
                   <div>
                     <div className="mb-1 flex items-center justify-between gap-2">
-                      <span
-                        className="text-xs font-bold uppercase tracking-wide"
-                        style={{
-                          color:
-                            tone === 'jade'
-                              ? 'var(--jade-ink)'
-                              : tone === 'vermilion'
-                                ? 'var(--vermilion-ink)'
-                                : 'var(--ink-muted)',
-                        }}
-                      >
-                        {roleVi}
-                      </span>
+                      {roleVi && (
+                        <span className="text-xs font-bold uppercase tracking-wide"
+                          style={{ color: tone === 'jade' ? 'var(--jade-ink)' : 'var(--vermilion-ink)' }}>
+                          {roleVi}
+                        </span>
+                      )}
+                      {entry === currentEntry && (
+                        <span className="text-xs font-semibold text-[var(--ink-muted)]">
+                          Tháng hiện tại (Tháng {entry.lunarMonth} ÂL)
+                        </span>
+                      )}
                     </div>
                     <h3 className="m-0 mb-1.5 text-[15px] font-bold text-[var(--ink-deep)]">
                       {entry.headlineVi}
