@@ -1,6 +1,6 @@
 # Cổng kiểm thử và cách ghi kết quả
 
-`CHECKS.csv` là sổ máy đọc được. Mốc `0dfc240` trong [báo cáo hợp nhất](../../kb/recheck-merged-2026-12-14.md) là bằng chứng lịch sử, không phải kết quả của mọi commit sau đó. Ở `881bfb2`, [E2E đã dùng luồng khảo giờ mới](qa-03-rectification-2026-12-14.md) nhưng còn đỏ vì vùng bấm thanh Studio desktop. 538 yêu cầu localhost dưới 1,5 giây không đo được hạ tầng production. Không nâng tình trạng từ `fail` hoặc `not_run` khi chưa có bằng chứng mới.
+`CHECKS.csv` là sổ máy đọc được. Mốc `0dfc240` trong [báo cáo hợp nhất](../../kb/recheck-merged-2026-12-14.md) là bằng chứng lịch sử, không phải kết quả của mọi commit sau đó. Ở `f68da6e`, [E2E khảo giờ và cổng Studio đã đạt](ui-03-studio-targets-2026-12-14.md); E2E đầy đủ còn dừng ở tiêu đề cũ trong ca nhập giờ chính xác. 538 yêu cầu localhost dưới 1,5 giây không đo được hạ tầng production. Không nâng tình trạng từ `fail` hoặc `not_run` khi chưa có bằng chứng mới.
 
 | Cấp | Khi nào | Mặc định |
 |---|---|---|
