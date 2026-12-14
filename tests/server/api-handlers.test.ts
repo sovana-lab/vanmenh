@@ -268,6 +268,15 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
       'Expected >= 1 cross-silo provenance chip in demo bundle',
     ).toBe(true);
 
+    const crossChips = bundle.allProvenanceChips.filter(
+      (chip: { silo?: string; classicalStatus?: string }) =>
+        chip.silo === 'cross' && chip.classicalStatus === 'editorial_synthesis',
+    );
+    expect(crossChips.length).toBeGreaterThan(0);
+    for (const chip of crossChips) {
+      expect(chip.classicalSource).toContain('Tổng hợp Tử Vi và Bát Tự');
+    }
+
     // Verify M1 BaziChartIR enriched fields are surfaced
     expect(bundle.bazi.pillars[0]?.trangSinhVi).toBeTruthy();
     expect(bundle.bazi.daiVanStartDetail?.nominalStartAge).toBe(4);
