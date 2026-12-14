@@ -265,7 +265,6 @@ describe('Reading Personalization (Aa), 3D Coin Toss Ritual & Humanistic Touchpo
         onProceedStep2={() => {}}
         onSkipToStep3={() => {}}
         onOpenStudio={() => {}}
-        onOpenGieoQue={() => {}}
         onOpenAgents={() => {}}
       />,
     );

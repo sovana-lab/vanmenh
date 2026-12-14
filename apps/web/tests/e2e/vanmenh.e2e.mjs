@@ -24,7 +24,6 @@ import {
   resolveTarget,
   selectLocationCombobox,
   setTheme,
-  toggleSacredAudio,
   visibleScreenLocator,
   waitForLoadedFonts,
 } from './tiers/_helpers.mjs';
@@ -223,6 +222,16 @@ async function openStudioTool(page, name, mobile = false) {
   await menu.getByRole('button', { name }).click({ timeout: 10_000 });
 }
 
+async function openLegacyReading(page, realm) {
+  const url = new URL(page.url());
+  const hash = new URLSearchParams(url.hash.slice(1));
+  hash.set('step', '3');
+  hash.set('view', realm);
+  url.hash = hash.toString();
+  await page.goto(url.toString());
+  await page.reload();
+}
+
 async function openStudioXRay(page, mobile = false) {
   await openStudioBoard(page, { mobile });
   await page.getByTestId('chart-customize-trigger').click();
@@ -234,7 +243,7 @@ async function openStudioXRay(page, mobile = false) {
 }
 
 async function castSixLines(page, mobile = false) {
-  await openStudioTool(page, /^Bát Tự & Lục Hào/, mobile);
+  await openStudioTool(page, /^Bát Tự/, mobile);
   const castTab = page.getByRole('tab', { name: 'Gieo Quẻ Chu Dịch', exact: true });
   await castTab.click();
   await page.getByRole('button', { name: 'Gieo nhanh cả 6 hào', exact: true }).click();
@@ -289,15 +298,7 @@ async function runDesktopSuite(browser, target, tmpDir) {
     assert.equal(await page.locator('[data-testid="sacred-sanctuary-webgl"]').count(), 0);
     assert.equal(await page.locator('[data-testid="sacred-sanctuary-fallback-2d"]').count(), 0);
 
-    const [soundtrackRequest] = await Promise.all([
-      page.waitForEvent('requestfinished', {
-        predicate: (request) => request.resourceType() === 'media' &&
-          request.url() === new URL('/audio/co-cam.mp3', baseUrl).href,
-      }),
-      toggleSacredAudio(page, true),
-    ]);
-    assert.ok([200, 206].includes((await soundtrackRequest.response())?.status()));
-    await toggleSacredAudio(page, false);
+    assert.equal(await page.getByTestId('global-audio-toggle').count(), 0);
 
     await assertThemeApplied(page, 'son-mai');
     await setTheme(page, 'hoang-giay');
@@ -470,7 +471,7 @@ async function runDesktopSuite(browser, target, tmpDir) {
     await assertStateLayoutAndAxe(page, 'desktop:la-so');
 
     // Current Studio tool: 6 Chương Sâu + Typography + Scholarly X-Ray Drawer
-    await openStudioTool(page, /^Đọc 6 Chương Sâu/);
+    await openLegacyReading(page, 'sau-chuong');
     const firstProse = visibleScreenLocator(page, '.vm-reading-prose').first();
     await firstProse.waitFor({ state: 'visible' });
     const proseMetrics = await firstProse.evaluate((el) => {
@@ -493,7 +494,7 @@ async function runDesktopSuite(browser, target, tmpDir) {
     await xrayDrawer.waitFor({ state: 'detached' });
 
     // Tab 4 Hỏi Chuyên Gia
-    await openStudioTool(page, /^Hỏi Chuyên Gia/);
+    await openLegacyReading(page, 'hoi-chuyen-gia');
     await fillInput(page, '#vm-expert-question-input', 'Công danh năm 2027 nên chuyển hướng thế nào?');
     await page.getByRole('button', { name: 'Xem luận giải', exact: true }).click();
     await visibleScreenLocator(page, 'article.vm-qa-answer-sheet').waitFor({

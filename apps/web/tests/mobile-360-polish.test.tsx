@@ -83,7 +83,7 @@ describe('Mobile 360dp Polish (Topbar truncation, compact Feedback FAB, and V5 E
     // Opening consolidated utility menu surfaces mobile New Profile & West EN cleanly
     fireEvent.click(utilityBtn);
     expect(screen.getByTestId('studio-mobile-new-btn')).toBeTruthy();
-    expect(screen.getByTestId('studio-mobile-west-link')).toBeTruthy();
+    expect(screen.queryByTestId('studio-mobile-west-link')).toBeNull();
   });
 
   it('renders FeedbackWidget floating trigger as a compact 44x44 icon-only circle on mobile with sr-only sm:not-sr-only label', () => {

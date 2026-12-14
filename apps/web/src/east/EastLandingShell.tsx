@@ -1,10 +1,8 @@
 import { lazy, Suspense } from 'react';
 import {
   BookOpenCheck,
-  Bot,
   Compass,
   FolderHeart,
-  HeartHandshake,
   Moon,
   Sun,
 } from 'lucide-react';
@@ -12,8 +10,6 @@ import { openFeedbackModal } from '../components/FeedbackWidget';
 import { ImperialAtmosphere } from '../components/studio/ImperialAtmosphere';
 import { LandingPage } from '../components/studio/LandingPage';
 import { ReadingPrefsPopover } from '../components/studio/ReadingPrefsPopover';
-import { SacredAudioPopover } from '../components/studio/SacredAudioPopover';
-import { WorldSwitcher } from '../components/WorldSwitcher';
 import type { ReadingPrefs } from '../lib/readingPrefs';
 import { sacredAudio } from '../lib/sacredAudio';
 import type { SacredTheme } from '../lib/theme';
@@ -58,8 +54,6 @@ export interface EastLandingShellProps {
 export function EastLandingShell({
   isAgentsRoute,
   theme,
-  audioPlaying,
-  audioUserElement,
   readingPrefs,
   savedProfilesCount,
   hasCast,
@@ -69,16 +63,11 @@ export function EastLandingShell({
   isLunarDivergentVnCn,
   onChangeReadingPrefs,
   onToggleTheme,
-  onToggleAudio,
   onNavigateHome,
-  onOpenWest,
   onOpenAgents,
   onOpenStudio,
   onOpenSavedProfiles,
-  onOpenHopBan,
   onOpenMethodology,
-  onOpenGieoQue,
-  onOpenTrachNhat,
   onUpdateProfile,
   onSelectPreset,
   onResetBlank,
@@ -124,22 +113,6 @@ export function EastLandingShell({
           </a>
 
           <div className="vm-clean-header-actions">
-            <WorldSwitcher
-              activeWorld="east"
-              onSelectEast={onNavigateHome}
-              onSelectWest={onOpenWest}
-              compact
-            />
-
-            <SacredAudioPopover
-              audioPlaying={audioPlaying}
-              onToggleAudio={onToggleAudio}
-              userElement={audioUserElement}
-              triggerVariant="rail"
-              side="bottom"
-              align="end"
-            />
-
             <ReadingPrefsPopover
               prefs={readingPrefs}
               onChange={onChangeReadingPrefs}
@@ -179,22 +152,6 @@ export function EastLandingShell({
               <span className="max-[419px]:hidden">({savedProfilesCount})</span>
             </button>
 
-            {hasCast && bundle && !isAgentsRoute && (
-              <button
-                type="button"
-                className="vm-btn vm-btn-sm vm-header-desktop-only"
-                style={{ minWidth: '44px', minHeight: '44px', whiteSpace: 'nowrap', flexShrink: 0 }}
-                aria-label="Hợp bàn 2 lá số"
-                onClick={() => {
-                  sacredAudio.playWoodblockTap();
-                  onOpenHopBan();
-                }}
-              >
-                <HeartHandshake size={16} aria-hidden="true" />
-                <span>Hợp bàn</span>
-              </button>
-            )}
-
             <button
               type="button"
               data-testid="header-methodology-btn"
@@ -209,26 +166,6 @@ export function EastLandingShell({
               <BookOpenCheck size={16} aria-hidden="true" />
               <span className="vm-header-desktop-only">Phương pháp</span>
             </button>
-
-            <a
-              href="/agents"
-              data-testid="header-agents-link"
-              className={`vm-btn vm-btn-sm vm-header-action-btn vm-header-desktop-only ${isAgentsRoute ? 'vm-btn-ink' : ''}`}
-              style={{ minWidth: '44px', minHeight: '44px', whiteSpace: 'nowrap', flexShrink: 0, textDecoration: 'none' }}
-              aria-label="Hướng dẫn cho AI Agents và MCP"
-              aria-current={isAgentsRoute ? 'page' : undefined}
-              onClick={(e) => {
-                e.preventDefault();
-                if (isAgentsRoute) {
-                  onNavigateHome();
-                } else {
-                  onOpenAgents();
-                }
-              }}
-            >
-              <Bot size={16} aria-hidden="true" />
-              <span className="vm-header-desktop-only">AI Agents</span>
-            </a>
 
             <a
               href="https://github.com/sovana-lab"
@@ -274,8 +211,6 @@ export function EastLandingShell({
             onProceedStep2={onProceedStep2}
             onSkipToStep3={onSkipToStep3}
             onOpenStudio={onOpenStudio}
-            onOpenGieoQue={onOpenGieoQue}
-            onOpenTrachNhat={onOpenTrachNhat}
             onOpenAgents={onOpenAgents}
           />
         )}
@@ -302,7 +237,7 @@ export function EastLandingShell({
           </div>
           <div style={{ marginTop: '0.25rem' }}>
             <Compass size={13} style={{ verticalAlign: 'middle', marginRight: '0.25rem' }} aria-hidden="true" />
-            Lịch thiên văn chuẩn mực · Giờ Mặt Trời thật · Tử Vi Nam Phái · Toàn Thư · Tứ Trụ Bát Tự · Chu Dịch Lục Hào
+            Lịch thiên văn chuẩn mực · Giờ Mặt Trời thật · Tử Vi Nam Phái · Toàn Thư · Tứ Trụ Bát Tự
           </div>
           <div style={{ marginTop: '0.75rem', display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
             <button
@@ -318,27 +253,6 @@ export function EastLandingShell({
               <BookOpenCheck size={14} aria-hidden="true" />
               <span>Phương pháp luận &amp; Kiểm chứng</span>
             </button>
-            <a
-              href="/agents"
-              className="vm-btn vm-btn-sm"
-              style={{ minHeight: '44px', textDecoration: 'none' }}
-              onClick={(e) => {
-                e.preventDefault();
-                onOpenAgents();
-              }}
-            >
-              <Bot size={14} aria-hidden="true" />
-              <span>Hướng dẫn AI Agents (/agents)</span>
-            </a>
-            <a
-              href="/skill.md"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="vm-btn vm-btn-sm"
-              style={{ minHeight: '44px', textDecoration: 'none' }}
-            >
-              <span>API cho AI Agents (/skill.md)</span>
-            </a>
             <a
               href="https://github.com/sovana-lab/sovana"
               target="_blank"

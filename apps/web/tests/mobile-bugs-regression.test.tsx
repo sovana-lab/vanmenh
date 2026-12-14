@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { SelectedPalaceDrawer } from '../src/components/SelectedPalaceDrawer';
 import LiveReadingInspector from '../src/components/studio/LiveReadingInspector';
-import { sacredAudio } from '../src/lib/sacredAudio';
 import { DEMO_PRESETS, mapExpertTabToRealm, serializeProfileToUrl } from '../src/lib/urlState';
 import { createMockBundle } from './fixtures/mockBundle';
 
@@ -186,15 +185,9 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     });
 
     const hashUrl = serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3, { realm: mapExpertTabToRealm('bat-mach') });
-    window.history.replaceState(null, '', new URL(hashUrl).hash);
-
+    window.history.replaceState(null, '', '/vi/east?tab=tong-quan' + new URL(hashUrl).hash);
     render(<App />);
-
-    await screen.findByTestId('plain-reading-view', {}, { timeout: 10_000 });
-    fireEvent.click(screen.getByRole('button', { name: /Đọc 6 Chương Sâu/i }));
-    const batMachTab = await screen.findByRole('tab', { name: /Xem theo năm/i }, { timeout: 5000 });
-    fireEvent.mouseDown(batMachTab, { button: 0, ctrlKey: false });
-    fireEvent.click(batMachTab);
+    await screen.findByTestId('annual-focus-section', {}, { timeout: 10_000 });
 
     const expectedPalaceName = bundle.activeSheet.palacesByBranch[5]!.palaceName;
     const tuHuyetBtns = await screen.findAllByRole(
@@ -211,16 +204,9 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     expect(screen.queryByRole('dialog')).toBeNull();
   }, 15_000);
 
-  it('renders the header audio toggle ([data-sacred-audio-toggle="true"]) and wires sacredAudio.toggle()', () => {
-    const toggleSpy = vi.spyOn(sacredAudio, 'toggle').mockImplementation(() => true);
+  it('keeps audio controls off the landing header', () => {
     render(<App />);
-
-    const audioBtn = screen.getByTestId('global-audio-toggle');
-    expect(audioBtn.getAttribute('data-sacred-audio-toggle')).toBe('true');
-    expect(audioBtn.getAttribute('aria-label')).toContain('Âm thanh');
-
-    fireEvent.click(audioBtn);
-    expect(toggleSpy).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('global-audio-toggle')).toBeNull();
   });
 
   it('uses wide .vm-workspace-column for 2-column Step 1 landing and widens desktop shell containers in app.css', () => {
@@ -238,7 +224,7 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
   it('exposes /skill.md link and author attribution in App footer without Ko-fi links', () => {
     const { container } = render(<App />);
 
-    const skillLink = screen.getByRole('link', { name: /API cho AI Agents/i });
+    const skillLink = container.querySelector('details a[href="/skill.md"]')!;
     expect(skillLink.getAttribute('href')).toBe('/skill.md');
     expect(skillLink.getAttribute('target')).toBe('_blank');
     expect(container.querySelector('a[href*="ko-fi.com"]')).toBeNull();
@@ -262,8 +248,8 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
 
     const ghLink = screen.getByTestId('header-github-link');
     expect(ghLink.getAttribute('href')).toBe('https://github.com/sovana-lab');
-    const agentsLink = screen.getByTestId('header-agents-link');
-    expect(agentsLink.getAttribute('href')).toBe('/agents');
+    expect(screen.queryByTestId('header-agents-link')).toBeNull();
+    expect(screen.getByText('npx -y sovana-mcp').closest('details')?.open).toBe(false);
   });
 
   it('defaults mobile Lưới 4×4 button to .is-mobile-overview without .vm-force-grid-mobile overflow at 100% zoom', async () => {
@@ -387,8 +373,10 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     expect(certGroup?.className).toContain('grid-cols-3');
     expect(certGroup?.className).not.toContain('grid-cols-1');
 
-    // Open Gieo Quẻ Ngay without entering any birth date
-    fireEvent.click(screen.getByRole('button', { name: 'Gieo Quẻ Ngay' }));
+    // Legacy URL still opens the tool without disclosing an invented birth date.
+    cleanup();
+    window.history.replaceState(null, '', '/vi/east?realm=gieo-que');
+    render(<App />);
     await screen.findByLabelText(/Câu hỏi muốn gieo quẻ/i, {}, { timeout: 5000 });
     expect(document.body.textContent).not.toContain('01/01/1995');
     expect(document.body.textContent).not.toContain('Lá Số Cá Nhân');

@@ -1,17 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import {
   BookOpen,
-  Bot,
-  CalendarCheck,
   ChevronDown,
-  Compass,
   Edit3,
   FolderHeart,
   Grid2X2,
-  HeartHandshake,
   Layers,
   MessageSquareHeart,
-  MessageSquareText,
   Moon,
   PlusCircle,
   SlidersHorizontal,
@@ -87,14 +82,7 @@ const TOOL_MENU_ITEMS: ReadonlyArray<{
   hint: string;
   icon: typeof Grid2X2;
 }> = [
-  { id: 'tong-quan', label: 'Xem theo năm', hint: 'Điểm cần chú ý trong năm bạn chọn', icon: CalendarCheck },
-  { id: 'hoi-chuyen-gia', label: 'Hỏi Chuyên Gia', hint: 'Đặt câu hỏi trực tiếp theo lá số', icon: MessageSquareText },
-  { id: 'sau-chuong', label: 'Đọc 6 Chương Sâu', hint: 'Luận giải chi tiết từng mảng lớn', icon: BookOpen },
-  { id: 'bat-tu', label: 'Bát Tự & Lục Hào', hint: 'Tứ Trụ Ngũ Hành và gieo quẻ', icon: Layers },
-  { id: 'hop-ban', label: 'Hợp Bàn 2 Lá Số', hint: 'So sánh độ hòa hợp giữa 2 người', icon: HeartHandshake },
-  { id: 'chon-ngay', label: 'Chọn ngày', hint: 'Chọn ngày giờ thuận lợi', icon: CalendarCheck },
-  { id: 'khao-gio', label: 'Khảo Giờ Sinh', hint: 'Đối chiếu các khung giờ có thể', icon: Compass },
-  { id: 'agents', label: 'AI Agents / MCP', hint: 'Kết nối công cụ tự động', icon: Bot },
+  { id: 'bat-tu', label: 'Bát Tự', hint: 'Đọc Tứ Trụ từ cùng hồ sơ', icon: Layers },
 ];
 
 const MOBILE_BOTTOM_TABS: ReadonlyArray<{
@@ -141,7 +129,6 @@ export function StudioShell({
   onToggleTheme,
   onToggleAudio,
   onNavigateHome,
-  onOpenWest,
   onOpenGlossary,
   onSelectView,
   onSelectMobileTab,
@@ -193,21 +180,6 @@ export function StudioShell({
                       </button>
                     );
                   })}
-                  {onOpenWest && (
-                    <a
-                      href="/en/west"
-                      data-testid="studio-tools-west-link"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        setToolsMenuOpen(false);
-                        onOpenWest();
-                      }}
-                      className="mt-1 flex min-h-[44px] w-full items-center justify-between rounded-lg border-t border-[var(--border-fine)] px-2.5 pt-2 text-[13px] font-semibold text-[var(--ink-deep)] no-underline hover:bg-[var(--bg-recessed)]"
-                    >
-                      <span>Chiêm tinh Phương Tây</span>
-                      <span className="text-xs font-normal text-[var(--ink-muted)]">West · EN →</span>
-                    </a>
-                  )}
                 </div>
               </PopoverContent>
   );
@@ -575,22 +547,6 @@ export function StudioShell({
                     <PlusCircle size={15} aria-hidden="true" className="text-[var(--vermilion-ink)]" />
                     <span>Lập hồ sơ mới</span>
                   </button>
-
-                  {onOpenWest && (
-                    <a
-                      href="/en/west"
-                      data-testid="studio-mobile-west-link"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        setUtilityMenuOpen(false);
-                        onOpenWest();
-                      }}
-                      className="flex min-h-[44px] w-full items-center justify-between rounded-lg px-2.5 text-sm text-[var(--ink-deep)] no-underline hover:bg-[var(--bg-recessed)] md:hidden"
-                    >
-                      <span>Chiêm tinh Phương Tây</span>
-                      <span className="text-xs text-[var(--ink-muted)]">West · EN</span>
-                    </a>
-                  )}
 
                   <button
                     type="button"

@@ -216,8 +216,11 @@ async function assertAnnualCurrentMonth(browser, baseUrl) {
     await page.goto(baseUrl + '/vi/east' + hash, { waitUntil: 'networkidle' });
     await page.getByTestId('plain-reading-view').waitFor({ state: 'visible' });
     await page.getByTestId('studio-mobile-nav').getByRole('tab', { name: 'Công cụ', exact: true }).click();
-    await page.getByRole('dialog').filter({ hasText: 'Công cụ mở rộng' })
-      .getByRole('button', { name: /^Xem theo năm/ }).click();
+    const menu = page.getByRole('dialog').filter({ hasText: 'Công cụ mở rộng' });
+    await menu.getByRole('button', { name: /^Bát Tự/ }).waitFor({ state: 'visible' });
+    assert.equal(await menu.getByRole('button', { name: /Xem theo năm|Hợp Bàn|Chọn ngày|MCP|6 Chương/ }).count(), 0);
+    await page.goto(baseUrl + '/vi/east' + hash.replace(/realm=[^&]+/, 'realm=tong-quan'));
+    await page.reload();
     const panel = page.getByTestId('plain-highlight-months');
     await panel.getByText(/Tháng hiện tại.*Tháng 11 ÂL/i).waitFor({ state: 'visible', timeout: 12_000 });
     await assertNoOverflow(page, 'mobile-390:annual');

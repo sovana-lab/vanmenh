@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ArrowRight, CalendarCheck, Check, Copy, Layers } from 'lucide-react';
+import { ArrowRight, Check, Copy } from 'lucide-react';
 import '../../styles/motto-shimmer.css';
 import { copyTextWithFallback } from '../../lib/clipboard';
 import type { BirthProfileState } from '../../lib/urlState';
@@ -18,8 +18,6 @@ export interface LandingPageProps {
   onProceedStep2: () => void;
   onSkipToStep3: () => void;
   onOpenStudio: (demo?: boolean) => void;
-  onOpenGieoQue: () => void;
-  onOpenTrachNhat?: () => void;
   onOpenAgents: () => void;
 }
 
@@ -34,8 +32,6 @@ export function LandingPage({
   onResetBlank,
   onProceedStep2,
   onSkipToStep3,
-  onOpenGieoQue,
-  onOpenTrachNhat,
   onOpenAgents,
 }: LandingPageProps) {
   const [copiedMcp, setCopiedMcp] = useState(false);
@@ -89,22 +85,12 @@ export function LandingPage({
           <p className="mt-2 max-w-[45ch] text-[1rem] leading-relaxed text-[var(--ink-secondary)] lg:text-[1.1rem]">
             Nhập ngày sinh để xem lá số, kể cả khi chưa rõ giờ sinh.
           </p>
-          <nav aria-label="Công cụ khác" className="vm-entry-actions">
+          <div className="vm-entry-actions">
             <button type="button" aria-controls="landing-profile" onClick={focusProfile}>
               <ArrowRight size={18} aria-hidden="true" className="rotate-90 lg:rotate-0" />
-              <span>Mở Studio</span>
+              <span>Nhập ngày sinh</span>
             </button>
-            <button type="button" onClick={onOpenGieoQue}>
-              <Layers size={18} aria-hidden="true" />
-              <span>Gieo Quẻ Ngay</span>
-            </button>
-            {onOpenTrachNhat && (
-              <button type="button" onClick={onOpenTrachNhat} data-testid="landing-trach-nhat-cta">
-                <CalendarCheck size={18} aria-hidden="true" />
-                <span>Xem Ngày Đẹp</span>
-              </button>
-            )}
-          </nav>
+          </div>
         </header>
 
         {form}
@@ -189,6 +175,7 @@ export function LandingPage({
             >
               Hướng dẫn
             </a>
+            <a href="/skill.md" target="_blank" rel="noopener noreferrer" className="vm-btn vm-btn-sm min-h-[44px]">API cho AI Agents</a>
           </div>
         </details>
       </div>

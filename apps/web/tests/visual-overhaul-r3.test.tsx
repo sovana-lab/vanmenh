@@ -32,7 +32,6 @@ describe('Round 3 Visual Overhaul — Mountain Hero Scroll & Maximum Visualizati
         onProceedStep2={vi.fn()}
         onSkipToStep3={vi.fn()}
         onOpenStudio={vi.fn()}
-        onOpenGieoQue={vi.fn()}
         onOpenAgents={vi.fn()}
       />,
     );
