@@ -714,6 +714,11 @@ pre {
   margin-bottom: 0;
 }
 
+/* Focused Studio reading has a full-width canvas, unlike the split inspector. */
+[data-testid="reading-inspector"].is-inspector-focused .vm-reading-prose {
+  font-size: calc(17px * var(--vm-reading-scale));
+}
+
 .vm-reading-lead {
   padding: 1rem 1.15rem;
   border-radius: var(--radius-sm);

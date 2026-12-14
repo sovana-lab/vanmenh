@@ -423,8 +423,9 @@ async function runDesktopSuite(browser, target, tmpDir) {
       const cs = window.getComputedStyle(el);
       return { fontSizePx: parseFloat(cs.fontSize), lineHeightPx: parseFloat(cs.lineHeight) };
     });
-    assert.ok(proseMetrics.fontSizePx >= 16);
-    assert.ok(proseMetrics.lineHeightPx / proseMetrics.fontSizePx >= 1.7);
+    assert.ok(proseMetrics.fontSizePx >= 16, 'Focused chapter prose must be at least 16px at the default size: ' + JSON.stringify(proseMetrics));
+    assert.ok(proseMetrics.lineHeightPx / proseMetrics.fontSizePx >= 1.7, 'Focused chapter prose needs a line height of at least 1.7');
+    console.log('[vanmenh-e2e] Desktop focused chapter typography: PASS (' + proseMetrics.fontSizePx + ' px)');
     await assertNoDefaultJargon(page, 'desktop:chuyen-gia');
 
     const xrayDrawer = await openStudioXRay(page);
