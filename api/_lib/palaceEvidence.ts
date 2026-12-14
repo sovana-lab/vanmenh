@@ -23,6 +23,7 @@ const qualifications: Record<string,string> = {
   'VM-CC-043': 'Mệnh có chính tinh sáng gặp Triệt. Cần xét riêng tổ hợp sao trước khi nhận xét về giai đoạn đầu đời.',
   'VM-CC-044': 'Mệnh có chính tinh hãm gặp Tuần hoặc Triệt. Chưa đủ căn cứ để chuyển kết luận cả cung sang thuận lợi.',
   'VM-CC-045': 'Tật Ách gặp Tuần hoặc Triệt. Không dùng dấu hiệu này để suy đoán bệnh hoặc bảo đảm sức khỏe.',
+  'VM-CC-050': 'Hóa Kỵ cùng cung với ít nhất một trong ba sao Kình Dương, Đà La hoặc Thiên Hình tại Tật Ách. Lá số không cho biết bạn có cần phẫu thuật hay có nguy cơ mắc bệnh.',
   'VM-CC-047': 'Điền Trạch gặp Tuần. Mục 7.32 và 7.33 phân biệt trường hợp có thêm Triệt đồng cung.',
   'VM-CC-066': 'Mệnh có chính tinh sáng gặp Tuần hoặc Triệt. Chưa thể từ đó kết luận giai đoạn sau sẽ thuận hơn.',
   'VM-CC-067': 'Tuần hoặc Triệt gặp chính tinh hãm tại Mệnh. Cần xét riêng sao và vị trí, không mặc định đổi hung thành cát.',
@@ -41,7 +42,9 @@ export function palaceEvidence(rule: VanmenhRuleIR): VanmenhRuleIR {
         {op:'star_in_palace',star:'Linh Tinh',palace:'Mệnh'},
       ] } : rule.when,
       classicalSource: rule.id === 'VM-CC-020' ? 'Diễn giải · Tân Biên II mục 4.2.9'
-        : rule.id === 'VM-CC-019' ? 'Đối chiếu giới hạn · Tân Biên II mục 19.2.9' : rule.classicalSource,
+        : rule.id === 'VM-CC-019' ? 'Đối chiếu giới hạn · Tân Biên II mục 19.2.9'
+          : rule.id === 'VM-CC-050' ? 'Tổ hợp tổng hợp · Đối chiếu giới hạn với Tân Biên II mục 11.2.18 và 11.2.26'
+          : rule.classicalSource,
       actionableAdviceVi:'Đối chiếu điều kiện tại từng cung trước khi áp dụng.' };
   }
   if (!/^VM-(CT|ST)-/.test(rule.id)) return rule;

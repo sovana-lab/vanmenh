@@ -184,3 +184,12 @@ it('requires both bright lights in the Mệnh trines for the Tân Biên reading'
   expect(rule.claimVi).not.toContain('Minh Châu Xuất Hải');
   expect(rule.classicalStatus).toBe('editorial_synthesis');
 });
+
+it('limits the Tật Ách combination to a neutral placement description in the API catalog', async () => {
+  await ensureServerDataReady();
+  const rule = getKbRules().find(rule => rule.id === 'VM-CC-050')!;
+  expect(rule.polarity).toBe('TRUNG');
+  expect(rule.classicalSource).toContain('11.2.18 và 11.2.26');
+  expect(rule.claimVi).toContain('Lá số không cho biết');
+  expect(rule.actionableAdviceVi).not.toMatch(/phẫu thuật|tiểu phẫu/i);
+});
