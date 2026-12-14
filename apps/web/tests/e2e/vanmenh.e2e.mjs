@@ -4,7 +4,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import {
-  answerStep2AndLock,
   assertApiContractAndHeaders,
   assertBuiltBundleSecurity,
   assertDonateContent,
@@ -16,6 +15,7 @@ import {
   closeChartCustomize,
   createGuardedContext,
   DEMO_PROFILE_HASH,
+  fillBirthProfile,
   fillInput,
   killProcessTree,
   openApp,
@@ -23,9 +23,7 @@ import {
   openPosterModal,
   openScholarlyXRay,
   openShareAndCopyUrl,
-  openStep1Calibration,
   ORDERED_GRID_BRANCHES,
-  proceedStep2ToStep3,
   resolveChromiumExecutable,
   resolveTarget,
   selectLocationCombobox,
@@ -51,9 +49,117 @@ Options:
   --headed               Run Chromium with headless: false
   --test-rate-limit      Enable HTTP 429 burst test against remote --url targets
   --skip-bundle          Skip local dist/assets bundle inspection
+  --rectification-only  Run the current unknown-hour journey on desktop and mobile only
   --v2[=m1,m2,...]       Also run V2 Cloud Loop opaque-box suite (or filter milestones)
   --v2-only[=m1,...]     Run ONLY V2 Cloud Loop opaque-box suite (skips V1 smoke)
   --help, -h             Show this help`);
+}
+
+// The wizard no longer locks an inferred hour after answering questions.
+async function verifyUnknownHour(page, { mobile = false, checkTheme = false } = {}) {
+  const label = mobile ? 'mobile' : 'desktop';
+  const form = page.locator('#vm-hour');
+  assert.equal(await form.count(), 0, label + ': unknown-hour mode must not require an hour');
+  await page.getByRole('button', { name: /Tìm giờ sinh phù hợp/i }).click();
+
+  const section = page.locator('section[aria-labelledby="step2-question-heading"]');
+  const heading = section.getByRole('heading', { level: 2 });
+  const options = section.locator('button.vm-hour-option');
+  const confirmExact = section.getByRole('button', { name: 'Xác nhận giờ sinh đã nhập', exact: true });
+  for (let turn = 1; turn <= 3; turn++) {
+    await section.getByRole('status').filter({ hasText: new RegExp('^Câu ' + turn + ' / 3$') })
+      .waitFor({ state: 'visible', timeout: 12_000 });
+    await options.first().waitFor({ state: 'visible', timeout: 12_000 });
+    assert.equal(await confirmExact.count(), 0);
+    assert.equal(/\bSHANNON\b|\bbits\b/i.test(await section.innerText()), false);
+    const prompt = (await heading.innerText()).trim();
+    const choices = await options.allTextContents();
+    assert.ok(prompt && !CHI_LEAK_REGEX.test(prompt), label + ': question must not leak Địa Chi');
+    assert.ok(choices.length > 1 && choices.every(text => text.trim() && !CHI_LEAK_REGEX.test(text.trim())),
+      label + ': answers must not leak Địa Chi');
+    // Prefer the neutral answer so the test exercises the inconclusive result.
+    await options.last().click();
+    await page.waitForFunction(previous =>
+      document.getElementById('step2-question-heading')?.textContent?.trim() !== previous,
+    prompt, { timeout: 12_000 });
+  }
+  await assertNoDefaultJargon(page, label + ':rectification-checkpoint');
+  await section.getByRole('button', { name: 'Xem kết quả', exact: true }).click();
+  await section.getByTestId('rectification-inconclusive-notice').waitFor({ state: 'visible' });
+  assert.equal(await confirmExact.count(), 0);
+  const hours = section.getByTestId('toggle-12-hour-table-btn');
+  const hourList = section.getByTestId('all-12-hours-accordion-body');
+  assert.equal(await hours.getAttribute('aria-expanded'), 'false');
+  await hourList.waitFor({ state: 'detached' });
+  await hours.click();
+  await hourList.waitFor({ state: 'visible' });
+  assert.equal(await hours.getAttribute('aria-expanded'), 'true');
+  assert.equal(await hourList.getByRole('button', { name: /^Dùng giờ / }).count(), 12);
+  await hours.click();
+  await hourList.waitFor({ state: 'detached' });
+  assert.equal(await hours.getAttribute('aria-expanded'), 'false');
+
+  // Keep strict layout gates, but still gather the functional result if a gate fails.
+  const failures = [];
+  async function checkLayout(themeLabel) {
+    try {
+      await assertStateLayoutAndAxe(page, label + ':rectification' + themeLabel);
+    } catch (error) {
+      failures.push(error);
+    }
+  }
+  if (checkTheme) {
+    await checkLayout('-hoang-giay');
+    await setTheme(page, 'son-mai');
+    await checkLayout('-son-mai');
+    await setTheme(page, 'hoang-giay');
+  } else {
+    await checkLayout('');
+  }
+
+  await section.getByRole('button', { name: 'Đọc phần chung', exact: true }).click();
+  const reading = page.getByTestId('plain-reading-view');
+  await reading.waitFor({ state: 'visible', timeout: 12_000 });
+  const navigation = page.getByTestId('studio-mobile-nav');
+  await (mobile ? navigation.getByRole('tab', { name: '12 cung', exact: true })
+    : page.getByTestId('studio-tier-board-btn')).click();
+  await page.getByRole('heading', { name: /Chưa hiển thị toàn bàn 12 cung khi giờ sinh chưa được xác nhận/ })
+    .waitFor({ state: 'visible', timeout: 12_000 });
+  assert.equal(await page.getByTestId('astrolabe-grid').count(), 0, label + ': general reading must leave the hour unlocked');
+  await (mobile ? navigation.getByRole('tab', { name: 'Dễ hiểu', exact: true })
+    : page.getByTestId('studio-tier-plain-btn')).click();
+  await reading.waitFor({ state: 'visible' });
+  console.log('[vanmenh-e2e] ' + label + ' unknown-hour behavior: PASS (3 answers, manual table, no inferred lock)');
+  if (failures.length) throw new AggregateError(failures, label + ': rectification layout or Axe gate failed');
+}
+
+async function runRectificationOnly(browser, target) {
+  const failures = [];
+  for (const mobile of [false, true]) {
+    const { context, attachPageTelemetry, assertClean } = await createGuardedContext(browser, target.targetOrigin, {
+      viewport: mobile ? { width: 375, height: 812 } : { width: 1440, height: 900 },
+      hasTouch: mobile,
+    });
+    try {
+      const page = await context.newPage();
+      attachPageTelemetry(page);
+      await openApp(page, target.targetUrl);
+      await fillBirthProfile(page, { day: 20, month: 5, year: 1990, hourCertaintyMode: 'UNKNOWN', birthLocation: 'Hà Nội' });
+      await setTheme(page, mobile ? 'son-mai' : 'hoang-giay');
+      await verifyUnknownHour(page, { mobile, checkTheme: !mobile });
+    } catch (error) {
+      failures.push(error);
+    } finally {
+      try {
+        assertClean(mobile ? 'mobile:rectification' : 'desktop:rectification');
+      } catch (error) {
+        failures.push(error);
+      } finally {
+        await context.close();
+      }
+    }
+  }
+  if (failures.length) throw new AggregateError(failures, 'Rectification gates failed');
 }
 
 async function runDesktopSuite(browser, target, tmpDir) {
@@ -173,61 +279,14 @@ async function runDesktopSuite(browser, target, tmpDir) {
     await fillInput(page, '#vm-day', '15');
     await page.locator('#vm-date-error').waitFor({ state: 'detached' });
 
-    // 2) Unknown birth hour -> Khảo Giờ Sinh (0 Địa Chi leaks, 0 SHANNON/bits)
+    // 2) Unknown birth hour -> current wizard and general reading without inventing an hour
     await page.getByRole('button', { name: 'Hoàn toàn không nhớ giờ sinh' }).click();
-    assert.equal(await page.locator('#vm-hour').count(), 0);
-    await page.getByRole('button', { name: /Tìm giờ sinh phù hợp/ }).click();
-
-    await page
-      .locator('#step2-question-heading')
-      .getByText('Tìm Lại Giờ Sinh Qua Các Mốc Cuộc Đời')
-      .waitFor({ state: 'visible' });
-    await assertNoDefaultJargon(page, 'desktop:step2');
-    assert.equal(
-      await page.getByRole('button', { name: /đã chắc chắn giờ sinh/i }).count(),
-      0,
-    );
-    assert.equal(
-      await page.locator('section[aria-labelledby="step2-bayes-heading"] button', { hasText: 'Chọn' }).count(),
-      12,
-    );
-
-    const questionSection = page.locator('section[aria-labelledby="step2-question-heading"]');
-    for (let stepIdx = 0; stepIdx < 5; stepIdx++) {
-      const hasQuestion = (await questionSection.locator('h3').count()) > 0;
-      if (!hasQuestion) break;
-      const secText = (await questionSection.textContent()) ?? '';
-      assert.equal(/\bSHANNON\b|\bbits\b/i.test(secText), false);
-      const promptText = ((await questionSection.locator('h3').textContent()) ?? '').trim();
-      assert.equal(CHI_LEAK_REGEX.test(promptText), false);
-      const optionBtns = questionSection.locator('div[style*="flex-direction: column"] button.vm-btn');
-      const optCount = await optionBtns.count();
-      for (let i = 0; i < optCount; i++) {
-        assert.equal(CHI_LEAK_REGEX.test(((await optionBtns.nth(i).textContent()) ?? '').trim()), false);
-      }
-      await optionBtns.first().click();
-      await page.waitForFunction(
-        ({ p }) => {
-          const sec = document.querySelector('section[aria-labelledby="step2-question-heading"]');
-          if (!sec) return true;
-          if (sec.querySelector('.vm-seal-stamp') || sec.querySelector('.vm-callout')) return true;
-          return (sec.querySelector('h3')?.textContent ?? '').trim() !== p;
-        },
-        { p: promptText },
-        { timeout: 6_000 },
-      );
-    }
-
-    await assertStateLayoutAndAxe(page, 'desktop:step2-hoang-giay');
-    await setTheme(page, 'son-mai');
-    await assertStateLayoutAndAxe(page, 'desktop:step2-son-mai');
-    await setTheme(page, 'hoang-giay');
-
-    await answerStep2AndLock(page);
-    await proceedStep2ToStep3(page);
+    await verifyUnknownHour(page, { checkTheme: true });
 
     // 3) Return to Form -> Mệnh Vô Chính Diệu (09/03/1992 10:00) -> 5 Expert Tabs + 12 Palaces
-    await openStep1Calibration(page);
+    await page.getByTestId('studio-profile-trigger').click();
+    await page.getByRole('button', { name: 'Sửa ngày giờ sinh', exact: true }).click();
+    await page.locator('#vm-day').waitFor({ state: 'visible' });
     await assertNoDefaultJargon(page, 'desktop:reedit-step1');
     await page.getByRole('button', { name: 'Dương lịch', exact: true }).click();
     await page.getByRole('button', { name: 'Giờ chính xác' }).click();
@@ -434,12 +493,11 @@ async function runMobileSuite(browser, target) {
     await fillInput(page, '#vm-month', '8');
     await fillInput(page, '#vm-year', '1995');
     await page.getByRole('button', { name: 'Hoàn toàn không nhớ giờ sinh' }).click();
-    await page.getByRole('button', { name: /Tìm giờ sinh phù hợp/ }).click();
-    await page.locator('#step2-question-heading').waitFor({ state: 'visible' });
-    await assertNoDefaultJargon(page, 'mobile:step2');
-    await assertStateLayoutAndAxe(page, 'mobile:step2-dark');
+    await verifyUnknownHour(page, { mobile: true });
 
-    await openStep1Calibration(page);
+    // The next scenario starts from a fresh birth form, not an inferred hour.
+    await openApp(page, baseUrl);
+    await page.locator('#vm-day').waitFor({ state: 'visible' });
     await page.getByRole('button', { name: 'Giờ chính xác' }).click();
     await fillInput(page, '#vm-year', '1992');
     await fillInput(page, '#vm-month', '3');
@@ -548,13 +606,18 @@ async function runReducedMotionSuite(browser, target) {
 
 async function main() {
   const rawArgv = process.argv.slice(2);
-  const opts = parseTiersArgs(rawArgv);
+  const rectificationOnly = rawArgv.includes('--rectification-only');
+  const opts = parseTiersArgs(rawArgv.filter((arg) => arg !== '--rectification-only'));
   if (opts.help) {
     printUsage();
     return;
   }
 
-  if (opts.list || opts.json || opts.tierFiltered || opts.serverExplicit || opts.v2Only) {
+  const delegates = opts.list || opts.json || opts.tierFiltered || opts.serverExplicit || opts.v2Only;
+  if (rectificationOnly && (delegates || opts.v2)) {
+    throw new Error('--rectification-only cannot be combined with tier runner modes');
+  }
+  if (delegates) {
     await runTiersCli(rawArgv, opts.v2Only ? 'vanmenh-e2e-v2' : 'vanmenh-e2e-tiers');
     return;
   }
@@ -587,6 +650,12 @@ async function main() {
       headless: !opts.headed,
       ...(executablePath ? { executablePath } : {}),
     });
+
+    if (rectificationOnly) {
+      await runRectificationOnly(browser, target);
+      console.log('[vanmenh-e2e] RECTIFICATION GATES PASSED (not the full E2E suite)');
+      return;
+    }
 
     await runDesktopSuite(browser, target, tmpDir);
     console.log('[vanmenh-e2e] Desktop 1440x900 5-Tab Paper Sanctuary suite: PASS');
