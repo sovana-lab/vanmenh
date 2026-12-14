@@ -224,3 +224,12 @@ it('keeps the Phu Thê trust caution alongside a favorable spouse reading',()=>{
   expect(reading.references).toContain('14.43');
   expect(reading.overview).toContain('xây dựng lòng tin');
 });
+
+it('requires the full career combination and an eligible branch for Tân Biên 8.27',()=>{
+  const quan=make('Quan Lộc',2,['Thiên Cơ','Thái Âm'],['Tả Phụ','Văn Xương']);
+  const trine=make('Mệnh',6,['Thiên Đồng','Thiên Lương'],['Hữu Bật','Văn Khúc']);
+  expect(palaceContext(quan,[trine]).references).toContain('8.27');
+  expect(palaceContext(quan,[{...trine,minorStars:[{name:'Hữu Bật'}]}]).references).not.toContain('8.27');
+  expect(palaceContext(quan,[{...trine,branchIndex:7}]).references).not.toContain('8.27');
+  expect(palaceContext({...quan,branchIndex:3},[{...trine,branchIndex:7}]).references).not.toContain('8.27');
+});
