@@ -54957,13 +54957,13 @@
       "op": "liuyao_dung_than_status",
       "isLuongHien": true
     },
-    "claimVi": "[Tăng San Bốc Dịch · Dụng Thần Lưỡng Hiện] Dụng Thần xuất hiện ở hai hào khác nhau trong cùng một quẻ: trước mắt có hơn một lựa chọn, nguồn thu hoặc phương án song song cần phân biệt chính – phụ.",
-    "actionableAdviceVi": "So sánh kỹ phương án nào đang phát động hoặc không bị Không – Phá để dồn nguồn lực vào lựa chọn thực chất nhất.",
-    "classicalSource": "增刪卜易 · 用神章第八 · 用神兩現 (zh_liuyao_zeng_shan_bu_yi.md:192)",
+    "claimVi": "[Lục Hào · Dụng Thần Lưỡng Hiện] Bộ tính ghi nhận Dụng Thần lưỡng hiện. Hai vị trí trong quẻ không xác nhận số lựa chọn, nguồn thu hay phương án ngoài thực tế.",
+    "actionableAdviceVi": "Đối chiếu cả hai hào với việc hỏi và ứng kỳ; không mặc định bỏ hào Không hoặc Phá trong mọi trường hợp.",
+    "classicalSource": "Tăng San Bốc Dịch · Lưỡng Hiện chương 32 (zh_liuyao_zeng_shan_bu_yi.md:836)",
     "hanziOriginal": "用神兩現，舍其休囚而用旺相，舍其靜爻而用動爻。",
     "hanViet": "Dụng Thần lưỡng hiện, xả kỳ hưu tù nhi dụng vượng tướng, xả kỳ tĩnh hào nhi dụng động hào.",
-    "literalMeaningVi": "Khi Dụng Thần hiện hai lần, bỏ hào hưu tù lấy hào vượng tướng, bỏ hào tĩnh lấy hào động làm trọng tâm.",
-    "classicalStatus": "verified",
+    "literalMeaningVi": "Phần trích nêu phép chọn cổ; đoạn tiếp theo còn bàn trường hợp ứng vào hào Tuần Không hoặc Nguyệt Phá.",
+    "classicalStatus": "editorial_synthesis",
     "rarityPct": 37.523,
     "frequencyBps": 3752
   },
