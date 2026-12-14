@@ -1,4 +1,4 @@
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { GlossaryText } from '../src/components/ui/GlossaryText';
 
@@ -19,16 +19,18 @@ describe('GlossaryText inline star matching', () => {
 
     expect(triggers).toContainEqual({
       text: 'Sao Tử Vi',
-      label: 'Giải thích thuật ngữ Tử Vi',
+      label: 'Giải thích thuật ngữ Sao Tử Vi',
     });
     expect(triggers).toContainEqual({
       text: 'Sao Thai Phụ',
-      label: 'Giải thích thuật ngữ Thai Phụ',
+      label: 'Giải thích thuật ngữ Sao Thai Phụ',
     });
     expect(triggers).toContainEqual({
       text: 'Sao Bệnh Phù',
-      label: 'Giải thích thuật ngữ Bệnh Phù',
+      label: 'Giải thích thuật ngữ Sao Bệnh Phù',
     });
+    fireEvent.click(screen.getByRole('button', { name: 'Giải thích thuật ngữ Sao Tử Vi' }));
+    expect(within(screen.getByRole('dialog')).getByText('Tử Vi', { exact: true })).toBeTruthy();
   });
 
   it('still matches standalone prefixed single-word stars and excludes ordinary prose', () => {
@@ -44,7 +46,7 @@ describe('GlossaryText inline star matching', () => {
     expect(triggers).toEqual([
       {
         text: 'Sao Tử',
-        label: 'Giải thích thuật ngữ Tử',
+        label: 'Giải thích thuật ngữ Sao Tử',
       },
     ]);
   });
