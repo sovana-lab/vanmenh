@@ -16,3 +16,5 @@
 **Định hướng mới:** [Luận lá số trước](reading-first-roadmap-2026-12-14.md). [UI-16](ui-16-tinh-gon-bai-doc-2026-12-14.md) đã đóng. [UI-17](ui-17-doc-dieu-huong-2026-12-14.md) đã đóng. [UI-19](ui-19-tu-dien-theo-cung-2026-12-14.md) đã đóng cho ba sao đầu. [UI-18](ui-18-luan-theo-cung-2026-12-14.md) đóng lát cắt Nam Phái đã rà; [QA-08](qa-08-phan-bien-astra-2026-12-14.md) đã đối chứng và xử lý lỗi ghi nhãn do Astra phát hiện. Tiếp theo UI-20 nối Bát Tự theo tình huống. Không tự xóa engine/API/MCP hoặc làm thay đổi trạng thái phát hành.
 
 Báo cáo kết thúc ≤300 từ: ID batch, số mục đã kiểm/sửa/chưa đủ căn cứ, lệnh và kết quả, commit, điểm bàn giao. Chỉ đọc báo cáo dài hơn nếu brief trỏ tới phần cần dùng.
+
+**Vá giờ sinh trên nhánh pilot:** [UI-22 và UI-23](overnight-hour-integrity-2026-12-15.md) đã có bản local tại 4183. Hồ sơ thiếu giờ có thể đọc theo ngày hoặc dùng một khung giờ được ghi rõ nguồn. Khảo giờ dừng sau ba lượt bỏ qua liên tiếp.
