@@ -1,0 +1,108 @@
+diff --git a/rust/crates/sovana-solver/src/dag.rs b/rust/crates/sovana-solver/src/dag.rs
+index 2061c9b..efe0466 100644
+--- a/rust/crates/sovana-solver/src/dag.rs
++++ b/rust/crates/sovana-solver/src/dag.rs
+@@ -543 +543,9 @@ fn evaluate_condition(
+-            let d_line = ly.dung_than_analysis.primary_dung_than_line;
++            let dung_than = &ly.dung_than_analysis;
++            // A Phục Thần carries a position for its own hidden record, not a
++            // reference to the visible Phi line in that slot. Nhật/Nguyệt
++            // also has no visible line to which these diagnostics can apply.
++            let visible_dung_than = if dung_than.dung_than_source == LiuyaoDungThanSource::HexagramLine {
++                dung_than.primary_dung_than_line
++            } else {
++                None
++            };
+@@ -547 +555 @@ fn evaluate_condition(
+-                "DUNG_THAN" => d_line == Some(l.line_number),
++                "DUNG_THAN" => visible_dung_than == Some(l.line_number),
+diff --git a/rust/crates/sovana-solver/tests/lockstep.rs b/rust/crates/sovana-solver/tests/lockstep.rs
+index 4935c71..a36292d 100644
+--- a/rust/crates/sovana-solver/tests/lockstep.rs
++++ b/rust/crates/sovana-solver/tests/lockstep.rs
+@@ -63,0 +64,85 @@ fn load_contexts() -> (GeoTimeContext, EastContext, SolverContext) {
++#[test]
++fn dung_than_line_diagnostics_require_a_visible_source() {
++    use sovana_east::{LiuyaoCastMethod, LiuyaoDungThanSource, LiuyaoFocusRelative};
++
++    let (geo, east, solver) = load_contexts();
++    let temporal = geo
++        .normalize_birth_temporal(&NormalizeBirthInput {
++            year: 1990,
++            month: 1,
++            day: 20,
++            hour: 9,
++            minute: 0,
++            second: Some(0),
++            location: LocationQuery::NameOrCode("Hà Nội".to_string()),
++            iana_time_zone: Some("Asia/Ho_Chi_Minh".to_string()),
++            calendar_mode: None,
++            leap_month_policy: None,
++            late_zi_policy: None,
++            time_mode: None,
++            migration_destination: None,
++        })
++        .unwrap();
++    let mut chart = east
++        .compile_chart_ir(
++            &geo,
++            &CompileChartInput {
++                temporal: &temporal,
++                gender: Gender::Female,
++                target_year: None,
++                liuyao_lines: None,
++                liuyao_focus_relative: None,
++                cast_mai_hoa: false,
++                include_bac_phai_phi_tinh: false,
++            },
++        )
++        .unwrap();
++    let cast = |lines: &[u8], focus| {
++        east.cast_liuyao_chart(&temporal, lines, LiuyaoCastMethod::ManualLines, Some(focus))
++            .unwrap()
++    };
++    let rule = |target: &str| RuleIR {
++        id: "DUNG-THAN-PROVENANCE".to_string(),
++        silo: RuleSilo::Liuyao,
++        stratum: 1,
++        domain: "menh".to_string(),
++        polarity: RulePolarity::Trung,
++        when: ConditionAST::LiuyaoLineDiagnostic {
++            target: target.to_string(),
++            diagnostic: "NGUYET_PHA_BROKEN".to_string(),
++        },
++        claim_vi: "Fixture.".to_string(),
++        classical_source: "Fixture.".to_string(),
++        actionable_advice_vi: None,
++        career_category: None,
++        career_categories: None,
++        setting: None,
++        settings: None,
++    };
++    let matches = |chart: &ChartIR, target| {
++        !solver
++            .evaluate_rules_dag(&east, chart, Some(&[rule(target)]), None)
++            .unwrap()
++            .nodes
++            .is_empty()
++    };
++
++    let hidden = cast(&[8, 8, 8, 7, 7, 7], LiuyaoFocusRelative::TuTon);
++    assert_eq!(hidden.dung_than_analysis.dung_than_source, LiuyaoDungThanSource::PhucThan);
++    assert_eq!(hidden.dung_than_analysis.primary_dung_than_line, Some(1));
++    assert_eq!(hidden.phuc_than.iter().find(|p| p.line_number == 1).unwrap().missing_relative_vi, "Tử Tôn");
++    chart.liuyao = Some(hidden);
++    assert!(matches(&chart, "ANY"), "Phi still has its own diagnostic");
++    assert!(!matches(&chart, "DUNG_THAN"), "Phi must not stand in for Phục");
++
++    let fallback = &mut chart.liuyao.as_mut().unwrap().dung_than_analysis;
++    // Even an imported Nhật/Nguyệt record with a stale position is not visible.
++    fallback.dung_than_source = LiuyaoDungThanSource::NhatNguyet;
++    assert!(!matches(&chart, "DUNG_THAN"));
++
++    let visible = cast(&[8, 8, 8, 7, 8, 8], LiuyaoFocusRelative::TheTai);
++    assert_eq!(visible.dung_than_analysis.dung_than_source, LiuyaoDungThanSource::HexagramLine);
++    chart.liuyao = Some(visible);
++    assert!(matches(&chart, "DUNG_THAN"), "a real visible Dụng Thần keeps its diagnostic");
++}
++
