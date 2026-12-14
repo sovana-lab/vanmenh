@@ -63,6 +63,9 @@ describe('Thiên Tướng đắc địa in sourced plain readings', () => {
       palace.voChinhDieu = true;
     }],
     ['Kỵ on the reading placement', ({ palace }: ReturnType<typeof fixture>) => { palace.majorStars[0]!.sihuaTransform = 'Hóa Kỵ'; }],
+    ['named Hóa Kỵ phụ tinh', ({ palace }: ReturnType<typeof fixture>) => {
+      palace.minorStars = [{ ...thienTuong, name: 'Hóa Kỵ', isMajor: false }];
+    }],
     ['missing brightness', ({ palace }: ReturnType<typeof fixture>) => { palace.majorStars[0]!.brightness = null; }],
     ['second direct major', ({ palace }: ReturnType<typeof fixture>) => {
       palace.majorStars.push({ ...thienTuong, name: 'Thiên Cơ' });
@@ -112,10 +115,12 @@ describe('Thất Sát đắc với Liêm Trinh xét theo cung', () => {
     conflicting.palace.majorStars[1]!.sihuaTransform = 'Hóa Kỵ';
     const kinh = pair('Quan Lộc', 1);
     kinh.palace.minorStars = [{ ...thienTuong, name: 'Kình Dương', isMajor: false }];
+    const namedKy = pair('Quan Lộc', 7);
+    namedKy.palace.minorStars = [{ ...thienTuong, name: 'Hóa Kỵ', isMajor: false }];
     const loveWithoutPair = pair('Phu Thê', 1, ['Thất Sát']);
     const loveConflict = pair('Phu Thê', 7);
     loveConflict.palace.majorStars[0]!.sihuaTransform = 'Hóa Kỵ';
-    for (const input of [solo, borrowed, conflicting, kinh, loveWithoutPair, loveConflict]) {
+    for (const input of [solo, borrowed, conflicting, kinh, namedKy, loveWithoutPair, loveConflict]) {
       const card = readCard(input);
       expect(card.oneLineSummaryVi).toContain('Chưa đủ căn cứ');
       expect(card.scholarlyBasis.sourceNoteVi).toBeUndefined();
