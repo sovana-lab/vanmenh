@@ -18,3 +18,21 @@ it('preserves every node, source, filter and conflict across both catalogs', () 
     }
   }
 });
+
+it('uses Bình at Sửu and Đắc at Mùi for Thiên Phủ in real Nam Phái charts', () => {
+  const found = new Set<number>();
+  for (let day = 1; day <= 28 && found.size < 2; day++) {
+    const temporal = normalizeBirthTemporal({ year: 1990, month: 8, day, hour: 10,
+      minute: 0, location: 'Thái Bình', calendarMode: 'VN_HISTORICAL',
+      leapMonthPolicy: 'keep', lateZiPolicy: 'next-day' });
+    const sheet = compileChartIR({ temporal, gender: 'female', targetYear: 2026 }).ziweiNamPhai;
+    for (const p of sheet.palaces) {
+      if (![1, 7].includes(p.branchIndex)) continue;
+      const star = p.majorStars.find(st => st.name === 'Thiên Phủ');
+      if (!star) continue;
+      expect(star.brightness).toBe(p.branchIndex === 1 ? 'Bình' : 'Đắc');
+      found.add(p.branchIndex);
+    }
+  }
+  expect(found.size).toBe(2);
+});

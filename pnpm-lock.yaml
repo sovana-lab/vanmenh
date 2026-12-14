@@ -1557,12 +1557,12 @@ packages:
     engines: {node: '>=6.0.0'}
 
   sovana-geo-time@file:vendor/sovana-geo-time-0.7.0.tgz:
-    resolution: {integrity: sha512-kUsaH+YxOehKdv+kAroUYwXygyar6MjCPrvYRXehO0UQPZ0pE9gBkxGe5k5IC+XHHt48FykEqWcAFF9X2kkZcQ==, tarball: file:vendor/sovana-geo-time-0.7.0.tgz}
+    resolution: {integrity: sha512-CUsp781yUsY3M3stflRP9uq5JF2jlyEXxqyCxv4r/0T718GQDohwWYy4J0hIEztY3xFTO3vBp0QCYlYsxmBFLA==, tarball: file:vendor/sovana-geo-time-0.7.0.tgz}
     version: 0.7.0
     engines: {node: '>=22.0.0'}
 
   sovana-kernel@file:vendor/sovana-kernel-0.7.0.tgz:
-    resolution: {integrity: sha512-PlDEQLjDO2PgI5KX75N6h/p5KwnzsFUxUDCpwIC1UD8NaRmMHPJ+fmhUZbja1djCiTSCLswuisHz6tQGuslZkQ==, tarball: file:vendor/sovana-kernel-0.7.0.tgz}
+    resolution: {integrity: sha512-Ihw+YkgyTdMm3Qu2+un1QFW/gGqFFGGDaec6jWuJBF8Bbq8mBAfWPxnP3vPESSS1U8fGeqMAlEzmM9RL20KVoA==, tarball: file:vendor/sovana-kernel-0.7.0.tgz}
     version: 0.7.0
     engines: {node: '>=22.0.0'}
 

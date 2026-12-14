@@ -36,7 +36,7 @@
     "trietLoBranches": [4, 5],
     "majorStarsByBranch": {
       "0": [{ "name": "Thái Dương", "brightness": "Hãm", "sihua": null }],
-      "1": [{ "name": "Thiên Phủ", "brightness": "Miếu", "sihua": null }],
+      "1": [{ "name": "Thiên Phủ", "brightness": "Bình", "sihua": null }],
       "2": [
         { "name": "Thiên Cơ", "brightness": "Hãm", "sihua": "Hóa Quyền" },
         { "name": "Thái Âm", "brightness": "Hãm", "sihua": null }
