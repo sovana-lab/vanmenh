@@ -168,3 +168,7 @@ Mục 8.27 (dòng 10361–10364) được áp dụng riêng ở Quan Lộc Dần
 Mục 8.28 (dòng 10367–10369) là nhánh nghề y riêng. Ngoài Cơ, Nguyệt, Đồng, Lương và Tả, Hữu, kiểm tra đủ Khoa, Quang, Quý, Quan, Phúc. Không dùng yêu cầu Xương, Khúc của mục 8.27 để thay thế nhóm sao này.
 
 Mục 8.36 (dòng 10414–10416) liên hệ Hồng, Đào, Riêu, Tấu, Cơ, Vũ với múa, hát và sân khấu. Khi áp dụng, yêu cầu Cơ hoặc Vũ tại Quan Lộc và kiểm tra đủ sáu yếu tố trong phạm vi cung cùng tam hợp, xung chiếu. Đây là cách triển khai thận trọng vì tiêu đề sách liệt kê sao mà không chỉ rõ từng vị trí.
+
+## Phạm vi rà kho quy tắc Nam Phái
+
+Bài kiểm tra tan-bien.test.ts duyệt cây điều kiện của kho gốc, đếm các tên sao và Tứ Hóa khác nhau, kể cả trong nhánh hoặc và điều kiện phủ định. Có 35 bản ghi Nam Phái đạt ngưỡng ba tên. Kiểm tra xác nhận cả 35 bản ghi đến API với câu đã hiệu chỉnh và trạng thái diễn giải biên tập. Đây là danh mục để phát hiện thay đổi phạm vi khi thêm hoặc sửa quy tắc, không phải phép chứng minh tự động cho nghĩa của sách. Bảng phụ tinh riêng hiện ghi 44 điều kiện với vị trí trong PDF.

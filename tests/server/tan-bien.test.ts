@@ -331,3 +331,40 @@ it('requires the complete Phúc Đức combination without a mental-health infer
   expect(rule.claimVi).toContain('họ hàng');
   expect(rule.classicalSource).toContain('6.1.53');
 });
+
+it('tracks every Nam Phái catalog rule with at least three named star factors', async () => {
+  const reviewed = [
+    '001','003','004','005','006','009','011','012','016','017','018','028','029','032','035','036',
+    '038','039','041','042','043','044','049','050','066','067','071','073','074','075','078','080',
+    '081','088','090',
+  ].map(id => 'VM-CC-' + id);
+  function collectFactors(node: unknown, factors: Set<string>): void {
+    if (Array.isArray(node)) {
+      for (const child of node) collectFactors(child, factors);
+      return;
+    }
+    if (!node || typeof node !== 'object') return;
+    for (const [key, value] of Object.entries(node)) {
+      if ((key === 'star' || key === 'transform') && typeof value === 'string') factors.add(value);
+      if (key === 'stars' && Array.isArray(value)) {
+        for (const star of value) if (typeof star === 'string') factors.add(star);
+      }
+      collectFactors(value, factors);
+    }
+  }
+  const matched = VANMENH_RULES.filter(rule => {
+    if (rule.silo !== 'nam-phai') return false;
+    const factors = new Set<string>();
+    collectFactors(rule.when, factors);
+    return factors.size >= 3;
+  });
+  expect(matched.map(rule => rule.id).sort()).toEqual(reviewed);
+  await ensureServerDataReady();
+  const catalog = new Map(getKbRules().map(rule => [rule.id, rule]));
+  for (const original of matched) {
+    const revised = catalog.get(original.id);
+    expect(revised?.classicalStatus, original.id).toBe('editorial_synthesis');
+    expect(revised?.claimVi, original.id).not.toBe(original.claimVi);
+    expect(revised?.classicalSource, original.id).toBeTruthy();
+  }
+});
