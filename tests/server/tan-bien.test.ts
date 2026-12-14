@@ -170,3 +170,17 @@ it('requires all three transformations to project into the same eligible palace'
   expect(rule.classicalSource).toContain('19.2.23');
   expect(rule.frequencyBps).toBeUndefined();
 });
+
+it('requires both bright lights in the Mệnh trines for the Tân Biên reading', () => {
+  const rule = reviewTanBien(VANMENH_RULES.find(r => r.id === 'VM-CC-029')!);
+  expect(rule.when).toEqual({op:'and',args:[
+    {op:'vo_chinh_dieu',palace:'Mệnh',value:true},
+    ...['Thái Dương','Thái Âm'].map(star => ({
+      op:'or',args:['Quan Lộc','Tài Bạch'].map(palace => ({
+        op:'star_brightness_in',palace,star,levels:['Miếu','Vượng','Đắc'],
+      })),
+    })),
+  ]});
+  expect(rule.claimVi).not.toContain('Minh Châu Xuất Hải');
+  expect(rule.classicalStatus).toBe('editorial_synthesis');
+});

@@ -69,6 +69,24 @@ const topicSections: Record<string, string> = {
 };
 
 export function reviewTanBien(rule: VanmenhRuleIR): VanmenhRuleIR {
+  if (rule.id === 'VM-CC-029' && rule.silo === 'nam-phai') {
+    const { hanziOriginal, hanViet, literalMeaningVi, rarityPct, frequencyBps, ...base } = rule;
+    const brightInTrine = (star: string): ConditionAST => ({
+      op: 'or',
+      args: ['Quan Lộc', 'Tài Bạch'].map(palace => ({
+        op: 'star_brightness_in', palace, star, levels: ['Miếu', 'Vượng', 'Đắc'],
+      })),
+    });
+    return {
+      ...base,
+      when: all({ op: 'vo_chinh_dieu', palace: 'Mệnh', value: true },
+        brightInTrine('Thái Dương'), brightInTrine('Thái Âm')),
+      claimVi: 'Mệnh vô chính diệu được Thái Dương và Thái Âm cùng sáng chiếu từ tam hợp. Sách liên hệ tổ hợp này với khả năng học nhanh và biết suy xét.',
+      actionableAdviceVi: 'Bạn có thể tự đối chiếu qua cách mình nắm ý chính và áp dụng vào tình huống mới.',
+      classicalStatus: 'editorial_synthesis',
+      classicalSource: 'Diễn giải theo điều kiện trong Tân Biên, phần II mục 4.2.5',
+    };
+  }
   if (!rule.classicalSource.includes('Tân Biên')) return rule;
   if (rule.id === 'VM-CC-004') {
     const { hanziOriginal, hanViet, literalMeaningVi, rarityPct, frequencyBps, ...base } = rule;
