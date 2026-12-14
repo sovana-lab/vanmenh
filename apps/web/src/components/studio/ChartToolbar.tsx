@@ -600,7 +600,13 @@ export function ChartToolbar({
                 <span className="hidden xl:inline">Tùy chỉnh</span>
               </button>
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-80 flex flex-col gap-3">
+            <PopoverContent
+              align="end"
+              collisionPadding={8}
+              aria-label="Tùy chỉnh Địa Bàn và xuất lá số"
+              className="w-80 flex flex-col gap-3 overflow-y-auto overscroll-contain"
+              style={{ maxHeight: 'min(80dvh, var(--radix-popover-content-available-height, 80dvh))' }}
+            >
               <div>
                 <div className="font-display text-sm font-bold text-[var(--ink-deep)]">
                   Lớp phủ Vận Hạn &amp; Hiển thị
