@@ -261,7 +261,7 @@ export function StudioShell({
                   type="button"
                   data-testid="studio-profile-trigger"
                   aria-label={`Hồ sơ hiện tại: ${activeProfileTitle}`}
-                  className="hidden sm:inline-flex min-h-[40px] max-w-[190px] items-center gap-1.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 text-[13px] font-medium text-[var(--ink-deep)] hover:border-[var(--border-strong)] cursor-pointer"
+                  className="hidden sm:inline-flex min-h-[44px] min-w-[44px] max-w-[190px] items-center gap-1.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 text-[13px] font-medium text-[var(--ink-deep)] hover:border-[var(--border-strong)] cursor-pointer"
                 >
                   <User size={14} aria-hidden="true" className="shrink-0 text-[var(--astral-gold-ink)]" />
                   <span data-testid="studio-topbar-title" className="truncate">
@@ -371,7 +371,7 @@ export function StudioShell({
               aria-pressed={isOnReadingCanvas && studioTier === 'plain'}
               onClick={() => handleSelectTier('plain')}
               className={cn(
-                'inline-flex min-h-[44px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] px-3 sm:px-3.5 text-[13px] font-semibold transition-colors whitespace-nowrap cursor-pointer',
+                'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[10px] px-3 sm:px-3.5 text-[13px] font-semibold transition-colors whitespace-nowrap cursor-pointer',
                 isOnReadingCanvas && studioTier === 'plain'
                   ? 'bg-[var(--bg-elevated)] text-[var(--ink-deep)] shadow-xs border border-[var(--border-strong)]'
                   : 'border border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-deep)]',
@@ -386,7 +386,7 @@ export function StudioShell({
               aria-pressed={isOnReadingCanvas && studioTier === 'board'}
               onClick={() => handleSelectTier('board')}
               className={cn(
-                'inline-flex min-h-[44px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] px-3 sm:px-3.5 text-[13px] font-semibold transition-colors whitespace-nowrap cursor-pointer',
+                'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[10px] px-3 sm:px-3.5 text-[13px] font-semibold transition-colors whitespace-nowrap cursor-pointer',
                 isOnReadingCanvas && studioTier === 'board'
                   ? 'bg-[var(--bg-elevated)] text-[var(--ink-deep)] shadow-xs border border-[var(--border-strong)]'
                   : 'border border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-deep)]',
@@ -410,7 +410,7 @@ export function StudioShell({
                   type="button"
                   data-testid="studio-tools-menu-btn"
                   className={cn(
-                    'hidden md:inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border px-3 text-[13px] font-medium transition-colors cursor-pointer',
+                    'hidden md:inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-lg border px-3 text-[13px] font-medium transition-colors cursor-pointer',
                     !isOnReadingCanvas
                       ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)] font-semibold'
                       : 'border-[var(--border-fine)] bg-[var(--bg-surface)] text-[var(--ink-deep)] hover:border-[var(--border-strong)]',
@@ -435,7 +435,7 @@ export function StudioShell({
               }
               title={theme === 'hoang-giay' ? 'Chuyển sang Sơn Mài (Tối)' : 'Chuyển sang Hoàng Giấy (Sáng)'}
               onClick={onToggleTheme}
-              className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] items-center justify-center rounded-lg border border-transparent text-[var(--ink-secondary)] hover:border-[var(--border-fine)] hover:bg-[var(--bg-surface)] hover:text-[var(--ink-deep)] cursor-pointer"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-transparent text-[var(--ink-secondary)] hover:border-[var(--border-fine)] hover:bg-[var(--bg-surface)] hover:text-[var(--ink-deep)] cursor-pointer"
             >
               {theme === 'hoang-giay' ? <Moon size={17} aria-hidden="true" /> : <Sun size={17} aria-hidden="true" />}
             </button>
@@ -448,7 +448,7 @@ export function StudioShell({
                   data-testid="studio-utility-menu-btn"
                   aria-label="Mở menu tùy chỉnh và tiện ích"
                   title="Tùy chỉnh & Tiện ích"
-                  className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] text-[var(--ink-deep)] hover:border-[var(--border-strong)] cursor-pointer"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] text-[var(--ink-deep)] hover:border-[var(--border-strong)] cursor-pointer"
                 >
                   <SlidersHorizontal size={16} aria-hidden="true" />
                 </button>

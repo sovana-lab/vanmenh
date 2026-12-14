@@ -83,6 +83,26 @@ async function assertLandingTargetSizes(page, label) {
   assert.deepEqual(results.undersized, [], `[${label}] Landing targets below 44px: ${JSON.stringify(results.undersized)}`);
 }
 
+async function assertDesktopStudioTargets(page, label) {
+  const topbar = page.getByTestId('studio-topbar');
+  const targets = [
+    'studio-profile-trigger', 'studio-tier-plain-btn', 'studio-tier-board-btn',
+    'studio-tools-menu-btn', 'global-theme-toggle', 'studio-utility-menu-btn',
+  ];
+  const placements = [];
+  for (const id of targets) {
+    const button = topbar.getByTestId(id);
+    await button.waitFor({ state: 'visible' });
+    const box = await button.boundingBox();
+    assert.ok(box && box.width >= 44 && box.height >= 44, label + ': ' + id + ' target below 44×44: ' + JSON.stringify(box));
+    placements.push(box);
+  }
+  const bar = await topbar.boundingBox();
+  assert.ok(bar && bar.height <= 57, label + ': desktop Studio header grew beyond 56px plus border');
+  const centers = placements.map(box => box.y + box.height / 2);
+  assert.ok(Math.max(...centers) - Math.min(...centers) <= 1, label + ': desktop controls must remain on one row');
+}
+
 async function assertNoCriticalAxe(page, label) {
   const results = await new AxeBuilder({ page })
     .exclude('[data-testid="print-full-dossier"]')
@@ -210,6 +230,11 @@ async function main() {
       await assertNoOverflow(page, `${vp.name}:landing`);
       await assertLandingTargetSizes(page, `${vp.name}:landing`);
       await assertNoCriticalAxe(page, `${vp.name}:landing`);
+      if (vp.name === 'pc-1440') {
+        const cta = await page.getByRole('button', { name: 'Lập lá số', exact: true }).boundingBox();
+        assert.ok(cta && cta.y >= 0 && cta.y + cta.height <= vp.height, '1440×900 landing CTA must stay above fold');
+        console.log('[PASS] Landing CTA bottom: ' + (cta.y + cta.height).toFixed(1) + ' px / ' + vp.height + ' px');
+      }
       if (SCREENSHOT_DIR && vp.name === 'pc-1440') {
         await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'pc-1440-landing.png'), fullPage: false });
       }
@@ -222,6 +247,7 @@ async function main() {
       assert.equal(await page.locator('[data-testid="plain-scholarly-content"]').count(), 0, `${vp.name}: scholarly basis hidden by default`);
       await assertNoOverflow(page, `${vp.name}:tier1`);
       await assertNoCriticalAxe(page, `${vp.name}:tier1`);
+      if (!vp.isMobile) await assertDesktopStudioTargets(page, `${vp.name}:studio-topbar`);
       if (SCREENSHOT_DIR && vp.name === 'pc-1440') {
         await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'pc-1440-tier1-plain.png'), fullPage: true });
       }
