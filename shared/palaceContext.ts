@@ -232,7 +232,7 @@ function menhNotes(p: Place, chart: readonly Place[], local: ReturnType<typeof i
   if ([2,8].includes(p.branchIndex) && pair(p,'Tử Vi','Thiên Phủ') && sees('Tả Phụ') && sees('Hữu Bật'))
     notes.push(['4.2.1','Khi có người cùng gánh trách nhiệm, bạn có thêm điều kiện để phát huy khả năng điều phối.']);
   if ([2,8].includes(p.branchIndex) && pair(p,'Thiên Cơ','Thái Âm') && sees('Văn Xương') && sees('Thiên Riêu'))
-    notes.push(['4.2.6','Viết lách có thể là cách bạn diễn đạt những cảm xúc khó nói thành lời.']);
+    notes.push(['4.2.6','Sách nhắc đến thiên hướng thơ văn khi Văn Xương và Thiên Riêu cùng chiếu về. Bạn có thể tự đối chiếu qua sở thích viết lách.']);
   if ([1,7].includes(p.branchIndex) && pair(p,'Liêm Trinh','Thất Sát'))
     notes.push(['4.2.13','Bạn có thể dám nhận việc khó và nghĩ trước các bước cần làm. Điều này chưa nói lên chức vụ của bạn.']);
   if ([3,9].includes(p.branchIndex) && pair(p,'Thiên Cơ','Cự Môn'))

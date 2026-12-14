@@ -98,3 +98,37 @@ Ba lần chạy scripts/chart-concurrency.mjs trên localhost với 15 lần kh�
 | 12 | 36 | 499,82 | 536,36 |
 | 16 | 96 | 823,68 | 931,78 |
 | 24 | 96 | 1.074,38 | 1.192,08 |
+
+
+## Đối chiếu ngữ nghĩa các mục từ ba sao trở lên trong bảng phụ tinh
+
+Đối chiếu đủ 26 mục có ít nhất ba sao trong bảng điều kiện đồng cung. Cột trang PDF và dòng gốc nằm trong auxiliary-evidence.csv. Phần diễn giải dùng lời hiện đại và lược bỏ dự đoán về tuổi thọ, bệnh tật, định kiến giới và các phán xét đạo đức.
+
+| Mục | Nội dung giữ lại khi đối chiếu |
+|---|---|
+| 6.1.38 | Luận thuận về phúc và thành tựu trong họ. Bỏ quan hệ nhân quả suy diễn về động lực cá nhân. |
+| 6.1.43 | Hai mặt thuận khi xa quê và họ hàng xa cách hoặc bất hòa. Giữ điều kiện Sửu, Mùi. |
+| 6.1.49, 6.1.50, 6.1.53 | Họ hàng ly tán hoặc suy giảm sự gắn kết. Bỏ tình huống cụ thể về phân chia việc hoặc nhờ hỗ trợ. |
+| 8.20 | Tài lộc, quyền hạn và danh chức. |
+| 8.24 | Nhờ người trên dìu dắt để tiến lên. |
+| 8.34 | Hùng biện, lập luận và văn chương. |
+| 8.35 | Khiếu ca nhạc và văn nghệ. |
+| 8.40 | Hai nghề được nêu là y và báo chí. |
+| 8.41 | Hai nghề được nêu là cơ khí và vận tải. |
+| 8.42 | Công danh có cơ hội sớm thuận lợi. |
+| 9.2.4 | Cộng sự có năng lực nhưng dễ lấn quyền, phần về bạn bè thuận. |
+| 9.2.13 | Người trợ giúp tận tâm, bạn bè tốt. |
+| 10.18 | Gặp người có vị thế giúp đỡ khi ra ngoài. |
+| 10.26 | Có duyên gặp gỡ ở xa. |
+| 10.30 | Dễ vướng tranh cãi, thị phi. Xác nhận thỏa thuận là gợi ý thực hành. |
+| 10.32 | Cẩn trọng nguy cơ bị lừa. Kiểm tra thông tin là gợi ý thực hành. |
+| 12.43 | Hao tốn tài chính dù có Hóa Lộc. |
+| 12.50 | Tranh chấp tài chính. Làm rõ cách chia tiền là gợi ý thực hành. |
+| 12.51 | Tay nghề và nguồn thu từ tay nghề. |
+| 14.39 | Luận thuận về phẩm chất và hoàn cảnh phối ngẫu. Bỏ suy diễn về gu của người xem. |
+| 14.48 | Duyên gặp ở xa và sự hòa hợp. |
+| 15.2.20 | Anh chị em có thể nổi bật về trí tuệ và thành tựu. |
+| 15.2.41 | Anh chị em dễ tranh chấp. |
+| 15.2.42 | Văn chương và công danh của một người trong số anh chị em. |
+
+Kết quả này áp dụng cho bảng phụ tinh đã đối chiếu. Các quy tắc nằm ngoài bảng và tổ hợp phát sinh cần căn cứ riêng khi đưa ra luận điểm cụ thể.
