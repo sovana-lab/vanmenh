@@ -1,0 +1,517 @@
+{
+  "b5c4c4a..05a5193": {
+    "1": {
+      "vectors": 1200,
+      "changed": {
+        "score": 992
+      },
+      "fields": {
+        "score.namPhai.*.summaryVi": {
+          "count": 1984,
+          "example": {
+            "vector": 0,
+            "path": [
+              "score",
+              "namPhai",
+              0,
+              "summaryVi"
+            ],
+            "old": "Thiên Cơ (Đắc), có Triệt án ngữ nên cần kiên nhẫn trước tuổi 30 · Cát: Long Trì · Lưu tâm: Quan Phù — vận khí cân bằng.",
+            "new": "Thiên Cơ (Đắc), có Triệt án ngữ nên cần xét thêm các sao hội hợp · Cát: Long Trì · Lưu tâm: Quan Phù — vận khí cân bằng."
+          }
+        },
+        "score.toanThu.*.summaryVi": {
+          "count": 1984,
+          "example": {
+            "vector": 0,
+            "path": [
+              "score",
+              "toanThu",
+              0,
+              "summaryVi"
+            ],
+            "old": "Thiên Cơ (Miếu), có Triệt án ngữ nên cần kiên nhẫn trước tuổi 30 · Cát: Long Trì · Lưu tâm: Quan Phù — vận khí cân bằng.",
+            "new": "Thiên Cơ (Miếu), có Triệt án ngữ nên cần xét thêm các sao hội hợp · Cát: Long Trì · Lưu tâm: Quan Phù — vận khí cân bằng."
+          }
+        }
+      }
+    },
+    "3": {
+      "vectors": 120,
+      "changed": {
+        "score": 100
+      },
+      "fields": {
+        "score.*.summaryVi": {
+          "count": 200,
+          "example": {
+            "vector": 0,
+            "path": [
+              "score",
+              8,
+              "summaryVi"
+            ],
+            "old": "Vô Chính Diệu (mượn Thiên Cơ (Đắc) – Thái Âm (Hãm)), có Triệt án ngữ nên cần kiên nhẫn trước tuổi 30 · Cát: Bát Tọa, Long Trì · Lưu tâm: Quan Phù — nền tảng sáng, dễ phát huy.",
+            "new": "Vô Chính Diệu (mượn Thiên Cơ (Đắc) – Thái Âm (Hãm)), có Triệt án ngữ nên cần xét thêm các sao hội hợp · Cát: Bát Tọa, Long Trì · Lưu tâm: Quan Phù — nền tảng sáng, dễ phát huy."
+          }
+        }
+      }
+    }
+  },
+  "05a5193..50b218d": {
+    "1": {
+      "vectors": 1200,
+      "changed": {
+        "chart": 199,
+        "score": 199,
+        "dag": 20
+      },
+      "fields": {
+        "chart.empiricalForks.brightnessDiffCount": {
+          "count": 199,
+          "example": {
+            "vector": 5,
+            "path": [
+              "chart",
+              "empiricalForks",
+              "brightnessDiffCount"
+            ],
+            "old": 8,
+            "new": 9
+          }
+        },
+        "chart.ziweiNamPhai.palaces.*.majorStars.*.brightness": {
+          "count": 199,
+          "example": {
+            "vector": 5,
+            "path": [
+              "chart",
+              "ziweiNamPhai",
+              "palaces",
+              1,
+              "majorStars",
+              0,
+              "brightness"
+            ],
+            "old": "Miếu",
+            "new": "Bình"
+          }
+        },
+        "score.namPhai.*.annualScore": {
+          "count": 737,
+          "example": {
+            "vector": 5,
+            "path": [
+              "score",
+              "namPhai",
+              1,
+              "annualScore"
+            ],
+            "old": 78,
+            "new": 64
+          }
+        },
+        "score.namPhai.*.effectiveMajorStars.*": {
+          "count": 199,
+          "example": {
+            "vector": 5,
+            "path": [
+              "score",
+              "namPhai",
+              1,
+              "effectiveMajorStars",
+              0
+            ],
+            "old": "Thiên Phủ (Miếu)",
+            "new": "Thiên Phủ (Bình)"
+          }
+        },
+        "score.namPhai.*.score": {
+          "count": 737,
+          "example": {
+            "vector": 5,
+            "path": [
+              "score",
+              "namPhai",
+              1,
+              "score"
+            ],
+            "old": 78,
+            "new": 64
+          }
+        },
+        "score.namPhai.*.summaryVi": {
+          "count": 250,
+          "example": {
+            "vector": 5,
+            "path": [
+              "score",
+              "namPhai",
+              1,
+              "summaryVi"
+            ],
+            "old": "Thiên Phủ (Miếu) · Cát: Thai Phụ · Lưu tâm: Phá Toái, Phục Binh — nền tảng sáng, dễ phát huy.",
+            "new": "Thiên Phủ (Bình) · Cát: Thai Phụ · Lưu tâm: Phá Toái, Phục Binh — vận khí cân bằng."
+          }
+        },
+        "score.namPhai.*.tierVi": {
+          "count": 225,
+          "example": {
+            "vector": 5,
+            "path": [
+              "score",
+              "namPhai",
+              1,
+              "tierVi"
+            ],
+            "old": "Thuận Lợi",
+            "new": "Trung Hòa"
+          }
+        },
+        "dag.nodes.@len": {
+          "count": 20,
+          "example": {
+            "vector": 122,
+            "path": [
+              "dag",
+              "nodes",
+              "@len"
+            ],
+            "old": 7,
+            "new": 5
+          }
+        },
+        "dag.nodes.*.claimVi": {
+          "count": 52,
+          "example": {
+            "vector": 122,
+            "path": [
+              "dag",
+              "nodes",
+              3,
+              "claimVi"
+            ],
+            "old": "Thiên Phủ Miếu/Vượng thủ Mệnh: bản tính cẩn trọng, giỏi quản trị nguồn lực và tích lũy bền vững.",
+            "new": "Phá Quân Hãm địa cư Phu Thê: quan hệ hôn nhân dễ trải qua thử thách va chạm, nên kết hôn muộn và tôn trọng không gian riêng."
+          }
+        },
+        "dag.nodes.*.classicalSource": {
+          "count": 50,
+          "example": {
+            "vector": 122,
+            "path": [
+              "dag",
+              "nodes",
+              3,
+              "classicalSource"
+            ],
+            "old": "Tử Vi Đẩu Số Tân Biên — Luận Sao Thiên Phủ",
+            "new": "Tử Vi Đẩu Số Tân Biên — Luận Cung Phu Thê"
+          }
+        },
+        "dag.nodes.*.domain": {
+          "count": 49,
+          "example": {
+            "vector": 122,
+            "path": [
+              "dag",
+              "nodes",
+              3,
+              "domain"
+            ],
+            "old": "menh",
+            "new": "phu_the"
+          }
+        },
+        "dag.nodes.*.matchedFacts.*": {
+          "count": 57,
+          "example": {
+            "vector": 122,
+            "path": [
+              "dag",
+              "nodes",
+              3,
+              "matchedFacts",
+              0
+            ],
+            "old": "ziwei:nam-phai:star_brightness_in:Mệnh:Thiên Phủ:Miếu",
+            "new": "ziwei:nam-phai:star_brightness_in:Phu Thê:Phá Quân:Hãm"
+          }
+        },
+        "dag.nodes.*.nodeId": {
+          "count": 52,
+          "example": {
+            "vector": 122,
+            "path": [
+              "dag",
+              "nodes",
+              3,
+              "nodeId"
+            ],
+            "old": "NP-002",
+            "new": "NP-009"
+          }
+        },
+        "dag.nodes.*.polarity": {
+          "count": 45,
+          "example": {
+            "vector": 122,
+            "path": [
+              "dag",
+              "nodes",
+              3,
+              "polarity"
+            ],
+            "old": "CAT",
+            "new": "HUNG"
+          }
+        },
+        "dag.nodes.*.matchedFacts.@len": {
+          "count": 22,
+          "example": {
+            "vector": 122,
+            "path": [
+              "dag",
+              "nodes",
+              4,
+              "matchedFacts",
+              "@len"
+            ],
+            "old": 1,
+            "new": 2
+          }
+        },
+        "dag.conflicts.@len": {
+          "count": 6,
+          "example": {
+            "vector": 237,
+            "path": [
+              "dag",
+              "conflicts",
+              "@len"
+            ],
+            "old": 2,
+            "new": 0
+          }
+        },
+        "dag.nodes.*.parentNodeIds.@len": {
+          "count": 9,
+          "example": {
+            "vector": 426,
+            "path": [
+              "dag",
+              "nodes",
+              5,
+              "parentNodeIds",
+              "@len"
+            ],
+            "old": 0,
+            "new": 1
+          }
+        },
+        "dag.nodes.*.proofDepth": {
+          "count": 7,
+          "example": {
+            "vector": 426,
+            "path": [
+              "dag",
+              "nodes",
+              5,
+              "proofDepth"
+            ],
+            "old": 1,
+            "new": 2
+          }
+        },
+        "dag.nodes.*.silo": {
+          "count": 12,
+          "example": {
+            "vector": 426,
+            "path": [
+              "dag",
+              "nodes",
+              5,
+              "silo"
+            ],
+            "old": "nam-phai",
+            "new": "bazi"
+          }
+        },
+        "dag.nodes.*.stratum": {
+          "count": 7,
+          "example": {
+            "vector": 426,
+            "path": [
+              "dag",
+              "nodes",
+              5,
+              "stratum"
+            ],
+            "old": 1,
+            "new": 2
+          }
+        },
+        "dag.conflicts.*.conflictId": {
+          "count": 2,
+          "example": {
+            "vector": 476,
+            "path": [
+              "dag",
+              "conflicts",
+              0,
+              "conflictId"
+            ],
+            "old": "conflict:menh:INTRA_SILO_PARACONSISTENT:nam-phai",
+            "new": "conflict:tai:CROSS_SILO"
+          }
+        },
+        "dag.conflicts.*.domain": {
+          "count": 2,
+          "example": {
+            "vector": 476,
+            "path": [
+              "dag",
+              "conflicts",
+              0,
+              "domain"
+            ],
+            "old": "menh",
+            "new": "tai"
+          }
+        },
+        "dag.conflicts.*.kind": {
+          "count": 1,
+          "example": {
+            "vector": 476,
+            "path": [
+              "dag",
+              "conflicts",
+              0,
+              "kind"
+            ],
+            "old": "INTRA_SILO_PARACONSISTENT",
+            "new": "CROSS_SILO"
+          }
+        },
+        "dag.conflicts.*.negativeNodeIds.*": {
+          "count": 2,
+          "example": {
+            "vector": 476,
+            "path": [
+              "dag",
+              "conflicts",
+              0,
+              "negativeNodeIds",
+              0
+            ],
+            "old": "NP-021",
+            "new": "CR-003"
+          }
+        },
+        "dag.conflicts.*.positiveNodeIds.@len": {
+          "count": 1,
+          "example": {
+            "vector": 476,
+            "path": [
+              "dag",
+              "conflicts",
+              0,
+              "positiveNodeIds",
+              "@len"
+            ],
+            "old": 2,
+            "new": 1
+          }
+        },
+        "dag.conflicts.*.positiveNodeIds.*": {
+          "count": 2,
+          "example": {
+            "vector": 476,
+            "path": [
+              "dag",
+              "conflicts",
+              0,
+              "positiveNodeIds",
+              0
+            ],
+            "old": "NP-002",
+            "new": "NP-014"
+          }
+        },
+        "dag.conflicts.*.resolutionHintVi": {
+          "count": 2,
+          "example": {
+            "vector": 476,
+            "path": [
+              "dag",
+              "conflicts",
+              0,
+              "resolutionHintVi"
+            ],
+            "old": "Lưỡng thuyết nội phái (nam-phai) tại lĩnh vực 'menh': Cát tinh và Hung tinh đồng hiện, bảo toàn cả hai chiều thuận–nghịch theo từng giai đoạn vận hạn thay vì triệt tiêu.",
+            "new": "Đối lập Cát/Hung liên hệ thống tại lĩnh vực 'tai': bảo toàn cả hai mệnh đề và đối chiếu Dụng Thần Bát Tự cùng Đại Hạn Tử Vi trước khi kết luận."
+          }
+        },
+        "dag.nodes.*.parentNodeIds.*": {
+          "count": 4,
+          "example": {
+            "vector": 1010,
+            "path": [
+              "dag",
+              "nodes",
+              11,
+              "parentNodeIds",
+              0
+            ],
+            "old": "BZ-002",
+            "new": "NP-018"
+          }
+        },
+        "dag.conflicts.*.negativeNodeIds.@len": {
+          "count": 1,
+          "example": {
+            "vector": 1147,
+            "path": [
+              "dag",
+              "conflicts",
+              0,
+              "negativeNodeIds",
+              "@len"
+            ],
+            "old": 1,
+            "new": 2
+          }
+        }
+      }
+    },
+    "3": {
+      "vectors": 120,
+      "changed": {},
+      "fields": {}
+    }
+  },
+  "50b218d..dcfdcfb": {
+    "1": {
+      "vectors": 1200,
+      "changed": {},
+      "fields": {}
+    },
+    "3": {
+      "vectors": 120,
+      "changed": {},
+      "fields": {}
+    }
+  },
+  "dcfdcfb..8c261b4": {
+    "1": {
+      "vectors": 1200,
+      "changed": {},
+      "fields": {}
+    },
+    "3": {
+      "vectors": 120,
+      "changed": {},
+      "fields": {}
+    }
+  }
+}
