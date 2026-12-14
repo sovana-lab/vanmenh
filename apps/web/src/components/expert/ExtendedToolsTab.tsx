@@ -56,6 +56,7 @@ export interface ExtendedToolsTabProps {
   rectification: WebRectificationViewModel | null;
   rectError: string | null;
   rectBusy?: boolean;
+  consecutiveSkips?: number;
   onBackRectification?: () => void;
   onRetryRectification?: () => void;
   userAge: number;
@@ -138,6 +139,7 @@ export function ExtendedToolsTab({
   onRetryRectification,
   onBackRectification,
   rectBusy,
+  consecutiveSkips,
   userAge,
   castMode,
   onCastMaiHoa,
@@ -546,6 +548,7 @@ export function ExtendedToolsTab({
                 onReadGeneral={onReadGeneral}
                 timeMode={profile.timeMode}
                 busy={rectBusy}
+                consecutiveSkips={consecutiveSkips}
                 onBack={onBackRectification}
                 hourCertaintyMode={profile.hourCertaintyMode}
                 chartSha256={bundle?.chartSha256 ?? null}

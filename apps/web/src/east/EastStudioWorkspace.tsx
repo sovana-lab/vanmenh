@@ -89,6 +89,7 @@ export interface EastStudioWorkspaceProps {
   onSkipToStep3: () => void;
   onRetryBundle: () => void;
   rectBusy?: boolean;
+  consecutiveSkips?: number;
   onBackRectification?: () => void;
   onRetryRectification: () => void;
   onSelectToolSubTab: (next: ToolSubTabId) => void;
@@ -171,6 +172,7 @@ export function EastStudioWorkspace({
   onRetryRectification,
   onBackRectification,
   rectBusy,
+  consecutiveSkips,
   onSelectToolSubTab,
   onCastMaiHoa,
   onCastThreeCoins,
@@ -330,6 +332,7 @@ export function EastStudioWorkspace({
                   onRetryRectification={onRetryRectification}
                   onBackRectification={onBackRectification}
                   rectBusy={rectBusy}
+                  consecutiveSkips={consecutiveSkips}
                   userAge={userAge}
                   castMode={castMode}
                   onCastMaiHoa={onCastMaiHoa}

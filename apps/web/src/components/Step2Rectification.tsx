@@ -33,6 +33,7 @@ export interface Step2RectificationProps {
   onReadGeneral?: () => void;
   onBack?: () => void;
   busy?: boolean;
+  consecutiveSkips?: number;
   rectification: ExtendedRectificationViewModel;
   userAge: number;
   birthInputBranch: number;
@@ -59,12 +60,14 @@ export function Step2Rectification(props: Step2RectificationProps) {
   const { rectification: vm, busy, onBack, rectAnswers, onReadGeneral, onProceedStep3 } = props;
   const count = vm.askedCount;
   const mode = props.hourCertaintyMode ?? vm.hourCertaintyMode ?? 'UNKNOWN';
+  const skips = props.consecutiveSkips ?? 0;
+  const stoppedForSkips = skips >= 3;
   const limit = Math.min(vm.maxQuestions, mode === 'UNKNOWN' ? 6 : 5);
   const [stage, setStage] = useState<Stage>('questions');
   const [round, setRound] = useState(count > 3 ? 5 : 3);
   const [events, setEvents] = useState(props.lifeEvents ?? vm.lifeEvents ?? []);
   const verified = vm.status === 'HOSPITAL_VERIFIED';
-  const finished = stage === 'result' || !!vm.headToHeadChoice || verified || vm.status === 'LOCKED';
+  const finished = stoppedForSkips || stage === 'result' || !!vm.headToHeadChoice || verified || vm.status === 'LOCKED';
   const refining = !finished && stage === 'refinement';
   const canAsk = vm.status === 'IN_PROGRESS' && count < limit && vm.nextQuestion;
   const checkpoint = count === 3 || count === 5;
@@ -73,7 +76,7 @@ export function Step2Rectification(props: Step2RectificationProps) {
   const allowPortrait = mode !== 'UNKNOWN' || !props.onSkipQuestion;
   const canRefine = props.onLifeEventsChange || (allowPortrait && props.onHeadToHeadChoice && vm.headToHeadChallenge);
   const reveal = finished || (!refining && !canAsk && (Boolean(props.onSkipQuestion) || !canRefine));
-  const showGeneralFirst = reveal && !verified && !hasSuggestion(vm);
+  const showGeneralFirst = reveal && !verified && (mode === 'UNKNOWN' || !hasSuggestion(vm));
   const activeEvents = props.lifeEvents ?? events;
   const canUndo = onBack && (rectAnswers ?? vm.answeredHistory).length > 0;
   const heading = useRef<HTMLHeadingElement>(null);
@@ -115,7 +118,8 @@ export function Step2Rectification(props: Step2RectificationProps) {
         </div>
         <h2 id="step2-question-heading" tabIndex={-1} ref={heading}>
           {reveal ? verified ? 'Giờ sinh bạn đã xác nhận'
-            : showGeneralFirst ? 'Chưa đủ căn cứ để chọn giờ sinh' : 'Khung giờ phù hợp hơn'
+            : stoppedForSkips || !hasSuggestion(vm) ? 'Chưa đủ căn cứ để chọn giờ sinh'
+              : mode === 'UNKNOWN' ? 'Kết quả đối chiếu giờ sinh' : 'Khung giờ phù hợp hơn'
             : refining ? 'Đối chiếu thêm'
               : question?.promptVi ?? (canAsk ? 'Bạn muốn dừng ở đây hay trả lời thêm?' : 'Bạn đã trả lời xong')}
         </h2>
@@ -145,6 +149,14 @@ export function Step2Rectification(props: Step2RectificationProps) {
                 Không nhớ / Bỏ qua
               </button>
             )}
+            {skips > 0 && <span className="text-sm text-[var(--ink-secondary)]">Đã bỏ qua liên tiếp {skips}/3 câu.</span>}
+          </>
+        ) : stoppedForSkips ? (
+          <>
+            <p data-testid="rectification-inconclusive-notice">Bạn đã bỏ qua ba câu liên tiếp. Bạn có thể tiếp tục với những thông tin đã biết.</p>
+            <button type="button" className="vm-btn vm-btn-primary" onClick={onReadGeneral ?? onProceedStep3}>
+              {mode === 'UNKNOWN' ? 'Đọc theo ngày sinh' : 'Đọc phần chung'}
+            </button>
           </>
         ) : reveal ? (
           <Result {...props} lifeEvents={activeEvents} />
@@ -182,8 +194,8 @@ export function Step2Rectification(props: Step2RectificationProps) {
             <ArrowLeft size={16} aria-hidden="true" /> Quay lại
           </button>
         )}
-        {!showGeneralFirst && (
-          <button type="button" className="vm-btn" onClick={onReadGeneral ?? onProceedStep3}>
+        {!showGeneralFirst && !stoppedForSkips && (
+          <button type="button" className={skips > 0 ? 'vm-btn vm-btn-primary' : 'vm-btn'} onClick={onReadGeneral ?? onProceedStep3}>
             Đọc phần chung
           </button>
         )}

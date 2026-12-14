@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Step2Rectification, type ExtendedRectificationViewModel } from '../src/components/Step2Rectification';
 import * as api from '../src/lib/apiClient';
@@ -130,6 +130,17 @@ describe('Khảo giờ sinh', () => {
     expect(screen.queryByTestId('rectification-head-to-head')).toBeNull();
   });
 
+  it('offers date-only reading after three skips even when an older result ranks a branch', () => {
+    const props = propsFor(2);
+    props.rectification.status = 'LOCKED';
+    render(<Step2Rectification {...props} onSkipQuestion={vi.fn()} consecutiveSkips={3} />);
+    expect(screen.getByRole('heading', { name: 'Chưa đủ căn cứ để chọn giờ sinh' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Không nhớ|Dùng giờ|So sánh hai/ })).toBeNull();
+    click(/^Đọc theo ngày sinh$/);
+    expect(props.onReadGeneral).toHaveBeenCalledOnce();
+    expect(props.onManualLockBranch).not.toHaveBeenCalled();
+  });
+
   it('shows one prompt even in scholarly mode, preserves ids and delegates undo and exit', () => {
     const props = propsFor(1);
     const { rerender } = render(<Step2Rectification {...props} />);
@@ -193,7 +204,7 @@ describe('Khảo giờ sinh', () => {
     expect(screen.getByTestId('all-12-hours-accordion-body').textContent).not.toMatch(/Giờ\s+Giờ/i);
     for (let i = 0; i < 12; i++) expect(screen.getByTestId(`twelve-hour-row-${i}`)).toBeTruthy();
     fireEvent.click(screen.getByTestId('open-candidate-chart-2'));
-    expect(props.onManualLockBranch).toHaveBeenCalledWith(2);
+    expect(props.onManualLockBranch).toHaveBeenCalledWith(2, 'estimated');
   });
 
   it('respects an early terminal suggestion and requires explicit acceptance', () => {
@@ -203,8 +214,15 @@ describe('Khảo giờ sinh', () => {
     render(<Step2Rectification {...props} />);
     expect(screen.queryByText(/Phân tích lại/)).toBeNull();
     expect(props.onManualLockBranch).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Đọc phần chung' }).classList.contains('vm-btn-primary')).toBe(true);
+    const disclosure = screen.getByText('Xem khung giờ tham khảo');
+    const details = disclosure.closest('details')!;
+    expect(details.open).toBe(false);
+    // JSDOM does not implement the native summary click toggle.
+    details.open = true;
+    expect(within(details).getByRole('button', { name: /Dùng giờ Dần/ })).toBeTruthy();
     click(/Dùng giờ Dần/);
-    expect(props.onManualLockBranch).toHaveBeenCalledWith(2);
+    expect(props.onManualLockBranch).toHaveBeenCalledWith(2, 'estimated');
     expect(props.onProceedStep3).not.toHaveBeenCalled();
   });
 
@@ -264,6 +282,6 @@ describe('Khảo giờ sinh', () => {
     expect(screen.queryByText(/So sánh hai/)).toBeNull();
     click(/12 khung giờ/);
     click(/Dùng giờ Hợi/);
-    expect(props.onManualLockBranch).toHaveBeenCalledWith(11);
+    expect(props.onManualLockBranch).toHaveBeenCalledWith(11, 'manual');
   });
 });

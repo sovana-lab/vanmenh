@@ -12,6 +12,7 @@ export type RectStatusOverride = WebRectificationViewModel['status'] | null;
 interface Evidence {
   answers: RectificationAnswerInput[];
   skippedQuestionIds: string[];
+  consecutiveSkips: number;
   events: RectificationLifeEventAnchor[];
   choice?: RectificationHeadToHeadChoice;
 }
@@ -31,7 +32,7 @@ interface Params {
   onRead: () => void;
 }
 
-const emptyEvidence: Evidence = { answers: [], skippedQuestionIds: [], events: [] };
+const emptyEvidence: Evidence = { answers: [], skippedQuestionIds: [], consecutiveSkips: 0, events: [] };
 
 export function useEastRectification({ profile, setProfile, active, onRead }: Params) {
   // The server chooses age cohorts from today's date, not the forecast year.
@@ -97,7 +98,7 @@ export function useEastRectification({ profile, setProfile, active, onRead }: Pa
   function handleAnswerRectQuestion(questionId: string, optionId: string) {
     const index = evidence.answers.findIndex(answer => answer.questionId === questionId);
     const prefix = index === -1 ? evidence.answers : evidence.answers.slice(0, index);
-    return run({ ...evidence, choice: undefined, answers: [...prefix, { questionId, optionId }] });
+    return run({ ...evidence, consecutiveSkips: 0, choice: undefined, answers: [...prefix, { questionId, optionId }] });
   }
 
   function handleSelectAndOpenRectificationBranch(branch: number, origin: 'manual' | 'estimated' = 'manual') {
@@ -129,12 +130,17 @@ export function useEastRectification({ profile, setProfile, active, onRead }: Pa
 
   return {
     rectification, rectAnswers: evidence.answers, rectLifeEvents: evidence.events,
+    consecutiveSkips: evidence.consecutiveSkips,
     rectBusy: Boolean(current?.pending), rectError: current?.error ?? null, effectiveRectStatus,
     clearRectificationState, handleAnswerRectQuestion, handleConfirmHospitalHour,
     handleSelectAndOpenRectificationBranch, handleResetRectification,
     handleSkipRectQuestion: (questionId: string) => {
-      if (rectification?.nextQuestion?.id !== questionId || evidence.skippedQuestionIds.includes(questionId)) return;
-      return run({ ...evidence, choice: undefined, skippedQuestionIds: [...evidence.skippedQuestionIds, questionId] });
+      if (evidence.consecutiveSkips >= 3 || rectification?.nextQuestion?.id !== questionId ||
+        evidence.skippedQuestionIds.includes(questionId)) return;
+      return run({
+        ...evidence, choice: undefined, consecutiveSkips: evidence.consecutiveSkips + 1,
+        skippedQuestionIds: [...evidence.skippedQuestionIds, questionId],
+      });
     },
     retryRectification: () => run(evidence),
     handleBackRectification: () => run({ ...evidence, choice: undefined, answers: evidence.answers.slice(0, -1) }),

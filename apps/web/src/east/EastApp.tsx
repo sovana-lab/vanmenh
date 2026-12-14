@@ -27,6 +27,7 @@ import {
 } from '../lib/theme';
 import {
   createBlankBirthProfile,
+  hasExactClock,
   loadSavedProfiles,
   type ActiveSiloMode,
   type BirthProfileState,
@@ -110,6 +111,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
     retryRectification,
     handleBackRectification,
     rectBusy,
+    consecutiveSkips,
     handleAnswerRectQuestion,
     handleSkipRectQuestion,
     handleLifeEventsChange,
@@ -383,6 +385,11 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
     setPalaceDrawerNonce(0);
     window.scrollTo({ top: 0 });
   }
+
+  function handleReadGeneral() {
+    if (profile.lockedShichenBranch !== null && !hasExactClock(profile)) handleResetRectification();
+    selectDestination('chung');
+  }
   const handleSelectStudioTier = (tier: StudioTierMode) => selectDestination(tier === 'board' ? 'la-so' : 'plain');
   const handleSelectStudioView = (view: StudioWorkspaceView) => view === 'agents' ? openAgentsPage() : selectDestination(view);
   function handleSelectMobileTab(tab: MobileBottomNavTab) {
@@ -503,6 +510,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
               onRetryRectification={retryRectification}
               onBackRectification={handleBackRectification}
               rectBusy={rectBusy}
+              consecutiveSkips={consecutiveSkips}
               onSelectToolSubTab={handleSelectToolSubTab}
               onCastMaiHoa={handleCastMaiHoa}
               onCastThreeCoins={handleCastThreeCoins}
@@ -515,7 +523,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
               onManualLockBranch={handleSelectAndOpenRectificationBranch}
               onResetRectification={handleResetRectification}
               onProceedToReading={openPlainReading}
-              onReadGeneral={() => selectDestination('chung')}
+              onReadGeneral={handleReadGeneral}
               onInspectPalace={handleInspectPalace}
               onGoToRectification={handleGoToRectification}
               onToggleSilo={handleToggleSilo}

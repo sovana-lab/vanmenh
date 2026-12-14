@@ -94,6 +94,19 @@ export function Result(props: Step2RectificationProps) {
   // Do not break a tie at the second position by arbitrary calendar order.
   const pair = ranked.length >= 2 && ranked[1]!.probPct > (ranked[2]?.probPct ?? 0);
   const verified = vm.status === 'HOSPITAL_VERIFIED';
+  const dateFirst = (props.hourCertaintyMode ?? vm.hourCertaintyMode ?? 'UNKNOWN') === 'UNKNOWN';
+  const suggested = hasSuggestion(vm);
+  const readGeneral = props.onReadGeneral ?? props.onProceedStep3;
+
+  const suggestion = (
+    <>
+      <strong>{hour(vm.topBranchIndex)}</strong>
+      <p>Bài đối chiếu nghiêng về khung giờ này. Giờ sinh vẫn là ước tính.</p>
+      <button type="button" className="vm-btn" onClick={() => onManualLockBranch(vm.topBranchIndex, 'estimated')}>
+        Dùng giờ {BRANCHES_VI[vm.topBranchIndex]}
+      </button>
+    </>
+  );
 
   function candidate(row: WebCandidatePosterior, detailed: boolean) {
     const i = row.branchIndex;
@@ -126,22 +139,20 @@ export function Result(props: Step2RectificationProps) {
           <p>{(props.timeMode ?? vm.timeMode) === 'true-solar' ? 'Đã quy đổi theo Giờ Mặt Trời thật.' : 'Theo Giờ Đồng Hồ.'}</p>
           <button type="button" className="vm-btn vm-btn-primary" onClick={props.onProceedStep3}>Xem lá số</button>
         </>
-      ) : hasSuggestion(vm) ? (
+      ) : suggested && !dateFirst ? suggestion : (
         <>
-          <strong>{hour(vm.topBranchIndex)}</strong>
-          <p>Sau khi đối chiếu {vm.askedCount} câu trả lời, khung giờ này nổi bật hơn các giờ còn lại. Đây chỉ là gợi ý để bạn tham khảo.</p>
-          <button type="button" className="vm-btn vm-btn-primary" onClick={() => onManualLockBranch(vm.topBranchIndex, 'estimated')}>
-            Dùng giờ {BRANCHES_VI[vm.topBranchIndex]}
-          </button>
-        </>
-      ) : (
-        <>
-          <p data-testid="rectification-inconclusive-notice">
+          {!suggested && <p data-testid="rectification-inconclusive-notice">
             Các câu trả lời chưa giúp phân biệt rõ các khung giờ. Bạn có thể đọc những điểm chung mà không cần chọn giờ.
-          </p>
-          <button type="button" className="vm-btn vm-btn-primary" onClick={props.onReadGeneral ?? props.onProceedStep3}>
+          </p>}
+          <button type="button" className="vm-btn vm-btn-primary" onClick={readGeneral}>
             Đọc phần chung
           </button>
+          {suggested && (
+            <details>
+              <summary>Xem khung giờ tham khảo</summary>
+              <div className="grid gap-2">{suggestion}</div>
+            </details>
+          )}
         </>
       )}
       {pair && (
