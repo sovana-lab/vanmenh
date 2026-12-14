@@ -47,6 +47,18 @@ const additionalLimits: Record<string, {claim: string; source: string}> = {
     claim: 'Văn Xương hoặc Văn Khúc cùng Hóa Kỵ tại Quan Lộc. Kiểm tra kỹ nội dung văn bản là gợi ý thực hành, không phải dự báo sẽ gặp sự cố hợp đồng.',
     source: 'Diễn giải của ứng dụng · Đối chiếu giới hạn với Tân Biên II phần luận Quan Lộc',
   },
+  'VM-CC-008': {
+    claim: 'Tử Vi và Thiên Tướng đồng cung Quan Lộc tại Thìn hoặc Tuất. Sách nhắc khả năng tổ chức và lưu ý có thể lấn quyền người trên.',
+    source: 'Diễn giải theo Tân Biên II mục 8.1',
+  },
+  'VM-CC-021': {
+    claim: 'Liêm Trinh và Thiên Tướng đồng cung Quan Lộc tại Tý hoặc Ngọ. Sách luận thuận về danh chức và sự kính trọng.',
+    source: 'Diễn giải theo Tân Biên II mục 8.2',
+  },
+  'VM-CC-022': {
+    claim: 'Vũ Khúc và Thất Sát đồng cung Quan Lộc tại Mão hoặc Dậu. Sách nhắc thành tựu trong võ nghiệp cùng khả năng thăng giáng thất thường.',
+    source: 'Diễn giải theo Tân Biên II mục 8.4',
+  },
   'VM-CC-024': {
     claim: 'Liêm Trinh và Tham Lang đồng cung Phu Thê. Sách luận đây là tổ hợp cần lưu ý bất hòa và sự ổn định trong quan hệ.',
     source: 'Diễn giải theo điều kiện trong Tân Biên II mục 14.2',

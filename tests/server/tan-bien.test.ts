@@ -376,3 +376,11 @@ it('retains the Liêm Tham marriage caution without assuming romantic attraction
   expect(rule.claimVi).not.toContain('sức hút');
   expect(rule.classicalSource).toContain('14.2');
 });
+
+it('preserves the cautions from Tân Biên for Tử Tướng and Vũ Sát at Quan Lộc', async () => {
+  await ensureServerDataReady();
+  const catalog = getKbRules();
+  expect(catalog.find(rule => rule.id === 'VM-CC-008')?.claimVi).toContain('lấn quyền');
+  expect(catalog.find(rule => rule.id === 'VM-CC-021')?.classicalSource).toContain('8.2');
+  expect(catalog.find(rule => rule.id === 'VM-CC-022')?.claimVi).toContain('thăng giáng');
+});
