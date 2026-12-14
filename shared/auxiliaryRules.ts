@@ -62,6 +62,8 @@ export const auxiliaryRules: readonly AuxiliaryRule[] = [
     text: 'Khi làm việc với người mới, hãy xác nhận lại thỏa thuận để hạn chế tranh cãi.' },
   { palace: 'Thiên Di', section: '10.32', line: 11281, stars: ['Phục Binh', 'Địa Không', 'Địa Kiếp'],
     text: 'Khi nhận lời mời hợp tác, hãy kiểm tra thông tin trước khi tin vào lời hứa.' },
+  { palace: 'Thiên Di', section: '10.33', line: 11285, stars: ['Tướng Quân', 'Phục Binh', 'Hồng Loan', 'Đào Hoa'],
+    text: 'Sách lưu ý chuyện tình cảm khi gặp gỡ ngoài môi trường quen thuộc có thể gặp rắc rối. Hãy dành thời gian kiểm chứng lời hứa trước khi tin tưởng.' },
   { palace: 'Tài Bạch', section: '12.17', line: 12250, stars: ['Địa Không', 'Địa Kiếp'],
     text: 'Hãy kiểm tra phần tiền giữ lại sau các khoản chi lớn trước khi đánh giá nguồn thu.' },
   { palace: 'Tài Bạch', section: '12.20', line: 12273, stars: ['Tả Phụ', 'Hữu Bật'],
