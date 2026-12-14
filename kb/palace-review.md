@@ -177,3 +177,5 @@ Bài kiểm tra tan-bien.test.ts duyệt cây điều kiện của kho gốc, đ
 Bản sản phẩm 91c3359 và bộ kiểm thử với mẫu Phiếm Thủy Đào Hoa đã sửa (84b8542). 221/221 bài máy chủ đạt, có bật đối chiếu Sovana. Dựng gói Vercel cục bộ thành công. Node 26.15.0 gọi gói trực tiếp 12/12 lần lạnh (tối đa 291,30 ms) và 56/56 yêu cầu theo đợt (tối đa 1.093,38 ms ở 24 đồng thời). Tải HTTP cục bộ năm phút đạt 240/240 phản hồi, P95 283.53 ms và tối đa 385.32 ms.
 
 Sau thay đổi gộp nội dung (085c18c), tải HTTP cục bộ năm phút trên Node 26.15.0 đạt 240/240 phản hồi hợp lệ, P95 283.65 ms, tối đa 439.56 ms, với tám yêu cầu đồng thời mỗi mười giây.
+
+Trên commit 05b073b, chạy lại toàn bộ kiểm thử máy chủ với VERIFY_SIBLING_SOVANA=1. Cả 221/221 bài đạt, bao gồm bài đối chiếu Sovana và kiểm tra gộp nội dung trên 200 lá số.
