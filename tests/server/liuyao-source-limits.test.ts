@@ -78,4 +78,8 @@ it('does not turn Không and Phá into unconditional timing or judgments about p
   const incompleteSupport = rules.find(row => row.id === 'VM-LY-036')!;
   expect(incompleteSupport.polarity).toBe('TRUNG');
   expect(incompleteSupport.claimVi).toContain('chưa kiểm tra');
+  const movingBreak = rules.find(row => row.id === 'VM-LY-037')!;
+  expect(movingBreak.when).toEqual(rules.find(row => row.id === 'VM-LY-023')!.when);
+  expect(movingBreak.classicalStatus).toBe('editorial_synthesis');
+  expect(movingBreak.claimVi).toContain('cát hay hung');
 });
