@@ -111,6 +111,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
     handleBackRectification,
     rectBusy,
     handleAnswerRectQuestion,
+    handleSkipRectQuestion,
     handleLifeEventsChange,
     handleHeadToHeadChoice,
     handleConfirmHospitalHour,
@@ -507,6 +508,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
               onCastThreeCoins={handleCastThreeCoins}
               onReplayLiuyaoLines={handleReplayLiuyaoLines}
               onAnswerRectQuestion={(qid, oid) => void handleAnswerRectQuestion(qid, oid)}
+              onSkipRectQuestion={(qid) => void handleSkipRectQuestion(qid)}
               onLifeEventsChange={(events) => void handleLifeEventsChange(events)}
               onHeadToHeadChoice={(choice) => void handleHeadToHeadChoice(choice)}
               onConfirmHospitalHour={handleConfirmHospitalHour}

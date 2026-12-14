@@ -45,6 +45,7 @@ export interface Step2RectificationProps {
   onLifeEventsChange?: (lifeEvents: RectificationLifeEventAnchor[]) => void;
   onHeadToHeadChoice?: (choice: RectificationHeadToHeadChoice, challengeId?: string) => void;
   onAnswerQuestion: (questionId: string, optionId: string) => void;
+  onSkipQuestion?: (questionId: string) => void;
   onConfirmHospitalHour: () => void;
   onManualLockBranch: (branchIndex: number) => void;
   onSelectAndOpenBranch?: (branchIndex: number) => void;
@@ -69,8 +70,9 @@ export function Step2Rectification(props: Step2RectificationProps) {
   const checkpoint = count === 3 || count === 5;
   const question = !finished && !refining && canAsk && (!checkpoint || count < round)
     ? getQuestionCopy(canAsk) : null;
-  const canRefine = props.onLifeEventsChange || (props.onHeadToHeadChoice && vm.headToHeadChallenge);
-  const reveal = finished || (!question && !canAsk && !canRefine);
+  const allowPortrait = mode !== 'UNKNOWN' || !props.onSkipQuestion;
+  const canRefine = props.onLifeEventsChange || (allowPortrait && props.onHeadToHeadChoice && vm.headToHeadChallenge);
+  const reveal = finished || (!refining && !canAsk && (Boolean(props.onSkipQuestion) || !canRefine));
   const showGeneralFirst = reveal && !verified && !hasSuggestion(vm);
   const activeEvents = props.lifeEvents ?? events;
   const canUndo = onBack && (rectAnswers ?? vm.answeredHistory).length > 0;
@@ -122,6 +124,11 @@ export function Step2Rectification(props: Step2RectificationProps) {
       <fieldset disabled={busy} aria-busy={busy} className="grid min-w-0 gap-3">
         {question ? (
           <>
+            {count === 0 && props.onLifeEventsChange && props.onSkipQuestion && (
+              <button type="button" className="vm-btn" onClick={() => setStage('refinement')}>
+                Thêm mốc nhớ rõ
+              </button>
+            )}
             <p>Chọn điều gần với trải nghiệm của bạn nhất.</p>
             {question.options.map((option) => (
               <button type="button" disabled={busy} key={option.id} className="vm-btn vm-hour-option"
@@ -133,11 +140,17 @@ export function Step2Rectification(props: Step2RectificationProps) {
                 <ChevronRight size={18} aria-hidden="true" className="shrink-0" />
               </button>
             ))}
+            {props.onSkipQuestion && (
+              <button type="button" className="vm-btn" onClick={() => props.onSkipQuestion?.(question.id)}>
+                Không nhớ / Bỏ qua
+              </button>
+            )}
           </>
         ) : reveal ? (
           <Result {...props} lifeEvents={activeEvents} />
         ) : refining ? (
           <Refinement {...props} lifeEvents={activeEvents}
+            onHeadToHeadChoice={allowPortrait ? props.onHeadToHeadChoice : undefined}
             onLifeEventsChange={props.onLifeEventsChange && ((next) => {
               setEvents(next);
               props.onLifeEventsChange?.(next);
@@ -178,6 +191,9 @@ export function Step2Rectification(props: Step2RectificationProps) {
           <button type="button" disabled={busy} className="vm-btn" onClick={props.onConfirmHospitalHour}>
             Xác nhận giờ sinh đã nhập
           </button>
+        )}
+        {reveal && !finished && props.onSkipQuestion && props.onLifeEventsChange && (
+          <button type="button" className="vm-btn" disabled={busy} onClick={() => setStage('refinement')}>Thêm mốc nhớ rõ</button>
         )}
         {reveal && (
           <button type="button" className="vm-btn" disabled={busy} onClick={reset}>Làm lại</button>

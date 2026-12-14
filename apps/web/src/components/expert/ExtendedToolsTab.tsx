@@ -64,6 +64,7 @@ export interface ExtendedToolsTabProps {
   onCastThreeCoins: () => void;
   onReplayLiuyaoLines?: (lines: readonly LiuyaoLineValue[]) => void;
   onAnswerQuestion: (questionId: string, optionId: string) => void;
+  onSkipQuestion?: (questionId: string) => void;
   rectLifeEvents?: RectificationLifeEventAnchor[];
   onLifeEventsChange?: (lifeEvents: RectificationLifeEventAnchor[]) => void;
   onHeadToHeadChoice?: (choice: RectificationHeadToHeadChoice, challengeId?: string) => void;
@@ -143,6 +144,7 @@ export function ExtendedToolsTab({
   onCastThreeCoins,
   onReplayLiuyaoLines,
   onAnswerQuestion,
+  onSkipQuestion,
   rectLifeEvents,
   onLifeEventsChange,
   onHeadToHeadChoice,
@@ -552,6 +554,7 @@ export function ExtendedToolsTab({
                 onLifeEventsChange={onLifeEventsChange}
                 onHeadToHeadChoice={onHeadToHeadChoice}
                 onAnswerQuestion={onAnswerQuestion}
+                onSkipQuestion={onSkipQuestion}
                 onConfirmHospitalHour={onConfirmHospitalHour}
                 onManualLockBranch={onManualLockBranch}
                 onResetRectification={onResetRectification}

@@ -44,6 +44,7 @@ export function evaluateRectificationStep(req: ValidatedRectificationStepRequest
       birthYear: input.year,
       extraTraces: comparison ? [...lifeEventTraces, comparison.trace] : lifeEventTraces,
       headToHeadApplied: Boolean(comparison),
+      skippedQuestionIds: req.skippedQuestionIds ?? [],
     },
   );
   return { ok: true as const, payload, state, temporal, charts };

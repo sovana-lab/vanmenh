@@ -301,6 +301,7 @@ export function initRectification(
 }
 
 export interface StepRectificationOptions {
+  skippedQuestionIds?: readonly string[];
   lifeEvents?: readonly RectificationLifeEventAnchor[];
   headToHeadChoice?: RectificationHeadToHeadChoice;
 }
@@ -317,6 +318,7 @@ export function stepRectification(
     body: JSON.stringify({
       birthInput,
       answers,
+      ...(options?.skippedQuestionIds?.length ? { skippedQuestionIds: options.skippedQuestionIds } : {}),
       ...(options?.lifeEvents && options.lifeEvents.length > 0
         ? { lifeEvents: options.lifeEvents }
         : {}),

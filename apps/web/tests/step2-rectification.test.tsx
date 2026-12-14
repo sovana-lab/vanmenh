@@ -114,6 +114,22 @@ describe('Khảo giờ sinh', () => {
     vi.restoreAllMocks();
   });
 
+  it('offers a remembered year immediately and keeps skipping out of answers', () => {
+    const props = {
+      ...propsFor(0),
+      onSkipQuestion: vi.fn(),
+      onLifeEventsChange: vi.fn(),
+    };
+    render(<Step2Rectification {...props} />);
+    click(/^Không nhớ \/ Bỏ qua$/);
+    expect(props.onSkipQuestion).toHaveBeenCalledWith('Q-05');
+    expect(props.onAnswerQuestion).not.toHaveBeenCalled();
+    expect(screen.getByRole('status').textContent).toContain('Câu 1 / 3');
+    click(/^Thêm mốc nhớ rõ$/);
+    expect(screen.getByTestId('life-event-year-input')).toBeTruthy();
+    expect(screen.queryByTestId('rectification-head-to-head')).toBeNull();
+  });
+
   it('shows one prompt even in scholarly mode, preserves ids and delegates undo and exit', () => {
     const props = propsFor(1);
     const { rerender } = render(<Step2Rectification {...props} />);

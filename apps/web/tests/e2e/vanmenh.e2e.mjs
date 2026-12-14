@@ -72,6 +72,32 @@ async function verifyUnknownHour(page, { mobile = false, checkTheme = false } = 
   const heading = section.getByRole('heading', { level: 2 });
   const options = section.locator('button.vm-hour-option');
   const confirmExact = section.getByRole('button', { name: 'Xác nhận giờ sinh đã nhập', exact: true });
+  const skip = section.getByRole('button', { name: 'Không nhớ / Bỏ qua', exact: true });
+  const opening = await heading.innerText();
+  const before = section.getByRole('status').filter({ hasText: /^Câu 1 \/ 3$/ });
+  await before.waitFor({ state: 'visible' });
+  const [skipResponse] = await Promise.all([
+    page.waitForResponse(response => new URL(response.url()).pathname === '/api/rectification/step'),
+    skip.click(),
+  ]);
+  assert.equal(skipResponse.status(), 200);
+  const replay = skipResponse.request().postDataJSON();
+  assert.deepEqual(replay.answers, []);
+  assert.equal(replay.skippedQuestionIds.length, 1);
+  await before.waitFor({ state: 'visible' });
+  assert.notEqual(await heading.innerText(), opening);
+  if (!mobile) {
+    await section.getByRole('button', { name: 'Thêm mốc nhớ rõ', exact: true }).click();
+    await section.getByTestId('life-event-year-input').fill('2021');
+    await section.getByTestId('life-event-category-select').selectOption('RELOCATION');
+    const [eventResponse] = await Promise.all([
+      page.waitForResponse(response => new URL(response.url()).pathname === '/api/rectification/step'),
+      section.getByTestId('life-event-add-btn').click(),
+    ]);
+    assert.equal((await eventResponse.json()).askedCount, 0);
+    await section.getByTestId('life-event-remove-btn').click();
+    await section.getByRole('button', { name: 'Quay lại', exact: true }).click();
+  }
   for (let turn = 1; turn <= 3; turn++) {
     await section.getByRole('status').filter({ hasText: new RegExp('^Câu ' + turn + ' / 3$') })
       .waitFor({ state: 'visible', timeout: 12_000 });

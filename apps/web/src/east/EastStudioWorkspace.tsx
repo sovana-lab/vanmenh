@@ -95,6 +95,7 @@ export interface EastStudioWorkspaceProps {
   onCastThreeCoins: () => void;
   onReplayLiuyaoLines: (lines: readonly LiuyaoLineValue[]) => void;
   onAnswerRectQuestion: (qid: string, oid: string) => void;
+  onSkipRectQuestion: (qid: string) => void;
   onLifeEventsChange: (events: RectificationLifeEventAnchor[]) => void;
   onHeadToHeadChoice: (choice: RectificationHeadToHeadChoice) => void;
   onConfirmHospitalHour: () => void;
@@ -174,6 +175,7 @@ export function EastStudioWorkspace({
   onCastThreeCoins,
   onReplayLiuyaoLines,
   onAnswerRectQuestion,
+  onSkipRectQuestion,
   onLifeEventsChange,
   onHeadToHeadChoice,
   onConfirmHospitalHour,
@@ -334,6 +336,7 @@ export function EastStudioWorkspace({
                   onCastThreeCoins={onCastThreeCoins}
                   onReplayLiuyaoLines={onReplayLiuyaoLines}
                   onAnswerQuestion={onAnswerRectQuestion}
+                  onSkipQuestion={onSkipRectQuestion}
                   rectLifeEvents={rectLifeEvents}
                   onLifeEventsChange={onLifeEventsChange}
                   onHeadToHeadChoice={onHeadToHeadChoice}

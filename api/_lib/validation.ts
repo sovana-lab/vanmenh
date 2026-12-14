@@ -92,6 +92,7 @@ export interface ValidatedRectificationStepRequest {
   answers: readonly ValidatedRectificationAnswer[];
   lifeEvents?: readonly ValidatedRectificationLifeEvent[];
   headToHeadChoice?: HeadToHeadChoice;
+  skippedQuestionIds?: readonly string[];
 }
 
 export type ValidatedHopBanMode = 'HON_NHAN' | 'HOP_TAC' | 'CHA_ME_CON_CAI';
@@ -230,7 +231,14 @@ export function validateRectificationInitBody(
 export function validateRectificationStepBody(
   body: Record<string, unknown>,
 ): { ok: true; data: ValidatedRectificationStepRequest } | { ok: false; response: Response } {
-  return runVal('val.rectStep', { body, nowMs: Date.now() });
+  const raw = body.skippedQuestionIds;
+  if (raw !== undefined && (!Array.isArray(raw) || raw.length > 96 ||
+    raw.some(id => typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(id)))) {
+    return { ok: false, response: errorResponse(400, 'INVALID_SKIPPED_QUESTIONS', 'Danh sách câu bỏ qua không hợp lệ.') };
+  }
+  const validated = runVal<ValidatedRectificationStepRequest>('val.rectStep', { body, nowMs: Date.now() });
+  if (!validated.ok || !Array.isArray(raw) || raw.length === 0) return validated;
+  return { ok: true, data: { ...validated.data, skippedQuestionIds: [...new Set<string>(raw)] } };
 }
 
 export function validateHopBanBody(

@@ -129,6 +129,8 @@ export interface BuildRectificationPayloadOptions {
   birthYear?: number | undefined;
   extraTraces?: readonly ServerRectificationEvidenceTrace[] | undefined;
   headToHeadApplied?: boolean | undefined;
+  /** Opt into the short web questionnaire; never changes answer replay. */
+  skippedQuestionIds?: readonly string[];
 }
 
 export interface DisambiguatedQuestionSelection extends QuestionSelectionResult {
@@ -354,14 +356,16 @@ export function buildServerRectificationPayload(
   includeInitMetadata = false,
   options?: BuildRectificationPayloadOptions,
 ): ServerRectificationApiPayload {
-  return vanmenhWasm('rect.buildPayload', {
+  const axisByQid = getAxisByQidRecord(compiledBank);
+  const buildPayload = (bank: readonly RectificationQuestion[]) =>
+    vanmenhWasm<ServerRectificationApiPayload>('rect.buildPayload', {
     state,
     initialEntropyMillibits,
     hospitalVerified,
     manualLockedBranch,
     birthInputBranch,
-    compiledBank,
-    axisByQid: getAxisByQidRecord(compiledBank),
+    compiledBank: bank,
+    axisByQid,
     hourCertaintyMode,
     includeInitMetadata,
     ...(options?.candidateCharts ? { candidateCharts: options.candidateCharts } : {}),
@@ -369,4 +373,19 @@ export function buildServerRectificationPayload(
     ...(options?.extraTraces ? { extraTraces: options.extraTraces } : {}),
     headToHeadApplied: Boolean(options?.headToHeadApplied),
   });
+
+  if (!options?.skippedQuestionIds) return buildPayload(compiledBank);
+  const skipped = new Set(options.skippedQuestionIds);
+  const answered = new Set(state.answers.map(answer => answer.questionId));
+  const bank = compiledBank.filter(question => answered.has(question.id) ||
+    (!skipped.has(question.id) && axisByQid[question.id] !== 'SOMATIC_APPEARANCE'));
+
+  // Keep all answered questions for history, calibration and contradiction checks.
+  // The solver's uncalibrated lock can still need corroboration, so mirror its
+  // active selection view only when the calibrated payload asks another question.
+  const payload = buildPayload(bank);
+  if (payload.status !== 'IN_PROGRESS' || !payload.nextQuestion) return payload;
+  const selected = selectNextQuestionWithDisambiguation({ ...state, status: 'ACTIVE' }, bank);
+  if (selected && selected.expectedInfoGainMillibits > 0) return payload;
+  return buildPayload(bank.filter(question => answered.has(question.id)));
 }

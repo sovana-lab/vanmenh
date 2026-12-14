@@ -11,6 +11,7 @@ export type RectStatusOverride = WebRectificationViewModel['status'] | null;
 
 interface Evidence {
   answers: RectificationAnswerInput[];
+  skippedQuestionIds: string[];
   events: RectificationLifeEventAnchor[];
   choice?: RectificationHeadToHeadChoice;
 }
@@ -30,7 +31,7 @@ interface Params {
   onRead: () => void;
 }
 
-const emptyEvidence: Evidence = { answers: [], events: [] };
+const emptyEvidence: Evidence = { answers: [], skippedQuestionIds: [], events: [] };
 
 export function useEastRectification({ profile, setProfile, active, onRead }: Params) {
   // The server chooses age cohorts from today's date, not the forecast year.
@@ -56,9 +57,10 @@ export function useEastRectification({ profile, setProfile, active, onRead }: Pa
       key, evidence: next, result: prev?.key === key ? prev.result : null, pending: true, error: null,
     }));
     try {
-      const result = next.answers.length || next.choice
+      const result = next.answers.length || next.choice || next.skippedQuestionIds.length
         ? await stepRectification(input, next.answers, ctrl.signal, {
-            lifeEvents: next.events, ...(next.choice ? { headToHeadChoice: next.choice } : {}),
+            lifeEvents: next.events, skippedQuestionIds: next.skippedQuestionIds,
+            ...(next.choice ? { headToHeadChoice: next.choice } : {}),
           })
         : await initRectification(input, ctrl.signal, next.events);
       if (ctrl.signal.aborted) return;
@@ -95,7 +97,7 @@ export function useEastRectification({ profile, setProfile, active, onRead }: Pa
   function handleAnswerRectQuestion(questionId: string, optionId: string) {
     const index = evidence.answers.findIndex(answer => answer.questionId === questionId);
     const prefix = index === -1 ? evidence.answers : evidence.answers.slice(0, index);
-    return run({ events: evidence.events, answers: [...prefix, { questionId, optionId }] });
+    return run({ ...evidence, choice: undefined, answers: [...prefix, { questionId, optionId }] });
   }
 
   function handleSelectAndOpenRectificationBranch(branch: number) {
@@ -132,10 +134,14 @@ export function useEastRectification({ profile, setProfile, active, onRead }: Pa
     rectBusy: Boolean(current?.pending), rectError: current?.error ?? null, effectiveRectStatus,
     clearRectificationState, handleAnswerRectQuestion, handleConfirmHospitalHour,
     handleSelectAndOpenRectificationBranch, handleResetRectification,
+    handleSkipRectQuestion: (questionId: string) => {
+      if (rectification?.nextQuestion?.id !== questionId || evidence.skippedQuestionIds.includes(questionId)) return;
+      return run({ ...evidence, choice: undefined, skippedQuestionIds: [...evidence.skippedQuestionIds, questionId] });
+    },
     retryRectification: () => run(evidence),
-    handleBackRectification: () => run({ answers: evidence.answers.slice(0, -1), events: evidence.events }),
+    handleBackRectification: () => run({ ...evidence, choice: undefined, answers: evidence.answers.slice(0, -1) }),
     handleLifeEventsChange: (events: RectificationLifeEventAnchor[]) =>
-      run({ answers: evidence.answers, events: events.slice(0, 3) }),
+      run({ ...evidence, choice: undefined, events: events.slice(0, 3) }),
     handleHeadToHeadChoice: (choice: RectificationHeadToHeadChoice) => run({ ...evidence, choice }),
   };
 }

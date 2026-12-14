@@ -52,6 +52,7 @@ export default {
           candidateCharts: charts,
           birthYear: input.year,
           extraTraces: lifeEventTraces,
+          skippedQuestionIds: [],
         },
       );
       return jsonResponse(payload);

@@ -1,7 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import rectificationInitRoute from '../../api/rectification/init.js';
 import rectificationStepRoute from '../../api/rectification/step.js';
-import { ensureServerDataReady } from '../../api/_lib/data.js';
+import { ensureServerDataReady, getRectificationQuestions } from '../../api/_lib/data.js';
+import { buildServerRectificationPayload, initServerRectificationSession } from '../../api/_lib/rectification.js';
+import { validateBirthInput } from '../../api/_lib/validation.js';
 import { sanitizeCalibrationPayload } from '../../api/_lib/feedback.js';
 
 const BASE_UNKNOWN_BIRTH_INPUT = {
@@ -43,6 +45,69 @@ function makePost(path: string, body: Record<string, unknown>, ip: string): Requ
 describe('Rectification Contract Unification & 12-Hour candidateSummaries (Workstream B)', () => {
   beforeAll(async () => {
     await ensureServerDataReady();
+  });
+
+  it('skips questions without changing the twelve posteriors or consuming an answer', async () => {
+    const body = { birthInput: BASE_UNKNOWN_BIRTH_INPUT, answers: [] };
+    const post = async (payload: Record<string, unknown>) => {
+      const response = await rectificationStepRoute.fetch(
+        makePost('/api/rectification/step', payload, '198.51.100.90'),
+      );
+      expect(response.status).toBe(200);
+      return response.json();
+    };
+    const baseline = await post(body);
+    expect(baseline.nextQuestion).toBeTruthy();
+    const skippedQuestionIds = [baseline.nextQuestion.id];
+    const afterOne = await post({ ...body, skippedQuestionIds });
+    expect(afterOne.nextQuestion).toBeTruthy();
+    expect(afterOne.nextQuestion.id).not.toBe(skippedQuestionIds[0]);
+    skippedQuestionIds.push(afterOne.nextQuestion.id);
+    const afterTwo = await post({ ...body, skippedQuestionIds });
+    expect(afterTwo.nextQuestion).toBeTruthy();
+    expect(skippedQuestionIds).not.toContain(afterTwo.nextQuestion.id);
+    for (const result of [afterOne, afterTwo]) {
+      expect(result.posteriors).toHaveLength(12);
+      for (const key of ['posteriors', 'confidence', 'askedCount', 'maxQuestions', 'answeredHistory', 'evidenceTrace']) {
+        expect(result[key]).toEqual(baseline[key]);
+      }
+    }
+  });
+
+  it('declines a flat question and returns a reading state without falsely locking', () => {
+    const parsed = validateBirthInput(BASE_UNKNOWN_BIRTH_INPUT);
+    if (!parsed.ok) throw new Error('invalid test profile');
+    const { session } = initServerRectificationSession(parsed.data);
+    const question = session.compiledBank.find(q => q.id === 'RB-2540-01')!;
+    const flat = { ...question, likelihoodMatrixMicro: question.options.map(() => Array(12).fill(1)) };
+    const build = (flags?: { skippedQuestionIds: readonly string[] }) => buildServerRectificationPayload(
+      session.state, session.state.entropyMillibits, false, null, 0, [flat], 'UNKNOWN', false, flags,
+    );
+    expect(build().nextQuestion?.id).toBe(question.id);
+    const stopped = build({ skippedQuestionIds: [] });
+    expect(stopped.nextQuestion).toBeNull();
+    expect(stopped.status).toBe('INVARIANT_INTERSECTION');
+    expect(stopped.isInconclusive).toBe(true);
+    expect(stopped.posteriors).toEqual(build().posteriors);
+  });
+
+  it('applies a remembered relocation with zero answers, even when no questions remain', async () => {
+    const body = { birthInput: BASE_UNKNOWN_BIRTH_INPUT, answers: [],
+      skippedQuestionIds: getRectificationQuestions().map(q => q.id) };
+    const post = (data: Record<string, unknown>) => rectificationStepRoute.fetch(
+      makePost('/api/rectification/step', data, '198.51.100.91'),
+    );
+    const noEvent = await post(body);
+    const added = await post({ ...body, lifeEvents: [{ year: 2021, category: 'RELOCATION' }] });
+    expect(noEvent.status).toBe(200);
+    expect(added.status).toBe(200);
+    const baseline = await noEvent.json();
+    const result = await added.json();
+    expect(result.askedCount).toBe(0);
+    expect(result.nextQuestion).toBeNull();
+    expect(result.status).toBe('INVARIANT_INTERSECTION');
+    expect(result.posteriors).not.toEqual(baseline.posteriors);
+    expect(result.evidenceTrace).toHaveLength(1);
   });
 
   it('returns 12 ordered candidateSummaries (0..11) and strict optionA/optionB headToHeadChallenge with Anti-Barnum blind text on /api/rectification/init & /step', async () => {
