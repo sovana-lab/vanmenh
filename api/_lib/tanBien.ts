@@ -87,6 +87,22 @@ export function reviewTanBien(rule: VanmenhRuleIR): VanmenhRuleIR {
       classicalSource: 'Diễn giải theo điều kiện trong Tân Biên, phần II mục 4.2.5',
     };
   }
+  if (rule.id === 'VM-CC-039' && rule.silo === 'nam-phai') {
+    const { hanziOriginal, hanViet, literalMeaningVi, rarityPct, frequencyBps, ...base } = rule;
+    const palace = 'Tài Bạch';
+    return {
+      ...base,
+      when: all(
+        { op: 'sihua_in_palace', transform: 'Hóa Lộc', palace },
+        { op: 'star_in_palace', star: 'Địa Không', palace },
+        { op: 'star_in_palace', star: 'Địa Kiếp', palace },
+      ),
+      claimVi: 'Hóa Lộc gặp đủ Địa Không và Địa Kiếp ở Tài Bạch. Sách lưu ý hao tốn tiền, ngay cả khi có yếu tố thuận về nguồn thu.',
+      actionableAdviceVi: 'Hãy xem số tiền còn lại sau chi phí khi tự đối chiếu với tình hình thực tế.',
+      classicalStatus: 'editorial_synthesis',
+      classicalSource: 'Diễn giải theo điều kiện trong Tân Biên, phần II mục 12.43',
+    };
+  }
   if (!rule.classicalSource.includes('Tân Biên')) return rule;
   if (rule.id === 'VM-CC-004') {
     const { hanziOriginal, hanViet, literalMeaningVi, rarityPct, frequencyBps, ...base } = rule;

@@ -193,3 +193,15 @@ it('limits the Tật Ách combination to a neutral placement description in the 
   expect(rule.claimVi).toContain('Lá số không cho biết');
   expect(rule.actionableAdviceVi).not.toMatch(/phẫu thuật|tiểu phẫu/i);
 });
+
+it('requires Hóa Lộc and both Không Kiếp stars at Tài Bạch in the live catalog', async () => {
+  await ensureServerDataReady();
+  const rule = getKbRules().find(rule => rule.id === 'VM-CC-039')!;
+  expect(rule.when).toEqual({op:'and',args:[
+    {op:'sihua_in_palace',transform:'Hóa Lộc',palace:'Tài Bạch'},
+    {op:'star_in_palace',star:'Địa Không',palace:'Tài Bạch'},
+    {op:'star_in_palace',star:'Địa Kiếp',palace:'Tài Bạch'},
+  ]});
+  expect(rule.classicalSource).toContain('12.43');
+  expect(rule.frequencyBps).toBeUndefined();
+});
