@@ -5,7 +5,7 @@ import net from 'node:net';
 import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { chromium } from 'playwright';
-import { CHI_LEAK_REGEX, DEMO_PROFILE_HASH, SERVE_E2E_SCRIPT, fillBirthProfile } from './tiers/_helpers.mjs';
+import { CHI_LEAK_REGEX, DEMO_PROFILE_HASH, SERVE_E2E_SCRIPT, fillBirthProfile, openUnknownHourReading } from './tiers/_helpers.mjs';
 
 const VIEWPORTS = [
   { name: 'pc-1440', width: 1440, height: 900, isMobile: false },
@@ -173,7 +173,8 @@ async function assertCurrentRectification(browser, baseUrl) {
       day: 20, month: 5, year: 1990,
       hourCertaintyMode: 'UNKNOWN', birthLocation: 'Hà Nội',
     });
-    await page.getByRole('button', { name: /Tìm giờ sinh phù hợp/i }).click();
+    const reading = await openUnknownHourReading(page);
+    await reading.getByRole('button', { name: 'Thử tìm giờ sinh', exact: true }).click();
 
     const section = page.locator('section[aria-labelledby="step2-question-heading"]');
     const heading = section.locator('#step2-question-heading');

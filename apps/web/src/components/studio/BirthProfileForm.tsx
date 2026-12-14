@@ -66,6 +66,8 @@ export function BirthProfileForm({
   onProceedStep2,
   onSkipToStep3,
 }: BirthProfileFormProps) {
+  const unknownHour = profile.hourCertaintyMode === 'UNKNOWN';
+  const uncertainSubmitStep = unknownHour ? 3 : 2;
   const form = useBirthProfileForm({
     profile,
     temporal,
@@ -885,9 +887,9 @@ export function BirthProfileForm({
             </div>
           )}
 
-          {profile.hourCertaintyMode === 'UNKNOWN' && (
+          {unknownHour && (
             <p className="m-0 text-xs text-[var(--ink-secondary)] leading-relaxed">
-              Không cần đoán giờ: Bước 2 sẽ giúp bạn tìm lại khung giờ sinh phù hợp qua các mốc cuộc đời.
+              Bạn vẫn có thể xem kết quả theo ngày sinh. Không cần đoán giờ.
             </p>
           )}
         </div>
@@ -1103,11 +1105,11 @@ export function BirthProfileForm({
               <button
                 type="button"
                 disabled={Boolean(form.dateError)}
-                onPointerDown={() => form.startSealHold(2)}
+                onPointerDown={() => form.startSealHold(uncertainSubmitStep)}
                 onPointerUp={form.cancelSealHold}
                 onPointerLeave={form.cancelSealHold}
                 onPointerCancel={form.cancelSealHold}
-                onClick={() => form.handleSealButtonClick(2)}
+                onClick={() => form.handleSealButtonClick(uncertainSubmitStep)}
                 className="relative overflow-hidden inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg border border-[var(--vermilion-anchor)] bg-[var(--vermilion-anchor)] px-4 text-sm font-semibold text-[var(--vermilion-cta-text)] whitespace-nowrap transition-colors hover:bg-[var(--vermilion-hover)] disabled:opacity-50 cursor-pointer"
               >
                 <span
@@ -1116,12 +1118,14 @@ export function BirthProfileForm({
                   aria-hidden="true"
                 />
                 <Stamp size={16} aria-hidden="true" className="relative z-10 shrink-0" />
-                <span className="relative z-10 whitespace-nowrap">Tìm giờ sinh phù hợp</span>
+                <span className="relative z-10 whitespace-nowrap">{unknownHour ? 'Xem kết quả theo ngày sinh' : 'Tìm giờ sinh phù hợp'}</span>
                 <ArrowRight size={16} aria-hidden="true" className="relative z-10 shrink-0" />
               </button>
-              <button type="button" className="vm-btn min-h-[46px]" onClick={() => form.handleSubmitStep(3)}>
-                Đọc phần chung
-              </button>
+              {!unknownHour && (
+                <button type="button" className="vm-btn min-h-[46px]" onClick={() => form.handleSubmitStep(3)}>
+                  Đọc phần chung
+                </button>
+              )}
               </>
             )}
           </div>

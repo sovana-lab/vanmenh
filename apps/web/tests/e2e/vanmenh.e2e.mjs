@@ -18,6 +18,7 @@ import {
   fillInput,
   killProcessTree,
   openApp,
+  openUnknownHourReading,
   ORDERED_GRID_BRANCHES,
   resolveChromiumExecutable,
   resolveTarget,
@@ -63,7 +64,9 @@ async function createLegacyContext(browser, target, options) {
 async function verifyUnknownHour(page, { mobile = false, checkTheme = false } = {}) {
   const label = mobile ? 'mobile' : 'desktop';
   assert.equal(await page.locator('#vm-hour').count(), 0, label + ': unknown-hour mode must not require an hour');
-  await page.getByRole('button', { name: /Tìm giờ sinh phù hợp/i }).click();
+  const dateReading = await openUnknownHourReading(page);
+  await assertStateLayoutAndAxe(page, label + ':date-only-before-rectification');
+  await dateReading.getByRole('button', { name: 'Thử tìm giờ sinh', exact: true }).click();
 
   const section = page.locator('section[aria-labelledby="step2-question-heading"]');
   const heading = section.getByRole('heading', { level: 2 });

@@ -210,7 +210,10 @@ async function runAt(page, cdp, url, width, height) {
   }
   await page.locator('#vm-day').blur();
   await tap(page.getByRole('button', { name: 'Hoàn toàn không nhớ giờ sinh', exact: true }));
-  await tap(page.getByRole('button', { name: /Tìm giờ sinh phù hợp/i }));
+  await tap(page.getByRole('button', { name: 'Xem kết quả theo ngày sinh', exact: true }));
+  const dateReading = page.getByTestId('plain-reading-view');
+  await dateReading.getByTestId('plain-three-pillars').waitFor({ state: 'visible' });
+  await tap(dateReading.getByRole('button', { name: 'Thử tìm giờ sinh', exact: true }));
   const questions = page.locator('section[aria-labelledby="step2-question-heading"]');
   for (let turn = 1; turn <= 3; turn++) {
     await questions.getByRole('status').filter({ hasText: new RegExp('^Câu ' + turn + ' / 3$') })

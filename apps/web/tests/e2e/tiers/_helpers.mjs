@@ -1088,6 +1088,26 @@ export async function ensureStep1BirthDateFilled(page) {
   if (!y) await fillInput(page, '#vm-year', '1995');
 }
 
+export async function openUnknownHourReading(page) {
+  const requests = [];
+  const capture = (request) => {
+    if (new URL(request.url()).pathname.startsWith('/api/rectification/')) requests.push(request.url());
+  };
+  page.on('request', capture);
+  try {
+    await page.getByRole('button', { name: 'Xem kết quả theo ngày sinh', exact: true }).click();
+    const reading = page.getByTestId('plain-reading-view');
+    await reading.getByTestId('plain-three-pillars').waitFor({ state: 'visible', timeout: 12_000 });
+    assert.equal(await reading.getByTestId('plain-three-pillars').locator('dt').count(), 3);
+    assert.equal(await reading.getByTestId('plain-hero-verdict').count(), 0);
+    assert.equal(await page.locator('#step2-question-heading').count(), 0);
+    assert.deepEqual(requests, [], 'reading before opt-in must not call rectification');
+    return reading;
+  } finally {
+    page.off('request', capture);
+  }
+}
+
 export async function fillBirthProfile(page, profile) {
   await openStep1Calibration(page);
 

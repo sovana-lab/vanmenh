@@ -80,11 +80,11 @@ function DateReading({
         )}
       </section>
       <p className="vm-plain-prose text-[var(--ink-secondary)]">
-        Vị trí 12 cung thay đổi theo giờ sinh. Để đọc về công việc, tình cảm hay từng năm, hãy thử khoanh vùng giờ sinh trước.
+        Chưa có giờ sinh nên bài đọc này chưa hiển thị 12 cung và phần luận công việc, tình cảm hay từng năm.
       </p>
       <div className="flex flex-wrap gap-4">
-        <button type="button" onClick={onOpenRectification} className="inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl bg-[var(--vermilion-anchor)] px-5 text-sm font-semibold text-[var(--vermilion-cta-text)]">
-          <Compass size={17} aria-hidden="true" />Bắt đầu tìm giờ sinh
+        <button type="button" onClick={onOpenRectification} className="vm-plain-link">
+          <Compass size={17} aria-hidden="true" />Thử tìm giờ sinh
         </button>
         <button type="button" onClick={onOpenBaziLiuyao} className="vm-plain-link">
           <Layers size={16} aria-hidden="true" />Xem Bát Tự theo ngày sinh
