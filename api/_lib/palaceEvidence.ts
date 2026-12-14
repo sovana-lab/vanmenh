@@ -59,6 +59,22 @@ const additionalLimits: Record<string, {claim: string; source: string}> = {
     claim: 'Vũ Khúc và Thất Sát đồng cung Quan Lộc tại Mão hoặc Dậu. Sách nhắc thành tựu trong võ nghiệp cùng khả năng thăng giáng thất thường.',
     source: 'Diễn giải theo Tân Biên II mục 8.4',
   },
+  'VM-CC-002': {
+    claim: 'Tử Vi và Thiên Phủ đồng cung Mệnh. Sách yêu cầu xét thêm địa chi và sao hội hợp trước khi luận chi tiết.',
+    source: 'Đối chiếu giới hạn · Tân Biên II mục 4.2.1',
+  },
+  'VM-CC-007': {
+    claim: 'Vũ Khúc và Thiên Phủ đồng cung Tài Bạch. Sách luận thuận về khả năng tạo và giữ tài sản.',
+    source: 'Diễn giải theo Tân Biên II mục 12.7',
+  },
+  'VM-CC-013': {
+    claim: 'Thiên Đồng và Thái Âm đồng cung Mệnh tại Tý. Sách luận tổ hợp này sáng và thuận, đồng thời xét thêm các sao hội hợp.',
+    source: 'Diễn giải theo Tân Biên II mục 4.2.3',
+  },
+  'VM-CC-015': {
+    claim: 'Thiên Cơ và Thái Âm đồng cung Mệnh tại Dần hoặc Thân, Thái Âm ở mức hãm. Cần xét riêng từng địa chi và các sao hội hợp.',
+    source: 'Đối chiếu giới hạn · Tân Biên II mục 4.2.6',
+  },
   'VM-CC-014': {
     claim: 'Thiên Đồng và Thiên Lương đồng cung Mệnh tại Dần hoặc Thân. Sách luận đây là tổ hợp sáng và thuận về phúc lộc.',
     source: 'Diễn giải theo Tân Biên II mục 4.2.3',

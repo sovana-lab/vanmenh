@@ -400,3 +400,12 @@ it('does not infer both lights are bright from their Mệnh positions alone', as
   expect(catalog.find(rule => rule.id === 'VM-CC-026')?.claimVi).toContain('độ sáng của Thái Âm');
   expect(catalog.find(rule => rule.id === 'VM-CC-030')?.classicalSource).toContain('4.2.10');
 });
+
+it('uses source-bounded descriptions for the remaining natal and wealth pairs', async () => {
+  await ensureServerDataReady();
+  const catalog = getKbRules();
+  for(const id of ['002','007','013','015']) {
+    expect(catalog.find(rule => rule.id === 'VM-CC-' + id)?.classicalSource).toContain('Tân Biên');
+  }
+  expect(catalog.find(rule => rule.id === 'VM-CC-007')?.claimVi).not.toContain('kiên cố');
+});
