@@ -200,6 +200,22 @@ export function reviewTanBien(rule: VanmenhRuleIR): VanmenhRuleIR {
       classicalSource: 'Diễn giải theo điều kiện trong Tân Biên, phần II mục 12.43',
     };
   }
+  if (rule.id === 'VM-CC-049' && rule.silo === 'nam-phai') {
+    const { hanziOriginal, hanViet, literalMeaningVi, rarityPct, frequencyBps, ...base } = rule;
+    const palace = 'Phúc Đức';
+    return {
+      ...base,
+      when: all(
+        { op: 'sihua_in_palace', transform: 'Hóa Kỵ', palace },
+        { op: 'star_in_palace', star: 'Địa Không', palace },
+        { op: 'star_in_palace', star: 'Địa Kiếp', palace },
+      ),
+      claimVi: 'Hóa Kỵ, Địa Không và Địa Kiếp đồng cung Phúc Đức. Sách lưu ý họ hàng có thể xa cách và suy giảm sự gắn kết.',
+      actionableAdviceVi: 'Bạn có thể tự đối chiếu qua cách người thân giữ liên lạc và cùng giải quyết việc chung.',
+      classicalStatus: 'editorial_synthesis',
+      classicalSource: 'Diễn giải theo điều kiện trong Tân Biên, phần II mục 6.1.53',
+    };
+  }
   if (!rule.classicalSource.includes('Tân Biên') && rule.id !== 'VM-CC-038') return rule;
   if (rule.id === 'VM-CC-004') {
     const { hanziOriginal, hanViet, literalMeaningVi, rarityPct, frequencyBps, ...base } = rule;

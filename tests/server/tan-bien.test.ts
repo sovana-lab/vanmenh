@@ -319,3 +319,15 @@ it('does not use the Đào Hoa star to trigger Phiếm Thủy Đào Hoa', async 
   ]});
   expect(JSON.stringify(rule.when)).not.toContain('Đào Hoa');
 });
+
+it('requires the complete Phúc Đức combination without a mental-health inference', async () => {
+  await ensureServerDataReady();
+  const rule = getKbRules().find(rule => rule.id === 'VM-CC-049')!;
+  expect(rule.when).toEqual({op:'and',args:[
+    {op:'sihua_in_palace',transform:'Hóa Kỵ',palace:'Phúc Đức'},
+    {op:'star_in_palace',star:'Địa Không',palace:'Phúc Đức'},
+    {op:'star_in_palace',star:'Địa Kiếp',palace:'Phúc Đức'},
+  ]});
+  expect(rule.claimVi).toContain('họ hàng');
+  expect(rule.classicalSource).toContain('6.1.53');
+});

@@ -35,6 +35,18 @@ const qualifications: Record<string,string> = {
 };
 
 const additionalLimits: Record<string, {claim: string; source: string}> = {
+  'VM-CC-012': {
+    claim: 'Thiên Cơ và Thiên Lương hội Quan Lộc, có Hóa Khoa hoặc Hóa Quyền tại cung. Chỉ riêng điều kiện này chưa xác định nghề hay vị trí chuyên môn.',
+    source: 'Đối chiếu giới hạn · Tân Biên II mục 8.6, 8.12 và 8.27–8.28',
+  },
+  'VM-CC-016': {
+    claim: 'Thiên Đồng và Thiên Lương hội Phúc Đức, không có Hóa Kỵ tại cung. Cần xét riêng sao tọa thủ và các sao đi cùng khi đọc về nền tảng gia đình.',
+    source: 'Đối chiếu giới hạn · Tân Biên II mục 6.1.3 và 6.1.12',
+  },
+  'VM-CC-042': {
+    claim: 'Văn Xương hoặc Văn Khúc cùng Hóa Kỵ tại Quan Lộc. Kiểm tra kỹ nội dung văn bản là gợi ý thực hành, không phải dự báo sẽ gặp sự cố hợp đồng.',
+    source: 'Diễn giải của ứng dụng · Đối chiếu giới hạn với Tân Biên II phần luận Quan Lộc',
+  },
   'VM-CC-028': {
     claim: 'Thái Âm miếu tọa Hợi ở Mệnh, không cùng Thiên Đồng và có Thái Dương hội về. Điều kiện này chưa cho biết độ sáng của Thái Dương hoặc khả năng đầu tư.',
     source: 'Đối chiếu giới hạn · Tân Biên II mục 19.2.11',
