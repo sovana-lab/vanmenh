@@ -65,10 +65,12 @@ describe('hanVietGlossary', () => {
       palace.majorStars = []; palace.borrowedMajorStars = []; palace.minorStars = [];
     }
     quan.majorStars = [star];
+    quan.minorStars = [{ ...star, name: 'Đẩu Quân', isMajor: false }];
     phu.borrowedMajorStars = [star];
+    phu.minorStars = [{ ...star, name: 'Kình Dương', isMajor: false }];
     const placements = extractGlossaryStarPlacements(bundle, 'Thiên Tướng', 'Đắc địa');
-    expect(placements).toMatchObject([{ palace: 'Quan Lộc', brightness: 'Đắc địa', borrowed: false },
-      { palace: 'Phu Thê', brightness: 'Đắc địa', borrowed: true }].sort((a,b) =>
+    expect(placements).toMatchObject([{ palace: 'Quan Lộc', brightness: 'Đắc địa', borrowed: false, coPresent: ['Đẩu Quân'] },
+      { palace: 'Phu Thê', brightness: 'Đắc địa', borrowed: true, coPresent: [] }].sort((a,b) =>
         a.palace.localeCompare(b.palace, 'vi')));
     expect(extractGlossaryStarPlacements(bundle, 'Thiên Tướng', 'Hãm địa')).toEqual([]);
     bundle.activeSheet.isInvariantMasked = true;

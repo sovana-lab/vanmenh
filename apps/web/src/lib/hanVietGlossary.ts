@@ -569,8 +569,11 @@ export function extractGlossaryStarPlacements(bundle: WebFullBundle | null | und
     const brightness = star.brightness
       ? BRIGHTNESS_CODE_TO_TERM[normalizeVietnamese(star.brightness)] ?? star.brightness : undefined;
     if (grade && brightness !== grade) return [];
-    const coPresent = resident.filter(other => other.name !== term && (other.isMajor ||
-      ['Kình Dương', 'Đà La', 'Đẩu Quân'].includes(other.name))).map(other => other.name).sort((a, b) => a.localeCompare(b, 'vi'));
+    const coPresent = direct
+      ? resident.filter(other => other.name !== term && (other.isMajor ||
+          ['Kình Dương', 'Đà La', 'Đẩu Quân'].includes(other.name)))
+        .map(other => other.name).sort((a, b) => a.localeCompare(b, 'vi'))
+      : [];
     return [{ palace: palace.palaceName, branch: palace.branchVi, brightness, borrowed: !direct, coPresent,
       transform: star.sihuaTransform }];
   }).sort((a, b) => a.palace.localeCompare(b.palace, 'vi') || a.branch.localeCompare(b.branch, 'vi'));

@@ -224,7 +224,7 @@ export function HanVietGlossaryDrawer({
                         {o.palace} ({o.branch}){o.brightness ? ' · ' + o.brightness : ''}
                         {o.borrowed ? ' · Mượn đối cung, không phải tọa thủ' : ''}
                         {!o.borrowed && o.transform ? ' · ' + o.transform : ''}
-                        {o.coPresent.length > 0 && ' · Cùng cung: ' + o.coPresent.join(', ')}
+                        {!o.borrowed && o.coPresent.length > 0 && ' · Cùng cung: ' + o.coPresent.join(', ')}
                       </li>)}
                     </ul>
                   </div>
