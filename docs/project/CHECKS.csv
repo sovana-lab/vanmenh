@@ -26,3 +26,4 @@
 "T-CORE03-L2","Phân biệt hào biến và quẻ biến","L2","pass","1bd7a99","2026-12-14","Sáu fixture tầng hào/quẻ và L2 engine đạt trên cây sạch.","docs/project/core-03-moving-line-vs-hexagram-2026-12-14.md"
 "T-UI05-L2","Cỡ chữ đọc chuyên sâu","L2","pass","623a8ff","2026-12-14","E2E đo 17 px; build, Axe 4 viewport và L2 UI đạt.","docs/project/qa-03-studio-tools-2026-12-14.md"
 "T-UI06-L2","Chữ Hán chỉ tải theo nhu cầu","L2","pass","ff364be","2026-12-14","X-Ray tải Chiron, landing không tải trước; build, 4 viewport và L2 UI đạt.","docs/project/ui-06-lazy-hanzi-2026-12-14.md"
+"T-UI07-L2","Vùng bấm đầu ngăn Hỏi Chuyên Gia","L2","pass","1f7f637","2026-12-14","Build, audit 4 viewport và L2 UI đạt; đo 3 nút đầu ngăn ở 2 kích thước desktop.","docs/project/ui-07-qa-header-2026-12-14.md"
