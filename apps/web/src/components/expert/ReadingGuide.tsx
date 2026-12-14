@@ -22,6 +22,7 @@ export function ReadingGuide({ report, bundle, chapter, plain }: {
       <strong>{guide.overview}</strong>
       {n === 1 && lines.slice(1, 4).map((line, i) => <p key={i}>{line}</p>)}
       {n === 2 && <p>{chapter.layer1Practical.bottomLineVi}</p>}
+      {guide.mixed && <p>{guide.caution}</p>}
       {comparison && <p>{comparison.text}</p>}
       {guide.question && <p>{guide.question}</p>}
       {n === 1 && palace.majorStars.length === 0 && palace.borrowedMajorStars.length > 0 &&

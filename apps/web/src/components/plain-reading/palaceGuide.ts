@@ -1,3 +1,4 @@
+import { relationshipReading } from '../../../../../shared/relationship';
 import type { WebPalaceViewModel } from '../../types/viewModels';
 import { cueFor, suggestions } from './readingCopy';
 
@@ -85,7 +86,11 @@ export function palaceGuide(p: WebPalaceViewModel) {
     !p.majorStars.length && name === 'Mệnh' && 'Mệnh vô chính diệu cần xét đối cung và các sao hội hợp (trang 31–32).',
     'Câu hỏi và gợi ý đời sống là diễn giải hiện đại để bạn tự đối chiếu.',
   ].filter(Boolean).join(' ');
-  return { overview, question, action, source, caution };
+  const relation = name === 'Phu Thê' ? relationshipReading(p) : undefined;
+  return { overview: relation?.overview ?? overview, question, action,
+    source: relation ? relation.source + ' ' + source : source,
+    caution: relation?.caution ?? caution, mixed: !!relation };
+
 }
 
 // Compare independent placements only. Borrowed stars would count the same evidence twice.

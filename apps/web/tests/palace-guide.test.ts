@@ -1,3 +1,4 @@
+import { buildPalacePlainSummary } from '../src/components/plain-reading/plainVietnameseTranslator';
 import { expect, it } from 'vitest';
 import { palaceGuide, relatedReading } from '../src/components/plain-reading/palaceGuide';
 import { createMockBundle } from './fixtures/mockBundle';
@@ -34,4 +35,19 @@ it('compares actual branches regardless of ordering and never double-counts borr
   expect(relatedReading({ ...self, majorStars: [], borrowedMajorStars: away.majorStars }, [away])).toBeUndefined();
   expect(relatedReading(self, [{ ...away, branchIndex: 3 }])?.basis).toContain('Tam hợp');
   expect(relatedReading(self, [{ ...away, branchIndex: 2 }])).toBeUndefined();
+});
+
+it('distinguishes the major Thất Sát from six minor malefics and never treats brightness as harmony', () => {
+  const base = createMockBundle().activeSheet.palacesByBranch.find(p => p.majorStars.length)!;
+  const star = { ...base.majorStars[0]!, name: 'Thất Sát', brightness: 'Miếu' as const };
+  const palace = { ...base, palaceName: 'Phu Thê', branchIndex: 0, majorStars: [star], minorStars: [] };
+  expect(palaceGuide(palace).overview).toContain('bất hòa');
+  expect(palaceGuide({ ...palace, majorStars: [star, { ...star, name: 'Tử Vi' }] }).overview).toContain('Trở ngại');
+  expect(palaceGuide({ ...palace, majorStars: [], borrowedMajorStars: [star] }).mixed).toBe(false);
+  for (const name of ['Hỏa Tinh','Linh Tinh','Kình Dương','Đà La','Địa Không','Địa Kiếp']) {
+    const p = { ...palace, majorStars: [], minorStars: [{ ...star, name, brightness: 'Đắc' as const }] };
+    expect(palaceGuide(p).source).toContain(name + ' (Đắc)');
+    expect(buildPalacePlainSummary(p).tone).toBe('mindful');
+    expect(palaceGuide({ ...p, palaceName: 'Mệnh' }).mixed).toBe(false);
+  }
 });

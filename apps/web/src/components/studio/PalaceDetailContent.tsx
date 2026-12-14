@@ -310,6 +310,13 @@ export function PalaceDetailContent({
         </>
       )}
 
+      {!isPlain && guide.mixed && (
+        <section className="space-y-2 text-sm leading-relaxed">
+          <p>{guide.overview}</p>
+          <p>{guide.source}</p>
+          <p>Điểm bên dưới tổng hợp cả cung. Điểm cao không có nghĩa mọi sao trong cung đều thuận lợi.</p>
+        </section>
+      )}
       {/* Palace Score Strip (Expert Mode Only) */}
       {!isPlain && palaceScore && (
         <section

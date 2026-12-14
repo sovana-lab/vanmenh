@@ -1,3 +1,4 @@
+import { relationshipReading } from '../../shared/relationship.js';
 import type { NormalizedBirthTemporal } from 'sovana-geo-time';
 import {
   analyzeZiweiMultiLayerSihua,
@@ -1610,7 +1611,9 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
   };
 
   // Chapter 4: Tình Duyên, Hôn Nhân & Con Cái
+  const relationship = relationshipReading(phuThe);
   const hasLateMarriageSignal =
+    !!relationship ||
     phuThe.trietLo ||
     phuThe.tuanTrung ||
     phuTheScore.satStars.some((s) => s === 'Cô Thần' || s === 'Quả Tú' || s === 'Kình Dương' || s === 'Đà La' || s === 'Địa Không' || s === 'Địa Kiếp') ||
@@ -1638,23 +1641,17 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
     hanSeal: '夫',
     palacesLabelVi: `Phu Thê (${phuThe.branchVi}) · Tử Tức (${tuTuc.branchVi}) · Quan Lộc (${quan.branchVi})`,
     layer1Practical: {
-      bottomLineVi: `Phu Thê đạt ${phuTheScore.score}/100 (${phuTheScore.tierVi}). ${
-        nominalAge > 32
-          ? hasLateMarriageSignal
-            ? 'Ở độ tuổi trưởng thành, giữ hòa khí hôn nhân nằm ở sự tôn trọng khoảng riêng tư và chủ động đối thoại để hóa giải xung khắc tự nhiên.'
-            : 'Nền tảng tình cảm tương đối ổn, càng chia sẻ minh bạch việc gia đình càng gắn bó bền lâu.'
-          : hasLateMarriageSignal
-            ? 'Duyên hợp kết hôn khi đã đủ chín chắn (thường từ 26–30 tuổi trở lên) để tránh va chạm do cái tôi trẻ.'
-            : 'Nền tảng tình duyên hài hòa, thuận xây tổ ấm khi hai bên thống nhất sớm về tài chính và lối sống.'
-      }`,
+      bottomLineVi: relationship?.overview ?? (hasLateMarriageSignal
+        ? 'Khi chưa đồng thuận về việc chung, hãy dành thời gian làm rõ mong đợi của mỗi người.'
+        : 'Hãy xem hai người thống nhất ra sao về tiền bạc, thời gian và cách chia sẻ việc nhà.'),
       paragraphsVi: [
-        `Trong chuyện tình cảm và hôn nhân: ${phuTheInfo.profile.loveStyle}. ${
+        relationship?.source ?? `Trong chuyện tình cảm và hôn nhân: ${phuTheInfo.profile.loveStyle}. ${
           isPhiTinh
             ? describePhiTinhPalaceCausality(multiSihua, phuThe)
             : describeCrossPalaceCausality(sheet, scoreByBranch, phuThe)
         }`,
         `${
-          phuThe.trietLo || phuThe.tuanTrung
+          relationship ? relationship.caution : phuThe.trietLo || phuThe.tuanTrung
             ? 'Nhịp gắn bó tình cảm thường chín chậm hơn chút hoặc cần đi qua vài thử thách để hiểu sâu tính nết của nhau rồi mới bền.'
             : 'Tiến trình tình cảm tương đối liền mạch nếu hai người giữ được sự chia sẻ thẳng thắn.'
         }${

@@ -1,3 +1,4 @@
+import { relationshipCues } from '../../../../shared/relationship';
 import type { WebPalaceViewModel } from '../types/viewModels';
 
 export interface StarEverydaySymbol {
@@ -495,8 +496,9 @@ export function buildPalaceEverydayCues(palace: WebPalaceViewModel): PalaceEvery
     seen.add(s.name);
 
     const sihuaNote = s.sihuaTransform ? SIHUA_MODIFIER_VI[s.sihuaTransform] : null;
-    const baseCue =
-      palace.palaceName === 'Quan Lộc' || palace.palaceName === 'Tài Bạch'
+    const baseCue = palace.palaceName === 'Phu Thê' && relationshipCues[s.name]
+      ? relationshipCues[s.name]
+      : palace.palaceName === 'Quan Lộc' || palace.palaceName === 'Tài Bạch'
         ? `${lex.workHabitVi} (${lex.everydayVi})`
         : lex.everydayVi;
     const cueVi = sihuaNote ? `${baseCue} — gặp ${s.sihuaTransform} nên ${sihuaNote}.` : `${baseCue}.`;

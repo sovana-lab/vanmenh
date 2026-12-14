@@ -258,16 +258,21 @@ function buildLifeCard(
   chapter?: WebExpertChapter,
 ): PlainLifeCard {
   const cue = cueFor(palace);
+  const relation = topic.key === 'love' ? palaceGuide(palace) : undefined;
   const observation = topic.key !== 'rest' && cue ? cue[topic.key] : undefined;
   const { tone, label } = toneFromScore(score?.score);
   return {
     id: topic.id,
     titleVi: topic.title,
-    tone,
-    toneLabelVi: topic.key === 'rest' ? 'Nhịp sinh hoạt' : natalLabel(score) ? label : 'Gợi ý để tự đối chiếu',
+    tone: relation?.mixed ? 'mindful' : tone,
+    toneLabelVi: relation?.mixed ? 'Cần lưu ý khi bất đồng' : topic.key === 'rest' ? 'Nhịp sinh hoạt' : natalLabel(score) ? label : 'Gợi ý để tự đối chiếu',
     oneLineSummaryVi: cue ? suggestions[cue.approach][topic.key] : topic.question,
-    takeawayVi: observation,
-    deepParagraphsVi: [cue ? topic.question : 'Chưa đủ dữ liệu để nhận xét riêng về phần này.'],
+    takeawayVi: relation?.mixed
+      ? palace.majorStars.some(s => s.name === 'Thất Sát')
+        ? 'Trong tình cảm, quyết nhanh dễ thành áp đặt.'
+        : 'Trong tình cảm, hãy nói sớm về điều khiến bạn bất an.'
+      : observation,
+    deepParagraphsVi: relation?.mixed ? [relation.overview, relation.caution, relation.source] : [cue ? topic.question : 'Chưa đủ dữ liệu để nhận xét riêng về phần này.'],
     doListVi: [topic.try],
     dontListVi: [topic.avoid],
     scholarlyBasis: {
@@ -360,7 +365,7 @@ export function buildPalacePlainSummary(
     scope: 'một khía cạnh riêng trong đời sống của bạn',
   };
   const { tone, label } = toneFromScore(palaceScore?.score);
-  const { overview, question, caution, action: actionTipVi } = palaceGuide(palace);
+  const { overview, question, caution, mixed, action: actionTipVi } = palaceGuide(palace);
   const traits: string[] = [];
   if (caution) traits.push(caution);
   if (question) traits.push(question);
@@ -372,8 +377,8 @@ export function buildPalacePlainSummary(
 
   return {
     palaceTitlePlainVi: lifeInfo.label,
-    toneLabelVi: label,
-    tone,
+    toneLabelVi: mixed ? 'Cần lưu ý khi bất đồng' : label,
+    tone: mixed ? 'mindful' : tone,
     everydayOverviewVi: overview,
     everydayTraitsVi: traits.slice(0, 4),
     actionTipVi,
