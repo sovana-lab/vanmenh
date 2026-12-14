@@ -54806,13 +54806,10 @@
       "op": "liuyao_has_moving",
       "value": true
     },
-    "claimVi": "[Mai Hoa Dịch Số · Thể Dụng Tổng Quyết — Phân Chủ Khách] Cấu trúc Bản Quái – Hỗ Quái – Biến Quái cho phép nhìn trọn dòng thời gian khởi đầu, quá trình chuyển tiếp và kết quả cuối cùng của vấn đề.",
-    "actionableAdviceVi": "Đánh giá công việc theo cả ba chặng (khởi đầu – quá trình – kết cục) thay vì chỉ nhìn phản ứng tức thời.",
+    "claimVi": "[Đối chiếu Mai Hoa Dịch Số] Quẻ có ít nhất một hào động. Điều kiện này chưa phân Thể–Dụng hay xét các quái theo phương pháp Mai Hoa, nên chưa xác lập diễn biến hoặc kết cục.",
+    "actionableAdviceVi": "Phân biệt cách luận Lục Hào với Thể–Dụng của Mai Hoa trước khi áp dụng đoạn sách.",
     "classicalSource": "梅花易數 · 體用總訣 (zh_iching_mei_hua_yi_shu.md:860,1183)",
-    "hanziOriginal": "體卦為主，用卦為事，互卦為事之中間，變卦為事之終。",
-    "hanViet": "Thể quái vi chủ, Dụng quái vi sự, Hỗ quái vi sự chi trung gian, Biến quái vi sự chi chung.",
-    "literalMeaningVi": "Quẻ Thể là bản thân chủ thể, quẻ Dụng là sự việc hoặc đối tượng, quẻ Hỗ là diễn biến trung gian, quẻ Biến là kết cục sau cùng.",
-    "classicalStatus": "verified",
+    "classicalStatus": "editorial_synthesis",
     "rarityPct": 82.226,
     "frequencyBps": 8223
   },

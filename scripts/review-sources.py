@@ -12,6 +12,7 @@ zh = books / 'public-domain-classics/markdown'
 files = dict(TT=zh/'zh_ziwei_doushu_quanshu.md', TB=vn/'vi_tu_vi_dau_so_tan_bien_thai_thu_lang.md',
              TC=vn/'zh_ziwei_zhongzhou_shenzao_shang.md', NL=vn/'vi_tu_vi_nghiem_ly_toan_thu_thien_luong.md',
              TS=zh/'zh_liuyao_zeng_shan_bu_yi.md', NH=zh/'zh_bazi_yuan_hai_zi_ping.md')
+files['MH'] = zh / 'zh_iching_mei_hua_yi_shu.md'
 texts = {k: [''] + f.read_text(encoding='utf8').split('\n') for k, f in files.items()}
 old = {r[0]: r for r in list(csv.reader((kb/'source-review.csv').open(encoding='utf-8-sig')))[1:]}
 sections = dict(zip('menh huynh_de phu_the tu_tuc tai tat_ach thien_di no_boc quan dien phuc phu_mau'.split(),
@@ -129,6 +130,8 @@ def assess(r):
             return 'Bảng an sao', cases[n], 'Bảng chỉ cho vị trí Hóa. Không xác nhận hệ quả đời sống hoặc tên trường phái.'
         return 'Đối chiếu cách cục' if n in cases else 'Chưa tìm thấy',cases.get(n,''),notes.get(n,'Chưa xác nhận đủ các điều kiện và hệ quả của câu luận.')
     if family == 'LY':
+        if n == 47:
+            return 'Đối chiếu Lục Hào', 'MH:1183,1185,1187', 'Có hào động chưa phân Thể–Dụng theo Mai Hoa; không xác lập toàn bộ diễn biến.'
         if n == 46:
             return 'Đối chiếu Lục Hào', 'TS:3460', 'Đoạn liên quan xét buôn bán; không xác nhận thiện chí hay tình cảm từ riêng quan hệ Ứng sinh Thế.'
         if n == 44:
@@ -180,7 +183,7 @@ for r in json.loads((kb/'vanmenh_rules.json').read_text(encoding='utf8')):
                 assert texts[book][int(line)].strip(), (r['id'],item)
     rows.append([r['id'],kind,ref,note,r['classicalSource'],json.dumps(r['when'],ensure_ascii=False),r['claimVi'],r.get('actionableAdviceVi','')])
 assert set(old).issubset({r[0] for r in rows})
-assert len(rows) == len({r[0] for r in rows}) == 794
+assert len(rows) == len({r[0] for r in rows}) == 795
 assert all(r[2] and r[3] for r in rows)
 # Fail on source drift for critical variants rather than silently shifting the references.
 assert '庚日武阴同' in texts['TT'][1702] and '壬梁紫府武' in texts['TT'][1704]
