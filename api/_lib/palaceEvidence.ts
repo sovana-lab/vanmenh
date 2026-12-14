@@ -103,6 +103,14 @@ const additionalLimits: Record<string, {claim: string; source: string}> = {
     claim: 'Cự Môn và Thái Dương đồng cung Mệnh tại Dần. Sách luận thuận về danh và tài, cần xét thêm sao đi cùng trước khi áp dụng.',
     source: 'Diễn giải theo Tân Biên II mục 4.2.10',
   },
+  'VM-CC-033': {
+    claim: 'Cự Môn và Hóa Kỵ cùng ở Mệnh. Sách luận dè dặt về tổ hợp này và nêu ngoại lệ riêng tại Thìn cho tuổi Tân.',
+    source: 'Đối chiếu giới hạn · Tân Biên II mục 4.2.10',
+  },
+  'VM-CC-048': {
+    claim: 'Địa Không và Địa Kiếp cùng tọa Mệnh tại Tỵ hoặc Hợi. Cần xét thêm chính tinh và các sao hội hợp trước khi nhận xét về cách ứng xử.',
+    source: 'Đối chiếu giới hạn · Tân Biên II phần luận Mệnh',
+  },
   'VM-CC-028': {
     claim: 'Thái Âm miếu tọa Hợi ở Mệnh, không cùng Thiên Đồng và có Thái Dương hội về. Điều kiện này chưa cho biết độ sáng của Thái Dương hoặc khả năng đầu tư.',
     source: 'Đối chiếu giới hạn · Tân Biên II mục 19.2.11',

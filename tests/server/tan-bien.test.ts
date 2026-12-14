@@ -409,3 +409,10 @@ it('uses source-bounded descriptions for the remaining natal and wealth pairs', 
   }
   expect(catalog.find(rule => rule.id === 'VM-CC-007')?.claimVi).not.toContain('kiên cố');
 });
+
+it('retains the Cự Kỵ exception and limits personality claims for Không Kiếp', async () => {
+  await ensureServerDataReady();
+  const catalog = getKbRules();
+  expect(catalog.find(rule => rule.id === 'VM-CC-033')?.claimVi).toContain('tuổi Tân');
+  expect(catalog.find(rule => rule.id === 'VM-CC-048')?.claimVi).toContain('xét thêm chính tinh');
+});
