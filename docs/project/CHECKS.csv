@@ -18,3 +18,4 @@
 "T-UI03-L2","Hồi quy giao diện và typecheck Studio","L2","pass","f68da6e","2026-12-14","L1 và L2 UI đạt: kiểm tra giao diện chính và liên quan, catalog biên dịch và typecheck web.","docs/project/ui-03-studio-targets-2026-12-14.md"
 "T-KB01-L2","Đối chiếu bản hiệu lực KB-01","L2","pass","ea03878","2026-12-14","L1/L2 đạt, 10/10 chữ Hán khớp dòng dẫn; kiểm kê hiệu lực 172/172. Tám mục đổi nội dung.","docs/project/kb-01-source-review-2026-12-14.md"
 "T-UI04-AUDIT","Vùng bấm Toàn bàn, bốn viewport và L2","L2","pass","c18a5be","2026-12-14","11/11 vùng bấm đủ 44×44 px trên desktop; build, 4 viewport và L2 UI đạt.","docs/project/ui-04-board-targets-2026-12-14.md"
+"T-KB02-L2","Giới hạn nguồn Nam Phái, KB-02","L2","pass","322df04","2026-12-14","L2 KB và kiểm kê hiệu lực 172/172 đạt; API giữ nguồn đã đối chiếu, không nới điều kiện.","docs/project/kb-02-context-review-2026-12-14.md"

@@ -8,7 +8,7 @@
 
 | Mảng | Đã có bằng chứng | Đang làm | Chưa làm | Đang vướng |
 |---|---:|---:|---:|---:|
-| Kho luận giải | 3 | 0 | 4 | 0 |
+| Kho luận giải | 4 | 0 | 3 | 0 |
 | Engine lá số | 1 | 0 | 3 | 0 |
 | Giao diện | 3 | 0 | 0 | 1 |
 | Kiểm thử | 3 | 0 | 1 | 0 |
@@ -33,7 +33,7 @@
 | ID | Gói việc | Số ID | Trạng thái |
 |---|---|---:|---|
 | `KB-01` | Thẩm định ngữ cảnh của 10 trích đoạn giữ lại | 10 | Đã có bằng chứng |
-| `KB-02` | Xác định đúng nguồn cho sáu mục và rà bốn ngoại suy | 10 | Chưa làm |
+| `KB-02` | Xác định đúng nguồn cho sáu mục và rà bốn ngoại suy | 10 | Đã có bằng chứng |
 | `KB-03` | Kiểm tra điều kiện ngoại suy theo cung, nhóm một | 10 | Chưa làm |
 | `KB-04` | Kiểm tra điều kiện ngoại suy theo cung, nhóm hai | 10 | Chưa làm |
 | `KB-05` | Đối chiếu bảy dị bản và ba cách cục có giới hạn | 10 | Chưa làm |
