@@ -1,4 +1,5 @@
 import { applyRemainingEvidenceReview } from './remaining-evidence-review.mjs';
+import { applyReleaseLiuyaoReview } from './release-liuyao-review.mjs';
 
 // Source audit. A source reference alone is not proof of a literal quotation.
 // Preserve contested historical variants for the inspector, never certify them as quotes.
@@ -167,7 +168,7 @@ export function reviewSource(rule) {
       rule.when,
     ] };
   }
-  if (applyRemainingEvidenceReview(rule)) return;
+  if (applyReleaseLiuyaoReview(rule) || applyRemainingEvidenceReview(rule)) return;
   if (rule.classicalStatus !== undefined) return;
   if (!rule.classicalSource?.trim() || !rule.claimVi?.trim() || !rule.when?.op)
     throw new Error('Missing source, statement or predicate for ' + rule.id);

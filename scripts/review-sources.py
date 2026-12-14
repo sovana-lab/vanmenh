@@ -130,6 +130,19 @@ def assess(r):
             return 'Bảng an sao', cases[n], 'Bảng chỉ cho vị trí Hóa. Không xác nhận hệ quả đời sống hoặc tên trường phái.'
         return 'Đối chiếu cách cục' if n in cases else 'Chưa tìm thấy',cases.get(n,''),notes.get(n,'Chưa xác nhận đủ các điều kiện và hệ quả của câu luận.')
     if family == 'LY':
+        if n in (57,58,59,60,61,63,64,65,66,67,68,69,70,71,72,73,74,75) or 76 <= n <= 92:
+            refs = {
+                57:'TS:344,346,350',58:'TS:344,346,350',59:'TS:3460,4539,6019',60:'TS:3460,4539,6019',
+                61:'TS:3460,4560,6019',63:'TS:3460,6019',64:'BP:18',
+                65:'TS:5226,5228',66:'TS:5226,5228',67:'TS:1025,5226',68:'TS:1025,5226',
+                69:'TS:251,255,4877',70:'TS:251,255,4877',71:'TS:977,5358,5360',72:'TS:5358,5360',
+                73:'TS:977,5358,5360',74:'TS:5358,5360',75:'TS:953,2833,3460,5358',76:'TS:437,449',77:'TS:437,449',
+                78:'TS:785,994,1257,5275',79:'TS:1257,5277',80:'TS:1221,1229',81:'TS:1221',82:'TS:5250',
+                83:'TS:4942,4946',84:'TS:5126,5128,5130',85:'TS:4942,4946,4972',86:'TS:5128,5130',
+                87:'TS:4942,4972',88:'TS:5128,5130',89:'TS:5292,5294,5300',90:'TS:5292,5294,5300',
+                91:'TS:5507,5511,5513',92:'TS:5509,5513',
+            }
+            return 'Đối chiếu Lục Hào', refs[n], r['claimVi']
         if n in (18, 19):
             return 'Đối chiếu Lục Hào', 'TS:785,994,1257,5273,5275', 'Cờ chỉ xét một hào động; cần phân biệt hào dùng để luận và đoạn về cả quẻ biến.'
         if n in (21, 62):
@@ -197,7 +210,7 @@ for r in json.loads((kb/'vanmenh_rules.json').read_text(encoding='utf8')):
                 assert texts[book][int(line)].strip(), (r['id'],item)
     rows.append([r['id'],kind,ref,note,r['classicalSource'],json.dumps(r['when'],ensure_ascii=False),r['claimVi'],r.get('actionableAdviceVi','')])
 assert set(old).issubset({r[0] for r in rows})
-assert len(rows) == len({r[0] for r in rows}) == 805
+assert len(rows) == len({r[0] for r in rows}) == 840
 assert all(r[2] and r[3] for r in rows)
 # Fail on source drift for critical variants rather than silently shifting the references.
 assert '庚日武阴同' in texts['TT'][1702] and '壬梁紫府武' in texts['TT'][1704]

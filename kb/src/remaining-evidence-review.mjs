@@ -51,6 +51,18 @@ const review = {
   'CR-118': [`${tt} từ dòng 3060; ${nh} dòng 110–114`, 'Có Tuần hoặc Triệt tại Tật Ách, và tháng Bát Tự thuộc nhóm xuân hoặc hạ trong quy tắc.', 'Đây là hai nhận xét theo hai hệ, không xác định sức khỏe, triệu chứng, sức đề kháng hay mốc tuổi.'],
   'CR-119': [`${tt} từ dòng 3060; ${nh} dòng 110–114`, 'Có Tuần hoặc Triệt tại Tật Ách, và tháng Bát Tự thuộc nhóm thu hoặc đông trong quy tắc.', 'Đây là hai nhận xét theo hai hệ, không xác định sức khỏe, triệu chứng, sức đề kháng hay mốc tuổi.'],
   'CR-120': [`${tt} từ dòng 3060; ${nh} dòng 110–114`, 'Có Lộc Tồn hoặc Thiên Mã hội Tật Ách theo tam phương; can ngày là Giáp, Bính, Mậu, Canh hoặc Nhâm.', 'Đây là hai nhận xét theo hai hệ, không xác định sức khỏe, triệu chứng, sức đề kháng hay mốc tuổi.'],
+  'CR-157': [`${tt} dòng 3192–3205; ${nh} dòng 110`, 'Điền Trạch có ít nhất một trong Thiên Phủ, Thái Âm, Tử Vi, Vũ Khúc và Thiên Lương ở thế miếu, vượng hoặc đắc; Bát Tự được xếp Thân Vượng.', 'Đoạn Tử Vi còn xét riêng sao và vị trí, không xác định khả năng mua hoặc giữ nhà.'],
+  'CR-158': [`${tt} dòng 3192–3205; ${nh} dòng 110`, 'Điền Trạch có ít nhất một trong Thiên Phủ, Thái Âm, Tử Vi, Vũ Khúc và Thiên Lương ở thế miếu, vượng hoặc đắc; Bát Tự được xếp Thân Nhược.', 'Hai dấu hiệu không cho biết khả năng vay hoặc mức độ hỗ trợ của người khác.'],
+  'CR-159': [`${tt} dòng 3192–3205; ${nh} dòng 110`, 'Điền Trạch có ít nhất một trong Thiên Cơ, Cự Môn, Phá Quân, Thất Sát và Liêm Trinh ở thế hãm; Bát Tự được xếp Thân Nhược.', 'Không thể suy ra mệt mỏi, vướng mắc nhà ở hay tổn thất tài sản từ hai dấu hiệu.'],
+  'CR-160': [`${tt} dòng 3192–3205; ${nh} dòng 110`, 'Điền Trạch có ít nhất một trong Thiên Cơ, Cự Môn, Phá Quân, Thất Sát và Liêm Trinh ở thế hãm; Bát Tự được xếp Thân Vượng.', 'Tổ hợp không chứng minh trở ngại ban đầu hay khả năng tích lũy về sau.'],
+  'CR-161': [`${tt} dòng 967, 970, 3190; ${nh} dòng 112`, 'Điền Trạch không có chính tinh; Bát Tự được xếp Thân Vượng hoặc cân bằng.', 'Quy tắc không xét sao ở đối cung hoặc khả năng mượn lực, và không dự báo tài sản.'],
+  'CR-162': [`${tt} dòng 967, 970, 3190; ${nh} dòng 112`, 'Điền Trạch không có chính tinh; Bát Tự được xếp Thân Nhược.', 'Chưa có cơ sở suy ra tác động của ngoại cảnh lên nơi ở hoặc tài sản.'],
+  'CR-163': [`${tt} dòng 3200; ${nh} dòng 421`, 'Có Hóa Lộc hoặc Hóa Khoa ở Điền Trạch, và Bát Tự có Chính Tài.', 'Sách có các tổ hợp sao cụ thể. Điều kiện không xác nhận vốn hoặc nguồn lực để mua nhà.'],
+  'CR-164': [`${tt} dòng 3200; ${nh} dòng 112`, 'Có Hóa Kỵ ở Điền Trạch, và Bát Tự có Kiếp Tài.', 'Quy tắc không xác định sao mang Hóa Kỵ và không dự báo va chạm hoặc tổn thất nhà đất.'],
+  'CR-165': [`${tt} dòng 3206–3208; ${nh} dòng 421`, 'Ít nhất một trong Tả Phụ, Hữu Bật, Văn Xương và Văn Khúc hội Điền Trạch theo tam phương, và Bát Tự có Chính Tài.', 'Không cần đủ cả bốn sao để khớp quy tắc; không suy ra người hỗ trợ việc mua nhà.'],
+  'CR-166': [`${tt} dòng 1786–1793, 3190; ${nh} dòng 112`, 'Có Tuần hoặc Triệt ở Điền Trạch và tháng Bát Tự thuộc nhóm xuân hoặc hạ trong quy tắc.', 'Không dùng dấu hiệu an sao hay nhóm tháng để đặt mốc tuổi mua nhà.'],
+  'CR-167': [`${tt} dòng 1786–1793, 3190; ${nh} dòng 112`, 'Có Tuần hoặc Triệt ở Điền Trạch và tháng Bát Tự thuộc nhóm thu hoặc đông trong quy tắc.', 'Chỉ nhóm tháng không xác lập điều hậu hay chiến lược giữ tài sản.'],
+  'CR-168': [`${tt} dòng 2849, 3209; ${nh} dòng 112`, 'Có Lộc Tồn hoặc Thiên Mã hội Điền Trạch theo tam phương; can ngày là Giáp, Bính, Mậu, Canh hoặc Nhâm.', 'Quy tắc không bắt buộc đủ cả Lộc và Mã, và không dự báo khả năng tích lũy.'],
   'LY-001': [`${ts} dòng 4675, 4687`, 'Quẻ không có hào động.', 'Hào tĩnh vẫn có thể được xét sinh khắc; cần chọn hào liên quan đến việc hỏi, không chỉ xét Thế.'],
   'LY-002': [`${ts} dòng 255, 5957; Hoàng Kim Sách, Tổng Đoạn Thiên Kim Phú`, 'Quẻ có ít nhất một hào động.', 'Hào biến là một phần của cách luận; cần xét hào liên quan và toàn quẻ, không dùng riêng cờ này để kết luận.'],
   'LY-007': ['Bốc Phệ Chính Tông quyển 1, Thế Ứng Sinh Khắc Không Vong Động Tĩnh Quyết', 'Hào Thế và hào Ứng cùng hành.', 'Đồng hành không đồng nghĩa ngang sức, chung ý định hay hòa hợp. Các đoạn sách còn xét việc hỏi và các hào khác.'],
@@ -88,7 +100,9 @@ export function applyRemainingEvidenceReview(rule) {
     ? 'Khi đối chiếu sách, xác định việc hỏi và các hào liên quan trước.'
     : rule.domain === 'tat_ach'
       ? 'Không dùng lá số để đánh giá tình trạng sức khỏe.'
-      : 'Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.';
+      : rule.domain === 'dien'
+        ? 'Không dùng lá số để quyết định mua, bán hay giữ nhà đất.'
+        : 'Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.';
 
   delete rule.hanziOriginal;
   delete rule.hanViet;

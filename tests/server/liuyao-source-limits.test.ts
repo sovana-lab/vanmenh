@@ -97,7 +97,7 @@ it('does not turn Không and Phá into unconditional timing or judgments about p
     const hidden = rules.find(row => row.id === 'VM-LY-' + id)!;
     expect(hidden.polarity).toBe('TRUNG');
     expect(hidden.classicalStatus).toBe('editorial_synthesis');
-    expect(hidden.claimVi).toMatch(/chưa xác định|chưa chọn/);
+    expect(hidden.claimVi).toMatch(/chưa xác định|chưa chọn/iu);
     expect(hidden.actionableAdviceVi).toContain('Dụng Thần');
   }
   for (const id of ['038', '039']) {
