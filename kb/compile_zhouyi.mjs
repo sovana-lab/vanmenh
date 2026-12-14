@@ -115,7 +115,7 @@ if (checkMode) {
   if (!fs.existsSync(outPath)) {
     throw new Error(`Missing compiled ${outPath}; run node kb/compile_zhouyi.mjs`);
   }
-  const existing = fs.readFileSync(outPath, 'utf8');
+  const existing = fs.readFileSync(outPath, 'utf8').replace(/\r\n/g, '\n');
   if (existing !== serialized) {
     throw new Error(`zhouyi_64.json is out of sync with src/zhouyi/*.json`);
   }

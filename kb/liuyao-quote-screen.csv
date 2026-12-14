@@ -1,15 +1,13 @@
 ﻿ID,Nguồn khai báo,Nhãn kho,Kết quả so chữ,Câu Hán trong kho
-VM-LY-033,增刪卜易 · 旬空章第二十六 (zh_liuyao_zeng_shan_bu_yi.md:5358),verified,cần rà thủ công,旺不為空，動不為空，有日建動爻生扶者不為空…月破為空…眞空即春土、夏金、秋木、三冬逢火是眞空。
-VM-LY-036,"增刪卜易 · 月破章第二十七 (zh_liuyao_zeng_shan_bu_yi.md:251,255)",verified,cần rà thủ công,月建沖之爲月破…惟靜而不動又無日辰動爻生助者則到底而破矣。
-VM-LY-037,增刪卜易 · 月破章第二十七 (zh_liuyao_zeng_shan_bu_yi.md:255),verified,cần rà thủ công,神兆機於動…目下雖破，出月則不破，今日雖破，實破之日則不破，合之日則不破。
-VM-LY-038,增刪卜易 · 進神退神章第二十九 (zh_liuyao_zeng_shan_bu_yi.md:439-447),verified,tìm thấy các đoạn,亥化子，寅化卯，巳化午，申化酉，丑化辰，辰化未，未化戌…進神由此而進也，如春天花木枝繁葉茂。
-VM-LY-039,增刪卜易 · 進神退神章第二十九 (zh_liuyao_zeng_shan_bu_yi.md:443-449),verified,tìm thấy các đoạn,子化亥，卯化寅，午化巳，酉化申，辰化丑，未化辰，戌化未…退神由此而退也，如秋天花木漸漸凋零。
-VM-LY-040,"增刪卜易 · 飛伏神章第二十八 (zh_liuyao_zeng_shan_bu_yi.md:333,344)",verified,tìm thấy các đoạn,亥水而生寅木，謂之飛來生伏得長生，此用神不現，尋得伏神而遇生扶有用。
-VM-LY-041,"增刪卜易 · 飛伏神章第二十八 (zh_liuyao_zeng_shan_bu_yi.md:342,350)",verified,cần rà thủ công,辰土克子水，此乃飛來克伏，謂之飛克，伏神遭克害，名爲伏神受制，有用亦無用矣。
-VM-LY-042,增刪卜易 · 飛伏神章第二十八 (zh_liuyao_zeng_shan_bu_yi.md:344-346),verified,tìm thấy các đoạn,空下伏神，易於引撥…但得飛神臨破休囚入墓而伏神皆易出也。
-VM-LY-043,增刪卜易 · 暗動章第二十二 (zh_liuyao_zeng_shan_bu_yi.md:5226),verified,tìm thấy các đoạn,靜爻旺相日辰沖之爲暗動，靜爻休囚日辰沖之爲破。
-VM-LY-044,增刪卜易 · 卦變生克墓絕章第二十四 (zh_liuyao_zeng_shan_bu_yi.md:5273-5275),verified,cần rà thủ công,動爻變出回頭生，諸事得助而吉。
-VM-LY-045,增刪卜易 · 卦變生克墓絕章第二十四 (zh_liuyao_zeng_shan_bu_yi.md:5273),verified,tìm thấy các đoạn,凡遇卦化克者，不論用神之衰旺皆以凶推。
+VM-LY-033,增刪卜易 · 旬空章第二十六 (zh_liuyao_zeng_shan_bu_yi.md:5358),editorial_synthesis,cần rà thủ công,旺不為空，動不為空，有日建動爻生扶者不為空…月破為空…眞空即春土、夏金、秋木、三冬逢火是眞空。
+VM-LY-036,"增刪卜易 · 月破章第二十七 (zh_liuyao_zeng_shan_bu_yi.md:251,255)",editorial_synthesis,cần rà thủ công,月建沖之爲月破…惟靜而不動又無日辰動爻生助者則到底而破矣。
+VM-LY-037,增刪卜易 · 月破章第二十七 (zh_liuyao_zeng_shan_bu_yi.md:255),editorial_synthesis,cần rà thủ công,神兆機於動…目下雖破，出月則不破，今日雖破，實破之日則不破，合之日則不破。
+VM-LY-038,增刪卜易 · 進神退神章第二十九 (zh_liuyao_zeng_shan_bu_yi.md:439-447),editorial_synthesis,tìm thấy các đoạn,亥化子，寅化卯，巳化午，申化酉，丑化辰，辰化未，未化戌…進神由此而進也，如春天花木枝繁葉茂。
+VM-LY-039,增刪卜易 · 進神退神章第二十九 (zh_liuyao_zeng_shan_bu_yi.md:443-449),editorial_synthesis,tìm thấy các đoạn,子化亥，卯化寅，午化巳，酉化申，辰化丑，未化辰，戌化未…退神由此而退也，如秋天花木漸漸凋零。
+VM-LY-040,"增刪卜易 · 飛伏神章第二十八 (zh_liuyao_zeng_shan_bu_yi.md:333,344)",editorial_synthesis,tìm thấy các đoạn,亥水而生寅木，謂之飛來生伏得長生，此用神不現，尋得伏神而遇生扶有用。
+VM-LY-041,"增刪卜易 · 飛伏神章第二十八 (zh_liuyao_zeng_shan_bu_yi.md:342,350)",editorial_synthesis,cần rà thủ công,辰土克子水，此乃飛來克伏，謂之飛克，伏神遭克害，名爲伏神受制，有用亦無用矣。
+VM-LY-042,增刪卜易 · 飛伏神章第二十八 (zh_liuyao_zeng_shan_bu_yi.md:344-346),editorial_synthesis,tìm thấy các đoạn,空下伏神，易於引撥…但得飛神臨破休囚入墓而伏神皆易出也。
+VM-LY-043,增刪卜易 · 暗動章第二十二 (zh_liuyao_zeng_shan_bu_yi.md:5226),editorial_synthesis,tìm thấy các đoạn,靜爻旺相日辰沖之爲暗動，靜爻休囚日辰沖之爲破。
 VM-LY-046,增刪卜易 · 世應章 (zh_liuyao_zeng_shan_bu_yi.md),verified,cần rà thủ công,世應相生相合，主客協和；世應相沖相克，多有阻隔。
 VM-LY-047,"梅花易數 · 體用總訣 (zh_iching_mei_hua_yi_shu.md:860,1183)",verified,cần rà thủ công,體卦為主，用卦為事，互卦為事之中間，變卦為事之終。
 VM-LY-048,梅花易數 · 體用總訣 (zh_iching_mei_hua_yi_shu.md:1187),verified,tìm thấy các đoạn,用生體，有進益之喜。
@@ -26,7 +24,6 @@ VM-LY-058,增刪卜易 · 飛伏神章 · 伏神無用 (zh_liuyao_zeng_shan_bu_y
 VM-LY-059,增刪卜易 · 用神元神忌神仇神章第九 (zh_liuyao_zeng_shan_bu_yi.md:194),verified,cần rà thủ công,生用神者為元神，元神旺相發動，則用神得益。
 VM-LY-060,增刪卜易 · 元神忌神衰旺章第十 (zh_liuyao_zeng_shan_bu_yi.md:196),verified,cần rà thủ công,元神發動來生，事必有成。
 VM-LY-061,增刪卜易 · 用神元神忌神仇神章第九 (zh_liuyao_zeng_shan_bu_yi.md:194),verified,cần rà thủ công,克用神者為忌神，忌神發動來克，諸事多阻。
-VM-LY-062,增刪卜易 · 元神忌神衰旺章第十 (zh_liuyao_zeng_shan_bu_yi.md:196),verified,cần rà thủ công,用神休囚，忌神旺相而克，凶莫大焉。
 VM-LY-063,增刪卜易 · 用神元神忌神仇神章第九 (zh_liuyao_zeng_shan_bu_yi.md:194),verified,cần rà thủ công,克制元神、助忌神者為仇神；世動生應，主耗泄於彼。
 VM-LY-064,增刪卜易 · 世應章第六 (zh_liuyao_zeng_shan_bu_yi.md:188),verified,cần rà thủ công,世應比和旺相，主客同心，謀事易就。
 VM-LY-065,增刪卜易 · 暗動章第二十二 (zh_liuyao_zeng_shan_bu_yi.md:222),verified,cần rà thủ công,旺相之靜爻，日辰沖之為暗動，主事速成。
