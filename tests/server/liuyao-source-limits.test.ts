@@ -82,6 +82,10 @@ it('does not turn Không and Phá into unconditional timing or judgments about p
   expect(movingBreak.when).toEqual(rules.find(row => row.id === 'VM-LY-023')!.when);
   expect(movingBreak.classicalStatus).toBe('editorial_synthesis');
   expect(movingBreak.claimVi).toContain('cát hay hung');
+  const hiddenMovement = rules.find(row => row.id === 'VM-LY-043')!;
+  expect(hiddenMovement.when).toEqual({ op: 'liuyao_state_flag', flag: 'theAmDong' });
+  expect(hiddenMovement.claimVi).toContain('hỷ và kỵ');
+  expect(hiddenMovement.classicalStatus).toBe('editorial_synthesis');
   for (const id of ['040', '041', '042']) {
     const hidden = rules.find(row => row.id === 'VM-LY-' + id)!;
     expect(hidden.polarity).toBe('TRUNG');
