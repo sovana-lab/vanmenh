@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Vận Mệnh · Bảng tiến độ dự án</title>
+<style>
+:root{color-scheme:light;--paper:#f6efe0;--sheet:#fffaf0;--ink:#261b17;--muted:#625247;--line:#d9cdb8;--wine:#682a2a;--dark:#281b17;--gold:#f2d59c;--green:#315c49;--width:1160px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3,p,dl,dd{margin:0}
+a{color:#65332d;text-underline-offset:3px}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select,input{min-height:44px}
+button{cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #9b542b;outline-offset:3px}
+img,svg{max-width:100%}
+[hidden]{display:none!important}
+.shell{max-width:var(--width);margin:auto;padding-inline:clamp(16px,4vw,44px)}
+.top{background:var(--dark);color:#fff4df;border-bottom:4px solid #b98646}
+.top-inner{padding-block:clamp(26px,5vw,54px);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:20px}
+.eyebrow{font-size:.77rem;letter-spacing:.13em;text-transform:uppercase;font-weight:750;color:var(--wine)}
+.top .eyebrow{color:var(--gold)}
+h1,h2{font-family:Georgia,"Times New Roman",serif;line-height:1.18}
+h1{font-size:clamp(2.23rem,5vw,4rem);font-weight:normal;letter-spacing:-.03em;margin-block:.24rem .55rem}
+h2{font-size:clamp(1.5rem,2.7vw,2.15rem)}
+h3{font-size:1.01rem}
+.top-description{color:#f1dfc5;max-width:58ch}
+.meta{display:grid;gap:8px;max-width:100%;background:#382720;border:1px solid #8e6a53;padding:12px 15px;border-radius:10px;overflow-wrap:anywhere}
+.meta dt{font-size:.74rem;color:#f7dca9;font-weight:700}
+.meta dd{font: .9rem/1.4 ui-monospace,Consolas,monospace}
+.nav{display:flex;flex-wrap:wrap;gap:0 18px;border-bottom:1px solid var(--line)}
+.nav a{display:inline-flex;align-items:center;min-height:44px;font-weight:650}
+main{padding-block:25px 44px;display:grid;gap:29px}
+section{min-width:0;scroll-margin-top:16px}
+.section-heading{margin-bottom:11px;display:grid;gap:4px}
+.muted{color:var(--muted)}
+.release{background:#f4e4d4;border:1px solid #cbab93;border-left:5px solid var(--wine);border-radius:10px;padding:clamp(13px,2.3vw,23px);display:grid;gap:8px;min-width:0}
+.release ul{margin:0;padding-left:20px;display:grid;gap:5px}
+.meta-inline{color:var(--muted);overflow-wrap:anywhere}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr))}
+.panel,.metric,.area,details{background:var(--sheet);border:1px solid var(--line);border-radius:10px;min-width:0}
+.metric{padding:12px 14px;display:grid;gap:5px}
+.metric dt{font-size:.84rem;font-weight:650;color:var(--muted)}
+.metric dd{font:normal clamp(1.4rem,3.2vw,2.22rem)/1.12 Georgia,serif;letter-spacing:-.02em}
+.metric small{font-size:.79rem;color:var(--muted)}
+.note{margin:10px 0 0;font-size:.89rem;color:var(--muted)}
+.area{display:grid;gap:7px;padding:12px;align-content:start;overflow-wrap:anywhere;text-align:left}
+.area:hover,.area[aria-pressed=true]{border-color:var(--wine);background:#fae7d9}
+.area b{font-size:.95rem}
+.area small{font-size:.8rem;color:var(--muted)}
+progress{width:100%;height:.55rem;accent-color:var(--green)}
+.filters{display:grid;grid-template-columns:minmax(0,1.7fr) repeat(2,minmax(0,1fr));gap:9px;margin:0 0 8px}
+.filters label{display:grid;gap:4px;color:var(--muted);font-size:.82rem;font-weight:700}
+.filters input,.filters select{width:100%;min-width:0;border:1px solid #a99981;border-radius:7px;padding:7px 9px;background:var(--sheet);font-size:1rem;color:var(--ink)}
+.list{display:grid;gap:8px;min-width:0}
+summary{min-height:48px;cursor:pointer;display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-radius:9px;padding:8px 12px;overflow-wrap:anywhere}
+summary::marker,summary::-webkit-details-marker{display:none}
+summary::before{display:inline-block;flex:0 0 auto;content:"›";font-weight:850;color:var(--wine);font-size:1.3rem;line-height:1}
+details[open]>summary::before{transform:rotate(90deg)}
+.summary-title{flex:1 1 195px;font-weight:680;min-width:0}
+.chip{display:inline-flex;align-items:center;border-radius:999px;color:#563f2d;background:#ecdfc8;padding:3px 9px;font:700 .76rem/1.45 system-ui,sans-serif;overflow-wrap:anywhere;max-width:100%}
+.chip.done,.chip.pass{background:#e3f0e3;color:#224f3b}
+.chip.doing{background:#e2ecf4;color:#214563}
+.chip.blocked,.chip.fail,.chip.hold{background:#f6e0da;color:#71322a}
+.detail{padding:11px 13px 15px;border-top:1px solid var(--line);display:grid;gap:12px;overflow-wrap:anywhere}
+.facts{display:grid;grid-template-columns:minmax(78px,138px) minmax(0,1fr);gap:8px 12px}
+.facts dt{font-weight:700;color:var(--muted)}
+.facts dd{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.facts a{display:inline-flex;align-items:center;min-height:44px;overflow-wrap:anywhere}
+.prompt{display:grid;gap:7px;min-width:0}
+.prompt textarea{padding:8px 10px;min-height:90px;width:100%;resize:vertical;border:1px solid #a99981;border-radius:7px;background:#fbf1df;font-size:.9rem;line-height:1.45}
+.prompt button{justify-self:start;border:1px solid var(--wine);background:#fff2e8;color:#612622;border-radius:7px;padding:7px 11px;font-weight:700}
+.prompt button:hover{background:#fae5d8}
+.status{min-height:1.3em}
+.collection{display:grid;gap:17px}
+footer{border-top:1px solid var(--line);font-size:.85rem;color:var(--muted);padding-block:16px 30px}
+@media(max-width:600px){.top-inner{grid-template-columns:minmax(0,1fr)}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.filters label:first-child{grid-column:1/-1}.facts{grid-template-columns:minmax(0,1fr);gap:3px}.facts dd+dt{margin-top:5px}.nav{gap:0 12px}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="shell top-inner">
+  <div>
+   <p class="eyebrow">Vận Mệnh · Hồ sơ công việc</p>
+   <h1>Bảng tiến độ dự án</h1>
+   <p class="top-description">Theo dõi việc đang làm, kiểm tra căn cứ và biết bước nào còn chặn phát hành. Bảng chỉ đọc bản ghi cục bộ.</p>
+  </div>
+  <dl id="git-meta" class="meta" hidden></dl>
+ </div>
+</header>
+<nav class="shell nav" aria-label="Mục trong bảng tiến độ">
+ <a href="#release">Phát hành</a><a href="#evidence">Căn cứ</a><a href="#progress">Tiến độ</a><a href="#tasks">Công việc</a><a href="#checks">Kiểm thử</a>
+</nav>
+<main class="shell">
+ <p id="snapshot-message" role="status" hidden></p>
+ <section id="release" aria-labelledby="release-heading"><div class="release">
+  <p class="eyebrow">Trước khi phát hành</p><h2 id="release-heading">Quyết định phát hành</h2>
+  <p id="release-status" class="meta-inline"></p><ul id="release-blockers" hidden></ul>
+ </div></section>
+ <section id="evidence" aria-labelledby="evidence-heading">
+  <div class="section-heading"><h2 id="evidence-heading">Căn cứ và phạm vi đối chiếu</h2><p class="muted">Số liệu của bản ghi, không phải kết luận dự đoán hay chứng nhận phát hành.</p></div>
+  <div id="evidence-metrics" class="grid"></div>
+  <p class="note">Kiểm kê 172 dòng lịch sử so lời hiện tại với lời cũ. Không còn lời cũ không có nghĩa mọi luận điểm đã được đối chiếu đúng nguyên văn. Mục bị sàng lọc cũng không đồng nghĩa với trích dẫn sai. Bảng này không đo hạn mức AI.</p>
+ </section>
+ <section id="progress" aria-labelledby="progress-heading">
+  <div class="section-heading"><h2 id="progress-heading">Tiến độ theo mảng</h2><p class="muted">Chọn một mảng để lọc công việc. Việc cần xác nhận lại không được tính là xong.</p></div>
+  <div id="area-progress" class="grid"></div>
+ </section>
+ <section id="tasks" aria-labelledby="tasks-heading">
+  <div class="section-heading"><h2 id="tasks-heading">Công việc và prompt</h2><p class="muted">Mở một việc để xem phạm vi, căn cứ, kiểm thử liên quan và prompt cho bước tiếp theo.</p></div>
+  <div class="filters" role="search" aria-label="Tìm và lọc công việc">
+   <label>Tìm theo tên, mã hoặc từ khóa<input id="task-search" type="search" autocomplete="off"></label>
+   <label>Mảng<select id="area-filter"><option value="">Tất cả mảng</option></select></label>
+   <label>Trạng thái<select id="status-filter"><option value="">Tất cả trạng thái</option><option value="todo">Chưa làm</option><option value="doing">Đang làm</option><option value="done">Đã xong</option><option value="blocked">Đang vướng</option><option value="invalidated">Cần xác nhận lại</option></select></label>
+  </div>
+  <p id="task-count" class="status muted" role="status"></p>
+  <div id="task-list" class="list"></div>
+ </section>
+ <section id="checks" aria-labelledby="checks-heading">
+  <div class="section-heading"><h2 id="checks-heading">Kiểm thử và lần chạy cục bộ</h2><p class="muted">Kết quả có commit hoặc thời điểm riêng. Lần chạy cục bộ không thay thế môi trường tương đương production.</p></div>
+  <div class="collection"><div id="local-run" class="panel detail"></div><div id="check-list" class="list"></div></div>
+ </section>
+</main>
+<footer class="shell">Bảng tĩnh · Dữ liệu được đưa vào khi tạo bản HTML · Mở từ checkout để truy cập tệp căn cứ.</footer>
+<!-- PROJECT_SNAPSHOT -->
+<script>
+'use strict';
+(() => {
+ const $ = id => document.getElementById(id);
+ const node = (tag, content = '', cls = '') => {const e=document.createElement(tag); if(content !== '') e.textContent=content; if(cls) e.className=cls; return e;};
+ const text = v => Array.isArray(v) ? v.filter(x=>typeof x==='string' || typeof x==='number').join('\n') : typeof v==='string' || typeof v==='number' ? String(v) : '';
+ const arr = v => Array.isArray(v) ? v.filter(x=>x && typeof x==='object') : [];
+ const idOf = x => text(x?.id);
+ const statusText={todo:'Chưa làm',doing:'Đang làm',done:'Đã xong',blocked:'Đang vướng',invalidated:'Cần xác nhận lại',pass:'Đạt',fail:'Không đạt',not_run:'Chưa chạy'};
+ const format = new Intl.NumberFormat('vi-VN');
+ const taskStatus = t => t.invalidated ? 'invalidated' : Object.hasOwn(statusText,t.status) ? t.status : 'todo';
+ const normalize = v => text(v).toLocaleLowerCase('vi').normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/g,'d');
+ const safePath = v => {
+   if(typeof v!=='string'||v.length>500) return '';
+   const parts=v.split('/');
+   if(!parts.length||parts.some(p=>p==='.'||p==='..'||!/^[\p{L}\p{N} _().+@,-]+$/u.test(p))) return '';
+   return '../../'+parts.map(encodeURIComponent).join('/');
+ };
+ const evidenceLink = v => {const href=safePath(v); if(!href) return null; const a=node('a',v); a.href=href; return a;};
+ const field = (dl,key,value) => {
+   if(value instanceof Node) {const dd=node('dd');dd.append(value);dl.append(node('dt',key),dd);}
+   else if(text(value).trim()) dl.append(node('dt',key),node('dd',text(value)));
+
+ };
+ const badge = id => node('span',statusText[id]||'Chưa rõ', 'chip '+(Object.hasOwn(statusText,id)?id:''));
+ const noData = label => node('p',label,'panel detail muted');
+ const cleanState = g => g?.dirty===true?'Có thay đổi chưa commit':g?.dirty===false?'Không có thay đổi chưa commit':text(g?.dirty);
+ const say = (message, fatal) => { const e=$('snapshot-message');e.textContent=message;e.hidden=false; if(fatal) document.querySelectorAll('main > section').forEach(e=>e.hidden=true);};
+ let snapshot;
+ try {const script=$('project-snapshot'); if(!script) throw new Error(); snapshot=JSON.parse(script.textContent); if(!snapshot||snapshot.schema!==1) throw new Error();}
+ catch {say('Chưa có bản ghi hợp lệ trong tệp này. Hãy mở bản dashboard.html đã được tạo cho checkout.',true);return;}
+ const areas=arr(snapshot.areas),tasks=arr(snapshot.tasks),checks=arr(snapshot.checks);
+ const areaName=new Map(areas.map(a=>[idOf(a),text(a.label)||idOf(a)]));
+ const taskName=new Map(tasks.map(t=>[idOf(t),text(t.title)||idOf(t)]));
+ const checkName=new Map(checks.map(c=>[idOf(c),(text(c.label)||idOf(c))+' — '+(statusText[c.status]||'Chưa rõ')]));
+ const git=snapshot.git||{},basis=snapshot.basis||{};
+ const meta=$('git-meta');
+ const live=git.live===true;
+ field(meta,live?'Nhánh checkout':'Nhánh trong bản ghi',git.branch);
+ field(meta,live?'Commit checkout':'Commit trong bản ghi',git.head);
+ field(meta,'Trạng thái checkout',live?cleanState(git):'Bản ghi lưu sẵn, chưa đọc lại checkout.');
+ field(meta,'Commit đã kiểm thử',[basis.commit,basis.date].filter(v=>text(v)).join(' · '));
+ field(meta,'Commit bàn giao',basis.reportCommit);
+ meta.hidden=!meta.children.length;
+ const release=snapshot.release||{};
+ const blockers=arr(release.blockers);
+ const rStatus=text(release.status);
+ const held=blockers.length>0||/held|hold|blocked|no[_ -]?go|chưa|hoãn/i.test(rStatus);
+ if(held){$('release-status').append(node('span','Chưa duyệt phát hành','chip hold'));}
+ else if(/^(go|ready|approved|pass|review)$/i.test(rStatus)){ $('release-status').append(node('span','Bản ghi: sẵn sàng xem xét','chip done')); }
+ else {$('release-status').append(node('span','Chưa có kết luận','chip'));}
+ for(const b of blockers){const li=node('li');li.append(node('strong',text(b.title)||idOf(b)));if(text(b.notes))li.append(document.createTextNode(' — '+text(b.notes)));$('release-blockers').append(li);}
+ $('release-blockers').hidden=!blockers.length;
+ const specs=[
+  ['rules','Quy tắc trong kho','Tổng số trong bản ghi'],
+  ['verified','Có nhãn đã xác minh','Nhãn dữ liệu, không phải kiểm định mới'],
+  ['editorial','Tổng hợp biên tập','Phân biệt với nguyên văn'],
+  ['disputed','Đang tranh luận','Không tính là đã xác minh'],
+  ['inventory','Dòng được kiểm kê','Nhóm lịch sử đã khoanh vùng'],
+  ['unchanged','Dòng giữ nguyên lời cũ','So sánh văn bản'],
+  ['quoteTotal','Mục có câu Hán','Phạm vi sàng lọc câu trích'],
+  ['quoteFlagged','Cần rà câu trích','Tín hiệu sàng lọc, chưa kết luận sai'],
+  ['ledger','Dòng trong sổ căn cứ','Đối chiếu theo mã'],
+  ['duplicateGroups','Nhóm đối chiếu trùng','Theo cách đếm của bản ghi'],
+  ['duplicateConflicts','Nhóm trùng khác kết luận','Cần đối chiếu trước khi hợp nhất'],
+ ];
+ for(const [key,label,description] of specs){
+  const value=snapshot.metrics?.[key];if(value===undefined||value===null||value==='')continue;
+  const dl=node('dl','','metric'),dd=node('dd',typeof value==='number'?format.format(value):text(value));
+  dd.append(node('small',description));dl.append(node('dt',label),dd);$('evidence-metrics').append(dl);
+ }
+ if(!$('evidence-metrics').children.length) $('evidence-metrics').append(noData('Bản ghi chưa có số liệu đối chiếu.'));
+ const search=$('task-search'), areaFilter=$('area-filter'), statusFilter=$('status-filter'), areaButtons=new Map();
+ for(const area of areas){
+  const id=idOf(area);if(!id)continue; const label=areaName.get(id);
+  const option=node('option',label);option.value=id;areaFilter.append(option);
+  const subset=tasks.filter(t=>text(t.area)===id),done=subset.filter(t=>taskStatus(t)==='done').length,blocked=subset.filter(t=>['blocked','invalidated'].includes(taskStatus(t))).length;
+  const button=node('button','','area');button.type='button';button.setAttribute('aria-pressed','false');
+  const bar=node('progress');bar.max=Math.max(subset.length,1);bar.value=done;bar.setAttribute('aria-label',label+': '+done+' trên '+subset.length+' việc xong');
+  button.append(node('b',label),bar,node('small',done+'/'+subset.length+' việc xong'+(blocked?' · '+blocked+' đang vướng hoặc cần rà':'')));
+  button.addEventListener('click',()=>{areaFilter.value=areaFilter.value===id?'':id;renderTasks();});
+  $('area-progress').append(button);areaButtons.set(id,button);
+ }
+ if(!$('area-progress').children.length) $('area-progress').append(noData('Bản ghi chưa có mảng công việc.'));
+ const listIds = (value, names) => Array.isArray(value)?value.map(id=>names.get(text(id))||text(id)).filter(Boolean).join('\n'):'';
+ const copy = async (value, ta, message) => {
+  try {if(!navigator.clipboard?.writeText)throw new Error();await navigator.clipboard.writeText(value);message.textContent='Đã sao chép prompt.';return;} catch {}
+  ta.focus();ta.select();
+  try {if(document.execCommand('copy')){message.textContent='Đã sao chép prompt.';return;}} catch {}
+  message.textContent='Đã chọn prompt. Nhấn Ctrl+C hoặc ⌘C để sao chép.';
+ };
+ function renderTasks(){
+  for(const [id,button] of areaButtons)button.setAttribute('aria-pressed',String(areaFilter.value===id));
+  const query=normalize(search.value).trim().split(/\s+/u).filter(Boolean);
+  const list=tasks.filter(t=> {
+   if(areaFilter.value&&areaFilter.value!==text(t.area))return false;
+   if(statusFilter.value&&statusFilter.value!==taskStatus(t))return false;
+   const hay=normalize([t.id,t.title,areaName.get(t.area),t.scope,t.notes,t.evidence,t.commit,t.prompt].map(text).join(' '));
+   return query.every(k=>hay.includes(k));
+  });
+  $('task-count').textContent=list.length+' / '+tasks.length+' việc';
+  const fragment=document.createDocumentFragment();
+  for(const t of list){
+   const id=idOf(t),name=text(t.title)||id,status=taskStatus(t);
+   const details=node('details'),summary=node('summary'),body=node('div','','detail'),dl=node('dl','','facts');
+   summary.append(node('span',[id,name].filter(Boolean).join(' · '),'summary-title'),badge(status));
+   field(dl,'Mảng',areaName.get(text(t.area))||t.area);field(dl,'Phạm vi',t.scope);
+   field(dl,'Căn cứ',evidenceLink(t.evidence)|| (text(t.evidence)?'Đường dẫn không hợp lệ trong checkout.':''));
+   field(dl,'Commit',t.commit);field(dl,'Kiểm thử',listIds(t.checks,checkName));field(dl,'Phụ thuộc',listIds(t.depends,taskName));field(dl,'Ghi chú',t.notes);
+   if(t.invalidated) field(dl,'Xác nhận lại',text(t.invalidated)||'Kết quả cũ không còn đủ để coi việc này là hoàn tất.');
+   if(dl.children.length)body.append(dl);
+   if(text(t.prompt)){
+    const panel=node('div','','prompt'),heading=node('h3','Prompt đã giới hạn phạm vi'),ta=node('textarea'),action=node('button','Sao chép prompt'),message=node('p','','status muted');
+    ta.value=text(t.prompt);ta.readOnly=true;ta.setAttribute('aria-label','Prompt: '+name);ta.spellcheck=false;
+    action.type='button';message.setAttribute('role','status');action.addEventListener('click',()=>void copy(ta.value,ta,message));
+    panel.append(heading,ta,action,message);body.append(panel);
+   }
+   details.append(summary);if(body.children.length)details.append(body);fragment.append(details);
+  }
+  if(!list.length)fragment.append(noData(tasks.length?'Không có việc khớp bộ lọc.':'Bản ghi chưa có công việc.'));
+  $('task-list').replaceChildren(fragment);
+ }
+ for(const e of [search,areaFilter,statusFilter])e.addEventListener(e===search?'input':'change',renderTasks);
+ renderTasks();
+ const local=$('local-run'),run=snapshot.localRun;
+ local.append(node('h3','Lần chạy cục bộ mới nhất'));
+ if(!run||typeof run!=='object')local.append(node('p','Chưa có bản ghi lần chạy cục bộ.','muted'));
+ else{
+  const dl=node('dl','','facts');field(dl,'Mức kiểm tra',run.level);field(dl,'Mảng',areaName.get(text(run.area))||run.area);
+  field(dl,'Commit',run.git?.head);field(dl,'Checkout',cleanState(run.git));
+  if(run.current===true)field(dl,'Độ mới','Khớp HEAD sạch của checkout hiện tại.');
+  else if(run.current===false||run.stale===true)field(dl,'Độ mới','Không khớp checkout hiện tại; cần chạy lại để xác nhận.');
+  field(dl,'Kết quả',statusText[run.status]||run.status);field(dl,'Kết thúc',run.finishedAt);
+  const steps=arr(run.steps).map(s=>[text(s.label),statusText[s.status]||text(s.status),typeof s.seconds==='number'?format.format(s.seconds)+' giây':''].filter(Boolean).join(' · '));
+  field(dl,'Các bước',steps);local.append(dl);
+ }
+ for(const c of checks){
+  const d=node('details'),s=node('summary'),panel=node('div','','detail'),dl=node('dl','','facts');
+  s.append(node('span',[idOf(c),text(c.label)].filter(Boolean).join(' · '),'summary-title'),badge(c.status));
+  field(dl,'Mức kiểm tra',c.level);field(dl,'Commit',c.commit);field(dl,'Ngày',c.date);field(dl,'Kết quả',c.result);
+  field(dl,'Căn cứ',evidenceLink(c.evidence)||(text(c.evidence)?'Đường dẫn không hợp lệ trong checkout.':''));
+  if(dl.children.length){panel.append(dl);d.append(s,panel);}else d.append(s);
+  $('check-list').append(d);
+ }
+ if(!checks.length)$('check-list').append(noData('Bản ghi chưa có kết quả kiểm thử.'));
+})();
+</script>
+</body>
+</html>

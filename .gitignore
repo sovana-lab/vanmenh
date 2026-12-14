@@ -23,3 +23,7 @@ ops/studio-v5/snapshots/
 audit-screenshots/
 tmp-*.png
 *.tmp.png
+
+# Local project dashboard and verification run artifacts
+/.project-checks/
+/docs/project/dashboard.local.html
