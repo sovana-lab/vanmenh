@@ -119,7 +119,7 @@ export function GlossaryText({ text, enabled = true, className }: GlossaryTextPr
               <button
                 type="button"
                 onClick={(e) => e.stopPropagation()}
-                aria-label={`Giải thích thuật ngữ ${entry.term}`}
+                aria-label={`Giải thích thuật ngữ ${seg.text}`}
                 className={cn(
                   'vm-glossary-trigger inline cursor-pointer rounded-[2px] border-0 border-b border-dotted border-[var(--vermilion-anchor)]/65 bg-transparent p-0 font-inherit text-inherit transition-colors',
                   'hover:border-[var(--vermilion-anchor)] hover:text-[var(--vermilion-anchor)]',
