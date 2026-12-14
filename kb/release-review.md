@@ -1,4 +1,44 @@
-# Kiểm tra trước phát hành Vận Mệnh ngày 14/12/2026
+# Vận Mệnh · Kiểm tra trước phát hành ngày 14/12/2026
+
+**Kết luận hiện tại** — Đạt ngưỡng đo ở máy cục bộ với 2–24 yêu cầu đồng thời. Chưa kiểm chứng trên hạ tầng tương đương production. Chưa deploy.
+
+## Kiểm tra dưới tải
+
+[286 phép đo](chart-concurrency.csv) gồm 5 lần mở tiến trình máy chủ web cục bộ từ bản build. Ba lần đầu nhận các đợt 16, 2, 4, 8, 12 và 16 yêu cầu. Hai lần cuối nhận 24, 8 và 24 yêu cầu. Mỗi đợt phát đồng thời, đợi đủ kết quả rồi mới phát tiếp. Số liệu tính bằng ms theo đồng hồ của máy khách, từ gọi fetch đến đọc và phân tích xong JSON. Không tính thời gian khởi động máy chủ trước khi lắng nghe. P95 dùng thứ hạng làm tròn lên.
+
+| Đồng thời | Số phản hồi hợp lệ | P95 | Chậm nhất |
+|---:|---:|---:|---:|
+| 2 | 6/6 | 94,69 | 94,69 |
+| 4 | 12/12 | 175,05 | 175,05 |
+| 8 | 40/40 | 367,90 | 467,71 |
+| 12 | 36/36 | 489,94 | 491,05 |
+| 16 | 96/96 | 906,01 | 1.075,50 |
+| 24 | 96/96 | 1.130,98 | 1.250,88 |
+| Tổng | 286/286 | 1.019,89 | 1.250,88 |
+
+Mỗi phản hồi phải có HTTP 200, đúng tuổi âm của hồ sơ, 12 cung và 1.863 quy tắc. Không tăng hạn mức API. Dùng các hồ sơ tổng hợp đã biết giờ, cả hai giới và hai cấu hình. Hồ sơ khác nhau trong cùng lần chạy, được lặp lại khi mở máy chủ mới. Đây là tải theo đợt, không đại diện cho lưu lượng duy trì, mạng công cộng, thời gian khởi tạo dịch vụ serverless hoặc người dùng đồng thời trên toàn hệ thống. Tái lập sau build bằng `node scripts/chart-concurrency.mjs`. Có thể đặt CHART_LOAD_CSV để lưu kết quả.
+
+## Đối chiếu miếu, vượng, đắc, bình, hãm
+
+[Bảng từng quy tắc](brightness-review.csv) bao gồm 336 dòng, lọc cột “Trong 277 dòng ban đầu” theo “Có” để xem nhóm cần kiểm tra. Sau khi chạy `python scripts/review-sources.py`, chạy `python scripts/check-brightness.py` với PyMuPDF và kho tài liệu gốc. Mốc dòng tính theo LF. Số trang PDF tính từ 1 trong từng tệp.
+
+- Đã khớp 56 dòng phân loại ở phần II mục 3 của TanBien_02.pdf với 14 sao × 12 chi. Đối chiếu bảng Nam Phái của Sovana, dữ liệu WASM và gói kernel. Tệp PDF trang 6, trang in 36, mục 3.7 ghi Thiên Phủ tại Sửu là Bình, Mùi là Đắc. Giá trị cũ ở cả hai là Miếu. Bảng Toàn Thư giữ nguyên.
+- Trong 277 dòng, 248 dòng có các mức tồn tại cho sao tương ứng. 24 dòng Tử Vi hoặc Thiên Phủ từng cho phép Hãm và nhận cả trường hợp gặp Tuần, Triệt dù ở vị trí sáng. Đã tách ảnh hưởng án ngữ khỏi điều kiện độ sáng. 5 dòng Thất Sát đã loại mức Bình. Không còn điều kiện độ sáng không tồn tại trong 336 dòng.
+- Đã định vị mục luận tương ứng cho từng dòng, bao gồm trường hợp sách xét nhóm ở Nô Bộc. Các ví dụ đời sống là diễn giải của phần mềm. Đối chiếu độ sáng hoặc tiêu đề không xác minh ngữ nghĩa của mọi kết luận. Cột so chữ dùng từng câu trong kho, đối chiếu đoạn văn theo cung. Không có câu nào trong 277 dòng được xác nhận là trích nguyên văn theo phép kiểm tra này. Không dùng Tật Ách để suy ra bệnh.
+- Phu Thê cần phân biệt chính tinh Thất Sát với sáu phụ tinh Kình, Đà, Hỏa, Linh, Không, Kiếp. TanBien_05.pdf, trang PDF 33, mục 14.13 và phần Sát Tinh lưu ý cả khả năng bất hòa khi có sao sáng. Đã sửa nhãn thuận của CT-151 và ST-027, đối chiếu thêm Cự Môn, Phá Quân và Tham Lang. Điểm tổng hợp không phải xác suất hạnh phúc.
+- [Sổ đối chiếu mở rộng](evidence-ledger.csv) hiện gồm 780 mục. Các nhận xét tìm từ khóa cũ chỉ là bước chọn mẫu. Để kiểm tra độ sáng dùng bảng 336 dòng ở trên.
+
+## Kiểm thử bản cuối
+
+Lần chạy đầu của `pnpm run verify:lockstep` ở Sovana có 992 sai lệch khi so sánh kết quả chấm cung. Đã biên dịch lại thư viện Rust cho Python từ cùng mã nguồn và bổ sung libunwind.dll của LLVM-MinGW bên cạnh thư viện cục bộ. Thư viện biên dịch nằm trong thư mục build được Git bỏ qua. Kiểm tra lại đạt 0 sai lệch với 2.520 lá số được chấm điểm, 1.200 mẫu toàn hệ thống, 73.414 ngày và 10.000 mẫu biên. Không thay ngưỡng hoặc bỏ trường dữ liệu nào trong phép so sánh.
+
+Web 272 đạt. Máy chủ 192 đạt, bài so sánh tùy chọn với hệ cũ không bật. Bộ so sánh độc lập 10/10 đạt sau khi cập nhật đúng một giá trị Thiên Phủ ở Sửu trong dữ liệu mẫu. Có thêm kiểm thử lập lá số thực tế cho Sửu và Mùi. Build, kiểm tra kiểu, kiểm tra dữ liệu đều đạt. Kiểm tra tại 360, 390, 1280 và 1440 px không có lỗi Axe nghiêm trọng, tràn ngang hay lỗi console.
+
+---
+
+## Lịch sử trước khi kiểm tra tải đồng thời
+
+### Đợt kiểm tra tuần tự
 
 **Chưa duyệt phát hành toàn bộ nội dung.** Bản hiện tại đạt ngưỡng tốc độ trong các phép thử cục bộ. Chưa có phép đo hạ tầng production hoặc kết quả thẩm định ngữ nghĩa cho mọi nhận định. Không triển khai lên máy chủ.
 
