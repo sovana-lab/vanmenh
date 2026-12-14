@@ -54596,9 +54596,9 @@
       "op": "liuyao_state_flag",
       "flag": "hoaTienThan"
     },
-    "claimVi": "[Tăng San Bốc Dịch · Tiến Thần] Xu hướng sự việc đang tiến triển theo chiều tăng dần quy mô, ảnh hưởng và đà phát triển — rất thuận nếu đây là hào cát hoặc Dụng Thần.",
+    "claimVi": "[Tăng San Bốc Dịch · Tiến Thần] Có hào động hóa Tiến Thần. Tăng San xét hào có lợi hay bất lợi cho việc hỏi và có trường hợp phải đợi điều kiện thích hợp; dấu hiệu này không xác định việc đang tăng trưởng.",
     "actionableAdviceVi": "Xác định hào hóa Tiến có lợi hay bất lợi cho việc hỏi trước khi áp dụng nhận xét.",
-    "classicalSource": "增刪卜易 · 進神退神章第二十九 (zh_liuyao_zeng_shan_bu_yi.md:439-447)",
+    "classicalSource": "增刪卜易 · 進神退神章第二十九 (zh_liuyao_zeng_shan_bu_yi.md:437,441,447,675)",
     "hanziOriginal": "亥化子，寅化卯，巳化午，申化酉，丑化辰，辰化未，未化戌…進神由此而進也，如春天花木枝繁葉茂。",
     "hanViet": "Hợi hóa Tý, Dần hóa Mão, Tỵ hóa Ngọ, Thân hóa Dậu, Sửu hóa Thìn, Thìn hóa Mùi, Mùi hóa Tuất... Tiến Thần do thử nhi tiến dã, như xuân thiên hoa mộc chi phồn diệp mậu.",
     "literalMeaningVi": "Đoạn trích liệt kê các cặp hóa Tiến và ví với cây cối mùa xuân; đoạn trước phân biệt hỷ, kỵ khi luận tốt xấu.",
@@ -54616,9 +54616,9 @@
       "op": "liuyao_state_flag",
       "flag": "hoaThoaiThan"
     },
-    "claimVi": "[Tăng San Bốc Dịch · Thoái Thần] Động lực hoặc quy mô của yếu tố hóa Thoái đang thu hẹp dần; nếu là Kỵ Thần (rủi ro/trở ngại) thì đây là tín hiệu giảm nhẹ đáng mừng.",
+    "claimVi": "[Tăng San Bốc Dịch · Thoái Thần] Có hào động hóa Thoái Thần. Tăng San phân biệt hào có lợi hay bất lợi cho việc hỏi và nêu trường hợp hỏi việc gần, hào được thời hoặc sinh trợ thì chưa thoái; không suy ra trở ngại đang giảm.",
     "actionableAdviceVi": "Xác định hào hóa Thoái có lợi hay bất lợi cho việc hỏi trước khi áp dụng nhận xét.",
-    "classicalSource": "增刪卜易 · 進神退神章第二十九 (zh_liuyao_zeng_shan_bu_yi.md:443-449)",
+    "classicalSource": "增刪卜易 · 進神退神章第二十九 (zh_liuyao_zeng_shan_bu_yi.md:437,445,449,530,675)",
     "hanziOriginal": "子化亥，卯化寅，午化巳，酉化申，辰化丑，未化辰，戌化未…退神由此而退也，如秋天花木漸漸凋零。",
     "hanViet": "Tý hóa Hợi, Mão hóa Dần, Ngọ hóa Tỵ, Dậu hóa Thân, Thìn hóa Sửu, Mùi hóa Thìn, Tuất hóa Mùi... Thoái Thần do thử nhi thoái dã, như thu thiên hoa mộc tiệm tiệm điêu linh.",
     "literalMeaningVi": "Đoạn trích liệt kê các cặp hóa Thoái và ví với cây cối mùa thu; ý nghĩa cát hung còn tùy hỷ, kỵ của hào.",
@@ -54720,7 +54720,7 @@
       "op": "liuyao_state_flag",
       "flag": "theAmDong"
     },
-    "claimVi": "[Tăng San Bốc Dịch · Ám Động] Hào Thế tĩnh, vượng tướng và bị Nhật thần xung, được gọi là Ám Động. Sách phân biệt hỷ và kỵ khi xét tác dụng của hào; dấu hiệu này chưa xác định hành động hay tâm thế của người hỏi.",
+    "claimVi": "[Tăng San Bốc Dịch · Ám Động] Hào Thế tĩnh, được bộ tính xếp vượng hoặc tướng theo tháng và bị Nhật thần xung, nên được gắn cờ Ám Động. Sách phân biệt hỷ và kỵ khi xét tác dụng của hào; dấu hiệu này chưa xác định hành động hay tâm thế của người hỏi.",
     "actionableAdviceVi": "Xét vai trò của hào Thế, Dụng Thần và các quan hệ sinh khắc trước khi liên hệ với việc hỏi.",
     "classicalSource": "增刪卜易 · 暗動章第二十二 (zh_liuyao_zeng_shan_bu_yi.md:5226)",
     "hanziOriginal": "靜爻旺相日辰沖之爲暗動，靜爻休囚日辰沖之爲破。",
@@ -54813,7 +54813,7 @@
     "classicalSource": "梅花易數 · 體用總訣 (zh_iching_mei_hua_yi_shu.md:1187)",
     "hanziOriginal": "用生體，有進益之喜。",
     "hanViet": "Dụng sinh Thể, hữu tiến ích chi hỉ.",
-    "literalMeaningVi": "Quẻ Dụng sinh cho quẻ Thể là dấu hiệu thu được lợi ích, trợ lực từ sự việc hoặc đối tác.",
+    "literalMeaningVi": "Dụng sinh Thể, sách xem là có thêm lợi ích.",
     "classicalStatus": "editorial_synthesis",
     "rarityPct": 23.487,
     "frequencyBps": 2349
@@ -54833,7 +54833,7 @@
     "classicalSource": "梅花易數 · 體用總訣 (zh_iching_mei_hua_yi_shu.md:1187)",
     "hanziOriginal": "體克用，諸事吉。",
     "hanViet": "Thể khắc Dụng, chư sự cát.",
-    "literalMeaningVi": "Quẻ Thể khắc chế được quẻ Dụng là chủ thể làm chủ tình thế, việc khó nhưng làm được.",
+    "literalMeaningVi": "Thể khắc Dụng, sách xem các việc là thuận.",
     "classicalStatus": "editorial_synthesis",
     "rarityPct": 26.34,
     "frequencyBps": 2634
@@ -54853,7 +54853,7 @@
     "classicalSource": "梅花易數 · 體用總訣 (zh_iching_mei_hua_yi_shu.md:1185-1187)",
     "hanziOriginal": "體生用，有耗失之患。",
     "hanViet": "Thể sinh Dụng, hữu hao thất chi hoạn.",
-    "literalMeaningVi": "Quẻ Thể sinh cho quẻ Dụng là bị tiết khí, dễ tốn công sức hoặc chi phí nhiều hơn thu về.",
+    "literalMeaningVi": "Thể sinh Dụng, có điều đáng lo về hao tổn.",
     "classicalStatus": "editorial_synthesis",
     "rarityPct": 10.996,
     "frequencyBps": 1100
@@ -54873,7 +54873,7 @@
     "classicalSource": "梅花易數 · 體用總訣 (zh_iching_mei_hua_yi_shu.md:1187)",
     "hanziOriginal": "用克體，諸事凶。",
     "hanViet": "Dụng khắc Thể, chư sự hung.",
-    "literalMeaningVi": "Quẻ Dụng khắc quẻ Thể báo hiệu áp lực từ bên ngoài lấn át, cần thận trọng phòng thủ.",
+    "literalMeaningVi": "Dụng khắc Thể, sách xem các việc là bất lợi.",
     "classicalStatus": "editorial_synthesis",
     "rarityPct": 25.013,
     "frequencyBps": 2501
@@ -54893,7 +54893,7 @@
     "classicalSource": "梅花易數 · 體用總訣 (zh_iching_mei_hua_yi_shu.md:1187)",
     "hanziOriginal": "體用比和，則百事順遂。",
     "hanViet": "Thể Dụng tỷ hòa, tắc bách sự thuận toại.",
-    "literalMeaningVi": "Quẻ Thể và quẻ Dụng đồng hành Ngũ Hành gọi là Tỷ Hòa, chủ đồng thuận và suôn sẻ.",
+    "literalMeaningVi": "Thể và Dụng tỷ hòa, sách xem các việc là thuận.",
     "classicalStatus": "editorial_synthesis",
     "rarityPct": 14.164,
     "frequencyBps": 1416

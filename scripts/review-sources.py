@@ -171,8 +171,10 @@ def assess(r):
             return 'Đối chiếu Lục Hào', 'TS:344,346,350', 'Cờ gắn Phi với Phục bên dưới, nhưng chưa chọn Dụng Thần hoặc xét đủ ngoại lệ của Phục.'
         if n in (40, 41):
             return 'Đối chiếu Lục Hào', 'TS:333,342,344,350', 'Cờ quan hệ Phi–Phục chưa chọn Dụng Thần theo việc hỏi và chưa xét đủ ngoại lệ.'
-        if n in (38, 39):
-            return 'Đối chiếu Lục Hào', 'TS:437,441,445,447,449', 'Phải phân biệt hỷ kỵ của hào; cờ tiến hoặc thoái không xác lập lời khuyên đầu tư.'
+        if n == 38:
+            return 'Đối chiếu Lục Hào', 'TS:437,441,447,675', 'Tiến của một hào còn tùy hỷ kỵ và điều kiện; hình ảnh mùa xuân không xác nhận tăng trưởng thực tế.'
+        if n == 39:
+            return 'Đối chiếu Lục Hào', 'TS:437,445,449,530,675', 'Không mặc định thoái ngay; việc gần và hào được thời hoặc sinh phù có ngoại lệ.'
         if n == 37:
             return 'Đối chiếu Lục Hào', 'TS:255', 'Đoạn nguồn xét cả họa và phúc; ứng kỳ hết phá không chứng minh kết quả thuận lợi.'
         if n == 36:

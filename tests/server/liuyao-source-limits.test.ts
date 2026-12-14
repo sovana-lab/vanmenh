@@ -12,6 +12,32 @@ it('does not treat advancing or retreating as unconditionally favorable', async 
   }
 });
 
+it('keeps the KB-01 source wording separate from the effective machine conditions', async () => {
+  await ensureServerDataReady();
+  const lookup = new Map(getKbRules().map(rule => [rule.id, rule]));
+  const advance = lookup.get('VM-LY-038')!;
+  expect(advance.claimVi).toContain('không xác định việc đang tăng trưởng');
+  expect(advance.classicalSource).toContain('675');
+  const retreat = lookup.get('VM-LY-039')!;
+  expect(retreat.claimVi).toContain('hào được thời hoặc sinh trợ thì chưa thoái');
+  expect(retreat.classicalSource).toContain('530,675');
+  expect(lookup.get('VM-LY-043')!.claimVi).toContain('bộ tính xếp vượng hoặc tướng theo tháng');
+
+  const translations = [
+    'Dụng sinh Thể, sách xem là có thêm lợi ích.',
+    'Thể khắc Dụng, sách xem các việc là thuận.',
+    'Thể sinh Dụng, có điều đáng lo về hao tổn.',
+    'Dụng khắc Thể, sách xem các việc là bất lợi.',
+    'Thể và Dụng tỷ hòa, sách xem các việc là thuận.',
+  ];
+  for (const [offset, literal] of translations.entries()) {
+    const rule = lookup.get('VM-LY-0' + (48 + offset))!;
+    expect(rule.literalMeaningVi).toBe(literal);
+    expect(rule.hanziOriginal).toBeTruthy();
+    expect(rule.claimVi).toContain('chưa xác lập Thể–Dụng của Mai Hoa');
+  }
+});
+
 it('does not assign an independently detected moving line to Thế or nguyên thần', async () => {
   await ensureServerDataReady();
   for (const id of ['026', '027', '028']) {
