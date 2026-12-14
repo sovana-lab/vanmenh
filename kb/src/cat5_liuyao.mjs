@@ -480,13 +480,13 @@ export function buildCat5LiuyaoRules() {
         }
       ]
     },
-    "claimVi": "[Tăng San Bốc Dịch · Nguyệt Phá — Hào Tĩnh Vô Trợ] Chủ thể đang chịu sức ép trực tiếp từ bối cảnh tháng hiện tại (Nguyệt Phá) mà chưa có động lực xoay chuyển nội tại.",
-    "actionableAdviceVi": "Không nên đối đầu trực diện với hoàn cảnh bất lợi trong tháng xung phá; giữ an toàn nguồn lực và chờ qua tháng sau.",
+    "claimVi": "[Tăng San Bốc Dịch · Nguyệt Phá — Hào Tĩnh] Hào Thế gặp Nguyệt Phá và không phát động. Đoạn sách còn xét việc có Nhật thần hoặc hào động sinh trợ; quy tắc này chưa kiểm tra điều kiện đó.",
+    "actionableAdviceVi": "Xét thêm sinh trợ và vai trò của hào Thế trước khi áp dụng kết luận của đoạn sách.",
     "classicalSource": "增刪卜易 · 月破章第二十七 (zh_liuyao_zeng_shan_bu_yi.md:251,255)",
     "hanziOriginal": "月建沖之爲月破…惟靜而不動又無日辰動爻生助者則到底而破矣。",
     "hanViet": "Nguyệt kiến xung chi vi Nguyệt Phá... duy tĩnh nhi bất động hựu vô Nhật thần động hào sinh trợ giả tắc đáo để nhi phá hỹ.",
-    "literalMeaningVi": "Hào bị Địa Chi tháng kiến trực xung gọi là Nguyệt Phá; nếu tĩnh mà hưu tù không có Nhật hay hào động cứu giúp thì lực suy tan rã.",
-    "classicalStatus": "verified"
+    "literalMeaningVi": "Nguyệt Kiến xung hào được gọi là Nguyệt Phá; đoạn luận về hào không động còn yêu cầu không có Nhật thần hay hào động sinh trợ.",
+    "classicalStatus": "editorial_synthesis"
   },
   {
     "stratum": 2,
