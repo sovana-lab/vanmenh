@@ -145,12 +145,12 @@ function directNotes(p: Place, name: string, local: ReturnType<typeof inspect>):
     case 'Nô Bộc':
       if (has('Hóa Kỵ')) add('9.2.5','Khi phân công việc, hãy thống nhất cách phản hồi để tránh hiểu lầm giữa cộng sự.');
 
-      if (has('Tả Phụ','Hữu Bật','Địa Không','Địa Kiếp')) add('9.2.12','Có người nhận hỗ trợ chưa chắc họ sẽ giữ đúng cam kết. Hãy thống nhất trách nhiệm từ đầu.');
+      if (has('Tả Phụ','Hữu Bật','Địa Không','Địa Kiếp')) add('9.2.12','Sách lưu ý rủi ro bị lừa trong quan hệ bạn bè hoặc cộng sự. Khi cùng làm việc, hãy xác nhận trách nhiệm và kiểm tra cam kết.');
       if (blocked) add('9.2.11','Tìm được cộng sự và giữ được quan hệ hợp tác lâu dài là hai việc khác nhau.');
       break;
     case 'Thiên Di':
       if (has('Tả Phụ','Hữu Bật','Địa Không','Địa Kiếp'))
-        out.unshift(['10.28','Khi hợp tác ngoài vòng quen biết, hãy kiểm tra cam kết trước khi dựa vào lời hứa hỗ trợ.']);
+        out.unshift(['10.28','Sách lưu ý trở ngại do người ngoài gây ra. Khi hợp tác với người mới, hãy kiểm tra thông tin và cam kết.']);
       if (sunMoon && (has('Hóa Kỵ') || p.tuanTrung))
         out.unshift(['10.5','Trong trường hợp này, môi trường bên ngoài có thể giúp bạn được ghi nhận nhiều hơn.']);
       if (moonPlan) add('10.6',dan ? 'Công việc bên ngoài có thể thuận lợi nhưng vẫn có sự cạnh tranh. Hãy cân nhắc thời gian xa nhà.' : 'Bạn có thể tạo thiện cảm khi làm việc với khách hàng mới.');
