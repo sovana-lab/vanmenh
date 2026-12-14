@@ -567,6 +567,22 @@ function buildDomainSections(
   const contexts = new Map<string, ReturnType<typeof palaceContext>>();
   const mappedChips = report.nodes.map(n => {
     const chip = nodeToProvenanceChip(n, conflictNodeSet, kbRuleMap);
+    if (n.silo === 'cross' && n.domain === 'tai') {
+      const descriptions = n.matchedFacts.flatMap(fact => {
+        const parts = fact.split(':');
+        if (parts[0] === 'ziwei' && parts[2] === 'star_in_palace' && parts.length === 5)
+          return [parts[4] + ' tọa ' + parts[3]];
+        if (parts[0] === 'ziwei' && parts[2] === 'star_brightness_in' && parts.length === 6)
+          return [parts[4] + ' tại ' + parts[3] + ' ở mức ' + parts[5]];
+        if (parts[0] === 'bazi' && parts[1] === 'strength') {
+          const labels: Record<string, string> = { THAN_VUONG: 'thân vượng', THAN_NHUOC: 'thân nhược', CAN_BANG: 'cân bằng' };
+          return labels[parts[2] ?? ''] ? ['Bát Tự được phân loại ' + labels[parts[2]!]] : [];
+        }
+        return [];
+      });
+      const unique = [...new Set(descriptions)];
+      return unique.length ? { ...chip, claimVi: chip.claimVi + ' Dấu hiệu ghi nhận gồm ' + unique.join(', ') + '.' } : chip;
+    }
     if (!hasPalaces || !/^VM-(CT|ST)-/.test(n.nodeId)) return chip;
     const when = kbRuleMap.get(n.nodeId)?.when;
     const fact = when?.op === 'and' ? when.args[0] : when;
