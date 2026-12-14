@@ -149,3 +149,5 @@ Chạy scripts/chart-concurrency.mjs trên localhost với NODE_ENV=production v
 | Tải kéo dài | 240 | 355.74 | 508.93 | 0 |
 
 Typecheck, 45 bài palace-context, 7 bài pair-score và đối chiếu vị trí trong PDF đều đạt. Độ trễ mạng và hành vi của máy chủ triển khai thực tế chưa được đo cho bản này. Các số trên xác nhận ngưỡng trong môi trường cục bộ và phạm vi tải đã đo.
+
+Bản dựng cục bộ bằng vercel build --prod hoàn tất. Chạy trực tiếp hàm API trong thư mục bundle.func trả HTTP 200, đủ 1.863 quy tắc và ba năm lịch sử sau 216,38 ms tính từ trước khi nạp mô-đun. Phép thử gói chạy trên Node 24.14.1. Cấu hình hàm do Vercel tạo chỉ định Node 26, nên phép thử này xác nhận cấu trúc gói và đường đọc dữ liệu trên máy thử.
