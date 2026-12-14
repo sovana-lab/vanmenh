@@ -134,3 +134,18 @@ Ba lần chạy scripts/chart-concurrency.mjs trên localhost với 15 lần kh�
 Ngoài bảng phụ tinh, đối chiếu thêm các nhận định xuất hiện trong luồng đọc cung. Mệnh với Cơ, Nguyệt cùng Xương, Riêu giữ địa chi Dần/Thân và phân biệt sao chiếu về (dòng 4195–4205). Cự, Nhật ở Dần/Thân gặp Lộc Tồn tại Mệnh và Quyền, Phượng chiếu về giữ cả nhánh có và thiếu hỗ trợ (dòng 5037–5048). Phúc Đức giữ ngoại lệ Hỏa hoặc Linh với Tham, Vũ ở Sửu/Mùi (6.1.45). Quan Lộc giữ riêng Đồng, Âm, Kình ở Ngọ (8.25) và Tham, Hỏa tại Tứ Mộ (19.2.9). Phu Thê giữ khó tìm người phù hợp khi đủ Cự, Hỏa, Linh (14.36). Huynh Đệ giữ hai hướng hòa thuận và bất hòa khi thêm Tang Môn (15.2.35–36).
 
 Phạm vi gồm các mục được liệt kê. Các quy tắc nằm ngoài bảng và tổ hợp phát sinh cần căn cứ riêng khi đưa ra luận điểm cụ thể.
+
+
+## Kiểm tra bản ứng viên phát hành
+
+Chạy scripts/chart-concurrency.mjs trên localhost với NODE_ENV=production và giới hạn API 60 yêu cầu/phút. Mỗi phép đo tính đến khi đọc xong JSON, đồng thời kiểm tra 12 cung, số quy tắc đã nạp và dữ liệu điểm lịch sử.
+
+- CHART_LOAD_COLD_RUNS=12. Khởi động tiến trình mới cho từng mẫu, gửi yêu cầu lập lá số đầu tiên sau khi máy chủ bắt đầu nghe. Tắt bước gọi health để đo cả khởi tạo dữ liệu và WASM. Thời gian biên dịch của máy chủ thử nghiệm diễn ra trước khi nhận HTTP.
+- CHART_LOAD_MINUTES=5. Tải trên cùng tiến trình trong cửa sổ năm phút, tám yêu cầu đồng thời mỗi mười giây, tổng cộng 240 phản hồi. Các sự kiện vượt ngưỡng và phản hồi sai đều làm phép đo thất bại.
+
+| Phép đo | Yêu cầu | P95 (ms) | Tối đa (ms) | Từ 1.500 ms |
+|---|---:|---:|---:|---:|
+| Khởi động lạnh | 12 | 253.06 | 253.06 | 0 |
+| Tải kéo dài | 240 | 355.74 | 508.93 | 0 |
+
+Typecheck, 45 bài palace-context, 7 bài pair-score và đối chiếu vị trí trong PDF đều đạt. Độ trễ mạng và hành vi của máy chủ triển khai thực tế chưa được đo cho bản này. Các số trên xác nhận ngưỡng trong môi trường cục bộ và phạm vi tải đã đo.
