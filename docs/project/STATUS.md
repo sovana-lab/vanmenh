@@ -10,13 +10,13 @@
 |---|---:|---:|---:|---:|
 | Kho luận giải | 7 | 0 | 0 | 0 |
 | Engine lá số | 3 | 0 | 0 | 1 |
-| Giao diện | 10 | 0 | 0 | 1 |
+| Giao diện | 11 | 0 | 0 | 1 |
 | Kiểm thử | 5 | 0 | 0 | 0 |
 | Production | 0 | 0 | 0 | 4 |
 
 ## Điểm chặn phát hành
 
-- **UI-02 · Thử luồng chính trên Galaxy A03s thật:** ADB chỉ thấy ALT_AL10; Galaxy A03s chưa kết nối. Không thay bằng Chromium giả lập.
+- **UI-02 · Thử luồng chính trên Galaxy A03s thật:** Chưa thử Galaxy A03s thật. MuMu Headless tại UI-12 là bằng chứng bổ sung, không thay thiết bị đích.
 - **RELEASE-02 · Preview và duyệt thử đúng commit:** Chưa có Preview của ứng viên; không tự tạo, không push hay deploy.
 - **RELEASE-03 · Đo tải trên môi trường tương đương production:** Số liệu loopback không bao gồm mạng hay khởi động serverless.
 - **RELEASE-04 · Có CI, review và người có quyền duyệt ứng viên:** Không có phê duyệt production cho mốc này. Các cổng local không thay người duyệt.

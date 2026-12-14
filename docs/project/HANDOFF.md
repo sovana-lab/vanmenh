@@ -9,4 +9,6 @@
 
 **Việc còn mở:** Không còn batch sẵn sàng làm cục bộ trong bảng hiện tại. `KB-01`–`KB-05`, `CORE-01`, `CORE-03`, `UI-04`–`UI-11`, `QA-03` và `QA-05` đã chốt. [Ứng viên local](release-local-2026-12-14.md) có L3 xanh và 538/538 lượt tải loopback dưới 1,5 giây. `CORE-02` cần sửa ở kho Sovana, `UI-02` cần Samsung Galaxy A03s; release cần Preview, CI, review và tải trên hạ tầng đại diện của đúng ứng viên. Không suy ra duyệt production từ kết quả localhost.
 
+**MuMu Android:** [UI-12 đã đạt 20/20 tại hai viewport](ui-12-mumu-android-2026-12-14.md). Đây là bằng chứng giả lập bổ sung; Galaxy A03s thật chưa kiểm. Mốc L3 và tải loopback trước đó vẫn gắn đúng commit đã thử.
+
 Báo cáo kết thúc ≤300 từ: ID batch, số mục đã kiểm/sửa/chưa đủ căn cứ, lệnh và kết quả, commit, điểm bàn giao. Chỉ đọc báo cáo dài hơn nếu brief trỏ tới phần cần dùng.

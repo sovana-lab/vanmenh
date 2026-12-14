@@ -8,7 +8,7 @@
 "T-BROWSER","Playwright + Axe và luồng khảo giờ hiện tại","L3","pass","e923829","2026-12-14","Axe bốn viewport: 0 vi phạm serious/critical, 0 tràn ngang, 0 lỗi console; CTA đáy 884,3 px tại 1440×900.","docs/project/release-local-2026-12-14.md"
 "T-E2E-LEGACY","E2E mặc định Studio (desktop, mobile, giảm chuyển động)","L3","pass","e923829","2026-12-14","Thoát 0: desktop Chromium 1440×900, mobile Chromium 375×812, giảm chuyển động và cổng hợp đồng/header.","docs/project/release-local-2026-12-14.md"
 "T-LOAD","Tải HTTP loopback","L3","pass","92a69a3","2026-12-14","538/538 dưới 1.500 ms; duy trì 240/240, P95 528,66 ms, max 612,29 ms; chỉ loopback.","docs/project/release-local-2026-12-14.md"
-"T-DEVICE","Thiết bị Galaxy A03s đích","human","not_run","","","Không xác nhận được thiết bị đích qua ADB.","DESIGN.md"
+"T-DEVICE","Thiết bị Galaxy A03s đích","human","not_run","","","Chưa kiểm Galaxy A03s thật; xem T-MUMU-ADB để biết kết quả giả lập.","DESIGN.md"
 "T-PREVIEW","Preview đúng mã","human","not_run","","","Chưa tạo Preview, phù hợp yêu cầu không deploy.","kb/recheck-merged-2026-12-14.md"
 "T-PROD-LOAD","Tải hạ tầng đại diện","human","not_run","","","Chưa có đo cold start serverless, tải qua mạng và giới hạn phân tán.","kb/recheck-merged-2026-12-14.md"
 "T-REVIEW","CI, review và phê duyệt ứng viên","human","not_run","","","Chưa phê duyệt ứng viên này.","kb/recheck-merged-2026-12-14.md"
@@ -33,3 +33,4 @@
 "T-UI11-HOVER","Tương phản hover và ảnh xuất","L2","pass","b4f16c2","2026-12-14","Axe desktop qua nút địa hình được hover; SVG và PNG 3200×2400 được tải và kiểm.","docs/project/ui-11-ink-hover-2026-12-14.md"
 "T-QA05-DASH","Kiểm kê và dashboard live sau khi đóng batch","L2","pass","d574907","2026-12-14","11 unit và smoke live 360/1440; 172 mục khớp API.","docs/project/qa-05-closed-source-batches-2026-12-14.md"
 "T-LOCAL-L3","Tổng hợp cổng L3 cục bộ","L3","pass","e923829","2026-12-14","11 cổng mặc định đạt, cây sạch ổn định. Ba cổng tải tùy chọn chạy riêng trên cùng mã thực thi.","docs/project/release-local-2026-12-14.md"
+"T-MUMU-ADB","ADB MuMu Headless trên Android 12","L2","pass","40de243","2026-12-14","20/20 checkpoint; không tràn ngang, không vùng bấm nhỏ và không Axe serious/critical. Build và E2E mặc định cũng đạt.","docs/project/ui-12-mumu-android-2026-12-14.md"
