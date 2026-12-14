@@ -1,0 +1,85 @@
+"""Verify placement provenance, not the truth of a prediction or paraphrase."""
+import ast
+import csv
+import json
+import re
+from pathlib import Path
+
+import fitz
+
+root = Path(__file__).resolve().parents[1]
+book = root.parent / 'knowledge/vn-namphai-reference'
+lines = [''] + (book / 'markdown/vi_tu_vi_dau_so_tan_bien_thai_thu_lang.md').read_text(encoding='utf8').split('\n')
+pages = {}
+for path in sorted((book / 'raw').glob('TanBien_0[2345].pdf')):
+    with fitz.open(path) as doc:
+        for page in doc:
+            pages[f'{path.name} p.{page.number+1}'] = ''.join(page.get_text().split())
+
+rules = {r['id']: r for r in json.loads((root / 'kb/vanmenh_rules.json').read_text(encoding='utf8'))
+         if r['id'].startswith(('VM-CT-', 'VM-ST-'))}
+with (root / 'kb/brightness-review.csv').open(encoding='utf-8-sig') as f:
+    brightness = {r[0]:r for r in csv.reader(f) if r[0].startswith('VM-CT-')}
+topics = {(r[2],r[1]):r[5] for r in brightness.values()}
+api = (root / 'api/_lib/palaceEvidence.ts').read_text(encoding='utf8')
+for p, data in re.findall(r"^  '([^']+)': (\{.+\}),$", api, re.M):
+    for star, section in json.loads(data).items():
+        assert topics.pop((p,star)).split()[0] == section
+assert not topics
+pair_notes = {}
+for line in (root / 'shared/pairReadings.ts').read_text(encoding='utf8').splitlines():
+    if ' // ST-' not in line:
+        continue
+    spec, ref = line.split(', // ')
+    code, location = ref.split(', L')
+    rid, pos = 'VM-'+code, int(location)
+    palace, a, b, branches, section, note = ast.literal_eval(spec.strip())
+    pair, where = rules[rid]['when']['args']
+    assert pair['stars'] == [a,b] and where['branches'] == branches
+    assert palace == pair['palace'] == where['palace']
+    ranges = [r[5] for r in brightness.values() if r[1] in (a,b) and r[2] == palace]
+    assert any(int(lo) <= pos <= int(hi) for s in ranges if s.split()[0] == section
+               for lo,hi in re.findall(r'(\d+)–(\d+)',s)), rid
+    phrase = ''.join(lines[pos].split())
+    assert 'đồngcung' in phrase.lower(), rid
+    found = [page for page, text in pages.items() if phrase in text]
+    if len(found) != 1:
+        phrase += ''.join(lines[pos+1].split())
+        found = [page for page,text in pages.items() if phrase in text]
+    if len(found) > 1:
+        # Identical clauses also occur in the next section. Count page breaks
+        # from the heading before choosing a match in the same PDF.
+        heading = next(r for r in brightness.values() if r[1] in (a,b) and r[2]==palace
+                       and r[5].split()[0] == section)
+        start = int(heading[5].split('(')[1].split('–')[0])
+        filename, first = heading[11].split(' · trang PDF ')
+        page_no = int(first) + sum(line.count('\f') for line in lines[start+1:pos+1])
+        found = [page for page in found if page == f'{filename} p.{page_no}']
+    assert len(found)==1 and rid not in pair_notes, (rid, found)
+    pair_notes[rid] = (section, pos, ' / '.join(found), note)
+
+rows = []
+for rid,r in sorted(rules.items()):
+    cond = r['when']
+    fact = cond['args'][0] if cond['op']=='and' else cond
+    p = fact['palace']
+    if rid in brightness:
+        entry = brightness[rid]
+        assert entry[1:3] == [fact['star'],p]
+        proof = [entry[5],entry[4],entry[11],'Độ sáng không xác lập đơn thủ, sao hội hay kết quả của cả cung.']
+    elif rid in pair_notes:
+        proof = pair_notes[rid]
+    elif fact['op']=='vo_chinh_dieu':
+        proof = ['1.6','','','Xét đối cung riêng, không biến sao mượn thành sao tọa thủ.']
+    else:
+        proof = [' / '.join(dict.fromkeys(x[5] for x in brightness.values()
+                                         if x[1] in fact['stars'] and x[2]==p)), '', '',
+                 'Chỉ xác nhận vị trí. Chưa duyệt lời luận cũ cho cả hai địa chi.']
+    rows.append([rid,p,r['polarity'],r['claimVi'],'TRUNG',*proof])
+assert len(rows)==504 and len(brightness)==336 and len(pair_notes)==76
+with (root/'kb/palace-evidence.csv').open('w',encoding='utf-8-sig',newline='') as f:
+    out = csv.writer(f,lineterminator='\n')
+    out.writerow(['ID','Cung','Nhãn gốc','Lời cũ bị tách khỏi API','Nhãn vị trí','Mục tham khảo',
+                  'Dòng đối chiếu','PDF','Giới hạn hoặc lời diễn giải có điều kiện'])
+    out.writerows(rows)
+print(len(rows),'placements;',len(pair_notes),'paired passages found in PDF')
