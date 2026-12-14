@@ -1,5 +1,4 @@
-import { palaceEvidence } from './palaceEvidence.js';
-import { reviewTanBien } from './tanBien.js';
+import { effectivePalaceEvidence } from './palaceEvidence.js';
 import * as fs from 'node:fs';
 import { createRequire } from 'node:module';
 import * as path from 'node:path';
@@ -81,7 +80,7 @@ function loadKbRulesFromDisk(): VanmenhRuleIR[] {
   if (!list) {
     throw new Error('Invalid vanmenh_rules.json payload');
   }
-  cachedRules = list.map(reviewTanBien).map(palaceEvidence);
+  cachedRules = list.map(effectivePalaceEvidence);
   cachedInvariantRules = cachedRules.filter(
     (r) => r.silo === 'bazi' || r.silo === 'liuyao',
   ) as unknown as RuleIR[];

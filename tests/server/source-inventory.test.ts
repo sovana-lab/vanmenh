@@ -24,21 +24,23 @@ it('accounts for historically unresolved records after API adjustments', async (
 it('keeps KB-02 attributions and Vô Chính Diệu scope bounded in effective rules', async () => {
   await ensureServerDataReady();
   const rules = new Map(getKbRules().map(rule => [rule.id, rule]));
+  const compiled = new Map(VANMENH_RULES.map(rule => [rule.id, rule]));
   for (const n of [108, 153, 268, 302, 304, 313, 337, 338, 339, 340]) {
     const rule = rules.get('VM-CT-' + n)!;
     expect(rule.polarity).toBe('TRUNG');
     expect(rule.classicalStatus).toBe('editorial_synthesis');
+    expect(rule.classicalSource).toBe(compiled.get(rule.id)!.classicalSource);
     if (n < 337) expect(rule.classicalSource).toContain('Tân Biên');
     if ([108, 268, 304].includes(n)) {
-      expect(rule.claimVi).toContain('không thể dùng để xác định bệnh');
+      expect(rule.claimVi).toContain('ở Tật Ách thuộc nhóm');
+      expect(compiled.get(rule.id)!.claimVi).toContain('không thể dùng để xác định bệnh');
     }
     if (n >= 337) {
-      expect(rule.claimVi).toContain('không có chính tinh tọa thủ');
-      expect(rule.claimVi).toContain(n % 2 ? 'không có Tuần Trung hoặc Triệt Lộ' : 'có Tuần Trung hoặc Triệt Lộ');
+      expect(rule.claimVi).toContain(n % 2 ? 'không có chính tinh, không gặp Tuần hoặc Triệt' : 'không có chính tinh, gặp Tuần hoặc Triệt');
       expect(rule.classicalSource).toContain('Mệnh và tam phương');
     }
   }
-  expect(rules.get('VM-CT-153')!.claimVi).toContain('không luận chung cả nhóm độ sáng');
-  expect(rules.get('VM-CT-302')!.claimVi).toContain('không xác lập nhận định');
-  expect(rules.get('VM-CT-313')!.actionableAdviceVi).toContain('Không dùng riêng dấu hiệu');
+  expect(compiled.get('VM-CT-153')!.claimVi).toContain('không luận chung cả nhóm độ sáng');
+  expect(compiled.get('VM-CT-302')!.claimVi).toContain('không xác lập nhận định');
+  expect(compiled.get('VM-CT-313')!.actionableAdviceVi).toContain('Không dùng riêng dấu hiệu');
 });

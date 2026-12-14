@@ -1,4 +1,5 @@
 import type { VanmenhRuleIR } from '@vanmenh/kb';
+import { reviewTanBien } from './tanBien.js';
 
 // Topic locators from kb/brightness-review.csv, not proof of the old prose.
 // Repeated section numbers in this edition must be read with the star name.
@@ -196,7 +197,7 @@ const additionalLimits: Record<string, {claim: string; source: string}> = {
 
 // A match is evidence of a placement only. Contextual readings are composed
 // from the chart in shared/palaceContext before presentation, never as votes.
-export function palaceEvidence(rule: VanmenhRuleIR): VanmenhRuleIR {
+function palaceEvidence(rule: VanmenhRuleIR, compiledSource: string): VanmenhRuleIR {
   if (/^VM-CR-/.test(rule.id) && rule.domain === 'tai') {
     return {
       ...rule,
@@ -257,8 +258,16 @@ export function palaceEvidence(rule: VanmenhRuleIR): VanmenhRuleIR {
   const { hanziOriginal, hanViet, literalMeaningVi, ...base } = rule;
   return { ...base, classicalStatus:'editorial_synthesis', polarity:'TRUNG',
     claimVi: placement + '.',
-    classicalSource: 'Đối chiếu vị trí · Tân Biên II · ' + (refs.join(', ') || 'mục 1.6, vô chính diệu'),
+    // Keep a bounded, individually reviewed citation without resuming the
+    // longer compiled reading or changing the placement used at runtime.
+    classicalSource: compiledSource.startsWith('Đối chiếu ngữ cảnh · ') ? compiledSource
+      : 'Đối chiếu vị trí · Tân Biên II · ' + (refs.join(', ') || 'mục 1.6, vô chính diệu'),
     actionableAdviceVi: palace === 'Nô Bộc' ? 'Xét cùng Mệnh theo mục 9.1 trước khi nhận định về cộng sự.'
       : 'Đối chiếu sao tại cung, hai cung tam hợp, đối cung và vị trí Tuần, Triệt.',
   };
+}
+
+// Use the same entry point for the server and for catalog/inventory exports.
+export function effectivePalaceEvidence(compiled: VanmenhRuleIR): VanmenhRuleIR {
+  return palaceEvidence(reviewTanBien(compiled), compiled.classicalSource);
 }
