@@ -11,6 +11,6 @@
 
 **MuMu Android:** [UI-12 đã đạt 20/20 tại hai viewport](ui-12-mumu-android-2026-12-14.md). Đây là bằng chứng giả lập bổ sung; Galaxy A03s thật chưa kiểm. Mốc L3 và tải loopback trước đó vẫn gắn đúng commit đã thử.
 
-**Audit Astra về trải nghiệm:** [QA-06 và bằng chứng](astra-ux-audit-2026-12-14.md) đã lưu, thử trên `e301548`. `UI-13` luận Tình cảm đã xong. [UI-15](ui-15-khong-biet-gio-2026-12-14.md) đã cho người không biết giờ vào đọc theo ngày trước; khảo giờ là tùy chọn. Việc tiếp theo: `CORE-05` khảo giờ với bỏ qua thật, rồi `UI-14` sửa Xem theo năm. Không coi hoàn tất UI-13 là đã rà toàn bộ kho. Đây là thứ tự ưu tiên; không đổi cổng release.
+**Audit Astra về trải nghiệm:** [QA-06 và bằng chứng](astra-ux-audit-2026-12-14.md) đã lưu, thử trên `e301548`. `UI-13` luận Tình cảm đã xong. [UI-15](ui-15-khong-biet-gio-2026-12-14.md) đã cho người không biết giờ vào đọc theo ngày trước; khảo giờ là tùy chọn. [CORE-05](core-05-khao-gio-2026-12-14.md) đã xong phần bỏ qua thật và mốc tự chọn. Tiếp theo là `UI-14` sửa Xem theo năm. Không coi hoàn tất UI-13 là đã rà toàn bộ kho. Đây là thứ tự ưu tiên; không đổi cổng release.
 
 Báo cáo kết thúc ≤300 từ: ID batch, số mục đã kiểm/sửa/chưa đủ căn cứ, lệnh và kết quả, commit, điểm bàn giao. Chỉ đọc báo cáo dài hơn nếu brief trỏ tới phần cần dùng.
