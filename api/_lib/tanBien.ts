@@ -111,7 +111,7 @@ export function reviewTanBien(rule: VanmenhRuleIR): VanmenhRuleIR {
       classicalSource: 'Diễn giải theo điều kiện trong Tân Biên, phần II mục ' + (isLiterary ? '19.2.22' : '19.2.21'),
     };
   }
-  if (rule.id === 'VM-CC-011' && rule.silo === 'nam-phai') {
+  if (['VM-CC-011','VM-CC-074'].includes(rule.id) && rule.silo === 'nam-phai') {
     const { hanziOriginal, hanViet, literalMeaningVi, ...base } = rule;
     return {
       ...base,
@@ -139,7 +139,7 @@ export function reviewTanBien(rule: VanmenhRuleIR): VanmenhRuleIR {
       classicalSource: 'Diễn giải theo điều kiện trong Tân Biên, phần II mục 4.2.5',
     };
   }
-  if (rule.id === 'VM-CC-032' && rule.silo === 'nam-phai') {
+  if (['VM-CC-032','VM-CC-088'].includes(rule.id) && rule.silo === 'nam-phai') {
     const { hanziOriginal, hanViet, literalMeaningVi, rarityPct, frequencyBps, ...base } = rule;
     return {
       ...base,
@@ -185,7 +185,7 @@ export function reviewTanBien(rule: VanmenhRuleIR): VanmenhRuleIR {
       classicalSource: 'Diễn giải theo điều kiện trong Tân Biên, phần II mục 12.43',
     };
   }
-  if (!rule.classicalSource.includes('Tân Biên')) return rule;
+  if (!rule.classicalSource.includes('Tân Biên') && rule.id !== 'VM-CC-038') return rule;
   if (rule.id === 'VM-CC-004') {
     const { hanziOriginal, hanViet, literalMeaningVi, rarityPct, frequencyBps, ...base } = rule;
     return {
@@ -238,6 +238,7 @@ export function reviewTanBien(rule: VanmenhRuleIR): VanmenhRuleIR {
       ] };
       claimVi = 'Thiên Phủ hoặc Thiên Tướng sáng tọa Mệnh hay Quan Lộc và được sao còn lại chiếu về. Sách xếp tổ hợp này vào nhóm thuận về danh chức.';
       break;
+    case 'VM-CC-038':
     case 'VM-CC-080':
       reference = '19.2.23';
       when = { op: 'or', args: ['Mệnh', 'Quan Lộc'].map(palace =>

@@ -291,3 +291,17 @@ it('does not treat a bright natal Sát Phá Tham factor as the full uy dũng con
   expect(rule.claimVi).toContain('còn xét Thân');
   expect(rule.claimVi).not.toContain('sinh ra để');
 });
+
+it('applies the same source limits to parallel catalog records', async () => {
+  await ensureServerDataReady();
+  const catalog = getKbRules();
+  const get = (id: string) => catalog.find(rule => rule.id === 'VM-CC-' + id)!;
+  for(const [first,second] of [['011','074'],['032','088'],['038','080']]){
+    expect(get(first!).when).toEqual(get(second!).when);
+    expect(get(first!).claimVi).toBe(get(second!).claimVi);
+  }
+  for(const id of ['028','073','075','081','090']){
+    expect(get(id).polarity).toBe('TRUNG');
+    expect(get(id).classicalStatus).toBe('editorial_synthesis');
+  }
+});

@@ -34,9 +34,36 @@ const qualifications: Record<string,string> = {
   'VM-CC-068': 'Mệnh và Thân gặp Tuần, Triệt. Cần xét các sao tại từng cung trước khi nhận xét về đường đời.',
 };
 
+const additionalLimits: Record<string, {claim: string; source: string}> = {
+  'VM-CC-028': {
+    claim: 'Thái Âm miếu tọa Hợi ở Mệnh, không cùng Thiên Đồng và có Thái Dương hội về. Điều kiện này chưa cho biết độ sáng của Thái Dương hoặc khả năng đầu tư.',
+    source: 'Đối chiếu giới hạn · Tân Biên II mục 19.2.11',
+  },
+  'VM-CC-073': { claim: qualifications['VM-CC-001']!, source: 'Đối chiếu giới hạn · Tân Biên II mục 17.1' },
+  'VM-CC-075': {
+    claim: 'Thất Sát, Phá Quân, Liêm Trinh và Tham Lang hội Mệnh. Muốn nhận xét về một giai đoạn, cần xét riêng các sao trong hạn đó.',
+    source: 'Đối chiếu giới hạn · Tân Biên III mục 1, luận Mệnh và Hạn',
+  },
+  'VM-CC-081': {
+    claim: 'Thiên Mã và sao Lộc hội quanh Mệnh. Mục 12.44 xét Lộc, Mã ở Tài Bạch, nên chỉ riêng dấu hiệu tại Mệnh chưa xác lập nguồn thu từ việc đi xa.',
+    source: 'Đối chiếu giới hạn · Tân Biên II mục 12.44',
+  },
+  'VM-CC-090': {
+    claim: 'Có yếu tố Lộc đi cùng ít nhất một yếu tố trở ngại. Mục 12.43 xét riêng Lộc gặp đủ Không và Kiếp ở Tài Bạch, nên điều kiện rộng này chưa đủ để luận hao tốn.',
+    source: 'Đối chiếu giới hạn · Tân Biên II mục 12.43',
+  },
+};
+
 // A match is evidence of a placement only. Contextual readings are composed
 // from the chart in shared/palaceContext before presentation, never as votes.
 export function palaceEvidence(rule: VanmenhRuleIR): VanmenhRuleIR {
+  const limit = additionalLimits[rule.id];
+  if (limit) {
+    const { hanziOriginal, hanViet, literalMeaningVi, ...base } = rule;
+    return { ...base, claimVi: limit.claim, classicalSource: limit.source,
+      polarity: 'TRUNG', classicalStatus: 'editorial_synthesis',
+      actionableAdviceVi: 'Đối chiếu điều kiện tại từng cung trước khi áp dụng.' };
+  }
   const claim = qualifications[rule.id];
   if (claim) {
     const { hanziOriginal, hanViet, literalMeaningVi, ...base } = rule;
