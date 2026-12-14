@@ -18,6 +18,7 @@ const topics: Record<string, Record<string,string>> = {
 };
 
 const qualifications: Record<string,string> = {
+  'VM-CC-018': 'Thất Sát, Phá Quân và Tham Lang hội Mệnh, có Phá Quân hoặc Tham Lang hãm tại Mệnh và có Kình Dương hoặc Địa Kiếp hội về. Điều kiện này chưa xét các sao của hạn đang xem.',
   'VM-CC-019': 'Tham Lang sáng tại Tài Bạch có Hỏa Tinh hội về. Mục 19.2.9 xét Mệnh hoặc Quan Lộc, không xác lập lợi tài ở đây.',
   'VM-CC-020': 'Tham Lang miếu hoặc vượng gặp Linh Tinh đồng cung tại Mệnh. Mục 4.2.9 nhấn mạnh tài ứng biến, không bảo đảm thành công.',
   'VM-CC-043': 'Mệnh có chính tinh sáng gặp Triệt. Cần xét riêng tổ hợp sao trước khi nhận xét về giai đoạn đầu đời.',
@@ -43,6 +44,7 @@ export function palaceEvidence(rule: VanmenhRuleIR): VanmenhRuleIR {
       ] } : rule.when,
       classicalSource: rule.id === 'VM-CC-020' ? 'Diễn giải · Tân Biên II mục 4.2.9'
         : rule.id === 'VM-CC-019' ? 'Đối chiếu giới hạn · Tân Biên II mục 19.2.9'
+          : rule.id === 'VM-CC-018' ? 'Đối chiếu giới hạn · Tân Biên III mục 1, luận Mệnh và Hạn'
           : rule.id === 'VM-CC-050' ? 'Tổ hợp tổng hợp · Đối chiếu giới hạn với Tân Biên II mục 11.2.18 và 11.2.26'
           : rule.classicalSource,
       actionableAdviceVi:'Đối chiếu điều kiện tại từng cung trước khi áp dụng.' };

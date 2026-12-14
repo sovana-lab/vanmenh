@@ -222,3 +222,12 @@ it.each([
   )});
   expect(rule.classicalSource).toContain(section);
 });
+
+it('does not turn the natal Sát Phá Tham match into a period prediction', async () => {
+  await ensureServerDataReady();
+  const rule = getKbRules().find(rule => rule.id === 'VM-CC-018')!;
+  expect(rule.polarity).toBe('TRUNG');
+  expect(rule.claimVi).toContain('chưa xét các sao của hạn');
+  expect(rule.classicalSource).toContain('luận Mệnh và Hạn');
+  expect(rule.classicalSource).not.toContain('Trúc La Tam Hạn');
+});
