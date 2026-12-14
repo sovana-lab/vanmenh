@@ -281,33 +281,21 @@ describe('Server 200-Chart Corpus Verification — 105 Placed Stars, Vô Chính 
       expect(chips.some((c) => c.nodeId === 'KBR-CC-069')).toBe(true);
     }
 
-    let matched071 = false;
-    for (let i = 0; i < 400 && !matched071; i++) {
-      const p = makeInput(
-        `p071-${i}`,
-        1960 + (i % 50),
-        1 + ((i * 5) % 12),
-        1 + ((i * 7) % 28),
-        SHICHEN_HOURS[i % 12]!,
-        30,
-        i % 2 === 0 ? 'male' : 'female',
-        'Hà Nội',
-      );
-      const r = computeServerChartBundle({
-        birthInput: p,
-        customCoinLines: null,
-        inquiryNowMs: fixedMs,
-        rectAnswers: [],
-        rectStatus: null,
-      });
-      if (r.ok) {
-        const chips = r.bundle.allProvenanceChips as Array<{ nodeId: string }>;
-        if (chips.some((c) => c.nodeId === 'KBR-CC-071')) {
-          matched071 = true;
-        }
-      }
-    }
-    expect(matched071).toBe(true);
+    const witness = makeInput('phiem-thuy', 1992, 6, 15, 12, 30, 'male', 'Hà Nội');
+    const temporal = normalizeBirthTemporal({
+      year: witness.year, month: witness.month, day: witness.day, hour: witness.hour,
+      minute: witness.minute, second: 0, location: witness.birthLocation, calendarMode: 'VN_UTC7',
+    });
+    const sheet = compileChartIR({ temporal, gender: witness.gender, targetYear: 2026 }).ziweiNamPhai;
+    const menh = sheet.palaces[sheet.menhBranch]!;
+    expect([0, 11]).toContain(menh.branchIndex);
+    expect(menh.majorStars.some(s => s.name === 'Tham Lang')).toBe(true);
+    expect(menh.minorStars.some(s => ['Kình Dương','Đà La'].includes(s.name))).toBe(true);
+    const result = computeServerChartBundle({
+      birthInput: witness, customCoinLines: null, inquiryNowMs: fixedMs, rectAnswers: [], rectStatus: null,
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.bundle.allProvenanceChips.some(c => c.nodeId === 'KBR-CC-071')).toBe(true);
   });
 
   it('isolates real-time divination from birth time while preserving deterministic birth chartSha256', () => {
