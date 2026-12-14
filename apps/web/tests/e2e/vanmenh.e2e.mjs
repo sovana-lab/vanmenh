@@ -487,6 +487,7 @@ async function runDesktopSuite(browser, target, tmpDir) {
     await assertThemeApplied(page, 'son-mai');
     await verifyStudioUtilities(page, 'desktop:tien-ich-dark');
     await setTheme(page, 'hoang-giay');
+    console.log('[vanmenh-e2e] Desktop Studio settings and attribution in both themes: PASS');
 
     // Current share dialog must strip the display name when copying the chart link.
     await openStudioBoard(page);
@@ -496,16 +497,24 @@ async function runDesktopSuite(browser, target, tmpDir) {
     await share.getByTestId('share-copy-url-btn').click();
     await share.getByRole('button', { name: 'Đã sao chép liên kết', exact: true }).waitFor({ state: 'visible' });
     const sharedUrl = await page.evaluate(() => navigator.clipboard.readText());
-    assert.ok(new URL(sharedUrl).hash.includes('mask=1'));
+    const sharedLink = new URL(sharedUrl);
+    const sharedParams = new URLSearchParams(sharedLink.hash.slice(1));
+    assert.equal(sharedLink.origin, new URL(baseUrl).origin);
+    assert.equal(sharedParams.get('mask'), '1');
+    assert.equal(sharedParams.get('name'), 'Ẩn danh');
     await page.keyboard.press('Escape');
     await share.waitFor({ state: 'hidden' });
 
     const sharedPage = await context.newPage();
     attachPageTelemetry(sharedPage);
     await sharedPage.goto(sharedUrl, { waitUntil: 'networkidle' });
-    await waitForExactReading(sharedPage);
+    // The link preserves the view in which it was copied: Toàn bàn, not Dễ hiểu.
+    const sharedBoard = sharedPage.getByTestId('astrolabe-grid');
+    await sharedBoard.waitFor({ state: 'visible', timeout: 12_000 });
+    assert.equal(await sharedBoard.locator('.laso-palace').count(), 12);
     assert.match(await sharedPage.getByTestId('studio-topbar-title').innerText(), /ẩn danh/i);
     await sharedPage.close();
+    console.log('[vanmenh-e2e] Desktop masked share link preserves the chart view: PASS');
 
     // 6b) User demo profile (Nguyễn Thanh Thế 31/08/2006 01:45 Thái Bình -> Hà Nội)
     const userRefPage = await context.newPage();
@@ -526,19 +535,25 @@ async function runDesktopSuite(browser, target, tmpDir) {
     await page.getByTestId('toolbar-poster-btn').click();
     const posterDialog = page.getByRole('dialog', { name: /lưu.*ảnh|poster/i });
     await posterDialog.waitFor({ state: 'visible', timeout: 12_000 });
-    await page.waitForFunction(() => {
-      const styleEl = document.querySelector(
-        '[role="dialog"][aria-labelledby="poster-modal-title"] svg[viewBox="0 0 1600 1200"] defs style',
-      );
-      return Boolean(styleEl?.textContent?.includes('data:font/woff2;base64,'));
-    });
-    await waitForLoadedFonts(page, { requireSacPhong: true });
+    const preview = posterDialog.getByTestId('poster-svg-preview-img');
+    await preview.waitFor({ state: 'visible' });
+    await preview.evaluate((img) => img.decode());
     await assertStateLayoutAndAxe(page, 'desktop:poster-modal');
 
     const maskCheckbox = posterDialog.getByLabel('Ẩn họ tên & ngày sinh gốc trên ảnh');
     await maskCheckbox.check();
-    const maskedSvgText = (await posterDialog.locator('svg[viewBox="0 0 1600 1200"]').textContent()) ?? '';
-    assert.ok(maskedSvgText.toLowerCase().includes('hồ sơ ẩn danh'));
+    const [svgDownload] = await Promise.all([
+      page.waitForEvent('download'),
+      posterDialog.getByRole('button', { name: 'Tải file in khổ lớn (.SVG)' }).click(),
+    ]);
+    const svgPath = path.join(tmpDir, svgDownload.suggestedFilename());
+    await svgDownload.saveAs(svgPath);
+    assert.match(svgDownload.suggestedFilename(), /^van-menh-an-danh-.*\.svg$/);
+    const maskedSvgText = fs.readFileSync(svgPath, 'utf8');
+    assert.match(maskedSvgText, /viewBox="0 0 1600 1200"/);
+    assert.match(maskedSvgText, /hồ sơ ẩn danh/i);
+    assert.match(maskedSvgText, /@font-face/);
+    assert.match(maskedSvgText, /data:font\/woff2;base64,/);
 
     await posterDialog.getByRole('button', { name: 'Bản Đồ Địa Hình & Tứ Trụ' }).click();
     await assertStateLayoutAndAxe(page, 'desktop:poster-topographic');
