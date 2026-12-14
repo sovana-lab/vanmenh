@@ -29207,7 +29207,7 @@
     "silo": "nam-phai",
     "stratum": 2,
     "domain": "menh",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -29231,9 +29231,9 @@
         }
       ]
     },
-    "claimVi": "Vũ Tướng đồng cung tại Dần/Thân dung hòa tính quyết đoán tài chính của Vũ Khúc với phong thái công tâm điềm đạm của Thiên Tướng.",
-    "actionableAdviceVi": "Thích hợp vai trò giám đốc tài chính, quản trị điều hành hoặc chuyên gia thẩm định độc lập.",
-    "classicalSource": "Tử Vi Đẩu Số Tân Biên — Thái Thứ Lang · Luận Vũ Tướng Dần Thân",
+    "claimVi": "Vũ Khúc và Thiên Tướng cùng ở Mệnh tại Dần hoặc Thân. Đoạn về Vũ Khúc còn xét Lộc–Mã hoặc Lộc–Quyền. Vị trí này không xác định nghề nghiệp.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Tân Biên PDF 02 trang 7, 38; PDF 03 trang 11; PDF 06 trang 11",
     "rarityPct": 1.247,
     "frequencyBps": 125,
     "classicalStatus": "editorial_synthesis"
@@ -45065,7 +45065,7 @@
     "silo": "cross",
     "stratum": 2,
     "domain": "dien",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -45105,9 +45105,9 @@
         }
       ]
     },
-    "claimVi": "[Song Kiếm Hợp Bích] Điền Trạch có Thái Âm/Thiên Phủ miếu vượng đi cùng Nhật chủ Mậu/Kỷ Thổ thân vượng: duyên nợ sâu dày với đất đai và bất động sản giá trị thực.",
-    "actionableAdviceVi": "Ưu tiên nắm giữ quỹ đất sạch pháp lý rõ ràng làm trụ cột bảo toàn gia sản truyền đời.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Giao Thoa Điền Sản Tinh & Nhật Chủ Hậu Thổ",
+    "claimVi": "Điền Trạch có ít nhất một trong Thái Âm và Thiên Phủ ở thế miếu hoặc vượng. Bát Tự có ngày Mậu hoặc Kỷ và được xếp Thân Vượng. Hai sách xét riêng; không suy ra khả năng tích lũy hay nên giữ đất.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư dòng 3199–3200; Uyên Hải Tử Bình dòng 110–114",
     "rarityPct": 0.813,
     "frequencyBps": 81,
     "classicalStatus": "editorial_synthesis"
@@ -45269,9 +45269,9 @@
         }
       ]
     },
-    "claimVi": "[Giao Thoa Điều Hậu] Phá Quân Thủy tinh nhập Điền Trạch gặp Bát Tự sinh mùa Đông thủy hàn: nhà ở cần đặc biệt chú trọng chống thấm ẩm, hệ thống thoát nước và đón nắng ấm.",
-    "actionableAdviceVi": "Ưu tiên chọn căn hộ tầng trung - cao hướng Nam/Đông Nam thoáng khí và kiểm tra kỹ đường ống nước trước khi mua.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Điền Trạch Thủy Tinh × Đông Lệnh Hàn Thấp",
+    "claimVi": "Phá Quân ở Điền Trạch, đồng thời tháng Bát Tự thuộc Hợi, Tý hoặc Sửu. Sách xét thêm vị trí và sao đi cùng; hai dấu hiệu không cho biết nguy cơ ẩm, ngập hay hướng nhà.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư dòng 3205; Uyên Hải Tử Bình dòng 110–112",
     "rarityPct": 1.968,
     "frequencyBps": 197,
     "classicalStatus": "editorial_synthesis"
@@ -45346,7 +45346,7 @@
     "silo": "cross",
     "stratum": 2,
     "domain": "dien",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -45369,9 +45369,9 @@
         }
       ]
     },
-    "claimVi": "[Song Kiếm Điều Hậu] Bát Tự sinh mùa Đông cần Hỏa giải hàn lại được Thái Dương miếu vượng chiếu cung Điền Trạch: ngôi nhà ngập nắng ấm chính là phong thủy trợ vận tự nhiên tốt nhất.",
-    "actionableAdviceVi": "Chọn không gian sống và phòng làm việc ngập ánh sáng tự nhiên ban ngày để bổ trợ dương khí cho toàn cục.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Nhật Chiếu Gia Trạch × Đông Hàn Dụng Bính",
+    "claimVi": "Thái Dương miếu hoặc vượng ở Điền Trạch, đồng thời tháng Bát Tự thuộc Hợi, Tý hoặc Sửu. Cách xét mùa đông thay đổi theo can ngày. Không suy ra hướng, độ sáng hay tác động của nhà lên vận mệnh.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư dòng 3194; Cùng Thông Bảo Giám dòng 287–289, 1237",
     "rarityPct": 0.883,
     "frequencyBps": 88,
     "classicalStatus": "editorial_synthesis"
@@ -45381,7 +45381,7 @@
     "silo": "cross",
     "stratum": 2,
     "domain": "quan",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -45414,9 +45414,9 @@
         }
       ]
     },
-    "claimVi": "[Song Kiếm Hợp Bích] Tướng tinh Thất Sát/Phá Quân miếu vượng ở Quan Lộc đi cùng Bát Tự Thân Vượng: đủ cả khí phách lẫn sức bền để dẫn dắt cải tổ quy mô lớn.",
-    "actionableAdviceVi": "Đảm nhận các dự án tiên phong mở thị trường hoặc tái cấu trúc doanh nghiệp trong giai đoạn chuyển mình.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Tướng Tinh Đắc Vị × Thân Cường Chế Sát",
+    "claimVi": "Quan Lộc có Thất Sát hoặc Phá Quân ở thế miếu hay vượng; Bát Tự được xếp Thân Vượng. Hai sách xét riêng; không xác định khả năng cải tổ hay nghề phù hợp.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư dòng 3157–3158; Uyên Hải Tử Bình dòng 110–114",
     "rarityPct": 2.775,
     "frequencyBps": 278,
     "classicalStatus": "editorial_synthesis"
@@ -45456,9 +45456,9 @@
         }
       ]
     },
-    "claimVi": "[Giao Thoa Tiết Chế] Cung Quan Lộc mang bộ sao xung kích mạnh nhưng Bát Tự Thân Nhược: khát vọng nghề nghiệp cao song thể lực và hậu thuẫn cần được bảo toàn khôn ngoan.",
-    "actionableAdviceVi": "Chiến thắng bằng trí tuệ quy trình, công cụ tự động hóa và chuyên môn sắc bén thay vì lao lực đối đầu trực diện.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Quyền Sát Tử Vi × Thân Nhược Dụng Ấn",
+    "claimVi": "Quan Lộc có ít nhất một trong Thất Sát, Phá Quân và Liêm Trinh; Bát Tự được xếp Thân Nhược. Nhãn Thân Nhược không nói lên thể lực hay khả năng chịu áp lực.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư dòng 3148, 3157–3158; Uyên Hải Tử Bình dòng 110–114",
     "rarityPct": 10.014,
     "frequencyBps": 1001,
     "classicalStatus": "editorial_synthesis"
@@ -45468,7 +45468,7 @@
     "silo": "cross",
     "stratum": 2,
     "domain": "menh",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -45487,9 +45487,9 @@
         }
       ]
     },
-    "claimVi": "[Song Kiếm Hợp Bích] Đế tinh Tử Vi miếu vượng tọa Mệnh đồng thanh tương ứng với Chính Quan trong Bát Tự: phong thái quản trị chính danh, chuẩn mực và giàu uy tín định chế.",
-    "actionableAdviceVi": "Xây dựng lộ trình lãnh đạo bền vững trong các tập đoàn chuẩn mực, cơ quan quản lý hoặc tổ chức học thuật lớn.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Đế Tinh Tử Vi × Chính Quan Quý Khí",
+    "claimVi": "Tử Vi miếu hoặc vượng ở Mệnh, đồng thời Bát Tự có Chính Quan. Sách luận Chính Quan còn xét nguyệt lệnh và các điều kiện khác; không suy ra năng lực lãnh đạo.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư mục Mệnh từ dòng 2193; Uyên Hải Tử Bình dòng 494–501",
     "rarityPct": 3.502,
     "frequencyBps": 350,
     "classicalStatus": "editorial_synthesis"
@@ -45499,7 +45499,7 @@
     "silo": "cross",
     "stratum": 2,
     "domain": "quan",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -45541,9 +45541,9 @@
         }
       ]
     },
-    "claimVi": "[Song Kiếm Hợp Bích] Mưu tinh/Ấm tinh Thiên Cơ - Thiên Lương cư Quan Lộc hội Ấn Tinh Bát Tự: chiều sâu học thuật kết hợp tư duy hệ thống tạo nên bậc cố vấn chiến lược uyên bác.",
-    "actionableAdviceVi": "Tập trung nghiên cứu kiến trúc hệ thống, y giáo, hoạch định chính sách hoặc đào tạo chuyên gia.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Cơ Lương Thiện Ấm × Ấn Tinh Văn Chương",
+    "claimVi": "Quan Lộc có Thiên Cơ hoặc Thiên Lương miếu hay vượng; Bát Tự có Chính Ấn hoặc Thiên Ấn. Quy tắc không đòi hỏi Cơ và Lương cùng hiện diện, và không xác định khả năng làm cố vấn.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư dòng 3143, 3156; Uyên Hải Tử Bình dòng 888–890",
     "rarityPct": 7.419,
     "frequencyBps": 742,
     "classicalStatus": "editorial_synthesis"
@@ -45553,7 +45553,7 @@
     "silo": "cross",
     "stratum": 2,
     "domain": "quan",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -45568,9 +45568,9 @@
         }
       ]
     },
-    "claimVi": "[Song Kiếm Hợp Bích] Hóa Khoa tại Quan Lộc cộng hưởng Chính Ấn Bát Tự bảo chứng cho danh tiếng học thuật trong sáng, bằng cấp thực chất và uy tín chuyên ngành vững chắc.",
-    "actionableAdviceVi": "Phát triển sự nghiệp gắn liền với xuất bản khoa học, tiêu chuẩn chất lượng hoặc giảng dạy đại học/chuyên sâu.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Hóa Khoa Đệ Nhất Giải Thần × Chính Ấn",
+    "claimVi": "Có Hóa Khoa ở Quan Lộc và Chính Ấn trong Bát Tự. Hai yếu tố không xác định học vị hay danh tiếng của một người.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư dòng 305–306, 627; Uyên Hải Tử Bình dòng 888–890",
     "rarityPct": 5.7,
     "frequencyBps": 570,
     "classicalStatus": "editorial_synthesis"
@@ -45580,7 +45580,7 @@
     "silo": "cross",
     "stratum": 2,
     "domain": "quan",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -45595,9 +45595,9 @@
         }
       ]
     },
-    "claimVi": "[Song Kiếm Hợp Bích] Hóa Quyền tọa Quan Lộc được hậu thuẫn bởi Bát Tự Thân Vượng trao năng lực thực thi quyết liệt, nói đi đôi với làm và kiểm soát tiến độ xuất sắc.",
-    "actionableAdviceVi": "Trực tiếp cầm trịch các dự án trọng điểm nhưng nhớ mở không gian sáng tạo cho cấp dưới phát triển.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Hóa Quyền Chưởng Ấn × Thân Vượng",
+    "claimVi": "Có Hóa Quyền ở Quan Lộc và Bát Tự được xếp Thân Vượng. Không suy ra quyền hạn thực tế hay kỹ năng điều hành từ hai yếu tố này.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư dòng 305–306, 627; Uyên Hải Tử Bình dòng 110–114",
     "rarityPct": 3.305,
     "frequencyBps": 330,
     "classicalStatus": "editorial_synthesis"
@@ -45607,7 +45607,7 @@
     "silo": "cross",
     "stratum": 3,
     "domain": "menh",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -45630,9 +45630,9 @@
         }
       ]
     },
-    "claimVi": "[Đỉnh Cao Giao Thoa] Cách cục Tử Phủ Vũ Tướng hội đủ trên lá số Tử Vi lại gặp Bát Tự vượng/cân bằng: hội tụ trọn vẹn thiên thời cấu trúc và nội lực thực thi đường dài.",
-    "actionableAdviceVi": "Kiên định xây dựng tổ chức có giá trị bền vững hàng chục năm thay vì hài lòng với thành công ngắn hạn.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Tử Phủ Vũ Tướng × Trung Hòa Cường Kiện",
+    "claimVi": "Lá số khớp điều kiện Phủ Tướng của ứng dụng; Bát Tự được xếp Thân Vượng hoặc cân bằng. Đoạn về cách cục còn xét vị trí và độ sáng. Không suy ra thành quả trên một khoảng thời gian nhất định.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư dòng 634; Tân Biên dòng 14425; Uyên Hải Tử Bình dòng 110–114",
     "rarityPct": 7.011,
     "frequencyBps": 701,
     "classicalStatus": "editorial_synthesis"
@@ -45642,7 +45642,7 @@
     "silo": "cross",
     "stratum": 3,
     "domain": "menh",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -45665,9 +45665,9 @@
         }
       ]
     },
-    "claimVi": "[Đỉnh Cao Giao Thoa] Cơ Nguyệt Đồng Lương ở Tử Vi kết hợp Ấn/Thực trong Bát Tự khắc họa mẫu trí thức kỹ trị điềm đạm, tinh thông quy chuẩn và giàu phúc khí.",
-    "actionableAdviceVi": "Phát huy tối đa sở trường thiết kế quy trình, nghiên cứu chuyên sâu và quản trị tri thức trong các tổ chức lớn.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Cơ Nguyệt Đồng Lương × Văn Tinh Thực Ấn",
+    "claimVi": "Lá số khớp mẫu Cơ Nguyệt Đồng Lương của ứng dụng; Bát Tự có Chính Ấn hoặc Thực Thần. Hai nhánh là điều kiện thay thế, không xác nhận một nghề hay kết quả nghề nghiệp.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư dòng 635; Uyên Hải Tử Bình dòng 392–401, 888–890",
     "rarityPct": 11.721,
     "frequencyBps": 1172,
     "classicalStatus": "editorial_synthesis"
@@ -45692,9 +45692,9 @@
         }
       ]
     },
-    "claimVi": "[Giao Thoa Cảnh Báo] Quan Lộc có Hóa Kỵ đồng thời Bát Tự lộ Thương Quan: tài năng chuyên môn sắc sảo nhưng thẳng tính phản biện dễ gây va chạm với cấp quản lý bảo thủ.",
-    "actionableAdviceVi": "Chọn môi trường trọng thực tài kỹ thuật (R&D, công nghệ, tự doanh chuyên môn) thay vì môi trường nặng lễ nghi hành chính.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Quan Lộc Hóa Kỵ × Thương Quan Kiến Quan",
+    "claimVi": "Có Hóa Kỵ ở Quan Lộc và Thương Quan trong Bát Tự. Quy tắc không kiểm tra Chính Quan, nên không xác nhận Thương Quan Kiến Quan hay dự báo xung đột nơi làm việc.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư mục Quan Lộc từ dòng 3140; Uyên Hải Tử Bình dòng 270–277",
     "rarityPct": 6.033,
     "frequencyBps": 603,
     "classicalStatus": "editorial_synthesis"
@@ -45704,7 +45704,7 @@
     "silo": "cross",
     "stratum": 2,
     "domain": "menh",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -45726,9 +45726,9 @@
         }
       ]
     },
-    "claimVi": "[Song Kiếm Hợp Bích] Thái Dương miếu vượng thủ Mệnh đồng khí Nhật chủ Bính/Đinh Hỏa: chính trực, truyền cảm hứng mạnh mẽ và tự nhiên trở thành tâm điểm dẫn dắt.",
-    "actionableAdviceVi": "Duy trì sự lắng nghe điềm tĩnh để nguồn năng lượng nhiệt huyết lan tỏa bền bỉ mà không gây chói gắt.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Nhật Tinh Quang Minh × Bính Đinh Nhật Chủ",
+    "claimVi": "Thái Dương miếu hoặc vượng ở Mệnh, đồng thời can ngày Bát Tự là Bính hoặc Đinh. Sự tương ứng về hành không xác định tính cách hay khả năng lãnh đạo.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư mục Mệnh từ dòng 2193; Uyên Hải Tử Bình dòng 110–114",
     "rarityPct": 0.718,
     "frequencyBps": 72,
     "classicalStatus": "editorial_synthesis"
@@ -45738,7 +45738,7 @@
     "silo": "cross",
     "stratum": 2,
     "domain": "menh",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -45757,9 +45757,9 @@
         }
       ]
     },
-    "claimVi": "[Song Kiếm Hợp Bích] Ấn tinh Thiên Tướng tọa Mệnh đi cùng Chính Quan Bát Tự (\"Quan Ấn tương tùy\"): chữ tín, kỷ luật và tác phong công minh được cấp trên lẫn đối tác tin cậy.",
-    "actionableAdviceVi": "Rất hợp đảm trách vị trí đại diện pháp luật, giám đốc vận hành hoặc quản trị nhân sự - pháp chế.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Thiên Tướng Chưởng Ấn × Chính Quan",
+    "claimVi": "Thiên Tướng miếu hoặc vượng ở Mệnh, đồng thời Bát Tự có Chính Quan. Quy tắc không kiểm tra Ấn trong Bát Tự, nên không xác nhận Quan Ấn tương tùy hay một chức vụ cụ thể.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư mục Mệnh từ dòng 2193; Uyên Hải Tử Bình dòng 494–501",
     "rarityPct": 3.036,
     "frequencyBps": 304,
     "classicalStatus": "editorial_synthesis"
@@ -45769,7 +45769,7 @@
     "silo": "cross",
     "stratum": 2,
     "domain": "quan",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -45784,9 +45784,9 @@
         }
       ]
     },
-    "claimVi": "[Song Kiếm Hóa Giải] Cung Mệnh vướng Triệt Lộ gây thử thách thiếu thời nhưng Bát Tự Thân Vượng cung cấp nội lực dồi dào để bền chí vượt dốc, hậu vận bứt phá mạnh.",
-    "actionableAdviceVi": "Kiên tâm rèn giũa thực lực trước tuổi ba mươi hai; mỗi trở ngại đầu đời đều đang tích lũy sức bật cho trung vận.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Triệt Đương Đầu × Bát Tự Thân Cường",
+    "claimVi": "Cung Mệnh có Triệt Lộ, đồng thời Bát Tự được xếp Thân Vượng. Phép an vị trí không cho biết tuổi gặp trở ngại hay thời điểm thành công.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư mục an Triệt từ dòng 1786; Uyên Hải Tử Bình dòng 110–114",
     "rarityPct": 6.399,
     "frequencyBps": 640,
     "classicalStatus": "editorial_synthesis"
@@ -46160,7 +46160,7 @@
     "silo": "cross",
     "stratum": 2,
     "domain": "menh",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -46182,9 +46182,9 @@
         }
       ]
     },
-    "claimVi": "[Song Kiếm Hợp Bích] Phúc tinh Thiên Đồng miếu vượng thủ Mệnh đồng hành cùng Nhật chủ Nhâm/Quý Thủy: tính tình uyển chuyển như nước, trí tuệ linh hoạt và giàu khả năng thích nghi.",
-    "actionableAdviceVi": "Cần tự đặt cột mốc thời hạn cụ thể để dòng chảy linh hoạt hội tụ thành kết quả rõ nét.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Thiên Đồng Phúc Thủy × Nhâm Quý Trí Thủy",
+    "claimVi": "Thiên Đồng miếu hoặc vượng ở Mệnh, đồng thời can ngày là Nhâm hoặc Quý. Hai dấu hiệu không xác định trí tuệ hay khả năng thích nghi.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư mục Mệnh từ dòng 2193; Uyên Hải Tử Bình dòng 110–114",
     "rarityPct": 0.418,
     "frequencyBps": 42,
     "classicalStatus": "editorial_synthesis"
@@ -46194,7 +46194,7 @@
     "silo": "cross",
     "stratum": 2,
     "domain": "menh",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -46216,9 +46216,9 @@
         }
       ]
     },
-    "claimVi": "[Song Kiếm Hợp Bích] Vũ Khúc Kim tinh miếu vượng tọa Mệnh trùng khớp Nhật chủ Canh/Tân Kim: ý chí kỷ luật sắc gọn, trọng cam kết và cực kỳ dứt khoát trong quản trị.",
-    "actionableAdviceVi": "Bổ sung yếu tố Thủy (sự lắng nghe mềm mại) để phong cách lãnh đạo vừa uy nghiêm vừa thu phục nhân tâm.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Vũ Khúc Cương Kim × Canh Tân Nhật Chủ",
+    "claimVi": "Vũ Khúc miếu hoặc vượng ở Mệnh, đồng thời can ngày là Canh hoặc Tân. Sự tương ứng biểu tượng không xác định phong cách quản trị hay nhu cầu bổ sung hành Thủy.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư mục Mệnh từ dòng 2193; Uyên Hải Tử Bình dòng 110–114",
     "rarityPct": 1.136,
     "frequencyBps": 114,
     "classicalStatus": "editorial_synthesis"
@@ -46228,7 +46228,7 @@
     "silo": "cross",
     "stratum": 2,
     "domain": "menh",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -46250,9 +46250,9 @@
         }
       ]
     },
-    "claimVi": "[Song Kiếm Hợp Bích] Thiên Cơ Mộc tinh miếu vượng tọa Mệnh tương thông Nhật chủ Giáp/Ất Mộc: sức học hỏi vươn lên bền bỉ, giàu lòng nhân ái và sáng tạo cấu trúc không ngừng.",
-    "actionableAdviceVi": "Chọn lĩnh vực giáo dục, kiến trúc phần mềm hoặc phát triển bền vững để phát huy trọn vẹn bản chất nhân mộc.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Thiên Cơ Nhân Mộc × Giáp Ất Sinh Cơ",
+    "claimVi": "Thiên Cơ miếu hoặc vượng ở Mệnh, đồng thời can ngày là Giáp hoặc Ất. Hai dấu hiệu không xác định khả năng sáng tạo hoặc nghề phù hợp.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư mục Mệnh từ dòng 2193; Uyên Hải Tử Bình dòng 110–114",
     "rarityPct": 0.827,
     "frequencyBps": 83,
     "classicalStatus": "editorial_synthesis"
@@ -46262,7 +46262,7 @@
     "silo": "cross",
     "stratum": 2,
     "domain": "phu_the",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -46304,9 +46304,9 @@
         }
       ]
     },
-    "claimVi": "[Song Kiếm Hợp Bích] Cung Phu Thê đắc cát tinh miếu vượng song hành cùng Bát Tự Trung Hòa tạo nên đời sống hôn nhân cân xứng, đôi bên biết tôn trọng và nâng đỡ nhau.",
-    "actionableAdviceVi": "Gìn giữ thói quen đồng thuận tài chính và chia sẻ mục tiêu gia đình theo từng chặng năm năm.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Phu Thê Đắc Vị × Bát Tự Hòa Bình",
+    "claimVi": "Phu Thê có ít nhất một trong Thái Âm, Thái Dương và Thiên Phủ ở thế miếu hoặc vượng; Bát Tự được xếp cân bằng. Điều này không xác định kết quả hôn nhân hay cách hai người cư xử với nhau.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư dòng 2970, 2975–2976; Uyên Hải Tử Bình dòng 110–114",
     "rarityPct": 2.253,
     "frequencyBps": 225,
     "classicalStatus": "editorial_synthesis"
@@ -46346,9 +46346,9 @@
         }
       ]
     },
-    "claimVi": "[Giao Thoa Hôn Nhân] Phu Thê mang sao cá tính mạnh đi cùng Thương Quan trong Bát Tự: cả hai đều sắc sảo và trọng tự do cá nhân, dễ va chạm lời nói nếu gò ép khuôn mẫu cũ.",
-    "actionableAdviceVi": "Xây dựng mô hình bạn đời tri kỷ tôn trọng sự nghiệp độc lập của nhau và giao tiếp bằng sự ghi nhận tích cực.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Cương Tinh Phu Thê × Thương Quan Cá Tính",
+    "claimVi": "Phu Thê có ít nhất một trong Thất Sát, Phá Quân và Vũ Khúc; Bát Tự có Thương Quan. Một lá số không xác định tính cách của cả hai người hay cách họ giải quyết bất đồng.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư dòng 2972, 2981–2982; Uyên Hải Tử Bình dòng 270–277",
     "rarityPct": 16.247,
     "frequencyBps": 1625,
     "classicalStatus": "editorial_synthesis"
@@ -46373,9 +46373,9 @@
         }
       ]
     },
-    "claimVi": "[Giao Thoa Tinh Cảm] Hóa Kỵ tại Phu Thê gặp Bát Tự Thân Nhược phản ánh tâm lý nặng tình, dễ đặt quá nhiều kỳ vọng an toàn cảm xúc lên vai người bạn đời.",
-    "actionableAdviceVi": "Vun đắp sự tự chủ tài chính và đời sống tinh thần cá nhân vững vàng để tình yêu trở nên nhẹ nhàng, tự do hơn.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Phu Thê Hóa Kỵ × Thân Nhược Trọng Tình",
+    "claimVi": "Có Hóa Kỵ ở Phu Thê và Bát Tự được xếp Thân Nhược. Cần phân biệt sao mang Hóa Kỵ. Không suy ra kiểu gắn bó hoặc nhu cầu cảm xúc của một người.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư dòng 2910–2912, 2975–2976; Uyên Hải Tử Bình dòng 110–114",
     "rarityPct": 3.627,
     "frequencyBps": 363,
     "classicalStatus": "editorial_synthesis"
@@ -46385,7 +46385,7 @@
     "silo": "cross",
     "stratum": 2,
     "domain": "thien_di",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -46414,9 +46414,9 @@
         }
       ]
     },
-    "claimVi": "[Song Kiếm Mở Cõi] Thiên Di rực sáng Thiên Mã/Thái Dương kết hợp Bát Tự Thân Vượng khẳng định bản lĩnh vươn ra biển lớn, càng đi xa lập nghiệp càng mở mang vị thế.",
-    "actionableAdviceVi": "Ưu tiên làm việc tại các đô thị trung tâm lớn hoặc thị trường quốc tế để không gian phát triển xứng tầm nội lực.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Thiên Di Động Khí × Bát Tự Cường Vượng",
+    "claimVi": "Thiên Di có Thiên Mã hoặc Thái Dương miếu hay vượng; Bát Tự được xếp Thân Vượng. Điều kiện độ sáng chỉ áp dụng cho Thái Dương, và tổ hợp không xác định nơi nên lập nghiệp.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư dòng 2849, 3089–3090; Uyên Hải Tử Bình dòng 110–114",
     "rarityPct": 4.647,
     "frequencyBps": 465,
     "classicalStatus": "editorial_synthesis"
@@ -46441,9 +46441,9 @@
         }
       ]
     },
-    "claimVi": "[Giao Thoa Định Vị] Thiên Di vướng Hóa Kỵ lại gặp Bát Tự Thân Nhược cho thấy xa nhà đơn độc dễ hao sức; lập nghiệp dựa trên căn cứ địa quen thuộc hoặc làm việc từ xa sẽ thuận lợi hơn.",
-    "actionableAdviceVi": "Phát triển chiều sâu tại địa bàn có sẵn mạng lưới hậu thuẫn gia đình - đồng môn trước khi mở chi nhánh xa.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Thiên Di Hóa Kỵ × Thân Nhược Thủ Căn",
+    "claimVi": "Có Hóa Kỵ ở Thiên Di và Bát Tự được xếp Thân Nhược. Tổ hợp không chứng minh làm việc gần nhà hay từ xa sẽ thuận lợi hơn.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư dòng 2909–2912, 3089–3090; Uyên Hải Tử Bình dòng 110–114",
     "rarityPct": 3.592,
     "frequencyBps": 359,
     "classicalStatus": "editorial_synthesis"
@@ -46453,7 +46453,7 @@
     "silo": "cross",
     "stratum": 2,
     "domain": "thien_di",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -46473,9 +46473,9 @@
         }
       ]
     },
-    "claimVi": "[Song Kiếm Hợp Bích] Thiên Cơ sáng ở Thiên Di gặp Thực Thần Bát Tự giúp đi xa giao lưu học thuật, công nghệ và văn hóa cực kỳ duyên dáng, đi tới đâu cũng có tri âm.",
-    "actionableAdviceVi": "Tích cực tham gia các cộng đồng chuyên gia quốc tế và chia sẻ giải pháp mở để thu hút cơ hội toàn cầu.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Thiên Cơ Ngoại Giao × Thực Thần Hòa Khí",
+    "claimVi": "Thiên Cơ miếu, vượng hoặc đắc ở Thiên Di; Bát Tự có Thực Thần. Đoạn về Thực Thần có điều kiện riêng; không bảo đảm kết quả giao lưu hay hợp tác.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư dòng 3089–3090; Uyên Hải Tử Bình dòng 392–401",
     "rarityPct": 5.17,
     "frequencyBps": 517,
     "classicalStatus": "editorial_synthesis"
@@ -46520,7 +46520,7 @@
     "silo": "cross",
     "stratum": 3,
     "domain": "menh",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -46534,9 +46534,9 @@
         }
       ]
     },
-    "claimVi": "[Đỉnh Cao Quý Cách] Tam Kỳ Gia Hội (Khoa - Quyền - Lộc) trên bàn Tử Vi đồng hành cùng Bát Tự Thân Vượng tạo thế hội tụ hiếm có giữa tài năng, vị thế và sức bền.",
-    "actionableAdviceVi": "Hướng thành tựu cá nhân vào việc kiến tạo di sản tri thức và nâng đỡ thế hệ kế cận.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Tam Kỳ Gia Hội × Thân Vượng Đại Thành",
+    "claimVi": "Lá số khớp mẫu Tam Kỳ Gia Hội của ứng dụng và Bát Tự được xếp Thân Vượng. Đoạn cổ xét Khoa, Quyền, Lộc theo vị trí. Chưa có căn cứ cộng gộp với Thân Vượng để dự đoán thành tựu.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư dòng 627; Uyên Hải Tử Bình dòng 110–114",
     "rarityPct": 1.857,
     "frequencyBps": 186,
     "classicalStatus": "editorial_synthesis"
@@ -46546,7 +46546,7 @@
     "silo": "cross",
     "stratum": 2,
     "domain": "phuc",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -46565,9 +46565,9 @@
         }
       ]
     },
-    "claimVi": "[Song Kiếm Phúc Ấm] Thái Âm miếu vượng cư Phúc Đức song hành Chính Ấn trong Bát Tự biểu thị chiều sâu tĩnh tại của tâm hồn và phúc ấm nhân hậu từ mẫu thân/gia tộc.",
-    "actionableAdviceVi": "Gìn giữ nếp sống hiếu đễ, nghiên cứu văn hóa và dành không gian yên tĩnh tái tạo năng lượng sáng tạo.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Thái Âm Phúc Đức × Từ Mẫu Chính Ấn",
+    "claimVi": "Thái Âm miếu hoặc vượng ở Phúc Đức, đồng thời Bát Tự có Chính Ấn. Liên hệ cổ với vai trò người mẹ không xác định tình cảm hoặc hỗ trợ thực tế của gia đình.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư dòng 3227; Uyên Hải Tử Bình dòng 890",
     "rarityPct": 2.599,
     "frequencyBps": 260,
     "classicalStatus": "editorial_synthesis"
@@ -46577,7 +46577,7 @@
     "silo": "cross",
     "stratum": 2,
     "domain": "quan",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -46592,9 +46592,9 @@
         }
       ]
     },
-    "claimVi": "[Song Kiếm Văn Chương] Văn Xương hội Quan Lộc gặp Thực Thần Bát Tự tạo ngòi bút sắc sảo, khả năng sư phạm truyền đạt mạch lạc và tư duy thiết kế sản phẩm tinh tế.",
-    "actionableAdviceVi": "Viết sách, xây dựng tài liệu chuẩn ngành hoặc phát triển sản phẩm giáo dục - công nghệ phục vụ số đông.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Văn Xương Khoa Giáp × Thực Thần Tú Khí",
+    "claimVi": "Văn Xương hội Quan Lộc theo tam phương, đồng thời Bát Tự có Thực Thần. Quy tắc không đòi Văn Xương tọa cung; hai dấu hiệu không xác định khả năng viết hay giảng dạy.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư dòng 3159; Uyên Hải Tử Bình dòng 392–401",
     "rarityPct": 24.184,
     "frequencyBps": 2418,
     "classicalStatus": "editorial_synthesis"
@@ -46604,7 +46604,7 @@
     "silo": "cross",
     "stratum": 2,
     "domain": "menh",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -46623,9 +46623,9 @@
         }
       ]
     },
-    "claimVi": "[Song Kiếm Trợ Lực] Bát Tự Thân Nhược cần đồng đội lại được Tả Phụ hội Mệnh và Tỷ Kiên trợ thân: sức mạnh lớn nhất nằm ở khả năng liên kết những người cộng sự trung thành.",
-    "actionableAdviceVi": "Luôn xây dựng đội nhóm nồng cốt đi đường dài và chia sẻ thành quả công bằng minh bạch.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Tả Phụ Trợ Tinh × Tỷ Kiên Bang Thân",
+    "claimVi": "Tả Phụ hội Mệnh theo tam phương; Bát Tự có Tỷ Kiên và được xếp Thân Nhược. Quy tắc không xác định người khác sẽ hỗ trợ thế nào, hay mức độ tin cậy của cộng sự.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư dòng 3104, 3161; Uyên Hải Tử Bình dòng 112, 890",
     "rarityPct": 9.812,
     "frequencyBps": 981,
     "classicalStatus": "editorial_synthesis"
@@ -46635,7 +46635,7 @@
     "silo": "cross",
     "stratum": 2,
     "domain": "quan",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -46658,9 +46658,9 @@
         }
       ]
     },
-    "claimVi": "[Song Kiếm Điều Hậu] Bát Tự sinh mùa Đông hàn lạnh gặp Liêm Trinh Âm Hỏa miếu vượng tại Quan Lộc: ngọn lửa nhiệt huyết kỷ cương trong công việc chính là nguồn sưởi ấm vận mệnh.",
-    "actionableAdviceVi": "Giữ nhịp làm việc có mục tiêu rõ ràng mỗi ngày để duy trì ngọn lửa động lực nội sinh.",
-    "classicalSource": "Tổng Hợp Nghiệm Lý Vận Mệnh · Liêm Trinh Tinh Hỏa × Đông Hàn Giải Đống",
+    "claimVi": "Liêm Trinh miếu hoặc vượng ở Quan Lộc và tháng Bát Tự thuộc Hợi, Tý hoặc Sửu. Hành của sao Tử Vi không thay thế bước xét can ngày và điều hậu trong Bát Tự.",
+    "actionableAdviceVi": "Đối chiếu từng yếu tố riêng trong đúng hệ và ưu tiên dữ kiện thực tế.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư dòng 395, 3148; Cùng Thông Bảo Giám dòng 549–554",
     "rarityPct": 1.08,
     "frequencyBps": 108,
     "classicalStatus": "editorial_synthesis"
@@ -49635,7 +49635,7 @@
     "silo": "cross",
     "stratum": 2,
     "domain": "tat_ach",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -49700,9 +49700,9 @@
         }
       ]
     },
-    "claimVi": "[Song Kiếm Hợp Bích · Tật Ách] Chính tinh đắc vị tại cung Tật Ách cộng hưởng nền Bát Tự Thân Vượng: nội lực dồi dào giúp chủ động dẫn dắt và phát huy trọn vẹn nền tảng thể trạng và sức đề kháng thân tâm.",
-    "actionableAdviceVi": "Tận dụng thế chủ động sẵn có để đặt mục tiêu dài hạn rõ ràng và chia sẻ nguồn lực nâng đỡ nền tảng thể trạng và sức đề kháng thân tâm.",
-    "classicalSource": "紫微斗數全書 · 卷二 (Tật Ách:3060) × 淵海子平 · 六親總篇 · Cát Tinh × Thân Vượng",
+    "claimVi": "Trong Tật Ách có ít nhất một trong Tử Vi, Thiên Phủ, Thiên Lương, Thiên Đồng và Thiên Tướng ở thế miếu, vượng hoặc đắc; Bát Tự được xếp Thân Vượng. Đây là hai nhận xét theo hai hệ, không xác định sức khỏe, triệu chứng, sức đề kháng hay mốc tuổi.",
+    "actionableAdviceVi": "Không dùng lá số để đánh giá tình trạng sức khỏe.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư từ dòng 3060; Uyên Hải Tử Bình dòng 110–114",
     "rarityPct": 10.166,
     "frequencyBps": 1017,
     "classicalStatus": "editorial_synthesis"
@@ -49777,9 +49777,9 @@
         }
       ]
     },
-    "claimVi": "[Giao Thoa Cân Bằng · Tật Ách] Cung Tật Ách có chính tinh sáng nâng đỡ nhưng Bát Tự Thân Nhược: khung cảnh thuận lợi sẵn có song cần giữ sức bền và chọn cộng sự tin cậy cho nền tảng thể trạng và sức đề kháng thân tâm.",
-    "actionableAdviceVi": "Không nên tự ôm đồm vượt ngưỡng thể lực; hãy mượn lực hệ thống và người đồng hành để tối ưu nền tảng thể trạng và sức đề kháng thân tâm.",
-    "classicalSource": "紫微斗數全書 · 卷二 (Tật Ách:3060) × 淵海子平 · 六親總篇 · Cát Tinh × Thân Nhược",
+    "claimVi": "Trong Tật Ách có ít nhất một trong Tử Vi, Thiên Phủ, Thiên Lương, Thiên Đồng và Thiên Tướng ở thế miếu, vượng hoặc đắc; Bát Tự được xếp Thân Nhược. Đây là hai nhận xét theo hai hệ, không xác định sức khỏe, triệu chứng, sức đề kháng hay mốc tuổi.",
+    "actionableAdviceVi": "Không dùng lá số để đánh giá tình trạng sức khỏe.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư từ dòng 3060; Uyên Hải Tử Bình dòng 110–114",
     "rarityPct": 11.658,
     "frequencyBps": 1166,
     "classicalStatus": "editorial_synthesis"
@@ -49789,7 +49789,7 @@
     "silo": "cross",
     "stratum": 2,
     "domain": "tat_ach",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -49844,9 +49844,9 @@
         }
       ]
     },
-    "claimVi": "[Giao Thoa Cảnh Báo · Tật Ách] Chính tinh thất địa tại cung Tật Ách trùng nhịp Bát Tự Thân Nhược: biên độ chịu áp lực mỏng, dễ phát sinh mệt mỏi hoặc khúc mắc trong nền tảng thể trạng và sức đề kháng thân tâm.",
-    "actionableAdviceVi": "Giữ nguyên tắc phòng thủ an toàn, tránh quyết định nóng vội và chủ động bồi dưỡng nội lực bảo vệ nền tảng thể trạng và sức đề kháng thân tâm.",
-    "classicalSource": "紫微斗數全書 · 卷二 (Tật Ách:3060) × 淵海子平 · 六親總篇 · Hãm Tinh × Thân Nhược",
+    "claimVi": "Trong Tật Ách có ít nhất một trong Thiên Cơ, Thái Dương, Liêm Trinh, Thất Sát và Phá Quân ở thế hãm; Bát Tự được xếp Thân Nhược. Đây là hai nhận xét theo hai hệ, không xác định sức khỏe, triệu chứng, sức đề kháng hay mốc tuổi.",
+    "actionableAdviceVi": "Không dùng lá số để đánh giá tình trạng sức khỏe.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư từ dòng 3060; Uyên Hải Tử Bình dòng 110–114",
     "rarityPct": 5.484,
     "frequencyBps": 548,
     "classicalStatus": "editorial_synthesis"
@@ -49911,9 +49911,9 @@
         }
       ]
     },
-    "claimVi": "[Giao Thoa Chế Hóa · Tật Ách] Cung Tật Ách có chính tinh hãm nhưng Bát Tự Thân Vượng đủ sức gánh thử thách: biến động buổi đầu trở thành lò rèn bản lĩnh cho nền tảng thể trạng và sức đề kháng thân tâm.",
-    "actionableAdviceVi": "Dùng sự điềm tĩnh và kỷ luật dài hạn để hóa giải từng nút thắt thay vì đối đầu cứng nhắc trong nền tảng thể trạng và sức đề kháng thân tâm.",
-    "classicalSource": "紫微斗數全書 · 卷二 (Tật Ách:3060) × 淵海子平 · 六親總篇 · Hãm Tinh × Thân Vượng",
+    "claimVi": "Trong Tật Ách có ít nhất một trong Thiên Cơ, Thái Dương, Liêm Trinh, Thất Sát và Phá Quân ở thế hãm; Bát Tự được xếp Thân Vượng. Đây là hai nhận xét theo hai hệ, không xác định sức khỏe, triệu chứng, sức đề kháng hay mốc tuổi.",
+    "actionableAdviceVi": "Không dùng lá số để đánh giá tình trạng sức khỏe.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư từ dòng 3060; Uyên Hải Tử Bình dòng 110–114",
     "rarityPct": 4.649,
     "frequencyBps": 465,
     "classicalStatus": "editorial_synthesis"
@@ -49923,7 +49923,7 @@
     "silo": "cross",
     "stratum": 2,
     "domain": "tat_ach",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -49947,9 +49947,9 @@
         }
       ]
     },
-    "claimVi": "[Song Kiếm Hợp Bích · Tật Ách VCD] Cung Tật Ách Vô Chính Diệu linh hoạt mượn lực đối cung kết hợp Bát Tự vững khí: dễ thích ứng khéo léo theo từng hoàn cảnh để vun đắp nền tảng thể trạng và sức đề kháng thân tâm.",
-    "actionableAdviceVi": "Chọn lọc môi trường và những mối quan hệ chuẩn mực xung quanh để kích hoạt tối đa sự linh hoạt của nền tảng thể trạng và sức đề kháng thân tâm.",
-    "classicalSource": "紫微斗數全書 · 卷二 (Tật Ách:3060) × 淵海子平 · 六親總篇 · Vô Chính Diệu × Bát Tự Vững Khí",
+    "claimVi": "Tật Ách không có chính tinh, còn Bát Tự được xếp Thân Vượng hoặc cân bằng. Đây là hai nhận xét theo hai hệ, không xác định sức khỏe, triệu chứng, sức đề kháng hay mốc tuổi.",
+    "actionableAdviceVi": "Không dùng lá số để đánh giá tình trạng sức khỏe.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư từ dòng 3060; Uyên Hải Tử Bình dòng 110–114",
     "rarityPct": 9.203,
     "frequencyBps": 920,
     "classicalStatus": "editorial_synthesis"
@@ -49974,9 +49974,9 @@
         }
       ]
     },
-    "claimVi": "[Giao Thoa Cảnh Báo · Tật Ách VCD] Cung Tật Ách Vô Chính Diệu gặp Bát Tự Thân Nhược: phương diện nền tảng thể trạng và sức đề kháng thân tâm dễ chịu chi phối từ ngoại cảnh nếu thiếu nguyên tắc ranh giới ổn định.",
-    "actionableAdviceVi": "Thiết lập thói quen định kỳ vững chắc và chọn người cố vấn tin cậy làm điểm tựa cho nền tảng thể trạng và sức đề kháng thân tâm.",
-    "classicalSource": "紫微斗數全書 · 卷二 (Tật Ách:3060) × 淵海子平 · 六親總篇 · Vô Chính Diệu × Thân Nhược",
+    "claimVi": "Tật Ách không có chính tinh, còn Bát Tự được xếp Thân Nhược. Đây là hai nhận xét theo hai hệ, không xác định sức khỏe, triệu chứng, sức đề kháng hay mốc tuổi.",
+    "actionableAdviceVi": "Không dùng lá số để đánh giá tình trạng sức khỏe.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư từ dòng 3060; Uyên Hải Tử Bình dòng 110–114",
     "rarityPct": 7.423,
     "frequencyBps": 742,
     "classicalStatus": "editorial_synthesis"
@@ -49986,7 +49986,7 @@
     "silo": "cross",
     "stratum": 2,
     "domain": "tat_ach",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -50011,9 +50011,9 @@
         }
       ]
     },
-    "claimVi": "[Song Kiếm Hợp Bích · Tật Ách Lộc Khoa] Hóa Lộc hoặc Hóa Khoa nhập cung Tật Ách đồng điệu Chính Ấn trong Bát Tự: tạo thiện duyên rõ nét, tăng uy tín và nguồn lực thuận lợi cho nền tảng thể trạng và sức đề kháng thân tâm.",
-    "actionableAdviceVi": "Phát huy sự minh bạch, chữ tín và tinh thần chia sẻ để nhân rộng giá trị lâu dài cho nền tảng thể trạng và sức đề kháng thân tâm.",
-    "classicalSource": "紫微斗數全書 · 卷二 (Tật Ách:3060) × 淵海子平 · 六親總篇 · Tứ Hóa Lộc Khoa × Chính Ấn",
+    "claimVi": "Có Hóa Lộc hoặc Hóa Khoa tại Tật Ách, và Bát Tự có Chính Ấn. Đây là hai nhận xét theo hai hệ, không xác định sức khỏe, triệu chứng, sức đề kháng hay mốc tuổi.",
+    "actionableAdviceVi": "Không dùng lá số để đánh giá tình trạng sức khỏe.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư từ dòng 3060; Uyên Hải Tử Bình dòng 110–114",
     "rarityPct": 11.765,
     "frequencyBps": 1176,
     "classicalStatus": "editorial_synthesis"
@@ -50023,7 +50023,7 @@
     "silo": "cross",
     "stratum": 2,
     "domain": "tat_ach",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -50038,9 +50038,9 @@
         }
       ]
     },
-    "claimVi": "[Giao Thoa Cảnh Báo · Tật Ách Hóa Kỵ] Hóa Kỵ cư cung Tật Ách giao thoa cùng Thiên Ấn trong Tứ Trụ: dễ nảy sinh áp lực cầu toàn, va chạm lời nói hoặc vướng mắc tâm lý quanh nền tảng thể trạng và sức đề kháng thân tâm.",
-    "actionableAdviceVi": "Giải quyết sớm các khác biệt bằng đối thoại bình tĩnh, văn bản rõ ràng và không giữ chấp niệm trong nền tảng thể trạng và sức đề kháng thân tâm.",
-    "classicalSource": "紫微斗數全書 · 卷二 (Tật Ách:3060) × 淵海子平 · 六親總篇 · Hóa Kỵ × Thiên Ấn",
+    "claimVi": "Có Hóa Kỵ tại Tật Ách, và Bát Tự có Thiên Ấn. Đây là hai nhận xét theo hai hệ, không xác định sức khỏe, triệu chứng, sức đề kháng hay mốc tuổi.",
+    "actionableAdviceVi": "Không dùng lá số để đánh giá tình trạng sức khỏe.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư từ dòng 3060; Uyên Hải Tử Bình dòng 110–114",
     "rarityPct": 5.802,
     "frequencyBps": 580,
     "classicalStatus": "editorial_synthesis"
@@ -50050,7 +50050,7 @@
     "silo": "cross",
     "stratum": 2,
     "domain": "tat_ach",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -50085,9 +50085,9 @@
         }
       ]
     },
-    "claimVi": "[Song Kiếm Hợp Bích · Tật Ách Cát Hội] Tam phương cung Tật Ách hội Tả Hữu Xương Khúc đồng ứng Chính Ấn Bát Tự: có quý nhân, tri thức và mạng lưới tương trợ vững bền cho nền tảng thể trạng và sức đề kháng thân tâm.",
-    "actionableAdviceVi": "Chủ động trau dồi chuyên môn và duy trì tương tác đều đặn với những cộng sự cùng giá trị trong nền tảng thể trạng và sức đề kháng thân tâm.",
-    "classicalSource": "紫微斗數全書 · 卷二 (Tật Ách:3060) × 淵海子平 · 六親總篇 · Phụ Bật Xương Khúc × Chính Ấn",
+    "claimVi": "Có ít nhất một trong Tả Phụ, Hữu Bật, Văn Xương và Văn Khúc hội Tật Ách theo tam phương, và Bát Tự có Chính Ấn. Đây là hai nhận xét theo hai hệ, không xác định sức khỏe, triệu chứng, sức đề kháng hay mốc tuổi.",
+    "actionableAdviceVi": "Không dùng lá số để đánh giá tình trạng sức khỏe.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư từ dòng 3060; Uyên Hải Tử Bình dòng 110–114",
     "rarityPct": 53.038,
     "frequencyBps": 5304,
     "classicalStatus": "editorial_synthesis"
@@ -50129,9 +50129,9 @@
         }
       ]
     },
-    "claimVi": "[Giao Thoa Điều Hậu · Tật Ách Xuân Hạ] Cung Tật Ách có Tuần hoặc Triệt án ngữ đi cùng Bát Tự sinh tiết Xuân–Hạ dương khí vượng: nhịp khởi phát cần độ lắng chín muồi mới bứt phá bền ở nền tảng thể trạng và sức đề kháng thân tâm.",
-    "actionableAdviceVi": "Tiết chế sự nóng vội trước tuổi ba mươi, ưu tiên xây dựng nền tảng chắc chắn từng bước cho nền tảng thể trạng và sức đề kháng thân tâm.",
-    "classicalSource": "紫微斗數全書 · 卷二 (Tật Ách:3060) × 淵海子平 · 六親總篇 · Tuần Triệt × Xuân Hạ Lệnh",
+    "claimVi": "Có Tuần hoặc Triệt tại Tật Ách, và tháng Bát Tự thuộc nhóm xuân hoặc hạ trong quy tắc. Đây là hai nhận xét theo hai hệ, không xác định sức khỏe, triệu chứng, sức đề kháng hay mốc tuổi.",
+    "actionableAdviceVi": "Không dùng lá số để đánh giá tình trạng sức khỏe.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư từ dòng 3060; Uyên Hải Tử Bình dòng 110–114",
     "rarityPct": 15.499,
     "frequencyBps": 1550,
     "classicalStatus": "editorial_synthesis"
@@ -50173,9 +50173,9 @@
         }
       ]
     },
-    "claimVi": "[Giao Thoa Điều Hậu · Tật Ách Thu Đông] Cung Tật Ách gặp Tuần hoặc Triệt kết hợp Bát Tự sinh tiết Thu–Đông âm khí tĩnh: xu hướng thận trọng kín đáo giúp bảo toàn gốc rễ cho nền tảng thể trạng và sức đề kháng thân tâm.",
-    "actionableAdviceVi": "Chủ động mở rộng giao tiếp ấm áp và tạo động lực hành động đều đặn để khai thông nền tảng thể trạng và sức đề kháng thân tâm.",
-    "classicalSource": "紫微斗數全書 · 卷二 (Tật Ách:3060) × 淵海子平 · 六親總篇 · Tuần Triệt × Thu Đông Lệnh",
+    "claimVi": "Có Tuần hoặc Triệt tại Tật Ách, và tháng Bát Tự thuộc nhóm thu hoặc đông trong quy tắc. Đây là hai nhận xét theo hai hệ, không xác định sức khỏe, triệu chứng, sức đề kháng hay mốc tuổi.",
+    "actionableAdviceVi": "Không dùng lá số để đánh giá tình trạng sức khỏe.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư từ dòng 3060; Uyên Hải Tử Bình dòng 110–114",
     "rarityPct": 15.136,
     "frequencyBps": 1514,
     "classicalStatus": "editorial_synthesis"
@@ -50185,7 +50185,7 @@
     "silo": "cross",
     "stratum": 2,
     "domain": "tat_ach",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -50216,9 +50216,9 @@
         }
       ]
     },
-    "claimVi": "[Song Kiếm Hợp Bích · Tật Ách Lộc Mã] Tam phương cung Tật Ách đắc Lộc Tồn hoặc Thiên Mã kết hợp Nhật chủ Dương Can (Giáp–Bính–Mậu–Canh–Nhâm): giàu năng lượng mở rộng và kiến tạo thực tế cho nền tảng thể trạng và sức đề kháng thân tâm.",
-    "actionableAdviceVi": "Nắm bắt cơ hội dịch chuyển, hợp tác liên vùng và gắn tăng trưởng với kỷ luật giữ thành quả trong nền tảng thể trạng và sức đề kháng thân tâm.",
-    "classicalSource": "紫微斗數全書 · 卷二 (Tật Ách:3060) × 淵海子平 · 六親總篇 · Lộc Mã Tam Phương × Dương Can Nhật Chủ",
+    "claimVi": "Có Lộc Tồn hoặc Thiên Mã hội Tật Ách theo tam phương; can ngày là Giáp, Bính, Mậu, Canh hoặc Nhâm. Đây là hai nhận xét theo hai hệ, không xác định sức khỏe, triệu chứng, sức đề kháng hay mốc tuổi.",
+    "actionableAdviceVi": "Không dùng lá số để đánh giá tình trạng sức khỏe.",
+    "classicalSource": "Đối chiếu một phần · Toàn Thư từ dòng 3060; Uyên Hải Tử Bình dòng 110–114",
     "rarityPct": 28.377,
     "frequencyBps": 2838,
     "classicalStatus": "editorial_synthesis"
@@ -53791,9 +53791,9 @@
       "op": "liuyao_has_moving",
       "value": false
     },
-    "claimVi": "[Lục Hào · Quẻ Tĩnh] Lục hào an tĩnh không phát động: cục diện hiện tại giữ nguyên trạng thái ổn định, kết quả phụ thuộc trực tiếp vào vượng suy của hào Thế trước Nhật Nguyệt.",
-    "actionableAdviceVi": "Không nên cưỡng cầu thay đổi đột ngột lúc này; hãy củng cố nội lực sẵn có và quan sát đúng thời điểm giao tiết.",
-    "classicalSource": "Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Chương Động Tĩnh Sinh Khắc",
+    "claimVi": "Quẻ không có hào động. Hào tĩnh vẫn có thể được xét sinh khắc; cần chọn hào liên quan đến việc hỏi, không chỉ xét Thế.",
+    "actionableAdviceVi": "Khi đối chiếu sách, xác định việc hỏi và các hào liên quan trước.",
+    "classicalSource": "Đối chiếu một phần · Tăng San Bốc Dịch dòng 4675, 4687",
     "rarityPct": 17.774,
     "frequencyBps": 1777,
     "classicalStatus": "editorial_synthesis"
@@ -53808,9 +53808,9 @@
       "op": "liuyao_has_moving",
       "value": true
     },
-    "claimVi": "[Lục Hào · Quẻ Động] Trong quẻ có hào phát động (\"Thần cơ triệu ư động\"): sự việc đang chuyển dịch sang pha mới, hướng biến của hào động quyết định kết cục cuối cùng.",
-    "actionableAdviceVi": "Tập trung nguồn lực vào mắt xích đang biến chuyển mạnh nhất thay vì dàn trải theo quán tính cũ.",
-    "classicalSource": "Hoàng Kim Sách · Tổng Đoạn Thiên Khải (Động Tĩnh Chi Cơ)",
+    "claimVi": "Quẻ có ít nhất một hào động. Hào biến là một phần của cách luận; cần xét hào liên quan và toàn quẻ, không dùng riêng cờ này để kết luận.",
+    "actionableAdviceVi": "Khi đối chiếu sách, xác định việc hỏi và các hào liên quan trước.",
+    "classicalSource": "Đối chiếu một phần · Tăng San Bốc Dịch dòng 255, 5957; Hoàng Kim Sách, Tổng Đoạn Thiên Kim Phú",
     "rarityPct": 82.226,
     "frequencyBps": 8223,
     "classicalStatus": "editorial_synthesis"
@@ -53888,14 +53888,14 @@
     "silo": "liuyao",
     "stratum": 1,
     "domain": "phu_the",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "liuyao_the_ung_relation",
       "relation": "TY_HOA"
     },
-    "claimVi": "[Lục Hào · Thế Ứng Tỷ Hòa] Hào Thế và hào Ứng đồng hành ngũ hành: đôi bên ngang sức đồng lòng, dễ tìm được tiếng nói chung trên cơ sở bình đẳng.",
-    "actionableAdviceVi": "Phân định rõ vai trò chuyên trách của từng bên để tránh chồng chéo thẩm quyền khi cùng chung chí hướng.",
-    "classicalSource": "Bốc Phệ Chính Tông · Thế Ứng Tỷ Hòa Luận",
+    "claimVi": "Hào Thế và hào Ứng cùng hành. Đồng hành không đồng nghĩa ngang sức, chung ý định hay hòa hợp. Các đoạn sách còn xét việc hỏi và các hào khác.",
+    "actionableAdviceVi": "Khi đối chiếu sách, xác định việc hỏi và các hào liên quan trước.",
+    "classicalSource": "Đối chiếu một phần · Bốc Phệ Chính Tông quyển 1, Thế Ứng Sinh Khắc Không Vong Động Tĩnh Quyết",
     "rarityPct": 14.164,
     "frequencyBps": 1416,
     "classicalStatus": "editorial_synthesis"
@@ -53905,14 +53905,14 @@
     "silo": "liuyao",
     "stratum": 1,
     "domain": "menh",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "liuyao_state_flag",
       "flag": "theVuongTuong"
     },
-    "claimVi": "[Lục Hào · Thế Vượng Tướng] Hào Thế đắc lệnh Vượng/Tướng theo Nguyệt Kiến: nội lực bản thân, vị thế chuẩn bị và thời cơ đương lệnh đều đang sung sức.",
-    "actionableAdviceVi": "Tận dụng giai đoạn phong độ cao này để giải quyết dứt điểm những quyết định chiến lược quan trọng nhất.",
-    "classicalSource": "Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Nguyệt Tướng Chương",
+    "claimVi": "Theo phân loại theo tháng của ứng dụng, hào Thế thuộc nhóm vượng hoặc tướng. Đây không phải thước đo năng lực hay dấu hiệu để quyết định việc trọng yếu.",
+    "actionableAdviceVi": "Khi đối chiếu sách, xác định việc hỏi và các hào liên quan trước.",
+    "classicalSource": "Đối chiếu một phần · Tăng San Bốc Dịch dòng 4733–4745",
     "rarityPct": 42.218,
     "frequencyBps": 4222,
     "classicalStatus": "editorial_synthesis"
@@ -53922,14 +53922,14 @@
     "silo": "liuyao",
     "stratum": 1,
     "domain": "tat_ach",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "liuyao_state_flag",
       "flag": "theHuuTu"
     },
-    "claimVi": "[Lục Hào · Thế Hưu Tù] Hào Thế rơi vào thế Hưu/Tù thất lệnh: sức lực hiện thời hoặc nguồn vốn dự phòng chưa đủ dày để phát động chiến dịch lớn.",
-    "actionableAdviceVi": "Ưu tiên bồi dưỡng nội lực, chuẩn bị thêm hồ sơ dữ liệu và đợi tiết khí kế tiếp thuận hành mới xuất phát.",
-    "classicalSource": "Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Tứ Thời Vượng Tướng Chương",
+    "claimVi": "Theo phân loại theo tháng của ứng dụng, hào Thế không thuộc nhóm vượng hoặc tướng. Sách còn xét sinh trợ và các trạng thái khác nhau; cờ này không đo sức lực, vốn hay thời điểm hành động.",
+    "actionableAdviceVi": "Khi đối chiếu sách, xác định việc hỏi và các hào liên quan trước.",
+    "classicalSource": "Đối chiếu một phần · Tăng San Bốc Dịch dòng 915, 1004, 4733–4745",
     "rarityPct": 57.782,
     "frequencyBps": 5778,
     "classicalStatus": "editorial_synthesis"
@@ -53990,14 +53990,14 @@
     "silo": "liuyao",
     "stratum": 1,
     "domain": "thien_di",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "liuyao_state_flag",
       "flag": "ungNguyetPha"
     },
-    "claimVi": "[Lục Hào · Ứng Phùng Nguyệt Phá] Hào Ứng bị Nguyệt Phá: địa điểm dự định đến hoặc tổ chức đối tác đang có xáo trộn nội bộ chưa ổn định.",
-    "actionableAdviceVi": "Chuẩn bị phương án đối tác thay thế (Plan B) và kiểm tra kỹ tình hình thực địa trước khi dịch chuyển.",
-    "classicalSource": "Bốc Phệ Chính Tông · Nguyệt Phá Luận",
+    "claimVi": "Hào Ứng gặp Nguyệt Phá. Trong mục xuất hành, Ứng có thể chỉ nơi đến; cờ này không chứng minh địa điểm hoặc tổ chức đang xáo trộn.",
+    "actionableAdviceVi": "Khi đối chiếu sách, xác định việc hỏi và các hào liên quan trước.",
+    "classicalSource": "Đối chiếu một phần · Tăng San Bốc Dịch dòng 251–255, 3811",
     "rarityPct": 8.414,
     "frequencyBps": 841,
     "classicalStatus": "editorial_synthesis"
@@ -54007,14 +54007,14 @@
     "silo": "liuyao",
     "stratum": 1,
     "domain": "thien_di",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "liuyao_state_flag",
       "flag": "theDong"
     },
-    "claimVi": "[Lục Hào · Hào Thế Phát Động] Hào Thế tự động biến: chính bản thân đương số chủ động xoay chuyển cục diện, thay đổi chiến thuật hoặc dịch chuyển vị trí.",
-    "actionableAdviceVi": "Đảm bảo bước chuyển mình có đích đến rõ ràng (xem kỹ hào biến sinh hay khắc hào Thế).",
-    "classicalSource": "Hoàng Kim Sách · Thế Động Tự Biến Luận",
+    "claimVi": "Hào Thế phát động. Cách luận phụ thuộc câu hỏi và hào biến, không cho biết người hỏi có chủ động đổi kế hoạch hay không.",
+    "actionableAdviceVi": "Khi đối chiếu sách, xác định việc hỏi và các hào liên quan trước.",
+    "classicalSource": "Đối chiếu một phần · Tăng San Bốc Dịch dòng 2833; Hoàng Kim Sách, Tổng Đoạn Thiên Kim Phú",
     "rarityPct": 25.022,
     "frequencyBps": 2502,
     "classicalStatus": "editorial_synthesis"
@@ -54029,9 +54029,9 @@
       "op": "liuyao_state_flag",
       "flag": "ungDong"
     },
-    "claimVi": "[Lục Hào · Hào Ứng Phát Động] Hào Ứng phát động: phía đối tác, thị trường hoặc môi trường bên ngoài đang có sự điều chỉnh kế hoạch hoặc thay đổi điều khoản.",
-    "actionableAdviceVi": "Theo dõi sát động thái mới của đối tác để cập nhật phương án đàm phán kịp thời.",
-    "classicalSource": "Hoàng Kim Sách · Ứng Động Tha Biến Luận",
+    "claimVi": "Hào Ứng phát động. Ứng được hiểu theo việc hỏi; cờ này không cho biết thị trường hay đối tác đã đổi điều khoản.",
+    "actionableAdviceVi": "Khi đối chiếu sách, xác định việc hỏi và các hào liên quan trước.",
+    "classicalSource": "Đối chiếu một phần · Hoàng Kim Sách, Tổng Đoạn Thiên Kim Phú; Bốc Phệ Chính Tông, Từ Tụng",
     "rarityPct": 24.834,
     "frequencyBps": 2483,
     "classicalStatus": "editorial_synthesis"
@@ -54080,9 +54080,9 @@
       "op": "liuyao_state_flag",
       "flag": "hoaHoiDauSinh"
     },
-    "claimVi": "[Lục Hào · Động Hóa Hồi Đầu Sinh] Có hào biến sinh lại hào động tương ứng. Điều kiện này chưa xác định hào đó có lợi cho việc hỏi hay không.",
-    "actionableAdviceVi": "Xét hào liên quan đến việc hỏi và toàn quẻ trước khi áp dụng nhận xét.",
-    "classicalSource": "Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Động Biến Sinh Khắc Chương",
+    "claimVi": "Có hào biến sinh lại hào động tương ứng. Cờ không xác định hào đó có phải hào cần xét. Không suy ra nguồn vốn, dòng tiền hay kết quả đầu tư.",
+    "actionableAdviceVi": "Khi đối chiếu sách, xác định việc hỏi và các hào liên quan trước.",
+    "classicalSource": "Đối chiếu một phần · Tăng San Bốc Dịch dòng 785, 994, 1257",
     "rarityPct": 25.473,
     "frequencyBps": 2547,
     "classicalStatus": "editorial_synthesis"
@@ -54092,14 +54092,14 @@
     "silo": "liuyao",
     "stratum": 1,
     "domain": "menh",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "liuyao_state_flag",
       "flag": "hoaHoiDauKhac"
     },
-    "claimVi": "[Lục Hào · Động Hóa Hồi Đầu Khắc] Hào động biến ra hào quay lại khắc chính nó: cảnh báo sự tự mâu thuẫn nội tại hoặc quyết định nửa chừng tự triệt tiêu kết quả ban đầu.",
-    "actionableAdviceVi": "Rà soát lại tính nhất quán của kế hoạch trước khi bấm nút thực thi để tránh tự gây thiệt hại giữa đường.",
-    "classicalSource": "Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Hồi Đầu Khắc Luận",
+    "claimVi": "Có hào biến khắc lại hào động tương ứng. Cờ không xác định hào đó có phải hào cần xét và không chứng minh một người tự gây trở ngại.",
+    "actionableAdviceVi": "Khi đối chiếu sách, xác định việc hỏi và các hào liên quan trước.",
+    "classicalSource": "Đối chiếu một phần · Tăng San Bốc Dịch dòng 785, 994, 1257",
     "rarityPct": 27.97,
     "frequencyBps": 2797,
     "classicalStatus": "editorial_synthesis"
@@ -54109,7 +54109,7 @@
     "silo": "liuyao",
     "stratum": 2,
     "domain": "quan",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -54123,9 +54123,9 @@
         }
       ]
     },
-    "claimVi": "[Lục Hào · Thế Vượng Ứng Sinh] Thượng cát cách trong Bốc Dịch: bản thân vững vàng đắc thời lại được đối tác/thị trường nhiệt thành hậu thuẫn.",
-    "actionableAdviceVi": "Đây là thời điểm vàng để ký kết hợp tác chiến lược, ra mắt sản phẩm hoặc mở rộng quy mô.",
-    "classicalSource": "Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Dụng Thần Thế Ứng Hợp Tham",
+    "claimVi": "Hào Thế được xếp vượng hoặc tướng theo tháng, và Ứng sinh Thế. Trong mục buôn bán sách còn xét Tài và Phúc. Không suy ra đối tác ủng hộ hay đã đến lúc ký kết.",
+    "actionableAdviceVi": "Khi đối chiếu sách, xác định việc hỏi và các hào liên quan trước.",
+    "classicalSource": "Đối chiếu một phần · Tăng San Bốc Dịch dòng 953, 3460–3464",
     "rarityPct": 10.36,
     "frequencyBps": 1036,
     "classicalStatus": "editorial_synthesis"
@@ -54135,7 +54135,7 @@
     "silo": "liuyao",
     "stratum": 2,
     "domain": "tat_ach",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -54149,9 +54149,9 @@
         }
       ]
     },
-    "claimVi": "[Lục Hào · Thế Suy Ứng Khắc] Nội lực đang hưu tù lại chịu áp lực khắc chế từ ngoại cảnh: tuyệt đối kỵ mạo hiểm đối đầu hay dốc cạn vốn lúc này.",
-    "actionableAdviceVi": "Áp dụng chiến lược \"ẩn nhẫn dưỡng thời\", thu gọn đầu mối rủi ro và tìm cố vấn chuyên môn bảo vệ.",
-    "classicalSource": "Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Kỵ Thần Đương Quyền Chương",
+    "claimVi": "Hào Thế không thuộc nhóm vượng hoặc tướng theo tháng, và Ứng khắc Thế. Sách còn xét sinh trợ và các hào liên quan. Không suy ra tổn thất hay nên tránh một giao dịch.",
+    "actionableAdviceVi": "Khi đối chiếu sách, xác định việc hỏi và các hào liên quan trước.",
+    "classicalSource": "Đối chiếu một phần · Tăng San Bốc Dịch dòng 915, 1004, 3460–3464",
     "rarityPct": 15.083,
     "frequencyBps": 1508,
     "classicalStatus": "editorial_synthesis"
@@ -54239,7 +54239,7 @@
     "silo": "liuyao",
     "stratum": 2,
     "domain": "tai",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -54253,9 +54253,9 @@
         }
       ]
     },
-    "claimVi": "[Lục Hào · Thân Suy Tiết Khí] Hào Thế vốn đang hưu tù lại còn sinh xuất cho hào Ứng: cảnh báo tình trạng tự làm hao mòn vốn liếng và sức lực vì chạy theo yêu cầu bên ngoài.",
-    "actionableAdviceVi": "Dừng ngay các khoản chi chiều lòng đối tác không mang lại cam kết đối ứng tương xứng.",
-    "classicalSource": "Bốc Phệ Chính Tông · Cầu Tài Thân Nhược Tiết Khí",
+    "claimVi": "Hào Thế không thuộc nhóm vượng hoặc tướng theo tháng, và Thế sinh Ứng. Chưa đủ điều kiện để kết luận hao vốn hay đưa ra chỉ dẫn thanh toán.",
+    "actionableAdviceVi": "Khi đối chiếu sách, xác định việc hỏi và các hào liên quan trước.",
+    "classicalSource": "Đối chiếu một phần · Tăng San Bốc Dịch dòng 915, 1004, 3460–3464; Bốc Phệ Chính Tông, Cầu Tài",
     "rarityPct": 6.219,
     "frequencyBps": 622,
     "classicalStatus": "editorial_synthesis"
@@ -54343,7 +54343,7 @@
     "silo": "liuyao",
     "stratum": 2,
     "domain": "phuc",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -54361,9 +54361,9 @@
         }
       ]
     },
-    "claimVi": "[Lục Hào · Tĩnh Quái Thế Vượng Tỷ Hòa] Quẻ tĩnh bình ổn, Thế vượng và Thế - Ứng đồng hành: gia đạo an hòa, công việc hiện tại vững chãi không cần xáo trộn.",
-    "actionableAdviceVi": "Duy trì nhịp vận hành chuẩn mực hiện có và trân trọng sự đồng thuận bình yên của tập thể.",
-    "classicalSource": "Bốc Phệ Chính Tông · Lục Hào An Tĩnh Cát Đoạn",
+    "claimVi": "Quẻ không có hào động; Thế thuộc nhóm vượng hoặc tướng theo tháng và cùng hành với Ứng. Các điều kiện đó không xác định gia đình, công việc hay quan hệ hiện tại có ổn định không.",
+    "actionableAdviceVi": "Khi đối chiếu sách, xác định việc hỏi và các hào liên quan trước.",
+    "classicalSource": "Đối chiếu một phần · Tăng San Bốc Dịch dòng 4675, 4687; Bốc Phệ Chính Tông quyển 1, Lục Hào An Tĩnh Quyết",
     "rarityPct": 1.188,
     "frequencyBps": 119,
     "classicalStatus": "editorial_synthesis"
@@ -54399,7 +54399,7 @@
     "silo": "liuyao",
     "stratum": 2,
     "domain": "thien_di",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -54413,9 +54413,9 @@
         }
       ]
     },
-    "claimVi": "[Lục Hào · Thế Vượng Phát Động Xuất Hành] Hào Thế vượng tướng chủ động phát động: chuyến đi xa, luân chuyển công tác hoặc khai mở thị trường mới đầy sinh lực thuận lợi.",
-    "actionableAdviceVi": "Chủ động khởi hành đúng lịch trình đã chọn và tận dụng khí thế mở đường để thiết lập quan hệ mới.",
-    "classicalSource": "Hoàng Kim Sách · Xuất Hành Chương",
+    "claimVi": "Hào Thế động và thuộc nhóm vượng hoặc tướng theo tháng. Mục xuất hành còn xét hào biến và trường hợp bị hợp giữ. Không dùng hai cờ để xác định chuyến đi sẽ thuận.",
+    "actionableAdviceVi": "Khi đối chiếu sách, xác định việc hỏi và các hào liên quan trước.",
+    "classicalSource": "Đối chiếu một phần · Tăng San Bốc Dịch dòng 3811, 3817",
     "rarityPct": 10.671,
     "frequencyBps": 1067,
     "classicalStatus": "editorial_synthesis"
@@ -54439,9 +54439,9 @@
         }
       ]
     },
-    "claimVi": "[Lục Hào · Hưu Tù Hóa Thoái] Hào Thế suy lại gặp hào động Hóa Thoái: thời điểm thích hợp để rút gọn danh mục dàn trải, thu hồi vốn về giữ căn bản điền trạch.",
-    "actionableAdviceVi": "Thực hiện chiến lược thu hẹp thông minh, giữ tiền mặt và củng cố hậu phương gia đình.",
-    "classicalSource": "Tăng San Bốc Dịch — Dã Hạc Lão Nhân · Tri Thoái Bảo Toàn Luận",
+    "claimVi": "Thế không thuộc nhóm vượng hoặc tướng theo tháng, đồng thời có hào động hóa Thoái. Hai cờ không cho biết hào hóa Thoái có phải Thế hay có lợi cho việc hỏi. Chúng không căn cứ cho quyết định bán tài sản.",
+    "actionableAdviceVi": "Khi đối chiếu sách, xác định việc hỏi và các hào liên quan trước.",
+    "classicalSource": "Đối chiếu một phần · Tăng San Bốc Dịch dòng 437, 675",
     "rarityPct": 4.413,
     "frequencyBps": 441,
     "classicalStatus": "editorial_synthesis"
@@ -54752,9 +54752,9 @@
       "op": "liuyao_state_flag",
       "flag": "hoaHoiDauSinh"
     },
-    "claimVi": "[Lục Hào · Hồi Đầu Sinh] Có hào biến sinh lại hào động tương ứng. Đoạn dẫn xét quan hệ giữa quẻ gốc và quẻ biến, chưa xác nhận kết luận cho điều kiện một hào này.",
-    "actionableAdviceVi": "Phân biệt quan hệ quẻ với quan hệ hào và xác định hào liên quan đến việc hỏi.",
-    "classicalSource": "增刪卜易 · 卦變生克墓絕章第二十四 (zh_liuyao_zeng_shan_bu_yi.md:5273-5275)",
+    "claimVi": "Có hào biến sinh lại hào động tương ứng. Cờ xét một hào, không phải phép luận cả quẻ biến, và không bảo đảm có hậu thuẫn.",
+    "actionableAdviceVi": "Khi đối chiếu sách, xác định việc hỏi và các hào liên quan trước.",
+    "classicalSource": "Đối chiếu một phần · Tăng San Bốc Dịch dòng 785, 994, 1257; đối chiếu phạm vi ở 5273–5275",
     "classicalStatus": "editorial_synthesis",
     "rarityPct": 25.473,
     "frequencyBps": 2547
@@ -54769,12 +54769,9 @@
       "op": "liuyao_state_flag",
       "flag": "hoaHoiDauKhac"
     },
-    "claimVi": "[Lục Hào · Hồi Đầu Khắc] Có hào biến khắc lại hào động tương ứng. Đoạn dẫn đang xét quan hệ ngũ hành của quẻ biến, nên chưa xác nhận kết luận cho điều kiện một hào này.",
-    "actionableAdviceVi": "Phân biệt quan hệ của quẻ với quan hệ của hào, rồi xét hào liên quan đến việc hỏi.",
-    "classicalSource": "增刪卜易 · 卦變生克墓絕章第二十四 (zh_liuyao_zeng_shan_bu_yi.md:5273)",
-    "hanziOriginal": "凡遇卦化克者，不論用神之衰旺皆以凶推。",
-    "hanViet": "Phàm ngộ quái hóa khắc giả, bất luận Dụng Thần chi suy vượng giai dĩ hung suy.",
-    "literalMeaningVi": "Câu trích xét quẻ hóa khắc, không đồng nhất với việc có bất kỳ hào động nào hóa khắc.",
+    "claimVi": "Có hào biến khắc lại hào động tương ứng. Cờ xét một hào, không phải phép luận cả quẻ biến, và không xác định kết quả về sau.",
+    "actionableAdviceVi": "Khi đối chiếu sách, xác định việc hỏi và các hào liên quan trước.",
+    "classicalSource": "Đối chiếu một phần · Tăng San Bốc Dịch dòng 785, 994, 1257; đối chiếu phạm vi ở 5273–5275",
     "classicalStatus": "editorial_synthesis",
     "rarityPct": 27.97,
     "frequencyBps": 2797
@@ -55118,7 +55115,7 @@
     "silo": "liuyao",
     "stratum": 1,
     "domain": "tat_ach",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -55132,13 +55129,10 @@
         }
       ]
     },
-    "claimVi": "[Tăng San Bốc Dịch · Thế Nhược Phùng Kỵ Thần Áp Chế] Hào Thế hưu tù thất lệnh lại gặp hào Ứng khắc chế (thế Kỵ Thần lấn át): lực bất tòng tâm, dễ chịu thiệt thòi nếu cố đối đầu trực diện.",
-    "actionableAdviceVi": "Tạm rút về củng cố sức khỏe, tài chính và tìm người trung gian hóa giải thay vì tranh chấp tay đôi.",
-    "classicalSource": "增刪卜易 · 元神忌神衰旺章第十 (zh_liuyao_zeng_shan_bu_yi.md:196)",
-    "hanziOriginal": "用神休囚，忌神旺相而克，凶莫大焉。",
-    "hanViet": "Dụng Thần hưu tù, Kỵ Thần vượng tướng nhi khắc, hung mạc đại yên.",
-    "literalMeaningVi": "Bản thân suy yếu mà gặp lực khắc chế đang mạnh là thế bất lợi, cần tránh đối đầu mạo hiểm.",
-    "classicalStatus": "verified",
+    "claimVi": "Thế không thuộc nhóm vượng hoặc tướng theo tháng, và Ứng khắc Thế. Hai cờ không xác nhận Ứng là Kỵ Thần của việc hỏi và không dự đoán thiệt hại.",
+    "actionableAdviceVi": "Khi đối chiếu sách, xác định việc hỏi và các hào liên quan trước.",
+    "classicalSource": "Đối chiếu một phần · Tăng San Bốc Dịch dòng 915, 1004, 3460–3464",
+    "classicalStatus": "editorial_synthesis",
     "rarityPct": 15.135,
     "frequencyBps": 1514
   },
@@ -55228,9 +55222,18 @@
     "domain": "tai",
     "polarity": "CAT",
     "when": {
-      "op": "liuyao_line_diagnostic",
-      "target": "DUNG_THAN",
-      "diagnostic": "AM_DONG"
+      "op": "and",
+      "args": [
+        {
+          "op": "liuyao_dung_than_status",
+          "source": "HEXAGRAM_LINE"
+        },
+        {
+          "op": "liuyao_line_diagnostic",
+          "target": "DUNG_THAN",
+          "diagnostic": "AM_DONG"
+        }
+      ]
     },
     "claimVi": "[Tăng San Bốc Dịch · Dụng Thần Ám Động] Dụng Thần vượng tướng đắc Nhật Thần xung thành Ám Động: tín hiệu tích cực đang vận hành ngầm, kết quả hoặc tin vui dễ xuất hiện sớm hơn dự kiến.",
     "actionableAdviceVi": "Hoàn tất khâu chuẩn bị hồ sơ, sản phẩm hoặc nguồn vốn sẵn sàng để tiếp nhận kết quả ngay khi cơ hội mở ra.",
@@ -55270,9 +55273,18 @@
     "domain": "tai",
     "polarity": "HUNG",
     "when": {
-      "op": "liuyao_line_diagnostic",
-      "target": "DUNG_THAN",
-      "diagnostic": "NHAT_PHA"
+      "op": "and",
+      "args": [
+        {
+          "op": "liuyao_dung_than_status",
+          "source": "HEXAGRAM_LINE"
+        },
+        {
+          "op": "liuyao_line_diagnostic",
+          "target": "DUNG_THAN",
+          "diagnostic": "NHAT_PHA"
+        }
+      ]
     },
     "claimVi": "[Tăng San Bốc Dịch · Dụng Thần Nhật Phá] Dụng Thần suy yếu gặp Nhật Thần xung phá: mục tiêu cầu tài hoặc giao dịch dự kiến đang gặp biến cố làm phân tán nguồn lực, khó chốt được ngay.",
     "actionableAdviceVi": "Kiểm tra lại tính khả thi của giao dịch, không giải ngân vội khi các cam kết cốt lõi chưa được củng cố.",
@@ -55291,9 +55303,18 @@
     "domain": "quan",
     "polarity": "HUNG",
     "when": {
-      "op": "liuyao_line_diagnostic",
-      "target": "DUNG_THAN",
-      "diagnostic": "NGUYET_PHA_BROKEN"
+      "op": "and",
+      "args": [
+        {
+          "op": "liuyao_dung_than_status",
+          "source": "HEXAGRAM_LINE"
+        },
+        {
+          "op": "liuyao_line_diagnostic",
+          "target": "DUNG_THAN",
+          "diagnostic": "NGUYET_PHA_BROKEN"
+        }
+      ]
     },
     "claimVi": "[Tăng San Bốc Dịch · Dụng Thần Chân Nguyệt Phá] Dụng Thần bị Nguyệt Kiến xung phá mà không được Nhật Thần sinh hợp hay phát động cứu giải: trong tháng hiện tại mục tiêu bị cản phá nặng, khó đạt kết quả.",
     "actionableAdviceVi": "Đợi qua hết tháng xung (xuất nguyệt) hoặc đợi ngày Hợp – Thực Phá hãy tái khởi động kế hoạch.",
@@ -55312,9 +55333,18 @@
     "domain": "quan",
     "polarity": "TRUNG",
     "when": {
-      "op": "liuyao_line_diagnostic",
-      "target": "DUNG_THAN",
-      "diagnostic": "NGUYET_PHA_RESCUED"
+      "op": "and",
+      "args": [
+        {
+          "op": "liuyao_dung_than_status",
+          "source": "HEXAGRAM_LINE"
+        },
+        {
+          "op": "liuyao_line_diagnostic",
+          "target": "DUNG_THAN",
+          "diagnostic": "NGUYET_PHA_RESCUED"
+        }
+      ]
     },
     "claimVi": "[Tăng San Bốc Dịch · Nguyệt Phá Hữu Cứu] Dụng Thần tuy gặp Nguyệt Phá nhưng được Nhật Thần sinh hợp hoặc tự phát động cứu giải: khó khăn chỉ là tạm thời trong tháng này, qua tháng hoặc gặp ngày Hợp sẽ lật ngược tình thế.",
     "actionableAdviceVi": "Kiên trì giữ vững khung kế hoạch, xử lý từng vướng mắc nhỏ và chuẩn bị tăng tốc vào ngày Hợp hoặc sang tiết khí mới.",
@@ -55375,9 +55405,18 @@
     "domain": "tai",
     "polarity": "TRUNG",
     "when": {
-      "op": "liuyao_line_diagnostic",
-      "target": "DUNG_THAN",
-      "diagnostic": "TUAN_KHONG_GIA"
+      "op": "and",
+      "args": [
+        {
+          "op": "liuyao_dung_than_status",
+          "source": "HEXAGRAM_LINE"
+        },
+        {
+          "op": "liuyao_line_diagnostic",
+          "target": "DUNG_THAN",
+          "diagnostic": "TUAN_KHONG_GIA"
+        }
+      ]
     },
     "claimVi": "[Tăng San Bốc Dịch · Dụng Thần Giả Không Đợi Xuất Không] Dụng Thần gặp Giả Không: mục tiêu hoặc khoản lợi ích cầu hỏi là có thật nhưng chưa đến kỳ giải ngân; sẽ hiện thực hóa khi Xuất Không hoặc gặp ngày Xung Thực.",
     "actionableAdviceVi": "Giữ vững kiên nhẫn và theo dõi lịch trình thanh toán/phản hồi vào tuần tới thay vì nóng vội hủy bỏ.",
@@ -55396,9 +55435,18 @@
     "domain": "tai",
     "polarity": "HUNG",
     "when": {
-      "op": "liuyao_line_diagnostic",
-      "target": "DUNG_THAN",
-      "diagnostic": "TUAN_KHONG_CHAN"
+      "op": "and",
+      "args": [
+        {
+          "op": "liuyao_dung_than_status",
+          "source": "HEXAGRAM_LINE"
+        },
+        {
+          "op": "liuyao_line_diagnostic",
+          "target": "DUNG_THAN",
+          "diagnostic": "TUAN_KHONG_CHAN"
+        }
+      ]
     },
     "claimVi": "[Tăng San Bốc Dịch · Dụng Thần Chân Không] Dụng Thần rơi vào Chân Không (suy yếu, tĩnh và vô trợ trong Tuần Không): cơ hội hoặc lời hứa lợi ích trước mắt mang tính hư ảo, khó thu được kết quả thực tế.",
     "actionableAdviceVi": "Không đặt cược vốn lớn vào cơ hội này; yêu cầu tài sản bảo chứng rõ ràng hoặc chuyển sang dự án khác.",
@@ -55438,9 +55486,18 @@
     "domain": "quan",
     "polarity": "CAT",
     "when": {
-      "op": "liuyao_line_diagnostic",
-      "target": "DUNG_THAN",
-      "diagnostic": "HOA_TIEN_THAN"
+      "op": "and",
+      "args": [
+        {
+          "op": "liuyao_dung_than_status",
+          "source": "HEXAGRAM_LINE"
+        },
+        {
+          "op": "liuyao_line_diagnostic",
+          "target": "DUNG_THAN",
+          "diagnostic": "HOA_TIEN_THAN"
+        }
+      ]
     },
     "claimVi": "[Tăng San Bốc Dịch · Dụng Thần Hóa Tiến Thần] Dụng Thần phát động hóa Tiến Thần (Hợi hóa Tý, Dần hóa Mão, Tỵ hóa Ngọ, Thân hóa Dậu, Sửu hóa Thìn, Thìn hóa Mùi, Mùi hóa Tuất, Tuất hóa Sửu): sự việc có đà tăng trưởng đều đặn, càng về sau càng thuận.",
     "actionableAdviceVi": "Tự tin đẩy mạnh tiến độ theo lộ trình dài hạn vì xu hướng phát triển đang đi lên vững chắc.",
@@ -55459,9 +55516,18 @@
     "domain": "tai",
     "polarity": "HUNG",
     "when": {
-      "op": "liuyao_line_diagnostic",
-      "target": "DUNG_THAN",
-      "diagnostic": "HOA_THOAI_THAN"
+      "op": "and",
+      "args": [
+        {
+          "op": "liuyao_dung_than_status",
+          "source": "HEXAGRAM_LINE"
+        },
+        {
+          "op": "liuyao_line_diagnostic",
+          "target": "DUNG_THAN",
+          "diagnostic": "HOA_THOAI_THAN"
+        }
+      ]
     },
     "claimVi": "[Tăng San Bốc Dịch · Dụng Thần Hóa Thoái Thần] Dụng Thần phát động hóa Thoái Thần: động lực tăng trưởng có dấu hiệu giảm dần theo thời gian, kết quả thực tế thường thấp hơn kỳ vọng ban đầu.",
     "actionableAdviceVi": "Chốt lời sớm, thu gọn quy mô chi phí cố định và không nên kỳ vọng tăng trưởng đột biến ở chặng cuối.",

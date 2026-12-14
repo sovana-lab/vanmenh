@@ -69,6 +69,10 @@ async function runDesktopSuite(browser, target, tmpDir) {
   try {
     await openApp(page, baseUrl);
     await waitForLoadedFonts(page);
+    const eagerClassicalFont = await page.evaluate(() =>
+      performance.getEntriesByType('resource').some((entry) => /chiron-sung-hk.*\.woff2/i.test(entry.name)),
+    );
+    assert.equal(eagerClassicalFont, false, 'Classical CJK font must be lazy on landing');
 
     // 0) Post-V5 Clean Paper Sanctuary Landing + Hero + Global Light/Dark + Audio
     await page.locator('header.vm-clean-header').waitFor({ state: 'visible' });
@@ -80,6 +84,8 @@ async function runDesktopSuite(browser, target, tmpDir) {
     await toggleSacredAudio(page, true);
     await toggleSacredAudio(page, false);
 
+    await assertThemeApplied(page, 'son-mai');
+    await setTheme(page, 'hoang-giay');
     await assertThemeApplied(page, 'hoang-giay');
     await assertNoDefaultJargon(page, 'desktop:landing-hoang-giay');
     await assertStateLayoutAndAxe(page, 'desktop:landing-hoang-giay');

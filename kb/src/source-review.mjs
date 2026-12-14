@@ -1,3 +1,5 @@
+import { applyRemainingEvidenceReview } from './remaining-evidence-review.mjs';
+
 // Source audit. A source reference alone is not proof of a literal quotation.
 // Preserve contested historical variants for the inspector, never certify them as quotes.
 export const disputedReview = {
@@ -153,6 +155,19 @@ export function reviewSource(rule) {
     rule.actionableAdviceVi = 'Chỉ dùng để đối chiếu cách luận. Không suy ra kết quả chắc chắn từ dấu hiệu này.';
     return;
   }
+  if (
+    rule.silo === 'liuyao' &&
+    rule.when.op === 'liuyao_line_diagnostic' &&
+    rule.when.target === 'DUNG_THAN'
+  ) {
+    // The current solver resolves this diagnostic by slot in the visible
+    // hexagram. A hidden Dụng Thần can share the slot with a different Phi line.
+    rule.when = { op: 'and', args: [
+      { op: 'liuyao_dung_than_status', source: 'HEXAGRAM_LINE' },
+      rule.when,
+    ] };
+  }
+  if (applyRemainingEvidenceReview(rule)) return;
   if (rule.classicalStatus !== undefined) return;
   if (!rule.classicalSource?.trim() || !rule.claimVi?.trim() || !rule.when?.op)
     throw new Error('Missing source, statement or predicate for ' + rule.id);

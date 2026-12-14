@@ -216,9 +216,9 @@ async function start() {
           rewritten.searchParams.set(rewrite.queryKey, rewrite.queryValue);
           forwardPathAndQuery = `${rewritten.pathname}${rewritten.search}`;
         } else {
-          handler =
-            handlers.get(pathname) ??
-            (/^\/api\/west\/[^/]+\/?$/.test(pathname) ? handlers.get('/api/west/:action') : undefined);
+          const actionRoute = /^\/api\/(expert|west)\/[^/]+\/?$/.exec(pathname);
+          handler = handlers.get(pathname) ??
+            (actionRoute ? handlers.get(`/api/${actionRoute[1]}/:action`) : undefined);
         }
         if (!handler) {
           res.writeHead(404, API_SECURITY_HEADERS);
