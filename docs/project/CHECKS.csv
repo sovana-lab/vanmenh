@@ -34,3 +34,4 @@
 "T-QA05-DASH","Kiểm kê và dashboard live sau khi đóng batch","L2","pass","d574907","2026-12-14","11 unit và smoke live 360/1440; 172 mục khớp API.","docs/project/qa-05-closed-source-batches-2026-12-14.md"
 "T-LOCAL-L3","Tổng hợp cổng L3 cục bộ","L3","pass","e923829","2026-12-14","11 cổng mặc định đạt, cây sạch ổn định. Ba cổng tải tùy chọn chạy riêng trên cùng mã thực thi.","docs/project/release-local-2026-12-14.md"
 "T-MUMU-ADB","ADB MuMu Headless trên Android 12","L2","pass","40de243","2026-12-14","20/20 checkpoint; không tràn ngang, không vùng bấm nhỏ và không Axe serious/critical. Build và E2E mặc định cũng đạt.","docs/project/ui-12-mumu-android-2026-12-14.md"
+"T-CORE02-L2","Nguồn Dụng Thần lộ/ẩn/Nhật Nguyệt","L2","pass","1201be7","2026-12-14","Ca trước sửa đỏ và sau sửa xanh. Rust mục tiêu, L1/L2 engine và 10 đối chiếu đạt; hai golden Rust lệch y hệt baseline.","docs/project/core-02-hidden-line-boundary-2026-12-14.md"
