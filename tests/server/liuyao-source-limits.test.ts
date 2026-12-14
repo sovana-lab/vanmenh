@@ -82,4 +82,11 @@ it('does not turn Không and Phá into unconditional timing or judgments about p
   expect(movingBreak.when).toEqual(rules.find(row => row.id === 'VM-LY-023')!.when);
   expect(movingBreak.classicalStatus).toBe('editorial_synthesis');
   expect(movingBreak.claimVi).toContain('cát hay hung');
+  for (const id of ['038', '039']) {
+    const direction = rules.find(row => row.id === 'VM-LY-' + id)!;
+    expect(direction.polarity).toBe('TRUNG');
+    expect(direction.classicalStatus).toBe('editorial_synthesis');
+    expect(direction.actionableAdviceVi).toContain('có lợi hay bất lợi');
+    expect(direction.actionableAdviceVi).not.toMatch(/đầu tư|mở rộng hợp tác|thu hồi/i);
+  }
 });

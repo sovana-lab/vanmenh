@@ -516,18 +516,18 @@ export function buildCat5LiuyaoRules() {
   {
     "stratum": 1,
     "domain": "tai",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "liuyao_state_flag",
       "flag": "hoaTienThan"
     },
     "claimVi": "[Tăng San Bốc Dịch · Tiến Thần] Xu hướng sự việc đang tiến triển theo chiều tăng dần quy mô, ảnh hưởng và đà phát triển — rất thuận nếu đây là hào cát hoặc Dụng Thần.",
-    "actionableAdviceVi": "Tận dụng đà tăng trưởng để mở rộng hợp tác hoặc đẩy nhanh tiến độ hạng mục trọng tâm.",
+    "actionableAdviceVi": "Xác định hào hóa Tiến có lợi hay bất lợi cho việc hỏi trước khi áp dụng nhận xét.",
     "classicalSource": "增刪卜易 · 進神退神章第二十九 (zh_liuyao_zeng_shan_bu_yi.md:439-447)",
     "hanziOriginal": "亥化子，寅化卯，巳化午，申化酉，丑化辰，辰化未，未化戌…進神由此而進也，如春天花木枝繁葉茂。",
     "hanViet": "Hợi hóa Tý, Dần hóa Mão, Tỵ hóa Ngọ, Thân hóa Dậu, Sửu hóa Thìn, Thìn hóa Mùi, Mùi hóa Tuất... Tiến Thần do thử nhi tiến dã, như xuân thiên hoa mộc chi phồn diệp mậu.",
-    "literalMeaningVi": "Bảy cặp Địa Chi hóa Tiến Thần tượng trưng cho khí lực tăng trưởng liên tục như cây cối mùa xuân nảy lộc xum xuê.",
-    "classicalStatus": "verified"
+    "literalMeaningVi": "Đoạn trích liệt kê các cặp hóa Tiến và ví với cây cối mùa xuân; đoạn trước phân biệt hỷ, kỵ khi luận tốt xấu.",
+    "classicalStatus": "editorial_synthesis"
   },
   {
     "stratum": 1,
@@ -538,12 +538,12 @@ export function buildCat5LiuyaoRules() {
       "flag": "hoaThoaiThan"
     },
     "claimVi": "[Tăng San Bốc Dịch · Thoái Thần] Động lực hoặc quy mô của yếu tố hóa Thoái đang thu hẹp dần; nếu là Kỵ Thần (rủi ro/trở ngại) thì đây là tín hiệu giảm nhẹ đáng mừng.",
-    "actionableAdviceVi": "Tinh gọn đầu tư, tránh mở rộng dàn trải và thu hồi dần các hạng mục kém hiệu quả.",
+    "actionableAdviceVi": "Xác định hào hóa Thoái có lợi hay bất lợi cho việc hỏi trước khi áp dụng nhận xét.",
     "classicalSource": "增刪卜易 · 進神退神章第二十九 (zh_liuyao_zeng_shan_bu_yi.md:443-449)",
     "hanziOriginal": "子化亥，卯化寅，午化巳，酉化申，辰化丑，未化辰，戌化未…退神由此而退也，如秋天花木漸漸凋零。",
     "hanViet": "Tý hóa Hợi, Mão hóa Dần, Ngọ hóa Tỵ, Dậu hóa Thân, Thìn hóa Sửu, Mùi hóa Thìn, Tuất hóa Mùi... Thoái Thần do thử nhi thoái dã, như thu thiên hoa mộc tiệm tiệm điêu linh.",
-    "literalMeaningVi": "Bảy cặp Địa Chi hóa Thoái Thần tượng trưng cho khí thế giảm dần, co hẹp hoặc rút lui như lá cây mùa thu.",
-    "classicalStatus": "verified"
+    "literalMeaningVi": "Đoạn trích liệt kê các cặp hóa Thoái và ví với cây cối mùa thu; ý nghĩa cát hung còn tùy hỷ, kỵ của hào.",
+    "classicalStatus": "editorial_synthesis"
   },
   {
     "stratum": 2,
