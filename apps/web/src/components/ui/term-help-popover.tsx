@@ -30,9 +30,11 @@ export function TermHelpPopover({
           aria-label={`Giải thích: ${term}`}
           data-testid={testId}
           onClick={(e) => e.stopPropagation()}
-          className="relative inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink-deep)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-glow)] cursor-pointer before:absolute before:-inset-2 before:content-['']"
+          className="group/term-help inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-glow)] cursor-pointer"
         >
-          <HelpCircle size={12} aria-hidden="true" />
+          <span className="pointer-events-none inline-flex h-5 w-5 items-center justify-center rounded-full border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-muted)] group-hover/term-help:border-[var(--border-strong)] group-hover/term-help:text-[var(--ink-deep)]">
+            <HelpCircle size={12} aria-hidden="true" />
+          </span>
         </button>
       </PopoverTrigger>
       <PopoverContent

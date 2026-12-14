@@ -36,8 +36,8 @@ export function WorldSwitcher({
           onSelectEast();
         }}
         className={cn(
-          'inline-flex items-center justify-center rounded-sm no-underline font-semibold whitespace-nowrap transition-colors',
-          compact ? 'min-h-[34px] px-2 text-[11px]' : 'min-h-[38px] px-2.5 text-[12px]',
+          'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm no-underline font-semibold whitespace-nowrap transition-colors',
+          compact ? 'px-2 text-[11px]' : 'px-2.5 text-[12px]',
           activeWorld === 'east'
             ? 'bg-[var(--bg-surface)] text-[var(--ink-deep)] shadow-xs border border-[var(--border-strong)]'
             : 'text-[var(--ink-secondary)] hover:text-[var(--ink-deep)] border border-transparent',
@@ -54,8 +54,8 @@ export function WorldSwitcher({
           onSelectWest();
         }}
         className={cn(
-          'inline-flex items-center justify-center rounded-sm no-underline font-semibold whitespace-nowrap transition-colors',
-          compact ? 'min-h-[34px] px-2 text-[11px]' : 'min-h-[38px] px-2.5 text-[12px]',
+          'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm no-underline font-semibold whitespace-nowrap transition-colors',
+          compact ? 'px-2 text-[11px]' : 'px-2.5 text-[12px]',
           activeWorld === 'west'
             ? 'bg-[var(--bg-surface)] text-[var(--ink-deep)] shadow-xs border border-[var(--border-strong)]'
             : 'text-[var(--ink-secondary)] hover:text-[var(--ink-deep)] border border-transparent',

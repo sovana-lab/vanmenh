@@ -188,7 +188,7 @@ export function SacredAudioPopover({
         aria-pressed={audioPlaying}
         onClick={handleTriggerClick}
         className={cn(
-          'relative min-h-[44px] min-w-[44px] lg:min-h-[38px] lg:min-w-[38px] inline-flex items-center justify-center rounded-sm border transition-colors cursor-pointer',
+          'relative min-h-[44px] min-w-[44px] shrink-0 inline-flex items-center justify-center rounded-sm border transition-colors cursor-pointer',
           audioPlaying
             ? 'border-[var(--ink-deep)] bg-[var(--bg-recessed)] text-[var(--ink-deep)]'
             : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]',

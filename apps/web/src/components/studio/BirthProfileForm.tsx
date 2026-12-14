@@ -199,7 +199,7 @@ export function BirthProfileForm({
                   aria-pressed={!form.isLunar}
                   onClick={() => form.handleCalendarSwitch('solar')}
                   className={cn(
-                    'min-h-[44px] rounded-xs px-3 text-xs font-semibold transition-colors cursor-pointer',
+                    'min-h-[44px] rounded-xs px-3 text-xs font-semibold transition-[border-color] cursor-pointer',
                     !form.isLunar
                       ? 'bg-[var(--bg-elevated)] text-[var(--ink-deep)] border border-[var(--border-strong)] shadow-xs'
                       : 'text-[var(--ink-secondary)] hover:text-[var(--ink-deep)] border border-transparent',
@@ -212,7 +212,7 @@ export function BirthProfileForm({
                   aria-pressed={form.isLunar}
                   onClick={() => form.handleCalendarSwitch('lunar')}
                   className={cn(
-                    'min-h-[44px] rounded-xs px-3 text-xs font-semibold transition-colors cursor-pointer',
+                    'min-h-[44px] rounded-xs px-3 text-xs font-semibold transition-[border-color] cursor-pointer',
                     form.isLunar
                       ? 'bg-[var(--bg-elevated)] text-[var(--ink-deep)] border border-[var(--border-strong)] shadow-xs'
                       : 'text-[var(--ink-secondary)] hover:text-[var(--ink-deep)] border border-transparent',
@@ -797,7 +797,7 @@ export function BirthProfileForm({
                     Giờ đồng hồ là giờ ghi trên giấy khai sinh hoặc đồng hồ treo tường. Giờ Mặt Trời thật tính theo vị trí Mặt Trời mọc/lặn thực tế tại nơi bạn sinh (thường chênh 10–30 phút tùy kinh độ).
                   </TermHelpPopover>
                 </div>
-                <div role="group" aria-label="Chọn chuẩn giờ lập lá số" className="inline-flex rounded-xs border border-[var(--border-fine)] bg-[var(--bg-surface)] p-0.5">
+                <div role="group" aria-label="Chọn chuẩn giờ lập lá số" className="inline-flex min-w-0 max-w-full flex-wrap rounded-xs border border-[var(--border-fine)] bg-[var(--bg-surface)] p-0.5">
                   {([
                     { id: 'civil', label: 'Giờ đồng hồ (mặc định)' },
                     { id: 'true-solar', label: 'Giờ Mặt Trời thật' },
@@ -814,7 +814,7 @@ export function BirthProfileForm({
                           onUpdateProfile({ timeMode: opt.id as BirthTimeMode, lockedShichenBranch: null });
                         }}
                         className={cn(
-                          'min-h-[34px] rounded-xs px-2.5 text-[11px] font-semibold transition-colors cursor-pointer',
+                          'min-h-[44px] min-w-[44px] rounded-xs px-2.5 text-[11px] font-semibold transition-colors cursor-pointer',
                           isActive
                             ? 'bg-[var(--vermilion-anchor)] text-[var(--vermilion-cta-text)]'
                             : 'text-[var(--ink-secondary)] hover:text-[var(--ink-deep)]',
