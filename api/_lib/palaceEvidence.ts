@@ -141,6 +141,16 @@ const additionalLimits: Record<string, {claim: string; source: string}> = {
 // A match is evidence of a placement only. Contextual readings are composed
 // from the chart in shared/palaceContext before presentation, never as votes.
 export function palaceEvidence(rule: VanmenhRuleIR): VanmenhRuleIR {
+  if (/^VM-CR-/.test(rule.id) && rule.domain === 'tai') {
+    return {
+      ...rule,
+      claimVi: 'Ứng dụng ghi nhận các yếu tố Tử Vi và Bát Tự cùng liên quan đến tài chính. Hãy đối chiếu với thu nhập, chi phí và nghĩa vụ thực tế.',
+      actionableAdviceVi: 'Trước khi thay đổi kế hoạch tài chính, hãy kiểm tra số liệu và cân nhắc mức rủi ro phù hợp với hoàn cảnh của bạn.',
+      polarity: 'TRUNG',
+      classicalStatus: 'editorial_synthesis',
+      classicalSource: 'Tổng hợp Tử Vi và Bát Tự · Diễn giải của ứng dụng',
+    };
+  }
   const limit = additionalLimits[rule.id];
   if (limit) {
     const { hanziOriginal, hanViet, literalMeaningVi, ...base } = rule;

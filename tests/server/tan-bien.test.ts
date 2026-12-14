@@ -434,3 +434,14 @@ it('keeps partial Song Lộc and Phủ Tướng matches distinct from named patt
   expect(catalog.find(rule => rule.id === 'VM-CC-037')?.claimVi).toContain('chưa xác nhận');
   expect(catalog.find(rule => rule.id === 'VM-CC-063')?.claimVi).toContain('độ sáng');
 });
+
+it('keeps cross-school financial readings from prescribing specific investments', async () => {
+  await ensureServerDataReady();
+  const rules = getKbRules().filter(rule => rule.id.startsWith('VM-CR-') && rule.domain === 'tai');
+  expect(rules.length).toBeGreaterThan(0);
+  for (const rule of rules) {
+    expect(rule.polarity).toBe('TRUNG');
+    expect(rule.classicalSource).toContain('Tổng hợp Tử Vi và Bát Tự');
+    expect(rule.actionableAdviceVi).not.toMatch(/bất động sản|cổ phiếu|50%|mở rộng sản xuất/i);
+  }
+});
