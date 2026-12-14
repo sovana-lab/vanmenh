@@ -456,6 +456,7 @@ export function StudioShell({
               <PopoverContent
                 align="end"
                 sideOffset={8}
+                aria-label="Tùy chỉnh và tiện ích Studio"
                 className="w-72 max-h-[min(75dvh,calc(100dvh-5rem))] overflow-y-auto p-3 space-y-3"
               >
                 {/* Reading Size */}
@@ -471,7 +472,7 @@ export function StudioShell({
                         aria-pressed={readingPrefs.size === opt.id}
                         onClick={() => onChangeReadingPrefs({ ...readingPrefs, size: opt.id })}
                         className={cn(
-                          'min-h-[40px] rounded-lg border text-xs font-medium cursor-pointer',
+                          'min-h-[44px] rounded-lg border text-xs font-medium cursor-pointer',
                           readingPrefs.size === opt.id
                             ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)] font-semibold'
                             : 'border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:text-[var(--ink-deep)]',
@@ -496,7 +497,7 @@ export function StudioShell({
                         aria-pressed={readingPrefs.font === opt.id}
                         onClick={() => onChangeReadingPrefs({ ...readingPrefs, font: opt.id })}
                         className={cn(
-                          'min-h-[40px] rounded-lg border text-xs font-medium cursor-pointer',
+                          'min-h-[44px] rounded-lg border text-xs font-medium cursor-pointer',
                           readingPrefs.font === opt.id
                             ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)] font-semibold'
                             : 'border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:text-[var(--ink-deep)]',
@@ -521,7 +522,7 @@ export function StudioShell({
                         aria-pressed={readingPrefs.spacing === opt.id}
                         onClick={() => onChangeReadingPrefs({ ...readingPrefs, spacing: opt.id })}
                         className={cn(
-                          'min-h-[40px] rounded-lg border text-xs font-medium cursor-pointer',
+                          'min-h-[44px] rounded-lg border text-xs font-medium cursor-pointer',
                           readingPrefs.spacing === opt.id
                             ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)] font-semibold'
                             : 'border-[var(--border-fine)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:text-[var(--ink-deep)]',
@@ -624,6 +625,7 @@ export function StudioShell({
             <div>
               VẬN MỆNH™ · Hồ sơ chỉ lưu cục bộ trên máy bạn · Biết mệnh để tu tâm · Hiểu thời để giữ mình
             </div>
+            <div>Tác giả: <strong>Nguyễn Thanh Thế</strong> (Sovana Lab™)</div>
             <div>
               <button
                 type="button"

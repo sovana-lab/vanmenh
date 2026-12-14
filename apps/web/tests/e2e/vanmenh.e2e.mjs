@@ -224,6 +224,17 @@ async function castSixLines(page, mobile = false) {
   console.log(`[vanmenh-e2e] ${mobile ? 'Mobile' : 'Desktop'} Lục Hào quick cast and six-line table: PASS`);
 }
 
+async function verifyStudioUtilities(page, label) {
+  await page.getByTestId('studio-utility-menu-btn').click();
+  const menu = page.getByRole('dialog', { name: 'Tùy chỉnh và tiện ích Studio', exact: true });
+  await menu.waitFor({ state: 'visible' });
+  await menu.getByText('Cỡ chữ đọc', { exact: true }).waitFor({ state: 'visible' });
+  await assertDonateContent(page.locator('body'), `${label}:non-commercial-and-attribution`);
+  await assertStateLayoutAndAxe(page, label);
+  await page.keyboard.press('Escape');
+  await menu.waitFor({ state: 'hidden' });
+}
+
 async function runDesktopSuite(browser, target, tmpDir) {
   const { context, attachPageTelemetry, assertClean } = await createLegacyContext(
     browser,
@@ -470,14 +481,11 @@ async function runDesktopSuite(browser, target, tmpDir) {
     await page.getByTestId('studio-tier-plain-btn').click();
     await waitForExactReading(page);
     await assertNoDefaultJargon(page, 'desktop:utilities');
-    await page.getByTestId('studio-utility-menu-btn').click();
-    await assertDonateContent(page.locator('body'), 'desktop:pure-mit-light');
+    await verifyStudioUtilities(page, 'desktop:tien-ich-light');
 
     await setTheme(page, 'son-mai');
     await assertThemeApplied(page, 'son-mai');
-    await assertDonateContent(page.locator('body'), 'desktop:pure-mit-dark');
-    await assertStateLayoutAndAxe(page, 'desktop:tien-ich-dark');
-    await page.keyboard.press('Escape');
+    await verifyStudioUtilities(page, 'desktop:tien-ich-dark');
     await setTheme(page, 'hoang-giay');
 
     // Current share dialog must strip the display name when copying the chart link.
@@ -640,9 +648,7 @@ async function runMobileSuite(browser, target) {
 
     await page.getByTestId('studio-mobile-nav').getByRole('tab', { name: 'Dễ hiểu', exact: true }).click();
     await waitForExactReading(page);
-    await page.getByTestId('studio-utility-menu-btn').click();
-    await assertDonateContent(page.locator('body'), 'mobile:pure-mit-dark');
-    await assertStateLayoutAndAxe(page, 'mobile:tien-ich-dark');
+    await verifyStudioUtilities(page, 'mobile:tien-ich-dark');
 
     await setTheme(page, 'hoang-giay');
     await assertThemeApplied(page, 'hoang-giay');
