@@ -10,8 +10,8 @@
 |---|---:|---:|---:|---:|
 | Kho luận giải | 7 | 0 | 0 | 0 |
 | Engine lá số | 6 | 0 | 0 | 0 |
-| Giao diện | 14 | 0 | 0 | 1 |
-| Kiểm thử | 7 | 0 | 0 | 0 |
+| Giao diện | 14 | 1 | 2 | 1 |
+| Kiểm thử | 7 | 0 | 1 | 0 |
 | Production | 0 | 0 | 0 | 4 |
 
 ## Điểm chặn phát hành

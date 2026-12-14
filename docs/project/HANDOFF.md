@@ -13,4 +13,6 @@
 
 **Audit Astra về trải nghiệm:** [QA-06 và bằng chứng](astra-ux-audit-2026-12-14.md) đã lưu, thử trên `e301548`. `UI-13` luận Tình cảm đã xong. [UI-15](ui-15-khong-biet-gio-2026-12-14.md) đã cho người không biết giờ vào đọc theo ngày trước; khảo giờ là tùy chọn. [CORE-05](core-05-khao-gio-2026-12-14.md) đã xong phần bỏ qua thật và mốc tự chọn. [UI-14](ui-14-xem-theo-nam-2026-12-14.md) đã sửa Xem theo năm. [QA-07 · Audit tổng](qa-07-audit-tong-2026-12-14.md) đã lưu bằng chứng theo commit ứng viên. Hai golden Rust cũ, thiết bị thật và cổng phát hành chưa được thông qua. Không coi hoàn tất UI-13 là đã rà toàn bộ kho. Đây là thứ tự ưu tiên; không đổi cổng release.
 
+**Định hướng mới:** [Luận lá số trước](reading-first-roadmap-2026-12-14.md). Ưu tiên UI-16 → UI-17 → UI-18 → QA-08. Không tự xóa engine/API/MCP hoặc làm thay đổi trạng thái phát hành.
+
 Báo cáo kết thúc ≤300 từ: ID batch, số mục đã kiểm/sửa/chưa đủ căn cứ, lệnh và kết quả, commit, điểm bàn giao. Chỉ đọc báo cáo dài hơn nếu brief trỏ tới phần cần dùng.
