@@ -111,6 +111,7 @@ describe('Server 200-Chart Corpus Verification — 105 Placed Stars, Vô Chính 
 
     const fixedInquiryMs = Date.UTC(2026, 10, 25, 3, 15, 0);
     let vcdCount = 0;
+    let chartsWithCollapsedClaims = 0;
 
     for (const birthInput of corpus) {
       const temporal = normalizeBirthTemporal({
@@ -171,6 +172,19 @@ describe('Server 200-Chart Corpus Verification — 105 Placed Stars, Vô Chính 
       });
       expect(res.ok).toBe(true);
       if (!res.ok) continue;
+      const editorialKey = (chip: typeof res.bundle.allProvenanceChips[number]) =>
+        JSON.stringify([chip.domain,chip.silo,chip.polarity,chip.classicalSource,chip.claimVi]);
+      const sourceIds = new Set(res.bundle.allProvenanceChips.map(chip => chip.nodeId));
+      const editorial = res.bundle.allProvenanceChips.filter(chip =>
+        chip.silo === 'nam-phai' && !chip.isConflictMember && chip.classicalStatus === 'editorial_synthesis');
+      if (new Set(editorial.map(editorialKey)).size < editorial.length) chartsWithCollapsedClaims++;
+      for (const section of res.bundle.domainSections) {
+        const visible = section.items.filter(chip => !chip.isConflictMember && chip.classicalStatus === 'editorial_synthesis');
+        expect(new Set(visible.map(editorialKey)).size, section.id).toBe(visible.length);
+        for (const chip of section.items.filter(item => item.isConflictMember)) {
+          expect(sourceIds.has(chip.nodeId)).toBe(true);
+        }
+      }
       const bundle = res.bundle as {
         activeSheet: {
           menhBranch: number;
@@ -247,6 +261,7 @@ describe('Server 200-Chart Corpus Verification — 105 Placed Stars, Vô Chính 
       }
     }
 
+    expect(chartsWithCollapsedClaims).toBeGreaterThan(0);
     expect(vcdCount).toBeGreaterThanOrEqual(35);
   });
 
