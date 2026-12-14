@@ -1507,27 +1507,33 @@ export async function assertThemeApplied(page, expectedTheme) {
 }
 
 export async function toggleSacredAudio(page, expectedEnabled) {
-  const btn = page.locator('[data-testid="global-audio-toggle"], button[aria-label*="Âm thanh" i]').first();
+  const btn = page.locator('[data-testid="global-audio-toggle"]:visible').first();
   await btn.waitFor({ state: 'visible', timeout: 8_000 });
-  const beforePressed = (await btn.getAttribute('aria-pressed')) === 'true';
-  const target = expectedEnabled !== undefined ? Boolean(expectedEnabled) : !beforePressed;
-  if (beforePressed !== target) {
-    await btn.click();
+  const storageKey = 'vanmenh.sacredAudioEnabled.v1';
+  const readEnabled = () => page.evaluate((key) => localStorage.getItem(key) === '1', storageKey);
+  const beforeEnabled = await readEnabled();
+  const target = expectedEnabled !== undefined ? Boolean(expectedEnabled) : !beforeEnabled;
+  const popover = page.getByTestId('sacred-audio-popover');
+
+  if (beforeEnabled !== target) {
+    if (!(await popover.isVisible())) await btn.click();
+    const master = popover.getByTestId('audio-master-toggle');
+    await master.waitFor({ state: 'visible', timeout: 8_000 });
+    // The header opens settings and can enable a disabled engine. Only the
+    // actual master switch can turn an already enabled engine off.
+    if ((await readEnabled()) !== target) await master.click();
+    await page.waitForFunction(({ key, enabled }) =>
+      localStorage.getItem(key) === (enabled ? '1' : '0'),
+      { key: storageKey, enabled: target }, { timeout: 8_000 });
+    await popover.locator(`[data-testid="audio-master-toggle"][aria-pressed="${target}"]`)
+      .waitFor({ state: 'visible', timeout: 8_000 });
   }
-  const afterPressed = (await btn.getAttribute('aria-pressed')) === 'true';
-  assert.equal(
-    afterPressed,
-    target,
-    `Expected audio toggle aria-pressed=${target}, got ${afterPressed}`,
-  );
-  const stored = await page.evaluate(() =>
-    window.localStorage.getItem('vanmenh.sacredAudioEnabled.v1'),
-  );
-  assert.equal(
-    stored,
-    target ? '1' : '0',
-    `Expected localStorage vanmenh.sacredAudioEnabled.v1='${target ? '1' : '0'}', got '${stored}'`,
-  );
+
+  if (await popover.isVisible()) {
+    await page.keyboard.press('Escape');
+    await popover.waitFor({ state: 'hidden', timeout: 8_000 });
+  }
+  assert.equal(await readEnabled(), target, `Expected persisted audio state enabled=${target}`);
   return target;
 }
 
