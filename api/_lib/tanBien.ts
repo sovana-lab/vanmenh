@@ -25,6 +25,18 @@ const bright = (star: string): ConditionAST => ({
 const meets = (star: string): ConditionAST => ({ op: 'star_in_tam_phuong', palace: 'Mệnh', star });
 const all = (...args: ConditionAST[]): ConditionAST => ({ op: 'and', args });
 
+function courtCombination(resident: string, projecting: string[], companions: string[] = []): ConditionAST {
+  return { op: 'or', args: ['Mệnh', 'Quan Lộc'].map(palace =>
+    all(
+      { op: 'star_brightness_in', star: resident, palace, levels: ['Miếu', 'Vượng', 'Đắc'] },
+      ...projecting.map((star): ConditionAST => all(
+        { op: 'star_in_tam_phuong', star, palace },
+        { op: 'not', arg: { op: 'star_in_palace', star, palace } },
+      )),
+      ...companions.map((star): ConditionAST => ({ op: 'star_in_tam_phuong', star, palace })),
+    )) };
+}
+
 const topicSections: Record<string, string> = {
   'VM-CT-049': '4.2.3',
   'VM-CT-050': '4.2.3',
@@ -80,13 +92,17 @@ export function reviewTanBien(rule: VanmenhRuleIR): VanmenhRuleIR {
       break;
     case 'VM-CC-078':
       reference = '19.2.3–4';
-      when = all(when, bright('Tử Vi'), ...['Văn Xương', 'Văn Khúc', 'Thiên Khôi',
-        'Thiên Việt', 'Long Trì', 'Phượng Các'].map(meets));
+      when = courtCombination('Tử Vi', ['Tả Phụ', 'Hữu Bật'],
+        ['Văn Xương', 'Văn Khúc', 'Thiên Khôi', 'Thiên Việt', 'Long Trì', 'Phượng Các']);
+      claimVi = 'Tử Vi sáng tọa Mệnh hoặc Quan Lộc, có Tả Hữu hợp chiếu và đủ sáu sao hội hợp. Sách xếp tổ hợp này vào nhóm thuận về danh chức.';
       break;
     case 'VM-CC-079':
       reference = '19.2.5';
-      when = all(when, { op: 'or', args: ['Thiên Phủ', 'Thiên Tướng'].map(star =>
-        all({ op: 'star_in_palace', star, palace: 'Mệnh' }, bright(star))) });
+      when = { op: 'or', args: [
+        courtCombination('Thiên Phủ', ['Thiên Tướng']),
+        courtCombination('Thiên Tướng', ['Thiên Phủ']),
+      ] };
+      claimVi = 'Thiên Phủ hoặc Thiên Tướng sáng tọa Mệnh hay Quan Lộc và được sao còn lại chiếu về. Sách xếp tổ hợp này vào nhóm thuận về danh chức.';
       break;
     case 'VM-CC-080':
       claimVi = 'Khoa, Quyền và Lộc cùng hội về Mệnh. Cần xét thêm Hóa Kỵ và Kình Dương trước khi đánh giá thuận lợi về công danh.';
@@ -102,7 +118,8 @@ export function reviewTanBien(rule: VanmenhRuleIR): VanmenhRuleIR {
   // A mixed bibliography or a translated predicate does not establish a verbatim citation.
   const { hanziOriginal, hanViet, literalMeaningVi, ...base } = rule;
   const source = reference ? 'Tân Biên, phần II mục ' + reference : rule.classicalSource;
-  return { ...base, when, claimVi, classicalStatus: 'editorial_synthesis',
+  const { rarityPct, frequencyBps, ...withoutFrequency } = base;
+  return { ...(when === rule.when ? base : withoutFrequency), when, claimVi, classicalStatus: 'editorial_synthesis',
     classicalSource: topicSections[rule.id] ? 'Đối chiếu chủ đề · ' + source + ' · Lời diễn giải của ứng dụng'
       : reference ? 'Diễn giải theo điều kiện trong ' + source
       : 'Tổng hợp chưa xác minh từng luận điểm · ' + source };
