@@ -548,7 +548,7 @@ export function buildCat5LiuyaoRules() {
   {
     "stratum": 2,
     "domain": "phuc",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -562,18 +562,18 @@ export function buildCat5LiuyaoRules() {
         }
       ]
     },
-    "claimVi": "[Tăng San Bốc Dịch · Phi Phục Thần — Phi Lai Sinh Phục] Nguồn lực hoặc cơ hội cốt lõi chưa lộ diện công khai trên bề mặt nhưng đang được điều kiện hiện tại âm thầm bảo trợ và nuôi lớn.",
-    "actionableAdviceVi": "Kiên nhẫn bồi đắp mối quan hệ hậu thuẫn và chuẩn bị sẵn sàng cho thời điểm cơ hội chính thức xuất hiện.",
+    "claimVi": "[Tăng San Bốc Dịch · Phi Lai Sinh Phục] Có Phục Thần được Phi Thần tương sinh. Quy tắc chưa xác định Phục Thần đó có phải Dụng Thần của việc hỏi, nên chưa thể kết luận về cơ hội hay hậu thuẫn thực tế.",
+    "actionableAdviceVi": "Xác định Dụng Thần theo việc hỏi rồi đối chiếu quan hệ Phi–Phục và các điều kiện sinh trợ.",
     "classicalSource": "增刪卜易 · 飛伏神章第二十八 (zh_liuyao_zeng_shan_bu_yi.md:333,344)",
     "hanziOriginal": "亥水而生寅木，謂之飛來生伏得長生，此用神不現，尋得伏神而遇生扶有用。",
     "hanViet": "Hợi Thủy nhi sinh Dần Mộc, vị chi Phi lai sinh Phục đắc Trường Sinh, thử Dụng Thần bất hiện, tầm đắc Phục Thần nhi ngộ sinh phù hữu dụng.",
-    "literalMeaningVi": "Dụng Thần ẩn dưới hào Phi Thần nhưng được Phi Thần tương sinh (Phi sinh Phục) là tượng được nâng đỡ nuôi dưỡng ngầm, tuy ẩn mà hữu dụng.",
-    "classicalStatus": "verified"
+    "literalMeaningVi": "Ví dụ trong sách đã chọn Dụng Thần trước khi xét Phi sinh Phục; không mặc định mọi Phục Thần đều là mục tiêu của việc hỏi.",
+    "classicalStatus": "editorial_synthesis"
   },
   {
     "stratum": 2,
     "domain": "tat_ach",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -587,13 +587,13 @@ export function buildCat5LiuyaoRules() {
         }
       ]
     },
-    "claimVi": "[Tăng San Bốc Dịch · Phi Phục Thần — Phi Lai Khắc Phục] Yếu tố đang tìm kiếm bị kìm hãm bởi chính hoàn cảnh hoặc cấu trúc hiện hành bao bọc bên trên.",
-    "actionableAdviceVi": "Xem xét gỡ bỏ ràng buộc hiện tại hoặc tìm kênh tiếp cận mới thay vì cố chờ kết quả từ kênh cũ.",
+    "claimVi": "[Tăng San Bốc Dịch · Phi Lai Khắc Phục] Có Phục Thần bị Phi Thần tương khắc. Quy tắc chưa xác định Phục Thần đó có phải Dụng Thần của việc hỏi hoặc đã xét đủ ngoại lệ trong sách.",
+    "actionableAdviceVi": "Xác định Dụng Thần theo việc hỏi và xét thêm vượng suy, ngày tháng, các hào động trước khi kết luận.",
     "classicalSource": "增刪卜易 · 飛伏神章第二十八 (zh_liuyao_zeng_shan_bu_yi.md:342,350)",
     "hanziOriginal": "辰土克子水，此乃飛來克伏，謂之飛克，伏神遭克害，名爲伏神受制，有用亦無用矣。",
     "hanViet": "Thìn Thổ khắc Tý Thủy, thử nãi Phi lai khắc Phục, vị chi Phi khắc, Phục Thần tao khắc hại, danh vi Phục Thần thụ chế.",
-    "literalMeaningVi": "Phục Thần ẩn dưới hào Phi Thần bị chính Phi Thần khắc chế gọi là Phi Khắc Phục, khiến nguồn lực tiềm ẩn khó thoát ra được.",
-    "classicalStatus": "verified"
+    "literalMeaningVi": "Ví dụ trong sách đã chọn Dụng Thần; phần sau còn phân biệt các trường hợp Phục Thần hữu dụng và không ra được.",
+    "classicalStatus": "editorial_synthesis"
   },
   {
     "stratum": 2,
