@@ -19,6 +19,53 @@ const placements = {
 };
 
 export function reviewSource(rule) {
+  if (rule.id.startsWith('VM-CT-') && Number(rule.id.slice(6)) <= 336) {
+    // A blocking star can modify interpretation, never the natal brightness.
+    const c = rule.when.op === 'and' ? rule.when.args[1]?.args?.[0] : rule.when;
+    if (c?.op !== 'star_brightness_in') throw new Error('Check CT condition ' + rule.id);
+    const neutral = c.star === 'Tử Vi' || c.star === 'Thiên Phủ';
+    if (neutral && c.levels.includes('Bình')) {
+      rule.when = { ...c, levels: ['Bình'] };
+      rule.claimVi = rule.claimVi
+        .replace(/kém sáng hoặc phùng Tuần Triệt|gặp Tuần Triệt hoặc bình hòa|phùng Không hoặc kém sáng/giu, 'bình hòa')
+        .replace(/ (?:hoặc|hay) (?:gặp|ngộ|bị) (?:Tuần Triệt|Không vong)(?: án ngữ)?/giu, '');
+    } else if (c.star === 'Thất Sát' && c.levels.includes('Hãm')) {
+      rule.when = { ...c, levels: ['Hãm'] };
+      rule.claimVi = rule.claimVi.replace('hãm/bình', 'hãm');
+    }
+    if (c.palace === 'Tật Ách') {
+      const level = rule.when.levels.length > 1 ? 'miếu, vượng hoặc đắc' : rule.when.levels[0].toLowerCase();
+      rule.claimVi = `${c.star} tại Tật Ách ở thế ${level}. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.`;
+      rule.actionableAdviceVi = 'Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.';
+      rule.polarity = 'TRUNG';
+    } else if (c.levels.includes('Đắc') && c.levels.includes('Miếu')) {
+      rule.claimVi = rule.claimVi.replace(/miếu vượng|đắc địa|đắc vị/iu, 'ở thế miếu, vượng hoặc đắc');
+    }
+  }
+  if (rule.id === 'VM-CT-115' || rule.id === 'VM-CT-163' || rule.id === 'VM-CT-103') {
+    const [section, observation] = {
+      'VM-CT-115': ['14.10', 'Cự Môn ở Phu Thê có thể gợi một đôi khá hợp nhau nhưng vẫn hay tranh luận. Khi bất đồng, hãy để ý người kia hiểu câu nói của mình ra sao.'],
+      'VM-CT-163': ['14.14, Phá Quân', 'Phá Quân ở Phu Thê cần xét sao đi cùng. Điều kiện vật chất thuận lợi chưa nói lên cách hai người giải quyết những thay đổi trong đời sống chung.'],
+      'VM-CT-103': ['14.9', 'Với Tham Lang ở Phu Thê, sự thu hút ban đầu có thể đi cùng cảm giác bất an. Hãy thống nhất điều mỗi người coi là ranh giới trong quan hệ.'],
+    }[rule.id];
+    rule.polarity = 'TRUNG';
+    rule.claimVi = observation;
+    rule.classicalSource = 'Tử Vi Đẩu Số Tân Biên · Phần II mục ' + section;
+  }
+  if (rule.id === 'VM-CT-151' || rule.id === 'VM-ST-027') {
+    const pair = rule.id === 'VM-ST-027';
+    delete rule.hanziOriginal;
+    delete rule.hanViet;
+    delete rule.literalMeaningVi;
+    rule.classicalStatus = 'editorial_synthesis';
+    rule.polarity = 'TRUNG';
+    rule.classicalSource = 'Tử Vi Đẩu Số Tân Biên · Phần II mục 14.13 · Thất Sát ở Phu Thê';
+    rule.claimVi = pair
+      ? 'Tử Vi và Thất Sát cùng ở Phu Thê. Sách lưu ý trở ngại lúc đầu. Khi cả hai cùng muốn quyết định, cần thống nhất cách giải quyết bất đồng.'
+      : 'Thất Sát ở Phu Thê dù sáng vẫn cần xét vị trí và sao đi cùng. Sự quyết đoán có thể giúp hai người giải quyết việc chung, nhưng cũng dễ thành áp đặt nếu chỉ một người quyết.';
+    rule.actionableAdviceVi = 'Trước một quyết định chung, hãy để mỗi người nói rõ điều mình chưa đồng ý.';
+    return;
+  }
   if (rule.id === 'VM-BP-040' || rule.id === 'VM-TH40-035') {
     // The text mentions general chart judgment or a different star. Neither
     // verifies the entire predicate used by the application.

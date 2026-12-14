@@ -40,7 +40,7 @@ it('keeps reviewed interpretations and disputed variants outside direct quotatio
   const rows = VANMENH_RULES;
   expect(new Set(rows.map(r => r.id)).size).toBe(1863);
   expect(rows.every(r => r.classicalStatus && r.when.op && r.classicalSource.trim())).toBe(true);
-  expect(rows.filter(r => r.classicalStatus === 'editorial_synthesis')).toHaveLength(748);
+  expect(rows.filter(r => r.classicalStatus === 'editorial_synthesis')).toHaveLength(749);
   expect(rows.filter(r => r.classicalStatus === 'disputed').map(r => r.id).sort()).toEqual([
     'VM-CC-091', 'VM-CC-092', 'VM-TT-014', 'VM-TT-028', 'VM-TT-031', 'VM-TT-032', 'VM-TT-035',
   ]);
@@ -90,4 +90,21 @@ it('keeps the two Thiên Mã cases separate and avoids predicting repairs', () =
   expect(get('040').claimVi).toContain('Tử Mã');
   expect(get('047').claimVi).not.toContain('mua ban đầu');
   expect(get('047').classicalSource).toContain('7.32');
+});
+
+it('never infers brightness from Tuần or Triệt, or marital harmony from Thất Sát', () => {
+  const stars = VANMENH_RULES.filter(r => r.id.startsWith('VM-CT-') && Number(r.id.slice(6)) <= 336);
+  expect(stars).toHaveLength(336);
+  for (const row of stars) {
+    expect(row.when.op).toBe('star_brightness_in');
+    if (row.when.op !== 'star_brightness_in') continue;
+    if (['Tử Vi', 'Thiên Phủ'].includes(row.when.star)) expect(row.when.levels).not.toContain('Hãm');
+    if (row.when.star === 'Thất Sát') expect(row.when.levels).not.toContain('Bình');
+  }
+  for (const id of ['VM-CT-151', 'VM-ST-027', 'VM-CT-115', 'VM-CT-163', 'VM-CT-103']) {
+    const row = VANMENH_RULES.find(r => r.id === id)!;
+    expect(row.polarity).toBe('TRUNG');
+    expect(row.classicalStatus).toBe('editorial_synthesis');
+    expect(row.classicalSource).toContain('mục 14.');
+  }
 });

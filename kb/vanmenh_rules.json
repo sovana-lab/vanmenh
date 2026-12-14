@@ -15,7 +15,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Tử Vi miếu vượng tọa Mệnh biểu trưng khí chất điềm đạm, tư duy hệ thống và năng lực cầm trịch tổ chức tự nhiên.",
+    "claimVi": "Tử Vi ở thế miếu, vượng hoặc đắc tọa Mệnh biểu trưng khí chất điềm đạm, tư duy hệ thống và năng lực cầm trịch tổ chức tự nhiên.",
     "actionableAdviceVi": "Phát huy vai trò điều phối chiến lược, song cần lắng nghe phản biện từ cấp dưới để tránh chủ quan duy ý chí.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Đế Tinh) · Luận Cung Mệnh",
     "rarityPct": 6.147,
@@ -29,37 +29,11 @@
     "domain": "menh",
     "polarity": "TRUNG",
     "when": {
-      "op": "and",
-      "args": [
-        {
-          "op": "star_in_palace",
-          "star": "Tử Vi",
-          "palace": "Mệnh"
-        },
-        {
-          "op": "or",
-          "args": [
-            {
-              "op": "star_brightness_in",
-              "star": "Tử Vi",
-              "palace": "Mệnh",
-              "levels": [
-                "Bình",
-                "Hãm"
-              ]
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Mệnh",
-              "flag": "tuanTrung"
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Mệnh",
-              "flag": "trietLo"
-            }
-          ]
-        }
+      "op": "star_brightness_in",
+      "star": "Tử Vi",
+      "palace": "Mệnh",
+      "levels": [
+        "Bình"
       ]
     },
     "claimVi": "Tử Vi ở thế bình hòa tại Mệnh khiến tâm thế lãnh đạo thiếu lực nâng đỡ đồng bộ, dễ rơi vào cảnh tự lực gánh vác nhiều việc.",
@@ -85,7 +59,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Đế tinh đắc vị tại Quan Lộc chủ về lộ trình sự nghiệp gắn liền với vị trí quản trị, hoạch định chính sách hoặc điều hành độc lập.",
+    "claimVi": "Đế tinh ở thế miếu, vượng hoặc đắc tại Quan Lộc chủ về lộ trình sự nghiệp gắn liền với vị trí quản trị, hoạch định chính sách hoặc điều hành độc lập.",
     "actionableAdviceVi": "Tập trung chuẩn hóa quy trình và đào tạo đội ngũ kế cận để mở rộng quy mô ảnh hưởng bền vững.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Đế Tinh) · Luận Cung Quan Lộc",
     "rarityPct": 6.092,
@@ -99,37 +73,11 @@
     "domain": "quan",
     "polarity": "TRUNG",
     "when": {
-      "op": "and",
-      "args": [
-        {
-          "op": "star_in_palace",
-          "star": "Tử Vi",
-          "palace": "Quan Lộc"
-        },
-        {
-          "op": "or",
-          "args": [
-            {
-              "op": "star_brightness_in",
-              "star": "Tử Vi",
-              "palace": "Quan Lộc",
-              "levels": [
-                "Bình",
-                "Hãm"
-              ]
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Quan Lộc",
-              "flag": "tuanTrung"
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Quan Lộc",
-              "flag": "trietLo"
-            }
-          ]
-        }
+      "op": "star_brightness_in",
+      "star": "Tử Vi",
+      "palace": "Quan Lộc",
+      "levels": [
+        "Bình"
       ]
     },
     "claimVi": "Tử Vi bình hòa cư Quan Lộc cho thấy danh vị bề ngoài ổn định nhưng quyền thực thi dễ bị phân tán hoặc thiếu trợ lực đầu ngành.",
@@ -155,7 +103,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Tử Vi miếu vượng thủ Tài Bạch mang lại nguồn tài chính chính thống, tích lũy nhờ uy tín thương hiệu và vị thế điều hành.",
+    "claimVi": "Tử Vi ở thế miếu, vượng hoặc đắc thủ Tài Bạch mang lại nguồn tài chính chính thống, tích lũy nhờ uy tín thương hiệu và vị thế điều hành.",
     "actionableAdviceVi": "Ưu tiên phân bổ vốn vào tài sản dài hạn và các kênh đầu tư minh bạch có dòng tiền ổn định.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Đế Tinh) · Luận Cung Tài Bạch",
     "rarityPct": 6.075,
@@ -169,37 +117,11 @@
     "domain": "tai",
     "polarity": "TRUNG",
     "when": {
-      "op": "and",
-      "args": [
-        {
-          "op": "star_in_palace",
-          "star": "Tử Vi",
-          "palace": "Tài Bạch"
-        },
-        {
-          "op": "or",
-          "args": [
-            {
-              "op": "star_brightness_in",
-              "star": "Tử Vi",
-              "palace": "Tài Bạch",
-              "levels": [
-                "Bình",
-                "Hãm"
-              ]
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Tài Bạch",
-              "flag": "tuanTrung"
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Tài Bạch",
-              "flag": "trietLo"
-            }
-          ]
-        }
+      "op": "star_brightness_in",
+      "star": "Tử Vi",
+      "palace": "Tài Bạch",
+      "levels": [
+        "Bình"
       ]
     },
     "claimVi": "Tử Vi bình hòa tại Tài Bạch phản ánh thói quen chi tiêu trọng thể diện, dòng tiền vào đều nhưng khó kết dư lớn nếu thiếu kỷ luật.",
@@ -239,37 +161,11 @@
     "domain": "phu_the",
     "polarity": "TRUNG",
     "when": {
-      "op": "and",
-      "args": [
-        {
-          "op": "star_in_palace",
-          "star": "Tử Vi",
-          "palace": "Phu Thê"
-        },
-        {
-          "op": "or",
-          "args": [
-            {
-              "op": "star_brightness_in",
-              "star": "Tử Vi",
-              "palace": "Phu Thê",
-              "levels": [
-                "Bình",
-                "Hãm"
-              ]
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Phu Thê",
-              "flag": "tuanTrung"
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Phu Thê",
-              "flag": "trietLo"
-            }
-          ]
-        }
+      "op": "star_brightness_in",
+      "star": "Tử Vi",
+      "palace": "Phu Thê",
+      "levels": [
+        "Bình"
       ]
     },
     "claimVi": "Tử Vi bình hòa cư Phu Thê báo hiệu cả hai đều giữ cái tôi nguyên tắc, dễ phát sinh khoảng cách ngầm nếu thiếu sự mềm mỏng.",
@@ -295,7 +191,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Tử Vi miếu vượng nhập Điền Trạch chủ về cơ ngơi khang trang, ưa chọn nơi ở cao ráo, an ninh và giữ giá trị bền vững theo thời gian.",
+    "claimVi": "Tử Vi ở thế miếu, vượng hoặc đắc nhập Điền Trạch chủ về cơ ngơi khang trang, ưa chọn nơi ở cao ráo, an ninh và giữ giá trị bền vững theo thời gian.",
     "actionableAdviceVi": "Khi đầu tư bất động sản nên ưu tiên pháp lý chuẩn chỉnh và hạ tầng quy hoạch trung tâm hơn là chạy theo sóng đầu cơ vùng ven.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Đế Tinh) · Luận Cung Điền Trạch",
     "rarityPct": 5.878,
@@ -318,7 +214,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Tử Vi đắc địa tại Phúc Đức biểu thị nền tảng gia phong nề nếp, nội tâm có điểm tựa đạo lý vững vàng trước biến động.",
+    "claimVi": "Tử Vi ở thế miếu, vượng hoặc đắc tại Phúc Đức biểu thị nền tảng gia phong nề nếp, nội tâm có điểm tựa đạo lý vững vàng trước biến động.",
     "actionableAdviceVi": "Duy trì kết nối truyền thống gia tộc và bồi đắp uy tín cộng đồng để củng cố phúc ấm lâu dài.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Đế Tinh) · Luận Cung Phúc Đức",
     "rarityPct": 6.218,
@@ -355,41 +251,15 @@
     "domain": "tat_ach",
     "polarity": "TRUNG",
     "when": {
-      "op": "and",
-      "args": [
-        {
-          "op": "star_in_palace",
-          "star": "Tử Vi",
-          "palace": "Tật Ách"
-        },
-        {
-          "op": "or",
-          "args": [
-            {
-              "op": "star_brightness_in",
-              "star": "Tử Vi",
-              "palace": "Tật Ách",
-              "levels": [
-                "Bình",
-                "Hãm"
-              ]
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Tật Ách",
-              "flag": "tuanTrung"
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Tật Ách",
-              "flag": "trietLo"
-            }
-          ]
-        }
+      "op": "star_brightness_in",
+      "star": "Tử Vi",
+      "palace": "Tật Ách",
+      "levels": [
+        "Bình"
       ]
     },
-    "claimVi": "Tử Vi bình hòa tại Tật Ách thuộc hành Thổ, nhắc nhở cơ địa dễ chịu áp lực lên hệ tiêu hóa, dạ dày và căng thẳng thần kinh do lo nghĩ đại cục.",
-    "actionableAdviceVi": "Giữ nhịp ăn uống đúng giờ, giảm tải áp lực kiểm soát và duy trì vận động nhẹ nhàng sau bữa ăn.",
+    "claimVi": "Tử Vi tại Tật Ách ở thế bình. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
+    "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Đế Tinh) · Luận Cung Tật Ách",
     "rarityPct": 4.164,
     "frequencyBps": 416,
@@ -411,7 +281,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Cơ miếu vượng thủ Mệnh phú cho trí tuệ mẫn tiệp, khả năng phân tích cấu trúc sắc bén và thích ứng nhanh với biến chuyển thời cuộc.",
+    "claimVi": "Thiên Cơ ở thế miếu, vượng hoặc đắc thủ Mệnh phú cho trí tuệ mẫn tiệp, khả năng phân tích cấu trúc sắc bén và thích ứng nhanh với biến chuyển thời cuộc.",
     "actionableAdviceVi": "Neo giữ các ý tưởng sáng tạo vào lộ trình thực thi cụ thể để biến tư duy chiến lược thành thành quả hữu hình.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Thiện Tinh) · Luận Cung Mệnh",
     "rarityPct": 7.038,
@@ -455,7 +325,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Cơ đắc vị ở Quan Lộc rất hợp với công việc tham mưu, kỹ thuật, công nghệ, hoạch định kế hoạch và tối ưu hóa vận hành.",
+    "claimVi": "Thiên Cơ ở thế miếu, vượng hoặc đắc ở Quan Lộc rất hợp với công việc tham mưu, kỹ thuật, công nghệ, hoạch định kế hoạch và tối ưu hóa vận hành.",
     "actionableAdviceVi": "Xây dựng vị thế chuyên gia giải quyết bài toán phức tạp hoặc cố vấn chiến lược cho tổ chức.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Thiện Tinh) · Luận Cung Quan Lộc",
     "rarityPct": 7.054,
@@ -499,7 +369,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Cơ miếu vượng tại Tài Bạch tạo dòng tiền linh hoạt từ tri thức, giải pháp chuyên môn và khả năng nắm bắt nhịp thị trường.",
+    "claimVi": "Thiên Cơ ở thế miếu, vượng hoặc đắc tại Tài Bạch tạo dòng tiền linh hoạt từ tri thức, giải pháp chuyên môn và khả năng nắm bắt nhịp thị trường.",
     "actionableAdviceVi": "Tái đầu tư lợi nhuận từ hoạt động chuyên môn vào các tài sản ít biến động để giữ thành quả.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Thiện Tinh) · Luận Cung Tài Bạch",
     "rarityPct": 6.98,
@@ -587,7 +457,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Cơ miếu vượng tại Điền Trạch cho thấy tư duy sắp xếp không gian sống thông minh, thường cải tạo hoặc nâng cấp nơi ở hợp công năng.",
+    "claimVi": "Thiên Cơ ở thế miếu, vượng hoặc đắc tại Điền Trạch cho thấy tư duy sắp xếp không gian sống thông minh, thường cải tạo hoặc nâng cấp nơi ở hợp công năng.",
     "actionableAdviceVi": "Phù hợp đầu tư bất động sản gắn với tiện ích công nghệ, giao thông kết nối hoặc khai thác cho thuê linh hoạt.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Thiện Tinh) · Luận Cung Điền Trạch",
     "rarityPct": 7.2,
@@ -610,7 +480,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Cơ miếu vượng cư Phúc Đức biểu hiện đời sống nội tâm hiếu học, trọng nhân nghĩa và luôn tìm kiếm sự tiến bộ tinh thần.",
+    "claimVi": "Thiên Cơ ở thế miếu, vượng hoặc đắc cư Phúc Đức biểu hiện đời sống nội tâm hiếu học, trọng nhân nghĩa và luôn tìm kiếm sự tiến bộ tinh thần.",
     "actionableAdviceVi": "Dành thời gian tĩnh tâm đọc sách, thiền định để cân bằng tốc độ vận động không ngừng của trí não.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Thiện Tinh) · Luận Cung Phúc Đức",
     "rarityPct": 6.94,
@@ -633,7 +503,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Cơ đắc địa ở Thiên Di chủ về càng đi xa, thay đổi môi trường hoặc giao lưu liên ngành càng nảy sinh nhiều cơ hội phát triển.",
+    "claimVi": "Thiên Cơ ở thế miếu, vượng hoặc đắc ở Thiên Di chủ về càng đi xa, thay đổi môi trường hoặc giao lưu liên ngành càng nảy sinh nhiều cơ hội phát triển.",
     "actionableAdviceVi": "Tận dụng các chuyến công tác, hội thảo chuyên môn và môi trường số hóa để mở rộng biên độ sự nghiệp.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Thiện Tinh) · Luận Cung Thiên Di",
     "rarityPct": 6.973,
@@ -645,7 +515,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "tat_ach",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Thiên Cơ",
@@ -654,8 +524,8 @@
         "Hãm"
       ]
     },
-    "claimVi": "Thiên Cơ hãm tại Tật Ách thuộc Âm Mộc, cảnh báo cơ địa dễ mất ngủ, mỏi cơ gân cổ vai gáy và suy nhược thần kinh khi làm việc trí óc kéo dài.",
-    "actionableAdviceVi": "Ngắt thiết bị điện tử tối thiểu một giờ trước giấc ngủ và duy trì các bài tập giãn cơ, dưỡng khí cho tạng Can.",
+    "claimVi": "Thiên Cơ tại Tật Ách ở thế hãm. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
+    "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Thiện Tinh) · Luận Cung Tật Ách",
     "rarityPct": 1.242,
     "frequencyBps": 124,
@@ -677,7 +547,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thái Dương miếu vượng tọa Mệnh tỏa khí chất quang minh, chính trực, giàu nhiệt huyết cống hiến và có sức lan tỏa mạnh trước công chúng.",
+    "claimVi": "Thái Dương ở thế miếu, vượng hoặc đắc tọa Mệnh tỏa khí chất quang minh, chính trực, giàu nhiệt huyết cống hiến và có sức lan tỏa mạnh trước công chúng.",
     "actionableAdviceVi": "Biến tinh thần trách nhiệm xã hội thành uy tín cá nhân dài hạn, đồng thời học cách phân quyền để bảo toàn năng lượng.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Nhật Tinh) · Luận Cung Mệnh",
     "rarityPct": 4.963,
@@ -765,7 +635,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thái Dương miếu vượng tại Tài Bạch cho thấy tài lộc đến sau danh tiếng; càng tạo dựng giá trị rộng rãi thì nguồn thu càng dồi dào.",
+    "claimVi": "Thái Dương ở thế miếu, vượng hoặc đắc tại Tài Bạch cho thấy tài lộc đến sau danh tiếng; càng tạo dựng giá trị rộng rãi thì nguồn thu càng dồi dào.",
     "actionableAdviceVi": "Đầu tư vào uy tín sản phẩm và mạng lưới khách hàng dài hạn hơn là tối ưu lợi nhuận ngắn hạn.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Nhật Tinh) · Luận Cung Tài Bạch",
     "rarityPct": 4.953,
@@ -853,7 +723,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thái Dương miếu vượng cư Điền Trạch hợp không gian sống thoáng đãng, đón ánh sáng tự nhiên tốt, gia đạo cởi mở hiếu khách.",
+    "claimVi": "Thái Dương ở thế miếu, vượng hoặc đắc cư Điền Trạch hợp không gian sống thoáng đãng, đón ánh sáng tự nhiên tốt, gia đạo cởi mở hiếu khách.",
     "actionableAdviceVi": "Ưu tiên hướng nhà thông gió, đủ nắng sớm để kích hoạt sinh khí và sức khỏe tinh thần cho cả gia đình.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Nhật Tinh) · Luận Cung Điền Trạch",
     "rarityPct": 4.98,
@@ -876,7 +746,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Nhật tinh đắc địa tại Phúc Đức chủ về tâm tính độ lượng, hay giúp người nên thường gặp quý nhân hóa giải lúc ngặt nghèo.",
+    "claimVi": "Nhật tinh ở thế miếu, vượng hoặc đắc tại Phúc Đức chủ về tâm tính độ lượng, hay giúp người nên thường gặp quý nhân hóa giải lúc ngặt nghèo.",
     "actionableAdviceVi": "Tiếp tục gieo giá trị tri thức và sự tử tế minh bạch, xem đó là tài sản tinh thần bền vững nhất.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Nhật Tinh) · Luận Cung Phúc Đức",
     "rarityPct": 5.053,
@@ -911,7 +781,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "tat_ach",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Thái Dương",
@@ -920,8 +790,8 @@
         "Hãm"
       ]
     },
-    "claimVi": "Thái Dương hãm tại Tật Ách thuộc Dương Hỏa suy, cần lưu tâm thị lực, huyết áp, hệ tim mạch và chứng đau nửa đầu khi thiếu ngủ.",
-    "actionableAdviceVi": "Khám mắt và tim mạch định kỳ, bảo vệ mắt trước ánh sáng xanh và duy trì giấc ngủ trưa ngắn để hồi phục dương khí.",
+    "claimVi": "Thái Dương tại Tật Ách ở thế hãm. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
+    "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Nhật Tinh) · Luận Cung Tật Ách",
     "rarityPct": 3.235,
     "frequencyBps": 324,
@@ -943,7 +813,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Vũ Khúc miếu vượng tọa Mệnh rèn đúc bản lĩnh quyết đoán, thực tế, kỷ luật cao và năng lực tổ chức thực thi đến cùng.",
+    "claimVi": "Vũ Khúc ở thế miếu, vượng hoặc đắc tọa Mệnh rèn đúc bản lĩnh quyết đoán, thực tế, kỷ luật cao và năng lực tổ chức thực thi đến cùng.",
     "actionableAdviceVi": "Bổ sung nghệ thuật lắng nghe mềm mỏng và tư duy nhân văn để cân bằng nét cứng cỏi của hành Kim.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Chính Tài Tinh) · Luận Cung Mệnh",
     "rarityPct": 7.002,
@@ -987,7 +857,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Vũ Khúc đắc vị ở Quan Lộc đặc biệt đắc lực trong tài chính, ngân hàng, kiểm toán, kỹ thuật cơ khí, vận hành chuỗi cung ứng và quản trị hiệu suất.",
+    "claimVi": "Vũ Khúc ở thế miếu, vượng hoặc đắc ở Quan Lộc đặc biệt đắc lực trong tài chính, ngân hàng, kiểm toán, kỹ thuật cơ khí, vận hành chuỗi cung ứng và quản trị hiệu suất.",
     "actionableAdviceVi": "Thiết lập hệ thống chỉ số đo lường minh bạch để phát huy trọn vẹn sở trường thực thi chuẩn xác.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Chính Tài Tinh) · Luận Cung Quan Lộc",
     "rarityPct": 6.94,
@@ -1031,7 +901,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Chính Tài tinh Vũ Khúc miếu vượng nhập Tài Bạch chủ về năng lực tạo dòng tiền thực chất, quản trị vốn sắc bén và tích sản vững chắc.",
+    "claimVi": "Chính Tài tinh Vũ Khúc ở thế miếu, vượng hoặc đắc nhập Tài Bạch chủ về năng lực tạo dòng tiền thực chất, quản trị vốn sắc bén và tích sản vững chắc.",
     "actionableAdviceVi": "Phối hợp giữa tích lũy tài sản cốt lõi và tái đầu tư vào hoạt động sản xuất kinh doanh tạo giá trị thực.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Chính Tài Tinh) · Luận Cung Tài Bạch",
     "rarityPct": 7.083,
@@ -1119,7 +989,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Vũ Khúc miếu vượng thủ Điền Trạch biểu trưng khả năng nắm giữ bất động sản thương mại, kho bãi hoặc tài sản tạo dòng tiền đều đặn.",
+    "claimVi": "Vũ Khúc ở thế miếu, vượng hoặc đắc thủ Điền Trạch biểu trưng khả năng nắm giữ bất động sản thương mại, kho bãi hoặc tài sản tạo dòng tiền đều đặn.",
     "actionableAdviceVi": "Đánh giá tài sản dựa trên tỷ suất khai thác thực tế và kết cấu công trình bền vững.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Chính Tài Tinh) · Luận Cung Điền Trạch",
     "rarityPct": 6.819,
@@ -1142,7 +1012,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Vũ Khúc đắc địa tại Phúc Đức phản ánh tinh thần tự lập cao, tìm thấy sự an tâm khi tự chủ được kinh tế và trách nhiệm gia đình.",
+    "claimVi": "Vũ Khúc ở thế miếu, vượng hoặc đắc tại Phúc Đức phản ánh tinh thần tự lập cao, tìm thấy sự an tâm khi tự chủ được kinh tế và trách nhiệm gia đình.",
     "actionableAdviceVi": "Học cách buông bớt toan tính công việc trong giờ nghỉ để nuôi dưỡng sự thư thái nội tâm.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Chính Tài Tinh) · Luận Cung Phúc Đức",
     "rarityPct": 6.876,
@@ -1177,7 +1047,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "tat_ach",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Vũ Khúc",
@@ -1186,8 +1056,8 @@
         "Hãm"
       ]
     },
-    "claimVi": "Vũ Khúc hãm tại Tật Ách thuộc Âm Kim, lưu ý hệ hô hấp, phổi, xoang mũi họng và nguy cơ va chạm xương khớp khi vận động mạnh.",
-    "actionableAdviceVi": "Giữ ấm đường hô hấp khi giao mùa, tập hít thở sâu và chú trọng khởi động kỹ trước khi rèn luyện thể lực.",
+    "claimVi": "Vũ Khúc tại Tật Ách ở thế hãm. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
+    "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Chính Tài Tinh) · Luận Cung Tật Ách",
     "rarityPct": 1.37,
     "frequencyBps": 137,
@@ -1209,7 +1079,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Đồng miếu vượng tọa Mệnh mang tâm hồn nhân hậu, ôn hòa, giàu thẩm mỹ văn hóa và khả năng tái tạo năng lượng sau thử thách.",
+    "claimVi": "Thiên Đồng ở thế miếu, vượng hoặc đắc tọa Mệnh mang tâm hồn nhân hậu, ôn hòa, giàu thẩm mỹ văn hóa và khả năng tái tạo năng lượng sau thử thách.",
     "actionableAdviceVi": "Đặt ra các cột mốc kỷ luật rõ ràng để biến sự linh hoạt dễ mến thành đà tiến sự nghiệp bền bỉ.",
     "classicalSource": "Tử Vi Đẩu Số Tân Biên — Thái Thứ Lang · Luận Phúc Tinh Thiên Đồng · Luận Cung Mệnh",
     "rarityPct": 4.283,
@@ -1297,7 +1167,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Đồng miếu vượng nhập Tài Bạch chủ về tay trắng dựng nên tích lũy nhờ uy tín thân thiện và lộc tự nhiên từ dịch vụ giá trị.",
+    "claimVi": "Thiên Đồng ở thế miếu, vượng hoặc đắc nhập Tài Bạch chủ về tay trắng dựng nên tích lũy nhờ uy tín thân thiện và lộc tự nhiên từ dịch vụ giá trị.",
     "actionableAdviceVi": "Xây dựng nguồn thu định kỳ (recurring revenue) thay vì phụ thuộc vào các thương vụ ngẫu hứng.",
     "classicalSource": "Tử Vi Đẩu Số Tân Biên — Thái Thứ Lang · Luận Phúc Tinh Thiên Đồng · Luận Cung Tài Bạch",
     "rarityPct": 4.327,
@@ -1341,7 +1211,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Đồng miếu vượng ở Phu Thê đem lại không khí gia đình ấm áp, bạn đời trẻ trung, bao dung và biết nhường nhịn giữ hòa khí.",
+    "claimVi": "Thiên Đồng ở thế miếu, vượng hoặc đắc ở Phu Thê đem lại không khí gia đình ấm áp, bạn đời trẻ trung, bao dung và biết nhường nhịn giữ hòa khí.",
     "actionableAdviceVi": "Cùng nhau chia sẻ trách nhiệm thực tế về tài chính và con cái để tổ ấm vừa vui vẻ vừa vững chãi.",
     "classicalSource": "Tử Vi Đẩu Số Tân Biên — Thái Thứ Lang · Luận Phúc Tinh Thiên Đồng · Luận Cung Phu Thê",
     "rarityPct": 4.184,
@@ -1385,7 +1255,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Đồng miếu vượng tại Điền Trạch chủ về tự tay gây dựng nhà cửa từ nhỏ đến lớn, không gian sống yên bình gần gũi thiên nhiên.",
+    "claimVi": "Thiên Đồng ở thế miếu, vượng hoặc đắc tại Điền Trạch chủ về tự tay gây dựng nhà cửa từ nhỏ đến lớn, không gian sống yên bình gần gũi thiên nhiên.",
     "actionableAdviceVi": "Tích lũy bất động sản từng bước vững chắc theo khả năng tài chính thực, tránh vay quá sức.",
     "classicalSource": "Tử Vi Đẩu Số Tân Biên — Thái Thứ Lang · Luận Phúc Tinh Thiên Đồng · Luận Cung Điền Trạch",
     "rarityPct": 4.276,
@@ -1408,7 +1278,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Phúc tinh Thiên Đồng đắc vị ở Phúc Đức là dấu hiệu nội tâm biết đủ, giàu lòng vị tha và được hưởng phúc lành tinh thần.",
+    "claimVi": "Phúc tinh Thiên Đồng ở thế miếu, vượng hoặc đắc ở Phúc Đức là dấu hiệu nội tâm biết đủ, giàu lòng vị tha và được hưởng phúc lành tinh thần.",
     "actionableAdviceVi": "Duy trì lối sống điều độ và lan tỏa năng lượng tích cực đến người thân quanh mình.",
     "classicalSource": "Tử Vi Đẩu Số Tân Biên — Thái Thứ Lang · Luận Phúc Tinh Thiên Đồng · Luận Cung Phúc Đức",
     "rarityPct": 4.259,
@@ -1431,7 +1301,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Đồng đắc địa cư Thiên Di giúp ra ngoài dễ tạo thiện cảm, đi đâu cũng kết giao được bằng hữu chân thành nâng đỡ.",
+    "claimVi": "Thiên Đồng ở thế miếu, vượng hoặc đắc cư Thiên Di giúp ra ngoài dễ tạo thiện cảm, đi đâu cũng kết giao được bằng hữu chân thành nâng đỡ.",
     "actionableAdviceVi": "Mở rộng hợp tác cộng đồng nhưng vẫn giữ ranh giới cam kết bằng văn bản chuyên nghiệp.",
     "classicalSource": "Tử Vi Đẩu Số Tân Biên — Thái Thứ Lang · Luận Phúc Tinh Thiên Đồng · Luận Cung Thiên Di",
     "rarityPct": 4.238,
@@ -1452,8 +1322,8 @@
         "Hãm"
       ]
     },
-    "claimVi": "Thiên Đồng hãm tại Tật Ách thuộc Dương Thủy + Phúc tinh ăn uống, cần chú ý hệ tiết niệu, thận - bàng quang và rối loạn chuyển hóa do thừa dinh dưỡng.",
-    "actionableAdviceVi": "Kiểm soát lượng đường và muối trong khẩu phần, uống đủ nước ấm và duy trì vận động hiếu khí đều đặn.",
+    "claimVi": "Thiên Đồng tại Tật Ách ở thế hãm. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
+    "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
     "classicalSource": "Tử Vi Đẩu Số Tân Biên — Thái Thứ Lang · Luận Phúc Tinh Thiên Đồng · Luận Cung Tật Ách",
     "rarityPct": 4.173,
     "frequencyBps": 417,
@@ -1475,7 +1345,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Liêm Trinh miếu vượng tọa Mệnh thể hiện phong thái chính trực, nguyên tắc kỷ cương nghiêm cẩn kết hợp sức hút cá tính sắc sảo.",
+    "claimVi": "Liêm Trinh ở thế miếu, vượng hoặc đắc tọa Mệnh thể hiện phong thái chính trực, nguyên tắc kỷ cương nghiêm cẩn kết hợp sức hút cá tính sắc sảo.",
     "actionableAdviceVi": "Phát huy bản lĩnh giữ chuẩn mực đạo đức nghề nghiệp, đồng thời tiết chế sự nóng nảy khi đối diện sai sót của người khác.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Thanh Liêm Tinh) · Luận Cung Mệnh",
     "rarityPct": 5.597,
@@ -1519,7 +1389,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Liêm Trinh đắc vị tại Quan Lộc rất mạnh về pháp chế, kiểm soát nội bộ, hành chính công, quản trị rủi ro và công nghệ chính xác.",
+    "claimVi": "Liêm Trinh ở thế miếu, vượng hoặc đắc tại Quan Lộc rất mạnh về pháp chế, kiểm soát nội bộ, hành chính công, quản trị rủi ro và công nghệ chính xác.",
     "actionableAdviceVi": "Đảm nhận những vị trí đòi hỏi tính liêm chính, bảo mật cao và quy trình kiểm chuẩn chặt chẽ.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Thanh Liêm Tinh) · Luận Cung Quan Lộc",
     "rarityPct": 5.768,
@@ -1563,7 +1433,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Liêm Trinh miếu vượng ở Tài Bạch giúp kiếm tiền bằng năng lực chuyên môn sắc bén, thương thảo rõ ràng và giữ kỷ luật hợp đồng.",
+    "claimVi": "Liêm Trinh ở thế miếu, vượng hoặc đắc ở Tài Bạch giúp kiếm tiền bằng năng lực chuyên môn sắc bén, thương thảo rõ ràng và giữ kỷ luật hợp đồng.",
     "actionableAdviceVi": "Tập trung vào các mô hình kinh doanh tuân thủ pháp luật chặt chẽ để bảo vệ thành quả tài chính lâu dài.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Thanh Liêm Tinh) · Luận Cung Tài Bạch",
     "rarityPct": 5.585,
@@ -1651,7 +1521,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Liêm Trinh miếu vượng tại Điền Trạch chủ về giữ gìn kỷ cương gia đạo, nơi ở gọn gàng ngăn nắp và ranh giới pháp lý nhà đất rõ ràng.",
+    "claimVi": "Liêm Trinh ở thế miếu, vượng hoặc đắc tại Điền Trạch chủ về giữ gìn kỷ cương gia đạo, nơi ở gọn gàng ngăn nắp và ranh giới pháp lý nhà đất rõ ràng.",
     "actionableAdviceVi": "Kiểm tra kỹ hệ thống điện - phòng cháy và hồ sơ địa chính mỗi khi mua bán hoặc cải tạo nhà.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Thanh Liêm Tinh) · Luận Cung Điền Trạch",
     "rarityPct": 5.458,
@@ -1674,7 +1544,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Liêm Trinh đắc địa cư Phúc Đức cho thấy lương tâm ngay thẳng, trọng danh dự và biết tự răn mình trước cám dỗ.",
+    "claimVi": "Liêm Trinh ở thế miếu, vượng hoặc đắc cư Phúc Đức cho thấy lương tâm ngay thẳng, trọng danh dự và biết tự răn mình trước cám dỗ.",
     "actionableAdviceVi": "Cân bằng giữa kỷ luật tự thân và lòng bao dung nhẹ nhàng để tâm hồn thanh thản hơn.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Thanh Liêm Tinh) · Luận Cung Phúc Đức",
     "rarityPct": 5.591,
@@ -1709,7 +1579,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "tat_ach",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Liêm Trinh",
@@ -1718,8 +1588,8 @@
         "Hãm"
       ]
     },
-    "claimVi": "Liêm Trinh hãm tại Tật Ách thuộc Âm Hỏa đới huyết khí, lưu ý tình trạng nóng trong, viêm nhiễm da, dị ứng hoặc huyết áp dao động khi căng thẳng.",
-    "actionableAdviceVi": "Hạn chế chất kích thích và thức ăn cay nóng, ngủ đúng giờ và kiểm tra các chỉ số máu định kỳ.",
+    "claimVi": "Liêm Trinh tại Tật Ách ở thế hãm. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
+    "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Thanh Liêm Tinh) · Luận Cung Tật Ách",
     "rarityPct": 2.68,
     "frequencyBps": 268,
@@ -1741,7 +1611,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Phủ miếu vượng tọa Mệnh biểu trưng phong thái khoan hòa, chín chắn, giỏi tích lũy nguồn lực và giữ ổn định cho tập thể.",
+    "claimVi": "Thiên Phủ ở thế miếu, vượng hoặc đắc tọa Mệnh biểu trưng phong thái khoan hòa, chín chắn, giỏi tích lũy nguồn lực và giữ ổn định cho tập thể.",
     "actionableAdviceVi": "Kết hợp thế mạnh bảo toàn nền tảng với tinh thần đổi mới có kiểm soát để không bỏ lỡ cơ hội chuyển mình.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Nam Đẩu Lệnh Tinh & Tài Khố) · Luận Cung Mệnh",
     "rarityPct": 7.045,
@@ -1755,40 +1625,14 @@
     "domain": "menh",
     "polarity": "TRUNG",
     "when": {
-      "op": "and",
-      "args": [
-        {
-          "op": "star_in_palace",
-          "star": "Thiên Phủ",
-          "palace": "Mệnh"
-        },
-        {
-          "op": "or",
-          "args": [
-            {
-              "op": "star_brightness_in",
-              "star": "Thiên Phủ",
-              "palace": "Mệnh",
-              "levels": [
-                "Bình",
-                "Hãm"
-              ]
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Mệnh",
-              "flag": "tuanTrung"
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Mệnh",
-              "flag": "trietLo"
-            }
-          ]
-        }
+      "op": "star_brightness_in",
+      "star": "Thiên Phủ",
+      "palace": "Mệnh",
+      "levels": [
+        "Bình"
       ]
     },
-    "claimVi": "Thiên Phủ kém sáng hoặc phùng Tuần Triệt tại Mệnh (\"kho lộ\") khiến bề ngoài điềm tĩnh nhưng bên trong dễ thiếu nguồn lực dự trữ thực chất.",
+    "claimVi": "Thiên Phủ bình hòa tại Mệnh (\"kho lộ\") khiến bề ngoài điềm tĩnh nhưng bên trong dễ thiếu nguồn lực dự trữ thực chất.",
     "actionableAdviceVi": "Chú trọng bồi đắp kỹ năng tạo dòng tiền mới thay vì chỉ dựa vào kinh nghiệm hoặc vị thế sẵn có.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Nam Đẩu Lệnh Tinh & Tài Khố) · Luận Cung Mệnh",
     "rarityPct": 3.622,
@@ -1811,7 +1655,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Phủ đắc vị ở Quan Lộc rất hợp điều hành tài vụ, quản lý quỹ, ngân khố, nhân sự hậu cần và vận hành doanh nghiệp bền vững.",
+    "claimVi": "Thiên Phủ ở thế miếu, vượng hoặc đắc ở Quan Lộc rất hợp điều hành tài vụ, quản lý quỹ, ngân khố, nhân sự hậu cần và vận hành doanh nghiệp bền vững.",
     "actionableAdviceVi": "Định vị bản thân như người giữ nhịp an toàn và tối ưu hóa hiệu quả sử dụng nguồn lực của tổ chức.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Nam Đẩu Lệnh Tinh & Tài Khố) · Luận Cung Quan Lộc",
     "rarityPct": 6.943,
@@ -1825,40 +1669,14 @@
     "domain": "quan",
     "polarity": "TRUNG",
     "when": {
-      "op": "and",
-      "args": [
-        {
-          "op": "star_in_palace",
-          "star": "Thiên Phủ",
-          "palace": "Quan Lộc"
-        },
-        {
-          "op": "or",
-          "args": [
-            {
-              "op": "star_brightness_in",
-              "star": "Thiên Phủ",
-              "palace": "Quan Lộc",
-              "levels": [
-                "Bình",
-                "Hãm"
-              ]
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Quan Lộc",
-              "flag": "tuanTrung"
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Quan Lộc",
-              "flag": "trietLo"
-            }
-          ]
-        }
+      "op": "star_brightness_in",
+      "star": "Thiên Phủ",
+      "palace": "Quan Lộc",
+      "levels": [
+        "Bình"
       ]
     },
-    "claimVi": "Thiên Phủ gặp Tuần Triệt hoặc bình hòa tại Quan Lộc báo hiệu sự nghiệp ổn định vừa phải nhưng dễ rơi vào vùng an toàn trì trệ.",
+    "claimVi": "Thiên Phủ bình hòa tại Quan Lộc báo hiệu sự nghiệp ổn định vừa phải nhưng dễ rơi vào vùng an toàn trì trệ.",
     "actionableAdviceVi": "Chủ động cập nhật công cụ công nghệ mới mỗi năm để làm mới phương pháp quản trị.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Nam Đẩu Lệnh Tinh & Tài Khố) · Luận Cung Quan Lộc",
     "rarityPct": 3.374,
@@ -1881,7 +1699,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Tài khố Thiên Phủ miếu vượng thủ Tài Bạch là dấu hiệu quản lý tài sản chặt chẽ, tích tiểu thành đại và có năng lực giữ của bền lâu.",
+    "claimVi": "Tài khố Thiên Phủ ở thế miếu, vượng hoặc đắc thủ Tài Bạch là dấu hiệu quản lý tài sản chặt chẽ, tích tiểu thành đại và có năng lực giữ của bền lâu.",
     "actionableAdviceVi": "Đa dạng hóa danh mục giữa tài sản phòng thủ và kênh tăng trưởng dài hạn để vốn sinh lời tối ưu.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Nam Đẩu Lệnh Tinh & Tài Khố) · Luận Cung Tài Bạch",
     "rarityPct": 7.003,
@@ -1895,40 +1713,14 @@
     "domain": "tai",
     "polarity": "TRUNG",
     "when": {
-      "op": "and",
-      "args": [
-        {
-          "op": "star_in_palace",
-          "star": "Thiên Phủ",
-          "palace": "Tài Bạch"
-        },
-        {
-          "op": "or",
-          "args": [
-            {
-              "op": "star_brightness_in",
-              "star": "Thiên Phủ",
-              "palace": "Tài Bạch",
-              "levels": [
-                "Bình",
-                "Hãm"
-              ]
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Tài Bạch",
-              "flag": "tuanTrung"
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Tài Bạch",
-              "flag": "trietLo"
-            }
-          ]
-        }
+      "op": "star_brightness_in",
+      "star": "Thiên Phủ",
+      "palace": "Tài Bạch",
+      "levels": [
+        "Bình"
       ]
     },
-    "claimVi": "Thiên Phủ phùng Không hoặc kém sáng tại Tài Bạch cảnh báo hiện tượng \"kho trống\": doanh thu nhìn lớn nhưng chi phí vận hành bào mòn lợi nhuận ròng.",
+    "claimVi": "Thiên Phủ bình hòa tại Tài Bạch cảnh báo hiện tượng \"kho trống\": doanh thu nhìn lớn nhưng chi phí vận hành bào mòn lợi nhuận ròng.",
     "actionableAdviceVi": "Kiểm toán kỹ dòng tiền thực (free cash flow) và cắt giảm các khoản chi cố định kém hiệu quả.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Nam Đẩu Lệnh Tinh & Tài Khố) · Luận Cung Tài Bạch",
     "rarityPct": 3.512,
@@ -1965,40 +1757,14 @@
     "domain": "phu_the",
     "polarity": "TRUNG",
     "when": {
-      "op": "and",
-      "args": [
-        {
-          "op": "star_in_palace",
-          "star": "Thiên Phủ",
-          "palace": "Phu Thê"
-        },
-        {
-          "op": "or",
-          "args": [
-            {
-              "op": "star_brightness_in",
-              "star": "Thiên Phủ",
-              "palace": "Phu Thê",
-              "levels": [
-                "Bình",
-                "Hãm"
-              ]
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Phu Thê",
-              "flag": "tuanTrung"
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Phu Thê",
-              "flag": "trietLo"
-            }
-          ]
-        }
+      "op": "star_brightness_in",
+      "star": "Thiên Phủ",
+      "palace": "Phu Thê",
+      "levels": [
+        "Bình"
       ]
     },
-    "claimVi": "Thiên Phủ gặp Tuần Triệt hoặc bình hòa tại Phu Thê dễ tạo nếp sống gia đình an toàn nhưng thiếu sự sẻ chia cảm xúc sâu sắc.",
+    "claimVi": "Thiên Phủ bình hòa tại Phu Thê dễ tạo nếp sống gia đình an toàn nhưng thiếu sự sẻ chia cảm xúc sâu sắc.",
     "actionableAdviceVi": "Dành thời gian trò chuyện tâm tình ngoài các chủ đề trách nhiệm tài chính và sinh hoạt hàng ngày.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Nam Đẩu Lệnh Tinh & Tài Khố) · Luận Cung Phu Thê",
     "rarityPct": 3.482,
@@ -2021,7 +1787,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Phủ miếu vượng nhập Điền Trạch là cách cục đắc địa bậc nhất về tích lũy điền sản, nhà cửa bề thế và gia trạch vững vàng.",
+    "claimVi": "Thiên Phủ ở thế miếu, vượng hoặc đắc nhập Điền Trạch là cách cục đắc địa bậc nhất về tích lũy điền sản, nhà cửa bề thế và gia trạch vững vàng.",
     "actionableAdviceVi": "Phù hợp nắm giữ bất động sản tích sản dài hạn qua nhiều chu kỳ kinh tế.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Nam Đẩu Lệnh Tinh & Tài Khố) · Luận Cung Điền Trạch",
     "rarityPct": 6.862,
@@ -2044,7 +1810,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Phủ đắc địa tại Phúc Đức biểu thị tâm thế ung dung, hậu thuẫn gia tộc dày dặn và biết trân quý giá trị truyền thống.",
+    "claimVi": "Thiên Phủ ở thế miếu, vượng hoặc đắc tại Phúc Đức biểu thị tâm thế ung dung, hậu thuẫn gia tộc dày dặn và biết trân quý giá trị truyền thống.",
     "actionableAdviceVi": "Thực hành chia sẻ nguồn lực nâng đỡ thế hệ trẻ để phúc khố luôn lưu thông sinh sôi.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Nam Đẩu Lệnh Tinh & Tài Khố) · Luận Cung Phúc Đức",
     "rarityPct": 7.046,
@@ -2081,41 +1847,15 @@
     "domain": "tat_ach",
     "polarity": "TRUNG",
     "when": {
-      "op": "and",
-      "args": [
-        {
-          "op": "star_in_palace",
-          "star": "Thiên Phủ",
-          "palace": "Tật Ách"
-        },
-        {
-          "op": "or",
-          "args": [
-            {
-              "op": "star_brightness_in",
-              "star": "Thiên Phủ",
-              "palace": "Tật Ách",
-              "levels": [
-                "Bình",
-                "Hãm"
-              ]
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Tật Ách",
-              "flag": "tuanTrung"
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Tật Ách",
-              "flag": "trietLo"
-            }
-          ]
-        }
+      "op": "star_brightness_in",
+      "star": "Thiên Phủ",
+      "palace": "Tật Ách",
+      "levels": [
+        "Bình"
       ]
     },
-    "claimVi": "Thiên Phủ thuộc Dương Thổ cư Tật Ách khi gặp Tuần Triệt hoặc bình hòa nhắc nhở lưu tâm chức năng tỳ vị, đầy hơi, tích nước hoặc tăng cân do ít vận động.",
-    "actionableAdviceVi": "Ăn thanh đạm vừa đủ no, tăng cường chất xơ và duy trì đi bộ nhanh hàng ngày để kiện toàn tỳ vị.",
+    "claimVi": "Thiên Phủ tại Tật Ách ở thế bình. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
+    "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Nam Đẩu Lệnh Tinh & Tài Khố) · Luận Cung Tật Ách",
     "rarityPct": 3.372,
     "frequencyBps": 337,
@@ -2137,7 +1877,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thái Âm miếu vượng tọa Mệnh toát lên vẻ thanh nhã, tinh tế, giàu trực giác nội tâm và khả năng tích lũy bền bỉ trong tĩnh lặng.",
+    "claimVi": "Thái Âm ở thế miếu, vượng hoặc đắc tọa Mệnh toát lên vẻ thanh nhã, tinh tế, giàu trực giác nội tâm và khả năng tích lũy bền bỉ trong tĩnh lặng.",
     "actionableAdviceVi": "Tin tưởng vào chiều sâu thẩm định của bản thân, đồng thời rèn tính quyết đoán khi cơ hội chín muồi.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Nguyệt Tinh & Phú Tinh) · Luận Cung Mệnh",
     "rarityPct": 5.013,
@@ -2181,7 +1921,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Nguyệt tinh đắc vị ở Quan Lộc rất thuận cho nghiên cứu, tài chính đầu tư dài hạn, kiến trúc nội thất, giáo dục, nghệ thuật và quản trị hậu phương.",
+    "claimVi": "Nguyệt tinh ở thế miếu, vượng hoặc đắc ở Quan Lộc rất thuận cho nghiên cứu, tài chính đầu tư dài hạn, kiến trúc nội thất, giáo dục, nghệ thuật và quản trị hậu phương.",
     "actionableAdviceVi": "Phát triển sự nghiệp theo chiều sâu chất lượng và sự tinh xảo thay vì chạy đua ồn ào bề nổi.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Nguyệt Tinh & Phú Tinh) · Luận Cung Quan Lộc",
     "rarityPct": 5.011,
@@ -2225,7 +1965,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Phú tinh Thái Âm miếu vượng nhập Tài Bạch chủ về tài lộc tích tụ êm ả nhưng sâu dày, đặc biệt có duyên với bất động sản và đầu tư giá trị.",
+    "claimVi": "Phú tinh Thái Âm ở thế miếu, vượng hoặc đắc nhập Tài Bạch chủ về tài lộc tích tụ êm ả nhưng sâu dày, đặc biệt có duyên với bất động sản và đầu tư giá trị.",
     "actionableAdviceVi": "Tận dụng sức mạnh lãi kép và tầm nhìn chu kỳ dài hạn để nhân rộng khối tài sản an toàn.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Nguyệt Tinh & Phú Tinh) · Luận Cung Tài Bạch",
     "rarityPct": 4.985,
@@ -2313,7 +2053,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thái Âm miếu vượng thủ Điền Trạch là thượng cách về điền sản tĩnh lặng, không gian sống thanh tịnh, mát mẻ và sinh lời bền vững.",
+    "claimVi": "Thái Âm ở thế miếu, vượng hoặc đắc thủ Điền Trạch là thượng cách về điền sản tĩnh lặng, không gian sống thanh tịnh, mát mẻ và sinh lời bền vững.",
     "actionableAdviceVi": "Ưu tiên bất động sản khu dân cư văn minh, gần mặt nước sạch hoặc công viên cây xanh.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Nguyệt Tinh & Phú Tinh) · Luận Cung Điền Trạch",
     "rarityPct": 5.179,
@@ -2336,7 +2076,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thái Âm đắc địa tại Phúc Đức mang lại đời sống tâm hồn phong phú, được hưởng âm đức từ dòng bên ngoại hoặc các bậc nữ trưởng bối.",
+    "claimVi": "Thái Âm ở thế miếu, vượng hoặc đắc tại Phúc Đức mang lại đời sống tâm hồn phong phú, được hưởng âm đức từ dòng bên ngoại hoặc các bậc nữ trưởng bối.",
     "actionableAdviceVi": "Nuôi dưỡng lòng biết ơn gia đình và duy trì những khoảng lặng tái tạo năng lượng tinh thần.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Nguyệt Tinh & Phú Tinh) · Luận Cung Phúc Đức",
     "rarityPct": 4.941,
@@ -2371,7 +2111,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "tat_ach",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Thái Âm",
@@ -2380,8 +2120,8 @@
         "Hãm"
       ]
     },
-    "claimVi": "Thái Âm hãm tại Tật Ách thuộc Âm Thủy suy, cần lưu tâm nội tiết, giấc ngủ, thận khí, thị lực mắt trái/ban đêm và cơ địa nhiễm lạnh ẩm.",
-    "actionableAdviceVi": "Giữ ấm bàn chân và vùng thắt lưng vào buổi tối, hạn chế đồ uống lạnh và duy trì nhịp sinh học đều đặn.",
+    "claimVi": "Thái Âm tại Tật Ách ở thế hãm. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
+    "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Nguyệt Tinh & Phú Tinh) · Luận Cung Tật Ách",
     "rarityPct": 3.347,
     "frequencyBps": 335,
@@ -2403,7 +2143,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Tham Lang miếu vượng tọa Mệnh phú cho khát vọng vươn lên mạnh mẽ, tài giao tế sắc sảo, đa tài nghệ và nhạy bén với xu hướng mới.",
+    "claimVi": "Tham Lang ở thế miếu, vượng hoặc đắc tọa Mệnh phú cho khát vọng vươn lên mạnh mẽ, tài giao tế sắc sảo, đa tài nghệ và nhạy bén với xu hướng mới.",
     "actionableAdviceVi": "Quy tụ nguồn năng lượng dồi dào vào một mục tiêu chuyên sâu dài hạn để biến khát vọng thành đỉnh cao thành tựu.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Đào Hoa & Biến Thông Tinh) · Luận Cung Mệnh",
     "rarityPct": 4.374,
@@ -2447,7 +2187,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Tham Lang đắc vị ở Quan Lộc phát huy xuất sắc trong kinh doanh thương mại, ngoại giao, giải trí, marketing, giải pháp sáng tạo và đàm phán.",
+    "claimVi": "Tham Lang ở thế miếu, vượng hoặc đắc ở Quan Lộc phát huy xuất sắc trong kinh doanh thương mại, ngoại giao, giải trí, marketing, giải pháp sáng tạo và đàm phán.",
     "actionableAdviceVi": "Khai thác lợi thế kết nối liên ngành nhưng luôn đặt nền tảng đạo đức và quy chuẩn chất lượng lên hàng đầu.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Đào Hoa & Biến Thông Tinh) · Luận Cung Quan Lộc",
     "rarityPct": 4.324,
@@ -2491,7 +2231,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Tham Lang miếu vượng nhập Tài Bạch chủ về nhạy bén chớp thời cơ thị trường, có khả năng bứt phá thu nhập mạnh khi gặp đúng chu kỳ.",
+    "claimVi": "Tham Lang ở thế miếu, vượng hoặc đắc nhập Tài Bạch chủ về nhạy bén chớp thời cơ thị trường, có khả năng bứt phá thu nhập mạnh khi gặp đúng chu kỳ.",
     "actionableAdviceVi": "Mỗi khi đạt khoản lợi nhuận đột biến, hãy khóa ngay một phần lớn vào tài sản an toàn không thanh khoản nhanh.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Đào Hoa & Biến Thông Tinh) · Luận Cung Tài Bạch",
     "rarityPct": 4.247,
@@ -2524,7 +2264,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "phu_the",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Tham Lang",
@@ -2535,9 +2275,9 @@
         "Đắc"
       ]
     },
-    "claimVi": "Tham Lang sáng tại Phu Thê cho thấy bạn đời cá tính, cuốn hút, năng động xã hội và mang lại sinh khí sôi nổi cho gia đình.",
+    "claimVi": "Với Tham Lang ở Phu Thê, sự thu hút ban đầu có thể đi cùng cảm giác bất an. Hãy thống nhất điều mỗi người coi là ranh giới trong quan hệ.",
     "actionableAdviceVi": "Xây dựng niềm tin bằng sự minh bạch lịch trình và cùng nhau chia sẻ các sở thích văn hóa lành mạnh.",
-    "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Đào Hoa & Biến Thông Tinh) · Luận Cung Phu Thê",
+    "classicalSource": "Tử Vi Đẩu Số Tân Biên · Phần II mục 14.9",
     "rarityPct": 4.364,
     "frequencyBps": 436,
     "classicalStatus": "editorial_synthesis"
@@ -2579,7 +2319,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Tham Lang miếu vượng tại Điền Trạch hợp không gian sống hiện đại, giàu tính thẩm mỹ giải trí hoặc bất động sản kinh doanh dịch vụ.",
+    "claimVi": "Tham Lang ở thế miếu, vượng hoặc đắc tại Điền Trạch hợp không gian sống hiện đại, giàu tính thẩm mỹ giải trí hoặc bất động sản kinh doanh dịch vụ.",
     "actionableAdviceVi": "Chú trọng hoàn thiện pháp lý và công năng thực tế thay vì chi quá tay cho trang trí hào nhoáng.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Đào Hoa & Biến Thông Tinh) · Luận Cung Điền Trạch",
     "rarityPct": 4.17,
@@ -2602,7 +2342,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Tham Lang đắc địa ở Phúc Đức biểu hiện tinh thần yêu đời, thích học hỏi triết lý nhân sinh và càng trưởng thành càng hướng về chiều sâu tâm thức.",
+    "claimVi": "Tham Lang ở thế miếu, vượng hoặc đắc ở Phúc Đức biểu hiện tinh thần yêu đời, thích học hỏi triết lý nhân sinh và càng trưởng thành càng hướng về chiều sâu tâm thức.",
     "actionableAdviceVi": "Nuôi dưỡng sở thích nghệ thuật, nghiên cứu văn hóa để làm giàu đời sống tinh thần bền vững.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Đào Hoa & Biến Thông Tinh) · Luận Cung Phúc Đức",
     "rarityPct": 4.351,
@@ -2637,7 +2377,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "tat_ach",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Tham Lang",
@@ -2646,8 +2386,8 @@
         "Hãm"
       ]
     },
-    "claimVi": "Tham Lang hãm tại Tật Ách thuộc Mộc đới Thủy căn, cần lưu tâm chức năng gan mật, giải độc, axit uric và hệ nội tiết - sinh dục do tiệc tùng quá độ.",
-    "actionableAdviceVi": "Tiết chế rượu bia và thực phẩm giàu đạm béo, khám chức năng gan định kỳ và duy trì lối sống thanh lọc cơ thể.",
+    "claimVi": "Tham Lang tại Tật Ách ở thế hãm. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
+    "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Đào Hoa & Biến Thông Tinh) · Luận Cung Tật Ách",
     "rarityPct": 3.931,
     "frequencyBps": 393,
@@ -2669,7 +2409,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Cự Môn miếu vượng tọa Mệnh ban cho tư duy phản biện sắc sảo, năng lực nghiên cứu truy tận gốc rễ và tài hùng biện thuyết phục.",
+    "claimVi": "Cự Môn ở thế miếu, vượng hoặc đắc tọa Mệnh ban cho tư duy phản biện sắc sảo, năng lực nghiên cứu truy tận gốc rễ và tài hùng biện thuyết phục.",
     "actionableAdviceVi": "Sử dụng sức mạnh ngôn từ để làm sáng tỏ tri thức và giải quyết tranh chấp thay vì tranh biện hơn thua.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Ám Tinh Ngôn Biện) · Luận Cung Mệnh",
     "rarityPct": 4.767,
@@ -2713,7 +2453,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Cự Môn đắc vị ở Quan Lộc cực kỳ hợp với luật sư, giảng viên, nhà nghiên cứu khoa học, kiểm định, tư vấn chiến lược và truyền thông chuyên sâu.",
+    "claimVi": "Cự Môn ở thế miếu, vượng hoặc đắc ở Quan Lộc cực kỳ hợp với luật sư, giảng viên, nhà nghiên cứu khoa học, kiểm định, tư vấn chiến lược và truyền thông chuyên sâu.",
     "actionableAdviceVi": "Biến khả năng đặt câu hỏi đúng và lập luận chặt chẽ thành thương hiệu chuyên gia độc bản.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Ám Tinh Ngôn Biện) · Luận Cung Quan Lộc",
     "rarityPct": 4.729,
@@ -2757,7 +2497,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Cự Môn miếu vượng nhập Tài Bạch chủ về \"khẩu thiệt sinh tài\": tạo thu nhập tốt nhờ tư vấn, đào tạo, thương lượng hợp đồng và chuyên môn sâu.",
+    "claimVi": "Cự Môn ở thế miếu, vượng hoặc đắc nhập Tài Bạch chủ về \"khẩu thiệt sinh tài\": tạo thu nhập tốt nhờ tư vấn, đào tạo, thương lượng hợp đồng và chuyên môn sâu.",
     "actionableAdviceVi": "Đóng gói tri thức chuyên sâu thành dịch vụ tư vấn hoặc sản phẩm giáo dục có bản quyền.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Ám Tinh Ngôn Biện) · Luận Cung Tài Bạch",
     "rarityPct": 4.737,
@@ -2790,7 +2530,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "phu_the",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Cự Môn",
@@ -2801,9 +2541,9 @@
         "Đắc"
       ]
     },
-    "claimVi": "Cự Môn sáng ở Phu Thê cho thấy hai vợ chồng có thể đối thoại thẳng thắn về các chủ đề học thuật, công việc và cùng phản biện để tiến bộ.",
+    "claimVi": "Cự Môn ở Phu Thê có thể gợi một đôi khá hợp nhau nhưng vẫn hay tranh luận. Khi bất đồng, hãy để ý người kia hiểu câu nói của mình ra sao.",
     "actionableAdviceVi": "Phân biệt rạch ròi giữa tư duy phản biện công việc và ngôn ngữ yêu thương trong mái ấm.",
-    "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Ám Tinh Ngôn Biện) · Luận Cung Phu Thê",
+    "classicalSource": "Tử Vi Đẩu Số Tân Biên · Phần II mục 14.10",
     "rarityPct": 4.709,
     "frequencyBps": 471,
     "classicalStatus": "editorial_synthesis"
@@ -2845,7 +2585,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Cự Môn miếu vượng tại Điền Trạch giúp đương số thẩm định pháp lý nhà đất kỹ lưỡng, thích không gian yên tĩnh kín đáo để làm việc sâu.",
+    "claimVi": "Cự Môn ở thế miếu, vượng hoặc đắc tại Điền Trạch giúp đương số thẩm định pháp lý nhà đất kỹ lưỡng, thích không gian yên tĩnh kín đáo để làm việc sâu.",
     "actionableAdviceVi": "Kiểm tra kỹ ranh giới thửa đất và quy chế chung cư để tránh phiền hà với láng giềng.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Ám Tinh Ngôn Biện) · Luận Cung Điền Trạch",
     "rarityPct": 4.924,
@@ -2868,7 +2608,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Cự Môn đắc địa cư Phúc Đức biểu thị óc quán chiếu sâu sắc, không mù quáng tin theo trào lưu mà tự chiêm nghiệm chân lý thực chứng.",
+    "claimVi": "Cự Môn ở thế miếu, vượng hoặc đắc cư Phúc Đức biểu thị óc quán chiếu sâu sắc, không mù quáng tin theo trào lưu mà tự chiêm nghiệm chân lý thực chứng.",
     "actionableAdviceVi": "Hướng năng lực phân tích vào nghiên cứu học thuật thay vì tự chất vấn quá khứ của bản thân.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Ám Tinh Ngôn Biện) · Luận Cung Phúc Đức",
     "rarityPct": 4.806,
@@ -2903,7 +2643,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "tat_ach",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Cự Môn",
@@ -2912,8 +2652,8 @@
         "Hãm"
       ]
     },
-    "claimVi": "Cự Môn hãm tại Tật Ách liên hệ mật thiết đến hầu họng, thanh quản, thực quản và hệ tiêu hóa nhạy cảm khi tâm lý bức bối.",
-    "actionableAdviceVi": "Bảo vệ dây thanh quản, ăn chậm nhai kỹ và hạn chế vừa làm việc căng thẳng vừa dùng bữa.",
+    "claimVi": "Cự Môn tại Tật Ách ở thế hãm. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
+    "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Ám Tinh Ngôn Biện) · Luận Cung Tật Ách",
     "rarityPct": 3.557,
     "frequencyBps": 356,
@@ -2935,7 +2675,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Tướng miếu vượng tọa Mệnh khắc họa phong thái đĩnh đạc, trọng chữ tín, giàu tinh thần công bằng và năng lực phò tá điều hành chuẩn mực.",
+    "claimVi": "Thiên Tướng ở thế miếu, vượng hoặc đắc tọa Mệnh khắc họa phong thái đĩnh đạc, trọng chữ tín, giàu tinh thần công bằng và năng lực phò tá điều hành chuẩn mực.",
     "actionableAdviceVi": "Phát huy vai trò người giữ ấn tín và quy chuẩn tổ chức, đồng thời rèn thêm bản lĩnh tự quyết khi đứng mũi chịu sào.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Ấn Tinh Phò Tá) · Luận Cung Mệnh",
     "rarityPct": 6.947,
@@ -2979,7 +2719,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Ấn tinh Thiên Tướng đắc vị ở Quan Lộc chủ về vị trí phó tướng, giám đốc vận hành, hành chính nhân sự cấp cao hoặc cơ quan bảo trợ pháp lý.",
+    "claimVi": "Ấn tinh Thiên Tướng ở thế miếu, vượng hoặc đắc ở Quan Lộc chủ về vị trí phó tướng, giám đốc vận hành, hành chính nhân sự cấp cao hoặc cơ quan bảo trợ pháp lý.",
     "actionableAdviceVi": "Gắn bó với các tổ chức có nền tảng quản trị minh bạch để uy tín cá nhân được phát huy tối đa.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Ấn Tinh Phò Tá) · Luận Cung Quan Lộc",
     "rarityPct": 7.114,
@@ -3023,7 +2763,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Tướng miếu vượng nhập Tài Bạch đem lại thu nhập xứng đáng từ vị thế chuyên nghiệp, lương thưởng cấp cao và uy tín lâu năm.",
+    "claimVi": "Thiên Tướng ở thế miếu, vượng hoặc đắc nhập Tài Bạch đem lại thu nhập xứng đáng từ vị thế chuyên nghiệp, lương thưởng cấp cao và uy tín lâu năm.",
     "actionableAdviceVi": "Duy trì phong cách tài chính chuẩn mực, ưu tiên các kênh tích sản an toàn có bảo chứng pháp lý cao.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Ấn Tinh Phò Tá) · Luận Cung Tài Bạch",
     "rarityPct": 7.008,
@@ -3111,7 +2851,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Tướng miếu vượng tại Điền Trạch chủ về nơi ở chỉnh tề, mặt tiền sáng sủa, môi trường láng giềng văn minh lịch sự.",
+    "claimVi": "Thiên Tướng ở thế miếu, vượng hoặc đắc tại Điền Trạch chủ về nơi ở chỉnh tề, mặt tiền sáng sủa, môi trường láng giềng văn minh lịch sự.",
     "actionableAdviceVi": "Chú trọng chất lượng quản lý vận hành tòa nhà/khu phố khi lựa chọn nơi an cư.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Ấn Tinh Phò Tá) · Luận Cung Điền Trạch",
     "rarityPct": 6.845,
@@ -3134,7 +2874,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Ấn tinh đắc địa cư Phúc Đức phản ánh lòng ngay thẳng, trọng công đạo nên tâm lý vững vàng, ít điều hổ thẹn.",
+    "claimVi": "Ấn tinh ở thế miếu, vượng hoặc đắc cư Phúc Đức phản ánh lòng ngay thẳng, trọng công đạo nên tâm lý vững vàng, ít điều hổ thẹn.",
     "actionableAdviceVi": "Tiếp tục nâng đỡ người yếu thế một cách có nguyên tắc để nuôi dưỡng phúc khí bền lâu.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Ấn Tinh Phò Tá) · Luận Cung Phúc Đức",
     "rarityPct": 7.089,
@@ -3178,8 +2918,8 @@
         "Hãm"
       ]
     },
-    "claimVi": "Thiên Tướng hãm tại Tật Ách thuộc Dương Thủy đối ứng bàng quang, bài tiết, da mặt và hệ bạch huyết khi chế độ sinh hoạt thất thường.",
-    "actionableAdviceVi": "Uống đủ nước tinh khiết trong ngày, hạn chế nhịn tiểu và kiểm tra chức năng thận - tiết niệu định kỳ.",
+    "claimVi": "Thiên Tướng tại Tật Ách ở thế hãm. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
+    "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Ấn Tinh Phò Tá) · Luận Cung Tật Ách",
     "rarityPct": 1.379,
     "frequencyBps": 138,
@@ -3201,7 +2941,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Lương miếu vượng tọa Mệnh toát khí chất thanh cao, điềm đạm, giàu lòng trắc ẩn và có năng lực che chở, hóa giải nguy nan.",
+    "claimVi": "Thiên Lương ở thế miếu, vượng hoặc đắc tọa Mệnh toát khí chất thanh cao, điềm đạm, giàu lòng trắc ẩn và có năng lực che chở, hóa giải nguy nan.",
     "actionableAdviceVi": "Dùng kinh nghiệm và đạo lý để dẫn dắt nhẹ nhàng, tránh biến sự quan tâm thành thái độ giáo điều bề trên.",
     "classicalSource": "Tử Vi Đẩu Số Tân Biên — Thái Thứ Lang · Luận Ấm Tinh Thiên Lương · Luận Cung Mệnh",
     "rarityPct": 6.345,
@@ -3245,7 +2985,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Ấm tinh Thiên Lương đắc vị ở Quan Lộc là thượng cách cho ngành y dược, giáo dục, thanh tra, giám sát chất lượng, công tác xã hội và cố vấn cao cấp.",
+    "claimVi": "Ấm tinh Thiên Lương ở thế miếu, vượng hoặc đắc ở Quan Lộc là thượng cách cho ngành y dược, giáo dục, thanh tra, giám sát chất lượng, công tác xã hội và cố vấn cao cấp.",
     "actionableAdviceVi": "Xây dựng sự nghiệp dựa trên đạo đức nghề nghiệp không tì vết và uy tín chuyên gia thâm niên.",
     "classicalSource": "Tử Vi Đẩu Số Tân Biên — Thái Thứ Lang · Luận Ấm Tinh Thiên Lương · Luận Cung Quan Lộc",
     "rarityPct": 6.482,
@@ -3289,7 +3029,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Lương miếu vượng nhập Tài Bạch chủ về đồng tiền thanh sạch từ uy tín chuyên môn, bổng lộc ổn định và không màng lợi bất chính.",
+    "claimVi": "Thiên Lương ở thế miếu, vượng hoặc đắc nhập Tài Bạch chủ về đồng tiền thanh sạch từ uy tín chuyên môn, bổng lộc ổn định và không màng lợi bất chính.",
     "actionableAdviceVi": "Phù hợp ủy thác đầu tư dài hạn hoặc tích sản an toàn hơn là trực tiếp lướt sóng thương trường khốc liệt.",
     "classicalSource": "Tử Vi Đẩu Số Tân Biên — Thái Thứ Lang · Luận Ấm Tinh Thiên Lương · Luận Cung Tài Bạch",
     "rarityPct": 6.513,
@@ -3377,7 +3117,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Lương miếu vượng tại Điền Trạch chủ về dễ thừa hưởng tổ nghiệp hoặc sở hữu ngôi nhà cổ kính, an lành, hàng xóm hiền hòa.",
+    "claimVi": "Thiên Lương ở thế miếu, vượng hoặc đắc tại Điền Trạch chủ về dễ thừa hưởng tổ nghiệp hoặc sở hữu ngôi nhà cổ kính, an lành, hàng xóm hiền hòa.",
     "actionableAdviceVi": "Gìn giữ và tôn tạo giá trị bất động sản gia truyền với hồ sơ thừa kế rõ ràng.",
     "classicalSource": "Tử Vi Đẩu Số Tân Biên — Thái Thứ Lang · Luận Ấm Tinh Thiên Lương · Luận Cung Điền Trạch",
     "rarityPct": 6.579,
@@ -3400,7 +3140,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thọ tinh Thiên Lương đắc địa cư Phúc Đức là phúc ấm lớn về tuổi thọ, gia đạo trọng nhân nghĩa và thường gặp may mắn thoát hiểm.",
+    "claimVi": "Thọ tinh Thiên Lương ở thế miếu, vượng hoặc đắc cư Phúc Đức là phúc ấm lớn về tuổi thọ, gia đạo trọng nhân nghĩa và thường gặp may mắn thoát hiểm.",
     "actionableAdviceVi": "Bồi đắp truyền thống hiếu học và thiện nguyện thực chất trong gia đình.",
     "classicalSource": "Tử Vi Đẩu Số Tân Biên — Thái Thứ Lang · Luận Ấm Tinh Thiên Lương · Luận Cung Phúc Đức",
     "rarityPct": 6.398,
@@ -3444,8 +3184,8 @@
         "Hãm"
       ]
     },
-    "claimVi": "Thiên Lương cư Tật Ách vốn có lực giải bệnh tốt, song khi hãm địa thuộc Mộc khắc Thổ cần lưu ý tỳ vị yếu, dị ứng thời tiết hoặc mệt mỏi mãn tính.",
-    "actionableAdviceVi": "Chú trọng dưỡng sinh điều độ, khám sức khỏe tổng quát định kỳ để phát hiện và xử lý sớm từ gốc.",
+    "claimVi": "Thiên Lương tại Tật Ách ở thế hãm. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
+    "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
     "classicalSource": "Tử Vi Đẩu Số Tân Biên — Thái Thứ Lang · Luận Ấm Tinh Thiên Lương · Luận Cung Tật Ách",
     "rarityPct": 1.808,
     "frequencyBps": 181,
@@ -3467,7 +3207,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thất Sát miếu vượng tọa Mệnh hun đúc ý chí sắt đá, bản lĩnh độc lập tác chiến trước khủng hoảng và tốc độ ra quyết định dứt khoát.",
+    "claimVi": "Thất Sát ở thế miếu, vượng hoặc đắc tọa Mệnh hun đúc ý chí sắt đá, bản lĩnh độc lập tác chiến trước khủng hoảng và tốc độ ra quyết định dứt khoát.",
     "actionableAdviceVi": "Tu dưỡng sự điềm tĩnh và tầm nhìn nhân sự dài hạn để sau giai đoạn xung phong có thể giữ vững giang sơn.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Tướng Tinh Quyền Sát) · Luận Cung Mệnh",
     "rarityPct": 5.701,
@@ -3485,11 +3225,10 @@
       "star": "Thất Sát",
       "palace": "Mệnh",
       "levels": [
-        "Bình",
         "Hãm"
       ]
     },
-    "claimVi": "Thất Sát hãm/bình tại Mệnh báo hiệu cuộc đời nhiều khúc cua gắt, tính cách cương liệt dễ tự đẩy mình vào thế đối đầu trực diện không cần thiết.",
+    "claimVi": "Thất Sát hãm tại Mệnh báo hiệu cuộc đời nhiều khúc cua gắt, tính cách cương liệt dễ tự đẩy mình vào thế đối đầu trực diện không cần thiết.",
     "actionableAdviceVi": "Học nghệ thuật \"lấy nhu thắng cương\", chuẩn bị phương án dự phòng trước mỗi quyết định bước ngoặt.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Tướng Tinh Quyền Sát) · Luận Cung Mệnh",
     "rarityPct": 2.737,
@@ -3512,7 +3251,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Tướng tinh Thất Sát đắc vị ở Quan Lộc xuất sắc trong quản trị khủng hoảng, kỹ thuật công nghiệp, phẫu thuật ngoại khoa, an ninh và mở thị trường mới.",
+    "claimVi": "Tướng tinh Thất Sát ở thế miếu, vượng hoặc đắc ở Quan Lộc xuất sắc trong quản trị khủng hoảng, kỹ thuật công nghiệp, phẫu thuật ngoại khoa, an ninh và mở thị trường mới.",
     "actionableAdviceVi": "Nhận các bài toán tái cấu trúc hoặc dự án tiên phong có quyền tự chủ thực thi rõ ràng.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Tướng Tinh Quyền Sát) · Luận Cung Quan Lộc",
     "rarityPct": 5.826,
@@ -3530,11 +3269,10 @@
       "star": "Thất Sát",
       "palace": "Quan Lộc",
       "levels": [
-        "Bình",
         "Hãm"
       ]
     },
-    "claimVi": "Thất Sát hãm/bình cư Quan Lộc cảnh báo áp lực cạnh tranh gay gắt, dễ đứt gãy lộ trình nghề nghiệp nếu hành động nóng vội.",
+    "claimVi": "Thất Sát hãm cư Quan Lộc cảnh báo áp lực cạnh tranh gay gắt, dễ đứt gãy lộ trình nghề nghiệp nếu hành động nóng vội.",
     "actionableAdviceVi": "Trang bị tay nghề kỹ thuật độc sâu khó thay thế và xây dựng quan hệ đồng nghiệp hài hòa.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Tướng Tinh Quyền Sát) · Luận Cung Quan Lộc",
     "rarityPct": 2.667,
@@ -3557,7 +3295,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thất Sát miếu vượng nhập Tài Bạch chủ về năng lực tạo bước ngoặt tài chính quyết liệt, dám nắm bắt cơ hội lớn trong biến động.",
+    "claimVi": "Thất Sát ở thế miếu, vượng hoặc đắc nhập Tài Bạch chủ về năng lực tạo bước ngoặt tài chính quyết liệt, dám nắm bắt cơ hội lớn trong biến động.",
     "actionableAdviceVi": "Tách bạch tuyệt đối giữa vốn mạo hiểm có giới hạn cắt lỗ và kho tài sản tích lũy an toàn cho gia đình.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Tướng Tinh Quyền Sát) · Luận Cung Tài Bạch",
     "rarityPct": 5.76,
@@ -3575,11 +3313,10 @@
       "star": "Thất Sát",
       "palace": "Tài Bạch",
       "levels": [
-        "Bình",
         "Hãm"
       ]
     },
-    "claimVi": "Thất Sát hãm/bình tại Tài Bạch cảnh báo biên độ được - mất lớn nếu tất tay vào một thương vụ đơn lẻ.",
+    "claimVi": "Thất Sát hãm tại Tài Bạch cảnh báo biên độ được - mất lớn nếu tất tay vào một thương vụ đơn lẻ.",
     "actionableAdviceVi": "Không bao giờ dùng vốn vay ngắn hạn cho đầu tư rủi ro cao; luôn kỷ luật quản trị rủi ro trước khi tính lợi nhuận.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Tướng Tinh Quyền Sát) · Luận Cung Tài Bạch",
     "rarityPct": 2.689,
@@ -3591,7 +3328,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "phu_the",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Thất Sát",
@@ -3602,9 +3339,9 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thất Sát sáng ở Phu Thê cho thấy bạn đời mạnh mẽ, quyết đoán, độc lập cao và ghét sự ủy mị vòng vo.",
-    "actionableAdviceVi": "Tôn trọng khoảng trời tự chủ nghề nghiệp của nhau và giao tiếp ngắn gọn, chân thành.",
-    "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Tướng Tinh Quyền Sát) · Luận Cung Phu Thê",
+    "claimVi": "Thất Sát ở Phu Thê dù sáng vẫn cần xét vị trí và sao đi cùng. Sự quyết đoán có thể giúp hai người giải quyết việc chung, nhưng cũng dễ thành áp đặt nếu chỉ một người quyết.",
+    "actionableAdviceVi": "Trước một quyết định chung, hãy để mỗi người nói rõ điều mình chưa đồng ý.",
+    "classicalSource": "Tử Vi Đẩu Số Tân Biên · Phần II mục 14.13 · Thất Sát ở Phu Thê",
     "rarityPct": 5.622,
     "frequencyBps": 562,
     "classicalStatus": "editorial_synthesis"
@@ -3620,11 +3357,10 @@
       "star": "Thất Sát",
       "palace": "Phu Thê",
       "levels": [
-        "Bình",
         "Hãm"
       ]
     },
-    "claimVi": "Thất Sát hãm/bình cư Phu Thê dễ dẫn đến va chạm nóng nảy nếu hai bên cùng cương quyết bảo vệ ý riêng.",
+    "claimVi": "Thất Sát hãm cư Phu Thê dễ dẫn đến va chạm nóng nảy nếu hai bên cùng cương quyết bảo vệ ý riêng.",
     "actionableAdviceVi": "Nên kết hôn muộn sau khi đã ổn định sự nghiệp và thống nhất nguyên tắc không nói lời tổn thương lúc nóng giận.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Tướng Tinh Quyền Sát) · Luận Cung Phu Thê",
     "rarityPct": 2.749,
@@ -3647,7 +3383,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thất Sát miếu vượng tại Điền Trạch chủ về tự lực gây dựng cơ ngơi từ hai bàn tay trắng, quyết đoán khi mua tài sản tiềm năng.",
+    "claimVi": "Thất Sát ở thế miếu, vượng hoặc đắc tại Điền Trạch chủ về tự lực gây dựng cơ ngơi từ hai bàn tay trắng, quyết đoán khi mua tài sản tiềm năng.",
     "actionableAdviceVi": "Thẩm định kỹ kết cấu kỹ thuật và quy hoạch hạ tầng trước khi xuống tiền nhanh.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Tướng Tinh Quyền Sát) · Luận Cung Điền Trạch",
     "rarityPct": 5.581,
@@ -3670,7 +3406,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thất Sát đắc địa cư Phúc Đức phản ánh tinh thần tự cường mạnh mẽ, tâm trí không ngừng vận động hướng tới mục tiêu thực chất.",
+    "claimVi": "Thất Sát ở thế miếu, vượng hoặc đắc cư Phúc Đức phản ánh tinh thần tự cường mạnh mẽ, tâm trí không ngừng vận động hướng tới mục tiêu thực chất.",
     "actionableAdviceVi": "Bố trí những kỳ nghỉ tĩnh dưỡng định kỳ để hạ nhịp căng thẳng của hệ thần kinh giao cảm.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Tướng Tinh Quyền Sát) · Luận Cung Phúc Đức",
     "rarityPct": 5.756,
@@ -3705,18 +3441,17 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "tat_ach",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Thất Sát",
       "palace": "Tật Ách",
       "levels": [
-        "Bình",
         "Hãm"
       ]
     },
-    "claimVi": "Thất Sát hãm/bình tại Tật Ách thuộc Dương Kim đới Hỏa, lưu ý hệ hô hấp, đại tràng, răng xương và chấn thương phần mềm khi lao lực.",
-    "actionableAdviceVi": "Tuân thủ bảo hộ an toàn khi vận động/lái xe, bổ sung rau xanh và kiểm tra đường tiêu hóa dưới định kỳ.",
+    "claimVi": "Thất Sát tại Tật Ách ở thế hãm. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
+    "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Tướng Tinh Quyền Sát) · Luận Cung Tật Ách",
     "rarityPct": 2.663,
     "frequencyBps": 266,
@@ -3738,7 +3473,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Phá Quân miếu vượng tọa Mệnh mang tinh thần khai phá táo bạo, dám đập bỏ lối mòn lỗi thời để kiến tạo mô hình hoàn toàn mới.",
+    "claimVi": "Phá Quân ở thế miếu, vượng hoặc đắc tọa Mệnh mang tinh thần khai phá táo bạo, dám đập bỏ lối mòn lỗi thời để kiến tạo mô hình hoàn toàn mới.",
     "actionableAdviceVi": "Ghép cặp cùng người cộng sự giỏi vận hành hậu cần để giữ gìn và nhân rộng thành quả sau mỗi cuộc cách tân.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Tiên Phong Hao Tinh) · Luận Cung Mệnh",
     "rarityPct": 4.327,
@@ -3782,7 +3517,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Phá Quân đắc vị ở Quan Lộc tỏa sáng trong R&D đổi mới sản phẩm, chuyển đổi số, logistics, xây dựng hạ tầng và khởi nghiệp đột phá.",
+    "claimVi": "Phá Quân ở thế miếu, vượng hoặc đắc ở Quan Lộc tỏa sáng trong R&D đổi mới sản phẩm, chuyển đổi số, logistics, xây dựng hạ tầng và khởi nghiệp đột phá.",
     "actionableAdviceVi": "Chọn vai trò kiến trúc sư đổi mới hoặc giám đốc dự án mở đường thay vì vị trí hành chính tĩnh tại.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Tiên Phong Hao Tinh) · Luận Cung Quan Lộc",
     "rarityPct": 4.332,
@@ -3826,7 +3561,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Phá Quân miếu vượng nhập Tài Bạch chủ về \"tiền phá hậu thành\": dám đầu tư đi trước đón đầu công nghệ/thị trường mới để thu thành quả lớn.",
+    "claimVi": "Phá Quân ở thế miếu, vượng hoặc đắc nhập Tài Bạch chủ về \"tiền phá hậu thành\": dám đầu tư đi trước đón đầu công nghệ/thị trường mới để thu thành quả lớn.",
     "actionableAdviceVi": "Lập cơ chế trích lập quỹ bảo toàn tài sản tự động sau mỗi chu kỳ thu hoạch dự án.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Tiên Phong Hao Tinh) · Luận Cung Tài Bạch",
     "rarityPct": 4.367,
@@ -3859,7 +3594,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "phu_the",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Phá Quân",
@@ -3870,9 +3605,9 @@
         "Đắc"
       ]
     },
-    "claimVi": "Phá Quân sáng ở Phu Thê hợp mô hình hôn nhân hiện đại, hai người độc lập, thẳng thắn và cùng đồng hành qua những hành trình mới mẻ.",
+    "claimVi": "Phá Quân ở Phu Thê cần xét sao đi cùng. Điều kiện vật chất thuận lợi chưa nói lên cách hai người giải quyết những thay đổi trong đời sống chung.",
     "actionableAdviceVi": "Chủ động làm mới đời sống chung bằng những dự án gia đình, chuyến đi hoặc mục tiêu học tập mới.",
-    "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Tiên Phong Hao Tinh) · Luận Cung Phu Thê",
+    "classicalSource": "Tử Vi Đẩu Số Tân Biên · Phần II mục 14.14, Phá Quân",
     "rarityPct": 4.42,
     "frequencyBps": 442,
     "classicalStatus": "editorial_synthesis"
@@ -3914,7 +3649,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Phá Quân miếu vượng tại Điền Trạch có duyên mua bất động sản cũ cải tạo nâng giá trị hoàn toàn mới hoặc thay đổi lên nơi ở rộng đẹp hơn.",
+    "claimVi": "Phá Quân ở thế miếu, vượng hoặc đắc tại Điền Trạch có duyên mua bất động sản cũ cải tạo nâng giá trị hoàn toàn mới hoặc thay đổi lên nơi ở rộng đẹp hơn.",
     "actionableAdviceVi": "Dự trù thêm 20% ngân sách dự phòng cải tạo xây dựng để chủ động tài chính.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Tiên Phong Hao Tinh) · Luận Cung Điền Trạch",
     "rarityPct": 4.2,
@@ -3937,7 +3672,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Phá Quân đắc địa cư Phúc Đức cho thấy tinh thần dấn thân không ngại khó, tìm thấy niềm vui trong hành trình sáng tạo và hành động thực tiễn.",
+    "claimVi": "Phá Quân ở thế miếu, vượng hoặc đắc cư Phúc Đức cho thấy tinh thần dấn thân không ngại khó, tìm thấy niềm vui trong hành trình sáng tạo và hành động thực tiễn.",
     "actionableAdviceVi": "Rèn thói quen tĩnh lặng cuối ngày để hồi phục năng lượng bền bỉ đường dài.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Tiên Phong Hao Tinh) · Luận Cung Phúc Đức",
     "rarityPct": 4.25,
@@ -3972,7 +3707,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "tat_ach",
-    "polarity": "HUNG",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Phá Quân",
@@ -3981,8 +3716,8 @@
         "Hãm"
       ]
     },
-    "claimVi": "Phá Quân hãm tại Tật Ách thuộc Âm Thủy hao tinh, cần chú ý suy giảm miễn dịch do thức khuya lao lực, vấn đề răng lợi, da liễu hoặc điện giải.",
-    "actionableAdviceVi": "Bù đủ nước và khoáng chất, giữ kỷ luật giấc ngủ đêm và tránh làm việc kiệt sức kéo dài.",
+    "claimVi": "Phá Quân tại Tật Ách ở thế hãm. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
+    "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư · Chư Tinh Vấn Đáp Luận (Tiên Phong Hao Tinh) · Luận Cung Tật Ách",
     "rarityPct": 3.962,
     "frequencyBps": 396,
@@ -3995,40 +3730,14 @@
     "domain": "dien",
     "polarity": "TRUNG",
     "when": {
-      "op": "and",
-      "args": [
-        {
-          "op": "star_in_palace",
-          "star": "Tử Vi",
-          "palace": "Điền Trạch"
-        },
-        {
-          "op": "or",
-          "args": [
-            {
-              "op": "star_brightness_in",
-              "star": "Tử Vi",
-              "palace": "Điền Trạch",
-              "levels": [
-                "Bình",
-                "Hãm"
-              ]
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Điền Trạch",
-              "flag": "tuanTrung"
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Điền Trạch",
-              "flag": "trietLo"
-            }
-          ]
-        }
+      "op": "star_brightness_in",
+      "star": "Tử Vi",
+      "palace": "Điền Trạch",
+      "levels": [
+        "Bình"
       ]
     },
-    "claimVi": "Tử Vi bình hòa hoặc gặp Tuần Triệt tại Điền Trạch cho thấy cơ ngơi tuy vẫn trang nhã nhưng quá trình giữ nhà đất dễ vướng thủ tục hoặc phải tự gánh chi phí tu bổ.",
+    "claimVi": "Tử Vi bình hòa tại Điền Trạch cho thấy cơ ngơi tuy vẫn trang nhã nhưng quá trình giữ nhà đất dễ vướng thủ tục hoặc phải tự gánh chi phí tu bổ.",
     "actionableAdviceVi": "Ưu tiên mua nhà ở phân khúc vừa tầm khả năng chi trả và kiểm tra kỹ hồ sơ quy hoạch trước khi đặt cọc.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 十田宅 (Tử Vi)",
     "rarityPct": 4.42,
@@ -4042,40 +3751,14 @@
     "domain": "phuc",
     "polarity": "TRUNG",
     "when": {
-      "op": "and",
-      "args": [
-        {
-          "op": "star_in_palace",
-          "star": "Tử Vi",
-          "palace": "Phúc Đức"
-        },
-        {
-          "op": "or",
-          "args": [
-            {
-              "op": "star_brightness_in",
-              "star": "Tử Vi",
-              "palace": "Phúc Đức",
-              "levels": [
-                "Bình",
-                "Hãm"
-              ]
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Phúc Đức",
-              "flag": "tuanTrung"
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Phúc Đức",
-              "flag": "trietLo"
-            }
-          ]
-        }
+      "op": "star_brightness_in",
+      "star": "Tử Vi",
+      "palace": "Phúc Đức",
+      "levels": [
+        "Bình"
       ]
     },
-    "claimVi": "Tử Vi ở thế bình hòa hay bị Tuần Triệt án ngữ tại Phúc Đức khiến nội tâm dễ nặng gánh trách nhiệm gia tộc, ít khi thực sự buông lỏng nghỉ ngơi.",
+    "claimVi": "Tử Vi ở thế bình hòa tại Phúc Đức khiến nội tâm dễ nặng gánh trách nhiệm gia tộc, ít khi thực sự buông lỏng nghỉ ngơi.",
     "actionableAdviceVi": "Học cách ủy quyền công việc gia đình và duy trì thói quen tĩnh tâm điều độ mỗi tuần.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 十一福德 (Tử Vi)",
     "rarityPct": 4.327,
@@ -4089,40 +3772,14 @@
     "domain": "thien_di",
     "polarity": "TRUNG",
     "when": {
-      "op": "and",
-      "args": [
-        {
-          "op": "star_in_palace",
-          "star": "Tử Vi",
-          "palace": "Thiên Di"
-        },
-        {
-          "op": "or",
-          "args": [
-            {
-              "op": "star_brightness_in",
-              "star": "Tử Vi",
-              "palace": "Thiên Di",
-              "levels": [
-                "Bình",
-                "Hãm"
-              ]
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Thiên Di",
-              "flag": "tuanTrung"
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Thiên Di",
-              "flag": "trietLo"
-            }
-          ]
-        }
+      "op": "star_brightness_in",
+      "star": "Tử Vi",
+      "palace": "Thiên Di",
+      "levels": [
+        "Bình"
       ]
     },
-    "claimVi": "Tử Vi bình hòa hoặc gặp Không vong tại Thiên Di phản ánh việc giao tế bên ngoài tuy giữ được phong thái đứng đắn song quý nhân nâng đỡ chậm phát lực.",
+    "claimVi": "Tử Vi bình hòa tại Thiên Di phản ánh việc giao tế bên ngoài tuy giữ được phong thái đứng đắn song quý nhân nâng đỡ chậm phát lực.",
     "actionableAdviceVi": "Chủ động kết nối bằng giá trị chuyên môn thực chất thay vì kỳ vọng danh tiếng mở đường trước.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 七遷移 (Tử Vi)",
     "rarityPct": 4.247,
@@ -4134,7 +3791,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "tat_ach",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Tử Vi",
@@ -4145,8 +3802,8 @@
         "Đắc"
       ]
     },
-    "claimVi": "Tử Vi miếu vượng nhập Tật Ách là sao giải ách hàng đầu, giúp thể trạng có sức đề kháng nền tảng tốt và gặp biến cố sức khỏe dễ tìm đúng thầy thuốc.",
-    "actionableAdviceVi": "Duy trì chế độ dinh dưỡng ấm bụng và kiểm tra sức khỏe tiêu hóa định kỳ để bảo toàn ưu thế nền tảng.",
+    "claimVi": "Tử Vi tại Tật Ách ở thế miếu, vượng hoặc đắc. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
+    "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 六疾厄 (Tử Vi)",
     "rarityPct": 5.936,
     "frequencyBps": 594,
@@ -4168,7 +3825,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Tử Vi miếu vượng cư Huynh Đệ cho thấy anh chị em có cốt cách chững chạc, nhiều người có vị thế xã hội vững vàng và sẵn sàng làm chỗ dựa lớn.",
+    "claimVi": "Tử Vi ở thế miếu, vượng hoặc đắc cư Huynh Đệ cho thấy anh chị em có cốt cách chững chạc, nhiều người có vị thế xã hội vững vàng và sẵn sàng làm chỗ dựa lớn.",
     "actionableAdviceVi": "Giữ lễ nghĩa tôn trọng lẫn nhau và minh bạch tài chính khi cùng anh chị em hợp tác việc chung.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 二兄弟 (Tử Vi)",
     "rarityPct": 5.953,
@@ -4182,40 +3839,14 @@
     "domain": "huynh_de",
     "polarity": "TRUNG",
     "when": {
-      "op": "and",
-      "args": [
-        {
-          "op": "star_in_palace",
-          "star": "Tử Vi",
-          "palace": "Huynh Đệ"
-        },
-        {
-          "op": "or",
-          "args": [
-            {
-              "op": "star_brightness_in",
-              "star": "Tử Vi",
-              "palace": "Huynh Đệ",
-              "levels": [
-                "Bình",
-                "Hãm"
-              ]
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Huynh Đệ",
-              "flag": "tuanTrung"
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Huynh Đệ",
-              "flag": "trietLo"
-            }
-          ]
-        }
+      "op": "star_brightness_in",
+      "star": "Tử Vi",
+      "palace": "Huynh Đệ",
+      "levels": [
+        "Bình"
       ]
     },
-    "claimVi": "Tử Vi bình hòa hoặc gặp Tuần Triệt tại Huynh Đệ biểu hiện anh chị em mỗi người tự lập một phương, tự trọng cao nên ít chia sẻ sâu về chuyện riêng.",
+    "claimVi": "Tử Vi bình hòa tại Huynh Đệ biểu hiện anh chị em mỗi người tự lập một phương, tự trọng cao nên ít chia sẻ sâu về chuyện riêng.",
     "actionableAdviceVi": "Chủ động thăm hỏi bằng sự chân thành nhẹ nhàng, tránh áp đặt quan điểm cá nhân lên người thân.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 二兄弟 (Tử Vi)",
     "rarityPct": 4.152,
@@ -4252,40 +3883,14 @@
     "domain": "tu_tuc",
     "polarity": "TRUNG",
     "when": {
-      "op": "and",
-      "args": [
-        {
-          "op": "star_in_palace",
-          "star": "Tử Vi",
-          "palace": "Tử Tức"
-        },
-        {
-          "op": "or",
-          "args": [
-            {
-              "op": "star_brightness_in",
-              "star": "Tử Vi",
-              "palace": "Tử Tức",
-              "levels": [
-                "Bình",
-                "Hãm"
-              ]
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Tử Tức",
-              "flag": "tuanTrung"
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Tử Tức",
-              "flag": "trietLo"
-            }
-          ]
-        }
+      "op": "star_brightness_in",
+      "star": "Tử Vi",
+      "palace": "Tử Tức",
+      "levels": [
+        "Bình"
       ]
     },
-    "claimVi": "Tử Vi bình hòa hay ngộ Tuần Triệt tại Tử Tức cho thấy cha mẹ thường đặt kỳ vọng cao khiến thế hệ sau dễ cảm thấy áp lực khi thể hiện bản thân.",
+    "claimVi": "Tử Vi bình hòa tại Tử Tức cho thấy cha mẹ thường đặt kỳ vọng cao khiến thế hệ sau dễ cảm thấy áp lực khi thể hiện bản thân.",
     "actionableAdviceVi": "Lắng nghe năng khiếu tự nhiên của con và ghi nhận tiến bộ nhỏ thay vì chỉ chấm điểm theo tiêu chuẩn tuyệt đối.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 四子女 (Tử Vi)",
     "rarityPct": 4.167,
@@ -4308,7 +3913,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Tử Vi miếu vượng tại Nô Bộc đem lại duyên kết giao với cộng sự bản lĩnh, chuyên gia đầu ngành hoặc đối tác có tầm vóc giúp nâng chuẩn công việc.",
+    "claimVi": "Tử Vi ở thế miếu, vượng hoặc đắc tại Nô Bộc đem lại duyên kết giao với cộng sự bản lĩnh, chuyên gia đầu ngành hoặc đối tác có tầm vóc giúp nâng chuẩn công việc.",
     "actionableAdviceVi": "Đối đãi công bằng, trao quyền rõ ràng và ghi nhận công lao xứng đáng để giữ chân người tài lâu dài.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 八奴僕 (Tử Vi)",
     "rarityPct": 5.979,
@@ -4322,40 +3927,14 @@
     "domain": "no_boc",
     "polarity": "TRUNG",
     "when": {
-      "op": "and",
-      "args": [
-        {
-          "op": "star_in_palace",
-          "star": "Tử Vi",
-          "palace": "Nô Bộc"
-        },
-        {
-          "op": "or",
-          "args": [
-            {
-              "op": "star_brightness_in",
-              "star": "Tử Vi",
-              "palace": "Nô Bộc",
-              "levels": [
-                "Bình",
-                "Hãm"
-              ]
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Nô Bộc",
-              "flag": "tuanTrung"
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Nô Bộc",
-              "flag": "trietLo"
-            }
-          ]
-        }
+      "op": "star_brightness_in",
+      "star": "Tử Vi",
+      "palace": "Nô Bộc",
+      "levels": [
+        "Bình"
       ]
     },
-    "claimVi": "Tử Vi bình hòa hoặc gặp Không vong ở Nô Bộc báo hiệu cộng sự có cái tôi mạnh, khó thuần phục bằng mệnh lệnh hành chính đơn thuần.",
+    "claimVi": "Tử Vi bình hòa ở Nô Bộc báo hiệu cộng sự có cái tôi mạnh, khó thuần phục bằng mệnh lệnh hành chính đơn thuần.",
     "actionableAdviceVi": "Thiết lập cơ chế hợp tác dựa trên mục tiêu chung và hợp đồng minh bạch thay vì dựa vào cảm tính.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 八奴僕 (Tử Vi)",
     "rarityPct": 4.146,
@@ -4378,7 +3957,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Tử Vi miếu vượng thủ Phụ Mẫu biểu trưng cha mẹ uy nghiêm, có nền nếp gia phong chuẩn mực và để lại điểm tựa đạo lý, nhân mạch quý giá.",
+    "claimVi": "Tử Vi ở thế miếu, vượng hoặc đắc thủ Phụ Mẫu biểu trưng cha mẹ uy nghiêm, có nền nếp gia phong chuẩn mực và để lại điểm tựa đạo lý, nhân mạch quý giá.",
     "actionableAdviceVi": "Trân trọng kinh nghiệm quản trị đời sống của bậc sinh thành đồng thời trao đổi ôn hòa khi khác biệt thế hệ.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 十二父母 (Tử Vi)",
     "rarityPct": 6.011,
@@ -4392,40 +3971,14 @@
     "domain": "phu_mau",
     "polarity": "TRUNG",
     "when": {
-      "op": "and",
-      "args": [
-        {
-          "op": "star_in_palace",
-          "star": "Tử Vi",
-          "palace": "Phụ Mẫu"
-        },
-        {
-          "op": "or",
-          "args": [
-            {
-              "op": "star_brightness_in",
-              "star": "Tử Vi",
-              "palace": "Phụ Mẫu",
-              "levels": [
-                "Bình",
-                "Hãm"
-              ]
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Phụ Mẫu",
-              "flag": "tuanTrung"
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Phụ Mẫu",
-              "flag": "trietLo"
-            }
-          ]
-        }
+      "op": "star_brightness_in",
+      "star": "Tử Vi",
+      "palace": "Phụ Mẫu",
+      "levels": [
+        "Bình"
       ]
     },
-    "claimVi": "Tử Vi bình hòa hay ngộ Tuần Triệt tại Phụ Mẫu cho thấy song thân giữ nguyên tắc nghiêm khắc, tình thương sâu nhưng ít bộc lộ bằng lời nói mềm mỏng.",
+    "claimVi": "Tử Vi bình hòa tại Phụ Mẫu cho thấy song thân giữ nguyên tắc nghiêm khắc, tình thương sâu nhưng ít bộc lộ bằng lời nói mềm mỏng.",
     "actionableAdviceVi": "Chủ động bày tỏ sự quan tâm cụ thể bằng hành động chăm sóc sức khỏe để rút ngắn khoảng cách tâm lý.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 十二父母 (Tử Vi)",
     "rarityPct": 4.042,
@@ -4500,7 +4053,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "tat_ach",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Thiên Cơ",
@@ -4511,8 +4064,8 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Cơ miếu vượng tại Tật Ách cho thấy phản xạ thần kinh nhanh nhạy và khả năng thích nghi phục hồi thể lực tốt khi biết điều hòa nhịp sinh học.",
-    "actionableAdviceVi": "Duy trì vận động nhịp nhàng như đi bộ nhanh, bơi lội để giải tỏa năng lượng trí óc mỗi ngày.",
+    "claimVi": "Thiên Cơ tại Tật Ách ở thế miếu, vượng hoặc đắc. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
+    "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 六疾厄 (Thiên Cơ)",
     "rarityPct": 7.152,
     "frequencyBps": 715,
@@ -4534,7 +4087,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Cơ miếu vượng cư Huynh Đệ chủ về anh chị em lanh lợi, giàu ý tưởng thực tế, dễ trao đổi học thuật và hỗ trợ nhau tháo gỡ bài toán khó.",
+    "claimVi": "Thiên Cơ ở thế miếu, vượng hoặc đắc cư Huynh Đệ chủ về anh chị em lanh lợi, giàu ý tưởng thực tế, dễ trao đổi học thuật và hỗ trợ nhau tháo gỡ bài toán khó.",
     "actionableAdviceVi": "Tận dụng thế mạnh tư duy bổ trợ giữa các anh chị em để bàn bạc chiến lược dài hạn cho gia đình.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 二兄弟 (Thiên Cơ)",
     "rarityPct": 7.246,
@@ -4622,7 +4175,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Cơ đắc địa cư Nô Bộc giúp kết nối mạng lưới bạn bè, đồng nghiệp năng động trong giới tri thức, công nghệ và tư vấn sáng tạo.",
+    "claimVi": "Thiên Cơ ở thế miếu, vượng hoặc đắc cư Nô Bộc giúp kết nối mạng lưới bạn bè, đồng nghiệp năng động trong giới tri thức, công nghệ và tư vấn sáng tạo.",
     "actionableAdviceVi": "Duy trì các nhóm trao đổi chuyên môn định kỳ để cùng nhau cập nhật xu hướng mới.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 八奴僕 (Thiên Cơ)",
     "rarityPct": 7.02,
@@ -4666,7 +4219,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Cơ miếu vượng nhập Phụ Mẫu cho thấy cha mẹ sắc sảo, coi trọng giáo dục tri thức và biết định hướng thực tế cho con cái từ sớm.",
+    "claimVi": "Thiên Cơ ở thế miếu, vượng hoặc đắc nhập Phụ Mẫu cho thấy cha mẹ sắc sảo, coi trọng giáo dục tri thức và biết định hướng thực tế cho con cái từ sớm.",
     "actionableAdviceVi": "Thường xuyên chia sẻ kiến thức công nghệ, đời sống hiện đại để tăng sợi dây đồng điệu với song thân.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 十二父母 (Thiên Cơ)",
     "rarityPct": 7.307,
@@ -4762,7 +4315,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "tat_ach",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Thái Dương",
@@ -4773,8 +4326,8 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thái Dương miếu vượng tại Tật Ách đem lại dương khí dồi dào, sức sống mạnh mẽ và khả năng hồi phục thể lực nhanh khi giữ nhịp sinh hoạt khoa học.",
-    "actionableAdviceVi": "Duy trì vận động ngoài trời buổi sáng và uống đủ nước để điều hòa Hỏa khí ổn định.",
+    "claimVi": "Thái Dương tại Tật Ách ở thế miếu, vượng hoặc đắc. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
+    "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 六疾厄 (Thái Dương)",
     "rarityPct": 5.166,
     "frequencyBps": 517,
@@ -4796,7 +4349,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thái Dương miếu vượng nhập Huynh Đệ cho thấy anh chị em quang minh, hào sảng, có tinh thần tương trợ công khai và dễ tạo danh tiếng tốt cho gia đình.",
+    "claimVi": "Thái Dương ở thế miếu, vượng hoặc đắc nhập Huynh Đệ cho thấy anh chị em quang minh, hào sảng, có tinh thần tương trợ công khai và dễ tạo danh tiếng tốt cho gia đình.",
     "actionableAdviceVi": "Phát huy tinh thần gắn kết minh bạch, cùng chia sẻ cơ hội học tập và kết nối xã hội lành mạnh.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 二兄弟 (Thái Dương)",
     "rarityPct": 5.201,
@@ -4884,7 +4437,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thái Dương miếu vượng ở Nô Bộc đem lại mối quan hệ rộng mở với bạn bè nhiệt thành, đồng nghiệp thẳng thắn và quý nhân công tâm.",
+    "claimVi": "Thái Dương ở thế miếu, vượng hoặc đắc ở Nô Bộc đem lại mối quan hệ rộng mở với bạn bè nhiệt thành, đồng nghiệp thẳng thắn và quý nhân công tâm.",
     "actionableAdviceVi": "Nuôi dưỡng văn hóa cho đi trước và giữ lời hứa để vòng tròn quan hệ ngày càng vững chắc.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 八奴僕 (Thái Dương)",
     "rarityPct": 5.109,
@@ -4928,7 +4481,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thái Dương miếu vượng thủ Phụ Mẫu chủ về cha mẹ quang minh, giàu trách nhiệm, đặc biệt người cha có tầm ảnh hưởng tích cực đến nhân sinh quan đương số.",
+    "claimVi": "Thái Dương ở thế miếu, vượng hoặc đắc thủ Phụ Mẫu chủ về cha mẹ quang minh, giàu trách nhiệm, đặc biệt người cha có tầm ảnh hưởng tích cực đến nhân sinh quan đương số.",
     "actionableAdviceVi": "Kế thừa tinh thần chính trực của gia đình và chủ động ghi lại những bài học quý từ song thân.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 十二父母 (Thái Dương)",
     "rarityPct": 5.143,
@@ -5024,7 +4577,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "tat_ach",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Vũ Khúc",
@@ -5035,8 +4588,8 @@
         "Đắc"
       ]
     },
-    "claimVi": "Vũ Khúc miếu vượng tại Tật Ách biểu trưng sức bền cơ bắp và ý chí chịu đựng tốt, ít khi gục ngã trước áp lực thể chất vừa phải.",
-    "actionableAdviceVi": "Chú ý khởi động kỹ khớp xương và giữ ấm đường hô hấp khi thời tiết chuyển mùa để duy trì phong độ.",
+    "claimVi": "Vũ Khúc tại Tật Ách ở thế miếu, vượng hoặc đắc. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
+    "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 六疾厄 (Vũ Khúc)",
     "rarityPct": 6.834,
     "frequencyBps": 683,
@@ -5058,7 +4611,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Vũ Khúc miếu vượng cư Huynh Đệ cho thấy anh chị em có năng lực thực thi mạnh, giỏi quản lý tài chính và sống thực tế, rõ ràng.",
+    "claimVi": "Vũ Khúc ở thế miếu, vượng hoặc đắc cư Huynh Đệ cho thấy anh chị em có năng lực thực thi mạnh, giỏi quản lý tài chính và sống thực tế, rõ ràng.",
     "actionableAdviceVi": "Nếu cùng đầu tư làm ăn với anh chị em, hãy lập thỏa thuận góp vốn và chia lợi nhuận rành mạch ngay từ đầu.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 二兄弟 (Vũ Khúc)",
     "rarityPct": 6.837,
@@ -5146,7 +4699,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Vũ Khúc miếu vượng cư Nô Bộc thuận lợi kết nối với cộng sự sòng phẳng, trọng hiệu quả và đối tác trong lĩnh vực tài chính, sản xuất, kỹ thuật.",
+    "claimVi": "Vũ Khúc ở thế miếu, vượng hoặc đắc cư Nô Bộc thuận lợi kết nối với cộng sự sòng phẳng, trọng hiệu quả và đối tác trong lĩnh vực tài chính, sản xuất, kỹ thuật.",
     "actionableAdviceVi": "Xây dựng quy chế thưởng phạt gắn với kết quả đo lường rõ ràng để cộng sự phát huy hết năng lực.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 八奴僕 (Vũ Khúc)",
     "rarityPct": 6.854,
@@ -5190,7 +4743,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Vũ Khúc miếu vượng thủ Phụ Mẫu chủ về cha mẹ cần cù, giỏi xoay xở kinh tế gia đình và rèn cho con cái tính tự lập thực tế từ nhỏ.",
+    "claimVi": "Vũ Khúc ở thế miếu, vượng hoặc đắc thủ Phụ Mẫu chủ về cha mẹ cần cù, giỏi xoay xở kinh tế gia đình và rèn cho con cái tính tự lập thực tế từ nhỏ.",
     "actionableAdviceVi": "Trân trọng nếp sống tiết kiệm kỷ luật của cha mẹ và chủ động chăm lo tiện nghi tuổi già cho song thân.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 十二父母 (Vũ Khúc)",
     "rarityPct": 6.892,
@@ -5286,7 +4839,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "tat_ach",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Thiên Đồng",
@@ -5297,8 +4850,8 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Đồng miếu vượng tại Tật Ách mang khí Phúc tinh ôn hòa, giúp tinh thần lạc quan và thể trạng ít gặp biến chứng nặng nếu biết điều tiết ăn ngủ.",
-    "actionableAdviceVi": "Kiểm soát lượng đường, đồ ngọt và duy trì vận động vừa sức để tránh tích tụ mỡ thừa do sinh hoạt quá thư thái.",
+    "claimVi": "Thiên Đồng tại Tật Ách ở thế miếu, vượng hoặc đắc. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
+    "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 六疾厄 (Thiên Đồng)",
     "rarityPct": 4.362,
     "frequencyBps": 436,
@@ -5320,7 +4873,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Đồng miếu vượng cư Huynh Đệ chủ về anh chị em hòa thuận, giàu tình cảm, dễ sẻ chia niềm vui đời sống và hỗ trợ nhau bằng sự ấm áp.",
+    "claimVi": "Thiên Đồng ở thế miếu, vượng hoặc đắc cư Huynh Đệ chủ về anh chị em hòa thuận, giàu tình cảm, dễ sẻ chia niềm vui đời sống và hỗ trợ nhau bằng sự ấm áp.",
     "actionableAdviceVi": "Duy trì các buổi sum họp gia đình định kỳ để giữ gìn nguồn phúc ấm lâu bền giữa anh chị em.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 二兄弟 (Thiên Đồng)",
     "rarityPct": 4.434,
@@ -5408,7 +4961,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Đồng miếu vượng cư Nô Bộc đem lại nhiều bạn bè thân thiện, dễ mến, phù hợp xây dựng cộng đồng dịch vụ, giáo dục và chăm sóc khách hàng.",
+    "claimVi": "Thiên Đồng ở thế miếu, vượng hoặc đắc cư Nô Bộc đem lại nhiều bạn bè thân thiện, dễ mến, phù hợp xây dựng cộng đồng dịch vụ, giáo dục và chăm sóc khách hàng.",
     "actionableAdviceVi": "Biến mạng lưới quan hệ ấm áp thành cộng đồng chia sẻ giá trị thực thay vì chỉ dừng ở giao lưu xã giao.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 八奴僕 (Thiên Đồng)",
     "rarityPct": 4.395,
@@ -5452,7 +5005,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Đồng miếu vượng tại Phụ Mẫu biểu trưng cha mẹ hiền hậu, giàu tình thương, tạo dựng tuổi thơ êm đềm và nền tảng cảm xúc lành mạnh.",
+    "claimVi": "Thiên Đồng ở thế miếu, vượng hoặc đắc tại Phụ Mẫu biểu trưng cha mẹ hiền hậu, giàu tình thương, tạo dựng tuổi thơ êm đềm và nền tảng cảm xúc lành mạnh.",
     "actionableAdviceVi": "Duy trì sự gắn bó ấm áp và thường xuyên đưa cha mẹ tham gia các hoạt động thư giãn nhẹ nhàng.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 十二父母 (Thiên Đồng)",
     "rarityPct": 4.23,
@@ -5548,7 +5101,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "tat_ach",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Liêm Trinh",
@@ -5559,8 +5112,8 @@
         "Đắc"
       ]
     },
-    "claimVi": "Liêm Trinh miếu vượng tại Tật Ách cho thấy tuần hoàn năng lượng mạnh, thể lực dẻo dai nếu biết tiết chế cảm xúc và giữ sinh hoạt điều độ.",
-    "actionableAdviceVi": "Chú ý thanh lọc cơ thể, hạn chế đồ cay nóng chất kích thích và khám định kỳ huyết áp, chức năng gan.",
+    "claimVi": "Liêm Trinh tại Tật Ách ở thế miếu, vượng hoặc đắc. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
+    "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 六疾厄 (Liêm Trinh)",
     "rarityPct": 5.569,
     "frequencyBps": 557,
@@ -5582,7 +5135,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Liêm Trinh miếu vượng cư Huynh Đệ cho thấy anh chị em có cá tính mạnh, giàu nhiệt huyết, sống có nguyên tắc và dám đứng ra bảo vệ người nhà.",
+    "claimVi": "Liêm Trinh ở thế miếu, vượng hoặc đắc cư Huynh Đệ cho thấy anh chị em có cá tính mạnh, giàu nhiệt huyết, sống có nguyên tắc và dám đứng ra bảo vệ người nhà.",
     "actionableAdviceVi": "Tôn trọng ranh giới cá nhân và dùng lời nói xây dựng để biến cá tính mạnh thành sức mạnh đồng lòng.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 二兄弟 (Liêm Trinh)",
     "rarityPct": 5.436,
@@ -5670,7 +5223,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Liêm Trinh miếu vượng tại Nô Bộc tạo duyên giao tiếp rộng, dễ kết nối với cộng sự năng động, nhạy bén thị trường và biết xử lý tình huống linh hoạt.",
+    "claimVi": "Liêm Trinh ở thế miếu, vượng hoặc đắc tại Nô Bộc tạo duyên giao tiếp rộng, dễ kết nối với cộng sự năng động, nhạy bén thị trường và biết xử lý tình huống linh hoạt.",
     "actionableAdviceVi": "Duy trì chuẩn mực đạo đức nghề nghiệp và minh bạch quyền lợi để tập thể vận hành bền vững.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 八奴僕 (Liêm Trinh)",
     "rarityPct": 5.497,
@@ -5714,7 +5267,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Liêm Trinh miếu vượng thủ Phụ Mẫu cho thấy cha mẹ sắc bén, giàu nghị lực, sống có khí phách và truyền cho con tinh thần cầu tiến mạnh mẽ.",
+    "claimVi": "Liêm Trinh ở thế miếu, vượng hoặc đắc thủ Phụ Mẫu cho thấy cha mẹ sắc bén, giàu nghị lực, sống có khí phách và truyền cho con tinh thần cầu tiến mạnh mẽ.",
     "actionableAdviceVi": "Thể hiện sự tôn trọng bằng tính minh bạch và trách nhiệm trong công việc lẫn gia đình.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 十二父母 (Liêm Trinh)",
     "rarityPct": 5.469,
@@ -5749,40 +5302,14 @@
     "domain": "dien",
     "polarity": "TRUNG",
     "when": {
-      "op": "and",
-      "args": [
-        {
-          "op": "star_in_palace",
-          "star": "Thiên Phủ",
-          "palace": "Điền Trạch"
-        },
-        {
-          "op": "or",
-          "args": [
-            {
-              "op": "star_brightness_in",
-              "star": "Thiên Phủ",
-              "palace": "Điền Trạch",
-              "levels": [
-                "Bình",
-                "Hãm"
-              ]
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Điền Trạch",
-              "flag": "tuanTrung"
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Điền Trạch",
-              "flag": "trietLo"
-            }
-          ]
-        }
+      "op": "star_brightness_in",
+      "star": "Thiên Phủ",
+      "palace": "Điền Trạch",
+      "levels": [
+        "Bình"
       ]
     },
-    "claimVi": "Thiên Phủ bình hòa hoặc gặp Tuần Triệt tại Điền Trạch cho thấy nền tảng nhà đất vẫn có sức giữ nhưng dòng tiền tích lũy bị phân tán qua nhiều khoản chi.",
+    "claimVi": "Thiên Phủ bình hòa tại Điền Trạch cho thấy nền tảng nhà đất vẫn có sức giữ nhưng dòng tiền tích lũy bị phân tán qua nhiều khoản chi.",
     "actionableAdviceVi": "Rà soát lại tài sản đang nắm giữ để cơ cấu gọn gàng, ưu tiên thanh khoản và pháp lý vững chắc.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 十田宅 (Thiên Phủ)",
     "rarityPct": 3.407,
@@ -5796,40 +5323,14 @@
     "domain": "phuc",
     "polarity": "TRUNG",
     "when": {
-      "op": "and",
-      "args": [
-        {
-          "op": "star_in_palace",
-          "star": "Thiên Phủ",
-          "palace": "Phúc Đức"
-        },
-        {
-          "op": "or",
-          "args": [
-            {
-              "op": "star_brightness_in",
-              "star": "Thiên Phủ",
-              "palace": "Phúc Đức",
-              "levels": [
-                "Bình",
-                "Hãm"
-              ]
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Phúc Đức",
-              "flag": "tuanTrung"
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Phúc Đức",
-              "flag": "trietLo"
-            }
-          ]
-        }
+      "op": "star_brightness_in",
+      "star": "Thiên Phủ",
+      "palace": "Phúc Đức",
+      "levels": [
+        "Bình"
       ]
     },
-    "claimVi": "Thiên Phủ bình hòa hay ngộ Không vong tại Phúc Đức phản ánh nhu cầu an toàn cao nhưng đôi lúc thiếu cảm giác trọn vẹn vì hay lo giữ thành quả.",
+    "claimVi": "Thiên Phủ bình hòa tại Phúc Đức phản ánh nhu cầu an toàn cao nhưng đôi lúc thiếu cảm giác trọn vẹn vì hay lo giữ thành quả.",
     "actionableAdviceVi": "Thực hành chia sẻ tri thức, đóng góp cộng đồng để mở rộng dòng chảy phúc đức thay vì chỉ phòng thủ.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 十一福德 (Thiên Phủ)",
     "rarityPct": 3.327,
@@ -5843,40 +5344,14 @@
     "domain": "thien_di",
     "polarity": "TRUNG",
     "when": {
-      "op": "and",
-      "args": [
-        {
-          "op": "star_in_palace",
-          "star": "Thiên Phủ",
-          "palace": "Thiên Di"
-        },
-        {
-          "op": "or",
-          "args": [
-            {
-              "op": "star_brightness_in",
-              "star": "Thiên Phủ",
-              "palace": "Thiên Di",
-              "levels": [
-                "Bình",
-                "Hãm"
-              ]
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Thiên Di",
-              "flag": "tuanTrung"
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Thiên Di",
-              "flag": "trietLo"
-            }
-          ]
-        }
+      "op": "star_brightness_in",
+      "star": "Thiên Phủ",
+      "palace": "Thiên Di",
+      "levels": [
+        "Bình"
       ]
     },
-    "claimVi": "Thiên Phủ bình hòa hoặc gặp Tuần Triệt ở Thiên Di cho thấy phong thái đi ra ngoài điềm đạm song dễ thận trọng quá mức khiến lỡ một số cơ hội mở rộng.",
+    "claimVi": "Thiên Phủ bình hòa ở Thiên Di cho thấy phong thái đi ra ngoài điềm đạm song dễ thận trọng quá mức khiến lỡ một số cơ hội mở rộng.",
     "actionableAdviceVi": "Mạnh dạn tham gia các diễn đàn chuyên ngành mới trong phạm vi rủi ro đã tính toán trước.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 七遷移 (Thiên Phủ)",
     "rarityPct": 3.458,
@@ -5888,7 +5363,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "tat_ach",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Thiên Phủ",
@@ -5899,8 +5374,8 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Phủ miếu vượng tại Tật Ách là sao dưỡng thọ và chế giải tai ương rất tốt, giúp thể trạng ổn định và khả năng phục hồi bền bỉ.",
-    "actionableAdviceVi": "Giữ nhịp ăn uống thanh đạm, tránh ăn khuya quá no để bảo vệ tỳ vị luôn khỏe mạnh.",
+    "claimVi": "Thiên Phủ tại Tật Ách ở thế miếu, vượng hoặc đắc. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
+    "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 六疾厄 (Thiên Phủ)",
     "rarityPct": 6.851,
     "frequencyBps": 685,
@@ -5922,7 +5397,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Phủ miếu vượng cư Huynh Đệ biểu trưng gia đình đông đúc hoặc tình cảm anh chị em đôn hậu, có khả năng tương trợ kinh tế và giữ nề nếp gia phong.",
+    "claimVi": "Thiên Phủ ở thế miếu, vượng hoặc đắc cư Huynh Đệ biểu trưng gia đình đông đúc hoặc tình cảm anh chị em đôn hậu, có khả năng tương trợ kinh tế và giữ nề nếp gia phong.",
     "actionableAdviceVi": "Xây dựng quỹ gia đình minh bạch cho các dịp hiếu hỉ, thăm hỏi để tăng cường sự gắn bó bền lâu.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 二兄弟 (Thiên Phủ)",
     "rarityPct": 6.915,
@@ -5936,40 +5411,14 @@
     "domain": "huynh_de",
     "polarity": "TRUNG",
     "when": {
-      "op": "and",
-      "args": [
-        {
-          "op": "star_in_palace",
-          "star": "Thiên Phủ",
-          "palace": "Huynh Đệ"
-        },
-        {
-          "op": "or",
-          "args": [
-            {
-              "op": "star_brightness_in",
-              "star": "Thiên Phủ",
-              "palace": "Huynh Đệ",
-              "levels": [
-                "Bình",
-                "Hãm"
-              ]
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Huynh Đệ",
-              "flag": "tuanTrung"
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Huynh Đệ",
-              "flag": "trietLo"
-            }
-          ]
-        }
+      "op": "star_brightness_in",
+      "star": "Thiên Phủ",
+      "palace": "Huynh Đệ",
+      "levels": [
+        "Bình"
       ]
     },
-    "claimVi": "Thiên Phủ bình hòa hay ngộ Tuần Triệt ở Huynh Đệ cho thấy anh chị em có xu hướng giữ kín kế hoạch riêng, ít nhờ cậy trực tiếp dù vẫn quan tâm nhau.",
+    "claimVi": "Thiên Phủ bình hòa ở Huynh Đệ cho thấy anh chị em có xu hướng giữ kín kế hoạch riêng, ít nhờ cậy trực tiếp dù vẫn quan tâm nhau.",
     "actionableAdviceVi": "Chủ động mở lời chia sẻ chân thành và tôn trọng phong cách quản lý cuộc sống riêng của từng người.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 二兄弟 (Thiên Phủ)",
     "rarityPct": 3.539,
@@ -6006,40 +5455,14 @@
     "domain": "tu_tuc",
     "polarity": "TRUNG",
     "when": {
-      "op": "and",
-      "args": [
-        {
-          "op": "star_in_palace",
-          "star": "Thiên Phủ",
-          "palace": "Tử Tức"
-        },
-        {
-          "op": "or",
-          "args": [
-            {
-              "op": "star_brightness_in",
-              "star": "Thiên Phủ",
-              "palace": "Tử Tức",
-              "levels": [
-                "Bình",
-                "Hãm"
-              ]
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Tử Tức",
-              "flag": "tuanTrung"
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Tử Tức",
-              "flag": "trietLo"
-            }
-          ]
-        }
+      "op": "star_brightness_in",
+      "star": "Thiên Phủ",
+      "palace": "Tử Tức",
+      "levels": [
+        "Bình"
       ]
     },
-    "claimVi": "Thiên Phủ bình hòa hoặc gặp Không vong tại Tử Tức cho thấy cha mẹ có khuynh hướng bao bọc an toàn, vô tình hạn chế trải nghiệm tự xoay xở của con.",
+    "claimVi": "Thiên Phủ bình hòa tại Tử Tức cho thấy cha mẹ có khuynh hướng bao bọc an toàn, vô tình hạn chế trải nghiệm tự xoay xở của con.",
     "actionableAdviceVi": "Cho phép con thử nghiệm và rút kinh nghiệm từ những vấp váp nhỏ trong môi trường an toàn.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 四子女 (Thiên Phủ)",
     "rarityPct": 3.33,
@@ -6062,7 +5485,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Phủ miếu vượng cư Nô Bộc giúp quy tụ đội ngũ cộng sự trung thành, điềm đạm, giỏi hậu cần quản trị và đáng tin cậy đường dài.",
+    "claimVi": "Thiên Phủ ở thế miếu, vượng hoặc đắc cư Nô Bộc giúp quy tụ đội ngũ cộng sự trung thành, điềm đạm, giỏi hậu cần quản trị và đáng tin cậy đường dài.",
     "actionableAdviceVi": "Tạo lộ trình thăng tiến và chính sách phúc lợi ổn định để nhân sự cốt cán gắn bó bền bỉ.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 八奴僕 (Thiên Phủ)",
     "rarityPct": 6.778,
@@ -6076,40 +5499,14 @@
     "domain": "no_boc",
     "polarity": "TRUNG",
     "when": {
-      "op": "and",
-      "args": [
-        {
-          "op": "star_in_palace",
-          "star": "Thiên Phủ",
-          "palace": "Nô Bộc"
-        },
-        {
-          "op": "or",
-          "args": [
-            {
-              "op": "star_brightness_in",
-              "star": "Thiên Phủ",
-              "palace": "Nô Bộc",
-              "levels": [
-                "Bình",
-                "Hãm"
-              ]
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Nô Bộc",
-              "flag": "tuanTrung"
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Nô Bộc",
-              "flag": "trietLo"
-            }
-          ]
-        }
+      "op": "star_brightness_in",
+      "star": "Thiên Phủ",
+      "palace": "Nô Bộc",
+      "levels": [
+        "Bình"
       ]
     },
-    "claimVi": "Thiên Phủ bình hòa hay ngộ Tuần Triệt tại Nô Bộc báo hiệu cộng sự làm việc cẩn trọng nhưng thiếu đột phá nếu không có cơ chế khích lệ rõ ràng.",
+    "claimVi": "Thiên Phủ bình hòa tại Nô Bộc báo hiệu cộng sự làm việc cẩn trọng nhưng thiếu đột phá nếu không có cơ chế khích lệ rõ ràng.",
     "actionableAdviceVi": "Đặt mục tiêu tăng trưởng từng quý rõ ràng đi kèm hướng dẫn cụ thể để nâng cao năng suất tập thể.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 八奴僕 (Thiên Phủ)",
     "rarityPct": 3.239,
@@ -6132,7 +5529,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Phủ miếu vượng thủ Phụ Mẫu chủ về cha mẹ phúc hậu, nền kinh tế gia đình có sự tích lũy chu đáo và tạo điểm tựa bình yên cho con cháu.",
+    "claimVi": "Thiên Phủ ở thế miếu, vượng hoặc đắc thủ Phụ Mẫu chủ về cha mẹ phúc hậu, nền kinh tế gia đình có sự tích lũy chu đáo và tạo điểm tựa bình yên cho con cháu.",
     "actionableAdviceVi": "Gìn giữ truyền thống hiếu nghĩa và tiếp nối phong cách sống điềm đạm, chuẩn mực của song thân.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 十二父母 (Thiên Phủ)",
     "rarityPct": 6.856,
@@ -6146,40 +5543,14 @@
     "domain": "phu_mau",
     "polarity": "TRUNG",
     "when": {
-      "op": "and",
-      "args": [
-        {
-          "op": "star_in_palace",
-          "star": "Thiên Phủ",
-          "palace": "Phụ Mẫu"
-        },
-        {
-          "op": "or",
-          "args": [
-            {
-              "op": "star_brightness_in",
-              "star": "Thiên Phủ",
-              "palace": "Phụ Mẫu",
-              "levels": [
-                "Bình",
-                "Hãm"
-              ]
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Phụ Mẫu",
-              "flag": "tuanTrung"
-            },
-            {
-              "op": "palace_has_flag",
-              "palace": "Phụ Mẫu",
-              "flag": "trietLo"
-            }
-          ]
-        }
+      "op": "star_brightness_in",
+      "star": "Thiên Phủ",
+      "palace": "Phụ Mẫu",
+      "levels": [
+        "Bình"
       ]
     },
-    "claimVi": "Thiên Phủ bình hòa hoặc gặp Tuần Triệt tại Phụ Mẫu phản ánh cha mẹ sống kín đáo, chịu khó tích cóp nhưng ít chia sẻ những lo toan sức khỏe với con.",
+    "claimVi": "Thiên Phủ bình hòa tại Phụ Mẫu phản ánh cha mẹ sống kín đáo, chịu khó tích cóp nhưng ít chia sẻ những lo toan sức khỏe với con.",
     "actionableAdviceVi": "Chủ động hỏi thăm sát sao tình hình sinh hoạt và hỗ trợ song thân đơn giản hóa các công việc hàng ngày.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 十二父母 (Thiên Phủ)",
     "rarityPct": 3.274,
@@ -6254,7 +5625,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "tat_ach",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Thái Âm",
@@ -6265,8 +5636,8 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thái Âm miếu vượng tại Tật Ách chủ về âm khí điều hòa, giấc ngủ sâu và sức phục hồi nội tiết, thận thủy ổn định khi giữ sinh hoạt chừng mực.",
-    "actionableAdviceVi": "Duy trì thói quen ngủ trước 23 giờ và uống đủ nước ấm ban ngày để dưỡng âm khí bền lâu.",
+    "claimVi": "Thái Âm tại Tật Ách ở thế miếu, vượng hoặc đắc. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
+    "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 六疾厄 (Thái Âm)",
     "rarityPct": 5.091,
     "frequencyBps": 509,
@@ -6288,7 +5659,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thái Âm miếu vượng cư Huynh Đệ cho thấy tình cảm anh chị em mềm mỏng, biết quan tâm chăm sóc lẫn nhau, đặc biệt dễ có sự trợ lực tinh tế từ chị em gái.",
+    "claimVi": "Thái Âm ở thế miếu, vượng hoặc đắc cư Huynh Đệ cho thấy tình cảm anh chị em mềm mỏng, biết quan tâm chăm sóc lẫn nhau, đặc biệt dễ có sự trợ lực tinh tế từ chị em gái.",
     "actionableAdviceVi": "Nuôi dưỡng sự sẻ chia chân thành và giữ nếp hỏi thăm đều đặn ngay cả khi bận rộn.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 二兄弟 (Thái Âm)",
     "rarityPct": 5.168,
@@ -6376,7 +5747,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên tính Thái Âm miếu vượng cư Nô Bộc đem lại cộng sự tận tụy, chu đáo, giỏi quản lý chi tiết và bạn bè tri kỷ biết giữ chữ tín.",
+    "claimVi": "Thiên tính Thái Âm ở thế miếu, vượng hoặc đắc cư Nô Bộc đem lại cộng sự tận tụy, chu đáo, giỏi quản lý chi tiết và bạn bè tri kỷ biết giữ chữ tín.",
     "actionableAdviceVi": "Trao sự tin tưởng đi kèm chăm lo đời sống tinh thần giúp đội ngũ gắn bó lâu dài.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 八奴僕 (Thái Âm)",
     "rarityPct": 5.085,
@@ -6420,7 +5791,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thái Âm miếu vượng thủ Phụ Mẫu chủ về mẹ hiền đảm đang, gia đình giàu tình cảm ấm áp và để lại nền tảng giáo dục tinh tế cho đương số.",
+    "claimVi": "Thái Âm ở thế miếu, vượng hoặc đắc thủ Phụ Mẫu chủ về mẹ hiền đảm đang, gia đình giàu tình cảm ấm áp và để lại nền tảng giáo dục tinh tế cho đương số.",
     "actionableAdviceVi": "Trân trọng công lao dưỡng dục của song thân, đặc biệt dành thời gian chăm sóc sức khỏe và tinh thần cho mẹ.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 十二父母 (Thái Âm)",
     "rarityPct": 5.161,
@@ -6516,7 +5887,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "tat_ach",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Tham Lang",
@@ -6527,8 +5898,8 @@
         "Đắc"
       ]
     },
-    "claimVi": "Tham Lang miếu vượng tại Tật Ách cho thấy sinh lực dồi dào, năng lượng thích nghi cao nếu giữ lối sống lành mạnh và điều độ ăn uống.",
-    "actionableAdviceVi": "Cân bằng giữa làm việc, vận động và nghỉ ngơi; hạn chế tiệc tùng khuya để bảo vệ gan thận lâu dài.",
+    "claimVi": "Tham Lang tại Tật Ách ở thế miếu, vượng hoặc đắc. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
+    "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 六疾厄 (Tham Lang)",
     "rarityPct": 4.202,
     "frequencyBps": 420,
@@ -6550,7 +5921,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Tham Lang miếu vượng cư Huynh Đệ cho thấy anh chị em đa tài, giao tiếp khéo léo, dễ hỗ trợ nhau mở rộng nhân mạch và cơ hội kinh doanh.",
+    "claimVi": "Tham Lang ở thế miếu, vượng hoặc đắc cư Huynh Đệ cho thấy anh chị em đa tài, giao tiếp khéo léo, dễ hỗ trợ nhau mở rộng nhân mạch và cơ hội kinh doanh.",
     "actionableAdviceVi": "Phát huy thế mạnh đối ngoại chung đồng thời thống nhất nguyên tắc chia sẻ trách nhiệm rành mạch.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 二兄弟 (Tham Lang)",
     "rarityPct": 4.211,
@@ -6638,7 +6009,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Tham Lang miếu vượng ở Nô Bộc giúp kết giao mạng lưới bạn bè phong phú, đa ngành, đặc biệt thuận lợi trong lĩnh vực truyền thông, thương mại và dịch vụ.",
+    "claimVi": "Tham Lang ở thế miếu, vượng hoặc đắc ở Nô Bộc giúp kết giao mạng lưới bạn bè phong phú, đa ngành, đặc biệt thuận lợi trong lĩnh vực truyền thông, thương mại và dịch vụ.",
     "actionableAdviceVi": "Đầu tư thời gian vun đắp những mối quan hệ cốt lõi có cùng hệ giá trị thay vì chỉ mở rộng bề mặt.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 八奴僕 (Tham Lang)",
     "rarityPct": 4.216,
@@ -6682,7 +6053,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Tham Lang miếu vượng thủ Phụ Mẫu cho thấy cha mẹ linh hoạt, quảng giao, có vốn sống phong phú và truyền cảm hứng thích nghi xã hội cho con.",
+    "claimVi": "Tham Lang ở thế miếu, vượng hoặc đắc thủ Phụ Mẫu cho thấy cha mẹ linh hoạt, quảng giao, có vốn sống phong phú và truyền cảm hứng thích nghi xã hội cho con.",
     "actionableAdviceVi": "Học hỏi kỹ năng giao tế thực tiễn từ song thân đồng thời chú trọng giữ gìn nếp sống điều độ cho cả nhà.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 十二父母 (Tham Lang)",
     "rarityPct": 4.294,
@@ -6778,7 +6149,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "tat_ach",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Cự Môn",
@@ -6789,8 +6160,8 @@
         "Đắc"
       ]
     },
-    "claimVi": "Cự Môn miếu vượng tại Tật Ách cho thấy hệ tiêu hóa và hô hấp vận hành khá ổn định khi giữ thói quen ăn uống sạch sẽ, nói năng điều độ.",
-    "actionableAdviceVi": "Giữ ấm vùng cổ họng, uống đủ nước và duy trì thói quen nhai kỹ ăn chậm mỗi bữa.",
+    "claimVi": "Cự Môn tại Tật Ách ở thế miếu, vượng hoặc đắc. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
+    "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 六疾厄 (Cự Môn)",
     "rarityPct": 4.814,
     "frequencyBps": 481,
@@ -6812,7 +6183,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Cự Môn miếu vượng cư Huynh Đệ cho thấy anh chị em sắc sảo, thẳng thắn, giỏi tranh luận phân tích và dễ hỗ trợ nhau về pháp lý, giáo dục, truyền thông.",
+    "claimVi": "Cự Môn ở thế miếu, vượng hoặc đắc cư Huynh Đệ cho thấy anh chị em sắc sảo, thẳng thắn, giỏi tranh luận phân tích và dễ hỗ trợ nhau về pháp lý, giáo dục, truyền thông.",
     "actionableAdviceVi": "Giữ thái độ cầu thị trong mọi cuộc trao đổi để sự thẳng thắn trở thành điểm tựa tin cậy.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 二兄弟 (Cự Môn)",
     "rarityPct": 4.864,
@@ -6900,7 +6271,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Cự Môn miếu vượng cư Nô Bộc đem lại duyên hợp tác với những người bạn có chiều sâu học thuật, khả năng phản biện thẳng thắn giúp mình nhìn rõ góc khuất.",
+    "claimVi": "Cự Môn ở thế miếu, vượng hoặc đắc cư Nô Bộc đem lại duyên hợp tác với những người bạn có chiều sâu học thuật, khả năng phản biện thẳng thắn giúp mình nhìn rõ góc khuất.",
     "actionableAdviceVi": "Trân trọng lời góp ý trung thực từ cộng sự giỏi chuyên môn và phản hồi dựa trên bằng chứng.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 八奴僕 (Cự Môn)",
     "rarityPct": 4.852,
@@ -6944,7 +6315,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Cự Môn miếu vượng thủ Phụ Mẫu cho thấy cha mẹ giỏi lập luận, nghiêm túc trong việc dạy bảo lẽ phải và truyền nền tảng tư duy sắc sảo.",
+    "claimVi": "Cự Môn ở thế miếu, vượng hoặc đắc thủ Phụ Mẫu cho thấy cha mẹ giỏi lập luận, nghiêm túc trong việc dạy bảo lẽ phải và truyền nền tảng tư duy sắc sảo.",
     "actionableAdviceVi": "Trân trọng sự minh bạch của cha mẹ và duy trì các cuộc trò chuyện chiều sâu giàu lễ độ.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 十二父母 (Cự Môn)",
     "rarityPct": 4.947,
@@ -7040,7 +6411,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "tat_ach",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Thiên Tướng",
@@ -7051,8 +6422,8 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Tướng miếu vượng tại Tật Ách mang khí Ấn tinh điều hòa, giúp thể trạng tương đối bền vững và ít gặp rối loạn đột ngột khi giữ kỷ luật ăn ngủ.",
-    "actionableAdviceVi": "Chăm sóc da liễu, hệ tiết niệu và giữ chế độ uống đủ nước sạch mỗi ngày.",
+    "claimVi": "Thiên Tướng tại Tật Ách ở thế miếu, vượng hoặc đắc. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
+    "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 六疾厄 (Thiên Tướng)",
     "rarityPct": 6.91,
     "frequencyBps": 691,
@@ -7074,7 +6445,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Tướng miếu vượng cư Huynh Đệ cho thấy anh chị em lịch thiệp, trọng tình nghĩa, biết giữ chữ tín và sẵn sàng hỗ trợ nhau lúc cần.",
+    "claimVi": "Thiên Tướng ở thế miếu, vượng hoặc đắc cư Huynh Đệ cho thấy anh chị em lịch thiệp, trọng tình nghĩa, biết giữ chữ tín và sẵn sàng hỗ trợ nhau lúc cần.",
     "actionableAdviceVi": "Duy trì sự công bằng và tôn trọng vai trò của từng anh chị em trong mọi việc lớn của gia đình.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 二兄弟 (Thiên Tướng)",
     "rarityPct": 6.877,
@@ -7162,7 +6533,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Tướng miếu vượng cư Nô Bộc giúp xây dựng đội ngũ trợ lý, đối tác lịch thiệp, tận tâm, biết giữ thể diện và hỗ trợ vận hành trơn tru.",
+    "claimVi": "Thiên Tướng ở thế miếu, vượng hoặc đắc cư Nô Bộc giúp xây dựng đội ngũ trợ lý, đối tác lịch thiệp, tận tâm, biết giữ thể diện và hỗ trợ vận hành trơn tru.",
     "actionableAdviceVi": "Giao quyền điều phối đi kèm chuẩn mực đạo đức rõ ràng để xây dựng tập thể chuyên nghiệp.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 八奴僕 (Thiên Tướng)",
     "rarityPct": 6.908,
@@ -7206,7 +6577,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Tướng miếu vượng thủ Phụ Mẫu chủ về cha mẹ nhã nhặn, trọng lễ nghĩa, giữ gìn thanh danh gia đình và là tấm gương về cách đối nhân xử thế.",
+    "claimVi": "Thiên Tướng ở thế miếu, vượng hoặc đắc thủ Phụ Mẫu chủ về cha mẹ nhã nhặn, trọng lễ nghĩa, giữ gìn thanh danh gia đình và là tấm gương về cách đối nhân xử thế.",
     "actionableAdviceVi": "Tiếp nối nếp sống đàng hoàng, trọng chữ tín của gia đình và bày tỏ lòng biết ơn bằng hành động đều đặn.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 十二父母 (Thiên Tướng)",
     "rarityPct": 6.915,
@@ -7302,7 +6673,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "tat_ach",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Thiên Lương",
@@ -7313,8 +6684,8 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Lương miếu vượng tại Tật Ách là Ấm tinh giải ách và kéo dài tuổi thọ nổi bật, giúp cơ thể có khả năng vượt qua bệnh vặt bền bỉ.",
-    "actionableAdviceVi": "Duy trì lối sống dưỡng sinh thanh đạm, ưu tiên thực phẩm tự nhiên và giấc ngủ đúng giờ.",
+    "claimVi": "Thiên Lương tại Tật Ách ở thế miếu, vượng hoặc đắc. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
+    "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 六疾厄 (Thiên Lương)",
     "rarityPct": 6.641,
     "frequencyBps": 664,
@@ -7336,7 +6707,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Lương miếu vượng cư Huynh Đệ chủ về anh chị em nhân hậu, sống có trước có sau, thường có người trưởng thành chín chắn đứng ra che chở gia đình.",
+    "claimVi": "Thiên Lương ở thế miếu, vượng hoặc đắc cư Huynh Đệ chủ về anh chị em nhân hậu, sống có trước có sau, thường có người trưởng thành chín chắn đứng ra che chở gia đình.",
     "actionableAdviceVi": "Trân trọng lời khuyên kinh nghiệm của anh chị lớn và duy trì tình cảm gia tộc bền chặt.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 二兄弟 (Thiên Lương)",
     "rarityPct": 6.612,
@@ -7424,7 +6795,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Lương miếu vượng cư Nô Bộc đem lại duyên gặp bậc tiền bối, thầy giỏi và bạn bè chính trực sẵn sàng chỉ dẫn bằng kinh nghiệm thực tế.",
+    "claimVi": "Thiên Lương ở thế miếu, vượng hoặc đắc cư Nô Bộc đem lại duyên gặp bậc tiền bối, thầy giỏi và bạn bè chính trực sẵn sàng chỉ dẫn bằng kinh nghiệm thực tế.",
     "actionableAdviceVi": "Giữ thái độ khiêm tốn học hỏi và tri ân những người từng nâng đỡ mình trên đường nghề.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 八奴僕 (Thiên Lương)",
     "rarityPct": 6.651,
@@ -7468,7 +6839,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thiên Lương miếu vượng thủ Phụ Mẫu chủ về cha mẹ nhân từ, trường thọ, giàu vốn sống đạo lý và là mái ấm che chở tinh thần vững bền cho con cái.",
+    "claimVi": "Thiên Lương ở thế miếu, vượng hoặc đắc thủ Phụ Mẫu chủ về cha mẹ nhân từ, trường thọ, giàu vốn sống đạo lý và là mái ấm che chở tinh thần vững bền cho con cái.",
     "actionableAdviceVi": "Chăm lo sức khỏe tuổi già cho song thân và lưu giữ những giá trị gia phong tốt đẹp cho thế hệ sau.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 十二父母 (Thiên Lương)",
     "rarityPct": 6.485,
@@ -7564,7 +6935,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "tat_ach",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Thất Sát",
@@ -7575,8 +6946,8 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thất Sát miếu vượng tại Tật Ách biểu trưng sức chịu đựng dẻo dai và nghị lực hồi phục thể chất mạnh mẽ khi tuân thủ kỷ luật rèn luyện.",
-    "actionableAdviceVi": "Chú ý bảo vệ phế khí, khớp vai và tránh lao lực quá ngưỡng trong những giai đoạn nước rút.",
+    "claimVi": "Thất Sát tại Tật Ách ở thế miếu, vượng hoặc đắc. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
+    "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 六疾厄 (Thất Sát)",
     "rarityPct": 5.582,
     "frequencyBps": 558,
@@ -7598,7 +6969,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thất Sát miếu vượng cư Huynh Đệ cho thấy anh chị em có bản lĩnh độc lập cao, quyết đoán, tự thân lập nghiệp mạnh mẽ không ỷ lại gia đình.",
+    "claimVi": "Thất Sát ở thế miếu, vượng hoặc đắc cư Huynh Đệ cho thấy anh chị em có bản lĩnh độc lập cao, quyết đoán, tự thân lập nghiệp mạnh mẽ không ỷ lại gia đình.",
     "actionableAdviceVi": "Tôn trọng sự tự chủ của nhau và hỗ trợ nhau bằng thông tin, nguồn lực chiến lược khi cần.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 二兄弟 (Thất Sát)",
     "rarityPct": 5.548,
@@ -7686,7 +7057,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thất Sát miếu vượng cư Nô Bộc thuận lợi chiêu mộ nhân sự thực chiến, dám xông pha mở thị trường và xử lý khủng hoảng quyết liệt.",
+    "claimVi": "Thất Sát ở thế miếu, vượng hoặc đắc cư Nô Bộc thuận lợi chiêu mộ nhân sự thực chiến, dám xông pha mở thị trường và xử lý khủng hoảng quyết liệt.",
     "actionableAdviceVi": "Giao quyền hạn rành mạch đi kèm cơ chế kiểm soát rủi ro và chia thưởng xứng đáng theo chiến công.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 八奴僕 (Thất Sát)",
     "rarityPct": 5.669,
@@ -7730,7 +7101,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Thất Sát miếu vượng thủ Phụ Mẫu chủ về cha mẹ có ý chí thép, vượt qua nhiều thử thách thời cuộc và rèn cho con bản lĩnh đứng vững trước sóng gió.",
+    "claimVi": "Thất Sát ở thế miếu, vượng hoặc đắc thủ Phụ Mẫu chủ về cha mẹ có ý chí thép, vượt qua nhiều thử thách thời cuộc và rèn cho con bản lĩnh đứng vững trước sóng gió.",
     "actionableAdviceVi": "Học hỏi sự kiên cường của song thân đồng thời mang thêm sự mềm mại ấm áp vào không khí gia đình.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 十二父母 (Thất Sát)",
     "rarityPct": 5.54,
@@ -7826,7 +7197,7 @@
     "silo": "nam-phai",
     "stratum": 1,
     "domain": "tat_ach",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "star_brightness_in",
       "star": "Phá Quân",
@@ -7837,8 +7208,8 @@
         "Đắc"
       ]
     },
-    "claimVi": "Phá Quân miếu vượng tại Tật Ách cho thấy năng lượng tái tạo cơ thể mạnh mẽ, chịu áp lực tốt nếu giữ kỷ luật ngủ nghỉ và dinh dưỡng.",
-    "actionableAdviceVi": "Chú trọng bù nước khoáng, chăm sóc răng miệng và tập luyện đều độ để giải tỏa năng lượng dư thừa.",
+    "claimVi": "Phá Quân tại Tật Ách ở thế miếu, vượng hoặc đắc. Đây là cách phân loại vị trí sao, không thể dùng để xác định bệnh hay sức khỏe của bạn.",
+    "actionableAdviceVi": "Hãy đối chiếu với nhịp sinh hoạt thực tế thay vì suy đoán bệnh từ lá số.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 六疾厄 (Phá Quân)",
     "rarityPct": 4.278,
     "frequencyBps": 428,
@@ -7860,7 +7231,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Phá Quân miếu vượng cư Huynh Đệ cho thấy anh chị em giàu tinh thần tiên phong, năng động, dám đổi mới và có khả năng tự mở lối đi riêng.",
+    "claimVi": "Phá Quân ở thế miếu, vượng hoặc đắc cư Huynh Đệ cho thấy anh chị em giàu tinh thần tiên phong, năng động, dám đổi mới và có khả năng tự mở lối đi riêng.",
     "actionableAdviceVi": "Khích lệ sáng kiến của nhau song giữ tài chính độc lập để mỗi người tự chịu trách nhiệm với rủi ro của mình.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 二兄弟 (Phá Quân)",
     "rarityPct": 4.222,
@@ -7948,7 +7319,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Phá Quân miếu vượng cư Nô Bộc thuận lợi xây dựng đội ngũ sáng tạo đột phá, giỏi triển khai dự án mới và xoay chuyển cục diện thị trường.",
+    "claimVi": "Phá Quân ở thế miếu, vượng hoặc đắc cư Nô Bộc thuận lợi xây dựng đội ngũ sáng tạo đột phá, giỏi triển khai dự án mới và xoay chuyển cục diện thị trường.",
     "actionableAdviceVi": "Kết hợp nhân sự tiên phong với bộ phận vận hành chuẩn quy trình để giữ thành quả sau mỗi đợt bứt phá.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 八奴僕 (Phá Quân)",
     "rarityPct": 4.204,
@@ -7992,7 +7363,7 @@
         "Đắc"
       ]
     },
-    "claimVi": "Phá Quân miếu vượng thủ Phụ Mẫu cho thấy cha mẹ năng động, dám thay đổi hoàn cảnh sống và sớm mở mang tư duy hiện đại cho con cái.",
+    "claimVi": "Phá Quân ở thế miếu, vượng hoặc đắc thủ Phụ Mẫu cho thấy cha mẹ năng động, dám thay đổi hoàn cảnh sống và sớm mở mang tư duy hiện đại cho con cái.",
     "actionableAdviceVi": "Trân trọng tinh thần dấn thân của song thân và hỗ trợ cha mẹ duy trì nếp sinh hoạt an tĩnh hơn khi về già.",
     "classicalSource": "紫微斗數全書 · 卷二 (zh_ziwei_doushu_quanshu.md) · 十二父母 (Phá Quân)",
     "rarityPct": 4.264,
@@ -13631,7 +13002,7 @@
     "silo": "nam-phai",
     "stratum": 2,
     "domain": "phu_the",
-    "polarity": "CAT",
+    "polarity": "TRUNG",
     "when": {
       "op": "and",
       "args": [
@@ -13653,13 +13024,10 @@
         }
       ]
     },
-    "claimVi": "[Song Tinh Tử Sát · Phu Thê (Tỵ/Hợi)] Tổ hợp Tử Vi đồng cung Thất Sát tại Phu Thê tác động trực tiếp đến nhân duyên và nhịp đồng hành hôn nhân: Đế tinh chế hóa Tướng tinh thành quyền uy thực chiến, tạo bản lĩnh dẫn dắt vượt qua bối cảnh khó.",
-    "actionableAdviceVi": "Trong việc xây dựng đối thoại tôn trọng và mục tiêu chung trong gia đình, cần kết hợp sự cương quyết với lòng nhân hậu để tránh tạo áp lực quá lớn lên người xung quanh.",
-    "classicalSource": "紫微斗數全書 · 卷三 · 論諸星同垣 (Tử Sát · zh_ziwei_doushu_quanshu.md:1260)",
-    "hanziOriginal": "紫微七殺化權，反作楨梓。",
-    "hanViet": "Tử Vi Thất Sát hóa Quyền, phản tác trinh tử.",
-    "literalMeaningVi": "Tử Vi và Thất Sát đồng cung tại trục Tỵ/Hợi chiếu ứng cung Phu Thê.",
-    "classicalStatus": "verified",
+    "claimVi": "Tử Vi và Thất Sát cùng ở Phu Thê. Sách lưu ý trở ngại lúc đầu. Khi cả hai cùng muốn quyết định, cần thống nhất cách giải quyết bất đồng.",
+    "actionableAdviceVi": "Trước một quyết định chung, hãy để mỗi người nói rõ điều mình chưa đồng ý.",
+    "classicalSource": "Tử Vi Đẩu Số Tân Biên · Phần II mục 14.13 · Thất Sát ở Phu Thê",
+    "classicalStatus": "editorial_synthesis",
     "rarityPct": 1.363,
     "frequencyBps": 136
   },

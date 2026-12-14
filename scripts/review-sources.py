@@ -101,6 +101,11 @@ def assess(r):
         ref = {91:'TT:1702 TB:516',92:'TT:1704 TB:518'}.get(n) if family == 'CC' else {
             14:'TT:633,907',28:'TT:628,921',31:'TT:929',32:'TT:930',35:'TT:933'}[n]
         return 'Tranh luận',ref,r['claimVi']
+    if key in ('VM-CT-115','VM-CT-163','VM-CT-103'):
+        ref = {'VM-CT-115':13427,'VM-CT-163':13549,'VM-CT-103':13402}[key]
+        return 'Phu Thê',f'TB:{ref}', 'Sáng không đủ kết luận thuận lợi. Phải xét vị trí và các sao đi cùng.'
+    if key in ('VM-CT-151','VM-ST-027'):
+        return 'Phu Thê','TB:13522,13524,13528,13536', 'Phân biệt đơn thủ với Tử Vi đồng cung. Không dùng quyền uy để kết luận hôn nhân thuận.'
     if family == 'TH40':
         return 'Bảng an sao','TT:1704 TB:518','Bản Toàn Thư ghi Phủ, không xác nhận Tả Phụ.'
     if family == 'CR':
@@ -151,7 +156,7 @@ for r in json.loads((kb/'vanmenh_rules.json').read_text(encoding='utf8')):
                 assert texts[book][int(line)].strip(), (r['id'],item)
     rows.append([r['id'],kind,ref,note,r['classicalSource'],json.dumps(r['when'],ensure_ascii=False),r['claimVi'],r.get('actionableAdviceVi','')])
 assert set(old).issubset({r[0] for r in rows})
-assert len(rows) == len({r[0] for r in rows}) == 779
+assert len(rows) == len({r[0] for r in rows}) == 780
 assert all(r[2] and r[3] for r in rows)
 # Fail on source drift for critical variants rather than silently shifting the references.
 assert '庚日武阴同' in texts['TT'][1702] and '壬梁紫府武' in texts['TT'][1704]
