@@ -99,7 +99,7 @@ export function BirthProfileForm({
 
       {/* Clean Header (for onboarding / standalone) */}
       {!isDialog && (
-        <div className="mb-4 border-b border-[var(--border-fine)] pb-3">
+        <div className="vm-profile-heading mb-4 border-b border-[var(--border-fine)] pb-3">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <h1 id="step1-form-heading" className="font-display text-xl sm:text-2xl font-bold text-[var(--ink-deep)] mt-0">
@@ -140,7 +140,7 @@ export function BirthProfileForm({
         </div>
       )}
 
-      <form onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-3.5">
+      <form onSubmit={(e) => e.preventDefault()} className="vm-profile-form flex flex-col gap-3.5">
         {/* ROW 1: Name & Gender */}
         <div className="grid grid-cols-1 sm:grid-cols-[1fr_132px] gap-2.5">
           <div className="flex flex-col gap-1">
@@ -181,7 +181,7 @@ export function BirthProfileForm({
         </div>
 
         {/* ROW 2: Solar / Lunar Date + Live Conversion & VN Calendar Notes */}
-        <div className="flex flex-col gap-2 pt-3 border-t border-[var(--border-fine)]">
+        <div className="vm-profile-group flex flex-col gap-2 pt-3 border-t border-[var(--border-fine)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-secondary)]">
               <Calendar size={14} aria-hidden="true" />
@@ -629,9 +629,9 @@ export function BirthProfileForm({
         </div>
 
         {/* ROW 3: Birth Time & Certainty */}
-        <div className="flex flex-col gap-2 pt-3 border-t border-[var(--border-fine)]">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-1.5">
+        <div className="vm-profile-group flex flex-col gap-2 pt-3 border-t border-[var(--border-fine)]">
+          <div className="vm-profile-certainty flex flex-col gap-2">
+            <div className="vm-profile-field-label inline-flex items-center gap-1.5 self-start">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-secondary)]">
                 <Clock size={14} aria-hidden="true" />
                 <span>Bạn có nhớ giờ sinh không?</span>
@@ -640,40 +640,40 @@ export function BirthProfileForm({
                 Lá số Tử Vi thay đổi theo từng khung 2 tiếng. Nếu không nhớ giờ, hãy chọn &ldquo;Khoảng buổi&rdquo; hoặc &ldquo;Chưa rõ giờ&rdquo; — hệ thống sẽ hỏi vài mốc cuộc đời để giúp bạn tìm lại khung giờ khớp nhất.
               </TermHelpPopover>
             </div>
-          </div>
 
-          <div
-            role="group"
-            aria-label="Chọn mức độ nhớ giờ sinh"
-            className="vm-certainty-tabs grid grid-cols-3 gap-1 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] p-1"
-          >
-            {CERTAINTY_MODES.map((mode) => {
-              const active = profile.hourCertaintyMode === mode.id;
-              const shortLabel =
-                mode.id === 'EXACT_TIME'
-                  ? 'Chính xác'
-                  : mode.id === 'TIME_WINDOW'
-                    ? 'Khoảng buổi'
-                    : 'Chưa rõ giờ';
-              return (
-                <button
-                  key={mode.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => form.handleCertaintyModeChange(mode.id)}
-                  className={cn(
-                    'min-h-[44px] rounded-xs px-1.5 sm:px-2.5 text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer text-center leading-tight',
-                    active
-                      ? 'bg-[var(--bg-elevated)] text-[var(--ink-deep)] border border-[var(--border-strong)] shadow-xs'
-                      : 'text-[var(--ink-secondary)] hover:text-[var(--ink-deep)] border border-transparent',
-                  )}
-                >
-                  <span className="sr-only">{mode.label}</span>
-                  <span aria-hidden="true" className="sm:hidden">{shortLabel}</span>
-                  <span aria-hidden="true" className="hidden sm:inline">{mode.label}</span>
-                </button>
-              );
-            })}
+            <div
+              role="group"
+              aria-label="Chọn mức độ nhớ giờ sinh"
+              className="vm-certainty-tabs grid grid-cols-3 gap-1 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-recessed)] p-1"
+            >
+              {CERTAINTY_MODES.map((mode) => {
+                const active = profile.hourCertaintyMode === mode.id;
+                const shortLabel =
+                  mode.id === 'EXACT_TIME'
+                    ? 'Chính xác'
+                    : mode.id === 'TIME_WINDOW'
+                      ? 'Khoảng buổi'
+                      : 'Chưa rõ giờ';
+                return (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => form.handleCertaintyModeChange(mode.id)}
+                    className={cn(
+                      'min-h-[44px] rounded-xs px-1.5 sm:px-2.5 text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer text-center leading-tight',
+                      active
+                        ? 'bg-[var(--bg-elevated)] text-[var(--ink-deep)] border border-[var(--border-strong)] shadow-xs'
+                        : 'text-[var(--ink-secondary)] hover:text-[var(--ink-deep)] border border-transparent',
+                    )}
+                  >
+                    <span className="sr-only">{mode.label}</span>
+                    <span aria-hidden="true" className="sm:hidden">{shortLabel}</span>
+                    <span aria-hidden="true" className="hidden sm:inline">{mode.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {form.timeError && <p role="alert" id="vm-time-error" className="text-sm text-[var(--vermilion-ink)]">{form.timeError}</p>}
@@ -741,8 +741,8 @@ export function BirthProfileForm({
                 />
               </div>
 
-              <div className="col-span-2 sm:col-span-1 flex flex-col gap-1">
-                <div className="flex items-center gap-1.5">
+              <div className="vm-profile-field-with-help col-span-2 sm:col-span-1 flex flex-col gap-1">
+                <div className="vm-profile-field-label flex items-center gap-1.5">
                   <label htmlFor="vm-shichen-quick" className="text-[11px] font-medium text-[var(--ink-muted)]">
                     Chọn nhanh canh giờ
                   </label>
@@ -893,7 +893,7 @@ export function BirthProfileForm({
         </div>
 
         {/* ROW 4: Birthplace Autocomplete & Collapsible Advanced */}
-        <div className="flex flex-col gap-2 pt-3 border-t border-[var(--border-fine)]">
+        <div className="vm-profile-group flex flex-col gap-2 pt-3 border-t border-[var(--border-fine)]">
           <LocationAutocomplete
             label="Nơi sinh"
             labelHelp={

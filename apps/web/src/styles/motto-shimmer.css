@@ -551,6 +551,51 @@
   .vm-hero-scroll-card .vm-motto-plaque { padding-block: 16px; }
 }
 
+/* Desktop landing: fit the core form without hiding fields or shrinking targets. */
+@media (min-width: 1024px) {
+  #landing-profile .vm-profile-heading {
+    margin-bottom: 0.625rem;
+    padding-bottom: 0.5rem;
+  }
+  #landing-profile .vm-profile-form { gap: 0.625rem; }
+  #landing-profile .vm-profile-group { padding-top: 0.5rem; }
+
+  #landing-profile .vm-profile-field-with-help,
+  #landing-profile .vm-profile-certainty {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    gap: 0.25rem;
+    align-items: center;
+  }
+  #landing-profile .vm-profile-certainty {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+  #landing-profile .vm-profile-field-label { display: contents; }
+  #landing-profile .vm-profile-field-label > :first-child {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  #landing-profile .vm-profile-field-label > button {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  #landing-profile .vm-profile-certainty .vm-profile-field-label > button {
+    grid-column: 1;
+  }
+  #landing-profile .vm-profile-certainty > [role="group"] {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  #landing-profile .vm-profile-field-with-help > :is(input, select) {
+    grid-column: 1;
+    grid-row: 2;
+    min-width: 0;
+  }
+  #landing-profile .vm-profile-field-with-help > :not(.vm-profile-field-label, input, select) {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (max-width: 419px) {
   .vm-clean-header .vm-clean-header-actions { gap: 2px; }
   .vm-clean-header .vm-clean-header-actions a[data-testid^="world-switch-"] {
