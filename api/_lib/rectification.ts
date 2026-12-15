@@ -144,6 +144,76 @@ export interface AdjustTemporalOptions {
   forceRecompute?: boolean;
 }
 
+const AXIS_PRIORITY: Readonly<Record<string, number>> = {
+  RETRODICTIVE_EVENTS: 0,
+  KINSHIP_ORIGIN: 1,
+  PERSONALITY_SHADOW: 2,
+  SOMATIC_APPEARANCE: 3,
+};
+
+const EASY_RECALL_AXES = new Set<string>(['RETRODICTIVE_EVENTS', 'KINSHIP_ORIGIN']);
+const EASY_RECALL_IG_RATIO = 0.9;
+
+const AXIS_LABEL_VI: Readonly<Record<RectificationAxis, string>> = {
+  PERSONALITY_SHADOW: 'Tính cách & Điểm yếu cốt lõi',
+  KINSHIP_ORIGIN: 'Gia cảnh & Lục thân',
+  SOMATIC_APPEARANCE: 'Hình tướng & Thể chất',
+  RETRODICTIVE_EVENTS: 'Tiền nghiệm biến cố',
+};
+
+const CATEGORY_LABEL_VI: Readonly<Record<ServerRectificationQuestionView['category'], string>> = {
+  RETRODICTIVE_TIMELINE: 'Tiền nghiệm biến cố',
+  SOMATIC_MEDICAL: 'Hình tướng & Thể chất',
+  KINSHIP_TOPOLOGY: 'Gia cảnh & Lục thân',
+};
+
+function isRectificationAxis(value: string | undefined): value is RectificationAxis {
+  return (
+    value === 'PERSONALITY_SHADOW' ||
+    value === 'KINSHIP_ORIGIN' ||
+    value === 'SOMATIC_APPEARANCE' ||
+    value === 'RETRODICTIVE_EVENTS'
+  );
+}
+
+function prepareSelectionBank(
+  compiledBank: readonly RectificationQuestion[],
+  answeredIds: ReadonlySet<string>,
+  skippedIds: ReadonlySet<string>,
+  axisByQid: Readonly<Record<string, string>>,
+): RectificationQuestion[] {
+  return compiledBank
+    .filter(
+      (question) =>
+        answeredIds.has(question.id) ||
+        (!skippedIds.has(question.id) && axisByQid[question.id] !== 'SOMATIC_APPEARANCE'),
+    )
+    .sort(
+      (a, b) =>
+        (AXIS_PRIORITY[axisByQid[a.id] ?? ''] ?? 9) -
+        (AXIS_PRIORITY[axisByQid[b.id] ?? ''] ?? 9),
+    );
+}
+
+function toQuestionView(
+  question: RectificationQuestion,
+  axisByQid: Readonly<Record<string, string>>,
+): ServerRectificationQuestionView {
+  const rawAxis = axisByQid[question.id];
+  const axis = isRectificationAxis(rawAxis) ? rawAxis : undefined;
+  const category = question.category as ServerRectificationQuestionView['category'];
+  return {
+    id: question.id,
+    category,
+    ...(axis ? { axis } : {}),
+    categoryLabelVi: axis
+      ? AXIS_LABEL_VI[axis]
+      : (CATEGORY_LABEL_VI[category] ?? 'Tiền nghiệm biến cố'),
+    promptVi: question.promptVi,
+    options: question.options.map((opt) => ({ id: opt.id, labelVi: opt.labelVi })),
+  };
+}
+
 let cachedAxisByQid: Record<string, string> | null = null;
 function getAxisByQidRecord(compiledBank?: readonly RectificationQuestion[]): Record<string, string> {
   if (!cachedAxisByQid) {
@@ -270,7 +340,35 @@ export function selectNextQuestionWithDisambiguation(
   state: RectificationState,
   compiledBank: readonly RectificationQuestion[],
 ): DisambiguatedQuestionSelection | null {
-  return vanmenhWasm('rect.selectNextDisambiguated', { state, compiledBank });
+  const axisByQid = getAxisByQidRecord(compiledBank);
+  const answered = new Set(state.answers.map((answer) => answer.questionId));
+  const candidateBank = prepareSelectionBank(compiledBank, answered, new Set(), axisByQid);
+  const best = vanmenhWasm<DisambiguatedQuestionSelection | null>('rect.selectNextDisambiguated', {
+    state,
+    compiledBank: candidateBank,
+  });
+  if (!best || best.expectedInfoGainMillibits <= 0) return null;
+  if (best.isTop2Disambiguation || EASY_RECALL_AXES.has(axisByQid[best.questionId] ?? '')) {
+    return best;
+  }
+
+  const easyBank = candidateBank.filter(
+    (question) => answered.has(question.id) || EASY_RECALL_AXES.has(axisByQid[question.id] ?? ''),
+  );
+  if (easyBank.length === 0) return best;
+  const easyBest = vanmenhWasm<DisambiguatedQuestionSelection | null>(
+    'rect.selectNextDisambiguated',
+    { state, compiledBank: easyBank },
+  );
+  if (
+    easyBest &&
+    easyBest.expectedInfoGainMillibits > 0 &&
+    easyBest.expectedInfoGainMillibits >=
+      Math.floor(best.expectedInfoGainMillibits * EASY_RECALL_IG_RATIO)
+  ) {
+    return easyBest;
+  }
+  return best;
 }
 
 export function buildRectificationEvidenceTrace(
@@ -420,18 +518,29 @@ export function buildServerRectificationPayload(
   const finalize = (payload: ServerRectificationApiPayload) =>
     guardZeroAnswerAutoLock(state, manualLockedBranch, hospitalVerified, payload);
 
-  if (!options?.skippedQuestionIds) return finalize(buildPayload(compiledBank));
-  const skipped = new Set(options.skippedQuestionIds);
-  const answered = new Set(state.answers.map(answer => answer.questionId));
-  const bank = compiledBank.filter(question => answered.has(question.id) ||
-    (!skipped.has(question.id) && axisByQid[question.id] !== 'SOMATIC_APPEARANCE'));
+  const answered = new Set(state.answers.map((answer) => answer.questionId));
+  const skipped = new Set(options?.skippedQuestionIds ?? []);
+  const bank = prepareSelectionBank(compiledBank, answered, skipped, axisByQid);
 
   // Keep all answered questions for history, calibration and contradiction checks.
   // The solver's uncalibrated lock can still need corroboration, so mirror its
   // active selection view only when the calibrated payload asks another question.
   const payload = finalize(buildPayload(bank));
   if (payload.status !== 'IN_PROGRESS' || !payload.nextQuestion) return payload;
-  const selected = selectNextQuestionWithDisambiguation({ ...state, status: 'ACTIVE' }, bank);
-  if (selected && selected.expectedInfoGainMillibits > 0) return payload;
-  return finalize(buildPayload(bank.filter(question => answered.has(question.id))));
+  const activeState: RectificationState = {
+    ...state,
+    status: 'ACTIVE',
+    askedQuestionIds: [...new Set([...state.askedQuestionIds, ...answered])],
+  };
+  const selected = selectNextQuestionWithDisambiguation(activeState, bank);
+  if (selected && selected.expectedInfoGainMillibits > 0) {
+    if (selected.questionId === payload.nextQuestion.id) return payload;
+    return {
+      ...payload,
+      nextQuestion: toQuestionView(selected.question, axisByQid),
+      ...(selected.isTop2Disambiguation ? { disambiguationActive: true } : {}),
+    };
+  }
+  if (options === undefined) return payload;
+  return finalize(buildPayload(bank.filter((question) => answered.has(question.id))));
 }
