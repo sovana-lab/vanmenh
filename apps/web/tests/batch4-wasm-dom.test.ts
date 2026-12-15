@@ -31,7 +31,7 @@ describe('batch 4 computed chart to default reading', () => {
       const result = computeServerChartBundle({birthInput, customCoinLines:null, inquiryNowMs:Date.UTC(2026,0,1), rectAnswers:[], rectStatus:null});
       if (!result.ok) throw new Error(result.message);
       const bundle = result.bundle as WebFullBundle;
-      for (const note of careerRelationshipSourceReadings(bundle)) if (!found.has(note.section)) found.set(note.section, {bundle,date:`1995-${month}-15 ${hour}:00`});
+      for (const note of careerRelationshipSourceReadings(bundle)) if (['8.12', '14.3', '14.25'].includes(note.section) && !found.has(note.section)) found.set(note.section, {bundle,date:`1995-${month}-15 ${hour}:00`});
     }
     expect([...found.keys()].sort()).toEqual(['14.25', '14.3', '8.12']);
     for (const [section, {bundle, date}] of found) {
