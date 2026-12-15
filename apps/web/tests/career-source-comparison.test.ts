@@ -22,7 +22,7 @@ describe('career evidence boundary', () => {
     if (change === 'month') bazi.pillars[1].hiddenStems[0]!.tenGodVi = 'Thiên Tài';
     if (change === 'an') bazi.pillars[0].tenGodStemVi = 'Thiên Tài';
     if (change === 'hidden') bazi.pillars[1].hiddenStems = [];
-    expect(careerSourceComparison(change === 'missing' ? undefined : bazi, change !== 'tuvi', change !== 'hour')).toMatch(/^Chưa đủ căn cứ/);
+    expect(careerSourceComparison(change === 'missing' ? undefined : bazi, change !== 'tuvi', change !== 'hour')).toBeUndefined();
   });
   it('does not inspect placeholder hour when the hour is unknown', () => {
     const bazi = evidence();

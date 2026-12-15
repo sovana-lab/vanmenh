@@ -166,6 +166,9 @@ export function PlainReadingView(props: PlainReadingViewProps) {
         <div data-testid="plain-life-cards-grid" className="space-y-8">
           {model.lifeCards.map((card) => {
             const Icon = CARD_ICONS[card.id];
+            const comparison = card.id === 'su-nghiep'
+              ? careerSourceComparison(bundle.bazi, Boolean(card.scholarlyBasis.sourceNoteVi), bundle.effectiveShichenBranch !== null)
+              : undefined;
             return (
               <section key={card.id} data-testid={`plain-life-card-${card.id}`} aria-labelledby={`topic-${card.id}`}
                 className="min-w-0 border-t border-[var(--border-fine)] pt-5">
@@ -173,9 +176,9 @@ export function PlainReadingView(props: PlainReadingViewProps) {
                   <Icon size={18} aria-hidden="true" className="text-[var(--astral-gold-ink)]" />{card.titleVi}
                 </h3>
                 <LifeCardSheetBody card={card} onOpenBoardPalace={onOpenBoard} />
-                {card.id === 'su-nghiep' && (
+                {comparison && (
                   <p data-testid="career-source-comparison" className="vm-plain-prose text-[var(--ink-secondary)]">
-                    {careerSourceComparison(bundle.bazi, Boolean(card.scholarlyBasis.sourceNoteVi), bundle.effectiveShichenBranch !== null)}
+                    {comparison}
                   </p>
                 )}
               </section>
