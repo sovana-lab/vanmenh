@@ -2,7 +2,6 @@ import { lazy, Suspense } from 'react';
 import { describeBirthHour } from '../lib/textDossier';
 import { ArrowLeft, Compass, Edit3, MessageSquareText, PlusCircle, User } from 'lucide-react';
 import { InlineStarRatingBar, type FeedbackChartContext } from '../components/FeedbackWidget';
-import { BirthProfileForm } from '../components/studio/BirthProfileForm';
 import { HourSourceCheck } from '../components/HourSourceCheck';
 import type { InspectorTabId } from '../components/studio/LiveReadingInspector';
 import type { StudioTierMode, StudioWorkspaceView } from '../components/studio/StudioShell';
@@ -39,7 +38,6 @@ const ExtendedToolsTab = lazy(() =>
 );
 
 export interface EastStudioWorkspaceProps {
-  showStudioOnboarding: boolean;
   isDesktop: boolean;
   primaryTab: PrimaryTabId;
   studioTier: StudioTierMode;
@@ -48,7 +46,6 @@ export interface EastStudioWorkspaceProps {
   section?: 'bat-tu' | 'gieo-que';
   toolSubTab: ToolSubTabId;
   hasRealBirthDate: boolean;
-  isLunarDivergentVnCn: boolean;
   isInvariantBundle: boolean;
   profile: BirthProfileState;
   setProfile: React.Dispatch<React.SetStateAction<BirthProfileState>>;
@@ -84,10 +81,6 @@ export interface EastStudioWorkspaceProps {
   copiedAiPromptToast: boolean;
   feedbackChartContext: FeedbackChartContext | null;
   onUpdateProfile: (patch: Partial<BirthProfileState>) => void;
-  onSelectPreset: (presetProfile: BirthProfileState) => void;
-  onResetBlank: () => void;
-  onProceedStep2: () => void;
-  onSkipToStep3: () => void;
   onRetryBundle: () => void;
   rectBusy?: boolean;
   consecutiveSkips?: number;
@@ -123,14 +116,12 @@ export interface EastStudioWorkspaceProps {
 }
 
 export function EastStudioWorkspace({
-  showStudioOnboarding,
   primaryTab,
   studioTier,
   onSelectStudioTier,
   onSelectStudioView,
   toolSubTab, section,
   hasRealBirthDate,
-  isLunarDivergentVnCn,
   isInvariantBundle,
   profile,
   setProfile,
@@ -165,10 +156,6 @@ export function EastStudioWorkspace({
   copiedAiPromptToast,
   feedbackChartContext,
   onUpdateProfile,
-  onSelectPreset,
-  onResetBlank,
-  onProceedStep2,
-  onSkipToStep3,
   onRetryBundle,
   onRetryRectification,
   onBackRectification,
@@ -205,26 +192,6 @@ export function EastStudioWorkspace({
   const birthHour = describeBirthHour(profile);
   return (
     <div className="mx-auto w-full max-w-[1280px] px-2 sm:px-4 py-2">
-      {showStudioOnboarding && (
-        <div className="flex min-h-[calc(100dvh-7rem)] items-center justify-center py-4">
-          <BirthProfileForm
-            variant="onboarding"
-            title="Lập Lá Số Mới"
-            subtitle="Nhập ngày giờ sinh và nơi sinh bên dưới."
-            profile={profile}
-            temporal={hasRealBirthDate ? (bundle?.temporal ?? null) : null}
-            isLunarDivergentVnCn={hasRealBirthDate && isLunarDivergentVnCn}
-            onUpdateProfile={onUpdateProfile}
-            onSelectPreset={onSelectPreset}
-            onResetBlank={onResetBlank}
-            onProceedStep2={onProceedStep2}
-            onSkipToStep3={onSkipToStep3}
-          />
-        </div>
-      )}
-
-      {!showStudioOnboarding && (
-        <>
           {primaryTab === 'cong-cu' && hasRealBirthDate && (
             <div className="mx-auto max-w-[1040px] mb-4">
               <div className="vm-profile-bar">
@@ -571,8 +538,6 @@ export function EastStudioWorkspace({
               )}
             </div>
           )}
-        </>
-      )}
     </div>
   );
 }

@@ -41,6 +41,7 @@ import {
   type StudioTierMode,
   type StudioWorkspaceView,
 } from '../components/studio/StudioShell';
+import { BirthProfileForm } from '../components/studio/BirthProfileForm';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { buildFeedbackChartContext, getInitialEastState } from './eastInitialState';
 import { useEastRectification } from './useEastRectification';
@@ -462,9 +463,27 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
             openPlainReading();
             }}
           >
+            {showStudioOnboarding ? (
+              <div className="mx-auto w-full max-w-[1280px] px-2 sm:px-4 py-2">
+                <div className="flex min-h-[calc(100dvh-7rem)] items-center justify-center py-4">
+                  <BirthProfileForm
+                    variant="onboarding"
+                    title="Lập Lá Số Mới"
+                    subtitle="Nhập ngày giờ sinh và nơi sinh bên dưới."
+                    profile={profile}
+                    temporal={hasRealBirthDate ? (bundle?.temporal ?? null) : null}
+                    isLunarDivergentVnCn={hasRealBirthDate && isLunarDivergentVnCn}
+                    onUpdateProfile={handleUpdateProfile}
+                    onSelectPreset={handleSelectPreset}
+                    onResetBlank={handleResetBlank}
+                    onProceedStep2={handleProceedStep2}
+                    onSkipToStep3={handleSkipToStep3}
+                  />
+                </div>
+              </div>
+            ) : (
             <Suspense fallback={<p role="status" className="p-6 text-sm">Đang mở bàn đọc…</p>}>
             <EastStudioWorkspace
-              showStudioOnboarding={showStudioOnboarding}
               isDesktop={isDesktop}
               primaryTab={primaryTab}
               studioTier={studioTier}
@@ -473,7 +492,6 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
               section={destination === 'gieo-que' ? 'gieo-que' : destination === 'bat-tu' ? 'bat-tu' : undefined}
               toolSubTab={toolSubTab}
               hasRealBirthDate={hasRealBirthDate}
-              isLunarDivergentVnCn={isLunarDivergentVnCn}
               isInvariantBundle={isInvariantBundle}
               profile={profile}
               setProfile={setProfile}
@@ -509,10 +527,6 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
               copiedAiPromptToast={copiedAiPromptToast}
               feedbackChartContext={feedbackChartContext}
               onUpdateProfile={handleUpdateProfile}
-              onSelectPreset={handleSelectPreset}
-              onResetBlank={handleResetBlank}
-              onProceedStep2={handleProceedStep2}
-              onSkipToStep3={handleSkipToStep3}
               onRetryBundle={() => setRetrySeed((n) => n + 1)}
               onRetryRectification={retryRectification}
               onBackRectification={handleBackRectification}
@@ -547,6 +561,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
               onCopyAiMasterPrompt={() => void handleCopyAiMasterPrompt()}
             />
             </Suspense>
+            )}
           </StudioShell>
         ) : (
           <EastLandingShell
