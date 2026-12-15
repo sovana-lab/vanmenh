@@ -23,3 +23,5 @@ Kiểm tra trên code `e973dcd`: 21/21 test đơn vị; Chromium qua endpoint kh
 Còn thiếu: một nhận định Bát Tự độc lập thực sự trả lời cùng câu hỏi nghề nghiệp với điều kiện nguồn được kiểm đủ, dữ liệu có thể chứng minh điều kiện đó; thử bất đồng thật và phạm vi bổ sung có căn cứ; lát cắt tình cảm. UI-20 vẫn todo.
 
 Preview 4185 vô tình dùng chung dist trong lúc build và đã được khôi phục từ worktree `ui20-previous-preview` ở `050939a`; candidate mới tại http://127.0.0.1:4186/vi/east. Dashboard dùng `pnpm run project:live --port 4383`, kiểm riêng `/api/snapshot` HTTP 200 tại http://127.0.0.1:4383/.
+
+Lô tiếp theo về độ phủ nguồn Tân Biên, ma trận locator và nhánh Hóa Kỵ: [bằng chứng](tan-bien-coverage-2026-12-15.md). Đây chưa hoàn tất việc đối chiếu Tử Vi–Bát Tự.
