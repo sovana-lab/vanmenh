@@ -12,7 +12,6 @@ function fixture(palaceName: string, terms: string[]) {
   return { bundle, palace };
 }
 const cases = [
-  ['Quan Lộc', ['Tả Phụ', 'Hữu Bật'], 'Tả Phụ', '8.17', 'nâng đỡ'],
   ['Quan Lộc', ['Lộc Tồn'], 'Lộc Tồn', '8.18', 'tổ chức'],
   ['Quan Lộc', ['Bạch Hổ', 'Tấu Thư'], 'Bạch Hổ', '8.39', 'ngoại ngữ'],
   ['Phu Thê', ['Lộc Tồn'], 'Lộc Tồn', '14.23', 'thời điểm kết hôn'],
@@ -29,14 +28,14 @@ describe('II.8 and II.14 batch 2 conditions', () => {
     expect(focusPalaceNotes(bundle, term)).toEqual([]);
   });
   it.each(['missing companion','borrowed companion','other palace','tuan','ky','other school'] as const)('omits the pair with %s', scenario => {
-    const { bundle, palace } = fixture('Quan Lộc', ['Tả Phụ','Hữu Bật']);
+    const { bundle, palace } = fixture('Quan Lộc', ['Bạch Hổ','Tấu Thư']);
     if (scenario === 'missing companion') palace.minorStars.pop();
-    if (scenario === 'borrowed companion') { palace.minorStars.pop(); palace.borrowedMajorStars = [{ ...star('Hữu Bật'), isMajor: true }]; }
+    if (scenario === 'borrowed companion') { palace.minorStars.pop(); palace.borrowedMajorStars = [{ ...star('Tấu Thư'), isMajor: true }]; }
     if (scenario === 'other palace') palace.palaceName = 'Tài Bạch';
     if (scenario === 'tuan') palace.tuanTrung = true;
     if (scenario === 'ky') palace.minorStars.push({ ...star('Thiên Cơ'), sihuaTransform: 'Hóa Kỵ' });
     if (scenario === 'other school') bundle.activeSheet.silo = 'toan-thu';
-    expect(focusPalaceNotes(bundle, 'Tả Phụ')).toEqual([]);
+    expect(focusPalaceNotes(bundle, 'Bạch Hổ')).toEqual([]);
   });
   it.each(['Quan Lộc','Phu Thê'])('omits borrowed Lộc Tồn in %s', palaceName => {
     const { bundle, palace } = fixture(palaceName, []);

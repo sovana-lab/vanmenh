@@ -610,18 +610,13 @@ export function focusPalaceNotes(bundle: WebFullBundle | null | undefined, term:
   if (!sheet || sheet.silo !== 'nam-phai' || sheet.isInvariantMasked ||
       bundle?.effectiveShichenBranch == null || bundle.expertReport?.mode === 'INVARIANT_ONLY') return [];
   return sheet.palacesByBranch.flatMap<GlossaryContextNote>(p => {
-    if (['Tả Phụ', 'Hữu Bật', 'Lộc Tồn', 'Bạch Hổ', 'Tấu Thư', 'Phục Binh'].includes(term) &&
+    if (['Lộc Tồn', 'Bạch Hổ', 'Tấu Thư', 'Phục Binh'].includes(term) &&
         (p.palaceName === 'Quan Lộc' || p.palaceName === 'Phu Thê')) {
       const resident = p.minorStars;
       const present = (name: string) => resident.some(s => s.name === name);
       if (p.tuanTrung || p.trietLo || [...p.majorStars, ...resident].some(s =>
         s.name === 'Kình Dương' || s.name === 'Hóa Kỵ' || s.sihuaTransform === 'Hóa Kỵ')) return [];
       const career = p.palaceName === 'Quan Lộc';
-      if (career && (term === 'Tả Phụ' || term === 'Hữu Bật') && present('Tả Phụ') && present('Hữu Bật')) {
-        return [{ palace: 'Quan Lộc', condition: `Tả Phụ và Hữu Bật cùng tọa tại ${p.branchVi}`,
-          meaning: 'Nguồn lưu ý sự nâng đỡ của người khác trên đường nghề. Đây không phải bảo đảm luôn có người hỗ trợ.',
-          source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.17.' }];
-      }
       if (term === 'Lộc Tồn' && present(term)) return [{ palace: p.palaceName,
         condition: `Lộc Tồn tọa thủ tại ${p.branchVi}`,
         meaning: career
