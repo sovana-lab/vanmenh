@@ -168,7 +168,7 @@ old_partial={
 '14.39':'shared_auxiliary_tuong_dao_hong','14.43':'shared_auxiliary_ky_da_hong_dao',
 '14.48':'shared_auxiliary_loc_ma_thanh_long',
 }
-new={'8.3':'dong_ti_hoi_controlled_browser_only','14.13':'sat_dan_than_real_and_controlled_browser','14.28':'quang_quy_controlled_browser_only',
+new={'8.3':'dong_ti_hoi_controlled_browser_only','14.13':'sat_dan_than_real_and_controlled_browser','14.28':'quang_quy_real_and_controlled_browser',
      '8.18':'loc_ton_career_real_synthetic','8.39':'bach_ho_tau_thu_career_real_and_controlled',
      '14.23':'loc_ton_relationship_real_synthetic','14.26':'phuc_binh_relationship_real_synthetic'}
 chapter=[]

@@ -50,3 +50,5 @@ Thêm nhánh `14.13` dòng 13522–13526 cho Thất Sát **đơn thủ Dần/Th�
 - Chưa so sánh được một kết luận nghề độc lập Bát Tự cùng câu hỏi; chưa tìm được scan gốc. UI-20 vẫn `todo`; không suy phạm vi bao phủ từ thống kê trích dẫn tĩnh.
 
 Dashboard loopback `4383` được chạy lại bằng launcher của worktree và kiểm riêng sau cập nhật: HTTP 200, có `T-TANBIEN-05`. Một lượt snapshot trước đó vượt timeout 15 giây; hai lượt kế tiếp trả 200, lần đầu 18,63 giây rồi 0,27 giây. Không coi đây là bằng chứng hoạt động bền qua đăng xuất hay khởi động lại.
+
+Cập nhật buổi sáng: ca tổng hợp 15/01/1995 08:00 Hà Nội có Ân Quang và Thiên Quý trực tiếp tại Phu Thê Mùi; browser 2/2 viewport xác nhận nguồn II 14.28 với payload endpoint không sửa và chặn origin ngoài loopback. Nhánh Thiên Đồng Tỵ/Hợi vẫn chưa có ca thật trong lượt tìm này. Phần kiểm thử và số browser lô trước ở trên giữ nguyên theo thời điểm ghi.
