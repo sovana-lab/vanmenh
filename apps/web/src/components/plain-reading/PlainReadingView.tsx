@@ -13,6 +13,7 @@ import type { WebFullBundle } from '../../types/viewModels';
 import { InlineStarRatingBar, type FeedbackChartContext } from '../FeedbackWidget';
 import { LifeCardSheetBody } from './LifeCardSheet';
 import { buildContinuousReadingChapters } from './continuousReadingChapters';
+import { describeReviewedCardContext } from './groundedNote';
 import {
   buildPlainReadingModel,
   dateOnlySymbols,
@@ -158,11 +159,36 @@ export function PlainReadingView(props: PlainReadingViewProps) {
           const chapterClass = "min-w-0 space-y-3 border-t border-[var(--border-fine)] pt-5";
           const heading = <h2 id={chapterHeadingId} className="font-display text-xl font-bold">{chapter.titleVi}</h2>;
           const renderNotes = (notes: typeof chapter.notes) => notes.map((note) => (
-            <div key={note.section} data-testid={`career-relationship-source-${note.section}`} className="space-y-2">
+            <div key={`${note.palace}-${note.section}-${note.term}`} data-testid={`career-relationship-source-${note.section}`} className="space-y-2">
+              <p className="text-sm font-medium text-[var(--ink-secondary)]">{note.placementVi}</p>
               <p className="vm-plain-prose">{note.meaning}</p>
-              <details><summary className="vm-plain-link">Xem cơ sở {note.palace}</summary><p className="vm-plain-prose">{note.condition}. {note.source} Đây là diễn ý.</p></details>
+              {note.practicalCueVi && <p className="vm-plain-prose text-[var(--ink-secondary)]">{note.practicalCueVi}</p>}
+              <details>
+                <summary className="vm-plain-link">Xem cơ sở {note.palace}</summary>
+                <div className="space-y-1 pt-1">
+                  <p className="vm-plain-prose">{note.condition}. {note.source} Đây là diễn ý.</p>
+                  <p className="vm-plain-prose text-[var(--ink-secondary)]">{note.flipConditionVi}</p>
+                </div>
+              </details>
             </div>
           ));
+          const renderReviewedCardContext = (cardId: 'su-nghiep' | 'tinh-cam', palaceName: string, sourceNoteVi?: string) => {
+            const palace = bundle.activeSheet.palacesByBranch.find((p) => p.palaceName === palaceName);
+            if (!palace) return null;
+            const ctx = describeReviewedCardContext(palace, cardId);
+            return (
+              <div className="space-y-1.5 text-sm text-[var(--ink-secondary)]">
+                <p className="m-0 font-medium">{ctx.placementVi}</p>
+                <details>
+                  <summary className="vm-plain-link">Điều kiện và nguồn {palaceName}</summary>
+                  <div className="space-y-1 pt-1">
+                    {sourceNoteVi && <p className="vm-plain-prose">{sourceNoteVi}</p>}
+                    <p className="vm-plain-prose text-[var(--ink-secondary)]">{ctx.flipConditionVi}</p>
+                  </div>
+                </details>
+              </div>
+            );
+          };
           if (chapter.id === 'ban-than') return (
             <section key={chapter.id} data-testid="continuous-chapter-ban-than" aria-labelledby={chapterHeadingId} className={chapterClass}>
               {heading}
@@ -175,7 +201,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
             <section key={chapter.id} data-testid="continuous-chapter-nghe" aria-labelledby={chapterHeadingId} className={chapterClass}>
               {heading}
               <section data-testid="plain-life-card-su-nghiep" className="min-w-0 space-y-3">
-                {chapter.reviewedCard && <><h3 className="font-display text-lg font-bold">{chapter.reviewedCard.titleVi}</h3><LifeCardSheetBody card={chapter.reviewedCard} onOpenBoardPalace={onOpenBoard} /></>}
+                {chapter.reviewedCard && <><h3 className="font-display text-lg font-bold">{chapter.reviewedCard.titleVi}</h3>{renderReviewedCardContext('su-nghiep', 'Quan Lộc', chapter.reviewedCard.scholarlyBasis.sourceNoteVi)}<LifeCardSheetBody card={chapter.reviewedCard} onOpenBoardPalace={onOpenBoard} /></>}
                 {renderNotes(chapter.notes)}
                 {chapter.baziComparison && <div className="space-y-1">
                   <p className="text-sm font-semibold">Bát Tự — quan sát cùng chủ đề nghề</p>
@@ -203,7 +229,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
             <section key={chapter.id} data-testid="continuous-chapter-tinh-cam" aria-labelledby={chapterHeadingId} className={chapterClass}>
               {heading}
               <section data-testid="plain-life-card-tinh-cam" className="min-w-0 space-y-3">
-                {chapter.reviewedCard && <><h3 className="font-display text-lg font-bold">{chapter.reviewedCard.titleVi}</h3><LifeCardSheetBody card={chapter.reviewedCard} onOpenBoardPalace={onOpenBoard} /></>}
+                {chapter.reviewedCard && <><h3 className="font-display text-lg font-bold">{chapter.reviewedCard.titleVi}</h3>{renderReviewedCardContext('tinh-cam', 'Phu Thê', chapter.reviewedCard.scholarlyBasis.sourceNoteVi)}<LifeCardSheetBody card={chapter.reviewedCard} onOpenBoardPalace={onOpenBoard} /></>}
                 {renderNotes(chapter.notes)}
                 {chapter.baziComparison && <div className="space-y-1">
                   <p className="text-sm font-semibold">Bát Tự — quan sát cùng chủ đề tình cảm</p>

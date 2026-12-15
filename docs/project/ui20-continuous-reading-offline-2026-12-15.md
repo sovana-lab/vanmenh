@@ -32,3 +32,18 @@ Nhóm kiểm thử offline liên quan đạt 17 tệp / 58 test, gồm continuou
 ## Điền Trạch · Tân Biên II.7.33
 
 Điều kiện là cả hai dấu Tuần và Triệt trên cùng cung Điền Trạch, không phải một trong hai hoặc ở cung khác. Giữ nguyên hai nhánh nguồn II.7.22 và II.12.24 cùng các điều kiện chặn riêng. Kiểm thử bằng một lá số tổng hợp do WASM tính: hiện lời luận và mục nguồn trong chương Tài–Điền khi có đủ hai dấu; khi bỏ riêng mỗi dấu, không hiện mục này.
+
+## Lô 2 · Làm sâu Nghề và Tình cảm (Thiên Tướng, Thất Sát, Hóa Kỵ và lô điều kiện II.8 / II.14)
+
+- **Hiển thị rõ cấu trúc trên từng kết luận (`groundedNote.ts`, `PlainReadingView.tsx`):** mỗi mục trong `Nghề` và `Tình cảm` (kể cả thẻ `reviewedCard`) nay nêu tường minh cung, sao, địa chi, độ sáng (`Miếu`/`Vượng`/`Đắc`/`Bình`/`Hãm`), sao đồng cung hoặc tình trạng đơn thủ/Vô Chính Diệu kèm sao mượn từ cung đối chiếu (nếu có), mục `Điều kiện làm đổi lời luận:` và đúng mục nguồn Tân Biên (`phần II, mục ...`). Gợi ý thực tế nếu có đều gắn trực tiếp với chi tiết cung–sao của lá số, không dùng mục `nên làm/nên tránh`, không gán cát–hung cố định hay dự báo chắc chắn.
+- **Lô điều kiện mới và nhánh từ điển đã nối lên bài đọc (`careerRelationshipSourceReadings.ts`):**
+  - *Thiên Tướng (`II.8.11`, `II.14.11`, `II.8.1`, đối chiếu độ sáng `II.3.11`):* bổ sung đơn thủ Mão/Dậu (Hãm), đồng cung Liêm–Tướng (Tý/Ngọ), Vũ–Tướng (Dần/Thân) ở cả Quan Lộc và Phu Thê; nối cặp Tử–Tướng (`II.8.1`) và giữ thẻ Thiên Tướng Đắc (`II.8.11`/`14.11`) với ngữ cảnh đầy đủ.
+  - *Thất Sát (`II.8.13`, `II.14.13`, `II.8.1`, đối chiếu độ sáng `II.3.13`):* nối nhánh đơn thủ Miếu (Dần/Thân, Tý/Ngọ) lên bài đọc; bổ sung đơn thủ Thìn/Tuất (Hãm), đồng cung Vũ–Sát (Mão/Dậu) ở cả hai cung và Tử–Sát (Tỵ/Hợi) ở Quan Lộc/Phu Thê.
+  - *Hóa Kỵ (`II.8.19`, `II.14.22`, đối chiếu `II.3.26`):* nối nhánh `14.22` (Phu Thê) và ngoại lệ `8.19` Nhật–Nguyệt–Kỵ Sửu/Mùi lên bài đọc (có chặn Tuần/Triệt); bổ sung nhánh `8.19` Hóa Kỵ cư trực tiếp Quan Lộc (ngoài hai ngoại lệ Nhật–Nguyệt Sửu/Mùi và Liêm–Tham Tỵ/Hợi), nêu rõ chi Đắc địa theo `II.3.26` và điều kiện ngoại lệ làm đổi lời luận.
+  - *Lô đã rà II.8/14 khác:* nối lên bài đọc các nhánh `8.3`, `8.15`, `8.18`, `8.39`, `14.8`, `14.16`, `14.23`, `14.26`, `14.28` cùng các cặp chính tinh Quan Lộc từ `shared/pairReadings.ts`.
+- **Phát hiện giới hạn an sao bằng WASM (ghi nhận trung thực, không đánh dấu đã kiểm WASM):**
+  - `II.8.29` (Thất Sát Dần/Thân gặp Hóa Quyền đồng cung): quét 1.944 lá số WASM Nam Phái xác nhận 10 sao nhận Hóa Quyền đều là chính tinh khác Thất Sát, nên cung Thất Sát đơn thủ tại Dần/Thân không có Hóa Quyền đồng cung bản mệnh.
+  - `II.14.30` (Cô Thần và Quả Tú cùng cư Phu Thê): phép an sao Nam Phái đặt Cô Thần và Quả Tú cách nhau 4 chi (tam hợp), không đồng cung trong một cung.
+  - `III.3.2.16–18` vẫn giữ nguyên trạng thái `thieu_ban_nguon` (`blocked_source_missing`).
+- **Bảng trạng thái 5 tầng theo lô điều kiện:** lưu riêng tại [tan-bien-condition-batches-2026-12-15.csv](tan-bien-condition-batches-2026-12-15.csv), tách rõ `đã định vị nguồn` / `đã rà điều kiện` / `đã đưa lên bài đọc` / `đã kiểm bằng WASM và giao diện` / `thiếu bản nguồn`.
+

@@ -55,7 +55,14 @@ describe('Studio v2 — Plain-Vietnamese Translator & 2-Tier Architecture', () =
         expect(within(topic).getAllByText(card.oneLineSummaryVi)).toHaveLength(1);
         for (const paragraph of card.deepParagraphsVi) expect(within(topic).getByText(paragraph)).toBeTruthy();
       } else {
-        expect(topic.textContent).toMatch(/Chưa có quy tắc nguồn đã rà/);
+        const hasReviewedNote = Boolean(
+          topic.querySelector('[data-testid^="career-relationship-source-"], [data-testid^="wealth-source-"]'),
+        );
+        if (hasReviewedNote) {
+          expect(topic.textContent).toContain('Tân Biên');
+        } else {
+          expect(topic.textContent).toMatch(/Chưa có quy tắc nguồn đã rà/);
+        }
         expect(within(topic).queryByText(card.oneLineSummaryVi)).toBeNull();
         for (const paragraph of card.deepParagraphsVi) expect(within(topic).queryByText(paragraph)).toBeNull();
       }
