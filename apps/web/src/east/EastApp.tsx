@@ -1,5 +1,5 @@
 import { readDestination, studioState, type Destination } from './studioDestination';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
 import { ensureClassicalCjkFont } from '../lib/loadClassicalCjkFont';
 import { EAST_STUDIO_PATH } from '../lib/router';
@@ -45,9 +45,13 @@ import { useIsDesktop } from '../hooks/useIsDesktop';
 import { buildFeedbackChartContext, getInitialEastState } from './eastInitialState';
 import { useEastRectification } from './useEastRectification';
 import { useEastBundleAndSync } from './useEastBundleAndSync';
-import { EastStudioWorkspace } from './EastStudioWorkspace';
 import { EastLandingShell } from './EastLandingShell';
 import { EastModalsLayer } from './EastModalsLayer';
+
+// Defer the studio contents, but keep navigation available immediately.
+const EastStudioWorkspace = lazy(() =>
+  import('./EastStudioWorkspace').then(({ EastStudioWorkspace }) => ({ default: EastStudioWorkspace })),
+);
 
 export interface EastAppProps {
   route: 'landing' | 'studio' | 'agents';
@@ -458,6 +462,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
             openPlainReading();
             }}
           >
+            <Suspense fallback={<p role="status" className="p-6 text-sm">Đang mở bàn đọc…</p>}>
             <EastStudioWorkspace
               showStudioOnboarding={showStudioOnboarding}
               isDesktop={isDesktop}
@@ -541,6 +546,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
               onCopyTextDossier={() => void handleCopyTextDossier()}
               onCopyAiMasterPrompt={() => void handleCopyAiMasterPrompt()}
             />
+            </Suspense>
           </StudioShell>
         ) : (
           <EastLandingShell
