@@ -156,10 +156,15 @@ function parseAgentBirth(
   let minute = 0;
   let inputMode: 'iso_timestamp' | 'civil_date' = 'civil_date';
   let isoInput: string | undefined;
+  let hasExplicitHour = false;
 
   if (isoRaw !== undefined && isoRaw !== null && isoRaw !== '') {
+    hasExplicitHour = true;
     const isoCheck = cleanShortString(isoRaw, 'createdAt', 64);
     if (!isoCheck.ok) return isoCheck;
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/i.test(isoCheck.value)) {
+      return { ok: false, message: "Field 'createdAt' must include a clock and explicit UTC offset; use 'date' for a date without a time." };
+    }
     const ms = Date.parse(isoCheck.value);
     if (!Number.isFinite(ms)) {
       return {
@@ -200,6 +205,7 @@ function parseAgentBirth(
       return { ok: false, message: `Invalid calendar day ${day} for ${year}-${month}.` };
     }
     if (raw.time !== undefined && raw.time !== null && raw.time !== '') {
+      hasExplicitHour = true;
       const timeCheck = cleanShortString(raw.time, 'time', 16);
       if (!timeCheck.ok) return timeCheck;
       const tm = TIME_HM_RE.exec(timeCheck.value);
@@ -218,6 +224,7 @@ function parseAgentBirth(
     typeof raw.month === 'number' &&
     typeof raw.day === 'number'
   ) {
+    hasExplicitHour = raw.hour !== undefined && raw.hour !== null;
     year = raw.year;
     month = raw.month;
     day = raw.day;
@@ -274,9 +281,9 @@ function parseAgentBirth(
     currentLocation: location,
     activeSilo: schoolRes.silo,
     targetYear: targetYearRes.year,
-    hourCertaintyMode: 'EXACT_TIME',
+    hourCertaintyMode: hasExplicitHour ? 'EXACT_TIME' : 'UNKNOWN',
     birthTimeWindow: 'SANG',
-    hospitalVerifiedHour: true,
+    hospitalVerifiedHour: false,
     lockedShichenBranch: null,
     careerCategory: 'general',
   };
@@ -423,7 +430,7 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
     customCoinLines: null,
     inquiryNowMs: Date.now(),
     rectAnswers: [],
-    rectStatus: 'HOSPITAL_VERIFIED',
+    rectStatus: birthInput.hourCertaintyMode === 'UNKNOWN' ? 'INVARIANT_INTERSECTION' : null,
   });
   if (!computed.ok) {
     return { ok: false, status: 400, code: 'COMPUTATION_ERROR', message: computed.message };
@@ -510,7 +517,7 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
 
   const lv = b.temporal.lunarActive;
   const lunarDate = `${String(lv.lunarDay).padStart(2, '0')}/${String(lv.lunarMonth).padStart(2, '0')}${lv.isLeapMonth ? ' (leap)' : ''}/${lv.lunarYear}`;
-  const solarDate = `${birthInput.year}-${String(birthInput.month).padStart(2, '0')}-${String(birthInput.day).padStart(2, '0')} ${String(birthInput.hour).padStart(2, '0')}:${String(birthInput.minute).padStart(2, '0')}`;
+  const solarDate = `${birthInput.year}-${String(birthInput.month).padStart(2, '0')}-${String(birthInput.day).padStart(2, '0')}${birthInput.hourCertaintyMode === 'UNKNOWN' ? '' : ` ${String(birthInput.hour).padStart(2, '0')}:${String(birthInput.minute).padStart(2, '0')}`}`;
   const peakMonths = b.expertReport.monthlyWave
     .filter((m) => m.tag === 'DINH_LOC')
     .map((m) => ({ lunarMonth: m.lunarMonth, palace: m.palaceName, score: m.score }));
@@ -535,10 +542,11 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
       subject: {
         name: birthInput.fullName,
         inputMode,
+        hourSource: birthInput.hourCertaintyMode === 'UNKNOWN' ? 'unknown' : 'provided',
         ...(isoInput ? { isoUtc: isoInput } : {}),
         solarDate,
         lunarDate,
-        shichen: b.temporal.pillars.hourPillar.branchVi,
+        shichen: birthInput.hourCertaintyMode === 'UNKNOWN' ? null : b.temporal.pillars.hourPillar.branchVi,
         solarTerm: b.temporal.solarTerm.termNameVi,
         location: b.temporal.location.canonicalName,
         school: birthInput.activeSilo,
@@ -558,6 +566,10 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
         palaces,
       },
       bazi: {
+        basis: birthInput.hourCertaintyMode === 'UNKNOWN' ? 'NOON_PLACEHOLDER' : 'PROVIDED_TIME',
+        ...(birthInput.hourCertaintyMode === 'UNKNOWN'
+          ? { caveatVi: 'Năm/Tháng/Ngày tính tại 12:00; có thể đổi nếu ngày sinh gần ranh giới tiết khí hoặc giờ sinh trong 23:00–23:59.' }
+          : {}),
         dayMaster: b.bazi.dayMasterStemVi,
         dayMasterElement: b.bazi.dayMasterElement,
         strength: b.bazi.strengthLabelVi,
@@ -625,6 +637,10 @@ function runSynastryAction(body: Record<string, unknown>): AgentOracleResult {
   const parsedB = parseAgentBirth(rawB, 'Agent B', schoolRes.silo, targetYearRes.year);
   if (!parsedB.ok) {
     return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: `agentB: ${parsedB.message}` };
+  }
+
+  if (parsedA.parsed.birthInput.hourCertaintyMode === 'UNKNOWN' || parsedB.parsed.birthInput.hourCertaintyMode === 'UNKNOWN') {
+    return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: 'Synastry requires an explicit time for each chart; a missing time cannot be replaced with noon.' };
   }
 
   let report: ReturnType<typeof computeServerHopBan>;
@@ -886,7 +902,7 @@ function runAskAction(body: Record<string, unknown>): AgentOracleResult {
   const result = computeServerExpertAsk({
     birthInput: parsedRes.parsed.birthInput,
     rectAnswers: [],
-    rectStatus: 'HOSPITAL_VERIFIED',
+    rectStatus: parsedRes.parsed.birthInput.hourCertaintyMode === 'UNKNOWN' ? 'INVARIANT_INTERSECTION' : null,
     ...(topicId ? { topicId } : {}),
     questionText: qRes.value,
   });

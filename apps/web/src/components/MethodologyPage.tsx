@@ -80,19 +80,19 @@ const METHODOLOGY_SECTIONS = [
   },
   {
     id: 'dynamic-rectification',
-    index: '04 · KHẢO GIỜ SINH',
-    engineBadge: '12 khung giờ',
-    title: 'Đối chiếu 12 lá số',
+    index: '04 · GIỜ SINH',
+    engineBadge: 'Nguồn giờ sinh',
+    title: 'Kiểm tra nguồn giờ sinh',
     icon: Compass,
-    summary: 'Khi bạn chưa biết giờ sinh, hệ thống so sánh các khung giờ dựa trên câu trả lời của bạn.',
+    summary: 'Khi chưa biết giờ sinh, bạn có thể đọc theo ngày và kiểm tra lại nguồn giờ mình biết.',
     points: [
       {
-        label: 'Cách đối chiếu',
-        detail: 'Các câu hỏi gợi lại tính cách, gia đình, sức khỏe và những sự kiện bạn còn nhớ. Bạn có thể bỏ qua điều mình không chắc.',
+        label: 'Nguồn thông tin',
+        detail: 'Giờ bạn nhập là thông tin bạn cung cấp; ứng dụng không xác minh giấy tờ hay tự chọn giờ thay bạn.',
       },
       {
-        label: 'Giới hạn của kết quả',
-        detail: 'Khung giờ phù hợp nhất chỉ là ước tính. Nếu có thể, hãy đối chiếu với giấy tờ hoặc hỏi lại người thân.',
+        label: 'Giới hạn của khoảng nhớ',
+        detail: 'Khoảng giờ có thể bao gồm nhiều khung hoặc hai ngày; hiện chưa có phép so sánh an toàn trong giao diện này.',
       },
     ],
   },
@@ -123,7 +123,7 @@ export function MethodologyPage({ onClose }: MethodologyPageProps) {
             </h2>
             <p className="vm-subtitle" style={{ marginTop: '0.3rem', maxWidth: '68ch' }}>
               Tài liệu công khai cơ sở thiên văn, mô hình định lượng Bát Tự, kỷ luật trích dẫn cổ thư và thuật toán
-              khảo giờ sinh qua 12 lá số mà hệ thống Vận Mệnh đang vận hành.
+              cách xử lý khi nguồn giờ sinh chưa rõ.
             </p>
           </div>
 

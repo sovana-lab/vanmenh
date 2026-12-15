@@ -11,8 +11,8 @@ import { useEastRectification } from '../src/east/useEastRectification';
 import { HopBanModal } from '../src/components/HopBanModal';
 import { createMockRectification } from './fixtures/mockBundle';
 
-const first = { ...DEMO_PRESETS[0]!.profile, hasBirthTime: true, hasBirthDate: true };
-const other = { ...DEMO_PRESETS[1]!.profile, hasBirthTime: true, hasBirthDate: true };
+const first = { ...DEMO_PRESETS[0]!.profile, hasBirthTime: true, hasBirthDate: true, hourOrigin: 'entered' as const };
+const other = { ...DEMO_PRESETS[1]!.profile, hasBirthTime: true, hasBirthDate: true, hourOrigin: 'entered' as const };
 const uncertain = { ...first, hourCertaintyMode: 'UNKNOWN' as const, hasBirthTime: false };
 const ongoing = createMockRectification('IN_PROGRESS', 'UNKNOWN');
 
@@ -23,6 +23,13 @@ afterEach(() => {
 });
 
 describe('Birth time must come from the reader', () => {
+  it('does not mark an entered clock as hospital verified via a legacy confirmation', () => {
+    const setProfile=vi.fn();
+    const {result}=renderHook(()=>useEastRectification({profile:first,setProfile,active:false,onRead:vi.fn()}));
+    act(()=>result.current.handleConfirmHospitalHour());
+    const update=setProfile.mock.calls[0]?.[0] as ((p:BirthProfileState)=>BirthProfileState);
+    expect(update(first).hospitalVerifiedHour).toBe(false);
+  });
   it('does not submit a blank or half-entered time, accepts midnight and clears verified flags on edit', () => {
     const cast = vi.fn();
     const { result } = renderHook(() => {
@@ -76,15 +83,12 @@ describe('Birth time must come from the reader', () => {
     expect(screen.getByText(/xác nhận giờ sinh/i)).toBeTruthy();
   });
 
-  it('preserves a chosen branch, clock basis and genuine verification in comparison', () => {
+  it('does not treat an old chosen branch as a confirmed clock in comparison', () => {
     const request = vi.spyOn(api, 'fetchHopBan').mockImplementation(() => new Promise(() => {}));
     const chosen = { ...uncertain, lockedShichenBranch: 0, timeMode: 'true-solar' as const };
     render(<HopBanModal isOpen currentProfile={chosen} initialPartnerProfile={other} onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /Đối chiếu Hợp bàn 2 lá số/i }));
-    expect(request.mock.calls[0]?.[0]).toMatchObject({
-      personA: { birthTimeMode: 'UNKNOWN', lockedShichenBranch: 0, timeMode: 'true-solar', hospitalVerifiedHour: false },
-      personB: { hospitalVerifiedHour: false },
-    });
+    expect(request).not.toHaveBeenCalled();
   });
 });
 

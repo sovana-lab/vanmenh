@@ -20,3 +20,5 @@ Báo cáo kết thúc ≤300 từ: ID batch, số mục đã kiểm/sửa/chưa 
 **Vá giờ sinh trên nhánh pilot:** [UI-22 và UI-23](overnight-hour-integrity-2026-12-15.md) đã có bản local tại 4183. Hồ sơ thiếu giờ có thể đọc theo ngày hoặc dùng một khung giờ được ghi rõ nguồn. Khảo giờ dừng sau ba lượt bỏ qua liên tiếp.
 
 **UI-20 · chỉ đạo 12:18:** [luận liên tục và map sáu phần](ui20-continuous-reading-offline-2026-12-15.md). Chưa đủ sáu chương sâu có căn cứ; UI-20 còn `todo`. Không mở localhost hoặc browser tới khi hoàn thiện.
+
+**Giờ sinh · lát cắt 15/12 chiều:** [thiết kế và kết quả](hour-source-check-design-2026-12-15.md). Đã bỏ quiz khỏi UI/link cũ, giờ khai không còn dấu xác minh, Hợp bàn không nâng giờ ước lượng, agent/MCP thiếu giờ trả `unknown` thay vì 12:00. Kernel offline cho thấy Năm/Tháng đổi trong ngày Lập Xuân và Trụ Ngày đổi ở 23:30, nên nhãn "ba trụ bất biến" đã hạ thành "3 trụ theo ngày". Web 29/29, server 12/12, typecheck đạt. So sánh khoảng, provenance `DOCUMENTED`, trần câu server, `lock=` cũ và `PrintFullDossier` còn mở; không push/deploy.

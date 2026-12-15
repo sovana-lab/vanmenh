@@ -54,10 +54,10 @@ function parseIntStrict(raw: string): number | null {
 
 function profileToForm(p: BirthProfileState, fallbackName: string, defaultGender: 'male' | 'female'): CompactPersonForm {
   const hasRealDate = p.hasBirthDate !== false && p.year >= 1900 && p.year <= 2100;
-  const clock = hasRealDate && hasExactClock(p) && p.lockedShichenBranch === null;
+  const clock = hasRealDate && hasExactClock(p) && p.lockedShichenBranch === null && p.hourOrigin === 'entered';
   return {
     source: p,
-    confirmed: p.hourOrigin !== 'legacy' || p.hospitalVerifiedHour,
+    confirmed: clock,
     fullName: p.fullName.trim() || fallbackName,
     gender: hasRealDate ? p.gender : defaultGender,
     year: hasRealDate ? String(p.year) : '',
@@ -73,12 +73,12 @@ function emptyPartner(gender: BirthProfileState['gender']) {
   return profileToForm(createBlankBirthProfile(), '', gender === 'male' ? 'female' : 'male');
 }
 
-function editPerson(form: CompactPersonForm): CompactPersonForm {
+function editPerson(form: CompactPersonForm, clockEdited = false): CompactPersonForm {
   return {
-    ...form, confirmed: true,
+    ...form, confirmed: clockEdited || form.confirmed,
     source: {
       ...form.source, lockedShichenBranch: null, hospitalVerifiedHour: false,
-      hourOrigin: 'entered', hourCertaintyMode: 'EXACT_TIME',
+      hourOrigin: clockEdited ? 'entered' : form.source.hourOrigin, hourCertaintyMode: 'EXACT_TIME',
     },
   };
 }
@@ -101,8 +101,8 @@ function validatePersonForm(label: string, form: CompactPersonForm): string | nu
     return `${label}: Ngày ${day ?? '?'}/${month}/${year} không hợp lệ (tháng ${month}/${year} có ${maxDays} ngày).`;
   }
   if (!form.confirmed) return `${label}: Hãy xác nhận giờ sinh đã lưu trước khi so sánh.`;
-  if (form.source.lockedShichenBranch !== null) return null;
-  if (hour === null || minute === null) return `${label}: Hãy nhập hoặc xác nhận giờ sinh. Nếu chưa rõ, hãy khảo giờ trước.`;
+  if (form.source.lockedShichenBranch !== null) return `${label}: Hãy nhập giờ và phút; khung ước tính chưa được xác nhận.`;
+  if (hour === null || minute === null) return `${label}: Hãy nhập giờ và phút. Nếu chưa rõ, hãy kiểm tra nguồn giờ sinh.`;
   if (hour < 0 || hour > 23) {
     return `${label}: Giờ sinh hợp lệ phải từ 0 đến 23.`;
   }
@@ -123,7 +123,7 @@ function formToProfile(form: CompactPersonForm, activeSilo: ActiveSiloMode, targ
     activeSilo, targetYear, hasBirthDate: true,
     hasBirthTime: locked ? form.source.hasBirthTime !== false : true,
     hourCertaintyMode: locked ? form.source.hourCertaintyMode : 'EXACT_TIME',
-    hospitalVerifiedHour: !locked && form.source.hospitalVerifiedHour,
+    hospitalVerifiedHour: false,
   };
 }
 
@@ -411,15 +411,12 @@ export function HopBanModal({
 
         {form.source.lockedShichenBranch !== null && (
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span>Đang dùng giờ {BRANCHES_VI[form.source.lockedShichenBranch]} đã chọn.</span>
+            <span>Khung giờ {BRANCHES_VI[form.source.lockedShichenBranch]} chưa được xác nhận.</span>
             <button type="button" className="vm-btn min-h-[44px]" onClick={() => onChange(editPerson(form))}>Nhập giờ khác</button>
           </div>
         )}
         {!form.confirmed && (
-          <label className="flex min-h-[44px] items-center gap-2 text-sm">
-            <input type="checkbox" onChange={() => onChange({ ...form, confirmed: true })} />
-            Tôi xác nhận giờ sinh đã lưu
-          </label>
+          <p className="text-sm">Giờ cũ hoặc ước tính chưa được xác nhận. Hãy nhập lại giờ và phút.</p>
         )}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.6fr)]">
           <div className="min-w-0">
@@ -436,7 +433,7 @@ export function HopBanModal({
               style={{ minHeight: '44px' }}
               disabled={form.source.lockedShichenBranch !== null}
               value={form.hour}
-              onChange={(e) => onChange({ ...editPerson(form), hour: digitsOnly(e.target.value, 2) })}
+              onChange={(e) => onChange({ ...editPerson(form, true), hour: digitsOnly(e.target.value, 2) })}
             />
           </div>
           <div className="min-w-0">
@@ -453,7 +450,7 @@ export function HopBanModal({
               style={{ minHeight: '44px' }}
               disabled={form.source.lockedShichenBranch !== null}
               value={form.minute}
-              onChange={(e) => onChange({ ...editPerson(form), minute: digitsOnly(e.target.value, 2) })}
+              onChange={(e) => onChange({ ...editPerson(form, true), minute: digitsOnly(e.target.value, 2) })}
             />
           </div>
           <div className="col-span-2 min-w-0 sm:col-span-1">

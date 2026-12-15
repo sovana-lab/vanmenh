@@ -113,7 +113,7 @@ export function useEastRectification({ profile, setProfile, active, onRead }: Pa
 
   function handleConfirmHospitalHour() {
     if (!hasExactClock(profile)) return;
-    setProfile(prev => ({ ...prev, hospitalVerifiedHour: true, lockedShichenBranch: null, hourOrigin: 'entered' }));
+    setProfile(prev => ({ ...prev, hospitalVerifiedHour: false, lockedShichenBranch: null, hourOrigin: 'entered' }));
     clearRectificationState();
     onRead();
   }

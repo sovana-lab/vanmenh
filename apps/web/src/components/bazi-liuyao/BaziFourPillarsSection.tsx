@@ -141,9 +141,9 @@ export function BaziFourPillarsSection({
         </div>
         {isInvariantOnly ? (
           <div className="inline-flex items-center gap-1.5">
-            <span className="vm-badge vm-badge-gold">Chế độ bảo toàn · 3 trụ bất biến</span>
-            <TermHelpPopover term="Chế độ bảo toàn · 3 trụ bất biến">
-              Khi chưa khóa giờ sinh, hệ thống chỉ hiện phần chắc chắn đúng theo ngày tháng năm sinh và tạm ẩn Trụ Giờ để tránh luận đoán sai lệch.
+            <span className="vm-badge vm-badge-gold">3 trụ theo ngày · chưa khóa giờ</span>
+            <TermHelpPopover term="3 trụ theo ngày · chưa khóa giờ">
+              Khi chưa rõ giờ sinh, hệ thống tính Năm – Tháng – Ngày tại 12:00 và ẩn Trụ Giờ. Ba trụ này có thể đổi nếu ngày sinh gần ranh giới tiết khí hoặc giờ sinh nằm trong 23:00–23:59.
             </TermHelpPopover>
           </div>
         ) : (
@@ -168,7 +168,7 @@ export function BaziFourPillarsSection({
           role="status"
           style={{ marginBottom: '0.9rem', fontSize: '0.9rem' }}
         >
-          <strong>CHẾ ĐỘ BẢO TOÀN · CHƯA KHÓA GIỜ SINH:</strong> Chỉ hiển thị 3 trụ bất biến (Năm – Tháng – Ngày) và ẩn Trụ Giờ cho tới khi bạn hoàn tất Khảo Giờ Sinh.
+          <strong>CHƯA RÕ GIỜ SINH:</strong> Đang hiển thị 3 trụ Năm – Tháng – Ngày tính tại 12:00 và ẩn Trụ Giờ. Năm/Tháng có thể đổi gần ranh giới tiết khí; Trụ Ngày có thể đổi nếu sinh trong 23:00–23:59. Nhập giờ sinh để dùng đúng giờ bạn biết.
         </div>
       )}
 
@@ -210,7 +210,7 @@ export function BaziFourPillarsSection({
                   Trụ Giờ
                 </div>
                 <div className="vm-badge" style={{ marginTop: '0.3rem', fontSize: '0.75rem' }}>
-                  Chế độ bảo toàn (3 trụ)
+                  Chưa rõ giờ
                 </div>
                 <div
                   style={{
@@ -541,7 +541,7 @@ export function BaziFourPillarsSection({
             ))}
             {visibleStemInteractions.length === 0 && visibleBranchInteractions.length === 0 && (
               <span className="vm-badge">
-                Cách Cục bình hòa (không xung hình mạnh trong {isInvariantOnly ? '3 trụ bất biến' : 'nội cục'})
+                Cách Cục bình hòa (không xung hình mạnh trong {isInvariantOnly ? '3 trụ theo ngày' : 'nội cục'})
               </span>
             )}
           </div>
@@ -694,7 +694,7 @@ export function BaziFourPillarsSection({
       {visibleThanSat.length > 0 && (
         <div style={{ marginTop: '0.95rem' }}>
           <div className="mono" style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--ink-muted)', marginBottom: '0.45rem' }}>
-            {isInvariantOnly ? 'Thần Sát trong 3 Trụ Bất Biến' : 'Thần Sát trong Tứ Trụ'}
+            {isInvariantOnly ? 'Thần Sát trong 3 Trụ theo ngày' : 'Thần Sát trong Tứ Trụ'}
           </div>
           <div
             style={{

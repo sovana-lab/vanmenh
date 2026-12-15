@@ -75,7 +75,7 @@ function DateReading({
       </p>
       <div className="flex flex-wrap gap-4">
         <button type="button" onClick={onOpenRectification} className="vm-plain-link">
-          <Compass size={17} aria-hidden="true" />Thử tìm giờ sinh
+          <Compass size={17} aria-hidden="true" />Kiểm tra giờ sinh
         </button>
         <button type="button" onClick={onOpenBaziLiuyao} className="vm-plain-link">
           <Layers size={16} aria-hidden="true" />Xem Bát Tự theo ngày sinh
@@ -111,9 +111,6 @@ export function PlainReadingView(props: PlainReadingViewProps) {
           {!birthHour.showClock && (
             <p className="m-0 flex flex-wrap items-center gap-x-3 text-sm text-[var(--ink-secondary)]">
               <span>{birthHour.label}</span>
-              <button type="button" className="vm-plain-link min-h-[44px]" onClick={props.onOpenRectification}>
-                Xem lại giờ sinh
-              </button>
             </p>
           )}
           <h1 className="vm-plain-heading">{model.heroVerdictVi}</h1>
@@ -202,6 +199,9 @@ export function PlainReadingView(props: PlainReadingViewProps) {
       )}
 
       <div className="border-t border-[var(--border-fine)] pt-4">
+        <button type="button" className="vm-plain-link" onClick={props.onOpenRectification}>
+          <Compass size={16} aria-hidden="true" />Kiểm tra giờ sinh
+        </button>
         <button type="button" className="vm-plain-link" onClick={onOpenBaziLiuyao}>
           <Layers size={16} aria-hidden="true" />Đọc Bát Tự
         </button>

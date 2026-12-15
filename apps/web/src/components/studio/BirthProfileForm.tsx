@@ -67,7 +67,7 @@ export function BirthProfileForm({
   onSkipToStep3,
 }: BirthProfileFormProps) {
   const unknownHour = profile.hourCertaintyMode === 'UNKNOWN';
-  const uncertainSubmitStep = unknownHour ? 3 : 2;
+  const uncertainSubmitStep = 3;
   const form = useBirthProfileForm({
     profile,
     temporal,
@@ -882,7 +882,7 @@ export function BirthProfileForm({
                 })}
               </div>
               <p className="m-0 text-xs text-[var(--ink-muted)]">
-                Không cần đoán từng phút: Bước 2 sẽ hỏi vài câu đơn giản để chọn khung giờ sát nhất.
+                Khoảng giờ chưa xác định một lá số; bạn vẫn có thể đọc theo ngày sinh.
               </p>
             </div>
           )}
@@ -1088,17 +1088,6 @@ export function BirthProfileForm({
                   <span className="relative z-10 whitespace-nowrap">Lập lá số</span>
                   <ArrowRight size={16} aria-hidden="true" className="relative z-10 shrink-0" />
                 </button>
-                <button
-                  type="button"
-                  disabled={Boolean(form.dateError)}
-                  onClick={() => {
-                    sacredAudio.playWoodblockTap();
-                    form.handleSubmitStep(2);
-                  }}
-                  className="inline-flex min-h-[46px] items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)] disabled:opacity-50 cursor-pointer"
-                >
-                  Chưa chắc giờ sinh? Kiểm tra lại
-                </button>
               </>
             ) : (
               <>
@@ -1118,14 +1107,9 @@ export function BirthProfileForm({
                   aria-hidden="true"
                 />
                 <Stamp size={16} aria-hidden="true" className="relative z-10 shrink-0" />
-                <span className="relative z-10 whitespace-nowrap">{unknownHour ? 'Xem kết quả theo ngày sinh' : 'Tìm giờ sinh phù hợp'}</span>
+                <span className="relative z-10 whitespace-nowrap">Xem kết quả theo ngày sinh</span>
                 <ArrowRight size={16} aria-hidden="true" className="relative z-10 shrink-0" />
               </button>
-              {!unknownHour && (
-                <button type="button" className="vm-btn min-h-[46px]" onClick={() => form.handleSubmitStep(3)}>
-                  Đọc phần chung
-                </button>
-              )}
               </>
             )}
           </div>

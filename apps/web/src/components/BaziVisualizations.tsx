@@ -361,7 +361,7 @@ export function FiveElementsPentagonSvg({
             color: 'var(--ink-muted)',
           }}
         >
-          Ngũ Hành Sinh Khắc {isInvariantOnly ? '(3 trụ bất biến)' : '· 8 Chữ & Dụng Thần'}
+          Ngũ Hành Sinh Khắc {isInvariantOnly ? '(3 trụ theo ngày)' : '· 8 Chữ & Dụng Thần'}
         </span>
         <span style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
           Nét liền: Tương Sinh · Nét đứt: Tương Khắc

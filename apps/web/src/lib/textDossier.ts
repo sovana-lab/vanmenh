@@ -11,7 +11,7 @@ export function describeBirthHour(profile: BirthProfileState, result?: WebRectif
   if (profile.lockedShichenBranch != null && BRANCHES_VI[profile.lockedShichenBranch]) {
     const branch = BRANCHES_VI[profile.lockedShichenBranch];
     const source = profile.hourOrigin === 'estimated' ? 'ước tính qua đối chiếu'
-      : profile.hourOrigin === 'manual' ? 'tự chọn' : 'từ hồ sơ cũ';
+      : profile.hourOrigin === 'manual' ? 'tự chọn' : profile.hourOrigin === 'entered' ? 'do bạn nhập' : 'từ hồ sơ cũ';
     return { showClock: false, label: `Khung giờ ${branch} · ${SHICHEN_TIME_RANGES[profile.lockedShichenBranch]} (${source})` };
   }
   if (hasExactClock(profile)) {

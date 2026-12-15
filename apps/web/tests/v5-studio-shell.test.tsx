@@ -98,4 +98,15 @@ describe('V5-03 Studio v2 App Shell (Single-Row Top Bar + Mobile 4-Tab Bottom Na
     fireEvent.click(await screen.findByRole('button', { name: /Hợp Bàn Vợ Chồng|Nhập thông tin/i }, { timeout: 10000 }));
     expect(await screen.findByRole('heading', { name: /Hợp Bàn Đôi Bên/i }, { timeout: 15000 })).toBeTruthy();
   }, 30000);
+
+  it('opens source checking after the date reading without loading a questionnaire', async () => {
+    mockViewport(true); stubStudioFetch();
+    window.history.replaceState(null, '', '/vi/east#g=male&y=1995&m=1&d=24&loc=Ha+Noi&step=3&hmode=UNKNOWN');
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: /Kiểm tra giờ sinh/i }, { timeout: 15000 }));
+    expect(await screen.findByTestId('hour-source-check')).toBeTruthy();
+    expect(screen.queryByText(/Thêm mốc nhớ rõ|Bỏ qua câu hỏi/i)).toBeNull();
+    expect(screen.queryByText(/Bước 2 sẽ hỏi/i)).toBeNull();
+    expect(vi.mocked(fetch).mock.calls.some(([input]) => String(input).includes('/api/rectification'))).toBe(false);
+  }, 30000);
 });

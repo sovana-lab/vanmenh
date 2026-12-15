@@ -27,6 +27,7 @@ import {
 } from '../lib/theme';
 import {
   createBlankBirthProfile,
+  mergeBirthProfileUpdate,
   hasExactClock,
   loadSavedProfiles,
   type ActiveSiloMode,
@@ -122,7 +123,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   } = useEastRectification({
     profile,
     setProfile,
-    active: route === 'studio' && hasCast && hasRealBirthDate && primaryTab === 'cong-cu' && toolSubTab === 'khao-gio',
+    active: false,
     onRead: openPlainReading,
   });
 
@@ -233,7 +234,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
 
   const handleUpdateProfile = useCallback(
     (patch: Partial<BirthProfileState>) => {
-      setProfile((prev) => ({ ...prev, ...patch }));
+      setProfile((prev) => mergeBirthProfileUpdate(prev, patch));
       if (
         'year' in patch ||
         'month' in patch ||

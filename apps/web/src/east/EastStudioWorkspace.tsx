@@ -3,6 +3,7 @@ import { describeBirthHour } from '../lib/textDossier';
 import { ArrowLeft, Compass, Edit3, MessageSquareText, PlusCircle, User } from 'lucide-react';
 import { InlineStarRatingBar, type FeedbackChartContext } from '../components/FeedbackWidget';
 import { BirthProfileForm } from '../components/studio/BirthProfileForm';
+import { HourSourceCheck } from '../components/HourSourceCheck';
 import type { InspectorTabId } from '../components/studio/LiveReadingInspector';
 import type { StudioTierMode, StudioWorkspaceView } from '../components/studio/StudioShell';
 import type { RectificationAnswerInput } from '../lib/apiClient';
@@ -307,7 +308,10 @@ export function EastStudioWorkspace({
             </div>
           )}
 
-          {primaryTab === 'cong-cu' && (
+          {primaryTab === 'cong-cu' && toolSubTab === 'khao-gio' && (
+            <HourSourceCheck profile={profile} onChange={onUpdateProfile} onRead={onProceedToReading} />
+          )}
+          {primaryTab === 'cong-cu' && toolSubTab !== 'khao-gio' && (
             <div className={hasRealBirthDate ? 'mx-auto max-w-[1040px] vm-screen-workspace' : 'mx-auto max-w-[1040px]'}>
               <Suspense
                 fallback={
@@ -445,7 +449,7 @@ export function EastStudioWorkspace({
                       Chưa hiển thị toàn bàn 12 cung khi giờ sinh chưa được xác nhận
                     </h2>
                     <p className="m-0 text-[16.5px] leading-[1.78] text-[var(--ink-secondary)]">
-                      Vì lá số Tử Vi thay đổi hoàn toàn theo khung giờ 2 tiếng (12 canh giờ), hệ thống không đoán bừa bản đồ 12 cung khi chưa khóa giờ sinh. Hãy hoàn tất bài Khảo Giờ Sinh (chỉ 2–3 phút) để mở chính xác Lá Số 12 Cung.
+                      Khi chưa rõ giờ, vị trí các cung chưa được xác định. Bạn có thể tiếp tục đọc theo ngày sinh hoặc kiểm tra nguồn giờ mình biết.
                     </p>
                     <button
                       type="button"
@@ -454,7 +458,7 @@ export function EastStudioWorkspace({
                       onClick={onGoToRectification}
                     >
                       <Compass size={17} aria-hidden="true" />
-                      <span>Bắt đầu Khảo Giờ Sinh</span>
+                      <span>Kiểm tra giờ sinh</span>
                     </button>
                   </section>
                 </div>

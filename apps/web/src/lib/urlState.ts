@@ -394,7 +394,7 @@ export const DEMO_PRESETS: readonly DemoPreset[] = [
       lateZiPolicy: 'next-day',
       activeSilo: 'nam-phai',
       targetYear: new Date().getFullYear(),
-      hospitalVerifiedHour: true,
+      hospitalVerifiedHour: false,
       lockedShichenBranch: null,
       careerCategory: 'finance_business',
     },
@@ -440,6 +440,15 @@ export function hasResolvedHour(profile: BirthProfileState): boolean {
   return hasExactClock(profile) || profile.lockedShichenBranch != null;
 }
 
+export function mergeBirthProfileUpdate(profile: BirthProfileState, patch: Partial<BirthProfileState>): BirthProfileState {
+  const changed = (['year', 'month', 'day', 'birthLocation'] as const).some(
+    key => patch[key] !== undefined && patch[key] !== profile[key],
+  );
+  return changed ? { ...profile, ...patch, lockedShichenBranch: null, hospitalVerifiedHour: false,
+    ...(profile.lockedShichenBranch != null ? { hasBirthTime: false, hourCertaintyMode: 'UNKNOWN' as const } : {}) }
+    : { ...profile, ...patch };
+}
+
 export function normalizeBirthProfile(raw: Partial<BirthProfileState>): BirthProfileState {
   const base = createBlankBirthProfile();
   const merged = { ...base, ...raw };
@@ -454,7 +463,7 @@ export function normalizeBirthProfile(raw: Partial<BirthProfileState>): BirthPro
     hasBirthDate: raw.hasBirthDate ?? true,
     hasBirthTime: exact,
     hourOrigin: raw.hourOrigin ?? 'legacy',
-    hospitalVerifiedHour: exact && !validLock && raw.hospitalVerifiedHour === true,
+    hospitalVerifiedHour: false,
     lockedShichenBranch: validLock ? lock : null,
     ...(!exact && hourCertaintyMode === 'UNKNOWN' ? { hour: 12, minute: 0 } : {}),
     inputCalendarType: raw.inputCalendarType === 'lunar' ? 'lunar' : 'solar',
@@ -789,8 +798,7 @@ export function parseProfileFromUrl(input: string): {
             ? 'next-month'
             : 'keep',
       timeMode: params.get('tm') === 'solar' ? 'true-solar' : 'civil',
-      hospitalVerifiedHour:
-        hourCertaintyMode === 'EXACT_TIME' && lockedShichenBranch === null && params.get('hosp') === '1',
+      hospitalVerifiedHour: false,
       lockedShichenBranch,
     },
   };
