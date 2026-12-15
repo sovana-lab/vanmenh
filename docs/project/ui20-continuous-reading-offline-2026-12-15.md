@@ -79,4 +79,15 @@ Nhóm kiểm thử offline liên quan đạt 17 tệp / 58 test, gồm continuou
   - *Theo năm (`annualFocusReadings.ts`):* bảo toàn nguyên trạng `annualScopeReading()` (`annual-scope-reading`); bổ sung ghi chú Phần III (`III.3.1` nhịp Nam Đẩu, `III.3.2.11` Thiên Tướng sáng và Hãm sạch, `III.3.2.13` Thất Sát sáng sạch) với đầy đủ điều kiện chặn (`Tuần`/`Triệt`, Sát tinh, `Hóa Kỵ`, `Khôi+Hình`, `Đại/Tiểu Hao`, `Thiên Hình`, `Vô Chính Diệu`, toàn bộ Hãm Thất Sát) và tuyệt đối không dẫn hay nối `III.3.2.16–18`.
   - *QA độc lập & build:* 7/7 `health-annual-focus-wasm.test.tsx` + 22/22 `ui20-independent-counterfactual-qa.test.tsx` (13 tệp web 131/131 pass), `pnpm run typecheck` đạt, Vite build + `assertBuiltBundleSecurity()` đạt (`index-B9iFv6L2.js` = `226,051 B`, 0 `.map`).
 
+## Lô 10 · Đồng bộ ma trận 12 cung cuối và tổng kiểm offline (`09600fd`, `T-UI20-B10`)
+
+- **Số mục trung thực sau toàn bộ Slice A–C ([tan-bien-12-palaces-matrix-2026-12-15.csv](tan-bien-12-palaces-matrix-2026-12-15.csv), 778 nhánh con / 642 mục duy nhất):**
+  - Đã đối chiếu (`doi_chieu=yes`): **211** nhánh | **133** mục duy nhất.
+  - Đã tích hợp UI (`tich_hop=yes`): **129** nhánh | **69** mục duy nhất (tăng từ 64 | 39).
+  - Đã kiểm thử WASM+DOM (`kiem_thu=yes`): **84** nhánh | **50** mục duy nhất (tăng từ 48 | 32).
+  - Thiếu nguồn (`thieu_nguon=yes`): **3** nhánh | **3** mục duy nhất (`III.3.2.16–18`).
+  - Chưa đối chiếu (`doi_chieu=no`, chỉ lập chỉ mục): **564** nhánh (không tính phủ).
+  - Bảng [tan-bien-condition-batches-2026-12-15.csv](tan-bien-condition-batches-2026-12-15.csv): **68** dòng (`67` định vị/rà điều kiện, `63` bài đọc, `61` kiểm thử WASM+DOM, `1` thiếu bản nguồn `III.3.2.16–18`).
+- **Tổng kiểm offline cuối trên `09600fd`:** 31 tệp web **221/221**, 13 tệp server **80/80** (gồm `bundle-security` 4/4), kiểm kê Python **2/2**, `pnpm run typecheck` đạt, `pnpm --filter @vanmenh/web build` + `assertBuiltBundleSecurity()` đạt (`index-B9iFv6L2.js` = `226,051 B` < `280,000 B`, `0` `.map`). `UI-20` vẫn giữ `todo`.
+
 
