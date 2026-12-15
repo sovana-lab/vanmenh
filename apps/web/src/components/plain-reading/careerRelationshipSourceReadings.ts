@@ -258,7 +258,95 @@ const SINGLE_MAJOR_EXPANSION_RULES: readonly SingleMajorRuleSpec[] = [
     meaning: 'Nguồn lưu ý chức vị hành chính dễ gặp nhiều trắc trở và khó giữ lâu, gợi hướng chuyển sang chuyên môn kỹ thuật hoặc kinh doanh thực tế. Đây là cách đọc có điều kiện, không ấn định giới hạn nghề nghiệp.',
   },
 
-  // ── Phu Thê (II.14) — 11 verified single-star branches ──
+  {
+    palace: 'Quan Lộc',
+    star: 'Liêm Trinh',
+    section: '8.2',
+    brightnessRef: '3.2',
+    branches: ['Dần', 'Thân'],
+    brightnesses: ['Vượng'],
+    flipDetail: 'chỉ áp dụng khi Liêm Trinh đơn thủ tại Dần/Thân (Vượng); đổi hướng hoàn toàn khi đồng cung Thiên Phủ, Thiên Tướng, Thất Sát, Phá Quân hoặc Tham Lang',
+    practicalCue: (b) => `Với Liêm Trinh (Vượng) đơn thủ tại Quan Lộc ${b}, có thể phát huy thế mạnh quản trị kỷ cương, điều phối quy trình hoặc vai trò đại diện đòi hỏi nguyên tắc rõ ràng.`,
+    meaning: 'Nguồn ghi nhận thế mạnh về tính kỷ luật, năng lực tổ chức và điều hành công việc đòi hỏi bản lĩnh, dễ tạo uy tín và sự tôn trọng trong tập thể. Đây là góc nhìn tham khảo theo điều kiện sao, không bảo đảm chức vụ hay quyền lực.',
+  },
+  {
+    palace: 'Quan Lộc',
+    star: 'Thiên Đồng',
+    section: '8.3',
+    brightnessRef: '3.3',
+    branches: ['Mão'],
+    brightnesses: ['Đắc'],
+    flipDetail: 'chỉ áp dụng khi Thiên Đồng đơn thủ tại Mão (Đắc); khác hẳn với Dậu (Hãm), Tỵ/Hợi (Đắc), Thìn/Tuất (Hãm) hoặc khi đồng cung Thái Âm, Thiên Lương, Cự Môn',
+    practicalCue: (b) => `Với Thiên Đồng (Đắc) đơn thủ tại Quan Lộc ${b}, chủ động tích lũy bộ kỹ năng lõi chuyển đổi cao giúp mỗi lần đổi vai trò đều nối tiếp giá trị trước đó.`,
+    meaning: 'Nguồn ghi nhận năng lực linh hoạt ở nhiều mảng việc khác nhau nhưng nhịp nghề nghiệp dễ có nhiều lần chuyển đổi vị trí hoặc môi trường. Đây là góc nhìn tham khảo, không ấn định kết quả nghề nghiệp.',
+  },
+  {
+    palace: 'Quan Lộc',
+    star: 'Thiên Đồng',
+    section: '8.3',
+    brightnessRef: '3.3',
+    branches: ['Dậu'],
+    brightnesses: ['Hãm'],
+    flipDetail: 'chỉ áp dụng khi Thiên Đồng đơn thủ tại Dậu (Hãm); khác với Mão (Đắc), Tỵ/Hợi (Đắc) và Thìn/Tuất (Hãm), cũng đổi khi có chính tinh khác đồng cung',
+    practicalCue: (b) => `Với Thiên Đồng (Hãm) đơn thủ tại Quan Lộc ${b}, ưu tiên xây dựng năng lực chuyên môn kỹ thuật hoặc thương mại thực tế thay vì đặt trọn kỳ vọng vào lộ trình chức vị cố định.`,
+    meaning: 'Nguồn lưu ý nhịp công danh hành chính thường đến muộn và dễ thăng giáng, thay đổi nhiều lần, đồng thời gợi hướng thực tế về thương mại hoặc kỹ thuật chuyên môn. Đây không phải giới hạn cố định về thành tựu.',
+  },
+  {
+    palace: 'Quan Lộc',
+    star: 'Thiên Đồng',
+    section: '8.3',
+    brightnessRef: '3.3',
+    branches: ['Thìn', 'Tuất'],
+    brightnesses: ['Hãm'],
+    flipDetail: 'chỉ áp dụng khi Thiên Đồng đơn thủ tại Thìn/Tuất (Hãm); khác với Mão, Dậu, Tỵ/Hợi hoặc khi có chính tinh khác đồng cung',
+    practicalCue: (b) => `Với Thiên Đồng (Hãm) đơn thủ tại Quan Lộc ${b}, phát huy thế mạnh giao tiếp, tư vấn hoặc lập luận và kiên trì tích lũy từng bậc từ nền tảng nhỏ.`,
+    meaning: 'Nguồn nêu công việc mang tính di chuyển cao, lộ trình thường đi từ quy mô nhỏ đến lớn về sau và nổi bật thế mạnh diễn đạt, lập luận. Đây là góc nhìn tham khảo, không bảo đảm tiến trình nghề nghiệp.',
+  },
+  {
+    palace: 'Quan Lộc',
+    star: 'Thiên Lương',
+    section: '8.12',
+    brightnessRef: '3.12',
+    branches: ['Tý', 'Ngọ'],
+    brightnesses: ['Vượng', 'Miếu'],
+    flipDetail: 'chỉ áp dụng khi Thiên Lương đơn thủ tại Tý (Vượng) hoặc Ngọ (Miếu); khác với Sửu/Mùi (Đắc) và Tỵ/Hợi (Hãm), cũng đổi khi đồng cung Thái Dương, Thiên Cơ, Thiên Đồng',
+    practicalCue: (b) => `Với Thiên Lương sáng tại Quan Lộc ${b}, ưu tiên các vai trò dựa trên tri thức, chuẩn mực quản trị, giảng dạy hoặc tham mưu chiến lược để phát huy thế mạnh ổn định và uy tín.`,
+    meaning: 'Nguồn ghi nhận dấu hiệu thuận rất rõ cho công danh và uy tín chuyên môn, đặc biệt thiên về mảng tri thức, quản trị và văn chức hơn là vai trò thuần tác chiến. Đây là góc nhìn tham khảo, không bảo đảm danh vị.',
+  },
+  {
+    palace: 'Quan Lộc',
+    star: 'Thiên Lương',
+    section: '8.12',
+    brightnessRef: '3.12',
+    branches: ['Tỵ', 'Hợi'],
+    brightnesses: ['Hãm'],
+    flipDetail: 'chỉ áp dụng khi Thiên Lương đơn thủ tại Tỵ/Hợi (Hãm); khác hẳn Tý/Ngọ (Vượng/Miếu) và Sửu/Mùi (Đắc), cũng đổi khi đồng cung chính tinh khác',
+    practicalCue: (b) => `Với Thiên Lương (Hãm) tại Quan Lộc ${b}, có thể cân nhắc công việc theo dự án, di chuyển nhiều hoặc có nhịp làm mới thường xuyên để giữ động lực bền lâu.`,
+    meaning: 'Nguồn nêu tâm thế dễ chóng chán công việc tĩnh tại và ưa dịch chuyển, gợi mở các công việc có tính lưu động hoặc linh hoạt về môi trường làm việc. Đây là gợi ý đối chiếu, không ấn định giới hạn nghề nghiệp.',
+  },
+  // ── Phu Thê (II.14) — 13 verified single-star branches ──
+  {
+    palace: 'Phu Thê',
+    star: 'Thiên Đồng',
+    section: '14.3',
+    brightnessRef: '3.3',
+    branches: ['Dậu'],
+    brightnesses: ['Hãm'],
+    flipDetail: 'chỉ áp dụng khi Thiên Đồng đơn thủ tại Dậu (Hãm); khác với Mão (Đắc), Tỵ (Đắc), không dùng nhánh Thìn/Tuất do rào chắn an toàn nội dung, và đổi khi đồng cung chính tinh khác',
+    practicalCue: (b) => `Với Thiên Đồng (Hãm) tại Phu Thê ${b}, chủ động duy trì nhịp trò chuyện định kỳ và thỏa thuận rõ cách sắp xếp thời gian bên nhau khi lịch sinh hoạt lệch nhịp.`,
+    meaning: 'Nguồn lưu ý dễ nảy sinh bất hòa trong sinh hoạt chung hoặc có giai đoạn phải xa cách nhau vì hoàn cảnh. Đây là điểm tham khảo giao tiếp, không dự báo chia ly.',
+  },
+  {
+    palace: 'Phu Thê',
+    star: 'Thiên Đồng',
+    section: '14.3',
+    brightnessRef: '3.3',
+    branches: ['Tỵ'],
+    brightnesses: ['Đắc'],
+    flipDetail: 'nguồn chỉ nêu đích danh Thiên Đồng đơn thủ tại Tỵ (không tự mở rộng sang Hợi); khác với Mão và Dậu, cũng đổi khi đồng cung chính tinh khác',
+    practicalCue: (b) => `Với Thiên Đồng (Đắc) tại Phu Thê ${b}, sau giai đoạn đầu cuốn hút nhanh, nên dành thời gian xây dựng thói quen đồng hành thực tế và cam kết rõ ràng.`,
+    meaning: 'Nguồn lưu ý quan hệ có xu hướng dễ bén duyên nhanh nhưng cũng dễ giảm gắn kết hoặc xa cách nếu thiếu nền tảng bền vững. Đây là góc nhìn tham khảo, không dự báo tan vỡ.',
+  },
   {
     palace: 'Phu Thê',
     star: 'Tử Vi',
@@ -382,10 +470,268 @@ const SINGLE_MAJOR_EXPANSION_RULES: readonly SingleMajorRuleSpec[] = [
   },
 ];
 
-function hasDirectKinhOrKy(palace: WebPalaceViewModel): boolean {
+interface PairMajorRuleSpec {
+  palace: 'Quan Lộc' | 'Phu Thê';
+  stars: readonly [string, string];
+  section: string;
+  branches: readonly string[];
+  flipDetail: string;
+  practicalCue: string;
+  meaning: string;
+}
+
+const PAIR_MAJOR_EXPANSION_RULES: readonly PairMajorRuleSpec[] = [
+  // Quan Lộc (12 direct major-star pairs)
+  {
+    palace: 'Quan Lộc',
+    stars: ['Liêm Trinh', 'Thiên Phủ'],
+    section: '8.2',
+    branches: ['Thìn', 'Tuất'],
+    flipDetail: 'chỉ áp dụng khi đúng cặp Liêm Trinh – Thiên Phủ đồng cung trực tiếp tại Thìn/Tuất; đổi hướng nếu tách đơn thủ hoặc sang cặp Liêm–Sát/Liêm–Phá/Liêm–Tham',
+    practicalCue: 'Tận dụng lợi thế vừa chặt chẽ trong nguyên tắc vừa bền bỉ trong quản trị nguồn lực để đảm nhận các vị trí điều phối dự án dài hạn.',
+    meaning: 'Nguồn ghi nhận dấu hiệu thuận kết hợp giữa kỷ luật thực thi và khả năng quản trị nguồn lực bền vững, có cơ sở xây dựng uy tín vững chắc. Đây là góc nhìn tham khảo, không bảo đảm chức vị hay giàu sang.',
+  },
+  {
+    palace: 'Quan Lộc',
+    stars: ['Liêm Trinh', 'Phá Quân'],
+    section: '8.2',
+    branches: ['Mão', 'Dậu'],
+    flipDetail: 'chỉ áp dụng khi đúng cặp Liêm Trinh – Phá Quân đồng cung tại Mão/Dậu; đổi hướng nếu sang cặp Liêm–Phủ, Liêm–Tướng hoặc đơn thủ',
+    practicalCue: 'Cân nhắc ưu tiên các vai trò đo kết quả bằng tay nghề kỹ thuật, sản phẩm thực tế hoặc hoạt động thương mại thay vì bám chặt thang bậc hành chính cứng nhắc.',
+    meaning: 'Nguồn lưu ý con đường hành chính hoặc chức vị thuần túy dễ gây cảm giác gò bó, kém toại nguyện, đồng thời gợi mở hướng thực tế về kỹ thuật chuyên môn hoặc kinh doanh thương mại. Đây là gợi ý đối chiếu, không ấn định giới hạn nghề nghiệp.',
+  },
+  {
+    palace: 'Quan Lộc',
+    stars: ['Thiên Đồng', 'Thái Âm'],
+    section: '8.3',
+    branches: ['Tý'],
+    flipDetail: 'chỉ áp dụng khi Thiên Đồng và Thái Âm đồng cung tại Tý (đều Vượng); tại Ngọ (đều Hãm) đổi sang hướng kỹ nghệ/doanh thương',
+    practicalCue: 'Có thể phát huy vai trò tham mưu chiến lược, phản biện xây dựng hoặc điều phối chính sách nơi cần góc nhìn điềm tĩnh và khách quan.',
+    meaning: 'Nguồn ghi nhận dấu hiệu thuận cho uy tín nghề nghiệp cùng thế mạnh góp ý, tham mưu thẳng thắn và khéo léo với cấp trên. Đây là hướng đối chiếu theo điều kiện sao, không bảo đảm vị trí.',
+  },
+  {
+    palace: 'Quan Lộc',
+    stars: ['Thiên Đồng', 'Thái Âm'],
+    section: '8.3',
+    branches: ['Ngọ'],
+    flipDetail: 'chỉ áp dụng khi Thiên Đồng và Thái Âm đồng cung tại Ngọ (đều Hãm); khác hẳn vị trí Tý (đều Vượng)',
+    practicalCue: 'Cân nhắc các lĩnh vực kỹ nghệ, sản phẩm dịch vụ hoặc thương mại thực chiến nơi năng lực thực thi được đo trực tiếp bằng giá trị thị trường.',
+    meaning: 'Nguồn gợi hướng thực tế nghiêng về chuyên môn kỹ thuật, sản xuất hoặc kinh doanh thương mại hơn là theo đuổi đường công danh hành chính thuần túy. Đây là gợi mở đối chiếu, không chọn nghề thay bạn.',
+  },
+  {
+    palace: 'Quan Lộc',
+    stars: ['Thiên Đồng', 'Thiên Lương'],
+    section: '8.3',
+    branches: ['Dần', 'Thân'],
+    flipDetail: 'chỉ áp dụng khi đúng cặp Thiên Đồng – Thiên Lương đồng cung tại Dần/Thân; đổi hướng nếu tách đơn thủ',
+    practicalCue: 'Đối chiếu thế mạnh bền bỉ và tinh thần hướng dẫn với các ngành giáo dục, chăm sóc sức khỏe, cố vấn chuyên môn hoặc quản trị tổ chức.',
+    meaning: 'Nguồn ghi nhận dấu hiệu thuận cho sự nghiệp ổn định, gợi các nhóm lĩnh vực nặng về chuyên môn phục vụ, đào tạo, y tế hoặc quản trị công. Đây là hướng tham khảo để đối chiếu với nền tảng học tập, không chọn nghề thay bạn.',
+  },
+  {
+    palace: 'Quan Lộc',
+    stars: ['Thiên Đồng', 'Cự Môn'],
+    section: '8.3',
+    branches: ['Sửu', 'Mùi'],
+    flipDetail: 'chỉ áp dụng khi đúng cặp Thiên Đồng – Cự Môn đồng cung tại Sửu/Mùi; bỏ yếu tố dự báo cực đoan của sách cũ',
+    practicalCue: 'Chủ động tìm cố vấn nghề nghiệp đáng tin cậy và chuẩn hóa trao đổi công việc bằng văn bản rõ ràng để tránh hiểu lầm tích tụ.',
+    meaning: 'Nguồn lưu ý lộ trình công danh dễ vất vả, cần sự dìu dắt của người đi trước và chú ý giao tiếp minh bạch để hạn chế thị phi nơi làm việc. Đây không phải dự báo tranh chấp pháp lý cố định.',
+  },
+  {
+    palace: 'Quan Lộc',
+    stars: ['Vũ Khúc', 'Phá Quân'],
+    section: '8.4',
+    branches: ['Tỵ', 'Hợi'],
+    flipDetail: 'chỉ áp dụng khi đúng cặp Vũ Khúc – Phá Quân đồng cung tại Tỵ/Hợi; đổi hướng khi tách đơn thủ (Thìn/Tuất) hoặc sang cặp Vũ–Phủ/Vũ–Tướng/Vũ–Tham/Vũ–Sát',
+    practicalCue: 'Cân nhắc các vai trò kinh doanh, phát triển thị trường hoặc tự chủ vận hành nơi tinh thần quyết đoán và thực tế được phát huy rõ nét.',
+    meaning: 'Nguồn lưu ý con đường điều hành cứng nhắc hoặc chức vị truyền thống dễ vất vả, trong khi hướng kinh doanh, thương mại thực tế dễ tạo cảm giác phù hợp và chủ động hơn. Đây là hướng tham khảo, không bảo đảm kết quả kinh doanh.',
+  },
+  {
+    palace: 'Quan Lộc',
+    stars: ['Thái Dương', 'Cự Môn'],
+    section: '8.5',
+    branches: ['Dần'],
+    flipDetail: 'chỉ áp dụng khi Thái Dương và Cự Môn đồng cung tại Dần (đều Vượng); tại Thân (Thái Dương Hãm, Cự Môn Đắc) đổi sang nhịp thăng giáng và chậm thành',
+    practicalCue: 'Phát huy khả năng phân tích logic, thuyết trình minh bạch và xét đoán vấn đề trong các vai trò pháp lý, chính sách, kiểm toán hoặc chiến lược.',
+    meaning: 'Nguồn ghi nhận dấu hiệu thuận nổi bật về uy tín nghề nghiệp cùng thế mạnh lập luận, phân tích và xét đoán rõ ràng, gợi mở các mảng liên quan đến pháp chế, kiểm định hoặc tư vấn chuyên sâu. Đây là hướng đối chiếu, không bảo đảm vị trí.',
+  },
+  {
+    palace: 'Quan Lộc',
+    stars: ['Thái Dương', 'Cự Môn'],
+    section: '8.5',
+    branches: ['Thân'],
+    flipDetail: 'chỉ áp dụng khi Thái Dương và Cự Môn đồng cung tại Thân (khác hẳn vị trí Dần đều Vượng)',
+    practicalCue: 'Đặt mục tiêu dài hơi, giữ hồ sơ trao đổi công việc chặt chẽ để tránh thị phi không đáng có khi còn ở chặng tích lũy.',
+    meaning: 'Nguồn lưu ý nhịp thăng tiến giai đoạn đầu dễ lên xuống thất thường và dễ vướng tranh luận, thị phi, nhưng càng tích lũy lâu dài về hậu vận càng dễ ổn định và hài lòng hơn. Đây là điểm tham khảo theo điều kiện, không ấn định trắc trở.',
+  },
+  {
+    palace: 'Quan Lộc',
+    stars: ['Thái Dương', 'Thiên Lương'],
+    section: '8.5',
+    branches: ['Mão'],
+    flipDetail: 'chỉ áp dụng khi Thái Dương và Thiên Lương đồng cung tại Mão (đều Vượng); tại Dậu (đều Hãm) đổi sang nhịp đến muộn và vất vả hơn',
+    practicalCue: 'Đầu tư bài bản vào nền tảng học thuật hoặc chứng chỉ chuyên sâu ngay từ sớm để tận dụng lợi thế tích lũy uy tín lâu dài.',
+    meaning: 'Nguồn ghi nhận nhịp công danh dễ sớm có dấu ấn, gợi mở các lĩnh vực dựa trên chuyên môn chuẩn mực và uy tín dài hạn như y dược, đào tạo hoặc nghiên cứu. Đây là gợi ý đối chiếu, không chọn nghề thay bạn.',
+  },
+  {
+    palace: 'Quan Lộc',
+    stars: ['Thái Dương', 'Thiên Lương'],
+    section: '8.5',
+    branches: ['Dậu'],
+    flipDetail: 'chỉ áp dụng khi Thái Dương và Thiên Lương đồng cung tại Dậu (đều Hãm); khác hẳn vị trí Mão (đều Vượng)',
+    practicalCue: 'Kiên trì tích lũy chuyên môn sâu có tính ứng dụng bền bỉ thay vì nản lòng khi tốc độ ghi nhận ở chặng đầu chưa nhanh như kỳ vọng.',
+    meaning: 'Nguồn lưu ý dù có năng lực nhưng nhịp gặp thời thường chậm và giai đoạn đầu dễ vất vả, đồng thời gợi hướng chuyên môn bền vững như y dược, đào tạo hoặc công việc nặng kỹ năng lõi. Đây không phải giới hạn thành tựu.',
+  },
+  {
+    palace: 'Quan Lộc',
+    stars: ['Thiên Cơ', 'Thái Âm'],
+    section: '8.6',
+    branches: ['Dần'],
+    flipDetail: 'chỉ áp dụng cho Thiên Cơ – Thái Âm đồng cung tại Dần (đều Hãm); nhánh Thân tạm giữ tách riêng do lỗi in bản số hóa',
+    practicalCue: 'Kiên trì trau dồi chuyên môn lõi hoặc kỹ năng kinh doanh thực tế và đặt kế hoạch tích lũy nhiều năm thay vì kỳ vọng kết quả nhanh.',
+    meaning: 'Nguồn gợi mở hướng chuyên môn về y khoa, đào tạo hoặc kinh doanh nhưng lưu ý tại vị trí Dần nhịp tiến thường đến muộn và gặp nhiều trở ngại hơn. Đây là điểm tham khảo để chuẩn bị sức bền dài hạn.',
+  },
+  // Phu Thê (13 direct major-star pairs)
+  {
+    palace: 'Phu Thê',
+    stars: ['Tử Vi', 'Tham Lang'],
+    section: '14.1',
+    branches: ['Mão', 'Dậu'],
+    flipDetail: 'chỉ áp dụng khi đúng cặp Tử Vi – Tham Lang đồng cung trực tiếp tại Mão/Dậu; đổi hướng nếu tách đơn thủ hoặc sang cặp Tử–Phủ/Tử–Tướng/Tử–Sát/Tử–Phá',
+    practicalCue: 'Xây dựng ranh giới tin cậy minh bạch và trao đổi thẳng thắn khi có bất an cảm xúc thay vì để nghi ngờ tích tụ.',
+    meaning: 'Nguồn gợi ý chậm nhịp cam kết để quan hệ thêm chín chắn và lưu ý dễ phát sinh bất hòa do tính nhạy cảm hoặc ghen tuông trong đời sống chung. Đây là điểm tham khảo giao tiếp, không dự báo đổ vỡ.',
+  },
+  {
+    palace: 'Phu Thê',
+    stars: ['Liêm Trinh', 'Thiên Phủ'],
+    section: '14.2',
+    branches: ['Thìn', 'Tuất'],
+    flipDetail: 'chỉ áp dụng khi đúng cặp Liêm Trinh – Thiên Phủ đồng cung tại Thìn/Tuất; đổi hướng nếu tách đơn thủ hoặc sang cặp Liêm–Tướng/Liêm–Sát/Liêm–Phá/Liêm–Tham',
+    practicalCue: 'Tôn trọng lập trường riêng của mỗi người và thống nhất sớm nguyên tắc tài chính – sinh hoạt chung để cá tính mạnh trở thành điểm tựa thay vì va chạm.',
+    meaning: 'Nguồn gợi ý chậm nhịp lập gia đình và mô tả cả hai đều có cá tính mạnh, nhưng có nền tảng vững để đồng hành lâu dài và xây dựng đời sống chung ổn định. Đây là góc nhìn tham khảo, không bảo đảm tài sản hay hôn nhân.',
+  },
+  {
+    palace: 'Phu Thê',
+    stars: ['Liêm Trinh', 'Phá Quân'],
+    section: '14.2',
+    branches: ['Mão', 'Dậu'],
+    flipDetail: 'chỉ áp dụng khi đúng cặp Liêm Trinh – Phá Quân đồng cung tại Mão/Dậu; đổi hướng khi sang cặp Liêm–Phủ hoặc đơn thủ',
+    practicalCue: 'Thống nhất sớm kế hoạch tài chính chung và giữ thói quen kết nối đều đặn khi công việc đòi hỏi xa nhau.',
+    meaning: 'Nguồn lưu ý đời sống chung dễ gặp bất hòa, khoảng cách địa lý hoặc áp lực sinh kế cần hai bên chủ động chia sẻ. Đây là điểm thận trọng tham khảo, không dự báo chia ly hay túng thiếu cố định.',
+  },
+  {
+    palace: 'Phu Thê',
+    stars: ['Thiên Đồng', 'Thiên Lương'],
+    section: '14.3',
+    branches: ['Dần', 'Thân'],
+    flipDetail: 'chỉ áp dụng khi đúng cặp Thiên Đồng – Thiên Lương đồng cung tại Dần/Thân; đổi hướng khi tách đơn thủ',
+    practicalCue: 'Trân trọng những mối quan hệ có nền tảng hiểu biết chung về giá trị sống và gia đình.',
+    meaning: 'Nguồn ghi nhận dấu hiệu thuận cho sự hòa hợp, quan hệ thường nảy nở từ môi trường quen biết sẵn có hoặc gia đình thân tình từ trước. Đây là cách đọc tham khảo, không ấn định tuổi kết hôn hay giàu sang.',
+  },
+  {
+    palace: 'Phu Thê',
+    stars: ['Thiên Đồng', 'Thái Âm'],
+    section: '14.3',
+    branches: ['Tý'],
+    flipDetail: 'chỉ áp dụng khi Thiên Đồng và Thái Âm đồng cung tại Tý (đều Vượng); tại Ngọ (đều Hãm) chuyển sang gợi ý chậm nhịp cam kết',
+    practicalCue: 'Nuôi dưỡng sự lắng nghe, tôn trọng ý kiến của bạn đời và cùng chia sẻ trách nhiệm chung một cách linh hoạt.',
+    meaning: 'Nguồn ghi nhận dấu hiệu thuận cho sự gắn kết tự nhiên và tinh thần tôn trọng, nâng đỡ lẫn nhau trong đời sống chung. Không dùng đoạn sách để gán vai giới tính cố định.',
+  },
+  {
+    palace: 'Phu Thê',
+    stars: ['Thiên Đồng', 'Thái Âm'],
+    section: '14.3',
+    branches: ['Ngọ'],
+    flipDetail: 'chỉ áp dụng khi Thiên Đồng và Thái Âm đồng cung tại Ngọ (đều Hãm); khác hẳn vị trí Tý (đều Vượng)',
+    practicalCue: 'Cho mối quan hệ đủ thời gian trải qua các tình huống thực tế trước khi đưa ra quyết định cam kết dài hạn.',
+    meaning: 'Nguồn gợi ý nên chậm nhịp lập gia đình để hai bên có thêm độ chín và hạn chế nguy cơ xa cách. Đây là góc nhìn tham khảo, không dự báo chia ly hay ấn định tuổi kết hôn.',
+  },
+  {
+    palace: 'Phu Thê',
+    stars: ['Thiên Đồng', 'Cự Môn'],
+    section: '14.3',
+    branches: ['Sửu', 'Mùi'],
+    flipDetail: 'chỉ áp dụng khi đúng cặp Thiên Đồng – Cự Môn đồng cung tại Sửu/Mùi; chỉ nêu góc nhìn tham khảo, không diễn giải thành kết cục cố định',
+    practicalCue: 'Khi cả hai đều nhanh nhạy và có chính kiến riêng, đặt quy ước trao đổi bình tĩnh giúp giảm hiểu lầm kéo dài.',
+    meaning: 'Nguồn mô tả cả hai đều sắc sảo, thông minh nhưng dễ có giai đoạn xa cách hoặc khác biệt cách biểu đạt cần kiên nhẫn dung hòa. Đây là lưu ý giao tiếp, không dự báo chia ly.',
+  },
+  {
+    palace: 'Phu Thê',
+    stars: ['Thái Dương', 'Cự Môn'],
+    section: '14.5',
+    branches: ['Dần'],
+    flipDetail: 'chỉ áp dụng khi Thái Dương và Cự Môn đồng cung tại Dần (đều Vượng); tại Thân (Thái Dương Hãm, Cự Môn Đắc) chuyển sang gợi ý chậm nhịp cam kết',
+    practicalCue: 'Xem khác biệt quan điểm là cơ hội làm rõ kỳ vọng chung thay vì giữ căng thẳng âm ỉ trong sinh hoạt hằng ngày.',
+    meaning: 'Nguồn nêu hai bên đôi khi tranh luận hoặc bất đồng quan điểm nhưng vẫn có nền tảng ổn định để gắn bó lâu dài. Đây là góc nhìn tham khảo, không bảo đảm giàu sang hay kết cục hôn nhân.',
+  },
+  {
+    palace: 'Phu Thê',
+    stars: ['Thái Dương', 'Cự Môn'],
+    section: '14.5',
+    branches: ['Thân'],
+    flipDetail: 'chỉ áp dụng khi Thái Dương và Cự Môn đồng cung tại Thân (khác hẳn vị trí Dần đều Vượng)',
+    practicalCue: 'Dành đủ thời gian kiểm chứng sự hòa hợp về cách giao tiếp và xử lý mâu thuẫn trước khi gắn bó dài lâu.',
+    meaning: 'Nguồn gợi ý nên chậm nhịp tiến tới cam kết lớn để giảm va chạm và nguy cơ xa cách. Đây là góc nhìn tham khảo, không dự báo chia ly hay ấn định tuổi kết hôn.',
+  },
+  {
+    palace: 'Phu Thê',
+    stars: ['Thái Dương', 'Thiên Lương'],
+    section: '14.12',
+    branches: ['Mão'],
+    flipDetail: 'chỉ áp dụng khi Thái Dương và Thiên Lương đồng cung tại Mão (đều Vượng); tại Dậu (đều Hãm) chuyển sang lưu ý trắc trở giai đoạn đầu; không dùng nhánh Thiên Lương đơn thủ',
+    practicalCue: 'Duy trì sự thẳng thắn, tôn trọng lẫn nhau và cùng vun đắp các mục tiêu gia đình dài hạn.',
+    meaning: 'Nguồn ghi nhận dấu hiệu thuận cho sự hòa hợp và gắn bó ổn định lâu dài. Đây là cách đọc tham khảo theo điều kiện sao, không bảo đảm giàu sang hay kết cục quan hệ.',
+  },
+  {
+    palace: 'Phu Thê',
+    stars: ['Thái Dương', 'Thiên Lương'],
+    section: '14.12',
+    branches: ['Dậu'],
+    flipDetail: 'chỉ áp dụng khi Thái Dương và Thiên Lương đồng cung tại Dậu (đều Hãm); khác hẳn vị trí Mão (đều Vượng)',
+    practicalCue: 'Ưu tiên sự kiên nhẫn trong giai đoạn tìm hiểu và thống nhất kế hoạch gia đình rõ ràng trước khi tiến tới bước ngoặt lớn.',
+    meaning: 'Nguồn lưu ý quá trình tiến tới hôn nhân dễ gặp trắc trở và gợi ý chậm nhịp tìm hiểu để giảm va chạm. Đây không phải dự báo điềm xấu hay tan vỡ.',
+  },
+  {
+    palace: 'Phu Thê',
+    stars: ['Thiên Cơ', 'Thái Âm'],
+    section: '14.6',
+    branches: ['Thân'],
+    flipDetail: 'chỉ áp dụng khi Thiên Cơ và Thái Âm đồng cung tại Thân (đều Vượng); tại Dần (đều Hãm) đổi sang lưu ý trở ngại cưới hỏi và nên chậm nhịp cam kết',
+    practicalCue: 'Phát huy sự tôn trọng năng lực riêng của nhau và cùng hoạch định mục tiêu chung dài hạn.',
+    meaning: 'Nguồn ghi nhận dấu hiệu thuận cho sự tương xứng về năng lực và khả năng sớm ổn định nhịp sống chung. Không dùng đoạn sách để gán vai giới tính hay bảo đảm tài sản.',
+  },
+  {
+    palace: 'Phu Thê',
+    stars: ['Thiên Cơ', 'Thái Âm'],
+    section: '14.6',
+    branches: ['Dần'],
+    flipDetail: 'chỉ áp dụng khi Thiên Cơ và Thái Âm đồng cung tại Dần (đều Hãm); khác hẳn vị trí Thân (đều Vượng)',
+    practicalCue: 'Giữ giao tiếp bình đẳng, tránh để áp lực công việc hoặc sự cầu toàn gây căng thẳng khi chuẩn bị cam kết dài hạn.',
+    meaning: 'Nguồn nêu cả hai đều có năng lực riêng nhưng quá trình tiến tới gắn bó dễ có trở ngại, gợi ý chậm nhịp cam kết để giảm bất hòa hoặc xa cách. Không dùng đoạn sách để gán vai giới tính.',
+  },
+];
+
+function hasResident(palace: WebPalaceViewModel, name: string): boolean {
+  if (palace.trangSinhLabel === name) return true;
   return [...palace.majorStars, ...palace.minorStars].some(
-    (s) => s.name === 'Kình Dương' || s.name === 'Hóa Kỵ' || s.sihuaTransform === 'Hóa Kỵ',
+    (s) => s.name === name || s.sihuaTransform === name,
   );
+}
+
+function hasInTamPhuong(
+  palace: WebPalaceViewModel,
+  palacesByBranch: readonly WebPalaceViewModel[],
+  name: string,
+): boolean {
+  const idx = palace.branchIndex;
+  const indices = [idx, (idx + 6) % 12, (idx + 4) % 12, (idx + 8) % 12];
+  return indices.some((i) => {
+    const target = palacesByBranch.find((p) => p.branchIndex === i);
+    return target ? hasResident(target, name) : false;
+  });
+}
+
+function hasDirectKinhOrKy(palace: WebPalaceViewModel): boolean {
+  return hasResident(palace, 'Kình Dương') || hasResident(palace, 'Hóa Kỵ');
 }
 
 function isPalaceClear(palace: WebPalaceViewModel): boolean {
@@ -822,6 +1168,147 @@ function focusStarExtraNotes(
         source: `Tử Vi Đẩu Số Tân Biên, phần II mục ${section}.`,
       });
     }
+  }
+
+  // Condition Family 5: Expanded verified direct major-star pairs (12 Quan Lộc + 13 Phu Thê)
+  if (clear && !palace.voChinhDieu && majors.length === 2) {
+    const matchedPair = PAIR_MAJOR_EXPANSION_RULES.find(
+      (rule) =>
+        rule.palace === palace.palaceName &&
+        rule.branches.includes(palace.branchVi) &&
+        majorNames.has(rule.stars[0]) &&
+        majorNames.has(rule.stars[1]),
+    );
+    if (matchedPair) {
+      out.push({
+        term: `${matchedPair.stars[0]} – ${matchedPair.stars[1]}`,
+        section: matchedPair.section,
+        palace: matchedPair.palace,
+        condition: `${matchedPair.stars[0]} và ${matchedPair.stars[1]} đồng cung tại ${palace.branchVi}`,
+        placementVi: describePalacePlacement(palace, matchedPair.stars),
+        flipConditionVi: buildFlipCondition(matchedPair.flipDetail),
+        practicalCueVi: matchedPair.practicalCue,
+        meaning: matchedPair.meaning,
+        source: `Tử Vi Đẩu Số Tân Biên, phần II mục ${matchedPair.section}.`,
+      });
+    }
+  }
+
+  // Condition Family 6: II.8.5 Nhật–Nguyệt Sửu/Mùi at Quan Lộc with Tuần/Triệt flip (Hóa Kỵ defers to 8.19)
+  if (
+    career &&
+    !palace.voChinhDieu &&
+    majors.length === 2 &&
+    majorNames.has('Thái Dương') &&
+    majorNames.has('Thái Âm') &&
+    ['Sửu', 'Mùi'].includes(palace.branchVi) &&
+    !hasDirectKinhOrKy(palace)
+  ) {
+    const hasTT = Boolean(palace.tuanTrung || palace.trietLo);
+    out.push({
+      term: 'Thái Dương – Thái Âm',
+      section: '8.5',
+      palace: 'Quan Lộc',
+      condition: hasTT
+        ? `Thái Dương và Thái Âm đồng cung tại ${palace.branchVi} có Tuần/Triệt án ngữ`
+        : `Thái Dương và Thái Âm đồng cung tại ${palace.branchVi} (không Tuần/Triệt)`,
+      placementVi: describePalacePlacement(palace, ['Thái Dương', 'Thái Âm']),
+      flipConditionVi: 'Điều kiện làm đổi lời luận: cặp Thái Dương – Thái Âm tại Sửu/Mùi có điểm đảo chiều rõ trong nguồn — không có Tuần/Triệt thì dễ bất đắc chí buổi đầu và chậm đạt danh vị; khi có Tuần hoặc Triệt án ngữ thì nguồn đánh giá ban đầu khó nhưng về sau chuyển mạnh sang thuận lợi nổi bật; nếu có Hóa Kỵ đồng cung (không Tuần/Triệt) thì ưu tiên quy tắc mục 8.19; không áp dụng cho sao mượn, thiếu giờ sinh hoặc đổi phái.',
+      practicalCueVi: 'Xây dựng chiến lược nghề nghiệp dài hạn theo từng giai đoạn, không lấy độ chậm ở chặng khởi đầu để đánh giá thấp tiềm năng về sau.',
+      meaning: hasTT
+        ? 'Ngoại lệ đảo chiều mục 8.5: cặp Thái Dương – Thái Âm tại Sửu/Mùi có Tuần hoặc Triệt án ngữ, nguồn đánh giá giai đoạn khởi đầu nhiều trở ngại nhưng về chặng sau dễ mở ra bước tiến rõ nét. Đây là góc nhìn tham khảo theo điều kiện sao.'
+        : 'Nguồn lưu ý cặp Thái Dương – Thái Âm tại Sửu/Mùi khi không có Tuần/Triệt án ngữ thường khiến giai đoạn trẻ dễ lận đận và chậm gặp dịp phát huy năng lực. Đây là góc nhìn tham khảo theo điều kiện sao.',
+      source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.5; đối chiếu độ sáng mục 3.5 và 3.8.',
+    });
+  }
+
+  // Condition Family 7: Special verified combos (II.8.23, II.8.32, II.14.36, II.14.48)
+  if (
+    career &&
+    clear &&
+    !palace.voChinhDieu &&
+    ['Hợi', 'Tý'].includes(palace.branchVi) &&
+    majorNames.has('Tham Lang') &&
+    (hasResident(palace, 'Văn Xương') || hasResident(palace, 'Văn Khúc'))
+  ) {
+    const xk = [
+      ...(hasResident(palace, 'Văn Xương') ? ['Văn Xương'] : []),
+      ...(hasResident(palace, 'Văn Khúc') ? ['Văn Khúc'] : []),
+    ];
+    out.push({
+      term: `Tham Lang – ${xk.join('/')}`,
+      section: '8.23',
+      palace: 'Quan Lộc',
+      condition: `Tham Lang đồng cung ${xk.join(' và ')} tại ${palace.branchVi}`,
+      placementVi: describePalacePlacement(palace, ['Tham Lang', ...xk]),
+      flipConditionVi: buildFlipCondition('chỉ áp dụng tại chi Hợi hoặc Tý khi Tham Lang đồng cung trực tiếp với Văn Xương hoặc Văn Khúc; khác hẳn Tham Lang đơn thủ tại Tý (bị chặn an toàn ở mục 8.9)'),
+      practicalCueVi: 'Kết hợp năng lực kết nối linh hoạt với thế mạnh trình bày, truyền thông hoặc sáng tạo nội dung để gia tăng độ nhận diện nghề nghiệp.',
+      meaning: 'Nguồn ghi nhận tổ hợp tại Hợi/Tý làm dịu sắc thái biến động của Tham Lang, tạo cơ hội xây dựng uy tín, được nhiều người biết đến và mở rộng nguồn thu nhờ năng lực diễn đạt, giao tiếp. Đây là góc nhìn tham khảo, không bảo đảm danh tiếng hay thu nhập.',
+      source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.23.',
+    });
+  }
+
+  if (
+    career &&
+    !palace.tuanTrung &&
+    !palace.trietLo &&
+    hasResident(palace, 'Kình Dương') &&
+    hasResident(palace, 'Lực Sĩ')
+  ) {
+    out.push({
+      term: 'Kình Dương – Lực Sĩ',
+      section: '8.32',
+      palace: 'Quan Lộc',
+      condition: `Kình Dương và Lực Sĩ đồng cung trực tiếp tại ${palace.branchVi}`,
+      placementVi: describePalacePlacement(palace, ['Kình Dương', 'Lực Sĩ']),
+      flipConditionVi: 'Điều kiện làm đổi lời luận: chỉ áp dụng khi cả Kình Dương và Lực Sĩ cùng cư trực tiếp tại Quan Lộc (ở lá số Âm Nam / Dương Nữ, Lực Sĩ đứng cùng Đà La nên không đồng cung Kình Dương); đổi sắc thái theo chính tinh tọa thủ và bị chặn khi gặp Tuần/Triệt, thiếu giờ sinh hoặc đổi phái.',
+      practicalCueVi: 'Chủ động lượng hóa thành quả bằng báo cáo rõ mốc và trao đổi minh bạch tiêu chí đánh giá với cấp quản lý để tránh làm nhiều nhưng ít được ghi nhận.',
+      meaning: 'Nguồn lưu ý công sức đóng góp đôi khi chậm được cấp trên ghi nhận tương xứng và nhịp giữ vị trí dễ gặp trắc trở hoặc cảm giác bất đắc chí. Đây là điểm tham khảo để chủ động cách làm việc, không ấn định bế tắc dài hạn.',
+      source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.32.',
+    });
+  }
+
+  if (
+    love &&
+    !palace.voChinhDieu &&
+    !palace.tuanTrung &&
+    !palace.trietLo &&
+    majorNames.has('Cự Môn') &&
+    hasInTamPhuong(palace, palacesByBranch, 'Hỏa Tinh') &&
+    hasInTamPhuong(palace, palacesByBranch, 'Linh Tinh')
+  ) {
+    out.push({
+      term: 'Cự Môn – Hỏa Tinh – Linh Tinh',
+      section: '14.36',
+      palace: 'Phu Thê',
+      condition: `Cự Môn cư trực tiếp tại ${palace.branchVi}, hội đủ Hỏa Tinh và Linh Tinh trong tam phương tứ chính`,
+      placementVi: describePalacePlacement(palace, ['Cự Môn']),
+      flipConditionVi: 'Điều kiện làm đổi lời luận: cần Cự Môn cư trực tiếp tại Phu Thê và hội đủ cả Hỏa Tinh lẫn Linh Tinh (đồng cung hoặc tam phương tứ chính); thiếu một sao hoặc gặp Tuần/Triệt, sao mượn, thiếu giờ sinh hoặc đổi phái thì không giữ nhánh này.',
+      practicalCueVi: 'Làm rõ tiêu chí cốt lõi về sự đồng điệu giá trị sống thay vì bị cuốn vào nhiều lựa chọn vội vã.',
+      meaning: 'Nguồn ghi nhận dù có nhiều cơ hội gặp gỡ hoặc được giới thiệu nhưng vẫn chậm tìm thấy người thật sự đồng điệu để đi đường dài. Đây là điểm tham khảo, không ấn định khó lập gia đình.',
+      source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 14.36.',
+    });
+  }
+
+  if (
+    love &&
+    clear &&
+    ['Dần', 'Thân', 'Tỵ', 'Hợi'].includes(palace.branchVi) &&
+    hasResident(palace, 'Thiên Mã') &&
+    hasResident(palace, 'Thanh Long') &&
+    hasResident(palace, 'Hóa Lộc')
+  ) {
+    out.push({
+      term: 'Hóa Lộc – Thiên Mã – Thanh Long',
+      section: '14.48',
+      palace: 'Phu Thê',
+      condition: `Hóa Lộc, Thiên Mã và Thanh Long đồng cung trực tiếp tại ${palace.branchVi}`,
+      placementVi: describePalacePlacement(palace, ['Thiên Mã', 'Thanh Long']),
+      flipConditionVi: buildFlipCondition('Thanh Long luôn cách Lộc Tồn 2 cung trong vòng Bác Sỹ nên chỉ Hóa Lộc đồng cung trực tiếp được với cả Thiên Mã và Thanh Long tại Tứ Sinh (Dần/Thân/Tỵ/Hợi)'),
+      practicalCueVi: 'Cởi mở với những cơ hội kết nối từ môi trường học tập, công việc hoặc hành trình ngoài không gian quen thuộc.',
+      meaning: 'Nguồn ghi nhận dấu hiệu thuận cho duyên gặp gỡ ở môi trường xa, quá trình tiến tới gắn bó tương đối nhẹ nhàng và hòa thuận. Đây là hướng tham khảo theo điều kiện sao, không bảo đảm tài chính hay hôn nhân.',
+      source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 14.48.',
+    });
   }
 
   return out;

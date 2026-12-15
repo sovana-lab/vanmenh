@@ -122,8 +122,8 @@ export function MethodologyPage({ onClose }: MethodologyPageProps) {
               Phương pháp luận &amp; Kiểm chứng Học thuật
             </h2>
             <p className="vm-subtitle" style={{ marginTop: '0.3rem', maxWidth: '68ch' }}>
-              Tài liệu công khai cơ sở thiên văn, mô hình định lượng Bát Tự, kỷ luật trích dẫn cổ thư và thuật toán
-              cách xử lý khi nguồn giờ sinh chưa rõ.
+              Tài liệu công khai cơ sở thiên văn, mô hình định lượng Bát Tự, kỷ luật trích dẫn cổ thư và cách xử lý
+              khi nguồn giờ sinh chưa rõ.
             </p>
           </div>
 

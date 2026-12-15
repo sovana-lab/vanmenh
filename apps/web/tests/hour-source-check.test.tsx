@@ -74,15 +74,15 @@ describe('hour source check',()=>{
  it('marks late Tý with a caveat and labels true-solar as civil guide only',()=>{
   const update=vi.fn();const read=vi.fn();render(<HourSourceCheck profile={{...createBlankBirthProfile(),timeMode:'true-solar'}} onChange={update} onRead={read}/>);
   fireEvent.click(screen.getByRole('button',{name:/Người nhà nhớ khoảng/i}));
-  expect(screen.getAllByText(/chỉ là hướng dẫn theo giờ đồng hồ.*civil/i)).toHaveLength(1);
+  expect(screen.getAllByText(/chỉ là hướng dẫn.*giờ đồng hồ/i)).toHaveLength(1);
   fireEvent.change(screen.getByLabelText('Từ giờ'),{target:{value:'22:30'}});
   fireEvent.change(screen.getByLabelText('Đến giờ'),{target:{value:'23:30'}});
   const result=screen.getByTestId('family-range-result').textContent;
   expect(result).toMatch(/Hợi 22:30–22:59/);
   expect(result).toMatch(/Tý 23:00–23:30/);
   expect(result).toMatch(/Tý muộn/);
-  expect(result).not.toMatch(/civil guide/i);
-  expect(screen.getAllByText(/chỉ là hướng dẫn theo giờ đồng hồ.*civil/i)).toHaveLength(1);
+  expect(result).not.toMatch(/chỉ là hướng dẫn.*giờ đồng hồ|civil guide/i);
+  expect(screen.getAllByText(/chỉ là hướng dẫn.*giờ đồng hồ/i)).toHaveLength(1);
   expect(update).not.toHaveBeenCalled();expect(read).not.toHaveBeenCalled();
  });
  it('goes straight to the date reading when the hour is unknown',()=>{

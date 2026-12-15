@@ -73,11 +73,22 @@ describe('continuous six-chapter default reading from synthetic WASM charts', ()
     expect(within(relationship).getByTestId('relationship-source-comparison').textContent).toContain('chưa đủ');
     expect(relationship.textContent).toContain('Bát Tự');
 
-    expect(screen.getByTestId('continuous-chapter-ban-than').textContent).toMatch(/Chưa có quy tắc nguồn đã rà/i);
+    const selfSection = screen.getByTestId('continuous-chapter-ban-than');
+    expect(within(selfSection).getByTestId('self-focus-source-4.2.5').textContent).toContain('Thái Dương');
     expect(screen.getByTestId('continuous-chapter-nghe').textContent).toMatch(/Chưa có quy tắc nguồn đã rà/i);
-    expect(screen.getByTestId('continuous-chapter-tai-dien').textContent).toMatch(/Chưa có quy tắc nguồn đã rà/i);
+    const wealthSection = screen.getByTestId('continuous-chapter-tai-dien');
+    expect(within(wealthSection).getByTestId('wealth-source-12.12').textContent).toContain('Thiên Lương');
     expect(screen.queryByTestId('wealth-source-12.24')).toBeNull();
     expect(screen.queryByTestId('career-source-comparison')).toBeNull();
+    cleanup();
+
+    // Blocking Mệnh & Tài Bạch with Tuần Trung restores explicit abstentions on Bản thân & Tài–Điền
+    const blocked = structuredClone(bundle);
+    blocked.activeSheet.palacesByBranch.find((p) => p.isMenh)!.tuanTrung = true;
+    blocked.activeSheet.palacesByBranch.find((p) => p.palaceName === 'Tài Bạch')!.tuanTrung = true;
+    show(blocked);
+    expect(screen.getByTestId('continuous-chapter-ban-than').textContent).toMatch(/Chưa có quy tắc nguồn đã rà/i);
+    expect(screen.getByTestId('continuous-chapter-tai-dien').textContent).toMatch(/Chưa có quy tắc nguồn đã rà/i);
     cleanup();
   });
 

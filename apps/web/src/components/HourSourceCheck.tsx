@@ -194,28 +194,30 @@ export function HourSourceCheck({ profile, onChange, onRead }: {
     <h1 className="vm-plain-heading">Kiểm tra giờ sinh</h1>
     <p className="vm-plain-prose">Bạn có thể kiểm tra nguồn mình biết. Ứng dụng không xác minh giấy tờ và không tự chọn giờ. Nếu chưa biết giờ, bạn vẫn đọc được phần dựa trên ngày sinh.</p>
     <div className="flex flex-col items-start gap-3">
-      <button type="button" className="vm-btn" onClick={() => setChoice('record')}>Giờ ghi trong hồ sơ</button>
-      <button type="button" className="vm-btn" onClick={() => setChoice('family')}>Người nhà nhớ khoảng giờ</button>
-      <button type="button" className="vm-btn" onClick={dateOnly}>Chưa biết giờ</button>
+      <button type="button" className="vm-btn min-h-[44px]" onClick={() => setChoice('record')}>Giờ ghi trong hồ sơ</button>
+      <button type="button" className="vm-btn min-h-[44px]" onClick={() => setChoice('family')}>Người nhà nhớ khoảng giờ</button>
+      <button type="button" className="vm-btn min-h-[44px]" onClick={dateOnly}>Chưa biết giờ</button>
     </div>
     {choice === 'record' && <div className="space-y-3">
       <p className="vm-plain-prose">Nhập giờ bạn đọc được từ hồ sơ. Nguồn này do bạn cung cấp, chưa được ứng dụng xác minh.</p>
-      <div className="flex gap-4"><label>Giờ <input aria-label="Giờ" inputMode="numeric" value={hour} onChange={e=>setHour(e.target.value)} className="w-20 rounded border p-2" /></label>
-        <label>Phút <input aria-label="Phút" inputMode="numeric" value={minute} onChange={e=>setMinute(e.target.value)} className="w-20 rounded border p-2" /></label></div>
-      {Number(hour) === 23 && hour !== '' && <label className="block">Quy ước giờ Tý muộn
-        <select aria-label="Quy ước giờ Tý muộn" value={lateZi} onChange={e=>setLateZi(e.target.value as typeof lateZi)} className="ml-2 rounded border p-2">
+      <div className="flex flex-wrap gap-4">
+        <label className="inline-flex items-center gap-2">Giờ <input aria-label="Giờ" inputMode="numeric" value={hour} onChange={e=>setHour(e.target.value)} className="min-h-[44px] min-w-[44px] w-20 rounded border px-3 py-2" style={{ minHeight: '44px' }} /></label>
+        <label className="inline-flex items-center gap-2">Phút <input aria-label="Phút" inputMode="numeric" value={minute} onChange={e=>setMinute(e.target.value)} className="min-h-[44px] min-w-[44px] w-20 rounded border px-3 py-2" style={{ minHeight: '44px' }} /></label>
+      </div>
+      {Number(hour) === 23 && hour !== '' && <label className="flex flex-wrap items-center gap-2">Quy ước giờ Tý muộn
+        <select aria-label="Quy ước giờ Tý muộn" value={lateZi} onChange={e=>setLateZi(e.target.value as typeof lateZi)} className="min-h-[44px] h-[44px] max-w-full rounded border px-3 py-2" style={{ minHeight: '44px', height: '44px' }}>
           <option value="">Chọn quy ước</option><option value="current-day">Giữ ngày sinh</option><option value="next-day">Tính sang ngày tiếp theo</option>
         </select></label>}
-      {error && <p role="alert">Hãy nhập giờ từ 0 đến 23, phút từ 0 đến 59 và chọn quy ước nếu giờ là 23.</p>}
+      {error && <p role="alert" className="vm-callout text-sm" style={{ color: 'var(--vermilion-ink)' }}>Hãy nhập giờ từ 0 đến 23, phút từ 0 đến 59 và chọn quy ước nếu giờ là 23.</p>}
       <p className="vm-plain-prose">Đang dùng cách tính {profile.timeMode === 'true-solar' ? 'giờ Mặt Trời thật' : 'giờ đồng hồ'}. Quy ước Tý muộn nêu trên áp dụng cho giờ đồng hồ; giờ Mặt Trời thật có thể khác khung.</p>
-      <button type="button" className="vm-btn vm-btn-primary" onClick={useClock}>Dùng giờ đã nhập</button>
+      <button type="button" className="vm-btn vm-btn-primary min-h-[44px]" onClick={useClock}>Dùng giờ đã nhập</button>
     </div>}
     {choice === 'family' && <div className="space-y-3">
       <p className="vm-plain-prose">Ứng dụng không tự chọn một giờ đại diện cho khoảng nhớ. Nhập khoảng giờ trong cùng một ngày để xem các khung canh trùng nhau (theo giờ đồng hồ).</p>
-      {profile.timeMode === 'true-solar' && <p className="vm-plain-prose notice">Chỉ là hướng dẫn theo giờ đồng hồ (civil guide), không phải kết quả tính giờ Mặt Trời thật.</p>}
+      {profile.timeMode === 'true-solar' && <p className="vm-plain-prose vm-callout text-sm">Chỉ là hướng dẫn đối chiếu theo giờ đồng hồ, không phải kết quả tính giờ Mặt Trời thật.</p>}
       <div className="flex flex-wrap gap-4">
-        <label>Từ giờ <input aria-label="Từ giờ" type="time" value={rangeFrom} onChange={e => setRangeFrom(e.target.value)} className="rounded border p-2" /></label>
-        <label>Đến giờ <input aria-label="Đến giờ" type="time" value={rangeTo} onChange={e => setRangeTo(e.target.value)} className="rounded border p-2" /></label>
+        <label className="inline-flex items-center gap-2">Từ giờ <input aria-label="Từ giờ" type="time" value={rangeFrom} onChange={e => setRangeFrom(e.target.value)} className="min-h-[44px] min-w-[44px] h-[44px] max-w-full rounded border px-3 py-2" style={{ minHeight: '44px', height: '44px' }} /></label>
+        <label className="inline-flex items-center gap-2">Đến giờ <input aria-label="Đến giờ" type="time" value={rangeTo} onChange={e => setRangeTo(e.target.value)} className="min-h-[44px] min-w-[44px] h-[44px] max-w-full rounded border px-3 py-2" style={{ minHeight: '44px', height: '44px' }} /></label>
       </div>
       {rangeInvalid && <p role="alert" className="vm-plain-prose">Khoảng giờ không hợp lệ: hai mốc phải trong cùng ngày và mốc đầu trước mốc sau.</p>}
       {rangeEqual && <p role="alert" className="vm-plain-prose">Hai mốc phải khác nhau để so sánh.</p>}
@@ -227,11 +229,11 @@ export function HourSourceCheck({ profile, onChange, onRead }: {
           </li>)}
         </ul>
       </div>}
-      {canCompare && <button type="button" className="vm-btn vm-btn-primary" onClick={compareSamples} disabled={comparison.phase === 'loading'}>So sánh hai mốc</button>}
+      {canCompare && <button type="button" className="vm-btn vm-btn-primary min-h-[44px]" onClick={compareSamples} disabled={comparison.phase === 'loading'}>So sánh hai mốc</button>}
       {comparison.phase === 'loading' && <p role="status" className="vm-plain-prose">Đang so sánh hai mẫu ở hai đầu khoảng...</p>}
       {comparison.phase === 'error' && <div data-testid="candidate-comparison-error" className="space-y-3">
         <p role="alert" className="vm-plain-prose">{comparison.message}</p>
-        <button type="button" className="vm-btn" onClick={compareSamples}>Thử lại</button>
+        <button type="button" className="vm-btn min-h-[44px]" onClick={compareSamples}>Thử lại</button>
       </div>}
       {comparison.phase === 'ready' && <div data-testid="candidate-comparison-result" className="space-y-3">
         <p className="vm-plain-prose">
@@ -267,8 +269,8 @@ export function HourSourceCheck({ profile, onChange, onRead }: {
           </li>
         </ul>
       </div>}
-      <button type="button" className="vm-btn vm-btn-primary" onClick={dateOnly}>Đọc theo ngày sinh</button>
+      <button type="button" className="vm-btn vm-btn-primary min-h-[44px]" onClick={dateOnly}>Đọc theo ngày sinh</button>
     </div>}
-    <button type="button" className="vm-plain-link" onClick={onRead}>Quay lại bài đọc</button>
+    <button type="button" className="vm-plain-link min-h-[44px]" onClick={onRead}>Quay lại bài đọc</button>
   </section>;
 }

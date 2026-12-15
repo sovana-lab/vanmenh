@@ -106,7 +106,7 @@ function validatePersonForm(label: string, form: CompactPersonForm): string | nu
   if (hour < 0 || hour > 23) {
     return `${label}: Giờ sinh hợp lệ phải từ 0 đến 23.`;
   }
-  if (minute === null || minute < 0 || minute > 59) {
+  if (minute < 0 || minute > 59) {
     return `${label}: Phút sinh hợp lệ phải từ 0 đến 59.`;
   }
   return null;
@@ -137,7 +137,7 @@ export function HopBanModal({
   const shouldReduceMotion = useReducedMotion();
 
   const [personA, setPersonA] = useState<CompactPersonForm>(() =>
-    profileToForm(currentProfile, 'Người thứ nhất (A)', 'male'),
+    profileToForm(currentProfile, 'Người thứ nhất (A)', currentProfile.gender),
   );
   const [personB, setPersonB] = useState<CompactPersonForm>(() =>
     initialPartnerProfile
@@ -152,8 +152,27 @@ export function HopBanModal({
   const [report, setReport] = useState<WebHopBanReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [alertScrollSeq, setAlertScrollSeq] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
   const seqRef = useRef(0);
+  const alertRef = useRef<HTMLDivElement | null>(null);
+  const reportRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!errorMsg || alertScrollSeq === 0) return;
+    alertRef.current?.scrollIntoView?.({
+      behavior: shouldReduceMotion ? 'auto' : 'smooth',
+      block: 'nearest',
+    });
+  }, [errorMsg, alertScrollSeq, shouldReduceMotion]);
+
+  useEffect(() => {
+    if (!report) return;
+    reportRef.current?.scrollIntoView?.({
+      behavior: shouldReduceMotion ? 'auto' : 'smooth',
+      block: 'start',
+    });
+  }, [report, shouldReduceMotion]);
 
   useEffect(() => {
     return () => {
@@ -180,19 +199,23 @@ export function HopBanModal({
   useDialogA11y(isOpen, onClose, dialogRef);
 
   async function handleRunHopBan() {
+    const showValidationError = (message: string) => {
+      setErrorMsg(message);
+      setAlertScrollSeq((n) => n + 1);
+    };
     const errA = validatePersonForm('Người thứ nhất (A)', personA);
     if (errA) {
-      setErrorMsg(errA);
+      showValidationError(errA);
       return;
     }
     const errB = validatePersonForm('Người thứ hai (B)', personB);
     if (errB) {
-      setErrorMsg(errB);
+      showValidationError(errB);
       return;
     }
     const parsedTargetYear = parseIntStrict(targetYearDraft);
     if (parsedTargetYear === null || parsedTargetYear < 1950 || parsedTargetYear > 2080) {
-      setErrorMsg('Năm xem hạn hợp lệ phải nằm trong khoảng 1950–2080.');
+      showValidationError('Năm xem hạn hợp lệ phải nằm trong khoảng 1950–2080.');
       return;
     }
 
@@ -230,6 +253,7 @@ export function HopBanModal({
           ? err.message
           : 'Không thể tính toán Hợp bàn, vui lòng kiểm tra lại ngày tháng sinh.',
       );
+      setAlertScrollSeq((n) => n + 1);
     } finally {
       if (seq === seqRef.current) {
         setLoading(false);
@@ -400,7 +424,7 @@ export function HopBanModal({
               type="text"
               inputMode="numeric"
               pattern="[0-9]*"
-              placeholder="1900–2100"
+              placeholder="VD 1995"
               className="vm-input mono min-w-0 w-full"
               style={{ minHeight: '44px' }}
               value={form.year}
@@ -614,7 +638,7 @@ export function HopBanModal({
             </div>
 
             {errorMsg && (
-              <div className="vm-callout" role="alert" style={{ color: 'var(--vermilion-ink)' }}>
+              <div ref={alertRef} className="vm-callout" role="alert" style={{ color: 'var(--vermilion-ink)' }}>
                 {errorMsg}
               </div>
             )}
@@ -622,6 +646,7 @@ export function HopBanModal({
             {/* Results View */}
             {report && activeEval && (
               <div
+                ref={reportRef}
                 data-testid="hopban-report-view"
                 style={{
                   display: 'flex',

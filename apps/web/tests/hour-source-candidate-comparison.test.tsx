@@ -318,7 +318,7 @@ describe('hour source check candidate comparison integration', () => {
     mockTransport('true-solar');
     render(<HourSourceCheck profile={confirmedProfile({ timeMode: 'true-solar' })} onChange={update} onRead={read} />);
     fireEvent.click(screen.getByRole('button', { name: /Người nhà nhớ khoảng/i }));
-    expect(screen.getAllByText(/civil guide/i)).toHaveLength(1);
+    expect(screen.getAllByText(/chỉ là hướng dẫn.*giờ đồng hồ/i)).toHaveLength(1);
     fireEvent.change(screen.getByLabelText('Từ giờ'), { target: { value: '02:00' } });
     fireEvent.change(screen.getByLabelText('Đến giờ'), { target: { value: '10:00' } });
     fireEvent.click(screen.getByRole('button', { name: 'So sánh hai mốc' }));
@@ -327,8 +327,8 @@ describe('hour source check candidate comparison integration', () => {
     expect(text).toMatch(/giờ Mặt Trời thật/i);
     expect(text).toMatch(/Sửu/);
     expect(text).toMatch(/Tỵ/);
-    expect(text).not.toMatch(/civil guide/i);
-    expect(screen.getAllByText(/civil guide/i)).toHaveLength(1);
+    expect(text).not.toMatch(/chỉ là hướng dẫn.*giờ đồng hồ|civil guide/i);
+    expect(screen.getAllByText(/chỉ là hướng dẫn.*giờ đồng hồ/i)).toHaveLength(1);
     expect(update).not.toHaveBeenCalled();
     expect(read).not.toHaveBeenCalled();
   });
