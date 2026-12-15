@@ -610,6 +610,28 @@ export function focusPalaceNotes(bundle: WebFullBundle | null | undefined, term:
   if (!sheet || sheet.silo !== 'nam-phai' || sheet.isInvariantMasked ||
       bundle?.effectiveShichenBranch == null || bundle.expertReport?.mode === 'INVARIANT_ONLY') return [];
   return sheet.palacesByBranch.flatMap<GlossaryContextNote>(p => {
+    if ((term === 'Văn Xương' || term === 'Văn Khúc' || term === 'Thiên Mã') &&
+        (p.palaceName === 'Quan Lộc' || p.palaceName === 'Phu Thê')) {
+      const resident = p.minorStars;
+      const blocked = p.tuanTrung || p.trietLo || [...p.majorStars, ...resident].some(s =>
+        s.name === 'Kình Dương' || s.name === 'Hóa Kỵ' || s.sihuaTransform === 'Hóa Kỵ');
+      if (blocked) return [];
+      const pair = resident.some(s => s.name === 'Văn Xương') && resident.some(s => s.name === 'Văn Khúc');
+      const career = p.palaceName === 'Quan Lộc';
+      if (term !== 'Thiên Mã' && pair) return [{ palace: p.palaceName,
+        condition: `Văn Xương và Văn Khúc cùng tọa tại ${p.branchVi}`,
+        meaning: career
+          ? 'Nguồn nhấn mạnh năng lực văn chương trong đường nghề. Đây là một cách đọc, không bảo đảm kết quả công việc.'
+          : 'Nguồn đề cập học thức của người bạn đời và sự hòa hợp khi sống chung. Đây không phải bảo đảm về một mối quan hệ.',
+        source: `Tử Vi Đẩu Số Tân Biên, phần II mục ${career ? '8.15' : '14.16'}.` }];
+      if (term === 'Thiên Mã' && resident.some(s => s.name === term)) return [{ palace: p.palaceName,
+        condition: `Thiên Mã tọa thủ tại ${p.branchVi}`,
+        meaning: career
+          ? 'Nguồn liên hệ đường nghề với công việc có tính di chuyển. Đây không phải một lựa chọn nghề nghiệp được định sẵn.'
+          : 'Nguồn liên hệ sự gặp gỡ của vợ chồng với nơi xa. Điều này không xác định nơi hay thời điểm gặp gỡ.',
+        source: `Tử Vi Đẩu Số Tân Biên, phần II mục ${career ? '8.22' : '14.24'}.` }];
+      return [];
+    }
     if (term === 'Đẩu Quân' && p.palaceName === 'Tài Bạch' && p.minorStars.some(s => s.name === term)) {
       return [{ palace: 'Tài Bạch', condition: `Đẩu Quân tọa thủ tại ${p.branchVi}`,
         meaning: 'Cách đọc này chú ý đến việc gìn giữ tiền của. Một sao riêng không bảo đảm kết quả tài chính.',
