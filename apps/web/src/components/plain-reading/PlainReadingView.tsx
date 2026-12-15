@@ -16,7 +16,7 @@ import type { BirthProfileState } from '../../lib/urlState';
 import type { WebFullBundle } from '../../types/viewModels';
 import { InlineStarRatingBar, type FeedbackChartContext } from '../FeedbackWidget';
 import { LifeCardSheetBody } from './LifeCardSheet';
-import { careerSourceComparison } from './careerSourceComparison';
+import { careerMonthFacts, careerSourceComparison } from './careerSourceComparison';
 import { selfSourceReading } from './selfSourceReading';
 import { wealthSourceReadings } from './wealthSourceReadings';
 import { careerRelationshipSourceReadings } from './careerRelationshipSourceReadings';
@@ -174,8 +174,10 @@ export function PlainReadingView(props: PlainReadingViewProps) {
         <div data-testid="plain-life-cards-grid" className="space-y-8">
           {model.lifeCards.map((card) => {
             const Icon = CARD_ICONS[card.id];
+            const reviewedCareer = Boolean(card.scholarlyBasis.sourceNoteVi) || careerRelationshipReadings.some(note => note.palace === 'Quan Lộc');
             const comparison = card.id === 'su-nghiep'
-              ? careerSourceComparison(bundle.bazi, Boolean(card.scholarlyBasis.sourceNoteVi), bundle.effectiveShichenBranch !== null)
+              ? careerSourceComparison(bundle.bazi, reviewedCareer, bundle.effectiveShichenBranch != null) ??
+                careerMonthFacts(bundle.bazi, reviewedCareer, bundle.effectiveShichenBranch != null)
               : undefined;
             return (
               <section key={card.id} data-testid={`plain-life-card-${card.id}`} aria-labelledby={`topic-${card.id}`}

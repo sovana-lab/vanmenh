@@ -66,3 +66,9 @@ Các đầu vào đều tổng hợp, nam, Hà Nội, Nam Phái, giờ dân sự
 - II.14.25: 15/01 02:00, Thái Tuế Phu Thê Tuất; câu nguồn về xích mích, không quyết định kết cục quan hệ.
 
 `batch4-wasm-dom.test.ts` kiểm tra câu và locator trong thẻ đúng; cận sai dùng bundle biến đổi: chuyển sao sang cung khác và chỉ để sao mượn, thêm Triệt, hoặc xóa giờ. Test batch4, kiểm thử fixture nguồn và continuous reading đạt 30/30; typecheck web đạt. II.8.29 vẫn fixture-only; II.14.8 chưa được xác nhận WASM/DOM ở lô này. Chưa thực hiện đối chiếu hai hệ có tín hiệu khác nhau.
+
+## Đối chiếu nghề · hai mẫu WASM offline
+
+Hai đầu vào tổng hợp nam, Hà Nội, Nam Phái, giờ dân sự; bundle nguyên vẹn nạp WASM và render jsdom. Ngày 04/06/1994 04:00: Tử Vi Thiên Tướng Quan Lộc Mùi nhấn khả năng đảm nhiệm nhiều mặt; Bát Tự tháng Kỷ Tỵ có Bính Chính Quan ở tàng can đầu và Kỷ Thiên Ấn lộ. Đây là quan sát, chưa đủ kết luận Chính Quan cách, cách Quan–Ấn, hay đồng thuận. Ngày 15/03/1995 12:00: Tử Vi Thiên Lương Quan Lộc Sửu gợi y dược/sư phạm/buôn bán; Bát Tự tháng Kỷ Mão có Ất Tỷ Kiên là tàng can đầu, không khớp điều kiện quan sát Quan–Ấn; chỉ hiện dữ kiện tháng và nói chưa đủ luận nghề.
+
+Điều kiện phương pháp giữ theo Tử Bình Chân Thuyên Luận dụng thần và Luận dụng thần thành bại cứu ứng: phối bốn trụ và xét phá cách. Không có kết luận Bát Tự nghề độc lập đủ điều kiện, vì vậy chưa chứng minh hai hệ bất đồng. Cận sai thay nhãn tàng can và xóa giờ là bundle biến đổi, không phải mẫu engine độc lập. `career-comparison-wasm`, `career-source-comparison`, `bazi-comparison-boundary` đạt 12/12; typecheck web đạt. Không chạy browser, server, network hay guardrails.
