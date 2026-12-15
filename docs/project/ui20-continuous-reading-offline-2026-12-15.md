@@ -115,4 +115,14 @@ Nhóm kiểm thử offline liên quan đạt 17 tệp / 58 test, gồm continuou
   - [tan-bien-condition-batches-2026-12-15.csv](tan-bien-condition-batches-2026-12-15.csv) (15 cột, **113** dòng): `da_dinh_vi_nguon=112`, `da_ra_dieu_kien=112`, `da_dua_len_bai_doc=98`, `da_kiem_wasm_giao_dien=96`, `bi_chan=14`, `thieu_ban_nguon=1`.
   - Kiểm kê Python `test_tan_bien_coverage_2026_12_15.py`: **2/2 OK**. `UI-20` vẫn giữ `todo`.
 
+## Lô 15 · Slice 2 Nghề nghiệp + đồng bộ 35 nhánh Track B + lõi dùng chung MCP/Oracle & QA mù (a)–(e) (`97b801f`, `T-UI20-B15`)
+
+- **Mở rộng Nghề nghiệp & đồng bộ Track B (`shared/topicEvidenceCore.ts`, `api/_lib/readingSourceRetriever.ts`, `api/_lib/readingAgent.ts`):**
+  - Đồng bộ 1-1 toàn bộ 35 nhánh Track B (3 ngoại lệ `II.8.45` VCD kèm dữ kiện sao chiếu trực tiếp và chặn thăng cấp sao mượn, 21 nhánh đơn thủ `II.8`, 11 nhánh đơn thủ `II.14`; VCD thường giữ nguyên bỏ luận) và nối đối chiếu Bát Tự *Tử Bình Chân Thuyên* cho nghề nghiệp (`evaluateBaziCareer` + `synthesizeTopicCrossCheck`).
+  - Cứng hóa `verifyReadingDraft` với kiểm tra `borrowed_star_promoted_direct` trên `II.8.45` VCD; xuất `synthesizeGroundedTopicReadingSync` chia sẻ cùng lõi gói bằng chứng không PII, trích đoạn đã rà và bộ xác minh hậu sinh.
+- **Lõi dùng chung MCP / Agent Oracle & UI (`api/_lib/agentOracle.ts`, `PlainReadingView.tsx`, `continuousReadingChapters.ts`):**
+  - `runChartAction` (`action: 'chart'` / `/api/mcp` `cast_ziwei_bazi_chart`) gắn `groundedReadings: { 'phu-the', 'nghe-nghiep' }` khớp 1-1 `matchedRuleIds`/`verdict`/`allowedSourceIds` với `/api/chart/bundle`, giữ nguyên bỏ luận `unknown_hour` khi thiếu giờ, ngân sách `<12 KB`, 0 PII và 0 khóa dev/Claude trong runtime.
+  - Chương `nghe` trong `PlainReadingView` hiển thị `verified-agent-reading-nghe-nghiep` khi `mode === 'agent_verified' && verified` và tự lùi mượt về bài đọc tất định khi `deterministic_fallback` (0 nút thừa, 0 lặp đoạn, 0 phình main bundle).
+- **Bằng chứng kiểm thử (`97b801f`):** 33 tệp web **268/268** (0 fail, 0 skip; gồm `ui20-blind-e2e-reading-qa` 10/10, `tan-bien-expansion-wasm` 37/37), 10 tệp server Slice 2/MCP/Oracle/bundle **77/77** (0 fail, 0 skip: `grounded-reading-phu-the` 9, `grounded-reading-nghe-mcp` 4, `ui20-blind-agent-qa` 15, `api-handlers` 17, `agent-oracle` 10, `mcp-remote` 6, `hour-oracle-contract` 8, `hour-oracle-real` 3, `hour-mcp-contract` 1, `bundle-security` 4), kiểm kê Python **2/2**, `pnpm run typecheck` **exit 0**, Vite build + `assertBuiltBundleSecurity()` đạt (`index-CoY91m9d.js` = `226,051 B` < `280,000 B`, `0` `.map`, `101` tệp dist). Phát hiện 1 lỗi hồi quy ở `tests/server/birth-hour-integrity.test.ts:45` từ Track A `3e62660` (`RB-41P-10` vs `RB-41P-05`), đã báo `@reading-expander` xử lý trước khi chốt tổng kiểm cuối. `UI-20` vẫn giữ `todo`.
+
 
