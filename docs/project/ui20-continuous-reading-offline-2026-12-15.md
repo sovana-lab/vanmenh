@@ -90,4 +90,9 @@ Nhóm kiểm thử offline liên quan đạt 17 tệp / 58 test, gồm continuou
   - Bảng [tan-bien-condition-batches-2026-12-15.csv](tan-bien-condition-batches-2026-12-15.csv): **68** dòng (`67` định vị/rà điều kiện, `63` bài đọc, `61` kiểm thử WASM+DOM, `1` thiếu bản nguồn `III.3.2.16–18`).
 - **Tổng kiểm offline cuối trên `09600fd`:** 31 tệp web **221/221**, 13 tệp server **80/80** (gồm `bundle-security` 4/4), kiểm kê Python **2/2**, `pnpm run typecheck` đạt, `pnpm --filter @vanmenh/web build` + `assertBuiltBundleSecurity()` đạt (`index-B9iFv6L2.js` = `226,051 B` < `280,000 B`, `0` `.map`). `UI-20` vẫn giữ `todo`.
 
+## Lô 11 · Cứng hóa logic chọn câu khảo giờ & QA mù Track A (`3e62660`, `T-UI20-B11`)
+
+- **Logic chọn câu và bất biến bỏ qua (`api/_lib/rectification.ts`):** `selectNextQuestionWithDisambiguation` và `buildServerRectificationPayload` luôn loại `SOMATIC_APPEARANCE` (kể cả khi `skippedQuestionIds` bỏ trống/không truyền), không chọn câu IG=0, ưu tiên trục dễ nhớ (`RETRODICTIVE_EVENTS` → `KINSHIP_ORIGIN` → `PERSONALITY_SHADOW`) mà không giảm độ phân tách ứng viên hay đối đầu Top-2, giữ nguyên mọi trường điểm/xếp hạng/trạng thái khi bỏ qua và không bao giờ hỏi lại câu đã bỏ qua hoặc đã trả lời; chứng cứ yếu/phẳng/mâu thuẫn/0 câu thực chất không tự chốt giờ.
+- **Kiểm thử & QA mù độc lập (`3e62660`):** 8 tệp server **50/50** (0 fail, 0 skip: `rectification_contract` 5, `rectification-engine` 5, `rectification_multitier` 5, `rectification-nolock-hardening` 4, `rectification-selection-logic` 8, `ui20-independent-hour-flow-qa` 9, `invariant-invariance` 8, `ui20-blind-agent-qa` 6) + 5 tệp web **28/28** (0 fail, 0 skip: `ui20-blind-e2e-reading-qa` 1, `ui20-independent-hour-flow-qa` 9, `hour-integrity-hardening` 7, `date-only-wasm` 1, `step2-rectification` 10) + `pnpm run typecheck` **exit 0**. `UI-20` vẫn giữ `todo`.
+
 
