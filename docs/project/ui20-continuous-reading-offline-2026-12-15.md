@@ -72,4 +72,11 @@ Nhóm kiểm thử offline liên quan đạt 17 tệp / 58 test, gồm continuou
   - *Tài–Điền (`wealthSourceReadings.ts`):* thêm Tài Bạch `II.12.29` (Đẩu Quân), `II.12.11/13/23`, Điền Trạch `II.7.10/7.2/7.4/7.13/7.25` (Hóa Kỵ Điền Trạch dương, có chặn Tuần/Triệt/Kình) và 18 cặp `pairReadings` Tài–Điền có `placementVi`/`flipConditionVi`; bảo toàn nguyên vẹn `II.7.22`, `II.12.24`, `II.7.33` (chỉ bật khi đủ cả Tuần và Triệt trên Điền Trạch) và giữ chặn `II.7.31`.
   - *QA độc lập:* `ui20-independent-counterfactual-qa.test.tsx` (18/18: 11 Slice A + 7 Slice B) + `self-wealth-focus-wasm.test.tsx`; build + `assertBuiltBundleSecurity()` đạt (`index-DAFUfQP8.js` = `226,051 B`, 0 `.map`).
 
+## Lô 9 · Tật Ách chỉ dữ kiện văn hóa và Theo năm Phần III (Slice C)
+
+- **Lô 9 (`0d35271`, `T-UI20-B9`, Slice C):**
+  - *Tật Ách (`groundedNote.ts`, `continuousReadingChapters.ts`, `PlainReadingView.tsx`):* giữ tuyệt đối `supported: false` ở mọi cấu hình sao/chặn; bổ sung `describeHealthCulturalFacts` (`health-cultural-facts`) chỉ ghi địa chi và sao cư trực tiếp/sao mượn kèm ranh giới tham khảo văn hóa (0 cơ quan, 0 bệnh lý, 0 lời khuyên y tế, 0 trích dẫn `II.11.2.9/11/18`).
+  - *Theo năm (`annualFocusReadings.ts`):* bảo toàn nguyên trạng `annualScopeReading()` (`annual-scope-reading`); bổ sung ghi chú Phần III (`III.3.1` nhịp Nam Đẩu, `III.3.2.11` Thiên Tướng sáng và Hãm sạch, `III.3.2.13` Thất Sát sáng sạch) với đầy đủ điều kiện chặn (`Tuần`/`Triệt`, Sát tinh, `Hóa Kỵ`, `Khôi+Hình`, `Đại/Tiểu Hao`, `Thiên Hình`, `Vô Chính Diệu`, toàn bộ Hãm Thất Sát) và tuyệt đối không dẫn hay nối `III.3.2.16–18`.
+  - *QA độc lập & build:* 7/7 `health-annual-focus-wasm.test.tsx` + 22/22 `ui20-independent-counterfactual-qa.test.tsx` (13 tệp web 131/131 pass), `pnpm run typecheck` đạt, Vite build + `assertBuiltBundleSecurity()` đạt (`index-B9iFv6L2.js` = `226,051 B`, 0 `.map`).
+
 
