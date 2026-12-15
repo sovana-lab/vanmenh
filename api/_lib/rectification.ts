@@ -348,7 +348,15 @@ export function selectNextQuestionWithDisambiguation(
     compiledBank: candidateBank,
   });
   if (!best || best.expectedInfoGainMillibits <= 0) return null;
-  if (best.isTop2Disambiguation || EASY_RECALL_AXES.has(axisByQid[best.questionId] ?? '')) {
+  // Preserve strict maximum-IG selection during surgical Top-2 disambiguation
+  // and uncorroborated raw-lock corroboration (lockedShichenBranch !== null);
+  // somatic exclusion, skip filtering, positive-IG gating, and exact-tie axis
+  // ordering are already enforced by candidateBank.
+  if (
+    best.isTop2Disambiguation ||
+    state.lockedShichenBranch !== null ||
+    EASY_RECALL_AXES.has(axisByQid[best.questionId] ?? '')
+  ) {
     return best;
   }
 

@@ -321,6 +321,62 @@ describe('Server rectification selection, prioritization, skip invariance & no-l
       expect(disambig!.expectedInfoGainMillibits).toBeGreaterThan(0);
       expect(axisById[disambig!.questionId]).not.toBe('SOMATIC_APPEARANCE');
     });
+
+    it('preserves strict max-IG non-somatic corroboration on uncorroborated raw locks while keeping skip invariance and non-somatic exclusion', async () => {
+      const axisById = axisLookup();
+      const windowInput = {
+        ...BASE_SYNTHETIC_INPUT,
+        year: 1968,
+        month: 5,
+        day: 15,
+        hour: 8,
+        minute: 0,
+        birthLocation: 'Sài Gòn',
+        currentLocation: 'Đà Lạt, Lâm Đồng',
+        birthTimeMode: 'TIME_WINDOW' as const,
+        birthTimeWindow: 'SANG' as const,
+      };
+      const answers = [
+        { questionId: 'RB-41P-01', optionId: 'S41_Q1_A' },
+        { questionId: 'RB-41P-15', optionId: 'S41_Q15_A' },
+        { questionId: 'RB-41P-20', optionId: 'S41_Q20_C' },
+        { questionId: 'RB-41P-18', optionId: 'S41_Q18_A' },
+      ];
+
+      // Uncorroborated raw lock keeps strictly highest-IG non-somatic corroboration (RB-41P-05, IG 92 > RB-41P-10, IG 89)
+      const baseline = await callStep({ birthInput: windowInput, answers });
+      expect(baseline.status).toBe('IN_PROGRESS');
+      expect(baseline.isInconclusive).toBe(true);
+      expect(baseline.nextQuestion?.id).toBe('RB-41P-05');
+      expect(axisById[baseline.nextQuestion!.id]).not.toBe('SOMATIC_APPEARANCE');
+
+      // Skipping RB-41P-05 moves cleanly to RB-41P-10 (next highest-IG non-somatic) with zero score drift
+      const afterSkip = await callStep({
+        birthInput: windowInput,
+        answers,
+        skippedQuestionIds: ['RB-41P-05'],
+      });
+      assertZeroScoreDrift(afterSkip, baseline);
+      expect(afterSkip.status).toBe('IN_PROGRESS');
+      expect(afterSkip.isInconclusive).toBe(true);
+      expect(afterSkip.nextQuestion?.id).toBe('RB-41P-10');
+      expect(axisById[afterSkip.nextQuestion!.id]).not.toBe('SOMATIC_APPEARANCE');
+
+      // Skipping all remaining non-somatic 41P questions declines cleanly without ever falling back to SOMATIC_APPEARANCE
+      const answeredIds = new Set(answers.map((a) => a.questionId));
+      const allRemainingNonSomatic = getRectificationQuestions()
+        .filter((q) => q.id.startsWith('RB-41P-') && !answeredIds.has(q.id) && axisById[q.id] !== 'SOMATIC_APPEARANCE')
+        .map((q) => q.id);
+      const exhausted = await callStep({
+        birthInput: windowInput,
+        answers,
+        skippedQuestionIds: allRemainingNonSomatic,
+      });
+      expect(exhausted.nextQuestion).toBeNull();
+      expect(exhausted.status).toBe('INVARIANT_INTERSECTION');
+      expect(exhausted.isInconclusive).toBe(true);
+      expect(exhausted.lockedShichenBranch ?? null).toBeNull();
+    });
   });
 
   describe('(b) Never re-ask skipped questions (không hỏi lại) & zero score drift across multi-step sequences', () => {
