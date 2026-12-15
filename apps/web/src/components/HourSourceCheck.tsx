@@ -66,8 +66,6 @@ const sanitizedHypotheticalBase = (profile: BirthProfileState) => {
     birthTimeMode: 'EXACT_TIME' as const,
   };
 };
-const evidenceText = (evidence: { section: string; condition: string }[]) =>
-  evidence.length === 0 ? 'không có câu nguồn' : evidence.map(e => `${e.section}: ${e.condition}`).join('; ');
 const evidenceStatusVi = (status: 'same' | 'differs' | 'missing') =>
   status === 'same' ? 'Giống nhau' : status === 'differs' ? 'Khác nhau' : 'Thiếu dữ liệu';
 export function HourSourceCheck({ profile, onChange, onRead }: {
@@ -114,13 +112,12 @@ export function HourSourceCheck({ profile, onChange, onRead }: {
     runIdRef.current += 1;
   }, []);
   const compareSamples = async () => {
-    if (!canCompare || rangeStart === null || rangeEnd === null) return;
+    if (!canCompare || rangeStart === null || rangeEnd === null || abortRef.current) return;
     const usesLateZi = rangeFrom.startsWith('23:') || rangeTo.startsWith('23:');
     if (usesLateZi && profile.lateZiPolicy !== 'next-day' && profile.lateZiPolicy !== 'current-day') {
       setComparison({ phase: 'error', message: 'Không thể so sánh: cần quy ước Tý muộn rõ ràng trước khi tính.' });
       return;
     }
-    abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
     const runId = ++runIdRef.current;
@@ -135,7 +132,9 @@ export function HourSourceCheck({ profile, onChange, onRead }: {
       }, controller.signal);
     };
     try {
-      const [firstBundle, secondBundle] = await Promise.all([fetchAt(rangeFrom), fetchAt(rangeTo)]);
+      const firstBundle = await fetchAt(rangeFrom);
+      if (controller.signal.aborted || runId !== runIdRef.current) return;
+      const secondBundle = await fetchAt(rangeTo);
       if (controller.signal.aborted || runId !== runIdRef.current) return;
       if (hasEngineUncertainty(firstBundle) || hasEngineUncertainty(secondBundle)) {
         setComparison({ phase: 'error', message: 'Không thể so sánh: dữ liệu giờ ở mốc chưa đủ chắc chắn.' });
@@ -214,7 +213,7 @@ export function HourSourceCheck({ profile, onChange, onRead }: {
           </li>)}
         </ul>
       </div>}
-      {canCompare && <button type="button" className="vm-btn vm-btn-primary" onClick={compareSamples}>So sánh hai mốc</button>}
+      {canCompare && <button type="button" className="vm-btn vm-btn-primary" onClick={compareSamples} disabled={comparison.phase === 'loading'}>So sánh hai mốc</button>}
       {comparison.phase === 'loading' && <p role="status" className="vm-plain-prose">Đang so sánh hai mẫu ở hai đầu khoảng...</p>}
       {comparison.phase === 'error' && <div data-testid="candidate-comparison-error" className="space-y-3">
         <p role="alert" className="vm-plain-prose">{comparison.message}</p>
@@ -224,13 +223,28 @@ export function HourSourceCheck({ profile, onChange, onRead }: {
         <p className="vm-plain-prose">
           Chỉ so sánh hai mẫu tại hai đầu khoảng ({comparison.firstTime} và {comparison.secondTime}), không đại diện cho toàn bộ khoảng và không chứng minh giờ sinh thật. Không kết luận mốc nào đúng.
         </p>
+        <p className="vm-plain-prose">
+          Trạng thái Giống nhau / Khác nhau / Thiếu dữ liệu chỉ xét chứng cứ nguồn đã duyệt, không phải kết luận toàn bộ cung giống hay khác.
+        </p>
         <ul className="space-y-2">
           {comparison.result.rows.map((row) => {
             const testId = row.palace === 'Quan Lộc' ? 'candidate-row-quan-loc' : 'candidate-row-phu-the';
+            const renderSide = (sideKey: 'A' | 'B', time: string, label: string, side: typeof row.first) => {
+              const heading = `${sideKey} (${time}, ${label}, cung ${side.cungChi})`;
+              if (side.evidence.length === 0) return <div>{heading} không có quy tắc nguồn khớp.</div>;
+              return <div>
+                {heading}:
+                <ul className="mt-1 space-y-1 pl-4 text-sm">
+                  {side.evidence.map((e) => <li key={`${e.term}-${e.section}-${e.condition}`}>
+                    <span>{e.section} — {e.condition} — {e.meaning} ({e.source})</span>
+                  </li>)}
+                </ul>
+              </div>;
+            };
             return <li key={row.palace} data-testid={testId}>
               <strong>{row.palace}</strong> — {evidenceStatusVi(row.evidenceStatus)}
-              <div>A ({comparison.firstTime}, {comparison.firstLabel}, cung {row.first.cungChi}): {evidenceText(row.first.evidence)}</div>
-              <div>B ({comparison.secondTime}, {comparison.secondLabel}, cung {row.second.cungChi}): {evidenceText(row.second.evidence)}</div>
+              {renderSide('A', comparison.firstTime, comparison.firstLabel, row.first)}
+              {renderSide('B', comparison.secondTime, comparison.secondLabel, row.second)}
             </li>;
           })}
           <li data-testid="candidate-row-bazi">

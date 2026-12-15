@@ -121,6 +121,12 @@ describe('hour source check candidate comparison integration', () => {
     expect(inputs).toHaveLength(2);
     const [{ hour: _h1, minute: _m1, ...otherA }, { hour: _h2, minute: _m2, ...otherB }] = inputs;
     expect(otherA).toEqual(otherB);
+    const validationModule = new URL('../../../api/_lib/validation.ts', import.meta.url).pathname;
+    const { validateChartBundleBody } = await import(/* @vite-ignore */ validationModule);
+    for (const call of calls) {
+      const checked = validateChartBundleBody(call.body);
+      expect(checked.ok).toBe(true);
+    }
     expect(update).not.toHaveBeenCalled();
     expect(read).not.toHaveBeenCalled();
 
@@ -129,15 +135,23 @@ describe('hour source check candidate comparison integration', () => {
     expect(text).toMatch(/không đại diện.*toàn bộ khoảng/i);
     expect(text).toMatch(/không chứng minh giờ sinh thật/i);
     expect(text).toMatch(/không kết luận mốc nào đúng/i);
+    expect(text).toMatch(/chỉ xét chứng cứ nguồn/i);
+    expect(text).toMatch(/không phải kết luận toàn bộ cung/i);
     const quanLoc = screen.getByTestId('candidate-row-quan-loc').textContent ?? '';
     expect(quanLoc).toMatch(/Quan Lộc/);
     expect(quanLoc).toMatch(/8\.22/);
     expect(quanLoc).toMatch(/Thiên Mã tọa thủ tại Tỵ/);
+    expect(quanLoc).toMatch(/công việc có tính di chuyển/);
+    expect(quanLoc).toMatch(/không phải một lựa chọn nghề nghiệp được định sẵn/);
+    expect(quanLoc).toMatch(/Tân Biên, phần II mục 8\.22/);
     expect(quanLoc).toMatch(/Thiếu dữ liệu/);
+    expect(quanLoc).toMatch(/A \(.*cung Dậu\) không có quy tắc nguồn khớp/i);
     const phuThe = screen.getByTestId('candidate-row-phu-the').textContent ?? '';
     expect(phuThe).toMatch(/Phu Thê/);
     expect(phuThe).toMatch(/14\.3/);
+    expect(phuThe).toMatch(/chậm kết hôn/);
     expect(phuThe).toMatch(/14\.25/);
+    expect(phuThe).toMatch(/xích mích trong gia đình/);
     expect(phuThe).toMatch(/Khác nhau/);
     const bazi = screen.getByTestId('candidate-row-bazi').textContent ?? '';
     expect(bazi).toMatch(/Đinh Sửu/);
@@ -222,7 +236,50 @@ describe('hour source check candidate comparison integration', () => {
     expect(screen.queryByTestId('candidate-comparison-result')).toBeNull();
   });
 
-  it('aborts pending work and never shows stale results after inputs change', async () => {
+  it('keeps only the first request outstanding, disables compare while loading, then starts the second after first succeeds', async () => {
+    const update = vi.fn();
+    const read = vi.fn();
+    const signals: AbortSignal[] = [];
+    const resolvers: Array<(response: Response) => void> = [];
+    const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+      if (url !== '/api/chart/bundle') throw new Error(`Unexpected URL ${url}`);
+      const signal = init?.signal;
+      if (signal) signals.push(signal);
+      return new Promise<Response>((resolve) => { resolvers.push(resolve); });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<HourSourceCheck profile={confirmedProfile()} onChange={update} onRead={read} />);
+    fireEvent.click(screen.getByRole('button', { name: /Người nhà nhớ khoảng/i }));
+    fireEvent.change(screen.getByLabelText('Từ giờ'), { target: { value: '02:00' } });
+    fireEvent.change(screen.getByLabelText('Đến giờ'), { target: { value: '10:00' } });
+    const compareButton = screen.getByRole('button', { name: 'So sánh hai mốc' }) as HTMLButtonElement;
+    fireEvent.click(compareButton);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(compareButton.disabled).toBe(true);
+    expect(signals).toHaveLength(1);
+    expect(signals[0]!.aborted).toBe(false);
+    expect(resolvers).toHaveLength(1);
+
+    await act(async () => {
+      resolvers[0]!(new Response(JSON.stringify(fixtures.civil['02:00']), { status: 200 }));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(signals).toHaveLength(2);
+    expect(signals[1]!.aborted).toBe(false);
+    await act(async () => {
+      resolvers[1]!(new Response(JSON.stringify(fixtures.civil['10:00']), { status: 200 }));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(await screen.findByTestId('candidate-comparison-result')).toBeTruthy();
+    expect(compareButton.disabled).toBe(false);
+    expect(update).not.toHaveBeenCalled();
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('aborts the pending first request and never starts a second after stale input', async () => {
     const update = vi.fn();
     const read = vi.fn();
     const signals: AbortSignal[] = [];
@@ -239,17 +296,18 @@ describe('hour source check candidate comparison integration', () => {
     fireEvent.change(screen.getByLabelText('Từ giờ'), { target: { value: '02:00' } });
     fireEvent.change(screen.getByLabelText('Đến giờ'), { target: { value: '10:00' } });
     fireEvent.click(screen.getByRole('button', { name: 'So sánh hai mốc' }));
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(resolvers).toHaveLength(1);
 
     fireEvent.change(screen.getByLabelText('Đến giờ'), { target: { value: '08:00' } });
-    await waitFor(() => expect(signals.every(signal => signal.aborted)).toBe(true));
+    await waitFor(() => expect(signals[0]!.aborted).toBe(true));
     await act(async () => {
-      for (const resolve of resolvers) resolve(new Response(JSON.stringify(fixtures.civil['02:00']), { status: 200 }));
+      resolvers[0]!(new Response(JSON.stringify(fixtures.civil['02:00']), { status: 200 }));
       await Promise.resolve();
       await Promise.resolve();
     });
     expect(screen.queryByTestId('candidate-comparison-result')).toBeNull();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(update).not.toHaveBeenCalled();
     expect(read).not.toHaveBeenCalled();
   });
