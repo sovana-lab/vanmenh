@@ -33,3 +33,5 @@ Lô II.8 / II.14: [bốn câu theo vị trí, kiểm tra provenance và tiền �
 Lô kiểm kê 102 locator II.8 / II.14 và bốn điều kiện mới: [phạm vi, đối chứng và hàng đợi](tan-bien-8-14-audit-2026-12-15.md). UI-20 vẫn todo; không coi phép kiểm kê tĩnh là bằng chứng runtime.
 
 Lô tiếp theo: [vùng PDF III 3.2.16–18, tiền đề cách cục Bát Tự và ba nhánh II.8/14](ui20-source-blockers-batch3-2026-12-15.md). Chưa có scan gốc hay đối chiếu nghề độc lập đủ điều kiện.
+
+Chỉ đạo luận liên tục mặc định: [bản đồ engine, kiểm thử offline và các khoảng trống](ui20-continuous-reading-offline-2026-12-15.md). Không mở server tới khi hoàn thiện.
