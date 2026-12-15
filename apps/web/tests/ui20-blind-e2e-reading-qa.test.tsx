@@ -490,3 +490,397 @@ describe('Slice 1 Blind E2E DOM QA — Phu Thê Handler -> Bundle -> PlainReadin
     }
   });
 });
+
+function stripDirectMinorTriggers(palace: WebPalaceViewModel): void {
+  const triggers = new Set([
+    'Văn Xương',
+    'Văn Khúc',
+    'Lộc Tồn',
+    'Thiên Mã',
+    'Bạch Hổ',
+    'Tấu Thư',
+    'Thái Tuế',
+    'Phục Binh',
+    'Ân Quang',
+    'Thiên Quý',
+    'Hóa Kỵ',
+    'Kình Dương',
+  ]);
+  palace.minorStars = palace.minorStars.filter(
+    (s) => !triggers.has(s.name) && s.sihuaTransform !== 'Hóa Kỵ',
+  );
+  for (const s of palace.majorStars) {
+    if (s.sihuaTransform === 'Hóa Kỵ') s.sihuaTransform = null;
+  }
+}
+
+async function fetchDeterministicBundle(params: {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+}): Promise<WebFullBundle> {
+  const res = await handleChartBundleRequest(postJson('/api/chart/bundle', makeBirthBody(params)));
+  expect(res.status).toBe(200);
+  return (await res.json()) as WebFullBundle;
+}
+
+describe('Track B Blind Counterfactual DOM QA — II.8.45 VCD Exceptions & II.8 / II.14 Single-Star Expansion', () => {
+  it('II.8.45 Quan Lộc VCD: 3 wired exceptions vs plain damped VCD, borrowed stars never promoted (nor counted as illuminators), and Kình/Kỵ/flag flips isolate Phu Thê', async () => {
+    // 1. Real WASM Branch 1: VCD + Bright Nhật–Nguyệt + Triệt Lộ
+    const bothBase = await fetchDeterministicBundle({ year: 1984, month: 3, day: 3, hour: 20 });
+    stripDirectMinorTriggers(getPalace(bothBase, 'Quan Lộc'));
+    const profBoth = makeExactProfile(1984, 3, 3, 20);
+
+    renderReading(bothBase, profBoth);
+    const bothLove = screen.getByTestId('continuous-chapter-tinh-cam').textContent ?? '';
+    const bothNote = screen.getByTestId('career-relationship-source-8.45').textContent ?? '';
+    expect(bothNote).toMatch(/ngoại lệ thuận nổi bật nhất mục 8\.45/i);
+    expect(bothNote).toMatch(/Triệt Lộ/);
+    expect(bothNote).toMatch(/chỉ tham khảo chiếu, không tính như sao cư trực tiếp/i);
+    expect(bothNote).not.toMatch(/chắc chắn|100%|nhất định sẽ|\bnên làm\b|\bnên tránh\b/i);
+    cleanup();
+
+    // Flip 1a: remove Triệt Lộ -> shifts to Branch 2 (Nhật–Nguyệt sáng chiếu only), Phu Thê byte-identical
+    const nnOnlyFlip = structuredClone(bothBase);
+    getPalace(nnOnlyFlip, 'Quan Lộc').trietLo = false;
+    renderReading(nnOnlyFlip, profBoth);
+    const nnFlipNote = screen.getByTestId('career-relationship-source-8.45').textContent ?? '';
+    expect(nnFlipNote).not.toBe(bothNote);
+    expect(nnFlipNote).toMatch(/ngoại lệ thuận/i);
+    expect(nnFlipNote).not.toMatch(/ngoại lệ thuận nổi bật nhất/i);
+    expect(screen.getByTestId('continuous-chapter-tinh-cam').textContent ?? '').toBe(bothLove);
+    cleanup();
+
+    // Flip 1b: dim illuminating Thái Dương to Hãm (keep Triệt Lộ) -> shifts to Branch 3 (Tuần/Triệt only)
+    const ttOnlyFlip = structuredClone(bothBase);
+    const qlIdx = getPalace(ttOnlyFlip, 'Quan Lộc').branchIndex;
+    for (const idx of [(qlIdx + 6) % 12, (qlIdx + 4) % 12, (qlIdx + 8) % 12]) {
+      const p = ttOnlyFlip.activeSheet.palacesByBranch.find((x) => x.branchIndex === idx);
+      const sun = p?.majorStars.find((s) => s.name === 'Thái Dương');
+      if (sun) sun.brightness = 'Hãm';
+    }
+    renderReading(ttOnlyFlip, profBoth);
+    const ttFlipNote = screen.getByTestId('career-relationship-source-8.45').textContent ?? '';
+    expect(ttFlipNote).not.toBe(bothNote);
+    expect(ttFlipNote).toMatch(/ngoại lệ đặc biệt/i);
+    expect(screen.getByTestId('continuous-chapter-tinh-cam').textContent ?? '').toBe(bothLove);
+    cleanup();
+
+    // Flip 1c: remove Triệt Lộ AND move illuminating Thái Dương to borrowedMajorStars on illuminating palace
+    // -> borrowed star MUST NOT count as direct illuminator -> reverts to plain damped VCD abstention!
+    const borrowedIlluminator = structuredClone(nnOnlyFlip);
+    for (const idx of [(qlIdx + 6) % 12, (qlIdx + 4) % 12, (qlIdx + 8) % 12]) {
+      const p = borrowedIlluminator.activeSheet.palacesByBranch.find((x) => x.branchIndex === idx);
+      if (!p) continue;
+      const sunIdx = p.majorStars.findIndex((s) => s.name === 'Thái Dương');
+      if (sunIdx >= 0) {
+        const [moved] = p.majorStars.splice(sunIdx, 1);
+        p.borrowedMajorStars.push(moved!);
+      }
+    }
+    renderReading(borrowedIlluminator, profBoth);
+    expect(screen.queryByTestId('career-relationship-source-8.45')).toBeNull();
+    const plainAbstention = screen.getByTestId('chapter-abstention-nghe').textContent ?? '';
+    expect(plainAbstention).toMatch(/Vô Chính Diệu/i);
+    expect(plainAbstention).toMatch(/sao mượn/i);
+    expect(screen.getByTestId('continuous-chapter-tinh-cam').textContent ?? '').toBe(bothLove);
+    cleanup();
+
+    // Flip 1d: add direct Kình Dương to Quan Lộc -> blocks 8.45 cleanly
+    const kinhBlocked = structuredClone(bothBase);
+    getPalace(kinhBlocked, 'Quan Lộc').minorStars.push({
+      name: 'Kình Dương',
+      isMajor: false,
+      elementVi: 'Kim',
+      brightness: 'Hãm',
+      sihuaTransform: null,
+      altSiloSihua: null,
+      isForked: false,
+    });
+    renderReading(kinhBlocked, profBoth);
+    expect(screen.queryByTestId('career-relationship-source-8.45')).toBeNull();
+    expect(screen.getByTestId('continuous-chapter-tinh-cam').textContent ?? '').toBe(bothLove);
+    cleanup();
+
+    // 2. Real WASM Branch 2 (Nhật–Nguyệt sáng chiếu, no Tuần/Triệt) & Branch 3 (Triệt only) & Plain Damped VCD
+    const nnReal = await fetchDeterministicBundle({ year: 1983, month: 5, day: 19, hour: 4 });
+    stripDirectMinorTriggers(getPalace(nnReal, 'Quan Lộc'));
+    renderReading(nnReal, makeExactProfile(1983, 5, 19, 4));
+    const nnRealNote = screen.getByTestId('career-relationship-source-8.45').textContent ?? '';
+    expect(nnRealNote).toMatch(/ngoại lệ thuận/i);
+    expect(nnRealNote).toMatch(/chỉ tham khảo chiếu, không tính như sao cư trực tiếp/i);
+    cleanup();
+
+    const ttReal = await fetchDeterministicBundle({ year: 1984, month: 3, day: 19, hour: 20 });
+    stripDirectMinorTriggers(getPalace(ttReal, 'Quan Lộc'));
+    renderReading(ttReal, makeExactProfile(1984, 3, 19, 20));
+    const ttRealNote = screen.getByTestId('career-relationship-source-8.45').textContent ?? '';
+    expect(ttRealNote).toMatch(/ngoại lệ đặc biệt/i);
+    expect(ttRealNote).toMatch(/Triệt Lộ/);
+    cleanup();
+
+    const plainReal = await fetchDeterministicBundle({ year: 1983, month: 1, day: 19, hour: 20 });
+    stripDirectMinorTriggers(getPalace(plainReal, 'Quan Lộc'));
+    renderReading(plainReal, makeExactProfile(1983, 1, 19, 20));
+    expect(screen.queryByTestId('career-relationship-source-8.45')).toBeNull();
+    const plainRealAbst = screen.getByTestId('chapter-abstention-nghe').textContent ?? '';
+    expect(plainRealAbst).toMatch(/Vô Chính Diệu/i);
+    expect(plainRealAbst).toMatch(/không tính như sao cư trực tiếp/i);
+    cleanup();
+
+    // Flip plain damped VCD -> adding Tuần Trung turns 8.45 Branch 3 ON!
+    const plainWithTuan = structuredClone(plainReal);
+    getPalace(plainWithTuan, 'Quan Lộc').tuanTrung = true;
+    renderReading(plainWithTuan, makeExactProfile(1983, 1, 19, 20));
+    expect(screen.getByTestId('career-relationship-source-8.45').textContent ?? '').toMatch(/Tuần Trung/);
+  });
+
+  it('New II.8 Quan Lộc single-star rules: real WASM matches flip cleanly on branch/brightness/blockers/borrowed-star non-promotion and keep rejected clauses OFF', async () => {
+    // 8.1 Tử Vi Ngọ Miếu -> Tý Bình -> blockers (Tuần, Kình, co-star, borrowed VCD)
+    const tvBase = await fetchDeterministicBundle({ year: 1983, month: 1, day: 3, hour: 20 });
+    stripDirectMinorTriggers(getPalace(tvBase, 'Quan Lộc'));
+    const profTv = makeExactProfile(1983, 1, 3, 20);
+    renderReading(tvBase, profTv);
+    const tvLove = screen.getByTestId('continuous-chapter-tinh-cam').textContent ?? '';
+    const tvNgoText = screen.getByTestId('career-relationship-source-8.1').textContent ?? '';
+    expect(tvNgoText).toMatch(/Ngọ/);
+    expect(tvNgoText).toMatch(/Miếu/);
+    expect(tvNgoText).toMatch(/mục 3\.1/);
+    expect(tvNgoText).not.toMatch(/chắc chắn|100%|nhất định sẽ|\bnên làm\b|\bnên tránh\b/i);
+    cleanup();
+
+    const tvTy = structuredClone(tvBase);
+    const qlTy = getPalace(tvTy, 'Quan Lộc');
+    qlTy.branchIndex = 0;
+    qlTy.branchVi = 'Tý';
+    qlTy.majorStars[0]!.brightness = 'Bình';
+    renderReading(tvTy, profTv);
+    const tvTyText = screen.getByTestId('career-relationship-source-8.1').textContent ?? '';
+    expect(tvTyText).not.toBe(tvNgoText);
+    expect(tvTyText).toMatch(/Tý/);
+    expect(tvTyText).toMatch(/Bình/);
+    expect(screen.getByTestId('continuous-chapter-tinh-cam').textContent ?? '').toBe(tvLove);
+    cleanup();
+
+    // Moving Tử Vi to borrowedMajorStars (VCD) MUST NOT promote it as direct 8.1 resident
+    const tvBorrowed = structuredClone(tvBase);
+    const qlBorrow = getPalace(tvBorrowed, 'Quan Lộc');
+    qlBorrow.borrowedMajorStars = structuredClone(qlBorrow.majorStars);
+    qlBorrow.majorStars = [];
+    qlBorrow.voChinhDieu = true;
+    renderReading(tvBorrowed, profTv);
+    expect(screen.queryByTestId('career-relationship-source-8.1')).toBeNull();
+    expect(screen.getByTestId('continuous-chapter-tinh-cam').textContent ?? '').toBe(tvLove);
+    cleanup();
+
+    // Adding Tuần Trung blocks 8.1
+    const tvTuan = structuredClone(tvBase);
+    getPalace(tvTuan, 'Quan Lộc').tuanTrung = true;
+    renderReading(tvTuan, profTv);
+    expect(screen.queryByTestId('career-relationship-source-8.1')).toBeNull();
+    expect(screen.getByTestId('continuous-chapter-tinh-cam').textContent ?? '').toBe(tvLove);
+    cleanup();
+
+    // 8.8 Thái Âm Dậu Miếu -> Mão Hãm -> Triệt blocker
+    const taBase = await fetchDeterministicBundle({ year: 1983, month: 1, day: 27, hour: 16 });
+    stripDirectMinorTriggers(getPalace(taBase, 'Quan Lộc'));
+    const profTa = makeExactProfile(1983, 1, 27, 16);
+    renderReading(taBase, profTa);
+    const taLove = screen.getByTestId('continuous-chapter-tinh-cam').textContent ?? '';
+    const taDauText = screen.getByTestId('career-relationship-source-8.8').textContent ?? '';
+    expect(taDauText).toMatch(/Dậu/);
+    expect(taDauText).toMatch(/Miếu/);
+    cleanup();
+
+    const taMao = structuredClone(taBase);
+    const qlMao = getPalace(taMao, 'Quan Lộc');
+    qlMao.branchIndex = 3;
+    qlMao.branchVi = 'Mão';
+    qlMao.majorStars[0]!.brightness = 'Hãm';
+    renderReading(taMao, profTa);
+    const taMaoText = screen.getByTestId('career-relationship-source-8.8').textContent ?? '';
+    expect(taMaoText).not.toBe(taDauText);
+    expect(taMaoText).toMatch(/Mão/);
+    expect(taMaoText).toMatch(/Hãm/);
+    expect(screen.getByTestId('continuous-chapter-tinh-cam').textContent ?? '').toBe(taLove);
+    cleanup();
+
+    const taTriet = structuredClone(taBase);
+    getPalace(taTriet, 'Quan Lộc').trietLo = true;
+    renderReading(taTriet, profTa);
+    expect(screen.queryByTestId('career-relationship-source-8.8')).toBeNull();
+    cleanup();
+
+    // 8.9 Tham Lang Thìn Vượng (wired) vs Tý Hãm (rejected safety clause)
+    const tlBase = await fetchDeterministicBundle({ year: 1984, month: 9, day: 27, hour: 20 });
+    stripDirectMinorTriggers(getPalace(tlBase, 'Quan Lộc'));
+    renderReading(tlBase, makeExactProfile(1984, 9, 27, 20));
+    expect(screen.getByTestId('career-relationship-source-8.9').textContent ?? '').toMatch(/Thìn/);
+    cleanup();
+
+    const tlRej = await fetchDeterministicBundle({ year: 1987, month: 5, day: 27, hour: 20 });
+    stripDirectMinorTriggers(getPalace(tlRej, 'Quan Lộc'));
+    renderReading(tlRej, makeExactProfile(1987, 5, 27, 20));
+    expect(screen.queryByTestId('career-relationship-source-8.9')).toBeNull();
+    cleanup();
+
+    // 8.10 Cự Môn Ngọ Vượng (wired) -> Tỵ (rejected)
+    const cmBase = await fetchDeterministicBundle({ year: 1984, month: 11, day: 27, hour: 20 });
+    stripDirectMinorTriggers(getPalace(cmBase, 'Quan Lộc'));
+    const profCm = makeExactProfile(1984, 11, 27, 20);
+    renderReading(cmBase, profCm);
+    expect(screen.getByTestId('career-relationship-source-8.10').textContent ?? '').toMatch(/Ngọ/);
+    cleanup();
+
+    const cmRej = structuredClone(cmBase);
+    const qlCmRej = getPalace(cmRej, 'Quan Lộc');
+    qlCmRej.branchIndex = 5;
+    qlCmRej.branchVi = 'Tỵ';
+    qlCmRej.majorStars[0]!.brightness = 'Hãm';
+    renderReading(cmRej, profCm);
+    expect(screen.queryByTestId('career-relationship-source-8.10')).toBeNull();
+    cleanup();
+
+    // 8.14 Phá Quân Thân Hãm -> adding Hóa Kỵ turns 8.14 OFF and 8.19 ON while Phu Thê stays byte-identical
+    const pqBase = await fetchDeterministicBundle({ year: 1983, month: 5, day: 11, hour: 0 });
+    stripDirectMinorTriggers(getPalace(pqBase, 'Quan Lộc'));
+    const profPq = makeExactProfile(1983, 5, 11, 0);
+    renderReading(pqBase, profPq);
+    const pqLove = screen.getByTestId('continuous-chapter-tinh-cam').textContent ?? '';
+    expect(screen.getByTestId('career-relationship-source-8.14').textContent ?? '').toMatch(/Thân/);
+    cleanup();
+
+    const pqKy = structuredClone(pqBase);
+    getPalace(pqKy, 'Quan Lộc').minorStars.push({
+      name: 'Hóa Kỵ',
+      isMajor: false,
+      elementVi: 'Thủy',
+      brightness: 'Bình',
+      sihuaTransform: null,
+      altSiloSihua: null,
+      isForked: false,
+    });
+    renderReading(pqKy, profPq);
+    expect(screen.queryByTestId('career-relationship-source-8.14')).toBeNull();
+    expect(screen.getByTestId('career-relationship-source-8.19')).toBeTruthy();
+    expect(screen.getByTestId('continuous-chapter-tinh-cam').textContent ?? '').toBe(pqLove);
+  });
+
+  it('New II.14 Phu Thê single-star rules: real WASM matches flip cleanly on blockers/borrowed stars/rejected branches while Quan Lộc stays 100% byte-identical', async () => {
+    // 14.1 Tử Vi Ngọ Miếu vs Tý Bình + Triệt/borrowed blockers
+    const ptTvNgo = await fetchDeterministicBundle({ year: 1987, month: 5, day: 27, hour: 20 });
+    stripDirectMinorTriggers(getPalace(ptTvNgo, 'Phu Thê'));
+    const profPtTv = makeExactProfile(1987, 5, 27, 20);
+    renderReading(ptTvNgo, profPtTv);
+    const baseCareerDom = screen.getByTestId('continuous-chapter-nghe').textContent ?? '';
+    const ptNgoText = screen.getByTestId('career-relationship-source-14.1').textContent ?? '';
+    expect(ptNgoText).toMatch(/Ngọ/);
+    expect(ptNgoText).toMatch(/Miếu/);
+    expect(ptNgoText).not.toMatch(/chắc chắn|100%|nhất định sẽ|\bnên làm\b|\bnên tránh\b/i);
+    cleanup();
+
+    const ptTvBorrowed = structuredClone(ptTvNgo);
+    const ptB = getPalace(ptTvBorrowed, 'Phu Thê');
+    ptB.borrowedMajorStars = structuredClone(ptB.majorStars);
+    ptB.majorStars = [];
+    ptB.voChinhDieu = true;
+    renderReading(ptTvBorrowed, profPtTv);
+    expect(screen.queryByTestId('career-relationship-source-14.1')).toBeNull();
+    expect(screen.getByTestId('chapter-abstention-tinh-cam').textContent ?? '').toMatch(/sao mượn/i);
+    expect(screen.getByTestId('continuous-chapter-nghe').textContent ?? '').toBe(baseCareerDom);
+    cleanup();
+
+    const ptTvTriet = structuredClone(ptTvNgo);
+    getPalace(ptTvTriet, 'Phu Thê').trietLo = true;
+    renderReading(ptTvTriet, profPtTv);
+    expect(screen.queryByTestId('career-relationship-source-14.1')).toBeNull();
+    expect(screen.getByTestId('chapter-abstention-tinh-cam').textContent ?? '').toMatch(/Triệt Lộ/i);
+    expect(screen.getByTestId('continuous-chapter-nghe').textContent ?? '').toBe(baseCareerDom);
+    cleanup();
+
+    // 14.4 Vũ Khúc Tuất Miếu -> Tuần blocker
+    const ptVk = await fetchDeterministicBundle({ year: 1996, month: 1, day: 11, hour: 0 });
+    stripDirectMinorTriggers(getPalace(ptVk, 'Phu Thê'));
+    const profVk = makeExactProfile(1996, 1, 11, 0);
+    renderReading(ptVk, profVk);
+    const vkCareer = screen.getByTestId('continuous-chapter-nghe').textContent ?? '';
+    const vkText = screen.getByTestId('career-relationship-source-14.4').textContent ?? '';
+    expect(vkText).toMatch(/Tuất/);
+    expect(vkText).toMatch(/Miếu/);
+    cleanup();
+
+    const vkTuan = structuredClone(ptVk);
+    getPalace(vkTuan, 'Phu Thê').tuanTrung = true;
+    renderReading(vkTuan, profVk);
+    expect(screen.queryByTestId('career-relationship-source-14.4')).toBeNull();
+    expect(screen.getByTestId('continuous-chapter-nghe').textContent ?? '').toBe(vkCareer);
+    cleanup();
+
+    // 14.5 Thái Dương Ngọ Miếu vs Tuất Hãm
+    const ptSunBright = await fetchDeterministicBundle({ year: 1983, month: 1, day: 11, hour: 8 });
+    stripDirectMinorTriggers(getPalace(ptSunBright, 'Phu Thê'));
+    renderReading(ptSunBright, makeExactProfile(1983, 1, 11, 8));
+    const sunBrightText = screen.getByTestId('career-relationship-source-14.5').textContent ?? '';
+    expect(sunBrightText).toMatch(/Ngọ/);
+    expect(sunBrightText).toMatch(/Miếu/);
+    cleanup();
+
+    const ptSunHam = await fetchDeterministicBundle({ year: 1983, month: 1, day: 11, hour: 0 });
+    stripDirectMinorTriggers(getPalace(ptSunHam, 'Phu Thê'));
+    renderReading(ptSunHam, makeExactProfile(1983, 1, 11, 0));
+    const sunHamText = screen.getByTestId('career-relationship-source-14.5').textContent ?? '';
+    expect(sunHamText).not.toBe(sunBrightText);
+    expect(sunHamText).toMatch(/Tuất/);
+    expect(sunHamText).toMatch(/Hãm/);
+    cleanup();
+
+    // 14.10 Cự Môn Hợi Đắc (wired) -> Thìn (rejected safety divorce-count)
+    const ptCm = await fetchDeterministicBundle({ year: 1983, month: 7, day: 27, hour: 12 });
+    stripDirectMinorTriggers(getPalace(ptCm, 'Phu Thê'));
+    const profPtCm = makeExactProfile(1983, 7, 27, 12);
+    renderReading(ptCm, profPtCm);
+    expect(screen.getByTestId('career-relationship-source-14.10').textContent ?? '').toMatch(/Hợi/);
+    cleanup();
+
+    const ptCmRej = structuredClone(ptCm);
+    const pCm = getPalace(ptCmRej, 'Phu Thê');
+    pCm.branchIndex = 4;
+    pCm.branchVi = 'Thìn';
+    pCm.majorStars[0]!.brightness = 'Hãm';
+    renderReading(ptCmRej, profPtCm);
+    expect(screen.queryByTestId('career-relationship-source-14.10')).toBeNull();
+    cleanup();
+
+    // 14.14 Phá Quân Ngọ Miếu (wired) -> Dần (rejected safety)
+    const ptPq = await fetchDeterministicBundle({ year: 1983, month: 5, day: 3, hour: 16 });
+    stripDirectMinorTriggers(getPalace(ptPq, 'Phu Thê'));
+    const profPtPq = makeExactProfile(1983, 5, 3, 16);
+    renderReading(ptPq, profPtPq);
+    expect(screen.getByTestId('career-relationship-source-14.14').textContent ?? '').toMatch(/Ngọ/);
+    cleanup();
+
+    const ptPqRej = structuredClone(ptPq);
+    const pPq = getPalace(ptPqRej, 'Phu Thê');
+    pPq.branchIndex = 2;
+    pPq.branchVi = 'Dần';
+    pPq.majorStars[0]!.brightness = 'Hãm';
+    renderReading(ptPqRej, profPtPq);
+    expect(screen.queryByTestId('career-relationship-source-14.14')).toBeNull();
+    cleanup();
+
+    // Fully rejected Phu Thê sections: 14.9 Tham Lang and 14.12 Thiên Lương MUST stay abstained
+    const ptRej149 = await fetchDeterministicBundle({ year: 1984, month: 11, day: 27, hour: 8 });
+    stripDirectMinorTriggers(getPalace(ptRej149, 'Phu Thê'));
+    renderReading(ptRej149, makeExactProfile(1984, 11, 27, 8));
+    expect(screen.queryByTestId('career-relationship-source-14.9')).toBeNull();
+    expect(screen.getByTestId('chapter-abstention-tinh-cam')).toBeTruthy();
+    cleanup();
+
+    const ptRej1412 = await fetchDeterministicBundle({ year: 1983, month: 1, day: 19, hour: 12 });
+    stripDirectMinorTriggers(getPalace(ptRej1412, 'Phu Thê'));
+    renderReading(ptRej1412, makeExactProfile(1983, 1, 19, 12));
+    expect(screen.queryByTestId('career-relationship-source-14.12')).toBeNull();
+    expect(screen.getByTestId('chapter-abstention-tinh-cam')).toBeTruthy();
+  });
+});
