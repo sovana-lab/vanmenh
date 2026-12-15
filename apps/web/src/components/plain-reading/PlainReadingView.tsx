@@ -18,6 +18,7 @@ import { InlineStarRatingBar, type FeedbackChartContext } from '../FeedbackWidge
 import { LifeCardSheetBody } from './LifeCardSheet';
 import { careerSourceComparison } from './careerSourceComparison';
 import { selfSourceReading } from './selfSourceReading';
+import { wealthSourceReadings } from './wealthSourceReadings';
 import {
   buildPlainReadingModel,
   dateOnlySymbols,
@@ -100,6 +101,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
   if (!model) return <DateReading {...props} />;
 
   const selfReading = selfSourceReading(bundle);
+  const wealthReadings = wealthSourceReadings(bundle);
   const basis = model.overallScholarlyBasis;
   const birthHour = describeBirthHour(profile);
   const year = bundle.activeSheet.luuNienSummary;
@@ -180,6 +182,12 @@ export function PlainReadingView(props: PlainReadingViewProps) {
                   <Icon size={18} aria-hidden="true" className="text-[var(--astral-gold-ink)]" />{card.titleVi}
                 </h3>
                 <LifeCardSheetBody card={card} onOpenBoardPalace={onOpenBoard} />
+                {card.id === 'tien-bac' && wealthReadings.map(note => (
+                  <div key={note.section} data-testid={`wealth-source-${note.section}`} className="space-y-3 pt-4">
+                    <p className="vm-plain-prose">{note.reading}</p>
+                    <details><summary className="vm-plain-link">Xem cơ sở {note.palace}</summary><p className="vm-plain-prose">{note.source}</p></details>
+                  </div>
+                ))}
                 {comparison && (
                   <p data-testid="career-source-comparison" className="vm-plain-prose text-[var(--ink-secondary)]">
                     {comparison}

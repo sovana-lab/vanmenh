@@ -45,3 +45,14 @@ Nguồn: Tân Biên phần II mục 6.1.1, văn bản địa phương dòng 7999
 Bằng chứng phân tầng: nguồn là đoạn sách nêu trên; test tạo lá số tổng hợp 15 mỗi tháng năm 1995, 12 giờ chi tại Hà Nội bằng `computeServerChartBundle` sau khi nạp WASM, tìm hai lời luận khác nhau và render cả hai bằng DOM jsdom, kiểm tra nguồn trong DOM. Trường hợp mất giờ và sao mượn được biến đổi từ bundle sinh thật để kiểm nhánh âm; đó là kiểm điều kiện, không phải lá số độc lập. Không dùng browser hay server. Còn thiếu xác minh toàn diện điều kiện hội hợp và các nhánh Mệnh/Thân/Phúc Đức khác.
 
 II.8.29 Thất Sát và Hóa Quyền vẫn chỉ được thử bằng fixture tự gắn sao; chưa chứng minh WASM sinh được hoặc không thể sinh được tổ hợp này, chưa có bằng chứng WASM/DOM cho mục đó.
+
+## Tài–Điền · hai điều kiện offline
+
+| Nguồn đã đối chiếu | Điều kiện thực thi | Diễn ý |
+| --- | --- | --- |
+| Tân Biên II.7.22, dòng 9571 | Lộc Tồn cư trực tiếp Điền Trạch | Nhà đất tự gây dựng được nhấn mạnh hơn phần thừa kế. |
+| Tân Biên II.12.24, dòng 12295 | Thiên Mã cư trực tiếp Tài Bạch | Gắn việc tạo thu nhập với phương xa, không bảo đảm thu nhập. |
+
+Cả hai chỉ áp dụng Nam Phái, có giờ, không che invariant; bỏ khi có Tuần/Triệt, Kình Dương hoặc Hóa Kỵ tại cung. Chỉ sao cư trực tiếp được tính, không dùng sao mượn. Nguồn dự phòng II.7.33 và II.12.39 chưa triển khai, chưa kiểm chứng các tiền đề bổ sung.
+
+Bằng chứng WASM/DOM: `wealth-source-wasm.test.ts` tính các đầu vào tổng hợp 15 mỗi tháng năm 1995, giờ chẵn, Hà Nội, đến khi tìm được mẫu dương cho mỗi điều kiện; hai nội dung và locator tương ứng hiện trong DOM jsdom. Cận sai dùng **bundle biến đổi từ mẫu tính thật**: chuyển sao sang cung khác, chỉ để sao mượn, thêm Tuần, và xóa giờ; không coi các bundle biến đổi là lá số engine sinh. Test này và `continuous-reading.test.tsx` đạt 4/4; typecheck web đạt. Không dùng browser, server hay network.
