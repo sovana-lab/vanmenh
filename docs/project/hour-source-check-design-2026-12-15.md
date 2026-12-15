@@ -33,7 +33,7 @@ Probe tạm (đã xoá) gọi `computeServerChartBundle` với `lateZiPolicy: 'n
 
 Vì vậy không được gọi Năm–Tháng–Ngày là "ba trụ bất biến" chỉ vì placeholder 12:00. Nhãn UI đổi thành "3 trụ theo ngày · chưa khóa giờ" kèm cảnh báo tiết khí/23–01; payload agent thêm `bazi.basis` (`NOON_PLACEHOLDER`) và `caveatVi`. Cùng một canh chưa chắc cùng trụ: canh Tý vắt 23:00–00:59 có thể khác Trụ Ngày, nên màn mới không mở khóa khung.
 
-## Lô chốt 2 (sau `3b6d2d3`, commit local)
+## Lô chốt 2 (sau `3b6d2d3`, commit `96400cd`)
 
 Hai đường hiểu nhầm còn lại đã xử lý, vẫn offline và không đổi contract mạng:
 
