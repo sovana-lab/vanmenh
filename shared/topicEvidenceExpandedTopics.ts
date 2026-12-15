@@ -14,6 +14,14 @@ import type {
   IndependentDirection,
 } from './groundedReadingTypes.js';
 import { matchDirectPairReading } from './pairReadings.js';
+import {
+  extractExpandedAnnualRulesForTarget,
+  extractExpandedDienTrachRules,
+  extractExpandedMenhRules,
+  extractExpandedPhucDucRules,
+  extractExpandedTaiBachRules,
+  hasPalaceResident,
+} from './tanBienExpandedRules.js';
 import type {
   TopicAnnualInput,
   TopicChartInput,
@@ -64,7 +72,7 @@ const ANNUAL_SAT_BLOCKERS = new Set([
 ]);
 
 function hasResident(palace: TopicPalaceInput, name: string): boolean {
-  return [...palace.majorStars, ...palace.minorStars].some((s) => s.name === name);
+  return hasPalaceResident(palace, name);
 }
 
 function isPalaceClear(palace: TopicPalaceInput, extraBlockers: readonly string[] = []): boolean {
@@ -197,10 +205,13 @@ export function extractBanThanEvidence(
   const blockers: EvidenceBlockedRule[] = [];
   const extraAllowedSourceIds: string[] = [];
   const seenRuleIds = new Set<string>();
+  const seenSectionTerm = new Set<string>();
 
   const pushRule = (rule: EvidenceMatchedRule) => {
-    if (seenRuleIds.has(rule.ruleId)) return;
+    const sk = `${rule.palace}|${rule.section}|${rule.term}`;
+    if (seenRuleIds.has(rule.ruleId) || seenSectionTerm.has(sk)) return;
     seenRuleIds.add(rule.ruleId);
+    seenSectionTerm.add(sk);
     rules.push(rule);
   };
   const pushSource = (sid: string) => {
@@ -431,6 +442,13 @@ export function extractBanThanEvidence(
     }
   }
 
+  // 1c. Expanded verified Mệnh 12 remaining major stars (+14 rules, completing 14/14 in II.4.2.1–14)
+  if (menh && menhPf) {
+    const expMenh = extractExpandedMenhRules(menh, menhPf, thanCue, thanExtras, kit);
+    for (const sid of expMenh.extraAllowedSourceIds) pushSource(sid);
+    for (const r of expMenh.rules) pushRule(r);
+  }
+
   // 2. Phúc Đức: selfSourceReading.ts + selfFocusReadings.ts parity
   if (pd && pdPf) {
     const pdMajors = pd.majorStars;
@@ -654,6 +672,11 @@ export function extractBanThanEvidence(
       }
     }
 
+    // 2c-ext. Expanded verified Phúc Đức solo, pair, and Hóa Lộc rules (+7: 6.1.1, 6.1.3×2, 6.1.7, 6.1.8, 6.1.12, 6.1.22)
+    const expPd = extractExpandedPhucDucRules(pd, pdPf, kit);
+    for (const sid of expPd.extraAllowedSourceIds) pushSource(sid);
+    for (const r of expPd.rules) pushRule(r);
+
     // 2d. Hóa Kỵ at Phúc Đức: II.6.1.43 (Nhật–Nguyệt–Kỵ Sửu/Mùi positive flip) vs II.6.1.25 (general)
     const pdResidents = [...pd.majorStars, ...pd.minorStars];
     const kyStar = pdResidents.find((s) => s.name === 'Hóa Kỵ' || s.sihuaTransform === 'Hóa Kỵ');
@@ -787,10 +810,13 @@ export function extractTaiDienEvidence(
   const blockers: EvidenceBlockedRule[] = [];
   const extraAllowedSourceIds: string[] = [];
   const seenRuleIds = new Set<string>();
+  const seenSectionTerm = new Set<string>();
 
   const pushRule = (rule: EvidenceMatchedRule) => {
-    if (seenRuleIds.has(rule.ruleId)) return;
+    const sk = `${rule.palace}|${rule.section}|${rule.term}`;
+    if (seenRuleIds.has(rule.ruleId) || seenSectionTerm.has(sk)) return;
     seenRuleIds.add(rule.ruleId);
+    seenSectionTerm.add(sk);
     rules.push(rule);
   };
   const pushSource = (sid: string) => {
@@ -1117,6 +1143,11 @@ export function extractTaiDienEvidence(
       }
     }
 
+    // Expanded Tài Bạch rules (+11: 12.1–8, 12.12, 12.14, 12.39)
+    const expTb = extractExpandedTaiBachRules(taiBach, tbPf, kit);
+    for (const sid of expTb.extraAllowedSourceIds) pushSource(sid);
+    for (const r of expTb.rules) pushRule(r);
+
     // II.12.23 Hóa Kỵ Tài Bạch ("Tán tài"), guarded against II.3.26 exceptions
     const tbResidents = [...taiBach.majorStars, ...taiBach.minorStars];
     const tbKy = tbResidents.find((s) => s.name === 'Hóa Kỵ' || s.sihuaTransform === 'Hóa Kỵ');
@@ -1382,6 +1413,11 @@ export function extractTaiDienEvidence(
       }
     }
 
+    // Expanded Điền Trạch rules (+8: 7.1, 7.3, 7.4, 7.5, 7.8, 7.11, 7.26, 7.29; II.7.31 stays BLOCKED!)
+    const expDt = extractExpandedDienTrachRules(dienTrach, dtPf, kit);
+    for (const sid of expDt.extraAllowedSourceIds) pushSource(sid);
+    for (const r of expDt.rules) pushRule(r);
+
     // II.7.25 Hóa Kỵ Điền Trạch — POSITIVE polarity ("Nhà đất bền vững")
     const dtResidents = [...dienTrach.majorStars, ...dienTrach.minorStars];
     const dtKy = dtResidents.find((s) => s.name === 'Hóa Kỵ' || s.sihuaTransform === 'Hóa Kỵ');
@@ -1621,126 +1657,158 @@ export function extractTheoNamEvidence(
           { scopeLabelVi: `Tiểu hạn năm ${annual.targetYear}`, scopeSlug: 'tieu-han', palace: minor, pf: minorPf },
         ];
 
+  const seenAnnualKeys = new Set<string>();
+  const pushAnnualRule = (r: EvidenceMatchedRule) => {
+    const k = `${r.placementVi.split(' — ')[0]}|${r.section}|${r.palace}`;
+    if (seenAnnualKeys.has(k)) return;
+    seenAnnualKeys.add(k);
+    rules.push(r);
+  };
+
   for (const { scopeLabelVi, scopeSlug, palace, pf } of targets) {
-    if (palace.voChinhDieu || !isClearOfAnnualSat(palace)) {
+    if (!isClearOfAnnualSat(palace)) {
       blockers.push(...describeAnnualFocusBlockers(palace, scopeSlug));
       continue;
     }
 
-    const tt = palace.majorStars.find((s) => s.name === 'Thiên Tướng');
-    if (tt) {
-      if (hasResident(palace, 'Thiên Khôi') && hasResident(palace, 'Thiên Hình')) {
-        blockers.push({
-          ruleId: `BLOCK-annual-${scopeSlug}-KHOI-HINH`,
-          system: 'tuvi-nam-phai',
-          palace: palace.palaceName,
-          blockerCode: 'khoi_hinh',
-          reasonVi: `Cung nhập hạn ${palace.palaceName} (${palace.branchVi}) có Thiên Khôi và Thiên Hình đồng cung nên chặn quy tắc Thiên Tướng nhập hạn mục III.3.2.11.`,
-          status: 'blocked',
-        });
-      } else {
-        const brRaw = tt.brightness ?? '';
-        const brVi = kit.formatBrightnessVi(tt.brightness);
-        if (BRIGHT_RAW.has(brRaw)) {
+    if (palace.voChinhDieu) {
+      blockers.push(...describeAnnualFocusBlockers(palace, scopeSlug));
+    } else {
+      const tt = palace.majorStars.find((s) => s.name === 'Thiên Tướng');
+      if (tt) {
+        if (hasResident(palace, 'Thiên Khôi') && hasResident(palace, 'Thiên Hình')) {
+          blockers.push({
+            ruleId: `BLOCK-annual-${scopeSlug}-KHOI-HINH`,
+            system: 'tuvi-nam-phai',
+            palace: palace.palaceName,
+            blockerCode: 'khoi_hinh',
+            reasonVi: `Cung nhập hạn ${palace.palaceName} (${palace.branchVi}) có Thiên Khôi và Thiên Hình đồng cung nên chặn quy tắc Thiên Tướng nhập hạn mục III.3.2.11.`,
+            status: 'blocked',
+          });
+        } else {
+          const brRaw = tt.brightness ?? '';
+          const brVi = kit.formatBrightnessVi(tt.brightness);
+          if (BRIGHT_RAW.has(brRaw)) {
+            pushSource('TB-III.2.1');
+            pushSource('TB-III.3.1');
+            pushSource('TB-II.3.11');
+            pushAnnualRule({
+              ruleId: `TB-III.3.2.11-${scopeSlug}-thien-tuong-sang-${kit.slugifyId(palace.branchVi)}`,
+              system: 'tuvi-nam-phai',
+              section: 'III.3.2.11',
+              sourceId: 'TB-III.3.2.11',
+              sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần III mục 3.2.11, 2.1 và 3.1; đối chiếu độ sáng tại phần II mục 3.11',
+              palace: palace.palaceName,
+              term: 'Thiên Tướng',
+              conditionVi: `${scopeLabelVi} nhập cung ${palace.palaceName} (${palace.branchVi}) có Thiên Tướng độ ${brVi ?? brRaw}`,
+              placementVi: `${scopeLabelVi} — ${kit.describePalacePlacement(palace, ['Thiên Tướng'])}`,
+              flipConditionVi:
+                'Điều kiện làm đổi lời luận: nếu cung nhập hạn gặp Tuần, Triệt (cũng làm đổi nhịp nửa đầu/nửa sau theo mục III.3.1), Kình Dương, Đà La, Hỏa/Linh, Địa Không/Địa Kiếp, Hóa Kỵ hoặc bộ Thiên Khôi – Thiên Hình đồng cung thì cách đọc này bị chặn; vị trí Hãm tại Mão/Dậu đổi sắc thái; không áp dụng khi sao chỉ là sao mượn, thiếu giờ sinh hoặc đổi phái.',
+              meaningVi:
+                'Thiên Tướng (Nam Đẩu tinh) ở vị trí sáng khi nhập hạn, sạch sát tinh và Tuần/Triệt: nguồn nhận xét thuận nhịp cho việc mưu sự trong phạm vi cung nhập hạn, tác động rõ nét hơn về nửa sau giai đoạn (mục III.3.1). Đây là diễn ý tham khảo, không bảo đảm kết quả hay tài lộc.',
+              direction: 'steady',
+              status: 'matched',
+              factIds: factIdsForStars(pf, ['Thiên Tướng'], [scopeFactId]),
+            });
+          } else if (DIM_RAW.has(brRaw) && ['Mão', 'Dậu'].includes(palace.branchVi)) {
+            pushSource('TB-III.2.1');
+            pushSource('TB-III.3.1');
+            pushSource('TB-II.3.11');
+            pushAnnualRule({
+              ruleId: `TB-III.3.2.11-${scopeSlug}-thien-tuong-ham-${kit.slugifyId(palace.branchVi)}`,
+              system: 'tuvi-nam-phai',
+              section: 'III.3.2.11',
+              sourceId: 'TB-III.3.2.11',
+              sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần III mục 3.2.11, 2.1 và 3.1; đối chiếu độ Hãm tại phần II mục 3.11',
+              palace: palace.palaceName,
+              term: 'Thiên Tướng',
+              conditionVi: `${scopeLabelVi} nhập cung ${palace.palaceName} (${palace.branchVi}) có Thiên Tướng độ Hãm`,
+              placementVi: `${scopeLabelVi} — ${kit.describePalacePlacement(palace, ['Thiên Tướng'])}`,
+              flipConditionVi:
+                'Điều kiện làm đổi lời luận: nếu Thiên Tướng Hãm nhập hạn gặp thêm sát tinh (Kình/Đà/Hỏa/Linh/Không/Kiếp), Hóa Kỵ, Tuần/Triệt hoặc bộ Thiên Khôi – Thiên Hình thì mức trở ngại đổi hẳn nên quy tắc này bị chặn; khác với vị trí Miếu/Vượng/Đắc; không áp dụng cho sao mượn, thiếu giờ sinh hoặc đổi phái.',
+              meaningVi:
+                'Thiên Tướng ở vị trí Hãm khi nhập hạn nhưng chưa gặp sát tinh, Tuần/Triệt hay Khôi–Hình đồng cung: nguồn nhận xét không đáng lo ngại khi giữ nhịp thận trọng trong phạm vi cung nhập hạn (Nam Đẩu tinh thường rõ hơn về nửa sau giai đoạn theo mục III.3.1). Đây là diễn ý có điều kiện, không dự báo biến cố.',
+              direction: 'undetermined',
+              status: 'matched',
+              factIds: factIdsForStars(pf, ['Thiên Tướng'], [scopeFactId]),
+            });
+          }
+        }
+      }
+
+      const ts = palace.majorStars.find((s) => s.name === 'Thất Sát');
+      if (ts) {
+        const brRaw = ts.brightness ?? '';
+        if (DIM_RAW.has(brRaw)) {
+          blockers.push({
+            ruleId: `BLOCK-annual-${scopeSlug}-THAT-SAT-HAM`,
+            system: 'tuvi-nam-phai',
+            palace: palace.palaceName,
+            blockerCode: 'that_sat_ham_blocked',
+            reasonVi: `Thất Sát ở vị trí Hãm tại cung nhập hạn ${palace.palaceName} (${palace.branchVi}) bị chặn không diễn giải theo chính sách an toàn mục III.3.2.13.`,
+            status: 'blocked',
+          });
+        } else if (
+          hasResident(palace, 'Đại Hao') ||
+          hasResident(palace, 'Tiểu Hao') ||
+          hasResident(palace, 'Thiên Hình')
+        ) {
+          blockers.push({
+            ruleId: `BLOCK-annual-${scopeSlug}-HAO-OR-HINH`,
+            system: 'tuvi-nam-phai',
+            palace: palace.palaceName,
+            blockerCode: 'song_hao_or_thien_hinh',
+            reasonVi: `Cung nhập hạn ${palace.palaceName} (${palace.branchVi}) có Đại Hao, Tiểu Hao hoặc Thiên Hình đồng cung nên chặn quy tắc Thất Sát nhập hạn mục III.3.2.13.`,
+            status: 'blocked',
+          });
+        } else if (BRIGHT_RAW.has(brRaw)) {
+          const brVi = kit.formatBrightnessVi(ts.brightness);
+          const danThanNote = ['Dần', 'Thân'].includes(palace.branchVi)
+            ? ' Tại vị trí Dần/Thân, nguồn nhấn thêm tiến độ xử lý việc trọng tâm có phần nhanh hơn.'
+            : '';
           pushSource('TB-III.2.1');
           pushSource('TB-III.3.1');
-          pushSource('TB-II.3.11');
-          rules.push({
-            ruleId: `TB-III.3.2.11-${scopeSlug}-thien-tuong-sang-${kit.slugifyId(palace.branchVi)}`,
+          pushSource('TB-II.3.13');
+          pushAnnualRule({
+            ruleId: `TB-III.3.2.13-${scopeSlug}-that-sat-sang-${kit.slugifyId(palace.branchVi)}`,
             system: 'tuvi-nam-phai',
-            section: 'III.3.2.11',
-            sourceId: 'TB-III.3.2.11',
-            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần III mục 3.2.11, 2.1 và 3.1; đối chiếu độ sáng tại phần II mục 3.11',
+            section: 'III.3.2.13',
+            sourceId: 'TB-III.3.2.13',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần III mục 3.2.13, 2.1 và 3.1; đối chiếu độ sáng tại phần II mục 3.13',
             palace: palace.palaceName,
-            term: 'Thiên Tướng',
-            conditionVi: `${scopeLabelVi} nhập cung ${palace.palaceName} (${palace.branchVi}) có Thiên Tướng độ ${brVi ?? brRaw}`,
-            placementVi: `${scopeLabelVi} — ${kit.describePalacePlacement(palace, ['Thiên Tướng'])}`,
+            term: 'Thất Sát',
+            conditionVi: `${scopeLabelVi} nhập cung ${palace.palaceName} (${palace.branchVi}) có Thất Sát độ ${brVi ?? brRaw}`,
+            placementVi: `${scopeLabelVi} — ${kit.describePalacePlacement(palace, ['Thất Sát'])}`,
             flipConditionVi:
-              'Điều kiện làm đổi lời luận: nếu cung nhập hạn gặp Tuần, Triệt (cũng làm đổi nhịp nửa đầu/nửa sau theo mục III.3.1), Kình Dương, Đà La, Hỏa/Linh, Địa Không/Địa Kiếp, Hóa Kỵ hoặc bộ Thiên Khôi – Thiên Hình đồng cung thì cách đọc này bị chặn; vị trí Hãm tại Mão/Dậu đổi sắc thái; không áp dụng khi sao chỉ là sao mượn, thiếu giờ sinh hoặc đổi phái.',
-            meaningVi:
-              'Thiên Tướng (Nam Đẩu tinh) ở vị trí sáng khi nhập hạn, sạch sát tinh và Tuần/Triệt: nguồn nhận xét thuận nhịp cho việc mưu sự trong phạm vi cung nhập hạn, tác động rõ nét hơn về nửa sau giai đoạn (mục III.3.1). Đây là diễn ý tham khảo, không bảo đảm kết quả hay tài lộc.',
+              'Điều kiện làm đổi lời luận: chỉ áp dụng khi Thất Sát ở vị trí sáng (Miếu/Vượng/Đắc); vị trí Hãm (Mão/Dậu/Thìn/Tuất) bị chặn không diễn giải; đồng thời bị chặn nếu cung nhập hạn có Kình Dương, Đà La, Hỏa/Linh, Địa Không/Địa Kiếp, Hóa Kỵ, Đại/Tiểu Hao, Thiên Hình hoặc Tuần/Triệt; không áp dụng cho sao mượn, thiếu giờ sinh hoặc đổi phái.',
+            meaningVi: `Thất Sát (Nam Đẩu tinh) ở vị trí sáng khi nhập hạn, sạch sát tinh, Song Hao, Thiên Hình và Tuần/Triệt: nguồn nhận xét thuận cho việc giữ hòa khí và xử lý việc trọng tâm trong phạm vi cung nhập hạn, rõ nét hơn về nửa sau giai đoạn (mục III.3.1).${danThanNote} Đây là diễn ý tham khảo, không bảo đảm diễn biến xảy ra.`,
             direction: 'steady',
             status: 'matched',
-            factIds: factIdsForStars(pf, ['Thiên Tướng'], [scopeFactId]),
-          });
-        } else if (DIM_RAW.has(brRaw) && ['Mão', 'Dậu'].includes(palace.branchVi)) {
-          pushSource('TB-III.2.1');
-          pushSource('TB-III.3.1');
-          pushSource('TB-II.3.11');
-          rules.push({
-            ruleId: `TB-III.3.2.11-${scopeSlug}-thien-tuong-ham-${kit.slugifyId(palace.branchVi)}`,
-            system: 'tuvi-nam-phai',
-            section: 'III.3.2.11',
-            sourceId: 'TB-III.3.2.11',
-            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần III mục 3.2.11, 2.1 và 3.1; đối chiếu độ Hãm tại phần II mục 3.11',
-            palace: palace.palaceName,
-            term: 'Thiên Tướng',
-            conditionVi: `${scopeLabelVi} nhập cung ${palace.palaceName} (${palace.branchVi}) có Thiên Tướng độ Hãm`,
-            placementVi: `${scopeLabelVi} — ${kit.describePalacePlacement(palace, ['Thiên Tướng'])}`,
-            flipConditionVi:
-              'Điều kiện làm đổi lời luận: nếu Thiên Tướng Hãm nhập hạn gặp thêm sát tinh (Kình/Đà/Hỏa/Linh/Không/Kiếp), Hóa Kỵ, Tuần/Triệt hoặc bộ Thiên Khôi – Thiên Hình thì mức trở ngại đổi hẳn nên quy tắc này bị chặn; khác với vị trí Miếu/Vượng/Đắc; không áp dụng cho sao mượn, thiếu giờ sinh hoặc đổi phái.',
-            meaningVi:
-              'Thiên Tướng ở vị trí Hãm khi nhập hạn nhưng chưa gặp sát tinh, Tuần/Triệt hay Khôi–Hình đồng cung: nguồn nhận xét không đáng lo ngại khi giữ nhịp thận trọng trong phạm vi cung nhập hạn (Nam Đẩu tinh thường rõ hơn về nửa sau giai đoạn theo mục III.3.1). Đây là diễn ý có điều kiện, không dự báo biến cố.',
-            direction: 'undetermined',
-            status: 'matched',
-            factIds: factIdsForStars(pf, ['Thiên Tướng'], [scopeFactId]),
+            factIds: factIdsForStars(pf, ['Thất Sát'], [scopeFactId]),
           });
         }
       }
     }
 
-    const ts = palace.majorStars.find((s) => s.name === 'Thất Sát');
-    if (ts) {
-      const brRaw = ts.brightness ?? '';
-      if (DIM_RAW.has(brRaw)) {
-        blockers.push({
-          ruleId: `BLOCK-annual-${scopeSlug}-THAT-SAT-HAM`,
-          system: 'tuvi-nam-phai',
-          palace: palace.palaceName,
-          blockerCode: 'that_sat_ham_blocked',
-          reasonVi: `Thất Sát ở vị trí Hãm tại cung nhập hạn ${palace.palaceName} (${palace.branchVi}) bị chặn không diễn giải theo chính sách an toàn mục III.3.2.13.`,
-          status: 'blocked',
-        });
-      } else if (
-        hasResident(palace, 'Đại Hao') ||
-        hasResident(palace, 'Tiểu Hao') ||
-        hasResident(palace, 'Thiên Hình')
-      ) {
-        blockers.push({
-          ruleId: `BLOCK-annual-${scopeSlug}-HAO-OR-HINH`,
-          system: 'tuvi-nam-phai',
-          palace: palace.palaceName,
-          blockerCode: 'song_hao_or_thien_hinh',
-          reasonVi: `Cung nhập hạn ${palace.palaceName} (${palace.branchVi}) có Đại Hao, Tiểu Hao hoặc Thiên Hình đồng cung nên chặn quy tắc Thất Sát nhập hạn mục III.3.2.13.`,
-          status: 'blocked',
-        });
-      } else if (BRIGHT_RAW.has(brRaw)) {
-        const brVi = kit.formatBrightnessVi(ts.brightness);
-        const danThanNote = ['Dần', 'Thân'].includes(palace.branchVi)
-          ? ' Tại vị trí Dần/Thân, nguồn nhấn thêm tiến độ xử lý việc trọng tâm có phần nhanh hơn.'
-          : '';
-        pushSource('TB-III.2.1');
-        pushSource('TB-III.3.1');
-        pushSource('TB-II.3.13');
-        rules.push({
-          ruleId: `TB-III.3.2.13-${scopeSlug}-that-sat-sang-${kit.slugifyId(palace.branchVi)}`,
-          system: 'tuvi-nam-phai',
-          section: 'III.3.2.13',
-          sourceId: 'TB-III.3.2.13',
-          sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần III mục 3.2.13, 2.1 và 3.1; đối chiếu độ sáng tại phần II mục 3.13',
-          palace: palace.palaceName,
-          term: 'Thất Sát',
-          conditionVi: `${scopeLabelVi} nhập cung ${palace.palaceName} (${palace.branchVi}) có Thất Sát độ ${brVi ?? brRaw}`,
-          placementVi: `${scopeLabelVi} — ${kit.describePalacePlacement(palace, ['Thất Sát'])}`,
-          flipConditionVi:
-            'Điều kiện làm đổi lời luận: chỉ áp dụng khi Thất Sát ở vị trí sáng (Miếu/Vượng/Đắc); vị trí Hãm (Mão/Dậu/Thìn/Tuất) bị chặn không diễn giải; đồng thời bị chặn nếu cung nhập hạn có Kình Dương, Đà La, Hỏa/Linh, Địa Không/Địa Kiếp, Hóa Kỵ, Đại/Tiểu Hao, Thiên Hình hoặc Tuần/Triệt; không áp dụng cho sao mượn, thiếu giờ sinh hoặc đổi phái.',
-          meaningVi: `Thất Sát (Nam Đẩu tinh) ở vị trí sáng khi nhập hạn, sạch sát tinh, Song Hao, Thiên Hình và Tuần/Triệt: nguồn nhận xét thuận cho việc giữ hòa khí và xử lý việc trọng tâm trong phạm vi cung nhập hạn, rõ nét hơn về nửa sau giai đoạn (mục III.3.1).${danThanNote} Đây là diễn ý tham khảo, không bảo đảm diễn biến xảy ra.`,
-          direction: 'steady',
-          status: 'matched',
-          factIds: factIdsForStars(pf, ['Thất Sát'], [scopeFactId]),
-        });
+    // Expanded 22 Part III rules (major stars strictly non-VCD; minor stars allowed on clean VCD; zero III.3.2.16–18!)
+    const expAnnual = extractExpandedAnnualRulesForTarget(
+      palace,
+      palaces,
+      pf,
+      scopeLabelVi,
+      scopeSlug,
+      scopeFactId,
+      kit,
+    );
+    const existingFactIds = new Set(facts.map((f) => f.factId));
+    for (const f of expAnnual.extraFacts) {
+      if (!existingFactIds.has(f.factId)) {
+        existingFactIds.add(f.factId);
+        facts.push(f);
       }
     }
+    for (const sid of expAnnual.extraAllowedSourceIds) pushSource(sid);
+    for (const r of expAnnual.rules) pushAnnualRule(r);
   }
 
   const tuviAnchorVi = sameBranch

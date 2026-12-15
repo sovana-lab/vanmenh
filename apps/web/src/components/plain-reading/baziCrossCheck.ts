@@ -151,13 +151,21 @@ function evaluateBaziCareer(bazi: WebBaziViewModel): {
 
   // Complex clash + combine or partial tam hình: abstain honestly per L86-94
   if ((mh.definiteHarm && mh.hasHop) || mh.partialTamHinh) {
-    const detail = mh.definiteHarm
+    const hasHarmAndHop = mh.definiteHarm && mh.hasHop && Boolean(mh.hopLabels[0]);
+    const detail = hasHarmAndHop
       ? `có cả yếu tố xung/hình (${mh.harmLabels[0]}) lẫn hội hợp (${mh.hopLabels[0]}) cùng chạm chi tháng ${mo.branchVi}`
-      : `có yếu tố bán hình hoặc tương tác phức tạp chạm chi tháng ${mo.branchVi}`;
+      : mh.definiteHarm && mh.harmLabels[0]
+        ? `có đồng thời xung/hình (${mh.harmLabels[0]}) và bán hình phức tạp cùng chạm chi tháng ${mo.branchVi}`
+        : `có yếu tố bán hình hoặc tương tác phức tạp chạm chi tháng ${mo.branchVi}`;
+    const anchorSuffix = hasHarmAndHop
+      ? `${mh.harmLabels[0]} xen ${mh.hopLabels[0]}`
+      : mh.definiteHarm && mh.harmLabels[0]
+        ? `${mh.harmLabels[0]} kèm bán hình`
+        : 'bán hình chạm chi tháng';
     return {
       direction: 'undetermined',
       summaryVi: `Bát Tự (trụ tháng ${mo.stemVi} ${mo.branchVi}, bản khí ${main.stemVi} · ${god}) ${detail}. Theo phép giải xung/hình trong Tử Bình Chân Thuyên, cần xét sâu thứ tự vị trí và sức cứu giải; dữ kiện hiện tại chưa đủ chốt một hướng nghề độc lập.`,
-      anchorVi: `${baseAnchor}, ${mh.definiteHarm ? `${mh.harmLabels[0]} xen ${mh.hopLabels[0]}` : 'bán hình chạm chi tháng'}`,
+      anchorVi: `${baseAnchor}, ${anchorSuffix}`,
       sourceVi: baseSource,
       flipVi: baseFlip,
     };
@@ -491,8 +499,28 @@ function classifyTuViCareer(
       dirs.add(n.condition.includes('Thái Dương và Thái Âm') ? 'steady' : 'friction');
     } else if (n.section === '8.1') {
       dirs.add(n.term.includes('Phá Quân') ? 'friction' : 'steady');
+    } else if (n.section === '8.2') {
+      if (n.term === 'Liêm Trinh' || n.term === 'Liêm Trinh – Thiên Phủ') dirs.add('steady');
+    } else if (n.section === '8.3') {
+      if (
+        (n.term === 'Thiên Đồng – Thái Âm' && n.condition.includes('Tý')) ||
+        n.term === 'Thiên Đồng – Thiên Lương'
+      ) {
+        dirs.add('steady');
+      } else if (n.term === 'Thiên Đồng – Cự Môn') {
+        dirs.add('friction');
+      }
     } else if (n.section === '8.4') {
       if (!n.term.includes('Phá Quân') && !n.condition.includes('Hãm')) dirs.add('steady');
+    } else if (n.section === '8.5') {
+      if (
+        (n.term === 'Thái Dương – Cự Môn' && n.condition.includes('Dần')) ||
+        (n.term === 'Thái Dương – Thiên Lương' && n.condition.includes('Mão'))
+      ) {
+        dirs.add('steady');
+      } else if (n.term === 'Thái Dương – Thái Âm' && n.condition.includes('không Tuần/Triệt')) {
+        dirs.add('friction');
+      }
     } else if (n.section === '8.6') {
       if (
         !/Hãm|Dần|Hợi|Tý|Sửu/.test(n.condition) &&
@@ -503,10 +531,12 @@ function classifyTuViCareer(
       }
     } else if (n.section === '8.12') {
       if (!/Hãm|Tỵ|Hợi/.test(n.condition)) dirs.add('steady');
-    } else if (['8.7', '8.15', '8.18'].includes(n.section)) {
+    } else if (['8.7', '8.15', '8.18', '8.23'].includes(n.section)) {
       dirs.add('steady');
+    } else if (n.section === '8.32') {
+      dirs.add('friction');
     }
-    // 8.3 (Thiên Đồng Tỵ/Hợi), 8.22 (Thiên Mã), 8.39 (Bạch Hổ–Tấu Thư) are scope/mobility cues, not steady/friction polarity.
+    // 8.3 solo, 8.22 (Thiên Mã), 8.39 (Bạch Hổ–Tấu Thư) are scope/mobility cues, not steady/friction polarity.
   }
 
   if (dirs.size !== 1) return 'undetermined';
@@ -533,12 +563,35 @@ function classifyTuViRelationship(
 
   for (const n of notes) {
     if (n.palace !== 'Phu Thê') continue;
-    if (['14.8', '14.16', '14.28'].includes(n.section)) {
+    if (['14.8', '14.16', '14.28', '14.48'].includes(n.section)) {
       dirs.add('steady');
     } else if (['14.11', '14.13', '14.22', '14.25'].includes(n.section)) {
       dirs.add('friction');
+    } else if (n.section === '14.1') {
+      if (n.term === 'Tử Vi – Tham Lang') dirs.add('friction');
+    } else if (n.section === '14.2') {
+      if (n.term === 'Liêm Trinh – Thiên Phủ') dirs.add('steady');
+      else if (n.term === 'Liêm Trinh – Phá Quân') dirs.add('friction');
+    } else if (n.section === '14.3') {
+      if (n.term === 'Thiên Đồng – Thiên Lương' || (n.term === 'Thiên Đồng – Thái Âm' && n.condition.includes('Tý'))) {
+        dirs.add('steady');
+      } else if (
+        (n.term === 'Thiên Đồng' && n.condition.includes('Dậu')) ||
+        (n.term === 'Thiên Đồng – Thái Âm' && n.condition.includes('Ngọ')) ||
+        n.term === 'Thiên Đồng – Cự Môn'
+      ) {
+        dirs.add('friction');
+      }
+    } else if (n.section === '14.5') {
+      if (n.term === 'Thái Dương – Cự Môn' && n.condition.includes('Thân')) dirs.add('friction');
+    } else if (n.section === '14.6') {
+      if (n.term === 'Thiên Cơ – Thái Âm' && n.condition.includes('Thân')) dirs.add('steady');
+      else if (n.term === 'Thiên Cơ – Thái Âm' && n.condition.includes('Dần')) dirs.add('friction');
+    } else if (n.section === '14.12') {
+      if (n.term === 'Thái Dương – Thiên Lương' && n.condition.includes('Mão')) dirs.add('steady');
+      else if (n.term === 'Thái Dương – Thiên Lương' && n.condition.includes('Dậu')) dirs.add('friction');
     }
-    // 14.3, 14.23, 14.24, 14.26 are pacing/meeting cues rather than pure harmony/friction verdicts.
+    // 14.3 Mão/Tỵ, 14.23, 14.24, 14.26, 14.36 are pacing/meeting cues rather than pure harmony/friction verdicts.
   }
 
   if (dirs.size !== 1) return 'undetermined';
@@ -775,11 +828,33 @@ function classifyTuViSelf(
     else if (selfReading.source.includes('Phá Quân')) dirs.add('friction');
   }
   for (const n of selfFocus) {
-    if (n.section === '4.2.11') {
+    if (n.section === '4.2.1' || n.section === '4.2.4' || n.section === '4.2.7' || n.section === '4.2.8' || n.section === '4.2.12') {
+      dirs.add('steady');
+    } else if (n.section === '4.2.3' || n.section === '4.2.6') {
+      dirs.add('friction');
+    } else if (n.section === '4.2.5') {
+      if (n.condition.includes('Hãm')) {
+        if (!n.meaning.includes('cơ chế phản sáng')) dirs.add('friction');
+      } else {
+        dirs.add('steady');
+      }
+    } else if (n.section === '4.2.11') {
       if (n.condition.includes('Hãm')) dirs.add('friction');
       else dirs.add('steady');
     } else if (n.section === '4.2.13') {
       if (n.condition.includes('Hãm') && !n.condition.includes('tuổi can')) dirs.add('friction');
+    } else if (n.section === '6.1.1') {
+      if (n.term === 'Tử Vi' && n.condition.includes('Ngọ')) dirs.add('steady');
+    } else if (n.section === '6.1.3') {
+      if (n.term === 'Thiên Đồng – Thiên Lương' || (n.term === 'Thiên Đồng – Thái Âm' && n.condition.includes('Tý'))) {
+        dirs.add('steady');
+      } else if (n.term === 'Thiên Đồng – Thái Âm' && n.condition.includes('Ngọ')) {
+        dirs.add('friction');
+      }
+    } else if (n.section === '6.1.7') {
+      if (n.condition.includes('Tỵ') || n.condition.includes('Hợi')) dirs.add('steady');
+    } else if (n.section === '6.1.8' || n.section === '6.1.12' || n.section === '6.1.22') {
+      dirs.add('steady');
     } else if (n.section === '6.1.11') {
       if (n.condition.includes('Hãm') || n.term === 'Liêm Trinh – Thiên Tướng') dirs.add('friction');
       else dirs.add('steady');
@@ -841,31 +916,73 @@ function classifyTuViWealth(wealth: readonly WealthSourceReading[]): Independent
   for (const w of wealth) {
     if (
       w.section === '12.29' ||
+      w.section === '12.7' ||
+      w.section === '12.39' ||
       w.section === '7.25' ||
       w.section === '7.7' ||
+      w.section === '7.29' ||
       (w.section === '12.4' && w.star !== 'Vũ Khúc – Phá Quân' && !w.placementVi.includes('Hãm'))
     ) {
       dirs.add('steady');
     } else if (w.section === '12.23') {
       dirs.add('friction');
+    } else if (w.section === '12.1') {
+      if (w.star === 'Tử Vi – Thiên Phủ' || (w.star === 'Tử Vi' && w.placementVi.includes('chi Ngọ'))) dirs.add('steady');
+    } else if (w.section === '12.2') {
+      if (w.star === 'Liêm Trinh – Thiên Phủ') dirs.add('steady');
+    } else if (w.section === '12.3') {
+      if (
+        w.star === 'Thiên Đồng – Thiên Lương' ||
+        w.star === 'Thiên Đồng – Thái Âm' ||
+        (w.star === 'Thiên Đồng' && w.placementVi.includes('chi Mão'))
+      ) {
+        dirs.add('steady');
+      } else if (w.star === 'Thiên Đồng' && /chi (?:Dậu|Thìn|Tuất)/.test(w.placementVi)) {
+        dirs.add('friction');
+      }
+    } else if (w.section === '12.5') {
+      if (w.star === 'Thái Dương – Thái Âm' || (w.star === 'Thái Dương' && /chi (?:Dần|Mão|Thìn|Tỵ|Ngọ)/.test(w.placementVi))) {
+        dirs.add('steady');
+      }
+    } else if (w.section === '12.6') {
+      if (
+        w.star === 'Thiên Cơ – Thiên Lương' ||
+        (w.star === 'Thiên Cơ' && /chi (?:Tỵ|Ngọ|Mùi)/.test(w.placementVi)) ||
+        (w.star === 'Thiên Cơ – Thái Âm' && w.placementVi.includes('chi Thân'))
+      ) {
+        dirs.add('steady');
+      }
+    } else if (w.section === '12.8') {
+      if (/chi (?:Dậu|Tuất|Hợi)/.test(w.placementVi)) dirs.add('steady');
     } else if (w.section === '12.11') {
       if (w.star === 'Thiên Tướng' && w.placementVi.includes('Đắc')) dirs.add('steady');
       else if (w.star === 'Vũ Khúc – Thiên Tướng' || w.star === 'Tử Vi – Thiên Tướng') dirs.add('steady');
+    } else if (w.section === '12.12') {
+      if (/chi (?:Tỵ|Hợi)/.test(w.placementVi)) dirs.add('friction');
+      else dirs.add('steady');
     } else if (w.section === '12.13') {
       if (w.star === 'Thất Sát' && w.placementVi.includes('Hãm')) dirs.add('friction');
       else if (w.star === 'Thất Sát' && (w.placementVi.includes('Dần') || w.placementVi.includes('Thân'))) dirs.add('steady');
-    } else if (w.section === '12.1' && w.star === 'Tử Vi – Thiên Phủ') {
-      dirs.add('steady');
-    } else if (w.section === '12.6' && w.star === 'Thiên Cơ – Thiên Lương') {
-      dirs.add('steady');
+    } else if (w.section === '12.14') {
+      if (/chi (?:Dần|Thân)/.test(w.placementVi)) dirs.add('friction');
+    } else if (w.section === '7.1') {
+      if (w.star === 'Tử Vi – Thất Sát') dirs.add('friction');
+      else if (w.star === 'Tử Vi' && w.placementVi.includes('chi Ngọ')) dirs.add('steady');
+    } else if (w.section === '7.3') {
+      if (w.placementVi.includes('chi Mão')) dirs.add('steady');
+      else if (/chi (?:Thìn|Tuất)/.test(w.placementVi)) dirs.add('friction');
+    } else if (w.section === '7.4') {
+      if (w.star === 'Vũ Khúc – Thiên Phủ' || (w.star === 'Vũ Khúc' && /chi (?:Thìn|Tuất)/.test(w.placementVi))) {
+        dirs.add('steady');
+      }
+    } else if (w.section === '7.8') {
+      if (/chi (?:Dậu|Tuất|Hợi)/.test(w.placementVi)) dirs.add('steady');
     } else if (w.section === '7.10') {
       if (w.star === 'Tử Vi – Thiên Tướng' || (w.star === 'Thiên Tướng' && w.placementVi.includes('Đắc'))) dirs.add('steady');
+    } else if (w.section === '7.11') {
+      if (!/chi (?:Tỵ|Hợi)/.test(w.placementVi)) dirs.add('steady');
     } else if (w.section === '7.13' && w.star === 'Thất Sát' && w.placementVi.includes('Hãm')) {
       dirs.add('friction');
-    } else if (w.section === '7.1' && w.star === 'Tử Vi – Thất Sát') {
-      dirs.add('friction');
-    } else if (w.section === '7.4' && w.star === 'Vũ Khúc – Thiên Phủ') {
-      dirs.add('steady');
     }
   }
   if (dirs.size !== 1) return 'undetermined';
@@ -909,9 +1026,28 @@ export function evaluateWealthCrossCheck(
 
 function classifyTuViAnnual(annualFocus: readonly AnnualFocusNote[]): IndependentDirection {
   const dirs = new Set<'steady' | 'friction'>();
+  const STEADY_ANNUAL_SECTIONS = new Set([
+    'III.3.2.4',
+    'III.3.2.5',
+    'III.3.2.6',
+    'III.3.2.7',
+    'III.3.2.8',
+    'III.3.2.9',
+    'III.3.2.10',
+    'III.3.2.12',
+    'III.3.2.13',
+    'III.3.2.14',
+  ]);
   for (const n of annualFocus) {
-    if (n.section === 'III.3.2.11' && !n.condition.includes('Hãm')) dirs.add('steady');
-    else if (n.section === 'III.3.2.13') dirs.add('steady');
+    if (n.section === 'III.3.2.1') {
+      if (n.term === 'Tử Vi – Khôi Việt') dirs.add('steady');
+    } else if (n.section === 'III.3.2.3') {
+      dirs.add(n.condition.includes('Hãm') ? 'friction' : 'steady');
+    } else if (n.section === 'III.3.2.11') {
+      if (!n.condition.includes('Hãm')) dirs.add('steady');
+    } else if (STEADY_ANNUAL_SECTIONS.has(n.section)) {
+      dirs.add('steady');
+    }
   }
   if (dirs.size !== 1) return 'undetermined';
   return [...dirs][0]!;

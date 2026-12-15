@@ -1,0 +1,871 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import {
+  GROUNDED_READING_TOPICS,
+  type GroundedReadingTopic,
+  type ReadingDraft,
+} from '../../shared/groundedReadingTypes.js';
+import { executeAgentOracleAction } from '../../api/_lib/agentOracle.js';
+import { computeServerChartBundle } from '../../api/_lib/bundle.js';
+import { ensureServerDataReady } from '../../api/_lib/data.js';
+import {
+  buildDeterministicReadingDraft,
+  synthesizeGroundedTopicReading,
+  verifyReadingDraft,
+  type ReadingModelClient,
+} from '../../api/_lib/readingAgent.js';
+import {
+  buildReadingEvidencePacket,
+  findForbiddenPiiKeys,
+} from '../../api/_lib/readingEvidenceBuilder.js';
+import {
+  retrieveVerifiedSupportingExcerptsSync,
+} from '../../api/_lib/readingSourceRetriever.js';
+import { annualFocusReadings } from '../../apps/web/src/components/plain-reading/annualFocusReadings.js';
+import { careerRelationshipSourceReadings } from '../../apps/web/src/components/plain-reading/careerRelationshipSourceReadings.js';
+import { buildContinuousReadingChapters } from '../../apps/web/src/components/plain-reading/continuousReadingChapters.js';
+import { selfFocusReadings } from '../../apps/web/src/components/plain-reading/selfFocusReadings.js';
+import { wealthSourceReadings } from '../../apps/web/src/components/plain-reading/wealthSourceReadings.js';
+import type { BirthProfileState } from '../../apps/web/src/lib/urlState.js';
+import type { WebFullBundle, WebPalaceViewModel } from '../../apps/web/src/types/viewModels.js';
+
+const BRANCHES_VI = ['Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi'] as const;
+
+const TOPIC_TO_CHAPTER_ID = {
+  'ban-than': 'ban-than',
+  'nghe-nghiep': 'nghe',
+  'tai-dien': 'tai-dien',
+  'phu-the': 'tinh-cam',
+  'theo-nam': 'theo-nam',
+} as const;
+
+function computeSyntheticBundle(opts: {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  gender: 'male' | 'female';
+  targetYear?: number;
+  hourCertaintyMode?: 'EXACT_TIME' | 'UNKNOWN';
+}): WebFullBundle {
+  const res = computeServerChartBundle({
+    birthInput: {
+      id: `slice5b-syn-${opts.year}-${opts.month}-${opts.day}-${opts.hour}-${opts.gender}`,
+      fullName: 'Trần Văn Kiểm Thử',
+      gender: opts.gender,
+      year: opts.year,
+      month: opts.month,
+      day: opts.day,
+      hour: opts.hour,
+      minute: 0,
+      calendarMode: 'VN_UTC7',
+      leapMonthPolicy: 'keep',
+      lateZiPolicy: 'next-day',
+      timeMode: 'civil',
+      birthLocation: 'Hà Nội',
+      currentLocation: 'Đà Nẵng',
+      activeSilo: 'nam-phai',
+      targetYear: opts.targetYear ?? 2026,
+      hourCertaintyMode: opts.hourCertaintyMode ?? 'EXACT_TIME',
+      birthTimeWindow: 'SANG',
+      hospitalVerifiedHour: opts.hourCertaintyMode !== 'UNKNOWN',
+      lockedShichenBranch: null,
+      careerCategory: 'general',
+    },
+    customCoinLines: null,
+    inquiryNowMs: Date.UTC(2026, 5, 1),
+    rectAnswers: [],
+    rectStatus: opts.hourCertaintyMode === 'UNKNOWN' ? 'INVARIANT_INTERSECTION' : null,
+  });
+  if (!res.ok) throw new Error(res.message);
+  return res.bundle as WebFullBundle;
+}
+
+function makeSynthProfile(opts: {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  gender: 'male' | 'female';
+  targetYear?: number;
+}): BirthProfileState {
+  return {
+    id: `slice5b-${opts.year}-${opts.month}-${opts.day}-${opts.hour}-${opts.gender}`,
+    fullName: 'Trần Văn Kiểm Thử',
+    gender: opts.gender,
+    year: opts.year,
+    month: opts.month,
+    day: opts.day,
+    hour: opts.hour,
+    minute: 0,
+    calendarMode: 'VN_UTC7',
+    leapMonthPolicy: 'keep',
+    lateZiPolicy: 'next-day',
+    timeMode: 'civil',
+    birthLocation: 'Hà Nội',
+    currentLocation: 'Đà Nẵng',
+    activeSilo: 'nam-phai',
+    targetYear: opts.targetYear ?? 2026,
+    hourCertaintyMode: 'EXACT_TIME',
+    birthTimeWindow: 'SANG',
+    hospitalVerifiedHour: true,
+    lockedShichenBranch: null,
+    careerCategory: 'general',
+  };
+}
+
+function normSection(raw: string): string {
+  return raw.replace(/^(?:II|III)\./, '').trim();
+}
+
+function extractPrimarySectionsFromSourceText(sourceText: string): string[] {
+  const beforeBrightness = sourceText.split(/đối chiếu độ|và 4\.1\.1/i)[0] ?? sourceText;
+  const out: string[] = [];
+  const hits = beforeBrightness.match(/mục\s+(\d+(?:\.\d+)+)/gi) ?? [];
+  for (const hit of hits) {
+    const num = hit.replace(/^mục\s+/i, '').trim();
+    if (num && !num.startsWith('3.')) out.push(normSection(num));
+  }
+  return out;
+}
+
+function webSectionsFromChapter(
+  chapters: ReturnType<typeof buildContinuousReadingChapters>,
+  topic: GroundedReadingTopic,
+): Set<string> {
+  const ch = chapters.find((c) => c.id === TOPIC_TO_CHAPTER_ID[topic]);
+  const out = new Set<string>();
+  if (!ch) return out;
+  if (topic === 'ban-than') {
+    if (ch.menhThan) {
+      for (const s of extractPrimarySectionsFromSourceText(ch.menhThan.source)) out.add(`Mệnh:${s}`);
+    }
+    if (ch.selfReading) {
+      for (const s of extractPrimarySectionsFromSourceText(ch.selfReading.source)) out.add(`Phúc Đức:${s}`);
+    }
+    for (const n of ch.notes) out.add(`${n.palace}:${normSection(n.section)}`);
+    return out;
+  }
+  if (topic === 'tai-dien') {
+    for (const n of ch.wealth) out.add(`${n.palace}:${normSection(n.section)}`);
+    return out;
+  }
+  if (topic === 'nghe-nghiep') {
+    if (ch.reviewedCard?.scholarlyBasis.sourceNoteVi) {
+      for (const s of extractPrimarySectionsFromSourceText(ch.reviewedCard.scholarlyBasis.sourceNoteVi)) {
+        out.add(`Quan Lộc:${s}`);
+      }
+    }
+    for (const n of ch.notes) out.add(`Quan Lộc:${normSection(n.section)}`);
+    return out;
+  }
+  if (topic === 'phu-the') {
+    if (ch.reviewedCard?.scholarlyBasis.sourceNoteVi) {
+      for (const s of extractPrimarySectionsFromSourceText(ch.reviewedCard.scholarlyBasis.sourceNoteVi)) {
+        out.add(`Phu Thê:${s}`);
+      }
+    }
+    for (const n of ch.notes) out.add(`Phu Thê:${normSection(n.section)}`);
+    return out;
+  }
+  if (ch.annual?.reading) out.add('scope:1.1-1.2');
+  for (const n of ch.annualFocus ?? []) {
+    const scopeKey = n.scopeLabelVi.startsWith('Đại hạn') ? 'Đại hạn' : 'Tiểu hạn';
+    out.add(`${scopeKey}:${normSection(n.section)}`);
+  }
+  return out;
+}
+
+function serverSectionsForTopic(bundle: WebFullBundle, topic: GroundedReadingTopic): Set<string> {
+  const pkt = buildReadingEvidencePacket(bundle, topic);
+  const out = new Set<string>();
+  for (const r of pkt.matchedRules) {
+    if (r.system !== 'tuvi-nam-phai') continue;
+    const sec = normSection(r.section);
+    if (topic === 'theo-nam') {
+      if (sec === '1.1–1.2' || sec === '1.1-1.2') {
+        out.add('scope:1.1-1.2');
+      } else {
+        const scopeLabel = r.ruleId.includes('dai-han') || r.ruleId.includes('dai-tieu')
+          ? 'Đại hạn'
+          : r.ruleId.includes('tieu-han')
+            ? 'Tiểu hạn'
+            : r.palace;
+        out.add(`${scopeLabel}:${sec}`);
+      }
+    } else {
+      out.add(`${r.palace}:${sec}`);
+    }
+  }
+  return out;
+}
+
+function cloneBlankedBundle(base: WebFullBundle): WebFullBundle {
+  const copy = structuredClone(base);
+  for (const p of copy.activeSheet.palacesByBranch) {
+    p.isMenh = false;
+    p.isThan = false;
+    p.palaceName = `Cung ${p.branchVi}`;
+    p.voChinhDieu = false;
+    p.tuanTrung = false;
+    p.trietLo = false;
+    p.majorStars = [];
+    p.minorStars = [];
+    p.borrowedMajorStars = [];
+    p.trangSinhLabel = 'Tràng Sinh';
+    p.tamKhongTypes = [];
+  }
+  return copy;
+}
+
+function setPalaceAtBranch(
+  bundle: WebFullBundle,
+  branchIdx: number,
+  palaceName: string,
+  patch: Partial<WebPalaceViewModel>,
+): WebPalaceViewModel {
+  const p = bundle.activeSheet.palacesByBranch[branchIdx]!;
+  p.palaceName = palaceName;
+  p.branchIndex = branchIdx;
+  p.branchVi = BRANCHES_VI[branchIdx]!;
+  Object.assign(p, patch);
+  return p;
+}
+
+function assertPacketDraftVerified(bundle: WebFullBundle, topic: GroundedReadingTopic) {
+  const pkt = buildReadingEvidencePacket(bundle, topic);
+  expect(findForbiddenPiiKeys(pkt)).toEqual([]);
+  const excerpts = retrieveVerifiedSupportingExcerptsSync({
+    topic,
+    hourKnown: pkt.hourKnown,
+    sourceIds: pkt.allowedSourceIds,
+    maxExcerpts: 12,
+  });
+  const draft = buildDeterministicReadingDraft(pkt, excerpts);
+  const ver = verifyReadingDraft(draft, pkt, excerpts);
+  expect(ver.violations, `${topic} verifier violations`).toEqual([]);
+  expect(ver.ok).toBe(true);
+  return { pkt, excerpts, draft };
+}
+
+describe('Slice 5B: 100 Tân Biên Rules Server / Retriever / MCP 1-to-1 Parity & Adversarial Stress Suite', () => {
+  beforeAll(() => {
+    ensureServerDataReady();
+  });
+
+  it(
+    '240-chart real WASM sweep across all 12 Tử Vi layouts: 100% Web↔Server section & verdict parity, 100% verifier pass, 100% curated excerpts, 0 safety leaks',
+    () => {
+      const years = [1984, 1988, 1990, 1993, 1997];
+      const months = [1, 4, 7, 10];
+      const days = [5, 19];
+      const hours = [0, 4, 8, 12, 16, 20];
+
+      const sectionMismatches: string[] = [];
+      const directionMismatches: string[] = [];
+      const verifierFailures: string[] = [];
+      const missingExcerpts = new Set<string>();
+      const safetyLeaks: string[] = [];
+      const firedSections = new Set<string>();
+      const ziweiLayouts = new Set<number>();
+      let totalChecks = 0;
+
+      let idx = 0;
+      for (const year of years) {
+        for (const month of months) {
+          for (const day of days) {
+            for (const hour of hours) {
+              const gender: 'male' | 'female' = idx++ % 2 === 0 ? 'male' : 'female';
+              const bundle = computeSyntheticBundle({ year, month, day, hour, gender });
+              const profile = makeSynthProfile({ year, month, day, hour, gender });
+              const chapters = buildContinuousReadingChapters(bundle, profile);
+              const ziweiPalace = bundle.activeSheet.palacesByBranch.find((p) =>
+                p.majorStars.some((s) => s.name === 'Tử Vi'),
+              );
+              if (ziweiPalace) ziweiLayouts.add(ziweiPalace.branchIndex);
+
+              const tag = `${year}-${month}-${day} ${hour}:00 ${gender}`;
+
+              for (const topic of GROUNDED_READING_TOPICS) {
+                totalChecks++;
+                const pkt = buildReadingEvidencePacket(bundle, topic);
+                if (findForbiddenPiiKeys(pkt).length > 0) {
+                  safetyLeaks.push(`${tag}[${topic}]:PII`);
+                }
+
+                for (const r of pkt.matchedRules) {
+                  if (r.system === 'tuvi-nam-phai') {
+                    firedSections.add(`${topic}:${normSection(r.section)}`);
+                  }
+                }
+
+                // 1. Exact Web ↔ Server matched section parity
+                const webArr = [...webSectionsFromChapter(chapters, topic)].sort();
+                const srvArr = [...serverSectionsForTopic(bundle, topic)].sort();
+                if (JSON.stringify(webArr) !== JSON.stringify(srvArr)) {
+                  if (sectionMismatches.length < 20) {
+                    sectionMismatches.push(
+                      `${tag} [${topic}] WEB=${JSON.stringify(webArr)} SRV=${JSON.stringify(srvArr)}`,
+                    );
+                  }
+                }
+
+                // 2. Exact Web ↔ Server cross-check direction & verdict parity
+                const webCh = chapters.find((c) => c.id === TOPIC_TO_CHAPTER_ID[topic]);
+                const webCc = webCh?.baziCrossCheck;
+                const srvCc = pkt.crossCheck;
+                if (
+                  (webCc?.verdict ?? null) !== (srvCc?.verdict ?? null) ||
+                  (webCc?.tuviDirection ?? null) !== (srvCc?.tuviDirection ?? null) ||
+                  (webCc?.baziDirection ?? null) !== (srvCc?.baziDirection ?? null)
+                ) {
+                  if (directionMismatches.length < 20) {
+                    directionMismatches.push(
+                      `${tag} [${topic}] WEB=(${webCc?.verdict},${webCc?.tuviDirection},${webCc?.baziDirection}) SRV=(${srvCc?.verdict},${srvCc?.tuviDirection},${srvCc?.baziDirection})`,
+                    );
+                  }
+                }
+
+                // 3. Curated excerpt coverage + post-generation verifier pass
+                const excerpts = retrieveVerifiedSupportingExcerptsSync({
+                  topic,
+                  hourKnown: pkt.hourKnown,
+                  sourceIds: pkt.allowedSourceIds,
+                  maxExcerpts: 12,
+                });
+                const excerptSources = new Set(excerpts.map((e) => e.sourceId));
+                for (const r of pkt.matchedRules) {
+                  if (r.system === 'tuvi-nam-phai' && !excerptSources.has(r.sourceId)) {
+                    missingExcerpts.add(`${r.sourceId}(${r.ruleId})`);
+                  }
+                }
+
+                const draft = buildDeterministicReadingDraft(pkt, excerpts);
+                const ver = verifyReadingDraft(draft, pkt, excerpts);
+                if (!ver.ok && verifierFailures.length < 20) {
+                  verifierFailures.push(`${tag} [${topic}]: ${ver.violations.join(', ')}`);
+                }
+
+                // 4. Negative safety invariants (zero III.3.2.16–18, II.11.*, II.7.31, zero Tân Biên in Bát Tự)
+                const serializedRules = pkt.matchedRules.map((r) => `${r.ruleId}|${r.section}|${r.sourceId}`).join(' ');
+                if (/3\.2\.1[678]|II\.11\b|II\.7\.31\b/.test(serializedRules)) {
+                  safetyLeaks.push(`${tag}[${topic}]:FORBIDDEN_RULE:${serializedRules}`);
+                }
+                if (pkt.crossCheck && /tân\s+biên/i.test(pkt.crossCheck.baziSummaryVi)) {
+                  safetyLeaks.push(`${tag}[${topic}]:BAZI_CITED_TAN_BIEN`);
+                }
+              }
+            }
+          }
+        }
+      }
+
+      expect(totalChecks).toBe(1200);
+      expect(ziweiLayouts.size).toBe(12);
+      expect(sectionMismatches).toEqual([]);
+      expect(directionMismatches).toEqual([]);
+      expect(verifierFailures).toEqual([]);
+      expect([...missingExcerpts]).toEqual([]);
+      expect(safetyLeaks).toEqual([]);
+
+      // Confirm substantial coverage of newly synced Slice 5B sections across all 5 topics
+      expect(firedSections.size).toBeGreaterThanOrEqual(110);
+      for (const expectedSec of [
+        'ban-than:4.2.1',
+        'ban-than:4.2.5',
+        'ban-than:6.1.7',
+        'tai-dien:12.1',
+        'tai-dien:12.5',
+        'tai-dien:7.3',
+        'nghe-nghiep:8.2',
+        'nghe-nghiep:8.23',
+        'phu-the:14.2',
+        'phu-the:14.3',
+        'phu-the:14.12',
+        'theo-nam:3.2.4',
+        'theo-nam:3.2.20',
+        'theo-nam:3.2.22',
+        'theo-nam:3.2.43',
+      ]) {
+        expect(firedSections.has(expectedSec), `expected real WASM sweep to fire ${expectedSec}`).toBe(true);
+      }
+    },
+    45_000,
+  );
+
+  it(
+    'MCP / Agent Oracle: 100% of 96 real charts stay strictly < 12,000 B with zero PII, exact verdict parity, and clean UNKNOWN-hour abstention',
+    () => {
+      const years = [1984, 1988, 1990, 1993, 1997, 2001];
+      const months = [2, 6, 10, 12];
+      const hours = [0, 6, 12, 18];
+      let maxBytes = 0;
+      const overLimit: string[] = [];
+
+      for (const year of years) {
+        for (const month of months) {
+          for (const hour of hours) {
+            const gender: 'male' | 'female' = (year + month + hour) % 2 === 0 ? 'male' : 'female';
+            const res = executeAgentOracleAction({
+              action: 'chart',
+              date: `${year}-${String(month).padStart(2, '0')}-15`,
+              time: `${String(hour).padStart(2, '0')}:00`,
+              gender,
+              targetYear: 2026,
+            });
+            expect(res.ok).toBe(true);
+            if (!res.ok) continue;
+
+            const bytes = Buffer.byteLength(JSON.stringify(res.payload), 'utf8');
+            if (bytes > maxBytes) maxBytes = bytes;
+            if (bytes >= 12_000) {
+              overLimit.push(`${year}-${month}-15 ${hour}:00 ${gender}=${bytes}B`);
+            }
+
+            const gr = (res.payload as { groundedReadings?: Record<string, { verified: boolean; verdict: string }> })
+              .groundedReadings;
+            expect(gr).toBeDefined();
+            for (const topic of GROUNDED_READING_TOPICS) {
+              expect(gr?.[topic]?.verified).toBe(true);
+              expect(['cung_huong', 'khac_huong', 'thieu_can_cu']).toContain(gr?.[topic]?.verdict);
+            }
+          }
+        }
+      }
+
+      expect(overLimit).toEqual([]);
+      expect(maxBytes).toBeLessThan(12_000);
+
+      // Unknown-hour abstention across all 5 topics
+      const unknownBundle = computeSyntheticBundle({
+        year: 1990,
+        month: 7,
+        day: 15,
+        hour: 12,
+        gender: 'female',
+        hourCertaintyMode: 'UNKNOWN',
+      });
+      for (const topic of GROUNDED_READING_TOPICS) {
+        const { pkt, draft } = assertPacketDraftVerified(unknownBundle, topic);
+        expect(pkt.hourKnown).toBe(false);
+        expect(pkt.matchedRules).toEqual([]);
+        expect(draft.claims).toEqual([]);
+        expect(draft.verdict).toBe('thieu_can_cu');
+        expect(draft.abstentionVi ?? '').toMatch(/chưa có giờ sinh|thiếu giờ sinh/i);
+      }
+
+      const unknownMcp = executeAgentOracleAction({
+        action: 'chart',
+        date: '1990-07-15',
+        gender: 'female',
+        targetYear: 2026,
+      });
+      expect(unknownMcp.ok).toBe(true);
+      if (unknownMcp.ok) {
+        expect(Buffer.byteLength(JSON.stringify(unknownMcp.payload), 'utf8')).toBeLessThan(12_000);
+        const gr = (
+          unknownMcp.payload as {
+            groundedReadings: Record<string, { hourKnown: boolean; verdict: string; claims: unknown[] }>;
+          }
+        ).groundedReadings;
+        for (const topic of GROUNDED_READING_TOPICS) {
+          expect(gr[topic]?.hourKnown).toBe(false);
+          expect(gr[topic]?.verdict).toBe('thieu_can_cu');
+          expect(gr[topic]?.claims).toEqual([]);
+        }
+      }
+    },
+    30_000,
+  );
+
+  it('targeted single-condition counterfactual flips & exact blockers stay 1-to-1 between Web and Server across all 7 rule groups', () => {
+    const base = computeSyntheticBundle({ year: 1990, month: 5, day: 5, hour: 0, gender: 'male' });
+
+    // 1. Mệnh II.4.2.5 Thái Dương Hãm + Tuần/Triệt phản sáng flip + Thiên Hình blocker
+    {
+      const bDim = cloneBlankedBundle(base);
+      bDim.activeSheet.menhBranch = 11; // Hợi
+      bDim.activeSheet.thanBranch = 11;
+      setPalaceAtBranch(bDim, 11, 'Mệnh', {
+        isMenh: true,
+        isThan: true,
+        majorStars: [{ name: 'Thái Dương', brightness: 'H', sihuaTransform: null }],
+      });
+      const srvDim = assertPacketDraftVerified(bDim, 'ban-than');
+      const webDim = selfFocusReadings(bDim);
+      expect(srvDim.pkt.matchedRules.some((r) => r.section === 'II.4.2.5' && r.direction === 'friction')).toBe(true);
+      expect(webDim.some((n) => n.section === '4.2.5' && !n.meaning.includes('cơ chế phản sáng'))).toBe(true);
+
+      // Flip: add Tuần Trung -> phản sáng (direction becomes undetermined)
+      const bPhanSang = structuredClone(bDim);
+      bPhanSang.activeSheet.palacesByBranch[11]!.tuanTrung = true;
+      const srvPs = assertPacketDraftVerified(bPhanSang, 'ban-than');
+      const webPs = selfFocusReadings(bPhanSang);
+      expect(
+        srvPs.pkt.matchedRules.some(
+          (r) => r.section === 'II.4.2.5' && r.direction === 'undetermined' && r.meaningVi.includes('cơ chế phản sáng'),
+        ),
+      ).toBe(true);
+      expect(webPs.some((n) => n.section === '4.2.5' && n.meaning.includes('cơ chế phản sáng'))).toBe(true);
+
+      // Flip: add Thiên Hình -> strictly blocked on BOTH Web & Server
+      const bBlocked = structuredClone(bDim);
+      bBlocked.activeSheet.palacesByBranch[11]!.minorStars = [{ name: 'Thiên Hình', sihuaTransform: null }];
+      const srvBlk = assertPacketDraftVerified(bBlocked, 'ban-than');
+      expect(srvBlk.pkt.matchedRules.some((r) => r.section === 'II.4.2.5')).toBe(false);
+      expect(selfFocusReadings(bBlocked).some((n) => n.section === '4.2.5')).toBe(false);
+    }
+
+    // 2. Phúc Đức II.6.1.22 Hóa Lộc + II.6.1.7 Thiên Phủ blocked by Tuần Trung
+    {
+      const bOk = cloneBlankedBundle(base);
+      setPalaceAtBranch(bOk, 5, 'Phúc Đức', {
+        majorStars: [{ name: 'Thiên Phủ', brightness: 'D', sihuaTransform: null }],
+        minorStars: [{ name: 'Hóa Lộc', sihuaTransform: 'Hóa Lộc' }],
+      });
+      const srvOk = assertPacketDraftVerified(bOk, 'ban-than');
+      expect(srvOk.pkt.matchedRules.some((r) => r.section === 'II.6.1.7')).toBe(true);
+      expect(srvOk.pkt.matchedRules.some((r) => r.section === 'II.6.1.22')).toBe(true);
+      expect(selfFocusReadings(bOk).some((n) => n.section === '6.1.7')).toBe(true);
+      expect(selfFocusReadings(bOk).some((n) => n.section === '6.1.22')).toBe(true);
+
+      const bTuan = structuredClone(bOk);
+      bTuan.activeSheet.palacesByBranch[5]!.tuanTrung = true;
+      const srvTuan = assertPacketDraftVerified(bTuan, 'ban-than');
+      expect(srvTuan.pkt.matchedRules.some((r) => r.section === 'II.6.1.7')).toBe(false);
+      expect(srvTuan.pkt.matchedRules.some((r) => r.section === 'II.6.1.22')).toBe(false);
+      expect(selfFocusReadings(bTuan).some((n) => n.section === '6.1.7')).toBe(false);
+      expect(selfFocusReadings(bTuan).some((n) => n.section === '6.1.22')).toBe(false);
+    }
+
+    // 3. Tài Bạch II.12.5 Nhật–Nguyệt Sửu/Mùi + II.12.39 Lộc–Mã blocked by Song Hao, and Điền Trạch II.7.31 strictly absent
+    {
+      const bWealth = cloneBlankedBundle(base);
+      setPalaceAtBranch(bWealth, 1, 'Tài Bạch', {
+        majorStars: [
+          { name: 'Thái Dương', brightness: 'H', sihuaTransform: null },
+          { name: 'Thái Âm', brightness: 'D', sihuaTransform: null },
+        ],
+      });
+      setPalaceAtBranch(bWealth, 5, 'Điền Trạch', {
+        majorStars: [{ name: 'Thiên Lương', brightness: 'H', sihuaTransform: null }],
+        minorStars: [
+          { name: 'Đẩu Quân', sihuaTransform: null }, // II.7.31 MUST STAY BLOCKED
+          { name: 'Thiên Mã', sihuaTransform: null }, // II.7.26 (Tứ Sinh Tỵ)
+          { name: 'Cô Thần', sihuaTransform: null }, // II.7.29
+        ],
+      });
+      const srvW = assertPacketDraftVerified(bWealth, 'tai-dien');
+      const webW = wealthSourceReadings(bWealth);
+      expect(srvW.pkt.matchedRules.some((r) => r.section === 'II.12.5' && r.direction === 'steady')).toBe(true);
+      expect(webW.some((n) => n.section === '12.5')).toBe(true);
+      expect(srvW.pkt.matchedRules.some((r) => r.section === 'II.7.26')).toBe(true);
+      expect(srvW.pkt.matchedRules.some((r) => r.section === 'II.7.29')).toBe(true);
+      expect(webW.some((n) => n.section === '7.26')).toBe(true);
+      expect(webW.some((n) => n.section === '7.29')).toBe(true);
+      // II.7.31 MUST NEVER FIRE on either Web or Server
+      expect(srvW.pkt.matchedRules.some((r) => r.section === 'II.7.31')).toBe(false);
+      expect(webW.some((n) => n.section === '7.31')).toBe(false);
+
+      // Flip A: add Hóa Kỵ to Tài Bạch Sửu/Mùi -> triggers special II.12.5 reversal (NOT blocked, NOT II.12.23!)
+      const bKy = structuredClone(bWealth);
+      bKy.activeSheet.palacesByBranch[1]!.minorStars.push({ name: 'Hóa Kỵ', sihuaTransform: 'Hóa Kỵ' });
+      const srvKy = assertPacketDraftVerified(bKy, 'tai-dien');
+      expect(
+        srvKy.pkt.matchedRules.some((r) => r.section === 'II.12.5' && r.ruleId.endsWith('-flip')),
+      ).toBe(true);
+      expect(srvKy.pkt.matchedRules.some((r) => r.section === 'II.12.23')).toBe(false);
+      expect(
+        wealthSourceReadings(bKy).some((n) => n.section === '12.5' && n.reading.includes('Ngoại lệ đảo chiều')),
+      ).toBe(true);
+
+      // Flip B: add Kình Dương to Tài Bạch -> strictly blocks II.12.5 on BOTH Web & Server
+      const bKinh = structuredClone(bWealth);
+      bKinh.activeSheet.palacesByBranch[1]!.minorStars.push({ name: 'Kình Dương', sihuaTransform: null });
+      const srvKinh = assertPacketDraftVerified(bKinh, 'tai-dien');
+      expect(srvKinh.pkt.matchedRules.some((r) => r.section === 'II.12.5')).toBe(false);
+      expect(wealthSourceReadings(bKinh).some((n) => n.section === '12.5')).toBe(false);
+
+      // II.12.39 Lộc–Mã at Dần blocked when Tiểu Hao added
+      const bLm = cloneBlankedBundle(base);
+      setPalaceAtBranch(bLm, 2, 'Tài Bạch', {
+        majorStars: [{ name: 'Thiên Phủ', brightness: 'M', sihuaTransform: null }],
+        minorStars: [
+          { name: 'Lộc Tồn', sihuaTransform: null },
+          { name: 'Thiên Mã', sihuaTransform: null },
+        ],
+      });
+      expect(assertPacketDraftVerified(bLm, 'tai-dien').pkt.matchedRules.some((r) => r.section === 'II.12.39')).toBe(true);
+      expect(wealthSourceReadings(bLm).some((n) => n.section === '12.39')).toBe(true);
+      bLm.activeSheet.palacesByBranch[2]!.minorStars.push({ name: 'Tiểu Hao', sihuaTransform: null });
+      expect(assertPacketDraftVerified(bLm, 'tai-dien').pkt.matchedRules.some((r) => r.section === 'II.12.39')).toBe(false);
+      expect(wealthSourceReadings(bLm).some((n) => n.section === '12.39')).toBe(false);
+    }
+
+    // 4. Quan Lộc II.8.5 Nhật–Nguyệt Sửu/Mùi Tuần/Triệt flip + II.8.32 Kình Dương–Lực Sĩ
+    {
+      const bQ = cloneBlankedBundle(base);
+      setPalaceAtBranch(bQ, 1, 'Quan Lộc', {
+        majorStars: [
+          { name: 'Thái Dương', brightness: 'H', sihuaTransform: null },
+          { name: 'Thái Âm', brightness: 'D', sihuaTransform: null },
+        ],
+        minorStars: [
+          { name: 'Kình Dương', sihuaTransform: null },
+          { name: 'Lực Sĩ', sihuaTransform: null },
+        ],
+      });
+      // With Kình Dương present, II.8.32 fires while II.8.5 (requires clear of Kình) does NOT
+      const srvQ1 = assertPacketDraftVerified(bQ, 'nghe-nghiep');
+      const webQ1 = careerRelationshipSourceReadings(bQ).filter((n) => n.palace === 'Quan Lộc');
+      expect(srvQ1.pkt.matchedRules.some((r) => r.section === 'II.8.32' && r.direction === 'friction')).toBe(true);
+      expect(webQ1.some((n) => n.section === '8.32')).toBe(true);
+      expect(srvQ1.pkt.matchedRules.some((r) => r.section === 'II.8.5')).toBe(false);
+      expect(webQ1.some((n) => n.section === '8.5')).toBe(false);
+
+      // Remove Kình Dương & Lực Sĩ -> II.8.5 without Tuần/Triệt fires as friction
+      const bQ2 = structuredClone(bQ);
+      bQ2.activeSheet.palacesByBranch[1]!.minorStars = [];
+      const srvQ2 = assertPacketDraftVerified(bQ2, 'nghe-nghiep');
+      expect(srvQ2.pkt.matchedRules.some((r) => r.section === 'II.8.5' && r.direction === 'friction')).toBe(true);
+      expect(careerRelationshipSourceReadings(bQ2).some((n) => n.palace === 'Quan Lộc' && n.section === '8.5')).toBe(true);
+
+      // Add Tuần Trung -> II.8.5 flips from friction to undetermined!
+      const bQ3 = structuredClone(bQ2);
+      bQ3.activeSheet.palacesByBranch[1]!.tuanTrung = true;
+      const srvQ3 = assertPacketDraftVerified(bQ3, 'nghe-nghiep');
+      expect(srvQ3.pkt.matchedRules.some((r) => r.section === 'II.8.5' && r.direction === 'undetermined')).toBe(true);
+      expect(
+        careerRelationshipSourceReadings(bQ3).some(
+          (n) => n.palace === 'Quan Lộc' && n.section === '8.5' && n.condition.includes('Tuần/Triệt'),
+        ),
+      ).toBe(true);
+    }
+
+    // 5. Phu Thê II.14.36 Cự Môn + Hỏa Tinh + Linh Tinh tam phương illuminating facts + II.14.48 Hóa Lộc–Thiên Mã–Thanh Long (Tứ Sinh)
+    {
+      const bPt = cloneBlankedBundle(base);
+      setPalaceAtBranch(bPt, 2, 'Phu Thê', {
+        majorStars: [{ name: 'Cự Môn', brightness: 'M', sihuaTransform: null }],
+        minorStars: [
+          { name: 'Thiên Mã', sihuaTransform: null },
+          { name: 'Thanh Long', sihuaTransform: null },
+          { name: 'Hóa Lộc', sihuaTransform: 'Hóa Lộc' },
+        ],
+      });
+      setPalaceAtBranch(bPt, 6, 'Quan Lộc', {
+        minorStars: [{ name: 'Hỏa Tinh', sihuaTransform: null }],
+      });
+      setPalaceAtBranch(bPt, 10, 'Tài Bạch', {
+        minorStars: [{ name: 'Linh Tinh', sihuaTransform: null }],
+      });
+      const srvPt = assertPacketDraftVerified(bPt, 'phu-the');
+      const webPt = careerRelationshipSourceReadings(bPt).filter((n) => n.palace === 'Phu Thê');
+      expect(srvPt.pkt.matchedRules.some((r) => r.section === 'II.14.36')).toBe(true);
+      expect(srvPt.pkt.matchedRules.some((r) => r.section === 'II.14.48' && r.direction === 'steady')).toBe(true);
+      expect(webPt.some((n) => n.section === '14.36')).toBe(true);
+      expect(webPt.some((n) => n.section === '14.48')).toBe(true);
+
+      // Remove Hỏa Tinh from tam hợp -> II.14.36 drops on BOTH Web & Server while II.14.48 stays!
+      bPt.activeSheet.palacesByBranch[6]!.minorStars = [];
+      const srvPt2 = assertPacketDraftVerified(bPt, 'phu-the');
+      expect(srvPt2.pkt.matchedRules.some((r) => r.section === 'II.14.36')).toBe(false);
+      expect(srvPt2.pkt.matchedRules.some((r) => r.section === 'II.14.48')).toBe(true);
+      expect(careerRelationshipSourceReadings(bPt).some((n) => n.palace === 'Phu Thê' && n.section === '14.36')).toBe(false);
+    }
+
+    // 6. Theo năm Part III: III.3.2.1 Tử Vi+Khôi/Việt, III.3.2.7 Thiên Phủ Tam Không blocker,
+    //    III.3.2.22 Xương/Khúc Mộc Dục blocker, III.3.2.43 Thiên Mã Tuyệt blocker, and clean VCD annual palace
+    {
+      const bAnn = cloneBlankedBundle(base);
+      bAnn.activeSheet.luuNienSummary = {
+        ...bAnn.activeSheet.luuNienSummary!,
+        targetYear: 2026,
+        activeDaiHanPalaceBranch: 6, // Ngọ
+        tieuHanPalaceBranch: 2, // Dần
+        luuNienPalaceBranch: 6,
+      };
+      // Đại hạn Ngọ: Tử Vi (M) + Thiên Khôi (Tuất = 10) + Thiên Việt (Tý = 0, đối cung) in tam phương tứ chính
+      setPalaceAtBranch(bAnn, 6, 'Quan Lộc', {
+        majorStars: [{ name: 'Tử Vi', brightness: 'M', sihuaTransform: null }],
+      });
+      setPalaceAtBranch(bAnn, 10, 'Tài Bạch', {
+        minorStars: [{ name: 'Thiên Khôi', sihuaTransform: null }],
+      });
+      setPalaceAtBranch(bAnn, 0, 'Phu Thê', {
+        minorStars: [{ name: 'Thiên Việt', sihuaTransform: null }],
+      });
+      // Tiểu hạn Dần: Thiên Phủ (M) + Thiên Mã + Văn Xương (wait: Xương Đắc is Thìn/Tuất/Sửu/Mùi/Tỵ/Hợi -> test on Tỵ=5 later)
+      setPalaceAtBranch(bAnn, 2, 'Điền Trạch', {
+        majorStars: [{ name: 'Thiên Phủ', brightness: 'M', sihuaTransform: null }],
+        minorStars: [{ name: 'Thiên Mã', sihuaTransform: null }],
+        tamKhongTypes: [],
+        trangSinhLabel: 'Tràng Sinh',
+      });
+
+      const srvA1 = assertPacketDraftVerified(bAnn, 'theo-nam');
+      const webA1 = annualFocusReadings(bAnn);
+      expect(srvA1.pkt.matchedRules.some((r) => r.section === 'III.3.2.1' && r.term === 'Tử Vi – Khôi Việt')).toBe(true);
+      expect(srvA1.pkt.matchedRules.some((r) => r.section === 'III.3.2.7')).toBe(true);
+      expect(srvA1.pkt.matchedRules.some((r) => r.section === 'III.3.2.43')).toBe(true);
+      expect(webA1.some((n) => n.section === 'III.3.2.1' && n.term === 'Tử Vi – Khôi Việt')).toBe(true);
+      expect(webA1.some((n) => n.section === 'III.3.2.7')).toBe(true);
+      expect(webA1.some((n) => n.section === 'III.3.2.43')).toBe(true);
+
+      // Flip: add Tam Không to Dần -> blocks III.3.2.7; set trangSinhLabel = 'Tuyệt' -> blocks III.3.2.43
+      const bAnnBlk = structuredClone(bAnn);
+      bAnnBlk.activeSheet.palacesByBranch[2]!.tamKhongTypes = ['Địa Không'];
+      bAnnBlk.activeSheet.palacesByBranch[2]!.trangSinhLabel = 'Tuyệt';
+      const srvA2 = assertPacketDraftVerified(bAnnBlk, 'theo-nam');
+      const webA2 = annualFocusReadings(bAnnBlk);
+      expect(srvA2.pkt.matchedRules.some((r) => r.section === 'III.3.2.7')).toBe(false);
+      expect(srvA2.pkt.matchedRules.some((r) => r.section === 'III.3.2.43')).toBe(false);
+      expect(webA2.some((n) => n.section === 'III.3.2.7')).toBe(false);
+      expect(webA2.some((n) => n.section === 'III.3.2.43')).toBe(false);
+
+      // Clean VCD annual palace at Tỵ (5): borrowed Vũ Khúc (M) MUST NOT trigger III.3.2.4,
+      // while direct Văn Xương + Lộc Tồn DO trigger III.3.2.22 & III.3.2.20; Mộc Dục blocks III.3.2.22!
+      const bVcd = cloneBlankedBundle(base);
+      bVcd.activeSheet.luuNienSummary = {
+        ...bVcd.activeSheet.luuNienSummary!,
+        targetYear: 2026,
+        activeDaiHanPalaceBranch: 5, // Tỵ
+        tieuHanPalaceBranch: 5,
+        luuNienPalaceBranch: 5,
+      };
+      setPalaceAtBranch(bVcd, 5, 'Phúc Đức', {
+        voChinhDieu: true,
+        majorStars: [],
+        borrowedMajorStars: [{ name: 'Vũ Khúc', brightness: 'M', sihuaTransform: null }],
+        minorStars: [
+          { name: 'Văn Xương', sihuaTransform: null },
+          { name: 'Lộc Tồn', sihuaTransform: null },
+        ],
+        trangSinhLabel: 'Đế Vượng',
+      });
+      const srvVcd = assertPacketDraftVerified(bVcd, 'theo-nam');
+      const webVcd = annualFocusReadings(bVcd);
+      expect(srvVcd.pkt.matchedRules.some((r) => r.section === 'III.3.2.4')).toBe(false);
+      expect(webVcd.some((n) => n.section === 'III.3.2.4')).toBe(false);
+      expect(srvVcd.pkt.matchedRules.some((r) => r.section === 'III.3.2.20')).toBe(true);
+      expect(srvVcd.pkt.matchedRules.some((r) => r.section === 'III.3.2.22')).toBe(true);
+      expect(webVcd.some((n) => n.section === 'III.3.2.20')).toBe(true);
+      expect(webVcd.some((n) => n.section === 'III.3.2.22')).toBe(true);
+
+      // Flip trangSinhLabel -> 'Mộc Dục': blocks III.3.2.22 while keeping III.3.2.20!
+      bVcd.activeSheet.palacesByBranch[5]!.trangSinhLabel = 'Mộc Dục';
+      const srvMocDuc = assertPacketDraftVerified(bVcd, 'theo-nam');
+      expect(srvMocDuc.pkt.matchedRules.some((r) => r.section === 'III.3.2.22')).toBe(false);
+      expect(srvMocDuc.pkt.matchedRules.some((r) => r.section === 'III.3.2.20')).toBe(true);
+      expect(annualFocusReadings(bVcd).some((n) => n.section === 'III.3.2.22')).toBe(false);
+    }
+  });
+
+  it('adversarial retriever & verifier guards block III.3.2.16–18, II.11.*, II.7.31, and borrowed-star promotion with clean deterministic_fallback', async () => {
+    // 1. Retriever strictly excludes forbidden sources
+    const forbiddenExcerpts = retrieveVerifiedSupportingExcerptsSync({
+      topic: 'theo-nam',
+      hourKnown: true,
+      sourceIds: ['TB-III.3.2.16', 'TB-III.3.2.17', 'TB-III.3.2.18', 'TB-II.11.2.1', 'TB-II.7.31'],
+      maxExcerpts: 12,
+    });
+    expect(forbiddenExcerpts).toEqual([]);
+
+    const forbiddenTaiDien = retrieveVerifiedSupportingExcerptsSync({
+      topic: 'tai-dien',
+      hourKnown: true,
+      sourceIds: ['TB-II.7.31', 'TB-II.11.1', 'TB-III.3.2.16'],
+      maxExcerpts: 12,
+    });
+    expect(forbiddenTaiDien).toEqual([]);
+
+    // 2. Adversarial LLM attempting to promote a borrowed star on a VCD annual palace or cite III.3.2.16 -> deterministic_fallback
+    const base = computeSyntheticBundle({ year: 1990, month: 5, day: 5, hour: 0, gender: 'male' });
+    const bVcd = cloneBlankedBundle(base);
+    bVcd.activeSheet.luuNienSummary = {
+      ...bVcd.activeSheet.luuNienSummary!,
+      targetYear: 2026,
+      activeDaiHanPalaceBranch: 5,
+      tieuHanPalaceBranch: 5,
+      luuNienPalaceBranch: 5,
+    };
+    setPalaceAtBranch(bVcd, 5, 'Phúc Đức', {
+      voChinhDieu: true,
+      majorStars: [],
+      borrowedMajorStars: [{ name: 'Vũ Khúc', brightness: 'M', sihuaTransform: null }],
+      minorStars: [{ name: 'Lộc Tồn', sihuaTransform: null }],
+    });
+
+    const badBorrowedClient: ReadingModelClient = {
+      adapterName: 'adversarial-vcd-borrow-mock',
+      async generateJson(req) {
+        const pkt = req.payload.packet;
+        const firstRule = pkt.matchedRules[0]!;
+        const badDraft: ReadingDraft = {
+          topic: 'theo-nam',
+          verdict: pkt.crossCheck?.verdict ?? 'thieu_can_cu',
+          claims: [
+            {
+              claimId: 'bad-claim-1',
+              system: 'tuvi-nam-phai',
+              summaryVi: 'Vũ Khúc tọa thủ trực tiếp tại Phúc Đức Tỵ cùng Lộc Tồn.',
+              explanationVi: 'Vũ Khúc đơn thủ tạo tài lộc mạnh trong năm.',
+              flipConditionVi: firstRule.flipConditionVi,
+              citedRuleIds: [firstRule.ruleId],
+              citedFactIds: [...firstRule.factIds],
+              citedSourceIds: [firstRule.sourceId],
+            },
+          ],
+          crossCheckSummaryVi: pkt.crossCheck
+            ? `${pkt.crossCheck.baziSummaryVi} ${pkt.crossCheck.comparisonSummaryVi}`
+            : '',
+          practicalImplicationVi: pkt.crossCheck?.practicalShiftVi ?? '',
+          supportingExcerptIds: [],
+        };
+        return { ok: true, parsedJson: badDraft, modelId: 'adversarial-borrow' };
+      },
+    };
+
+    const res = await synthesizeGroundedTopicReading(bVcd, 'theo-nam', { modelClient: badBorrowedClient });
+    expect(res.mode).toBe('deterministic_fallback');
+    expect(res.fallbackReason).toBe('verification_failed');
+    expect(res.verified).toBe(true);
+    expect((res.verificationViolations ?? []).some((v) => v.includes('borrowed_star_promoted_direct:Vũ Khúc'))).toBe(true);
+
+    // 3. Adversarial LLM citing III.3.2.17 -> rejected & falls back cleanly
+    const badMissingSourceClient: ReadingModelClient = {
+      adapterName: 'adversarial-missing-source-mock',
+      async generateJson(req) {
+        const pkt = req.payload.packet;
+        const firstRule = pkt.matchedRules[0]!;
+        const badDraft: ReadingDraft = {
+          topic: 'theo-nam',
+          verdict: pkt.crossCheck?.verdict ?? 'thieu_can_cu',
+          claims: [
+            {
+              claimId: 'bad-claim-2',
+              system: 'tuvi-nam-phai',
+              summaryVi: firstRule.placementVi,
+              explanationVi: 'Theo mục III.3.2.17 Lộc Tồn gặp đại vận.',
+              flipConditionVi: firstRule.flipConditionVi,
+              citedRuleIds: [firstRule.ruleId],
+              citedFactIds: [...firstRule.factIds],
+              citedSourceIds: ['TB-III.3.2.17'],
+            },
+          ],
+          crossCheckSummaryVi: pkt.crossCheck
+            ? `${pkt.crossCheck.baziSummaryVi} ${pkt.crossCheck.comparisonSummaryVi}`
+            : '',
+          practicalImplicationVi: pkt.crossCheck?.practicalShiftVi ?? '',
+          supportingExcerptIds: [],
+        };
+        return { ok: true, parsedJson: badDraft, modelId: 'adversarial-missing-src' };
+      },
+    };
+
+    const res2 = await synthesizeGroundedTopicReading(bVcd, 'theo-nam', { modelClient: badMissingSourceClient });
+    expect(res2.mode).toBe('deterministic_fallback');
+    expect(res2.fallbackReason).toBe('verification_failed');
+    expect(res2.verified).toBe(true);
+    expect((res2.verificationViolations ?? []).some((v) => v.includes('missing_classical_source_forbidden'))).toBe(true);
+  });
+});

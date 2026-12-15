@@ -24,10 +24,15 @@ import {
 } from './groundedReadingTypes.js';
 import { matchDirectPairReading } from './pairReadings.js';
 import {
+  extractExpandedPhuTheRules,
+  extractExpandedQuanLocRules,
+} from './tanBienExpandedRules.js';
+import {
   extractBanThanEvidence,
   extractTaiDienEvidence,
   extractTheoNamEvidence,
   type ExpandedTopicHelperKit,
+  type PalaceFactsBundle,
 } from './topicEvidenceExpandedTopics.js';
 
 export interface TopicStarInput {
@@ -48,6 +53,8 @@ export interface TopicPalaceInput {
   readonly majorStars: readonly TopicStarInput[];
   readonly minorStars: readonly TopicStarInput[];
   readonly borrowedMajorStars: readonly TopicStarInput[];
+  readonly trangSinhLabel?: string | null | undefined;
+  readonly tamKhongTypes?: readonly string[] | undefined;
 }
 
 export interface TopicAnnualInput {
@@ -1022,12 +1029,14 @@ function matchSingleMajorExpansionRule(
 
 function extractPhuTheTuViRules(
   palace: TopicPalaceInput,
+  palacesByBranch: readonly TopicPalaceInput[],
   palaceFactId: string,
   factIdByStarName: ReadonlyMap<string, string>,
   hoaKyFactId?: string,
-): { rules: EvidenceMatchedRule[]; extraAllowedSourceIds: string[] } {
+): { rules: EvidenceMatchedRule[]; extraAllowedSourceIds: string[]; extraFacts: EvidenceFact[] } {
   const rules: EvidenceMatchedRule[] = [];
   const extraAllowedSourceIds: string[] = [];
+  const extraFacts: EvidenceFact[] = [];
   const seenKeys = new Set<string>();
   const clear = isPalaceClear(palace);
   const majors = palace.majorStars;
@@ -1505,7 +1514,26 @@ function extractPhuTheTuViRules(
     });
   }
 
-  return { rules, extraAllowedSourceIds };
+  // 6. Expanded verified Phu Thê rules (+17: 14.3×2, 13 pairs, 14.36, 14.48)
+  const ptPf: PalaceFactsBundle = {
+    facts: [],
+    palaceFactId,
+    factIdByStarName: new Map(factIdByStarName),
+    ...(hoaKyFactId ? { hoaKyFactId } : {}),
+  };
+  const expPt = extractExpandedPhuTheRules(palace, palacesByBranch, ptPf, EXPANDED_TOPIC_HELPER_KIT);
+  extraFacts.push(...expPt.extraFacts);
+  extraAllowedSourceIds.push(...expPt.extraAllowedSourceIds);
+  const seenPtSectionTerm = new Set(rules.map((r) => `${r.palace}|${r.section}|${r.term}`));
+  for (const r of expPt.rules) {
+    const k = `${r.palace}|${r.section}|${r.term}`;
+    if (!seenPtSectionTerm.has(k)) {
+      seenPtSectionTerm.add(k);
+      pushRule(r);
+    }
+  }
+
+  return { rules, extraAllowedSourceIds, extraFacts };
 }
 
 function extractQuanLocTuViRules(
@@ -1958,9 +1986,11 @@ function extractQuanLocTuViRules(
       const direction: IndependentDirection =
         section === '8.1'
           ? (second === 'Phá Quân' ? 'friction' : 'steady')
-          : ['8.4', '8.6', '8.7'].includes(section)
-            ? 'steady'
-            : 'undetermined';
+          : section === '8.6'
+            ? (second === 'Cự Môn' ? 'undetermined' : 'steady')
+            : ['8.4', '8.7'].includes(section)
+              ? 'steady'
+              : 'undetermined';
       pushRule({
         ruleId: `TB-II.${section}-${slugifyId(first)}-${slugifyId(second)}`,
         system: 'tuvi-nam-phai',
@@ -2116,6 +2146,25 @@ function extractQuanLocTuViRules(
     }
   }
 
+  // 6. Expanded verified Quan Lộc rules (+21: 6 solo, 12 pairs, 8.5 Nhật-Nguyệt flip, 8.23, 8.32)
+  const qlPf: PalaceFactsBundle = {
+    facts: [],
+    palaceFactId,
+    factIdByStarName: new Map(factIdByStarName),
+    ...(hoaKyFactId ? { hoaKyFactId } : {}),
+  };
+  const expQl = extractExpandedQuanLocRules(palace, qlPf, EXPANDED_TOPIC_HELPER_KIT);
+  extraFacts.push(...expQl.extraFacts);
+  extraAllowedSourceIds.push(...expQl.extraAllowedSourceIds);
+  const seenQlSectionTerm = new Set(rules.map((r) => `${r.palace}|${r.section}|${r.term}`));
+  for (const r of expQl.rules) {
+    const k = `${r.palace}|${r.section}|${r.term}`;
+    if (!seenQlSectionTerm.has(k)) {
+      seenQlSectionTerm.add(k);
+      pushRule(r);
+    }
+  }
+
   return { rules, extraAllowedSourceIds, extraFacts };
 }
 
@@ -2194,13 +2243,21 @@ function evaluateBaziCareer(
   const baseAnchor = `trụ tháng ${mo.stemVi} ${mo.branchVi} (${main.stemVi} · ${god})`;
 
   if ((mh.definiteHarm && mh.hasHop) || mh.partialTamHinh) {
-    const detail = mh.definiteHarm
+    const hasHarmAndHop = mh.definiteHarm && mh.hasHop && Boolean(mh.hopLabels[0]);
+    const detail = hasHarmAndHop
       ? `có cả yếu tố xung/hình (${mh.harmLabels[0]}) lẫn hội hợp (${mh.hopLabels[0]}) cùng chạm chi tháng ${mo.branchVi}`
-      : `có yếu tố bán hình hoặc tương tác phức tạp chạm chi tháng ${mo.branchVi}`;
+      : mh.definiteHarm && mh.harmLabels[0]
+        ? `có đồng thời xung/hình (${mh.harmLabels[0]}) và bán hình phức tạp cùng chạm chi tháng ${mo.branchVi}`
+        : `có yếu tố bán hình hoặc tương tác phức tạp chạm chi tháng ${mo.branchVi}`;
+    const anchorSuffix = hasHarmAndHop
+      ? `${mh.harmLabels[0]} xen ${mh.hopLabels[0]}`
+      : mh.definiteHarm && mh.harmLabels[0]
+        ? `${mh.harmLabels[0]} kèm bán hình`
+        : 'bán hình chạm chi tháng';
     return {
       direction: 'undetermined',
       summaryVi: `Bát Tự (trụ tháng ${mo.stemVi} ${mo.branchVi}, bản khí ${main.stemVi} · ${god}) ${detail}. Theo phép giải xung/hình trong Tử Bình Chân Thuyên, cần xét sâu thứ tự vị trí và sức cứu giải; dữ kiện hiện tại chưa đủ chốt một hướng nghề độc lập.`,
-      anchorVi: `${baseAnchor}, ${mh.definiteHarm ? `${mh.harmLabels[0]} xen ${mh.hopLabels[0]}` : 'bán hình chạm chi tháng'}`,
+      anchorVi: `${baseAnchor}, ${anchorSuffix}`,
       sourceId: 'ZBZQ-DUNG-THAN',
       sourceVi: baseSource,
       flipVi: baseFlip,
@@ -2997,7 +3054,7 @@ export function buildTopicEvidencePacketCore(
 
     const extracted = topic === 'nghe-nghiep'
       ? extractQuanLocTuViRules(palace, chart.palacesByBranch, palaceFactId, factIdByStarName, hoaKyFactId)
-      : { ...extractPhuTheTuViRules(palace, palaceFactId, factIdByStarName, hoaKyFactId), extraFacts: [] as EvidenceFact[] };
+      : extractPhuTheTuViRules(palace, chart.palacesByBranch, palaceFactId, factIdByStarName, hoaKyFactId);
     tuviFacts = [...palaceFacts, ...extracted.extraFacts];
     tuviRules = extracted.rules;
     extraAllowedSourceIds = extracted.extraAllowedSourceIds;
