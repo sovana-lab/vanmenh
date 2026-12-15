@@ -1,3 +1,4 @@
+import type { GroundedReadingsBundleMap } from '../../../../shared/groundedReadingTypes';
 import type { ActiveSiloMode } from '../lib/urlState';
 
 export type FiveElementVi = 'Kim' | 'Mộc' | 'Thủy' | 'Hỏa' | 'Thổ';
@@ -905,6 +906,7 @@ export interface WebFullBundle {
   expertReport?: WebExpertReportViewModel;
   numerology?: WebNumerologyViewModel;
   convergence?: WebConvergenceViewModel;
+  groundedReadings?: GroundedReadingsBundleMap;
 }
 
 export type WebExpertScoreTierVi = 'Đại Cát' | 'Thuận Lợi' | 'Trung Hòa' | 'Cần Lưu Tâm' | 'Báo Động';

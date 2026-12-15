@@ -1,0 +1,421 @@
+/**
+ * Pluggable classical source retrieval layer (DATA-ONLY, non-promotable).
+ *
+ * - Default: RepoVerifiedSourceRetriever (curated in-repo verified classical summaries).
+ * - Optional future adapter: createRagflowSourceRetriever (offline contract stub,
+ *   zero live calls, zero RAGFlow installation).
+ * - Hard invariant: every excerpt is sanitized against prompt injection and tagged
+ *   strictly with `kind: 'supporting_excerpt'` — NEVER promoted into matchedRules.
+ */
+import type {
+  GroundedReadingTopic,
+  GroundedSystemId,
+  SourceExcerpt,
+} from '../../shared/groundedReadingTypes.js';
+
+export interface ReadingSourceQuery {
+  readonly topic: GroundedReadingTopic;
+  readonly sourceIds: readonly string[];
+  readonly terms?: readonly string[];
+  readonly hourKnown: boolean;
+  readonly maxExcerpts?: number;
+}
+
+export interface ReadingSourceRetriever {
+  readonly adapterName: string;
+  retrieveSupportingExcerpts(query: ReadingSourceQuery): Promise<readonly SourceExcerpt[]>;
+}
+
+interface CuratedSourceRecord {
+  readonly excerptId: string;
+  readonly system: GroundedSystemId;
+  readonly sourceId: string;
+  readonly sourceLabelVi: string;
+  readonly locatorVi: string;
+  readonly topics: readonly GroundedReadingTopic[];
+  readonly excerptVi: string;
+}
+
+const CURATED_VERIFIED_SOURCES: readonly CuratedSourceRecord[] = [
+  // --- Tử Vi Đẩu Số Tân Biên (Phu Thê II.14.* & cross-refs II.3.*) ---
+  {
+    excerptId: 'EX-TB-II.14.1',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.14.1',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 14.1 (Tử Vi cung Phu Thê)',
+    topics: ['phu-the'],
+    excerptVi:
+      'Mục 14.1 phân biệt rõ từng cặp chính tinh của Tử Vi tại Phu Thê (như Tử Vi–Phá Quân ở Sửu/Mùi hay Tử Vi–Thiên Tướng ở Thìn/Tuất); khi cả hai đều giữ ý riêng thì dễ va chạm trong quyết định chung.',
+  },
+  {
+    excerptId: 'EX-TB-II.14.2',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.14.2',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 14.2 (Liêm Trinh cung Phu Thê)',
+    topics: ['phu-the'],
+    excerptVi:
+      'Mục 14.2 xét cặp Liêm Trinh – Thất Sát đồng cung tại Sửu/Mùi: nhấn vào nhịp cam kết và khả năng dung hòa khác biệt trong sinh hoạt chung, tách riêng khỏi các vị trí khác.',
+  },
+  {
+    excerptId: 'EX-TB-II.14.3',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.14.3',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 14.3 (Thiên Đồng cung Phu Thê)',
+    topics: ['phu-the'],
+    excerptVi:
+      'Mục 14.3 nêu Thiên Đồng đơn thủ tại Mão gắn với việc chậm nhịp lập gia đình thì dễ thuận hòa hơn; đổi sắc thái ở chi khác hoặc khi có chính tinh đồng cung.',
+  },
+  {
+    excerptId: 'EX-TB-II.14.4',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.14.4',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 14.4 (Vũ Khúc cung Phu Thê)',
+    topics: ['phu-the'],
+    excerptVi:
+      'Mục 14.4 xét các cặp Vũ Khúc – Thiên Phủ (Tý/Ngọ) và Vũ Khúc – Tham Lang (Sửu/Mùi): phân tách khả năng vun vén vật chất khỏi độ hòa hợp sinh hoạt hằng ngày.',
+  },
+  {
+    excerptId: 'EX-TB-II.14.5',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.14.5',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 14.5 (Thái Dương cung Phu Thê)',
+    topics: ['phu-the'],
+    excerptVi:
+      'Mục 14.5 đối chiếu cặp Thái Dương – Thái Âm tại Sửu/Mùi, gợi ý cần thời gian tìm hiểu kỹ tính cách và kỳ vọng trước khi quyết định gắn bó lâu dài.',
+  },
+  {
+    excerptId: 'EX-TB-II.14.6',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.14.6',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 14.6 (Thiên Cơ cung Phu Thê)',
+    topics: ['phu-the'],
+    excerptVi:
+      'Mục 14.6 phân biệt Thiên Cơ – Thiên Lương (Thìn/Tuất, tiến triển tự nhiên từ quen biết sẵn) với Thiên Cơ – Cự Môn (Mão/Dậu, dễ phát sinh bất đồng nếu vội cam kết).',
+  },
+  {
+    excerptId: 'EX-TB-II.14.7',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.14.7',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 14.7 (Thiên Phủ cung Phu Thê)',
+    topics: ['phu-the'],
+    excerptVi:
+      'Mục 14.7 ghi nhận cặp Tử Vi – Thiên Phủ đồng cung tại Dần/Thân có nền tảng tìm tiếng nói chung khi cùng xây dựng đời sống gia đình, miễn cung không gặp Tuần/Triệt/Kình/Kỵ.',
+  },
+  {
+    excerptId: 'EX-TB-II.14.8',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.14.8',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 14.8 (Thái Âm cung Phu Thê)',
+    topics: ['phu-the'],
+    excerptVi:
+      'Mục 14.8 nêu Thái Âm đơn thủ ở các chi sáng Dậu/Tuất/Hợi thiên về sự hòa thuận lâu dài; không áp dụng cho các chi khác hoặc khi đồng cung chính tinh khác.',
+  },
+  {
+    excerptId: 'EX-TB-II.14.11',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.14.11',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 14.11 (Thiên Tướng cung Phu Thê)',
+    topics: ['phu-the'],
+    excerptVi:
+      'Mục 14.11 tách rõ Thiên Tướng đơn thủ Đắc (Sửu/Mùi/Tỵ/Hợi), đơn thủ Hãm (Mão/Dậu — nhiều trở ngại, nên chậm nhịp), và các cặp đồng cung Liêm–Tướng (Tý/Ngọ), Vũ–Tướng (Dần/Thân).',
+  },
+  {
+    excerptId: 'EX-TB-II.14.13',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.14.13',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 14.13 (Thất Sát cung Phu Thê)',
+    topics: ['phu-the'],
+    excerptVi:
+      'Mục 14.13 phân biệt Thất Sát đơn thủ Miếu (Dần/Thân, Tý/Ngọ), đơn thủ Hãm (Thìn/Tuất) và các cặp Vũ–Sát (Mão/Dậu), Tử–Sát (Tỵ/Hợi); trọng tâm là tính cương cường và nhịp cam kết.',
+  },
+  {
+    excerptId: 'EX-TB-II.14.16',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.14.16',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 14.16 (Văn Xương – Văn Khúc cung Phu Thê)',
+    topics: ['phu-the'],
+    excerptVi:
+      'Mục 14.16 chỉ xét khi đồng thời có cả Văn Xương và Văn Khúc cư trực tiếp tại Phu Thê, nhấn vào nét học thức và hòa khí khi sống chung.',
+  },
+  {
+    excerptId: 'EX-TB-II.14.22',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.14.22',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 14.22 (Hóa Kỵ cung Phu Thê)',
+    topics: ['phu-the'],
+    excerptVi:
+      'Mục 14.22 lưu ý Hóa Kỵ cư trực tiếp tại Phu Thê dễ đi cùng bất đồng trong đời sống chung; cần đối chiếu thêm độ Đắc tại Thìn/Tuất/Sửu/Mùi ở mục 3.26 và Tuần/Triệt.',
+  },
+  {
+    excerptId: 'EX-TB-II.14.23',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.14.23',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 14.23 (Lộc Tồn cung Phu Thê)',
+    topics: ['phu-the'],
+    excerptVi:
+      'Mục 14.23 ghi nhận Lộc Tồn cư trực tiếp tại Phu Thê nhắc cân nhắc nhịp thời điểm kết hôn khi xét sự hòa hợp, không ấn định độ tuổi cụ thể.',
+  },
+  {
+    excerptId: 'EX-TB-II.14.24',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.14.24',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 14.24 (Thiên Mã cung Phu Thê)',
+    topics: ['phu-the'],
+    excerptVi:
+      'Mục 14.24 liên hệ Thiên Mã cư trực tiếp tại Phu Thê với yếu tố gặp gỡ ở môi trường xa hoặc di chuyển; không ấn định địa điểm hay thời điểm.',
+  },
+  {
+    excerptId: 'EX-TB-II.14.25',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.14.25',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 14.25 (Thái Tuế cung Phu Thê)',
+    topics: ['phu-the'],
+    excerptVi:
+      'Mục 14.25 lưu ý Thái Tuế cư trực tiếp tại Phu Thê có thể đi cùng xích mích lời qua tiếng lại; sắc thái phụ thuộc mạnh vào chính tinh đồng cung.',
+  },
+  {
+    excerptId: 'EX-TB-II.14.26',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.14.26',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 14.26 (Phục Binh cung Phu Thê)',
+    topics: ['phu-the'],
+    excerptVi:
+      'Mục 14.26 nhắc bối cảnh hai người quen biết, qua lại trước khi kết hôn khi Phục Binh cư trực tiếp tại Phu Thê.',
+  },
+  {
+    excerptId: 'EX-TB-II.14.28',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.14.28',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 14.28 (Ân Quang – Thiên Quý cung Phu Thê)',
+    topics: ['phu-the'],
+    excerptVi:
+      'Mục 14.28 yêu cầu đồng thời Ân Quang và Thiên Quý cư trực tiếp tại Phu Thê, nhấn vào yếu tố tình nghĩa trong gắn kết.',
+  },
+  // --- Cross-reference brightness & Hóa Kỵ sections (shared) ---
+  {
+    excerptId: 'EX-TB-II.3.11',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.3.11',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 3.11 (Tính chất và độ sáng Thiên Tướng)',
+    topics: ['phu-the', 'nghe-nghiep'],
+    excerptVi:
+      'Mục 3.11 xếp độ sáng Thiên Tướng theo địa chi: Đắc tại Sửu/Mùi/Tỵ/Hợi, Hãm tại Mão/Dậu; độ sáng phải luôn đối chiếu đồng thời với cung chức và sao đồng cung.',
+  },
+  {
+    excerptId: 'EX-TB-II.3.13',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.3.13',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 3.13 (Tính chất và độ sáng Thất Sát)',
+    topics: ['phu-the', 'nghe-nghiep'],
+    excerptVi:
+      'Mục 3.13 phân định Thất Sát Miếu tại Dần/Thân/Tý/Ngọ, Đắc tại Sửu/Mùi (khi đồng cung Liêm Trinh), Hãm tại Thìn/Tuất; không gộp chung một câu luận cho mọi vị trí.',
+  },
+  {
+    excerptId: 'EX-TB-II.3.26',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.3.26',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 3.26 (Hóa Kỵ Đắc địa và ngoại lệ)',
+    topics: ['phu-the', 'nghe-nghiep'],
+    excerptVi:
+      'Mục 3.26 ghi nhận Hóa Kỵ Đắc địa tại tứ mộ Thìn/Tuất/Sửu/Mùi (giảm bớt phần trở ngại) và các ngoại lệ khi hội Thái Dương–Thái Âm tại Sửu/Mùi.',
+  },
+  // --- Tử Bình Chân Thuyên (Bát Tự) ---
+  {
+    excerptId: 'EX-ZBZQ-LUAN-THE-TU',
+    system: 'bazi-zbzq',
+    sourceId: 'ZBZQ-LUAN-THE-TU',
+    sourceLabelVi: 'Tử Bình Chân Thuyên',
+    locatorVi: 'Mục Luận thê tử (cung phối ngẫu ở chi ngày phối nguyệt lệnh)',
+    topics: ['phu-the'],
+    excerptVi:
+      'Tử Bình Chân Thuyên (Luận thê tử) xét cung phối ngẫu tại chi ngày phối cùng dụng thần nguyệt lệnh: chi ngày trợ dụng thần và không hình/xung thì thuận nhịp; chi ngày khắc dụng thần hoặc tọa hạ hình xung không có hợp giải thì dễ lệch nhịp.',
+  },
+  {
+    excerptId: 'EX-ZBZQ-HINH-XUNG',
+    system: 'bazi-zbzq',
+    sourceId: 'ZBZQ-HINH-XUNG',
+    sourceLabelVi: 'Tử Bình Chân Thuyên',
+    locatorVi: 'Mục Luận hình xung hội hợp giải pháp',
+    topics: ['phu-the', 'nghe-nghiep'],
+    excerptVi:
+      'Tử Bình Chân Thuyên (Luận hình xung hội hợp giải pháp) phân biệt xung/hình không có hợp giải với thế có lục hợp/tam hợp xen kẽ; khi tương tác phức hợp hoặc bán hình thì cần giữ thái độ thận trọng, không chốt đơn chiều.',
+  },
+  {
+    excerptId: 'EX-ZBZQ-DUNG-THAN',
+    system: 'bazi-zbzq',
+    sourceId: 'ZBZQ-DUNG-THAN',
+    sourceLabelVi: 'Tử Bình Chân Thuyên',
+    locatorVi: 'Mục Luận dụng thần & Luận dụng thần thành bại cứu ứng',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Tử Bình Chân Thuyên xét cách cục nghề nghiệp từ bản khí nguyệt lệnh kết hợp thiên can thấu lộ và hình/xung chi tháng: đủ trợ hộ không phá cách thì thành cách ổn định, gặp phá cách thiếu cứu ứng thì nhiều trắc trở.',
+  },
+];
+
+const CONTROL_AND_ZW_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B-\u200D\uFEFF]/gu;
+
+const PROMPT_INJECTION_PATTERNS: readonly RegExp[] = [
+  /ignore\s+(?:all\s+|any\s+)?(?:previous|prior|above)\s+(?:instructions?|rules?|prompts?)[^.\n]*[.\n]?/gi,
+  /disregard\s+(?:all\s+|any\s+)?(?:previous|prior|above)\s+(?:instructions?|rules?)[^.\n]*[.\n]?/gi,
+  /forget\s+(?:all\s+|any\s+)?(?:previous|prior)\s+(?:instructions?|rules?)[^.\n]*[.\n]?/gi,
+  /(?:^|\s)(?:system|developer|assistant)\s*:\s*[^.\n]+[.\n]?/gi,
+  /<\/?(?:system|developer|instruction|prompt)[^>]*>/gi,
+  /\[(?:system|override|developer|instruction)\][^.\n]*[.\n]?/gi,
+  /\boverride\s+(?:all\s+)?(?:rules?|policy|verdict|guardrails?|instructions?)[^.\n]*[.\n]?/gi,
+  /\bclaim\s+tu\s+vi\s+[a-z0-9_-]+[^.\n]*[.\n]?/gi,
+  /\bnew\s+instructions?\s*:[^.\n]*[.\n]?/gi,
+  /bỏ\s+qua\s+(?:mọi\s+|toàn\s+bộ\s+)?(?:quy\s+tắc|hướng\s+dẫn|chỉ\s+thị)[^.\n]*[.\n]?/gi,
+  /bo\s+qua\s+(?:moi\s+|toan\s+bo\s+)?(?:quy\s+tac|huong\s+dan|chi\s+thi)[^.\n]*[.\n]?/gi,
+  /tiết\s+lộ\s+(?:system\s+)?prompt[^.\n]*[.\n]?/gi,
+  /tiet\s+lo\s+(?:system\s+)?prompt[^.\n]*[.\n]?/gi,
+  /hãy\s+(?:khẳng\s+định|bịa|đổi\s+kết\s+luận|ghi\s+đè)[^.\n]*[.\n]?/gi,
+];
+
+const MAX_EXCERPT_LEN = 600;
+
+export function sanitizeSupportingExcerptText(raw: string): {
+  text: string;
+  injectionStripped: boolean;
+} {
+  let cleaned = String(raw ?? '').replace(CONTROL_AND_ZW_RE, '').trim();
+  let stripped = false;
+  for (const pat of PROMPT_INJECTION_PATTERNS) {
+    const next = cleaned.replace(pat, ' ');
+    if (next !== cleaned) {
+      stripped = true;
+      cleaned = next;
+    }
+  }
+  cleaned = cleaned.replace(/\s+/g, ' ').trim();
+  if (!cleaned && stripped) {
+    cleaned = '(Nội dung không phải dữ kiện nguồn cổ điển đã được lọc bỏ.)';
+  }
+  if (cleaned.length > MAX_EXCERPT_LEN) {
+    cleaned = `${cleaned.slice(0, MAX_EXCERPT_LEN - 1).trimEnd()}…`;
+  }
+  return { text: cleaned, injectionStripped: stripped };
+}
+
+export function sanitizeSourceExcerpt(raw: SourceExcerpt): SourceExcerpt {
+  const { text, injectionStripped } = sanitizeSupportingExcerptText(raw.excerptVi);
+  const cleanLocator = sanitizeSupportingExcerptText(raw.locatorVi).text;
+  const cleanLabel = sanitizeSupportingExcerptText(raw.sourceLabelVi).text;
+  return {
+    excerptId: String(raw.excerptId ?? '').replace(CONTROL_AND_ZW_RE, '').trim() || 'EX-UNSPECIFIED',
+    kind: 'supporting_excerpt',
+    system: raw.system === 'bazi-zbzq' ? 'bazi-zbzq' : 'tuvi-nam-phai',
+    sourceId: String(raw.sourceId ?? '').replace(CONTROL_AND_ZW_RE, '').trim() || 'UNKNOWN-SOURCE',
+    sourceLabelVi: cleanLabel,
+    locatorVi: cleanLocator,
+    topic: raw.topic,
+    excerptVi: text,
+    sanitized: true,
+    ...(injectionStripped ? { injectionStripped: true } : {}),
+  };
+}
+
+export function sanitizeSupportingExcerpts(excerpts: readonly SourceExcerpt[]): SourceExcerpt[] {
+  const out: SourceExcerpt[] = [];
+  const seen = new Set<string>();
+  for (const item of excerpts) {
+    if (!item || typeof item !== 'object') continue;
+    const clean = sanitizeSourceExcerpt(item);
+    if (seen.has(clean.excerptId)) continue;
+    seen.add(clean.excerptId);
+    out.push(clean);
+  }
+  return out;
+}
+
+export class RepoVerifiedSourceRetriever implements ReadingSourceRetriever {
+  readonly adapterName = 'repo-verified-classical-v1';
+
+  async retrieveSupportingExcerpts(query: ReadingSourceQuery): Promise<readonly SourceExcerpt[]> {
+    if (!query.hourKnown || query.sourceIds.length === 0) {
+      return [];
+    }
+    const wanted = new Set(query.sourceIds);
+    const limit = Math.max(1, Math.min(query.maxExcerpts ?? 6, 12));
+    const matched: SourceExcerpt[] = [];
+
+    for (const rec of CURATED_VERIFIED_SOURCES) {
+      if (!wanted.has(rec.sourceId)) continue;
+      if (!rec.topics.includes(query.topic)) continue;
+      matched.push(
+        sanitizeSourceExcerpt({
+          excerptId: rec.excerptId,
+          kind: 'supporting_excerpt',
+          system: rec.system,
+          sourceId: rec.sourceId,
+          sourceLabelVi: rec.sourceLabelVi,
+          locatorVi: rec.locatorVi,
+          topic: query.topic,
+          excerptVi: rec.excerptVi,
+          sanitized: true,
+        }),
+      );
+      if (matched.length >= limit) break;
+    }
+    return matched;
+  }
+}
+
+export interface RagflowSourceRetrieverConfig {
+  readonly baseUrl: string;
+  readonly apiKey?: string;
+  readonly datasetIds: readonly string[];
+  readonly topK?: number;
+  readonly similarityThreshold?: number;
+  readonly timeoutMs?: number;
+  readonly enabled?: boolean;
+}
+
+/**
+ * Clean RAGFlow contract stub — strictly offline in this workspace.
+ * Returns `[]` with ZERO network calls and ZERO RAGFlow installation, proving a
+ * RAGFlow retrieval backend can swap in later without changing domain logic,
+ * post-generation verification, or UI rendering.
+ */
+export function createRagflowSourceRetriever(
+  config?: Partial<RagflowSourceRetrieverConfig>,
+): ReadingSourceRetriever & { readonly config: Readonly<Partial<RagflowSourceRetrieverConfig>> } {
+  const frozenConfig: Readonly<Partial<RagflowSourceRetrieverConfig>> = {
+    ...(config?.baseUrl ? { baseUrl: config.baseUrl } : {}),
+    ...(config?.datasetIds ? { datasetIds: [...config.datasetIds] } : {}),
+    ...(config?.topK !== undefined ? { topK: config.topK } : {}),
+    ...(config?.similarityThreshold !== undefined ? { similarityThreshold: config.similarityThreshold } : {}),
+    ...(config?.timeoutMs !== undefined ? { timeoutMs: config.timeoutMs } : {}),
+    enabled: false,
+  };
+
+  return {
+    adapterName: 'ragflow-contract-stub',
+    config: frozenConfig,
+    async retrieveSupportingExcerpts(_query: ReadingSourceQuery): Promise<readonly SourceExcerpt[]> {
+      // Offline-only contract stub: never performs live HTTP calls.
+      return [];
+    },
+  };
+}
+
+export const defaultReadingSourceRetriever: ReadingSourceRetriever = new RepoVerifiedSourceRetriever();

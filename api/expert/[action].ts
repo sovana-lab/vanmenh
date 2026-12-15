@@ -1,3 +1,5 @@
+import type { GroundedReadingTopic } from '../../shared/groundedReadingTypes.js';
+import { computeServerChartBundle } from '../_lib/bundle.js';
 import { ensureServerDataReady } from '../_lib/data.js';
 import {
   buildGroundedDeepReadPrompt,
@@ -15,7 +17,12 @@ import {
   readJsonBody,
 } from '../_lib/http.js';
 import { checkRateLimitAsync } from '../_lib/rateLimit.js';
-import { validateExpertAskBody } from '../_lib/validation.js';
+import {
+  synthesizeGroundedTopicReading,
+  type ReadingModelClient,
+} from '../_lib/readingAgent.js';
+import type { ReadingSourceRetriever } from '../_lib/readingSourceRetriever.js';
+import { validateChartBundleBody, validateExpertAskBody } from '../_lib/validation.js';
 
 export {
   buildGroundedDeepReadPrompt,
@@ -23,6 +30,61 @@ export {
   type GroundedDeepReadPrompt,
   type GroundedVerifiedCitation,
 };
+
+export interface GroundedReadingHandlerDeps {
+  readonly retriever?: ReadingSourceRetriever | undefined;
+  readonly modelClient?: ReadingModelClient | undefined;
+}
+
+function parseGroundedReadingTopic(raw: unknown): GroundedReadingTopic | null {
+  if (raw === undefined || raw === null || raw === '') return 'phu-the';
+  if (raw === 'phu-the' || raw === 'nghe-nghiep') return raw;
+  return null;
+}
+
+export async function handleGroundedReadingBody(
+  rawBody: Record<string, unknown>,
+  deps?: GroundedReadingHandlerDeps,
+): Promise<Response> {
+  const topic = parseGroundedReadingTopic(rawBody.topic);
+  if (!topic) {
+    return errorResponse(
+      400,
+      'VALIDATION_ERROR',
+      "Trường 'topic' chỉ hỗ trợ 'phu-the' hoặc 'nghe-nghiep'.",
+    );
+  }
+
+  const reqCheck = validateChartBundleBody(rawBody);
+  if ('response' in reqCheck) return reqCheck.response;
+
+  try {
+    await ensureServerDataReady();
+    const computed = computeServerChartBundle(reqCheck.data);
+    if ('message' in computed) {
+      return errorResponse(400, 'VALIDATION_ERROR', computed.message);
+    }
+    const reading = await synthesizeGroundedTopicReading(computed.bundle, topic, {
+      retriever: deps?.retriever,
+      modelClient: deps?.modelClient,
+      hourCertaintyMode: reqCheck.data.birthInput.hourCertaintyMode,
+    });
+    return jsonResponse({
+      ok: true,
+      topic,
+      mode: reading.mode,
+      verified: reading.verified,
+      ...(reading.fallbackReason ? { fallbackReason: reading.fallbackReason } : {}),
+      reading,
+    });
+  } catch {
+    return errorResponse(
+      500,
+      'INTERNAL_ERROR',
+      'Không thể tổng hợp bài đọc có kiểm chứng từ dữ liệu đầu vào.',
+    );
+  }
+}
 
 function extractExpertAction(requestUrl: string): string | null {
   try {
@@ -43,7 +105,7 @@ function extractExpertAction(requestUrl: string): string | null {
 export default {
   async fetch(request: Request): Promise<Response> {
     const action = extractExpertAction(request.url);
-    if (!action || (action !== 'ask' && action !== 'deep-read')) {
+    if (!action || (action !== 'ask' && action !== 'deep-read' && action !== 'reading-agent')) {
       return errorResponse(404, 'NOT_FOUND', `Unknown expert action: ${action ?? '(missing)'}.`);
     }
 
@@ -60,6 +122,10 @@ export default {
 
     if (action === 'deep-read') {
       return handleExpertDeepReadBody(bodyCheck.data);
+    }
+
+    if (action === 'reading-agent') {
+      return handleGroundedReadingBody(bodyCheck.data);
     }
 
     const reqCheck = validateExpertAskBody(bodyCheck.data);

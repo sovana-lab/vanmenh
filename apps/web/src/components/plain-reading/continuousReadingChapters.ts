@@ -1,3 +1,4 @@
+import type { GroundedTopicReading } from '../../../../../shared/groundedReadingTypes';
 import type { BirthProfileState } from '../../lib/urlState';
 import type { WebFullBundle } from '../../types/viewModels';
 import { annualFocusReadings, type AnnualFocusNote } from './annualFocusReadings';
@@ -31,6 +32,7 @@ export interface ContinuousChapter {
   wealth: ReturnType<typeof wealthSourceReadings>;
   baziComparison?: string;
   baziCrossCheck?: IndependentCrossCheck;
+  groundedReading?: GroundedTopicReading;
   healthBranchVi?: string;
   healthFactualVi?: string;
   annual?: { reading?: string; source?: string; positionText?: string };
@@ -96,10 +98,12 @@ export function buildContinuousReadingChapters(bundle: WebFullBundle, profile: B
   const relationshipCrossCheck = relationshipSupported && hasHour
     ? evaluateRelationshipCrossCheck(bundle, relationshipCard, relationshipNotes, true)
     : undefined;
+  const relationshipGrounded = hasHour ? bundle.groundedReadings?.['phu-the'] : undefined;
   chapters.push({
     id: 'tinh-cam', titleVi: 'Tình cảm', supported: relationshipSupported,
     abstentionVi: relationshipSupported ? undefined : describePalaceAbstention(palaceByName('Phu Thê'), 'Phu Thê'),
     reviewedCard: relationshipCard, notes: relationshipNotes, wealth: [], baziComparison: relationshipComparison, baziCrossCheck: relationshipCrossCheck,
+    groundedReading: relationshipGrounded,
   });
 
   const healthPalace = palaceByName('Tật Ách');
