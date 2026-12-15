@@ -31,7 +31,7 @@ describe('Tài–Điền source readings from synthetic WASM charts', () => {
       const result = computeServerChartBundle({birthInput, customCoinLines:null, inquiryNowMs:Date.UTC(2026,0,1), rectAnswers:[], rectStatus:null});
       if (!result.ok) throw new Error(result.message);
       const bundle = result.bundle as WebFullBundle;
-      for (const note of wealthSourceReadings(bundle)) if (!found.has(note.section)) found.set(note.section, bundle);
+      for (const note of wealthSourceReadings(bundle)) if (['7.22', '12.24'].includes(note.section) && !found.has(note.section)) found.set(note.section, bundle);
     }
     expect([...found.keys()].sort()).toEqual(['12.24', '7.22']);
     for (const [section, bundle] of found) {
@@ -57,6 +57,38 @@ describe('Tài–Điền source readings from synthetic WASM charts', () => {
       expect(wealthSourceReadings(missing)).toEqual([]);
       renderReading(missing);
       expect(screen.queryByTestId(`wealth-source-${section}`)).toBeNull();
+      cleanup();
+    }
+  }, 90000);
+  it('requires both Tuần and Triệt in Điền Trạch for the reviewed 7.33 reading', () => {
+    const birthInput = {
+      id: 'synthetic', fullName: '', gender: 'male' as const, year: 1994, month: 2, day: 15, hour: 16, minute: 0,
+      birthLocation: 'Hà Nội', currentLocation: '', calendarMode: 'VN_UTC7' as const,
+      leapMonthPolicy: 'keep' as const, lateZiPolicy: 'next-day' as const, timeMode: 'civil' as const,
+      activeSilo: 'nam-phai' as const, targetYear: 2026,
+      hourCertaintyMode: 'EXACT_TIME' as const, birthTimeWindow: 'SANG' as const,
+      hospitalVerifiedHour: false, lockedShichenBranch: null, careerCategory: 'engineering_tech' as const,
+    };
+    const result = computeServerChartBundle({
+      birthInput, customCoinLines: null, inquiryNowMs: Date.UTC(2026, 0, 1), rectAnswers: [], rectStatus: null,
+    });
+    if (!result.ok) throw new Error(result.message);
+    const both = result.bundle as WebFullBundle;
+    expect(both.activeSheet.palacesByBranch.find(p => p.palaceName === 'Điền Trạch'))
+      .toMatchObject({ tuanTrung: true, trietLo: true });
+    const note = wealthSourceReadings(both).find(n => n.section === '7.33');
+    expect(note).toMatchObject({ palace: 'Điền Trạch', section: '7.33' });
+    renderReading(both);
+    const entry = screen.getByTestId('wealth-source-7.33');
+    expect(entry.textContent).toContain('tự gây dựng');
+    expect(entry.textContent).toContain('phần II mục 7.33');
+    cleanup();
+    for (const blocker of ['tuanTrung', 'trietLo'] as const) {
+      const one = structuredClone(both);
+      one.activeSheet.palacesByBranch.find(p => p.palaceName === 'Điền Trạch')![blocker] = false;
+      expect(wealthSourceReadings(one).some(n => n.section === '7.33')).toBe(false);
+      renderReading(one);
+      expect(screen.queryByTestId('wealth-source-7.33')).toBeNull();
       cleanup();
     }
   }, 90000);
