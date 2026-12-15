@@ -20,9 +20,15 @@ describe('continuous reading', () => {
   expect(screen.getByTestId('plain-three-pillars')).toBeTruthy();
   expect(screen.queryByRole('heading',{name:'Theo năm'})).toBeNull();
  });
- it('omits the year context when its chart mapping is absent', () => {
+ it('keeps the sixth year heading with an explicit abstention when its chart mapping is absent', () => {
   const p=props();delete p.bundle.activeSheet.luuNienSummary;
   render(<PlainReadingView {...p} />);
-  expect(screen.queryByRole('heading',{name:'Theo năm'})).toBeNull();
+  expect(screen.getAllByRole('heading',{level:2}).map(h=>h.textContent)).toEqual([
+   'Bản thân','Nghề','Tài–Điền','Tình cảm','Sức khỏe/Tật Ách','Theo năm',
+  ]);
+  const annual=screen.getByTestId('continuous-chapter-theo-nam');
+  expect(annual.textContent).toMatch(/Chưa có quy tắc nguồn hoặc dữ liệu lưu niên/i);
+  expect(screen.getByTestId('chapter-abstention-theo-nam')).toBeTruthy();
+  expect(screen.queryByTestId('annual-scope-reading')).toBeNull();
  });
 });

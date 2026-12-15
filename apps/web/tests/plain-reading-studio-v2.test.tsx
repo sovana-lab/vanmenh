@@ -43,7 +43,7 @@ describe('Studio v2 — Plain-Vietnamese Translator & 2-Tier Architecture', () =
     expect(model.overallScholarlyBasis.cucMenhRawVi).toBeTruthy();
   });
 
-  it('renders each topic inline once with optional evidence', () => {
+  it('renders each topic section once with reviewed content or an explicit abstention', () => {
     const profile = createDemoBirthProfile();
     const model = buildPlainReadingModel(MOCK_BUNDLE, profile);
     render(<PlainReadingView profile={profile} bundle={MOCK_BUNDLE} isInvariantBundle={false}
@@ -51,14 +51,17 @@ describe('Studio v2 — Plain-Vietnamese Translator & 2-Tier Architecture', () =
     for (const card of model.lifeCards) {
       const topic = screen.getByTestId(`plain-life-card-${card.id}`);
       expect(topic.tagName).toBe('SECTION');
-      expect(within(topic).getAllByText(card.oneLineSummaryVi)).toHaveLength(1);
-      for (const paragraph of card.deepParagraphsVi) expect(within(topic).getByText(paragraph)).toBeTruthy();
+      if (within(topic).queryByTestId('life-card-basis-toggle')) {
+        expect(within(topic).getAllByText(card.oneLineSummaryVi)).toHaveLength(1);
+        for (const paragraph of card.deepParagraphsVi) expect(within(topic).getByText(paragraph)).toBeTruthy();
+      } else {
+        expect(topic.textContent).toMatch(/Chưa có quy tắc nguồn đã rà/);
+        expect(within(topic).queryByText(card.oneLineSummaryVi)).toBeNull();
+        for (const paragraph of card.deepParagraphsVi) expect(within(topic).queryByText(paragraph)).toBeNull();
+      }
     }
     expect(screen.queryByTestId('life-card-sheet')).toBeNull();
-    const topic = screen.getByTestId('plain-life-card-su-nghiep');
-    expect(within(topic).queryByTestId('life-card-basis-content')).toBeNull();
-    fireEvent.click(within(topic).getByTestId('life-card-basis-toggle'));
-    expect(within(topic).getByTestId('life-card-basis-content')).toBeTruthy();
+    expect(screen.getByTestId('plain-life-card-suc-khoe').textContent).toMatch(/không dùng để chẩn đoán/);
   });
 
   it('presents a source-linked app paraphrase as an interpretation rather than a quotation', () => {

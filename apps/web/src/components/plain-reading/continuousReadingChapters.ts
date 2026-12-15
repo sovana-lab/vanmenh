@@ -1,0 +1,114 @@
+import type { BirthProfileState } from '../../lib/urlState';
+import type { WebFullBundle } from '../../types/viewModels';
+import { annualScopeReading } from './annualScopeReading';
+import { careerMonthFacts, careerSourceComparison } from './careerSourceComparison';
+import { careerRelationshipSourceReadings } from './careerRelationshipSourceReadings';
+import { menhThanReading } from './menhThanReading';
+import { buildPlainReadingModel, type PlainLifeCard } from './plainVietnameseTranslator';
+import { relationshipSourceComparison } from './relationshipSourceComparison';
+import { selfSourceReading } from './selfSourceReading';
+import { wealthSourceReadings } from './wealthSourceReadings';
+
+export type ContinuousChapterId = 'ban-than' | 'nghe' | 'tai-dien' | 'tinh-cam' | 'suc-khoe' | 'theo-nam';
+
+export interface ContinuousChapter {
+  id: ContinuousChapterId;
+  titleVi: string;
+  supported: boolean;
+  abstentionVi?: string;
+  menhThan?: ReturnType<typeof menhThanReading>;
+  selfReading?: ReturnType<typeof selfSourceReading>;
+  reviewedCard?: PlainLifeCard;
+  notes: ReturnType<typeof careerRelationshipSourceReadings>;
+  wealth: ReturnType<typeof wealthSourceReadings>;
+  baziComparison?: string;
+  healthBranchVi?: string;
+  annual?: { reading?: string; source?: string; positionText?: string };
+}
+
+function reviewedCard(card: PlainLifeCard | undefined): PlainLifeCard | undefined {
+  if (!card || !card.scholarlyBasis.sourceNoteVi || card.deepParagraphsVi.length === 0) return undefined;
+  return card;
+}
+
+export function buildContinuousReadingChapters(bundle: WebFullBundle, profile: BirthProfileState): ContinuousChapter[] {
+  const model = buildPlainReadingModel(bundle, profile);
+  const card = (id: PlainLifeCard['id']) => model.lifeCards.find((entry) => entry.id === id);
+  const notes = careerRelationshipSourceReadings(bundle);
+  const hasHour = bundle.effectiveShichenBranch != null && !bundle.activeSheet.isInvariantMasked &&
+    bundle.expertReport?.mode !== 'INVARIANT_ONLY';
+
+  const menhThan = menhThanReading(bundle);
+  const selfReading = selfSourceReading(bundle);
+  const chapters: ContinuousChapter[] = [{
+    id: 'ban-than',
+    titleVi: 'Bản thân',
+    supported: Boolean(menhThan || selfReading),
+    abstentionVi: menhThan || selfReading ? undefined
+      : 'Chưa có quy tắc nguồn đã rà cho Mệnh, Thân hoặc Phúc Đức ở lá số này.',
+    menhThan, selfReading, notes: [], wealth: [],
+  }];
+
+  const careerCard = reviewedCard(card('su-nghiep'));
+  const careerNotes = notes.filter((note) => note.palace === 'Quan Lộc');
+  const careerSupported = Boolean(careerCard || careerNotes.length > 0);
+  const careerComparison = careerSupported && hasHour
+    ? careerSourceComparison(bundle.bazi, true, true) ?? careerMonthFacts(bundle.bazi, true, true)
+    : undefined;
+  chapters.push({
+    id: 'nghe', titleVi: 'Nghề', supported: careerSupported,
+    abstentionVi: careerSupported ? undefined : 'Chưa có quy tắc nguồn đã rà cho chủ đề nghề ở lá số này.',
+    reviewedCard: careerCard, notes: careerNotes, wealth: [], baziComparison: careerComparison,
+  });
+
+  const wealth = wealthSourceReadings(bundle);
+  chapters.push({
+    id: 'tai-dien', titleVi: 'Tài–Điền', supported: wealth.length > 0,
+    abstentionVi: wealth.length > 0 ? undefined
+      : 'Chưa có quy tắc nguồn đã rà cho Tài Bạch hoặc Điền Trạch ở lá số này.',
+    notes: [], wealth,
+  });
+
+  const relationshipCard = reviewedCard(card('tinh-cam'));
+  const relationshipNotes = notes.filter((note) => note.palace === 'Phu Thê');
+  const relationshipSupported = Boolean(relationshipCard || relationshipNotes.length > 0);
+  const relationshipComparison = relationshipSupported && hasHour
+    ? relationshipSourceComparison(bundle.bazi, true, true)
+    : undefined;
+  chapters.push({
+    id: 'tinh-cam', titleVi: 'Tình cảm', supported: relationshipSupported,
+    abstentionVi: relationshipSupported ? undefined : 'Chưa có quy tắc nguồn đã rà cho Phu Thê ở lá số này.',
+    reviewedCard: relationshipCard, notes: relationshipNotes, wealth: [], baziComparison: relationshipComparison,
+  });
+
+  chapters.push({
+    id: 'suc-khoe', titleVi: 'Sức khỏe/Tật Ách', supported: false,
+    abstentionVi: 'Chưa có quy tắc nguồn đã rà cho Tật Ách; không suy diễn bệnh tật hay lời khuyên y tế.',
+    healthBranchVi: bundle.activeSheet.palacesByBranch.find((palace) => palace.palaceName === 'Tật Ách')?.branchVi,
+    notes: [], wealth: [],
+  });
+
+  const year = bundle.activeSheet.luuNienSummary;
+  const annualPalace = year && bundle.activeSheet.palacesByBranch.find((palace) => palace.branchIndex === year.luuNienPalaceBranch);
+  const minorPalace = year && bundle.activeSheet.palacesByBranch.find((palace) => palace.branchIndex === year.tieuHanPalaceBranch);
+  const annualScope = annualScopeReading(bundle);
+  if (annualScope) {
+    chapters.push({
+      id: 'theo-nam', titleVi: 'Theo năm', supported: true,
+      annual: { reading: annualScope.reading, source: annualScope.source }, notes: [], wealth: [],
+    });
+  } else if (year && annualPalace && minorPalace) {
+    chapters.push({
+      id: 'theo-nam', titleVi: 'Theo năm', supported: true,
+      annual: { positionText: `Năm ${year.targetYear} (${year.yearCanChiVi}), lưu niên ở cung ${annualPalace.palaceName} (${annualPalace.branchVi}); tiểu hạn ở cung ${minorPalace.palaceName} (${minorPalace.branchVi}). Đây là vị trí trên lá số, chưa đủ để kết luận diễn biến của năm.` },
+      notes: [], wealth: [],
+    });
+  } else {
+    chapters.push({
+      id: 'theo-nam', titleVi: 'Theo năm', supported: false,
+      abstentionVi: 'Chưa có quy tắc nguồn hoặc dữ liệu lưu niên–tiểu hạn đã xác định cho phần Theo năm ở lá số này.',
+      notes: [], wealth: [],
+    });
+  }
+  return chapters;
+}

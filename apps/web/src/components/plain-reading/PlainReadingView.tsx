@@ -2,32 +2,21 @@ import { useMemo, useState } from 'react';
 import { describeBirthHour } from '../../lib/textDossier';
 import {
   BookOpen,
-  Briefcase,
   ChevronDown,
   Compass,
   Grid2X2,
-  Heart,
-  HeartPulse,
   Layers,
-  Wallet,
 } from 'lucide-react';
 import './plainReading.css';
 import type { BirthProfileState } from '../../lib/urlState';
 import type { WebFullBundle } from '../../types/viewModels';
 import { InlineStarRatingBar, type FeedbackChartContext } from '../FeedbackWidget';
 import { LifeCardSheetBody } from './LifeCardSheet';
-import { careerMonthFacts, careerSourceComparison } from './careerSourceComparison';
-import { selfSourceReading } from './selfSourceReading';
-import { menhThanReading } from './menhThanReading';
-import { wealthSourceReadings } from './wealthSourceReadings';
-import { careerRelationshipSourceReadings } from './careerRelationshipSourceReadings';
-import { relationshipSourceComparison } from './relationshipSourceComparison';
-import { annualScopeReading } from './annualScopeReading';
+import { buildContinuousReadingChapters } from './continuousReadingChapters';
 import {
   buildPlainReadingModel,
   dateOnlySymbols,
   needsDateOnlyReading,
-  type PlainLifeCardId,
 } from './plainVietnameseTranslator';
 
 export interface PlainReadingViewProps {
@@ -39,13 +28,6 @@ export interface PlainReadingViewProps {
   onOpenBaziLiuyao: () => void;
   onOpenRectification: () => void;
 }
-
-const CARD_ICONS: Record<PlainLifeCardId, typeof Briefcase> = {
-  'su-nghiep': Briefcase,
-  'tien-bac': Wallet,
-  'tinh-cam': Heart,
-  'suc-khoe': HeartPulse,
-};
 
 function DateReading({
   bundle, onOpenRectification, onOpenBaziLiuyao,
@@ -105,18 +87,14 @@ export function PlainReadingView(props: PlainReadingViewProps) {
     () => isInvariantBundle || needsDateOnlyReading(bundle) ? null : buildPlainReadingModel(bundle, profile),
     [bundle, profile, isInvariantBundle],
   );
+  const chapters = useMemo(
+    () => model ? buildContinuousReadingChapters(bundle, profile) : [],
+    [bundle, profile, model],
+  );
   if (!model) return <DateReading {...props} />;
 
-  const selfReading = selfSourceReading(bundle);
-  const menhThan = menhThanReading(bundle);
-  const wealthReadings = wealthSourceReadings(bundle);
-  const careerRelationshipReadings = careerRelationshipSourceReadings(bundle);
   const basis = model.overallScholarlyBasis;
   const birthHour = describeBirthHour(profile);
-  const year = bundle.activeSheet.luuNienSummary;
-  const annualPalace = year && bundle.activeSheet.palacesByBranch.find(p => p.branchIndex === year.luuNienPalaceBranch);
-  const minorPalace = year && bundle.activeSheet.palacesByBranch.find(p => p.branchIndex === year.tieuHanPalaceBranch);
-  const annualScope = annualScopeReading(bundle);
   return (
     <article data-testid="plain-reading-view" aria-label="Luận giải" className={column}>
       <div data-testid="plain-quick-read" className="space-y-6">
@@ -128,8 +106,6 @@ export function PlainReadingView(props: PlainReadingViewProps) {
             </p>
           )}
           <h1 className="vm-plain-heading">{model.heroVerdictVi}</h1>
-          <h2 className="font-display text-xl font-bold">Bản thân</h2>
-
         </header>
 
         {model.keyTakeawaysVi.length > 0 && (
@@ -146,10 +122,6 @@ export function PlainReadingView(props: PlainReadingViewProps) {
       </div>
 
       {model.heroSubtitleVi && <p className="vm-plain-prose">{model.heroSubtitleVi}</p>}
-      {(menhThan || selfReading) && <section aria-label="Mệnh, Thân và Phúc Đức" className="space-y-6">
-        {menhThan && <div data-testid="menh-than-reading" className="space-y-3"><p className="vm-plain-prose">{menhThan.meaning}</p><p className="vm-plain-prose">{menhThan.thanText}</p><details><summary className="vm-plain-link">Xem cơ sở Mệnh và Thân</summary><p className="vm-plain-prose">{menhThan.source}</p></details></div>}
-        {selfReading && <div data-testid="self-source-reading" className="space-y-3"><p className="vm-plain-prose">{selfReading.reading}</p><details><summary className="vm-plain-link">Xem cơ sở Phúc Đức</summary><p className="vm-plain-prose">{selfReading.source}</p></details></div>}
-      </section>}
       <div className="space-y-3 border-b border-[var(--border-fine)] pb-3">
         <div className="flex flex-wrap justify-between gap-x-4">
           <button type="button" className="vm-plain-link" data-testid="plain-details-toggle" aria-expanded={showDetails}
@@ -180,68 +152,90 @@ export function PlainReadingView(props: PlainReadingViewProps) {
         )}
       </div>
 
-      <section aria-labelledby="plain-life-cards-heading" className="space-y-4">
-        <h2 id="plain-life-cards-heading" className={eyebrow}>Đọc theo chủ đề</h2>
-        <div data-testid="plain-life-cards-grid" className="space-y-8">
-          {model.lifeCards.map((card) => {
-            const Icon = CARD_ICONS[card.id];
-            const reviewedCareer = Boolean(card.scholarlyBasis.sourceNoteVi) || careerRelationshipReadings.some(note => note.palace === 'Quan Lộc');
-            const comparison = card.id === 'su-nghiep'
-              ? careerSourceComparison(bundle.bazi, reviewedCareer, bundle.effectiveShichenBranch != null) ??
-                careerMonthFacts(bundle.bazi, reviewedCareer, bundle.effectiveShichenBranch != null)
-              : undefined;
-            const reviewedRelationship = Boolean(card.scholarlyBasis.sourceNoteVi) || careerRelationshipReadings.some(note => note.palace === 'Phu Thê');
-            const relationshipComparison = card.id === 'tinh-cam'
-              ? relationshipSourceComparison(bundle.bazi, reviewedRelationship, bundle.effectiveShichenBranch != null)
-              : undefined;
-            return (
-              <section key={card.id} data-testid={`plain-life-card-${card.id}`} aria-labelledby={`topic-${card.id}`}
-                className="min-w-0 border-t border-[var(--border-fine)] pt-5">
-                <h3 id={`topic-${card.id}`} className="flex items-center gap-2.5 font-display text-xl font-bold">
-                  <Icon size={18} aria-hidden="true" className="text-[var(--astral-gold-ink)]" />{card.titleVi}
-                </h3>
-                <LifeCardSheetBody card={card} onOpenBoardPalace={onOpenBoard} />
-                {card.id === 'tien-bac' && wealthReadings.map(note => (
-                  <div key={note.section} data-testid={`wealth-source-${note.section}`} className="space-y-3 pt-4">
+      <div data-testid="plain-life-cards-grid" className="space-y-8">
+        {chapters.map((chapter) => {
+          const chapterHeadingId = `continuous-chapter-heading-${chapter.id}`;
+          const chapterClass = "min-w-0 space-y-3 border-t border-[var(--border-fine)] pt-5";
+          const heading = <h2 id={chapterHeadingId} className="font-display text-xl font-bold">{chapter.titleVi}</h2>;
+          const renderNotes = (notes: typeof chapter.notes) => notes.map((note) => (
+            <div key={note.section} data-testid={`career-relationship-source-${note.section}`} className="space-y-2">
+              <p className="vm-plain-prose">{note.meaning}</p>
+              <details><summary className="vm-plain-link">Xem cơ sở {note.palace}</summary><p className="vm-plain-prose">{note.condition}. {note.source} Đây là diễn ý.</p></details>
+            </div>
+          ));
+          if (chapter.id === 'ban-than') return (
+            <section key={chapter.id} data-testid="continuous-chapter-ban-than" aria-labelledby={chapterHeadingId} className={chapterClass}>
+              {heading}
+              {chapter.menhThan && <div data-testid="menh-than-reading" className="space-y-3"><p className="vm-plain-prose">{chapter.menhThan.meaning}</p><p className="vm-plain-prose">{chapter.menhThan.thanText}</p><details><summary className="vm-plain-link">Xem cơ sở Mệnh và Thân</summary><p className="vm-plain-prose">{chapter.menhThan.source}</p></details></div>}
+              {chapter.selfReading && <div data-testid="self-source-reading" className="space-y-3"><p className="vm-plain-prose">{chapter.selfReading.reading}</p><details><summary className="vm-plain-link">Xem cơ sở Phúc Đức</summary><p className="vm-plain-prose">{chapter.selfReading.source}</p></details></div>}
+              {!chapter.supported && <p data-testid="chapter-abstention-ban-than" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.abstentionVi}</p>}
+            </section>
+          );
+          if (chapter.id === 'nghe') return (
+            <section key={chapter.id} data-testid="continuous-chapter-nghe" aria-labelledby={chapterHeadingId} className={chapterClass}>
+              {heading}
+              <section data-testid="plain-life-card-su-nghiep" className="min-w-0 space-y-3">
+                {chapter.reviewedCard && <><h3 className="font-display text-lg font-bold">{chapter.reviewedCard.titleVi}</h3><LifeCardSheetBody card={chapter.reviewedCard} onOpenBoardPalace={onOpenBoard} /></>}
+                {renderNotes(chapter.notes)}
+                {chapter.baziComparison && <div className="space-y-1">
+                  <p className="text-sm font-semibold">Bát Tự — quan sát cùng chủ đề nghề</p>
+                  <p data-testid="career-source-comparison" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.baziComparison}</p>
+                </div>}
+                {!chapter.supported && <p data-testid="chapter-abstention-nghe" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.abstentionVi}</p>}
+              </section>
+            </section>
+          );
+          if (chapter.id === 'tai-dien') return (
+            <section key={chapter.id} data-testid="continuous-chapter-tai-dien" aria-labelledby={chapterHeadingId} className={chapterClass}>
+              {heading}
+              <section data-testid="plain-life-card-tien-bac" className="min-w-0 space-y-3">
+                {chapter.wealth.map(note => (
+                  <div key={note.section} data-testid={`wealth-source-${note.section}`} className="space-y-2">
                     <p className="vm-plain-prose">{note.reading}</p>
                     <details><summary className="vm-plain-link">Xem cơ sở {note.palace}</summary><p className="vm-plain-prose">{note.source}</p></details>
                   </div>
                 ))}
-                {careerRelationshipReadings.filter(note =>
-                  (card.id === 'su-nghiep' && note.palace === 'Quan Lộc') ||
-                  (card.id === 'tinh-cam' && note.palace === 'Phu Thê')).map(note => (
-                  <div key={note.section} data-testid={`career-relationship-source-${note.section}`} className="space-y-3 pt-4">
-                    <p className="vm-plain-prose">{note.meaning}</p>
-                    <details><summary className="vm-plain-link">Xem cơ sở {note.palace}</summary><p className="vm-plain-prose">{note.condition}. {note.source} Đây là diễn ý.</p></details>
-                  </div>
-                ))}
-                {relationshipComparison && (
-                  <p data-testid="relationship-source-comparison" className="vm-plain-prose text-[var(--ink-secondary)]">
-                    {relationshipComparison}
-                  </p>
-                )}
-                {comparison && (
-                  <p data-testid="career-source-comparison" className="vm-plain-prose text-[var(--ink-secondary)]">
-                    {comparison}
-                  </p>
-                )}
+                {!chapter.supported && <p data-testid="chapter-abstention-tai-dien" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.abstentionVi}</p>}
               </section>
-            );
-          })}
-        </div>
-      </section>
-
-      {year && ((annualPalace && minorPalace) || annualScope) && (
-        <section aria-labelledby="plain-year-heading" className="space-y-3 border-t border-[var(--border-fine)] pt-5">
-          <h2 id="plain-year-heading" className="font-display text-xl font-bold">Theo năm</h2>
-          {annualScope ? <><p data-testid="annual-scope-reading" className="vm-plain-prose text-[var(--ink-secondary)]">{annualScope.reading}</p><details><summary className="vm-plain-link">Xem cơ sở vận hạn</summary><p className="vm-plain-prose">{annualScope.source}</p></details></> : annualPalace && minorPalace && (
-          <p className="vm-plain-prose text-[var(--ink-secondary)]">
-            Năm {year.targetYear} ({year.yearCanChiVi}), lưu niên ở cung {annualPalace.palaceName} ({annualPalace.branchVi});
-            {' '}tiểu hạn ở cung {minorPalace.palaceName} ({minorPalace.branchVi}). Đây là vị trí trên lá số, chưa đủ để kết luận diễn biến của năm.
-          </p>
-          )}
-        </section>
-      )}
+            </section>
+          );
+          if (chapter.id === 'tinh-cam') return (
+            <section key={chapter.id} data-testid="continuous-chapter-tinh-cam" aria-labelledby={chapterHeadingId} className={chapterClass}>
+              {heading}
+              <section data-testid="plain-life-card-tinh-cam" className="min-w-0 space-y-3">
+                {chapter.reviewedCard && <><h3 className="font-display text-lg font-bold">{chapter.reviewedCard.titleVi}</h3><LifeCardSheetBody card={chapter.reviewedCard} onOpenBoardPalace={onOpenBoard} /></>}
+                {renderNotes(chapter.notes)}
+                {chapter.baziComparison && <div className="space-y-1">
+                  <p className="text-sm font-semibold">Bát Tự — quan sát cùng chủ đề tình cảm</p>
+                  <p data-testid="relationship-source-comparison" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.baziComparison}</p>
+                </div>}
+                {!chapter.supported && <p data-testid="chapter-abstention-tinh-cam" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.abstentionVi}</p>}
+              </section>
+            </section>
+          );
+          if (chapter.id === 'suc-khoe') return (
+            <section key={chapter.id} data-testid="continuous-chapter-suc-khoe" aria-labelledby={chapterHeadingId} className={chapterClass}>
+              {heading}
+              <section data-testid="plain-life-card-suc-khoe" className="min-w-0 space-y-2">
+                <p className="vm-plain-prose">Đây là khung tham chiếu văn hóa truyền thống; không dùng để chẩn đoán hay xác định bệnh.</p>
+                {chapter.healthBranchVi && <p className="vm-plain-prose text-[var(--ink-secondary)]">Cung Tật Ách nằm tại chi {chapter.healthBranchVi} trên lá số; đây chỉ là vị trí dữ kiện.</p>}
+                {chapter.abstentionVi && <p data-testid="chapter-abstention-suc-khoe" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.abstentionVi}</p>}
+              </section>
+            </section>
+          );
+          if (chapter.id === 'theo-nam') return (
+            <section key={chapter.id} data-testid="continuous-chapter-theo-nam" aria-labelledby={chapterHeadingId} className={chapterClass}>
+              {heading}
+              {chapter.annual?.reading ? <>
+                <p data-testid="annual-scope-reading" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.annual.reading}</p>
+                <details><summary className="vm-plain-link">Xem cơ sở vận hạn</summary><p className="vm-plain-prose">{chapter.annual.source}</p></details>
+              </> : chapter.annual?.positionText ? <p className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.annual.positionText}</p> : null}
+              {!chapter.supported && chapter.abstentionVi && <p data-testid="chapter-abstention-theo-nam" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.abstentionVi}</p>}
+            </section>
+          );
+          return null;
+        })}
+      </div>
 
       <div className="border-t border-[var(--border-fine)] pt-4">
         <button type="button" className="vm-plain-link" onClick={props.onOpenRectification}>
