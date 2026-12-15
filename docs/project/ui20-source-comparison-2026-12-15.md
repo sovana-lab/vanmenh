@@ -31,3 +31,5 @@ Lô ba sao tiếp theo: [bằng chứng và ma trận chi tiết](tan-bien-focus
 Lô II.8 / II.14: [bốn câu theo vị trí, kiểm tra provenance và tiền đề Bát Tự còn thiếu](tan-bien-quan-phu-batch-2026-12-15.md). UI-20 vẫn chưa hoàn tất.
 
 Lô kiểm kê 102 locator II.8 / II.14 và bốn điều kiện mới: [phạm vi, đối chứng và hàng đợi](tan-bien-8-14-audit-2026-12-15.md). UI-20 vẫn todo; không coi phép kiểm kê tĩnh là bằng chứng runtime.
+
+Lô tiếp theo: [vùng PDF III 3.2.16–18, tiền đề cách cục Bát Tự và ba nhánh II.8/14](ui20-source-blockers-batch3-2026-12-15.md). Chưa có scan gốc hay đối chiếu nghề độc lập đủ điều kiện.
