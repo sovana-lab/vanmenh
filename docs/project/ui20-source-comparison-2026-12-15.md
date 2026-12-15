@@ -37,3 +37,11 @@ Lô tiếp theo: [vùng PDF III 3.2.16–18, tiền đề cách cục Bát Tự 
 Chỉ đạo luận liên tục mặc định: [bản đồ engine, kiểm thử offline và các khoảng trống](ui20-continuous-reading-offline-2026-12-15.md). Không mở server tới khi hoàn thiện.
 
 Batch 4 II.8/II.14 (offline, `ea816e5`): [sáu điều kiện nguồn, phân biệt nghề/tình và blocker](tan-bien-8-14-batch4-2026-12-15.md). Còn 39 locator chưa xác minh tích hợp; UI-20 vẫn todo.
+
+## Bản thân · lát Phúc Đức offline
+
+Nguồn: Tân Biên phần II mục 6.1.1, văn bản địa phương dòng 7999–8011: phân biệt Tử Vi đồng cung Thiên Phủ, Thất Sát hoặc Phá Quân. Ba câu ứng dụng lấy diễn ý sẵn có từ `shared/pairReadings.ts`, không phải trích nguyên văn, không dự báo chắc chắn. Chỉ dùng cặp chính tinh cư trực tiếp, đúng chi; bỏ khi thiếu giờ, phái khác, che invariant, vô chính diệu, Tuần/Triệt, Kình Dương hoặc Hóa Kỵ. Chưa bao phủ Mệnh và Thân.
+
+Bằng chứng phân tầng: nguồn là đoạn sách nêu trên; test tạo lá số tổng hợp 15 mỗi tháng năm 1995, 12 giờ chi tại Hà Nội bằng `computeServerChartBundle` sau khi nạp WASM, tìm hai lời luận khác nhau và render cả hai bằng DOM jsdom, kiểm tra nguồn trong DOM. Trường hợp mất giờ và sao mượn được biến đổi từ bundle sinh thật để kiểm nhánh âm; đó là kiểm điều kiện, không phải lá số độc lập. Không dùng browser hay server. Còn thiếu xác minh toàn diện điều kiện hội hợp và các nhánh Mệnh/Thân/Phúc Đức khác.
+
+II.8.29 Thất Sát và Hóa Quyền vẫn chỉ được thử bằng fixture tự gắn sao; chưa chứng minh WASM sinh được hoặc không thể sinh được tổ hợp này, chưa có bằng chứng WASM/DOM cho mục đó.

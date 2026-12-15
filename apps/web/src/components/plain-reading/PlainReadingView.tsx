@@ -17,6 +17,7 @@ import type { WebFullBundle } from '../../types/viewModels';
 import { InlineStarRatingBar, type FeedbackChartContext } from '../FeedbackWidget';
 import { LifeCardSheetBody } from './LifeCardSheet';
 import { careerSourceComparison } from './careerSourceComparison';
+import { selfSourceReading } from './selfSourceReading';
 import {
   buildPlainReadingModel,
   dateOnlySymbols,
@@ -98,6 +99,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
   );
   if (!model) return <DateReading {...props} />;
 
+  const selfReading = selfSourceReading(bundle);
   const basis = model.overallScholarlyBasis;
   const birthHour = describeBirthHour(profile);
   const year = bundle.activeSheet.luuNienSummary;
@@ -132,6 +134,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
       </div>
 
       {model.heroSubtitleVi && <p className="vm-plain-prose">{model.heroSubtitleVi}</p>}
+      {selfReading && <section data-testid="self-source-reading" className="space-y-3"><p className="vm-plain-prose">{selfReading.reading}</p><details><summary className="vm-plain-link">Xem cơ sở Phúc Đức</summary><p className="vm-plain-prose">{selfReading.source}</p></details></section>}
       <div className="space-y-3 border-b border-[var(--border-fine)] pb-3">
         <div className="flex flex-wrap justify-between gap-x-4">
           <button type="button" className="vm-plain-link" data-testid="plain-details-toggle" aria-expanded={showDetails}
