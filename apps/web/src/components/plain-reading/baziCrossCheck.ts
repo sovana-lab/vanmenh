@@ -12,6 +12,7 @@ export interface IndependentCrossCheck {
   baziDirection: IndependentDirection;
   baziSummaryVi: string;
   comparisonSummaryVi: string;
+  practicalShiftVi: string;
   baziSourceVi: string;
   flipConditionVi: string;
 }
@@ -113,6 +114,7 @@ function validFourPillars(bazi: WebBaziViewModel | undefined): bazi is WebBaziVi
 function evaluateBaziCareer(bazi: WebBaziViewModel): {
   direction: IndependentDirection;
   summaryVi: string;
+  anchorVi: string;
   sourceVi: string;
   flipVi: string;
 } {
@@ -125,6 +127,7 @@ function evaluateBaziCareer(bazi: WebBaziViewModel): {
     return {
       direction: 'undetermined',
       summaryVi: `Bát Tự chưa đủ dữ kiện tàng can nguyệt lệnh tại trụ tháng ${mo.stemVi} ${mo.branchVi} để xác lập cách cục.`,
+      anchorVi: `trụ tháng ${mo.stemVi} ${mo.branchVi} thiếu tàng can chính`,
       sourceVi: baseSource,
       flipVi: baseFlip,
     };
@@ -135,6 +138,7 @@ function evaluateBaziCareer(bazi: WebBaziViewModel): {
   const hasGod = (...gods: string[]) => exposedGods.some((g) => gods.includes(g));
   const mh = analyzeBranchHits(bazi.pillars, 1);
   const god = main.tenGodVi;
+  const baseAnchor = `trụ tháng ${mo.stemVi} ${mo.branchVi} (${main.stemVi} · ${god})`;
 
   // Complex clash + combine or partial tam hình: abstain honestly per L86-94
   if ((mh.definiteHarm && mh.hasHop) || mh.partialTamHinh) {
@@ -144,6 +148,7 @@ function evaluateBaziCareer(bazi: WebBaziViewModel): {
     return {
       direction: 'undetermined',
       summaryVi: `Bát Tự (trụ tháng ${mo.stemVi} ${mo.branchVi}, bản khí ${main.stemVi} · ${god}) ${detail}. Theo phép giải xung/hình trong Tử Bình Chân Thuyên, cần xét sâu thứ tự vị trí và sức cứu giải; dữ kiện hiện tại chưa đủ chốt một hướng nghề độc lập.`,
+      anchorVi: `${baseAnchor}, ${mh.definiteHarm ? `${mh.harmLabels[0]} xen ${mh.hopLabels[0]}` : 'bán hình chạm chi tháng'}`,
       sourceVi: baseSource,
       flipVi: baseFlip,
     };
@@ -154,6 +159,7 @@ function evaluateBaziCareer(bazi: WebBaziViewModel): {
     return {
       direction: 'undetermined',
       summaryVi: `Bát Tự rơi vào nhóm nguyệt lệnh ${god} (${mo.branchVi}, bản khí ${main.stemVi}); theo Tử Bình Chân Thuyên (mục Luận dụng thần), cần tìm dụng thần phối ngoài nguyệt lệnh nên chưa chốt một hướng nghề đơn tuyến.`,
+      anchorVi: baseAnchor,
       sourceVi: baseSource,
       flipVi: baseFlip,
     };
@@ -164,6 +170,7 @@ function evaluateBaziCareer(bazi: WebBaziViewModel): {
     return {
       direction: 'undetermined',
       summaryVi: `Bát Tự có tàng can phụ của chi tháng ${mo.branchVi} thấu can trong khi bản khí ${main.stemVi} (${god}) không thấu — thuộc diện dụng thần biến hóa, chưa đủ tiền đề đơn giản để chốt một chiều nghề.`,
+      anchorVi: `${baseAnchor}, tàng can phụ thấu can`,
       sourceVi: baseSource,
       flipVi: baseFlip,
     };
@@ -174,6 +181,7 @@ function evaluateBaziCareer(bazi: WebBaziViewModel): {
     return {
       direction: 'friction',
       summaryVi: `Bát Tự lấy nguyệt lệnh ${mo.branchVi} (${main.stemVi} · ${god}) làm gốc cách cục, nhưng gặp ${mh.harmLabels[0]} mà không có lục hợp/tam hợp giải trừ; theo Tử Bình Chân Thuyên, hình/xung trực tiếp vào nguyệt lệnh là yếu tố phá cách gây trắc trở và biến động nhịp công việc.`,
+      anchorVi: `${baseAnchor} gặp ${mh.harmLabels[0]}`,
       sourceVi: baseSource,
       flipVi: baseFlip,
     };
@@ -187,6 +195,7 @@ function evaluateBaziCareer(bazi: WebBaziViewModel): {
       return {
         direction: 'friction',
         summaryVi: `Bát Tự nguyệt lệnh Chính Quan (${main.stemVi} tại ${mo.branchVi}) gặp Thương Quan lộ can mà thiếu Ấn cứu ứng; theo Luận dụng thần thành bại cứu ứng, đây là thế dễ va chạm trật tự và tạo trắc trở trong đường nghề.`,
+        anchorVi: `${baseAnchor} gặp Thương Quan lộ can thiếu Ấn`,
         sourceVi: baseSource,
         flipVi: baseFlip,
       };
@@ -197,6 +206,7 @@ function evaluateBaziCareer(bazi: WebBaziViewModel): {
       return {
         direction: 'steady',
         summaryVi: `Bát Tự nguyệt lệnh Chính Quan (${main.stemVi} tại ${mo.branchVi}) có ${support} trợ hộ trên thiên can, không hỗn Thất Sát, không gặp Thương Quan phá và không bị hình/xung chi tháng — đủ điều kiện thành cách thiên về trật tự, vai trò rõ ràng và ổn định.`,
+        anchorVi: `${baseAnchor} có ${support} trợ hộ`,
         sourceVi: baseSource,
         flipVi: baseFlip,
       };
@@ -208,6 +218,7 @@ function evaluateBaziCareer(bazi: WebBaziViewModel): {
       return {
         direction: 'friction',
         summaryVi: `Bát Tự nguyệt lệnh ${god} (${main.stemVi} tại ${mo.branchVi}) trong thế Thân Nhược lại gặp Tài tinh lộ can mà thiếu Tỷ/Kiếp cứu ứng (Ấn khinh phùng Tài); theo Tử Bình Chân Thuyên, nền nâng đỡ dễ bị phân tán và tạo trắc trở nhịp công việc.`,
+        anchorVi: `${baseAnchor} thế Thân Nhược gặp Tài lộ thiếu Tỷ/Kiếp`,
         sourceVi: baseSource,
         flipVi: baseFlip,
       };
@@ -216,6 +227,7 @@ function evaluateBaziCareer(bazi: WebBaziViewModel): {
       return {
         direction: 'steady',
         summaryVi: `Bát Tự nguyệt lệnh ${god} (${main.stemVi} tại ${mo.branchVi}) gặp Chính Quan lộ can (Quan–Ấn tương sinh), không bị Tài lộ khắc Ấn, không hỗn Thất Sát và chi tháng không hình/xung — nghiêng về đường nghề có nền tảng và trật tự rõ.`,
+        anchorVi: `${baseAnchor} phối Chính Quan lộ can`,
         sourceVi: baseSource,
         flipVi: baseFlip,
       };
@@ -227,6 +239,7 @@ function evaluateBaziCareer(bazi: WebBaziViewModel): {
       return {
         direction: 'friction',
         summaryVi: `Bát Tự nguyệt lệnh ${god} (${main.stemVi} tại ${mo.branchVi}) lộ Thất Sát không có Thực Thần chế phục (Tài thấu Thất Sát); theo Tử Bình Chân Thuyên, cách cục bị phá và công việc dễ chịu áp lực lớn.`,
+        anchorVi: `${baseAnchor} lộ Thất Sát thiếu Thực Thần chế`,
         sourceVi: baseSource,
         flipVi: baseFlip,
       };
@@ -237,6 +250,7 @@ function evaluateBaziCareer(bazi: WebBaziViewModel): {
       return {
         direction: 'steady',
         summaryVi: `Bát Tự nguyệt lệnh ${god} (${main.stemVi} tại ${mo.branchVi}) đủ thế ${mode}, không bị Thất Sát phá cách hay hình/xung chi tháng — nghiêng về hướng công việc thực tế, có chỗ dựa ổn định.`,
+        anchorVi: `${baseAnchor} đủ thế ${mode}`,
         sourceVi: baseSource,
         flipVi: baseFlip,
       };
@@ -248,6 +262,7 @@ function evaluateBaziCareer(bazi: WebBaziViewModel): {
       return {
         direction: 'friction',
         summaryVi: `Bát Tự nguyệt lệnh Thực Thần (${main.stemVi} tại ${mo.branchVi}) gặp Thiên Ấn lộ can thiếu Tài chế hóa (Thực Thần phùng Kiêu) — nguồn xếp vào thế dễ gặp trở ngại và đứt nhịp công việc.`,
+        anchorVi: `${baseAnchor} gặp Thiên Ấn lộ can thiếu Tài`,
         sourceVi: baseSource,
         flipVi: baseFlip,
       };
@@ -256,6 +271,7 @@ function evaluateBaziCareer(bazi: WebBaziViewModel): {
       return {
         direction: 'steady',
         summaryVi: `Bát Tự nguyệt lệnh Thực Thần (${main.stemVi} tại ${mo.branchVi}) phối Tài lộ can (Thực Thần sinh Tài), không gặp Kiêu hay Thất Sát và chi tháng không hình/xung — nghiêng về đường nghề bền nhịp dựa trên năng lực chuyên môn.`,
+        anchorVi: `${baseAnchor} phối Tài lộ can`,
         sourceVi: baseSource,
         flipVi: baseFlip,
       };
@@ -267,6 +283,7 @@ function evaluateBaziCareer(bazi: WebBaziViewModel): {
       return {
         direction: 'friction',
         summaryVi: `Bát Tự nguyệt lệnh Thất Sát (${main.stemVi} tại ${mo.branchVi}) gặp Tài tinh lộ can mà không có Thực Thần hay Ấn chế hóa (Thất Sát phùng Tài vô chế) — nghiêng về áp lực và biến động cao trong công việc.`,
+        anchorVi: `${baseAnchor} gặp Tài lộ vô chế`,
         sourceVi: baseSource,
         flipVi: baseFlip,
       };
@@ -275,6 +292,7 @@ function evaluateBaziCareer(bazi: WebBaziViewModel): {
       return {
         direction: 'steady',
         summaryVi: `Bát Tự nguyệt lệnh Thất Sát (${main.stemVi} tại ${mo.branchVi}) gặp Thực Thần chế phục trong thế thân đủ sức, không bị Tài hay Ấn làm loạn cục — nghiêng về năng lực kiểm soát việc khó có kỷ luật.`,
+        anchorVi: `${baseAnchor} có Thực Thần chế phục`,
         sourceVi: baseSource,
         flipVi: baseFlip,
       };
@@ -284,6 +302,7 @@ function evaluateBaziCareer(bazi: WebBaziViewModel): {
   return {
     direction: 'undetermined',
     summaryVi: `Bát Tự có trụ tháng ${mo.stemVi} ${mo.branchVi} (bản khí ${main.stemVi} · ${god}), nhưng tổ hợp bốn trụ hiện chưa rơi vào nhánh thành cách hay bại cách dứt khoát trong Tử Bình Chân Thuyên.`,
+    anchorVi: baseAnchor,
     sourceVi: baseSource,
     flipVi: baseFlip,
   };
@@ -293,6 +312,7 @@ function evaluateBaziCareer(bazi: WebBaziViewModel): {
 function evaluateBaziRelationship(bazi: WebBaziViewModel): {
   direction: IndependentDirection;
   summaryVi: string;
+  anchorVi: string;
   sourceVi: string;
   flipVi: string;
 } {
@@ -307,6 +327,7 @@ function evaluateBaziRelationship(bazi: WebBaziViewModel): {
     return {
       direction: 'friction',
       summaryVi: `Bát Tự ghi nhận ${dh.harmLabels[0]} tác động trực tiếp vào cung phối ngẫu (chi ngày ${dy.branchVi}) mà không có lục hợp/tam hợp giải trừ; theo Luận thê tử, tọa hạ hình xung là tín hiệu dễ nảy sinh va chạm hoặc trắc trở trong đời sống chung (không dự báo chia ly).`,
+      anchorVi: `chi ngày ${dy.branchVi} gặp ${dh.harmLabels[0]}`,
       sourceVi: baseSource,
       flipVi: baseFlip,
     };
@@ -316,6 +337,7 @@ function evaluateBaziRelationship(bazi: WebBaziViewModel): {
     return {
       direction: 'undetermined',
       summaryVi: `Bát Tự có chi ngày ${dy.branchVi} và trụ tháng ${mo.stemVi} ${mo.branchVi} kèm tương tác phức hợp (hội hợp xen xung/hình hoặc hại/phá); theo Tử Bình Chân Thuyên, chưa đủ cơ sở chốt một chiều thuận hay nghịch cho cung phối ngẫu.`,
+      anchorVi: `chi ngày ${dy.branchVi} và trụ tháng ${mo.stemVi} ${mo.branchVi} có tương tác phức hợp`,
       sourceVi: baseSource,
       flipVi: baseFlip,
     };
@@ -334,10 +356,13 @@ function evaluateBaziRelationship(bazi: WebBaziViewModel): {
     return {
       direction: 'undetermined',
       summaryVi: `Bát Tự thiếu dữ kiện tàng can chính tại chi tháng ${mo.branchVi} hoặc chi ngày ${dy.branchVi} để xét tương quan cung phối ngẫu với nguyệt lệnh.`,
+      anchorVi: `chi ngày ${dy.branchVi} và trụ tháng ${mo.stemVi} ${mo.branchVi}`,
       sourceVi: baseSource,
       flipVi: baseFlip,
     };
   }
+
+  const pairAnchor = `chi ngày ${dy.branchVi} (${dyGod}) phối nguyệt lệnh ${mo.branchVi} (${moGod})`;
 
   const mainExposed = exposed.some((p) => p.stemVi === moMain.stemVi);
   const secExposed = mo.hiddenStems.slice(1).some((hs) => exposed.some((p) => p.stemVi === hs.stemVi));
@@ -345,6 +370,7 @@ function evaluateBaziRelationship(bazi: WebBaziViewModel): {
     return {
       direction: 'undetermined',
       summaryVi: `Bát Tự có nguyệt lệnh ${mo.branchVi} biến hóa qua tàng can phụ thấu can nên chưa đủ tiền đề trực tiếp để đối chiếu chi ngày ${dy.branchVi} (${dyGod}) theo một cách cố định.`,
+      anchorVi: `${pairAnchor}, nguyệt lệnh biến hóa`,
       sourceVi: baseSource,
       flipVi: baseFlip,
     };
@@ -355,6 +381,7 @@ function evaluateBaziRelationship(bazi: WebBaziViewModel): {
     return {
       direction: 'steady',
       summaryVi: `Bát Tự lấy nguyệt lệnh ${moGod} (${mo.branchVi}), cung phối ngẫu ở chi ngày ${dy.branchVi} mang bản khí ${dyGod} trợ sinh/bảo hộ dụng thần và không bị hình/xung/phá/hại; theo Luận thê tử, đây là thế tương trợ thuận nhịp (không gán tốt/xấu cố định cho từng thập thần).`,
+      anchorVi: pairAnchor,
       sourceVi: baseSource,
       flipVi: baseFlip,
     };
@@ -363,6 +390,7 @@ function evaluateBaziRelationship(bazi: WebBaziViewModel): {
     return {
       direction: 'steady',
       summaryVi: `Bát Tự lấy nguyệt lệnh Chính Quan (${mo.branchVi}), cung phối ngẫu ở chi ngày ${dy.branchVi} mang bản khí ${dyGod} trợ hộ Chính Quan, không hình/xung/phá/hại và không Thương Quan lộ phá — nghiêng về thế tương trợ ổn định.`,
+      anchorVi: pairAnchor,
       sourceVi: baseSource,
       flipVi: baseFlip,
     };
@@ -371,6 +399,7 @@ function evaluateBaziRelationship(bazi: WebBaziViewModel): {
     return {
       direction: 'steady',
       summaryVi: `Bát Tự lấy nguyệt lệnh ${moGod} (${mo.branchVi}), cung phối ngẫu ở chi ngày ${dy.branchVi} mang bản khí Chính Quan tương sinh Ấn, không bị Tài lộ phá Ấn và không bị hình/xung/phá/hại — theo Luận thê tử, đây là thế cung phối ngẫu trợ lực cho toàn cục.`,
+      anchorVi: pairAnchor,
       sourceVi: baseSource,
       flipVi: baseFlip,
     };
@@ -379,6 +408,7 @@ function evaluateBaziRelationship(bazi: WebBaziViewModel): {
     return {
       direction: 'steady',
       summaryVi: `Bát Tự lấy nguyệt lệnh Thất Sát (${mo.branchVi}), chi ngày ${dy.branchVi} mang bản khí ${dyGod} có vai trò chế phục Sát và không bị hình/xung/phá/hại; theo Luận thê tử, trường hợp này cung phối ngẫu đứng vai trò hỗ trợ tích cực.`,
+      anchorVi: pairAnchor,
       sourceVi: baseSource,
       flipVi: baseFlip,
     };
@@ -389,6 +419,7 @@ function evaluateBaziRelationship(bazi: WebBaziViewModel): {
     return {
       direction: 'friction',
       summaryVi: `Bát Tự lấy nguyệt lệnh ${moGod} (${mo.branchVi}) nhưng cung phối ngẫu ở chi ngày ${dy.branchVi} mang bản khí ${dyGod} tương khắc dụng thần Ấn; theo Luận thê tử, thế khắc dụng thần ở chi ngày dễ tạo lệch nhịp cần dung hòa.`,
+      anchorVi: `${pairAnchor} (khắc dụng thần Ấn)`,
       sourceVi: baseSource,
       flipVi: baseFlip,
     };
@@ -397,6 +428,7 @@ function evaluateBaziRelationship(bazi: WebBaziViewModel): {
     return {
       direction: 'friction',
       summaryVi: `Bát Tự lấy nguyệt lệnh Chính Quan (${mo.branchVi}) nhưng cung phối ngẫu ở chi ngày ${dy.branchVi} mang bản khí Thương Quan tương khắc Chính Quan; theo Luận thê tử, đây là điểm dễ sinh bất đồng khi chung sống.`,
+      anchorVi: `${pairAnchor} (Thương Quan khắc Chính Quan)`,
       sourceVi: baseSource,
       flipVi: baseFlip,
     };
@@ -405,9 +437,30 @@ function evaluateBaziRelationship(bazi: WebBaziViewModel): {
   return {
     direction: 'undetermined',
     summaryVi: `Bát Tự có nguyệt lệnh ${mo.branchVi} (${moGod}) và chi ngày ${dy.branchVi} (${dyGod}) không hình/xung trực tiếp, nhưng không rơi vào cặp tương trợ hay tương khắc dứt khoát nêu tại mục Luận thê tử; chưa đủ căn cứ chốt hướng riêng về quan hệ.`,
+    anchorVi: pairAnchor,
     sourceVi: baseSource,
     flipVi: baseFlip,
   };
+}
+
+function hasSectionRef(sourceText: string, section: string): boolean {
+  const escaped = section.replace(/\./g, '\\.');
+  return new RegExp(`mục\\s+${escaped}(?!\\d|\\.\\d)`).test(sourceText);
+}
+
+function describeTuViAnchor(
+  bundle: WebFullBundle,
+  palaceName: 'Quan Lộc' | 'Phu Thê',
+  notes: readonly GroundedReadingNote[],
+): string {
+  const palace = bundle.activeSheet.palacesByBranch.find((p) => p.palaceName === palaceName);
+  if (!palace) return `cung ${palaceName}`;
+  const starNames = palace.majorStars.length > 0
+    ? palace.majorStars.map((s) => s.name).join(' – ')
+    : [...new Set(notes.filter((n) => n.palace === palaceName).map((n) => n.term))].join(', ');
+  return starNames
+    ? `cung ${palaceName} tại chi ${palace.branchVi} (${starNames})`
+    : `cung ${palaceName} tại chi ${palace.branchVi}`;
 }
 
 function classifyTuViCareer(
@@ -416,8 +469,8 @@ function classifyTuViCareer(
 ): IndependentDirection {
   const dirs = new Set<'steady' | 'friction'>();
   const cardSource = reviewedCard?.scholarlyBasis.sourceNoteVi ?? '';
-  if (cardSource.includes('mục 8.11')) dirs.add('steady');
-  if (cardSource.includes('mục 8.2')) dirs.add('friction');
+  if (hasSectionRef(cardSource, '8.11')) dirs.add('steady');
+  if (hasSectionRef(cardSource, '8.2')) dirs.add('friction');
 
   for (const n of notes) {
     if (n.palace !== 'Quan Lộc') continue;
@@ -446,13 +499,13 @@ function classifyTuViRelationship(
   const dirs = new Set<'steady' | 'friction'>();
   const cardSource = reviewedCard?.scholarlyBasis.sourceNoteVi ?? '';
   const cardStars = reviewedCard?.scholarlyBasis.majorStarsLabel ?? '';
-  if (cardSource.includes('mục 14.7') || (cardSource.includes('mục 14.6') && cardStars.includes('Thiên Lương'))) {
+  if (hasSectionRef(cardSource, '14.7') || (hasSectionRef(cardSource, '14.6') && cardStars.includes('Thiên Lương'))) {
     dirs.add('steady');
   } else if (
-    cardSource.includes('mục 14.1') ||
-    cardSource.includes('mục 14.2') ||
-    cardSource.includes('mục 14.4') ||
-    (cardSource.includes('mục 14.6') && cardStars.includes('Cự Môn'))
+    hasSectionRef(cardSource, '14.1') ||
+    hasSectionRef(cardSource, '14.2') ||
+    hasSectionRef(cardSource, '14.4') ||
+    (hasSectionRef(cardSource, '14.6') && cardStars.includes('Cự Môn'))
   ) {
     dirs.add('friction');
   }
@@ -471,11 +524,47 @@ function classifyTuViRelationship(
   return [...dirs][0]!;
 }
 
+function buildPracticalShift(
+  topic: 'nghe' | 'tinh-cam',
+  verdict: CrossCheckVerdict,
+  tuviDirection: IndependentDirection,
+  tuviAnchor: string,
+  baziAnchor: string,
+): string {
+  if (topic === 'nghe') {
+    if (verdict === 'cung_huong') {
+      return tuviDirection === 'steady'
+        ? `Tác động tới gợi ý thực hành: vì cả ${tuviAnchor} lẫn Bát Tự (${baziAnchor}) đều độc lập cùng hướng ổn định, phần gợi ý ưu tiên giữ kỷ luật chuyên môn và tích lũy theo cấu trúc dài hạn thay vì tách nhỏ mục tiêu quá sớm; vẫn xem đây là sự đồng quy giữa hai khung tham chiếu, không bảo đảm kết quả.`
+        : `Tác động tới gợi ý thực hành: vì cả ${tuviAnchor} lẫn Bát Tự (${baziAnchor}) đều độc lập lưu ý tín hiệu trắc trở, phần gợi ý đặt nặng kiểm soát biên độ rủi ro, chia nhỏ cam kết nghề nghiệp và chừa phương án dự phòng trước bước ngoặt thay vì tăng tốc đơn tuyến.`;
+    }
+    if (verdict === 'khac_huong') {
+      return tuviDirection === 'steady'
+        ? `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) nghiêng về nền tổ chức ổn định nhưng Bát Tự (${baziAnchor}) ghi nhận điểm phá cách hoặc hình/xung ở nguyệt lệnh, nên phần gợi ý hạ nhịp các cam kết nghề khó đảo ngược và kiểm chứng độ bền thực tế trước khi mở rộng quy mô thay vì dựa trọn vào chiều thuận của Tử Vi.`
+        : `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) lưu ý nhịp lên xuống nhưng Bát Tự (${baziAnchor}) lại cho thấy nguyệt lệnh thành cách có trật tự, nên phần gợi ý không thu hẹp hoàn toàn cơ hội mà thử nghiệm theo từng chặng ngắn có mốc rà soát rõ để dung hòa hai tín hiệu trái chiều.`;
+    }
+    return `Tác động tới gợi ý thực hành: Bát Tự (${baziAnchor}) và Tử Vi (${tuviAnchor}) chưa hội đủ điều kiện đối chiếu đơn chiều trên câu hỏi nghề này, nên giữ nguyên gợi ý theo đúng điều kiện của phần Tử Vi đã nêu và đọc riêng dữ kiện Bát Tự mà không tự cộng dồn hay triệt tiêu.`;
+  }
+
+  if (verdict === 'cung_huong') {
+    return tuviDirection === 'steady'
+      ? `Tác động tới gợi ý thực hành: vì cả ${tuviAnchor} lẫn Bát Tự (${baziAnchor}) đều độc lập cùng hướng tương trợ, phần gợi ý tập trung duy trì nhịp trao đổi minh bạch và nuôi dưỡng điểm chung bền vững thay vì dè chừng thái quá; vẫn giữ ranh giới tham khảo, không bảo đảm kết cục quan hệ.`
+      : `Tác động tới gợi ý thực hành: vì cả ${tuviAnchor} lẫn Bát Tự (${baziAnchor}) đều độc lập lưu ý nguy cơ va chạm, phần gợi ý ưu tiên làm chậm nhịp cam kết lớn và thống nhất nguyên tắc xử lý bất đồng từ sớm trước khi gộp quyết định sống chung.`;
+  }
+  if (verdict === 'khac_huong') {
+    return tuviDirection === 'steady'
+      ? `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) nghiêng về khả năng tìm tiếng nói chung nhưng Bát Tự (${baziAnchor}) ghi nhận hình/xung hoặc lệch nhịp tại cung phối ngẫu, nên phần gợi ý không mặc định mọi khâu sinh hoạt đều êm xuôi mà trì hoãn cam kết khó đảo ngược cho tới khi hai bên kiểm chứng cách giải quyết mâu thuẫn thực tế.`
+      : `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) lưu ý dễ bất đồng nhưng Bát Tự (${baziAnchor}) lại cho thấy cung phối ngẫu yên ổn và trợ dụng thần, nên phần gợi ý tránh kết luận bi quan một chiều mà tách rõ điểm dễ cọ xát để đối thoại có ranh giới thay vì đóng lại khả năng đồng hành.`;
+  }
+  return `Tác động tới gợi ý thực hành: Bát Tự (${baziAnchor}) và Tử Vi (${tuviAnchor}) chưa đủ căn cứ chốt cùng hướng hay khác hướng trên câu hỏi tình cảm này, nên giữ nguyên phạm vi gợi ý theo điều kiện cụ thể của Tử Vi và đọc tách biệt dữ kiện Bát Tự, không tự suy ra đồng thuận.`;
+}
+
 function synthesizeVerdict(
   topic: 'nghe' | 'tinh-cam',
   tuviDirection: IndependentDirection,
   baziDirection: IndependentDirection,
-): { verdict: CrossCheckVerdict; verdictLabelVi: string; comparisonSummaryVi: string } {
+  tuviAnchor: string,
+  baziAnchor: string,
+): { verdict: CrossCheckVerdict; verdictLabelVi: string; comparisonSummaryVi: string; practicalShiftVi: string } {
   if (tuviDirection === 'undetermined' || baziDirection === 'undetermined') {
     const why = tuviDirection === 'undetermined' && baziDirection === 'undetermined'
       ? 'Cả Tử Vi lẫn Bát Tự hiện chưa hội đủ điều kiện đơn chiều trên cùng câu hỏi này.'
@@ -486,6 +575,7 @@ function synthesizeVerdict(
       verdict: 'thieu_can_cu',
       verdictLabelVi: 'Thiếu căn cứ để đối chiếu hai hệ',
       comparisonSummaryVi: `${why} Giữ riêng từng dữ kiện, không tự gán đồng thuận.`,
+      practicalShiftVi: buildPracticalShift(topic, 'thieu_can_cu', tuviDirection, tuviAnchor, baziAnchor),
     };
   }
 
@@ -501,6 +591,7 @@ function synthesizeVerdict(
       verdict: 'cung_huong',
       verdictLabelVi: 'Cùng hướng giữa Tử Vi và Bát Tự',
       comparisonSummaryVi: `Đối chiếu độc lập trên cùng câu hỏi cho thấy ${shared}. Đây là sự tương đồng giữa hai khung tham chiếu cổ điển, không phải dự báo chắc chắn hay nhãn tốt/xấu cố định.`,
+      practicalShiftVi: buildPracticalShift(topic, 'cung_huong', tuviDirection, tuviAnchor, baziAnchor),
     };
   }
 
@@ -515,6 +606,7 @@ function synthesizeVerdict(
     verdict: 'khac_huong',
     verdictLabelVi: 'Khác hướng giữa Tử Vi và Bát Tự',
     comparisonSummaryVi: `Hai hệ cho hai góc nhìn khác nhau trên cùng câu hỏi: ${diff}. Không gộp thành một điểm trung bình; nên đọc song song cả hai điều kiện nguồn.`,
+    practicalShiftVi: buildPracticalShift(topic, 'khac_huong', tuviDirection, tuviAnchor, baziAnchor),
   };
 }
 
@@ -531,7 +623,8 @@ export function evaluateCareerCrossCheck(
 
   const tuviDirection = classifyTuViCareer(reviewedCard, notes);
   const baziEval = evaluateBaziCareer(bundle.bazi);
-  const synth = synthesizeVerdict('nghe', tuviDirection, baziEval.direction);
+  const tuviAnchor = describeTuViAnchor(bundle, 'Quan Lộc', notes);
+  const synth = synthesizeVerdict('nghe', tuviDirection, baziEval.direction, tuviAnchor, baziEval.anchorVi);
   return {
     ...synth,
     tuviDirection,
@@ -555,7 +648,8 @@ export function evaluateRelationshipCrossCheck(
 
   const tuviDirection = classifyTuViRelationship(reviewedCard, notes);
   const baziEval = evaluateBaziRelationship(bundle.bazi);
-  const synth = synthesizeVerdict('tinh-cam', tuviDirection, baziEval.direction);
+  const tuviAnchor = describeTuViAnchor(bundle, 'Phu Thê', notes);
+  const synth = synthesizeVerdict('tinh-cam', tuviDirection, baziEval.direction, tuviAnchor, baziEval.anchorVi);
   return {
     ...synth,
     tuviDirection,

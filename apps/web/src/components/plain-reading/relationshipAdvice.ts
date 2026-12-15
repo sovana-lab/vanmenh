@@ -33,7 +33,13 @@ const editorial: Readonly<Partial<Record<string, Advice>>> = {
 };
 
 export function relationshipAdvice(palace: WebPalaceViewModel, useTanBien: boolean) {
-  const pair = useTanBien ? matchDirectPairReading(palace, 'Phu Thê') : undefined;
+  if (!useTanBien || palace.tuanTrung || palace.trietLo ||
+      [...palace.majorStars, ...palace.minorStars].some(
+        (s) => s.name === 'Kình Dương' || s.name === 'Hóa Kỵ' || s.sihuaTransform === 'Hóa Kỵ',
+      )) {
+    return undefined;
+  }
+  const pair = matchDirectPairReading(palace, 'Phu Thê');
   if (!pair) return undefined;
   const [, first, second, , section, reading] = pair;
   const copy = editorial[first + '|' + second];

@@ -8,6 +8,7 @@ import {
 } from './baziCrossCheck';
 import { careerMonthFacts, careerSourceComparison } from './careerSourceComparison';
 import { careerRelationshipSourceReadings } from './careerRelationshipSourceReadings';
+import { describePalaceAbstention, describePalacesAbstention } from './groundedNote';
 import { menhThanReading } from './menhThanReading';
 import { buildPlainReadingModel, type PlainLifeCard } from './plainVietnameseTranslator';
 import { relationshipSourceComparison } from './relationshipSourceComparison';
@@ -44,6 +45,8 @@ export function buildContinuousReadingChapters(bundle: WebFullBundle, profile: B
   const hasHour = bundle.effectiveShichenBranch != null && !bundle.activeSheet.isInvariantMasked &&
     bundle.expertReport?.mode !== 'INVARIANT_ONLY';
 
+  const palaceByName = (name: string) => bundle.activeSheet.palacesByBranch.find((p) => p.palaceName === name);
+
   const menhThan = menhThanReading(bundle);
   const selfReading = selfSourceReading(bundle);
   const chapters: ContinuousChapter[] = [{
@@ -51,7 +54,7 @@ export function buildContinuousReadingChapters(bundle: WebFullBundle, profile: B
     titleVi: 'Bản thân',
     supported: Boolean(menhThan || selfReading),
     abstentionVi: menhThan || selfReading ? undefined
-      : 'Chưa có quy tắc nguồn đã rà cho Mệnh, Thân hoặc Phúc Đức ở lá số này.',
+      : describePalacesAbstention([palaceByName('Mệnh'), palaceByName('Phúc Đức')], 'Mệnh, Thân hoặc Phúc Đức'),
     menhThan, selfReading, notes: [], wealth: [],
   }];
 
@@ -66,7 +69,7 @@ export function buildContinuousReadingChapters(bundle: WebFullBundle, profile: B
     : undefined;
   chapters.push({
     id: 'nghe', titleVi: 'Nghề', supported: careerSupported,
-    abstentionVi: careerSupported ? undefined : 'Chưa có quy tắc nguồn đã rà cho chủ đề nghề ở lá số này.',
+    abstentionVi: careerSupported ? undefined : describePalaceAbstention(palaceByName('Quan Lộc'), 'chủ đề nghề'),
     reviewedCard: careerCard, notes: careerNotes, wealth: [], baziComparison: careerComparison, baziCrossCheck: careerCrossCheck,
   });
 
@@ -74,7 +77,7 @@ export function buildContinuousReadingChapters(bundle: WebFullBundle, profile: B
   chapters.push({
     id: 'tai-dien', titleVi: 'Tài–Điền', supported: wealth.length > 0,
     abstentionVi: wealth.length > 0 ? undefined
-      : 'Chưa có quy tắc nguồn đã rà cho Tài Bạch hoặc Điền Trạch ở lá số này.',
+      : describePalacesAbstention([palaceByName('Tài Bạch'), palaceByName('Điền Trạch')], 'Tài Bạch hoặc Điền Trạch'),
     notes: [], wealth,
   });
 
@@ -89,7 +92,7 @@ export function buildContinuousReadingChapters(bundle: WebFullBundle, profile: B
     : undefined;
   chapters.push({
     id: 'tinh-cam', titleVi: 'Tình cảm', supported: relationshipSupported,
-    abstentionVi: relationshipSupported ? undefined : 'Chưa có quy tắc nguồn đã rà cho Phu Thê ở lá số này.',
+    abstentionVi: relationshipSupported ? undefined : describePalaceAbstention(palaceByName('Phu Thê'), 'Phu Thê'),
     reviewedCard: relationshipCard, notes: relationshipNotes, wealth: [], baziComparison: relationshipComparison, baziCrossCheck: relationshipCrossCheck,
   });
 

@@ -104,3 +104,65 @@ export function describeReviewedCardContext(
     : 'đổi hướng khi thay đổi tổ hợp chính tinh hoặc địa chi tại cung';
   return { placementVi, flipConditionVi: buildFlipCondition(specific) };
 }
+
+export function describePalaceAbstentionReason(palace: WebPalaceViewModel): string {
+  const residents = [...palace.majorStars, ...palace.minorStars];
+  const hasKinh = residents.some((s) => s.name === 'Kình Dương');
+  const hasKy = residents.some((s) => s.name === 'Hóa Kỵ' || s.sihuaTransform === 'Hóa Kỵ');
+  const isVcd = palace.voChinhDieu || palace.majorStars.length === 0;
+  const majorList = palace.majorStars.map(formatStarLabel).join(', ');
+  const borrowedList = palace.borrowedMajorStars.map(formatStarLabel).join(', ');
+  const reasons: string[] = [];
+
+  if (palace.tuanTrung && palace.trietLo) {
+    reasons.push('đang có cả Tuần Trung và Triệt Lộ đồng cung nên các quy tắc đơn thủ/đồng cung yêu cầu cung không gặp Tuần/Triệt bị chặn không áp dụng');
+  } else if (palace.tuanTrung) {
+    reasons.push('đang có Tuần Trung án ngữ nên các quy tắc đơn thủ/đồng cung yêu cầu cung không gặp Tuần bị chặn không áp dụng');
+  } else if (palace.trietLo) {
+    reasons.push('đang có Triệt Lộ án ngữ nên các quy tắc đơn thủ/đồng cung yêu cầu cung không gặp Triệt bị chặn không áp dụng');
+  }
+
+  if (isVcd) {
+    reasons.push(
+      borrowedList
+        ? `là cung Vô Chính Diệu (sao mượn từ cung đối chiếu: ${borrowedList} chỉ mang tính tham khảo chiếu, không tính như sao cư trực tiếp)`
+        : 'là cung Vô Chính Diệu (không có chính tinh cư trực tiếp)',
+    );
+  }
+
+  if (hasKinh && hasKy) {
+    reasons.push('có Kình Dương và Hóa Kỵ đồng cung nên điều kiện sạch sao cho quy tắc chính tinh bị chặn');
+  } else if (hasKinh) {
+    reasons.push('có Kình Dương đồng cung nên điều kiện sạch sao cho quy tắc chính tinh bị chặn');
+  } else if (hasKy) {
+    reasons.push('có Hóa Kỵ đồng cung làm đổi điều kiện so với các quy tắc chính tinh sạch sao');
+  }
+
+  if (reasons.length > 0) {
+    const starNote = majorList ? ` (chính tinh cư trực tiếp: ${majorList})` : '';
+    return `Cung ${palace.palaceName} tại chi ${palace.branchVi}${starNote} ${reasons.join('; ')}.`;
+  }
+
+  return `Cung ${palace.palaceName} tại chi ${palace.branchVi} có chính tinh cư trực tiếp là ${majorList}, nhưng tổ hợp sao và địa chi này chưa nằm trong tập quy tắc nguồn đã đối chiếu cho ${palace.palaceName}.`;
+}
+
+/** Keeps the exact leading abstention prefix and appends the concrete factual palace cause. */
+export function describePalaceAbstention(
+  palace: WebPalaceViewModel | undefined,
+  topicLabel: string,
+): string {
+  const prefix = `Chưa có quy tắc nguồn đã rà cho ${topicLabel} ở lá số này.`;
+  if (!palace) return prefix;
+  return `${prefix} ${describePalaceAbstentionReason(palace)}`;
+}
+
+export function describePalacesAbstention(
+  palaces: readonly (WebPalaceViewModel | undefined)[],
+  topicLabel: string,
+): string {
+  const prefix = `Chưa có quy tắc nguồn đã rà cho ${topicLabel} ở lá số này.`;
+  const details = palaces
+    .filter((p): p is WebPalaceViewModel => Boolean(p))
+    .map(describePalaceAbstentionReason);
+  return details.length > 0 ? `${prefix} ${details.join(' ')}` : prefix;
+}

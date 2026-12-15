@@ -94,6 +94,8 @@ describe('Batch 3: Independent Bát Tự cross-check on Career & Relationships v
       expect(cross!.baziSourceVi, item.label).toContain('Tử Bình Chân Thuyên');
       expect(cross!.baziSourceVi, item.label).not.toContain('Tân Biên');
       expect(cross!.baziSummaryVi, item.label).not.toContain('Tân Biên');
+      expect(cross!.practicalShiftVi, item.label).toBeTruthy();
+      expect(cross!.practicalShiftVi, item.label).not.toMatch(/Tân Biên|nên làm|nên tránh|lá số tốt|lá số xấu|chắc chắn/i);
       expect(`${cross!.baziSummaryVi} ${cross!.comparisonSummaryVi}`, item.label).toMatch(item.baziRe);
       expect(`${cross!.baziSummaryVi} ${cross!.comparisonSummaryVi}`).not.toMatch(/lá số tốt|lá số xấu|chắc chắn thành công|chắc chắn giàu/i);
 
@@ -102,6 +104,7 @@ describe('Batch 3: Independent Bát Tự cross-check on Career & Relationships v
       const box = within(careerEl).getByTestId('career-bazi-crosscheck');
       expect(box.textContent).toMatch(item.labelRe);
       expect(box.textContent).toContain('Tử Bình Chân Thuyên');
+      expect(within(box).getByTestId('career-bazi-practical-shift').textContent).toBe(cross!.practicalShiftVi);
       cleanup();
     }
   }, 60000);
@@ -125,6 +128,8 @@ describe('Batch 3: Independent Bát Tự cross-check on Career & Relationships v
       expect(cross!.baziSourceVi, item.label).toContain('Tử Bình Chân Thuyên');
       expect(cross!.baziSourceVi, item.label).not.toContain('Tân Biên');
       expect(cross!.baziSummaryVi, item.label).not.toContain('Tân Biên');
+      expect(cross!.practicalShiftVi, item.label).toBeTruthy();
+      expect(cross!.practicalShiftVi, item.label).not.toMatch(/Tân Biên|nên làm|nên tránh|chắc chắn ly hôn|số tốt|số xấu/i);
       expect(`${cross!.baziSummaryVi} ${cross!.comparisonSummaryVi}`, item.label).toMatch(item.baziRe);
       expect(`${cross!.baziSummaryVi} ${cross!.comparisonSummaryVi}`).not.toMatch(/chắc chắn ly hôn|số tốt|số xấu/i);
 
@@ -133,6 +138,7 @@ describe('Batch 3: Independent Bát Tự cross-check on Career & Relationships v
       const box = within(relEl).getByTestId('relationship-bazi-crosscheck');
       expect(box.textContent).toMatch(item.labelRe);
       expect(box.textContent).toContain('Tử Bình Chân Thuyên');
+      expect(within(box).getByTestId('relationship-bazi-practical-shift').textContent).toBe(cross!.practicalShiftVi);
       cleanup();
     }
   }, 60000);
@@ -170,5 +176,70 @@ describe('Batch 3: Independent Bát Tự cross-check on Career & Relationships v
     show(noHour);
     expect(screen.queryByTestId('career-bazi-crosscheck')).toBeNull();
     expect(screen.queryByTestId('relationship-bazi-crosscheck')).toBeNull();
+  });
+
+  it('Slice A: does not misclassify Thiên Tướng Đắc Phu Thê (mục 14.11) as mục 14.1 friction, decouples cross-check rendering, and explains single-condition abstentions', () => {
+    // 1. Real WASM chart 1991-09-27 12:00: Phu Thê Sửu Thiên Tướng (Đắc, mục 14.11) + Bát Tự Day Tý–Hour Ngọ Lục Xung
+    const ttDacBundle = cast(1991, 9, 27, 12);
+    const ttCh = buildContinuousReadingChapters(ttDacBundle, PROFILE).find((c) => c.id === 'tinh-cam')!;
+    expect(ttCh.reviewedCard?.scholarlyBasis.sourceNoteVi).toContain('mục 14.11');
+    const ttCross = evaluateRelationshipCrossCheck(ttDacBundle, ttCh.reviewedCard, ttCh.notes, true)!;
+    expect(ttCross.tuviDirection).toBe('undetermined');
+    expect(ttCross.baziDirection).toBe('friction');
+    expect(ttCross.verdict).toBe('thieu_can_cu');
+    expect(ttCross.practicalShiftVi).toContain('Sửu');
+    expect(ttCross.practicalShiftVi).toContain('Tý');
+
+    // 2. Decoupling: when careerSourceComparison/careerMonthFacts is absent (missing month hiddenStems), career-bazi-crosscheck STILL renders
+    const noHidden = cast(1994, 6, 4, 4);
+    noHidden.bazi.pillars[1]!.hiddenStems = [];
+    show(noHidden);
+    const careerNoHidden = screen.getByTestId('continuous-chapter-nghe');
+    expect(within(careerNoHidden).queryByTestId('career-source-comparison')).toBeNull();
+    expect(within(careerNoHidden).getByTestId('career-bazi-crosscheck')).toBeTruthy();
+    expect(within(careerNoHidden).getByTestId('career-bazi-practical-shift').textContent).toMatch(/giữ nguyên|tách|đọc riêng/i);
+    cleanup();
+
+    // 3. Single-condition abstention explanations preserve leading prefix and explain exact palace cause
+    const careerBase = cast(1994, 6, 4, 4); // Quan Lộc Mùi Thiên Tướng (Đắc)
+    const tuanCareer = structuredClone(careerBase);
+    tuanCareer.activeSheet.palacesByBranch.find((p) => p.palaceName === 'Quan Lộc')!.tuanTrung = true;
+    show(tuanCareer);
+    const tuanAbs = screen.getByTestId('chapter-abstention-nghe').textContent ?? '';
+    expect(tuanAbs).toMatch(/^Chưa có quy tắc nguồn đã rà cho chủ đề nghề ở lá số này\./);
+    expect(tuanAbs).toMatch(/Tuần Trung/);
+    expect(tuanAbs).toContain('Mùi');
+    cleanup();
+
+    const borrowedCareer = structuredClone(careerBase);
+    const qlBorrowed = borrowedCareer.activeSheet.palacesByBranch.find((p) => p.palaceName === 'Quan Lộc')!;
+    qlBorrowed.borrowedMajorStars = [...qlBorrowed.majorStars];
+    qlBorrowed.majorStars = [];
+    qlBorrowed.voChinhDieu = true;
+    show(borrowedCareer);
+    const borrowedAbs = screen.getByTestId('chapter-abstention-nghe').textContent ?? '';
+    expect(borrowedAbs).toMatch(/^Chưa có quy tắc nguồn đã rà cho chủ đề nghề ở lá số này\./);
+    expect(borrowedAbs).toMatch(/Vô Chính Diệu/);
+    expect(borrowedAbs).toMatch(/sao mượn/i);
+    cleanup();
+
+    const kinhCareer = structuredClone(careerBase);
+    const qlKinh = kinhCareer.activeSheet.palacesByBranch.find((p) => p.palaceName === 'Quan Lộc')!;
+    qlKinh.minorStars = [...qlKinh.minorStars, { name: 'Kình Dương', isMajor: false, elementVi: 'Kim', brightness: null, sihuaTransform: null }];
+    show(kinhCareer);
+    const kinhAbs = screen.getByTestId('chapter-abstention-nghe').textContent ?? '';
+    expect(kinhAbs).toMatch(/^Chưa có quy tắc nguồn đã rà cho chủ đề nghề ở lá số này\./);
+    expect(kinhAbs).toMatch(/Kình Dương/);
+    cleanup();
+
+    const relBase = cast(1991, 9, 5, 8); // Phu Thê Dần Tử Vi – Thiên Phủ
+    const trietRel = structuredClone(relBase);
+    trietRel.activeSheet.palacesByBranch.find((p) => p.palaceName === 'Phu Thê')!.trietLo = true;
+    show(trietRel);
+    const trietAbs = screen.getByTestId('chapter-abstention-tinh-cam').textContent ?? '';
+    expect(trietAbs).toMatch(/^Chưa có quy tắc nguồn đã rà cho Phu Thê ở lá số này\./);
+    expect(trietAbs).toMatch(/Triệt Lộ/);
+    expect(trietAbs).toContain('Dần');
+    cleanup();
   });
 });
