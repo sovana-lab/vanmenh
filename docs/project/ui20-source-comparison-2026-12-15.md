@@ -27,3 +27,5 @@ Preview 4185 vô tình dùng chung dist trong lúc build và đã được khôi
 Lô tiếp theo về độ phủ nguồn Tân Biên, ma trận locator và nhánh Hóa Kỵ: [bằng chứng](tan-bien-coverage-2026-12-15.md). Đây chưa hoàn tất việc đối chiếu Tử Vi–Bát Tự.
 
 Lô ba sao tiếp theo: [bằng chứng và ma trận chi tiết](tan-bien-focus-review-2026-12-15.md). Việc xem nguồn không đồng nghĩa đã kiểm thử toàn bộ lời luận.
+
+Lô II.8 / II.14: [bốn câu theo vị trí, kiểm tra provenance và tiền đề Bát Tự còn thiếu](tan-bien-quan-phu-batch-2026-12-15.md). UI-20 vẫn chưa hoàn tất.
