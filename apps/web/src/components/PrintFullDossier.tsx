@@ -542,11 +542,11 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
           <article className="vm-print-chapter" data-testid="print-invariant-summary">
             <h3 className="vm-print-h3">
               {expertReport?.invariantFallback?.headlineVi ??
-                'Đang ở chế độ Bất Biến (chưa rõ giờ sinh)'}
+                'Đang đọc theo ngày (chưa rõ giờ sinh)'}
             </h3>
             <p className="vm-print-prose">
               {expertReport?.invariantFallback?.explanationVi ??
-                'Để giữ cam kết 0% suy đoán bừa, các phần phụ thuộc giờ sinh (12 cung Tử Vi và phần luận theo năm) được tạm ẩn cho đến khi bạn khóa giờ sinh.'}
+                'Các phần phụ thuộc giờ sinh (12 cung Tử Vi và phần luận theo năm) được tạm ẩn cho đến khi bạn nhập giờ sinh; phần đang in chỉ dựa trên ngày tháng năm sinh.'}
             </p>
             {expertReport?.invariantFallback &&
               expertReport.invariantFallback.baziHighlightsVi.length > 0 && (
