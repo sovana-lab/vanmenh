@@ -211,7 +211,7 @@ describe('Đọc nhanh trong 30 giây', () => {
     expect(summary.textContent).not.toMatch(/Tích Lịch|Thực Thần|Mậu Tý|Nhật Chủ|Thiên Cơ|\/100/);
     expect(screen.queryByTestId('plain-life-cards-grid')).toBeNull();
     expect(screen.queryByText('Xem theo năm')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /tìm giờ sinh/i }));
+    fireEvent.click(screen.getByRole('button', { name: /kiểm tra giờ sinh/i }));
     expect(props.onOpenRectification).toHaveBeenCalledOnce();
   });
 
@@ -222,7 +222,7 @@ describe('Đọc nhanh trong 30 giây', () => {
     render(<PlainReadingView {...props} bundle={bundle} />);
     expect(screen.queryByTestId('plain-primary-focus')).toBeNull();
     expect(screen.getByText(/Chưa đủ dữ liệu/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: /tìm giờ sinh/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /kiểm tra giờ sinh/i })).toBeTruthy();
   });
 });
 
