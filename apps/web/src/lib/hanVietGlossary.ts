@@ -610,6 +610,35 @@ export function focusPalaceNotes(bundle: WebFullBundle | null | undefined, term:
   if (!sheet || sheet.silo !== 'nam-phai' || sheet.isInvariantMasked ||
       bundle?.effectiveShichenBranch == null || bundle.expertReport?.mode === 'INVARIANT_ONLY') return [];
   return sheet.palacesByBranch.flatMap<GlossaryContextNote>(p => {
+    if (['Tả Phụ', 'Hữu Bật', 'Lộc Tồn', 'Bạch Hổ', 'Tấu Thư', 'Phục Binh'].includes(term) &&
+        (p.palaceName === 'Quan Lộc' || p.palaceName === 'Phu Thê')) {
+      const resident = p.minorStars;
+      const present = (name: string) => resident.some(s => s.name === name);
+      if (p.tuanTrung || p.trietLo || [...p.majorStars, ...resident].some(s =>
+        s.name === 'Kình Dương' || s.name === 'Hóa Kỵ' || s.sihuaTransform === 'Hóa Kỵ')) return [];
+      const career = p.palaceName === 'Quan Lộc';
+      if (career && (term === 'Tả Phụ' || term === 'Hữu Bật') && present('Tả Phụ') && present('Hữu Bật')) {
+        return [{ palace: 'Quan Lộc', condition: `Tả Phụ và Hữu Bật cùng tọa tại ${p.branchVi}`,
+          meaning: 'Nguồn lưu ý sự nâng đỡ của người khác trên đường nghề. Đây không phải bảo đảm luôn có người hỗ trợ.',
+          source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.17.' }];
+      }
+      if (term === 'Lộc Tồn' && present(term)) return [{ palace: p.palaceName,
+        condition: `Lộc Tồn tọa thủ tại ${p.branchVi}`,
+        meaning: career
+          ? 'Nguồn đề cập năng lực tổ chức trong đường nghề. Một yếu tố riêng không bảo đảm chức vụ hay tài chính.'
+          : 'Nguồn nhắc cân nhắc thời điểm kết hôn khi xem sự hòa hợp. Điều này không quy định tuổi kết hôn hay bảo đảm quan hệ.',
+        source: `Tử Vi Đẩu Số Tân Biên, phần II mục ${career ? '8.18' : '14.23'}.` }];
+      if (!career && term === 'Phục Binh' && present(term)) return [{ palace: 'Phu Thê',
+        condition: `Phục Binh tọa thủ tại ${p.branchVi}`,
+        meaning: 'Nguồn xét việc hai người đã quen biết và qua lại trước khi kết hôn. Đây không phải khẳng định về câu chuyện của bạn.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 14.26.' }];
+      if (career && (term === 'Bạch Hổ' || term === 'Tấu Thư') && present('Bạch Hổ') && present('Tấu Thư')) {
+        return [{ palace: 'Quan Lộc', condition: `Bạch Hổ và Tấu Thư cùng tọa tại ${p.branchVi}`,
+          meaning: 'Nguồn nhấn vào khả năng văn chương và việc học ngoại ngữ. Đây là một cách đọc để đối chiếu, không bảo đảm năng lực.',
+          source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.39.' }];
+      }
+      return [];
+    }
     if ((term === 'Văn Xương' || term === 'Văn Khúc' || term === 'Thiên Mã') &&
         (p.palaceName === 'Quan Lộc' || p.palaceName === 'Phu Thê')) {
       const resident = p.minorStars;
