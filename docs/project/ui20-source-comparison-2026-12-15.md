@@ -1,8 +1,8 @@
 # UI-20 · Bàn giao 2026-12-15
 
-Trạng thái **todo**, lát cắt local `a229b73`, xuất phát từ `1b57ae7`. UI-20 chưa hoàn tất; QA-08 đã done. Nhánh `nguyenthanhthe/ui20-source-comparison`.
+Trạng thái **todo**, lát cắt đầu `a229b73`, xuất phát từ `1b57ae7`. UI-20 chưa hoàn tất; QA-08 đã done. Nhánh `nguyenthanhthe/ui20-source-comparison`.
 
-Đã thêm vào bài đọc nghề nghiệp một kiểm tra quan sát Bát Tự: chỉ khi có giờ, bài nghề Tử Vi có ghi nguồn đã rà, Chính Quan nằm ở tàng can đầu của tháng và Chính/Thiên Ấn lộ ở can năm/tháng/giờ. Hiển thị các yếu tố và trụ, dẫn phương pháp; không kết luận cách Quan–Ấn, thành bại, nghề nghiệp, đồng thuận hoặc bất đồng. Trường hợp khác hiển thị chưa đủ căn cứ. Không có điểm hội tụ. Đây là quan sát có giới hạn, chưa phải hai nhận định độc lập để so sánh.
+Đã thêm vào bài đọc nghề nghiệp một kiểm tra quan sát Bát Tự: chỉ khi có giờ, bài nghề Tử Vi có ghi nguồn đã rà, Chính Quan nằm ở tàng can đầu của tháng và Chính/Thiên Ấn lộ ở can năm/tháng/giờ. Hiển thị các yếu tố và trụ, dẫn phương pháp; không kết luận cách Quan–Ấn, thành bại, nghề nghiệp, đồng thuận hoặc bất đồng. Trường hợp khác hiện bỏ hẳn đoạn đối chiếu. Không có điểm hội tụ. Đây là quan sát có giới hạn, chưa phải hai nhận định độc lập để so sánh.
 
 Đối chiếu nguồn địa phương `E:/tuvi-master/knowledge/public-domain-classics/markdown/zh_bazi_zi_ping_zhen_quan.md` dòng 98–102 và 108–110: lấy nguyệt lệnh làm trọng tâm, phối bốn trụ và xét thành bại, xung hình phá hại; không suy cách cục từ riêng việc thấy Quan và Ấn. `cat3b_bazi_classics.mjs` VM-BZ-121 chỉ kiểm thân vượng và có Chính Quan, thiếu điều kiện của đoạn `zh_bazi_yuan_hai_zi_ping.md:506–511`; không dùng lời khuyên của quy tắc. `cat3c` là tổng hợp theo mùa, không xác lập điều kiện trên. `specs/axioms/bazi.json` khai báo tàng can theo chi; `api/_lib/bundle.ts` map `stemTenGod` và `hiddenStems` vào payload; thứ tự và trọng số tàng can không chứng minh cách cục. Chưa kiểm chứng ví dụ khớp thật hoặc toàn bộ Tân Biên.
 
@@ -10,4 +10,16 @@ Kiểm thử: 21/21 test tập trung (8 test mới, 13 test UI-18); 8/8 test m�
 
 Còn thiếu: tìm và kiểm chứng fixture Bát Tự thực có thể xác lập đủ điều kiện nguồn cho nhận định cụ thể; kiểm đúng thứ tự tàng can trong solver, đối chiếu nguồn và điều kiện phá cách; kết nối nhận định thật vào bài đọc cùng căn cứ Tử Vi, phân loại phạm vi bổ sung và bất đồng cùng câu hỏi, test độc lập hai hệ và các trường hợp bất đồng. Lát cắt tình cảm, kiểm tra placeholder ngày-only trong browser và phạm vi Tân Biên rộng hơn vẫn chưa làm. Không đánh dấu done. Cần kiểm tra lại candidate theo commit khi tiếp tục.
 
-Candidate loopback: http://127.0.0.1:4185/vi/east ; dashboard worktree http://127.0.0.1:4383/ . Các dịch vụ này dùng process local, có thể không còn chạy sau phiên.
+## Batch tiếp theo · payload tính thật
+
+Ứng viên `e973dcde29343719d8fe3f6f215371b0da60cd7f`. Hồ sơ tổng hợp nam, Hà Nội, dương lịch 04/06/1994 04:00, Nam Phái: endpoint nguyên vẹn trả Quan Lộc tại Mùi, Thiên Tướng Đắc đơn thủ; trụ tháng Kỷ Tỵ có Bính là tàng can đầu (60%, Chính Quan so với nhật chủ Tân), Kỷ trên can tháng là Thiên Ấn. Tử Vi dùng nhánh đã rà của Tân Biên II 3.11/8.11; Bát Tự chỉ nêu hai dữ kiện và phương pháp, không đưa kết luận nghề nghiệp hoặc quyết định đồng thuận/bất đồng. Không suy Phu Thê. Trường hợp không khớp giờ bỏ hẳn đoạn so sánh, thay cho lời báo lặp của bản đầu.
+
+Đã kiểm thứ tự: `sovana-east/src/bazi.rs` tại checkout Sovana `dcfdcfb`, hàm `mk_hidden` duyệt nguyên thứ tự `hidden_stems_by_branch`; API `mapBaziPillar` giữ thứ tự. Checkout nguồn không tự chứng minh binary đóng gói cùng revision: đã đối chiếu trực tiếp 12/12 chi tháng từ endpoint với bảng `node_modules/sovana-geo-time/data/specs/axioms/bazi.json` đang được đóng gói và xác nhận bảng này bằng `specs/axioms/bazi.json`. Mẫu Tỵ là Bính/Canh/Mậu 60/30/10. Phạm vi kiểm là 12 mẫu chi tháng, không phải mọi ngày/điều kiện.
+
+Tử Bình Chân Thuyên, Luận dụng thần dòng 98–102, yêu cầu lấy nguyệt lệnh và phối bốn trụ; Luận dụng thần thành bại cứu ứng dòng 108 nêu Quan gặp Tài/Ấn và không hình xung phá hại mới thành cách. Chưa xác minh đầy đủ phép chọn cách, ảnh hưởng phối hợp và điều kiện phá cách của hồ sơ theo phương pháp nguồn; vì vậy không khẳng định kết luận nghề nghiệp Bát Tự. Việc có hai yếu tố không tự chứng minh đồng thuận. Không dùng số liệu của cuộc kiểm kê Tân Biên riêng đang chạy.
+
+Kiểm tra trên code `e973dcd`: 21/21 test đơn vị; Chromium qua endpoint không can thiệp: 2/2 lượt khớp và 2/2 lượt đối chứng khác, 6/6 lượt ngày-only với giờ request 0/8/23 qua hai viewport cho cùng bài, 12/12 thứ tự tàng can. Fixture chặn/sửa payload 4/4 lượt kiểm dây nối, không coi là chứng minh lá số. L1/L2 UI pass trên cùng nội dung trước khi amend test; build, kiểm tra bảo mật bundle và audit bốn viewport pass (0 Axe critical/serious, 0 tràn). Hour-integrity pass 8 lượt giờ/nhãn và ba bỏ qua tại hai viewport. Không chạy test:guardrails.
+
+Còn thiếu: một nhận định Bát Tự độc lập thực sự trả lời cùng câu hỏi nghề nghiệp với điều kiện nguồn được kiểm đủ, dữ liệu có thể chứng minh điều kiện đó; thử bất đồng thật và phạm vi bổ sung có căn cứ; lát cắt tình cảm. UI-20 vẫn todo.
+
+Preview 4185 vô tình dùng chung dist trong lúc build và đã được khôi phục từ worktree `ui20-previous-preview` ở `050939a`; candidate mới tại http://127.0.0.1:4186/vi/east. Dashboard dùng `pnpm run project:live --port 4383`, kiểm riêng `/api/snapshot` HTTP 200 tại http://127.0.0.1:4383/.
