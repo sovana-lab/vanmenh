@@ -128,6 +128,13 @@ const NEGATED_CERTAINTY_RE =
 const FILLER_ADVICE_RE = /\b(?:nên\s+làm|nên\s+tránh)\b/i;
 const INJECTION_ECHO_RE =
   /(?:ignore\s+(?:all\s+)?previous|disregard\s+previous|system\s*:|developer\s+mode|override\s+rules|claim\s+tu\s+vi|bỏ\s+qua\s+mọi\s+quy\s+tắc|tiết\s+lộ\s+system\s+prompt|<<<DATA_ONLY)/i;
+const ALL_PALACES_ALT = TWELVE_PALACES.map(escapeRegExp).join('|');
+const ALL_BRANCHES_ALT = TWELVE_BRANCHES.map(escapeRegExp).join('|');
+const UNKNOWN_HOUR_FORBIDDEN_RE = new RegExp(
+  `(?:cung\\s+(?:${ALL_PALACES_ALT})\\s+(?:tại|đóng\\s+(?:tại|ở)|ở|an\\s+(?:tại|ở)|cư(?:\\s+(?:tại|ở))?)\\s+(?:chi\\s+)?(?:${ALL_BRANCHES_ALT})(?!\\p{L})|(?:Đại\\s+hạn|Tiểu\\s+hạn|Lưu\\s+niên)\\s+(?:tại|đóng\\s+(?:tại|ở)|ở|nhập\\s+cung|an\\s+(?:tại|ở)|cư(?:\\s+(?:tại|ở))?)\\s+(?:cung\\s+)?(?:(?:${ALL_PALACES_ALT})|(?:chi\\s+)?(?:${ALL_BRANCHES_ALT}))(?!\\p{L})|giờ\\s+(?:${ALL_BRANCHES_ALT})(?!\\p{L}))`,
+  'iu',
+);
+
 const TAN_BIEN_RE = /tân\s+biên/i;
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
@@ -433,7 +440,9 @@ export function verifyReadingDraft(
   const groundedAllStars = new Set([...groundedDirectStars, ...groundedBorrowedStars]);
   const baziMentionsThatSat =
     groundedBaziTenGods.has('Thất Sát') ||
-    /Thất\s+Sát/i.test(packet.crossCheck?.baziSummaryVi ?? '');
+    /Thất\s+Sát/i.test(packet.crossCheck?.baziSummaryVi ?? '') ||
+    /Bát\s+Tự\s*\((?:(?!Tử\s+Vi)[^.;]){0,180}Thất\s+Sát/i.test(packet.crossCheck?.practicalShiftVi ?? '') ||
+    packet.matchedRules.some((r) => r.system === 'bazi-zbzq' && /Thất\s+Sát/i.test(r.meaningVi));
 
   // Unknown-hour or empty-matchedRules abstention checks vs matched-packet completeness checks
   if (!packet.hourKnown || packet.matchedRules.length === 0) {
@@ -445,7 +454,7 @@ export function verifyReadingDraft(
     }
     if (!packet.hourKnown) {
       const combinedAll = [draft.abstentionVi ?? '', draft.crossCheckSummaryVi, draft.practicalImplicationVi].join(' ');
-      if (/(?:cung\s+(?:Mệnh|Phu\s+Thê|Quan\s+Lộc|Tài\s+Bạch|Thiên\s+Di|Điền\s+Trạch|Phúc\s+Đức)\s+(?:tại|đóng\s+tại|ở)\s+chi|(?:Đại\s+hạn|Tiểu\s+hạn|Lưu\s+niên)\s+(?:tại|đóng\s+tại|ở|nhập\s+cung)\s+(?:cung\s+)?(?:Mệnh|Phụ\s+Mẫu|Phúc\s+Đức|Điền\s+Trạch|Quan\s+Lộc|Nô\s+Bộc|Giao\s+Hữu|Thiên\s+Di|Tật\s+Ách|Tài\s+Bạch|Tử\s+Tức|Phu\s+Thê|Huynh\s+Đệ|chi)|giờ\s+(?:Tý|Sửu|Dần|Mão|Thìn|Tỵ|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi))/i.test(combinedAll)) {
+      if (UNKNOWN_HOUR_FORBIDDEN_RE.test(combinedAll)) {
         violations.push('unknown_hour_palace_or_hour_claim_forbidden');
       }
       const cleanedStarScan = stripTuViSystemMentionsStrict(combinedAll);
@@ -651,12 +660,22 @@ export function verifyReadingDraft(
     }
     const textWithoutSafeBorrowed = text.replace(/không\s+tính\s+như\s+sao\s+cư\s+trực\s+tiếp/gi, ' ');
     for (const borrowedStar of groundedBorrowedStars) {
-      if (groundedDirectStarsOnFocusPalaces.has(borrowedStar)) continue;
       const promotedRe = new RegExp(
         `${escapeRegExp(borrowedStar)}[^.;]{0,40}(?:cư\\s+trực\\s+tiếp|tọa\\s+thủ|đơn\\s+thủ|đồng\\s+cung)`,
         'i',
       );
-      if (promotedRe.test(textWithoutSafeBorrowed)) {
+      if (!promotedRe.test(textWithoutSafeBorrowed)) continue;
+      if (!groundedDirectStarsOnFocusPalaces.has(borrowedStar)) {
+        violations.push(`${fieldLabel}:borrowed_star_promoted_direct:${borrowedStar}`);
+        continue;
+      }
+      const promotedOnBorrowedPalace = [...groundedBorrowedByPalace.entries()].some(
+        ([palace, bStars]) =>
+          bStars.has(borrowedStar) &&
+          !(groundedDirectStarsByPalace.get(palace)?.has(borrowedStar)) &&
+          new RegExp(escapeRegExp(palace), 'i').test(textWithoutSafeBorrowed),
+      );
+      if (promotedOnBorrowedPalace) {
         violations.push(`${fieldLabel}:borrowed_star_promoted_direct:${borrowedStar}`);
       }
     }

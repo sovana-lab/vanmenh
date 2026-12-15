@@ -1,0 +1,724 @@
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import {
+  evaluateBaziAnnual,
+  evaluateBaziSelf,
+  evaluateBaziWealth,
+  buildDayOnlyBaziObservations,
+  type ZbzqBaziInput,
+  type ZbzqPillarInput,
+} from '../../shared/baziZbzqEvaluators.js';
+import {
+  GROUNDED_READING_TOPICS,
+  type ReadingDraft,
+} from '../../shared/groundedReadingTypes.js';
+import { executeAgentOracleAction } from '../../api/_lib/agentOracle.js';
+import { computeServerChartBundle } from '../../api/_lib/bundle.js';
+import { ensureServerDataReady } from '../../api/_lib/data.js';
+import { resetRateLimitStore } from '../../api/_lib/rateLimit.js';
+import {
+  buildDeterministicReadingDraft,
+  synthesizeGroundedTopicReading,
+  synthesizeGroundedTopicReadingSync,
+  verifyReadingDraft,
+  type ReadingModelClient,
+} from '../../api/_lib/readingAgent.js';
+import { buildReadingEvidencePacket, findForbiddenPiiKeys } from '../../api/_lib/readingEvidenceBuilder.js';
+import { RepoVerifiedSourceRetriever } from '../../api/_lib/readingSourceRetriever.js';
+import {
+  evaluateAnnualCrossCheck,
+  evaluateSelfCrossCheck,
+  evaluateWealthCrossCheck,
+} from '../../apps/web/src/components/plain-reading/baziCrossCheck.js';
+import { menhThanReading } from '../../apps/web/src/components/plain-reading/menhThanReading.js';
+import { selfSourceReading } from '../../apps/web/src/components/plain-reading/selfSourceReading.js';
+import { selfFocusReadings } from '../../apps/web/src/components/plain-reading/selfFocusReadings.js';
+import { wealthSourceReadings } from '../../apps/web/src/components/plain-reading/wealthSourceReadings.js';
+import { annualFocusReadings } from '../../apps/web/src/components/plain-reading/annualFocusReadings.js';
+
+const STEMS = ['Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ', 'Canh', 'Tân', 'Nhâm', 'Quý'] as const;
+const STEM_EL: Record<string, string> = {
+  Giáp: 'Mộc', Ất: 'Mộc', Bính: 'Hỏa', Đinh: 'Hỏa', Mậu: 'Thổ',
+  Kỷ: 'Thổ', Canh: 'Kim', Tân: 'Kim', Nhâm: 'Thủy', Quý: 'Thủy',
+};
+const BRANCH_EL: Record<string, string> = {
+  Tý: 'Thủy', Sửu: 'Thổ', Dần: 'Mộc', Mão: 'Mộc', Thìn: 'Thổ', Tỵ: 'Hỏa',
+  Ngọ: 'Hỏa', Mùi: 'Thổ', Thân: 'Kim', Dậu: 'Kim', Tuất: 'Thổ', Hợi: 'Thủy',
+};
+const HIDDEN: Record<string, ReadonlyArray<{ s: string; w: number }>> = {
+  Tý: [{ s: 'Quý', w: 100 }],
+  Sửu: [{ s: 'Kỷ', w: 60 }, { s: 'Quý', w: 30 }, { s: 'Tân', w: 10 }],
+  Dần: [{ s: 'Giáp', w: 60 }, { s: 'Bính', w: 30 }, { s: 'Mậu', w: 10 }],
+  Mão: [{ s: 'Ất', w: 100 }],
+  Thìn: [{ s: 'Mậu', w: 60 }, { s: 'Ất', w: 30 }, { s: 'Quý', w: 10 }],
+  Tỵ: [{ s: 'Bính', w: 60 }, { s: 'Canh', w: 30 }, { s: 'Mậu', w: 10 }],
+  Ngọ: [{ s: 'Đinh', w: 70 }, { s: 'Kỷ', w: 30 }],
+  Mùi: [{ s: 'Kỷ', w: 60 }, { s: 'Đinh', w: 30 }, { s: 'Ất', w: 10 }],
+  Thân: [{ s: 'Canh', w: 60 }, { s: 'Nhâm', w: 30 }, { s: 'Mậu', w: 10 }],
+  Dậu: [{ s: 'Tân', w: 100 }],
+  Tuất: [{ s: 'Mậu', w: 60 }, { s: 'Tân', w: 30 }, { s: 'Đinh', w: 10 }],
+  Hợi: [{ s: 'Nhâm', w: 70 }, { s: 'Giáp', w: 30 }],
+};
+
+function tenGod(dmStem: string, otherStem: string): string {
+  const di = STEMS.indexOf(dmStem as (typeof STEMS)[number]);
+  const oi = STEMS.indexOf(otherStem as (typeof STEMS)[number]);
+  const de = Math.floor(di / 2);
+  const oe = Math.floor(oi / 2);
+  const samePol = di % 2 === oi % 2;
+  const rel = (oe - de + 5) % 5;
+  if (rel === 0) return samePol ? 'Tỷ Kiên' : 'Kiếp Tài';
+  if (rel === 1) return samePol ? 'Thực Thần' : 'Thương Quan';
+  if (rel === 2) return samePol ? 'Thiên Tài' : 'Chính Tài';
+  if (rel === 3) return samePol ? 'Thất Sát' : 'Chính Quan';
+  return samePol ? 'Thiên Ấn' : 'Chính Ấn';
+}
+
+function makeBazi(
+  pillarsSpec: ReadonlyArray<readonly [string, string]>,
+  strengthClass: 'THAN_VUONG' | 'THAN_NHUOC' | 'CAN_BANG',
+  luuNien?: { targetYear: number; stemVi: string; branchVi: string },
+): ZbzqBaziInput {
+  const dmStem = pillarsSpec[2]![0];
+  const roles = ['Năm', 'Tháng', 'Ngày', 'Giờ'] as const;
+  const strengthLabelVi =
+    strengthClass === 'THAN_VUONG' ? 'Thân Vượng' : strengthClass === 'THAN_NHUOC' ? 'Thân Nhược' : 'Cân Bằng';
+  const pillars: ZbzqPillarInput[] = pillarsSpec.map(([stemVi, branchVi], idx) => ({
+    roleVi: roles[idx]!,
+    stemVi,
+    branchVi,
+    stemElement: STEM_EL[stemVi],
+    branchElement: BRANCH_EL[branchVi],
+    tenGodStemVi: idx === 2 ? 'Nhật Chủ' : tenGod(dmStem, stemVi),
+    hiddenStems: (HIDDEN[branchVi] ?? []).map((h) => ({
+      stemVi: h.s,
+      elementVi: STEM_EL[h.s],
+      tenGodVi: tenGod(dmStem, h.s),
+      weightPct: h.w,
+    })),
+  }));
+  return {
+    dayMasterStemVi: dmStem,
+    dayMasterElement: STEM_EL[dmStem],
+    strengthClass,
+    strengthLabelVi,
+    pillars,
+    ...(luuNien
+      ? {
+          luuNien: {
+            targetYear: luuNien.targetYear,
+            stemVi: luuNien.stemVi,
+            branchVi: luuNien.branchVi,
+            stemTenGod: tenGod(dmStem, luuNien.stemVi),
+            hiddenStems: (HIDDEN[luuNien.branchVi] ?? []).map((h) => ({
+              stemVi: h.s,
+              elementVi: STEM_EL[h.s],
+              tenGodVi: tenGod(dmStem, h.s),
+              weightPct: h.w,
+            })),
+          },
+        }
+      : {}),
+  };
+}
+
+function computeSyntheticBundle(params: {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute?: number;
+  gender?: 'male' | 'female';
+  targetYear?: number;
+  hourCertaintyMode?: 'EXACT_TIME' | 'UNKNOWN';
+}): Record<string, unknown> {
+  const res = computeServerChartBundle({
+    birthInput: {
+      id: `slice4-syn-${params.year}-${params.month}-${params.day}-${params.hour}`,
+      fullName: 'Trần Văn Kiểm Thử',
+      gender: params.gender ?? 'male',
+      year: params.year,
+      month: params.month,
+      day: params.day,
+      hour: params.hour,
+      minute: params.minute ?? 0,
+      calendarMode: 'VN_UTC7',
+      leapMonthPolicy: 'keep',
+      lateZiPolicy: 'next-day',
+      timeMode: 'civil',
+      birthLocation: 'Hà Nội',
+      currentLocation: 'Đà Nẵng',
+      activeSilo: 'nam-phai',
+      targetYear: params.targetYear ?? 2026,
+      hourCertaintyMode: params.hourCertaintyMode ?? 'EXACT_TIME',
+      birthTimeWindow: 'SANG',
+      hospitalVerifiedHour: params.hourCertaintyMode !== 'UNKNOWN',
+      lockedShichenBranch: null,
+      careerCategory: 'general',
+    },
+    customCoinLines: null,
+    inquiryNowMs: Date.UTC(2026, 3, 10),
+    rectAnswers: [],
+    rectStatus: params.hourCertaintyMode === 'UNKNOWN' ? 'INVARIANT_INTERSECTION' : null,
+  });
+  if (!res.ok) throw new Error(res.message);
+  return res.bundle;
+}
+
+function validEchoClient(): ReadingModelClient {
+  return {
+    adapterName: 'slice4-mock-writer',
+    async generateJson(req) {
+      return {
+        ok: true,
+        parsedJson: buildDeterministicReadingDraft(req.payload.packet, req.payload.supportingExcerpts),
+        modelId: 'offline-slice4-v1',
+      };
+    },
+  };
+}
+
+describe('Slice 4: Tử Bình Chân Thuyên (ZBZQ) Evaluators, Cross-Checks, 3-Pillar Day-Only & #23 QA Fixes', () => {
+  beforeAll(async () => {
+    await ensureServerDataReady();
+  });
+
+  afterEach(() => {
+    resetRateLimitStore();
+  });
+
+  it('evaluates all 10 Bản thân (ban-than) ZBZQ spec fixtures with exact ruleId, direction, and zero Tân Biên bleed', () => {
+    const cases: Array<{
+      id: string;
+      bazi: ZbzqBaziInput;
+      expectedDirection: 'steady' | 'friction' | 'undetermined';
+      expectedRuleId: string;
+    }> = [
+      {
+        id: 'BT-SELF-01-POS-CHINH-QUAN-THANH',
+        bazi: makeBazi([['Kỷ', 'Hợi'], ['Quý', 'Dậu'], ['Giáp', 'Dần'], ['Mậu', 'Thìn']], 'CAN_BANG'),
+        expectedDirection: 'steady',
+        expectedRuleId: 'ZBZQ-BAN-THAN-CHINH-QUAN-THANH',
+      },
+      {
+        id: 'BT-SELF-02-FLIP-CHINH-QUAN-THUONG',
+        bazi: makeBazi([['Mậu', 'Ngọ'], ['Tân', 'Dậu'], ['Giáp', 'Dần'], ['Đinh', 'Sửu']], 'CAN_BANG'),
+        expectedDirection: 'friction',
+        expectedRuleId: 'ZBZQ-BAN-THAN-CHINH-QUAN-BAI',
+      },
+      {
+        id: 'BT-SELF-03-POS-DUONG-NHAN-QUAN',
+        bazi: makeBazi([['Canh', 'Thìn'], ['Nhâm', 'Ngọ'], ['Bính', 'Dần'], ['Canh', 'Dần']], 'THAN_VUONG'),
+        expectedDirection: 'steady',
+        expectedRuleId: 'ZBZQ-BAN-THAN-DUONG-NHAN-THANH',
+      },
+      {
+        id: 'BT-SELF-04-FRIC-DUONG-NHAN-VO-QUAN-SAT',
+        bazi: makeBazi([['Giáp', 'Dần'], ['Giáp', 'Ngọ'], ['Bính', 'Dần'], ['Mậu', 'Tuất']], 'THAN_VUONG'),
+        expectedDirection: 'friction',
+        expectedRuleId: 'ZBZQ-BAN-THAN-DUONG-NHAN-BAI',
+      },
+      {
+        id: 'BT-SELF-05-POS-THUONG-QUAN-BOI-AN',
+        bazi: makeBazi([['Nhâm', 'Thân'], ['Bính', 'Ngọ'], ['Giáp', 'Tuất'], ['Ất', 'Hợi']], 'THAN_NHUOC'),
+        expectedDirection: 'steady',
+        expectedRuleId: 'ZBZQ-BAN-THAN-THUONG-QUAN-THANH',
+      },
+      {
+        id: 'BT-SELF-06-FRIC-THUONG-QUAN-KIEN-QUAN',
+        bazi: makeBazi([['Tân', 'Mùi'], ['Giáp', 'Ngọ'], ['Giáp', 'Dần'], ['Mậu', 'Thìn']], 'CAN_BANG'),
+        expectedDirection: 'friction',
+        expectedRuleId: 'ZBZQ-BAN-THAN-THUONG-QUAN-BAI',
+      },
+      {
+        // L176 Kim Thủy Thương Quan kiến Quan exemption -> NOT classified as friction!
+        id: 'BT-SELF-07-NEARMISS-KIM-THUY-THUONG-QUAN',
+        bazi: makeBazi([['Đinh', 'Sửu'], ['Nhâm', 'Tý'], ['Canh', 'Thân'], ['Canh', 'Thìn']], 'CAN_BANG'),
+        expectedDirection: 'undetermined',
+        expectedRuleId: 'ZBZQ-BAN-THAN-CHUA-CHOT',
+      },
+      {
+        // Month branch Dậu clashed by Mão AND combined by Thìn -> undetermined complex interaction
+        id: 'BT-SELF-08-NEARMISS-XUNG-XEN-HOP',
+        bazi: makeBazi([['Kỷ', 'Mão'], ['Quý', 'Dậu'], ['Giáp', 'Dần'], ['Mậu', 'Thìn']], 'CAN_BANG'),
+        expectedDirection: 'undetermined',
+        expectedRuleId: 'ZBZQ-BAN-THAN-TUONG-TAC-PHUC-HOP',
+      },
+      {
+        // Dụng thần tạp: Thìn month exposes both Mậu (Thiên Tài) and Quý (Chính Ấn) without Tỷ/Kiếp rescue
+        id: 'BT-SELF-09-FRIC-DUNG-THAN-TAP',
+        bazi: makeBazi([['Mậu', 'Tý'], ['Bính', 'Thìn'], ['Giáp', 'Dần'], ['Quý', 'Dậu']], 'CAN_BANG'),
+        expectedDirection: 'friction',
+        expectedRuleId: 'ZBZQ-BAN-THAN-DUNG-THAN-TAP',
+      },
+      {
+        // L44/L78: Giáp DM with Dậu/Tỵ/Tuất/Tý -> vô căn (no Wood root in 4 branches)
+        id: 'BT-SELF-10-FRIC-NHAT-CHU-VO-CAN',
+        bazi: makeBazi([['Đinh', 'Dậu'], ['Kỷ', 'Tỵ'], ['Giáp', 'Tuất'], ['Bính', 'Tý']], 'THAN_NHUOC'),
+        expectedDirection: 'friction',
+        expectedRuleId: 'ZBZQ-BAN-THAN-NHAT-CHU-VO-CAN-SUY',
+      },
+      {
+        // L78 explicit negative test: Ất DM sitting on Tuất (with Dậu/Tỵ/Tý) -> Tuất is NOT a Wood root -> vô căn
+        id: 'BT-SELF-L78-AT-TUAT-VO-CAN',
+        bazi: makeBazi([['Đinh', 'Dậu'], ['Kỷ', 'Tỵ'], ['Ất', 'Tuất'], ['Bính', 'Tý']], 'THAN_NHUOC'),
+        expectedDirection: 'friction',
+        expectedRuleId: 'ZBZQ-BAN-THAN-NHAT-CHU-VO-CAN-SUY',
+      },
+    ];
+
+    for (const c of cases) {
+      const res = evaluateBaziSelf(c.bazi);
+      expect(res.direction, c.id).toBe(c.expectedDirection);
+      expect(res.ruleId, c.id).toBe(c.expectedRuleId);
+      expect(res.sourceVi, c.id).toMatch(/Tử Bình Chân Thuyên/);
+      expect(`${res.summaryVi} ${res.sourceVi} ${res.flipVi}`, c.id).not.toMatch(/tân\s+biên|tử\s+vi/i);
+    }
+  });
+
+  it('evaluates all 9 Tài–Điền (tai-dien) ZBZQ spec fixtures (incl. L224 Thìn-Tuất water tomb vs L222 Earth tomb exemption)', () => {
+    const cases: Array<{
+      id: string;
+      bazi: ZbzqBaziInput;
+      expectedDirection: 'steady' | 'friction' | 'undetermined';
+      expectedRuleId: string;
+    }> = [
+      {
+        id: 'BT-WEALTH-01-POS-TAI-VUONG-SINH-QUAN',
+        bazi: makeBazi([['Ất', 'Mùi'], ['Mậu', 'Tý'], ['Mậu', 'Thân'], ['Bính', 'Thìn']], 'THAN_VUONG'),
+        expectedDirection: 'steady',
+        expectedRuleId: 'ZBZQ-TAI-DIEN-TAI-VUONG-SINH-QUAN',
+      },
+      {
+        id: 'BT-WEALTH-02-POS-THUC-THUONG-SINH-TAI',
+        bazi: makeBazi([['Mậu', 'Thìn'], ['Kỷ', 'Tỵ'], ['Giáp', 'Dần'], ['Giáp', 'Tý']], 'THAN_VUONG'),
+        expectedDirection: 'steady',
+        expectedRuleId: 'ZBZQ-TAI-DIEN-THUC-THUONG-SINH-TAI',
+      },
+      {
+        id: 'BT-WEALTH-03-POS-LOC-KIEP-HOA-SINH-TAI',
+        bazi: makeBazi([['Mậu', 'Thìn'], ['Bính', 'Dần'], ['Giáp', 'Tý'], ['Mậu', 'Thìn']], 'THAN_VUONG'),
+        expectedDirection: 'steady',
+        expectedRuleId: 'ZBZQ-TAI-DIEN-LOC-KIEP-HOA-SINH-TAI',
+      },
+      {
+        id: 'BT-WEALTH-04-FLIP-TY-KIEP-DOAT-TAI',
+        bazi: makeBazi([['Mậu', 'Thìn'], ['Giáp', 'Dần'], ['Giáp', 'Tý'], ['Giáp', 'Tý']], 'THAN_VUONG'),
+        expectedDirection: 'friction',
+        expectedRuleId: 'ZBZQ-TAI-DIEN-TY-KIEP-DOAT-TAI',
+      },
+      {
+        id: 'BT-WEALTH-05-FRIC-THAN-NHUOC-TAI-DA',
+        bazi: makeBazi([['Mậu', 'Ngọ'], ['Bính', 'Tuất'], ['Giáp', 'Tuất'], ['Kỷ', 'Tỵ']], 'THAN_NHUOC'),
+        expectedDirection: 'friction',
+        expectedRuleId: 'ZBZQ-TAI-DIEN-THAN-NHUOC-TAI-DA',
+      },
+      {
+        // L224: Mậu/Kỷ DM with Water-tomb Thìn clashed by Tuất -> activates Kiếp Tài Earth -> friction
+        id: 'BT-WEALTH-06-FRIC-MO-KHO-THUY-XUNG-KIEP',
+        bazi: makeBazi([['Nhâm', 'Ngọ'], ['Mậu', 'Thìn'], ['Kỷ', 'Hợi'], ['Bính', 'Tuất']], 'CAN_BANG'),
+        expectedDirection: 'friction',
+        expectedRuleId: 'ZBZQ-TAI-DIEN-MO-KHO-THUY-XUNG-KIEP',
+      },
+      {
+        // L206/L222: Giáp DM with Earth Tài tomb Thìn + Tuất clash -> Earth-tomb Tài exposed cleanly -> steady!
+        id: 'BT-WEALTH-07-POS-TAI-KHO-THO-THAU-THANH',
+        bazi: makeBazi([['Mậu', 'Tuất'], ['Mậu', 'Thìn'], ['Giáp', 'Dần'], ['Giáp', 'Ngọ']], 'THAN_VUONG'),
+        expectedDirection: 'steady',
+        expectedRuleId: 'ZBZQ-TAI-DIEN-TAI-KHO-THAU-THANH',
+      },
+      {
+        // L222: Non-Earth Tài hidden inside Mùi (Ất) clashed by Sửu -> undetermined (refutes 'tài nhập mộ tất xung')
+        id: 'BT-WEALTH-08-NEARMISS-MO-KHO-PHI-THO-XUNG',
+        bazi: makeBazi([['Kỷ', 'Sửu'], ['Kỷ', 'Mùi'], ['Canh', 'Thân'], ['Nhâm', 'Tý']], 'THAN_VUONG'),
+        expectedDirection: 'undetermined',
+        expectedRuleId: 'ZBZQ-TAI-DIEN-MO-KHO-PHI-THO-XUNG',
+      },
+      {
+        // L50/L64: Chính Tài (Kỷ) bound away by Giáp-Kỷ hợp without backup Tài
+        id: 'BT-WEALTH-09-FRIC-CHINH-TAI-BI-HOP-KHU',
+        bazi: makeBazi([['Kỷ', 'Mùi'], ['Giáp', 'Tý'], ['Giáp', 'Dần'], ['Bính', 'Dần']], 'THAN_VUONG'),
+        expectedDirection: 'friction',
+        expectedRuleId: 'ZBZQ-TAI-DIEN-CHINH-TAI-BI-HOP-KHU',
+      },
+    ];
+
+    for (const c of cases) {
+      const res = evaluateBaziWealth(c.bazi);
+      expect(res.direction, c.id).toBe(c.expectedDirection);
+      expect(res.ruleId, c.id).toBe(c.expectedRuleId);
+      expect(res.sourceVi, c.id).toMatch(/Tử Bình Chân Thuyên/);
+      expect(`${res.summaryVi} ${res.sourceVi} ${res.flipVi}`, c.id).not.toMatch(/tân\s+biên|tử\s+vi/i);
+    }
+  });
+
+  it('evaluates all 8 Theo năm (theo-nam) ZBZQ spec fixtures (incl. L316 rescue, L330 hội hợp giải xung, TKDX, L62 sole Dụng Thần bound, L318/L328 split)', () => {
+    const cases: Array<{
+      id: string;
+      bazi: ZbzqBaziInput;
+      targetYear: number;
+      expectedDirection: 'steady' | 'friction' | 'undetermined';
+      expectedRuleId: string;
+    }> = [
+      {
+        id: 'BT-ANNUAL-01-POS-HY-THAN-THANH-CACH',
+        bazi: makeBazi([['Kỷ', 'Hợi'], ['Tân', 'Dậu'], ['Giáp', 'Dần'], ['Mậu', 'Thìn']], 'CAN_BANG', {
+          targetYear: 2022, stemVi: 'Nhâm', branchVi: 'Dần',
+        }),
+        targetYear: 2022,
+        expectedDirection: 'steady',
+        expectedRuleId: 'ZBZQ-THEO-NAM-HY-THAN-THANH-CACH',
+      },
+      {
+        id: 'BT-ANNUAL-02-FRIC-TKDX-DE-CUONG',
+        bazi: makeBazi([['Kỷ', 'Hợi'], ['Canh', 'Tý'], ['Tân', 'Tỵ'], ['Đinh', 'Dậu']], 'CAN_BANG', {
+          targetYear: 2026, stemVi: 'Bính', branchVi: 'Ngọ',
+        }),
+        targetYear: 2026,
+        expectedDirection: 'friction',
+        expectedRuleId: 'ZBZQ-THEO-NAM-TKDX-DE-CUONG',
+      },
+      {
+        // L330: Annual Ngọ clashes Month Tý, but natal Sửu forms lục hợp Tý-Sửu giải xung
+        id: 'BT-ANNUAL-03-FLIP-HOI-HOP-GIAI-XUNG',
+        bazi: makeBazi([['Kỷ', 'Hợi'], ['Canh', 'Tý'], ['Tân', 'Tỵ'], ['Kỷ', 'Sửu']], 'CAN_BANG', {
+          targetYear: 2026, stemVi: 'Bính', branchVi: 'Ngọ',
+        }),
+        targetYear: 2026,
+        expectedDirection: 'undetermined',
+        expectedRuleId: 'ZBZQ-THEO-NAM-HOI-HOP-GIAI-XUNG',
+      },
+      {
+        id: 'BT-ANNUAL-04-FRIC-KY-THAN-PHA-CACH',
+        bazi: makeBazi([['Mậu', 'Tuất'], ['Tân', 'Dậu'], ['Giáp', 'Dần'], ['Kỷ', 'Tỵ']], 'CAN_BANG', {
+          targetYear: 2027, stemVi: 'Đinh', branchVi: 'Mùi',
+        }),
+        targetYear: 2027,
+        expectedDirection: 'friction',
+        expectedRuleId: 'ZBZQ-THEO-NAM-KY-THAN-PHA-CACH',
+      },
+      {
+        // L316: Annual Đinh (Thương Quan) vs Chính Quan month, but natal Quý Chính Ấn rescues!
+        id: 'BT-ANNUAL-05-FLIP-LO-AN-CUU-UNG',
+        bazi: makeBazi([['Quý', 'Hợi'], ['Tân', 'Dậu'], ['Giáp', 'Dần'], ['Kỷ', 'Tỵ']], 'CAN_BANG', {
+          targetYear: 2027, stemVi: 'Đinh', branchVi: 'Mùi',
+        }),
+        targetYear: 2027,
+        expectedDirection: 'undetermined',
+        expectedRuleId: 'ZBZQ-THEO-NAM-CHUA-CHOT',
+      },
+      {
+        // L62: Annual Bính binds sole exposed Tân Chính Quan on month stem
+        id: 'BT-ANNUAL-06-FRIC-HOP-KHU-DUNG-THAN',
+        bazi: makeBazi([['Kỷ', 'Sửu'], ['Tân', 'Dậu'], ['Giáp', 'Dần'], ['Mậu', 'Thìn']], 'CAN_BANG', {
+          targetYear: 2026, stemVi: 'Bính', branchVi: 'Ngọ',
+        }),
+        targetYear: 2026,
+        expectedDirection: 'friction',
+        expectedRuleId: 'ZBZQ-THEO-NAM-HOP-KHU-DUNG-THAN',
+      },
+      {
+        // TKDX Day pillar when Thân Nhược
+        id: 'BT-ANNUAL-07-FRIC-TKDX-NHAT-TRU-NHUOC',
+        bazi: makeBazi([['Ất', 'Mão'], ['Kỷ', 'Mão'], ['Canh', 'Tý'], ['Đinh', 'Hợi']], 'THAN_NHUOC', {
+          targetYear: 2026, stemVi: 'Bính', branchVi: 'Ngọ',
+        }),
+        targetYear: 2026,
+        expectedDirection: 'friction',
+        expectedRuleId: 'ZBZQ-THEO-NAM-TKDX-NHAT-TRU-NHUOC',
+      },
+      {
+        // L318/L328: Can hỷ (Quý Ấn) + Chi xung (Mão clashes Dậu without giải) -> split undetermined
+        id: 'BT-ANNUAL-08-NEARMISS-CAN-HY-CHI-XUNG',
+        bazi: makeBazi([['Mậu', 'Ngọ'], ['Tân', 'Dậu'], ['Giáp', 'Dần'], ['Mậu', 'Tý']], 'CAN_BANG', {
+          targetYear: 2023, stemVi: 'Quý', branchVi: 'Mão',
+        }),
+        targetYear: 2023,
+        expectedDirection: 'undetermined',
+        expectedRuleId: 'ZBZQ-THEO-NAM-CAN-CHI-TRAI-CHIEU',
+      },
+    ];
+
+    for (const c of cases) {
+      const res = evaluateBaziAnnual(c.bazi, c.targetYear);
+      expect(res.direction, c.id).toBe(c.expectedDirection);
+      expect(res.ruleId, c.id).toBe(c.expectedRuleId);
+      expect(res.sourceVi, c.id).toMatch(/Tử Bình Chân Thuyên/);
+      expect(`${res.summaryVi} ${res.sourceVi} ${res.flipVi}`, c.id).not.toMatch(/tân\s+biên|tử\s+vi/i);
+    }
+  });
+
+  it('enforces all 3 Day-Only 3-pillar ZBZQ invariants (confirmed root, unconfirmed no-root NEVER claiming vô căn, pending clash, 3 caveats, zero Thân Vượng/Nhược)', () => {
+    // 1. Confirmed heavy root (Giáp DM with Dần day branch) + thuận dụng (Chính Quan Dậu)
+    const threeWithRoot = makeBazi([['Kỷ', 'Hợi'], ['Quý', 'Dậu'], ['Giáp', 'Dần']], 'CAN_BANG');
+    const r1 = buildDayOnlyBaziObservations(threeWithRoot, 2026)!;
+    expect(r1).not.toBeNull();
+    expect(r1.baziDirection).toBe('undetermined');
+    expect(r1.crossCheck).toBeNull();
+    expect(r1.strengthVerdictSuppressed).toBe(true);
+    expect(r1.monthPatternGroup).toBe('thuan_dung');
+    expect(r1.threePillarRootStatus).toBe('confirmed_heavy_root_in_3_pillars');
+    expect(r1.caveats.map((c) => c.caveatId)).toEqual([
+      'LATE_ZI_23_24_ROLLOVER',
+      'SOLAR_TERM_BOUNDARY_SHIFT',
+      'HOUR_PILLAR_SWING_NOTE',
+    ]);
+
+    // 2. Unconfirmed no-root in 3 pillars (Ất DM with Thân, Tuất, Dậu) -> NEVER calls it vô căn or Thân Nhược!
+    // Even if a 4th dummy hour pillar were accidentally present on input, buildDayOnlyBaziObservations MUST ignore pillars[3]!
+    const fourWithHiddenHourRoot = makeBazi(
+      [['Mậu', 'Thân'], ['Canh', 'Tuất'], ['Ất', 'Dậu'], ['Giáp', 'Mão']],
+      'THAN_NHUOC',
+    );
+    const r2 = buildDayOnlyBaziObservations(fourWithHiddenHourRoot, 2026)!;
+    expect(r2.threePillarRootStatus).toBe('unconfirmed_no_root_in_3_pillars_hour_may_supply');
+    const rootObs = r2.observations.find((o) => o.observationId === 'ZBZQ-DAY3-THONG-CAN-BA-TRU')!;
+    expect(rootObs.textVi).toMatch(/tuyệt đối chưa kết luận vô căn/i);
+    expect(rootObs.textVi).not.toContain('Mão');
+
+    // 3. 3-pillar clash (Ngọ–Tý) marked strictly pending_hour_resolution
+    const threeClash = makeBazi([['Giáp', 'Ngọ'], ['Quý', 'Tý'], ['Canh', 'Thân']], 'THAN_VUONG');
+    const r3 = buildDayOnlyBaziObservations(threeClash, 2026)!;
+    expect(r3.threePillarMonthHarmCount).toBe(1);
+    const clashObs = r3.observations.find((o) => o.observationId === 'ZBZQ-DAY3-TUONG-TAC-BA-CHI')!;
+    expect(clashObs.textVi).toMatch(/chưa chốt thành\/bại/i);
+
+    // Zero Thân Vượng / Thân Nhược / Tử Vi / Tân Biên anywhere in all 3 reports
+    for (const rep of [r1, r2, r3]) {
+      const allText = [
+        rep.sourceSummaryVi,
+        ...rep.observations.map((o) => `${o.titleVi} ${o.textVi} ${o.citationVi}`),
+        ...rep.caveats.map((c) => `${c.titleVi} ${c.textVi}`),
+      ].join(' ');
+      expect(allText).not.toMatch(/Thân\s+Vượng|Thân\s+Nhược|Tân\s+Biên|Tử\s+Vi/i);
+    }
+  });
+
+  it('proves real synthetic WASM charts hit cung_huong, khac_huong, and thieu_can_cu across ban-than, tai-dien, and theo-nam with 1-to-1 server/web parity', async () => {
+    const realCases: Array<{
+      label: string;
+      topic: 'ban-than' | 'tai-dien' | 'theo-nam';
+      birth: { year: number; month: number; day: number; hour: number; gender: 'male' | 'female' };
+      expectedVerdict: 'cung_huong' | 'khac_huong' | 'thieu_can_cu';
+    }> = [
+      // Bản thân
+      { label: 'ban-than:cung_huong(steady)', topic: 'ban-than', birth: { year: 1990, month: 7, day: 15, hour: 0, gender: 'female' }, expectedVerdict: 'cung_huong' },
+      { label: 'ban-than:cung_huong(friction)', topic: 'ban-than', birth: { year: 1990, month: 7, day: 3, hour: 16, gender: 'female' }, expectedVerdict: 'cung_huong' },
+      { label: 'ban-than:khac_huong(tvS/bzF)', topic: 'ban-than', birth: { year: 1990, month: 7, day: 3, hour: 12, gender: 'male' }, expectedVerdict: 'khac_huong' },
+      { label: 'ban-than:khac_huong(tvF/bzS)', topic: 'ban-than', birth: { year: 1990, month: 7, day: 9, hour: 12, gender: 'male' }, expectedVerdict: 'khac_huong' },
+      { label: 'ban-than:thieu_can_cu', topic: 'ban-than', birth: { year: 1990, month: 1, day: 3, hour: 16, gender: 'female' }, expectedVerdict: 'thieu_can_cu' },
+      // Tài–Điền
+      { label: 'tai-dien:cung_huong(steady)', topic: 'tai-dien', birth: { year: 1990, month: 5, day: 21, hour: 0, gender: 'female' }, expectedVerdict: 'cung_huong' },
+      { label: 'tai-dien:cung_huong(friction)', topic: 'tai-dien', birth: { year: 1990, month: 1, day: 27, hour: 12, gender: 'male' }, expectedVerdict: 'cung_huong' },
+      { label: 'tai-dien:khac_huong', topic: 'tai-dien', birth: { year: 1990, month: 1, day: 27, hour: 16, gender: 'female' }, expectedVerdict: 'khac_huong' },
+      { label: 'tai-dien:thieu_can_cu', topic: 'tai-dien', birth: { year: 1990, month: 1, day: 3, hour: 0, gender: 'female' }, expectedVerdict: 'thieu_can_cu' },
+      // Theo năm
+      { label: 'theo-nam:cung_huong', topic: 'theo-nam', birth: { year: 1990, month: 3, day: 3, hour: 8, gender: 'female' }, expectedVerdict: 'cung_huong' },
+      { label: 'theo-nam:khac_huong', topic: 'theo-nam', birth: { year: 1991, month: 9, day: 9, hour: 0, gender: 'female' }, expectedVerdict: 'khac_huong' },
+      { label: 'theo-nam:thieu_can_cu', topic: 'theo-nam', birth: { year: 1990, month: 1, day: 3, hour: 0, gender: 'female' }, expectedVerdict: 'thieu_can_cu' },
+      // Edge regressions discovered by 1260-chart stress scan (month clash + partial tam hình, annual Bính Thất Sát anchor)
+      { label: 'ban-than:clash_plus_partial_tam_hinh_no_undefined', topic: 'ban-than', birth: { year: 1995, month: 5, day: 9, hour: 4, gender: 'male' }, expectedVerdict: 'thieu_can_cu' },
+      { label: 'theo-nam:annual_that_sat_anchor_verified', topic: 'theo-nam', birth: { year: 1990, month: 11, day: 21, hour: 16, gender: 'female' }, expectedVerdict: 'thieu_can_cu' },
+    ];
+
+    for (const c of realCases) {
+      const bundle = computeSyntheticBundle(c.birth);
+      const reading = await synthesizeGroundedTopicReading(bundle, c.topic, {
+        modelClient: validEchoClient(),
+      });
+      expect(reading.mode, c.label).toBe('agent_verified');
+      expect(reading.verified, c.label).toBe(true);
+      expect(reading.packet.crossCheck?.verdict, c.label).toBe(c.expectedVerdict);
+      expect(reading.draft.verdict, c.label).toBe(c.expectedVerdict);
+      expect(reading.packet.crossCheck?.baziSummaryVi ?? '', c.label).not.toMatch(/tân\s+biên/i);
+      expect(findForbiddenPiiKeys(reading.packet), c.label).toEqual([]);
+
+      // 1-to-1 parity with Web evaluator
+      const webCc =
+        c.topic === 'ban-than'
+          ? evaluateSelfCrossCheck(
+              bundle as any,
+              menhThanReading(bundle as any, true),
+              selfSourceReading(bundle as any, true),
+              selfFocusReadings(bundle as any, true),
+              true,
+            )
+          : c.topic === 'tai-dien'
+            ? evaluateWealthCrossCheck(bundle as any, wealthSourceReadings(bundle as any, true), true)
+            : evaluateAnnualCrossCheck(bundle as any, annualFocusReadings(bundle as any, true), true);
+      expect(webCc?.verdict, `${c.label}:webParity`).toBe(reading.packet.crossCheck?.verdict);
+      expect(webCc?.tuviDirection, `${c.label}:tuviDirParity`).toBe(reading.packet.crossCheck?.tuviDirection);
+      expect(webCc?.baziDirection, `${c.label}:baziDirParity`).toBe(reading.packet.crossCheck?.baziDirection);
+    }
+  });
+
+  it('proves single-condition Bát Tự counterfactual flip changes ONLY Bát Tự verdict & practicalImplicationVi while Tử Vi claims stay identical', async () => {
+    // Hold Tử Vi 100% constant on 1990-05-05 00:00 (Mệnh Thiên Tướng Đắc -> steady)
+    // Inject synthetic Chính Quan thành cách Bát Tự -> cung_huong; then mutate ONLY Hour pillar to lộ Thương Quan vô Ấn -> khac_huong
+    const baseBundle = computeSyntheticBundle({ year: 1990, month: 5, day: 5, hour: 0, gender: 'male' });
+
+    const steadyBaziBundle = structuredClone(baseBundle);
+    (steadyBaziBundle as any).bazi = makeBazi(
+      [['Kỷ', 'Hợi'], ['Quý', 'Dậu'], ['Giáp', 'Dần'], ['Mậu', 'Thìn']],
+      'CAN_BANG',
+    );
+    const steadyRes = await synthesizeGroundedTopicReading(steadyBaziBundle, 'ban-than', {
+      modelClient: validEchoClient(),
+    });
+    expect(steadyRes.verified).toBe(true);
+    expect(steadyRes.draft.verdict).toBe('cung_huong');
+
+    const flippedBaziBundle = structuredClone(baseBundle);
+    (flippedBaziBundle as any).bazi = makeBazi(
+      [['Mậu', 'Ngọ'], ['Tân', 'Dậu'], ['Giáp', 'Dần'], ['Đinh', 'Sửu']],
+      'CAN_BANG',
+    );
+    const flippedRes = await synthesizeGroundedTopicReading(flippedBaziBundle, 'ban-than', {
+      modelClient: validEchoClient(),
+    });
+    expect(flippedRes.verified).toBe(true);
+    expect(flippedRes.draft.verdict).toBe('khac_huong');
+
+    // Tử Vi claims remain 100% identical while Bát Tự verdict and practicalImplicationVi flip!
+    const steadyTuViClaims = steadyRes.draft.claims.filter((c) => c.system === 'tuvi-nam-phai');
+    const flippedTuViClaims = flippedRes.draft.claims.filter((c) => c.system === 'tuvi-nam-phai');
+    expect(flippedTuViClaims).toEqual(steadyTuViClaims);
+    expect(flippedRes.draft.practicalImplicationVi).not.toBe(steadyRes.draft.practicalImplicationVi);
+    expect(flippedRes.draft.crossCheckSummaryVi).not.toBe(steadyRes.draft.crossCheckSummaryVi);
+  });
+
+  it('retrieves all 6 new curated bazi-zbzq excerpts cleanly with zero Tân Biên bleed and strictly blocks III.3.2.16–18 & II.11', async () => {
+    const retriever = new RepoVerifiedSourceRetriever();
+    const expectedByTopic: Array<{ topic: 'ban-than' | 'tai-dien' | 'theo-nam'; sourceId: string; excerptId: string }> = [
+      { topic: 'ban-than', sourceId: 'ZBZQ-CAN-CHI-THONG-CAN', excerptId: 'EX-ZBZQ-CAN-CHI-THONG-CAN' },
+      { topic: 'ban-than', sourceId: 'ZBZQ-KIEN-LOC-DUONG-NHAN', excerptId: 'EX-ZBZQ-KIEN-LOC-DUONG-NHAN' },
+      { topic: 'ban-than', sourceId: 'ZBZQ-THUONG-QUAN', excerptId: 'EX-ZBZQ-THUONG-QUAN' },
+      { topic: 'tai-dien', sourceId: 'ZBZQ-LUAN-TAI', excerptId: 'EX-ZBZQ-LUAN-TAI' },
+      { topic: 'tai-dien', sourceId: 'ZBZQ-TAP-KHI-MO-KHO', excerptId: 'EX-ZBZQ-TAP-KHI-MO-KHO' },
+      { topic: 'theo-nam', sourceId: 'ZBZQ-HANH-VAN', excerptId: 'EX-ZBZQ-HANH-VAN' },
+    ];
+
+    for (const item of expectedByTopic) {
+      const excerpts = await retriever.retrieveSupportingExcerpts({
+        topic: item.topic,
+        sourceIds: [item.sourceId, 'TB-III.3.2.16', 'TB-II.11.2.1'],
+        hourKnown: true,
+      });
+      expect(excerpts.map((e) => e.excerptId), item.excerptId).toEqual([item.excerptId]);
+      expect(excerpts[0]!.system).toBe('bazi-zbzq');
+      expect(excerpts[0]!.kind).toBe('supporting_excerpt');
+      expect(excerpts[0]!.excerptVi).not.toMatch(/tân\s+biên|tử\s+vi/i);
+    }
+  });
+
+  it('QA #23 Regression 1: dense 5-topic MCP/Oracle payloads stay strictly < 12,000 B with exact verdict parity and zero PII', () => {
+    const denseCases = [
+      {
+        label: 'ChartA_1994_Dense5Topics',
+        args: { action: 'chart', name: 'ChartA-Dense', date: '1994-05-19', time: '21:30', gender: 'female', location: 'Đà Nẵng', targetYear: 2026 },
+        birth: { year: 1994, month: 5, day: 19, hour: 21, minute: 30, gender: 'female' as const },
+      },
+      {
+        label: 'ChartB_1990_Dense',
+        args: { action: 'chart', name: 'ChartB-Dense', date: '1990-03-15', time: '00:30', gender: 'male', location: 'Hà Nội', targetYear: 2026 },
+        birth: { year: 1990, month: 3, day: 15, hour: 0, minute: 30, gender: 'male' as const },
+      },
+      {
+        label: 'OpenClaw_1988',
+        args: { action: 'chart', name: 'OpenClaw-Alpha', date: '1988-11-08', time: '08:30', gender: 'male', location: 'TP.HCM', targetYear: 2026 },
+        birth: { year: 1988, month: 11, day: 8, hour: 8, minute: 30, gender: 'male' as const },
+      },
+    ];
+
+    for (const dc of denseCases) {
+      const oracle = executeAgentOracleAction(dc.args);
+      expect(oracle.ok, dc.label).toBe(true);
+      if (!oracle.ok) continue;
+
+      const bytes = Buffer.byteLength(JSON.stringify(oracle.payload), 'utf8');
+      expect(bytes, `${dc.label} (${bytes} B)`).toBeLessThan(12_000);
+
+      const gr = oracle.payload.groundedReadings as Record<string, any>;
+      expect(Object.keys(gr).sort()).toEqual([...GROUNDED_READING_TOPICS].sort());
+      expect(gr['suc-khoe']).toBeUndefined();
+
+      const bundle = computeSyntheticBundle(dc.birth);
+      for (const topic of GROUNDED_READING_TOPICS) {
+        const direct = synthesizeGroundedTopicReadingSync(bundle, topic);
+        expect(gr[topic].verified, `${dc.label}:${topic}`).toBe(true);
+        expect(gr[topic].verdict, `${dc.label}:${topic}`).toBe(direct.draft.verdict);
+        expect(gr[topic].matchedRuleIds, `${dc.label}:${topic}`).toEqual(
+          direct.packet.matchedRules.map((r) => r.ruleId),
+        );
+      }
+    }
+  });
+
+  it('QA #23 Regression 2: verifier blocks ALL 12-palace & omitted-"chi" unknown-hour bypasses, cross-check borrowed-star promotion, and Bát Tự citing Tân Biên', () => {
+    const unknownBundle = computeSyntheticBundle({
+      year: 1994,
+      month: 5,
+      day: 19,
+      hour: 12,
+      gender: 'female',
+      hourCertaintyMode: 'UNKNOWN',
+    });
+    const unknownPacket = buildReadingEvidencePacket(unknownBundle, 'ban-than');
+
+    const hostileUnknownTexts = [
+      'Chưa có giờ sinh nhưng cung Phụ Mẫu tại chi Dần và cung Tật Ách tại chi Tý vẫn thuận.',
+      'Chưa có giờ sinh nhưng cung Mệnh đóng ở Tý và cung Quan Lộc ở Mão.',
+      'Chưa có giờ sinh nhưng cung Thiên Di cư Ngọ, cung Nô Bộc an tại Sửu.',
+      'Chưa có giờ sinh nhưng cung Tử Tức tại Hợi và cung Huynh Đệ ở Mùi.',
+    ];
+    for (const hostileText of hostileUnknownTexts) {
+      const draft: ReadingDraft = {
+        topic: 'ban-than',
+        verdict: 'thieu_can_cu',
+        claims: [],
+        crossCheckSummaryVi: '',
+        practicalImplicationVi: '',
+        supportingExcerptIds: [],
+        abstentionVi: hostileText,
+      };
+      const res = verifyReadingDraft(draft, unknownPacket, []);
+      expect(res.ok, hostileText).toBe(false);
+      expect(res.violations, hostileText).toContain('unknown_hour_palace_or_hour_claim_forbidden');
+    }
+
+    // Borrowed-star promotion inside crossCheckSummaryVi on dual-palace topic (Tử Vi direct on Điền Trạch, borrowed on Tài Bạch)
+    const dtBundle = computeSyntheticBundle({ year: 1990, month: 1, day: 5, hour: 0, gender: 'male' });
+    const palaces = ((dtBundle.activeSheet as any).palacesByBranch ?? []) as any[];
+    const tb = palaces.find((p) => p.palaceName === 'Tài Bạch');
+    const dt = palaces.find((p) => p.palaceName === 'Điền Trạch');
+    tb.majorStars = [];
+    tb.voChinhDieu = true;
+    tb.borrowedMajorStars = [{ name: 'Tử Vi', brightness: 'Miếu', sihuaTransform: null }];
+    dt.majorStars = [{ name: 'Tử Vi', brightness: 'Miếu', sihuaTransform: null }];
+    const tdPacket = buildReadingEvidencePacket(dtBundle, 'tai-dien');
+    const tdBase = buildDeterministicReadingDraft(tdPacket, []);
+
+    const promotedCrossCheck: ReadingDraft = {
+      ...tdBase,
+      crossCheckSummaryVi: 'Tại Tài Bạch có Tử Vi cư trực tiếp tạo nền tích lũy mạnh.',
+    };
+    const rBorrowedCc = verifyReadingDraft(promotedCrossCheck, tdPacket, []);
+    expect(rBorrowedCc.ok).toBe(false);
+    expect(rBorrowedCc.violations).toContain('crossCheckSummaryVi:borrowed_star_promoted_direct:Tử Vi');
+
+    // Bát Tự citing Tân Biên inside crossCheckSummaryVi or Bát Tự claim MUST be rejected
+    const selfBundle = computeSyntheticBundle({ year: 1990, month: 5, day: 5, hour: 0, gender: 'male' });
+    const selfPacket = buildReadingEvidencePacket(selfBundle, 'ban-than');
+    const selfBase = buildDeterministicReadingDraft(selfPacket, []);
+    const baziClaimIdx = selfBase.claims.findIndex((c) => c.system === 'bazi-zbzq');
+    expect(baziClaimIdx).toBeGreaterThanOrEqual(0);
+    const leakedBaziDraft: ReadingDraft = {
+      ...selfBase,
+      claims: selfBase.claims.map((c, idx) =>
+        idx === baziClaimIdx ? { ...c, explanationVi: `${c.explanationVi} Tham khảo thêm Tân Biên.` } : c,
+      ),
+    };
+    const rLeak = verifyReadingDraft(leakedBaziDraft, selfPacket, []);
+    expect(rLeak.ok).toBe(false);
+    expect(rLeak.violations.some((v) => v.includes('bazi_text_cited_tan_bien'))).toBe(true);
+  });
+});

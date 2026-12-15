@@ -216,16 +216,18 @@ describe('Slice 3 Web WASM/DOM: Seamless 6-Chapter Grounded Reading (Bản thân
     const buttons = screen.getAllByRole('button').map((b) => b.textContent ?? '');
     expect(buttons.some((txt) => /đọc sâu/i.test(txt))).toBe(false);
 
-    // Bản thân rendered via verified agent cleanly (no duplicate self-focus-source-*)
+    // Bản thân rendered via verified agent cleanly (no duplicate self-focus-source-*) with active Slice 4 ZBZQ cross-check
     const banThan = screen.getByTestId('continuous-chapter-ban-than');
     expect(within(banThan).getByTestId('verified-agent-reading-ban-than')).toBeTruthy();
     expect(within(banThan).queryByTestId('self-focus-source-4.2.11')).toBeNull();
-    expect(within(banThan).getByTestId('verified-agent-crosscheck-ban-than').textContent).toMatch(/Thiếu căn cứ/i);
+    expect(within(banThan).getByTestId('verified-agent-crosscheck-ban-than').textContent).toMatch(/Khác hướng giữa Tử Vi và Bát Tự/i);
+    expect(within(banThan).getByTestId('verified-agent-crosscheck-ban-than').textContent).toMatch(/Tử Bình Chân Thuyên/i);
 
-    // Theo năm rendered via verified agent cleanly (no duplicate annual-scope-reading, zero III.3.2.16-18)
+    // Theo năm rendered via verified agent cleanly (no duplicate annual-scope-reading, zero III.3.2.16-18, honest Thiếu căn cứ when TuVi scope-only)
     const theoNam = screen.getByTestId('continuous-chapter-theo-nam');
     expect(within(theoNam).getByTestId('verified-agent-reading-theo-nam')).toBeTruthy();
     expect(within(theoNam).queryByTestId('annual-scope-reading')).toBeNull();
+    expect(within(theoNam).getByTestId('verified-agent-crosscheck-theo-nam').textContent).toMatch(/Thiếu căn cứ/i);
     expect(theoNam.textContent ?? '').not.toMatch(/3\.2\.1[678]/);
 
     // Tật Ách strictly cultural-only with zero medical claims

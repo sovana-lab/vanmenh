@@ -5,6 +5,12 @@
  * cross-check rules from plain-reading with 1-to-1 parity.
  */
 import {
+  evaluateBaziAnnual,
+  evaluateBaziSelf,
+  evaluateBaziWealth,
+  type ZbzqLuuNienInput,
+} from './baziZbzqEvaluators.js';
+import {
   MISSING_CLASSICAL_SOURCE_IDS,
   type EvidenceBlockedRule,
   type EvidenceCrossCheck,
@@ -75,6 +81,7 @@ export interface TopicBaziInput {
   readonly strengthClass?: 'THAN_VUONG' | 'THAN_NHUOC' | 'CAN_BANG' | string | undefined;
   readonly strengthLabelVi?: string | undefined;
   readonly pillars: readonly TopicBaziPillarInput[];
+  readonly luuNien?: ZbzqLuuNienInput | null | undefined;
 }
 
 export interface TopicChartInput {
@@ -2599,43 +2606,13 @@ function evaluateBaziPhuThe(
   };
 }
 
-function evaluateBaziPendingTopic(
-  topic: 'ban-than' | 'tai-dien' | 'theo-nam',
-  ctx: BaziTopicEvaluatorContext,
-): BaziTopicEval {
-  const [, mo, dy] = ctx.bazi.pillars;
-  const dayMaster = ctx.bazi.dayMasterStemVi ?? dy?.stemVi ?? 'chưa rõ';
-  const strength = ctx.bazi.strengthLabelVi ?? ctx.bazi.strengthClass ?? 'chưa phân loại';
-  const monthLabel = mo ? `${mo.stemVi} ${mo.branchVi}` : 'chưa rõ';
-  const topicNameVi =
-    topic === 'ban-than'
-      ? 'Bản thân'
-      : topic === 'tai-dien'
-        ? 'Tài–Điền'
-        : 'Theo năm';
-  const anchorVi =
-    topic === 'theo-nam' && ctx.annual?.yearCanChiVi
-      ? `Nhật chủ ${dayMaster} (${strength}), trụ tháng ${monthLabel}, năm xem ${ctx.annual.yearCanChiVi}`
-      : `Nhật chủ ${dayMaster} (${strength}), trụ tháng ${monthLabel}`;
-
-  return {
-    direction: 'undetermined',
-    summaryVi: `Bát Tự ghi nhận dữ kiện nền (${anchorVi}), nhưng bộ quy tắc đối chiếu độc lập theo Tử Bình Chân Thuyên cho chủ đề ${topicNameVi} chưa được mở khóa sau bước rà nguyên văn nên giữ trạng thái thiếu căn cứ.`,
-    anchorVi,
-    sourceId: '',
-    sourceVi: `Tử Bình Chân Thuyên (giữ trạng thái thiếu căn cứ độc lập cho chủ đề ${topicNameVi} cho tới khi hoàn tất rà quy tắc nguyên văn).`,
-    flipVi: `Điều kiện đổi nhận định Bát Tự: khi quy tắc Tử Bình Chân Thuyên đã rà nguyên văn cho chủ đề ${topicNameVi} được kích hoạt và hội đủ điều kiện dụng thần – hình/xung của lá số, kết luận đối chiếu mới có thể chuyển sang cùng hướng hoặc khác hướng.`,
-    factIds: ctx.pillarFactIds,
-    pendingSourceAudit: true,
-  };
-}
-
 const DEFAULT_BAZI_TOPIC_EVALUATORS: Readonly<Record<GroundedReadingTopic, BaziTopicEvaluator>> = {
   'nghe-nghiep': (ctx) => evaluateBaziCareer(ctx.bazi, ctx.pillarFactIds, ctx.interactionFactIds),
   'phu-the': (ctx) => evaluateBaziPhuThe(ctx.bazi, ctx.pillarFactIds, ctx.interactionFactIds),
-  'ban-than': (ctx) => evaluateBaziPendingTopic('ban-than', ctx),
-  'tai-dien': (ctx) => evaluateBaziPendingTopic('tai-dien', ctx),
-  'theo-nam': (ctx) => evaluateBaziPendingTopic('theo-nam', ctx),
+  'ban-than': (ctx) => evaluateBaziSelf(ctx.bazi, ctx.pillarFactIds, ctx.interactionFactIds),
+  'tai-dien': (ctx) => evaluateBaziWealth(ctx.bazi, ctx.pillarFactIds, ctx.interactionFactIds),
+  'theo-nam': (ctx) =>
+    evaluateBaziAnnual(ctx.bazi, ctx.annual?.targetYear, ctx.pillarFactIds, ctx.interactionFactIds),
 };
 
 interface TopicCrossCheckCopy {
@@ -2785,7 +2762,7 @@ function synthesizeTopicCrossCheck(
           : `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) lưu ý dễ bất đồng nhưng Bát Tự (${baziEval.anchorVi}) lại cho thấy cung phối ngẫu yên ổn và trợ dụng thần, nên phần gợi ý tránh kết luận bi quan một chiều mà tách rõ điểm dễ cọ xát để đối thoại có ranh giới thay vì đóng lại khả năng đồng hành.`
         : tuviDirection === 'steady'
           ? `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) nghiêng về nền ổn định nhưng Bát Tự (${baziEval.anchorVi}) lại nêu điểm cần dè chừng trên ${copy.questionVi}, nên kiểm chứng điều kiện thực tế trước khi cam kết lớn thay vì chỉ dựa vào một hệ.`
-          : `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) lưu ý áp lực hoặc biến động nhưng Bát Tự (${baziEval.anchorVi}) lại có điểm tựa trên ${copy.questionVi}, nên tránh kết luận bi quan một chiều mà giữ ranh giới kiểm soát theo từng bước ngắn.`;
+          : `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) lưu ý áp lực hoặc biến động nhưng Bát Tự (${baziEval.anchorVi}) lại có điểm tựa trên ${copy.questionVi}, không cần kết luận bi quan một chiều mà giữ ranh giới kiểm soát theo từng bước ngắn.`;
 
   return {
     verdict: 'khac_huong',
@@ -2825,6 +2802,7 @@ const TOPIC_META: Readonly<Record<GroundedReadingTopic, TopicMetaConfig>> = {
     palaceName: 'Mệnh – Phúc Đức',
     topicLabelVi: 'Bản thân (Mệnh – Thân – Phúc Đức)',
     abstentionTopicLabel: 'Mệnh, Thân hoặc Phúc Đức',
+    baziTargetIdx: 1,
     baziPalaceLabel: 'Bát Tự · Nhật Chủ & Nguyệt Lệnh',
     baziTermDefault: 'Nhật chủ – nguyệt lệnh Bát Tự',
     baziAbstainRuleId: 'ABSTAIN-ZBZQ-BAN-THAN-UNDETERMINED',
@@ -2842,6 +2820,7 @@ const TOPIC_META: Readonly<Record<GroundedReadingTopic, TopicMetaConfig>> = {
     palaceName: 'Tài Bạch – Điền Trạch',
     topicLabelVi: 'Tài–Điền (Tài Bạch – Điền Trạch)',
     abstentionTopicLabel: 'Tài Bạch hoặc Điền Trạch',
+    baziTargetIdx: 1,
     baziPalaceLabel: 'Bát Tự · Tài Tinh & Nguyệt Lệnh',
     baziTermDefault: 'Tài tinh – nguyệt lệnh Bát Tự',
     baziAbstainRuleId: 'ABSTAIN-ZBZQ-TAI-DIEN-UNDETERMINED',
@@ -2859,8 +2838,9 @@ const TOPIC_META: Readonly<Record<GroundedReadingTopic, TopicMetaConfig>> = {
     palaceName: 'Đại hạn – Tiểu hạn',
     topicLabelVi: 'Theo năm (Đại hạn – Tiểu hạn)',
     abstentionTopicLabel: 'phần Theo năm',
-    baziPalaceLabel: 'Bát Tự · Vận Năm',
-    baziTermDefault: 'Lưu niên – đại vận Bát Tự',
+    baziTargetIdx: 1,
+    baziPalaceLabel: 'Bát Tự · Lưu Niên & Nguyệt Lệnh',
+    baziTermDefault: 'Lưu niên – nguyệt lệnh Bát Tự',
     baziAbstainRuleId: 'ABSTAIN-ZBZQ-THEO-NAM-UNDETERMINED',
   },
 };

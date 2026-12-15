@@ -163,8 +163,9 @@ describe('Slice 3: Grounded 5-Topic Pipeline (Bản thân, Tài–Điền, Theo 
     expect(reading.packet.matchedRules.some((r) => r.sourceId === 'TB-II.4.2.11')).toBe(true);
     expect(reading.packet.allowedSourceBySystem['tuvi-nam-phai']).toContain('TB-II.4.2.11');
     expect(reading.packet.allowedSourceBySystem['tuvi-nam-phai']).toContain('TB-II.4.1.1');
-    expect(reading.packet.allowedSourceBySystem['bazi-zbzq']).toEqual([]);
-    expect(reading.packet.crossCheck?.verdict).toBe('thieu_can_cu');
+    expect(reading.packet.allowedSourceBySystem['bazi-zbzq']).toContain('ZBZQ-DUNG-THAN');
+    expect(reading.packet.crossCheck?.verdict).toBe('khac_huong');
+    expect(reading.packet.crossCheck?.baziSummaryVi ?? '').not.toMatch(/tân\s+biên/i);
     expect(reading.packet.uncertainty.missingSourceIds).toEqual(MISSING_CLASSICAL_SOURCE_IDS);
     expect(reading.supportingExcerpts.some((e) => e.sourceId === 'TB-II.4.2.11')).toBe(true);
     expect(reading.supportingExcerpts.every((e) => e.kind === 'supporting_excerpt')).toBe(true);
@@ -398,7 +399,7 @@ describe('Slice 3: Grounded 5-Topic Pipeline (Bản thân, Tài–Điền, Theo 
     expect(check.violations).toContain('unknown_hour_palace_or_hour_claim_forbidden');
   });
 
-  it('(d) cross-system honesty: default thieu_can_cu on pending topics + clean Slice 4 hook handles khac_huong and rejects verdict forgery', async () => {
+  it('(d) cross-system honesty: active verified ZBZQ cross-checks + honest thieu_can_cu when undetermined + verifier rejects verdict forgery', async () => {
     const cases: Array<{ topic: 'ban-than' | 'tai-dien' | 'theo-nam'; date: [number, number, number, number] }> = [
       { topic: 'ban-than', date: [1990, 5, 5, 0] },
       { topic: 'tai-dien', date: [1990, 5, 25, 0] },
@@ -414,21 +415,42 @@ describe('Slice 3: Grounded 5-Topic Pipeline (Bản thân, Tài–Điền, Theo 
         minute: 0,
       });
 
-      // Default: honest thieu_can_cu, zero unverified ZBZQ rules, zero Tân Biên in Bát Tự text
+      // Active Slice 4 verified ZBZQ evaluator: real bazi-zbzq sources, zero Tân Biên in Bát Tự text
       const defaultPacket = buildReadingEvidencePacket(bundle, c.topic);
-      expect(defaultPacket.crossCheck?.verdict, c.topic).toBe('thieu_can_cu');
-      expect(defaultPacket.uncertainty.hasDeterminedBazi, c.topic).toBe(false);
-      expect(defaultPacket.allowedSourceBySystem['bazi-zbzq'], c.topic).toEqual([]);
+      expect(defaultPacket.allowedSourceBySystem['bazi-zbzq'].length, c.topic).toBeGreaterThan(0);
       expect(defaultPacket.crossCheck?.baziSummaryVi ?? '', c.topic).not.toMatch(/tân\s+biên/i);
 
-      // Verifier REJECTS forged cung_huong when packet verdict is thieu_can_cu
+      // Verifier REJECTS forged opposite verdict against active packet verdict
       const detDraft = buildDeterministicReadingDraft(defaultPacket, []);
-      const forgedCung = { ...detDraft, verdict: 'cung_huong' as const };
-      const forgeCheck = verifyReadingDraft(forgedCung, defaultPacket, []);
+      const forgedVerdict = defaultPacket.crossCheck?.verdict === 'cung_huong' ? 'khac_huong' : 'cung_huong';
+      const forgedDraft = { ...detDraft, verdict: forgedVerdict as const };
+      const forgeCheck = verifyReadingDraft(forgedDraft, defaultPacket, []);
       expect(forgeCheck.ok, c.topic).toBe(false);
-      expect(forgeCheck.violations, c.topic).toContain('verdict_mismatch:expected_thieu_can_cu_got_cung_huong');
+      expect(forgeCheck.violations, c.topic).toContain(
+        `verdict_mismatch:expected_${defaultPacket.crossCheck?.verdict}_got_${forgedVerdict}`,
+      );
 
-      // Pluggable Slice 4 Bát Tự hook: opposing Bát Tự direction -> honest khac_huong, and verifier rejects flipping back to cung_huong
+      // Undetermined Bát Tự hook -> honest thieu_can_cu, and verifier REJECTS forging cung_huong
+      const mockUndeterminedBazi: BaziTopicEvaluator = (ctx) => ({
+        direction: 'undetermined',
+        summaryVi: `Bát Tự theo Tử Bình Chân Thuyên (${ctx.bazi.pillars[1]?.branchVi}) chưa rơi vào nhánh thành/bại đơn chiều.`,
+        anchorVi: `trụ tháng ${ctx.bazi.pillars[1]?.stemVi} ${ctx.bazi.pillars[1]?.branchVi}`,
+        sourceId: 'ZBZQ-DUNG-THAN',
+        sourceVi: 'Tử Bình Chân Thuyên, mục Luận dụng thần.',
+        flipVi: 'Điều kiện đổi: khi có thần phối rõ ràng hơn thì nhận định cập nhật.',
+        factIds: ctx.pillarFactIds,
+      });
+      const undetPacket = buildReadingEvidencePacket(bundle, c.topic, {
+        baziEvaluatorOverrides: { [c.topic]: mockUndeterminedBazi },
+      });
+      expect(undetPacket.crossCheck?.verdict, c.topic).toBe('thieu_can_cu');
+      expect(undetPacket.uncertainty.hasDeterminedBazi, c.topic).toBe(false);
+      const undetForged = { ...buildDeterministicReadingDraft(undetPacket, []), verdict: 'cung_huong' as const };
+      const undetCheck = verifyReadingDraft(undetForged, undetPacket, []);
+      expect(undetCheck.ok, c.topic).toBe(false);
+      expect(undetCheck.violations, c.topic).toContain('verdict_mismatch:expected_thieu_can_cu_got_cung_huong');
+
+      // Pluggable Bát Tự hook: opposing Bát Tự direction -> honest khac_huong, and verifier rejects flipping back to cung_huong
       const mockOpposingBazi: BaziTopicEvaluator = (ctx) => ({
         direction: 'friction',
         summaryVi: `Bát Tự theo Tử Bình Chân Thuyên ghi nhận thế xung khắc dụng thần ở trục nguyệt lệnh (${ctx.bazi.pillars[1]?.branchVi}).`,

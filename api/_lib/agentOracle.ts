@@ -419,33 +419,35 @@ function truncateCompactVi(raw: string, maxChars: number): string {
 
 function compactGroundedTopicSummary(reading: GroundedTopicReading) {
   const includeCrossCheck = reading.draft.verdict !== 'thieu_can_cu';
+  const includeFallback = Boolean(reading.fallbackReason && reading.fallbackReason !== 'no_provider');
   return {
-    topic: reading.topic,
     mode: reading.mode,
     verified: reading.verified,
     hourKnown: reading.packet.hourKnown,
     verdict: reading.draft.verdict,
-    ...(reading.fallbackReason ? { fallbackReason: reading.fallbackReason } : {}),
+    ...(includeFallback ? { fallbackReason: reading.fallbackReason } : {}),
     matchedRuleIds: reading.packet.matchedRules.map((r) => r.ruleId),
     allowedSourceIds: reading.packet.allowedSourceIds,
-    claims: reading.draft.claims.map((c) => ({
+    claims: reading.draft.claims.slice(0, 1).map((c) => ({
       claimId: c.claimId,
       system: c.system,
-      summaryVi: truncateCompactVi(c.summaryVi, 110),
-      explanationVi: truncateCompactVi(c.explanationVi, 145),
+      summaryVi: truncateCompactVi(c.summaryVi, 56),
+      explanationVi: truncateCompactVi(c.explanationVi, 72),
       citedRuleIds: c.citedRuleIds,
       citedSourceIds: c.citedSourceIds,
     })),
     ...(includeCrossCheck && reading.draft.crossCheckSummaryVi
-      ? { crossCheckSummaryVi: truncateCompactVi(reading.draft.crossCheckSummaryVi, 150) }
+      ? { crossCheckSummaryVi: truncateCompactVi(reading.draft.crossCheckSummaryVi, 72) }
       : {}),
     ...(includeCrossCheck && reading.draft.practicalImplicationVi
-      ? { practicalImplicationVi: truncateCompactVi(reading.draft.practicalImplicationVi, 150) }
+      ? { practicalImplicationVi: truncateCompactVi(reading.draft.practicalImplicationVi, 72) }
       : {}),
     ...(reading.draft.abstentionVi
-      ? { abstentionVi: truncateCompactVi(reading.draft.abstentionVi, 130) }
+      ? { abstentionVi: truncateCompactVi(reading.draft.abstentionVi, 88) }
       : {}),
-    supportingExcerptIds: reading.draft.supportingExcerptIds,
+    ...(reading.draft.supportingExcerptIds.length > 0
+      ? { supportingExcerptIds: reading.draft.supportingExcerptIds.slice(0, 2) }
+      : {}),
   };
 }
 

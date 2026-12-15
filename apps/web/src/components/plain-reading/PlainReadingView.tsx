@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { buildDayOnlyBaziObservations } from '../../../../../shared/baziZbzqEvaluators';
 import type { GroundedTopicReading } from '../../../../../shared/groundedReadingTypes';
 import { describeBirthHour } from '../../lib/textDossier';
 import {
@@ -35,6 +36,10 @@ function DateReading({
   bundle, onOpenRectification, onOpenBaziLiuyao,
 }: Pick<PlainReadingViewProps, 'bundle' | 'onOpenRectification' | 'onOpenBaziLiuyao'>) {
   const symbols = dateOnlySymbols(bundle);
+  const dayOnlyBazi = useMemo(
+    () => buildDayOnlyBaziObservations(bundle.bazi, bundle.activeSheet.luuNienSummary?.targetYear),
+    [bundle.bazi, bundle.activeSheet.luuNienSummary?.targetYear],
+  );
   return (
     <article data-testid="plain-reading-view" className={column}>
       <header className="space-y-3">
@@ -60,6 +65,38 @@ function DateReading({
           <p className="vm-plain-prose">Chưa đủ dữ liệu để đọc cả ba mốc. Bạn có thể kiểm tra lại ngày sinh trong hồ sơ.</p>
         )}
       </section>
+      {dayOnlyBazi && dayOnlyBazi.observations.length > 0 && (
+        <section
+          data-testid="date-only-bazi-observations"
+          className="space-y-3 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-4"
+        >
+          <h2 className="m-0 font-display text-base font-bold text-[var(--ink-deep)]">
+            Quan sát Bát Tự từ 3 trụ đã biết (Tử Bình Chân Thuyên)
+          </h2>
+          <ul className="m-0 list-disc space-y-2 pl-5">
+            {dayOnlyBazi.observations.map((obs) => (
+              <li key={obs.observationId} data-testid={`day-only-obs-${obs.observationId}`} className="vm-plain-prose text-[var(--ink-secondary)]">
+                <span className="font-semibold text-[var(--ink-deep)]">{obs.titleVi}: </span>
+                {obs.textVi}
+              </li>
+            ))}
+          </ul>
+          <details data-testid="date-only-bazi-caveats">
+            <summary className="vm-plain-link">Giới hạn và ranh giới khi thiếu trụ Giờ</summary>
+            <div className="space-y-1.5 pt-1.5">
+              {dayOnlyBazi.caveats.map((cav) => (
+                <p key={cav.caveatId} className="m-0 vm-plain-prose text-[var(--ink-secondary)]">
+                  <span className="font-semibold text-[var(--ink-deep)]">{cav.titleVi}: </span>
+                  {cav.textVi}
+                </p>
+              ))}
+              <p className="m-0 vm-plain-prose text-xs text-[var(--ink-secondary)]">
+                {dayOnlyBazi.sourceSummaryVi}
+              </p>
+            </div>
+          </details>
+        </section>
+      )}
       <p className="vm-plain-prose text-[var(--ink-secondary)]">
         Gần thời điểm chuyển tiết khí, mốc năm hoặc tháng có thể đổi theo giờ sinh; gần 23 giờ, mốc ngày cũng có thể đổi tùy quy ước tính.
       </p>
@@ -294,6 +331,34 @@ export function PlainReadingView(props: PlainReadingViewProps) {
               </div>
             );
           };
+          const renderExpandedBaziCrossCheck = (
+            cc: NonNullable<typeof chapter.baziCrossCheck>,
+            headingLabel: string,
+            testIdPrefix: string,
+            basisLabel: string,
+          ) => (
+            <div className="space-y-2">
+              <p className="text-sm font-semibold">{headingLabel}</p>
+              <div
+                data-testid={`${testIdPrefix}-bazi-crosscheck`}
+                className="space-y-1.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] p-3"
+              >
+                <p className="m-0 text-sm font-semibold text-[var(--ink-deep)]">{cc.verdictLabelVi}</p>
+                <p className="m-0 vm-plain-prose text-[var(--ink-secondary)]">{cc.baziSummaryVi}</p>
+                <p className="m-0 vm-plain-prose text-[var(--ink-secondary)]">{cc.comparisonSummaryVi}</p>
+                <p data-testid={`${testIdPrefix}-bazi-practical-shift`} className="m-0 vm-plain-prose text-[var(--ink-deep)]">
+                  {cc.practicalShiftVi}
+                </p>
+                <details>
+                  <summary className="vm-plain-link">{basisLabel}</summary>
+                  <div className="space-y-1 pt-1">
+                    <p className="vm-plain-prose">{cc.baziSourceVi}</p>
+                    <p className="vm-plain-prose text-[var(--ink-secondary)]">{cc.flipConditionVi}</p>
+                  </div>
+                </details>
+              </div>
+            </div>
+          );
           if (chapter.id === 'ban-than') {
             const verifiedSelfAgent =
               chapter.groundedReading?.mode === 'agent_verified' && chapter.groundedReading.verified
@@ -326,6 +391,12 @@ export function PlainReadingView(props: PlainReadingViewProps) {
                       </details>
                     </div>
                   ))}
+                  {chapter.baziCrossCheck && renderExpandedBaziCrossCheck(
+                    chapter.baziCrossCheck,
+                    'Bát Tự — quan sát cùng chủ đề bản thân',
+                    'self',
+                    'Xem cơ sở đối chiếu Bát Tự (bản thân)',
+                  )}
                   {!chapter.supported && <p data-testid="chapter-abstention-ban-than" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.abstentionVi}</p>}
                 </>
               )}
@@ -409,6 +480,12 @@ export function PlainReadingView(props: PlainReadingViewProps) {
                         </details>
                       </div>
                     ))}
+                    {chapter.baziCrossCheck && renderExpandedBaziCrossCheck(
+                      chapter.baziCrossCheck,
+                      'Bát Tự — quan sát cùng chủ đề Tài–Điền',
+                      'wealth',
+                      'Xem cơ sở đối chiếu Bát Tự (Tài–Điền)',
+                    )}
                     {!chapter.supported && <p data-testid="chapter-abstention-tai-dien" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.abstentionVi}</p>}
                   </>
                 )}
@@ -510,6 +587,12 @@ export function PlainReadingView(props: PlainReadingViewProps) {
                       </details>
                     </div>
                   ))}
+                  {chapter.baziCrossCheck && renderExpandedBaziCrossCheck(
+                    chapter.baziCrossCheck,
+                    'Bát Tự — quan sát cùng chủ đề theo năm',
+                    'annual',
+                    'Xem cơ sở đối chiếu Bát Tự (theo năm)',
+                  )}
                   {!chapter.supported && chapter.abstentionVi && <p data-testid="chapter-abstention-theo-nam" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.abstentionVi}</p>}
                 </>
               )}

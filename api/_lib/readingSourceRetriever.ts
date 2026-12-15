@@ -980,7 +980,7 @@ const CURATED_VERIFIED_SOURCES: readonly CuratedSourceRecord[] = [
     sourceId: 'ZBZQ-HINH-XUNG',
     sourceLabelVi: 'Tử Bình Chân Thuyên',
     locatorVi: 'Mục Luận hình xung hội hợp giải pháp',
-    topics: ['phu-the', 'nghe-nghiep'],
+    topics: ['phu-the', 'nghe-nghiep', 'ban-than', 'tai-dien', 'theo-nam'],
     excerptVi:
       'Tử Bình Chân Thuyên (Luận hình xung hội hợp giải pháp) phân biệt xung/hình không có hợp giải với thế có lục hợp/tam hợp xen kẽ; khi tương tác phức hợp hoặc bán hình thì cần giữ thái độ thận trọng, không chốt đơn chiều.',
   },
@@ -990,9 +990,69 @@ const CURATED_VERIFIED_SOURCES: readonly CuratedSourceRecord[] = [
     sourceId: 'ZBZQ-DUNG-THAN',
     sourceLabelVi: 'Tử Bình Chân Thuyên',
     locatorVi: 'Mục Luận dụng thần & Luận dụng thần thành bại cứu ứng',
-    topics: ['nghe-nghiep'],
+    topics: ['nghe-nghiep', 'ban-than', 'tai-dien'],
     excerptVi:
-      'Tử Bình Chân Thuyên xét cách cục nghề nghiệp từ bản khí nguyệt lệnh kết hợp thiên can thấu lộ và hình/xung chi tháng: đủ trợ hộ không phá cách thì thành cách ổn định, gặp phá cách thiếu cứu ứng thì nhiều trắc trở.',
+      'Tử Bình Chân Thuyên xét cách cục từ bản khí nguyệt lệnh kết hợp thiên can thấu lộ và hình/xung chi tháng: đủ trợ hộ không phá cách thì thành cách ổn định, gặp phá cách thiếu cứu ứng thì nhiều trắc trở.',
+  },
+  {
+    excerptId: 'EX-ZBZQ-CAN-CHI-THONG-CAN',
+    system: 'bazi-zbzq',
+    sourceId: 'ZBZQ-CAN-CHI-THONG-CAN',
+    sourceLabelVi: 'Tử Bình Chân Thuyên',
+    locatorVi: 'Mục Luận âm dương sinh tử (L44) & Luận thập can đắc thời bất vượng thất thời bất nhược (L74–L80)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Tử Bình Chân Thuyên nhấn mạnh nhật chủ không chỉ xem đắc lệnh hay thất lệnh ở chi tháng mà cần xét thông căn ở bốn chi: Trường Sinh, Lộc, Nhận là trọng căn; mộ khố, dư khí là khinh căn (riêng Ất gặp Tuất, Đinh gặp Sửu không tính là căn vì Tuất không tàng Mộc, Sửu không tàng Hỏa).',
+  },
+  {
+    excerptId: 'EX-ZBZQ-KIEN-LOC-DUONG-NHAN',
+    system: 'bazi-zbzq',
+    sourceId: 'ZBZQ-KIEN-LOC-DUONG-NHAN',
+    sourceLabelVi: 'Tử Bình Chân Thuyên',
+    locatorVi: 'Mục Luận dương nhận (L604–L617) & Luận kiến lộc nguyệt kiếp (L626–L643)',
+    topics: ['ban-than', 'tai-dien'],
+    excerptVi:
+      'Với nguyệt lệnh Dương Nhận (lộc tiền nhất vị, chỉ xét cho can Dương), Tử Bình Chân Thuyên chuộng Quan Sát chế phục phối Tài/Ấn và kỵ hoàn toàn thiếu Quan Sát; với Kiến Lộc – Nguyệt Kiếp thì mượn Tài, Quan, Sát, Thực thấu can hội chi làm dụng, dùng Tài cần có Thực/Thương hóa Kiếp.',
+  },
+  {
+    excerptId: 'EX-ZBZQ-THUONG-QUAN',
+    system: 'bazi-zbzq',
+    sourceId: 'ZBZQ-THUONG-QUAN',
+    sourceLabelVi: 'Tử Bình Chân Thuyên',
+    locatorVi: 'Mục Luận thương quan (L562–L589) & Luận dụng thần phối khí hậu đắc thất (L176)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Tử Bình Chân Thuyên coi Thương Quan là khí tú: thân đủ sức có Tài thông căn thì thành Thương Quan sinh Tài, thân hơi nhẹ có Ấn thông căn không gặp Tài phá thì thành Thương Quan bội Ấn; phi Kim Thủy gặp Chính Quan vô Ấn dễ sinh va chạm, còn Kim Thủy Thương Quan kiến Quan thuộc ngoại lệ điều hậu.',
+  },
+  {
+    excerptId: 'EX-ZBZQ-LUAN-TAI',
+    system: 'bazi-zbzq',
+    sourceId: 'ZBZQ-LUAN-TAI',
+    sourceLabelVi: 'Tử Bình Chân Thuyên',
+    locatorVi: 'Mục Luận tài (L418–L441) & Luận thực thần (L494)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Tử Bình Chân Thuyên (Luận tài) nêu Tài chuộng thông căn sâu hơn là lộ dày thiếu hộ vệ: thân đủ sức gặp Tài vượng sinh Quan hoặc Thực/Thương sinh Tài là thế thuận nhịp; trái lại Tỷ Kiếp đoạt Tài thiếu Thực/Quan hóa chế, Tài lộ Thất Sát thiếu Thực chế, hoặc Thân nhược gánh Tài nặng dễ tạo áp lực phân tán.',
+  },
+  {
+    excerptId: 'EX-ZBZQ-TAP-KHI-MO-KHO',
+    system: 'bazi-zbzq',
+    sourceId: 'ZBZQ-TAP-KHI-MO-KHO',
+    sourceLabelVi: 'Tử Bình Chân Thuyên',
+    locatorVi: 'Mục Luận tạp khí như hà thủ dụng (L202–L217) & Luận mộ khố hình xung chi thuyết (L218–L227)',
+    topics: ['ban-than', 'tai-dien'],
+    excerptVi:
+      "Tử Bình Chân Thuyên bác bỏ thuyết 'tài quan nhập mộ tất phải hình xung mới phát': tạp khí tứ mộ Thìn/Tuất/Sửu/Mùi chỉ cần thấu can hội chi thanh thuần đã thành dụng; xung tứ mộ chỉ làm động Thổ, còn với Tài thuộc Thủy ở Thìn (nhật chủ Mậu/Kỷ) thì Tuất xung lại làm động Kiếp Tài gây hao tán.",
+  },
+  {
+    excerptId: 'EX-ZBZQ-HANH-VAN',
+    system: 'bazi-zbzq',
+    sourceId: 'ZBZQ-HANH-VAN',
+    sourceLabelVi: 'Tử Bình Chân Thuyên',
+    locatorVi: 'Mục Luận hành vận (L306–L333) & Luận hành vận thành cách biến cách (L334–L345)',
+    topics: ['theo-nam'],
+    excerptVi:
+      'Tử Bình Chân Thuyên xét can chi lưu chuyển bằng cách phối trực tiếp với hỷ/kỵ của nguyệt lệnh và bốn trụ: vận mang hỷ thần mà không xung chi tháng/ngày thì thuận nhịp; xung chi năm/tháng gấp hơn ngày/giờ, gặp vận kỵ lại thêm xung thì nặng, còn có hội hợp giải xung hoặc can–chi trái chiều thì cần xét thận trọng.',
   },
 ];
 

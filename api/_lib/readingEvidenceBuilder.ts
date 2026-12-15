@@ -140,6 +140,27 @@ export function buildReadingEvidencePacket(
         }
       : undefined;
 
+  const safeBazi: TopicBaziInput | undefined = b.bazi
+    ? {
+        dayMasterStemVi: b.bazi.dayMasterStemVi,
+        dayMasterElement: b.bazi.dayMasterElement,
+        strengthClass: b.bazi.strengthClass,
+        strengthLabelVi: b.bazi.strengthLabelVi,
+        pillars: b.bazi.pillars,
+        ...(hourKnown && b.bazi.luuNien
+          ? {
+              luuNien: {
+                targetYear: b.bazi.luuNien.targetYear,
+                stemVi: b.bazi.luuNien.stemVi ?? b.bazi.luuNien.pillar?.stemVi,
+                branchVi: b.bazi.luuNien.branchVi ?? b.bazi.luuNien.pillar?.branchVi,
+                stemTenGod: b.bazi.luuNien.stemTenGod,
+                hiddenStems: b.bazi.luuNien.hiddenStems,
+              },
+            }
+          : {}),
+      }
+    : undefined;
+
   return buildTopicEvidencePacketCore(
     {
       silo: normalizeSilo(sheet?.silo),
@@ -150,7 +171,7 @@ export function buildReadingEvidencePacket(
       ...(hourKnown && typeof sheet?.thanBranch === 'number' ? { thanBranch: sheet.thanBranch } : {}),
       ...(hourKnown && lunarYearStemVi ? { lunarYearStemVi } : {}),
       ...(annual ? { annual } : {}),
-      bazi: b.bazi,
+      bazi: safeBazi,
     },
     topic,
     options?.baziEvaluatorOverrides ? { baziEvaluatorOverrides: options.baziEvaluatorOverrides } : undefined,

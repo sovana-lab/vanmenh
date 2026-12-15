@@ -1,6 +1,15 @@
+import {
+  evaluateBaziAnnual,
+  evaluateBaziSelf,
+  evaluateBaziWealth,
+} from '../../../../../shared/baziZbzqEvaluators';
 import type { WebBaziViewModel, WebFullBundle } from '../../types/viewModels';
+import type { AnnualFocusNote } from './annualFocusReadings';
 import type { GroundedReadingNote } from './groundedNote';
+import type { menhThanReading } from './menhThanReading';
 import type { PlainLifeCard } from './plainVietnameseTranslator';
+import type { selfSourceReading } from './selfSourceReading';
+import type { WealthSourceReading } from './wealthSourceReadings';
 
 export type IndependentDirection = 'steady' | 'friction' | 'undetermined';
 export type CrossCheckVerdict = 'cung_huong' | 'khac_huong' | 'thieu_can_cu';
@@ -650,6 +659,281 @@ export function evaluateRelationshipCrossCheck(
   const baziEval = evaluateBaziRelationship(bundle.bazi);
   const tuviAnchor = describeTuViAnchor(bundle, 'Phu Thê', notes);
   const synth = synthesizeVerdict('tinh-cam', tuviDirection, baziEval.direction, tuviAnchor, baziEval.anchorVi);
+  return {
+    ...synth,
+    tuviDirection,
+    baziDirection: baziEval.direction,
+    baziSummaryVi: baziEval.summaryVi,
+    baziSourceVi: baziEval.sourceVi,
+    flipConditionVi: baziEval.flipVi,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Slice 4: Independent Tử Bình Chân Thuyên cross-checks for Bản thân, Tài–Điền, Theo năm
+// ---------------------------------------------------------------------------
+
+function synthesizeExpandedVerdict(
+  topic: 'ban-than' | 'tai-dien' | 'theo-nam',
+  tuviDirection: IndependentDirection,
+  baziDirection: IndependentDirection,
+  tuviAnchor: string,
+  baziAnchor: string,
+  targetYear?: number,
+): { verdict: CrossCheckVerdict; verdictLabelVi: string; comparisonSummaryVi: string; practicalShiftVi: string } {
+  const labelByTopic = {
+    'ban-than': {
+      question: 'chủ đề Bản thân',
+      steadyShared: 'cả Tử Vi và Bát Tự đều nghiêng về nền khí chất ổn định, có điểm tựa và nhịp tự chủ rõ',
+      frictionShared: 'cả Tử Vi và Bát Tự đều lưu ý điểm dễ căng nhịp, giằng co nội lực hoặc chịu áp lực cần tự điều tiết',
+      diffTuViSteady: 'Tử Vi nghiêng về nét điềm ổn hoặc thế đứng sáng, trong khi Bát Tự theo Tử Bình Chân Thuyên lại lưu ý điểm phá cách, thiếu căn hoặc giằng co cần tự điều tiết',
+      diffTuViFriction: 'Tử Vi lưu ý nét mạnh mẽ dễ lên xuống hoặc cọ xát, trong khi Bát Tự theo Tử Bình Chân Thuyên lại cho thấy nền nguyệt lệnh thành cách có kỷ luật và chỗ tựa',
+    },
+    'tai-dien': {
+      question: 'chủ đề Tài–Điền',
+      steadyShared: 'cả Tử Vi và Bát Tự đều nghiêng về khả năng giữ của, tích lũy bền hoặc nền tài chính – chỗ ở có trật tự',
+      frictionShared: 'cả Tử Vi và Bát Tự đều lưu ý nguy cơ hao tán, áp lực dòng tiền hoặc phân tán nguồn lực cần kỷ luật giữ quỹ',
+      diffTuViSteady: 'Tử Vi nghiêng về nền tích lũy hoặc giữ nhà đất ổn định, trong khi Bát Tự theo Tử Bình Chân Thuyên lại lưu ý yếu tố Tỷ Kiếp đoạt Tài, Thân Nhược Tài đa hoặc xung phá mộ khố',
+      diffTuViFriction: 'Tử Vi lưu ý biến động hoặc hao tán dòng tiền, trong khi Bát Tự theo Tử Bình Chân Thuyên lại cho thấy mạch Tài vượng sinh Quan / Thực Thương sinh Tài có căn',
+    },
+    'theo-nam': {
+      question: targetYear ? `năm ${targetYear}` : 'chủ đề Theo năm',
+      steadyShared: 'cả Tử Vi và Bát Tự đều nghiêng về nhịp năm tương đối thuận cho việc triển khai có trật tự',
+      frictionShared: 'cả Tử Vi và Bát Tự đều lưu ý tín hiệu xáo trộn, áp lực hoặc lực cản cần thận trọng trong năm',
+      diffTuViSteady: 'Tử Vi nghiêng về nhịp thuận trong phạm vi cung nhập hạn, trong khi Bát Tự theo Tử Bình Chân Thuyên lại ghi nhận xung/khắc trụ tháng–ngày hoặc can năm nghịch cách cục',
+      diffTuViFriction: 'Tử Vi lưu ý điểm cần cẩn trọng trong cung nhập hạn, trong khi Bát Tự theo Tử Bình Chân Thuyên lại cho thấy lưu niên mang Hỷ Thần trợ cách cục và không xung phá',
+    },
+  } as const;
+  const copy = labelByTopic[topic];
+  const lapXuanTail = topic === 'theo-nam' ? ' Lưu ý mốc đổi năm Bát Tự tính từ tiết Lập Xuân.' : '';
+
+  if (tuviDirection === 'undetermined' || baziDirection === 'undetermined') {
+    const why =
+      tuviDirection === 'undetermined' && baziDirection === 'undetermined'
+        ? `Cả Tử Vi (${tuviAnchor}) lẫn Bát Tự (${baziAnchor}) trên ${copy.question} hiện chưa hội đủ điều kiện đơn chiều.`
+        : tuviDirection === 'undetermined'
+          ? `Phần Tử Vi (${tuviAnchor}) hiện chỉ nêu phạm vi hoặc tín hiệu đan xen, chưa đủ chốt cùng hướng hay khác hướng với Bát Tự (${baziAnchor}).`
+          : `Phần Bát Tự (${baziAnchor}) hiện chưa rơi vào nhánh thành cách hay phá cách dứt khoát theo Tử Bình Chân Thuyên để đối chiếu đơn chiều với Tử Vi (${tuviAnchor}).`;
+    return {
+      verdict: 'thieu_can_cu',
+      verdictLabelVi: 'Thiếu căn cứ để đối chiếu hai hệ',
+      comparisonSummaryVi: `${why} Giữ riêng từng dữ kiện, không tự gán đồng thuận.${lapXuanTail}`,
+      practicalShiftVi: `Tác động tới gợi ý thực hành: vì chưa đủ căn cứ đối chiếu đơn chiều giữa Tử Vi (${tuviAnchor}) và Bát Tự (${baziAnchor}) trên ${copy.question}, giữ nguyên phạm vi tham khảo theo đúng điều kiện của Tử Vi và đọc tách biệt dữ kiện Bát Tự mà không tự cộng dồn.`,
+    };
+  }
+
+  if (tuviDirection === baziDirection) {
+    const shared = tuviDirection === 'steady' ? copy.steadyShared : copy.frictionShared;
+    const shift =
+      tuviDirection === 'steady'
+        ? `Tác động tới gợi ý thực hành: vì cả ${tuviAnchor} lẫn Bát Tự (${baziAnchor}) đều độc lập cùng hướng ổn định trên ${copy.question}, ưu tiên giữ nhịp tích lũy nhất quán theo kế hoạch dài hạn thay vì đổi hướng vội; vẫn xem đây là sự tương đồng giữa hai khung tham chiếu, không bảo đảm kết quả.${lapXuanTail}`
+        : `Tác động tới gợi ý thực hành: vì cả ${tuviAnchor} lẫn Bát Tự (${baziAnchor}) đều độc lập lưu ý áp lực hoặc biến động trên ${copy.question}, ưu tiên giữ biên an toàn, chia nhỏ các cam kết khó đảo ngược và rà kỹ dự phòng trước khi tăng tốc.${lapXuanTail}`;
+    return {
+      verdict: 'cung_huong',
+      verdictLabelVi: 'Cùng hướng giữa Tử Vi và Bát Tự',
+      comparisonSummaryVi: `Đối chiếu độc lập trên ${copy.question} cho thấy ${shared}. Đây là sự tương đồng giữa hai khung tham chiếu cổ điển, không phải dự báo chắc chắn hay nhãn tốt/xấu cố định.${lapXuanTail}`,
+      practicalShiftVi: shift,
+    };
+  }
+
+  const diff = tuviDirection === 'steady' ? copy.diffTuViSteady : copy.diffTuViFriction;
+  const shift =
+    tuviDirection === 'steady'
+      ? `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) nghiêng về chiều thuận nhưng Bát Tự (${baziAnchor}) lưu ý áp lực hoặc xung khắc trên ${copy.question}, nên kiểm chứng điều kiện thực tế theo từng chặng ngắn thay vì dựa trọn vào chiều thuận của một hệ.${lapXuanTail}`
+      : `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) lưu ý biến động nhưng Bát Tự (${baziAnchor}) lại có điểm tựa trên ${copy.question}, không cần kết luận bi quan một chiều mà tách rõ hạng mục cần kiểm soát riêng.${lapXuanTail}`;
+  return {
+    verdict: 'khac_huong',
+    verdictLabelVi: 'Khác hướng giữa Tử Vi và Bát Tự',
+    comparisonSummaryVi: `Hai hệ cho hai góc nhìn khác nhau trên ${copy.question}: ${diff}. Không gộp thành một điểm trung bình; nên đọc song song điều kiện của từng nguồn.${lapXuanTail}`,
+    practicalShiftVi: shift,
+  };
+}
+
+function classifyTuViSelf(
+  menhThan: ReturnType<typeof menhThanReading>,
+  selfReading: ReturnType<typeof selfSourceReading>,
+  selfFocus: readonly GroundedReadingNote[],
+): IndependentDirection {
+  const dirs = new Set<'steady' | 'friction'>();
+  if (menhThan) {
+    if (menhThan.source.includes('4.2.6')) dirs.add('steady');
+  }
+  if (selfReading) {
+    if (selfReading.source.includes('Thiên Phủ')) dirs.add('steady');
+    else if (selfReading.source.includes('Phá Quân')) dirs.add('friction');
+  }
+  for (const n of selfFocus) {
+    if (n.section === '4.2.11') {
+      if (n.condition.includes('Hãm')) dirs.add('friction');
+      else dirs.add('steady');
+    } else if (n.section === '4.2.13') {
+      if (n.condition.includes('Hãm') && !n.condition.includes('tuổi can')) dirs.add('friction');
+    } else if (n.section === '6.1.11') {
+      if (n.condition.includes('Hãm') || n.term === 'Liêm Trinh – Thiên Tướng') dirs.add('friction');
+      else dirs.add('steady');
+    } else if (n.section === '6.1.13') {
+      if (n.condition.includes('Hãm') || n.term === 'Vũ Khúc – Thất Sát') dirs.add('friction');
+    } else if (n.section === '6.1.43' || n.section === '6.1.4' || n.section === '6.1.9') {
+      dirs.add('steady');
+    } else if (n.section === '6.1.25' || n.section === '6.1.5') {
+      dirs.add('friction');
+    } else if (n.section === '6.1.6') {
+      if (n.term.includes('Thiên Lương')) dirs.add('steady');
+      else if (n.term.includes('Cự Môn')) dirs.add('friction');
+    }
+  }
+  if (dirs.size !== 1) return 'undetermined';
+  return [...dirs][0]!;
+}
+
+export function evaluateSelfCrossCheck(
+  bundle: WebFullBundle,
+  menhThan: ReturnType<typeof menhThanReading>,
+  selfReading: ReturnType<typeof selfSourceReading>,
+  selfFocus: readonly GroundedReadingNote[],
+  hasHour: boolean,
+): IndependentCrossCheck | undefined {
+  if (
+    !hasHour ||
+    bundle.effectiveShichenBranch == null ||
+    bundle.activeSheet.isInvariantMasked ||
+    bundle.expertReport?.mode === 'INVARIANT_ONLY'
+  ) {
+    return undefined;
+  }
+  const hasTuVi = Boolean(menhThan || selfReading || selfFocus.length > 0);
+  if (!hasTuVi || !validFourPillars(bundle.bazi)) return undefined;
+
+  const tuviDirection = classifyTuViSelf(menhThan, selfReading, selfFocus);
+  const baziEval = evaluateBaziSelf(bundle.bazi);
+  const menh = bundle.activeSheet.palacesByBranch.find((p) => p.palaceName === 'Mệnh');
+  const pd = bundle.activeSheet.palacesByBranch.find((p) => p.palaceName === 'Phúc Đức');
+  const anchorParts = [
+    menh && (menhThan || selfFocus.some((n) => n.palace === 'Mệnh')) ? `cung Mệnh (${menh.branchVi})` : '',
+    pd && (selfReading || selfFocus.some((n) => n.palace === 'Phúc Đức')) ? `cung Phúc Đức (${pd.branchVi})` : '',
+  ].filter(Boolean);
+  const tuviAnchor = anchorParts.join(' và ') || 'cung Mệnh – Phúc Đức';
+  const synth = synthesizeExpandedVerdict('ban-than', tuviDirection, baziEval.direction, tuviAnchor, baziEval.anchorVi);
+  return {
+    ...synth,
+    tuviDirection,
+    baziDirection: baziEval.direction,
+    baziSummaryVi: baziEval.summaryVi,
+    baziSourceVi: baziEval.sourceVi,
+    flipConditionVi: baziEval.flipVi,
+  };
+}
+
+function classifyTuViWealth(wealth: readonly WealthSourceReading[]): IndependentDirection {
+  const dirs = new Set<'steady' | 'friction'>();
+  for (const w of wealth) {
+    if (w.section === '12.29' || w.section === '7.25' || w.section === '7.7' || w.section === '12.4') {
+      dirs.add('steady');
+    } else if (w.section === '12.23') {
+      dirs.add('friction');
+    } else if (w.section === '12.11') {
+      if (w.star === 'Thiên Tướng' && w.placementVi.includes('Đắc')) dirs.add('steady');
+      else if (w.star === 'Vũ Khúc – Thiên Tướng' || w.star === 'Tử Vi – Thiên Tướng') dirs.add('steady');
+    } else if (w.section === '12.13') {
+      if (w.star === 'Thất Sát' && w.placementVi.includes('Hãm')) dirs.add('friction');
+      else if (w.star === 'Thất Sát' && (w.placementVi.includes('Dần') || w.placementVi.includes('Thân'))) dirs.add('steady');
+    } else if (w.section === '12.1' && w.star === 'Tử Vi – Thiên Phủ') {
+      dirs.add('steady');
+    } else if (w.section === '12.6' && w.star === 'Thiên Cơ – Thiên Lương') {
+      dirs.add('steady');
+    } else if (w.section === '7.10') {
+      if (w.star === 'Tử Vi – Thiên Tướng' || (w.star === 'Thiên Tướng' && w.placementVi.includes('Đắc'))) dirs.add('steady');
+    } else if (w.section === '7.13' && w.star === 'Thất Sát' && w.placementVi.includes('Hãm')) {
+      dirs.add('friction');
+    } else if (w.section === '7.1' && w.star === 'Tử Vi – Thất Sát') {
+      dirs.add('friction');
+    } else if (w.section === '7.4' && w.star === 'Vũ Khúc – Thiên Phủ') {
+      dirs.add('steady');
+    }
+  }
+  if (dirs.size !== 1) return 'undetermined';
+  return [...dirs][0]!;
+}
+
+export function evaluateWealthCrossCheck(
+  bundle: WebFullBundle,
+  wealth: readonly WealthSourceReading[],
+  hasHour: boolean,
+): IndependentCrossCheck | undefined {
+  if (
+    !hasHour ||
+    bundle.effectiveShichenBranch == null ||
+    bundle.activeSheet.isInvariantMasked ||
+    bundle.expertReport?.mode === 'INVARIANT_ONLY'
+  ) {
+    return undefined;
+  }
+  if (wealth.length === 0 || !validFourPillars(bundle.bazi)) return undefined;
+
+  const tuviDirection = classifyTuViWealth(wealth);
+  const baziEval = evaluateBaziWealth(bundle.bazi);
+  const tb = bundle.activeSheet.palacesByBranch.find((p) => p.palaceName === 'Tài Bạch');
+  const dt = bundle.activeSheet.palacesByBranch.find((p) => p.palaceName === 'Điền Trạch');
+  const anchorParts = [
+    tb && wealth.some((w) => w.palace === 'Tài Bạch') ? `cung Tài Bạch (${tb.branchVi})` : '',
+    dt && wealth.some((w) => w.palace === 'Điền Trạch') ? `cung Điền Trạch (${dt.branchVi})` : '',
+  ].filter(Boolean);
+  const tuviAnchor = anchorParts.join(' và ') || 'cung Tài Bạch – Điền Trạch';
+  const synth = synthesizeExpandedVerdict('tai-dien', tuviDirection, baziEval.direction, tuviAnchor, baziEval.anchorVi);
+  return {
+    ...synth,
+    tuviDirection,
+    baziDirection: baziEval.direction,
+    baziSummaryVi: baziEval.summaryVi,
+    baziSourceVi: baziEval.sourceVi,
+    flipConditionVi: baziEval.flipVi,
+  };
+}
+
+function classifyTuViAnnual(annualFocus: readonly AnnualFocusNote[]): IndependentDirection {
+  const dirs = new Set<'steady' | 'friction'>();
+  for (const n of annualFocus) {
+    if (n.section === 'III.3.2.11' && !n.condition.includes('Hãm')) dirs.add('steady');
+    else if (n.section === 'III.3.2.13') dirs.add('steady');
+  }
+  if (dirs.size !== 1) return 'undetermined';
+  return [...dirs][0]!;
+}
+
+export function evaluateAnnualCrossCheck(
+  bundle: WebFullBundle,
+  annualFocus: readonly AnnualFocusNote[],
+  hasHour: boolean,
+): IndependentCrossCheck | undefined {
+  if (
+    !hasHour ||
+    bundle.effectiveShichenBranch == null ||
+    bundle.activeSheet.isInvariantMasked ||
+    bundle.expertReport?.mode === 'INVARIANT_ONLY'
+  ) {
+    return undefined;
+  }
+  const year = bundle.activeSheet.luuNienSummary;
+  if (!year || !Number.isInteger(year.targetYear) || !validFourPillars(bundle.bazi)) return undefined;
+
+  const tuviDirection = classifyTuViAnnual(annualFocus);
+  const baziEval = evaluateBaziAnnual(bundle.bazi, year.targetYear);
+  const dec = bundle.activeSheet.palacesByBranch.find((p) => p.branchIndex === year.activeDaiHanPalaceBranch);
+  const min = bundle.activeSheet.palacesByBranch.find((p) => p.branchIndex === year.tieuHanPalaceBranch);
+  const tuviAnchor =
+    dec && min
+      ? dec.branchIndex === min.branchIndex
+        ? `Đại hạn và Tiểu hạn năm ${year.targetYear} tại cung ${min.palaceName} (${min.branchVi})`
+        : `Đại hạn tại ${dec.palaceName} (${dec.branchVi}) và Tiểu hạn năm ${year.targetYear} tại ${min.palaceName} (${min.branchVi})`
+      : `phạm vi năm ${year.targetYear}`;
+  const synth = synthesizeExpandedVerdict(
+    'theo-nam',
+    tuviDirection,
+    baziEval.direction,
+    tuviAnchor,
+    baziEval.anchorVi,
+    year.targetYear,
+  );
   return {
     ...synth,
     tuviDirection,
