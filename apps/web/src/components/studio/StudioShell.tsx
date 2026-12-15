@@ -83,6 +83,7 @@ const TOOL_MENU_ITEMS: ReadonlyArray<{
   icon: typeof Grid2X2;
 }> = [
   { id: 'bat-tu', label: 'Bát Tự', hint: 'Đọc Tứ Trụ từ cùng hồ sơ', icon: Layers },
+  { id: 'hop-ban', label: 'Hợp bàn', hint: 'Đối chiếu hai lá số', icon: MessageSquareHeart },
 ];
 
 const MOBILE_BOTTOM_TABS: ReadonlyArray<{

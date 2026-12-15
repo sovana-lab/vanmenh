@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  AlertTriangle,
   ArrowRight,
   CalendarRange,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
   Compass,
@@ -549,30 +547,7 @@ export function ExpertOverviewTab({
                   </div>
                 )}
 
-                <div className="mt-3 grid grid-cols-1 gap-4 border-t border-[var(--border-fine)] pt-3 @md:grid-cols-2">
-                  <div>
-                    <div className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--jade-ink)]">
-                      <CheckCircle2 size={15} aria-hidden="true" />
-                      <span>Nên làm</span>
-                    </div>
-                    <ul className="vm-bullet-list">
-                      {activeMonthEntry.nenLamVi.map((item, i) => (
-                        <li key={i}>{item}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div>
-                    <div className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--vermilion-ink)]">
-                      <AlertTriangle size={15} aria-hidden="true" />
-                      <span>Cần tránh</span>
-                    </div>
-                    <ul className="vm-bullet-list">
-                      {activeMonthEntry.canTranhVi.map((item, i) => (
-                        <li key={i}>{item}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
+
               </div>
             )}
 

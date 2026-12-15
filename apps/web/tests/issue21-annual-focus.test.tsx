@@ -185,6 +185,14 @@ afterEach(() => {
 });
 
 describe('Issue #21 — Dedicated Single-Year Focus (2027)', () => {
+  it('does not show generic do and avoid blocks in the annual overview', () => {
+    render(<ExpertOverviewTab bundle={createMockBundle()} report={createAnnualFocusReport(2027)} readingMode="expert"
+      onInspectPalace={vi.fn()} onGoToHandbook={vi.fn()} onGoToQa={vi.fn()}
+      onGoToRectification={vi.fn()} onChangeTargetYear={vi.fn()} />);
+    expect(screen.queryByText(/^Nên làm(?: hôm nay)?$/)).toBeNull();
+    expect(screen.queryByText(/^Cần tránh$/)).toBeNull();
+    expect(screen.queryByTestId('daily-briefing-story-btn')).toBeNull();
+  });
   it('promotes annual-focus-section above daily-briefing-card for non-current targetYear (2027) and wires quick switcher', () => {
     const currentYear = new Date().getFullYear();
     const bundle = createMockBundle();

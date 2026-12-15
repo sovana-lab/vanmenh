@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { createMockBundle } from './fixtures/mockBundle';
@@ -87,4 +87,15 @@ describe('V5-03 Studio v2 App Shell (Single-Row Top Bar + Mobile 4-Tab Bottom Na
     ]);
     expect(screen.getAllByTestId('global-theme-toggle')).toHaveLength(1);
   });
+
+  it('opens the two-chart comparison from the secondary tools menu', async () => {
+    mockViewport(true);
+    stubStudioFetch();
+    window.history.replaceState(null, '', '/vi/east#g=male&y=1995&m=1&d=24&loc=Ha+Noi&h=8&min=0&hmode=EXACT_TIME&hs=entered&step=3');
+    render(<App />);
+    fireEvent.click(screen.getByTestId('studio-tools-menu-btn'));
+    fireEvent.click(await screen.findByRole('button', { name: /Hợp bàn.*Đối chiếu hai lá số/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Hợp Bàn Vợ Chồng|Nhập thông tin/i }, { timeout: 10000 }));
+    expect(await screen.findByRole('heading', { name: /Hợp Bàn Đôi Bên/i }, { timeout: 15000 })).toBeTruthy();
+  }, 30000);
 });

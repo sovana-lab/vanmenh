@@ -2,12 +2,10 @@ import { ReadingEvidence } from './ReadingEvidence';
 import { ReadingGuide } from './ReadingGuide';
 import { useState } from 'react';
 import {
-  AlertTriangle,
   ArrowRight,
   BookOpen,
   CalendarRange,
   Check,
-  CheckCircle2,
   Compass,
   Copy,
   Printer,
@@ -80,24 +78,10 @@ export function ExpertHandbookTab({
           ĐỌC THEO CHỦ ĐỀ
         </p>
 
-        <h2 className="vm-expert-h2">
-          {isPlain ? 'Cẩm Nang Đời Thực 6 Chương' : 'Luận Giải Toàn Diện Theo Bố Cục 2 Tầng'}
-        </h2>
-        <p className="vm-reading-prose text-[var(--ink-secondary)]">
-          {isPlain ? (
-            <>
-              Tập trung vào <strong>giải mã đời thường và việc Nên/Tránh</strong> cho từng mảng cuộc sống. Chạm vào các thuật ngữ gạch chân để xem giải nghĩa nhanh.
-            </>
-          ) : (
-            <>
-              Mỗi chương tách rõ <strong>Tầng 1 (Giải mã đời thực &amp; việc Nên/Tránh)</strong> để đọc hiểu ngay, và{' '}
-              <strong>Tầng 2 (Căn cứ sao &amp; trích dẫn cổ thư)</strong> ngay bên dưới để bạn tự kiểm chứng.
-            </>
-          )}
-        </p>
+        <h2 className="vm-expert-h2">Luận giải lá số</h2>
 
         {/* Quick-Jump Chapter Pills */}
-        <nav aria-label="Mục lục 6 chương chuyên gia" className="mb-4 flex flex-wrap gap-2">
+        <nav aria-label="Mục lục" className="mb-4 flex flex-wrap gap-2">
           {report.chapters.map((ch) => (
             <button
               key={ch.id}
@@ -329,35 +313,7 @@ export function ExpertHandbookTab({
               </div>
             )}
 
-            {/* Do / Don't Flat Surface */}
-            <div className="mt-4 grid grid-cols-1 gap-4 rounded-xl bg-[var(--bg-recessed)] p-4 @md:grid-cols-2">
-              <div>
-                <div className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--jade-ink)]">
-                  <CheckCircle2 size={15} aria-hidden="true" />
-                  <span>Nên ưu tiên</span>
-                </div>
-                <ul className="vm-bullet-list">
-                  {ch.layer1Practical.doListVi.map((item, i) => (
-                    <li key={i}>
-                      <GlossaryText text={item} enabled={isPlain} />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <div className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--vermilion-ink)]">
-                  <AlertTriangle size={15} aria-hidden="true" />
-                  <span>Cần tránh</span>
-                </div>
-                <ul className="vm-bullet-list">
-                  {ch.layer1Practical.dontListVi.map((item, i) => (
-                    <li key={i}>
-                      <GlossaryText text={item} enabled={isPlain} />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
+
           </div>
 
           )}

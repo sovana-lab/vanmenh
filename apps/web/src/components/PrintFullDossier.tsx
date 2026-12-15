@@ -545,7 +545,7 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
             </h3>
             <p className="vm-print-prose">
               {expertReport?.invariantFallback?.explanationVi ??
-                'Để giữ cam kết 0% suy đoán bừa, các phần phụ thuộc giờ sinh (12 cung Tử Vi, 6 chương chuyên gia, sóng 12 tháng) được tạm ẩn cho đến khi bạn khóa giờ sinh.'}
+                'Để giữ cam kết 0% suy đoán bừa, các phần phụ thuộc giờ sinh (12 cung Tử Vi và phần luận theo năm) được tạm ẩn cho đến khi bạn khóa giờ sinh.'}
             </p>
             {expertReport?.invariantFallback &&
               expertReport.invariantFallback.baziHighlightsVi.length > 0 && (
@@ -561,7 +561,7 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
         </section>
       ) : (
         <section className="vm-print-section vm-print-page-break">
-          <h2 className="vm-print-h2">Cẩm Nang Luận Giải Chuyên Gia (6 Chương)</h2>
+          <h2 className="vm-print-h2">Luận giải lá số</h2>
 
           {chapters.length >= 6
             ? chapters.map((ch) => (
@@ -579,21 +579,6 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
                       {para}
                     </p>
                   ))}
-                  {(ch.layer1Practical.doListVi.length > 0 ||
-                    ch.layer1Practical.dontListVi.length > 0) && (
-                    <div className="vm-print-advice">
-                      {ch.layer1Practical.doListVi.length > 0 && (
-                        <div>
-                          <strong>Nên làm:</strong> {ch.layer1Practical.doListVi.join(' · ')}
-                        </div>
-                      )}
-                      {ch.layer1Practical.dontListVi.length > 0 && (
-                        <div>
-                          <strong>Nên tránh:</strong> {ch.layer1Practical.dontListVi.join(' · ')}
-                        </div>
-                      )}
-                    </div>
-                  )}
                   {ch.layer2Evidence.classicalCitations.length > 0 && (
                     <div className="vm-print-citations">
                       <strong>Căn cứ cổ thư:</strong>{' '}

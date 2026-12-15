@@ -100,6 +100,9 @@ export function PlainReadingView(props: PlainReadingViewProps) {
 
   const basis = model.overallScholarlyBasis;
   const birthHour = describeBirthHour(profile);
+  const year = bundle.activeSheet.luuNienSummary;
+  const annualPalace = year && bundle.activeSheet.palacesByBranch.find(p => p.branchIndex === year.luuNienPalaceBranch);
+  const minorPalace = year && bundle.activeSheet.palacesByBranch.find(p => p.branchIndex === year.tieuHanPalaceBranch);
   return (
     <article data-testid="plain-reading-view" aria-label="Luận giải" className={column}>
       <div data-testid="plain-quick-read" className="space-y-6">
@@ -114,6 +117,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
             </p>
           )}
           <h1 className="vm-plain-heading">{model.heroVerdictVi}</h1>
+          <h2 className="font-display text-xl font-bold">Bản thân</h2>
 
         </header>
 
@@ -186,6 +190,16 @@ export function PlainReadingView(props: PlainReadingViewProps) {
           })}
         </div>
       </section>
+
+      {year && annualPalace && minorPalace && (
+        <section aria-labelledby="plain-year-heading" className="space-y-3 border-t border-[var(--border-fine)] pt-5">
+          <h2 id="plain-year-heading" className="font-display text-xl font-bold">Theo năm</h2>
+          <p className="vm-plain-prose text-[var(--ink-secondary)]">
+            Năm {year.targetYear} ({year.yearCanChiVi}), lưu niên ở cung {annualPalace.palaceName} ({annualPalace.branchVi});
+            {' '}tiểu hạn ở cung {minorPalace.palaceName} ({minorPalace.branchVi}). Đây là vị trí trên lá số, chưa đủ để kết luận diễn biến của năm.
+          </p>
+        </section>
+      )}
 
       <div className="border-t border-[var(--border-fine)] pt-4">
         <button type="button" className="vm-plain-link" onClick={onOpenBaziLiuyao}>

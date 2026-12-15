@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
 import { describeBirthHour } from '../../lib/textDossier';
-import { BookMarked, BookOpen, Compass, Maximize2, MessageSquareText, Minimize2, CalendarDays } from 'lucide-react';
+import { BookMarked, Compass, Maximize2, MessageSquareText, Minimize2, CalendarDays } from 'lucide-react';
 import type { RectificationAnswerInput } from '../../lib/apiClient';
 import { cn } from '../../lib/cn';
 import type { ReadingModeId } from '../../lib/readingPrefs';
@@ -153,20 +153,6 @@ export function LiveReadingInspector({
                 >
                   {activePalace ? `Cung ${activePalace.palaceName}` : 'Cung Đang Chọn'}
                 </span>
-              </TabsTrigger>
-              <TabsTrigger
-                value="sau-chuong"
-                aria-label="6 Chương Sâu"
-                title="6 Chương Sâu"
-                className={cn(
-                  'gap-1 rounded-none border-0 border-b-2 border-transparent bg-transparent py-1 font-medium text-[var(--ink-secondary)] shadow-none hover:text-[var(--ink-deep)] data-[state=active]:border-0 data-[state=active]:border-b-2 data-[state=active]:border-[var(--vermilion-anchor)] data-[state=active]:bg-transparent data-[state=active]:text-[var(--vermilion-ink)] data-[state=active]:shadow-none data-[state=active]:font-semibold whitespace-nowrap min-w-0 min-h-[44px]',
-                  isFocused
-                    ? 'px-2 text-[13px] shrink-0'
-                    : 'px-1 text-[13px] shrink-0',
-                )}
-              >
-                <BookOpen size={13} aria-hidden="true" className="hidden 2xl:inline shrink-0" />
-                <span className="truncate">6 Chương</span>
               </TabsTrigger>
               <TabsTrigger
                 value="hoi-chuyen-gia"

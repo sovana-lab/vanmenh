@@ -464,7 +464,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
               studioTier={studioTier}
               onSelectStudioTier={handleSelectStudioTier}
               onSelectStudioView={handleSelectStudioView}
-              section={destination === 'gieo-que' ? 'gieo-que' : 'bat-tu'}
+              section={destination === 'gieo-que' ? 'gieo-que' : destination === 'bat-tu' ? 'bat-tu' : undefined}
               toolSubTab={toolSubTab}
               hasRealBirthDate={hasRealBirthDate}
               isLunarDivergentVnCn={isLunarDivergentVnCn}

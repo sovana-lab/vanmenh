@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, Clock, Compass, Loader2, Pause, Play, Share2, ShieldAlert, Square, Sun, Volume2 } from 'lucide-react';
+import { Clock, Compass, Loader2, Pause, Play, Square, Sun, Volume2 } from 'lucide-react';
 import { buildDailyPersonalBriefing } from '../../lib/dailyBriefing';
 import { sacredAudio } from '../../lib/sacredAudio';
 import {
@@ -9,7 +9,6 @@ import {
 } from '../../lib/voiceTts';
 import type { ReadingModeId } from '../../lib/readingPrefs';
 import type { WebFullBundle } from '../../types/viewModels';
-import { StoryInsightCardModal } from '../StoryInsightCardModal';
 import { TermHelpPopover } from '../ui/term-help-popover';
 
 export interface DailyBriefingCardProps {
@@ -30,7 +29,6 @@ export function DailyBriefingCard({
   bundle,
   readingMode = 'plain',
   onInspectPalace,
-  profileName,
 }: DailyBriefingCardProps) {
   const isPlain = readingMode === 'plain';
   const briefing = useMemo(() => buildDailyPersonalBriefing(bundle), [bundle]);
@@ -38,7 +36,6 @@ export function DailyBriefingCard({
   const [speechMode, setSpeechMode] = useState<'cloud' | 'browser' | null>(null);
   const [speechProgress, setSpeechProgress] = useState<SpeechProgress>({ current: 0, total: 0, percent: 0 });
   const [loadingAudio, setLoadingAudio] = useState(false);
-  const [storyModalOpen, setStoryModalOpen] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
   const speechPlayerRef = useRef<ChunkedSpeechPlayer | null>(null);
@@ -208,15 +205,6 @@ export function DailyBriefingCard({
         <div className="flex flex-wrap items-center gap-1.5 w-full pt-1">
           <button
             type="button"
-            data-testid="daily-briefing-story-btn"
-            onClick={() => setStoryModalOpen(true)}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-2.5 text-xs font-semibold text-[var(--vermilion-ink)] hover:opacity-90 cursor-pointer whitespace-nowrap"
-          >
-            <Share2 size={13} aria-hidden="true" />
-            <span>Tạo thẻ Story 9:16</span>
-          </button>
-          <button
-            type="button"
             data-testid="daily-briefing-voice-btn"
             disabled={loadingAudio}
             onClick={() => void handleToggleVoice()}
@@ -290,39 +278,6 @@ export function DailyBriefingCard({
         </div>
       </div>
 
-      {/* Do / Avoid */}
-      <div className="mt-3 grid grid-cols-1 @md:grid-cols-2 gap-2.5 text-[12.5px] leading-relaxed">
-        <div className="rounded-lg border border-[var(--jade-border)] bg-[var(--jade-soft)]/50 p-2.5">
-          <div className="flex items-center gap-1 font-semibold text-[var(--jade-ink)] mb-1">
-            <CheckCircle2 size={13} aria-hidden="true" className="shrink-0" />
-            <span>Nên làm hôm nay</span>
-          </div>
-          <ul className="m-0 pl-4 space-y-1 text-[var(--ink-deep)]">
-            {briefing.doListVi.slice(0, 2).map((item, i) => (
-              <li key={i}>{item}</li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="rounded-lg border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)]/50 p-2.5">
-          <div className="flex items-center gap-1 font-semibold text-[var(--vermilion-ink)] mb-1">
-            <ShieldAlert size={13} aria-hidden="true" className="shrink-0" />
-            <span>Cần lưu tâm</span>
-          </div>
-          <ul className="m-0 pl-4 space-y-1 text-[var(--ink-deep)]">
-            {briefing.avoidListVi.map((item, i) => (
-              <li key={i}>{item}</li>
-            ))}
-          </ul>
-        </div>
-      </div>
-      <StoryInsightCardModal
-        isOpen={storyModalOpen}
-        bundle={bundle}
-        briefing={briefing}
-        profileName={profileName}
-        onClose={() => setStoryModalOpen(false)}
-      />
     </section>
   );
 }

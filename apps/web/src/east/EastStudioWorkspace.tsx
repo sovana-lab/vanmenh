@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { describeBirthHour } from '../lib/textDossier';
-import { ArrowLeft, BookOpen, Compass, Edit3, MessageSquareText, PlusCircle, User } from 'lucide-react';
+import { ArrowLeft, Compass, Edit3, MessageSquareText, PlusCircle, User } from 'lucide-react';
 import { InlineStarRatingBar, type FeedbackChartContext } from '../components/FeedbackWidget';
 import { BirthProfileForm } from '../components/studio/BirthProfileForm';
 import type { InspectorTabId } from '../components/studio/LiveReadingInspector';
@@ -44,7 +44,7 @@ export interface EastStudioWorkspaceProps {
   studioTier: StudioTierMode;
   onSelectStudioTier: (tier: StudioTierMode) => void;
   onSelectStudioView: (view: StudioWorkspaceView) => void;
-  section: 'bat-tu' | 'gieo-que';
+  section?: 'bat-tu' | 'gieo-que';
   toolSubTab: ToolSubTabId;
   hasRealBirthDate: boolean;
   isLunarDivergentVnCn: boolean;
@@ -548,14 +548,6 @@ export function EastStudioWorkspace({
 
                     {/* Subtle Deep Reading Actions below 12-Palace Board */}
                     <div className="vm-print-hide flex flex-wrap items-center justify-center gap-2.5 pt-2">
-                      <button
-                        type="button"
-                        onClick={() => onSelectStudioView('sau-chuong')}
-                        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] px-4 text-sm font-medium text-[var(--ink-deep)] hover:border-[var(--border-strong)] cursor-pointer"
-                      >
-                        <BookOpen size={15} aria-hidden="true" className="text-[var(--astral-gold-ink)]" />
-                        <span>Đọc 6 Chương Sâu</span>
-                      </button>
                       <button
                         type="button"
                         onClick={() => onSelectStudioView('hoi-chuyen-gia')}

@@ -637,33 +637,7 @@ export function MonthlyTransitTimeline({
               <p style={{ margin: 0, fontSize: '0.9375rem', lineHeight: 1.65, color: 'var(--ink-secondary)' }}>
                 {resolvedMonthNarrative}
               </p>
-              {activeWave && (activeWave.nenLamVi.length > 0 || activeWave.canTranhVi.length > 0) && (
-                <div
-                  style={{
-                    marginTop: '0.6rem',
-                    paddingTop: '0.5rem',
-                    borderTop: '1px solid var(--border-fine)',
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                    gap: '0.5rem 1rem',
-                    fontSize: '0.85rem',
-                    color: 'var(--ink-secondary)',
-                  }}
-                >
-                  {activeWave.nenLamVi[0] && (
-                    <div>
-                      <strong style={{ color: 'var(--jade-ink)' }}>Nên làm: </strong>
-                      {activeWave.nenLamVi[0]}
-                    </div>
-                  )}
-                  {activeWave.canTranhVi[0] && (
-                    <div>
-                      <strong style={{ color: 'var(--vermilion-ink)' }}>Cần tránh: </strong>
-                      {activeWave.canTranhVi[0]}
-                    </div>
-                  )}
-                </div>
-              )}
+
             </div>
           </m.div>
         </AnimatePresence>
