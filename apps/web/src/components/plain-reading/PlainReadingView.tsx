@@ -56,17 +56,17 @@ function DateReading({
         <span className={eyebrow}>Khi chưa rõ giờ sinh</span>
         <h1 className="vm-plain-heading">Bạn có thể đọc gì từ ngày sinh?</h1>
         <p className="vm-plain-prose text-[var(--ink-secondary)]">
-          Mỗi mốc năm, tháng và ngày sinh có hai hình ảnh tượng trưng theo lịch cổ.
-          Đây là phần có thể xem mà chưa cần giờ sinh.
+          Mỗi mốc năm, tháng và ngày gồm một cặp can–chi; hai hình ảnh đi kèm biểu thị hành của từng phần trong cặp.
+          Khi chưa rõ giờ sinh, hệ thống dùng 12 giờ làm mốc tính tham khảo, không coi đó là giờ sinh của bạn.
         </p>
       </header>
       <section data-testid="plain-three-pillars" className="vm-plain-action">
         {symbols.length > 0 && (
           <dl className="vm-plain-prose">
-            {symbols.map(({ role, image }) => (
+            {symbols.map(({ role, label, image }) => (
               <div key={role} className="flex gap-4 py-1">
                 <dt className="w-16 shrink-0 font-semibold">{role}</dt>
-                <dd className="text-[var(--ink-secondary)]">{image}</dd>
+                <dd className="text-[var(--ink-secondary)]">{label && <><span>{label}</span>{' · '}</>}{image}</dd>
               </div>
             ))}
           </dl>
@@ -75,6 +75,9 @@ function DateReading({
           <p className="vm-plain-prose">Chưa đủ dữ liệu để đọc cả ba mốc. Bạn có thể kiểm tra lại ngày sinh trong hồ sơ.</p>
         )}
       </section>
+      <p className="vm-plain-prose text-[var(--ink-secondary)]">
+        Gần thời điểm chuyển tiết khí, mốc năm hoặc tháng có thể đổi theo giờ sinh; gần 23 giờ, mốc ngày cũng có thể đổi tùy quy ước tính.
+      </p>
       <p className="vm-plain-prose text-[var(--ink-secondary)]">
         Chưa có giờ sinh nên bài đọc này chưa hiển thị 12 cung và phần luận công việc, tình cảm hay từng năm.
       </p>

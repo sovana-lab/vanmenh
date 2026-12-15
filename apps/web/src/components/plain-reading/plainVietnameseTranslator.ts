@@ -371,7 +371,9 @@ export function dateOnlySymbols(bundle: WebFullBundle) {
     const first = images[pillar.stemElement];
     const second = images[pillar.branchElement];
     if (!first || !second) return [];
-    return [{ role, image: first === second ? `cả hai đều là ${first}` : `${first} và ${second}` }];
+    const label = pillar.stemVi && pillar.branchVi && pillar.stemVi !== '—' && pillar.branchVi !== '—'
+      ? `${pillar.stemVi} ${pillar.branchVi}` : undefined;
+    return [{ role, label, image: first === second ? `cả hai đều là ${first}` : `${first} và ${second}` }];
   });
 }
 
