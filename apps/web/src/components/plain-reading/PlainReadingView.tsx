@@ -19,6 +19,7 @@ import { LifeCardSheetBody } from './LifeCardSheet';
 import { careerSourceComparison } from './careerSourceComparison';
 import { selfSourceReading } from './selfSourceReading';
 import { wealthSourceReadings } from './wealthSourceReadings';
+import { careerRelationshipSourceReadings } from './careerRelationshipSourceReadings';
 import {
   buildPlainReadingModel,
   dateOnlySymbols,
@@ -102,6 +103,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
 
   const selfReading = selfSourceReading(bundle);
   const wealthReadings = wealthSourceReadings(bundle);
+  const careerRelationshipReadings = careerRelationshipSourceReadings(bundle);
   const basis = model.overallScholarlyBasis;
   const birthHour = describeBirthHour(profile);
   const year = bundle.activeSheet.luuNienSummary;
@@ -186,6 +188,14 @@ export function PlainReadingView(props: PlainReadingViewProps) {
                   <div key={note.section} data-testid={`wealth-source-${note.section}`} className="space-y-3 pt-4">
                     <p className="vm-plain-prose">{note.reading}</p>
                     <details><summary className="vm-plain-link">Xem cơ sở {note.palace}</summary><p className="vm-plain-prose">{note.source}</p></details>
+                  </div>
+                ))}
+                {careerRelationshipReadings.filter(note =>
+                  (card.id === 'su-nghiep' && note.palace === 'Quan Lộc') ||
+                  (card.id === 'tinh-cam' && note.palace === 'Phu Thê')).map(note => (
+                  <div key={note.section} data-testid={`career-relationship-source-${note.section}`} className="space-y-3 pt-4">
+                    <p className="vm-plain-prose">{note.meaning}</p>
+                    <details><summary className="vm-plain-link">Xem cơ sở {note.palace}</summary><p className="vm-plain-prose">{note.condition}. {note.source} Đây là diễn ý.</p></details>
                   </div>
                 ))}
                 {comparison && (

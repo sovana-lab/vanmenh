@@ -56,3 +56,13 @@ II.8.29 Thất Sát và Hóa Quyền vẫn chỉ được thử bằng fixture t
 Cả hai chỉ áp dụng Nam Phái, có giờ, không che invariant; bỏ khi có Tuần/Triệt, Kình Dương hoặc Hóa Kỵ tại cung. Chỉ sao cư trực tiếp được tính, không dùng sao mượn. Nguồn dự phòng II.7.33 và II.12.39 chưa triển khai, chưa kiểm chứng các tiền đề bổ sung.
 
 Bằng chứng WASM/DOM: `wealth-source-wasm.test.ts` tính các đầu vào tổng hợp 15 mỗi tháng năm 1995, giờ chẵn, Hà Nội, đến khi tìm được mẫu dương cho mỗi điều kiện; hai nội dung và locator tương ứng hiện trong DOM jsdom. Cận sai dùng **bundle biến đổi từ mẫu tính thật**: chuyển sao sang cung khác, chỉ để sao mượn, thêm Tuần, và xóa giờ; không coi các bundle biến đổi là lá số engine sinh. Test này và `continuous-reading.test.tsx` đạt 4/4; typecheck web đạt. Không dùng browser, server hay network.
+
+## Batch 4 · Quan Lộc–Phu Thê qua WASM và DOM
+
+Các đầu vào đều tổng hợp, nam, Hà Nội, Nam Phái, giờ dân sự, ngày dương lịch năm 1995; bundle nguyên vẹn từ `computeServerChartBundle` sau nạp WASM, render jsdom tại bản đọc mặc định:
+
+- II.8.12: 15/03 12:00, Thiên Lương đơn thủ Quan Lộc Sửu; câu gợi hướng y dược, sư phạm hoặc buôn bán, không dự báo nghề.
+- II.14.3: 15/06 02:00, Thiên Đồng đơn thủ Phu Thê Mão; câu nguồn về chậm kết hôn, không dự báo thời điểm hay kết cục.
+- II.14.25: 15/01 02:00, Thái Tuế Phu Thê Tuất; câu nguồn về xích mích, không quyết định kết cục quan hệ.
+
+`batch4-wasm-dom.test.ts` kiểm tra câu và locator trong thẻ đúng; cận sai dùng bundle biến đổi: chuyển sao sang cung khác và chỉ để sao mượn, thêm Triệt, hoặc xóa giờ. Test batch4, kiểm thử fixture nguồn và continuous reading đạt 30/30; typecheck web đạt. II.8.29 vẫn fixture-only; II.14.8 chưa được xác nhận WASM/DOM ở lô này. Chưa thực hiện đối chiếu hai hệ có tín hiệu khác nhau.
