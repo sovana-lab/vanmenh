@@ -132,7 +132,7 @@ export function HanVietGlossaryDrawer({
               className={cn(
                 'inline-flex min-h-[32px] items-center gap-1 rounded-sm border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer',
                 active
-                  ? 'border-[var(--vermilion-anchor)] bg-[var(--vermilion-anchor)] text-[var(--bg-surface)]'
+                  ? 'border-[var(--astral-gold-ink)] bg-[var(--bg-recessed)] text-[var(--ink-deep)]'
                   : 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] hover:border-[var(--vermilion-anchor)]/50 hover:text-[var(--ink-deep)]',
               )}
             >
@@ -156,7 +156,7 @@ export function HanVietGlossaryDrawer({
               setQuery('');
               setCategory('all');
             }}
-            className="text-xs font-semibold text-[var(--vermilion-anchor)] hover:underline cursor-pointer"
+            className="text-xs font-semibold text-[var(--ink-deep)] hover:underline cursor-pointer"
           >
             Xem tất cả
           </button>
@@ -203,7 +203,7 @@ export function HanVietGlossaryDrawer({
                   </div>
                   <div className="flex items-center gap-1.5">
                     {onChart && (
-                      <span className="inline-flex items-center gap-1 rounded-sm border border-[var(--vermilion-anchor)]/35 bg-[var(--bg-recessed)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--vermilion-anchor)]">
+                      <span className="inline-flex items-center gap-1 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ink-deep)]">
                         <Sparkles size={10} aria-hidden="true" />
                         Trên lá số
                       </span>
