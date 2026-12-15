@@ -55,6 +55,7 @@ export interface TopicPalaceInput {
   readonly borrowedMajorStars: readonly TopicStarInput[];
   readonly trangSinhLabel?: string | null | undefined;
   readonly tamKhongTypes?: readonly string[] | undefined;
+  readonly luuDongTinh?: readonly string[] | undefined;
 }
 
 export interface TopicAnnualInput {

@@ -15,11 +15,14 @@ import type {
 } from './groundedReadingTypes.js';
 import { matchDirectPairReading } from './pairReadings.js';
 import {
+  extractExpandedAnnualLuuDongRules,
   extractExpandedAnnualRulesForTarget,
   extractExpandedDienTrachRules,
+  extractExpandedMenhPhanCucRules,
   extractExpandedMenhRules,
   extractExpandedPhucDucRules,
   extractExpandedTaiBachRules,
+  extractExpandedWealthPhanCucRules,
   hasPalaceResident,
 } from './tanBienExpandedRules.js';
 import type {
@@ -447,6 +450,18 @@ export function extractBanThanEvidence(
     const expMenh = extractExpandedMenhRules(menh, menhPf, thanCue, thanExtras, kit);
     for (const sid of expMenh.extraAllowedSourceIds) pushSource(sid);
     for (const r of expMenh.rules) pushRule(r);
+
+    // 1d. Slice 5C: II.19 Verified high-priority Phân cục patterns on Mệnh (13 patterns)
+    const expMenhPc = extractExpandedMenhPhanCucRules(palaces, menh, menhPf, kit);
+    const seenFactIds = new Set(facts.map((f) => f.factId));
+    for (const f of expMenhPc.extraFacts) {
+      if (!seenFactIds.has(f.factId)) {
+        seenFactIds.add(f.factId);
+        facts.push(f);
+      }
+    }
+    for (const sid of expMenhPc.extraAllowedSourceIds) pushSource(sid);
+    for (const r of expMenhPc.rules) pushRule(r);
   }
 
   // 2. Phúc Đức: selfSourceReading.ts + selfFocusReadings.ts parity
@@ -1444,6 +1459,24 @@ export function extractTaiDienEvidence(
     }
   }
 
+  // 5. Slice 5C: II.19.1 Verified high-priority Phú cục patterns on Tài Bạch & Điền Trạch (19.1.3, 19.1.4, 19.1.5)
+  const seenWealthFactIds = new Set(facts.map((f) => f.factId));
+  for (const [palace, pf] of [
+    [taiBach, tbPf],
+    [dienTrach, dtPf],
+  ] as const) {
+    if (!palace || !pf) continue;
+    const expPc = extractExpandedWealthPhanCucRules(chart.palacesByBranch, palace, pf, kit);
+    for (const f of expPc.extraFacts) {
+      if (!seenWealthFactIds.has(f.factId)) {
+        seenWealthFactIds.add(f.factId);
+        facts.push(f);
+      }
+    }
+    for (const sid of expPc.extraAllowedSourceIds) pushSource(sid);
+    for (const r of expPc.rules) pushRule(r);
+  }
+
   if (rules.length === 0) {
     const abs = buildMultiPalaceAbstention([taiBach, dienTrach], 'Tài Bạch hoặc Điền Trạch', blockers, kit);
     return {
@@ -1810,6 +1843,18 @@ export function extractTheoNamEvidence(
     for (const sid of expAnnual.extraAllowedSourceIds) pushSource(sid);
     for (const r of expAnnual.rules) pushAnnualRule(r);
   }
+
+  // 3. Slice 5C: Part III.4 — 5 verified clean dynamic annual star (Sao lưu động) rules on palace.luuDongTinh
+  const expLuu = extractExpandedAnnualLuuDongRules(palaces, annual, scopeFactId, kit);
+  const seenAnnualFactIds = new Set(facts.map((f) => f.factId));
+  for (const f of expLuu.extraFacts) {
+    if (!seenAnnualFactIds.has(f.factId)) {
+      seenAnnualFactIds.add(f.factId);
+      facts.push(f);
+    }
+  }
+  for (const sid of expLuu.extraAllowedSourceIds) pushSource(sid);
+  for (const r of expLuu.rules) pushAnnualRule(r);
 
   const tuviAnchorVi = sameBranch
     ? `Đại hạn và Tiểu hạn năm ${annual.targetYear} cùng tại cung ${minor.palaceName} (${minor.branchVi})`

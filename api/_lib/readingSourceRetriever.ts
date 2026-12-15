@@ -1484,6 +1484,177 @@ const CURATED_VERIFIED_SOURCES: readonly CuratedSourceRecord[] = [
     excerptVi:
       'Phần III mục 3.2.45 xét Thiên Giải hoặc Địa Giải cư trực tiếp sạch sát tinh giúp làm dịu vướng mắc; tách biệt tuyệt đối với Giải Thần mục 3.2.46.',
   },
+  // --- Slice 5C Curated Excerpts: II.19 Phân cục (14 verified patterns) & III.4 Sao lưu động (5 clean rules; III.4.2 & blocked II.19 strictly absent) ---
+  {
+    excerptId: 'EX-TB-II.19.1.3',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.19.1.3',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 19.1.3 (Cách Kim Sán Quang Huy — L14482–14483)',
+    topics: ['ban-than', 'tai-dien'],
+    excerptVi:
+      'Mục 19.1.3 (Phú cục): Thái Dương đơn thủ Miếu địa tại Ngọ, sạch sát tinh, Hóa Kỵ, Thiên Hình và Tuần/Triệt là cách Kim Sán Quang Huy thuận cho uy tín và tích lũy bền vững.',
+  },
+  {
+    excerptId: 'EX-TB-II.19.1.4',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.19.1.4',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 19.1.4 (Cách Nhật, Nguyệt Giáp Tài — L14484–14487)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 19.1.4 (Phú cục): hai cấu hình Nhật–Nguyệt đều sáng giáp cung Tài Bạch/Điền Trạch (Sửu Vũ–Tham giáp Tý Âm + Dần Dương; Mùi Thiên Phủ giáp Ngọ Dương + Thân Âm) tạo thế nâng đỡ hai bên cho tích lũy.',
+  },
+  {
+    excerptId: 'EX-TB-II.19.1.5',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.19.1.5',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 19.1.5 (Cách Nhật, Nguyệt Chiếu Bích — L14488–14491)',
+    topics: ['ban-than', 'tai-dien'],
+    excerptVi:
+      'Mục 19.1.5 (Phú cục): cung Vô Chính Diệu tại Sửu hoặc Mùi sạch sát tinh, Tuần/Triệt được cặp Thái Dương – Thái Âm từ đối cung xung chiếu là cách Nhật, Nguyệt Chiếu Bích (xét theo thế xung chiếu, không đồng nhất sao mượn với sao cư trực tiếp).',
+  },
+  {
+    excerptId: 'EX-TB-II.19.2.2',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.19.2.2',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 19.2.2 (Cách Tử Phủ Triều Viên — L14498–14500)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 19.2.2 (Quý cục): Tử Vi hoặc Thiên Phủ sáng tọa thủ tại Mệnh và sao còn lại hội chiếu từ tam hợp/đối cung (sạch sát tinh, Tuần/Triệt) là cách Tử Phủ Triều Viên, tách riêng với đồng cung Tử–Phủ.',
+  },
+  {
+    excerptId: 'EX-TB-II.19.2.5',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.19.2.5',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 19.2.5 (Cách Phủ Tướng Triều Viên — L14507–14512)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 19.2.5 (Quý cục): Thiên Phủ hoặc Thiên Tướng ở vị trí sáng tọa thủ tại Mệnh có sao còn lại tam hợp chiếu, sạch Tuần/Triệt và sát tinh là cách Phủ Tướng Triều Viên.',
+  },
+  {
+    excerptId: 'EX-TB-II.19.2.7',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.19.2.7',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 19.2.7 (Cách Cự Cơ Mão Dậu — L14515–14516)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 19.2.7 (Quý cục): Cự Môn và Thiên Cơ đồng cung sáng tại Mệnh Mão hoặc Dậu, sạch sát tinh, Hóa Kỵ và Tuần/Triệt là cách Cự Cơ Mão Dậu nổi bật tư duy phân tích và tổ chức.',
+  },
+  {
+    excerptId: 'EX-TB-II.19.2.8',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.19.2.8',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 19.2.8 (Cách Thất Sát Triều Đẩu — L14517–14519)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 19.2.8 (Quý cục): Thất Sát đơn thủ Miếu địa tại Mệnh Dần hoặc Thân, đối cung có Tử Vi – Thiên Phủ xung chiếu và sạch Thiên Hình, sát tinh, Tuần/Triệt là cách Thất Sát Triều Đẩu.',
+  },
+  {
+    excerptId: 'EX-TB-II.19.2.9',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.19.2.9',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 19.2.9 (Cách Tham Hỏa Tương Phùng — L14520–14522)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 19.2.9 (Quý cục): Tham Lang Miếu/Vượng gặp Hỏa Tinh đồng cung tại Mệnh Tứ Mộ (Thìn/Tuất/Sửu/Mùi), sạch Tuần/Triệt và sát tinh khác là cách Tham Hỏa Tương Phùng.',
+  },
+  {
+    excerptId: 'EX-TB-II.19.2.10',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.19.2.10',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 19.2.10 (Cách Nhật Xuất Phù Tang — L14523–14524)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 19.2.10 (Quý cục): Thái Dương Vượng địa cư trực tiếp tại Mệnh Mão, sạch sát tinh, Thiên Hình và Tuần/Triệt là cách Nhật Xuất Phù Tang.',
+  },
+  {
+    excerptId: 'EX-TB-II.19.2.11',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.19.2.11',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 19.2.11 (Cách Nguyệt Lãng Thiên Môn — L14525–14527)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 19.2.11 (Quý cục): Thái Âm đơn thủ Miếu địa tại Mệnh Hợi, sạch sát tinh, Thiên Hình và Tuần/Triệt là cách Nguyệt Lãng Thiên Môn.',
+  },
+  {
+    excerptId: 'EX-TB-II.19.2.13',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.19.2.13',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 19.2.13 (Cách Nguyệt Sinh Thương Hải — L14530–14532)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 19.2.13 (Quý cục): Thái Âm Vượng địa cư trực tiếp tại Mệnh Tý, sạch sát tinh, Thiên Hình và Tuần/Triệt là cách Nguyệt Sinh Thương Hải.',
+  },
+  {
+    excerptId: 'EX-TB-II.19.2.16',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.19.2.16',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 19.2.16 (Cách Nhật Nguyệt Giáp Mệnh — L14541–14542)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 19.2.16 (Quý cục): Mệnh Sửu (Vũ–Tham) giáp Tý Âm + Dần Dương sáng, hoặc Mệnh Mùi (Thiên Phủ) giáp Ngọ Dương + Thân Âm sáng, sạch sát tinh và Tuần/Triệt là cách Nhật Nguyệt Giáp Mệnh.',
+  },
+  {
+    excerptId: 'EX-TB-II.19.2.23',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.19.2.23',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 19.2.23 (Cách Khoa Quyền Lộc Củng — L14565–14566)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 19.2.23 (Quý cục): tam phương tứ chính cung Mệnh hội đủ cả ba sao Hóa Khoa, Hóa Quyền và Hóa Lộc khi sạch sát tinh và Tuần/Triệt là cách Khoa Quyền Lộc Củng (Tam Kỳ Gia Hội).',
+  },
+  {
+    excerptId: 'EX-TB-II.19.2.26',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.19.2.26',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 19.2.26 (Cách Minh Lộc Ám Lộc — L14572–14574)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 19.2.26 (Quý cục): Mệnh có Hóa Lộc và cung nhị hợp có Lộc Tồn (hoặc ngược lại), sạch Song Hao, Không–Kiếp và Tuần/Triệt là cách Minh Lộc Ám Lộc, tách riêng với Song Lộc đồng cung.',
+  },
+  {
+    excerptId: 'EX-TB-III.4.1',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-III.4.1',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần III, mục 4.1 (Lưu Thái Tuế — L15917–15920, L15930–15933)',
+    topics: ['theo-nam'],
+    excerptVi:
+      'Phần III mục 4.1 xét Lưu Thái Tuế định vị chủ đề trọng tâm của năm tại cung nó đi vào, đọc song hành cùng Tiểu hạn và nền Đại hạn 10 năm; chặn các nhánh Lưu Tang Môn, Lưu Bạch Hổ.',
+  },
+  {
+    excerptId: 'EX-TB-III.4.3',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-III.4.3',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần III, mục 4.3 (Lưu Lộc Tồn — L15946–15956)',
+    topics: ['theo-nam'],
+    excerptVi:
+      'Phần III mục 4.3 phân biệt Lưu Lộc Tồn sạch Tuần/Triệt đồng cung Lộc Tồn/Thiên Mã cố định (tín hiệu thuận về công việc, tài chính) với trường hợp gặp Không–Kiếp, Song Hao (cần giữ kỷ luật chi tiêu).',
+  },
+  {
+    excerptId: 'EX-TB-III.4.4',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-III.4.4',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần III, mục 4.4 (Lưu Thiên Mã — L15968–15981)',
+    topics: ['theo-nam'],
+    excerptVi:
+      'Phần III mục 4.4 xét Lưu Thiên Mã ở Tứ Sinh sạch Tuần/Triệt (rất kỵ Tuần/Triệt theo L15974): đồng cung Thiên Mã/Lộc Tồn cố định hoặc Lưu Lộc Tồn tạo động lực dịch chuyển thuận, còn đứng độc lập báo nhịp đi lại, thay đổi sắp xếp.',
+  },
   // --- Tử Bình Chân Thuyên (Bát Tự) ---
   {
     excerptId: 'EX-ZBZQ-LUAN-THE-TU',
