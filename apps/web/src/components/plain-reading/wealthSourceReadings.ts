@@ -7,6 +7,121 @@ import {
 } from './groundedNote';
 
 const HOA_KY_DAC_BRANCHES = new Set(['Thìn', 'Tuất', 'Sửu', 'Mùi']);
+const BRIGHT_LEVELS = new Set(['M', 'V', 'D', 'Miếu', 'Vượng', 'Đắc', 'Miếu địa', 'Vượng địa', 'Đắc địa']);
+const PATTERN_SAT_BLOCKERS = [
+  'Kình Dương', 'Đà La', 'Hỏa Tinh', 'Linh Tinh', 'Địa Không', 'Địa Kiếp', 'Hóa Kỵ',
+] as const;
+
+function isPatternClear(
+  palace: WebPalaceViewModel,
+  extraBlockers: readonly string[] = [],
+  excludeSat: readonly string[] = [],
+): boolean {
+  if (palace.tuanTrung || palace.trietLo) return false;
+  for (const s of PATTERN_SAT_BLOCKERS) {
+    if (!excludeSat.includes(s) && hasResident(palace, s)) return false;
+  }
+  return !extraBlockers.some((b) => hasResident(palace, b));
+}
+
+function hasBrightMajor(palace: WebPalaceViewModel, name: string): boolean {
+  if (palace.voChinhDieu) return false;
+  return palace.majorStars.some((s) => s.name === name && BRIGHT_LEVELS.has(s.brightness ?? ''));
+}
+
+function evaluateWealthPhanCuc(
+  palaces: readonly WebPalaceViewModel[],
+  palace: WebPalaceViewModel,
+  push: (note: WealthSourceReading) => void,
+): void {
+  const palaceLabel = palace.palaceName;
+  const byIdx = (idx: number) => palaces.find((p) => p.branchIndex === ((idx % 12) + 12) % 12);
+
+  // II.19.1.3 Kim Sán Quang Huy — Thái Dương đơn thủ Miếu địa tại Ngọ
+  if (
+    !palace.voChinhDieu &&
+    palace.branchVi === 'Ngọ' &&
+    palace.majorStars.length === 1 &&
+    palace.majorStars[0]?.name === 'Thái Dương' &&
+    formatBrightnessVi(palace.majorStars[0].brightness) === 'Miếu' &&
+    isPatternClear(palace, ['Thiên Hình'])
+  ) {
+    push({
+      palace: palaceLabel,
+      star: 'Cách Kim Sán Quang Huy (Thái Dương Ngọ)',
+      section: '19.1.3',
+      reading: `Cách Phú cục Kim Sán Quang Huy tại ${palaceLabel} (Ngọ, Thái Dương đơn thủ Miếu địa, sạch sát tinh và Tuần/Triệt): nguồn ghi nhận nền tảng tích lũy minh bạch và cơ hội mở rộng nguồn lực tài chính, cơ nghiệp vững vàng. Đây là diễn ý tham khảo theo cách cục, không bảo đảm mức tài sản.`,
+      source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 19.1.3 (L14482–14483); đối chiếu độ Miếu tại mục 3.5. Đây là diễn ý.',
+      placementVi: describePalacePlacement(palace, ['Thái Dương']),
+      flipConditionVi: buildFlipCondition('chỉ áp dụng khi Thái Dương đơn thủ Miếu địa trực tiếp tại Ngọ; khác hẳn các chi khác (nhất là Tý Hãm) hoặc khi gặp Tuần/Triệt, sát tinh, Hóa Kỵ, Thiên Hình'),
+    });
+  }
+
+  // II.19.1.4 Nhật, Nguyệt Giáp Tài — đúng 2 tinh bàn có Nhật–Nguyệt sáng giáp Sửu (Vũ–Tham) hoặc Mùi (Thiên Phủ)
+  if (!palace.voChinhDieu && isPatternClear(palace)) {
+    const names = new Set(palace.majorStars.map((s) => s.name));
+    const suuCase =
+      palace.branchVi === 'Sửu' &&
+      palace.majorStars.length === 2 &&
+      names.has('Vũ Khúc') &&
+      names.has('Tham Lang') &&
+      (() => {
+        const ty = byIdx(0);
+        const dan = byIdx(2);
+        return Boolean(ty && dan && hasBrightMajor(ty, 'Thái Âm') && hasBrightMajor(dan, 'Thái Dương'));
+      })();
+    const muiCase =
+      palace.branchVi === 'Mùi' &&
+      palace.majorStars.length === 1 &&
+      names.has('Thiên Phủ') &&
+      (() => {
+        const ngo = byIdx(6);
+        const than = byIdx(8);
+        return Boolean(ngo && than && hasBrightMajor(ngo, 'Thái Dương') && hasBrightMajor(than, 'Thái Âm'));
+      })();
+
+    if (suuCase || muiCase) {
+      const residentNames = suuCase ? ['Vũ Khúc', 'Tham Lang'] : ['Thiên Phủ'];
+      const flankText = suuCase ? 'Thái Âm sáng tại Tý và Thái Dương sáng tại Dần giáp cung' : 'Thái Dương sáng tại Ngọ và Thái Âm sáng tại Thân giáp cung';
+      push({
+        palace: palaceLabel,
+        star: 'Cách Nhật, Nguyệt Giáp Tài',
+        section: '19.1.4',
+        reading: `Cách Phú cục Nhật, Nguyệt Giáp Tài tại ${palaceLabel} (${palace.branchVi}, ${residentNames.join(' – ')} có ${flankText}, sạch sát tinh và Tuần/Triệt): nguồn ghi nhận thế hỗ trợ hai bên thuận cho việc tích lũy, giữ nền tài chính và gầy dựng cơ nghiệp lâu dài. Đây là diễn ý tham khảo theo cách cục, không bảo đảm mức tài sản.`,
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 19.1.4 (L14484–14487). Đây là diễn ý.',
+        placementVi: `${describePalacePlacement(palace, residentNames)}; có ${flankText}`,
+        flipConditionVi: buildFlipCondition('chỉ khớp đúng 2 cấu hình Nhật–Nguyệt đều sáng giáp cung (Sửu Vũ–Tham giáp Tý Âm + Dần Dương; Mùi Thiên Phủ giáp Ngọ Dương + Thân Âm); loại trừ hoàn toàn trường hợp Nhật–Nguyệt Hãm giáp cung (Vũ–Tham tại Mùi hoặc Thiên Phủ tại Sửu) và bị chặn khi gặp Tuần/Triệt, sát tinh hoặc Hóa Kỵ'),
+      });
+    }
+  }
+
+  // II.19.1.5 Nhật, Nguyệt Chiếu Bích — cung Vô Chính Diệu tại Sửu/Mùi có Nhật–Nguyệt đồng cung đối cung xung chiếu
+  if (
+    palace.voChinhDieu &&
+    palace.majorStars.length === 0 &&
+    ['Sửu', 'Mùi'].includes(palace.branchVi) &&
+    isPatternClear(palace)
+  ) {
+    const opp = byIdx(palace.branchIndex + 6);
+    if (
+      opp &&
+      !opp.voChinhDieu &&
+      opp.majorStars.length === 2 &&
+      opp.majorStars.some((s) => s.name === 'Thái Dương') &&
+      opp.majorStars.some((s) => s.name === 'Thái Âm')
+    ) {
+      push({
+        palace: palaceLabel,
+        star: 'Cách Nhật, Nguyệt Chiếu Bích',
+        section: '19.1.5',
+        reading: `Cách Phú cục Nhật, Nguyệt Chiếu Bích tại ${palaceLabel} (${palace.branchVi}, Vô Chính Diệu được Thái Dương – Thái Âm đồng cung tại đối cung ${opp.palaceName} ${opp.branchVi} xung chiếu, sạch sát tinh và Tuần/Triệt): nguồn ghi nhận tín hiệu thuận cho khả năng gây dựng nền nhà đất và tích lũy bền bỉ. Đây là thế xung chiếu vào cung Vô Chính Diệu, không gộp với trường hợp Nhật–Nguyệt cư trực tiếp và không bảo đảm sở hữu tài sản.`,
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 19.1.5 (L14488–14491). Đây là diễn ý.',
+        placementVi: `Cung ${palaceLabel} (${palace.branchVi}, Vô Chính Diệu) có Thái Dương và Thái Âm đồng cung tại đối cung ${opp.palaceName} (${opp.branchVi}) xung chiếu`,
+        flipConditionVi: buildFlipCondition('chỉ áp dụng khi cung là Vô Chính Diệu tại Sửu/Mùi và đối cung có Thái Dương – Thái Âm đồng cung thực sự xung chiếu (không nâng sao mượn thành sao cư trực tiếp); khác với Nhật–Nguyệt đồng cung trực tiếp (mục 7.5/12.5) và bị chặn nếu cung gặp Tuần/Triệt, sát tinh hoặc Hóa Kỵ'),
+      });
+    }
+  }
+}
 
 export interface WealthSourceReading {
   palace: string;
@@ -786,6 +901,10 @@ export function wealthSourceReadings(bundle: WebFullBundle): WealthSourceReading
       });
     }
   }
+
+  // II.19.1 Verified high-priority Phú cục patterns on Tài Bạch & Điền Trạch (19.1.3, 19.1.4, 19.1.5)
+  if (taiBach) evaluateWealthPhanCuc(sheet.palacesByBranch, taiBach, push);
+  if (dienTrach) evaluateWealthPhanCuc(sheet.palacesByBranch, dienTrach, push);
 
   return out;
 }

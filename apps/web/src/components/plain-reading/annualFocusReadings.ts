@@ -29,6 +29,15 @@ function hasResident(palace: WebPalaceViewModel, name: string): boolean {
   );
 }
 
+function normalizeLuuStarName(raw: string): string {
+  const trimmed = raw.trim();
+  return trimmed.startsWith('L.') ? `Lưu ${trimmed.slice(2).trimStart()}` : trimmed;
+}
+
+function hasLuuStar(palace: WebPalaceViewModel, canonicalName: string): boolean {
+  return (palace.luuDongTinh ?? []).some((s) => normalizeLuuStarName(s) === canonicalName);
+}
+
 function hasInIndices(
   palaces: readonly WebPalaceViewModel[],
   indices: readonly number[],
@@ -569,6 +578,121 @@ export function annualFocusReadings(bundle: WebFullBundle): AnnualFocusNote[] {
         practicalCueVi: 'Khi gặp vướng mắc trong phạm vi cung nhập hạn, giữ bình tĩnh tháo gỡ từng bước thay vì phản ứng vội vàng.',
         meaning: 'Thiên Giải hoặc Địa Giải cư trực tiếp cung nhập hạn: nguồn ghi nhận tính chất hóa giải và làm dịu trở ngại trong phạm vi cung nhập hạn. Đây là phụ tinh bổ trợ tham khảo, không bảo đảm loại bỏ hoàn toàn rủi ro.',
         source: 'Tử Vi Đẩu Số Tân Biên, phần III mục 3.2.45; đối chiếu phần II mục 3.47.',
+      });
+    }
+  }
+
+  // Part III.4 — 5 verified clean dynamic-star (Sao lưu động) rules on palace.luuDongTinh.
+  // Strictly blocks III.4.2 (Lưu Thiên Khốc/Hư) and fatalistic Lưu Tang Môn / Lưu Bạch Hổ / Lưu Kình–Đà clauses.
+  const luuScope = `Sao lưu động năm ${year.targetYear} (${year.yearCanChiVi})`;
+
+  // III.4.1 Lưu Thái Tuế focus palace
+  const luuThaiTuePalace = palaces.find((p) => hasLuuStar(p, 'Lưu Thái Tuế'));
+  if (luuThaiTuePalace) {
+    push({
+      scopeLabelVi: luuScope,
+      targetYear: year.targetYear,
+      term: 'Lưu Thái Tuế',
+      section: 'III.4.1',
+      palace: luuThaiTuePalace.palaceName,
+      condition: `Năm ${year.targetYear} (${year.yearCanChiVi}), Lưu Thái Tuế đi vào cung ${luuThaiTuePalace.palaceName} (${luuThaiTuePalace.branchVi})`,
+      placementVi: `${luuScope} — Lưu Thái Tuế nhập cung ${luuThaiTuePalace.palaceName} (${luuThaiTuePalace.branchVi})`,
+      flipConditionVi: 'Điều kiện làm đổi lời luận: đổi năm xem hạn làm Lưu Thái Tuế dịch sang cung chi mới và đổi chủ đề trọng tâm của năm; không dùng đoạn đánh giá chung chưa định lượng và chặn tuyệt đối các nhánh Lưu Tang Môn, Lưu Bạch Hổ; dừng đọc khi thiếu giờ sinh hoặc đổi phái.',
+      practicalCueVi: `Ưu tiên theo dõi các quyết định, kế hoạch và thay đổi lớn thuộc chủ đề cung ${luuThaiTuePalace.palaceName} trong năm đang xét.`,
+      meaning: `Lưu Thái Tuế năm ${year.targetYear} đi vào cung ${luuThaiTuePalace.palaceName} (${luuThaiTuePalace.branchVi}): nguồn ghi nhận các diễn biến đáng chú ý trong năm thường xoay quanh chủ đề của cung chứa Lưu Thái Tuế (song hành cùng cung Tiểu hạn và nền Đại hạn 10 năm). Đây là phạm vi cần quan tâm theo năm, chưa tự kết luận thuận hay bất lợi.`,
+      source: 'Tử Vi Đẩu Số Tân Biên, phần III mục 4.1 (L15917–15920, L15930–15933).',
+    });
+  }
+
+  // III.4.3 Lưu Lộc Tồn — mutually exclusive steady (hội Lộc/Mã) vs friction (gặp Không–Kiếp/Song Hao), blocked by Tuần/Triệt
+  const luuLocPalace = palaces.find((p) => hasLuuStar(p, 'Lưu Lộc Tồn'));
+  if (luuLocPalace && !luuLocPalace.tuanTrung && !luuLocPalace.trietLo) {
+    const drainStars = (['Địa Không', 'Địa Kiếp', 'Đại Hao', 'Tiểu Hao'] as const).filter((s) =>
+      hasResident(luuLocPalace, s),
+    );
+    const natalBoostStars = (['Lộc Tồn', 'Thiên Mã'] as const).filter((s) =>
+      hasResident(luuLocPalace, s),
+    );
+    const hasLocBlockers =
+      (['Kình Dương', 'Đà La', 'Hóa Kỵ'] as const).some((s) => hasResident(luuLocPalace, s)) ||
+      (['Lưu Kình Dương', 'Lưu Đà La'] as const).some((s) => hasLuuStar(luuLocPalace, s));
+
+    if (drainStars.length > 0) {
+      push({
+        scopeLabelVi: luuScope,
+        targetYear: year.targetYear,
+        term: 'Lưu Lộc Tồn – Không Kiếp/Song Hao',
+        section: 'III.4.3',
+        palace: luuLocPalace.palaceName,
+        condition: `Năm ${year.targetYear}, Lưu Lộc Tồn tại cung ${luuLocPalace.palaceName} (${luuLocPalace.branchVi}) gặp ${drainStars.join(', ')} đồng cung`,
+        placementVi: `${luuScope} — Lưu Lộc Tồn tại cung ${luuLocPalace.palaceName} (${luuLocPalace.branchVi}) đồng cung ${drainStars.join(', ')}`,
+        flipConditionVi: 'Điều kiện làm đổi lời luận: khi bỏ Không/Kiếp/Song Hao và có Lộc Tồn hoặc Thiên Mã cố định đồng cung sạch sát tinh thì đảo hẳn sang nhánh thuận (mục III.4.3); Tuần Trung hoặc Triệt Lộ chặn quy tắc này; đổi Can năm xem hạn làm Lưu Lộc Tồn rời sang cung khác; các nhánh Lưu Kình Dương, Lưu Đà La mang sắc thái cực đoan bị chặn tuyệt đối; dừng đọc khi thiếu giờ sinh hoặc đổi phái.',
+        practicalCueVi: 'Đặt hạn mức chi tiêu rõ ràng, giữ quỹ dự phòng và kiểm tra kỹ điều khoản tài chính trước khi giải ngân lớn trong lĩnh vực gắn với cung này.',
+        meaning: `Lưu Lộc Tồn gặp ${drainStars.join(', ')} đồng cung tại cung ${luuLocPalace.palaceName} (${luuLocPalace.branchVi}): nguồn lưu ý dòng tiền dễ phát sinh khoản chi ngoài dự tính hoặc tâm lý bận tâm về tài chính trong phạm vi chủ đề cung này của năm xem hạn. Đây là điểm nhắc quản trị ngân sách, không dự báo thất thoát cố định.`,
+        source: 'Tử Vi Đẩu Số Tân Biên, phần III mục 4.3 (L15946–15951).',
+      });
+    } else if (natalBoostStars.length > 0 && !hasLocBlockers) {
+      push({
+        scopeLabelVi: luuScope,
+        targetYear: year.targetYear,
+        term: 'Lưu Lộc Tồn – Lộc/Mã',
+        section: 'III.4.3',
+        palace: luuLocPalace.palaceName,
+        condition: `Năm ${year.targetYear}, Lưu Lộc Tồn tại cung ${luuLocPalace.palaceName} (${luuLocPalace.branchVi}) đồng cung ${natalBoostStars.join(', ')} cố định`,
+        placementVi: `${luuScope} — Lưu Lộc Tồn tại cung ${luuLocPalace.palaceName} (${luuLocPalace.branchVi}) đồng cung ${natalBoostStars.join(', ')}`,
+        flipConditionVi: 'Điều kiện làm đổi lời luận: chỉ áp dụng khi Lưu Lộc Tồn đồng cung Lộc Tồn hoặc Thiên Mã cố định và sạch Không/Kiếp, Song Hao, Kình/Đà (cố định & lưu), Hóa Kỵ, Tuần/Triệt; nếu cung có Địa Không, Địa Kiếp hoặc Đại/Tiểu Hao thì đảo sang nhánh nhắc quản trị chi tiêu; đổi Can năm làm đổi cung Lưu Lộc Tồn; dừng đọc khi thiếu giờ sinh hoặc đổi phái.',
+        practicalCueVi: 'Chủ động rà soát các cơ hội mở rộng nguồn thu, thương lượng hoặc dịch chuyển công việc gắn với chủ đề cung có Lưu Lộc Tồn trong năm nay.',
+        meaning: `Lưu Lộc Tồn gặp ${natalBoostStars.join(', ')} cố định đồng cung tại cung ${luuLocPalace.palaceName} (${luuLocPalace.branchVi}) khi sạch Không–Kiếp, Song Hao và Tuần/Triệt: nguồn ghi nhận tín hiệu thuận cho tiến độ công việc, giao dịch và tài chính trong phạm vi cung này của năm xem hạn. Đây là diễn ý tham khảo theo năm, không bảo đảm thu nhập.`,
+        source: 'Tử Vi Đẩu Số Tân Biên, phần III mục 4.3 (L15946–15949, L15952–15956).',
+      });
+    }
+  }
+
+  // III.4.4 Lưu Thiên Mã — strictly blocked by Tuần/Triệt (L15974), strong Mã/Lộc combo vs general movement fallback
+  const luuMaPalace = palaces.find(
+    (p) => ['Dần', 'Thân', 'Tỵ', 'Hợi'].includes(p.branchVi) && hasLuuStar(p, 'Lưu Thiên Mã'),
+  );
+  if (luuMaPalace && !luuMaPalace.tuanTrung && !luuMaPalace.trietLo) {
+    const comboParts: string[] = [];
+    if (hasResident(luuMaPalace, 'Thiên Mã')) comboParts.push('Thiên Mã cố định');
+    if (hasResident(luuMaPalace, 'Lộc Tồn')) comboParts.push('Lộc Tồn cố định');
+    if (hasLuuStar(luuMaPalace, 'Lưu Lộc Tồn')) comboParts.push('Lưu Lộc Tồn');
+
+    const hasMaSatBlocker =
+      (['Kình Dương', 'Đà La', 'Địa Không', 'Địa Kiếp', 'Hóa Kỵ'] as const).some((s) =>
+        hasResident(luuMaPalace, s),
+      ) ||
+      (['Lưu Kình Dương', 'Lưu Đà La'] as const).some((s) => hasLuuStar(luuMaPalace, s));
+
+    if (comboParts.length > 0) {
+      if (!hasMaSatBlocker) {
+        push({
+          scopeLabelVi: luuScope,
+          targetYear: year.targetYear,
+          term: 'Lưu Thiên Mã – Mã/Lộc',
+          section: 'III.4.4',
+          palace: luuMaPalace.palaceName,
+          condition: `Năm ${year.targetYear}, Lưu Thiên Mã tại cung ${luuMaPalace.palaceName} (${luuMaPalace.branchVi}) đồng cung ${comboParts.join(', ')}`,
+          placementVi: `${luuScope} — Lưu Thiên Mã tại cung ${luuMaPalace.palaceName} (${luuMaPalace.branchVi}) đồng cung ${comboParts.join(', ')}`,
+          flipConditionVi: 'Điều kiện làm đổi lời luận: nguồn nêu rõ Lưu Thiên Mã rất kỵ gặp Tuần, Triệt án ngữ nên nếu cung này gặp Tuần Trung, Triệt Lộ hoặc Kình/Đà (cố định & lưu), Không/Kiếp, Hóa Kỵ thì nhánh thuận bị chặn hoàn toàn; nếu không đồng cung Thiên Mã/Lộc Tồn cố định hay Lưu Lộc Tồn thì lùi về tín hiệu dịch chuyển chung; đổi Chi năm sẽ chuyển Lưu Thiên Mã sang chi Tứ Sinh khác; dừng đọc khi thiếu giờ sinh hoặc đổi phái.',
+          practicalCueVi: 'Tận dụng nhịp dịch chuyển, công tác xa, mở rộng thị trường hoặc thay đổi phương án làm việc trong lĩnh vực thuộc cung này.',
+          meaning: `Lưu Thiên Mã gặp ${comboParts.join(', ')} đồng cung tại cung ${luuMaPalace.palaceName} (${luuMaPalace.branchVi}), sạch Tuần/Triệt và sát tinh: nguồn ghi nhận dấu hiệu chuyển động mạnh và thuận lợi để mở rộng công việc, giao dịch hoặc tài chính gắn với phạm vi cung này trong năm xem hạn. Đây là diễn ý tham khảo theo năm, không bảo đảm kết quả.`,
+          source: 'Tử Vi Đẩu Số Tân Biên, phần III mục 4.4 (L15968–15977).',
+        });
+      }
+    } else {
+      push({
+        scopeLabelVi: luuScope,
+        targetYear: year.targetYear,
+        term: 'Lưu Thiên Mã',
+        section: 'III.4.4',
+        palace: luuMaPalace.palaceName,
+        condition: `Năm ${year.targetYear}, Lưu Thiên Mã nhập cung ${luuMaPalace.palaceName} (${luuMaPalace.branchVi}) sạch Tuần/Triệt`,
+        placementVi: `${luuScope} — Lưu Thiên Mã nhập cung ${luuMaPalace.palaceName} (${luuMaPalace.branchVi})`,
+        flipConditionVi: 'Điều kiện làm đổi lời luận: nếu cung có Lưu Thiên Mã gặp Tuần Trung hoặc Triệt Lộ án ngữ thì tín hiệu dịch chuyển bị chặn; nếu đồng cung thêm Thiên Mã cố định, Lộc Tồn cố định hoặc Lưu Lộc Tồn sạch sát tinh thì nâng lên nhánh thuận chuyển động mạnh; đổi Chi năm sẽ đổi cung có Lưu Thiên Mã; dừng đọc khi thiếu giờ sinh hoặc đổi phái.',
+        practicalCueVi: 'Chủ động lên phương án linh hoạt cho khả năng đi lại, thay đổi sắp xếp hoặc điều chỉnh kế hoạch ở mảng gắn với cung chứa Lưu Thiên Mã.',
+        meaning: `Lưu Thiên Mã đi vào cung ${luuMaPalace.palaceName} (${luuMaPalace.branchVi}, sạch Tuần/Triệt): nguồn ghi nhận dấu hiệu di chuyển, đi lại hoặc thay đổi nhịp sinh hoạt, công việc liên quan đến chủ đề cung này trong năm xem hạn. Đây là diễn ý tham khảo theo năm, không khẳng định biến cố bắt buộc xảy ra.`,
+        source: 'Tử Vi Đẩu Số Tân Biên, phần III mục 4.4 (L15968–15974, L15977–15981).',
       });
     }
   }

@@ -440,6 +440,7 @@ describe('Overnight Tân Biên Expansion (100 Rules: 40 Self/Wealth + 60 Career/
         p.majorStars = [];
         p.voChinhDieu = true;
         p.tamKhongTypes = [];
+        p.luuDongTinh = [];
         p.trangSinhLabel = 'Tràng Sinh';
       }
       const tieu = b.activeSheet.palacesByBranch.find((p) => p.branchIndex === tieuIdx)!;
