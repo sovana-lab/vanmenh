@@ -664,6 +664,28 @@ describe('Slice 4: Tử Bình Chân Thuyên (ZBZQ) Evaluators, Cross-Checks, 3-P
     });
     const unknownPacket = buildReadingEvidencePacket(unknownBundle, 'ban-than');
 
+    // QA #38-1: deterministic unknown-hour drafts MUST pass verifyReadingDraft cleanly across all 5 topics
+    // (safe phrase "12 cung Tử Vi" is stripped while genuine "sao Tử Vi" leaks remain blocked!)
+    for (const topic of GROUNDED_READING_TOPICS) {
+      const pkt = buildReadingEvidencePacket(unknownBundle, topic);
+      const detUnknown = buildDeterministicReadingDraft(pkt, []);
+      const okCheck = verifyReadingDraft(detUnknown, pkt, []);
+      expect(okCheck.ok, `deterministic-unknown:${topic}:${okCheck.violations.join(',')}`).toBe(true);
+    }
+
+    const starLeakUnknown: ReadingDraft = {
+      topic: 'ban-than',
+      verdict: 'thieu_can_cu',
+      claims: [],
+      crossCheckSummaryVi: '',
+      practicalImplicationVi: '',
+      supportingExcerptIds: [],
+      abstentionVi: 'Chưa có giờ sinh nhưng sao Tử Vi tọa thủ rất thuận lợi.',
+    };
+    const starLeakRes = verifyReadingDraft(starLeakUnknown, unknownPacket, []);
+    expect(starLeakRes.ok).toBe(false);
+    expect(starLeakRes.violations).toContain('unknown_hour_star_claim_forbidden:Tử Vi');
+
     const hostileUnknownTexts = [
       'Chưa có giờ sinh nhưng cung Phụ Mẫu tại chi Dần và cung Tật Ách tại chi Tý vẫn thuận.',
       'Chưa có giờ sinh nhưng cung Mệnh đóng ở Tý và cung Quan Lộc ở Mão.',

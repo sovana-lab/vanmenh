@@ -223,7 +223,7 @@ const SINGLE_MAJOR_EXPANSION_RULES: readonly SingleMajorRuleSpec[] = [
     brightnessRef: '3.6',
     branches: ['Hợi', 'Tý', 'Sửu'],
     brightnesses: ['Hãm', 'Đắc'],
-    direction: 'steady',
+    direction: 'undetermined',
     flipDetail: 'Thiên Cơ đơn thủ tại Hợi/Tý/Sửu khác với Tỵ/Ngọ/Mùi (Vượng/Đắc), và đổi hướng khi đồng cung Thái Âm, Cự Môn hoặc Thiên Lương',
     practicalCue: (b) => `Với Thiên Cơ tại Quan Lộc ${b}, chuẩn bị lộ trình tích lũy dài hơi ở mảng kỹ thuật hoặc thương mại thực tế giúp giảm áp lực khi bước đầu tiến chậm.`,
     meaning: 'Nguồn lưu ý nhịp tiến thân giai đoạn đầu dễ chậm và vất vả hơn, gợi hướng thực tế về thương mại hoặc kỹ thuật. Đây là điểm tham khảo theo điều kiện, không giới hạn thành tựu.',

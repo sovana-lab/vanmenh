@@ -8,6 +8,12 @@ import type {
   SourceExcerpt,
 } from '../../../shared/groundedReadingTypes';
 import { PlainReadingView } from '../src/components/plain-reading/PlainReadingView';
+import {
+  evaluateCareerCrossCheck,
+  evaluateWealthCrossCheck,
+} from '../src/components/plain-reading/baziCrossCheck';
+import type { GroundedReadingNote } from '../src/components/plain-reading/groundedNote';
+import type { WealthSourceReading } from '../src/components/plain-reading/wealthSourceReadings';
 import { createBlankBirthProfile, type BirthProfileState } from '../src/lib/urlState';
 import type { WebFullBundle } from '../src/types/viewModels';
 
@@ -299,5 +305,101 @@ describe('Slice 4 Web WASM/DOM: Independent ZBZQ Cross-Checks (ban-than, tai-die
       expect(fullText, mode).not.toMatch(/Lê Thị Kiểm Thử|Huế|Đà Nẵng|priv-slice4-dom/i);
       cleanup();
     }
+  });
+
+  it('QA #38-2 & #38-3 Regression: narrows 12.4 (Vũ–Phá) and 8.4/8.6/8.12 Hãm/mobile/slow-start notes so they NEVER flip to steady', async () => {
+    // Repro chart from #36/#38: 1993-10-26 17:15 female Hà Nội (Quan Lộc Tỵ Thiên Lương Hãm)
+    const reproBody = makeBirthBody({ year: 1993, month: 10, day: 26, hour: 17, gender: 'female' });
+    reproBody.birthInput.minute = 15;
+    reproBody.birthInput.birthLocation = 'Hà Nội';
+    const res = await handleChartBundleRequest(postJson('/api/chart/bundle', reproBody));
+    expect(res.status).toBe(200);
+    const bundle = (await res.json()) as WebFullBundle;
+
+    const nonSteadyCareerNotes: GroundedReadingNote[] = [
+      {
+        palace: 'Quan Lộc',
+        section: '8.12',
+        term: 'Thiên Lương',
+        condition: 'Thiên Lương đơn thủ tại Tỵ (Hãm)',
+        placementVi: 'Cung Quan Lộc tại chi Tỵ: Thiên Lương (Hãm).',
+        meaning: 'Dễ chóng chán công việc tĩnh tại và ưa dịch chuyển.',
+        flipConditionVi: 'Đổi ở chi khác.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.12.',
+      },
+      {
+        palace: 'Quan Lộc',
+        section: '8.4',
+        term: 'Vũ Khúc – Phá Quân',
+        condition: 'Vũ Khúc – Phá Quân đồng cung tại Tỵ (Hãm)',
+        placementVi: 'Cung Quan Lộc tại chi Tỵ: Vũ Khúc – Phá Quân (Hãm).',
+        meaning: 'Biến động, ưa khai phá.',
+        flipConditionVi: 'Đổi khi không đồng cung Phá Quân.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.4.',
+      },
+      {
+        palace: 'Quan Lộc',
+        section: '8.6',
+        term: 'Thiên Cơ – Thái Âm',
+        condition: 'Thiên Cơ – Thái Âm đồng cung tại Dần',
+        placementVi: 'Cung Quan Lộc tại chi Dần: Thiên Cơ – Thái Âm.',
+        meaning: 'Đổi vai trò hoặc làm việc linh hoạt.',
+        flipConditionVi: 'Đổi ở chi khác.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.6.',
+      },
+      {
+        palace: 'Quan Lộc',
+        section: '8.6',
+        term: 'Thiên Cơ',
+        condition: 'Thiên Cơ đơn thủ tại Hợi, độ Hãm',
+        placementVi: 'Cung Quan Lộc tại chi Hợi: Thiên Cơ (Hãm).',
+        meaning: 'Nhịp tiến thân giai đoạn đầu chậm.',
+        flipConditionVi: 'Đổi ở Tỵ/Ngọ/Mùi.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.6.',
+      },
+    ];
+
+    for (const note of nonSteadyCareerNotes) {
+      const cc = evaluateCareerCrossCheck(bundle, undefined, [note], true)!;
+      expect(cc, `${note.section}:${note.term}`).toBeDefined();
+      expect(cc.tuviDirection, `${note.section}:${note.term}`).toBe('undetermined');
+      expect(cc.verdict, `${note.section}:${note.term}`).toBe('thieu_can_cu');
+    }
+
+    // Positive steady 8.12 (Sửu/Mùi) and 8.6 (Tỵ/Ngọ/Mùi) still classify as steady
+    const steadyLuong: GroundedReadingNote = {
+      palace: 'Quan Lộc',
+      section: '8.12',
+      term: 'Thiên Lương',
+      condition: 'Thiên Lương đơn thủ tại Sửu',
+      placementVi: 'Cung Quan Lộc tại chi Sửu: Thiên Lương (Vượng).',
+      meaning: 'Chuyên môn phục vụ, hướng dẫn.',
+      flipConditionVi: 'Đổi ở Tỵ/Hợi.',
+      source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.12.',
+    };
+    expect(evaluateCareerCrossCheck(bundle, undefined, [steadyLuong], true)!.tuviDirection).toBe('steady');
+
+    // QA #38-2: 12.4 Vũ Khúc – Phá Quân (Tỵ/Hợi Hãm) NEVER classifies as steady, while 12.4 Vũ Khúc (Thìn/Tuất Miếu) stays steady
+    const vuPhaWealth: WealthSourceReading = {
+      palace: 'Tài Bạch',
+      section: '12.4',
+      star: 'Vũ Khúc – Phá Quân',
+      placementVi: 'Cung Tài Bạch tại chi Tỵ: Vũ Khúc – Phá Quân (Hãm).',
+      reading: 'Giai đoạn đầu khó đọng tiền.',
+      source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 12.4.',
+      flipConditionVi: 'Đổi ở Thìn/Tuất đơn thủ.',
+    };
+    expect(evaluateWealthCrossCheck(bundle, [vuPhaWealth], true)!.tuviDirection).toBe('undetermined');
+
+    const vuKhucMieuWealth: WealthSourceReading = {
+      palace: 'Tài Bạch',
+      section: '12.4',
+      star: 'Vũ Khúc',
+      placementVi: 'Cung Tài Bạch tại chi Thìn: Vũ Khúc (Miếu).',
+      reading: 'Nguồn lực tài chính rõ nét.',
+      source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 12.4.',
+      flipConditionVi: 'Đổi khi đồng cung Phá Quân.',
+    };
+    expect(evaluateWealthCrossCheck(bundle, [vuKhucMieuWealth], true)!.tuviDirection).toBe('steady');
   });
 });

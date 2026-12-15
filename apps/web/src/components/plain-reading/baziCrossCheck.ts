@@ -491,7 +491,19 @@ function classifyTuViCareer(
       dirs.add(n.condition.includes('Thái Dương và Thái Âm') ? 'steady' : 'friction');
     } else if (n.section === '8.1') {
       dirs.add(n.term.includes('Phá Quân') ? 'friction' : 'steady');
-    } else if (['8.4', '8.6', '8.7', '8.12', '8.15', '8.18'].includes(n.section)) {
+    } else if (n.section === '8.4') {
+      if (!n.term.includes('Phá Quân') && !n.condition.includes('Hãm')) dirs.add('steady');
+    } else if (n.section === '8.6') {
+      if (
+        !/Hãm|Dần|Hợi|Tý|Sửu/.test(n.condition) &&
+        !n.term.includes('Thái Âm') &&
+        !n.term.includes('Cự Môn')
+      ) {
+        dirs.add('steady');
+      }
+    } else if (n.section === '8.12') {
+      if (!/Hãm|Tỵ|Hợi/.test(n.condition)) dirs.add('steady');
+    } else if (['8.7', '8.15', '8.18'].includes(n.section)) {
       dirs.add('steady');
     }
     // 8.3 (Thiên Đồng Tỵ/Hợi), 8.22 (Thiên Mã), 8.39 (Bạch Hổ–Tấu Thư) are scope/mobility cues, not steady/friction polarity.
@@ -827,7 +839,12 @@ export function evaluateSelfCrossCheck(
 function classifyTuViWealth(wealth: readonly WealthSourceReading[]): IndependentDirection {
   const dirs = new Set<'steady' | 'friction'>();
   for (const w of wealth) {
-    if (w.section === '12.29' || w.section === '7.25' || w.section === '7.7' || w.section === '12.4') {
+    if (
+      w.section === '12.29' ||
+      w.section === '7.25' ||
+      w.section === '7.7' ||
+      (w.section === '12.4' && w.star !== 'Vũ Khúc – Phá Quân' && !w.placementVi.includes('Hãm'))
+    ) {
       dirs.add('steady');
     } else if (w.section === '12.23') {
       dirs.add('friction');

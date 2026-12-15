@@ -148,6 +148,7 @@ function escapeRegExp(s: string): string {
 function stripTuViSystemMentionsStrict(text: string): string {
   return text
     .replace(/Tử\s+Vi\s+Đẩu\s+Số(?:\s+Tân\s+Biên|\s+Toàn\s+Thư)?/gi, ' ')
+    .replace(/12\s+cung\s+Tử\s+Vi(?![\p{L}])/giu, ' ')
     .replace(/(?:cả|giữa|phần|hệ|khung|phái|môn|lẫn|với|theo|của)\s+Tử\s+Vi(?![\p{L}])/giu, ' ')
     .replace(/(?<![\p{L}])Tử\s+Vi\s+(?:và\s+Bát\s+Tự|lẫn\s+Bát\s+Tự|độc\s+lập)/giu, ' ');
 }
