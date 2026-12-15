@@ -16,6 +16,7 @@ import type { BirthProfileState } from '../../lib/urlState';
 import type { WebFullBundle } from '../../types/viewModels';
 import { InlineStarRatingBar, type FeedbackChartContext } from '../FeedbackWidget';
 import { LifeCardSheetBody } from './LifeCardSheet';
+import { careerSourceComparison } from './careerSourceComparison';
 import {
   buildPlainReadingModel,
   dateOnlySymbols,
@@ -172,6 +173,11 @@ export function PlainReadingView(props: PlainReadingViewProps) {
                   <Icon size={18} aria-hidden="true" className="text-[var(--astral-gold-ink)]" />{card.titleVi}
                 </h3>
                 <LifeCardSheetBody card={card} onOpenBoardPalace={onOpenBoard} />
+                {card.id === 'su-nghiep' && (
+                  <p data-testid="career-source-comparison" className="vm-plain-prose text-[var(--ink-secondary)]">
+                    {careerSourceComparison(bundle.bazi, Boolean(card.scholarlyBasis.sourceNoteVi), bundle.effectiveShichenBranch !== null)}
+                  </p>
+                )}
               </section>
             );
           })}
