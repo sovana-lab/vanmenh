@@ -203,9 +203,23 @@ export function PlainReadingView(props: PlainReadingViewProps) {
               <section data-testid="plain-life-card-su-nghiep" className="min-w-0 space-y-3">
                 {chapter.reviewedCard && <><h3 className="font-display text-lg font-bold">{chapter.reviewedCard.titleVi}</h3>{renderReviewedCardContext('su-nghiep', 'Quan Lộc', chapter.reviewedCard.scholarlyBasis.sourceNoteVi)}<LifeCardSheetBody card={chapter.reviewedCard} onOpenBoardPalace={onOpenBoard} /></>}
                 {renderNotes(chapter.notes)}
-                {chapter.baziComparison && <div className="space-y-1">
+                {chapter.baziComparison && <div className="space-y-2">
                   <p className="text-sm font-semibold">Bát Tự — quan sát cùng chủ đề nghề</p>
                   <p data-testid="career-source-comparison" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.baziComparison}</p>
+                  {chapter.baziCrossCheck && (
+                    <div data-testid="career-bazi-crosscheck" className="space-y-1.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] p-3">
+                      <p className="m-0 text-sm font-semibold text-[var(--ink-deep)]">{chapter.baziCrossCheck.verdictLabelVi}</p>
+                      <p className="m-0 vm-plain-prose text-[var(--ink-secondary)]">{chapter.baziCrossCheck.baziSummaryVi}</p>
+                      <p className="m-0 vm-plain-prose text-[var(--ink-secondary)]">{chapter.baziCrossCheck.comparisonSummaryVi}</p>
+                      <details>
+                        <summary className="vm-plain-link">Xem cơ sở đối chiếu Bát Tự (nghề)</summary>
+                        <div className="space-y-1 pt-1">
+                          <p className="vm-plain-prose">{chapter.baziCrossCheck.baziSourceVi}</p>
+                          <p className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.baziCrossCheck.flipConditionVi}</p>
+                        </div>
+                      </details>
+                    </div>
+                  )}
                 </div>}
                 {!chapter.supported && <p data-testid="chapter-abstention-nghe" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.abstentionVi}</p>}
               </section>
@@ -231,9 +245,23 @@ export function PlainReadingView(props: PlainReadingViewProps) {
               <section data-testid="plain-life-card-tinh-cam" className="min-w-0 space-y-3">
                 {chapter.reviewedCard && <><h3 className="font-display text-lg font-bold">{chapter.reviewedCard.titleVi}</h3>{renderReviewedCardContext('tinh-cam', 'Phu Thê', chapter.reviewedCard.scholarlyBasis.sourceNoteVi)}<LifeCardSheetBody card={chapter.reviewedCard} onOpenBoardPalace={onOpenBoard} /></>}
                 {renderNotes(chapter.notes)}
-                {chapter.baziComparison && <div className="space-y-1">
+                {chapter.baziComparison && <div className="space-y-2">
                   <p className="text-sm font-semibold">Bát Tự — quan sát cùng chủ đề tình cảm</p>
                   <p data-testid="relationship-source-comparison" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.baziComparison}</p>
+                  {chapter.baziCrossCheck && (
+                    <div data-testid="relationship-bazi-crosscheck" className="space-y-1.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] p-3">
+                      <p className="m-0 text-sm font-semibold text-[var(--ink-deep)]">{chapter.baziCrossCheck.verdictLabelVi}</p>
+                      <p className="m-0 vm-plain-prose text-[var(--ink-secondary)]">{chapter.baziCrossCheck.baziSummaryVi}</p>
+                      <p className="m-0 vm-plain-prose text-[var(--ink-secondary)]">{chapter.baziCrossCheck.comparisonSummaryVi}</p>
+                      <details>
+                        <summary className="vm-plain-link">Xem cơ sở đối chiếu Bát Tự (tình cảm)</summary>
+                        <div className="space-y-1 pt-1">
+                          <p className="vm-plain-prose">{chapter.baziCrossCheck.baziSourceVi}</p>
+                          <p className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.baziCrossCheck.flipConditionVi}</p>
+                        </div>
+                      </details>
+                    </div>
+                  )}
                 </div>}
                 {!chapter.supported && <p data-testid="chapter-abstention-tinh-cam" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.abstentionVi}</p>}
               </section>

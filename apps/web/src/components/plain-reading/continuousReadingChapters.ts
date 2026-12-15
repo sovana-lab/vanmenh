@@ -1,6 +1,11 @@
 import type { BirthProfileState } from '../../lib/urlState';
 import type { WebFullBundle } from '../../types/viewModels';
 import { annualScopeReading } from './annualScopeReading';
+import {
+  evaluateCareerCrossCheck,
+  evaluateRelationshipCrossCheck,
+  type IndependentCrossCheck,
+} from './baziCrossCheck';
 import { careerMonthFacts, careerSourceComparison } from './careerSourceComparison';
 import { careerRelationshipSourceReadings } from './careerRelationshipSourceReadings';
 import { menhThanReading } from './menhThanReading';
@@ -22,6 +27,7 @@ export interface ContinuousChapter {
   notes: ReturnType<typeof careerRelationshipSourceReadings>;
   wealth: ReturnType<typeof wealthSourceReadings>;
   baziComparison?: string;
+  baziCrossCheck?: IndependentCrossCheck;
   healthBranchVi?: string;
   annual?: { reading?: string; source?: string; positionText?: string };
 }
@@ -55,10 +61,13 @@ export function buildContinuousReadingChapters(bundle: WebFullBundle, profile: B
   const careerComparison = careerSupported && hasHour
     ? careerSourceComparison(bundle.bazi, true, true) ?? careerMonthFacts(bundle.bazi, true, true)
     : undefined;
+  const careerCrossCheck = careerSupported && hasHour
+    ? evaluateCareerCrossCheck(bundle, careerCard, careerNotes, true)
+    : undefined;
   chapters.push({
     id: 'nghe', titleVi: 'Nghề', supported: careerSupported,
     abstentionVi: careerSupported ? undefined : 'Chưa có quy tắc nguồn đã rà cho chủ đề nghề ở lá số này.',
-    reviewedCard: careerCard, notes: careerNotes, wealth: [], baziComparison: careerComparison,
+    reviewedCard: careerCard, notes: careerNotes, wealth: [], baziComparison: careerComparison, baziCrossCheck: careerCrossCheck,
   });
 
   const wealth = wealthSourceReadings(bundle);
@@ -75,10 +84,13 @@ export function buildContinuousReadingChapters(bundle: WebFullBundle, profile: B
   const relationshipComparison = relationshipSupported && hasHour
     ? relationshipSourceComparison(bundle.bazi, true, true)
     : undefined;
+  const relationshipCrossCheck = relationshipSupported && hasHour
+    ? evaluateRelationshipCrossCheck(bundle, relationshipCard, relationshipNotes, true)
+    : undefined;
   chapters.push({
     id: 'tinh-cam', titleVi: 'Tình cảm', supported: relationshipSupported,
     abstentionVi: relationshipSupported ? undefined : 'Chưa có quy tắc nguồn đã rà cho Phu Thê ở lá số này.',
-    reviewedCard: relationshipCard, notes: relationshipNotes, wealth: [], baziComparison: relationshipComparison,
+    reviewedCard: relationshipCard, notes: relationshipNotes, wealth: [], baziComparison: relationshipComparison, baziCrossCheck: relationshipCrossCheck,
   });
 
   chapters.push({

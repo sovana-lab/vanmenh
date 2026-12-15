@@ -47,3 +47,12 @@ Nhóm kiểm thử offline liên quan đạt 17 tệp / 58 test, gồm continuou
   - `III.3.2.16–18` vẫn giữ nguyên trạng thái `thieu_ban_nguon` (`blocked_source_missing`).
 - **Bảng trạng thái 5 tầng theo lô điều kiện:** lưu riêng tại [tan-bien-condition-batches-2026-12-15.csv](tan-bien-condition-batches-2026-12-15.csv), tách rõ `đã định vị nguồn` / `đã rà điều kiện` / `đã đưa lên bài đọc` / `đã kiểm bằng WASM và giao diện` / `thiếu bản nguồn`.
 
+## Lô 3 · Đối chiếu Bát Tự độc lập trên cùng câu hỏi Nghề và Tình cảm
+
+- **Nguồn Bát Tự độc lập (`baziCrossCheck.ts`):** dùng trực tiếp **Tử Bình Chân Thuyên** (`Luận dụng thần`, `Luận dụng thần thành bại cứu ứng`, `Luận dụng thần biến hóa`, `Luận hình xung hội hợp giải pháp`, và `Luận thê tử` dòng 294–298); tuyệt đối không dùng Tân Biên làm nguồn Bát Tự, không gán nhãn tốt/xấu cố định. Tương tác chi (lục xung, tương hình Tý–Mão, tự hình, tam hình đủ bộ, lục hợp, bán tam hợp, lục hại, lục phá) được tính tất định trực tiếp từ bốn trụ để không bị đánh lừa khi thiếu interaction catalog.
+- **Chỉ chốt `Cùng hướng` / `Khác hướng` / `Thiếu căn cứ` khi đủ tiền đề chứng minh:**
+  - *Nghề (WASM + DOM):* `1991-01-12 22:00` → **Cùng hướng** (Thiên Tướng Đắc Quan Lộc Tỵ + Chính Quan cách Quan–Ấn tương sinh); `1992-05-05 00:00` → **Cùng hướng** (Thiên Tướng Hãm Dậu + Ấn khinh phùng Tài); `1990-01-25 04:00` → **Khác hướng** (Thiên Tướng Hãm Mão vs Chính Ấn cách Quan–Ấn song toàn); `1992-07-05 12:00` → **Khác hướng** (Thiên Tướng Đắc Tỵ vs Chính Tài cách bị tự hình chi tháng); phản ví dụ `1994-06-04 04:00` và `1990-07-05 16:00` (vừa xung/bán hình vừa hội hợp) → **Thiếu căn cứ**.
+  - *Tình cảm (WASM + DOM):* `1990-03-15 00:00` → **Cùng hướng** (Hóa Kỵ Phu Thê Sửu + tọa hạ tương hình Tý–Mão không hợp giải); `1991-09-05 08:00` → **Khác hướng** (Tử Vi–Thiên Phủ Phu Thê Dần vs Dần–Thân lục xung chi ngày không hợp giải); `1990-07-15 08:00` → **Khác hướng** (Liêm–Tướng Phu Thê Tý vs Thiên Ấn cách + chi ngày Chính Quan không hình/xung/phá/hại và không Tài phá Ấn); `1990-07-05 04:00` → **Thiếu căn cứ**.
+- **Kiểm tra độc lập hai hệ:** thay đổi cung Quan Lộc Tử Vi không làm thay đổi `baziDirection`/`baziSummaryVi` mà chỉ đổi kết luận đối chiếu (`cùng hướng` → `khác hướng`); xóa `bazi.interactions` vẫn phát hiện đúng lục xung bốn trụ; thiếu giờ sinh ẩn hoàn toàn khối đối chiếu. Giữ nguyên khối quan sát cũ `career-source-comparison` và `relationship-source-comparison` để bảo toàn ranh giới hồi quy.
+
+
