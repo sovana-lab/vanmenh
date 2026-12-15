@@ -169,6 +169,11 @@ describe('V2-M6b PrintFullDossier, BaziLiuyaoPanel & RetinaPosterModal INVARIANT
     expect(screen.getByTestId('print-invariant-summary')).toBeTruthy();
     const exactRef = createMockBundle();
     expect(container.textContent).toContain('CHẾ ĐỘ BẢO TOÀN · CHƯA KHÓA GIỜ SINH');
+    expect(container.textContent).toContain('HỒ SƠ THEO NGÀY (CHƯA KHÓA GIỜ SINH)');
+    expect(container.textContent).toContain('3 trụ theo ngày (Năm · Tháng · Ngày)');
+    expect(container.textContent).not.toContain('3 TRỤ BẤT BIẾN');
+    expect(container.textContent).not.toContain('0% suy đoán');
+    expect(container.textContent).toContain('12:00');
     expect(container.textContent).toContain('Chưa rõ · Chưa khóa giờ');
     expect(container.textContent).not.toContain(exactRef.activeSheet.cucNameVi);
     expect(container.textContent).not.toContain(exactRef.temporal.trueSolarTime.formattedTime);

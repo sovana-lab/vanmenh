@@ -467,12 +467,15 @@ describe('Phase 2 QA & Security Regressions', () => {
     expect(outOfRangeYear!.profile.targetYear).toBe(fallbackYear);
     expect(outOfRangeYear!.profile.lockedShichenBranch).toBeNull();
 
-    // Valid edge values preserved
+    // A bare lock carries no provenance, so it is dropped instead of promoted.
     const validEdges = parseProfileFromUrl('#y=1992&m=3&d=9&loc=Hu%E1%BA%BF&yr=2100&lock=0');
     expect(validEdges!.profile.targetYear).toBe(2100);
-    expect(validEdges!.profile.lockedShichenBranch).toBe(0);
+    expect(validEdges!.profile.lockedShichenBranch).toBeNull();
 
-    const validLock11 = parseProfileFromUrl('#y=1992&m=3&d=9&loc=Hu%E1%BA%BF&yr=1900&lock=11');
+    // Valid edge values are preserved when a person chose the branch.
+    const validLock11 = parseProfileFromUrl(
+      '#y=1992&m=3&d=9&loc=Hu%E1%BA%BF&yr=1900&lock=11&hs=manual',
+    );
     expect(validLock11!.profile.targetYear).toBe(1900);
     expect(validLock11!.profile.lockedShichenBranch).toBe(11);
   });

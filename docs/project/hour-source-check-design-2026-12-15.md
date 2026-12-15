@@ -33,14 +33,29 @@ Probe tạm (đã xoá) gọi `computeServerChartBundle` với `lateZiPolicy: 'n
 
 Vì vậy không được gọi Năm–Tháng–Ngày là "ba trụ bất biến" chỉ vì placeholder 12:00. Nhãn UI đổi thành "3 trụ theo ngày · chưa khóa giờ" kèm cảnh báo tiết khí/23–01; payload agent thêm `bazi.basis` (`NOON_PLACEHOLDER`) và `caveatVi`. Cùng một canh chưa chắc cùng trụ: canh Tý vắt 23:00–00:59 có thể khác Trụ Ngày, nên màn mới không mở khóa khung.
 
+## Lô chốt 2 (sau `3b6d2d3`, commit local)
+
+Hai đường hiểu nhầm còn lại đã xử lý, vẫn offline và không đổi contract mạng:
+
+- **Bản in:** `PrintFullDossier` đổi tiêu đề thành `HỒ SƠ THEO NGÀY (CHƯA KHÓA GIỜ SINH)`, mục `3 trụ theo ngày`, bỏ câu "0% suy đoán bừa" và "bất biến"; thêm cảnh báo tính tại 12:00, có thể đổi gần tiết khí hoặc khi sinh 23:00–23:59. Test DOM offline trong `v2-m6-invariant-print` kiểm cả nhãn mới lẫn việc không còn `3 TRỤ BẤT BIẾN`/`0% suy đoán`.
+- **`lock=` cũ:** parser chỉ giữ khóa khung khi link không có đồng hồ và `hs=entered|manual`. Khóa trần (không `hs`) hoặc `hs=estimated` bị hạ về đọc ngày; đồng hồ ghi rõ luôn thắng khóa khung và không bị xóa. `normalizeBirthProfile` cũng bỏ khóa không có bằng chứng người chọn. Không tự gắn `hospitalVerifiedHour`.
+- **Test mới:** `legacy-lock-link` 5 ca (khóa trần → date-only; `h=23&min=30&hs=entered&lock=0` giữ 23:30 và bỏ khóa; link có giờ nhưng không provenance vẫn giữ giờ, không gọi `fetch`; estimated bị bỏ, manual được giữ; round-trip nhánh manual). `hopban-hour-source` thêm ca 23:30 cho cả hai người, xác nhận nút gọi `fetchHopBan` đúng một lần và không có `fetch` mạng. `qa-phase2-regression` và `ui-and-poster` cập nhật theo luật mới (khóa trần bị bỏ; ca nhánh dùng `hs=manual`).
+- **Regression kernel tiết khí:** `tests/server/hour-jieqi-boundary.test.ts` giữ 3 ca ổn định: `1990-06-15` 00:30 = 12:00; 23:30 đổi Trụ Ngày; `1985-02-04` (Lập Xuân) đổi Năm và Tháng. Không còn là probe tạm.
+
+### Kiểm chứng lô 2
+
+- Web 8 tệp, 53 test đạt: `legacy-lock-link` 5, `hopban-hour-source` 4, `hour-provenance` 5, `hour-source-check` 4, `birth-integrity` 10, `v2-m6-invariant-print` 5, cùng `qa-phase2-regression` và `ui-and-poster`.
+- Server: `hour-jieqi-boundary` 3 + `hour-oracle-real` 3 đạt; bộ hợp đồng giờ trước đó 12/12 vẫn giữ.
+- `pnpm run typecheck` đạt; `pnpm run build` đạt, entry chính 240.74 kB (< 280,000 B); `assertBuiltBundleSecurity()` đạt. `test:guardrails` đạt (script tự dựng harness cục bộ, không mở preview).
+
 ### Chưa xong (tách riêng, không tự làm lớn)
 
 - So sánh khoảng thật (đầu/cuối/qua ngày) chưa có contract và engine; UI chỉ đọc ngày.
 - Chưa có `hourProvenance` `DOCUMENTED/REPORTED_*`; trần câu đối chiếu phía server chưa làm; API khảo cũ vẫn tồn tại.
-- URL cũ còn nhận `lock=`; parser chưa chặn khóa khung 23–01.
-- `PrintFullDossier` vẫn in "3 Trụ bất biến" — chưa sửa trong lát cắt này.
+- Khóa khung Tý 23–01 vẫn có thể được chọn thủ công; hiện chỉ ghi nhãn "tự chọn", chưa có kiểm riêng cho Tý muộn/giờ Mặt Trời thật.
+- `apps/web/tests/e2e/hour-integrity.e2e.mjs` còn kịch bản quiz cũ ("Thử tìm giờ sinh", so sánh hai khung) nên đã lệch UI; chưa viết lại và chưa chạy browser.
 - Life events còn trong API/component cũ (không còn đường UI từ East).
 - Fixture "Sovana 14/14 F1/F2, C1/C2" không có trong worktree này; không dùng làm payload UI.
-- Chưa chạy build/bundle budget, E2E/Axe live; không mở localhost theo yêu cầu.
+- Chưa chạy E2E/Axe live; không mở localhost/preview theo yêu cầu.
 - Chưa có bằng chứng độ chính xác giờ sinh; không dùng số "100%" của benchmark.
 

@@ -260,7 +260,7 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
           <>
             <header className="vm-print-header">
               <div>
-                <strong>VẬN MỆNH · HỒ SƠ BẢO TOÀN (3 TRỤ BẤT BIẾN)</strong>
+                <strong>VẬN MỆNH · HỒ SƠ THEO NGÀY (CHƯA KHÓA GIỜ SINH)</strong>
               </div>
               <div>
                 Lưu Niên {profile.targetYear} · Mã kiểm chứng {bundle.chartSha256.slice(0, 16)}
@@ -276,8 +276,9 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
               </div>
               <p className="vm-print-prose" style={{ marginTop: '6pt' }}>
                 Giờ sinh chưa được xác nhận nên hồ sơ bản in tạm ẩn bản đồ 12 cung Tử Vi, Cục số,
-                Mệnh Chủ / Thân Chủ và Giờ Mặt Trời Thật để bảo đảm 0% suy đoán bừa. Chỉ lưu trữ các
-                yếu tố bất biến theo ngày – tháng – năm sinh.
+                Mệnh Chủ / Thân Chủ và Giờ Mặt Trời Thật. Chỉ lưu trữ phần suy ra từ ngày – tháng –
+                năm sinh, tính tại 12:00. Ba trụ này có thể đổi nếu ngày sinh gần ranh giới tiết khí
+                hoặc giờ sinh nằm trong 23:00–23:59.
               </p>
               <dl className="vm-print-center-dl">
                 <div>
@@ -299,7 +300,7 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
                   <dd>{temporal.location.canonicalName}</dd>
                 </div>
                 <div>
-                  <dt>3 Trụ bất biến (Năm · Tháng · Ngày)</dt>
+                  <dt>3 trụ theo ngày (Năm · Tháng · Ngày)</dt>
                   <dd>
                     {temporal.pillars.baziYearPillar.labelVi} ·{' '}
                     {temporal.pillars.baziMonthPillar.labelVi} · {temporal.pillars.dayPillar.labelVi}

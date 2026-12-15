@@ -456,6 +456,9 @@ export function normalizeBirthProfile(raw: Partial<BirthProfileState>): BirthPro
   const mode = normalizeHourCertaintyMode(raw.hourCertaintyMode);
   const lock = raw.lockedShichenBranch;
   const validLock = typeof lock === 'number' && Number.isInteger(lock) && lock >= 0 && lock < 12;
+  // Saved or shared branches with no provenance came from the old quiz. Keep a
+  // branch only when a person chose it, so an estimate never reads as an hour.
+  const lockHasUserEvidence = raw.hourOrigin === 'entered' || raw.hourOrigin === 'manual';
   const hourCertaintyMode = !exact && mode === 'EXACT_TIME' && raw.hasBirthDate !== false
     ? 'UNKNOWN' : mode;
   return {
@@ -464,7 +467,7 @@ export function normalizeBirthProfile(raw: Partial<BirthProfileState>): BirthPro
     hasBirthTime: exact,
     hourOrigin: raw.hourOrigin ?? 'legacy',
     hospitalVerifiedHour: false,
-    lockedShichenBranch: validLock ? lock : null,
+    lockedShichenBranch: validLock && lockHasUserEvidence ? lock : null,
     ...(!exact && hourCertaintyMode === 'UNKNOWN' ? { hour: 12, minute: 0 } : {}),
     inputCalendarType: raw.inputCalendarType === 'lunar' ? 'lunar' : 'solar',
     lunarYear:
@@ -724,14 +727,20 @@ export function parseProfileFromUrl(input: string): {
     hourRaw >= 0 && hourRaw <= 23 && minuteRaw >= 0 && minuteRaw <= 59;
   const hourCertaintyMode = requestedMode === 'EXACT_TIME' && !hasClock ? 'UNKNOWN' : requestedMode;
   const origin = params.get('hs');
+  const hourOrigin = origin === 'manual' || origin === 'estimated' || origin === 'entered' ? origin : 'legacy';
   const birthTimeWindow = normalizeBirthTimeWindow(params.get('twin'));
 
   const lockParam = params.get('lock');
   const lockParsed =
     lockParam !== null && lockParam.trim() !== '' ? Number(lockParam) : Number.NaN;
+  const validLock =
+    Number.isInteger(lockParsed) && lockParsed >= 0 && lockParsed <= 11 ? lockParsed : null;
+  // A lock was the old quiz's self-estimated branch. It only survives when the
+  // link says a person chose it and carries no clock; otherwise it would turn
+  // an estimate into a reading. A recorded clock always wins over a branch.
   const lockedShichenBranch =
-    Number.isInteger(lockParsed) && lockParsed >= 0 && lockParsed <= 11
-      ? lockParsed
+    validLock !== null && !hasClock && (hourOrigin === 'entered' || hourOrigin === 'manual')
+      ? validLock
       : null;
 
   const stepRaw = Number(params.get('step') ?? 1);
@@ -761,7 +770,7 @@ export function parseProfileFromUrl(input: string): {
       fullName: maskName ? 'Ẩn danh' : sanitizedName,
       hasBirthDate: true,
       hasBirthTime: hourCertaintyMode === 'EXACT_TIME',
-      hourOrigin: origin === 'manual' || origin === 'estimated' || origin === 'entered' ? origin : 'legacy',
+      hourOrigin,
       lateZiPolicy: params.get('zi') === 'current-day' ? 'current-day' : 'next-day',
       gender: params.get('g') === 'female' ? 'female' : 'male',
       year,
