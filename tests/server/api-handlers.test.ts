@@ -13,18 +13,18 @@ import { ensureServerDataReady, getKbRules, getRectificationQuestions } from '..
 import { checkRateLimit, getRateLimitBucketCount, resetRateLimitStore } from '../../api/_lib/rateLimit.js';
 
 const DEMO_BIRTH_INPUT = {
-  name: 'Nguyễn Thanh Thế',
+  name: 'Nguyễn Minh Quân',
   gender: 'male',
-  year: 2006,
-  month: 8,
-  day: 31,
-  hour: 1,
-  minute: 45,
+  year: 1996,
+  month: 4,
+  day: 12,
+  hour: 2,
+  minute: 15,
   calendarMode: 'VN_HISTORICAL',
   leapMonthPolicy: 'keep',
   lateZiPolicy: 'next-day',
-  birthLocation: 'Thái Bình',
-  currentLocation: 'Hà Nội',
+  birthLocation: 'Hà Nội',
+  currentLocation: 'Đà Nẵng',
   activeSilo: 'nam-phai',
   targetYear: 2026,
   birthTimeMode: 'EXACT_TIME',
@@ -105,9 +105,9 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           mode: 'solar-to-lunar',
-          year: 2006,
-          month: 8,
-          day: 31,
+          year: 2020,
+          month: 6,
+          day: 10,
           calendarMode: 'VN_HISTORICAL',
         }),
       }),
@@ -115,8 +115,8 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
     expect(s2l.status).toBe(200);
     assertSecurityHeaders(s2l, 'POST /api/calendar/convert s2l');
     const s2lJson = (await s2l.json()) as { lunar: { lunarMonth: number; lunarDay: number; isLeapMonth: boolean } };
-    expect(s2lJson.lunar.lunarMonth).toBe(7);
-    expect(s2lJson.lunar.lunarDay).toBe(8);
+    expect(s2lJson.lunar.lunarMonth).toBe(4);
+    expect(s2lJson.lunar.lunarDay).toBe(19);
     expect(s2lJson.lunar.isLeapMonth).toBe(true);
 
     const l2s = await calendarConvertRoute.fetch(
@@ -203,8 +203,8 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
     expect(demoPalaces[8]?.minorStars.find((s) => s.name === 'Tiểu Hao')?.brightness).toBe('Đắc');
     expect(demoPalaces[9]?.minorStars.find((s) => s.name === 'Văn Xương')?.brightness).toBe('Bình');
     expect((bundle.activeSheet as Record<string, unknown>).yinYangLabelVi).toBe('Dương Nam');
-    expect((bundle.activeSheet as Record<string, unknown>).amDuongLyVi).toBe('Âm Dương Nghịch Lý');
-    expect((bundle.activeSheet as Record<string, unknown>).menhCucRelationVi).toBe('Mệnh Thổ sinh Cục Kim');
+    expect((bundle.activeSheet as Record<string, unknown>).amDuongLyVi).toBe('Âm Dương Thuận Lý');
+    expect((bundle.activeSheet as Record<string, unknown>).menhCucRelationVi).toBe('Mệnh Thủy sinh Cục Mộc');
     expect(Array.isArray((bundle.activeSheet as Record<string, unknown>).structuredPatterns)).toBe(true);
     expect(Array.isArray((bundle.activeSheet as Record<string, unknown>).luuNguyetSihua)).toBe(true);
     expect(((bundle.activeSheet as Record<string, unknown>).luuNguyetSihua as unknown[]).length).toBe(12);
@@ -285,7 +285,7 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
 
     // Verify M1 BaziChartIR enriched fields are surfaced
     expect(bundle.bazi.pillars[0]?.trangSinhVi).toBeTruthy();
-    expect(bundle.bazi.daiVanStartDetail?.nominalStartAge).toBe(4);
+    expect(bundle.bazi.daiVanStartDetail?.nominalStartAge).toBe(9);
     expect(bundle.bazi.phuUcDungThan?.dungThanElementVi).toBeTruthy();
     expect(bundle.bazi.phuUcDungThan?.kyThanElementsVi.length).toBeGreaterThan(0);
     expect(bundle.bazi.taiYuan?.labelVi).toBeTruthy();
@@ -372,7 +372,7 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
             ...DEMO_BIRTH_INPUT,
             name: 'Trần Thu Hà',
             gender: 'female',
-            year: 2007,
+            year: 1998,
             month: 4,
             day: 16,
             hour: 10,
@@ -632,7 +632,7 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
         new Request('http://localhost/api/calendar/convert', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ mode: 'solar-to-lunar', year: 2006, month: 8, day: 31, location: loc }),
+          body: JSON.stringify({ mode: 'solar-to-lunar', year: 1995, month: 6, day: 15, location: loc }),
         }),
       );
       expect(calCtrl.status).toBe(400);
@@ -832,9 +832,9 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
   });
 
   it('T3: rejects duplicate questionId replay (400 VALIDATION_ERROR) and out-of-cohort questionId injection (400 INVALID_RECTIFICATION_ANSWER) on POST /api/rectification/step', async () => {
-    const unknown2006 = {
+    const unknownCohort1824 = {
       ...DEMO_BIRTH_INPUT,
-      year: 2006,
+      year: 2005,
       birthTimeMode: 'UNKNOWN',
       hospitalVerifiedHour: false,
     };
@@ -845,7 +845,7 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          birthInput: unknown2006,
+          birthInput: unknownCohort1824,
           answers: [
             { questionId: 'RB-1824-01', optionId: 'Y18_Q1_A' },
             { questionId: 'RB-1824-01', optionId: 'Y18_Q1_A' },
@@ -858,13 +858,13 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
     const dupBody = (await dupRes.json()) as { error?: { code?: string; message?: string } };
     expect(dupBody.error?.code).toBe('VALIDATION_ERROR');
 
-    // 2. Out-of-cohort questionId (41_PLUS RB-41P-01 for year 2006 age 20) -> HTTP 400 INVALID_RECTIFICATION_ANSWER
+    // 2. Out-of-cohort questionId (41_PLUS RB-41P-01 for year 2005 age 21) -> HTTP 400 INVALID_RECTIFICATION_ANSWER
     const crossCohortRes = await rectStepRoute.fetch(
       new Request('http://localhost/api/rectification/step', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          birthInput: unknown2006,
+          birthInput: unknownCohort1824,
           answers: [{ questionId: 'RB-41P-01', optionId: 'S41_Q1_A' }],
         }),
       }),

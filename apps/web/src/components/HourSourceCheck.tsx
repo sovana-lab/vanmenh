@@ -40,13 +40,27 @@ const lateConvention = (bundle: WebFullBundle) => {
   if (policy === 'current-day') return 'giữ ngày sinh';
   return null;
 };
+const isCivilLateZi = (bundle: WebFullBundle, branch: string): boolean => {
+  const civilTime = bundle.temporal?.civilTime as
+    | (NonNullable<WebFullBundle['temporal']['civilTime']> & { isLateZi?: boolean; hour?: number })
+    | undefined;
+  if (typeof civilTime?.isLateZi === 'boolean') return civilTime.isLateZi;
+  if (typeof civilTime?.hour === 'number') return civilTime.hour === 23 && branch === 'Tý';
+  const formattedMatch = /^(\d{2}):/.exec(civilTime?.formattedTime ?? '');
+  if (formattedMatch) return Number(formattedMatch[1]) === 23 && branch === 'Tý';
+  const isoMatch = /T(\d{2}):/.exec(bundle.temporal?.inputEcho?.isoWallClock ?? '');
+  if (isoMatch) return Number(isoMatch[1]) === 23 && branch === 'Tý';
+  return false;
+};
 const engineSideLabel = (bundle: WebFullBundle): string | null => {
   const trueSolar = bundle.temporal?.timeMode === 'true-solar';
   const branch = trueSolar
     ? bundle.temporal?.trueSolarTime?.shichenBranchVi
     : (bundle.temporal?.civilTime?.shichenBranchVi ?? bundle.temporal?.trueSolarTime?.shichenBranchVi ?? bundle.bazi?.pillars?.[3]?.branchVi);
   if (!branch) return null;
-  const late = bundle.temporal?.trueSolarTime?.isLateZi === true;
+  const late = trueSolar
+    ? bundle.temporal?.trueSolarTime?.isLateZi === true
+    : isCivilLateZi(bundle, branch);
   const convention = late ? lateConvention(bundle) : null;
   if (late && !convention) return null;
   return `canh ${branch} (${trueSolar ? 'giờ Mặt Trời thật' : 'giờ đồng hồ'}${late ? `, Tý muộn theo quy ước ${convention}` : ''})`;
@@ -164,7 +178,7 @@ export function HourSourceCheck({ profile, onChange, onRead }: {
   };
   const dateOnly = () => {
     onChange({ hasBirthTime: false, hourCertaintyMode: 'UNKNOWN',
-      hospitalVerifiedHour: false, lockedShichenBranch: null });
+      hourOrigin: undefined, hospitalVerifiedHour: false, lockedShichenBranch: null });
     onRead();
   };
   const useClock = () => {

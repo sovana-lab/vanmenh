@@ -544,5 +544,55 @@ describe('Independent Server Birth-Hour & Rectification QA (Offline Direct Handl
       expect(bundle.activeSheet.palacesByBranch).toEqual([]);
       expect(bundle.expertReport.mode).toBe('INVARIANT_ONLY');
     });
+
+    it('0 substantive questionnaire answers (empty or _NA only) + lifeEvent + headToHeadChoice NEVER auto-locks', async () => {
+      const allQuestionIds = getRectificationQuestions().map((q) => q.id);
+      const initPayload = await callRectStep({ birthInput: SYNTH_UNKNOWN_A, answers: [] });
+      expect(initPayload.nextQuestion).not.toBeNull();
+      const q0 = initPayload.nextQuestion!;
+      const naOpt =
+        q0.options.find((o) => o.id.endsWith('_NA')) ??
+        q0.options[q0.options.length - 1]!;
+
+      for (const profile of [SYNTH_UNKNOWN_A, SYNTH_WINDOW_B]) {
+        for (const answers of [[], [{ questionId: q0.id, optionId: naOpt.id }]] as const) {
+          for (const headToHeadChoice of ['A', 'B'] as const) {
+            const payload = await callRectStep({
+              birthInput: profile,
+              answers: [...answers],
+              lifeEvents: [{ year: 2019, category: 'RELOCATION' }],
+              headToHeadChoice,
+            });
+            expect(payload.status).not.toBe('LOCKED');
+            expect(['IN_PROGRESS', 'INVARIANT_INTERSECTION']).toContain(payload.status);
+            expect(payload.isInconclusive).toBe(true);
+            expect((payload as unknown as { lockedShichenBranch?: number | null }).lockedShichenBranch ?? null).toBeNull();
+
+            const allSkippedPayload = await callRectStep({
+              birthInput: profile,
+              answers: [...answers],
+              skippedQuestionIds: allQuestionIds.filter((id) => !answers.some((a) => a.questionId === id)),
+              lifeEvents: [{ year: 2019, category: 'RELOCATION' }],
+              headToHeadChoice,
+            });
+            expect(allSkippedPayload.status).toBe('INVARIANT_INTERSECTION');
+            expect(allSkippedPayload.isInconclusive).toBe(true);
+            expect((allSkippedPayload as unknown as { lockedShichenBranch?: number | null }).lockedShichenBranch ?? null).toBeNull();
+
+            const internal = evaluateRectificationStep({
+              birthInput: toValidatedInput(profile),
+              answers: [...answers],
+              lifeEvents: [{ year: 2019, category: 'RELOCATION' }],
+              headToHeadChoice,
+            });
+            expect(internal.ok).toBe(true);
+            if (internal.ok) {
+              expect(internal.payload.status).not.toBe('LOCKED');
+              expect(internal.state.lockedShichenBranch).toBeNull();
+            }
+          }
+        }
+      }
+    });
   });
 });

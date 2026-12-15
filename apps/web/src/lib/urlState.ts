@@ -436,8 +436,11 @@ export function hasExactClock(p: Partial<BirthProfileState>): boolean {
     Number.isInteger(p.minute) && p.minute! >= 0 && p.minute! <= 59;
 }
 
+// Note: hasExactClock stays provenance-neutral so HopBanModal can still display
+// its unconfirmed warning for legacy/estimated profiles; resolution/normalization
+// paths explicitly reject hourOrigin === 'estimated' as a confirmed clock.
 export function hasResolvedHour(profile: BirthProfileState): boolean {
-  return hasExactClock(profile) || profile.lockedShichenBranch != null;
+  return (hasExactClock(profile) && profile.hourOrigin !== 'estimated') || profile.lockedShichenBranch != null;
 }
 
 export function mergeBirthProfileUpdate(profile: BirthProfileState, patch: Partial<BirthProfileState>): BirthProfileState {
@@ -445,14 +448,16 @@ export function mergeBirthProfileUpdate(profile: BirthProfileState, patch: Parti
     key => patch[key] !== undefined && patch[key] !== profile[key],
   );
   return changed ? { ...profile, ...patch, lockedShichenBranch: null, hospitalVerifiedHour: false,
-    ...(profile.lockedShichenBranch != null ? { hasBirthTime: false, hourCertaintyMode: 'UNKNOWN' as const } : {}) }
+    ...(profile.lockedShichenBranch != null
+      ? { hasBirthTime: false, hourCertaintyMode: 'UNKNOWN' as const, ...(patch.hourOrigin === undefined ? { hourOrigin: undefined } : {}) }
+      : {}) }
     : { ...profile, ...patch };
 }
 
 export function normalizeBirthProfile(raw: Partial<BirthProfileState>): BirthProfileState {
   const base = createBlankBirthProfile();
   const merged = { ...base, ...raw };
-  const exact = hasExactClock(raw);
+  const exact = hasExactClock(raw) && raw.hourOrigin !== 'estimated';
   const mode = normalizeHourCertaintyMode(raw.hourCertaintyMode);
   const lock = raw.lockedShichenBranch;
   const validLock = typeof lock === 'number' && Number.isInteger(lock) && lock >= 0 && lock < 12;
@@ -582,11 +587,13 @@ export function serializeProfileToUrl(
   params.set('y', String(profile.year));
   params.set('m', String(profile.month));
   params.set('d', String(profile.day));
-  if (hasExactClock(profile) || profile.hourCertaintyMode === 'TIME_WINDOW') {
+  if ((hasExactClock(profile) && profile.hourOrigin !== 'estimated') || profile.hourCertaintyMode === 'TIME_WINDOW') {
     params.set('h', String(profile.hour));
     params.set('min', String(profile.minute));
   }
-  if (profile.hourOrigin && profile.hourOrigin !== 'legacy') params.set('hs', profile.hourOrigin);
+  if (hasResolvedHour(profile) && profile.hourOrigin && profile.hourOrigin !== 'legacy') {
+    params.set('hs', profile.hourOrigin);
+  }
   if (profile.lateZiPolicy === 'current-day') params.set('zi', 'current-day');
   params.set('calin', profile.inputCalendarType);
   // ponytail: omit stale lunar params when calin=solar so preset ly=1968 never leaks into solar URLs
@@ -722,11 +729,12 @@ export function parseProfileFromUrl(input: string): {
   const lunarIsLeapMonth = params.get('lleap') === '1';
 
   const requestedMode = normalizeHourCertaintyMode(params.get('hmode'));
-  const hasClock = /^\d{1,2}$/.test(params.get('h') ?? '') && /^\d{1,2}$/.test(params.get('min') ?? '') &&
-    hourRaw >= 0 && hourRaw <= 23 && minuteRaw >= 0 && minuteRaw <= 59;
-  const hourCertaintyMode = requestedMode === 'EXACT_TIME' && !hasClock ? 'UNKNOWN' : requestedMode;
   const origin = params.get('hs');
   const hourOrigin = origin === 'manual' || origin === 'estimated' || origin === 'entered' ? origin : 'legacy';
+  const hasClock = /^\d{1,2}$/.test(params.get('h') ?? '') && /^\d{1,2}$/.test(params.get('min') ?? '') &&
+    hourRaw >= 0 && hourRaw <= 23 && minuteRaw >= 0 && minuteRaw <= 59 &&
+    hourOrigin !== 'estimated';
+  const hourCertaintyMode = requestedMode === 'EXACT_TIME' && !hasClock ? 'UNKNOWN' : requestedMode;
   const birthTimeWindow = normalizeBirthTimeWindow(params.get('twin'));
 
   const lockParam = params.get('lock');
@@ -775,8 +783,8 @@ export function parseProfileFromUrl(input: string): {
       year,
       month,
       day,
-      hour,
-      minute,
+      hour: !hasClock && hourCertaintyMode === 'UNKNOWN' ? 12 : hour,
+      minute: !hasClock && hourCertaintyMode === 'UNKNOWN' ? 0 : minute,
       inputCalendarType,
       lunarYear,
       lunarMonth,

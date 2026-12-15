@@ -210,21 +210,21 @@ describe('Multi-Tier Birth Hour Rectification Testbench (100% ChartIR-Driven, 0%
     }
   });
 
-  it('Tier 2 (Medium — Real User Case 7/1/2004, giờ Tý branch 0): 0 circadian questions asked, truthful answers converge to giờ Tý (branch 0), NOT giờ Hợi (branch 11)', () => {
-    const user2004Profile = makeBirthInput({
-      id: 'user-2004-01-07-ty',
-      fullName: 'Hồ Sơ Thực Chiến 7/1/2004',
+  it('Tier 2 (Medium — Synthetic Case 18/3/2005, giờ Tý branch 0): 0 circadian questions asked, truthful answers converge to giờ Tý (branch 0), NOT giờ Hợi (branch 11)', () => {
+    const syntheticNightProfile = makeBirthInput({
+      id: 'synthetic-2005-03-18-ty',
+      fullName: 'Hồ Sơ Mẫu Tổng Hợp 18/3/2005',
       gender: 'male',
-      year: 2004,
-      month: 1,
-      day: 7,
+      year: 2005,
+      month: 3,
+      day: 18,
       hour: 0,
       minute: 30,
       birthLocation: 'Hà Nội',
       hourCertaintyMode: 'UNKNOWN',
     });
 
-    const { finalPayload, askedQuestions } = runTruthfulSession(user2004Profile, 0);
+    const { finalPayload, askedQuestions } = runTruthfulSession(syntheticNightProfile, 0);
 
     // Zero circadian / shichen questions asked
     expect(askedQuestions.length).toBeGreaterThanOrEqual(2);
@@ -245,7 +245,7 @@ describe('Multi-Tier Birth Hour Rectification Testbench (100% ChartIR-Driven, 0%
     expect(finalPayload.evidenceTrace.some((e) => e.favoredBranches.includes('Giờ Tý'))).toBe(true);
 
     // Also verify optional candidateWindowBranches prior narrowing (e.g. user remembers night [11, 0, 1])
-    const narrowed = runTruthfulSession(user2004Profile, 0, {
+    const narrowed = runTruthfulSession(syntheticNightProfile, 0, {
       candidateWindowBranches: [11, 0, 1],
     });
     expect(narrowed.finalPayload.status).toBe('LOCKED');
@@ -254,15 +254,15 @@ describe('Multi-Tier Birth Hour Rectification Testbench (100% ChartIR-Driven, 0%
   });
 
   it('Tier 3 (Hard): Adjacent hours & Vô Chính Diệu charts trigger Top-2 Disambiguation and separate cleanly', () => {
-    const profile2004 = makeBirthInput({
-      year: 2004,
-      month: 1,
-      day: 7,
+    const syntheticHardProfile = makeBirthInput({
+      year: 2005,
+      month: 3,
+      day: 18,
       hourCertaintyMode: 'UNKNOWN',
     });
-    const charts = compile12CandidateChartsServer(profile2004);
+    const charts = compile12CandidateChartsServer(syntheticHardProfile);
 
-    // Verify 2004-01-07 has real Vô Chính Diệu branches (6 Ngọ, 10 Tuất, 11 Hợi)
+    // Verify 2005-03-18 has real Vô Chính Diệu branches
     const vcdBranches = charts
       .filter((c) => {
         const menh = c.ziweiNamPhai.palaces[c.ziweiNamPhai.menhBranch];
@@ -271,16 +271,16 @@ describe('Multi-Tier Birth Hour Rectification Testbench (100% ChartIR-Driven, 0%
       .map((c) => c.temporal.trueSolarTime.shichenBranch);
     expect(vcdBranches.length).toBeGreaterThanOrEqual(2);
 
-    // Every adjacent pair (0 vs 1) and VCD branches (10 vs 11) must converge cleanly to their exact true branch
+    // Every adjacent pair (0 vs 1) and VCD branches must converge cleanly to their exact true branch
     for (const branch of [0, 1, ...vcdBranches]) {
-      const { finalPayload } = runTruthfulSession(profile2004, branch);
-      expect(finalPayload.status, `2004-01-07 branch ${branch}`).toBe('LOCKED');
-      expect(finalPayload.topBranchIndex, `2004-01-07 branch ${branch}`).toBe(branch);
-      expect(finalPayload.isInconclusive, `2004-01-07 branch ${branch}`).toBe(false);
+      const { finalPayload } = runTruthfulSession(syntheticHardProfile, branch);
+      expect(finalPayload.status, `2005-03-18 branch ${branch}`).toBe('LOCKED');
+      expect(finalPayload.topBranchIndex, `2005-03-18 branch ${branch}`).toBe(branch);
+      expect(finalPayload.isInconclusive, `2005-03-18 branch ${branch}`).toBe(false);
     }
 
     // Directly test Top-2 Disambiguation when top1 (branch 0 Tý) and top2 (branch 1 Sửu) are neck-and-neck (ratio < 2.0)
-    const { session } = initServerRectificationSession(profile2004, charts);
+    const { session } = initServerRectificationSession(syntheticHardProfile, charts);
     const closeWeights = new Array(12).fill(5);
     closeWeights[0] = 480; // Tý
     closeWeights[1] = 420; // Sửu (ratio = 1.14 < 2.0)
@@ -317,9 +317,9 @@ describe('Multi-Tier Birth Hour Rectification Testbench (100% ChartIR-Driven, 0%
 
   it('Tier 4 (Adversarial / Inconclusive): All-NA and contradictory answers keep status !== LOCKED and isInconclusive === true (zero fake confidence)', () => {
     const profile = makeBirthInput({
-      year: 2004,
-      month: 1,
-      day: 7,
+      year: 2005,
+      month: 3,
+      day: 18,
       hourCertaintyMode: 'UNKNOWN',
     });
     const charts = compile12CandidateChartsServer(profile);

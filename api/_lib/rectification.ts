@@ -87,6 +87,7 @@ export interface ServerCandidateChartSummary {
 export interface ServerRectificationViewModel {
   status: 'IN_PROGRESS' | 'LOCKED' | 'INVARIANT_INTERSECTION' | 'HOSPITAL_VERIFIED';
   hourCertaintyMode?: BirthTimeCertaintyMode | undefined;
+  lockedShichenBranch?: number | null | undefined;
   entropyBits: number;
   initialEntropyBits: number;
   askedCount: number;
@@ -345,6 +346,49 @@ export function applyHeadToHeadChoice(
   return vanmenhWasm('rect.applyHeadToHead', { state, charts, birthYear, choice });
 }
 
+function hasSubstantiveQuestionnaireAnswer(
+  state: RectificationState,
+  payload: ServerRectificationApiPayload,
+): boolean {
+  if (state.answers.length === 0 || payload.askedCount === 0) return false;
+  const substantiveAnswers = state.answers.filter((a) => !a.optionId.endsWith('_NA'));
+  if (substantiveAnswers.length === 0) return false;
+  const substantiveIds = new Set(substantiveAnswers.map((a) => a.questionId));
+  const answerTraces = payload.evidenceTrace.filter((t) => substantiveIds.has(t.questionId));
+  if (answerTraces.length > 0) {
+    return answerTraces.some(
+      (t) => t.favoredBranches.length > 0 || t.disfavoredBranches.length > 0,
+    );
+  }
+  return true;
+}
+
+function guardZeroAnswerAutoLock(
+  state: RectificationState,
+  manualLockedBranch: number | null,
+  hospitalVerified: boolean,
+  payload: ServerRectificationApiPayload,
+): ServerRectificationApiPayload {
+  if (
+    payload.status === 'LOCKED' &&
+    manualLockedBranch === null &&
+    !hospitalVerified &&
+    !hasSubstantiveQuestionnaireAnswer(state, payload)
+  ) {
+    return {
+      ...payload,
+      status: 'INVARIANT_INTERSECTION',
+      isInconclusive: true,
+      lockedShichenBranch: null,
+      nextQuestion: null,
+      invariantSummaryVi:
+        payload.invariantSummaryVi ??
+        'Chưa có đủ câu trả lời khảo giờ thực chất để chốt một khung giờ duy nhất; giữ chế độ đọc theo ngày sinh.',
+    };
+  }
+  return payload;
+}
+
 export function buildServerRectificationPayload(
   state: RectificationState,
   initialEntropyMillibits: number,
@@ -373,8 +417,10 @@ export function buildServerRectificationPayload(
     ...(options?.extraTraces ? { extraTraces: options.extraTraces } : {}),
     headToHeadApplied: Boolean(options?.headToHeadApplied),
   });
+  const finalize = (payload: ServerRectificationApiPayload) =>
+    guardZeroAnswerAutoLock(state, manualLockedBranch, hospitalVerified, payload);
 
-  if (!options?.skippedQuestionIds) return buildPayload(compiledBank);
+  if (!options?.skippedQuestionIds) return finalize(buildPayload(compiledBank));
   const skipped = new Set(options.skippedQuestionIds);
   const answered = new Set(state.answers.map(answer => answer.questionId));
   const bank = compiledBank.filter(question => answered.has(question.id) ||
@@ -383,9 +429,9 @@ export function buildServerRectificationPayload(
   // Keep all answered questions for history, calibration and contradiction checks.
   // The solver's uncalibrated lock can still need corroboration, so mirror its
   // active selection view only when the calibrated payload asks another question.
-  const payload = buildPayload(bank);
+  const payload = finalize(buildPayload(bank));
   if (payload.status !== 'IN_PROGRESS' || !payload.nextQuestion) return payload;
   const selected = selectNextQuestionWithDisambiguation({ ...state, status: 'ACTIVE' }, bank);
   if (selected && selected.expectedInfoGainMillibits > 0) return payload;
-  return buildPayload(bank.filter(question => answered.has(question.id)));
+  return finalize(buildPayload(bank.filter(question => answered.has(question.id))));
 }

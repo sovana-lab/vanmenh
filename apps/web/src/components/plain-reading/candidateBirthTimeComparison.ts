@@ -62,6 +62,8 @@ function refusal(reason: CandidateComparisonRefusalReason): CandidateTimeCompari
   return { status: 'refused', reason };
 }
 
+const INVALID_PILLAR_TEXT = /^(?:—|Chưa rõ|Chưa khóa giờ)$/i;
+
 function hasUsableHour(bundle: WebFullBundle | null | undefined): boolean {
   if (!bundle) return false;
   if (bundle.effectiveShichenBranch == null ||
@@ -69,13 +71,16 @@ function hasUsableHour(bundle: WebFullBundle | null | undefined): boolean {
       bundle.effectiveShichenBranch < 0 || bundle.effectiveShichenBranch > 11) return false;
   if (!bundle.activeSheet || bundle.activeSheet.isInvariantMasked ||
       !Array.isArray(bundle.activeSheet.palacesByBranch) ||
+      bundle.activeSheet.palacesByBranch.length !== 12 ||
       bundle.expertReport?.mode === 'INVARIANT_ONLY') return false;
   const pillars = bundle.bazi?.pillars;
   if (!Array.isArray(pillars) || pillars.length !== 4) return false;
   const day = pillars[2];
   const hour = pillars[3];
   if (!day || !hour || day.roleVi !== 'Ngày' || hour.roleVi !== 'Giờ') return false;
-  return ![day.stemVi, day.branchVi, hour.stemVi, hour.branchVi].some(v => !v || v === '—');
+  return ![day.stemVi, day.branchVi, hour.stemVi, hour.branchVi].some(
+    v => typeof v !== 'string' || !v.trim() || INVALID_PILLAR_TEXT.test(v.trim()),
+  );
 }
 
 function sideFor(bundle: WebFullBundle, palace: CandidatePalaceName): CandidatePalaceSide {

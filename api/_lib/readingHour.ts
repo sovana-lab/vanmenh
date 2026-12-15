@@ -47,7 +47,13 @@ export function evaluateRectificationStep(req: ValidatedRectificationStepRequest
       skippedQuestionIds: req.skippedQuestionIds ?? [],
     },
   );
-  return { ok: true as const, payload, state, temporal, charts };
+  const effectiveState: RectificationState =
+    input.lockedShichenBranch === null &&
+    payload.status === 'INVARIANT_INTERSECTION' &&
+    (state.status === 'LOCKED' || state.lockedShichenBranch !== null)
+      ? { ...state, status: 'INVARIANT_INTERSECTION', lockedShichenBranch: null }
+      : state;
+  return { ok: true as const, payload, state: effectiveState, temporal, charts };
 }
 
 type ReadingRequest = Pick<ValidatedChartBundleRequest, 'birthInput' | 'rectAnswers' | 'rectStatus'>;

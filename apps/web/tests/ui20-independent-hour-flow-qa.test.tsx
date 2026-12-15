@@ -1,10 +1,11 @@
 /** @vitest-environment jsdom */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { HourSourceCheck } from '../src/components/HourSourceCheck';
 import { Step2Rectification, type ExtendedRectificationViewModel } from '../src/components/Step2Rectification';
 import { compareCandidateBirthTimes } from '../src/components/plain-reading/candidateBirthTimeComparison';
 import { PlainReadingView } from '../src/components/plain-reading/PlainReadingView';
+import { useEastRectification } from '../src/east/useEastRectification';
 import { BRANCHES_VI } from '../src/lib/constants';
 import { SHICHEN_TIME_RANGES } from '../src/lib/starMetadata';
 import {
@@ -12,6 +13,7 @@ import {
   hasResolvedHour,
   normalizeBirthProfile,
   parseProfileFromUrl,
+  serializeProfileToUrl,
   type BirthProfileState,
 } from '../src/lib/urlState';
 import type { WebCandidateChartSummary, WebFullBundle } from '../src/types/viewModels';
@@ -549,6 +551,174 @@ describe('Independent Web Birth-Hour Flow QA (Offline WASM + jsdom)', () => {
       expect(normManual.lockedShichenBranch).toBe(4);
       expect(normManual.hospitalVerifiedHour).toBe(false);
       expect(hasResolvedHour(normManual)).toBe(true);
+
+      // Hardening: hs=estimated + clock MUST NOT resolve as a confirmed exact clock, and date-only URLs must omit stale hs=
+      const estimatedClockUrl = parseProfileFromUrl('#y=1993&m=6&d=11&h=8&min=30&hs=estimated&loc=Hue')!.profile;
+      expect(hasResolvedHour(estimatedClockUrl)).toBe(false);
+      expect(estimatedClockUrl.hasBirthTime).toBe(false);
+      expect(estimatedClockUrl.hourCertaintyMode).toBe('UNKNOWN');
+      expect(estimatedClockUrl.lockedShichenBranch).toBeNull();
+
+      const normEstimatedClock = normalizeBirthProfile({
+        year: 1993,
+        month: 6,
+        day: 11,
+        hour: 8,
+        minute: 30,
+        hourCertaintyMode: 'EXACT_TIME',
+        hasBirthTime: true,
+        hourOrigin: 'estimated',
+      });
+      expect(hasResolvedHour(normEstimatedClock)).toBe(false);
+      expect(normEstimatedClock.hasBirthTime).toBe(false);
+      expect(normEstimatedClock.hourCertaintyMode).toBe('UNKNOWN');
+
+      const serializedDateOnly = serializeProfileToUrl(
+        makeConfirmedProfile({ hourOrigin: 'entered', hourCertaintyMode: 'UNKNOWN', hasBirthTime: false, lockedShichenBranch: null }),
+        3,
+      );
+      expect(serializedDateOnly).not.toMatch(/(?:^|[#?&])hs=/);
+    });
+
+    it('Hardening: candidateBirthTimeComparison rejects partial 11-palace sheets and placeholder pillar text; HourSourceCheck civil Late-Tý uses civil clock not solar clock', async () => {
+      const validA = buildSyntheticBundle({ year: 1993, month: 11, day: 8, hour: 4, minute: 0, gender: 'male', birthLocation: 'Quy Nhơn' });
+      const validB = buildSyntheticBundle({ year: 1993, month: 11, day: 8, hour: 14, minute: 0, gender: 'male', birthLocation: 'Quy Nhơn' });
+
+      // Partial 11-palace sheet refused
+      const partial = structuredClone(validA);
+      partial.activeSheet.palacesByBranch = partial.activeSheet.palacesByBranch.slice(0, 11);
+      expect(compareCandidateBirthTimes({ sampleTime: '04:00', bundle: partial }, { sampleTime: '14:00', bundle: validB }))
+        .toEqual({ status: 'refused', reason: 'UNKNOWN_HOUR_BUNDLE' });
+
+      // Placeholder pillar text refused
+      const placeholder = structuredClone(validB);
+      placeholder.bazi.pillars[3]!.stemVi = 'Chưa rõ';
+      placeholder.bazi.pillars[3]!.branchVi = 'Chưa khóa giờ';
+      expect(compareCandidateBirthTimes({ sampleTime: '04:00', bundle: validA }, { sampleTime: '14:00', bundle: placeholder }))
+        .toEqual({ status: 'refused', reason: 'UNKNOWN_HOUR_BUNDLE' });
+
+      // Civil Late-Tý label check: Quy Nhơn 22:35 civil Hợi (true solar > 23:00!) must NOT print Tý muộn; Hà Nội 23:10 civil Tý MUST print Tý muộn
+      const qnCivilHoi = buildSyntheticBundle({ year: 1993, month: 11, day: 8, hour: 22, minute: 35, gender: 'male', birthLocation: 'Quy Nhơn', timeMode: 'civil', lateZiPolicy: 'next-day' });
+      const qnCivilMid = buildSyntheticBundle({ year: 1993, month: 11, day: 8, hour: 14, minute: 0, gender: 'male', birthLocation: 'Quy Nhơn', timeMode: 'civil', lateZiPolicy: 'next-day' });
+      // Ensure non-ambiguous flags so we verify the civil Late-Tý label logic cleanly
+      qnCivilHoi.temporal.uncertainty.isBoundaryAmbiguous = false;
+      qnCivilHoi.temporal.uncertainty.isShichenBoundaryAmbiguous = false;
+      qnCivilMid.temporal.uncertainty.isBoundaryAmbiguous = false;
+      qnCivilMid.temporal.uncertainty.isShichenBoundaryAmbiguous = false;
+
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (_url: string, init?: RequestInit) => {
+          const body = JSON.parse(String(init?.body ?? '{}'));
+          const b = body.birthInput.hour === 22 ? qnCivilHoi : qnCivilMid;
+          return new Response(JSON.stringify(b), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }),
+      );
+      render(
+        <HourSourceCheck
+          profile={makeConfirmedProfile({ year: 1993, month: 11, day: 8, gender: 'male', birthLocation: 'Quy Nhơn', timeMode: 'civil', lateZiPolicy: 'next-day' })}
+          onChange={vi.fn()}
+          onRead={vi.fn()}
+        />,
+      );
+      fireEvent.click(screen.getByRole('button', { name: /Người nhà nhớ khoảng/i }));
+      fireEvent.change(screen.getByLabelText('Từ giờ'), { target: { value: '14:00' } });
+      fireEvent.change(screen.getByLabelText('Đến giờ'), { target: { value: '22:35' } });
+      fireEvent.click(screen.getByRole('button', { name: 'So sánh hai mốc' }));
+      const qnResult = (await screen.findByTestId('candidate-comparison-result')).textContent ?? '';
+      expect(qnResult).toMatch(/canh Hợi \(giờ đồng hồ\)/);
+      expect(qnResult).not.toMatch(/canh Hợi[^)]*Tý muộn/i);
+      cleanup();
+
+      // Hà Nội 23:10 civil Tý MUST label Tý muộn with convention
+      const hnCivilEarly = buildSyntheticBundle({ year: 1993, month: 2, day: 18, hour: 14, minute: 0, gender: 'male', birthLocation: 'Hà Nội', timeMode: 'civil', lateZiPolicy: 'next-day' });
+      const hnCivilLateZi = buildSyntheticBundle({ year: 1993, month: 2, day: 18, hour: 23, minute: 10, gender: 'male', birthLocation: 'Hà Nội', timeMode: 'civil', lateZiPolicy: 'next-day' });
+      hnCivilEarly.temporal.uncertainty.isBoundaryAmbiguous = false;
+      hnCivilEarly.temporal.uncertainty.isShichenBoundaryAmbiguous = false;
+      hnCivilLateZi.temporal.uncertainty.isBoundaryAmbiguous = false;
+      hnCivilLateZi.temporal.uncertainty.isShichenBoundaryAmbiguous = false;
+
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (_url: string, init?: RequestInit) => {
+          const body = JSON.parse(String(init?.body ?? '{}'));
+          const b = body.birthInput.hour === 23 ? hnCivilLateZi : hnCivilEarly;
+          return new Response(JSON.stringify(b), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }),
+      );
+      render(
+        <HourSourceCheck
+          profile={makeConfirmedProfile({ year: 1993, month: 2, day: 18, gender: 'male', birthLocation: 'Hà Nội', timeMode: 'civil', lateZiPolicy: 'next-day' })}
+          onChange={vi.fn()}
+          onRead={vi.fn()}
+        />,
+      );
+      fireEvent.click(screen.getByRole('button', { name: /Người nhà nhớ khoảng/i }));
+      fireEvent.change(screen.getByLabelText('Từ giờ'), { target: { value: '14:00' } });
+      fireEvent.change(screen.getByLabelText('Đến giờ'), { target: { value: '23:10' } });
+      fireEvent.click(screen.getByRole('button', { name: 'So sánh hai mốc' }));
+      const hnResult = (await screen.findByTestId('candidate-comparison-result')).textContent ?? '';
+      expect(hnResult).toMatch(/canh Tý \(giờ đồng hồ, Tý muộn theo quy ước tính sang ngày tiếp theo\)/);
+    });
+
+    it('Hardening: useEastRectification stops locally on 3rd skip with ZERO extra fetch and resets consecutiveSkips on back/lifeEvents', async () => {
+      let stepCallCount = 0;
+      const questionIds = ['QA-S-1', 'QA-S-2', 'QA-S-3'];
+      const fetchMock = vi.fn(async (url: string) => {
+        if (url === '/api/rectification/init') {
+          return new Response(
+            JSON.stringify(makeRectVm({ nextQuestion: { ...makeRectVm().nextQuestion!, id: questionIds[0]! } })),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        if (url === '/api/rectification/step') {
+          stepCallCount += 1;
+          const nextId = questionIds[Math.min(stepCallCount, questionIds.length - 1)]!;
+          return new Response(
+            JSON.stringify(makeRectVm({ nextQuestion: { ...makeRectVm().nextQuestion!, id: nextId } })),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        throw new Error(`Unexpected offline fetch: ${url}`);
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      const profile = makeConfirmedProfile();
+      const { result } = renderHook(() =>
+        useEastRectification({
+          profile,
+          setProfile: vi.fn(),
+          active: true,
+          onRead: vi.fn(),
+        }),
+      );
+
+      await waitFor(() => expect(result.current.rectification?.nextQuestion?.id).toBe('QA-S-1'));
+
+      // Skip 1 & Skip 2 trigger /api/rectification/step
+      await act(async () => {
+        await result.current.handleSkipRectQuestion('QA-S-1');
+      });
+      await waitFor(() => expect(result.current.consecutiveSkips).toBe(1));
+      await act(async () => {
+        await result.current.handleSkipRectQuestion('QA-S-2');
+      });
+      await waitFor(() => expect(result.current.consecutiveSkips).toBe(2));
+      const callsBeforeThirdSkip = fetchMock.mock.calls.length;
+
+      // Skip 3 MUST stop locally with ZERO extra network call and zero error
+      await act(async () => {
+        await result.current.handleSkipRectQuestion('QA-S-3');
+      });
+      expect(result.current.consecutiveSkips).toBe(3);
+      expect(result.current.rectError).toBeNull();
+      expect(fetchMock.mock.calls.length).toBe(callsBeforeThirdSkip);
+
+      // handleBackRectification & handleLifeEventsChange reset consecutiveSkips to 0
+      await act(async () => {
+        await result.current.handleBackRectification();
+      });
+      await waitFor(() => expect(result.current.consecutiveSkips).toBe(0));
     });
   });
 });

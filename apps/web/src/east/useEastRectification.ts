@@ -112,7 +112,7 @@ export function useEastRectification({ profile, setProfile, active, onRead }: Pa
   }
 
   function handleConfirmHospitalHour() {
-    if (!hasExactClock(profile)) return;
+    if (!hasExactClock(profile) || profile.hourOrigin === 'estimated') return;
     setProfile(prev => ({ ...prev, hospitalVerifiedHour: false, lockedShichenBranch: null, hourOrigin: 'entered' }));
     clearRectificationState();
     onRead();
@@ -135,17 +135,31 @@ export function useEastRectification({ profile, setProfile, active, onRead }: Pa
     clearRectificationState, handleAnswerRectQuestion, handleConfirmHospitalHour,
     handleSelectAndOpenRectificationBranch, handleResetRectification,
     handleSkipRectQuestion: (questionId: string) => {
-      if (evidence.consecutiveSkips >= 3 || rectification?.nextQuestion?.id !== questionId ||
+      if (current?.pending || evidence.consecutiveSkips >= 3 || rectification?.nextQuestion?.id !== questionId ||
         evidence.skippedQuestionIds.includes(questionId)) return;
-      return run({
+      const nextEvidence: Evidence = {
         ...evidence, choice: undefined, consecutiveSkips: evidence.consecutiveSkips + 1,
         skippedQuestionIds: [...evidence.skippedQuestionIds, questionId],
-      });
+      };
+      if (nextEvidence.consecutiveSkips >= 3) {
+        controller.current?.abort();
+        controller.current = null;
+        setSession(prev => ({
+          key,
+          evidence: nextEvidence,
+          result: prev?.key === key ? prev.result : rectification,
+          pending: false,
+          error: null,
+        }));
+        return;
+      }
+      return run(nextEvidence);
     },
     retryRectification: () => run(evidence),
-    handleBackRectification: () => run({ ...evidence, choice: undefined, answers: evidence.answers.slice(0, -1) }),
+    handleBackRectification: () =>
+      run({ ...evidence, consecutiveSkips: 0, choice: undefined, answers: evidence.answers.slice(0, -1) }),
     handleLifeEventsChange: (events: RectificationLifeEventAnchor[]) =>
-      run({ ...evidence, choice: undefined, events: events.slice(0, 3) }),
+      run({ ...evidence, consecutiveSkips: 0, choice: undefined, events: events.slice(0, 3) }),
     handleHeadToHeadChoice: (choice: RectificationHeadToHeadChoice) => run({ ...evidence, choice }),
   };
 }
