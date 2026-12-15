@@ -45,6 +45,8 @@ Thêm nhánh `14.13` dòng 13522–13526 cho Thất Sát **đơn thủ Dần/Th�
 
 - Candidate mã `f0938ff`, build tại worktree riêng [4194](http://127.0.0.1:4194/vi/east); thư mục biên dịch API riêng để không ghi cache preview khác. Chromium khóa mọi origin trừ candidate loopback.
 - Browser **22/22 lượt** ở hai viewport: **4/4 lượt payload endpoint nguyên vẹn** (Thất Sát Dần và phản ví dụ Bát Tự); **18/18 lượt payload điều khiển**, gồm ba nhánh dương tính và sai chi, sao mượn, thiếu bạn sao, thiếu giờ. Hai nhánh `8.3` và `14.28` chưa có ca tính thật, không ghi thành chứng cứ tính thật.
-- Unit tập trung **17/17** gồm 14 test điều kiện nhánh và 3 test Bát Tự; ma trận **2/2**; build và kiểm bundle đạt.
+- Unit tập trung **17/17** gồm 14 test điều kiện nhánh và 3 test Bát Tự; ma trận **2/2**; build và kiểm bundle đạt. L2 UI đạt trên cùng mã ứng viên: dữ liệu biên dịch, UI mục tiêu và liên quan, TypeScript; hồ sơ tracker/tài liệu được cập nhật trong lúc runner chạy.
 - Trong 102 locator II.8/14: **2 cấu trúc, 17 có đối chứng browser, 38 có mã một phần, 45 đã rà một điều kiện nhưng chưa xác minh tích hợp**. Browser ở đây bao gồm cả điều khiển; không phải thẩm định toàn mục. Hàng đợi toàn nguồn: 40 cấu trúc, 871 còn rà/xác minh, 59 có một lát cắt nhưng còn phần dư, 3 thiếu nguồn. Baseline tĩnh được giữ nguyên.
 - Chưa so sánh được một kết luận nghề độc lập Bát Tự cùng câu hỏi; chưa tìm được scan gốc. UI-20 vẫn `todo`; không suy phạm vi bao phủ từ thống kê trích dẫn tĩnh.
+
+Dashboard loopback `4383` được chạy lại bằng launcher của worktree và kiểm riêng sau cập nhật: HTTP 200, có `T-TANBIEN-05`. Một lượt snapshot trước đó vượt timeout 15 giây; hai lượt kế tiếp trả 200, lần đầu 18,63 giây rồi 0,27 giây. Không coi đây là bằng chứng hoạt động bền qua đăng xuất hay khởi động lại.
