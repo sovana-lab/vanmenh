@@ -20,6 +20,7 @@ import { careerMonthFacts, careerSourceComparison } from './careerSourceComparis
 import { selfSourceReading } from './selfSourceReading';
 import { wealthSourceReadings } from './wealthSourceReadings';
 import { careerRelationshipSourceReadings } from './careerRelationshipSourceReadings';
+import { relationshipSourceComparison } from './relationshipSourceComparison';
 import {
   buildPlainReadingModel,
   dateOnlySymbols,
@@ -179,6 +180,10 @@ export function PlainReadingView(props: PlainReadingViewProps) {
               ? careerSourceComparison(bundle.bazi, reviewedCareer, bundle.effectiveShichenBranch != null) ??
                 careerMonthFacts(bundle.bazi, reviewedCareer, bundle.effectiveShichenBranch != null)
               : undefined;
+            const reviewedRelationship = Boolean(card.scholarlyBasis.sourceNoteVi) || careerRelationshipReadings.some(note => note.palace === 'Phu Thê');
+            const relationshipComparison = card.id === 'tinh-cam'
+              ? relationshipSourceComparison(bundle.bazi, reviewedRelationship, bundle.effectiveShichenBranch != null)
+              : undefined;
             return (
               <section key={card.id} data-testid={`plain-life-card-${card.id}`} aria-labelledby={`topic-${card.id}`}
                 className="min-w-0 border-t border-[var(--border-fine)] pt-5">
@@ -200,6 +205,11 @@ export function PlainReadingView(props: PlainReadingViewProps) {
                     <details><summary className="vm-plain-link">Xem cơ sở {note.palace}</summary><p className="vm-plain-prose">{note.condition}. {note.source} Đây là diễn ý.</p></details>
                   </div>
                 ))}
+                {relationshipComparison && (
+                  <p data-testid="relationship-source-comparison" className="vm-plain-prose text-[var(--ink-secondary)]">
+                    {relationshipComparison}
+                  </p>
+                )}
                 {comparison && (
                   <p data-testid="career-source-comparison" className="vm-plain-prose text-[var(--ink-secondary)]">
                     {comparison}

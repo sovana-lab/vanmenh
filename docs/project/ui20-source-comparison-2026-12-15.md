@@ -72,3 +72,11 @@ Các đầu vào đều tổng hợp, nam, Hà Nội, Nam Phái, giờ dân sự
 Hai đầu vào tổng hợp nam, Hà Nội, Nam Phái, giờ dân sự; bundle nguyên vẹn nạp WASM và render jsdom. Ngày 04/06/1994 04:00: Tử Vi Thiên Tướng Quan Lộc Mùi nhấn khả năng đảm nhiệm nhiều mặt; Bát Tự tháng Kỷ Tỵ có Bính Chính Quan ở tàng can đầu và Kỷ Thiên Ấn lộ. Đây là quan sát, chưa đủ kết luận Chính Quan cách, cách Quan–Ấn, hay đồng thuận. Ngày 15/03/1995 12:00: Tử Vi Thiên Lương Quan Lộc Sửu gợi y dược/sư phạm/buôn bán; Bát Tự tháng Kỷ Mão có Ất Tỷ Kiên là tàng can đầu, không khớp điều kiện quan sát Quan–Ấn; chỉ hiện dữ kiện tháng và nói chưa đủ luận nghề.
 
 Điều kiện phương pháp giữ theo Tử Bình Chân Thuyên Luận dụng thần và Luận dụng thần thành bại cứu ứng: phối bốn trụ và xét phá cách. Không có kết luận Bát Tự nghề độc lập đủ điều kiện, vì vậy chưa chứng minh hai hệ bất đồng. Cận sai thay nhãn tàng can và xóa giờ là bundle biến đổi, không phải mẫu engine độc lập. `career-comparison-wasm`, `career-source-comparison`, `bazi-comparison-boundary` đạt 12/12; typecheck web đạt. Không chạy browser, server, network hay guardrails.
+
+## Đối chiếu tình cảm · hai mẫu WASM offline
+
+Nguồn Tử Vi II.14.25 và II.14.3 như batch 4; ghi chú `ui20-source-blockers-batch3-2026-12-15.md` dẫn Tử Bình Chân Thuyên 98–108 về nguyệt lệnh và phối bốn trụ, đồng thời cảnh báo interaction catalog rỗng không chứng minh không có phá cách. Đây là căn cứ giới hạn phương pháp, không phải chứng minh một quy tắc luận hôn nhân từ nhật chi hay một tương tác. Đoạn mới chỉ trình bày chi ngày, trụ tháng và các tương tác chi ngày có tên ánh xạ được mà bundle ghi nhận; không khẳng định danh sách đầy đủ hay suy kết cục.
+
+Hai đầu vào tổng hợp nam, Hà Nội, Nam Phái, giờ dân sự, được engine tính sau nạp WASM và render jsdom: 15/01/1995 02:00, Phu Thê có Thái Tuế, nhật chi Ngọ, tháng Đinh Sửu, có bán tam hợp năm–ngày và lục hại tháng–ngày/ngày–giờ; 15/06/1995 02:00, Phu Thê Thiên Đồng Mão, nhật chi Sửu, tháng Nhâm Ngọ, có lục hại tháng–ngày. Cả hai chỉ nêu dữ kiện và chưa đủ luận riêng về quan hệ; không xác nhận đồng thuận/bất đồng giữa hai hệ.
+
+`relationship-comparison-wasm`, `bazi-comparison-boundary`, `continuous-reading` đạt 7/7; typecheck web đạt. Thiếu giờ và thiếu catalog là các bundle biến đổi, không phải mẫu tính độc lập. Không chạy browser, server, network hoặc guardrails.
