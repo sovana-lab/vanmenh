@@ -674,3 +674,353 @@ describe('Slice A Blind Counterfactual QA — Nghề nghiệp & Phu Thê', () =>
     });
   });
 });
+
+describe('Slice B Blind Counterfactual QA — Bản thân (Mệnh–Thân–Phúc Đức) & Tài–Điền', () => {
+  describe('Bản thân single-condition counterfactuals', () => {
+    it('1. Mệnh Thiên Tướng (4.2.11) flips Đắc -> Hãm Mão, blocks on Thiên Hình / Tuần / Vô Chính Diệu, while Tài–Điền stays 100% identical', () => {
+      const base = buildChart({ year: 1988, month: 11, day: 4, hour: 6 });
+      const profile = makeProfile(1988, 11, 4, 6);
+      const menhBase = getPalace(base, 'Mệnh');
+      expect(menhBase.majorStars.map((s) => s.name)).toContain('Thiên Tướng');
+      // Keep Phúc Đức clean of extra focus triggers so Mệnh abstention isolation is sharp if needed
+      renderReading(base, profile);
+      const baseTaiDien = screen.getByTestId('continuous-chapter-tai-dien').textContent ?? '';
+      const brightNote = screen.getByTestId('self-focus-source-4.2.11').textContent ?? '';
+      expect(brightNote).toMatch(/4\.2\.11/);
+      expect(brightNote).toMatch(/4\.1\.1/);
+      expect(brightNote).toMatch(/đôn hậu/i);
+      cleanup();
+
+      // Flip ONLY Mệnh Thiên Tướng to Mão (Hãm)
+      const hamVariant = structuredClone(base);
+      const hm = getPalace(hamVariant, 'Mệnh');
+      hm.branchIndex = 3;
+      hm.branchVi = 'Mão';
+      hm.majorStars.find((s) => s.name === 'Thiên Tướng')!.brightness = 'Hãm';
+      renderReading(hamVariant, profile);
+      const hamNote = screen.getByTestId('self-focus-source-4.2.11').textContent ?? '';
+      expect(hamNote).not.toBe(brightNote);
+      expect(hamNote).toMatch(/Mão/);
+      expect(hamNote).toMatch(/Hãm/);
+      expect(screen.getByTestId('continuous-chapter-tai-dien').textContent ?? '').toBe(baseTaiDien);
+      cleanup();
+
+      // Add ONLY Thiên Hình to Mệnh -> 4.2.11 turns OFF (per Tân Biên L5237), Tài–Điền identical
+      const withHinh = structuredClone(base);
+      getPalace(withHinh, 'Mệnh').minorStars.push({
+        name: 'Thiên Hình',
+        isMajor: false,
+        elementVi: 'Hỏa',
+        brightness: 'Đắc',
+        sihuaTransform: null,
+        altSiloSihua: null,
+        isForked: false,
+      });
+      renderReading(withHinh, profile);
+      expect(screen.queryByTestId('self-focus-source-4.2.11')).toBeNull();
+      expect(screen.getByTestId('continuous-chapter-tai-dien').textContent ?? '').toBe(baseTaiDien);
+      cleanup();
+
+      // Toggle Tuần Trung on Mệnh -> 4.2.11 turns OFF
+      const withTuan = structuredClone(base);
+      getPalace(withTuan, 'Mệnh').tuanTrung = true;
+      renderReading(withTuan, profile);
+      expect(screen.queryByTestId('self-focus-source-4.2.11')).toBeNull();
+      expect(screen.getByTestId('continuous-chapter-tai-dien').textContent ?? '').toBe(baseTaiDien);
+      cleanup();
+
+      // Move Mệnh major star to borrowedMajorStars (voChinhDieu = true) -> 4.2.11 turns OFF
+      const vcd = structuredClone(base);
+      const vm = getPalace(vcd, 'Mệnh');
+      vm.borrowedMajorStars = structuredClone(vm.majorStars);
+      vm.majorStars = [];
+      vm.voChinhDieu = true;
+      renderReading(vcd, profile);
+      expect(screen.queryByTestId('self-focus-source-4.2.11')).toBeNull();
+      expect(screen.getByTestId('continuous-chapter-tai-dien').textContent ?? '').toBe(baseTaiDien);
+    });
+
+    it('2. Mệnh Thất Sát Hãm Mão/Dậu (4.2.13) flips on year stem Ất/Tân vs non-Ất/Tân and blocks on Thiên Hình without leaking mortality/prison claims', () => {
+      const base = buildChart({ year: 1991, month: 3, day: 4, hour: 22 });
+      const profile = makeProfile(1991, 3, 4, 22);
+      const m = getPalace(base, 'Mệnh');
+      const ts = m.majorStars.find((s) => s.name === 'Thất Sát')!;
+      // Ensure explicit Hãm at Mão with year stem Tân
+      m.branchIndex = 3;
+      m.branchVi = 'Mão';
+      ts.brightness = 'Hãm';
+      base.temporal.pillars.lunarYearPillar.stemVi = 'Tân';
+
+      renderReading(base, profile);
+      const baseTaiDien = screen.getByTestId('continuous-chapter-tai-dien').textContent ?? '';
+      const tanNote = screen.getByTestId('self-focus-source-4.2.13').textContent ?? '';
+      expect(tanNote).toMatch(/4\.2\.13/);
+      expect(tanNote).toMatch(/tuổi can Tân/i);
+      expect(tanNote).toMatch(/ứng hợp.*giảm bớt phần bất lợi/i);
+      expect(tanNote).not.toMatch(/chết non|đoản mệnh|hình ngục|tù tội|đao thương/i);
+      cleanup();
+
+      // Flip ONLY lunarYearPillar.stemVi from Tân -> Giáp
+      const giapVariant = structuredClone(base);
+      giapVariant.temporal.pillars.lunarYearPillar.stemVi = 'Giáp';
+      renderReading(giapVariant, profile);
+      const giapNote = screen.getByTestId('self-focus-source-4.2.13').textContent ?? '';
+      expect(giapNote).not.toBe(tanNote);
+      expect(giapNote).not.toMatch(/tuổi can Tân/i);
+      expect(giapNote).toMatch(/vất vả/i);
+      expect(giapNote).not.toMatch(/chết non|đoản mệnh|hình ngục|tù tội|đao thương/i);
+      expect(screen.getByTestId('continuous-chapter-tai-dien').textContent ?? '').toBe(baseTaiDien);
+      cleanup();
+
+      // Add Thiên Hình -> 4.2.13 turns OFF cleanly
+      const withHinh = structuredClone(base);
+      getPalace(withHinh, 'Mệnh').minorStars.push({
+        name: 'Thiên Hình',
+        isMajor: false,
+        elementVi: 'Hỏa',
+        brightness: 'Đắc',
+        sihuaTransform: null,
+        altSiloSihua: null,
+        isForked: false,
+      });
+      renderReading(withHinh, profile);
+      expect(screen.queryByTestId('self-focus-source-4.2.13')).toBeNull();
+    });
+
+    it('3. Phúc Đức II.6.1.43 (Nhật–Nguyệt–Kỵ Sửu/Mùi positive flip) switches to II.6.1.25 when branch or star changes and blocks on Tuần/Triệt', () => {
+      const base = buildChart({ year: 1990, month: 11, day: 13, hour: 22 });
+      const profile = makeProfile(1990, 11, 13, 22);
+
+      renderReading(base, profile);
+      const baseNghe = screen.getByTestId('continuous-chapter-nghe').textContent ?? '';
+      const positiveNote = screen.getByTestId('self-focus-source-6.1.43').textContent ?? '';
+      expect(positiveNote).toMatch(/6\.1\.43/);
+      expect(positiveNote).toMatch(/Ngoại lệ thuận/i);
+      expect(screen.queryByTestId('self-focus-source-6.1.25')).toBeNull();
+      cleanup();
+
+      // Mutate ONLY Phúc Đức branch from Sửu -> Tỵ (leaving Hóa Kỵ intact) -> 6.1.43 OFF, 6.1.25 ON!
+      const nonSuuMui = structuredClone(base);
+      const pd = getPalace(nonSuuMui, 'Phúc Đức');
+      pd.branchIndex = 5;
+      pd.branchVi = 'Tỵ';
+      pd.minorStars = pd.minorStars.filter((s) => !['Kình Dương', 'Đà La', 'Địa Không', 'Địa Kiếp'].includes(s.name));
+      pd.majorStars = pd.majorStars.filter((s) => s.name !== 'Cự Môn');
+      renderReading(nonSuuMui, profile);
+      expect(screen.queryByTestId('self-focus-source-6.1.43')).toBeNull();
+      const generalKy = screen.getByTestId('self-focus-source-6.1.25').textContent ?? '';
+      expect(generalKy).toMatch(/6\.1\.25/);
+      expect(generalKy).not.toMatch(/giảm thọ|chết non/i);
+      expect(screen.getByTestId('continuous-chapter-nghe').textContent ?? '').toBe(baseNghe);
+      cleanup();
+
+      // Toggle Tuần Trung on Phúc Đức -> BOTH 6.1.43 and 6.1.25 turn OFF!
+      const withTuan = structuredClone(base);
+      getPalace(withTuan, 'Phúc Đức').tuanTrung = true;
+      renderReading(withTuan, profile);
+      expect(screen.queryByTestId('self-focus-source-6.1.43')).toBeNull();
+      expect(screen.queryByTestId('self-focus-source-6.1.25')).toBeNull();
+      expect(screen.getByTestId('continuous-chapter-nghe').textContent ?? '').toBe(baseNghe);
+    });
+  });
+
+  describe('Tài–Điền single-condition counterfactuals', () => {
+    it('4. II.7.33 joint Tuần + Triệt on Điền Trạch activates ONLY when BOTH are present (strictly OFF for Tuần-only, Triệt-only, or neither)', () => {
+      // Real synthetic WASM chart where Điền Trạch has BOTH tuanTrung && trietLo
+      const base = buildChart({ year: 1994, month: 3, day: 4, hour: 18 });
+      const profile = makeProfile(1994, 3, 4, 18);
+      const dtBase = getPalace(base, 'Điền Trạch');
+      expect(dtBase.tuanTrung).toBe(true);
+      expect(dtBase.trietLo).toBe(true);
+
+      renderReading(base, profile);
+      const baseBanThan = screen.getByTestId('continuous-chapter-ban-than').textContent ?? '';
+      const note733 = screen.getByTestId('wealth-source-7.33').textContent ?? '';
+      expect(note733).toMatch(/7\.33/);
+      expect(note733).toMatch(/Tuần.*Triệt/i);
+      cleanup();
+
+      for (const [tuan, triet] of [[true, false], [false, true], [false, false]] as const) {
+        const variant = structuredClone(base);
+        const dt = getPalace(variant, 'Điền Trạch');
+        dt.tuanTrung = tuan;
+        dt.trietLo = triet;
+        renderReading(variant, profile);
+        expect(screen.queryByTestId('wealth-source-7.33')).toBeNull();
+        expect(screen.getByTestId('continuous-chapter-ban-than').textContent ?? '').toBe(baseBanThan);
+        cleanup();
+      }
+    });
+
+    it('5. II.7.22 (Lộc Tồn Điền Trạch) and II.12.24 (Thiên Mã Tài Bạch) turn OFF on ANY single blocker (Tuần, Triệt, Kình Dương, Hóa Kỵ)', () => {
+      const base = buildChart({ year: 1988, month: 9, day: 4, hour: 18 });
+      const profile = makeProfile(1988, 9, 4, 18);
+
+      // Make Điền Trạch clean with Lộc Tồn & Tài Bạch clean with Thiên Mã
+      const clean = structuredClone(base);
+      const dt = getPalace(clean, 'Điền Trạch');
+      const tb = getPalace(clean, 'Tài Bạch');
+      dt.tuanTrung = false;
+      dt.trietLo = false;
+      tb.tuanTrung = false;
+      tb.trietLo = false;
+      dt.minorStars = [{ name: 'Lộc Tồn', isMajor: false, elementVi: 'Thổ', brightness: 'Miếu', sihuaTransform: null, altSiloSihua: null, isForked: false }];
+      tb.minorStars = [{ name: 'Thiên Mã', isMajor: false, elementVi: 'Hỏa', brightness: 'Đắc', sihuaTransform: null, altSiloSihua: null, isForked: false }];
+      dt.majorStars.forEach((s) => { s.sihuaTransform = null; });
+      tb.majorStars.forEach((s) => { s.sihuaTransform = null; });
+
+      renderReading(clean, profile);
+      expect(screen.getByTestId('wealth-source-7.22')).toBeTruthy();
+      expect(screen.getByTestId('wealth-source-12.24')).toBeTruthy();
+      cleanup();
+
+      const blockers: Array<(p: WebPalaceViewModel) => void> = [
+        (p) => { p.tuanTrung = true; },
+        (p) => { p.trietLo = true; },
+        (p) => { p.minorStars.push({ name: 'Kình Dương', isMajor: false, elementVi: 'Kim', brightness: 'Hãm', sihuaTransform: null, altSiloSihua: null, isForked: false }); },
+        (p) => { p.minorStars.push({ name: 'Hóa Kỵ', isMajor: false, elementVi: 'Thủy', brightness: 'Bình', sihuaTransform: null, altSiloSihua: null, isForked: false }); },
+      ];
+
+      for (const applyBlocker of blockers) {
+        const vDt = structuredClone(clean);
+        applyBlocker(getPalace(vDt, 'Điền Trạch'));
+        renderReading(vDt, profile);
+        expect(screen.queryByTestId('wealth-source-7.22')).toBeNull();
+        expect(screen.getByTestId('wealth-source-12.24')).toBeTruthy();
+        cleanup();
+
+        const vTb = structuredClone(clean);
+        applyBlocker(getPalace(vTb, 'Tài Bạch'));
+        renderReading(vTb, profile);
+        expect(screen.getByTestId('wealth-source-7.22')).toBeTruthy();
+        expect(screen.queryByTestId('wealth-source-12.24')).toBeNull();
+        cleanup();
+      }
+    });
+
+    it('6. II.12.29 Đẩu Quân fires on clean Tài Bạch (blocks on Tuần/Triệt/Kình/Kỵ) while II.7.31 Đẩu Quân on Điền Trạch stays STRICTLY BLOCKED', () => {
+      const base = buildChart({ year: 1988, month: 3, day: 4, hour: 6 });
+      const profile = makeProfile(1988, 3, 4, 6);
+
+      renderReading(base, profile);
+      const baseBanThan = screen.getByTestId('continuous-chapter-ban-than').textContent ?? '';
+      const dauQuanText = screen.getByTestId('wealth-source-12.29').textContent ?? '';
+      expect(dauQuanText).toMatch(/12\.29/);
+      expect(dauQuanText).toMatch(/Đẩu Quân/);
+      cleanup();
+
+      // Blocker on Tài Bạch turns 12.29 OFF
+      const blocked = structuredClone(base);
+      getPalace(blocked, 'Tài Bạch').trietLo = true;
+      renderReading(blocked, profile);
+      expect(screen.queryByTestId('wealth-source-12.29')).toBeNull();
+      expect(screen.getByTestId('continuous-chapter-ban-than').textContent ?? '').toBe(baseBanThan);
+      cleanup();
+
+      // Moving Đẩu Quân off Tài Bạch onto clean Điền Trạch turns 12.29 OFF and MUST NEVER trigger 7.31!
+      const dtDauQuan = structuredClone(base);
+      const tbMoved = getPalace(dtDauQuan, 'Tài Bạch');
+      tbMoved.minorStars = tbMoved.minorStars.filter((s) => s.name !== 'Đẩu Quân');
+      const dt = getPalace(dtDauQuan, 'Điền Trạch');
+      dt.tuanTrung = false;
+      dt.trietLo = false;
+      dt.minorStars = [{ name: 'Đẩu Quân', isMajor: false, elementVi: 'Hỏa', brightness: 'Đắc', sihuaTransform: null, altSiloSihua: null, isForked: false }];
+      dt.majorStars.forEach((s) => { s.sihuaTransform = null; });
+      renderReading(dtDauQuan, profile);
+      expect(screen.queryByTestId('wealth-source-12.29')).toBeNull();
+      expect(screen.queryByTestId('wealth-source-7.31')).toBeNull();
+      expect(screen.getByTestId('continuous-chapter-tai-dien').textContent ?? '').not.toMatch(/Đẩu Quân/);
+    });
+
+    it('7. II.7.25 Hóa Kỵ Điền Trạch (positive polarity, blocked by Tuần/Triệt/Kình) vs II.12.23 Tài Bạch, plus Điền Trạch 7.10 vs 7.2/7.4 exact citations', () => {
+      // Real synthetic WASM chart with Hóa Kỵ on clean Điền Trạch
+      const base = buildChart({ year: 1988, month: 1, day: 22, hour: 22 });
+      const profile = makeProfile(1988, 1, 22, 22);
+
+      renderReading(base, profile);
+      const kyDt = screen.getByTestId('wealth-source-7.25').textContent ?? '';
+      expect(kyDt).toMatch(/7\.25/);
+      expect(kyDt).toMatch(/giữ nhà đất bền vững/i);
+      cleanup();
+
+      // Toggle Tuần Trung or Kình Dương on Điền Trạch -> 7.25 turns OFF!
+      const dtTuan = structuredClone(base);
+      getPalace(dtTuan, 'Điền Trạch').tuanTrung = true;
+      renderReading(dtTuan, profile);
+      expect(screen.queryByTestId('wealth-source-7.25')).toBeNull();
+      cleanup();
+
+      const dtKinh = structuredClone(base);
+      getPalace(dtKinh, 'Điền Trạch').minorStars.push({
+        name: 'Kình Dương',
+        isMajor: false,
+        elementVi: 'Kim',
+        brightness: 'Hãm',
+        sihuaTransform: null,
+        altSiloSihua: null,
+        isForked: false,
+      });
+      renderReading(dtKinh, profile);
+      expect(screen.queryByTestId('wealth-source-7.25')).toBeNull();
+      cleanup();
+
+      // Điền Trạch Liêm–Tướng at Tý MUST cite 7.2 (NEVER 7.10); Vũ–Tướng at Dần MUST cite 7.4 (NEVER 7.10)
+      const ltDien = structuredClone(base);
+      const dt1 = getPalace(ltDien, 'Điền Trạch');
+      dt1.tuanTrung = false;
+      dt1.trietLo = false;
+      dt1.voChinhDieu = false;
+      dt1.branchIndex = 0;
+      dt1.branchVi = 'Tý';
+      dt1.minorStars = [];
+      dt1.majorStars = [
+        { name: 'Liêm Trinh', isMajor: true, elementVi: 'Hỏa', brightness: 'Vượng', sihuaTransform: null, altSiloBrightness: null, altSiloSihua: null, isForked: false },
+        { name: 'Thiên Tướng', isMajor: true, elementVi: 'Thủy', brightness: 'Vượng', sihuaTransform: null, altSiloBrightness: null, altSiloSihua: null, isForked: false },
+      ];
+      renderReading(ltDien, profile);
+      expect(screen.getByTestId('wealth-source-7.2').textContent ?? '').toMatch(/mục 7\.2/);
+      expect(screen.queryByTestId('wealth-source-7.10')).toBeNull();
+      cleanup();
+
+      const vtDien = structuredClone(ltDien);
+      const dt2 = getPalace(vtDien, 'Điền Trạch');
+      dt2.branchIndex = 2;
+      dt2.branchVi = 'Dần';
+      dt2.majorStars[0]!.name = 'Vũ Khúc';
+      renderReading(vtDien, profile);
+      expect(screen.getByTestId('wealth-source-7.4').textContent ?? '').toMatch(/mục 7\.4/);
+      expect(screen.queryByTestId('wealth-source-7.10')).toBeNull();
+      cleanup();
+
+      // Tài Bạch Thiên Tướng Đắc -> Hãm flip + Vô Chính Diệu turns off direct rule
+      const tbBase = buildChart({ year: 1988, month: 9, day: 4, hour: 18 });
+      const tbProfile = makeProfile(1988, 9, 4, 18);
+      renderReading(tbBase, tbProfile);
+      const tbDac = screen.getByTestId('wealth-source-12.11').textContent ?? '';
+      expect(tbDac).toMatch(/12\.11/);
+      expect(tbDac).toMatch(/Đắc/);
+      expect(tbDac).not.toMatch(/chết non|đoản mệnh|chắc chắn giàu|Nên làm|Nên tránh/i);
+      cleanup();
+
+      const tbHam = structuredClone(tbBase);
+      const tbP = getPalace(tbHam, 'Tài Bạch');
+      tbP.branchIndex = 3;
+      tbP.branchVi = 'Mão';
+      tbP.majorStars[0]!.brightness = 'Hãm';
+      renderReading(tbHam, tbProfile);
+      const tbHamText = screen.getByTestId('wealth-source-12.11').textContent ?? '';
+      expect(tbHamText).not.toBe(tbDac);
+      expect(tbHamText).toMatch(/Mão/);
+      expect(tbHamText).toMatch(/Hãm/);
+      cleanup();
+
+      const tbVcd = structuredClone(tbBase);
+      const tbVp = getPalace(tbVcd, 'Tài Bạch');
+      tbVp.borrowedMajorStars = structuredClone(tbVp.majorStars);
+      tbVp.majorStars = [];
+      tbVp.voChinhDieu = true;
+      renderReading(tbVcd, tbProfile);
+      expect(screen.queryByTestId('wealth-source-12.11')).toBeNull();
+    });
+  });
+});

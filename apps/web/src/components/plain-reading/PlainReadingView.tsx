@@ -194,6 +194,20 @@ export function PlainReadingView(props: PlainReadingViewProps) {
               {heading}
               {chapter.menhThan && <div data-testid="menh-than-reading" className="space-y-3"><p className="vm-plain-prose">{chapter.menhThan.meaning}</p><p className="vm-plain-prose">{chapter.menhThan.thanText}</p><details><summary className="vm-plain-link">Xem cơ sở Mệnh và Thân</summary><p className="vm-plain-prose">{chapter.menhThan.source}</p></details></div>}
               {chapter.selfReading && <div data-testid="self-source-reading" className="space-y-3"><p className="vm-plain-prose">{chapter.selfReading.reading}</p><details><summary className="vm-plain-link">Xem cơ sở Phúc Đức</summary><p className="vm-plain-prose">{chapter.selfReading.source}</p></details></div>}
+              {chapter.notes.map((note) => (
+                <div key={`${note.palace}-${note.section}-${note.term}`} data-testid={`self-focus-source-${note.section}`} className="space-y-2">
+                  <p className="text-sm font-medium text-[var(--ink-secondary)]">{note.placementVi}</p>
+                  <p className="vm-plain-prose">{note.meaning}</p>
+                  {note.practicalCueVi && <p className="vm-plain-prose text-[var(--ink-secondary)]">{note.practicalCueVi}</p>}
+                  <details>
+                    <summary className="vm-plain-link">Xem cơ sở {note.palace}</summary>
+                    <div className="space-y-1 pt-1">
+                      <p className="vm-plain-prose">{note.condition}. {note.source} Đây là diễn ý.</p>
+                      <p className="vm-plain-prose text-[var(--ink-secondary)]">{note.flipConditionVi}</p>
+                    </div>
+                  </details>
+                </div>
+              ))}
               {!chapter.supported && <p data-testid="chapter-abstention-ban-than" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.abstentionVi}</p>}
             </section>
           );
@@ -233,9 +247,16 @@ export function PlainReadingView(props: PlainReadingViewProps) {
               {heading}
               <section data-testid="plain-life-card-tien-bac" className="min-w-0 space-y-3">
                 {chapter.wealth.map(note => (
-                  <div key={note.section} data-testid={`wealth-source-${note.section}`} className="space-y-2">
+                  <div key={`${note.palace}-${note.section}-${note.star}`} data-testid={`wealth-source-${note.section}`} className="space-y-2">
+                    <p className="text-sm font-medium text-[var(--ink-secondary)]">{note.placementVi}</p>
                     <p className="vm-plain-prose">{note.reading}</p>
-                    <details><summary className="vm-plain-link">Xem cơ sở {note.palace}</summary><p className="vm-plain-prose">{note.source}</p></details>
+                    <details>
+                      <summary className="vm-plain-link">Xem cơ sở {note.palace}</summary>
+                      <div className="space-y-1 pt-1">
+                        <p className="vm-plain-prose">{note.source}</p>
+                        <p className="vm-plain-prose text-[var(--ink-secondary)]">{note.flipConditionVi}</p>
+                      </div>
+                    </details>
                   </div>
                 ))}
                 {!chapter.supported && <p data-testid="chapter-abstention-tai-dien" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.abstentionVi}</p>}

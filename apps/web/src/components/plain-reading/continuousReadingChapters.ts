@@ -12,6 +12,7 @@ import { describePalaceAbstention, describePalacesAbstention } from './groundedN
 import { menhThanReading } from './menhThanReading';
 import { buildPlainReadingModel, type PlainLifeCard } from './plainVietnameseTranslator';
 import { relationshipSourceComparison } from './relationshipSourceComparison';
+import { selfFocusReadings } from './selfFocusReadings';
 import { selfSourceReading } from './selfSourceReading';
 import { wealthSourceReadings } from './wealthSourceReadings';
 
@@ -49,13 +50,15 @@ export function buildContinuousReadingChapters(bundle: WebFullBundle, profile: B
 
   const menhThan = menhThanReading(bundle);
   const selfReading = selfSourceReading(bundle);
+  const selfFocus = selfFocusReadings(bundle);
+  const selfSupported = Boolean(menhThan || selfReading || selfFocus.length > 0);
   const chapters: ContinuousChapter[] = [{
     id: 'ban-than',
     titleVi: 'Bản thân',
-    supported: Boolean(menhThan || selfReading),
-    abstentionVi: menhThan || selfReading ? undefined
+    supported: selfSupported,
+    abstentionVi: selfSupported ? undefined
       : describePalacesAbstention([palaceByName('Mệnh'), palaceByName('Phúc Đức')], 'Mệnh, Thân hoặc Phúc Đức'),
-    menhThan, selfReading, notes: [], wealth: [],
+    menhThan, selfReading, notes: selfFocus, wealth: [],
   }];
 
   const careerCard = reviewedCard(card('su-nghiep'));
