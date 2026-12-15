@@ -25,11 +25,65 @@ describe('hour source check',()=>{
   const update=vi.fn();const read=vi.fn();render(<HourSourceCheck profile={{...createBlankBirthProfile(),lockedShichenBranch:0,hourOrigin:'estimated'}} onChange={update} onRead={read}/>);
   fireEvent.click(screen.getByRole('button',{name:/Người nhà nhớ khoảng/i}));
   expect(update).not.toHaveBeenCalled();expect(screen.getByText(/không tự chọn một giờ/i)).toBeTruthy();
-  expect(screen.queryByLabelText(/Từ giờ|Đến giờ/)).toBeNull();
   expect(screen.queryByText(/xếp hạng|khả năng cao nhất/i)).toBeNull();
   fireEvent.click(screen.getByRole('button',{name:/Đọc theo ngày sinh/i}));
   expect(update).toHaveBeenCalledWith(expect.objectContaining({hasBirthTime:false,hourCertaintyMode:'UNKNOWN',lockedShichenBranch:null,hospitalVerifiedHour:false}));
   expect(read).toHaveBeenCalledOnce();
+ });
+ it('lists overlapping civil canh for a remembered same-day range without callbacks',()=>{
+  const update=vi.fn();const read=vi.fn();render(<HourSourceCheck profile={createBlankBirthProfile()} onChange={update} onRead={read}/>);
+  fireEvent.click(screen.getByRole('button',{name:/Người nhà nhớ khoảng/i}));
+  fireEvent.change(screen.getByLabelText('Từ giờ'),{target:{value:'06:30'}});
+  fireEvent.change(screen.getByLabelText('Đến giờ'),{target:{value:'08:10'}});
+  const result=screen.getByTestId('family-range-result');
+  expect(result.textContent).toMatch(/Mão 06:30–06:59/);
+  expect(result.textContent).toMatch(/Thìn 07:00–08:10/);
+  expect(result.textContent).not.toMatch(/Dần|Tỵ/);
+  expect(update).not.toHaveBeenCalled();expect(read).not.toHaveBeenCalled();
+ });
+ it('assigns exact 07:00 to Thìn and handles inclusive boundaries',()=>{
+  render(<HourSourceCheck profile={createBlankBirthProfile()} onChange={vi.fn()} onRead={vi.fn()}/>);
+  fireEvent.click(screen.getByRole('button',{name:/Người nhà nhớ khoảng/i}));
+  fireEvent.change(screen.getByLabelText('Từ giờ'),{target:{value:'07:00'}});
+  fireEvent.change(screen.getByLabelText('Đến giờ'),{target:{value:'07:00'}});
+  expect(screen.getByTestId('family-range-result').textContent).toBe('Thìn 07:00–07:00');
+  fireEvent.change(screen.getByLabelText('Từ giờ'),{target:{value:'06:59'}});
+  fireEvent.change(screen.getByLabelText('Đến giờ'),{target:{value:'07:00'}});
+  const both=screen.getByTestId('family-range-result').textContent;
+  expect(both).toMatch(/Mão 06:59–06:59/);expect(both).toMatch(/Thìn 07:00–07:00/);
+  fireEvent.change(screen.getByLabelText('Từ giờ'),{target:{value:'00:00'}});
+  fireEvent.change(screen.getByLabelText('Đến giờ'),{target:{value:'00:00'}});
+  expect(screen.getByTestId('family-range-result').textContent).toBe('Tý 00:00–00:00');
+ });
+ it('drops invalid, reversed and overnight ranges and clears stale results',()=>{
+  render(<HourSourceCheck profile={createBlankBirthProfile()} onChange={vi.fn()} onRead={vi.fn()}/>);
+  fireEvent.click(screen.getByRole('button',{name:/Người nhà nhớ khoảng/i}));
+  fireEvent.change(screen.getByLabelText('Từ giờ'),{target:{value:'06:30'}});
+  fireEvent.change(screen.getByLabelText('Đến giờ'),{target:{value:'08:10'}});
+  expect(screen.getByTestId('family-range-result')).toBeTruthy();
+  fireEvent.change(screen.getByLabelText('Từ giờ'),{target:{value:'08:10'}});
+  fireEvent.change(screen.getByLabelText('Đến giờ'),{target:{value:'06:30'}});
+  expect(screen.queryByTestId('family-range-result')).toBeNull();
+  fireEvent.change(screen.getByLabelText('Từ giờ'),{target:{value:'23:00'}});
+  fireEvent.change(screen.getByLabelText('Đến giờ'),{target:{value:'01:00'}});
+  expect(screen.queryByTestId('family-range-result')).toBeNull();
+  fireEvent.change(screen.getByLabelText('Từ giờ'),{target:{value:''}});
+  fireEvent.change(screen.getByLabelText('Đến giờ'),{target:{value:''}});
+  expect(screen.queryByTestId('family-range-result')).toBeNull();
+ });
+ it('marks late Tý with a caveat and labels true-solar as civil guide only',()=>{
+  const update=vi.fn();const read=vi.fn();render(<HourSourceCheck profile={{...createBlankBirthProfile(),timeMode:'true-solar'}} onChange={update} onRead={read}/>);
+  fireEvent.click(screen.getByRole('button',{name:/Người nhà nhớ khoảng/i}));
+  expect(screen.getByText(/chỉ là hướng dẫn theo giờ đồng hồ.*civil/i)).toBeTruthy();
+  fireEvent.change(screen.getByLabelText('Từ giờ'),{target:{value:'22:30'}});
+  fireEvent.change(screen.getByLabelText('Đến giờ'),{target:{value:'23:30'}});
+  const result=screen.getByTestId('family-range-result').textContent;
+  expect(result).toMatch(/Hợi 22:30–22:59/);
+  expect(result).toMatch(/Tý 23:00–23:30/);
+  expect(result).toMatch(/Tý muộn/);
+  expect(result).toMatch(/civil/i);
+  expect(result).toMatch(/giờ Mặt Trời thật/i);
+  expect(update).not.toHaveBeenCalled();expect(read).not.toHaveBeenCalled();
  });
  it('goes straight to the date reading when the hour is unknown',()=>{
   const update=vi.fn();const read=vi.fn();render(<HourSourceCheck profile={createBlankBirthProfile()} onChange={update} onRead={read}/>);
