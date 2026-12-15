@@ -11,7 +11,7 @@ assert len(rows)==973
 conditions={
 '8.1':('Tử Vi đơn thủ Tý','câu Ngọ đồng thời dùng đơn thủ và Phủ đồng cung; cần đối chiếu dị bản'),
 '8.2':('Liêm Trinh gặp Thất Sát đồng cung','nguồn không ghi riêng Sửu/Mùi ở câu này; ứng dụng giới hạn theo lá số và độ sáng'),
-'8.3':('Thiên Đồng đơn thủ Mão','còn các chi và tổ hợp khác'),
+'8.3':('Thiên Đồng đơn thủ Mão hoặc Tỵ/Hợi','runtime chỉ kiểm nhánh Tỵ/Hợi; còn các chi và tổ hợp khác'),
 '8.4':('Vũ Khúc đơn thủ Thìn/Tuất','còn các tổ hợp khác'),
 '8.5':('Thái Dương và Cự Môn đồng cung tại Dần','nguồn lặp nhánh đơn thủ Tý với kết quả khác; cần kiểm dị bản'),
 '8.6':('Thiên Cơ đơn thủ Tỵ/Ngọ/Mùi','còn các chi và tổ hợp khác'),
@@ -67,7 +67,7 @@ conditions={
 '14.10':('Cự Môn đơn thủ Tý/Ngọ/Hợi','còn các chi và tổ hợp khác'),
 '14.11':('Thiên Tướng đơn thủ Tỵ/Hợi/Sửu/Mùi','còn các cặp và nhánh giới tính khác'),
 '14.12':('Thiên Lương và Thái Dương đồng cung Mão/Dậu','nguồn lặp Tỵ trong hai nhánh đơn thủ khác nhau'),
-'14.13':('Thất Sát đơn thủ Dần/Thân, Tý/Ngọ hoặc Thìn/Tuất; Liêm đồng cung là nhánh khác','không có câu Sát đơn thủ Sửu/Mùi; nhánh hiện có dẫn 14.2, chưa kiểm chứng runtime dẫn 14.13'),
+'14.13':('Thất Sát đơn thủ Dần/Thân, Tý/Ngọ hoặc Thìn/Tuất; Liêm đồng cung là nhánh khác','runtime mới chỉ nhánh Dần/Thân; không có câu Sát đơn thủ Sửu/Mùi; Liêm đồng cung dẫn 14.2'),
 '14.14@13549':('Phá Quân đơn thủ Tý/Ngọ','số mục in trùng với mục Sát Tinh'),
 '14.14@13576':('Sát tinh; phân nhóm sao sáng/tối','chưa định lượng nhóm sao và quan hệ'),
 '14.16':('Xương, Khúc tại Phu Thê','ứng dụng yêu cầu cả hai trực tiếp; các câu theo giới tính chưa áp'),
@@ -82,7 +82,7 @@ conditions={
 '14.25':('Thái Tuế tại Phu Thê','chưa xác minh lớp diễn giải và yếu tố đi kèm'),
 '14.26':('Phục Binh tại Phu Thê','không xác nhận lịch sử gặp gỡ'),
 '14.27':('Tướng Quân; câu tiếp nối mục trước và phân giới tính','cần làm rõ tham chiếu về mục trước'),
-'14.28':('Quang, Quý','chưa xác minh cả hai và quan hệ sao'),
+'14.28':('Quang, Quý; đối tên Ân Quang và Thiên Quý tại II 3.35','runtime bảo thủ yêu cầu hai sao trực tiếp; nguồn không xác định rõ quan hệ'),
 '14.29':('Song Hao; nhánh thêm nhiều sao tối','chưa định nghĩa nhóm và số lượng sao'),
 '14.30':('Cô, Quả','chưa xác minh quan hệ và tránh dự báo chia ly'),
 '14.31':('Đào, Hồng; biến thể thêm nhiều sao tối','chưa định lượng nhóm sao; không gán ngoại tình'),
@@ -168,7 +168,8 @@ old_partial={
 '14.39':'shared_auxiliary_tuong_dao_hong','14.43':'shared_auxiliary_ky_da_hong_dao',
 '14.48':'shared_auxiliary_loc_ma_thanh_long',
 }
-new={'8.18':'loc_ton_career_real_synthetic','8.39':'bach_ho_tau_thu_career_real_and_controlled',
+new={'8.3':'dong_ti_hoi_controlled_browser_only','14.13':'sat_dan_than_real_and_controlled_browser','14.28':'quang_quy_controlled_browser_only',
+     '8.18':'loc_ton_career_real_synthetic','8.39':'bach_ho_tau_thu_career_real_and_controlled',
      '14.23':'loc_ton_relationship_real_synthetic','14.26':'phuc_binh_relationship_real_synthetic'}
 chapter=[]
 for row in rows:

@@ -31,7 +31,11 @@ class CoverageInventoryTests(unittest.TestCase):
             self.assertEqual(row['status'], 'co_doi_chung_browser')
             self.assertIn('real', row['integrated_or_tested'])
         sat = next(row for row in rows if row['section'] == '14.13')
-        self.assertIn('chưa kiểm chứng runtime', sat['remaining_or_blocker'])
+        self.assertEqual(sat['integrated_or_tested'], 'sat_dan_than_real_and_controlled_browser')
+        for section in ('8.3', '14.28'):
+            row = next(row for row in rows if row['section'] == section)
+            self.assertEqual(row['status'], 'co_doi_chung_browser')
+            self.assertIn('controlled_browser_only', row['integrated_or_tested'])
 
     def test_full_backlog_preserves_every_locator_and_baseline(self):
         matrix = read('tan-bien-locator-status-2026-12-15.csv')

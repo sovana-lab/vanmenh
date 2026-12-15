@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { resolveChromiumExecutable } from './tiers/_helpers.mjs';
 const base=process.env.UI20_BASE_URL||'http://127.0.0.1:4194';
+assert.equal(new URL(base).protocol, 'http:');
+assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(new URL(base).hostname), 'loopback only');
 const cases=[
  {id:'sat-real',term:'Thất Sát',card:'that-sat',category:'chinh-tinh',date:'m=7&d=15&h=6',yes:'14.13',real:true},
  {id:'dong',term:'Thiên Đồng',card:'thien-dong',category:'chinh-tinh',yes:'8.3'},
