@@ -25,3 +25,5 @@ Còn thiếu: một nhận định Bát Tự độc lập thực sự trả lờ
 Preview 4185 vô tình dùng chung dist trong lúc build và đã được khôi phục từ worktree `ui20-previous-preview` ở `050939a`; candidate mới tại http://127.0.0.1:4186/vi/east. Dashboard dùng `pnpm run project:live --port 4383`, kiểm riêng `/api/snapshot` HTTP 200 tại http://127.0.0.1:4383/.
 
 Lô tiếp theo về độ phủ nguồn Tân Biên, ma trận locator và nhánh Hóa Kỵ: [bằng chứng](tan-bien-coverage-2026-12-15.md). Đây chưa hoàn tất việc đối chiếu Tử Vi–Bát Tự.
+
+Lô ba sao tiếp theo: [bằng chứng và ma trận chi tiết](tan-bien-focus-review-2026-12-15.md). Việc xem nguồn không đồng nghĩa đã kiểm thử toàn bộ lời luận.
