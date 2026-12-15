@@ -8,6 +8,7 @@ let findings = 0;
 try {
   for (const width of [1440, 390]) {
     const context = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : 900 } });
+    await context.route('**/*', route => new URL(route.request().url()).origin === base ? route.continue() : route.abort());
     const page = await context.newPage();
     await page.goto(base + '/vi/east#g=male&y=1995&m=1&d=24&loc=H%C3%A0+N%E1%BB%99i&step=3&hmode=EXACT_TIME&h=8&min=0&hs=entered');
     await page.getByTestId('plain-life-card-su-nghiep').waitFor({ timeout: 20000 });

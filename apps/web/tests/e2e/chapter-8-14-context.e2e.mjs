@@ -8,6 +8,7 @@ let passed = 0;
 try {
   for (const width of [1440, 390]) for (const scenario of ['real-work', 'real-love', 'pair-work', 'pair-love', 'pair-missing', 'pair-borrowed', 'ma-borrowed', 'unknown', 'wrong-palace']) {
     const context = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : 900 } });
+    await context.route('**/*', route => new URL(route.request().url()).origin === base ? route.continue() : route.abort());
     if (!scenario.startsWith('real-')) await context.route('**/api/chart/bundle', async route => {
       const response = await route.fetch(); const body = await response.json();
       const palaces = body.activeSheet.palacesByBranch;
