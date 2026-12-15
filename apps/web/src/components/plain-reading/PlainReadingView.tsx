@@ -22,6 +22,7 @@ import { menhThanReading } from './menhThanReading';
 import { wealthSourceReadings } from './wealthSourceReadings';
 import { careerRelationshipSourceReadings } from './careerRelationshipSourceReadings';
 import { relationshipSourceComparison } from './relationshipSourceComparison';
+import { annualScopeReading } from './annualScopeReading';
 import {
   buildPlainReadingModel,
   dateOnlySymbols,
@@ -115,6 +116,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
   const year = bundle.activeSheet.luuNienSummary;
   const annualPalace = year && bundle.activeSheet.palacesByBranch.find(p => p.branchIndex === year.luuNienPalaceBranch);
   const minorPalace = year && bundle.activeSheet.palacesByBranch.find(p => p.branchIndex === year.tieuHanPalaceBranch);
+  const annualScope = annualScopeReading(bundle);
   return (
     <article data-testid="plain-reading-view" aria-label="Luận giải" className={column}>
       <div data-testid="plain-quick-read" className="space-y-6">
@@ -229,13 +231,15 @@ export function PlainReadingView(props: PlainReadingViewProps) {
         </div>
       </section>
 
-      {year && annualPalace && minorPalace && (
+      {year && ((annualPalace && minorPalace) || annualScope) && (
         <section aria-labelledby="plain-year-heading" className="space-y-3 border-t border-[var(--border-fine)] pt-5">
           <h2 id="plain-year-heading" className="font-display text-xl font-bold">Theo năm</h2>
+          {annualScope ? <><p data-testid="annual-scope-reading" className="vm-plain-prose text-[var(--ink-secondary)]">{annualScope.reading}</p><details><summary className="vm-plain-link">Xem cơ sở vận hạn</summary><p className="vm-plain-prose">{annualScope.source}</p></details></> : annualPalace && minorPalace && (
           <p className="vm-plain-prose text-[var(--ink-secondary)]">
             Năm {year.targetYear} ({year.yearCanChiVi}), lưu niên ở cung {annualPalace.palaceName} ({annualPalace.branchVi});
             {' '}tiểu hạn ở cung {minorPalace.palaceName} ({minorPalace.branchVi}). Đây là vị trí trên lá số, chưa đủ để kết luận diễn biến của năm.
           </p>
+          )}
         </section>
       )}
 
