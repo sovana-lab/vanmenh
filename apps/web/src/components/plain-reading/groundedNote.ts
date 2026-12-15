@@ -166,3 +166,19 @@ export function describePalacesAbstention(
     .map(describePalaceAbstentionReason);
   return details.length > 0 ? `${prefix} ${details.join(' ')}` : prefix;
 }
+
+/** Purely factual chart placement for Tật Ách — zero organ, symptom, disease, or medical claims. */
+export function describeHealthCulturalFacts(palace: WebPalaceViewModel | undefined): string | undefined {
+  if (!palace) return undefined;
+  const marks = [palace.tuanTrung ? 'có Tuần Trung' : '', palace.trietLo ? 'có Triệt Lộ' : ''].filter(Boolean);
+  const markSuffix = marks.length > 0 ? `; ${marks.join(', ')}` : '';
+  if (palace.majorStars.length > 0) {
+    const majors = palace.majorStars.map(formatStarLabel).join(', ');
+    return `Cung Tật Ách nằm tại chi ${palace.branchVi}; chính tinh cư trực tiếp: ${majors}${markSuffix}. Đây chỉ là vị trí và tên sao trên lá số, không phải nhận định về cơ quan hay thể trạng.`;
+  }
+  if (palace.borrowedMajorStars.length > 0) {
+    const borrowed = palace.borrowedMajorStars.map(formatStarLabel).join(', ');
+    return `Cung Tật Ách nằm tại chi ${palace.branchVi} (cung Vô Chính Diệu; sao mượn tham khảo từ cung đối chiếu: ${borrowed}${markSuffix}). Đây chỉ là vị trí dữ kiện trên lá số, không phải nhận định về cơ quan hay thể trạng.`;
+  }
+  return `Cung Tật Ách nằm tại chi ${palace.branchVi} (cung Vô Chính Diệu${markSuffix}). Đây chỉ là vị trí dữ kiện trên lá số, không phải nhận định về cơ quan hay thể trạng.`;
+}

@@ -5,6 +5,7 @@ import {
   evaluateCareerCrossCheck,
   evaluateRelationshipCrossCheck,
 } from '../src/components/plain-reading/baziCrossCheck';
+import { annualFocusReadings } from '../src/components/plain-reading/annualFocusReadings';
 import { buildContinuousReadingChapters } from '../src/components/plain-reading/continuousReadingChapters';
 import { PlainReadingView } from '../src/components/plain-reading/PlainReadingView';
 import { createBlankBirthProfile, type BirthProfileState } from '../src/lib/urlState';
@@ -1022,5 +1023,254 @@ describe('Slice B Blind Counterfactual QA — Bản thân (Mệnh–Thân–Phú
       renderReading(tbVcd, tbProfile);
       expect(screen.queryByTestId('wealth-source-12.11')).toBeNull();
     });
+  });
+});
+
+describe('Slice C Blind Counterfactual QA — Tật Ách (cultural-only) & Theo năm (Part III)', () => {
+  const MEDICAL_DISEASE_BAN_RE =
+    /ung thư|phẫu thuật|đau bụng|vô sinh|tự tử|tự sát|bệnh trĩ|sẹo mặt|bệnh da|bệnh mắt|bệnh gan|bệnh thận|tim mạch|chấn thương đầu|đao thương|uống thuốc|khám bác sĩ|triệu chứng|tử vong|chết non|đoản mệnh|hình ngục/i;
+
+  it('1. Tật Ách stays cultural-only (supported: false, ZERO medical/disease/organ claims) even with Thiên Tướng, Thất Sát, Hóa Kỵ, Tuần/Triệt, or Vô Chính Diệu, and never perturbs Theo năm', () => {
+    const base = buildChart({ year: 1988, month: 3, day: 22, hour: 22 });
+    const profile = makeProfile(1988, 3, 22, 22);
+
+    renderReading(base, profile);
+    const baseAnnualText = screen.getByTestId('continuous-chapter-theo-nam').textContent ?? '';
+    cleanup();
+
+    const mutations: Array<(p: WebPalaceViewModel) => void> = [
+      () => {},
+      (p) => {
+        p.voChinhDieu = false;
+        p.majorStars = [{ name: 'Thiên Tướng', isMajor: true, elementVi: 'Thủy', brightness: 'Đắc', sihuaTransform: null, altSiloBrightness: null, altSiloSihua: null, isForked: false }];
+        p.minorStars = [];
+      },
+      (p) => {
+        p.voChinhDieu = false;
+        p.majorStars = [{ name: 'Thất Sát', isMajor: true, elementVi: 'Kim', brightness: 'Hãm', sihuaTransform: null, altSiloBrightness: null, altSiloSihua: null, isForked: false }];
+        p.minorStars = [{ name: 'Hóa Kỵ', isMajor: false, elementVi: 'Thủy', brightness: 'Bình', sihuaTransform: null, altSiloSihua: null, isForked: false }];
+      },
+      (p) => {
+        p.tuanTrung = true;
+        p.trietLo = true;
+        p.borrowedMajorStars = structuredClone(p.majorStars);
+        p.majorStars = [];
+        p.voChinhDieu = true;
+      },
+    ];
+
+    for (const mutate of mutations) {
+      const variant = structuredClone(base);
+      const tatAch = getPalace(variant, 'Tật Ách');
+      mutate(tatAch);
+
+      const healthChapter = buildContinuousReadingChapters(variant, profile).find((c) => c.id === 'suc-khoe')!;
+      expect(healthChapter.supported).toBe(false);
+
+      renderReading(variant, profile);
+      const sectionText = screen.getByTestId('continuous-chapter-suc-khoe').textContent ?? '';
+      const factsText = screen.getByTestId('health-cultural-facts').textContent ?? '';
+      const abstentionText = screen.getByTestId('chapter-abstention-suc-khoe').textContent ?? '';
+
+      expect(factsText).toMatch(/Cung Tật Ách nằm tại chi/i);
+      expect(factsText).toMatch(/không phải nhận định về cơ quan hay thể trạng/i);
+      expect(abstentionText).toMatch(/^Chưa có quy tắc nguồn đã rà cho Tật Ách/);
+      expect(sectionText).not.toMatch(MEDICAL_DISEASE_BAN_RE);
+      expect(sectionText).not.toMatch(/11\.2\.9|11\.2\.11|11\.2\.18/);
+      expect(sectionText).not.toMatch(/\bNên làm\b|\bNên tránh\b/);
+      expect(screen.getByTestId('continuous-chapter-theo-nam').textContent ?? '').toBe(baseAnnualText);
+      cleanup();
+    }
+  });
+
+  it('2. Theo năm III.3.2.11 (Thiên Tướng nhập hạn) flips Bright <-> Clear-Hãm, blocks on Sát tinh / Tuần / Triệt / Khôi+Hình / VCD, and keeps annual-scope-reading & Tật Ách byte-identical', () => {
+    const base = buildChart({ year: 1992, month: 9, day: 14, hour: 10 });
+    const profile = makeProfile(1992, 9, 14, 10);
+    const tieuBranch = base.activeSheet.luuNienSummary!.tieuHanPalaceBranch;
+    const daiBranch = base.activeSheet.luuNienSummary!.activeDaiHanPalaceBranch!;
+
+    const prepareCleanAnnualPalace = (
+      star: { name: string; brightness: string; branchIndex?: number; branchVi?: string },
+    ): WebFullBundle => {
+      const b = structuredClone(base);
+      // Clear both active daiHan and tieuHan palaces so only our controlled tieuHan placement fires
+      for (const br of new Set([tieuBranch, daiBranch])) {
+        const pal = b.activeSheet.palacesByBranch.find((p) => p.branchIndex === br)!;
+        pal.tuanTrung = false;
+        pal.trietLo = false;
+        pal.voChinhDieu = false;
+        pal.minorStars = [];
+        pal.majorStars = [];
+      }
+      const tieu = b.activeSheet.palacesByBranch.find((p) => p.branchIndex === tieuBranch)!;
+      if (star.branchVi) tieu.branchVi = star.branchVi;
+      tieu.majorStars = [
+        {
+          name: star.name,
+          isMajor: true,
+          elementVi: 'Thủy',
+          brightness: star.brightness,
+          sihuaTransform: null,
+          altSiloBrightness: null,
+          altSiloSihua: null,
+          isForked: false,
+        },
+      ];
+      return b;
+    };
+
+    const bright = prepareCleanAnnualPalace({ name: 'Thiên Tướng', brightness: 'Đắc', branchVi: 'Sửu' });
+    renderReading(bright, profile);
+    const baseScope = screen.getByTestId('annual-scope-reading').textContent ?? '';
+    const baseHealth = screen.getByTestId('continuous-chapter-suc-khoe').textContent ?? '';
+    expect(baseScope).not.toMatch(/mạnh hơn|chắc chắn|tốt|xấu/i);
+    const brightText = screen.getByTestId('annual-focus-source-III.3.2.11').textContent ?? '';
+    expect(brightText).toMatch(/3\.2\.11/);
+    expect(brightText).toMatch(/3\.1/);
+    expect(brightText).toMatch(/thuận nhịp/i);
+    expect(brightText).not.toMatch(MEDICAL_DISEASE_BAN_RE);
+    cleanup();
+
+    // Flip ONLY to clear Hãm at Mão -> switches to "không đáng lo ngại" clear-Hãm reading
+    const clearHam = prepareCleanAnnualPalace({ name: 'Thiên Tướng', brightness: 'Hãm', branchVi: 'Mão' });
+    renderReading(clearHam, profile);
+    const hamText = screen.getByTestId('annual-focus-source-III.3.2.11').textContent ?? '';
+    expect(hamText).not.toBe(brightText);
+    expect(hamText).toMatch(/Hãm/);
+    expect(hamText).toMatch(/không đáng lo ngại/i);
+    expect(hamText).not.toMatch(MEDICAL_DISEASE_BAN_RE);
+    expect(screen.getByTestId('annual-scope-reading').textContent ?? '').toBe(baseScope);
+    expect(screen.getByTestId('continuous-chapter-suc-khoe').textContent ?? '').toBe(baseHealth);
+    cleanup();
+
+    // Control: Thiên Khôi alone (without Thiên Hình) keeps III.3.2.11 ON; adding BOTH Thiên Khôi + Thiên Hình blocks it!
+    const khoiOnly = structuredClone(bright);
+    khoiOnly.activeSheet.palacesByBranch.find((p) => p.branchIndex === tieuBranch)!.minorStars.push({
+      name: 'Thiên Khôi', isMajor: false, elementVi: 'Hỏa', brightness: 'Đắc', sihuaTransform: null, altSiloSihua: null, isForked: false,
+    });
+    renderReading(khoiOnly, profile);
+    expect(screen.getByTestId('annual-focus-source-III.3.2.11')).toBeTruthy();
+    cleanup();
+
+    const blockers: Array<(p: WebPalaceViewModel) => void> = [
+      (p) => { p.tuanTrung = true; },
+      (p) => { p.trietLo = true; },
+      (p) => { p.minorStars.push({ name: 'Kình Dương', isMajor: false, elementVi: 'Kim', brightness: 'Hãm', sihuaTransform: null, altSiloSihua: null, isForked: false }); },
+      (p) => { p.minorStars.push({ name: 'Đà La', isMajor: false, elementVi: 'Kim', brightness: 'Hãm', sihuaTransform: null, altSiloSihua: null, isForked: false }); },
+      (p) => { p.minorStars.push({ name: 'Hỏa Tinh', isMajor: false, elementVi: 'Hỏa', brightness: 'Hãm', sihuaTransform: null, altSiloSihua: null, isForked: false }); },
+      (p) => { p.minorStars.push({ name: 'Địa Kiếp', isMajor: false, elementVi: 'Hỏa', brightness: 'Hãm', sihuaTransform: null, altSiloSihua: null, isForked: false }); },
+      (p) => { p.minorStars.push({ name: 'Hóa Kỵ', isMajor: false, elementVi: 'Thủy', brightness: 'Bình', sihuaTransform: null, altSiloSihua: null, isForked: false }); },
+      (p) => {
+        p.minorStars.push(
+          { name: 'Thiên Khôi', isMajor: false, elementVi: 'Hỏa', brightness: 'Đắc', sihuaTransform: null, altSiloSihua: null, isForked: false },
+          { name: 'Thiên Hình', isMajor: false, elementVi: 'Hỏa', brightness: 'Đắc', sihuaTransform: null, altSiloSihua: null, isForked: false },
+        );
+      },
+      (p) => {
+        p.borrowedMajorStars = structuredClone(p.majorStars);
+        p.majorStars = [];
+        p.voChinhDieu = true;
+      },
+    ];
+
+    for (const applyBlocker of blockers) {
+      const blocked = structuredClone(bright);
+      applyBlocker(blocked.activeSheet.palacesByBranch.find((p) => p.branchIndex === tieuBranch)!);
+      renderReading(blocked, profile);
+      expect(screen.queryByTestId('annual-focus-source-III.3.2.11')).toBeNull();
+      expect(screen.getByTestId('annual-scope-reading').textContent ?? '').toBe(baseScope);
+      expect(screen.getByTestId('continuous-chapter-suc-khoe').textContent ?? '').toBe(baseHealth);
+      cleanup();
+    }
+  });
+
+  it('3. Theo năm III.3.2.13 (Thất Sát nhập hạn) fires ONLY when bright & clear; Hãm Thất Sát and Song Hao / Thiên Hình / Sát tinh / Tuần-Triệt are STRICTLY BLOCKED', () => {
+    const base = buildChart({ year: 1992, month: 9, day: 14, hour: 10 });
+    const profile = makeProfile(1992, 9, 14, 10);
+    const tieuBranch = base.activeSheet.luuNienSummary!.tieuHanPalaceBranch;
+    const daiBranch = base.activeSheet.luuNienSummary!.activeDaiHanPalaceBranch!;
+
+    const makeSat = (brightness: string, branchVi: string): WebFullBundle => {
+      const b = structuredClone(base);
+      for (const br of new Set([tieuBranch, daiBranch])) {
+        const pal = b.activeSheet.palacesByBranch.find((p) => p.branchIndex === br)!;
+        pal.tuanTrung = false;
+        pal.trietLo = false;
+        pal.voChinhDieu = false;
+        pal.minorStars = [];
+        pal.majorStars = [];
+      }
+      const tieu = b.activeSheet.palacesByBranch.find((p) => p.branchIndex === tieuBranch)!;
+      tieu.branchVi = branchVi;
+      tieu.majorStars = [
+        { name: 'Thất Sát', isMajor: true, elementVi: 'Kim', brightness, sihuaTransform: null, altSiloBrightness: null, altSiloSihua: null, isForked: false },
+      ];
+      return b;
+    };
+
+    const bright = makeSat('Miếu', 'Dần');
+    renderReading(bright, profile);
+    const baseScope = screen.getByTestId('annual-scope-reading').textContent ?? '';
+    const satText = screen.getByTestId('annual-focus-source-III.3.2.13').textContent ?? '';
+    expect(satText).toMatch(/3\.2\.13/);
+    expect(satText).toMatch(/Dần\/Thân/);
+    expect(satText).not.toMatch(MEDICAL_DISEASE_BAN_RE);
+    cleanup();
+
+    // Hãm Thất Sát MUST stay strictly blocked (zero rendering)
+    for (const branchVi of ['Mão', 'Dậu', 'Thìn', 'Tuất']) {
+      const ham = makeSat('Hãm', branchVi);
+      renderReading(ham, profile);
+      expect(screen.queryByTestId('annual-focus-source-III.3.2.13')).toBeNull();
+      expect(screen.getByTestId('annual-scope-reading').textContent ?? '').toBe(baseScope);
+      cleanup();
+    }
+
+    // Extra blockers for III.3.2.13: Đại Hao, Tiểu Hao, Thiên Hình, Hóa Kỵ, Tuần Trung, Triệt Lộ, VCD
+    const satBlockers: Array<(p: WebPalaceViewModel) => void> = [
+      (p) => { p.minorStars.push({ name: 'Đại Hao', isMajor: false, elementVi: 'Hỏa', brightness: 'Hãm', sihuaTransform: null, altSiloSihua: null, isForked: false }); },
+      (p) => { p.minorStars.push({ name: 'Tiểu Hao', isMajor: false, elementVi: 'Hỏa', brightness: 'Hãm', sihuaTransform: null, altSiloSihua: null, isForked: false }); },
+      (p) => { p.minorStars.push({ name: 'Thiên Hình', isMajor: false, elementVi: 'Hỏa', brightness: 'Đắc', sihuaTransform: null, altSiloSihua: null, isForked: false }); },
+      (p) => { p.minorStars.push({ name: 'Hóa Kỵ', isMajor: false, elementVi: 'Thủy', brightness: 'Bình', sihuaTransform: null, altSiloSihua: null, isForked: false }); },
+      (p) => { p.tuanTrung = true; },
+      (p) => { p.trietLo = true; },
+      (p) => {
+        p.borrowedMajorStars = structuredClone(p.majorStars);
+        p.majorStars = [];
+        p.voChinhDieu = true;
+      },
+    ];
+    for (const applyBlocker of satBlockers) {
+      const blocked = structuredClone(bright);
+      applyBlocker(blocked.activeSheet.palacesByBranch.find((p) => p.branchIndex === tieuBranch)!);
+      renderReading(blocked, profile);
+      expect(screen.queryByTestId('annual-focus-source-III.3.2.13')).toBeNull();
+      expect(screen.getByTestId('annual-scope-reading').textContent ?? '').toBe(baseScope);
+      cleanup();
+    }
+  });
+
+  it('4. Missing III.3.2.16–18 are NEVER cited or wired, and non-nam-phai silos return empty Part III notes', () => {
+    const base = buildChart({ year: 1988, month: 7, day: 22, hour: 6 });
+    const profile = makeProfile(1988, 7, 22, 6);
+    const tieuBranch = base.activeSheet.luuNienSummary!.tieuHanPalaceBranch;
+    const tieu = base.activeSheet.palacesByBranch.find((p) => p.branchIndex === tieuBranch)!;
+    tieu.minorStars.push(
+      { name: 'Đà La', isMajor: false, elementVi: 'Kim', brightness: 'Hãm', sihuaTransform: null, altSiloSihua: null, isForked: false },
+      { name: 'Hỏa Tinh', isMajor: false, elementVi: 'Hỏa', brightness: 'Hãm', sihuaTransform: null, altSiloSihua: null, isForked: false },
+      { name: 'Linh Tinh', isMajor: false, elementVi: 'Hỏa', brightness: 'Hãm', sihuaTransform: null, altSiloSihua: null, isForked: false },
+    );
+
+    renderReading(base, profile);
+    const annualSection = screen.getByTestId('continuous-chapter-theo-nam').textContent ?? '';
+    expect(annualSection).not.toMatch(/3\.2\.16|3\.2\.17|3\.2\.18/);
+    expect(screen.queryByTestId('annual-focus-source-III.3.2.16')).toBeNull();
+    expect(screen.queryByTestId('annual-focus-source-III.3.2.17')).toBeNull();
+    expect(screen.queryByTestId('annual-focus-source-III.3.2.18')).toBeNull();
+
+    // Non-nam-phai silos must abstain on Part III Tân Biên notes
+    const nonNamPhai = structuredClone(base);
+    nonNamPhai.activeSheet.silo = 'toan-thu';
+    expect(annualFocusReadings(nonNamPhai)).toEqual([]);
   });
 });

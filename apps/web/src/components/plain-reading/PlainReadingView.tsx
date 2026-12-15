@@ -299,7 +299,11 @@ export function PlainReadingView(props: PlainReadingViewProps) {
               {heading}
               <section data-testid="plain-life-card-suc-khoe" className="min-w-0 space-y-2">
                 <p className="vm-plain-prose">Đây là khung tham chiếu văn hóa truyền thống; không dùng để chẩn đoán hay xác định bệnh.</p>
-                {chapter.healthBranchVi && <p className="vm-plain-prose text-[var(--ink-secondary)]">Cung Tật Ách nằm tại chi {chapter.healthBranchVi} trên lá số; đây chỉ là vị trí dữ kiện.</p>}
+                {chapter.healthFactualVi
+                  ? <p data-testid="health-cultural-facts" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.healthFactualVi}</p>
+                  : chapter.healthBranchVi
+                    ? <p data-testid="health-cultural-facts" className="vm-plain-prose text-[var(--ink-secondary)]">Cung Tật Ách nằm tại chi {chapter.healthBranchVi} trên lá số; đây chỉ là vị trí dữ kiện.</p>
+                    : null}
                 {chapter.abstentionVi && <p data-testid="chapter-abstention-suc-khoe" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.abstentionVi}</p>}
               </section>
             </section>
@@ -311,6 +315,19 @@ export function PlainReadingView(props: PlainReadingViewProps) {
                 <p data-testid="annual-scope-reading" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.annual.reading}</p>
                 <details><summary className="vm-plain-link">Xem cơ sở vận hạn</summary><p className="vm-plain-prose">{chapter.annual.source}</p></details>
               </> : chapter.annual?.positionText ? <p className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.annual.positionText}</p> : null}
+              {chapter.annualFocus?.map((note) => (
+                <div key={`${note.scopeLabelVi}-${note.section}-${note.palace}`} data-testid={`annual-focus-source-${note.section}`} className="space-y-2">
+                  <p className="text-sm font-medium text-[var(--ink-secondary)]">{note.placementVi}</p>
+                  <p className="vm-plain-prose">{note.meaning}</p>
+                  <details>
+                    <summary className="vm-plain-link">Xem cơ sở {note.term} nhập hạn ({note.palace})</summary>
+                    <div className="space-y-1 pt-1">
+                      <p className="vm-plain-prose">{note.condition}. {note.source} Đây là diễn ý.</p>
+                      <p className="vm-plain-prose text-[var(--ink-secondary)]">{note.flipConditionVi}</p>
+                    </div>
+                  </details>
+                </div>
+              ))}
               {!chapter.supported && chapter.abstentionVi && <p data-testid="chapter-abstention-theo-nam" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.abstentionVi}</p>}
             </section>
           );

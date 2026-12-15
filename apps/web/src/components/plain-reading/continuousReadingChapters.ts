@@ -1,5 +1,6 @@
 import type { BirthProfileState } from '../../lib/urlState';
 import type { WebFullBundle } from '../../types/viewModels';
+import { annualFocusReadings, type AnnualFocusNote } from './annualFocusReadings';
 import { annualScopeReading } from './annualScopeReading';
 import {
   evaluateCareerCrossCheck,
@@ -8,7 +9,7 @@ import {
 } from './baziCrossCheck';
 import { careerMonthFacts, careerSourceComparison } from './careerSourceComparison';
 import { careerRelationshipSourceReadings } from './careerRelationshipSourceReadings';
-import { describePalaceAbstention, describePalacesAbstention } from './groundedNote';
+import { describeHealthCulturalFacts, describePalaceAbstention, describePalacesAbstention } from './groundedNote';
 import { menhThanReading } from './menhThanReading';
 import { buildPlainReadingModel, type PlainLifeCard } from './plainVietnameseTranslator';
 import { relationshipSourceComparison } from './relationshipSourceComparison';
@@ -31,7 +32,9 @@ export interface ContinuousChapter {
   baziComparison?: string;
   baziCrossCheck?: IndependentCrossCheck;
   healthBranchVi?: string;
+  healthFactualVi?: string;
   annual?: { reading?: string; source?: string; positionText?: string };
+  annualFocus?: AnnualFocusNote[];
 }
 
 function reviewedCard(card: PlainLifeCard | undefined): PlainLifeCard | undefined {
@@ -99,10 +102,12 @@ export function buildContinuousReadingChapters(bundle: WebFullBundle, profile: B
     reviewedCard: relationshipCard, notes: relationshipNotes, wealth: [], baziComparison: relationshipComparison, baziCrossCheck: relationshipCrossCheck,
   });
 
+  const healthPalace = palaceByName('Tật Ách');
   chapters.push({
     id: 'suc-khoe', titleVi: 'Sức khỏe/Tật Ách', supported: false,
-    abstentionVi: 'Chưa có quy tắc nguồn đã rà cho Tật Ách; không suy diễn bệnh tật hay lời khuyên y tế.',
-    healthBranchVi: bundle.activeSheet.palacesByBranch.find((palace) => palace.palaceName === 'Tật Ách')?.branchVi,
+    abstentionVi: 'Chưa có quy tắc nguồn đã rà cho Tật Ách ở lá số này; không suy diễn bệnh tật hay lời khuyên y tế. Theo Tử Vi Đẩu Số Tân Biên (phần II mục 11), cung này vốn cần phối chiếu cùng Mệnh, Thân và Phúc Đức và các mục chi tiết thiên về mô tả tật bệnh truyền thống nên hệ thống chỉ nêu dữ kiện cung, không diễn giải thành nhận định sức khỏe.',
+    healthBranchVi: healthPalace?.branchVi,
+    healthFactualVi: describeHealthCulturalFacts(healthPalace),
     notes: [], wealth: [],
   });
 
@@ -110,21 +115,26 @@ export function buildContinuousReadingChapters(bundle: WebFullBundle, profile: B
   const annualPalace = year && bundle.activeSheet.palacesByBranch.find((palace) => palace.branchIndex === year.luuNienPalaceBranch);
   const minorPalace = year && bundle.activeSheet.palacesByBranch.find((palace) => palace.branchIndex === year.tieuHanPalaceBranch);
   const annualScope = annualScopeReading(bundle);
+  const annualFocus = annualFocusReadings(bundle);
   if (annualScope) {
     chapters.push({
       id: 'theo-nam', titleVi: 'Theo năm', supported: true,
-      annual: { reading: annualScope.reading, source: annualScope.source }, notes: [], wealth: [],
+      annual: { reading: annualScope.reading, source: annualScope.source },
+      annualFocus,
+      notes: [], wealth: [],
     });
   } else if (year && annualPalace && minorPalace) {
     chapters.push({
       id: 'theo-nam', titleVi: 'Theo năm', supported: true,
       annual: { positionText: `Năm ${year.targetYear} (${year.yearCanChiVi}), lưu niên ở cung ${annualPalace.palaceName} (${annualPalace.branchVi}); tiểu hạn ở cung ${minorPalace.palaceName} (${minorPalace.branchVi}). Đây là vị trí trên lá số, chưa đủ để kết luận diễn biến của năm.` },
+      annualFocus,
       notes: [], wealth: [],
     });
   } else {
     chapters.push({
       id: 'theo-nam', titleVi: 'Theo năm', supported: false,
       abstentionVi: 'Chưa có quy tắc nguồn hoặc dữ liệu lưu niên–tiểu hạn đã xác định cho phần Theo năm ở lá số này.',
+      annualFocus: [],
       notes: [], wealth: [],
     });
   }
