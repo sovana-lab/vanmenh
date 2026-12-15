@@ -8,7 +8,7 @@ Agent Oracle/MCP: giữ hình dạng request cũ. Giờ do agent gửi không đ
 
 Nguồn nội bộ: `api/_lib/readingHour.ts`, `invariantSanitizer.ts`, `agentOracle.ts`, `mcpRemote.ts`; `apps/web/src/lib/urlState.ts`, `textDossier.ts`, `east/useEastRectification.ts`, `components/HopBanModal.tsx`. Bằng chứng từ code không phải nghiên cứu độ chính xác giờ sinh. Mọi test dùng fixture tổng hợp offline.
 
-## Kết quả lát cắt (2026-12-15, offline trên `44e96f0`)
+## Kết quả lát cắt (2026-12-15, offline trên `44e96f0`, commit `d402219`)
 
 Đã chốt, không mở server/browser/preview và không push:
 
