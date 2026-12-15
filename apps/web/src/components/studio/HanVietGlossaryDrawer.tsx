@@ -6,6 +6,7 @@ import {
   extractChartGlossaryTerms,
   extractGlossaryStarPlacements,
   hoaKyPalaceNotes,
+  focusPalaceNotes,
   parseGlossaryStarQuery,
   GLOSSARY_CATEGORIES,
   HAN_VIET_GLOSSARY,
@@ -180,6 +181,7 @@ export function HanVietGlossaryDrawer({
             const grade = gradeQuery?.entry.id === entry.id ? gradeQuery.brightnessTerm : undefined;
             const isStar = entry.category === 'chinh-tinh' || entry.category === 'phu-tinh';
             const hoaKyNotes = entry.id === 'tu-hoa-hoa-ky' ? hoaKyPalaceNotes(bundle) : [];
+            const focusNotes = focusPalaceNotes(bundle, entry.term);
             const occurrences = isStar && (query.trim() || category === 'on-chart')
               ? extractGlossaryStarPlacements(bundle, entry.term, grade) : [];
             return (
@@ -233,6 +235,14 @@ export function HanVietGlossaryDrawer({
                 )}
                   {hoaKyNotes.map(note => (
                     <section key={note.palace} data-testid="glossary-hoa-ky-palace-note" className="mt-2 rounded-sm bg-[var(--bg-recessed)] p-2 text-[13px]">
+                      <h4 className="font-semibold">{note.palace}</h4>
+                      <p>{note.condition}.</p>
+                      <p>{note.meaning}</p>
+                      <p className="text-xs text-[var(--ink-secondary)]">{note.source}</p>
+                    </section>
+                  ))}
+                  {focusNotes.map(note => (
+                    <section key={note.palace} data-testid="glossary-focus-palace-note" className="mt-2 rounded-sm bg-[var(--bg-recessed)] p-2 text-[13px]">
                       <h4 className="font-semibold">{note.palace}</h4>
                       <p>{note.condition}.</p>
                       <p>{note.meaning}</p>

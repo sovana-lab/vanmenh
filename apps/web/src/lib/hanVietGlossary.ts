@@ -1,5 +1,6 @@
 import type { WebFullBundle } from '../types/viewModels';
 import { STAR_EVERYDAY_SYMBOLISM } from './everydaySymbolism';
+import { reviewedTopicContext } from '../components/plain-reading/reviewedTopicContext';
 
 export type GlossaryCategoryId =
   | 'chinh-tinh'
@@ -18,7 +19,7 @@ export interface GlossaryCategoryMeta {
 }
 
 export interface GlossaryContextNote {
-  readonly palace: 'Quan Lộc' | 'Phu Thê';
+  readonly palace: 'Quan Lộc' | 'Phu Thê' | 'Tài Bạch';
   readonly condition: string;
   readonly meaning: string;
   readonly source: string;
@@ -598,6 +599,38 @@ export function hoaKyPalaceNotes(bundle: WebFullBundle | null | undefined): Glos
       return [{ palace: 'Phu Thê' as const, condition: `Hóa Kỵ tại cung ${p.branchVi}`,
         meaning: 'Nguồn lưu ý khả năng bất đồng trong quan hệ vợ chồng. Một yếu tố riêng không quyết định chất lượng hay kết cục của mối quan hệ.',
         source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 14.22.' }];
+    }
+    return [];
+  });
+}
+
+/** Source-bounded observations, never using projected stars as occupants. */
+export function focusPalaceNotes(bundle: WebFullBundle | null | undefined, term: string): GlossaryContextNote[] {
+  const sheet = bundle?.activeSheet;
+  if (!sheet || sheet.silo !== 'nam-phai' || sheet.isInvariantMasked ||
+      bundle?.effectiveShichenBranch == null || bundle.expertReport?.mode === 'INVARIANT_ONLY') return [];
+  return sheet.palacesByBranch.flatMap<GlossaryContextNote>(p => {
+    if (term === 'Đẩu Quân' && p.palaceName === 'Tài Bạch' && p.minorStars.some(s => s.name === term)) {
+      return [{ palace: 'Tài Bạch', condition: `Đẩu Quân tọa thủ tại ${p.branchVi}`,
+        meaning: 'Cách đọc này chú ý đến việc gìn giữ tiền của. Một sao riêng không bảo đảm kết quả tài chính.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 12.29.' }];
+    }
+    if (term === 'Thiên Tướng' && p.palaceName === 'Quan Lộc' && p.majorStars.some(s => s.name === term)) {
+      const reviewed = reviewedTopicContext(p, true);
+      return reviewed ? [{ palace: 'Quan Lộc', condition: `Thiên Tướng đơn thủ tại ${p.branchVi}, độ Đắc`,
+        meaning: reviewed.reading, source: reviewed.sourceNoteVi }] : [];
+    }
+    if (term === 'Thất Sát' && p.palaceName === 'Quan Lộc' && !p.voChinhDieu && !p.tuanTrung && !p.trietLo &&
+        p.majorStars.length === 1 && p.majorStars[0]?.name === term &&
+        ['M', 'Miếu', 'Miếu địa'].includes(p.majorStars[0].brightness ?? '') &&
+        [0, 2, 6, 8].includes(p.branchIndex) && !p.majorStars[0].sihuaTransform &&
+        !p.minorStars.some(s => s.name === 'Kình Dương' || s.name === 'Hóa Kỵ' || s.sihuaTransform === 'Hóa Kỵ')) {
+      const danThan = p.branchIndex === 2 || p.branchIndex === 8;
+      return [{ palace: 'Quan Lộc', condition: `Thất Sát đơn thủ tại ${p.branchVi}, độ Miếu`,
+        meaning: danThan
+          ? 'Nguồn đặt trọng tâm vào việc giải quyết công việc khó và vượt trở ngại. Đây không phải bảo đảm thành công.'
+          : 'Nguồn cũng xét đường nghề nhưng nhắc đến những trở ngại đi kèm. Đây không phải dự báo chắc chắn.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 3.13 và 8.13.' }];
     }
     return [];
   });
