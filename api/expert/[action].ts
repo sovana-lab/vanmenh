@@ -1,4 +1,7 @@
-import type { GroundedReadingTopic } from '../../shared/groundedReadingTypes.js';
+import {
+  GROUNDED_READING_TOPICS,
+  type GroundedReadingTopic,
+} from '../../shared/groundedReadingTypes.js';
 import { computeServerChartBundle } from '../_lib/bundle.js';
 import { ensureServerDataReady } from '../_lib/data.js';
 import {
@@ -36,9 +39,13 @@ export interface GroundedReadingHandlerDeps {
   readonly modelClient?: ReadingModelClient | undefined;
 }
 
+const ALLOWED_GROUNDED_TOPICS: ReadonlySet<string> = new Set(GROUNDED_READING_TOPICS);
+
 function parseGroundedReadingTopic(raw: unknown): GroundedReadingTopic | null {
   if (raw === undefined || raw === null || raw === '') return 'phu-the';
-  if (raw === 'phu-the' || raw === 'nghe-nghiep') return raw;
+  if (typeof raw === 'string' && ALLOWED_GROUNDED_TOPICS.has(raw)) {
+    return raw as GroundedReadingTopic;
+  }
   return null;
 }
 
@@ -51,7 +58,7 @@ export async function handleGroundedReadingBody(
     return errorResponse(
       400,
       'VALIDATION_ERROR',
-      "Trường 'topic' chỉ hỗ trợ 'phu-the' hoặc 'nghe-nghiep'.",
+      "Trường 'topic' chỉ hỗ trợ 'ban-than', 'nghe-nghiep', 'tai-dien', 'phu-the' hoặc 'theo-nam'.",
     );
   }
 

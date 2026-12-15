@@ -6,7 +6,11 @@ import {
   type NormalizedBirthTemporal,
 } from 'sovana-geo-time';
 import { castDivinationAtInstant, type LiuyaoLineValue } from 'sovana-kernel';
-import type { GroundedTopicReading } from '../../shared/groundedReadingTypes.js';
+import {
+  GROUNDED_READING_TOPICS,
+  type GroundedReadingTopic,
+  type GroundedTopicReading,
+} from '../../shared/groundedReadingTypes.js';
 import { computeServerChartBundle } from './bundle.js';
 import { computeServerExpertAsk } from './expertQa.js';
 import type { ExpertReportViewModel } from './expertTypes.js';
@@ -404,7 +408,17 @@ export interface AgentOracleError {
 
 export type AgentOracleResult = AgentOracleSuccess | AgentOracleError;
 
+function truncateCompactVi(raw: string, maxChars: number): string {
+  const trimmed = raw.trim();
+  if (trimmed.length <= maxChars) return trimmed;
+  const slice = trimmed.slice(0, maxChars - 1);
+  const lastSpace = slice.lastIndexOf(' ');
+  const cut = lastSpace > Math.floor(maxChars * 0.6) ? slice.slice(0, lastSpace) : slice;
+  return `${cut.replace(/[.,;:\s]+$/u, '')}…`;
+}
+
 function compactGroundedTopicSummary(reading: GroundedTopicReading) {
+  const includeCrossCheck = reading.draft.verdict !== 'thieu_can_cu';
   return {
     topic: reading.topic,
     mode: reading.mode,
@@ -417,14 +431,20 @@ function compactGroundedTopicSummary(reading: GroundedTopicReading) {
     claims: reading.draft.claims.map((c) => ({
       claimId: c.claimId,
       system: c.system,
-      summaryVi: c.summaryVi,
-      explanationVi: c.explanationVi,
+      summaryVi: truncateCompactVi(c.summaryVi, 110),
+      explanationVi: truncateCompactVi(c.explanationVi, 145),
       citedRuleIds: c.citedRuleIds,
       citedSourceIds: c.citedSourceIds,
     })),
-    ...(reading.draft.crossCheckSummaryVi ? { crossCheckSummaryVi: reading.draft.crossCheckSummaryVi } : {}),
-    ...(reading.draft.practicalImplicationVi ? { practicalImplicationVi: reading.draft.practicalImplicationVi } : {}),
-    ...(reading.draft.abstentionVi ? { abstentionVi: reading.draft.abstentionVi } : {}),
+    ...(includeCrossCheck && reading.draft.crossCheckSummaryVi
+      ? { crossCheckSummaryVi: truncateCompactVi(reading.draft.crossCheckSummaryVi, 150) }
+      : {}),
+    ...(includeCrossCheck && reading.draft.practicalImplicationVi
+      ? { practicalImplicationVi: truncateCompactVi(reading.draft.practicalImplicationVi, 150) }
+      : {}),
+    ...(reading.draft.abstentionVi
+      ? { abstentionVi: truncateCompactVi(reading.draft.abstentionVi, 130) }
+      : {}),
     supportingExcerptIds: reading.draft.supportingExcerptIds,
   };
 }
@@ -560,12 +580,16 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
     new Set([syn?.dungThanElementVi, syn?.hyThanElementVi].filter((x): x is string => Boolean(x))),
   );
 
-  const groundedPhuThe = synthesizeGroundedTopicReadingSync(computed.bundle, 'phu-the', {
-    hourCertaintyMode: birthInput.hourCertaintyMode,
-  });
-  const groundedNghe = synthesizeGroundedTopicReadingSync(computed.bundle, 'nghe-nghiep', {
-    hourCertaintyMode: birthInput.hourCertaintyMode,
-  });
+  const groundedReadings = Object.fromEntries(
+    GROUNDED_READING_TOPICS.map((topic: GroundedReadingTopic) => [
+      topic,
+      compactGroundedTopicSummary(
+        synthesizeGroundedTopicReadingSync(computed.bundle, topic, {
+          hourCertaintyMode: birthInput.hourCertaintyMode,
+        }),
+      ),
+    ]),
+  ) as Record<GroundedReadingTopic, ReturnType<typeof compactGroundedTopicSummary>>;
 
   return {
     ok: true,
@@ -617,10 +641,7 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
           napAm: p.napAmVi,
         })),
       },
-      groundedReadings: {
-        'phu-the': compactGroundedTopicSummary(groundedPhuThe),
-        'nghe-nghiep': compactGroundedTopicSummary(groundedNghe),
-      },
+      groundedReadings,
       expertHighlights: {
         oneMinuteVerdict: b.expertReport.headline.oneMinuteVerdictVi,
         cucMenhSummary: b.expertReport.headline.cucMenhPlainVi,

@@ -760,7 +760,7 @@ describe('Slice 1 Blind QA — Phu Thê Grounded Reading End-to-End Server Contr
     expect(reading.verified).toBe(true);
     expect(reading.packet.matchedRules.length).toBeGreaterThanOrEqual(1);
     expect(reading.draft.claims.length).toBeGreaterThanOrEqual(1);
-    expect(captured.length).toBe(2);
+    expect(captured.length).toBe(5);
 
     // Zero PII key scan AND raw string scan on both packet and full outbound model requests
     expect(findForbiddenPiiKeys(reading.packet)).toEqual([]);

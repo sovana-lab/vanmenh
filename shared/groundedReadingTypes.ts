@@ -4,7 +4,15 @@
  * and automatic deterministic fallback.
  */
 
-export type GroundedReadingTopic = 'phu-the' | 'nghe-nghiep';
+export const GROUNDED_READING_TOPICS = [
+  'ban-than',
+  'nghe-nghiep',
+  'tai-dien',
+  'phu-the',
+  'theo-nam',
+] as const;
+
+export type GroundedReadingTopic = (typeof GROUNDED_READING_TOPICS)[number];
 
 export type GroundedSystemId = 'tuvi-nam-phai' | 'bazi-zbzq';
 
@@ -37,6 +45,7 @@ export type EvidenceFactKind =
   | 'direct_star'
   | 'borrowed_star'
   | 'palace_mark'
+  | 'annual_scope'
   | 'bazi_pillar'
   | 'bazi_hidden_stem'
   | 'bazi_strength'
@@ -83,6 +92,14 @@ export type EvidenceBlockerCode =
   | 'vo_chinh_dieu'
   | 'kinh_duong'
   | 'hoa_ky'
+  | 'thien_hinh'
+  | 'compound_hoa_ky'
+  | 'hoa_ky_exception'
+  | 'sat_tinh'
+  | 'khoi_hinh'
+  | 'song_hao_or_thien_hinh'
+  | 'that_sat_ham_blocked'
+  | 'missing_annual_summary'
   | 'no_verified_rule'
   | 'bazi_undetermined';
 
@@ -117,6 +134,13 @@ export interface EvidenceUncertainty {
   readonly missingSourceIds: readonly MissingClassicalSourceId[];
 }
 
+export type GroundedPalaceScopeName =
+  | 'Phu Thê'
+  | 'Quan Lộc'
+  | 'Mệnh – Phúc Đức'
+  | 'Tài Bạch – Điền Trạch'
+  | 'Đại hạn – Tiểu hạn';
+
 /**
  * Strictly PII-free deterministic evidence packet sent to the reading writer.
  * MUST NEVER contain name/fullName, raw birth date/time, location, or profile ID.
@@ -127,7 +151,8 @@ export interface ReadingEvidencePacket {
   readonly topicLabelVi: string;
   readonly silo: 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh';
   readonly hourKnown: boolean;
-  readonly palaceName: 'Phu Thê' | 'Quan Lộc';
+  readonly palaceName: GroundedPalaceScopeName;
+  readonly focusPalaces?: readonly string[];
   readonly facts: readonly EvidenceFact[];
   readonly matchedRules: readonly EvidenceMatchedRule[];
   readonly blockedOrAbstained: readonly EvidenceBlockedRule[];

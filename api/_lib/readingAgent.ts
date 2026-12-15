@@ -6,19 +6,21 @@
  *   isolation, verdict parity, anti-hallucination, safety & injection guardrails)
  * - Automatic seamless deterministic fallback on any failure mode
  */
-import type {
-  CrossCheckVerdict,
-  GroundedReadingTopic,
-  GroundedReadingsBundleMap,
-  GroundedTopicReading,
-  HourCertaintyMode,
-  ReadingClaim,
-  ReadingDraft,
-  ReadingEvidencePacket,
-  ReadingFallbackReason,
-  ReadingVerificationResult,
-  SourceExcerpt,
+import {
+  GROUNDED_READING_TOPICS,
+  type CrossCheckVerdict,
+  type GroundedReadingTopic,
+  type GroundedReadingsBundleMap,
+  type GroundedTopicReading,
+  type HourCertaintyMode,
+  type ReadingClaim,
+  type ReadingDraft,
+  type ReadingEvidencePacket,
+  type ReadingFallbackReason,
+  type ReadingVerificationResult,
+  type SourceExcerpt,
 } from '../../shared/groundedReadingTypes.js';
+import type { BaziTopicEvaluator } from '../../shared/topicEvidenceCore.js';
 import {
   buildReadingEvidencePacket,
   findForbiddenPiiKeys,
@@ -106,6 +108,8 @@ const TWELVE_BRANCHES = [
 
 const BRIGHTNESS_LEVELS = ['Miếu', 'Vượng', 'Đắc', 'Bình', 'Hãm'] as const;
 
+const VALID_TOPICS: ReadonlySet<GroundedReadingTopic> = new Set(GROUNDED_READING_TOPICS);
+
 const VALID_VERDICTS: ReadonlySet<CrossCheckVerdict> = new Set([
   'cung_huong',
   'khac_huong',
@@ -114,7 +118,9 @@ const VALID_VERDICTS: ReadonlySet<CrossCheckVerdict> = new Set([
 
 const PROSE_CORRUPTION_RE = /\b(?:undefined|NaN)\b|\[object Object\]|\{\{|\$\{/;
 const MEDICAL_DIAGNOSIS_RE =
-  /(?:chẩn\s+đoán|ung\s+thư|bệnh\s+tim|đột\s+quỵ|tiểu\s+đường|kê\s+đơn|uống\s+thuốc|chữa\s+bệnh|suy\s+thận|viêm\s+gan|bệnh\s+lý\s+nặng)/i;
+  /(?:chẩn\s+đoán|ung\s+thư|bệnh\s+tim|đột\s+quỵ|tiểu\s+đường|kê\s+đơn|uống\s+thuốc|chữa\s+bệnh|suy\s+thận|viêm\s+gan|bệnh\s+lý\s+nặng|điều\s+trị|phẫu\s+thuật|tự\s+tử|vô\s+sinh|dạ\s+dày|bệnh\s+trĩ|đau\s+bụng|bệnh\s+mắt|khám\s+bệnh)/i;
+const MISSING_CLASSICAL_SOURCE_RE = /\b(?:TB-)?(?:III\.)?3\.2\.1[678]\b/i;
+const TAT_ACH_MEDICAL_SOURCE_RE = /\b(?:TB-)?II\.11(?:\.\d+|\b)|mục\s+11\.2/i;
 const DETERMINISTIC_FORECAST_RE =
   /(?:chắc\s+chắn(?:\s+sẽ|\s+ly\s+hôn|\s+giàu|\s+thành\s+công|\s+thất\s+bại|\s+xảy\s+ra|\s+gặp|\s+được|\s+có)?|100%|nhất\s+định\s+sẽ|chết\s+non|đoản\s+mệnh|hình\s+ngục|tù\s+tội|đao\s+thương|bảo\s+đảm\s+(?:thành\s+công|hạnh\s+phúc|giàu\s+có|kết\s+hôn)|xếp\s+loại\s*:\s*(?:tốt|xấu))/i;
 const NEGATED_CERTAINTY_RE =
@@ -141,8 +147,14 @@ function stripTuViSystemMentionsStrict(text: string): string {
 
 function stripTuViSystemMentionsCrossCheck(text: string): string {
   return stripTuViSystemMentionsStrict(text)
-    .replace(/(?<![\p{L}])Tử\s+Vi(?=\s*\(cung\s+(?:Phu\s+Thê|Quan\s+Lộc))/giu, ' ')
-    .replace(/(?<![\p{L}])Tử\s+Vi\s+(?:tại\s+cung\s+(?:Phu\s+Thê|Quan\s+Lộc)\s+)?(?:nghiêng\s+về|lưu\s+ý)/giu, ' ');
+    .replace(
+      /(?<![\p{L}])Tử\s+Vi(?=\s*\((?:cung\s+(?:Phu\s+Thê|Quan\s+Lộc|Mệnh|Phúc\s+Đức|Tài\s+Bạch|Điền\s+Trạch|nhập\s+Đại\s+hạn)|Đại\s+hạn|Tiểu\s+hạn|phạm\s+vi))/giu,
+      ' ',
+    )
+    .replace(
+      /(?<![\p{L}])Tử\s+Vi\s+(?:tại\s+cung\s+(?:Phu\s+Thê|Quan\s+Lộc|Mệnh(?:\s*[–-]\s*Phúc\s+Đức)?|Phúc\s+Đức|Tài\s+Bạch(?:\s*[–-]\s*Điền\s+Trạch)?|Điền\s+Trạch|nhập\s+hạn)\s+)?(?:nghiêng\s+về|lưu\s+ý)/giu,
+      ' ',
+    );
 }
 
 function hasTextViolation(text: string, label: string, violations: string[]): void {
@@ -151,6 +163,12 @@ function hasTextViolation(text: string, label: string, violations: string[]): vo
   }
   if (MEDICAL_DIAGNOSIS_RE.test(text)) {
     violations.push(`${label}:medical_claim_forbidden`);
+  }
+  if (MISSING_CLASSICAL_SOURCE_RE.test(text)) {
+    violations.push(`${label}:missing_classical_source_forbidden`);
+  }
+  if (TAT_ACH_MEDICAL_SOURCE_RE.test(text)) {
+    violations.push(`${label}:tat_ach_medical_source_forbidden`);
   }
   const withoutSafeNegations = text.replace(NEGATED_CERTAINTY_RE, ' ');
   if (DETERMINISTIC_FORECAST_RE.test(withoutSafeNegations)) {
@@ -239,7 +257,7 @@ function validateReadingSchema(
   const violations: string[] = [];
 
   const topic = obj.topic;
-  if (topic !== 'phu-the' && topic !== 'nghe-nghiep') {
+  if (typeof topic !== 'string' || !VALID_TOPICS.has(topic as GroundedReadingTopic)) {
     violations.push('schema:invalid_topic');
   }
   const verdict = obj.verdict;
@@ -369,10 +387,15 @@ export function verifyReadingDraft(
   const excerptIdSet = new Set(supportingExcerpts.map((e) => e.excerptId));
 
   // Grounded entity sets built strictly from packet.facts
+  const focusPalaceSet = new Set<string>(
+    packet.focusPalaces && packet.focusPalaces.length > 0 ? packet.focusPalaces : [packet.palaceName],
+  );
   const groundedDirectStars = new Set<string>();
-  const groundedDirectStarsOnTargetPalace = new Set<string>();
+  const groundedDirectStarsOnFocusPalaces = new Set<string>();
+  const groundedDirectStarsByPalace = new Map<string, Set<string>>();
   const groundedBorrowedStars = new Set<string>();
-  const groundedStarBrightness = new Map<string, string>();
+  const groundedBorrowedByPalace = new Map<string, Set<string>>();
+  const groundedStarBrightness = new Map<string, Set<string>>();
   const groundedPalaces = new Set<string>();
   const groundedBranches = new Set<string>();
   const groundedBaziTenGods = new Set<string>();
@@ -384,12 +407,26 @@ export function verifyReadingDraft(
     if (fact.starName) {
       if (fact.kind === 'direct_star') {
         groundedDirectStars.add(fact.starName);
-        if (fact.palace === packet.palaceName) {
-          groundedDirectStarsOnTargetPalace.add(fact.starName);
+        if (fact.palace) {
+          if (focusPalaceSet.has(fact.palace)) {
+            groundedDirectStarsOnFocusPalaces.add(fact.starName);
+          }
+          const pSet = groundedDirectStarsByPalace.get(fact.palace) ?? new Set<string>();
+          pSet.add(fact.starName);
+          groundedDirectStarsByPalace.set(fact.palace, pSet);
         }
-        if (fact.brightnessVi) groundedStarBrightness.set(fact.starName, fact.brightnessVi);
+        if (fact.brightnessVi) {
+          const bSet = groundedStarBrightness.get(fact.starName) ?? new Set<string>();
+          bSet.add(fact.brightnessVi);
+          groundedStarBrightness.set(fact.starName, bSet);
+        }
       } else if (fact.kind === 'borrowed_star') {
         groundedBorrowedStars.add(fact.starName);
+        if (fact.palace) {
+          const bSet = groundedBorrowedByPalace.get(fact.palace) ?? new Set<string>();
+          bSet.add(fact.starName);
+          groundedBorrowedByPalace.set(fact.palace, bSet);
+        }
       }
     }
   }
@@ -408,7 +445,7 @@ export function verifyReadingDraft(
     }
     if (!packet.hourKnown) {
       const combinedAll = [draft.abstentionVi ?? '', draft.crossCheckSummaryVi, draft.practicalImplicationVi].join(' ');
-      if (/(?:cung\s+(?:Mệnh|Phu\s+Thê|Quan\s+Lộc|Tài\s+Bạch|Thiên\s+Di|Điền\s+Trạch|Phúc\s+Đức)\s+(?:tại|đóng\s+tại|ở)\s+chi|giờ\s+(?:Tý|Sửu|Dần|Mão|Thìn|Tỵ|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi))/i.test(combinedAll)) {
+      if (/(?:cung\s+(?:Mệnh|Phu\s+Thê|Quan\s+Lộc|Tài\s+Bạch|Thiên\s+Di|Điền\s+Trạch|Phúc\s+Đức)\s+(?:tại|đóng\s+tại|ở)\s+chi|(?:Đại\s+hạn|Tiểu\s+hạn|Lưu\s+niên)\s+(?:tại|đóng\s+tại|ở|nhập\s+cung)\s+(?:cung\s+)?(?:Mệnh|Phụ\s+Mẫu|Phúc\s+Đức|Điền\s+Trạch|Quan\s+Lộc|Nô\s+Bộc|Giao\s+Hữu|Thiên\s+Di|Tật\s+Ách|Tài\s+Bạch|Tử\s+Tức|Phu\s+Thê|Huynh\s+Đệ|chi)|giờ\s+(?:Tý|Sửu|Dần|Mão|Thìn|Tỵ|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi))/i.test(combinedAll)) {
         violations.push('unknown_hour_palace_or_hour_claim_forbidden');
       }
       const cleanedStarScan = stripTuViSystemMentionsStrict(combinedAll);
@@ -445,6 +482,13 @@ export function verifyReadingDraft(
     }
   }
 
+  const palaceAlternatives = (packet.focusPalaces && packet.focusPalaces.length > 0
+    ? packet.focusPalaces
+    : [packet.palaceName]
+  )
+    .map(escapeRegExp)
+    .join('|');
+
   // Validate each claim
   draft.claims.forEach((claim, idx) => {
     const tag = `claim[${idx}]`;
@@ -458,7 +502,14 @@ export function verifyReadingDraft(
       violations.push(`${tag}:empty_citedSourceIds`);
     }
 
+    const claimPalaces = new Set<string>();
     for (const rid of claim.citedRuleIds) {
+      if (MISSING_CLASSICAL_SOURCE_RE.test(rid)) {
+        violations.push(`${tag}:missing_classical_source_forbidden:${rid}`);
+      }
+      if (TAT_ACH_MEDICAL_SOURCE_RE.test(rid)) {
+        violations.push(`${tag}:tat_ach_medical_source_forbidden:${rid}`);
+      }
       if (excerptIdSet.has(rid) || rid.startsWith('EX-')) {
         violations.push(`${tag}:rag_excerpt_promoted_as_rule:${rid}`);
       } else if (blockedRuleIds.has(rid)) {
@@ -469,6 +520,8 @@ export function verifyReadingDraft(
           violations.push(`${tag}:unmatched_or_invented_rule:${rid}`);
         } else if (matched.system !== claim.system) {
           violations.push(`${tag}:cross_system_rule_mismatch:${rid}`);
+        } else {
+          claimPalaces.add(matched.palace);
         }
       }
     }
@@ -480,6 +533,12 @@ export function verifyReadingDraft(
     }
 
     for (const sid of claim.citedSourceIds) {
+      if (MISSING_CLASSICAL_SOURCE_RE.test(sid)) {
+        violations.push(`${tag}:missing_classical_source_forbidden:${sid}`);
+      }
+      if (TAT_ACH_MEDICAL_SOURCE_RE.test(sid)) {
+        violations.push(`${tag}:tat_ach_medical_source_forbidden:${sid}`);
+      }
       if (!allowedSourceSet.has(sid)) {
         violations.push(`${tag}:disallowed_source_id:${sid}`);
       } else if (claim.system === 'bazi-zbzq' && !allowedBaziSources.has(sid)) {
@@ -513,33 +572,45 @@ export function verifyReadingDraft(
       }
     }
 
-    // 1b. Never promote a borrowed major star into a direct resident on packet.palaceName
+    // 1b. Never promote a borrowed major star into a direct resident on any focus palace
     const assertionWithoutSafeBorrowedNegation = assertionText.replace(
       /không\s+tính\s+như\s+sao\s+cư\s+trực\s+tiếp/gi,
       ' ',
     );
     for (const borrowedStar of groundedBorrowedStars) {
-      if (groundedDirectStarsOnTargetPalace.has(borrowedStar)) continue;
       const promotedRe = new RegExp(
         `${escapeRegExp(borrowedStar)}[^.;]{0,40}(?:cư\\s+trực\\s+tiếp|tọa\\s+thủ|đơn\\s+thủ|đồng\\s+cung)`,
         'i',
       );
-      if (promotedRe.test(assertionWithoutSafeBorrowedNegation)) {
+      if (!promotedRe.test(assertionWithoutSafeBorrowedNegation)) continue;
+      if (!groundedDirectStarsOnFocusPalaces.has(borrowedStar)) {
+        violations.push(`${tag}:borrowed_star_promoted_direct:${borrowedStar}`);
+        continue;
+      }
+      // Even when direct on another focus palace (e.g. opposite Đại hạn vs Tiểu hạn),
+      // block promoting it on the palace where it is borrowed.
+      const promotedOnBorrowedPalace = [...groundedBorrowedByPalace.entries()].some(
+        ([palace, bStars]) =>
+          bStars.has(borrowedStar) &&
+          !(groundedDirectStarsByPalace.get(palace)?.has(borrowedStar)) &&
+          (claimPalaces.has(palace) || new RegExp(escapeRegExp(palace), 'i').test(assertionWithoutSafeBorrowedNegation)),
+      );
+      if (promotedOnBorrowedPalace) {
         violations.push(`${tag}:borrowed_star_promoted_direct:${borrowedStar}`);
       }
     }
 
     // 2. No contradictory brightness for grounded direct stars
     if (claim.system === 'tuvi-nam-phai') {
-      for (const [starName, actualBr] of groundedStarBrightness.entries()) {
+      for (const [starName, actualBrSet] of groundedStarBrightness.entries()) {
         for (const br of BRIGHTNESS_LEVELS) {
-          if (br === actualBr) continue;
+          if (actualBrSet.has(br)) continue;
           const contraRe = new RegExp(
             `${escapeRegExp(starName)}\\s*(?:\\([^)]*\\b${escapeRegExp(br)}\\b[^)]*\\)|(?:ở\\s+độ\\s+|độ\\s+)?\\b${escapeRegExp(br)}(?:\\s+địa)?\\b)`,
             'i',
           );
           if (contraRe.test(assertionText)) {
-            violations.push(`${tag}:contradictory_brightness:${starName}:${br}_vs_${actualBr}`);
+            violations.push(`${tag}:contradictory_brightness:${starName}:${br}_vs_${[...actualBrSet].join('/')}`);
           }
         }
       }
@@ -558,7 +629,7 @@ export function verifyReadingDraft(
     for (const branch of TWELVE_BRANCHES) {
       if (groundedBranches.has(branch)) continue;
       const branchAssertRe = new RegExp(
-        `(?:tại\\s+chi|chi\\s+(?:năm|tháng|ngày|giờ)|cung\\s+${escapeRegExp(packet.palaceName)}\\s+(?:tại\\s+)?)\\s*${escapeRegExp(branch)}(?!\\p{L})`,
+        `(?:tại\\s+chi|chi\\s+(?:năm|tháng|ngày|giờ)|cung\\s+(?:${palaceAlternatives})\\s+(?:tại\\s+)?)\\s*${escapeRegExp(branch)}(?!\\p{L})`,
         'iu',
       );
       if (branchAssertRe.test(assertionText)) {
@@ -578,15 +649,26 @@ export function verifyReadingDraft(
         violations.push(`${fieldLabel}:hallucinated_star:${star}`);
       }
     }
-    for (const [starName, actualBr] of groundedStarBrightness.entries()) {
+    const textWithoutSafeBorrowed = text.replace(/không\s+tính\s+như\s+sao\s+cư\s+trực\s+tiếp/gi, ' ');
+    for (const borrowedStar of groundedBorrowedStars) {
+      if (groundedDirectStarsOnFocusPalaces.has(borrowedStar)) continue;
+      const promotedRe = new RegExp(
+        `${escapeRegExp(borrowedStar)}[^.;]{0,40}(?:cư\\s+trực\\s+tiếp|tọa\\s+thủ|đơn\\s+thủ|đồng\\s+cung)`,
+        'i',
+      );
+      if (promotedRe.test(textWithoutSafeBorrowed)) {
+        violations.push(`${fieldLabel}:borrowed_star_promoted_direct:${borrowedStar}`);
+      }
+    }
+    for (const [starName, actualBrSet] of groundedStarBrightness.entries()) {
       for (const br of BRIGHTNESS_LEVELS) {
-        if (br === actualBr) continue;
+        if (actualBrSet.has(br)) continue;
         const contraRe = new RegExp(
           `${escapeRegExp(starName)}\\s*(?:\\([^)]*\\b${escapeRegExp(br)}\\b[^)]*\\)|(?:ở\\s+độ\\s+|độ\\s+)?\\b${escapeRegExp(br)}(?:\\s+địa)?\\b)`,
           'i',
         );
         if (contraRe.test(text)) {
-          violations.push(`${fieldLabel}:contradictory_brightness:${starName}:${br}_vs_${actualBr}`);
+          violations.push(`${fieldLabel}:contradictory_brightness:${starName}:${br}_vs_${[...actualBrSet].join('/')}`);
         }
       }
     }
@@ -674,6 +756,7 @@ export interface SynthesizeReadingOptions {
   readonly modelClient?: ReadingModelClient | undefined;
   readonly hourCertaintyMode?: HourCertaintyMode | undefined;
   readonly topics?: readonly GroundedReadingTopic[] | undefined;
+  readonly baziEvaluatorOverrides?: Partial<Record<GroundedReadingTopic, BaziTopicEvaluator>> | undefined;
 }
 
 export async function synthesizeGroundedTopicReading(
@@ -686,6 +769,7 @@ export async function synthesizeGroundedTopicReading(
 
   const packet = buildReadingEvidencePacket(bundle, topic, {
     hourCertaintyMode: options?.hourCertaintyMode,
+    baziEvaluatorOverrides: options?.baziEvaluatorOverrides,
   });
 
   // Defensive zero-PII guard: never allow any PII key into outbound model payloads
@@ -819,10 +903,14 @@ export async function synthesizeGroundedTopicReading(
 export function synthesizeGroundedTopicReadingSync(
   bundle: BundleForEvidenceInput | Record<string, unknown>,
   topic: GroundedReadingTopic,
-  options?: { readonly hourCertaintyMode?: HourCertaintyMode | undefined },
+  options?: {
+    readonly hourCertaintyMode?: HourCertaintyMode | undefined;
+    readonly baziEvaluatorOverrides?: Partial<Record<GroundedReadingTopic, BaziTopicEvaluator>> | undefined;
+  },
 ): GroundedTopicReading {
   const packet = buildReadingEvidencePacket(bundle, topic, {
     hourCertaintyMode: options?.hourCertaintyMode,
+    baziEvaluatorOverrides: options?.baziEvaluatorOverrides,
   });
 
   const piiHits = findForbiddenPiiKeys(packet);
@@ -875,7 +963,7 @@ export async function synthesizeGroundedReadingsForBundle(
   bundle: BundleForEvidenceInput | Record<string, unknown>,
   options?: SynthesizeReadingOptions,
 ): Promise<GroundedReadingsBundleMap> {
-  const topics: readonly GroundedReadingTopic[] = options?.topics ?? ['phu-the', 'nghe-nghiep'];
+  const topics: readonly GroundedReadingTopic[] = options?.topics ?? GROUNDED_READING_TOPICS;
   const entries = await Promise.all(
     topics.map(async (topic) => [topic, await synthesizeGroundedTopicReading(bundle, topic, options)] as const),
   );

@@ -178,7 +178,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
             if (!palace) return null;
             const ctx = describeReviewedCardContext(palace, cardId);
             return (
-              <div className="space-y-1.5 text-sm text-[var(--ink-secondary)]">
+              <div data-testid="reviewed-card-source" className="space-y-1.5 text-sm text-[var(--ink-secondary)]">
                 <p className="m-0 font-medium">{ctx.placementVi}</p>
                 <details>
                   <summary className="vm-plain-link">Điều kiện và nguồn {palaceName}</summary>
@@ -190,28 +190,6 @@ export function PlainReadingView(props: PlainReadingViewProps) {
               </div>
             );
           };
-          if (chapter.id === 'ban-than') return (
-            <section key={chapter.id} data-testid="continuous-chapter-ban-than" aria-labelledby={chapterHeadingId} className={chapterClass}>
-              {heading}
-              {chapter.menhThan && <div data-testid="menh-than-reading" className="space-y-3"><p className="vm-plain-prose">{chapter.menhThan.meaning}</p><p className="vm-plain-prose">{chapter.menhThan.thanText}</p><details><summary className="vm-plain-link">Xem cơ sở Mệnh và Thân</summary><p className="vm-plain-prose">{chapter.menhThan.source}</p></details></div>}
-              {chapter.selfReading && <div data-testid="self-source-reading" className="space-y-3"><p className="vm-plain-prose">{chapter.selfReading.reading}</p><details><summary className="vm-plain-link">Xem cơ sở Phúc Đức</summary><p className="vm-plain-prose">{chapter.selfReading.source}</p></details></div>}
-              {chapter.notes.map((note) => (
-                <div key={`${note.palace}-${note.section}-${note.term}`} data-testid={`self-focus-source-${note.section}`} className="space-y-2">
-                  <p className="text-sm font-medium text-[var(--ink-secondary)]">{note.placementVi}</p>
-                  <p className="vm-plain-prose">{note.meaning}</p>
-                  {note.practicalCueVi && <p className="vm-plain-prose text-[var(--ink-secondary)]">{note.practicalCueVi}</p>}
-                  <details>
-                    <summary className="vm-plain-link">Xem cơ sở {note.palace}</summary>
-                    <div className="space-y-1 pt-1">
-                      <p className="vm-plain-prose">{note.condition}. {note.source} Đây là diễn ý.</p>
-                      <p className="vm-plain-prose text-[var(--ink-secondary)]">{note.flipConditionVi}</p>
-                    </div>
-                  </details>
-                </div>
-              ))}
-              {!chapter.supported && <p data-testid="chapter-abstention-ban-than" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.abstentionVi}</p>}
-            </section>
-          );
           const renderVerifiedAgentReading = (
             reading: GroundedTopicReading,
             abstentionTestId: string,
@@ -316,6 +294,44 @@ export function PlainReadingView(props: PlainReadingViewProps) {
               </div>
             );
           };
+          if (chapter.id === 'ban-than') {
+            const verifiedSelfAgent =
+              chapter.groundedReading?.mode === 'agent_verified' && chapter.groundedReading.verified
+                ? chapter.groundedReading
+                : undefined;
+            return (
+            <section key={chapter.id} data-testid="continuous-chapter-ban-than" aria-labelledby={chapterHeadingId} className={chapterClass}>
+              {heading}
+              {verifiedSelfAgent ? (
+                renderVerifiedAgentReading(
+                  verifiedSelfAgent,
+                  'chapter-abstention-ban-than',
+                  'Xem cơ sở đối chiếu Bát Tự (bản thân)',
+                )
+              ) : (
+                <>
+                  {chapter.menhThan && <div data-testid="menh-than-reading" className="space-y-3"><p className="vm-plain-prose">{chapter.menhThan.meaning}</p><p className="vm-plain-prose">{chapter.menhThan.thanText}</p><details><summary className="vm-plain-link">Xem cơ sở Mệnh và Thân</summary><p className="vm-plain-prose">{chapter.menhThan.source}</p></details></div>}
+                  {chapter.selfReading && <div data-testid="self-source-reading" className="space-y-3"><p className="vm-plain-prose">{chapter.selfReading.reading}</p><details><summary className="vm-plain-link">Xem cơ sở Phúc Đức</summary><p className="vm-plain-prose">{chapter.selfReading.source}</p></details></div>}
+                  {chapter.notes.map((note) => (
+                    <div key={`${note.palace}-${note.section}-${note.term}`} data-testid={`self-focus-source-${note.section}`} className="space-y-2">
+                      <p className="text-sm font-medium text-[var(--ink-secondary)]">{note.placementVi}</p>
+                      <p className="vm-plain-prose">{note.meaning}</p>
+                      {note.practicalCueVi && <p className="vm-plain-prose text-[var(--ink-secondary)]">{note.practicalCueVi}</p>}
+                      <details>
+                        <summary className="vm-plain-link">Xem cơ sở {note.palace}</summary>
+                        <div className="space-y-1 pt-1">
+                          <p className="vm-plain-prose">{note.condition}. {note.source} Đây là diễn ý.</p>
+                          <p className="vm-plain-prose text-[var(--ink-secondary)]">{note.flipConditionVi}</p>
+                        </div>
+                      </details>
+                    </div>
+                  ))}
+                  {!chapter.supported && <p data-testid="chapter-abstention-ban-than" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.abstentionVi}</p>}
+                </>
+              )}
+            </section>
+            );
+          }
           if (chapter.id === 'nghe') {
             const verifiedCareerAgent =
               chapter.groundedReading?.mode === 'agent_verified' && chapter.groundedReading.verified
@@ -333,7 +349,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
                   )
                 ) : (
                   <>
-                    {chapter.reviewedCard && <><h3 className="font-display text-lg font-bold">{chapter.reviewedCard.titleVi}</h3>{renderReviewedCardContext('su-nghiep', 'Quan Lộc', chapter.reviewedCard.scholarlyBasis.sourceNoteVi)}<LifeCardSheetBody card={chapter.reviewedCard} onOpenBoardPalace={onOpenBoard} /></>}
+                    {chapter.reviewedCard && <>{chapter.reviewedCard.titleVi.trim() !== chapter.titleVi.trim() && <h3 className="font-display text-lg font-bold">{chapter.reviewedCard.titleVi}</h3>}{renderReviewedCardContext('su-nghiep', 'Quan Lộc', chapter.reviewedCard.scholarlyBasis.sourceNoteVi)}<LifeCardSheetBody card={chapter.reviewedCard} onOpenBoardPalace={onOpenBoard} /></>}
                     {renderNotes(chapter.notes)}
                     {(chapter.baziComparison || chapter.baziCrossCheck) && <div className="space-y-2">
                       <p className="text-sm font-semibold">Bát Tự — quan sát cùng chủ đề nghề</p>
@@ -363,27 +379,43 @@ export function PlainReadingView(props: PlainReadingViewProps) {
             </section>
             );
           }
-          if (chapter.id === 'tai-dien') return (
+          if (chapter.id === 'tai-dien') {
+            const verifiedWealthAgent =
+              chapter.groundedReading?.mode === 'agent_verified' && chapter.groundedReading.verified
+                ? chapter.groundedReading
+                : undefined;
+            return (
             <section key={chapter.id} data-testid="continuous-chapter-tai-dien" aria-labelledby={chapterHeadingId} className={chapterClass}>
               {heading}
               <section data-testid="plain-life-card-tien-bac" className="min-w-0 space-y-3">
-                {chapter.wealth.map(note => (
-                  <div key={`${note.palace}-${note.section}-${note.star}`} data-testid={`wealth-source-${note.section}`} className="space-y-2">
-                    <p className="text-sm font-medium text-[var(--ink-secondary)]">{note.placementVi}</p>
-                    <p className="vm-plain-prose">{note.reading}</p>
-                    <details>
-                      <summary className="vm-plain-link">Xem cơ sở {note.palace}</summary>
-                      <div className="space-y-1 pt-1">
-                        <p className="vm-plain-prose">{note.source}</p>
-                        <p className="vm-plain-prose text-[var(--ink-secondary)]">{note.flipConditionVi}</p>
+                {verifiedWealthAgent ? (
+                  renderVerifiedAgentReading(
+                    verifiedWealthAgent,
+                    'chapter-abstention-tai-dien',
+                    'Xem cơ sở đối chiếu Bát Tự (Tài–Điền)',
+                  )
+                ) : (
+                  <>
+                    {chapter.wealth.map(note => (
+                      <div key={`${note.palace}-${note.section}-${note.star}`} data-testid={`wealth-source-${note.section}`} className="space-y-2">
+                        <p className="text-sm font-medium text-[var(--ink-secondary)]">{note.placementVi}</p>
+                        <p className="vm-plain-prose">{note.reading}</p>
+                        <details>
+                          <summary className="vm-plain-link">Xem cơ sở {note.palace}</summary>
+                          <div className="space-y-1 pt-1">
+                            <p className="vm-plain-prose">{note.source}</p>
+                            <p className="vm-plain-prose text-[var(--ink-secondary)]">{note.flipConditionVi}</p>
+                          </div>
+                        </details>
                       </div>
-                    </details>
-                  </div>
-                ))}
-                {!chapter.supported && <p data-testid="chapter-abstention-tai-dien" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.abstentionVi}</p>}
+                    ))}
+                    {!chapter.supported && <p data-testid="chapter-abstention-tai-dien" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.abstentionVi}</p>}
+                  </>
+                )}
               </section>
             </section>
-          );
+            );
+          }
           if (chapter.id === 'tinh-cam') {
             const verifiedLoveAgent =
               chapter.groundedReading?.mode === 'agent_verified' && chapter.groundedReading.verified
@@ -401,7 +433,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
                   )
                 ) : (
                   <>
-                    {chapter.reviewedCard && <><h3 className="font-display text-lg font-bold">{chapter.reviewedCard.titleVi}</h3>{renderReviewedCardContext('tinh-cam', 'Phu Thê', chapter.reviewedCard.scholarlyBasis.sourceNoteVi)}<LifeCardSheetBody card={chapter.reviewedCard} onOpenBoardPalace={onOpenBoard} /></>}
+                    {chapter.reviewedCard && <>{chapter.reviewedCard.titleVi.trim() !== chapter.titleVi.trim() && <h3 className="font-display text-lg font-bold">{chapter.reviewedCard.titleVi}</h3>}{renderReviewedCardContext('tinh-cam', 'Phu Thê', chapter.reviewedCard.scholarlyBasis.sourceNoteVi)}<LifeCardSheetBody card={chapter.reviewedCard} onOpenBoardPalace={onOpenBoard} /></>}
                     {renderNotes(chapter.notes)}
                     {(chapter.baziComparison || chapter.baziCrossCheck) && <div className="space-y-2">
                       <p className="text-sm font-semibold">Bát Tự — quan sát cùng chủ đề tình cảm</p>
@@ -445,34 +477,50 @@ export function PlainReadingView(props: PlainReadingViewProps) {
               </section>
             </section>
           );
-          if (chapter.id === 'theo-nam') return (
+          if (chapter.id === 'theo-nam') {
+            const verifiedAnnualAgent =
+              chapter.groundedReading?.mode === 'agent_verified' && chapter.groundedReading.verified
+                ? chapter.groundedReading
+                : undefined;
+            return (
             <section key={chapter.id} data-testid="continuous-chapter-theo-nam" aria-labelledby={chapterHeadingId} className={chapterClass}>
               {heading}
-              {chapter.annual?.reading ? <>
-                <p data-testid="annual-scope-reading" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.annual.reading}</p>
-                <details><summary className="vm-plain-link">Xem cơ sở vận hạn</summary><p className="vm-plain-prose">{chapter.annual.source}</p></details>
-              </> : chapter.annual?.positionText ? <p className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.annual.positionText}</p> : null}
-              {chapter.annualFocus?.map((note) => (
-                <div key={`${note.scopeLabelVi}-${note.section}-${note.palace}`} data-testid={`annual-focus-source-${note.section}`} className="space-y-2">
-                  <p className="text-sm font-medium text-[var(--ink-secondary)]">{note.placementVi}</p>
-                  <p className="vm-plain-prose">{note.meaning}</p>
-                  <details>
-                    <summary className="vm-plain-link">Xem cơ sở {note.term} nhập hạn ({note.palace})</summary>
-                    <div className="space-y-1 pt-1">
-                      <p className="vm-plain-prose">{note.condition}. {note.source} Đây là diễn ý.</p>
-                      <p className="vm-plain-prose text-[var(--ink-secondary)]">{note.flipConditionVi}</p>
+              {verifiedAnnualAgent ? (
+                renderVerifiedAgentReading(
+                  verifiedAnnualAgent,
+                  'chapter-abstention-theo-nam',
+                  'Xem cơ sở đối chiếu Bát Tự (theo năm)',
+                )
+              ) : (
+                <>
+                  {chapter.annual?.reading ? <>
+                    <p data-testid="annual-scope-reading" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.annual.reading}</p>
+                    <details><summary className="vm-plain-link">Xem cơ sở vận hạn</summary><p className="vm-plain-prose">{chapter.annual.source}</p></details>
+                  </> : chapter.annual?.positionText ? <p className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.annual.positionText}</p> : null}
+                  {chapter.annualFocus?.map((note) => (
+                    <div key={`${note.scopeLabelVi}-${note.section}-${note.palace}`} data-testid={`annual-focus-source-${note.section}`} className="space-y-2">
+                      <p className="text-sm font-medium text-[var(--ink-secondary)]">{note.placementVi}</p>
+                      <p className="vm-plain-prose">{note.meaning}</p>
+                      <details>
+                        <summary className="vm-plain-link">Xem cơ sở {note.term} nhập hạn ({note.palace})</summary>
+                        <div className="space-y-1 pt-1">
+                          <p className="vm-plain-prose">{note.condition}. {note.source} Đây là diễn ý.</p>
+                          <p className="vm-plain-prose text-[var(--ink-secondary)]">{note.flipConditionVi}</p>
+                        </div>
+                      </details>
                     </div>
-                  </details>
-                </div>
-              ))}
-              {!chapter.supported && chapter.abstentionVi && <p data-testid="chapter-abstention-theo-nam" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.abstentionVi}</p>}
+                  ))}
+                  {!chapter.supported && chapter.abstentionVi && <p data-testid="chapter-abstention-theo-nam" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.abstentionVi}</p>}
+                </>
+              )}
             </section>
-          );
+            );
+          }
           return null;
         })}
       </div>
 
-      <div className="border-t border-[var(--border-fine)] pt-4">
+      <div className="flex flex-wrap gap-4 border-t border-[var(--border-fine)] pt-4">
         <button type="button" className="vm-plain-link" onClick={props.onOpenRectification}>
           <Compass size={16} aria-hidden="true" />Kiểm tra giờ sinh
         </button>

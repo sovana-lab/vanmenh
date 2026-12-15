@@ -57,6 +57,7 @@ export function buildContinuousReadingChapters(bundle: WebFullBundle, profile: B
   const selfReading = selfSourceReading(bundle);
   const selfFocus = selfFocusReadings(bundle);
   const selfSupported = Boolean(menhThan || selfReading || selfFocus.length > 0);
+  const selfGrounded = hasHour ? bundle.groundedReadings?.['ban-than'] : undefined;
   const chapters: ContinuousChapter[] = [{
     id: 'ban-than',
     titleVi: 'Bản thân',
@@ -64,6 +65,7 @@ export function buildContinuousReadingChapters(bundle: WebFullBundle, profile: B
     abstentionVi: selfSupported ? undefined
       : describePalacesAbstention([palaceByName('Mệnh'), palaceByName('Phúc Đức')], 'Mệnh, Thân hoặc Phúc Đức'),
     menhThan, selfReading, notes: selfFocus, wealth: [],
+    groundedReading: selfGrounded,
   }];
 
   const careerCard = reviewedCard(card('su-nghiep'));
@@ -84,11 +86,13 @@ export function buildContinuousReadingChapters(bundle: WebFullBundle, profile: B
   });
 
   const wealth = wealthSourceReadings(bundle);
+  const wealthGrounded = hasHour ? bundle.groundedReadings?.['tai-dien'] : undefined;
   chapters.push({
     id: 'tai-dien', titleVi: 'Tài–Điền', supported: wealth.length > 0,
     abstentionVi: wealth.length > 0 ? undefined
       : describePalacesAbstention([palaceByName('Tài Bạch'), palaceByName('Điền Trạch')], 'Tài Bạch hoặc Điền Trạch'),
     notes: [], wealth,
+    groundedReading: wealthGrounded,
   });
 
   const relationshipCard = reviewedCard(card('tinh-cam'));
@@ -122,12 +126,14 @@ export function buildContinuousReadingChapters(bundle: WebFullBundle, profile: B
   const minorPalace = year && bundle.activeSheet.palacesByBranch.find((palace) => palace.branchIndex === year.tieuHanPalaceBranch);
   const annualScope = annualScopeReading(bundle);
   const annualFocus = annualFocusReadings(bundle);
+  const annualGrounded = hasHour ? bundle.groundedReadings?.['theo-nam'] : undefined;
   if (annualScope) {
     chapters.push({
       id: 'theo-nam', titleVi: 'Theo năm', supported: true,
       annual: { reading: annualScope.reading, source: annualScope.source },
       annualFocus,
       notes: [], wealth: [],
+      groundedReading: annualGrounded,
     });
   } else if (year && annualPalace && minorPalace) {
     chapters.push({
@@ -135,6 +141,7 @@ export function buildContinuousReadingChapters(bundle: WebFullBundle, profile: B
       annual: { positionText: `Năm ${year.targetYear} (${year.yearCanChiVi}), lưu niên ở cung ${annualPalace.palaceName} (${annualPalace.branchVi}); tiểu hạn ở cung ${minorPalace.palaceName} (${minorPalace.branchVi}). Đây là vị trí trên lá số, chưa đủ để kết luận diễn biến của năm.` },
       annualFocus,
       notes: [], wealth: [],
+      groundedReading: annualGrounded,
     });
   } else {
     chapters.push({
@@ -142,6 +149,7 @@ export function buildContinuousReadingChapters(bundle: WebFullBundle, profile: B
       abstentionVi: 'Chưa có quy tắc nguồn hoặc dữ liệu lưu niên–tiểu hạn đã xác định cho phần Theo năm ở lá số này.',
       annualFocus: [],
       notes: [], wealth: [],
+      groundedReading: annualGrounded,
     });
   }
   return chapters;

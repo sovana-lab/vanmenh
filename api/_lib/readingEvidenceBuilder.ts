@@ -11,6 +11,8 @@ import type {
 } from '../../shared/groundedReadingTypes.js';
 import {
   buildTopicEvidencePacketCore,
+  type BaziTopicEvaluator,
+  type TopicAnnualInput,
   type TopicBaziInput,
   type TopicPalaceInput,
 } from '../../shared/topicEvidenceCore.js';
@@ -20,7 +22,23 @@ export interface BundleForEvidenceInput {
   readonly activeSheet?: {
     readonly silo?: 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh' | string | undefined;
     readonly isInvariantMasked?: boolean | undefined;
+    readonly menhBranch?: number | null | undefined;
+    readonly thanBranch?: number | null | undefined;
     readonly palacesByBranch?: readonly TopicPalaceInput[] | undefined;
+    readonly luuNienSummary?: {
+      readonly targetYear?: number | undefined;
+      readonly yearCanChiVi?: string | undefined;
+      readonly luuNienPalaceBranch?: number | null | undefined;
+      readonly tieuHanPalaceBranch?: number | null | undefined;
+      readonly activeDaiHanPalaceBranch?: number | null | undefined;
+    } | undefined;
+  } | undefined;
+  readonly temporal?: {
+    readonly pillars?: {
+      readonly lunarYearPillar?: {
+        readonly stemVi?: string | undefined;
+      } | undefined;
+    } | undefined;
   } | undefined;
   readonly expertReport?: {
     readonly mode?: string | undefined;
@@ -30,7 +48,12 @@ export interface BundleForEvidenceInput {
 
 export interface BuildEvidencePacketOptions {
   readonly hourCertaintyMode?: HourCertaintyMode | undefined;
+  readonly baziEvaluatorOverrides?: Partial<Record<GroundedReadingTopic, BaziTopicEvaluator>> | undefined;
 }
+
+const VALID_HEAVENLY_STEMS = new Set([
+  'Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ', 'Canh', 'Tân', 'Nhâm', 'Quý',
+]);
 
 const FORBIDDEN_PII_KEYS = new Set([
   'fullName',
@@ -102,14 +125,34 @@ export function buildReadingEvidencePacket(
   const hourCertaintyMode: HourCertaintyMode =
     options?.hourCertaintyMode ?? (hourKnown ? 'EXACT_TIME' : 'UNKNOWN');
 
+  const rawStem = b.temporal?.pillars?.lunarYearPillar?.stemVi;
+  const lunarYearStemVi = typeof rawStem === 'string' && VALID_HEAVENLY_STEMS.has(rawStem) ? rawStem : undefined;
+
+  const rawAnnual = sheet?.luuNienSummary;
+  const annual: TopicAnnualInput | undefined =
+    hourKnown && rawAnnual && typeof rawAnnual.targetYear === 'number' && Number.isInteger(rawAnnual.targetYear)
+      ? {
+          targetYear: rawAnnual.targetYear,
+          ...(typeof rawAnnual.yearCanChiVi === 'string' ? { yearCanChiVi: rawAnnual.yearCanChiVi } : {}),
+          luuNienPalaceBranch: rawAnnual.luuNienPalaceBranch ?? null,
+          tieuHanPalaceBranch: rawAnnual.tieuHanPalaceBranch ?? null,
+          activeDaiHanPalaceBranch: rawAnnual.activeDaiHanPalaceBranch ?? null,
+        }
+      : undefined;
+
   return buildTopicEvidencePacketCore(
     {
       silo: normalizeSilo(sheet?.silo),
       hourKnown,
       hourCertaintyMode,
       palacesByBranch: hourKnown ? palaces : [],
+      ...(hourKnown && typeof sheet?.menhBranch === 'number' ? { menhBranch: sheet.menhBranch } : {}),
+      ...(hourKnown && typeof sheet?.thanBranch === 'number' ? { thanBranch: sheet.thanBranch } : {}),
+      ...(hourKnown && lunarYearStemVi ? { lunarYearStemVi } : {}),
+      ...(annual ? { annual } : {}),
       bazi: b.bazi,
     },
     topic,
+    options?.baziEvaluatorOverrides ? { baziEvaluatorOverrides: options.baziEvaluatorOverrides } : undefined,
   );
 }

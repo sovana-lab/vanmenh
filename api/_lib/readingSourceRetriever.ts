@@ -516,7 +516,7 @@ const CURATED_VERIFIED_SOURCES: readonly CuratedSourceRecord[] = [
     sourceId: 'TB-II.3.11',
     sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
     locatorVi: 'Phần II, mục 3.11 (Tính chất và độ sáng Thiên Tướng)',
-    topics: ['phu-the', 'nghe-nghiep'],
+    topics: ['phu-the', 'nghe-nghiep', 'ban-than', 'tai-dien', 'theo-nam'],
     excerptVi:
       'Mục 3.11 xếp độ sáng Thiên Tướng theo địa chi: Đắc tại Sửu/Mùi/Tỵ/Hợi, Hãm tại Mão/Dậu; độ sáng phải luôn đối chiếu đồng thời với cung chức và sao đồng cung.',
   },
@@ -526,7 +526,7 @@ const CURATED_VERIFIED_SOURCES: readonly CuratedSourceRecord[] = [
     sourceId: 'TB-II.3.13',
     sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
     locatorVi: 'Phần II, mục 3.13 (Tính chất và độ sáng Thất Sát)',
-    topics: ['phu-the', 'nghe-nghiep'],
+    topics: ['phu-the', 'nghe-nghiep', 'ban-than', 'tai-dien', 'theo-nam'],
     excerptVi:
       'Mục 3.13 phân định Thất Sát Miếu tại Dần/Thân/Tý/Ngọ, Đắc tại Sửu/Mùi (khi đồng cung Liêm Trinh), Hãm tại Thìn/Tuất; không gộp chung một câu luận cho mọi vị trí.',
   },
@@ -546,9 +546,422 @@ const CURATED_VERIFIED_SOURCES: readonly CuratedSourceRecord[] = [
     sourceId: 'TB-II.3.26',
     sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
     locatorVi: 'Phần II, mục 3.26 (Hóa Kỵ Đắc địa và ngoại lệ)',
-    topics: ['phu-the', 'nghe-nghiep'],
+    topics: ['phu-the', 'nghe-nghiep', 'ban-than', 'tai-dien'],
     excerptVi:
-      'Mục 3.26 ghi nhận Hóa Kỵ Đắc địa tại tứ mộ Thìn/Tuất/Sửu/Mùi (giảm bớt phần trở ngại) và các ngoại lệ khi hội Thái Dương–Thái Âm tại Sửu/Mùi.',
+      'Mục 3.26 ghi nhận Hóa Kỵ Đắc địa tại tứ mộ Thìn/Tuất/Sửu/Mùi (giảm bớt phần trở ngại) và các ngoại lệ khi hội Thái Dương–Thái Âm tại Sửu/Mùi hoặc Liêm Trinh–Tham Lang tại Tỵ/Hợi.',
+  },
+  // --- Tử Vi Đẩu Số Tân Biên (Bản thân: Mệnh/Thân II.4.* & Phúc Đức II.6.*) ---
+  {
+    excerptId: 'EX-TB-II.4.1.1',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.4.1.1',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 4.1.1 (Quan hệ cung Mệnh và cung Thân)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 4.1.1 phân định cung Mệnh là gốc xuyên suốt; từ 30 tuổi trở đi xét thêm cung Thân nhưng luôn giữ gốc cung Mệnh, không tách rời hai cung.',
+  },
+  {
+    excerptId: 'EX-TB-II.4.2.3',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.4.2.3',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 4.2.3 (Thiên Đồng cung Mệnh)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 4.2.3 mô tả Thiên Đồng đơn thủ sáng tại Mệnh có nét khoan hòa đi kèm xu hướng cân nhắc và thay đổi ý kiến trước khi chốt quyết định.',
+  },
+  {
+    excerptId: 'EX-TB-II.4.2.6',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.4.2.6',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 4.2.6 (Thiên Cơ cung Mệnh)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 4.2.6 ghi nhận Thiên Cơ đơn thủ sáng tại Mệnh nổi bật về khả năng linh hoạt ứng phó khi hoàn cảnh thay đổi.',
+  },
+  {
+    excerptId: 'EX-TB-II.4.2.11',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.4.2.11',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 4.2.11 (Thiên Tướng cung Mệnh)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 4.2.11 phân biệt Thiên Tướng sáng tại Mệnh (đôn hậu, chừng mực, rõ ràng) với vị trí Hãm tại Mão/Dậu; bị chặn hoặc đổi hướng nếu có Thiên Hình đồng cung.',
+  },
+  {
+    excerptId: 'EX-TB-II.4.2.13',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.4.2.13',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 4.2.13 (Thất Sát cung Mệnh)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 4.2.13 phân biệt Thất Sát sáng tại Mệnh (Triều Đẩu Dần/Thân, Ngưỡng Đẩu Tý/Ngọ) với vị trí Hãm tại Mão/Dậu/Thìn/Tuất và nhánh giảm bất lợi riêng cho tuổi can Ất/Tân tại Mão/Dậu; chặn khi gặp Thiên Hình.',
+  },
+  {
+    excerptId: 'EX-TB-II.6.1.1',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.6.1.1',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 6.1.1 (Tử Vi đồng cung tại Phúc Đức)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 6.1.1 phân biệt ba tổ hợp Tử Vi cư Phúc Đức: Tử–Phủ (Dần/Thân, an tâm), Tử–Sát (Tỵ/Hợi, tự lập xa quê) và Tử–Phá (Sửu/Mùi, tự lo nhiều việc).',
+  },
+  {
+    excerptId: 'EX-TB-II.6.1.2',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.6.1.2',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 6.1.2 (Liêm Trinh – Thất Sát cung Phúc Đức)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 6.1.2 xét cặp Liêm Trinh – Thất Sát tại Phúc Đức Sửu/Mùi, lưu ý xu hướng cần tự tạo chỗ dựa khi lập nghiệp xa quê.',
+  },
+  {
+    excerptId: 'EX-TB-II.6.1.4',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.6.1.4',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 6.1.4 (Vũ Khúc – Thiên Phủ cung Phúc Đức)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 6.1.4 ghi nhận cặp Vũ Khúc – Thiên Phủ tại Phúc Đức Tý/Ngọ gắn với cảm giác an tâm từ nền tảng họ hàng.',
+  },
+  {
+    excerptId: 'EX-TB-II.6.1.5',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.6.1.5',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 6.1.5 (Thái Dương – Thái Âm cung Phúc Đức)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 6.1.5 xét cặp Thái Dương – Thái Âm tại Phúc Đức Sửu/Mùi khi không có Hóa Kỵ; nếu thêm Hóa Kỵ đồng cung thì chuyển sang ngoại lệ mục 6.1.43.',
+  },
+  {
+    excerptId: 'EX-TB-II.6.1.6',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.6.1.6',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 6.1.6 (Thiên Cơ đồng cung tại Phúc Đức)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 6.1.6 phân biệt Thiên Cơ – Thiên Lương (Thìn/Tuất, nền tảng họ hàng giúp an tâm) với Thiên Cơ – Cự Môn (Mão/Dậu, những năm đầu tự lập còn nhiều khó khăn).',
+  },
+  {
+    excerptId: 'EX-TB-II.6.1.9',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.6.1.9',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 6.1.9 (Vũ Khúc – Tham Lang cung Phúc Đức)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 6.1.9 ghi nhận cặp Vũ Khúc – Tham Lang tại Phúc Đức Sửu/Mùi có cảm giác an tâm rõ hơn khi cuộc sống dần ổn định về sau.',
+  },
+  {
+    excerptId: 'EX-TB-II.6.1.11',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.6.1.11',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 6.1.11 (Thiên Tướng cung Phúc Đức)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 6.1.11 tách rõ Thiên Tướng đơn thủ Đắc (Tỵ/Hợi/Sửu/Mùi), Hãm (Mão/Dậu) và các cặp đồng cung Tử–Tướng, Liêm–Tướng, Vũ–Tướng tại Phúc Đức.',
+  },
+  {
+    excerptId: 'EX-TB-II.6.1.13',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.6.1.13',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 6.1.13 (Thất Sát cung Phúc Đức)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 6.1.13 phân biệt Thất Sát Miếu (Dần/Thân, Tý/Ngọ — xu hướng tự lập xa quê), Hãm (Thìn/Tuất — nhiều áp lực lo toan) và cặp Vũ–Sát (Mão/Dậu) tại Phúc Đức.',
+  },
+  {
+    excerptId: 'EX-TB-II.6.1.25',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.6.1.25',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 6.1.25 (Hóa Kỵ cung Phúc Đức)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 6.1.25 lưu ý Hóa Kỵ cư trực tiếp tại Phúc Đức dễ đi cùng tâm lý bận lòng hoặc bất hòa họ hàng; đối chiếu độ Đắc tứ mộ mục 3.26 và tách riêng ngoại lệ mục 6.1.43.',
+  },
+  {
+    excerptId: 'EX-TB-II.6.1.43',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.6.1.43',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 6.1.43 (Thái Dương – Thái Âm – Hóa Kỵ cung Phúc Đức)',
+    topics: ['ban-than'],
+    excerptVi:
+      'Mục 6.1.43 ghi nhận ngoại lệ thuận chỉ áp dụng khi Hóa Kỵ đồng cung Thái Dương và Thái Âm tại Phúc Đức Sửu/Mùi.',
+  },
+  // --- Tử Vi Đẩu Số Tân Biên (Tài–Điền: Điền Trạch II.7.* & Tài Bạch II.12.*; II.7.31 Đẩu Quân Điền Trạch stays BLOCKED!) ---
+  {
+    excerptId: 'EX-TB-II.7.1',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.7.1',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 7.1 (Tử Vi đồng cung tại Điền Trạch)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 7.1 phân biệt cặp Tử–Phá (Sửu/Mùi, nơi ở tự gây dựng khác nền gia đình) với Tử–Sát (Tỵ/Hợi, tài sản gia đình để lại chưa dễ giữ lâu) tại Điền Trạch.',
+  },
+  {
+    excerptId: 'EX-TB-II.7.2',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.7.2',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 7.2 (Liêm Trinh đồng cung tại Điền Trạch)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 7.2 xét cặp Liêm–Tướng (Tý/Ngọ, giai đoạn đầu còn mỏng về sau tích lũy dần) và Liêm–Sát (Sửu/Mùi, trải qua nhiều thay đổi trước khi ổn định) tại Điền Trạch.',
+  },
+  {
+    excerptId: 'EX-TB-II.7.4',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.7.4',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 7.4 (Vũ Khúc đồng cung tại Điền Trạch)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 7.4 xét các cặp Vũ–Phủ (Tý/Ngọ), Vũ–Tướng (Dần/Thân) và Vũ–Tham (Sửu/Mùi) tại Điền Trạch, tách biệt với mục 7.10.',
+  },
+  {
+    excerptId: 'EX-TB-II.7.5',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.7.5',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 7.5 (Thái Dương – Thái Âm cung Điền Trạch)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 7.5 nêu cặp Thái Dương – Thái Âm tại Điền Trạch Sửu/Mùi liên hệ nơi ở với cả phần để lại và phần tự gây dựng.',
+  },
+  {
+    excerptId: 'EX-TB-II.7.6',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.7.6',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 7.6 (Thiên Cơ – Thiên Lương cung Điền Trạch)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 7.6 nhấn vào xu hướng tự gây dựng chỗ ở lâu dài khi Thiên Cơ – Thiên Lương đồng cung Điền Trạch Thìn/Tuất.',
+  },
+  {
+    excerptId: 'EX-TB-II.7.7',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.7.7',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 7.7 (Tử Vi – Thiên Phủ cung Điền Trạch)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 7.7 ghi nhận cặp Tử Vi – Thiên Phủ tại Điền Trạch Dần/Thân thuận cho việc từng bước mở rộng nơi ở do mình gây dựng.',
+  },
+  {
+    excerptId: 'EX-TB-II.7.10',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.7.10',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 7.10 (Thiên Tướng cung Điền Trạch)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 7.10 tách rõ Thiên Tướng đơn thủ Đắc (Sửu/Mùi/Tỵ/Hợi, chỗ ở ổn định), Hãm (Mão/Dậu, thiên về tự dựng) và cặp Tử–Tướng (Thìn/Tuất) tại Điền Trạch.',
+  },
+  {
+    excerptId: 'EX-TB-II.7.13',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.7.13',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 7.13 (Thất Sát cung Điền Trạch)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 7.13 phân biệt Thất Sát Miếu (Dần/Thân, Tý/Ngọ), Hãm (Thìn/Tuất — nhiều biến động) và cặp Vũ–Sát (Mão/Dậu) tại Điền Trạch.',
+  },
+  {
+    excerptId: 'EX-TB-II.7.22',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.7.22',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 7.22 (Lộc Tồn cung Điền Trạch)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 7.22 ghi nhận Lộc Tồn cư trực tiếp tại Điền Trạch sạch sao thiên về phần nhà đất tự gây dựng nhiều hơn phần thừa kế.',
+  },
+  {
+    excerptId: 'EX-TB-II.7.25',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.7.25',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 7.25 (Hóa Kỵ cung Điền Trạch)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 7.25 xếp Hóa Kỵ cư trực tiếp tại Điền Trạch (khi không gặp Tuần/Triệt/Kình Dương) theo chiều giữ nhà đất bền vững, ngược sắc thái với Hóa Kỵ tại Tài Bạch.',
+  },
+  {
+    excerptId: 'EX-TB-II.7.33',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.7.33',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 7.33 (Tuần Trung và Triệt Lộ cùng án Điền Trạch)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 7.33 chỉ áp dụng khi đồng thời có cả Tuần Trung và Triệt Lộ tại Điền Trạch, nhấn vào phần chỗ ở tự gây dựng.',
+  },
+  {
+    excerptId: 'EX-TB-II.12.1',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.12.1',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 12.1 (Tử Vi đồng cung tại Tài Bạch)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 12.1 phân biệt các cặp Tử–Phủ (quản lý nguồn lực), Tử–Phá (khó đầu dễ sau) và Tử–Sát (thu nhanh chưa chắc giữ bền) tại Tài Bạch.',
+  },
+  {
+    excerptId: 'EX-TB-II.12.2',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.12.2',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 12.2 (Liêm Trinh – Thất Sát cung Tài Bạch)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 12.2 lưu ý cặp Liêm Trinh – Thất Sát tại Tài Bạch Sửu/Mùi có cơ hội kiếm tiền lúc biến động đi cùng rủi ro cần kiểm soát.',
+  },
+  {
+    excerptId: 'EX-TB-II.12.4',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.12.4',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 12.4 (Vũ Khúc đồng cung tại Tài Bạch)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 12.4 xét cặp Vũ–Phủ (Tý/Ngọ, chú trọng khả năng giữ tiền) và Vũ–Tham (Sửu/Mùi, tích lũy rõ hơn sau giai đoạn đầu) tại Tài Bạch.',
+  },
+  {
+    excerptId: 'EX-TB-II.12.6',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.12.6',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 12.6 (Thiên Cơ đồng cung tại Tài Bạch)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 12.6 phân biệt Thiên Cơ – Cự Môn (nguồn thu trong môi trường cạnh tranh) với Thiên Cơ – Thiên Lương (tạo nguồn thu thuận khi đủ điều kiện) tại Tài Bạch.',
+  },
+  {
+    excerptId: 'EX-TB-II.12.11',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.12.11',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 12.11 (Thiên Tướng cung Tài Bạch)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 12.11 phân biệt Thiên Tướng đơn thủ Đắc (nền tích lũy vững), Hãm (thu nhập thiên về kỹ thuật/công nghệ) và các cặp Tử–Tướng, Liêm–Tướng, Vũ–Tướng tại Tài Bạch.',
+  },
+  {
+    excerptId: 'EX-TB-II.12.13',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.12.13',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 12.13 (Thất Sát cung Tài Bạch)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 12.13 tách riêng Thất Sát Miếu Dần/Thân (trước ít sau tăng), Miếu Tý/Ngọ (tụ tán thất thường), Hãm Thìn/Tuất (áp lực dòng tiền) và Vũ–Sát Mão/Dậu tại Tài Bạch.',
+  },
+  {
+    excerptId: 'EX-TB-II.12.23',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.12.23',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 12.23 (Hóa Kỵ cung Tài Bạch)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 12.23 lưu ý Hóa Kỵ cư trực tiếp tại Tài Bạch dễ đi cùng hao tán nếu quản lý lỏng tay; tách riêng khỏi ngoại lệ mục 3.26 và ngược chiều với mục 7.25 tại Điền Trạch.',
+  },
+  {
+    excerptId: 'EX-TB-II.12.24',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.12.24',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 12.24 (Thiên Mã cung Tài Bạch)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 12.24 liên hệ Thiên Mã cư trực tiếp tại Tài Bạch sạch sao với việc tạo thu nhập gắn với yếu tố phương xa hoặc di chuyển.',
+  },
+  {
+    excerptId: 'EX-TB-II.12.29',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.12.29',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 12.29 (Đẩu Quân cung Tài Bạch)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 12.29 ghi nhận Đẩu Quân cư trực tiếp tại Tài Bạch sạch sao nghiêng về kỷ luật giữ của vững bền; không suy sang Điền Trạch mục 7.31.',
+  },
+  {
+    excerptId: 'EX-TB-II.12.50',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.12.50',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 12.50 (Hóa Kỵ hội Thái Tuế – Đà La cung Tài Bạch)',
+    topics: ['tai-dien'],
+    excerptVi:
+      'Mục 12.50 lưu ý Hóa Kỵ đồng cung Thái Tuế và Đà La tại Tài Bạch cần đặc biệt minh bạch chứng từ để giảm nguy cơ tranh chấp tiền bạc.',
+  },
+  // --- Tử Vi Đẩu Số Tân Biên (Theo năm Phần III; III.3.2.16–18 STRICTLY ABSENT!) ---
+  {
+    excerptId: 'EX-TB-III.1.1-1.2',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-III.1.1-1.2',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần III, mục 1.1–1.2 (Phạm vi xét Đại hạn và Tiểu hạn)',
+    topics: ['theo-nam'],
+    excerptVi:
+      'Phần III mục 1.1–1.2 đặt Đại hạn làm nền dài hạn 10 năm và Tiểu hạn làm trọng tâm từng năm trong phạm vi cung nhập hạn.',
+  },
+  {
+    excerptId: 'EX-TB-III.2.1',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-III.2.1',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần III, mục 2.1 (Nguyên tắc xét sao nhập hạn)',
+    topics: ['theo-nam'],
+    excerptVi:
+      'Phần III mục 2.1 yêu cầu đối chiếu sao nhập hạn với độ sáng, sát tinh đồng cung và phạm vi cung chức trước khi kết luận.',
+  },
+  {
+    excerptId: 'EX-TB-III.3.1',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-III.3.1',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần III, mục 3.1 (Nhịp Bắc Đẩu – Nam Đẩu và Tuần/Triệt)',
+    topics: ['theo-nam'],
+    excerptVi:
+      'Phần III mục 3.1 phân biệt nhịp tác động nửa đầu/nửa sau giai đoạn hạn theo Bắc Đẩu – Nam Đẩu và lưu ý Tuần/Triệt làm đổi nhịp xét hạn.',
+  },
+  {
+    excerptId: 'EX-TB-III.3.2.11',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-III.3.2.11',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần III, mục 3.2.11 (Thiên Tướng nhập hạn)',
+    topics: ['theo-nam'],
+    excerptVi:
+      'Phần III mục 3.2.11 xét Thiên Tướng (Nam Đẩu tinh) khi nhập hạn sạch sát tinh, Tuần/Triệt và không gặp bộ Khôi–Hình: sáng thì thuận nhịp mưu sự, Hãm sạch sát tinh thì không đáng lo ngại.',
+  },
+  {
+    excerptId: 'EX-TB-III.3.2.13',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-III.3.2.13',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần III, mục 3.2.13 (Thất Sát nhập hạn)',
+    topics: ['theo-nam'],
+    excerptVi:
+      'Phần III mục 3.2.13 chỉ mở quy tắc thuận khi Thất Sát (Nam Đẩu tinh) ở vị trí sáng sạch sát tinh, Song Hao, Thiên Hình và Tuần/Triệt; vị trí Hãm bị chặn không diễn giải.',
   },
   // --- Tử Bình Chân Thuyên (Bát Tự) ---
   {

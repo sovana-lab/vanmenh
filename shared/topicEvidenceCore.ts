@@ -10,12 +10,19 @@ import {
   type EvidenceCrossCheck,
   type EvidenceFact,
   type EvidenceMatchedRule,
+  type GroundedPalaceScopeName,
   type GroundedReadingTopic,
   type HourCertaintyMode,
   type IndependentDirection,
   type ReadingEvidencePacket,
 } from './groundedReadingTypes.js';
 import { matchDirectPairReading } from './pairReadings.js';
+import {
+  extractBanThanEvidence,
+  extractTaiDienEvidence,
+  extractTheoNamEvidence,
+  type ExpandedTopicHelperKit,
+} from './topicEvidenceExpandedTopics.js';
 
 export interface TopicStarInput {
   readonly name: string;
@@ -27,12 +34,22 @@ export interface TopicPalaceInput {
   readonly branchIndex: number;
   readonly branchVi: string;
   readonly palaceName: string;
+  readonly isMenh?: boolean | undefined;
+  readonly isThan?: boolean | undefined;
   readonly voChinhDieu: boolean;
   readonly tuanTrung: boolean;
   readonly trietLo: boolean;
   readonly majorStars: readonly TopicStarInput[];
   readonly minorStars: readonly TopicStarInput[];
   readonly borrowedMajorStars: readonly TopicStarInput[];
+}
+
+export interface TopicAnnualInput {
+  readonly targetYear: number;
+  readonly yearCanChiVi?: string | undefined;
+  readonly luuNienPalaceBranch?: number | null | undefined;
+  readonly tieuHanPalaceBranch?: number | null | undefined;
+  readonly activeDaiHanPalaceBranch?: number | null | undefined;
 }
 
 export interface TopicBaziHiddenStemInput {
@@ -65,6 +82,10 @@ export interface TopicChartInput {
   readonly hourKnown: boolean;
   readonly hourCertaintyMode: HourCertaintyMode;
   readonly palacesByBranch: readonly TopicPalaceInput[];
+  readonly menhBranch?: number | undefined;
+  readonly thanBranch?: number | undefined;
+  readonly lunarYearStemVi?: string | undefined;
+  readonly annual?: TopicAnnualInput | undefined;
   readonly bazi?: TopicBaziInput | undefined;
 }
 
@@ -2103,7 +2124,7 @@ function aggregateTuViDirection(rules: readonly EvidenceMatchedRule[]): Independ
   return [...dirs][0]!;
 }
 
-interface BaziTopicEval {
+export interface BaziTopicEval {
   readonly direction: IndependentDirection;
   readonly summaryVi: string;
   readonly anchorVi: string;
@@ -2114,6 +2135,20 @@ interface BaziTopicEval {
   readonly conditionVi?: string;
   readonly term?: string;
   readonly factIds: readonly string[];
+  readonly pendingSourceAudit?: boolean;
+}
+
+export interface BaziTopicEvaluatorContext {
+  readonly bazi: TopicBaziInput;
+  readonly pillarFactIds: readonly string[];
+  readonly interactionFactIds: readonly string[];
+  readonly annual?: TopicAnnualInput | undefined;
+}
+
+export type BaziTopicEvaluator = (ctx: BaziTopicEvaluatorContext) => BaziTopicEval;
+
+export interface TopicEvidenceCoreOptions {
+  readonly baziEvaluatorOverrides?: Partial<Record<GroundedReadingTopic, BaziTopicEvaluator>> | undefined;
 }
 
 function evaluateBaziCareer(
@@ -2564,23 +2599,135 @@ function evaluateBaziPhuThe(
   };
 }
 
+function evaluateBaziPendingTopic(
+  topic: 'ban-than' | 'tai-dien' | 'theo-nam',
+  ctx: BaziTopicEvaluatorContext,
+): BaziTopicEval {
+  const [, mo, dy] = ctx.bazi.pillars;
+  const dayMaster = ctx.bazi.dayMasterStemVi ?? dy?.stemVi ?? 'chưa rõ';
+  const strength = ctx.bazi.strengthLabelVi ?? ctx.bazi.strengthClass ?? 'chưa phân loại';
+  const monthLabel = mo ? `${mo.stemVi} ${mo.branchVi}` : 'chưa rõ';
+  const topicNameVi =
+    topic === 'ban-than'
+      ? 'Bản thân'
+      : topic === 'tai-dien'
+        ? 'Tài–Điền'
+        : 'Theo năm';
+  const anchorVi =
+    topic === 'theo-nam' && ctx.annual?.yearCanChiVi
+      ? `Nhật chủ ${dayMaster} (${strength}), trụ tháng ${monthLabel}, năm xem ${ctx.annual.yearCanChiVi}`
+      : `Nhật chủ ${dayMaster} (${strength}), trụ tháng ${monthLabel}`;
+
+  return {
+    direction: 'undetermined',
+    summaryVi: `Bát Tự ghi nhận dữ kiện nền (${anchorVi}), nhưng bộ quy tắc đối chiếu độc lập theo Tử Bình Chân Thuyên cho chủ đề ${topicNameVi} chưa được mở khóa sau bước rà nguyên văn nên giữ trạng thái thiếu căn cứ.`,
+    anchorVi,
+    sourceId: '',
+    sourceVi: `Tử Bình Chân Thuyên (giữ trạng thái thiếu căn cứ độc lập cho chủ đề ${topicNameVi} cho tới khi hoàn tất rà quy tắc nguyên văn).`,
+    flipVi: `Điều kiện đổi nhận định Bát Tự: khi quy tắc Tử Bình Chân Thuyên đã rà nguyên văn cho chủ đề ${topicNameVi} được kích hoạt và hội đủ điều kiện dụng thần – hình/xung của lá số, kết luận đối chiếu mới có thể chuyển sang cùng hướng hoặc khác hướng.`,
+    factIds: ctx.pillarFactIds,
+    pendingSourceAudit: true,
+  };
+}
+
+const DEFAULT_BAZI_TOPIC_EVALUATORS: Readonly<Record<GroundedReadingTopic, BaziTopicEvaluator>> = {
+  'nghe-nghiep': (ctx) => evaluateBaziCareer(ctx.bazi, ctx.pillarFactIds, ctx.interactionFactIds),
+  'phu-the': (ctx) => evaluateBaziPhuThe(ctx.bazi, ctx.pillarFactIds, ctx.interactionFactIds),
+  'ban-than': (ctx) => evaluateBaziPendingTopic('ban-than', ctx),
+  'tai-dien': (ctx) => evaluateBaziPendingTopic('tai-dien', ctx),
+  'theo-nam': (ctx) => evaluateBaziPendingTopic('theo-nam', ctx),
+};
+
+interface TopicCrossCheckCopy {
+  readonly questionVi: string;
+  readonly tuviScopeVi: string;
+  readonly baziScopeVi: string;
+  readonly steadySharedVi: string;
+  readonly frictionSharedVi: string;
+  readonly tuviSteadyBaziFrictionVi: string;
+  readonly tuviFrictionBaziSteadyVi: string;
+}
+
+const TOPIC_CROSSCHECK_COPY: Readonly<Record<GroundedReadingTopic, TopicCrossCheckCopy>> = {
+  'nghe-nghiep': {
+    questionVi: 'câu hỏi nghề này',
+    tuviScopeVi: 'cung Quan Lộc',
+    baziScopeVi: 'nguyệt lệnh – bốn trụ',
+    steadySharedVi: 'đường nghề có nền tổ chức và điểm tựa rõ ràng',
+    frictionSharedVi: 'yếu tố trắc trở, biến động hoặc áp lực cần kiểm soát trong đường nghề',
+    tuviSteadyBaziFrictionVi:
+      'Tử Vi tại cung Quan Lộc nghiêng về nền tổ chức/chuyên môn ổn định, trong khi Bát Tự theo Tử Bình Chân Thuyên lại ghi nhận yếu tố phá cách hoặc hình/xung ở nguyệt lệnh cần dè chừng nhịp biến động',
+    tuviFrictionBaziSteadyVi:
+      'Tử Vi tại cung Quan Lộc lưu ý nhịp lên xuống hoặc trắc trở, trong khi Bát Tự theo Tử Bình Chân Thuyên lại cho thấy cách cục nguyệt lệnh thành cách có trật tự và chỗ dựa',
+  },
+  'phu-the': {
+    questionVi: 'câu hỏi tình cảm này',
+    tuviScopeVi: 'cung Phu Thê',
+    baziScopeVi: 'cung phối ngẫu – nguyệt lệnh',
+    steadySharedVi: 'hướng thuận nhịp và có điểm tương trợ',
+    frictionSharedVi: 'điểm dễ phát sinh va chạm, cần chú ý cách dung hòa',
+    tuviSteadyBaziFrictionVi:
+      'Tử Vi tại cung Phu Thê nghiêng về khả năng tìm tiếng nói chung, trong khi Bát Tự lại ghi nhận tương tác hình/xung hoặc khắc dụng thần ở chi ngày cần chú ý dung hòa',
+    tuviFrictionBaziSteadyVi:
+      'Tử Vi tại cung Phu Thê lưu ý dễ nảy sinh bất đồng, trong khi Bát Tự lại ghi nhận cung phối ngẫu ở chi ngày yên ổn và trợ lực cho dụng thần nguyệt lệnh',
+  },
+  'ban-than': {
+    questionVi: 'chủ đề Bản thân này',
+    tuviScopeVi: 'cung Mệnh – Phúc Đức',
+    baziScopeVi: 'Nhật chủ – nguyệt lệnh',
+    steadySharedVi: 'nền khí chất và điểm tựa tinh thần tương đối ổn định',
+    frictionSharedVi: 'áp lực tự xoay xở hoặc điểm cần chủ động giữ kỷ luật tinh thần',
+    tuviSteadyBaziFrictionVi:
+      'Tử Vi tại cung Mệnh – Phúc Đức nghiêng về nền tảng ổn định, trong khi Bát Tự theo Tử Bình Chân Thuyên lại ghi nhận yếu tố mất cân bằng hoặc áp lực cần điều tiết',
+    tuviFrictionBaziSteadyVi:
+      'Tử Vi tại cung Mệnh – Phúc Đức lưu ý áp lực hoặc lo toan, trong khi Bát Tự theo Tử Bình Chân Thuyên lại cho thấy thế Nhật chủ và dụng thần tương đối vững vàng',
+  },
+  'tai-dien': {
+    questionVi: 'chủ đề Tài–Điền này',
+    tuviScopeVi: 'cung Tài Bạch – Điền Trạch',
+    baziScopeVi: 'Tài tinh – nguyệt lệnh',
+    steadySharedVi: 'nền tích lũy tài chính hoặc giữ gìn nhà đất tương đối bền vững',
+    frictionSharedVi: 'áp lực dòng tiền, hao tán hoặc biến động cần kỷ luật giữ quỹ dự phòng',
+    tuviSteadyBaziFrictionVi:
+      'Tử Vi tại cung Tài Bạch – Điền Trạch nghiêng về nền tích lũy ổn định, trong khi Bát Tự theo Tử Bình Chân Thuyên lại lưu ý yếu tố hao tán hoặc thiếu lực gánh Tài cần dè chừng',
+    tuviFrictionBaziSteadyVi:
+      'Tử Vi tại cung Tài Bạch – Điền Trạch lưu ý hao tán hoặc biến động, trong khi Bát Tự theo Tử Bình Chân Thuyên lại ghi nhận thế Tài tinh và dụng thần có điểm tựa rõ',
+  },
+  'theo-nam': {
+    questionVi: 'chủ đề Theo năm này',
+    tuviScopeVi: 'cung nhập Đại hạn – Tiểu hạn',
+    baziScopeVi: 'lưu niên – đại vận Bát Tự',
+    steadySharedVi: 'nhịp vận trong năm tương đối thuận để triển khai việc trọng tâm',
+    frictionSharedVi: 'nhịp biến động hoặc lực cản trong năm cần thu gọn rủi ro',
+    tuviSteadyBaziFrictionVi:
+      'Tử Vi tại cung nhập hạn nghiêng về nhịp thuận, trong khi Bát Tự theo Tử Bình Chân Thuyên lại ghi nhận xung/khắc vận năm cần giữ biên độ an toàn',
+    tuviFrictionBaziSteadyVi:
+      'Tử Vi tại cung nhập hạn lưu ý nhịp biến động, trong khi Bát Tự theo Tử Bình Chân Thuyên lại cho thấy lưu niên có yếu tố trợ dụng thần',
+  },
+};
+
 function synthesizeTopicCrossCheck(
   topic: GroundedReadingTopic,
   tuviDirection: IndependentDirection,
   baziEval: BaziTopicEval,
   tuviAnchor: string,
 ): EvidenceCrossCheck {
-  const isCareer = topic === 'nghe-nghiep';
+  const copy = TOPIC_CROSSCHECK_COPY[topic];
 
   if (tuviDirection === 'undetermined' || baziEval.direction === 'undetermined') {
     const why = tuviDirection === 'undetermined' && baziEval.direction === 'undetermined'
       ? 'Cả Tử Vi lẫn Bát Tự hiện chưa hội đủ điều kiện đơn chiều trên cùng câu hỏi này.'
       : tuviDirection === 'undetermined'
         ? 'Phần Tử Vi hiện chỉ nêu yếu tố định hướng/nhịp độ hoặc có tín hiệu đan xen, chưa đủ để chốt cùng hướng hay khác hướng với Bát Tự.'
-        : 'Phần Bát Tự hiện chưa đủ điều kiện thành cách hay phá cách dứt khoát theo Tử Bình Chân Thuyên để đối chiếu cùng hướng hay khác hướng với Tử Vi.';
-    const practicalShiftVi = isCareer
-      ? `Tác động tới gợi ý thực hành: Bát Tự (${baziEval.anchorVi}) và Tử Vi (${tuviAnchor}) chưa hội đủ điều kiện đối chiếu đơn chiều trên câu hỏi nghề này, nên giữ nguyên gợi ý theo đúng điều kiện của phần Tử Vi đã nêu và đọc riêng dữ kiện Bát Tự mà không tự cộng dồn hay triệt tiêu.`
-      : `Tác động tới gợi ý thực hành: Bát Tự (${baziEval.anchorVi}) và Tử Vi (${tuviAnchor}) chưa đủ căn cứ chốt cùng hướng hay khác hướng trên câu hỏi tình cảm này, nên giữ nguyên phạm vi gợi ý theo điều kiện cụ thể của Tử Vi và đọc tách biệt dữ kiện Bát Tự, không tự suy ra đồng thuận.`;
+        : baziEval.pendingSourceAudit
+          ? `Phần Bát Tự cho ${copy.questionVi} đang giữ trạng thái thiếu căn cứ cho tới khi hoàn tất đối chiếu nguyên văn Tử Bình Chân Thuyên, nên không tự suy ra cùng hướng hay khác hướng với Tử Vi.`
+          : 'Phần Bát Tự hiện chưa đủ điều kiện thành cách hay phá cách dứt khoát theo Tử Bình Chân Thuyên để đối chiếu cùng hướng hay khác hướng với Tử Vi.';
+    const practicalShiftVi =
+      topic === 'nghe-nghiep'
+        ? `Tác động tới gợi ý thực hành: Bát Tự (${baziEval.anchorVi}) và Tử Vi (${tuviAnchor}) chưa hội đủ điều kiện đối chiếu đơn chiều trên câu hỏi nghề này, nên giữ nguyên gợi ý theo đúng điều kiện của phần Tử Vi đã nêu và đọc riêng dữ kiện Bát Tự mà không tự cộng dồn hay triệt tiêu.`
+        : topic === 'phu-the'
+          ? `Tác động tới gợi ý thực hành: Bát Tự (${baziEval.anchorVi}) và Tử Vi (${tuviAnchor}) chưa đủ căn cứ chốt cùng hướng hay khác hướng trên câu hỏi tình cảm này, nên giữ nguyên phạm vi gợi ý theo điều kiện cụ thể của Tử Vi và đọc tách biệt dữ kiện Bát Tự, không tự suy ra đồng thuận.`
+          : `Tác động tới gợi ý thực hành: Bát Tự (${baziEval.anchorVi}) và Tử Vi (${tuviAnchor}) chưa đủ căn cứ đối chiếu hai chiều trên ${copy.questionVi}, nên giữ nguyên phạm vi tham khảo theo đúng điều kiện của Tử Vi và đọc tách biệt dữ kiện Bát Tự, không tự cộng dồn hay gán đồng thuận.`;
     return {
       verdict: 'thieu_can_cu',
       verdictLabelVi: 'Thiếu căn cứ để đối chiếu hai hệ',
@@ -2596,20 +2743,22 @@ function synthesizeTopicCrossCheck(
   }
 
   if (tuviDirection === baziEval.direction) {
-    const shared = isCareer
-      ? tuviDirection === 'steady'
-        ? 'cả Tử Vi (cung Quan Lộc) lẫn Bát Tự (nguyệt lệnh – bốn trụ) đều độc lập nghiêng về hướng đường nghề có nền tổ chức và điểm tựa rõ ràng'
-        : 'cả Tử Vi (cung Quan Lộc) lẫn Bát Tự (nguyệt lệnh – bốn trụ) đều độc lập lưu ý yếu tố trắc trở, biến động hoặc áp lực cần kiểm soát trong đường nghề'
-      : tuviDirection === 'steady'
-        ? 'cả Tử Vi (cung Phu Thê) lẫn Bát Tự (cung phối ngẫu – nguyệt lệnh) đều độc lập nghiêng về hướng thuận nhịp và có điểm tương trợ'
-        : 'cả Tử Vi (cung Phu Thê) lẫn Bát Tự (cung phối ngẫu – nguyệt lệnh) đều độc lập lưu ý điểm dễ phát sinh va chạm, cần chú ý cách dung hòa';
-    const practicalShiftVi = isCareer
-      ? tuviDirection === 'steady'
-        ? `Tác động tới gợi ý thực hành: vì cả ${tuviAnchor} lẫn Bát Tự (${baziEval.anchorVi}) đều độc lập cùng hướng ổn định, phần gợi ý ưu tiên giữ kỷ luật chuyên môn và tích lũy theo cấu trúc dài hạn thay vì tách nhỏ mục tiêu quá sớm; vẫn xem đây là sự đồng quy giữa hai khung tham chiếu, không bảo đảm kết quả.`
-        : `Tác động tới gợi ý thực hành: vì cả ${tuviAnchor} lẫn Bát Tự (${baziEval.anchorVi}) đều độc lập lưu ý tín hiệu trắc trở, phần gợi ý đặt nặng kiểm soát biên độ rủi ro, chia nhỏ cam kết nghề nghiệp và chừa phương án dự phòng trước bước ngoặt thay vì tăng tốc đơn tuyến.`
-      : tuviDirection === 'steady'
-        ? `Tác động tới gợi ý thực hành: vì cả ${tuviAnchor} lẫn Bát Tự (${baziEval.anchorVi}) đều độc lập cùng hướng tương trợ, phần gợi ý tập trung duy trì nhịp trao đổi minh bạch và nuôi dưỡng điểm chung bền vững thay vì dè chừng thái quá; vẫn giữ ranh giới tham khảo, không bảo đảm kết cục quan hệ.`
-        : `Tác động tới gợi ý thực hành: vì cả ${tuviAnchor} lẫn Bát Tự (${baziEval.anchorVi}) đều độc lập lưu ý nguy cơ va chạm, phần gợi ý ưu tiên làm chậm nhịp cam kết lớn và thống nhất nguyên tắc xử lý bất đồng từ sớm trước khi gộp quyết định sống chung.`;
+    const shared =
+      tuviDirection === 'steady'
+        ? `cả Tử Vi (${copy.tuviScopeVi}) lẫn Bát Tự (${copy.baziScopeVi}) đều độc lập nghiêng về ${copy.steadySharedVi}`
+        : `cả Tử Vi (${copy.tuviScopeVi}) lẫn Bát Tự (${copy.baziScopeVi}) đều độc lập lưu ý ${copy.frictionSharedVi}`;
+    const practicalShiftVi =
+      topic === 'nghe-nghiep'
+        ? tuviDirection === 'steady'
+          ? `Tác động tới gợi ý thực hành: vì cả ${tuviAnchor} lẫn Bát Tự (${baziEval.anchorVi}) đều độc lập cùng hướng ổn định, phần gợi ý ưu tiên giữ kỷ luật chuyên môn và tích lũy theo cấu trúc dài hạn thay vì tách nhỏ mục tiêu quá sớm; vẫn xem đây là sự đồng quy giữa hai khung tham chiếu, không bảo đảm kết quả.`
+          : `Tác động tới gợi ý thực hành: vì cả ${tuviAnchor} lẫn Bát Tự (${baziEval.anchorVi}) đều độc lập lưu ý tín hiệu trắc trở, phần gợi ý đặt nặng kiểm soát biên độ rủi ro, chia nhỏ cam kết nghề nghiệp và chừa phương án dự phòng trước bước ngoặt thay vì tăng tốc đơn tuyến.`
+        : topic === 'phu-the'
+          ? tuviDirection === 'steady'
+            ? `Tác động tới gợi ý thực hành: vì cả ${tuviAnchor} lẫn Bát Tự (${baziEval.anchorVi}) đều độc lập cùng hướng tương trợ, phần gợi ý tập trung duy trì nhịp trao đổi minh bạch và nuôi dưỡng điểm chung bền vững thay vì dè chừng thái quá; vẫn giữ ranh giới tham khảo, không bảo đảm kết cục quan hệ.`
+            : `Tác động tới gợi ý thực hành: vì cả ${tuviAnchor} lẫn Bát Tự (${baziEval.anchorVi}) đều độc lập lưu ý nguy cơ va chạm, phần gợi ý ưu tiên làm chậm nhịp cam kết lớn và thống nhất nguyên tắc xử lý bất đồng từ sớm trước khi gộp quyết định sống chung.`
+          : tuviDirection === 'steady'
+            ? `Tác động tới gợi ý thực hành: vì cả ${tuviAnchor} lẫn Bát Tự (${baziEval.anchorVi}) đều độc lập cùng hướng ổn định trên ${copy.questionVi}, có thể giữ nhịp tích lũy nhất quán theo đúng điều kiện đã nêu; vẫn xem đây là sự tương đồng giữa hai khung tham chiếu, không bảo đảm kết quả.`
+            : `Tác động tới gợi ý thực hành: vì cả ${tuviAnchor} lẫn Bát Tự (${baziEval.anchorVi}) đều độc lập lưu ý áp lực hoặc biến động trên ${copy.questionVi}, ưu tiên giữ biên độ dự phòng và kiểm soát rủi ro trước các quyết định khó đảo ngược.`;
     return {
       verdict: 'cung_huong',
       verdictLabelVi: 'Cùng hướng giữa Tử Vi và Bát Tự',
@@ -2624,20 +2773,19 @@ function synthesizeTopicCrossCheck(
     };
   }
 
-  const diff = isCareer
-    ? tuviDirection === 'steady'
-      ? 'Tử Vi tại cung Quan Lộc nghiêng về nền tổ chức/chuyên môn ổn định, trong khi Bát Tự theo Tử Bình Chân Thuyên lại ghi nhận yếu tố phá cách hoặc hình/xung ở nguyệt lệnh cần dè chừng nhịp biến động'
-      : 'Tử Vi tại cung Quan Lộc lưu ý nhịp lên xuống hoặc trắc trở, trong khi Bát Tự theo Tử Bình Chân Thuyên lại cho thấy cách cục nguyệt lệnh thành cách có trật tự và chỗ dựa'
-    : tuviDirection === 'steady'
-      ? 'Tử Vi tại cung Phu Thê nghiêng về khả năng tìm tiếng nói chung, trong khi Bát Tự lại ghi nhận tương tác hình/xung hoặc khắc dụng thần ở chi ngày cần chú ý dung hòa'
-      : 'Tử Vi tại cung Phu Thê lưu ý dễ nảy sinh bất đồng, trong khi Bát Tự lại ghi nhận cung phối ngẫu ở chi ngày yên ổn và trợ lực cho dụng thần nguyệt lệnh';
-  const practicalShiftVi = isCareer
-    ? tuviDirection === 'steady'
-      ? `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) nghiêng về nền tổ chức ổn định nhưng Bát Tự (${baziEval.anchorVi}) ghi nhận điểm phá cách hoặc hình/xung ở nguyệt lệnh, nên phần gợi ý hạ nhịp các cam kết nghề khó đảo ngược và kiểm chứng độ bền thực tế trước khi mở rộng quy mô thay vì dựa trọn vào chiều thuận của Tử Vi.`
-      : `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) lưu ý nhịp lên xuống nhưng Bát Tự (${baziEval.anchorVi}) lại cho thấy nguyệt lệnh thành cách có trật tự, nên phần gợi ý không thu hẹp hoàn toàn cơ hội mà thử nghiệm theo từng chặng ngắn có mốc rà soát rõ để dung hòa hai tín hiệu trái chiều.`
-    : tuviDirection === 'steady'
-      ? `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) nghiêng về khả năng tìm tiếng nói chung nhưng Bát Tự (${baziEval.anchorVi}) ghi nhận hình/xung hoặc lệch nhịp tại cung phối ngẫu, nên phần gợi ý không mặc định mọi khâu sinh hoạt đều êm xuôi mà trì hoãn cam kết khó đảo ngược cho tới khi hai bên kiểm chứng cách giải quyết mâu thuẫn thực tế.`
-      : `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) lưu ý dễ bất đồng nhưng Bát Tự (${baziEval.anchorVi}) lại cho thấy cung phối ngẫu yên ổn và trợ dụng thần, nên phần gợi ý tránh kết luận bi quan một chiều mà tách rõ điểm dễ cọ xát để đối thoại có ranh giới thay vì đóng lại khả năng đồng hành.`;
+  const diff = tuviDirection === 'steady' ? copy.tuviSteadyBaziFrictionVi : copy.tuviFrictionBaziSteadyVi;
+  const practicalShiftVi =
+    topic === 'nghe-nghiep'
+      ? tuviDirection === 'steady'
+        ? `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) nghiêng về nền tổ chức ổn định nhưng Bát Tự (${baziEval.anchorVi}) ghi nhận điểm phá cách hoặc hình/xung ở nguyệt lệnh, nên phần gợi ý hạ nhịp các cam kết nghề khó đảo ngược và kiểm chứng độ bền thực tế trước khi mở rộng quy mô thay vì dựa trọn vào chiều thuận của Tử Vi.`
+        : `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) lưu ý nhịp lên xuống nhưng Bát Tự (${baziEval.anchorVi}) lại cho thấy nguyệt lệnh thành cách có trật tự, nên phần gợi ý không thu hẹp hoàn toàn cơ hội mà thử nghiệm theo từng chặng ngắn có mốc rà soát rõ để dung hòa hai tín hiệu trái chiều.`
+      : topic === 'phu-the'
+        ? tuviDirection === 'steady'
+          ? `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) nghiêng về khả năng tìm tiếng nói chung nhưng Bát Tự (${baziEval.anchorVi}) ghi nhận hình/xung hoặc lệch nhịp tại cung phối ngẫu, nên phần gợi ý không mặc định mọi khâu sinh hoạt đều êm xuôi mà trì hoãn cam kết khó đảo ngược cho tới khi hai bên kiểm chứng cách giải quyết mâu thuẫn thực tế.`
+          : `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) lưu ý dễ bất đồng nhưng Bát Tự (${baziEval.anchorVi}) lại cho thấy cung phối ngẫu yên ổn và trợ dụng thần, nên phần gợi ý tránh kết luận bi quan một chiều mà tách rõ điểm dễ cọ xát để đối thoại có ranh giới thay vì đóng lại khả năng đồng hành.`
+        : tuviDirection === 'steady'
+          ? `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) nghiêng về nền ổn định nhưng Bát Tự (${baziEval.anchorVi}) lại nêu điểm cần dè chừng trên ${copy.questionVi}, nên kiểm chứng điều kiện thực tế trước khi cam kết lớn thay vì chỉ dựa vào một hệ.`
+          : `Tác động tới gợi ý thực hành: Tử Vi (${tuviAnchor}) lưu ý áp lực hoặc biến động nhưng Bát Tự (${baziEval.anchorVi}) lại có điểm tựa trên ${copy.questionVi}, nên tránh kết luận bi quan một chiều mà giữ ranh giới kiểm soát theo từng bước ngắn.`;
 
   return {
     verdict: 'khac_huong',
@@ -2662,14 +2810,77 @@ function describeTuViAnchor(palace: TopicPalaceInput, rules: readonly EvidenceMa
     : `cung ${palace.palaceName} tại chi ${palace.branchVi}`;
 }
 
+interface TopicMetaConfig {
+  readonly palaceName: GroundedPalaceScopeName;
+  readonly topicLabelVi: string;
+  readonly abstentionTopicLabel: string;
+  readonly baziTargetIdx?: 1 | 2;
+  readonly baziPalaceLabel: string;
+  readonly baziTermDefault: string;
+  readonly baziAbstainRuleId: string;
+}
+
+const TOPIC_META: Readonly<Record<GroundedReadingTopic, TopicMetaConfig>> = {
+  'ban-than': {
+    palaceName: 'Mệnh – Phúc Đức',
+    topicLabelVi: 'Bản thân (Mệnh – Thân – Phúc Đức)',
+    abstentionTopicLabel: 'Mệnh, Thân hoặc Phúc Đức',
+    baziPalaceLabel: 'Bát Tự · Nhật Chủ & Nguyệt Lệnh',
+    baziTermDefault: 'Nhật chủ – nguyệt lệnh Bát Tự',
+    baziAbstainRuleId: 'ABSTAIN-ZBZQ-BAN-THAN-UNDETERMINED',
+  },
+  'nghe-nghiep': {
+    palaceName: 'Quan Lộc',
+    topicLabelVi: 'Nghề nghiệp (Quan Lộc)',
+    abstentionTopicLabel: 'chủ đề nghề',
+    baziTargetIdx: 1,
+    baziPalaceLabel: 'Bát Tự · Nguyệt Lệnh',
+    baziTermDefault: 'Cách cục nguyệt lệnh Bát Tự',
+    baziAbstainRuleId: 'ABSTAIN-ZBZQ-NGHE-UNDETERMINED',
+  },
+  'tai-dien': {
+    palaceName: 'Tài Bạch – Điền Trạch',
+    topicLabelVi: 'Tài–Điền (Tài Bạch – Điền Trạch)',
+    abstentionTopicLabel: 'Tài Bạch hoặc Điền Trạch',
+    baziPalaceLabel: 'Bát Tự · Tài Tinh & Nguyệt Lệnh',
+    baziTermDefault: 'Tài tinh – nguyệt lệnh Bát Tự',
+    baziAbstainRuleId: 'ABSTAIN-ZBZQ-TAI-DIEN-UNDETERMINED',
+  },
+  'phu-the': {
+    palaceName: 'Phu Thê',
+    topicLabelVi: 'Tình cảm (Phu Thê)',
+    abstentionTopicLabel: 'Phu Thê',
+    baziTargetIdx: 2,
+    baziPalaceLabel: 'Bát Tự · Chi Ngày',
+    baziTermDefault: 'Cung phối ngẫu Bát Tự',
+    baziAbstainRuleId: 'ABSTAIN-ZBZQ-PT-UNDETERMINED',
+  },
+  'theo-nam': {
+    palaceName: 'Đại hạn – Tiểu hạn',
+    topicLabelVi: 'Theo năm (Đại hạn – Tiểu hạn)',
+    abstentionTopicLabel: 'phần Theo năm',
+    baziPalaceLabel: 'Bát Tự · Vận Năm',
+    baziTermDefault: 'Lưu niên – đại vận Bát Tự',
+    baziAbstainRuleId: 'ABSTAIN-ZBZQ-THEO-NAM-UNDETERMINED',
+  },
+};
+
+const EXPANDED_TOPIC_HELPER_KIT: ExpandedTopicHelperKit = {
+  slugifyId,
+  formatBrightnessVi,
+  describePalacePlacement,
+  buildFlipCondition,
+  collectPalaceFacts,
+  buildPalaceBlockers,
+};
+
 export function buildTopicEvidencePacketCore(
   chart: TopicChartInput,
   topic: GroundedReadingTopic,
+  options?: TopicEvidenceCoreOptions,
 ): ReadingEvidencePacket {
-  const isCareer = topic === 'nghe-nghiep';
-  const palaceName: 'Phu Thê' | 'Quan Lộc' = isCareer ? 'Quan Lộc' : 'Phu Thê';
-  const topicLabelVi = isCareer ? 'Nghề nghiệp (Quan Lộc)' : 'Tình cảm (Phu Thê)';
-  const abstentionTopicLabel = isCareer ? 'chủ đề nghề' : 'Phu Thê';
+  const meta = TOPIC_META[topic];
+  const { palaceName, topicLabelVi, abstentionTopicLabel } = meta;
 
   // 1. Unknown hour: strictly date-only 3-pillar Bát Tự, zero 12-palace facts or rules
   if (!chart.hourKnown) {
@@ -2712,93 +2923,169 @@ export function buildTopicEvidencePacketCore(
     };
   }
 
-  const palace = chart.palacesByBranch.find((p) => p.palaceName === palaceName);
-  const baziTargetIdx: 1 | 2 = isCareer ? 1 : 2;
-  const { facts: baziFacts, pillarFactIds, interactionFactIds } = collectBaziFacts(chart.bazi, true, baziTargetIdx);
+  const { facts: baziFacts, pillarFactIds, interactionFactIds } = collectBaziFacts(
+    chart.bazi,
+    true,
+    meta.baziTargetIdx,
+  );
 
-  if (!palace) {
-    const abstentionReasonVi = `Chưa có dữ kiện cung ${palaceName} trong lá số nên không đủ căn cứ luận ${topicLabelVi}.`;
-    return {
-      schemaVersion: '1.0.0',
-      topic,
-      topicLabelVi,
-      silo: chart.silo,
-      hourKnown: true,
-      palaceName,
-      facts: baziFacts,
-      matchedRules: [],
-      blockedOrAbstained: [
-        {
-          ruleId: `ABSTAIN-MISSING-PALACE-${topic.toUpperCase()}`,
-          system: 'tuvi-nam-phai',
-          palace: palaceName,
-          blockerCode: 'no_verified_rule',
-          reasonVi: abstentionReasonVi,
-          status: 'abstained',
-        },
-      ],
-      allowedSourceIds: [],
-      allowedSourceBySystem: { 'tuvi-nam-phai': [], 'bazi-zbzq': [] },
-      crossCheck: null,
-      uncertainty: {
+  let tuviFacts: EvidenceFact[] = [];
+  let focusPalaces: string[] = [];
+  let tuviRules: EvidenceMatchedRule[] = [];
+  let preBlockers: EvidenceBlockedRule[] = [];
+  let extraAllowedSourceIds: string[] = [];
+  let tuviAbstentionReasonVi: string | undefined;
+  let tuviAnchor = palaceName as string;
+
+  // 2. Collect topic palaces + enforce Nam Phái silo gate before matching Tân Biên rules
+  if (topic === 'phu-the' || topic === 'nghe-nghiep') {
+    const palace = chart.palacesByBranch.find((p) => p.palaceName === palaceName);
+    if (!palace) {
+      const abstentionReasonVi = `Chưa có dữ kiện cung ${palaceName} trong lá số nên không đủ căn cứ luận ${topicLabelVi}.`;
+      return {
+        schemaVersion: '1.0.0',
+        topic,
+        topicLabelVi,
+        silo: chart.silo,
         hourKnown: true,
-        hourCertaintyMode: chart.hourCertaintyMode,
-        hasMatchedTuViRule: false,
-        hasDeterminedBazi: false,
-        abstentionReasonVi,
-        missingSourceIds: MISSING_CLASSICAL_SOURCE_IDS,
-      },
-    };
+        palaceName,
+        focusPalaces: [palaceName],
+        facts: baziFacts,
+        matchedRules: [],
+        blockedOrAbstained: [
+          {
+            ruleId: `ABSTAIN-MISSING-PALACE-${topic.toUpperCase()}`,
+            system: 'tuvi-nam-phai',
+            palace: palaceName,
+            blockerCode: 'no_verified_rule',
+            reasonVi: abstentionReasonVi,
+            status: 'abstained',
+          },
+        ],
+        allowedSourceIds: [],
+        allowedSourceBySystem: { 'tuvi-nam-phai': [], 'bazi-zbzq': [] },
+        crossCheck: null,
+        uncertainty: {
+          hourKnown: true,
+          hourCertaintyMode: chart.hourCertaintyMode,
+          hasMatchedTuViRule: false,
+          hasDeterminedBazi: false,
+          abstentionReasonVi,
+          missingSourceIds: MISSING_CLASSICAL_SOURCE_IDS,
+        },
+      };
+    }
+
+    const { facts: palaceFacts, palaceFactId, factIdByStarName, hoaKyFactId } = collectPalaceFacts(palace);
+    focusPalaces = [palaceName];
+
+    if (chart.silo !== 'nam-phai') {
+      const abstentionReasonVi = `Chưa có quy tắc nguồn đã rà cho ${palaceName} ở hệ phái ${chart.silo}; tập đối chiếu Tân Biên hiện chỉ áp dụng cho Nam Phái.`;
+      return {
+        schemaVersion: '1.0.0',
+        topic,
+        topicLabelVi,
+        silo: chart.silo,
+        hourKnown: true,
+        palaceName,
+        focusPalaces,
+        facts: [...palaceFacts, ...baziFacts],
+        matchedRules: [],
+        blockedOrAbstained: [
+          {
+            ruleId: `BLOCK-SILO-${topic.toUpperCase()}`,
+            system: 'tuvi-nam-phai',
+            palace: palaceName,
+            blockerCode: 'non_nam_phai_silo',
+            reasonVi: abstentionReasonVi,
+            status: 'blocked',
+          },
+        ],
+        allowedSourceIds: [],
+        allowedSourceBySystem: { 'tuvi-nam-phai': [], 'bazi-zbzq': [] },
+        crossCheck: null,
+        uncertainty: {
+          hourKnown: true,
+          hourCertaintyMode: chart.hourCertaintyMode,
+          hasMatchedTuViRule: false,
+          hasDeterminedBazi: false,
+          abstentionReasonVi,
+          missingSourceIds: MISSING_CLASSICAL_SOURCE_IDS,
+        },
+      };
+    }
+
+    const extracted = topic === 'nghe-nghiep'
+      ? extractQuanLocTuViRules(palace, chart.palacesByBranch, palaceFactId, factIdByStarName, hoaKyFactId)
+      : { ...extractPhuTheTuViRules(palace, palaceFactId, factIdByStarName, hoaKyFactId), extraFacts: [] as EvidenceFact[] };
+    tuviFacts = [...palaceFacts, ...extracted.extraFacts];
+    tuviRules = extracted.rules;
+    extraAllowedSourceIds = extracted.extraAllowedSourceIds;
+    if (tuviRules.length === 0) {
+      const built = buildPalaceBlockers(palace, abstentionTopicLabel);
+      preBlockers = built.blockers;
+      tuviAbstentionReasonVi = built.abstentionReasonVi;
+    } else {
+      tuviAnchor = describeTuViAnchor(palace, tuviRules);
+    }
+  } else {
+    // Expanded topics: 'ban-than', 'tai-dien', 'theo-nam'
+    const extracted =
+      topic === 'ban-than'
+        ? extractBanThanEvidence(chart, EXPANDED_TOPIC_HELPER_KIT)
+        : topic === 'tai-dien'
+          ? extractTaiDienEvidence(chart, EXPANDED_TOPIC_HELPER_KIT)
+          : extractTheoNamEvidence(chart, EXPANDED_TOPIC_HELPER_KIT);
+
+    tuviFacts = extracted.facts;
+    focusPalaces = extracted.focusPalaces;
+
+    if (chart.silo !== 'nam-phai') {
+      const abstentionReasonVi = `Chưa có quy tắc nguồn đã rà cho ${palaceName} ở hệ phái ${chart.silo}; tập đối chiếu Tân Biên hiện chỉ áp dụng cho Nam Phái.`;
+      return {
+        schemaVersion: '1.0.0',
+        topic,
+        topicLabelVi,
+        silo: chart.silo,
+        hourKnown: true,
+        palaceName,
+        ...(focusPalaces.length > 0 ? { focusPalaces } : {}),
+        facts: [...tuviFacts, ...baziFacts],
+        matchedRules: [],
+        blockedOrAbstained: [
+          {
+            ruleId: `BLOCK-SILO-${topic.toUpperCase()}`,
+            system: 'tuvi-nam-phai',
+            palace: palaceName,
+            blockerCode: 'non_nam_phai_silo',
+            reasonVi: abstentionReasonVi,
+            status: 'blocked',
+          },
+        ],
+        allowedSourceIds: [],
+        allowedSourceBySystem: { 'tuvi-nam-phai': [], 'bazi-zbzq': [] },
+        crossCheck: null,
+        uncertainty: {
+          hourKnown: true,
+          hourCertaintyMode: chart.hourCertaintyMode,
+          hasMatchedTuViRule: false,
+          hasDeterminedBazi: false,
+          abstentionReasonVi,
+          missingSourceIds: MISSING_CLASSICAL_SOURCE_IDS,
+        },
+      };
+    }
+
+    tuviRules = extracted.rules;
+    preBlockers = extracted.blockers;
+    extraAllowedSourceIds = extracted.extraAllowedSourceIds;
+    tuviAbstentionReasonVi = extracted.abstentionReasonVi;
+    tuviAnchor = extracted.tuviAnchorVi;
   }
 
-  const { facts: palaceFacts, palaceFactId, factIdByStarName, hoaKyFactId } = collectPalaceFacts(palace);
-
-  // 2. Non-Nam-Phai silo: abstain honestly (Tân Biên verified rules are Nam Phái only)
-  if (chart.silo !== 'nam-phai') {
-    const abstentionReasonVi = `Chưa có quy tắc nguồn đã rà cho ${palaceName} ở hệ phái ${chart.silo}; tập đối chiếu Tân Biên hiện chỉ áp dụng cho Nam Phái.`;
-    return {
-      schemaVersion: '1.0.0',
-      topic,
-      topicLabelVi,
-      silo: chart.silo,
-      hourKnown: true,
-      palaceName,
-      facts: [...palaceFacts, ...baziFacts],
-      matchedRules: [],
-      blockedOrAbstained: [
-        {
-          ruleId: `BLOCK-SILO-${topic.toUpperCase()}`,
-          system: 'tuvi-nam-phai',
-          palace: palaceName,
-          blockerCode: 'non_nam_phai_silo',
-          reasonVi: abstentionReasonVi,
-          status: 'blocked',
-        },
-      ],
-      allowedSourceIds: [],
-      allowedSourceBySystem: { 'tuvi-nam-phai': [], 'bazi-zbzq': [] },
-      crossCheck: null,
-      uncertainty: {
-        hourKnown: true,
-        hourCertaintyMode: chart.hourCertaintyMode,
-        hasMatchedTuViRule: false,
-        hasDeterminedBazi: false,
-        abstentionReasonVi,
-        missingSourceIds: MISSING_CLASSICAL_SOURCE_IDS,
-      },
-    };
-  }
-
-  // 3. Extract verified deterministic Tử Vi Nam Phái rules for Phu Thê or Quan Lộc
-  const tuviExtracted = isCareer
-    ? extractQuanLocTuViRules(palace, chart.palacesByBranch, palaceFactId, factIdByStarName, hoaKyFactId)
-    : { ...extractPhuTheTuViRules(palace, palaceFactId, factIdByStarName, hoaKyFactId), extraFacts: [] as EvidenceFact[] };
-
-  const allFacts: EvidenceFact[] = [...palaceFacts, ...tuviExtracted.extraFacts, ...baziFacts];
-  const tuviRules = tuviExtracted.rules;
+  const allFacts: EvidenceFact[] = [...tuviFacts, ...baziFacts];
 
   if (tuviRules.length === 0) {
-    const { blockers, abstentionReasonVi } = buildPalaceBlockers(palace, abstentionTopicLabel);
     return {
       schemaVersion: '1.0.0',
       topic,
@@ -2806,9 +3093,10 @@ export function buildTopicEvidencePacketCore(
       silo: chart.silo,
       hourKnown: true,
       palaceName,
+      ...(focusPalaces.length > 0 ? { focusPalaces } : {}),
       facts: allFacts,
       matchedRules: [],
-      blockedOrAbstained: blockers,
+      blockedOrAbstained: preBlockers,
       allowedSourceIds: [],
       allowedSourceBySystem: { 'tuvi-nam-phai': [], 'bazi-zbzq': [] },
       crossCheck: null,
@@ -2817,7 +3105,7 @@ export function buildTopicEvidencePacketCore(
         hourCertaintyMode: chart.hourCertaintyMode,
         hasMatchedTuViRule: false,
         hasDeterminedBazi: false,
-        abstentionReasonVi,
+        ...(tuviAbstentionReasonVi ? { abstentionReasonVi: tuviAbstentionReasonVi } : {}),
         missingSourceIds: MISSING_CLASSICAL_SOURCE_IDS,
       },
     };
@@ -2825,23 +3113,29 @@ export function buildTopicEvidencePacketCore(
 
   const tuviDirection = aggregateTuViDirection(tuviRules);
   const matchedRules: EvidenceMatchedRule[] = [...tuviRules];
-  const blockedOrAbstained: EvidenceBlockedRule[] = [];
+  const blockedOrAbstained: EvidenceBlockedRule[] = [...preBlockers];
   const tuviSources = new Set<string>([
     ...tuviRules.map((r) => r.sourceId),
-    ...tuviExtracted.extraAllowedSourceIds,
+    ...extraAllowedSourceIds,
   ]);
   const baziSources = new Set<string>();
   let crossCheck: EvidenceCrossCheck | null = null;
   let hasDeterminedBazi = false;
 
   if (hasValidFourPillars(chart.bazi)) {
-    const baziEval = isCareer
-      ? evaluateBaziCareer(chart.bazi, pillarFactIds, interactionFactIds)
-      : evaluateBaziPhuThe(chart.bazi, pillarFactIds, interactionFactIds);
-    const tuviAnchor = describeTuViAnchor(palace, tuviRules);
+    const evaluator = options?.baziEvaluatorOverrides?.[topic] ?? DEFAULT_BAZI_TOPIC_EVALUATORS[topic];
+    const baziEval = evaluator({
+      bazi: chart.bazi,
+      pillarFactIds,
+      interactionFactIds,
+      annual: chart.annual,
+    });
     crossCheck = synthesizeTopicCrossCheck(topic, tuviDirection, baziEval, tuviAnchor);
-    baziSources.add(baziEval.sourceId);
-    baziSources.add('ZBZQ-HINH-XUNG');
+
+    if (!baziEval.pendingSourceAudit && baziEval.sourceId) {
+      baziSources.add(baziEval.sourceId);
+      baziSources.add('ZBZQ-HINH-XUNG');
+    }
 
     if (baziEval.direction !== 'undetermined' && baziEval.ruleId) {
       hasDeterminedBazi = true;
@@ -2851,8 +3145,8 @@ export function buildTopicEvidencePacketCore(
         section: baziEval.sourceId,
         sourceId: baziEval.sourceId,
         sourceLabelVi: baziEval.sourceVi,
-        palace: isCareer ? 'Bát Tự · Nguyệt Lệnh' : 'Bát Tự · Chi Ngày',
-        term: baziEval.term ?? (isCareer ? 'Cách cục nguyệt lệnh Bát Tự' : 'Cung phối ngẫu Bát Tự'),
+        palace: meta.baziPalaceLabel,
+        term: baziEval.term ?? meta.baziTermDefault,
         conditionVi: baziEval.conditionVi ?? baziEval.anchorVi,
         placementVi: `Bát Tự: ${baziEval.anchorVi}.`,
         flipConditionVi: baziEval.flipVi,
@@ -2863,9 +3157,9 @@ export function buildTopicEvidencePacketCore(
       });
     } else {
       blockedOrAbstained.push({
-        ruleId: isCareer ? 'ABSTAIN-ZBZQ-NGHE-UNDETERMINED' : 'ABSTAIN-ZBZQ-PT-UNDETERMINED',
+        ruleId: meta.baziAbstainRuleId,
         system: 'bazi-zbzq',
-        palace: isCareer ? 'Bát Tự · Nguyệt Lệnh' : 'Bát Tự · Chi Ngày',
+        palace: meta.baziPalaceLabel,
         blockerCode: 'bazi_undetermined',
         reasonVi: baziEval.summaryVi,
         status: 'abstained',
@@ -2882,6 +3176,7 @@ export function buildTopicEvidencePacketCore(
     silo: chart.silo,
     hourKnown: true,
     palaceName,
+    ...(focusPalaces.length > 0 ? { focusPalaces } : {}),
     facts: allFacts,
     matchedRules,
     blockedOrAbstained,
