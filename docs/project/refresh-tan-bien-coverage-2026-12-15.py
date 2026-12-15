@@ -117,7 +117,7 @@ old_browser={
 '14.2':'real_synthetic_relationship_liem_sat','14.16':'real_synthetic_pair_and_controlled','14.22':'controlled_ky','14.24':'real_synthetic_ma',
 }
 outcome_codes={
-'8.1':'cong_danh_binh_thuong','8.2':'thang_giang_va_lua_chon_nghe','8.3':'doi_viec_va_da_nang',
+'8.1':'cong_danh_binh_thuong','8.2':'thang_giang_va_lua_chon_nghe','8.3':'doi_viec_va_di_chuyen',
 '8.4':'vo_nghiep_kinh_doanh','8.5':'hinh_luat_luan_ly','8.6':'ky_nghe_may_moc','8.7':'cong_danh_ben_vung',
 '8.8':'cong_danh_som','8.9':'vo_nghiep_kinh_doanh','8.10':'dien_dat_to_chuc','8.11':'da_nang_hoac_chuyen_mon',
 '8.12':'y_duoc_su_pham','8.13':'viec_kho_va_tro_ngai','8.14@10197':'viec_kho_vi_tri_thay_doi',
