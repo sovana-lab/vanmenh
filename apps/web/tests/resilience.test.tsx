@@ -151,7 +151,7 @@ describe('Cycle 3 Production Resilience & Feedback Suite', () => {
     window.history.replaceState(
       null,
       '',
-      '/#y=2006&m=8&d=31&h=1&min=45&loc=Th%C3%A1i+B%C3%ACnh&step=2&realm=khao-gio',
+      '/#y=1994&m=6&d=18&h=9&min=30&loc=%C4%90%C3%A0+N%E1%BA%B5ng&step=2&realm=khao-gio',
     );
     render(<App />);
 

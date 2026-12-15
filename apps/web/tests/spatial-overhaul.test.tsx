@@ -29,7 +29,7 @@ import {
 import { createMockBundle } from './fixtures/mockBundle';
 
 const USER_REF_HASH =
-  '#name=Nguy%E1%BB%85n+Thanh+Th%E1%BA%BF&g=male&y=2006&m=8&d=31&h=1&min=45&calin=solar&hmode=EXACT_TIME&twin=SANG&loc=Th%C3%A1i+B%C3%ACnh&dest=H%C3%A0+N%E1%BB%99i&silo=nam-phai&yr=2026&cal=VN_HISTORICAL&leap=keep&hosp=1&step=3&realm=tu-vi';
+  '#name=Minh+Qu%C3%A2n&g=male&y=1994&m=6&d=18&h=9&min=30&calin=solar&hmode=EXACT_TIME&twin=SANG&loc=%C4%90%C3%A0+N%E1%BA%B5ng&dest=H%C3%A0+N%E1%BB%99i&silo=nam-phai&yr=2026&cal=VN_HISTORICAL&leap=keep&hosp=1&step=3&realm=tu-vi';
 
 describe('5-Realm Spatial & Classical Typography Overhaul Regression Suite', () => {
   afterEach(() => {
@@ -51,11 +51,11 @@ describe('5-Realm Spatial & Classical Typography Overhaul Regression Suite', () 
     expect(parsedRef).not.toBeNull();
     expect(parsedRef!.step).toBe(3);
     expect(parsedRef!.realm).toBe('tu-vi');
-    expect(parsedRef!.profile.fullName).toBe('Nguyễn Thanh Thế');
-    expect(parsedRef!.profile.year).toBe(2006);
-    expect(parsedRef!.profile.month).toBe(8);
-    expect(parsedRef!.profile.day).toBe(31);
-    expect(parsedRef!.profile.birthLocation).toBe('Thái Bình');
+    expect(parsedRef!.profile.fullName).toBe('Minh Quân');
+    expect(parsedRef!.profile.year).toBe(1994);
+    expect(parsedRef!.profile.month).toBe(6);
+    expect(parsedRef!.profile.day).toBe(18);
+    expect(parsedRef!.profile.birthLocation).toBe('Đà Nẵng');
     expect(parsedRef!.profile.currentLocation).toBe('Hà Nội');
     expect(parsedRef!.profile.hospitalVerifiedHour).toBe(true);
 

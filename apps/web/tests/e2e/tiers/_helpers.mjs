@@ -75,20 +75,20 @@ export function nonPrintVisibleFilter(page) {
 }
 
 export const DEMO_PROFILE_HASH =
-  '#name=Nguy%E1%BB%85n+Thanh+Th%E1%BA%BF&g=male&y=2006&m=8&d=31&h=1&min=45&calin=solar&hmode=EXACT_TIME&twin=SANG&loc=Th%C3%A1i+B%C3%ACnh&dest=H%C3%A0+N%E1%BB%99i&silo=nam-phai&yr=2026&cal=VN_HISTORICAL&leap=keep&hosp=1&step=3&realm=tu-vi';
+  '#name=Minh+Qu%C3%A2n&g=male&y=2006&m=9&d=2&h=1&min=30&calin=solar&hmode=EXACT_TIME&twin=SANG&loc=%C4%90%C3%A0+N%E1%BA%B5ng&dest=H%C3%A0+N%E1%BB%99i&silo=nam-phai&yr=2026&cal=VN_HISTORICAL&leap=keep&hosp=1&step=3&realm=tu-vi';
 
 export const DEMO_BIRTH_INPUT = {
-  name: 'Nguyễn Thanh Thế',
+  name: 'Minh Quân',
   gender: 'male',
   year: 2006,
-  month: 8,
-  day: 31,
+  month: 9,
+  day: 2,
   hour: 1,
-  minute: 45,
+  minute: 30,
   calendarMode: 'VN_HISTORICAL',
   leapMonthPolicy: 'keep',
   lateZiPolicy: 'next-day',
-  birthLocation: 'Thái Bình',
+  birthLocation: 'Đà Nẵng',
   currentLocation: 'Hà Nội',
   activeSilo: 'nam-phai',
   targetYear: 2026,

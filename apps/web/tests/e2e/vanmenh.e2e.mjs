@@ -553,11 +553,11 @@ async function runDesktopSuite(browser, target, tmpDir) {
     await sharedPage.close();
     console.log('[vanmenh-e2e] Desktop masked share link preserves the chart view: PASS');
 
-    // 6b) User demo profile (Nguyễn Thanh Thế 31/08/2006 01:45 Thái Bình -> Hà Nội)
+    // 6b) User demo profile (Minh Quân 02/09/2006 01:30 Đà Nẵng -> Hà Nội)
     const userRefPage = await context.newPage();
     attachPageTelemetry(userRefPage);
     await userRefPage.goto(
-      `${baseUrl}/#name=Nguy%E1%BB%85n+Thanh+Th%E1%BA%BF+&g=male&y=2006&m=8&d=31&h=1&min=45&calin=solar&ly=1968&lm=4&ld=19&hmode=EXACT_TIME&twin=SANG&loc=Th%C3%A1i+B%C3%ACnh&dest=H%C3%A0+N%E1%BB%99i&silo=nam-phai&yr=2026&cal=VN_HISTORICAL&leap=keep&hosp=1&step=3`,
+      `${baseUrl}/#name=Minh+Qu%C3%A2n&g=male&y=2006&m=9&d=2&h=1&min=30&calin=solar&ly=1968&lm=4&ld=19&hmode=EXACT_TIME&twin=SANG&loc=%C4%90%C3%A0+N%E1%BA%B5ng&dest=H%C3%A0+N%E1%BB%99i&silo=nam-phai&yr=2026&cal=VN_HISTORICAL&leap=keep&hosp=1&step=3`,
       { waitUntil: 'networkidle' },
     );
     await waitForExactReading(userRefPage);

@@ -592,7 +592,14 @@ export function useBirthProfileForm({
         })
         .catch((err: unknown) => {
           if (err instanceof DOMException && err.name === 'AbortError') return;
+          if (seq !== calendarSeqRef.current) return;
           pendingSubmitTargetRef.current = null;
+          setDateError(
+            err instanceof ApiClientError && err.message
+              ? err.message
+              : 'Không thể quy đổi sang Âm lịch lúc này. Vui lòng thử lại.',
+          );
+          onUpdateProfile({ inputCalendarType: 'solar' });
         })
         .finally(() => {
           if (seq === calendarSeqRef.current) {

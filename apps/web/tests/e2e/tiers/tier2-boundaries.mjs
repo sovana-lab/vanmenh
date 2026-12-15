@@ -446,7 +446,7 @@ export const TIER2_TESTS = [
     id: 'T2-R2-01',
     tier: 2,
     feature: 'R2',
-    name: '2006 leap month (2006-08-31 -> 08/07 Nhuận/2006) & leapMonthPolicy modes work via API',
+    name: '2006 leap month (2006-09-02 -> 10/07 Nhuận/2006) & leapMonthPolicy modes work via API',
     async fn(ctxEnv) {
       const results = {};
       for (const policy of ['keep', 'split-15', 'next-month']) {
@@ -459,7 +459,7 @@ export const TIER2_TESTS = [
         const json = await res.json();
         assert.equal(json.temporal.lunarActive.lunarYear, 2006);
         assert.equal(json.temporal.lunarActive.lunarMonth, 7);
-        assert.equal(json.temporal.lunarActive.lunarDay, 8);
+        assert.equal(json.temporal.lunarActive.lunarDay, 10);
         assert.equal(json.temporal.lunarActive.isLeapMonth, true);
         results[policy] = json.activeSheet.menhBranch;
       }

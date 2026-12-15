@@ -742,7 +742,7 @@ export const TIER1_TESTS = [
       const s = await createSession(ctxEnv, { width: 1440, height: 900 });
       try {
         await openApp(s.page, ctxEnv.targetUrl);
-        await fillBirthProfile(s.page, { day: 31, month: 8, year: 2006, hour: 1, minute: 45 });
+        await fillBirthProfile(s.page, { day: 2, month: 9, year: 2006, hour: 1, minute: 30 });
 
         const telemetry = s.page.locator('[aria-labelledby="step1-telemetry-heading"]');
         await s.page.waitForFunction(
@@ -750,7 +750,7 @@ export const TIER1_TESTS = [
           null,
           { timeout: 6_000 },
         );
-        assert.match((await telemetry.innerText()) ?? '', /Sửu/i, 'Expected Giờ Sửu for 01:45');
+        assert.match((await telemetry.innerText()) ?? '', /Sửu/i, 'Expected Giờ Sửu for 01:30');
 
         await fillInput(s.page, '#vm-hour', '10');
         await s.page.waitForFunction(
@@ -882,11 +882,7 @@ export const TIER1_TESTS = [
       try {
         await openApp(s.page, ctxEnv.targetUrl);
         await fillBirthProfile(s.page, {
-          day: 31,
-          month: 8,
-          year: 2006,
-          hour: 1,
-          minute: 45,
+          day: 2, month: 9, year: 2006, hour: 1, minute: 30,
           birthLocation: 'Thái Bình',
           currentLocation: 'Hà Nội',
         });

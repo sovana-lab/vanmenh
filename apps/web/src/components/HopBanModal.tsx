@@ -415,7 +415,8 @@ export function HopBanModal({
             <button type="button" className="vm-btn min-h-[44px]" onClick={() => onChange(editPerson(form))}>Nhập giờ khác</button>
           </div>
         )}
-        {!form.confirmed && (
+        {!form.confirmed && form.source.hasBirthDate !== false &&
+          (hasExactClock(form.source) || form.source.lockedShichenBranch !== null) && (
           <p className="text-sm">Giờ cũ hoặc ước tính chưa được xác nhận. Hãy nhập lại giờ và phút.</p>
         )}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.6fr)]">

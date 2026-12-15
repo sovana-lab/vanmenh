@@ -190,7 +190,7 @@ export function useEastBundleAndSync({
         setProfile(createBlankBirthProfile());
         clearRectificationState();
         setSelectedBranch(null);
-        setHasCast(view === 'bat-tu' || view === 'gieo-que' || view === 'chon-ngay');
+        setHasCast(view === 'bat-tu' || view === 'gieo-que' || view === 'chon-ngay' || view === 'hop-ban');
       }
     };
     window.addEventListener('popstate', syncFromPopState);

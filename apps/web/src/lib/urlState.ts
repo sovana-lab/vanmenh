@@ -607,7 +607,6 @@ export function serializeProfileToUrl(
   params.set('cal', profile.calendarMode);
   params.set('leap', profile.leapMonthPolicy);
   if (profile.timeMode === 'true-solar') params.set('tm', 'solar');
-  if (hasExactClock(profile) && profile.hospitalVerifiedHour && profile.lockedShichenBranch === null) params.set('hosp', '1');
   if (profile.lockedShichenBranch !== null) {
     params.set('lock', String(profile.lockedShichenBranch));
   }
