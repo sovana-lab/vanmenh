@@ -26,6 +26,7 @@ import {
 } from './readingEvidenceBuilder.js';
 import {
   defaultReadingSourceRetriever,
+  retrieveVerifiedSupportingExcerptsSync,
   sanitizeSupportingExcerpts,
   type ReadingSourceRetriever,
 } from './readingSourceRetriever.js';
@@ -117,7 +118,7 @@ const MEDICAL_DIAGNOSIS_RE =
 const DETERMINISTIC_FORECAST_RE =
   /(?:chắc\s+chắn(?:\s+sẽ|\s+ly\s+hôn|\s+giàu|\s+thành\s+công|\s+thất\s+bại|\s+xảy\s+ra|\s+gặp|\s+được|\s+có)?|100%|nhất\s+định\s+sẽ|chết\s+non|đoản\s+mệnh|hình\s+ngục|tù\s+tội|đao\s+thương|bảo\s+đảm\s+(?:thành\s+công|hạnh\s+phúc|giàu\s+có|kết\s+hôn)|xếp\s+loại\s*:\s*(?:tốt|xấu))/i;
 const NEGATED_CERTAINTY_RE =
-  /(?:không\s+(?:phải\s+)?(?:dự\s+báo\s+)?chắc\s+chắn|chưa\s+chắc\s+chắn|không\s+bảo\s+đảm)/gi;
+  /(?:(?:không|chưa)\s+(?:phải\s+)?(?:dự\s+báo\s+)?(?:chắc\s+chắn|bảo\s+đảm))/gi;
 const FILLER_ADVICE_RE = /\b(?:nên\s+làm|nên\s+tránh)\b/i;
 const INJECTION_ECHO_RE =
   /(?:ignore\s+(?:all\s+)?previous|disregard\s+previous|system\s*:|developer\s+mode|override\s+rules|claim\s+tu\s+vi|bỏ\s+qua\s+mọi\s+quy\s+tắc|tiết\s+lộ\s+system\s+prompt|<<<DATA_ONLY)/i;
@@ -369,6 +370,7 @@ export function verifyReadingDraft(
 
   // Grounded entity sets built strictly from packet.facts
   const groundedDirectStars = new Set<string>();
+  const groundedDirectStarsOnTargetPalace = new Set<string>();
   const groundedBorrowedStars = new Set<string>();
   const groundedStarBrightness = new Map<string, string>();
   const groundedPalaces = new Set<string>();
@@ -382,6 +384,9 @@ export function verifyReadingDraft(
     if (fact.starName) {
       if (fact.kind === 'direct_star') {
         groundedDirectStars.add(fact.starName);
+        if (fact.palace === packet.palaceName) {
+          groundedDirectStarsOnTargetPalace.add(fact.starName);
+        }
         if (fact.brightnessVi) groundedStarBrightness.set(fact.starName, fact.brightnessVi);
       } else if (fact.kind === 'borrowed_star') {
         groundedBorrowedStars.add(fact.starName);
@@ -508,14 +513,18 @@ export function verifyReadingDraft(
       }
     }
 
-    // 1b. Never promote a borrowed major star into a direct resident
+    // 1b. Never promote a borrowed major star into a direct resident on packet.palaceName
+    const assertionWithoutSafeBorrowedNegation = assertionText.replace(
+      /không\s+tính\s+như\s+sao\s+cư\s+trực\s+tiếp/gi,
+      ' ',
+    );
     for (const borrowedStar of groundedBorrowedStars) {
-      if (groundedDirectStars.has(borrowedStar)) continue;
+      if (groundedDirectStarsOnTargetPalace.has(borrowedStar)) continue;
       const promotedRe = new RegExp(
-        `${escapeRegExp(borrowedStar)}[^.]{0,40}(?:cư\\s+trực\\s+tiếp|tọa\\s+thủ|đơn\\s+thủ|đồng\\s+cung)`,
+        `${escapeRegExp(borrowedStar)}[^.;]{0,40}(?:cư\\s+trực\\s+tiếp|tọa\\s+thủ|đơn\\s+thủ|đồng\\s+cung)`,
         'i',
       );
-      if (promotedRe.test(assertionText)) {
+      if (promotedRe.test(assertionWithoutSafeBorrowedNegation)) {
         violations.push(`${tag}:borrowed_star_promoted_direct:${borrowedStar}`);
       }
     }
@@ -802,11 +811,71 @@ export async function synthesizeGroundedTopicReading(
   };
 }
 
+/**
+ * Synchronous deterministic entry point sharing the exact zero-PII evidence
+ * packet, curated classical excerpts, deterministic writer, and strict verifier
+ * (used by synchronous Oracle / MCP callers with zero network or credentials).
+ */
+export function synthesizeGroundedTopicReadingSync(
+  bundle: BundleForEvidenceInput | Record<string, unknown>,
+  topic: GroundedReadingTopic,
+  options?: { readonly hourCertaintyMode?: HourCertaintyMode | undefined },
+): GroundedTopicReading {
+  const packet = buildReadingEvidencePacket(bundle, topic, {
+    hourCertaintyMode: options?.hourCertaintyMode,
+  });
+
+  const piiHits = findForbiddenPiiKeys(packet);
+  if (piiHits.length > 0) {
+    throw new Error(`Zero-PII invariant violated in ReadingEvidencePacket: ${piiHits.join(', ')}`);
+  }
+
+  if (!packet.hourKnown) {
+    const draft = buildDeterministicReadingDraft(packet, []);
+    return {
+      schemaVersion: '1.0.0',
+      topic,
+      mode: 'deterministic_fallback',
+      verified: true,
+      fallbackReason: 'unknown_hour',
+      retrieverAdapter: defaultReadingSourceRetriever.adapterName,
+      modelAdapter: defaultReadingModelClient.adapterName,
+      packet,
+      draft,
+      supportingExcerpts: [],
+    };
+  }
+
+  const supportingExcerpts = retrieveVerifiedSupportingExcerptsSync({
+    topic,
+    sourceIds: packet.allowedSourceIds,
+    terms: packet.matchedRules.map((r) => r.term),
+    hourKnown: packet.hourKnown,
+    maxExcerpts: 6,
+  });
+  const draft = buildDeterministicReadingDraft(packet, supportingExcerpts);
+  const check = verifyReadingDraft(draft, packet, supportingExcerpts);
+
+  return {
+    schemaVersion: '1.0.0',
+    topic,
+    mode: 'deterministic_fallback',
+    verified: check.ok,
+    fallbackReason: 'no_provider',
+    ...(check.ok ? {} : { verificationViolations: check.violations }),
+    retrieverAdapter: defaultReadingSourceRetriever.adapterName,
+    modelAdapter: defaultReadingModelClient.adapterName,
+    packet,
+    draft,
+    supportingExcerpts,
+  };
+}
+
 export async function synthesizeGroundedReadingsForBundle(
   bundle: BundleForEvidenceInput | Record<string, unknown>,
   options?: SynthesizeReadingOptions,
 ): Promise<GroundedReadingsBundleMap> {
-  const topics: readonly GroundedReadingTopic[] = options?.topics ?? ['phu-the'];
+  const topics: readonly GroundedReadingTopic[] = options?.topics ?? ['phu-the', 'nghe-nghiep'];
   const entries = await Promise.all(
     topics.map(async (topic) => [topic, await synthesizeGroundedTopicReading(bundle, topic, options)] as const),
   );

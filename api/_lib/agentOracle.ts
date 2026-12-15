@@ -6,10 +6,12 @@ import {
   type NormalizedBirthTemporal,
 } from 'sovana-geo-time';
 import { castDivinationAtInstant, type LiuyaoLineValue } from 'sovana-kernel';
+import type { GroundedTopicReading } from '../../shared/groundedReadingTypes.js';
 import { computeServerChartBundle } from './bundle.js';
 import { computeServerExpertAsk } from './expertQa.js';
 import type { ExpertReportViewModel } from './expertTypes.js';
 import { computeServerHopBan } from './hopban.js';
+import { synthesizeGroundedTopicReadingSync } from './readingAgent.js';
 import type {
   ActiveSiloMode,
   ValidatedBirthInput,
@@ -402,6 +404,31 @@ export interface AgentOracleError {
 
 export type AgentOracleResult = AgentOracleSuccess | AgentOracleError;
 
+function compactGroundedTopicSummary(reading: GroundedTopicReading) {
+  return {
+    topic: reading.topic,
+    mode: reading.mode,
+    verified: reading.verified,
+    hourKnown: reading.packet.hourKnown,
+    verdict: reading.draft.verdict,
+    ...(reading.fallbackReason ? { fallbackReason: reading.fallbackReason } : {}),
+    matchedRuleIds: reading.packet.matchedRules.map((r) => r.ruleId),
+    allowedSourceIds: reading.packet.allowedSourceIds,
+    claims: reading.draft.claims.map((c) => ({
+      claimId: c.claimId,
+      system: c.system,
+      summaryVi: c.summaryVi,
+      explanationVi: c.explanationVi,
+      citedRuleIds: c.citedRuleIds,
+      citedSourceIds: c.citedSourceIds,
+    })),
+    ...(reading.draft.crossCheckSummaryVi ? { crossCheckSummaryVi: reading.draft.crossCheckSummaryVi } : {}),
+    ...(reading.draft.practicalImplicationVi ? { practicalImplicationVi: reading.draft.practicalImplicationVi } : {}),
+    ...(reading.draft.abstentionVi ? { abstentionVi: reading.draft.abstentionVi } : {}),
+    supportingExcerptIds: reading.draft.supportingExcerptIds,
+  };
+}
+
 function runChartAction(body: Record<string, unknown>): AgentOracleResult {
   const schoolRes = parseSchool(body.school ?? body.silo);
   if (!schoolRes.ok) return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: schoolRes.message };
@@ -533,6 +560,13 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
     new Set([syn?.dungThanElementVi, syn?.hyThanElementVi].filter((x): x is string => Boolean(x))),
   );
 
+  const groundedPhuThe = synthesizeGroundedTopicReadingSync(computed.bundle, 'phu-the', {
+    hourCertaintyMode: birthInput.hourCertaintyMode,
+  });
+  const groundedNghe = synthesizeGroundedTopicReadingSync(computed.bundle, 'nghe-nghiep', {
+    hourCertaintyMode: birthInput.hourCertaintyMode,
+  });
+
   return {
     ok: true,
     action: 'chart',
@@ -582,6 +616,10 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
           tenGod: p.tenGodStemVi,
           napAm: p.napAmVi,
         })),
+      },
+      groundedReadings: {
+        'phu-the': compactGroundedTopicSummary(groundedPhuThe),
+        'nghe-nghiep': compactGroundedTopicSummary(groundedNghe),
       },
       expertHighlights: {
         oneMinuteVerdict: b.expertReport.headline.oneMinuteVerdictVi,

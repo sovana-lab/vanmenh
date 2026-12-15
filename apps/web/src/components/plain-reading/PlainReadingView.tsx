@@ -212,58 +212,6 @@ export function PlainReadingView(props: PlainReadingViewProps) {
               {!chapter.supported && <p data-testid="chapter-abstention-ban-than" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.abstentionVi}</p>}
             </section>
           );
-          if (chapter.id === 'nghe') return (
-            <section key={chapter.id} data-testid="continuous-chapter-nghe" aria-labelledby={chapterHeadingId} className={chapterClass}>
-              {heading}
-              <section data-testid="plain-life-card-su-nghiep" className="min-w-0 space-y-3">
-                {chapter.reviewedCard && <><h3 className="font-display text-lg font-bold">{chapter.reviewedCard.titleVi}</h3>{renderReviewedCardContext('su-nghiep', 'Quan Lộc', chapter.reviewedCard.scholarlyBasis.sourceNoteVi)}<LifeCardSheetBody card={chapter.reviewedCard} onOpenBoardPalace={onOpenBoard} /></>}
-                {renderNotes(chapter.notes)}
-                {(chapter.baziComparison || chapter.baziCrossCheck) && <div className="space-y-2">
-                  <p className="text-sm font-semibold">Bát Tự — quan sát cùng chủ đề nghề</p>
-                  {chapter.baziComparison && (
-                    <p data-testid="career-source-comparison" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.baziComparison}</p>
-                  )}
-                  {chapter.baziCrossCheck && (
-                    <div data-testid="career-bazi-crosscheck" className="space-y-1.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] p-3">
-                      <p className="m-0 text-sm font-semibold text-[var(--ink-deep)]">{chapter.baziCrossCheck.verdictLabelVi}</p>
-                      <p className="m-0 vm-plain-prose text-[var(--ink-secondary)]">{chapter.baziCrossCheck.baziSummaryVi}</p>
-                      <p className="m-0 vm-plain-prose text-[var(--ink-secondary)]">{chapter.baziCrossCheck.comparisonSummaryVi}</p>
-                      <p data-testid="career-bazi-practical-shift" className="m-0 vm-plain-prose text-[var(--ink-deep)]">{chapter.baziCrossCheck.practicalShiftVi}</p>
-                      <details>
-                        <summary className="vm-plain-link">Xem cơ sở đối chiếu Bát Tự (nghề)</summary>
-                        <div className="space-y-1 pt-1">
-                          <p className="vm-plain-prose">{chapter.baziCrossCheck.baziSourceVi}</p>
-                          <p className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.baziCrossCheck.flipConditionVi}</p>
-                        </div>
-                      </details>
-                    </div>
-                  )}
-                </div>}
-                {!chapter.supported && <p data-testid="chapter-abstention-nghe" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.abstentionVi}</p>}
-              </section>
-            </section>
-          );
-          if (chapter.id === 'tai-dien') return (
-            <section key={chapter.id} data-testid="continuous-chapter-tai-dien" aria-labelledby={chapterHeadingId} className={chapterClass}>
-              {heading}
-              <section data-testid="plain-life-card-tien-bac" className="min-w-0 space-y-3">
-                {chapter.wealth.map(note => (
-                  <div key={`${note.palace}-${note.section}-${note.star}`} data-testid={`wealth-source-${note.section}`} className="space-y-2">
-                    <p className="text-sm font-medium text-[var(--ink-secondary)]">{note.placementVi}</p>
-                    <p className="vm-plain-prose">{note.reading}</p>
-                    <details>
-                      <summary className="vm-plain-link">Xem cơ sở {note.palace}</summary>
-                      <div className="space-y-1 pt-1">
-                        <p className="vm-plain-prose">{note.source}</p>
-                        <p className="vm-plain-prose text-[var(--ink-secondary)]">{note.flipConditionVi}</p>
-                      </div>
-                    </details>
-                  </div>
-                ))}
-                {!chapter.supported && <p data-testid="chapter-abstention-tai-dien" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.abstentionVi}</p>}
-              </section>
-            </section>
-          );
           const renderVerifiedAgentReading = (
             reading: GroundedTopicReading,
             abstentionTestId: string,
@@ -368,6 +316,74 @@ export function PlainReadingView(props: PlainReadingViewProps) {
               </div>
             );
           };
+          if (chapter.id === 'nghe') {
+            const verifiedCareerAgent =
+              chapter.groundedReading?.mode === 'agent_verified' && chapter.groundedReading.verified
+                ? chapter.groundedReading
+                : undefined;
+            return (
+            <section key={chapter.id} data-testid="continuous-chapter-nghe" aria-labelledby={chapterHeadingId} className={chapterClass}>
+              {heading}
+              <section data-testid="plain-life-card-su-nghiep" className="min-w-0 space-y-3">
+                {verifiedCareerAgent ? (
+                  renderVerifiedAgentReading(
+                    verifiedCareerAgent,
+                    'chapter-abstention-nghe',
+                    'Xem cơ sở đối chiếu Bát Tự (nghề)',
+                  )
+                ) : (
+                  <>
+                    {chapter.reviewedCard && <><h3 className="font-display text-lg font-bold">{chapter.reviewedCard.titleVi}</h3>{renderReviewedCardContext('su-nghiep', 'Quan Lộc', chapter.reviewedCard.scholarlyBasis.sourceNoteVi)}<LifeCardSheetBody card={chapter.reviewedCard} onOpenBoardPalace={onOpenBoard} /></>}
+                    {renderNotes(chapter.notes)}
+                    {(chapter.baziComparison || chapter.baziCrossCheck) && <div className="space-y-2">
+                      <p className="text-sm font-semibold">Bát Tự — quan sát cùng chủ đề nghề</p>
+                      {chapter.baziComparison && (
+                        <p data-testid="career-source-comparison" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.baziComparison}</p>
+                      )}
+                      {chapter.baziCrossCheck && (
+                        <div data-testid="career-bazi-crosscheck" className="space-y-1.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] p-3">
+                          <p className="m-0 text-sm font-semibold text-[var(--ink-deep)]">{chapter.baziCrossCheck.verdictLabelVi}</p>
+                          <p className="m-0 vm-plain-prose text-[var(--ink-secondary)]">{chapter.baziCrossCheck.baziSummaryVi}</p>
+                          <p className="m-0 vm-plain-prose text-[var(--ink-secondary)]">{chapter.baziCrossCheck.comparisonSummaryVi}</p>
+                          <p data-testid="career-bazi-practical-shift" className="m-0 vm-plain-prose text-[var(--ink-deep)]">{chapter.baziCrossCheck.practicalShiftVi}</p>
+                          <details>
+                            <summary className="vm-plain-link">Xem cơ sở đối chiếu Bát Tự (nghề)</summary>
+                            <div className="space-y-1 pt-1">
+                              <p className="vm-plain-prose">{chapter.baziCrossCheck.baziSourceVi}</p>
+                              <p className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.baziCrossCheck.flipConditionVi}</p>
+                            </div>
+                          </details>
+                        </div>
+                      )}
+                    </div>}
+                    {!chapter.supported && <p data-testid="chapter-abstention-nghe" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.abstentionVi}</p>}
+                  </>
+                )}
+              </section>
+            </section>
+            );
+          }
+          if (chapter.id === 'tai-dien') return (
+            <section key={chapter.id} data-testid="continuous-chapter-tai-dien" aria-labelledby={chapterHeadingId} className={chapterClass}>
+              {heading}
+              <section data-testid="plain-life-card-tien-bac" className="min-w-0 space-y-3">
+                {chapter.wealth.map(note => (
+                  <div key={`${note.palace}-${note.section}-${note.star}`} data-testid={`wealth-source-${note.section}`} className="space-y-2">
+                    <p className="text-sm font-medium text-[var(--ink-secondary)]">{note.placementVi}</p>
+                    <p className="vm-plain-prose">{note.reading}</p>
+                    <details>
+                      <summary className="vm-plain-link">Xem cơ sở {note.palace}</summary>
+                      <div className="space-y-1 pt-1">
+                        <p className="vm-plain-prose">{note.source}</p>
+                        <p className="vm-plain-prose text-[var(--ink-secondary)]">{note.flipConditionVi}</p>
+                      </div>
+                    </details>
+                  </div>
+                ))}
+                {!chapter.supported && <p data-testid="chapter-abstention-tai-dien" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.abstentionVi}</p>}
+              </section>
+            </section>
+          );
           if (chapter.id === 'tinh-cam') {
             const verifiedLoveAgent =
               chapter.groundedReading?.mode === 'agent_verified' && chapter.groundedReading.verified

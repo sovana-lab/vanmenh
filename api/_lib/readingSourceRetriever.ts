@@ -119,6 +119,16 @@ const CURATED_VERIFIED_SOURCES: readonly CuratedSourceRecord[] = [
       'Mục 14.8 nêu Thái Âm đơn thủ ở các chi sáng Dậu/Tuất/Hợi thiên về sự hòa thuận lâu dài; không áp dụng cho các chi khác hoặc khi đồng cung chính tinh khác.',
   },
   {
+    excerptId: 'EX-TB-II.14.10',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.14.10',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 14.10 (Cự Môn cung Phu Thê)',
+    topics: ['phu-the'],
+    excerptVi:
+      'Mục 14.10 xét Cự Môn đơn thủ tại Tý/Ngọ/Hợi (Vượng/Đắc): hai bên tương xứng nền tảng nhưng dễ bất hòa khi trao đổi quan điểm; tách riêng khỏi các nhánh bị chặn an toàn.',
+  },
+  {
     excerptId: 'EX-TB-II.14.11',
     system: 'tuvi-nam-phai',
     sourceId: 'TB-II.14.11',
@@ -137,6 +147,16 @@ const CURATED_VERIFIED_SOURCES: readonly CuratedSourceRecord[] = [
     topics: ['phu-the'],
     excerptVi:
       'Mục 14.13 phân biệt Thất Sát đơn thủ Miếu (Dần/Thân, Tý/Ngọ), đơn thủ Hãm (Thìn/Tuất) và các cặp Vũ–Sát (Mão/Dậu), Tử–Sát (Tỵ/Hợi); trọng tâm là tính cương cường và nhịp cam kết.',
+  },
+  {
+    excerptId: 'EX-TB-II.14.14',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.14.14',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 14.14 (Phá Quân cung Phu Thê)',
+    topics: ['phu-the'],
+    excerptVi:
+      'Mục 14.14 với Phá Quân đơn thủ tại Tý/Ngọ (Miếu) gợi ý giữ nhịp tìm hiểu chín muồi và chậm cam kết để giảm nguy cơ xa cách; không suy diễn tuổi kết hôn hay chia ly.',
   },
   {
     excerptId: 'EX-TB-II.14.16',
@@ -208,7 +228,288 @@ const CURATED_VERIFIED_SOURCES: readonly CuratedSourceRecord[] = [
     excerptVi:
       'Mục 14.28 yêu cầu đồng thời Ân Quang và Thiên Quý cư trực tiếp tại Phu Thê, nhấn vào yếu tố tình nghĩa trong gắn kết.',
   },
+  // --- Tử Vi Đẩu Số Tân Biên (Quan Lộc II.8.* & II.8.45 VCD) ---
+  {
+    excerptId: 'EX-TB-II.8.1',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.8.1',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 8.1 (Tử Vi cung Quan Lộc)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 8.1 phân biệt Tử Vi đơn thủ tại Ngọ (Miếu — thuận dựng vị thế, uy tín) với Tý (Bình — trung hòa) và các cặp Tử–Phá, Tử–Sát, Tử–Tướng theo từng địa chi cụ thể.',
+  },
+  {
+    excerptId: 'EX-TB-II.8.2',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.8.2',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 8.2 (Liêm Trinh cung Quan Lộc)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 8.2 xét Liêm Trinh – Thất Sát đồng cung tại Sửu/Mùi (Đắc): nhịp thăng tiến nhanh thường đi cùng những lần đổi vai trò hoặc bước ngoặt công việc.',
+  },
+  {
+    excerptId: 'EX-TB-II.8.3',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.8.3',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 8.3 (Thiên Đồng cung Quan Lộc)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 8.3 nêu Thiên Đồng đơn thủ tại Tỵ/Hợi gắn với công việc mang tính di chuyển hoặc môi trường linh hoạt.',
+  },
+  {
+    excerptId: 'EX-TB-II.8.4',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.8.4',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 8.4 (Vũ Khúc cung Quan Lộc)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 8.4 xét Vũ Khúc đơn thủ Thìn/Tuất (Miếu) cùng các cặp Vũ–Phủ (Tý/Ngọ), Vũ–Tham (Sửu/Mùi): trọng tâm là kỷ luật thực thi, điều hành hoặc thương mại – tài chính.',
+  },
+  {
+    excerptId: 'EX-TB-II.8.5',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.8.5',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 8.5 (Thái Dương cung Quan Lộc)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 8.5 tách Thái Dương đơn thủ tại Thìn (Vượng — sớm bộc lộ đa diện nhưng dễ gặp cạnh tranh) khỏi Tuất/Hợi (Hãm — khởi đầu trở ngại nhưng bền uy tín chuyên môn về sau).',
+  },
+  {
+    excerptId: 'EX-TB-II.8.6',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.8.6',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 8.6 (Thiên Cơ cung Quan Lộc)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 8.6 phân biệt Thiên Cơ đơn thủ Tỵ/Ngọ/Mùi (kỹ thuật, vận hành hệ thống) với Hợi/Tý/Sửu (tiến chậm đầu chặng, hợp thương mại/kỹ thuật) và các cặp Cơ–Cự, Cơ–Lương.',
+  },
+  {
+    excerptId: 'EX-TB-II.8.7',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.8.7',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 8.7 (Thiên Phủ cung Quan Lộc)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 8.7 phân biệt Thiên Phủ đơn thủ Tỵ/Hợi (ổn định, bền vận hành), Sửu/Mùi/Mão/Dậu (nghiêng kinh doanh/thương mại) và cặp Tử Vi – Thiên Phủ (Dần/Thân).',
+  },
+  {
+    excerptId: 'EX-TB-II.8.8',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.8.8',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 8.8 (Thái Âm cung Quan Lộc)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 8.8 phân định rõ Thái Âm đơn thủ Dậu/Hợi (Miếu), Tuất (Miếu), Mão (Hãm) và Thìn/Tỵ (Hãm), nhấn vào độ sáng và sắc thái chuyên môn – văn chương.',
+  },
+  {
+    excerptId: 'EX-TB-II.8.9',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.8.9',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 8.9 (Tham Lang cung Quan Lộc)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 8.9 xét Tham Lang đơn thủ Thìn/Tuất (Vượng — môi trường thực chiến, thương mại) và Dần/Thân (Đắc — giao dịch thực tế dễ mở lối hơn đường hành chính).',
+  },
+  {
+    excerptId: 'EX-TB-II.8.10',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.8.10',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 8.10 (Cự Môn cung Quan Lộc)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 8.10 tách Cự Môn đơn thủ Tý/Ngọ (Vượng — trình bày, giảng dạy, chiến lược), Hợi (Đắc — sớm tạo dấu ấn nhưng cần giữ nhịp bền) và Thìn/Tuất (Hãm — dễ vướng thị phi).',
+  },
+  {
+    excerptId: 'EX-TB-II.8.11',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.8.11',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 8.11 (Thiên Tướng cung Quan Lộc)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 8.11 tách rõ Thiên Tướng đơn thủ Sửu/Mùi (Đắc — đảm nhiệm nhiều mặt), Tỵ/Hợi (Đắc — tay nghề kỹ thuật/mỹ thuật), Mão/Dậu (Hãm — khởi đầu khiêm tốn, lên xuống) và Liêm–Tướng, Vũ–Tướng.',
+  },
+  {
+    excerptId: 'EX-TB-II.8.12',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.8.12',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 8.12 (Thiên Lương cung Quan Lộc)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 8.12 xét Thiên Lương đơn thủ tại Sửu/Mùi gợi hướng đối chiếu về y dược, sư phạm hoặc thương mại thực tế.',
+  },
+  {
+    excerptId: 'EX-TB-II.8.13',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.8.13',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 8.13 (Thất Sát cung Quan Lộc)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 8.13 phân biệt Thất Sát đơn thủ Dần/Thân (Miếu — xử lý việc khó), Tý/Ngọ (Miếu — có trở ngại đi kèm), Thìn/Tuất (Hãm — áp lực cao, khó giữ bền) và cặp Vũ–Sát (Mão/Dậu).',
+  },
+  {
+    excerptId: 'EX-TB-II.8.14',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.8.14',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 8.14 (Phá Quân cung Quan Lộc)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 8.14 phân định Phá Quân đơn thủ Tý/Ngọ (Miếu), Thìn/Tuất (Đắc — quyết đoán, cần rõ thẩm quyền) và Dần/Thân (Hãm — hợp kỹ thuật/kinh doanh thực tế hơn chức vị hành chính).',
+  },
+  {
+    excerptId: 'EX-TB-II.8.15',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.8.15',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 8.15 (Văn Xương – Văn Khúc cung Quan Lộc)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 8.15 chỉ xét khi đồng thời có cả Văn Xương và Văn Khúc cư trực tiếp tại Quan Lộc, nhấn vào năng lực văn chương và học thuật.',
+  },
+  {
+    excerptId: 'EX-TB-II.8.18',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.8.18',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 8.18 (Lộc Tồn cung Quan Lộc)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 8.18 ghi nhận Lộc Tồn cư trực tiếp tại Quan Lộc đề cập năng lực tổ chức và quản lý trong đường nghề khi không bị Tuần/Triệt/Kình/Kỵ phá.',
+  },
+  {
+    excerptId: 'EX-TB-II.8.19',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.8.19',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 8.19 (Hóa Kỵ cung Quan Lộc)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 8.19 nêu Hóa Kỵ tại Quan Lộc thường gắn với phiền lòng/trắc trở, trừ ngoại lệ thuận khi đồng cung Thái Dương – Thái Âm tại Sửu/Mùi (đối chiếu mục 3.26).',
+  },
+  {
+    excerptId: 'EX-TB-II.8.22',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.8.22',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 8.22 (Thiên Mã cung Quan Lộc)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 8.22 liên hệ Thiên Mã cư trực tiếp tại Quan Lộc với tính di chuyển hoặc mở rộng địa bàn công việc.',
+  },
+  {
+    excerptId: 'EX-TB-II.8.39',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.8.39',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 8.39 (Bạch Hổ – Tấu Thư cung Quan Lộc)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 8.39 yêu cầu đồng thời Bạch Hổ và Tấu Thư cư trực tiếp tại Quan Lộc, nhấn vào năng lực văn chương và ngoại ngữ.',
+  },
+  {
+    excerptId: 'EX-TB-II.8.45',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.8.45',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 8.45 (Quan Lộc Vô Chính Diệu)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 8.45 tách các ngoại lệ tất định của Quan Lộc Vô Chính Diệu (Nhật–Nguyệt sáng xung/hợp chiếu và/hoặc Tuần/Triệt án ngữ) khỏi diện VCD thường; sao mượn đối cung không tính như sao cư trực tiếp.',
+  },
   // --- Cross-reference brightness & Hóa Kỵ sections (shared) ---
+  {
+    excerptId: 'EX-TB-II.3.1',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.3.1',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 3.1 (Tính chất và độ sáng Tử Vi)',
+    topics: ['phu-the', 'nghe-nghiep'],
+    excerptVi:
+      'Mục 3.1 phân biệt độ sáng Tử Vi (Miếu tại Ngọ, Bình tại Tý), làm căn cứ tách biệt sắc thái luận khi Tử Vi đơn thủ.',
+  },
+  {
+    excerptId: 'EX-TB-II.3.4',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.3.4',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 3.4 (Tính chất và độ sáng Vũ Khúc)',
+    topics: ['phu-the', 'nghe-nghiep'],
+    excerptVi:
+      'Mục 3.4 xếp Vũ Khúc Miếu tại Thìn/Tuất và đối chiếu theo từng cung chức cụ thể.',
+  },
+  {
+    excerptId: 'EX-TB-II.3.5',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.3.5',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 3.5 (Tính chất và độ sáng Thái Dương)',
+    topics: ['phu-the', 'nghe-nghiep'],
+    excerptVi:
+      'Mục 3.5 phân định Thái Dương sáng ở Thìn/Tỵ/Ngọ và Hãm ở Tuất/Hợi/Tý, đồng thời làm chuẩn kiểm tra Nhật–Nguyệt sáng chiếu tại mục 8.45.',
+  },
+  {
+    excerptId: 'EX-TB-II.3.6',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.3.6',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 3.6 (Tính chất và độ sáng Thiên Cơ)',
+    topics: ['phu-the', 'nghe-nghiep'],
+    excerptVi:
+      'Mục 3.6 phân biệt Thiên Cơ ở nhóm Tỵ/Ngọ/Mùi (Vượng/Đắc) với nhóm Hợi/Tý/Sửu khi xét đơn thủ.',
+  },
+  {
+    excerptId: 'EX-TB-II.3.7',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.3.7',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 3.7 (Tính chất và độ sáng Thiên Phủ)',
+    topics: ['phu-the', 'nghe-nghiep'],
+    excerptVi:
+      'Mục 3.7 đối chiếu độ sáng Thiên Phủ tại Tỵ/Hợi (Đắc) và Sửu/Mùi/Mão/Dậu (Đắc/Bình).',
+  },
+  {
+    excerptId: 'EX-TB-II.3.8',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.3.8',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 3.8 (Tính chất và độ sáng Thái Âm)',
+    topics: ['phu-the', 'nghe-nghiep'],
+    excerptVi:
+      'Mục 3.8 phân định Thái Âm sáng (Dậu/Tuất/Hợi) với Hãm (Mão/Thìn/Tỵ), đồng thời làm chuẩn kiểm tra Nhật–Nguyệt sáng chiếu tại mục 8.45.',
+  },
+  {
+    excerptId: 'EX-TB-II.3.9',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.3.9',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 3.9 (Tính chất và độ sáng Tham Lang)',
+    topics: ['nghe-nghiep'],
+    excerptVi:
+      'Mục 3.9 đối chiếu Tham Lang Vượng tại Thìn/Tuất và Đắc tại Dần/Thân.',
+  },
+  {
+    excerptId: 'EX-TB-II.3.10',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.3.10',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 3.10 (Tính chất và độ sáng Cự Môn)',
+    topics: ['phu-the', 'nghe-nghiep'],
+    excerptVi:
+      'Mục 3.10 xếp Cự Môn Vượng tại Tý/Ngọ, Đắc tại Hợi và Hãm tại Thìn/Tuất.',
+  },
   {
     excerptId: 'EX-TB-II.3.11',
     system: 'tuvi-nam-phai',
@@ -228,6 +529,16 @@ const CURATED_VERIFIED_SOURCES: readonly CuratedSourceRecord[] = [
     topics: ['phu-the', 'nghe-nghiep'],
     excerptVi:
       'Mục 3.13 phân định Thất Sát Miếu tại Dần/Thân/Tý/Ngọ, Đắc tại Sửu/Mùi (khi đồng cung Liêm Trinh), Hãm tại Thìn/Tuất; không gộp chung một câu luận cho mọi vị trí.',
+  },
+  {
+    excerptId: 'EX-TB-II.3.14',
+    system: 'tuvi-nam-phai',
+    sourceId: 'TB-II.3.14',
+    sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+    locatorVi: 'Phần II, mục 3.14 (Tính chất và độ sáng Phá Quân)',
+    topics: ['phu-the', 'nghe-nghiep'],
+    excerptVi:
+      'Mục 3.14 xếp Phá Quân Miếu tại Tý/Ngọ, Đắc tại Thìn/Tuất và Hãm tại Dần/Thân.',
   },
   {
     excerptId: 'EX-TB-II.3.26',
@@ -347,36 +658,42 @@ export function sanitizeSupportingExcerpts(excerpts: readonly SourceExcerpt[]): 
   return out;
 }
 
+export function retrieveVerifiedSupportingExcerptsSync(
+  query: ReadingSourceQuery,
+): SourceExcerpt[] {
+  if (!query.hourKnown || query.sourceIds.length === 0) {
+    return [];
+  }
+  const wanted = new Set(query.sourceIds);
+  const limit = Math.max(1, Math.min(query.maxExcerpts ?? 6, 12));
+  const matched: SourceExcerpt[] = [];
+
+  for (const rec of CURATED_VERIFIED_SOURCES) {
+    if (!wanted.has(rec.sourceId)) continue;
+    if (!rec.topics.includes(query.topic)) continue;
+    matched.push(
+      sanitizeSourceExcerpt({
+        excerptId: rec.excerptId,
+        kind: 'supporting_excerpt',
+        system: rec.system,
+        sourceId: rec.sourceId,
+        sourceLabelVi: rec.sourceLabelVi,
+        locatorVi: rec.locatorVi,
+        topic: query.topic,
+        excerptVi: rec.excerptVi,
+        sanitized: true,
+      }),
+    );
+    if (matched.length >= limit) break;
+  }
+  return matched;
+}
+
 export class RepoVerifiedSourceRetriever implements ReadingSourceRetriever {
   readonly adapterName = 'repo-verified-classical-v1';
 
   async retrieveSupportingExcerpts(query: ReadingSourceQuery): Promise<readonly SourceExcerpt[]> {
-    if (!query.hourKnown || query.sourceIds.length === 0) {
-      return [];
-    }
-    const wanted = new Set(query.sourceIds);
-    const limit = Math.max(1, Math.min(query.maxExcerpts ?? 6, 12));
-    const matched: SourceExcerpt[] = [];
-
-    for (const rec of CURATED_VERIFIED_SOURCES) {
-      if (!wanted.has(rec.sourceId)) continue;
-      if (!rec.topics.includes(query.topic)) continue;
-      matched.push(
-        sanitizeSourceExcerpt({
-          excerptId: rec.excerptId,
-          kind: 'supporting_excerpt',
-          system: rec.system,
-          sourceId: rec.sourceId,
-          sourceLabelVi: rec.sourceLabelVi,
-          locatorVi: rec.locatorVi,
-          topic: query.topic,
-          excerptVi: rec.excerptVi,
-          sanitized: true,
-        }),
-      );
-      if (matched.length >= limit) break;
-    }
-    return matched;
+    return retrieveVerifiedSupportingExcerptsSync(query);
   }
 }
 

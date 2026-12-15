@@ -75,10 +75,12 @@ export function buildContinuousReadingChapters(bundle: WebFullBundle, profile: B
   const careerCrossCheck = careerSupported && hasHour
     ? evaluateCareerCrossCheck(bundle, careerCard, careerNotes, true)
     : undefined;
+  const careerGrounded = hasHour ? bundle.groundedReadings?.['nghe-nghiep'] : undefined;
   chapters.push({
     id: 'nghe', titleVi: 'Nghề', supported: careerSupported,
     abstentionVi: careerSupported ? undefined : describePalaceAbstention(palaceByName('Quan Lộc'), 'chủ đề nghề'),
     reviewedCard: careerCard, notes: careerNotes, wealth: [], baziComparison: careerComparison, baziCrossCheck: careerCrossCheck,
+    groundedReading: careerGrounded,
   });
 
   const wealth = wealthSourceReadings(bundle);
