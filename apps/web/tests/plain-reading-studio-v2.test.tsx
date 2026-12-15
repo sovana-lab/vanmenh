@@ -7,6 +7,7 @@ import {
 } from '../src/components/plain-reading';
 import { PalaceEditorialSheet } from '../src/components/PalaceEditorialSheet';
 import { StudioShell } from '../src/components/studio/StudioShell';
+import { LifeCardSheetBody } from '../src/components/plain-reading/LifeCardSheet';
 import { DEMO_PRESETS } from '../src/lib/urlState';
 import { createMockBundle } from './fixtures/mockBundle';
 
@@ -58,6 +59,25 @@ describe('Studio v2 — Plain-Vietnamese Translator & 2-Tier Architecture', () =
     expect(within(topic).queryByTestId('life-card-basis-content')).toBeNull();
     fireEvent.click(within(topic).getByTestId('life-card-basis-toggle'));
     expect(within(topic).getByTestId('life-card-basis-content')).toBeTruthy();
+  });
+
+  it('presents a source-linked app paraphrase as an interpretation rather than a quotation', () => {
+    const base = buildPlainReadingModel(MOCK_BUNDLE, createDemoBirthProfile()).lifeCards[0]!;
+    const paraphrase = 'Công việc tại Hợi cần xét thêm điều kiện.';
+    const locator = 'Tân Biên, phần II mục 8.11';
+    const card = { ...base, scholarlyBasis: { ...base.scholarlyBasis, citations: [
+      { kind: 'kb_rule' as const, sourceVi: locator, quoteVi: paraphrase },
+    ] } };
+    render(<LifeCardSheetBody card={card} />);
+    fireEvent.click(screen.getByTestId('life-card-basis-toggle'));
+    const evidence = screen.getByTestId('life-card-basis-content');
+    expect(within(evidence).getByText('Diễn giải và nguồn')).toBeTruthy();
+    expect(within(evidence).getByText(/không phải nguyên văn/)).toBeTruthy();
+    expect(within(evidence).getByText(paraphrase).textContent).toBe(paraphrase);
+    expect(within(evidence).getByText(`Nguồn: ${locator}`)).toBeTruthy();
+    expect(evidence.querySelector('blockquote, q')).toBeNull();
+    expect(evidence.textContent).not.toContain(`“${paraphrase}”`);
+    expect(within(evidence).queryByText('Trích dẫn cổ thư')).toBeNull();
   });
 
   it('renders StudioShell with single-row Top Bar, 2-mode switch, and zero left sidebar rail', () => {

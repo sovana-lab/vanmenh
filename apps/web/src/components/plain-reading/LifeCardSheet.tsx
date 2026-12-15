@@ -162,18 +162,19 @@ export function LifeCardSheetBody({
             {card.scholarlyBasis.citations.length > 0 && (
               <div className="space-y-2 pt-1">
                 <div className="text-[13px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-                  Trích dẫn cổ thư
+                  Diễn giải và nguồn
                 </div>
+                <p className="m-0 text-[13px] text-[var(--ink-muted)]">
+                  Diễn giải của ứng dụng theo nguồn tham khảo, không phải nguyên văn.
+                </p>
                 {card.scholarlyBasis.citations.map((cit, idx) => (
-                  <blockquote
+                  <div
                     key={idx}
                     className="m-0 border-l-2 border-[var(--border-strong)] pl-3 text-[13.5px] text-[var(--ink-secondary)]"
                   >
-                    <p className="m-0">“{cit.quoteVi}”</p>
-                    <footer className="mt-1 text-[13px] text-[var(--ink-muted)]">
-                      — {cit.sourceVi}
-                    </footer>
-                  </blockquote>
+                    <p className="m-0">{cit.quoteVi}</p>
+                    <p className="mt-1 text-[13px] text-[var(--ink-muted)]">Nguồn: {cit.sourceVi}</p>
+                  </div>
                 ))}
               </div>
             )}
