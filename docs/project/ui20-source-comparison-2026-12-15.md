@@ -35,3 +35,5 @@ Lô kiểm kê 102 locator II.8 / II.14 và bốn điều kiện mới: [phạm 
 Lô tiếp theo: [vùng PDF III 3.2.16–18, tiền đề cách cục Bát Tự và ba nhánh II.8/14](ui20-source-blockers-batch3-2026-12-15.md). Chưa có scan gốc hay đối chiếu nghề độc lập đủ điều kiện.
 
 Chỉ đạo luận liên tục mặc định: [bản đồ engine, kiểm thử offline và các khoảng trống](ui20-continuous-reading-offline-2026-12-15.md). Không mở server tới khi hoàn thiện.
+
+Batch 4 II.8/II.14 (offline, `ea816e5`): [sáu điều kiện nguồn, phân biệt nghề/tình và blocker](tan-bien-8-14-batch4-2026-12-15.md). Còn 39 locator chưa xác minh tích hợp; UI-20 vẫn todo.

@@ -21,6 +21,8 @@ Báo cáo kết thúc ≤300 từ: ID batch, số mục đã kiểm/sửa/chưa 
 
 **UI-20 · chỉ đạo 12:18:** [luận liên tục và map sáu phần](ui20-continuous-reading-offline-2026-12-15.md). Chưa đủ sáu chương sâu có căn cứ; UI-20 còn `todo`. Không mở localhost hoặc browser tới khi hoàn thiện.
 
+**II.8 / II.14 · batch 4 (`ea816e5`):** [sáu điều kiện nguồn và blocker](tan-bien-8-14-batch4-2026-12-15.md). Đã tích hợp offline Thiên Lương `8.12`, Thất Sát `8.29` (Dần/Thân gặp Hóa Quyền cùng cung), Thiên Đồng `14.3`, Thái Âm `14.8`, Thái Tuế `14.25`, Cô–Quả `14.30`; 26/26 test fixture tổng hợp, 116/116 nhóm liên quan, typecheck web và 2/2 kiểm kê đạt. 39 locator II.8/14 còn chưa xác minh tích hợp; sổ 973 dòng giữ 3 mục thiếu bản in `3.2.16–18` blocked và baseline 254/970. Chỉ fixture tổng hợp offline, chưa có payload engine/browser thật; không mở localhost; UI-20 vẫn `todo`.
+
 **Giờ sinh · lô chốt 2 (`96400cd`):** bản in đổi sang nhãn "theo ngày"; URL `lock=` chỉ giữ khi người dùng chọn và không kèm đồng hồ; thêm regression kernel tiết khí. Web 53/53, server 6/6, typecheck/build/bundle đạt. E2E `hour-integrity` còn kịch bản quiz cũ nên chưa chạy.
 
 **Giờ sinh · lát cắt 15/12 chiều (`d402219`):** [thiết kế và kết quả](hour-source-check-design-2026-12-15.md). Đã bỏ quiz khỏi UI/link cũ, giờ khai không còn dấu xác minh, Hợp bàn không nâng giờ ước lượng, agent/MCP thiếu giờ trả `unknown` thay vì 12:00. Kernel offline cho thấy Năm/Tháng đổi trong ngày Lập Xuân và Trụ Ngày đổi ở 23:30, nên nhãn "ba trụ bất biến" đã hạ thành "3 trụ theo ngày". Web 29/29, server 12/12, typecheck đạt. So sánh khoảng, provenance `DOCUMENTED`, trần câu server, `lock=` cũ và `PrintFullDossier` còn mở; không push/deploy.

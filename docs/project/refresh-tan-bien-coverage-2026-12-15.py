@@ -20,7 +20,7 @@ conditions={
 '8.9':('Tham Lang đơn thủ Thìn/Tuất','còn các chi và tổ hợp khác'),
 '8.10':('Cự Môn đơn thủ Tý/Ngọ','còn các chi và tổ hợp khác'),
 '8.11':('Thiên Tướng đơn thủ Sửu/Mùi hoặc Tỵ/Hợi','độ sáng đối chiếu II.3.11; còn các chi và tổ hợp khác'),
-'8.12':('Thiên Lương đơn thủ Sửu/Mùi','còn các chi và tổ hợp khác'),
+'8.12':('Thiên Lương đơn thủ Sửu/Mùi','đã tích hợp offline nhánh Sửu/Mùi; còn các chi và tổ hợp khác'),
 '8.13':('Thất Sát đơn thủ Dần/Thân hoặc Tý/Ngọ','độ sáng đối chiếu II.3.13; không suy đơn thủ Sửu/Mùi'),
 '8.14@10197':('Phá Quân đơn thủ Tý/Ngọ','còn các chi và tổ hợp khác; số mục in trùng'),
 '8.14@10224':('Sát tinh phân nhóm theo độ sáng và nhóm chính tinh','chưa định nghĩa đầy đủ phân loại sao và điều kiện hội hợp'),
@@ -38,7 +38,7 @@ conditions={
 '8.26':('Cơ, Nguyệt đồng cung; Tả, Hữu hội hợp','chưa chứng minh quan hệ hội hợp và giới hạn câu giới tính'),
 '8.27':('Cơ, Nguyệt, Đồng, Lương tại Dần/Thân/Thìn/Tuất; thêm Xương, Khúc, Tả, Hữu','cần kiểm chính xác quan hệ giữa các nhóm'),
 '8.28':('Cơ, Nguyệt, Đồng, Lương và các sao phụ được liệt kê','chưa xác minh đủ tất cả quan hệ sao'),
-'8.29':('Thất Sát tọa thủ Dần/Thân; Hóa Quyền đồng cung','không suy từ Quyền ở cung khác'),
+'8.29':('Thất Sát tọa thủ Dần/Thân gặp Hóa Quyền đồng cung','đã tích hợp offline nhánh Dần/Thân; còn biến thể khác và chưa có bằng chứng payload tính thật'),
 '8.30':('Lộc và Mã','cần phân biệt loại Lộc và quan hệ vị trí'),
 '8.31':('Kiếp, Hư, Hao, Quyền','chưa chuẩn hóa tên Hao và quan hệ'),
 '8.32':('Kình, Lực đồng cung','không dùng sao mượn làm đồng cung'),
@@ -57,12 +57,12 @@ conditions={
 '8.45':('vô chính diệu; xét đối cung, Tuần/Triệt và Nhật–Nguyệt','cần phân biệt sao mượn và điều kiện chiếu'),
 '14.1':('Tử Vi đơn thủ Tý','câu Ngọ đồng thời nêu đơn thủ và Phủ đồng cung; cần kiểm dị bản'),
 '14.2':('Liêm Trinh và Thất Sát đồng cung','còn các cặp khác; không suy Sát đơn thủ Sửu/Mùi'),
-'14.3':('Thiên Đồng đơn thủ Mão','còn các chi và tổ hợp khác'),
+'14.3':('Thiên Đồng đơn thủ Mão','đã tích hợp offline nhánh Mão; còn các chi và tổ hợp khác'),
 '14.4':('Vũ Khúc và Thiên Phủ đồng cung','còn các cặp khác'),
 '14.5':('Thái Dương đơn thủ Mão/Thìn/Tỵ/Ngọ','không suy chi khác'),
 '14.6':('Thiên Cơ và Thiên Lương đồng cung','còn các chi và tổ hợp khác'),
 '14.7':('Thiên Phủ đơn thủ Tỵ/Hợi; đối chiếu Sửu/Mùi/Mão/Dậu','không coi hai nhóm chi đồng nghĩa'),
-'14.8':('Thái Âm đơn thủ Dậu/Tuất/Hợi','còn các chi và tổ hợp khác'),
+'14.8':('Thái Âm đơn thủ Dậu/Tuất/Hợi','đã tích hợp offline ba chi; còn các chi và tổ hợp khác'),
 '14.9':('Tham Lang đơn thủ Thìn/Tuất','còn các chi và tổ hợp khác'),
 '14.10':('Cự Môn đơn thủ Tý/Ngọ/Hợi','còn các chi và tổ hợp khác'),
 '14.11':('Thiên Tướng đơn thủ Tỵ/Hợi/Sửu/Mùi','còn các cặp và nhánh giới tính khác'),
@@ -79,12 +79,12 @@ conditions={
 '14.22':('Hóa Kỵ tại Phu Thê','một yếu tố không quyết định quan hệ'),
 '14.23':('Lộc Tồn tại Phu Thê','không ấn định tuổi hoặc bảo đảm quan hệ'),
 '14.24':('Thiên Mã tại Phu Thê','không ấn định địa điểm hay thời điểm gặp'),
-'14.25':('Thái Tuế tại Phu Thê','chưa xác minh lớp diễn giải và yếu tố đi kèm'),
+'14.25':('Thái Tuế tại Phu Thê','đã tích hợp offline một sao trực tiếp; còn lớp diễn giải và yếu tố đi kèm chưa đủ'),
 '14.26':('Phục Binh tại Phu Thê','không xác nhận lịch sử gặp gỡ'),
 '14.27':('Tướng Quân; câu tiếp nối mục trước và phân giới tính','cần làm rõ tham chiếu về mục trước'),
 '14.28':('Quang, Quý; đối tên Ân Quang và Thiên Quý tại II 3.35','runtime bảo thủ yêu cầu hai sao trực tiếp; nguồn không xác định rõ quan hệ'),
 '14.29':('Song Hao; nhánh thêm nhiều sao tối','chưa định nghĩa nhóm và số lượng sao'),
-'14.30':('Cô, Quả','chưa xác minh quan hệ và tránh dự báo chia ly'),
+'14.30':('Cô, Quả','đã tích hợp offline khi cả Cô Thần và Quả Tú cùng trực tiếp tại Phu Thê; tránh dự báo chia ly; chưa có bằng chứng tính thật'),
 '14.31':('Đào, Hồng; biến thể thêm nhiều sao tối','chưa định lượng nhóm sao; không gán ngoại tình'),
 '14.32':('Đẩu Quân; nhiều sao sáng/tối','chưa định lượng nhóm và số lượng sao'),
 '14.33':('Thiên Riêu tại Phu Thê','không dùng nhận xét đạo đức áp vào người thật'),
@@ -171,6 +171,9 @@ old_partial={
 new={'8.3':'dong_ti_hoi_controlled_browser_only','14.13':'sat_dan_than_real_and_controlled_browser','14.28':'quang_quy_real_and_controlled_browser',
      '8.18':'loc_ton_career_real_synthetic','8.39':'bach_ho_tau_thu_career_real_and_controlled',
      '14.23':'loc_ton_relationship_real_synthetic','14.26':'phuc_binh_relationship_real_synthetic'}
+batch4={'8.12':'offline_synthetic_condition_batch4','8.29':'offline_synthetic_condition_batch4',
+        '14.3':'offline_synthetic_condition_batch4','14.8':'offline_synthetic_condition_batch4',
+        '14.25':'offline_synthetic_condition_batch4','14.30':'offline_synthetic_condition_batch4'}
 chapter=[]
 for row in rows:
     if row['part']!='2' or row['chapter'] not in ('8','14') or row['source_status']!='heading_present':continue
@@ -179,6 +182,7 @@ for row in rows:
     condition,barrier=conditions.get(key,('','chưa tách điều kiện từ nội dung'))
     if structural: status='locator_cau_truc'; role='loi_dan_chuong'; evidence='none'
     elif section in new: status='co_doi_chung_browser'; role='nhan_dinh_la_so_goc'; evidence=new[section]
+    elif section in batch4: status='co_tich_hop_mot_phan'; role='nhan_dinh_la_so_goc'; evidence=batch4[section]
     elif section in old_browser and key not in ('8.14@10197','8.14@10224','14.14@13549','14.14@13576'):
         status='co_doi_chung_browser' if not old_browser[section].endswith('pending_browser') else 'co_tich_hop_mot_phan'
         role='nhan_dinh_la_so_goc'; evidence=old_browser[section]

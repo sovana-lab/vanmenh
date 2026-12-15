@@ -38,6 +38,10 @@ class CoverageInventoryTests(unittest.TestCase):
             self.assertIn('controlled_browser_only', row['integrated_or_tested'])
         quang = next(row for row in rows if row['section'] == '14.28')
         self.assertEqual(quang['integrated_or_tested'], 'quang_quy_real_and_controlled_browser')
+        for section in ('8.12', '8.29', '14.3', '14.8', '14.25', '14.30'):
+            row = next(row for row in rows if row['section'] == section)
+            self.assertEqual(row['status'], 'co_tich_hop_mot_phan')
+            self.assertEqual(row['integrated_or_tested'], 'offline_synthetic_condition_batch4')
 
     def test_full_backlog_preserves_every_locator_and_baseline(self):
         matrix = read('tan-bien-locator-status-2026-12-15.csv')
