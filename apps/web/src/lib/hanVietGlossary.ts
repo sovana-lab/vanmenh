@@ -316,9 +316,9 @@ const TU_HOA_GLOSSARY_ENTRIES: readonly GlossaryEntry[] = [
     id: 'tu-hoa-hoa-ky',
     term: 'Hóa Kỵ',
     category: 'tu-hoa',
-    shortMeaningVi: 'Điểm vướng bận, chấp niệm, dễ sinh hiểu lầm, áp lực hoặc phải tự làm kỹ mới yên tâm.',
+    shortMeaningVi: 'Một trong bốn phép Hóa; ý nghĩa cần xét theo vị trí, tổ hợp và cách luận của từng nguồn.',
     everydayExampleVi:
-      'Ví dụ: Hóa Kỵ rơi vào cung nào thì bạn hay bận lòng về mảng đó nhất — làm chậm, kiểm tra kỹ sẽ giảm rủi ro.',
+      'Mỗi cung và tổ hợp có thể được luận khác nhau; không dùng tên gọi để kết luận toàn bộ lá số.',
   },
 ];
 
@@ -577,6 +577,30 @@ export function extractGlossaryStarPlacements(bundle: WebFullBundle | null | und
     return [{ palace: palace.palaceName, branch: palace.branchVi, brightness, borrowed: !direct, coPresent,
       transform: star.sihuaTransform }];
   }).sort((a, b) => a.palace.localeCompare(b.palace, 'vi') || a.branch.localeCompare(b.branch, 'vi'));
+}
+
+/** Only direct placements supported by the reviewed palace passages. */
+export function hoaKyPalaceNotes(bundle: WebFullBundle | null | undefined): GlossaryContextNote[] {
+  const sheet = bundle?.activeSheet;
+  if (!sheet || sheet.silo !== 'nam-phai' || sheet.isInvariantMasked ||
+      bundle?.effectiveShichenBranch == null || bundle.expertReport?.mode === 'INVARIANT_ONLY') return [];
+  return sheet.palacesByBranch.flatMap<GlossaryContextNote>(p => {
+    const residents = [...p.majorStars, ...p.minorStars];
+    const hasKy = residents.some(s => s.name === 'Hóa Kỵ' || s.sihuaTransform === 'Hóa Kỵ');
+    if (!hasKy) return [];
+    if (p.palaceName === 'Quan Lộc' && [1, 7].includes(p.branchIndex) &&
+        p.majorStars.some(s => s.name === 'Thái Dương') && p.majorStars.some(s => s.name === 'Thái Âm')) {
+      return [{ palace: 'Quan Lộc' as const, condition: `Hóa Kỵ tại ${p.branchVi}, cùng cung Thái Dương và Thái Âm`,
+        meaning: 'Nguồn nêu một cách đọc thuận về đường nghề trong tổ hợp này. Đây chỉ là một điều kiện để tham khảo, không bảo đảm kết quả công việc.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.19; đối chiếu mục 3.26.' }];
+    }
+    if (p.palaceName === 'Phu Thê') {
+      return [{ palace: 'Phu Thê' as const, condition: `Hóa Kỵ tại cung ${p.branchVi}`,
+        meaning: 'Nguồn lưu ý khả năng bất đồng trong quan hệ vợ chồng. Một yếu tố riêng không quyết định chất lượng hay kết cục của mối quan hệ.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 14.22.' }];
+    }
+    return [];
+  });
 }
 
 export function lookupGlossaryTerm(term: string): GlossaryEntry | undefined {

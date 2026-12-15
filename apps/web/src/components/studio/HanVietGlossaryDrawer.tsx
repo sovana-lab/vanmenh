@@ -5,6 +5,7 @@ import { cn } from '../../lib/cn';
 import {
   extractChartGlossaryTerms,
   extractGlossaryStarPlacements,
+  hoaKyPalaceNotes,
   parseGlossaryStarQuery,
   GLOSSARY_CATEGORIES,
   HAN_VIET_GLOSSARY,
@@ -178,6 +179,7 @@ export function HanVietGlossaryDrawer({
             const catLabel = CATEGORY_LABEL_MAP.get(entry.category) ?? 'Thuật ngữ';
             const grade = gradeQuery?.entry.id === entry.id ? gradeQuery.brightnessTerm : undefined;
             const isStar = entry.category === 'chinh-tinh' || entry.category === 'phu-tinh';
+            const hoaKyNotes = entry.id === 'tu-hoa-hoa-ky' ? hoaKyPalaceNotes(bundle) : [];
             const occurrences = isStar && (query.trim() || category === 'on-chart')
               ? extractGlossaryStarPlacements(bundle, entry.term, grade) : [];
             return (
@@ -229,6 +231,14 @@ export function HanVietGlossaryDrawer({
                     </ul>
                   </div>
                 )}
+                  {hoaKyNotes.map(note => (
+                    <section key={note.palace} data-testid="glossary-hoa-ky-palace-note" className="mt-2 rounded-sm bg-[var(--bg-recessed)] p-2 text-[13px]">
+                      <h4 className="font-semibold">{note.palace}</h4>
+                      <p>{note.condition}.</p>
+                      <p>{note.meaning}</p>
+                      <p className="text-xs text-[var(--ink-secondary)]">{note.source}</p>
+                    </section>
+                  ))}
                 {entry.contextNotes ? (
                   <details className="mt-2 border-t border-[var(--border-fine)] pt-1">
                     <summary className="min-h-[44px] cursor-pointer py-2 text-sm font-semibold">Nghĩa theo cung và tổ hợp</summary>
