@@ -44,9 +44,11 @@ Hai đường hiểu nhầm còn lại đã xử lý, vẫn offline và không �
 
 ### Kiểm chứng lô 2
 
-- Web 8 tệp, 53 test đạt: `legacy-lock-link` 5, `hopban-hour-source` 4, `hour-provenance` 5, `hour-source-check` 4, `birth-integrity` 10, `v2-m6-invariant-print` 5, cùng `qa-phase2-regression` và `ui-and-poster`.
+- Kiểm độc lập sau mốc `52c9759` (Dot đã chạy; phiên này không chạy lại): server 15/15, web 14/14, offline.
+- Trong phiên, trước tu chỉnh fallback: web 8 tệp, 53 test đạt: `legacy-lock-link` 5, `hopban-hour-source` 4, `hour-provenance` 5, `hour-source-check` 4, `birth-integrity` 10, `v2-m6-invariant-print` 5, cùng `qa-phase2-regression` và `ui-and-poster`.
 - Server: `hour-jieqi-boundary` 3 + `hour-oracle-real` 3 đạt; bộ hợp đồng giờ trước đó 12/12 vẫn giữ.
-- `pnpm run typecheck` đạt; `pnpm run build` đạt, entry chính 240.74 kB (< 280,000 B); `assertBuiltBundleSecurity()` đạt. `test:guardrails` đạt (script tự dựng harness cục bộ, không mở preview).
+- `pnpm run typecheck` đạt; `pnpm run build` đạt, entry chính 240.74 kB (< 280,000 B); `assertBuiltBundleSecurity()` đạt.
+- `pnpm run test:guardrails` đã chạy nhưng **không tính vào danh sách offline**: script không dựng harness/listener; mặc định gọi endpoint công khai `https://vanmenh-ai.toanhinh1977.workers.dev` và `https://vanmenh-tuvi.vercel.app/api/mcp`; chưa xác minh biến override kế thừa từ shell.
 
 ### Chưa xong (tách riêng, không tự làm lớn)
 
