@@ -610,6 +610,29 @@ export function focusPalaceNotes(bundle: WebFullBundle | null | undefined, term:
   if (!sheet || sheet.silo !== 'nam-phai' || sheet.isInvariantMasked ||
       bundle?.effectiveShichenBranch == null || bundle.expertReport?.mode === 'INVARIANT_ONLY') return [];
   return sheet.palacesByBranch.flatMap<GlossaryContextNote>(p => {
+    const directAndClear = !p.tuanTrung && !p.trietLo &&
+      ![...p.majorStars, ...p.minorStars].some(s =>
+        s.name === 'Kình Dương' || s.name === 'Hóa Kỵ' || s.sihuaTransform === 'Hóa Kỵ');
+    if (term === 'Thiên Đồng' && p.palaceName === 'Quan Lộc' && directAndClear &&
+        !p.voChinhDieu && p.majorStars.length === 1 && p.majorStars[0]?.name === term &&
+        ['Tỵ', 'Hợi'].includes(p.branchVi)) {
+      return [{ palace: 'Quan Lộc', condition: `Thiên Đồng đơn thủ tại ${p.branchVi}`,
+        meaning: 'Nguồn xét công việc có tính di chuyển. Đây là một góc nhìn, không ấn định nghề hay dự báo công việc của bạn.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.3.' }];
+    }
+    if (term === 'Thất Sát' && p.palaceName === 'Phu Thê' && directAndClear &&
+        !p.voChinhDieu && p.majorStars.length === 1 && p.majorStars[0]?.name === term &&
+        ['Dần', 'Thân'].includes(p.branchVi)) {
+      return [{ palace: 'Phu Thê', condition: `Thất Sát đơn thủ tại ${p.branchVi}`,
+        meaning: 'Nguồn bàn đến việc kết hôn muộn và tính cương cường của hai người. Đây không phải kết luận về thời điểm hay tính cách của bạn.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 14.13.' }];
+    }
+    if ((term === 'Ân Quang' || term === 'Thiên Quý') && p.palaceName === 'Phu Thê' && directAndClear &&
+        p.minorStars.some(s => s.name === 'Ân Quang') && p.minorStars.some(s => s.name === 'Thiên Quý')) {
+      return [{ palace: 'Phu Thê', condition: `Ân Quang và Thiên Quý cùng tọa tại ${p.branchVi}`,
+        meaning: 'Nguồn liên hệ tình nghĩa với việc kết đôi. Đây là một cách đọc, không xác định câu chuyện của hai người.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 14.28.' }];
+    }
     if (['Lộc Tồn', 'Bạch Hổ', 'Tấu Thư', 'Phục Binh'].includes(term) &&
         (p.palaceName === 'Quan Lộc' || p.palaceName === 'Phu Thê')) {
       const resident = p.minorStars;
