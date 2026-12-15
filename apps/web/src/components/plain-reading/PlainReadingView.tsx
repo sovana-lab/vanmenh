@@ -18,6 +18,7 @@ import { InlineStarRatingBar, type FeedbackChartContext } from '../FeedbackWidge
 import { LifeCardSheetBody } from './LifeCardSheet';
 import { careerMonthFacts, careerSourceComparison } from './careerSourceComparison';
 import { selfSourceReading } from './selfSourceReading';
+import { menhThanReading } from './menhThanReading';
 import { wealthSourceReadings } from './wealthSourceReadings';
 import { careerRelationshipSourceReadings } from './careerRelationshipSourceReadings';
 import { relationshipSourceComparison } from './relationshipSourceComparison';
@@ -103,6 +104,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
   if (!model) return <DateReading {...props} />;
 
   const selfReading = selfSourceReading(bundle);
+  const menhThan = menhThanReading(bundle);
   const wealthReadings = wealthSourceReadings(bundle);
   const careerRelationshipReadings = careerRelationshipSourceReadings(bundle);
   const basis = model.overallScholarlyBasis;
@@ -139,7 +141,10 @@ export function PlainReadingView(props: PlainReadingViewProps) {
       </div>
 
       {model.heroSubtitleVi && <p className="vm-plain-prose">{model.heroSubtitleVi}</p>}
-      {selfReading && <section data-testid="self-source-reading" className="space-y-3"><p className="vm-plain-prose">{selfReading.reading}</p><details><summary className="vm-plain-link">Xem cơ sở Phúc Đức</summary><p className="vm-plain-prose">{selfReading.source}</p></details></section>}
+      {(menhThan || selfReading) && <section aria-label="Mệnh, Thân và Phúc Đức" className="space-y-6">
+        {menhThan && <div data-testid="menh-than-reading" className="space-y-3"><p className="vm-plain-prose">{menhThan.meaning}</p><p className="vm-plain-prose">{menhThan.thanText}</p><details><summary className="vm-plain-link">Xem cơ sở Mệnh và Thân</summary><p className="vm-plain-prose">{menhThan.source}</p></details></div>}
+        {selfReading && <div data-testid="self-source-reading" className="space-y-3"><p className="vm-plain-prose">{selfReading.reading}</p><details><summary className="vm-plain-link">Xem cơ sở Phúc Đức</summary><p className="vm-plain-prose">{selfReading.source}</p></details></div>}
+      </section>}
       <div className="space-y-3 border-b border-[var(--border-fine)] pb-3">
         <div className="flex flex-wrap justify-between gap-x-4">
           <button type="button" className="vm-plain-link" data-testid="plain-details-toggle" aria-expanded={showDetails}

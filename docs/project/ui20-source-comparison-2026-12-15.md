@@ -80,3 +80,9 @@ Nguồn Tử Vi II.14.25 và II.14.3 như batch 4; ghi chú `ui20-source-blocker
 Hai đầu vào tổng hợp nam, Hà Nội, Nam Phái, giờ dân sự, được engine tính sau nạp WASM và render jsdom: 15/01/1995 02:00, Phu Thê có Thái Tuế, nhật chi Ngọ, tháng Đinh Sửu, có bán tam hợp năm–ngày và lục hại tháng–ngày/ngày–giờ; 15/06/1995 02:00, Phu Thê Thiên Đồng Mão, nhật chi Sửu, tháng Nhâm Ngọ, có lục hại tháng–ngày. Cả hai chỉ nêu dữ kiện và chưa đủ luận riêng về quan hệ; không xác nhận đồng thuận/bất đồng giữa hai hệ.
 
 `relationship-comparison-wasm`, `bazi-comparison-boundary`, `continuous-reading` đạt 7/7; typecheck web đạt. Thiếu giờ và thiếu catalog là các bundle biến đổi, không phải mẫu tính độc lập. Không chạy browser, server, network hoặc guardrails.
+
+## Bản thân · Mệnh và Thân offline
+
+Đối chiếu Tân Biên II.4.1.1 dòng 2549–2557: từ 30 tuổi nguồn xét Thân nhưng vẫn chú ý Mệnh; II.4.2.3 dòng 3293–3307: Thiên Đồng miếu/vượng/đắc gắn khoan hòa và thay đổi ý kiến; II.4.2.6 dòng 4064–4072: Thiên Cơ miếu/vượng/đắc gắn mưu trí, quyền biến. Diễn ý ứng dụng không dự báo cuộc đời. Chỉ xét một chính tinh cư trực tiếp tại Mệnh có độ sáng tương ứng; chặn sao mượn, Tuần/Triệt, Kình/Kỵ, thiếu giờ và phái khác. Vị trí Thân lấy từ `isThan` và `thanBranch` cùng khớp; câu chỉ xác định cung cần xem thêm, không tự suy tính chất cung. II.17 dòng 14380–14433 đòi hỏi tổ hợp, hội hợp và điều kiện rộng hơn; không gán cách cục từ dữ liệu đơn lẻ.
+
+WASM → jsdom: hai đầu vào tổng hợp nam, Hà Nội, Nam Phái, giờ dân sự, năm 1995: 15/01 16:00 có Thiên Cơ Mệnh và Thân Quan Lộc; 15/03 08:00 có Thiên Đồng Mệnh và Thân Tài Bạch. Hai câu Mệnh khác nhau, hai câu Thân nêu đúng vị trí. Sao mượn, thêm Triệt, thiếu giờ là bundle biến đổi, không phải lá số độc lập. Test `menh-than-wasm`, `self-source-wasm`, `continuous-reading` đạt 5/5; typecheck web đạt. Chưa chứng minh hai lá số cùng cấu hình Mệnh nhưng khác Thân, chưa luận các tổ hợp II.17.
