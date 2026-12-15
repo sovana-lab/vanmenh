@@ -4,7 +4,7 @@ Audit độc lập `D:/Temp/vanmenh-hour-discovery-audit-2026-12-15.md` là đ�
 
 Luồng thay thế: từ bài đọc mở Kiểm tra giờ sinh; người dùng chọn giờ trên hồ sơ, khoảng người nhà nhớ hoặc chưa biết. Không hỏi đời tư, tải ảnh, chấm điểm, xếp hạng hay tự khóa. Giờ có trong hồ sơ là lời khai của người nhập, không phải ứng dụng xác minh giấy tờ; chỉ khi chủ động nhập giờ và phút mới dùng giờ đó. Khoảng chưa có biểu diễn đầy đủ đầu/cuối và qua ngày trong contract: tiếp tục đọc theo ngày, không đổi thành một khung hoặc giờ đại diện. Giữ nhãn ước tính/hồ sơ cũ và không tự xác nhận trong Hợp bàn. Đường khảo cũ được điều hướng về màn nguồn ngay cả khi vào bằng URL cũ; API cũ không bị xóa.
 
-Agent Oracle/MCP: giữ hình dạng request cũ. Giờ do agent gửi không được gắn `hospitalVerifiedHour` hoặc `HOSPITAL_VERIFIED`. Ngày không giờ chỉ được trả phần bất biến hoặc chặn rõ nếu cấu trúc kết quả không thể biểu diễn an toàn; không phát lá số trưa như dữ kiện. Không khẳng định hai phương án 23–01 cùng ngày: chính sách Tý muộn và giờ Mặt Trời cần kiểm riêng. Không đưa so sánh C vào UI nếu chưa chứng minh engine, chuyển ngày/múi giờ và đủ mọi khung; không yêu cầu ảnh hoặc mốc đời.
+Agent Oracle/MCP: giữ hình dạng request cũ. Giờ do agent gửi không được gắn `hospitalVerifiedHour` hoặc `HOSPITAL_VERIFIED`. Ngày không giờ chỉ trả phần tính theo ngày có cảnh báo placeholder hoặc chặn rõ nếu cấu trúc kết quả không thể biểu diễn an toàn; không phát lá số trưa như dữ kiện. Không khẳng định hai phương án 23–01 cùng ngày: chính sách Tý muộn và giờ Mặt Trời cần kiểm riêng. Không đưa so sánh C vào UI nếu chưa chứng minh engine, chuyển ngày/múi giờ và đủ mọi khung; không yêu cầu ảnh hoặc mốc đời.
 
 Nguồn nội bộ: `api/_lib/readingHour.ts`, `invariantSanitizer.ts`, `agentOracle.ts`, `mcpRemote.ts`; `apps/web/src/lib/urlState.ts`, `textDossier.ts`, `east/useEastRectification.ts`, `components/HopBanModal.tsx`. Bằng chứng từ code không phải nghiên cứu độ chính xác giờ sinh. Mọi test dùng fixture tổng hợp offline.
 
@@ -61,3 +61,11 @@ Hai đường hiểu nhầm còn lại đã xử lý, vẫn offline và không �
 - Chưa chạy E2E/Axe live; không mở localhost/preview theo yêu cầu.
 - Chưa có bằng chứng độ chính xác giờ sinh; không dùng số "100%" của benchmark.
 
+
+## Đối chứng cùng canh tại ranh tiết khí
+
+Sau mốc `e0cad64`, kiểm trực tiếp gói `sovana-geo-time` đang cài của Vận Mệnh và đường `executeAgentOracleAction`, không dựng server. Với fixture tổng hợp Hà Nội ngày 07/08/2024, giờ đồng hồ 07:05 và 07:30 nằm trong cùng canh, hai đường đều cho cùng trụ Giờ, cùng trụ Năm và Ngày, nhưng trụ Tháng đổi từ Tân Mùi sang Nhâm Thân. Đây chỉ là nhận xét cho **hai thời điểm cụ thể**, không chứng minh ổn định trên toàn canh hoặc khẳng định thời khắc tiết khí chính xác. Ngày đối chứng 08/08/2024 lúc 07:00 và 07:59: bốn trụ của Oracle trùng nhau trong hai mẫu ấy.
+
+Lượt thử ban đầu 07:00 so với 07:59 ngày 07/08 trả cùng trụ tháng ở Oracle, nên giả thuyết hai đầu sẽ cắt ranh thất bại; không dùng kết quả đó để phủ nhận chuyển tiết. Test thay bằng 07:05–07:30 sau khi kiểm trực tiếp, ghi đủ hai đường và điều kiện. Chưa chứng minh mọi thời điểm trong ngày, khoảng sinh hay cả một canh có cùng lá số. UNKNOWN/TIME_WINDOW vẫn dùng 12:00 nội bộ: tính bất biến theo placeholder không chứng minh tính bất biến theo giờ sinh thực, vì vậy chưa đủ căn cứ để chấm hay so sánh tự động hai giả thuyết. Test kernel/Oracle chỉ kiểm tính toán, không xác thực giờ sinh thực.
+
+Kiểm lại trên nhánh sau `e0cad64`: server/contract/kernel **18/18**, ba tệp UI giờ sinh **13/13**, typecheck API và web đều đạt. Các lệnh gọi handler trực tiếp offline, không mở listener. Hai trường hợp thử sai giả thuyết 07:00–07:59 được sửa thành cặp 07:05–07:30 sau khi đọc kết quả; không tính lượt thất bại là đạt.
