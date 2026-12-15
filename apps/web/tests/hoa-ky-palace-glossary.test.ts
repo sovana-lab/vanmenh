@@ -36,6 +36,13 @@ describe('Hóa Kỵ contextual dictionary notes', () => {
     palace.majorStars[0]!.sihuaTransform = 'Hóa Kỵ';
     expect(hoaKyPalaceNotes(bundle)).toHaveLength(1);
   });
+  it.each(['missing ky', 'borrowed ky', 'unknown hour'] as const)('does not apply relationship note with %s', variant => {
+    const { bundle, palace } = fixture('Phu Thê', 1);
+    palace.minorStars = [];
+    if (variant === 'borrowed ky') palace.borrowedMajorStars = [{ ...star('Thiên Cơ'), sihuaTransform: 'Hóa Kỵ' }];
+    if (variant === 'unknown hour') { palace.minorStars = [star('Hóa Kỵ', false)]; bundle.effectiveShichenBranch = null; }
+    expect(hoaKyPalaceNotes(bundle)).toEqual([]);
+  });
   it.each(['other branch', 'missing moon', 'borrowed moon', 'missing ky', 'borrowed ky', 'unknown hour', 'masked', 'other school'] as const)(
     'omits the unsupported career case: %s', variant => {
       const { bundle, palace } = fixture('Quan Lộc', 1);
