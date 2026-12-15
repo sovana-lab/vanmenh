@@ -620,6 +620,35 @@ export function focusPalaceNotes(bundle: WebFullBundle | null | undefined, term:
         meaning: 'Nguồn xét công việc có tính di chuyển. Đây là một góc nhìn, không ấn định nghề hay dự báo công việc của bạn.',
         source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.3.' }];
     }
+    if (term === 'Thiên Đồng' && p.palaceName === 'Phu Thê' && directAndClear &&
+        !p.voChinhDieu && p.majorStars.length === 1 && p.majorStars[0]?.name === term &&
+        p.branchVi === 'Mão') {
+      return [{ palace: 'Phu Thê', condition: `Thiên Đồng đơn thủ tại ${p.branchVi}`,
+        meaning: 'Nguồn gắn vị trí này với việc chậm kết hôn thì dễ thuận hơn. Đây là một cách đọc, không dự báo thời điểm hay kết cục, và không dùng câu phân vai giới tính.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 14.3.' }];
+    }
+    if (term === 'Thiên Lương' && p.palaceName === 'Quan Lộc' && directAndClear &&
+        !p.voChinhDieu && p.majorStars.length === 1 && p.majorStars[0]?.name === term &&
+        ['Sửu', 'Mùi'].includes(p.branchVi)) {
+      return [{ palace: 'Quan Lộc', condition: `Thiên Lương đơn thủ tại ${p.branchVi}`,
+        meaning: 'Nguồn xếp vị trí này ở mức bình thường và gợi hướng chuyên về y dược, sư phạm hoặc buôn bán. Đây là hướng tham khảo, không phải dự báo nghề của bạn.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.12.' }];
+    }
+    if (term === 'Thái Âm' && p.palaceName === 'Phu Thê' && directAndClear &&
+        !p.voChinhDieu && p.majorStars.length === 1 && p.majorStars[0]?.name === term &&
+        ['Dậu', 'Tuất', 'Hợi'].includes(p.branchVi)) {
+      return [{ palace: 'Phu Thê', condition: `Thái Âm đơn thủ tại ${p.branchVi}`,
+        meaning: 'Nguồn gắn vị trí này với sự hòa thuận lâu dài và có câu nhắc lập gia đình sớm. Đây là một cách đọc, không dự báo thời điểm kết hôn hay thuộc tính người phối ngẫu.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 14.8.' }];
+    }
+    if (term === 'Thất Sát' && p.palaceName === 'Quan Lộc' && directAndClear &&
+        !p.voChinhDieu && p.majorStars.length === 1 && p.majorStars[0]?.name === term &&
+        ['Dần', 'Thân'].includes(p.branchVi) &&
+        [...p.majorStars, ...p.minorStars].some(s => s.sihuaTransform === 'Hóa Quyền' || s.name === 'Hóa Quyền')) {
+      return [{ palace: 'Quan Lộc', condition: `Thất Sát tọa thủ tại ${p.branchVi} gặp Hóa Quyền đồng cung`,
+        meaning: 'Nguồn nói về uy quyền và sự nể trọng khi Thất Sát tại Dần/Thân gặp Hóa Quyền cùng cung. Đây là một cách đọc có điều kiện, không bảo đảm chức vụ hay quyền hạn.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.29.' }];
+    }
     if (term === 'Thất Sát' && p.palaceName === 'Phu Thê' && directAndClear &&
         !p.voChinhDieu && p.majorStars.length === 1 && p.majorStars[0]?.name === term &&
         ['Dần', 'Thân'].includes(p.branchVi)) {
@@ -633,7 +662,13 @@ export function focusPalaceNotes(bundle: WebFullBundle | null | undefined, term:
         meaning: 'Nguồn liên hệ tình nghĩa với việc kết đôi. Đây là một cách đọc, không xác định câu chuyện của hai người.',
         source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 14.28.' }];
     }
-    if (['Lộc Tồn', 'Bạch Hổ', 'Tấu Thư', 'Phục Binh'].includes(term) &&
+    if ((term === 'Cô Thần' || term === 'Quả Tú') && p.palaceName === 'Phu Thê' && directAndClear &&
+        p.minorStars.some(s => s.name === 'Cô Thần') && p.minorStars.some(s => s.name === 'Quả Tú')) {
+      return [{ palace: 'Phu Thê', condition: `Cô Thần và Quả Tú cùng tọa tại ${p.branchVi}`,
+        meaning: 'Nguồn liên hệ Cô Thần và Quả Tú cùng cung Phu Thê với bất hòa hoặc xa cách. Đây là một cách đọc, không dự báo chia ly.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 14.30.' }];
+    }
+    if (['Lộc Tồn', 'Bạch Hổ', 'Tấu Thư', 'Phục Binh', 'Thái Tuế'].includes(term) &&
         (p.palaceName === 'Quan Lộc' || p.palaceName === 'Phu Thê')) {
       const resident = p.minorStars;
       const present = (name: string) => resident.some(s => s.name === name);
@@ -650,6 +685,10 @@ export function focusPalaceNotes(bundle: WebFullBundle | null | undefined, term:
         condition: `Phục Binh tọa thủ tại ${p.branchVi}`,
         meaning: 'Nguồn xét việc hai người đã quen biết và qua lại trước khi kết hôn. Đây không phải khẳng định về câu chuyện của bạn.',
         source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 14.26.' }];
+      if (!career && term === 'Thái Tuế' && present(term)) return [{ palace: 'Phu Thê',
+        condition: `Thái Tuế tọa thủ tại ${p.branchVi}`,
+        meaning: 'Nguồn lưu ý Thái Tuế tại Phu Thê có thể đi cùng xích mích trong gia đình. Một sao riêng không quyết định chất lượng hay kết cục quan hệ.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 14.25.' }];
       if (career && (term === 'Bạch Hổ' || term === 'Tấu Thư') && present('Bạch Hổ') && present('Tấu Thư')) {
         return [{ palace: 'Quan Lộc', condition: `Bạch Hổ và Tấu Thư cùng tọa tại ${p.branchVi}`,
           meaning: 'Nguồn nhấn vào khả năng văn chương và việc học ngoại ngữ. Đây là một cách đọc để đối chiếu, không bảo đảm năng lực.',

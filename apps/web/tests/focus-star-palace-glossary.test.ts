@@ -54,7 +54,7 @@ describe('bounded context by focus star and actual palace', () => {
   });
   it.each(['wrong palace', 'wrong brightness', 'borrowed', 'second star', 'kinh', 'unknown'] as const)('omits Thất Sát with %s', scenario => {
     const { bundle, palace } = fixture('Thất Sát', 2, 'Quan Lộc', 'Miếu');
-    if (scenario === 'wrong palace') palace.palaceName = 'Phu Thê';
+    if (scenario === 'wrong palace') palace.palaceName = 'Tài Bạch';
     if (scenario === 'wrong brightness') palace.majorStars[0]!.brightness = 'Hãm';
     if (scenario === 'borrowed') { palace.borrowedMajorStars = palace.majorStars; palace.majorStars = []; }
     if (scenario === 'second star') palace.majorStars.push(star('Tử Vi'));
