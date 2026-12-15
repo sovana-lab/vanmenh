@@ -29,3 +29,5 @@ Lô tiếp theo về độ phủ nguồn Tân Biên, ma trận locator và nhán
 Lô ba sao tiếp theo: [bằng chứng và ma trận chi tiết](tan-bien-focus-review-2026-12-15.md). Việc xem nguồn không đồng nghĩa đã kiểm thử toàn bộ lời luận.
 
 Lô II.8 / II.14: [bốn câu theo vị trí, kiểm tra provenance và tiền đề Bát Tự còn thiếu](tan-bien-quan-phu-batch-2026-12-15.md). UI-20 vẫn chưa hoàn tất.
+
+Lô kiểm kê 102 locator II.8 / II.14 và bốn điều kiện mới: [phạm vi, đối chứng và hàng đợi](tan-bien-8-14-audit-2026-12-15.md). UI-20 vẫn todo; không coi phép kiểm kê tĩnh là bằng chứng runtime.
