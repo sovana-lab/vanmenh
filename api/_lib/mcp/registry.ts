@@ -5,7 +5,7 @@
  */
 
 export const MCP_PROTOCOL_VERSION = '2025-06-18' as const;
-export const MCP_SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26'] as const;
+export const MCP_SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18'] as const;
 export type SupportedMcpProtocolVersion = (typeof MCP_SUPPORTED_PROTOCOL_VERSIONS)[number];
 
 export const MCP_ENDPOINT_URL = 'https://vanmenh-tuvi.vercel.app/api/mcp' as const;

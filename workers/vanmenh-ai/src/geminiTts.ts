@@ -12,6 +12,11 @@ import {
 
 export type ThaySoVoiceId = 'nam-minh' | 'hoai-my';
 
+export const GEMINI_TTS_TOTAL_BUDGET_MS = 20_000;
+const GEMINI_TTS_CHUNK_TIMEOUT_MS = 10_000;
+const GEMINI_TTS_MIN_START_BUDGET_MS = 1_000;
+const GEMINI_TTS_RETRY_BACKOFF_MS = 1_000;
+
 const GEMINI_TTS_MODEL = 'gemini-2.5-flash-preview-tts';
 const GEMINI_VOICE_MAP: Record<ThaySoVoiceId, { voiceNames: readonly string[]; styleCue: string }> = {
   'nam-minh': {
@@ -159,12 +164,34 @@ function redactSensitive(input: string, apiKey?: string): string {
     .replace(/(Bearer\s+)[A-Za-z0-9._-]+/gi, '$1[REDACTED]');
 }
 
+function raceWithAbort<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) {
+    return Promise.reject(new DOMException('Aborted', 'AbortError'));
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(new DOMException('Aborted', 'AbortError'));
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener('abort', onAbort);
+        resolve(value);
+      },
+      (err) => {
+        signal.removeEventListener('abort', onAbort);
+        reject(err);
+      },
+    );
+  });
+}
+
 async function fetchGeminiAudioChunk(
   endpoint: string,
   styleCue: string,
   chunkText: string,
   voiceName: string,
   apiKey: string,
+  deadline: number,
+  minRetryBudgetMs: number,
 ): Promise<{ rawBytes: Uint8Array; mime: string }> {
   const payloadBody = JSON.stringify({
     contents: [
@@ -184,57 +211,86 @@ async function fetchGeminiAudioChunk(
     },
   });
 
-  let resp: Response | null = null;
   for (let attempt = 0; attempt < 2; attempt++) {
-    resp = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey,
-      },
-      body: payloadBody,
-    });
-    if (resp.ok || (resp.status !== 429 && resp.status !== 503)) break;
-    await new Promise((r) => setTimeout(r, 1000));
-  }
-
-  if (!resp || !resp.ok) {
-    const status = resp?.status ?? 503;
-    const errText = resp ? (await resp.text().catch(() => '')).slice(0, 240) : 'no-response';
-    console.error(
-      `[geminiTts] voice=${voiceName} status=${status} body=${redactSensitive(errText, apiKey)}`,
-    );
-    if (status === 429) {
-      throw new Error('TTS_RATE_LIMITED');
+    const remainingMs = deadline - Date.now();
+    if (remainingMs <= 0) {
+      throw new Error('Gemini TTS budget exceeded');
     }
-    throw new Error(`TTS upstream HTTP ${status}`);
-  }
 
-  const json = (await resp.json()) as {
-    candidates?: Array<{
-      content?: {
-        parts?: Array<{
-          inlineData?: { mimeType?: string; data?: string };
+    const attemptTimeoutMs = Math.min(GEMINI_TTS_CHUNK_TIMEOUT_MS, remainingMs);
+    const abortCtrl = new AbortController();
+    const timer = setTimeout(() => abortCtrl.abort(), attemptTimeoutMs);
+    try {
+      const resp = await fetch(endpoint, {
+        method: 'POST',
+        signal: abortCtrl.signal,
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        body: payloadBody,
+      });
+
+      if (!resp.ok) {
+        const shouldRetry = attempt === 0 && (resp.status === 429 || resp.status === 503);
+        if (shouldRetry) {
+          const afterFailRemainingMs = deadline - Date.now();
+          if (afterFailRemainingMs > GEMINI_TTS_RETRY_BACKOFF_MS + minRetryBudgetMs) {
+            clearTimeout(timer);
+            await new Promise((r) => setTimeout(r, GEMINI_TTS_RETRY_BACKOFF_MS));
+            continue;
+          }
+        }
+        const status = resp.status;
+        const errText = (await raceWithAbort(resp.text(), abortCtrl.signal).catch(() => '')).slice(0, 240);
+        console.error(
+          `[geminiTts] voice=${voiceName} status=${status} body=${redactSensitive(errText, apiKey)}`,
+        );
+        if (status === 429) {
+          throw new Error('TTS_RATE_LIMITED');
+        }
+        throw new Error(`TTS upstream HTTP ${status}`);
+      }
+
+      const json = (await raceWithAbort(resp.json(), abortCtrl.signal)) as {
+        candidates?: Array<{
+          content?: {
+            parts?: Array<{
+              inlineData?: { mimeType?: string; data?: string };
+            }>;
+          };
         }>;
       };
-    }>;
-  };
 
-  const inline = json.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData;
-  if (!inline?.data) {
-    throw new Error('TTS upstream returned no audio');
+      const inline = json.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData;
+      if (!inline?.data) {
+        throw new Error('TTS upstream returned no audio');
+      }
+
+      return {
+        rawBytes: base64ToUint8Array(inline.data),
+        mime: (inline.mimeType ?? '').toLowerCase(),
+      };
+    } catch (err) {
+      if (abortCtrl.signal.aborted) {
+        throw new Error(
+          deadline - Date.now() <= 0 ? 'Gemini TTS budget exceeded' : 'Gemini TTS timeout',
+        );
+      }
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
-  return {
-    rawBytes: base64ToUint8Array(inline.data),
-    mime: (inline.mimeType ?? '').toLowerCase(),
-  };
+  throw new Error('Gemini TTS budget exceeded');
 }
 
 export async function synthesizeGeminiTtsWav(
   rawText: string,
   voiceId: ThaySoVoiceId,
   apiKey: string,
+  budgetMs = GEMINI_TTS_TOTAL_BUDGET_MS,
 ): Promise<Uint8Array> {
   const text = sanitizeVietnameseForSpeech(rawText, MAX_TTS_TEXT_CHARS);
   const chunks = splitSpeechIntoChunks(text, TTS_CHUNK_MAX_CHARS, TTS_MAX_CHUNKS);
@@ -244,10 +300,20 @@ export async function synthesizeGeminiTtsWav(
 
   const profile = GEMINI_VOICE_MAP[voiceId] ?? GEMINI_VOICE_MAP['nam-minh'];
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_TTS_MODEL}:generateContent`;
+  const effectiveBudgetMs = Math.max(1, budgetMs);
+  const deadline = Date.now() + effectiveBudgetMs;
+  const minRetryBudgetMs = Math.min(GEMINI_TTS_MIN_START_BUDGET_MS, Math.floor(effectiveBudgetMs / 4));
 
   let lastErr: Error = new Error('TTS upstream failed');
 
-  for (const voiceName of profile.voiceNames) {
+  for (let voiceIdx = 0; voiceIdx < profile.voiceNames.length; voiceIdx++) {
+    const voiceName = profile.voiceNames[voiceIdx]!;
+    const voiceRemainingMs = deadline - Date.now();
+    if (voiceRemainingMs <= 0 || (voiceIdx > 0 && voiceRemainingMs < minRetryBudgetMs)) {
+      lastErr = new Error('Gemini TTS budget exceeded');
+      break;
+    }
+
     try {
       if (chunks.length === 1) {
         const { rawBytes, mime } = await fetchGeminiAudioChunk(
@@ -256,6 +322,8 @@ export async function synthesizeGeminiTtsWav(
           chunks[0]!,
           voiceName,
           apiKey,
+          deadline,
+          minRetryBudgetMs,
         );
         if (mime.includes('wav') || mime.includes('mpeg') || mime.includes('mp3')) {
           if (rawBytes.byteLength === 0) {
@@ -272,13 +340,21 @@ export async function synthesizeGeminiTtsWav(
       const pcmParts: Uint8Array[] = [];
       let expectedSampleRate: number | null = null;
 
-      for (const chunkText of chunks) {
+      for (let chunkIdx = 0; chunkIdx < chunks.length; chunkIdx++) {
+        const chunkText = chunks[chunkIdx]!;
+        const chunkRemainingMs = deadline - Date.now();
+        if (chunkRemainingMs <= 0 || (chunkIdx > 0 && chunkRemainingMs < minRetryBudgetMs)) {
+          throw new Error('Gemini TTS budget exceeded');
+        }
+
         const { rawBytes, mime } = await fetchGeminiAudioChunk(
           endpoint,
           profile.styleCue,
           chunkText,
           voiceName,
           apiKey,
+          deadline,
+          minRetryBudgetMs,
         );
 
         let chunkPcm: Uint8Array;
@@ -314,6 +390,9 @@ export async function synthesizeGeminiTtsWav(
         throw error;
       }
       lastErr = error;
+      if (error.message === 'Gemini TTS budget exceeded' || deadline - Date.now() <= 0) {
+        break;
+      }
     }
   }
 

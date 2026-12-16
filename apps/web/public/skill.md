@@ -30,7 +30,7 @@ LLMs hallucinate lunar calendars, solar terms (*Tiết Khí*), pre-1975 Vietname
 ## Track 1: Hosted Remote MCP (`https://vanmenh-tuvi.vercel.app/api/mcp` · `2025-06-18`)
 
 - **Server Identity:** `name: "sovana-vanmenh-mcp"`, `version: "2.0.0"`, `transport: "streamable-http"`
-- **Protocol Negotiation:** `MCP-Protocol-Version: 2025-06-18` (default; backward-compatible with `2025-03-26`)
+- **Protocol Negotiation:** `MCP-Protocol-Version: 2025-06-18`
 - **Static Discovery & Specs:** `https://vanmenh-tuvi.vercel.app/.well-known/mcp.json` · `https://vanmenh-tuvi.vercel.app/openapi.json` · `https://vanmenh-tuvi.vercel.app/agents`
 - **Stateless Transport Rules (`2025-06-18`):**
   - `GET /api/mcp`: returns `200` JSON discovery for standard requests; returns `405 Method Not Allowed` when `Accept: text/event-stream` is requested (stateless server does not open SSE streams).

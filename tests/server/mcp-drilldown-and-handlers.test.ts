@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { executeAgentOracleAction } from '../../api/_lib/agentOracle.js';
 import { REMOTE_MCP_TOOLS } from '../../api/_lib/mcp/registry.js';
 import { executeMcpTool } from '../../api/_lib/mcp/handlers.js';
 import { renderMcpToolMarkdown } from '../../api/_lib/mcp/renderers.js';
@@ -631,6 +632,72 @@ describe('Task 3: Lossless Batched Drill-Downs, Legacy Tool Fixes & Symmetric Re
     expect(rectCoordReject.ok).toBe(false);
     if (!rectCoordReject.ok) {
       expect(rectCoordReject.message).toMatch(/resolve_vietnam_location|named 'location'/i);
+    }
+
+    // CodeRabbit Major #1: ask_ziwei_master must NOT leak raw nested `birth` over normalized fields
+    // 1991-01-12T15:00:00Z with timezoneOffsetMinutes: 0 => normalized 1991-01-12 15:00 (not re-parsed as UTC+7 22:00)
+    const askFlatUtc = await executeMcpTool('ask_ziwei_master', {
+      date: '1991-01-12',
+      time: '15:00',
+      gender: 'male',
+      location: 'Huế',
+      targetYear: 2026,
+      question: 'Sự nghiệp năm nay thế nào?',
+      topic: 'career',
+    });
+    const askNestedIsoUtc = await executeMcpTool('ask_ziwei_master', {
+      birth: {
+        createdAt: '1991-01-12T15:00:00Z',
+        timezoneOffsetMinutes: 0,
+        gender: 'male',
+        location: 'Huế',
+      },
+      targetYear: 2026,
+      question: 'Sự nghiệp năm nay thế nào?',
+      topic: 'career',
+    });
+    expect(askFlatUtc.ok).toBe(true);
+    expect(askNestedIsoUtc.ok).toBe(true);
+    if (askFlatUtc.ok && askNestedIsoUtc.ok) {
+      expect(askNestedIsoUtc.structuredContent.focusPalaces).toEqual(
+        askFlatUtc.structuredContent.focusPalaces,
+      );
+      expect(askNestedIsoUtc.structuredContent.verdict).toBe(askFlatUtc.structuredContent.verdict);
+    }
+
+    // CodeRabbit Major #2: agentOracle TIME_WINDOW with supplied time must NOT claim exact PROVIDED_TIME
+    const timeWindowOracle = executeAgentOracleAction({
+      action: 'chart',
+      date: '1991-01-12',
+      time: '09:30',
+      hourCertaintyMode: 'TIME_WINDOW',
+      gender: 'male',
+      location: 'Huế',
+      targetYear: 2026,
+    });
+    expect(timeWindowOracle.ok).toBe(true);
+    if (timeWindowOracle.ok) {
+      const subj = timeWindowOracle.payload.subject as Record<string, unknown>;
+      const bz = timeWindowOracle.payload.bazi as Record<string, unknown>;
+      expect(subj.hourSource).toBe('unknown');
+      expect(subj.shichen).toBeNull();
+      expect(subj.solarDate).toBe('1991-01-12');
+      expect(bz.basis).toBe('NOON_PLACEHOLDER');
+      expect(typeof bz.caveatVi).toBe('string');
+    }
+
+    // CodeRabbit Unverified Note A: nested Western birth with hourCertaintyMode UNKNOWN/TIME_WINDOW must be rejected
+    const westNestedUnknown = await executeMcpTool('cast_western_natal', {
+      birth: {
+        utcIso: '1991-01-12T15:00:00Z',
+        lat: 16.46,
+        lon: 107.59,
+        hourCertaintyMode: 'UNKNOWN',
+      },
+    });
+    expect(westNestedUnknown.ok).toBe(false);
+    if (!westNestedUnknown.ok) {
+      expect(westNestedUnknown.message).toMatch(/explicit birth time/i);
     }
   });
 });

@@ -44,7 +44,7 @@
         "tags": ["MCP"],
         "operationId": "getRemoteMcpDiscovery",
         "summary": "Remote MCP discovery document (returns 405 on Accept: text/event-stream)",
-        "description": "Returns server metadata, protocol versions (2025-06-18, 2025-03-26), tools, resource templates, and prompts as JSON. Requests with Accept: text/event-stream receive 405 Method Not Allowed because this stateless endpoint does not open SSE streams.",
+        "description": "Returns server metadata, protocol version (2025-06-18), tools, resource templates, and prompts as JSON. Requests with Accept: text/event-stream receive 405 Method Not Allowed because this stateless endpoint does not open SSE streams.",
         "responses": {
           "200": {
             "description": "Remote MCP discovery manifest JSON",
@@ -90,7 +90,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": ["2025-06-18", "2025-03-26"],
+              "enum": ["2025-06-18"],
               "default": "2025-06-18"
             }
           },
@@ -473,7 +473,7 @@
           "protocolVersion": { "type": "string", "const": "2025-06-18" },
           "supportedProtocolVersions": {
             "type": "array",
-            "items": { "type": "string", "enum": ["2025-06-18", "2025-03-26"] }
+            "items": { "type": "string", "enum": ["2025-06-18"] }
           },
           "transport": { "type": "string", "const": "streamable-http" },
           "authentication": { "type": "string", "enum": ["none", "optional-api-key"] },
@@ -610,7 +610,9 @@
             ]
           },
           "location": { "type": "string", "default": "Hà Nội" },
-          "birth": { "$ref": "#/components/schemas/BirthInputV2" }
+          "birthInput": { "$ref": "#/components/schemas/BirthInputV2" },
+          "calendarMode": { "type": "string", "enum": ["solar", "lunar"], "default": "solar" },
+          "topN": { "type": "integer", "minimum": 1, "maximum": 31, "default": 10 }
         }
       },
       "ErrorResponse": {

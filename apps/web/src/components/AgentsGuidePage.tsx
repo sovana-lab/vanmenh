@@ -417,8 +417,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
             </h2>
           </div>
           <p className="mt-1.5 mb-0 text-[13.5px] leading-relaxed text-[var(--ink-secondary)]">
-            Chuẩn <code className="font-code text-xs text-[var(--ink-deep)]">Streamable HTTP 2025-06-18</code> (tương thích ngược{' '}
-            <code className="font-code text-xs text-[var(--ink-deep)]">2025-03-26</code>), không cần đăng nhập hay API key (20 req/phút ẩn danh · 120 req/phút có API key). Dán 1 dòng URL vào Claude, Cursor, VS Code, ChatGPT Custom Connectors hoặc Gemini CLI:
+            Chuẩn <code className="font-code text-xs text-[var(--ink-deep)]">Streamable HTTP 2025-06-18</code>, không cần đăng nhập hay API key (20 req/phút ẩn danh · 120 req/phút có API key). Dán 1 dòng URL vào Claude, Cursor, VS Code, ChatGPT Custom Connectors hoặc Gemini CLI:
           </p>
 
           <div className="mt-3 flex flex-wrap items-center gap-2">

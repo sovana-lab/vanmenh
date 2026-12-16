@@ -90,7 +90,7 @@ describe('Remote MCP v2 Static Discoverability, Exemptions & Registry Parity', (
     expect(doc.endpoint).toBe('https://vanmenh-tuvi.vercel.app/api/mcp');
     expect(doc.transport).toBe('streamable-http');
     expect(doc.protocolVersion).toBe('2025-06-18');
-    expect(doc.supportedProtocolVersions).toEqual(['2025-06-18', '2025-03-26']);
+    expect(doc.supportedProtocolVersions).toEqual(['2025-06-18']);
 
     expect(sorted(doc.tools.map((t) => t.name))).toEqual(sorted(registryToolNames));
     expect(sorted(doc.resourceTemplates.map((r) => r.uriTemplate))).toEqual(sorted(registryTemplateUris));

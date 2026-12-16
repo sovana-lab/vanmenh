@@ -1,5 +1,5 @@
 /**
- * Streamable HTTP MCP Transport (2025-06-18 default, 2025-03-26 legacy compat).
+ * Streamable HTTP MCP Transport (2025-06-18).
  * Stateless, Zero-PII, bounded 24 KB body cap, timing-safe optional API key auth,
  * Upstash/in-memory rate limiting, and per-call CWE-532-safe structured JSON telemetry.
  */
@@ -80,8 +80,7 @@ function parseExplicitProtocolHeader(
   return { ok: false, raw: trimmed };
 }
 
-function negotiateInitProtocolVersion(requested: unknown): SupportedMcpProtocolVersion {
-  if (requested === '2025-03-26') return '2025-03-26';
+function negotiateInitProtocolVersion(_requested: unknown): SupportedMcpProtocolVersion {
   return MCP_PROTOCOL_VERSION;
 }
 
@@ -482,9 +481,8 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
     );
   }
 
-  // Intentional Non-Goal (Design Doc B G1 & Non-Goals): JSON-RPC batching was removed in MCP
-  // 2025-06-18 and is explicitly disabled on this stateless serverless endpoint even when a client
-  // negotiates 2025-03-26 compatibility, preventing request amplification and rate-limit bypass.
+  // MCP 2025-06-18 removed JSON-RPC batching; reject batch arrays to prevent request amplification
+  // and rate-limit bypass on this stateless serverless endpoint.
   if (Array.isArray(parsedBody.parsed)) {
     emitMcpTelemetry({
       requestId: telemetryRequestId,
@@ -499,7 +497,7 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
     return rpcError(
       null,
       -32600,
-      'JSON-RPC batch requests are disabled on this stateless MCP 2025-06-18 server (including 2025-03-26 compatibility mode). Send one JSON-RPC object per POST request.',
+      'JSON-RPC batch requests are not supported on this stateless MCP 2025-06-18 server. Send one JSON-RPC object per POST request.',
       400,
       buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
     );

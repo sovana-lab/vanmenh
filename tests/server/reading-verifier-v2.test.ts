@@ -546,7 +546,7 @@ describe('verifyAndHydrateReadingDraftV2 — adversarial rejections', () => {
     );
     expect(goiMoRes.ok).toBe(true);
 
-    // Wrong palace MUST be rejected (verb forms, standalone tại/ở, appositive comma, repeated handle, rule-in-gap, reversed order)
+    // Wrong palace MUST be rejected (verb forms, standalone tại/ở, appositive comma, repeated handle, rule-in-gap, reversed order, subject-form "có")
     for (const badSentence of [
       `${starQuanLoc.handle} tọa thủ tại ${palaceTaiBach.handle} theo ${rule.handle} tạo nền tảng.`,
       `${starQuanLoc.handle}, vốn tọa thủ tại ${palaceTaiBach.handle} theo ${rule.handle} tạo nền tảng.`,
@@ -556,6 +556,9 @@ describe('verifyAndHydrateReadingDraftV2 — adversarial rejections', () => {
       `${starQuanLoc.handle} tại ${palaceTaiBach.handle} theo ${rule.handle} tạo nền tảng.`,
       `${starQuanLoc.handle} ở ${palaceTaiBach.handle} theo ${rule.handle} tạo nền tảng.`,
       `Tại ${palaceTaiBach.handle} có ${starQuanLoc.handle} cư theo ${rule.handle} tạo nền tảng.`,
+      `${palaceTaiBach.handle} có ${starQuanLoc.handle}.`,
+      `${palaceTaiBach.handle} hiện có ${starQuanLoc.handle} theo ${rule.handle}.`,
+      `${palaceTaiBach.handle}, theo ${rule.handle}, có chính tinh ${starQuanLoc.handle}.`,
     ]) {
       const wrongRes = verifyAndHydrateReadingDraftV2(
         {
@@ -571,6 +574,26 @@ describe('verifyAndHydrateReadingDraftV2 — adversarial rejections', () => {
       );
       expect(wrongRes.ok, `Expected cross-palace rejection for: ${badSentence}`).toBe(false);
       expect(wrongRes.violations.some((v) => v.includes('cross_palace_residency_mismatch'))).toBe(true);
+    }
+
+    // Negation and non-possession clauses on the other palace MUST stay allowed
+    for (const okSentence of [
+      `${palaceTaiBach.handle} không có ${starQuanLoc.handle}, theo ${rule.handle} cần xem tách bạch.`,
+      `${palaceTaiBach.handle} có thể phối hợp nhịp nhàng với ${starQuanLoc.handle} theo ${rule.handle}.`,
+    ]) {
+      const okRes = verifyAndHydrateReadingDraftV2(
+        {
+          schemaVersion: '2.0.0',
+          topic: 'nghe-nghiep',
+          narrativeParagraphVi: okSentence,
+          practicalImplicationVi: 'Giữ nhịp tích lũy chuyên môn sâu.',
+          declaredPolarity: 'khac_huong',
+          usedHandleIds: [starQuanLoc.handle, palaceTaiBach.handle, rule.handle],
+        },
+        twoPalacePacket,
+        catalog,
+      );
+      expect(okRes.ok, `Expected valid non-residency clause: ${okSentence}`).toBe(true);
     }
   });
 
@@ -700,12 +723,33 @@ describe('verifyAndHydrateReadingDraftV2 — adversarial rejections', () => {
     );
     expect(commaBorrowedOk.ok).toBe(true);
 
-    // Appositive comma, repeated handle, "vẫn còn", and rule-in-gap bypasses on borrowed star MUST BE REJECTED
+    // Explicit borrowing ("mượn") and negated possession on borrowed star MUST PASS
+    for (const okBorrowed of [
+      `${palace.handle} mượn ${borrowed.handle} để tham khảo theo ${rule.handle}.`,
+      `${palace.handle} có mượn ${borrowed.handle} từ cung đối theo ${rule.handle}.`,
+      `${palace.handle} không có ${borrowed.handle} trực tiếp theo ${rule.handle}.`,
+    ]) {
+      const okBorrowedRes = verifyAndHydrateReadingDraftV2(
+        {
+          ...draft,
+          narrativeParagraphVi: okBorrowed,
+          usedHandleIds: [borrowed.handle, palace.handle, rule.handle],
+        },
+        packet,
+        catalog,
+      );
+      expect(okBorrowedRes.ok, `Expected explicit borrowing to pass: ${okBorrowed}`).toBe(true);
+    }
+
+    // Appositive comma, repeated handle, "vẫn còn", rule-in-gap, and direct possession ("có") bypasses on borrowed star MUST BE REJECTED
     for (const badBorrowed of [
       `${borrowed.handle}, vốn đóng tại ${palace.handle} theo ${rule.handle}, tạo ảnh hưởng lớn.`,
       `${borrowed.handle} gợi ý, ${borrowed.handle} đóng tại ${palace.handle} theo ${rule.handle}.`,
       `${borrowed.handle} vẫn còn đóng tại ${palace.handle} theo ${rule.handle}.`,
       `${borrowed.handle} theo ${rule.handle} đóng tại ${palace.handle}.`,
+      `${palace.handle} có ${borrowed.handle}.`,
+      `Tại ${palace.handle} có ${borrowed.handle} theo ${rule.handle}.`,
+      `${palace.handle} hiện có chính tinh ${borrowed.handle} theo ${rule.handle}.`,
     ]) {
       const badBorrowedRes = verifyAndHydrateReadingDraftV2(
         {

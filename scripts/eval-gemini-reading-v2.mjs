@@ -133,7 +133,7 @@ const BENCHMARK_CHARTS = [
 ];
 
 const HALLUCINATION_CODE_RE =
-  /(?:unknown_handle|bare_major_star|bare_auxiliary_star|bare_sihua|bare_tuan_triet|bare_palace|bare_branch|borrowed_star_promoted|cross_palace_residency_mismatch|unknown_hour|missing_classical_source_forbidden|blocked_section_forbidden)/;
+  /(?:unknown_handle|bare_major_star|bare_auxiliary_star|bare_sihua|bare_tuan_triet|bare_palace|bare_branch|borrowed_star_promoted|cross_palace_residency_mismatch|polarity_mismatch|unknown_hour|missing_classical_source_forbidden|blocked_section_forbidden)/;
 
 async function loadServerBridge() {
   const cacheDir = path.join(REPO_ROOT, 'node_modules', '.cache');

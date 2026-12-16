@@ -16,6 +16,7 @@ import {
   synthesizeEdgeTtsMp3,
 } from '../../workers/vanmenh-ai/src/edgeTts';
 import {
+  GEMINI_TTS_TOTAL_BUDGET_MS,
   sanitizeVietnameseForSpeech as sanitizeGeminiSpeech,
   synthesizeGeminiTtsWav,
 } from '../../workers/vanmenh-ai/src/geminiTts';
@@ -1226,6 +1227,70 @@ describe('vanmenh-ai Worker Guardrails & Hardening', () => {
       expect(String.fromCharCode(...out.slice(0, 4))).toBe('RIFF');
       expect(dv.getUint32(40, true)).toBe(pcm1.byteLength + pcm2.byteLength);
       expect(Array.from(out.slice(44))).toEqual([...pcm1, ...pcm2]);
+    });
+
+    it('enforces bounded total Gemini TTS deadline via AbortController across fetch and body decoding', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      // 1) Stalled fetch is aborted within tight budget without hanging or retrying forever
+      let hungFetchCalls = 0;
+      let sawAbortSignal = false;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation((_url: string | URL, init?: RequestInit) => {
+          hungFetchCalls += 1;
+          sawAbortSignal = Boolean(init?.signal);
+          return new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => {
+              reject(new DOMException('Aborted', 'AbortError'));
+            });
+          });
+        }),
+      );
+
+      await expect(
+        synthesizeGeminiTtsWav(LONG_READING_VI, 'nam-minh', 'AIzaTestGeminiTimeoutKey123456', 45),
+      ).rejects.toThrow(/Gemini TTS (budget exceeded|timeout)/);
+      expect(sawAbortSignal).toBe(true);
+      expect(hungFetchCalls).toBe(1);
+
+      // 2) Stalled body decoding (resp.json() never resolves) also aborts within deadline
+      let hungBodyCalls = 0;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation(async () => {
+          hungBodyCalls += 1;
+          return {
+            ok: true,
+            status: 200,
+            json: () => new Promise(() => {}),
+            text: () => new Promise(() => {}),
+          } as unknown as Response;
+        }),
+      );
+
+      await expect(
+        synthesizeGeminiTtsWav('Xin chào mệnh chủ.', 'nam-minh', 'AIzaTestGeminiBodyHangKey1234', 45),
+      ).rejects.toThrow(/Gemini TTS (budget exceeded|timeout)/);
+      expect(hungBodyCalls).toBe(1);
+
+      // 3) Exhausting total budget on first voice stops immediately instead of looping through fallback voices
+      let fakeNow = 1_700_000_000_000;
+      vi.spyOn(Date, 'now').mockImplementation(() => fakeNow);
+      let slowVoiceCalls = 0;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation(async () => {
+          slowVoiceCalls += 1;
+          fakeNow += GEMINI_TTS_TOTAL_BUDGET_MS + 500;
+          return new Response('slow upstream error', { status: 503 });
+        }),
+      );
+
+      await expect(
+        synthesizeGeminiTtsWav(LONG_READING_VI, 'nam-minh', 'AIzaTestGeminiBudgetKey123456'),
+      ).rejects.toThrow(/TTS upstream HTTP 503|Gemini TTS budget exceeded/);
+      expect(slowVoiceCalls).toBe(1);
     });
   });
 

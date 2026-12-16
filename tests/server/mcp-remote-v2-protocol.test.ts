@@ -35,7 +35,7 @@ describe('Task 4: Streamable HTTP 2025-06-18 Transport Conformance & Telemetry',
     else process.env.VANMENH_MCP_API_KEYS = savedApiKeys;
   });
 
-  it('negotiates 2025-06-18 default and 2025-03-26 legacy compat, declares tools/resources/prompts capabilities, and echoes MCP-Protocol-Version + X-Request-Id', async () => {
+  it('negotiates 2025-06-18 strictly (including when client proposes older version), declares tools/resources/prompts capabilities, and echoes MCP-Protocol-Version + X-Request-Id', async () => {
     const resDefault = await mcpHandler.fetch(
       makeMcpPost({
         jsonrpc: '2.0',
@@ -61,7 +61,7 @@ describe('Task 4: Streamable HTTP 2025-06-18 Transport Conformance & Telemetry',
     expect(jsonDefault.result.capabilities.resources).toBeTruthy();
     expect(jsonDefault.result.capabilities.prompts).toBeTruthy();
 
-    // Legacy 2025-03-26 negotiation
+    // Older client proposing 2025-03-26 receives server-supported 2025-06-18 per MCP spec negotiation
     const resLegacy = await mcpHandler.fetch(
       makeMcpPost(
         {
@@ -74,10 +74,10 @@ describe('Task 4: Streamable HTTP 2025-06-18 Transport Conformance & Telemetry',
       ),
     );
     expect(resLegacy.status).toBe(200);
-    expect(resLegacy.headers.get('MCP-Protocol-Version')).toBe('2025-03-26');
+    expect(resLegacy.headers.get('MCP-Protocol-Version')).toBe('2025-06-18');
     expect(resLegacy.headers.get('X-Request-Id')).toBe('req-custom-legacy-01');
     const jsonLegacy = (await resLegacy.json()) as { result: { protocolVersion: string } };
-    expect(jsonLegacy.result.protocolVersion).toBe('2025-03-26');
+    expect(jsonLegacy.result.protocolVersion).toBe('2025-06-18');
   });
 
   it('returns 405 Method Not Allowed on GET Accept: text/event-stream and 200 JSON discovery on regular GET', async () => {
@@ -110,7 +110,7 @@ describe('Task 4: Streamable HTTP 2025-06-18 Transport Conformance & Telemetry',
     };
     expect(disc.ok).toBe(true);
     expect(disc.protocolVersion).toBe('2025-06-18');
-    expect(disc.supportedProtocolVersions).toEqual(['2025-06-18', '2025-03-26']);
+    expect(disc.supportedProtocolVersions).toEqual(['2025-06-18']);
     expect(disc.transport).toBe('streamable-http');
     expect(disc.authentication).toBe('none');
     expect(disc.tools.map((t) => t.name)).toEqual(REMOTE_MCP_TOOLS.map((t) => t.name));
@@ -331,15 +331,15 @@ describe('Task 4: Streamable HTTP 2025-06-18 Transport Conformance & Telemetry',
     const badArgsJson = (await badArgs.json()) as { error: { code: number } };
     expect(badArgsJson.error.code).toBe(-32602);
 
-    // Batch array on 2025-03-26 compat header still rejected with -32600
-    const batchLegacy = await mcpHandler.fetch(
-      makeMcpPost([{ jsonrpc: '2.0', id: 4, method: 'ping' }], {
+    // Unsupported 2025-03-26 HTTP header is rejected with 400 / -32600 (strict 2025-06-18)
+    const unsupportedHeader = await mcpHandler.fetch(
+      makeMcpPost({ jsonrpc: '2.0', id: 4, method: 'ping' }, {
         'MCP-Protocol-Version': '2025-03-26',
       }),
     );
-    expect(batchLegacy.status).toBe(400);
-    const batchJson = (await batchLegacy.json()) as { error: { code: number } };
-    expect(batchJson.error.code).toBe(-32600);
+    expect(unsupportedHeader.status).toBe(400);
+    const unsupportedHeaderJson = (await unsupportedHeader.json()) as { error: { code: number } };
+    expect(unsupportedHeaderJson.error.code).toBe(-32600);
 
     // CWE-532: unknown toolName and client-supplied PII in X-Request-Id never leak into telemetry logs
     await mcpHandler.fetch(

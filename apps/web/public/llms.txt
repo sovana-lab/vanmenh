@@ -7,7 +7,7 @@ VẬN MỆNH (`https://vanmenh-tuvi.vercel.app`) is an installable Offline-First
 ## Track 1 — Hosted Remote MCP (Recommended · Zero Install)
 
 - **Endpoint:** `https://vanmenh-tuvi.vercel.app/api/mcp`
-- **Server:** `sovana-vanmenh-mcp` v`2.0.0` · **Transport:** `streamable-http` · **Protocol:** `2025-06-18` (supported: `2025-06-18`, `2025-03-26`)
+- **Server:** `sovana-vanmenh-mcp` v`2.0.0` · **Transport:** `streamable-http` · **Protocol:** `2025-06-18` (supported: `2025-06-18`)
 - **Static Machine Discovery:** [/.well-known/mcp.json](https://vanmenh-tuvi.vercel.app/.well-known/mcp.json) · [OpenAPI 3.1 (/openapi.json)](https://vanmenh-tuvi.vercel.app/openapi.json)
 - **Stateless Semantics:** Zero auth required (`20` req/min anonymous; `120` req/min with optional `X-API-Key` / `Authorization: Bearer`); `GET /api/mcp` returns `200` JSON discovery normally and `405 Method Not Allowed` when `Accept: text/event-stream` is requested; JSON-RPC batch arrays are rejected with `-32600` per `2025-06-18`; unified `BirthInputV2` input (optional `time` for unknown-hour 3-pillar preservation, real `timeMode: "civil" | "true-solar"`, plus 3 legacy aliases).
 - **17 Remote MCP Tools:**

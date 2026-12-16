@@ -146,6 +146,7 @@ const DIRECT_STAR_RESIDENCY_SHORT_ALT =
 const CLAUSE_SWITCH_CONJUNCTION_RE =
   /(?:,\s*còn(?![\p{L}])|(?<![\p{L}])(?:nhưng|trong\s+khi|tuy\s+nhiên|mặt\s+khác)(?![\p{L}]))/iu;
 const NON_RULE_HANDLE_TOKEN_RE = /\[\[(?!R\d+\]\])[A-Za-z0-9_]+\]\]/;
+const NEGATED_POSSESSION_GAP_RE = /(?<![\p{L}])(?:không|chưa|vắng|thiếu|mượn)(?![\p{L}])/iu;
 const TAN_BIEN_ATTRIBUTION_RE = /tân\s+biên/i;
 
 function isCleanAppositiveGap(gap: string): boolean {
@@ -164,6 +165,19 @@ function hasCleanResidencyMatch(
   let match: RegExpExecArray | null;
   while ((match = re.exec(text)) !== null) {
     if (gapIndices.every((idx) => isCleanAppositiveGap(match![idx] ?? ''))) {
+      return true;
+    }
+    re.lastIndex = match.index + 1;
+  }
+  return false;
+}
+
+function hasCleanPossessionMatch(text: string, re: RegExp, gapIndex: number): boolean {
+  re.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(text)) !== null) {
+    const gap = match[gapIndex] ?? '';
+    if (isCleanAppositiveGap(gap) && !NEGATED_POSSESSION_GAP_RE.test(gap)) {
       return true;
     }
     re.lastIndex = match.index + 1;
@@ -583,13 +597,18 @@ export function verifyAndHydrateReadingDraftV2(
         'giu',
       );
       const wrongPalaceHasStarRe = new RegExp(
-        `(?<![\\p{L}])(?:tại|ở)(?![\\p{L}])\\s+${escapedPalace}([^.;:\\n]{0,18})(?:(?<![\\p{L}])có(?![\\p{L}])\\s+${escapedStar}|${escapedStar}([^.;:\\n]{0,22})${DIRECT_STAR_RESIDENCY_SHORT_ALT})`,
+        `(?<![\\p{L}])(?:tại|ở)(?![\\p{L}])\\s+${escapedPalace}([^.;:\\n]{0,18})(?:(?<!(?:không|chưa|vắng|thiếu)\\s+)(?<![\\p{L}])có(?![\\p{L}])\\s+(?:(?:sao|chính\\s+tinh)\\s+)?${escapedStar}|${escapedStar}([^.;:\\n]{0,22})${DIRECT_STAR_RESIDENCY_SHORT_ALT})`,
+        'giu',
+      );
+      const wrongPalaceSubjectHasStarRe = new RegExp(
+        `${escapedPalace}([^.;:\\n]{0,22})(?<![\\p{L}])có(?![\\p{L}])\\s+(?:(?:sao|chính\\s+tinh)\\s+)?${escapedStar}`,
         'giu',
       );
       for (const [fieldLabel, text] of textFields) {
         const mismatched =
           hasCleanResidencyMatch(text, starToWrongPalaceRe, [1, 2]) ||
-          hasCleanResidencyMatch(text, wrongPalaceHasStarRe, [1, 2]);
+          hasCleanResidencyMatch(text, wrongPalaceHasStarRe, [1, 2]) ||
+          hasCleanPossessionMatch(text, wrongPalaceSubjectHasStarRe, 1);
         if (mismatched) {
           violations.push(
             `${fieldLabel}:cross_palace_residency_mismatch:${directEntry.handle}->${palaceEntry.handle}`,
@@ -603,12 +622,17 @@ export function verifyAndHydrateReadingDraftV2(
     const escapedHandle = escapeRegExp(borrowedEntry.handle);
     const afterRe = new RegExp(`${escapedHandle}([^.;:\\n]{0,35})${RESIDENCY_VERB_ALT}`, 'giu');
     const beforeRe = new RegExp(`${RESIDENCY_VERB_ALT}([^.;:\\n]{0,35})${escapedHandle}`, 'giu');
+    const palaceHasBorrowedRe = new RegExp(
+      `\\[\\[P\\d+\\]\\]([^.;:\\n]{0,22})(?<![\\p{L}])có(?![\\p{L}])\\s+(?:(?:sao|chính\\s+tinh)\\s+)?${escapedHandle}`,
+      'giu',
+    );
 
     for (const [fieldLabel, text] of textFields) {
       const cleanedNeg = text.replace(SAFE_BORROWED_NEGATION_RE, ' ');
       const promoted =
         hasCleanResidencyMatch(cleanedNeg, afterRe, [1]) ||
-        hasCleanResidencyMatch(cleanedNeg, beforeRe, [1]);
+        hasCleanResidencyMatch(cleanedNeg, beforeRe, [1]) ||
+        hasCleanPossessionMatch(cleanedNeg, palaceHasBorrowedRe, 1);
       if (promoted) {
         violations.push(`${fieldLabel}:borrowed_star_promoted:${borrowedEntry.handle}`);
       }

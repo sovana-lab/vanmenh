@@ -34,7 +34,8 @@ export const AGENT_AUTHOR = 'Nguyễn Thanh Thế (Sovana Lab)';
 export const AGENT_CORS_HEADERS: Readonly<Record<string, string>> = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, HEAD, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Accept',
+  'Access-Control-Allow-Headers': 'Content-Type, Accept, X-Request-Id',
+  'Access-Control-Expose-Headers': 'X-Request-Id',
   'Access-Control-Max-Age': '86400',
 };
 
@@ -635,9 +636,10 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
     };
   });
 
+  const isExactHour = birthInput.hourCertaintyMode === 'EXACT_TIME';
   const lv = b.temporal.lunarActive;
   const lunarDate = `${String(lv.lunarDay).padStart(2, '0')}/${String(lv.lunarMonth).padStart(2, '0')}${lv.isLeapMonth ? ' (leap)' : ''}/${lv.lunarYear}`;
-  const solarDate = `${birthInput.year}-${String(birthInput.month).padStart(2, '0')}-${String(birthInput.day).padStart(2, '0')}${birthInput.hourCertaintyMode === 'UNKNOWN' ? '' : ` ${String(birthInput.hour).padStart(2, '0')}:${String(birthInput.minute).padStart(2, '0')}`}`;
+  const solarDate = `${birthInput.year}-${String(birthInput.month).padStart(2, '0')}-${String(birthInput.day).padStart(2, '0')}${isExactHour ? ` ${String(birthInput.hour).padStart(2, '0')}:${String(birthInput.minute).padStart(2, '0')}` : ''}`;
   const peakMonths = b.expertReport.monthlyWave
     .filter((m) => m.tag === 'DINH_LOC')
     .map((m) => ({ lunarMonth: m.lunarMonth, palace: m.palaceName, score: m.score }));
@@ -673,11 +675,11 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
       subject: {
         name: birthInput.fullName,
         inputMode,
-        hourSource: birthInput.hourCertaintyMode === 'UNKNOWN' ? 'unknown' : 'provided',
+        hourSource: isExactHour ? 'provided' : 'unknown',
         ...(isoInput ? { isoUtc: isoInput } : {}),
         solarDate,
         lunarDate,
-        shichen: birthInput.hourCertaintyMode === 'UNKNOWN' ? null : b.temporal.pillars.hourPillar.branchVi,
+        shichen: isExactHour ? b.temporal.pillars.hourPillar.branchVi : null,
         solarTerm: b.temporal.solarTerm.termNameVi,
         location: b.temporal.location.canonicalName,
         school: birthInput.activeSilo,
@@ -697,8 +699,8 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
         palaces,
       },
       bazi: {
-        basis: birthInput.hourCertaintyMode === 'UNKNOWN' ? 'NOON_PLACEHOLDER' : 'PROVIDED_TIME',
-        ...(birthInput.hourCertaintyMode === 'UNKNOWN'
+        basis: isExactHour ? 'PROVIDED_TIME' : 'NOON_PLACEHOLDER',
+        ...(!isExactHour
           ? { caveatVi: 'Năm/Tháng/Ngày tính tại 12:00; có thể đổi nếu ngày sinh gần ranh giới tiết khí hoặc giờ sinh trong 23:00–23:59.' }
           : {}),
         dayMaster: b.bazi.dayMasterStemVi,

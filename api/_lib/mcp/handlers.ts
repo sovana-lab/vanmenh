@@ -405,7 +405,15 @@ function toOracleBirthPayload(
 const SKIP_QUESTION_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
 function normalizeWestBirthObject(raw: Record<string, unknown>): Record<string, unknown> {
+  if (
+    raw.hourCertaintyMode !== undefined &&
+    raw.hourCertaintyMode !== null &&
+    raw.hourCertaintyMode !== 'EXACT_TIME'
+  ) {
+    throw new Error('Western/Vedic chart requires an explicit birth time.');
+  }
   const out: Record<string, unknown> = { ...raw };
+  delete out.hourCertaintyMode;
   if (out.latitudeDeg === undefined) {
     if (typeof out.latitude === 'number') out.latitudeDeg = out.latitude;
     else if (typeof out.lat === 'number') out.latitudeDeg = out.lat;
@@ -1305,9 +1313,12 @@ async function handleLegacyOracleTool(
   const askBirth = toOracleBirthPayload(args, 'Subject');
   if (!askBirth.ok) return toolError(askBirth.message);
   const res = executeAgentOracleAction({
-    ...args,
-    ...askBirth.value,
     action: 'ask',
+    ...askBirth.value,
+    ...(args.question !== undefined ? { question: args.question } : {}),
+    ...(args.questionText !== undefined ? { questionText: args.questionText } : {}),
+    ...(args.topic !== undefined ? { topic: args.topic } : {}),
+    ...(args.topicId !== undefined ? { topicId: args.topicId } : {}),
   });
   if (!res.ok) return toolError(res.message);
   return okResult(toolName, res.payload);
@@ -1558,6 +1569,13 @@ async function handleDirectTool(
     }
 
     case 'cast_western_natal': {
+      if (
+        args.hourCertaintyMode !== undefined &&
+        args.hourCertaintyMode !== null &&
+        args.hourCertaintyMode !== 'EXACT_TIME'
+      ) {
+        return toolError('Western/Vedic chart requires an explicit birth time.');
+      }
       // Preserve exact legacy wasm call when { birth: { utcIso, ... } } is passed, normalizing coordinate aliases
       if (
         args.birth &&
@@ -1570,6 +1588,7 @@ async function handleDirectTool(
           ...args,
           birth: normalizeWestBirthObject(args.birth as Record<string, unknown>),
         };
+        delete (normalizedArgs as Record<string, unknown>).hourCertaintyMode;
         return okResult(toolName, callWestWasmCastNatal(normalizedArgs));
       }
       await ensureGeoTimeReady();

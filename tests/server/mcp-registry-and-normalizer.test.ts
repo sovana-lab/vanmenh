@@ -397,7 +397,7 @@ describe('Task 1: TypeScript MCP Registry, BirthInputV2 Normalizer & Bounded HMA
   describe('registry.ts (Single Source of Truth)', () => {
     it('exports exact 17 canonical tools with annotations, inputSchema, outputSchema and zero WASM dependency', () => {
       expect(MCP_PROTOCOL_VERSION).toBe('2025-06-18');
-      expect(MCP_SUPPORTED_PROTOCOL_VERSIONS).toEqual(['2025-06-18', '2025-03-26']);
+      expect(MCP_SUPPORTED_PROTOCOL_VERSIONS).toEqual(['2025-06-18']);
       expect(MCP_ENDPOINT_URL).toBe('https://vanmenh-tuvi.vercel.app/api/mcp');
       expect(MCP_SERVER_INFO).toEqual({ name: 'sovana-vanmenh-mcp', version: '2.0.0' });
 

@@ -25,7 +25,7 @@ export interface SanitizedMcpTelemetryRecord {
   readonly event: 'mcp_rpc';
   readonly ts: string;
   readonly requestId: string;
-  readonly protocolVersion: '2025-06-18' | '2025-03-26';
+  readonly protocolVersion: '2025-06-18';
   readonly method: string;
   readonly tier: 'anonymous' | 'api-key';
   readonly status: 'ok' | 'error';
@@ -67,7 +67,7 @@ export function buildZeroPiiTelemetryRecord(
 ): SanitizedMcpTelemetryRecord {
   const safeRequestId = SERVER_REQUEST_ID_RE.test(input.requestId) ? input.requestId : 'mcp_server';
   const safeMethod = ALLOWED_METHODS.has(input.method) ? input.method : 'unknown';
-  const safeProtocol = input.protocolVersion === '2025-03-26' ? '2025-03-26' : '2025-06-18';
+  const safeProtocol = '2025-06-18' as const;
   const safeTool =
     input.toolName !== undefined
       ? ALLOWED_TOOLS.has(input.toolName)
