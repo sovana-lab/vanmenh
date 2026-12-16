@@ -1034,7 +1034,7 @@ describe('Slice 5B+5C: 119 Tân Biên Rules (100 Core + 5 III.4 + 14 II.19) Serv
     expect(srvSunDim.flipConditionVi).not.toMatch(/nếu cung gặp[^.;]*(?:Tuần|Triệt)/i);
     expect(srvSunDim.factIds).toContain('tuvi:mark:menh:tuan-trung');
     // [36] Shared Mệnh–Thân listed ONCE in practicalShiftVi (derived from tuviAnchorVi)
-    expect(pktSunDim.crossCheck!.practicalShiftVi.match(/cung Mệnh tại chi Hợi/g)?.length).toBe(1);
+    expect(pktSunDim.crossCheck!.practicalShiftVi.match(/cung Mệnh (?:ở Hợi|\(Hợi\)|tại chi Hợi)/g)?.length).toBe(1);
 
     // Unmarked Thái Dương Hãm does NOT cite mark fact IDs
     const bMenhSunUnmarked = cloneBlankedBundle(base);

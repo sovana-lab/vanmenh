@@ -191,7 +191,7 @@ describe('useEastBundleAndSync popstate in-page hash anchor guard', () => {
     expect(spies.setProfile).not.toHaveBeenCalled();
   });
 
-  it('still handles standalone parameterized hash URLs like #step=3&realm=bat-tu&view=bat-tu', () => {
+  it('preserves active profile when popstate navigates to standalone tool hash #step=3&realm=bat-tu&view=bat-tu', () => {
     const active = createActiveProfile();
     const spies = mountSyncHook(active, { hasCast: true, destination: 'plain' });
 
@@ -200,11 +200,9 @@ describe('useEastBundleAndSync popstate in-page hash anchor guard', () => {
     });
 
     expect(spies.setDestination).toHaveBeenCalledWith('bat-tu');
-    expect(spies.setProfile).toHaveBeenCalledTimes(1);
-    const blankReset = spies.setProfile.mock.calls[0]![0] as BirthProfileState;
-    expect(blankReset.hasBirthDate).toBe(false);
-    expect(spies.clearRectificationState).toHaveBeenCalledTimes(1);
-    expect(spies.setSelectedBranch).toHaveBeenCalledWith(null);
+    expect(spies.setProfile).not.toHaveBeenCalled();
+    expect(spies.clearRectificationState).not.toHaveBeenCalled();
+    expect(spies.setSelectedBranch).not.toHaveBeenCalled();
     expect(spies.setHasCast).toHaveBeenCalledWith(true);
   });
 });

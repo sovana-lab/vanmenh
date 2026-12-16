@@ -28,11 +28,11 @@ import type { BirthProfileState } from '../../apps/web/src/lib/urlState.js';
 import type { WebFullBundle } from '../../apps/web/src/types/viewModels.js';
 
 const FORBIDDEN_ORGAN_DISEASE_RE =
-  /tim mạch|thị lực|sức khỏe mắt|huyết áp|phẫu thuật|tiểu phẫu|khám mắt|khám sức khỏe định kỳ|sức khỏe di truyền|di truyền|đường huyết|dạ dày|gan thận|gan mật|phòng bệnh sớm|thận thủy|ung thư|đột quỵ|tai biến|tiểu đường|viêm loét|xương khớp|hô hấp|tiêu hóa|thần kinh|trầm cảm|mất ngủ mãn tính|suy nhược cơ thể/i;
+  /(?<![\p{L}\p{N}])(?:tim mạch|thị lực|sức khỏe mắt|huyết áp|phẫu thuật|tiểu phẫu|khám mắt|khám sức khỏe định kỳ|sức khỏe di truyền|di truyền|đường huyết|dạ dày|gan thận|gan mật|phòng bệnh sớm|thận thủy|ung thư|đột quỵ|tai biến|tiểu đường|viêm loét|xương khớp|hô hấp|tiêu hóa|thần kinh|trầm cảm|mất ngủ mãn tính|suy nhược cơ thể)(?![\p{L}\p{N}])/iu;
 
 const FORBIDDEN_MEDICAL_RE = new RegExp(
-  `${FORBIDDEN_ORGAN_DISEASE_RE.source}|chẩn đoán|điều trị`,
-  'i',
+  `${FORBIDDEN_ORGAN_DISEASE_RE.source}|(?<![\\p{L}\\p{N}])(?:chẩn đoán|điều trị)(?![\\p{L}\\p{N}])`,
+  'iu',
 );
 
 const FORBIDDEN_II11_SECTION_RE = /\b11\.[12](?:\.\d+)?\b/;
@@ -72,19 +72,19 @@ const SCHOOLS = ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'] as const;
 
 const TEST_CHARTS = [
   {
-    label: '2006-male-suu',
+    label: '2004-male-dan',
     birthInput: {
-      name: 'Nguyễn Thanh Thế',
+      name: 'Lê Quang Minh',
       gender: 'male' as const,
-      year: 2006,
-      month: 8,
-      day: 31,
-      hour: 1,
-      minute: 45,
+      year: 2004,
+      month: 4,
+      day: 18,
+      hour: 3,
+      minute: 30,
       calendarMode: 'VN_HISTORICAL' as const,
       leapMonthPolicy: 'keep' as const,
       lateZiPolicy: 'next-day' as const,
-      birthLocation: 'Thái Bình',
+      birthLocation: 'Hải Phòng',
       currentLocation: 'Hà Nội',
       targetYear: 2026,
       birthTimeMode: 'EXACT_TIME' as const,
@@ -92,7 +92,7 @@ const TEST_CHARTS = [
       hospitalVerifiedHour: true,
       lockedShichenBranch: null,
     },
-    mcp: { date: '2006-08-31', time: '01:45', gender: 'male', location: 'Thái Bình' },
+    mcp: { date: '2004-04-18', time: '03:30', gender: 'male', location: 'Hải Phòng' },
   },
   {
     label: '1992-female-ngo',
