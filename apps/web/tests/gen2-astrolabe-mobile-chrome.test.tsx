@@ -31,9 +31,10 @@ describe('Gen-2 Astrolabe Mobile Chrome, Clean Chính Tinh Typography & DualLaye
     vi.restoreAllMocks();
   });
 
-  it('consolidates mobile astrolabe chrome into a single 44px strip with view mode, zoom cycle, 105-star toggle, and customize trigger', () => {
+  it('consolidates mobile astrolabe chrome into a single 44px strip with view mode, compact year picker, single 105-star toggle, and customize trigger', () => {
     mockViewport(false);
     const bundle = createMockBundle('saigon-1968');
+    const onChangeTargetYear = vi.fn();
 
     const { container } = render(
       <LazyMotion features={domAnimation} strict>
@@ -44,6 +45,8 @@ describe('Gen-2 Astrolabe Mobile Chrome, Clean Chính Tinh Typography & DualLaye
             sheet={bundle.activeSheet}
             temporal={bundle.temporal}
             readingDocument={bundle.readingDocument}
+            targetYear={2026}
+            onChangeTargetYear={onChangeTargetYear}
             studioMode={false}
           />
         </MotionConfig>
@@ -57,8 +60,11 @@ describe('Gen-2 Astrolabe Mobile Chrome, Clean Chính Tinh Typography & DualLaye
     // Legacy stacked second row text ("Chạm cung để soi" / "Vừa khung") is gone
     expect(strip.textContent).not.toContain('Chạm cung để soi');
     expect(strip.textContent).not.toContain('Vừa khung');
+    // Zero Sparkles icon in mobile strip
+    expect(strip.querySelector('.lucide-sparkles')).toBeNull();
 
-    // Every button inside the strip enforces >= 44x44px touch targets
+    // Every button inside the strip enforces >= 44x44px touch targets:
+    // [Lưới 4×4] [Thẻ Cung] [2026 ▾] [105 sao] [⚙]
     const stripButtons = within(strip).getAllByRole('button');
     expect(stripButtons.length).toBe(5);
     for (const btn of stripButtons) {
@@ -66,17 +72,13 @@ describe('Gen-2 Astrolabe Mobile Chrome, Clean Chính Tinh Typography & DualLaye
       expect(btn.className).toContain('min-w-[44px]');
     }
 
-    // Zoom cycle control steps 1× -> 1.4× -> 1.85× -> 1×
-    const zoomBtn = screen.getByTestId('mobile-zoom-cycle-btn');
-    expect(zoomBtn.textContent?.trim()).toBe('1×');
-    expect(zoomBtn.getAttribute('aria-pressed')).toBe('false');
-    fireEvent.click(zoomBtn);
-    expect(zoomBtn.textContent?.trim()).toBe('1.4×');
-    expect(zoomBtn.getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(zoomBtn);
-    expect(zoomBtn.textContent?.trim()).toBe('1.85×');
-    fireEvent.click(zoomBtn);
-    expect(zoomBtn.textContent?.trim()).toBe('1×');
+    // Compact year picker opens 12-year Can-Chi calendar and updates target year
+    const yearBtn = screen.getByTestId('mobile-strip-year-btn');
+    expect(yearBtn.textContent).toContain('2026');
+    fireEvent.click(yearBtn);
+    expect(screen.getByTestId('toolbar-year-calendar-popover')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('year-calendar-cell-2027'));
+    expect(onChangeTargetYear).toHaveBeenCalledWith(2027);
 
     // 105-star toggle works from the compact mobile strip
     const allStarsBtn = screen.getByTestId('mobile-strip-all-stars-btn');
@@ -91,13 +93,11 @@ describe('Gen-2 Astrolabe Mobile Chrome, Clean Chính Tinh Typography & DualLaye
     expect(screen.getByRole('dialog')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Đóng bảng tùy chỉnh/i }));
 
-    // View mode switch toggles Thẻ Cung deck and hides grid zoom button
+    // View mode switch toggles Thẻ Cung deck and back to Lưới 4×4
     fireEvent.click(within(strip).getByRole('button', { name: 'Thẻ Cung' }));
     expect(container.querySelector('.vm-mobile-deck-visible')).not.toBeNull();
-    expect(screen.queryByTestId('mobile-zoom-cycle-btn')).toBeNull();
     fireEvent.click(within(strip).getByRole('button', { name: 'Lưới 4×4' }));
     expect(container.querySelector('.vm-mobile-deck-hidden')).not.toBeNull();
-    expect(screen.getByTestId('mobile-zoom-cycle-btn')).toBeTruthy();
   });
 
   it('wires prev/next palace stepping from PalaceEditorialSheet into DualLayerPalaceSheet without closing the sheet', () => {

@@ -119,15 +119,27 @@ describe('Gen-2 Bát Tự Vertical Stele ("Bia Đá Tứ Trụ") & Dark-Mode Sem
     const dayMasterCard = screen.getByTestId('bazi-day-master-pillar');
     expect(dayMasterCard.classList.contains('bazi-stele-card')).toBe(true);
     expect(dayMasterCard.classList.contains('bazi-stele-day-master')).toBe(true);
+    expect(dayMasterCard.classList.contains('overflow-hidden')).toBe(true);
+    expect(dayMasterCard.classList.contains('border-t-2')).toBe(false);
+    expect(dayMasterCard.style.borderTop).toBe('');
     expect(dayMasterCard.textContent).toContain('NGÀY (NHẬT CHỦ)');
     // Never flood the entire Day Master card background with --astral-gold-soft
     expect(dayMasterCard.style.background).not.toContain('astral-gold-soft');
 
-    // Verify canonical CSS contract in app.css for double hairline + 2px top accent + dashed divider
+    const topCap = screen.getByTestId('bazi-day-master-top-cap');
+    expect(topCap.getAttribute('aria-hidden')).toBe('true');
+    expect(topCap.classList.contains('bazi-stele-day-master-cap')).toBe(true);
+    expect(topCap.classList.contains('h-[2px]')).toBe(true);
+
+    // Verify canonical CSS contract in app.css for double hairline + razor-sharp 2px inner top cap + dashed divider
     expect(appCss).toMatch(/\.bazi-stele-day-master[\s\S]*?background:\s*var\(--bg-surface\)/);
     expect(appCss).toMatch(/\.bazi-stele-day-master[\s\S]*?border:\s*1px solid var\(--hairline-gold\)/);
     expect(appCss).toMatch(/\.bazi-stele-day-master[\s\S]*?inset 0 0 0 3px/);
-    expect(appCss).toMatch(/\.bazi-stele-day-master::before[\s\S]*?height:\s*2px/);
+    expect(appCss).toMatch(/\.bazi-stele-day-master[\s\S]*?overflow:\s*hidden/);
+    expect(appCss).toMatch(/\.bazi-stele-day-master[\s\S]*?border-top-left-radius:\s*2px/);
+    expect(appCss).toMatch(/\.bazi-stele-day-master[\s\S]*?border-top-right-radius:\s*2px/);
+    expect(appCss).toMatch(/\.bazi-stele-day-master-cap[\s\S]*?height:\s*2px/);
+    expect(appCss).not.toMatch(/\.bazi-stele-day-master::before/);
     expect(appCss).toMatch(/\.bazi-stele-divider[\s\S]*?border-top:\s*1px dashed var\(--hairline-rule\)/);
   });
 

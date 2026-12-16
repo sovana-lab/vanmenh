@@ -34,6 +34,21 @@ function usePrefersReducedMotion(): boolean {
   return prefersReduced;
 }
 
+function resolveSightlineAnchorStroke(anchorKey: string, fallback: string): string {
+  switch (anchorKey) {
+    case 'self':
+    case 'th1':
+    case 'th2':
+      return 'var(--sightline-tamhop-stroke)';
+    case 'xc':
+      return 'var(--sightline-xung-stroke)';
+    case 'nh':
+      return 'var(--sightline-nhihop-stroke)';
+    default:
+      return fallback;
+  }
+}
+
 export interface PalaceSightlineOverlayProps {
   activeBranch: number | null;
   isPhiTinh: boolean;
@@ -67,6 +82,7 @@ export function PalaceSightlineOverlay({
           <svg
             data-testid="laso-sightlines"
             data-reduced-motion={reduceMotion ? 'true' : 'false'}
+            data-phi-tinh={isPhiTinh ? 'true' : 'false'}
             viewBox="0 0 400 400"
             preserveAspectRatio="none"
             aria-hidden="true"
@@ -87,9 +103,13 @@ export function PalaceSightlineOverlay({
                 data-sightline="tam-hop-1"
                 d={sightlineData.tamHopPath1}
                 fill="none"
-                stroke="var(--vermilion-anchor)"
+                stroke="var(--sightline-tamhop-stroke)"
                 strokeWidth="1.5"
-                strokeOpacity={isPhiTinh ? '0.24' : '0.48'}
+                style={{
+                  strokeOpacity: isPhiTinh
+                    ? 'calc(var(--sightline-tamhop-opacity) * 0.5)'
+                    : 'var(--sightline-tamhop-opacity)',
+                }}
                 vectorEffect="non-scaling-stroke"
                 initial={initialOpacity}
                 animate={{ opacity: 1 }}
@@ -99,9 +119,13 @@ export function PalaceSightlineOverlay({
                 data-sightline="tam-hop-2"
                 d={sightlineData.tamHopPath2}
                 fill="none"
-                stroke="var(--vermilion-anchor)"
+                stroke="var(--sightline-tamhop-stroke)"
                 strokeWidth="1.5"
-                strokeOpacity={isPhiTinh ? '0.24' : '0.48'}
+                style={{
+                  strokeOpacity: isPhiTinh
+                    ? 'calc(var(--sightline-tamhop-opacity) * 0.5)'
+                    : 'var(--sightline-tamhop-opacity)',
+                }}
                 vectorEffect="non-scaling-stroke"
                 initial={initialOpacity}
                 animate={{ opacity: 1 }}
@@ -111,9 +135,13 @@ export function PalaceSightlineOverlay({
                 data-sightline="tam-hop-chord"
                 d={sightlineData.tamHopChord}
                 fill="none"
-                stroke="var(--vermilion-anchor)"
+                stroke="var(--sightline-tamhop-stroke)"
                 strokeWidth="1.1"
-                strokeOpacity={isPhiTinh ? '0.16' : '0.32'}
+                style={{
+                  strokeOpacity: isPhiTinh
+                    ? 'calc(var(--sightline-tamhop-chord-opacity) * 0.5)'
+                    : 'var(--sightline-tamhop-chord-opacity)',
+                }}
                 vectorEffect="non-scaling-stroke"
                 initial={initialOpacity}
                 animate={{ opacity: 1 }}
@@ -123,10 +151,14 @@ export function PalaceSightlineOverlay({
                 data-sightline="xung-chieu"
                 d={sightlineData.xungChieuPath}
                 fill="none"
-                stroke="var(--jade-ink)"
+                stroke="var(--sightline-xung-stroke)"
                 strokeWidth="1.6"
                 strokeDasharray="5 4"
-                strokeOpacity={isPhiTinh ? '0.32' : '0.66'}
+                style={{
+                  strokeOpacity: isPhiTinh
+                    ? 'calc(var(--sightline-xung-opacity) * 0.5)'
+                    : 'var(--sightline-xung-opacity)',
+                }}
                 vectorEffect="non-scaling-stroke"
                 initial={initialOpacity}
                 animate={{ opacity: 1 }}
@@ -136,10 +168,14 @@ export function PalaceSightlineOverlay({
                 data-sightline="nhi-hop"
                 d={sightlineData.nhiHopPath}
                 fill="none"
-                stroke="var(--elem-thuy)"
+                stroke="var(--sightline-nhihop-stroke)"
                 strokeWidth="1.35"
                 strokeDasharray="3 4"
-                strokeOpacity={isPhiTinh ? '0.24' : '0.52'}
+                style={{
+                  strokeOpacity: isPhiTinh
+                    ? 'calc(var(--sightline-nhihop-opacity) * 0.5)'
+                    : 'var(--sightline-nhihop-opacity)',
+                }}
                 vectorEffect="non-scaling-stroke"
                 initial={initialOpacity}
                 animate={{ opacity: 1 }}
@@ -162,6 +198,8 @@ export function PalaceSightlineOverlay({
             {sightlineData.anchors.map((a) => (
               <span
                 key={a.key}
+                className="laso-vertex-anchor"
+                data-sightline-anchor={a.key}
                 style={{
                   position: 'absolute',
                   left: a.left,
@@ -169,7 +207,8 @@ export function PalaceSightlineOverlay({
                   width: `${a.size}px`,
                   height: `${a.size}px`,
                   borderRadius: '999px',
-                  background: a.color,
+                  background: resolveSightlineAnchorStroke(a.key, a.color),
+                  boxShadow: 'var(--sightline-anchor-halo)',
                   opacity: isPhiTinh ? a.opacity * 0.45 : a.opacity,
                   transform: 'translate(-50%, -50%)',
                 }}
