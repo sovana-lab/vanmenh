@@ -1,5 +1,38 @@
+import { useEffect, useState } from 'react';
 import { m } from 'motion/react';
 import type { PhiArrowPathItem, SightlineData } from './palaceGeometry';
+
+const SIGHTLINE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const SIGHTLINE_DURATION_S = 0.22;
+
+function usePrefersReducedMotion(): boolean {
+  const [prefersReduced, setPrefersReduced] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return false;
+    }
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return undefined;
+    }
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setPrefersReduced(mq.matches);
+    const onChange = (event: MediaQueryListEvent) => setPrefersReduced(event.matches);
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', onChange);
+      return () => mq.removeEventListener('change', onChange);
+    }
+    if (typeof mq.addListener === 'function') {
+      mq.addListener(onChange);
+      return () => mq.removeListener(onChange);
+    }
+    return undefined;
+  }, []);
+
+  return prefersReduced;
+}
 
 export interface PalaceSightlineOverlayProps {
   activeBranch: number | null;
@@ -18,6 +51,14 @@ export function PalaceSightlineOverlay({
   phiArrowPaths,
   gridSize,
 }: PalaceSightlineOverlayProps) {
+  const mediaReducedMotion = usePrefersReducedMotion();
+  const reduceMotion = shouldReduceMotion || mediaReducedMotion;
+  const entryTransition = {
+    duration: reduceMotion ? 0 : SIGHTLINE_DURATION_S,
+    ease: SIGHTLINE_EASE,
+  };
+  const initialOpacity = reduceMotion ? false : { opacity: 0 };
+
   return (
     <>
       {/* Tam Phương Tứ Chính Sightlines (animate opacity only so non-scaling-stroke never breaks dasharray lengths) */}
@@ -25,6 +66,7 @@ export function PalaceSightlineOverlay({
         <>
           <svg
             data-testid="laso-sightlines"
+            data-reduced-motion={reduceMotion ? 'true' : 'false'}
             viewBox="0 0 400 400"
             preserveAspectRatio="none"
             aria-hidden="true"
@@ -37,39 +79,45 @@ export function PalaceSightlineOverlay({
               zIndex: 3,
             }}
           >
-            <g key={`sightlines-${activeBranch}`}>
+            <g
+              key={`sightlines-${activeBranch}`}
+              className={reduceMotion ? undefined : 'laso-sightline-enter'}
+            >
               <m.path
+                data-sightline="tam-hop-1"
                 d={sightlineData.tamHopPath1}
                 fill="none"
                 stroke="var(--vermilion-anchor)"
                 strokeWidth="1.5"
-                strokeOpacity={isPhiTinh ? '0.26' : '0.62'}
+                strokeOpacity={isPhiTinh ? '0.24' : '0.48'}
                 vectorEffect="non-scaling-stroke"
-                initial={shouldReduceMotion ? false : { opacity: 0 }}
+                initial={initialOpacity}
                 animate={{ opacity: 1 }}
-                transition={{ duration: shouldReduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+                transition={entryTransition}
               />
               <m.path
+                data-sightline="tam-hop-2"
                 d={sightlineData.tamHopPath2}
                 fill="none"
                 stroke="var(--vermilion-anchor)"
                 strokeWidth="1.5"
-                strokeOpacity={isPhiTinh ? '0.26' : '0.62'}
+                strokeOpacity={isPhiTinh ? '0.24' : '0.48'}
                 vectorEffect="non-scaling-stroke"
-                initial={shouldReduceMotion ? false : { opacity: 0 }}
+                initial={initialOpacity}
                 animate={{ opacity: 1 }}
-                transition={{ duration: shouldReduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+                transition={entryTransition}
               />
               <m.path
+                data-sightline="tam-hop-chord"
                 d={sightlineData.tamHopChord}
                 fill="none"
                 stroke="var(--vermilion-anchor)"
                 strokeWidth="1.1"
-                strokeOpacity={isPhiTinh ? '0.18' : '0.38'}
+                strokeOpacity={isPhiTinh ? '0.16' : '0.32'}
                 vectorEffect="non-scaling-stroke"
-                initial={shouldReduceMotion ? false : { opacity: 0 }}
+                initial={initialOpacity}
                 animate={{ opacity: 1 }}
-                transition={{ duration: shouldReduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+                transition={entryTransition}
               />
               <m.path
                 data-sightline="xung-chieu"
@@ -78,11 +126,11 @@ export function PalaceSightlineOverlay({
                 stroke="var(--jade-ink)"
                 strokeWidth="1.6"
                 strokeDasharray="5 4"
-                strokeOpacity={isPhiTinh ? '0.38' : '0.88'}
+                strokeOpacity={isPhiTinh ? '0.32' : '0.66'}
                 vectorEffect="non-scaling-stroke"
-                initial={shouldReduceMotion ? false : { opacity: 0 }}
+                initial={initialOpacity}
                 animate={{ opacity: 1 }}
-                transition={{ duration: shouldReduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+                transition={entryTransition}
               />
               <m.path
                 data-sightline="nhi-hop"
@@ -91,11 +139,11 @@ export function PalaceSightlineOverlay({
                 stroke="var(--elem-thuy)"
                 strokeWidth="1.35"
                 strokeDasharray="3 4"
-                strokeOpacity={isPhiTinh ? '0.28' : '0.68'}
+                strokeOpacity={isPhiTinh ? '0.24' : '0.52'}
                 vectorEffect="non-scaling-stroke"
-                initial={shouldReduceMotion ? false : { opacity: 0 }}
+                initial={initialOpacity}
                 animate={{ opacity: 1 }}
-                transition={{ duration: shouldReduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+                transition={entryTransition}
               />
             </g>
           </svg>
@@ -135,6 +183,7 @@ export function PalaceSightlineOverlay({
       {isPhiTinh && phiArrowPaths.length > 0 && (
         <svg
           data-testid="laso-phi-tinh-arrows"
+          data-reduced-motion={reduceMotion ? 'true' : 'false'}
           viewBox={`0 0 ${gridSize.w} ${gridSize.h}`}
           aria-hidden="true"
           style={{
@@ -189,7 +238,7 @@ export function PalaceSightlineOverlay({
               markerHeight="7"
               orient="auto-start-reverse"
             >
-              <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="var(--ink-deep)" />
+              <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="var(--sihua-ky-ink, var(--ink-deep))" />
             </marker>
           </defs>
           <g key={`phi-arrows-${activeBranch}`}>
@@ -201,7 +250,7 @@ export function PalaceSightlineOverlay({
                     ? 'var(--vermilion-anchor)'
                     : arc.transform === 'Hóa Khoa'
                       ? 'var(--elem-thuy)'
-                      : 'var(--ink-deep)';
+                      : 'var(--sihua-ky-ink, var(--ink-deep))';
               const markerId =
                 arc.transform === 'Hóa Lộc'
                   ? 'url(#vm-phi-arrow-loc)'
@@ -211,7 +260,7 @@ export function PalaceSightlineOverlay({
                       ? 'url(#vm-phi-arrow-khoa)'
                       : 'url(#vm-phi-arrow-ky)';
               return (
-                <path
+                <m.path
                   key={arc.key}
                   data-phi-kind={arc.kind}
                   data-phi-transform={arc.transform}
@@ -219,9 +268,12 @@ export function PalaceSightlineOverlay({
                   fill="none"
                   stroke={strokeColor}
                   strokeWidth={arc.kind === 'IN' ? '1.85' : '1.45'}
-                  strokeOpacity={arc.kind === 'IN' ? '0.88' : '0.72'}
+                  strokeOpacity={arc.kind === 'IN' ? '0.72' : '0.56'}
                   strokeDasharray={arc.kind === 'OUT' ? '5 3' : undefined}
                   markerEnd={markerId}
+                  initial={initialOpacity}
+                  animate={{ opacity: 1 }}
+                  transition={entryTransition}
                 />
               );
             })}

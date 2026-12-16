@@ -6,7 +6,7 @@ import type {
   WebTemporalViewModel,
   WebZiweiSheetViewModel,
 } from '../../types/viewModels';
-import { getSchoolShortLabel } from './palaceGeometry';
+import { formatThienBanSiloLabel, getSchoolShortLabel } from './palaceGeometry';
 
 export interface CenterThienBanProps {
   profileName: string;
@@ -38,11 +38,12 @@ export function CenterThienBan({
   focusedLocKyFlows,
 }: CenterThienBanProps) {
   const birth = temporal && describeTemporalBirth(temporal, birthHour);
+  const formattedSiloLabel = formatThienBanSiloLabel(sheet.siloLabelVi);
   return (
     <div className="laso-center">
       <div className="laso-center-content">
         {/* Concise Mobile Overview Thiên Bàn */}
-        <div className="laso-center-mobile-summary">
+        <div className="laso-center-mobile-summary laso-thienban-scrim">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px', flexWrap: 'wrap' }}>
             <span className="vm-badge vm-badge-vermilion" style={{ fontSize: '0.625rem', padding: '1px 5px' }}>
               THIÊN BÀN
@@ -83,11 +84,11 @@ export function CenterThienBan({
         </div>
 
         {/* Full Desktop / Full-Grid Thiên Bàn */}
-        <div className="laso-center-desktop-wrap">
+        <div className="laso-center-desktop-wrap laso-thienban-scrim" data-testid="thienban-scrim">
           <div>
             <div className="laso-center-kicker-row">
               <span className="vm-section-index">
-                LÁ SỐ 12 CUNG · {sheet.siloLabelVi.toUpperCase()}
+                LÁ SỐ 12 CUNG · {formattedSiloLabel}
               </span>
               {showScholarlyXRay ? (
                 <span className="sovana-badge">

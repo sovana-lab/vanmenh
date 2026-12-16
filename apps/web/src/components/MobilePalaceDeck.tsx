@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, PanelRightOpen } from 'lucide-react';
 import { collectDisplayMinorStars, getRelativePalaceShortName, getStarElement, SHA_STAR_NAMES } from '../lib/starMetadata';
 import type {
@@ -45,6 +45,42 @@ function resolveStarElement(
   if (explicit) return explicit;
   const normalized = starName.replace(/^(Lưu\s+|L\.)/i, '').trim();
   return getStarElement(normalized, branchIndex);
+}
+
+function getSihuaSealClass(sihua: string): string {
+  if (sihua === 'Hóa Lộc') return 'is-loc';
+  if (sihua === 'Hóa Quyền') return 'is-quyen';
+  if (sihua === 'Hóa Khoa') return 'is-khoa';
+  return 'is-ky';
+}
+
+function getSihuaSealStyle(sihua: string): CSSProperties {
+  if (sihua === 'Hóa Lộc') {
+    return {
+      background: 'var(--sihua-loc-bg)',
+      color: 'var(--sihua-loc-ink)',
+      border: '1px solid var(--sihua-loc-border)',
+    };
+  }
+  if (sihua === 'Hóa Quyền') {
+    return {
+      background: 'var(--sihua-quyen-bg)',
+      color: 'var(--sihua-quyen-ink)',
+      border: '1px solid var(--sihua-quyen-border)',
+    };
+  }
+  if (sihua === 'Hóa Khoa') {
+    return {
+      background: 'var(--sihua-khoa-bg)',
+      color: 'var(--sihua-khoa-ink)',
+      border: '1px solid var(--sihua-khoa-border)',
+    };
+  }
+  return {
+    background: 'var(--sihua-ky-bg)',
+    color: 'var(--sihua-ky-ink)',
+    border: '1px solid var(--sihua-ky-border)',
+  };
 }
 
 function PalaceMobileCard({
@@ -95,12 +131,13 @@ function PalaceMobileCard({
       style={{
         borderRadius: '12px',
         padding: '1rem',
-        borderWidth: isSelected || isActiveDaiHan ? '2px' : '1px',
+        borderWidth: isSelected || isActiveDaiHan ? '1.5px' : '1px',
         borderColor: isSelected
           ? 'var(--vermilion-anchor)'
           : isActiveDaiHan
             ? 'var(--astral-gold)'
-            : 'var(--border-fine)',
+            : 'var(--hairline-subtle, var(--border-fine))',
+        minWidth: 0,
       }}
     >
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.45rem' }}>
@@ -150,35 +187,44 @@ function PalaceMobileCard({
               {tag}
             </span>
           ))}
-          {palace.tuanTrung && <span className="vm-badge vm-badge-vermilion" style={{ fontSize: '0.72rem' }}>Tuần</span>}
-          {palace.trietLo && <span className="vm-badge vm-badge-vermilion" style={{ fontSize: '0.72rem' }}>Triệt</span>}
+          {palace.tuanTrung && <span className="tuan-triet-pill tuan">TUẦN</span>}
+          {palace.trietLo && <span className="tuan-triet-pill triet">TRIỆT</span>}
         </div>
       </div>
 
-      {/* Major Stars Row */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
+      {/* Major Stars Row — Clean 17px Display Typography + Element Dot + Inline Hóa Seal */}
+      <div className="vm-mobile-major-stars" data-testid="mobile-major-stars">
         {palace.voChinhDieu && (
-          <span className="vm-badge" style={{ fontSize: '0.84rem', fontWeight: 700 }}>
+          <span
+            className="laso-vcd-label"
+            style={{ fontSize: '0.84rem', fontWeight: 600 }}
+          >
             Vô Chính Diệu (mượn đối cung)
           </span>
         )}
-        {effectiveMajors.map((s) => (
-          <span
-            key={s.name}
-            className="vm-badge"
-            style={{ fontSize: '0.95rem', fontWeight: 700, padding: '0.3rem 0.65rem' }}
-          >
-            <span className={`elem-${resolveStarElement(s.name, starBranch, s.elementVi)}`}>
-              {s.name}
-              {s.brightness ? ` (${s.brightness})` : ''}
+        {effectiveMajors.map((s) => {
+          const elem = resolveStarElement(s.name, starBranch, s.elementVi);
+          return (
+            <span
+              key={s.name}
+              className={`vm-mobile-major-star elem-${elem}`}
+            >
+              <span className="vm-mobile-elem-dot" aria-hidden="true" />
+              <span>{s.name}</span>
+              {s.brightness && (
+                <span className="vm-mobile-major-brightness">({s.brightness})</span>
+              )}
+              {s.sihuaTransform && (
+                <span
+                  className={`mono laso-sihua-pill ${getSihuaSealClass(s.sihuaTransform)}`}
+                  style={getSihuaSealStyle(s.sihuaTransform)}
+                >
+                  {s.sihuaTransform}
+                </span>
+              )}
             </span>
-            {s.sihuaTransform && (
-              <span style={{ color: 'var(--vermilion-ink)', marginLeft: '0.25rem' }}>
-                · {s.sihuaTransform}
-              </span>
-            )}
-          </span>
-        ))}
+          );
+        })}
       </div>
 
       {/* 2-Column Readable Cát / Sát Split */}
@@ -197,8 +243,15 @@ function PalaceMobileCard({
                       style={{ fontWeight: s.sihuaTransform ? 700 : 500 }}
                     >
                       {s.name}
-                      {s.sihuaTransform ? ` [${s.sihuaTransform.replace('Hóa ', '')}]` : ''}
                     </span>
+                    {s.sihuaTransform && (
+                      <span
+                        className={`mono laso-sihua-pill ${getSihuaSealClass(s.sihuaTransform)}`}
+                        style={{ ...getSihuaSealStyle(s.sihuaTransform), marginLeft: '0.25rem' }}
+                      >
+                        {s.sihuaTransform.replace('Hóa ', '')}
+                      </span>
+                    )}
                   </span>
                 ))
               : '—'}
@@ -219,8 +272,15 @@ function PalaceMobileCard({
                         style={{ fontWeight: 600 }}
                       >
                         {s.name}
-                        {s.sihuaTransform ? ` [${s.sihuaTransform.replace('Hóa ', '')}]` : ''}
                       </span>
+                      {s.sihuaTransform && (
+                        <span
+                          className={`mono laso-sihua-pill ${getSihuaSealClass(s.sihuaTransform)}`}
+                          style={{ ...getSihuaSealStyle(s.sihuaTransform), marginLeft: '0.25rem' }}
+                        >
+                          {s.sihuaTransform.replace('Hóa ', '')}
+                        </span>
+                      )}
                     </span>
                   ))
                 : 'Ít sát tinh'}
@@ -240,7 +300,7 @@ function PalaceMobileCard({
         )}
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', borderTop: '1px solid var(--border-fine)', paddingTop: '0.55rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap', borderTop: '1px solid var(--hairline-subtle, var(--border-fine))', paddingTop: '0.55rem' }}>
         {!isPhiTinh ? (
           <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
             <span className={`elem-${resolveStarElement(palace.trangSinhLabel, palace.branchIndex)}`}>
