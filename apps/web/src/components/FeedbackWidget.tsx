@@ -126,10 +126,17 @@ export function InlineStarRatingBar({ chartContext, className }: InlineStarRatin
 
 export interface FeedbackWidgetProps {
   chartContext?: FeedbackChartContext | null;
+  /** Override automatic floating trigger suppression when an in-page footer trigger exists. */
+  showFloatingButton?: boolean;
 }
 
-export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
+export function FeedbackWidget({ chartContext, showFloatingButton }: FeedbackWidgetProps) {
   const [open, setOpen] = useState(false);
+  const [hasInPageTrigger, setHasInPageTrigger] = useState<boolean>(() => {
+    if (showFloatingButton !== undefined) return !showFloatingButton;
+    if (typeof document === 'undefined') return false;
+    return Boolean(document.querySelector('[data-testid="footer-feedback-link"]'));
+  });
   const [rating, setRating] = useState<number>(0);
   const [hoverRating, setHoverRating] = useState<number>(0);
   const [category, setCategory] = useState<FeedbackCategory>('chart_mismatch');
@@ -140,6 +147,33 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
   const [submitting, setSubmitting] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (showFloatingButton !== undefined) {
+      setHasInPageTrigger(!showFloatingButton);
+      return;
+    }
+    if (typeof document === 'undefined') return;
+    const syncInPageTrigger = () => {
+      const found = Boolean(document.querySelector('[data-testid="footer-feedback-link"]'));
+      setHasInPageTrigger((prev) => (prev === found ? prev : found));
+    };
+    syncInPageTrigger();
+    if (typeof MutationObserver === 'undefined') return;
+    let rafId = 0;
+    const observer = new MutationObserver(() => {
+      if (rafId !== 0) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        syncInPageTrigger();
+      });
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+    };
+  }, [showFloatingButton]);
 
   useEffect(() => {
     const onOpen = (ev: Event) => {
@@ -216,24 +250,28 @@ export function FeedbackWidget({ chartContext }: FeedbackWidgetProps) {
     }
   };
 
+  const shouldRenderFloatingFab = showFloatingButton ?? !hasInPageTrigger;
+
   return (
     <>
-      {/* Always-accessible Floating Action Button (compact icon-only circle on <640px mobile, pill on sm: desktop) */}
-      <button
-        type="button"
-        data-testid="floating-feedback-btn"
-        onClick={() => {
-          setSubmittedRef(null);
-          setErrorText(null);
-          setIncludeChartContext(false);
-          setOpen(true);
-        }}
-        className="vm-print-hide print:hidden fixed right-3 bottom-3 mb-[env(safe-area-inset-bottom)] sm:right-4 sm:bottom-4 sm:mb-0 z-40 inline-flex h-11 w-11 sm:h-auto sm:w-auto sm:min-h-[44px] items-center justify-center sm:gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)]/95 p-0 sm:px-2.5 sm:py-1.5 text-sm font-medium text-[var(--ink-secondary)] shadow-sm opacity-80 transition-opacity hover:opacity-100 hover:text-[var(--ink-deep)] cursor-pointer"
-        aria-label="Góp ý"
-      >
-        <MessageSquareHeart size={16} className="text-[var(--ink-muted)] sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-        <span className="sr-only sm:not-sr-only">Góp ý</span>
-      </button>
+      {/* Fallback Desktop Floating Trigger — suppressed whenever an in-page footer trigger exists, and always hidden on mobile (<640px) */}
+      {shouldRenderFloatingFab && (
+        <button
+          type="button"
+          data-testid="floating-feedback-btn"
+          onClick={() => {
+            setSubmittedRef(null);
+            setErrorText(null);
+            setIncludeChartContext(false);
+            setOpen(true);
+          }}
+          className="vm-print-hide print:hidden hidden sm:inline-flex fixed right-4 bottom-5 z-40 min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-[13px] font-medium text-[var(--ink-secondary)] shadow-sm transition-colors hover:border-[var(--astral-gold-border)] hover:text-[var(--ink-deep)] cursor-pointer"
+          aria-label="Góp ý"
+        >
+          <MessageSquareHeart size={15} className="text-[var(--ink-muted)] shrink-0" aria-hidden="true" />
+          <span>Góp ý</span>
+        </button>
+      )}
 
       {open && (
         <div

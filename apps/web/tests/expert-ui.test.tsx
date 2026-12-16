@@ -306,7 +306,8 @@ describe('Mobile-First Expert Reading UI Suite', () => {
     expect(screen.getByText(/Cơ Nguyệt Đồng Lương/)).toBeTruthy();
     expect(screen.getByText(/Mức rủi ro 56%/)).toBeTruthy();
     expect(screen.getByText(/Đối Chiếu 3 Năm Gần Nhất/)).toBeTruthy();
-    expect(screen.getByText(/Mở miễn phí đủ 12\/12 tháng/)).toBeTruthy();
+    expect(screen.getByText(/12 Lưu Nguyệt năm 2026/)).toBeTruthy();
+    expect(screen.queryByText(/Mở miễn phí đủ 12\/12 tháng/)).toBeNull();
 
     // Progressive disclosure for remaining 7 scores
     fireEvent.click(screen.getByRole('button', { name: /Xem tiếp chỉ số 7 cung còn lại/i }));

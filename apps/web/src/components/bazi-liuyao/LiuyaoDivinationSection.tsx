@@ -1,4 +1,4 @@
-import { Suspense, type ComponentType } from 'react';
+import { Suspense, useState, type ComponentType } from 'react';
 import { ArrowRight, ChevronDown, ChevronUp, Clock } from 'lucide-react';
 import { sacredAudio } from '../../lib/sacredAudio';
 import type { LiuyaoLineValue, WebLiuyaoViewModel } from '../../types/viewModels';
@@ -43,9 +43,11 @@ export function LiuyaoDivinationSection({
   JournalComponent,
 }: LiuyaoDivinationSectionProps) {
   const verdict = buildPlainLiuyaoVerdict(liuyao, inquiryTopic.trim());
+  const [coinSessionProgress, setCoinSessionProgress] = useState(0);
 
   const handleReplay = onReplayLiuyaoLines
     ? (lines: readonly LiuyaoLineValue[], question: string) => {
+        setCoinSessionProgress(0);
         onChangeInquiryTopic(question);
         onReplayLiuyaoLines(lines);
         onOpenDetailTable();
@@ -83,10 +85,31 @@ export function LiuyaoDivinationSection({
               ' (Quẻ Tĩnh)'
             )}
           </h3>
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              gap: '0.5rem',
+              marginTop: '0.45rem',
+            }}
+          >
+            <span
+              data-testid="liuyao-active-cast-badge"
+              className={`vm-badge ${
+                castMode === 'mai-hoa' ? 'vm-badge-gold' : 'vm-badge-consensus'
+              }`}
+              style={{ fontSize: '0.75rem' }}
+            >
+              {castMode === 'mai-hoa'
+                ? 'Quẻ Mai Hoa theo thời khắc hiện tại · 6/6 hào'
+                : 'Quẻ gieo 3 đồng xu · 6/6 hào'}
+            </span>
+          </div>
           <p
             className="mono"
             style={{
-              margin: '0.35rem 0 0',
+              margin: '0.4rem 0 0',
               fontSize: '0.75rem',
               color: 'var(--ink-muted)',
               display: 'flex',
@@ -109,25 +132,29 @@ export function LiuyaoDivinationSection({
           </p>
         </div>
 
-        {/* Question Context Input ABOVE the Coin Cast Button */}
-        <div style={{ maxWidth: '560px' }}>
+        {/* Question Context Input aligned full-width with mindfulness strip & ritual tray below */}
+        <div data-testid="liuyao-question-wrap" className="w-full min-w-0">
           <label className="vm-label" htmlFor="liuyao-question-input">
             <span>Câu hỏi muốn gieo quẻ (tùy chọn)</span>
           </label>
           <input
             id="liuyao-question-input"
             type="text"
-            className="vm-input"
+            className="vm-input w-full min-h-[44px]"
             placeholder="Nhập câu hỏi cần gieo quẻ..."
             value={inquiryTopic}
             onChange={(e) => onChangeInquiryTopic(e.target.value)}
-            style={{ marginTop: '0.3rem' }}
+            style={{ marginTop: '0.3rem', width: '100%' }}
           />
         </div>
 
         {/* Interactive 3D Bronze Coin Toss Ritual & Instant Cast */}
         <LiuyaoCoinRitual3D
+          castMode={castMode}
+          activeLines={liuyao.linesBottomToTop}
+          onProgressChange={setCoinSessionProgress}
           onCompleteLines={(lines) => {
+            setCoinSessionProgress(0);
             if (onReplayLiuyaoLines) {
               onReplayLiuyaoLines(lines);
             } else {
@@ -136,6 +163,7 @@ export function LiuyaoDivinationSection({
             onOpenDetailTable();
           }}
           onCastMaiHoa={() => {
+            setCoinSessionProgress(0);
             sacredAudio.playBellHarmonic();
             onCastMaiHoa();
           }}
@@ -143,6 +171,16 @@ export function LiuyaoDivinationSection({
 
         {/* Clean 3-Line Plain-Vietnamese Hexagram Verdict Summary */}
         <div className="vm-liuyao-verdict" aria-label="Tóm tắt ý nghĩa quẻ Chu Dịch">
+          {coinSessionProgress > 0 && coinSessionProgress < 6 && (
+            <p
+              data-testid="liuyao-verdict-pending-notice"
+              className="m-0 mb-1 rounded-sm border border-[var(--astral-gold-border)] bg-[var(--bg-recessed)] px-3 py-2 text-[13px] text-[var(--ink-secondary)]"
+            >
+              {castMode === 'mai-hoa'
+                ? `Đang hiển thị quẻ Mai Hoa hiện tại (6/6 hào) — phiên tung xu mới đang ở ${coinSessionProgress}/6 hào, hoàn tất 6 hào sẽ thay thế luận giải phía dưới.`
+                : `Đang hiển thị quẻ trước đó (6/6 hào) — phiên tung xu mới đang ở ${coinSessionProgress}/6 hào, hoàn tất 6 hào sẽ cập nhật luận giải phía dưới.`}
+            </p>
+          )}
           {inquiryTopic.trim() && (
             <p className="vm-liuyao-verdict-row">
               <strong>Việc đang hỏi:</strong> {inquiryTopic.trim()}
@@ -208,7 +246,8 @@ export function LiuyaoDivinationSection({
         <div>
           <button
             type="button"
-            className="vm-btn vm-btn-sm"
+            className="vm-btn vm-btn-sm min-h-[44px]"
+            style={{ minHeight: '44px' }}
             aria-expanded={detailTableOpen}
             onClick={() => {
               sacredAudio.playWoodblockTap();

@@ -1,12 +1,14 @@
 import { Component, useContext, useState, type ReactNode } from 'react';
 import {
+  ArrowUpRight,
+  BookOpen,
   CheckCircle2,
   Compass,
   Loader2,
+  MessageSquare,
   Printer,
   RotateCcw,
   Send,
-  Sparkles,
 } from 'lucide-react';
 import {
   askExpertQuestion,
@@ -38,6 +40,24 @@ export interface ExpertQaTabProps {
 
 const AI_OFFLINE_FRIENDLY_NOTE =
   'AI mở rộng cần kết nối máy chủ AI; phần trả lời theo lá số phía trên luôn hoạt động ngay lập tức.';
+
+/**
+ * Normalizes topic hints and palace citations so orphan leading separators (`|`, `·`)
+ * never render and palace references (`Cung Quan Lộc`, etc.) are cleanly capitalized.
+ */
+export function formatExpertPalaceCopy(raw: string): string {
+  const segments = raw
+    .split(/[|·•]/)
+    .map((segment) => segment.trim())
+    .filter(Boolean);
+  if (segments.length === 0) return '';
+  const joined = segments.join(' · ');
+  const normalizedPalaces = joined.replace(
+    /(^|(?:·|:)\s*)cung(?=\s+\S)/gu,
+    '$1Cung',
+  );
+  return normalizedPalaces.charAt(0).toUpperCase() + normalizedPalaces.slice(1);
+}
 
 class AiCardErrorBoundary extends Component<
   { children: ReactNode },
@@ -90,6 +110,15 @@ export function ExpertQaTab({
   const [history, setHistory] = useState<WebExpertQaAnswer[]>([]);
 
   const activeTopicMeta = topics.find((t) => t.id === selectedTopic) ?? topics[0];
+  const formattedTopicHint = activeTopicMeta ? formatExpertPalaceCopy(activeTopicMeta.hintVi) : '';
+  const loadingFocusLabel = [
+    activeTopicMeta?.focusPalaceName
+      ? formatExpertPalaceCopy(activeTopicMeta.focusPalaceName)
+      : '',
+    activeTopicMeta?.focusBranchVi?.trim() ? `(${activeTopicMeta.focusBranchVi.trim()})` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   const runAsk = async (textToAsk: string, explicitTopic?: WebExpertQaTopicId) => {
     const clean = textToAsk.trim();
@@ -147,10 +176,10 @@ export function ExpertQaTab({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[880px] flex-col gap-4">
+    <div className="mx-auto flex w-full min-w-0 max-w-[880px] flex-col gap-5">
       {/* Flat Editorial Ask Section */}
       <section
-        className="vm-qa-form-card border-b border-[var(--border-fine)] pb-6"
+        className="vm-qa-form-card min-w-0 border-b border-[var(--border-fine)] pb-6"
         aria-labelledby="expert-qa-heading"
       >
         <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2">
@@ -187,16 +216,20 @@ export function ExpertQaTab({
         </div>
 
         {/* Compact Inline Chart-Aware Hint */}
-        {activeTopicMeta && (
-          <p className="mt-3 mb-0 border-l-2 border-[var(--border-strong)] pl-3 text-[13.5px] leading-relaxed text-[var(--ink-secondary)]">
-            {activeTopicMeta.hintVi}
+        {formattedTopicHint && (
+          <p
+            data-testid="expert-qa-topic-hint"
+            className="mt-3.5 mb-0 flex items-start gap-2 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)]/60 px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[var(--ink-secondary)]"
+          >
+            <BookOpen size={14} className="mt-1 shrink-0 text-[var(--ink-muted)]" aria-hidden="true" />
+            <span className="min-w-0 break-words">{formattedTopicHint}</span>
           </p>
         )}
 
         {/* Personalized Suggested Questions */}
         {suggestedQuestions.length > 0 && (
           <div className="mt-4">
-            <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+            <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
               Gợi ý theo lá số của bạn
             </div>
             <div className="flex flex-wrap gap-2">
@@ -206,10 +239,10 @@ export function ExpertQaTab({
                   type="button"
                   disabled={loading}
                   onClick={() => handlePickSuggested(sq.topicId, sq.questionVi)}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3 py-2 text-left text-[13.5px] font-medium text-[var(--ink-deep)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-recessed)] disabled:opacity-50 cursor-pointer"
+                  className="inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3.5 py-2 text-left text-[13.5px] font-medium text-[var(--ink-deep)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-recessed)] disabled:opacity-50 cursor-pointer"
                 >
-                  <Sparkles size={14} className="shrink-0 text-[var(--ink-muted)]" aria-hidden="true" />
-                  <span>{sq.labelVi}</span>
+                  <ArrowUpRight size={14} className="shrink-0 text-[var(--ink-muted)]" aria-hidden="true" />
+                  <span className="min-w-0 break-words">{formatExpertPalaceCopy(sq.labelVi)}</span>
                 </button>
               ))}
             </div>
@@ -261,11 +294,11 @@ export function ExpertQaTab({
           className="vm-print-hide rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] px-4 py-1"
         >
           <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 py-2.5 text-sm font-semibold text-[var(--ink-deep)]">
-            <span className="inline-flex items-center gap-1.5">
-              <Sparkles size={15} className="shrink-0 text-[var(--astral-gold-ink)]" aria-hidden="true" />
+            <span className="inline-flex items-center gap-2">
+              <MessageSquare size={15} className="shrink-0 text-[var(--ink-muted)]" aria-hidden="true" />
               <span>Mở rộng cùng AI Thầy Số</span>
             </span>
-            <span className="text-xs font-normal text-[var(--ink-muted)]">Tùy chọn</span>
+            <span className="text-xs font-normal text-[var(--ink-secondary)]">Tùy chọn</span>
           </summary>
           {showAi && (
             <div className="space-y-3 pb-4 pt-1">
@@ -292,7 +325,7 @@ export function ExpertQaTab({
           <div className="flex flex-col items-center text-center">
             <Loader2 size={28} className="mb-3 animate-spin text-[var(--ink-deep)]" aria-hidden="true" />
             <strong className="mb-3 text-base text-[var(--ink-deep)]">
-              Đang xét {activeTopicMeta?.focusPalaceName} ({activeTopicMeta?.focusBranchVi})...
+              Đang xét {loadingFocusLabel || 'lá số'}...
             </strong>
             <div className="flex w-full max-w-[420px] flex-col gap-2 text-left text-sm text-[var(--ink-secondary)]">
               <div className="flex items-center gap-2">
@@ -328,7 +361,9 @@ export function ExpertQaTab({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="m-0 text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-              CHUYÊN GIA TRẢ LỜI · {activeAnswer.topicLabelVi.toUpperCase()}
+              {['CHUYÊN GIA TRẢ LỜI', activeAnswer.topicLabelVi.trim().toUpperCase()]
+                .filter(Boolean)
+                .join(' · ')}
             </p>
             <span className="text-xs font-semibold text-[var(--jade-ink)]">Đã luận xong</span>
           </div>
@@ -381,7 +416,8 @@ export function ExpertQaTab({
                   >
                     <Compass size={14} aria-hidden="true" />
                     <span>
-                      Soi cung {fp.palaceName} ({fp.branchVi})
+                      Soi Cung {fp.palaceName.trim()}
+                      {fp.branchVi?.trim() ? ` (${fp.branchVi.trim()})` : ''}
                     </span>
                   </button>
                 ))}
@@ -449,7 +485,9 @@ export function ExpertQaTab({
                 )}
               >
                 <strong className="truncate text-[var(--ink-deep)]">
-                  {item.topicLabelVi} · {item.questionEchoVi.slice(0, 72)}
+                  {[item.topicLabelVi.trim(), item.questionEchoVi.trim().slice(0, 72)]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </strong>
                 <span className="shrink-0 font-code text-xs text-[var(--ink-muted)]">{item.code}</span>
               </button>

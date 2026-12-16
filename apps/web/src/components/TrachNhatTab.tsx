@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type FormEvent, type MouseEvent } from 'react';
 import {
   AlertTriangle,
+  Calendar,
   CalendarCheck,
   Check,
+  CheckCircle2,
   Clock,
+  Compass,
   Copy,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
 } from 'lucide-react';
 import {
   fetchTrachNhat,
@@ -42,6 +44,8 @@ export const TRACH_NHAT_ACTIVITIES: readonly ActivityOption[] = [
   { slug: 'xuat-hanh', label: 'Xuất hành' },
   { slug: 'giao-dich', label: 'Giao dịch' },
 ] as const;
+
+export const TRACH_NHAT_RANGE_PRESETS = [7, 14, 30, 90] as const;
 
 const MAX_SPAN_DAYS = 93;
 const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -86,10 +90,21 @@ function computeSpanDays(startDate: string, endDate: string): number | null {
   return Math.round((eMs - sMs) / 86_400_000) + 1;
 }
 
-function formatViDisplayDate(isoDate: string): string {
+export function formatViDisplayDate(isoDate: string): string {
   const m = ISO_DATE_RE.exec(isoDate);
-  if (!m) return isoDate;
+  if (!m) return isoDate || 'dd/mm/yyyy';
   return `${m[3]}/${m[2]}/${m[1]}`;
+}
+
+function openNativeDatePicker(e: MouseEvent<HTMLInputElement>): void {
+  const input = e.currentTarget as HTMLInputElement & { showPicker?: () => void };
+  if (typeof input.showPicker === 'function') {
+    try {
+      input.showPicker();
+    } catch {
+      // Ignore browsers or test environments that block programmatic showPicker()
+    }
+  }
 }
 
 function tierToneClass(tier: WebTrachNhatTierVi): string {
@@ -103,7 +118,11 @@ export type TrachNhatTierFilter = 'all' | 'auspicious' | 'neutral_plus';
 
 export function TrachNhatTab({ profile }: TrachNhatTabProps) {
   const [initialRange] = useState(() => getDefaultVietnamDateRange());
-  const hasValidBirthDate = Boolean(profile.hasBirthDate);
+  const hasValidBirthDate =
+    profile.hasBirthDate !== false &&
+    profile.id !== 'blank' &&
+    Number.isFinite(profile.year) &&
+    profile.year >= 1900;
   const [queryMode, setQueryMode] = useState<TrachNhatQueryMode>('range');
   const [singleDate, setSingleDate] = useState<string>(() => initialRange.startDate);
   const [usePersonalProfile, setUsePersonalProfile] = useState<boolean>(hasValidBirthDate);
@@ -117,6 +136,7 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedDayIso, setSelectedDayIso] = useState<string | null>(null);
+  const [focusNonce, setFocusNonce] = useState<number>(0);
   const [copiedDigest, setCopiedDigest] = useState<boolean>(false);
 
   const validateDates = useCallback((sDate: string, eDate: string): string | null => {
@@ -135,6 +155,7 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
 
   const effectiveStartDate = queryMode === 'single' ? singleDate : startDate;
   const effectiveEndDate = queryMode === 'single' ? singleDate : endDate;
+  const currentSpanDays = queryMode === 'range' ? computeSpanDays(startDate, endDate) : 1;
 
   useEffect(() => {
     const validationErr = validateDates(effectiveStartDate, effectiveEndDate);
@@ -191,7 +212,7 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
     validateDates,
   ]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     const validationErr = validateDates(effectiveStartDate, effectiveEndDate);
     if (validationErr) {
@@ -203,6 +224,7 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
 
   const applyQuickSpan = (days: number) => {
     const base = ISO_DATE_RE.test(startDate) ? startDate : getDefaultVietnamDateRange().startDate;
+    setQueryMode('range');
     setStartDate(base);
     setEndDate(addDaysToIso(base, days - 1));
   };
@@ -216,12 +238,28 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
     }
   };
 
-  const handleFocusDay = (dayIso: string) => {
-    setSelectedDayIso(dayIso);
-    const el = document.getElementById(`vm-tn-day-${dayIso}`);
+  useEffect(() => {
+    if (!selectedDayIso || focusNonce === 0) return;
+    const el = document.getElementById(`vm-tn-day-${selectedDayIso}`);
     if (el && typeof el.scrollIntoView === 'function') {
       el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
+  }, [selectedDayIso, focusNonce, tierFilter]);
+
+  const handleFocusDay = (dayIso: string) => {
+    setSelectedDayIso(dayIso);
+    if (report && tierFilter !== 'all') {
+      const target = report.days.find((d) => d.date === dayIso);
+      const isVisible =
+        target &&
+        (tierFilter === 'auspicious'
+          ? target.tierVi === 'Đại Cát' || target.tierVi === 'Thuận Lợi'
+          : tierToneClass(target.tierVi) !== 'is-hung');
+      if (!isVisible) {
+        setTierFilter('all');
+      }
+    }
+    setFocusNonce((n) => n + 1);
   };
 
   const activeActivityLabel =
@@ -229,249 +267,324 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
 
   return (
     <div
-      className="vm-workspace-column vm-tn-root"
+      className="vm-workspace-column vm-tn-root min-w-0 max-w-full"
       role="tabpanel"
       aria-labelledby="trach-nhat-heading"
     >
-      {/* Header & Controls Card */}
-      <section className="vm-expert-card">
-        <p className="vm-kicker-label">TRẠCH NHẬT CÁ NHÂN HÓA · HIỆP KỶ BIỆN PHƯƠNG THƯ</p>
-        <h2 id="trach-nhat-heading" className="vm-expert-h2">
-          Chọn Ngày Tốt Theo Bản Mệnh
-        </h2>
-        <p className="vm-reading-prose" style={{ fontSize: '0.96rem', color: 'var(--ink-secondary)' }}>
-          Đánh giá từng ngày theo <strong>12 Trực</strong> (Kiến Trừ), <strong>28 Tú</strong> (Nhị Thập Bát Tú),{' '}
-          <strong>Hoàng Đạo – Hắc Đạo</strong>, <strong>6 Giờ Hoàng Đạo</strong> và tự động lọc xung khắc Thái Tuế,
-          Nhật Chi, Kỵ Thần theo lá số của bạn.
-        </p>
+      {/* Compact Editorial Header & 2-Row Filter Toolbar */}
+      <section
+        className="vm-expert-card min-w-0"
+        style={{ paddingTop: '0.35rem', paddingBottom: '0.85rem' }}
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <div className="min-w-0">
+            <p className="vm-kicker-label" style={{ marginBottom: '0.15rem' }}>
+              TRẠCH NHẬT · HIỆP KỶ BIỆN PHƯƠNG THƯ
+            </p>
+            <h2 id="trach-nhat-heading" className="vm-expert-h2" style={{ margin: 0 }}>
+              Chọn Ngày Tốt Theo Bản Mệnh
+            </h2>
+          </div>
 
-        {report?.personalProfile && (
-          <div className="vm-tn-profile-pills" aria-label="Thông số bản mệnh đang đối chiếu">
-            <span className="vm-tn-meta-pill">
-              Tuổi: <strong>{report.personalProfile.natalYearCanChi}</strong>
-            </span>
-            <span className="vm-tn-meta-pill">
-              Nhật trụ: <strong>{report.personalProfile.natalDayCanChi}</strong>
-            </span>
-            <span className="vm-tn-meta-pill">
-              Dụng Thần: <strong>{report.personalProfile.dungThanElementVi}</strong>
-            </span>
-            <span className="vm-tn-meta-pill">
-              Hỷ Thần: <strong>{report.personalProfile.hyThanElementVi}</strong>
-            </span>
-            {report.personalProfile.menhBranchVi && (
-              <span className="vm-tn-meta-pill">
-                Cung Mệnh: <strong>{report.personalProfile.menhBranchVi}</strong>
+          {report?.personalProfile && (
+            <div
+              className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-ink-secondary"
+              aria-label="Thông số bản mệnh đang đối chiếu"
+              data-testid="trach-nhat-profile-summary"
+            >
+              <span>
+                Tuổi <strong className="font-semibold text-ink">{report.personalProfile.natalYearCanChi}</strong>
               </span>
-            )}
-          </div>
-        )}
-
-        <form className="vm-tn-form" onSubmit={handleSubmit}>
-          <div className="vm-tn-field-group">
-            <span className="vm-tn-field-label" id="vm-tn-mode-label">
-              Chế độ tra cứu
-            </span>
-            <div
-              className="vm-tn-quick-ranges"
-              role="group"
-              aria-labelledby="vm-tn-mode-label"
-            >
-              <button
-                type="button"
-                aria-pressed={queryMode === 'range'}
-                className={`vm-btn vm-btn-sm ${queryMode === 'range' ? 'vm-btn-primary' : 'vm-tn-range-btn'}`}
-                onClick={() => setQueryMode('range')}
-                data-testid="trach-nhat-mode-range"
-              >
-                Tìm trong khoảng ngày
-              </button>
-              <button
-                type="button"
-                aria-pressed={queryMode === 'single'}
-                className={`vm-btn vm-btn-sm ${queryMode === 'single' ? 'vm-btn-primary' : 'vm-tn-range-btn'}`}
-                onClick={() => setQueryMode('single')}
-                data-testid="trach-nhat-mode-single"
-              >
-                Đánh giá 1 ngày cụ thể
-              </button>
+              <span aria-hidden="true" className="text-ink-muted">·</span>
+              <span>
+                Nhật trụ <strong className="font-semibold text-ink">{report.personalProfile.natalDayCanChi}</strong>
+              </span>
+              <span aria-hidden="true" className="text-ink-muted">·</span>
+              <span>
+                Dụng Thần <strong className="font-semibold text-ink">{report.personalProfile.dungThanElementVi}</strong>
+              </span>
+              <span aria-hidden="true" className="text-ink-muted">·</span>
+              <span>
+                Hỷ Thần <strong className="font-semibold text-ink">{report.personalProfile.hyThanElementVi}</strong>
+              </span>
+              {report.personalProfile.menhBranchVi && (
+                <>
+                  <span aria-hidden="true" className="text-ink-muted">·</span>
+                  <span>
+                    Cung Mệnh <strong className="font-semibold text-ink">{report.personalProfile.menhBranchVi}</strong>
+                  </span>
+                </>
+              )}
             </div>
-          </div>
-
-          <div className="vm-tn-field-group">
-            <span className="vm-tn-field-label" id="vm-tn-activity-label">
-              1. Chọn mục đích sự việc
-            </span>
-            <div
-              className="vm-tn-activity-grid"
-              role="group"
-              aria-labelledby="vm-tn-activity-label"
-            >
-              {TRACH_NHAT_ACTIVITIES.map((opt) => (
-                <button
-                  key={opt.slug}
-                  type="button"
-                  aria-pressed={activity === opt.slug}
-                  className={`vm-tn-activity-chip ${activity === opt.slug ? 'active' : ''}`}
-                  onClick={() => setActivity(opt.slug)}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {queryMode === 'single' ? (
-            <>
-              <div className="vm-tn-date-row">
-                <label className="vm-tn-date-field" htmlFor="vm-trach-nhat-single">
-                  <span className="vm-tn-field-label">Chọn ngày cần đánh giá</span>
-                  <input
-                    id="vm-trach-nhat-single"
-                    type="date"
-                    className="vm-input vm-tn-date-input"
-                    min="1900-01-01"
-                    max="2100-12-31"
-                    value={singleDate}
-                    onChange={(e) => setSingleDate(e.target.value)}
-                    required
-                  />
-                </label>
-
-                <div className="vm-tn-submit-wrap">
-                  <button
-                    type="submit"
-                    className="vm-btn vm-btn-primary vm-tn-submit-btn"
-                    disabled={loading}
-                  >
-                    {loading ? (
-                      <RefreshCw size={16} aria-hidden="true" />
-                    ) : (
-                      <CalendarCheck size={16} aria-hidden="true" />
-                    )}
-                    <span>{loading ? 'Đang chấm điểm...' : 'Đánh Giá Ngày Này'}</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="vm-tn-quick-ranges" role="group" aria-label="Chọn nhanh ngày">
-                <button
-                  type="button"
-                  className="vm-btn vm-btn-sm vm-tn-range-btn"
-                  onClick={() => setSingleDate(getDefaultVietnamDateRange().startDate)}
-                >
-                  Hôm nay
-                </button>
-                <button
-                  type="button"
-                  className="vm-btn vm-btn-sm vm-tn-range-btn"
-                  onClick={() => setSingleDate(addDaysToIso(getDefaultVietnamDateRange().startDate, 1))}
-                >
-                  Ngày mai
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="vm-tn-date-row">
-                <label className="vm-tn-date-field" htmlFor="vm-trach-nhat-start">
-                  <span className="vm-tn-field-label">Từ ngày</span>
-                  <input
-                    id="vm-trach-nhat-start"
-                    type="date"
-                    className="vm-input vm-tn-date-input"
-                    min="1900-01-01"
-                    max="2100-12-31"
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    required
-                  />
-                </label>
-
-                <label className="vm-tn-date-field" htmlFor="vm-trach-nhat-end">
-                  <span className="vm-tn-field-label">Đến ngày (tối đa {MAX_SPAN_DAYS} ngày)</span>
-                  <input
-                    id="vm-trach-nhat-end"
-                    type="date"
-                    className="vm-input vm-tn-date-input"
-                    min="1900-01-01"
-                    max="2100-12-31"
-                    value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                    required
-                  />
-                </label>
-
-                <div className="vm-tn-submit-wrap">
-                  <button
-                    type="submit"
-                    className="vm-btn vm-btn-primary vm-tn-submit-btn"
-                    disabled={loading}
-                  >
-                    {loading ? (
-                      <RefreshCw size={16} aria-hidden="true" />
-                    ) : (
-                      <CalendarCheck size={16} aria-hidden="true" />
-                    )}
-                    <span>{loading ? 'Đang tính lịch...' : 'Xem Ngày Tốt'}</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="vm-tn-quick-ranges" role="group" aria-label="Chọn nhanh khoảng ngày">
-                <button
-                  type="button"
-                  className="vm-btn vm-btn-sm vm-tn-range-btn"
-                  onClick={() => applyQuickSpan(7)}
-                >
-                  7 ngày
-                </button>
-                <button
-                  type="button"
-                  className="vm-btn vm-btn-sm vm-tn-range-btn"
-                  onClick={() => applyQuickSpan(14)}
-                >
-                  14 ngày
-                </button>
-                <button
-                  type="button"
-                  className="vm-btn vm-btn-sm vm-tn-range-btn"
-                  onClick={() => applyQuickSpan(30)}
-                >
-                  30 ngày
-                </button>
-              </div>
-            </>
           )}
+        </div>
 
-          <label
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              fontSize: '0.9rem',
-              color: 'var(--ink-secondary)',
-              cursor: hasValidBirthDate ? 'pointer' : 'not-allowed',
-              marginTop: '0.25rem',
-            }}
+        <form
+          className="vm-tn-form"
+          onSubmit={handleSubmit}
+          style={{ gap: '0.6rem', marginTop: '0.65rem' }}
+        >
+          <div
+            className="flex flex-col gap-2 rounded-xl border border-hairline bg-surface p-2.5 sm:p-3 min-w-0 max-w-full"
+            data-testid="trach-nhat-toolbar"
           >
-            <input
-              type="checkbox"
-              checked={usePersonalProfile && hasValidBirthDate}
-              disabled={!hasValidBirthDate}
-              onChange={(e) => setUsePersonalProfile(e.target.checked)}
-              data-testid="trach-nhat-personal-toggle"
-            />
-            <span>
-              {hasValidBirthDate
-                ? 'Đối chiếu theo bản mệnh (Dụng/Hỷ/Kỵ Thần & xung tuổi)'
-                : 'Đang xem chế độ tổng quát (nhập ngày sinh để đối chiếu bản mệnh)'}
-            </span>
-          </label>
+            {/* Row 1: Scrollable Activity Segmented Bar + Compact Range Presets */}
+            <div
+              className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 min-w-0"
+              data-testid="trach-nhat-toolbar-row-1"
+            >
+              <div
+                className="flex items-center gap-1 overflow-x-auto max-w-full min-w-0 flex-1 rounded-lg border border-hairline bg-canvas p-1"
+                role="group"
+                aria-label="Chọn mục đích sự việc"
+                data-testid="trach-nhat-activity-bar"
+              >
+                <Compass
+                  size={15}
+                  aria-hidden="true"
+                  className="ml-1.5 mr-0.5 shrink-0 text-ink-muted"
+                />
+                {TRACH_NHAT_ACTIVITIES.map((opt) => {
+                  const isActive = activity === opt.slug;
+                  return (
+                    <button
+                      key={opt.slug}
+                      type="button"
+                      aria-pressed={isActive}
+                      className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-[13px] font-semibold border transition-colors cursor-pointer ${
+                        isActive
+                          ? 'bg-vermilion-soft text-vermilion-ink border-vermilion-border'
+                          : 'bg-transparent text-ink-secondary border-transparent hover:bg-recessed hover:text-ink'
+                      }`}
+                      onClick={() => setActivity(opt.slug)}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div
+                className="flex items-center gap-0.5 overflow-x-auto max-w-full shrink-0 rounded-lg border border-hairline bg-canvas p-1"
+                role="group"
+                aria-label="Chọn nhanh khoảng ngày"
+                data-testid="trach-nhat-range-presets"
+              >
+                <button
+                  type="button"
+                  aria-pressed={queryMode === 'single'}
+                  className={`min-h-[44px] min-w-[44px] shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] font-semibold tabular-nums border transition-colors cursor-pointer ${
+                    queryMode === 'single'
+                      ? 'bg-gold-soft text-gold-ink border-gold-border'
+                      : 'bg-transparent text-ink-secondary border-transparent hover:bg-recessed hover:text-ink'
+                  }`}
+                  onClick={() => setQueryMode('single')}
+                  data-testid="trach-nhat-mode-single"
+                >
+                  1 ngày
+                </button>
+                {TRACH_NHAT_RANGE_PRESETS.map((days) => {
+                  const isActive = queryMode === 'range' && currentSpanDays === days;
+                  return (
+                    <button
+                      key={days}
+                      type="button"
+                      aria-pressed={isActive}
+                      className={`min-h-[44px] min-w-[44px] shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] font-semibold tabular-nums border transition-colors cursor-pointer ${
+                        isActive
+                          ? 'bg-gold-soft text-gold-ink border-gold-border'
+                          : 'bg-transparent text-ink-secondary border-transparent hover:bg-recessed hover:text-ink'
+                      }`}
+                      onClick={() => applyQuickSpan(days)}
+                      data-testid={`trach-nhat-preset-${days}`}
+                    >
+                      {days} ngày
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Row 2: Vietnamese dd/mm/yyyy Date Range Controls + Inline Personal Toggle + Submit */}
+            <div
+              className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-hairline min-w-0"
+              data-testid="trach-nhat-toolbar-row-2"
+            >
+              {queryMode === 'single' ? (
+                <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+                  <label
+                    htmlFor="vm-trach-nhat-single"
+                    className="relative inline-flex items-center gap-2 min-h-[44px] min-w-0 rounded-lg border border-hairline bg-canvas px-3 py-1.5 cursor-pointer focus-within:border-hairline-strong focus-within:ring-2 focus-within:ring-gold-border hover:border-hairline-strong transition-colors"
+                  >
+                    <Calendar size={14} aria-hidden="true" className="shrink-0 text-ink-muted" />
+                    <span className="flex flex-col leading-tight min-w-0">
+                      <span className="text-xs font-medium text-ink-muted">Ngày đánh giá</span>
+                      <span
+                        className="font-mono text-[13px] font-semibold tabular-nums text-ink"
+                        data-testid="trach-nhat-single-display"
+                      >
+                        {formatViDisplayDate(singleDate)}
+                      </span>
+                    </span>
+                    <input
+                      id="vm-trach-nhat-single"
+                      type="date"
+                      min="1900-01-01"
+                      max="2100-12-31"
+                      value={singleDate}
+                      onChange={(e) => setSingleDate(e.target.value)}
+                      onClick={openNativeDatePicker}
+                      required
+                      className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                    />
+                  </label>
+
+                  <div className="inline-flex items-center gap-1" role="group" aria-label="Chọn nhanh ngày">
+                    <button
+                      type="button"
+                      className="min-h-[44px] min-w-[44px] rounded-lg border border-hairline bg-canvas px-2.5 text-[13px] font-semibold text-ink-secondary hover:bg-recessed hover:text-ink transition-colors cursor-pointer"
+                      onClick={() => setSingleDate(getDefaultVietnamDateRange().startDate)}
+                    >
+                      Hôm nay
+                    </button>
+                    <button
+                      type="button"
+                      className="min-h-[44px] min-w-[44px] rounded-lg border border-hairline bg-canvas px-2.5 text-[13px] font-semibold text-ink-secondary hover:bg-recessed hover:text-ink transition-colors cursor-pointer"
+                      onClick={() => setSingleDate(addDaysToIso(getDefaultVietnamDateRange().startDate, 1))}
+                    >
+                      Ngày mai
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+                  <div className="grid grid-cols-2 sm:inline-flex sm:items-center gap-2 w-full sm:w-auto min-w-0">
+                    <label
+                      htmlFor="vm-trach-nhat-start"
+                      className="relative flex items-center gap-2 min-h-[44px] min-w-0 rounded-lg border border-hairline bg-canvas px-2.5 py-1.5 cursor-pointer focus-within:border-hairline-strong focus-within:ring-2 focus-within:ring-gold-border hover:border-hairline-strong transition-colors"
+                    >
+                      <Calendar
+                        size={14}
+                        aria-hidden="true"
+                        className="hidden sm:inline-block shrink-0 text-ink-muted"
+                      />
+                      <span className="flex flex-col leading-tight min-w-0">
+                        <span className="text-xs font-medium text-ink-muted">Từ ngày</span>
+                        <span
+                          className="font-mono text-[13px] font-semibold tabular-nums text-ink truncate"
+                          data-testid="trach-nhat-start-display"
+                        >
+                          {formatViDisplayDate(startDate)}
+                        </span>
+                      </span>
+                      <input
+                        id="vm-trach-nhat-start"
+                        type="date"
+                        min="1900-01-01"
+                        max="2100-12-31"
+                        value={startDate}
+                        onChange={(e) => setStartDate(e.target.value)}
+                        onClick={openNativeDatePicker}
+                        required
+                        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                      />
+                    </label>
+
+                    <span aria-hidden="true" className="hidden sm:inline text-ink-muted text-sm select-none">
+                      →
+                    </span>
+
+                    <label
+                      htmlFor="vm-trach-nhat-end"
+                      className="relative flex items-center gap-2 min-h-[44px] min-w-0 rounded-lg border border-hairline bg-canvas px-2.5 py-1.5 cursor-pointer focus-within:border-hairline-strong focus-within:ring-2 focus-within:ring-gold-border hover:border-hairline-strong transition-colors"
+                    >
+                      <Calendar
+                        size={14}
+                        aria-hidden="true"
+                        className="hidden sm:inline-block shrink-0 text-ink-muted"
+                      />
+                      <span className="flex flex-col leading-tight min-w-0">
+                        <span className="text-xs font-medium text-ink-muted">Đến ngày</span>
+                        <span
+                          className="font-mono text-[13px] font-semibold tabular-nums text-ink truncate"
+                          data-testid="trach-nhat-end-display"
+                        >
+                          {formatViDisplayDate(endDate)}
+                        </span>
+                      </span>
+                      <input
+                        id="vm-trach-nhat-end"
+                        type="date"
+                        min="1900-01-01"
+                        max="2100-12-31"
+                        value={endDate}
+                        onChange={(e) => setEndDate(e.target.value)}
+                        onClick={openNativeDatePicker}
+                        required
+                        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                      />
+                    </label>
+                  </div>
+
+                  {currentSpanDays !== null && currentSpanDays >= 1 && currentSpanDays <= MAX_SPAN_DAYS && (
+                    <span
+                      className="hidden md:inline-block text-xs font-mono tabular-nums text-ink-muted"
+                      data-testid="trach-nhat-span-summary"
+                    >
+                      {currentSpanDays} ngày
+                    </span>
+                  )}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 w-full sm:w-auto min-w-0">
+                <label
+                  className={`inline-flex items-center gap-2 min-h-[44px] rounded-lg px-2 py-1 text-[13px] text-ink-secondary ${
+                    hasValidBirthDate ? 'cursor-pointer hover:text-ink' : 'cursor-not-allowed opacity-75'
+                  }`}
+                  title={
+                    hasValidBirthDate
+                      ? 'Đối chiếu Dụng/Hỷ/Kỵ Thần & xung khắc theo lá số cá nhân'
+                      : 'Nhập ngày sinh để bật chế độ đối chiếu theo bản mệnh'
+                  }
+                >
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 shrink-0 accent-[var(--vermilion-anchor)]"
+                    checked={usePersonalProfile && hasValidBirthDate}
+                    disabled={!hasValidBirthDate}
+                    onChange={(e) => setUsePersonalProfile(e.target.checked)}
+                    data-testid="trach-nhat-personal-toggle"
+                  />
+                  <span>{hasValidBirthDate ? 'Đối chiếu bản mệnh' : 'Chế độ tổng quát'}</span>
+                </label>
+
+                <button
+                  type="submit"
+                  className="vm-btn vm-btn-primary vm-tn-submit-btn"
+                  style={{ width: 'auto' }}
+                  disabled={loading}
+                >
+                  {loading ? (
+                    <RefreshCw size={15} aria-hidden="true" />
+                  ) : (
+                    <CalendarCheck size={15} aria-hidden="true" />
+                  )}
+                  <span>
+                    {loading
+                      ? 'Đang tính...'
+                      : queryMode === 'single'
+                        ? 'Đánh Giá Ngày'
+                        : 'Xem Ngày Tốt'}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
         </form>
 
         {error && (
-          <div className="vm-callout vm-callout-vermilion" role="alert" style={{ marginTop: '0.85rem' }}>
+          <div className="vm-callout vm-callout-vermilion" role="alert" style={{ marginTop: '0.65rem' }}>
             {error}
           </div>
         )}
@@ -488,45 +601,59 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
         </section>
       )}
 
-      {/* Top Auspicious Days (shown for multi-day ranges) */}
+      {/* Top Auspicious Days — Surfaced Directly Below the 2-Row Toolbar (Above the Fold) */}
       {report && Array.isArray(report.topDays) && report.topDays.length > 0 && report.days.length > 1 && (
-        <section className="vm-expert-card" aria-labelledby="trach-nhat-top-heading">
-          <div className="vm-tn-section-head">
+        <section
+          className="vm-expert-card min-w-0"
+          style={{ paddingTop: '0.85rem', paddingBottom: '1rem' }}
+          aria-labelledby="trach-nhat-top-heading"
+          data-testid="trach-nhat-top-section"
+        >
+          <div className="vm-tn-section-head" style={{ marginBottom: '0.65rem' }}>
             <div>
-              <p className="vm-kicker-label">ĐỀ XUẤT ƯU TIÊN · {activeActivityLabel.toUpperCase()}</p>
+              <p className="vm-kicker-label" style={{ marginBottom: '0.15rem' }}>
+                ĐỀ XUẤT ƯU TIÊN · {activeActivityLabel.toUpperCase()}
+              </p>
               <h3 id="trach-nhat-top-heading" className="vm-expert-h3" style={{ margin: 0 }}>
                 Top {report.topDays.length} Ngày Cát Lợi Nhất ({report.totalDaysEvaluated} ngày đã chấm)
               </h3>
             </div>
-            <span className="vm-tn-meta-pill">
+            <span className="text-[13px] text-ink-secondary">
               {report.location} · {formatCalendarModeVi(report.calendarMode)}
             </span>
           </div>
 
           <div className="vm-tn-top-grid">
-            {report.topDays.map((day, idx) => (
-              <button
-                key={day.date}
-                type="button"
-                className={`vm-tn-top-card ${selectedDayIso === day.date ? 'is-selected' : ''}`}
-                onClick={() => handleFocusDay(day.date)}
-              >
-                <div className="vm-tn-top-card-head">
-                  <span className="vm-tn-rank">#{idx + 1}</span>
-                  <span className={`vm-tn-tier-badge ${tierToneClass(day.tierVi)}`}>
-                    {day.score}/100 · {day.tierVi}
+            {report.topDays.map((day, idx) => {
+              const isSelected = selectedDayIso === day.date;
+              return (
+                <button
+                  key={day.date}
+                  type="button"
+                  aria-pressed={isSelected}
+                  className={`vm-tn-top-card ${isSelected ? 'is-selected' : ''}`}
+                  onClick={() => handleFocusDay(day.date)}
+                  data-testid={`trach-nhat-top-card-${day.date}`}
+                >
+                  <div className="vm-tn-top-card-head">
+                    <span className="vm-tn-rank tabular-nums">#{idx + 1}</span>
+                    <span className={`vm-tn-tier-badge tabular-nums ${tierToneClass(day.tierVi)}`}>
+                      {day.score}/100 · {day.tierVi}
+                    </span>
+                  </div>
+                  <strong className="vm-tn-top-date font-mono tabular-nums">
+                    {formatViDisplayDate(day.date)}
+                  </strong>
+                  <span className="vm-tn-top-sub">
+                    {day.lunarDate.labelVi} · Ngày {day.canChiDay}
                   </span>
-                </div>
-                <strong className="vm-tn-top-date">{formatViDisplayDate(day.date)}</strong>
-                <span className="vm-tn-top-sub">
-                  {day.lunarDate.labelVi} · Ngày {day.canChiDay}
-                </span>
-                <span className="vm-tn-top-tags">
-                  Trực {day.truc12.nameVi} · Sao {day.tu28.nameVi} ·{' '}
-                  {day.hoangDaoDay ? 'Hoàng Đạo' : 'Hắc Đạo'}
-                </span>
-              </button>
-            ))}
+                  <span className="vm-tn-top-tags">
+                    Trực {day.truc12.nameVi} · Sao {day.tu28.nameVi} ·{' '}
+                    {day.hoangDaoDay ? 'Hoàng Đạo' : 'Hắc Đạo'}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </section>
       )}
@@ -545,7 +672,7 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
               : report.days;
 
         return (
-        <section className="vm-expert-card" aria-labelledby="trach-nhat-days-heading">
+        <section className="vm-expert-card min-w-0" aria-labelledby="trach-nhat-days-heading">
           <div className="vm-tn-section-head">
             <div>
               <p className="vm-kicker-label">BẢNG CHẤM ĐIỂM CHI TIẾT</p>
@@ -554,11 +681,19 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
               </h3>
             </div>
             {report.days.length > 1 && (
-              <div className="vm-tn-quick-ranges" role="group" aria-label="Lọc theo mức độ ngày">
+              <div
+                className="flex items-center gap-0.5 overflow-x-auto max-w-full rounded-lg border border-hairline bg-canvas p-1"
+                role="group"
+                aria-label="Lọc theo mức độ ngày"
+              >
                 <button
                   type="button"
                   aria-pressed={tierFilter === 'all'}
-                  className={`vm-btn vm-btn-sm ${tierFilter === 'all' ? 'vm-btn-primary' : 'vm-tn-range-btn'}`}
+                  className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] font-semibold border transition-colors cursor-pointer ${
+                    tierFilter === 'all'
+                      ? 'bg-vermilion-soft text-vermilion-ink border-vermilion-border'
+                      : 'bg-transparent text-ink-secondary border-transparent hover:bg-recessed hover:text-ink'
+                  }`}
                   onClick={() => setTierFilter('all')}
                 >
                   Tất cả ({report.days.length})
@@ -566,7 +701,11 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
                 <button
                   type="button"
                   aria-pressed={tierFilter === 'auspicious'}
-                  className={`vm-btn vm-btn-sm ${tierFilter === 'auspicious' ? 'vm-btn-primary' : 'vm-tn-range-btn'}`}
+                  className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] font-semibold border transition-colors cursor-pointer ${
+                    tierFilter === 'auspicious'
+                      ? 'bg-vermilion-soft text-vermilion-ink border-vermilion-border'
+                      : 'bg-transparent text-ink-secondary border-transparent hover:bg-recessed hover:text-ink'
+                  }`}
                   onClick={() => setTierFilter('auspicious')}
                   data-testid="trach-nhat-filter-auspicious"
                 >
@@ -575,7 +714,11 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
                 <button
                   type="button"
                   aria-pressed={tierFilter === 'neutral_plus'}
-                  className={`vm-btn vm-btn-sm ${tierFilter === 'neutral_plus' ? 'vm-btn-primary' : 'vm-tn-range-btn'}`}
+                  className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] font-semibold border transition-colors cursor-pointer ${
+                    tierFilter === 'neutral_plus'
+                      ? 'bg-vermilion-soft text-vermilion-ink border-vermilion-border'
+                      : 'bg-transparent text-ink-secondary border-transparent hover:bg-recessed hover:text-ink'
+                  }`}
                   onClick={() => setTierFilter('neutral_plus')}
                 >
                   Trung Hòa trở lên ({neutralPlusDays.length})
@@ -656,7 +799,7 @@ function TrachNhatDayCard({
       <div className="vm-tn-day-head">
         <div className="vm-tn-day-title-col">
           <div className="vm-tn-day-dates">
-            <strong className="vm-tn-solar-date">{formatViDisplayDate(day.date)}</strong>
+            <strong className="vm-tn-solar-date font-mono tabular-nums">{formatViDisplayDate(day.date)}</strong>
             <span className="vm-tn-lunar-date">{day.lunarDate.labelVi}</span>
           </div>
           <div className="vm-tn-day-canchi">
@@ -666,7 +809,7 @@ function TrachNhatDayCard({
         </div>
 
         <div className="vm-tn-score-col">
-          <span className={`vm-tn-tier-badge ${tierToneClass(day.tierVi)}`}>
+          <span className={`vm-tn-tier-badge tabular-nums ${tierToneClass(day.tierVi)}`}>
             {day.score}/100 · {day.tierVi}
           </span>
           <span className={`vm-tn-hd-pill ${day.hoangDaoDay ? 'is-cat' : 'is-hung'}`}>
@@ -724,7 +867,7 @@ function TrachNhatDayCard({
             >
               <div className="vm-tn-hour-top">
                 <strong>Giờ {slot.branchVi}</strong>
-                <span>{slot.timeRange}</span>
+                <span className="tabular-nums">{slot.timeRange}</span>
               </div>
               <div className="vm-tn-hour-sub">
                 <span>
@@ -743,7 +886,7 @@ function TrachNhatDayCard({
           {day.auspiciousReasons.length > 0 && (
             <div className="vm-tn-reason-col is-cat">
               <div className="vm-tn-reason-head">
-                <Sparkles size={14} aria-hidden="true" />
+                <CheckCircle2 size={14} aria-hidden="true" />
                 <span>Điểm cát lợi ({day.auspiciousReasons.length})</span>
               </div>
               <ul className="vm-tn-reason-list">
