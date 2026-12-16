@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { describeBirthHour } from '../lib/textDossier';
-import { Compass, Edit3, PlusCircle, Sparkles, User, X } from 'lucide-react';
+import { Compass, Edit3, PlusCircle, User, X } from 'lucide-react';
 import { InlineStarRatingBar, type FeedbackChartContext } from '../components/FeedbackWidget';
 import { HourSourceCheck } from '../components/HourSourceCheck';
 import type { InspectorTabId } from '../components/studio/LiveReadingInspector';
@@ -208,34 +208,30 @@ export function EastStudioWorkspace({
               role="status"
               aria-label="Thông báo lá số mẫu"
               data-testid="demo-chart-banner"
-              className="vm-print-hide mx-auto mb-3 max-w-[1040px] rounded-xl border border-[var(--astral-gold-border)] bg-[var(--bg-surface)] px-3.5 py-2.5"
+              className="vm-print-hide mx-auto mb-3 max-w-[760px] rounded-xl border border-[var(--astral-gold-border)] bg-[var(--bg-surface)] px-2.5 py-0.5 sm:px-3.5 sm:py-1"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <div className="flex min-w-0 flex-1 items-start gap-2 text-[13.5px] leading-relaxed text-[var(--ink-deep)]">
-                  <Sparkles
-                    size={16}
-                    aria-hidden="true"
-                    className="mt-0.5 shrink-0 text-[var(--astral-gold-ink)]"
-                  />
-                  <p className="m-0">
-                    Bạn đang xem lá số mẫu (15/06/1995 · 10:00 · Hà Nội) — nhập ngày sinh của bạn để xem lá số riêng
-                  </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
+              <div className="flex flex-nowrap items-center justify-between gap-2">
+                <p className="m-0 min-w-0 flex-1 truncate text-[13px] font-medium leading-tight text-[var(--ink-deep)]">
+                  <span className="sm:hidden">Đang xem lá số mẫu (1995)</span>
+                  <span className="hidden sm:inline">
+                    Đang xem lá số mẫu (15/06/1995 · 10:00 · Hà Nội) — nhập ngày sinh để lập lá số riêng
+                  </span>
+                </p>
+                <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
                   <button
                     type="button"
                     data-testid="demo-banner-enter-birth-btn"
-                    className="vm-btn vm-btn-primary vm-btn-sm min-h-[44px] whitespace-nowrap"
+                    className="inline-flex h-[44px] min-h-[44px] items-center justify-center rounded-lg bg-[var(--vermilion-anchor)] px-2.5 sm:px-3 text-[13px] font-semibold text-[var(--vermilion-cta-text)] whitespace-nowrap transition-colors hover:bg-[var(--vermilion-hover)] cursor-pointer"
                     onClick={() => onOpenProfileDialog('new')}
                   >
-                    Nhập ngày sinh của tôi
+                    Nhập ngày sinh
                   </button>
                   <button
                     type="button"
                     data-testid="demo-banner-dismiss-btn"
                     aria-label="Đóng thông báo lá số mẫu"
                     onClick={() => setDemoBannerDismissed(true)}
-                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--ink-deep)] cursor-pointer"
+                    className="inline-flex h-[44px] min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--ink-deep)] cursor-pointer"
                   >
                     <X size={16} aria-hidden="true" />
                   </button>
@@ -244,12 +240,15 @@ export function EastStudioWorkspace({
             </aside>
           )}
           {primaryTab === 'cong-cu' && hasRealBirthDate && (
-            <div className="mx-auto max-w-[1040px] mb-4">
-              <div className="vm-profile-bar">
+            <div
+              data-testid="mobile-profile-context-ribbon"
+              className="mx-auto mb-3 max-w-[1040px] sm:hidden"
+            >
+              <div className="vm-profile-bar py-2! px-3!">
                 <div className="vm-profile-bar-info">
-                  <div className="vm-profile-bar-name">
-                    <User size={16} aria-hidden="true" />
-                    <span>{profile.fullName.trim() || 'Lá Số Cá Nhân'}</span>
+                  <div className="vm-profile-bar-name text-[13.5px]">
+                    <User size={14} aria-hidden="true" className="shrink-0 text-[var(--astral-gold-ink)]" />
+                    <span className="truncate">{profile.fullName.trim() || 'Lá Số Cá Nhân'}</span>
                     <span className="vm-badge" style={{ fontSize: '0.75rem' }}>
                       {profile.gender === 'male' ? 'Nam' : 'Nữ'}
                     </span>
@@ -259,7 +258,7 @@ export function EastStudioWorkspace({
                       </span>
                     )}
                   </div>
-                  <div className="vm-profile-bar-meta">
+                  <div className="vm-profile-bar-meta truncate">
                     {pad2(profile.day)}/{pad2(profile.month)}/{profile.year} ·{' '}
                     {birthHour.showClock
                       ? `${pad2(profile.hour)}:${pad2(profile.minute)}`

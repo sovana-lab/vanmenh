@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { Coins, Compass, RotateCcw, Sparkles, X } from 'lucide-react';
+import { BookOpen, Coins, Compass, Layers, RotateCcw, X } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import { sacredAudio } from '../lib/sacredAudio';
 import type { LiuyaoLineValue } from '../types/viewModels';
@@ -10,6 +10,9 @@ import '../styles/coin-chest.css';
 export interface LiuyaoCoinRitual3DProps {
   onCompleteLines: (lines: readonly LiuyaoLineValue[]) => void;
   onCastMaiHoa: () => void;
+  castMode?: 'mai-hoa' | 'coin-cast';
+  activeLines?: readonly { lineNumber: number; rawVal: LiuyaoLineValue }[];
+  onProgressChange?: (stepsDone: number) => void;
 }
 
 type CoinFace = 2 | 3; // 3 = Dương (Ngửa), 2 = Âm (Sấp)
@@ -84,16 +87,264 @@ function rollThreeCoins(): {
   };
 }
 
+// Square-hole disc path (outer circle r=56 minus centered 32x32 square cutout) via evenodd fill rule
+const COIN_BODY_EVENODD_PATH =
+  'M 60 4 A 56 56 0 1 0 60 116 A 56 56 0 1 0 60 4 Z M 44 44 L 44 76 L 76 76 L 76 44 Z';
+
+function EngravedBronzeCoinSvg({
+  face,
+  idPrefix,
+  className = 'w-full h-full',
+}: {
+  face: CoinFace;
+  idPrefix: string;
+  className?: string;
+}) {
+  const isYang = face === 3;
+  const bodyGradId = `${idPrefix}-body`;
+  const sheenGradId = `${idPrefix}-sheen`;
+  const rimGradId = `${idPrefix}-rim`;
+
+  if (isYang) {
+    return (
+      <svg
+        viewBox="0 0 120 120"
+        className={className}
+        aria-hidden="true"
+        data-coin-face="yang"
+        data-coin-inscription="canh-hung-thong-bao"
+      >
+        <defs>
+          <radialGradient id={bodyGradId} cx="32%" cy="28%" r="74%">
+            <stop offset="0%" stopColor="#FFF2C2" />
+            <stop offset="28%" stopColor="#E6BA56" />
+            <stop offset="68%" stopColor="#B47F27" />
+            <stop offset="92%" stopColor="#7C5316" />
+            <stop offset="100%" stopColor="#5C3B0D" />
+          </radialGradient>
+          <linearGradient id={sheenGradId} x1="12%" y1="8%" x2="88%" y2="92%">
+            <stop offset="0%" stopColor="#FFF9DF" stopOpacity="0.34" />
+            <stop offset="44%" stopColor="#F5D37A" stopOpacity="0.04" />
+            <stop offset="76%" stopColor="#3D2406" stopOpacity="0.16" />
+            <stop offset="100%" stopColor="#FFF2BE" stopOpacity="0.18" />
+          </linearGradient>
+          <linearGradient id={rimGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#FDEAA9" />
+            <stop offset="48%" stopColor="#9E6E20" />
+            <stop offset="100%" stopColor="#4A2E09" />
+          </linearGradient>
+        </defs>
+
+        {/* Cast bronze body with true transparent inner square hole cutout */}
+        <path
+          d={COIN_BODY_EVENODD_PATH}
+          fill={`url(#${bodyGradId})`}
+          fillRule="evenodd"
+        />
+        <path
+          d={COIN_BODY_EVENODD_PATH}
+          fill={`url(#${sheenGradId})`}
+          fillRule="evenodd"
+        />
+
+        {/* Raised outer rim relief (ngoại quách) */}
+        <circle
+          cx="60"
+          cy="60"
+          r="54.2"
+          fill="none"
+          stroke={`url(#${rimGradId})`}
+          strokeWidth="3.6"
+        />
+        <circle
+          cx="60"
+          cy="60"
+          r="48.5"
+          fill="none"
+          stroke="#5E3A0C"
+          strokeWidth="1.6"
+          opacity="0.78"
+        />
+        <circle
+          cx="60"
+          cy="60"
+          r="46.2"
+          fill="none"
+          stroke="#FFF2C6"
+          strokeWidth="0.9"
+          opacity="0.48"
+        />
+
+        {/* Raised inner square rim relief around transparent cutout (nội quách) */}
+        <rect
+          x="42.5"
+          y="42.5"
+          width="35"
+          height="35"
+          rx="1.4"
+          fill="none"
+          stroke="#5C3A0C"
+          strokeWidth="2.8"
+        />
+        <path
+          d="M 41 79 L 41 41 L 79 41"
+          fill="none"
+          stroke="#FCE8A6"
+          strokeWidth="1.15"
+          opacity="0.68"
+        />
+        <path
+          d="M 79 41 L 79 79 L 41 79"
+          fill="none"
+          stroke="#3E2507"
+          strokeWidth="1.2"
+          opacity="0.78"
+        />
+
+        {/* Embossed Cảnh Hưng Thông Bảo (景興通寶) inscription — highlight pass + cast bronze ink */}
+        <g
+          fill="#FFF0BC"
+          opacity="0.42"
+          fontFamily="'Chiron Sung HK', 'Noto Serif SC', Georgia, serif"
+          fontSize="16.5"
+          fontWeight="700"
+          textAnchor="middle"
+        >
+          <text x="60.7" y="31.7">景</text>
+          <text x="60.7" y="100.7">興</text>
+          <text x="93.7" y="65.7">通</text>
+          <text x="27.7" y="65.7">寶</text>
+        </g>
+        <g
+          fill="#351E05"
+          fontFamily="'Chiron Sung HK', 'Noto Serif SC', Georgia, serif"
+          fontSize="16.5"
+          fontWeight="700"
+          textAnchor="middle"
+        >
+          <text x="60" y="31">景</text>
+          <text x="60" y="100">興</text>
+          <text x="93" y="65">通</text>
+          <text x="27" y="65">寶</text>
+        </g>
+      </svg>
+    );
+  }
+
+  return (
+    <svg
+      viewBox="0 0 120 120"
+      className={className}
+      aria-hidden="true"
+      data-coin-face="yin"
+      data-coin-inscription="canh-hung-van-van"
+    >
+      <defs>
+        <radialGradient id={bodyGradId} cx="34%" cy="30%" r="74%">
+          <stop offset="0%" stopColor="#C3A574" />
+          <stop offset="38%" stopColor="#836136" />
+          <stop offset="76%" stopColor="#4F381B" />
+          <stop offset="100%" stopColor="#2F200E" />
+        </radialGradient>
+        <linearGradient id={sheenGradId} x1="15%" y1="10%" x2="85%" y2="90%">
+          <stop offset="0%" stopColor="#E6D2A8" stopOpacity="0.22" />
+          <stop offset="48%" stopColor="#5D745A" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="#1D1206" stopOpacity="0.24" />
+        </linearGradient>
+        <linearGradient id={rimGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#C9AB78" />
+          <stop offset="50%" stopColor="#6B4D25" />
+          <stop offset="100%" stopColor="#2D1D0A" />
+        </linearGradient>
+      </defs>
+
+      {/* Oxidized dark bronze body with true transparent inner square cutout */}
+      <path
+        d={COIN_BODY_EVENODD_PATH}
+        fill={`url(#${bodyGradId})`}
+        fillRule="evenodd"
+      />
+      <path
+        d={COIN_BODY_EVENODD_PATH}
+        fill={`url(#${sheenGradId})`}
+        fillRule="evenodd"
+      />
+
+      {/* Raised outer rim relief */}
+      <circle
+        cx="60"
+        cy="60"
+        r="54.2"
+        fill="none"
+        stroke={`url(#${rimGradId})`}
+        strokeWidth="3.6"
+      />
+      <circle
+        cx="60"
+        cy="60"
+        r="47.5"
+        fill="none"
+        stroke="#2C1B09"
+        strokeWidth="1.6"
+        strokeDasharray="3.8 2.8"
+        opacity="0.82"
+      />
+
+      {/* Raised inner square rim relief around transparent cutout */}
+      <rect
+        x="42.5"
+        y="42.5"
+        width="35"
+        height="35"
+        rx="1.4"
+        fill="none"
+        stroke="#2E1C09"
+        strokeWidth="2.8"
+      />
+      <path
+        d="M 41 79 L 41 41 L 79 41"
+        fill="none"
+        stroke="#D4B888"
+        strokeWidth="1.05"
+        opacity="0.46"
+      />
+      <path
+        d="M 79 41 L 79 79 L 41 79"
+        fill="none"
+        stroke="#221406"
+        strokeWidth="1.2"
+        opacity="0.82"
+      />
+
+      {/* Four classical bronze cloud-scroll motifs (tứ tượng vân văn) */}
+      <g fill="none" stroke="#241506" strokeWidth="2.1" strokeLinecap="round" opacity="0.84">
+        <path d="M 46 27 C 51 19, 69 19, 74 27 C 68 31, 52 31, 46 27 Z" />
+        <path d="M 46 93 C 51 101, 69 101, 74 93 C 68 89, 52 89, 46 93 Z" />
+        <path d="M 27 46 C 19 51, 19 69, 27 74 C 31 68, 31 52, 27 46 Z" />
+        <path d="M 93 46 C 101 51, 101 69, 93 74 C 89 68, 89 52, 93 46 Z" />
+      </g>
+      <g fill="#D4B580" opacity="0.58">
+        <circle cx="60" cy="25.5" r="2.2" />
+        <circle cx="60" cy="94.5" r="2.2" />
+        <circle cx="25.5" cy="60" r="2.2" />
+        <circle cx="94.5" cy="60" r="2.2" />
+      </g>
+    </svg>
+  );
+}
+
 function CinemaBronzeCoin({
   face,
   index,
   tossNonce,
   reduceMotion,
+  idScope,
 }: {
   face: CoinFace;
   index: number;
   tossNonce: number;
   reduceMotion: boolean;
+  idScope: string;
 }) {
   const isYang = face === 3;
   const isAnimating = tossNonce > 0 && !reduceMotion;
@@ -114,68 +365,17 @@ function CinemaBronzeCoin({
           style={isAnimating ? { animationDelay: `${index * 85}ms` } : undefined}
           aria-hidden="true"
         >
-          <div className="vm-chest-coin-rim" />
+          <div
+            className="vm-chest-coin-rim"
+            style={{ background: 'transparent', border: '4px solid #9A6C22' }}
+          />
 
-          {/* Front Face: Dương (Ngửa · 3) — Bright antique gold 乾隆通寶 */}
+          {/* Front Face: Dương (Ngửa · 3) — Engraved Cảnh Hưng Thông Bảo */}
           <div className="vm-chest-coin-face vm-chest-coin-face-front">
-            <svg viewBox="0 0 120 120" className="w-full h-full" aria-hidden="true">
-              <defs>
-                <radialGradient id={`coinChestGold-${index}`} cx="32%" cy="28%" r="72%">
-                  <stop offset="0%" stopColor="#FFF0B8" />
-                  <stop offset="32%" stopColor="#F0C764" />
-                  <stop offset="72%" stopColor="#B88028" />
-                  <stop offset="100%" stopColor="#6E4711" />
-                </radialGradient>
-                <linearGradient id={`coinChestRim-${index}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#FCE7A2" />
-                  <stop offset="50%" stopColor="#9E6E20" />
-                  <stop offset="100%" stopColor="#4F320B" />
-                </linearGradient>
-              </defs>
-              <circle
-                cx="60"
-                cy="60"
-                r="56"
-                fill={`url(#coinChestGold-${index})`}
-                stroke={`url(#coinChestRim-${index})`}
-                strokeWidth="3.5"
-              />
-              <circle cx="60" cy="60" r="46" fill="none" stroke="#6B4411" strokeWidth="1.6" opacity="0.72" />
-              <circle cx="60" cy="60" r="42.5" fill="none" stroke="#FFF1C2" strokeWidth="0.9" opacity="0.45" />
-              <rect
-                x="45"
-                y="45"
-                width="30"
-                height="30"
-                rx="2.2"
-                fill="#090705"
-                stroke="#5D3B0E"
-                strokeWidth="3"
-              />
-              <rect
-                x="43"
-                y="43"
-                width="34"
-                height="34"
-                rx="2.6"
-                fill="none"
-                stroke="#FBE5A2"
-                strokeWidth="0.9"
-                opacity="0.5"
-              />
-              <g
-                fill="#3E2407"
-                fontFamily="serif"
-                fontSize="16"
-                fontWeight="700"
-                textAnchor="middle"
-              >
-                <text x="60" y="32">乾</text>
-                <text x="60" y="99">隆</text>
-                <text x="92" y="65">通</text>
-                <text x="28" y="65">寶</text>
-              </g>
-            </svg>
+            <EngravedBronzeCoinSvg
+              face={3}
+              idPrefix={`${idScope}-cinema-yang-${index}`}
+            />
             {isAnimating && (
               <div
                 key={`glint-f-${index}-${tossNonce}`}
@@ -185,59 +385,12 @@ function CinemaBronzeCoin({
             )}
           </div>
 
-          {/* Back Face: Âm (Sấp · 2) — Dark patinated bronze cloud motif */}
+          {/* Back Face: Âm (Sấp · 2) — Patinated bronze cloud-scroll motif */}
           <div className="vm-chest-coin-face vm-chest-coin-face-back">
-            <svg viewBox="0 0 120 120" className="w-full h-full" aria-hidden="true">
-              <defs>
-                <radialGradient id={`coinChestDark-${index}`} cx="34%" cy="30%" r="72%">
-                  <stop offset="0%" stopColor="#C8A56E" />
-                  <stop offset="48%" stopColor="#85602E" />
-                  <stop offset="86%" stopColor="#4F3515" />
-                  <stop offset="100%" stopColor="#32200B" />
-                </radialGradient>
-              </defs>
-              <circle
-                cx="60"
-                cy="60"
-                r="56"
-                fill={`url(#coinChestDark-${index})`}
-                stroke="#3A250C"
-                strokeWidth="3.5"
-              />
-              <circle
-                cx="60"
-                cy="60"
-                r="45.5"
-                fill="none"
-                stroke="#2E1C08"
-                strokeWidth="1.6"
-                strokeDasharray="4.5 3"
-                opacity="0.82"
-              />
-              <rect
-                x="45"
-                y="45"
-                width="30"
-                height="30"
-                rx="2.2"
-                fill="#090705"
-                stroke="#35210A"
-                strokeWidth="3"
-              />
-              {/* Four auspicious bronze cloud scrolls */}
-              <g fill="none" stroke="#2D1B08" strokeWidth="2.2" strokeLinecap="round" opacity="0.82">
-                <path d="M 48 28 C 52 21, 68 21, 72 28 C 67 31, 53 31, 48 28 Z" />
-                <path d="M 48 92 C 52 99, 68 99, 72 92 C 67 89, 53 89, 48 92 Z" />
-                <path d="M 28 48 C 21 52, 21 68, 28 72 C 31 67, 31 53, 28 48 Z" />
-                <path d="M 92 48 C 99 52, 99 68, 92 72 C 89 67, 89 53, 92 48 Z" />
-              </g>
-              <g fill="#C9A874" opacity="0.52">
-                <circle cx="60" cy="26" r="2.2" />
-                <circle cx="60" cy="94" r="2.2" />
-                <circle cx="26" cy="60" r="2.2" />
-                <circle cx="94" cy="60" r="2.2" />
-              </g>
-            </svg>
+            <EngravedBronzeCoinSvg
+              face={2}
+              idPrefix={`${idScope}-cinema-yin-${index}`}
+            />
             {isAnimating && (
               <div
                 key={`glint-b-${index}-${tossNonce}`}
@@ -274,7 +427,12 @@ function CinemaBronzeCoin({
 export function LiuyaoCoinRitual3D({
   onCompleteLines,
   onCastMaiHoa,
+  castMode = 'mai-hoa',
+  activeLines,
+  onProgressChange,
 }: LiuyaoCoinRitual3DProps) {
+  const rawUid = useId();
+  const idScope = rawUid.replace(/[^a-zA-Z0-9_-]/g, '');
   const shouldReduceMotion = useReducedMotion() ?? false;
   const [thrownLines, setThrownLines] = useState<LiuyaoLineValue[]>([]);
   const [currentCoins, setCurrentCoins] = useState<[CoinFace, CoinFace, CoinFace]>([3, 2, 3]);
@@ -345,6 +503,7 @@ export function LiuyaoCoinRitual3D({
     setWasQuickBurst(false);
     setTossNonce((n) => n + 1);
     setCinemaOpen(true);
+    onProgressChange?.(nextLines.length);
 
     const intensity = Math.min(1, 0.68 + nextLines.length * 0.05);
     sacredAudio.playCoinBounce(intensity);
@@ -363,6 +522,7 @@ export function LiuyaoCoinRitual3D({
     setWasQuickBurst(true);
     setTossNonce((n) => n + 1);
     setCinemaOpen(true);
+    onProgressChange?.(6);
 
     sacredAudio.playCoinBounce(0.95);
     scheduleCoinClinkEcho(0.85);
@@ -378,13 +538,27 @@ export function LiuyaoCoinRitual3D({
     setCurrentCoins([3, 2, 3]);
     setWasQuickBurst(false);
     setTossNonce(0);
+    onProgressChange?.(0);
+  };
+
+  const handleCastMaiHoaClick = () => {
+    readyLinesRef.current = null;
+    clearAudioTimers();
+    setThrownLines([]);
+    setWasQuickBurst(false);
+    setTossNonce(0);
+    onProgressChange?.(0);
+    onCastMaiHoa();
   };
 
   const stepsDone = thrownLines.length;
   const isComplete = stepsDone === 6;
+  const isInProgress = stepsDone > 0 && stepsDone < 6;
   const lastValue = stepsDone > 0 ? thrownLines[stepsDone - 1]! : null;
   const lastMeta = lastValue ? LINE_META[lastValue] : null;
   const activeHeaderStep = Math.max(1, Math.min(stepsDone, 6));
+  const hasActiveHexagramLines = Boolean(activeLines && activeLines.length === 6);
+  const showingActiveHexagramPreview = stepsDone === 0 && hasActiveHexagramLines;
 
   const cinemaPortal =
     cinemaOpen && typeof document !== 'undefined'
@@ -471,6 +645,7 @@ export function LiuyaoCoinRitual3D({
                       index={idx}
                       tossNonce={tossNonce}
                       reduceMotion={shouldReduceMotion}
+                      idScope={idScope}
                     />
                   ))}
                 </div>
@@ -491,9 +666,9 @@ export function LiuyaoCoinRitual3D({
                 >
                   {isComplete && (
                     <div className="vm-chest-complete-badge">
-                      <Sparkles size={13} strokeWidth={2} aria-hidden="true" />
+                      <span aria-hidden="true">·</span>
                       <span>QUẺ ĐÃ THÀNH</span>
-                      <Sparkles size={13} strokeWidth={2} aria-hidden="true" />
+                      <span aria-hidden="true">·</span>
                     </div>
                   )}
 
@@ -564,7 +739,7 @@ export function LiuyaoCoinRitual3D({
                       className="vm-chest-btn vm-chest-btn-secondary"
                       onClick={handleQuickCastAll}
                     >
-                      <Sparkles size={16} strokeWidth={1.6} aria-hidden="true" />
+                      <Layers size={16} strokeWidth={1.6} aria-hidden="true" />
                       <span>Gieo nhanh đủ 6 hào</span>
                     </button>
                   </>
@@ -576,7 +751,7 @@ export function LiuyaoCoinRitual3D({
                       className="vm-chest-btn vm-chest-btn-primary"
                       onClick={handleCloseCinema}
                     >
-                      <Sparkles size={17} strokeWidth={1.75} aria-hidden="true" />
+                      <BookOpen size={17} strokeWidth={1.75} aria-hidden="true" />
                       <span>Xem luận giải quẻ</span>
                     </button>
 
@@ -611,87 +786,170 @@ export function LiuyaoCoinRitual3D({
       {/* Compact Inline Summary & 6-Line Tower Preview */}
       <div
         data-testid="coin-ritual-stage"
-        className="grid grid-cols-1 gap-3 rounded-md border border-[var(--border-fine)] bg-[var(--bg-recessed)]/50 p-3 sm:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] sm:p-4"
+        className="flex flex-col gap-3 rounded-md border border-[var(--border-fine)] bg-[var(--bg-recessed)]/50 p-3 sm:p-4 min-w-0"
       >
-        {/* Left: Compact Progress & Coin Emblem Summary */}
-        <div className="vm-chest-inline-card">
-          <div className="flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
-            <span className="font-semibold uppercase tracking-wider text-[11px]">
-              Khay đồng cổ 3D
-            </span>
-            <span className="mono font-semibold text-[var(--ink-deep)]">
-              {stepsDone}/6 hào
-            </span>
+        {/* Explicit Optional 3-Coin Session Header (reconciles Mai Hoa vs 3-coin cast) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-fine)] pb-2.5">
+          <h4
+            data-testid="coin-ritual-heading"
+            className="m-0 text-[14px] font-semibold leading-snug text-[var(--ink-deep)]"
+          >
+            {isInProgress
+              ? 'Đang gieo phiên tung xu mới'
+              : isComplete
+                ? 'Hoàn tất phiên gieo 3 đồng xu'
+                : castMode === 'mai-hoa'
+                  ? 'Hoặc tự gieo quẻ bằng 3 đồng xu (6 lần tung)'
+                  : 'Gieo phiên 3 đồng xu mới (6 lần tung)'}
+          </h4>
+          <span
+            data-testid="coin-ritual-status-pill"
+            className="mono rounded-xs border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-0.5 text-[12px] font-semibold text-[var(--ink-deep)]"
+          >
+            {isInProgress
+              ? `Đang gieo phiên tung xu mới · ${stepsDone}/6 hào`
+              : isComplete
+                ? 'Hoàn tất · 6/6 hào'
+                : 'Phiên tung xu mới · 0/6 hào'}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] min-w-0">
+          {/* Left: Engraved Square-Hole Bronze Coins & Session Status */}
+          <div className="vm-chest-inline-card min-w-0">
+            <div className="flex items-center justify-between gap-2 text-[12px] text-[var(--ink-secondary)]">
+              <span className="font-semibold uppercase tracking-wider">
+                3 đồng xu Cảnh Hưng
+              </span>
+              <span className="mono text-[12px] text-[var(--ink-muted)]">
+                Ngửa (3) · Sấp (2)
+              </span>
+            </div>
+
+            <div
+              data-testid="coin-ritual-inline-coins"
+              className="flex items-center justify-center gap-3 py-1.5 sm:gap-4"
+            >
+              {currentCoins.map((face, idx) => {
+                const isYang = face === 3;
+                return (
+                  <div
+                    key={idx}
+                    data-testid={`coin-inline-${idx}`}
+                    data-coin-face={isYang ? 'yang' : 'yin'}
+                    className="flex flex-col items-center gap-1.5"
+                  >
+                    <div
+                      className={`h-14 w-14 sm:h-[60px] sm:w-[60px] ${
+                        shouldReduceMotion ? '' : 'transition-transform duration-200'
+                      }`}
+                    >
+                      <EngravedBronzeCoinSvg
+                        face={face}
+                        idPrefix={`${idScope}-inline-${idx}`}
+                      />
+                    </div>
+                    <span className="mono rounded-xs border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2 py-0.5 text-[12px] font-medium text-[var(--ink-deep)]">
+                      {isYang ? 'Ngửa · 3' : 'Sấp · 2'}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div
+              data-testid="coin-ritual-status-copy"
+              className="min-h-[24px] text-center text-[13px] leading-relaxed text-[var(--ink-secondary)]"
+            >
+              {lastMeta ? (
+                <span>
+                  {isComplete
+                    ? 'Hoàn tất 6/6 hào · Hào 6: '
+                    : `Đang gieo phiên tung xu mới · ${stepsDone}/6 hào (Hào ${stepsDone}: `}
+                  <strong
+                    className={
+                      lastMeta.isMoving ? 'text-[var(--vermilion-ink)]' : 'text-[var(--ink-deep)]'
+                    }
+                  >
+                    {lastMeta.label}
+                  </strong>
+                  {isComplete
+                    ? ` (${currentCoins.map((c) => (c === 3 ? 'Ngửa' : 'Sấp')).join(' · ')})`
+                    : ') — quẻ phía dưới giữ nguyên đến khi đủ 6/6 hào.'}
+                </span>
+              ) : castMode === 'mai-hoa' ? (
+                <span>
+                  Phiên tung xu mới (0/6 hào) — hoàn tất 6 hào sẽ thay thế quẻ Mai Hoa phía dưới.
+                </span>
+              ) : (
+                <span>
+                  Phiên tung xu mới (0/6 hào) — bấm &ldquo;Gieo Hào 1 / 6&rdquo; để bắt đầu lập quẻ 3 đồng xu mới.
+                </span>
+              )}
+            </div>
           </div>
 
-          <div className="vm-chest-mini-coins" aria-hidden="true">
-            {currentCoins.map((face, idx) => {
-              const isYang = face === 3;
+          {/* Right: 6-Line Tower (reconciles active hexagram vs live 3-coin progress) */}
+          <div
+            data-testid="coin-ritual-tower"
+            className="flex flex-col justify-between gap-1 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3 py-2.5 min-w-0"
+            aria-label={
+              showingActiveHexagramPreview
+                ? 'Sáu hào của quẻ đang hiển thị từ Hào 1 lên Hào 6'
+                : 'Tiến trình lập 6 hào phiên tung xu mới từ Hào 1 lên Hào 6'
+            }
+          >
+            <div
+              data-testid="coin-ritual-tower-header"
+              className="mb-1 flex items-center justify-between gap-2 border-b border-[var(--border-fine)] pb-1.5 text-[12px] font-semibold text-[var(--ink-secondary)]"
+            >
+              <span className="truncate">
+                {showingActiveHexagramPreview
+                  ? castMode === 'mai-hoa'
+                    ? '6 hào quẻ Mai Hoa hiện tại'
+                    : '6 hào quẻ 3 đồng xu hiện tại'
+                  : isInProgress
+                    ? 'Tiến trình phiên tung xu mới'
+                    : isComplete
+                      ? 'Quẻ 3 đồng xu vừa gieo'
+                      : 'Khay 6 hào phiên tung xu mới'}
+              </span>
+              <span className="mono shrink-0 text-[12px] text-[var(--ink-deep)]">
+                {showingActiveHexagramPreview ? '6/6' : `${stepsDone}/6`}
+              </span>
+            </div>
+
+            {[6, 5, 4, 3, 2, 1].map((lineNum) => {
+              const activeVal = showingActiveHexagramPreview
+                ? activeLines?.find((ln) => ln.lineNumber === lineNum)?.rawVal ??
+                  activeLines?.[lineNum - 1]?.rawVal
+                : undefined;
+              const val = showingActiveHexagramPreview ? activeVal : thrownLines[lineNum - 1];
+              const meta = val ? LINE_META[val] : null;
+              const isNext = isInProgress && !val && lineNum === stepsDone + 1;
+
               return (
                 <div
-                  key={idx}
-                  className={`vm-chest-mini-coin ${
-                    isYang ? 'vm-chest-mini-coin-yang' : 'vm-chest-mini-coin-yin'
+                  key={lineNum}
+                  className={`flex items-center justify-between gap-1.5 rounded-xs px-2 py-1 text-[12px] min-w-0 sm:gap-2 ${
+                    isNext
+                      ? 'bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)] font-semibold'
+                      : meta?.isMoving
+                        ? 'bg-[var(--astral-gold-soft)] text-[var(--ink-deep)]'
+                        : 'text-[var(--ink-secondary)]'
                   }`}
                 >
-                  <span className="w-3.5 h-3.5 rounded-[2px] border border-[#4a2e0a] bg-[var(--bg-recessed)]/90 block" />
+                  <span className="mono text-[12px] shrink-0">Hào {lineNum}</span>
+                  <span className="mono font-bold tracking-wider text-center shrink-0">
+                    {meta ? meta.symbol : isNext ? '· · · sắp gieo' : '────────'}
+                  </span>
+                  <span className="text-[12px] truncate text-right min-w-0">
+                    {meta ? meta.label : isNext ? 'Tiếp theo' : 'Chưa tung'}
+                  </span>
                 </div>
               );
             })}
           </div>
-
-          <div className="min-h-[22px] text-center text-xs text-[var(--ink-secondary)]">
-            {lastMeta ? (
-              <span>
-                {isComplete ? 'Hoàn tất 6 hào · Hào 6: ' : `Vừa gieo Hào ${stepsDone}: `}
-                <strong
-                  className={
-                    lastMeta.isMoving ? 'text-[var(--vermilion-ink)]' : 'text-[var(--ink-deep)]'
-                  }
-                >
-                  {lastMeta.label}
-                </strong>{' '}
-                ({currentCoins.map((c) => (c === 3 ? 'Ngửa' : 'Sấp')).join(' · ')})
-              </span>
-            ) : (
-              <span>
-                Bấm &ldquo;Gieo Hào 1 / 6&rdquo; để mở màn hình tối tập trung tung 3 đồng xu 3D.
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* Right: Tháp 6 Hào từ dưới lên (Hào 6 ở đỉnh -> Hào 1 ở đáy) */}
-        <div
-          data-testid="coin-ritual-tower"
-          className="flex flex-col justify-between gap-1 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3 py-2.5"
-          aria-label="Tiến trình lập 6 hào từ Hào 1 lên Hào 6"
-        >
-          {[6, 5, 4, 3, 2, 1].map((lineNum) => {
-            const val = thrownLines[lineNum - 1];
-            const meta = val ? LINE_META[val] : null;
-            const isNext = !val && lineNum === stepsDone + 1;
-            return (
-              <div
-                key={lineNum}
-                className={`flex items-center justify-between gap-2 rounded-xs px-2 py-1 text-xs ${
-                  isNext
-                    ? 'bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)] font-semibold'
-                    : meta?.isMoving
-                      ? 'bg-[var(--astral-gold-soft)] text-[var(--ink-deep)]'
-                      : 'text-[var(--ink-secondary)]'
-                }`}
-              >
-                <span className="mono text-[11px] shrink-0">Hào {lineNum}</span>
-                <span className="mono font-bold tracking-wider text-center">
-                  {meta ? meta.symbol : isNext ? '· · · sắp gieo' : '────────'}
-                </span>
-                <span className="text-[11px] truncate text-right min-w-[78px]">
-                  {meta ? meta.label : isNext ? 'Chờ tung xu' : '—'}
-                </span>
-              </div>
-            );
-          })}
         </div>
       </div>
 
@@ -717,7 +975,7 @@ export function LiuyaoCoinRitual3D({
           className="vm-btn vm-btn-sm min-h-[44px]"
           onClick={handleQuickCastAll}
         >
-          <Sparkles size={15} strokeWidth={1.5} aria-hidden="true" />
+          <Layers size={15} strokeWidth={1.5} aria-hidden="true" />
           <span>Gieo nhanh cả 6 hào</span>
         </button>
 
@@ -736,7 +994,7 @@ export function LiuyaoCoinRitual3D({
         <button
           type="button"
           className="vm-btn vm-btn-sm min-h-[44px]"
-          onClick={onCastMaiHoa}
+          onClick={handleCastMaiHoaClick}
         >
           <Compass size={15} strokeWidth={1.5} aria-hidden="true" />
           <span>Lập quẻ theo giờ hiện tại</span>

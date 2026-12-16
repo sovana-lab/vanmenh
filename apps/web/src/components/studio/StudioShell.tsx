@@ -17,9 +17,9 @@ import {
   MessageSquareText,
   Moon,
   PlusCircle,
+  ScrollText,
   Share2,
   SlidersHorizontal,
-  Sparkles,
   Sun,
   User,
   Wrench,
@@ -166,7 +166,7 @@ const MOBILE_BOTTOM_TABS: ReadonlyArray<{
   label: string;
   icon: typeof Grid2X2;
 }> = [
-  { id: 'luan-giai', label: 'Luận giải', icon: Sparkles },
+  { id: 'luan-giai', label: 'Luận giải', icon: ScrollText },
   { id: 'la-so', label: '12 Cung', icon: Grid2X2 },
   { id: 'cong-cu', label: 'Công cụ', icon: Wrench },
   { id: 'ho-so', label: 'Hồ sơ', icon: FolderHeart },
@@ -451,7 +451,7 @@ export function StudioShell({
                   : 'border border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-deep)]',
               )}
             >
-              <Sparkles size={14} aria-hidden="true" className="hidden sm:inline shrink-0 text-[var(--astral-gold-ink)]" />
+              <ScrollText size={14} aria-hidden="true" className="hidden sm:inline shrink-0 text-[var(--astral-gold-ink)]" />
               <span>Luận giải</span>
             </button>
             <button
@@ -497,13 +497,13 @@ export function StudioShell({
               {toolsList}
             </Popover>}
 
-            {/* Sacred Audio Popover (Desktop + Mobile) */}
+            {/* Sacred Audio Popover (Desktop + Mobile) — compact icon trigger matching Theme toggle */}
             <SacredAudioPopover
               audioPlaying={Boolean(audioPlaying)}
               onToggleAudio={onToggleAudio ?? (() => {})}
               userElement={userElement ?? null}
               triggerVariant="header"
-              className="max-sm:[&_.vm-header-desktop-only]:hidden"
+              className="h-11! w-11! p-0! rounded-lg! [&_.vm-header-desktop-only]:hidden [&_.vm-eq-bars]:hidden"
             />
 
             {/* Quick Theme Toggle */}

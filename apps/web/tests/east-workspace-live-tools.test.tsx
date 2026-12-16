@@ -364,11 +364,12 @@ describe('EastStudioWorkspace — Demo Banner & Lazy ExpertOverviewTab', () => {
 
     rerender(<EastStudioWorkspace {...props} isDemoChart={true} />);
     const banner = screen.getByTestId('demo-chart-banner');
+    expect(banner.textContent).toContain('Đang xem lá số mẫu (1995)');
     expect(banner.textContent).toContain(
-      'Bạn đang xem lá số mẫu (15/06/1995 · 10:00 · Hà Nội) — nhập ngày sinh của bạn để xem lá số riêng',
+      'Đang xem lá số mẫu (15/06/1995 · 10:00 · Hà Nội) — nhập ngày sinh để lập lá số riêng',
     );
 
-    const enterBtn = screen.getByRole('button', { name: 'Nhập ngày sinh của tôi' });
+    const enterBtn = screen.getByRole('button', { name: 'Nhập ngày sinh' });
     fireEvent.click(enterBtn);
     expect(onOpenProfileDialog).toHaveBeenCalledWith('new');
 
