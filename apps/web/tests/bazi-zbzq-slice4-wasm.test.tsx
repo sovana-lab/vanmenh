@@ -187,12 +187,12 @@ describe('Slice 4 Web WASM/DOM: Independent ZBZQ Cross-Checks (ban-than, tai-die
     expect(screen.getByTestId('self-bazi-dieu-hau').textContent).toMatch(/Cùng Thông Bảo Giám/i);
     cleanup();
 
-    // 2. Tài–Điền khác hướng: 1990-01-27 16:00 female (deterministic fallback -> wealth-bazi-crosscheck)
+    // 2. Tài–Điền khác hướng: 1990-05-01 20:00 male (deterministic fallback -> wealth-bazi-crosscheck)
     const wealthRes = await handleChartBundleRequest(
-      postJson('/api/chart/bundle', makeBirthBody({ year: 1990, month: 1, day: 27, hour: 16, gender: 'female' })),
+      postJson('/api/chart/bundle', makeBirthBody({ year: 1990, month: 5, day: 1, hour: 20, gender: 'male' })),
     );
     const wealthBundle = (await wealthRes.json()) as WebFullBundle;
-    renderReading(wealthBundle, makeProfile({ year: 1990, month: 1, day: 27, hour: 16, gender: 'female' }));
+    renderReading(wealthBundle, makeProfile({ year: 1990, month: 5, day: 1, hour: 20, gender: 'male' }));
 
     const wealthBox = screen.getByTestId('wealth-bazi-crosscheck');
     expect(wealthBox.textContent).toMatch(/Khác hướng giữa Tử Vi và Bát Tự/i);

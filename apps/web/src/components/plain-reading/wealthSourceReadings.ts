@@ -1,4 +1,5 @@
 import { matchDirectPairReading } from '../../../../../shared/pairReadings';
+import { extractWave3TaiDienRules, toWebWealthReading } from '../../../../../shared/tanBienWave3Rules';
 import type { WebFullBundle, WebPalaceViewModel } from '../../types/viewModels';
 import {
   buildFlipCondition,
@@ -1202,6 +1203,16 @@ export function wealthSourceReadings(bundle: WebFullBundle): WealthSourceReading
   // II.19.1 Verified high-priority Phú cục patterns on Tài Bạch & Điền Trạch (19.1.3, 19.1.4, 19.1.5)
   if (taiBach) evaluateWealthPhanCuc(sheet.palacesByBranch, taiBach, push);
   if (dienTrach) evaluateWealthPhanCuc(sheet.palacesByBranch, dienTrach, push);
+
+  // Wave 3 clean Tài–Điền rules (+16 sections, single source of truth with Server)
+  const wave3Wealth = extractWave3TaiDienRules({
+    palacesByBranch: sheet.palacesByBranch,
+    taiBach,
+    dienTrach,
+    menh: sheet.palacesByBranch.find((p) => p.isMenh || p.palaceName === 'Mệnh'),
+    than: sheet.palacesByBranch.find((p) => p.isThan),
+  });
+  for (const r of wave3Wealth.rules) push(toWebWealthReading(r));
 
   return out;
 }

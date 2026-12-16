@@ -402,7 +402,7 @@ describe('Slice 3: Grounded 5-Topic Pipeline (Bản thân, Tài–Điền, Theo 
   it('(d) cross-system honesty: active verified ZBZQ cross-checks + honest thieu_can_cu when undetermined + verifier rejects verdict forgery', async () => {
     const cases: Array<{ topic: 'ban-than' | 'tai-dien' | 'theo-nam'; date: [number, number, number, number] }> = [
       { topic: 'ban-than', date: [1990, 5, 5, 0] },
-      { topic: 'tai-dien', date: [1990, 5, 25, 0] },
+      { topic: 'tai-dien', date: [1990, 5, 2, 12] },
       { topic: 'theo-nam', date: [1990, 3, 25, 8] },
     ];
 

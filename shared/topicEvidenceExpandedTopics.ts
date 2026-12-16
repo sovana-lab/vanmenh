@@ -25,6 +25,11 @@ import {
   extractExpandedWealthPhanCucRules,
   hasPalaceResident,
 } from './tanBienExpandedRules.js';
+import {
+  extractWave3AnnualRules,
+  extractWave3BanThanRules,
+  extractWave3TaiDienRules,
+} from './tanBienWave3Rules.js';
 import type {
   TopicAnnualInput,
   TopicChartInput,
@@ -770,6 +775,35 @@ export function extractBanThanEvidence(
     }
   }
 
+  // 3. Wave 3 clean Bản thân rules (+13 sections: II.4.1.2/3, II.16.2/3.1, II.6.1.17/28/30/31/45, II.19.2.1/4, II.19.3.4, II.20.14)
+  const wave3Self = extractWave3BanThanRules(
+    {
+      palacesByBranch: chart.palacesByBranch,
+      menh,
+      menhPf,
+      than,
+      phucDuc: pd,
+      phucDucPf: pdPf,
+      hourKnown: chart.hourKnown,
+      lunarYearStemVi: chart.lunarYearStemVi,
+      lunarStemFactId,
+      napAmElementVi: chart.napAmElementVi,
+      lunarSeasonVi: chart.lunarSeasonVi,
+      shichenBranchVi: chart.shichenBranchVi,
+      thanFactId,
+    },
+    kit,
+  );
+  const seenSelfFacts = new Set(facts.map((f) => f.factId));
+  for (const f of wave3Self.extraFacts) {
+    if (!seenSelfFacts.has(f.factId)) {
+      seenSelfFacts.add(f.factId);
+      facts.push(f);
+    }
+  }
+  for (const sid of wave3Self.extraAllowedSourceIds) pushSource(sid);
+  for (const r of wave3Self.rules) pushRule(r);
+
   if (rules.length === 0) {
     const abs = buildMultiPalaceAbstention([menh, pd], 'Mệnh, Thân hoặc Phúc Đức', blockers, kit);
     return {
@@ -1487,6 +1521,28 @@ export function extractTaiDienEvidence(
     for (const r of expPc.rules) pushRule(r);
   }
 
+  // Wave 3 clean Tài–Điền rules (+16 sections: II.7.14/16/17/18/20/28, II.12.16/17/20/21/42/44/48/51/55, II.20.3)
+  const wave3Wealth = extractWave3TaiDienRules(
+    {
+      palacesByBranch: chart.palacesByBranch,
+      taiBach,
+      taiBachPf: tbPf,
+      dienTrach,
+      dienTrachPf: dtPf,
+      menh: chart.palacesByBranch.find((p) => p.isMenh || p.palaceName === 'Mệnh'),
+      than: chart.palacesByBranch.find((p) => p.isThan),
+    },
+    kit,
+  );
+  for (const f of wave3Wealth.extraFacts) {
+    if (!seenWealthFactIds.has(f.factId)) {
+      seenWealthFactIds.add(f.factId);
+      facts.push(f);
+    }
+  }
+  for (const sid of wave3Wealth.extraAllowedSourceIds) pushSource(sid);
+  for (const r of wave3Wealth.rules) pushRule(r);
+
   if (rules.length === 0) {
     const abs = buildMultiPalaceAbstention([taiBach, dienTrach], 'Tài Bạch hoặc Điền Trạch', blockers, kit);
     return {
@@ -1865,6 +1921,26 @@ export function extractTheoNamEvidence(
   }
   for (const sid of expLuu.extraAllowedSourceIds) pushSource(sid);
   for (const r of expLuu.rules) pushAnnualRule(r);
+
+  // 4. Wave 3 clean Part III rules (+2 sections: III.2.2 Tiểu–Lưu Nguyệt layering, III.3.2.39 Tướng Quân)
+  const wave3Annual = extractWave3AnnualRules(
+    {
+      annual,
+      scopeFactId,
+      minorPalace: minor,
+      minorPf,
+      targets,
+    },
+    kit,
+  );
+  for (const f of wave3Annual.extraFacts) {
+    if (!seenAnnualFactIds.has(f.factId)) {
+      seenAnnualFactIds.add(f.factId);
+      facts.push(f);
+    }
+  }
+  for (const sid of wave3Annual.extraAllowedSourceIds) pushSource(sid);
+  for (const r of wave3Annual.rules) pushAnnualRule(r);
 
   const tuviAnchorVi = sameBranch
     ? `Đại hạn và Tiểu hạn năm ${annual.targetYear} cùng tại cung ${minor.palaceName} (${minor.branchVi})`

@@ -442,6 +442,7 @@ describe('Overnight Tân Biên Expansion (100 Rules: 40 Self/Wealth + 60 Career/
         p.tamKhongTypes = [];
         p.luuDongTinh = [];
         p.trangSinhLabel = 'Tràng Sinh';
+        p.thaiTueLabel = '';
       }
       const tieu = b.activeSheet.palacesByBranch.find((p) => p.branchIndex === tieuIdx)!;
       const targetIdx = BRANCH_TO_IDX[branchVi]!;
@@ -550,9 +551,9 @@ describe('Overnight Tân Biên Expansion (100 Rules: 40 Self/Wealth + 60 Career/
         expect(annualFocusReadings(toanThu)).toEqual([]);
       }
 
-      // Giải Thần (III.3.2.46) MUST NOT trigger III.3.2.45, and Thiên Lương Hãm MUST NOT trigger III.3.2.12
+      // Giải Thần (III.3.2.46) MUST NOT trigger III.3.2.45, and Thiên Lương Hãm MUST NOT trigger III.3.2.12 (only structural III.2.2 layering applies)
       const giaiThan = makeAnnualBundle('Hợi', [star('Thiên Lương', true, 'Hãm')], [star('Giải Thần', false, null)]);
-      expect(annualFocusReadings(giaiThan)).toEqual([]);
+      expect(annualFocusReadings(giaiThan).filter((n) => n.section !== 'III.2.2')).toEqual([]);
     });
   });
 });

@@ -12,6 +12,7 @@ import type {
   GroundedSystemId,
   SourceExcerpt,
 } from '../../shared/groundedReadingTypes.js';
+import { WAVE3_CURATED_EXCERPTS } from './readingSourceExcerptsWave3.js';
 
 export interface ReadingSourceQuery {
   readonly topic: GroundedReadingTopic;
@@ -2237,6 +2238,7 @@ const CURATED_VERIFIED_SOURCES: readonly CuratedSourceRecord[] = [
     excerptVi:
       'Cùng Thông Bảo Giám xét khí hậu hàn–nhiệt–táo–thấp dựa trên cặp Nhật chủ và Chi tháng để chọn thiên can điều hòa khí hậu (mùa lạnh chuộng Hỏa ấm, mùa nóng chuộng Thủy nhuận). Phép Điều Hậu đọc song song làm lớp bổ trợ khí hậu, tách riêng khỏi trục thành/bại cách cục của Tử Bình Chân Thuyên.',
   },
+  ...WAVE3_CURATED_EXCERPTS,
 ];
 
 const CONTROL_AND_ZW_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B-\u200D\uFEFF]/gu;

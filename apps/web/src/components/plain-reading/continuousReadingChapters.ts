@@ -57,11 +57,15 @@ export function buildContinuousReadingChapters(bundle: WebFullBundle, profile: B
 
   const palaceByName = (name: string) => bundle.activeSheet.palacesByBranch.find((p) => p.palaceName === name);
 
+  const SELF_STRUCTURAL_BG_SECTIONS = new Set(['4.1.2', '4.1.3', '16.2', '16.3.1']);
   const menhThan = menhThanReading(bundle);
   const selfReading = selfSourceReading(bundle);
   const selfFocus = selfFocusReadings(bundle);
-  const selfSupported = Boolean(menhThan || selfReading || selfFocus.length > 0);
-  const selfCrossCheck = selfSupported && hasHour
+  const selfSupported = Boolean(
+    menhThan || selfReading || selfFocus.some((note) => !SELF_STRUCTURAL_BG_SECTIONS.has(note.section)),
+  );
+  const hasAnySelfContent = Boolean(menhThan || selfReading || selfFocus.length > 0);
+  const selfCrossCheck = hasAnySelfContent && hasHour
     ? evaluateSelfCrossCheck(bundle, menhThan, selfReading, selfFocus, true)
     : undefined;
   const selfGrounded = hasHour && isNamPhai ? bundle.groundedReadings?.['ban-than'] : undefined;
@@ -76,13 +80,17 @@ export function buildContinuousReadingChapters(bundle: WebFullBundle, profile: B
     groundedReading: selfGrounded,
   }];
 
+  const CAREER_CROSS_PALACE_SECTIONS = new Set(['20.8', '20.9', '20.12', '20.13']);
   const careerCard = reviewedCard(card('su-nghiep'));
   const careerNotes = notes.filter((note) => note.palace === 'Quan Lộc');
-  const careerSupported = Boolean(careerCard || careerNotes.length > 0);
-  const careerComparison = careerSupported && hasHour
+  const careerSupported = Boolean(
+    careerCard || careerNotes.some((note) => !CAREER_CROSS_PALACE_SECTIONS.has(note.section)),
+  );
+  const hasAnyCareerContent = Boolean(careerCard || careerNotes.length > 0);
+  const careerComparison = hasAnyCareerContent && hasHour
     ? careerSourceComparison(bundle.bazi, true, true) ?? careerMonthFacts(bundle.bazi, true, true)
     : undefined;
-  const careerCrossCheck = careerSupported && hasHour
+  const careerCrossCheck = hasAnyCareerContent && hasHour
     ? evaluateCareerCrossCheck(bundle, careerCard, careerNotes, true)
     : undefined;
   const careerGrounded = hasHour && isNamPhai ? bundle.groundedReadings?.['nghe-nghiep'] : undefined;

@@ -494,6 +494,10 @@ function classifyTuViCareer(
 
   for (const n of notes) {
     if (n.palace !== 'Quan Lộc') continue;
+    if (n.direction !== undefined) {
+      if (n.direction !== 'undetermined') dirs.add(n.direction);
+      continue;
+    }
     if (n.section === '8.11') {
       dirs.add(n.condition.includes('Hãm') ? 'friction' : 'steady');
     } else if (n.section === '8.13') {
@@ -831,6 +835,10 @@ function classifyTuViSelf(
     else if (selfReading.source.includes('Phá Quân')) dirs.add('friction');
   }
   for (const n of selfFocus) {
+    if (n.direction !== undefined) {
+      if (n.direction !== 'undetermined') dirs.add(n.direction);
+      continue;
+    }
     if (n.section === '4.2.1' || n.section === '4.2.4' || n.section === '4.2.7' || n.section === '4.2.8' || n.section === '4.2.12') {
       dirs.add('steady');
     } else if (n.section === '4.2.3' || n.section === '4.2.6') {
@@ -935,6 +943,10 @@ export function evaluateSelfCrossCheck(
 function classifyTuViWealth(wealth: readonly WealthSourceReading[]): IndependentDirection {
   const dirs = new Set<'steady' | 'friction'>();
   for (const w of wealth) {
+    if (w.direction !== undefined) {
+      if (w.direction !== 'undetermined') dirs.add(w.direction);
+      continue;
+    }
     if (
       w.section === '12.29' ||
       w.section === '12.7' ||
@@ -1087,6 +1099,10 @@ function classifyTuViAnnual(annualFocus: readonly AnnualFocusNote[]): Independen
     'III.3.2.14',
   ]);
   for (const n of annualFocus) {
+    if (n.direction !== undefined) {
+      if (n.direction !== 'undetermined') dirs.add(n.direction);
+      continue;
+    }
     if (n.section === 'III.3.2.1') {
       if (n.term === 'Tử Vi – Khôi Việt') dirs.add('steady');
     } else if (n.section === 'III.3.2.3') {

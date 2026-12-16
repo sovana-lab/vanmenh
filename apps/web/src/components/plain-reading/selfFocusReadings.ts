@@ -1,4 +1,5 @@
 import { matchDirectPairReading } from '../../../../../shared/pairReadings';
+import { extractWave3BanThanRules, toWebGroundedNote } from '../../../../../shared/tanBienWave3Rules';
 import type { WebFullBundle, WebPalaceViewModel } from '../../types/viewModels';
 import {
   buildFlipCondition,
@@ -1595,7 +1596,7 @@ export function selfFocusReadings(bundle: WebFullBundle): GroundedReadingNote[] 
           palace: 'Phúc Đức',
           condition: `Hóa Kỵ đồng cung Thái Dương và Thái Âm tại Phúc Đức ${pd.branchVi}`,
           placementVi: describePalacePlacement(pd, ['Thái Dương', 'Thái Âm', 'Hóa Kỵ']),
-          flipConditionVi: buildFlipCondition('ngoại lệ thuận này chỉ áp dụng khi Hóa Kỵ cùng Thái Dương và Thái Âm cư trực tiếp tại Sửu/Mùi; nếu thiếu một chính tinh hoặc khác chi sẽ đổi sang mục 6.1.25'),
+          flipConditionVi: buildFlipCondition('ngoại lệ thuận này chỉ áp dụng khi Hóa Kỵ cùng Thái Dương và Thái Âm cư trực tiếp tại Sửu/Mùi; nếu thiếu một chính tinh hoặc khác chi sẽ đổi sang mục 6.1.25', ['Hóa Kỵ']),
           meaning: 'Ngoại lệ thuận tại Phúc Đức: nguồn ghi nhận đời sống tinh thần dễ giữ được nền ổn định, đi xa quê có thể dễ xoay xở hơn dù họ hàng khó gần gũi thường xuyên. Đây là diễn ý có điều kiện, không dự báo tuổi thọ.',
           source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 6.1.43; đối chiếu mục 3.26.',
         });
@@ -1623,6 +1624,20 @@ export function selfFocusReadings(bundle: WebFullBundle): GroundedReadingNote[] 
       }
     }
   }
+
+  // Wave 3 clean Bản thân rules (+13 sections, single source of truth with Server)
+  const wave3Self = extractWave3BanThanRules({
+    palacesByBranch: sheet.palacesByBranch,
+    menh,
+    than,
+    phucDuc: pd,
+    hourKnown: true,
+    lunarYearStemVi: bundle.temporal?.pillars?.lunarYearPillar?.stemVi,
+    napAmVi: sheet.napAmVi,
+    lunarMonth: bundle.temporal?.lunarActive?.effectiveLunarMonth ?? bundle.temporal?.lunarActive?.lunarMonth,
+    shichenBranch: bundle.effectiveShichenBranch,
+  });
+  for (const r of wave3Self.rules) push(toWebGroundedNote(r));
 
   return out;
 }

@@ -514,9 +514,9 @@ describe('Slice 4: Tử Bình Chân Thuyên (ZBZQ) Evaluators, Cross-Checks, 3-P
       { label: 'ban-than:khac_huong(tvF/bzS)', topic: 'ban-than', birth: { year: 1990, month: 7, day: 9, hour: 12, gender: 'male' }, expectedVerdict: 'khac_huong' },
       { label: 'ban-than:thieu_can_cu', topic: 'ban-than', birth: { year: 1990, month: 1, day: 3, hour: 16, gender: 'female' }, expectedVerdict: 'thieu_can_cu' },
       // Tài–Điền
-      { label: 'tai-dien:cung_huong(steady)', topic: 'tai-dien', birth: { year: 1990, month: 5, day: 21, hour: 0, gender: 'female' }, expectedVerdict: 'cung_huong' },
+      { label: 'tai-dien:cung_huong(steady)', topic: 'tai-dien', birth: { year: 1990, month: 1, day: 4, hour: 20, gender: 'male' }, expectedVerdict: 'cung_huong' },
       { label: 'tai-dien:cung_huong(friction)', topic: 'tai-dien', birth: { year: 1990, month: 1, day: 27, hour: 12, gender: 'male' }, expectedVerdict: 'cung_huong' },
-      { label: 'tai-dien:khac_huong', topic: 'tai-dien', birth: { year: 1990, month: 1, day: 27, hour: 16, gender: 'female' }, expectedVerdict: 'khac_huong' },
+      { label: 'tai-dien:khac_huong', topic: 'tai-dien', birth: { year: 1990, month: 5, day: 1, hour: 20, gender: 'male' }, expectedVerdict: 'khac_huong' },
       { label: 'tai-dien:thieu_can_cu', topic: 'tai-dien', birth: { year: 1990, month: 1, day: 3, hour: 0, gender: 'female' }, expectedVerdict: 'thieu_can_cu' },
       // Theo năm
       { label: 'theo-nam:cung_huong', topic: 'theo-nam', birth: { year: 1990, month: 3, day: 3, hour: 8, gender: 'female' }, expectedVerdict: 'cung_huong' },

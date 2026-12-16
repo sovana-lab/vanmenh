@@ -283,7 +283,7 @@ const pol = (p: P, pf: PalaceFactsBundle, g: Bag, sec: string, stI: number[], br
   const hit = hf(p, stI);
   if (!hit.length) return;
   const d = inM(brM, p);
-  emit(g, sec, `${d ? 'd' : 'h'}-${sb(g, p)}`, pn(p), `${hit.join('–')} (${d ? 'Đắc' : 'Hãm'})`, dp(g, p, hit), d ? mD : mH, cite(g, p, pf, hit), d ? 2 : 1, 2);
+  emit(g, sec, `${d ? 'd' : 'h'}-${sb(g, p)}`, pn(p), hit.join('–'), dp(g, p, hit), d ? mD : mH, cite(g, p, pf, hit), d ? 2 : 1, 2, '', `${hit.join('–')} (${d ? 'Đắc' : 'Hãm'}) tại ${pn(p)}`);
 };
 
 // ===========================================================================
@@ -311,7 +311,7 @@ export function extractWave3BanThanRules(ctx: Wave3BanThanContext, kit = WAVE3_D
       if (ix >= 0) {
         const st = SVBT_N[ix]!, rS = ix === 3 && !m.voChinhDieu ? ma(m).find((s) => { const j = mIdx(s); return j >= 0 && isBr(s.brightness) && (+MJ_E[j]! + 1) % 5 === ni; }) : undefined;
         const msg = rS ? `${rS.name} sáng sinh Bản Mệnh (Tuyệt xứ phùng sinh).` : SVBT_M[ix]!;
-        emM('4.1.3', `svbt-${ix}-${ms}`, `Mệnh ${st}`, rS ? `${dot(dp(g, m, [rS.name]))}; ${bmL}.` : `Mệnh ${mB}, ${bmL}.`, `${ne} tại ${mB} (${st}): ${msg}`, rS ? cite(g, m, mPf, [rS.name], [nf]) : [pid, nf]);
+        emM('4.1.3', `svbt-${ix}-${ms}`, 'Tứ thế cung Mệnh', rS ? `${dot(dp(g, m, [rS.name]))}; ${bmL}.` : `Mệnh ${mB}, ${bmL}.`, `${ne} tại ${mB} (${st}): ${msg}`, rS ? cite(g, m, mPf, [rS.name], [nf]) : [pid, nf], 2, 1, '', `Mệnh ${st} (${mB})`);
       }
       if (!m.voChinhDieu && ma(m).length) {
         const pi = +BR_E[bi(m)]!, pe = FE[pi]!;
@@ -442,7 +442,7 @@ export function extractWave3QuanLocRules(ctx: Wave3QuanLocContext, kit = WAVE3_D
       const d = inM(585, pK) && inM(585, pH);
       if (d || (inM(1300, pK) && inM(1300, pH))) {
         const z = cSet(g, ps, ql, qTp, [29, 30])!;
-        emQ('8.21', `${d ? 'd' : 'h'}-${qs}`, `Khốc–Hư (${d ? 'Đắc' : 'Hãm'})`, `${dot(dp(g, ql, z.loc))}${z.ext.length ? HTP : '.'}`, d ? 'Mạnh lập luận (pháp lý/tư vấn), vững trung vận.' : 'Dễ phiền lòng, trở ngại.', cite(g, ql, qPf, z.loc, z.ext), d ? 0 : 1);
+        emQ('8.21', `${d ? 'd' : 'h'}-${qs}`, 'Thiên Khốc–Thiên Hư', `${dot(dp(g, ql, z.loc))}${z.ext.length ? HTP : '.'}`, d ? 'Mạnh lập luận (pháp lý/tư vấn), vững trung vận.' : 'Dễ phiền lòng, trở ngại.', cite(g, ql, qPf, z.loc, z.ext), d ? 0 : 1);
       }
     }
     if (inM(130, ql) && mj(ql, 9) && mj(ql, 4)) {
@@ -500,7 +500,7 @@ export function extractWave3QuanLocRules(ctx: Wave3QuanLocContext, kit = WAVE3_D
 export function extractWave3AnnualRules(ctx: Wave3AnnualContext, kit = WAVE3_DEFAULT_HELPER_KIT): ExpandedExtractorOutput {
   const g = mkBag(kit), extra: string[] = [], { annual: a, scopeFactId: sf, minorPalace: mp, targets } = ctx;
   if (Number.isInteger(a.targetYear) && a.tieuHanPalaceBranch != null && mp) {
-    emit(g, '3.2.2', `${a.targetYear}-${sb(g, mp)}`, pn(mp), 'Phân tầng Tiểu–Lưu Nguyệt hạn', `Tiểu hạn năm ${a.targetYear} — Cung ${pn(mp)} (${bv(mp)}) làm nền 12 tháng.`, 'Tiểu hạn thuận dịu tháng khó; nền áp lực tiết giảm tháng đẹp.', [sf, pfId(cf(g, mp, ctx.minorPf))], 2, 1);
+    emit(g, '3.2.2', `tieu-han-${a.targetYear}-${sb(g, mp)}`, pn(mp), 'Phân tầng Tiểu–Lưu Nguyệt hạn', `Tiểu hạn năm ${a.targetYear} — Cung ${pn(mp)} (${bv(mp)}) làm nền 12 tháng.`, 'Tiểu hạn thuận dịu tháng khó; nền áp lực tiết giảm tháng đẹp.', [sf, pfId(cf(g, mp, ctx.minorPf))], 2, 1);
   }
   for (const { scopeLabelVi: slv, scopeSlug: ssg, palace: p, pf: rPf } of targets) {
     if (!rs(p, 47) || !pClr(p)) continue;

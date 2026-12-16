@@ -1,3 +1,4 @@
+import { extractWave3AnnualRules, toWebAnnualFocusNote } from '../../../../../shared/tanBienWave3Rules';
 import type { WebFullBundle, WebPalaceViewModel } from '../../types/viewModels';
 import {
   describePalacePlacement,
@@ -694,6 +695,29 @@ export function annualFocusReadings(bundle: WebFullBundle): AnnualFocusNote[] {
       });
     }
   }
+
+  // Wave 3 clean Part III rules (+2 sections: III.2.2 Tiểu–Lưu Nguyệt layering, III.3.2.39 Tướng Quân)
+  const wave3Annual = extractWave3AnnualRules({
+    annual: {
+      targetYear: year.targetYear,
+      ...(year.yearCanChiVi ? { yearCanChiVi: year.yearCanChiVi } : {}),
+      luuNienPalaceBranch: year.luuNienPalaceBranch ?? null,
+      tieuHanPalaceBranch: year.tieuHanPalaceBranch ?? null,
+      activeDaiHanPalaceBranch: year.activeDaiHanPalaceBranch ?? null,
+    },
+    scopeFactId: 'tuvi:annual:scope',
+    minorPalace: annual,
+    targets: targets.map((t) => ({
+      scopeLabelVi: t.scopeLabelVi,
+      scopeSlug: decade.branchIndex === annual.branchIndex
+        ? 'dai-tieu'
+        : t.scopeLabelVi.startsWith('Đại hạn')
+          ? 'dai-han'
+          : 'tieu-han',
+      palace: t.palace,
+    })),
+  });
+  for (const r of wave3Annual.rules) push(toWebAnnualFocusNote(r, year.targetYear));
 
   return out;
 }

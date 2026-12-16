@@ -511,6 +511,11 @@ function stripDirectMinorTriggers(palace: WebPalaceViewModel): void {
     'Thiên Quý',
     'Hóa Kỵ',
     'Kình Dương',
+    'Thiên Khốc',
+    'Thiên Hư',
+    'Đào Hoa',
+    'Hồng Loan',
+    'Phá Toái',
   ]);
   palace.minorStars = palace.minorStars.filter(
     (s) => !triggers.has(s.name) && s.sihuaTransform !== 'Hóa Kỵ',

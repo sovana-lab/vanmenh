@@ -1,4 +1,5 @@
 import { matchDirectPairReading } from '../../../../../shared/pairReadings';
+import { extractWave3QuanLocRules, toWebGroundedNote } from '../../../../../shared/tanBienWave3Rules';
 import { focusPalaceNotes, hoaKyPalaceNotes } from '../../lib/hanVietGlossary';
 import type { WebFullBundle, WebPalaceViewModel } from '../../types/viewModels';
 import {
@@ -1610,6 +1611,18 @@ export function careerRelationshipSourceReadings(bundle: WebFullBundle): Grounde
     for (const note of focusStarExtraNotes(palace, sheet.palacesByBranch)) {
       pushUnique(note);
     }
+  }
+
+  // 4. Wave 3 clean Quan Lộc & II.20 career rules (+11 sections, single source of truth with Server)
+  const quanLoc = palaceByName('Quan Lộc');
+  if (quanLoc) {
+    const wave3Ql = extractWave3QuanLocRules({
+      palacesByBranch: sheet.palacesByBranch,
+      quanLoc,
+      menh: sheet.palacesByBranch.find((p) => p.isMenh || p.palaceName === 'Mệnh'),
+      than: sheet.palacesByBranch.find((p) => p.isThan),
+    });
+    for (const r of wave3Ql.rules) pushUnique(toWebGroundedNote(r));
   }
 
   return results;

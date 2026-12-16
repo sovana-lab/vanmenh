@@ -30,6 +30,7 @@ import {
   extractExpandedPhuTheRules,
   extractExpandedQuanLocRules,
 } from './tanBienExpandedRules.js';
+import { extractWave3QuanLocRules } from './tanBienWave3Rules.js';
 import {
   extractBanThanEvidence,
   extractTaiDienEvidence,
@@ -2247,7 +2248,34 @@ function extractQuanLocTuViRules(
   extraFacts.push(...expQl.extraFacts);
   extraAllowedSourceIds.push(...expQl.extraAllowedSourceIds);
   const seenQlSectionTerm = new Set(rules.map((r) => `${r.palace}|${r.section}|${r.term}`));
+  const seenQlFactIds = new Set(extraFacts.map((f) => f.factId));
   for (const r of expQl.rules) {
+    const k = `${r.palace}|${r.section}|${r.term}`;
+    if (!seenQlSectionTerm.has(k)) {
+      seenQlSectionTerm.add(k);
+      pushRule(r);
+    }
+  }
+
+  // 7. Wave 3 clean Quan Lộc & II.20 career rules (+11 sections)
+  const wave3Ql = extractWave3QuanLocRules(
+    {
+      palacesByBranch,
+      quanLoc: palace,
+      quanLocPf: qlPf,
+      menh: palacesByBranch.find((p) => p.isMenh || p.palaceName === 'Mệnh'),
+      than: palacesByBranch.find((p) => p.isThan),
+    },
+    EXPANDED_TOPIC_HELPER_KIT,
+  );
+  for (const f of wave3Ql.extraFacts) {
+    if (!seenQlFactIds.has(f.factId)) {
+      seenQlFactIds.add(f.factId);
+      extraFacts.push(f);
+    }
+  }
+  extraAllowedSourceIds.push(...wave3Ql.extraAllowedSourceIds);
+  for (const r of wave3Ql.rules) {
     const k = `${r.palace}|${r.section}|${r.term}`;
     if (!seenQlSectionTerm.has(k)) {
       seenQlSectionTerm.add(k);
