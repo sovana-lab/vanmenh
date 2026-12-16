@@ -27,6 +27,7 @@ const ALLOWED_HTTP_METHODS = 'POST, GET, HEAD, DELETE, OPTIONS';
 const SUPPORTED_VERSIONS_SET = new Set<string>(MCP_SUPPORTED_PROTOCOL_VERSIONS);
 
 const BASE_CORS_HEADERS: Readonly<Record<string, string>> = {
+  // Intentional public stateless Remote MCP endpoint (no cookies / no credentials / Zero-PII)
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, HEAD, POST, DELETE, OPTIONS',
   'Access-Control-Allow-Headers':
@@ -79,11 +80,10 @@ function negotiateInitProtocolVersion(requested: unknown): SupportedMcpProtocolV
   return MCP_PROTOCOL_VERSION;
 }
 
-function isValidJsonRpcId(value: unknown): value is string | number | null {
+function isValidRequestId(value: unknown): value is string | number {
   return (
-    value === null ||
     typeof value === 'string' ||
-    (typeof value === 'number' && Number.isFinite(value))
+    (typeof value === 'number' && Number.isSafeInteger(value))
   );
 }
 
@@ -237,7 +237,17 @@ async function readRawJsonValue(request: Request, maxBytes: number): Promise<Raw
     offset += chunk.byteLength;
   }
 
-  const text = new TextDecoder('utf-8', { fatal: false }).decode(combined).trim();
+  let text: string;
+  try {
+    text = new TextDecoder('utf-8', { fatal: true }).decode(combined).trim();
+  } catch {
+    return {
+      ok: false,
+      httpStatus: 400,
+      rpcCode: -32700,
+      message: 'Invalid UTF-8 encoding in JSON-RPC request body.',
+    };
+  }
   if (!text) {
     return {
       ok: false,
@@ -296,7 +306,7 @@ function rpcError(
   return rpcJson(
     {
       jsonrpc: '2.0',
-      id: isValidJsonRpcId(id) ? id : null,
+      id: isValidRequestId(id) ? id : null,
       error: { code, message },
     },
     httpStatus,
@@ -348,6 +358,15 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
   };
 
   if (request.method === 'DELETE') {
+    if (!protoHeader.ok) {
+      return rpcError(
+        null,
+        -32600,
+        `Unsupported MCP-Protocol-Version header. Supported versions: ${MCP_SUPPORTED_PROTOCOL_VERSIONS.join(', ')}.`,
+        400,
+        buildHeaders(MCP_PROTOCOL_VERSION, echoRequestId, tierHeaders),
+      );
+    }
     return new Response(null, {
       status: 204,
       headers: buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
@@ -355,6 +374,15 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
   }
 
   if (request.method === 'HEAD') {
+    if (!protoHeader.ok) {
+      return rpcError(
+        null,
+        -32600,
+        `Unsupported MCP-Protocol-Version header. Supported versions: ${MCP_SUPPORTED_PROTOCOL_VERSIONS.join(', ')}.`,
+        400,
+        buildHeaders(MCP_PROTOCOL_VERSION, echoRequestId, tierHeaders),
+      );
+    }
     return new Response(null, {
       status: 200,
       headers: buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
@@ -496,7 +524,7 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
   const hasId = Object.prototype.hasOwnProperty.call(msg, 'id');
   const rawId = hasId ? msg.id : undefined;
 
-  if (hasId && !isValidJsonRpcId(rawId)) {
+  if (hasId && !isValidRequestId(rawId)) {
     emitMcpTelemetry({
       requestId: telemetryRequestId,
       protocolVersion: effectiveHeaderProto,
@@ -510,13 +538,13 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
     return rpcError(
       null,
       -32600,
-      "Invalid Request: JSON-RPC 'id' must be a string, finite number, or null.",
+      "Invalid Request: JSON-RPC 'id' must be a non-null string or safe integer.",
       400,
       buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
     );
   }
 
-  const id = hasId ? (rawId as string | number | null) : undefined;
+  const id = hasId ? (rawId as string | number) : undefined;
   if (msg.jsonrpc !== '2.0') {
     emitMcpTelemetry({
       requestId: telemetryRequestId,
@@ -558,8 +586,8 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
     );
   }
 
-  // Enforce strict HTTP MCP-Protocol-Version header on non-initialize requests per 2025-06-18 spec
-  if (method !== 'initialize' && !protoHeader.ok) {
+  // Enforce strict HTTP MCP-Protocol-Version header when explicitly sent per 2025-06-18 spec
+  if (!protoHeader.ok) {
     emitMcpTelemetry({
       requestId: telemetryRequestId,
       protocolVersion: MCP_PROTOCOL_VERSION,
@@ -580,13 +608,14 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
   }
 
   if (msg.params !== undefined && !isPlainObject(msg.params)) {
+    const httpStatus = hasId ? 200 : 400;
     emitMcpTelemetry({
       requestId: telemetryRequestId,
       protocolVersion: effectiveHeaderProto,
       method,
       tier: auth.tier,
       status: 'error',
-      httpStatus: 200,
+      httpStatus,
       rpcErrorCode: -32602,
       durationMs: Date.now() - startedAt,
     });
@@ -594,7 +623,7 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
       id,
       -32602,
       "Invalid params: 'params' must be a JSON object when provided.",
-      200,
+      httpStatus,
       buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
     );
   }
@@ -897,6 +926,39 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
       );
     }
     const promptArgs: Record<string, unknown> | undefined = params.arguments;
+    const promptDef = MCP_PROMPTS.find((p) => p.name === promptName);
+    if (promptDef) {
+      const missingRequired = promptDef.arguments
+        .filter((arg) => arg.required)
+        .filter((arg) => {
+          const val = promptArgs?.[arg.name];
+          return (
+            val === undefined ||
+            val === null ||
+            (typeof val === 'string' && !val.trim())
+          );
+        });
+      if (missingRequired.length > 0) {
+        emitMcpTelemetry({
+          requestId: telemetryRequestId,
+          protocolVersion: effectiveHeaderProto,
+          method: 'prompts/get',
+          promptName,
+          tier: auth.tier,
+          status: 'error',
+          httpStatus: 200,
+          rpcErrorCode: -32602,
+          durationMs: Date.now() - startedAt,
+        });
+        return rpcError(
+          id,
+          -32602,
+          `Missing required prompt argument(s): ${missingRequired.map((a) => a.name).join(', ')}.`,
+          200,
+          buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
+        );
+      }
+    }
 
     const promptRes = getPromptMessages(promptName, promptArgs);
     if (!promptRes.ok) {

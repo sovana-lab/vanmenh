@@ -387,7 +387,7 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
       return [
         '# Vận Mệnh Trạch Nhật — Auspicious Dates',
         '',
-        ...topDays.slice(0, 10).map((d, i) => `${i + 1}. **${String(d.dateIso ?? '')}** — Score ${String(d.score ?? '')} (${String(d.tierVi ?? '')})`),
+        ...topDays.map((d, i) => `${i + 1}. **${String(d.dateIso ?? '')}** — Score ${String(d.score ?? '')} (${String(d.tierVi ?? '')})`),
         '',
         `- **Verification SHA-256:** \`${String(p.sha256 ?? '')}\``,
         FOOTER,

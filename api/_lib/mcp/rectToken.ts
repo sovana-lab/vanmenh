@@ -104,6 +104,9 @@ export function computeBirthHash(
     readonly gender: 'male' | 'female';
     readonly location: string;
     readonly calendarMode: string;
+    readonly leapMonthPolicy?: string;
+    readonly lateZiPolicy?: string;
+    readonly timeMode?: string;
   },
   secret?: string,
 ): string {
@@ -114,6 +117,9 @@ export function computeBirthHash(
     params.gender,
     params.location.trim().toLowerCase(),
     params.calendarMode,
+    params.leapMonthPolicy ?? 'keep',
+    params.lateZiPolicy ?? 'next-day',
+    params.timeMode ?? 'civil',
   ]);
   return createHmac('sha256', secret ?? getRectTokenSecret())
     .update(`birth-hash:v2:${canonical}`, 'utf8')

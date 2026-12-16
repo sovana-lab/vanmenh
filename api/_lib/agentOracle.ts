@@ -186,6 +186,19 @@ function parseAgentBirth(
   const targetYearRes = parseTargetYear(raw.targetYear ?? defaultTargetYear);
   if (!targetYearRes.ok) return targetYearRes;
 
+  const rawCertainty = firstNonEmpty(raw.hourCertaintyMode, raw.birthTimeMode);
+  let explicitCertainty: 'EXACT_TIME' | 'TIME_WINDOW' | 'UNKNOWN' | undefined;
+  if (rawCertainty !== undefined) {
+    if (rawCertainty === 'EXACT_TIME' || rawCertainty === 'TIME_WINDOW' || rawCertainty === 'UNKNOWN') {
+      explicitCertainty = rawCertainty;
+    } else {
+      return {
+        ok: false,
+        message: "Field 'hourCertaintyMode' must be 'EXACT_TIME', 'TIME_WINDOW', or 'UNKNOWN'.",
+      };
+    }
+  }
+
   const isoRaw = raw.createdAt ?? raw.timestamp;
   let year = 0;
   let month = 0;
@@ -301,6 +314,16 @@ function parseAgentBirth(
     };
   }
 
+  const effectiveCertainty: 'EXACT_TIME' | 'TIME_WINDOW' | 'UNKNOWN' =
+    explicitCertainty === 'UNKNOWN'
+      ? 'UNKNOWN'
+      : explicitCertainty === 'TIME_WINDOW'
+        ? 'TIME_WINDOW'
+        : hasExplicitHour
+          ? 'EXACT_TIME'
+          : 'UNKNOWN';
+  const hourKnown = effectiveCertainty === 'EXACT_TIME' && hasExplicitHour;
+
   const location = locRes.value || 'Hà Nội';
   const birthInput: ValidatedBirthInput = {
     id: 'agent',
@@ -309,8 +332,8 @@ function parseAgentBirth(
     year,
     month,
     day,
-    hour,
-    minute,
+    hour: hourKnown ? hour : 12,
+    minute: hourKnown ? minute : 0,
     calendarMode: 'VN_HISTORICAL',
     leapMonthPolicy: 'keep',
     lateZiPolicy: 'next-day',
@@ -319,7 +342,7 @@ function parseAgentBirth(
     currentLocation: location,
     activeSilo: schoolRes.silo,
     targetYear: targetYearRes.year,
-    hourCertaintyMode: hasExplicitHour ? 'EXACT_TIME' : 'UNKNOWN',
+    hourCertaintyMode: effectiveCertainty,
     birthTimeWindow: 'SANG',
     hospitalVerifiedHour: false,
     lockedShichenBranch: null,
@@ -488,13 +511,6 @@ function compactGroundedTopicSummary(reading: GroundedTopicReading) {
 }
 
 function runChartAction(body: Record<string, unknown>): AgentOracleResult {
-  const schoolRes = parseSchool(firstNonEmpty(body.activeSilo, body.school, body.silo));
-  if (!schoolRes.ok) return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: schoolRes.message };
-  const targetYearRes = parseTargetYear(body.targetYear);
-  if (!targetYearRes.ok) {
-    return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: targetYearRes.message };
-  }
-
   if (body.birth !== undefined && body.birth !== null && !isPlainObject(body.birth)) {
     return {
       ok: false,
@@ -503,7 +519,26 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
       message: "Field 'birth' must be an object when provided.",
     };
   }
-  const birthSource = isPlainObject(body.birth) ? { ...body, ...body.birth } : body;
+  const nestedBirth = isPlainObject(body.birth) ? body.birth : null;
+  const schoolRes = parseSchool(
+    firstNonEmpty(
+      nestedBirth?.activeSilo,
+      nestedBirth?.school,
+      nestedBirth?.silo,
+      body.activeSilo,
+      body.school,
+      body.silo,
+    ),
+  );
+  if (!schoolRes.ok) return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: schoolRes.message };
+  const targetYearRes = parseTargetYear(body.targetYear);
+  if (!targetYearRes.ok) {
+    return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: targetYearRes.message };
+  }
+
+  const birthSource = nestedBirth
+    ? { ...body, ...nestedBirth, activeSilo: schoolRes.silo }
+    : { ...body, activeSilo: schoolRes.silo };
   const parsedRes = parseAgentBirth(birthSource, 'Agent Subject', schoolRes.silo, targetYearRes.year);
   if (!parsedRes.ok) {
     return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: parsedRes.message };
@@ -515,7 +550,7 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
     customCoinLines: null,
     inquiryNowMs: Date.now(),
     rectAnswers: [],
-    rectStatus: birthInput.hourCertaintyMode === 'UNKNOWN' ? 'INVARIANT_INTERSECTION' : null,
+    rectStatus: birthInput.hourCertaintyMode !== 'EXACT_TIME' ? 'INVARIANT_INTERSECTION' : null,
   });
   if (!computed.ok) {
     return { ok: false, status: 400, code: 'COMPUTATION_ERROR', message: computed.message };
@@ -738,8 +773,11 @@ function runSynastryAction(body: Record<string, unknown>): AgentOracleResult {
     return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: `agentB: ${parsedB.message}` };
   }
 
-  if (parsedA.parsed.birthInput.hourCertaintyMode === 'UNKNOWN' || parsedB.parsed.birthInput.hourCertaintyMode === 'UNKNOWN') {
-    return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: 'Synastry requires an explicit time for each chart; a missing time cannot be replaced with noon.' };
+  if (
+    parsedA.parsed.birthInput.hourCertaintyMode !== 'EXACT_TIME' ||
+    parsedB.parsed.birthInput.hourCertaintyMode !== 'EXACT_TIME'
+  ) {
+    return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: 'Synastry requires an explicit time for each chart; a missing or unknown time cannot be replaced with noon.' };
   }
 
   let report: ReturnType<typeof computeServerHopBan>;
@@ -1012,13 +1050,6 @@ function runAskAction(body: Record<string, unknown>): AgentOracleResult {
     };
   }
 
-  const schoolRes = parseSchool(firstNonEmpty(body.activeSilo, body.school, body.silo));
-  if (!schoolRes.ok) return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: schoolRes.message };
-  const targetYearRes = parseTargetYear(body.targetYear);
-  if (!targetYearRes.ok) {
-    return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: targetYearRes.message };
-  }
-
   if (body.birth !== undefined && body.birth !== null && !isPlainObject(body.birth)) {
     return {
       ok: false,
@@ -1027,7 +1058,26 @@ function runAskAction(body: Record<string, unknown>): AgentOracleResult {
       message: "Field 'birth' must be an object when provided.",
     };
   }
-  const birthSource = isPlainObject(body.birth) ? { ...body, ...body.birth } : body;
+  const nestedBirth = isPlainObject(body.birth) ? body.birth : null;
+  const schoolRes = parseSchool(
+    firstNonEmpty(
+      nestedBirth?.activeSilo,
+      nestedBirth?.school,
+      nestedBirth?.silo,
+      body.activeSilo,
+      body.school,
+      body.silo,
+    ),
+  );
+  if (!schoolRes.ok) return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: schoolRes.message };
+  const targetYearRes = parseTargetYear(body.targetYear);
+  if (!targetYearRes.ok) {
+    return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: targetYearRes.message };
+  }
+
+  const birthSource = nestedBirth
+    ? { ...body, ...nestedBirth, activeSilo: schoolRes.silo }
+    : { ...body, activeSilo: schoolRes.silo };
   const parsedRes = parseAgentBirth(birthSource, 'Agent Subject', schoolRes.silo, targetYearRes.year);
   if (!parsedRes.ok) {
     return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: parsedRes.message };
@@ -1058,7 +1108,7 @@ function runAskAction(body: Record<string, unknown>): AgentOracleResult {
   const result = computeServerExpertAsk({
     birthInput: parsedRes.parsed.birthInput,
     rectAnswers: [],
-    rectStatus: parsedRes.parsed.birthInput.hourCertaintyMode === 'UNKNOWN' ? 'INVARIANT_INTERSECTION' : null,
+    rectStatus: parsedRes.parsed.birthInput.hourCertaintyMode !== 'EXACT_TIME' ? 'INVARIANT_INTERSECTION' : null,
     ...(topicId ? { topicId } : {}),
     questionText: qRes.value,
   });

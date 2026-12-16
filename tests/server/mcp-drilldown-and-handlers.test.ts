@@ -23,19 +23,32 @@ describe('Task 3: Lossless Batched Drill-Downs, Legacy Tool Fixes & Symmetric Re
     expect((knownCivil.structuredContent.subject as Record<string, unknown>).timeMode).toBe('civil');
     expect(knownCivil.markdown).toContain('Nguyen Thanh The');
 
+    // Boundary check: 2024-02-15 01:05 in TP. Hồ Chí Minh (EoT ~ -14 min) shifts civil Sửu -> true-solar Tý
+    const boundaryCivil = await executeMcpTool('cast_ziwei_bazi_chart', {
+      name: 'Boundary Civil',
+      date: '2024-02-15',
+      time: '01:05',
+      gender: 'male',
+      location: 'TP. Hồ Chí Minh',
+      timeMode: 'civil',
+      targetYear: 2026,
+    });
     const knownTrueSolar = await executeMcpTool('cast_ziwei_bazi_chart', {
       name: 'Boundary True Solar',
-      date: '2006-08-31',
+      date: '2024-02-15',
       time: '01:05',
       gender: 'male',
       location: 'TP. Hồ Chí Minh',
       timeMode: 'true-solar',
       targetYear: 2026,
     });
+    expect(boundaryCivil.ok).toBe(true);
     expect(knownTrueSolar.ok).toBe(true);
-    if (!knownTrueSolar.ok) return;
+    if (!boundaryCivil.ok || !knownTrueSolar.ok) return;
     expect((knownTrueSolar.structuredContent.subject as Record<string, unknown>).timeMode).toBe('true-solar');
     expect((knownTrueSolar.structuredContent.verification as Record<string, unknown>).timeMode).toBe('true-solar');
+    expect((boundaryCivil.structuredContent.subject as Record<string, unknown>).shichen).toBe('Sửu');
+    expect((knownTrueSolar.structuredContent.subject as Record<string, unknown>).shichen).toBe('Tý');
 
     // Unknown hour -> date_only 3 pillars, 0 Zi Wei palaces fabricated
     const unknownHour = await executeMcpTool('cast_ziwei_bazi_chart', {
@@ -225,6 +238,20 @@ describe('Task 3: Lossless Batched Drill-Downs, Legacy Tool Fixes & Symmetric Re
     expect(s2.rectToken).not.toBe(s1.rectToken);
     // After only 1 answer, calibrated engine must not prematurely auto-lock unless threshold truly met
     expect(['IN_PROGRESS', 'LOCKED', 'INVARIANT_INTERSECTION']).toContain(s2.status);
+
+    // Pass 2 Major #1: combining new evidence + headToHeadChoice in the SAME request is rejected
+    const combinedH2h = await executeMcpTool('rectify_birth_hour', {
+      date: '1995-01-15',
+      gender: 'male',
+      location: 'Hà Nội',
+      rectToken: s1.rectToken,
+      answer: { questionId: q1.id, optionId: opt1.id },
+      headToHeadChoice: 'A',
+    });
+    expect(combinedH2h.ok).toBe(false);
+    if (!combinedH2h.ok) {
+      expect(combinedH2h.message).toMatch(/headToHeadChoice|next step/i);
+    }
 
     // Tampered token must be rejected
     const bad = await executeMcpTool('rectify_birth_hour', {
@@ -426,6 +453,40 @@ describe('Task 3: Lossless Batched Drill-Downs, Legacy Tool Fixes & Symmetric Re
     expect(westAlias.ok).toBe(true);
     if (westAlias.ok) {
       expect(westAlias.structuredContent.contractVersion).toBe('west-v1');
+    }
+
+    // Pass 2 Major #2: explicit hourCertaintyMode: 'UNKNOWN' overrides clock time in synastry & ask_ziwei_master
+    const synUnknownOverride = await executeMcpTool('analyze_hop_ban_synastry', {
+      personA: { date: '1992-04-12', time: '12:00', hourCertaintyMode: 'UNKNOWN', gender: 'male', location: 'Hà Nội' },
+      personB: { date: '1994-11-20', time: '15:15', gender: 'female', location: 'TP.HCM' },
+      mode: 'HON_NHAN',
+    });
+    expect(synUnknownOverride.ok).toBe(false);
+    if (!synUnknownOverride.ok) {
+      expect(synUnknownOverride.message).toMatch(/time|unknown|noon/i);
+    }
+
+    const askUnknownOverride = await executeMcpTool('ask_ziwei_master', {
+      date: '1992-04-12',
+      time: '03:15',
+      hourCertaintyMode: 'UNKNOWN',
+      gender: 'male',
+      location: 'Hà Nội',
+      question: 'Sự nghiệp năm nay thế nào?',
+    });
+    const askNoTime = await executeMcpTool('ask_ziwei_master', {
+      date: '1992-04-12',
+      gender: 'male',
+      location: 'Hà Nội',
+      question: 'Sự nghiệp năm nay thế nào?',
+    });
+    expect(askUnknownOverride.ok).toBe(true);
+    expect(askNoTime.ok).toBe(true);
+    if (askUnknownOverride.ok && askNoTime.ok) {
+      expect(askUnknownOverride.structuredContent.focusPalaces).toEqual([]);
+      expect(askUnknownOverride.structuredContent.verification).toEqual(
+        askNoTime.structuredContent.verification,
+      );
     }
   });
 });

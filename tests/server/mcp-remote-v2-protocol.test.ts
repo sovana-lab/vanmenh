@@ -277,14 +277,28 @@ describe('Task 4: Streamable HTTP 2025-06-18 Transport Conformance & Telemetry',
     );
     expect(badProto.status).toBe(400);
 
-    // Non-string/non-number JSON-RPC id -> 400 -32600 with id: null
-    const badId = await mcpHandler.fetch(
-      makeMcpPost({ jsonrpc: '2.0', id: { nested: 1 }, method: 'ping' }),
+    // Non-string/non-integer JSON-RPC id (object, null, float) -> 400 -32600 with id: null
+    for (const invalidId of [{ nested: 1 }, null, 1.5]) {
+      const badId = await mcpHandler.fetch(
+        makeMcpPost({ jsonrpc: '2.0', id: invalidId, method: 'ping' }),
+      );
+      expect(badId.status).toBe(400);
+      const badIdJson = (await badId.json()) as { id: unknown; error: { code: number } };
+      expect(badIdJson.id).toBeNull();
+      expect(badIdJson.error.code).toBe(-32600);
+    }
+
+    // Missing required prompt argument -> -32602
+    const missingPromptArg = await mcpHandler.fetch(
+      makeMcpPost({
+        jsonrpc: '2.0',
+        id: 25,
+        method: 'prompts/get',
+        params: { name: 'read_full_chart_vi', arguments: { date: '2006-08-31' } },
+      }),
     );
-    expect(badId.status).toBe(400);
-    const badIdJson = (await badId.json()) as { id: unknown; error: { code: number } };
-    expect(badIdJson.id).toBeNull();
-    expect(badIdJson.error.code).toBe(-32600);
+    const missingPromptJson = (await missingPromptArg.json()) as { error?: { code: number } };
+    expect(missingPromptJson.error?.code).toBe(-32602);
 
     // Non-object params -> -32602
     const badParams = await mcpHandler.fetch(

@@ -150,7 +150,9 @@ describe('Task 1: TypeScript MCP Registry, BirthInputV2 Normalizer & Bounded HMA
         { date: '1995-01-15', time: '25:99' },
         { date: '1995-01-15', time: '10:00', location: 'Hanoi\u0000evil' },
         { date: '1995-01-15', time: '10:00', timeMode: 'bogus' },
+        { utcIso: '2025-02-30T08:00:00Z' },
         { birth: 'not-an-object', date: '1995-01-15' },
+        { birth: [], date: '1995-01-15' },
         { date: 12345, year: 1995, month: 1, day: 15 },
       ];
       for (const payload of badCases) {
@@ -258,8 +260,9 @@ describe('Task 1: TypeScript MCP Registry, BirthInputV2 Normalizer & Bounded HMA
       );
 
       expect(Buffer.byteLength(signed, 'utf8')).toBeLessThanOrEqual(MAX_RECT_TOKEN_BYTES);
-      expect(signed).not.toContain('1995-01-15');
-      expect(signed).not.toContain('Hà Nội');
+      const decodedTokenText = Buffer.from(signed.split('.')[0]!, 'base64url').toString('utf8');
+      expect(decodedTokenText).not.toContain('1995-01-15');
+      expect(decodedTokenText).not.toContain('Hà Nội');
 
       const verified = verifyRectToken(signed, {
         nowMs: now + 60_000,
@@ -396,7 +399,7 @@ describe('Task 1: TypeScript MCP Registry, BirthInputV2 Normalizer & Bounded HMA
       ]);
 
       for (const p of MCP_PROMPTS) {
-        const res = getPromptMessages(p.name, { date: '2006-08-31', targetYear: '2026' });
+        const res = getPromptMessages(p.name, { date: '2006-08-31', time: '01:45', targetYear: '2026' });
         expect(res.ok).toBe(true);
         if (res.ok) {
           expect(res.messages.length).toBeGreaterThanOrEqual(1);
@@ -412,6 +415,8 @@ describe('Task 1: TypeScript MCP Registry, BirthInputV2 Normalizer & Bounded HMA
         { required: ['date'] },
         { required: ['year', 'month', 'day'] },
         { required: ['createdAt'] },
+        { required: ['utcIso'] },
+        { required: ['timestamp'] },
         { required: ['birth'] },
       ]);
 

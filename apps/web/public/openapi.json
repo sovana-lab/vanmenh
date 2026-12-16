@@ -56,8 +56,18 @@
               }
             }
           },
+          "401": {
+            "description": "Invalid API key supplied via X-API-Key or Authorization Bearer header (INVALID_API_KEY)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "405": {
-            "description": "Stateless server does not support SSE GET streams (Accept: text/event-stream)",
+            "description": "Stateless server does not support SSE GET streams (Accept: text/event-stream; error.code: SSE_NOT_SUPPORTED)",
             "content": {
               "application/json": {
                 "schema": {
@@ -139,6 +149,16 @@
               }
             }
           },
+          "401": {
+            "description": "Invalid API key supplied via X-API-Key or Authorization Bearer header (INVALID_API_KEY)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "413": {
             "description": "Payload exceeds 24 KB limit (JSON-RPC -32600)"
           },
@@ -154,6 +174,16 @@
         "responses": {
           "204": {
             "description": "Stateless session acknowledgement (No Content)"
+          },
+          "401": {
+            "description": "Invalid API key supplied via X-API-Key or Authorization Bearer header (INVALID_API_KEY)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }

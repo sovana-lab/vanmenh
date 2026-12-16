@@ -4,6 +4,7 @@
  * and emits symmetric Markdown + structuredContent matching declared outputSchemas.
  */
 import {
+  BRANCHES_VI,
   convertLunarToSolar,
   findAuspiciousDates,
   isValidCivilDate,
@@ -530,7 +531,7 @@ async function handleCastZiweiBaziChart(args: Record<string, unknown>): Promise<
       hourSource: 'provided',
       solarDate: `${date} ${time}`,
       lunarDate,
-      shichen: effectiveTemporal.pillars.hourPillar.branchVi,
+      shichen: BRANCHES_VI[effectiveBranch] ?? effectiveTemporal.pillars.hourPillar.branchVi,
       solarTerm: effectiveTemporal.solarTerm.termNameVi,
       location: effectiveTemporal.location.canonicalName,
       school: birthInput.activeSilo,
@@ -887,6 +888,9 @@ async function handleRectifyBirthHour(args: Record<string, unknown>): Promise<Mc
     gender: birthInput.gender,
     location: birthInput.birthLocation,
     calendarMode: birthInput.calendarMode,
+    leapMonthPolicy: birthInput.leapMonthPolicy,
+    lateZiPolicy: birthInput.lateZiPolicy,
+    timeMode: birthInput.timeMode,
   });
 
   let answers: ValidatedRectificationAnswer[] = [];
@@ -975,8 +979,14 @@ async function handleRectifyBirthHour(args: Record<string, unknown>): Promise<Mc
     lifeEvents = parsedEvents;
     mutatedEvidence = true;
   }
-  // Guard against stale head-to-head choice: if new answers or lifeEvents changed posteriors
-  // without a fresh explicit headToHeadChoice, clear any prior A/B choice carried in rectToken.
+  // Major #1 fix: reject headToHeadChoice sent in the SAME request as new evidence because
+  // applying new answers/lifeEvents re-ranks candidates before head-to-head comparison.
+  if (mutatedEvidence && args.headToHeadChoice !== undefined && args.headToHeadChoice !== null) {
+    return toolError(
+      'Cannot combine new answers/lifeEvents with headToHeadChoice in the same request: submit new evidence first, then answer the updated head-to-head challenge on the next step.',
+    );
+  }
+  // Guard against stale head-to-head choice carried in rectToken when new evidence arrives.
   if (mutatedEvidence && (args.headToHeadChoice === undefined || args.headToHeadChoice === null)) {
     headToHeadChoice = undefined;
   }
@@ -1291,14 +1301,19 @@ async function handleDirectTool(
         return okResult(toolName, { mode, solar });
       }
 
-      // Support both flat BirthInputV2 (date/time) and legacy numeric year/month/day
+      // Support both flat BirthInputV2 (date/time + optional coordinates) and legacy numeric year/month/day
       let year: number;
       let month: number;
       let day: number;
       let hour = 12;
       let minute = 0;
       let second = 0;
-      if (typeof args.date === 'string' && args.date.trim()) {
+      let effectiveLocation: LocationQuery = location;
+      if (
+        (typeof args.date === 'string' && args.date.trim()) ||
+        args.latitude !== undefined ||
+        args.longitude !== undefined
+      ) {
         const norm = normalizeBirthInputV2(args, { defaultLocation: 'Hà Nội' });
         if (!norm.ok) return toolError(norm.message);
         year = norm.value.birthInput.year;
@@ -1307,6 +1322,7 @@ async function handleDirectTool(
         hour = norm.value.birthInput.hour;
         minute = norm.value.birthInput.minute;
         second = norm.value.second;
+        effectiveLocation = norm.value.locationQuery;
       } else {
         year = asInt(args.year, 'year', 1900, 2100);
         month = asInt(args.month, 'month', 1, 12);
@@ -1327,7 +1343,7 @@ async function handleDirectTool(
         hour,
         minute,
         second,
-        location,
+        location: effectiveLocation,
         calendarMode: calRes.value,
         leapMonthPolicy: leapRes.value,
         lateZiPolicy: lateZiRes.value,

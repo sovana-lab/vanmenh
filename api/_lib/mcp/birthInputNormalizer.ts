@@ -56,7 +56,20 @@ const CONTROL_CHAR_RE = /[\u0000-\u001F\u007F-\u009F]/u;
 const DATE_YMD_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_HM_RE = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
 const ISO_OFFSET_RE =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/i;
+  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/i;
+
+function isValidIsoCalendarAndClock(iso: string): boolean {
+  const m = ISO_OFFSET_RE.exec(iso);
+  if (!m) return false;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  const h = Number(m[4]);
+  const mi = Number(m[5]);
+  const s = m[6] !== undefined ? Number(m[6]) : 0;
+  if (mo < 1 || mo > 12 || h > 23 || mi > 59 || s > 59) return false;
+  return d >= 1 && d <= getCivilMonthDays(y, mo);
+}
 
 function currentUtc7Year(): number {
   return new Date(Date.now() + 7 * 3600_000).getUTCFullYear();
@@ -300,11 +313,11 @@ export function normalizeBirthInputV2(
   if (isoRaw !== undefined && isoRaw !== null && isoRaw !== '') {
     const isoCheck = cleanString(isoRaw, 'utcIso', 64);
     if (!isoCheck.ok) return isoCheck;
-    if (!ISO_OFFSET_RE.test(isoCheck.value)) {
+    if (!isValidIsoCalendarAndClock(isoCheck.value)) {
       return {
         ok: false,
         message:
-          "Field 'utcIso'/'createdAt' must include a clock and explicit UTC offset (e.g. '2026-02-01T08:30:00Z').",
+          "Field 'utcIso'/'createdAt' must be a valid calendar date with clock and explicit UTC offset (e.g. '2026-02-01T08:30:00Z').",
       };
     }
     const ms = Date.parse(isoCheck.value);
@@ -512,12 +525,17 @@ export function toWestNatalInput(
   if (!isPlainObject(rawInput)) {
     return { ok: false, message: 'Input must be a JSON object.' };
   }
+  if (rawInput.birth !== undefined && rawInput.birth !== null && !isPlainObject(rawInput.birth)) {
+    return { ok: false, message: "Field 'birth' must be a JSON object when provided." };
+  }
   const nested = isPlainObject(rawInput.birth) ? rawInput.birth : null;
   const src: Record<string, unknown> = nested ? { ...rawInput, ...nested } : rawInput;
 
   // If utcIso is explicitly given without a numeric timezoneOffsetMinutes (undefined or null), interpret clock in UTC (offset 0)
   const { birth: _ignoredNested, ...flatSrc } = src;
-  const hasIso = typeof flatSrc.utcIso === 'string' || typeof flatSrc.createdAt === 'string';
+  const hasIso =
+    (typeof flatSrc.utcIso === 'string' && flatSrc.utcIso.trim() !== '') ||
+    (typeof flatSrc.createdAt === 'string' && flatSrc.createdAt.trim() !== '');
   const normalized = normalizeBirthInputV2(
     hasIso && flatSrc.timezoneOffsetMinutes == null && flatSrc.tzOffsetMinutes == null
       ? { ...flatSrc, timezoneOffsetMinutes: 0 }
@@ -594,12 +612,12 @@ export function toWestNatalInput(
   if (src.targetUtcIso !== undefined && src.targetUtcIso !== null && src.targetUtcIso !== '') {
     if (
       typeof src.targetUtcIso !== 'string' ||
-      !ISO_OFFSET_RE.test(src.targetUtcIso.trim()) ||
+      !isValidIsoCalendarAndClock(src.targetUtcIso.trim()) ||
       !Number.isFinite(Date.parse(src.targetUtcIso.trim()))
     ) {
       return {
         ok: false,
-        message: "Field 'targetUtcIso' must be a valid ISO-8601 timestamp with explicit UTC offset (e.g. '2026-06-15T00:00:00Z').",
+        message: "Field 'targetUtcIso' must be a valid ISO-8601 timestamp with valid calendar date and explicit UTC offset (e.g. '2026-06-15T00:00:00Z').",
       };
     }
     targetUtcIso = new Date(Date.parse(src.targetUtcIso.trim())).toISOString();

@@ -157,6 +157,8 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
         { required: ['date'] },
         { required: ['year', 'month', 'day'] },
         { required: ['createdAt'] },
+        { required: ['utcIso'] },
+        { required: ['timestamp'] },
         { required: ['birth'] },
       ],
       additionalProperties: true,
@@ -230,6 +232,7 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
         ...BIRTH_INPUT_V2_PROPERTIES,
         topics: {
           type: 'array',
+          minItems: 1,
           items: {
             type: 'string',
             enum: ['ban-than', 'nghe-nghiep', 'tai-dien', 'phu-the', 'theo-nam'],
@@ -297,7 +300,13 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
           },
         },
       },
-      required: ['date'],
+      anyOf: [
+        { required: ['date'] },
+        { required: ['year', 'month', 'day'] },
+        { required: ['createdAt'] },
+        { required: ['utcIso'] },
+        { required: ['birth'] },
+      ],
       additionalProperties: true,
     },
     outputSchema: {
@@ -794,6 +803,10 @@ export const MCP_PROMPTS: readonly McpPromptDefinition[] = [
   },
 ];
 
+function currentUtc7Year(): number {
+  return new Date(Date.now() + 7 * 3600_000).getUTCFullYear();
+}
+
 function safeArg(args: Record<string, unknown> | undefined, key: string, fallback: string): string {
   const raw = args?.[key];
   if (typeof raw === 'string' && raw.trim()) {
@@ -868,7 +881,7 @@ export function getPromptMessages(
     case 'compare_relationship_hopban': {
       const mode = safeArg(args, 'mode', 'HON_NHAN');
       const activeSilo = safeArg(args, 'activeSilo', 'nam-phai');
-      const targetYear = safeArg(args, 'targetYear', '2026');
+      const targetYear = safeArg(args, 'targetYear', String(currentUtc7Year()));
       return {
         ok: true,
         description: def.description,
@@ -890,13 +903,14 @@ export function getPromptMessages(
     }
 
     case 'annual_timing_review': {
+      const nowYear = currentUtc7Year();
       const date = safeArg(args, 'date', '<YYYY-MM-DD>');
       const time = safeArg(args, 'time', '<HH:MM>');
-      const startYear = safeArg(args, 'startYear', '2026');
+      const startYear = safeArg(args, 'startYear', String(nowYear));
       const parsedStart = Number(startYear);
       const defaultEnd = Number.isInteger(parsedStart)
         ? String(Math.min(2100, parsedStart + 4))
-        : '2030';
+        : String(Math.min(2100, nowYear + 4));
       const endYear = safeArg(args, 'endYear', defaultEnd);
       return {
         ok: true,
