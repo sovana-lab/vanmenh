@@ -5,6 +5,10 @@
 
 export type ThaySoVoiceId = 'nam-minh' | 'hoai-my';
 
+export const MAX_TTS_TEXT_CHARS = 2000;
+export const TTS_CHUNK_MAX_CHARS = 900;
+export const TTS_MAX_CHUNKS = 3;
+
 const TRUSTED_CLIENT_TOKEN = '6A5AA1D4EAFF4E9FB37E23D68491D6F4';
 const CHROMIUM_FULL_VERSION = '143.0.3650.75';
 const CHROMIUM_MAJOR_VERSION = '143';
@@ -357,7 +361,7 @@ function escapeXml(text: string): string {
     .replace(/'/g, '&apos;');
 }
 
-export function sanitizeVietnameseForSpeech(raw: string, maxChars = 1000): string {
+export function sanitizeVietnameseForSpeech(raw: string, maxChars = MAX_TTS_TEXT_CHARS): string {
   const cleaned = raw
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
@@ -382,7 +386,74 @@ export function sanitizeVietnameseForSpeech(raw: string, maxChars = 1000): strin
   if (cleaned.length <= maxChars) return cleaned;
   const cut = cleaned.slice(0, maxChars);
   const lastStop = Math.max(cut.lastIndexOf('.'), cut.lastIndexOf('!'), cut.lastIndexOf('?'));
-  return (lastStop > maxChars * 0.6 ? cut.slice(0, lastStop + 1) : cut).trim();
+  if (lastStop > maxChars * 0.6) {
+    return cut.slice(0, lastStop + 1).trim();
+  }
+  const lastSpace = cut.lastIndexOf(' ');
+  return (lastSpace > maxChars * 0.6 ? cut.slice(0, lastSpace) : cut).trim();
+}
+
+function findBoundaryIndex(slice: string, minBreak: number, chars: readonly string[]): number {
+  for (let i = slice.length - 1; i >= minBreak; i--) {
+    const ch = slice[i]!;
+    if (!chars.includes(ch)) continue;
+    const next = slice[i + 1];
+    if (next === undefined || /\s/.test(next)) {
+      return i + 1;
+    }
+  }
+  return -1;
+}
+
+export function splitSpeechIntoChunks(
+  text: string,
+  maxChunkChars = TTS_CHUNK_MAX_CHARS,
+  maxChunks = TTS_MAX_CHUNKS,
+): string[] {
+  const trimmed = text.trim();
+  if (!trimmed) return [];
+  if (trimmed.length <= maxChunkChars) return [trimmed];
+
+  const chunks: string[] = [];
+  let remaining = trimmed;
+  const minBreak = Math.floor(maxChunkChars * 0.65);
+
+  while (remaining.length > 0 && chunks.length < maxChunks) {
+    if (remaining.length <= maxChunkChars) {
+      chunks.push(remaining);
+      break;
+    }
+
+    const slice = remaining.slice(0, maxChunkChars);
+    let splitAt = findBoundaryIndex(slice, minBreak, ['.', '!', '?', ';']);
+    if (splitAt < 0) {
+      splitAt = findBoundaryIndex(slice, minBreak, [',', ':', '–', '—']);
+    }
+    if (splitAt < 0) {
+      const lastSpace = slice.lastIndexOf(' ');
+      splitAt = lastSpace >= minBreak ? lastSpace : maxChunkChars;
+    }
+
+    const piece = remaining.slice(0, splitAt).trim();
+    if (piece) {
+      chunks.push(piece);
+    }
+    remaining = remaining.slice(splitAt).trim();
+  }
+
+  return chunks;
+}
+
+export function concatUint8Arrays(parts: readonly Uint8Array[]): Uint8Array {
+  if (parts.length === 1) return parts[0]!;
+  const totalLen = parts.reduce((sum, p) => sum + p.byteLength, 0);
+  const merged = new Uint8Array(totalLen);
+  let offset = 0;
+  for (const part of parts) {
+    merged.set(part, offset);
+    offset += part.byteLength;
+  }
+  return merged;
 }
 
 function buildNaturalSsml(text: string, profile: EdgeVoiceCandidate): string {
@@ -409,8 +480,9 @@ export async function synthesizeEdgeTtsMp3(
   rawText: string,
   voiceId: ThaySoVoiceId = 'nam-minh',
 ): Promise<{ mp3: Uint8Array; voiceUsed: string }> {
-  const text = sanitizeVietnameseForSpeech(rawText, 1000);
-  if (!text) {
+  const text = sanitizeVietnameseForSpeech(rawText, MAX_TTS_TEXT_CHARS);
+  const chunks = splitSpeechIntoChunks(text, TTS_CHUNK_MAX_CHARS, TTS_MAX_CHUNKS);
+  if (chunks.length === 0) {
     throw new Error('Empty text for TTS');
   }
 
@@ -419,52 +491,58 @@ export async function synthesizeEdgeTtsMp3(
   let lastErr: Error = new Error('Edge TTS failed');
 
   for (const candidate of candidates) {
-    const connId = generateRandomHex(16).toLowerCase();
-    const muid = generateRandomHex(16);
-    const secMsGec = generateSecMsGecV2(Date.now() / 1000 + clockSkewSec);
-    const url =
-      `${EDGE_WSS_BASE}&ConnectionId=${connId}` +
-      `&Sec-MS-GEC=${secMsGec}&Sec-MS-GEC-Version=${SEC_MS_GEC_VERSION}`;
+    try {
+      const mp3Parts: Uint8Array[] = [];
+      for (const chunkText of chunks) {
+        const connId = generateRandomHex(16).toLowerCase();
+        const muid = generateRandomHex(16);
+        const secMsGec = generateSecMsGecV2(Date.now() / 1000 + clockSkewSec);
+        const url =
+          `${EDGE_WSS_BASE}&ConnectionId=${connId}` +
+          `&Sec-MS-GEC=${secMsGec}&Sec-MS-GEC-Version=${SEC_MS_GEC_VERSION}`;
 
-    const resp = await fetch(url, {
-      headers: {
-        Upgrade: 'websocket',
-        Pragma: 'no-cache',
-        'Cache-Control': 'no-cache',
-        Origin: 'chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold',
-        'User-Agent': `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${CHROMIUM_MAJOR_VERSION}.0.0.0 Safari/537.36 Edg/${CHROMIUM_MAJOR_VERSION}.0.0.0`,
-        'Accept-Encoding': 'gzip, deflate, br, zstd',
-        'Accept-Language': 'en-US,en;q=0.9',
-        Cookie: `muid=${muid};`,
-      },
-    });
+        const resp = await fetch(url, {
+          headers: {
+            Upgrade: 'websocket',
+            Pragma: 'no-cache',
+            'Cache-Control': 'no-cache',
+            Origin: 'chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold',
+            'User-Agent': `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${CHROMIUM_MAJOR_VERSION}.0.0.0 Safari/537.36 Edg/${CHROMIUM_MAJOR_VERSION}.0.0.0`,
+            'Accept-Encoding': 'gzip, deflate, br, zstd',
+            'Accept-Language': 'en-US,en;q=0.9',
+            Cookie: `muid=${muid};`,
+          },
+        });
 
-    const ws = (resp as unknown as { webSocket?: WebSocket }).webSocket;
-    if (!ws) {
-      const serverDate = resp.headers.get('Date');
-      if (resp.status === 403 && serverDate) {
-        const parsed = Date.parse(serverDate);
-        if (!Number.isNaN(parsed)) {
-          clockSkewSec = (parsed - Date.now()) / 1000;
+        const ws = (resp as unknown as { webSocket?: WebSocket }).webSocket;
+        if (!ws) {
+          const serverDate = resp.headers.get('Date');
+          if (resp.status === 403 && serverDate) {
+            const parsed = Date.parse(serverDate);
+            if (!Number.isNaN(parsed)) {
+              clockSkewSec = (parsed - Date.now()) / 1000;
+            }
+          }
+          throw new Error(`Edge TTS WebSocket upgrade failed (HTTP ${resp.status})`);
         }
+
+        try {
+          (ws as unknown as { binaryType?: string }).binaryType = 'arraybuffer';
+        } catch {
+          // ignore if read-only
+        }
+        (ws as unknown as { accept(): void }).accept();
+
+        const chunkMp3 = await streamEdgeAudio(ws, chunkText, candidate);
+        mp3Parts.push(chunkMp3);
       }
-      lastErr = new Error(`Edge TTS WebSocket upgrade failed (HTTP ${resp.status})`);
-      continue;
-    }
 
-    try {
-      (ws as unknown as { binaryType?: string }).binaryType = 'arraybuffer';
-    } catch {
-      // ignore if read-only
-    }
-    (ws as unknown as { accept(): void }).accept();
-
-    try {
-      const mp3 = await streamEdgeAudio(ws, text, candidate);
-      return { mp3, voiceUsed: candidate.shortName };
+      return { mp3: concatUint8Arrays(mp3Parts), voiceUsed: candidate.shortName };
     } catch (err) {
       lastErr = err instanceof Error ? err : new Error(String(err));
-      console.error(`[edgeTts] candidate=${candidate.shortName} failed:`, lastErr.message);
+      if (!lastErr.message.startsWith('Edge TTS WebSocket upgrade failed')) {
+        console.error(`[edgeTts] candidate=${candidate.shortName} failed:`, lastErr.message);
+      }
     }
   }
 
