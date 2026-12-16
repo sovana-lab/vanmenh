@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
+import type { ReadingDocumentV2 } from '../../../../shared/contracts/index.js';
+import { isXrayQueryEnabled } from '../lib/apiClient';
 import type { ActiveSiloMode } from '../lib/urlState';
 import { useDialogA11y } from '../lib/useDialogA11y';
 import type {
@@ -34,6 +36,7 @@ export interface PalaceEditorialSheetProps {
   gender?: 'male' | 'female';
   sheet: WebZiweiSheetViewModel;
   temporal?: WebTemporalViewModel;
+  readingDocument?: ReadingDocumentV2 | null;
   provenanceChips?: WebProvenanceChip[];
   palaceScores?: readonly WebExpertPalaceScore[];
   showScholarlyXRay?: boolean;
@@ -80,6 +83,7 @@ export function PalaceEditorialSheet({
   gender = 'male',
   sheet,
   temporal,
+  readingDocument = null,
   provenanceChips = [],
   palaceScores,
   showScholarlyXRay = false,
@@ -96,15 +100,11 @@ export function PalaceEditorialSheet({
   onToggleDualDiff,
   onChangeTargetYear,
   onSelectBranch,
-  onOpenPoster,
   onOpenShare,
   shareOpen = false,
   shareMaskName = false,
   copiedUrlToast = false,
   copiedAiPromptToast = false,
-  onToggleShareMask,
-  onCopyShareUrl,
-  onCopyAiPrompt,
   onEditProfile,
   defaultShowDaiVanScrubber = false,
   defaultShowDvOverlay = false,
@@ -327,12 +327,17 @@ export function PalaceEditorialSheet({
     onSelectBranch?.(branchIndex);
   }
 
+  const xrayEnabled = isXrayQueryEnabled();
   const drawerPalace =
     isDrawerOpen && activeBranch !== null
       ? sheet.palacesByBranch[activeBranch] ?? null
       : null;
   const drawerPalaceScore =
     drawerPalace ? (palaceScoreByBranch.get(drawerPalace.branchIndex) ?? null) : null;
+  const drawerPalaceReading =
+    drawerPalace && readingDocument
+      ? (readingDocument.palaceDetailsByBranch[drawerPalace.branchIndex] ?? null)
+      : null;
 
   const focusedPalace = activeBranch !== null ? (sheet.palacesByBranch[activeBranch] ?? null) : null;
   const focusedPhiFlows =
@@ -414,9 +419,7 @@ export function PalaceEditorialSheet({
           onChangeMobileBoardMode={handleChangeMobileBoardMode}
           onEditProfile={onEditProfile}
           onPrint={onPrint}
-          onOpenPoster={onOpenPoster}
-          onOpenShare={onOpenShare}
-          onOpenXRay={onOpenXRay}
+          onOpenXRay={xrayEnabled ? onOpenXRay : undefined}
         />
       ) : (
         <ChartCustomizeSheet
@@ -450,11 +453,6 @@ export function PalaceEditorialSheet({
           onChangeMobileBoardMode={handleChangeMobileBoardMode}
           onChangeZoomPct={handleChangeZoomPct}
           onEditProfile={onEditProfile}
-          onOpenPoster={onOpenPoster}
-          onOpenShare={onOpenShare}
-          onToggleShareMask={onToggleShareMask}
-          onCopyShareUrl={onCopyShareUrl}
-          onCopyAiPrompt={onCopyAiPrompt}
         />
       )}
 
@@ -721,6 +719,7 @@ export function PalaceEditorialSheet({
           palace={drawerPalace}
           sheet={sheet}
           palaceScore={drawerPalaceScore}
+          palaceReading={drawerPalaceReading}
           provenanceChips={provenanceChips}
           showScholarlyXRay={showScholarlyXRay}
           onSelectBranch={handleSelectPalace}

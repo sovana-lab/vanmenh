@@ -40,7 +40,43 @@
   text-underline-offset: 4px;
 }
 
+.vm-chapter-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--border-fine);
+  border-bottom: 1px solid var(--border-fine);
+}
+
+.vm-chapter-jump-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.625rem;
+  border: 1px solid var(--border-fine);
+  background: var(--bg-surface);
+  color: var(--ink-deep);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.vm-chapter-jump-link:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-recessed);
+}
+
+.vm-provenance-drawer {
+  border-top: 1px dashed var(--border-fine);
+  padding-top: 0.25rem;
+}
+
 .vm-plain-link:focus-visible,
+.vm-chapter-jump-link:focus-visible,
 [data-testid="plain-reading-view"] button:focus-visible {
   outline: 2px solid var(--astral-gold-ink);
   outline-offset: 3px;

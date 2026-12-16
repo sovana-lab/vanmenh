@@ -1,4 +1,4 @@
-import type { GroundedReadingsBundleMap } from '../../../../shared/groundedReadingTypes';
+import type { GroundedReadingsBundleMap, ReadingDocumentV2 } from '../../../../shared/contracts/index.js';
 import type { ActiveSiloMode } from '../lib/urlState';
 
 export type FiveElementVi = 'Kim' | 'Mộc' | 'Thủy' | 'Hỏa' | 'Thổ';
@@ -887,8 +887,8 @@ export interface WebFullBundle {
   temporal: WebTemporalViewModel;
   effectiveShichenBranch: number | null;
   activeSheet: WebZiweiSheetViewModel;
-  namPhaiSheet: WebZiweiSheetViewModel;
-  toanThuSheet: WebZiweiSheetViewModel;
+  namPhaiSheet?: WebZiweiSheetViewModel;
+  toanThuSheet?: WebZiweiSheetViewModel;
   bacPhaiSheet?: WebZiweiSheetViewModel;
   consensusMode: boolean;
   hasSihuaFork: boolean;
@@ -907,6 +907,7 @@ export interface WebFullBundle {
   numerology?: WebNumerologyViewModel;
   convergence?: WebConvergenceViewModel;
   groundedReadings?: GroundedReadingsBundleMap;
+  readingDocument?: ReadingDocumentV2;
 }
 
 export type WebExpertScoreTierVi = 'Đại Cát' | 'Thuận Lợi' | 'Trung Hòa' | 'Cần Lưu Tâm' | 'Báo Động';

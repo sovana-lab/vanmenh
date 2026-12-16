@@ -105,6 +105,20 @@ export interface ChartBundleRequest {
   inquiryNowMs?: number;
   rectAnswers?: readonly RectificationAnswerInput[];
   rectStatus?: WebRectificationViewModel['status'] | null;
+  includeXray?: boolean;
+  includeAltSilos?: boolean;
+  includeDebugFacts?: boolean;
+}
+
+export function isXrayQueryEnabled(search?: string): boolean {
+  const raw =
+    typeof search === 'string'
+      ? search
+      : typeof window !== 'undefined'
+        ? window.location.search
+        : '';
+  if (!raw) return false;
+  return new URLSearchParams(raw.startsWith('?') ? raw.slice(1) : raw).get('xray') === '1';
 }
 
 export function toBirthInputPayload(profile: BirthProfileState): BirthInputPayload {
@@ -253,13 +267,15 @@ export async function fetchChartBundle(
   signal?: AbortSignal,
 ): Promise<WebFullBundle> {
   const turnstileToken = await getTurnstileToken('chart_bundle');
+  const includeXray = req.includeXray ?? isXrayQueryEnabled();
+  const payload: ChartBundleRequest = includeXray ? { ...req, includeXray: true } : req;
   return requestJson('/api/chart/bundle', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       ...(turnstileToken ? { 'X-Turnstile-Token': turnstileToken } : {}),
     },
-    body: JSON.stringify(req),
+    body: JSON.stringify(payload),
     signal,
   });
 }

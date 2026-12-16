@@ -1,6 +1,5 @@
 import type { WebFullBundle } from '../types/viewModels';
 import { STAR_EVERYDAY_SYMBOLISM } from './everydaySymbolism';
-import { reviewedTopicContext } from '../components/plain-reading/reviewedTopicContext';
 
 export type GlossaryCategoryId =
   | 'chinh-tinh'
@@ -723,10 +722,20 @@ export function focusPalaceNotes(bundle: WebFullBundle | null | undefined, term:
         meaning: 'Cách đọc này chú ý đến việc gìn giữ tiền của. Một sao riêng không bảo đảm kết quả tài chính.',
         source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 12.29.' }];
     }
-    if (term === 'Thiên Tướng' && p.palaceName === 'Quan Lộc' && p.majorStars.some(s => s.name === term)) {
-      const reviewed = reviewedTopicContext(p, true);
-      return reviewed ? [{ palace: 'Quan Lộc', condition: `Thiên Tướng đơn thủ tại ${p.branchVi}, độ Đắc`,
-        meaning: reviewed.reading, source: reviewed.sourceNoteVi }] : [];
+    if (term === 'Thiên Tướng' && p.palaceName === 'Quan Lộc' && !p.voChinhDieu && !p.tuanTrung && !p.trietLo &&
+        p.majorStars.length === 1 && p.majorStars[0]?.name === term &&
+        ['D', 'Đắc', 'Đắc địa'].includes(p.majorStars[0].brightness ?? '') &&
+        [1, 5, 7, 11].includes(p.branchIndex) && !p.majorStars[0].sihuaTransform &&
+        !p.minorStars.some(s => s.name === 'Kình Dương' || s.name === 'Hóa Kỵ' || s.sihuaTransform === 'Hóa Kỵ')) {
+      const suuMui = p.branchIndex === 1 || p.branchIndex === 7;
+      return [{
+        palace: 'Quan Lộc',
+        condition: `Thiên Tướng đơn thủ tại ${p.branchVi}, độ Đắc`,
+        meaning: suuMui
+          ? 'Cách đọc này nhấn vào khả năng đảm nhiệm nhiều mặt công việc và đường tiến thân có thể bớt trở ngại. Nó không bảo đảm chức vụ hay thăng tiến.'
+          : 'Cách đọc này đặt trọng tâm vào công việc cần tay nghề kỹ thuật hoặc mỹ thuật, không xem mức độ nổi bật là thước đo duy nhất. Đó không phải một lời chọn nghề thay bạn.',
+        source: `Tử Vi Đẩu Số Tân Biên, phần II, mục 8.11: Thiên Tướng đơn thủ tại ${suuMui ? 'Sửu/Mùi' : 'Tỵ/Hợi'}. Độ Đắc đối chiếu phần II, mục 3.11. Đây là diễn ý, không phải lời sách.`,
+      }];
     }
     if (term === 'Thất Sát' && p.palaceName === 'Quan Lộc' && !p.voChinhDieu && !p.tuanTrung && !p.trietLo &&
         p.majorStars.length === 1 && p.majorStars[0]?.name === term &&

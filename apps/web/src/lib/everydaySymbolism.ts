@@ -1,5 +1,14 @@
-import { relationshipCues } from '../../../../shared/relationship';
 import type { WebPalaceViewModel } from '../types/viewModels';
+
+// Phu Thê everyday conflict cues for direct sha stars (kept locally in UI lexicon to avoid shared/engine coupling).
+const PHU_THE_SHA_CUES: Readonly<Record<string, string>> = {
+  'Kình Dương': 'dễ biến bất đồng thành tranh hơn thua khi cả hai muốn quyết ngay',
+  'Đà La': 'dễ để một chuyện chưa giải quyết kéo dài qua nhiều lần tranh luận',
+  'Hỏa Tinh': 'dễ phản ứng nóng khi kế hoạch chung thay đổi',
+  'Linh Tinh': 'dễ giữ bực bội trong lòng rồi nhắc lại chuyện cũ',
+  'Địa Không': 'dễ hụt hẫng khi kỳ vọng của hai người khác xa nhau',
+  'Địa Kiếp': 'dễ mất bình tĩnh khi một việc bất ngờ làm đảo lộn kế hoạch chung',
+};
 
 export interface StarEverydaySymbol {
   readonly everydayVi: string;
@@ -496,8 +505,8 @@ export function buildPalaceEverydayCues(palace: WebPalaceViewModel): PalaceEvery
     seen.add(s.name);
 
     const sihuaNote = s.sihuaTransform ? SIHUA_MODIFIER_VI[s.sihuaTransform] : null;
-    const baseCue = palace.palaceName === 'Phu Thê' && relationshipCues[s.name]
-      ? relationshipCues[s.name]
+    const baseCue = palace.palaceName === 'Phu Thê' && PHU_THE_SHA_CUES[s.name]
+      ? PHU_THE_SHA_CUES[s.name]
       : palace.palaceName === 'Quan Lộc' || palace.palaceName === 'Tài Bạch'
         ? `${lex.workHabitVi} (${lex.everydayVi})`
         : lex.everydayVi;

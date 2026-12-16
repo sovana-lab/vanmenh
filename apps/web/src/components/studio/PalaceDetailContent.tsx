@@ -1,7 +1,6 @@
-import { chartPalaceGuide } from '../plain-reading/palaceGuide';
-import { evaluateFivePalaceReading } from '../plain-reading/fivePalacesSourceReadings';
 import { useState } from 'react';
 import { ArrowRight, BookOpen, ChevronDown, ChevronUp, Compass, MessageSquareText, Sparkles } from 'lucide-react';
+import type { PalaceReadingDetailV2 } from '../../../../../shared/contracts/index.js';
 import type { ReadingModeId } from '../../lib/readingPrefs';
 import { GlossaryText } from '../ui/GlossaryText';
 import { TermHelpPopover } from '../ui/term-help-popover';
@@ -20,6 +19,7 @@ export interface PalaceDetailContentProps {
   palace: WebPalaceViewModel;
   sheet: WebZiweiSheetViewModel;
   palaceScore?: WebExpertPalaceScore | null;
+  palaceReading?: PalaceReadingDetailV2 | null;
   provenanceChips?: WebProvenanceChip[];
   readingMode?: ReadingModeId;
   showScholarlyXRay?: boolean;
@@ -140,6 +140,7 @@ export function PalaceDetailContent({
   palace,
   sheet,
   palaceScore = null,
+  palaceReading = null,
   provenanceChips = [],
   readingMode = 'plain',
   showScholarlyXRay = false,
@@ -147,7 +148,6 @@ export function PalaceDetailContent({
   onSelectBranch,
   onAskAboutPalace,
 }: PalaceDetailContentProps) {
-  const guide = chartPalaceGuide(palace, sheet.palacesByBranch);
   const isPlain = readingMode === 'plain';
   // ponytail: track expanded branch directly so switching palaces auto-collapses without useEffect
   const [expandedMinorBranch, setExpandedMinorBranch] = useState<number | null>(null);
@@ -186,7 +186,16 @@ export function PalaceDetailContent({
 
   const filteredMinorStars = collectDisplayMinorStars(palace, isPhiTinh);
   const everydayCues = buildPalaceEverydayCues(palace);
-  const fivePalaceReading = evaluateFivePalaceReading(palace, sheet);
+  const majorStarNames = (palace.majorStars.length > 0 ? palace.majorStars : palace.borrowedMajorStars)
+    .map((s) => (s.brightness ? `${s.name} (${s.brightness})` : s.name))
+    .join(', ');
+  const fallbackOverview = palaceReading?.summaryVi
+    ? palaceReading.summaryVi
+    : palace.voChinhDieu
+      ? `Cung ${palace.palaceName} tại ${palace.branchVi} Vô Chính Diệu${majorStarNames ? `, tham khảo sao đối cung: ${majorStarNames}` : ''}.`
+      : majorStarNames
+        ? `Cung ${palace.palaceName} tại ${palace.branchVi} có chính tinh ${majorStarNames}.`
+        : `Cung ${palace.palaceName} tại ${palace.branchVi}.`;
   const catMinorStars = filteredMinorStars.filter(
     (s) => !SHA_STAR_NAMES.has(s.name) && s.sihuaTransform !== 'Hóa Kỵ',
   );
@@ -259,84 +268,93 @@ export function PalaceDetailContent({
     </div>
   ) : null;
 
-  const fivePalaceGroundedBlock = fivePalaceReading.supported ? (
-    <section
-      data-testid="palace-grounded-tan-bien"
-      aria-label={`Đối chiếu Tân Biên cho cung ${palace.palaceName}`}
-      className="min-w-0 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)]/70 p-3 flex flex-col gap-2.5"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <h4 className="m-0 text-sm font-bold text-[var(--ink-deep)] flex items-center gap-1.5">
-          <BookOpen size={15} aria-hidden="true" className="shrink-0 text-[var(--vermilion-anchor)]" />
-          <span>Đối chiếu Tân Biên ({palace.palaceName})</span>
-        </h4>
-        <span className="mono text-[11px] text-[var(--ink-muted)]">Nam Phái · 1956</span>
-      </div>
-
-      {fivePalaceReading.vcdNoticeVi && (
-        <p className="m-0 rounded-xs border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[13px] leading-relaxed text-[var(--ink-secondary)] break-words">
-          {fivePalaceReading.vcdNoticeVi}
-        </p>
-      )}
-
-      {fivePalaceReading.notes.length > 0 ? (
-        <div className="flex flex-col gap-2.5 min-w-0">
-          {fivePalaceReading.notes.map((note) => (
-            <article
-              key={note.id}
-              data-rule-id={note.id}
-              className="min-w-0 rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] p-2.5 flex flex-col gap-1.5"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-1.5">
-                <span className="text-[13px] font-bold text-[var(--ink-deep)] break-words">
-                  {note.term}
-                </span>
-                <span className="mono text-xs font-medium text-[var(--ink-muted)]">
-                  {note.section}
-                </span>
-              </div>
-              <p className="m-0 text-[13px] leading-relaxed text-[var(--ink-deep)] break-words">
-                <GlossaryText text={note.meaningVi} enabled={isPlain} />
-              </p>
-              <p className="m-0 text-[13px] leading-relaxed text-[var(--ink-secondary)] break-words">
-                <strong>Gợi ý thực tế:</strong>{' '}
-                <GlossaryText text={note.practicalCueVi} enabled={isPlain} />
-              </p>
-              <details className="min-w-0 border-t border-dashed border-[var(--border-fine)] pt-1">
-                <summary
-                  style={{ minHeight: '44px' }}
-                  className="flex cursor-pointer items-center justify-between gap-2 py-2 text-[13px] font-semibold text-[var(--ink-secondary)] select-none"
-                >
-                  <span>Căn cứ nguồn &amp; điều kiện làm đổi lời luận</span>
-                </summary>
-                <div className="flex flex-col gap-1.5 pb-1 text-[13px] leading-relaxed text-[var(--ink-secondary)] break-words">
-                  <p className="m-0">
-                    <strong>Tọa độ:</strong> {note.placementVi}
-                  </p>
-                  <p className="m-0">{note.flipConditionVi}</p>
-                  <p className="m-0 text-[var(--ink-muted)]">
-                    <strong>Nguồn:</strong> {note.sourceVi}
-                  </p>
-                  {note.toanThuNoteVi && (
-                    <p className="m-0 rounded-xs border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2.5 py-2 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
-                      {note.toanThuNoteVi}
-                    </p>
-                  )}
-                </div>
-              </details>
-            </article>
-          ))}
+  const fivePalaceGroundedBlock =
+    palaceReading && palaceReading.supported ? (
+      <section
+        data-testid="palace-grounded-tan-bien"
+        aria-label={`Đối chiếu Tân Biên cho cung ${palace.palaceName}`}
+        className="min-w-0 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)]/70 p-3 flex flex-col gap-2.5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
+          <h4 className="m-0 text-sm font-bold text-[var(--ink-deep)] flex items-center gap-1.5">
+            <BookOpen size={15} aria-hidden="true" className="shrink-0 text-[var(--vermilion-anchor)]" />
+            <span>Đối chiếu Tân Biên ({palace.palaceName})</span>
+          </h4>
+          <span className="mono text-[11px] text-[var(--ink-muted)]">Nam Phái · 1956</span>
         </div>
-      ) : fivePalaceReading.abstentionVi ? (
-        <p
-          data-testid="palace-grounded-abstention"
-          className="m-0 text-[13px] leading-relaxed text-[var(--ink-secondary)] break-words"
-        >
-          {fivePalaceReading.abstentionVi}
-        </p>
-      ) : null}
-    </section>
-  ) : null;
+
+        {palaceReading.vcdNoticeVi && (
+          <p className="m-0 rounded-xs border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[13px] leading-relaxed text-[var(--ink-secondary)] break-words">
+            {palaceReading.vcdNoticeVi}
+          </p>
+        )}
+
+        {palaceReading.culturalScopeNoteVi && (
+          <p className="m-0 rounded-xs border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[13px] leading-relaxed text-[var(--ink-secondary)] break-words">
+            {palaceReading.culturalScopeNoteVi}
+          </p>
+        )}
+
+        {palaceReading.notes.length > 0 ? (
+          <div className="flex flex-col gap-2.5 min-w-0">
+            {palaceReading.notes.map((note) => (
+              <article
+                key={note.id}
+                data-rule-id={note.id}
+                className="min-w-0 rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] p-2.5 flex flex-col gap-1.5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <span className="text-[13px] font-bold text-[var(--ink-deep)] break-words">
+                    {note.term}
+                  </span>
+                  <span className="mono text-xs font-medium text-[var(--ink-muted)]">
+                    {note.section}
+                  </span>
+                </div>
+                <p className="m-0 text-[13px] leading-relaxed text-[var(--ink-deep)] break-words">
+                  <GlossaryText text={note.meaningVi} enabled={isPlain} />
+                </p>
+                {note.practicalCueVi && (
+                  <p className="m-0 text-[13px] leading-relaxed text-[var(--ink-secondary)] break-words">
+                    <strong>Gợi ý thực tế:</strong>{' '}
+                    <GlossaryText text={note.practicalCueVi} enabled={isPlain} />
+                  </p>
+                )}
+                <details className="min-w-0 border-t border-dashed border-[var(--border-fine)] pt-1">
+                  <summary
+                    style={{ minHeight: '44px' }}
+                    className="flex cursor-pointer items-center justify-between gap-2 py-2 text-[13px] font-semibold text-[var(--ink-secondary)] select-none"
+                  >
+                    <span>Căn cứ nguồn &amp; điều kiện làm đổi lời luận</span>
+                  </summary>
+                  <div className="flex flex-col gap-1.5 pb-1 text-[13px] leading-relaxed text-[var(--ink-secondary)] break-words">
+                    <p className="m-0">
+                      <strong>Tọa độ:</strong> {note.placementVi}
+                    </p>
+                    <p className="m-0">{note.flipConditionVi}</p>
+                    <p className="m-0 text-[var(--ink-muted)]">
+                      <strong>Nguồn:</strong> {note.sourceVi}
+                    </p>
+                    {note.toanThuNoteVi && (
+                      <p className="m-0 rounded-xs border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2.5 py-2 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
+                        {note.toanThuNoteVi}
+                      </p>
+                    )}
+                  </div>
+                </details>
+              </article>
+            ))}
+          </div>
+        ) : palaceReading.abstentionVi ? (
+          <p
+            data-testid="palace-grounded-abstention"
+            className="m-0 text-[13px] leading-relaxed text-[var(--ink-secondary)] break-words"
+          >
+            {palaceReading.abstentionVi}
+          </p>
+        ) : null}
+      </section>
+    ) : null;
 
   return (
     <div className="flex flex-col gap-3.5 text-[var(--ink-deep)]">
@@ -373,30 +391,15 @@ export function PalaceDetailContent({
         </div>
       )}
 
-      {/* Plain Mode Lead: Everyday Cues & Suggested Question First */}
+      {/* Plain Mode Lead: Server Palace Reading Overview */}
       {isPlain && (
         <>
           <div className="space-y-3 text-base leading-relaxed">
-            <p>{guide.overview}</p>
-            {guide.caution && <p>{guide.caution}</p>}
-            {guide.question && <p>{guide.question}</p>}
-            <p>{guide.action}</p>
-            <details>
-              <summary className="cursor-pointer py-3">Vì sao có gợi ý này?</summary>
-              <p>{guide.source}</p>
-              {palace.palaceName !== 'Tật Ách' && everydayCuesBlock}
-            </details>
+            <p className="m-0">{fallbackOverview}</p>
+            {palace.palaceName !== 'Tật Ách' && everydayCuesBlock}
           </div>
           {askPalaceBlock}
         </>
-      )}
-
-      {!isPlain && guide.mixed && (
-        <section className="space-y-2 text-sm leading-relaxed">
-          <p>{guide.overview}</p>
-          <p>{guide.source}</p>
-          <p>Điểm bên dưới tổng hợp cả cung. Điểm cao không có nghĩa mọi sao trong cung đều thuận lợi.</p>
-        </section>
       )}
       {/* Palace Score Strip (Expert Mode Only) */}
       {!isPlain && palaceScore && (

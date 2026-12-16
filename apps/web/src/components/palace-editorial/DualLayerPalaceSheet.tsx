@@ -1,8 +1,7 @@
-import { chartPalaceGuide, relatedReading } from '../plain-reading/palaceGuide';
-import { useEffect, useMemo, useState } from 'react';
-import { BookOpen, ChevronDown, ChevronUp, Compass, Sparkles, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { BookOpen, ChevronDown, ChevronUp, Sparkles, X } from 'lucide-react';
+import type { PalaceReadingDetailV2 } from '../../../../../shared/contracts/index.js';
 import { useIsDesktop } from '../../hooks/useIsDesktop';
-import { cn } from '../../lib/cn';
 import { ensureClassicalCjkFont } from '../../lib/loadClassicalCjkFont';
 import type {
   WebExpertPalaceScore,
@@ -10,7 +9,6 @@ import type {
   WebProvenanceChip,
   WebZiweiSheetViewModel,
 } from '../../types/viewModels';
-import { buildPalacePlainSummary, type PlainCardTone } from '../plain-reading/plainVietnameseTranslator';
 import { PalaceDetailContent } from '../studio/PalaceDetailContent';
 import {
   Dialog,
@@ -30,27 +28,52 @@ export interface DualLayerPalaceSheetProps {
   palace: WebPalaceViewModel | null;
   sheet: WebZiweiSheetViewModel;
   palaceScore?: WebExpertPalaceScore | null;
+  palaceReading?: PalaceReadingDetailV2 | null;
   provenanceChips?: WebProvenanceChip[];
   showScholarlyXRay?: boolean;
   onSelectBranch?: (branchIndex: number) => void;
   onClose: () => void;
 }
 
-function toneBadgeClass(tone: PlainCardTone): string {
-  if (tone === 'good') {
-    return 'border-[var(--jade-border)] bg-[var(--jade-soft)] text-[var(--jade-ink)]';
+const PALACE_PLAIN_TITLES: Readonly<Record<string, string>> = {
+  Mệnh: 'Bản thân & Khí chất',
+  'Phụ Mẫu': 'Cha mẹ & Bậc tiền bối',
+  'Phúc Đức': 'Tinh thần & Nếp nhà',
+  'Điền Trạch': 'Nhà cửa & Tài sản tích lũy',
+  'Quan Lộc': 'Công việc & Đường nghề',
+  'Nô Bộc': 'Bạn bè & Cộng sự',
+  'Giao Hữu': 'Bạn bè & Cộng sự',
+  'Thiên Di': 'Ra ngoài & Môi trường xã hội',
+  'Tật Ách': 'Nhịp sinh hoạt & Sức khỏe',
+  'Tài Bạch': 'Tiền bạc & Cách chi tiêu',
+  'Tử Tức': 'Con cái & Thế hệ sau',
+  'Phu Thê': 'Tình cảm & Bạn đời',
+  'Huynh Đệ': 'Anh chị em & Đồng trang lứa',
+};
+
+function buildFallbackOverview(
+  palace: WebPalaceViewModel,
+  palaceScore?: WebExpertPalaceScore | null,
+): string {
+  if (palaceScore?.summaryVi) return palaceScore.summaryVi;
+  const majors = palace.majorStars.length > 0 ? palace.majorStars : palace.borrowedMajorStars;
+  const labels = majors
+    .map((s) => (s.brightness ? `${s.name} (${s.brightness})` : s.name))
+    .join(', ');
+  if (palace.voChinhDieu) {
+    return `Cung ${palace.palaceName} tại ${palace.branchVi} là cung Vô Chính Diệu${labels ? `, tham khảo sao đối cung (${labels})` : ''}.`;
   }
-  if (tone === 'mindful') {
-    return 'border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)]';
+  if (labels) {
+    return `Cung ${palace.palaceName} tại ${palace.branchVi} có chính tinh ${labels}.`;
   }
-  return 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)]';
+  return `Cung ${palace.palaceName} tại ${palace.branchVi}.`;
 }
 
 function DualLayerBody({
   palace,
   sheet,
   palaceScore,
-  plainSummary,
+  palaceReading,
   provenanceChips,
   showScholarlyXRay,
   onSelectBranch,
@@ -58,7 +81,7 @@ function DualLayerBody({
   palace: WebPalaceViewModel;
   sheet: WebZiweiSheetViewModel;
   palaceScore?: WebExpertPalaceScore | null;
-  plainSummary: ReturnType<typeof buildPalacePlainSummary>;
+  palaceReading?: PalaceReadingDetailV2 | null;
   provenanceChips?: WebProvenanceChip[];
   showScholarlyXRay?: boolean;
   onSelectBranch?: (branchIndex: number) => void;
@@ -75,7 +98,8 @@ function DualLayerBody({
     }
   }, [showScholarly]);
 
-  const comparison = relatedReading(palace, sheet.palacesByBranch);
+  const overviewVi = palaceReading?.summaryVi || buildFallbackOverview(palace, palaceScore);
+
   return (
     <div className="flex flex-col gap-6 pt-4 pb-3">
       {/* LAYER 1 (TOP): Ý NGHĨA ĐỜI THƯỜNG */}
@@ -83,40 +107,43 @@ function DualLayerBody({
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--astral-gold-ink)]">
             <Sparkles size={13} aria-hidden="true" />
-            <span>Ý nghĩa đời thường</span>
-          </span>
-          <span
-            className={cn(
-              'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium',
-              toneBadgeClass(plainSummary.tone),
-            )}
-          >
-            {plainSummary.toneLabelVi}
+            <span>Tổng quan cung</span>
           </span>
         </div>
 
         <p className="m-0 text-[17px] leading-[1.78] text-[var(--ink-deep)] max-w-[62ch]">
-          {plainSummary.everydayOverviewVi}
+          {overviewVi}
         </p>
 
-        {plainSummary.everydayTraitsVi.length > 0 && (
-          <ul className="m-0 space-y-2 pl-5 text-[15.5px] leading-[1.7] text-[var(--ink-secondary)] max-w-[62ch]">
-            {plainSummary.everydayTraitsVi.map((trait, idx) => (
-              <li key={idx}>{trait}</li>
+        {palaceReading?.vcdNoticeVi && (
+          <p className="m-0 rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg-recessed)]/70 px-3.5 py-2.5 text-sm leading-relaxed text-[var(--ink-secondary)]">
+            {palaceReading.vcdNoticeVi}
+          </p>
+        )}
+
+        {palaceReading?.culturalScopeNoteVi && (
+          <p className="m-0 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)]/70 px-3.5 py-2.5 text-sm leading-relaxed text-[var(--ink-secondary)]">
+            {palaceReading.culturalScopeNoteVi}
+          </p>
+        )}
+
+        {palaceReading && palaceReading.notes.length > 0 && (
+          <ul className="m-0 space-y-2.5 pl-5 text-[15.5px] leading-[1.7] text-[var(--ink-secondary)] max-w-[62ch]">
+            {palaceReading.notes.map((note) => (
+              <li key={note.id}>
+                <strong className="text-[var(--ink-deep)]">{note.term}: </strong>
+                {note.meaningVi}
+                {note.practicalCueVi ? ` ${note.practicalCueVi}` : ''}
+              </li>
             ))}
           </ul>
         )}
 
-        <div className="rounded-xl border border-[var(--border-fine)] bg-[var(--bg-recessed)]/75 p-4 space-y-1">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--vermilion-ink)]">
-            <Compass size={13} aria-hidden="true" />
-            <span>Gợi ý ứng dụng</span>
-          </div>
-          <p className="m-0 text-[15.5px] leading-[1.7] text-[var(--ink-deep)] max-w-[62ch]">
-            {plainSummary.actionTipVi}
+        {palaceReading && palaceReading.notes.length === 0 && palaceReading.abstentionVi && (
+          <p className="m-0 text-sm leading-relaxed text-[var(--ink-secondary)] max-w-[62ch]">
+            {palaceReading.abstentionVi}
           </p>
-        </div>
-        {comparison && <p className="leading-relaxed">{comparison.text}</p>}
+        )}
       </section>
 
       {/* LAYER 2 (BOTTOM): CƠ SỞ HỌC THUẬT & CỔ THƯ (Collapsible) */}
@@ -140,12 +167,11 @@ function DualLayerBody({
 
         {showScholarly && (
           <div data-testid="palace-scholarly-layer" className="mt-4">
-            <p className="mb-3 leading-relaxed">{chartPalaceGuide(palace, sheet.palacesByBranch).source}</p>
-            {comparison && <p>Ví dụ trên đối chiếu với {comparison.basis}. Các cung liên quan · {comparison.source}.</p>}
             <PalaceDetailContent
               palace={palace}
               sheet={sheet}
               palaceScore={palaceScore}
+              palaceReading={palaceReading}
               provenanceChips={provenanceChips}
               showScholarlyXRay={showScholarlyXRay || showScholarly}
               readingMode="expert"
@@ -163,6 +189,7 @@ export function DualLayerPalaceSheet({
   palace,
   sheet,
   palaceScore = null,
+  palaceReading = null,
   provenanceChips = [],
   showScholarlyXRay = false,
   onSelectBranch,
@@ -171,11 +198,9 @@ export function DualLayerPalaceSheet({
   const isDesktop = useIsDesktop();
   const isOpen = palace !== null;
 
-  const plainSummary = useMemo(
-    () => (palace ? buildPalacePlainSummary(palace, palaceScore, sheet.palacesByBranch) : null),
-    [palace, palaceScore, sheet.palacesByBranch],
-  );
-
+  const titleText = palace
+    ? PALACE_PLAIN_TITLES[palace.palaceName] ?? `Cung ${palace.palaceName}`
+    : '';
   const subtitleText = palace
     ? `Cung ${palace.palaceName} · ${palace.stemVi} ${palace.branchVi}`
     : '';
@@ -183,7 +208,7 @@ export function DualLayerPalaceSheet({
   if (isDesktop) {
     return (
       <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-        {palace && plainSummary && (
+        {palace && (
           <DialogContent
             hideCloseButton
             data-testid="palace-dual-sheet"
@@ -192,7 +217,7 @@ export function DualLayerPalaceSheet({
             <div className="flex items-start justify-between gap-3 border-b border-[var(--border-fine)] px-6 py-5 shrink-0">
               <div className="min-w-0">
                 <DialogTitle className="font-display text-2xl font-bold text-[var(--ink-deep)]">
-                  {plainSummary.palaceTitlePlainVi}
+                  {titleText}
                 </DialogTitle>
                 <DialogDescription className="mt-1 text-sm text-[var(--ink-muted)]">
                   {subtitleText}
@@ -212,7 +237,7 @@ export function DualLayerPalaceSheet({
                 palace={palace}
                 sheet={sheet}
                 palaceScore={palaceScore}
-                plainSummary={plainSummary}
+                palaceReading={palaceReading}
                 provenanceChips={provenanceChips}
                 showScholarlyXRay={showScholarlyXRay}
                 onSelectBranch={onSelectBranch}
@@ -226,11 +251,11 @@ export function DualLayerPalaceSheet({
 
   return (
     <Drawer open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      {palace && plainSummary && (
+      {palace && (
         <DrawerContent data-testid="mobile-palace-vaul-drawer" className="max-h-[90dvh]">
           <DrawerHeader className="flex-row items-start justify-between gap-3">
             <div className="min-w-0">
-              <DrawerTitle className="text-xl">{plainSummary.palaceTitlePlainVi}</DrawerTitle>
+              <DrawerTitle className="text-xl">{titleText}</DrawerTitle>
               <DrawerDescription>{subtitleText}</DrawerDescription>
             </div>
             <button
@@ -246,7 +271,7 @@ export function DualLayerPalaceSheet({
             palace={palace}
             sheet={sheet}
             palaceScore={palaceScore}
-            plainSummary={plainSummary}
+            palaceReading={palaceReading}
             provenanceChips={provenanceChips}
             showScholarlyXRay={showScholarlyXRay}
             onSelectBranch={onSelectBranch}

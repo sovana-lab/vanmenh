@@ -1,10 +1,7 @@
-import { buildDayOnlyBaziObservations } from '../../../../shared/baziZbzqEvaluators';
-import { buildTanBienBirthContext } from '../../../../shared/tanBienExpandedRules';
 import { collectDisplayMinorStars, getStarElement, SHA_STAR_NAMES } from '../lib/starMetadata';
 import { describeBirthHour, describeTemporalBirth } from '../lib/textDossier';
 import type { BirthProfileState } from '../lib/urlState';
 import type { FiveElementVi, WebFullBundle, WebPalaceViewModel } from '../types/viewModels';
-import { buildContinuousReadingChapters } from './plain-reading/continuousReadingChapters';
 
 interface PrintFullDossierProps {
   profile: BirthProfileState;
@@ -250,20 +247,15 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
   const solarDateOnly =
     temporal.inputEcho.isoWallClock.slice(0, 10) ||
     `${String(profile.year).padStart(4, '0')}-${String(profile.month).padStart(2, '0')}-${String(profile.day).padStart(2, '0')}`;
-  const dayOnlyBazi = isInvariantOnly
-    ? buildDayOnlyBaziObservations(bazi, sheet.luuNienSummary?.targetYear)
-    : null;
-  const tanBienBirthContext = buildTanBienBirthContext({
-    napAmVi: sheet.napAmVi,
-    lunarMonth: temporal.lunarActive?.effectiveLunarMonth ?? temporal.lunarActive?.lunarMonth,
-    calendarLunarMonth: temporal.lunarActive?.lunarMonth,
-    isLeapMonth: temporal.lunarActive?.isLeapMonth,
-    lunarYearCanChiVi: temporal.pillars?.lunarYearPillar?.labelVi,
-    silo: sheet.silo,
-  });
-  const groundedChapters =
-    !isInvariantOnly && sheet.silo === 'nam-phai'
-      ? buildContinuousReadingChapters(bundle, profile)
+  const doc = bundle.readingDocument;
+  const dateReading = doc?.dateReading;
+  const tanBienBirthContext =
+    sheet.silo === 'nam-phai'
+      ? (doc?.tanBienBirthContext ?? dateReading?.tanBienBirthContext)
+      : undefined;
+  const docChapters =
+    !isInvariantOnly && sheet.silo === 'nam-phai' && doc?.mode === 'full_6_chapters'
+      ? doc.chapters
       : null;
 
   return (
@@ -553,312 +545,139 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
         </div>
       </section>
 
-      {/* Page 3+: 6-Chapter Expert Handbook OR Invariant Archival Summary */}
+      {/* Page 3+: Style A 6-Chapter ReadingDocumentV2 OR Invariant Archival Summary */}
       {isInvariantOnly ? (
         <section className="vm-print-section vm-print-page-break">
           <h2 className="vm-print-h2">Tổng Hợp Luận Giải Bảo Toàn (Chưa Khóa Giờ Sinh)</h2>
           <article className="vm-print-chapter" data-testid="print-invariant-summary">
             <h3 className="vm-print-h3">
-              {expertReport?.invariantFallback?.headlineVi ??
+              {dateReading?.headlineVi ??
+                expertReport?.invariantFallback?.headlineVi ??
                 'Đang đọc theo ngày (chưa rõ giờ sinh)'}
             </h3>
             <p className="vm-print-prose">
-              {expertReport?.invariantFallback?.explanationVi ??
+              {dateReading?.explanationVi ??
+                expertReport?.invariantFallback?.explanationVi ??
                 'Các phần phụ thuộc giờ sinh (12 cung Tử Vi và phần luận theo năm) được tạm ẩn cho đến khi bạn nhập giờ sinh; phần đang in chỉ dựa trên ngày tháng năm sinh.'}
             </p>
-            {expertReport?.invariantFallback &&
-              expertReport.invariantFallback.baziHighlightsVi.length > 0 && (
+            {dateReading && dateReading.dayOnlyBaziNotesVi.length > 0 && (
+              <div data-testid="print-day-only-bazi">
+                <h4 className="vm-print-h3">Quan sát Bát Tự từ 3 trụ đã biết (Tử Bình Chân Thuyên)</h4>
                 <ul className="vm-print-invariant-list">
-                  {expertReport.invariantFallback.baziHighlightsVi.map((line, idx) => (
-                    <li key={`inv-hl-${idx}`} className="vm-print-prose">
+                  {dateReading.dayOnlyBaziNotesVi.map((line, idx) => (
+                    <li key={`day-bazi-${idx}`} className="vm-print-prose">
                       {line}
                     </li>
                   ))}
                 </ul>
-              )}
-            {dayOnlyBazi && dayOnlyBazi.observations.length > 0 && (
-              <div data-testid="print-day-only-bazi">
-                <h4 className="vm-print-h3">Quan sát Bát Tự từ 3 trụ đã biết (Tử Bình Chân Thuyên)</h4>
-                <ul className="vm-print-invariant-list">
-                  {dayOnlyBazi.observations.map((obs) => (
-                    <li key={obs.observationId} className="vm-print-prose">
-                      <strong>{obs.titleVi}:</strong> {obs.textVi}
-                    </li>
-                  ))}
-                </ul>
-                {dayOnlyBazi.caveats.map((cav) => (
-                  <p key={cav.caveatId} className="vm-print-prose">
-                    <strong>{cav.titleVi}:</strong> {cav.textVi}
+                {dateReading.dieuHauNoteVi && (
+                  <p className="vm-print-prose">
+                    <strong>Điều Hậu (Cùng Thông Bảo Giám):</strong> {dateReading.dieuHauNoteVi}
                   </p>
-                ))}
-                <p className="vm-print-citations">{dayOnlyBazi.sourceSummaryVi}</p>
+                )}
               </div>
             )}
-            {tanBienBirthContext && (tanBienBirthContext.seasonNote || tanBienBirthContext.napAmNote) && (
+            {tanBienBirthContext && tanBienBirthContext.items.length > 0 && (
               <div data-testid="print-day-only-tan-bien">
                 <h4 className="vm-print-h3">Bối cảnh Bản Mệnh và Mùa sinh (Tử Vi Đẩu Số Tân Biên)</h4>
-                {tanBienBirthContext.seasonNote && (
-                  <p className="vm-print-prose">
-                    <strong>{tanBienBirthContext.seasonNote.titleVi}:</strong>{' '}
-                    {tanBienBirthContext.seasonNote.summaryVi} {tanBienBirthContext.seasonNote.detailVi}
+                {tanBienBirthContext.items.map((item) => (
+                  <p key={`${item.section}-${item.labelVi}`} className="vm-print-prose">
+                    <strong>{item.labelVi}:</strong> {item.detailVi}{' '}
+                    <span className="vm-print-citations">({item.sourceVi})</span>
                   </p>
-                )}
-                {tanBienBirthContext.napAmNote && (
-                  <p className="vm-print-prose">
-                    <strong>{tanBienBirthContext.napAmNote.titleVi}:</strong>{' '}
-                    {tanBienBirthContext.napAmNote.summaryVi} {tanBienBirthContext.napAmNote.detailVi}
-                  </p>
-                )}
-                <p className="vm-print-citations">{tanBienBirthContext.sourceSummaryVi}</p>
+                ))}
               </div>
+            )}
+            {dateReading?.hourRectificationHintVi && (
+              <p className="vm-print-prose">{dateReading.hourRectificationHintVi}</p>
+            )}
+            {doc?.methodologyFooterVi && (
+              <p className="vm-print-citations">{doc.methodologyFooterVi}</p>
             )}
           </article>
         </section>
-      ) : groundedChapters ? (
+      ) : docChapters && doc ? (
         <section
           className="vm-print-section vm-print-page-break"
           data-testid="print-six-chapters-grounded"
         >
           <h2 className="vm-print-h2">Luận giải 6 chương có căn cứ ({sheet.siloLabelVi})</h2>
-          {groundedChapters.map((ch, idx) => {
-            const verifiedAgent =
-              ch.id !== 'suc-khoe' &&
-              ch.groundedReading?.mode === 'agent_verified' &&
-              ch.groundedReading.verified
-                ? ch.groundedReading
-                : undefined;
-            const agentRuleById = verifiedAgent
-              ? new Map(verifiedAgent.packet.matchedRules.map((r) => [r.ruleId, r]))
-              : null;
-            const agentExcerptById = verifiedAgent
-              ? new Map(verifiedAgent.supportingExcerpts.map((e) => [e.excerptId, e]))
-              : null;
-            const agentSelectedExcerpts = verifiedAgent
-              ? verifiedAgent.draft.supportingExcerptIds.length > 0
-                ? verifiedAgent.draft.supportingExcerptIds
-                    .map((id) => agentExcerptById?.get(id))
-                    .filter((item): item is NonNullable<typeof item> => Boolean(item))
-                : verifiedAgent.supportingExcerpts
-              : [];
-            return (
+          <div className="vm-print-chapter" data-testid="print-hero-summary">
+            <h3 className="vm-print-h3">{doc.hero.headlineVi}</h3>
+            {doc.hero.subtitleVi && <p className="vm-print-prose">{doc.hero.subtitleVi}</p>}
+            {doc.hero.chartBasisMetaVi && (
+              <p className="vm-print-citations">{doc.hero.chartBasisMetaVi}</p>
+            )}
+            {doc.hero.keyTakeawaysVi.length > 0 && (
+              <ul className="vm-print-invariant-list">
+                {doc.hero.keyTakeawaysVi.map((point, idx) => (
+                  <li key={`hero-pt-${idx}`} className="vm-print-prose">
+                    {point}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {doc.siloBoundaryNoteVi && (
+              <p className="vm-print-prose">{doc.siloBoundaryNoteVi}</p>
+            )}
+          </div>
+          {docChapters.map((ch, idx) => (
             <article key={ch.id} id={`chapter-print-${ch.id}`} className="vm-print-chapter">
               <h3 className="vm-print-h3">
                 Chương {idx + 1} · {ch.titleVi}
               </h3>
-              {ch.id === 'suc-khoe' ? (
-                <>
-                  {ch.healthFactualVi && <p className="vm-print-prose">{ch.healthFactualVi}</p>}
-                  {ch.abstentionVi && <p className="vm-print-prose">{ch.abstentionVi}</p>}
-                </>
-              ) : verifiedAgent ? (
-                <div data-testid={`print-verified-agent-${verifiedAgent.topic}`}>
-                  {verifiedAgent.draft.claims.map((claim) => {
-                    const sourceLabels = Array.from(
-                      new Set(
-                        claim.citedRuleIds
-                          .map((rid) => agentRuleById?.get(rid)?.sourceLabelVi)
-                          .filter((label): label is string => Boolean(label)),
-                      ),
-                    );
-                    return (
-                      <div key={claim.claimId}>
-                        <p className="vm-print-prose">
-                          <strong>{claim.summaryVi}</strong> — {claim.explanationVi}
-                        </p>
-                        <div className="vm-print-citations">
-                          {sourceLabels.length > 0 ? `${sourceLabels.join('; ')}. ` : ''}
-                          {claim.flipConditionVi}
-                        </div>
-                      </div>
-                    );
-                  })}
-                  {ch.id === 'theo-nam' && verifiedAgent.draft.claims.length === 0 && ch.annual?.positionText && (
-                    <p className="vm-print-prose">{ch.annual.positionText}</p>
+              {ch.leadParagraphVi && <p className="vm-print-prose">{ch.leadParagraphVi}</p>}
+              {ch.practicalImplicationVi && (
+                <p className="vm-print-prose">
+                  <strong>Hàm ý thực tế:</strong> {ch.practicalImplicationVi}
+                </p>
+              )}
+              {ch.culturalScopeNoteVi && (
+                <p className="vm-print-prose">{ch.culturalScopeNoteVi}</p>
+              )}
+              {ch.baziBlock && (
+                <div data-testid={`print-bazi-crosscheck-${ch.id}`}>
+                  <p className="vm-print-prose">
+                    <strong>Đối chiếu Bát Tự — {ch.baziBlock.verdictLabelVi}:</strong>{' '}
+                    {ch.baziBlock.summaryVi}{' '}
+                    {ch.baziBlock.comparisonSummaryVi ? `${ch.baziBlock.comparisonSummaryVi} ` : ''}
+                    {ch.baziBlock.practicalShiftVi}
+                  </p>
+                  {ch.baziBlock.dieuHauNoteVi && (
+                    <p data-testid={`print-bazi-dieu-hau-${ch.id}`} className="vm-print-prose">
+                      <strong>Điều Hậu (Cùng Thông Bảo Giám):</strong> {ch.baziBlock.dieuHauNoteVi}
+                    </p>
                   )}
-                  {verifiedAgent.draft.claims.length === 0 && verifiedAgent.draft.abstentionVi && (
-                    <p className="vm-print-prose">{verifiedAgent.draft.abstentionVi}</p>
-                  )}
-                  {(verifiedAgent.draft.crossCheckSummaryVi || verifiedAgent.draft.practicalImplicationVi) && (
-                    <div data-testid={`print-verified-agent-crosscheck-${verifiedAgent.topic}`}>
-                      <p className="vm-print-prose">
-                        {verifiedAgent.packet.crossCheck && (
-                          <strong>Đối chiếu Bát Tự — {verifiedAgent.packet.crossCheck.verdictLabelVi}: </strong>
-                        )}
-                        {verifiedAgent.draft.crossCheckSummaryVi}{' '}
-                        {verifiedAgent.draft.practicalImplicationVi}
-                      </p>
-                      {verifiedAgent.packet.crossCheck?.dieuHauNoteVi && (
-                        <p
-                          data-testid={`print-verified-agent-dieu-hau-${verifiedAgent.topic}`}
-                          className="vm-print-prose"
-                        >
-                          <strong>Điều Hậu (Cùng Thông Bảo Giám):</strong>{' '}
-                          {verifiedAgent.packet.crossCheck.dieuHauNoteVi}
-                        </p>
-                      )}
-                      {verifiedAgent.packet.crossCheck && (
-                        <div className="vm-print-citations">
-                          {verifiedAgent.packet.crossCheck.baziSourceVi}{' '}
-                          {verifiedAgent.packet.crossCheck.dieuHauSourceVi
-                            ? `${verifiedAgent.packet.crossCheck.dieuHauSourceVi} `
-                            : ''}
-                          {verifiedAgent.packet.crossCheck.flipConditionVi}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                  {agentSelectedExcerpts.length > 0 && (
-                    <div className="vm-print-citations" data-testid={`print-verified-agent-excerpts-${verifiedAgent.topic}`}>
-                      <strong>Tham khảo bổ sung:</strong>
-                      {agentSelectedExcerpts.map((ex) => (
-                        <p key={ex.excerptId} className="vm-print-prose">
-                          <strong>{ex.sourceLabelVi} — {ex.locatorVi}:</strong> {ex.excerptVi}
-                        </p>
-                      ))}
-                    </div>
-                  )}
-                  {ch.id === 'ban-than' &&
-                    tanBienBirthContext &&
-                    (tanBienBirthContext.seasonNote || tanBienBirthContext.napAmNote) && (
-                      <div data-testid="print-verified-ban-than-birth-context">
-                        {tanBienBirthContext.seasonNote && (
-                          <p className="vm-print-prose">
-                            <strong>{tanBienBirthContext.seasonNote.titleVi}:</strong>{' '}
-                            {tanBienBirthContext.seasonNote.summaryVi}{' '}
-                            {tanBienBirthContext.seasonNote.detailVi}
-                          </p>
-                        )}
-                        {tanBienBirthContext.napAmNote && (
-                          <p className="vm-print-prose">
-                            <strong>{tanBienBirthContext.napAmNote.titleVi}:</strong>{' '}
-                            {tanBienBirthContext.napAmNote.summaryVi}{' '}
-                            {tanBienBirthContext.napAmNote.detailVi}
-                          </p>
-                        )}
-                        <div className="vm-print-citations">{tanBienBirthContext.sourceSummaryVi}</div>
-                      </div>
-                    )}
                 </div>
-              ) : (
-                <>
-                  {ch.menhThan && (
-                    <>
-                      <p className="vm-print-prose">{ch.menhThan.meaning}</p>
-                      <p className="vm-print-prose">{ch.menhThan.thanText}</p>
-                      <div className="vm-print-citations">{ch.menhThan.source}</div>
-                    </>
-                  )}
-                  {ch.selfReading && (
-                    <>
-                      <p className="vm-print-prose">{ch.selfReading.reading}</p>
-                      <div className="vm-print-citations">{ch.selfReading.source}</div>
-                    </>
-                  )}
-                  {ch.reviewedCard && (
-                    <>
-                      {ch.reviewedCard.deepParagraphsVi.map((para, pIdx) => (
-                        <p key={`${ch.id}-rc-${pIdx}`} className="vm-print-prose">
-                          {para}
-                        </p>
-                      ))}
-                      {ch.reviewedCard.scholarlyBasis.sourceNoteVi && (
-                        <div className="vm-print-citations">
-                          {ch.reviewedCard.scholarlyBasis.sourceNoteVi}
-                        </div>
-                      )}
-                    </>
-                  )}
-                  {ch.notes.map((note) => (
-                    <div key={`${note.palace}-${note.section}-${note.term}`}>
-                      <p className="vm-print-prose">
-                        <strong>{note.placementVi}</strong> — {note.meaning}
-                        {note.practicalCueVi ? ` ${note.practicalCueVi}` : ''}
-                      </p>
-                      <div className="vm-print-citations">
-                        {note.condition}. {note.source} {note.flipConditionVi}
-                      </div>
-                    </div>
+              )}
+              {ch.abstentionVi && <p className="vm-print-prose">{ch.abstentionVi}</p>}
+              {ch.id === 'ban-than' && tanBienBirthContext && tanBienBirthContext.items.length > 0 && (
+                <div data-testid="print-verified-ban-than-birth-context">
+                  {tanBienBirthContext.items.map((item) => (
+                    <p key={`${item.section}-${item.labelVi}`} className="vm-print-prose">
+                      <strong>{item.labelVi}:</strong> {item.detailVi} ({item.sourceVi})
+                    </p>
                   ))}
-                  {ch.wealth.map((note) => (
-                    <div key={`${note.palace}-${note.section}-${note.star}`}>
-                      <p className="vm-print-prose">
-                        <strong>{note.placementVi}</strong> — {note.reading}
-                      </p>
-                      <div className="vm-print-citations">
-                        {note.source} {note.flipConditionVi}
-                      </div>
-                    </div>
-                  ))}
-                  {ch.id === 'ban-than' &&
-                    tanBienBirthContext &&
-                    (tanBienBirthContext.seasonNote || tanBienBirthContext.napAmNote) && (
-                      <div>
-                        {tanBienBirthContext.seasonNote && (
-                          <p className="vm-print-prose">
-                            <strong>{tanBienBirthContext.seasonNote.titleVi}:</strong>{' '}
-                            {tanBienBirthContext.seasonNote.summaryVi}{' '}
-                            {tanBienBirthContext.seasonNote.detailVi}
-                          </p>
-                        )}
-                        {tanBienBirthContext.napAmNote && (
-                          <p className="vm-print-prose">
-                            <strong>{tanBienBirthContext.napAmNote.titleVi}:</strong>{' '}
-                            {tanBienBirthContext.napAmNote.summaryVi}{' '}
-                            {tanBienBirthContext.napAmNote.detailVi}
-                          </p>
-                        )}
-                        <div className="vm-print-citations">{tanBienBirthContext.sourceSummaryVi}</div>
-                      </div>
-                    )}
-                  {ch.annual?.reading && (
-                    <>
-                      <p className="vm-print-prose">{ch.annual.reading}</p>
-                      {ch.annual.source && <div className="vm-print-citations">{ch.annual.source}</div>}
-                    </>
-                  )}
-                  {ch.annual?.positionText && <p className="vm-print-prose">{ch.annual.positionText}</p>}
-                  {ch.annualFocus?.map((note) => (
-                    <div key={`af-${note.section}-${note.term}`}>
-                      <p className="vm-print-prose">
-                        <strong>{note.placementVi}</strong> — {note.meaning}
-                        {note.practicalCueVi ? ` ${note.practicalCueVi}` : ''}
-                      </p>
-                      <div className="vm-print-citations">
-                        {note.condition}. {note.source} {note.flipConditionVi}
-                      </div>
-                    </div>
-                  ))}
-                  {ch.baziComparison && <p className="vm-print-prose">{ch.baziComparison}</p>}
-                  {ch.baziCrossCheck && (
-                    <div data-testid={`print-bazi-crosscheck-${ch.id}`}>
-                      <p className="vm-print-prose">
-                        <strong>Đối chiếu Bát Tự — {ch.baziCrossCheck.verdictLabelVi}:</strong>{' '}
-                        {ch.baziCrossCheck.baziSummaryVi} {ch.baziCrossCheck.comparisonSummaryVi}{' '}
-                        {ch.baziCrossCheck.practicalShiftVi}
-                      </p>
-                      {ch.baziCrossCheck.dieuHauNoteVi && (
-                        <p data-testid={`print-bazi-dieu-hau-${ch.id}`} className="vm-print-prose">
-                          <strong>Điều Hậu (Cùng Thông Bảo Giám):</strong>{' '}
-                          {ch.baziCrossCheck.dieuHauNoteVi}
-                        </p>
-                      )}
-                      <div className="vm-print-citations">
-                        {ch.baziCrossCheck.baziSourceVi}{' '}
-                        {ch.baziCrossCheck.dieuHauSourceVi
-                          ? `${ch.baziCrossCheck.dieuHauSourceVi} `
-                          : ''}
-                        {ch.baziCrossCheck.flipConditionVi}
-                      </div>
-                    </div>
-                  )}
-                  {!ch.supported && ch.abstentionVi && (
-                    <p className="vm-print-prose">{ch.abstentionVi}</p>
-                  )}
-                </>
+                </div>
+              )}
+              {(ch.provenance.rules.length > 0 || ch.provenance.baziBasis) && (
+                <div className="vm-print-citations">
+                  <strong>Cơ sở &amp; Nguồn ({ch.provenance.ruleCount} quy tắc):</strong>{' '}
+                  {ch.provenance.rules
+                    .map((r) => `${r.term} (${r.section}, ${r.sourceLabelVi})`)
+                    .join(' · ')}
+                  {ch.provenance.baziBasis
+                    ? `${ch.provenance.rules.length > 0 ? ' · ' : ''}${ch.provenance.baziBasis.sourceVi}`
+                    : ''}
+                </div>
               )}
             </article>
-            );
-          })}
+          ))}
+          {doc.methodologyFooterVi && (
+            <p className="vm-print-citations" data-testid="print-methodology-footer">
+              {doc.methodologyFooterVi}
+            </p>
+          )}
         </section>
       ) : (
         <section className="vm-print-section vm-print-page-break">
