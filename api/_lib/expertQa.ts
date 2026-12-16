@@ -633,31 +633,44 @@ export function computeServerExpertAskWithContext(
     cautionAndAdviceVi = `Điều nên làm ngay trong năm ${intent.focusYear}: tập trung khai thác đúng cung có Lưu Hóa Lộc${hoaLoc ? ` (${hoaLoc.palaceName})` : ''} vào các tháng sáng, đồng thời chủ động phòng ngừa giấy tờ – cảm xúc – tài chính tại cung có Lưu Hóa Kỵ${hoaKy ? ` (${hoaKy.palaceName})` : ''}.`;
   }
 
-  const fallbackAxioms: ExpertCitation[] = [
-    {
-      kind: 'classical_axiom',
-      sourceVi: isPhiTinh
-        ? `Bắc Phái Phi Tinh Tứ Hóa · Luận Cung ${focusPalace.palaceName}`
-        : `Tử Vi Đẩu Số Toàn Thư · Luận Cung ${focusPalace.palaceName}`,
-      quoteVi: isPhiTinh
-        ? `Luận cung ${focusPalace.palaceName} (${focusPalace.branchVi}) xét Phi Tứ Hóa Lộc–Kỵ, Tự Hóa Ly Tâm/Hướng Tâm và trục Thể–Dụng từ Lai Nhân Cung.`
-        : `Xét cung ${focusPalace.palaceName} (${focusPalace.branchVi}) hợp xem đối cung ${oppPalace.palaceName} (${oppPalace.branchVi}), giáp cung và đại tiểu hạn từng năm để định thời điểm cát hung.`,
-    },
-  ];
+  const isHealthTopic = intent.topicId === 'suc-khoe';
+  const fallbackAxioms: ExpertCitation[] = isHealthTopic
+    ? [
+        {
+          kind: 'classical_axiom',
+          sourceVi: 'Cùng Thông Bảo Giám · Nguyên tắc Điều Hầu Bát Tự',
+          quoteVi:
+            chart.bazi.dieuHau.summaryVi ||
+            `Nhật Chủ ${chart.bazi.dayMasterStemVi} (${chart.bazi.dayMasterElementVi}) cân bằng khí hậu và nhịp sinh hoạt theo ngũ hành Bát Tự.`,
+        },
+      ]
+    : [
+        {
+          kind: 'classical_axiom',
+          sourceVi: isPhiTinh
+            ? `Bắc Phái Phi Tinh Tứ Hóa · Luận Cung ${focusPalace.palaceName}`
+            : `Tử Vi Đẩu Số Toàn Thư · Luận Cung ${focusPalace.palaceName}`,
+          quoteVi: isPhiTinh
+            ? `Luận cung ${focusPalace.palaceName} (${focusPalace.branchVi}) xét Phi Tứ Hóa Lộc–Kỵ, Tự Hóa Ly Tâm/Hướng Tâm và trục Thể–Dụng từ Lai Nhân Cung.`
+            : `Xét cung ${focusPalace.palaceName} (${focusPalace.branchVi}) hợp xem đối cung ${oppPalace.palaceName} (${oppPalace.branchVi}), giáp cung và đại tiểu hạn từng năm để định thời điểm cát hung.`,
+        },
+      ];
 
-  const dinhTapActive = dinhTap.activeHits.slice(0, 1).map<ExpertCitation>((h) => ({
-    kind: 'dinh_tap',
-    sourceVi: `Định Tập · ${h.classicalNote}`,
-    quoteVi: `${h.nameVi} (${h.palaceName}, tuổi ${h.startAge}–${h.endAge}): ${h.detailVi}`,
-    ...(h.hanziOriginal ? { hanziOriginal: h.hanziOriginal } : {}),
-  }));
+  const dinhTapActive = isHealthTopic
+    ? []
+    : dinhTap.activeHits.slice(0, 1).map<ExpertCitation>((h) => ({
+        kind: 'dinh_tap',
+        sourceVi: `Định Tập · ${h.classicalNote}`,
+        quoteVi: `${h.nameVi} (${h.palaceName}, tuổi ${h.startAge}–${h.endAge}): ${h.detailVi}`,
+        ...(h.hanziOriginal ? { hanziOriginal: h.hanziOriginal } : {}),
+      }));
 
   const classicalCitations = collectClassicalCitations({
     domains: meta.kbDomains,
     solverReport,
     kbRuleMap,
-    patterns,
-    palaceNames: [focusPalace.palaceName, oppPalace.palaceName],
+    patterns: isHealthTopic ? [] : patterns,
+    palaceNames: isHealthTopic ? [] : [focusPalace.palaceName, oppPalace.palaceName],
     activeSilo: input.activeSilo,
     bazi: chart.bazi,
     fallbackAxioms: [...dinhTapActive, ...fallbackAxioms],

@@ -303,15 +303,33 @@ function sanitizeChartContext(raw: unknown): Record<string, string | number | bo
   return Object.keys(out).length > 0 ? out : null;
 }
 
-const BIRTH_PII_CHART_CONTEXT_KEYS = new Set(['birthDate', 'birthTime', 'birthLocation']);
+export const BIRTH_PII_CHART_CONTEXT_KEYS = new Set([
+  'birthDate',
+  'birthTime',
+  'birthLocation',
+  'trueSolarTime',
+  'civilShichenVi',
+  'trueSolarShichenVi',
+  'effectiveShichenBranch',
+]);
 
-function stripBirthPiiFromChartContext(
+const BIRTH_PII_CHART_CONTEXT_KEYS_NORMALIZED = new Set(
+  [...BIRTH_PII_CHART_CONTEXT_KEYS].map((k) => k.toLowerCase().replace(/[^a-z0-9]/g, '')),
+);
+
+export function stripBirthPiiFromChartContext(
   ctx: Record<string, string | number | boolean | null> | null,
 ): Record<string, string | number | boolean | null> | null {
   if (!ctx) return null;
   const out: Record<string, string | number | boolean | null> = {};
   for (const [k, v] of Object.entries(ctx)) {
-    if (!BIRTH_PII_CHART_CONTEXT_KEYS.has(k)) out[k] = v;
+    const normalizedKey = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (
+      !BIRTH_PII_CHART_CONTEXT_KEYS.has(k) &&
+      !BIRTH_PII_CHART_CONTEXT_KEYS_NORMALIZED.has(normalizedKey)
+    ) {
+      out[k] = v;
+    }
   }
   return Object.keys(out).length > 0 ? out : null;
 }

@@ -8,6 +8,7 @@ import {
   stripMarkdownForSpeech,
   type SpeechPlayerState,
   type SpeechProgress,
+  type VoiceAvailabilityStatus,
 } from '../../lib/voiceTts';
 import type { WebExpertReportViewModel, WebFullBundle } from '../../types/viewModels';
 import { GlossaryText } from '../ui/GlossaryText';
@@ -206,7 +207,13 @@ export function AiThaySoCard({
   const [ttsMode, setTtsMode] = useState<'cloud' | 'browser' | null>(null);
   const [ttsRate, setTtsRate] = useState<1 | 1.2>(1);
   const [ttsProgress, setTtsProgress] = useState<SpeechProgress>({ current: 0, total: 0, percent: 0 });
+  const [allowCloudVoice, setAllowCloudVoice] = useState(false);
+  const [voiceStatus, setVoiceStatus] = useState<VoiceAvailabilityStatus | null>(null);
+  const [showVoicePrivacyBanner, setShowVoicePrivacyBanner] = useState(false);
+  const [speechUnsupported, setSpeechUnsupported] = useState(false);
 
+  const allowCloudVoiceRef = useRef(false);
+  const mountedRef = useRef(true);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
   const speechPlayerRef = useRef<ChunkedSpeechPlayer | null>(null);
@@ -234,6 +241,19 @@ export function AiThaySoCard({
           setTtsProgress({ current: 0, total: 0, percent: 0 });
           setAiError(msg);
         },
+        onVoiceStatusChange: (status) => {
+          setVoiceStatus(status);
+          if (status === 'local-available' || status === 'remote-allowed') {
+            setShowVoicePrivacyBanner(false);
+            setSpeechUnsupported(false);
+          } else if (status === 'remote-opt-in-required') {
+            setShowVoicePrivacyBanner(true);
+            setSpeechUnsupported(false);
+            setTtsState('idle');
+            setTtsMode(null);
+            setTtsProgress({ current: 0, total: 0, percent: 0 });
+          }
+        },
       });
     }
     return speechPlayerRef.current;
@@ -250,14 +270,43 @@ export function AiThaySoCard({
     setTtsProgress({ current: 0, total: 0, percent: 0 });
   };
 
-  const speakWithBrowserFallback = (text: string): boolean => {
+  const speakWithBrowserFallback = (
+    text: string,
+    allowRemote: boolean = allowCloudVoiceRef.current,
+  ): boolean => {
     const player = ensureSpeechPlayer();
-    const started = player.speak(text, { voice, rate: ttsRate });
+    const started = player.speak(text, {
+      voice,
+      rate: ttsRate,
+      allowRemoteVoice: allowRemote,
+    });
     if (started) {
       setTtsMode('browser');
       setTtsState('playing');
+      setShowVoicePrivacyBanner(false);
+      setSpeechUnsupported(false);
+    } else if (player.getVoiceStatus() === 'remote-opt-in-required') {
+      setShowVoicePrivacyBanner(true);
+      setSpeechUnsupported(false);
+    } else if (player.getVoiceStatus() === null) {
+      setSpeechUnsupported(true);
+      setShowVoicePrivacyBanner(true);
     }
     return started;
+  };
+
+  const handleToggleCloudVoice = () => {
+    const nextAllowed = !allowCloudVoiceRef.current;
+    allowCloudVoiceRef.current = nextAllowed;
+    setAllowCloudVoice(nextAllowed);
+    setAiError(null);
+    if (
+      !nextAllowed &&
+      ttsState !== 'idle' &&
+      (ttsMode === 'cloud' || voiceStatus !== 'local-available')
+    ) {
+      stopAudio();
+    }
   };
 
   useEffect(() => {
@@ -277,10 +326,13 @@ export function AiThaySoCard({
     setAiReading(null);
     setAiSpeechText(null);
     setAiError(null);
+    setShowVoicePrivacyBanner(false);
   }, [bundle.chartSha256]);
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       speechPlayerRef.current?.dispose();
       if (audioRef.current) {
         audioRef.current.pause();
@@ -371,10 +423,17 @@ export function AiThaySoCard({
 
     setAiError(null);
 
+    // CWE-359 privacy guard: default to local-only Web Speech synthesis.
+    // Never POST reading text to remote /ai/tts without explicit user opt-in.
+    if (!allowCloudVoiceRef.current) {
+      speakWithBrowserFallback(textToSpeak, false);
+      return;
+    }
+
     // For full-passage readings (>450 chars), use chunked Web Speech directly so
     // the entire passage is spoken from start to finish without cloud 30-40s truncation.
     if (textToSpeak.length > 450) {
-      if (!speakWithBrowserFallback(textToSpeak)) {
+      if (!speakWithBrowserFallback(textToSpeak, true)) {
         setAiError('Trình duyệt này chưa hỗ trợ đọc giọng nói.');
       }
       return;
@@ -390,11 +449,17 @@ export function AiThaySoCard({
           voice,
         }),
       });
+      if (!mountedRef.current || !allowCloudVoiceRef.current) {
+        return;
+      }
       if (!resp.ok || !(resp.headers.get('Content-Type') || '').includes('audio')) {
         const errJson = (await resp.json().catch(() => ({}))) as { error?: string };
         throw new Error(errJson.error || 'Giọng đọc Thầy Số tạm thời chưa sẵn sàng.');
       }
       const blob = await resp.blob();
+      if (!mountedRef.current || !allowCloudVoiceRef.current) {
+        return;
+      }
       if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
       const url = URL.createObjectURL(blob);
       audioUrlRef.current = url;
@@ -411,19 +476,26 @@ export function AiThaySoCard({
       audio.onerror = () => {
         setTtsState('idle');
         setTtsMode(null);
-        if (!speakWithBrowserFallback(textToSpeak)) {
+        if (mountedRef.current && allowCloudVoiceRef.current && !speakWithBrowserFallback(textToSpeak, true)) {
           setAiError('Không phát được âm thanh trên trình duyệt này.');
         }
       };
       await audio.play();
+      if (!mountedRef.current || !allowCloudVoiceRef.current) {
+        audio.pause();
+        return;
+      }
+      setShowVoicePrivacyBanner(false);
       setTtsMode('cloud');
       setTtsState('playing');
     } catch (err) {
-      if (!speakWithBrowserFallback(textToSpeak)) {
+      if (mountedRef.current && allowCloudVoiceRef.current && !speakWithBrowserFallback(textToSpeak, true)) {
         setAiError(err instanceof Error ? err.message : 'Giọng đọc Thầy Số tạm thời chưa sẵn sàng.');
       }
     } finally {
-      setTtsLoading(false);
+      if (mountedRef.current) {
+        setTtsLoading(false);
+      }
     }
   };
 
@@ -440,6 +512,7 @@ export function AiThaySoCard({
     <section
       aria-labelledby="ai-thay-so-heading"
       data-testid="ai-thay-so-card"
+      data-voice-status={voiceStatus ?? (allowCloudVoice ? 'remote-allowed' : 'idle')}
       className="vm-print-hide rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -451,7 +524,7 @@ export function AiThaySoCard({
             Khi bạn bấm “Gửi cho AI”, dịch vụ AI sẽ nhận câu hỏi, chủ đề và tóm tắt lá số, gồm ngày sinh âm lịch và khung giờ sinh.
           </p>
           <p className="mt-1 mb-0 text-sm text-[var(--ink-secondary)]">
-            Nếu chọn nghe, nội dung cần đọc có thể được gửi đến dịch vụ tạo giọng nói.
+            Mặc định phát giọng tiếng Việt ngoại tuyến trên thiết bị; chỉ dùng giọng đọc ngoài máy hoặc đám mây khi bạn chủ động bật tùy chọn bên dưới.
           </p>
         </div>
 
@@ -585,8 +658,57 @@ export function AiThaySoCard({
               )}
             </>
           )}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={allowCloudVoice}
+            data-testid="ai-tts-cloud-voice-toggle"
+            onClick={handleToggleCloudVoice}
+            className={`inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-lg border px-3 py-1.5 text-left text-xs font-medium leading-snug transition-colors cursor-pointer ${
+              allowCloudVoice
+                ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
+                : 'border-[var(--border-strong)] bg-[var(--bg-recessed)] text-[var(--ink-deep)] hover:bg-[var(--bg-elevated)]'
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className={`inline-flex h-4 w-7 shrink-0 items-center rounded-full border p-0.5 transition-colors ${
+                allowCloudVoice
+                  ? 'justify-end border-[var(--vermilion-border)] bg-[var(--vermilion-anchor)]'
+                  : 'justify-start border-[var(--border-strong)] bg-[var(--bg-surface)]'
+              }`}
+            >
+              <span
+                className={`h-2.5 w-2.5 rounded-full ${
+                  allowCloudVoice ? 'bg-[var(--vermilion-cta-text)]' : 'bg-[var(--ink-secondary)]'
+                }`}
+              />
+            </span>
+            <span className="min-w-0">
+              Dùng giọng đọc đám mây (gửi kịch bản tóm tắt)
+            </span>
+          </button>
         </div>
       </div>
+
+      {showVoicePrivacyBanner && (
+        <div
+          role="status"
+          data-testid="ai-tts-voice-privacy-banner"
+          className="mt-2.5 flex w-full flex-col gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-3 py-2.5 text-xs leading-relaxed text-[var(--ink-deep)]"
+        >
+          <p className="m-0">
+            {speechUnsupported
+              ? 'Trình duyệt hiện chưa hỗ trợ giọng đọc ngoại tuyến. Nội dung luận giải không tự gửi ra ngoài — bạn chỉ phát bằng giọng đọc đám mây khi chủ động bật tùy chọn ở trên.'
+              : 'Thiết bị chưa có giọng tiếng Việt ngoại tuyến. Nội dung luận giải không tự gửi ra ngoài — hãy bật “Dùng giọng đọc đám mây (gửi kịch bản tóm tắt)” ở trên nếu bạn đồng ý phát qua giọng đọc ngoài máy.'}
+          </p>
+          {allowCloudVoice && (
+            <p className="m-0 font-semibold text-[var(--jade-ink)]">
+              Đã bật giọng đọc ngoài máy. Nhấn “Nghe Thầy luận” để phát.
+            </p>
+          )}
+        </div>
+      )}
 
       {ttsState !== 'idle' && ttsMode === 'browser' && (
         <p className="mt-2 mb-0 text-[11.5px] text-[var(--ink-muted)]">

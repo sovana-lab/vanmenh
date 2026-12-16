@@ -65,7 +65,7 @@ export const STAR_PLAIN_PROFILE: Record<string, StarPlainProfile> = {
     careerMode: 'QUAN_LY',
     moneyHabit: 'kiếm tiền bằng uy tín và vị thế, song dễ chi thoáng vì thể diện hoặc nâng tầm hình ảnh',
     loveStyle: 'khuynh hướng chọn bạn đời đĩnh đạc, có năng lực và biết tôn trọng không gian lẫn danh dự của nhau',
-    healthNote: 'dạ dày, tiêu hóa và căng thẳng thần kinh do ôm trách nhiệm kéo dài',
+    healthNote: 'nhịp nghỉ ngơi dễ bị nén khi ôm trách nhiệm kéo dài; cần chủ động phân bổ lịch xả tải',
   },
   'Thiên Cơ': {
     archetypeShort: 'nhạy bén, khéo xoay xở và giàu tư duy phân tích',
@@ -76,7 +76,7 @@ export const STAR_PLAIN_PROFILE: Record<string, StarPlainProfile> = {
     careerMode: 'CHUYEN_MON',
     moneyHabit: 'kiếm tiền nhờ chất xám và sự linh hoạt; cần tách riêng quỹ tích lũy để tiền không trôi theo nhiều dự định nhỏ',
     loveStyle: 'hợp người bạn đời hiểu chuyện, nói chuyện ăn ý và biết cùng nhau chia sẻ kế hoạch tương lai',
-    healthNote: 'hệ thần kinh, giấc ngủ, vai gáy và gan mật khi thức khuya suy nghĩ nhiều',
+    healthNote: 'nhịp nghỉ và giấc ngủ dễ bị cắt ngắn khi suy nghĩ quá nhiều về đêm',
   },
   'Thái Dương': {
     archetypeShort: 'nhiệt huyết, thẳng thắn và giàu tinh thần cống hiến',
@@ -87,7 +87,7 @@ export const STAR_PLAIN_PROFILE: Record<string, StarPlainProfile> = {
     careerMode: 'QUAN_LY',
     moneyHabit: 'dòng tiền gắn với danh tiếng và mức độ cống hiến; dễ hào phóng giúp người khác nên cần giữ kỷ luật tiết kiệm',
     loveStyle: 'thích mối quan hệ rõ ràng, ấm áp; cần học cách hạ bớt cái tôi khi tranh luận trong gia đình',
-    healthNote: 'mắt, huyết áp, tim mạch và tình trạng suy nhược do làm việc cường độ cao',
+    healthNote: 'dễ hụt năng lượng nếu duy trì cường độ làm việc cao mà thiếu khoảng nghỉ giữa ngày',
   },
   'Vũ Khúc': {
     archetypeShort: 'thực tế, quyết đoán và kỷ luật cao với mục tiêu',
@@ -98,7 +98,7 @@ export const STAR_PLAIN_PROFILE: Record<string, StarPlainProfile> = {
     careerMode: 'TU_CHU',
     moneyHabit: 'kiếm tiền thực tế, chịu khó và biết tính toán; hợp dành dụm đều đặn vào tài sản bền vững hơn là đầu tư theo cảm hứng',
     loveStyle: 'yêu bằng hành động thực tế hơn lời nói ngọt; cần chủ động thể hiện sự mềm mỏng để bạn đời không thấy khô khan',
-    healthNote: 'hô hấp, phổi, xoang và chấn thương nhẹ do làm việc quá sức',
+    healthNote: 'dễ ép nhịp bản thân làm việc quá sức; nên xen kẽ vận động nhẹ và giờ nghỉ cố định',
   },
   'Thiên Đồng': {
     archetypeShort: 'ôn hòa, giàu cảm xúc và dễ tạo thiện cảm',
@@ -109,7 +109,7 @@ export const STAR_PLAIN_PROFILE: Record<string, StarPlainProfile> = {
     careerMode: 'CHUYEN_MON',
     moneyHabit: 'thu nhập ổn dần theo độ trưởng thành; cần tránh chi tiêu theo tâm trạng hoặc đầu tư quá tin người',
     loveStyle: 'trọng sự đồng điệu cảm xúc và quan tâm nhỏ mỗi ngày; hợp bạn đời chín chắn, biết định hướng chung',
-    healthNote: 'hệ tiêu hóa, đường tiết niệu, cân nặng và thói quen vận động chưa đều',
+    healthNote: 'nhịp ăn ngủ và vận động dễ trôi theo cảm xúc; cần giữ lịch sinh hoạt đều đặn',
   },
   'Liêm Trinh': {
     archetypeShort: 'sắc sảo, cá tính mạnh và giàu sức hút xã giao',
@@ -120,7 +120,7 @@ export const STAR_PLAIN_PROFILE: Record<string, StarPlainProfile> = {
     careerMode: 'QUAN_LY',
     moneyHabit: 'có duyên kiếm tiền từ quan hệ và dự án; tuyệt đối ưu tiên kênh minh bạch, rõ giấy tờ pháp lý',
     loveStyle: 'tình cảm nồng nhiệt, có sức hút với người khác giới; cần rõ ràng ranh giới để duyên không thành rắc rối',
-    healthNote: 'tim mạch, huyết áp, dị ứng da và căng thẳng do cạnh tranh kéo dài',
+    healthNote: 'dễ căng thẳng khi ở lâu trong môi trường cạnh tranh cao; nên giữ khoảng lặng tái tạo năng lượng',
   },
   'Thiên Phủ': {
     archetypeShort: 'điềm đạm, chắc chắn và giỏi giữ nền tảng bền vững',
@@ -131,7 +131,7 @@ export const STAR_PLAIN_PROFILE: Record<string, StarPlainProfile> = {
     careerMode: 'QUAN_LY',
     moneyHabit: 'giữ tiền chắc tay, biết lo xa; hợp tích góp đều vào tài sản an toàn, lâu dài thay vì lướt sóng ngắn hạn',
     loveStyle: 'trọng gia đình, tìm kiếm bạn đời ổn định, chân thành và cùng chí hướng xây dựng tổ ấm',
-    healthNote: 'dạ dày, tiêu hóa và cần duy trì vận động đều để tránh ì trệ thể chất',
+    healthNote: 'nên duy trì vận động nhẹ đều đặn và giữ giờ ăn nghỉ ổn định mỗi ngày',
   },
   'Thái Âm': {
     archetypeShort: 'tinh tế, điềm tĩnh và giàu chiều sâu nội tâm',
@@ -142,7 +142,7 @@ export const STAR_PLAIN_PROFILE: Record<string, StarPlainProfile> = {
     careerMode: 'CHUYEN_MON',
     moneyHabit: 'có duyên tích lũy dài hạn và nhà đất; tránh vì nể nang người thân mà cho vay quá khả năng',
     loveStyle: 'chung thủy, tinh tế và cần cảm giác an toàn; dễ hạnh phúc khi hai người chủ động chia sẻ thay vì im lặng',
-    healthNote: 'giấc ngủ, nội tiết, mắt và khí huyết khi làm việc đêm nhiều',
+    healthNote: 'dễ lệch nhịp nghỉ ngơi khi thức khuya làm việc; nên giữ giờ ngủ đều và không gian yên tĩnh',
   },
   'Tham Lang': {
     archetypeShort: 'đa tài, giao tiếp khéo và nhạy bén với xu hướng',
@@ -153,7 +153,7 @@ export const STAR_PLAIN_PROFILE: Record<string, StarPlainProfile> = {
     careerMode: 'TU_CHU',
     moneyHabit: 'nhạy bén kiếm tiền từ cơ hội và quan hệ, nhưng dễ tiêu thoáng cho trải nghiệm; có tiền về nên cất sẵn một phần riêng để giữ của',
     loveStyle: 'đào hoa, dễ được chú ý; hạnh phúc bền lâu khi chọn lọc kỹ và giữ sự chung thủy trước cám dỗ xã giao',
-    healthNote: 'gan, thận, giấc ngủ và cần tiết chế tiệc tùng hoặc sinh hoạt thất thường',
+    healthNote: 'nhịp sinh hoạt dễ xáo trộn khi lịch giao lưu dày đặc; cần giữ thời gian nghỉ ngơi điều độ',
   },
   'Cự Môn': {
     archetypeShort: 'sắc bén về ngôn từ, sâu sắc và giỏi nhìn ra bản chất vấn đề',
@@ -164,7 +164,7 @@ export const STAR_PLAIN_PROFILE: Record<string, StarPlainProfile> = {
     careerMode: 'CHUYEN_MON',
     moneyHabit: 'kiếm tiền bằng chuyên môn và lời nói thuyết phục; mọi thỏa thuận tiền bạc nên lập văn bản rõ ràng để tránh hiểu lầm',
     loveStyle: 'trọng sự chân thật và minh bạch; cần tiết chế tranh luận đúng – sai trong chuyện nhỏ để giữ êm ấm',
-    healthNote: 'họng, hệ hô hấp, tiêu hóa và căng thẳng thần kinh do suy nghĩ kỹ',
+    healthNote: 'dễ mỏi tinh thần khi suy nghĩ phân tích kéo dài; cần xen kẽ khoảng nghỉ ngắn giữa giờ làm việc',
   },
   'Thiên Tướng': {
     archetypeShort: 'chỉn chu, trọng chữ tín và giỏi hỗ trợ điều phối',
@@ -175,7 +175,7 @@ export const STAR_PLAIN_PROFILE: Record<string, StarPlainProfile> = {
     careerMode: 'QUAN_LY',
     moneyHabit: 'thu nhập ổn định nhờ uy tín nghề nghiệp; tránh đứng tên bảo lãnh hoặc ký giấy tờ hộ người khác',
     loveStyle: 'có xu hướng gắn bó với người bạn đời học thức, nho nhã và biết chăm lo nền nếp gia đình',
-    healthNote: 'da liễu, đường tiết niệu, mặt và cần giữ nếp sinh hoạt sạch sẽ, điều độ',
+    healthNote: 'hợp với nếp sinh hoạt gọn gàng, điều độ và môi trường làm việc cân bằng',
   },
   'Thiên Lương': {
     archetypeShort: 'điềm tĩnh, giàu lòng bao dung và thiên về chuyên môn – cố vấn',
@@ -186,7 +186,7 @@ export const STAR_PLAIN_PROFILE: Record<string, StarPlainProfile> = {
     careerMode: 'CHUYEN_MON',
     moneyHabit: 'tiền bạc đến từ uy tín chuyên môn và sự tin cậy lâu dài; không hợp đầu cơ rủi ro cao',
     loveStyle: 'yêu chín chắn, bao dung, thường hợp bạn đời trưởng thành hoặc có độ chênh nhẹ về trải nghiệm sống',
-    healthNote: 'dạ dày, tiêu hóa và khí huyết; càng giữ tâm bình an và vận động nhẹ càng khỏe bền',
+    healthNote: 'càng giữ tâm thế bình ổn, ngủ đủ giấc và vận động nhẹ đều đặn thì sinh lực càng bền',
   },
   'Thất Sát': {
     archetypeShort: 'quyết liệt, độc lập và sẵn sàng xông pha mở đường',
@@ -197,7 +197,7 @@ export const STAR_PLAIN_PROFILE: Record<string, StarPlainProfile> = {
     careerMode: 'TU_CHU',
     moneyHabit: 'dám làm dám chịu nên dễ tạo bước nhảy về thu nhập, nhưng tiền cũng hay biến động mạnh; cần biết dừng đúng lúc khi thấy rủi ro và luôn giữ sẵn một khoản phòng thân',
     loveStyle: 'tình cảm mạnh mẽ, dứt khoát; nên chọn bạn đời bản lĩnh, hiểu tính độc lập và không ghen tuông vụn vặt',
-    healthNote: 'hô hấp, cơ xương khớp, tai nạn va chạm nhỏ khi vội vàng và stress cấp tính',
+    healthNote: 'dễ đẩy tốc độ sinh hoạt lên cao khi gặp áp lực gấp; nên chủ động giảm nhịp và nghỉ đúng cữ',
   },
   'Phá Quân': {
     archetypeShort: 'tiên phong đổi mới, dám phá bỏ lối mòn cũ',
@@ -208,7 +208,7 @@ export const STAR_PLAIN_PROFILE: Record<string, StarPlainProfile> = {
     careerMode: 'TU_CHU',
     moneyHabit: 'tiền bạc hay lên xuống theo từng đợt làm ăn — kiếm được nhưng cũng mạnh tay chi để xoay vòng; mỗi khi có lãi nên cất bớt sang tiết kiệm hoặc tài sản giữ lâu dài',
     loveStyle: 'thích sự mới mẻ và tôn trọng cá tính riêng; nên kết hôn khi cả hai đã đủ chín chắn để cùng nhau ổn định',
-    healthNote: 'tiêu hóa, thận – tiết niệu và tình trạng kiệt sức do dồn lực quá mạnh theo đợt',
+    healthNote: 'dễ kiệt sức khi dồn lực quá mạnh theo từng đợt; nên chia nhỏ nhịp làm việc và nghỉ phục hồi',
   },
 };
 
@@ -362,6 +362,18 @@ export function isEditorialSynthesisRule(rule: VanmenhRuleIR): boolean {
   return rule.classicalStatus === 'editorial_synthesis';
 }
 
+const ORGAN_DISEASE_CLAIM_RE =
+  /tim mạch|huyết áp|đường huyết|dạ dày|tiêu hóa|thận thủy|gan thận|gan mật|phòng bệnh sớm|ung thư|đột quỵ|tiểu đường/i;
+
+function isFilteredZiweiTatAchNode(
+  node: { domain?: string; silo?: string },
+  rule: VanmenhRuleIR,
+): boolean {
+  const dom = String(node.domain || rule.domain || '');
+  const silo = String(node.silo || rule.silo || '');
+  return dom === 'tat_ach' && silo !== 'bazi';
+}
+
 export function collectTechnicalSynthesisNotes(params: {
   domains: readonly string[];
   solverReport: SolverReportIR;
@@ -381,10 +393,13 @@ export function collectTechnicalSynthesisNotes(params: {
     if (!rule || !isEditorialSynthesisRule(rule)) continue;
     const dom = String(node.domain || rule.domain || '');
     if (!domainSet.has(dom)) continue;
+    if (isFilteredZiweiTatAchNode(node, rule)) continue;
     if (baziEval && !isRuleConsistentWithBaziStrength(rule, baziEval.effectiveStrengthClass)) {
       continue;
     }
-    const noteVi = capCitationText(node.claimVi || rule.claimVi, 140);
+    const rawNote = node.claimVi || rule.claimVi;
+    if (ORGAN_DISEASE_CLAIM_RE.test(rawNote)) continue;
+    const noteVi = capCitationText(rawNote, 140);
     if (!noteVi || seen.has(noteVi)) continue;
     seen.add(noteVi);
     out.push({
@@ -418,21 +433,25 @@ export function collectClassicalCitations(params: {
   const out: ExpertCitation[] = [];
   const seenQuotes = new Set<string>();
 
+  const isHealthOnly = params.domains.length === 1 && params.domains[0] === 'tat_ach';
+
   let patternCount = 0;
-  for (const pat of params.patterns) {
-    if (out.length >= maxCount || patternCount >= maxPatterns) break;
-    if (pat.palaces.some((p) => palaceSet.has(p))) {
-      const desc = capCitationText(pat.descriptionVi, 92);
-      const q = `${pat.nameVi}: ${desc}`;
-      if (!seenQuotes.has(q)) {
-        seenQuotes.add(q);
-        patternCount += 1;
-        out.push({
-          kind: 'pattern',
-          sourceVi: cleanClassicalSource(pat.classicalSource) || pat.classicalSource,
-          quoteVi: q,
-          ...(pat.hanziOriginal ? { hanziOriginal: pat.hanziOriginal } : {}),
-        });
+  if (!isHealthOnly) {
+    for (const pat of params.patterns) {
+      if (out.length >= maxCount || patternCount >= maxPatterns) break;
+      if (pat.palaces.some((p) => palaceSet.has(p))) {
+        const desc = capCitationText(pat.descriptionVi, 92);
+        const q = `${pat.nameVi}: ${desc}`;
+        if (!seenQuotes.has(q)) {
+          seenQuotes.add(q);
+          patternCount += 1;
+          out.push({
+            kind: 'pattern',
+            sourceVi: cleanClassicalSource(pat.classicalSource) || pat.classicalSource,
+            quoteVi: q,
+            ...(pat.hanziOriginal ? { hanziOriginal: pat.hanziOriginal } : {}),
+          });
+        }
       }
     }
   }
@@ -443,7 +462,6 @@ export function collectClassicalCitations(params: {
       : params.activeSilo === 'toan-thu' || params.activeSilo === 'bac-phai-phi-tinh'
         ? 'nam-phai'
         : null;
-  const isHealthOnly = params.domains.length === 1 && params.domains[0] === 'tat_ach';
   const siloRank = (node: SolverReportIR['nodes'][number]): number => {
     if (isHealthOnly && node.silo === 'bazi') return 0;
     if (params.activeSilo && node.silo === params.activeSilo) {
@@ -466,7 +484,11 @@ export function collectClassicalCitations(params: {
         return false;
       }
       const dom = String(node.domain || (rule as unknown as Record<string, unknown>).domain || '');
-      return domainSet.has(dom);
+      if (!domainSet.has(dom)) return false;
+      if (isFilteredZiweiTatAchNode(node, rule)) return false;
+      const rawQuote = node.claimVi || rule.claimVi || '';
+      if (ORGAN_DISEASE_CLAIM_RE.test(rawQuote)) return false;
+      return true;
     })
     .sort((a, b) => siloRank(a) - siloRank(b));
 
@@ -561,11 +583,14 @@ export function buildCombinatorialSynthesisBrief(params: {
     if (!isRuleConsistentWithBaziStrength(rule, baziAssessment.effectiveStrengthClass)) continue;
     const dom = String(node.domain || rule.domain || '');
     if (domainSet.size > 0 && !domainSet.has(dom)) continue;
+    if (isFilteredZiweiTatAchNode(node, rule)) continue;
+    const quoteVi = node.claimVi || rule.claimVi;
+    if (ORGAN_DISEASE_CLAIM_RE.test(quoteVi)) continue;
     seenIds.add(rule.id);
     verifiedRuleCitations.push({
       ruleId: rule.id,
       sourceVi: cleanClassicalSource(rule.classicalSource || 'Tử Vi Đẩu Số Toàn Thư'),
-      quoteVi: node.claimVi || rule.claimVi,
+      quoteVi,
       hanziOriginal: (rule.hanziOriginal ?? '').trim(),
       classicalStatus: 'verified',
     });
@@ -1032,7 +1057,7 @@ function buildQaPresets(
       focusPalaceName: 'Tật Ách',
       focusBranchVi: tat.branchVi,
       hintVi: `${describeHint(tat)} · Ngũ Hành Bát Tự.`,
-      defaultQuestionVi: 'Cần giữ tạng phủ và thói quen nào?',
+      defaultQuestionVi: 'Nhịp sinh hoạt và thói quen nghỉ ngơi nào nên giữ đều?',
     },
     {
       id: 'con-cai',
@@ -1712,13 +1737,13 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
         buildFocusPalaceProof(tat, 'Chủ quản Sức Khỏe / Tật Ách'),
         buildFocusPalaceProof(menh, 'Nền tảng thể chất bản mệnh'),
       ],
-      matchedPatterns: patternSummaryFor(['Tật Ách']),
+      matchedPatterns: [],
       classicalCitations: collectClassicalCitations({
         domains: ['tat_ach'],
         solverReport,
         kbRuleMap,
-        patterns,
-        palaceNames: ['Tật Ách'],
+        patterns: [],
+        palaceNames: [],
         activeSilo: input.activeSilo,
         bazi,
         fallbackAxioms: [
