@@ -9,9 +9,11 @@ import worker, {
   type Env,
 } from '../../workers/vanmenh-ai/src/index';
 import {
+  EDGE_TTS_TOTAL_BUDGET_MS,
   concatUint8Arrays,
   sanitizeVietnameseForSpeech as sanitizeEdgeSpeech,
   splitSpeechIntoChunks,
+  synthesizeEdgeTtsMp3,
 } from '../../workers/vanmenh-ai/src/edgeTts';
 import {
   sanitizeVietnameseForSpeech as sanitizeGeminiSpeech,
@@ -1099,6 +1101,69 @@ describe('vanmenh-ai Worker Guardrails & Hardening', () => {
       const recoveredMulti = await synthesizeGeminiTtsWav(LONG_READING_VI, 'nam-minh', 'AIzaTestWavTruncKey1234567890');
       expect(multiCall).toBe(3); // 1 failed chunk on voice 1 + 2 valid chunks on voice 2
       expect(recoveredMulti.byteLength).toBe(44 + validPcm.byteLength * 2);
+    });
+
+    it('enforces bounded total Edge TTS budget across candidates/chunks (aborting hung upgrades) and falls back to Gemini TTS', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      // 1) Hung WebSocket upgrade fetch is aborted within custom tight budget without exhausting 3x3 retries
+      let abortFetchCalls = 0;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation((_url: string | URL, init?: RequestInit) => {
+          abortFetchCalls += 1;
+          return new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => {
+              reject(new DOMException('Aborted', 'AbortError'));
+            });
+          });
+        }),
+      );
+
+      await expect(synthesizeEdgeTtsMp3(LONG_READING_VI, 'nam-minh', 40)).rejects.toThrow(
+        /Edge TTS (budget exceeded|timeout)/,
+      );
+      expect(abortFetchCalls).toBe(1);
+
+      // 2) Full /ai/tts path: when Edge TTS consumes the 15s budget on candidate 1, it stops early (1 Edge call, not 3x3) and falls back to Gemini WAV
+      let fakeNow = 1_700_000_000_000;
+      vi.spyOn(Date, 'now').mockImplementation(() => fakeNow);
+
+      let edgeCalls = 0;
+      let geminiCalls = 0;
+      const pcm = new Uint8Array([11, 22, 33, 44]);
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation(async (url: string | URL) => {
+          if (String(url).includes('speech.platform.bing.com')) {
+            edgeCalls += 1;
+            fakeNow += EDGE_TTS_TOTAL_BUDGET_MS + 500;
+            return new Response('slow edge failure', { status: 503 });
+          }
+          geminiCalls += 1;
+          return new Response(
+            JSON.stringify({
+              candidates: [
+                {
+                  content: {
+                    parts: [{ inlineData: { mimeType: 'audio/L16;rate=24000', data: Buffer.from(pcm).toString('base64') } }],
+                  },
+                },
+              ],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }),
+      );
+
+      const resp = await worker.fetch(
+        makeTtsReq({ text: LONG_READING_VI, voice: 'nam-minh' }),
+        makeEnv({ GEMINI_API_KEY: 'AIzaTestBudgetFallbackKey123456' }),
+      );
+      expect(resp.status).toBe(200);
+      expect(resp.headers.get('Content-Type')).toBe('audio/wav');
+      expect(edgeCalls).toBe(1); // Stopped at budget instead of trying all 3 candidates x chunks
+      expect(geminiCalls).toBeGreaterThanOrEqual(2);
     });
 
     it('re-wraps multi-chunk Gemini audio/wav responses into a single valid WAV without duplicate RIFF headers', async () => {
