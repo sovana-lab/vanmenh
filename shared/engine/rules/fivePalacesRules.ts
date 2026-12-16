@@ -2106,15 +2106,20 @@ export function evaluateFivePalaceReading(
     if (rule.stars.includes('Hóa Kỵ') && !excludeBlockers.includes('Hóa Kỵ')) {
       excludeBlockers.push('Hóa Kỵ');
     }
+    const resolveBranchSlash = (raw: string): string =>
+      raw.replace(
+        /(?:Tý|Sửu|Dần|Mão|Thìn|Tỵ|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi)(?:\/(?:Tý|Sửu|Dần|Mão|Thìn|Tỵ|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi))+/g,
+        palace.branchVi,
+      );
     const note: FivePalaceSourceReading = {
       id: rule.id,
       palace: canonicalPalace,
       section: rule.section,
       sourceLines: rule.sourceLines,
-      term: rule.term,
+      term: resolveBranchSlash(rule.term),
       placementVi: describeMatchedPlacement(palace, rule, localNames, sheet),
-      meaningVi: rule.meaningVi,
-      practicalCueVi: rule.practicalCueVi,
+      meaningVi: resolveBranchSlash(rule.meaningVi),
+      practicalCueVi: resolveBranchSlash(rule.practicalCueVi),
       flipConditionVi: buildFlipCondition(
         rule.flipVi,
         excludeBlockers.length > 0 ? excludeBlockers : undefined,

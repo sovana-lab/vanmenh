@@ -518,12 +518,18 @@ export function extractWave3BanThanRules(
         const c2 = !c1 ? pk((e) => (pi + 2) % 5 === e || (e + 2) % 5 === ni) : undefined;
         const ch = c1 ?? c2 ?? pk((e) => (e + 1) % 5 === pi || (ni + 1) % 5 === e);
         if (ch) {
-          const rel = `(${pe} – ${FE[+MJ_E[mIdx(ch)]!]} – ${ne})`;
+          const seIdx = +MJ_E[mIdx(ch)]!, se = FE[seIdx]!;
+          const khacParts: string[] = [];
+          if ((pi + 2) % 5 === seIdx) khacParts.push(`${pe} khắc ${se}`);
+          if ((seIdx + 2) % 5 === ni) khacParts.push(`${se} khắc ${ne}`);
+          const snParts: string[] = [];
+          if ((seIdx + 1) % 5 === pi) snParts.push(`${se} sinh ngược về địa chi hành ${pe}`);
+          if ((ni + 1) % 5 === seIdx) snParts.push(`Bản Mệnh hành ${ne} sinh xuất cho chính tinh ${ch.name} hành ${se}`);
           const mean = c1
-            ? `Chuỗi ngũ hành giữa địa chi cung Mệnh, chính tinh ${ch.name} và Bản Mệnh tạo mạch tương sinh liên hoàn ${rel}, giúp năng lực dễ phát huy đồng điệu với hoàn cảnh.`
+            ? `Địa chi cung Mệnh ${mB} hành ${pe} sinh chính tinh ${ch.name} hành ${se} và ${ch.name} tiếp tục sinh Bản Mệnh hành ${ne} theo mạch tương sinh liên hoàn — nội lực dễ bộc lộ tự nhiên và đồng điệu với hoàn cảnh.`
             : c2
-              ? `Quan hệ ngũ hành giữa địa chi cung Mệnh, chính tinh ${ch.name} và Bản Mệnh có nét tương khắc ${rel}, gợi ý cần thêm nỗ lực điều chỉnh để dung hòa tính cách với hoàn cảnh.`
-              : `Quan hệ ngũ hành giữa địa chi cung Mệnh, chính tinh ${ch.name} và Bản Mệnh đi theo chiều sinh ngược ${rel}, nên kết quả thường rõ nét hơn sau quá trình tích lũy bền bỉ.`;
+              ? `Địa chi cung Mệnh ${mB} hành ${pe} cùng chính tinh ${ch.name} hành ${se} và Bản Mệnh hành ${ne} tạo thế tương khắc ${khacParts.join(' và ')} — khí chất dễ gặp ma sát ban đầu với hoàn cảnh nên cần rèn độ mềm dẻo để dung hòa.`
+              : `Địa chi cung Mệnh ${mB} hành ${pe} cùng chính tinh ${ch.name} hành ${se} và Bản Mệnh hành ${ne} đi theo chiều sinh xuất ${snParts.join(' và ')} — sức bật ít bộc phát vội mà dày lên rõ rệt sau quá trình tích lũy bền bỉ.`;
           const cue = c1
             ? 'Phát huy sự đồng điệu này bằng cách chọn môi trường phù hợp sở trường và kiên trì theo đuổi hướng đã định.'
             : 'Chủ động điều chỉnh cách phản ứng khi gặp ma sát môi trường thay vì ép mọi việc đi theo một khuôn cứng.';

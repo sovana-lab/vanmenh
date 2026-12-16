@@ -587,30 +587,46 @@ function resolveCleanPhuUcNote(bazi: ZbzqBaziInput | undefined, dmEl?: ElementVi
   const raw = firstNonEmptyTrimmed(bazi?.phuUcDungThanVi, bazi?.phuUcDungThan?.summaryVi);
   if (raw && /Tử\s+Vi|Tân\s+Biên/i.test(raw)) return '';
 
+  const resolvedDmEl =
+    normalizeElementVi(dmEl) ??
+    normalizeElementVi(bazi?.dayMasterElement) ??
+    (bazi?.dayMasterStemVi ? STEM_ELEMENT[bazi.dayMasterStemVi] : undefined) ??
+    undefined;
+  const strengthClass = parseKnownStrengthClass(bazi?.strengthClass);
+  const isStrong = strengthClass === 'THAN_VUONG';
+
   const profile = extractPhuUcProfile(bazi);
   if (profile.dungThanElementVi) {
     const dung = profile.dungThanElementVi;
-    const isChild = isChildElement(dmEl, dung);
-    const isParent = isParentElement(dung, dmEl);
-    const isController = isControllerElement(dung, dmEl);
-    const isSame = Boolean(dmEl && dmEl === dung);
-    const isControlled = isControllerElement(dmEl, dung);
+    const isChild = isChildElement(resolvedDmEl, dung);
+    const isParent = isParentElement(dung, resolvedDmEl);
+    const isController = isControllerElement(dung, resolvedDmEl);
+    const isSame = Boolean(resolvedDmEl && resolvedDmEl === dung);
+    const isControlled = isControllerElement(resolvedDmEl, dung);
 
     let roleVi: string;
     if (profile.method === 'THONG_QUAN') {
-      roleVi = isChild
-        ? `chọn ${dung} làm Dụng Thần thông quan và tiết tú khí vượng`
-        : `chọn ${dung} làm Dụng Thần thông quan và điều hòa ngũ hành`;
+      if (isChild) {
+        roleVi = isStrong
+          ? `chọn ${dung} theo chiều ${resolvedDmEl} sinh ${dung} làm Dụng Thần thông quan và tiết tú khí ${resolvedDmEl} vượng`
+          : `chọn ${dung} theo chiều ${resolvedDmEl} sinh ${dung} làm Dụng Thần thông quan điều hòa dòng khí`;
+      } else if (isParent) {
+        roleVi = `chọn ${dung} theo chiều ${dung} sinh ${resolvedDmEl} làm Dụng Thần thông quan và sinh trợ Nhật Chủ`;
+      } else {
+        roleVi = `chọn ${dung} làm Dụng Thần thông quan và điều hòa ngũ hành`;
+      }
     } else if (isParent) {
-      roleVi = `chọn ${dung} làm Dụng Thần sinh trợ Nhật Chủ`;
+      roleVi = `chọn ${dung} theo chiều ${dung} sinh ${resolvedDmEl} làm Dụng Thần sinh trợ Nhật Chủ`;
     } else if (isSame) {
-      roleVi = `chọn ${dung} làm Dụng Thần trợ lực Nhật Chủ`;
+      roleVi = `chọn ${dung} đồng hành làm Dụng Thần trợ lực Nhật Chủ`;
     } else if (isChild) {
-      roleVi = `chọn ${dung} làm Dụng Thần tiết tú khí vượng`;
+      roleVi = isStrong
+        ? `chọn ${dung} theo chiều ${resolvedDmEl} sinh ${dung} làm Dụng Thần tiết tú khí ${resolvedDmEl} vượng`
+        : `chọn ${dung} theo chiều ${resolvedDmEl} sinh ${dung} làm Dụng Thần dẫn tiết và điều hòa khí cục`;
     } else if (isController) {
-      roleVi = `chọn ${dung} làm Dụng Thần điều hòa và chế ${dmEl} khí`;
+      roleVi = `chọn ${dung} làm Dụng Thần điều hòa và chế ${resolvedDmEl} khí`;
     } else if (isControlled) {
-      roleVi = `chọn ${dung} làm Dụng Thần hao tiết khí vượng`;
+      roleVi = `chọn ${dung} hành Tài làm Dụng Thần hao tiết khí ${resolvedDmEl}${isStrong ? ' vượng' : ''}`;
     } else {
       roleVi = `chọn ${dung} làm Dụng Thần điều hòa Nhật Chủ`;
     }
@@ -626,13 +642,21 @@ function resolveCleanPhuUcNote(bazi: ZbzqBaziInput | undefined, dmEl?: ElementVi
     .replace(/^Thông Quan Phù Ức:\s*/i, 'trục Phù Ức thông quan ')
     .replace(/^Phù Ức\s*\([^)]+\):\s*/i, 'trục Phù Ức ')
     .replace(/\.+$/, '');
-  if (dmEl) {
+  if (resolvedDmEl) {
     cleaned = cleaned.replace(
-      /(Mộc|Hỏa|Thổ|Kim|Thủy)\s+(?:để\s+)?tiết\s+tú(?:\/hòa\s+khí\s+Nhật\s+Chủ)?/gi,
+      /(Mộc|Hỏa|Thổ|Kim|Thủy)\s+(?:để\s+|làm\s+)?tiết\s+tú(?:\/hòa\s+khí\s+Nhật\s+Chủ)?/gi,
       (match, elRaw: string) => {
         const el = normalizeElementVi(elRaw);
-        if (!el || isChildElement(dmEl, el)) return match;
-        if (isControllerElement(el, dmEl)) return `${el} để điều hòa và chế ${dmEl} khí`;
+        if (!el) return match;
+        if (isChildElement(resolvedDmEl, el)) {
+          return isStrong ? match : `${el} để dẫn tiết và điều hòa dòng khí`;
+        }
+        if (isParentElement(el, resolvedDmEl)) {
+          return `${el} theo chiều ${el} sinh ${resolvedDmEl} để sinh trợ Nhật Chủ`;
+        }
+        if (el === resolvedDmEl) return `${el} để trợ lực Nhật Chủ`;
+        if (isControllerElement(el, resolvedDmEl)) return `${el} để điều hòa và chế ${resolvedDmEl} khí`;
+        if (isControllerElement(resolvedDmEl, el)) return `${el} hành Tài để hao tiết khí ${resolvedDmEl}`;
         return `${el} để điều hòa Nhật Chủ`;
       },
     );
@@ -921,7 +945,7 @@ export function evaluateBaziSelf(
     ZbzqPillarInput,
   ];
   const dmStem = bazi.dayMasterStemVi || dy.stemVi;
-  const dmEl = (bazi.dayMasterElement as ElementVi | undefined) ?? STEM_ELEMENT[dmStem];
+  const dmEl = normalizeElementVi(bazi.dayMasterElement) ?? STEM_ELEMENT[dmStem];
   const strengthClass = parseKnownStrengthClass(bazi.strengthClass);
   const knownStrength = strengthClass !== null;
   const strengthLabelVi = resolveStrengthLabel(bazi, strengthClass);
@@ -1455,7 +1479,7 @@ export function evaluateBaziCareer(
     ZbzqPillarInput,
   ];
   const dmStem = bazi.dayMasterStemVi || dy.stemVi;
-  const dmEl = (bazi.dayMasterElement as ElementVi | undefined) ?? STEM_ELEMENT[dmStem];
+  const dmEl = normalizeElementVi(bazi.dayMasterElement) ?? STEM_ELEMENT[dmStem];
   const strengthClass = parseKnownStrengthClass(bazi.strengthClass);
   const knownStrength = strengthClass !== null;
   const strengthLabelVi = resolveStrengthLabel(bazi, strengthClass);
@@ -1882,7 +1906,7 @@ export function evaluateBaziWealth(
     ZbzqPillarInput,
   ];
   const dmStem = bazi.dayMasterStemVi || dy.stemVi;
-  const dmEl = (bazi.dayMasterElement as ElementVi | undefined) ?? STEM_ELEMENT[dmStem];
+  const dmEl = normalizeElementVi(bazi.dayMasterElement) ?? STEM_ELEMENT[dmStem];
   const strengthClass = parseKnownStrengthClass(bazi.strengthClass);
   const knownStrength = strengthClass !== null;
   const strengthLabelVi = resolveStrengthLabel(bazi, strengthClass);
@@ -2345,7 +2369,9 @@ export function evaluateBaziPhuThe(
             ? `Chi ngày ${dy.branchVi} vừa có lực hợp nâng đỡ vừa chịu ${haiPhaLabelVi} bên cạnh biến động ở trụ tháng ${mo.branchVi}, nên sự bền chặt phụ thuộc vào thỏa thuận rành mạch thay vì dồn nén.`
             : dh.hasHop && (dayHasLucHai || dayHasLucPha)
               ? `Chi ngày ${dy.branchVi} mang thế vừa hợp vừa ${haiPhaLabelVi}: sợi dây gắn bó sẵn có nhưng khác biệt nếp sống nhỏ cần được trao đổi sớm để giữ ấm lâu dài.`
-              : `Tác động nằm ở tầng nền tảng bên ngoài nhiều hơn là xung trực diện vào chi ngày ${dy.branchVi}, nên ổn định tình cảm phụ thuộc chủ yếu vào nhịp chung sống.`;
+              : dayHasLucHai || dayHasLucPha
+                ? `Chi ngày ${dy.branchVi} ghi nhận điểm ${haiPhaLabelVi}: không tạo xung đột trực diện gay gắt nhưng dễ nảy sinh cọ xát âm ỉ từ khác biệt nếp sống, nên trao đổi sớm thay vì giữ trong lòng.`
+                : `Tác động nằm ở tầng nền tảng bên ngoài nhiều hơn là xung trực diện vào chi ngày ${dy.branchVi}, nên ổn định tình cảm phụ thuộc chủ yếu vào nhịp chung sống.`;
 
     const flattenAnchorParens = (s: string) => s.replace(/\s*\(([^)]+)\)/g, ' · $1');
     const anchorBits = [...dayDetailParts.slice(0, 2), ...monthSeparateParts.slice(0, 1)].map(flattenAnchorParens);
@@ -3143,7 +3169,7 @@ export function buildDayOnlyBaziObservations(
 
   const dmStem = bazi.dayMasterStemVi || dy.stemVi;
   const dmIdx = stemIdx(dmStem);
-  const dmEl = (bazi.dayMasterElement as ElementVi | undefined) ?? STEM_ELEMENT[dmStem];
+  const dmEl = normalizeElementVi(bazi.dayMasterElement) ?? STEM_ELEMENT[dmStem];
   if (dmIdx < 0 || !dmEl) return null;
 
   const yinYangVi = dmIdx % 2 === 0 ? 'Dương' : 'Âm';

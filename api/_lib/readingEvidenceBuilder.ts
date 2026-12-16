@@ -180,6 +180,7 @@ function describePhuUcRoleVi(
   dmEl: BaziFiveElementVi | undefined,
   dungEl: BaziFiveElementVi,
   method?: string,
+  strengthClass?: string | undefined,
 ): string {
   const dmIdx = dmEl ? FIVE_ELEMENTS_CYCLE.indexOf(dmEl) : -1;
   const dIdx = FIVE_ELEMENTS_CYCLE.indexOf(dungEl);
@@ -188,17 +189,30 @@ function describePhuUcRoleVi(
   const isSame = dmIdx >= 0 && dmIdx === dIdx;
   const isController = dmIdx >= 0 && (dIdx + 2) % 5 === dmIdx;
   const isControlled = dmIdx >= 0 && (dmIdx + 2) % 5 === dIdx;
+  const isStrong = strengthClass === 'THAN_VUONG';
 
   if (method === 'THONG_QUAN') {
-    return isChild
-      ? `chọn ${dungEl} làm Dụng Thần thông quan và tiết tú khí vượng`
-      : `chọn ${dungEl} làm Dụng Thần thông quan và điều hòa ngũ hành`;
+    if (isChild) {
+      return isStrong
+        ? `chọn ${dungEl} theo chiều ${dmEl} sinh ${dungEl} làm Dụng Thần thông quan và tiết tú khí ${dmEl} vượng`
+        : `chọn ${dungEl} theo chiều ${dmEl} sinh ${dungEl} làm Dụng Thần thông quan điều hòa dòng khí`;
+    }
+    if (isParent) {
+      return `chọn ${dungEl} theo chiều ${dungEl} sinh ${dmEl} làm Dụng Thần thông quan và sinh trợ Nhật Chủ`;
+    }
+    return `chọn ${dungEl} làm Dụng Thần thông quan và điều hòa ngũ hành`;
   }
-  if (isParent) return `chọn ${dungEl} làm Dụng Thần sinh trợ Nhật Chủ`;
-  if (isSame) return `chọn ${dungEl} làm Dụng Thần trợ lực cho Nhật Chủ`;
-  if (isChild) return `chọn ${dungEl} làm Dụng Thần tiết tú khí vượng`;
+  if (isParent) return `chọn ${dungEl} theo chiều ${dungEl} sinh ${dmEl} làm Dụng Thần sinh trợ Nhật Chủ`;
+  if (isSame) return `chọn ${dungEl} đồng hành làm Dụng Thần trợ lực cho Nhật Chủ`;
+  if (isChild) {
+    return isStrong
+      ? `chọn ${dungEl} theo chiều ${dmEl} sinh ${dungEl} làm Dụng Thần tiết tú khí ${dmEl} vượng`
+      : `chọn ${dungEl} theo chiều ${dmEl} sinh ${dungEl} làm Dụng Thần dẫn tiết và điều hòa khí cục`;
+  }
   if (isController) return `chọn ${dungEl} làm Dụng Thần điều hòa và chế ${dmEl} khí`;
-  if (isControlled) return `chọn ${dungEl} làm Dụng Thần hao tiết khí vượng`;
+  if (isControlled) {
+    return `chọn ${dungEl} hành Tài làm Dụng Thần hao tiết khí ${dmEl}${isStrong ? ' vượng' : ''}`;
+  }
   return `chọn ${dungEl} làm Dụng Thần điều hòa Nhật Chủ`;
 }
 
@@ -407,8 +421,11 @@ function extractActiveBaziDaiVan(
           | undefined
       )?.activeDaiVanPillar
     : undefined;
+  const yearAlignedActiveDaiVan: RawDaiVanCandidate | undefined = lnMatchesYear
+    ? (rawBazi.activeDaiVan ?? undefined)
+    : undefined;
   const source: RawDaiVanCandidate | undefined =
-    matchedFromList ?? rawBazi.activeDaiVan ?? lnActivePillar ?? undefined;
+    matchedFromList ?? yearAlignedActiveDaiVan ?? lnActivePillar ?? undefined;
   const rawLabel = typeof source?.labelVi === 'string' ? source.labelVi.trim() : '';
   const { stemVi, branchVi } = parseCanChiLabel(rawLabel, source?.stemVi, source?.branchVi);
   const labelVi = rawLabel || (stemVi && branchVi ? `${stemVi} ${branchVi}` : '');
@@ -472,7 +489,7 @@ function extractBaziPhuUcDungThanVi(rawBazi: BundleForEvidenceInput['bazi']): st
   const kyList = validated?.kyThanElementsVi ?? [];
   if (dung) {
     const method = validated?.method;
-    const roleVi = describePhuUcRoleVi(dmEl, dung, method);
+    const roleVi = describePhuUcRoleVi(dmEl, dung, method, rawBazi.strengthClass);
     const strengthTag =
       rawBazi.strengthClass === 'THAN_VUONG'
         ? ' (Thân Vượng)'
@@ -499,18 +516,24 @@ function extractBaziPhuUcDungThanVi(rawBazi: BundleForEvidenceInput['bazi']): st
     return `Phù Ức: ${parts.join('; ')}.`;
   }
 
-  // Sanitize any legacy raw summary whose element physics mislabels controller as `tiết tú`
+  // Sanitize any legacy raw summary whose element physics mislabels non-child elements as `tiết tú`
   let sanitized = rawFallback;
   if (dmEl) {
     const dmIdx = FIVE_ELEMENTS_CYCLE.indexOf(dmEl);
+    const isStrong = rawBazi.strengthClass === 'THAN_VUONG';
     sanitized = rawFallback.replace(
-      /(Mộc|Hỏa|Thổ|Kim|Thủy)\s+(?:để\s+)?tiết\s+tú(?:\/hòa\s+khí\s+Nhật\s+Chủ)?/gi,
+      /(Mộc|Hỏa|Thổ|Kim|Thủy)\s+(?:để\s+|làm\s+)?tiết\s+tú(?:\/hòa\s+khí\s+Nhật\s+Chủ)?/gi,
       (match, elRaw: string) => {
         const el = normalizeFiveElementVi(elRaw);
         if (!el) return match;
         const eIdx = FIVE_ELEMENTS_CYCLE.indexOf(el);
-        if ((dmIdx + 1) % 5 === eIdx) return match;
+        if ((dmIdx + 1) % 5 === eIdx) {
+          return isStrong ? match : `${el} để dẫn tiết và điều hòa dòng khí`;
+        }
+        if ((eIdx + 1) % 5 === dmIdx) return `${el} theo chiều ${el} sinh ${dmEl} để sinh trợ Nhật Chủ`;
+        if (eIdx === dmIdx) return `${el} để trợ lực Nhật Chủ`;
         if ((eIdx + 2) % 5 === dmIdx) return `${el} để điều hòa và chế ${dmEl} khí`;
+        if ((dmIdx + 2) % 5 === eIdx) return `${el} hành Tài để hao tiết khí ${dmEl}`;
         return `${el} để điều hòa Nhật Chủ`;
       },
     );
@@ -535,9 +558,10 @@ function extractSafeBazi(
       (typeof rawBazi.luuNien.targetYear === 'number' &&
         Number.isInteger(rawBazi.luuNien.targetYear) &&
         rawBazi.luuNien.targetYear === expectedTargetYear));
+  const allowBaziAgeFallback = expectedTargetYear === undefined || luuNienMatchesYear;
   const safeAge = isValidAge(nominalAge)
     ? nominalAge
-    : isValidAge(rawBazi.nominalAge)
+    : allowBaziAgeFallback && isValidAge(rawBazi.nominalAge)
       ? rawBazi.nominalAge
       : undefined;
   const daiVanResult = hourKnown ? extractActiveBaziDaiVan(rawBazi, expectedTargetYear, safeAge) : undefined;
@@ -1190,11 +1214,14 @@ export function buildReadingEvidencePacket(
         }
       : undefined;
 
+  const expectedPacketTargetYear = annual?.targetYear ?? b.bazi?.luuNien?.targetYear;
+  const confirmedPacketNominalAge =
+    annual && isValidAge(rawAnnual?.nominalAge) ? rawAnnual.nominalAge : undefined;
   const safeBazi = extractSafeBazi(
     b.bazi,
     hourKnown,
-    annual?.targetYear ?? b.bazi?.luuNien?.targetYear,
-    isValidAge(rawAnnual?.nominalAge) ? rawAnnual.nominalAge : undefined,
+    expectedPacketTargetYear,
+    confirmedPacketNominalAge,
   );
 
   return buildTopicEvidencePacketCore(
