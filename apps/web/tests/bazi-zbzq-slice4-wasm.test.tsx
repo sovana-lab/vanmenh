@@ -8,7 +8,9 @@ import type {
   SourceExcerpt,
 } from '../../../shared/groundedReadingTypes';
 import { PlainReadingView } from '../src/components/plain-reading/PlainReadingView';
+import { PrintFullDossier } from '../src/components/PrintFullDossier';
 import {
+  evaluateAnnualCrossCheck,
   evaluateCareerCrossCheck,
   evaluateWealthCrossCheck,
 } from '../src/components/plain-reading/baziCrossCheck';
@@ -182,6 +184,7 @@ describe('Slice 4 Web WASM/DOM: Independent ZBZQ Cross-Checks (ban-than, tai-die
     expect(selfBox.textContent).toMatch(/Tử Bình Chân Thuyên/i);
     expect(selfBox.textContent).not.toMatch(/Tân Biên/i);
     expect(screen.getByTestId('self-bazi-practical-shift').textContent).toMatch(/Tác động tới gợi ý thực hành/i);
+    expect(screen.getByTestId('self-bazi-dieu-hau').textContent).toMatch(/Cùng Thông Bảo Giám/i);
     cleanup();
 
     // 2. Tài–Điền khác hướng: 1990-01-27 16:00 female (deterministic fallback -> wealth-bazi-crosscheck)
@@ -210,9 +213,10 @@ describe('Slice 4 Web WASM/DOM: Independent ZBZQ Cross-Checks (ban-than, tai-die
     expect(annualBox.textContent).toMatch(/Tử Bình Chân Thuyên/i);
     expect(annualBox.textContent).toMatch(/Lập Xuân/i);
     expect(annualBox.textContent).not.toMatch(/Tân Biên|3\.2\.1[678]/i);
+    expect(screen.getByTestId('annual-bazi-dieu-hau').textContent).toMatch(/Cùng Thông Bảo Giám/i);
     cleanup();
 
-    // 4. Verified-agent mode renders verified-agent-crosscheck-* cleanly with ZERO duplicate deterministic boxes
+    // 4. Verified-agent mode renders verified-agent-crosscheck-* & Điều Hậu cleanly with ZERO duplicate deterministic boxes
     const agentRes = await handleChartBundleRequest(
       postJson('/api/chart/bundle', makeBirthBody({ year: 1990, month: 3, day: 3, hour: 8, gender: 'female' })),
       { modelClient: validMockClient() },
@@ -221,9 +225,51 @@ describe('Slice 4 Web WASM/DOM: Independent ZBZQ Cross-Checks (ban-than, tai-die
     renderReading(agentBundle, makeProfile({ year: 1990, month: 3, day: 3, hour: 8, gender: 'female' }));
 
     expect(screen.getByTestId('verified-agent-crosscheck-theo-nam').textContent).toMatch(/Cùng hướng giữa Tử Vi và Bát Tự/i);
+    expect(screen.getByTestId('verified-agent-dieu-hau-theo-nam').textContent).toMatch(/Cùng Thông Bảo Giám/i);
+    // [02]: Verified self agent MUST keep ban-than-tan-bien-birth-context visible!
+    expect(screen.getByTestId('ban-than-tan-bien-birth-context')).toBeTruthy();
     expect(screen.queryByTestId('annual-bazi-crosscheck')).toBeNull();
     expect(screen.queryByTestId('self-bazi-crosscheck')).toBeNull();
     expect(screen.queryByTestId('wealth-bazi-crosscheck')).toBeNull();
+    cleanup();
+
+    // Verified-agent mode on matched ban-than chart (1990-07-15 00:00 female) renders verified-agent-dieu-hau-ban-than + birth context
+    const selfAgentRes = await handleChartBundleRequest(
+      postJson('/api/chart/bundle', makeBirthBody({ year: 1990, month: 7, day: 15, hour: 0, gender: 'female' })),
+      { modelClient: validMockClient() },
+    );
+    const selfAgentBundle = (await selfAgentRes.json()) as WebFullBundle;
+    renderReading(selfAgentBundle, makeProfile({ year: 1990, month: 7, day: 15, hour: 0, gender: 'female' }));
+    expect(screen.getByTestId('verified-agent-dieu-hau-ban-than').textContent).toMatch(/Cùng Thông Bảo Giám/i);
+    expect(screen.getByTestId('ban-than-tan-bien-birth-context')).toBeTruthy();
+    cleanup();
+
+    // 5. PrintFullDossier renders Điều Hậu inside printed 6-chapter ban-than & theo-nam (both deterministic and agent_verified)
+    render(
+      <PrintFullDossier
+        profile={makeProfile({ year: 1990, month: 3, day: 3, hour: 8, gender: 'female' })}
+        bundle={annualBundle}
+      />,
+    );
+    expect(screen.getByTestId('print-bazi-dieu-hau-theo-nam').textContent).toMatch(/Cùng Thông Bảo Giám/i);
+    cleanup();
+
+    render(
+      <PrintFullDossier
+        profile={makeProfile({ year: 1990, month: 3, day: 3, hour: 8, gender: 'female' })}
+        bundle={agentBundle}
+      />,
+    );
+    expect(screen.getByTestId('print-verified-agent-dieu-hau-theo-nam').textContent).toMatch(/Cùng Thông Bảo Giám/i);
+    cleanup();
+
+    render(
+      <PrintFullDossier
+        profile={makeProfile({ year: 1990, month: 7, day: 15, hour: 0, gender: 'female' })}
+        bundle={selfAgentBundle}
+      />,
+    );
+    expect(screen.getByTestId('print-verified-agent-dieu-hau-ban-than').textContent).toMatch(/Cùng Thông Bảo Giám/i);
   });
 
   it('single-condition Bát Tự flip updates ONLY Bát Tự cross-check box & practical shift while Tử Vi chapter prose stays unchanged', async () => {
@@ -284,11 +330,13 @@ describe('Slice 4 Web WASM/DOM: Independent ZBZQ Cross-Checks (ban-than, tai-die
       expect(within(obsSection).getByTestId('day-only-obs-ZBZQ-DAY3-NGUYET-LENH-BAN-KHI')).toBeTruthy();
       expect(within(obsSection).getByTestId('day-only-obs-ZBZQ-DAY3-DAC-LENH-THOI-TIET')).toBeTruthy();
       expect(within(obsSection).getByTestId('day-only-obs-ZBZQ-DAY3-THONG-CAN-BA-TRU')).toBeTruthy();
+      expect(within(obsSection).getByTestId('day-only-obs-CTBG-DAY3-DIEU-HAU').textContent).toMatch(/Cùng Thông Bảo Giám/i);
 
       const caveats = within(obsSection).getByTestId('date-only-bazi-caveats');
       expect(caveats.textContent).toMatch(/23:00–24:00|Dạ Tý/i);
       expect(caveats.textContent).toMatch(/Lập Xuân|12 Tiết Khí/i);
       expect(caveats.textContent).toMatch(/L386|Không suy đoán giờ sinh/i);
+      expect(caveats.textContent).toMatch(/Cùng Thông Bảo Giám/i);
 
       // Strict prohibitions: ZERO Thân Vượng / Thân Nhược, ZERO 12 Tử Vi palaces, ZERO Tân Biên, ZERO PII
       const obsText = obsSection.textContent ?? '';
@@ -296,6 +344,9 @@ describe('Slice 4 Web WASM/DOM: Independent ZBZQ Cross-Checks (ban-than, tai-die
       expect(screen.queryByTestId('continuous-chapter-ban-than'), mode).toBeNull();
       expect(screen.queryByTestId('continuous-chapter-tai-dien'), mode).toBeNull();
       expect(screen.queryByTestId('continuous-chapter-theo-nam'), mode).toBeNull();
+
+      // [08]: Updated DateReading copy is consistent with factual 3-pillar contact note
+      expect(screen.getByText(/12 cung Tử Vi và phần luận chi tiết công việc, tình cảm hay diễn biến từng năm/)).toBeTruthy();
 
       // Existing unique text queries still match uniquely
       expect(screen.getByText(/chuyển tiết khí/)).toBeTruthy();
@@ -401,5 +452,97 @@ describe('Slice 4 Web WASM/DOM: Independent ZBZQ Cross-Checks (ban-than, tai-die
       flipConditionVi: 'Đổi khi đồng cung Phá Quân.',
     };
     expect(evaluateWealthCrossCheck(bundle, [vuKhucMieuWealth], true)!.tuviDirection).toBe('steady');
+  });
+
+  it('Wave 3 UI/Silo Regressions [03], [07], [13], [U2]: silo-gated groundedReadings & health copy, empty verified annual positionText, and accurate annual diff copy', async () => {
+    // Prepare a real Nam Phái verified-agent bundle first
+    const namPhaiRes = await handleChartBundleRequest(
+      postJson('/api/chart/bundle', makeBirthBody({ year: 1990, month: 3, day: 3, hour: 8, gender: 'female' })),
+      { modelClient: validMockClient() },
+    );
+    const namPhaiAgentBundle = (await namPhaiRes.json()) as WebFullBundle;
+    const profile = makeProfile({ year: 1990, month: 3, day: 3, hour: 8, gender: 'female' });
+
+    // [U2] & [03]: Switch activeSheet.silo to Toàn Thư even while stale Nam Phái groundedReadings remain attached!
+    const toanThuWithStaleGrounded = structuredClone(namPhaiAgentBundle);
+    toanThuWithStaleGrounded.activeSheet.silo = 'toan-thu';
+    toanThuWithStaleGrounded.activeSheet.siloLabelVi = 'Tử Vi Đẩu Số Toàn Thư';
+
+    renderReading(toanThuWithStaleGrounded, { ...profile, activeSilo: 'toan-thu' });
+    // [U2]: ZERO verified-agent-reading-* blocks should render on non-Nam-Phái silo
+    expect(screen.queryByTestId('verified-agent-reading-ban-than')).toBeNull();
+    expect(screen.queryByTestId('verified-agent-reading-nghe-nghiep')).toBeNull();
+    expect(screen.queryByTestId('verified-agent-reading-tai-dien')).toBeNull();
+    expect(screen.queryByTestId('verified-agent-reading-phu-the')).toBeNull();
+    expect(screen.queryByTestId('verified-agent-reading-theo-nam')).toBeNull();
+    // [03]: Health chapter preserves non-medical disclaimer but omits Tân Biên II.11 sentence on non-Nam-Phái
+    const healthAbstention = screen.getByTestId('chapter-abstention-suc-khoe').textContent ?? '';
+    expect(healthAbstention).toContain('không suy diễn bệnh tật hay lời khuyên y tế');
+    expect(healthAbstention).not.toMatch(/Tân Biên|phần II mục 11/i);
+    cleanup();
+
+    // [07]: Empty verified annual draft STILL renders factual positionText above abstention
+    const emptyAnnualBundle = structuredClone(namPhaiAgentBundle);
+    if (emptyAnnualBundle.activeSheet.luuNienSummary) {
+      emptyAnnualBundle.activeSheet.luuNienSummary.activeDaiHanPalaceBranch = null;
+    }
+    if (emptyAnnualBundle.groundedReadings?.['theo-nam']) {
+      emptyAnnualBundle.groundedReadings['theo-nam'] = {
+        ...emptyAnnualBundle.groundedReadings['theo-nam'],
+        mode: 'agent_verified',
+        verified: true,
+        draft: {
+          ...emptyAnnualBundle.groundedReadings['theo-nam'].draft,
+          verdict: 'thieu_can_cu',
+          claims: [],
+          crossCheckSummaryVi: '',
+          practicalImplicationVi: '',
+          abstentionVi: 'Chưa đủ quy tắc xác định cho năm mục tiêu.',
+        },
+      };
+    }
+    renderReading(emptyAnnualBundle, profile);
+    const annualChapter = screen.getByTestId('continuous-chapter-theo-nam');
+    const posEl = within(annualChapter).getByTestId('verified-annual-position');
+    const absEl = within(annualChapter).getByTestId('chapter-abstention-theo-nam');
+    expect(posEl.textContent).toMatch(/lưu niên ở cung/i);
+    expect(Boolean(posEl.compareDocumentPosition(absEl) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    cleanup();
+
+    // [13]: theo-nam diffTuViSteady covers hợp khứ dụng thần đơn độc accurately
+    const boundBundle = structuredClone(namPhaiAgentBundle);
+    boundBundle.bazi.dayMasterStemVi = 'Giáp';
+    boundBundle.bazi.dayMasterElement = 'Mộc';
+    boundBundle.bazi.strengthClass = 'CAN_BANG';
+    boundBundle.bazi.pillars = [
+      { ...boundBundle.bazi.pillars[0]!, roleVi: 'Năm', stemVi: 'Kỷ', branchVi: 'Sửu', tenGodStemVi: 'Chính Tài', hiddenStems: [{ stemVi: 'Kỷ', elementVi: 'Thổ', tenGodVi: 'Chính Tài', weightPct: 60 }] },
+      { ...boundBundle.bazi.pillars[1]!, roleVi: 'Tháng', stemVi: 'Tân', branchVi: 'Dậu', tenGodStemVi: 'Chính Quan', hiddenStems: [{ stemVi: 'Tân', elementVi: 'Kim', tenGodVi: 'Chính Quan', weightPct: 100 }] },
+      { ...boundBundle.bazi.pillars[2]!, roleVi: 'Ngày', stemVi: 'Giáp', branchVi: 'Dần', tenGodStemVi: 'Nhật Chủ', hiddenStems: [{ stemVi: 'Giáp', elementVi: 'Mộc', tenGodVi: 'Tỷ Kiên', weightPct: 60 }] },
+      { ...boundBundle.bazi.pillars[3]!, roleVi: 'Giờ', stemVi: 'Mậu', branchVi: 'Thìn', tenGodStemVi: 'Thiên Tài', hiddenStems: [{ stemVi: 'Mậu', elementVi: 'Thổ', tenGodVi: 'Thiên Tài', weightPct: 60 }] },
+    ];
+    boundBundle.bazi.luuNien = {
+      ...(boundBundle.bazi.luuNien ?? {}),
+      targetYear: 2026,
+      stemVi: 'Bính',
+      branchVi: 'Ngọ',
+      stemTenGod: 'Thực Thần',
+    } as any;
+    const steadyAnnualNote = [
+      {
+        targetYear: 2026,
+        scopeLabelVi: 'Tiểu hạn',
+        palace: 'Quan Lộc',
+        section: 'III.3.2.4',
+        term: 'Thiên Phủ',
+        condition: 'Thiên Phủ nhập hạn',
+        placementVi: 'Cung Quan Lộc có Thiên Phủ.',
+        meaning: 'Thuận ổn.',
+        flipConditionVi: 'Đổi nếu gặp Tuần/Triệt.',
+        source: 'Tử Vi Đẩu Số Tân Biên, phần III mục 3.2.4.',
+      },
+    ];
+    const cc13 = evaluateAnnualCrossCheck(boundBundle, steadyAnnualNote, true)!;
+    expect(cc13.verdict).toBe('khac_huong');
+    expect(cc13.comparisonSummaryVi).toContain('hợp khứ dụng thần đơn độc');
   });
 });

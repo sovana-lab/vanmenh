@@ -672,6 +672,9 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
                       </div>
                     );
                   })}
+                  {ch.id === 'theo-nam' && verifiedAgent.draft.claims.length === 0 && ch.annual?.positionText && (
+                    <p className="vm-print-prose">{ch.annual.positionText}</p>
+                  )}
                   {verifiedAgent.draft.claims.length === 0 && verifiedAgent.draft.abstentionVi && (
                     <p className="vm-print-prose">{verifiedAgent.draft.abstentionVi}</p>
                   )}
@@ -684,9 +687,21 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
                         {verifiedAgent.draft.crossCheckSummaryVi}{' '}
                         {verifiedAgent.draft.practicalImplicationVi}
                       </p>
+                      {verifiedAgent.packet.crossCheck?.dieuHauNoteVi && (
+                        <p
+                          data-testid={`print-verified-agent-dieu-hau-${verifiedAgent.topic}`}
+                          className="vm-print-prose"
+                        >
+                          <strong>Điều Hậu (Cùng Thông Bảo Giám):</strong>{' '}
+                          {verifiedAgent.packet.crossCheck.dieuHauNoteVi}
+                        </p>
+                      )}
                       {verifiedAgent.packet.crossCheck && (
                         <div className="vm-print-citations">
                           {verifiedAgent.packet.crossCheck.baziSourceVi}{' '}
+                          {verifiedAgent.packet.crossCheck.dieuHauSourceVi
+                            ? `${verifiedAgent.packet.crossCheck.dieuHauSourceVi} `
+                            : ''}
                           {verifiedAgent.packet.crossCheck.flipConditionVi}
                         </div>
                       )}
@@ -821,8 +836,18 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
                         {ch.baziCrossCheck.baziSummaryVi} {ch.baziCrossCheck.comparisonSummaryVi}{' '}
                         {ch.baziCrossCheck.practicalShiftVi}
                       </p>
+                      {ch.baziCrossCheck.dieuHauNoteVi && (
+                        <p data-testid={`print-bazi-dieu-hau-${ch.id}`} className="vm-print-prose">
+                          <strong>Điều Hậu (Cùng Thông Bảo Giám):</strong>{' '}
+                          {ch.baziCrossCheck.dieuHauNoteVi}
+                        </p>
+                      )}
                       <div className="vm-print-citations">
-                        {ch.baziCrossCheck.baziSourceVi} {ch.baziCrossCheck.flipConditionVi}
+                        {ch.baziCrossCheck.baziSourceVi}{' '}
+                        {ch.baziCrossCheck.dieuHauSourceVi
+                          ? `${ch.baziCrossCheck.dieuHauSourceVi} `
+                          : ''}
+                        {ch.baziCrossCheck.flipConditionVi}
                       </div>
                     </div>
                   )}

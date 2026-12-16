@@ -16,6 +16,7 @@ import {
   type TopicBaziInput,
   type TopicPalaceInput,
 } from '../../shared/topicEvidenceCore.js';
+import { lookupTanBienNapAm } from '../../shared/tanBienExpandedRules.js';
 
 export interface BundleForEvidenceInput {
   readonly effectiveShichenBranch?: number | null | undefined;
@@ -24,6 +25,7 @@ export interface BundleForEvidenceInput {
     readonly isInvariantMasked?: boolean | undefined;
     readonly menhBranch?: number | null | undefined;
     readonly thanBranch?: number | null | undefined;
+    readonly napAmVi?: string | null | undefined;
     readonly palacesByBranch?: readonly TopicPalaceInput[] | undefined;
     readonly luuNienSummary?: {
       readonly targetYear?: number | undefined;
@@ -34,6 +36,10 @@ export interface BundleForEvidenceInput {
     } | undefined;
   } | undefined;
   readonly temporal?: {
+    readonly lunarActive?: {
+      readonly effectiveLunarMonth?: number | null | undefined;
+      readonly lunarMonth?: number | null | undefined;
+    } | undefined;
     readonly pillars?: {
       readonly lunarYearPillar?: {
         readonly stemVi?: string | undefined;
@@ -54,6 +60,20 @@ export interface BuildEvidencePacketOptions {
 const VALID_HEAVENLY_STEMS = new Set([
   'Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ', 'Canh', 'Tân', 'Nhâm', 'Quý',
 ]);
+
+const SHICHEN_BRANCHES = [
+  'Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi',
+] as const;
+
+function deriveLunarSeasonVi(rawMonth: unknown): 'Xuân' | 'Hạ' | 'Thu' | 'Đông' | undefined {
+  if (typeof rawMonth !== 'number' || !Number.isInteger(rawMonth) || rawMonth < 1 || rawMonth > 12) {
+    return undefined;
+  }
+  if (rawMonth <= 3) return 'Xuân';
+  if (rawMonth <= 6) return 'Hạ';
+  if (rawMonth <= 9) return 'Thu';
+  return 'Đông';
+}
 
 const FORBIDDEN_PII_KEYS = new Set([
   'fullName',
@@ -127,6 +147,18 @@ export function buildReadingEvidencePacket(
 
   const rawStem = b.temporal?.pillars?.lunarYearPillar?.stemVi;
   const lunarYearStemVi = typeof rawStem === 'string' && VALID_HEAVENLY_STEMS.has(rawStem) ? rawStem : undefined;
+  const lunarSeasonVi = deriveLunarSeasonVi(
+    b.temporal?.lunarActive?.effectiveLunarMonth ?? b.temporal?.lunarActive?.lunarMonth,
+  );
+  const shichenBranchVi =
+    hourKnown &&
+    typeof b.effectiveShichenBranch === 'number' &&
+    Number.isInteger(b.effectiveShichenBranch) &&
+    b.effectiveShichenBranch >= 0 &&
+    b.effectiveShichenBranch < SHICHEN_BRANCHES.length
+      ? SHICHEN_BRANCHES[b.effectiveShichenBranch]
+      : undefined;
+  const napAmElementVi = lookupTanBienNapAm(sheet?.napAmVi)?.elementVi;
 
   const rawAnnual = sheet?.luuNienSummary;
   const annual: TopicAnnualInput | undefined =
@@ -147,6 +179,16 @@ export function buildReadingEvidencePacket(
         strengthClass: b.bazi.strengthClass,
         strengthLabelVi: b.bazi.strengthLabelVi,
         pillars: b.bazi.pillars,
+        ...(Array.isArray(b.bazi.dieuHauGodsVi)
+          ? {
+              dieuHauGodsVi: b.bazi.dieuHauGodsVi.filter(
+                (s): s is string => typeof s === 'string' && s.trim().length > 0,
+              ),
+            }
+          : {}),
+        ...(typeof b.bazi.dieuHauSummaryVi === 'string' && b.bazi.dieuHauSummaryVi.trim()
+          ? { dieuHauSummaryVi: b.bazi.dieuHauSummaryVi.trim() }
+          : {}),
         ...(hourKnown && b.bazi.luuNien
           ? {
               luuNien: {
@@ -170,6 +212,9 @@ export function buildReadingEvidencePacket(
       ...(hourKnown && typeof sheet?.menhBranch === 'number' ? { menhBranch: sheet.menhBranch } : {}),
       ...(hourKnown && typeof sheet?.thanBranch === 'number' ? { thanBranch: sheet.thanBranch } : {}),
       ...(hourKnown && lunarYearStemVi ? { lunarYearStemVi } : {}),
+      ...(lunarSeasonVi ? { lunarSeasonVi } : {}),
+      ...(shichenBranchVi ? { shichenBranchVi } : {}),
+      ...(napAmElementVi ? { napAmElementVi } : {}),
       ...(annual ? { annual } : {}),
       bazi: safeBazi,
     },

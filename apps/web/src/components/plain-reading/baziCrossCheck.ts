@@ -2,6 +2,7 @@ import {
   evaluateBaziAnnual,
   evaluateBaziSelf,
   evaluateBaziWealth,
+  evaluateCungThongDieuHau,
 } from '../../../../../shared/baziZbzqEvaluators';
 import type { WebBaziViewModel, WebFullBundle } from '../../types/viewModels';
 import type { AnnualFocusNote } from './annualFocusReadings';
@@ -24,6 +25,8 @@ export interface IndependentCrossCheck {
   practicalShiftVi: string;
   baziSourceVi: string;
   flipConditionVi: string;
+  dieuHauNoteVi?: string;
+  dieuHauSourceVi?: string;
 }
 
 const BRANCHES = ['Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi'] as const;
@@ -765,7 +768,7 @@ function synthesizeExpandedVerdict(
       question: targetYear ? `năm ${targetYear}` : 'chủ đề Theo năm',
       steadyShared: 'cả Tử Vi và Bát Tự đều nghiêng về nhịp năm tương đối thuận cho việc triển khai có trật tự',
       frictionShared: 'cả Tử Vi và Bát Tự đều lưu ý tín hiệu xáo trộn, áp lực hoặc lực cản cần thận trọng trong năm',
-      diffTuViSteady: 'Tử Vi nghiêng về nhịp thuận trong phạm vi cung nhập hạn, trong khi Bát Tự theo Tử Bình Chân Thuyên lại ghi nhận xung/khắc trụ tháng–ngày hoặc can năm nghịch cách cục',
+      diffTuViSteady: 'Tử Vi nghiêng về nhịp thuận trong phạm vi cung nhập hạn, trong khi Bát Tự theo Tử Bình Chân Thuyên lại ghi nhận tín hiệu bất lợi trong năm (xung/khắc trụ tháng–ngày, hợp khứ dụng thần đơn độc hoặc can năm nghịch cách cục)',
       diffTuViFriction: 'Tử Vi lưu ý điểm cần cẩn trọng trong cung nhập hạn, trong khi Bát Tự theo Tử Bình Chân Thuyên lại cho thấy lưu niên mang Hỷ Thần trợ cách cục và không xung phá',
     },
   } as const;
@@ -917,6 +920,7 @@ export function evaluateSelfCrossCheck(
   ].filter(Boolean);
   const tuviAnchor = anchorParts.join(' và ') || 'cung Mệnh – Phúc Đức';
   const synth = synthesizeExpandedVerdict('ban-than', tuviDirection, baziEval.direction, tuviAnchor, baziEval.anchorVi);
+  const dieuHau = evaluateCungThongDieuHau(bundle.bazi, { hourKnown: true });
   return {
     ...synth,
     tuviDirection,
@@ -924,6 +928,7 @@ export function evaluateSelfCrossCheck(
     baziSummaryVi: baziEval.summaryVi,
     baziSourceVi: baziEval.sourceVi,
     flipConditionVi: baziEval.flipVi,
+    ...(dieuHau ? { dieuHauNoteVi: dieuHau.summaryVi, dieuHauSourceVi: dieuHau.sourceVi } : {}),
   };
 }
 
@@ -1130,6 +1135,7 @@ export function evaluateAnnualCrossCheck(
     baziEval.anchorVi,
     year.targetYear,
   );
+  const dieuHau = evaluateCungThongDieuHau(bundle.bazi, { hourKnown: true, targetYear: year.targetYear });
   return {
     ...synth,
     tuviDirection,
@@ -1137,5 +1143,6 @@ export function evaluateAnnualCrossCheck(
     baziSummaryVi: baziEval.summaryVi,
     baziSourceVi: baziEval.sourceVi,
     flipConditionVi: baziEval.flipVi,
+    ...(dieuHau ? { dieuHauNoteVi: dieuHau.summaryVi, dieuHauSourceVi: dieuHau.sourceVi } : {}),
   };
 }

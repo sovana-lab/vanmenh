@@ -2227,6 +2227,16 @@ const CURATED_VERIFIED_SOURCES: readonly CuratedSourceRecord[] = [
     excerptVi:
       'Tử Bình Chân Thuyên xét can chi lưu chuyển bằng cách phối trực tiếp với hỷ/kỵ của nguyệt lệnh và bốn trụ: vận mang hỷ thần mà không xung chi tháng/ngày thì thuận nhịp; xung chi năm/tháng gấp hơn ngày/giờ, gặp vận kỵ lại thêm xung thì nặng, còn có hội hợp giải xung hoặc can–chi trái chiều thì cần xét thận trọng.',
   },
+  {
+    excerptId: 'EX-CTBG-DIEU-HAU',
+    system: 'bazi-zbzq',
+    sourceId: 'CTBG-DIEU-HAU',
+    sourceLabelVi: 'Cùng Thông Bảo Giám',
+    locatorVi: 'Nguyên tắc Điều Hậu khí hậu theo Nhật chủ và Chi tháng (120 cục)',
+    topics: ['ban-than', 'theo-nam'],
+    excerptVi:
+      'Cùng Thông Bảo Giám xét khí hậu hàn–nhiệt–táo–thấp dựa trên cặp Nhật chủ và Chi tháng để chọn thiên can điều hòa khí hậu (mùa lạnh chuộng Hỏa ấm, mùa nóng chuộng Thủy nhuận). Phép Điều Hậu đọc song song làm lớp bổ trợ khí hậu, tách riêng khỏi trục thành/bại cách cục của Tử Bình Chân Thuyên.',
+  },
 ];
 
 const CONTROL_AND_ZW_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B-\u200D\uFEFF]/gu;

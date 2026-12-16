@@ -159,7 +159,7 @@ function DateReading({
         Gần thời điểm chuyển tiết khí, mốc năm hoặc tháng có thể đổi theo giờ sinh; gần 23 giờ, mốc ngày cũng có thể đổi tùy quy ước tính.
       </p>
       <p className="vm-plain-prose text-[var(--ink-secondary)]">
-        Chưa có giờ sinh nên bài đọc này chưa hiển thị 12 cung và phần luận công việc, tình cảm hay từng năm.
+        Chưa có giờ sinh nên bài đọc này chưa hiển thị 12 cung Tử Vi và phần luận chi tiết công việc, tình cảm hay diễn biến từng năm.
       </p>
       <div className="flex flex-wrap gap-4">
         <button type="button" onClick={onOpenRectification} className="vm-plain-link">
@@ -398,11 +398,25 @@ export function PlainReadingView(props: PlainReadingViewProps) {
                         {draft.practicalImplicationVi}
                       </p>
                     )}
+                    {packet.crossCheck?.dieuHauNoteVi && (
+                      <p
+                        data-testid={`verified-agent-dieu-hau-${reading.topic}`}
+                        className="m-0 vm-plain-prose text-[var(--ink-secondary)]"
+                      >
+                        <span className="font-semibold text-[var(--ink-deep)]">
+                          Điều Hậu (Cùng Thông Bảo Giám):{' '}
+                        </span>
+                        {packet.crossCheck.dieuHauNoteVi}
+                      </p>
+                    )}
                     {packet.crossCheck && (
                       <details>
                         <summary className="vm-plain-link">{baziBasisLabel}</summary>
                         <div className="space-y-1 pt-1">
                           <p className="vm-plain-prose">{packet.crossCheck.baziSourceVi}</p>
+                          {packet.crossCheck.dieuHauSourceVi && (
+                            <p className="vm-plain-prose">{packet.crossCheck.dieuHauSourceVi}</p>
+                          )}
                           <p className="vm-plain-prose text-[var(--ink-secondary)]">
                             {packet.crossCheck.flipConditionVi}
                           </p>
@@ -452,10 +466,19 @@ export function PlainReadingView(props: PlainReadingViewProps) {
                 <p data-testid={`${testIdPrefix}-bazi-practical-shift`} className="m-0 vm-plain-prose text-[var(--ink-deep)]">
                   {cc.practicalShiftVi}
                 </p>
+                {cc.dieuHauNoteVi && (
+                  <p data-testid={`${testIdPrefix}-bazi-dieu-hau`} className="m-0 vm-plain-prose text-[var(--ink-secondary)]">
+                    <span className="font-semibold text-[var(--ink-deep)]">Điều Hậu (Cùng Thông Bảo Giám): </span>
+                    {cc.dieuHauNoteVi}
+                  </p>
+                )}
                 <details>
                   <summary className="vm-plain-link">{basisLabel}</summary>
                   <div className="space-y-1 pt-1">
                     <p className="vm-plain-prose">{cc.baziSourceVi}</p>
+                    {cc.dieuHauSourceVi && (
+                      <p className="vm-plain-prose">{cc.dieuHauSourceVi}</p>
+                    )}
                     <p className="vm-plain-prose text-[var(--ink-secondary)]">{cc.flipConditionVi}</p>
                   </div>
                 </details>
@@ -494,37 +517,6 @@ export function PlainReadingView(props: PlainReadingViewProps) {
                       </details>
                     </div>
                   ))}
-                  {tanBienBirthContext && (tanBienBirthContext.seasonNote || tanBienBirthContext.napAmNote) && (
-                    <div data-testid="ban-than-tan-bien-birth-context" className="space-y-2 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] p-3">
-                      <p className="m-0 text-sm font-semibold text-[var(--ink-deep)]">
-                        Bối cảnh Bản Mệnh và Mùa sinh (Tử Vi Đẩu Số Tân Biên)
-                      </p>
-                      {tanBienBirthContext.seasonNote && (
-                        <p data-testid="self-focus-source-16.1" className="m-0 vm-plain-prose text-[var(--ink-secondary)]">
-                          <span className="font-semibold text-[var(--ink-deep)]">{tanBienBirthContext.seasonNote.titleVi}: </span>
-                          {tanBienBirthContext.seasonNote.summaryVi} {tanBienBirthContext.seasonNote.detailVi}
-                        </p>
-                      )}
-                      {tanBienBirthContext.napAmNote && (
-                        <p data-testid="self-focus-source-22" className="m-0 vm-plain-prose text-[var(--ink-secondary)]">
-                          <span className="font-semibold text-[var(--ink-deep)]">{tanBienBirthContext.napAmNote.titleVi}: </span>
-                          {tanBienBirthContext.napAmNote.summaryVi} {tanBienBirthContext.napAmNote.detailVi}
-                        </p>
-                      )}
-                      <details>
-                        <summary className="vm-plain-link">Xem cơ sở Bản Mệnh và Mùa sinh (mục II.16.1 &amp; II.22)</summary>
-                        <div className="space-y-1 pt-1">
-                          {tanBienBirthContext.seasonNote && (
-                            <p className="vm-plain-prose text-[var(--ink-secondary)]">{tanBienBirthContext.seasonNote.flipConditionVi}</p>
-                          )}
-                          {tanBienBirthContext.napAmNote && (
-                            <p className="vm-plain-prose text-[var(--ink-secondary)]">{tanBienBirthContext.napAmNote.flipConditionVi}</p>
-                          )}
-                          <p className="vm-plain-prose text-xs text-[var(--ink-secondary)]">{tanBienBirthContext.sourceSummaryVi}</p>
-                        </div>
-                      </details>
-                    </div>
-                  )}
                   {chapter.baziCrossCheck && renderExpandedBaziCrossCheck(
                     chapter.baziCrossCheck,
                     'Bát Tự — quan sát cùng chủ đề bản thân',
@@ -533,6 +525,37 @@ export function PlainReadingView(props: PlainReadingViewProps) {
                   )}
                   {!chapter.supported && <p data-testid="chapter-abstention-ban-than" className="vm-plain-prose text-[var(--ink-secondary)]">{chapter.abstentionVi}</p>}
                 </>
+              )}
+              {tanBienBirthContext && (tanBienBirthContext.seasonNote || tanBienBirthContext.napAmNote) && (
+                <div data-testid="ban-than-tan-bien-birth-context" className="space-y-2 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] p-3">
+                  <p className="m-0 text-sm font-semibold text-[var(--ink-deep)]">
+                    Bối cảnh Bản Mệnh và Mùa sinh (Tử Vi Đẩu Số Tân Biên)
+                  </p>
+                  {tanBienBirthContext.seasonNote && (
+                    <p data-testid="self-focus-source-16.1" className="m-0 vm-plain-prose text-[var(--ink-secondary)]">
+                      <span className="font-semibold text-[var(--ink-deep)]">{tanBienBirthContext.seasonNote.titleVi}: </span>
+                      {tanBienBirthContext.seasonNote.summaryVi} {tanBienBirthContext.seasonNote.detailVi}
+                    </p>
+                  )}
+                  {tanBienBirthContext.napAmNote && (
+                    <p data-testid="self-focus-source-22" className="m-0 vm-plain-prose text-[var(--ink-secondary)]">
+                      <span className="font-semibold text-[var(--ink-deep)]">{tanBienBirthContext.napAmNote.titleVi}: </span>
+                      {tanBienBirthContext.napAmNote.summaryVi} {tanBienBirthContext.napAmNote.detailVi}
+                    </p>
+                  )}
+                  <details>
+                    <summary className="vm-plain-link">Xem cơ sở Bản Mệnh và Mùa sinh (mục II.16.1 &amp; II.22)</summary>
+                    <div className="space-y-1 pt-1">
+                      {tanBienBirthContext.seasonNote && (
+                        <p className="vm-plain-prose text-[var(--ink-secondary)]">{tanBienBirthContext.seasonNote.flipConditionVi}</p>
+                      )}
+                      {tanBienBirthContext.napAmNote && (
+                        <p className="vm-plain-prose text-[var(--ink-secondary)]">{tanBienBirthContext.napAmNote.flipConditionVi}</p>
+                      )}
+                      <p className="vm-plain-prose text-xs text-[var(--ink-secondary)]">{tanBienBirthContext.sourceSummaryVi}</p>
+                    </div>
+                  </details>
+                </div>
               )}
             </section>
             );
@@ -697,11 +720,18 @@ export function PlainReadingView(props: PlainReadingViewProps) {
             <section key={chapter.id} data-testid="continuous-chapter-theo-nam" aria-labelledby={chapterHeadingId} className={chapterClass}>
               {heading}
               {verifiedAnnualAgent ? (
-                renderVerifiedAgentReading(
-                  verifiedAnnualAgent,
-                  'chapter-abstention-theo-nam',
-                  'Xem cơ sở đối chiếu Bát Tự (theo năm)',
-                )
+                <>
+                  {verifiedAnnualAgent.draft.claims.length === 0 && chapter.annual?.positionText && (
+                    <p data-testid="verified-annual-position" className="vm-plain-prose text-[var(--ink-secondary)]">
+                      {chapter.annual.positionText}
+                    </p>
+                  )}
+                  {renderVerifiedAgentReading(
+                    verifiedAnnualAgent,
+                    'chapter-abstention-theo-nam',
+                    'Xem cơ sở đối chiếu Bát Tự (theo năm)',
+                  )}
+                </>
               ) : (
                 <>
                   {chapter.annual?.reading ? <>

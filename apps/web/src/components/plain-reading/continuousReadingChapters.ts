@@ -53,6 +53,7 @@ export function buildContinuousReadingChapters(bundle: WebFullBundle, profile: B
   const notes = careerRelationshipSourceReadings(bundle);
   const hasHour = bundle.effectiveShichenBranch != null && !bundle.activeSheet.isInvariantMasked &&
     bundle.expertReport?.mode !== 'INVARIANT_ONLY';
+  const isNamPhai = bundle.activeSheet.silo === 'nam-phai';
 
   const palaceByName = (name: string) => bundle.activeSheet.palacesByBranch.find((p) => p.palaceName === name);
 
@@ -63,7 +64,7 @@ export function buildContinuousReadingChapters(bundle: WebFullBundle, profile: B
   const selfCrossCheck = selfSupported && hasHour
     ? evaluateSelfCrossCheck(bundle, menhThan, selfReading, selfFocus, true)
     : undefined;
-  const selfGrounded = hasHour ? bundle.groundedReadings?.['ban-than'] : undefined;
+  const selfGrounded = hasHour && isNamPhai ? bundle.groundedReadings?.['ban-than'] : undefined;
   const chapters: ContinuousChapter[] = [{
     id: 'ban-than',
     titleVi: 'Bản thân',
@@ -84,7 +85,7 @@ export function buildContinuousReadingChapters(bundle: WebFullBundle, profile: B
   const careerCrossCheck = careerSupported && hasHour
     ? evaluateCareerCrossCheck(bundle, careerCard, careerNotes, true)
     : undefined;
-  const careerGrounded = hasHour ? bundle.groundedReadings?.['nghe-nghiep'] : undefined;
+  const careerGrounded = hasHour && isNamPhai ? bundle.groundedReadings?.['nghe-nghiep'] : undefined;
   chapters.push({
     id: 'nghe', titleVi: 'Nghề', supported: careerSupported,
     abstentionVi: careerSupported ? undefined : describePalaceAbstention(palaceByName('Quan Lộc'), 'chủ đề nghề'),
@@ -96,7 +97,7 @@ export function buildContinuousReadingChapters(bundle: WebFullBundle, profile: B
   const wealthCrossCheck = wealth.length > 0 && hasHour
     ? evaluateWealthCrossCheck(bundle, wealth, true)
     : undefined;
-  const wealthGrounded = hasHour ? bundle.groundedReadings?.['tai-dien'] : undefined;
+  const wealthGrounded = hasHour && isNamPhai ? bundle.groundedReadings?.['tai-dien'] : undefined;
   chapters.push({
     id: 'tai-dien', titleVi: 'Tài–Điền', supported: wealth.length > 0,
     abstentionVi: wealth.length > 0 ? undefined
@@ -115,7 +116,7 @@ export function buildContinuousReadingChapters(bundle: WebFullBundle, profile: B
   const relationshipCrossCheck = relationshipSupported && hasHour
     ? evaluateRelationshipCrossCheck(bundle, relationshipCard, relationshipNotes, true)
     : undefined;
-  const relationshipGrounded = hasHour ? bundle.groundedReadings?.['phu-the'] : undefined;
+  const relationshipGrounded = hasHour && isNamPhai ? bundle.groundedReadings?.['phu-the'] : undefined;
   chapters.push({
     id: 'tinh-cam', titleVi: 'Tình cảm', supported: relationshipSupported,
     abstentionVi: relationshipSupported ? undefined : describePalaceAbstention(palaceByName('Phu Thê'), 'Phu Thê'),
@@ -126,7 +127,9 @@ export function buildContinuousReadingChapters(bundle: WebFullBundle, profile: B
   const healthPalace = palaceByName('Tật Ách');
   chapters.push({
     id: 'suc-khoe', titleVi: 'Sức khỏe/Tật Ách', supported: false,
-    abstentionVi: 'Chưa có quy tắc nguồn đã rà cho Tật Ách ở lá số này; không suy diễn bệnh tật hay lời khuyên y tế. Theo Tử Vi Đẩu Số Tân Biên (phần II mục 11), cung này vốn cần phối chiếu cùng Mệnh, Thân và Phúc Đức và các mục chi tiết thiên về mô tả tật bệnh truyền thống nên hệ thống chỉ nêu dữ kiện cung, không diễn giải thành nhận định sức khỏe.',
+    abstentionVi: isNamPhai
+      ? 'Chưa có quy tắc nguồn đã rà cho Tật Ách ở lá số này; không suy diễn bệnh tật hay lời khuyên y tế. Theo Tử Vi Đẩu Số Tân Biên (phần II mục 11), cung này vốn cần phối chiếu cùng Mệnh, Thân và Phúc Đức và các mục chi tiết thiên về mô tả tật bệnh truyền thống nên hệ thống chỉ nêu dữ kiện cung, không diễn giải thành nhận định sức khỏe.'
+      : 'Chưa có quy tắc nguồn đã rà cho Tật Ách ở lá số này; không suy diễn bệnh tật hay lời khuyên y tế. Hệ thống chỉ nêu dữ kiện vị trí cung theo hệ phái đang chọn, không áp dụng chéo quy tắc từ hệ phái khác và không diễn giải thành nhận định sức khỏe.',
     healthBranchVi: healthPalace?.branchVi,
     healthFactualVi: describeHealthCulturalFacts(healthPalace),
     notes: [], wealth: [],
@@ -140,7 +143,7 @@ export function buildContinuousReadingChapters(bundle: WebFullBundle, profile: B
   const annualCrossCheck = hasHour && (annualScope || (year && annualPalace && minorPalace))
     ? evaluateAnnualCrossCheck(bundle, annualFocus, true)
     : undefined;
-  const annualGrounded = hasHour ? bundle.groundedReadings?.['theo-nam'] : undefined;
+  const annualGrounded = hasHour && isNamPhai ? bundle.groundedReadings?.['theo-nam'] : undefined;
   if (annualScope) {
     chapters.push({
       id: 'theo-nam', titleVi: 'Theo năm', supported: true,

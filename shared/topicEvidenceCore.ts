@@ -5,9 +5,12 @@
  * cross-check rules from plain-reading with 1-to-1 parity.
  */
 import {
+  collectBaziAnnualContactLabels,
   evaluateBaziAnnual,
   evaluateBaziSelf,
   evaluateBaziWealth,
+  evaluateCungThongDieuHau,
+  resolveBaziAnnualCanChi,
   type ZbzqLuuNienInput,
 } from './baziZbzqEvaluators.js';
 import {
@@ -91,6 +94,8 @@ export interface TopicBaziInput {
   readonly strengthLabelVi?: string | undefined;
   readonly pillars: readonly TopicBaziPillarInput[];
   readonly luuNien?: ZbzqLuuNienInput | null | undefined;
+  readonly dieuHauGodsVi?: readonly string[] | undefined;
+  readonly dieuHauSummaryVi?: string | undefined;
 }
 
 export interface TopicChartInput {
@@ -101,6 +106,9 @@ export interface TopicChartInput {
   readonly menhBranch?: number | undefined;
   readonly thanBranch?: number | undefined;
   readonly lunarYearStemVi?: string | undefined;
+  readonly lunarSeasonVi?: 'Xuân' | 'Hạ' | 'Thu' | 'Đông' | undefined;
+  readonly shichenBranchVi?: string | undefined;
+  readonly napAmElementVi?: 'Kim' | 'Mộc' | 'Thủy' | 'Hỏa' | 'Thổ' | undefined;
   readonly annual?: TopicAnnualInput | undefined;
   readonly bazi?: TopicBaziInput | undefined;
 }
@@ -566,12 +574,14 @@ function formatStarLabel(star: TopicStarInput): string {
 function describePalacePlacement(palace: TopicPalaceInput, focusStars: readonly string[]): string {
   const residents = [...palace.majorStars, ...palace.minorStars];
   const focusSet = new Set(focusStars);
+  const resolvedTransformHosts = new Set<string>();
 
   const matchedStars = focusStars.flatMap((name) => {
     if (name === 'Hóa Kỵ' || name === 'Hóa Quyền' || name === 'Hóa Lộc' || name === 'Hóa Khoa') {
       const host = residents.find((s) => s.sihuaTransform === name || s.name === name);
       if (!host) return [];
       if (host.name === name) return [name];
+      resolvedTransformHosts.add(host.name);
       const br = formatBrightnessVi(host.brightness);
       return [`${name} (gắn với ${host.name}${br ? `, ${br}` : ''})`];
     }
@@ -582,7 +592,12 @@ function describePalacePlacement(palace: TopicPalaceInput, focusStars: readonly 
   });
 
   const otherMajors = palace.majorStars
-    .filter((s) => !focusSet.has(s.name) && !(focusSet.has('Hóa Kỵ') && s.sihuaTransform === 'Hóa Kỵ'))
+    .filter(
+      (s) =>
+        !focusSet.has(s.name) &&
+        !resolvedTransformHosts.has(s.name) &&
+        !(s.sihuaTransform && focusSet.has(s.sihuaTransform)),
+    )
     .map(formatStarLabel);
   const coNote = otherMajors.length > 0
     ? `đồng cung với ${otherMajors.join(', ')}`
@@ -711,6 +726,7 @@ function collectBaziFacts(
   bazi: TopicBaziInput | undefined,
   hourKnown: boolean,
   targetBranchIndex?: 1 | 2,
+  annualTargetYear?: number,
 ): { facts: EvidenceFact[]; pillarFactIds: string[]; interactionFactIds: string[] } {
   const facts: EvidenceFact[] = [];
   const pillarFactIds: string[] = [];
@@ -787,6 +803,38 @@ function collectBaziFacts(
         summaryVi: `Tương tác hội hợp Bát Tự: ${label}.`,
       });
     });
+  }
+
+  if (hourKnown && annualTargetYear !== undefined && hasValidFourPillars(bazi)) {
+    const resolvedAnnual = resolveBaziAnnualCanChi(bazi, annualTargetYear);
+    if (resolvedAnnual) {
+      const annualPillarId = 'bazi:annual:pillar';
+      pillarFactIds.push(annualPillarId);
+      facts.push({
+        factId: annualPillarId,
+        system: 'bazi-zbzq',
+        kind: 'bazi_annual',
+        pillarRoleVi: 'Lưu Niên',
+        stemVi: resolvedAnnual.stemVi,
+        branchVi: resolvedAnnual.branchVi,
+        ...(resolvedAnnual.stemTenGod ? { tenGodVi: resolvedAnnual.stemTenGod } : {}),
+        summaryVi: `Lưu niên Bát Tự năm ${resolvedAnnual.targetYear}: ${resolvedAnnual.stemVi} ${resolvedAnnual.branchVi}${resolvedAnnual.stemTenGod ? ` (${resolvedAnnual.stemTenGod})` : ''}.`,
+      });
+
+      const contactLabels = collectBaziAnnualContactLabels(bazi, resolvedAnnual.targetYear);
+      contactLabels.forEach((label, idx) => {
+        const contactId = `bazi:annual:contact:${idx + 1}`;
+        interactionFactIds.push(contactId);
+        facts.push({
+          factId: contactId,
+          system: 'bazi-zbzq',
+          kind: 'bazi_annual',
+          stemVi: resolvedAnnual.stemVi,
+          branchVi: resolvedAnnual.branchVi,
+          summaryVi: `Tiếp xúc lưu niên năm ${resolvedAnnual.targetYear}: ${label}.`,
+        });
+      });
+    }
   }
 
   return { facts, pillarFactIds, interactionFactIds };
@@ -3002,10 +3050,13 @@ export function buildTopicEvidencePacketCore(
     };
   }
 
+  const annualTargetYear =
+    topic === 'theo-nam' ? (chart.annual?.targetYear ?? chart.bazi?.luuNien?.targetYear) : undefined;
   const { facts: baziFacts, pillarFactIds, interactionFactIds } = collectBaziFacts(
     chart.bazi,
     true,
     meta.baziTargetIdx,
+    annualTargetYear,
   );
 
   let tuviFacts: EvidenceFact[] = [];
@@ -3203,13 +3254,34 @@ export function buildTopicEvidencePacketCore(
 
   if (hasValidFourPillars(chart.bazi)) {
     const evaluator = options?.baziEvaluatorOverrides?.[topic] ?? DEFAULT_BAZI_TOPIC_EVALUATORS[topic];
-    const baziEval = evaluator({
+    const rawBaziEval = evaluator({
       bazi: chart.bazi,
       pillarFactIds,
       interactionFactIds,
       annual: chart.annual,
     });
+    const baziEval: BaziTopicEval = rawBaziEval.pendingSourceAudit
+      ? (() => {
+          const { ruleId: _omittedRuleId, ...rest } = rawBaziEval;
+          return { ...rest, direction: 'undetermined' as const };
+        })()
+      : rawBaziEval;
     crossCheck = synthesizeTopicCrossCheck(topic, tuviDirection, baziEval, tuviAnchor);
+
+    if (topic === 'ban-than' || topic === 'theo-nam') {
+      const dieuHau = evaluateCungThongDieuHau(chart.bazi, {
+        hourKnown: true,
+        ...(topic === 'theo-nam' ? { targetYear: annualTargetYear } : {}),
+      });
+      if (dieuHau) {
+        crossCheck = {
+          ...crossCheck,
+          dieuHauNoteVi: dieuHau.summaryVi,
+          dieuHauSourceVi: dieuHau.sourceVi,
+        };
+        baziSources.add(dieuHau.sourceId);
+      }
+    }
 
     if (!baziEval.pendingSourceAudit && baziEval.sourceId) {
       baziSources.add(baziEval.sourceId);

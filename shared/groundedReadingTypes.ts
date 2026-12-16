@@ -49,7 +49,8 @@ export type EvidenceFactKind =
   | 'bazi_pillar'
   | 'bazi_hidden_stem'
   | 'bazi_strength'
-  | 'bazi_interaction';
+  | 'bazi_interaction'
+  | 'bazi_annual';
 
 export interface EvidenceFact {
   readonly factId: string;
@@ -123,6 +124,8 @@ export interface EvidenceCrossCheck {
   readonly baziSourceId: string;
   readonly baziSourceVi: string;
   readonly flipConditionVi: string;
+  readonly dieuHauNoteVi?: string;
+  readonly dieuHauSourceVi?: string;
 }
 
 export interface EvidenceUncertainty {
