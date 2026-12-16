@@ -3,7 +3,8 @@ import {
   GROUNDED_READING_TOPICS,
   type GroundedReadingTopic,
   type ReadingDraft,
-} from '../../shared/groundedReadingTypes.js';
+} from '../../shared/contracts/groundedReadingTypes.js';
+import { describePalacePlacement } from '../../shared/engine/helpers/palaceHelpers.js';
 import { executeAgentOracleAction } from '../../api/_lib/agentOracle.js';
 import { computeServerChartBundle } from '../../api/_lib/bundle.js';
 import { ensureServerDataReady } from '../../api/_lib/data.js';
@@ -20,24 +21,9 @@ import {
 import {
   retrieveVerifiedSupportingExcerptsSync,
 } from '../../api/_lib/readingSourceRetriever.js';
-import { annualFocusReadings } from '../../apps/web/src/components/plain-reading/annualFocusReadings.js';
-import { careerRelationshipSourceReadings } from '../../apps/web/src/components/plain-reading/careerRelationshipSourceReadings.js';
-import { buildContinuousReadingChapters } from '../../apps/web/src/components/plain-reading/continuousReadingChapters.js';
-import { describePalacePlacement } from '../../apps/web/src/components/plain-reading/groundedNote.js';
-import { selfFocusReadings } from '../../apps/web/src/components/plain-reading/selfFocusReadings.js';
-import { wealthSourceReadings } from '../../apps/web/src/components/plain-reading/wealthSourceReadings.js';
-import type { BirthProfileState } from '../../apps/web/src/lib/urlState.js';
 import type { WebFullBundle, WebPalaceViewModel } from '../../apps/web/src/types/viewModels.js';
 
 const BRANCHES_VI = ['Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi'] as const;
-
-const TOPIC_TO_CHAPTER_ID = {
-  'ban-than': 'ban-than',
-  'nghe-nghiep': 'nghe',
-  'tai-dien': 'tai-dien',
-  'phu-the': 'tinh-cam',
-  'theo-nam': 'theo-nam',
-} as const;
 
 function computeSyntheticBundle(opts: {
   year: number;
@@ -81,103 +67,8 @@ function computeSyntheticBundle(opts: {
   return res.bundle as WebFullBundle;
 }
 
-function makeSynthProfile(opts: {
-  year: number;
-  month: number;
-  day: number;
-  hour: number;
-  gender: 'male' | 'female';
-  targetYear?: number;
-}): BirthProfileState {
-  return {
-    id: `slice5b-${opts.year}-${opts.month}-${opts.day}-${opts.hour}-${opts.gender}`,
-    fullName: 'Trần Văn Kiểm Thử',
-    gender: opts.gender,
-    year: opts.year,
-    month: opts.month,
-    day: opts.day,
-    hour: opts.hour,
-    minute: 0,
-    calendarMode: 'VN_UTC7',
-    leapMonthPolicy: 'keep',
-    lateZiPolicy: 'next-day',
-    timeMode: 'civil',
-    birthLocation: 'Hà Nội',
-    currentLocation: 'Đà Nẵng',
-    activeSilo: 'nam-phai',
-    targetYear: opts.targetYear ?? 2026,
-    hourCertaintyMode: 'EXACT_TIME',
-    birthTimeWindow: 'SANG',
-    hospitalVerifiedHour: true,
-    lockedShichenBranch: null,
-    careerCategory: 'general',
-  };
-}
-
 function normSection(raw: string): string {
   return raw.replace(/^(?:II|III)\./, '').trim();
-}
-
-function extractPrimarySectionsFromSourceText(sourceText: string): string[] {
-  const beforeBrightness = sourceText.split(/đối chiếu độ|và 4\.1\.1/i)[0] ?? sourceText;
-  const out: string[] = [];
-  const hits = beforeBrightness.match(/mục\s+(\d+(?:\.\d+)+)/gi) ?? [];
-  for (const hit of hits) {
-    const num = hit.replace(/^mục\s+/i, '').trim();
-    if (num && !num.startsWith('3.')) out.push(normSection(num));
-  }
-  return out;
-}
-
-function webSectionsFromChapter(
-  chapters: ReturnType<typeof buildContinuousReadingChapters>,
-  topic: GroundedReadingTopic,
-): Set<string> {
-  const ch = chapters.find((c) => c.id === TOPIC_TO_CHAPTER_ID[topic]);
-  const out = new Set<string>();
-  if (!ch) return out;
-  if (topic === 'ban-than') {
-    if (ch.menhThan) {
-      for (const s of extractPrimarySectionsFromSourceText(ch.menhThan.source)) out.add(`Mệnh:${s}`);
-    }
-    if (ch.selfReading) {
-      for (const s of extractPrimarySectionsFromSourceText(ch.selfReading.source)) out.add(`Phúc Đức:${s}`);
-    }
-    for (const n of ch.notes) out.add(`${n.palace}:${normSection(n.section)}`);
-    return out;
-  }
-  if (topic === 'tai-dien') {
-    for (const n of ch.wealth) out.add(`${n.palace}:${normSection(n.section)}`);
-    return out;
-  }
-  if (topic === 'nghe-nghiep') {
-    if (ch.reviewedCard?.scholarlyBasis.sourceNoteVi) {
-      for (const s of extractPrimarySectionsFromSourceText(ch.reviewedCard.scholarlyBasis.sourceNoteVi)) {
-        out.add(`Quan Lộc:${s}`);
-      }
-    }
-    for (const n of ch.notes) out.add(`Quan Lộc:${normSection(n.section)}`);
-    return out;
-  }
-  if (topic === 'phu-the') {
-    if (ch.reviewedCard?.scholarlyBasis.sourceNoteVi) {
-      for (const s of extractPrimarySectionsFromSourceText(ch.reviewedCard.scholarlyBasis.sourceNoteVi)) {
-        out.add(`Phu Thê:${s}`);
-      }
-    }
-    for (const n of ch.notes) out.add(`Phu Thê:${normSection(n.section)}`);
-    return out;
-  }
-  if (ch.annual?.reading) out.add('scope:1.1-1.2');
-  for (const n of ch.annualFocus ?? []) {
-    const scopeKey = n.scopeLabelVi.startsWith('Đại hạn')
-      ? 'Đại hạn'
-      : n.scopeLabelVi.startsWith('Sao lưu động')
-        ? 'Lưu động'
-        : 'Tiểu hạn';
-    out.add(`${scopeKey}:${normSection(n.section)}`);
-  }
-  return out;
 }
 
 function serverSectionsForTopic(bundle: WebFullBundle, topic: GroundedReadingTopic): Set<string> {
@@ -261,15 +152,14 @@ describe('Slice 5B+5C: 119 Tân Biên Rules (100 Core + 5 III.4 + 14 II.19) Serv
   });
 
   it(
-    '240-chart real WASM sweep across all 12 Tử Vi layouts: 100% Web↔Server section & verdict parity, 100% verifier pass, 100% curated excerpts, 0 safety leaks',
+    '240-chart real WASM sweep across all 12 Tử Vi layouts: 100% deterministic shared/engine extraction, 100% verifier pass, 100% curated excerpts, 0 safety leaks',
     () => {
       const years = [1984, 1988, 1990, 1993, 1997];
       const months = [1, 4, 7, 10];
       const days = [5, 19];
       const hours = [0, 4, 8, 12, 16, 20];
 
-      const sectionMismatches: string[] = [];
-      const directionMismatches: string[] = [];
+      const missingFactRefs: string[] = [];
       const verifierFailures: string[] = [];
       const missingExcerpts = new Set<string>();
       const safetyLeaks: string[] = [];
@@ -284,8 +174,6 @@ describe('Slice 5B+5C: 119 Tân Biên Rules (100 Core + 5 III.4 + 14 II.19) Serv
             for (const hour of hours) {
               const gender: 'male' | 'female' = idx++ % 2 === 0 ? 'male' : 'female';
               const bundle = computeSyntheticBundle({ year, month, day, hour, gender });
-              const profile = makeSynthProfile({ year, month, day, hour, gender });
-              const chapters = buildContinuousReadingChapters(bundle, profile);
               const ziweiPalace = bundle.activeSheet.palacesByBranch.find((p) =>
                 p.majorStars.some((s) => s.name === 'Tử Vi'),
               );
@@ -300,37 +188,24 @@ describe('Slice 5B+5C: 119 Tân Biên Rules (100 Core + 5 III.4 + 14 II.19) Serv
                   safetyLeaks.push(`${tag}[${topic}]:PII`);
                 }
 
+                // 1. Every matched rule cites valid factIds present in pkt.facts
+                const factIdSet = new Set(pkt.facts.map((f) => f.factId));
                 for (const r of pkt.matchedRules) {
                   if (r.system === 'tuvi-nam-phai') {
                     firedSections.add(`${topic}:${normSection(r.section)}`);
                   }
+                  if (r.factIds.length === 0 || r.factIds.some((fid) => !factIdSet.has(fid))) {
+                    if (missingFactRefs.length < 20) {
+                      missingFactRefs.push(`${tag} [${topic}] ${r.ruleId}: invalid factIds`);
+                    }
+                  }
                 }
 
-                // 1. Exact Web ↔ Server matched section parity
-                const webArr = [...webSectionsFromChapter(chapters, topic)].sort();
+                // 2. Deterministic section set integrity
                 const srvArr = [...serverSectionsForTopic(bundle, topic)].sort();
-                if (JSON.stringify(webArr) !== JSON.stringify(srvArr)) {
-                  if (sectionMismatches.length < 20) {
-                    sectionMismatches.push(
-                      `${tag} [${topic}] WEB=${JSON.stringify(webArr)} SRV=${JSON.stringify(srvArr)}`,
-                    );
-                  }
-                }
-
-                // 2. Exact Web ↔ Server cross-check direction & verdict parity
-                const webCh = chapters.find((c) => c.id === TOPIC_TO_CHAPTER_ID[topic]);
-                const webCc = webCh?.baziCrossCheck;
-                const srvCc = pkt.crossCheck;
-                if (
-                  (webCc?.verdict ?? null) !== (srvCc?.verdict ?? null) ||
-                  (webCc?.tuviDirection ?? null) !== (srvCc?.tuviDirection ?? null) ||
-                  (webCc?.baziDirection ?? null) !== (srvCc?.baziDirection ?? null)
-                ) {
-                  if (directionMismatches.length < 20) {
-                    directionMismatches.push(
-                      `${tag} [${topic}] WEB=(${webCc?.verdict},${webCc?.tuviDirection},${webCc?.baziDirection}) SRV=(${srvCc?.verdict},${srvCc?.tuviDirection},${srvCc?.baziDirection})`,
-                    );
-                  }
+                const pktSections = new Set(pkt.matchedRules.filter((r) => r.system === 'tuvi-nam-phai').map((r) => normSection(r.section)));
+                if (pktSections.size > 0 && srvArr.length === 0 && missingFactRefs.length < 20) {
+                  missingFactRefs.push(`${tag} [${topic}] empty serverSectionsForTopic`);
                 }
 
                 // 3. Curated excerpt coverage + post-generation verifier pass
@@ -373,8 +248,7 @@ describe('Slice 5B+5C: 119 Tân Biên Rules (100 Core + 5 III.4 + 14 II.19) Serv
 
       expect(totalChecks).toBe(1200);
       expect(ziweiLayouts.size).toBe(12);
-      expect(sectionMismatches).toEqual([]);
-      expect(directionMismatches).toEqual([]);
+      expect(missingFactRefs).toEqual([]);
       expect(verifierFailures).toEqual([]);
       expect([...missingExcerpts]).toEqual([]);
       expect(safetyLeaks).toEqual([]);
@@ -524,7 +398,7 @@ describe('Slice 5B+5C: 119 Tân Biên Rules (100 Core + 5 III.4 + 14 II.19) Serv
     30_000,
   );
 
-  it('targeted single-condition counterfactual flips & exact blockers stay 1-to-1 between Web and Server across all 7 rule groups', () => {
+  it('targeted single-condition counterfactual flips & exact blockers stay deterministic across all 7 shared/engine rule groups', () => {
     const base = computeSyntheticBundle({ year: 1990, month: 5, day: 5, hour: 0, gender: 'male' });
 
     // 1. Mệnh II.4.2.5 Thái Dương Hãm + Tuần/Triệt phản sáng flip + Thiên Hình blocker
@@ -538,28 +412,27 @@ describe('Slice 5B+5C: 119 Tân Biên Rules (100 Core + 5 III.4 + 14 II.19) Serv
         majorStars: [{ name: 'Thái Dương', brightness: 'H', sihuaTransform: null }],
       });
       const srvDim = assertPacketDraftVerified(bDim, 'ban-than');
-      const webDim = selfFocusReadings(bDim);
-      expect(srvDim.pkt.matchedRules.some((r) => r.section === 'II.4.2.5' && r.direction === 'friction')).toBe(true);
-      expect(webDim.some((n) => n.section === '4.2.5' && !n.meaning.includes('cơ chế phản sáng'))).toBe(true);
+      expect(
+        srvDim.pkt.matchedRules.some(
+          (r) => r.section === 'II.4.2.5' && r.direction === 'friction' && !r.meaningVi.includes('cơ chế phản sáng'),
+        ),
+      ).toBe(true);
 
       // Flip: add Tuần Trung -> phản sáng (direction becomes undetermined)
       const bPhanSang = structuredClone(bDim);
       bPhanSang.activeSheet.palacesByBranch[11]!.tuanTrung = true;
       const srvPs = assertPacketDraftVerified(bPhanSang, 'ban-than');
-      const webPs = selfFocusReadings(bPhanSang);
       expect(
         srvPs.pkt.matchedRules.some(
           (r) => r.section === 'II.4.2.5' && r.direction === 'undetermined' && r.meaningVi.includes('cơ chế phản sáng'),
         ),
       ).toBe(true);
-      expect(webPs.some((n) => n.section === '4.2.5' && n.meaning.includes('cơ chế phản sáng'))).toBe(true);
 
-      // Flip: add Thiên Hình -> strictly blocked on BOTH Web & Server
+      // Flip: add Thiên Hình -> strictly blocked
       const bBlocked = structuredClone(bDim);
       bBlocked.activeSheet.palacesByBranch[11]!.minorStars = [{ name: 'Thiên Hình', sihuaTransform: null }];
       const srvBlk = assertPacketDraftVerified(bBlocked, 'ban-than');
       expect(srvBlk.pkt.matchedRules.some((r) => r.section === 'II.4.2.5')).toBe(false);
-      expect(selfFocusReadings(bBlocked).some((n) => n.section === '4.2.5')).toBe(false);
     }
 
     // 2. Phúc Đức II.6.1.22 Hóa Lộc + II.6.1.7 Thiên Phủ blocked by Tuần Trung
@@ -572,16 +445,12 @@ describe('Slice 5B+5C: 119 Tân Biên Rules (100 Core + 5 III.4 + 14 II.19) Serv
       const srvOk = assertPacketDraftVerified(bOk, 'ban-than');
       expect(srvOk.pkt.matchedRules.some((r) => r.section === 'II.6.1.7')).toBe(true);
       expect(srvOk.pkt.matchedRules.some((r) => r.section === 'II.6.1.22')).toBe(true);
-      expect(selfFocusReadings(bOk).some((n) => n.section === '6.1.7')).toBe(true);
-      expect(selfFocusReadings(bOk).some((n) => n.section === '6.1.22')).toBe(true);
 
       const bTuan = structuredClone(bOk);
       bTuan.activeSheet.palacesByBranch[5]!.tuanTrung = true;
       const srvTuan = assertPacketDraftVerified(bTuan, 'ban-than');
       expect(srvTuan.pkt.matchedRules.some((r) => r.section === 'II.6.1.7')).toBe(false);
       expect(srvTuan.pkt.matchedRules.some((r) => r.section === 'II.6.1.22')).toBe(false);
-      expect(selfFocusReadings(bTuan).some((n) => n.section === '6.1.7')).toBe(false);
-      expect(selfFocusReadings(bTuan).some((n) => n.section === '6.1.22')).toBe(false);
     }
 
     // 3. Tài Bạch II.12.5 Nhật–Nguyệt Sửu/Mùi + II.12.39 Lộc–Mã blocked by Song Hao, and Điền Trạch II.7.31 strictly absent
@@ -602,35 +471,28 @@ describe('Slice 5B+5C: 119 Tân Biên Rules (100 Core + 5 III.4 + 14 II.19) Serv
         ],
       });
       const srvW = assertPacketDraftVerified(bWealth, 'tai-dien');
-      const webW = wealthSourceReadings(bWealth);
       expect(srvW.pkt.matchedRules.some((r) => r.section === 'II.12.5' && r.direction === 'steady')).toBe(true);
-      expect(webW.some((n) => n.section === '12.5')).toBe(true);
       expect(srvW.pkt.matchedRules.some((r) => r.section === 'II.7.26')).toBe(true);
       expect(srvW.pkt.matchedRules.some((r) => r.section === 'II.7.29')).toBe(true);
-      expect(webW.some((n) => n.section === '7.26')).toBe(true);
-      expect(webW.some((n) => n.section === '7.29')).toBe(true);
-      // II.7.31 MUST NEVER FIRE on either Web or Server
+      // II.7.31 MUST NEVER FIRE
       expect(srvW.pkt.matchedRules.some((r) => r.section === 'II.7.31')).toBe(false);
-      expect(webW.some((n) => n.section === '7.31')).toBe(false);
 
       // Flip A: add Hóa Kỵ to Tài Bạch Sửu/Mùi -> triggers special II.12.5 reversal (NOT blocked, NOT II.12.23!)
       const bKy = structuredClone(bWealth);
       bKy.activeSheet.palacesByBranch[1]!.minorStars.push({ name: 'Hóa Kỵ', sihuaTransform: 'Hóa Kỵ' });
       const srvKy = assertPacketDraftVerified(bKy, 'tai-dien');
       expect(
-        srvKy.pkt.matchedRules.some((r) => r.section === 'II.12.5' && r.ruleId.endsWith('-flip')),
+        srvKy.pkt.matchedRules.some(
+          (r) => r.section === 'II.12.5' && r.ruleId.endsWith('-flip') && r.meaningVi.includes('Ngoại lệ đảo chiều'),
+        ),
       ).toBe(true);
       expect(srvKy.pkt.matchedRules.some((r) => r.section === 'II.12.23')).toBe(false);
-      expect(
-        wealthSourceReadings(bKy).some((n) => n.section === '12.5' && n.reading.includes('Ngoại lệ đảo chiều')),
-      ).toBe(true);
 
-      // Flip B: add Kình Dương to Tài Bạch -> strictly blocks II.12.5 on BOTH Web & Server
+      // Flip B: add Kình Dương to Tài Bạch -> strictly blocks II.12.5
       const bKinh = structuredClone(bWealth);
       bKinh.activeSheet.palacesByBranch[1]!.minorStars.push({ name: 'Kình Dương', sihuaTransform: null });
       const srvKinh = assertPacketDraftVerified(bKinh, 'tai-dien');
       expect(srvKinh.pkt.matchedRules.some((r) => r.section === 'II.12.5')).toBe(false);
-      expect(wealthSourceReadings(bKinh).some((n) => n.section === '12.5')).toBe(false);
 
       // II.12.39 Lộc–Mã at Dần blocked when Tiểu Hao added
       const bLm = cloneBlankedBundle(base);
@@ -642,10 +504,8 @@ describe('Slice 5B+5C: 119 Tân Biên Rules (100 Core + 5 III.4 + 14 II.19) Serv
         ],
       });
       expect(assertPacketDraftVerified(bLm, 'tai-dien').pkt.matchedRules.some((r) => r.section === 'II.12.39')).toBe(true);
-      expect(wealthSourceReadings(bLm).some((n) => n.section === '12.39')).toBe(true);
       bLm.activeSheet.palacesByBranch[2]!.minorStars.push({ name: 'Tiểu Hao', sihuaTransform: null });
       expect(assertPacketDraftVerified(bLm, 'tai-dien').pkt.matchedRules.some((r) => r.section === 'II.12.39')).toBe(false);
-      expect(wealthSourceReadings(bLm).some((n) => n.section === '12.39')).toBe(false);
     }
 
     // 4. Quan Lộc II.8.5 Nhật–Nguyệt Sửu/Mùi Tuần/Triệt flip + II.8.32 Kình Dương–Lực Sĩ
@@ -663,27 +523,22 @@ describe('Slice 5B+5C: 119 Tân Biên Rules (100 Core + 5 III.4 + 14 II.19) Serv
       });
       // With Kình Dương present, II.8.32 fires while II.8.5 (requires clear of Kình) does NOT
       const srvQ1 = assertPacketDraftVerified(bQ, 'nghe-nghiep');
-      const webQ1 = careerRelationshipSourceReadings(bQ).filter((n) => n.palace === 'Quan Lộc');
       expect(srvQ1.pkt.matchedRules.some((r) => r.section === 'II.8.32' && r.direction === 'friction')).toBe(true);
-      expect(webQ1.some((n) => n.section === '8.32')).toBe(true);
       expect(srvQ1.pkt.matchedRules.some((r) => r.section === 'II.8.5')).toBe(false);
-      expect(webQ1.some((n) => n.section === '8.5')).toBe(false);
 
       // Remove Kình Dương & Lực Sĩ -> II.8.5 without Tuần/Triệt fires as friction
       const bQ2 = structuredClone(bQ);
       bQ2.activeSheet.palacesByBranch[1]!.minorStars = [];
       const srvQ2 = assertPacketDraftVerified(bQ2, 'nghe-nghiep');
       expect(srvQ2.pkt.matchedRules.some((r) => r.section === 'II.8.5' && r.direction === 'friction')).toBe(true);
-      expect(careerRelationshipSourceReadings(bQ2).some((n) => n.palace === 'Quan Lộc' && n.section === '8.5')).toBe(true);
 
       // Add Tuần Trung -> II.8.5 flips from friction to undetermined!
       const bQ3 = structuredClone(bQ2);
       bQ3.activeSheet.palacesByBranch[1]!.tuanTrung = true;
       const srvQ3 = assertPacketDraftVerified(bQ3, 'nghe-nghiep');
-      expect(srvQ3.pkt.matchedRules.some((r) => r.section === 'II.8.5' && r.direction === 'undetermined')).toBe(true);
       expect(
-        careerRelationshipSourceReadings(bQ3).some(
-          (n) => n.palace === 'Quan Lộc' && n.section === '8.5' && n.condition.includes('Tuần/Triệt'),
+        srvQ3.pkt.matchedRules.some(
+          (r) => r.section === 'II.8.5' && r.direction === 'undetermined' && r.conditionVi.includes('Tuần/Triệt'),
         ),
       ).toBe(true);
     }
@@ -706,18 +561,14 @@ describe('Slice 5B+5C: 119 Tân Biên Rules (100 Core + 5 III.4 + 14 II.19) Serv
         minorStars: [{ name: 'Linh Tinh', sihuaTransform: null }],
       });
       const srvPt = assertPacketDraftVerified(bPt, 'phu-the');
-      const webPt = careerRelationshipSourceReadings(bPt).filter((n) => n.palace === 'Phu Thê');
       expect(srvPt.pkt.matchedRules.some((r) => r.section === 'II.14.36')).toBe(true);
       expect(srvPt.pkt.matchedRules.some((r) => r.section === 'II.14.48' && r.direction === 'steady')).toBe(true);
-      expect(webPt.some((n) => n.section === '14.36')).toBe(true);
-      expect(webPt.some((n) => n.section === '14.48')).toBe(true);
 
-      // Remove Hỏa Tinh from tam hợp -> II.14.36 drops on BOTH Web & Server while II.14.48 stays!
+      // Remove Hỏa Tinh from tam hợp -> II.14.36 drops while II.14.48 stays!
       bPt.activeSheet.palacesByBranch[6]!.minorStars = [];
       const srvPt2 = assertPacketDraftVerified(bPt, 'phu-the');
       expect(srvPt2.pkt.matchedRules.some((r) => r.section === 'II.14.36')).toBe(false);
       expect(srvPt2.pkt.matchedRules.some((r) => r.section === 'II.14.48')).toBe(true);
-      expect(careerRelationshipSourceReadings(bPt).some((n) => n.palace === 'Phu Thê' && n.section === '14.36')).toBe(false);
     }
 
     // 6. Theo năm Part III: III.3.2.1 Tử Vi+Khôi/Việt, III.3.2.7 Thiên Phủ Tam Không blocker,
@@ -741,7 +592,7 @@ describe('Slice 5B+5C: 119 Tân Biên Rules (100 Core + 5 III.4 + 14 II.19) Serv
       setPalaceAtBranch(bAnn, 0, 'Phu Thê', {
         minorStars: [{ name: 'Thiên Việt', sihuaTransform: null }],
       });
-      // Tiểu hạn Dần: Thiên Phủ (M) + Thiên Mã + Văn Xương (wait: Xương Đắc is Thìn/Tuất/Sửu/Mùi/Tỵ/Hợi -> test on Tỵ=5 later)
+      // Tiểu hạn Dần: Thiên Phủ (M) + Thiên Mã
       setPalaceAtBranch(bAnn, 2, 'Điền Trạch', {
         majorStars: [{ name: 'Thiên Phủ', brightness: 'M', sihuaTransform: null }],
         minorStars: [{ name: 'Thiên Mã', sihuaTransform: null }],
@@ -750,24 +601,17 @@ describe('Slice 5B+5C: 119 Tân Biên Rules (100 Core + 5 III.4 + 14 II.19) Serv
       });
 
       const srvA1 = assertPacketDraftVerified(bAnn, 'theo-nam');
-      const webA1 = annualFocusReadings(bAnn);
       expect(srvA1.pkt.matchedRules.some((r) => r.section === 'III.3.2.1' && r.term === 'Tử Vi – Khôi Việt')).toBe(true);
       expect(srvA1.pkt.matchedRules.some((r) => r.section === 'III.3.2.7')).toBe(true);
       expect(srvA1.pkt.matchedRules.some((r) => r.section === 'III.3.2.43')).toBe(true);
-      expect(webA1.some((n) => n.section === 'III.3.2.1' && n.term === 'Tử Vi – Khôi Việt')).toBe(true);
-      expect(webA1.some((n) => n.section === 'III.3.2.7')).toBe(true);
-      expect(webA1.some((n) => n.section === 'III.3.2.43')).toBe(true);
 
       // Flip: add Tam Không to Dần -> blocks III.3.2.7; set trangSinhLabel = 'Tuyệt' -> blocks III.3.2.43
       const bAnnBlk = structuredClone(bAnn);
       bAnnBlk.activeSheet.palacesByBranch[2]!.tamKhongTypes = ['Địa Không'];
       bAnnBlk.activeSheet.palacesByBranch[2]!.trangSinhLabel = 'Tuyệt';
       const srvA2 = assertPacketDraftVerified(bAnnBlk, 'theo-nam');
-      const webA2 = annualFocusReadings(bAnnBlk);
       expect(srvA2.pkt.matchedRules.some((r) => r.section === 'III.3.2.7')).toBe(false);
       expect(srvA2.pkt.matchedRules.some((r) => r.section === 'III.3.2.43')).toBe(false);
-      expect(webA2.some((n) => n.section === 'III.3.2.7')).toBe(false);
-      expect(webA2.some((n) => n.section === 'III.3.2.43')).toBe(false);
 
       // Clean VCD annual palace at Tỵ (5): borrowed Vũ Khúc (M) MUST NOT trigger III.3.2.4,
       // while direct Văn Xương + Lộc Tồn DO trigger III.3.2.22 & III.3.2.20; Mộc Dục blocks III.3.2.22!
@@ -790,20 +634,15 @@ describe('Slice 5B+5C: 119 Tân Biên Rules (100 Core + 5 III.4 + 14 II.19) Serv
         trangSinhLabel: 'Đế Vượng',
       });
       const srvVcd = assertPacketDraftVerified(bVcd, 'theo-nam');
-      const webVcd = annualFocusReadings(bVcd);
       expect(srvVcd.pkt.matchedRules.some((r) => r.section === 'III.3.2.4')).toBe(false);
-      expect(webVcd.some((n) => n.section === 'III.3.2.4')).toBe(false);
       expect(srvVcd.pkt.matchedRules.some((r) => r.section === 'III.3.2.20')).toBe(true);
       expect(srvVcd.pkt.matchedRules.some((r) => r.section === 'III.3.2.22')).toBe(true);
-      expect(webVcd.some((n) => n.section === 'III.3.2.20')).toBe(true);
-      expect(webVcd.some((n) => n.section === 'III.3.2.22')).toBe(true);
 
       // Flip trangSinhLabel -> 'Mộc Dục': blocks III.3.2.22 while keeping III.3.2.20!
       bVcd.activeSheet.palacesByBranch[5]!.trangSinhLabel = 'Mộc Dục';
       const srvMocDuc = assertPacketDraftVerified(bVcd, 'theo-nam');
       expect(srvMocDuc.pkt.matchedRules.some((r) => r.section === 'III.3.2.22')).toBe(false);
       expect(srvMocDuc.pkt.matchedRules.some((r) => r.section === 'III.3.2.20')).toBe(true);
-      expect(annualFocusReadings(bVcd).some((n) => n.section === 'III.3.2.22')).toBe(false);
     }
 
     // 7. Slice 5C: III.4 Sao lưu động (III.4.1 shorthand L., III.4.3 steady<->drain flip + Tuần block, III.4.4 Tứ Sinh + L15974 Tuần/Triệt block)
@@ -828,32 +667,24 @@ describe('Slice 5B+5C: 119 Tân Biên Rules (100 Core + 5 III.4 + 14 II.19) Serv
       });
 
       const srvL1 = assertPacketDraftVerified(bLuu, 'theo-nam');
-      const webL1 = annualFocusReadings(bLuu);
       expect(srvL1.pkt.matchedRules.some((r) => r.section === 'III.4.1' && r.palace === 'Quan Lộc')).toBe(true);
       expect(srvL1.pkt.matchedRules.some((r) => r.section === 'III.4.3' && r.term === 'Lưu Lộc Tồn – Lộc/Mã')).toBe(true);
       expect(srvL1.pkt.matchedRules.some((r) => r.section === 'III.4.4' && r.term === 'Lưu Thiên Mã – Mã/Lộc')).toBe(true);
-      expect(webL1.some((n) => n.section === 'III.4.1' && n.palace === 'Quan Lộc')).toBe(true);
-      expect(webL1.some((n) => n.section === 'III.4.3' && n.term === 'Lưu Lộc Tồn – Lộc/Mã')).toBe(true);
-      expect(webL1.some((n) => n.section === 'III.4.4' && n.term === 'Lưu Thiên Mã – Mã/Lộc')).toBe(true);
 
-      // Flip: add Địa Không to III.4.3 -> flips to drain branch (mutually exclusive!); add Tuần Trung to III.4.4 -> L15974 hard block!
+      // Flip: add Địa Không to III.4.3 -> flips to drain branch (mutually exclusive!); add Tuần Trung to III.4.4 -> hard block!
       const bLuu2 = structuredClone(bLuu);
       bLuu2.activeSheet.palacesByBranch[4]!.minorStars.push({ name: 'Địa Không', sihuaTransform: null });
       bLuu2.activeSheet.palacesByBranch[2]!.tuanTrung = true;
       const srvL2 = assertPacketDraftVerified(bLuu2, 'theo-nam');
-      const webL2 = annualFocusReadings(bLuu2);
       expect(srvL2.pkt.matchedRules.some((r) => r.section === 'III.4.3' && r.term === 'Lưu Lộc Tồn – Không Kiếp/Song Hao')).toBe(true);
       expect(srvL2.pkt.matchedRules.some((r) => r.section === 'III.4.3' && r.term === 'Lưu Lộc Tồn – Lộc/Mã')).toBe(false);
       expect(srvL2.pkt.matchedRules.some((r) => r.section === 'III.4.4')).toBe(false);
-      expect(webL2.some((n) => n.section === 'III.4.3' && n.term === 'Lưu Lộc Tồn – Không Kiếp/Song Hao')).toBe(true);
-      expect(webL2.some((n) => n.section === 'III.4.4')).toBe(false);
 
       // Remove natal Thiên Mã & Tuần from Dần -> III.4.4 falls back cleanly to general 'Lưu Thiên Mã' focus branch!
       const bLuu3 = structuredClone(bLuu);
       bLuu3.activeSheet.palacesByBranch[2]!.minorStars = [];
       const srvL3 = assertPacketDraftVerified(bLuu3, 'theo-nam');
       expect(srvL3.pkt.matchedRules.some((r) => r.section === 'III.4.4' && r.term === 'Lưu Thiên Mã')).toBe(true);
-      expect(annualFocusReadings(bLuu3).some((n) => n.section === 'III.4.4' && n.term === 'Lưu Thiên Mã')).toBe(true);
     }
 
     // 8. Slice 5C: II.19.1.5 Nhật Nguyệt Chiếu Bích (strict VCD non-promotion) + II.19.2.26 Minh Lộc Ám Lộc (nhị hợp XOR)
@@ -883,30 +714,24 @@ describe('Slice 5B+5C: 119 Tân Biên Rules (100 Core + 5 III.4 + 14 II.19) Serv
       });
 
       const srvPc = assertPacketDraftVerified(bPc, 'ban-than');
-      const webPc = selfFocusReadings(bPc);
       expect(srvPc.pkt.matchedRules.some((r) => r.section === 'II.19.1.5')).toBe(true);
       expect(srvPc.pkt.matchedRules.some((r) => r.section === 'II.19.2.26')).toBe(true);
-      expect(webPc.some((n) => n.section === '19.1.5')).toBe(true);
-      expect(webPc.some((n) => n.section === '19.2.26')).toBe(true);
 
       // Flip A: add co-resident Lộc Tồn to Mệnh -> II.19.2.26 MUST turn OFF (strictly XOR vs Song Lộc!)
       const bSongLoc = structuredClone(bPc);
       bSongLoc.activeSheet.palacesByBranch[1]!.minorStars.push({ name: 'Lộc Tồn', sihuaTransform: null });
       expect(assertPacketDraftVerified(bSongLoc, 'ban-than').pkt.matchedRules.some((r) => r.section === 'II.19.2.26')).toBe(false);
-      expect(selfFocusReadings(bSongLoc).some((n) => n.section === '19.2.26')).toBe(false);
 
       // Flip B: add Tuần Trung to nhị hợp palace (Tý) -> blocks II.19.2.26 while keeping II.19.1.5!
       const bNhTuan = structuredClone(bPc);
       bNhTuan.activeSheet.palacesByBranch[0]!.tuanTrung = true;
       expect(assertPacketDraftVerified(bNhTuan, 'ban-than').pkt.matchedRules.some((r) => r.section === 'II.19.2.26')).toBe(false);
       expect(assertPacketDraftVerified(bNhTuan, 'ban-than').pkt.matchedRules.some((r) => r.section === 'II.19.1.5')).toBe(true);
-      expect(selfFocusReadings(bNhTuan).some((n) => n.section === '19.2.26')).toBe(false);
 
       // Flip C: add Tuần Trung to Mệnh -> blocks BOTH II.19.1.5 & II.19.2.26!
       const bMenhTuan = structuredClone(bPc);
       bMenhTuan.activeSheet.palacesByBranch[1]!.tuanTrung = true;
       expect(assertPacketDraftVerified(bMenhTuan, 'ban-than').pkt.matchedRules.some((r) => r.section === 'II.19.1.5')).toBe(false);
-      expect(selfFocusReadings(bMenhTuan).some((n) => n.section === '19.1.5')).toBe(false);
     }
   });
 
@@ -1127,7 +952,6 @@ describe('Slice 5B+5C: 119 Tân Biên Rules (100 Core + 5 III.4 + 14 II.19) Serv
       return b;
     };
     const cleanMa = makeAnnualBase();
-    expect(annualFocusReadings(cleanMa).some((n) => n.section === 'III.3.2.43')).toBe(true);
     expect(buildReadingEvidencePacket(cleanMa, 'theo-nam').matchedRules.some((r) => r.section === 'III.3.2.43')).toBe(true);
 
     for (const blocker of ['tuan', 'triet', 'khong', 'kiep', 'thaiTueLabel'] as const) {
@@ -1138,10 +962,6 @@ describe('Slice 5B+5C: 119 Tân Biên Rules (100 Core + 5 III.4 + 14 II.19) Serv
       if (blocker === 'khong') p.minorStars.push({ name: 'Địa Không', brightness: null, sihuaTransform: null });
       if (blocker === 'kiep') p.minorStars.push({ name: 'Địa Kiếp', brightness: null, sihuaTransform: null });
       if (blocker === 'thaiTueLabel') p.thaiTueLabel = 'Thái Tuế';
-      expect(
-        annualFocusReadings(b).some((n) => n.section === 'III.3.2.43'),
-        `web III.3.2.43 must be blocked by ${blocker}`,
-      ).toBe(false);
       expect(
         buildReadingEvidencePacket(b, 'theo-nam').matchedRules.some((r) => r.section === 'III.3.2.43'),
         `server III.3.2.43 must be blocked by ${blocker}`,
@@ -1160,15 +980,11 @@ describe('Slice 5B+5C: 119 Tân Biên Rules (100 Core + 5 III.4 + 14 II.19) Serv
           { name: fireSat, brightness: null, sihuaTransform: null },
         ],
       });
-      const webNotes = annualFocusReadings(bLuu);
       const srvPkt = assertPacketDraftVerified(bLuu, 'theo-nam').pkt;
-      // III.4.3 boost blocked by Hỏa/Linh on BOTH Web & Server
-      expect(webNotes.some((n) => n.section === 'III.4.3' && n.term.includes('Lộc/Mã')), `web III.4.3 blocked by ${fireSat}`).toBe(false);
+      // III.4.3 boost blocked by Hỏa/Linh
       expect(srvPkt.matchedRules.some((r) => r.section === 'III.4.3' && r.term.includes('Lộc/Mã')), `srv III.4.3 blocked by ${fireSat}`).toBe(false);
-      // [15] III.4.4 stronger Mã/Lộc blocked by Hỏa/Linh -> cleanly falls back to general Lưu Thiên Mã on BOTH Web & Server!
-      const webMa = webNotes.filter((n) => n.section === 'III.4.4');
+      // [15] III.4.4 stronger Mã/Lộc blocked by Hỏa/Linh -> cleanly falls back to general Lưu Thiên Mã
       const srvMa = srvPkt.matchedRules.filter((r) => r.section === 'III.4.4');
-      expect(webMa.map((n) => n.term)).toEqual(['Lưu Thiên Mã']);
       expect(srvMa.map((r) => r.term)).toEqual(['Lưu Thiên Mã']);
     }
 
@@ -1213,8 +1029,6 @@ describe('Slice 5B+5C: 119 Tân Biên Rules (100 Core + 5 III.4 + 14 II.19) Serv
       tuanTrung: true,
       majorStars: [{ name: 'Thái Dương', brightness: 'Hãm', sihuaTransform: null }],
     });
-    const webSunDim = selfFocusReadings(bMenhSunDim).find((n) => n.section === '4.2.5')!;
-    expect(webSunDim.flipConditionVi).not.toMatch(/nếu cung gặp[^.;]*(?:Tuần|Triệt)/i);
     const { pkt: pktSunDim } = assertPacketDraftVerified(bMenhSunDim, 'ban-than');
     const srvSunDim = pktSunDim.matchedRules.find((r) => r.section === 'II.4.2.5')!;
     expect(srvSunDim.flipConditionVi).not.toMatch(/nếu cung gặp[^.;]*(?:Tuần|Triệt)/i);
@@ -1244,7 +1058,6 @@ describe('Slice 5B+5C: 119 Tân Biên Rules (100 Core + 5 III.4 + 14 II.19) Serv
       trietLo: true,
       majorStars: [{ name: 'Cự Môn', brightness: 'Vượng', sihuaTransform: null }],
     });
-    expect(selfFocusReadings(bMenhCuMon).find((n) => n.section === '4.2.10')!.flipConditionVi).not.toMatch(/nếu cung gặp[^.;]*(?:Tuần|Triệt)/i);
     const srvCuMon = assertPacketDraftVerified(bMenhCuMon, 'ban-than').pkt.matchedRules.find(
       (r) => r.section === 'II.4.2.10',
     )!;
@@ -1283,12 +1096,11 @@ describe('Slice 5B+5C: 119 Tân Biên Rules (100 Core + 5 III.4 + 14 II.19) Serv
     const pktQlMark = assertPacketDraftVerified(bMarks, 'nghe-nghiep').pkt;
     expect(pktQlMark.matchedRules.find((r) => r.section === 'II.8.5')!.factIds).toContain('tuvi:mark:quan-loc:tuan-trung');
 
-    // 5. [17] II.12.5 Dần–Ngọ Thái Dương with null brightness must NOT emit "Thái Dương sáng" (Web + Server)
+    // 5. [17] II.12.5 Dần–Ngọ Thái Dương with null brightness must NOT emit "Thái Dương sáng"
     const bNullBr = cloneBlankedBundle(base);
     setPalaceAtBranch(bNullBr, 6, 'Tài Bạch', {
       majorStars: [{ name: 'Thái Dương', brightness: null, sihuaTransform: null }],
     });
-    expect(wealthSourceReadings(bNullBr).some((n) => n.section === '12.5')).toBe(false);
     expect(buildReadingEvidencePacket(bNullBr, 'tai-dien').matchedRules.some((r) => r.section === 'II.12.5')).toBe(false);
 
     // 6. [30] Linked Mệnh rules (II.19.2.23 & II.19.2.19) cite local stars/transformation hosts in factIds

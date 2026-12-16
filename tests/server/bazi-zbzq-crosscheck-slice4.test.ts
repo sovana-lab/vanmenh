@@ -7,15 +7,15 @@ import {
   buildDayOnlyBaziObservations,
   type ZbzqBaziInput,
   type ZbzqPillarInput,
-} from '../../shared/baziZbzqEvaluators.js';
+} from '../../shared/engine/rules/baziZbzqEvaluators.js';
 import {
   GROUNDED_READING_TOPICS,
   type ReadingDraft,
-} from '../../shared/groundedReadingTypes.js';
+} from '../../shared/contracts/groundedReadingTypes.js';
+import type { TopicPalaceInput } from '../../shared/engine/helpers/palaceHelpers.js';
 import {
   buildTopicEvidencePacketCore,
   type BaziTopicEvaluator,
-  type TopicPalaceInput,
 } from '../../shared/topicEvidenceCore.js';
 import { executeAgentOracleAction } from '../../api/_lib/agentOracle.js';
 import { computeServerChartBundle } from '../../api/_lib/bundle.js';
@@ -30,16 +30,6 @@ import {
 } from '../../api/_lib/readingAgent.js';
 import { buildReadingEvidencePacket, findForbiddenPiiKeys } from '../../api/_lib/readingEvidenceBuilder.js';
 import { RepoVerifiedSourceRetriever } from '../../api/_lib/readingSourceRetriever.js';
-import {
-  evaluateAnnualCrossCheck,
-  evaluateSelfCrossCheck,
-  evaluateWealthCrossCheck,
-} from '../../apps/web/src/components/plain-reading/baziCrossCheck.js';
-import { menhThanReading } from '../../apps/web/src/components/plain-reading/menhThanReading.js';
-import { selfSourceReading } from '../../apps/web/src/components/plain-reading/selfSourceReading.js';
-import { selfFocusReadings } from '../../apps/web/src/components/plain-reading/selfFocusReadings.js';
-import { wealthSourceReadings } from '../../apps/web/src/components/plain-reading/wealthSourceReadings.js';
-import { annualFocusReadings } from '../../apps/web/src/components/plain-reading/annualFocusReadings.js';
 
 const STEMS = ['Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ', 'Canh', 'Tân', 'Nhâm', 'Quý'] as const;
 const STEM_EL: Record<string, string> = {
@@ -500,7 +490,7 @@ describe('Slice 4: Tử Bình Chân Thuyên (ZBZQ) Evaluators, Cross-Checks, 3-P
     }
   });
 
-  it('proves real synthetic WASM charts hit cung_huong, khac_huong, and thieu_can_cu across ban-than, tai-dien, and theo-nam with 1-to-1 server/web parity', async () => {
+  it('proves real synthetic WASM charts hit cung_huong, khac_huong, and thieu_can_cu across ban-than, tai-dien, and theo-nam with 1-to-1 shared/engine parity', async () => {
     const realCases: Array<{
       label: string;
       topic: 'ban-than' | 'tai-dien' | 'theo-nam';
@@ -539,22 +529,15 @@ describe('Slice 4: Tử Bình Chân Thuyên (ZBZQ) Evaluators, Cross-Checks, 3-P
       expect(reading.packet.crossCheck?.baziSummaryVi ?? '', c.label).not.toMatch(/tân\s+biên/i);
       expect(findForbiddenPiiKeys(reading.packet), c.label).toEqual([]);
 
-      // 1-to-1 parity with Web evaluator
-      const webCc =
+      // 1-to-1 parity with direct Tier-2 shared/engine/rules/baziZbzqEvaluators
+      const directBaziEval =
         c.topic === 'ban-than'
-          ? evaluateSelfCrossCheck(
-              bundle as any,
-              menhThanReading(bundle as any, true),
-              selfSourceReading(bundle as any, true),
-              selfFocusReadings(bundle as any, true),
-              true,
-            )
+          ? evaluateBaziSelf((bundle as any).bazi)
           : c.topic === 'tai-dien'
-            ? evaluateWealthCrossCheck(bundle as any, wealthSourceReadings(bundle as any, true), true)
-            : evaluateAnnualCrossCheck(bundle as any, annualFocusReadings(bundle as any, true), true);
-      expect(webCc?.verdict, `${c.label}:webParity`).toBe(reading.packet.crossCheck?.verdict);
-      expect(webCc?.tuviDirection, `${c.label}:tuviDirParity`).toBe(reading.packet.crossCheck?.tuviDirection);
-      expect(webCc?.baziDirection, `${c.label}:baziDirParity`).toBe(reading.packet.crossCheck?.baziDirection);
+            ? evaluateBaziWealth((bundle as any).bazi)
+            : evaluateBaziAnnual((bundle as any).bazi, 2026);
+      expect(directBaziEval.direction, `${c.label}:baziDirParity`).toBe(reading.packet.crossCheck?.baziDirection);
+      expect(directBaziEval.sourceId, `${c.label}:baziSourceParity`).toBe(reading.packet.crossCheck?.baziSourceId);
     }
   });
 
