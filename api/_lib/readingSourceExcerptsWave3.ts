@@ -160,7 +160,7 @@ export const WAVE3_CURATED_EXCERPTS: readonly CuratedExcerptDef[] = [
     system: 'tuvi-nam-phai',
     sourceId: 'TB-II.7.14-KINH',
     sourceLabelVi: TB,
-    locatorVi: 'Phần II, mục 7.14 (Kình Dương cung Điền Trạch)',
+    locatorVi: 'Phần II, mục 7.14 (Kình Dương cung Điền Trạch — đánh trùng số mục trong bản in 1956)',
     topics: ['tai-dien'],
     excerptVi:
       'Mục 7.14 (Kình Dương tại Điền Trạch, sạch Tuần/Triệt) phân 3 nhánh: Đắc địa Tứ Mộ (trước biến động sau tự dựng vững), Hãm địa (khó giữ lâu bền) và hội Không/Kiếp (rủi ro hao tán nhà đất).',

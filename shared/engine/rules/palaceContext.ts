@@ -156,7 +156,7 @@ function directNotes(p: Place, name: string, local: ReturnType<typeof inspect>):
     case 'Thiên Di':
       if (has('Tả Phụ', 'Hữu Bật', 'Địa Không', 'Địa Kiếp'))
         out.unshift(['10.28', 'Sách lưu ý trở ngại do người ngoài gây ra. Khi hợp tác với người mới, hãy kiểm tra thông tin và cam kết.']);
-      if (sunMoon && (has('Hóa Kỵ') || p.tuanTrung))
+      if (sunMoon && (has('Hóa Kỵ') || p.tuanTrung || p.trietLo))
         out.unshift(['10.5', 'Trong trường hợp này, môi trường bên ngoài có thể giúp bạn được ghi nhận nhiều hơn.']);
       if (moonPlan) add('10.6', dan ? 'Công việc bên ngoài có thể thuận lợi nhưng vẫn có sự cạnh tranh. Hãy cân nhắc thời gian xa nhà.' : 'Bạn có thể tạo thiện cảm khi làm việc với khách hàng mới.');
       if (dual('Vũ Khúc', 'Thiên Phủ') && [0, 6].includes(p.branchIndex)) add('10.7', 'Khi bước vào môi trường mới, bạn có thể được người khác tin cậy và hỗ trợ.');
@@ -166,7 +166,7 @@ function directNotes(p: Place, name: string, local: ReturnType<typeof inspect>):
       if (desire || integrity) add(desire ? '10.9' : '10.2', 'Khi ra ngoài làm việc, bạn có thể gặp người sẵn lòng hỗ trợ.');
       if (!pair && (tiger || (seven && major('Tử Vi')))) add('10.13', 'Khi ra ngoài, lời nói của bạn có thể có trọng lượng trong nhóm.');
       if (rat || blades) add(rat ? '10.13' : '10.14', 'Được chú ý khi ra ngoài chưa bảo đảm mọi cuộc gặp đều thuận lợi.');
-      if (blocked && !(sunMoon && p.tuanTrung)) add('10.27', 'Khi đổi môi trường, hãy chừa thời gian cho những việc ngoài dự tính.');
+      if (blocked && !(sunMoon && (p.tuanTrung || p.trietLo))) add('10.27', 'Khi đổi môi trường, hãy chừa thời gian cho những việc ngoài dự tính.');
       break;
     case 'Tật Ách':
       if (blocked || seven) add(blocked ? '11.1.10' : '11.2.11', 'Lá số không thể xác định bệnh hay bảo đảm sức khỏe.');
@@ -397,7 +397,7 @@ export function palaceContext(
   }
   const helpfulBlock = !!local.flags && (
     (brightLights && (name === 'Quan Lộc' || (name === 'Điền Trạch' && !(p.tuanTrung && p.trietLo)))) ||
-    (solarPair && name === 'Thiên Di' && !!p.tuanTrung && !p.trietLo) ||
+    (solarPair && name === 'Thiên Di' && (!!p.tuanTrung || !!p.trietLo)) ||
     (solarPair && ['Mệnh', 'Quan Lộc', 'Tài Bạch'].includes(name)) ||
     (!p.majorStars.length && ['Phúc Đức', 'Tài Bạch'].includes(name)) ||
     (name === 'Mệnh' && !p.majorStars.length && notes.some(([section]) => section === '4.2.5'))

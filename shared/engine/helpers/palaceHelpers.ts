@@ -491,6 +491,20 @@ export function collectPalaceFacts(palace: TopicPalaceInput): PalaceFactsBundle 
     });
   }
 
+  if (palace.bacSyLabel && !factIdByStarName.has(palace.bacSyLabel)) {
+    const fid = `tuvi:bacsy:${palaceSlug}:${slugifyId(palace.bacSyLabel)}`;
+    factIdByStarName.set(palace.bacSyLabel, fid);
+    facts.push({
+      factId: fid,
+      system: 'tuvi-nam-phai',
+      kind: 'direct_star',
+      palace: palace.palaceName,
+      branchVi: palace.branchVi,
+      starName: palace.bacSyLabel,
+      summaryVi: `Vòng Bác Sỹ tại ${palace.palaceName} (${palace.branchVi}): ${palace.bacSyLabel}.`,
+    });
+  }
+
   for (const star of palace.borrowedMajorStars) {
     const fid = `tuvi:borrowed:${palaceSlug}:${slugifyId(star.name)}`;
     const br = formatBrightnessVi(star.brightness);
@@ -604,6 +618,16 @@ export function buildPalaceBlockers(
       palace: palace.palaceName,
       blockerCode: 'kinh_duong',
       reasonVi: `Cung ${palace.palaceName} tại chi ${palace.branchVi} có Kình Dương đồng cung nên điều kiện sạch sao cho quy tắc chính tinh bị chặn.`,
+      status: 'blocked',
+    });
+  }
+  if (hasKy) {
+    blockers.push({
+      ruleId: `BLOCK-${slug}-HOA-KY`,
+      system: 'tuvi-nam-phai',
+      palace: palace.palaceName,
+      blockerCode: 'hoa_ky',
+      reasonVi: `Cung ${palace.palaceName} tại chi ${palace.branchVi} có Hóa Kỵ đồng cung làm đổi điều kiện so với các quy tắc chính tinh sạch sao.`,
       status: 'blocked',
     });
   }

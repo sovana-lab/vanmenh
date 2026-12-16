@@ -250,7 +250,9 @@ export function resolveBaziAnnualCanChi(
         : undefined;
   if (resolvedYear === undefined) return null;
 
-  const dmStem = dmStemOverride || bazi?.dayMasterStemVi || bazi?.pillars?.[2]?.stemVi || '';
+  const baseDmStem = bazi?.dayMasterStemVi || bazi?.pillars?.[2]?.stemVi || '';
+  const dmStem = dmStemOverride || baseDmStem;
+  const isDmOverridden = Boolean(dmStemOverride && dmStemOverride !== baseDmStem);
   const luuNienMatchesYear =
     bazi?.luuNien != null && bazi.luuNien.targetYear === resolvedYear;
   const rawStem = luuNienMatchesYear
@@ -267,9 +269,10 @@ export function resolveBaziAnnualCanChi(
   if (!stemVi || !branchVi) return null;
 
   const stemTenGod =
-    (hasMatchingRaw && bazi?.luuNien?.stemTenGod) || (dmStem ? computeTenGod(dmStem, stemVi) : '');
+    (!isDmOverridden && hasMatchingRaw && bazi?.luuNien?.stemTenGod) ||
+    (dmStem ? computeTenGod(dmStem, stemVi) : '');
   const hiddenMainTenGod =
-    (hasMatchingRaw && bazi?.luuNien?.hiddenStems?.[0]?.tenGodVi) ||
+    (!isDmOverridden && hasMatchingRaw && bazi?.luuNien?.hiddenStems?.[0]?.tenGodVi) ||
     (dmStem ? computeTenGod(dmStem, HIDDEN_STEMS_BY_BRANCH[branchVi]?.[0]?.stemVi ?? '') : '');
 
   return {

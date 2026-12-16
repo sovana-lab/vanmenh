@@ -4322,7 +4322,26 @@ export function extractExpandedMenhPhanCucRules(
     if (pPhu && pTuong) {
       const fPhu = ensureIlluminatingFact(pPhu, 'Thiên Phủ', kit.slugifyId, extraFacts, seenFactIds);
       const fTuong = ensureIlluminatingFact(pTuong, 'Thiên Tướng', kit.slugifyId, extraFacts, seenFactIds);
-      const baseThanFact = thanFactId ?? menhPf.palaceFactId;
+      let baseThanFact = thanFactId;
+      if (!baseThanFact) {
+        if (resolvedThan.branchIndex === menh.branchIndex) {
+          baseThanFact = menhPf.palaceFactId;
+        } else {
+          const thanSlug = kit.slugifyId(resolvedThan.palaceName);
+          baseThanFact = `tuvi:palace:${thanSlug}`;
+          if (!seenFactIds.has(baseThanFact)) {
+            seenFactIds.add(baseThanFact);
+            extraFacts.push({
+              factId: baseThanFact,
+              system: 'tuvi-nam-phai',
+              kind: 'palace_placement',
+              palace: resolvedThan.palaceName,
+              branchVi: resolvedThan.branchVi,
+              summaryVi: `Cung Thân đồng cư ${resolvedThan.palaceName} đóng tại chi ${resolvedThan.branchVi}.`,
+            });
+          }
+        }
+      }
       rules.push({
         ruleId: `TB-19.1.2-than-${kit.slugifyId(resolvedThan.branchVi)}`,
         system: 'tuvi-nam-phai',

@@ -575,9 +575,10 @@ export function evaluateBaziSelf(
       (hasGod('Thiên Ấn') && !hasGod('Chính Tài', 'Thiên Tài')) ||
       (hasGod('Thất Sát') && hasGod('Chính Tài', 'Thiên Tài'))
     ) {
-      const detailVi = hasGod('Thiên Ấn')
-        ? 'Thực Thần gặp Thiên Ấn đoạt Thực thiếu Tài chế'
-        : 'Thực Thần sinh Tài lại lộ Thất Sát đảng Sát';
+      const detailVi =
+        hasGod('Thiên Ấn') && !hasGod('Chính Tài', 'Thiên Tài')
+          ? 'Thực Thần gặp Thiên Ấn đoạt Thực thiếu Tài chế'
+          : 'Thực Thần sinh Tài lại lộ Thất Sát đảng Sát';
       return make(
         'ZBZQ-BAN-THAN-THUC-THAN-BAI',
         'friction',
@@ -927,7 +928,17 @@ export function evaluateBaziWealth(
   }
 
   // Prio 3: ZBZQ L224 classic — Earth DM, Month Thìn with exposed Water Tài + Tuất clash stirs Kiếp Tài!
-  if (dmEl === 'Thổ' && mo.branchVi === 'Thìn' && hasTaiExposed && mh.definiteHarm && !mh.hasHop && hasBranch('Tuất')) {
+  // Check both sides of the Thìn–Tuất clash for combination protection (Thìn via mh.hasHop, Tuất via Mão lục hợp or Dần–Ngọ–Tuất tam hợp).
+  const hasTuatHopProtection = hasBranch('Mão') || (hasBranch('Dần') && hasBranch('Ngọ'));
+  if (
+    dmEl === 'Thổ' &&
+    mo.branchVi === 'Thìn' &&
+    hasTaiExposed &&
+    mh.definiteHarm &&
+    !mh.hasHop &&
+    !hasTuatHopProtection &&
+    hasBranch('Tuất')
+  ) {
     return make(
       'ZBZQ-TAI-DIEN-MO-KHO-THUY-XUNG-KIEP',
       'friction',
@@ -1289,23 +1300,24 @@ function findBoundSoleDungThan(
   exposed: readonly ZbzqPillarInput[],
   annualStem: string,
 ): string | null {
-  const targetGodsByPattern: Readonly<Record<MonthPatternKey, readonly string[]>> = {
-    CHINH_QUAN: ['Chính Quan'],
-    AN: ['Chính Quan', 'Chính Ấn', 'Thiên Ấn'],
-    TAI: ['Chính Tài', 'Thiên Tài'],
-    THUC_THAN: ['Thực Thần'],
-    THAT_SAT: ['Thất Sát'],
-    THUONG_QUAN: ['Thương Quan'],
-    DUONG_NHAN: ['Chính Quan', 'Thất Sát'],
-    LOC_KIEP: ['Chính Quan', 'Chính Tài', 'Thiên Tài', 'Thất Sát'],
+  // Group interchangeable Dụng Thần roles by functional family so e.g. Chính Tài + Thiên Tài
+  // are counted together (ZBZQ L62: only when a single exposed stem exists in a role group is it bound away).
+  const targetGroupsByPattern: Readonly<Record<MonthPatternKey, readonly (readonly string[])[]>> = {
+    CHINH_QUAN: [['Chính Quan']],
+    AN: [['Chính Quan'], ['Chính Ấn', 'Thiên Ấn']],
+    TAI: [['Chính Tài', 'Thiên Tài']],
+    THUC_THAN: [['Thực Thần']],
+    THAT_SAT: [['Thất Sát']],
+    THUONG_QUAN: [['Thương Quan']],
+    DUONG_NHAN: [['Chính Quan', 'Thất Sát']],
+    LOC_KIEP: [['Chính Quan', 'Thất Sát'], ['Chính Tài', 'Thiên Tài']],
     UNKNOWN: [],
   };
-  const targetGods = targetGodsByPattern[pattern];
-  for (const tg of targetGods) {
-    const matches = exposed.filter((p) => p.tenGodStemVi === tg);
-    // ZBZQ L62: only sole exposed stem is bound away ("hợp nhất lưu nhất" does not apply)
+  for (const group of targetGroupsByPattern[pattern]) {
+    const groupSet = new Set(group);
+    const matches = exposed.filter((p) => groupSet.has(p.tenGodStemVi));
     if (matches.length === 1 && STEM_HOP.has(`${annualStem}-${matches[0]!.stemVi}`)) {
-      return `${matches[0]!.stemVi} (${tg})`;
+      return `${matches[0]!.stemVi} (${matches[0]!.tenGodStemVi})`;
     }
   }
   return null;
@@ -1888,6 +1900,15 @@ export function buildDayOnlyBaziObservations(
     } else if (isBranchHop(bA, bB)) {
       interactions.push(`hội/hợp ${bA}–${bB} (${rA}–${rB})`);
     }
+  }
+  const threeSet = new Set(threeBranches);
+  if (['Dần', 'Tỵ', 'Thân'].every((b) => threeSet.has(b))) {
+    interactions.push('tam hình đủ bộ Dần–Tỵ–Thân (Năm–Tháng–Ngày)');
+    threePillarMonthHarmCount++;
+  }
+  if (['Sửu', 'Tuất', 'Mùi'].every((b) => threeSet.has(b))) {
+    interactions.push('tam hình đủ bộ Sửu–Tuất–Mùi (Năm–Tháng–Ngày)');
+    threePillarMonthHarmCount++;
   }
   if (interactions.length > 0) {
     observations.push({

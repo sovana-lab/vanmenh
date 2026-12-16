@@ -6,7 +6,15 @@ import type {
   ReadingEvidencePacket,
   SourceExcerpt,
 } from '../../shared/groundedReadingTypes.js';
-import type { TopicPalaceInput, TopicStarInput } from '../../shared/topicEvidenceCore.js';
+import {
+  buildPalaceBlockers,
+  collectPalaceFacts,
+  createDefaultExpandedTopicHelperKit,
+  type TopicPalaceInput,
+  type TopicStarInput,
+} from '../../shared/engine/helpers/palaceHelpers.js';
+import { palaceContext } from '../../shared/engine/rules/palaceContext.js';
+import { extractExpandedMenhPhanCucRules } from '../../shared/engine/rules/tanBienExpandedRules.js';
 import {
   extractWave3AnnualRules,
   extractWave3BanThanRules,
@@ -40,7 +48,7 @@ const FORBIDDEN_PROSE_RE =
   /(?:giảm\s+thọ|tăng\s+(?:thêm\s+)?tuổi\s+thọ|chết\s+non|đoản\s+mệnh|đao\s+thương|xe\s+cộ|ám\s+muội|bần\s+cùng|khốn\s+khổ|anh\s+hùng\s+dân\s+tộc|chiến\s+công|thời\s+loạn|hình\s+ngục|tù\s+tội|\bnên\s+làm\b|\bnên\s+tránh\b|chắc\s+chắn|100%|chẩn\s+đoán|chữa\s+bệnh|điều\s+trị|kê\s+đơn|uống\s+thuốc|xuất\s+gia)/i;
 
 const INTERNAL_CORPUS_MARKER_RE = /L\d{3,4}|sót chữ|đảo cực|tách \d+\.\d+|\(\?\)/i;
-const BRIGHTNESS_IN_TERM_RE = /\b(?:Miếu|Vượng|Đắc|Bình|Hãm)\b/u;
+const BRIGHTNESS_IN_TERM_RE = /(?<!\p{L})(?:Miếu|Vượng|Đắc|Bình|Hãm)(?!\p{L})/u;
 const BARE_THAM_KHAO_RE = /(?:^|\.\s+)Tham khảo\.\s*$/i;
 
 const EXCERPT_BY_SOURCE = new Map(WAVE3_CURATED_EXCERPTS.map((e) => [e.sourceId, e]));
@@ -891,6 +899,70 @@ describe('Tân Biên Wave 3 — 42/42 Clean 6-Chapter Actionable Rules', () => {
     for (const sid of WAVE3_SOURCE_IDS) {
       expect(verifiedSources.has(sid), `section ${sid} was not exercised`).toBe(true);
     }
+  });
+
+  it('CodeRabbit accuracy locks (#22, #25, #26, #28, #35): Thiên Di Triệt exception, Hóa Kỵ blocker, bacSyLabel fact, II.19.1.2 Thân fact, Unicode brightness regex', () => {
+    // #35: Unicode-aware brightness check catches Vietnamese Đ (Đắc) inside term
+    expect(BRIGHTNESS_IN_TERM_RE.test('Thiên Tướng Đắc')).toBe(true);
+    expect(BRIGHTNESS_IN_TERM_RE.test('Thái Dương Miếu')).toBe(true);
+    expect(BRIGHTNESS_IN_TERM_RE.test('Thiên Tướng')).toBe(false);
+
+    // #22: Thiên Di Sửu Thái Dương–Thái Âm with Triệt-only triggers II.10.5 helpful exception
+    const tdTriet = {
+      palaceName: 'Thiên Di',
+      branchIndex: 1,
+      majorStars: [star('Thái Dương', 'D'), star('Thái Âm', 'D')],
+      minorStars: [],
+      tuanTrung: false,
+      trietLo: true,
+    };
+    const ctx22 = palaceContext(tdTriet, [tdTriet]);
+    expect(ctx22.helpfulBlock).toBe(true);
+    expect(ctx22.references).toContain('mục 10.5');
+    expect(ctx22.references).not.toContain('mục 10.27');
+
+    // #25 & #26: collectPalaceFacts emits bacSyLabel direct_star fact & buildPalaceBlockers emits hoa_ky blocker
+    const p25: TopicPalaceInput = {
+      branchIndex: 2,
+      branchVi: 'Dần',
+      palaceName: 'Quan Lộc',
+      voChinhDieu: false,
+      tuanTrung: false,
+      trietLo: false,
+      majorStars: [star('Thiên Cơ', 'V', 'Hóa Kỵ')],
+      minorStars: [],
+      borrowedMajorStars: [],
+      bacSyLabel: 'Lực Sĩ',
+    };
+    const pf26 = collectPalaceFacts(p25);
+    expect(pf26.factIdByStarName.get('Lực Sĩ')).toBe('tuvi:bacsy:quan-loc:luc-si');
+    expect(pf26.facts.some((f) => f.factId === 'tuvi:bacsy:quan-loc:luc-si' && f.kind === 'direct_star')).toBe(true);
+    const blk25 = buildPalaceBlockers(p25, 'Nghề nghiệp');
+    expect(blk25.blockers.some((b) => b.blockerCode === 'hoa_ky')).toBe(true);
+
+    // #28: II.19.1.2 Phủ Ấn Củng Thân cites resolved Thân placement fact (not Mệnh) when Mệnh != Thân and thanFactId omitted
+    const palaces28 = makeChartPalaces(0, {
+      0: { isThan: false, majorStars: [star('Tử Vi', 'B')] },
+      2: { isThan: true, majorStars: [star('Thiên Cơ', 'V')] }, // Thân at Phúc Đức (Dần=2)
+      6: { majorStars: [star('Thiên Phủ', 'M')] }, // trine (2+4)=6
+      10: { majorStars: [star('Thiên Tướng', 'D')] }, // trine (2+8)=10
+    });
+    const menh28 = byPalaceName(palaces28, 'Mệnh');
+    const than28 = byPalaceName(palaces28, 'Phúc Đức');
+    const menh28Pf = collectPalaceFacts(menh28);
+    const out28 = extractExpandedMenhPhanCucRules(
+      palaces28,
+      menh28,
+      menh28Pf,
+      createDefaultExpandedTopicHelperKit(),
+      than28,
+      undefined,
+    );
+    const r1912 = out28.rules.find((r) => r.section === 'II.19.1.2')!;
+    expect(r1912).toBeDefined();
+    expect(r1912.factIds).toContain('tuvi:palace:phuc-duc');
+    expect(r1912.factIds).not.toContain('tuvi:palace:menh');
+    expect(out28.extraFacts.some((f) => f.factId === 'tuvi:palace:phuc-duc' && f.kind === 'palace_placement')).toBe(true);
   });
 
   // =========================================================================
