@@ -4,11 +4,11 @@ import {
   BookOpenCheck,
   Calendar,
   Check,
+  Coins,
   Compass,
   Copy,
   FolderHeart,
   MessageSquare,
-  Sparkles,
   Terminal,
   Users,
   X,
@@ -211,7 +211,7 @@ export function LandingPage({
       id: 'landing-tool-gieo-que',
       title: 'Gieo Quẻ Lục Hào & Bát Tự',
       desc: 'Gieo 6 hào đồng xu truyền thống, lập quẻ Chu Dịch kết hợp tiết khí ngày giờ hiện tại.',
-      icon: Sparkles,
+      icon: Coins,
       onClick: () => {
         sacredAudio.playWoodblockTap();
         if (onOpenGieoQue) {
@@ -339,16 +339,18 @@ export function LandingPage({
             data-testid="hero-mountain-artwork"
           >
             <div className="vm-hero-mountain-frame flex-1">
-              <picture className="absolute inset-0">
-                <source srcSet="/brand/son-thuy-hero.webp" type="image/webp" />
-                <img
-                  src="/brand/son-thuy-hero.jpg"
-                  alt="Tranh sơn thủy thủy mặc núi non mây phủ trên giấy dó"
-                  className="vm-hero-mountain-img"
-                  decoding="async"
-                />
-              </picture>
-              <div aria-hidden="true" className="vm-hero-mountain-fade" />
+              <div className="vm-hero-mountain-mat">
+                <picture className="vm-hero-mountain-picture">
+                  <source srcSet="/brand/son-thuy-hero.webp" type="image/webp" />
+                  <img
+                    src="/brand/son-thuy-hero.jpg"
+                    alt="Tranh sơn thủy thủy mặc núi non mây phủ trên giấy dó"
+                    className="vm-hero-mountain-img"
+                    decoding="async"
+                  />
+                </picture>
+                <div aria-hidden="true" className="vm-hero-mountain-fade" />
+              </div>
             </div>
 
             <aside
@@ -356,10 +358,10 @@ export function LandingPage({
               aria-label="Tâm pháp học thuật"
               className="vm-motto-plaque"
             >
-              <span aria-hidden="true" className="vm-motto-sparkle vm-motto-sparkle--tl" />
-              <span aria-hidden="true" className="vm-motto-sparkle vm-motto-sparkle--tr" />
-              <span aria-hidden="true" className="vm-motto-sparkle vm-motto-sparkle--bl" />
-              <span aria-hidden="true" className="vm-motto-sparkle vm-motto-sparkle--br" />
+              <span aria-hidden="true" className="vm-motto-corner vm-motto-corner--tl" />
+              <span aria-hidden="true" className="vm-motto-corner vm-motto-corner--tr" />
+              <span aria-hidden="true" className="vm-motto-corner vm-motto-corner--bl" />
+              <span aria-hidden="true" className="vm-motto-corner vm-motto-corner--br" />
 
               <div className="vm-motto-inner">
                 <div className="vm-motto-seal-row" aria-hidden="true">
@@ -373,7 +375,7 @@ export function LandingPage({
                 <p className="vm-motto-couplet font-classical">
                   <span className="vm-motto-shimmer-text">Biết mệnh để tu tâm</span>
                   <span className="sr-only"> · </span>
-                  <span className="vm-motto-shimmer-text vm-motto-shimmer-text--second">
+                  <span className="vm-motto-shimmer-text">
                     Hiểu thời để giữ mình
                   </span>
                 </p>

@@ -33,9 +33,32 @@ export interface PlainReadingViewProps {
 }
 
 const COLUMN_CLASS =
-  'mx-auto w-full max-w-[760px] space-y-6 px-4 pt-5 pb-10 sm:px-6 sm:py-8 text-[var(--ink-deep)] [overflow-wrap:anywhere]';
+  'mx-auto w-full max-w-[760px] space-y-5 px-4 pt-4 pb-10 sm:px-6 sm:pt-6 sm:pb-12 text-[var(--ink-deep)] [overflow-wrap:anywhere]';
 const EYEBROW_CLASS =
   'text-[13px] font-semibold uppercase tracking-[0.1em] text-[var(--astral-gold-ink)]';
+
+const CHAPTER_NAV_SHORT_LABELS: Readonly<Record<ReadingChapterId, string>> = {
+  'ban-than': 'Bản thân',
+  nghe: 'Nghề',
+  'tai-dien': 'Tài – Điền',
+  'tinh-cam': 'Tình cảm',
+  'tat-ach': 'Tật Ách',
+  'theo-nam': 'Theo năm',
+};
+
+function normalizeComparableText(value: string | undefined): string {
+  return (value ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+export function formatCulturalScopeNote(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  const deduped = trimmed.replace(/^(?:phạm\s+vi\s+văn\s+hóa\s*:\s*){2,}/i, 'Phạm vi văn hóa: ');
+  if (/^(?:ghi\s+chú\s+)?phạm\s+vi\s+văn\s+hóa\b/i.test(deduped)) {
+    return deduped;
+  }
+  return `Phạm vi văn hóa: ${deduped}`;
+}
 
 function verdictBadgeClass(verdict: ChapterBaziBlockV2['verdict']): string {
   if (verdict === 'cung_huong') {
@@ -120,11 +143,8 @@ function TanBienBirthContextBlock({
 }) {
   if (!context.items.length && !context.seasonVi && !context.napAmVi) return null;
   return (
-    <section
-      data-testid={testId}
-      className="space-y-2.5 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-4"
-    >
-      <h3 className="m-0 font-display text-base font-bold text-[var(--ink-deep)]">
+    <section data-testid={testId} className="vm-tan-bien-context">
+      <h3 className="m-0 font-display text-base font-bold leading-[1.38] text-[var(--ink-deep)]">
         Bối cảnh Bản Mệnh và Mùa sinh (Tử Vi Đẩu Số Tân Biên)
       </h3>
       {(context.seasonVi || context.napAmVi) && (
@@ -133,7 +153,7 @@ function TanBienBirthContextBlock({
         </p>
       )}
       {context.items.length > 0 && (
-        <ul className="m-0 list-disc space-y-1.5 pl-5">
+        <ul className="m-0 list-disc space-y-2 pl-5">
           {context.items.map((item) => (
             <li
               key={`${item.section}-${item.labelVi}`}
@@ -225,9 +245,9 @@ function DateReading({
       {(dateReading.dayOnlyBaziNotesVi.length > 0 || dateReading.dieuHauNoteVi) && (
         <section
           data-testid="date-only-bazi-observations"
-          className="space-y-3 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-4"
+          className="vm-bazi-crosscheck-card"
         >
-          <h2 className="m-0 font-display text-base font-bold text-[var(--ink-deep)]">
+          <h2 className="m-0 font-display text-base font-bold leading-[1.38] text-[var(--ink-deep)]">
             Quan sát Bát Tự từ 3 trụ đã biết
           </h2>
           {dateReading.dayOnlyBaziNotesVi.length > 0 && (
@@ -344,38 +364,37 @@ function ChapterSection({
     [chapter.guidanceBulletsVi],
   );
 
+  const culturalScopeText = useMemo(
+    () => (chapter.culturalScopeNoteVi ? formatCulturalScopeNote(chapter.culturalScopeNoteVi) : ''),
+    [chapter.culturalScopeNoteVi],
+  );
+
   return (
     <section
       id={`chapter-${chapter.id}`}
       data-chapter-id={chapter.id}
       data-testid={`continuous-chapter-${chapter.id}`}
       aria-labelledby={headingId}
-      className="vm-chapter-section min-w-0 space-y-4 border-t border-[var(--border-fine)] pt-7"
+      className="vm-chapter-section min-w-0 border-t border-[var(--border-fine)] pt-7"
     >
       <header className="vm-chapter-header">
         <div className="vm-chapter-header-main">
-          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-            <span
-              aria-hidden="true"
-              className="mono text-[13px] font-semibold text-[var(--astral-gold-ink)]"
-            >
+          <div className="vm-chapter-kicker">
+            <span aria-hidden="true" className="vm-chapter-index mono">
               0{index + 1}
             </span>
-            <h2
-              id={headingId}
-              tabIndex={-1}
-              className="vm-chapter-heading m-0 font-display text-xl font-bold text-[var(--ink-deep)]"
+            <span aria-hidden="true" className="vm-chapter-rule" />
+            <span
+              data-testid={`chapter-reading-time-${chapter.id}`}
+              className="vm-chapter-time-pill"
             >
-              {chapter.titleVi}
-            </h2>
+              <Clock size={12} aria-hidden="true" className="shrink-0" />
+              <span>~{chapterMinutes} phút đọc</span>
+            </span>
           </div>
-          <span
-            data-testid={`chapter-reading-time-${chapter.id}`}
-            className="vm-chapter-time-pill"
-          >
-            <Clock size={12} aria-hidden="true" className="shrink-0" />
-            <span>~{chapterMinutes} phút đọc</span>
-          </span>
+          <h2 id={headingId} tabIndex={-1} className="vm-chapter-heading">
+            {chapter.titleVi}
+          </h2>
         </div>
 
         <ReadingAudioPlayer
@@ -391,9 +410,9 @@ function ChapterSection({
       </header>
 
       {leadParagraphs.length > 0 && (
-        <div className="vm-chapter-lead space-y-3">
+        <div className="vm-chapter-lead">
           {leadParagraphs.map((paragraph, pIdx) => (
-            <p key={`lead-${chapter.id}-${pIdx}`} className="m-0 vm-plain-prose text-[var(--ink-deep)]">
+            <p key={`lead-${chapter.id}-${pIdx}`} className="vm-plain-prose text-[var(--ink-deep)]">
               {paragraph}
             </p>
           ))}
@@ -419,11 +438,11 @@ function ChapterSection({
                   <h3 className="vm-chapter-subheading">{sub.headingVi}</h3>
                 )}
                 {paragraphs.length > 0 && (
-                  <div className="space-y-2.5">
+                  <div className="vm-chapter-subsection-body">
                     {paragraphs.map((paragraph, pIdx) => (
                       <p
                         key={`${sub.id}-p-${pIdx}`}
-                        className="m-0 vm-plain-prose text-[var(--ink-deep)]"
+                        className="vm-plain-prose text-[var(--ink-deep)]"
                       >
                         {paragraph}
                       </p>
@@ -451,22 +470,22 @@ function ChapterSection({
         </div>
       )}
 
-      {chapter.culturalScopeNoteVi && (
+      {culturalScopeText && (
         <p
           data-testid={`chapter-cultural-scope-${chapter.id}`}
           className="vm-cultural-scope-note m-0"
         >
-          {chapter.culturalScopeNoteVi}
+          {culturalScopeText}
         </p>
       )}
 
       {chapter.baziBlock && (
         <div
           data-testid={`chapter-bazi-${chapter.id}`}
-          className="vm-bazi-crosscheck-card space-y-2.5"
+          className="vm-bazi-crosscheck-card"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[13px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+            <span className="text-[13px] font-semibold uppercase tracking-wider text-[var(--astral-gold-ink)]">
               Đối chiếu Bát Tự độc lập
             </span>
             <span
@@ -476,41 +495,43 @@ function ChapterSection({
               {chapter.baziBlock.verdictLabelVi}
             </span>
           </div>
-          <p className="m-0 vm-plain-prose text-[var(--ink-secondary)]">
-            {chapter.baziBlock.summaryVi}
-          </p>
-          {chapter.baziBlock.comparisonSummaryVi && (
-            <p className="m-0 vm-plain-prose text-[var(--ink-secondary)]">
-              {chapter.baziBlock.comparisonSummaryVi}
+          <div className="vm-bazi-body">
+            <p className="vm-plain-prose text-[var(--ink-secondary)]">
+              {chapter.baziBlock.summaryVi}
             </p>
-          )}
-          <p className="m-0 vm-plain-prose text-[var(--ink-deep)]">
-            {chapter.baziBlock.practicalShiftVi}
-          </p>
-          {chapter.baziBlock.dieuHauNoteVi && (
-            <p
-              data-testid={`chapter-dieu-hau-${chapter.id}`}
-              className="m-0 vm-plain-prose text-[var(--ink-secondary)]"
-            >
-              <span className="font-semibold text-[var(--ink-deep)]">
-                Cân bằng khí hậu ngũ hành:{' '}
-              </span>
-              {chapter.baziBlock.dieuHauNoteVi}
+            {chapter.baziBlock.comparisonSummaryVi && (
+              <p className="vm-plain-prose text-[var(--ink-secondary)]">
+                {chapter.baziBlock.comparisonSummaryVi}
+              </p>
+            )}
+            <p className="vm-plain-prose text-[var(--ink-deep)]">
+              {chapter.baziBlock.practicalShiftVi}
             </p>
-          )}
+            {chapter.baziBlock.dieuHauNoteVi && (
+              <p
+                data-testid={`chapter-dieu-hau-${chapter.id}`}
+                className="vm-plain-prose text-[var(--ink-secondary)]"
+              >
+                <span className="font-semibold text-[var(--ink-deep)]">
+                  Cân bằng khí hậu ngũ hành:{' '}
+                </span>
+                {chapter.baziBlock.dieuHauNoteVi}
+              </p>
+            )}
+          </div>
         </div>
       )}
 
       {(chapter.practicalImplicationVi || guidanceBullets.length > 0) && (
         <div
           data-testid={`chapter-guidance-${chapter.id}`}
-          className="vm-plain-action space-y-2.5"
+          className="vm-plain-action"
         >
-          <p className="m-0 text-[13px] font-semibold uppercase tracking-wider text-[var(--astral-gold-ink)]">
+          <p className="m-0 text-[13px] font-semibold uppercase tracking-wider text-[var(--vermilion-ink)]">
             Hàm ý thực tế
           </p>
           {chapter.practicalImplicationVi && (
-            <p className="m-0 vm-plain-prose text-[var(--ink-deep)]">
+            <p className="vm-plain-prose text-[var(--ink-deep)]">
               {chapter.practicalImplicationVi}
             </p>
           )}
@@ -558,12 +579,12 @@ function ChapterSection({
         </summary>
         <div className="space-y-3 pt-2 pb-1 text-sm leading-relaxed text-[var(--ink-secondary)]">
           {provenance.rules.length > 0 && (
-            <ul className="m-0 list-none space-y-2.5 p-0">
+            <ul className="vm-provenance-rule-list m-0 list-none p-0">
               {provenance.rules.map((rule) => (
                 <li
                   key={rule.ruleId}
                   data-rule-id={rule.ruleId}
-                  className="rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] p-3 space-y-1"
+                  className="vm-provenance-rule-item"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
                     <span className="font-semibold text-[var(--ink-deep)]">
@@ -583,7 +604,7 @@ function ChapterSection({
                   )}
                   <p className="m-0 text-[13px] text-[var(--ink-muted)]">{rule.flipConditionVi}</p>
                   {rule.toanThuNoteVi && (
-                    <p className="m-0 rounded border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2 py-1 text-[13px] text-[var(--ink-secondary)]">
+                    <p className="vm-provenance-inline-note m-0 text-[13px] text-[var(--ink-secondary)]">
                       {rule.toanThuNoteVi}
                     </p>
                   )}
@@ -593,8 +614,8 @@ function ChapterSection({
           )}
 
           {provenance.baziBasis && (
-            <div className="rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] p-3 space-y-1">
-              <p className="m-0 text-[13px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+            <div className="vm-provenance-bazi-note">
+              <p className="m-0 text-[13px] font-semibold uppercase tracking-wider text-[var(--astral-gold-ink)]">
                 Cơ sở Bát Tự ({provenance.baziBasis.sourceVi})
               </p>
               <p className="m-0 text-sm text-[var(--ink-deep)]">{provenance.baziBasis.summaryVi}</p>
@@ -610,14 +631,14 @@ function ChapterSection({
           )}
 
           {provenance.supportingExcerpts.length > 0 && (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <p className="m-0 text-[13px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                 Trích đoạn cổ thư tham khảo ({provenance.supportingExcerpts.length})
               </p>
               {provenance.supportingExcerpts.map((ex) => (
                 <div
                   key={ex.excerptId}
-                  className="rounded-lg border border-dashed border-[var(--border-fine)] bg-[var(--bg-recessed)]/60 p-2.5 space-y-0.5"
+                  className="vm-provenance-excerpt"
                 >
                   <p className="m-0 text-[13px] font-semibold text-[var(--ink-deep)]">
                     {ex.sourceLabelVi} — {ex.locatorVi}
@@ -803,7 +824,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
           <section
             data-testid="plain-silo-scope-note"
             aria-label="Phạm vi nguồn theo hệ phái"
-            className="space-y-2 rounded-xl border border-[var(--astral-gold-border)] bg-[var(--bg-surface)] p-4"
+            className="vm-silo-scope-note"
           >
             <p className="m-0 text-sm font-semibold text-[var(--ink-deep)]">
               Đang xem hệ phái {bundle.activeSheet.siloLabelVi}
@@ -831,11 +852,23 @@ export function PlainReadingView(props: PlainReadingViewProps) {
 
   const birthHour = describeBirthHour(profile);
   const takeaways = doc.hero.keyTakeawaysVi.slice(0, 3);
+  const showBasisMeta =
+    Boolean(doc.hero.chartBasisMetaVi?.trim()) &&
+    normalizeComparableText(doc.hero.chartBasisMetaVi) !==
+      normalizeComparableText(doc.hero.subtitleVi);
 
   return (
     <article data-testid="plain-reading-view" aria-label="Luận giải" className={COLUMN_CLASS}>
-      <div data-testid="plain-quick-read" className="space-y-5">
-        <header data-testid="plain-hero-verdict" className="space-y-3">
+      <div
+        aria-hidden="true"
+        data-testid="plain-reading-progress"
+        className="vm-reading-progress"
+      >
+        <span className="vm-reading-progress-bar" />
+      </div>
+
+      <div data-testid="plain-quick-read" className="!mt-0 space-y-4">
+        <header data-testid="plain-hero-verdict" className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className={`m-0 ${EYEBROW_CLASS}`}>Luận lá số</p>
             {doc.chapters.length > 0 && (
@@ -857,24 +890,32 @@ export function PlainReadingView(props: PlainReadingViewProps) {
           {doc.hero.subtitleVi && (
             <p className="m-0 vm-plain-prose text-[var(--ink-secondary)]">{doc.hero.subtitleVi}</p>
           )}
-          {doc.hero.chartBasisMetaVi && (
-            <p
-              data-testid="plain-hero-basis-meta"
-              className="m-0 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3.5 py-2 text-[13px] font-medium text-[var(--ink-secondary)]"
-            >
+          {showBasisMeta && (
+            <p data-testid="plain-hero-basis-meta" className="vm-hero-basis-meta">
               {doc.hero.chartBasisMetaVi}
             </p>
           )}
         </header>
 
+        <ReadingAudioPlayer
+          id="full-reading"
+          label="Nghe toàn bộ bài luận"
+          text={fullReadingSpeechText}
+          variant="bar"
+          activeAudioId={activeAudioId}
+          onActiveAudioChange={setActiveAudioId}
+          resetKey={audioResetKey}
+          testId="reading-audio-full"
+        />
+
         <section
           data-testid="plain-summary-card"
           aria-label="Tóm lược điểm nổi bật"
-          className="vm-summary-card space-y-4"
+          className="vm-summary-card space-y-3"
         >
           {takeaways.length > 0 && (
             <div className="space-y-2.5">
-              <p className="m-0 text-[13px] font-semibold uppercase tracking-[0.08em] text-[var(--astral-gold-ink)]">
+              <p className="m-0 text-[13px] font-semibold uppercase tracking-[0.08em] text-[var(--vermilion-ink)]">
                 Tóm lược {takeaways.length} ý chính
               </p>
               <ol
@@ -910,22 +951,11 @@ export function PlainReadingView(props: PlainReadingViewProps) {
         </section>
       </div>
 
-      <ReadingAudioPlayer
-        id="full-reading"
-        label="Nghe toàn bộ bài luận"
-        text={fullReadingSpeechText}
-        variant="bar"
-        activeAudioId={activeAudioId}
-        onActiveAudioChange={setActiveAudioId}
-        resetKey={audioResetKey}
-        testId="reading-audio-full"
-      />
-
       {(doc.siloBoundaryNoteVi || doc.silo !== 'nam-phai') && (
         <section
           data-testid="plain-silo-scope-note"
           aria-label="Phạm vi nguồn theo hệ phái"
-          className="space-y-2 rounded-xl border border-[var(--astral-gold-border)] bg-[var(--bg-surface)] p-4"
+          className="vm-silo-scope-note"
         >
           <p className="m-0 text-sm font-semibold text-[var(--ink-deep)]">
             Đang xem hệ phái {bundle.activeSheet.siloLabelVi}
@@ -945,26 +975,28 @@ export function PlainReadingView(props: PlainReadingViewProps) {
         >
           {doc.chapters.map((chapter, idx) => {
             const isActive = activeChapterId === chapter.id;
+            const shortLabel = CHAPTER_NAV_SHORT_LABELS[chapter.id] ?? chapter.titleVi;
             return (
               <button
                 key={chapter.id}
                 type="button"
                 data-testid={`chapter-jump-${chapter.id}`}
                 aria-current={isActive ? 'location' : undefined}
+                title={chapter.titleVi}
                 className={`vm-chapter-jump-btn${isActive ? ' is-active' : ''}`}
                 onClick={() => handleJumpToChapter(chapter.id)}
               >
                 <span aria-hidden="true" className="vm-chapter-jump-index mono">
                   0{idx + 1}
                 </span>
-                <span className="vm-chapter-jump-title">{chapter.titleVi}</span>
+                <span className="vm-chapter-jump-title">{shortLabel}</span>
               </button>
             );
           })}
         </nav>
       )}
 
-      <div data-testid="plain-life-cards-grid" className="space-y-8">
+      <div data-testid="plain-life-cards-grid" className="space-y-9">
         {doc.chapters.map((chapter, index) => (
           <ChapterSection
             key={chapter.id}

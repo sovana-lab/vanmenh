@@ -473,25 +473,13 @@ export function ReadingAudioPlayer({
       data-audio-state={playerState}
       data-audio-variant="bar"
     >
-      <div className="vm-audio-header">
-        <div className="vm-audio-title-group">
-          <Volume2 className="h-4 w-4 shrink-0 vm-audio-icon" aria-hidden="true" />
-          <span className="vm-audio-label">{label}</span>
-        </div>
-
-        {isActive && progress.total > 0 && (
-          <span
-            className="vm-audio-progress-text"
-            aria-live="polite"
-            data-testid={testId ? `${testId}-progress` : undefined}
-          >
-            Đoạn {progress.current}/{progress.total} · {clampedPercent}%
-          </span>
-        )}
-      </div>
-
-      <div className="vm-audio-controls">
+      <div className="vm-audio-ribbon-row">
         <div className="vm-audio-playback-group">
+          <div className="vm-audio-title-group">
+            <Volume2 className="h-4 w-4 shrink-0 vm-audio-icon" aria-hidden="true" />
+            <span className="vm-audio-label">{label}</span>
+          </div>
+
           <button
             type="button"
             className="vm-audio-btn vm-audio-btn-primary min-h-[44px]"
@@ -501,9 +489,9 @@ export function ReadingAudioPlayer({
             data-testid={testId ? `${testId}-toggle` : undefined}
           >
             {playerState === 'playing' ? (
-              <Pause className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <Pause className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             ) : (
-              <Play className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <Play className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             )}
             <span>{primaryText}</span>
           </button>
@@ -516,48 +504,62 @@ export function ReadingAudioPlayer({
             aria-label={`Dừng đọc — ${label}`}
             data-testid={testId ? `${testId}-stop` : undefined}
           >
-            <Square className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <Square className="h-3 w-3 shrink-0" aria-hidden="true" />
             <span>Dừng</span>
           </button>
         </div>
 
-        <div
-          className="vm-audio-group vm-audio-voice-group"
-          role="group"
-          aria-label="Chọn giọng đọc"
-        >
-          {VOICE_OPTIONS.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              className={`vm-audio-pill min-h-[44px]${voice === option.value ? ' is-selected' : ''}`}
-              aria-pressed={voice === option.value}
-              onClick={() => handleVoiceChange(option.value)}
-              data-testid={testId ? `${testId}-voice-${option.value}` : undefined}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
+        <div className="vm-audio-controls">
+          <div
+            className="vm-audio-group vm-audio-voice-group"
+            role="group"
+            aria-label="Chọn giọng đọc"
+          >
+            {VOICE_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                className={`vm-audio-pill min-h-[44px]${voice === option.value ? ' is-selected' : ''}`}
+                aria-pressed={voice === option.value}
+                onClick={() => handleVoiceChange(option.value)}
+                data-testid={testId ? `${testId}-voice-${option.value}` : undefined}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
 
-        <div
-          className="vm-audio-group vm-audio-speed-group"
-          role="group"
-          aria-label="Chọn tốc độ đọc"
-        >
-          {SPEED_OPTIONS.map((option) => (
-            <button
-              key={option.label}
-              type="button"
-              className={`vm-audio-pill min-h-[44px]${rate === option.value ? ' is-selected' : ''}`}
-              aria-pressed={rate === option.value}
-              aria-label={`Tốc độ đọc ${option.label}`}
-              onClick={() => handleRateChange(option.value)}
-              data-testid={testId ? `${testId}-speed-${option.label}` : undefined}
+          <span aria-hidden="true" className="vm-audio-divider" />
+
+          <div
+            className="vm-audio-group vm-audio-speed-group"
+            role="group"
+            aria-label="Chọn tốc độ đọc"
+          >
+            {SPEED_OPTIONS.map((option) => (
+              <button
+                key={option.label}
+                type="button"
+                className={`vm-audio-pill min-h-[44px]${rate === option.value ? ' is-selected' : ''}`}
+                aria-pressed={rate === option.value}
+                aria-label={`Tốc độ đọc ${option.label}`}
+                onClick={() => handleRateChange(option.value)}
+                data-testid={testId ? `${testId}-speed-${option.label}` : undefined}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+
+          {isActive && progress.total > 0 && (
+            <span
+              className="vm-audio-progress-text"
+              aria-live="polite"
+              data-testid={testId ? `${testId}-progress` : undefined}
             >
-              {option.label}
-            </button>
-          ))}
+              Đoạn {progress.current}/{progress.total} · {clampedPercent}%
+            </span>
+          )}
         </div>
       </div>
 

@@ -60,7 +60,9 @@ describe('EastLandingShell — Ceremonial Header & Landing Prop Forwarding', () 
     );
 
     const header = screen.getByRole('banner');
+    expect(header.className).toContain('vm-landing-header');
     const audioToggle = within(header).getByTestId('global-audio-toggle');
+    expect(audioToggle.className).toContain('vm-landing-audio-trigger');
     expect(audioToggle.getAttribute('aria-pressed')).toBe('false');
 
     fireEvent.click(audioToggle);
