@@ -7,7 +7,7 @@ export type AuxiliaryRule = {
   line: number;
   stars: string[];
   branches?: number[];
-  scope?: 'local' | 'tam_phuong';
+  scope?: 'local' | 'tam_phuong' | 'tam_hop';
   text: string;
 };
 export const auxiliaryRules: readonly AuxiliaryRule[] = [
@@ -48,7 +48,7 @@ export const auxiliaryRules: readonly AuxiliaryRule[] = [
     text: 'Khả năng lập luận và trình bày có thể hữu ích trong công việc cần bảo vệ một quan điểm.' },
   { palace: 'Quan Lộc', section: '8.35', line: 10410, stars: ['Văn Xương', 'Văn Khúc', 'Tấu Thư', 'Long Trì', 'Phượng Các'],
     text: 'Bạn có thể thử sức ở việc cần cảm thụ nghệ thuật và diễn đạt ý tưởng.' },
-  { palace: 'Quan Lộc', section: '8.40', line: 10432, scope: 'tam_phuong',
+  { palace: 'Quan Lộc', section: '8.40', line: 10432, scope: 'tam_hop',
     stars: ['Thiên Hình', 'Thiên Riêu', 'Thiên Y'],
     text: 'Sách liên hệ tổ hợp này với nghề y và báo chí. Hãy đối chiếu với kinh nghiệm học tập thực tế.' },
   { palace: 'Quan Lộc', section: '8.41', line: 10436, stars: ['Thiên Mã', 'Hỏa Tinh', 'Linh Tinh'],

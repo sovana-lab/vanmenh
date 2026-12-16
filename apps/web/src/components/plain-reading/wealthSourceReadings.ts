@@ -875,7 +875,7 @@ export function wealthSourceReadings(bundle: WebFullBundle): WealthSourceReading
         reading: 'Nguồn lưu ý Hóa Lộc đồng cung sao Hao tại Tài Bạch khiến tiền bạc vào nhanh nhưng cũng dễ ra nhanh theo các khoản chi phát sinh, cần tách quỹ tiết kiệm cố định ngay khi có thu nhập. Đây là điểm nhắc quản trị chi tiêu.',
         source: `Tử Vi Đẩu Số Tân Biên, phần II mục 12.41 (L12385–12390): Hóa Lộc và ${haoStar} đồng cung Tài Bạch. Đây là diễn ý.`,
         placementVi: describePalacePlacement(taiBach, [...new Set([locHost, haoStar])]),
-        flipConditionVi: buildFlipCondition('chỉ khả thi với Hóa Lộc đồng cung Đại Hao hoặc Tiểu Hao trực tiếp tại Tài Bạch (Lộc Tồn không đồng cung Song Hao trong vòng Bác Sỹ); bị chặn khi gặp Tuần/Triệt'),
+        flipConditionVi: buildFlipCondition('chỉ khả thi với Hóa Lộc đồng cung Đại Hao hoặc Tiểu Hao trực tiếp tại Tài Bạch (Lộc Tồn không đồng cung Song Hao trong vòng Bác Sỹ); bị chặn khi gặp Tuần/Triệt', ['Kình Dương', 'Hóa Kỵ']),
       });
     }
 
@@ -901,7 +901,7 @@ export function wealthSourceReadings(bundle: WebFullBundle): WealthSourceReading
         reading: 'Nguồn lưu ý Lộc đồng cung Địa Không hoặc Địa Kiếp tại Tài Bạch dễ gây biến động dòng tiền và hao hụt ngoài dự tính nếu đầu tư mạo hiểm thiếu phòng vệ. Đây là cảnh báo quản trị rủi ro tài chính, không gán nhãn tính cách.',
         source: `Tử Vi Đẩu Số Tân Biên, phần II mục 12.43 (L12395–12398): ${locStar} đồng cung ${kkStars.join(' và ')} tại Tài Bạch. Đây là diễn ý.`,
         placementVi: describePalacePlacement(taiBach, [...new Set([locHost, ...kkStars])]),
-        flipConditionVi: buildFlipCondition('chỉ áp dụng khi Lộc Tồn hoặc Hóa Lộc đồng cung trực tiếp Địa Không hoặc Địa Kiếp tại Tài Bạch; bị chặn khi gặp Tuần/Triệt'),
+        flipConditionVi: buildFlipCondition('chỉ áp dụng khi Lộc Tồn hoặc Hóa Lộc đồng cung trực tiếp Địa Không hoặc Địa Kiếp tại Tài Bạch; bị chặn khi gặp Tuần/Triệt', ['Kình Dương', 'Hóa Kỵ']),
       });
     }
 

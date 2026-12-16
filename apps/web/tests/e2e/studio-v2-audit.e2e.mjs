@@ -372,10 +372,12 @@ async function main() {
         await legacyToggle.click();
         await lifeCard.getByTestId('life-card-basis-content').waitFor({ state: 'visible' });
       } else {
-        const summary = lifeCard.locator('details > summary').first();
+        const details = lifeCard.locator('details').filter({ hasText: /cơ sở Quan Lộc|nguồn Quan Lộc|cơ sở đối chiếu Bát Tự/i }).first();
+        const summary = details.locator('> summary');
         await summary.waitFor({ state: 'visible', timeout: 10_000 });
         await summary.click();
-        await lifeCard.locator('details[open]').first().waitFor({ state: 'visible', timeout: 5_000 });
+        await details.locator('p').first().waitFor({ state: 'visible', timeout: 5_000 });
+        assert.ok((await details.innerText()).trim().length > 40, `${vp.name}: career evidence disclosure must not be empty`);
       }
       await assertNoOverflow(page, `${vp.name}:life-card`);
       await assertNoCriticalAxe(page, `${vp.name}:life-card`);

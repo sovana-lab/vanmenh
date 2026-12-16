@@ -1839,6 +1839,18 @@ export function evaluateFivePalaceReading(
     if (rule.palace !== canonicalPalace) continue;
     if (!matchesRule(rule, palace, localNames, tpNames)) continue;
     const sectionNoPrefix = rule.section.replace(/^II\./, '');
+    const excludeBlockers: ('Tuần' | 'Triệt' | 'Kình Dương' | 'Hóa Kỵ')[] =
+      rule.clean === 'exc'
+        ? ['Tuần', 'Triệt', 'Hóa Kỵ']
+        : rule.clean === 'no_tt'
+          ? ['Kình Dương', 'Hóa Kỵ']
+          : [];
+    if (rule.stars.includes('Kình Dương') && !excludeBlockers.includes('Kình Dương')) {
+      excludeBlockers.push('Kình Dương');
+    }
+    if (rule.stars.includes('Hóa Kỵ') && !excludeBlockers.includes('Hóa Kỵ')) {
+      excludeBlockers.push('Hóa Kỵ');
+    }
     const note: FivePalaceSourceReading = {
       id: rule.id,
       palace: canonicalPalace,
@@ -1848,7 +1860,10 @@ export function evaluateFivePalaceReading(
       placementVi: describeMatchedPlacement(palace, rule, localNames, sheet),
       meaningVi: rule.meaningVi,
       practicalCueVi: rule.practicalCueVi,
-      flipConditionVi: buildFlipCondition(rule.flipVi),
+      flipConditionVi: buildFlipCondition(
+        rule.flipVi,
+        excludeBlockers.length > 0 ? excludeBlockers : undefined,
+      ),
       sourceVi: `Tử Vi Đẩu Số Tân Biên, phần II, mục ${sectionNoPrefix} (${rule.sourceLines}).`,
       ...(rule.ttKey ? { toanThuNoteVi: TOAN_THU_NOTES[rule.ttKey] } : {}),
     };

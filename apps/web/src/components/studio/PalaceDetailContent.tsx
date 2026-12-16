@@ -274,7 +274,7 @@ export function PalaceDetailContent({
       </div>
 
       {fivePalaceReading.vcdNoticeVi && (
-        <p className="m-0 rounded-xs border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs leading-relaxed text-[var(--ink-secondary)] break-words">
+        <p className="m-0 rounded-xs border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[13px] leading-relaxed text-[var(--ink-secondary)] break-words">
           {fivePalaceReading.vcdNoticeVi}
         </p>
       )}
@@ -288,28 +288,28 @@ export function PalaceDetailContent({
               className="min-w-0 rounded-md border border-[var(--border-fine)] bg-[var(--bg-surface)] p-2.5 flex flex-col gap-1.5"
             >
               <div className="flex flex-wrap items-center justify-between gap-1.5">
-                <span className="text-xs font-bold text-[var(--ink-deep)] break-words">
+                <span className="text-[13px] font-bold text-[var(--ink-deep)] break-words">
                   {note.term}
                 </span>
-                <span className="mono text-[11px] font-medium text-[var(--ink-muted)]">
+                <span className="mono text-xs font-medium text-[var(--ink-muted)]">
                   {note.section}
                 </span>
               </div>
-              <p className="m-0 text-xs leading-relaxed text-[var(--ink-deep)] break-words">
+              <p className="m-0 text-[13px] leading-relaxed text-[var(--ink-deep)] break-words">
                 <GlossaryText text={note.meaningVi} enabled={isPlain} />
               </p>
-              <p className="m-0 text-xs leading-relaxed text-[var(--ink-secondary)] break-words">
+              <p className="m-0 text-[13px] leading-relaxed text-[var(--ink-secondary)] break-words">
                 <strong>Gợi ý thực tế:</strong>{' '}
                 <GlossaryText text={note.practicalCueVi} enabled={isPlain} />
               </p>
               <details className="min-w-0 border-t border-dashed border-[var(--border-fine)] pt-1">
                 <summary
                   style={{ minHeight: '44px' }}
-                  className="flex cursor-pointer items-center justify-between gap-2 py-2 text-xs font-semibold text-[var(--ink-secondary)] select-none"
+                  className="flex cursor-pointer items-center justify-between gap-2 py-2 text-[13px] font-semibold text-[var(--ink-secondary)] select-none"
                 >
                   <span>Căn cứ nguồn &amp; điều kiện làm đổi lời luận</span>
                 </summary>
-                <div className="flex flex-col gap-1.5 pb-1 text-xs leading-relaxed text-[var(--ink-secondary)] break-words">
+                <div className="flex flex-col gap-1.5 pb-1 text-[13px] leading-relaxed text-[var(--ink-secondary)] break-words">
                   <p className="m-0">
                     <strong>Tọa độ:</strong> {note.placementVi}
                   </p>
@@ -318,7 +318,7 @@ export function PalaceDetailContent({
                     <strong>Nguồn:</strong> {note.sourceVi}
                   </p>
                   {note.toanThuNoteVi && (
-                    <p className="m-0 rounded-xs border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2 py-1.5 text-[11px] text-[var(--ink-secondary)]">
+                    <p className="m-0 rounded-xs border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2.5 py-2 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
                       {note.toanThuNoteVi}
                     </p>
                   )}
@@ -330,7 +330,7 @@ export function PalaceDetailContent({
       ) : fivePalaceReading.abstentionVi ? (
         <p
           data-testid="palace-grounded-abstention"
-          className="m-0 text-xs leading-relaxed text-[var(--ink-secondary)] break-words"
+          className="m-0 text-[13px] leading-relaxed text-[var(--ink-secondary)] break-words"
         >
           {fivePalaceReading.abstentionVi}
         </p>

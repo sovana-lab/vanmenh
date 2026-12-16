@@ -54,6 +54,7 @@ export interface TopicPalaceInput {
   readonly minorStars: readonly TopicStarInput[];
   readonly borrowedMajorStars: readonly TopicStarInput[];
   readonly trangSinhLabel?: string | null | undefined;
+  readonly thaiTueLabel?: string | null | undefined;
   readonly tamKhongTypes?: readonly string[] | undefined;
   readonly luuDongTinh?: readonly string[] | undefined;
 }
@@ -567,15 +568,17 @@ function describePalacePlacement(palace: TopicPalaceInput, focusStars: readonly 
   const focusSet = new Set(focusStars);
 
   const matchedStars = focusStars.flatMap((name) => {
-    if (name === 'Hóa Kỵ') {
-      const kyHost = residents.find((s) => s.sihuaTransform === 'Hóa Kỵ' || s.name === 'Hóa Kỵ');
-      if (!kyHost) return [];
-      if (kyHost.name === 'Hóa Kỵ') return ['Hóa Kỵ'];
-      const br = formatBrightnessVi(kyHost.brightness);
-      return [`Hóa Kỵ (gắn với ${kyHost.name}${br ? `, ${br}` : ''})`];
+    if (name === 'Hóa Kỵ' || name === 'Hóa Quyền' || name === 'Hóa Lộc' || name === 'Hóa Khoa') {
+      const host = residents.find((s) => s.sihuaTransform === name || s.name === name);
+      if (!host) return [];
+      if (host.name === name) return [name];
+      const br = formatBrightnessVi(host.brightness);
+      return [`${name} (gắn với ${host.name}${br ? `, ${br}` : ''})`];
     }
     const found = residents.find((s) => s.name === name);
-    return found ? [formatStarLabel(found)] : [];
+    if (found) return [formatStarLabel(found)];
+    if (palace.trangSinhLabel === name || palace.thaiTueLabel === name) return [name];
+    return [];
   });
 
   const otherMajors = palace.majorStars
@@ -596,8 +599,18 @@ function describePalacePlacement(palace: TopicPalaceInput, focusStars: readonly 
   return `Cung ${palace.palaceName} tại chi ${palace.branchVi}: ${starPart} cư trực tiếp (${coNote}${markSuffix}).`;
 }
 
-function buildFlipCondition(specificFlip?: string): string {
-  const tail = 'nếu cung gặp Tuần, Triệt, Kình Dương hoặc Hóa Kỵ, sao chỉ là sao mượn từ cung đối chiếu, khác địa chi/độ sáng, thiếu giờ sinh hoặc đổi phái thì không giữ nguyên cách đọc này.';
+const DEFAULT_FLIP_BLOCKERS = ['Tuần', 'Triệt', 'Kình Dương', 'Hóa Kỵ'] as const;
+
+function buildFlipCondition(
+  specificFlip?: string,
+  excludeBlockers?: readonly ('Tuần' | 'Triệt' | 'Kình Dương' | 'Hóa Kỵ')[],
+): string {
+  const excluded = new Set(excludeBlockers ?? []);
+  const active = DEFAULT_FLIP_BLOCKERS.filter((b) => !excluded.has(b));
+  const blockerClause = active.length > 0
+    ? `nếu cung gặp ${active.length === 1 ? active[0] : `${active.slice(0, -1).join(', ')} hoặc ${active[active.length - 1]}`}, `
+    : 'nếu ';
+  const tail = `${blockerClause}sao chỉ là sao mượn từ cung đối chiếu, khác địa chi/độ sáng, thiếu giờ sinh hoặc đổi phái thì không giữ nguyên cách đọc này.`;
   return specificFlip
     ? `Điều kiện làm đổi lời luận: ${specificFlip}; ngoài ra, ${tail}`
     : `Điều kiện làm đổi lời luận: ${tail}`;
@@ -833,6 +846,34 @@ function collectPalaceFacts(palace: TopicPalaceInput): {
       ...(br ? { brightnessVi: br } : {}),
       ...(star.sihuaTransform ? { sihuaTransform: star.sihuaTransform } : {}),
       summaryVi: `Phụ tinh cư trực tiếp tại ${palace.palaceName} (${palace.branchVi}): ${formatStarLabel(star)}.`,
+    });
+  }
+
+  if (palace.trangSinhLabel && !factIdByStarName.has(palace.trangSinhLabel)) {
+    const fid = `tuvi:ring:${palaceSlug}:${slugifyId(palace.trangSinhLabel)}`;
+    factIdByStarName.set(palace.trangSinhLabel, fid);
+    facts.push({
+      factId: fid,
+      system: 'tuvi-nam-phai',
+      kind: 'direct_star',
+      palace: palace.palaceName,
+      branchVi: palace.branchVi,
+      starName: palace.trangSinhLabel,
+      summaryVi: `Vòng Tràng Sinh tại ${palace.palaceName} (${palace.branchVi}): ${palace.trangSinhLabel}.`,
+    });
+  }
+
+  if (palace.thaiTueLabel && !factIdByStarName.has(palace.thaiTueLabel)) {
+    const fid = `tuvi:tue:${palaceSlug}:${slugifyId(palace.thaiTueLabel)}`;
+    factIdByStarName.set(palace.thaiTueLabel, fid);
+    facts.push({
+      factId: fid,
+      system: 'tuvi-nam-phai',
+      kind: 'direct_star',
+      palace: palace.palaceName,
+      branchVi: palace.branchVi,
+      starName: palace.thaiTueLabel,
+      summaryVi: `Vòng Thái Tuế tại ${palace.palaceName} (${palace.branchVi}): ${palace.thaiTueLabel}.`,
     });
   }
 

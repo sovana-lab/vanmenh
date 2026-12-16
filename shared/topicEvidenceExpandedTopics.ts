@@ -43,7 +43,10 @@ export interface ExpandedTopicHelperKit {
   readonly slugifyId: (raw: string) => string;
   readonly formatBrightnessVi: (raw: string | null | undefined) => string | undefined;
   readonly describePalacePlacement: (palace: TopicPalaceInput, focusStars: readonly string[]) => string;
-  readonly buildFlipCondition: (specificFlip?: string) => string;
+  readonly buildFlipCondition: (
+    specificFlip?: string,
+    excludeBlockers?: readonly ('Tuần' | 'Triệt' | 'Kình Dương' | 'Hóa Kỵ')[],
+  ) => string;
   readonly collectPalaceFacts: (palace: TopicPalaceInput) => PalaceFactsBundle;
   readonly buildPalaceBlockers: (
     palace: TopicPalaceInput,
@@ -780,7 +783,7 @@ export function extractBanThanEvidence(
     rules,
     blockers,
     extraAllowedSourceIds,
-    tuviAnchorVi: summarizeAnchor([menh, pd], rules, 'cung Mệnh – Phúc Đức'),
+    tuviAnchorVi: summarizeAnchor([menh, ...(than ? [than] : []), pd], rules, 'cung Mệnh – Phúc Đức'),
   };
 }
 

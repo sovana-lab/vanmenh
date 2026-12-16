@@ -42,15 +42,19 @@ try {
           assert.doesNotMatch(raw, /12:00:00|\(Giờ Ngọ\)/);
           assert.ok((await center.innerText()).includes(`Khung giờ ${label}`));
           assert.match(reading, new RegExp(`Khung giờ ${label}`));
+          assert.doesNotMatch(reading, /ước tính/i);
           const printed = await page.getByTestId('print-full-dossier').textContent();
           assert.match(printed, new RegExp(`Khung giờ ${label}`));
+          assert.doesNotMatch(printed, /ước tính/i);
           assert.doesNotMatch(printed, /12:00:00|11:53:30/);
         }
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
         if (branch === 9) {
           await page.goto(`${local.baseUrl}/vi/east#${profile}&${time}&view=bat-tu`);
           await page.reload();
-          assert.match(await page.locator('.vm-profile-bar-meta').innerText(), /Khung giờ Dậu/);
+          const barMeta = await page.locator('.vm-profile-bar-meta').innerText();
+          assert.match(barMeta, /Khung giờ Dậu/);
+          assert.doesNotMatch(barMeta, /ước tính/i);
         }
         if (branch === null) {
           // Negative integrity check: hs=estimated&lock=0 must NEVER elevate into a 12-palace reading

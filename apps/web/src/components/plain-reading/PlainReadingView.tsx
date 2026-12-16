@@ -46,6 +46,7 @@ function DateReading({
       buildTanBienBirthContext({
         napAmVi: bundle.activeSheet.napAmVi,
         lunarMonth: bundle.temporal?.lunarActive?.effectiveLunarMonth ?? bundle.temporal?.lunarActive?.lunarMonth,
+        calendarLunarMonth: bundle.temporal?.lunarActive?.lunarMonth,
         isLeapMonth: bundle.temporal?.lunarActive?.isLeapMonth,
         lunarYearCanChiVi: bundle.temporal?.pillars?.lunarYearPillar?.labelVi,
         silo: bundle.activeSheet.silo,
@@ -193,6 +194,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
         ? buildTanBienBirthContext({
             napAmVi: bundle.activeSheet.napAmVi,
             lunarMonth: bundle.temporal?.lunarActive?.effectiveLunarMonth ?? bundle.temporal?.lunarActive?.lunarMonth,
+            calendarLunarMonth: bundle.temporal?.lunarActive?.lunarMonth,
             isLeapMonth: bundle.temporal?.lunarActive?.isLeapMonth,
             lunarYearCanChiVi: bundle.temporal?.pillars?.lunarYearPillar?.labelVi,
             silo: bundle.activeSheet.silo,

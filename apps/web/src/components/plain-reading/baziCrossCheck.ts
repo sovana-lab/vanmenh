@@ -908,9 +908,11 @@ export function evaluateSelfCrossCheck(
   const tuviDirection = classifyTuViSelf(menhThan, selfReading, selfFocus);
   const baziEval = evaluateBaziSelf(bundle.bazi);
   const menh = bundle.activeSheet.palacesByBranch.find((p) => p.palaceName === 'Mệnh');
+  const than = bundle.activeSheet.palacesByBranch.find((p) => p.isThan);
   const pd = bundle.activeSheet.palacesByBranch.find((p) => p.palaceName === 'Phúc Đức');
   const anchorParts = [
     menh && (menhThan || selfFocus.some((n) => n.palace === 'Mệnh')) ? `cung Mệnh (${menh.branchVi})` : '',
+    than && selfFocus.some((n) => n.palace === 'Thân') ? `cung Thân (${than.branchVi})` : '',
     pd && (selfReading || selfFocus.some((n) => n.palace === 'Phúc Đức')) ? `cung Phúc Đức (${pd.branchVi})` : '',
   ].filter(Boolean);
   const tuviAnchor = anchorParts.join(' và ') || 'cung Mệnh – Phúc Đức';

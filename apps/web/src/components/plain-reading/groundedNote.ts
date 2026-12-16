@@ -47,15 +47,17 @@ export function describePalacePlacement(palace: WebPalaceViewModel, focusStars: 
   const focusSet = new Set(focusStars);
 
   const matchedStars = focusStars.flatMap((name) => {
-    if (name === 'Hóa Kỵ') {
-      const kyHost = residents.find((s) => s.sihuaTransform === 'Hóa Kỵ' || s.name === 'Hóa Kỵ');
-      if (!kyHost) return [];
-      if (kyHost.name === 'Hóa Kỵ') return ['Hóa Kỵ'];
-      const br = formatBrightnessVi(kyHost.brightness);
-      return [`Hóa Kỵ (gắn với ${kyHost.name}${br ? `, ${br}` : ''})`];
+    if (name === 'Hóa Kỵ' || name === 'Hóa Quyền' || name === 'Hóa Lộc' || name === 'Hóa Khoa') {
+      const host = residents.find((s) => s.sihuaTransform === name || s.name === name);
+      if (!host) return [];
+      if (host.name === name) return [name];
+      const br = formatBrightnessVi(host.brightness);
+      return [`${name} (gắn với ${host.name}${br ? `, ${br}` : ''})`];
     }
     const found = residents.find((s) => s.name === name);
-    return found ? [formatStarLabel(found)] : [];
+    if (found) return [formatStarLabel(found)];
+    if (palace.trangSinhLabel === name || palace.thaiTueLabel === name) return [name];
+    return [];
   });
 
   const otherMajors = palace.majorStars
@@ -76,8 +78,24 @@ export function describePalacePlacement(palace: WebPalaceViewModel, focusStars: 
   return `Cung ${palace.palaceName} tại chi ${palace.branchVi}: ${starPart} cư trực tiếp (${coNote}${markSuffix}).`;
 }
 
-export function buildFlipCondition(specificFlip?: string): string {
-  const tail = 'nếu cung gặp Tuần, Triệt, Kình Dương hoặc Hóa Kỵ, sao chỉ là sao mượn từ cung đối chiếu, khác địa chi/độ sáng, thiếu giờ sinh hoặc đổi phái thì không giữ nguyên cách đọc này.';
+export type StandardFlipBlocker = 'Tuần' | 'Triệt' | 'Kình Dương' | 'Hóa Kỵ';
+
+const DEFAULT_FLIP_BLOCKERS: readonly StandardFlipBlocker[] = ['Tuần', 'Triệt', 'Kình Dương', 'Hóa Kỵ'];
+
+function formatRemainingBlockersTail(excludeBlockers?: readonly StandardFlipBlocker[]): string {
+  const excluded = new Set(excludeBlockers ?? []);
+  const active = DEFAULT_FLIP_BLOCKERS.filter((b) => !excluded.has(b));
+  const blockerClause = active.length > 0
+    ? `nếu cung gặp ${active.length === 1 ? active[0] : `${active.slice(0, -1).join(', ')} hoặc ${active[active.length - 1]}`}, `
+    : 'nếu ';
+  return `${blockerClause}sao chỉ là sao mượn từ cung đối chiếu, khác địa chi/độ sáng, thiếu giờ sinh hoặc đổi phái thì không giữ nguyên cách đọc này.`;
+}
+
+export function buildFlipCondition(
+  specificFlip?: string,
+  excludeBlockers?: readonly StandardFlipBlocker[],
+): string {
+  const tail = formatRemainingBlockersTail(excludeBlockers);
   return specificFlip
     ? `Điều kiện làm đổi lời luận: ${specificFlip}; ngoài ra, ${tail}`
     : `Điều kiện làm đổi lời luận: ${tail}`;

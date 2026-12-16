@@ -711,7 +711,7 @@ const PAIR_MAJOR_EXPANSION_RULES: readonly PairMajorRuleSpec[] = [
 ];
 
 function hasResident(palace: WebPalaceViewModel, name: string): boolean {
-  if (palace.trangSinhLabel === name) return true;
+  if (palace.trangSinhLabel === name || palace.thaiTueLabel === name) return true;
   return [...palace.majorStars, ...palace.minorStars].some(
     (s) => s.name === name || s.sihuaTransform === name,
   );
@@ -1279,8 +1279,12 @@ function focusStarExtraNotes(
 
     // II.8.17 Tả Phụ + Hữu Bật đồng cung (Sửu/Mùi) hoặc cư–xung chiếu (Thìn/Tuất)
     if (clear) {
-      const bothDirect = hasResident(palace, 'Tả Phụ') && hasResident(palace, 'Hữu Bật');
+      const bothDirect =
+        ['Sửu', 'Mùi'].includes(palace.branchVi) &&
+        hasResident(palace, 'Tả Phụ') &&
+        hasResident(palace, 'Hữu Bật');
       const directOpp =
+        ['Thìn', 'Tuất'].includes(palace.branchVi) &&
         Boolean(oppPalace) &&
         ((hasResident(palace, 'Tả Phụ') && hasResident(oppPalace!, 'Hữu Bật')) ||
           (hasResident(palace, 'Hữu Bật') && hasResident(oppPalace!, 'Tả Phụ')));
@@ -1368,7 +1372,7 @@ function focusStarExtraNotes(
         palace: 'Quan Lộc',
         condition: `Kình Dương (Đắc địa) cư trực tiếp tại Quan Lộc ${palace.branchVi} (Tứ Mộ), hội Thiên Mã ở cung tam hợp`,
         placementVi: describePalacePlacement(palace, ['Kình Dương']),
-        flipConditionVi: buildFlipCondition('chỉ áp dụng khi Kình Dương cư trực tiếp tại Quan Lộc Tứ Mộ (Thìn/Tuất/Sửu/Mùi) và có Thiên Mã ở tam hợp; bị chặn khi gặp Tuần/Triệt hoặc Hóa Kỵ'),
+        flipConditionVi: buildFlipCondition('chỉ áp dụng khi Kình Dương cư trực tiếp tại Quan Lộc Tứ Mộ (Thìn/Tuất/Sửu/Mùi) và có Thiên Mã ở tam hợp; bị chặn khi gặp Tuần/Triệt hoặc Hóa Kỵ', ['Kình Dương']),
         practicalCueVi: 'Hướng sự quyết liệt và sức bền hành động vào các lĩnh vực thực chiến, kỹ thuật hoặc điều hành dự án có nhịp độ cao.',
         meaning: 'Nguồn ghi nhận tổ hợp Kình Dương Tứ Mộ hội Thiên Mã gợi thiên hướng quyết đoán, chịu được áp lực thực thi cao và phù hợp môi trường cạnh tranh rõ ràng. Đây là diễn ý tham khảo, không định sẵn ngành nghề.',
         source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.33 (L10400–10403).',
@@ -1413,7 +1417,7 @@ function focusStarExtraNotes(
         palace: 'Quan Lộc',
         condition: `Quan Lộc (${palace.branchVi}) có ${lead} cư trực tiếp, hội đủ bộ Phục Binh – Thiên Hình – Tướng Quân – Quốc Ấn trong tam phương tứ chính`,
         placementVi: describePalacePlacement(palace, [lead]),
-        flipConditionVi: buildFlipCondition('yêu cầu trục Phục Binh – Tướng Quân tại Quan Lộc – đối cung đồng thời hội đủ Quốc Ấn và Thiên Hình trong tam phương tứ chính; chặn khi gặp Tuần/Triệt/Hóa Kỵ'),
+        flipConditionVi: buildFlipCondition('yêu cầu trục Phục Binh – Tướng Quân tại Quan Lộc – đối cung đồng thời hội đủ Quốc Ấn và Thiên Hình trong tam phương tứ chính; chặn khi gặp Tuần/Triệt/Hóa Kỵ', ['Kình Dương']),
         practicalCueVi: 'Phù hợp môi trường đề cao kỷ luật quy trình, điều phối nhân sự và trách nhiệm quản trị chặt chẽ.',
         meaning: 'Nguồn ghi nhận bộ Binh–Hình–Tướng–Ấn hội tại Quan Lộc gắn với tác phong kỷ luật, năng lực tổ chức và điều hành hệ thống có nguyên tắc rõ ràng. Đây là diễn ý tham khảo, không bảo đảm chức vụ.',
         source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.38 (L10422–10425).',
@@ -1461,7 +1465,7 @@ function focusStarExtraNotes(
         palace: 'Quan Lộc',
         condition: `Thiên Mã cư trực tiếp tại Quan Lộc ${palace.branchVi} hội đủ Hỏa Tinh và Linh Tinh trong tam phương tứ chính`,
         placementVi: describePalacePlacement(palace, ['Thiên Mã']),
-        flipConditionVi: buildFlipCondition('chỉ áp dụng khi Thiên Mã cư trực tiếp tại Quan Lộc (Tứ Sinh) và hội đủ cả Hỏa Tinh lẫn Linh Tinh trong tam phương tứ chính; bị chặn khi gặp Tuần/Triệt hoặc Hóa Kỵ'),
+        flipConditionVi: buildFlipCondition('chỉ áp dụng khi Thiên Mã cư trực tiếp tại Quan Lộc (Tứ Sinh) và hội đủ cả Hỏa Tinh lẫn Linh Tinh trong tam phương tứ chính; bị chặn khi gặp Tuần/Triệt hoặc Hóa Kỵ', ['Kình Dương']),
         practicalCueVi: 'Đặt nhịp nghỉ hợp lý và chia mốc công việc rõ ràng khi theo đuổi môi trường năng động, cường độ cao.',
         meaning: 'Nguồn ghi nhận tổ hợp Thiên Mã hội Hỏa–Linh tại Quan Lộc mang sắc thái cơ động cao, nhịp làm việc nhanh và thiên về các vai trò thực thi ngoài hiện trường hoặc thay đổi bối cảnh thường xuyên. Đây là diễn ý tham khảo.',
         source: 'Tử Vi Đẩu Số Tân Biên, phần II mục 8.41 (L10436–10439).',

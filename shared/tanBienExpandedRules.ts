@@ -37,7 +37,7 @@ export interface ExpandedExtractorOutput {
 }
 
 export function hasPalaceResident(palace: TopicPalaceInput, name: string): boolean {
-  if (palace.trangSinhLabel === name) return true;
+  if (palace.trangSinhLabel === name || palace.thaiTueLabel === name) return true;
   return [...palace.majorStars, ...palace.minorStars].some(
     (s) => s.name === name || s.sihuaTransform === name,
   );
@@ -1714,6 +1714,7 @@ export function extractExpandedTaiBachRules(
       placementVi: kit.describePalacePlacement(taiBach, focus),
       flipConditionVi: kit.buildFlipCondition(
         'chỉ khả thi với Hóa Lộc đồng cung Đại Hao hoặc Tiểu Hao trực tiếp tại Tài Bạch (Lộc Tồn không đồng cung Song Hao trong vòng Bác Sỹ); bị chặn khi gặp Tuần/Triệt',
+        ['Kình Dương', 'Hóa Kỵ'],
       ),
       meaningVi:
         'Nguồn lưu ý Hóa Lộc đồng cung sao Hao tại Tài Bạch khiến tiền bạc vào nhanh nhưng cũng dễ ra nhanh theo các khoản chi phát sinh, cần tách quỹ tiết kiệm cố định ngay khi có thu nhập. Đây là điểm nhắc quản trị chi tiêu.',
@@ -1751,6 +1752,7 @@ export function extractExpandedTaiBachRules(
       placementVi: kit.describePalacePlacement(taiBach, focus),
       flipConditionVi: kit.buildFlipCondition(
         'chỉ áp dụng khi Lộc Tồn hoặc Hóa Lộc đồng cung trực tiếp Địa Không hoặc Địa Kiếp tại Tài Bạch; bị chặn khi gặp Tuần/Triệt',
+        ['Kình Dương', 'Hóa Kỵ'],
       ),
       meaningVi:
         'Nguồn lưu ý Lộc đồng cung Địa Không hoặc Địa Kiếp tại Tài Bạch dễ gây biến động dòng tiền và hao hụt ngoài dự tính nếu đầu tư mạo hiểm thiếu phòng vệ. Đây là cảnh báo quản trị rủi ro tài chính, không gán nhãn tính cách.',
@@ -2730,7 +2732,18 @@ export function extractExpandedQuanLocRules(
     const pHl = findStarInIndices(palacesByBranch, tamPhuong, 'Hóa Lộc');
     const pLoc = pLt ?? pHl;
     if (pLoc) {
-      const f = illumFact(pLoc, pLt ? 'Lộc Tồn' : 'Hóa Lộc');
+      const locName = pLt ? 'Lộc Tồn' : 'Hóa Lộc';
+      const localFocus = ['Thiên Mã'];
+      const extraIds: string[] = [];
+      if (pLoc.branchIndex === palace.branchIndex) {
+        const host = locName === 'Hóa Lộc'
+          ? [...palace.majorStars, ...palace.minorStars].find((s) => s.name === 'Hóa Lộc' || s.sihuaTransform === 'Hóa Lộc')?.name ?? 'Hóa Lộc'
+          : 'Lộc Tồn';
+        localFocus.push(host);
+      } else {
+        const f = illumFact(pLoc, locName);
+        if (f) extraIds.push(f);
+      }
       rules.push({
         ruleId: `TB-8.30-lm-${kit.slugifyId(palace.branchVi)}`,
         system: 'tuvi-nam-phai',
@@ -2749,7 +2762,7 @@ export function extractExpandedQuanLocRules(
           'Nguồn ghi nhận tổ hợp Lộc – Mã hội tại Quan Lộc thuận cho công việc năng động, mở rộng phạm vi hoạt động và tạo nguồn thu qua dịch chuyển, giao dịch. Đây là diễn ý tham khảo, không bảo đảm kết quả.',
         direction: 'steady',
         status: 'matched',
-        factIds: factIdsFor(pf, ['Thiên Mã'], f ? [f] : []),
+        factIds: factIdsFor(pf, [...new Set(localFocus)], extraIds),
       });
     }
   }
@@ -2777,6 +2790,7 @@ export function extractExpandedQuanLocRules(
         placementVi: kit.describePalacePlacement(palace, ['Kình Dương']),
         flipConditionVi: kit.buildFlipCondition(
           'chỉ áp dụng khi Kình Dương cư trực tiếp tại Quan Lộc Tứ Mộ (Thìn/Tuất/Sửu/Mùi) và có Thiên Mã ở tam hợp; bị chặn khi gặp Tuần/Triệt hoặc Hóa Kỵ',
+          ['Kình Dương'],
         ),
         practicalCueVi: 'Hướng sự quyết liệt và sức bền hành động vào các lĩnh vực thực chiến, kỹ thuật hoặc điều hành dự án có nhịp độ cao.',
         meaningVi:
@@ -2797,7 +2811,12 @@ export function extractExpandedQuanLocRules(
     const pK = findStarInIndices(palacesByBranch, tamPhuong, 'Văn Khúc');
     if (pX && pK) {
       const lead = hasPalaceResident(palace, 'Thái Tuế') ? 'Thái Tuế' : hasPalaceResident(palace, 'Bạch Hổ') ? 'Bạch Hổ' : 'Quan Phù';
-      const extraIds = [illumFact(pX, 'Văn Xương'), illumFact(pK, 'Văn Khúc')].filter((x): x is string => Boolean(x));
+      const localFocus = [lead];
+      const extraIds: string[] = [];
+      for (const [tp, sn] of [[pX, 'Văn Xương'], [pK, 'Văn Khúc']] as const) {
+        if (tp.branchIndex === palace.branchIndex) localFocus.push(sn);
+        else { const f = illumFact(tp, sn); if (f) extraIds.push(f); }
+      }
       rules.push({
         ruleId: `TB-8.34-thpxk-${kit.slugifyId(palace.branchVi)}`,
         system: 'tuvi-nam-phai',
@@ -2816,7 +2835,7 @@ export function extractExpandedQuanLocRules(
           'Nguồn ghi nhận tổ hợp Tuế–Hổ–Phù hội Xương–Khúc tại Quan Lộc nổi bật khả năng lý luận sắc sảo, trình bày mạch lạc và thái độ làm việc chuẩn mực. Đây là diễn ý tham khảo theo tổ hợp phụ tinh.',
         direction: 'steady',
         status: 'matched',
-        factIds: factIdsFor(pf, [lead], extraIds),
+        factIds: factIdsFor(pf, [...new Set(localFocus)], extraIds),
       });
     }
   }
@@ -2834,11 +2853,13 @@ export function extractExpandedQuanLocRules(
     if (pAn && pHinh) {
       const lead = hasPalaceResident(palace, 'Tướng Quân') ? 'Tướng Quân' : 'Phục Binh';
       const oppStar = lead === 'Tướng Quân' ? 'Phục Binh' : 'Tướng Quân';
-      const extraIds = [
-        oppPalace ? illumFact(oppPalace, oppStar) : undefined,
-        illumFact(pAn, 'Quốc Ấn'),
-        illumFact(pHinh, 'Thiên Hình'),
-      ].filter((x): x is string => Boolean(x));
+      const localFocus = [lead];
+      const extraIds: string[] = [];
+      if (oppPalace) { const f = illumFact(oppPalace, oppStar); if (f) extraIds.push(f); }
+      for (const [tp, sn] of [[pAn, 'Quốc Ấn'], [pHinh, 'Thiên Hình']] as const) {
+        if (tp.branchIndex === palace.branchIndex) localFocus.push(sn);
+        else { const f = illumFact(tp, sn); if (f) extraIds.push(f); }
+      }
       rules.push({
         ruleId: `TB-8.38-bhta-${kit.slugifyId(palace.branchVi)}`,
         system: 'tuvi-nam-phai',
@@ -2851,13 +2872,14 @@ export function extractExpandedQuanLocRules(
         placementVi: kit.describePalacePlacement(palace, [lead]),
         flipConditionVi: kit.buildFlipCondition(
           'yêu cầu trục Phục Binh – Tướng Quân tại Quan Lộc – đối cung đồng thời hội đủ Quốc Ấn và Thiên Hình trong tam phương tứ chính; chặn khi gặp Tuần/Triệt/Hóa Kỵ',
+          ['Kình Dương'],
         ),
         practicalCueVi: 'Phù hợp môi trường đề cao kỷ luật quy trình, điều phối nhân sự và trách nhiệm quản trị chặt chẽ.',
         meaningVi:
           'Nguồn ghi nhận bộ Binh–Hình–Tướng–Ấn hội tại Quan Lộc gắn với tác phong kỷ luật, năng lực tổ chức và điều hành hệ thống có nguyên tắc rõ ràng. Đây là diễn ý tham khảo, không bảo đảm chức vụ.',
         direction: 'undetermined',
         status: 'matched',
-        factIds: factIdsFor(pf, [lead], extraIds),
+        factIds: factIdsFor(pf, [...new Set(localFocus)], extraIds),
       });
     }
   }
@@ -2907,7 +2929,12 @@ export function extractExpandedQuanLocRules(
     const pHoa = findStarInIndices(palacesByBranch, tamPhuong, 'Hỏa Tinh');
     const pLinh = findStarInIndices(palacesByBranch, tamPhuong, 'Linh Tinh');
     if (pHoa && pLinh) {
-      const extraIds = [illumFact(pHoa, 'Hỏa Tinh'), illumFact(pLinh, 'Linh Tinh')].filter((x): x is string => Boolean(x));
+      const localFocus = ['Thiên Mã'];
+      const extraIds: string[] = [];
+      for (const [tp, sn] of [[pHoa, 'Hỏa Tinh'], [pLinh, 'Linh Tinh']] as const) {
+        if (tp.branchIndex === palace.branchIndex) localFocus.push(sn);
+        else { const f = illumFact(tp, sn); if (f) extraIds.push(f); }
+      }
       rules.push({
         ruleId: `TB-8.41-mhl-${kit.slugifyId(palace.branchVi)}`,
         system: 'tuvi-nam-phai',
@@ -2920,13 +2947,14 @@ export function extractExpandedQuanLocRules(
         placementVi: kit.describePalacePlacement(palace, ['Thiên Mã']),
         flipConditionVi: kit.buildFlipCondition(
           'chỉ áp dụng khi Thiên Mã cư trực tiếp tại Quan Lộc (Tứ Sinh) và hội đủ cả Hỏa Tinh lẫn Linh Tinh trong tam phương tứ chính; bị chặn khi gặp Tuần/Triệt hoặc Hóa Kỵ',
+          ['Kình Dương'],
         ),
         practicalCueVi: 'Đặt nhịp nghỉ hợp lý và chia mốc công việc rõ ràng khi theo đuổi môi trường năng động, cường độ cao.',
         meaningVi:
           'Nguồn ghi nhận tổ hợp Thiên Mã hội Hỏa–Linh tại Quan Lộc mang sắc thái cơ động cao, nhịp làm việc nhanh và thiên về các vai trò thực thi ngoài hiện trường hoặc thay đổi bối cảnh thường xuyên. Đây là diễn ý tham khảo.',
         direction: 'undetermined',
         status: 'matched',
-        factIds: factIdsFor(pf, ['Thiên Mã'], extraIds),
+        factIds: factIdsFor(pf, [...new Set(localFocus)], extraIds),
       });
     }
   }
@@ -4383,6 +4411,7 @@ export function extractExpandedMenhPhanCucRules(
         placementVi: `${stripTrailingPeriod(kit.describePalacePlacement(menh, ['Kình Dương']))}; tam phương tứ chính hội Thiên Hình và Thiên Mã.`,
         flipConditionVi: kit.buildFlipCondition(
           'chỉ xảy ra khi Mệnh an tại Ngọ có Kình Dương cư trực tiếp đồng thời hội đủ Thiên Hình và Thiên Mã trong tam phương tứ chính; chặn khi gặp Tuần/Triệt hoặc Hóa Kỵ',
+          ['Kình Dương'],
         ),
         practicalCueVi: 'Chuyển hóa bản lĩnh quyết liệt và tinh thần xông pha vào các nhiệm vụ đòi hỏi kỷ luật cao, tránh nóng vội trong tranh chấp.',
         meaningVi:
@@ -4414,6 +4443,7 @@ export function extractExpandedMenhPhanCucRules(
       placementVi: kit.describePalacePlacement(menh, ['Kình Dương']),
       flipConditionVi: kit.buildFlipCondition(
         'chỉ áp dụng khi Kình Dương cư trực tiếp Mệnh tại Tứ Mộ (Thìn/Tuất/Sửu/Mùi — chỉ xuất hiện ở năm can Âm); chặn khi gặp Tuần/Triệt hoặc Hóa Kỵ',
+        ['Kình Dương'],
       ),
       practicalCueVi: 'Phát huy nghị lực tự thân và sự sắc bén khi xử lý việc khó, đi kèm tiết chế sự cứng rắn trong giao tiếp hằng ngày.',
       meaningVi:
@@ -4504,7 +4534,7 @@ export function extractExpandedMenhPhanCucRules(
     const lHost = locStar === 'Hóa Lộc'
       ? [...menh.majorStars, ...menh.minorStars].find((s) => s.name === 'Hóa Lộc' || s.sihuaTransform === 'Hóa Lộc')?.name ?? 'Hóa Lộc'
       : 'Lộc Tồn';
-    const focus = [...new Set([qHost, lHost])];
+    const focus = [...new Set([qHost, lHost, 'Tràng Sinh'])];
     rules.push({
       ruleId: `TB-19.2.24-qlsp-${kit.slugifyId(menh.branchVi)}`,
       system: 'tuvi-nam-phai',
@@ -4514,7 +4544,7 @@ export function extractExpandedMenhPhanCucRules(
       palace: 'Mệnh',
       term: 'Cách Quyền Lộc Sinh Phùng',
       conditionVi: `Mệnh (${menh.branchVi}) đồng cung Hóa Quyền, ${locStar} và Tràng Sinh, sạch sát tinh và Tuần/Triệt`,
-      placementVi: kit.describePalacePlacement(menh, focus),
+      placementVi: kit.describePalacePlacement(menh, ['Hóa Quyền', locStar, 'Tràng Sinh']),
       flipConditionVi: kit.buildFlipCondition(
         'giữ đúng định nghĩa đồng cung 3 sao Hóa Quyền + Lộc (Hóa Lộc/Lộc Tồn) + Tràng Sinh của Tân Biên; thiếu một sao hoặc gặp Tuần/Triệt, sát tinh thì không thành cách',
       ),
@@ -4623,6 +4653,7 @@ export function extractExpandedMenhPhanCucRules(
       placementVi: kit.describePalacePlacement(menh, ['Liêm Trinh']),
       flipConditionVi: kit.buildFlipCondition(
         'chỉ áp dụng khi Liêm Trinh đơn thủ Vượng địa tại Dần/Thân gặp Tuần hoặc Triệt án ngữ; nếu sạch Tuần/Triệt sẽ trở về nhánh thuận mục 4.2.2',
+        ['Tuần', 'Triệt', 'Kình Dương', 'Hóa Kỵ'],
       ),
       practicalCueVi: 'Giữ sự kiên nhẫn theo đường dài, tích lũy thực lực chờ đúng thời điểm chín muồi thay vì nản chí ở giai đoạn đầu.',
       meaningVi:
@@ -4656,6 +4687,7 @@ export function extractExpandedMenhPhanCucRules(
       placementVi: kit.describePalacePlacement(menh, focus),
       flipConditionVi: kit.buildFlipCondition(
         'chỉ áp dụng khi Lộc Tồn hoặc Hóa Lộc đồng cung đồng thời cả Địa Không và Địa Kiếp tại Mệnh (xảy ra ở giờ Tý tại Hợi hoặc giờ Ngọ tại Tỵ)',
+        ['Tuần', 'Triệt', 'Kình Dương', 'Hóa Kỵ'],
       ),
       practicalCueVi: 'Ưu tiên quỹ dự phòng tách riêng và quản trị rủi ro chặt khi dòng tiền tăng nhanh để tránh hao hụt đột ngột.',
       meaningVi:
@@ -4680,6 +4712,7 @@ export function extractExpandedMenhPhanCucRules(
       placementVi: kit.describePalacePlacement(menh, ['Thiên Mã']),
       flipConditionVi: kit.buildFlipCondition(
         'chỉ áp dụng khi Thiên Mã cư trực tiếp tại Mệnh (Tứ Sinh Dần/Thân/Tỵ/Hợi) gặp Tuần Trung hoặc Triệt Lộ án ngữ; sạch Tuần/Triệt thì không kích hoạt',
+        ['Tuần', 'Triệt', 'Kình Dương', 'Hóa Kỵ'],
       ),
       practicalCueVi: 'Chuẩn bị kỹ kế hoạch dự phòng trước mỗi lần dịch chuyển, đổi hướng công việc để giảm hao sức ở chặng khởi đầu.',
       meaningVi:
@@ -5067,7 +5100,9 @@ export function lookupTanBienNapAm(rawNapAmVi: string | null | undefined): TanBi
   const key = foldAsciiKey(cleaned);
   const direct = NAP_AM_BY_KEY.get(key);
   if (direct) return direct;
-  const aliasTarget = NAP_AM_ALIASES[key];
+  const aliasTarget = Object.prototype.hasOwnProperty.call(NAP_AM_ALIASES, key)
+    ? NAP_AM_ALIASES[key]
+    : undefined;
   if (aliasTarget) return NAP_AM_BY_KEY.get(foldAsciiKey(aliasTarget));
   return undefined;
 }
@@ -5104,6 +5139,7 @@ const SEASON_TABLE: ReadonlyArray<{
 export function buildTanBienBirthContext(input: {
   readonly napAmVi?: string | null | undefined;
   readonly lunarMonth?: number | null | undefined;
+  readonly calendarLunarMonth?: number | null | undefined;
   readonly isLeapMonth?: boolean | null | undefined;
   readonly lunarYearCanChiVi?: string | null | undefined;
   readonly silo?: string | null | undefined;
@@ -5125,20 +5161,30 @@ export function buildTanBienBirthContext(input: {
   };
 
   let seasonNote: TanBienBirthContextNote | null = null;
-  const month = typeof input.lunarMonth === 'number' && Number.isInteger(input.lunarMonth) ? input.lunarMonth : null;
-  const season = month !== null ? SEASON_TABLE.find((s) => s.months.includes(month)) : undefined;
-  if (season && month !== null) {
+  const seasonMonth =
+    typeof input.lunarMonth === 'number' && Number.isInteger(input.lunarMonth) ? input.lunarMonth : null;
+  const displayMonth =
+    typeof input.calendarLunarMonth === 'number' && Number.isInteger(input.calendarLunarMonth)
+      ? input.calendarLunarMonth
+      : seasonMonth;
+  const season = seasonMonth !== null ? SEASON_TABLE.find((s) => s.months.includes(seasonMonth)) : undefined;
+  if (season && seasonMonth !== null && displayMonth !== null) {
     const isVuong = napAm.elementVi === season.vuong;
     const isTuong = napAm.elementVi === season.tuong;
     const seasonStatus: 'vuong' | 'tuong' | 'khac_mua' = isVuong ? 'vuong' : isTuong ? 'tuong' : 'khac_mua';
     const leapCaveat = input.isLeapMonth
-      ? ` (tháng ${month} nhuận Âm lịch — các phái có thể xử lý ranh giới tháng nhuận khác nhau)`
+      ? displayMonth !== seasonMonth
+        ? ` (tháng ${displayMonth} nhuận Âm lịch; đang tính mùa theo tháng ${seasonMonth} theo quy ước tháng nhuận đã chọn)`
+        : ` (tháng ${displayMonth} nhuận Âm lịch — các phái có thể xử lý ranh giới tháng nhuận khác nhau)`
       : '';
+    const monthDisplayPhrase = input.isLeapMonth
+      ? `tháng ${displayMonth} nhuận Âm lịch${leapCaveat}`
+      : `tháng ${displayMonth} Âm lịch`;
     const summaryVi = isVuong
-      ? `Thuận mùa sinh — Mệnh Vượng (hành ${napAm.elementVi} gặp mùa ${season.seasonVi}, tháng ${month} Âm lịch${leapCaveat}).`
+      ? `Thuận mùa sinh — Mệnh Vượng (hành ${napAm.elementVi} gặp mùa ${season.seasonVi}, ${monthDisplayPhrase}).`
       : isTuong
-        ? `Thuận mùa sinh — Mệnh Tướng (hành ${napAm.elementVi} gặp mùa ${season.seasonVi}, tháng ${month} Âm lịch${leapCaveat}).`
-        : `Chưa thuộc diện thuận mùa sinh (mùa ${season.seasonVi} — tháng ${month} Âm lịch${leapCaveat} — vượng hành ${season.vuong}, tướng hành ${season.tuong}; Bản Mệnh thuộc hành ${napAm.elementVi}).`;
+        ? `Thuận mùa sinh — Mệnh Tướng (hành ${napAm.elementVi} gặp mùa ${season.seasonVi}, ${monthDisplayPhrase}).`
+        : `Chưa thuộc diện thuận mùa sinh (mùa ${season.seasonVi} — ${monthDisplayPhrase} — vượng hành ${season.vuong}, tướng hành ${season.tuong}; Bản Mệnh thuộc hành ${napAm.elementVi}).`;
     const detailVi =
       isVuong || isTuong
         ? `Theo bảng Thuận mùa sinh (Tử Vi Đẩu Số Tân Biên, phần II mục 16.1), sinh vào mùa ${season.seasonVi} gặp hành ${napAm.elementVi} thuộc diện ${isVuong ? 'Mệnh Vượng' : 'Mệnh Tướng'} (được mùa sinh), là yếu tố bổ trợ nền bản mệnh mà không đòi hỏi giờ sinh. Đây là nền tham khảo phụ trợ, không thay thế việc luận 12 cung khi có đủ giờ sinh.`

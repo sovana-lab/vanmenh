@@ -91,6 +91,8 @@ async function verifyUnknownHour(page, { mobile = false, checkTheme = false } = 
     await comparison.getByTestId('candidate-row-bazi').waitFor({ state: 'visible' });
     assert.ok((await comparison.innerText()).includes('Không kết luận mốc nào đúng'),
       label + ': two-sample comparison must remain non-authoritative');
+    const comparisonHash = new URLSearchParams(new URL(page.url()).hash.slice(1));
+    assert.equal(comparisonHash.has('lock'), false, label + ': two-sample comparison must not lock a birth hour in URL');
     assert.deepEqual(rectRequests, [], label + ': range comparison must not call /api/rectification/*');
 
     // Keep strict layout gates, but still gather the functional result if a gate fails.
@@ -123,6 +125,7 @@ async function verifyUnknownHour(page, { mobile = false, checkTheme = false } = 
     await (mobile ? navigation.getByRole('tab', { name: 'Luận giải', exact: true })
       : page.getByTestId('studio-tier-plain-btn')).click();
     await reading.waitFor({ state: 'visible' });
+    assert.deepEqual(rectRequests, [], label + ': full unknown-hour flow must not trigger /api/rectification/*');
     console.log('[vanmenh-e2e] ' + label + ' unknown-hour behavior: PASS (date-only 3-pillar, HourSourceCheck comparison, no inferred lock)');
     if (failures.length) throw new AggregateError(failures, label + ': rectification layout or Axe gate failed');
   } finally {

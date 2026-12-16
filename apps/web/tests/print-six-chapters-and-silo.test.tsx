@@ -3,6 +3,10 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  buildTanBienBirthContext,
+  lookupTanBienNapAm,
+} from '../../../shared/tanBienExpandedRules';
 import { PrintFullDossier } from '../src/components/PrintFullDossier';
 import { PlainReadingView } from '../src/components/plain-reading/PlainReadingView';
 import { BRANCHES_VI } from '../src/lib/constants';
@@ -290,5 +294,26 @@ describe('v1 production surface parity: PrintFullDossier 6-chapter & unknown-hou
     expect(verifiedBlock.textContent).toContain('Tử Vi Đẩu Số Tân Biên · II.8.11');
     expect(verifiedBlock.textContent).toContain('Hai hệ cùng hướng trong bài luận đã kiểm chứng.');
     expect(verifiedBlock.textContent).toContain('Tử Bình Chân Thuyên · Luận Dụng Thần');
+    expect(screen.getByTestId('print-verified-agent-excerpts-nghe-nghiep').textContent).toContain(
+      'Trích đoạn tham khảo cổ điển.',
+    );
+  });
+
+  it('guards lookupTanBienNapAm against Object.prototype keys and preserves calendar leap month in II.16.1 labels', () => {
+    expect(lookupTanBienNapAm('constructor')).toBeUndefined();
+    expect(lookupTanBienNapAm('toString')).toBeUndefined();
+    expect(lookupTanBienNapAm('__proto__')).toBeUndefined();
+
+    const leapShift = buildTanBienBirthContext({
+      napAmVi: 'Sơn Đầu Hỏa',
+      lunarMonth: 7,
+      calendarLunarMonth: 6,
+      isLeapMonth: true,
+      lunarYearCanChiVi: 'Ất Hợi',
+      silo: 'nam-phai',
+    });
+    expect(leapShift?.seasonNote?.summaryVi).toContain('tháng 6 nhuận Âm lịch');
+    expect(leapShift?.seasonNote?.summaryVi).toContain('tính mùa theo tháng 7');
+    expect(leapShift?.seasonNote?.summaryVi).not.toContain('tháng 7 nhuận');
   });
 });

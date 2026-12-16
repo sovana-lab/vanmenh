@@ -256,6 +256,7 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
   const tanBienBirthContext = buildTanBienBirthContext({
     napAmVi: sheet.napAmVi,
     lunarMonth: temporal.lunarActive?.effectiveLunarMonth ?? temporal.lunarActive?.lunarMonth,
+    calendarLunarMonth: temporal.lunarActive?.lunarMonth,
     isLeapMonth: temporal.lunarActive?.isLeapMonth,
     lunarYearCanChiVi: temporal.pillars?.lunarYearPillar?.labelVi,
     silo: sheet.silo,
@@ -692,13 +693,36 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
                     </div>
                   )}
                   {agentSelectedExcerpts.length > 0 && (
-                    <div className="vm-print-citations">
-                      <strong>Tham khảo bổ sung:</strong>{' '}
-                      {agentSelectedExcerpts
-                        .map((ex) => `${ex.sourceLabelVi} — ${ex.locatorVi}`)
-                        .join(' · ')}
+                    <div className="vm-print-citations" data-testid={`print-verified-agent-excerpts-${verifiedAgent.topic}`}>
+                      <strong>Tham khảo bổ sung:</strong>
+                      {agentSelectedExcerpts.map((ex) => (
+                        <p key={ex.excerptId} className="vm-print-prose">
+                          <strong>{ex.sourceLabelVi} — {ex.locatorVi}:</strong> {ex.excerptVi}
+                        </p>
+                      ))}
                     </div>
                   )}
+                  {ch.id === 'ban-than' &&
+                    tanBienBirthContext &&
+                    (tanBienBirthContext.seasonNote || tanBienBirthContext.napAmNote) && (
+                      <div data-testid="print-verified-ban-than-birth-context">
+                        {tanBienBirthContext.seasonNote && (
+                          <p className="vm-print-prose">
+                            <strong>{tanBienBirthContext.seasonNote.titleVi}:</strong>{' '}
+                            {tanBienBirthContext.seasonNote.summaryVi}{' '}
+                            {tanBienBirthContext.seasonNote.detailVi}
+                          </p>
+                        )}
+                        {tanBienBirthContext.napAmNote && (
+                          <p className="vm-print-prose">
+                            <strong>{tanBienBirthContext.napAmNote.titleVi}:</strong>{' '}
+                            {tanBienBirthContext.napAmNote.summaryVi}{' '}
+                            {tanBienBirthContext.napAmNote.detailVi}
+                          </p>
+                        )}
+                        <div className="vm-print-citations">{tanBienBirthContext.sourceSummaryVi}</div>
+                      </div>
+                    )}
                 </div>
               ) : (
                 <>

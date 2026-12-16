@@ -168,12 +168,14 @@ describe('Five Non-Default Palaces Tân Biên Readings & Auxiliary Scope Verific
     const auxTpSectionsHit = new Set<string>();
     let totalNotesEvaluated = 0;
 
+    const distinctInputs = new Set<string>();
     for (let i = 0; i < 120; i++) {
-      const year = 1984 + (i % 12);
+      const year = 1960 + Math.floor(i / 2);
       const month = (i % 12) + 1;
       const day = ((i * 5) % 28) + 1;
       const hour = HOURS[(i * 7) % 12]!;
       const gender = i % 2 === 0 ? 'male' : 'female';
+      distinctInputs.add(`${year}-${month}-${day}-${hour}-${gender}`);
       const sheet = computeSheet({ year, month, day, hour, gender });
 
       // 1) Tật Ách MUST ALWAYS return []
@@ -221,13 +223,14 @@ describe('Five Non-Default Palaces Tân Biên Readings & Auxiliary Scope Verific
         expect(ctx.references).not.toContain('mục 14.43)');
         expect(ctx.references).not.toContain('mục 15.2.41)');
         for (const r of auxiliaryRules) {
-          if (r.scope === 'tam_phuong' && ctx.references.includes(`mục ${r.section})`)) {
+          if ((r.scope === 'tam_phuong' || r.scope === 'tam_hop') && ctx.references.includes(`mục ${r.section})`)) {
             auxTpSectionsHit.add(r.section);
           }
         }
       }
     }
 
+    expect(distinctInputs.size).toBe(120);
     expect(totalNotesEvaluated).toBeGreaterThan(300);
     for (const p of FIVE_PALACES) {
       expect(hitsByPalace.get(p)!.size, `Expected positive matches in ${p}`).toBeGreaterThanOrEqual(4);

@@ -211,6 +211,20 @@ it('enforces exact local vs tam_phuong scope for every additional auxiliary read
           expect(palaceContext(make(rule.palace,i,[],local),[unrelated]).references).not.toContain(rule.text);
         }
       }
+    }else if(rule.scope==='tam_hop'){
+      for(let mask=0;mask<(1<<rule.stars.length)-1;mask++){
+        const local=rule.stars.filter((_,bit)=>mask&(1<<bit));
+        const remote=rule.stars.filter(star=>!local.includes(star));
+        for(const offset of [4,8]){
+          const other=make('Khác',(i+offset)%12,[],remote);
+          expect(palaceContext(make(rule.palace,i,[],local),[other]).references).toContain(rule.text);
+        }
+        // Opposite palace (offset 6) and all non-trine offsets must NOT match tam_hop rules
+        for(const nonTh of [1,2,3,5,6,7,9,10,11]){
+          const unrelated=make('Khác',(i+nonTh)%12,[],remote);
+          expect(palaceContext(make(rule.palace,i,[],local),[unrelated]).references).not.toContain(rule.text);
+        }
+      }
     }else{
       for(let mask=0;mask<(1<<rule.stars.length)-1;mask++){
         const local=rule.stars.filter((_,bit)=>mask&(1<<bit));

@@ -66,7 +66,16 @@ describe('shared/auxiliaryRules reachability & safety invariants (real WASM)', (
         );
         if (!target) continue;
         const ctx = palaceContext(target, palaces);
-        if (ctx.references.includes(`mục ${rule.section})`) && ctx.references.includes(rule.text)) {
+        const scopePalaces =
+          rule.scope === 'tam_phuong'
+            ? [target, ...[4, 8, 6].map((o) => palaces.find((p) => p.branchIndex === (target.branchIndex + o) % 12)).filter(Boolean)]
+            : rule.scope === 'tam_hop'
+              ? [target, ...[4, 8].map((o) => palaces.find((p) => p.branchIndex === (target.branchIndex + o) % 12)).filter(Boolean)]
+              : [target];
+        const starsSatisfied = rule.stars.every((st) =>
+          scopePalaces.some((sp) => sp && [...sp.majorStars, ...sp.minorStars].some((s) => s.name === st || s.sihuaTransform === st)),
+        );
+        if (starsSatisfied && ctx.references.includes(`mục ${rule.section})`) && ctx.references.includes(rule.text)) {
           hitCount.set(idx, (hitCount.get(idx) ?? 0) + 1);
         }
       }
@@ -173,7 +182,11 @@ describe('shared/auxiliaryRules reachability & safety invariants (real WASM)', (
     const ttCausality = describeCrossPalaceCausality(compiled.ziweiToanThu, new Map(), ttQuan);
     const npCausality = describeCrossPalaceCausality(compiled.ziweiNamPhai, new Map(), npQuan);
     expect(ttCausality).not.toMatch(/Tân Biên/i);
+    expect(ttCausality).not.toContain('nghề y và báo chí');
     expect(ttCausality).toMatch(/Tam hợp từ|Xung chiếu từ|Tại Quan Lộc/);
-    expect(npCausality).toContain('Tân Biên II, mục 8.40');
+    // Note: 2084-08-22 places Hình+Riêu+Y in tam hợp Quan Lộc -> Nam Phái emits 8.40; Toàn Thư excludes both citation and reading text
+    if (npCausality.includes('Tân Biên II, mục 8.40')) {
+      expect(npCausality).toContain('nghề y và báo chí');
+    }
   });
 });

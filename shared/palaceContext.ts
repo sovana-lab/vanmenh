@@ -383,13 +383,16 @@ export function palaceContext(p: Place, chart: readonly Place[] = []) {
     ['Phu Thê','Tử Tức','Huynh Đệ'].includes(name) ||
     (name === 'Thiên Di' && !solarPair) || (name === 'Điền Trạch' && !!p.trietLo && !!p.tuanTrung) ||
     (name === 'Mệnh' && [5,11].includes(p.branchIndex) && local.names.has('Tử Vi') && local.names.has('Thất Sát')));
+  const trineGroups = [local, ...linked.filter((g) => g.title.startsWith('Tam hợp'))];
   const groups = [local,...linked];
   for (const rule of auxiliaryRules) {
     if (name === 'Điền Trạch' && p.tuanTrung && p.trietLo) break;
     if (rule.palace !== name) continue;
     const matched = rule.scope === 'tam_phuong'
       ? rule.stars.every(star => groups.some(group => group.names.has(star)))
-      : rule.stars.every(star => local.names.has(star));
+      : rule.scope === 'tam_hop'
+        ? rule.stars.every(star => trineGroups.some(group => group.names.has(star)))
+        : rule.stars.every(star => local.names.has(star));
     if (!matched) continue;
     if (rule.branches && !rule.branches.includes(p.branchIndex)) continue;
     if (notes.some(([section]) => section === rule.section)) continue;
