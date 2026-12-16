@@ -57,9 +57,11 @@ type MatchKind =
   | 'aux_all'       // all listed stars directly resident in palace
   | 'aux_any'       // at least 1 listed star directly resident in palace
   | 'aux_combo'     // stars[0] directly resident + at least 1 of anyOf directly resident
-  | 'aux_tp';       // all listed stars present across bản cung + tam hợp + đối cung (never borrowed)
+  | 'aux_tp'        // all listed stars present across bản cung + tam hợp + đối cung (never borrowed)
+  | 'tuan_triet'    // Tuần Trung || Triệt Lộ directly resident in palace
+  | 'vcd';          // Vô Chính Diệu with borrowedMajorStars from opposite palace (reference only)
 
-type CleanMode = 'clean' | 'no_tt' | 'exc';
+type CleanMode = 'clean' | 'no_tt' | 'exc' | 'tt_only' | 'any';
 
 interface FivePalaceRuleSpec {
   readonly id: string;
@@ -121,7 +123,7 @@ const TOAN_THU_NOTES = {
 
 export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
   // =========================================================================
-  // 1. PHỤ MẪU (II.5) — 26 safe sections, 63 verified rules
+  // 1. PHỤ MẪU (II.5) — 28 safe sections, 65 verified rules
   // =========================================================================
   {
     id: 'TB-II.5.2.1-tu-vi-ngo', palace: 'Phụ Mẫu', section: 'II.5.2.1', sourceLines: 'L7484',
@@ -608,6 +610,20 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
     practicalCueVi: 'Tôn trọng sự riêng tư của mỗi người đồng thời duy trì những dịp sum họp ngắn, chất lượng.',
     flipVi: 'áp dụng khi Cô Thần hoặc Quả Tú cư trực tiếp tại Phụ Mẫu (hai sao luôn cách 4 cung tam hợp)',
   },
+  {
+    id: 'TB-II.5.2.30-tuan-triet', palace: 'Phụ Mẫu', section: 'II.5.2.30', sourceLines: 'L7958-7966',
+    kind: 'tuan_triet', stars: [], clean: 'tt_only', term: 'Tuần Trung hoặc Triệt Lộ tại Phụ Mẫu',
+    meaningVi: 'Tuần Trung hoặc Triệt Lộ án ngữ Phụ Mẫu báo hiệu xu hướng sớm sống tự lập hoặc sớm xa cách hai thân; khi luận cung này cần nhận định đảo chiều ảnh hưởng của các sao tọa thủ (cát tinh giảm lực, bất lợi dịu bớt).',
+    practicalCueVi: 'Chủ động xây dựng năng lực tự lập sớm, đồng thời duy trì liên lạc đều đặn và thăm hỏi cha mẹ khi sống cách xa.',
+    flipVi: 'chỉ áp dụng khi Tuần Trung hoặc Triệt Lộ án ngữ trực tiếp tại Phụ Mẫu',
+  },
+  {
+    id: 'TB-II.5.2.31-vcd', palace: 'Phụ Mẫu', section: 'II.5.2.31', sourceLines: 'L7968-7970',
+    kind: 'vcd', stars: [], clean: 'any', term: 'Phụ Mẫu Vô Chính Diệu (tham chiếu sao mượn đối cung)',
+    meaningVi: 'Nguồn ghi nhận khi cung Phụ Mẫu thuộc thế Vô Chính Diệu, cần tham khảo các chính tinh mượn xung chiếu từ cung đối chiếu kết hợp phụ tinh tại bản cung để nhận định nền tảng gia đình và nhịp gắn kết hai thế hệ; sao mượn chỉ dùng tham chiếu, không tính như chính tinh cư trực tiếp.',
+    practicalCueVi: 'Đọc tổng hợp hoàn cảnh thực tế cùng nhịp giao tiếp hằng ngày với cha mẹ thay vì dựa vào một dấu hiệu đơn lẻ.',
+    flipVi: 'chỉ áp dụng khi Phụ Mẫu thuộc thế Vô Chính Diệu và có sao mượn xung chiếu từ cung đối chiếu (sao mượn chỉ dùng tham chiếu, không tính như chính tinh cư trực tiếp)',
+  },
 
   // =========================================================================
   // 2. NÔ BỘC / GIAO HỮU (II.9) — 6 safe sections, 6 verified rules
@@ -658,7 +674,7 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
   },
 
   // =========================================================================
-  // 3. THIÊN DI (II.10) — 24 safe sections, 59 verified rules
+  // 3. THIÊN DI (II.10) — 25 safe sections, 60 verified rules
   // =========================================================================
   {
     id: 'TB-II.10.1-tu-vi-ngo', palace: 'Thiên Di', section: 'II.10.1', sourceLines: 'L10860-10862',
@@ -1115,9 +1131,16 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
     practicalCueVi: 'Mọi thỏa thuận hợp tác với người mới nên xác nhận rõ bằng văn bản và kiểm chứng thông tin kỹ.',
     flipVi: 'chỉ áp dụng khi cả Thái Tuế, Đà La và Hóa Kỵ cùng cư trực tiếp tại Thiên Di (không gặp Tuần/Triệt)',
   },
+  {
+    id: 'TB-II.10.36-vcd', palace: 'Thiên Di', section: 'II.10.36', sourceLines: 'L11305-11307',
+    kind: 'vcd', stars: [], clean: 'any', term: 'Thiên Di Vô Chính Diệu (tham chiếu sao mượn đối cung)',
+    meaningVi: 'Nguồn ghi nhận khi cung Thiên Di thuộc thế Vô Chính Diệu, cần tham khảo các chính tinh mượn xung chiếu từ cung đối chiếu kết hợp phụ tinh tại bản cung để nhận định cách giao thiệp xã hội và xu hướng dịch chuyển bên ngoài; sao mượn chỉ dùng tham chiếu, không tính như chính tinh cư trực tiếp.',
+    practicalCueVi: 'Chủ động quan sát môi trường mới và giữ nguyên tắc ứng xử rõ ràng khi mở rộng quan hệ bên ngoài.',
+    flipVi: 'chỉ áp dụng khi Thiên Di thuộc thế Vô Chính Diệu và có sao mượn xung chiếu từ cung đối chiếu (sao mượn chỉ dùng tham chiếu, không tính như chính tinh cư trực tiếp)',
+  },
 
   // =========================================================================
-  // 4. TỬ TỨC (II.13) — 27 safe sections, 49 verified rules (zero child count/gender/mortality)
+  // 4. TỬ TỨC (II.13) — 28 safe sections, 50 verified rules (zero child count/gender/mortality)
   // =========================================================================
   {
     id: 'TB-II.13.2.1-tu-vi-ngo', palace: 'Tử Tức', section: 'II.13.2.1', sourceLines: 'L12569',
@@ -1501,9 +1524,16 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
     practicalCueVi: 'Quan sát sớm sở thích tự nhiên của người trẻ và nuôi dưỡng bằng phương pháp phù hợp.',
     flipVi: 'chỉ áp dụng khi Hỷ Thần và Dưỡng đồng cung trực tiếp tại Tử Tức (sạch Tuần/Triệt/Kình/Hóa Kỵ)',
   },
+  {
+    id: 'TB-II.13.3.68-vcd', palace: 'Tử Tức', section: 'II.13.3.68', sourceLines: 'L13140-13142',
+    kind: 'vcd', stars: [], clean: 'any', term: 'Tử Tức Vô Chính Diệu (tham chiếu sao mượn đối cung)',
+    meaningVi: 'Nguồn ghi nhận khi cung Tử Tức thuộc thế Vô Chính Diệu, cần tham khảo các chính tinh mượn xung chiếu từ cung đối chiếu kết hợp phụ tinh tại bản cung để nhận định không khí nuôi dạy và sự đồng hành giữa hai thế hệ; sao mượn chỉ dùng tham chiếu, không tính như chính tinh cư trực tiếp.',
+    practicalCueVi: 'Chú trọng đối thoại cởi mở và điều chỉnh cách đồng hành linh hoạt theo từng giai đoạn trưởng thành của thế hệ sau.',
+    flipVi: 'chỉ áp dụng khi Tử Tức thuộc thế Vô Chính Diệu và có sao mượn xung chiếu từ cung đối chiếu (sao mượn chỉ dùng tham chiếu, không tính như chính tinh cư trực tiếp)',
+  },
 
   // =========================================================================
-  // 5. HUYNH ĐỆ (II.15) — 23 safe sections, 48 verified rules (zero sibling count/gender/defamation)
+  // 5. HUYNH ĐỆ (II.15) — 24 safe sections, 49 verified rules (zero sibling count/gender/defamation)
   // =========================================================================
   {
     id: 'TB-II.15.2.1-tu-vi-ngo', palace: 'Huynh Đệ', section: 'II.15.2.1', sourceLines: 'L13870',
@@ -1884,6 +1914,13 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
     practicalCueVi: 'Khuyến khích chia sẻ tri thức và tôn trọng lập luận của nhau khi bàn việc chung.',
     flipVi: 'chỉ áp dụng khi Thái Tuế, Văn Xương và Văn Khúc đồng cung trực tiếp tại Sửu/Mùi (sạch Tuần/Triệt/Kình/Hóa Kỵ)',
   },
+  {
+    id: 'TB-II.15.2.47-vcd', palace: 'Huynh Đệ', section: 'II.15.2.47', sourceLines: 'L14332-14334',
+    kind: 'vcd', stars: [], clean: 'any', term: 'Huynh Đệ Vô Chính Diệu (tham chiếu sao mượn đối cung)',
+    meaningVi: 'Nguồn ghi nhận khi cung Huynh Đệ thuộc thế Vô Chính Diệu, cần tham khảo các chính tinh mượn xung chiếu từ cung đối chiếu kết hợp phụ tinh tại bản cung để nhận định nhịp tương tác và mức độ đồng điệu giữa anh chị em; sao mượn chỉ dùng tham chiếu, không tính như chính tinh cư trực tiếp.',
+    practicalCueVi: 'Duy trì cách trao đổi thẳng thắn, tôn trọng ranh giới riêng để giữ hòa khí bền lâu giữa anh chị em.',
+    flipVi: 'chỉ áp dụng khi Huynh Đệ thuộc thế Vô Chính Diệu và có sao mượn xung chiếu từ cung đối chiếu (sao mượn chỉ dùng tham chiếu, không tính như chính tinh cư trực tiếp)',
+  },
 ];
 
 export function normalizeFivePalaceName(rawName: string): FivePalaceName | null {
@@ -1904,6 +1941,10 @@ function passesCleanCheck(
   localNames: ReadonlySet<string>,
   mode: CleanMode = 'clean',
 ): boolean {
+  if (mode === 'any') return true;
+  if (mode === 'tt_only') {
+    return Boolean(palace.tuanTrung || palace.trietLo);
+  }
   if (mode === 'exc') {
     if (localNames.has('Kình Dương')) return false;
     return Boolean(palace.tuanTrung || palace.trietLo || localNames.has('Hóa Kỵ'));
@@ -1968,6 +2009,30 @@ function describeMatchedPlacement(
   localNames: ReadonlySet<string>,
   sheet: FivePalaceSheetInput,
 ): string {
+  if (rule.kind === 'tuan_triet') {
+    const ttText = [
+      palace.tuanTrung ? 'Tuần Trung' : '',
+      palace.trietLo ? 'Triệt Lộ' : '',
+    ]
+      .filter(Boolean)
+      .join(' và ');
+    const directMajors = palace.majorStars.map(formatStarLabel);
+    const starContext = directMajors.length > 0
+      ? `; chính tinh tọa thủ gồm ${directMajors.join(', ')}`
+      : palace.borrowedMajorStars.length > 0
+        ? `; cung Vô Chính Diệu với ${palace.borrowedMajorStars.map(formatStarLabel).join(', ')} là sao mượn xung chiếu từ cung đối chiếu (chỉ dùng tham chiếu, không tính như chính tinh cư trực tiếp)`
+        : '; cung Vô Chính Diệu';
+    return `Cung ${palace.palaceName} tại chi ${palace.branchVi}: có ${ttText} án ngữ trực tiếp${starContext}.`;
+  }
+  if (rule.kind === 'vcd') {
+    const borrowedText = palace.borrowedMajorStars.map(formatStarLabel).join(', ');
+    const marks = [
+      palace.tuanTrung ? 'có Tuần Trung' : '',
+      palace.trietLo ? 'có Triệt Lộ' : '',
+    ].filter(Boolean);
+    const markSuffix = marks.length > 0 ? `; hiện ${marks.join(' và ')} án ngữ` : '';
+    return `Cung ${palace.palaceName} tại chi ${palace.branchVi} thuộc thế Vô Chính Diệu, không có chính tinh cư trực tiếp; sao mượn xung chiếu từ cung đối chiếu (chỉ dùng tham chiếu, không tính như chính tinh cư trực tiếp): ${borrowedText}${markSuffix}.`;
+  }
   if (rule.kind === 'aux_tp') {
     const presentLocally = rule.stars.filter((s) => localNames.has(s));
     const presentLinked = rule.stars.filter((s) => !localNames.has(s));
@@ -2049,6 +2114,13 @@ function matchesRule(
       );
     case 'aux_tp':
       return rule.stars.every((s) => tpNames.has(s));
+    case 'tuan_triet':
+      return Boolean(palace.tuanTrung || palace.trietLo);
+    case 'vcd':
+      return Boolean(
+        (palace.voChinhDieu || palace.majorStars.length === 0) &&
+          palace.borrowedMajorStars.length > 0,
+      );
   }
 }
 
@@ -2095,11 +2167,13 @@ export function evaluateFivePalaceReading(
     if (!matchesRule(rule, palace, localNames, tpNames)) continue;
     const sectionNoPrefix = rule.section.replace(/^II\./, '');
     const excludeBlockers: ('Tuần' | 'Triệt' | 'Kình Dương' | 'Hóa Kỵ')[] =
-      rule.clean === 'exc'
-        ? ['Tuần', 'Triệt', 'Hóa Kỵ']
-        : rule.clean === 'no_tt'
-          ? (rule.forbid?.includes('Kình Dương') ? ['Hóa Kỵ'] : ['Kình Dương', 'Hóa Kỵ'])
-          : [];
+      rule.clean === 'tt_only' || rule.clean === 'any'
+        ? ['Tuần', 'Triệt', 'Kình Dương', 'Hóa Kỵ']
+        : rule.clean === 'exc'
+          ? ['Tuần', 'Triệt', 'Hóa Kỵ']
+          : rule.clean === 'no_tt'
+            ? (rule.forbid?.includes('Kình Dương') ? ['Hóa Kỵ'] : ['Kình Dương', 'Hóa Kỵ'])
+            : [];
     if (rule.stars.includes('Kình Dương') && !excludeBlockers.includes('Kình Dương')) {
       excludeBlockers.push('Kình Dương');
     }
@@ -2111,6 +2185,12 @@ export function evaluateFivePalaceReading(
         /(?:Tý|Sửu|Dần|Mão|Thìn|Tỵ|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi)(?:\/(?:Tý|Sửu|Dần|Mão|Thìn|Tỵ|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi))+/g,
         palace.branchVi,
       );
+    const flipConditionVi = rule.kind === 'vcd'
+      ? `Điều kiện làm đổi lời luận: ${rule.flipVi}; ngoài ra, nếu cung đã có chính tinh cư trực tiếp, thiếu giờ sinh hoặc đổi phái thì không giữ nguyên cách đọc này.`
+      : buildFlipCondition(
+          rule.flipVi,
+          excludeBlockers.length > 0 ? excludeBlockers : undefined,
+        );
     const note: FivePalaceSourceReading = {
       id: rule.id,
       palace: canonicalPalace,
@@ -2120,10 +2200,7 @@ export function evaluateFivePalaceReading(
       placementVi: describeMatchedPlacement(palace, rule, localNames, sheet),
       meaningVi: resolveBranchSlash(rule.meaningVi),
       practicalCueVi: resolveBranchSlash(rule.practicalCueVi),
-      flipConditionVi: buildFlipCondition(
-        rule.flipVi,
-        excludeBlockers.length > 0 ? excludeBlockers : undefined,
-      ),
+      flipConditionVi,
       sourceVi: `Tử Vi Đẩu Số Tân Biên, phần II, mục ${sectionNoPrefix} (${rule.sourceLines}).`,
       ...(rule.ttKey ? { toanThuNoteVi: TOAN_THU_NOTES[rule.ttKey] } : {}),
     };

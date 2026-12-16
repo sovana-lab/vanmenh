@@ -309,7 +309,7 @@ const INTERNAL_LINE_MARKER_RE =
   /\s*[—–-]\s*L\d{2,6}(?:\s*[–-]\s*L?\d{2,6})*|\s*\(\s*(?:[^()]*\b)?L\d{2,6}(?:\s*[–,/-]\s*L?\d{2,6})*\s*\)|\s*,\s*L\d{2,6}(?:\s*[–-]\s*L?\d{2,6})*|\s*\b(?:theo\s+)?L\d{2,6}(?:\s*[–/-]\s*L?\d{2,6})*/gi;
 
 const EXTRA_CORPUS_MARKERS_ASCII_RE =
-  /\b(?:Wave\s+\d+|VM-CT-[A-Z0-9._-]+|VM-PT-[A-Z0-9._-]+|TB-II(?:\.\d+)*|TB-III(?:\.\d+)*|II\.11(?:\.\d+)*|III\.3\.2\.(?:16|17|18)|undefined|null)\b|\[\[\s*S\d+\s*\]\]|\(\?\)/gi;
+  /\b(?:Wave\s+\d+|VM-[A-Z]{2,4}-[A-Z0-9._-]+|TB-II(?:\.\d+)*|TB-III(?:\.\d+)*|II\.11(?:\.\d+)*|III\.3\.2\.(?:16|17|18)|undefined|null)\b|\[\[\s*S\d+\s*\]\]|\(\?\)|(?:\bzh_[a-z0-9_-]+|\b[a-z0-9_-]+)\.md:\d+/gi;
 
 const EXTRA_CORPUS_MARKERS_UNICODE_RE =
   /(?<![\p{L}\p{N}])(?:sót chữ|đảo cực|tách\s+\d+\.\d+)(?![\p{L}\p{N}])/giu;
@@ -337,6 +337,7 @@ const RAW_PAIR_TUPLE_PAREN_RE =
  */
 export function stripInternalCorpusMarkers(raw: string): string {
   return raw
+    .replace(/^\s*\[(?:Toàn Thư|Bắc Phái[^\]]*|Nam Phái[^\]]*)[^\]]*\]\s*/gi, '')
     .replace(/\s*[—–-]\s*L\d{2,6}(?:\s*[–-]\s*L?\d{2,6})*/gi, '')
     .replace(INTERNAL_LINE_MARKER_RE, '')
     .replace(EXTRA_CORPUS_MARKERS_ASCII_RE, '')
@@ -2689,6 +2690,8 @@ function buildLeadParagraph(params: {
   readonly lifeStage: LifeStageId;
   readonly nominalAge?: number | undefined;
   readonly chapterLedger: ClauseLedger;
+  readonly siloRules?: readonly SiloMatchedRuleInput[] | undefined;
+  readonly bacPhaiContext?: BacPhaiContextInput | undefined;
 }): { readonly leadParagraphVi: string } {
   const {
     id,
@@ -2702,6 +2705,8 @@ function buildLeadParagraph(params: {
     lifeStage,
     nominalAge,
     chapterLedger,
+    siloRules = [],
+    bacPhaiContext,
   } = params;
   const stageOrAge = nominalAge ?? lifeStage;
   const primary = palaces[0];
@@ -2916,11 +2921,44 @@ function buildLeadParagraph(params: {
   })();
 
   if (silo !== 'nam-phai') {
+    const usableSiloRules = siloRules.filter((r) => Boolean(formatSiloRuleSentence(r, stageOrAge)));
+    if (usableSiloRules.length > 0) {
+      const sentences: string[] = [opening];
+      const lncRule =
+        id === 'ban-than' && silo === 'bac-phai-phi-tinh'
+          ? usableSiloRules.find((r) => r.ruleId === 'BP-PHI-LNC')
+          : undefined;
+      const nonLncRules = lncRule
+        ? usableSiloRules.filter((r) => r.ruleId !== lncRule.ruleId)
+        : usableSiloRules;
+      const catRule = nonLncRules.find((r) => r.polarity === 'CAT');
+      const hungRule = nonLncRules.find((r) => r.polarity === 'HUNG');
+      const picked: SiloMatchedRuleInput[] = lncRule
+        ? [lncRule, ...(nonLncRules.slice(0, 1))]
+        : catRule && hungRule
+          ? [catRule, hungRule]
+          : usableSiloRules.slice(0, 2);
+      for (const r of picked) {
+        const sent = formatSiloRuleSentence(r, stageOrAge);
+        if (!sent) continue;
+        chapterLedger.emittedRuleIds.add(r.ruleId);
+        chapterLedger.emittedFingerprints.add(fingerprintText(sent));
+        sentences.push(trimClauseToWordBudget(sent, r.ruleId === 'BP-PHI-LNC' ? 46 : 38));
+      }
+      if (baziVerdictLine) sentences.push(baziVerdictLine);
+      return { leadParagraphVi: trimSentenceListToWordBudget(sentences, 114) };
+    }
+    const bacPhaiLine =
+      silo === 'bac-phai-phi-tinh'
+        ? describeBacPhaiChapterPhiTinhSummary(id, palaces, bacPhaiContext)
+        : undefined;
     const siloLabel = silo === 'toan-thu' ? 'Tử Vi Đẩu Số Toàn Thư' : 'Bắc Phái Phi Tinh Tứ Hóa';
     const sentences = [
       opening,
-      starTraitLine,
-      `Trong hệ phái ${siloLabel}, bố cục sao và Tứ Hóa được luận theo chuẩn an sao nội tại của hệ phái, không trộn chéo quy tắc Nam Phái sang mục này.`,
+      bacPhaiLine ?? starTraitLine,
+      bacPhaiLine
+        ? ''
+        : `Trong hệ phái ${siloLabel}, bố cục sao và Tứ Hóa được luận theo chuẩn an sao nội tại của hệ phái, tách biệt khỏi hệ Nam Phái.`,
       baziVerdictLine,
     ].filter(Boolean);
     return { leadParagraphVi: trimSentenceListToWordBudget(sentences, 114) };
@@ -3510,6 +3548,8 @@ function buildInteractionsSection(params: {
   readonly toanThuNotesVi?: readonly string[] | undefined;
   readonly chapterLedger: ClauseLedger;
   readonly targetYear?: number | undefined;
+  readonly siloRules?: readonly SiloMatchedRuleInput[] | undefined;
+  readonly bacPhaiContext?: BacPhaiContextInput | undefined;
 }): ChapterSubSectionV2 {
   const {
     id,
@@ -3524,6 +3564,8 @@ function buildInteractionsSection(params: {
     toanThuNotesVi,
     chapterLedger,
     targetYear,
+    siloRules = [],
+    bacPhaiContext,
   } = params;
 
   const primary = palaces[0];
@@ -3694,10 +3736,45 @@ function buildInteractionsSection(params: {
     // NOTE: Textbook `flipConditionVi` ("Ngưỡng đổi chiều: ...") stays STRICTLY in provenance drawer,
     // NEVER pasted raw into consumer prose `bodyVi`!
   } else if (silo !== 'nam-phai') {
-    const siloLabel = silo === 'toan-thu' ? 'Tử Vi Đẩu Số Toàn Thư' : 'Bắc Phái Phi Tinh Tứ Hóa';
-    sentences.push(
-      `Với hệ phái ${siloLabel}, tương tác tam phương được đọc theo đúng độ sáng và hệ Tứ Hóa nội tại của hệ phái, tách biệt khỏi bộ quy tắc Nam Phái.`,
-    );
+    const stageOrAge = spine.nominalAge ?? spine.lifeStage;
+    const unusedSiloRules = siloRules.filter((r) => {
+      if (chapterLedger.emittedRuleIds.has(r.ruleId)) return false;
+      const sent = formatSiloRuleSentence(r, stageOrAge);
+      if (!sent) return false;
+      return !chapterLedger.emittedFingerprints.has(fingerprintText(sent));
+    });
+    const bodyRuleIds = new Set<string>();
+    for (const rule of unusedSiloRules.slice(0, 2)) {
+      const sent = formatSiloRuleSentence(rule, stageOrAge);
+      if (!sent) continue;
+      chapterLedger.emittedRuleIds.add(rule.ruleId);
+      chapterLedger.emittedFingerprints.add(fingerprintText(sent));
+      bodyRuleIds.add(rule.ruleId);
+      sentences.push(trimClauseToWordBudget(sent, 36));
+    }
+    if (silo === 'bac-phai-phi-tinh' && bodyRuleIds.size === 0) {
+      const phiLine = describeBacPhaiChapterPhiTinhSummary(id, palaces, bacPhaiContext);
+      if (phiLine && !chapterLedger.emittedFingerprints.has(fingerprintText(phiLine))) {
+        chapterLedger.emittedFingerprints.add(fingerprintText(phiLine));
+        sentences.push(trimClauseToWordBudget(phiLine, 40));
+      }
+    }
+    for (const rule of unusedSiloRules.filter((r) => !bodyRuleIds.has(r.ruleId))) {
+      if (highlights.length >= 3) break;
+      const sent = formatSiloRuleSentence(rule, stageOrAge);
+      if (!sent) continue;
+      const trimmed = trimClauseToWordBudget(sent, 32);
+      if (!trimmed) continue;
+      chapterLedger.emittedRuleIds.add(rule.ruleId);
+      chapterLedger.emittedFingerprints.add(fingerprintText(sent));
+      highlights.push(ensureSentence(`${rule.term} (${rule.palace}): ${trimmed}`));
+    }
+    if (bodyRuleIds.size === 0 && siloRules.length === 0) {
+      const siloLabel = silo === 'toan-thu' ? 'Tử Vi Đẩu Số Toàn Thư' : 'Bắc Phái Phi Tinh Tứ Hóa';
+      sentences.push(
+        `Với hệ phái ${siloLabel}, tương tác tam phương được đọc theo đúng độ sáng và hệ Tứ Hóa nội tại của hệ phái, tách biệt khỏi bộ quy tắc Nam Phái.`,
+      );
+    }
   } else if (primary) {
     const zeroRuleNoteByDomain: Readonly<Record<CoreChapterDomain, string>> = {
       'ban-than': `Với thế sao nhiều lớp tại ${primary.palaceName} (${primary.branchVi}), độ vững của bản mệnh thể hiện qua cách cân giữa nội lực chính tinh và lực nâng từ tam phương.`,
@@ -4615,6 +4692,7 @@ function buildPracticalAndGuidance(params: {
   readonly palaceAgeByBranch?: Readonly<Record<number, ReadingPalaceAgeMeta>> | undefined;
   readonly chapterLedger: ClauseLedger;
   readonly sectionsText: string;
+  readonly siloRules?: readonly SiloMatchedRuleInput[] | undefined;
 }): {
   readonly practicalImplicationVi: string;
   readonly guidanceBulletsVi: readonly string[];
@@ -4634,6 +4712,7 @@ function buildPracticalAndGuidance(params: {
     palaceAgeByBranch,
     chapterLedger,
     sectionsText,
+    siloRules = [],
   } = params;
   const primary = palaces[0];
   const stageOrAge = spine.nominalAge ?? spine.lifeStage;
@@ -4644,24 +4723,43 @@ function buildPracticalAndGuidance(params: {
   // Counterfactual-isolated practicalImplicationVi: derives ONLY from tuviRules, primary palaces,
   // baziBlock existence (not text copy), silo, lifeStage, targetYear.
   // Filters out youth-only cues on mature charts, cloned Barnum cues, and `bạn đời` on youth charts!
-  const ruleCues = tuviRules
-    .filter((r) => !/Giờ sinh[–-]cung Mệnh/i.test(r.term) && !r.ruleId.includes('16.3.1'))
-    .map((r) =>
-      r.practicalCueVi
-        ? calibratePalaceAndAgeCue(stripRepeatedDisclaimers(r.practicalCueVi), r.palace, stageOrAge)
-        : '',
-    )
-    .filter((c) => {
-      if (c.length <= 15) return false;
-      if (isBareLeadInStub(c)) return false;
-      if (RETIRED_OR_CLONED_CUE_RE.test(c)) return false;
-      if (spine.lifeStage === 'youth' && /bạn đời/i.test(c)) return false;
-      if (chapterLedger.emittedFingerprints.has(fingerprintText(c))) return false;
-      if ((spine.lifeStage === 'mature' || spine.lifeStage === 'consolidating') && YOUTH_ONLY_CUE_RE.test(c)) {
-        return false;
-      }
-      return true;
-    });
+  const ruleCues =
+    silo === 'nam-phai'
+      ? tuviRules
+          .filter((r) => !/Giờ sinh[–-]cung Mệnh/i.test(r.term) && !r.ruleId.includes('16.3.1'))
+          .map((r) =>
+            r.practicalCueVi
+              ? calibratePalaceAndAgeCue(stripRepeatedDisclaimers(r.practicalCueVi), r.palace, stageOrAge)
+              : '',
+          )
+          .filter((c) => {
+            if (c.length <= 15) return false;
+            if (isBareLeadInStub(c)) return false;
+            if (RETIRED_OR_CLONED_CUE_RE.test(c)) return false;
+            if (spine.lifeStage === 'youth' && /bạn đời/i.test(c)) return false;
+            if (chapterLedger.emittedFingerprints.has(fingerprintText(c))) return false;
+            if ((spine.lifeStage === 'mature' || spine.lifeStage === 'consolidating') && YOUTH_ONLY_CUE_RE.test(c)) {
+              return false;
+            }
+            return true;
+          })
+      : siloRules
+          .map((r) =>
+            r.actionableAdviceVi
+              ? calibratePalaceAndAgeCue(stripRepeatedDisclaimers(r.actionableAdviceVi), r.palace, stageOrAge)
+              : '',
+          )
+          .filter((c) => {
+            if (c.length <= 15) return false;
+            if (isBareLeadInStub(c)) return false;
+            if (RETIRED_OR_CLONED_CUE_RE.test(c)) return false;
+            if (spine.lifeStage === 'youth' && /bạn đời/i.test(c)) return false;
+            if (chapterLedger.emittedFingerprints.has(fingerprintText(c))) return false;
+            if ((spine.lifeStage === 'mature' || spine.lifeStage === 'consolidating') && YOUTH_ONLY_CUE_RE.test(c)) {
+              return false;
+            }
+            return true;
+          });
   const uniqueCues: string[] = [];
   for (const cue of ruleCues) {
     const fp = fingerprintText(cue);
@@ -4913,6 +5011,198 @@ function buildPracticalAndGuidance(params: {
 // Public Composer API — Core 5 Chapters
 // ---------------------------------------------------------------------------
 
+export interface SiloMatchedRuleInput {
+  readonly ruleId: string;
+  readonly silo: 'toan-thu' | 'bac-phai-phi-tinh';
+  readonly domain: string;
+  readonly polarity: 'CAT' | 'HUNG' | 'TRUNG';
+  readonly stratum: number;
+  readonly palace: string;
+  readonly section: string;
+  readonly term: string;
+  readonly claimVi: string;
+  readonly actionableAdviceVi?: string | undefined;
+  readonly classicalSourceVi: string;
+  readonly placementVi: string;
+  readonly flipConditionVi: string;
+}
+
+export interface BacPhaiLaiNhanInput {
+  readonly primaryBranchIndex: number;
+  readonly primaryBranchVi: string;
+  readonly primaryPalaceName: string;
+  readonly stemVi?: string | undefined;
+  readonly palaceGroup: string;
+  readonly noiCungFlightCount: number;
+  readonly ngoaiCungFlightCount: number;
+  readonly isTuHoaOnLaiNhan: boolean;
+}
+
+export interface BacPhaiPhiTinhFlightInput {
+  readonly fromBranchIndex: number;
+  readonly fromPalaceName: string;
+  readonly fromStemVi?: string | undefined;
+  readonly transform: string;
+  readonly starName: string;
+  readonly targetBranchIndex: number;
+  readonly targetBranchVi: string;
+  readonly targetPalaceName: string;
+  readonly oppositePalaceName?: string | undefined;
+  readonly isSelfTransform: boolean;
+  readonly isXungMenh?: boolean | undefined;
+  readonly isXungDoiCung?: boolean | undefined;
+  readonly isNhapKho?: boolean | undefined;
+  readonly isKhoLeaking?: boolean | undefined;
+}
+
+export interface BacPhaiSelfTransformInput {
+  readonly branchIndex: number;
+  readonly branchVi: string;
+  readonly palaceName: string;
+  readonly kind: 'ly_tam' | 'huong_tam' | 'doi_cung_ly_tam';
+  readonly transform: string;
+  readonly starName?: string | undefined;
+  readonly sourcePalaceName?: string | undefined;
+}
+
+export interface BacPhaiContextInput {
+  readonly laiNhanCung?: BacPhaiLaiNhanInput | undefined;
+  readonly outboundFlights?: readonly BacPhaiPhiTinhFlightInput[] | undefined;
+  readonly selfTransforms?: readonly BacPhaiSelfTransformInput[] | undefined;
+}
+
+function mapSiloPolarityToDirection(
+  polarity: 'CAT' | 'HUNG' | 'TRUNG',
+): 'steady' | 'friction' | 'undetermined' {
+  if (polarity === 'CAT') return 'steady';
+  if (polarity === 'HUNG') return 'friction';
+  return 'undetermined';
+}
+
+function aggregateSiloRulesDirection(
+  rules: readonly SiloMatchedRuleInput[],
+): 'steady' | 'friction' | 'undetermined' {
+  let steady = 0;
+  let friction = 0;
+  for (const r of rules) {
+    if (r.polarity === 'CAT') steady += 1;
+    else if (r.polarity === 'HUNG') friction += 1;
+  }
+  if (steady > 0 && friction === 0) return 'steady';
+  if (friction > 0 && steady === 0) return 'friction';
+  if (steady >= friction + 2) return 'steady';
+  if (friction >= steady + 2) return 'friction';
+  return 'undetermined';
+}
+
+function applySiloDirectionToBaziBlock(
+  baseBlock: ChapterBaziBlockV2 | undefined,
+  silo: 'toan-thu' | 'bac-phai-phi-tinh',
+  siloRules: readonly SiloMatchedRuleInput[],
+  domainId: CoreChapterDomain,
+): ChapterBaziBlockV2 | undefined {
+  if (!baseBlock || siloRules.length === 0) return baseBlock;
+  const schoolDir = aggregateSiloRulesDirection(siloRules);
+  if (schoolDir === 'undetermined' || baseBlock.baziDirection === 'undetermined') {
+    return baseBlock;
+  }
+  const schoolLabel = silo === 'toan-thu' ? 'Tử Vi Đẩu Số Toàn Thư' : 'Bắc Phái Phi Tinh Tứ Hóa';
+  const isSame = schoolDir === baseBlock.baziDirection;
+  const verdict = isSame ? 'cung_huong' : 'khac_huong';
+  const verdictLabelVi = isSame ? 'Cùng hướng' : 'Khác hướng';
+  const dirWord = (d: 'steady' | 'friction') =>
+    d === 'steady' ? 'chiều thuận nâng đỡ' : 'chiều cần siết kỷ luật trước ma sát';
+  const comparisonSummaryVi = isSame
+    ? `Đối chiếu hai hệ độc lập: ${schoolLabel} và Bát Tự cùng ghi nhận ${dirWord(schoolDir)}, củng cố độ nhất quán cho nhận định ở chương này.`
+    : `Đối chiếu hai hệ độc lập: ${schoolLabel} nghiêng về ${dirWord(schoolDir)}, trong khi Bát Tự lại chỉ về ${dirWord(baseBlock.baziDirection)} — cần giữ song song hai góc nhìn thay vì gộp về một chiều.`;
+  const practicalByDomain: Readonly<Record<CoreChapterDomain, { readonly same: string; readonly diff: string }>> = {
+    'ban-than': {
+      same: 'Hướng thực hành: hai hệ đồng quy nên giữ nhất quán nhịp rèn nền kỷ luật và tránh đổi hướng theo cảm xúc ngắn hạn.',
+      diff: 'Hướng thực hành: đặt hai tín hiệu song song, tận dụng mặt vững của nền bản mệnh đồng thời giữ khoảng dừng kiểm chứng trước bước ngoặt.',
+    },
+    nghe: {
+      same: 'Hướng thực hành: hai hệ đồng quy về hướng nghề nghiệp, ưu tiên bám lộ trình chuyên môn có chuẩn nghiệm thu rõ ràng theo từng chặng.',
+      diff: 'Hướng thực hành: thử nghiệm bước mở rộng nghề nghiệp theo từng nấc ngắn có mốc kiểm chứng để dung hòa hai tín hiệu trái chiều.',
+    },
+    'tai-dien': {
+      same: 'Hướng thực hành: hai hệ cùng chỉ một nhịp tài chính, ưu tiên giữ kỷ luật ngân sách và tách bạch lớp tích sản lõi với phần xoay vòng.',
+      diff: 'Hướng thực hành: giữ tỷ trọng quỹ dự phòng vững và kiểm chứng thanh khoản kỹ trước mọi quyết định tài sản khó đảo ngược.',
+    },
+    'tinh-cam': {
+      same: 'Hướng thực hành: hai hệ đồng điệu về mạch tình cảm, ưu tiên duy trì nhịp trao đổi minh bạch và thống nhất kỳ vọng thực tế từ sớm.',
+      diff: 'Hướng thực hành: đọc song song cả hai góc nhìn, làm chậm cam kết lớn và giữ đối thoại tôn trọng khi phát sinh khác biệt.',
+    },
+    'theo-nam': {
+      same: 'Hướng thực hành: hai hệ cùng nhấn mạnh nhịp vận năm, ưu tiên bám trục trọng tâm lõi và chốt gọn từng mốc hành động.',
+      diff: 'Hướng thực hành: chia kế hoạch năm thành từng chặng ngắn có phương án dự phòng để dung hòa lực thuận và điểm cản của hai hệ.',
+    },
+  };
+  return {
+    ...baseBlock,
+    verdict,
+    verdictLabelVi,
+    tuviDirection: schoolDir,
+    comparisonSummaryVi,
+    practicalShiftVi: isSame ? practicalByDomain[domainId].same : practicalByDomain[domainId].diff,
+  };
+}
+
+function formatSiloRuleSentence(
+  rule: SiloMatchedRuleInput,
+  stageOrAge?: LifeStageId | number,
+): string {
+  const cleaned = sanitizeConsumerProse(
+    calibratePalaceAndAgeCue(stripRepeatedDisclaimers(rule.claimVi), rule.palace, stageOrAge),
+  );
+  if (!cleaned || isBareLeadInStub(cleaned)) return '';
+  return ensureSentence(cleaned);
+}
+
+function describeBacPhaiChapterPhiTinhSummary(
+  id: CoreChapterDomain,
+  palaces: readonly TopicPalaceInput[],
+  bacPhaiContext: BacPhaiContextInput | undefined,
+): string | undefined {
+  if (!bacPhaiContext) return undefined;
+  const parts: string[] = [];
+  if (id === 'ban-than' && bacPhaiContext.laiNhanCung) {
+    const ln = bacPhaiContext.laiNhanCung;
+    const isNoi = ln.palaceGroup === 'LUC_NOI_CUNG';
+    parts.push(
+      `Lai Nhân Cung đặt tại ${ln.primaryPalaceName} (${ln.primaryBranchVi}) thuộc ${isNoi ? 'Lục Nội Cung (thế tự thân chủ động cầm lái)' : 'Lục Ngoại Cung (thế mượn nhân duyên và môi trường bên ngoài làm đòn bẩy)'}, phân bổ ${ln.noiCungFlightCount} Hóa nhập Lục Nội và ${ln.ngoaiCungFlightCount} Hóa nhập Lục Ngoại${ln.isTuHoaOnLaiNhan ? ', có Tự Hóa ngay trên trục Thể' : ''}`,
+    );
+  }
+  const focusBranches = new Set(palaces.map((p) => p.branchIndex));
+  const flights = (bacPhaiContext.outboundFlights ?? []).filter((f) => focusBranches.has(f.fromBranchIndex));
+  const loc = flights.find((f) => f.transform === 'Hóa Lộc');
+  const ky = flights.find((f) => f.transform === 'Hóa Kỵ');
+  const flightBits: string[] = [];
+  if (loc) {
+    flightBits.push(
+      loc.isSelfTransform
+        ? `${loc.fromPalaceName} Tự Hóa Lộc (${loc.starName})`
+        : `${loc.fromPalaceName} phi ${loc.starName} Hóa Lộc nhập ${loc.targetPalaceName} (${loc.targetBranchVi})`,
+    );
+  }
+  if (ky) {
+    if (ky.isSelfTransform) {
+      flightBits.push(`${ky.fromPalaceName} Tự Hóa Kỵ (${ky.starName})`);
+    } else {
+      const clash = ky.isXungMenh
+        ? ', xung thẳng Mệnh'
+        : ky.oppositePalaceName
+          ? `, xung ${ky.oppositePalaceName}`
+          : '';
+      flightBits.push(`${ky.fromPalaceName} phi ${ky.starName} Hóa Kỵ nhập ${ky.targetPalaceName}${clash}`);
+    }
+  }
+  if (flightBits.length > 0) {
+    parts.push(`Trên trục Phi Cung Tứ Hóa, ${flightBits.join('; đồng thời ')}`);
+  }
+  if (parts.length === 0) return undefined;
+  return ensureSentence(parts.join('. '));
+}
+
 export interface ComposeChapterParams {
   readonly id: ReadingChapterId;
   readonly titleVi: string;
@@ -4933,6 +5223,8 @@ export interface ComposeChapterParams {
   readonly tanBienBirthContext?: TanBienBirthContextV2 | undefined;
   readonly toanThuNotesVi?: readonly string[] | undefined;
   readonly spine?: ChartNarrativeSpineV2 | undefined;
+  readonly siloRules?: readonly SiloMatchedRuleInput[] | undefined;
+  readonly bacPhaiContext?: BacPhaiContextInput | undefined;
 }
 
 export function composeChapterFromPacket(params: ComposeChapterParams): ChapterDocumentV2 {
@@ -4955,6 +5247,8 @@ export function composeChapterFromPacket(params: ComposeChapterParams): ChapterD
     tanBienBirthContext,
     toanThuNotesVi,
     spine: suppliedSpine,
+    siloRules: rawSiloRules,
+    bacPhaiContext,
   } = params;
 
   const domainId: CoreChapterDomain = id === 'tat-ach' ? 'ban-than' : id;
@@ -4973,48 +5267,102 @@ export function composeChapterFromPacket(params: ComposeChapterParams): ChapterD
 
   const chapterLedger = createClauseLedger();
 
-  const tuviRules = sortRulesByPriority(
-    packet.matchedRules.filter((r) => r.system === 'tuvi-nam-phai'),
-    primaryPalaceNames,
-  );
-  const baziBlock = buildBaziBlockFromPacket(packet, domainId, spine, targetYear);
+  const tuviRules =
+    silo === 'nam-phai'
+      ? sortRulesByPriority(
+          packet.matchedRules.filter((r) => r.system === 'tuvi-nam-phai'),
+          primaryPalaceNames,
+        )
+      : [];
+
+  // Strictly isolated non-Nam-Phái rules (never tat_ach, never nam-phai, capped <= 5 wire rules)
+  const activeSiloRules: readonly SiloMatchedRuleInput[] =
+    silo !== 'nam-phai' && id !== 'tat-ach' && Array.isArray(rawSiloRules)
+      ? rawSiloRules
+          .filter((r) => r.silo === silo && r.domain !== 'tat_ach')
+          .slice(0, silo === 'bac-phai-phi-tinh' ? 4 : 5)
+      : [];
+
+  const rawBaziBlock = buildBaziBlockFromPacket(packet, domainId, spine, targetYear);
+  const baziBlock =
+    silo !== 'nam-phai' && activeSiloRules.length > 0
+      ? applySiloDirectionToBaziBlock(rawBaziBlock, silo, activeSiloRules, domainId)
+      : rawBaziBlock;
 
   // Keep provenance lean & clean (citations belong HERE, never cluttering body prose!)
   const stageOrAge = spine.nominalAge ?? spine.lifeStage;
-  const provenanceRules: ProvenanceRuleItemV2[] = tuviRules.map((r) => {
-    const borrowed = isRuleBorrowedOrAspect(r, primaryPalaceNames);
-    const resolvedMeaning = resolveRuleBranchAndConditionals(
-      stripRepeatedDisclaimers(r.meaningVi),
-      r,
-      allPalaces,
-      borrowed,
-      stageOrAge,
-    );
-    const resolvedCue = r.practicalCueVi
-      ? calibratePalaceAndAgeCue(stripRepeatedDisclaimers(r.practicalCueVi), r.palace, stageOrAge)
-      : undefined;
-    return {
-      ruleId: r.ruleId,
-      section: r.section,
-      sourceId: r.sourceId,
-      sourceLabelVi: stripInternalCorpusMarkers(r.sourceLabelVi),
-      palace: r.palace,
-      term: r.term,
-      placementVi: stripInternalCorpusMarkers(r.placementVi),
-      meaningVi: resolvedMeaning,
-      ...(resolvedCue ? { practicalCueVi: resolvedCue } : {}),
-      flipConditionVi: trimClauseToWordBudget(r.flipConditionVi, 45),
-      direction: r.direction,
-      ...(borrowed ? { isBorrowed: true } : {}),
-    };
-  });
+  const provenanceRules: ProvenanceRuleItemV2[] =
+    silo === 'nam-phai'
+      ? tuviRules.map((r) => {
+          const borrowed = isRuleBorrowedOrAspect(r, primaryPalaceNames);
+          const resolvedMeaning = resolveRuleBranchAndConditionals(
+            stripRepeatedDisclaimers(r.meaningVi),
+            r,
+            allPalaces,
+            borrowed,
+            stageOrAge,
+          );
+          const resolvedCue = r.practicalCueVi
+            ? calibratePalaceAndAgeCue(stripRepeatedDisclaimers(r.practicalCueVi), r.palace, stageOrAge)
+            : undefined;
+          return {
+            ruleId: r.ruleId,
+            section: r.section,
+            sourceId: r.sourceId,
+            sourceLabelVi: stripInternalCorpusMarkers(r.sourceLabelVi),
+            palace: r.palace,
+            term: r.term,
+            placementVi: stripInternalCorpusMarkers(r.placementVi),
+            meaningVi: resolvedMeaning,
+            ...(resolvedCue ? { practicalCueVi: resolvedCue } : {}),
+            flipConditionVi: trimClauseToWordBudget(r.flipConditionVi, 45),
+            direction: r.direction,
+            ...(borrowed ? { isBorrowed: true } : {}),
+          };
+        })
+      : activeSiloRules.map((r) => {
+          const isBacPhai = silo === 'bac-phai-phi-tinh';
+          const cleanMeaning = trimClauseToWordBudget(
+            calibratePalaceAndAgeCue(stripRepeatedDisclaimers(r.claimVi), r.palace, stageOrAge),
+            isBacPhai ? 28 : 36,
+          );
+          const cleanCue = r.actionableAdviceVi
+            ? trimClauseToWordBudget(
+                calibratePalaceAndAgeCue(stripRepeatedDisclaimers(r.actionableAdviceVi), r.palace, stageOrAge),
+                isBacPhai ? 20 : 26,
+              )
+            : undefined;
+          return {
+            ruleId: r.ruleId,
+            section: r.section,
+            sourceId: r.ruleId,
+            sourceLabelVi: stripInternalCorpusMarkers(r.classicalSourceVi),
+            palace: r.palace,
+            term: stripInternalCorpusMarkers(r.term),
+            placementVi: trimClauseToWordBudget(stripInternalCorpusMarkers(r.placementVi), isBacPhai ? 18 : 24),
+            meaningVi: cleanMeaning,
+            ...(cleanCue ? { practicalCueVi: cleanCue } : {}),
+            flipConditionVi: trimClauseToWordBudget(stripInternalCorpusMarkers(r.flipConditionVi), isBacPhai ? 18 : 28),
+            direction: mapSiloPolarityToDirection(r.polarity),
+          };
+        });
 
-  const cleanExcerpts: SourceExcerpt[] = supportingExcerpts.slice(0, 2).map((ex) => ({
-    ...ex,
-    sourceLabelVi: stripInternalCorpusMarkers(ex.sourceLabelVi),
-    locatorVi: stripInternalCorpusMarkers(ex.locatorVi),
-    excerptVi: stripInternalCorpusMarkers(ex.excerptVi),
-  }));
+  const cleanExcerpts: SourceExcerpt[] = (
+    silo === 'nam-phai'
+      ? supportingExcerpts
+      : supportingExcerpts.filter(
+          (ex) =>
+            ex.system === 'bazi-zbzq' &&
+            !/Tân Biên|\bTB-/i.test(`${ex.sourceLabelVi} ${ex.locatorVi} ${ex.excerptVi}`),
+        )
+  )
+    .slice(0, 2)
+    .map((ex) => ({
+      ...ex,
+      sourceLabelVi: stripInternalCorpusMarkers(ex.sourceLabelVi),
+      locatorVi: stripInternalCorpusMarkers(ex.locatorVi),
+      excerptVi: stripInternalCorpusMarkers(ex.excerptVi),
+    }));
 
   const provenance: ChapterProvenanceDrawerV2 = {
     ruleCount: provenanceRules.length,
@@ -5046,6 +5394,8 @@ export function composeChapterFromPacket(params: ComposeChapterParams): ChapterD
     lifeStage: spine.lifeStage,
     nominalAge: spine.nominalAge,
     chapterLedger,
+    ...(activeSiloRules.length > 0 ? { siloRules: activeSiloRules } : {}),
+    ...(bacPhaiContext ? { bacPhaiContext } : {}),
   });
 
   const baziWords = baziBlock
@@ -5094,6 +5444,8 @@ export function composeChapterFromPacket(params: ComposeChapterParams): ChapterD
     toanThuNotesVi,
     chapterLedger,
     targetYear,
+    ...(activeSiloRules.length > 0 ? { siloRules: activeSiloRules } : {}),
+    ...(bacPhaiContext ? { bacPhaiContext } : {}),
   });
   const interactionsSection: ChapterSubSectionV2 = trimForLongBazi
     ? {
@@ -5149,6 +5501,7 @@ export function composeChapterFromPacket(params: ComposeChapterParams): ChapterD
     palaceAgeByBranch,
     chapterLedger,
     sectionsText: initialSectionsText,
+    ...(activeSiloRules.length > 0 ? { siloRules: activeSiloRules } : {}),
   });
 
   // Strict Advice-Star Grounding post-check (Gen-4 P1-4):
@@ -5208,7 +5561,7 @@ export function composeChapterFromPacket(params: ComposeChapterParams): ChapterD
     id,
     titleVi,
     topic: packet.topic,
-    hasTuViRules: tuviRules.length > 0,
+    hasTuViRules: provenanceRules.length > 0,
     hasBaziCrossCheck: Boolean(baziBlock),
     leadParagraphVi,
     sections,
