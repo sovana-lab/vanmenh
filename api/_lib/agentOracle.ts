@@ -114,6 +114,13 @@ function cleanShortString(
   return { ok: true, value: trimmed };
 }
 
+function firstNonEmpty(...values: unknown[]): unknown {
+  for (const v of values) {
+    if (v !== undefined && v !== null && v !== '') return v;
+  }
+  return undefined;
+}
+
 function parseSchool(raw: unknown): { ok: true; silo: ActiveSiloMode } | { ok: false; message: string } {
   if (raw === undefined || raw === null || raw === '') return { ok: true, silo: 'nam-phai' };
   if (raw === 'nam-phai' || raw === 'toan-thu' || raw === 'bac-phai-phi-tinh') return { ok: true, silo: raw };
@@ -170,7 +177,7 @@ function parseAgentBirth(
     return { ok: false, message: "Field 'gender' must be 'male' or 'female'." };
   }
 
-  const schoolRes = parseSchool(raw.activeSilo ?? raw.school ?? raw.silo ?? defaultSchool);
+  const schoolRes = parseSchool(firstNonEmpty(raw.activeSilo, raw.school, raw.silo, defaultSchool));
   if (!schoolRes.ok) return schoolRes;
 
   const timeModeRes = parseTimeMode(raw.timeMode);
@@ -481,7 +488,7 @@ function compactGroundedTopicSummary(reading: GroundedTopicReading) {
 }
 
 function runChartAction(body: Record<string, unknown>): AgentOracleResult {
-  const schoolRes = parseSchool(body.school ?? body.silo);
+  const schoolRes = parseSchool(firstNonEmpty(body.activeSilo, body.school, body.silo));
   if (!schoolRes.ok) return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: schoolRes.message };
   const targetYearRes = parseTargetYear(body.targetYear);
   if (!targetYearRes.ok) {
@@ -702,7 +709,7 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
 }
 
 function runSynastryAction(body: Record<string, unknown>): AgentOracleResult {
-  const schoolRes = parseSchool(body.activeSilo ?? body.school ?? body.silo);
+  const schoolRes = parseSchool(firstNonEmpty(body.activeSilo, body.school, body.silo));
   if (!schoolRes.ok) return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: schoolRes.message };
   const modeRes = parseHopBanMode(body.mode);
   if (!modeRes.ok) return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: modeRes.message };
@@ -1005,7 +1012,7 @@ function runAskAction(body: Record<string, unknown>): AgentOracleResult {
     };
   }
 
-  const schoolRes = parseSchool(body.school ?? body.silo);
+  const schoolRes = parseSchool(firstNonEmpty(body.activeSilo, body.school, body.silo));
   if (!schoolRes.ok) return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: schoolRes.message };
   const targetYearRes = parseTargetYear(body.targetYear);
   if (!targetYearRes.ok) {

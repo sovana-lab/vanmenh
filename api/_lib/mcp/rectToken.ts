@@ -1,4 +1,4 @@
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import type {
   HeadToHeadChoice,
   RectificationLifeEventCategory,
@@ -75,28 +75,38 @@ function hmacSignBase64Url(bodyB64: string, secret: string): string {
   return createHmac('sha256', secret).update(bodyB64, 'utf8').digest('base64url');
 }
 
-function containsForbiddenPiiKey(value: unknown): boolean {
+function containsForbiddenPiiKey(value: unknown, path = ''): boolean {
   if (!value || typeof value !== 'object') return false;
-  if (Array.isArray(value)) return value.some((item) => containsForbiddenPiiKey(item));
+  if (Array.isArray(value)) {
+    const itemPath = path ? `${path}[]` : '[]';
+    return value.some((item) => containsForbiddenPiiKey(item, itemPath));
+  }
   for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-    if (FORBIDDEN_PII_KEYS.has(k)) return true;
-    if (containsForbiddenPiiKey(v)) return true;
+    // Allow strictly validated `lifeEvents[].year` while keeping birth `year` forbidden everywhere else.
+    if (FORBIDDEN_PII_KEYS.has(k) && !(k === 'year' && path === 'lifeEvents[]')) {
+      return true;
+    }
+    const nextPath = path ? `${path}.${k}` : k;
+    if (containsForbiddenPiiKey(v, nextPath)) return true;
   }
   return false;
 }
 
 /**
- * Computes a one-way SHA-256 binding hash for a birth-rectification subject
- * without exposing date, location, or name inside the HMAC token.
+ * Computes a keyed HMAC-SHA256 binding hash for a birth-rectification subject
+ * without exposing date, location, or name inside the HMAC token (prevents offline brute-force).
  */
-export function computeBirthHash(params: {
-  readonly year: number;
-  readonly month: number;
-  readonly day: number;
-  readonly gender: 'male' | 'female';
-  readonly location: string;
-  readonly calendarMode: string;
-}): string {
+export function computeBirthHash(
+  params: {
+    readonly year: number;
+    readonly month: number;
+    readonly day: number;
+    readonly gender: 'male' | 'female';
+    readonly location: string;
+    readonly calendarMode: string;
+  },
+  secret?: string,
+): string {
   const canonical = JSON.stringify([
     params.year,
     params.month,
@@ -105,7 +115,9 @@ export function computeBirthHash(params: {
     params.location.trim().toLowerCase(),
     params.calendarMode,
   ]);
-  return createHash('sha256').update(canonical, 'utf8').digest('hex');
+  return createHmac('sha256', secret ?? getRectTokenSecret())
+    .update(`birth-hash:v2:${canonical}`, 'utf8')
+    .digest('hex');
 }
 
 const VALID_LIFE_EVENT_CATS = new Set<RectificationLifeEventCategory>([
@@ -140,10 +152,13 @@ export function signRectToken(
       : {}),
     ...(state.lifeEvents && state.lifeEvents.length > 0
       ? {
-          lifeEvents: state.lifeEvents.map((e) => ({
-            year: Math.trunc(e.year),
-            category: e.category,
-          })),
+          lifeEvents: state.lifeEvents.map((e) => {
+            const yr = Math.trunc(e.year);
+            if (!Number.isInteger(yr) || yr < 1900 || yr > 2100 || !VALID_LIFE_EVENT_CATS.has(e.category)) {
+              throw new Error('rectToken lifeEvents entry is invalid.');
+            }
+            return { year: yr, category: e.category };
+          }),
         }
       : {}),
     ...(state.headToHeadChoice ? { headToHeadChoice: state.headToHeadChoice } : {}),
@@ -278,17 +293,22 @@ export function verifyRectToken(
     }
     lifeEvents = [];
     for (const ev of obj.lifeEvents) {
+      const evObj = ev as Record<string, unknown>;
       if (
         !ev ||
         typeof ev !== 'object' ||
-        typeof (ev as Record<string, unknown>).year !== 'number' ||
-        !VALID_LIFE_EVENT_CATS.has((ev as Record<string, unknown>).category as RectificationLifeEventCategory)
+        Array.isArray(ev) ||
+        typeof evObj.year !== 'number' ||
+        !Number.isInteger(evObj.year) ||
+        evObj.year < 1900 ||
+        evObj.year > 2100 ||
+        !VALID_LIFE_EVENT_CATS.has(evObj.category as RectificationLifeEventCategory)
       ) {
         return { ok: false, code: 'RECT_TOKEN_MALFORMED', message: 'rectToken lifeEvents entry is invalid.' };
       }
       lifeEvents.push({
-        year: (ev as Record<string, number>).year!,
-        category: (ev as Record<string, RectificationLifeEventCategory>).category!,
+        year: evObj.year,
+        category: evObj.category as RectificationLifeEventCategory,
       });
     }
   }

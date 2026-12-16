@@ -188,6 +188,51 @@ describe('Task 1: TypeScript MCP Registry, BirthInputV2 Normalizer & Bounded HMA
         expect(legacyWest.value.time).toBe('14:30:00');
         expect(legacyWest.value.tzOffsetMinutes).toBe(0);
       }
+
+      // Major #3: timezoneOffsetMinutes: null with utcIso must stay UTC (0), never shift +420
+      const nullTzWest = toWestNatalInput({
+        birth: {
+          utcIso: '1990-06-15T14:30:00Z',
+          latitudeDeg: 51.5074,
+          longitudeDeg: -0.1278,
+          timezoneOffsetMinutes: null,
+        },
+      });
+      expect(nullTzWest.ok).toBe(true);
+      if (nullTzWest.ok) {
+        expect(nullTzWest.value.date).toBe('1990-06-15');
+        expect(nullTzWest.value.time).toBe('14:30:00');
+        expect(nullTzWest.value.tzOffsetMinutes).toBe(0);
+      }
+
+      // Minor: targetUtcIso without explicit UTC offset must be rejected
+      const badTarget = toWestNatalInput({
+        date: '1990-06-15',
+        time: '14:30',
+        latitude: 21.0285,
+        longitude: 105.8542,
+        targetUtcIso: '2026-06-15T12:00:00',
+      });
+      expect(badTarget.ok).toBe(false);
+
+      // Major #4 + Minor: explicit lat/lon without location produces { lat, lon } locationQuery; partial coord fails
+      const coordOnly = normalizeBirthInputV2({
+        date: '2006-08-31',
+        time: '01:45',
+        latitude: 35.6762,
+        longitude: 139.6503,
+        timeMode: 'true-solar',
+      });
+      expect(coordOnly.ok).toBe(true);
+      if (coordOnly.ok) {
+        expect(coordOnly.value.locationQuery).toEqual({ lat: 35.6762, lon: 139.6503 });
+      }
+      const partialCoord = normalizeBirthInputV2({
+        date: '2006-08-31',
+        time: '01:45',
+        latitude: 35.6762,
+      });
+      expect(partialCoord.ok).toBe(false);
     });
   });
 
@@ -267,6 +312,37 @@ describe('Task 1: TypeScript MCP Registry, BirthInputV2 Normalizer & Bounded HMA
       }));
       expect(() => signRectToken({ birthHash, answers: hugeAnswers }, { nowMs: now })).toThrow(/4096|4 KB/i);
     });
+
+    it('round-trips valid lifeEvents[].year while keeping top-level birth year blocked and birthHash keyed', () => {
+      const now = 1_700_000_000_000;
+      const token = signRectToken(
+        {
+          birthHash,
+          answers: [{ questionId: 'Q1', optionId: 'Q1_A' }],
+          lifeEvents: [{ year: 2020, category: 'CAREER_EXAM' }],
+        },
+        { nowMs: now },
+      );
+      const verified = verifyRectToken(token, { nowMs: now + 5000, expectedBirthHash: birthHash });
+      expect(verified.ok).toBe(true);
+      if (verified.ok) {
+        expect(verified.payload.lifeEvents).toEqual([{ year: 2020, category: 'CAREER_EXAM' }]);
+      }
+
+      // Keyed HMAC birthHash differs when secret differs
+      const hashAlt = computeBirthHash(
+        {
+          year: 1995,
+          month: 1,
+          day: 15,
+          gender: 'male',
+          location: 'Hà Nội',
+          calendarMode: 'VN_HISTORICAL',
+        },
+        'different-secret-key',
+      );
+      expect(hashAlt).not.toBe(birthHash);
+    });
   });
 
   describe('registry.ts (Single Source of Truth)', () => {
@@ -328,6 +404,27 @@ describe('Task 1: TypeScript MCP Registry, BirthInputV2 Normalizer & Bounded HMA
         }
       }
       expect(getPromptMessages('nonexistent_prompt').ok).toBe(false);
+
+      // Major #1: cast_ziwei_bazi_chart schema allows date-only (no required time) and legacy aliases via anyOf
+      const castTool = REMOTE_MCP_TOOLS.find((t) => t.name === 'cast_ziwei_bazi_chart')!;
+      expect(castTool.inputSchema.required).toBeUndefined();
+      expect(castTool.inputSchema.anyOf).toEqual([
+        { required: ['date'] },
+        { required: ['year', 'month', 'day'] },
+        { required: ['createdAt'] },
+        { required: ['birth'] },
+      ]);
+
+      // Minor: annual_timing_review never produces reversed range when startYear > 2030
+      const futurePrompt = getPromptMessages('annual_timing_review', {
+        date: '2006-08-31',
+        time: '01:45',
+        startYear: '2035',
+      });
+      expect(futurePrompt.ok).toBe(true);
+      if (futurePrompt.ok) {
+        expect(futurePrompt.messages[0]!.content.text).toContain('2035–2039');
+      }
     });
   });
 });

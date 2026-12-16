@@ -1,7 +1,7 @@
 /**
  * Streamable HTTP MCP Transport (2025-06-18 default, 2025-03-26 legacy compat).
  * Stateless, Zero-PII, bounded 24 KB body cap, timing-safe optional API key auth,
- * Upstash/in-memory rate limiting, and per-call structured JSON telemetry with X-Request-Id.
+ * Upstash/in-memory rate limiting, and per-call CWE-532-safe structured JSON telemetry.
  */
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { API_SECURITY_HEADERS, errorResponse, getClientIp } from '../http.js';
@@ -24,6 +24,7 @@ import { emitMcpTelemetry } from './telemetry.js';
 
 const MAX_MCP_BODY_BYTES = 24 * 1024;
 const ALLOWED_HTTP_METHODS = 'POST, GET, HEAD, DELETE, OPTIONS';
+const SUPPORTED_VERSIONS_SET = new Set<string>(MCP_SUPPORTED_PROTOCOL_VERSIONS);
 
 const BASE_CORS_HEADERS: Readonly<Record<string, string>> = {
   'Access-Control-Allow-Origin': '*',
@@ -46,18 +47,48 @@ function sanitizeRpcEcho(raw: string, maxLen = 64): string {
   return cleaned || '(empty)';
 }
 
-function resolveRequestId(request: Request): string {
+function generateServerRequestId(): string {
+  return `mcp_${randomUUID().replace(/-/g, '').slice(0, 16)}`;
+}
+
+function resolveEchoRequestId(request: Request, fallbackServerId: string): string {
   const incoming = request.headers.get('x-request-id');
   if (incoming) {
     const cleaned = incoming.replace(/[^A-Za-z0-9._:-]/g, '').slice(0, 64);
     if (cleaned) return cleaned;
   }
-  return `mcp_${randomUUID().replace(/-/g, '').slice(0, 16)}`;
+  return fallbackServerId;
 }
 
-function negotiateProtocolVersion(requested: unknown): SupportedMcpProtocolVersion {
+function parseExplicitProtocolHeader(
+  request: Request,
+): { ok: true; version: SupportedMcpProtocolVersion } | { ok: false; raw: string } {
+  const raw = request.headers.get('mcp-protocol-version');
+  if (raw === null || !raw.trim()) {
+    return { ok: true, version: MCP_PROTOCOL_VERSION };
+  }
+  const trimmed = raw.trim();
+  if (SUPPORTED_VERSIONS_SET.has(trimmed)) {
+    return { ok: true, version: trimmed as SupportedMcpProtocolVersion };
+  }
+  return { ok: false, raw: trimmed };
+}
+
+function negotiateInitProtocolVersion(requested: unknown): SupportedMcpProtocolVersion {
   if (requested === '2025-03-26') return '2025-03-26';
   return MCP_PROTOCOL_VERSION;
+}
+
+function isValidJsonRpcId(value: unknown): value is string | number | null {
+  return (
+    value === null ||
+    typeof value === 'string' ||
+    (typeof value === 'number' && Number.isFinite(value))
+  );
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
 function sha256Buffer(value: string): Buffer {
@@ -230,13 +261,13 @@ async function readRawJsonValue(request: Request, maxBytes: number): Promise<Raw
 
 function buildHeaders(
   protocolVersion: SupportedMcpProtocolVersion,
-  requestId: string,
+  echoRequestId: string,
   extra?: Readonly<Record<string, string>>,
 ): Record<string, string> {
   return {
     ...BASE_CORS_HEADERS,
     'MCP-Protocol-Version': protocolVersion,
-    'X-Request-Id': requestId,
+    'X-Request-Id': echoRequestId,
     ...(extra ?? {}),
   };
 }
@@ -265,7 +296,7 @@ function rpcError(
   return rpcJson(
     {
       jsonrpc: '2.0',
-      id: id ?? null,
+      id: isValidJsonRpcId(id) ? id : null,
       error: { code, message },
     },
     httpStatus,
@@ -275,17 +306,22 @@ function rpcError(
 
 export async function handleRemoteMcp(request: Request): Promise<Response> {
   const startedAt = Date.now();
-  const requestId = resolveRequestId(request);
-  const headerProto = negotiateProtocolVersion(request.headers.get('mcp-protocol-version'));
+  // CWE-532: telemetry strictly logs server-generated IDs; echoRequestId is only returned on response headers.
+  const telemetryRequestId = generateServerRequestId();
+  const echoRequestId = resolveEchoRequestId(request, telemetryRequestId);
+  const protoHeader = parseExplicitProtocolHeader(request);
+  const effectiveHeaderProto: SupportedMcpProtocolVersion = protoHeader.ok
+    ? protoHeader.version
+    : MCP_PROTOCOL_VERSION;
 
   if (request.method === 'OPTIONS') {
     return new Response(null, {
       status: 204,
-      headers: buildHeaders(headerProto, requestId),
+      headers: buildHeaders(effectiveHeaderProto, echoRequestId),
     });
   }
 
-  const auth = resolveMcpAuthAndQuota(request, buildHeaders(headerProto, requestId));
+  const auth = resolveMcpAuthAndQuota(request, buildHeaders(effectiveHeaderProto, echoRequestId));
   if (!auth.ok) {
     return auth.response;
   }
@@ -301,7 +337,7 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
     maxRequests: auth.maxRequests,
     windowMs,
     subjectKey: auth.subjectKey,
-    extraHeaders: buildHeaders(headerProto, requestId, { 'X-MCP-Tier': auth.tier }),
+    extraHeaders: buildHeaders(effectiveHeaderProto, echoRequestId, { 'X-MCP-Tier': auth.tier }),
   });
   if (rateEval.limited) return rateEval.limited;
 
@@ -314,18 +350,28 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
   if (request.method === 'DELETE') {
     return new Response(null, {
       status: 204,
-      headers: buildHeaders(headerProto, requestId, tierHeaders),
+      headers: buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
     });
   }
 
   if (request.method === 'HEAD') {
     return new Response(null, {
       status: 200,
-      headers: buildHeaders(headerProto, requestId, tierHeaders),
+      headers: buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
     });
   }
 
   if (request.method === 'GET') {
+    if (!protoHeader.ok) {
+      return rpcError(
+        null,
+        -32600,
+        `Unsupported MCP-Protocol-Version header. Supported versions: ${MCP_SUPPORTED_PROTOCOL_VERSIONS.join(', ')}.`,
+        400,
+        buildHeaders(MCP_PROTOCOL_VERSION, echoRequestId, tierHeaders),
+      );
+    }
+
     const accept = (request.headers.get('accept') ?? '').toLowerCase();
     // MCP 2025-06-18: stateless servers without SSE streams MUST return 405 on GET Accept: text/event-stream
     if (accept.includes('text/event-stream')) {
@@ -338,7 +384,7 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
           },
         },
         405,
-        buildHeaders(headerProto, requestId, {
+        buildHeaders(effectiveHeaderProto, echoRequestId, {
           ...tierHeaders,
           Allow: ALLOWED_HTTP_METHODS,
         }),
@@ -365,7 +411,7 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
           'Paste https://vanmenh-tuvi.vercel.app/api/mcp into ChatGPT Custom Connectors, Claude.ai Custom Connectors, Cursor, VS Code, or Antigravity (Auth: None).',
       },
       200,
-      buildHeaders(headerProto, requestId, tierHeaders),
+      buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
     );
   }
 
@@ -375,15 +421,18 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
       -32600,
       'Method not allowed. Use POST for MCP JSON-RPC.',
       405,
-      buildHeaders(headerProto, requestId, { ...tierHeaders, Allow: ALLOWED_HTTP_METHODS }),
+      buildHeaders(effectiveHeaderProto, echoRequestId, {
+        ...tierHeaders,
+        Allow: ALLOWED_HTTP_METHODS,
+      }),
     );
   }
 
   const parsedBody = await readRawJsonValue(request, MAX_MCP_BODY_BYTES);
   if (!parsedBody.ok) {
     emitMcpTelemetry({
-      requestId,
-      protocolVersion: headerProto,
+      requestId: telemetryRequestId,
+      protocolVersion: effectiveHeaderProto,
       method: 'parse_error',
       tier: auth.tier,
       status: 'error',
@@ -396,15 +445,17 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
       parsedBody.rpcCode,
       parsedBody.message,
       parsedBody.httpStatus,
-      buildHeaders(headerProto, requestId, tierHeaders),
+      buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
     );
   }
 
-  // MCP 2025-06-18 removed JSON-RPC batching
+  // Intentional Non-Goal (Design Doc B G1 & Non-Goals): JSON-RPC batching was removed in MCP
+  // 2025-06-18 and is explicitly disabled on this stateless serverless endpoint even when a client
+  // negotiates 2025-03-26 compatibility, preventing request amplification and rate-limit bypass.
   if (Array.isArray(parsedBody.parsed)) {
     emitMcpTelemetry({
-      requestId,
-      protocolVersion: headerProto,
+      requestId: telemetryRequestId,
+      protocolVersion: effectiveHeaderProto,
       method: 'batch_rejected',
       tier: auth.tier,
       status: 'error',
@@ -415,16 +466,16 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
     return rpcError(
       null,
       -32600,
-      'JSON-RPC batch requests are not supported in MCP 2025-06-18.',
+      'JSON-RPC batch requests are disabled on this stateless MCP 2025-06-18 server (including 2025-03-26 compatibility mode). Send one JSON-RPC object per POST request.',
       400,
-      buildHeaders(headerProto, requestId, tierHeaders),
+      buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
     );
   }
 
-  if (!parsedBody.parsed || typeof parsedBody.parsed !== 'object') {
+  if (!isPlainObject(parsedBody.parsed)) {
     emitMcpTelemetry({
-      requestId,
-      protocolVersion: headerProto,
+      requestId: telemetryRequestId,
+      protocolVersion: effectiveHeaderProto,
       method: 'invalid_request',
       tier: auth.tier,
       status: 'error',
@@ -437,16 +488,39 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
       -32600,
       'Invalid Request: body must be a JSON-RPC 2.0 object.',
       400,
-      buildHeaders(headerProto, requestId, tierHeaders),
+      buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
     );
   }
 
-  const msg = parsedBody.parsed as Record<string, unknown>;
-  const id = 'id' in msg ? msg.id : undefined;
+  const msg = parsedBody.parsed;
+  const hasId = Object.prototype.hasOwnProperty.call(msg, 'id');
+  const rawId = hasId ? msg.id : undefined;
+
+  if (hasId && !isValidJsonRpcId(rawId)) {
+    emitMcpTelemetry({
+      requestId: telemetryRequestId,
+      protocolVersion: effectiveHeaderProto,
+      method: 'invalid_request',
+      tier: auth.tier,
+      status: 'error',
+      httpStatus: 400,
+      rpcErrorCode: -32600,
+      durationMs: Date.now() - startedAt,
+    });
+    return rpcError(
+      null,
+      -32600,
+      "Invalid Request: JSON-RPC 'id' must be a string, finite number, or null.",
+      400,
+      buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
+    );
+  }
+
+  const id = hasId ? (rawId as string | number | null) : undefined;
   if (msg.jsonrpc !== '2.0') {
     emitMcpTelemetry({
-      requestId,
-      protocolVersion: headerProto,
+      requestId: telemetryRequestId,
+      protocolVersion: effectiveHeaderProto,
       method: 'invalid_jsonrpc',
       tier: auth.tier,
       status: 'error',
@@ -459,15 +533,15 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
       -32600,
       "Invalid Request: 'jsonrpc' must be '2.0'.",
       400,
-      buildHeaders(headerProto, requestId, tierHeaders),
+      buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
     );
   }
 
   const method = typeof msg.method === 'string' ? msg.method : '';
   if (!method) {
     emitMcpTelemetry({
-      requestId,
-      protocolVersion: headerProto,
+      requestId: telemetryRequestId,
+      protocolVersion: effectiveHeaderProto,
       method: 'missing_method',
       tier: auth.tier,
       status: 'error',
@@ -480,19 +554,58 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
       -32600,
       'Missing JSON-RPC method.',
       400,
-      buildHeaders(headerProto, requestId, tierHeaders),
+      buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
     );
   }
 
-  const params = (
-    msg.params && typeof msg.params === 'object' && !Array.isArray(msg.params) ? msg.params : {}
-  ) as Record<string, unknown>;
-
-  if (method.startsWith('notifications/')) {
+  // Enforce strict HTTP MCP-Protocol-Version header on non-initialize requests per 2025-06-18 spec
+  if (method !== 'initialize' && !protoHeader.ok) {
     emitMcpTelemetry({
-      requestId,
-      protocolVersion: headerProto,
+      requestId: telemetryRequestId,
+      protocolVersion: MCP_PROTOCOL_VERSION,
+      method: 'unsupported_protocol_version',
+      tier: auth.tier,
+      status: 'error',
+      httpStatus: 400,
+      rpcErrorCode: -32600,
+      durationMs: Date.now() - startedAt,
+    });
+    return rpcError(
+      id,
+      -32600,
+      `Unsupported MCP-Protocol-Version header. Supported versions: ${MCP_SUPPORTED_PROTOCOL_VERSIONS.join(', ')}.`,
+      400,
+      buildHeaders(MCP_PROTOCOL_VERSION, echoRequestId, tierHeaders),
+    );
+  }
+
+  if (msg.params !== undefined && !isPlainObject(msg.params)) {
+    emitMcpTelemetry({
+      requestId: telemetryRequestId,
+      protocolVersion: effectiveHeaderProto,
       method,
+      tier: auth.tier,
+      status: 'error',
+      httpStatus: 200,
+      rpcErrorCode: -32602,
+      durationMs: Date.now() - startedAt,
+    });
+    return rpcError(
+      id,
+      -32602,
+      "Invalid params: 'params' must be a JSON object when provided.",
+      200,
+      buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
+    );
+  }
+  const params: Record<string, unknown> = msg.params ?? {};
+
+  // JSON-RPC 2.0 & MCP Streamable HTTP: messages without `id` are notifications -> 202 Accepted
+  if (!hasId) {
+    emitMcpTelemetry({
+      requestId: telemetryRequestId,
+      protocolVersion: effectiveHeaderProto,
+      method: 'notification',
       tier: auth.tier,
       status: 'ok',
       httpStatus: 202,
@@ -500,14 +613,14 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
     });
     return new Response(null, {
       status: 202,
-      headers: buildHeaders(headerProto, requestId, tierHeaders),
+      headers: buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
     });
   }
 
   if (method === 'ping') {
     emitMcpTelemetry({
-      requestId,
-      protocolVersion: headerProto,
+      requestId: telemetryRequestId,
+      protocolVersion: effectiveHeaderProto,
       method: 'ping',
       tier: auth.tier,
       status: 'ok',
@@ -517,16 +630,16 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
     return rpcJson(
       { jsonrpc: '2.0', id: id ?? null, result: {} },
       200,
-      buildHeaders(headerProto, requestId, tierHeaders),
+      buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
     );
   }
 
   if (method === 'initialize') {
-    const negotiated = negotiateProtocolVersion(
+    const negotiated = negotiateInitProtocolVersion(
       params.protocolVersion ?? request.headers.get('mcp-protocol-version'),
     );
     emitMcpTelemetry({
-      requestId,
+      requestId: telemetryRequestId,
       protocolVersion: negotiated,
       method: 'initialize',
       tier: auth.tier,
@@ -550,14 +663,14 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
         },
       },
       200,
-      buildHeaders(negotiated, requestId, tierHeaders),
+      buildHeaders(negotiated, echoRequestId, tierHeaders),
     );
   }
 
   if (method === 'tools/list') {
     emitMcpTelemetry({
-      requestId,
-      protocolVersion: headerProto,
+      requestId: telemetryRequestId,
+      protocolVersion: effectiveHeaderProto,
       method: 'tools/list',
       tier: auth.tier,
       status: 'ok',
@@ -567,24 +680,40 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
     return rpcJson(
       { jsonrpc: '2.0', id: id ?? null, result: { tools: REMOTE_MCP_TOOLS } },
       200,
-      buildHeaders(headerProto, requestId, tierHeaders),
+      buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
     );
   }
 
   if (method === 'tools/call') {
     const toolName = typeof params.name === 'string' ? params.name : '';
-    const toolArgs = (
-      params.arguments && typeof params.arguments === 'object' && !Array.isArray(params.arguments)
-        ? params.arguments
-        : {}
-    ) as Record<string, unknown>;
+    if (params.arguments !== undefined && !isPlainObject(params.arguments)) {
+      emitMcpTelemetry({
+        requestId: telemetryRequestId,
+        protocolVersion: effectiveHeaderProto,
+        method: 'tools/call',
+        toolName,
+        tier: auth.tier,
+        status: 'error',
+        httpStatus: 200,
+        rpcErrorCode: -32602,
+        durationMs: Date.now() - startedAt,
+      });
+      return rpcError(
+        id,
+        -32602,
+        "Invalid params: 'arguments' must be a JSON object when provided.",
+        200,
+        buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
+      );
+    }
+    const toolArgs: Record<string, unknown> = params.arguments ?? {};
 
     const outcome = await executeMcpTool(toolName, toolArgs);
     if (!outcome.ok) {
       if (!outcome.isToolError && outcome.rpcCode) {
         emitMcpTelemetry({
-          requestId,
-          protocolVersion: headerProto,
+          requestId: telemetryRequestId,
+          protocolVersion: effectiveHeaderProto,
           method: 'tools/call',
           toolName,
           tier: auth.tier,
@@ -598,12 +727,12 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
           outcome.rpcCode,
           outcome.message,
           200,
-          buildHeaders(headerProto, requestId, tierHeaders),
+          buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
         );
       }
       emitMcpTelemetry({
-        requestId,
-        protocolVersion: headerProto,
+        requestId: telemetryRequestId,
+        protocolVersion: effectiveHeaderProto,
         method: 'tools/call',
         toolName,
         tier: auth.tier,
@@ -621,13 +750,13 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
           },
         },
         200,
-        buildHeaders(headerProto, requestId, tierHeaders),
+        buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
       );
     }
 
     emitMcpTelemetry({
-      requestId,
-      protocolVersion: headerProto,
+      requestId: telemetryRequestId,
+      protocolVersion: effectiveHeaderProto,
       method: 'tools/call',
       toolName,
       tier: auth.tier,
@@ -645,14 +774,14 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
         },
       },
       200,
-      buildHeaders(headerProto, requestId, tierHeaders),
+      buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
     );
   }
 
   if (method === 'resources/list') {
     emitMcpTelemetry({
-      requestId,
-      protocolVersion: headerProto,
+      requestId: telemetryRequestId,
+      protocolVersion: effectiveHeaderProto,
       method: 'resources/list',
       tier: auth.tier,
       status: 'ok',
@@ -662,14 +791,14 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
     return rpcJson(
       { jsonrpc: '2.0', id: id ?? null, result: { resources: listStaticResources() } },
       200,
-      buildHeaders(headerProto, requestId, tierHeaders),
+      buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
     );
   }
 
   if (method === 'resources/templates/list') {
     emitMcpTelemetry({
-      requestId,
-      protocolVersion: headerProto,
+      requestId: telemetryRequestId,
+      protocolVersion: effectiveHeaderProto,
       method: 'resources/templates/list',
       tier: auth.tier,
       status: 'ok',
@@ -679,7 +808,7 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
     return rpcJson(
       { jsonrpc: '2.0', id: id ?? null, result: { resourceTemplates: RESOURCE_TEMPLATES } },
       200,
-      buildHeaders(headerProto, requestId, tierHeaders),
+      buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
     );
   }
 
@@ -693,8 +822,8 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
     const res = readCuratedResource(uri);
     if (!res.ok) {
       emitMcpTelemetry({
-        requestId,
-        protocolVersion: headerProto,
+        requestId: telemetryRequestId,
+        protocolVersion: effectiveHeaderProto,
         method: 'resources/read',
         ...(resourceKind ? { resourceKind } : {}),
         tier: auth.tier,
@@ -708,12 +837,12 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
         res.rpcCode,
         res.message,
         200,
-        buildHeaders(headerProto, requestId, tierHeaders),
+        buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
       );
     }
     emitMcpTelemetry({
-      requestId,
-      protocolVersion: headerProto,
+      requestId: telemetryRequestId,
+      protocolVersion: effectiveHeaderProto,
       method: 'resources/read',
       ...(resourceKind ? { resourceKind } : {}),
       tier: auth.tier,
@@ -724,14 +853,14 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
     return rpcJson(
       { jsonrpc: '2.0', id: id ?? null, result: { contents: res.contents } },
       200,
-      buildHeaders(headerProto, requestId, tierHeaders),
+      buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
     );
   }
 
   if (method === 'prompts/list') {
     emitMcpTelemetry({
-      requestId,
-      protocolVersion: headerProto,
+      requestId: telemetryRequestId,
+      protocolVersion: effectiveHeaderProto,
       method: 'prompts/list',
       tier: auth.tier,
       status: 'ok',
@@ -741,23 +870,39 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
     return rpcJson(
       { jsonrpc: '2.0', id: id ?? null, result: { prompts: MCP_PROMPTS } },
       200,
-      buildHeaders(headerProto, requestId, tierHeaders),
+      buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
     );
   }
 
   if (method === 'prompts/get') {
     const promptName = typeof params.name === 'string' ? params.name : '';
-    const promptArgs = (
-      params.arguments && typeof params.arguments === 'object' && !Array.isArray(params.arguments)
-        ? params.arguments
-        : undefined
-    ) as Record<string, unknown> | undefined;
+    if (params.arguments !== undefined && !isPlainObject(params.arguments)) {
+      emitMcpTelemetry({
+        requestId: telemetryRequestId,
+        protocolVersion: effectiveHeaderProto,
+        method: 'prompts/get',
+        promptName,
+        tier: auth.tier,
+        status: 'error',
+        httpStatus: 200,
+        rpcErrorCode: -32602,
+        durationMs: Date.now() - startedAt,
+      });
+      return rpcError(
+        id,
+        -32602,
+        "Invalid params: 'arguments' must be a JSON object when provided.",
+        200,
+        buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
+      );
+    }
+    const promptArgs: Record<string, unknown> | undefined = params.arguments;
 
     const promptRes = getPromptMessages(promptName, promptArgs);
     if (!promptRes.ok) {
       emitMcpTelemetry({
-        requestId,
-        protocolVersion: headerProto,
+        requestId: telemetryRequestId,
+        protocolVersion: effectiveHeaderProto,
         method: 'prompts/get',
         promptName,
         tier: auth.tier,
@@ -771,13 +916,13 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
         -32602,
         `Unknown MCP prompt: ${sanitizeRpcEcho(promptName)}`,
         200,
-        buildHeaders(headerProto, requestId, tierHeaders),
+        buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
       );
     }
 
     emitMcpTelemetry({
-      requestId,
-      protocolVersion: headerProto,
+      requestId: telemetryRequestId,
+      protocolVersion: effectiveHeaderProto,
       method: 'prompts/get',
       promptName,
       tier: auth.tier,
@@ -795,13 +940,13 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
         },
       },
       200,
-      buildHeaders(headerProto, requestId, tierHeaders),
+      buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
     );
   }
 
   emitMcpTelemetry({
-    requestId,
-    protocolVersion: headerProto,
+    requestId: telemetryRequestId,
+    protocolVersion: effectiveHeaderProto,
     method: 'method_not_found',
     tier: auth.tier,
     status: 'error',
@@ -814,6 +959,6 @@ export async function handleRemoteMcp(request: Request): Promise<Response> {
     -32601,
     `Method not found: ${sanitizeRpcEcho(method)}`,
     200,
-    buildHeaders(headerProto, requestId, tierHeaders),
+    buildHeaders(effectiveHeaderProto, echoRequestId, tierHeaders),
   );
 }

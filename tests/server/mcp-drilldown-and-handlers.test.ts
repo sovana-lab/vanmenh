@@ -199,8 +199,10 @@ describe('Task 3: Lossless Batched Drill-Downs, Legacy Tool Fixes & Symmetric Re
     expect(s1.nextQuestion).toBeTruthy();
     expect(typeof s1.rectToken).toBe('string');
     expect(Buffer.byteLength(s1.rectToken, 'utf8')).toBeLessThanOrEqual(4096);
+    // Major #6: rectToken must be emitted directly in Markdown text for 2025-03-26 text-only clients
+    expect(step1.markdown).toContain(s1.rectToken);
 
-    // Step 2: submit first answer with rectToken
+    // Step 2: submit first answer + lifeEvents with rectToken
     const q1 = s1.nextQuestion!;
     const opt1 = q1.options[0]!;
     const step2 = await executeMcpTool('rectify_birth_hour', {
@@ -209,6 +211,7 @@ describe('Task 3: Lossless Batched Drill-Downs, Legacy Tool Fixes & Symmetric Re
       location: 'Hà Nội',
       rectToken: s1.rectToken,
       answer: { questionId: q1.id, optionId: opt1.id },
+      lifeEvents: [{ year: 2020, category: 'CAREER_EXAM' }],
     });
     expect(step2.ok).toBe(true);
     if (!step2.ok) return;
@@ -353,6 +356,76 @@ describe('Task 3: Lossless Batched Drill-Downs, Legacy Tool Fixes & Symmetric Re
       for (const reqKey of requiredKeys) {
         expect(out.structuredContent[reqKey], `${name} missing outputSchema key ${reqKey}`).not.toBeUndefined();
       }
+    }
+  });
+
+  it('QA regressions: coord-only Eastern calls, date-only find_auspicious_dates, action-hijack guard, empty activeSilo fallback, and Western lat/lon aliases', async () => {
+    // Major #4: explicit latitude/longitude without location does NOT silently fall back to Hà Nội
+    const tokyoChart = await executeMcpTool('cast_ziwei_bazi_chart', {
+      date: '2006-08-31',
+      time: '01:45',
+      gender: 'male',
+      latitude: 35.6762,
+      longitude: 139.6503,
+      timeMode: 'true-solar',
+    });
+    expect(tokyoChart.ok).toBe(true);
+    if (tokyoChart.ok) {
+      const loc = String((tokyoChart.structuredContent.subject as Record<string, unknown>).location);
+      expect(loc).not.toBe('Hà Nội');
+    }
+
+    // Major #5: find_auspicious_dates with unknown birth hour NEVER fabricates noon Mệnh branch
+    const dateOnlyTrachNhat = await executeMcpTool('find_auspicious_dates', {
+      startDate: '2026-09-01',
+      endDate: '2026-09-05',
+      activity: 'khai-truong',
+      birth: { date: '1995-01-15', gender: 'female', location: 'Hà Nội' },
+    });
+    expect(dateOnlyTrachNhat.ok).toBe(true);
+    if (dateOnlyTrachNhat.ok) {
+      const pp = dateOnlyTrachNhat.structuredContent.personalProfile as Record<string, unknown>;
+      expect(pp.basis).toBe('DATE_ONLY_3_PILLARS');
+      expect(pp.menhBranchVi).toBeNull();
+    }
+
+    // Minor: args.action cannot hijack cast_liuyao_iching
+    const ichingNoHijack = await executeMcpTool('cast_liuyao_iching', {
+      action: 'chart',
+      question: 'Cannot hijack action',
+      timestamp: '2026-06-15T12:00:00Z',
+      coins: [7, 8, 7, 8, 7, 8],
+    });
+    expect(ichingNoHijack.ok).toBe(true);
+    if (ichingNoHijack.ok) {
+      expect(ichingNoHijack.structuredContent.action).toBe('iching');
+    }
+
+    // Minor: empty activeSilo: "" falls back to school: "toan-thu"
+    const synEmptyActive = await executeMcpTool('analyze_hop_ban_synastry', {
+      personA: { date: '1992-04-12', time: '09:30', gender: 'male', location: 'Hà Nội' },
+      personB: { date: '1994-11-20', time: '15:15', gender: 'female', location: 'TP.HCM' },
+      activeSilo: '',
+      school: 'toan-thu',
+      mode: 'HOP_TAC',
+    });
+    expect(synEmptyActive.ok).toBe(true);
+    if (synEmptyActive.ok) {
+      expect(synEmptyActive.structuredContent.school).toBe('toan-thu');
+    }
+
+    // Unverified #2: Western WASM wrapper honors latitude/longitude aliases alongside utcIso
+    const westAlias = await executeMcpTool('cast_western_natal', {
+      birth: {
+        name: 'AliasTest',
+        utcIso: '1990-06-15T14:30:00Z',
+        latitude: 51.5074,
+        longitude: -0.1278,
+      },
+    });
+    expect(westAlias.ok).toBe(true);
+    if (westAlias.ok) {
+      expect(westAlias.structuredContent.contractVersion).toBe('west-v1');
     }
   });
 });

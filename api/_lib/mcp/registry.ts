@@ -148,12 +148,17 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
     name: 'cast_ziwei_bazi_chart',
     title: 'Cast Zi Wei Dou Shu & BaZi Chart',
     description:
-      'Cast a compact (< 8 KB), deterministic Vietnamese Zi Wei Dou Shu (3 schools) + BaZi Four Pillars overview with SHA-256 verification and grounded topic summaries. Honors timeMode (civil vs true-solar). When time is omitted, returns safe 3-pillar date_only mode without fabricating 12 palaces; follow up with inspect_ziwei_detail or get_grounded_reading for full details.',
+      'Cast a compact (< 8 KB), deterministic Vietnamese Zi Wei Dou Shu (3 schools) + BaZi Four Pillars overview with SHA-256 verification and grounded topic summaries. Honors timeMode (civil vs true-solar). When time is omitted, returns safe 3-pillar date_only mode without fabricating 12 palaces — call rectify_birth_hour before inspect_ziwei_detail. When birth time is known, follow up with inspect_ziwei_detail or get_grounded_reading for full details.',
     annotations: READ_ONLY_ANNOTATIONS,
     inputSchema: {
       type: 'object',
       properties: BIRTH_INPUT_V2_PROPERTIES,
-      required: ['date', 'time'],
+      anyOf: [
+        { required: ['date'] },
+        { required: ['year', 'month', 'day'] },
+        { required: ['createdAt'] },
+        { required: ['birth'] },
+      ],
       additionalProperties: true,
     },
     outputSchema: {
@@ -888,7 +893,11 @@ export function getPromptMessages(
       const date = safeArg(args, 'date', '<YYYY-MM-DD>');
       const time = safeArg(args, 'time', '<HH:MM>');
       const startYear = safeArg(args, 'startYear', '2026');
-      const endYear = safeArg(args, 'endYear', '2030');
+      const parsedStart = Number(startYear);
+      const defaultEnd = Number.isInteger(parsedStart)
+        ? String(Math.min(2100, parsedStart + 4))
+        : '2030';
+      const endYear = safeArg(args, 'endYear', defaultEnd);
       return {
         ok: true,
         description: def.description,

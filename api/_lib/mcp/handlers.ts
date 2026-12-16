@@ -308,10 +308,35 @@ function formatLunarDate(temporal: NormalizedBirthTemporal): string {
   return `${String(lv.lunarDay).padStart(2, '0')}/${String(lv.lunarMonth).padStart(2, '0')}${lv.isLeapMonth ? ' (leap)' : ''}/${lv.lunarYear}`;
 }
 
-function compileFastChart(birthInput: ValidatedBirthInput, includeBacPhai = false) {
+function compileFastChart(
+  birthInput: ValidatedBirthInput,
+  includeBacPhai = false,
+  locationQuery?: LocationQuery,
+) {
   const hourKnown = birthInput.hourCertaintyMode === 'EXACT_TIME';
   const effectiveInput = hourKnown ? birthInput : canonicalizeBirthInputForInvariant(birthInput, true);
-  const { effectiveTemporal, effectiveBranch } = resolveChartTime(effectiveInput, null, !hourKnown);
+  let effectiveTemporal: NormalizedBirthTemporal;
+  let effectiveBranch: number;
+  if (locationQuery && typeof locationQuery === 'object') {
+    effectiveTemporal = normalizeBirthTemporal({
+      year: effectiveInput.year,
+      month: effectiveInput.month,
+      day: effectiveInput.day,
+      hour: effectiveInput.hour,
+      minute: effectiveInput.minute,
+      second: 0,
+      location: locationQuery,
+      calendarMode: effectiveInput.calendarMode,
+      leapMonthPolicy: effectiveInput.leapMonthPolicy,
+      lateZiPolicy: effectiveInput.lateZiPolicy,
+      timeMode: effectiveInput.timeMode,
+    });
+    effectiveBranch = effectiveTemporal.pillars.hourPillar.branchIndex;
+  } else {
+    const resolved = resolveChartTime(effectiveInput, null, !hourKnown);
+    effectiveTemporal = resolved.effectiveTemporal;
+    effectiveBranch = resolved.effectiveBranch;
+  }
   const chart = compileChartIR({
     temporal: effectiveTemporal,
     gender: effectiveInput.gender,
@@ -321,6 +346,51 @@ function compileFastChart(birthInput: ValidatedBirthInput, includeBacPhai = fals
       : {}),
   });
   return { chart, effectiveTemporal, effectiveBranch, hourKnown };
+}
+
+const SKIP_QUESTION_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+
+function normalizeWestBirthObject(raw: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...raw };
+  if (out.latitudeDeg === undefined) {
+    if (typeof out.latitude === 'number') out.latitudeDeg = out.latitude;
+    else if (typeof out.lat === 'number') out.latitudeDeg = out.lat;
+  }
+  if (out.longitudeDeg === undefined) {
+    if (typeof out.longitude === 'number') out.longitudeDeg = out.longitude;
+    else if (typeof out.lon === 'number') out.longitudeDeg = out.lon;
+  }
+  if (out.tzOffsetMinutes === undefined && typeof out.timezoneOffsetMinutes === 'number') {
+    out.tzOffsetMinutes = out.timezoneOffsetMinutes;
+  }
+  if ((out.latitudeDeg === undefined || out.longitudeDeg === undefined) && typeof out.location === 'string' && out.location.trim()) {
+    const resolved = resolveLocation(out.location.trim());
+    if (out.latitudeDeg === undefined) out.latitudeDeg = resolved.lat;
+    if (out.longitudeDeg === undefined) out.longitudeDeg = resolved.lon;
+  }
+  if (typeof out.utcIso !== 'string' && typeof out.date === 'string') {
+    const parsed = toWestNatalInput(out);
+    if (parsed.ok) {
+      const [y, m, d] = parsed.value.date.split('-').map(Number);
+      const tParts = parsed.value.time.split(':').map(Number);
+      const offsetMin = parsed.value.tzOffsetMinutes ?? 0;
+      const utcMs =
+        Date.UTC(y!, m! - 1, d!, tParts[0] ?? 0, tParts[1] ?? 0, tParts[2] ?? 0) - offsetMin * 60_000;
+      out.utcIso = new Date(utcMs).toISOString();
+      out.latitudeDeg = parsed.value.latitudeDeg;
+      out.longitudeDeg = parsed.value.longitudeDeg;
+    }
+  }
+  // Strip alias fields before forwarding to strict Rust WASM serde structs
+  delete out.latitude;
+  delete out.longitude;
+  delete out.lat;
+  delete out.lon;
+  delete out.timezoneOffsetMinutes;
+  delete out.location;
+  delete out.date;
+  delete out.time;
+  return out;
 }
 
 function okResult(toolName: string, structuredContent: Record<string, unknown>): McpToolCallOutcome {
@@ -340,8 +410,8 @@ async function handleCastZiweiBaziChart(args: Record<string, unknown>): Promise<
   if (!norm.ok) return toolError(norm.message);
 
   await ensureKernelReady();
-  const { birthInput, hourKnown, date, time } = norm.value;
-  const { chart, effectiveTemporal, effectiveBranch } = compileFastChart(birthInput);
+  const { birthInput, hourKnown, date, time, locationQuery } = norm.value;
+  const { chart, effectiveTemporal, effectiveBranch } = compileFastChart(birthInput, false, locationQuery);
   const sheet = selectZiweiSheet(chart, birthInput.activeSilo);
   const effectiveBazi = hourKnown ? chart.bazi : projectInvariantThreePillarBazi(chart.bazi);
 
@@ -525,10 +595,10 @@ async function handleInspectZiweiDetail(args: Record<string, unknown>): Promise<
   }
 
   await ensureKernelReady();
-  const { birthInput } = norm.value;
+  const { birthInput, locationQuery } = norm.value;
   const wantsPhiTinh = includeRaw.includes('phi_tinh');
   const wantsCompare = includeRaw.includes('compare_schools');
-  const { chart, effectiveTemporal } = compileFastChart(birthInput, wantsPhiTinh || wantsCompare);
+  const { chart, effectiveTemporal } = compileFastChart(birthInput, wantsPhiTinh || wantsCompare, locationQuery);
   const sheet = selectZiweiSheet(chart, birthInput.activeSilo);
 
   const requestedPalaces: string[] = [];
@@ -733,8 +803,8 @@ async function handleGetGroundedReading(args: Record<string, unknown>): Promise<
   }
 
   await ensureKernelReady();
-  const { birthInput, hourKnown } = norm.value;
-  const { chart, effectiveTemporal, effectiveBranch } = compileFastChart(birthInput);
+  const { birthInput, hourKnown, locationQuery } = norm.value;
+  const { chart, effectiveTemporal, effectiveBranch } = compileFastChart(birthInput, false, locationQuery);
   const sheet = selectZiweiSheet(chart, birthInput.activeSilo);
   const effectiveBazi = hourKnown ? chart.bazi : projectInvariantThreePillarBazi(chart.bazi);
 
@@ -856,9 +926,11 @@ async function handleRectifyBirthHour(args: Record<string, unknown>): Promise<Mc
     return null;
   };
 
+  let mutatedEvidence = false;
   if (args.answer !== undefined && args.answer !== null) {
     const err = appendAnswer(args.answer);
     if (err) return toolError(err);
+    mutatedEvidence = true;
   }
   if (args.answers !== undefined && args.answers !== null) {
     if (!Array.isArray(args.answers)) return toolError("Field 'answers' must be an array.");
@@ -866,20 +938,19 @@ async function handleRectifyBirthHour(args: Record<string, unknown>): Promise<Mc
       const err = appendAnswer(item);
       if (err) return toolError(err);
     }
+    if (args.answers.length > 0) mutatedEvidence = true;
   }
   if (args.skipQuestionId !== undefined && args.skipQuestionId !== null && args.skipQuestionId !== '') {
-    if (typeof args.skipQuestionId !== 'string' || hasControlChar(args.skipQuestionId)) {
-      return toolError("Field 'skipQuestionId' must be a clean string.");
+    if (
+      typeof args.skipQuestionId !== 'string' ||
+      hasControlChar(args.skipQuestionId) ||
+      !SKIP_QUESTION_ID_RE.test(args.skipQuestionId.trim())
+    ) {
+      return toolError("Field 'skipQuestionId' must match /^[A-Za-z0-9_-]{1,64}$/.");
     }
     if (!skippedQuestionIds.includes(args.skipQuestionId.trim())) {
       skippedQuestionIds.push(args.skipQuestionId.trim());
     }
-  }
-  if (args.headToHeadChoice !== undefined && args.headToHeadChoice !== null) {
-    if (args.headToHeadChoice !== 'A' && args.headToHeadChoice !== 'B' && args.headToHeadChoice !== 'UNSURE') {
-      return toolError("Field 'headToHeadChoice' must be 'A', 'B', or 'UNSURE'.");
-    }
-    headToHeadChoice = args.headToHeadChoice;
   }
   if (args.lifeEvents !== undefined && args.lifeEvents !== null) {
     if (!Array.isArray(args.lifeEvents)) return toolError("Field 'lifeEvents' must be an array.");
@@ -902,6 +973,18 @@ async function handleRectifyBirthHour(args: Record<string, unknown>): Promise<Mc
       parsedEvents.push({ year: ev.year, category: ev.category as RectificationLifeEventCategory });
     }
     lifeEvents = parsedEvents;
+    mutatedEvidence = true;
+  }
+  // Guard against stale head-to-head choice: if new answers or lifeEvents changed posteriors
+  // without a fresh explicit headToHeadChoice, clear any prior A/B choice carried in rectToken.
+  if (mutatedEvidence && (args.headToHeadChoice === undefined || args.headToHeadChoice === null)) {
+    headToHeadChoice = undefined;
+  }
+  if (args.headToHeadChoice !== undefined && args.headToHeadChoice !== null) {
+    if (args.headToHeadChoice !== 'A' && args.headToHeadChoice !== 'B' && args.headToHeadChoice !== 'UNSURE') {
+      return toolError("Field 'headToHeadChoice' must be 'A', 'B', or 'UNSURE'.");
+    }
+    headToHeadChoice = args.headToHeadChoice;
   }
 
   await ensureRectificationReady();
@@ -1010,8 +1093,25 @@ async function handleSweepYears(args: Record<string, unknown>): Promise<McpToolC
   }
 
   await ensureKernelReady();
-  const { birthInput } = norm.value;
-  const { effectiveTemporal } = resolveChartTime(birthInput, null, false);
+  const { birthInput, locationQuery } = norm.value;
+  const { effectiveTemporal } =
+    typeof locationQuery === 'object'
+      ? {
+          effectiveTemporal: normalizeBirthTemporal({
+            year: birthInput.year,
+            month: birthInput.month,
+            day: birthInput.day,
+            hour: birthInput.hour,
+            minute: birthInput.minute,
+            second: 0,
+            location: locationQuery,
+            calendarMode: birthInput.calendarMode,
+            leapMonthPolicy: birthInput.leapMonthPolicy,
+            lateZiPolicy: birthInput.lateZiPolicy,
+            timeMode: birthInput.timeMode,
+          }),
+        }
+      : resolveChartTime(birthInput, null, false);
 
   const rows = targetYears.map((y) => {
     const chart = compileChartIR({
@@ -1070,15 +1170,22 @@ async function handleLegacyOracleTool(
   args: Record<string, unknown>,
 ): Promise<McpToolCallOutcome> {
   if (toolName === 'cast_liuyao_iching') {
-    await ensureZhouyiReady();
-    const res = executeAgentOracleAction({ action: 'iching', ...args });
+    await ensureKernelReady();
+    try {
+      await ensureZhouyiReady();
+    } catch {
+      // Graceful fallback: executeAgentOracleAction handles missing zhouyi_64.json cleanly
+    }
+    const res = executeAgentOracleAction({ ...args, action: 'iching' });
     if (!res.ok) return toolError(res.message);
     return okResult(toolName, res.payload);
   }
 
   if (toolName === 'analyze_hop_ban_synastry') {
     await ensureSolverReady();
-    const school = args.activeSilo ?? args.school ?? args.silo;
+    const school = [args.activeSilo, args.school, args.silo].find(
+      (v) => v !== undefined && v !== null && v !== '',
+    );
     const res = executeAgentOracleAction({
       action: 'synastry',
       agentA: args.personA ?? args.agentA,
@@ -1092,7 +1199,7 @@ async function handleLegacyOracleTool(
   }
 
   await ensureFullServerReady();
-  const res = executeAgentOracleAction({ action: 'ask', ...args });
+  const res = executeAgentOracleAction({ ...args, action: 'ask' });
   if (!res.ok) return toolError(res.message);
   return okResult(toolName, res.payload);
 }
@@ -1268,31 +1375,59 @@ async function handleDirectTool(
           hour: bi.hour,
           minute: bi.minute,
           second: 0,
-          location: bi.birthLocation,
+          location: bNorm.value.locationQuery,
           calendarMode: bi.calendarMode,
           ...(bi.timeMode ? { timeMode: bi.timeMode } : {}),
         });
         const chart = compileChartIR({ temporal, gender: bi.gender });
-        const syn = chart.bazi.dungThanSynthesis;
-        personal = {
-          natalYearStemIndex: temporal.pillars.baziYearPillar.stemIndex,
-          natalYearBranchIndex: temporal.pillars.baziYearPillar.branchIndex,
-          natalDayStemIndex: temporal.pillars.dayPillar.stemIndex,
-          natalDayBranchIndex: temporal.pillars.dayPillar.branchIndex,
-          dungThanElementVi: syn.dungThanElementVi,
-          hyThanElementVi: syn.hyThanElementVi,
-          kyThanElementsVi: syn.kyThanElementsVi,
-          menhBranchIndex: chart.ziweiNamPhai.menhBranch,
-        };
-        personalProfile = {
-          natalYearCanChi: temporal.pillars.baziYearPillar.labelVi,
-          natalDayCanChi: temporal.pillars.dayPillar.labelVi,
-          dayMasterVi: `${chart.bazi.dayMasterStemVi} (${chart.bazi.dayMasterElementVi})`,
-          dungThanElementVi: syn.dungThanElementVi,
-          hyThanElementVi: syn.hyThanElementVi,
-          kyThanElementsVi: syn.kyThanElementsVi,
-          menhBranchVi: chart.ziweiNamPhai.palaces[chart.ziweiNamPhai.menhBranch]?.branchVi ?? '',
-        };
+        if (bNorm.value.hourKnown) {
+          const syn = chart.bazi.dungThanSynthesis;
+          personal = {
+            natalYearStemIndex: temporal.pillars.baziYearPillar.stemIndex,
+            natalYearBranchIndex: temporal.pillars.baziYearPillar.branchIndex,
+            natalDayStemIndex: temporal.pillars.dayPillar.stemIndex,
+            natalDayBranchIndex: temporal.pillars.dayPillar.branchIndex,
+            dungThanElementVi: syn.dungThanElementVi,
+            hyThanElementVi: syn.hyThanElementVi,
+            kyThanElementsVi: syn.kyThanElementsVi,
+            menhBranchIndex: chart.ziweiNamPhai.menhBranch,
+          };
+          personalProfile = {
+            basis: 'PROVIDED_TIME',
+            natalYearCanChi: temporal.pillars.baziYearPillar.labelVi,
+            natalDayCanChi: temporal.pillars.dayPillar.labelVi,
+            dayMasterVi: `${chart.bazi.dayMasterStemVi} (${chart.bazi.dayMasterElementVi})`,
+            dungThanElementVi: syn.dungThanElementVi,
+            hyThanElementVi: syn.hyThanElementVi,
+            kyThanElementsVi: syn.kyThanElementsVi,
+            menhBranchVi: chart.ziweiNamPhai.palaces[chart.ziweiNamPhai.menhBranch]?.branchVi ?? '',
+          };
+        } else {
+          // Date-only safe personalization: use 3-pillar BaZi & year/day Can Chi ONLY; NEVER fabricate noon Mệnh branch
+          const bazi3 = projectInvariantThreePillarBazi(chart.bazi);
+          const syn3 = bazi3.dungThanSynthesis;
+          personal = {
+            natalYearStemIndex: temporal.pillars.baziYearPillar.stemIndex,
+            natalYearBranchIndex: temporal.pillars.baziYearPillar.branchIndex,
+            natalDayStemIndex: temporal.pillars.dayPillar.stemIndex,
+            natalDayBranchIndex: temporal.pillars.dayPillar.branchIndex,
+            dungThanElementVi: syn3.dungThanElementVi,
+            hyThanElementVi: syn3.hyThanElementVi,
+            kyThanElementsVi: syn3.kyThanElementsVi,
+          };
+          personalProfile = {
+            basis: 'DATE_ONLY_3_PILLARS',
+            natalYearCanChi: temporal.pillars.baziYearPillar.labelVi,
+            natalDayCanChi: temporal.pillars.dayPillar.labelVi,
+            dayMasterVi: `${bazi3.dayMasterStemVi} (${bazi3.dayMasterElementVi})`,
+            dungThanElementVi: syn3.dungThanElementVi,
+            hyThanElementVi: syn3.hyThanElementVi,
+            kyThanElementsVi: syn3.kyThanElementsVi,
+            menhBranchVi: null,
+            noteVi:
+              'Chưa có giờ sinh — chỉ cá nhân hóa theo Can Chi Năm/Ngày và Bát Tự 3 trụ; bỏ qua cung Mệnh Tử Vi để không bịa giờ 12:00.',
+          };
+        }
       } else {
         await ensureGeoTimeReady();
       }
@@ -1328,7 +1463,7 @@ async function handleDirectTool(
         hour: bi.hour,
         minute: bi.minute,
         second: norm.value.second,
-        location: bi.birthLocation,
+        location: norm.value.locationQuery,
         calendarMode: bi.calendarMode,
         lateZiPolicy: bi.lateZiPolicy,
         ...(args.timeMode !== undefined ? { timeMode: bi.timeMode } : {}),
@@ -1337,14 +1472,19 @@ async function handleDirectTool(
     }
 
     case 'cast_western_natal': {
-      // Preserve exact legacy wasm call when { birth: { utcIso, latitudeDeg, longitudeDeg } } is passed
+      // Preserve exact legacy wasm call when { birth: { utcIso, ... } } is passed, normalizing coordinate aliases
       if (
         args.birth &&
         typeof args.birth === 'object' &&
         !Array.isArray(args.birth) &&
         typeof (args.birth as Record<string, unknown>).utcIso === 'string'
       ) {
-        return okResult(toolName, callWestWasmCastNatal(args));
+        await ensureGeoTimeReady();
+        const normalizedArgs = {
+          ...args,
+          birth: normalizeWestBirthObject(args.birth as Record<string, unknown>),
+        };
+        return okResult(toolName, callWestWasmCastNatal(normalizedArgs));
       }
       await ensureGeoTimeReady();
       const westReq = toWestNatalInput(args);
@@ -1359,7 +1499,14 @@ async function handleDirectTool(
       if (typeof args.transitUtcIso !== 'string' || !args.transitUtcIso.trim()) {
         return toolError('Missing required string field "transitUtcIso".');
       }
-      return okResult(toolName, callWestWasmComputeTransits(args));
+      await ensureGeoTimeReady();
+      return okResult(
+        toolName,
+        callWestWasmComputeTransits({
+          ...args,
+          natal: normalizeWestBirthObject(args.natal as Record<string, unknown>),
+        }),
+      );
     }
 
     case 'compute_synastry': {
@@ -1369,7 +1516,15 @@ async function handleDirectTool(
       if (!args.personB || typeof args.personB !== 'object' || Array.isArray(args.personB)) {
         return toolError('Missing required object field "personB".');
       }
-      return okResult(toolName, callWestWasmComputeSynastry(args));
+      await ensureGeoTimeReady();
+      return okResult(
+        toolName,
+        callWestWasmComputeSynastry({
+          ...args,
+          personA: normalizeWestBirthObject(args.personA as Record<string, unknown>),
+          personB: normalizeWestBirthObject(args.personB as Record<string, unknown>),
+        }),
+      );
     }
 
     case 'compute_profections': {
@@ -1377,7 +1532,14 @@ async function handleDirectTool(
         return toolError('Missing required object field "birth".');
       }
       asInt(args.targetAge, 'targetAge', 0, 130);
-      return okResult(toolName, callWestWasmComputeProfections(args));
+      await ensureGeoTimeReady();
+      return okResult(
+        toolName,
+        callWestWasmComputeProfections({
+          ...args,
+          birth: normalizeWestBirthObject(args.birth as Record<string, unknown>),
+        }),
+      );
     }
 
     case 'cast_vedic_chart': {

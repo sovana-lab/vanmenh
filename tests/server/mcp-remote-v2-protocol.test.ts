@@ -255,11 +255,80 @@ describe('Task 4: Streamable HTTP 2025-06-18 Transport Conformance & Telemetry',
     expect(logLine).not.toContain('Thái Bình');
 
     const parsed = JSON.parse(logLine) as Record<string, unknown>;
-    expect(parsed.requestId).toBe('req-telemetry-check-99');
+    // Major #7 (CWE-532): telemetry logs server-generated ID, NEVER raw client-supplied X-Request-Id
+    expect(parsed.requestId).toMatch(/^mcp_[a-f0-9]{16}$/);
+    expect(logLine).not.toContain('req-telemetry-check-99');
     expect(parsed.method).toBe('tools/call');
     expect(parsed.toolName).toBe('cast_ziwei_bazi_chart');
     expect(parsed.protocolVersion).toBe('2025-06-18');
     expect(parsed.status).toBe('ok');
     expect(typeof parsed.durationMs).toBe('number');
+  });
+
+  it('hardens transport: rejects unsupported MCP-Protocol-Version header (400), invalid id (-32600), array params/arguments (-32602), and sanitizes unknown tool/requestId in telemetry', async () => {
+    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+
+    // Unsupported explicit MCP-Protocol-Version header -> 400
+    const badProto = await mcpHandler.fetch(
+      makeMcpPost(
+        { jsonrpc: '2.0', id: 1, method: 'ping' },
+        { 'MCP-Protocol-Version': '1999-01-01' },
+      ),
+    );
+    expect(badProto.status).toBe(400);
+
+    // Non-string/non-number JSON-RPC id -> 400 -32600 with id: null
+    const badId = await mcpHandler.fetch(
+      makeMcpPost({ jsonrpc: '2.0', id: { nested: 1 }, method: 'ping' }),
+    );
+    expect(badId.status).toBe(400);
+    const badIdJson = (await badId.json()) as { id: unknown; error: { code: number } };
+    expect(badIdJson.id).toBeNull();
+    expect(badIdJson.error.code).toBe(-32600);
+
+    // Non-object params -> -32602
+    const badParams = await mcpHandler.fetch(
+      makeMcpPost({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: ['not', 'object'] }),
+    );
+    const badParamsJson = (await badParams.json()) as { error: { code: number } };
+    expect(badParamsJson.error.code).toBe(-32602);
+
+    // Non-object tools/call arguments -> -32602
+    const badArgs = await mcpHandler.fetch(
+      makeMcpPost({
+        jsonrpc: '2.0',
+        id: 3,
+        method: 'tools/call',
+        params: { name: 'resolve_vietnam_location', arguments: ['bad'] },
+      }),
+    );
+    const badArgsJson = (await badArgs.json()) as { error: { code: number } };
+    expect(badArgsJson.error.code).toBe(-32602);
+
+    // Batch array on 2025-03-26 compat header still rejected with -32600
+    const batchLegacy = await mcpHandler.fetch(
+      makeMcpPost([{ jsonrpc: '2.0', id: 4, method: 'ping' }], {
+        'MCP-Protocol-Version': '2025-03-26',
+      }),
+    );
+    expect(batchLegacy.status).toBe(400);
+    const batchJson = (await batchLegacy.json()) as { error: { code: number } };
+    expect(batchJson.error.code).toBe(-32600);
+
+    // CWE-532: unknown toolName and client-supplied PII in X-Request-Id never leak into telemetry logs
+    await mcpHandler.fetch(
+      makeMcpPost(
+        {
+          jsonrpc: '2.0',
+          id: 5,
+          method: 'tools/call',
+          params: { name: 'pii_2006-08-31_leak', arguments: {} },
+        },
+        { 'X-Request-Id': 'secret-dob-2006-08-31' },
+      ),
+    );
+    const allLogs = infoSpy.mock.calls.map((c) => String(c[0] ?? '')).join('\n');
+    expect(allLogs).not.toContain('pii_2006-08-31_leak');
+    expect(allLogs).not.toContain('secret-dob-2006-08-31');
   });
 });

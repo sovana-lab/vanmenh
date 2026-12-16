@@ -79,8 +79,8 @@ export type ReadCuratedResourceResult =
     };
 
 const VALID_RESOURCE_URI_RE = /^vanmenh:\/\/(excerpts|rules)\/([A-Za-z0-9._-]+)$/;
-const BIRTH_DATE_SEGMENT_RE = /(?:^|[^0-9])(?:19|20)\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])(?:$|[^0-9])/;
-const COMPACT_DATE_SEGMENT_RE = /^(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])$/;
+const BIRTH_DATE_SEGMENT_RE = /(?:^|[^0-9])(?:19\d{2}|20\d{2}|2100)-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])(?:$|[^0-9])/;
+const COMPACT_DATE_SEGMENT_RE = /^(?:19\d{2}|20\d{2}|2100)(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])$/;
 
 const BLOCKED_ID_PATTERNS: readonly RegExp[] = [
   /^(?:EX-)?(?:TB-)?II\.11(?:\.|$)/i,

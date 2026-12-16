@@ -249,7 +249,7 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
       }
       lines.push(
         '',
-        `- **Continuation Token:** Provided in \`structuredContent.rectToken\` (TTL 30m, Zero-PII).`,
+        `- **Continuation Token (\`rectToken\`):** \`${String(p.rectToken ?? '')}\` (TTL 30m, Zero-PII).`,
         `- **Verification SHA-256:** \`${String(ver.rectificationSha256)}\``,
         FOOTER,
       );

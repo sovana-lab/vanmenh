@@ -4,6 +4,7 @@ import {
   type CalendarMode,
   type LateZiPolicy,
   type LeapMonthPolicy,
+  type LocationQuery,
   type TimeMode,
 } from 'sovana-geo-time';
 import type { HourCertaintyMode } from '../../../shared/groundedReadingTypes.js';
@@ -36,6 +37,8 @@ export interface NormalizedBirthV2 {
   readonly date: string;
   readonly time: string | null;
   readonly second: number;
+  readonly locationQuery: LocationQuery;
+  readonly hasExplicitCoordinates: boolean;
   readonly latitudeDeg?: number;
   readonly longitudeDeg?: number;
   readonly timezoneOffsetMinutes?: number;
@@ -219,10 +222,10 @@ export function normalizeBirthInputV2(
     return { ok: false, message: "Field 'gender' must be 'male' or 'female'." };
   }
 
-  const schoolRes = parseSchoolMode(
-    merged.activeSilo ?? merged.school ?? merged.silo,
-    options.defaultSchool ?? 'nam-phai',
+  const schoolCandidate = [merged.activeSilo, merged.school, merged.silo].find(
+    (v) => v !== undefined && v !== null && v !== '',
   );
+  const schoolRes = parseSchoolMode(schoolCandidate, options.defaultSchool ?? 'nam-phai');
   if (!schoolRes.ok) return schoolRes;
 
   const timeModeRes = parseTimeMode(merged.timeMode, 'civil');
@@ -255,6 +258,13 @@ export function normalizeBirthInputV2(
     180,
   );
   if (!lonRes.ok) return lonRes;
+
+  if ((latRes.value !== undefined) !== (lonRes.value !== undefined)) {
+    return {
+      ok: false,
+      message: "Provide both 'latitude' and 'longitude' together (partial coordinate pair is not allowed).",
+    };
+  }
 
   const tzRes = parseOptionalTzOffset(merged.timezoneOffsetMinutes ?? merged.tzOffsetMinutes);
   if (!tzRes.ok) return tzRes;
@@ -414,7 +424,12 @@ export function normalizeBirthInputV2(
           : 'UNKNOWN';
 
   const hourKnown = effectiveCertainty === 'EXACT_TIME' && hasExplicitTime;
-  const location = locRes.value || options.defaultLocation || 'Hà Nội';
+  const hasExplicitCoordinates = latRes.value !== undefined && lonRes.value !== undefined;
+  const location = locRes.value || (hasExplicitCoordinates ? `${latRes.value},${lonRes.value}` : options.defaultLocation || 'Hà Nội');
+  const locationQuery: LocationQuery =
+    !locRes.value && hasExplicitCoordinates
+      ? { lat: latRes.value!, lon: lonRes.value! }
+      : location;
   const formattedDate = `${year}-${pad2(month)}-${pad2(day)}`;
   const formattedTime = hourKnown ? `${pad2(hour)}:${pad2(minute)}` : null;
 
@@ -452,6 +467,8 @@ export function normalizeBirthInputV2(
       date: formattedDate,
       time: formattedTime,
       second: hourKnown ? second : 0,
+      locationQuery,
+      hasExplicitCoordinates,
       ...(latRes.value !== undefined ? { latitudeDeg: latRes.value } : {}),
       ...(lonRes.value !== undefined ? { longitudeDeg: lonRes.value } : {}),
       ...(tzRes.value !== undefined ? { timezoneOffsetMinutes: tzRes.value } : {}),
@@ -498,12 +515,13 @@ export function toWestNatalInput(
   const nested = isPlainObject(rawInput.birth) ? rawInput.birth : null;
   const src: Record<string, unknown> = nested ? { ...rawInput, ...nested } : rawInput;
 
-  // If utcIso is explicitly given without timezoneOffsetMinutes, interpret clock in UTC (offset 0)
-  const hasIso = typeof src.utcIso === 'string' || typeof src.createdAt === 'string';
+  // If utcIso is explicitly given without a numeric timezoneOffsetMinutes (undefined or null), interpret clock in UTC (offset 0)
+  const { birth: _ignoredNested, ...flatSrc } = src;
+  const hasIso = typeof flatSrc.utcIso === 'string' || typeof flatSrc.createdAt === 'string';
   const normalized = normalizeBirthInputV2(
-    hasIso && src.timezoneOffsetMinutes === undefined && src.tzOffsetMinutes === undefined
-      ? { ...src, timezoneOffsetMinutes: 0 }
-      : src,
+    hasIso && flatSrc.timezoneOffsetMinutes == null && flatSrc.tzOffsetMinutes == null
+      ? { ...flatSrc, timezoneOffsetMinutes: 0 }
+      : flatSrc,
   );
   if (!normalized.ok) return normalized;
 
@@ -574,10 +592,17 @@ export function toWestNatalInput(
 
   let targetUtcIso: string | undefined;
   if (src.targetUtcIso !== undefined && src.targetUtcIso !== null && src.targetUtcIso !== '') {
-    if (typeof src.targetUtcIso !== 'string' || !Number.isFinite(Date.parse(src.targetUtcIso))) {
-      return { ok: false, message: "Field 'targetUtcIso' must be a valid ISO-8601 timestamp." };
+    if (
+      typeof src.targetUtcIso !== 'string' ||
+      !ISO_OFFSET_RE.test(src.targetUtcIso.trim()) ||
+      !Number.isFinite(Date.parse(src.targetUtcIso.trim()))
+    ) {
+      return {
+        ok: false,
+        message: "Field 'targetUtcIso' must be a valid ISO-8601 timestamp with explicit UTC offset (e.g. '2026-06-15T00:00:00Z').",
+      };
     }
-    targetUtcIso = new Date(Date.parse(src.targetUtcIso)).toISOString();
+    targetUtcIso = new Date(Date.parse(src.targetUtcIso.trim())).toISOString();
   }
 
   return {
