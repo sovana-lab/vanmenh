@@ -8,7 +8,15 @@ import worker, {
   resetRateLimitBuckets,
   type Env,
 } from '../../workers/vanmenh-ai/src/index';
-import { synthesizeGeminiTtsWav } from '../../workers/vanmenh-ai/src/geminiTts';
+import {
+  concatUint8Arrays,
+  sanitizeVietnameseForSpeech as sanitizeEdgeSpeech,
+  splitSpeechIntoChunks,
+} from '../../workers/vanmenh-ai/src/edgeTts';
+import {
+  sanitizeVietnameseForSpeech as sanitizeGeminiSpeech,
+  synthesizeGeminiTtsWav,
+} from '../../workers/vanmenh-ai/src/geminiTts';
 
 const VALID_CHART_SUMMARY = [
   'Phái: Nam Phái | Dương Nam | Đại Hải Thủy | Thủy Nhị Cục',
@@ -852,11 +860,9 @@ describe('vanmenh-ai Worker Guardrails & Hardening', () => {
       expect(combinedSsml).toContain('nền tảng bản lĩnh');
       expect(combinedSsml).toContain('tiến bước vững chắc');
 
-      const expectedLen = payloads
-        .slice(0, capturedSsml.length)
-        .reduce((sum, p) => sum + p.byteLength, 0);
+      const expectedBytes = concatUint8Arrays(payloads.slice(0, capturedSsml.length));
       const body = new Uint8Array(await resp.arrayBuffer());
-      expect(body.byteLength).toBe(expectedLen);
+      expect(body).toEqual(expectedBytes);
     });
 
     it('synthesizes >450 and >900 char Vietnamese text via Gemini TTS fallback with valid single-header WAV framing', async () => {
@@ -976,7 +982,7 @@ describe('vanmenh-ai Worker Guardrails & Hardening', () => {
       expect(sentTexts).toHaveLength(1);
       expect(sentTexts[0]).toContain('hai mục tiêu cốt lõi');
 
-      // Now send ~2,600 chars (<8192 bytes) and verify bounded <=3 chunks and <=2000 chars total
+      // Now send ~2,600 chars (<8192 bytes) and verify bounded <=3 chunks, each <=900 chars, combined <=2000 chars
       sentTexts.length = 0;
       const overCapText = `${LONG_READING_VI} ${LONG_READING_VI}`; // ~2840 chars, <5KB UTF-8
       const overCapResp = await worker.fetch(
@@ -986,6 +992,113 @@ describe('vanmenh-ai Worker Guardrails & Hardening', () => {
       expect(overCapResp.status).toBe(200);
       expect(sentTexts.length).toBeGreaterThanOrEqual(2);
       expect(sentTexts.length).toBeLessThanOrEqual(3);
+      const speechChunks = sentTexts.map((raw) => raw.split('\n\n').slice(1).join('\n\n'));
+      for (const chunk of speechChunks) {
+        expect(chunk.length).toBeGreaterThan(0);
+        expect(chunk.length).toBeLessThanOrEqual(900);
+      }
+      expect(speechChunks.join(' ').length).toBeLessThanOrEqual(2000);
+    });
+
+    it('preserves full tail across maxChunks when early sentence breaks exist and keeps UTF-16 surrogate pairs intact on hard cuts', () => {
+      // 2,500 chars fits in 3 * 900 = 2,700 even with an early period at char 600
+      const tailMarker = 'KẾT_THÚC_CUỐI_ĐOẠN';
+      const earlyBreakInput =
+        `${'a'.repeat(599)}. ${'b'.repeat(599)}. ${'c'.repeat(1280)} ${tailMarker}`;
+      expect(earlyBreakInput.length).toBeLessThanOrEqual(2700);
+      const chunks = splitSpeechIntoChunks(earlyBreakInput, 900, 3);
+      expect(chunks).toHaveLength(3);
+      for (const chunk of chunks) {
+        expect(chunk.length).toBeLessThanOrEqual(900);
+      }
+      expect(chunks[2]).toContain(tailMarker);
+
+      // UTF-16 surrogate pair placed right across hard-cut boundary (index 9-10 for maxChars=10)
+      const withSurrogate = `${'x'.repeat(9)}🌟${'y'.repeat(15)}`;
+      const edgeCut = sanitizeEdgeSpeech(withSurrogate, 10);
+      const geminiCut = sanitizeGeminiSpeech(withSurrogate, 10);
+      const chunkCut = splitSpeechIntoChunks(withSurrogate, 10, 3);
+      for (const piece of [edgeCut, geminiCut, ...chunkCut]) {
+        expect(piece).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/);
+      }
+      expect(chunkCut.join('')).toBe(withSurrogate);
+    });
+
+    it('rejects truncated WAV chunks and odd/empty PCM16 payloads in Gemini TTS and falls back to next voice candidate', async () => {
+      const validPcm = new Uint8Array([1, 2, 3, 4]);
+      const validWav = (() => {
+        const buf = new ArrayBuffer(44 + validPcm.byteLength);
+        const dv = new DataView(buf);
+        const w = (off: number, s: string) => {
+          for (let i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i));
+        };
+        w(0, 'RIFF');
+        dv.setUint32(4, 36 + validPcm.byteLength, true);
+        w(8, 'WAVE');
+        w(12, 'fmt ');
+        dv.setUint32(16, 16, true);
+        dv.setUint16(20, 1, true);
+        dv.setUint16(22, 1, true);
+        dv.setUint32(24, 24000, true);
+        dv.setUint32(28, 48000, true);
+        dv.setUint16(32, 2, true);
+        dv.setUint16(34, 16, true);
+        w(36, 'data');
+        dv.setUint32(40, validPcm.byteLength, true);
+        const out = new Uint8Array(buf);
+        out.set(validPcm, 44);
+        return out;
+      })();
+      // Truncated WAV: declares 4 bytes of data but drops last 2 bytes
+      const truncatedWav = validWav.slice(0, 46);
+
+      // 1) Odd-length PCM16 on first voice triggers fallback to second voice
+      let call = 0;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation(async () => {
+          const payload = call++ === 0 ? new Uint8Array([1, 2, 3]) : validPcm;
+          return new Response(
+            JSON.stringify({
+              candidates: [
+                {
+                  content: {
+                    parts: [{ inlineData: { mimeType: 'audio/L16;rate=24000', data: Buffer.from(payload).toString('base64') } }],
+                  },
+                },
+              ],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }),
+      );
+      const recoveredSingle = await synthesizeGeminiTtsWav('Xin chào mệnh chủ.', 'nam-minh', 'AIzaTestPcmKey1234567890ABCDE');
+      expect(call).toBe(2);
+      expect(recoveredSingle.byteLength).toBe(44 + validPcm.byteLength);
+
+      // 2) Multi-chunk truncated WAV on first voice triggers fallback to second voice
+      let multiCall = 0;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation(async () => {
+          const payload = multiCall++ === 0 ? truncatedWav : validWav;
+          return new Response(
+            JSON.stringify({
+              candidates: [
+                {
+                  content: {
+                    parts: [{ inlineData: { mimeType: 'audio/wav', data: Buffer.from(payload).toString('base64') } }],
+                  },
+                },
+              ],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }),
+      );
+      const recoveredMulti = await synthesizeGeminiTtsWav(LONG_READING_VI, 'nam-minh', 'AIzaTestWavTruncKey1234567890');
+      expect(multiCall).toBe(3); // 1 failed chunk on voice 1 + 2 valid chunks on voice 2
+      expect(recoveredMulti.byteLength).toBe(44 + validPcm.byteLength * 2);
     });
 
     it('re-wraps multi-chunk Gemini audio/wav responses into a single valid WAV without duplicate RIFF headers', async () => {
@@ -1130,7 +1243,7 @@ describe('vanmenh-ai Worker Guardrails & Hardening', () => {
       vi.stubGlobal('caches', {
         default: {
           match: vi.fn().mockRejectedValue(new Error('match failure')),
-          put: vi.fn().mockRejectedValue(new Error('put failure')),
+          put: vi.fn().mockRejectedValue(new Error('put failure with AIzaSecretCacheFailKey123456789')),
         },
       });
 
@@ -1193,8 +1306,11 @@ describe('vanmenh-ai Worker Guardrails & Hardening', () => {
       expect(ttsResp.status).toBe(200);
       expect(ttsResp.headers.get('Content-Type')).toBe('audio/wav');
       expect(ttsResp.headers.get('X-Worker-Cache')).toBe('MISS');
-      for (const call of errSpy.mock.calls) {
-        expect(call.map(String).join(' ')).not.toContain('AIzaSecretCacheFailKey123456789');
+      const loggedLines = errSpy.mock.calls.map((call) => call.map(String).join(' '));
+      expect(loggedLines.some((line) => line.includes('[cache] put failed'))).toBe(true);
+      expect(loggedLines.some((line) => line.includes('[REDACTED]'))).toBe(true);
+      for (const line of loggedLines) {
+        expect(line).not.toContain('AIzaSecretCacheFailKey123456789');
       }
 
       // Also verify throwing caches.default getter fails open
@@ -1253,6 +1369,30 @@ describe('vanmenh-ai Worker Guardrails & Hardening', () => {
         env,
       );
       expect(throttled.status).toBe(429);
+
+      // Malformed non-boolean binding response also falls back to in-memory limiter and enforces 25-req cap
+      const malformedLimiter = {
+        limit: vi.fn().mockResolvedValue({ success: 0 as unknown as boolean }),
+      };
+      const malformedEnv = makeEnv({ SYNTH_RATE_LIMITER: malformedLimiter });
+      for (let i = 0; i < 25; i++) {
+        const resp = await worker.fetch(
+          makeSynthesizeReq(
+            { chartSummary: VALID_CHART_SUMMARY },
+            { 'CF-Connecting-IP': '198.51.100.93' },
+          ),
+          malformedEnv,
+        );
+        expect(resp.status).toBe(200);
+      }
+      const malformedThrottled = await worker.fetch(
+        makeSynthesizeReq(
+          { chartSummary: VALID_CHART_SUMMARY },
+          { 'CF-Connecting-IP': '198.51.100.93' },
+        ),
+        malformedEnv,
+      );
+      expect(malformedThrottled.status).toBe(429);
 
       // TTS also falls back cleanly instead of throwing 500 when TTS_RATE_LIMITER rejects
       const ttsFallbackResp = await worker.fetch(

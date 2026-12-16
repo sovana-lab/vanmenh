@@ -361,6 +361,16 @@ function escapeXml(text: string): string {
     .replace(/'/g, '&apos;');
 }
 
+export function clampUtf16CutIndex(str: string, cutIdx: number): number {
+  if (cutIdx <= 0 || cutIdx >= str.length) return cutIdx;
+  const prev = str.charCodeAt(cutIdx - 1);
+  const next = str.charCodeAt(cutIdx);
+  if (prev >= 0xd800 && prev <= 0xdbff && next >= 0xdc00 && next <= 0xdfff) {
+    return cutIdx - 1;
+  }
+  return cutIdx;
+}
+
 export function sanitizeVietnameseForSpeech(raw: string, maxChars = MAX_TTS_TEXT_CHARS): string {
   const cleaned = raw
     .replace(/```[\s\S]*?```/g, ' ')
@@ -384,7 +394,8 @@ export function sanitizeVietnameseForSpeech(raw: string, maxChars = MAX_TTS_TEXT
     .trim();
 
   if (cleaned.length <= maxChars) return cleaned;
-  const cut = cleaned.slice(0, maxChars);
+  const safeMax = clampUtf16CutIndex(cleaned, maxChars);
+  const cut = cleaned.slice(0, safeMax);
   const lastStop = Math.max(cut.lastIndexOf('.'), cut.lastIndexOf('!'), cut.lastIndexOf('?'));
   if (lastStop > maxChars * 0.6) {
     return cut.slice(0, lastStop + 1).trim();
@@ -393,8 +404,9 @@ export function sanitizeVietnameseForSpeech(raw: string, maxChars = MAX_TTS_TEXT
   return (lastSpace > maxChars * 0.6 ? cut.slice(0, lastSpace) : cut).trim();
 }
 
-function findBoundaryIndex(slice: string, minBreak: number, chars: readonly string[]): number {
-  for (let i = slice.length - 1; i >= minBreak; i--) {
+function findBoundaryIndex(slice: string, minSplitAt: number, chars: readonly string[]): number {
+  const minIdx = Math.max(0, minSplitAt - 1);
+  for (let i = slice.length - 1; i >= minIdx; i--) {
     const ch = slice[i]!;
     if (!chars.includes(ch)) continue;
     const next = slice[i + 1];
@@ -411,7 +423,7 @@ export function splitSpeechIntoChunks(
   maxChunks = TTS_MAX_CHUNKS,
 ): string[] {
   const trimmed = text.trim();
-  if (!trimmed) return [];
+  if (!trimmed || maxChunkChars <= 0 || maxChunks <= 0) return [];
   if (trimmed.length <= maxChunkChars) return [trimmed];
 
   const chunks: string[] = [];
@@ -424,14 +436,27 @@ export function splitSpeechIntoChunks(
       break;
     }
 
-    const slice = remaining.slice(0, maxChunkChars);
-    let splitAt = findBoundaryIndex(slice, minBreak, ['.', '!', '?', ';']);
-    if (splitAt < 0) {
-      splitAt = findBoundaryIndex(slice, minBreak, [',', ':', '–', '—']);
-    }
-    if (splitAt < 0) {
-      const lastSpace = slice.lastIndexOf(' ');
-      splitAt = lastSpace >= minBreak ? lastSpace : maxChunkChars;
+    const remainingSlotsAfterThis = maxChunks - chunks.length - 1;
+    const minRequired = Math.max(
+      minBreak,
+      remaining.length - remainingSlotsAfterThis * maxChunkChars,
+    );
+
+    const safeHardCut = clampUtf16CutIndex(remaining, maxChunkChars) || maxChunkChars;
+    let splitAt = -1;
+
+    if (minRequired < safeHardCut) {
+      const slice = remaining.slice(0, safeHardCut);
+      splitAt = findBoundaryIndex(slice, minRequired, ['.', '!', '?', ';']);
+      if (splitAt < minRequired) {
+        splitAt = findBoundaryIndex(slice, minRequired, [',', ':', '–', '—']);
+      }
+      if (splitAt < minRequired) {
+        const lastSpace = slice.lastIndexOf(' ');
+        splitAt = lastSpace >= minRequired ? lastSpace : safeHardCut;
+      }
+    } else {
+      splitAt = safeHardCut;
     }
 
     const piece = remaining.slice(0, splitAt).trim();

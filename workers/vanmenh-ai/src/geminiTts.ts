@@ -5,6 +5,7 @@ import {
   MAX_TTS_TEXT_CHARS,
   TTS_CHUNK_MAX_CHARS,
   TTS_MAX_CHUNKS,
+  clampUtf16CutIndex,
   concatUint8Arrays,
   splitSpeechIntoChunks,
 } from './edgeTts';
@@ -41,7 +42,8 @@ export function sanitizeVietnameseForSpeech(raw: string, maxChars = MAX_TTS_TEXT
     .trim();
 
   if (cleaned.length <= maxChars) return cleaned;
-  const cut = cleaned.slice(0, maxChars);
+  const safeMax = clampUtf16CutIndex(cleaned, maxChars);
+  const cut = cleaned.slice(0, safeMax);
   const lastStop = Math.max(cut.lastIndexOf('.'), cut.lastIndexOf('!'), cut.lastIndexOf('?'));
   if (lastStop > maxChars * 0.6) {
     return cut.slice(0, lastStop + 1).trim();
@@ -101,41 +103,48 @@ function readAscii4(bytes: Uint8Array, offset: number): string {
   );
 }
 
+function assertValidPcm16(pcm: Uint8Array): void {
+  if (pcm.byteLength === 0 || pcm.byteLength % 2 !== 0) {
+    throw new Error(`TTS upstream returned invalid PCM16 byte length (${pcm.byteLength})`);
+  }
+}
+
 function extractWavPcm16Mono(wav: Uint8Array): { pcm: Uint8Array; sampleRate: number } | null {
   if (wav.byteLength < 44) return null;
   if (readAscii4(wav, 0) !== 'RIFF' || readAscii4(wav, 8) !== 'WAVE') return null;
 
   const view = new DataView(wav.buffer, wav.byteOffset, wav.byteLength);
+  const riffSize = view.getUint32(4, true);
+  if (riffSize < 36 || 8 + riffSize > wav.byteLength) return null;
+
+  const riffEnd = 8 + riffSize;
   let sampleRate = 0;
   let validFmt = false;
   let pcm: Uint8Array | null = null;
   let offset = 12;
 
-  while (offset + 8 <= wav.byteLength) {
+  while (offset + 8 <= riffEnd) {
     const chunkId = readAscii4(wav, offset);
     const chunkSize = view.getUint32(offset + 4, true);
     const dataStart = offset + 8;
-    const dataEnd = Math.min(wav.byteLength, dataStart + chunkSize);
+    const dataEnd = dataStart + chunkSize;
+    if (dataEnd > riffEnd) return null;
 
-    if (chunkId === 'fmt ' && chunkSize >= 16 && dataStart + 16 <= wav.byteLength) {
+    if (chunkId === 'fmt ' && chunkSize >= 16) {
       const audioFormat = view.getUint16(dataStart, true);
       const numChannels = view.getUint16(dataStart + 2, true);
       sampleRate = view.getUint32(dataStart + 4, true);
       const bitsPerSample = view.getUint16(dataStart + 14, true);
       validFmt = audioFormat === 1 && numChannels === 1 && bitsPerSample === 16 && sampleRate > 0;
     } else if (chunkId === 'data') {
+      if (chunkSize === 0 || chunkSize % 2 !== 0) return null;
       pcm = wav.subarray(dataStart, dataEnd);
     }
 
-    const paddedSize = chunkSize + (chunkSize % 2);
-    if (paddedSize === 0 && chunkSize === 0) {
-      offset = dataStart;
-    } else {
-      offset = dataStart + paddedSize;
-    }
+    offset = dataEnd + (chunkSize % 2);
   }
 
-  if (!validFmt || !pcm || pcm.byteLength === 0) return null;
+  if (!validFmt || !pcm || pcm.byteLength === 0 || pcm.byteLength % 2 !== 0) return null;
   return { pcm, sampleRate };
 }
 
@@ -249,8 +258,12 @@ export async function synthesizeGeminiTtsWav(
           apiKey,
         );
         if (mime.includes('wav') || mime.includes('mpeg') || mime.includes('mp3')) {
+          if (rawBytes.byteLength === 0) {
+            throw new Error('TTS upstream returned empty audio');
+          }
           return rawBytes;
         }
+        assertValidPcm16(rawBytes);
         const rateMatch = mime.match(/rate=(\d+)/);
         const sampleRate = rateMatch ? Number(rateMatch[1]) || 24000 : 24000;
         return wrapPcm16MonoAsWav(rawBytes, sampleRate);
@@ -280,6 +293,7 @@ export async function synthesizeGeminiTtsWav(
         } else if (mime.includes('mpeg') || mime.includes('mp3')) {
           throw new Error('TTS upstream returned non-WAV audio for multi-chunk synthesis');
         } else {
+          assertValidPcm16(rawBytes);
           const rateMatch = mime.match(/rate=(\d+)/);
           chunkRate = rateMatch ? Number(rateMatch[1]) || 24000 : 24000;
           chunkPcm = rawBytes;
