@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import {
   BookOpenCheck,
+  Bot,
   Compass,
   FolderHeart,
   Moon,
@@ -10,6 +11,7 @@ import { openFeedbackModal } from '../components/FeedbackWidget';
 import { ImperialAtmosphere } from '../components/studio/ImperialAtmosphere';
 import { LandingPage } from '../components/studio/LandingPage';
 import { ReadingPrefsPopover } from '../components/studio/ReadingPrefsPopover';
+import { SacredAudioPopover } from '../components/studio/SacredAudioPopover';
 import type { ReadingPrefs } from '../lib/readingPrefs';
 import { sacredAudio } from '../lib/sacredAudio';
 import type { SacredTheme } from '../lib/theme';
@@ -44,6 +46,8 @@ export interface EastLandingShellProps {
   onOpenMethodology: () => void;
   onOpenGieoQue: () => void;
   onOpenTrachNhat?: () => void;
+  onOpenAskExpert?: () => void;
+  onStartNewChart?: () => void;
   onUpdateProfile: (patch: Partial<BirthProfileState>) => void;
   onSelectPreset: (presetProfile: BirthProfileState) => void;
   onResetBlank: () => void;
@@ -54,6 +58,8 @@ export interface EastLandingShellProps {
 export function EastLandingShell({
   isAgentsRoute,
   theme,
+  audioPlaying,
+  audioUserElement,
   readingPrefs,
   savedProfilesCount,
   hasCast,
@@ -63,11 +69,17 @@ export function EastLandingShell({
   isLunarDivergentVnCn,
   onChangeReadingPrefs,
   onToggleTheme,
+  onToggleAudio,
   onNavigateHome,
   onOpenAgents,
   onOpenStudio,
   onOpenSavedProfiles,
+  onOpenHopBan,
   onOpenMethodology,
+  onOpenGieoQue,
+  onOpenTrachNhat,
+  onOpenAskExpert,
+  onStartNewChart,
   onUpdateProfile,
   onSelectPreset,
   onResetBlank,
@@ -112,7 +124,16 @@ export function EastLandingShell({
             </span>
           </a>
 
-          <div className="vm-clean-header-actions">
+          <nav className="vm-clean-header-actions" aria-label="Điều hướng và tiện ích">
+            <SacredAudioPopover
+              triggerVariant="header"
+              audioPlaying={audioPlaying}
+              onToggleAudio={onToggleAudio}
+              userElement={audioUserElement}
+              side="bottom"
+              align="end"
+            />
+
             <ReadingPrefsPopover
               prefs={readingPrefs}
               onChange={onChangeReadingPrefs}
@@ -152,6 +173,23 @@ export function EastLandingShell({
               <span className="max-[419px]:hidden">({savedProfilesCount})</span>
             </button>
 
+            <a
+              href="/agents"
+              data-testid="header-agents-link"
+              className={`vm-btn vm-btn-sm vm-header-action-btn vm-header-desktop-only${isAgentsRoute ? ' vm-btn-ink' : ''}`}
+              style={{ minWidth: '44px', minHeight: '44px', whiteSpace: 'nowrap', flexShrink: 0, textDecoration: 'none' }}
+              aria-label="Hướng dẫn tích hợp AI Agents và MCP"
+              aria-current={isAgentsRoute ? 'page' : undefined}
+              onClick={(e) => {
+                e.preventDefault();
+                sacredAudio.playWoodblockTap();
+                onOpenAgents();
+              }}
+            >
+              <Bot size={16} aria-hidden="true" />
+              <span className="vm-header-desktop-only">AI Agents</span>
+            </a>
+
             <button
               type="button"
               data-testid="header-methodology-btn"
@@ -181,7 +219,7 @@ export function EastLandingShell({
                 <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12Z" />
               </svg>
             </a>
-          </div>
+          </nav>
         </div>
       </header>
 
@@ -212,68 +250,76 @@ export function EastLandingShell({
             onSkipToStep3={onSkipToStep3}
             onOpenStudio={onOpenStudio}
             onOpenAgents={onOpenAgents}
+            onStartNewChart={onStartNewChart}
+            onOpenGieoQue={onOpenGieoQue}
+            onOpenTrachNhat={onOpenTrachNhat}
+            onOpenHopBan={onOpenHopBan}
+            onOpenAskExpert={onOpenAskExpert}
+            onOpenSavedProfiles={onOpenSavedProfiles}
+            savedProfilesCount={savedProfilesCount}
           />
         )}
-
-        {/* Grounded Footer */}
-        <footer
-          className="vm-footer"
-          style={{
-            marginTop: '2.5rem',
-            paddingTop: '1rem',
-            borderTop: '1px solid var(--border-fine)',
-            textAlign: 'center',
-            fontSize: '0.84rem',
-            color: 'var(--ink-muted)',
-            lineHeight: 1.6,
-          }}
-        >
-          <div>
-            <strong>VẬN MỆNH™</strong> · Miễn phí 100% · Mã nguồn mở AGPL-3.0 · Tác giả:{' '}
-            <strong>Nguyễn Thanh Thế</strong> (Sovana Lab™) · Không lưu dữ liệu cá nhân.
-          </div>
-          <div className="font-classical" style={{ marginTop: '0.25rem', color: 'var(--ink-secondary)' }}>
-            Biết mệnh để tu tâm · Hiểu thời để giữ mình
-          </div>
-          <div style={{ marginTop: '0.25rem' }}>
-            <Compass size={13} style={{ verticalAlign: 'middle', marginRight: '0.25rem' }} aria-hidden="true" />
-            Lịch thiên văn chuẩn mực · Giờ Mặt Trời thật · Tử Vi Nam Phái · Toàn Thư · Tứ Trụ Bát Tự
-          </div>
-          <div style={{ marginTop: '0.75rem', display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-            <button
-              type="button"
-              data-testid="footer-methodology-btn"
-              className="vm-btn vm-btn-sm"
-              style={{ minHeight: '44px' }}
-              onClick={() => {
-                sacredAudio.playWoodblockTap();
-                onOpenMethodology();
-              }}
-            >
-              <BookOpenCheck size={14} aria-hidden="true" />
-              <span>Phương pháp luận &amp; Kiểm chứng</span>
-            </button>
-            <a
-              href="https://github.com/sovana-lab/sovana"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="vm-btn vm-btn-sm"
-              style={{ minHeight: '44px', textDecoration: 'none' }}
-            >
-              <span>GitHub: sovana</span>
-            </a>
-            <button
-              type="button"
-              onClick={() => openFeedbackModal()}
-              data-testid="footer-feedback-link"
-              className="vm-btn vm-btn-sm"
-              style={{ minHeight: '44px' }}
-            >
-              <span>Góp ý / Báo lỗi</span>
-            </button>
-          </div>
-        </footer>
       </main>
+
+      {/* Grounded Footer — top-level contentinfo landmark */}
+      <footer
+        className="vm-footer relative z-10"
+        style={{
+          maxWidth: '1240px',
+          margin: '2.5rem auto 0',
+          padding: '1rem 1rem 2rem',
+          borderTop: '1px solid var(--border-fine)',
+          textAlign: 'center',
+          fontSize: '0.84rem',
+          color: 'var(--ink-muted)',
+          lineHeight: 1.6,
+        }}
+      >
+        <div>
+          <strong>VẬN MỆNH™</strong> · Miễn phí 100% · Mã nguồn mở AGPL-3.0 · Tác giả:{' '}
+          <strong>Nguyễn Thanh Thế</strong> (Sovana Lab™) · Không lưu dữ liệu cá nhân.
+        </div>
+        <div className="font-classical" style={{ marginTop: '0.25rem', color: 'var(--ink-secondary)' }}>
+          Biết mệnh để tu tâm · Hiểu thời để giữ mình
+        </div>
+        <div style={{ marginTop: '0.25rem' }}>
+          <Compass size={13} style={{ verticalAlign: 'middle', marginRight: '0.25rem' }} aria-hidden="true" />
+          Lịch thiên văn chuẩn mực · Giờ Mặt Trời thật · Tử Vi Nam Phái · Toàn Thư · Tứ Trụ Bát Tự
+        </div>
+        <div style={{ marginTop: '0.75rem', display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <button
+            type="button"
+            data-testid="footer-methodology-btn"
+            className="vm-btn vm-btn-sm"
+            style={{ minHeight: '44px' }}
+            onClick={() => {
+              sacredAudio.playWoodblockTap();
+              onOpenMethodology();
+            }}
+          >
+            <BookOpenCheck size={14} aria-hidden="true" />
+            <span>Phương pháp luận &amp; Kiểm chứng</span>
+          </button>
+          <a
+            href="https://github.com/sovana-lab/sovana"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="vm-btn vm-btn-sm"
+            style={{ minHeight: '44px', textDecoration: 'none' }}
+          >
+            <span>GitHub: sovana</span>
+          </a>
+          <button
+            type="button"
+            onClick={() => openFeedbackModal()}
+            data-testid="footer-feedback-link"
+            className="vm-btn vm-btn-sm"
+            style={{ minHeight: '44px' }}
+          >
+            <span>Góp ý / Báo lỗi</span>
+          </button>
+        </div>
+      </footer>
     </div>
   );
 }
