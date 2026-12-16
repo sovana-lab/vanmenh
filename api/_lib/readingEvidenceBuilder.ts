@@ -32,14 +32,67 @@ import {
 } from '../../shared/engine/composer/topicEvidenceCore.js';
 import {
   buildReadingDocumentV2,
+  type BacPhaiContextInput,
+  type BacPhaiPhiTinhFlightInput,
+  type BacPhaiSelfTransformInput,
   type ReadingDocumentPillarMeta,
+  type SiloMatchedRuleInput,
 } from '../../shared/engine/composer/readingDocumentBuilder.js';
 import { lookupTanBienNapAm } from '../../shared/engine/rules/tanBienExpandedRules.js';
+
+const SERVER_SILO_RULES_REGISTRY = new WeakMap<object, readonly SiloMatchedRuleInput[]>();
+
+export function attachServerSiloMatchedRules(
+  bundle: object,
+  rules: readonly SiloMatchedRuleInput[],
+): void {
+  if (rules.length > 0) {
+    SERVER_SILO_RULES_REGISTRY.set(bundle, rules);
+  }
+}
+
+export function getServerSiloMatchedRules(
+  bundle: unknown,
+): readonly SiloMatchedRuleInput[] | undefined {
+  if (!bundle || typeof bundle !== 'object') return undefined;
+  return SERVER_SILO_RULES_REGISTRY.get(bundle);
+}
+
+interface RawTuHoaEntry {
+  readonly transform?: string | null | undefined;
+  readonly starName?: string | null | undefined;
+}
+
+interface RawCentripetalTuHoaEntry {
+  readonly transform?: string | null | undefined;
+  readonly starName?: string | null | undefined;
+  readonly sourcePalaceName?: string | null | undefined;
+}
+
+interface RawPhiTinhFlight {
+  readonly fromBranchIndex?: number | null | undefined;
+  readonly fromPalaceName?: string | null | undefined;
+  readonly fromStemVi?: string | null | undefined;
+  readonly transform?: string | null | undefined;
+  readonly starName?: string | null | undefined;
+  readonly targetBranchIndex?: number | null | undefined;
+  readonly targetBranchVi?: string | null | undefined;
+  readonly targetPalaceName?: string | null | undefined;
+  readonly oppositePalaceName?: string | null | undefined;
+  readonly isSelfTransform?: boolean | undefined;
+  readonly isXungMenh?: boolean | undefined;
+  readonly isXungDoiCung?: boolean | undefined;
+  readonly isNhapKho?: boolean | undefined;
+  readonly isKhoLeaking?: boolean | undefined;
+}
 
 export type BundlePalaceForEvidence = TopicPalaceInput & {
   readonly stemVi?: string | null | undefined;
   readonly daiHanStartAge?: number | null | undefined;
   readonly daiHanEndAge?: number | null | undefined;
+  readonly selfTransforms?: readonly RawTuHoaEntry[] | undefined;
+  readonly centripetalTransforms?: readonly RawCentripetalTuHoaEntry[] | undefined;
+  readonly oppositeOutwardTransforms?: readonly RawTuHoaEntry[] | undefined;
 };
 
 interface RawBundleSihuaItem {
@@ -94,6 +147,19 @@ export interface BundleForEvidenceInput {
       readonly tieuHanPalaceBranch?: number | null | undefined;
       readonly activeDaiHanPalaceBranch?: number | null | undefined;
     } | undefined;
+    readonly laiNhanCung?: {
+      readonly primaryBranchIndex?: number | null | undefined;
+      readonly primaryBranchVi?: string | null | undefined;
+      readonly primaryPalaceName?: string | null | undefined;
+      readonly stemVi?: string | null | undefined;
+      readonly palaceGroup?: string | null | undefined;
+      readonly isTuHoaOnLaiNhan?: boolean | undefined;
+      readonly theDung?: {
+        readonly noiCungFlightCount?: number | undefined;
+        readonly ngoaiCungFlightCount?: number | undefined;
+      } | undefined;
+    } | null | undefined;
+    readonly outboundPhiTinhByBranch?: readonly (readonly RawPhiTinhFlight[] | undefined)[] | undefined;
   } | undefined;
   readonly temporal?: {
     readonly lunarActive?: {
@@ -1244,6 +1310,106 @@ export function buildReadingEvidencePacket(
   );
 }
 
+function extractBacPhaiContext(
+  sheet: BundleForEvidenceInput['activeSheet'],
+  palaces: readonly BundlePalaceForEvidence[],
+  hourKnown: boolean,
+): BacPhaiContextInput | undefined {
+  if (!hourKnown || !sheet) return undefined;
+
+  const rawLn = sheet.laiNhanCung;
+  const laiNhanCung =
+    rawLn &&
+    typeof rawLn.primaryBranchIndex === 'number' &&
+    typeof rawLn.primaryPalaceName === 'string' &&
+    typeof rawLn.primaryBranchVi === 'string'
+      ? {
+          primaryBranchIndex: rawLn.primaryBranchIndex,
+          primaryBranchVi: rawLn.primaryBranchVi,
+          primaryPalaceName: rawLn.primaryPalaceName,
+          ...(typeof rawLn.stemVi === 'string' ? { stemVi: rawLn.stemVi } : {}),
+          palaceGroup: typeof rawLn.palaceGroup === 'string' ? rawLn.palaceGroup : 'LUC_NOI_CUNG',
+          noiCungFlightCount: rawLn.theDung?.noiCungFlightCount ?? 0,
+          ngoaiCungFlightCount: rawLn.theDung?.ngoaiCungFlightCount ?? 0,
+          isTuHoaOnLaiNhan: Boolean(rawLn.isTuHoaOnLaiNhan),
+        }
+      : undefined;
+
+  const outboundFlights: BacPhaiPhiTinhFlightInput[] = [];
+  if (Array.isArray(sheet.outboundPhiTinhByBranch)) {
+    for (const branchFlights of sheet.outboundPhiTinhByBranch) {
+      if (!Array.isArray(branchFlights)) continue;
+      for (const f of branchFlights) {
+        if (
+          typeof f.fromBranchIndex !== 'number' ||
+          typeof f.fromPalaceName !== 'string' ||
+          typeof f.transform !== 'string' ||
+          typeof f.starName !== 'string' ||
+          typeof f.targetBranchIndex !== 'number' ||
+          typeof f.targetBranchVi !== 'string' ||
+          typeof f.targetPalaceName !== 'string'
+        ) {
+          continue;
+        }
+        if (f.transform !== 'Hóa Lộc' && f.transform !== 'Hóa Kỵ' && !f.isSelfTransform) continue;
+        outboundFlights.push({
+          fromBranchIndex: f.fromBranchIndex,
+          fromPalaceName: f.fromPalaceName,
+          ...(typeof f.fromStemVi === 'string' ? { fromStemVi: f.fromStemVi } : {}),
+          transform: f.transform,
+          starName: f.starName,
+          targetBranchIndex: f.targetBranchIndex,
+          targetBranchVi: f.targetBranchVi,
+          targetPalaceName: f.targetPalaceName,
+          ...(typeof f.oppositePalaceName === 'string' ? { oppositePalaceName: f.oppositePalaceName } : {}),
+          isSelfTransform: Boolean(f.isSelfTransform),
+          ...(f.isXungMenh ? { isXungMenh: true } : {}),
+          ...(f.isXungDoiCung ? { isXungDoiCung: true } : {}),
+          ...(f.isNhapKho ? { isNhapKho: true } : {}),
+          ...(f.isKhoLeaking ? { isKhoLeaking: true } : {}),
+        });
+      }
+    }
+  }
+
+  const selfTransforms: BacPhaiSelfTransformInput[] = [];
+  for (const p of palaces) {
+    if (p.palaceName === 'Tật Ách') continue;
+    for (const st of p.selfTransforms ?? []) {
+      if (typeof st.transform !== 'string') continue;
+      selfTransforms.push({
+        branchIndex: p.branchIndex,
+        branchVi: p.branchVi,
+        palaceName: p.palaceName,
+        kind: 'ly_tam',
+        transform: st.transform,
+        ...(typeof st.starName === 'string' ? { starName: st.starName } : {}),
+      });
+    }
+    for (const ct of p.centripetalTransforms ?? []) {
+      if (typeof ct.transform !== 'string') continue;
+      selfTransforms.push({
+        branchIndex: p.branchIndex,
+        branchVi: p.branchVi,
+        palaceName: p.palaceName,
+        kind: 'huong_tam',
+        transform: ct.transform,
+        ...(typeof ct.starName === 'string' ? { starName: ct.starName } : {}),
+        ...(typeof ct.sourcePalaceName === 'string' ? { sourcePalaceName: ct.sourcePalaceName } : {}),
+      });
+    }
+  }
+
+  if (!laiNhanCung && outboundFlights.length === 0 && selfTransforms.length === 0) {
+    return undefined;
+  }
+  return {
+    ...(laiNhanCung ? { laiNhanCung } : {}),
+    ...(outboundFlights.length > 0 ? { outboundFlights } : {}),
+    ...(selfTransforms.length > 0 ? { selfTransforms } : {}),
+  };
+}
+
 /**
  * Builds the zero-PII ReadingDocumentV2 directly from a computed server bundle
  * and precomputed grounded readings map (single server source of truth for all
@@ -1255,6 +1421,7 @@ export function buildReadingDocumentForBundle(
   options?: {
     readonly hourCertaintyMode?: HourCertaintyMode | undefined;
     readonly targetYear?: number | undefined;
+    readonly siloMatchedRules?: readonly SiloMatchedRuleInput[] | undefined;
   },
 ): ReadingDocumentV2 {
   const b = bundle as BundleForEvidenceInput;
@@ -1354,8 +1521,21 @@ export function buildReadingDocumentForBundle(
     ...(hourKnown && typeof sheet?.thanChu === 'string' ? { thanChu: sheet.thanChu } : {}),
   };
 
+  const normalizedSilo = normalizeSilo(sheet?.silo);
+  const rawSiloRules =
+    hourKnown && normalizedSilo !== 'nam-phai'
+      ? (options?.siloMatchedRules ?? getServerSiloMatchedRules(bundle))
+      : undefined;
+  const filteredSiloRules = rawSiloRules?.filter(
+    (r) => r.silo === normalizedSilo && r.domain !== 'tat_ach',
+  );
+  const bacPhaiContext =
+    hourKnown && normalizedSilo === 'bac-phai-phi-tinh'
+      ? extractBacPhaiContext(sheet, palaces, hourKnown)
+      : undefined;
+
   return buildReadingDocumentV2({
-    silo: normalizeSilo(sheet?.silo),
+    silo: normalizedSilo,
     hourKnown,
     hourCertaintyMode,
     targetYear,
@@ -1382,5 +1562,7 @@ export function buildReadingDocumentForBundle(
     ...(safeBazi ? { bazi: safeBazi } : {}),
     ...(baziPillarsMeta ? { baziPillarsMeta } : {}),
     ...(precomputedReadings ? { precomputedReadings } : {}),
+    ...(filteredSiloRules && filteredSiloRules.length > 0 ? { siloMatchedRules: filteredSiloRules } : {}),
+    ...(bacPhaiContext ? { bacPhaiContext } : {}),
   });
 }

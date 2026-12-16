@@ -58,6 +58,8 @@ import { computeAnnualTransitSummary } from './expertScoring.js';
 import { computeNumerologyAndConvergence } from './numerology.js';
 import type { ValidatedBirthInput, ValidatedChartBundleRequest } from './validation.js';
 import { vanmenhWasm } from './wasmDispatch.js';
+import type { SiloMatchedRuleInput } from '../../shared/engine/composer/readingDocumentBuilder.js';
+import { attachServerSiloMatchedRules } from './readingEvidenceBuilder.js';
 
 function sanitizeRuleId(rawId: string): string {
   return rawId.replace(/\bVM-/g, 'KBR-');
@@ -85,6 +87,7 @@ function mapZiweiSheet(
   temporal: NormalizedBirthTemporal,
   gengVariant: GengSihuaVariant = 'default',
   includeIncomingPhiTinh = true,
+  includePhiCungMatrix = true,
 ) {
   const multiSihua = analyzeZiweiMultiLayerSihua(primary, temporal, { gengVariant });
   const structuredPatterns = detectStructuredPatterns(primary);
@@ -244,7 +247,7 @@ function mapZiweiSheet(
     luuNguyetSihua: multiSihua.luuNguyetSihua,
     ...(primary.silo === 'bac-phai-phi-tinh'
       ? {
-          phiCungMatrix: multiSihua.phiCungMatrix,
+          ...(includePhiCungMatrix ? { phiCungMatrix: multiSihua.phiCungMatrix } : {}),
           outboundPhiTinhByBranch: multiSihua.outboundPhiTinhByBranch,
         }
       : {}),
@@ -1020,9 +1023,161 @@ function buildDomainSections(
   return { sections, allChips, sanitizedConflicts };
 }
 
+const SILO_DOMAIN_TO_PALACE_VI: Readonly<Record<string, string>> = {
+  menh: 'Mệnh',
+  phuc: 'Phúc Đức',
+  quan: 'Quan Lộc',
+  tai: 'Tài Bạch',
+  dien: 'Điền Trạch',
+  phu_the: 'Phu Thê',
+  thien_di: 'Thiên Di',
+  phu_mau: 'Phụ Mẫu',
+  huynh_de: 'Huynh Đệ',
+  tu_tuc: 'Tử Tức',
+  no_boc: 'Nô Bộc',
+};
+
+const BARE_PALACE_LABELS = new Set(Object.values(SILO_DOMAIN_TO_PALACE_VI));
+
+function sanitizeSiloRuleText(raw: string, silo: 'toan-thu' | 'bac-phai-phi-tinh'): string {
+  let out = sanitizeText(raw)
+    .replace(/^\s*\[[^\]]+\]\s*/g, '')
+    .replace(/\b[a-z0-9_-]+\.md:\d+\b/gi, '')
+    .replace(/\s*\(\s*zh_[^)]*\)/gi, '')
+    .replace(/\s*·\s*zh_[^\s)]+/gi, '')
+    .replace(/\bL\d{3,6}\b/g, '')
+    .replace(/\bdòng\s+\d+\b/gi, '')
+    .replace(/phẫu thuật/gi, 'vận hành thực chiến')
+    .replace(/\(\s*\)/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  if (silo === 'bac-phai-phi-tinh') {
+    out = out.replace(/Toàn Thư/gi, 'Bắc Phái');
+  }
+  return out;
+}
+
+function cleanSiloClassicalSourceVi(rawSource: string, silo: 'toan-thu' | 'bac-phai-phi-tinh'): string {
+  if (silo === 'bac-phai-phi-tinh') {
+    return 'Bắc Phái Phi Tinh Tứ Hóa';
+  }
+  const cleaned = cleanClassicalSource(sanitizeText(rawSource));
+  if (/卷一/.test(cleaned)) return 'Tử Vi Đẩu Số Toàn Thư · Quyển 1';
+  if (/卷二/.test(cleaned)) return 'Tử Vi Đẩu Số Toàn Thư · Quyển 2';
+  if (/卷三/.test(cleaned)) return 'Tử Vi Đẩu Số Toàn Thư · Quyển 3';
+  if (/卷四/.test(cleaned)) return 'Tử Vi Đẩu Số Toàn Thư · Quyển 4';
+  return 'Tử Vi Đẩu Số Toàn Thư';
+}
+
+function extractSiloTerm(
+  rawClaimVi: string,
+  matchedFacts: readonly string[],
+  palace: string,
+  silo: 'toan-thu' | 'bac-phai-phi-tinh',
+): string {
+  const bracketMatch = /^\s*\[([^\]]+)\]/.exec(rawClaimVi);
+  const bracket = bracketMatch?.[1] ?? '';
+  const parts = bracket.split('·').map((s) => s.trim()).filter(Boolean);
+  const tail = parts.length > 1 ? parts[parts.length - 1]! : '';
+
+  if (silo === 'bac-phai-phi-tinh' && tail) {
+    return tail;
+  }
+  if (tail && !BARE_PALACE_LABELS.has(tail)) {
+    return tail;
+  }
+
+  const stars: string[] = [];
+  for (const fact of matchedFacts) {
+    const segs = fact.split(':');
+    if (segs[0] === 'ziwei' && (segs[2] === 'star_in_palace' || segs[2] === 'star_brightness_in') && segs[4]) {
+      if (!stars.includes(segs[4])) stars.push(segs[4]);
+    } else if (segs[0] === 'ziwei' && segs[2] === 'sihua_in_palace' && segs[4]) {
+      if (!stars.includes(segs[4])) stars.push(segs[4]);
+    }
+  }
+  if (stars.length > 0) {
+    return stars.slice(0, 2).join(' – ');
+  }
+  return palace;
+}
+
+function extractServerSiloMatchedRules(
+  silo: 'toan-thu' | 'bac-phai-phi-tinh',
+  solverReport: SolverReportIR,
+  kbRuleMap: Map<string, VanmenhRuleIR>,
+  activeSheet: MappedZiweiSheet,
+): readonly SiloMatchedRuleInput[] {
+  const branchByPalace = new Map<string, string>();
+  for (const p of activeSheet.palacesByBranch) {
+    branchByPalace.set(p.palaceName, p.branchVi);
+  }
+
+  const out: SiloMatchedRuleInput[] = [];
+  const seen = new Set<string>();
+
+  for (const node of solverReport.nodes) {
+    if (node.silo !== silo) continue;
+    if (node.domain === 'tat_ach') continue;
+    const kbRule = kbRuleMap.get(node.nodeId);
+    if (silo === 'toan-thu' && kbRule?.classicalStatus !== 'verified') continue;
+
+    const ruleId = sanitizeRuleId(node.nodeId);
+    if (seen.has(ruleId)) continue;
+    if (silo === 'toan-thu' && !/^KBR-(?:TT|TH)-/.test(ruleId)) continue;
+    if (silo === 'bac-phai-phi-tinh' && !/^KBR-BP-/.test(ruleId)) continue;
+    seen.add(ruleId);
+
+    const palace = SILO_DOMAIN_TO_PALACE_VI[node.domain] ?? 'Mệnh';
+    const branchVi = branchByPalace.get(palace);
+    const term = extractSiloTerm(node.claimVi, node.matchedFacts, palace, silo);
+    const claimVi = sanitizeSiloRuleText(node.claimVi, silo);
+    if (!claimVi) continue;
+
+    const actionableAdviceVi = node.actionableAdviceVi
+      ? sanitizeSiloRuleText(node.actionableAdviceVi, silo)
+      : undefined;
+    const classicalSourceVi = cleanSiloClassicalSourceVi(node.classicalSource, silo);
+    const section =
+      silo === 'toan-thu'
+        ? ruleId.startsWith('KBR-TH-')
+          ? 'Toàn Thư · Tứ Hóa'
+          : `Toàn Thư · ${palace}`
+        : `Phi Tinh · ${palace}`;
+    const placementVi =
+      silo === 'toan-thu'
+        ? `Cung ${palace}${branchVi ? ` (${branchVi})` : ''}: ${term} theo hệ Toàn Thư.`
+        : `Trục ${palace}${branchVi ? ` (${branchVi})` : ''}: ${term}.`;
+    const flipConditionVi =
+      silo === 'toan-thu'
+        ? `Đổi sắc thái khi độ sáng miếu–hãm đổi vị trí, gặp Tuần–Triệt hoặc sát tinh hội chiếu tại ${palace}.`
+        : `Đổi chiều khi gặp Tự Hóa hoặc đại vận xung trục ${palace}.`;
+
+    out.push({
+      ruleId,
+      silo,
+      domain: node.domain,
+      polarity: node.polarity,
+      stratum: node.stratum,
+      palace,
+      section,
+      term,
+      claimVi,
+      ...(actionableAdviceVi ? { actionableAdviceVi } : {}),
+      classicalSourceVi,
+      placementVi,
+      flipConditionVi,
+    });
+  }
+
+  return out;
+}
+
 export function computeServerChartBundle(
   req: ValidatedChartBundleRequest,
-): { ok: true; bundle: Record<string, unknown> } | { ok: false; message: string } {
+):
+  | { ok: true; bundle: Record<string, unknown>; siloMatchedRules?: readonly SiloMatchedRuleInput[] }
+  | { ok: false; message: string } {
   const input = req.birthInput;
   const resolved = resolveReadingHour(req);
   if (!resolved.ok) return resolved;
@@ -1239,6 +1394,7 @@ export function computeServerChartBundle(
             effectiveTemporal,
             gengVariant,
             true,
+            includeXray,
           )
         : undefined;
     wireNamPhaiSheet = namPhaiSheet!;
@@ -1449,38 +1605,50 @@ export function computeServerChartBundle(
           monthlyWave: [],
         };
 
+  const siloMatchedRules: readonly SiloMatchedRuleInput[] =
+    !isInvariantIntersection && (input.activeSilo === 'toan-thu' || input.activeSilo === 'bac-phai-phi-tinh')
+      ? extractServerSiloMatchedRules(input.activeSilo, solverReport, kbRuleMap, wireActiveSheet)
+      : [];
+
+  const bundlePayload: Record<string, unknown> = {
+    temporal: wireTemporal,
+    effectiveShichenBranch: isInvariantIntersection ? null : effectiveBranch,
+    activeSheet: wireActiveSheet,
+    ...(includeAltSilos
+      ? {
+          namPhaiSheet: wireNamPhaiSheet,
+          toanThuSheet: wireToanThuSheet,
+          ...(wireBacPhaiSheet ? { bacPhaiSheet: wireBacPhaiSheet } : {}),
+        }
+      : {}),
+    consensusMode: isInvariantIntersection
+      ? !chart.empiricalForks.hasSihuaFork
+      : chart.empiricalForks.consensusMode,
+    hasSihuaFork: chart.empiricalForks.hasSihuaFork,
+    forkedStars: chart.empiricalForks.forkedStars.map(
+      (f) => `${f.starName} (NP: ${f.namPhaiSihua ?? '—'} / TT: ${f.toanThuSihua ?? '—'})`,
+    ),
+    bazi: wireBazi,
+    liuyao: wireLiuyao,
+    domainSections: sections,
+    allProvenanceChips: allChips,
+    conflicts: sanitizedConflicts,
+    chartSha256,
+    solverSha256,
+    rawCanonicalChartJson: '',
+    totalKbRulesLoaded: rules.length,
+    totalQuestionsLoaded: questionBank.length,
+    expertReport: wireExpertReport,
+    ...(includeXray ? { numerology, convergence } : {}),
+  };
+
+  if (siloMatchedRules.length > 0) {
+    attachServerSiloMatchedRules(bundlePayload, siloMatchedRules);
+  }
+
   return {
     ok: true,
-    bundle: {
-      temporal: wireTemporal,
-      effectiveShichenBranch: isInvariantIntersection ? null : effectiveBranch,
-      activeSheet: wireActiveSheet,
-      ...(includeAltSilos
-        ? {
-            namPhaiSheet: wireNamPhaiSheet,
-            toanThuSheet: wireToanThuSheet,
-            ...(wireBacPhaiSheet ? { bacPhaiSheet: wireBacPhaiSheet } : {}),
-          }
-        : {}),
-      consensusMode: isInvariantIntersection
-        ? !chart.empiricalForks.hasSihuaFork
-        : chart.empiricalForks.consensusMode,
-      hasSihuaFork: chart.empiricalForks.hasSihuaFork,
-      forkedStars: chart.empiricalForks.forkedStars.map(
-        (f) => `${f.starName} (NP: ${f.namPhaiSihua ?? '—'} / TT: ${f.toanThuSihua ?? '—'})`,
-      ),
-      bazi: wireBazi,
-      liuyao: wireLiuyao,
-      domainSections: sections,
-      allProvenanceChips: allChips,
-      conflicts: sanitizedConflicts,
-      chartSha256,
-      solverSha256,
-      rawCanonicalChartJson: '',
-      totalKbRulesLoaded: rules.length,
-      totalQuestionsLoaded: questionBank.length,
-      expertReport: wireExpertReport,
-      ...(includeXray ? { numerology, convergence } : {}),
-    },
+    bundle: bundlePayload,
+    ...(siloMatchedRules.length > 0 ? { siloMatchedRules } : {}),
   };
 }

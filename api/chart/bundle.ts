@@ -109,6 +109,7 @@ export async function handleChartBundleRequest(
     const readingDocument = buildReadingDocumentForBundle(result.bundle, groundedReadings, {
       hourCertaintyMode: reqCheck.data.birthInput.hourCertaintyMode,
       targetYear: reqCheck.data.birthInput.targetYear,
+      ...(result.siloMatchedRules ? { siloMatchedRules: result.siloMatchedRules } : {}),
     });
 
     const wantEnhance = groundedOptions?.enableEnhanceToken ?? isLiveReadingLlmEnabled();

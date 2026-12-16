@@ -96,7 +96,7 @@ describe('Migrated Client Rule-Engine Regressions Locked in shared/engine/ (Serv
   // =========================================================================
   it('1. Five-palaces (evaluateAllFivePalacesDetailV2): 120-chart real-WASM sweep with 0 Tật Ách/medical leaks, VCD discipline, and counterfactual flips', () => {
     // Catalog safety invariants
-    expect(FIVE_PALACES_RULE_CATALOG.length).toBe(225);
+    expect(FIVE_PALACES_RULE_CATALOG.length).toBe(230);
     for (const r of FIVE_PALACES_RULE_CATALOG) {
       expect(FIVE_PALACES).toContain(r.palace);
       expect(r.section.startsWith('II.11')).toBe(false);
@@ -158,6 +158,11 @@ describe('Migrated Client Rule-Engine Regressions Locked in shared/engine/ (Serv
                 expect(spec?.kind).not.toBe('solo');
                 expect(spec?.kind).not.toBe('pair');
                 expect(spec?.kind).not.toBe('major_no_am');
+                if (spec?.kind === 'vcd') {
+                  expect(n.placementVi).toContain(
+                    'sao mượn xung chiếu từ cung đối chiếu (chỉ dùng tham chiếu, không tính như chính tinh cư trực tiếp)',
+                  );
+                }
               }
             }
 
@@ -174,12 +179,12 @@ describe('Migrated Client Rule-Engine Regressions Locked in shared/engine/ (Serv
               !palace.trietLo &&
               detail.notes.some((n) => {
                 const spec = FIVE_PALACES_RULE_CATALOG.find((r) => r.id === n.id);
-                return spec && spec.clean !== 'exc';
+                return spec && spec.clean !== 'exc' && spec.clean !== 'tt_only' && spec.clean !== 'any';
               })
             ) {
               const targetNote = detail.notes.find((n) => {
                 const spec = FIVE_PALACES_RULE_CATALOG.find((r) => r.id === n.id);
-                return spec && spec.clean !== 'exc';
+                return spec && spec.clean !== 'exc' && spec.clean !== 'tt_only' && spec.clean !== 'any';
               })!;
               firstHitSample = { sheet, palace, ruleId: targetNote.id };
             }
@@ -214,6 +219,90 @@ describe('Migrated Client Rule-Engine Regressions Locked in shared/engine/ (Serv
     const resUnknown = evaluateFivePalaceDetailV2(sample.palace, { ...sample.sheet, isInvariantMasked: true });
     expect(resUnknown.notes).toEqual([]);
     expect(resUnknown.abstentionVi).toContain('giờ sinh');
+
+    // Explicit positive + negative verification of the 5 clean completion rules (II.5.2.30 + 4 VCD rules)
+    const phuMauBase = sample.sheet.palacesByBranch.find((p) => p.palaceName === 'Phụ Mẫu')!;
+    const phuMauWithTuanAndKinh: TopicPalaceInput = {
+      ...phuMauBase,
+      tuanTrung: true,
+      trietLo: false,
+      minorStars: [
+        ...phuMauBase.minorStars,
+        { name: 'Kình Dương', brightness: null, sihuaTransform: null },
+        { name: 'Hóa Kỵ', brightness: null, sihuaTransform: 'Hóa Kỵ' },
+      ],
+    };
+    const resPmTt = evaluateFivePalaceDetailV2(phuMauWithTuanAndKinh, {
+      ...sample.sheet,
+      palacesByBranch: sample.sheet.palacesByBranch.map((p) =>
+        p.branchIndex === phuMauWithTuanAndKinh.branchIndex ? phuMauWithTuanAndKinh : p,
+      ),
+    });
+    const pmTtNote = resPmTt.notes.find((n) => n.id === 'TB-II.5.2.30-tuan-triet');
+    expect(pmTtNote).toBeDefined();
+    expect(pmTtNote!.flipConditionVi).toContain('chỉ áp dụng khi Tuần Trung hoặc Triệt Lộ án ngữ trực tiếp tại Phụ Mẫu');
+    expect(`${pmTtNote!.term} ${pmTtNote!.meaningVi} ${pmTtNote!.practicalCueVi}`).not.toMatch(FORBIDDEN_FIVE_PALACE_TOKENS_RE);
+
+    const phuMauNoTt: TopicPalaceInput = { ...phuMauBase, tuanTrung: false, trietLo: false };
+    const resPmNoTt = evaluateFivePalaceDetailV2(phuMauNoTt, {
+      ...sample.sheet,
+      palacesByBranch: sample.sheet.palacesByBranch.map((p) =>
+        p.branchIndex === phuMauNoTt.branchIndex ? phuMauNoTt : p,
+      ),
+    });
+    expect(resPmNoTt.notes.some((n) => n.id === 'TB-II.5.2.30-tuan-triet')).toBe(false);
+
+    const vcdTargets: ReadonlyArray<readonly [FivePalaceName, string]> = [
+      ['Phụ Mẫu', 'TB-II.5.2.31-vcd'],
+      ['Thiên Di', 'TB-II.10.36-vcd'],
+      ['Tử Tức', 'TB-II.13.3.68-vcd'],
+      ['Huynh Đệ', 'TB-II.15.2.47-vcd'],
+    ];
+    for (const [palaceName, ruleId] of vcdTargets) {
+      const targetPalace = sample.sheet.palacesByBranch.find((p) => p.palaceName === palaceName)!;
+      const vcdPalace: TopicPalaceInput = {
+        ...targetPalace,
+        voChinhDieu: true,
+        tuanTrung: true,
+        majorStars: [],
+        borrowedMajorStars: [{ name: 'Thái Dương', brightness: 'V', sihuaTransform: null }],
+      };
+      const vcdHit = evaluateFivePalaceDetailV2(vcdPalace, {
+        ...sample.sheet,
+        palacesByBranch: sample.sheet.palacesByBranch.map((p) =>
+          p.branchIndex === vcdPalace.branchIndex ? vcdPalace : p,
+        ),
+      });
+      const vcdNote = vcdHit.notes.find((n) => n.id === ruleId);
+      expect(vcdNote, `Expected ${ruleId} on VCD ${palaceName}`).toBeDefined();
+      expect(vcdNote!.placementVi).toContain(
+        'sao mượn xung chiếu từ cung đối chiếu (chỉ dùng tham chiếu, không tính như chính tinh cư trực tiếp)',
+      );
+
+      // Single-flip negative: empty borrowedMajorStars must NOT fire VCD rule
+      const vcdNoBorrowed: TopicPalaceInput = { ...vcdPalace, borrowedMajorStars: [] };
+      const vcdMissEmpty = evaluateFivePalaceDetailV2(vcdNoBorrowed, {
+        ...sample.sheet,
+        palacesByBranch: sample.sheet.palacesByBranch.map((p) =>
+          p.branchIndex === vcdNoBorrowed.branchIndex ? vcdNoBorrowed : p,
+        ),
+      });
+      expect(vcdMissEmpty.notes.some((n) => n.id === ruleId)).toBe(false);
+
+      // Single-flip negative: resident major star must NOT fire VCD rule
+      const nonVcdPalace: TopicPalaceInput = {
+        ...vcdPalace,
+        voChinhDieu: false,
+        majorStars: [{ name: 'Tử Vi', brightness: 'M', sihuaTransform: null }],
+      };
+      const vcdMissResident = evaluateFivePalaceDetailV2(nonVcdPalace, {
+        ...sample.sheet,
+        palacesByBranch: sample.sheet.palacesByBranch.map((p) =>
+          p.branchIndex === nonVcdPalace.branchIndex ? nonVcdPalace : p,
+        ),
+      });
+      expect(vcdMissResident.notes.some((n) => n.id === ruleId)).toBe(false);
+    }
   }, 45_000);
 
   // =========================================================================

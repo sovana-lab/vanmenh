@@ -334,7 +334,7 @@ describe('Task 4: Deterministic Discourse Composer & ReadingDocumentV2 (5 Behavi
     expect(loveCh.provenance.baziBasis).toBeDefined();
     expect(loveCh.abstentionVi).toBeUndefined();
 
-    // 4b. Non-Nam-Phái silos (toan-thu & bac-phai-phi-tinh)
+    // 4b. Non-Nam-Phái silos (toan-thu & bac-phai-phi-tinh): authentic school-native rules with ZERO Tân Biên bleed
     for (const silo of ['toan-thu', 'bac-phai-phi-tinh'] as const) {
       const { doc: altDoc } = buildBundleAndDoc({
         year: 1991,
@@ -348,17 +348,39 @@ describe('Task 4: Deterministic Discourse Composer & ReadingDocumentV2 (5 Behavi
       expect(altDoc.siloBoundaryNoteVi, silo).toBeTruthy();
       expect(altDoc.tanBienBirthContext, silo).toBeUndefined();
 
+      const serializedDoc = JSON.stringify(altDoc);
+      expect(serializedDoc, `${silo} zero Tân Biên text`).not.toMatch(/Tân Biên|\bTB-/i);
+
+      let schoolRuleTotal = 0;
       for (const ch of altDoc.chapters) {
-        // ZERO cross-school Tân Biên Nam Phái rules
-        expect(ch.hasTuViRules, `${silo}:${ch.id}`).toBe(false);
-        expect(ch.provenance.rules, `${silo}:${ch.id}`).toEqual([]);
-        if (ch.id !== 'tat-ach') {
-          expect(ch.hasBaziCrossCheck, `${silo}:${ch.id}`).toBe(true);
-          expect(ch.baziBlock, `${silo}:${ch.id}`).toBeDefined();
-          expect(ch.baziBlock!.verdict, `${silo}:${ch.id}`).toBe('thieu_can_cu');
-          expect(ch.baziBlock!.summaryVi.trim().length, `${silo}:${ch.id}`).toBeGreaterThan(20);
-          expect(ch.abstentionVi, `${silo}:${ch.id}`).toBeUndefined();
+        if (ch.id === 'tat-ach') {
+          expect(ch.hasTuViRules, `${silo}:tat-ach`).toBe(false);
+          expect(ch.provenance.rules, `${silo}:tat-ach`).toEqual([]);
+          continue;
         }
+        expect(ch.provenance.rules.length, `${silo}:${ch.id} <= 5`).toBeLessThanOrEqual(5);
+        for (const r of ch.provenance.rules) {
+          expect(r.ruleId, `${silo}:${ch.id} no TB-*`).not.toMatch(/^TB-/);
+          expect((r as unknown as Record<string, unknown>).hanziOriginal, `${silo}:${ch.id} no hanziOriginal`).toBeUndefined();
+          if (silo === 'toan-thu') {
+            expect(r.ruleId, `${silo}:${ch.id}`).toMatch(/^KBR-(?:TT|TH)-/);
+          } else {
+            expect(r.ruleId, `${silo}:${ch.id}`).toMatch(/^(?:KBR-BP-|BP-PHI-)/);
+            expect(r.ruleId, `${silo}:${ch.id} no TT bleed`).not.toMatch(/^KBR-(?:TT|TH)-/);
+          }
+        }
+        schoolRuleTotal += ch.provenance.rules.length;
+        expect(ch.hasTuViRules, `${silo}:${ch.id}`).toBe(ch.provenance.rules.length > 0);
+        expect(ch.hasBaziCrossCheck, `${silo}:${ch.id}`).toBe(true);
+        expect(ch.baziBlock, `${silo}:${ch.id}`).toBeDefined();
+        expect(['cung_huong', 'khac_huong', 'thieu_can_cu']).toContain(ch.baziBlock!.verdict);
+        expect(ch.baziBlock!.summaryVi.trim().length, `${silo}:${ch.id}`).toBeGreaterThan(20);
+        expect(ch.abstentionVi, `${silo}:${ch.id}`).toBeUndefined();
+      }
+      expect(schoolRuleTotal, `${silo} school-native rules > 0`).toBeGreaterThan(0);
+      if (silo === 'bac-phai-phi-tinh') {
+        const banThan = altDoc.chapters.find((c) => c.id === 'ban-than')!;
+        expect(banThan.provenance.rules.some((r) => r.ruleId === 'BP-PHI-LNC')).toBe(true);
       }
     }
   });
@@ -655,7 +677,7 @@ describe('Task 4: Deterministic Discourse Composer & ReadingDocumentV2 (5 Behavi
       );
     }
 
-    // Non-Nam-Phái silos still produce deep 6-chapter readings with zero Nam Phái Tân Biên bleed
+    // Non-Nam-Phái silos produce deep, school-authentic 6-chapter readings with zero Nam Phái Tân Biên bleed
     for (const silo of ['toan-thu', 'bac-phai-phi-tinh'] as const) {
       const { doc: altDoc } = buildBundleAndDoc({
         year: 1988,
@@ -666,20 +688,34 @@ describe('Task 4: Deterministic Discourse Composer & ReadingDocumentV2 (5 Behavi
         activeSilo: silo,
       });
       expect(altDoc.siloBoundaryNoteVi, silo).toBeTruthy();
+      expect(altDoc.tanBienBirthContext, silo).toBeUndefined();
+      expect(JSON.stringify(altDoc), `${silo} zero Tân Biên bleed`).not.toMatch(/Tân Biên|\bTB-/i);
       let altTotal = 0;
+      let schoolRulesCount = 0;
       for (const ch of altDoc.chapters) {
-        expect(ch.hasTuViRules, `${silo}:${ch.id}`).toBe(false);
-        expect(ch.provenance.rules, `${silo}:${ch.id}`).toEqual([]);
         expect(ch.sections?.map((s) => s.kind), `${silo}:${ch.id}`).toEqual(['core', 'interactions', 'timing']);
         if (ch.id === 'tat-ach') {
+          expect(ch.hasTuViRules, `${silo}:tat-ach`).toBe(false);
+          expect(ch.provenance.rules, `${silo}:tat-ach`).toEqual([]);
           expect(ch.wordCount, `${silo}:tat-ach`).toBeGreaterThanOrEqual(350);
           expect(ch.wordCount, `${silo}:tat-ach`).toBeLessThanOrEqual(550);
         } else {
+          expect(ch.provenance.rules.length, `${silo}:${ch.id} <= 5`).toBeLessThanOrEqual(5);
+          expect(ch.hasTuViRules, `${silo}:${ch.id}`).toBe(ch.provenance.rules.length > 0);
+          for (const r of ch.provenance.rules) {
+            if (silo === 'toan-thu') {
+              expect(r.ruleId, `${silo}:${ch.id}`).toMatch(/^KBR-(?:TT|TH)-/);
+            } else {
+              expect(r.ruleId, `${silo}:${ch.id}`).toMatch(/^(?:KBR-BP-|BP-PHI-)/);
+            }
+          }
+          schoolRulesCount += ch.provenance.rules.length;
           expect(ch.wordCount, `${silo}:${ch.id}`).toBeGreaterThanOrEqual(480);
           expect(ch.wordCount, `${silo}:${ch.id}`).toBeLessThanOrEqual(850);
         }
         altTotal += ch.wordCount;
       }
+      expect(schoolRulesCount, `${silo} matched school rules`).toBeGreaterThan(0);
       expect(altTotal, `${silo} totalWords=${altTotal}`).toBeGreaterThanOrEqual(2800);
     }
   });
