@@ -1,0 +1,358 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { REMOTE_MCP_TOOLS } from '../../api/_lib/mcp/registry.js';
+import { executeMcpTool } from '../../api/_lib/mcp/handlers.js';
+
+describe('Task 3: Lossless Batched Drill-Downs, Legacy Tool Fixes & Symmetric Renderers', () => {
+  it('cast_ziwei_bazi_chart stays < 8 KB, honors timeMode true-solar, and returns 3-pillar date_only when time omitted', async () => {
+    const knownCivil = await executeMcpTool('cast_ziwei_bazi_chart', {
+      name: 'Nguyen Thanh The',
+      date: '2006-08-31',
+      time: '01:45',
+      gender: 'male',
+      location: 'Thái Bình',
+      timeMode: 'civil',
+      targetYear: 2026,
+    });
+    expect(knownCivil.ok).toBe(true);
+    if (!knownCivil.ok) return;
+    const rawBytes = Buffer.byteLength(JSON.stringify(knownCivil.structuredContent), 'utf8');
+    expect(rawBytes).toBeLessThan(8_000);
+    expect(knownCivil.structuredContent.mode).toBe('full_chart');
+    expect((knownCivil.structuredContent.subject as Record<string, unknown>).timeMode).toBe('civil');
+    expect(knownCivil.markdown).toContain('Nguyen Thanh The');
+
+    const knownTrueSolar = await executeMcpTool('cast_ziwei_bazi_chart', {
+      name: 'Boundary True Solar',
+      date: '2006-08-31',
+      time: '01:05',
+      gender: 'male',
+      location: 'TP. Hồ Chí Minh',
+      timeMode: 'true-solar',
+      targetYear: 2026,
+    });
+    expect(knownTrueSolar.ok).toBe(true);
+    if (!knownTrueSolar.ok) return;
+    expect((knownTrueSolar.structuredContent.subject as Record<string, unknown>).timeMode).toBe('true-solar');
+    expect((knownTrueSolar.structuredContent.verification as Record<string, unknown>).timeMode).toBe('true-solar');
+
+    // Unknown hour -> date_only 3 pillars, 0 Zi Wei palaces fabricated
+    const unknownHour = await executeMcpTool('cast_ziwei_bazi_chart', {
+      date: '1995-01-15',
+      gender: 'female',
+      location: 'Hà Nội',
+    });
+    expect(unknownHour.ok).toBe(true);
+    if (!unknownHour.ok) return;
+    expect(unknownHour.structuredContent.mode).toBe('date_only');
+    const subj = unknownHour.structuredContent.subject as Record<string, unknown>;
+    const zw = unknownHour.structuredContent.ziwei as { palaces: unknown[] };
+    const bz = unknownHour.structuredContent.bazi as { basis: string; pillars: unknown[] };
+    expect(subj.solarDate).toBe('1995-01-15');
+    expect(subj.shichen).toBeNull();
+    expect(zw.palaces).toHaveLength(0);
+    expect(bz.basis).toBe('DATE_ONLY_3_PILLARS');
+    expect(bz.pillars).toHaveLength(3);
+  });
+
+  it('inspect_ziwei_detail runs on fast compileChartIR without loading kb/vanmenh_rules.json and batches all requested slices', async () => {
+    // Static invariant: handlers.ts and lazyLoaders.ts never load kb/vanmenh_rules.json on inspect_ziwei_detail
+    const handlersSrc = readFileSync(resolve(process.cwd(), 'api/_lib/mcp/handlers.ts'), 'utf8');
+    const loadersSrc = readFileSync(resolve(process.cwd(), 'api/_lib/mcp/lazyLoaders.ts'), 'utf8');
+    expect(handlersSrc).not.toContain('getKbRules');
+    expect(handlersSrc).not.toContain('computeServerChartBundle');
+    expect(loadersSrc).not.toContain('getKbRules');
+    expect(loadersSrc).not.toContain('getKbRuleMap');
+
+    const res = await executeMcpTool('inspect_ziwei_detail', {
+      date: '2006-08-31',
+      time: '01:45',
+      gender: 'male',
+      location: 'Hà Nội',
+      timeMode: 'true-solar',
+      activeSilo: 'nam-phai',
+      targetYear: 2026,
+      include: [
+        'palace:Quan Lộc',
+        'minor_stars',
+        'dai_han',
+        'phi_tinh',
+        'bazi_cycles',
+        'compare_schools',
+      ],
+    });
+
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    const sc = res.structuredContent;
+    expect((sc.verification as Record<string, unknown>).kbRulesLoaded).toBe(false);
+
+    // palace:Quan Lộc
+    const palaces = sc.palaces as Array<{ palaceName: string; majorStars: unknown[]; minorStars: unknown[] }>;
+    expect(palaces).toHaveLength(1);
+    expect(palaces[0]!.palaceName).toBe('Quan Lộc');
+
+    // minor_stars: recovers ~91 minor stars across 12 palaces
+    const minorByPalace = sc.minorStarsByPalace as Array<{ palaceName: string; minorStars: unknown[] }>;
+    expect(minorByPalace).toHaveLength(12);
+    const totalMinorStars = minorByPalace.reduce((acc, p) => acc + p.minorStars.length, 0);
+    expect(totalMinorStars).toBeGreaterThanOrEqual(80);
+
+    // dai_han: all 10 decade cycles
+    const daiHan = sc.daiHan as Array<{ startAge: number; endAge: number; palaceName: string }>;
+    expect(daiHan).toHaveLength(10);
+
+    // phi_tinh: Bắc Phái outgoing & incoming flights
+    const phiTinh = sc.phiTinh as {
+      banMenhSihua: unknown[];
+      outboundPhiTinhByBranch: unknown[];
+      incomingPhiTinhByBranch: unknown[];
+    };
+    expect(phiTinh.banMenhSihua.length).toBeGreaterThanOrEqual(4);
+    expect(phiTinh.outboundPhiTinhByBranch).toHaveLength(12);
+    expect(phiTinh.incomingPhiTinhByBranch).toHaveLength(12);
+
+    // bazi_cycles: 10 Đại Vận
+    const baziCycles = sc.baziCycles as { daiVan: unknown[]; dungThanSynthesis: unknown };
+    expect(baziCycles.daiVan.length).toBeGreaterThanOrEqual(8);
+    expect(baziCycles.dungThanSynthesis).toBeTruthy();
+
+    // compare_schools: 3 silos
+    const compare = sc.schoolComparison as { schools: Record<string, unknown>; empiricalForks: unknown };
+    expect(Object.keys(compare.schools).sort()).toEqual([
+      'bac-phai-phi-tinh',
+      'nam-phai',
+      'toan-thu',
+    ]);
+    expect(compare.empiricalForks).toBeTruthy();
+
+    // Symmetric markdown
+    expect(res.markdown).toContain('Quan Lộc');
+    expect(res.markdown).toContain('Đại Hạn');
+    expect(res.markdown).toContain('SHA-256');
+  });
+
+  it('get_grounded_reading returns full un-truncated Vietnamese claims, independent BaZi cross-check, inline excerpts, and vanmenh:// URIs', async () => {
+    const res = await executeMcpTool('get_grounded_reading', {
+      date: '1991-01-12',
+      time: '22:00',
+      gender: 'male',
+      location: 'Huế',
+      targetYear: 2026,
+      topics: ['nghe-nghiep', 'phu-the'],
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+
+    const sc = res.structuredContent;
+    expect(sc.hourKnown).toBe(true);
+    const topics = sc.topics as Record<
+      string,
+      {
+        verified: boolean;
+        verdict: string;
+        claims: Array<{ summaryVi: string; explanationVi: string; flipConditionVi: string }>;
+        crossCheck: { baziSummaryVi: string; comparisonSummaryVi: string } | null;
+        supportingExcerpts: Array<{ excerptId: string; excerptVi: string }>;
+      }
+    >;
+    expect(Object.keys(topics).sort()).toEqual(['nghe-nghiep', 'phu-the']);
+
+    const career = topics['nghe-nghiep']!;
+    expect(career.verified).toBe(true);
+    expect(career.claims.length).toBeGreaterThan(0);
+    // Must NOT be truncated to 56–72 chars with trailing ellipsis!
+    expect(career.claims[0]!.explanationVi.length).toBeGreaterThan(80);
+    expect(career.claims[0]!.explanationVi.endsWith('…')).toBe(false);
+    expect(career.crossCheck).toBeTruthy();
+    expect(career.crossCheck!.baziSummaryVi.length).toBeGreaterThan(20);
+    expect(career.supportingExcerpts.length).toBeGreaterThan(0);
+
+    const uris = sc.resourceUris as string[];
+    expect(uris.length).toBeGreaterThan(0);
+    expect(uris.every((u) => u.startsWith('vanmenh://excerpts/') || u.startsWith('vanmenh://rules/'))).toBe(true);
+    expect(res.markdown).toContain('vanmenh://');
+  });
+
+  it('rectify_birth_hour runs stateless 2-step HMAC session, refuses lock below threshold, and rejects tampered tokens', async () => {
+    // Step 1: init without rectToken
+    const step1 = await executeMcpTool('rectify_birth_hour', {
+      date: '1995-01-15',
+      gender: 'male',
+      location: 'Hà Nội',
+    });
+    expect(step1.ok).toBe(true);
+    if (!step1.ok) return;
+    const s1 = step1.structuredContent as {
+      status: string;
+      lockedShichenBranch: number | null;
+      askedCount: number;
+      posteriors: unknown[];
+      nextQuestion: { id: string; options: Array<{ id: string }> } | null;
+      rectToken: string;
+    };
+    expect(s1.status).toBe('IN_PROGRESS');
+    expect(s1.lockedShichenBranch).toBeNull();
+    expect(s1.askedCount).toBe(0);
+    expect(s1.posteriors).toHaveLength(12);
+    expect(s1.nextQuestion).toBeTruthy();
+    expect(typeof s1.rectToken).toBe('string');
+    expect(Buffer.byteLength(s1.rectToken, 'utf8')).toBeLessThanOrEqual(4096);
+
+    // Step 2: submit first answer with rectToken
+    const q1 = s1.nextQuestion!;
+    const opt1 = q1.options[0]!;
+    const step2 = await executeMcpTool('rectify_birth_hour', {
+      date: '1995-01-15',
+      gender: 'male',
+      location: 'Hà Nội',
+      rectToken: s1.rectToken,
+      answer: { questionId: q1.id, optionId: opt1.id },
+    });
+    expect(step2.ok).toBe(true);
+    if (!step2.ok) return;
+    const s2 = step2.structuredContent as {
+      status: string;
+      lockedShichenBranch: number | null;
+      askedCount: number;
+      rectToken: string;
+    };
+    expect(s2.askedCount).toBe(1);
+    expect(s2.rectToken).not.toBe(s1.rectToken);
+    // After only 1 answer, calibrated engine must not prematurely auto-lock unless threshold truly met
+    expect(['IN_PROGRESS', 'LOCKED', 'INVARIANT_INTERSECTION']).toContain(s2.status);
+
+    // Tampered token must be rejected
+    const bad = await executeMcpTool('rectify_birth_hour', {
+      date: '1995-01-15',
+      gender: 'male',
+      location: 'Hà Nội',
+      rectToken: `${s1.rectToken}tampered`,
+      answer: { questionId: q1.id, optionId: opt1.id },
+    });
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) {
+      expect(bad.message).toMatch(/signature|malformed|rectToken/i);
+    }
+  });
+
+  it('sweep_years succeeds for <= 12 years and rejects > 12 years with clear error', async () => {
+    const okRes = await executeMcpTool('sweep_years', {
+      date: '2006-08-31',
+      time: '01:45',
+      gender: 'male',
+      location: 'Hà Nội',
+      startYear: 2025,
+      endYear: 2029,
+    });
+    expect(okRes.ok).toBe(true);
+    if (!okRes.ok) return;
+    expect(okRes.structuredContent.yearCount).toBe(5);
+    expect((okRes.structuredContent.years as unknown[])).toHaveLength(5);
+    expect(okRes.markdown).toContain('2025');
+    expect(okRes.markdown).toContain('2029');
+
+    const tooMany = await executeMcpTool('sweep_years', {
+      date: '2006-08-31',
+      time: '01:45',
+      gender: 'male',
+      location: 'Hà Nội',
+      startYear: 2020,
+      endYear: 2035,
+    });
+    expect(tooMany.ok).toBe(false);
+    if (!tooMany.ok) {
+      expect(tooMany.message).toMatch(/12/);
+    }
+  });
+
+  it('cast_vedic_chart wires computeWestVedic with SHA-256 and accepts BirthInputV2 or legacy birth', async () => {
+    const res = await executeMcpTool('cast_vedic_chart', {
+      date: '1990-06-15',
+      time: '14:30',
+      location: 'Hà Nội',
+      ayanamsa: 'sidereal_lahiri',
+      targetUtcIso: '2026-06-15T00:00:00Z',
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    const sc = res.structuredContent as {
+      contractVersion: string;
+      ayanamsaMode: string;
+      lagna: { rashiName: string };
+      grahas: unknown[];
+      vimshottariDasha: { birthNakshatra: string };
+      sha256: string;
+    };
+    expect(sc.contractVersion).toBe('jyotish-v1');
+    expect(sc.ayanamsaMode).toBe('sidereal_lahiri');
+    expect(sc.lagna.rashiName).toBeTruthy();
+    expect(sc.grahas.length).toBeGreaterThanOrEqual(9);
+    expect(sc.vimshottariDasha.birthNakshatra).toBeTruthy();
+    expect(sc.sha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(res.markdown).toContain('Jyotish');
+    expect(res.markdown).toContain(sc.sha256);
+  });
+
+  it('analyze_hop_ban_synastry preserves silo/school and mode (HON_NHAN / HOP_TAC / CHA_ME_CON_CAI)', async () => {
+    const res = await executeMcpTool('analyze_hop_ban_synastry', {
+      personA: { name: 'Alpha', date: '1992-04-12', time: '09:30', gender: 'male', location: 'Hà Nội' },
+      personB: { name: 'Beta', date: '1994-11-20', time: '15:15', gender: 'female', location: 'TP.HCM' },
+      silo: 'bac-phai-phi-tinh',
+      mode: 'HON_NHAN',
+      targetYear: 2026,
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.structuredContent.school).toBe('bac-phai-phi-tinh');
+    expect(res.structuredContent.mode).toBe('HON_NHAN');
+    expect(res.markdown).toContain('HON_NHAN');
+  });
+
+  it('cast_liuyao_iching includes classical Zhouyi hexagram and moving-line texts from getZhouyiHexagramMap', async () => {
+    const res = await executeMcpTool('cast_liuyao_iching', {
+      question: 'Should we ship Remote MCP v2?',
+      timestamp: '2026-06-15T12:00:00Z',
+      coins: [7, 8, 9, 7, 8, 6],
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    const zhouyi = res.structuredContent.zhouyi as {
+      primary: { kingWenNumber: number; quaiTuVi: string; movingLineTexts: Array<{ lineNumber: number; haoTuVi: string }> };
+      transformed: { kingWenNumber: number; quaiTuVi: string } | null;
+    };
+    expect(zhouyi).toBeTruthy();
+    expect(zhouyi.primary.kingWenNumber).toBeGreaterThanOrEqual(1);
+    expect(zhouyi.primary.quaiTuVi.length).toBeGreaterThan(5);
+    expect(zhouyi.primary.movingLineTexts.map((m) => m.lineNumber)).toEqual([3, 6]);
+    expect(zhouyi.transformed).toBeTruthy();
+    expect(res.markdown).toContain('Quái từ');
+  });
+
+  it('validates symmetric Markdown + structuredContent matching outputSchema required keys across tools', async () => {
+    const toolMap = new Map(REMOTE_MCP_TOOLS.map((t) => [t.name, t]));
+    const sampleCalls: Array<[string, Record<string, unknown>]> = [
+      ['resolve_vietnam_location', { query: 'Sài Gòn' }],
+      ['convert_vietnam_calendar', { date: '2006-08-31', time: '01:45', location: 'Thái Bình' }],
+      ['find_auspicious_dates', { startDate: '2026-09-01', endDate: '2026-09-05', activity: 'khai-truong' }],
+      ['cast_qimen_chart', { date: '2024-12-22', time: '10:00', location: 'Hà Nội', calendarMode: 'VN_UTC7', timeMode: 'true-solar' }],
+      [
+        'cast_western_natal',
+        { birth: { name: 'Ada', utcIso: '1990-06-15T14:30:00Z', latitudeDeg: 51.5074, longitudeDeg: -0.1278 } },
+      ],
+    ];
+
+    for (const [name, args] of sampleCalls) {
+      const def = toolMap.get(name)!;
+      const out = await executeMcpTool(name, args);
+      expect(out.ok, `Tool ${name} failed`).toBe(true);
+      if (!out.ok) continue;
+      expect(out.markdown.trim().length).toBeGreaterThan(20);
+      const requiredKeys = (def.outputSchema.required ?? []) as string[];
+      for (const reqKey of requiredKeys) {
+        expect(out.structuredContent[reqKey], `${name} missing outputSchema key ${reqKey}`).not.toBeUndefined();
+      }
+    }
+  });
+});

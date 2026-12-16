@@ -12,14 +12,17 @@ import {
   type GroundedTopicReading,
 } from '../../shared/groundedReadingTypes.js';
 import { computeServerChartBundle } from './bundle.js';
+import { getZhouyiHexagramMap } from './data.js';
 import { computeServerExpertAsk } from './expertQa.js';
 import type { ExpertReportViewModel } from './expertTypes.js';
 import { computeServerHopBan } from './hopban.js';
 import { synthesizeGroundedTopicReadingSync } from './readingAgent.js';
 import type {
   ActiveSiloMode,
+  BirthTimeMode,
   ValidatedBirthInput,
   ValidatedExpertQaTopicId,
+  ValidatedHopBanMode,
 } from './validation.js';
 
 export const AGENT_WEB_URL = 'https://vanmenh-tuvi.vercel.app';
@@ -117,6 +120,25 @@ function parseSchool(raw: unknown): { ok: true; silo: ActiveSiloMode } | { ok: f
   return { ok: false, message: "Field 'school' must be 'nam-phai', 'toan-thu', or 'bac-phai-phi-tinh'." };
 }
 
+function parseTimeMode(raw: unknown): { ok: true; timeMode: BirthTimeMode } | { ok: false; message: string } {
+  if (raw === undefined || raw === null || raw === '') return { ok: true, timeMode: 'civil' };
+  if (raw === 'civil' || raw === 'true-solar') return { ok: true, timeMode: raw };
+  return { ok: false, message: "Field 'timeMode' must be 'civil' or 'true-solar'." };
+}
+
+function parseHopBanMode(
+  raw: unknown,
+): { ok: true; mode?: ValidatedHopBanMode } | { ok: false; message: string } {
+  if (raw === undefined || raw === null || raw === '') return { ok: true };
+  if (raw === 'HON_NHAN' || raw === 'HOP_TAC' || raw === 'CHA_ME_CON_CAI') {
+    return { ok: true, mode: raw };
+  }
+  return {
+    ok: false,
+    message: "Field 'mode' must be 'HON_NHAN', 'HOP_TAC', or 'CHA_ME_CON_CAI'.",
+  };
+}
+
 function parseTargetYear(raw: unknown): { ok: true; year: number } | { ok: false; message: string } {
   if (raw === undefined || raw === null) return { ok: true, year: currentUtc7Year() };
   if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 1900 || raw > 2100) {
@@ -148,8 +170,11 @@ function parseAgentBirth(
     return { ok: false, message: "Field 'gender' must be 'male' or 'female'." };
   }
 
-  const schoolRes = parseSchool(raw.school ?? raw.silo ?? defaultSchool);
+  const schoolRes = parseSchool(raw.activeSilo ?? raw.school ?? raw.silo ?? defaultSchool);
   if (!schoolRes.ok) return schoolRes;
+
+  const timeModeRes = parseTimeMode(raw.timeMode);
+  if (!timeModeRes.ok) return timeModeRes;
 
   const targetYearRes = parseTargetYear(raw.targetYear ?? defaultTargetYear);
   if (!targetYearRes.ok) return targetYearRes;
@@ -282,7 +307,7 @@ function parseAgentBirth(
     calendarMode: 'VN_HISTORICAL',
     leapMonthPolicy: 'keep',
     lateZiPolicy: 'next-day',
-    timeMode: 'civil',
+    timeMode: timeModeRes.timeMode,
     birthLocation: location,
     currentLocation: location,
     activeSilo: schoolRes.silo,
@@ -323,6 +348,10 @@ export function buildAgentManifest(): Record<string, unknown> {
     description:
       'Zero-hallucination Zi Wei Dou Shu (105 natal + 9 Lưu Niên stars across 3 schools), BaZi Four Pillars, Synastry (Hợp Bàn), and I Ching Liu Yao (Chu Dịch Lục Hào) API powered by JPL DE440s ephemeris and True Solar Time. Returns compact, SHA-256-verifiable JSON or Markdown.',
     endpoint: AGENT_API_URL,
+    mcpEndpoint: `${AGENT_WEB_URL}/api/mcp`,
+    mcpProtocolVersion: '2025-06-18',
+    mcpDiscoveryUrl: `${AGENT_WEB_URL}/.well-known/mcp.json`,
+    openApiUrl: `${AGENT_WEB_URL}/openapi.json`,
     skillUrl: AGENT_SKILL_URL,
     llmsUrl: AGENT_LLMS_URL,
     webUrl: AGENT_WEB_URL,
@@ -673,8 +702,10 @@ function runChartAction(body: Record<string, unknown>): AgentOracleResult {
 }
 
 function runSynastryAction(body: Record<string, unknown>): AgentOracleResult {
-  const schoolRes = parseSchool(body.school ?? body.silo);
+  const schoolRes = parseSchool(body.activeSilo ?? body.school ?? body.silo);
   if (!schoolRes.ok) return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: schoolRes.message };
+  const modeRes = parseHopBanMode(body.mode);
+  if (!modeRes.ok) return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: modeRes.message };
   const targetYearRes = parseTargetYear(body.targetYear);
   if (!targetYearRes.ok) {
     return { ok: false, status: 400, code: 'VALIDATION_ERROR', message: targetYearRes.message };
@@ -711,6 +742,7 @@ function runSynastryAction(body: Record<string, unknown>): AgentOracleResult {
       personB: parsedB.parsed.birthInput,
       activeSilo: schoolRes.silo,
       targetYear: targetYearRes.year,
+      ...(modeRes.mode ? { mode: modeRes.mode } : {}),
     });
   } catch {
     return {
@@ -742,6 +774,7 @@ function runSynastryAction(body: Record<string, unknown>): AgentOracleResult {
       action: 'synastry',
       targetYear: report.targetYear,
       school: report.silo,
+      mode: modeRes.mode ?? null,
       personA: {
         name: report.personA.label,
         archetype: report.personA.archetypeLabelVi,
@@ -864,6 +897,60 @@ function runIchingAction(body: Record<string, unknown>): AgentOracleResult {
     ]),
   );
 
+  let zhouyi: Record<string, unknown> = { primary: null, transformed: null };
+  try {
+    const zhouyiMap = getZhouyiHexagramMap();
+    const primaryRec = zhouyiMap.get(ly.primaryHexagram.kingWenNumber);
+    const transformedRec = ly.hasMovingLines
+      ? zhouyiMap.get(ly.transformedHexagram.kingWenNumber)
+      : undefined;
+    zhouyi = {
+      primary: primaryRec
+        ? {
+            kingWenNumber: primaryRec.kingWenNumber,
+            nameZh: primaryRec.nameZh,
+            nameVi: primaryRec.nameVi,
+            hanViet: primaryRec.hanViet,
+            polarity: primaryRec.polarity,
+            coreThemeVi: primaryRec.coreThemeVi,
+            quaiTuZh: primaryRec.quaiTuZh,
+            quaiTuVi: primaryRec.quaiTuVi,
+            daiTuongZh: primaryRec.daiTuongZh,
+            daiTuongVi: primaryRec.daiTuongVi,
+            modernInterpretationVi: primaryRec.modernInterpretationVi,
+            actionableAdviceVi: primaryRec.actionableAdviceVi,
+            movingLineTexts: ly.movingLines
+              .map((lineNum) => {
+                const ln = primaryRec.lines.find((l) => l.lineNumber === lineNum);
+                return ln
+                  ? {
+                      lineNumber: ln.lineNumber,
+                      lineTitleVi: ln.lineTitleVi,
+                      haoTuZh: ln.haoTuZh,
+                      haoTuVi: ln.haoTuVi,
+                      modernAdviceVi: ln.modernAdviceVi,
+                    }
+                  : null;
+              })
+              .filter(Boolean),
+          }
+        : null,
+      transformed: transformedRec
+        ? {
+            kingWenNumber: transformedRec.kingWenNumber,
+            nameZh: transformedRec.nameZh,
+            nameVi: transformedRec.nameVi,
+            hanViet: transformedRec.hanViet,
+            coreThemeVi: transformedRec.coreThemeVi,
+            quaiTuZh: transformedRec.quaiTuZh,
+            quaiTuVi: transformedRec.quaiTuVi,
+          }
+        : null,
+    };
+  } catch {
+    // Graceful fallback if zhouyi_64.json is unavailable
+  }
+
   return {
     ok: true,
     action: 'iching',
@@ -894,6 +981,7 @@ function runIchingAction(body: Record<string, unknown>): AgentOracleResult {
         ...(ln.transformedBranchVi ? { transformedBranch: ln.transformedBranchVi } : {}),
         ...(phucByLine.has(ln.lineNumber) ? { hiddenSpirit: phucByLine.get(ln.lineNumber) } : {}),
       })),
+      zhouyi,
       verification: {
         castSha256,
         engine: 'sovana-liuyao-v1',
@@ -1087,9 +1175,11 @@ export function renderAgentMarkdown(res: AgentOracleSuccess): string {
     const rom = p.romance as Record<string, unknown>;
     const fam = p.parentChild as Record<string, unknown> | undefined;
     const ver = p.verification as Record<string, unknown>;
+    const modeLine = p.mode ? [`- **Mode:** ${String(p.mode)} · **School:** ${String(p.school ?? 'nam-phai')}`] : [];
     return [
       `# Vận Mệnh Synastry — ${escapeMarkdownInline(a.name)} × ${escapeMarkdownInline(b.name)}`,
       '',
+      ...modeLine,
       `- **Partnership (Hợp Tác):** **${String(part.totalScore)}/100** (${String(part.starRating)}/5 · ${String(part.rating)}) — ${String(part.headline)}`,
       `- **Romance (Hôn Nhân):** **${String(rom.totalScore)}/100** (${String(rom.starRating)}/5 · ${String(rom.rating)}) — ${String(rom.headline)}`,
       ...(fam
@@ -1105,6 +1195,27 @@ export function renderAgentMarkdown(res: AgentOracleSuccess): string {
   if (res.action === 'iching') {
     const ver = p.verification as Record<string, unknown>;
     const moving = (p.movingLines as number[]).join(', ') || 'None';
+    const zhouyi = p.zhouyi as
+      | {
+          primary?: {
+            quaiTuVi?: string;
+            coreThemeVi?: string;
+            movingLineTexts?: Array<{ lineNumber: number; lineTitleVi: string; haoTuVi: string }>;
+          } | null;
+        }
+      | undefined;
+    const zhouyiLines: string[] = [];
+    if (zhouyi?.primary?.quaiTuVi) {
+      zhouyiLines.push(`- **Quái từ (Chu Dịch):** ${zhouyi.primary.quaiTuVi}`);
+      if (zhouyi.primary.coreThemeVi) {
+        zhouyiLines.push(`- **Chủ đề:** ${zhouyi.primary.coreThemeVi}`);
+      }
+      if (Array.isArray(zhouyi.primary.movingLineTexts) && zhouyi.primary.movingLineTexts.length > 0) {
+        for (const ml of zhouyi.primary.movingLineTexts) {
+          zhouyiLines.push(`  - **Hào ${ml.lineNumber} (${ml.lineTitleVi}):** ${ml.haoTuVi}`);
+        }
+      }
+    }
     return [
       '# Vận Mệnh I Ching / Liu Yao Oracle',
       '',
@@ -1112,6 +1223,7 @@ export function renderAgentMarkdown(res: AgentOracleSuccess): string {
       `- **Primary Hexagram:** **${String(p.primaryHexagram)}** (${String(p.house)})`,
       `- **Transformed Hexagram:** ${p.transformedHexagram ? `**${String(p.transformedHexagram)}**` : 'Static (no moving lines)'}`,
       `- **Moving Lines:** ${moving} · **Time:** ${String(p.inquiryTime)}`,
+      ...zhouyiLines,
       `- **Verification SHA-256:** \`${String(ver.castSha256)}\``,
       footer,
     ].join('\n');
