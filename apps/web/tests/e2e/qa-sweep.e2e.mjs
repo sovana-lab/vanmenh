@@ -486,7 +486,7 @@ async function runViewportSweep(browser, baseUrl, vpName, viewport, hasTouch, tm
     await navigateWorkspaceView(page, isDesktop, 'la-so', baseUrl);
     assert.equal(await page.locator('[data-testid="toolbar-poster-btn"]').count(), 0, 'Poster PNG hidden in Web v1');
     assert.equal(await page.locator('[data-testid="toolbar-share-btn"]').count(), 0, 'Share hidden in Web v1');
-    await page.locator('[data-testid="chart-customize-trigger"]').first().click();
+    await page.locator(`[data-testid="${isDesktop ? 'chart-customize-trigger' : 'mobile-strip-customize-btn'}"]`).first().click();
     await page.locator('[data-testid="toolbar-print-btn"]').first().waitFor({ state: 'visible', timeout: 6_000 });
     assert.equal(await page.locator('[data-testid="toolbar-xray-btn"]').count(), 0, 'Public X-Ray hidden without ?xray=1');
     await page.keyboard.press('Escape');
