@@ -39,6 +39,10 @@ const PALACE_ORDER = [
 const FORBIDDEN_PROSE_RE =
   /(?:giảm\s+thọ|tăng\s+(?:thêm\s+)?tuổi\s+thọ|chết\s+non|đoản\s+mệnh|đao\s+thương|xe\s+cộ|ám\s+muội|bần\s+cùng|khốn\s+khổ|anh\s+hùng\s+dân\s+tộc|chiến\s+công|thời\s+loạn|hình\s+ngục|tù\s+tội|\bnên\s+làm\b|\bnên\s+tránh\b|chắc\s+chắn|100%|chẩn\s+đoán|chữa\s+bệnh|điều\s+trị|kê\s+đơn|uống\s+thuốc|xuất\s+gia)/i;
 
+const INTERNAL_CORPUS_MARKER_RE = /L\d{3,4}|sót chữ|đảo cực|tách \d+\.\d+|\(\?\)/i;
+const BRIGHTNESS_IN_TERM_RE = /\b(?:Miếu|Vượng|Đắc|Bình|Hãm)\b/u;
+const BARE_THAM_KHAO_RE = /(?:^|\.\s+)Tham khảo\.\s*$/i;
+
 const EXCERPT_BY_SOURCE = new Map(WAVE3_CURATED_EXCERPTS.map((e) => [e.sourceId, e]));
 
 interface PalaceOverride {
@@ -111,7 +115,7 @@ function assertRuleInvariants(
     expect(factSet.has(fid), `rule ${rule.ruleId} cites missing factId ${fid}`).toBe(true);
   }
 
-  // 3. Zero forbidden fatalistic/medical/longevity/violent tokens
+  // 3. Zero forbidden fatalistic/medical/longevity/violent tokens & Task 3 prose-hygiene gates
   const prose = [
     rule.term,
     rule.conditionVi,
@@ -121,6 +125,32 @@ function assertRuleInvariants(
     rule.practicalCueVi ?? '',
   ].join(' | ');
   expect(prose, `forbidden prose token in ${rule.ruleId}`).not.toMatch(FORBIDDEN_PROSE_RE);
+  expect(prose, `internal corpus marker leaked in ${rule.ruleId}: ${prose}`).not.toMatch(
+    INTERNAL_CORPUS_MARKER_RE,
+  );
+  expect(rule.term, `brightness word inside term in ${rule.ruleId}: ${rule.term}`).not.toMatch(
+    BRIGHTNESS_IN_TERM_RE,
+  );
+  expect(
+    rule.meaningVi.length,
+    `meaningVi too short (<45 chars) in ${rule.ruleId}: ${rule.meaningVi}`,
+  ).toBeGreaterThanOrEqual(45);
+  expect(
+    rule.meaningVi,
+    `bare "Tham khảo." fragment in ${rule.ruleId}: ${rule.meaningVi}`,
+  ).not.toMatch(BARE_THAM_KHAO_RE);
+  expect(
+    rule.practicalCueVi,
+    `missing practicalCueVi in ${rule.ruleId}`,
+  ).toBeDefined();
+  expect(
+    (rule.practicalCueVi ?? '').length,
+    `practicalCueVi too short (<35 chars) in ${rule.ruleId}: ${rule.practicalCueVi}`,
+  ).toBeGreaterThanOrEqual(35);
+  expect(
+    rule.practicalCueVi ?? '',
+    `bare "Tham khảo." fragment in practicalCueVi of ${rule.ruleId}`,
+  ).not.toMatch(BARE_THAM_KHAO_RE);
 
   // 4. Curated excerpt exists and passes sanitization cleanly
   const rawEx = EXCERPT_BY_SOURCE.get(rule.sourceId as Wave3SourceId);
@@ -197,6 +227,9 @@ describe('Tân Biên Wave 3 — 42/42 Clean 6-Chapter Actionable Rules', () => {
       seenEx.add(ex.excerptId);
       expect(ex.excerptVi.length).toBeLessThanOrEqual(600);
       expect(`${ex.locatorVi} ${ex.excerptVi}`).not.toMatch(FORBIDDEN_PROSE_RE);
+      expect(`${ex.locatorVi} ${ex.excerptVi}`, `internal corpus marker in excerpt ${ex.sourceId}`).not.toMatch(
+        INTERNAL_CORPUS_MARKER_RE,
+      );
       expect(findForbiddenPiiKeys(ex)).toEqual([]);
       const clean = sanitizeSourceExcerpt({
         excerptId: ex.excerptId,
