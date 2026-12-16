@@ -272,8 +272,9 @@ function parseAgentBirth(
         message: "Field 'createdAt' must be a valid ISO-8601 timestamp (e.g. '2026-02-01T08:30:00Z').",
       };
     }
-    // Convert exact UTC instant to UTC+7 (Vietnam reference meridian 105°E) so JPL ephemeris UTC ms matches 1:1
-    const vnWall = new Date(ms + 7 * 3600_000);
+    // Convert exact UTC instant to the Eastern calendar reference meridian (CN_UTC8=+8h, VN=+7h) so JPL ephemeris UTC ms matches 1:1
+    const refOffsetMs = calendarMode === 'CN_UTC8' ? 8 * 3600_000 : 7 * 3600_000;
+    const vnWall = new Date(ms + refOffsetMs);
     if (!Number.isFinite(vnWall.getTime())) {
       return { ok: false, message: 'Timestamp year must fall between 1900 and 2100.' };
     }

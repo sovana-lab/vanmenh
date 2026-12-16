@@ -430,11 +430,11 @@ function normalizeWestBirthObject(raw: Record<string, unknown>): Record<string, 
       "Provide both 'latitude' and 'longitude' together (partial coordinate pair is not allowed).",
     );
   }
-  if (out.latitudeDeg === undefined) {
+  if (out.latitudeDeg === undefined || out.latitudeDeg === null) {
     if (typeof out.latitude === 'number') out.latitudeDeg = out.latitude;
     else if (typeof out.lat === 'number') out.latitudeDeg = out.lat;
   }
-  if (out.longitudeDeg === undefined) {
+  if (out.longitudeDeg === undefined || out.longitudeDeg === null) {
     if (typeof out.longitude === 'number') out.longitudeDeg = out.longitude;
     else if (typeof out.lon === 'number') out.longitudeDeg = out.lon;
   }

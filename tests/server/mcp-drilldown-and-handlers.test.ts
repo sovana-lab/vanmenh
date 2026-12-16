@@ -763,5 +763,32 @@ describe('Task 3: Lossless Batched Drill-Downs, Legacy Tool Fixes & Symmetric Re
     if (!westNestedUnknown.ok) {
       expect(westNestedUnknown.message).toMatch(/explicit birth time/i);
     }
+
+    // CodeRabbit #53 Major: agentOracle createdAt with CN_UTC8 projects using UTC+8 (not UTC+7)
+    const cnOracleIso = executeAgentOracleAction({
+      action: 'chart',
+      createdAt: '1991-01-12T15:00:00Z',
+      calendarMode: 'CN_UTC8',
+      gender: 'male',
+      location: 'Hà Nội',
+      targetYear: 2026,
+    });
+    expect(cnOracleIso.ok).toBe(true);
+    if (cnOracleIso.ok) {
+      const subj = cnOracleIso.payload.subject as Record<string, unknown>;
+      expect(subj.solarDate).toBe('1991-01-12 23:00');
+    }
+
+    // CodeRabbit #53 Minor: latitudeDeg: null / longitudeDeg: null fall back cleanly to latitude / longitude
+    const westNullDegFallback = await executeMcpTool('cast_western_natal', {
+      birth: {
+        utcIso: '1990-06-15T14:30:00Z',
+        latitudeDeg: null,
+        longitudeDeg: null,
+        latitude: 51.5074,
+        longitude: -0.1278,
+      },
+    });
+    expect(westNullDegFallback.ok).toBe(true);
   });
 });

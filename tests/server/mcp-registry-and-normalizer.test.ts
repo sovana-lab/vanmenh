@@ -301,6 +301,18 @@ describe('Task 1: TypeScript MCP Registry, BirthInputV2 Normalizer & Bounded HMA
         expect(cnIsoWithOffset.value.date).toBe('1991-01-12');
         expect(cnIsoWithOffset.value.time).toBe('23:00');
       }
+
+      // CodeRabbit #53 Major: toWestNatalInput must treat `timestamp` alias as ISO (tzOffsetMinutes=0, no +420 shift)
+      const westTimestamp = toWestNatalInput({
+        timestamp: '1990-06-15T14:30:00Z',
+        location: 'Hà Nội',
+      });
+      expect(westTimestamp.ok).toBe(true);
+      if (westTimestamp.ok) {
+        expect(westTimestamp.value.date).toBe('1990-06-15');
+        expect(westTimestamp.value.time).toBe('14:30:00');
+        expect(westTimestamp.value.tzOffsetMinutes).toBe(0);
+      }
     });
   });
 

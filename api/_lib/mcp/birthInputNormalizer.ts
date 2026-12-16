@@ -579,7 +579,8 @@ export function toWestNatalInput(
   const { birth: _ignoredNested, ...flatSrc } = src;
   const hasIso =
     (typeof flatSrc.utcIso === 'string' && flatSrc.utcIso.trim() !== '') ||
-    (typeof flatSrc.createdAt === 'string' && flatSrc.createdAt.trim() !== '');
+    (typeof flatSrc.createdAt === 'string' && flatSrc.createdAt.trim() !== '') ||
+    (typeof flatSrc.timestamp === 'string' && flatSrc.timestamp.trim() !== '');
   const normalized = normalizeBirthInputV2(
     hasIso && flatSrc.timezoneOffsetMinutes == null && flatSrc.tzOffsetMinutes == null
       ? { ...flatSrc, timezoneOffsetMinutes: 0 }
