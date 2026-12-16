@@ -1,25 +1,26 @@
 /**
  * Independent Classical Bát Tự Evaluators strictly grounded in Tử Bình Chân Thuyên
- * (子平真詮, Thanh · Thẩm Hiếu Chiêm) — single source of truth shared 1-to-1 by:
- * - Server grounded reading pipeline & MCP Oracle (`shared/topicEvidenceCore.ts`)
- * - Web continuous-reading cross-checks & 3-pillar DateReading (`baziCrossCheck.ts`, `PlainReadingView.tsx`)
+ * (子平真詮, Thanh · Thẩm Hiếu Chiêm) and Cùng Thông Bảo Giám (窮通寶鑑) —
+ * single Tier-2 source of truth shared 1-to-1 across all 5 topics (`ban-than`,
+ * `nghe-nghiep`, `tai-dien`, `phu-the`, `theo-nam`) and 3-pillar DateReading.
  *
  * Hard invariants:
+ * - Strict Tier-2 DAG: imports ONLY Tier 0 (`shared/contracts/`) & Tier 1 (`shared/engine/helpers/`).
  * - ZERO Tử Vi / Tân Biên sources, terms, or bleed.
- * - ZERO PII, ZERO Node/DOM deps, ZERO fatalistic/medical prose.
+ * - ZERO PII, ZERO Node/DOM deps, ZERO fatalistic/medical prose, ZERO corpus line-number leaks (`L\d+`, `mục ...`).
  * - Unknown-hour day-only mode strictly reads ONLY pillars[0..2], never outputs Thân Vượng/Nhược,
  *   always enforces `baziDirection: 'undetermined'` and `crossCheck: null`.
  */
 import type { IndependentDirection } from '../../contracts/groundedReadingTypes.js';
 import {
-  BAZI_BRANCHES as BRANCHES,
   BAZI_ELEMENTS as ELEMENTS,
-  BAZI_STEMS as STEMS,
   BRANCH_ELEMENT,
   FOUR_TOMBS,
+  HAI_PAIRS,
   HEAVY_ROOTS,
   HIDDEN_STEMS_BY_BRANCH,
   LUC_HOP,
+  PHA_PAIRS,
   SELF_HINH,
   STEM_ELEMENT,
   STEM_HOP,
@@ -27,7 +28,6 @@ import {
   YIN_CS_LIGHT_ROOT,
   branchIdx,
   collectBaziAnnualContactLabels,
-  computeAnnualCanChi,
   computeTenGod,
   findNatalProtectionForClash,
   hasValidFourPillars,
@@ -40,17 +40,33 @@ import {
   stemIdx,
   type BaziElementVi as ElementVi,
   type ResolvedBaziAnnualCanChi,
-  type ZbzqBaziInput,
+  type ZbzqBaziInput as BaseZbzqBaziInput,
   type ZbzqHiddenStemInput,
   type ZbzqLuuNienInput,
   type ZbzqPillarInput,
 } from '../helpers/baziHelpers.js';
+
+export interface ZbzqActiveDaiVanInput {
+  readonly labelVi: string;
+  readonly stemVi?: string | undefined;
+  readonly branchVi?: string | undefined;
+  readonly startAge?: number | undefined;
+  readonly endAge?: number | undefined;
+  readonly tenGodVi?: string | undefined;
+  readonly napAmVi?: string | undefined;
+}
+
+export type ZbzqBaziInput = BaseZbzqBaziInput & {
+  readonly activeDaiVan?: ZbzqActiveDaiVanInput | null | undefined;
+  readonly phuUcDungThanVi?: string | undefined;
+  readonly nominalAge?: number | undefined;
+};
+
 export {
   collectBaziAnnualContactLabels,
   computeTenGod,
   resolveBaziAnnualCanChi,
   type ResolvedBaziAnnualCanChi,
-  type ZbzqBaziInput,
   type ZbzqHiddenStemInput,
   type ZbzqLuuNienInput,
   type ZbzqPillarInput,
@@ -118,22 +134,217 @@ export interface DayOnlyBaziReport {
 
 const SOURCE_LABELS: Readonly<Record<string, string>> = {
   'ZBZQ-DUNG-THAN':
-    'Tử Bình Chân Thuyên, mục Luận dụng thần, Luận dụng thần thành bại cứu ứng và Luận dụng thần thuần tạp.',
+    'Tử Bình Chân Thuyên (Luận dụng thần, Thành bại cứu ứng và Dụng thần thuần tạp).',
   'ZBZQ-HINH-XUNG':
-    'Tử Bình Chân Thuyên, mục Luận hình xung hội hợp giải pháp.',
+    'Tử Bình Chân Thuyên (Luận hình xung hội hợp giải pháp).',
   'ZBZQ-CAN-CHI-THONG-CAN':
-    'Tử Bình Chân Thuyên, mục Luận âm dương sinh tử (L44) và Luận thập can đắc thời bất vượng thất thời bất nhược (L74–L80).',
+    'Tử Bình Chân Thuyên (Luận âm dương sinh tử và Thập can đắc thời bất vượng thất thời bất nhược).',
   'ZBZQ-KIEN-LOC-DUONG-NHAN':
-    'Tử Bình Chân Thuyên, mục Luận dương nhận (L604–L617) và Luận kiến lộc nguyệt kiếp (L626–L643).',
+    'Tử Bình Chân Thuyên (Luận dương nhận và Luận kiến lộc nguyệt kiếp).',
   'ZBZQ-THUONG-QUAN':
-    'Tử Bình Chân Thuyên, mục Luận thương quan (L562–L589) và Luận dụng thần phối khí hậu đắc thất (L176).',
+    'Tử Bình Chân Thuyên (Luận thương quan và Dụng thần phối khí hậu đắc thất).',
   'ZBZQ-LUAN-TAI':
-    'Tử Bình Chân Thuyên, mục Luận tài (L418–L457), Luận thực thần (L494) và Luận thập can phối hợp tính tình (L50–L64).',
+    'Tử Bình Chân Thuyên (Luận tài, Luận thực thần và Thập can phối hợp tính tình).',
   'ZBZQ-TAP-KHI-MO-KHO':
-    'Tử Bình Chân Thuyên, mục Luận tạp khí như hà thủ dụng (L202–L217) và Luận mộ khố hình xung chi thuyết (L218–L227).',
+    'Tử Bình Chân Thuyên (Luận tạp khí thủ dụng và Luận mộ khố hình xung).',
   'ZBZQ-HANH-VAN':
-    'Tử Bình Chân Thuyên, mục Luận hành vận (L306–L333), Luận hành vận thành cách biến cách (L334–L345) và Luận chi trung hỷ kỵ phùng vận thấu thanh (L352–L361).',
+    'Tử Bình Chân Thuyên (Luận hành vận, Hành vận thành cách biến cách và Chi trung hỷ kỵ phùng vận thấu thanh).',
+  'ZBZQ-LUAN-THE-TU':
+    'Tử Bình Chân Thuyên (Luận thê tử và Luận hình xung hội hợp giải pháp).',
 };
+
+// ===========================================================================
+// EXACT CLASSICAL BRANCH-INTERACTION TABLES & HELPERS (ZERO FALSE INTERACTIONS)
+// ===========================================================================
+
+const TAM_HOP_GROUPS: readonly {
+  readonly branches: readonly [string, string, string];
+  readonly elementVi: ElementVi;
+  readonly labelVi: string;
+}[] = [
+  { branches: ['Thân', 'Tý', 'Thìn'], elementVi: 'Thủy', labelVi: 'Thân–Tý–Thìn (Thủy)' },
+  { branches: ['Hợi', 'Mão', 'Mùi'], elementVi: 'Mộc', labelVi: 'Hợi–Mão–Mùi (Mộc)' },
+  { branches: ['Dần', 'Ngọ', 'Tuất'], elementVi: 'Hỏa', labelVi: 'Dần–Ngọ–Tuất (Hỏa)' },
+  { branches: ['Tỵ', 'Dậu', 'Sửu'], elementVi: 'Kim', labelVi: 'Tỵ–Dậu–Sửu (Kim)' },
+];
+
+const PARTIAL_TAM_HINH_PAIRS: ReadonlySet<string> = new Set([
+  pairKey(branchIdx('Dần'), branchIdx('Tỵ')),
+  pairKey(branchIdx('Tỵ'), branchIdx('Thân')),
+  pairKey(branchIdx('Sửu'), branchIdx('Tuất')),
+  pairKey(branchIdx('Tuất'), branchIdx('Mùi')),
+]);
+
+export interface ExactBranchPairRelations {
+  readonly lucXung: boolean;
+  readonly lucHop: boolean;
+  readonly banTamHopElement: ElementVi | null;
+  readonly tuongHinhTyMao: boolean;
+  readonly tuHinh: boolean;
+  readonly banTamHinh: boolean;
+  readonly lucHai: boolean;
+  readonly lucPha: boolean;
+  readonly labels: readonly string[];
+  readonly hasAnyInteraction: boolean;
+}
+
+/**
+ * Verifies ONLY exact classical Earthly Branch relationships between two branches.
+ * Pairs with no classical relationship (e.g. `Tỵ` and `Mão`) ALWAYS return `hasAnyInteraction: false` and `labels: []`.
+ */
+export function describeExactBranchPairRelation(b1: string, b2: string): ExactBranchPairRelations {
+  const i1 = branchIdx(b1);
+  const i2 = branchIdx(b2);
+  if (i1 < 0 || i2 < 0) {
+    return {
+      lucXung: false,
+      lucHop: false,
+      banTamHopElement: null,
+      tuongHinhTyMao: false,
+      tuHinh: false,
+      banTamHinh: false,
+      lucHai: false,
+      lucPha: false,
+      labels: [],
+      hasAnyInteraction: false,
+    };
+  }
+  const pk = pairKey(i1, i2);
+  const lucXung = Math.abs(i1 - i2) === 6;
+  const lucHop = LUC_HOP.has(pk);
+  let banTamHopElement: ElementVi | null = null;
+  if (i1 !== i2 && i1 % 4 === i2 % 4) {
+    const grp = TAM_HOP_GROUPS.find((g) => g.branches.includes(b1) && g.branches.includes(b2));
+    banTamHopElement = grp?.elementVi ?? null;
+  }
+  const tuongHinhTyMao = (b1 === 'Tý' && b2 === 'Mão') || (b1 === 'Mão' && b2 === 'Tý');
+  const tuHinh = i1 === i2 && SELF_HINH.has(i1);
+  const banTamHinh = i1 !== i2 && PARTIAL_TAM_HINH_PAIRS.has(pk);
+  const lucHai = HAI_PAIRS.has(pk);
+  const lucPha = PHA_PAIRS.has(pk);
+
+  const labels: string[] = [];
+  if (lucXung) labels.push(`lục xung ${b1}–${b2}`);
+  if (tuongHinhTyMao) labels.push(`tương hình ${b1}–${b2}`);
+  if (tuHinh) labels.push(`tự hình ${b1}–${b2}`);
+  if (banTamHinh) labels.push(`bán hình ${b1}–${b2}`);
+  if (lucHop) labels.push(`lục hợp ${b1}–${b2}`);
+  if (banTamHopElement) labels.push(`bán tam hợp ${banTamHopElement} ${b1}–${b2}`);
+  if (lucHai) labels.push(`lục hại ${b1}–${b2}`);
+  if (lucPha) labels.push(`lục phá ${b1}–${b2}`);
+
+  return {
+    lucXung,
+    lucHop,
+    banTamHopElement,
+    tuongHinhTyMao,
+    tuHinh,
+    banTamHinh,
+    lucHai,
+    lucPha,
+    labels,
+    hasAnyInteraction: labels.length > 0,
+  };
+}
+
+interface PillarBranchInteractionSummary {
+  readonly definiteHarm: boolean;
+  readonly partialTamHinh: boolean;
+  readonly hasHop: boolean;
+  readonly hasFullTamHop: boolean;
+  readonly fullTamHopLabels: readonly string[];
+  readonly hasHaiOrPha: boolean;
+  readonly harmLabels: readonly string[];
+  readonly hopLabels: readonly string[];
+  readonly haiPhaLabels: readonly string[];
+  readonly partialHinhLabels: readonly string[];
+}
+
+function analyzeExactPillarBranchHits(
+  pillars: readonly ZbzqPillarInput[],
+  targetIdx: 1 | 2,
+): PillarBranchInteractionSummary {
+  const all = pillars.map((p) => p.branchVi);
+  const roles = ['năm', 'tháng', 'ngày', 'giờ'];
+  const target = all[targetIdx] ?? '';
+  const tIdx = branchIdx(target);
+  if (tIdx < 0) {
+    return {
+      definiteHarm: false,
+      partialTamHinh: false,
+      hasHop: false,
+      hasFullTamHop: false,
+      fullTamHopLabels: [],
+      hasHaiOrPha: false,
+      harmLabels: [],
+      hopLabels: [],
+      haiPhaLabels: [],
+      partialHinhLabels: [],
+    };
+  }
+
+  const set = new Set(all);
+  const harmLabels: string[] = [];
+  const hopLabels: string[] = [];
+  const haiPhaLabels: string[] = [];
+  const partialHinhLabels: string[] = [];
+  const fullTamHopLabels: string[] = [];
+
+  for (const grp of TAM_HOP_GROUPS) {
+    if (grp.branches.includes(target) && grp.branches.every((b) => set.has(b))) {
+      fullTamHopLabels.push(`tam hợp ${grp.labelVi}`);
+      hopLabels.push(`tam hợp ${grp.labelVi}`);
+    }
+  }
+
+  const fullDanTyThan = ['Dần', 'Tỵ', 'Thân'].includes(target) && ['Dần', 'Tỵ', 'Thân'].every((b) => set.has(b));
+  const fullSuuTuatMui = ['Sửu', 'Tuất', 'Mùi'].includes(target) && ['Sửu', 'Tuất', 'Mùi'].every((b) => set.has(b));
+  if (fullDanTyThan) harmLabels.push('tam hình đủ bộ Dần–Tỵ–Thân');
+  if (fullSuuTuatMui) harmLabels.push('tam hình đủ bộ Sửu–Tuất–Mùi');
+
+  for (let i = 0; i < pillars.length; i++) {
+    if (i === targetIdx) continue;
+    const other = all[i] ?? '';
+    const rel = describeExactBranchPairRelation(target, other);
+    if (!rel.hasAnyInteraction) continue;
+    if (rel.lucXung) {
+      harmLabels.push(`lục xung giữa chi ${roles[targetIdx]} ${target} và chi ${roles[i]} ${other}`);
+    }
+    if (rel.tuongHinhTyMao) {
+      harmLabels.push(`tương hình Tý–Mão giữa chi ${roles[targetIdx]} ${target} và chi ${roles[i]} ${other}`);
+    }
+    if (rel.tuHinh) {
+      harmLabels.push(`tự hình ${target}–${other} giữa chi ${roles[targetIdx]} và chi ${roles[i]}`);
+    }
+    if (rel.banTamHinh && !fullDanTyThan && !fullSuuTuatMui) {
+      partialHinhLabels.push(`bán hình ${target}–${other} (chi ${roles[targetIdx]}–chi ${roles[i]})`);
+    }
+    if (rel.lucHop) {
+      hopLabels.push(`lục hợp ${target}–${other} (chi ${roles[targetIdx]}–chi ${roles[i]})`);
+    } else if (rel.banTamHopElement && fullTamHopLabels.length === 0) {
+      hopLabels.push(`bán tam hợp ${rel.banTamHopElement} ${target}–${other} (chi ${roles[targetIdx]}–chi ${roles[i]})`);
+    }
+    if (rel.lucHai) {
+      haiPhaLabels.push(`lục hại ${target}–${other} (chi ${roles[targetIdx]}–chi ${roles[i]})`);
+    }
+    if (rel.lucPha) {
+      haiPhaLabels.push(`lục phá ${target}–${other} (chi ${roles[targetIdx]}–chi ${roles[i]})`);
+    }
+  }
+
+  return {
+    definiteHarm: harmLabels.length > 0,
+    partialTamHinh: partialHinhLabels.length > 0,
+    hasHop: hopLabels.length > 0,
+    hasFullTamHop: fullTamHopLabels.length > 0,
+    fullTamHopLabels,
+    hasHaiOrPha: haiPhaLabels.length > 0,
+    harmLabels,
+    hopLabels,
+    haiPhaLabels,
+    partialHinhLabels,
+  };
+}
 
 interface MonthBranchAnalysis {
   readonly definiteHarm: boolean;
@@ -150,7 +361,14 @@ function analyzeMonthBranchHits(pillars: readonly ZbzqPillarInput[]): MonthBranc
   const target = all[1] ?? '';
   const tIdx = branchIdx(target);
   if (tIdx < 0) {
-    return { definiteHarm: false, partialTamHinh: false, hasHop: false, pureEarthTombClashOnly: false, harmLabels: [], hopLabels: [] };
+    return {
+      definiteHarm: false,
+      partialTamHinh: false,
+      hasHop: false,
+      pureEarthTombClashOnly: false,
+      harmLabels: [],
+      hopLabels: [],
+    };
   }
   const set = new Set(all);
   const harmLabels: string[] = [];
@@ -212,6 +430,214 @@ function analyzeMonthBranchHits(pillars: readonly ZbzqPillarInput[]): MonthBranc
   };
 }
 
+// ===========================================================================
+// ACTIVE ĐẠI VẬN & PHÙ ỨC DỤNG THẦN HELPERS
+// ===========================================================================
+
+interface ResolvedActiveDaiVan {
+  readonly labelVi: string;
+  readonly stemVi: string;
+  readonly branchVi: string;
+  readonly startAge?: number | undefined;
+  readonly endAge?: number | undefined;
+  readonly tenGodVi: string;
+}
+
+function parseCanChiPair(label: string): { stemVi: string; branchVi: string } | null {
+  const parts = label.trim().split(/\s+/);
+  if (parts.length < 2) return null;
+  const s = parts[0]!;
+  const b = parts[1]!;
+  if (stemIdx(s) < 0 || branchIdx(b) < 0) return null;
+  return { stemVi: s, branchVi: b };
+}
+
+function resolveActiveDaiVan(bazi: ZbzqBaziInput | undefined, dmStem: string): ResolvedActiveDaiVan | null {
+  if (!bazi) return null;
+  const raw = bazi.activeDaiVan;
+  let stemVi = raw?.stemVi?.trim() ?? '';
+  let branchVi = raw?.branchVi?.trim() ?? '';
+  let labelVi = raw?.labelVi?.trim() ?? '';
+  const startAge = raw?.startAge;
+  const endAge = raw?.endAge;
+  let tenGodVi = raw?.tenGodVi?.trim() ?? '';
+
+  if ((!stemVi || !branchVi) && labelVi) {
+    const parsed = parseCanChiPair(labelVi);
+    if (parsed) {
+      stemVi = parsed.stemVi;
+      branchVi = parsed.branchVi;
+    }
+  }
+
+  // Safe structural fallback when raw bundle.bazi is passed directly in tests
+  if (!stemVi || !branchVi) {
+    const lnRecord = bazi.luuNien as unknown as Record<string, unknown> | null | undefined;
+    const activePillar = lnRecord?.activeDaiVanPillar as
+      | { readonly stemVi?: string; readonly branchVi?: string; readonly labelVi?: string }
+      | undefined;
+    if (activePillar?.stemVi && activePillar?.branchVi) {
+      stemVi = activePillar.stemVi;
+      branchVi = activePillar.branchVi;
+      labelVi = activePillar.labelVi ?? `${stemVi} ${branchVi}`;
+    }
+  }
+
+  if (!stemVi || !branchVi || stemIdx(stemVi) < 0 || branchIdx(branchVi) < 0) return null;
+  if (!labelVi) labelVi = `${stemVi} ${branchVi}`;
+  if (!tenGodVi && dmStem) tenGodVi = computeTenGod(dmStem, stemVi);
+
+  return { labelVi, stemVi, branchVi, startAge, endAge, tenGodVi };
+}
+
+function resolveCleanPhuUcNote(bazi: ZbzqBaziInput | undefined): string {
+  const raw =
+    typeof bazi?.phuUcDungThanVi === 'string'
+      ? bazi.phuUcDungThanVi.trim()
+      : typeof (bazi as unknown as Record<string, unknown>)?.phuUcDungThan === 'object' &&
+          (bazi as unknown as { phuUcDungThan?: { summaryVi?: string } }).phuUcDungThan?.summaryVi
+        ? String((bazi as unknown as { phuUcDungThan?: { summaryVi?: string } }).phuUcDungThan?.summaryVi).trim()
+        : '';
+  if (!raw || /Tử\s+Vi|Tân\s+Biên/i.test(raw)) return '';
+  return raw
+    .replace(/^Thông Quan Phù Ức:\s*/i, 'trục Phù Ức thông quan ')
+    .replace(/^Phù Ức\s*\([^)]+\):\s*/i, 'trục Phù Ức ')
+    .replace(/\.+$/, '');
+}
+
+/**
+ * Builds a concise, classically verified transition sentence analyzing the active Đại Vận
+ * against Natal Pillars, Điều Hậu stems, and (optionally) the active Lưu Niên Can-Chi.
+ */
+function buildActiveDaiVanTransitionVi(
+  bazi: ZbzqBaziInput,
+  dmStem: string,
+  pillars: readonly [ZbzqPillarInput, ZbzqPillarInput, ZbzqPillarInput, ZbzqPillarInput],
+  annual?: ResolvedBaziAnnualCanChi | null,
+): string {
+  const dv = resolveActiveDaiVan(bazi, dmStem);
+  if (!dv) return '';
+
+  const [, mo, dy, hr] = pillars;
+  const natalBranches = pillars.map((p) => p.branchVi);
+  const cues: string[] = [];
+
+  // 1. Điều Hậu match brought by active Đại Vận
+  const dieuHauStems = Array.isArray(bazi.dieuHauGodsVi)
+    ? bazi.dieuHauGodsVi.filter((s): s is string => typeof s === 'string' && stemIdx(s) >= 0)
+    : [];
+  const dvMainHidden = HIDDEN_STEMS_BY_BRANCH[dv.branchVi]?.[0]?.stemVi ?? '';
+  const dvDieuHauMatches = dieuHauStems.filter((s) => s === dv.stemVi || s === dvMainHidden);
+  if (dvDieuHauMatches.length > 0) {
+    cues.push(`đưa trực tiếp khí điều hậu ${dvDieuHauMatches.join(', ')} vào trục vận`);
+  }
+
+  // 2. Direct clash or tam-hợp completion with Natal Pillars
+  if (isBranchClash(dv.branchVi, mo.branchVi)) {
+    cues.push(`tạo lục xung ${mo.branchVi}–${dv.branchVi} trực tiếp vào trụ tháng ${mo.stemVi} ${mo.branchVi} (đề cương của lá số)`);
+  } else if (isBranchClash(dv.branchVi, dy.branchVi)) {
+    cues.push(`tạo lục xung ${dy.branchVi}–${dv.branchVi} chạm trụ ngày ${dy.stemVi} ${dy.branchVi}`);
+  }
+
+  // Check Tam Hợp completion or reinforcement across Natal + Đại Vận
+  const withDvSet = new Set([...natalBranches, dv.branchVi]);
+  for (const grp of TAM_HOP_GROUPS) {
+    if (grp.branches.includes(dv.branchVi) && grp.branches.every((b) => withDvSet.has(b))) {
+      const natalCount = grp.branches.filter((b) => natalBranches.includes(b)).length;
+      if (natalCount >= 2) {
+        cues.push(
+          natalCount === 3
+            ? `gia cố thế tam hợp ${grp.labelVi} đã sẵn có trong tứ trụ`
+            : `hội đủ tam hợp ${grp.labelVi} cùng địa chi nguyên cục`,
+        );
+      }
+    }
+  }
+
+  // Check Đại Vận stem checking natal Thất Sát (Thực Thần chế Sát) or binding key stem
+  const moStemGod = mo.tenGodStemVi;
+  if (dv.tenGodVi === 'Thực Thần' && moStemGod === 'Thất Sát' && isStemOvercome(dv.stemVi, mo.stemVi)) {
+    cues.push(`can ${dv.stemVi} (${dv.tenGodVi}) giúp tiết chế bớt sức ép của Thất Sát ${mo.stemVi}`);
+  }
+
+  // 3. Interaction between active Đại Vận and Lưu Niên (e.g. Ngọ–Tuất bán tam hợp, Ngọ–Mùi lục hợp, Mão–Ngọ lục phá)
+  if (annual) {
+    const dvAnnualRel = describeExactBranchPairRelation(dv.branchVi, annual.branchVi);
+    if (dvAnnualRel.lucXung) {
+      cues.push(`xung trực tiếp với lưu niên ${annual.stemVi} ${annual.branchVi} (${dv.branchVi}–${annual.branchVi})`);
+    } else if (dvAnnualRel.lucHop) {
+      cues.push(`tạo lục hợp ${dv.branchVi}–${annual.branchVi} với lưu niên ${annual.targetYear}`);
+    } else if (dvAnnualRel.banTamHopElement) {
+      cues.push(`phối lưu niên ${annual.stemVi} ${annual.branchVi} thành bán tam hợp ${dvAnnualRel.banTamHopElement} (${dv.branchVi}–${annual.branchVi})`);
+    } else if (dvAnnualRel.lucPha) {
+      cues.push(`gặp thế lục phá ${dv.branchVi}–${annual.branchVi} khi đối chiếu với lưu niên ${annual.targetYear}`);
+    }
+  }
+
+  // Also check Hour clash only if no stronger natal cue was already emitted
+  if (cues.length === 0 && isBranchClash(dv.branchVi, hr.branchVi)) {
+    cues.push(`tạo lục xung ${hr.branchVi}–${dv.branchVi} với trụ giờ ${hr.stemVi} ${hr.branchVi}`);
+  }
+
+  const metaParts: string[] = [];
+  if (typeof dv.startAge === 'number' && typeof dv.endAge === 'number') {
+    metaParts.push(`tuổi ${dv.startAge}–${dv.endAge}`);
+  }
+  if (dv.tenGodVi) metaParts.push(dv.tenGodVi);
+  const metaTag = metaParts.length > 0 ? ` (${metaParts.join(' · ')})` : '';
+  if (cues.length === 0) {
+    return `Đặt trên nền đại vận ${dv.labelVi}${metaTag}, nhịp chuyển dịch của năm chịu chi phối trực tiếp bởi trục ngũ hành đang hành vận.`;
+  }
+  return `Trên nền đại vận ${dv.labelVi}${metaTag}, vận trình ${cues.slice(0, 2).join(', đồng thời ')}.`;
+}
+
+// ===========================================================================
+// CLASSICAL HÁN-VIỆT GLOSSER FOR CÙNG THÔNG BẢO GIÁM
+// ===========================================================================
+
+function glossClassicalBaziFormula(rawSummary: string): string {
+  if (!rawSummary) return '';
+  let out = rawSummary.trim().replace(/\.+$/, '');
+  const fullFormulas: ReadonlyArray<readonly [RegExp, string]> = [
+    [
+      /Trường Sinh thu lão thủy hồng,\s*chuyên dụng Mậu Thổ đê phòng,\s*Đinh chế Canh/gi,
+      'gặp khí Trường Sinh đầu thu khi dòng nước lớn dễ tràn (lão thủy hồng), ưu tiên Mậu Thổ làm bờ đê dẫn dòng và Đinh Hỏa luyện bớt khí Kim lạnh của Canh',
+    ],
+    [
+      /Kiến Lộc hỏa vượng,\s*dụng Nhâm Canh điều tiết kiêm Giáp tồn nguyên/gi,
+      'gặp thế Kiến Lộc khi hỏa khí đang cực vượng, cần Nhâm Thủy và Canh Kim tiết giảm sức nóng đồng thời giữ Giáp Mộc nuôi nguồn',
+    ],
+    [
+      /Thiên Tài vượng cực,\s*dụng Nhâm Thủy sinh hợp giải nguy,\s*Giáp phụ/gi,
+      'có khí Mộc Thiên Tài vượng mạnh, cần Nhâm Thủy điều hòa dòng khí kết hợp Giáp Mộc trợ lực',
+    ],
+    [
+      /Thương Quan thủy hàn,\s*tiên Nhâm thanh tẩy,\s*hậu Bính Hỏa ôn kim/gi,
+      'gặp thế Thương Quan mùa đông nước lạnh, trước cần Nhâm Thủy gột rửa cho Kim thêm sáng, sau cần Bính Hỏa sưởi ấm',
+    ],
+  ];
+  for (const [pattern, replacement] of fullFormulas) {
+    if (pattern.test(out)) {
+      return out.replace(pattern, replacement);
+    }
+  }
+  const phraseGlosses: ReadonlyArray<readonly [RegExp, string]> = [
+    [/thu lão thủy hồng/gi, 'đầu thu dòng nước lớn dễ tràn (lão thủy hồng)'],
+    [/(?<!\()lão thủy hồng(?!\))/gi, 'dòng nước lớn dễ tràn (lão thủy hồng)'],
+    [/đê phòng/gi, 'làm bờ đê điều dẫn dòng nước'],
+    [/tồn nguyên/gi, 'nuôi giữ nguồn sinh'],
+    [/thanh tẩy/gi, 'gột rửa làm trong sáng khí chất'],
+    [/ôn kim/gi, 'sưởi ấm khí Kim'],
+    [/thủy hàn/gi, 'nước mùa lạnh cần hơi ấm điều hòa'],
+    [/hỏa viêm/gi, 'hỏa khí quá nóng cần Thủy điều tiết'],
+    [/thổ táo/gi, 'thổ khí khô nóng cần Thủy nhuận ẩm'],
+  ];
+  for (const [pattern, replacement] of phraseGlosses) {
+    out = out.replace(pattern, replacement);
+  }
+  return out;
+}
+
 type RootLevel = 'trong_can' | 'khinh_can' | 'vo_can';
 
 function classifyDayMasterRoots(
@@ -228,7 +654,7 @@ function classifyDayMasterRoots(
       heavyBranches.push(b);
       continue;
     }
-    // ZBZQ L78 explicit exclusions: Ất at Tuất & Đinh at Sửu are NOT roots
+    // Classical exclusions: Ất at Tuất & Đinh at Sửu are NOT roots
     if ((dmStem === 'Ất' && b === 'Tuất') || (dmStem === 'Đinh' && b === 'Sửu')) continue;
     if (YIN_CS_LIGHT_ROOT[dmStem] === b) {
       lightBranches.push(b);
@@ -264,6 +690,22 @@ function hasHiddenGodInPillars(
   gods: readonly string[],
 ): boolean {
   return pillars.some((p) => getHiddenStems(p, dmStem).some((h) => gods.includes(h.tenGodVi)));
+}
+
+function collectHiddenGodLocations(
+  pillars: readonly ZbzqPillarInput[],
+  dmStem: string,
+  gods: readonly string[],
+): string[] {
+  const labels: string[] = [];
+  for (const p of pillars) {
+    for (const h of getHiddenStems(p, dmStem)) {
+      if (gods.includes(h.tenGodVi)) {
+        labels.push(`${h.stemVi} tại chi ${p.branchVi}`);
+      }
+    }
+  }
+  return [...new Set(labels)];
 }
 
 type KnownStrengthClass = 'THAN_VUONG' | 'THAN_NHUOC' | 'CAN_BANG';
@@ -319,8 +761,8 @@ export function evaluateBaziSelf(
       'undetermined',
       'ZBZQ-DUNG-THAN',
       'Thiếu dữ kiện bốn trụ',
-      'Bát Tự chưa đủ dữ kiện bốn trụ và tàng can nguyệt lệnh để xác lập nền cách cục bản thân.',
-      'Cần đủ bốn trụ hợp lệ (có giờ sinh) và bảng tàng can chi tháng để đối chiếu độc lập.',
+      'Bát Tự chưa đủ bốn trụ hợp lệ để xác lập cách cục nguyệt lệnh và nền khí chất bản thân.',
+      'Cần đủ bốn trụ hợp lệ (có giờ sinh) để đối chiếu độc lập.',
       'chưa đủ bốn trụ hợp lệ',
     );
   }
@@ -345,8 +787,8 @@ export function evaluateBaziSelf(
       'undetermined',
       'ZBZQ-DUNG-THAN',
       'Thiếu tàng can nguyệt lệnh',
-      `Bát Tự chưa đủ dữ kiện bốn trụ và tàng can nguyệt lệnh tại trụ tháng ${mo.stemVi} ${mo.branchVi} để xác lập nền cách cục bản thân.`,
-      'Cần đủ bốn trụ hợp lệ (có giờ sinh) và bảng tàng can chi tháng để đối chiếu độc lập.',
+      `Trụ tháng ${mo.stemVi} ${mo.branchVi} thiếu dữ kiện tàng can chính nên chưa đủ căn cứ xác lập nền cách cục Bát Tự.`,
+      'Cần đủ bốn trụ hợp lệ kèm tàng can chi tháng để đối chiếu.',
       `trụ tháng ${mo.stemVi} ${mo.branchVi} thiếu tàng can chính`,
     );
   }
@@ -373,6 +815,8 @@ export function evaluateBaziSelf(
   const baseAnchor = `nhật chủ ${dmStem} (${strengthLabelVi}), trụ tháng ${mo.stemVi} ${mo.branchVi} (${main.stemVi} · ${god})`;
   const hasTaiRoot = hasHiddenGodInPillars(bazi.pillars, dmStem, ['Chính Tài', 'Thiên Tài']);
   const hasAnRoot = hasHiddenGodInPillars(bazi.pillars, dmStem, ['Chính Ấn', 'Thiên Ấn']);
+  const phuUcNote = resolveCleanPhuUcNote(bazi);
+  const phuUcTail = phuUcNote ? ` Xét thêm cân bằng ngũ hành, ${phuUcNote}.` : '';
 
   // Prio 2: Complex clash + hop or partial tam hình on month branch
   if ((mh.definiteHarm && mh.hasHop) || mh.partialTamHinh) {
@@ -387,8 +831,8 @@ export function evaluateBaziSelf(
       'undetermined',
       'ZBZQ-HINH-XUNG',
       'Tương tác hình xung xen hội hợp tại nguyệt lệnh',
-      `Bát Tự (nhật chủ ${dmStem} · ${strengthLabelVi}, trụ tháng ${mo.stemVi} ${mo.branchVi} bản khí ${main.stemVi} · ${god}) có tương tác phức hợp (${interactionDetail}) cùng chạm chi tháng. Theo phép giải hình xung trong Tử Bình Chân Thuyên, cần cân nhắc vị trí và lực giải sâu hơn nên chưa chốt một chiều đơn tuyến.`,
-      'Nếu trụ giờ không còn tạo hội hợp/bán hình xen kẽ với xung/hình chi tháng, nhận định sẽ tách rõ sang ổn định hoặc trắc trở.',
+      `Nhật chủ ${dmStem} (${strengthLabelVi}) sinh trụ tháng ${mo.stemVi} ${mo.branchVi} (bản khí ${main.stemVi} · ${god}) gặp tương tác hai chiều (${interactionDetail}) cùng tác động vào chi tháng; vì lực xung và lực hợp đan xen nên khí chất mang sắc thái vừa linh hoạt vừa dễ dao động theo hoàn cảnh.${phuUcTail}`,
+      'Nếu chi giờ không còn tạo hội hợp hoặc bán hình xen kẽ với xung/hình chi tháng, chiều ổn định hay biến động sẽ tách rõ hơn.',
       `${baseAnchor}, ${interactionDetail}`,
       interactionFactIds,
     );
@@ -414,8 +858,8 @@ export function evaluateBaziSelf(
       'friction',
       'ZBZQ-DUNG-THAN',
       `Dụng thần tạp (${tapPair} đồng thấu vô cứu)`,
-      `Bát Tự (nhật chủ ${dmStem}, chi tháng ${mo.branchVi}) có hai tàng can tương khắc trong nguyệt lệnh cùng thấu lộ trên thiên can (${tapPair}) mà thiếu thần cứu ứng; theo mục Luận dụng thần thuần tạp và Luận tạp khí, nền khí chất dễ giằng co mục tiêu và cần rèn kỷ luật ưu tiên rõ ràng.`,
-      'Nếu một trong hai tàng can tương khắc không thấu can, hoặc xuất hiện thập thần hóa giải/cứu ứng ở trụ giờ, trạng thái hỗn tạp này sẽ đổi.',
+      `Nhật chủ ${dmStem} với chi tháng ${mo.branchVi} đồng thời lộ hai tàng can tương khắc (${tapPair}) trên thiên can mà thiếu thần cứu ứng; theo phép luận dụng thần thuần tạp của Tử Bình Chân Thuyên, nội tâm dễ giằng co giữa hai hướng ưu tiên và cần rèn kỷ luật chọn trọng tâm rõ ràng.${phuUcTail}`,
+      'Nếu một trong hai tàng can tương khắc không lộ can, hoặc xuất hiện thập thần hóa giải ở trụ giờ, thế giằng co này sẽ đổi.',
       `${baseAnchor}, đồng thấu ${tapPair} vô cứu`,
     );
   }
@@ -429,13 +873,13 @@ export function evaluateBaziSelf(
       'undetermined',
       'ZBZQ-DUNG-THAN',
       'Dụng thần biến hóa tại nguyệt lệnh',
-      `Bát Tự có nhật chủ ${dmStem} (${strengthLabelVi}), chi tháng ${mo.branchVi} không thấu bản khí ${main.stemVi} (${god}) mà thấu tàng can phụ — thuộc diện dụng thần biến hóa trong Tử Bình Chân Thuyên, chưa chốt một chiều bản thân đơn tuyến.`,
+      `Nhật chủ ${dmStem} (${strengthLabelVi}) có chi tháng ${mo.branchVi} không thấu bản khí ${main.stemVi} (${god}) mà lộ tàng can phụ — thuộc thế dụng thần biến hóa theo Tử Bình Chân Thuyên, biểu hiện khí chất đa diện và linh hoạt chuyển vai theo giai đoạn vận trình.${phuUcTail}`,
       'Nếu bản khí chi tháng thấu lộ hoặc toàn cục quy về một cách thuần nhất theo giờ sinh, trạng thái biến hóa này sẽ đổi.',
       `${baseAnchor}, tàng can phụ thấu can`,
     );
   }
 
-  // Prio 5: Unresolved month-branch hình/xung (except pure Four-Tomb Earth self-clash with exposed Earth main, L226)
+  // Prio 5: Unresolved month-branch hình/xung (except pure Four-Tomb Earth self-clash with exposed Earth main)
   const mainEl = main.elementVi ?? STEM_ELEMENT[main.stemVi];
   if (mh.definiteHarm && !mh.hasHop && !(mh.pureEarthTombClashOnly && mainEl === 'Thổ' && mainExposed)) {
     return make(
@@ -443,8 +887,8 @@ export function evaluateBaziSelf(
       'friction',
       'ZBZQ-HINH-XUNG',
       'Hình/xung trực tiếp vào nguyệt lệnh vô giải',
-      `Bát Tự (nhật chủ ${dmStem}, trụ tháng ${mo.stemVi} ${mo.branchVi} · ${god}) gặp ${mh.harmLabels[0]} đánh trực tiếp vào nguyệt lệnh mà không có lục hợp/tam hợp giải trừ; theo Tử Bình Chân Thuyên, xung/hình vào đề cương là yếu tố phá cách khiến nhịp tự chủ và định hướng dễ biến động.`,
-      'Nếu có lục hợp/tam hợp giải xung ở trụ giờ, hoặc trường hợp tứ mộ Thổ thấu thanh chỉ xung động Thổ (L226), nhận định phá cách này sẽ đổi.',
+      `Nhật chủ ${dmStem} (${strengthLabelVi}) lấy trụ tháng ${mo.stemVi} ${mo.branchVi} (${god}) làm trục gốc nhưng gặp ${mh.harmLabels[0]} không có lục hợp hay tam hợp hóa giải; xung hình đánh thẳng vào đề cương khiến nhịp tự chủ và định hướng dài hạn dễ phát sinh xáo trộn cần chủ động giữ ổn định.${phuUcTail}`,
+      'Nếu có lục hợp hoặc tam hợp giải xung ở trụ giờ, hoặc thuộc trường hợp tứ mộ Thổ thấu thanh chỉ xung động Thổ, nhận định phá cách này sẽ đổi.',
       `${baseAnchor}, gặp ${mh.harmLabels[0]}`,
       interactionFactIds,
     );
@@ -458,14 +902,14 @@ export function evaluateBaziSelf(
     ) {
       const detailVi = hasGod('Thương Quan')
         ? 'gặp Thương Quan lộ can thiếu Ấn cứu ứng'
-        : 'hỗn Thất Sát thiếu hợp/chế thủ thanh';
+        : 'hỗn Thất Sát thiếu hợp hoặc chế thủ thanh';
       return make(
         'ZBZQ-BAN-THAN-CHINH-QUAN-BAI',
         'friction',
         'ZBZQ-DUNG-THAN',
         `Cách Chính Quan phá cách (${detailVi})`,
-        `Bát Tự (nhật chủ ${dmStem}, nguyệt lệnh Chính Quan tại ${mo.branchVi}) gặp yếu tố phá cách (${detailVi}) thiếu thần cứu ứng; theo Luận chính quan và Thành bại cứu ứng, bên trong dễ có lực giằng co giữa nguyên tắc và xung lực phản biện.`,
-        'Nếu trụ giờ lộ Chính/Thiên Ấn để hóa Thương hộ Quan, hoặc hợp/chế bớt Thất Sát để thủ thanh, hướng nhận định sẽ đổi.',
+        `Nhật chủ ${dmStem} với nguyệt lệnh Chính Quan tại ${mo.branchVi} gặp yếu tố phá cách (${detailVi}) mà thiếu thần cứu ứng; bên trong dễ nảy sinh lực giằng co giữa chuẩn mực kỷ luật và xung lực phản biện.${phuUcTail}`,
+        'Nếu trụ giờ lộ Chính Ấn hoặc Thiên Ấn để hóa Thương hộ Quan, hoặc hợp/chế bớt Thất Sát, hướng nhận định sẽ đổi.',
         `${baseAnchor}, ${detailVi}`,
       );
     }
@@ -486,8 +930,8 @@ export function evaluateBaziSelf(
         'steady',
         'ZBZQ-DUNG-THAN',
         `Cách Chính Quan thành cách (${supportVi} trợ hộ)`,
-        `Bát Tự (nhật chủ ${dmStem} có căn ${rootLabelVi}, nguyệt lệnh Chính Quan tại ${mo.branchVi}) có ${supportVi} trợ hộ, không hỗn Thất Sát hay gặp Thương Quan phá và không bị hình/xung chi tháng — đủ thế thành cách thiên về kỷ luật nội tại và nền tảng vững.`,
-        'Nếu xuất hiện Thương Quan lộ can, hỗn Thất Sát, Chính Quan bị can khác hợp khứ, nhật chủ vô căn hoặc chi tháng bị hình/xung, thế thành cách sẽ đổi.',
+        `Nhật chủ ${dmStem} có ${rootLabelVi}, nguyệt lệnh Chính Quan tại ${mo.branchVi} được ${supportVi} trợ hộ, sạch Thương Quan lẫn Thất Sát và chi tháng yên ổn — lập thành Chính Quan cách thiên về kỷ luật nội tại và nền tảng vững chãi.${phuUcTail}`,
+        'Nếu xuất hiện Thương Quan lộ can, hỗn Thất Sát, Chính Quan bị hợp trói, nhật chủ vô căn hoặc chi tháng gặp hình/xung, thế thành cách sẽ đổi.',
         `${baseAnchor}, ${supportVi} trợ hộ`,
       );
     }
@@ -508,7 +952,7 @@ export function evaluateBaziSelf(
         'friction',
         'ZBZQ-DUNG-THAN',
         `Cách Ấn lệch cân bằng (${detailVi})`,
-        `Bát Tự (nhật chủ ${dmStem} · ${strengthLabelVi}, nguyệt lệnh ${god} tại ${mo.branchVi}) rơi vào nhánh lệch cân bằng của cách Ấn (${detailVi}); theo Luận ấn thụ và Cách cục cao đê, nội lực dễ bị phân tán hoặc căng cứng quá mức nếu thiếu điểm tiết điều.`,
+        `Nhật chủ ${dmStem} (${strengthLabelVi}) với nguyệt lệnh ${god} tại ${mo.branchVi} rơi vào thế lệch cân bằng của cách Ấn (${detailVi}); nội lực dễ bị phân tán hoặc căng cứng quá mức nếu thiếu kênh tiết điều phù hợp.${phuUcTail}`,
         'Nếu có Tỷ/Kiếp giải Tài (khi Thân Nhược) hoặc Thực/Thương tiết tú (khi Thân Vượng lộ Sát), hướng nhận định sẽ đổi.',
         `${baseAnchor}, ${detailVi}`,
       );
@@ -523,7 +967,7 @@ export function evaluateBaziSelf(
         'steady',
         'ZBZQ-DUNG-THAN',
         `Cách Ấn thành cách (${modeVi})`,
-        `Bát Tự (nhật chủ ${dmStem} · ${strengthLabelVi}, nguyệt lệnh ${god} tại ${mo.branchVi}) đủ thế ${modeVi}, không bị Tài phá Ấn hay Thất Sát làm loạn và chi tháng yên ổn — nghiêng về nền tảng trầm tĩnh, có sức tích lũy và tiết độ rõ.`,
+        `Nhật chủ ${dmStem} (${strengthLabelVi}) với nguyệt lệnh ${god} tại ${mo.branchVi} đủ thế ${modeVi}, sạch Tài phá Ấn lẫn Thất Sát và chi tháng yên ổn — thiên về khí chất trầm tĩnh, có sức tích lũy và tiết độ rõ ràng.${phuUcTail}`,
         'Nếu lộ Tài tinh phá Ấn (khi Thân Nhược), hỗn Thất Sát hoặc chi tháng gặp hình/xung vô giải, thế thành cách này sẽ đổi.',
         `${baseAnchor}, ${modeVi}`,
       );
@@ -544,7 +988,7 @@ export function evaluateBaziSelf(
         'friction',
         'ZBZQ-LUAN-TAI',
         `Cách Tài phá cách (${detailVi})`,
-        `Bát Tự (nhật chủ ${dmStem} · ${strengthLabelVi}, nguyệt lệnh ${god} tại ${mo.branchVi}) gặp thế ${detailVi}; theo Luận tài và Thành bại cứu ứng, áp lực bên ngoài dễ vượt sức gồng gánh nếu thiếu chỗ tựa và nhịp phân bổ hợp lý.`,
+        `Nhật chủ ${dmStem} (${strengthLabelVi}) với nguyệt lệnh ${god} tại ${mo.branchVi} rơi vào thế ${detailVi}; áp lực bên ngoài dễ vượt quá sức gồng gánh nếu thiếu chỗ tựa và nhịp phân bổ hợp lý.${phuUcTail}`,
         'Nếu trụ giờ bổ sung Thực Thần chế Sát hoặc Ấn/Tỷ Kiếp trợ thân đủ lực, hướng trắc trở này sẽ đổi.',
         `${baseAnchor}, ${detailVi}`,
       );
@@ -562,7 +1006,7 @@ export function evaluateBaziSelf(
         'steady',
         'ZBZQ-LUAN-TAI',
         `Cách Tài thành cách (${modeVi})`,
-        `Bát Tự (nhật chủ ${dmStem} · ${strengthLabelVi}, nguyệt lệnh ${god} tại ${mo.branchVi}) đủ thế ${modeVi}, sạch Thất Sát và không hình/xung chi tháng — nghiêng về cốt cách thực tế, tự chủ và giữ nhịp ổn định.`,
+        `Nhật chủ ${dmStem} (${strengthLabelVi}) với nguyệt lệnh ${god} tại ${mo.branchVi} lập thành thế ${modeVi}, sạch Thất Sát và chi tháng yên ổn — nghiêng về cốt cách thực tế, tự chủ và giữ nhịp vững vàng.${phuUcTail}`,
         'Nếu sức thân giảm xuống Thân Nhược, lộ Thất Sát vô chế hoặc chi tháng bị hình/xung, thế thành cách này sẽ đổi.',
         `${baseAnchor}, ${modeVi}`,
       );
@@ -584,8 +1028,8 @@ export function evaluateBaziSelf(
         'friction',
         'ZBZQ-DUNG-THAN',
         `Cách Thực Thần phá cách (${detailVi})`,
-        `Bát Tự (nhật chủ ${dmStem}, nguyệt lệnh Thực Thần tại ${mo.branchVi}) gặp thế ${detailVi}; theo Luận thực thần và Thành bại cứu ứng, mạch biểu đạt và tự chủ dễ bị cản nhịp hoặc phân tán áp lực.`,
-        'Nếu có Tài tinh thanh thuần chế Thiên Ấn (và không kèm Thất Sát), hoặc bỏ Thất Sát khỏi bộ Tài–Thực, nhận định sẽ đổi.',
+        `Nhật chủ ${dmStem} với nguyệt lệnh Thực Thần tại ${mo.branchVi} gặp thế ${detailVi}; mạch biểu đạt và tự chủ dễ bị cản nhịp hoặc phân tán bởi áp lực chéo.${phuUcTail}`,
+        'Nếu có Tài tinh thanh thuần chế Thiên Ấn (không kèm Thất Sát), hoặc bỏ Thất Sát khỏi bộ Tài–Thực, nhận định sẽ đổi.',
         `${baseAnchor}, ${detailVi}`,
       );
     }
@@ -601,7 +1045,7 @@ export function evaluateBaziSelf(
         'steady',
         'ZBZQ-DUNG-THAN',
         'Thực Thần sinh Tài có căn',
-        `Bát Tự (nhật chủ ${dmStem} · ${strengthLabelVi}, nguyệt lệnh Thực Thần tại ${mo.branchVi}) phối Tài lộ có căn, không gặp Thiên Ấn hay Thất Sát và chi tháng yên — nghiêng về khí chất điềm đạm, bền sức và biết chuyển hóa năng lực thành giá trị thực.`,
+        `Nhật chủ ${dmStem} (${strengthLabelVi}) với nguyệt lệnh Thực Thần tại ${mo.branchVi} phối Tài lộ có căn, sạch Thiên Ấn lẫn Thất Sát và chi tháng yên ổn — thiên về khí chất điềm đạm, bền sức và biết chuyển hóa năng lực thành giá trị thực.${phuUcTail}`,
         'Nếu lộ Thiên Ấn đoạt Thực, lộ Thất Sát hoặc sức thân chuyển sang Thân Nhược thiếu căn, hướng thuận này sẽ đổi.',
         `${baseAnchor}, Thực Thần sinh Tài có căn`,
       );
@@ -622,7 +1066,7 @@ export function evaluateBaziSelf(
         'friction',
         'ZBZQ-DUNG-THAN',
         `Cách Thất Sát vô chế (${detailVi})`,
-        `Bát Tự (nhật chủ ${dmStem} · ${strengthLabelVi}, nguyệt lệnh Thất Sát tại ${mo.branchVi}) rơi vào thế Sát thiếu chế hóa (${detailVi}); theo Luận thiên quan, nội tâm và sức chịu tải dễ căng thẳng nếu không đặt ranh giới giảm áp lực.`,
+        `Nhật chủ ${dmStem} (${strengthLabelVi}) với nguyệt lệnh Thất Sát tại ${mo.branchVi} rơi vào thế Sát thiếu chế hóa (${detailVi}); nội tâm và sức chịu tải dễ căng thẳng kéo dài nếu không đặt ranh giới giảm áp lực.${phuUcTail}`,
         'Nếu có Thực Thần chế Sát (khi thân đủ sức) hoặc Ấn tinh hóa Sát trợ thân mà sạch Tài, hướng trắc trở này sẽ đổi.',
         `${baseAnchor}, ${detailVi}`,
       );
@@ -644,14 +1088,14 @@ export function evaluateBaziSelf(
         'steady',
         'ZBZQ-DUNG-THAN',
         `Cách Thất Sát thành cách (${modeVi})`,
-        `Bát Tự (nhật chủ ${dmStem} · ${strengthLabelVi}, nguyệt lệnh Thất Sát tại ${mo.branchVi}) có thế ${modeVi} rõ ràng và chi tháng không hình/xung — nghiêng về bản lĩnh chịu áp lực, biết chuyển thử thách thành kỷ luật hành động.`,
+        `Nhật chủ ${dmStem} (${strengthLabelVi}) với nguyệt lệnh Thất Sát tại ${mo.branchVi} lập thành thế ${modeVi} rõ ràng trên nền chi tháng yên ổn — thiên về bản lĩnh chịu áp lực, biết chuyển thử thách thành kỷ luật hành động.${phuUcTail}`,
         'Nếu lộ Tài tinh đảng Sát phá Thực/Ấn, hoặc chi tháng bị hình/xung, thế thành cách này sẽ đổi.',
         `${baseAnchor}, ${modeVi}`,
       );
     }
   }
 
-  // Prio 16 & 17: Thương Quan (preserves L176 Kim-Thủy Thương Quan exception!)
+  // Prio 16 & 17: Thương Quan (preserves Kim-Thủy Thương Quan exception!)
   if (god === 'Thương Quan') {
     if (
       (dmEl !== 'Kim' && hasGod('Chính Quan') && !hasGod('Chính Ấn', 'Thiên Ấn')) ||
@@ -669,8 +1113,8 @@ export function evaluateBaziSelf(
         'friction',
         'ZBZQ-THUONG-QUAN',
         `Cách Thương Quan phá cách (${detailVi})`,
-        `Bát Tự (nhật chủ ${dmStem} · ${dmEl ?? ''}, nguyệt lệnh Thương Quan tại ${mo.branchVi}) gặp thế ${detailVi}; theo Luận thương quan và Thành bại cứu ứng, cá tính bộc trực dễ cọ xát với khuôn khổ hoặc quá tải khi ôm nhiều áp lực cùng lúc.`,
-        'Nếu có Ấn tinh thông căn cứu ứng (hóa Thương bảo Quan/trợ thân), hoặc thuộc nhóm Kim Thủy Thương Quan điều hậu (L176), nhận định này sẽ đổi.',
+        `Nhật chủ ${dmStem} (${dmEl ?? ''}, ${strengthLabelVi}) với nguyệt lệnh Thương Quan tại ${mo.branchVi} gặp thế ${detailVi}; cá tính sắc bén dễ va chạm với khuôn khổ hoặc quá tải sức gánh khi ôm nhiều áp lực cùng lúc.${phuUcTail}`,
+        'Nếu có Ấn tinh thông căn cứu ứng (hóa Thương bảo Quan hoặc trợ thân), hoặc thuộc nhóm Kim Thủy Thương Quan điều hậu, nhận định này sẽ đổi.',
         `${baseAnchor}, ${detailVi}`,
       );
     }
@@ -693,7 +1137,7 @@ export function evaluateBaziSelf(
         'steady',
         'ZBZQ-THUONG-QUAN',
         `Cách Thương Quan thành cách (${modeVi})`,
-        `Bát Tự (nhật chủ ${dmStem} · ${strengthLabelVi}, nguyệt lệnh Thương Quan tại ${mo.branchVi}) đủ thế ${modeVi} với căn khí rõ và chi tháng yên — nghiêng về sắc bén có định hướng, biết dẫn khí sáng tạo vào chuẩn mực hoặc thành quả cụ thể.`,
+        `Nhật chủ ${dmStem} (${strengthLabelVi}) với nguyệt lệnh Thương Quan tại ${mo.branchVi} lập thành thế ${modeVi} có căn khí rõ và chi tháng yên ổn — thiên về tư duy sắc bén có định hướng, biết dẫn sáng tạo vào chuẩn mực cụ thể.${phuUcTail}`,
         'Nếu xuất hiện Chính Quan/Thất Sát làm loạn cục (nhánh sinh Tài) hoặc lộ Tài phá Ấn (nhánh bội Ấn), hướng thành cách này sẽ đổi.',
         `${baseAnchor}, ${modeVi}`,
       );
@@ -711,7 +1155,7 @@ export function evaluateBaziSelf(
         'friction',
         'ZBZQ-KIEN-LOC-DUONG-NHAN',
         'Dương Nhận vô Quan Sát chế phục',
-        `Bát Tự (nhật chủ dương ${dmStem}, nguyệt lệnh Dương Nhận tại ${mo.branchVi}) hoàn toàn thiếu Chính Quan và Thất Sát chế phục; theo Luận dương nhận, khí cường trực dễ thiếu điểm hãm phanh và dễ tạo va chạm khi quyết định vội.`,
+        `Nhật chủ dương ${dmStem} với nguyệt lệnh Dương Nhận tại ${mo.branchVi} hoàn toàn thiếu Chính Quan lẫn Thất Sát chế phục; khí lực cường trực dễ thiếu điểm hãm phanh và dễ phát sinh va chạm khi quyết định gấp.${phuUcTail}`,
         'Nếu trụ giờ mang Chính Quan hoặc Thất Sát lộ can kèm Tài/Ấn bảo hộ, nhận định Dương Nhận vô chế sẽ đổi.',
         `${baseAnchor}, Dương Nhận vô Quan Sát`,
       );
@@ -727,8 +1171,8 @@ export function evaluateBaziSelf(
         'steady',
         'ZBZQ-KIEN-LOC-DUONG-NHAN',
         'Dương Nhận giá Sát/Quan phối Tài Ấn',
-        `Bát Tự (nhật chủ dương ${dmStem}, nguyệt lệnh Dương Nhận tại ${mo.branchVi}) có Quan/Sát lộ can (không bị hợp trói) kèm Tài/Ấn trợ hộ và không Thương Quan phá — theo Luận dương nhận, khí mạnh được đặt trong khuôn kỷ luật rõ ràng, dễ biến quyết đoán thành điểm tựa vững.`,
-        'Nếu lộ Thương Quan phá Quan/Sát, lộ Kiếp hợp khứ Thất Sát (L608) hoặc chi tháng gặp hình/xung, thế thành cách này sẽ đổi.',
+        `Nhật chủ dương ${dmStem} với nguyệt lệnh Dương Nhận tại ${mo.branchVi} có Quan/Sát lộ can (không bị hợp trói) kèm Tài/Ấn trợ hộ và sạch Thương Quan — khí mạnh được đặt vào khuôn kỷ luật rõ ràng, biến quyết đoán thành điểm tựa bền.${phuUcTail}`,
+        'Nếu lộ Thương Quan phá Quan/Sát, lộ Kiếp hợp trói Thất Sát hoặc chi tháng gặp hình/xung, thế thành cách này sẽ đổi.',
         `${baseAnchor}, Dương Nhận phối Quan/Sát`,
       );
     }
@@ -750,8 +1194,8 @@ export function evaluateBaziSelf(
         'friction',
         'ZBZQ-KIEN-LOC-DUONG-NHAN',
         `Kiến Lộc / Nguyệt Kiếp phá cách (${detailVi})`,
-        `Bát Tự (nhật chủ ${dmStem}, nguyệt lệnh Kiến Lộc / Nguyệt Kiếp tại ${mo.branchVi}) gặp thế phá cách (${detailVi}); theo Luận kiến lộc nguyệt kiếp, nguồn lực tự thân dễ thiếu kênh dẫn nhất quán và cần kiểm soát điểm xung đột.`,
-        'Nếu trụ giờ xuất hiện Tài/Ấn hộ Quan, Thực/Thương chế Sát hoặc bỏ Thương Quan khắc Quan, nhận định sẽ đổi.',
+        `Nhật chủ ${dmStem} với nguyệt lệnh Kiến Lộc / Nguyệt Kiếp tại ${mo.branchVi} (chi tháng đồng khí với bản mệnh) rơi vào thế phá cách (${detailVi}); nguồn lực tự thân dễ thiếu kênh dẫn nhất quán và cần kiểm soát điểm xung đột.${phuUcTail}`,
+        'Nếu trụ giờ bổ sung Tài/Ấn hộ Quan, Thực/Thương chế Sát hoặc bỏ Thương Quan khắc Quan, nhận định sẽ đổi.',
         `${baseAnchor}, ${detailVi}`,
       );
     }
@@ -761,16 +1205,16 @@ export function evaluateBaziSelf(
       (hasGod('Thất Sát') && hasGod('Thực Thần', 'Thương Quan') && !hasGod('Chính Tài', 'Thiên Tài'))
     ) {
       const modeVi = hasGod('Chính Quan')
-        ? 'thấu Quan phối Tài/Ấn'
+        ? 'thấu Chính Quan phối Tài/Ấn'
         : hasGod('Chính Tài', 'Thiên Tài')
           ? 'thấu Tài phối Thực/Thương hóa Kiếp'
-          : 'thấu Sát gặp Thực/Thương chế phục';
+          : 'thấu Thất Sát gặp Thực/Thương chế phục';
       return make(
         'ZBZQ-BAN-THAN-LOC-KIEP-THANH',
         'steady',
         'ZBZQ-KIEN-LOC-DUONG-NHAN',
         `Kiến Lộc / Nguyệt Kiếp thành cách (${modeVi})`,
-        `Bát Tự (nhật chủ ${dmStem}, nguyệt lệnh Kiến Lộc / Nguyệt Kiếp tại ${mo.branchVi}) biệt thủ dụng thần thành cách (${modeVi}) trên nền chi tháng yên ổn — nghiêng về nội lực tự chủ rõ và có kênh chuyển hóa sức mạnh ổn định.`,
+        `Nhật chủ ${dmStem} (${strengthLabelVi}) với nguyệt lệnh Kiến Lộc tại ${mo.branchVi} (chi tháng đồng khí bản mệnh) chọn dụng thần phối ngoài nguyệt lệnh thành cách (${modeVi}) trên nền chi tháng yên ổn — nội lực tự chủ rõ ràng và có kênh chuyển hóa sức mạnh thành kỷ luật vững.${phuUcTail}`,
         'Nếu thiếu thần phối đi kèm (như Tài thiếu Thực/Thương hóa Kiếp hoặc Quan gặp Thương) hay chi tháng bị hình/xung, thế thành cách này sẽ đổi.',
         `${baseAnchor}, ${modeVi}`,
       );
@@ -792,26 +1236,455 @@ export function evaluateBaziSelf(
       'friction',
       'ZBZQ-CAN-CHI-THONG-CAN',
       'Nhật chủ Thân Nhược vô căn thiếu Ấn',
-      `Bát Tự (nhật chủ ${dmStem} · Thân Nhược) không thấy căn khí tại bốn địa chi (vô căn theo L44/L78), thiếu Ấn lộ trợ thân lại gặp ${pressureVi} tiết/khắc — nghiêng về thế nền sức mỏng dễ hụt nhịp khi gánh áp lực kéo dài, cần chú ý giữ sức và tìm chỗ tựa bền.`,
-      'Nếu trụ giờ bổ sung căn khí (Trường Sinh/Lộc/Nhận/dư khí) hoặc Ấn tinh lộ can trợ nhật chủ, trạng thái vô căn này sẽ đổi.',
+      `Nhật chủ ${dmStem} ở thế Thân Nhược lại không có căn khí nâng đỡ tại bốn địa chi, thiếu Ấn tinh trợ thân mà gặp ${pressureVi} tiết khắc — nền sức mỏng dễ hụt nhịp khi gánh áp lực kéo dài, cần chú trọng giữ sức và tìm chỗ tựa bền.${phuUcTail}`,
+      'Nếu trụ giờ bổ sung căn khí (Trường Sinh, Lộc, Nhận hoặc dư khí) hoặc Ấn tinh lộ can trợ nhật chủ, trạng thái vô căn này sẽ đổi.',
       `${baseAnchor}, vô căn thiếu Ấn gặp ${pressureVi}`,
     );
   }
 
-  // Prio 23: Honest fallback
+  // Prio 23: Honest neutral synthesis (crisp, non-boilerplate)
   return make(
     'ZBZQ-BAN-THAN-CHUA-CHOT',
     'undetermined',
     'ZBZQ-DUNG-THAN',
-    'Bát Tự chưa chốt đơn chiều bản thân',
-    `Bát Tự (nhật chủ ${dmStem} · ${strengthLabelVi}, trụ tháng ${mo.stemVi} ${mo.branchVi} bản khí ${main.stemVi} · ${god}) hiện không rơi vào nhánh thành cách hay bại cách dứt khoát theo Tử Bình Chân Thuyên; giữ ở mức dữ kiện tham khảo độc lập.`,
+    'Tổ hợp Bát Tự cân bằng pha trộn',
+    `Nhật chủ ${dmStem} (${strengthLabelVi}) sinh trụ tháng ${mo.stemVi} ${mo.branchVi} (bản khí ${main.stemVi} · ${god}) tạo thế pha trộn giữa các thập thần lộ can, không nghiêng hẳn về một nhánh thành cách hay phá cách cực đoan; độ mở của lá số phụ thuộc rõ vào đại vận dẫn khí.${phuUcTail}`,
     'Nếu giờ sinh hoặc tương tác chi tháng đổi làm khớp một điều kiện thành cách hoặc phá cách rõ ràng hơn, nhận định Bát Tự sẽ cập nhật theo.',
     baseAnchor,
   );
 }
 
 // ===========================================================================
-// 2. TÀI–ĐIỀN (`tai-dien`) — 14 Priority-Ordered ZBZQ Rules
+// 2. NGHỀ NGHIỆP (`nghe-nghiep`) — Unified Classical ZBZQ Career Evaluator
+// (Includes full Kiến Lộc / Nguyệt Kiếp, Dương Nhận & Thương Quan rules!)
+// ===========================================================================
+
+export function evaluateBaziCareer(
+  bazi: ZbzqBaziInput,
+  pillarFactIds: readonly string[] = [],
+  interactionFactIds: readonly string[] = [],
+): ZbzqTopicEval {
+  const defaultSourceId = 'ZBZQ-DUNG-THAN';
+  const monthFacts = pillarFactIds.filter((id) => id.includes(':month') || id.includes(':year') || id.includes(':hour'));
+  const make = (
+    ruleId: string | undefined,
+    direction: IndependentDirection,
+    sourceId: string,
+    term: string,
+    summaryVi: string,
+    flipVi: string,
+    anchorVi: string,
+    extraFactIds: readonly string[] = [],
+  ): ZbzqTopicEval => ({
+    ...(ruleId ? { ruleId } : {}),
+    direction,
+    sourceId,
+    sourceVi: SOURCE_LABELS[sourceId] ?? SOURCE_LABELS[defaultSourceId]!,
+    term,
+    summaryVi,
+    flipVi,
+    anchorVi,
+    conditionVi: term,
+    factIds: [...new Set([...monthFacts, ...extraFactIds])],
+  });
+
+  if (!hasValidFourPillars(bazi)) {
+    return make(
+      undefined,
+      'undetermined',
+      'ZBZQ-DUNG-THAN',
+      'Thiếu dữ kiện bốn trụ',
+      'Bát Tự chưa đủ bốn trụ hợp lệ để xác lập cách cục nghề nghiệp theo nguyệt lệnh.',
+      'Cần đủ bốn trụ hợp lệ (có giờ sinh) để đối chiếu độc lập.',
+      'chưa đủ bốn trụ hợp lệ',
+    );
+  }
+
+  const [yr, mo, dy, hr] = bazi.pillars as readonly [
+    ZbzqPillarInput,
+    ZbzqPillarInput,
+    ZbzqPillarInput,
+    ZbzqPillarInput,
+  ];
+  const dmStem = bazi.dayMasterStemVi || dy.stemVi;
+  const dmEl = (bazi.dayMasterElement as ElementVi | undefined) ?? STEM_ELEMENT[dmStem];
+  const strengthClass = parseKnownStrengthClass(bazi.strengthClass);
+  const knownStrength = strengthClass !== null;
+  const strengthLabelVi = resolveStrengthLabel(bazi, strengthClass);
+  const moHidden = getHiddenStems(mo, dmStem);
+  const main = moHidden[0];
+
+  if (!main?.stemVi || !main.tenGodVi) {
+    return make(
+      undefined,
+      'undetermined',
+      'ZBZQ-DUNG-THAN',
+      'Thiếu tàng can nguyệt lệnh',
+      `Trụ tháng ${mo.stemVi} ${mo.branchVi} thiếu tàng can chính nên chưa đủ căn cứ lập cách cục nghề nghiệp.`,
+      'Cần đủ tàng can nguyệt lệnh để đối chiếu.',
+      `trụ tháng ${mo.stemVi} ${mo.branchVi} thiếu tàng can chính`,
+    );
+  }
+
+  const exposed = [yr, mo, hr];
+  const exposedGods = exposed.map((p) => p.tenGodStemVi);
+  const hasGod = (...gods: string[]) => exposedGods.some((g) => gods.includes(g));
+  const isExposedGodBound = (targetGod: string) =>
+    exposed
+      .filter((p) => p.tenGodStemVi === targetGod)
+      .some((p) => exposed.some((o) => o !== p && STEM_HOP.has(`${p.stemVi}-${o.stemVi}`)));
+
+  const mh = analyzeMonthBranchHits(bazi.pillars);
+  const god = main.tenGodVi;
+  const baseAnchor = `trụ tháng ${mo.stemVi} ${mo.branchVi} (${main.stemVi} · ${god})`;
+  const baseFlip =
+    'Nếu chi tháng gặp hình/xung vô giải, hoặc can lộ xuất hiện thập thần khắc phá hay cứu ứng theo giờ sinh, chiều nhận định nghề nghiệp sẽ đổi.';
+  const hasTaiRoot = hasHiddenGodInPillars(bazi.pillars, dmStem, ['Chính Tài', 'Thiên Tài']);
+  const hasAnRoot = hasHiddenGodInPillars(bazi.pillars, dmStem, ['Chính Ấn', 'Thiên Ấn']);
+
+  // Check if active Đại Vận directly clashes Month Pillar (Đề Cương — career pillar!)
+  const dv = resolveActiveDaiVan(bazi, dmStem);
+  const dvMonthClashTail =
+    dv && isBranchClash(dv.branchVi, mo.branchVi)
+      ? ` Hiện đại vận ${dv.labelVi} đang tạo lục xung ${mo.branchVi}–${dv.branchVi} vào trụ tháng (đề cương), báo hiệu giai đoạn tái cấu trúc công việc rõ nét.`
+      : '';
+
+  if ((mh.definiteHarm && mh.hasHop) || mh.partialTamHinh) {
+    const hasHarmAndHop = mh.definiteHarm && mh.hasHop && Boolean(mh.hopLabels[0]);
+    const detail = hasHarmAndHop
+      ? `${mh.harmLabels[0]} xen ${mh.hopLabels[0]}`
+      : mh.definiteHarm && mh.harmLabels[0]
+        ? `${mh.harmLabels[0]} kèm bán hình chạm chi tháng ${mo.branchVi}`
+        : `bán hình chạm chi tháng ${mo.branchVi}`;
+    return make(
+      undefined,
+      'undetermined',
+      'ZBZQ-HINH-XUNG',
+      'Tương tác hình xung xen hội hợp tại trụ tháng',
+      `Trụ tháng ${mo.stemVi} ${mo.branchVi} (${main.stemVi} · ${god}) đồng thời chịu tương tác hai chiều (${detail}); nhịp nghề nghiệp vì thế đan xen giữa cơ hội điều chỉnh và áp lực thay đổi môi trường.${dvMonthClashTail}`,
+      baseFlip,
+      `${baseAnchor}, ${detail}`,
+      interactionFactIds,
+    );
+  }
+
+  const mainExposed = exposed.some((p) => p.stemVi === main.stemVi);
+  const secondaryExposed = moHidden.slice(1).some((hs) => exposed.some((p) => p.stemVi === hs.stemVi));
+  if (!mainExposed && secondaryExposed && !(FOUR_TOMBS.has(mo.branchVi) && mh.definiteHarm && !mh.hasHop)) {
+    return make(
+      undefined,
+      'undetermined',
+      'ZBZQ-DUNG-THAN',
+      'Dụng thần biến hóa tại nguyệt lệnh',
+      `Chi tháng ${mo.branchVi} không thấu bản khí ${main.stemVi} (${god}) mà lộ tàng can phụ — thế dụng thần biến hóa cho thấy đường nghề có xu hướng linh hoạt, dễ kiêm nhiệm hoặc chuyển trục chuyên môn theo từng đại vận.${dvMonthClashTail}`,
+      baseFlip,
+      `${baseAnchor}, tàng can phụ thấu can`,
+    );
+  }
+
+  const mainEl = main.elementVi ?? STEM_ELEMENT[main.stemVi];
+  if (mh.definiteHarm && !mh.hasHop && !(mh.pureEarthTombClashOnly && mainEl === 'Thổ' && mainExposed)) {
+    return make(
+      'ZBZQ-NGHE-NGUYET-LENH-HINH-XUNG',
+      'friction',
+      'ZBZQ-HINH-XUNG',
+      'Nguyệt lệnh gặp hình xung vô giải',
+      `Trụ tháng ${mo.stemVi} ${mo.branchVi} (${main.stemVi} · ${god}) là đề cương sự nghiệp nhưng gặp ${mh.harmLabels[0]} không có lục hợp hay tam hợp hóa giải; nhịp công việc và môi trường cộng tác dễ trải qua biến động hoặc xáo trộn cấu trúc.${dvMonthClashTail}`,
+      baseFlip,
+      `${baseAnchor} gặp ${mh.harmLabels[0]}`,
+      interactionFactIds.slice(0, 4),
+    );
+  }
+
+  // Chính Quan
+  if (god === 'Chính Quan') {
+    const quanBound = isExposedGodBound('Chính Quan');
+    if (hasGod('Thương Quan') && !hasGod('Chính Ấn', 'Thiên Ấn')) {
+      return make(
+        'ZBZQ-NGHE-CHINH-QUAN-PHA-CACH',
+        'friction',
+        'ZBZQ-DUNG-THAN',
+        'Chính Quan gặp Thương Quan thiếu Ấn',
+        `Nguyệt lệnh Chính Quan (${main.stemVi} tại ${mo.branchVi}) gặp Thương Quan lộ can mà thiếu Ấn tinh hóa giải; trong công việc dễ phát sinh ma sát với quy trình, cấp trên hoặc khuôn khổ hành chính.${dvMonthClashTail}`,
+        baseFlip,
+        `${baseAnchor} gặp Thương Quan lộ can thiếu Ấn`,
+      );
+    }
+    if (!quanBound && hasGod('Chính Tài', 'Thiên Tài', 'Chính Ấn', 'Thiên Ấn') && !hasGod('Thương Quan', 'Thất Sát')) {
+      const support = exposed
+        .filter((p) => ['Chính Tài', 'Thiên Tài', 'Chính Ấn', 'Thiên Ấn'].includes(p.tenGodStemVi))
+        .map((p) => `${p.tenGodStemVi} (${p.stemVi})`)
+        .join(', ');
+      return make(
+        'ZBZQ-NGHE-CHINH-QUAN-THANH-CACH',
+        'steady',
+        'ZBZQ-DUNG-THAN',
+        'Chính Quan thành cách có Tài/Ấn trợ hộ',
+        `Nguyệt lệnh Chính Quan (${main.stemVi} tại ${mo.branchVi}) có ${support} trợ hộ, sạch Thương Quan lẫn Thất Sát và chi tháng yên ổn — đường nghề thiên về trật tự, uy tín quản trị và thăng tiến bền theo hệ thống.${dvMonthClashTail}`,
+        baseFlip,
+        `${baseAnchor} có ${support} trợ hộ`,
+      );
+    }
+  }
+
+  // Chính Ấn / Thiên Ấn
+  if (god === 'Chính Ấn' || god === 'Thiên Ấn') {
+    if (strengthClass === 'THAN_NHUOC' && hasGod('Chính Tài', 'Thiên Tài') && !hasGod('Tỷ Kiên', 'Kiếp Tài')) {
+      return make(
+        'ZBZQ-NGHE-AN-KHINH-PHUNG-TAI',
+        'friction',
+        'ZBZQ-DUNG-THAN',
+        'Ấn khinh phùng Tài thiếu Tỷ/Kiếp',
+        `Nguyệt lệnh ${god} (${main.stemVi} tại ${mo.branchVi}) trên nền Thân Nhược lại gặp Tài tinh lộ can phá Ấn mà thiếu Tỷ/Kiếp cứu ứng; nền nâng đỡ chuyên môn dễ bị phân tán bởi áp lực lợi ích ngắn hạn.${dvMonthClashTail}`,
+        baseFlip,
+        `${baseAnchor} thế Thân Nhược gặp Tài lộ thiếu Tỷ/Kiếp`,
+        ['bazi:strength'],
+      );
+    }
+    if (hasGod('Chính Quan') && !hasGod('Chính Tài', 'Thiên Tài', 'Thất Sát')) {
+      return make(
+        'ZBZQ-NGHE-QUAN-AN-TUONG-SINH',
+        'steady',
+        'ZBZQ-DUNG-THAN',
+        'Quan–Ấn tương sinh thành cách',
+        `Nguyệt lệnh ${god} (${main.stemVi} tại ${mo.branchVi}) phối Chính Quan lộ can (Quan–Ấn tương sinh), sạch Tài phá Ấn lẫn Thất Sát — đường nghề có chiều sâu học thuật, trật tự rõ và dễ được trọng dụng bền vững.${dvMonthClashTail}`,
+        baseFlip,
+        `${baseAnchor} phối Chính Quan lộ can`,
+      );
+    }
+  }
+
+  // Chính Tài / Thiên Tài
+  if (god === 'Chính Tài' || god === 'Thiên Tài') {
+    if (hasGod('Thất Sát') && !hasGod('Thực Thần')) {
+      return make(
+        'ZBZQ-NGHE-TAI-THAU-THAT-SAT',
+        'friction',
+        'ZBZQ-LUAN-TAI',
+        'Tài thấu Thất Sát thiếu Thực Thần chế',
+        `Nguyệt lệnh ${god} (${main.stemVi} tại ${mo.branchVi}) lộ Thất Sát thiếu Thực Thần chế phục; công việc dễ chịu sức ép cạnh tranh gay gắt và trách nhiệm nặng vượt biên độ an toàn.${dvMonthClashTail}`,
+        baseFlip,
+        `${baseAnchor} lộ Thất Sát thiếu Thực Thần chế`,
+      );
+    }
+    const quanClean = hasGod('Chính Quan') && !hasGod('Thương Quan');
+    const thucClean = hasGod('Thực Thần') && !hasGod('Kiếp Tài');
+    if (knownStrength && strengthClass !== 'THAN_NHUOC' && !hasGod('Thất Sát') && (quanClean || thucClean)) {
+      const mode = quanClean ? 'Tài vượng sinh Quan' : 'Tài phùng Thực sinh';
+      return make(
+        'ZBZQ-NGHE-TAI-THANH-CACH',
+        'steady',
+        'ZBZQ-LUAN-TAI',
+        `Nguyệt lệnh Tài đủ thế ${mode}`,
+        `Nguyệt lệnh ${god} (${main.stemVi} tại ${mo.branchVi}) lập thành thế ${mode} trên nền ${strengthLabelVi}, sạch Thất Sát — đường nghề hợp hướng thực tế, thương mại hoặc quản trị nguồn lực có điểm tựa vững.${dvMonthClashTail}`,
+        baseFlip,
+        `${baseAnchor} đủ thế ${mode}`,
+      );
+    }
+  }
+
+  // Thực Thần
+  if (god === 'Thực Thần') {
+    if (hasGod('Thiên Ấn') && !hasGod('Chính Tài', 'Thiên Tài')) {
+      return make(
+        'ZBZQ-NGHE-THUC-THAN-PHUNG-KIEU',
+        'friction',
+        'ZBZQ-DUNG-THAN',
+        'Thực Thần phùng Kiêu thiếu Tài',
+        `Nguyệt lệnh Thực Thần (${main.stemVi} tại ${mo.branchVi}) gặp Thiên Ấn lộ can đoạt Thực mà thiếu Tài chế hóa; nhịp sáng tạo và tiến độ công việc dễ bị cản trở hoặc đứt quãng giữa chừng.${dvMonthClashTail}`,
+        baseFlip,
+        `${baseAnchor} gặp Thiên Ấn lộ can thiếu Tài`,
+      );
+    }
+    if (knownStrength && strengthClass !== 'THAN_NHUOC' && hasGod('Chính Tài', 'Thiên Tài') && !hasGod('Thiên Ấn', 'Thất Sát')) {
+      return make(
+        'ZBZQ-NGHE-THUC-THAN-SINH-TAI',
+        'steady',
+        'ZBZQ-DUNG-THAN',
+        'Thực Thần sinh Tài thành cách',
+        `Nguyệt lệnh Thực Thần (${main.stemVi} tại ${mo.branchVi}) phối Tài lộ can, sạch Thiên Ấn lẫn Thất Sát — đường nghề thuận nhịp chuyển hóa tay nghề và chuyên môn sâu thành thành quả ổn định.${dvMonthClashTail}`,
+        baseFlip,
+        `${baseAnchor} phối Tài lộ can`,
+      );
+    }
+  }
+
+  // Thất Sát
+  if (god === 'Thất Sát') {
+    if (hasGod('Chính Tài', 'Thiên Tài') && !hasGod('Thực Thần', 'Chính Ấn', 'Thiên Ấn')) {
+      return make(
+        'ZBZQ-NGHE-THAT-SAT-VO-CHE',
+        'friction',
+        'ZBZQ-DUNG-THAN',
+        'Thất Sát phùng Tài vô chế',
+        `Nguyệt lệnh Thất Sát (${main.stemVi} tại ${mo.branchVi}) gặp Tài tinh lộ can mà thiếu Thực Thần hay Ấn chế hóa; môi trường nghề nghiệp nhiều sức ép, đòi hỏi kỷ luật kiểm soát rủi ro chặt chẽ.${dvMonthClashTail}`,
+        baseFlip,
+        `${baseAnchor} gặp Tài lộ vô chế`,
+      );
+    }
+    const isThucCheSat =
+      knownStrength &&
+      strengthClass !== 'THAN_NHUOC' &&
+      hasGod('Thực Thần') &&
+      !hasGod('Chính Tài', 'Thiên Tài', 'Chính Ấn', 'Thiên Ấn');
+    const isSatAn =
+      knownStrength &&
+      strengthClass !== 'THAN_VUONG' &&
+      hasGod('Chính Ấn', 'Thiên Ấn') &&
+      !hasGod('Chính Tài', 'Thiên Tài');
+    if (isThucCheSat || isSatAn) {
+      const mode = isThucCheSat ? 'Thực Thần chế Sát' : 'Sát Ấn tương sinh';
+      return make(
+        'ZBZQ-NGHE-THAT-SAT-CO-CHE',
+        'steady',
+        'ZBZQ-DUNG-THAN',
+        `Thất Sát thành cách (${mode})`,
+        `Nguyệt lệnh Thất Sát (${main.stemVi} tại ${mo.branchVi}) có thế ${mode} rõ ràng — đường nghề nổi bật ở khả năng xử lý việc khó, giữ bản lĩnh dưới áp lực và xây dựng uy quyền thực chiến.${dvMonthClashTail}`,
+        baseFlip,
+        `${baseAnchor} có thế ${mode}`,
+      );
+    }
+  }
+
+  // Thương Quan (aligned with evaluateBaziSelf Prio 16-17, preserves Kim-Thủy Thương Quan!)
+  if (god === 'Thương Quan') {
+    if (
+      (dmEl !== 'Kim' && hasGod('Chính Quan') && !hasGod('Chính Ấn', 'Thiên Ấn')) ||
+      (strengthClass === 'THAN_NHUOC' &&
+        hasGod('Chính Tài', 'Thiên Tài') &&
+        hasGod('Thất Sát') &&
+        !hasGod('Chính Ấn', 'Thiên Ấn'))
+    ) {
+      const detailVi =
+        dmEl !== 'Kim' && hasGod('Chính Quan')
+          ? 'Thương Quan kiến Chính Quan thiếu Ấn cứu ứng'
+          : 'Thương Quan sinh Tài đới Sát trên nền Thân Nhược thiếu Ấn';
+      return make(
+        'ZBZQ-NGHE-THUONG-QUAN-PHA-CACH',
+        'friction',
+        'ZBZQ-THUONG-QUAN',
+        `Cách Thương Quan phá cách (${detailVi})`,
+        `Nguyệt lệnh Thương Quan (${main.stemVi} tại ${mo.branchVi}) gặp thế ${detailVi}; trong sự nghiệp dễ cọ xát với khuôn khổ cũ hoặc chịu sức ép đa chiều nếu ôm đồm quá sức gánh.${dvMonthClashTail}`,
+        baseFlip,
+        `${baseAnchor}, ${detailVi}`,
+      );
+    }
+    const isThuongSinhTai =
+      knownStrength &&
+      strengthClass !== 'THAN_NHUOC' &&
+      hasGod('Chính Tài', 'Thiên Tài') &&
+      hasTaiRoot &&
+      !hasGod('Chính Quan', 'Thất Sát');
+    const isThuongBoiAn =
+      knownStrength &&
+      strengthClass !== 'THAN_VUONG' &&
+      hasGod('Chính Ấn', 'Thiên Ấn') &&
+      hasAnRoot &&
+      !hasGod('Chính Tài', 'Thiên Tài');
+    if (isThuongSinhTai || isThuongBoiAn) {
+      const mode = isThuongSinhTai ? 'Thương Quan sinh Tài' : 'Thương Quan bội Ấn';
+      return make(
+        'ZBZQ-NGHE-THUONG-QUAN-THANH-CACH',
+        'steady',
+        'ZBZQ-THUONG-QUAN',
+        `Cách Thương Quan thành cách (${mode})`,
+        `Nguyệt lệnh Thương Quan (${main.stemVi} tại ${mo.branchVi}) lập thành thế ${mode} có căn khí vững — đường nghề phát huy mạnh tư duy độc lập, kỹ năng sáng tạo hoặc học thuật có chuẩn mực.${dvMonthClashTail}`,
+        baseFlip,
+        `${baseAnchor}, ${mode}`,
+      );
+    }
+  }
+
+  // Dương Nhận (Yang DM)
+  if ((god === 'Tỷ Kiên' || god === 'Kiếp Tài') && YANG_BLADE[dmStem] === mo.branchVi) {
+    const hasAnyQuanSat =
+      hasGod('Chính Quan', 'Thất Sát') ||
+      hasHiddenGodInPillars(bazi.pillars, dmStem, ['Chính Quan', 'Thất Sát']);
+    if (!hasAnyQuanSat) {
+      return make(
+        'ZBZQ-NGHE-DUONG-NHAN-VO-CHE',
+        'friction',
+        'ZBZQ-KIEN-LOC-DUONG-NHAN',
+        'Dương Nhận vô Quan Sát chế phục',
+        `Nguyệt lệnh Dương Nhận (${mo.branchVi}) thiếu Chính Quan lẫn Thất Sát chế phục; trong công việc cần đặc biệt giữ kỷ luật phối hợp và tránh quyết định nóng vội gây đối đầu.${dvMonthClashTail}`,
+        baseFlip,
+        `${baseAnchor}, Dương Nhận vô Quan Sát`,
+      );
+    }
+    if (
+      hasGod('Chính Quan', 'Thất Sát') &&
+      !(hasGod('Thất Sát') && isExposedGodBound('Thất Sát')) &&
+      hasGod('Chính Tài', 'Thiên Tài', 'Chính Ấn', 'Thiên Ấn') &&
+      !hasGod('Thương Quan')
+    ) {
+      return make(
+        'ZBZQ-NGHE-DUONG-NHAN-THANH-CACH',
+        'steady',
+        'ZBZQ-KIEN-LOC-DUONG-NHAN',
+        'Dương Nhận giá Sát/Quan phối Tài Ấn',
+        `Nguyệt lệnh Dương Nhận (${mo.branchVi}) có Quan/Sát lộ can phối Tài/Ấn trợ hộ và sạch Thương Quan — đường nghề hợp các vị trí đòi hỏi bản lĩnh điều hành, quyết đoán và kỷ luật rõ ràng.${dvMonthClashTail}`,
+        baseFlip,
+        `${baseAnchor}, Dương Nhận phối Quan/Sát`,
+      );
+    }
+  }
+
+  // Kiến Lộc / Nguyệt Kiếp (unified with evaluateBaziSelf Prio 20-21 — fixes Chart 2!)
+  if ((god === 'Tỷ Kiên' || god === 'Kiếp Tài') && YANG_BLADE[dmStem] !== mo.branchVi) {
+    if (
+      (hasGod('Chính Quan') && hasGod('Thương Quan') && !hasGod('Chính Ấn', 'Thiên Ấn')) ||
+      (!hasGod('Chính Tài', 'Thiên Tài', 'Chính Quan', 'Thực Thần', 'Thương Quan') &&
+        hasGod('Thất Sát') &&
+        hasGod('Chính Ấn', 'Thiên Ấn'))
+    ) {
+      const detailVi = hasGod('Chính Quan')
+        ? 'dụng Quan nhưng gặp Thương Quan khắc Quan vô Ấn'
+        : 'vô Tài Quan chỉ thấu Sát Ấn dễ mất cân bằng';
+      return make(
+        'ZBZQ-NGHE-LOC-KIEP-PHA-CACH',
+        'friction',
+        'ZBZQ-KIEN-LOC-DUONG-NHAN',
+        `Kiến Lộc / Nguyệt Kiếp phá cách (${detailVi})`,
+        `Nguyệt lệnh Kiến Lộc / Nguyệt Kiếp tại ${mo.branchVi} chọn dụng thần ngoài nguyệt lệnh nhưng gặp thế phá cách (${detailVi}); đường nghề dễ gặp trở ngại phân quyền hoặc xung đột hướng đi.${dvMonthClashTail}`,
+        baseFlip,
+        `${baseAnchor}, ${detailVi}`,
+      );
+    }
+    if (
+      (hasGod('Chính Quan') && hasGod('Chính Tài', 'Thiên Tài', 'Chính Ấn', 'Thiên Ấn') && !hasGod('Thương Quan', 'Thất Sát')) ||
+      (hasGod('Chính Tài', 'Thiên Tài') && hasTaiRoot && hasGod('Thực Thần', 'Thương Quan') && !hasGod('Chính Quan', 'Thất Sát')) ||
+      (hasGod('Thất Sát') && hasGod('Thực Thần', 'Thương Quan') && !hasGod('Chính Tài', 'Thiên Tài'))
+    ) {
+      const modeVi = hasGod('Chính Quan')
+        ? 'thấu Chính Quan phối Tài/Ấn'
+        : hasGod('Chính Tài', 'Thiên Tài')
+          ? 'thấu Tài phối Thực/Thương hóa Kiếp'
+          : 'thấu Thất Sát gặp Thực/Thương chế phục';
+      return make(
+        'ZBZQ-NGHE-LOC-KIEP-THANH-CACH',
+        'steady',
+        'ZBZQ-KIEN-LOC-DUONG-NHAN',
+        `Kiến Lộc / Nguyệt Kiếp thành cách (${modeVi})`,
+        `Nguyệt lệnh Kiến Lộc tại ${mo.branchVi} (chi tháng đồng khí bản mệnh) chọn dụng thần phối ngoài nguyệt lệnh thành cách (${modeVi}) trên nền chi tháng yên ổn — đường nghề thiên về tự lập vững vàng, có kỷ luật tổ chức và lộ trình khẳng định vị thế rõ ràng.${dvMonthClashTail}`,
+        baseFlip,
+        `${baseAnchor}, ${modeVi}`,
+      );
+    }
+  }
+
+  return make(
+    undefined,
+    'undetermined',
+    'ZBZQ-DUNG-THAN',
+    'Cách cục nghề nghiệp Bát Tự pha trộn',
+    `Trụ tháng ${mo.stemVi} ${mo.branchVi} (${main.stemVi} · ${god}) trên nền ${strengthLabelVi} mang sắc thái pha trộn giữa nhiều thập thần hỗ trợ và cạnh tranh, chưa nghiêng hẳn về một nhánh thành cách hay phá cách cực đoan.${dvMonthClashTail}`,
+    baseFlip,
+    baseAnchor,
+  );
+}
+
+// ===========================================================================
+// 3. TÀI–ĐIỀN (`tai-dien`) — 15 Priority-Ordered ZBZQ Rules
 // ===========================================================================
 
 export function evaluateBaziWealth(
@@ -848,7 +1721,7 @@ export function evaluateBaziWealth(
       'undetermined',
       'ZBZQ-LUAN-TAI',
       'Thiếu dữ kiện bốn trụ',
-      'Bát Tự chưa đủ dữ kiện bốn trụ và tàng can để xét nguồn sinh Tài, sức gánh Tài và độ bền giữ của.',
+      'Bát Tự chưa đủ bốn trụ hợp lệ để xét nguồn sinh Tài, sức gánh Tài và độ bền tích lũy.',
       'Cần đủ bốn trụ hợp lệ (có giờ sinh) và bảng tàng can đầy đủ.',
       'chưa đủ bốn trụ hợp lệ',
     );
@@ -874,8 +1747,8 @@ export function evaluateBaziWealth(
       'undetermined',
       'ZBZQ-LUAN-TAI',
       'Thiếu tàng can nguyệt lệnh',
-      'Bát Tự chưa đủ dữ kiện bốn trụ và tàng can để xét nguồn sinh Tài, sức gánh Tài và độ bền giữ của.',
-      'Cần đủ bốn trụ hợp lệ (có giờ sinh) và bảng tàng can đầy đủ.',
+      'Trụ tháng thiếu tàng can chính nên chưa đủ căn cứ xét nguồn sinh Tài và sức gánh Tài.',
+      'Cần đủ bốn trụ hợp lệ và bảng tàng can đầy đủ.',
       `trụ tháng ${mo.stemVi} ${mo.branchVi} thiếu tàng can chính`,
     );
   }
@@ -920,15 +1793,14 @@ export function evaluateBaziWealth(
       'undetermined',
       'ZBZQ-HINH-XUNG',
       'Tài tinh / Tài khố gặp tương tác phức hợp',
-      `Bát Tự (trụ tháng ${mo.stemVi} ${mo.branchVi}) có yếu tố Tài tinh/Tài khố đồng thời dính tương tác phức hợp (${interactionDetail}); theo Luận hình xung hội hợp giải pháp, chưa đủ cơ sở đơn tuyến để chốt chiều thuận hay nghịch về tài chính.`,
+      `Trụ tháng ${mo.stemVi} ${mo.branchVi} mang yếu tố Tài tinh hoặc Tài khố nhưng đồng thời chịu tương tác hai chiều (${interactionDetail}); dòng tiền có nhịp vào ra đan xen và phụ thuộc rõ vào thời vận giữ của.`,
       'Nếu không còn tương tác xung xen hợp hoặc bán tam hình chạm chi tháng, hướng nhận định sẽ tách rõ hơn.',
       `${baseAnchor}, ${interactionDetail}`,
       interactionFactIds,
     );
   }
 
-  // Prio 3: ZBZQ L224 classic — Earth DM, Month Thìn with exposed Water Tài + Tuất clash stirs Kiếp Tài!
-  // Check both sides of the Thìn–Tuất clash for combination protection (Thìn via mh.hasHop, Tuất via Mão lục hợp or Dần–Ngọ–Tuất tam hợp).
+  // Prio 3: Earth DM, Month Thìn with exposed Water Tài + Tuất clash stirs Kiếp Tài
   const hasTuatHopProtection = hasBranch('Mão') || (hasBranch('Dần') && hasBranch('Ngọ'));
   if (
     dmEl === 'Thổ' &&
@@ -943,8 +1815,8 @@ export function evaluateBaziWealth(
       'ZBZQ-TAI-DIEN-MO-KHO-THUY-XUNG-KIEP',
       'friction',
       'ZBZQ-TAP-KHI-MO-KHO',
-      'Tài khố Thủy tháng Thìn bị Tuất xung động Kiếp Tài (L224)',
-      `Bát Tự (nhật chủ Thổ ${dmStem}, tháng Thìn lộ Tài Thủy) gặp lục xung Thìn–Tuất không có hợp giải; theo Luận mộ khố hình xung chi thuyết (L224), xung tứ mộ ở thế này làm động Thổ Kiếp Tài chứ không 'mở kho phát tài', dễ gây hao tán hoặc khó giữ phần tích lũy.`,
+      'Tài khố Thủy tháng Thìn bị Tuất xung động Kiếp Tài',
+      `Nhật chủ Thổ ${dmStem} sinh tháng Thìn lộ Tài Thủy nhưng gặp lục xung Thìn–Tuất không có hợp giải; theo phép luận mộ khố của Tử Bình Chân Thuyên, xung tứ mộ ở thế này làm động Thổ Kiếp Tài chứ không 'mở kho phát tài', dễ gây hao tán nếu thiếu kỷ luật giữ quỹ.`,
       'Nếu không có chi Tuất xung Thìn, hoặc có Dậu/Tý–Thân/Mão hội hợp giải xung, nhận định động Kiếp hao Tài này sẽ đổi.',
       `${baseAnchor}, Thìn–Tuất xung động Kiếp Tài`,
       interactionFactIds,
@@ -958,7 +1830,7 @@ export function evaluateBaziWealth(
       'friction',
       'ZBZQ-HINH-XUNG',
       'Nguyệt lệnh Tài tinh bị hình/xung trực tiếp',
-      `Bát Tự lấy nguyệt lệnh ${god} tại chi tháng ${mo.branchVi} làm gốc nguồn tài, nhưng gặp ${mh.harmLabels[0]} không có lục hợp/tam hợp giải trừ; theo Tử Bình Chân Thuyên, xung khắc trực tiếp vào nguyệt lệnh Tài dễ khiến dòng thu–chi và nền tích lũy dao động mạnh.`,
+      `Nguyệt lệnh ${god} tại chi tháng ${mo.branchVi} là gốc nguồn tài nhưng gặp ${mh.harmLabels[0]} không có lục hợp hay tam hợp giải trừ; dòng thu–chi và nền tích lũy dễ dao động mạnh theo biến động bên ngoài.`,
       'Nếu có hội hợp giải xung ở chi giờ hoặc chi tháng không còn bị hình/xung trực tiếp, hướng trắc trở này sẽ đổi.',
       `${baseAnchor}, gặp ${mh.harmLabels[0]}`,
       interactionFactIds,
@@ -977,13 +1849,13 @@ export function evaluateBaziWealth(
       'friction',
       'ZBZQ-LUAN-TAI',
       'Tài tinh gặp Thất Sát lộ can thiếu Thực chế',
-      'Bát Tự ghi nhận Tài tinh đi cùng Thất Sát lộ can mà thiếu Thực Thần chế phục; theo Luận tài (L434) và Thành bại cứu ứng (L110), thế Tài sinh Sát dễ biến áp lực tài chính thành gánh nặng rủi ro nếu không kiểm soát chặt nghĩa vụ và đòn bẩy.',
-      'Nếu trụ giờ có Thực Thần lộ chế Sát sinh Tài, hoặc có hợp Sát tồn Tài (L432), hướng bất lợi này sẽ đổi.',
+      `Tài tinh đi cùng Thất Sát lộ can mà thiếu Thực Thần chế phục; thế Tài sinh Sát dễ biến tham vọng tài chính thành áp lực và gánh nặng rủi ro nếu dùng đòn bẩy quá đà hoặc thiếu lớp phòng vệ.`,
+      'Nếu trụ giờ có Thực Thần lộ chế Sát sinh Tài, hoặc có thế hợp Sát tồn Tài, hướng bất lợi này sẽ đổi.',
       `${baseAnchor}, Tài hội Thất Sát thiếu Thực chế`,
     );
   }
 
-  // Prio 6: Adjacent Year–Month Chính Tài bound away by Tỷ Kiên (ZBZQ L50, L58, L64)
+  // Prio 6: Adjacent Year–Month Chính Tài bound away by Tỷ Kiên
   const yrMoChinhTaiHop =
     !hasGod('Chính Quan') &&
     STEM_HOP.has(`${yr.stemVi}-${mo.stemVi}`) &&
@@ -998,8 +1870,8 @@ export function evaluateBaziWealth(
       'friction',
       'ZBZQ-LUAN-TAI',
       `Chính Tài kề bên bị Tỷ Kiên hợp khứ (${stemPairVi})`,
-      `Bát Tự ghi nhận Chính Tài lộ ở trụ ${taiRole} bị Tỷ Kiên ở trụ ${tyRole} đứng kề bên hợp khứ (${stemPairVi}) mà thiếu Chính Quan hộ Tài; theo Luận thập can phối hợp tính tình (L50, L64), nguồn lợi dễ phải chia sẻ hoặc gặp cạnh tranh khi hợp tác.`,
-      'Nếu giữa Tài và Tỷ Kiên có can ngăn cách (cách vị bất hợp, L58), hoặc có Chính Quan chế Tỷ hộ Tài, nhận định này sẽ đổi.',
+      `Chính Tài lộ ở trụ ${taiRole} bị Tỷ Kiên ở trụ ${tyRole} đứng kề hợp khứ (${stemPairVi}) trong khi thiếu Chính Quan hộ Tài; nguồn lợi dễ phải chia sẻ hoặc gặp cạnh tranh trực tiếp khi hùn hạp.`,
+      'Nếu giữa Tài và Tỷ Kiên có can ngăn cách, hoặc có Chính Quan chế Tỷ hộ Tài, nhận định này sẽ đổi.',
       `${baseAnchor}, ${stemPairVi} hợp khứ Chính Tài`,
     );
   }
@@ -1015,7 +1887,7 @@ export function evaluateBaziWealth(
       'friction',
       'ZBZQ-LUAN-TAI',
       'Tỷ Kiếp đoạt Tài thiếu Thực/Thương/Quan hộ Tài',
-      `Bát Tự có Tài tinh lộ trên thiên can (${exposedTaiVi}) nhưng gặp thế Tỷ/Kiếp vượng mà thiếu Thực/Thương hóa giải hay Chính Quan bảo hộ; theo Luận tài và Thành bại cứu ứng (L110, L114, L422), nguồn tiền dễ bị phân tán, khó tụ nếu thiếu cơ chế giữ quỹ tách bạch.`,
+      `Tài tinh lộ trên thiên can (${exposedTaiVi}) nhưng gặp thế Tỷ/Kiếp vượng mà thiếu Thực/Thương hóa giải hay Chính Quan bảo hộ; nguồn tiền dễ bị phân tán, khó tụ nếu thiếu cơ chế tách bạch quỹ tích lũy.`,
       'Nếu xuất hiện Thực Thần/Thương Quan hóa Kiếp sinh Tài hoặc Chính Quan chế Kiếp hộ Tài ở trụ giờ, thế Tỷ Kiếp đoạt Tài sẽ đổi.',
       `${baseAnchor}, Tỷ/Kiếp đoạt Tài (${exposedTaiVi})`,
     );
@@ -1038,7 +1910,7 @@ export function evaluateBaziWealth(
       'friction',
       'ZBZQ-LUAN-TAI',
       'Thân Nhược Tài đa thiếu lực gánh',
-      'Bát Tự ở thế Thân Nhược nhưng Tài tinh chiếm trọng lượng lớn mà thiếu Ấn hoặc Tỷ/Kiếp trợ thân hợp vị; theo Luận tài (L424, L426, L446), việc theo đuổi nhiều đầu mối tài chính cùng lúc dễ gây quá tải sức gánh và hụt nhịp tích lũy.',
+      `Nhật chủ ${dmStem} ở thế Thân Nhược nhưng Tài tinh chiếm trọng lượng lớn mà thiếu Ấn hoặc Tỷ/Kiếp trợ thân hợp vị; việc dàn trải quá nhiều đầu mối tài chính cùng lúc dễ làm quá tải sức gánh và hụt nhịp tích lũy.`,
       'Nếu giờ sinh nâng sức nhật chủ lên Cân Bằng/Thân Vượng, hoặc bổ sung Ấn/Tỷ Kiếp trợ thân không bị Tài khắc sát kề, nhận định này sẽ đổi.',
       `${baseAnchor}, Thân Nhược Tài đa`,
     );
@@ -1058,7 +1930,7 @@ export function evaluateBaziWealth(
       'steady',
       'ZBZQ-LUAN-TAI',
       'Tài vượng sinh Quan có căn',
-      `Bát Tự (nhật chủ ${dmStem} · ${strengthLabelVi}, nguyệt lệnh ${god} tại ${mo.branchVi}) có Tài thông căn và Chính Quan lộ can bảo hộ (Tài vượng sinh Quan), sạch Thương Quan và Thất Sát — nghiêng về thế tài chính có trật tự, dễ giữ nền tích lũy theo kỷ luật.`,
+      `Nhật chủ ${dmStem} (${strengthLabelVi}) với nguyệt lệnh ${god} tại ${mo.branchVi} có Tài thông căn và Chính Quan lộ can bảo hộ (Tài vượng sinh Quan), sạch Thương Quan lẫn Thất Sát — tài chính có trật tự, thuận giữ nền tích lũy theo kỷ luật.`,
       'Nếu sức thân yếu xuống Thân Nhược, lộ Thương Quan/Thất Sát hoặc chi tháng bị xung khắc (phi Tứ Mộ Thổ), hướng thuận này sẽ đổi.',
       `${baseAnchor}, Tài vượng sinh Quan`,
     );
@@ -1084,7 +1956,7 @@ export function evaluateBaziWealth(
       'steady',
       'ZBZQ-LUAN-TAI',
       `${modeVi} có căn`,
-      `Bát Tự (nhật chủ ${dmStem} · ${strengthLabelVi}, trụ tháng ${mo.stemVi} ${mo.branchVi}) hình thành mạch ${modeVi} với Tài thông căn trong chi, không gặp Kiêu/Sát phá cách và không hình/xung chi tháng — nghiêng về khả năng tự tạo nguồn thu bền từ tay nghề, chuyên môn hoặc sản phẩm thực tế.`,
+      `Nhật chủ ${dmStem} (${strengthLabelVi}) với trụ tháng ${mo.stemVi} ${mo.branchVi} hình thành mạch ${modeVi} có Tài thông căn trong chi, sạch Kiêu/Sát và chi tháng yên ổn — thuận tạo nguồn thu bền từ tay nghề, chuyên môn hoặc sản phẩm thực tế.`,
       'Nếu lộ Thiên Ấn đoạt Thực (nhánh Thực Thần), lộ Thất Sát, Tài vô căn hoặc thân chuyển sang Thân Nhược, hướng thuận này sẽ đổi.',
       `${baseAnchor}, ${modeVi}`,
     );
@@ -1104,13 +1976,38 @@ export function evaluateBaziWealth(
       'steady',
       'ZBZQ-KIEN-LOC-DUONG-NHAN',
       'Lộc Kiếp dụng Thực/Thương hóa Kiếp sinh Tài',
-      `Bát Tự (nguyệt lệnh ${god} tại ${mo.branchVi}) có Thực/Thương lộ can làm cầu hóa Kiếp sinh Tài (${exposedTaiVi}) và Tài đã thông căn — theo Luận kiến lộc nguyệt kiếp (L632), sức cạnh tranh và chủ động được chuyển hóa thành động lực tự gây dựng tài sản.`,
+      `Nguyệt lệnh ${god} tại ${mo.branchVi} có Thực/Thương lộ can làm cầu hóa Kiếp sinh Tài (${exposedTaiVi}) và Tài đã thông căn — sức chủ động và tinh thần cạnh tranh được chuyển hóa thành động lực tự gây dựng tài sản.`,
       'Nếu thiếu Thực/Thương hóa giải hoặc Tài mất căn trong địa chi, thế này đảo ngay sang Tỷ Kiếp đoạt Tài.',
       `${baseAnchor}, Thực/Thương hóa Kiếp sinh Tài`,
     );
   }
 
-  // Prio 12: Tài khố thấu thanh (L206, L220–L226 — includes Mộc-DM pure Earth tomb clash exemption!)
+  // Prio 11b: Kiến Lộc / Nguyệt Kiếp dụng Chính Quan phối Ấn hộ Tài (Tài tàng hữu căn) — unifies Chart 2!
+  if (
+    (god === 'Tỷ Kiên' || god === 'Kiếp Tài') &&
+    YANG_BLADE[dmStem] !== mo.branchVi &&
+    knownStrength &&
+    strengthClass !== 'THAN_NHUOC' &&
+    hasGod('Chính Quan') &&
+    hasGod('Chính Ấn', 'Thiên Ấn') &&
+    hasTaiRoot &&
+    !hasGod('Thương Quan', 'Thất Sát') &&
+    !(mh.definiteHarm && !mh.hasHop)
+  ) {
+    const hiddenTaiLocs = collectHiddenGodLocations(bazi.pillars, dmStem, ['Chính Tài', 'Thiên Tài']);
+    const taiLocDetail = hiddenTaiLocs.length > 0 ? ` (${hiddenTaiLocs.slice(0, 2).join(', ')})` : '';
+    return make(
+      'ZBZQ-TAI-DIEN-LOC-KIEP-DUNG-QUAN',
+      'steady',
+      'ZBZQ-KIEN-LOC-DUONG-NHAN',
+      'Kiến Lộc thấu Chính Quan hộ Tài có căn',
+      `Nguyệt lệnh Kiến Lộc tại ${mo.branchVi} có Chính Quan lộ can chế ước Tỷ/Kiếp kèm Ấn tinh bảo hộ, đồng thời Tài tinh tàng sẵn căn khí trong địa chi${taiLocDetail} — nền tài chính thiên về tích lũy bền theo kỷ luật nghề nghiệp và cấu trúc quản trị chặt chẽ.`,
+      'Nếu Chính Quan bị Thương Quan phá, lộ Thất Sát hỗn cục hoặc chi tháng gặp hình/xung vô giải, thế giữ của ổn định này sẽ đổi.',
+      `${baseAnchor}, Kiến Lộc thấu Quan hộ Tài`,
+    );
+  }
+
+  // Prio 12: Tài khố thấu thanh (includes Mộc-DM pure Earth tomb clash exemption!)
   if (
     moTomb &&
     moTaiHiddenStemRevealed &&
@@ -1125,7 +2022,7 @@ export function evaluateBaziWealth(
       'steady',
       'ZBZQ-TAP-KHI-MO-KHO',
       'Tài khố tứ mộ thấu can thanh thuần',
-      `Bát Tự (nhật chủ ${dmStem} · ${strengthLabelVi}, chi tháng tứ mộ ${mo.branchVi}) có Tài tàng trong mộ khố thấu lộ thanh thuần lên thiên can, sạch Thất Sát và Tỷ Kiếp đoạt Tài; theo Luận tạp khí và Luận mộ khố hình xung (L220–L226), nguồn tích lũy đã khai mở rõ ràng mà không lệ thuộc thuyết phải hình xung mới phát.`,
+      `Nhật chủ ${dmStem} (${strengthLabelVi}) với chi tháng tứ mộ ${mo.branchVi} có Tài tàng trong mộ khố thấu lộ thanh thuần lên thiên can, sạch Thất Sát lẫn Tỷ Kiếp đoạt Tài — nguồn tích lũy đã khai mở rõ ràng mà không lệ thuộc thuyết phải hình xung mới phát.`,
       'Nếu Tài không thấu can, thân chuyển sang Thân Nhược, lộ Thất Sát hoặc Tài thuộc phi-Thổ bị xung phá mộ khố, hướng thuận này sẽ đổi.',
       `${baseAnchor}, Tài khố ${mo.branchVi} thấu thanh`,
     );
@@ -1138,27 +2035,262 @@ export function evaluateBaziWealth(
       'undetermined',
       'ZBZQ-TAP-KHI-MO-KHO',
       'Tứ mộ tàng Tài phi-Thổ gặp xung (phản biện xung mộ tất phát)',
-      `Bát Tự có chi tháng tứ mộ ${mo.branchVi} tàng Tài phi-Thổ kèm tương tác xung tứ mộ; Tử Bình Chân Thuyên (Luận mộ khố hình xung, L220–L226) bác bỏ quan niệm dân gian 'xung mộ tất phát' vì xung tứ mộ chỉ làm động Thổ, nên dữ kiện này chưa đủ căn cứ chốt chiều thuận hay nghịch về tài sản.`,
+      `Chi tháng tứ mộ ${mo.branchVi} tàng Tài phi-Thổ kèm tương tác xung tứ mộ; Tử Bình Chân Thuyên bác bỏ quan niệm dân gian 'xung mộ tất phát' vì xung tứ mộ chỉ làm động Thổ, nên dòng tích lũy cần nhìn thêm vận trình mới định rõ tăng giảm.`,
       'Nếu Tài trong tứ mộ thấu can thanh thuần và chi tháng không bị xung phá, nhận định có thể chuyển sang hướng thuận.',
       `${baseAnchor}, xung tứ mộ tàng Tài phi-Thổ`,
       interactionFactIds,
     );
   }
 
-  // Prio 14: Honest fallback
+  // Prio 14: Honest neutral synthesis (crisp, non-boilerplate)
   return make(
     'ZBZQ-TAI-DIEN-CHUA-CHOT',
     'undetermined',
     'ZBZQ-LUAN-TAI',
-    'Bát Tự chưa chốt đơn chiều Tài–Điền',
-    `Bát Tự (nhật chủ ${dmStem} · ${strengthLabelVi}, trụ tháng ${mo.stemVi} ${mo.branchVi}) hiện chưa hội đủ một cấu trúc sinh Tài hay hao Tài dứt khoát theo mục Luận tài của Tử Bình Chân Thuyên; giữ làm dữ kiện tham khảo độc lập.`,
+    'Cấu trúc Tài–Điền Bát Tự cân bằng pha trộn',
+    `Nhật chủ ${dmStem} (${strengthLabelVi}) với trụ tháng ${mo.stemVi} ${mo.branchVi} (${god}) không rơi vào thế tụ Tài đột biến hay Tỷ Kiếp đoạt Tài cực đoan; khả năng tích lũy nghiêng về nhịp đều tay và phụ thuộc rõ vào thời vận dẫn khí.`,
     'Nếu giờ sinh bổ sung Tài thông căn, Thực/Thương sinh Tài, Chính Quan hộ Tài hoặc yếu tố Tỷ Kiếp/Thất Sát phá cục, nhận định Bát Tự sẽ cập nhật theo.',
     baseAnchor,
   );
 }
 
 // ===========================================================================
-// 3. THEO NĂM (`theo-nam`) — 12 Priority-Ordered ZBZQ Rules
+// 4. PHU THÊ (`phu-the`) — Exact Classical Branch-Pair & Spouse-Palace Evaluator
+// (ZERO false `Tỵ` vs `Mão` claims — verifies exact pair relations!)
+// ===========================================================================
+
+export function evaluateBaziPhuThe(
+  bazi: ZbzqBaziInput,
+  pillarFactIds: readonly string[] = [],
+  interactionFactIds: readonly string[] = [],
+): ZbzqTopicEval {
+  const defaultSourceId = 'ZBZQ-LUAN-THE-TU';
+  const dayMonthFacts = pillarFactIds.filter((id) => id.includes(':month') || id.includes(':day') || id.includes(':hour'));
+  const make = (
+    ruleId: string | undefined,
+    direction: IndependentDirection,
+    term: string,
+    summaryVi: string,
+    anchorVi: string,
+    extraFactIds: readonly string[] = [],
+  ): ZbzqTopicEval => ({
+    ...(ruleId ? { ruleId } : {}),
+    direction,
+    sourceId: defaultSourceId,
+    sourceVi: SOURCE_LABELS[defaultSourceId]!,
+    term,
+    summaryVi,
+    flipVi:
+      'Nếu chi ngày có hội hợp hóa giải xung/hình, hoặc tương quan giữa chi ngày và dụng thần nguyệt lệnh thay đổi theo giờ sinh, hướng nhận định phối ngẫu sẽ đổi.',
+    anchorVi,
+    conditionVi: term,
+    factIds: [...new Set([...dayMonthFacts, ...extraFactIds])],
+  });
+
+  if (!hasValidFourPillars(bazi)) {
+    return make(
+      undefined,
+      'undetermined',
+      'Thiếu dữ kiện bốn trụ',
+      'Bát Tự chưa đủ bốn trụ hợp lệ để xét cung phối ngẫu tại chi ngày và tương quan với nguyệt lệnh.',
+      'chưa đủ bốn trụ hợp lệ',
+    );
+  }
+
+  const [yr, mo, dy, hr] = bazi.pillars as readonly [
+    ZbzqPillarInput,
+    ZbzqPillarInput,
+    ZbzqPillarInput,
+    ZbzqPillarInput,
+  ];
+  const dmStem = bazi.dayMasterStemVi || dy.stemVi;
+  const dh = analyzeExactPillarBranchHits(bazi.pillars, 2);
+  const mh = analyzeExactPillarBranchHits(bazi.pillars, 1);
+
+  // 1. Direct unresolved clash/hình on Day Branch (cung phối ngẫu)
+  if (dh.definiteHarm && !dh.hasHop) {
+    return make(
+      'ZBZQ-PT-TOA-HA-HINH-XUNG',
+      'friction',
+      'Chi ngày tọa hạ hình xung',
+      `Cung phối ngẫu tại chi ngày ${dy.branchVi} gặp ${dh.harmLabels[0]} mà không có lục hợp hay tam hợp hóa giải; theo phép luận thê tử của Tử Bình Chân Thuyên, chi ngày bị xung hình trực tiếp dễ làm nảy sinh va chạm nhịp sống chung cần kiên nhẫn dung hòa.`,
+      `chi ngày ${dy.branchVi} gặp ${dh.harmLabels[0]}`,
+      interactionFactIds.slice(0, 4),
+    );
+  }
+
+  // 2. Mixed/complex interactions: ALWAYS name ONLY exact verified classical pairs (grouped cleanly by partner pillar; NEVER conflate unrelated Day & Month branches!)
+  if ((dh.definiteHarm && dh.hasHop) || dh.partialTamHinh || dh.hasHaiOrPha || mh.definiteHarm || mh.partialTamHinh) {
+    const roles = ['năm', 'tháng', 'ngày', 'giờ'] as const;
+    const dayDetailParts: string[] = [];
+    if (dh.hasFullTamHop) {
+      dayDetailParts.push(dh.fullTamHopLabels[0]!);
+    }
+    for (let i = 0; i < bazi.pillars.length; i++) {
+      if (i === 2) continue;
+      const other = bazi.pillars[i]!.branchVi;
+      const rel = describeExactBranchPairRelation(dy.branchVi, other);
+      if (!rel.hasAnyInteraction) continue;
+      const kinds: string[] = [];
+      if (rel.lucXung) kinds.push('lục xung');
+      if (rel.tuongHinhTyMao) kinds.push('tương hình');
+      if (rel.tuHinh) kinds.push('tự hình');
+      if (rel.lucHop) kinds.push('lục hợp');
+      if (rel.banTamHopElement && !dh.hasFullTamHop) kinds.push(`bán tam hợp ${rel.banTamHopElement}`);
+      if (rel.lucHai) kinds.push('lục hại');
+      if (rel.lucPha) kinds.push('lục phá');
+      if (rel.banTamHinh) kinds.push('bán hình');
+      if (kinds.length > 0) {
+        const kindLabel =
+          kinds.length === 1
+            ? kinds[0]!
+            : `${kinds[0]} kèm ${kinds.slice(1).join(' và ')}`;
+        dayDetailParts.push(`${kindLabel} ${dy.branchVi}–${other} (chi ngày–chi ${roles[i]})`);
+      }
+    }
+
+    const monthSeparateParts: string[] = [];
+    if (mh.definiteHarm && mh.harmLabels[0] && !mh.harmLabels[0].includes('chi ngày')) {
+      monthSeparateParts.push(mh.harmLabels[0]);
+    } else if (mh.partialTamHinh && mh.partialHinhLabels[0] && !mh.partialHinhLabels[0].includes('chi ngày')) {
+      monthSeparateParts.push(mh.partialHinhLabels[0]);
+    }
+
+    const clauses: string[] = [];
+    if (dayDetailParts.length > 0) {
+      clauses.push(
+        `Cung phối ngẫu ở chi ngày ${dy.branchVi} mang các tương tác ${dayDetailParts.slice(0, 3).join('; ')}`,
+      );
+    } else {
+      clauses.push(`Cung phối ngẫu ở chi ngày ${dy.branchVi} yên ổn, không bị xung phá trực tiếp`);
+    }
+    if (monthSeparateParts.length > 0) {
+      clauses.push(`trong khi trụ tháng ${mo.stemVi} ${mo.branchVi} riêng có ${monthSeparateParts[0]}`);
+    }
+
+    const closingNote = dh.hasFullTamHop
+      ? 'Thế tam hợp tạo lực gắn kết sẵn có, nhưng điểm lục phá đòi hỏi hai người giữ ranh giới tinh tế để tránh va chạm từ yếu tố bên ngoài.'
+      : dh.definiteHarm && dh.hasHop
+        ? 'Vì có lực hợp kìm giảm thế xung nên nhịp tình cảm vừa có sức hút vừa dễ dao động khi áp lực bên ngoài tăng cao.'
+        : dh.hasHop && (dh.hasHaiOrPha || dh.partialTamHinh)
+          ? 'Thế vừa hợp vừa phá/hại cho thấy sự gắn bó thường đi kèm những khác biệt thói quen cần thẳng thắn tháo gỡ thay vì dồn nén.'
+          : 'Tác động nằm ở tầng nền tảng bên ngoài nhiều hơn là xung trực diện vào cung phối ngẫu, nên ổn định tình cảm phụ thuộc chủ yếu vào cách giữ nhịp chung sống.';
+
+    const anchorBits = [...dayDetailParts.slice(0, 2), ...monthSeparateParts.slice(0, 1)];
+    return make(
+      undefined,
+      'undetermined',
+      'Tương tác địa chi phối ngẫu đan xen',
+      `${clauses.join(', ')}. ${closingNote}`,
+      anchorBits.length > 0 ? anchorBits.join('; ') : `chi ngày ${dy.branchVi}`,
+      interactionFactIds.slice(0, 4),
+    );
+  }
+
+  const moMain = getHiddenStems(mo, dmStem)[0];
+  const dyMain = getHiddenStems(dy, dmStem)[0];
+  const exposed = [yr, mo, hr];
+  const exposedGods = exposed.map((p) => p.tenGodStemVi);
+  const hasGod = (...gods: string[]) => exposedGods.some((g) => gods.includes(g));
+  const moGod = moMain?.tenGodVi;
+  const dyGod = dyMain?.tenGodVi;
+
+  if (!moGod || !dyGod) {
+    return make(
+      undefined,
+      'undetermined',
+      'Thiếu tàng can chính chi ngày hoặc chi tháng',
+      `Thiếu dữ kiện tàng can chính tại chi tháng ${mo.branchVi} hoặc chi ngày ${dy.branchVi} để xét tương quan cung phối ngẫu với nguyệt lệnh.`,
+      `chi ngày ${dy.branchVi} và trụ tháng ${mo.stemVi} ${mo.branchVi}`,
+    );
+  }
+
+  const pairAnchor = `chi ngày ${dy.branchVi} (${dyGod}) phối nguyệt lệnh ${mo.branchVi} (${moGod})`;
+  const mainExposed = exposed.some((p) => p.stemVi === moMain.stemVi);
+  const secExposed = getHiddenStems(mo, dmStem)
+    .slice(1)
+    .some((hs) => exposed.some((p) => p.stemVi === hs.stemVi));
+  if (!mainExposed && secExposed) {
+    return make(
+      undefined,
+      'undetermined',
+      'Nguyệt lệnh biến hóa khi đối chiếu cung phối ngẫu',
+      `Nguyệt lệnh ${mo.branchVi} biến hóa qua tàng can phụ thấu can trong khi chi ngày ${dy.branchVi} mang bản khí ${dyGod} yên ổn, nên tương quan phối ngẫu mang sắc thái linh hoạt theo từng giai đoạn vận trình.`,
+      `${pairAnchor}, nguyệt lệnh biến hóa`,
+    );
+  }
+
+  if ((moGod === 'Chính Tài' || moGod === 'Thiên Tài') && ['Thực Thần', 'Thương Quan', 'Chính Quan'].includes(dyGod) && !hasGod('Thất Sát')) {
+    return make(
+      'ZBZQ-PT-NGUYET-LENH-TUONG-TRO',
+      'steady',
+      'Cung phối ngẫu trợ dụng thần nguyệt lệnh',
+      `Nguyệt lệnh ${moGod} tại ${mo.branchVi} gặp cung phối ngẫu ở chi ngày ${dy.branchVi} mang bản khí ${dyGod} trợ sinh và bảo hộ dụng thần, lại sạch hình xung phá hại — theo Tử Bình Chân Thuyên, đây là thế tương trợ thuận nhịp trong đời sống chung.`,
+      pairAnchor,
+    );
+  }
+
+  if (moGod === 'Chính Quan' && ['Chính Tài', 'Thiên Tài', 'Chính Ấn', 'Thiên Ấn'].includes(dyGod) && !hasGod('Thương Quan', 'Thất Sát')) {
+    return make(
+      'ZBZQ-PT-NGUYET-LENH-TUONG-TRO',
+      'steady',
+      'Cung phối ngẫu trợ hộ Chính Quan nguyệt lệnh',
+      `Nguyệt lệnh Chính Quan tại ${mo.branchVi} gặp cung phối ngẫu ở chi ngày ${dy.branchVi} mang bản khí ${dyGod} trợ hộ, sạch Thương Quan và không hình xung phá hại — nghiêng về nền tảng đồng hành vững vàng và tôn trọng trật tự chung.`,
+      pairAnchor,
+    );
+  }
+
+  if ((moGod === 'Chính Ấn' || moGod === 'Thiên Ấn') && dyGod === 'Chính Quan' && !hasGod('Chính Tài', 'Thiên Tài')) {
+    return make(
+      'ZBZQ-PT-NGUYET-LENH-TUONG-TRO',
+      'steady',
+      'Cung phối ngẫu Quan–Ấn tương sinh',
+      `Nguyệt lệnh ${moGod} tại ${mo.branchVi} gặp cung phối ngẫu ở chi ngày ${dy.branchVi} mang bản khí Chính Quan tương sinh Ấn, sạch Tài phá Ấn và không hình xung phá hại — cung phối ngẫu đóng vai trò nâng đỡ rõ cho toàn cục.`,
+      pairAnchor,
+    );
+  }
+
+  if (moGod === 'Thất Sát' && ['Thực Thần', 'Thương Quan'].includes(dyGod) && !hasGod('Chính Tài', 'Thiên Tài')) {
+    return make(
+      'ZBZQ-PT-NGUYET-LENH-TUONG-TRO',
+      'steady',
+      'Cung phối ngẫu chế phục Thất Sát nguyệt lệnh',
+      `Nguyệt lệnh Thất Sát tại ${mo.branchVi} gặp chi ngày ${dy.branchVi} mang bản khí ${dyGod} giúp chế phục Sát trên nền sạch hình xung phá hại — bạn đời dễ trở thành điểm tựa hóa giải áp lực ngoài xã hội.`,
+      pairAnchor,
+    );
+  }
+
+  if ((moGod === 'Chính Ấn' || moGod === 'Thiên Ấn') && ['Chính Tài', 'Thiên Tài'].includes(dyGod)) {
+    return make(
+      'ZBZQ-PT-NGUYET-LENH-TUONG-KHAC',
+      'friction',
+      'Chi ngày khắc dụng thần Ấn nguyệt lệnh',
+      `Nguyệt lệnh ${moGod} tại ${mo.branchVi} nhưng cung phối ngẫu ở chi ngày ${dy.branchVi} mang bản khí ${dyGod} tương khắc dụng thần Ấn — dễ nảy sinh lệch nhịp giữa nhu cầu thực tế và mong muốn bình yên nội tâm nếu thiếu thỏa thuận sớm.`,
+      `${pairAnchor} (khắc dụng thần Ấn)`,
+    );
+  }
+
+  if (moGod === 'Chính Quan' && dyGod === 'Thương Quan') {
+    return make(
+      'ZBZQ-PT-NGUYET-LENH-TUONG-KHAC',
+      'friction',
+      'Chi ngày Thương Quan khắc Chính Quan',
+      `Nguyệt lệnh Chính Quan tại ${mo.branchVi} nhưng cung phối ngẫu ở chi ngày ${dy.branchVi} mang bản khí Thương Quan tương khắc Chính Quan — điểm dễ phát sinh tranh luận thẳng thắn khi chung sống nếu thiếu nhún nhường đúng lúc.`,
+      `${pairAnchor} (Thương Quan khắc Chính Quan)`,
+    );
+  }
+
+  return make(
+    undefined,
+    'undetermined',
+    'Tương quan phối ngẫu trung hòa',
+    `Nguyệt lệnh ${mo.branchVi} (${moGod}) và chi ngày ${dy.branchVi} (${dyGod}) yên ổn, không hình xung trực tiếp và không rơi vào thế tương khắc gắt — đời sống tình cảm nghiêng về nhịp bình ổn, phụ thuộc chủ yếu vào sự chăm chút hằng ngày.`,
+    pairAnchor,
+  );
+}
+
+// ===========================================================================
+// 5. THEO NĂM (`theo-nam`) — Priority-Ordered ZBZQ Annual + Active Đại Vận Rules
 // ===========================================================================
 
 type MonthPatternKey =
@@ -1215,7 +2347,6 @@ function classifyTenGodRoleForAnnual(
 
   switch (pattern) {
     case 'CHINH_QUAN': {
-      // L316 natal rescue: Thương Quan is Kỵ ONLY when natal lacks Ấn
       if (tenGod === 'Thương Quan') return hasGod('Chính Ấn', 'Thiên Ấn') ? 'neutral' : 'ky';
       if (tenGod === 'Thất Sát') return 'ky';
       if (tenGod === 'Chính Ấn' || tenGod === 'Thiên Ấn') return 'hy';
@@ -1300,8 +2431,6 @@ function findBoundSoleDungThan(
   exposed: readonly ZbzqPillarInput[],
   annualStem: string,
 ): string | null {
-  // Group interchangeable Dụng Thần roles by functional family so e.g. Chính Tài + Thiên Tài
-  // are counted together (ZBZQ L62: only when a single exposed stem exists in a role group is it bound away).
   const targetGroupsByPattern: Readonly<Record<MonthPatternKey, readonly (readonly string[])[]>> = {
     CHINH_QUAN: [['Chính Quan']],
     AN: [['Chính Quan'], ['Chính Ấn', 'Thiên Ấn']],
@@ -1363,7 +2492,7 @@ export function evaluateBaziAnnual(
       'undetermined',
       'Thiếu dữ kiện bốn trụ hoặc can–chi lưu niên',
       `Bát Tự chưa đủ dữ kiện bốn trụ gốc và can–chi năm ${targetYear ?? 'đang xét'} để đối chiếu tương tác lưu niên.`,
-      'Cần đủ bốn trụ hợp lệ (có giờ sinh) và can–chi năm mục tiêu (sau mốc Lập Xuân).',
+      'Cần đủ bốn trụ hợp lệ (có giờ sinh) và can–chi năm mục tiêu (tính sau mốc Lập Xuân).',
       'chưa đủ dữ kiện lưu niên Bát Tự',
     );
   }
@@ -1411,6 +2540,7 @@ export function evaluateBaziAnnual(
   const dayProtect = clashDay ? findNatalProtectionForClash(bazi.pillars, 2, annualBranch) : null;
   const natalProtectsMonth = Boolean(monthProtect);
   const natalProtectsDay = Boolean(dayProtect);
+  const monthHinhProtect = hinhMonth ? findNatalProtectionForClash(bazi.pillars, 1, annualBranch) : null;
 
   const tkdxMonth = isStemOvercome(annualStem, mo.stemVi) && clashMonth;
   const tkdxDay = isStemOvercome(annualStem, dy.stemVi) && clashDay;
@@ -1421,8 +2551,10 @@ export function evaluateBaziAnnual(
     (moHidden[0]?.elementVi ?? STEM_ELEMENT[moHidden[0]?.stemVi ?? '']) === 'Thổ';
 
   const baseAnchor = `lưu niên ${targetYear} (${annualCanChi} · can ${annualStemGod}) phối trụ tháng ${mo.stemVi} ${mo.branchVi}`;
+  const daiVanNote = buildActiveDaiVanTransitionVi(bazi, dmStem, [yr, mo, dy, hr], resolvedAnnual);
+  const daiVanTail = daiVanNote ? ` ${daiVanNote}` : '';
 
-  // Prio 2: Hội hợp giải xung (ZBZQ L330 "phùng xung nhi bất xung")
+  // Prio 2: Hội hợp giải xung
   if ((clashMonth && natalProtectsMonth) || (clashDay && natalProtectsDay)) {
     const isMonthTarget = clashMonth && natalProtectsMonth;
     const targetRole = isMonthTarget ? 'tháng' : 'ngày';
@@ -1431,9 +2563,9 @@ export function evaluateBaziAnnual(
     return make(
       'ZBZQ-THEO-NAM-HOI-HOP-GIAI-XUNG',
       'undetermined',
-      'Hội hợp giải xung lưu niên (L330)',
-      `Bát Tự năm ${targetYear} (${annualCanChi}) có chi ${annualBranch} xung chi ${targetRole} ${targetBranch}, nhưng tứ trụ gốc có yếu tố hội hợp giải xung (${protectionDetailVi}); theo Luận hành vận (L330), thế xung bị giảm lực hoặc chuyển hóa nên chưa chốt một chiều thuận/nghịch đơn tuyến.`,
-      'Nếu chi giờ đổi làm mất yếu tố hội hợp bảo hộ hoặc làm phát sinh xung không giải, chiều nhận định năm sẽ đổi sang lưu ý biến động.',
+      'Hội hợp giải xung lưu niên',
+      `Lưu niên ${targetYear} (${annualCanChi}) có chi ${annualBranch} xung chi ${targetRole} ${targetBranch}, nhưng tứ trụ gốc có sẵn hội hợp hóa giải (${protectionDetailVi}) nên lực va chạm được giảm nhẹ hoặc chuyển hóa thành điều chỉnh hai chiều.${daiVanTail}`,
+      'Nếu chi giờ đổi làm mất yếu tố hội hợp bảo hộ hoặc phát sinh xung vô giải, nhận định năm sẽ nghiêng rõ sang biến động.',
       `${baseAnchor}, ${protectionDetailVi}`,
       interactionFactIds,
     );
@@ -1445,8 +2577,8 @@ export function evaluateBaziAnnual(
       'ZBZQ-THEO-NAM-TKDX-DE-CUONG',
       'friction',
       'Thiên Khắc Địa Xung trụ tháng (Đề Cương)',
-      `Bát Tự năm ${targetYear} (${annualCanChi}) tạo thế Thiên Khắc Địa Xung trực tiếp với trụ tháng ${mo.stemVi} ${mo.branchVi} (đề cương) mà tứ trụ không có hội hợp giải xung; theo Luận hành vận (L326: xung tháng gấp hơn xung ngày/giờ; đối chiếu thêm Tuế vận trong Trích Thiên Tủy L11286), đây là tín hiệu năm dễ có xáo trộn cấu trúc và thay đổi nhịp sống đáng kể.`,
-      'Nếu nguyên cục có chi lục hợp/tam hợp giải xung với chi tháng hoặc chi lưu niên (L330), hoặc mốc thời gian đang xem nằm trước tiết Lập Xuân, nhận định này sẽ đổi.',
+      `Lưu niên ${targetYear} (${annualCanChi}) tạo thế Thiên Khắc Địa Xung trực tiếp vào trụ tháng ${mo.stemVi} ${mo.branchVi} (đề cương của lá số) mà nguyên cục thiếu hội hợp giải trừ; theo phép luận hành vận cổ điển, xung vào trụ tháng tác động mạnh hơn trụ ngày hay giờ, báo hiệu năm dễ có xáo trộn cấu trúc và thay đổi nhịp sống đáng kể.${daiVanTail}`,
+      'Nếu nguyên cục có chi lục hợp hoặc tam hợp giải xung với chi tháng hay chi lưu niên, hoặc mốc xem nằm trước tiết Lập Xuân, nhận định này sẽ đổi.',
       `${baseAnchor}, Thiên Khắc Địa Xung trụ tháng`,
       interactionFactIds,
     );
@@ -1458,8 +2590,8 @@ export function evaluateBaziAnnual(
       'ZBZQ-THEO-NAM-TKDX-NHAT-TRU-NHUOC',
       'friction',
       'Thiên Khắc Địa Xung trụ ngày (Thân Nhược / Kỵ Thần)',
-      `Bát Tự năm ${targetYear} (${annualCanChi}) tạo Thiên Khắc Địa Xung vào trụ ngày ${dy.stemVi} ${dy.branchVi} trên nền ${strengthLabelVi} (hoặc can năm thuộc Kỵ Thần) mà không có hợp giải; theo Luận hành vận (L328) và đối chiếu Tuế vận trong Trích Thiên Tủy (L11286), năm này cần chú ý áp lực trực tiếp lên nhịp sinh hoạt và quyết định cá nhân.`,
-      'Nếu nhật chủ ở thế Thân Vượng đi cùng can năm là Hỷ Thần (L328 + DTS L11286) hoặc có chi hợp giải xung Nhật Chi, nhận định chuyển sang trung tính/chưa chốt.',
+      `Lưu niên ${targetYear} (${annualCanChi}) tạo Thiên Khắc Địa Xung vào trụ ngày ${dy.stemVi} ${dy.branchVi} trên nền ${strengthLabelVi} (hoặc can năm thuộc Kỵ Thần) mà không có hợp giải; năm này cần giữ nhịp thận trọng trước các áp lực tác động trực tiếp lên đời sống cá nhân.${daiVanTail}`,
+      'Nếu nhật chủ ở thế Thân Vượng đi cùng can năm là Hỷ Thần, hoặc có chi hợp giải xung Nhật Chi, nhận định chuyển sang trung tính.',
       `${baseAnchor}, Thiên Khắc Địa Xung trụ ngày ${dy.stemVi} ${dy.branchVi}`,
       interactionFactIds,
     );
@@ -1477,22 +2609,48 @@ export function evaluateBaziAnnual(
       'ZBZQ-THEO-NAM-XUNG-DE-CUONG-KY',
       'friction',
       'Lưu niên xung trực tiếp chi tháng (Đề Cương)',
-      `Bát Tự năm ${targetYear} (${annualCanChi}) có chi ${annualBranch} lục xung trực tiếp vào chi tháng ${mo.branchVi} (đề cương) trong khi can năm (${annualStem} · ${annualStemGod}) không thuộc nhánh Hỷ Thần nâng đỡ; theo Luận hành vận (L326–L328), nhịp công việc và nền tảng năm dễ xáo trộn hơn thường lệ.`,
-      'Nếu can lưu niên là Hỷ Thần (L328: vận bản mỹ phùng xung tắc khinh) hoặc tứ trụ có chi hội hợp giải xung (L330), nhận định sẽ đổi sang chưa chốt đơn chiều.',
+      `Lưu niên ${targetYear} (${annualCanChi}) có chi ${annualBranch} lục xung trực tiếp vào chi tháng ${mo.branchVi} (đề cương) trong khi can năm ${annualStem} (${annualStemGod}) không thuộc nhánh Hỷ Thần nâng đỡ; nhịp công việc và nền tảng trong năm dễ xáo trộn hơn thường lệ.${daiVanTail}`,
+      'Nếu can lưu niên là Hỷ Thần nâng đỡ giúp làm nhẹ lực xung, hoặc tứ trụ có chi hội hợp giải xung, nhận định sẽ chuyển sang đan xen hai chiều.',
       `${baseAnchor}, chi ${annualBranch} xung chi tháng ${mo.branchVi}`,
       interactionFactIds,
     );
   }
 
-  // Prio 6: Lưu niên hợp khứ Dụng Thần đơn độc (L50, L312, L322)
+  // Prio 5b: Tương hình / Tự hình trực tiếp vào Đề Cương (trụ tháng) không phải Hỷ Thần — catches Chart 2 `Ngọ–Ngọ` Tự Hình!
+  if (
+    hinhMonth &&
+    !clashMonth &&
+    !monthHinhProtect &&
+    annualStemRole !== 'hy' &&
+    !stemCouldBeHyIfStrengthKnown
+  ) {
+    const hinhKindVi =
+      annualBranch === mo.branchVi
+        ? `tự hình ${mo.branchVi}–${annualBranch}`
+        : `tương hình ${mo.branchVi}–${annualBranch}`;
+    const stemClashMonthNote = isStemOvercome(annualStem, mo.stemVi) || isStemOvercome(mo.stemVi, annualStem)
+      ? ` và khắc chiến trực tiếp với can tháng ${mo.stemVi} (${mo.tenGodStemVi})`
+      : '';
+    return make(
+      'ZBZQ-THEO-NAM-HINH-DE-CUONG-KY',
+      'friction',
+      `Lưu niên ${hinhKindVi} chạm trụ tháng (Đề Cương)`,
+      `Lưu niên ${targetYear} (${annualCanChi}) tạo thế ${hinhKindVi} đánh trực tiếp vào trụ tháng ${mo.stemVi} ${mo.branchVi} (đề cương) trong khi can năm ${annualStem} (${annualStemGod}) không thuộc Hỷ Thần nâng đỡ${stemClashMonthNote}; nhịp công việc và cảm xúc nội tại trong năm dễ căng thẳng, cần chủ động giảm tốc và giữ kỷ luật phân bổ sức lực.${daiVanTail}`,
+      'Nếu can lưu niên thuộc nhóm Hỷ Thần nâng đỡ hoặc tứ trụ có chi lục hợp/tam hợp tiết giảm thế hình tại chi tháng, mức áp lực sẽ dịu đi đáng kể.',
+      `${baseAnchor}, ${hinhKindVi} trụ tháng`,
+      interactionFactIds,
+    );
+  }
+
+  // Prio 6: Lưu niên hợp khứ Dụng Thần đơn độc
   const boundStemVi = findBoundSoleDungThan(patternKey, exposed, annualStem);
   if (boundStemVi) {
     return make(
       'ZBZQ-THEO-NAM-HOP-KHU-DUNG-THAN',
       'friction',
       `Lưu niên hợp khứ dụng thần đơn độc (${boundStemVi})`,
-      `Bát Tự năm ${targetYear} (${annualCanChi}) có can ${annualStem} (${annualStemGod}) hợp khứ can dụng thần đơn độc (${boundStemVi}) trên tứ trụ; theo Luận hành vận (L312, L322) và Luận thập can phối hợp (L50), mục tiêu trọng tâm trong năm dễ bị ràng buộc hoặc phân tâm sang ngã rẽ phụ.`,
-      'Nếu tứ trụ gốc có hai can dụng thần cùng lộ (hợp nhất lưu nhất, L62) hoặc đổi giờ sinh làm thay đổi can lộ, nhận định ràng buộc này sẽ đổi.',
+      `Lưu niên ${targetYear} (${annualCanChi}) có can ${annualStem} (${annualStemGod}) hợp trói can dụng thần đơn độc ${boundStemVi} trên tứ trụ; mục tiêu trọng tâm trong năm dễ bị ràng buộc hoặc phân tâm sang ngã rẽ phụ nếu không khóa ưu tiên chặt chẽ.${daiVanTail}`,
+      'Nếu tứ trụ gốc có hai can dụng thần cùng lộ (hợp một còn một) hoặc đổi giờ sinh làm thay đổi can lộ, nhận định ràng buộc này sẽ đổi.',
       `${baseAnchor}, can ${annualStem} hợp khứ ${boundStemVi}`,
       interactionFactIds,
     );
@@ -1505,20 +2663,20 @@ export function evaluateBaziAnnual(
       'ZBZQ-THEO-NAM-KY-THAN-PHA-CACH',
       'friction',
       `Can lưu niên mang Kỵ Thần (${annualStemGod}) phá cách`,
-      `Bát Tự năm ${targetYear} (${annualCanChi}) đưa can ${annualStem} (${annualStemGod}) vào vai Kỵ Thần trực tiếp nghịch với cách cục nguyệt lệnh ${mo.branchVi} (${moMainGod}) trong khi nguyên cục thiếu sẵn thần cứu ứng; theo Luận hành vận (L312), năm dễ phát sinh lực cản và đòi hỏi kỷ luật kiểm soát rủi ro.`,
-      'Nếu tứ trụ gốc có sẵn thần cứu ứng (ví dụ Chính Quan có Ấn sẵn khi gặp năm Thương Quan, L316) hoặc can năm bị can gốc hợp khứ, nhận định sẽ đổi.',
+      `Lưu niên ${targetYear} (${annualCanChi}) đưa can ${annualStem} (${annualStemGod}) vào vai Kỵ Thần nghịch trực tiếp với cách cục nguyệt lệnh ${mo.branchVi} (${moMainGod}) trong khi nguyên cục thiếu sẵn thần cứu ứng; năm này dễ phát sinh lực cản và đòi hỏi kỷ luật kiểm soát rủi ro cao hơn.${daiVanTail}`,
+      'Nếu tứ trụ gốc có sẵn thần cứu ứng (chẳng hạn Chính Quan có Ấn sẵn khi gặp năm Thương Quan) hoặc can năm bị can gốc hợp khứ, nhận định sẽ đổi.',
       `${baseAnchor}, can Kỵ Thần ${annualStem} (${annualStemGod})`,
     );
   }
 
-  // Prio 8: Xung Nhật Chi + can Kỵ Thần (L328)
+  // Prio 8: Xung Nhật Chi + can Kỵ Thần
   if (clashDay && !natalProtectsDay && annualStemRole === 'ky') {
     return make(
       'ZBZQ-THEO-NAM-XUNG-NHAT-CHI-KY',
       'friction',
       'Lưu niên xung Nhật Chi kèm can Kỵ Thần',
-      `Bát Tự năm ${targetYear} (${annualCanChi}) vừa có chi ${annualBranch} xung chi ngày ${dy.branchVi} vừa mang can Kỵ Thần ${annualStem} (${annualStemGod}); theo Luận hành vận (L328: vận đã kỵ lại gặp xung thì nặng hơn), nhịp cá nhân và gia đạo trong năm dễ gặp xáo trộn cần chậm nhịp xử lý.`,
-      'Nếu can năm không phải Kỵ Thần hoặc tứ trụ có chi hợp giải xung Nhật Chi, nhận định sẽ giảm nhẹ sang trung tính/chưa chốt.',
+      `Lưu niên ${targetYear} (${annualCanChi}) vừa có chi ${annualBranch} xung chi ngày ${dy.branchVi} vừa mang can Kỵ Thần ${annualStem} (${annualStemGod}); khi vận đã gặp kỵ khí lại thêm xung thẳng vào trụ ngày thì nhịp cá nhân và gia đạo dễ xáo trộn, nên xử lý chậm rãi và chắc tay.${daiVanTail}`,
+      'Nếu can năm không phải Kỵ Thần hoặc tứ trụ có chi hợp giải xung Nhật Chi, nhận định sẽ giảm nhẹ sang trung tính.',
       `${baseAnchor}, xung chi ngày ${dy.branchVi} kèm Kỵ Thần`,
       interactionFactIds,
     );
@@ -1538,28 +2696,28 @@ export function evaluateBaziAnnual(
       'ZBZQ-THEO-NAM-HY-THAN-THANH-CACH',
       'steady',
       `Lưu niên mang Hỷ Thần (${annualStemGod}) trợ cách cục`,
-      `Bát Tự năm ${targetYear} (${annualCanChi}) mang can ${annualStem} (${annualStemGod}) thuộc nhóm Hỷ Thần trợ cách cục nguyệt lệnh ${mo.branchVi} (${moMainGod}), chi ${annualBranch} không xung/hình chi tháng hay chi ngày và không phạm Kỵ Thần; theo Luận hành vận (L310, L318, L354), nền vận năm nghiêng về nhịp thuận và dễ triển khai kế hoạch có trật tự.`,
-      `Nếu giờ sinh đổi làm thay đổi sức thân/cách cục gốc, hoặc thời điểm xem nằm trước tiết Lập Xuân của năm ${targetYear}, nhận định thuận nhịp này sẽ đổi.`,
+      `Lưu niên ${targetYear} (${annualCanChi}) đưa can ${annualStem} (${annualStemGod}) thuộc nhóm Hỷ Thần trợ cách cục nguyệt lệnh ${mo.branchVi} (${moMainGod}), địa chi ${annualBranch} sạch xung hình với trụ tháng lẫn trụ ngày — nền vận năm nghiêng về nhịp thuận và dễ triển khai kế hoạch có trật tự.${daiVanTail}`,
+      `Nếu giờ sinh đổi làm thay đổi sức thân hay cách cục gốc, hoặc thời điểm xem nằm trước tiết Lập Xuân của năm ${targetYear}, nhận định thuận nhịp này sẽ đổi.`,
       `${baseAnchor}, Hỷ Thần ${annualStem} (${annualStemGod}) sạch xung`,
     );
   }
 
-  // Prio 10: Can–Chi trái chiều (L318, L328) or TKDX Day on non-weak DM + non-Kỵ stem
+  // Prio 10: Can–Chi trái chiều or TKDX Day on non-weak DM + non-Kỵ stem
   if (
     (annualStemRole === 'hy' && (clashMonth || clashDay || hinhMonth || hinhDay || annualBranchMainRole === 'ky')) ||
     (tkdxDay && !natalProtectsDay)
   ) {
     const isHyStem = annualStemRole === 'hy';
     const termVi = isHyStem
-      ? 'Tín hiệu can–chi lưu niên đan xen (L318, L328)'
-      : 'Thiên Khắc Địa Xung trụ ngày nhưng can năm trung tính (L328)';
+      ? 'Tín hiệu can–chi lưu niên đan xen'
+      : 'Thiên Khắc Địa Xung trụ ngày nhưng can năm trung tính';
     const tkdxStrengthNoteVi =
       strengthClass === 'THAN_VUONG' || strengthClass === 'CAN_BANG'
         ? 'và nhật chủ không ở thế Thân Nhược'
         : 'và độ vượng suy của nhật chủ chưa xác lập rõ';
     const summaryVi = isHyStem
-      ? `Bát Tự năm ${targetYear} (${annualCanChi}) có tín hiệu can–chi đan xen (can ${annualStem} · ${annualStemGod} nghiêng về trợ lực nhưng chi ${annualBranch} lại chạm xung/kỵ); theo Luận hành vận (L318, L328: vận bản mỹ phùng xung tắc khinh), không chốt đơn chiều thuận hay nghịch cho cả năm.`
-      : `Bát Tự năm ${targetYear} (${annualCanChi}) tạo Thiên Khắc Địa Xung với trụ ngày ${dy.stemVi} ${dy.branchVi}, nhưng can năm (${annualStem} · ${annualStemGod}) ở trạng thái trung tính ${tkdxStrengthNoteVi}; theo Luận hành vận (L328) và Trích Thiên Tủy (L11286), tín hiệu đan xen nên không chốt đơn chiều thuận hay nghịch cho cả năm.`;
+      ? `Lưu niên ${targetYear} (${annualCanChi}) có tín hiệu can–chi đan xen: can ${annualStem} (${annualStemGod}) thuộc nhóm trợ lực giúp làm dịu bớt va chạm, nhưng chi ${annualBranch} lại chạm xung hoặc kỵ khí nên cục diện cả năm mang hai chiều thuận nghịch song hành.${daiVanTail}`
+      : `Lưu niên ${targetYear} (${annualCanChi}) tạo Thiên Khắc Địa Xung với trụ ngày ${dy.stemVi} ${dy.branchVi}, nhưng can năm ${annualStem} (${annualStemGod}) ở trạng thái trung tính ${tkdxStrengthNoteVi}; lực tác động đan xen nên cần quan sát theo từng nhịp quý thay vì gán một chiều cứng nhắc.${daiVanTail}`;
     const anchorSuffix = isHyStem
       ? 'can–chi trái chiều'
       : `Thiên Khắc Địa Xung trụ ngày ${dy.stemVi} ${dy.branchVi} (can năm trung tính)`;
@@ -1568,7 +2726,7 @@ export function evaluateBaziAnnual(
       'undetermined',
       termVi,
       summaryVi,
-      'Nếu chi năm không còn chạm xung/kỵ (khi chuyển sang năm khác hoặc đổi giờ sinh làm đổi cục), nhận định sẽ tách rõ hơn.',
+      'Nếu chi năm không còn chạm xung hoặc kỵ (khi chuyển sang năm khác hoặc đổi giờ sinh làm đổi cục), nhận định sẽ tách rõ hơn.',
       `${baseAnchor}, ${anchorSuffix}`,
       interactionFactIds,
     );
@@ -1579,9 +2737,9 @@ export function evaluateBaziAnnual(
     return make(
       'ZBZQ-THEO-NAM-NGUYET-LENH-BIEN-HOA',
       'undetermined',
-      'Nguyệt lệnh biến hóa chưa chốt trục hỷ/kỵ lưu niên',
-      `Bát Tự gốc có nguyệt lệnh ${mo.branchVi} thuộc diện biến hóa hoặc tương tác phức hợp, còn năm ${targetYear} (${annualCanChi}) không tạo Thiên Khắc Địa Xung trực tiếp; do chưa chốt một trục hỷ/kỵ đơn giản, hệ thống giữ lưu niên ở mức chưa đủ căn cứ chốt hướng.`,
-      'Nếu tứ trụ gốc xác lập một cách cục nguyệt lệnh rõ ràng không bị xung xen hợp, trục hỷ/kỵ của lưu niên mới có thể đối chiếu đầy đủ.',
+      'Nguyệt lệnh biến hóa phối lưu niên',
+      `Tứ trụ gốc có nguyệt lệnh ${mo.branchVi} thuộc diện biến hóa hoặc tương tác hai chiều, trong khi năm ${targetYear} (${annualCanChi}) không tạo Thiên Khắc Địa Xung trực tiếp — vận năm thiên về điều chỉnh linh hoạt hơn là biến cố cực đoan.${daiVanTail}`,
+      'Nếu tứ trụ gốc xác lập một cách cục nguyệt lệnh thuần nhất không bị xung xen hợp, trục hỷ/kỵ của lưu niên mới định rõ một chiều.',
       `${baseAnchor}, nguyệt lệnh biến hóa`,
     );
   }
@@ -1591,8 +2749,8 @@ export function evaluateBaziAnnual(
     'ZBZQ-THEO-NAM-CHUA-CHOT',
     'undetermined',
     'Lưu niên Bát Tự trung hòa',
-    `Bát Tự năm ${targetYear} (${annualCanChi}, can ${annualStem} · ${annualStemGod}) không rơi vào nhóm Hỷ Thần trợ cách hay Kỵ Thần phá cách dứt khoát và không xung phá trụ tháng; giữ ở mức tham khảo trung hòa theo Tử Bình Chân Thuyên.`,
-    'Khi chuyển sang năm khác (từ tiết Lập Xuân) mang Hỷ/Kỵ Thần rõ hoặc có xung trực tiếp trụ tháng/ngày, nhận định Bát Tự theo năm sẽ đổi.',
+    `Lưu niên ${targetYear} (${annualCanChi}, can ${annualStem} · ${annualStemGod}) giữ thế trung hòa với cách cục nguyệt lệnh ${mo.branchVi} (${moMainGod}) và không xung phá trụ tháng — nhịp năm bình ổn, ưu tiên tích lũy đều thay vì bứt tốc mạo hiểm.${daiVanTail}`,
+    'Khi chuyển sang năm khác (từ tiết Lập Xuân) mang Hỷ/Kỵ Thần rõ hoặc xung trực tiếp trụ tháng/ngày, nhận định Bát Tự theo năm sẽ đổi.',
     baseAnchor,
   );
 }
@@ -1630,7 +2788,9 @@ export function evaluateCungThongDieuHau(
   const primaryStemsVi = [...new Set(rawGods.filter((s): s is string => typeof s === 'string' && stemIdx(s) >= 0))];
   const rawSummary = typeof bazi.dieuHauSummaryVi === 'string' ? bazi.dieuHauSummaryVi.trim() : '';
   const safeRawSummary =
-    rawSummary && !DIEU_HAU_FORBIDDEN_BLEED_RE.test(rawSummary) ? rawSummary.replace(/\.+$/, '') : '';
+    rawSummary && !DIEU_HAU_FORBIDDEN_BLEED_RE.test(rawSummary)
+      ? glossClassicalBaziFormula(rawSummary)
+      : '';
 
   if (primaryStemsVi.length === 0 && !safeRawSummary) return null;
 
@@ -1656,7 +2816,7 @@ export function evaluateCungThongDieuHau(
   if (primaryStemsVi.length > 0) {
     const stemsLabel = primaryStemsVi.join(', ');
     parts.push(
-      `Nhật chủ ${dmStem} sinh tháng ${mo.branchVi} theo Cùng Thông Bảo Giám ưu tiên khí điều hậu ${stemsLabel}${safeRawSummary ? ` (${safeRawSummary})` : ''}.`,
+      `Nhật chủ ${dmStem} sinh tháng ${mo.branchVi} theo Cùng Thông Bảo Giám ưu tiên khí điều hậu ${stemsLabel}${safeRawSummary ? ` — ${safeRawSummary}` : ''}.`,
     );
 
     if (hourKnown) {
@@ -1677,6 +2837,18 @@ export function evaluateCungThongDieuHau(
         parts.push(
           `Các can điều hậu ưu tiên (${stemsLabel}) chưa thấy trong tứ trụ gốc, cần đại vận hoặc lưu niên bổ trợ.`,
         );
+      }
+
+      // Surface active Đại Vận Điều Hậu match when present (e.g. Chart 1 `Mậu Tuất` bringing `Mậu`!)
+      const activeDv = resolveActiveDaiVan(bazi, dmStem);
+      if (activeDv) {
+        const dvMainHidden = HIDDEN_STEMS_BY_BRANCH[activeDv.branchVi]?.[0]?.stemVi ?? '';
+        const dvMatched = primaryStemsVi.filter((s) => s === activeDv.stemVi || s === dvMainHidden);
+        if (dvMatched.length > 0) {
+          parts.push(
+            `Đại vận hiện hành ${activeDv.labelVi} đưa trực tiếp khí điều hậu ${dvMatched.join(', ')} vào trục vận, góp phần cân bằng hàn nhiệt cho lá số.`,
+          );
+        }
       }
     } else {
       if (exposedStemsVi.length > 0 || hiddenStemsVi.length > 0) {
@@ -1714,7 +2886,7 @@ export function evaluateCungThongDieuHau(
       }
       if (annualMatchedStemsVi.length > 0) {
         parts.push(
-          `Lưu niên ${annual.targetYear} (${annual.stemVi} ${annual.branchVi}) mang khí ${annualMatchedStemsVi.join(', ')} thuộc nhóm điều hậu của lá số, đóng vai trò bổ trợ khí hậu theo mùa (tham khảo độc lập).`,
+          `Lưu niên ${annual.targetYear} (${annual.stemVi} ${annual.branchVi}) mang khí ${annualMatchedStemsVi.join(', ')} thuộc nhóm điều hậu của lá số, đóng vai trò bổ trợ khí hậu theo mùa.`,
         );
       } else {
         parts.push(
@@ -1737,7 +2909,7 @@ export function evaluateCungThongDieuHau(
 }
 
 // ===========================================================================
-// 4. UNKNOWN-HOUR DAY-ONLY 3-PILLAR BÁT TỰ OBSERVATIONS (`day-only-3-pillars`)
+// 6. UNKNOWN-HOUR DAY-ONLY 3-PILLAR BÁT TỰ OBSERVATIONS (`day-only-3-pillars`)
 // ===========================================================================
 
 const MANDATORY_DAY_ONLY_CAVEATS: readonly DayOnlyBaziCaveat[] = [
@@ -1745,19 +2917,19 @@ const MANDATORY_DAY_ONLY_CAVEATS: readonly DayOnlyBaziCaveat[] = [
     caveatId: 'LATE_ZI_23_24_ROLLOVER',
     titleVi: 'Ranh giới khung 23:00–24:00 (giờ Tý muộn / Dạ Tý)',
     textVi:
-      'Nếu sinh trong khung 23:00–24:00 (Dạ Tý), trụ Ngày và Nhật chủ có thể chuyển sang ngày hôm sau tùy quy ước tính giờ Tý muộn (đối chiếu Trích Thiên Tủy, mục Sinh thời L2433–L2435).',
+      'Nếu sinh trong khung 23:00–24:00 (Dạ Tý), trụ Ngày và Nhật chủ có thể chuyển sang ngày hôm sau tùy quy ước tính giờ Tý muộn.',
   },
   {
     caveatId: 'SOLAR_TERM_BOUNDARY_SHIFT',
     titleVi: 'Ranh giới 12 Tiết Khí (đặc biệt Lập Xuân)',
     textVi:
-      'Nếu ngày sinh rơi sát thời điểm giao tiết khí (thường quanh mùng 4–8 dương lịch mỗi tháng; riêng Lập Xuân khoảng 3–5/2), trụ Tháng — và quanh Lập Xuân là cả trụ Năm — đổi đúng vào phút giao tiết nên chưa rõ giờ sinh thì mốc năm/tháng vẫn có thể thay đổi.',
+      'Nếu ngày sinh rơi sát thời điểm giao tiết khí (thường quanh mùng 4–8 dương lịch mỗi tháng; riêng Lập Xuân khoảng 3–5/2), trụ Tháng — và quanh Lập Xuân là cả trụ Năm — đổi đúng vào phút giao tiết nên khi chưa rõ giờ sinh thì mốc năm/tháng vẫn có thể thay đổi.',
   },
   {
     caveatId: 'HOUR_PILLAR_SWING_NOTE',
     titleVi: 'Biên độ thay đổi do thiếu trụ Giờ',
     textVi:
-      'Trụ Giờ chiếm 2 trong 8 chữ của Tứ Trụ và có thể bổ sung căn khí nhật chủ (L76–L78), đưa vào thần cứu ứng hoặc phá cách (L248–L260), hoặc giải/kích hoạt hình–xung địa chi (L86–L94). Không suy đoán giờ sinh khi chưa xác thực (Luận thời thuyết dĩ ngoa truyền ngoa, L386).',
+      'Trụ Giờ chiếm 2 trong 8 chữ của Tứ Trụ và có thể bổ sung căn khí nhật chủ, đưa vào thần cứu ứng hoặc phá cách, hoặc giải/kích hoạt hình xung địa chi. Vì vậy không suy đoán giờ sinh khi chưa xác thực.',
   },
 ];
 
@@ -1785,16 +2957,16 @@ export function buildDayOnlyBaziObservations(
   const yinYangVi = dmIdx % 2 === 0 ? 'Dương' : 'Âm';
   const observations: DayOnlyBaziObservation[] = [];
 
-  // Obs 1: Nhật chủ khí chất (L12–L21)
+  // Obs 1: Nhật chủ khí chất
   observations.push({
     observationId: 'ZBZQ-DAY3-NHAT-CHU-KHI-CHAT',
     titleVi: 'Trục Nhật chủ (Can ngày)',
-    textVi: `Nhật chủ (can ngày) là ${dmStem} thuộc ${yinYangVi} ${dmEl} — đây là trục gốc để định thập thần của cả lá số trong Bát Tự (thuần mô tả cấu trúc can–chi theo mục Luận thập can thập nhị chi, không dự báo tính cách hay cát hung cố định).`,
+    textVi: `Nhật chủ (can ngày) là ${dmStem} thuộc ${yinYangVi} ${dmEl} — đây là trục gốc để định thập thần của cả lá số trong Bát Tự, thuần mô tả cấu trúc can–chi chứ chưa đủ căn cứ kết luận toàn cục khi thiếu giờ sinh.`,
     sourceId: 'ZBZQ-CAN-CHI-THONG-CAN',
-    citationVi: 'Tử Bình Chân Thuyên, Luận thập can thập nhị chi (L12–L21)',
+    citationVi: 'Tử Bình Chân Thuyên (Luận thập can thập nhị chi)',
   });
 
-  // Obs 2: Nguyệt lệnh bản khí (L98–L104)
+  // Obs 2: Nguyệt lệnh bản khí
   const moHidden = getHiddenStems(mo, dmStem);
   const moMain = moHidden[0];
   let monthPatternGroup: 'thuan_dung' | 'nghich_dung' | 'unknown' = 'unknown';
@@ -1812,19 +2984,18 @@ export function buildDayOnlyBaziObservations(
     observations.push({
       observationId: 'ZBZQ-DAY3-NGUYET-LENH-BAN-KHI',
       titleVi: 'Bản khí nguyệt lệnh (Chi tháng)',
-      textVi: `Chi tháng ${mo.branchVi} mang bản khí ${moMain.stemVi} (${moMain.tenGodVi}), trong Tử Bình Chân Thuyên (L98–L104) thuộc ${patternGroupVi}. Đây mới là gốc nguyệt lệnh ở tầng 3 trụ; trụ Giờ vẫn có thể làm thấu tàng can phụ (dụng thần biến hóa) hoặc quyết định thành/bại toàn cục.`,
+      textVi: `Chi tháng ${mo.branchVi} mang bản khí ${moMain.stemVi} (${moMain.tenGodVi}), trong Tử Bình Chân Thuyên thuộc ${patternGroupVi}. Đây mới là gốc nguyệt lệnh ở tầng 3 trụ; trụ Giờ vẫn có thể làm thấu tàng can phụ hoặc quyết định thành/bại toàn cục.`,
       sourceId: 'ZBZQ-DUNG-THAN',
-      citationVi: 'Tử Bình Chân Thuyên, Luận dụng thần (L98–L104)',
+      citationVi: 'Tử Bình Chân Thuyên (Luận dụng thần)',
     });
   }
 
-  // Obs 3: Đắc lệnh vs Thất lệnh theo mùa sinh (L74–L76) — NEVER outputs final Thân Vượng/Nhược!
+  // Obs 3: Đắc lệnh vs Thất lệnh theo mùa sinh — NEVER outputs final Thân Vượng/Nhược!
   const moEl = (mo.branchElement as ElementVi | undefined) ?? BRANCH_ELEMENT[mo.branchVi];
   let seasonalAlignment: 'dac_lenh' | 'that_lenh' | 'unknown' = 'unknown';
   if (moEl) {
     const dmElIdx = ELEMENTS.indexOf(dmEl);
     const moElIdx = ELEMENTS.indexOf(moEl);
-    // Đắc lệnh when month element is same as DM or generates DM (Ấn)
     const isDacLenh = moElIdx === dmElIdx || (moElIdx + 1) % 5 === dmElIdx;
     seasonalAlignment = isDacLenh ? 'dac_lenh' : 'that_lenh';
     const seasonalLabelVi = isDacLenh
@@ -1833,13 +3004,13 @@ export function buildDayOnlyBaziObservations(
     observations.push({
       observationId: 'ZBZQ-DAY3-DAC-LENH-THOI-TIET',
       titleVi: 'Mùa sinh (Đắc lệnh / Thất lệnh)',
-      textVi: `Xét riêng mùa sinh theo chi tháng ${mo.branchVi}, nhật chủ ${dmStem} đang ở trạng thái ${seasonalLabelVi}. Tuy nhiên Tử Bình Chân Thuyên (L74–L76) nhấn mạnh 'đắc thời bất tất vượng, thất thời bất tất nhược', nên không suy từ mùa sinh sang kết luận độ mạnh yếu cuối cùng khi thiếu trụ Giờ.`,
+      textVi: `Xét riêng mùa sinh theo chi tháng ${mo.branchVi}, nhật chủ ${dmStem} đang ở trạng thái ${seasonalLabelVi}. Tuy nhiên phép cổ nhấn mạnh được mùa chưa hẳn đã vượng, trái mùa chưa hẳn đã yếu, nên không suy độ mạnh yếu cuối cùng khi thiếu trụ Giờ.`,
       sourceId: 'ZBZQ-CAN-CHI-THONG-CAN',
-      citationVi: 'Tử Bình Chân Thuyên, Luận thập can đắc thời bất vượng thất thời bất nhược (L74–L76)',
+      citationVi: 'Tử Bình Chân Thuyên (Luận thập can đắc thời bất vượng thất thời bất nhược)',
     });
   }
 
-  // Obs 4: Asymmetric 3-pillar rooting (L44, L76–L78)
+  // Obs 4: Asymmetric 3-pillar rooting
   const threeBranches = [yr.branchVi, mo.branchVi, dy.branchVi];
   const rootInfo = classifyDayMasterRoots(dmStem, dmEl, threeBranches);
   const threePillarRootStatus: DayOnlyBaziReport['threePillarRootStatus'] =
@@ -1857,12 +3028,12 @@ export function buildDayOnlyBaziObservations(
         ? `Trong 3 địa chi đã biết (${branchChain}), nhật chủ ${dmStem} đã ghi nhận trọng căn (${rootInfo.heavyBranches.join(', ')}); trụ Giờ vẫn có thể củng cố thêm hoặc gây hình/xung vào các chi này.`
         : rootInfo.level === 'khinh_can'
           ? `Trong 3 địa chi đã biết (${branchChain}), nhật chủ ${dmStem} đã ghi nhận khinh căn (${rootInfo.lightBranches.join(', ')}); trụ Giờ vẫn có thể bổ sung trọng căn hoặc gây hình/xung vào các chi này.`
-          : `Trong 3 địa chi đã biết (${branchChain}), chưa thấy căn khí trực tiếp của nhật chủ ${dmStem}; tuy nhiên tuyệt đối chưa kết luận vô căn vì trụ Giờ chưa rõ vẫn có thể mang Trường Sinh, Lộc hoặc Nhận (L76).`,
+          : `Trong 3 địa chi đã biết (${branchChain}), chưa thấy căn khí trực tiếp của nhật chủ ${dmStem}; tuy nhiên tuyệt đối chưa kết luận vô căn vì trụ Giờ chưa rõ vẫn có thể mang Trường Sinh, Lộc hoặc Nhận.`,
     sourceId: 'ZBZQ-CAN-CHI-THONG-CAN',
-    citationVi: 'Tử Bình Chân Thuyên, Luận âm dương sinh tử (L44) & L76–L78',
+    citationVi: 'Tử Bình Chân Thuyên (Luận âm dương sinh tử và thông căn)',
   });
 
-  // Obs 5: Revealed month hidden stems on Year/Month stems (presence only, L120, L206)
+  // Obs 5: Revealed month hidden stems on Year/Month stems (presence only)
   const revealedStems = moHidden
     .filter((h) => h.stemVi === yr.stemVi || h.stemVi === mo.stemVi)
     .map((h) => h.stemVi);
@@ -1874,13 +3045,13 @@ export function buildDayOnlyBaziObservations(
     observations.push({
       observationId: 'ZBZQ-DAY3-THAU-CAN-NAM-THANG',
       titleVi: 'Tàng can chi tháng đã thấu ở Năm/Tháng',
-      textVi: `Tàng can của chi tháng ${mo.branchVi} đã thấu lộ ở trụ Năm/Tháng: ${revealedDesc}. Trụ Giờ vẫn có thể thấu thêm tàng can khác (làm thuần hoặc tạp cách cục theo L132–L141) nên chưa chốt cách cục cuối cùng.`,
+      textVi: `Tàng can của chi tháng ${mo.branchVi} đã thấu lộ ở trụ Năm/Tháng: ${revealedDesc}. Trụ Giờ vẫn có thể thấu thêm tàng can khác làm thuần hoặc tạp cách cục nên chưa chốt cách cục cuối cùng.`,
       sourceId: 'ZBZQ-DUNG-THAN',
-      citationVi: 'Tử Bình Chân Thuyên, Luận dụng thần biến hóa & Luận tạp khí (L120, L206)',
+      citationVi: 'Tử Bình Chân Thuyên (Luận dụng thần biến hóa và tạp khí)',
     });
   }
 
-  // Obs 6: Factual interactions among the 3 known branches (strictly pending_hour_resolution, L86–L94)
+  // Obs 6: Factual interactions among the 3 known branches (strictly pending_hour_resolution)
   const interactions: string[] = [];
   let threePillarMonthHarmCount = 0;
   const pairs: readonly [number, number, string, string][] = [
@@ -1914,13 +3085,13 @@ export function buildDayOnlyBaziObservations(
     observations.push({
       observationId: 'ZBZQ-DAY3-TUONG-TAC-BA-CHI',
       titleVi: 'Tương tác giữa 3 địa chi (chờ trụ Giờ xác định)',
-      textVi: `Riêng giữa 3 địa chi Năm–Tháng–Ngày (${branchChain}) đang có tương tác: ${interactions.join('; ')}. Đây chỉ là quan sát cấu trúc 3 trụ chưa chốt thành/bại, vì chi Giờ có thể tạo lục hợp/tam hợp giải xung hoặc làm phát sinh tương tác mới (L86–L94).`,
+      textVi: `Riêng giữa 3 địa chi Năm–Tháng–Ngày (${branchChain}) đang có tương tác: ${interactions.join('; ')}. Đây chỉ là quan sát cấu trúc 3 trụ chưa chốt thành/bại, vì chi Giờ có thể tạo lục hợp/tam hợp giải xung hoặc làm phát sinh tương tác mới.`,
       sourceId: 'ZBZQ-HINH-XUNG',
-      citationVi: 'Tử Bình Chân Thuyên, Luận hình xung hội hợp giải pháp (L86–L94)',
+      citationVi: 'Tử Bình Chân Thuyên (Luận hình xung hội hợp giải pháp)',
     });
   }
 
-  // Obs 7: Annual Can-Chi factual contact note (non-verdict only, L308, L326, L386)
+  // Obs 7: Annual Can-Chi factual contact note (non-verdict only)
   const resolvedAnnualDay3 = resolveBaziAnnualCanChi(bazi, targetYear, dmStem);
   if (resolvedAnnualDay3) {
     const effYear = resolvedAnnualDay3.targetYear;
@@ -1940,7 +3111,7 @@ export function buildDayOnlyBaziObservations(
         titleVi: `Tiếp xúc năm ${effYear} với 3 trụ đã biết (tham khảo)`,
         textVi: `Năm ${effYear} (${annualCC.stemVi} ${annualCC.branchVi}) có tiếp xúc trực tiếp với ${touched.join(', ')} trong 3 trụ đã biết; tuy nhiên do thiếu trụ Giờ nên chưa định được dụng thần và hỷ/kỵ toàn cục, không chốt chiều thuận hay nghịch cho năm.`,
         sourceId: 'ZBZQ-THOI-THUYET-VO-THOI',
-        citationVi: 'Tử Bình Chân Thuyên, Luận hành vận & Luận thời thuyết dĩ ngoa truyền ngoa (L308, L326, L386)',
+        citationVi: 'Tử Bình Chân Thuyên (Luận hành vận và nguyên tắc không suy đoán khi thiếu giờ sinh)',
       });
     }
   }
@@ -1969,7 +3140,7 @@ export function buildDayOnlyBaziObservations(
     observations,
     caveats: MANDATORY_DAY_ONLY_CAVEATS,
     sourceSummaryVi: dieuHauDay3
-      ? 'Tử Bình Chân Thuyên (Luận thập can thập nhị chi L12–L21, Luận đắc thời bất vượng L74–L80, Luận hình xung L86–L94, Luận dụng thần L98–L104, Luận thời thuyết dĩ ngoa truyền ngoa L386) và Cùng Thông Bảo Giám (khí hậu theo Nhật chủ và Chi tháng). Chỉ dùng nguồn Bát Tự cổ điển.'
-      : 'Tử Bình Chân Thuyên (Luận thập can thập nhị chi L12–L21, Luận đắc thời bất vượng L74–L80, Luận hình xung L86–L94, Luận dụng thần L98–L104, Luận thời thuyết dĩ ngoa truyền ngoa L386). Chỉ dùng nguồn Bát Tự cổ điển.',
+      ? 'Tử Bình Chân Thuyên (Luận thập can thập nhị chi, Đắc thời bất vượng, Hình xung hội hợp, Dụng thần) và Cùng Thông Bảo Giám (khí hậu theo Nhật chủ và Chi tháng). Chỉ dùng nguồn Bát Tự cổ điển.'
+      : 'Tử Bình Chân Thuyên (Luận thập can thập nhị chi, Đắc thời bất vượng, Hình xung hội hợp, Dụng thần). Chỉ dùng nguồn Bát Tự cổ điển.',
   };
 }

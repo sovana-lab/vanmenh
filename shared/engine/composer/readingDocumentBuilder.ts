@@ -61,14 +61,16 @@ import {
 import { buildTopicEvidencePacketCore } from './topicEvidenceCore.js';
 import {
   DEFAULT_CULTURAL_TAT_ACH_SCOPE_NOTE_VI,
+  buildChartNarrativeSpineV2,
   composeChapterFromPacket,
   composeTatAchChapter,
   countWordsVi,
+  sanitizeConsumerProse,
   stripInternalCorpusMarkers,
   stripRepeatedDisclaimers,
 } from './discourseComposer.js';
 
-export const READING_DOCUMENT_RULE_VERSION = '2026.12.16-v2.1' as const;
+export const READING_DOCUMENT_RULE_VERSION = '2026.12.17-v2.2' as const;
 
 export const CULTURAL_TAT_ACH_SCOPE_NOTE_VI = DEFAULT_CULTURAL_TAT_ACH_SCOPE_NOTE_VI;
 
@@ -146,16 +148,16 @@ function mapTanBienBirthContextV2(input: ReadingDocumentBuilderInput): TanBienBi
   if (raw.napAmNote) {
     items.push({
       section: raw.napAmNote.section,
-      labelVi: raw.napAmNote.titleVi,
-      detailVi: stripInternalCorpusMarkers(`${raw.napAmNote.summaryVi} ${raw.napAmNote.detailVi}`),
+      labelVi: sanitizeConsumerProse(raw.napAmNote.titleVi),
+      detailVi: sanitizeConsumerProse(`${raw.napAmNote.summaryVi} ${raw.napAmNote.detailVi}`),
       sourceVi: stripInternalCorpusMarkers(raw.napAmNote.sourceVi),
     });
   }
   if (raw.seasonNote) {
     items.push({
       section: raw.seasonNote.section,
-      labelVi: raw.seasonNote.titleVi,
-      detailVi: stripInternalCorpusMarkers(`${raw.seasonNote.summaryVi} ${raw.seasonNote.detailVi}`),
+      labelVi: sanitizeConsumerProse(raw.seasonNote.titleVi),
+      detailVi: sanitizeConsumerProse(`${raw.seasonNote.summaryVi} ${raw.seasonNote.detailVi}`),
       sourceVi: stripInternalCorpusMarkers(raw.seasonNote.sourceVi),
     });
   }
@@ -187,14 +189,14 @@ function buildDateReadingV2(
 
   const dayOnlyReport = buildDayOnlyBaziObservations(input.bazi, input.targetYear);
   const dayOnlyBaziNotesVi: string[] = dayOnlyReport
-    ? dayOnlyReport.observations.map((obs) => stripInternalCorpusMarkers(`${obs.titleVi}: ${obs.textVi}`))
+    ? dayOnlyReport.observations.map((obs) => sanitizeConsumerProse(`${obs.titleVi}: ${obs.textVi}`))
     : [
         'Chưa có đủ dữ kiện ba trụ Năm–Tháng–Ngày hợp lệ để tổng hợp quan sát Bát Tự.',
       ];
 
   const dieuHau = evaluateCungThongDieuHau(input.bazi, { hourKnown: false });
   const cleanDieuHauNoteVi = dieuHau
-    ? stripInternalCorpusMarkers(dieuHau.summaryVi)
+    ? sanitizeConsumerProse(dieuHau.summaryVi)
     : undefined;
   const dayMasterVi =
     input.bazi?.dayMasterStemVi && input.bazi?.dayMasterElement
@@ -285,13 +287,7 @@ function hasDanglingContrastVi(text: string): boolean {
 }
 
 function firstCleanSentence(raw: string, maxWords = 34): string {
-  const cleaned = stripInternalCorpusMarkers(raw)
-    .replace(/(?<![\p{L}\p{N}])nên làm(?![\p{L}\p{N}])/giu, (m) =>
-      m[0] === 'N' ? 'Ưu tiên thực hành' : 'ưu tiên thực hành',
-    )
-    .replace(/(?<![\p{L}\p{N}])nên tránh(?![\p{L}\p{N}])/giu, (m) =>
-      m[0] === 'N' ? 'Cần hạn chế' : 'cần hạn chế',
-    )
+  const cleaned = sanitizeConsumerProse(raw)
     .replace(/\s+/g, ' ')
     .trim();
   if (!cleaned) return '';
@@ -390,9 +386,9 @@ function buildDateOnlyHero(
   }
 
   return {
-    headlineVi: dateReading.headlineVi,
-    subtitleVi: stripInternalCorpusMarkers(subtitleVi),
-    keyTakeawaysVi: takeaways.filter(Boolean).slice(0, 3),
+    headlineVi: sanitizeConsumerProse(dateReading.headlineVi),
+    subtitleVi: sanitizeConsumerProse(subtitleVi),
+    keyTakeawaysVi: takeaways.map(sanitizeConsumerProse).filter(Boolean).slice(0, 3),
     chartBasisMetaVi: `Chế độ 3 trụ (chưa rõ giờ sinh) · Năm xem ${input.targetYear}`,
     ...(seasonVi ? { seasonMetaVi: `Mùa sinh Âm lịch: ${seasonVi}` } : {}),
   };
@@ -431,7 +427,8 @@ function formatChapterTakeaway(
           ? `Đại vận tại ${timing.daiHanPalaceName}${timing.daiHanBranchVi ? ` (${timing.daiHanBranchVi})` : ''}`
           : '';
     if (ch.hasTuViRules && ch.provenance.rules[0]) {
-      const topSentence = firstCleanSentence(stripRepeatedDisclaimers(ch.provenance.rules[0].meaningVi), 28);
+      const ruleText = ch.provenance.rules[0].practicalCueVi ?? ch.provenance.rules[0].meaningVi;
+      const topSentence = firstCleanSentence(stripRepeatedDisclaimers(ruleText), 28);
       return dhAnchor
         ? `Vận trình ${targetYear}${verdictTag}: ${dhAnchor}. ${topSentence}`
         : `Vận trình ${targetYear}${verdictTag}: ${topSentence}`;
@@ -448,12 +445,16 @@ function formatChapterTakeaway(
   }
 
   if (ch.hasTuViRules && ch.provenance.rules[0]) {
-    const cleanMeaning = stripRepeatedDisclaimers(ch.provenance.rules[0].meaningVi);
-    return `${shortTitle}${verdictTag}: ${firstCleanSentence(cleanMeaning, 30)}`;
+    // Prefer practicalCueVi or second rule over duplicating the first rule verbatim in Lead
+    const sourceRule = ch.provenance.rules[0];
+    const cleanText = stripRepeatedDisclaimers(sourceRule.practicalCueVi ?? sourceRule.meaningVi);
+    return `${shortTitle}${verdictTag}: ${firstCleanSentence(cleanText, 30)}`;
   }
   if (ch.baziBlock) {
     return `${shortTitle} (Bát Tự độc lập): ${firstCleanSentence(ch.baziBlock.summaryVi, 30)}`;
   }
+  const pracFirst = firstCleanSentence(ch.practicalImplicationVi, 30);
+  if (pracFirst) return `${shortTitle}: ${pracFirst}`;
   const leadFirst = firstCleanSentence(ch.leadParagraphVi, 30);
   return leadFirst ? `${shortTitle}: ${leadFirst}` : undefined;
 }
@@ -487,7 +488,7 @@ function buildChartGroundedHero(
   if (menh) {
     if (!menh.voChinhDieu && menh.majorStars.length > 0) {
       const stars = menh.majorStars.map(formatStarLabel).join(' – ');
-      menhSummaryVi = `Mệnh tại ${menh.branchVi} có ${stars} cư trực tiếp${menhMarkTag}`;
+      menhSummaryVi = `Mệnh tại ${menh.branchVi} có ${stars} tọa thủ${menhMarkTag}`;
     } else if (menh.borrowedMajorStars.length > 0) {
       const borrowed = menh.borrowedMajorStars.map(formatStarLabel).join(' – ');
       menhSummaryVi = `Mệnh Vô Chính Diệu tại ${menh.branchVi}${menhMarkTag}, mượn đối cung ${borrowed} (tham khảo chiếu)`;
@@ -528,7 +529,7 @@ function buildChartGroundedHero(
     );
   }
   const subtitleVi = subtitleParts.length > 0
-    ? stripInternalCorpusMarkers(`${subtitleParts.join(' · ')}.`)
+    ? sanitizeConsumerProse(`${subtitleParts.join(' · ')}.`)
     : 'Tổng hợp trục lá số trực tiếp từ cấu trúc 12 cung và Tứ Trụ Bát Tự.';
 
   // Build 3 balanced, chart-specific takeaways spanning (1) Bản thân/Nghề, (2) Tài/Tình cảm or runner-up, (3) Vận trình năm
@@ -567,13 +568,13 @@ function buildChartGroundedHero(
   for (const ch of pickedChapters) {
     const line = formatChapterTakeaway(ch, timing, input.targetYear);
     if (line && !keyTakeawaysVi.includes(line)) {
-      keyTakeawaysVi.push(stripInternalCorpusMarkers(line));
+      keyTakeawaysVi.push(sanitizeConsumerProse(line));
     }
     if (keyTakeawaysVi.length >= 3) break;
   }
   if (keyTakeawaysVi.length < 2) {
     keyTakeawaysVi.push(
-      `Toàn bộ 6 chương đối chiếu trực tiếp trên cùng một bản dữ kiện server năm ${input.targetYear}, tách bạch rõ phần Tử Vi và Bát Tự.`,
+      `Toàn bộ 6 chương đối chiếu trực tiếp trên cùng một bản lá số năm ${input.targetYear}, tách bạch rõ phần Tử Vi và Bát Tự.`,
     );
   }
 
@@ -604,7 +605,7 @@ function buildChartGroundedHero(
 }
 
 function compactFlipCondition(raw: string): string {
-  const cleaned = stripInternalCorpusMarkers(raw);
+  const cleaned = sanitizeConsumerProse(raw);
   const idx = cleaned.indexOf('; ngoài ra,');
   if (idx > 20) return `${cleaned.slice(0, idx)}.`;
   return cleaned;
@@ -620,7 +621,7 @@ function mapRuleToPalaceNote(rule: EvidenceMatchedRule): PalaceReadingNoteV2 {
     palace: rule.palace,
     section: rule.section,
     term: rule.term,
-    placementVi: stripInternalCorpusMarkers(rule.placementVi),
+    placementVi: sanitizeConsumerProse(rule.placementVi),
     meaningVi: cleanMeaning,
     practicalCueVi: cleanCue,
     flipConditionVi: compactFlipCondition(rule.flipConditionVi),
@@ -644,19 +645,20 @@ function buildPalaceDetailsByBranch(
   for (const [k, v] of Object.entries(fivePalacesMap)) {
     details[Number(k)] = {
       ...v,
-      summaryVi: stripInternalCorpusMarkers(v.summaryVi),
+      summaryVi: sanitizeConsumerProse(v.summaryVi),
+      ...(v.abstentionVi ? { abstentionVi: sanitizeConsumerProse(v.abstentionVi) } : {}),
       notes: v.notes.map((n) => ({
         id: n.id,
         palace: n.palace,
         section: n.section,
         term: n.term,
-        placementVi: stripInternalCorpusMarkers(n.placementVi),
+        placementVi: sanitizeConsumerProse(n.placementVi),
         meaningVi: stripRepeatedDisclaimers(n.meaningVi),
         practicalCueVi: stripRepeatedDisclaimers(n.practicalCueVi),
         flipConditionVi: compactFlipCondition(n.flipConditionVi),
         sourceVi: stripInternalCorpusMarkers(n.sourceVi),
         ...(n.direction ? { direction: n.direction } : {}),
-        ...(n.toanThuNoteVi ? { toanThuNoteVi: stripInternalCorpusMarkers(n.toanThuNoteVi) } : {}),
+        ...(n.toanThuNoteVi ? { toanThuNoteVi: sanitizeConsumerProse(n.toanThuNoteVi) } : {}),
       })),
     };
   }
@@ -693,7 +695,7 @@ function buildPalaceDetailsByBranch(
         palaceName: palace.palaceName,
         isFivePalaceSource: false,
         supported: true,
-        summaryVi: stripInternalCorpusMarkers(
+        summaryVi: sanitizeConsumerProse(
           describeHealthCulturalFacts(palace) ??
             `Cung Tật Ách tại chi ${palace.branchVi}: chỉ ghi nhận dữ kiện vị trí sao, không quy nạp bệnh lý.`,
         ),
@@ -712,19 +714,24 @@ function buildPalaceDetailsByBranch(
     let abstentionVi: string | null = null;
 
     if (notes.length > 0) {
-      summaryVi = notes
-        .slice(0, 2)
-        .map((n) => `${n.term}: ${stripRepeatedDisclaimers(n.meaningVi)}`)
-        .join(' ');
+      summaryVi = sanitizeConsumerProse(
+        notes
+          .slice(0, 2)
+          .map((n) => `${n.term}: ${stripRepeatedDisclaimers(n.meaningVi)}`)
+          .join(' '),
+      );
     } else if (input.silo !== 'nam-phai') {
       const siloName = input.silo === 'toan-thu' ? 'Toàn Thư' : 'Bắc Phái Phi Tinh';
       summaryVi = `Cung ${palace.palaceName} tại chi ${palace.branchVi} (${palace.majorStars.length > 0 ? palace.majorStars.map(formatStarLabel).join(', ') : 'Vô Chính Diệu'}) theo phép an sao ${siloName}.`;
       abstentionVi = `Tập quy tắc nguồn Tử Vi Đẩu Số Tân Biên hiện chỉ áp dụng cho hệ Nam Phái; không trộn sang hệ ${siloName}.`;
     } else {
-      abstentionVi = stripInternalCorpusMarkers(
+      const cleanAbs = sanitizeConsumerProse(
         describePalaceAbstention(palace, `cung ${palace.palaceName}`),
       );
-      summaryVi = abstentionVi;
+      summaryVi =
+        cleanAbs ||
+        `Cung ${palace.palaceName} tại chi ${palace.branchVi} (${palace.majorStars.length > 0 ? palace.majorStars.map(formatStarLabel).join(', ') : 'Vô Chính Diệu'}) cần đọc tổng hòa từ thế sao tọa thủ, độ sáng và hội chiếu tam phương.`;
+      abstentionVi = null;
     }
 
     details[palace.branchIndex] = {
@@ -869,6 +876,15 @@ export function buildReadingDocumentV2(input: ReadingDocumentBuilderInput): Read
                 : null;
           const thBranch = isValidBranchIndex(rawThBranch) ? rawThBranch : null;
 
+          const lnPalace =
+            lnBranch !== null
+              ? input.palacesByBranch.find((p) => p.branchIndex === lnBranch)
+              : undefined;
+          const thPalace =
+            thBranch !== null
+              ? input.palacesByBranch.find((p) => p.branchIndex === thBranch)
+              : undefined;
+
           const yearCanChiVi =
             t?.yearCanChiVi ?? (annualMatchesYear ? a?.yearCanChiVi : undefined);
           const daiHanPalaceName = t?.daiHanPalaceName ?? dhPalace?.palaceName;
@@ -876,11 +892,16 @@ export function buildReadingDocumentV2(input: ReadingDocumentBuilderInput): Read
           const daiHanStemVi = t?.daiHanStemVi ?? dhAge?.stemVi;
           const daiHanStartAge = t?.daiHanStartAge ?? dhAge?.daiHanStartAge;
           const daiHanEndAge = t?.daiHanEndAge ?? dhAge?.daiHanEndAge;
+          const luuNienPalaceName = t?.luuNienPalaceName ?? lnPalace?.palaceName;
+          const luuNienBranchVi = t?.luuNienBranchVi ?? lnPalace?.branchVi;
+          const tieuHanPalaceName = t?.tieuHanPalaceName ?? thPalace?.palaceName;
+          const tieuHanBranchVi = t?.tieuHanBranchVi ?? thPalace?.branchVi;
 
           return {
             targetYear: resolvedYear,
             ...(yearCanChiVi ? { yearCanChiVi } : {}),
             ...(t?.nominalAge !== undefined ? { nominalAge: t.nominalAge } : {}),
+            ...(t?.banMenhSihua ? { banMenhSihua: t.banMenhSihua } : {}),
             daiHanPalaceBranch: dhBranch,
             ...(daiHanPalaceName ? { daiHanPalaceName } : {}),
             ...(daiHanBranchVi ? { daiHanBranchVi } : {}),
@@ -889,12 +910,30 @@ export function buildReadingDocumentV2(input: ReadingDocumentBuilderInput): Read
             ...(daiHanEndAge !== undefined ? { daiHanEndAge } : {}),
             ...(t?.daiHanSihua ? { daiHanSihua: t.daiHanSihua } : {}),
             luuNienPalaceBranch: lnBranch,
+            ...(luuNienPalaceName ? { luuNienPalaceName } : {}),
+            ...(luuNienBranchVi ? { luuNienBranchVi } : {}),
             tieuHanPalaceBranch: thBranch,
+            ...(tieuHanPalaceName ? { tieuHanPalaceName } : {}),
+            ...(tieuHanBranchVi ? { tieuHanBranchVi } : {}),
             ...(t?.luuNienSihua ? { luuNienSihua: t.luuNienSihua } : {}),
             ...(t?.activeBaziDaiVanVi ? { activeBaziDaiVanVi: t.activeBaziDaiVanVi } : {}),
+            ...(t?.activeBaziDaiVan ? { activeBaziDaiVan: t.activeBaziDaiVan } : {}),
+            ...(t?.baziPhuUcDungThanVi ? { baziPhuUcDungThanVi: t.baziPhuUcDungThanVi } : {}),
           };
         })()
       : undefined;
+
+  // Pre-compute zero-PII ChartNarrativeSpineV2 in-memory BEFORE composing Chapters 1–6
+  const narrativeSpine = buildChartNarrativeSpineV2({
+    allPalaces: input.palacesByBranch,
+    menhPalace,
+    thanPalace,
+    chartMeta: resolvedChartMeta,
+    timing: resolvedTiming,
+    annual: matchingAnnual,
+    lunarYearStemVi: input.lunarYearStemVi,
+    targetYear: input.targetYear,
+  });
 
   const annualPalaces: TopicPalaceInput[] = [];
   if (resolvedTiming?.daiHanPalaceBranch != null) {
@@ -919,6 +958,7 @@ export function buildReadingDocumentV2(input: ReadingDocumentBuilderInput): Read
     ...(input.palaceAgeByBranch ? { palaceAgeByBranch: input.palaceAgeByBranch } : {}),
     ...(input.bazi ? { bazi: input.bazi } : {}),
     ...(tanBienBirthContext ? { tanBienBirthContext } : {}),
+    spine: narrativeSpine,
   };
 
   const tatAchDieuHau = evaluateCungThongDieuHau(input.bazi, { hourKnown: true });
@@ -994,6 +1034,7 @@ export function buildReadingDocumentV2(input: ReadingDocumentBuilderInput): Read
       ...(input.palaceAgeByBranch ? { palaceAgeByBranch: input.palaceAgeByBranch } : {}),
       ...(tatAchDieuHau ? { dieuHau: tatAchDieuHau } : {}),
       culturalScopeNoteVi: CULTURAL_TAT_ACH_SCOPE_NOTE_VI,
+      spine: narrativeSpine,
     }),
     composeChapterFromPacket({
       id: 'theo-nam',
