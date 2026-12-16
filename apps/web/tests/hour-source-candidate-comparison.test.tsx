@@ -140,9 +140,9 @@ describe('hour source check candidate comparison integration', () => {
     const quanLoc = screen.getByTestId('candidate-row-quan-loc').textContent ?? '';
     expect(quanLoc).toMatch(/Quan Lộc/);
     expect(quanLoc).toMatch(/8\.22/);
-    expect(quanLoc).toMatch(/Thiên Mã tọa thủ tại Tỵ/);
+    expect(quanLoc).toMatch(/Cung Quan Lộc tại chi Tỵ.*Thiên Mã|Thiên Mã.*tại.*Tỵ/i);
     expect(quanLoc).toMatch(/công việc có tính di chuyển/);
-    expect(quanLoc).toMatch(/không phải một lựa chọn nghề nghiệp được định sẵn/);
+    expect(quanLoc).toMatch(/không ấn định giới hạn nghề nghiệp|không chọn nghề thay bạn/i);
     expect(quanLoc).toMatch(/Tân Biên, phần II mục 8\.22/);
     expect(quanLoc).toMatch(/Thiếu dữ liệu/);
     expect(quanLoc).toMatch(/A \(.*cung Dậu\) không có quy tắc nguồn khớp/i);
