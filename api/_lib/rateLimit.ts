@@ -1,4 +1,5 @@
 import { errorResponse, getClientIp } from './http.js';
+import { isUpstashConfigured, upstashPipeline } from './upstashRest.js';
 
 const buckets = new Map<string, number[]>();
 
@@ -12,7 +13,10 @@ function readPositiveIntEnv(name: string, fallback: number): number {
 
 const MAX_BUCKETS = 5000;
 const EVICT_TARGET_BUCKETS = 4000;
-const DEFAULT_UPSTASH_TIMEOUT_MS = 1500;
+
+export function getActiveRateLimitBackend(): 'upstash' | 'memory' {
+  return isUpstashConfigured() ? 'upstash' : 'memory';
+}
 
 export function resetRateLimitStore(): void {
   buckets.clear();
@@ -36,6 +40,7 @@ export interface RateLimitEvaluation {
   limit: number;
   remaining: number;
   retryAfterSec: number;
+  backend?: 'upstash' | 'memory';
 }
 
 function resolveRateLimitConfig(
@@ -59,6 +64,7 @@ function buildRateLimitedEvaluation(
   maxRequests: number,
   retryAfterSec: number,
   extraHeaders?: Readonly<Record<string, string>>,
+  backend: 'upstash' | 'memory' = 'memory',
 ): RateLimitEvaluation {
   return {
     limited: errorResponse(
@@ -75,6 +81,7 @@ function buildRateLimitedEvaluation(
     limit: maxRequests,
     remaining: 0,
     retryAfterSec,
+    backend,
   };
 }
 
@@ -123,6 +130,7 @@ export function evaluateRateLimit(
     limit: maxRequests,
     remaining: Math.max(0, maxRequests - activeHits.length),
     retryAfterSec: 0,
+    backend: 'memory',
   };
 }
 
@@ -134,21 +142,12 @@ export function checkRateLimit(
   return evaluateRateLimit(request, routeKey, options).limited;
 }
 
-function getUpstashConfig(): { url: string; token: string; timeoutMs: number } | null {
-  const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
-  if (!url || !token) return null;
-  const timeoutMs = readPositiveIntEnv('RATE_LIMIT_REDIS_TIMEOUT_MS', DEFAULT_UPSTASH_TIMEOUT_MS);
-  return { url: url.replace(/\/+$/, ''), token, timeoutMs };
-}
-
 export async function evaluateRateLimitAsync(
   request: Request,
   routeKey: string,
   options?: RateLimitOptions,
 ): Promise<RateLimitEvaluation> {
-  const upstash = getUpstashConfig();
-  if (!upstash) {
+  if (!isUpstashConfigured()) {
     return evaluateRateLimit(request, routeKey, options);
   }
 
@@ -157,59 +156,41 @@ export async function evaluateRateLimitAsync(
   const windowId = Math.floor(now / windowMs);
   const redisKey = `vm:rl:${key}:${windowId}`;
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), upstash.timeoutMs);
+  const payload = await upstashPipeline(
+    [
+      ['INCR', redisKey],
+      ['PEXPIRE', redisKey, String(windowMs)],
+    ],
+    { timeoutEnvKey: 'RATE_LIMIT_REDIS_TIMEOUT_MS' },
+  );
 
-  try {
-    const resp = await globalThis.fetch(`${upstash.url}/pipeline`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${upstash.token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify([
-        ['INCR', redisKey],
-        ['PEXPIRE', redisKey, String(windowMs)],
-      ]),
-      signal: controller.signal,
-    });
-
-    if (!resp.ok) {
-      return evaluateRateLimit(request, routeKey, options);
-    }
-
-    const payload = (await resp.json()) as unknown;
-    if (!Array.isArray(payload) || payload.length < 1) {
-      return evaluateRateLimit(request, routeKey, options);
-    }
-
-    const first = payload[0] as { result?: unknown; error?: unknown } | null | undefined;
-    if (!first || first.error !== undefined) {
-      return evaluateRateLimit(request, routeKey, options);
-    }
-
-    const count = Number(first.result);
-    if (!Number.isInteger(count) || count < 1) {
-      return evaluateRateLimit(request, routeKey, options);
-    }
-
-    if (count > maxRequests) {
-      const retryAfterMs = Math.max(1000, (windowId + 1) * windowMs - now);
-      const retryAfterSec = Math.max(1, Math.ceil(retryAfterMs / 1000));
-      return buildRateLimitedEvaluation(maxRequests, retryAfterSec, options?.extraHeaders);
-    }
-
-    return {
-      limited: null,
-      limit: maxRequests,
-      remaining: Math.max(0, maxRequests - count),
-      retryAfterSec: 0,
-    };
-  } catch {
+  if (!payload || payload.length < 1) {
     return evaluateRateLimit(request, routeKey, options);
-  } finally {
-    clearTimeout(timer);
   }
+
+  const first = payload[0];
+  if (!first || first.error !== undefined) {
+    return evaluateRateLimit(request, routeKey, options);
+  }
+
+  const count = Number(first.result);
+  if (!Number.isInteger(count) || count < 1) {
+    return evaluateRateLimit(request, routeKey, options);
+  }
+
+  if (count > maxRequests) {
+    const retryAfterMs = Math.max(1000, (windowId + 1) * windowMs - now);
+    const retryAfterSec = Math.max(1, Math.ceil(retryAfterMs / 1000));
+    return buildRateLimitedEvaluation(maxRequests, retryAfterSec, options?.extraHeaders, 'upstash');
+  }
+
+  return {
+    limited: null,
+    limit: maxRequests,
+    remaining: Math.max(0, maxRequests - count),
+    retryAfterSec: 0,
+    backend: 'upstash',
+  };
 }
 
 export async function checkRateLimitAsync(
