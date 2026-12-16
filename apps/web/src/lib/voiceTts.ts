@@ -438,8 +438,7 @@ export class ChunkedSpeechPlayer {
     this.setState('playing');
     this.startKeepalive();
     this.attachVoicesChangedListener(synth);
-    this.speakChunk(0, activeSession);
-    return true;
+    return this.speakChunk(0, activeSession);
   }
 
   public pause(): void {
@@ -602,8 +601,8 @@ export class ChunkedSpeechPlayer {
     }
   }
 
-  private speakChunk(index: number, activeSession: number): void {
-    if (activeSession !== this.sessionId) return;
+  private speakChunk(index: number, activeSession: number): boolean {
+    if (activeSession !== this.sessionId) return false;
     if (index >= this.chunks.length) {
       this.clearKeepalive();
       this.detachVoicesChangedListener();
@@ -611,7 +610,7 @@ export class ChunkedSpeechPlayer {
       this.setState('idle');
       this.callbacks.onProgress?.({ current: 0, total: 0, percent: 0 });
       this.callbacks.onEnd?.();
-      return;
+      return true;
     }
 
     const synth = window.speechSynthesis;
@@ -625,7 +624,7 @@ export class ChunkedSpeechPlayer {
     if (voicePick.status === 'remote-opt-in-required') {
       this.stopInternal(true);
       this.callbacks.onVoiceStatusChange?.('remote-opt-in-required');
-      return;
+      return false;
     }
 
     this.activeVoiceIsLocal = voicePick.isLocalVoice;
@@ -651,14 +650,17 @@ export class ChunkedSpeechPlayer {
     utterance.onerror = (event) => {
       if (activeSession !== this.sessionId) return;
       const errCode = (event as { error?: string } | undefined)?.error;
-      if (errCode === 'canceled' || errCode === 'interrupted') {
-        return;
-      }
+      this.sessionId += 1;
       this.clearKeepalive();
       this.detachVoicesChangedListener();
+      this.chunks = [];
+      this.currentIndex = 0;
       this.activeVoiceIsLocal = false;
       this.setState('idle');
       this.callbacks.onProgress?.({ current: 0, total: 0, percent: 0 });
+      if (errCode === 'canceled' || errCode === 'interrupted') {
+        return;
+      }
       this.callbacks.onError?.('Không phát được âm thanh trên trình duyệt này.');
     };
 
@@ -672,6 +674,20 @@ export class ChunkedSpeechPlayer {
       }
     }
 
-    synth.speak(utterance);
+    try {
+      synth.speak(utterance);
+      return true;
+    } catch {
+      this.sessionId += 1;
+      this.clearKeepalive();
+      this.detachVoicesChangedListener();
+      this.chunks = [];
+      this.currentIndex = 0;
+      this.activeVoiceIsLocal = false;
+      this.setState('idle');
+      this.callbacks.onProgress?.({ current: 0, total: 0, percent: 0 });
+      this.callbacks.onError?.('Không phát được âm thanh trên trình duyệt này.');
+      return false;
+    }
   }
 }

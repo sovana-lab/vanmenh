@@ -370,6 +370,23 @@ describe('PlainReadingView & ReadingAudioPlayer — Gen 2 Editorial Craft', () =
 
     const addListenerSpy = vi.spyOn(window, 'addEventListener');
     const removeListenerSpy = vi.spyOn(window, 'removeEventListener');
+    const rafQueue = new Map<number, FrameRequestCallback>();
+    let nextRafId = 1;
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb: FrameRequestCallback) => {
+      const id = nextRafId++;
+      rafQueue.set(id, cb);
+      return id;
+    });
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id: number) => {
+      rafQueue.delete(id);
+    });
+    const flushRaf = () => {
+      const entries = Array.from(rafQueue.entries());
+      rafQueue.clear();
+      for (const [, cb] of entries) {
+        cb(16);
+      }
+    };
 
     try {
       const { unmount } = render(
@@ -405,6 +422,7 @@ describe('PlainReadingView & ReadingAudioPlayer — Gen 2 Editorial Craft', () =
       // Small scroll past threshold (> 40) clamps minimum visible width to 14%
       scrollYValue = 50;
       fireEvent.scroll(window);
+      flushRaf();
       expect(progress.style.width).toBe('14%');
       expect(progress.style.opacity).toBe('1');
       expect(progress.style.getPropertyValue('--vm-read-progress')).toBe('14%');
@@ -412,6 +430,7 @@ describe('PlainReadingView & ReadingAudioPlayer — Gen 2 Editorial Craft', () =
       // Scroll halfway down (500 / (2000 - 1000) = 50%)
       scrollYValue = 500;
       fireEvent.scroll(window);
+      flushRaf();
       expect(progress.style.width).toBe('50%');
       expect(progress.style.opacity).toBe('1');
       expect(progress.style.getPropertyValue('--vm-read-progress')).toBe('50%');
@@ -419,18 +438,21 @@ describe('PlainReadingView & ReadingAudioPlayer — Gen 2 Editorial Craft', () =
       // Resize shrinks scrollable range (500 / (2000 - 1500) = 100%)
       innerHeightValue = 1500;
       fireEvent(window, new Event('resize'));
+      flushRaf();
       expect(progress.style.width).toBe('100%');
       expect(progress.style.getPropertyValue('--vm-read-progress')).toBe('100%');
 
       // Overscroll clamps strictly to 100%
       scrollYValue = 2500;
       fireEvent.scroll(window);
+      flushRaf();
       expect(progress.style.width).toBe('100%');
       expect(progress.style.getPropertyValue('--vm-read-progress')).toBe('100%');
 
       // Returning to top Hero (scrollY <= 40) hides bar cleanly
       scrollYValue = 20;
       fireEvent.scroll(window);
+      flushRaf();
       expect(progress.style.width).toBe('0%');
       expect(progress.style.opacity).toBe('0');
 

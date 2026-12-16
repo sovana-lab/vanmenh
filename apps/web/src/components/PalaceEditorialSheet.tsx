@@ -176,7 +176,10 @@ export function PalaceEditorialSheet({
     }
   }, [shareOpen, studioMode]);
 
+  const hasRenderableGrid = !sheet.isInvariantMasked && sheet.palacesByBranch.length >= 12;
+
   useEffect(() => {
+    if (!hasRenderableGrid) return;
     const wrapEl = wrapRef.current;
     if (!wrapEl) return;
     const measureWrap = () => {
@@ -193,9 +196,10 @@ export function PalaceEditorialSheet({
     }
     window.addEventListener('resize', measureWrap);
     return () => window.removeEventListener('resize', measureWrap);
-  }, [mobileBoardMode, sheet]);
+  }, [hasRenderableGrid]);
 
   useEffect(() => {
+    if (!hasRenderableGrid) return;
     const el = gridRef.current;
     if (!el) return;
     const measure = () => {
@@ -212,9 +216,20 @@ export function PalaceEditorialSheet({
       return () => ro.disconnect();
     }
     return undefined;
-  }, [mobileBoardMode, zoomPct, mobileZoom, wrapWidth, sheet]);
+  }, [hasRenderableGrid]);
 
-  if (sheet.isInvariantMasked || sheet.palacesByBranch.length < 12) {
+  useEffect(() => {
+    if (!hasRenderableGrid) return;
+    const el = gridRef.current;
+    if (!el) return;
+    const w = el.clientWidth;
+    const h = el.clientHeight;
+    if (w > 0 && h > 0) {
+      setGridSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
+    }
+  }, [hasRenderableGrid, mobileBoardMode, zoomPct, mobileZoom]);
+
+  if (!hasRenderableGrid) {
     return null;
   }
 

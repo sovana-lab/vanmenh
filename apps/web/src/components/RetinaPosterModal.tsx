@@ -697,34 +697,64 @@ export function buildPosterSvgMarkup(
   return buildTraditionalSheetSvg(profile, bundle, embeddedStyleBlock, maskIdentity);
 }
 
-function renderSvgMarkupToPngBlob(svgMarkup: string): Promise<Blob | null> {
+const DOWNLOAD_URL_REVOKE_DELAY_MS = 1000;
+
+export function renderSvgMarkupToPngBlob(svgMarkup: string): Promise<Blob | null> {
   return new Promise((resolve) => {
     const svgBlob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(svgBlob);
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = 3200;
-      canvas.height = 2400;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        URL.revokeObjectURL(url);
-        resolve(null);
-        return;
-      }
-      ctx.fillStyle = ARCHIVAL_COLORS.bgCanvas;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, 3200, 2400);
-      canvas.toBlob((pngBlob) => {
-        URL.revokeObjectURL(url);
-        resolve(pngBlob);
-      }, 'image/png');
-    };
-    img.onerror = () => {
+    let settled = false;
+    let revoked = false;
+    const revokeOnce = () => {
+      if (revoked) return;
+      revoked = true;
       URL.revokeObjectURL(url);
-      resolve(null);
     };
-    img.src = url;
+    const finish = (blob: Blob | null) => {
+      if (settled) return;
+      settled = true;
+      resolve(blob);
+    };
+
+    try {
+      const img = new Image();
+      img.onload = () => {
+        let delegatedToBlob = false;
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 3200;
+          canvas.height = 2400;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            finish(null);
+            return;
+          }
+          ctx.fillStyle = ARCHIVAL_COLORS.bgCanvas;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, 3200, 2400);
+          delegatedToBlob = true;
+          canvas.toBlob((pngBlob) => {
+            finish(pngBlob);
+          }, 'image/png');
+        } catch {
+          delegatedToBlob = false;
+          finish(null);
+        } finally {
+          revokeOnce();
+          if (!delegatedToBlob) {
+            finish(null);
+          }
+        }
+      };
+      img.onerror = () => {
+        revokeOnce();
+        finish(null);
+      };
+      img.src = url;
+    } catch {
+      revokeOnce();
+      finish(null);
+    }
   });
 }
 
@@ -764,7 +794,22 @@ export function RetinaPosterModal({
   }, [isOpen, embeddedFontCss]);
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const isMountedRef = useRef(true);
+  const pendingRevokeTimersRef = useRef<Map<ReturnType<typeof setTimeout>, string>>(new Map());
   useDialogA11y(isOpen, onClose, dialogRef);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    const pendingTimers = pendingRevokeTimersRef.current;
+    return () => {
+      isMountedRef.current = false;
+      for (const [timerId, url] of pendingTimers) {
+        clearTimeout(timerId);
+        URL.revokeObjectURL(url);
+      }
+      pendingTimers.clear();
+    };
+  }, []);
 
   const isInvariantOnly = Boolean(
     bundle.activeSheet.isInvariantMasked ||
@@ -814,34 +859,53 @@ export function RetinaPosterModal({
 
   const layoutSuffix = layoutMode === 'traditional' ? 'thap-nhi-cung' : 'dia-hinh';
 
+  function scheduleRevokeObjectUrl(url: string) {
+    const timerId = setTimeout(() => {
+      pendingRevokeTimersRef.current.delete(timerId);
+      URL.revokeObjectURL(url);
+    }, DOWNLOAD_URL_REVOKE_DELAY_MS);
+    pendingRevokeTimersRef.current.set(timerId, url);
+  }
+
+  function triggerBlobDownload(blob: Blob, filename: string) {
+    const downloadUrl = URL.createObjectURL(blob);
+    let scheduledRevoke = false;
+    try {
+      const a = document.createElement('a');
+      a.href = downloadUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      try {
+        a.click();
+      } finally {
+        a.remove();
+      }
+      scheduleRevokeObjectUrl(downloadUrl);
+      scheduledRevoke = true;
+    } finally {
+      if (!scheduledRevoke) {
+        URL.revokeObjectURL(downloadUrl);
+      }
+    }
+  }
+
   function handleDownloadSvg() {
     const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${safeSlug}-${layoutSuffix}.svg`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    triggerBlobDownload(blob, `${safeSlug}-${layoutSuffix}.svg`);
   }
 
   async function handleDownloadRetinaPng() {
     setIsRenderingPng(true);
     try {
       const pngBlob = await renderSvgMarkupToPngBlob(svgMarkup);
+      if (!isMountedRef.current) return;
       if (pngBlob) {
-        const pngUrl = URL.createObjectURL(pngBlob);
-        const a = document.createElement('a');
-        a.href = pngUrl;
-        a.download = `${safeSlug}-${layoutSuffix}-2x.png`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(pngUrl);
+        triggerBlobDownload(pngBlob, `${safeSlug}-${layoutSuffix}-2x.png`);
       }
     } finally {
-      setIsRenderingPng(false);
+      if (isMountedRef.current) {
+        setIsRenderingPng(false);
+      }
     }
   }
 
@@ -850,7 +914,7 @@ export function RetinaPosterModal({
     setIsRenderingPng(true);
     try {
       const pngBlob = await renderSvgMarkupToPngBlob(svgMarkup);
-      if (!pngBlob) return;
+      if (!isMountedRef.current || !pngBlob) return;
       const file = new File([pngBlob], `${safeSlug}-${layoutSuffix}-2x.png`, {
         type: 'image/png',
       });
@@ -863,7 +927,9 @@ export function RetinaPosterModal({
     } catch {
       // User cancelled share sheet
     } finally {
-      setIsRenderingPng(false);
+      if (isMountedRef.current) {
+        setIsRenderingPng(false);
+      }
     }
   }
 
