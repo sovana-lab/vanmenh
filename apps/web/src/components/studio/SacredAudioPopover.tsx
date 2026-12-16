@@ -128,7 +128,7 @@ export function SacredAudioPopover({
         data-sacred-audio-toggle="true"
         data-testid="global-audio-toggle"
         className={cn(
-          'vm-btn vm-btn-sm vm-header-action-btn vm-audio-toggle-btn relative',
+          'vm-btn vm-btn-sm vm-header-action-btn vm-audio-toggle-btn relative min-h-[44px] min-w-[44px] rounded-md border border-transparent hover:border-[var(--border-fine)]',
           audioPlaying && 'vm-btn-ink',
           className,
         )}
@@ -165,10 +165,10 @@ export function SacredAudioPopover({
         aria-pressed={audioPlaying}
         onClick={handleTriggerClick}
         className={cn(
-          'relative inline-flex max-[420px]:hidden min-h-[44px] min-w-[34px] sm:min-w-[44px] items-center justify-center rounded-sm border transition-colors cursor-pointer',
+          'relative inline-flex max-[420px]:hidden min-h-[44px] min-w-[44px] items-center justify-center rounded-md border transition-colors cursor-pointer',
           audioPlaying
             ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
-            : 'border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)]',
+            : 'border-transparent bg-transparent text-[var(--ink-secondary)] hover:border-[var(--border-fine)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)]',
           className,
         )}
       >

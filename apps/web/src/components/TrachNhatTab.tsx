@@ -421,7 +421,7 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
                   >
                     <Calendar size={14} aria-hidden="true" className="shrink-0 text-ink-muted" />
                     <span className="flex flex-col leading-tight min-w-0">
-                      <span className="text-xs font-medium text-ink-muted">Ngày đánh giá</span>
+                      <span className="text-[13px] font-medium text-ink-muted">Ngày đánh giá</span>
                       <span
                         className="font-mono text-[13px] font-semibold tabular-nums text-ink"
                         data-testid="trach-nhat-single-display"
@@ -461,7 +461,7 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
                 </div>
               ) : (
                 <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
-                  <div className="grid grid-cols-2 sm:inline-flex sm:items-center gap-2 w-full sm:w-auto min-w-0">
+                  <div className="grid grid-cols-2 sm:inline-flex sm:items-stretch gap-2 w-full sm:w-auto min-w-0">
                     <label
                       htmlFor="vm-trach-nhat-start"
                       className="relative flex items-center gap-2 min-h-[44px] min-w-0 rounded-lg border border-hairline bg-canvas px-2.5 py-1.5 cursor-pointer focus-within:border-hairline-strong focus-within:ring-2 focus-within:ring-gold-border hover:border-hairline-strong transition-colors"
@@ -472,7 +472,7 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
                         className="hidden sm:inline-block shrink-0 text-ink-muted"
                       />
                       <span className="flex flex-col leading-tight min-w-0">
-                        <span className="text-xs font-medium text-ink-muted">Từ ngày</span>
+                        <span className="text-[13px] font-medium text-ink-muted">Từ ngày</span>
                         <span
                           className="font-mono text-[13px] font-semibold tabular-nums text-ink truncate"
                           data-testid="trach-nhat-start-display"
@@ -493,7 +493,10 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
                       />
                     </label>
 
-                    <span aria-hidden="true" className="hidden sm:inline text-ink-muted text-sm select-none">
+                    <span
+                      aria-hidden="true"
+                      className="hidden sm:inline self-center text-ink-muted text-sm select-none"
+                    >
                       →
                     </span>
 
@@ -507,7 +510,7 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
                         className="hidden sm:inline-block shrink-0 text-ink-muted"
                       />
                       <span className="flex flex-col leading-tight min-w-0">
-                        <span className="text-xs font-medium text-ink-muted">Đến ngày</span>
+                        <span className="text-[13px] font-medium text-ink-muted">Đến ngày</span>
                         <span
                           className="font-mono text-[13px] font-semibold tabular-nums text-ink truncate"
                           data-testid="trach-nhat-end-display"
@@ -527,16 +530,18 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
                         className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                       />
                     </label>
-                  </div>
 
-                  {currentSpanDays !== null && currentSpanDays >= 1 && currentSpanDays <= MAX_SPAN_DAYS && (
-                    <span
-                      className="hidden md:inline-block text-xs font-mono tabular-nums text-ink-muted"
-                      data-testid="trach-nhat-span-summary"
-                    >
-                      {currentSpanDays} ngày
-                    </span>
-                  )}
+                    {currentSpanDays !== null &&
+                      currentSpanDays >= 1 &&
+                      currentSpanDays <= MAX_SPAN_DAYS && (
+                        <span
+                          className="hidden md:inline-flex items-center justify-center rounded-lg border border-dashed border-hairline bg-recessed px-3 text-[13px] font-mono font-medium tabular-nums text-ink-secondary whitespace-nowrap shrink-0"
+                          data-testid="trach-nhat-span-summary"
+                        >
+                          {currentSpanDays} ngày
+                        </span>
+                      )}
+                  </div>
                 </div>
               )}
 
@@ -639,8 +644,13 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
                   data-testid={`trach-nhat-top-card-${day.date}`}
                 >
                   <div className="vm-tn-top-card-head">
-                    <span className="vm-tn-rank tabular-nums">#{idx + 1}</span>
-                    <span className={`vm-tn-tier-badge tabular-nums ${tierToneClass(day.tierVi)}`}>
+                    <span className="vm-tn-rank text-[13px] tabular-nums" style={{ fontSize: '13px' }}>
+                      #{idx + 1}
+                    </span>
+                    <span
+                      className={`vm-tn-tier-badge text-[13px] tabular-nums ${tierToneClass(day.tierVi)}`}
+                      style={{ fontSize: '13px' }}
+                    >
                       {day.score}/100 · {day.tierVi}
                     </span>
                   </div>
@@ -650,7 +660,7 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
                   <span className="vm-tn-top-sub">
                     {day.lunarDate.labelVi} · Ngày {day.canChiDay}
                   </span>
-                  <span className="vm-tn-top-tags">
+                  <span className="vm-tn-top-tags text-[13px]" style={{ fontSize: '13px' }}>
                     Trực {day.truc12.nameVi} · Sao {day.tu28.nameVi} ·{' '}
                     {day.hoangDaoDay ? 'Hoàng Đạo' : 'Hắc Đạo'}
                   </span>
@@ -847,10 +857,16 @@ function TrachNhatDayCard({
         </div>
 
         <div className="vm-tn-score-col">
-          <span className={`vm-tn-tier-badge tabular-nums ${tierToneClass(day.tierVi)}`}>
+          <span
+            className={`vm-tn-tier-badge text-[13px] tabular-nums ${tierToneClass(day.tierVi)}`}
+            style={{ fontSize: '13px' }}
+          >
             {day.score}/100 · {day.tierVi}
           </span>
-          <span className={`vm-tn-hd-pill ${day.hoangDaoDay ? 'is-cat' : 'is-hung'}`}>
+          <span
+            className={`vm-tn-hd-pill text-[13px] ${day.hoangDaoDay ? 'is-cat' : 'is-hung'}`}
+            style={{ fontSize: '13px' }}
+          >
             {day.hoangDaoDay ? 'Ngày Hoàng Đạo' : 'Ngày Hắc Đạo'} ({day.hoangDaoGodVi})
           </span>
         </div>
@@ -860,7 +876,9 @@ function TrachNhatDayCard({
       <div className="vm-tn-pillars-grid">
         <div className="vm-tn-pillar-box">
           <div className="flex items-center gap-1.5">
-            <span className="vm-tn-pillar-kicker">12 Trực (Kiến Trừ)</span>
+            <span className="vm-tn-pillar-kicker text-[13px]" style={{ fontSize: '13px' }}>
+              12 Trực (Kiến Trừ)
+            </span>
             <TermHelpPopover term="12 Trực (Kiến Trừ)">
               Chu kỳ 12 trạng thái luân phiên mỗi ngày (Kiến, Trừ, Mãn, Bình, Định, Chấp, Phá, Nguy, Thành, Thu, Khai, Bế). Ví dụ trực Khai, Thành hợp khởi sự; Phá, Nguy nên tránh việc lớn.
             </TermHelpPopover>
@@ -874,7 +892,9 @@ function TrachNhatDayCard({
 
         <div className="vm-tn-pillar-box">
           <div className="flex items-center gap-1.5">
-            <span className="vm-tn-pillar-kicker">28 Tú (Nhị Thập Bát Tú)</span>
+            <span className="vm-tn-pillar-kicker text-[13px]" style={{ fontSize: '13px' }}>
+              28 Tú (Nhị Thập Bát Tú)
+            </span>
             <TermHelpPopover term="28 Tú (Nhị Thập Bát Tú)">
               28 chòm sao cổ luân phiên trực ngày, giúp lọc ngày thuận cho cưới hỏi, ký kết hay nên giữ ổn định.
             </TermHelpPopover>
@@ -907,7 +927,7 @@ function TrachNhatDayCard({
                 <strong>Giờ {slot.branchVi}</strong>
                 <span className="tabular-nums">{slot.timeRange}</span>
               </div>
-              <div className="vm-tn-hour-sub">
+              <div className="vm-tn-hour-sub text-[13px]" style={{ fontSize: '13px' }}>
                 <span>
                   {slot.canChiVi} · {slot.godVi}
                 </span>

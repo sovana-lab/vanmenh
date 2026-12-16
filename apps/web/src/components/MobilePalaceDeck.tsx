@@ -152,38 +152,38 @@ function PalaceMobileCard({
 
         <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
           {palaceScore && (
-            <span className="mono vm-badge" style={{ fontSize: '0.72rem' }}>
+            <span className="mono vm-badge" style={{ fontSize: '0.8125rem' }}>
               {palaceScore.score}/100 · {palaceScore.tierVi}
             </span>
           )}
-          {palace.isMenh && <span className="vm-badge vm-badge-vermilion" style={{ fontSize: '0.72rem' }}>Mệnh</span>}
-          {palace.isThan && <span className="vm-badge vm-badge-gold" style={{ fontSize: '0.72rem' }}>Thân</span>}
+          {palace.isMenh && <span className="vm-badge vm-badge-vermilion" style={{ fontSize: '0.8125rem' }}>Mệnh</span>}
+          {palace.isThan && <span className="vm-badge vm-badge-gold" style={{ fontSize: '0.8125rem' }}>Thân</span>}
           {isPhiTinh && isLaiNhan && (
-            <span className="vm-badge vm-badge-vermilion" style={{ fontSize: '0.72rem' }}>
+            <span className="vm-badge vm-badge-vermilion" style={{ fontSize: '0.8125rem' }}>
               Lai Nhân Cung
             </span>
           )}
           {isPhiTinh &&
             palace.selfTransforms?.map((th) => (
-              <span key={`tu-${th.transform}-${th.starName}`} className="vm-badge vm-badge-gold" style={{ fontSize: '0.72rem' }}>
+              <span key={`tu-${th.transform}-${th.starName}`} className="vm-badge vm-badge-gold" style={{ fontSize: '0.8125rem' }}>
                 Tự {th.transform.replace('Hóa ', '')} ↑
               </span>
             ))}
           {dvRoleShort && (
             <span
               className={`vm-badge ${isActiveDaiHan ? 'vm-badge-gold' : ''}`}
-              style={{ fontSize: '0.72rem', fontWeight: isActiveDaiHan ? 700 : 600 }}
+              style={{ fontSize: '0.8125rem', fontWeight: isActiveDaiHan ? 700 : 600 }}
             >
               ĐV.{dvRoleShort}
             </span>
           )}
           {dvSihuaTags.map((tag) => (
-            <span key={tag} className="vm-badge vm-badge-gold" style={{ fontSize: '0.72rem' }}>
+            <span key={tag} className="vm-badge vm-badge-gold" style={{ fontSize: '0.8125rem' }}>
               {tag}
             </span>
           ))}
           {lnSihuaTags.map((tag) => (
-            <span key={tag} className="vm-badge vm-badge-vermilion" style={{ fontSize: '0.72rem' }}>
+            <span key={tag} className="vm-badge vm-badge-vermilion" style={{ fontSize: '0.8125rem' }}>
               {tag}
             </span>
           ))}
@@ -230,7 +230,7 @@ function PalaceMobileCard({
       {/* 2-Column Readable Cát / Sát Split */}
       <div className="vm-mobile-palace-cols">
         <div>
-          <div style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--jade-ink)', marginBottom: '0.3rem' }}>
+          <div style={{ fontSize: '0.8125rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--jade-ink)', marginBottom: '0.3rem' }}>
             {isPhiTinh ? 'Tứ Hóa phụ tinh' : 'Phụ & Cát tinh'}
           </div>
           <div style={{ fontSize: '0.91rem', lineHeight: 1.55, color: 'var(--ink-deep)' }}>
@@ -259,7 +259,7 @@ function PalaceMobileCard({
         </div>
         {(!isPhiTinh || satStars.length > 0 || (showLnSihuaOverlay && palace.luuDongTinh.length > 0)) && (
           <div>
-            <div style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--vermilion-ink)', marginBottom: '0.3rem' }}>
+            <div style={{ fontSize: '0.8125rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--vermilion-ink)', marginBottom: '0.3rem' }}>
               Sát tinh{showLnSihuaOverlay ? ' & Lưu niên' : ''}
             </div>
             <div style={{ fontSize: '0.91rem', lineHeight: 1.55, color: 'var(--ink-secondary)' }}>
@@ -285,7 +285,7 @@ function PalaceMobileCard({
                   ))
                 : 'Ít sát tinh'}
               {showLnSihuaOverlay && palace.luuDongTinh.length > 0 && (
-                <div style={{ marginTop: '0.25rem', fontSize: '0.8rem', fontWeight: 600 }}>
+                <div style={{ marginTop: '0.25rem', fontSize: '0.8125rem', fontWeight: 600 }}>
                   ✦{' '}
                   {palace.luuDongTinh.map((st, idx) => (
                     <span key={`${st}-${idx}`}>
@@ -302,7 +302,7 @@ function PalaceMobileCard({
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap', borderTop: '1px solid var(--hairline-subtle, var(--border-fine))', paddingTop: '0.55rem' }}>
         {!isPhiTinh ? (
-          <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+          <span style={{ fontSize: '0.8125rem', color: 'var(--ink-muted)' }}>
             <span className={`elem-${resolveStarElement(palace.trangSinhLabel, palace.branchIndex)}`}>
               {palace.trangSinhLabel}
             </span>
@@ -312,14 +312,14 @@ function PalaceMobileCard({
             </span>
           </span>
         ) : (
-          <span className="mono" style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+          <span className="mono" style={{ fontSize: '0.8125rem', color: 'var(--ink-muted)' }}>
             Cung Can {palace.stemVi}
           </span>
         )}
         <button
           type="button"
           className="vm-btn vm-btn-sm"
-          style={{ minHeight: '44px' }}
+          style={{ minHeight: '44px', fontSize: '0.8125rem' }}
           onClick={() => {
             onSelect();
             onInspect?.();

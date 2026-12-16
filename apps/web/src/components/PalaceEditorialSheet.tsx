@@ -26,8 +26,8 @@ import { ChartCustomizeSheet } from './palace-editorial/ChartCustomizeSheet';
 import { DualLayerPalaceSheet } from './palace-editorial/DualLayerPalaceSheet';
 import { PalaceCell } from './palace-editorial/PalaceCell';
 import {
-  CANONICAL_MOBILE_GRID_WIDTH,
   FIVE_ELEMENTS_LIST,
+  MOBILE_MIN_GRID_WIDTH,
   ORDERED_GRID_BRANCHES,
   computePhiArrowPaths,
   computeSightlineData,
@@ -83,6 +83,17 @@ export interface PalaceEditorialSheetProps {
   onOpenXRay?: () => void;
 }
 
+function isCompactMobileViewport(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (typeof window.innerWidth === 'number' && window.innerWidth > 0 && window.innerWidth < 768) {
+    return true;
+  }
+  return (
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(max-width: 767px)').matches
+  );
+}
+
 export function PalaceEditorialSheet({
   profileName = 'Hồ Sơ Lá Số',
   birthHour,
@@ -129,7 +140,10 @@ export function PalaceEditorialSheet({
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
   const [isCustomizeOpen, setIsCustomizeOpen] = useState<boolean>(false);
   const [zoomPct, setZoomPct] = useState<100 | 125 | 150>(100);
-  const [mobileBoardMode, setMobileBoardMode] = useState<BoardViewMode>('overview');
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(isCompactMobileViewport);
+  const [mobileBoardMode, setMobileBoardMode] = useState<BoardViewMode>(() =>
+    isCompactMobileViewport() ? 'cards' : 'overview',
+  );
   const [mobileZoom, setMobileZoom] = useState<1 | 1.4 | 1.85>(1);
   const [selectedDaiHanBranch, setSelectedDaiHanBranch] = useState<number | null>(null);
   const [showDaiVanScrubber, setShowDaiVanScrubber] = useState<boolean>(defaultShowDaiVanScrubber);
@@ -146,8 +160,15 @@ export function PalaceEditorialSheet({
   const shouldReduceMotion = Boolean(useReducedMotion());
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
-  const [wrapWidth, setWrapWidth] = useState<number>(0);
   const [gridSize, setGridSize] = useState<{ w: number; h: number }>({ w: 400, h: 400 });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const syncViewport = () => setIsMobileViewport(isCompactMobileViewport());
+    syncViewport();
+    window.addEventListener('resize', syncViewport);
+    return () => window.removeEventListener('resize', syncViewport);
+  }, []);
 
   const customizeDialogRef = useRef<HTMLDivElement | null>(null);
   function closeCustomize() {
@@ -177,26 +198,6 @@ export function PalaceEditorialSheet({
   }, [shareOpen, studioMode]);
 
   const hasRenderableGrid = !sheet.isInvariantMasked && sheet.palacesByBranch.length >= 12;
-
-  useEffect(() => {
-    if (!hasRenderableGrid) return;
-    const wrapEl = wrapRef.current;
-    if (!wrapEl) return;
-    const measureWrap = () => {
-      const w = wrapEl.clientWidth;
-      if (w > 0) {
-        setWrapWidth((prev) => (prev === w ? prev : w));
-      }
-    };
-    measureWrap();
-    if (typeof ResizeObserver !== 'undefined') {
-      const ro = new ResizeObserver(measureWrap);
-      ro.observe(wrapEl);
-      return () => ro.disconnect();
-    }
-    window.addEventListener('resize', measureWrap);
-    return () => window.removeEventListener('resize', measureWrap);
-  }, [hasRenderableGrid]);
 
   useEffect(() => {
     if (!hasRenderableGrid) return;
@@ -402,16 +403,10 @@ export function PalaceEditorialSheet({
     }
   }
 
-  const isMobileAutoFit =
-    mobileBoardMode === 'overview' &&
-    wrapWidth > 0 &&
-    wrapWidth < CANONICAL_MOBILE_GRID_WIDTH;
-  const baseFitScale = isMobileAutoFit
-    ? Math.min(1, Math.max(0.36, wrapWidth / CANONICAL_MOBILE_GRID_WIDTH))
-    : 1;
-  const effectiveAutoFitScale = isMobileAutoFit
-    ? Math.min(1.15, baseFitScale * mobileZoom)
-    : 1;
+  // Gen-8 Mobile 12b ergonomics: never transform-scale the 4x4 grid down to illegible 6-8px stars;
+  // render an unscaled >= 680px grid inside an overflow-x-auto max-w-full scroll container instead.
+  const isMobileScrollGrid = isMobileViewport && mobileBoardMode !== 'cards';
+  const mobileScrollGridWidth = Math.round(MOBILE_MIN_GRID_WIDTH * mobileZoom);
 
   return (
     <div
@@ -631,33 +626,25 @@ export function PalaceEditorialSheet({
       {/* 4x4 Traditional 12-Palace Địa Bàn + Center 2x2 Thiên Bàn */}
       <div
         ref={wrapRef}
-        className={`laso-sheet-wrap laso-scroll-wrap ${
+        data-testid="laso-grid-scroll-container"
+        className={`laso-sheet-wrap laso-scroll-wrap overflow-x-auto max-w-full ${
           mobileBoardMode === 'full-grid' ? 'vm-force-grid-mobile' : ''
         } ${mobileBoardMode === 'cards' ? 'vm-hide-grid' : ''}`}
         style={{
           maxWidth: '100%',
-          overflowX: mobileBoardMode === 'overview' && zoomPct === 100 && mobileZoom === 1 ? 'clip' : 'auto',
+          overflowX: 'auto',
           paddingTop: studioMode ? '2px' : '8px',
           paddingBottom: studioMode ? '2px' : '12px',
           WebkitOverflowScrolling: 'touch',
-          touchAction: isMobileAutoFit ? 'pan-x pan-y pinch-zoom' : undefined,
         }}
       >
         <div
-          className={
-            isMobileAutoFit
-              ? 'laso-autofit-stage'
-              : studioMode
-                ? 'laso-glass-frame'
-                : undefined
-          }
+          className={studioMode ? 'laso-glass-frame' : undefined}
           style={
-            isMobileAutoFit
+            isMobileScrollGrid
               ? {
-                  position: 'relative',
-                  width: `${Math.round(CANONICAL_MOBILE_GRID_WIDTH * effectiveAutoFitScale)}px`,
-                  height: gridSize.h > 0 ? `${Math.ceil(gridSize.h * effectiveAutoFitScale)}px` : undefined,
-                  overflow: 'hidden',
+                  minWidth: `${mobileScrollGridWidth}px`,
+                  width: `${mobileScrollGridWidth}px`,
                 }
               : undefined
           }
@@ -665,20 +652,18 @@ export function PalaceEditorialSheet({
           <div
             ref={gridRef}
             data-testid="astrolabe-grid"
-            className={`laso-grid ${studioMode ? 'vm-studio-laso-grid ' : ''}${
+            className={`laso-grid min-w-[680px] md:min-w-0 ${studioMode ? 'vm-studio-laso-grid ' : ''}${
               !showAllStars ? 'is-clean-stars ' : ''
             }${
               mobileBoardMode === 'overview' ? 'is-mobile-overview ' : ''
-            }${isMobileAutoFit ? 'is-mobile-autofit' : ''}`.trim()}
+            }${isMobileScrollGrid && mobileBoardMode === 'overview' ? 'is-mobile-autofit' : ''}`.trim()}
             style={
-              isMobileAutoFit
+              isMobileScrollGrid
                 ? {
                     position: 'relative',
                     isolation: 'isolate',
-                    width: `${CANONICAL_MOBILE_GRID_WIDTH}px`,
-                    minWidth: `${CANONICAL_MOBILE_GRID_WIDTH}px`,
-                    transform: `scale(${effectiveAutoFitScale})`,
-                    transformOrigin: 'top left',
+                    width: `${mobileScrollGridWidth}px`,
+                    minWidth: `${mobileScrollGridWidth}px`,
                   }
                 : {
                     position: 'relative',

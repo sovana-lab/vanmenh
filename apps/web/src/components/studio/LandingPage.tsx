@@ -470,33 +470,35 @@ export function LandingPage({
           </p>
         </div>
 
-        <div className="vm-sanctuary-preview-grid">
-          <article className="vm-sanctuary-preview-card">
+        <div className="vm-sanctuary-preview-grid items-stretch">
+          <article className="vm-sanctuary-preview-card flex flex-col h-full">
             <div className="vm-sanctuary-card-index">01</div>
             <h3 className="vm-sanctuary-card-title">Luận giải 6 chương sâu có dẫn nguồn</h3>
             <p className="vm-sanctuary-card-body">
               Tách rõ điểm <strong>Cùng hướng</strong> và <strong>Khác hướng</strong> giữa Tử Vi với
               Bát Tự, không đánh đồng sao tọa thủ tại cung với sao chiếu từ xung chiếu.
             </p>
-            <div className="vm-sanctuary-excerpt-box">
-              <p className="vm-sanctuary-excerpt-meta">
-                Cách cục chính: Cơ Nguyệt Đồng Lương · Sao cư Mệnh tách bạch sao mượn
-              </p>
-              <span className="vm-sanctuary-alignment-badge">Cùng hướng · Nhật chủ căn vượng</span>
+            <div className="vm-sanctuary-excerpt-box mt-auto lg:min-h-[144px] justify-between">
+              <div className="flex flex-col gap-2">
+                <p className="vm-sanctuary-excerpt-meta">
+                  Cách cục chính: Cơ Nguyệt Đồng Lương · Sao cư Mệnh tách bạch sao mượn
+                </p>
+                <span className="vm-sanctuary-alignment-badge">Cùng hướng · Nhật chủ căn vượng</span>
+              </div>
               <p className="vm-sanctuary-excerpt-cite">
                 Trích dẫn: Tử Vi Đẩu Số Tân Biên · Tử Bình Chân Thuyên
               </p>
             </div>
           </article>
 
-          <article className="vm-sanctuary-preview-card">
+          <article className="vm-sanctuary-preview-card flex flex-col h-full">
             <div className="vm-sanctuary-card-index">02</div>
             <h3 className="vm-sanctuary-card-title">Toàn bàn 12 cung, Tứ Hóa &amp; Đại Vận</h3>
             <p className="vm-sanctuary-card-body">
               Hiển thị trực quan đường Tam Phương Tứ Chính, chuyển nhanh 3 hệ phái (Nam Phái · Toàn
               Thư · Phi Tinh), soi Lưu Niên theo năm và xuất hồ sơ in A4.
             </p>
-            <div className="vm-sanctuary-excerpt-box">
+            <div className="vm-sanctuary-excerpt-box mt-auto lg:min-h-[144px] justify-between">
               <div className="vm-sanctuary-mini-palace-grid" aria-hidden="true">
                 {MINI_PALACE_CELLS.map((cell) => (
                   <span
@@ -514,14 +516,14 @@ export function LandingPage({
             </div>
           </article>
 
-          <article className="vm-sanctuary-preview-card">
+          <article className="vm-sanctuary-preview-card flex flex-col h-full">
             <div className="vm-sanctuary-card-index">03</div>
             <h3 className="vm-sanctuary-card-title">Khảo giờ sinh &amp; Giữ nguyên tắc không bịa</h3>
             <p className="vm-sanctuary-card-body">
               Khi chưa chắc giờ sinh, hệ thống vẫn luận đầy đủ 3 trụ Năm · Tháng · Ngày và hỗ trợ
               khảo đối chiếu biến cố để thu hẹp khung giờ mà không ép đoán mò.
             </p>
-            <div className="vm-sanctuary-excerpt-box">
+            <div className="vm-sanctuary-excerpt-box mt-auto lg:min-h-[144px] justify-between">
               <div className="vm-sanctuary-pillar-row" aria-hidden="true">
                 {PILLAR_SPECIMEN.map((pillar) => (
                   <div

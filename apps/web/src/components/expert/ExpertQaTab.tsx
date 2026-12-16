@@ -21,7 +21,9 @@ import type { BirthProfileState } from '../../lib/urlState';
 import type {
   WebExpertQaAnswer,
   WebExpertQaTopicId,
+  WebExpertQaTopicMeta,
   WebExpertReportViewModel,
+  WebExpertSuggestedQuestion,
   WebFullBundle,
 } from '../../types/viewModels';
 import { GlossaryText } from '../ui/GlossaryText';
@@ -57,6 +59,260 @@ export function formatExpertPalaceCopy(raw: string): string {
     '$1Cung',
   );
   return normalizedPalaces.charAt(0).toUpperCase() + normalizedPalaces.slice(1);
+}
+
+const OFF_TOPIC_LEAK_GUARD: Partial<Record<WebExpertQaTopicId, RegExp>> = {
+  'cong-danh': /\b(?:hôn nhân|kết hôn|phu thê|tình duyên|vợ chồng|con cái|tử tức|nhà đất|điền trạch)\b/iu,
+  'tien-bac': /\b(?:hôn nhân|kết hôn|phu thê|tình duyên|vợ chồng|con cái|tử tức)\b/iu,
+  'tinh-duyen': /\b(?:quan lộc|chuyển việc|nhà đất|điền trạch|tử tức)\b/iu,
+  'nha-dat': /\b(?:hôn nhân|kết hôn|phu thê|tình duyên|con cái|tử tức)\b/iu,
+  'suc-khoe': /\b(?:hôn nhân|kết hôn|phu thê|tình duyên|mua nhà|điền trạch)\b/iu,
+  'con-cai': /\b(?:quan lộc|chuyển việc|hao tài)\b/iu,
+};
+
+function normalizePromptKey(value: string): string {
+  return formatExpertPalaceCopy(value)
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+function buildTopicFallbackSuggestions(
+  topicId: WebExpertQaTopicId,
+  topicMeta: WebExpertQaTopicMeta | undefined,
+  report: WebExpertReportViewModel,
+): WebExpertSuggestedQuestion[] {
+  const targetYear = report.targetYear;
+  const nominalAge = report.nominalAge;
+  const defaultQ = topicMeta?.defaultQuestionVi?.trim();
+
+  if (report.mode === 'INVARIANT_ONLY') {
+    const invariantMap: Record<WebExpertQaTopicId, WebExpertSuggestedQuestion[]> = {
+      'cong-danh': [
+        {
+          topicId: 'cong-danh',
+          labelVi: 'Phong cách làm việc hợp Dụng Thần Bát Tự',
+          questionVi:
+            defaultQ ||
+            'Môi trường và phong cách làm việc nào hợp với Dụng Thần Bát Tự của tôi?',
+        },
+      ],
+      'tien-bac': [
+        {
+          topicId: 'tien-bac',
+          labelVi: 'Nguyên tắc giữ tiền theo ngũ hành Bát Tự',
+          questionVi:
+            defaultQ || 'Chiến lược tích lũy tài chính nào hợp với ngũ hành Bát Tự của tôi?',
+        },
+      ],
+      'tinh-duyen': [
+        {
+          topicId: 'tinh-duyen',
+          labelVi: 'Cách xem rõ đường tình duyên khi chưa rõ giờ sinh',
+          questionVi:
+            defaultQ || 'Làm sao để xem chính xác tình duyên khi tôi chưa rõ giờ sinh?',
+        },
+      ],
+      'nha-dat': [
+        {
+          topicId: 'nha-dat',
+          labelVi: 'Cách tích sản hợp ngũ hành Bát Tự',
+          questionVi: defaultQ || 'Ngũ hành Bát Tự của tôi hợp hướng và cách tích sản nào?',
+        },
+      ],
+      'suc-khoe': [
+        {
+          topicId: 'suc-khoe',
+          labelVi: 'Điều chỉnh nhịp sinh hoạt theo Điều Hầu Bát Tự',
+          questionVi:
+            defaultQ || 'Theo ngũ hành Bát Tự, tôi cần giữ sức khỏe và điều chỉnh thói quen gì?',
+        },
+      ],
+      'con-cai': [
+        {
+          topicId: 'con-cai',
+          labelVi: 'Cách mở luận giải chi tiết đường con cái',
+          questionVi: defaultQ || 'Tôi cần làm gì để mở luận giải chi tiết đường con cái?',
+        },
+      ],
+      'nam-hien-tai': [
+        {
+          topicId: 'nam-hien-tai',
+          labelVi: `Ưu tiên năm ${targetYear} theo Dụng Thần Bát Tự`,
+          questionVi:
+            defaultQ || `Năm ${targetYear} tôi nên ưu tiên điều gì theo ngũ hành Dụng Thần?`,
+        },
+      ],
+    };
+    const preset = invariantMap[topicId];
+    if (preset) return preset;
+    return defaultQ ? [{ topicId, labelVi: defaultQ, questionVi: defaultQ }] : [];
+  }
+
+  const palaceName = topicMeta?.focusPalaceName?.trim();
+  const palaceBranch = topicMeta?.focusBranchVi?.trim();
+  const palaceRef = palaceName
+    ? `Cung ${palaceName}${palaceBranch ? ` (${palaceBranch})` : ''}`
+    : 'lá số hiện tại';
+
+  const fullMap: Record<WebExpertQaTopicId, WebExpertSuggestedQuestion[]> = {
+    'cong-danh': [
+      {
+        topicId: 'cong-danh',
+        labelVi: `Tuổi ${nominalAge} · Hướng phát triển sự nghiệp phù hợp`,
+        questionVi:
+          defaultQ || `Tuổi ${nominalAge}, ${palaceRef} hợp hướng sự nghiệp nào để đi đường dài?`,
+      },
+      {
+        topicId: 'cong-danh',
+        labelVi: `Năm ${targetYear} · Nên chuyển hướng hay củng cố vị thế?`,
+        questionVi: `Năm ${targetYear}, theo ${palaceRef} và vận hạn hiện tại tôi nên chuyển hướng công việc hay giữ ổn định?`,
+      },
+    ],
+    'tien-bac': [
+      {
+        topicId: 'tien-bac',
+        labelVi: `Dòng tiền & điểm cần tránh hao tài năm ${targetYear}`,
+        questionVi: `Năm ${targetYear}, ${palaceRef} báo hiệu dòng tiền mạnh ở đâu và nên tránh rủi ro tài chính nào?`,
+      },
+      {
+        topicId: 'tien-bac',
+        labelVi: 'Hợp tích lũy bền vững hay đầu tư mở rộng?',
+        questionVi:
+          defaultQ ||
+          `Theo ${palaceRef}, tôi hợp tích lũy bền vững hay mở rộng kinh doanh, đầu tư?`,
+      },
+    ],
+    'tinh-duyen': [
+      {
+        topicId: 'tinh-duyen',
+        labelVi: 'Mẫu người đồng hành & cách giữ hòa khí lâu bền',
+        questionVi: `Theo ${palaceRef}, chuyện tình cảm của tôi hợp người đồng hành thế nào và cần lưu ý gì để bền lâu?`,
+      },
+      {
+        topicId: 'tinh-duyen',
+        labelVi: `Chuyển biến tình cảm & gia đạo năm ${targetYear}`,
+        questionVi:
+          defaultQ ||
+          `Năm ${targetYear}, chuyện tình cảm và gia đạo theo ${palaceRef} có điểm sáng nào đáng chú ý?`,
+      },
+    ],
+    'nha-dat': [
+      {
+        topicId: 'nha-dat',
+        labelVi: 'Giai đoạn nào thuận mua nhà đất & tích sản?',
+        questionVi:
+          defaultQ ||
+          `Theo ${palaceRef}, giai đoạn nào thuận lợi để mua nhà đất hoặc tích sản dài hạn?`,
+      },
+      {
+        topicId: 'nha-dat',
+        labelVi: `Năm ${targetYear} có thuận mua bán hay sửa sang nhà cửa?`,
+        questionVi: `Năm ${targetYear}, ${palaceRef} và Tài Bạch có ủng hộ việc mua bán, sửa sang nhà cửa không?`,
+      },
+      {
+        topicId: 'nha-dat',
+        labelVi: 'Lưu ý giữ điền sản bền & tránh rủi ro giấy tờ',
+        questionVi: `Với ${palaceRef}, tôi cần lưu ý gì khi đứng tên, vay mua hoặc giữ tài sản nhà đất?`,
+      },
+    ],
+    'suc-khoe': [
+      {
+        topicId: 'suc-khoe',
+        labelVi: 'Nhịp sinh hoạt & thói quen nghỉ ngơi nên giữ đều',
+        questionVi:
+          defaultQ ||
+          `Theo ${palaceRef} và Ngũ Hành Bát Tự, tôi nên giữ nhịp sinh hoạt và nghỉ ngơi như thế nào?`,
+      },
+      {
+        topicId: 'suc-khoe',
+        labelVi: 'Điểm dễ quá tải sức khỏe cần chủ động phòng ngừa',
+        questionVi: `Với ${palaceRef} và khí hậu Bát Tự, cơ thể tôi dễ mệt ở đâu và nên điều chỉnh thói quen nào?`,
+      },
+      {
+        topicId: 'suc-khoe',
+        labelVi: `Năng lượng & nhịp giảm tải trong năm ${targetYear}`,
+        questionVi: `Năm ${targetYear}, nhịp sức khỏe của tôi có giai đoạn nào cần chủ động giảm áp lực công việc không?`,
+      },
+    ],
+    'con-cai': [
+      {
+        topicId: 'con-cai',
+        labelVi: 'Đường con cái & cách đồng hành gia đình',
+        questionVi:
+          defaultQ ||
+          `Theo ${palaceRef}, đường con cái của tôi có điểm gì nổi bật và cần lưu ý gì khi nuôi dạy?`,
+      },
+      {
+        topicId: 'con-cai',
+        labelVi: `Năm ${targetYear} có thuận cho kế hoạch con cái không?`,
+        questionVi: `Năm ${targetYear}, trục ${palaceRef} – Điền Trạch có thuận lợi cho kế hoạch sinh con hoặc chăm sóc con cái không?`,
+      },
+    ],
+    'nam-hien-tai': [
+      {
+        topicId: 'nam-hien-tai',
+        labelVi: `Cơ hội & rủi ro nổi bật năm ${targetYear} (tuổi ${nominalAge})`,
+        questionVi:
+          defaultQ || `Năm ${targetYear} (tuổi ${nominalAge}) có cơ hội và rủi ro gì nổi bật nhất?`,
+      },
+      {
+        topicId: 'nam-hien-tai',
+        labelVi: `Tháng nào sáng nhất và tháng nào nên thủ chắc năm ${targetYear}?`,
+        questionVi: `Trong năm ${targetYear}, những tháng âm lịch nào thuận để tiến và tháng nào nên chậm lại?`,
+      },
+    ],
+  };
+
+  const preset = fullMap[topicId];
+  if (preset) return preset;
+  return defaultQ ? [{ topicId, labelVi: defaultQ, questionVi: defaultQ }] : [];
+}
+
+/**
+ * Returns strictly topic-scoped suggested prompts for the active tab,
+ * preserving matching bundle/API suggestions first and filling with
+ * grounded topic-specific prompts so off-topic prompts never leak across tabs.
+ */
+export function getScopedSuggestedQuestions(
+  activeTopicId: WebExpertQaTopicId,
+  activeTopicMeta: WebExpertQaTopicMeta | undefined,
+  suggestedQuestions: readonly WebExpertSuggestedQuestion[],
+  report: WebExpertReportViewModel,
+): WebExpertSuggestedQuestion[] {
+  if (report.qaPresets.topics.length === 0 && suggestedQuestions.length === 0) {
+    return [];
+  }
+
+  const leakPattern = OFF_TOPIC_LEAK_GUARD[activeTopicId];
+  const seenKeys = new Set<string>();
+  const scoped: WebExpertSuggestedQuestion[] = [];
+
+  const pushUnique = (item: WebExpertSuggestedQuestion, checkLeak: boolean) => {
+    const label = item.labelVi.trim();
+    const question = item.questionVi.trim();
+    if (!label || !question) return;
+    if (checkLeak && leakPattern && leakPattern.test(`${label} ${question}`)) return;
+    const labelKey = normalizePromptKey(label);
+    const questionKey = normalizePromptKey(question);
+    if (!labelKey || seenKeys.has(labelKey) || seenKeys.has(questionKey)) return;
+    seenKeys.add(labelKey);
+    seenKeys.add(questionKey);
+    scoped.push({ ...item, topicId: activeTopicId });
+  };
+
+  for (const sq of suggestedQuestions) {
+    if (sq.topicId === activeTopicId) {
+      pushUnique(sq, true);
+    }
+  }
+
+  for (const fallback of buildTopicFallbackSuggestions(activeTopicId, activeTopicMeta, report)) {
+    if (scoped.length >= 3) break;
+    pushUnique(fallback, false);
+  }
+
+  return scoped.slice(0, 3);
 }
 
 class AiCardErrorBoundary extends Component<
@@ -101,7 +357,9 @@ export function ExpertQaTab({
   const [showAi, setShowAi] = useState(Boolean(draft?.text.trim()));
   const isPlain = readingMode === 'plain';
   const { topics, suggestedQuestions } = report.qaPresets;
-  const [selectedTopic, setSelectedTopic] = useState<WebExpertQaTopicId>('cong-danh');
+  const [selectedTopic, setSelectedTopic] = useState<WebExpertQaTopicId>(() =>
+    topics.some((t) => t.id === 'cong-danh') ? 'cong-danh' : (topics[0]?.id ?? 'cong-danh'),
+  );
   const [questionText, setQuestionText] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [progressStep, setProgressStep] = useState(0);
@@ -110,6 +368,14 @@ export function ExpertQaTab({
   const [history, setHistory] = useState<WebExpertQaAnswer[]>([]);
 
   const activeTopicMeta = topics.find((t) => t.id === selectedTopic) ?? topics[0];
+  const activeTopicId = activeTopicMeta?.id ?? selectedTopic;
+  const scopedSuggestedQuestions = getScopedSuggestedQuestions(
+    activeTopicId,
+    activeTopicMeta,
+    suggestedQuestions,
+    report,
+  );
+  const hasAiExpansion = Boolean(bundle && report.mode === 'FULL');
   const formattedTopicHint = activeTopicMeta ? formatExpertPalaceCopy(activeTopicMeta.hintVi) : '';
   const loadingFocusLabel = [
     activeTopicMeta?.focusPalaceName
@@ -160,8 +426,8 @@ export function ExpertQaTab({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const query = questionText.trim() || activeTopicMeta?.defaultQuestionVi || '';
-    // ponytail: always pass selectedTopic so generic prompts stay grounded in the user's selected chip
-    void runAsk(query, selectedTopic);
+    // ponytail: always pass activeTopicId so generic prompts stay grounded in the user's selected tab
+    void runAsk(query, activeTopicId);
   };
 
   const handlePickTopic = (topicId: WebExpertQaTopicId) => {
@@ -179,7 +445,10 @@ export function ExpertQaTab({
     <div className="mx-auto flex w-full min-w-0 max-w-[760px] flex-col gap-6">
       {/* Open Editorial Ask Section */}
       <section
-        className="vm-qa-form-card min-w-0 border-b border-[var(--border-fine)] pb-6"
+        className={cn(
+          'vm-qa-form-card min-w-0',
+          !hasAiExpansion && 'border-b border-[var(--border-fine)] pb-6',
+        )}
         aria-labelledby="expert-qa-heading"
       >
         <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2">
@@ -199,7 +468,7 @@ export function ExpertQaTab({
           aria-label="Chọn chủ đề hỏi chuyên gia"
         >
           {topics.map((topic) => {
-            const isSelected = selectedTopic === topic.id;
+            const isSelected = activeTopicId === topic.id;
             return (
               <button
                 key={topic.id}
@@ -223,23 +492,23 @@ export function ExpertQaTab({
         {formattedTopicHint && (
           <p
             data-testid="expert-qa-topic-hint"
-            className="mt-4 mb-0 flex max-w-[62ch] items-start gap-2 border-l-2 border-[var(--border-strong)] pl-3.5 py-0.5 text-[13.5px] leading-relaxed text-[var(--ink-secondary)]"
+            className="mt-4 mb-0 flex w-full items-start gap-2 border-l-2 border-[var(--border-strong)] pl-3.5 py-0.5 text-[13.5px] leading-relaxed text-[var(--ink-secondary)]"
           >
             <BookOpen size={14} className="mt-1 shrink-0 text-[var(--ink-muted)]" aria-hidden="true" />
-            <span className="min-w-0 break-words">{formattedTopicHint}</span>
+            <span className="min-w-0 flex-1 break-words">{formattedTopicHint}</span>
           </p>
         )}
 
-        {/* Personalized Suggested Questions — Hairline Book-Index Rows */}
-        {suggestedQuestions.length > 0 && (
-          <div className="mt-5">
-            <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+        {/* Personalized Suggested Questions — Strictly Scoped to Active Topic */}
+        {scopedSuggestedQuestions.length > 0 && (
+          <div className="mt-5" data-testid="expert-qa-suggested-list" data-topic-id={activeTopicId}>
+            <div className="mb-2 text-[13px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
               Gợi ý theo lá số của bạn
             </div>
             <div className="divide-y divide-[var(--border-fine)] border-y border-[var(--border-fine)]">
-              {suggestedQuestions.map((sq, idx) => (
+              {scopedSuggestedQuestions.map((sq, idx) => (
                 <button
-                  key={idx}
+                  key={`${sq.topicId}-${idx}`}
                   type="button"
                   disabled={loading}
                   onClick={() => handlePickSuggested(sq.topicId, sq.questionVi)}
@@ -291,8 +560,9 @@ export function ExpertQaTab({
         </form>
       </section>
 
-      {bundle && report.mode === 'FULL' && (
+      {hasAiExpansion && bundle && (
         <details
+          data-testid="expert-qa-ai-details"
           open={showAi}
           onToggle={(event) => setShowAi(event.currentTarget.open)}
           className="vm-print-hide border-y border-[var(--border-fine)] bg-transparent py-1"
@@ -323,7 +593,7 @@ export function ExpertQaTab({
       {/* Brief Real-Time Reading Progress */}
       {loading && (
         <section
-          className="border-y border-[var(--border-fine)] py-5"
+          className="border-b border-[var(--border-fine)] py-5"
           aria-live="polite"
         >
           <div className="flex flex-col items-center text-center">

@@ -420,6 +420,9 @@ describe('Mobile-First Expert Reading UI Suite', () => {
       />,
     );
 
+    // Gen-8 strict topic scoping: Công danh tab never leaks Hôn nhân prompt; switch to Tình duyên first
+    expect(screen.queryByRole('button', { name: /Tuổi 21 · Hôn nhân/i })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Tình duyên/i }));
     fireEvent.click(screen.getByRole('button', { name: /Tuổi 21 · Hôn nhân/i }));
 
     await waitFor(() => {

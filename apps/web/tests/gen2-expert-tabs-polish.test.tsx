@@ -307,6 +307,9 @@ describe('Gen-2 Expert Tabs Editorial Polish', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tiền bạc' }));
     expect(screen.queryByTestId('expert-qa-topic-hint')).toBeNull();
 
+    // Switch back to Công danh (Gen-8 strict topic scoping hides Công danh prompts under Tiền bạc)
+    fireEvent.click(screen.getByRole('button', { name: 'Công danh' }));
+
     // Suggestion buttons sanitize leading `|` & lowercase `cung` and have >=44px touch targets
     const suggestedBtn = screen.getByRole('button', {
       name: /Cung Quan Lộc · Bước ngoặt công việc/,
