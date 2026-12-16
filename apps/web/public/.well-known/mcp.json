@@ -66,12 +66,12 @@
     {
       "name": "inspect_ziwei_detail",
       "category": "ziwei-bazi",
-      "summary": "Lossless batched drill-down returning full minor stars, all 10 Đại Hạn cycles, Bắc Phái Phi Tinh flights, BaZi Đại Vận cycles, single-palace slices, or 3-school comparisons in one call with a compact Markdown summary."
+      "summary": "Lossless batched drill-down returning full minor stars, all 10 Đại Hạn cycles, Bắc Phái Phi Tinh flights (outbound by default on compact multi-slice calls; set phiTinhDirection: 'both' or compact: false for incoming), BaZi Đại Vận cycles, single-palace slices, or 3-school comparisons in one call."
     },
     {
       "name": "get_grounded_reading",
       "category": "ziwei-bazi",
-      "summary": "Return full un-truncated Vietnamese readings for selected topics (or topics: ['all'] / '*') grounded in classical excerpts with independent BaZi synthesis and verifiable vanmenh:// resource URIs."
+      "summary": "Return full un-truncated Vietnamese readings for selected topics (or topics: ['all'] / '*') with independent BaZi synthesis and verifiable vanmenh:// resource URIs; supports includeExcerpts (default true for 1-2 topics, false for >= 3 topics) and compact (default true on multi-topic calls)."
     },
     {
       "name": "rectify_birth_hour",
@@ -126,12 +126,12 @@
     {
       "name": "compute_transits",
       "category": "western-vedic",
-      "summary": "Compute exact planetary transits and aspect orbs against a Western natal chart; accepts natal, birth, or flat BirthInputV2 plus transitDate (with optional transitTime) or transitUtcIso."
+      "summary": "Compute exact planetary transits and aspect orbs against a Western natal chart; accepts natal, birth, or flat BirthInputV2 plus transitDate or transitUtcIso. Defaults to compact: true (<= 35 tightest aspects + totalAspectsCount); set compact: false for full lossless list."
     },
     {
       "name": "compute_synastry",
       "category": "western-vedic",
-      "summary": "Compare two Western natal charts for inter-aspects, house overlays, and composite midpoints; personA and personB accept full BirthInputV2 or utcIso."
+      "summary": "Compare two Western natal charts for inter-aspects and composite midpoints; personA and personB accept full BirthInputV2 or utcIso. Defaults to compact: true (personASummary/personBSummary + top 30 tightest interAspects); set compact: false for full raw chartA/chartB."
     },
     {
       "name": "compute_profections",
@@ -174,6 +174,14 @@
     {
       "name": "annual_timing_review",
       "description": "Multi-year timing review workflow combining sweep_years, inspect_ziwei_detail, and grounded annual guidance."
+    },
+    {
+      "name": "western_vedic_timing",
+      "description": "Combined Western & Vedic timing workflow guiding cast_western_natal -> compute_transits, compute_profections, and cast_vedic_chart with unified BirthInputV2 inputs."
+    },
+    {
+      "name": "trach_nhat_date_picker",
+      "description": "Guided Vietnamese Trạch Nhật electional date-selection workflow combining resolve_vietnam_location -> find_auspicious_dates (with optional convert_vietnam_calendar verification)."
     }
   ],
   "relatedDiscovery": {

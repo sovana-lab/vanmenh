@@ -55,7 +55,6 @@ import {
   callWestWasmComputeProfections,
   callWestWasmComputeSynastry,
   callWestWasmComputeTransits,
-  computeWestNatal,
   computeWestVedic,
 } from '../westEngine.js';
 import {
@@ -435,6 +434,143 @@ const WEST_OPTIONS_KEYS = [
   'profectionTargetAge',
 ] as const;
 
+const WEST_SIGNS = [
+  'aries',
+  'taurus',
+  'gemini',
+  'cancer',
+  'leo',
+  'virgo',
+  'libra',
+  'scorpio',
+  'sagittarius',
+  'capricorn',
+  'aquarius',
+  'pisces',
+] as const;
+
+function westSignFromDeg(deg: unknown): string | null {
+  if (typeof deg !== 'number' || !Number.isFinite(deg)) return null;
+  const norm = ((deg % 360) + 360) % 360;
+  return WEST_SIGNS[Math.floor(norm / 30) % 12] ?? null;
+}
+
+function summarizeWestChartForSynastry(chart: unknown, utcIso: unknown): Record<string, unknown> {
+  const c = isPlainRecord(chart) ? chart : {};
+  const bodies = Array.isArray(c.bodies)
+    ? (c.bodies as Array<{ id?: unknown; sign?: unknown }>)
+    : [];
+  const sun = bodies.find((b) => b?.id === 'sun');
+  const moon = bodies.find((b) => b?.id === 'moon');
+  const angles = isPlainRecord(c.angles) ? c.angles : {};
+  return {
+    utcIso: typeof utcIso === 'string' ? utcIso : null,
+    sunSign: typeof sun?.sign === 'string' ? sun.sign : null,
+    moonSign: typeof moon?.sign === 'string' ? moon.sign : null,
+    ascendantSign: westSignFromDeg(angles.ascDeg),
+    bodyCount: bodies.length,
+  };
+}
+
+function sortAndFilterWestAspects(
+  rawAspects: unknown,
+  maxOrbDeg: number,
+  limit: number,
+): { total: number; kept: unknown[] } {
+  const list = Array.isArray(rawAspects) ? rawAspects : [];
+  const sorted = [...list].sort((a, b) => {
+    const oa = isPlainRecord(a) && typeof a.orbDeg === 'number' ? a.orbDeg : Number.POSITIVE_INFINITY;
+    const ob = isPlainRecord(b) && typeof b.orbDeg === 'number' ? b.orbDeg : Number.POSITIVE_INFINITY;
+    return oa - ob;
+  });
+  const tight = sorted.filter(
+    (a) => isPlainRecord(a) && typeof a.orbDeg === 'number' && a.orbDeg <= maxOrbDeg,
+  );
+  const kept = (tight.length > 0 ? tight : sorted).slice(0, limit);
+  return { total: list.length, kept };
+}
+
+function compactSynastryResult(
+  raw: Record<string, unknown>,
+  personAUtcIso: unknown,
+  personBUtcIso: unknown,
+): Record<string, unknown> {
+  const { total: totalInterAspectsCount, kept: interAspects } = sortAndFilterWestAspects(
+    raw.interAspects,
+    4.0,
+    30,
+  );
+  const compositeMidpoints = Array.isArray(raw.compositeMidpoints)
+    ? raw.compositeMidpoints.slice(0, 15)
+    : [];
+  return {
+    contractVersion: raw.contractVersion,
+    engine: raw.engine,
+    ephemerisSource: raw.ephemerisSource,
+    compact: true,
+    personASummary: summarizeWestChartForSynastry(raw.chartA, personAUtcIso),
+    personBSummary: summarizeWestChartForSynastry(raw.chartB, personBUtcIso),
+    totalInterAspectsCount,
+    interAspects,
+    compositeMidpoints,
+    sha256: raw.sha256,
+  };
+}
+
+function compactTransitsResult(raw: Record<string, unknown>): Record<string, unknown> {
+  const rawBodies = Array.isArray(raw.transitBodies) ? raw.transitBodies : [];
+  const transitBodies = rawBodies.map((b) => {
+    const r = isPlainRecord(b) ? b : {};
+    return {
+      id: r.id,
+      sign: r.sign,
+      degreeInSign:
+        typeof r.degreeInSign === 'number' ? Math.round(r.degreeInSign * 100) / 100 : r.degreeInSign,
+      house: r.house,
+      isRetrograde: Boolean(r.isRetrograde),
+    };
+  });
+  const { total: totalAspectsCount, kept: natalToTransitAspects } = sortAndFilterWestAspects(
+    raw.natalToTransitAspects,
+    3.5,
+    35,
+  );
+  return {
+    contractVersion: raw.contractVersion,
+    engine: raw.engine,
+    ephemerisSource: raw.ephemerisSource,
+    compact: true,
+    transitUtcIso: raw.transitUtcIso,
+    transitBodies,
+    totalAspectsCount,
+    natalToTransitAspects,
+    sha256: raw.sha256,
+  };
+}
+
+function compactBaziInteractions(inter: BaziChartIR['interactions']) {
+  return {
+    branchInteractions: inter.branchInteractions.map((bi) => ({
+      kind: bi.kind,
+      branchesVi: bi.branchesVi,
+      positions: bi.positions,
+      ...(bi.resultElementVi ? { resultElementVi: bi.resultElementVi } : {}),
+      ...(bi.subtype ? { subtype: bi.subtype } : {}),
+      ...(bi.hoaStatus ? { hoaStatus: bi.hoaStatus } : {}),
+      ...(bi.overriddenByLucHop ? { overriddenByLucHop: true } : {}),
+    })),
+    stemInteractions: inter.stemInteractions.map((si) => ({
+      kind: si.kind,
+      stemsVi: si.stemsVi,
+      positions: si.positions,
+      ...(si.resultElementVi ? { resultElementVi: si.resultElementVi } : {}),
+      ...(si.hoaStatus ? { hoaStatus: si.hoaStatus } : {}),
+      ...(si.isAdjacent ? { isAdjacent: true } : {}),
+    })),
+    summaryTags: inter.summaryTags,
+  };
+}
+
 function isPlainRecord(v: unknown): v is Record<string, unknown> {
   return Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 }
@@ -642,17 +778,6 @@ async function handleCastZiweiBaziChart(args: Record<string, unknown>): Promise<
     ]),
   );
 
-  const syn = effectiveBazi.dungThanSynthesis ?? effectiveBazi.phuUcDungThan;
-  const favorableElements = Array.from(
-    new Set([syn?.dungThanElementVi, syn?.hyThanElementVi].filter((x): x is string => Boolean(x))),
-  );
-  const strengthLabelVi =
-    effectiveBazi.strengthClass === 'THAN_VUONG'
-      ? 'Thân Vượng'
-      : effectiveBazi.strengthClass === 'THAN_NHUOC'
-        ? 'Thân Nhược'
-        : 'Trung Hòa';
-
   const lunarDate = formatLunarDate(effectiveTemporal);
   const chartSha256 = sha256Canonical({
     temporal: effectiveTemporal,
@@ -689,8 +814,10 @@ async function handleCastZiweiBaziChart(args: Record<string, unknown>): Promise<
         basis: 'DATE_ONLY_3_PILLARS',
         dayMaster: effectiveBazi.dayMasterStemVi,
         dayMasterElement: STEM_ELEMENTS[effectiveBazi.dayMasterStemIndex] ?? 'Thổ',
-        strength: strengthLabelVi,
-        favorableElements,
+        strength: null,
+        dungThan: null,
+        favorableElements: [],
+        noteVi: 'Chưa xác định (thiếu giờ sinh)',
         pillars: [
           { role: 'Năm', stemBranch: effectiveBazi.yearPillar.pillar.labelVi, tenGod: effectiveBazi.yearPillar.stemTenGod },
           { role: 'Tháng', stemBranch: effectiveBazi.monthPillar.pillar.labelVi, tenGod: effectiveBazi.monthPillar.stemTenGod },
@@ -707,6 +834,17 @@ async function handleCastZiweiBaziChart(args: Record<string, unknown>): Promise<
     };
     return okResult('cast_ziwei_bazi_chart', payload);
   }
+
+  const syn = effectiveBazi.dungThanSynthesis ?? effectiveBazi.phuUcDungThan;
+  const favorableElements = Array.from(
+    new Set([syn?.dungThanElementVi, syn?.hyThanElementVi].filter((x): x is string => Boolean(x))),
+  );
+  const strengthLabelVi =
+    effectiveBazi.strengthClass === 'THAN_VUONG'
+      ? 'Thân Vượng'
+      : effectiveBazi.strengthClass === 'THAN_NHUOC'
+        ? 'Thân Nhược'
+        : 'Trung Hòa';
 
   const menhPalace = sheet.palaces[sheet.menhBranch];
   const thanPalace = sheet.palaces[sheet.thanBranch];
@@ -832,6 +970,16 @@ async function handleInspectZiweiDetail(args: Record<string, unknown>): Promise<
   }
   const compact = args.compact !== false;
 
+  let phiTinhDirection: 'outbound' | 'both';
+  if (args.phiTinhDirection !== undefined && args.phiTinhDirection !== null) {
+    if (args.phiTinhDirection !== 'outbound' && args.phiTinhDirection !== 'both') {
+      return toolError("Field 'phiTinhDirection' must be 'outbound' or 'both'.");
+    }
+    phiTinhDirection = args.phiTinhDirection;
+  } else {
+    phiTinhDirection = !compact || includeRaw.length === 1 ? 'both' : 'outbound';
+  }
+
   const compactStar = <T extends { name: string; category?: string; brightness?: string | null; sihuaTransform?: string | null }>(
     s: T,
   ) => ({
@@ -949,22 +1097,37 @@ async function handleInspectZiweiDetail(args: Record<string, unknown>): Promise<
   }
 
   if (includeRaw.includes('minor_stars')) {
-    result.minorStarsByPalace = sheet.palaces.map((p) => ({
-      branchIndex: p.branchIndex,
-      branchVi: p.branchVi,
-      palaceName: p.palaceName,
-      trangSinhStar: p.trangSinhStar,
-      thaiTueStar: p.thaiTueStar,
-      bacSyStar: p.bacSyStar,
-      minorStars: compact
-        ? p.minorStars.map(compactStar)
-        : p.minorStars.map((s) => ({
-            name: s.name,
-            category: s.category,
-            brightness: s.brightness,
-            sihuaTransform: s.sihuaTransform,
-          })),
-    }));
+    const compactMinorStarLabel = (s: {
+      name: string;
+      brightness?: string | null;
+      sihuaTransform?: string | null;
+    }) =>
+      `${s.name}${s.brightness ? `(${s.brightness})` : ''}${s.sihuaTransform ? `:${s.sihuaTransform}` : ''}`;
+    result.minorStarsByPalace = sheet.palaces.map((p) =>
+      compact
+        ? {
+            branchVi: p.branchVi,
+            palaceName: p.palaceName,
+            trangSinhStar: p.trangSinhStar,
+            thaiTueStar: p.thaiTueStar,
+            bacSyStar: p.bacSyStar,
+            minorStars: p.minorStars.map(compactMinorStarLabel),
+          }
+        : {
+            branchIndex: p.branchIndex,
+            branchVi: p.branchVi,
+            palaceName: p.palaceName,
+            trangSinhStar: p.trangSinhStar,
+            thaiTueStar: p.thaiTueStar,
+            bacSyStar: p.bacSyStar,
+            minorStars: p.minorStars.map((s) => ({
+              name: s.name,
+              category: s.category,
+              brightness: s.brightness,
+              sihuaTransform: s.sihuaTransform,
+            })),
+          },
+    );
   }
 
   if (includeRaw.includes('dai_han')) {
@@ -1015,6 +1178,7 @@ async function handleInspectZiweiDetail(args: Record<string, unknown>): Promise<
       const ln = multiSihua.laiNhanCung;
       result.phiTinh = {
         silo: bacPhai.silo,
+        phiTinhDirection,
         banMenhSihua: multiSihua.banMenhSihua.map((s) => ({
           transform: s.transform,
           starName: s.starName,
@@ -1074,26 +1238,47 @@ async function handleInspectZiweiDetail(args: Record<string, unknown>): Promise<
         outboundPhiTinhByBranch: multiSihua.outboundPhiTinhByBranch.map((bucket) =>
           bucket.map((f) => compactOutboundFlight(f, false)),
         ),
-        incomingPhiTinhByBranch: multiSihua.incomingPhiTinhByBranch.map((bucket) =>
-          bucket.map(compactIncomingFlight),
-        ),
+        ...(phiTinhDirection === 'both'
+          ? {
+              incomingPhiTinhByBranch: multiSihua.incomingPhiTinhByBranch.map((bucket) =>
+                bucket.map(compactIncomingFlight),
+              ),
+            }
+          : {}),
       };
     } else {
       result.phiTinh = {
         silo: bacPhai.silo,
+        phiTinhDirection,
         banMenhSihua: multiSihua.banMenhSihua,
         laiNhanCung: multiSihua.laiNhanCung,
         dongHan: multiSihua.dongHan,
         daiHanSihua: multiSihua.daiHanSihua,
         tuHoaByBranch: multiSihua.tuHoaByBranch,
         outboundPhiTinhByBranch: multiSihua.outboundPhiTinhByBranch,
-        incomingPhiTinhByBranch: multiSihua.incomingPhiTinhByBranch,
+        ...(phiTinhDirection === 'both'
+          ? { incomingPhiTinhByBranch: multiSihua.incomingPhiTinhByBranch }
+          : {}),
       };
     }
   }
 
   if (includeRaw.includes('bazi_cycles')) {
     const b = chart.bazi;
+    const compactLuuNien =
+      compact && b.luuNien
+        ? {
+            targetYear: b.luuNien.targetYear,
+            nominalAge: b.luuNien.nominalAge,
+            pillar: b.luuNien.pillar.labelVi,
+            stemTenGod: b.luuNien.stemTenGod,
+            napAmVi: b.luuNien.napAmVi,
+            truongSinhVi: b.luuNien.truongSinhVi,
+            activeDaiVanIndex: b.luuNien.activeDaiVanIndex,
+            activeDaiVanPillar: b.luuNien.activeDaiVanPillar?.labelVi ?? null,
+            interactions: compactBaziInteractions(b.luuNien.interactions),
+          }
+        : b.luuNien;
     result.baziCycles = {
       dayMaster: `${b.dayMasterStemVi} (${b.dayMasterElementVi})`,
       strengthClass: b.strengthClass,
@@ -1111,13 +1296,13 @@ async function handleInspectZiweiDetail(args: Record<string, unknown>): Promise<
         napAmVi: dv.napAmVi,
         elementVi: dv.elementVi,
         truongSinhVi: dv.truongSinhVi,
-        tuanKhongVi: dv.tuanKhongVi,
+        ...(dv.tuanKhongVi.length > 0 || !compact ? { tuanKhongVi: dv.tuanKhongVi } : {}),
       })),
       dungThanSynthesis: b.dungThanSynthesis,
       phuUcDungThan: b.phuUcDungThan,
       dieuHau: b.dieuHau,
-      interactions: b.interactions,
-      luuNien: b.luuNien,
+      interactions: compact ? compactBaziInteractions(b.interactions) : b.interactions,
+      luuNien: compactLuuNien,
     };
   }
 
@@ -1135,12 +1320,16 @@ async function handleInspectZiweiDetail(args: Record<string, unknown>): Promise<
       sihuaPlacements: zw.palaces.flatMap((p) =>
         [...p.majorStars, ...p.minorStars]
           .filter((s) => s.sihuaTransform)
-          .map((s) => ({
-            palace: p.palaceName,
-            branch: p.branchVi,
-            star: s.name,
-            transform: s.sihuaTransform,
-          })),
+          .map((s) =>
+            compact
+              ? `${p.palaceName}(${p.branchVi}): ${s.name}:${s.sihuaTransform}`
+              : {
+                  palace: p.palaceName,
+                  branch: p.branchVi,
+                  star: s.name,
+                  transform: s.sihuaTransform,
+                },
+          ),
       ),
     });
     result.schoolComparison = {
@@ -1208,6 +1397,22 @@ async function handleGetGroundedReading(args: Record<string, unknown>): Promise<
     }
   }
 
+  if (
+    args.includeExcerpts !== undefined &&
+    args.includeExcerpts !== null &&
+    typeof args.includeExcerpts !== 'boolean'
+  ) {
+    return toolError("Field 'includeExcerpts' must be a boolean.");
+  }
+  if (args.compact !== undefined && args.compact !== null && typeof args.compact !== 'boolean') {
+    return toolError("Field 'compact' must be a boolean.");
+  }
+
+  const isMultiTopic = topics.length >= 3;
+  const includeExcerpts =
+    typeof args.includeExcerpts === 'boolean' ? args.includeExcerpts : !isMultiTopic;
+  const compact = typeof args.compact === 'boolean' ? args.compact : isMultiTopic;
+
   await ensureKernelReady();
   const { birthInput, hourKnown, locationQuery, second } = norm.value;
   const { chart, effectiveTemporal, effectiveBranch } = compileFastChart(
@@ -1232,12 +1437,14 @@ async function handleGetGroundedReading(args: Record<string, unknown>): Promise<
     /;?\s*ngoài ra,\s*nếu\s+(?:cung gặp [^;]+,\s*)?sao chỉ là sao mượn từ cung đối chiếu, khác địa chi\/độ sáng, thiếu giờ sinh hoặc đổi phái thì không giữ nguyên cách đọc này\.?$/iu;
   const GENERIC_FLIP_FULL_RE =
     /^Điều kiện làm đổi lời luận:\s*nếu sao chỉ là sao mượn từ cung đối chiếu, khác địa chi\/độ sáng, thiếu giờ sinh hoặc đổi phái thì không giữ nguyên cách đọc này\.?$/iu;
+  const FLIP_PREFIX_RE = /^Điều kiện làm đổi lời luận:\s*/iu;
 
   const topicResults: Record<string, unknown> = {};
   const allExcerptIds: string[] = [];
   const allSourceIds: string[] = [];
   const inlinedExcerptIds = new Set<string>();
   let sharedDieuHauNoteVi: string | undefined;
+  let sharedBaziOverviewVi: string | undefined;
   let hoistedGenericFlip = false;
 
   for (const topic of topics) {
@@ -1251,51 +1458,84 @@ async function handleGetGroundedReading(args: Record<string, unknown>): Promise<
     if (rawCc?.dieuHauNoteVi && !sharedDieuHauNoteVi) {
       sharedDieuHauNoteVi = rawCc.dieuHauNoteVi;
     }
+    if (compact && rawCc?.baziSummaryVi && !sharedBaziOverviewVi) {
+      sharedBaziOverviewVi = rawCc.baziSummaryVi;
+    }
     const compactCrossCheck = rawCc
-      ? {
-          verdict: rawCc.verdict,
-          verdictLabelVi: rawCc.verdictLabelVi,
-          baziSummaryVi: rawCc.baziSummaryVi,
-          comparisonSummaryVi: rawCc.comparisonSummaryVi,
-          practicalShiftVi: rawCc.practicalShiftVi,
-          baziSourceId: rawCc.baziSourceId,
-        }
+      ? compact
+        ? {
+            verdict: rawCc.verdict,
+            verdictLabelVi: rawCc.verdictLabelVi,
+            comparisonSummaryVi: rawCc.comparisonSummaryVi,
+            practicalShiftVi: rawCc.practicalShiftVi,
+          }
+        : {
+            verdict: rawCc.verdict,
+            verdictLabelVi: rawCc.verdictLabelVi,
+            baziSummaryVi: rawCc.baziSummaryVi,
+            comparisonSummaryVi: rawCc.comparisonSummaryVi,
+            practicalShiftVi: rawCc.practicalShiftVi,
+            baziSourceId: rawCc.baziSourceId,
+          }
       : null;
 
     const includeFallback = Boolean(reading.fallbackReason && reading.fallbackReason !== 'no_provider');
+    const mappedClaims = reading.draft.claims.map((c) => {
+      let flipConditionVi: string | undefined = c.flipConditionVi;
+      if (flipConditionVi) {
+        if (GENERIC_FLIP_FULL_RE.test(flipConditionVi.trim())) {
+          hoistedGenericFlip = true;
+          flipConditionVi = undefined;
+        } else if (GENERIC_FLIP_SUFFIX_RE.test(flipConditionVi)) {
+          hoistedGenericFlip = true;
+          const trimmed = flipConditionVi.replace(GENERIC_FLIP_SUFFIX_RE, '').trim();
+          flipConditionVi = trimmed ? (trimmed.endsWith('.') ? trimmed : `${trimmed}.`) : undefined;
+        }
+        if (compact && flipConditionVi) {
+          flipConditionVi = flipConditionVi.replace(FLIP_PREFIX_RE, '').trim() || undefined;
+        }
+      }
+      return {
+        ...(!compact ? { claimId: c.claimId } : {}),
+        system: c.system,
+        summaryVi: c.summaryVi,
+        explanationVi: c.explanationVi,
+        ...(flipConditionVi ? { flipConditionVi } : {}),
+        citedRuleIds: c.citedRuleIds,
+        citedSourceIds: c.citedSourceIds,
+      };
+    });
+
+    const mappedExcerpts = includeExcerpts
+      ? reading.supportingExcerpts.map((ex) => {
+          if (inlinedExcerptIds.has(ex.excerptId)) {
+            return {
+              excerptId: ex.excerptId,
+              sourceId: ex.sourceId,
+              uri: `vanmenh://excerpts/${ex.excerptId}`,
+            };
+          }
+          inlinedExcerptIds.add(ex.excerptId);
+          return {
+            excerptId: ex.excerptId,
+            sourceId: ex.sourceId,
+            excerptVi: ex.excerptVi,
+          };
+        })
+      : undefined;
+
     topicResults[topic] = {
-      topic,
+      ...(!compact ? { topic } : {}),
       topicLabelVi: reading.packet.topicLabelVi,
-      mode: reading.mode,
+      ...(!compact ? { mode: reading.mode } : {}),
       verified: reading.verified,
-      hourKnown: reading.packet.hourKnown,
+      ...(!compact ? { hourKnown: reading.packet.hourKnown } : {}),
       verdict: reading.draft.verdict,
       ...(includeFallback ? { fallbackReason: reading.fallbackReason } : {}),
-      matchedRuleIds: reading.packet.matchedRules.map((r) => r.ruleId),
-      allowedSourceIds: reading.packet.allowedSourceIds,
+      ...(!compact ? { matchedRuleIds: reading.packet.matchedRules.map((r) => r.ruleId) } : {}),
+      ...(!compact ? { allowedSourceIds: reading.packet.allowedSourceIds } : {}),
       // Full un-truncated Vietnamese claims (generic boilerplate flip suffix hoisted once)
-      claims: reading.draft.claims.map((c) => {
-        let flipConditionVi: string | undefined = c.flipConditionVi;
-        if (flipConditionVi) {
-          if (GENERIC_FLIP_FULL_RE.test(flipConditionVi.trim())) {
-            hoistedGenericFlip = true;
-            flipConditionVi = undefined;
-          } else if (GENERIC_FLIP_SUFFIX_RE.test(flipConditionVi)) {
-            hoistedGenericFlip = true;
-            const trimmed = flipConditionVi.replace(GENERIC_FLIP_SUFFIX_RE, '').trim();
-            flipConditionVi = trimmed ? (trimmed.endsWith('.') ? trimmed : `${trimmed}.`) : undefined;
-          }
-        }
-        return {
-          claimId: c.claimId,
-          system: c.system,
-          summaryVi: c.summaryVi,
-          explanationVi: c.explanationVi,
-          ...(flipConditionVi ? { flipConditionVi } : {}),
-          citedRuleIds: c.citedRuleIds,
-          citedSourceIds: c.citedSourceIds,
-        };
-      }),
+      claims: mappedClaims,
       crossCheck: compactCrossCheck,
       ...(!compactCrossCheck && reading.draft.crossCheckSummaryVi
         ? { crossCheckSummaryVi: reading.draft.crossCheckSummaryVi }
@@ -1304,21 +1544,7 @@ async function handleGetGroundedReading(args: Record<string, unknown>): Promise<
         ? { practicalImplicationVi: reading.draft.practicalImplicationVi }
         : {}),
       ...(reading.draft.abstentionVi ? { abstentionVi: reading.draft.abstentionVi } : {}),
-      supportingExcerpts: reading.supportingExcerpts.map((ex) => {
-        if (inlinedExcerptIds.has(ex.excerptId)) {
-          return {
-            excerptId: ex.excerptId,
-            sourceId: ex.sourceId,
-            uri: `vanmenh://excerpts/${ex.excerptId}`,
-          };
-        }
-        inlinedExcerptIds.add(ex.excerptId);
-        return {
-          excerptId: ex.excerptId,
-          sourceId: ex.sourceId,
-          excerptVi: ex.excerptVi,
-        };
-      }),
+      ...(mappedExcerpts !== undefined ? { supportingExcerpts: mappedExcerpts } : {}),
     };
   }
 
@@ -1328,6 +1554,9 @@ async function handleGetGroundedReading(args: Record<string, unknown>): Promise<
     hourKnown,
     silo: birthInput.activeSilo,
     timeMode: birthInput.timeMode,
+    compact,
+    includeExcerpts,
+    ...(sharedBaziOverviewVi ? { baziOverviewVi: sharedBaziOverviewVi } : {}),
     ...(sharedDieuHauNoteVi ? { baziDieuHauNoteVi: sharedDieuHauNoteVi } : {}),
     ...(hoistedGenericFlip
       ? {
@@ -1915,29 +2144,27 @@ async function handleDirectTool(
             menhBranchVi: chart.ziweiNamPhai.palaces[chart.ziweiNamPhai.menhBranch]?.branchVi ?? '',
           };
         } else {
-          // Date-only safe personalization: use 3-pillar BaZi & year/day Can Chi ONLY; NEVER fabricate noon Mệnh branch
+          // Date-only safe personalization: Year/Day Can Chi clash/harmony ONLY — NEVER fabricate 3-pillar strength/Dụng Thần or noon Mệnh branch
           const bazi3 = projectInvariantThreePillarBazi(chart.bazi);
-          const syn3 = bazi3.dungThanSynthesis;
           personal = {
             natalYearStemIndex: temporal.pillars.baziYearPillar.stemIndex,
             natalYearBranchIndex: temporal.pillars.baziYearPillar.branchIndex,
             natalDayStemIndex: temporal.pillars.dayPillar.stemIndex,
             natalDayBranchIndex: temporal.pillars.dayPillar.branchIndex,
-            dungThanElementVi: syn3.dungThanElementVi,
-            hyThanElementVi: syn3.hyThanElementVi,
-            kyThanElementsVi: syn3.kyThanElementsVi,
           };
           personalProfile = {
             basis: 'DATE_ONLY_3_PILLARS',
             natalYearCanChi: temporal.pillars.baziYearPillar.labelVi,
             natalDayCanChi: temporal.pillars.dayPillar.labelVi,
             dayMasterVi: `${bazi3.dayMasterStemVi} (${bazi3.dayMasterElementVi})`,
-            dungThanElementVi: syn3.dungThanElementVi,
-            hyThanElementVi: syn3.hyThanElementVi,
-            kyThanElementsVi: syn3.kyThanElementsVi,
+            strength: null,
+            dungThan: null,
+            dungThanElementVi: null,
+            hyThanElementVi: null,
+            kyThanElementsVi: [],
             menhBranchVi: null,
             noteVi:
-              'Chưa có giờ sinh — chỉ cá nhân hóa theo Can Chi Năm/Ngày và Bát Tự 3 trụ; bỏ qua cung Mệnh Tử Vi để không bịa giờ 12:00.',
+              'Chưa xác định (thiếu giờ sinh) — chỉ cá nhân hóa an toàn theo xung/hợp Can Chi Năm/Ngày; không suy Thân Vượng-Nhược, Dụng Thần hay cung Mệnh Tử Vi khi thiếu trụ Giờ.',
           };
         }
       } else {
@@ -2042,26 +2269,44 @@ async function handleDirectTool(
         return toolError('Western/Vedic chart requires an explicit birth time.');
       }
       await ensureGeoTimeReady();
+      let birthRaw: Record<string, unknown>;
       if (args.birth !== undefined && args.birth !== null) {
         if (!isPlainRecord(args.birth)) {
           return toolError("Field 'birth' must be a JSON object when provided.");
         }
-        const birth = normalizeWestBirthObject(args.birth);
-        const options = extractWestOptions(args);
-        return okResult(
-          toolName,
-          callWestWasmCastNatal({
-            birth,
-            ...(options ? { options } : {}),
-          }),
-        );
+        birthRaw = args.birth;
+      } else {
+        const {
+          options: _opt,
+          zodiac: _z,
+          ayanamsa: _ay,
+          houseSystem: _hs,
+          polarFallback: _pf,
+          includeAsteroids: _ia,
+          includeMinorAspects: _ima,
+          includeHellenistic: _ih,
+          profectionTargetAge: _pta,
+          ...flatBirth
+        } = args;
+        birthRaw = flatBirth;
       }
-      const westReq = toWestNatalInput(args);
-      if (!westReq.ok) return toolError(westReq.message);
-      return okResult(toolName, computeWestNatal(westReq.value) as unknown as Record<string, unknown>);
+      const birth = normalizeWestBirthObject(birthRaw);
+      const options = extractWestOptions(args);
+      return okResult(
+        toolName,
+        callWestWasmCastNatal({
+          birth,
+          ...(options ? { options } : {}),
+        }),
+      );
     }
 
     case 'compute_transits': {
+      if (args.compact !== undefined && args.compact !== null && typeof args.compact !== 'boolean') {
+        return toolError("Field 'compact' must be a boolean.");
+      }
+      const compact = args.compact !== false;
+
       let natalRaw: Record<string, unknown>;
       if (args.natal !== undefined && args.natal !== null) {
         if (!isPlainRecord(args.natal)) {
@@ -2080,6 +2325,7 @@ async function handleDirectTool(
           transitTime: _tt,
           transitTzOffsetMinutes: _tz,
           options: _opt,
+          compact: _compact,
           ...flatBirth
         } = args;
         natalRaw = flatBirth;
@@ -2093,17 +2339,20 @@ async function handleDirectTool(
       await ensureGeoTimeReady();
       const natal = normalizeWestBirthObject(natalRaw);
       const options = extractWestOptions(args);
-      return okResult(
-        toolName,
-        callWestWasmComputeTransits({
-          natal,
-          transitUtcIso,
-          ...(options ? { options } : {}),
-        }),
-      );
+      const raw = callWestWasmComputeTransits({
+        natal,
+        transitUtcIso,
+        ...(options ? { options } : {}),
+      });
+      return okResult(toolName, compact ? compactTransitsResult(raw) : raw);
     }
 
     case 'compute_synastry': {
+      if (args.compact !== undefined && args.compact !== null && typeof args.compact !== 'boolean') {
+        return toolError("Field 'compact' must be a boolean.");
+      }
+      const compact = args.compact !== false;
+
       if (!isPlainRecord(args.personA)) {
         return toolError('Missing required object field "personA".');
       }
@@ -2114,13 +2363,14 @@ async function handleDirectTool(
       const personA = normalizeWestBirthObject(args.personA);
       const personB = normalizeWestBirthObject(args.personB);
       const options = extractWestOptions(args);
+      const raw = callWestWasmComputeSynastry({
+        personA,
+        personB,
+        ...(options ? { options } : {}),
+      });
       return okResult(
         toolName,
-        callWestWasmComputeSynastry({
-          personA,
-          personB,
-          ...(options ? { options } : {}),
-        }),
+        compact ? compactSynastryResult(raw, personA.utcIso, personB.utcIso) : raw,
       );
     }
 

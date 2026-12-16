@@ -30,12 +30,16 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
         : '';
 
       if (mode === 'date_only') {
+        const strengthDisplay =
+          typeof bz.strength === 'string' && bz.strength.trim()
+            ? bz.strength
+            : String(bz.noteVi ?? 'Chưa xác định (thiếu giờ sinh)');
         return [
           `# Vận Mệnh 3-Pillar Date-Only Chart — ${esc(subj.name)}`,
           '',
           `- **Solar:** ${String(subj.solarDate)} · **Lunar:** ${String(subj.lunarDate)} · **Time Mode:** ${String(subj.timeMode)}`,
           `- **Hour Status:** Unknown (3-pillar safe mode — 12 Zi Wei palaces NOT fabricated)`,
-          `- **BaZi 3 Pillars:** ${pillars} · **Day Master:** ${String(bz.dayMaster)} (${String(bz.dayMasterElement)}, ${String(bz.strength)})`,
+          `- **BaZi 3 Pillars:** ${pillars} · **Day Master:** ${String(bz.dayMaster)} (${String(bz.dayMasterElement)}, ${strengthDisplay})`,
           `- **Next Step:** Call \`rectify_birth_hour\` to verify birth hour interactively.`,
           `- **Verification SHA-256:** \`${String(ver.chartSha256)}\``,
           FOOTER,
@@ -514,7 +518,7 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
             (b) =>
               `  - **${String(b.id ?? '')}:** ${String(b.sign ?? '')} ${typeof b.degreeInSign === 'number' ? b.degreeInSign.toFixed(1) : '?'}°${b.isRetrograde ? ' (R)' : ''}`,
           ),
-        `- **Top Natal-to-Transit Aspects (${aspects.length} total):**`,
+        `- **Top Natal-to-Transit Aspects (${typeof p.totalAspectsCount === 'number' && p.totalAspectsCount > aspects.length ? `${aspects.length} of ${p.totalAspectsCount}` : aspects.length} total):**`,
         ...aspects
           .slice(0, 12)
           .map(
@@ -537,7 +541,7 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
       return [
         '# Western Synastry',
         '',
-        `- **Top Inter-Chart Aspects (${interAspects.length} total):**`,
+        `- **Top Inter-Chart Aspects (${typeof p.totalInterAspectsCount === 'number' && p.totalInterAspectsCount > interAspects.length ? `${interAspects.length} of ${p.totalInterAspectsCount}` : interAspects.length} total):**`,
         ...interAspects
           .slice(0, 12)
           .map(

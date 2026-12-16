@@ -194,6 +194,8 @@ describe('Task 4: Streamable HTTP 2025-06-18 Transport Conformance & Telemetry',
       'unknown_hour_triage',
       'compare_relationship_hopban',
       'annual_timing_review',
+      'western_vedic_timing',
+      'trach_nhat_date_picker',
     ]);
 
     const promptGet = await mcpHandler.fetch(

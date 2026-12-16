@@ -477,7 +477,7 @@ describe('Task 1: TypeScript MCP Registry, BirthInputV2 Normalizer & Bounded HMA
       expect(src).not.toContain('vanmenhWasm');
     });
 
-    it('declares exact 2 static birth-free RESOURCE_TEMPLATES and 4 canonical MCP_PROMPTS', () => {
+    it('declares exact 2 static birth-free RESOURCE_TEMPLATES and 6 canonical MCP_PROMPTS', () => {
       expect(RESOURCE_TEMPLATES).toHaveLength(2);
       expect(RESOURCE_TEMPLATES.map((t) => t.uriTemplate)).toEqual([
         'vanmenh://excerpts/{id}',
@@ -487,12 +487,14 @@ describe('Task 1: TypeScript MCP Registry, BirthInputV2 Normalizer & Bounded HMA
         expect(tpl.mimeType).toBe('application/json');
       }
 
-      expect(MCP_PROMPTS).toHaveLength(4);
+      expect(MCP_PROMPTS).toHaveLength(6);
       expect(MCP_PROMPTS.map((p) => p.name)).toEqual([
         'read_full_chart_vi',
         'unknown_hour_triage',
         'compare_relationship_hopban',
         'annual_timing_review',
+        'western_vedic_timing',
+        'trach_nhat_date_picker',
       ]);
 
       for (const p of MCP_PROMPTS) {
