@@ -1,14 +1,12 @@
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { normalizeBirthTemporal } from 'sovana-geo-time';
 import { compileChartIR, detectStructuredPatterns } from 'sovana-kernel';
-import { evaluateRulesDAG, type SolverReportIR } from 'sovana-solver';
+import { type SolverReportIR } from 'sovana-solver';
 import type { VanmenhRuleIR } from '@vanmenh/kb';
-import deepReadRoute, {
-  buildGroundedDeepReadPrompt,
-  type GroundedDeepReadPrompt,
-  type GroundedVerifiedCitation,
-} from '../../api/expert/[action].js';
-import { ensureServerDataReady, getKbRuleMap, getKbRules } from '../../api/_lib/data.js';
+import expertRoute from '../../api/expert/[action].js';
+import { ensureServerDataReady } from '../../api/_lib/data.js';
 import {
   assessBaziStrengthConsistency,
   computeExpertPalaceScores,
@@ -16,45 +14,131 @@ import {
   rankStructuralHierarchy,
 } from '../../api/_lib/expertScoring.js';
 import {
-  buildCombinatorialSynthesisBrief,
   collectClassicalCitations,
   collectTechnicalSynthesisNotes,
   isEditorialSynthesisRule,
   isVerifiedClassicalRule,
 } from '../../api/_lib/expertSynthesis.js';
-import type { ExpertQaAnswer } from '../../api/_lib/expertTypes.js';
+import { GeminiReadingClient } from '../../api/_lib/geminiReadingClient.js';
 import { resetRateLimitStore } from '../../api/_lib/rateLimit.js';
+import { enhanceChapterReadingV2 } from '../../api/_lib/readingAgent.js';
+import { buildReadingEntityCatalog } from '../../api/_lib/readingEntityCatalog.js';
+import * as readingSourceRetrieverMod from '../../api/_lib/readingSourceRetriever.js';
+import type { ReadingEvidencePacket } from '../../shared/groundedReadingTypes.js';
 
-const SAMPLE_BIRTH_INPUT = {
-  name: 'Nguyễn Thanh Thế',
-  gender: 'male' as const,
-  year: 2006,
-  month: 8,
-  day: 31,
-  hour: 1,
-  minute: 45,
-  calendarMode: 'VN_HISTORICAL' as const,
-  leapMonthPolicy: 'keep' as const,
-  lateZiPolicy: 'next-day' as const,
-  birthLocation: 'Thái Bình',
-  currentLocation: 'Hà Nội',
-  activeSilo: 'nam-phai' as const,
-  targetYear: 2026,
-  birthTimeMode: 'EXACT_TIME' as const,
-  twinPosition: 'SANG' as const,
-  hospitalVerifiedHour: true,
-  lockedShichenBranch: null,
-};
-
-function makeDeepReadReq(body: Record<string, unknown>, method = 'POST'): Request {
-  return new Request('http://localhost/api/expert/deep-read', {
-    method,
-    headers: { 'Content-Type': 'application/json' },
-    body: method === 'POST' ? JSON.stringify(body) : undefined,
-  });
+function makeSamplePacket(overrides: Partial<ReadingEvidencePacket> = {}): ReadingEvidencePacket {
+  return {
+    schemaVersion: '1.0.0',
+    topic: 'nghe-nghiep',
+    topicLabelVi: 'Nghề nghiệp & Công danh',
+    silo: 'nam-phai',
+    hourKnown: true,
+    palaceName: 'Quan Lộc',
+    facts: [
+      {
+        factId: 'F-PAL-QUAN',
+        system: 'tuvi-nam-phai',
+        kind: 'palace_placement',
+        palace: 'Quan Lộc',
+        branchVi: 'Thìn',
+        summaryVi: 'Cung Quan Lộc tại Thìn',
+      },
+      {
+        factId: 'F-STAR-TA',
+        system: 'tuvi-nam-phai',
+        kind: 'direct_star',
+        palace: 'Quan Lộc',
+        branchVi: 'Thìn',
+        starName: 'Thái Âm',
+        brightnessVi: 'Miếu',
+        summaryVi: 'Thái Âm Miếu cư cung Quan Lộc tại Thìn',
+      },
+    ],
+    matchedRules: [
+      {
+        ruleId: 'TB-NGHE-01',
+        system: 'tuvi-nam-phai',
+        section: 'II.8.8',
+        sourceId: 'TB-II.8.8',
+        sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+        palace: 'Quan Lộc',
+        term: 'Thái Âm Miếu cư Quan Lộc',
+        conditionVi: 'Thái Âm Miếu tọa cung Quan Lộc tại Thìn',
+        placementVi: 'Thái Âm (Miếu) tại cung Quan Lộc (Thìn)',
+        flipConditionVi: 'Đổi hướng khi gặp sát tinh mạnh hoặc Tuần/Triệt án ngữ.',
+        meaningVi: 'Nền công việc bền bỉ, hợp môi trường có quy trình rõ ràng.',
+        practicalCueVi: 'Ưu tiên tích lũy chuyên môn dài hạn.',
+        direction: 'steady',
+        status: 'matched',
+        factIds: ['F-PAL-QUAN', 'F-STAR-TA'],
+      },
+    ],
+    blockedOrAbstained: [],
+    allowedSourceIds: ['TB-II.8.8', 'ZBZQ-QUAN'],
+    allowedSourceBySystem: {
+      'tuvi-nam-phai': ['TB-II.8.8'],
+      'bazi-zbzq': ['ZBZQ-QUAN'],
+    },
+    crossCheck: {
+      verdict: 'cung_huong',
+      verdictLabelVi: 'Cùng hướng',
+      tuviDirection: 'steady',
+      baziDirection: 'steady',
+      baziSummaryVi: 'Chính Quan đắc lệnh, giữ nhịp công việc ổn định.',
+      comparisonSummaryVi: 'Tử Vi và Bát Tự cùng cho thấy nhịp phát triển ổn định.',
+      practicalShiftVi: 'Giữ kỷ luật kế hoạch trung hạn.',
+      baziSourceId: 'ZBZQ-QUAN',
+      baziSourceVi: 'Tử Bình Chân Thuyên',
+      flipConditionVi: 'Đổi hướng nếu đại vận xung khắc Quan tinh.',
+    },
+    uncertainty: {
+      hourKnown: true,
+      hourCertaintyMode: 'EXACT_TIME',
+      hasMatchedTuViRule: true,
+      hasDeterminedBazi: true,
+      missingSourceIds: [],
+    },
+    ...overrides,
+  };
 }
 
-describe('Phase 3 — Combinatorial Synthesis, Citation Discipline & Grounded Deep-Read API', () => {
+function makeMockUpstashFetch(options: { initialCount?: number } = {}) {
+  const kv = new Map<string, string>();
+  let dailyCount = options.initialCount ?? 0;
+
+  const fetchImpl = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+    const cmds = JSON.parse(String(init?.body)) as unknown[][];
+    const first = cmds[0]?.[0];
+    if (first === 'GET') {
+      const key = String(cmds[0]?.[1]);
+      return new Response(JSON.stringify([{ result: kv.get(key) ?? null }]), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    if (first === 'SET') {
+      const key = String(cmds[0]?.[1]);
+      const val = String(cmds[0]?.[2]);
+      kv.set(key, val);
+      return new Response(JSON.stringify([{ result: 'OK' }]), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    if (first === 'INCR') {
+      dailyCount += 1;
+      return new Response(JSON.stringify([{ result: dailyCount }, { result: 1 }]), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    return new Response('Bad Request', { status: 400 });
+  });
+
+  return { fetchImpl: fetchImpl as unknown as typeof fetch, kv, getDailyCount: () => dailyCount };
+}
+
+describe('Phase 3 & PR A2 — Combinatorial Synthesis, Citation Discipline & 2-Tier Verified Reading Enhancement', () => {
   beforeAll(async () => {
     await ensureServerDataReady();
   });
@@ -63,6 +147,11 @@ describe('Phase 3 — Combinatorial Synthesis, Citation Discipline & Grounded De
     resetRateLimitStore();
     delete process.env.GEMINI_API_KEY;
     delete process.env.ALLOW_BYOK_GEMINI;
+    delete process.env.ENABLE_LIVE_READING_LLM;
+    delete process.env.UPSTASH_REDIS_REST_URL;
+    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    delete process.env.DAILY_LLM_CALL_LIMIT;
+    vi.restoreAllMocks();
   });
 
   it('strictly blocks editorial_synthesis and unverified rules from classical citations and labels them as technical synthesis', () => {
@@ -296,152 +385,253 @@ describe('Phase 3 — Combinatorial Synthesis, Citation Discipline & Grounded De
     expect(hierarchy.tamPhuongConvergence.tamHopPalaces).toHaveLength(2);
   });
 
-  it('buildGroundedDeepReadPrompt embeds exact ChartIR facts, Zero-Hallucination lock rules, and only verified citations', () => {
-    const temporal = normalizeBirthTemporal({
-      year: 2006,
-      month: 8,
-      day: 31,
-      hour: 1,
-      minute: 45,
-      location: 'Thái Bình',
-      calendarMode: 'VN_HISTORICAL',
-      leapMonthPolicy: 'keep',
-      lateZiPolicy: 'next-day',
+  it('enhanceChapterReadingV2 orchestrates cache miss -> budget -> Gemini -> Verifier v2 -> cache set, then serves cache hit without calling Gemini or incrementing budget', async () => {
+    process.env.UPSTASH_REDIS_REST_URL = 'https://cache.upstash.io';
+    process.env.UPSTASH_REDIS_REST_TOKEN = 'secret-cache-token';
+
+    const packet = makeSamplePacket();
+    const catalog = buildReadingEntityCatalog(packet);
+    const starHandle = catalog.directStarHandles[0]!.handle;
+    const palaceHandle = catalog.palaceHandles[0]!.handle;
+    const ruleHandle = catalog.ruleHandles[0]!.handle;
+
+    const upstash = makeMockUpstashFetch();
+    const geminiFetch = vi.fn(async () => {
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      schemaVersion: '2.0.0',
+                      topic: 'nghe-nghiep',
+                      narrativeParagraphVi: `Mạch công việc giữ nhịp bình lặng nhờ ${starHandle} tại ${palaceHandle}, đối chiếu đúng ${ruleHandle}.`,
+                      practicalImplicationVi: 'Phù hợp đi từng bước chắc chắn hơn theo kế hoạch trung hạn.',
+                      crossCheckBridgeVi: 'Trong khi Tử Vi nhấn mạnh nền tảng ổn định, đối chiếu Bát Tự cũng đi cùng hướng.',
+                      declaredPolarity: 'cung_huong',
+                      usedHandleIds: [starHandle, palaceHandle, ruleHandle],
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
     });
-    const chart = compileChartIR({ temporal, gender: 'male', targetYear: 2026 });
-    const rules = getKbRules();
-    const kbRuleMap = getKbRuleMap();
-    const solverReport = evaluateRulesDAG(chart, rules, { careerCategory: 'general' });
 
-    const brief = buildCombinatorialSynthesisBrief({
-      chart,
-      activeSheet: chart.ziweiNamPhai,
-      solverReport,
-      kbRuleMap,
-      domains: ['menh', 'quan', 'tai'],
-      activeSilo: 'nam-phai',
+    const geminiClient = new GeminiReadingClient({
+      apiKey: 'unit-test-gemini-key',
+      fetchImpl: geminiFetch as unknown as typeof fetch,
     });
 
-    const mixedCitations: GroundedVerifiedCitation[] = [
-      ...brief.verifiedRuleCitations.slice(0, 2),
-      {
-        ruleId: 'VM-FAKE-EDITORIAL',
-        sourceVi: 'Tổng hợp kỹ thuật Vận Mệnh (chưa đối chiếu nguyên văn)',
-        quoteVi: 'Không được phép xuất hiện trong trích dẫn cổ thư.',
-        hanziOriginal: '假文',
-        classicalStatus: 'editorial_synthesis',
-      },
-      {
-        ruleId: 'VM-FAKE-NO-QUOTE',
-        sourceVi: 'Tử Vi Đẩu Số Toàn Thư',
-        quoteVi: 'Thiếu nguyên văn Hán tự và classicalQuoteVi.',
-        classicalStatus: 'verified',
-      },
-    ];
+    // 1. Cache miss -> budget ok -> Gemini -> Verifier v2 -> cache set
+    const first = await enhanceChapterReadingV2({
+      packet,
+      modelClient: geminiClient,
+      cacheOptions: { fetchImpl: upstash.fetchImpl },
+      budgetOptions: { limit: 10 },
+      allowLiveLlm: true,
+    });
 
-    const prompt = buildGroundedDeepReadPrompt(
-      chart,
-      mixedCitations,
-      'Sự nghiệp năm 2026 của tôi nên tập trung hướng nào?',
-      { activeSilo: 'nam-phai', focusPalaceName: 'Quan Lộc' },
-    );
+    expect(first.ok).toBe(true);
+    expect(first.mode).toBe('verified_model');
+    expect(first.verified).toBe(true);
+    expect(first.cacheStatus).toBe('miss');
+    expect(first.tierAttempted).toBe('gemini_v2');
+    expect(first.tierSucceeded).toBe('gemini_v2');
+    expect(first.verifierOk).toBe(true);
+    expect(first.violationCodes).toEqual([]);
+    expect(first.enhancement?.narrativeParagraphVi).toContain('Thái Âm');
+    expect(first.enhancement?.narrativeParagraphVi).not.toContain('[[');
+    expect(first.enhancement?.citedRuleIds).toContain('TB-NGHE-01');
+    expect(geminiFetch).toHaveBeenCalledTimes(1);
+    expect(upstash.getDailyCount()).toBe(1);
+    expect(upstash.kv.size).toBe(1);
 
-    // Zero-Hallucination lock rules present in systemPrompt
-    expect(prompt.systemPrompt).toContain('Zero-Hallucination');
-    expect(prompt.systemPrompt).toContain('TUYỆT ĐỐI CẤM bịa thêm sao');
-    expect(prompt.systemPrompt).toContain('effectiveStrengthClass');
-    expect(prompt.systemPrompt).toContain('VERIFIED_CLASSICAL_CITATIONS');
+    // 2. Subsequent call hits cache immediately -> 0 Gemini calls, 0 extra budget consumption
+    const second = await enhanceChapterReadingV2({
+      packet,
+      modelClient: geminiClient,
+      cacheOptions: { fetchImpl: upstash.fetchImpl },
+      budgetOptions: { limit: 10 },
+      allowLiveLlm: true,
+    });
 
-    // Exact deterministic ChartIR facts embedded in userPrompt
-    expect(prompt.userPrompt).toContain('[CHART_IR]');
-    expect(prompt.userPrompt).toContain(chart.ziweiNamPhai.banMenhNapAmVi);
-    expect(prompt.userPrompt).toContain(chart.ziweiNamPhai.cucNameVi);
-    expect(prompt.userPrompt).toContain(chart.bazi.dayMasterStemVi);
-    expect(prompt.userPrompt).toContain(brief.baziAssessment.effectiveStrengthClass);
-    expect(prompt.userPrompt).toContain(brief.baziAssessment.dungThanElementVi);
-
-    // Only verified citations pass through; editorial_synthesis and empty-quote entries are dropped
-    expect(prompt.citedRuleIds).not.toContain('VM-FAKE-EDITORIAL');
-    expect(prompt.citedRuleIds).not.toContain('VM-FAKE-NO-QUOTE');
-    expect(prompt.userPrompt).not.toContain('VM-FAKE-EDITORIAL');
-    expect(prompt.userPrompt).not.toContain('VM-FAKE-NO-QUOTE');
-    expect(prompt.promptHash).toMatch(/^[a-f0-9]{64}$/);
+    expect(second.mode).toBe('verified_model');
+    expect(second.verified).toBe(true);
+    expect(second.cacheStatus).toBe('hit');
+    expect(second.tierAttempted).toBe('cache');
+    expect(second.tierSucceeded).toBe('cache');
+    expect(second.verifierOk).toBe(true);
+    expect(second.enhancement?.narrativeParagraphVi).toBe(first.enhancement?.narrativeParagraphVi);
+    expect(geminiFetch).toHaveBeenCalledTimes(1);
+    expect(upstash.getDailyCount()).toBe(1);
   });
 
-  it('POST /api/expert/deep-read returns deterministic_fallback cleanly (HTTP 200) when no GEMINI_API_KEY is set', async () => {
-    delete process.env.GEMINI_API_KEY;
+  it('enhanceChapterReadingV2 falls back cleanly on unknown_hour, no_provider, quota_exceeded, timeout, schema_invalid, and verification_failed', async () => {
+    const packet = makeSamplePacket();
 
-    const res = await deepReadRoute.fetch(
-      makeDeepReadReq({
-        birthInput: SAMPLE_BIRTH_INPUT,
-        topicId: 'cong-danh',
-        questionText: 'Năm 2026 tôi nên tập trung phát triển sự nghiệp theo hướng nào?',
+    // 1. unknown_hour
+    const unknownHour = await enhanceChapterReadingV2({
+      packet: makeSamplePacket({ hourKnown: false }),
+      allowLiveLlm: true,
+    });
+    expect(unknownHour.mode).toBe('deterministic_fallback');
+    expect(unknownHour.fallbackReason).toBe('unknown_hour');
+    expect(unknownHour.cacheStatus).toBe('bypass');
+
+    // 2. no_provider (live LLM off & no injected model)
+    const noProvider = await enhanceChapterReadingV2({
+      packet,
+      allowLiveLlm: false,
+    });
+    expect(noProvider.mode).toBe('deterministic_fallback');
+    expect(noProvider.fallbackReason).toBe('no_provider');
+
+    // 3. quota_exceeded when Redis unavailable (fail-closed)
+    const redisDownClient = new GeminiReadingClient({
+      apiKey: 'unit-test-key',
+      fetchImpl: vi.fn() as unknown as typeof fetch,
+    });
+    const redisUnavailable = await enhanceChapterReadingV2({
+      packet,
+      modelClient: redisDownClient,
+      allowLiveLlm: true,
+    });
+    expect(redisUnavailable.mode).toBe('deterministic_fallback');
+    expect(redisUnavailable.fallbackReason).toBe('quota_exceeded');
+
+    // Configure mock Upstash for remaining tests
+    process.env.UPSTASH_REDIS_REST_URL = 'https://cache.upstash.io';
+    process.env.UPSTASH_REDIS_REST_TOKEN = 'secret-cache-token';
+
+    // 4. quota_exceeded when daily budget exhausted
+    const overBudget = makeMockUpstashFetch({ initialCount: 5 });
+    const geminiNeverCalled = vi.fn();
+    const quotaHit = await enhanceChapterReadingV2({
+      packet,
+      modelClient: new GeminiReadingClient({
+        apiKey: 'unit-test-key',
+        fetchImpl: geminiNeverCalled as unknown as typeof fetch,
       }),
+      cacheOptions: { fetchImpl: overBudget.fetchImpl },
+      budgetOptions: { limit: 5 },
+      allowLiveLlm: true,
+    });
+    expect(quotaHit.mode).toBe('deterministic_fallback');
+    expect(quotaHit.fallbackReason).toBe('quota_exceeded');
+    expect(geminiNeverCalled).not.toHaveBeenCalled();
+
+    // 5. timeout
+    const upstashForTimeout = makeMockUpstashFetch();
+    const timeoutFetch = vi.fn(
+      (_url: string | URL | Request, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new DOMException('Aborted', 'AbortError'));
+          });
+        }),
     );
+    const timedOut = await enhanceChapterReadingV2({
+      packet,
+      modelClient: new GeminiReadingClient({
+        apiKey: 'unit-test-key',
+        timeoutMs: 20,
+        fetchImpl: timeoutFetch as unknown as typeof fetch,
+      }),
+      cacheOptions: { fetchImpl: upstashForTimeout.fetchImpl },
+      budgetOptions: { limit: 10 },
+      allowLiveLlm: true,
+    });
+    expect(timedOut.mode).toBe('deterministic_fallback');
+    expect(timedOut.fallbackReason).toBe('timeout');
 
-    expect(res.status).toBe(200);
-    const data = (await res.json()) as {
-      ok: boolean;
-      mode: string;
-      answer: ExpertQaAnswer;
-      groundedPrompt: GroundedDeepReadPrompt;
-      citedRuleIds: string[];
-      promptHash: string;
-    };
+    // 6. schema_invalid
+    const upstashForSchema = makeMockUpstashFetch();
+    const badSchemaFetch = vi.fn(async () => {
+      return new Response(
+        JSON.stringify({
+          candidates: [{ content: { parts: [{ text: '{"schemaVersion":"1.0.0"}' }] } }],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    });
+    const schemaErr = await enhanceChapterReadingV2({
+      packet,
+      modelClient: new GeminiReadingClient({
+        apiKey: 'unit-test-key',
+        fetchImpl: badSchemaFetch as unknown as typeof fetch,
+      }),
+      cacheOptions: { fetchImpl: upstashForSchema.fetchImpl },
+      budgetOptions: { limit: 10 },
+      allowLiveLlm: true,
+    });
+    expect(schemaErr.mode).toBe('deterministic_fallback');
+    expect(schemaErr.fallbackReason).toBe('schema_invalid');
+    expect(schemaErr.verifierOk).toBe(false);
+    expect(schemaErr.violationCodes.length).toBeGreaterThan(0);
 
-    expect(data.ok).toBe(true);
-    expect(data.mode).toBe('deterministic_fallback');
-    expect(data.answer.mode).toBe('FULL');
-    expect(data.answer.verdictVi.length).toBeGreaterThan(20);
-    expect(data.groundedPrompt.systemPrompt).toContain('Zero-Hallucination');
-    expect(data.groundedPrompt.userPrompt).toContain('[CHART_IR]');
-    expect(data.promptHash).toBe(data.groundedPrompt.promptHash);
-    expect(data.citedRuleIds).toEqual(data.groundedPrompt.citedRuleIds);
-
-    // Every citedRuleId must correspond to a real verified KB rule with hanziOriginal
-    const kbMap = getKbRuleMap();
-    for (const id of data.citedRuleIds) {
-      const rule = kbMap.get(id);
-      expect(rule, `citedRuleId ${id} must exist in KB`).toBeDefined();
-      expect(rule!.classicalStatus).toBe('verified');
-      expect(rule!.hanziOriginal?.trim().length ?? 0).toBeGreaterThan(0);
-    }
+    // 7. verification_failed (bare hallucinated auxiliary star Lộc Tồn)
+    const upstashForVerify = makeMockUpstashFetch();
+    const catalog = buildReadingEntityCatalog(packet);
+    const hallucinatedFetch = vi.fn(async () => {
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      schemaVersion: '2.0.0',
+                      topic: 'nghe-nghiep',
+                      narrativeParagraphVi: `Nhờ ${catalog.directStarHandles[0]!.handle} và sao Lộc Tồn nên rất thuận lợi.`,
+                      practicalImplicationVi: 'Tiếp tục ổn định.',
+                      declaredPolarity: 'cung_huong',
+                      usedHandleIds: [catalog.directStarHandles[0]!.handle],
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    });
+    const verifyErr = await enhanceChapterReadingV2({
+      packet,
+      modelClient: new GeminiReadingClient({
+        apiKey: 'unit-test-key',
+        fetchImpl: hallucinatedFetch as unknown as typeof fetch,
+      }),
+      cacheOptions: { fetchImpl: upstashForVerify.fetchImpl },
+      budgetOptions: { limit: 10 },
+      allowLiveLlm: true,
+    });
+    expect(verifyErr.mode).toBe('deterministic_fallback');
+    expect(verifyErr.fallbackReason).toBe('verification_failed');
+    expect(verifyErr.verifierOk).toBe(false);
+    expect(verifyErr.violationCodes.some((c) => c.includes('Lộc Tồn'))).toBe(true);
+    expect(upstashForVerify.kv.size).toBe(0);
   });
 
-  it('enforces method validation (405), payload validation (400), and zero-hour-leak INVARIANT_ONLY in /api/expert/deep-read', async () => {
-    const getRes = await deepReadRoute.fetch(makeDeepReadReq({}, 'GET'));
-    expect(getRes.status).toBe(405);
+  it('removes dead deepRead.ts and createRagflowSourceRetriever stub with 404 on /api/expert/deep-read', async () => {
+    expect(fs.existsSync(path.resolve(process.cwd(), 'api/_lib/deepRead.ts'))).toBe(false);
+    expect('createRagflowSourceRetriever' in readingSourceRetrieverMod).toBe(false);
 
-    const badRes = await deepReadRoute.fetch(
-      makeDeepReadReq({ birthInput: SAMPLE_BIRTH_INPUT, questionText: '   ' }),
-    );
-    expect(badRes.status).toBe(400);
-
-    const invRes = await deepReadRoute.fetch(
-      makeDeepReadReq({
-        birthInput: {
-          ...SAMPLE_BIRTH_INPUT,
-          birthTimeMode: 'UNKNOWN',
-          hospitalVerifiedHour: false,
-          lockedShichenBranch: null,
-        },
-        rectAnswers: [],
-        rectStatus: 'INVARIANT_INTERSECTION',
-        topicId: 'suc-khoe',
-        questionText: 'Theo Bát Tự tôi cần giữ sức khỏe thế nào?',
+    const res = await expertRoute.fetch(
+      new Request('http://localhost/api/expert/deep-read', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
       }),
     );
-    expect(invRes.status).toBe(200);
-    const invData = (await invRes.json()) as {
-      ok: boolean;
-      mode: string;
-      answer: ExpertQaAnswer;
-      groundedPrompt: GroundedDeepReadPrompt;
-    };
-    expect(invData.ok).toBe(true);
-    expect(invData.mode).toBe('deterministic_fallback');
-    expect(invData.answer.mode).toBe('INVARIANT_ONLY');
-    expect(invData.groundedPrompt.userPrompt).toContain('CHƯA KHÓA GIỜ SINH');
-    expect(invData.groundedPrompt.userPrompt).not.toContain('[TỬ VI ĐẨU SỐ');
+    expect(res.status).toBe(404);
+    expect(res.headers.get('X-Request-Id')).toBeTruthy();
   });
 });

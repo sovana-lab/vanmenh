@@ -22,10 +22,7 @@ import {
   buildReadingEvidencePacket,
   findForbiddenPiiKeys,
 } from '../../api/_lib/readingEvidenceBuilder.js';
-import {
-  createRagflowSourceRetriever,
-  type ReadingSourceRetriever,
-} from '../../api/_lib/readingSourceRetriever.js';
+import type { ReadingSourceRetriever } from '../../api/_lib/readingSourceRetriever.js';
 
 function makeBirthPayload(overrides: Record<string, unknown> = {}) {
   return {
@@ -323,10 +320,15 @@ describe('Slice 2: Grounded Nghề Nghiệp Agent, Track B Parity & Shared MCP O
     expect(fallback429.supportingExcerpts[0]?.injectionStripped).toBe(true);
     expect(fallback429.packet.matchedRules.some((r) => r.ruleId === 'EX-CAREER-INJ')).toBe(false);
 
-    // Offline RAGFlow stub swap works cleanly on Nghề nghiệp
-    const ragflowStub = createRagflowSourceRetriever({ baseUrl: 'https://ragflow.invalid', datasetIds: ['tb'] });
+    // Custom pluggable ReadingSourceRetriever swap works cleanly on Nghề nghiệp with zero network calls
+    const emptyRetriever: ReadingSourceRetriever = {
+      adapterName: 'custom-empty-retriever',
+      async retrieveSupportingExcerpts() {
+        return [];
+      },
+    };
     const stubRes = await synthesizeGroundedTopicReading(base, 'nghe-nghiep', {
-      retriever: ragflowStub,
+      retriever: emptyRetriever,
       modelClient: new NoopReadingModelClient(),
     });
     expect(stubRes.supportingExcerpts).toEqual([]);

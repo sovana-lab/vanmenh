@@ -22,10 +22,7 @@ import {
   type ReadingModelRequest,
 } from '../../api/_lib/readingAgent.js';
 import { findForbiddenPiiKeys } from '../../api/_lib/readingEvidenceBuilder.js';
-import {
-  createRagflowSourceRetriever,
-  type ReadingSourceRetriever,
-} from '../../api/_lib/readingSourceRetriever.js';
+import type { ReadingSourceRetriever } from '../../api/_lib/readingSourceRetriever.js';
 import { evaluateRectificationStep } from '../../api/_lib/readingHour.js';
 import {
   buildServerRectificationPayload,
@@ -1021,16 +1018,16 @@ describe('Slice 1 Blind QA — Phu Thê Grounded Reading End-to-End Server Contr
   });
 
   it('(e) Source mismatch, RAG prompt injection, verifier hardening regressions, broken model fallbacks, and pluggable ReadingSourceRetriever swap', async () => {
-    // 1. Pluggable RAGFlow offline stub returns [] with zero network calls
-    const ragflowStub = createRagflowSourceRetriever({
-      baseUrl: 'https://offline-ragflow.invalid',
-      datasetIds: ['ds-tan-bien'],
-      topK: 4,
-    });
-    expect(ragflowStub.adapterName).toBe('ragflow-contract-stub');
-    expect(ragflowStub.config.enabled).toBe(false);
+    // 1. Pluggable empty ReadingSourceRetriever returns [] with zero network calls
+    const emptyRetriever: ReadingSourceRetriever = {
+      adapterName: 'custom-empty-retriever',
+      async retrieveSupportingExcerpts() {
+        return [];
+      },
+    };
+    expect(emptyRetriever.adapterName).toBe('custom-empty-retriever');
     expect(
-      await ragflowStub.retrieveSupportingExcerpts({
+      await emptyRetriever.retrieveSupportingExcerpts({
         topic: 'phu-the',
         sourceIds: ['TB-II.14.11'],
         hourKnown: true,

@@ -23,7 +23,6 @@ import {
   findForbiddenPiiKeys,
 } from '../../api/_lib/readingEvidenceBuilder.js';
 import {
-  createRagflowSourceRetriever,
   RepoVerifiedSourceRetriever,
   sanitizeSupportingExcerptText,
   type ReadingSourceRetriever,
@@ -392,18 +391,19 @@ describe('Slice 1: Grounded Phu Thê Reading Agent (Zero-PII, Verifier, RAG Safe
     expect(reading.fallbackReason).toBe('verification_failed');
     expect(reading.verificationViolations?.some((v) => v.includes('rag_excerpt_promoted_as_rule'))).toBe(true);
 
-    // Offline RAGFlow contract stub returns [] with zero network calls and clean swap
-    const ragflowStub = createRagflowSourceRetriever({
-      baseUrl: 'https://ragflow.invalid',
-      datasetIds: ['tan-bien-v1'],
-      topK: 4,
-    });
-    expect(ragflowStub.adapterName).toBe('ragflow-contract-stub');
+    // Pluggable empty ReadingSourceRetriever returns [] with zero network calls and clean swap
+    const emptyRetriever: ReadingSourceRetriever = {
+      adapterName: 'custom-empty-retriever',
+      async retrieveSupportingExcerpts() {
+        return [];
+      },
+    };
+    expect(emptyRetriever.adapterName).toBe('custom-empty-retriever');
     const stubReading = await synthesizeGroundedTopicReading(bundle, 'phu-the', {
-      retriever: ragflowStub,
+      retriever: emptyRetriever,
       modelClient: new NoopReadingModelClient(),
     });
-    expect(stubReading.retrieverAdapter).toBe('ragflow-contract-stub');
+    expect(stubReading.retrieverAdapter).toBe('custom-empty-retriever');
     expect(stubReading.supportingExcerpts).toEqual([]);
     expect(stubReading.mode).toBe('deterministic_fallback');
     expect(stubReading.fallbackReason).toBe('no_provider');
