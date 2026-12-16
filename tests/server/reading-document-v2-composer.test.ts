@@ -15,8 +15,12 @@ import {
 import {
   canonicalJson,
   composeChapterFromPacket,
+  computeChapterWordCount,
+  computeReadingMinutes,
   isRuleBorrowedOrAspect,
+  stripInternalCorpusMarkers,
 } from '../../shared/engine/composer/discourseComposer.js';
+import { buildReadingDocumentV2 } from '../../shared/engine/composer/readingDocumentBuilder.js';
 import { buildTopicEvidencePacketCore } from '../../shared/engine/composer/topicEvidenceCore.js';
 import { synthesizeGroundedTopicReadingSync } from '../../api/_lib/readingAgent.js';
 
@@ -85,7 +89,7 @@ describe('Task 4: Deterministic Discourse Composer & ReadingDocumentV2 (5 Behavi
     await ensureServerDataReady();
   });
 
-  it('Scenario 1 (Positive full chart): chart-grounded Hero, synced takeaways, 6 Style A chapters (150-250w target, 1 provenance drawer each), cultural-only Tật Ách, single methodology footer, and all 12 palace details', () => {
+  it('Scenario 1 (Positive full chart): chart-grounded Hero, synced takeaways, 6 deep 5-layer chapters (core 480-850w, tat-ach 350-550w, total >=2800w, 1 provenance drawer each), cultural-only Tật Ách, single methodology footer, and all 12 palace details', () => {
     const { bundle, doc } = buildBundleAndDoc({
       year: 1991,
       month: 1,
@@ -130,9 +134,39 @@ describe('Task 4: Deterministic Discourse Composer & ReadingDocumentV2 (5 Behavi
     for (const ch of doc.chapters) {
       expect(ch.leadParagraphVi.trim().length).toBeGreaterThan(80);
       expect(ch.practicalImplicationVi.trim().length).toBeGreaterThan(35);
-      // Style A word budget target: ~150-250 words per chapter (allow modest tolerance 110-320)
-      expect(ch.wordCount, `chapter ${ch.id} wordCount=${ch.wordCount}`).toBeGreaterThanOrEqual(110);
-      expect(ch.wordCount, `chapter ${ch.id} wordCount=${ch.wordCount}`).toBeLessThanOrEqual(320);
+      // Deep 5-layer ChapterDocumentV2 schema checks
+      expect(ch.sections, `chapter ${ch.id} sections`).toBeDefined();
+      expect(ch.sections!.map((s) => s.kind)).toEqual(['core', 'interactions', 'timing']);
+      for (const sec of ch.sections!) {
+        expect(sec.id.trim().length).toBeGreaterThan(3);
+        expect(sec.headingVi.trim().length).toBeGreaterThan(5);
+        expect(sec.bodyVi.trim().length).toBeGreaterThan(60);
+      }
+      expect(ch.guidanceBulletsVi, `chapter ${ch.id} guidanceBulletsVi`).toBeDefined();
+      expect(ch.guidanceBulletsVi!.length).toBeGreaterThanOrEqual(3);
+      expect(ch.guidanceBulletsVi!.length).toBeLessThanOrEqual(4);
+
+      // Accurate wordCount & readingMinutes formula
+      const expectedWords = computeChapterWordCount({
+        leadParagraphVi: ch.leadParagraphVi,
+        sections: ch.sections,
+        baziBlock: ch.baziBlock,
+        practicalImplicationVi: ch.practicalImplicationVi,
+        guidanceBulletsVi: ch.guidanceBulletsVi,
+        culturalScopeNoteVi: ch.culturalScopeNoteVi,
+        abstentionVi: ch.abstentionVi,
+      });
+      expect(ch.wordCount, `chapter ${ch.id} accurate wordCount`).toBe(expectedWords);
+      expect(ch.readingMinutes, `chapter ${ch.id} readingMinutes`).toBe(computeReadingMinutes(ch.wordCount));
+
+      // Deep word count targets: 5 core chapters 480-850w, tat-ach 350-550w
+      if (ch.id === 'tat-ach') {
+        expect(ch.wordCount, `chapter ${ch.id} wordCount=${ch.wordCount}`).toBeGreaterThanOrEqual(350);
+        expect(ch.wordCount, `chapter ${ch.id} wordCount=${ch.wordCount}`).toBeLessThanOrEqual(550);
+      } else {
+        expect(ch.wordCount, `chapter ${ch.id} wordCount=${ch.wordCount}`).toBeGreaterThanOrEqual(480);
+        expect(ch.wordCount, `chapter ${ch.id} wordCount=${ch.wordCount}`).toBeLessThanOrEqual(850);
+      }
       totalWords += ch.wordCount;
 
       // Exactly 1 provenance drawer object per chapter
@@ -149,9 +183,9 @@ describe('Task 4: Deterministic Discourse Composer & ReadingDocumentV2 (5 Behavi
         expect(ch.abstentionVi).toBeUndefined();
       }
     }
-    // Total across 6 chapters stays comfortably in cohesive ~850-1750 word band
-    expect(totalWords, `totalWords=${totalWords}`).toBeGreaterThanOrEqual(850);
-    expect(totalWords, `totalWords=${totalWords}`).toBeLessThanOrEqual(1750);
+    // Total across 6 chapters meets deep reading threshold (>= 2,800 words)
+    expect(totalWords, `totalWords=${totalWords}`).toBeGreaterThanOrEqual(2800);
+    expect(totalWords, `totalWords=${totalWords}`).toBeLessThanOrEqual(4800);
 
     // Tật Ách cultural-only non-diagnostic scope note, zero medical II.11 rules
     const tatAch = doc.chapters.find((c) => c.id === 'tat-ach')!;
@@ -466,5 +500,253 @@ describe('Task 4: Deterministic Discourse Composer & ReadingDocumentV2 (5 Behavi
     );
     expect(taiMonthPacket.crossCheck?.baziSummaryVi).toContain('Tài phùng Thực sinh');
     expect(taiMonthPacket.crossCheck?.baziSummaryVi).not.toContain('Tài vượng sinh Quan');
+  });
+
+  it('Track 1 Deep Reading V2: 3 distinct real charts + unknown-hour + non-Nam-Phái verify schema, word bands, VCD borrowed vs direct stars, Tam Phương/Đại Vận/Lưu Niên grounding, expanded Bát Tự, cultural-only Tật Ách, zero corpus/PII leaks, and prose uniqueness', () => {
+    const MEDICAL_RE = /(?<![\p{L}\p{N}])(?:ung thư|đột quỵ|nhồi máu|tiểu đường|chẩn đoán|kê đơn|bệnh lý|bệnh mãn tính|suy thận|suy gan|viêm gan|viêm dạ dày|loét dạ dày|cao huyết áp|bệnh tim|bệnh phổi|bệnh thận|mổ xẻ|phẫu thuật|u ác tính|trầm cảm lâm sàng)(?![\p{L}\p{N}])/iu;
+    // Positive & negative controls verifying Unicode word boundaries on Vietnamese terms
+    expect('ung thư.').toMatch(MEDICAL_RE);
+    expect('đột quỵ').toMatch(MEDICAL_RE);
+    expect('bệnh lý').toMatch(MEDICAL_RE);
+    expect('mổ xẻ').toMatch(MEDICAL_RE);
+    expect('Mục này chỉ trình bày vị trí sao theo văn hóa, không mang tính y khoa.').not.toMatch(MEDICAL_RE);
+    const CORPUS_RE = /\bL\d{3,}\b|Wave\s+\d+|VM-CT-|VM-PT-|sót chữ|đảo cực|tách \d+\.\d+|\(\?\)|\bTB-II\.11\b|\bII\.11\.\d+|\bIII\.3\.2\.1[678]\b/i;
+
+    const realCharts = [
+      { label: '1995-hn-m', year: 1995, month: 6, day: 15, hour: 10, minute: 0, gender: 'male' as const, birthLocation: 'Hà Nội' },
+      { label: '2006-tb-m', year: 2006, month: 8, day: 31, hour: 1, minute: 45, gender: 'male' as const, birthLocation: 'Thái Bình' },
+      { label: '1990-hcm-f', year: 1990, month: 11, day: 22, hour: 21, minute: 30, gender: 'female' as const, birthLocation: 'TP. Hồ Chí Minh' },
+    ];
+
+    const docs = realCharts.map((cfg) => ({ cfg, ...buildBundleAndDoc(cfg) }));
+
+    for (const { cfg, bundle, doc } of docs) {
+      expect(doc.mode, cfg.label).toBe('full_6_chapters');
+      expect(doc.chapters, cfg.label).toHaveLength(6);
+      expect(findForbiddenPiiKeys(doc), cfg.label).toEqual([]);
+
+      const serialized = JSON.stringify(doc);
+      expect(serialized, `${cfg.label} corpus markers`).not.toMatch(CORPUS_RE);
+      expect(serialized, `${cfg.label} forbidden filler`).not.toMatch(/\b(?:nên làm|nên tránh)\b/i);
+      expect(serialized, `${cfg.label} robotic cliche`).not.toMatch(/Xét trên lá số/i);
+
+      // Hero balanced brackets & 3 crisp takeaways
+      expect(doc.hero.subtitleVi.trim().length).toBeGreaterThan(25);
+      expect(doc.hero.keyTakeawaysVi).toHaveLength(3);
+      for (const tk of doc.hero.keyTakeawaysVi) {
+        expect((tk.match(/\(/g) ?? []).length, `${cfg.label} balanced parens in takeaway`).toBe(
+          (tk.match(/\)/g) ?? []).length,
+        );
+      }
+
+      let totalWords = 0;
+      const coreBullet3Set = new Set<string>();
+      const sheet = bundle.activeSheet as any;
+      const palacesByBranch = (sheet?.palacesByBranch ?? []) as any[];
+      const daiHanBranch = sheet?.luuNienSummary?.activeDaiHanPalaceBranch;
+      const daiHanPalace = typeof daiHanBranch === 'number' ? palacesByBranch[daiHanBranch] : null;
+
+      for (const ch of doc.chapters) {
+        expect(ch.sections?.map((s) => s.kind), `${cfg.label}:${ch.id}`).toEqual(['core', 'interactions', 'timing']);
+        expect(ch.guidanceBulletsVi?.length, `${cfg.label}:${ch.id}`).toBeGreaterThanOrEqual(3);
+        expect(ch.readingMinutes, `${cfg.label}:${ch.id}`).toBe(Math.max(1, Math.round(ch.wordCount / 220)));
+
+        const expectedWords = computeChapterWordCount({
+          leadParagraphVi: ch.leadParagraphVi,
+          sections: ch.sections,
+          baziBlock: ch.baziBlock,
+          practicalImplicationVi: ch.practicalImplicationVi,
+          guidanceBulletsVi: ch.guidanceBulletsVi,
+          culturalScopeNoteVi: ch.culturalScopeNoteVi,
+          abstentionVi: ch.abstentionVi,
+        });
+        expect(ch.wordCount, `${cfg.label}:${ch.id} wordCount accuracy`).toBe(expectedWords);
+
+        if (ch.id === 'tat-ach') {
+          expect(ch.wordCount, `${cfg.label}:tat-ach`).toBeGreaterThanOrEqual(350);
+          expect(ch.wordCount, `${cfg.label}:tat-ach`).toBeLessThanOrEqual(550);
+          expect(ch.hasTuViRules).toBe(false);
+          expect(ch.provenance.rules).toEqual([]);
+          expect(ch.culturalScopeNoteVi).toMatch(/không mang tính y khoa/i);
+          const tatFullText = [
+            ch.leadParagraphVi,
+            ...(ch.sections ?? []).flatMap((s) => [s.headingVi, s.bodyVi, ...(s.highlightsVi ?? [])]),
+            ch.practicalImplicationVi,
+            ...(ch.guidanceBulletsVi ?? []),
+            ch.baziBlock?.summaryVi ?? '',
+            ch.baziBlock?.dieuHauNoteVi ?? '',
+          ].join(' ');
+          expect(tatFullText, `${cfg.label}:tat-ach medical scan`).not.toMatch(MEDICAL_RE);
+          // Zero verbatim duplication between baziBlock.summaryVi and baziBlock.dieuHauNoteVi
+          if (ch.baziBlock?.summaryVi && ch.baziBlock?.dieuHauNoteVi) {
+            expect(ch.baziBlock.summaryVi.trim(), `${cfg.label}:tat-ach bazi dedupe`).not.toBe(
+              ch.baziBlock.dieuHauNoteVi.trim(),
+            );
+          }
+        } else {
+          expect(ch.wordCount, `${cfg.label}:${ch.id}`).toBeGreaterThanOrEqual(480);
+          expect(ch.wordCount, `${cfg.label}:${ch.id}`).toBeLessThanOrEqual(850);
+          // Interactions section must ground real Tam Phương Tứ Chính
+          const interSec = ch.sections!.find((s) => s.kind === 'interactions')!;
+          expect(interSec.bodyVi, `${cfg.label}:${ch.id} Tam Phương`).toMatch(/Tam Phương Tứ Chính|đối cung|tam hợp/i);
+          expect((interSec.highlightsVi ?? []).length, `${cfg.label}:${ch.id} highlights`).toBeGreaterThanOrEqual(2);
+          // Timing section must ground real Đại Vận + targetYear (2026)
+          const timingSec = ch.sections!.find((s) => s.kind === 'timing')!;
+          expect(timingSec.bodyVi, `${cfg.label}:${ch.id} Đại Vận`).toContain('Đại Vận');
+          expect(timingSec.bodyVi, `${cfg.label}:${ch.id} targetYear`).toContain('2026');
+          if (daiHanPalace) {
+            expect(timingSec.bodyVi, `${cfg.label}:${ch.id} daiHan palace`).toContain(daiHanPalace.palaceName);
+          }
+          // Expanded Bát Tự block stays strictly independent and unchopped
+          expect(ch.baziBlock, `${cfg.label}:${ch.id} baziBlock`).toBeDefined();
+          expect(['cung_huong', 'khac_huong', 'thieu_can_cu']).toContain(ch.baziBlock!.verdict);
+          expect(ch.baziBlock!.summaryVi).not.toMatch(/tân\s+biên/i);
+          if (ch.baziBlock!.dieuHauNoteVi) {
+            expect((ch.baziBlock!.dieuHauNoteVi.match(/\(/g) ?? []).length).toBe(
+              (ch.baziBlock!.dieuHauNoteVi.match(/\)/g) ?? []).length,
+            );
+          }
+          // Guidance bullets tailored per chapter (not identical copy-paste across all 5 core chapters)
+          if (ch.guidanceBulletsVi?.[2]) coreBullet3Set.add(ch.guidanceBulletsVi[2]);
+        }
+
+        totalWords += ch.wordCount;
+      }
+
+      expect(totalWords, `${cfg.label} totalWords=${totalWords}`).toBeGreaterThanOrEqual(2800);
+      expect(coreBullet3Set.size, `${cfg.label} distinct chapter-specific guidance bullets`).toBeGreaterThanOrEqual(3);
+    }
+
+    // All 3 distinct charts MUST produce 3 genuinely distinct prose outputs across every chapter
+    for (const chId of READING_CHAPTER_IDS) {
+      const leads = new Set(docs.map((d) => d.doc.chapters.find((c) => c.id === chId)!.leadParagraphVi));
+      const cores = new Set(docs.map((d) => d.doc.chapters.find((c) => c.id === chId)!.sections![0]!.bodyVi));
+      const inters = new Set(docs.map((d) => d.doc.chapters.find((c) => c.id === chId)!.sections![1]!.bodyVi));
+      expect(leads.size, `unique leads for ${chId}`).toBe(3);
+      expect(cores.size, `unique core sections for ${chId}`).toBe(3);
+      expect(inters.size, `unique interactions sections for ${chId}`).toBe(3);
+    }
+
+    // Vô Chính Diệu borrowed stars MUST NEVER be promoted to "cư trực tiếp"
+    // Chart 2 (2006-08-31 01:45 male): Phúc Đức at Dậu & Phụ Mẫu at Thân are Vô Chính Diệu
+    const chart2 = docs[1]!;
+    const chart2BanThan = chart2.doc.chapters.find((c) => c.id === 'ban-than')!;
+    const chart2TheoNam = chart2.doc.chapters.find((c) => c.id === 'theo-nam')!;
+    expect(chart2BanThan.leadParagraphVi).toContain('Vô Chính Diệu');
+    expect(chart2BanThan.leadParagraphVi).toMatch(/mượn|chỉ xét chiếu/i);
+    expect(chart2TheoNam.leadParagraphVi).toContain('Vô Chính Diệu');
+    expect(chart2TheoNam.leadParagraphVi).toMatch(/Phụ Mẫu[^.]*Vô Chính Diệu/i);
+    expect(chart2TheoNam.leadParagraphVi).not.toMatch(/Phụ Mẫu[^.]*có\s+Thiên Cơ/i);
+
+    // Unknown-hour chart: strict date_only, 0 chapters, balanced parentheses in hero takeaways
+    const { doc: unknownDoc } = buildBundleAndDoc({
+      year: 2006,
+      month: 8,
+      day: 31,
+      hourCertaintyMode: 'UNKNOWN',
+      hospitalVerifiedHour: false,
+    });
+    expect(unknownDoc.mode).toBe('date_only');
+    expect(unknownDoc.chapters).toEqual([]);
+    expect(findForbiddenPiiKeys(unknownDoc)).toEqual([]);
+    for (const tk of unknownDoc.hero.keyTakeawaysVi) {
+      expect((tk.match(/\(/g) ?? []).length, `unknown-hour balanced parens: ${tk}`).toBe(
+        (tk.match(/\)/g) ?? []).length,
+      );
+    }
+
+    // Non-Nam-Phái silos still produce deep 6-chapter readings with zero Nam Phái Tân Biên bleed
+    for (const silo of ['toan-thu', 'bac-phai-phi-tinh'] as const) {
+      const { doc: altDoc } = buildBundleAndDoc({
+        year: 1988,
+        month: 3,
+        day: 22,
+        hour: 22,
+        minute: 0,
+        activeSilo: silo,
+      });
+      expect(altDoc.siloBoundaryNoteVi, silo).toBeTruthy();
+      let altTotal = 0;
+      for (const ch of altDoc.chapters) {
+        expect(ch.hasTuViRules, `${silo}:${ch.id}`).toBe(false);
+        expect(ch.provenance.rules, `${silo}:${ch.id}`).toEqual([]);
+        expect(ch.sections?.map((s) => s.kind), `${silo}:${ch.id}`).toEqual(['core', 'interactions', 'timing']);
+        if (ch.id === 'tat-ach') {
+          expect(ch.wordCount, `${silo}:tat-ach`).toBeGreaterThanOrEqual(350);
+          expect(ch.wordCount, `${silo}:tat-ach`).toBeLessThanOrEqual(550);
+        } else {
+          expect(ch.wordCount, `${silo}:${ch.id}`).toBeGreaterThanOrEqual(480);
+          expect(ch.wordCount, `${silo}:${ch.id}`).toBeLessThanOrEqual(850);
+        }
+        altTotal += ch.wordCount;
+      }
+      expect(altTotal, `${silo} totalWords=${altTotal}`).toBeGreaterThanOrEqual(2800);
+    }
+  });
+
+  it('CodeRabbit Round 2 Hardening: targetYear mismatch guard, out-of-range annual branch rejection, Unicode marker stripping, Tật Ách axis medical independence, lunarSeasonVi precedence, and partial timing merge', () => {
+    // 1. Unicode-aware corpus marker stripping at sentence start & end
+    expect(stripInternalCorpusMarkers('đảo cực ở đầu câu và sót chữ')).not.toMatch(/đảo cực|sót chữ/i);
+    expect(stripInternalCorpusMarkers('Wave 3 VM-CT-012 L12345 giữ nội dung sạch.')).toBe('giữ nội dung sạch.');
+
+    // 2. targetYear mismatch (bundle has 2026 annual summary, caller asks 2027) -> does NOT mislabel 2026 Can Chi as 2027
+    const { bundle } = buildBundleAndDoc({ year: 1995, month: 6, day: 15, hour: 10, minute: 0, gender: 'male' });
+    const mismatchedDoc = buildReadingDocumentForBundle(bundle, undefined, { targetYear: 2027 });
+    const mismatchedAnnual = mismatchedDoc.chapters.find((c) => c.id === 'theo-nam')!;
+    const mismatchedTiming = mismatchedAnnual.sections!.find((s) => s.kind === 'timing')!;
+    expect(mismatchedTiming.bodyVi).not.toContain('2027 (Bính Ngọ)');
+
+    // 3. Out-of-range annual branches (-1) are rejected instead of wrapping to branch 11 (Hợi), while valid control reports both
+    const validTiming = buildReadingDocumentForBundle(bundle)
+      .chapters.find((c) => c.id === 'ban-than')!
+      .sections!.find((s) => s.kind === 'timing')!;
+    expect(validTiming.bodyVi).toMatch(/Lưu Niên nhập cung /i);
+    expect(validTiming.bodyVi).toMatch(/Tiểu Hạn đi qua cung /i);
+
+    const badBranchBundle = structuredClone(bundle) as any;
+    badBranchBundle.activeSheet.luuNienSummary.luuNienPalaceBranch = -1;
+    badBranchBundle.activeSheet.luuNienSummary.tieuHanPalaceBranch = -1;
+    const badBranchDoc = buildReadingDocumentForBundle(badBranchBundle);
+    const badBranchTiming = badBranchDoc.chapters.find((c) => c.id === 'ban-than')!.sections!.find((s) => s.kind === 'timing')!;
+    expect(badBranchTiming.bodyVi).not.toMatch(/Lưu Niên nhập cung /i);
+    expect(badBranchTiming.bodyVi).not.toMatch(/Tiểu Hạn đi qua cung /i);
+
+    // 4. Tật Ách axis hit keeps medical checks independent of chart placements
+    const sheet = bundle.activeSheet as any;
+    const tatAchPalace = (sheet.palacesByBranch as any[]).find((p) => p.palaceName === 'Tật Ách')!;
+    const tatAxisDoc = buildReadingDocumentV2({
+      silo: 'nam-phai',
+      hourKnown: true,
+      hourCertaintyMode: 'EXACT_TIME',
+      targetYear: 2026,
+      palacesByBranch: sheet.palacesByBranch,
+      menhBranch: sheet.menhBranch,
+      thanBranch: sheet.thanBranch,
+      lunarMonth: 1,
+      chartMeta: { lunarSeasonVi: 'Hạ' },
+      annual: {
+        ...sheet.luuNienSummary,
+        targetYear: 2026,
+        activeDaiHanPalaceBranch: tatAchPalace.branchIndex,
+        luuNienPalaceBranch: tatAchPalace.branchIndex,
+      },
+      palaceAgeByBranch: {
+        [tatAchPalace.branchIndex]: {
+          branchIndex: tatAchPalace.branchIndex,
+          daiHanStartAge: 26,
+          daiHanEndAge: 35,
+        },
+      },
+      timing: {
+        luuNienSihua: [{ transformVi: 'Hóa Lộc', starName: 'Thiên Đồng' }],
+      },
+      bazi: bundle.bazi as any,
+    });
+    const tatTiming = tatAxisDoc.chapters.find((c) => c.id === 'tat-ach')!.sections!.find((s) => s.kind === 'timing')!;
+    expect(tatTiming.bodyVi).not.toMatch(/kiểm tra định kỳ|khám định kỳ|cơ sở y tế/i);
+    // 5. chartMeta.lunarSeasonVi override has precedence in hero & chapters, and partial timing keeps annual Đại Hạn defaults
+    expect(tatAxisDoc.hero.subtitleVi).toContain('Mùa sinh Hạ');
+    expect(tatAxisDoc.hero.subtitleVi).toContain('Đại vận');
+    expect(tatAxisDoc.hero.subtitleVi).toContain('Tật Ách');
   });
 });

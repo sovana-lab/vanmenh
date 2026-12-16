@@ -85,6 +85,16 @@ export interface ChapterProvenanceDrawerV2 {
   readonly supportingExcerpts: readonly SourceExcerpt[];
 }
 
+export type ChapterSubSectionKind = 'core' | 'interactions' | 'timing' | 'guidance';
+
+export interface ChapterSubSectionV2 {
+  readonly id: string;
+  readonly kind: ChapterSubSectionKind;
+  readonly headingVi: string;
+  readonly bodyVi: string;
+  readonly highlightsVi?: readonly string[] | undefined;
+}
+
 export interface ChapterDocumentV2 {
   readonly id: ReadingChapterId;
   readonly titleVi: string;
@@ -92,13 +102,16 @@ export interface ChapterDocumentV2 {
   readonly hasTuViRules: boolean;
   readonly hasBaziCrossCheck: boolean;
   readonly leadParagraphVi: string;
+  readonly sections?: readonly ChapterSubSectionV2[] | undefined;
   readonly practicalImplicationVi: string;
+  readonly guidanceBulletsVi?: readonly string[] | undefined;
   readonly culturalScopeNoteVi?: string | undefined;
   readonly baziBlock?: ChapterBaziBlockV2 | undefined;
   readonly abstentionVi?: string | undefined;
   readonly provenance: ChapterProvenanceDrawerV2;
   readonly packetHash?: string | undefined;
   readonly wordCount: number;
+  readonly readingMinutes?: number | undefined;
 }
 
 export interface TanBienBirthContextItemV2 {
@@ -174,4 +187,90 @@ export interface ReadingDocumentV2 {
   readonly palaceDetailsByBranch: Readonly<Record<number, PalaceReadingDetailV2>>;
   readonly tanBienBirthContext?: TanBienBirthContextV2 | undefined;
   readonly methodologyFooterVi: string;
+}
+
+// ---------------------------------------------------------------------------
+// Tier-0 Input / Evidence Context Contracts (in-memory only, zero PII, never
+// serialized onto ReadingDocumentV2 so wire payload budget stays lean).
+// ---------------------------------------------------------------------------
+
+export interface ReadingSihuaTransformInput {
+  readonly transformVi: string;
+  readonly starName: string;
+  readonly branchIndex?: number | undefined;
+  readonly branchVi?: string | undefined;
+  readonly palaceName?: string | undefined;
+}
+
+export interface ReadingTimingContextInput {
+  readonly targetYear?: number | undefined;
+  readonly yearCanChiVi?: string | undefined;
+  readonly nominalAge?: number | undefined;
+  readonly daiHanStartAge?: number | undefined;
+  readonly daiHanEndAge?: number | undefined;
+  readonly daiHanPalaceBranch?: number | null | undefined;
+  readonly daiHanPalaceName?: string | undefined;
+  readonly daiHanBranchVi?: string | undefined;
+  readonly daiHanStemVi?: string | undefined;
+  readonly daiHanSihua?: readonly ReadingSihuaTransformInput[] | undefined;
+  readonly luuNienPalaceBranch?: number | null | undefined;
+  readonly tieuHanPalaceBranch?: number | null | undefined;
+  readonly luuNienSihua?: readonly ReadingSihuaTransformInput[] | undefined;
+  readonly activeBaziDaiVanVi?: string | undefined;
+}
+
+export interface ReadingChartMetaInput {
+  readonly cucNameVi?: string | undefined;
+  readonly menhCucRelationVi?: string | undefined;
+  readonly amDuongLyVi?: string | undefined;
+  readonly yinYangLabelVi?: string | undefined;
+  readonly napAmVi?: string | undefined;
+  readonly lunarSeasonVi?: string | undefined;
+  readonly menhChu?: string | undefined;
+  readonly thanChu?: string | undefined;
+}
+
+export interface ReadingPalaceAgeMeta {
+  readonly branchIndex: number;
+  readonly stemVi?: string | undefined;
+  readonly daiHanStartAge?: number | undefined;
+  readonly daiHanEndAge?: number | undefined;
+}
+
+export interface ReadingPalaceSnapshot {
+  readonly branchIndex: number;
+  readonly branchVi: string;
+  readonly palaceName: string;
+  readonly isMenh?: boolean | undefined;
+  readonly isThan?: boolean | undefined;
+  readonly voChinhDieu: boolean;
+  readonly tuanTrung: boolean;
+  readonly trietLo: boolean;
+  readonly directMajorStarsVi: readonly string[];
+  readonly borrowedMajorStarsVi: readonly string[];
+  readonly catTinhVi: readonly string[];
+  readonly satBaiTinhVi: readonly string[];
+  readonly sihuaStarsVi: readonly string[];
+  readonly trangSinhLabel?: string | undefined;
+  readonly thaiTueLabel?: string | undefined;
+  readonly daiHanStartAge?: number | undefined;
+  readonly daiHanEndAge?: number | undefined;
+}
+
+export interface ReadingTamPhuongSnapshot {
+  readonly focusBranchIndex: number;
+  readonly oppositeBranchIndex: number;
+  readonly triadBranchIndices: readonly [number, number];
+  readonly opposite?: ReadingPalaceSnapshot | undefined;
+  readonly triads: readonly ReadingPalaceSnapshot[];
+  readonly catTinhVi: readonly string[];
+  readonly satBaiTinhVi: readonly string[];
+  readonly sihuaStarsVi: readonly string[];
+}
+
+export interface ChapterChartEvidenceInput {
+  readonly chapterId: ReadingChapterId;
+  readonly primaryPalaces: readonly ReadingPalaceSnapshot[];
+  readonly companionPalaces: readonly ReadingPalaceSnapshot[];
+  readonly tamPhuong?: ReadingTamPhuongSnapshot | undefined;
 }
