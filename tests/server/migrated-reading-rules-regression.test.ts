@@ -358,7 +358,13 @@ describe('Migrated Client Rule-Engine Regressions Locked in shared/engine/ (Serv
     expect(tatCh).toBeDefined();
     expect(tatCh.culturalScopeNoteVi).toMatch(/không mang tính y khoa/i);
     expect(tatCh.provenance.rules.every((r) => !r.section.startsWith('II.11'))).toBe(true);
-    expect(`${tatCh.leadParagraphVi} ${tatCh.practicalImplicationVi}`).not.toMatch(MEDICAL_CLAIM_RE);
+    const tatAllText = [
+      tatCh.leadParagraphVi,
+      ...(tatCh.sections ?? []).flatMap((s) => [s.headingVi, s.bodyVi, ...(s.highlightsVi ?? [])]),
+      tatCh.practicalImplicationVi,
+      ...(tatCh.guidanceBulletsVi ?? []),
+    ].join(' ');
+    expect(tatAllText).not.toMatch(MEDICAL_CLAIM_RE);
 
     // Tật Ách palace detail also has 0 medical rules
     const tatPalace = base.activeSheet.palacesByBranch.find((p) => p.palaceName === 'Tật Ách')!;
