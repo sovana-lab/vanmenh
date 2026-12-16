@@ -60,12 +60,64 @@ async function assertNoOverflow(page, label) {
   );
 }
 
+async function assertSanctuaryLandingTargetSizes(page, label) {
+  const results = await page.evaluate(() => {
+    const selectors = [
+      '[data-testid="world-switch-east"]',
+      '[data-testid="world-switch-west"]',
+      '[data-testid="global-audio-toggle"][data-sacred-audio-toggle="true"]',
+      '[data-testid="reading-prefs-trigger"]',
+      '[data-testid="global-theme-toggle"]',
+      '.vm-landing-header .vm-header-action-btn',
+      '[data-testid="landing-start-chart-btn"]',
+      '[data-testid="landing-demo-chart-btn"]',
+      '[data-testid^="landing-tool-"]',
+      '[data-testid="landing-copy-mcp-btn"]',
+      '.vm-sanctuary-dev-link',
+      '[data-testid="footer-methodology-btn"]',
+      '[data-testid="footer-feedback-link"]',
+    ];
+    const visible = [...document.querySelectorAll(selectors.join(','))]
+      .map((el) => ({ el, box: el.getBoundingClientRect(), style: getComputedStyle(el) }))
+      .filter(({ box, style }) => box.width > 0 && box.height > 0 && style.visibility === 'visible');
+    return {
+      totalCount: visible.length,
+      audioVisible: visible.some(({ el }) => el.getAttribute('data-testid') === 'global-audio-toggle'),
+      startCtaVisible: visible.some(({ el }) => el.getAttribute('data-testid') === 'landing-start-chart-btn'),
+      undersized: visible
+        .filter(({ box }) => box.width < 43.5 || box.height < 43.5)
+        .map(({ el, box }) => ({
+          control: el.getAttribute('aria-label') ?? el.getAttribute('data-testid') ?? el.textContent?.trim(),
+          width: box.width,
+          height: box.height,
+        })),
+    };
+  });
+  assert.ok(results.totalCount > 0, `[${label}] Expected visible sanctuary landing controls`);
+  assert.ok(results.audioVisible, `[${label}] Expected visible SacredAudioPopover trigger`);
+  assert.ok(results.startCtaVisible, `[${label}] Expected visible "Lập lá số của bạn" CTA`);
+  assert.deepEqual(results.undersized, [], `[${label}] Sanctuary landing targets below 44px: ${JSON.stringify(results.undersized)}`);
+}
+
+async function openSanctuaryBirthForm(page) {
+  const dayInput = page.locator('#vm-day');
+  if (await dayInput.isVisible().catch(() => false)) {
+    return;
+  }
+  const startCta = page.getByRole('button', { name: 'Lập lá số của bạn', exact: true });
+  await startCta.waitFor({ state: 'visible', timeout: 10_000 });
+  await startCta.click();
+  await page.getByTestId('landing-inline-form-panel').waitFor({ state: 'visible', timeout: 10_000 });
+  await dayInput.waitFor({ state: 'visible', timeout: 10_000 });
+}
+
 async function assertLandingTargetSizes(page, label) {
   const results = await page.evaluate(() => {
     const selectors = [
       '[data-testid="world-switch-east"]', '[data-testid="world-switch-west"]',
       '[data-testid="global-audio-toggle"]', 'button[aria-label^="Giải thích:"]',
       '[aria-label="Chọn chuẩn giờ lập lá số"] button',
+      '[data-testid="landing-collapse-form-btn"]',
     ];
     const visible = [...document.querySelectorAll(selectors.join(','))]
       .map((el) => ({ el, box: el.getBoundingClientRect(), style: getComputedStyle(el) }))
@@ -168,6 +220,7 @@ async function assertCurrentRectification(browser, baseUrl) {
   try {
     const page = await context.newPage();
     await page.goto(baseUrl, { waitUntil: 'networkidle' });
+    await openSanctuaryBirthForm(page);
     await fillBirthProfile(page, {
       day: 20, month: 5, year: 1990,
       hourCertaintyMode: 'UNKNOWN', birthLocation: 'Hà Nội',
@@ -204,17 +257,22 @@ async function assertAnnualCurrentMonth(browser, baseUrl) {
     await page.goto(baseUrl + '/vi/east' + hash, { waitUntil: 'networkidle' });
     await page.getByTestId('plain-reading-view').waitFor({ state: 'visible' });
     await page.getByTestId('studio-mobile-nav').getByRole('tab', { name: 'Công cụ', exact: true }).click();
-    const menu = page.getByRole('dialog').filter({ hasText: 'Công cụ mở rộng' });
-    await menu.getByRole('button', { name: /^Bát Tự/ }).waitFor({ state: 'visible' });
-    await menu.getByRole('button', { name: /^Hợp bàn/ }).waitFor({ state: 'visible' });
-    await menu.getByRole('button', { name: /^Khảo giờ sinh/ }).waitFor({ state: 'visible' });
-    assert.equal(await menu.getByRole('button', { name: /Chọn ngày|Hỏi Chuyên Gia|Gieo Quẻ|6 Chương/i }).count(), 0);
-    // Web v1: legacy realm=tong-quan redirects safely to Style A Luận giải.
-    await page.goto(baseUrl + '/vi/east' + hash.replace(/realm=[^&]+/, 'realm=tong-quan'), { waitUntil: 'networkidle' });
+    const menu = page.getByRole('dialog', { name: 'Công cụ mở rộng' });
+    await menu.getByRole('button', { name: /^Hỏi Chuyên Gia/ }).waitFor({ state: 'visible' });
+    await menu.getByRole('button', { name: /^Xem theo năm & 12 Lưu Nguyệt/ }).waitFor({ state: 'visible' });
+    await menu.getByRole('button', { name: /^Bát Tự \(Tứ Trụ\)/ }).waitFor({ state: 'visible' });
+    await menu.getByRole('button', { name: /^Gieo Quẻ Lục Hào/ }).waitFor({ state: 'visible' });
+    await menu.getByRole('button', { name: /^Chọn Ngày Tốt \(Trạch Nhật\)/ }).waitFor({ state: 'visible' });
+    await menu.getByRole('button', { name: /^Hợp Bàn 2 Lá Số/ }).waitFor({ state: 'visible' });
+    await menu.getByRole('button', { name: /^Khảo Giờ Sinh/ }).waitFor({ state: 'visible' });
+    await menu.getByRole('button', { name: /^AI Agents \/ MCP/ }).waitFor({ state: 'visible' });
+    assert.equal(await menu.getByRole('button', { name: /6 Chương/i }).count(), 0);
+    // Legacy realm=sau-chuong redirects safely to Style A Luận giải (studioDestination.ts).
+    await page.goto(baseUrl + '/vi/east' + hash.replace(/realm=[^&]+/, 'realm=sau-chuong'), { waitUntil: 'networkidle' });
     await page.getByTestId('plain-reading-view').waitFor({ state: 'visible', timeout: 12_000 });
     await assertNoOverflow(page, 'mobile-390:legacy-redirect');
     await assertNoCriticalAxe(page, 'mobile-390:legacy-redirect');
-    console.log('[PASS] Mobile 390: 7-surface tools menu and safe legacy URL redirect');
+    console.log('[PASS] Mobile 390: 8-tool menu and safe legacy URL redirect');
   } finally {
     await context.close();
   }
@@ -330,20 +388,31 @@ async function main() {
         consoleErrors.push(String(err));
       });
 
-      // 1. Landing Page
+      // 1a. Ceremonial Editorial Sanctuary Landing
       await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
       await page.waitForSelector('h1', { timeout: 10000 });
-      await assertNoOverflow(page, `${vp.name}:landing`);
-      await assertLandingTargetSizes(page, `${vp.name}:landing`);
-      await assertNoCriticalAxe(page, `${vp.name}:landing`);
+      const audioPopoverTrigger = page.locator('[data-testid="global-audio-toggle"][data-sacred-audio-toggle="true"]');
+      await audioPopoverTrigger.waitFor({ state: 'visible', timeout: 10_000 });
+      const startChartCta = page.getByRole('button', { name: 'Lập lá số của bạn', exact: true });
+      await startChartCta.waitFor({ state: 'visible', timeout: 10_000 });
+      await assertNoOverflow(page, `${vp.name}:landing-sanctuary`);
+      await assertSanctuaryLandingTargetSizes(page, `${vp.name}:landing-sanctuary`);
+      await assertNoCriticalAxe(page, `${vp.name}:landing-sanctuary`);
       if (vp.name === 'pc-1440') {
-        const cta = await page.getByRole('button', { name: 'Lập lá số', exact: true }).boundingBox();
+        const cta = await startChartCta.boundingBox();
         assert.ok(cta && cta.y >= 0 && cta.y + cta.height <= vp.height, '1440×900 landing CTA must stay above fold');
         console.log('[PASS] Landing CTA bottom: ' + (cta.y + cta.height).toFixed(1) + ' px / ' + vp.height + ' px');
       }
       if (SCREENSHOT_DIR && vp.name === 'pc-1440') {
         await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'pc-1440-landing.png'), fullPage: false });
       }
+
+      // 1b. Reveal Inline Birth Form & Audit All Birth-Form Controls
+      await openSanctuaryBirthForm(page);
+      await page.getByRole('button', { name: 'Lập lá số', exact: true }).waitFor({ state: 'visible', timeout: 10_000 });
+      await assertNoOverflow(page, `${vp.name}:landing-form`);
+      await assertLandingTargetSizes(page, `${vp.name}:landing-form`);
+      await assertNoCriticalAxe(page, `${vp.name}:landing-form`);
 
       // 2. Tier 1 (Default Style A 6-Chapter Reading)
       await page.goto(`${baseUrl}/vi/east${DEMO_PROFILE_HASH}`, { waitUntil: 'networkidle' });
