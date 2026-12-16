@@ -125,7 +125,7 @@ describe('Milestone M1 Regression Suite (R1 Audio, Blockers 1–3, R4 Social & E
     );
   });
 
-  it('Blocker 1: switching to Gieo Quẻ from Landing still fetches /api/chart/bundle when !hasBirthProfile', async () => {
+  it('Blocker 1: legacy /vi/east?tab=gieo-que redirects safely in Web v1 without firing phantom /api/chart/bundle when !hasBirthProfile', async () => {
     const mockBundle = createMockBundle('saigon-1968');
     const apiCalls: string[] = [];
 
@@ -144,13 +144,12 @@ describe('Milestone M1 Regression Suite (R1 Audio, Blockers 1–3, R4 Social & E
       }),
     );
 
-    // UI-17 moved Gieo Quẻ out of primary East landing while preserving direct route /vi/east?tab=gieo-que
+    // Web v1 decouples Gieo Quẻ Lục Hào; legacy ?tab=gieo-que redirects safely without casting a phantom chart
     window.history.replaceState(null, '', '/vi/east?tab=gieo-que');
     render(<App />);
 
-    await waitFor(() => {
-      expect(apiCalls.filter((u) => u === '/api/chart/bundle').length).toBeGreaterThanOrEqual(1);
-    });
+    await screen.findByLabelText(/Họ và tên/i, {}, { timeout: 3000 });
+    expect(apiCalls.filter((u) => u === '/api/chart/bundle')).toHaveLength(0);
   });
 
   it('Blocker 2: HopBanModal sends hour: 0 for 00:30, keeps cleared numeric drafts empty, and aborts superseded/closed requests', async () => {

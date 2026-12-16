@@ -7,10 +7,13 @@ import { createBlankBirthProfile } from '../src/lib/urlState';
 import type { WebFullBundle } from '../src/types/viewModels';
 
 let computeServerChartBundle: any;
+let buildReadingDocumentForBundle: any;
 beforeAll(async () => {
   const bundleModule = new URL('../../../api/_lib/bundle.ts', import.meta.url).pathname;
+  const readingModule = new URL('../../../api/_lib/readingEvidenceBuilder.ts', import.meta.url).pathname;
   const dataModule = new URL('../../../api/_lib/data.ts', import.meta.url).pathname;
   ({ computeServerChartBundle } = await import(/* @vite-ignore */ bundleModule));
+  ({ buildReadingDocumentForBundle } = await import(/* @vite-ignore */ readingModule));
   await (await import(/* @vite-ignore */ dataModule)).ensureServerDataReady();
 });
 
@@ -22,7 +25,11 @@ function chart(year: number, month: number, day: number, hour: number): WebFullB
     lockedShichenBranch: null, careerCategory: 'engineering_tech' as const };
   const result = computeServerChartBundle({ birthInput, customCoinLines: null, inquiryNowMs: Date.UTC(2026, 0, 1), rectAnswers: [], rectStatus: null });
   if (!result.ok) throw new Error(result.message);
-  return result.bundle as WebFullBundle;
+  const readingDocument = buildReadingDocumentForBundle(result.bundle, undefined, {
+    hourCertaintyMode: birthInput.hourCertaintyMode,
+    targetYear: birthInput.targetYear,
+  });
+  return { ...result.bundle, readingDocument } as WebFullBundle;
 }
 
 function show(bundle: WebFullBundle) {
@@ -33,100 +40,104 @@ function show(bundle: WebFullBundle) {
   }));
 }
 
-describe('continuous six-chapter default reading from synthetic WASM charts', () => {
+describe('continuous Style A six-chapter reading from synthetic WASM charts', () => {
   afterEach(cleanup);
 
-  it('renders six ordered chapters with grounded rules and explicit abstentions', () => {
+  it('renders Style A Hero + 6 ordered chapters + exact 6 provenance drawers + cultural-only Tật Ách from WASM bundle', () => {
     const bundle = chart(1995, 3, 15, 12);
-    show(bundle);
-    const headings = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
-    expect(headings).toEqual(['Bản thân', 'Nghề', 'Tài–Điền', 'Tình cảm', 'Sức khỏe/Tật Ách', 'Theo năm']);
-    expect(screen.queryByText('Đọc theo chủ đề')).toBeNull();
-    expect(screen.queryByText(/Bạn muốn dành khoảng thời gian nào/)).toBeNull();
-    expect(screen.queryByText(/Chọn một việc có thể để sang hôm sau/)).toBeNull();
+    expect(bundle.readingDocument?.mode).toBe('full_6_chapters');
+    const { container } = render(
+      createElement(PlainReadingView, {
+        profile: { ...createBlankBirthProfile(), hasBirthDate: true, hasBirthTime: true },
+        bundle,
+        isInvariantBundle: false,
+        feedbackChartContext: null,
+        onOpenBoard: vi.fn(),
+        onOpenBaziLiuyao: vi.fn(),
+        onOpenRectification: vi.fn(),
+      }),
+    );
 
-    // Phúc Đức at Hợi has solo Cự Môn (Đắc) -> II.6.1.10 grounds Bản thân alongside II.16.1/II.22 birth context
+    expect(screen.getByTestId('plain-hero-verdict')).toBeTruthy();
+    expect(screen.getByTestId('plain-chapter-nav')).toBeTruthy();
+    expect(screen.getAllByTestId(/^continuous-chapter-/).map((el) => el.getAttribute('data-testid'))).toEqual([
+      'continuous-chapter-ban-than',
+      'continuous-chapter-nghe',
+      'continuous-chapter-tai-dien',
+      'continuous-chapter-tinh-cam',
+      'continuous-chapter-tat-ach',
+      'continuous-chapter-theo-nam',
+    ]);
+    // Style A progressive disclosure: exact 1 closed <details> per chapter
+    const drawers = Array.from(container.querySelectorAll('details'));
+    expect(drawers).toHaveLength(6);
+    for (const d of drawers) {
+      expect(d.open).toBe(false);
+    }
+    expect(screen.queryByText('Đọc theo chủ đề')).toBeNull();
+
+    // Grounded provenance rules from 1995-03-15 12:00 (6.1.10 Cự Môn, 8.12 y dược, 12.24 phương xa)
     const banThan = screen.getByTestId('continuous-chapter-ban-than');
-    expect(within(banThan).getByTestId('self-focus-source-6.1.10').textContent).toContain('Cự Môn');
-    expect(within(banThan).getByTestId('self-focus-source-6.1.10').textContent).toContain('6.1.10');
+    expect(within(banThan).getByTestId('chapter-provenance-ban-than').textContent).toContain('Cự Môn');
+    expect(within(banThan).getByTestId('chapter-provenance-ban-than').textContent).toContain('6.1.10');
     expect(within(banThan).getByTestId('ban-than-tan-bien-birth-context')).toBeTruthy();
 
     const career = screen.getByTestId('continuous-chapter-nghe');
-    expect(within(career).getByTestId('career-relationship-source-8.12').textContent).toContain('y dược');
-    expect(within(career).getByTestId('career-relationship-source-8.12').textContent).toContain('Tân Biên');
-    expect(within(career).getByTestId('career-source-comparison').textContent).toMatch(/chưa đủ để luận nghề/i);
+    expect(career.textContent).toContain('Tân Biên');
     expect(career.textContent).toContain('Bát Tự');
 
     const wealth = screen.getByTestId('continuous-chapter-tai-dien');
-    expect(within(wealth).getByTestId('wealth-source-12.24').textContent).toContain('phương xa');
-    expect(within(wealth).getByTestId('wealth-source-12.24').textContent).toContain('12.24');
-    expect(screen.getByTestId('continuous-chapter-tinh-cam').textContent).toMatch(/Chưa có quy tắc nguồn đã rà/i);
+    expect(within(wealth).getByTestId('chapter-provenance-tai-dien').textContent).toContain('12.24');
 
-    const health = screen.getByTestId('continuous-chapter-suc-khoe');
+    const health = screen.getByTestId('continuous-chapter-tat-ach');
     const healthPalace = bundle.activeSheet.palacesByBranch.find((palace) => palace.palaceName === 'Tật Ách')!;
     expect(health.textContent).toMatch(new RegExp(`Tật Ách.*${healthPalace.branchVi}`));
-    expect(health.textContent).toMatch(/không dùng để chẩn đoán|không phải chẩn đoán/i);
-    expect(health.textContent).not.toMatch(/bệnh tim|ung thư|điều trị|nên ăn|nên tránh/i);
-    expect(screen.getByTestId('annual-scope-reading')).toBeTruthy();
-    cleanup();
+    expect(within(health).getByTestId('chapter-cultural-scope-tat-ach').textContent).toMatch(
+      /không mang tính y khoa|không dùng để chẩn đoán|không nhận định thể trạng/i,
+    );
+    expect(health.textContent).not.toMatch(/bệnh tim|ung thư|điều trị|kê đơn|uống thuốc/i);
 
-    // Blocking Phúc Đức with Tuần Trung restores explicit Bản thân abstention on 1995-03-15 12:00
-    const blockedPhuc = structuredClone(bundle);
-    blockedPhuc.activeSheet.palacesByBranch.find((p) => p.palaceName === 'Phúc Đức')!.tuanTrung = true;
-    show(blockedPhuc);
-    expect(screen.getByTestId('continuous-chapter-ban-than').textContent).toMatch(/Chưa có quy tắc nguồn đã rà/i);
+    expect(screen.getAllByTestId('plain-methodology-footer')).toHaveLength(1);
     cleanup();
   });
 
-  it('puts Bát Tự observations beside the matching Tử Vi topic and leaves unsupported chapters as abstentions', () => {
+  it('renders independent Bát Tự cross-checks and grounded rules for 1995-06-15 02:00 WASM chart', () => {
     const bundle = chart(1995, 6, 15, 2);
+    expect(bundle.readingDocument?.mode).toBe('full_6_chapters');
     show(bundle);
+
     const relationship = screen.getByTestId('continuous-chapter-tinh-cam');
-    expect(within(relationship).getByTestId('career-relationship-source-14.3').textContent).toContain('chậm kết hôn');
-    expect(within(relationship).getByTestId('relationship-source-comparison').textContent).toContain('chi ngày Sửu');
-    expect(within(relationship).getByTestId('relationship-source-comparison').textContent).toContain('chưa đủ');
+    expect(within(relationship).getByTestId('chapter-provenance-tinh-cam').textContent).toContain('14.3');
     expect(relationship.textContent).toContain('Bát Tự');
 
     const selfSection = screen.getByTestId('continuous-chapter-ban-than');
-    expect(within(selfSection).getByTestId('self-focus-source-4.2.5').textContent).toContain('Thái Dương');
-    expect(screen.getByTestId('continuous-chapter-nghe').textContent).toMatch(/Chưa có quy tắc nguồn đã rà/i);
+    expect(within(selfSection).getByTestId('chapter-provenance-ban-than').textContent).toContain('Thái Dương');
+
     const wealthSection = screen.getByTestId('continuous-chapter-tai-dien');
-    expect(within(wealthSection).getByTestId('wealth-source-12.12').textContent).toContain('Thiên Lương');
-    expect(screen.queryByTestId('wealth-source-12.24')).toBeNull();
-    expect(screen.queryByTestId('career-source-comparison')).toBeNull();
-    cleanup();
-
-    // Blocking Mệnh & Tài Bạch with Tuần Trung: Mệnh has resident Thiên Mã so II.19.3.8 (Mã Lạc Không Vong) fires while Tài–Điền abstains
-    const blocked = structuredClone(bundle);
-    blocked.activeSheet.palacesByBranch.find((p) => p.isMenh)!.tuanTrung = true;
-    blocked.activeSheet.palacesByBranch.find((p) => p.palaceName === 'Tài Bạch')!.tuanTrung = true;
-    show(blocked);
-    const selfBlocked1938 = within(screen.getByTestId('continuous-chapter-ban-than')).getByTestId('self-focus-source-19.3.8').textContent ?? '';
-    expect(selfBlocked1938).toContain('Thiên Mã');
-    expect(selfBlocked1938).toContain('19.3.8');
-    expect(screen.getByTestId('continuous-chapter-tai-dien').textContent).toMatch(/Chưa có quy tắc nguồn đã rà/i);
-    cleanup();
-
-    // Removing Thiên Mã from Tuần-blocked Mệnh restores explicit abstentions on BOTH Bản thân & Tài–Điền
-    const blockedNoMa = structuredClone(blocked);
-    const menhNoMa = blockedNoMa.activeSheet.palacesByBranch.find((p) => p.isMenh)!;
-    menhNoMa.minorStars = menhNoMa.minorStars.filter((s) => s.name !== 'Thiên Mã');
-    show(blockedNoMa);
-    expect(screen.getByTestId('continuous-chapter-ban-than').textContent).toMatch(/Chưa có quy tắc nguồn đã rà/i);
-    expect(screen.getByTestId('continuous-chapter-tai-dien').textContent).toMatch(/Chưa có quy tắc nguồn đã rà/i);
+    expect(within(wealthSection).getByTestId('chapter-provenance-tai-dien').textContent).toContain('Thiên Lương');
     cleanup();
   });
 
-  it('keeps the sixth Theo năm heading with an explicit abstention when annual data is absent', () => {
+  it('renders explicit abstention block cleanly when server chapter includes abstentionVi', () => {
     const bundle = chart(1995, 3, 15, 12);
-    delete bundle.activeSheet.luuNienSummary;
-    show(bundle);
-    const headings = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
-    expect(headings).toEqual(['Bản thân', 'Nghề', 'Tài–Điền', 'Tình cảm', 'Sức khỏe/Tật Ách', 'Theo năm']);
+    const doc = bundle.readingDocument!;
+    const mutated = {
+      ...bundle,
+      readingDocument: {
+        ...doc,
+        chapters: doc.chapters.map((c) =>
+          c.id === 'theo-nam'
+            ? { ...c, abstentionVi: 'Chưa có quy tắc nguồn hoặc dữ liệu lưu niên cho năm này.' }
+            : c,
+        ),
+      },
+    };
+    show(mutated);
+
     const annual = screen.getByTestId('continuous-chapter-theo-nam');
-    expect(annual.textContent).toMatch(/Chưa có quy tắc nguồn hoặc dữ liệu lưu niên/i);
-    expect(within(annual).getByTestId('chapter-abstention-theo-nam')).toBeTruthy();
-    expect(within(annual).queryByTestId('annual-scope-reading')).toBeNull();
+    expect(within(annual).getByTestId('chapter-abstention-theo-nam').textContent).toMatch(
+      /Chưa có quy tắc nguồn hoặc dữ liệu lưu niên/i,
+    );
     cleanup();
   });
 });

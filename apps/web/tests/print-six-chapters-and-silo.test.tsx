@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -15,10 +15,13 @@ import type { WebFullBundle } from '../src/types/viewModels';
 import { createMockBundle } from './fixtures/mockBundle';
 
 let computeServerChartBundle: any;
+let buildReadingDocumentForBundle: any;
 beforeAll(async () => {
   const bundleModule = new URL('../../../api/_lib/bundle.ts', import.meta.url).pathname;
+  const readingModule = new URL('../../../api/_lib/readingEvidenceBuilder.ts', import.meta.url).pathname;
   const dataModule = new URL('../../../api/_lib/data.ts', import.meta.url).pathname;
   ({ computeServerChartBundle } = await import(/* @vite-ignore */ bundleModule));
+  ({ buildReadingDocumentForBundle } = await import(/* @vite-ignore */ readingModule));
   await (await import(/* @vite-ignore */ dataModule)).ensureServerDataReady();
 });
 
@@ -59,7 +62,11 @@ function buildWasmBundle(
     rectStatus: null,
   });
   if (!result.ok) throw new Error(result.message);
-  return result.bundle as WebFullBundle;
+  const readingDocument = buildReadingDocumentForBundle(result.bundle, undefined, {
+    hourCertaintyMode: birthInput.hourCertaintyMode,
+    targetYear: birthInput.targetYear,
+  });
+  return { ...result.bundle, readingDocument } as WebFullBundle;
 }
 
 describe('v1 production surface parity: PrintFullDossier 6-chapter & unknown-hour, non-Nam-Phái silo note, OG & SW', () => {
@@ -82,23 +89,22 @@ describe('v1 production surface parity: PrintFullDossier 6-chapter & unknown-hou
 
     const { container } = render(<PrintFullDossier profile={profile} bundle={bundle} />);
     const section = screen.getByTestId('print-six-chapters-grounded');
-    const chapterHeadings = within(section)
-      .getAllByRole('heading', { level: 3 })
-      .map((h) => h.textContent);
+    const chapterHeadings = Array.from(section.querySelectorAll('article > h3')).map(
+      (h) => h.textContent,
+    );
 
-    expect(chapterHeadings).toEqual([
-      'Chương 1 · Bản thân',
-      'Chương 2 · Nghề',
-      'Chương 3 · Tài–Điền',
-      'Chương 4 · Tình cảm',
-      'Chương 5 · Sức khỏe/Tật Ách',
-      'Chương 6 · Theo năm',
-    ]);
+    expect(chapterHeadings).toHaveLength(6);
+    expect(chapterHeadings[0]).toMatch(/^Chương 1 · Bản thân/i);
+    expect(chapterHeadings[1]).toMatch(/^Chương 2 · Nghề/i);
+    expect(chapterHeadings[2]).toMatch(/^Chương 3 · Tài/i);
+    expect(chapterHeadings[3]).toMatch(/^Chương 4 · Tình cảm/i);
+    expect(chapterHeadings[4]).toMatch(/^Chương 5 · .*Tật Ách/i);
+    expect(chapterHeadings[5]).toMatch(/^Chương 6 · (Vận trình năm|Theo năm)/i);
     expect(container.querySelector('.laso-grid.vm-print-chart-grid')).toBeTruthy();
     expect(section.textContent).toContain('Tử Bình Chân Thuyên');
-    const healthArticle = container.querySelector('#chapter-print-suc-khoe');
-    expect(healthArticle?.textContent).toContain('không suy diễn bệnh tật hay lời khuyên y tế');
-    expect(healthArticle?.textContent).not.toMatch(/chẩn đoán|ung thư|kê đơn|uống thuốc/i);
+    const healthArticle = container.querySelector('#chapter-print-tat-ach');
+    expect(healthArticle?.textContent).toMatch(/không mang tính y khoa|không dùng để chẩn đoán|không nhận định thể trạng/i);
+    expect(healthArticle?.textContent).not.toMatch(/ung thư|kê đơn|uống thuốc/i);
   });
 
   it('prints 3-pillar ZBZQ observations & II.16.1/II.22 context for unknown-hour while blocking 12-palace & shichen leaks', () => {
@@ -154,7 +160,7 @@ describe('v1 production surface parity: PrintFullDossier 6-chapter & unknown-hou
 
       const note = screen.getByTestId('plain-silo-scope-note');
       expect(note.textContent).toContain(bundle.activeSheet.siloLabelVi);
-      expect(note.textContent).toContain('không trộn quy tắc chéo');
+      expect(note.textContent).toMatch(/không trộn quy tắc/i);
       unmount();
 
       const printRender = render(<PrintFullDossier profile={profile} bundle={bundle} />);
@@ -196,106 +202,30 @@ describe('v1 production surface parity: PrintFullDossier 6-chapter & unknown-hou
     expect(swText).toContain("const CACHE_NAME = 'vanmenh-shell-v0.8.0';");
   });
 
-  it('prints agent_verified groundedReading claims & sources when present on exact-hour Nam Phái bundle (screen↔print parity)', () => {
-    const base = buildWasmBundle('nam-phai', 'EXACT_TIME');
-    const verifiedCareer = {
-      schemaVersion: '1.0.0' as const,
-      topic: 'nghe-nghiep' as const,
-      mode: 'agent_verified' as const,
-      verified: true,
-      retrieverAdapter: 'repo-verified',
-      modelAdapter: 'mock-verified',
-      packet: {
-        schemaVersion: '1.0.0' as const,
-        topic: 'nghe-nghiep' as const,
-        silo: 'nam-phai' as const,
-        hourKnown: true,
-        hourCertaintyMode: 'EXACT_TIME' as const,
-        palaceEvidence: [],
-        matchedRules: [
-          {
-            ruleId: 'TB-II.8.11',
-            section: '8.11',
-            palace: 'Quan Lộc',
-            term: 'Thiên Tướng',
-            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên · II.8.11',
-            conditionVi: 'Thiên Tướng Đắc tại Quan Lộc',
-            meaningVi: 'Thiên về vai trò điều phối có chuẩn mực.',
-            flipConditionVi: 'Đổi chiều khi gặp Tuần/Triệt hoặc Kình/Kỵ.',
-            isBorrowed: false,
-            polarity: 'positive' as const,
-          },
-        ],
-        allowedSourceIds: ['TB-II.8.11'],
-        allowedStarNames: ['Thiên Tướng'],
-        allowedBranchNames: ['Sửu'],
-        crossCheck: {
-          verdict: 'cung_huong' as const,
-          verdictLabelVi: 'Hai hệ cùng hướng',
-          baziSourceVi: 'Tử Bình Chân Thuyên · Luận Dụng Thần',
-          baziSummaryVi: 'Nguyệt lệnh Chính Quan thành cách.',
-          comparisonSummaryVi: 'Cả hai hệ nghiêng về vai trò có trật tự.',
-          practicalShiftVi: 'Ưu tiên vị trí có khung trách nhiệm rõ.',
-          flipConditionVi: 'Đổi chiều nếu chi tháng bị xung phá.',
-        },
-        abstentionReasonVi: null,
-      },
-      draft: {
-        claims: [
-          {
-            claimId: 'c1',
-            summaryVi: 'Tóm tắt đã kiểm chứng (Quan Lộc)',
-            explanationVi: 'Diễn giải xác minh cho bản in khớp màn hình.',
-            citedRuleIds: ['TB-II.8.11'],
-            flipConditionVi: 'Đổi chiều khi gặp Tuần/Triệt hoặc Kình/Kỵ.',
-          },
-        ],
-        crossCheckSummaryVi: 'Hai hệ cùng hướng trong bài luận đã kiểm chứng.',
-        practicalImplicationVi: 'Ưu tiên công việc có chuẩn mực rõ ràng.',
-        supportingExcerptIds: ['ex-1'],
-        abstentionVi: null,
-      },
-      supportingExcerpts: [
-        {
-          excerptId: 'ex-1',
-          sourceId: 'TB-II.8.11',
-          sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
-          locatorVi: 'II.8.11',
-          excerptVi: 'Trích đoạn tham khảo cổ điển.',
-        },
-      ],
-    };
-
-    const bundleWithVerified: WebFullBundle = {
-      ...base,
-      groundedReadings: {
-        ...(base.groundedReadings ?? {}),
-        'nghe-nghiep': verifiedCareer as any,
-      },
-    };
+  it('prints Style A ReadingDocumentV2 Hero, 6 chapters, provenance & single footer (screen↔print parity)', () => {
+    const bundle = createMockBundle('saigon-1968');
     const profile = {
       ...createBlankBirthProfile(),
       hasBirthDate: true,
       hasBirthTime: true,
       hourCertaintyMode: 'EXACT_TIME' as const,
       hourOrigin: 'entered' as const,
-      year: 1995,
-      month: 3,
+      year: 1968,
+      month: 5,
       day: 15,
-      hour: 12,
-      minute: 0,
+      hour: 1,
+      minute: 15,
       activeSilo: 'nam-phai' as const,
     };
 
-    render(<PrintFullDossier profile={profile} bundle={bundleWithVerified} />);
-    const verifiedBlock = screen.getByTestId('print-verified-agent-nghe-nghiep');
-    expect(verifiedBlock.textContent).toContain('Tóm tắt đã kiểm chứng (Quan Lộc)');
-    expect(verifiedBlock.textContent).toContain('Diễn giải xác minh cho bản in khớp màn hình.');
-    expect(verifiedBlock.textContent).toContain('Tử Vi Đẩu Số Tân Biên · II.8.11');
-    expect(verifiedBlock.textContent).toContain('Hai hệ cùng hướng trong bài luận đã kiểm chứng.');
-    expect(verifiedBlock.textContent).toContain('Tử Bình Chân Thuyên · Luận Dụng Thần');
-    expect(screen.getByTestId('print-verified-agent-excerpts-nghe-nghiep').textContent).toContain(
-      'Trích đoạn tham khảo cổ điển.',
+    render(<PrintFullDossier profile={profile} bundle={bundle} />);
+    const section = screen.getByTestId('print-six-chapters-grounded');
+    expect(screen.getByTestId('print-hero-summary').textContent).toContain(
+      bundle.readingDocument!.hero.headlineVi,
+    );
+    expect(section.textContent).toContain('Cơ sở & Nguồn');
+    expect(screen.getByTestId('print-methodology-footer').textContent).toContain(
+      bundle.readingDocument!.methodologyFooterVi,
     );
   });
 

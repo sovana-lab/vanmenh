@@ -244,43 +244,26 @@ describe('Trạch Nhật Deep-Link Routing (?tab=chon-ngay & #hash&tab=chon-ngay
     vi.restoreAllMocks();
   });
 
-  it('parses ?tab=chon-ngay, /?tab=chon-ngay#<hash>, /#<hash>&tab=chon-ngay, and preserves #hash&step=3&realm=chon-ngay', () => {
+  it('redirects legacy ?tab=chon-ngay safely to Luận giải (bat-mach) while keeping birth profile intact', () => {
     const baseHash = new URL(
       serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3, { realm: 'tu-vi' }),
       'http://localhost/',
     ).hash;
 
-    expect(parseTabOverrideFromUrl('?tab=chon-ngay', '')).toBe('chon-ngay');
-    expect(parseTabOverrideFromUrl('?tab=chon-ngay', baseHash)).toBe('chon-ngay');
-    expect(parseTabOverrideFromUrl('', `${baseHash}&tab=chon-ngay`)).toBe('chon-ngay');
+    // Web v1 prunes Chọn Ngày Tốt from public navigation; legacy ?tab=chon-ngay redirects safely
+    expect(parseTabOverrideFromUrl('?tab=chon-ngay', '')).toBe('bat-mach');
+    expect(parseTabOverrideFromUrl('?tab=chon-ngay', baseHash)).toBe('bat-mach');
+    expect(parseTabOverrideFromUrl('', `${baseHash}&tab=chon-ngay`)).toBe('bat-mach');
     expect(parseTabOverrideFromUrl('', '')).toBeNull();
 
     const fromQueryPlusHash = parseProfileFromUrl(`/?tab=chon-ngay${baseHash}`);
-    expect(fromQueryPlusHash?.realm).toBe('chon-ngay');
     expect(fromQueryPlusHash?.profile.year).toBe(DEMO_PRESETS[0]!.profile.year);
-
-    const fromHashTab = parseProfileFromUrl(`${baseHash}&tab=chon-ngay`);
-    expect(fromHashTab?.realm).toBe('chon-ngay');
-
-    const fromHashRealm = parseProfileFromUrl(
-      new URL(
-        serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3, { realm: 'chon-ngay' }),
-        'http://localhost/',
-      ).hash,
-    );
-    expect(fromHashRealm?.realm).toBe('chon-ngay');
   });
 
-  it('lands directly on Step 3 Chọn Ngày Tốt for /?tab=chon-ngay while keeping plain / on Step 1', async () => {
-    const fetchMock = vi.fn().mockImplementation(async (url: string) => {
-      if (String(url).includes('/api/trach-nhat')) {
-        return new Response(JSON.stringify(SAMPLE_REPORT), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        });
-      }
-      return new Response(JSON.stringify({ ok: false }), {
-        status: 500,
+  it('keeps plain / and legacy /?tab=chon-ngay on Step 1 onboarding without calling /api/trach-nhat in Web v1', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => {
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
         headers: { 'Content-Type': 'application/json' },
       });
     });
@@ -292,13 +275,13 @@ describe('Trạch Nhật Deep-Link Routing (?tab=chon-ngay & #hash&tab=chon-ngay
     expect(screen.getByText(/Lập Lá Số Tử Vi & Bát Tự/i)).toBeTruthy();
     plainRender.unmount();
 
-    // 2. /?tab=chon-ngay lands directly on Step 3 with Chọn Ngày Tốt selected & TrachNhatTab mounted
+    // 2. Legacy /?tab=chon-ngay redirects safely to Studio onboarding without mounting TrachNhatTab
     window.history.replaceState(null, '', '/?tab=chon-ngay');
     render(<App />);
-    await waitFor(() => {
-      expect(screen.getByTestId('trach-nhat-day-2026-06-01')).toBeTruthy();
-    });
-    expect(window.location.search).toBe('');
-    expect(window.location.hash).toContain('realm=chon-ngay');
+    await screen.findByLabelText(/Họ và tên/i, {}, { timeout: 5000 });
+    expect(screen.queryByTestId('trach-nhat-day-2026-06-01')).toBeNull();
+    expect(
+      fetchMock.mock.calls.some(([url]) => String(url).includes('/api/trach-nhat')),
+    ).toBe(false);
   });
 });

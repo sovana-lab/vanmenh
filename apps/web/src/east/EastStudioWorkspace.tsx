@@ -1,11 +1,11 @@
 import { lazy, Suspense } from 'react';
 import { describeBirthHour } from '../lib/textDossier';
-import { ArrowLeft, Compass, Edit3, MessageSquareText, PlusCircle, User } from 'lucide-react';
+import { Compass, Edit3, PlusCircle, User } from 'lucide-react';
 import { InlineStarRatingBar, type FeedbackChartContext } from '../components/FeedbackWidget';
 import { HourSourceCheck } from '../components/HourSourceCheck';
 import type { InspectorTabId } from '../components/studio/LiveReadingInspector';
 import type { StudioTierMode, StudioWorkspaceView } from '../components/studio/StudioShell';
-import type { RectificationAnswerInput } from '../lib/apiClient';
+import { isXrayQueryEnabled, type RectificationAnswerInput } from '../lib/apiClient';
 import type { ReadingModeId } from '../lib/readingPrefs';
 import type {
   ActiveSiloMode,
@@ -24,7 +24,6 @@ import type {
 import { pad2 } from './eastInitialState';
 import type { RectStatusOverride } from './useEastRectification';
 
-const LiveReadingInspector = lazy(() => import('../components/studio/LiveReadingInspector'));
 const PlainReadingView = lazy(() =>
   import('../components/plain-reading/PlainReadingView').then((m) => ({
     default: m.PlainReadingView,
@@ -139,20 +138,14 @@ export function EastStudioWorkspace({
   selectedBranch,
   setSelectedBranch,
   palaceDrawerNonce,
-  inspectorTab,
-  setInspectorTab,
-  isInspectorFocused,
-  setIsInspectorFocused,
   showDualDiff,
   setShowDualDiff,
-  readingMode,
   workspacePrefs,
   shareOpen,
   setShareOpen,
   shareMaskName,
   setShareMaskName,
   copiedUrlToast,
-  copiedDossierToast,
   copiedAiPromptToast,
   feedbackChartContext,
   onUpdateProfile,
@@ -178,18 +171,16 @@ export function EastStudioWorkspace({
   onGoToRectification,
   onToggleSilo,
   onChangeTargetYear,
-  onChangeReadingMode,
-  onOpenGlossary,
   onOpenHopBan,
   onOpenSavedProfiles,
   onOpenPoster,
   onOpenXRay,
   onOpenProfileDialog,
   onCopyShareUrl,
-  onCopyTextDossier,
   onCopyAiMasterPrompt,
 }: EastStudioWorkspaceProps) {
   const birthHour = describeBirthHour(profile);
+  const xrayEnabled = isXrayQueryEnabled();
   return (
     <div className="mx-auto w-full max-w-[1280px] px-2 sm:px-4 py-2">
           {primaryTab === 'cong-cu' && hasRealBirthDate && (
@@ -342,50 +333,8 @@ export function EastStudioWorkspace({
 
           {bundle && hasRealBirthDate && primaryTab !== 'cong-cu' && (
             <div className="vm-screen-workspace">
-              {/* Deep reading sub-views (Hỏi Chuyên Gia / 6 Chương Sâu) */}
-              {isInspectorFocused ? (
-                <div className="mx-auto w-full max-w-[920px] px-2 sm:px-4 py-3 space-y-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <button
-                      type="button"
-                      onClick={() => onSelectStudioTier('plain')}
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3.5 text-sm font-medium text-[var(--ink-deep)] hover:border-[var(--border-strong)] cursor-pointer"
-                    >
-                      <ArrowLeft size={15} aria-hidden="true" />
-                      <span>Quay lại Luận giải</span>
-                    </button>
-                  </div>
-                  <Suspense
-                    fallback={<div className="vm-expert-card">Đang mở phần đọc chuyên sâu...</div>}
-                  >
-                    <LiveReadingInspector
-                      profile={profile}
-                      bundle={bundle}
-                      selectedBranch={selectedBranch}
-                      activeTab={inspectorTab}
-                      isFocused={true}
-                      showFocusToggle={false}
-                      readingMode={readingMode}
-                      onChangeReadingMode={onChangeReadingMode}
-                      onOpenGlossary={onOpenGlossary}
-                      rectAnswers={rectAnswers}
-                      rectStatus={effectiveRectStatus}
-                      copiedDossierToast={copiedDossierToast}
-                      onChangeTab={setInspectorTab}
-                      onToggleFocus={() => setIsInspectorFocused(false)}
-                      onSelectBranch={(b) => {
-                        setSelectedBranch(b);
-                        setInspectorTab('cung');
-                      }}
-                      onCopyDossier={onCopyTextDossier}
-                      onGoToRectification={onGoToRectification}
-                      onOpenXRay={onOpenXRay}
-                      onChangeTargetYear={onChangeTargetYear}
-                    />
-                  </Suspense>
-                </div>
-              ) : studioTier === 'plain' ? (
-                /* TIER 1 (DEFAULT): Plain-Vietnamese Focus Mode */
+              {studioTier === 'plain' ? (
+                /* TIER 1 (DEFAULT): Style A Continuous 6-Chapter Reading or DateReading */
                 <Suspense
                   fallback={<div className="mx-auto w-full max-w-[760px] px-4 py-8 text-sm text-[var(--ink-muted)]">Đang mở bản đọc dễ hiểu...</div>}
                 >
@@ -482,7 +431,9 @@ export function EastStudioWorkspace({
                       gender={profile.gender}
                       sheet={bundle.activeSheet}
                       temporal={bundle.temporal}
+                      readingDocument={bundle.readingDocument}
                       provenanceChips={bundle.allProvenanceChips}
+                      showScholarlyXRay={xrayEnabled}
                       consensusMode={bundle.consensusMode}
                       hasSihuaFork={bundle.hasSihuaFork}
                       forkedStars={bundle.forkedStars}
@@ -504,30 +455,9 @@ export function EastStudioWorkspace({
                       onChangeTargetYear={onChangeTargetYear}
                       onSelectBranch={(b) => setSelectedBranch(b)}
                       onPrint={() => window.print()}
-                      onOpenPoster={onOpenPoster}
-                      onOpenShare={() => setShareOpen(true)}
-                      onOpenXRay={onOpenXRay}
-                      shareOpen={shareOpen}
-                      shareMaskName={shareMaskName}
-                      copiedUrlToast={copiedUrlToast}
-                      copiedAiPromptToast={copiedAiPromptToast}
-                      onToggleShareMask={setShareMaskName}
-                      onCopyShareUrl={onCopyShareUrl}
-                      onCopyAiPrompt={onCopyAiMasterPrompt}
+                      onOpenXRay={xrayEnabled ? onOpenXRay : undefined}
                       onEditProfile={() => onOpenProfileDialog('edit')}
                     />
-
-                    {/* Subtle Deep Reading Actions below 12-Palace Board */}
-                    <div className="vm-print-hide flex flex-wrap items-center justify-center gap-2.5 pt-2">
-                      <button
-                        type="button"
-                        onClick={() => onSelectStudioView('hoi-chuyen-gia')}
-                        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] px-4 text-sm font-medium text-[var(--ink-deep)] hover:border-[var(--border-strong)] cursor-pointer"
-                      >
-                        <MessageSquareText size={15} aria-hidden="true" className="text-[var(--astral-gold-ink)]" />
-                        <span>Hỏi Chuyên Gia</span>
-                      </button>
-                    </div>
 
                     <InlineStarRatingBar
                       className="mt-3"

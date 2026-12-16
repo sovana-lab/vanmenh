@@ -113,8 +113,7 @@ async function assertDesktopBoardTargets(page, label) {
     toolbar.getByRole('button', { name: 'Đại Vận', exact: true }),
     toolbar.getByTestId('toggle-all-stars-btn'),
     toolbar.getByRole('button', { name: 'Sửa thông tin lá số', exact: true }),
-    toolbar.getByTestId('toolbar-poster-btn'),
-    toolbar.getByTestId('toolbar-share-btn'),
+    // Web v1 intentionally hides Poster PNG and Share buttons on the chart toolbar.
     toolbar.getByTestId('chart-customize-trigger'),
     page.getByTestId('ngu-hanh-legend').getByRole('button', { name: /^10 Đại Vận/ }),
   ];
@@ -207,17 +206,15 @@ async function assertAnnualCurrentMonth(browser, baseUrl) {
     await page.getByTestId('studio-mobile-nav').getByRole('tab', { name: 'Công cụ', exact: true }).click();
     const menu = page.getByRole('dialog').filter({ hasText: 'Công cụ mở rộng' });
     await menu.getByRole('button', { name: /^Bát Tự/ }).waitFor({ state: 'visible' });
-    assert.equal(await menu.getByRole('button', { name: /Xem theo năm|Hợp Bàn|Chọn ngày|MCP|6 Chương/ }).count(), 0);
-    await page.goto(baseUrl + '/vi/east' + hash.replace(/realm=[^&]+/, 'realm=tong-quan'));
-    await page.reload();
-    const panel = page.getByTestId('plain-highlight-months');
-    await panel.getByText(/Tháng hiện tại.*Tháng 11 ÂL/i).waitFor({ state: 'visible', timeout: 12_000 });
-    await assertNoOverflow(page, 'mobile-390:annual');
-    await assertNoCriticalAxe(page, 'mobile-390:annual');
-    await page.getByTestId('annual-year-pill-2027').click();
-    await page.getByTestId('custom-year-badge').waitFor({ state: 'visible', timeout: 12_000 });
-    assert.equal(await panel.getByText(/Tháng hiện tại/i).count(), 0);
-    console.log('[PASS] Annual reading: Vietnam lunar month 11 on 14 Dec 2026, no current-month label in 2027');
+    await menu.getByRole('button', { name: /^Hợp bàn/ }).waitFor({ state: 'visible' });
+    await menu.getByRole('button', { name: /^Khảo giờ sinh/ }).waitFor({ state: 'visible' });
+    assert.equal(await menu.getByRole('button', { name: /Chọn ngày|Hỏi Chuyên Gia|Gieo Quẻ|6 Chương/i }).count(), 0);
+    // Web v1: legacy realm=tong-quan redirects safely to Style A Luận giải.
+    await page.goto(baseUrl + '/vi/east' + hash.replace(/realm=[^&]+/, 'realm=tong-quan'), { waitUntil: 'networkidle' });
+    await page.getByTestId('plain-reading-view').waitFor({ state: 'visible', timeout: 12_000 });
+    await assertNoOverflow(page, 'mobile-390:legacy-redirect');
+    await assertNoCriticalAxe(page, 'mobile-390:legacy-redirect');
+    console.log('[PASS] Mobile 390: 7-surface tools menu and safe legacy URL redirect');
   } finally {
     await context.close();
   }
@@ -265,21 +262,22 @@ async function assertContextReadings(browser, baseUrl) {
       await page.goto(baseUrl + '/vi/east#' + hash);
       await page.reload();
       const result = [];
-      for (const [topic, palace, citation] of topics) {
-        const card = page.getByTestId('plain-life-card-' + topic);
-        await card.waitFor({ state: 'visible', timeout: 12_000 });
-        result.push(await card.innerText());
-        await card.getByTestId('life-card-basis-toggle').click();
-        const basis = await card.getByTestId('life-card-basis-content').innerText();
-        assert.ok(basis.includes(palace) && basis.includes(citation), basis);
+      for (const [chapterId, citation] of topics) {
+        const chapter = page.getByTestId('continuous-chapter-' + chapterId);
+        await chapter.waitFor({ state: 'visible', timeout: 12_000 });
+        result.push(await chapter.innerText());
+        const drawer = chapter.getByTestId('chapter-provenance-' + chapterId);
+        await drawer.locator('> summary').click();
+        const basis = await drawer.innerText();
+        assert.ok(basis.includes(citation), basis);
       }
       return result;
     }
     const [workA, loveA] = await read({ day: 24, month: 1, hour: 8,
-      topics: [['su-nghiep', 'Quan Lộc (Sửu)', '8.11'], ['tinh-cam', 'Phu Thê (Mùi)', '14.1']] });
-    const [workB] = await read({ day: 15, month: 5, hour: 20, topics: [['su-nghiep', 'Quan Lộc (Hợi)', '8.11']] });
-    const [pairA] = await read({ day: 15, month: 5, hour: 4, topics: [['tinh-cam', 'Phu Thê (Sửu)', '14.2']] });
-    const [pairB] = await read({ day: 15, month: 5, hour: 16, topics: [['su-nghiep', 'Quan Lộc (Sửu)', '8.2']] });
+      topics: [['nghe', '8.11'], ['tinh-cam', '14.1']] });
+    const [workB] = await read({ day: 15, month: 5, hour: 20, topics: [['nghe', '8.11']] });
+    const [pairA] = await read({ day: 15, month: 5, hour: 4, topics: [['tinh-cam', '14.2']] });
+    const [pairB] = await read({ day: 15, month: 5, hour: 16, topics: [['nghe', '8.2']] });
     assert.notEqual(workA, workB);
     assert.notEqual(workA, loveA);
     assert.notEqual(pairA, pairB);
@@ -347,16 +345,15 @@ async function main() {
         await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'pc-1440-landing.png'), fullPage: false });
       }
 
-      // 2. Tier 1 (Default Plain-Vietnamese Focus Mode)
+      // 2. Tier 1 (Default Style A 6-Chapter Reading)
       await page.goto(`${baseUrl}/vi/east${DEMO_PROFILE_HASH}`, { waitUntil: 'networkidle' });
       const plain = page.getByTestId('plain-reading-view');
       await plain.waitFor({ state: 'visible', timeout: 15_000 });
-      assert.equal(await plain.getByRole('button', { name: 'Đọc Bát Tự', exact: true }).count(), 1);
-      assert.equal(await plain.getByRole('button', { name: /Xem theo năm|Trạch Nhật|Chia sẻ|Hợp Bàn|Lục Hào|Đọc 6 Chương/i }).count(), 0);
-      assert.equal(await plain.getByTestId('plain-primary-focus').count(), 0);
+      assert.equal(await plain.getByRole('button', { name: 'Xem Bát Tự', exact: true }).count(), 1);
+      assert.equal(await plain.getByRole('button', { name: /Xem theo năm|Trạch Nhật|Chia sẻ|Lục Hào|Đọc 6 Chương/i }).count(), 0);
+      assert.ok((await plain.locator('details').count()) <= 6, `${vp.name}: Style A must have <= 6 provenance drawers`);
       assert.equal(await page.locator('[data-testid="studio-left-rail"]').count(), 0, `${vp.name}: left rail must not exist`);
       assert.equal(await page.locator('[data-testid="astrolabe-grid"]').count(), 0, `${vp.name}: astrolabe grid must be hidden in Tier 1`);
-      assert.equal(await page.locator('[data-testid="plain-scholarly-content"]').count(), 0, `${vp.name}: scholarly basis hidden by default`);
       await assertNoOverflow(page, `${vp.name}:tier1`);
       await assertNoCriticalAxe(page, `${vp.name}:tier1`);
       if (!vp.isMobile) await assertDesktopStudioTargets(page, `${vp.name}:studio-topbar`);
@@ -364,21 +361,13 @@ async function main() {
         await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'pc-1440-tier1-plain.png'), fullPage: true });
       }
 
-      // 3. Read the inline topic and open its evidence.
-      const lifeCard = page.getByTestId('plain-life-card-su-nghiep');
-      assert.equal(await lifeCard.getByText(/Nên ưu tiên|Nên tránh/).count(), 0);
-      const legacyToggle = lifeCard.getByTestId('life-card-basis-toggle');
-      if (await legacyToggle.count() > 0) {
-        await legacyToggle.click();
-        await lifeCard.getByTestId('life-card-basis-content').waitFor({ state: 'visible' });
-      } else {
-        const details = lifeCard.locator('details').filter({ hasText: /cơ sở Quan Lộc|nguồn Quan Lộc|cơ sở đối chiếu Bát Tự/i }).first();
-        const summary = details.locator('> summary');
-        await summary.waitFor({ state: 'visible', timeout: 10_000 });
-        await summary.click();
-        await details.locator('p').first().waitFor({ state: 'visible', timeout: 5_000 });
-        assert.ok((await details.innerText()).trim().length > 40, `${vp.name}: career evidence disclosure must not be empty`);
-      }
+      // 3. Open the single provenance drawer on chapter Nghề
+      const careerChapter = page.getByTestId('continuous-chapter-nghe');
+      const details = careerChapter.getByTestId('chapter-provenance-nghe');
+      const summary = details.locator('> summary');
+      await summary.waitFor({ state: 'visible', timeout: 10_000 });
+      await summary.click();
+      assert.ok((await details.innerText()).trim().length > 40, `${vp.name}: career provenance drawer must not be empty`);
       await assertNoOverflow(page, `${vp.name}:life-card`);
       await assertNoCriticalAxe(page, `${vp.name}:life-card`);
 
@@ -408,17 +397,12 @@ async function main() {
       await page.waitForSelector('[data-testid="palace-scholarly-layer"]', { timeout: 5000 });
       await page.getByRole('button', { name: 'Đóng ngăn giải nghĩa cung' }).click();
 
-      if (!vp.isMobile) {
-        await page.getByTestId('studio-board-workspace').getByRole('button', { name: 'Hỏi Chuyên Gia', exact: true }).click();
-        const inspector = page.getByTestId('reading-inspector');
-        for (const id of ['reading-mode-plain-btn', 'reading-mode-expert-btn', 'inspector-glossary-btn']) {
-          const target = inspector.getByTestId(id);
-          await target.waitFor({ state: 'visible', timeout: 12_000 });
-          const box = await target.boundingBox();
-          assert.ok(box && box.width >= 44 && box.height >= 44, id + ' target below 44×44: ' + JSON.stringify(box));
-        }
-        await assertNoOverflow(page, `${vp.name}:expert-header`);
-      }
+      // Web v1 intentionally hides Hỏi Chuyên Gia below the 12-Palace board.
+      assert.equal(
+        await page.getByTestId('studio-board-workspace').getByRole('button', { name: 'Hỏi Chuyên Gia', exact: true }).count(),
+        0,
+        `${vp.name}: Web v1 must hide Hỏi Chuyên Gia button below 12-palace board`,
+      );
 
       assert.equal(
         consoleErrors.length,

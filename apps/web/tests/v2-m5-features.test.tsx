@@ -719,10 +719,10 @@ describe('V2-M5 Feature 3: Lục Hào Journal Storage, Validation & Security', (
     expect(persisted[0]!.outcomeNote).toBe('KPI online=50%, Chi nhánh A <B, C> D');
   });
 
-  it('pins lazy LiuyaoJournalPanel component identity inside BaziLiuyaoPanel so parent re-renders never wipe unsaved note drafts', async () => {
+  it('decouples LiuyaoJournalPanel from BaziLiuyaoPanel in Web v1 while preserving LiuyaoJournalPanel draft state across parent re-renders', () => {
     const liuyao = makeMockLiuyao();
     const bazi = makeMockBazi();
-    render(
+    const { unmount } = render(
       <LazyMotion features={domAnimation} strict>
         <MotionConfig reducedMotion="always">
           <BaziLiuyaoPanel
@@ -737,21 +737,25 @@ describe('V2-M5 Feature 3: Lục Hào Journal Storage, Validation & Security', (
       </LazyMotion>,
     );
 
-    // Wait for lazy chunk to resolve and save an entry
-    const saveBtn = await screen.findByRole('button', { name: /Lưu quẻ vào nhật ký/i });
-    fireEvent.click(saveBtn);
+    // Web v1 renders standalone Tứ Trụ Bát Tự without Lục Hào UI
+    expect(screen.getByTestId('bazi-standalone-panel')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Lưu quẻ vào nhật ký/i })).toBeNull();
+    unmount();
 
-    // Type an unsaved note draft inside LiuyaoJournalPanel
+    // LiuyaoJournalPanel directly still preserves unsaved note drafts across parent re-renders
+    const { rerender } = render(
+      <LiuyaoJournalPanel liuyao={liuyao} castMode="coin-cast" inquiryTopic="Câu hỏi 1" />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Lưu quẻ vào nhật ký/i }));
+
     const noteArea = screen.getByLabelText(/Ghi chú kết quả nghiệm lý/i) as HTMLTextAreaElement;
     fireEvent.change(noteArea, { target: { value: 'Bản nháp chưa lưu phải giữ nguyên' } });
     expect(noteArea.value).toBe('Bản nháp chưa lưu phải giữ nguyên');
 
-    // Trigger parent BaziLiuyaoPanel re-render (changing #liuyao-question-input state)
-    const topicInput = document.getElementById('liuyao-question-input') as HTMLInputElement;
-    expect(topicInput).toBeTruthy();
-    fireEvent.change(topicInput, { target: { value: 'Cập nhật câu hỏi làm cha re-render' } });
+    rerender(
+      <LiuyaoJournalPanel liuyao={liuyao} castMode="coin-cast" inquiryTopic="Cập nhật câu hỏi làm cha re-render" />,
+    );
 
-    // Unsaved draft inside LiuyaoJournalPanel MUST survive (no unmount/remount element-type flip!)
     const noteAreaAfter = screen.getByLabelText(/Ghi chú kết quả nghiệm lý/i) as HTMLTextAreaElement;
     expect(noteAreaAfter.value).toBe('Bản nháp chưa lưu phải giữ nguyên');
   });
@@ -832,7 +836,7 @@ describe('V2-M5 Feature 3: Lục Hào Journal Storage, Validation & Security', (
     }
   });
 
-  it('recovers cleanly from a render-time React.lazy chunk failure on ErrorBoundary reset without hard page reload', async () => {
+  it('renders BaziLiuyaoPanel safely inside an ErrorBoundary with zero Lục Hào lazy-chunk dependency on Web v1', () => {
     class RecoverableErrorBoundary extends Component<
       { children: ReactNode },
       { hasError: boolean }
@@ -848,79 +852,34 @@ describe('V2-M5 Feature 3: Lục Hào Journal Storage, Validation & Security', (
 
       override render() {
         if (this.state.hasError) {
-          return (
-            <div role="alert">
-              <span>Chunk failed</span>
-              <button
-                type="button"
-                onClick={() => this.setState({ hasError: false })}
-              >
-                Thử tải lại nhật ký
-              </button>
-            </div>
-          );
+          return <div role="alert">Chunk failed</div>;
         }
         return this.props.children;
       }
     }
 
-    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    let importAttempts = 0;
+    const liuyao = makeMockLiuyao();
+    const bazi = makeMockBazi();
 
-    try {
-      const actualJournalMod = await vi.importActual<
-        typeof import('../src/components/LiuyaoJournalPanel')
-      >('../src/components/LiuyaoJournalPanel');
+    render(
+      <LazyMotion features={domAnimation} strict>
+        <MotionConfig reducedMotion="always">
+          <RecoverableErrorBoundary>
+            <BaziLiuyaoPanel
+              bazi={bazi}
+              liuyao={liuyao}
+              castMode="coin-cast"
+              onCastMaiHoa={() => {}}
+              onCastThreeCoins={() => {}}
+              mode="stacked"
+            />
+          </RecoverableErrorBoundary>
+        </MotionConfig>
+      </LazyMotion>,
+    );
 
-      vi.resetModules();
-      vi.doMock('../src/components/LiuyaoJournalPanel', () => {
-        importAttempts += 1;
-        if (importAttempts === 1) {
-          throw new Error('Simulated transient chunk failure');
-        }
-        return actualJournalMod;
-      });
-
-      const { BaziLiuyaoPanel: FreshBaziLiuyaoPanel } = await import(
-        '../src/components/BaziLiuyaoPanel'
-      );
-
-      const liuyao = makeMockLiuyao();
-      const bazi = makeMockBazi();
-
-      render(
-        <LazyMotion features={domAnimation} strict>
-          <MotionConfig reducedMotion="always">
-            <RecoverableErrorBoundary>
-              <FreshBaziLiuyaoPanel
-                bazi={bazi}
-                liuyao={liuyao}
-                castMode="coin-cast"
-                onCastMaiHoa={() => {}}
-                onCastThreeCoins={() => {}}
-                mode="stacked"
-              />
-            </RecoverableErrorBoundary>
-          </MotionConfig>
-        </LazyMotion>,
-      );
-
-      // First render hits simulated chunk failure -> caught by ErrorBoundary
-      const retryBtn = await screen.findByRole('button', { name: /Thử tải lại nhật ký/i });
-      expect(importAttempts).toBe(1);
-
-      // Clicking Recover resets ErrorBoundary and remounts BaziLiuyaoPanel -> fresh lazyJournalComponent retries & succeeds!
-      fireEvent.click(retryBtn);
-
-      await waitFor(() => {
-        expect(screen.getByText(/Nhật Ký Gieo Quẻ Nghiệm Lý/i)).toBeTruthy();
-      });
-      expect(importAttempts).toBe(2);
-      expect(screen.queryByRole('button', { name: /Thử tải lại nhật ký/i })).toBeNull();
-    } finally {
-      vi.doUnmock('../src/components/LiuyaoJournalPanel');
-      vi.resetModules();
-      consoleErrorSpy.mockRestore();
-    }
+    expect(screen.getByTestId('bazi-standalone-panel')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText(/Nhật Ký Gieo Quẻ Nghiệm Lý/i)).toBeNull();
   });
 });

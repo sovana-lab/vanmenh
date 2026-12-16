@@ -8,32 +8,50 @@ export function readDestination(search: string, hash: string): Destination {
   const query = new URLSearchParams(search);
   const data = new URLSearchParams(hash.replace(/^#/, ''));
   const raw = query.get('tab') || data.get('view') || data.get('tab');
-  const value = raw || (data.get('step') === '2' || query.get('step') === '2'
-    ? 'khao-gio' : query.get('realm') || data.get('realm'));
+  const value =
+    raw ||
+    (data.get('step') === '2' || query.get('step') === '2'
+      ? 'khao-gio'
+      : query.get('realm') || data.get('realm'));
   switch (value) {
+    case 'plain':
+    case 'chung':
+    case 'la-so':
+    case 'hop-ban':
+    case 'khao-gio':
+    case 'bat-tu':
+      return value;
     case 'tong-quan':
-      return (query.get('sub') || data.get('sub')) === 'chuyen-gia' ? 'sau-chuong' : 'tong-quan';
-    case 'plain': case 'chung': case 'la-so': case 'cung': case 'sau-chuong':
-    case 'hoi-chuyen-gia': case 'chon-ngay': case 'hop-ban': case 'khao-gio':
-    case 'bat-tu': case 'gieo-que': return value;
-    case 'bat-mach': return 'tong-quan';
-    case 'chuyen-gia': return 'sau-chuong';
+    case 'bat-mach':
+    case 'chuyen-gia':
+    case 'sau-chuong':
+    case 'cung':
+    case 'hoi-chuyen-gia':
+    case 'chon-ngay':
+    case 'gieo-que':
+      // Web v1: hidden legacy views redirect safely to Luận giải.
+      return 'plain';
     default: {
       const { toolSubTab } = parsePrimaryTabAndSubView(search, hash);
-      return toolSubTab === 'bazi-liuyao' ? 'bat-tu' : toolSubTab ?? 'plain';
+      if (toolSubTab === 'bazi-liuyao') return 'bat-tu';
+      if (toolSubTab === 'hop-ban' || toolSubTab === 'khao-gio') return toolSubTab;
+      return 'plain';
     }
   }
 }
 
 export function studioState(view: Destination) {
-  const panel = view === 'bat-tu' || view === 'gieo-que' ? 'bazi-liuyao'
-    : view === 'chon-ngay' || view === 'hop-ban' || view === 'khao-gio' ? view : null;
-  const inspector = view === 'tong-quan' || view === 'cung' || view === 'sau-chuong' || view === 'hoi-chuyen-gia' ? view : null;
+  const panel =
+    view === 'bat-tu'
+      ? 'bazi-liuyao'
+      : view === 'hop-ban' || view === 'khao-gio'
+        ? view
+        : null;
   return {
-    primaryTab: panel ? 'cong-cu' : inspector ? 'tong-quan' : 'la-so',
-    toolSubTab: panel ?? 'hoi-chuyen-gia',
-    inspectorTab: inspector ?? 'tong-quan',
-    isInspectorFocused: !!inspector,
+    primaryTab: panel ? 'cong-cu' : 'la-so',
+    toolSubTab: panel ?? 'bazi-liuyao',
+    inspectorTab: 'tong-quan' as InspectorTabId,
+    isInspectorFocused: false,
     studioTier: view === 'la-so' ? 'board' : 'plain',
   } as const;
 }

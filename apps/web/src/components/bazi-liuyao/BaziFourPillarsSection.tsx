@@ -19,7 +19,7 @@ import {
 import { BaziStrengthSection } from './BaziStrengthSection';
 
 export interface BaziMissingPromptProps {
-  mode: 'realm5' | 'stacked';
+  mode: 'realm5' | 'stacked' | 'bazi-only';
   onOpenCalibration?: () => void;
   onSwitchToLiuyao: () => void;
 }

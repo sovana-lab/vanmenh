@@ -94,21 +94,22 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
     vi.restoreAllMocks();
   });
 
-  it('resolves legacy URL deep links (?tab=..., #realm=..., step=2) cleanly into 3-tab structure', () => {
+  it('resolves Web v1 URL deep links and redirects legacy hidden tabs (?tab=chon-ngay, ?tab=hoi-chuyen-gia, ?tab=chuyen-gia) safely to Luận giải', () => {
+    // Web v1 prunes Chọn Ngày Tốt, 6 Chương Sâu, Hỏi Chuyên Gia -> redirect safely to Luận giải
     expect(parsePrimaryTabAndSubView('?tab=chon-ngay')).toEqual({
-      primaryTab: 'cong-cu',
-      toolSubTab: 'chon-ngay',
+      primaryTab: 'tong-quan',
+      overviewSubView: 'bat-mach',
     });
     expect(parsePrimaryTabAndSubView('?tab=chuyen-gia')).toEqual({
       primaryTab: 'tong-quan',
-      overviewSubView: 'chuyen-gia',
+      overviewSubView: 'bat-mach',
     });
     expect(parsePrimaryTabAndSubView('?tab=la-so')).toEqual({
       primaryTab: 'la-so',
     });
     expect(parsePrimaryTabAndSubView('?tab=hoi-chuyen-gia')).toEqual({
-      primaryTab: 'cong-cu',
-      toolSubTab: 'hoi-chuyen-gia',
+      primaryTab: 'tong-quan',
+      overviewSubView: 'bat-mach',
     });
     expect(parsePrimaryTabAndSubView('', '#realm=khao-gio')).toEqual({
       primaryTab: 'cong-cu',
@@ -128,9 +129,9 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
     });
   });
 
-  it('renders Studio v5 4-tab mobile bottom nav (Lá Số, Luận Giải, Công Cụ, Hồ Sơ), honors ?tab= deep links, and exposes 44px footer feedback link', async () => {
+  it('renders Studio v5 4-tab mobile bottom nav (Luận giải, 12 Cung, Công cụ, Hồ sơ), honors ?tab=bat-tu deep link, and exposes 44px footer feedback link', async () => {
     stubDefaultAppGlobals();
-    window.history.replaceState(null, '', '/?tab=chon-ngay');
+    window.history.replaceState(null, '', '/?tab=bat-tu');
     render(<App />);
 
     const mobileTabs = await waitFor(() => {
@@ -148,7 +149,7 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
     ]);
     expect(mobileTabs[2]!.getAttribute('aria-selected')).toBe('true');
 
-    expect(new URLSearchParams(location.hash.slice(1)).get('view')).toBe('chon-ngay');
+    expect(new URLSearchParams(location.hash.slice(1)).get('view')).toBe('bat-tu');
 
     // Footer feedback button opens in-app feedback modal (no external GitHub redirect)
     const feedbackBtn = screen.getByTestId('footer-feedback-link') as HTMLButtonElement;

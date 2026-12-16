@@ -2,10 +2,13 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { WebFullBundle } from '../src/types/viewModels';
 
 let computeServerChartBundle: any;
+let buildReadingDocumentForBundle: any;
 beforeAll(async () => {
   const bundleModule = new URL('../../../api/_lib/bundle.ts', import.meta.url).pathname;
+  const readingModule = new URL('../../../api/_lib/readingEvidenceBuilder.ts', import.meta.url).pathname;
   const dataModule = new URL('../../../api/_lib/data.ts', import.meta.url).pathname;
   ({ computeServerChartBundle } = await import(/* @vite-ignore */ bundleModule));
+  ({ buildReadingDocumentForBundle } = await import(/* @vite-ignore */ readingModule));
   await (await import(/* @vite-ignore */ dataModule)).ensureServerDataReady();
 });
 function chart(hour: number, minute = 0): WebFullBundle {
@@ -16,7 +19,11 @@ function chart(hour: number, minute = 0): WebFullBundle {
     lockedShichenBranch:null, careerCategory:'engineering_tech' as const };
   const result = computeServerChartBundle({birthInput, customCoinLines:null, inquiryNowMs:Date.UTC(2026,0,1), rectAnswers:[], rectStatus:null});
   if (!result.ok) throw new Error(result.message);
-  return result.bundle as WebFullBundle;
+  const readingDocument = buildReadingDocumentForBundle(result.bundle, undefined, {
+    hourCertaintyMode: birthInput.hourCertaintyMode,
+    targetYear: birthInput.targetYear,
+  });
+  return { ...result.bundle, readingDocument } as WebFullBundle;
 }
 const palaceChi = (bundle: WebFullBundle, name: string) =>
   bundle.activeSheet.palacesByBranch.find((p) => p.palaceName === name)?.branchVi;
@@ -44,12 +51,15 @@ describe('candidate birth time comparison from synthetic WASM charts', () => {
     expect(phuThe.second.cungChi).toBe(palaceChi(late, 'Phu Thê'));
 
     expect(quanLoc.first.evidence).toEqual([]);
-    expect(quanLoc.second.evidence.map((e) => `${e.section}|${e.condition}`)).toContain('8.22|Thiên Mã tọa thủ tại Tỵ');
-    expect(quanLoc.second.evidence.find((e) => e.section === '8.22')?.source).toContain('mục 8.22.');
+    const rule822 = quanLoc.second.evidence.find((e) => e.section === 'II.8.22' || e.section === '8.22');
+    expect(rule822).toBeTruthy();
+    expect(rule822?.term).toContain('Thiên Mã');
+    expect(rule822?.condition).toMatch(/Tỵ/);
+    expect(rule822?.source).toMatch(/8\.22/);
     expect(quanLoc.evidenceStatus).toBe('missing');
 
-    expect(phuThe.first.evidence.map((e) => e.section)).toContain('14.3');
-    expect(phuThe.second.evidence.map((e) => e.section)).toContain('14.25');
+    expect(phuThe.first.evidence.some((e) => e.section === 'II.14.3' || e.section === '14.3')).toBe(true);
+    expect(phuThe.second.evidence.some((e) => e.section === 'II.14.25' || e.section === '14.25')).toBe(true);
     expect(phuThe.evidenceStatus).toBe('differs');
 
     expect(result.bazi.dayPillar.first).toBe(pillar(early, 2));

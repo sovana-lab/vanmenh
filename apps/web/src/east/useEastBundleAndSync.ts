@@ -2,6 +2,7 @@ import { readDestination, type Destination } from './studioDestination';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   fetchChartBundle,
+  isXrayQueryEnabled,
   toBirthInputPayload,
   type RectificationAnswerInput,
 } from '../lib/apiClient';
@@ -202,7 +203,8 @@ export function useEastBundleAndSync({
     if (route !== 'studio' || !hasCast || (!hasRealBirthDate && !isStandaloneToolView)) return;
     const fragment = hasRealBirthDate ? serializeProfileToUrl(profile, 3, { realm }).split('#')[1]
       : 'step=3&realm=' + realm;
-    const next = EAST_STUDIO_PATH + '#' + fragment + '&view=' + destination;
+    const xrayQuery = isXrayQueryEnabled() ? '?xray=1' : '';
+    const next = EAST_STUDIO_PATH + xrayQuery + '#' + fragment + '&view=' + destination;
     const existing = new URLSearchParams(location.hash.slice(1)).get('view');
     if (existing && existing !== destination) window.history.pushState(null, '', next);
     else window.history.replaceState(null, '', next);

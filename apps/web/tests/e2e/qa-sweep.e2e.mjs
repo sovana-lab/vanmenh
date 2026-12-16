@@ -199,50 +199,50 @@ async function selectLocation(page, query) {
   await opt.click();
 }
 
+// Web v1 Studio navigation (7 core surfaces: Luận giải, 12 Cung, Bát Tự, Hợp bàn, Khảo giờ sinh, Hồ sơ+Từ điển, /agents)
 async function navigateWorkspaceView(page, isDesktop, viewId, baseUrl) {
+  if (viewId === 'agents') {
+    await page.goto(`${baseUrl}/agents`, { waitUntil: 'networkidle' });
+    return;
+  }
   if (isDesktop) {
+    if (viewId === 'la-so') {
+      await page.getByTestId('studio-tier-board-btn').click();
+      return;
+    }
+    if (viewId === 'luan-giai') {
+      await page.getByTestId('studio-tier-plain-btn').click();
+      return;
+    }
+    await page.getByTestId('studio-tools-menu-btn').click();
+    const menu = page.getByRole('dialog').filter({ hasText: 'Công cụ mở rộng' });
     const labelMap = {
-      'la-so': 'Tinh Bàn & Luận Giải',
-      'bat-tu': 'Bát Tự & Lục Hào',
-      'hop-ban': 'Hợp Bàn 2 Lá Số',
-      'chon-ngay': 'Trạch Nhật',
-      'khao-gio': 'Khảo Giờ Sinh',
-      agents: 'AI Agents / MCP',
+      'bat-tu': /^Bát Tự/,
+      'hop-ban': /^Hợp bàn/,
+      'khao-gio': /^Khảo giờ sinh/,
     };
-    const rail = page.locator('[data-testid="studio-left-rail"]');
-    const btn = rail.getByRole('button', { name: labelMap[viewId], exact: true }).first();
-    await btn.waitFor({ state: 'visible', timeout: 8_000 });
-    await btn.click();
+    await menu.getByRole('button', { name: labelMap[viewId] }).first().click();
     return;
   }
 
   const mobileNav = page.locator('[data-testid="studio-mobile-nav"]');
   if (viewId === 'la-so') {
-    await mobileNav.getByRole('tab', { name: 'Lá Số', exact: true }).click();
+    await mobileNav.getByRole('tab', { name: '12 Cung', exact: true }).click();
     return;
   }
   if (viewId === 'luan-giai') {
-    await mobileNav.getByRole('tab', { name: 'Luận Giải', exact: true }).click();
-    return;
-  }
-  if (viewId === 'agents') {
-    await page.goto(`${baseUrl}/agents`, { waitUntil: 'networkidle' });
+    await mobileNav.getByRole('tab', { name: 'Luận giải', exact: true }).click();
     return;
   }
 
-  await mobileNav.getByRole('tab', { name: 'Công Cụ', exact: true }).click();
-  const subLabelMap = {
-    'bat-tu': /Bát Tự & Lục Hào/i,
-    'hop-ban': /Hợp Bàn & Lưu Trữ/i,
-    'chon-ngay': /Chọn Ngày Tốt/i,
-    'khao-gio': /Khảo Giờ Sinh/i,
+  await mobileNav.getByRole('tab', { name: 'Công cụ', exact: true }).click();
+  const menu = page.getByRole('dialog').filter({ hasText: 'Công cụ mở rộng' });
+  const labelMap = {
+    'bat-tu': /^Bát Tự/,
+    'hop-ban': /^Hợp bàn/,
+    'khao-gio': /^Khảo giờ sinh/,
   };
-  const subTab = page
-    .locator('[role="tablist"][aria-label="Công cụ chuyên sâu và tiện ích"] [role="tab"]')
-    .filter({ hasText: subLabelMap[viewId] })
-    .first();
-  await subTab.waitFor({ state: 'visible', timeout: 8_000 });
-  await subTab.click();
+  await menu.getByRole('button', { name: labelMap[viewId] }).first().click();
 }
 
 async function probeApiAndAgentsEndpoints(baseUrl) {
@@ -343,6 +343,14 @@ async function runViewportSweep(browser, baseUrl, vpName, viewport, hasTouch, tm
     await selectLocation(page, 'Hà Nội');
     await page.getByRole('button', { name: /^Lập lá số$/i }).click();
 
+    // Lands on Tier 1 Style A Luận giải first
+    const plain = page.locator('[data-testid="plain-reading-view"]').first();
+    await plain.waitFor({ state: 'visible', timeout: 15_000 });
+    assert.ok((await plain.locator('details').count()) <= 6, 'Expected <= 6 provenance drawers in Style A');
+    await inspectHorizontalOverflow(page, `${vpName}:studio-plain-reading`);
+
+    // Switch to 12 Cung board for VCD & 3-school checks
+    await navigateWorkspaceView(page, isDesktop, 'la-so', baseUrl);
     const grid = page.locator('[data-testid="astrolabe-grid"]').first();
     await grid.waitFor({ state: 'visible', timeout: 15_000 });
     assert.equal(await grid.locator('.laso-palace[role="button"]').count(), 12, 'Expected 12 palaces');
@@ -393,18 +401,11 @@ async function runViewportSweep(browser, baseUrl, vpName, viewport, hasTouch, tm
     }
     summary.flows['schools-3'] = 'PASS';
 
-    // 4) Daily Briefing ("Hôm Nay Của Bạn") + Theme Toggle
-    currentFlow = 'daily-briefing-and-theme';
-    if (!isDesktop) {
-      await navigateWorkspaceView(page, false, 'luan-giai', baseUrl);
-    }
-    const inspector = page.locator('[data-testid="reading-inspector"]');
-    await inspector.getByRole('tab', { name: /Bắt Mạch/i }).first().click();
-    const dailyCard = page.locator('[data-testid="daily-briefing-card"]').first();
-    await dailyCard.waitFor({ state: 'visible', timeout: 10_000 });
-    const dailyText = await dailyCard.innerText();
-    assert.match(dailyText, /Hôm Nay Của Bạn/i);
-    await inspectHorizontalOverflow(page, `${vpName}:daily-briefing`);
+    // 4) Style A Reading + Theme Toggle (son-mai <-> hoang-giay)
+    currentFlow = 'reading-and-theme';
+    await navigateWorkspaceView(page, isDesktop, 'luan-giai', baseUrl);
+    await page.locator('[data-testid="plain-hero-verdict"]').first().waitFor({ state: 'visible', timeout: 10_000 });
+    await inspectHorizontalOverflow(page, `${vpName}:style-a-reading`);
 
     const themeBtn = page.locator('[data-testid="global-theme-toggle"]').first();
     const initialTheme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
@@ -414,89 +415,19 @@ async function runViewportSweep(browser, baseUrl, vpName, viewport, hasTouch, tm
     assert.notEqual(toggledTheme, initialTheme, 'Theme toggle must change data-theme');
     await themeBtn.click();
     await page.waitForTimeout(200);
-    summary.flows['daily-briefing-and-theme'] = 'PASS';
+    summary.flows['reading-and-theme'] = 'PASS';
 
-    // 5) Poster Modal (sandboxed <img> preview, 0 inline <svg>) + Share Dialog / Mobile Popover Stacking
-    currentFlow = 'poster-and-share';
-    if (!isDesktop) {
-      await navigateWorkspaceView(page, false, 'la-so', baseUrl);
-    }
-
-    const directPoster = page.locator('[data-testid="toolbar-poster-btn"]').first();
-    if (await directPoster.isVisible().catch(() => false)) {
-      await directPoster.click();
-    } else {
-      await page.locator('[data-testid="chart-customize-trigger"]').first().click();
-      await page.getByRole('button', { name: /Lưu Poster/i }).first().click();
-    }
-    const posterDialog = page.locator('[role="dialog"][aria-labelledby="poster-modal-title"]');
-    await posterDialog.waitFor({ state: 'visible', timeout: 10_000 });
-    assert.equal(
-      await posterDialog.locator('.vm-poster-preview svg').count(),
-      0,
-      'Poster preview must not inject inline <svg> via dangerouslySetInnerHTML',
-    );
-    await posterDialog.locator('[data-testid="poster-svg-preview-img"]').waitFor({ state: 'visible', timeout: 5_000 });
-
-    const [download] = await Promise.all([
-      page.waitForEvent('download', { timeout: 15_000 }),
-      posterDialog.getByRole('button', { name: /Tải ảnh rõ nét/i }).click(),
-    ]);
-    const pngPath = path.join(tmpDir, `${vpName}-poster.png`);
-    await download.saveAs(pngPath);
-    const pngBytes = fs.readFileSync(pngPath);
-    assert.equal(pngBytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', 'Exported poster must be valid PNG');
-    assert.ok(pngBytes.readUInt32BE(16) >= 1000, 'Exported poster width must be >= 1000px');
-    fs.rmSync(pngPath, { force: true });
-
-    await posterDialog.getByRole('button', { name: /Đóng/i }).first().click();
-    await posterDialog.waitFor({ state: 'detached', timeout: 6_000 });
-
-    const directShare = page.locator('[data-testid="toolbar-share-btn"]').first();
-    if (await directShare.isVisible().catch(() => false)) {
-      await directShare.click();
-    } else {
-      await page.locator('[data-testid="chart-customize-trigger"]').first().click();
-      await page.getByRole('button', { name: /^Chia sẻ$/i }).first().click();
-      await page.waitForTimeout(250);
-
-      // Assert Tùy chỉnh popover closed and ONLY 1 open [role="dialog"] remains
-      const openDialogCount = await page.locator('[role="dialog"]').count();
-      const openPopoverCount = await page
-        .locator('[data-radix-popper-content-wrapper], [role="dialog"]:has-text("Lớp phủ Vận Hạn")')
-        .count();
-      assert.equal(
-        openPopoverCount,
-        0,
-        `Mobile Tùy chỉnh popover leaked behind Share drawer (count=${openPopoverCount})`,
-      );
-      assert.equal(
-        openDialogCount,
-        1,
-        `Expected exactly 1 open [role="dialog"] after opening Share from mobile Tùy chỉnh, got ${openDialogCount}`,
-      );
-    }
-
-    const shareDialog = page.locator('[data-testid="share-chart-dialog"]').first();
-    await shareDialog.waitFor({ state: 'visible', timeout: 8_000 });
-    await inspectHorizontalOverflow(page, `${vpName}:share-dialog`);
-
-    const maskCb = shareDialog.locator('[data-testid="share-mask-name-checkbox"]');
-    await maskCb.check();
-    await shareDialog.locator('[data-testid="share-copy-url-btn"]').click();
-    await page.waitForTimeout(200);
-    const copiedUrl = await page.evaluate(() => navigator.clipboard.readText().catch(() => ''));
-    assert.ok(copiedUrl.includes('#') && copiedUrl.includes('mask=1'), `Invalid copied Share URL: "${copiedUrl}"`);
-
-    if (!isDesktop) {
-      const mobileCloseBtn = shareDialog.locator('[data-testid="share-drawer-close-btn"]');
-      await mobileCloseBtn.waitFor({ state: 'visible', timeout: 5_000 });
-      await mobileCloseBtn.click();
-    } else {
-      await page.keyboard.press('Escape');
-    }
-    await shareDialog.waitFor({ state: 'detached', timeout: 6_000 });
-    summary.flows['poster-and-share'] = 'PASS';
+    // 5) Web v1 Surface Hygiene on 12 Cung (In A4 present; Poster/Share/public X-Ray hidden)
+    currentFlow = 'v1-surface-hygiene';
+    await navigateWorkspaceView(page, isDesktop, 'la-so', baseUrl);
+    assert.equal(await page.locator('[data-testid="toolbar-poster-btn"]').count(), 0, 'Poster PNG hidden in Web v1');
+    assert.equal(await page.locator('[data-testid="toolbar-share-btn"]').count(), 0, 'Share hidden in Web v1');
+    await page.locator('[data-testid="chart-customize-trigger"]').first().click();
+    await page.locator('[data-testid="toolbar-print-btn"]').first().waitFor({ state: 'visible', timeout: 6_000 });
+    assert.equal(await page.locator('[data-testid="toolbar-xray-btn"]').count(), 0, 'Public X-Ray hidden without ?xray=1');
+    await page.keyboard.press('Escape');
+    void tmpDir;
+    summary.flows['v1-surface-hygiene'] = 'PASS';
 
     // 6) BaZi 4 Pillars: assert Không vong: is hidden by default
     currentFlow = 'bazi-khong-vong-default';

@@ -171,7 +171,7 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     expect(container.textContent).not.toContain('0834310806');
   });
 
-  it('syncs reading-inspector immediately to the inspected palace when clicking Soi cung in Xem theo năm deep view', async () => {
+  it('redirects legacy ?tab=tong-quan safely to Style A PlainReadingView without mounting hidden LiveReadingInspector', async () => {
     const bundle = createMockBundleWithExpert();
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
@@ -187,20 +187,11 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     const hashUrl = serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3, { realm: mapExpertTabToRealm('bat-mach') });
     window.history.replaceState(null, '', '/vi/east?tab=tong-quan' + new URL(hashUrl).hash);
     render(<App />);
-    await screen.findByTestId('annual-focus-section', {}, { timeout: 10_000 });
+    await screen.findByTestId('plain-reading-view', {}, { timeout: 10_000 });
 
-    const expectedPalaceName = bundle.activeSheet.palacesByBranch[5]!.palaceName;
-    const tuHuyetBtns = await screen.findAllByRole(
-      'button',
-      {
-        name: new RegExp(`Soi cung ${expectedPalaceName}`, 'i'),
-      },
-      { timeout: 10_000 },
-    );
-    fireEvent.click(tuHuyetBtns[0]!);
-
-    const inspector = await screen.findByTestId('reading-inspector');
-    expect(inspector.textContent).toContain(`Cung ${expectedPalaceName}`);
+    // Web v1 hides legacy 6 Chương Sâu LiveReadingInspector in default DOM
+    expect(screen.queryByTestId('reading-inspector')).toBeNull();
+    expect(screen.queryByTestId('annual-focus-section')).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
   }, 15_000);
 
@@ -373,17 +364,13 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     expect(certGroup?.className).toContain('grid-cols-3');
     expect(certGroup?.className).not.toContain('grid-cols-1');
 
-    // Legacy URL still opens the tool without disclosing an invented birth date.
+    // Web v1 redirects legacy /vi/east?realm=gieo-que safely without disclosing an invented 1995 birth date.
     cleanup();
     window.history.replaceState(null, '', '/vi/east?realm=gieo-que');
     render(<App />);
-    await screen.findByLabelText(/Câu hỏi muốn gieo quẻ/i, {}, { timeout: 5000 });
+    await screen.findByLabelText(/Họ và tên/i, {}, { timeout: 5000 });
     expect(document.body.textContent).not.toContain('01/01/1995');
     expect(document.body.textContent).not.toContain('Lá Số Cá Nhân');
-
-    // Clicking 12 Cung without birth date MUST show onboarding BirthProfileForm instead of casting 1995 phantom chart
-    fireEvent.click(screen.getByRole('tab', { name: '12 Cung' }));
-    await screen.findByLabelText(/Họ và tên/i, {}, { timeout: 3000 });
     expect(screen.queryByTestId('astrolabe-grid')).toBeNull();
     expect(screen.queryByRole('button', { name: /Quay lại lá số/i })).toBeNull();
 

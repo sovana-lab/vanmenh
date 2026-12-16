@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import {
   BookOpen,
+  Bot,
   ChevronDown,
+  Compass,
   Edit3,
   FolderHeart,
   Grid2X2,
@@ -13,8 +15,6 @@ import {
   Sparkles,
   Sun,
   User,
-  Volume2,
-  VolumeX,
   Wrench,
 } from 'lucide-react';
 import { useIsDesktop } from '../../hooks/useIsDesktop';
@@ -49,7 +49,7 @@ export type MobileBottomNavTab = 'luan-giai' | 'la-so' | 'cong-cu' | 'ho-so';
 
 export interface StudioShellProps {
   theme: SacredTheme;
-  audioPlaying: boolean;
+  audioPlaying?: boolean;
   userElement?: FiveElementVi | null;
   readingPrefs?: ReadingPrefs;
   onChangeReadingPrefs?: (next: ReadingPrefs) => void;
@@ -63,7 +63,7 @@ export interface StudioShellProps {
   hasCast: boolean;
   savedProfiles: readonly BirthProfileState[];
   onToggleTheme: () => void;
-  onToggleAudio: () => void;
+  onToggleAudio?: () => void;
   onNavigateHome: () => void;
   onOpenWest?: () => void;
   onOpenGlossary?: () => void;
@@ -84,6 +84,7 @@ const TOOL_MENU_ITEMS: ReadonlyArray<{
 }> = [
   { id: 'bat-tu', label: 'Bát Tự', hint: 'Đọc Tứ Trụ từ cùng hồ sơ', icon: Layers },
   { id: 'hop-ban', label: 'Hợp bàn', hint: 'Đối chiếu hai lá số', icon: MessageSquareHeart },
+  { id: 'khao-gio', label: 'Khảo giờ sinh', hint: 'Kiểm tra và đối chiếu giờ sinh', icon: Compass },
 ];
 
 const MOBILE_BOTTOM_TABS: ReadonlyArray<{
@@ -117,7 +118,6 @@ const SPACING_OPTIONS: ReadonlyArray<{ id: ReadingPrefs['spacing']; label: strin
 
 export function StudioShell({
   theme,
-  audioPlaying,
   readingPrefs = DEFAULT_READING_PREFS,
   onChangeReadingPrefs = () => {},
   studioTier = 'plain',
@@ -128,7 +128,6 @@ export function StudioShell({
   hasCast,
   savedProfiles,
   onToggleTheme,
-  onToggleAudio,
   onNavigateHome,
   onOpenGlossary,
   onSelectView,
@@ -507,20 +506,8 @@ export function StudioShell({
                   </div>
                 </div>
 
-                {/* Quick Utility Actions */}
+                {/* Quick Utility Actions (Web v1: 7 core surfaces — no Audio button) */}
                 <div className="border-t border-[var(--border-fine)] pt-2 flex flex-col gap-1">
-                  <button
-                    type="button"
-                    onClick={onToggleAudio}
-                    className="flex min-h-[44px] w-full items-center justify-between rounded-lg px-2.5 text-left text-sm text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)] cursor-pointer"
-                  >
-                    <span className="inline-flex items-center gap-2">
-                      {audioPlaying ? <Volume2 size={15} aria-hidden="true" /> : <VolumeX size={15} aria-hidden="true" />}
-                      <span>Âm thanh tĩnh tâm</span>
-                    </span>
-                    <span className="text-xs text-[var(--ink-muted)]">{audioPlaying ? 'Đang bật' : 'Tắt'}</span>
-                  </button>
-
                   {onOpenGlossary && (
                     <button
                       type="button"
@@ -535,6 +522,20 @@ export function StudioShell({
                       <span>Từ điển Hán-Việt</span>
                     </button>
                   )}
+
+                  <a
+                    href="/agents"
+                    data-testid="studio-utility-agents-link"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setUtilityMenuOpen(false);
+                      onSelectView('agents');
+                    }}
+                    className="flex min-h-[44px] w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm text-[var(--ink-deep)] no-underline hover:bg-[var(--bg-recessed)] cursor-pointer"
+                  >
+                    <Bot size={15} aria-hidden="true" className="text-[var(--astral-gold-ink)]" />
+                    <span>API cho AI Agents</span>
+                  </a>
 
                   <button
                     type="button"

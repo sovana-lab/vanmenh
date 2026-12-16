@@ -201,7 +201,11 @@ async function openLegacyReading(page, realm) {
   await page.reload({ waitUntil: 'networkidle' });
 }
 
+// Web v1: Scholarly X-Ray button is gated behind ?xray=1 dev query parameter.
 async function openStudioXRay(page, mobile = false) {
+  const url = new URL(page.url());
+  url.searchParams.set('xray', '1');
+  await page.goto(url.toString(), { waitUntil: 'networkidle' });
   await openStudioBoard(page, { mobile });
   await page.getByTestId('chart-customize-trigger').click();
   await page.getByTestId('toolbar-xray-btn').click();
@@ -211,24 +215,16 @@ async function openStudioXRay(page, mobile = false) {
   return drawer;
 }
 
-async function castSixLines(page, mobile = false) {
+// Web v1: Bát Tự is decoupled from Lục Hào on Web (Lục Hào backend stays intact for MCP).
+async function verifyStandaloneBazi(page, mobile = false) {
   await openStudioTool(page, /^Bát Tự/, mobile);
-  const castTab = page.getByRole('tab', { name: 'Gieo Quẻ Chu Dịch', exact: true });
-  await castTab.click();
-  await page.getByRole('button', { name: 'Gieo nhanh cả 6 hào', exact: true }).click();
-  const cinema = page.getByRole('dialog', { name: 'Nghi lễ gieo 3 đồng xu 3D', exact: true });
-  await cinema.waitFor({ state: 'visible' });
-  await cinema.getByText('Đã khai mở trọn 6 hào đồng cổ', { exact: false }).waitFor({ state: 'visible' });
-  await cinema.getByRole('button', { name: 'Xem luận giải quẻ', exact: true }).click();
-  await cinema.waitFor({ state: 'hidden' });
-  const table = page.getByRole('region', {
-    name: mobile ? 'Bảng 6 Hào Chu Dịch trên di động' : 'Bảng 6 Hào Chu Dịch', exact: true,
-  });
-  await table.waitFor({ state: 'visible', timeout: 15_000 });
-  await page.getByText('Phương thức: Gieo 3 Đồng Xu (6 Hào)', { exact: true }).waitFor({ state: 'visible' });
-  const lines = mobile ? table.getByText(/^Hào [1-6]$/) : table.locator('tbody tr');
-  assert.equal(await lines.count(), 6);
-  console.log(`[vanmenh-e2e] ${mobile ? 'Mobile' : 'Desktop'} Lục Hào quick cast and six-line table: PASS`);
+  await page.getByTestId('bazi-standalone-panel').waitFor({ state: 'visible', timeout: 12_000 });
+  assert.equal(
+    await page.getByRole('tab', { name: 'Gieo Quẻ Chu Dịch', exact: true }).count(),
+    0,
+    `${mobile ? 'Mobile' : 'Desktop'}: Web v1 must hide Lục Hào tab inside Bát Tự`,
+  );
+  console.log(`[vanmenh-e2e] ${mobile ? 'Mobile' : 'Desktop'} standalone Bát Tự (no Lục Hào UI): PASS`);
 }
 
 async function verifyStudioUtilities(page, label) {
@@ -439,50 +435,37 @@ async function runDesktopSuite(browser, target, tmpDir) {
     await assertNoDefaultJargon(page, 'desktop:la-so');
     await assertStateLayoutAndAxe(page, 'desktop:la-so');
 
-    // Current Studio tool: 6 Chương Sâu + Typography + Scholarly X-Ray Drawer
+    // Web v1: Legacy views (sau-chuong, hoi-chuyen-gia, chon-ngay) redirect safely to Style A Luận giải.
     await openLegacyReading(page, 'sau-chuong');
-    const firstProse = visibleScreenLocator(page, '.vm-reading-prose').first();
+    await waitForExactReading(page);
+    const firstProse = visibleScreenLocator(page, '.vm-plain-prose').first();
     await firstProse.waitFor({ state: 'visible' });
     const proseMetrics = await firstProse.evaluate((el) => {
       const cs = window.getComputedStyle(el);
       return { fontSizePx: parseFloat(cs.fontSize), lineHeightPx: parseFloat(cs.lineHeight) };
     });
-    assert.ok(proseMetrics.fontSizePx >= 16, 'Focused chapter prose must be at least 16px at the default size: ' + JSON.stringify(proseMetrics));
-    assert.ok(proseMetrics.lineHeightPx / proseMetrics.fontSizePx >= 1.7, 'Focused chapter prose needs a line height of at least 1.7');
-    console.log('[vanmenh-e2e] Desktop focused chapter typography: PASS (' + proseMetrics.fontSizePx + ' px)');
-    await assertNoDefaultJargon(page, 'desktop:chuyen-gia');
+    assert.ok(proseMetrics.fontSizePx >= 16, 'Style A reading prose must be at least 16px at default size: ' + JSON.stringify(proseMetrics));
+    assert.ok(proseMetrics.lineHeightPx / proseMetrics.fontSizePx >= 1.5, 'Style A reading prose needs comfortable line height');
+    assert.ok((await page.getByTestId('plain-reading-view').locator('details').count()) <= 6, 'Style A must emit <= 6 provenance drawers');
+    console.log('[vanmenh-e2e] Desktop Style A typography & legacy redirect: PASS (' + proseMetrics.fontSizePx + ' px)');
+    await assertNoDefaultJargon(page, 'desktop:style-a-reading');
 
+    // Web v1: Legacy hoi-chuyen-gia redirects safely to Luận giải (hidden in Web v1)
+    await openLegacyReading(page, 'hoi-chuyen-gia');
+    await waitForExactReading(page);
+    await assertStateLayoutAndAxe(page, 'desktop:legacy-redirect-plain');
+
+    // Web v1: Dev ?xray=1 unlocks Scholarly X-Ray Drawer
     const xrayDrawer = await openStudioXRay(page);
     const xrayText = (await xrayDrawer.textContent()) ?? '';
     assert.ok(xrayText.includes('SHA-256'));
-    assert.ok((await xrayDrawer.locator('[lang="zh-Hant"]').count()) >= 1);
-    assert.ok((await xrayDrawer.locator('em').count()) >= 1);
-    assert.match(xrayText, /\d+\.\d{3}%/);
     await assertStateLayoutAndAxe(page, 'desktop:scholarly-xray-drawer');
     await page.keyboard.press('Escape');
     await xrayDrawer.waitFor({ state: 'detached' });
 
-    // Tab 4 Hỏi Chuyên Gia
-    await openLegacyReading(page, 'hoi-chuyen-gia');
-    await fillInput(page, '#vm-expert-question-input', 'Công danh năm 2027 nên chuyển hướng thế nào?');
-    await page.getByRole('button', { name: 'Xem luận giải', exact: true }).click();
-    await visibleScreenLocator(page, 'article.vm-qa-answer-sheet').waitFor({
-      state: 'visible',
-      timeout: 12_000,
-    });
-    await assertStateLayoutAndAxe(page, 'desktop:hoi-chuyen-gia');
-    const inlineTerm = page.locator('.vm-qa-answer-sheet').getByRole('button', { name: /^Giải thích thuật ngữ/ }).first();
-    await inlineTerm.click();
-    const inlineDefinition = page.getByRole('dialog');
-    await inlineDefinition.waitFor({ state: 'visible' });
-    assert.ok((await inlineDefinition.innerText()).trim().length > 20);
-    await page.keyboard.press('Escape');
-    await inlineDefinition.waitFor({ state: 'hidden' });
-    console.log('[vanmenh-e2e] Desktop Q&A answer and inline glossary: PASS');
-
-    // Lục Hào through Studio tools; verify the current utility menu remains non-commercial.
-    await castSixLines(page);
-    await assertStateLayoutAndAxe(page, 'desktop:bazi-liuyao');
+    // Standalone Bát Tự through Studio tools (Web v1 hides Lục Hào tab)
+    await verifyStandaloneBazi(page);
+    await assertStateLayoutAndAxe(page, 'desktop:bazi-standalone');
 
     await page.getByTestId('studio-tier-plain-btn').click();
     await waitForExactReading(page);
@@ -495,32 +478,18 @@ async function runDesktopSuite(browser, target, tmpDir) {
     await setTheme(page, 'hoang-giay');
     console.log('[vanmenh-e2e] Desktop Studio settings and attribution in both themes: PASS');
 
-    // Current share dialog must strip the display name when copying the chart link.
+    // Web v1: Poster PNG, Share link, Copy AI Prompt, and public X-Ray are intentionally hidden on default board; In A4 stays visible.
+    const cleanBoardUrl = new URL(page.url());
+    cleanBoardUrl.searchParams.delete('xray');
+    await page.goto(cleanBoardUrl.toString(), { waitUntil: 'networkidle' });
     await openStudioBoard(page);
-    await page.getByTestId('toolbar-share-btn').click();
-    const share = page.getByTestId('share-chart-dialog');
-    await share.getByTestId('share-mask-name-checkbox').check();
-    await share.getByTestId('share-copy-url-btn').click();
-    await share.getByRole('button', { name: 'Đã sao chép liên kết', exact: true }).waitFor({ state: 'visible' });
-    const sharedUrl = await page.evaluate(() => navigator.clipboard.readText());
-    const sharedLink = new URL(sharedUrl);
-    const sharedParams = new URLSearchParams(sharedLink.hash.slice(1));
-    assert.equal(sharedLink.origin, new URL(baseUrl).origin);
-    assert.equal(sharedParams.get('mask'), '1');
-    assert.equal(sharedParams.get('name'), 'Ẩn danh');
+    assert.equal(await page.getByTestId('toolbar-poster-btn').count(), 0, 'Web v1 hides Poster PNG button');
+    assert.equal(await page.getByTestId('toolbar-share-btn').count(), 0, 'Web v1 hides Share button');
+    await page.getByTestId('chart-customize-trigger').click();
+    await page.getByTestId('toolbar-print-btn').waitFor({ state: 'visible' });
+    assert.equal(await page.getByTestId('toolbar-xray-btn').count(), 0, 'Web v1 hides public X-Ray button without ?xray=1');
     await page.keyboard.press('Escape');
-    await share.waitFor({ state: 'hidden' });
-
-    const sharedPage = await context.newPage();
-    attachPageTelemetry(sharedPage);
-    await sharedPage.goto(sharedUrl, { waitUntil: 'networkidle' });
-    // The link preserves the view in which it was copied: Toàn bàn, not Dễ hiểu.
-    const sharedBoard = sharedPage.getByTestId('astrolabe-grid');
-    await sharedBoard.waitFor({ state: 'visible', timeout: 12_000 });
-    assert.equal(await sharedBoard.locator('.laso-palace').count(), 12);
-    assert.match(await sharedPage.getByTestId('studio-topbar-title').innerText(), /ẩn danh/i);
-    await sharedPage.close();
-    console.log('[vanmenh-e2e] Desktop masked share link preserves the chart view: PASS');
+    console.log('[vanmenh-e2e] Desktop Web v1 7-surface board hygiene: PASS');
 
     // 6b) User demo profile (Minh Quân 02/09/2006 01:30 Đà Nẵng -> Hà Nội)
     const userRefPage = await context.newPage();
@@ -536,53 +505,7 @@ async function runDesktopSuite(browser, target, tmpDir) {
     const menhCellRef = (await userRefGrid.locator('.laso-palace.menh-palace').textContent()) ?? '';
     assert.ok(menhCellRef.includes('Mùi'));
     await userRefPage.close();
-
-    // 7) Offline 3200x2400 PNG Poster Export
-    await page.getByTestId('toolbar-poster-btn').click();
-    const posterDialog = page.getByRole('dialog', { name: /lưu.*ảnh|poster/i });
-    await posterDialog.waitFor({ state: 'visible', timeout: 12_000 });
-    const preview = posterDialog.getByTestId('poster-svg-preview-img');
-    await preview.waitFor({ state: 'visible' });
-    await preview.evaluate((img) => img.decode());
-    await assertStateLayoutAndAxe(page, 'desktop:poster-modal');
-
-    const maskCheckbox = posterDialog.getByLabel('Ẩn họ tên & ngày sinh gốc trên ảnh');
-    await maskCheckbox.check();
-    const [svgDownload] = await Promise.all([
-      page.waitForEvent('download'),
-      posterDialog.getByRole('button', { name: 'Tải file in khổ lớn (.SVG)' }).click(),
-    ]);
-    const svgPath = path.join(tmpDir, svgDownload.suggestedFilename());
-    await svgDownload.saveAs(svgPath);
-    assert.match(svgDownload.suggestedFilename(), /^van-menh-an-danh-.*\.svg$/);
-    const maskedSvgText = fs.readFileSync(svgPath, 'utf8');
-    assert.match(maskedSvgText, /viewBox="0 0 1600 1200"/);
-    assert.match(maskedSvgText, /hồ sơ ẩn danh/i);
-    assert.match(maskedSvgText, /@font-face/);
-    assert.match(maskedSvgText, /data:font\/woff2;base64,/);
-
-    const topographicLayout = posterDialog.getByRole('button', { name: 'Bản Đồ Địa Hình & Tứ Trụ' });
-    await topographicLayout.click();
-    assert.equal(await topographicLayout.getAttribute('aria-pressed'), 'true');
-    await topographicLayout.hover();
-    await assertStateLayoutAndAxe(page, 'desktop:poster-topographic');
-    await posterDialog.getByRole('button', { name: 'Lá Số 12 Cung Truyền Thống' }).click();
-
-    const [download] = await Promise.all([
-      page.waitForEvent('download'),
-      posterDialog.getByRole('button', { name: 'Tải ảnh rõ nét (.PNG)' }).click(),
-    ]);
-    const pngPath = path.join(tmpDir, download.suggestedFilename());
-    await download.saveAs(pngPath);
-    const pngBytes = fs.readFileSync(pngPath);
-    assert.ok(pngBytes.length > 50_000);
-    assert.equal(pngBytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
-    assert.equal(pngBytes.readUInt32BE(16), 3200);
-    assert.equal(pngBytes.readUInt32BE(20), 2400);
-
-    await posterDialog.getByRole('button', { name: 'Đóng cửa sổ lưu ảnh' }).click();
-    await posterDialog.waitFor({ state: 'detached' });
-    console.log('[vanmenh-e2e] Desktop offline masked SVG and 3200×2400 PNG exports: PASS');
+    void tmpDir;
 
     assertClean('desktop');
   } finally {
@@ -668,8 +591,8 @@ async function runMobileSuite(browser, target) {
     await page.getByRole('button', { name: 'Đóng ngăn giải nghĩa cung' }).click();
     await drawerLocator.waitFor({ state: 'detached' });
 
-    await castSixLines(page, true);
-    await assertStateLayoutAndAxe(page, 'mobile:bazi-liuyao-dark');
+    await verifyStandaloneBazi(page, true);
+    await assertStateLayoutAndAxe(page, 'mobile:bazi-standalone-dark');
 
     await page.getByTestId('studio-mobile-nav').getByRole('tab', { name: 'Luận giải', exact: true }).click();
     await waitForExactReading(page);

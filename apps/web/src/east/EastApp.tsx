@@ -102,8 +102,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   const [shareMaskName, setShareMaskName] = useState(false);
 
   const hasRealBirthDate = profile.hasBirthDate !== false;
-  const isStandaloneToolView =
-    primaryTab === 'cong-cu' && (toolSubTab === 'bazi-liuyao' || toolSubTab === 'chon-ngay');
+  const isStandaloneToolView = primaryTab === 'cong-cu' && toolSubTab === 'bazi-liuyao';
   const isAgentsRoute = route === 'agents';
   const isLandingRoute = route === 'landing';
 
@@ -209,33 +208,20 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
     });
   }, []);
 
-  // Derive active audio scene (Sảnh/Tinh Bàn vs Đọc Luận Giải vs Gieo Quẻ/Khảo Giờ)
+  // Derive active audio scene (Sảnh/Tinh Bàn vs Đọc Luận Giải vs Khảo Giờ)
   const audioUserElement = extractFiveElementFromText(bundle?.activeSheet?.napAmVi);
   const audioScene: AudioSceneId =
     route === 'studio' &&
     primaryTab === 'cong-cu' &&
-    (toolSubTab === 'bazi-liuyao' || toolSubTab === 'chon-ngay' || toolSubTab === 'khao-gio')
+    (toolSubTab === 'bazi-liuyao' || toolSubTab === 'khao-gio')
       ? 'ritual'
-      : route === 'studio' &&
-          (inspectorTab === 'sau-chuong' ||
-            inspectorTab === 'hoi-chuyen-gia' ||
-            isInspectorFocused ||
-            (!isDesktop && primaryTab === 'tong-quan'))
+      : route === 'studio' && studioTier === 'plain'
         ? 'reading'
         : 'sanctuary';
 
   useEffect(() => {
     sacredAudio.setScene(audioScene);
   }, [audioScene]);
-
-  useEffect(() => {
-    if (route !== 'studio') return;
-    void import('../components/BaziLiuyaoPanel')
-      .then((m) => m.preloadLiuyaoJournal())
-      .catch(() => {
-        // Ignore transient preload errors
-      });
-  }, [route]);
 
   const handleUpdateProfile = useCallback(
     (patch: Partial<BirthProfileState>) => {
@@ -385,9 +371,18 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
 
   function selectDestination(view: Destination) {
     sacredAudio.playWoodblockTap();
-    const standalone = view === 'bat-tu' || view === 'gieo-que' || view === 'chon-ngay';
+    const safeView: Destination =
+      view === 'chon-ngay' ||
+      view === 'hoi-chuyen-gia' ||
+      view === 'gieo-que' ||
+      view === 'sau-chuong' ||
+      view === 'tong-quan' ||
+      view === 'cung'
+        ? 'plain'
+        : view;
+    const standalone = safeView === 'bat-tu';
     setHasCast(hasRealBirthDate || standalone);
-    setDestination(view);
+    setDestination(safeView);
     setPalaceDrawerNonce(0);
     window.scrollTo({ top: 0 });
   }
@@ -489,7 +484,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
               studioTier={studioTier}
               onSelectStudioTier={handleSelectStudioTier}
               onSelectStudioView={handleSelectStudioView}
-              section={destination === 'gieo-que' ? 'gieo-que' : destination === 'bat-tu' ? 'bat-tu' : undefined}
+              section={destination === 'bat-tu' ? 'bat-tu' : undefined}
               toolSubTab={toolSubTab}
               hasRealBirthDate={hasRealBirthDate}
               isInvariantBundle={isInvariantBundle}
@@ -588,14 +583,12 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
             onOpenMethodology={() => setIsMethodologyOpen(true)}
             onOpenGieoQue={() => {
               sacredAudio.playWoodblockTap();
-              setHasCast(true);
-              setDestination('gieo-que');
+              setDestination('plain');
               onNavigatePath(EAST_STUDIO_PATH);
             }}
             onOpenTrachNhat={() => {
               sacredAudio.playWoodblockTap();
-              setHasCast(true);
-              setDestination('chon-ngay');
+              setDestination('plain');
               onNavigatePath(EAST_STUDIO_PATH);
             }}
             onUpdateProfile={handleUpdateProfile}
