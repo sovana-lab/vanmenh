@@ -3,6 +3,8 @@ import type {
   BirthTimeMode,
   BirthTimeWindow,
   CalendarMode,
+  ChapterAiEnhancementApiResponse,
+  ChapterAiEnhancementRequestPayload,
   LateZiPolicy,
   LeapMonthPolicy,
   LiuyaoLineValue,
@@ -296,6 +298,24 @@ export function askExpertQuestion(
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(req),
+    signal,
+  });
+}
+
+export function requestChapterAiEnhancement(
+  req: ChapterAiEnhancementRequestPayload,
+  signal?: AbortSignal,
+): Promise<ChapterAiEnhancementApiResponse> {
+  // Zero-PII: only send allowlisted topic, HMAC enhanceToken, and deterministic packet.
+  // Supporting excerpts are derived strictly server-side; no Turnstile re-challenge needed.
+  return requestJson<ChapterAiEnhancementApiResponse>('/api/expert/reading-agent', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      topic: req.topic,
+      enhanceToken: req.enhanceToken,
+      packet: req.packet,
+    }),
     signal,
   });
 }

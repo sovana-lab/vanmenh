@@ -1,4 +1,12 @@
-import type { GroundedReadingsBundleMap, ReadingDocumentV2 } from '../../../../shared/contracts/index.js';
+import type {
+  ChapterAiEnhancementResponse,
+  GroundedReadingsBundleMap,
+  GroundedReadingTopic,
+  HydratedReadingEnhancementV2,
+  ReadingDocumentV2,
+  ReadingDraftV2Polarity,
+  ReadingEvidencePacket,
+} from '../../../../shared/contracts/index.js';
 import type { ActiveSiloMode } from '../lib/urlState';
 
 export type FiveElementVi = 'Kim' | 'Mộc' | 'Thủy' | 'Hỏa' | 'Thổ';
@@ -908,6 +916,18 @@ export interface WebFullBundle {
   convergence?: WebConvergenceViewModel;
   groundedReadings?: GroundedReadingsBundleMap;
   readingDocument?: ReadingDocumentV2;
+  enhanceToken?: string;
+  aiEnhancementAvailable?: boolean;
+}
+
+export type ChapterAiEnhancementPolarity = ReadingDraftV2Polarity;
+export type HydratedReadingEnhancementViewModel = HydratedReadingEnhancementV2;
+export type ChapterAiEnhancementApiResponse = ChapterAiEnhancementResponse;
+
+export interface ChapterAiEnhancementRequestPayload {
+  readonly topic: GroundedReadingTopic;
+  readonly enhanceToken: string;
+  readonly packet: ReadingEvidencePacket;
 }
 
 export type WebExpertScoreTierVi = 'Đại Cát' | 'Thuận Lợi' | 'Trung Hòa' | 'Cần Lưu Tâm' | 'Báo Động';

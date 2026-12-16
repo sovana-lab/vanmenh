@@ -3,6 +3,7 @@ import type {
   ChapterBaziBlockV2,
   ChapterDocumentV2,
   DateReadingV2,
+  GroundedTopicReading,
   ReadingDocumentV2,
   TanBienBirthContextV2,
 } from '../../../../../shared/contracts/index.js';
@@ -10,6 +11,7 @@ import { describeBirthHour } from '../../lib/textDossier';
 import type { BirthProfileState } from '../../lib/urlState';
 import type { WebFullBundle } from '../../types/viewModels';
 import { InlineStarRatingBar, type FeedbackChartContext } from '../FeedbackWidget';
+import { ChapterAiEnhancementPanel } from './ChapterAiEnhancementPanel';
 import './plainReading.css';
 
 export interface PlainReadingViewProps {
@@ -234,10 +236,16 @@ function ChapterSection({
   chapter,
   index,
   tanBienBirthContext,
+  groundedReading,
+  enhanceToken,
+  aiEnhancementAvailable,
 }: {
   chapter: ChapterDocumentV2;
   index: number;
   tanBienBirthContext?: TanBienBirthContextV2;
+  groundedReading?: GroundedTopicReading;
+  enhanceToken?: string;
+  aiEnhancementAvailable?: boolean;
 }) {
   const headingId = `continuous-chapter-heading-${chapter.id}`;
   const { provenance } = chapter;
@@ -431,6 +439,17 @@ function ChapterSection({
             )}
         </div>
       </details>
+
+      {aiEnhancementAvailable && chapter.topic && groundedReading && (
+        <ChapterAiEnhancementPanel
+          key={`${chapter.topic}:${enhanceToken ?? ''}`}
+          topic={chapter.topic}
+          chapterLabelVi={chapter.titleVi}
+          reading={groundedReading}
+          enhanceToken={enhanceToken}
+          aiEnhancementAvailable={aiEnhancementAvailable}
+        />
+      )}
     </section>
   );
 }
@@ -607,6 +626,9 @@ export function PlainReadingView(props: PlainReadingViewProps) {
             chapter={chapter}
             index={index}
             tanBienBirthContext={chapter.id === 'ban-than' ? doc.tanBienBirthContext : undefined}
+            groundedReading={chapter.topic ? bundle.groundedReadings?.[chapter.topic] : undefined}
+            enhanceToken={bundle.enhanceToken}
+            aiEnhancementAvailable={bundle.aiEnhancementAvailable}
           />
         ))}
       </div>

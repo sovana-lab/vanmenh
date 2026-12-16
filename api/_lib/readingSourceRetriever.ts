@@ -2,8 +2,6 @@
  * Pluggable classical source retrieval layer (DATA-ONLY, non-promotable).
  *
  * - Default: RepoVerifiedSourceRetriever (curated in-repo verified classical summaries).
- * - Optional future adapter: createRagflowSourceRetriever (offline contract stub,
- *   zero live calls, zero RAGFlow installation).
  * - Hard invariant: every excerpt is sanitized against prompt injection and tagged
  *   strictly with `kind: 'supporting_excerpt'` — NEVER promoted into matchedRules.
  */
@@ -2358,44 +2356,6 @@ export class RepoVerifiedSourceRetriever implements ReadingSourceRetriever {
   async retrieveSupportingExcerpts(query: ReadingSourceQuery): Promise<readonly SourceExcerpt[]> {
     return retrieveVerifiedSupportingExcerptsSync(query);
   }
-}
-
-export interface RagflowSourceRetrieverConfig {
-  readonly baseUrl: string;
-  readonly apiKey?: string;
-  readonly datasetIds: readonly string[];
-  readonly topK?: number;
-  readonly similarityThreshold?: number;
-  readonly timeoutMs?: number;
-  readonly enabled?: boolean;
-}
-
-/**
- * Clean RAGFlow contract stub — strictly offline in this workspace.
- * Returns `[]` with ZERO network calls and ZERO RAGFlow installation, proving a
- * RAGFlow retrieval backend can swap in later without changing domain logic,
- * post-generation verification, or UI rendering.
- */
-export function createRagflowSourceRetriever(
-  config?: Partial<RagflowSourceRetrieverConfig>,
-): ReadingSourceRetriever & { readonly config: Readonly<Partial<RagflowSourceRetrieverConfig>> } {
-  const frozenConfig: Readonly<Partial<RagflowSourceRetrieverConfig>> = {
-    ...(config?.baseUrl ? { baseUrl: config.baseUrl } : {}),
-    ...(config?.datasetIds ? { datasetIds: [...config.datasetIds] } : {}),
-    ...(config?.topK !== undefined ? { topK: config.topK } : {}),
-    ...(config?.similarityThreshold !== undefined ? { similarityThreshold: config.similarityThreshold } : {}),
-    ...(config?.timeoutMs !== undefined ? { timeoutMs: config.timeoutMs } : {}),
-    enabled: false,
-  };
-
-  return {
-    adapterName: 'ragflow-contract-stub',
-    config: frozenConfig,
-    async retrieveSupportingExcerpts(_query: ReadingSourceQuery): Promise<readonly SourceExcerpt[]> {
-      // Offline-only contract stub: never performs live HTTP calls.
-      return [];
-    },
-  };
 }
 
 export const defaultReadingSourceRetriever: ReadingSourceRetriever = new RepoVerifiedSourceRetriever();

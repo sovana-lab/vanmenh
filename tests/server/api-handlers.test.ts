@@ -1,15 +1,19 @@
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import healthRoute from '../../api/health.js';
 import thienThoiRoute from '../../api/thien-thoi.js';
 import locationsRoute from '../../api/locations.js';
 import calendarConvertRoute from '../../api/calendar/convert.js';
 import chartBundleRoute from '../../api/chart/bundle.js';
-import expertAskRoute from '../../api/expert/[action].js';
+import expertAskRoute, { handleGroundedReadingBody } from '../../api/expert/[action].js';
 import hopBanRoute from '../../api/hop-ban.js';
 import rectInitRoute from '../../api/rectification/init.js';
 import rectStepRoute from '../../api/rectification/step.js';
 import trachNhatRoute from '../../api/trach-nhat.js';
 import { ensureServerDataReady, getKbRules, getRectificationQuestions } from '../../api/_lib/data.js';
+import { computeChartSha256, computePacketHash, signEnhanceToken } from '../../api/_lib/enhanceToken.js';
+import { GeminiReadingClient } from '../../api/_lib/geminiReadingClient.js';
 import { checkRateLimit, getRateLimitBucketCount, resetRateLimitStore } from '../../api/_lib/rateLimit.js';
 
 const DEMO_BIRTH_INPUT = {
@@ -1020,6 +1024,254 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
         delete process.env.VERCEL;
       } else {
         process.env.VERCEL = prevVercel;
+      }
+    }
+  });
+
+  it('PR A2: POST /api/expert/deep-read returns 404, POST /api/expert/reading-agent enforces enhanceToken without loading kb/vanmenh_rules.json, and api/ function count stays <= 12', async () => {
+    const prevSecret = process.env.ENHANCE_TOKEN_SECRET;
+    process.env.ENHANCE_TOKEN_SECRET = 'test-api-handler-enhance-secret-32b';
+
+    try {
+      // 1. Dead deep-read route returns 404 + X-Request-Id
+      const deepRes = await expertAskRoute.fetch(
+        new Request('http://localhost/api/expert/deep-read', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({}),
+        }),
+      );
+      expect(deepRes.status).toBe(404);
+      expect(deepRes.headers.get('X-Request-Id')).toBeTruthy();
+
+      // 2. Sample Zero-PII packet & token
+      const samplePacket = {
+        schemaVersion: '1.0.0' as const,
+        topic: 'nghe-nghiep' as const,
+        topicLabelVi: 'Nghề nghiệp & Công danh',
+        silo: 'nam-phai' as const,
+        hourKnown: true,
+        palaceName: 'Quan Lộc' as const,
+        facts: [],
+        matchedRules: [],
+        blockedOrAbstained: [],
+        allowedSourceIds: [],
+        allowedSourceBySystem: {
+          'tuvi-nam-phai': [],
+          'bazi-zbzq': [],
+        },
+        crossCheck: null,
+        uncertainty: {
+          hourKnown: true,
+          hourCertaintyMode: 'EXACT_TIME' as const,
+          hasMatchedTuViRule: false,
+          hasDeterminedBazi: false,
+          missingSourceIds: [],
+        },
+      };
+      const packetHash = computePacketHash(samplePacket);
+      const validToken = signEnhanceToken(
+        {
+          chartSha256: computeChartSha256({ 'nghe-nghiep': packetHash }),
+          topicHashes: { 'nghe-nghiep': packetHash },
+        },
+        { secret: process.env.ENHANCE_TOKEN_SECRET },
+      );
+
+      // 2a. Invalid signature -> 401
+      const badSigRes = await expertAskRoute.fetch(
+        new Request('http://localhost/api/expert/reading-agent', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            topic: 'nghe-nghiep',
+            enhanceToken: `${validToken.split('.')[0]}.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`,
+            packet: samplePacket,
+          }),
+        }),
+      );
+      expect(badSigRes.status).toBe(401);
+      expect(badSigRes.headers.get('X-Request-Id')).toBeTruthy();
+
+      // 2b. Expired token -> 401
+      const expiredToken = signEnhanceToken(
+        {
+          chartSha256: computeChartSha256({ 'nghe-nghiep': packetHash }),
+          topicHashes: { 'nghe-nghiep': packetHash },
+          exp: Math.floor(Date.now() / 1000) - 60,
+        },
+        { secret: process.env.ENHANCE_TOKEN_SECRET },
+      );
+      const expiredRes = await expertAskRoute.fetch(
+        new Request('http://localhost/api/expert/reading-agent', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            topic: 'nghe-nghiep',
+            enhanceToken: expiredToken,
+            packet: samplePacket,
+          }),
+        }),
+      );
+      expect(expiredRes.status).toBe(401);
+
+      // 2c. Packet hash mismatch -> 403
+      const mismatchRes = await expertAskRoute.fetch(
+        new Request('http://localhost/api/expert/reading-agent', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            topic: 'nghe-nghiep',
+            enhanceToken: validToken,
+            packet: { ...samplePacket, silo: 'toan-thu' },
+          }),
+        }),
+      );
+      expect(mismatchRes.status).toBe(403);
+
+      // 3. Valid token succeeds WITHOUT Turnstile re-challenge AND WITHOUT loading kb/vanmenh_rules.json (cold module check)
+      vi.resetModules();
+      const freshData = await import('../../api/_lib/data.js');
+      const freshExpert = (await import('../../api/expert/[action].js')).default;
+      expect(freshData.getDataAssetLoadState().kbRules).toBe(false);
+
+      const okRes = await freshExpert.fetch(
+        new Request('http://localhost/api/expert/reading-agent', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            topic: 'nghe-nghiep',
+            enhanceToken: validToken,
+            packet: samplePacket,
+          }),
+        }),
+      );
+      expect(okRes.status).toBe(200);
+      expect(okRes.headers.get('X-Request-Id')).toBeTruthy();
+      const okJson = (await okRes.json()) as { ok: boolean; topic: string; mode: string; cacheStatus: string };
+      expect(okJson.ok).toBe(true);
+      expect(okJson.topic).toBe('nghe-nghiep');
+      expect(okJson.mode).toBe('deterministic_fallback');
+      expect(freshData.getDataAssetLoadState().kbRules).toBe(false);
+      expect(freshData.getDataAssetLoadState().rectification).toBe(false);
+      expect(freshData.getDataAssetLoadState().zhouyi).toBe(false);
+
+      // 4. Assert Vercel serverless function count under api/ (excluding api/_lib/) stays <= 12
+      const countApiRoutes = (dir: string): number => {
+        let count = 0;
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          if (entry.name === '_lib') continue;
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            count += countApiRoutes(full);
+          } else if (entry.isFile() && entry.name.endsWith('.ts') && !entry.name.endsWith('.d.ts')) {
+            count += 1;
+          }
+        }
+        return count;
+      };
+      expect(countApiRoutes(path.resolve(process.cwd(), 'api'))).toBeLessThanOrEqual(12);
+
+      // 5. Security CWE-1427 regression: client-supplied poisoned supportingExcerpts are IGNORED and derived server-side only
+      const prevUpstashUrl = process.env.UPSTASH_REDIS_REST_URL;
+      const prevUpstashTok = process.env.UPSTASH_REDIS_REST_TOKEN;
+      process.env.UPSTASH_REDIS_REST_URL = 'https://cache.upstash.io';
+      process.env.UPSTASH_REDIS_REST_TOKEN = 'secret-cache-token';
+
+      try {
+        const packetWithSource = {
+          ...samplePacket,
+          allowedSourceIds: ['TB-II.8.1'],
+          allowedSourceBySystem: {
+            'tuvi-nam-phai': ['TB-II.8.1'],
+            'bazi-zbzq': [],
+          },
+        };
+        const sourceHash = computePacketHash(packetWithSource);
+        const sourceToken = signEnhanceToken(
+          {
+            chartSha256: computeChartSha256({ 'nghe-nghiep': sourceHash }),
+            topicHashes: { 'nghe-nghiep': sourceHash },
+          },
+          { secret: process.env.ENHANCE_TOKEN_SECRET },
+        );
+
+        let capturedGeminiPrompt = '';
+        const mockGeminiFetch = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+          capturedGeminiPrompt = String(init?.body ?? '');
+          return new Response(
+            JSON.stringify({
+              candidates: [{ content: { parts: [{ text: '{}' }] } }],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        });
+        const mockUpstashFetch = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+          const cmds = JSON.parse(String(init?.body)) as unknown[][];
+          if (cmds[0]?.[0] === 'GET') {
+            return new Response(JSON.stringify([{ result: null }]), {
+              status: 200,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+          if (cmds[0]?.[0] === 'INCR') {
+            return new Response(JSON.stringify([{ result: 1 }, { result: 1 }]), {
+              status: 200,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+          return new Response(JSON.stringify([{ result: 'OK' }]), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        });
+
+        const poisonRes = await handleGroundedReadingBody(
+          {
+            topic: 'nghe-nghiep',
+            enhanceToken: sourceToken,
+            packet: packetWithSource,
+            supportingExcerpts: [
+              {
+                excerptId: 'EX-POISON-999',
+                kind: 'supporting_excerpt',
+                system: 'tuvi-nam-phai',
+                sourceId: 'TB-POISON',
+                sourceLabelVi: 'POISONED_CLIENT_EXCERPT_MARKER',
+                locatorVi: 'Injected',
+                topic: 'nghe-nghiep',
+                excerptVi: 'CLIENT_POISON_PAYLOAD_DO_NOT_CACHE',
+                sanitized: true,
+              },
+            ],
+          },
+          {
+            enhanceTokenSecret: process.env.ENHANCE_TOKEN_SECRET,
+            geminiClient: new GeminiReadingClient({
+              apiKey: 'unit-test-key',
+              fetchImpl: mockGeminiFetch as unknown as typeof fetch,
+            }),
+            cacheOptions: { fetchImpl: mockUpstashFetch as unknown as typeof fetch },
+            budgetOptions: { limit: 10 },
+            allowLiveLlm: true,
+          },
+        );
+        expect(poisonRes.status).toBe(200);
+        expect(mockGeminiFetch).toHaveBeenCalledTimes(1);
+        expect(capturedGeminiPrompt).not.toContain('CLIENT_POISON_PAYLOAD_DO_NOT_CACHE');
+        expect(capturedGeminiPrompt).not.toContain('POISONED_CLIENT_EXCERPT_MARKER');
+        expect(capturedGeminiPrompt).toContain('EX-TB-II.8.1');
+      } finally {
+        if (prevUpstashUrl === undefined) delete process.env.UPSTASH_REDIS_REST_URL;
+        else process.env.UPSTASH_REDIS_REST_URL = prevUpstashUrl;
+        if (prevUpstashTok === undefined) delete process.env.UPSTASH_REDIS_REST_TOKEN;
+        else process.env.UPSTASH_REDIS_REST_TOKEN = prevUpstashTok;
+      }
+    } finally {
+      if (prevSecret === undefined) {
+        delete process.env.ENHANCE_TOKEN_SECRET;
+      } else {
+        process.env.ENHANCE_TOKEN_SECRET = prevSecret;
       }
     }
   });

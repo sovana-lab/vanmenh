@@ -207,52 +207,6 @@ export interface ReadingDraft {
   readonly abstentionVi?: string | undefined;
 }
 
-export type ReadingDraftV2Polarity = CrossCheckVerdict | 'tuvi_only' | 'bazi_only';
-
-/**
- * ADR-001 ReadingDraftV2 (PR A2 verified tokenized LLM synthesis contract).
- * LLM writes natural Vietnamese referencing closed handles ([[S1]], [[B_S1]], [[P1]], [[R1]], [[BZ1]]).
- * Server deterministically hydrates labels and generates all provenance fields.
- */
-export interface ReadingDraftV2 {
-  readonly schemaVersion: '2.0.0';
-  readonly topic: GroundedReadingTopic;
-  readonly narrativeParagraphVi: string;
-  readonly practicalImplicationVi: string;
-  readonly crossCheckBridgeVi?: string | undefined;
-  readonly declaredPolarity: ReadingDraftV2Polarity;
-  readonly usedHandleIds: readonly string[];
-}
-
-export type EntityHandleKind =
-  | 'direct_star'
-  | 'borrowed_star'
-  | 'palace'
-  | 'rule'
-  | 'bazi';
-
-export interface EntityHandleEntry {
-  readonly handleId: string;
-  readonly kind: EntityHandleKind;
-  readonly displayVi: string;
-  readonly canonicalName: string;
-  readonly palace?: string | undefined;
-  readonly borrowedFromPalace?: string | undefined;
-  readonly brightnessVi?: string | undefined;
-  readonly sourceId?: string | undefined;
-}
-
-/**
- * Strictly Zero-PII HMAC-signed claims issued by /api/chart/bundle when AI enhancement is enabled.
- * MUST NEVER contain name, raw birth date/time, coordinates, or profileId.
- */
-export interface EnhanceTokenClaims {
-  readonly v: 2;
-  readonly chartSha256: string;
-  readonly topicHashes: Readonly<Partial<Record<GroundedReadingTopic, string>>>;
-  readonly exp: number;
-}
-
 export interface ReadingVerificationResult {
   readonly ok: boolean;
   readonly violations: readonly string[];

@@ -5,5 +5,6 @@
  */
 export * from './groundedReadingTypes.js';
 export * from './readingDocument.js';
+export * from './readingDraftV2.js';
 export * from './birthInput.js';
 export * from './corpusRegistry.js';

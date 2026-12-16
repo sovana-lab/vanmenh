@@ -20,7 +20,16 @@ import {
   type ReadingVerificationResult,
   type SourceExcerpt,
 } from '../../shared/groundedReadingTypes.js';
+import type { HydratedReadingEnhancementV2 } from '../../shared/contracts/readingDraftV2.js';
 import type { BaziTopicEvaluator } from '../../shared/topicEvidenceCore.js';
+import { computePacketHash } from './enhanceToken.js';
+import { GeminiReadingClient, isLiveReadingLlmEnabled } from './geminiReadingClient.js';
+import {
+  consumeDailyLlmBudget,
+  getCachedReadingEnhancement,
+  setCachedReadingEnhancement,
+} from './readingCache.js';
+import { buildReadingEntityCatalog } from './readingEntityCatalog.js';
 import {
   buildReadingEvidencePacket,
   findForbiddenPiiKeys,
@@ -32,6 +41,8 @@ import {
   sanitizeSupportingExcerpts,
   type ReadingSourceRetriever,
 } from './readingSourceRetriever.js';
+import { verifyAndHydrateReadingDraftV2 } from './readingVerifierV2.js';
+import type { UpstashCallOptions } from './upstashRest.js';
 
 export interface ReadingModelRequest {
   readonly topic: GroundedReadingTopic;
@@ -1011,4 +1022,245 @@ export async function synthesizeGroundedReadingsForBundle(
     out[topic] = reading;
   }
   return out;
+}
+
+export interface EnhanceChapterReadingV2Params {
+  readonly packet: ReadingEvidencePacket;
+  readonly supportingExcerpts?: readonly SourceExcerpt[] | undefined;
+  readonly modelClient?: GeminiReadingClient | undefined;
+  readonly cacheOptions?: UpstashCallOptions | undefined;
+  readonly budgetOptions?: { readonly limit?: number | undefined; readonly now?: Date | undefined } | undefined;
+  readonly allowLiveLlm?: boolean | undefined;
+}
+
+export interface EnhanceChapterReadingV2Result {
+  readonly ok: true;
+  readonly topic: GroundedReadingTopic;
+  readonly mode: 'verified_model' | 'deterministic_fallback';
+  readonly verified: boolean;
+  readonly cacheStatus: 'hit' | 'miss' | 'bypass';
+  readonly fallbackReason?: ReadingFallbackReason;
+  readonly enhancement?: HydratedReadingEnhancementV2;
+  readonly packetHash: string;
+  readonly tierAttempted: 'deterministic' | 'cache' | 'gemini_v2';
+  readonly tierSucceeded: 'deterministic' | 'cache' | 'gemini_v2';
+  readonly verifierOk: boolean | null;
+  readonly violationCodes: readonly string[];
+}
+
+/**
+ * PR A2 2-tier verified chapter enhancement pipeline:
+ * 1. Unknown-hour & Zero-PII boundary check
+ * 2. Versioned Upstash cache lookup (30d TTL) -> instant cache hit
+ * 3. Daily budget circuit breaker (fail-closed)
+ * 4. Gemini 2.5 Flash (thinkingBudget: 0, Tokenized Entity Handles)
+ * 5. 4-step Verifier v2 + server-owned deterministic hydration
+ * 6. Best-effort cache write; any failure falls back cleanly to deterministic prose
+ */
+export async function enhanceChapterReadingV2(
+  params: EnhanceChapterReadingV2Params,
+): Promise<EnhanceChapterReadingV2Result> {
+  const { packet } = params;
+  const packetHash = computePacketHash(packet);
+
+  if (!packet.hourKnown) {
+    return {
+      ok: true,
+      topic: packet.topic,
+      mode: 'deterministic_fallback',
+      verified: false,
+      cacheStatus: 'bypass',
+      fallbackReason: 'unknown_hour',
+      packetHash,
+      tierAttempted: 'deterministic',
+      tierSucceeded: 'deterministic',
+      verifierOk: null,
+      violationCodes: [],
+    };
+  }
+
+  if (findForbiddenPiiKeys(packet).length > 0) {
+    return {
+      ok: true,
+      topic: packet.topic,
+      mode: 'deterministic_fallback',
+      verified: false,
+      cacheStatus: 'bypass',
+      fallbackReason: 'verification_failed',
+      packetHash,
+      tierAttempted: 'deterministic',
+      tierSucceeded: 'deterministic',
+      verifierOk: false,
+      violationCodes: ['pii_detected'],
+    };
+  }
+
+  const catalog = buildReadingEntityCatalog(packet);
+
+  const cached = await getCachedReadingEnhancement(
+    { topic: packet.topic, packetHash },
+    params.cacheOptions,
+  );
+  if (cached.cacheStatus === 'hit' && cached.enhancement) {
+    return {
+      ok: true,
+      topic: packet.topic,
+      mode: 'verified_model',
+      verified: true,
+      cacheStatus: 'hit',
+      enhancement: cached.enhancement,
+      packetHash,
+      tierAttempted: 'cache',
+      tierSucceeded: 'cache',
+      verifierOk: true,
+      violationCodes: [],
+    };
+  }
+
+  const hasInjectedModel = params.modelClient !== undefined;
+  const liveAllowed = params.allowLiveLlm ?? isLiveReadingLlmEnabled();
+  if (!liveAllowed && !hasInjectedModel) {
+    return {
+      ok: true,
+      topic: packet.topic,
+      mode: 'deterministic_fallback',
+      verified: false,
+      cacheStatus: cached.cacheStatus,
+      fallbackReason: 'no_provider',
+      packetHash,
+      tierAttempted: 'deterministic',
+      tierSucceeded: 'deterministic',
+      verifierOk: null,
+      violationCodes: [],
+    };
+  }
+
+  const client = params.modelClient ?? new GeminiReadingClient();
+  const canGenerate =
+    typeof (client as { canGenerate?: unknown }).canGenerate === 'function'
+      ? (client as { canGenerate: () => boolean }).canGenerate()
+      : hasInjectedModel;
+  if (!canGenerate) {
+    return {
+      ok: true,
+      topic: packet.topic,
+      mode: 'deterministic_fallback',
+      verified: false,
+      cacheStatus: cached.cacheStatus,
+      fallbackReason: 'no_provider',
+      packetHash,
+      tierAttempted: 'deterministic',
+      tierSucceeded: 'deterministic',
+      verifierOk: null,
+      violationCodes: [],
+    };
+  }
+
+  const budget = await consumeDailyLlmBudget({
+    ...(params.cacheOptions ?? {}),
+    ...(params.budgetOptions ?? {}),
+  });
+  if (!budget.allowed) {
+    return {
+      ok: true,
+      topic: packet.topic,
+      mode: 'deterministic_fallback',
+      verified: false,
+      cacheStatus: cached.cacheStatus,
+      fallbackReason: 'quota_exceeded',
+      packetHash,
+      tierAttempted: 'gemini_v2',
+      tierSucceeded: 'deterministic',
+      verifierOk: null,
+      violationCodes: [budget.reason ? `budget:${budget.reason}` : 'budget:quota_exceeded'],
+    };
+  }
+
+  const cleanExcerpts = sanitizeSupportingExcerpts(params.supportingExcerpts ?? []);
+
+  let genRes;
+  try {
+    genRes = await client.generateDraftV2(packet, catalog, cleanExcerpts);
+  } catch (err) {
+    return {
+      ok: true,
+      topic: packet.topic,
+      mode: 'deterministic_fallback',
+      verified: false,
+      cacheStatus: cached.cacheStatus,
+      fallbackReason: classifyThrownModelError(err),
+      packetHash,
+      tierAttempted: 'gemini_v2',
+      tierSucceeded: 'deterministic',
+      verifierOk: null,
+      violationCodes: [],
+    };
+  }
+
+  if (!genRes.ok) {
+    const fallbackReason: ReadingFallbackReason =
+      genRes.statusCode === 429 ? 'quota_exceeded' : genRes.reason;
+    return {
+      ok: true,
+      topic: packet.topic,
+      mode: 'deterministic_fallback',
+      verified: false,
+      cacheStatus: cached.cacheStatus,
+      fallbackReason,
+      packetHash,
+      tierAttempted: 'gemini_v2',
+      tierSucceeded: 'deterministic',
+      verifierOk: null,
+      violationCodes: [],
+    };
+  }
+
+  const rawDraft = genRes.parsedJson !== undefined ? genRes.parsedJson : genRes.rawText;
+  const verified = verifyAndHydrateReadingDraftV2(rawDraft, packet, catalog, {
+    modelId: genRes.modelId,
+    cacheStatus: 'miss',
+  });
+
+  if (!verified.ok) {
+    return {
+      ok: true,
+      topic: packet.topic,
+      mode: 'deterministic_fallback',
+      verified: false,
+      cacheStatus: cached.cacheStatus,
+      fallbackReason: verified.isSchemaError ? 'schema_invalid' : 'verification_failed',
+      packetHash,
+      tierAttempted: 'gemini_v2',
+      tierSucceeded: 'deterministic',
+      verifierOk: false,
+      violationCodes: verified.violations,
+    };
+  }
+
+  try {
+    await setCachedReadingEnhancement(
+      {
+        topic: packet.topic,
+        packetHash,
+        enhancement: verified.hydrated,
+      },
+      params.cacheOptions,
+    );
+  } catch {
+    // Best-effort cache write; ignore transient Redis write errors.
+  }
+
+  return {
+    ok: true,
+    topic: packet.topic,
+    mode: 'verified_model',
+    verified: true,
+    cacheStatus: 'miss',
+    enhancement: verified.hydrated,
+    packetHash,
+    tierAttempted: 'gemini_v2',
+    tierSucceeded: 'gemini_v2',
+    verifierOk: true,
+    violationCodes: [],
+  };
 }
