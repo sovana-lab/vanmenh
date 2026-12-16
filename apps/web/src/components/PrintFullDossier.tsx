@@ -1,11 +1,48 @@
+import type { ChapterDocumentV2 } from '../../../../shared/contracts/index.js';
 import { collectDisplayMinorStars, getStarElement, SHA_STAR_NAMES } from '../lib/starMetadata';
 import { describeBirthHour, describeTemporalBirth } from '../lib/textDossier';
 import type { BirthProfileState } from '../lib/urlState';
 import type { FiveElementVi, WebFullBundle, WebPalaceViewModel } from '../types/viewModels';
 
+type ChapterSubSectionKind = 'core' | 'interactions' | 'timing' | 'guidance';
+interface ChapterSubSectionV2 {
+  readonly id: string;
+  readonly kind: ChapterSubSectionKind;
+  readonly headingVi: string;
+  readonly bodyVi: string;
+  readonly highlightsVi?: readonly string[] | undefined;
+}
+interface DeepChapterDocumentV2 extends ChapterDocumentV2 {
+  readonly sections?: readonly ChapterSubSectionV2[] | undefined;
+  readonly guidanceBulletsVi?: readonly string[] | undefined;
+  readonly readingMinutes?: number | undefined;
+}
+
 interface PrintFullDossierProps {
   profile: BirthProfileState;
   bundle: WebFullBundle;
+}
+
+const AVOID_BREAK_INSIDE_STYLE: React.CSSProperties = {
+  breakInside: 'avoid',
+  pageBreakInside: 'avoid',
+};
+
+const AVOID_BREAK_AFTER_STYLE: React.CSSProperties = {
+  breakAfter: 'avoid',
+  pageBreakAfter: 'avoid',
+};
+
+function splitNonEmptyParagraphs(text: string): string[] {
+  return text
+    .split(/\n+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
+function normalizeNonEmptyItems(items?: readonly string[] | undefined): string[] {
+  if (!items || items.length === 0) return [];
+  return items.map((item) => item.trim()).filter(Boolean);
 }
 
 const GRID_POS_BY_BRANCH: readonly [number, number][] = [
@@ -253,7 +290,7 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
     sheet.silo === 'nam-phai'
       ? (doc?.tanBienBirthContext ?? dateReading?.tanBienBirthContext)
       : undefined;
-  const docChapters =
+  const docChapters: readonly DeepChapterDocumentV2[] | null =
     !isInvariantOnly && doc?.mode === 'full_6_chapters' && doc.chapters.length > 0
       ? doc.chapters
       : null;
@@ -621,58 +658,207 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
               <p className="vm-print-prose">{doc.siloBoundaryNoteVi}</p>
             )}
           </div>
-          {docChapters.map((ch, idx) => (
-            <article key={ch.id} id={`chapter-print-${ch.id}`} className="vm-print-chapter">
-              <h3 className="vm-print-h3">
-                Chương {idx + 1} · {ch.titleVi}
-              </h3>
-              {ch.leadParagraphVi && <p className="vm-print-prose">{ch.leadParagraphVi}</p>}
-              {ch.practicalImplicationVi && (
-                <p className="vm-print-prose">
-                  <strong>Hàm ý thực tế:</strong> {ch.practicalImplicationVi}
-                </p>
-              )}
-              {ch.culturalScopeNoteVi && (
-                <p className="vm-print-prose">{ch.culturalScopeNoteVi}</p>
-              )}
-              {ch.baziBlock && (
-                <div data-testid={`print-bazi-crosscheck-${ch.id}`}>
-                  <p className="vm-print-prose">
-                    <strong>Đối chiếu Bát Tự — {ch.baziBlock.verdictLabelVi}:</strong>{' '}
-                    {ch.baziBlock.summaryVi}{' '}
-                    {ch.baziBlock.comparisonSummaryVi ? `${ch.baziBlock.comparisonSummaryVi} ` : ''}
-                    {ch.baziBlock.practicalShiftVi}
+          {docChapters.map((ch, idx) => {
+            const sections = (ch.sections ?? []).filter((sec) =>
+              Boolean(
+                sec.headingVi.trim() ||
+                  sec.bodyVi.trim() ||
+                  normalizeNonEmptyItems(sec.highlightsVi).length > 0,
+              ),
+            );
+            const guidanceBullets = normalizeNonEmptyItems(ch.guidanceBulletsVi);
+            const readingMinutes =
+              typeof ch.readingMinutes === 'number' &&
+              Number.isFinite(ch.readingMinutes) &&
+              ch.readingMinutes > 0
+                ? Math.round(ch.readingMinutes)
+                : null;
+
+            return (
+              <article
+                key={ch.id}
+                id={`chapter-print-${ch.id}`}
+                className="vm-print-chapter"
+                style={
+                  sections.length > 0
+                    ? { breakInside: 'auto', pageBreakInside: 'auto' }
+                    : undefined
+                }
+              >
+                <h3 className="vm-print-h3 break-after-avoid" style={AVOID_BREAK_AFTER_STYLE}>
+                  Chương {idx + 1} · {ch.titleVi}
+                </h3>
+                {readingMinutes !== null && (
+                  <p
+                    className="vm-print-citations break-after-avoid"
+                    data-testid={`print-chapter-reading-time-${ch.id}`}
+                    style={{
+                      ...AVOID_BREAK_AFTER_STYLE,
+                      marginTop: 0,
+                      marginBottom: '4pt',
+                    }}
+                  >
+                    Thời lượng đọc ước tính: ~{readingMinutes} phút
                   </p>
-                  {ch.baziBlock.dieuHauNoteVi && (
-                    <p data-testid={`print-bazi-dieu-hau-${ch.id}`} className="vm-print-prose">
-                      <strong>Điều Hậu (Cùng Thông Bảo Giám):</strong> {ch.baziBlock.dieuHauNoteVi}
+                )}
+                {ch.leadParagraphVi && <p className="vm-print-prose">{ch.leadParagraphVi}</p>}
+                {sections.length > 0 && (
+                  <div
+                    className="vm-print-chapter-sections"
+                    data-testid={`print-chapter-sections-${ch.id}`}
+                  >
+                    {sections.map((sec) => {
+                      const paragraphs = splitNonEmptyParagraphs(sec.bodyVi);
+                      const highlights = normalizeNonEmptyItems(sec.highlightsVi);
+                      return (
+                        <section
+                          key={sec.id}
+                          className="vm-print-subsection break-inside-avoid"
+                          data-section-kind={sec.kind}
+                          data-testid={`print-chapter-subsection-${ch.id}-${sec.id}`}
+                          style={{
+                            ...AVOID_BREAK_INSIDE_STYLE,
+                            marginTop: '6pt',
+                          }}
+                        >
+                          {sec.headingVi.trim() && (
+                            <h4
+                              className="vm-print-subsection-heading break-after-avoid"
+                              style={{
+                                ...AVOID_BREAK_AFTER_STYLE,
+                                fontSize: '9.3pt',
+                                fontWeight: 700,
+                                margin: '0 0 3pt',
+                                color: '#2d261e',
+                              }}
+                            >
+                              {sec.headingVi}
+                            </h4>
+                          )}
+                          {paragraphs.map((para, pIdx) => (
+                            <p key={`${sec.id}-p-${pIdx}`} className="vm-print-prose">
+                              {para}
+                            </p>
+                          ))}
+                          {highlights.length > 0 && (
+                            <ul
+                              className="vm-print-invariant-list vm-print-subsection-highlights break-inside-avoid"
+                              data-testid={`print-subsection-highlights-${ch.id}-${sec.id}`}
+                              style={{
+                                ...AVOID_BREAK_INSIDE_STYLE,
+                                marginTop: '3pt',
+                                marginBottom: '4pt',
+                              }}
+                            >
+                              {highlights.map((item, hIdx) => (
+                                <li key={`${sec.id}-hl-${hIdx}`} className="vm-print-prose">
+                                  {item}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </section>
+                      );
+                    })}
+                  </div>
+                )}
+                {ch.practicalImplicationVi && (
+                  <p className="vm-print-prose">
+                    <strong>Hàm ý thực tế:</strong> {ch.practicalImplicationVi}
+                  </p>
+                )}
+                {guidanceBullets.length > 0 && (
+                  <div
+                    className="vm-print-guidance break-inside-avoid"
+                    data-testid={`print-chapter-guidance-${ch.id}`}
+                    style={{
+                      ...AVOID_BREAK_INSIDE_STYLE,
+                      marginTop: '5pt',
+                      marginBottom: '5pt',
+                    }}
+                  >
+                    <h4
+                      className="vm-print-guidance-heading break-after-avoid"
+                      style={{
+                        ...AVOID_BREAK_AFTER_STYLE,
+                        fontSize: '9pt',
+                        fontWeight: 700,
+                        margin: '0 0 3pt',
+                        color: '#2d261e',
+                      }}
+                    >
+                      Gợi ý hành động cụ thể
+                    </h4>
+                    <ul
+                      className="vm-print-invariant-list"
+                      style={{ marginTop: '2pt', marginBottom: 0 }}
+                    >
+                      {guidanceBullets.map((bullet, bIdx) => (
+                        <li key={`${ch.id}-guide-${bIdx}`} className="vm-print-prose">
+                          {bullet}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {ch.culturalScopeNoteVi && (
+                  <p className="vm-print-prose">{ch.culturalScopeNoteVi}</p>
+                )}
+                {ch.baziBlock && (
+                  <div
+                    className="break-inside-avoid"
+                    data-testid={`print-bazi-crosscheck-${ch.id}`}
+                    style={AVOID_BREAK_INSIDE_STYLE}
+                  >
+                    <p className="vm-print-prose">
+                      <strong>Đối chiếu Bát Tự — {ch.baziBlock.verdictLabelVi}:</strong>{' '}
+                      {ch.baziBlock.summaryVi}{' '}
+                      {ch.baziBlock.comparisonSummaryVi
+                        ? `${ch.baziBlock.comparisonSummaryVi} `
+                        : ''}
+                      {ch.baziBlock.practicalShiftVi}
                     </p>
+                    {ch.baziBlock.dieuHauNoteVi && (
+                      <p data-testid={`print-bazi-dieu-hau-${ch.id}`} className="vm-print-prose">
+                        <strong>Điều Hậu (Cùng Thông Bảo Giám):</strong>{' '}
+                        {ch.baziBlock.dieuHauNoteVi}
+                      </p>
+                    )}
+                  </div>
+                )}
+                {ch.abstentionVi && <p className="vm-print-prose">{ch.abstentionVi}</p>}
+                {ch.id === 'ban-than' &&
+                  tanBienBirthContext &&
+                  tanBienBirthContext.items.length > 0 && (
+                    <div
+                      className="break-inside-avoid"
+                      data-testid="print-verified-ban-than-birth-context"
+                      style={AVOID_BREAK_INSIDE_STYLE}
+                    >
+                      {tanBienBirthContext.items.map((item) => (
+                        <p key={`${item.section}-${item.labelVi}`} className="vm-print-prose">
+                          <strong>{item.labelVi}:</strong> {item.detailVi} ({item.sourceVi})
+                        </p>
+                      ))}
+                    </div>
                   )}
-                </div>
-              )}
-              {ch.abstentionVi && <p className="vm-print-prose">{ch.abstentionVi}</p>}
-              {ch.id === 'ban-than' && tanBienBirthContext && tanBienBirthContext.items.length > 0 && (
-                <div data-testid="print-verified-ban-than-birth-context">
-                  {tanBienBirthContext.items.map((item) => (
-                    <p key={`${item.section}-${item.labelVi}`} className="vm-print-prose">
-                      <strong>{item.labelVi}:</strong> {item.detailVi} ({item.sourceVi})
-                    </p>
-                  ))}
-                </div>
-              )}
-              {(ch.provenance.rules.length > 0 || ch.provenance.baziBasis) && (
-                <div className="vm-print-citations">
-                  <strong>Cơ sở &amp; Nguồn ({ch.provenance.ruleCount} quy tắc):</strong>{' '}
-                  {ch.provenance.rules
-                    .map((r) => `${r.term} (${r.section}, ${r.sourceLabelVi})`)
-                    .join(' · ')}
-                  {ch.provenance.baziBasis
-                    ? `${ch.provenance.rules.length > 0 ? ' · ' : ''}${ch.provenance.baziBasis.sourceVi}`
-                    : ''}
-                </div>
-              )}
-            </article>
-          ))}
+                {(ch.provenance.rules.length > 0 || ch.provenance.baziBasis) && (
+                  <div
+                    className="vm-print-citations break-inside-avoid"
+                    style={AVOID_BREAK_INSIDE_STYLE}
+                  >
+                    <strong>Cơ sở &amp; Nguồn ({ch.provenance.ruleCount} quy tắc):</strong>{' '}
+                    {ch.provenance.rules
+                      .map((r) => `${r.term} (${r.section}, ${r.sourceLabelVi})`)
+                      .join(' · ')}
+                    {ch.provenance.baziBasis
+                      ? `${ch.provenance.rules.length > 0 ? ' · ' : ''}${ch.provenance.baziBasis.sourceVi}`
+                      : ''}
+                  </div>
+                )}
+              </article>
+            );
+          })}
           {doc.methodologyFooterVi && (
             <p className="vm-print-citations" data-testid="print-methodology-footer">
               {doc.methodologyFooterVi}

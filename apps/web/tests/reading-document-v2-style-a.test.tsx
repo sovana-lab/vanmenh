@@ -55,8 +55,8 @@ describe('Web Reading v2 — Style A Thin Renderer & Consumer Parity', () => {
     expect(takeaways.length).toBeLessThanOrEqual(3);
 
     // 6-chapter quick jump nav
-    const navLinks = within(screen.getByTestId('plain-chapter-nav')).getAllByRole('link');
-    expect(navLinks).toHaveLength(6);
+    const navButtons = within(screen.getByTestId('plain-chapter-nav')).getAllByRole('button');
+    expect(navButtons).toHaveLength(6);
 
     // 6 continuous chapters & EXACTLY 1 <details> per chapter (<= 6 total across page)
     const allDetails = container.querySelectorAll('details');

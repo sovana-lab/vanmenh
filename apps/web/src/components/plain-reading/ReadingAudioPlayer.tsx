@@ -1,0 +1,589 @@
+import { Pause, Play, Square, Volume2 } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
+import type {
+  ChapterDocumentV2,
+  ReadingDocumentV2,
+} from '../../../../../shared/contracts/index.js';
+import {
+  ChunkedSpeechPlayer,
+  stripMarkdownForSpeech,
+  type SpeechPlayerState,
+  type SpeechProgress,
+  type VoicePreference,
+} from '../../lib/voiceTts';
+
+export type ChapterSubSectionKind = 'core' | 'interactions' | 'timing' | 'guidance';
+
+export interface ChapterSubSectionV2 {
+  readonly id: string;
+  readonly kind: ChapterSubSectionKind;
+  readonly headingVi: string;
+  readonly bodyVi: string;
+  readonly highlightsVi?: readonly string[] | undefined;
+}
+
+export interface DeepChapterDocumentV2 extends ChapterDocumentV2 {
+  readonly sections?: readonly ChapterSubSectionV2[] | undefined;
+  readonly guidanceBulletsVi?: readonly string[] | undefined;
+  readonly readingMinutes?: number | undefined;
+}
+
+export interface ReadingAudioPlayerProps {
+  id: string;
+  label: string;
+  text: string;
+  variant: 'bar' | 'compact';
+  activeAudioId: string | null;
+  onActiveAudioChange: (id: string | null) => void;
+  resetKey?: string;
+  testId?: string;
+}
+
+interface ActiveAudioController {
+  readonly id: string;
+  yieldForTakeover: () => void;
+}
+
+const EMPTY_PROGRESS: SpeechProgress = { current: 0, total: 0, percent: 0 };
+
+const VOICE_OPTIONS: readonly { value: VoicePreference; label: string }[] = [
+  { value: 'nam-minh', label: 'Nam Minh' },
+  { value: 'hoai-my', label: 'Hoài My' },
+];
+
+const SPEED_OPTIONS: readonly { value: number; label: string }[] = [
+  { value: 0.9, label: '0.9x' },
+  { value: 1, label: '1.0x' },
+  { value: 1.15, label: '1.15x' },
+  { value: 1.3, label: '1.3x' },
+];
+
+/**
+ * Module-level single-active-voice registry.
+ * Ensures switching from Player A to Player B stops Player A synchronously BEFORE
+ * Player B speaks, preventing a post-start `speechSynthesis.cancel()` race condition.
+ */
+let activeInstance: ActiveAudioController | null = null;
+
+export function isSpeechSynthesisSupported(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.speechSynthesis !== 'undefined' &&
+    window.speechSynthesis !== null &&
+    typeof window.speechSynthesis.speak === 'function' &&
+    typeof SpeechSynthesisUtterance !== 'undefined'
+  );
+}
+
+function pushText(target: string[], value: string | null | undefined): void {
+  const trimmed = value?.trim();
+  if (trimmed) {
+    target.push(trimmed);
+  }
+}
+
+function pushList(target: string[], items: readonly string[] | null | undefined): void {
+  if (!items || items.length === 0) return;
+  const cleaned = items.map((item) => item?.trim()).filter((item): item is string => Boolean(item));
+  if (cleaned.length > 0) {
+    target.push(cleaned.join('\n'));
+  }
+}
+
+export function buildChapterSpeechText(chapter: DeepChapterDocumentV2): string {
+  const parts: string[] = [];
+
+  pushText(parts, chapter.titleVi);
+  pushText(parts, chapter.leadParagraphVi);
+  pushText(parts, chapter.abstentionVi);
+
+  if (chapter.sections && chapter.sections.length > 0) {
+    for (const section of chapter.sections) {
+      pushText(parts, section.headingVi);
+      pushText(parts, section.bodyVi);
+      pushList(parts, section.highlightsVi);
+    }
+  }
+
+  if (chapter.baziBlock) {
+    const verdict = chapter.baziBlock.verdictLabelVi?.trim();
+    if (verdict) {
+      parts.push(`Đối chiếu Bát Tự: ${verdict}`);
+    }
+    pushText(parts, chapter.baziBlock.summaryVi);
+    pushText(parts, chapter.baziBlock.comparisonSummaryVi);
+    pushText(parts, chapter.baziBlock.practicalShiftVi);
+    pushText(parts, chapter.baziBlock.dieuHauNoteVi);
+  }
+
+  pushText(parts, chapter.practicalImplicationVi);
+  pushList(parts, chapter.guidanceBulletsVi);
+  pushText(parts, chapter.culturalScopeNoteVi);
+
+  return stripMarkdownForSpeech(parts.join('\n\n'));
+}
+
+export function buildFullReadingSpeechText(doc: ReadingDocumentV2): string {
+  const parts: string[] = [];
+
+  pushText(parts, doc.hero.headlineVi);
+  pushText(parts, doc.hero.subtitleVi);
+  pushList(parts, doc.hero.keyTakeawaysVi);
+
+  for (const chapter of doc.chapters) {
+    const chapterText = buildChapterSpeechText(chapter as DeepChapterDocumentV2);
+    if (chapterText) {
+      parts.push(chapterText);
+    }
+  }
+
+  return stripMarkdownForSpeech(parts.join('\n\n'));
+}
+
+export function buildDateReadingSpeechText(doc: ReadingDocumentV2): string {
+  const dateReading = doc.dateReading;
+  if (!dateReading) return '';
+
+  const parts: string[] = [];
+  pushText(parts, dateReading.headlineVi);
+  pushText(parts, dateReading.explanationVi);
+  pushList(parts, dateReading.dayOnlyBaziNotesVi);
+  pushText(parts, dateReading.dieuHauNoteVi);
+  pushText(parts, dateReading.hourRectificationHintVi);
+
+  return stripMarkdownForSpeech(parts.join('\n\n'));
+}
+
+export function ReadingAudioPlayer({
+  id,
+  label,
+  text,
+  variant,
+  activeAudioId,
+  onActiveAudioChange,
+  resetKey,
+  testId,
+}: ReadingAudioPlayerProps): ReactElement {
+  const supported = isSpeechSynthesisSupported();
+  const [playerState, setPlayerState] = useState<SpeechPlayerState>('idle');
+  const [progress, setProgress] = useState<SpeechProgress>(EMPTY_PROGRESS);
+  const [voice, setVoice] = useState<VoicePreference>('nam-minh');
+  const [rate, setRate] = useState<number>(1);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const playerRef = useRef<ChunkedSpeechPlayer | null>(null);
+  const controllerRef = useRef<ActiveAudioController | null>(null);
+  const playerStateRef = useRef<SpeechPlayerState>('idle');
+  const idRef = useRef<string>(id);
+  const activeAudioIdRef = useRef<string | null>(activeAudioId);
+  const onActiveAudioChangeRef = useRef<(nextId: string | null) => void>(onActiveAudioChange);
+  const prevActiveAudioIdRef = useRef<string | null>(activeAudioId);
+  const prevResetKeyRef = useRef<string | undefined>(resetKey);
+
+  idRef.current = id;
+  activeAudioIdRef.current = activeAudioId;
+  onActiveAudioChangeRef.current = onActiveAudioChange;
+
+  const getPlayer = (): ChunkedSpeechPlayer => {
+    if (!playerRef.current) {
+      playerRef.current = new ChunkedSpeechPlayer({
+        onStateChange: (nextState) => {
+          playerStateRef.current = nextState;
+          setPlayerState(nextState);
+        },
+        onProgress: (nextProgress) => {
+          setProgress(nextProgress);
+        },
+        onEnd: () => {
+          if (controllerRef.current && activeInstance === controllerRef.current) {
+            activeInstance = null;
+          }
+          if (activeAudioIdRef.current === idRef.current) {
+            onActiveAudioChangeRef.current(null);
+          }
+        },
+        onError: (message) => {
+          if (controllerRef.current && activeInstance === controllerRef.current) {
+            activeInstance = null;
+          }
+          setErrorMessage(message);
+          if (activeAudioIdRef.current === idRef.current) {
+            onActiveAudioChangeRef.current(null);
+          }
+        },
+      });
+    }
+    return playerRef.current;
+  };
+
+  if (!controllerRef.current) {
+    controllerRef.current = {
+      id,
+      yieldForTakeover: () => {
+        if (activeInstance === controllerRef.current) {
+          activeInstance = null;
+        }
+        // Stop BEFORE the new player speaks so keepalive & sessionId clear cleanly
+        // without issuing a cancel() after the incoming player starts.
+        playerRef.current?.stop();
+        playerStateRef.current = 'idle';
+        setPlayerState('idle');
+        setProgress(EMPTY_PROGRESS);
+        setErrorMessage(null);
+      },
+    };
+  }
+
+  const startPlayback = (nextVoice: VoicePreference, nextRate: number): void => {
+    if (!supported) return;
+    const speakable = text.trim();
+    if (!speakable) return;
+
+    setErrorMessage(null);
+    const controller = controllerRef.current!;
+
+    if (activeInstance && activeInstance !== controller) {
+      activeInstance.yieldForTakeover();
+    }
+
+    activeInstance = controller;
+    const player = getPlayer();
+    const started = player.speak(speakable, { voice: nextVoice, rate: nextRate });
+
+    if (started) {
+      onActiveAudioChangeRef.current(idRef.current);
+    } else {
+      if (activeInstance === controller) {
+        activeInstance = null;
+      }
+      onActiveAudioChangeRef.current(null);
+    }
+  };
+
+  const handleTogglePlayPause = (): void => {
+    if (!supported) return;
+    if (playerStateRef.current === 'playing') {
+      getPlayer().pause();
+      return;
+    }
+    if (playerStateRef.current === 'paused') {
+      const controller = controllerRef.current!;
+      if (activeInstance && activeInstance !== controller) {
+        startPlayback(voice, rate);
+        return;
+      }
+      activeInstance = controller;
+      getPlayer().resume();
+      return;
+    }
+    startPlayback(voice, rate);
+  };
+
+  const handleStop = (): void => {
+    setErrorMessage(null);
+    const controller = controllerRef.current;
+    if (controller && activeInstance === controller) {
+      activeInstance = null;
+      playerRef.current?.stop();
+    } else {
+      playerStateRef.current = 'idle';
+      setPlayerState('idle');
+      setProgress(EMPTY_PROGRESS);
+    }
+    if (activeAudioIdRef.current === idRef.current) {
+      onActiveAudioChangeRef.current(null);
+    }
+  };
+
+  const handleVoiceChange = (nextVoice: VoicePreference): void => {
+    if (nextVoice === voice) return;
+    setVoice(nextVoice);
+    if (playerStateRef.current === 'playing' && activeInstance === controllerRef.current) {
+      startPlayback(nextVoice, rate);
+    } else if (playerStateRef.current === 'paused' && activeInstance === controllerRef.current) {
+      handleStop();
+    }
+  };
+
+  const handleRateChange = (nextRate: number): void => {
+    setRate(nextRate);
+    playerRef.current?.setRate(nextRate);
+  };
+
+  // React cleanly when parent switches `activeAudioId` away from this player.
+  useEffect(() => {
+    const prevActive = prevActiveAudioIdRef.current;
+    prevActiveAudioIdRef.current = activeAudioId;
+
+    const switchedAway =
+      activeAudioId !== id && (activeAudioId !== null || prevActive === id);
+    if (!switchedAway) return;
+
+    if (playerStateRef.current === 'idle' && activeInstance !== controllerRef.current) {
+      return;
+    }
+
+    if (controllerRef.current && activeInstance === controllerRef.current) {
+      activeInstance = null;
+      playerRef.current?.stop();
+    } else {
+      // Another instance already owns speechSynthesis: reset local UI only so we
+      // never call `speechSynthesis.cancel()` on the newly active voice.
+      playerStateRef.current = 'idle';
+      setPlayerState('idle');
+      setProgress(EMPTY_PROGRESS);
+    }
+  }, [activeAudioId, id]);
+
+  // Stop cleanly whenever `resetKey` changes (e.g., user switches birth chart).
+  useEffect(() => {
+    if (prevResetKeyRef.current === resetKey) return;
+    prevResetKeyRef.current = resetKey;
+    setErrorMessage(null);
+
+    if (controllerRef.current && activeInstance === controllerRef.current) {
+      activeInstance = null;
+      playerRef.current?.stop();
+      if (activeAudioIdRef.current === idRef.current) {
+        onActiveAudioChangeRef.current(null);
+      }
+    } else if (playerStateRef.current !== 'idle') {
+      playerStateRef.current = 'idle';
+      setPlayerState('idle');
+      setProgress(EMPTY_PROGRESS);
+    }
+  }, [resetKey]);
+
+  // Stop & release sacredAudio ducking cleanly on unmount.
+  useEffect(() => {
+    return () => {
+      const controller = controllerRef.current;
+      if (controller && activeInstance === controller) {
+        activeInstance = null;
+        playerRef.current?.dispose();
+        if (activeAudioIdRef.current === idRef.current) {
+          onActiveAudioChangeRef.current(null);
+        }
+      }
+    };
+  }, []);
+
+  if (!supported) {
+    const unsupportedClass =
+      variant === 'bar'
+        ? 'vm-audio-bar is-unsupported'
+        : 'vm-audio-compact is-unsupported';
+    return (
+      <div
+        className={unsupportedClass}
+        data-testid={testId}
+        data-audio-state="unsupported"
+        data-audio-variant={variant}
+      >
+        <p role="status" className="vm-audio-notice">
+          Trình duyệt hiện tại không hỗ trợ đọc giọng nói.
+        </p>
+      </div>
+    );
+  }
+
+  const isActive = playerState !== 'idle';
+  const hasSpeakableText = text.trim().length > 0;
+  const clampedPercent = Math.min(100, Math.max(0, progress.percent));
+
+  const primaryText =
+    playerState === 'playing'
+      ? 'Tạm dừng'
+      : playerState === 'paused'
+        ? 'Tiếp tục'
+        : variant === 'compact'
+          ? label
+          : 'Nghe';
+
+  const primaryAriaLabel =
+    playerState === 'playing'
+      ? `Tạm dừng — ${label}`
+      : playerState === 'paused'
+        ? `Tiếp tục — ${label}`
+        : variant === 'compact'
+          ? label
+          : `Nghe — ${label}`;
+
+  if (variant === 'compact') {
+    return (
+      <div
+        className={`vm-audio-compact${isActive ? ' is-active' : ''}`}
+        data-testid={testId}
+        data-audio-state={playerState}
+        data-audio-variant="compact"
+      >
+        <button
+          type="button"
+          className="vm-audio-btn vm-audio-btn-primary min-h-[44px]"
+          onClick={handleTogglePlayPause}
+          disabled={!hasSpeakableText && !isActive}
+          aria-label={primaryAriaLabel}
+          data-testid={testId ? `${testId}-toggle` : undefined}
+        >
+          {playerState === 'playing' ? (
+            <Pause className="h-4 w-4 shrink-0" aria-hidden="true" />
+          ) : (
+            <Play className="h-4 w-4 shrink-0" aria-hidden="true" />
+          )}
+          <span>{primaryText}</span>
+        </button>
+
+        {isActive && (
+          <button
+            type="button"
+            className="vm-audio-btn vm-audio-btn-stop min-h-[44px]"
+            onClick={handleStop}
+            aria-label={`Dừng đọc — ${label}`}
+            data-testid={testId ? `${testId}-stop` : undefined}
+          >
+            <Square className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Dừng</span>
+          </button>
+        )}
+
+        {isActive && progress.total > 0 && (
+          <span
+            className="vm-audio-progress-text"
+            aria-live="polite"
+            data-testid={testId ? `${testId}-progress` : undefined}
+          >
+            {progress.current}/{progress.total} · {clampedPercent}%
+          </span>
+        )}
+
+        {errorMessage && (
+          <span role="alert" className="vm-audio-notice">
+            {errorMessage}
+          </span>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <section
+      className={`vm-audio-bar${isActive ? ' is-active' : ''}`}
+      aria-label={label}
+      data-testid={testId}
+      data-audio-state={playerState}
+      data-audio-variant="bar"
+    >
+      <div className="vm-audio-header">
+        <div className="vm-audio-title-group">
+          <Volume2 className="h-4 w-4 shrink-0 vm-audio-icon" aria-hidden="true" />
+          <span className="vm-audio-label">{label}</span>
+        </div>
+
+        {isActive && progress.total > 0 && (
+          <span
+            className="vm-audio-progress-text"
+            aria-live="polite"
+            data-testid={testId ? `${testId}-progress` : undefined}
+          >
+            Đoạn {progress.current}/{progress.total} · {clampedPercent}%
+          </span>
+        )}
+      </div>
+
+      <div className="vm-audio-controls">
+        <div className="vm-audio-playback-group">
+          <button
+            type="button"
+            className="vm-audio-btn vm-audio-btn-primary min-h-[44px]"
+            onClick={handleTogglePlayPause}
+            disabled={!hasSpeakableText && !isActive}
+            aria-label={primaryAriaLabel}
+            data-testid={testId ? `${testId}-toggle` : undefined}
+          >
+            {playerState === 'playing' ? (
+              <Pause className="h-4 w-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <Play className="h-4 w-4 shrink-0" aria-hidden="true" />
+            )}
+            <span>{primaryText}</span>
+          </button>
+
+          <button
+            type="button"
+            className="vm-audio-btn vm-audio-btn-stop min-h-[44px]"
+            onClick={handleStop}
+            disabled={!isActive}
+            aria-label={`Dừng đọc — ${label}`}
+            data-testid={testId ? `${testId}-stop` : undefined}
+          >
+            <Square className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Dừng</span>
+          </button>
+        </div>
+
+        <div
+          className="vm-audio-group vm-audio-voice-group"
+          role="group"
+          aria-label="Chọn giọng đọc"
+        >
+          {VOICE_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              className={`vm-audio-pill min-h-[44px]${voice === option.value ? ' is-selected' : ''}`}
+              aria-pressed={voice === option.value}
+              onClick={() => handleVoiceChange(option.value)}
+              data-testid={testId ? `${testId}-voice-${option.value}` : undefined}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+
+        <div
+          className="vm-audio-group vm-audio-speed-group"
+          role="group"
+          aria-label="Chọn tốc độ đọc"
+        >
+          {SPEED_OPTIONS.map((option) => (
+            <button
+              key={option.label}
+              type="button"
+              className={`vm-audio-pill min-h-[44px]${rate === option.value ? ' is-selected' : ''}`}
+              aria-pressed={rate === option.value}
+              aria-label={`Tốc độ đọc ${option.label}`}
+              onClick={() => handleRateChange(option.value)}
+              data-testid={testId ? `${testId}-speed-${option.label}` : undefined}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {isActive && progress.total > 0 && (
+        <div className="vm-audio-progress-wrap">
+          <div
+            className="vm-audio-progress-track"
+            role="progressbar"
+            aria-label={`Tiến độ đọc — ${label}`}
+            aria-valuenow={clampedPercent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div
+              className="vm-audio-progress-fill"
+              style={{ width: `${clampedPercent}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      {errorMessage && (
+        <p role="alert" className="vm-audio-notice">
+          {errorMessage}
+        </p>
+      )}
+    </section>
+  );
+}
