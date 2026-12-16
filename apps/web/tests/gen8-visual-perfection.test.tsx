@@ -360,6 +360,7 @@ describe('Gen-8 Visual & Mobile Ergonomics Perfection Verification Suite', () =>
 
   afterEach(() => {
     cleanup();
+    document.documentElement.removeAttribute('data-theme');
     globalThis.fetch = originalFetch;
     Object.defineProperty(window, 'innerWidth', {
       configurable: true,
@@ -651,11 +652,12 @@ describe('Gen-8 Visual & Mobile Ergonomics Perfection Verification Suite', () =>
       expect(MOBILE_MIN_GRID_WIDTH).toBe(680);
     });
 
-    it('renders >= 13px Thiên Bàn courtyard metadata and <= 0.35 sightline opacity on desktop', () => {
+    it('renders >= 13px Thiên Bàn courtyard metadata, <= 0.35 light-mode sightlines, and Gen-9 0.45 dark-mode sightline boost on desktop', () => {
       mockViewportWidth(1440);
+      document.documentElement.setAttribute('data-theme', 'hoang-giay');
       const bundle = createMockBundle('saigon-1968');
 
-      const { container } = render(
+      const { container, unmount } = render(
         <LazyMotion features={domAnimation} strict>
           <MotionConfig reducedMotion="always">
             <PalaceEditorialSheet
@@ -691,20 +693,60 @@ describe('Gen-8 Visual & Mobile Ergonomics Perfection Verification Suite', () =>
       const solarTimeLabel = within(desktopDl).getByText(/Giờ MT thật:|Giờ sinh:/i);
       expect(solarTimeLabel.style.fontSize).toBe('13px');
 
-      // Tam Phương Tứ Chính sightline layer opacity <= 0.35
-      const sightlines = screen.getByTestId('laso-sightlines');
-      const layerOpacity = Number(
-        sightlines.getAttribute('data-sightline-opacity') ?? sightlines.style.opacity,
+      // Hoàng Giấy daylight sightline layer opacity remains <= 0.35 (0.34)
+      const lightSightlines = screen.getByTestId('laso-sightlines');
+      expect(lightSightlines.getAttribute('data-sightline-theme')).toBe('hoang-giay');
+      const lightLayerOpacity = Number(
+        lightSightlines.getAttribute('data-sightline-opacity') ?? lightSightlines.style.opacity,
       );
-      expect(Number.isFinite(layerOpacity)).toBe(true);
-      expect(layerOpacity).toBeLessThanOrEqual(0.35);
-      expect(Number(sightlines.style.opacity)).toBeLessThanOrEqual(0.35);
+      expect(Number.isFinite(lightLayerOpacity)).toBe(true);
+      expect(lightLayerOpacity).toBe(0.34);
+      expect(lightLayerOpacity).toBeLessThanOrEqual(0.35);
+      expect(Number(lightSightlines.style.opacity)).toBeLessThanOrEqual(0.35);
 
       // Horizontal seam top-adjacent palace gets explicit clearance so TUẦN/TRIỆT never crowd header
       const topSeamPalace = container.querySelector('.laso-palace.has-seam-top') as HTMLElement | null;
       if (topSeamPalace) {
         expect(topSeamPalace.style.paddingTop).toBe('22px');
       }
+      unmount();
+
+      // Gen-9 Sơn Mài dark-mode boost lifts sightline layer to 0.45 with warmer luminous stroke overrides
+      document.documentElement.setAttribute('data-theme', 'son-mai');
+      render(
+        <LazyMotion features={domAnimation} strict>
+          <MotionConfig reducedMotion="always">
+            <PalaceEditorialSheet
+              profileName="Gen9 Dark Desktop"
+              gender="male"
+              sheet={bundle.activeSheet}
+              temporal={bundle.temporal}
+              readingDocument={bundle.readingDocument}
+              activeSilo="nam-phai"
+              targetYear={2026}
+              studioMode={true}
+              onToggleSilo={vi.fn()}
+              onChangeTargetYear={vi.fn()}
+              onEditProfile={vi.fn()}
+              onPrint={vi.fn()}
+            />
+          </MotionConfig>
+        </LazyMotion>,
+      );
+
+      const darkSightlines = screen.getByTestId('laso-sightlines');
+      expect(darkSightlines.getAttribute('data-sightline-theme')).toBe('son-mai');
+      const darkLayerOpacity = Number(
+        darkSightlines.getAttribute('data-sightline-opacity') ?? darkSightlines.style.opacity,
+      );
+      expect(darkLayerOpacity).toBe(0.45);
+      expect(Number(darkSightlines.style.opacity)).toBe(0.45);
+      expect(darkSightlines.style.getPropertyValue('--sightline-tamhop-stroke')).toBe('#F0826C');
+      expect(darkSightlines.style.getPropertyValue('--sightline-tamhop-opacity')).toBe('0.74');
+      expect(darkSightlines.style.getPropertyValue('--sightline-xung-stroke')).toBe('#F6B982');
+      expect(darkSightlines.style.getPropertyValue('--sightline-xung-opacity')).toBe('0.88');
+      expect(darkSightlines.style.getPropertyValue('--sightline-nhihop-stroke')).toBe('#7CE0B5');
+      expect(darkSightlines.style.getPropertyValue('--sightline-nhihop-opacity')).toBe('0.68');
     });
 
     it('defaults mobile 12b to Thẻ Cung and wraps Lưới 4×4 in overflow-x-auto max-w-full with unscaled min-w-[680px] grid', () => {
@@ -879,6 +921,228 @@ describe('Gen-8 Visual & Mobile Ergonomics Perfection Verification Suite', () =>
 
       expect(container.textContent).toContain(') — Thận trọng từng bước nhỏ.');
       expect(container.textContent).not.toContain('). —');
+    });
+  });
+
+  describe('Gen-9 Visual Judge #7 Polish Verification (49+ Target)', () => {
+    it('Fix #1: global-theme-toggle uses transparent resting chrome without tinted fill and clears sticky hover on Landing and Studio', () => {
+      mockViewportWidth(1440);
+      const onLandingToggle = vi.fn();
+      const { unmount } = render(
+        <EastLandingShell
+          {...makeLandingShellProps({ theme: 'hoang-giay', onToggleTheme: onLandingToggle })}
+        />,
+      );
+
+      const landingHeader = screen.getByRole('banner');
+      expect(within(landingHeader).getByTestId('global-audio-toggle')).toBeTruthy();
+      const landingTheme = within(landingHeader).getByTestId('global-theme-toggle');
+      const landingClasses = landingTheme.className.split(/\s+/);
+      expect(landingClasses).toContain('bg-transparent');
+      expect(landingClasses).toContain('border-transparent');
+      expect(landingClasses).toContain('hover:bg-[var(--bg-recessed)]');
+      expect(landingClasses).toContain('hover:border-[var(--border-fine)]');
+      expect(landingClasses).not.toContain('vm-btn');
+      expect(landingClasses).not.toContain('bg-[var(--bg-recessed)]');
+      expect(landingClasses).not.toContain('bg-[var(--bg-surface)]');
+      expect(landingClasses).toContain('min-h-[44px]');
+      expect(landingClasses).toContain('min-w-[44px]');
+
+      // Clicking suppresses sticky hover tint inline until pointer leaves / blur
+      fireEvent.click(landingTheme);
+      expect(onLandingToggle).toHaveBeenCalledTimes(1);
+      expect(landingTheme.style.backgroundColor).toBe('transparent');
+      expect(landingTheme.style.borderColor).toBe('transparent');
+      fireEvent.mouseLeave(landingTheme);
+      expect(landingTheme.style.backgroundColor).toBe('');
+      expect(landingTheme.style.borderColor).toBe('');
+      unmount();
+
+      const onStudioToggle = vi.fn();
+      render(
+        <StudioShell
+          theme="son-mai"
+          audioPlaying={false}
+          userElement={null}
+          readingPrefs={DEFAULT_READING_PREFS}
+          onChangeReadingPrefs={vi.fn()}
+          workspacePrefs={DEFAULT_WORKSPACE_PREFS}
+          onChangeWorkspacePrefs={vi.fn()}
+          studioTier="plain"
+          onSelectStudioTier={vi.fn()}
+          activeView="la-so"
+          mobileActiveTab="luan-giai"
+          profile={{ ...DEMO_PRESETS[0]!.profile, fullName: 'Minh An' }}
+          hasCast={true}
+          savedProfiles={[]}
+          onToggleTheme={onStudioToggle}
+          onToggleAudio={vi.fn()}
+          onNavigateHome={vi.fn()}
+          onOpenGlossary={vi.fn()}
+          onSelectView={vi.fn()}
+          onSelectMobileTab={vi.fn()}
+          onNewProfile={vi.fn()}
+          onEditProfile={vi.fn()}
+          onOpenSavedModal={vi.fn()}
+          onLoadSavedProfile={vi.fn()}
+        >
+          <div>Studio Body</div>
+        </StudioShell>,
+      );
+
+      expect(screen.getByTestId('global-audio-toggle')).toBeTruthy();
+      const studioTheme = screen.getByTestId('global-theme-toggle');
+      const studioClasses = studioTheme.className.split(/\s+/);
+      expect(studioClasses).toContain('bg-transparent');
+      expect(studioClasses).toContain('border-transparent');
+      expect(studioClasses).toContain('hover:bg-[var(--bg-recessed)]');
+      expect(studioClasses).toContain('hover:border-[var(--border-fine)]');
+      expect(studioClasses).not.toContain('bg-[var(--bg-recessed)]');
+      expect(studioClasses).not.toContain('bg-[var(--bg-surface)]');
+      expect(studioClasses).toContain('min-h-[44px]');
+      expect(studioClasses).toContain('min-w-[44px]');
+
+      fireEvent.click(studioTheme);
+      expect(onStudioToggle).toHaveBeenCalledTimes(1);
+      expect(studioTheme.style.backgroundColor).toBe('transparent');
+      expect(studioTheme.style.borderColor).toBe('transparent');
+      fireEvent.blur(studioTheme);
+      expect(studioTheme.style.backgroundColor).toBe('');
+      expect(studioTheme.style.borderColor).toBe('');
+    });
+
+    it('Fix #2: LandingPage 3-column preview boxes enforce matched md:min-h-[92px], text-pretty, and orphan-free copy', () => {
+      const { container } = render(<LandingPage {...makeLandingProps()} />);
+
+      const cards = Array.from(
+        container.querySelectorAll<HTMLElement>('.vm-sanctuary-preview-grid article.vm-sanctuary-preview-card'),
+      );
+      expect(cards).toHaveLength(3);
+
+      for (const card of cards) {
+        const title = card.querySelector('.vm-sanctuary-card-title') as HTMLElement;
+        const body = card.querySelector('.vm-sanctuary-card-body') as HTMLElement;
+        const cite = card.querySelector('.vm-sanctuary-excerpt-cite') as HTMLElement;
+        expect(title.className).toContain('text-pretty');
+        expect(body.className).toContain('text-pretty');
+        expect(cite.className).toContain('text-pretty');
+
+        const excerptBox = card.querySelector('.vm-sanctuary-excerpt-box') as HTMLElement;
+        const widgetBox = excerptBox.firstElementChild as HTMLElement;
+        expect(widgetBox).not.toBeNull();
+        expect(widgetBox.className).toContain('md:min-h-[92px]');
+        expect(widgetBox.className).toContain('justify-center');
+      }
+
+      // Verify tightened orphan-free copy in Col 1 and Col 3
+      expect(cards[0]!.textContent).toContain('Tử Vi Đẩu Số Tân Biên · Tử Bình Chân Thuyên');
+      expect(cards[0]!.textContent).not.toContain('Trích dẫn: Tử Vi Đẩu Số Tân Biên');
+      expect(cards[2]!.textContent).toContain('Khảo giờ sinh, giữ chuẩn không bịa');
+      expect(cards[2]!.textContent).toContain('Khảo giờ kiểm chứng · Không suy diễn vô căn cứ');
+      expect(cards[2]!.textContent).not.toContain('thiếu dữ kiện');
+    });
+
+    it('Fix #3: CenterThienBan wraps cucNameVi and Can-Chi pillar pairs in whitespace-nowrap', () => {
+      mockViewportWidth(1440);
+      const bundle = createMockBundle('saigon-1968');
+
+      const { container } = render(
+        <LazyMotion features={domAnimation} strict>
+          <MotionConfig reducedMotion="always">
+            <PalaceEditorialSheet
+              profileName="Gen9 Thiên Bàn"
+              gender="male"
+              sheet={bundle.activeSheet}
+              temporal={bundle.temporal}
+              readingDocument={bundle.readingDocument}
+              activeSilo="nam-phai"
+              targetYear={2026}
+              studioMode={true}
+              onToggleSilo={vi.fn()}
+              onChangeTargetYear={vi.fn()}
+              onEditProfile={vi.fn()}
+              onPrint={vi.fn()}
+            />
+          </MotionConfig>
+        </LazyMotion>,
+      );
+
+      // Desktop cucNameVi <strong> + mobile cucNameVi <span> carry whitespace-nowrap
+      const desktopScrim = screen.getByTestId('thienban-scrim');
+      const desktopCuc = within(desktopScrim).getByText(bundle.activeSheet.cucNameVi);
+      expect(desktopCuc.className).toContain('whitespace-nowrap');
+
+      const mobileSummary = container.querySelector('.laso-center-mobile-summary') as HTMLElement;
+      const mobileCuc = within(mobileSummary).getByText(bundle.activeSheet.cucNameVi);
+      expect(mobileCuc.className).toContain('whitespace-nowrap');
+
+      // Tứ Trụ Bát Tự 4 pillar pairs each wrapped in whitespace-nowrap
+      const baziTerm = within(desktopScrim).getByText('Tứ Trụ Bát Tự:');
+      const baziRow = baziTerm.closest('div') as HTMLElement;
+      const baziNoWrapSpans = Array.from(baziRow.querySelectorAll<HTMLElement>('dd span.whitespace-nowrap'));
+      expect(baziNoWrapSpans).toHaveLength(4);
+      expect(baziNoWrapSpans.map((el) => el.textContent)).toEqual([
+        bundle.temporal.pillars.baziYearPillar.labelVi,
+        bundle.temporal.pillars.baziMonthPillar.labelVi,
+        bundle.temporal.pillars.dayPillar.labelVi,
+        bundle.temporal.pillars.hourPillar.labelVi,
+      ]);
+
+      // Lunar year pillar in subtitle carries whitespace-nowrap
+      const subtitle = desktopScrim.querySelector('.laso-center-subtitle') as HTMLElement;
+      const lunarYearEl = within(subtitle).getByText(bundle.temporal.pillars.lunarYearPillar.labelVi);
+      expect(lunarYearEl.className).toContain('whitespace-nowrap');
+    });
+
+    it('Fix #4: PalaceEditorialSheet mobile strip preserves >= 44x44px hit targets and gap-1.5 breathing room between 2026 and 105 sao', () => {
+      mockViewportWidth(360);
+      const bundle = createMockBundle('saigon-1968');
+
+      render(
+        <LazyMotion features={domAnimation} strict>
+          <MotionConfig reducedMotion="always">
+            <PalaceEditorialSheet
+              profileName="Gen9 Mobile 360"
+              gender="male"
+              sheet={bundle.activeSheet}
+              temporal={bundle.temporal}
+              readingDocument={bundle.readingDocument}
+              activeSilo="nam-phai"
+              targetYear={2026}
+              studioMode={true}
+              onToggleSilo={vi.fn()}
+              onChangeTargetYear={vi.fn()}
+              onEditProfile={vi.fn()}
+              onPrint={vi.fn()}
+            />
+          </MotionConfig>
+        </LazyMotion>,
+      );
+
+      const strip = screen.getByTestId('laso-mobile-control-strip');
+      const yearBtn = within(strip).getByTestId('mobile-strip-year-btn');
+      const allStarsBtn = within(strip).getByTestId('mobile-strip-all-stars-btn');
+      const customizeBtn = within(strip).getByTestId('mobile-strip-customize-btn');
+
+      // Right utility pill group carries gap-1.5 (6px) breathing room between year picker and 105 sao pill
+      const rightGroup = allStarsBtn.parentElement as HTMLElement;
+      expect(rightGroup.contains(yearBtn)).toBe(true);
+      expect(rightGroup.contains(customizeBtn)).toBe(true);
+      expect(rightGroup.className).toContain('gap-1.5');
+      expect(rightGroup.className).not.toContain('gap-0.5');
+
+      // All 5 mobile strip buttons preserve >= 44x44px touch targets
+      const allStripButtons = [
+        within(strip).getByRole('button', { name: 'Lưới 4×4' }),
+        within(strip).getByRole('button', { name: 'Thẻ Cung' }),
+        yearBtn,
+        allStarsBtn,
+        customizeBtn,
+      ];
+      for (const btn of allStripButtons) {
+        expect(btn.className).toContain('min-h-[44px]');
+        expect(btn.className).toContain('min-w-[44px]');
+      }
     });
   });
 });

@@ -75,7 +75,8 @@ export function CenterThienBan({
             {profileName?.trim() || 'Lá Số Cá Nhân'}
           </strong>
           <div className="mono laso-center-mobile-meta min-w-0 text-[10px] leading-tight break-words">
-            {gender === 'male' ? 'Nam' : 'Nữ'} · {sheet.cucNameVi}
+            {gender === 'male' ? 'Nam' : 'Nữ'} ·{' '}
+            <span className="whitespace-nowrap">{sheet.cucNameVi}</span>
           </div>
           {temporal && (
             <div className="mono laso-center-mobile-meta min-w-0 text-[10px] leading-tight break-words">
@@ -138,8 +139,18 @@ export function CenterThienBan({
               <span className="text-[13px] leading-[1.35]" style={{ fontSize: '13px', lineHeight: 1.35 }}>
                 {sheet.yinYangLabelVi ?? (gender === 'male' ? 'Nam Mạng' : 'Nữ Mạng')}
                 {sheet.amDuongLyVi ? ` (${sheet.amDuongLyVi})` : ''}
-                {temporal ? ` · Năm ${temporal.pillars.lunarYearPillar.labelVi}` : ''} ·{' '}
-                {sheet.napAmVi} · <strong>{sheet.cucNameVi}</strong>
+                {temporal ? (
+                  <>
+                    {' · Năm '}
+                    <span className="whitespace-nowrap">
+                      {temporal.pillars.lunarYearPillar.labelVi}
+                    </span>
+                  </>
+                ) : null}
+                {' · '}
+                {sheet.napAmVi}
+                {' · '}
+                <strong className="whitespace-nowrap">{sheet.cucNameVi}</strong>
                 {sheet.menhCucRelationVi ? ` (${sheet.menhCucRelationVi})` : ''}
               </span>
             </div>
@@ -227,8 +238,21 @@ export function CenterThienBan({
                 </dt>
                 <dd className="mono text-[13px]">
                   <span className="text-[13px] leading-[1.3]" style={{ fontSize: '13px', lineHeight: 1.3 }}>
-                    {temporal.pillars.baziYearPillar.labelVi} · {temporal.pillars.baziMonthPillar.labelVi} ·{' '}
-                    {temporal.pillars.dayPillar.labelVi} · {temporal.pillars.hourPillar.labelVi}
+                    <span className="whitespace-nowrap">
+                      {temporal.pillars.baziYearPillar.labelVi}
+                    </span>
+                    {' · '}
+                    <span className="whitespace-nowrap">
+                      {temporal.pillars.baziMonthPillar.labelVi}
+                    </span>
+                    {' · '}
+                    <span className="whitespace-nowrap">
+                      {temporal.pillars.dayPillar.labelVi}
+                    </span>
+                    {' · '}
+                    <span className="whitespace-nowrap">
+                      {temporal.pillars.hourPillar.labelVi}
+                    </span>
                   </span>
                 </dd>
               </div>
@@ -249,9 +273,21 @@ export function CenterThienBan({
 
           <div className="mono laso-center-desktop-foot text-[13px]">
             <span className="text-[13px] leading-[1.3]" style={{ fontSize: '13px', lineHeight: 1.3 }}>
-              {showScholarlyXRay && chartSha256
-                ? `SHA-256: ${chartSha256.slice(0, 16)}…`
-                : `Lưu Niên ${effectiveTargetYear} · ${sheet.luuNienSummary?.yearCanChiVi ?? ''}`}
+              {showScholarlyXRay && chartSha256 ? (
+                `SHA-256: ${chartSha256.slice(0, 16)}…`
+              ) : (
+                <>
+                  {`Lưu Niên ${effectiveTargetYear} · `}
+                  {sheet.luuNienSummary?.yearCanChiVi ? (
+                    <span
+                      className="whitespace-nowrap"
+                      style={{ fontSize: '13px', lineHeight: 1.3 }}
+                    >
+                      {sheet.luuNienSummary.yearCanChiVi}
+                    </span>
+                  ) : null}
+                </>
+              )}
             </span>
             {temporal && (
               <span className="text-[13px] leading-[1.3]" style={{ fontSize: '13px', lineHeight: 1.3 }}>

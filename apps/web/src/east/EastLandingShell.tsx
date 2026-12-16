@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import {
   BookOpenCheck,
   Bot,
@@ -86,6 +86,8 @@ export function EastLandingShell({
   onProceedStep2,
   onSkipToStep3,
 }: EastLandingShellProps) {
+  const [suppressThemeHover, setSuppressThemeHover] = useState(false);
+
   return (
     <div className="vm-app-shell vm-landing-shell relative">
       <ImperialAtmosphere variant="landing" />
@@ -141,15 +143,34 @@ export function EastLandingShell({
             <button
               type="button"
               data-testid="global-theme-toggle"
-              className="vm-btn vm-btn-sm vm-header-action-btn"
-              style={{ minWidth: '44px', minHeight: '44px', flexShrink: 0 }}
+              className="vm-header-action-btn inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-md border border-transparent bg-transparent text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-fine)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
+              style={{
+                minWidth: '44px',
+                minHeight: '44px',
+                flexShrink: 0,
+                ...(suppressThemeHover
+                  ? { backgroundColor: 'transparent', borderColor: 'transparent' }
+                  : undefined),
+              }}
               aria-pressed={theme === 'son-mai'}
               aria-label={
                 theme === 'hoang-giay'
                   ? 'Chuyển sang giao diện tối (Sơn Mài)'
                   : 'Chuyển sang giao diện giấy sáng (Hoàng Giấy)'
               }
-              onClick={onToggleTheme}
+              onClick={() => {
+                setSuppressThemeHover(true);
+                onToggleTheme();
+              }}
+              onPointerLeave={() => {
+                if (suppressThemeHover) setSuppressThemeHover(false);
+              }}
+              onMouseLeave={() => {
+                if (suppressThemeHover) setSuppressThemeHover(false);
+              }}
+              onBlur={() => {
+                if (suppressThemeHover) setSuppressThemeHover(false);
+              }}
             >
               {theme === 'hoang-giay' ? <Moon size={16} aria-hidden="true" /> : <Sun size={16} aria-hidden="true" />}
             </button>
