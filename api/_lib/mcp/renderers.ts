@@ -80,43 +80,54 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
       const included = Array.isArray(p.included) ? (p.included as string[]) : [];
       const ver = (p.verification ?? {}) as Record<string, unknown>;
       const lines: string[] = [
-        `# Vận Mệnh Lossless Detail Inspection (${String(p.silo)} · ${String(p.timeMode)})`,
+        `# Vận Mệnh Detail Inspection (${String(p.silo)} · ${String(p.timeMode)})`,
         '',
-        `- **Included Slices:** ${included.join(', ')}`,
+        `- **Included Slices:** ${included.join(', ')} (full lossless data in \`structuredContent\`)`,
       ];
 
       if (Array.isArray(p.palaces) && p.palaces.length > 0) {
-        lines.push('', '## Requested Palaces');
+        lines.push(
+          '',
+          '## Requested Palaces',
+          '| Palace | Can Chi | Major Stars | Minor Stars |',
+          '| --- | --- | --- | --- |',
+        );
         for (const pal of p.palaces as Array<{
           palaceName: string;
           branchVi: string;
           stemVi: string;
-          majorStars: Array<{ name: string; brightness: string | null }>;
-          minorStars: Array<{ name: string }>;
+          majorStars?: Array<{ name: string; brightness?: string | null } | string>;
+          minorStars?: unknown[];
         }>) {
-          const majors = pal.majorStars.map((s) => `${s.name}${s.brightness ? `(${s.brightness})` : ''}`).join(', ') || 'Vô Chính Diệu';
-          const minors = pal.minorStars.map((s) => s.name).join(', ');
-          lines.push(`- **${pal.palaceName} (${pal.stemVi} ${pal.branchVi}):** Chính tinh: ${majors} · Phụ tinh (${pal.minorStars.length}): ${minors}`);
+          const majors =
+            (pal.majorStars ?? [])
+              .map((s) => (typeof s === 'string' ? s : `${s.name}${s.brightness ? `(${s.brightness})` : ''}`))
+              .join(', ') || 'Vô Chính Diệu';
+          const minorCount = Array.isArray(pal.minorStars) ? pal.minorStars.length : 0;
+          lines.push(`| **${pal.palaceName}** | ${pal.stemVi} ${pal.branchVi} | ${majors} | ${minorCount} stars |`);
         }
       }
 
       if (Array.isArray(p.minorStarsByPalace)) {
-        const total = (p.minorStarsByPalace as Array<{ minorStars: unknown[] }>).reduce(
-          (acc, x) => acc + x.minorStars.length,
-          0,
-        );
-        lines.push('', `## Minor Stars (${total} total across 12 palaces)`);
-        for (const row of p.minorStarsByPalace as Array<{
+        const rows = p.minorStarsByPalace as Array<{
           palaceName: string;
           branchVi: string;
-          minorStars: Array<{ name: string }>;
-        }>) {
-          lines.push(`- **${row.palaceName} (${row.branchVi}):** ${row.minorStars.map((s) => s.name).join(', ')}`);
-        }
+          minorStars?: unknown[];
+        }>;
+        const total = rows.reduce((acc, x) => acc + (Array.isArray(x.minorStars) ? x.minorStars.length : 0), 0);
+        const counts = rows
+          .map((r) => `${r.palaceName}: ${Array.isArray(r.minorStars) ? r.minorStars.length : 0}`)
+          .join(' · ');
+        lines.push('', `## Minor Stars (${total} total across ${rows.length} palaces)`, `- ${counts}`);
       }
 
-      if (Array.isArray(p.daiHan)) {
-        lines.push('', '## 10 Đại Hạn (Decade Cycles)');
+      if (Array.isArray(p.daiHan) && p.daiHan.length > 0) {
+        lines.push(
+          '',
+          '## 10 Đại Hạn (Decade Cycles)',
+          '| # | Palace | Ages | Years |',
+          '| --- | --- | --- | --- |',
+        );
         for (const dh of p.daiHan as Array<{
           index: number;
           palaceName: string;
@@ -125,10 +136,10 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
           endAge: number;
           startYear: number;
           endYear: number;
-          isCurrent: boolean;
+          isCurrent?: boolean;
         }>) {
           lines.push(
-            `- **Đại Hạn ${dh.index}${dh.isCurrent ? ' (Đương Hạn)' : ''}:** ${dh.palaceName} (${dh.branchVi}) · Tuổi ${dh.startAge}–${dh.endAge} (${dh.startYear}–${dh.endYear})`,
+            `| ${dh.index}${dh.isCurrent ? '*' : ''} | ${dh.palaceName} (${dh.branchVi})${dh.isCurrent ? ' — Đương Hạn' : ''} | ${dh.startAge}–${dh.endAge} | ${dh.startYear}–${dh.endYear} |`,
           );
         }
       }
@@ -138,15 +149,14 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
           banMenhSihua?: Array<{ transform: string; starName: string; palaceName?: string }>;
           laiNhanCung?: { palaceName?: string; branchVi?: string } | null;
         };
-        lines.push('', '## Bắc Phái Phi Tinh');
+        const parts: string[] = [];
         if (pt.laiNhanCung?.palaceName) {
-          lines.push(`- **Lai Nhân Cung:** ${pt.laiNhanCung.palaceName} (${pt.laiNhanCung.branchVi ?? ''})`);
+          parts.push(`**Lai Nhân Cung:** ${pt.laiNhanCung.palaceName} (${pt.laiNhanCung.branchVi ?? ''})`);
         }
-        if (Array.isArray(pt.banMenhSihua)) {
-          lines.push(
-            `- **Bản Mệnh Tứ Hóa:** ${pt.banMenhSihua.map((x) => `${x.transform}: ${x.starName}`).join(' · ')}`,
-          );
+        if (Array.isArray(pt.banMenhSihua) && pt.banMenhSihua.length > 0) {
+          parts.push(`**Bản Mệnh Tứ Hóa:** ${pt.banMenhSihua.map((x) => `${x.transform}: ${x.starName}`).join(' · ')}`);
         }
+        lines.push('', '## Bắc Phái Phi Tinh', `- ${parts.join(' | ') || 'Full flying transforms in `structuredContent.phiTinh`'}`);
       }
 
       if (p.baziCycles && typeof p.baziCycles === 'object') {
@@ -155,7 +165,7 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
           daiVan?: Array<{ labelVi: string; startAge: number; endAge: number; startYear: number }>;
         };
         lines.push('', `## Bát Tự Đại Vận (${String(bc.dayMaster ?? '')})`);
-        if (Array.isArray(bc.daiVan)) {
+        if (Array.isArray(bc.daiVan) && bc.daiVan.length > 0) {
           lines.push(
             bc.daiVan
               .map((dv) => `${dv.labelVi} (${dv.startAge}–${dv.endAge}, ${dv.startYear})`)
@@ -170,7 +180,7 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
         };
         lines.push(
           '',
-          `## 3-School Comparison (nam-phai / toan-thu / bac-phai-phi-tinh)`,
+          `## 3-School Comparison`,
           `- **Tứ Hóa Fork:** ${cmp.empiricalForks?.hasSihuaFork ? 'Yes' : 'No'} · **Brightness Diffs:** ${String(cmp.empiricalForks?.brightnessDiffCount ?? 0)}`,
         );
       }
@@ -185,40 +195,47 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
         {
           topicLabelVi?: string;
           verdict?: string;
-          claims?: Array<{ system: string; summaryVi: string; explanationVi: string; citedSourceIds?: string[] }>;
+          allowedSourceIds?: string[];
+          claims?: Array<{ system: string; summaryVi: string; explanationVi?: string; citedSourceIds?: string[] }>;
           crossCheck?: { verdictLabelVi?: string; baziSummaryVi?: string; comparisonSummaryVi?: string } | null;
           abstentionVi?: string;
         }
       >;
       const uris = Array.isArray(p.resourceUris) ? (p.resourceUris as string[]) : [];
       const ver = (p.verification ?? {}) as Record<string, unknown>;
+      const topicEntries = Object.entries(topics);
       const lines: string[] = [
         `# Vận Mệnh Grounded Classical Reading (${String(p.silo)})`,
         '',
-        `- **Hour Known:** ${p.hourKnown ? 'Yes' : 'No (Abstention Enforced)'}`,
+        `- **Hour Known:** ${p.hourKnown ? 'Yes' : 'No (Abstention Enforced)'} · **Topics:** ${topicEntries.length} · Full un-truncated Vietnamese prose & excerpts in \`structuredContent.topics\``,
+        '',
+        '| Topic | Verdict | Bát Tự Cross-Check | Claims | Sources |',
+        '| --- | --- | --- | --- | --- |',
       ];
 
-      for (const [slug, data] of Object.entries(topics)) {
-        lines.push('', `## ${data.topicLabelVi ?? slug} (\`${slug}\`) — Verdict: \`${data.verdict ?? 'thieu_can_cu'}\``);
-        if (data.abstentionVi) {
-          lines.push(`- **Abstention:** ${data.abstentionVi}`);
+      for (const [slug, data] of topicEntries) {
+        const claims = Array.isArray(data.claims) ? data.claims : [];
+        const crossLabel = data.crossCheck?.verdictLabelVi ?? '—';
+        const sourceSet = new Set<string>(Array.isArray(data.allowedSourceIds) ? data.allowedSourceIds : []);
+        for (const c of claims) {
+          for (const sid of c.citedSourceIds ?? []) sourceSet.add(sid);
         }
-        for (const c of data.claims ?? []) {
-          lines.push(`- **[${c.system}] ${c.summaryVi}**`);
-          lines.push(`  ${c.explanationVi}`);
-        }
-        if (data.crossCheck?.baziSummaryVi) {
-          lines.push(`- **Bát Tự đối chiếu (${data.crossCheck.verdictLabelVi ?? ''}):** ${data.crossCheck.baziSummaryVi}`);
-          if (data.crossCheck.comparisonSummaryVi) {
-            lines.push(`  ${data.crossCheck.comparisonSummaryVi}`);
-          }
-        }
+        const sources = sourceSet.size > 0 ? Array.from(sourceSet).join(', ') : '—';
+        const claimCol = data.abstentionVi && claims.length === 0 ? '0 (abstained)' : String(claims.length);
+        lines.push(
+          `| ${data.topicLabelVi ?? slug} (\`${slug}\`) | \`${data.verdict ?? 'thieu_can_cu'}\` | ${crossLabel} | ${claimCol} | ${sources} |`,
+        );
       }
 
       if (uris.length > 0) {
-        lines.push('', '## Curated MCP Resources (`resources/read`)', ...uris.slice(0, 12).map((u) => `- \`${u}\``));
+        const shown = uris.slice(0, 6);
+        const extra =
+          uris.length > shown.length
+            ? ` *(+${uris.length - shown.length} more in \`structuredContent.resourceUris\`)*`
+            : '';
+        lines.push('', `- **MCP Resources (${uris.length}):** ${shown.map((u) => `\`${u}\``).join(' · ')}${extra}`);
       }
-      lines.push('', `- **Verification SHA-256:** \`${String(ver.readingSha256)}\``, FOOTER);
+      lines.push(`- **Verification SHA-256:** \`${String(ver.readingSha256)}\``, FOOTER);
       return lines.join('\n');
     }
 
@@ -382,6 +399,7 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
           '# Vietnam Calendar Conversion (Lunar -> Solar)',
           '',
           `- **Solar Date:** ${String(solar.year)}-${String(solar.month).padStart(2, '0')}-${String(solar.day).padStart(2, '0')}`,
+          `- **Verification SHA-256:** \`${String(p.sha256 ?? '')}\``,
           FOOTER,
         ].join('\n');
       }
@@ -402,16 +420,65 @@ export function renderMcpToolMarkdown(toolName: string, p: Record<string, unknow
 
     case 'find_auspicious_dates': {
       const topDays = Array.isArray(p.topDays)
-        ? (p.topDays as Array<{ dateIso?: string; score?: number; tierVi?: string }>)
+        ? (p.topDays as Array<{
+            date?: string;
+            dateIso?: string;
+            score?: number;
+            tierVi?: string;
+            lunarDate?: { labelVi?: string };
+            truc12?: { nameVi?: string };
+            tu28?: { nameVi?: string };
+            hoangDaoHours?: Array<{ branchVi?: string; timeRange?: string; godVi?: string }>;
+          }>)
         : [];
-      return [
-        '# Vận Mệnh Trạch Nhật — Auspicious Dates',
-        '',
-        ...topDays.map((d, i) => `${i + 1}. **${String(d.dateIso ?? '')}** — Score ${String(d.score ?? '')} (${String(d.tierVi ?? '')})`),
-        '',
-        `- **Verification SHA-256:** \`${String(p.sha256 ?? '')}\``,
-        FOOTER,
-      ].join('\n');
+      const range = (p.rangeSummary ?? {}) as { startDate?: string; endDate?: string; scannedDays?: number };
+      const startDate = range.startDate ?? (typeof p.startDate === 'string' ? p.startDate : undefined);
+      const endDate = range.endDate ?? (typeof p.endDate === 'string' ? p.endDate : undefined);
+      const scannedDays =
+        range.scannedDays ?? (typeof p.totalDaysEvaluated === 'number' ? p.totalDaysEvaluated : undefined);
+      const pp =
+        p.personalProfile && typeof p.personalProfile === 'object'
+          ? (p.personalProfile as { basis?: string; dayMasterVi?: string; dungThanElementVi?: string })
+          : null;
+
+      const lines: string[] = ['# Vận Mệnh Trạch Nhật — Auspicious Dates', ''];
+      if (startDate || endDate || scannedDays !== undefined) {
+        const windowStr = startDate && endDate ? `${startDate} → ${endDate}` : String(startDate ?? endDate ?? '');
+        const scannedStr = scannedDays !== undefined ? ` (${scannedDays} days scanned)` : '';
+        const actStr = typeof p.activity === 'string' && p.activity ? ` · **Activity:** ${esc(p.activity)}` : '';
+        lines.push(`- **Window:** ${windowStr}${scannedStr}${actStr}`);
+      }
+      if (pp) {
+        const ppParts = [
+          pp.basis ? String(pp.basis) : '',
+          pp.dayMasterVi ? `Day Master ${pp.dayMasterVi}` : '',
+          pp.dungThanElementVi ? `Dụng Thần ${pp.dungThanElementVi}` : '',
+        ].filter(Boolean);
+        if (ppParts.length > 0) lines.push(`- **Personalization:** ${ppParts.join(' · ')}`);
+      }
+      if (lines.length > 2) lines.push('');
+
+      for (let i = 0; i < topDays.length; i++) {
+        const d = topDays[i]!;
+        const dateLabel = String(d.date ?? d.dateIso ?? '');
+        const lunar = d.lunarDate?.labelVi ? ` (${d.lunarDate.labelVi})` : '';
+        const meta: string[] = [];
+        if (d.truc12?.nameVi) meta.push(`Trực ${d.truc12.nameVi}`);
+        if (d.tu28?.nameVi) meta.push(`Sao ${d.tu28.nameVi}`);
+        const hours = Array.isArray(d.hoangDaoHours) ? d.hoangDaoHours : [];
+        if (hours.length > 0) {
+          const hourSummary = hours
+            .map((h) => (h.branchVi && h.timeRange ? `${h.branchVi} (${h.timeRange})` : String(h.branchVi ?? h.timeRange ?? '')))
+            .filter(Boolean)
+            .join(', ');
+          meta.push(`Giờ Hoàng Đạo (${hours.length}): ${hourSummary}`);
+        }
+        const suffix = meta.length > 0 ? ` · ${meta.join(' · ')}` : '';
+        lines.push(`${i + 1}. **${dateLabel}**${lunar} — Score ${String(d.score ?? '')} (${String(d.tierVi ?? '')})${suffix}`);
+      }
+
+      lines.push('', `- **Verification SHA-256:** \`${String(p.sha256 ?? '')}\``, FOOTER);
+      return lines.join('\n');
     }
 
     case 'cast_western_natal': {

@@ -59,7 +59,7 @@ const TIME_HM_RE = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
 const ISO_OFFSET_RE =
   /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/i;
 
-function isValidIsoCalendarAndClock(iso: string): boolean {
+export function isValidIsoCalendarAndClock(iso: string): boolean {
   const m = ISO_OFFSET_RE.exec(iso);
   if (!m) return false;
   const y = Number(m[1]);
@@ -70,6 +70,52 @@ function isValidIsoCalendarAndClock(iso: string): boolean {
   const s = m[6] !== undefined ? Number(m[6]) : 0;
   if (mo < 1 || mo > 12 || h > 23 || mi > 59 || s > 59) return false;
   return d >= 1 && d <= getCivilMonthDays(y, mo);
+}
+
+export function parseCivilYmdDate(
+  raw: unknown,
+  field: string,
+): { ok: true; year: number; month: number; day: number; formatted: string } | { ok: false; message: string } {
+  if (typeof raw !== 'string' || CONTROL_CHAR_RE.test(raw)) {
+    return { ok: false, message: `Field '${field}' must be a clean 'YYYY-MM-DD' string.` };
+  }
+  const trimmed = raw.trim();
+  const m = DATE_YMD_RE.exec(trimmed);
+  if (!m) {
+    return { ok: false, message: `Field '${field}' must use 'YYYY-MM-DD' format.` };
+  }
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (year < 1900 || year > 2100 || month < 1 || month > 12) {
+    return { ok: false, message: `Field '${field}' must be between 1900-01-01 and 2100-12-31.` };
+  }
+  const maxDay = getCivilMonthDays(year, month);
+  if (day < 1 || day > maxDay) {
+    return { ok: false, message: `Invalid calendar day ${day} for ${year}-${pad2(month)} in '${field}'.` };
+  }
+  return { ok: true, year, month, day, formatted: `${year}-${pad2(month)}-${pad2(day)}` };
+}
+
+export function parseClockTimeHms(
+  raw: unknown,
+  field: string,
+): { ok: true; hour: number; minute: number; second: number } | { ok: false; message: string } {
+  if (typeof raw !== 'string' || CONTROL_CHAR_RE.test(raw)) {
+    return { ok: false, message: `Field '${field}' must be a clean 'HH:MM' (or 'HH:MM:SS') string.` };
+  }
+  const trimmed = raw.trim();
+  const tm = TIME_HM_RE.exec(trimmed);
+  if (!tm) {
+    return { ok: false, message: `Field '${field}' must use 'HH:MM' (or 'HH:MM:SS') 24-hour format.` };
+  }
+  const hour = Number(tm[1]);
+  const minute = Number(tm[2]);
+  const second = tm[3] !== undefined ? Number(tm[3]) : 0;
+  if (hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59) {
+    return { ok: false, message: `Field '${field}' must be within 00:00..23:59.` };
+  }
+  return { ok: true, hour, minute, second };
 }
 
 function currentUtc7Year(): number {
@@ -535,6 +581,7 @@ export function normalizeBirthInputV2(
 }
 
 export interface NormalizedWestInput extends WestNatalRequest {
+  readonly utcIso: string;
   readonly ayanamsa?: JyotishAyanamsa;
   readonly targetUtcIso?: string;
 }
@@ -572,11 +619,18 @@ export function toWestNatalInput(
   if (rawInput.birth !== undefined && rawInput.birth !== null && !isPlainObject(rawInput.birth)) {
     return { ok: false, message: "Field 'birth' must be a JSON object when provided." };
   }
-  const nested = isPlainObject(rawInput.birth) ? rawInput.birth : null;
+  if (rawInput.natal !== undefined && rawInput.natal !== null && !isPlainObject(rawInput.natal)) {
+    return { ok: false, message: "Field 'natal' must be a JSON object when provided." };
+  }
+  const nested = isPlainObject(rawInput.birth)
+    ? rawInput.birth
+    : isPlainObject(rawInput.natal)
+      ? rawInput.natal
+      : null;
   const src: Record<string, unknown> = nested ? { ...rawInput, ...nested } : rawInput;
 
   // If utcIso is explicitly given without a numeric timezoneOffsetMinutes (undefined or null), interpret clock in UTC (offset 0)
-  const { birth: _ignoredNested, ...flatSrc } = src;
+  const { birth: _ignoredNested, natal: _ignoredNatal, ...flatSrc } = src;
   const hasIso =
     (typeof flatSrc.utcIso === 'string' && flatSrc.utcIso.trim() !== '') ||
     (typeof flatSrc.createdAt === 'string' && flatSrc.createdAt.trim() !== '') ||
@@ -691,6 +745,13 @@ export function toWestNatalInput(
     targetUtcIso = new Date(Date.parse(src.targetUtcIso.trim())).toISOString();
   }
 
+  const canonicalUtcIso =
+    v.utcIso ??
+    new Date(
+      Date.UTC(v.birthInput.year, v.birthInput.month - 1, v.birthInput.day, v.birthInput.hour, v.birthInput.minute, v.second) -
+        tzOffsetMinutes * 60_000,
+    ).toISOString();
+
   return {
     ok: true,
     value: {
@@ -698,6 +759,7 @@ export function toWestNatalInput(
       date: v.date,
       time: timeStr,
       tzOffsetMinutes,
+      utcIso: canonicalUtcIso,
       latitudeDeg: lat,
       longitudeDeg: lon,
       ...(houseSystem ? { houseSystem } : {}),

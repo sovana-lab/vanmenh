@@ -59,8 +59,11 @@ import {
   computeWestVedic,
 } from '../westEngine.js';
 import {
+  isValidIsoCalendarAndClock,
   normalizeBirthInputV2,
   parseCalendarMode,
+  parseCivilYmdDate,
+  parseClockTimeHms,
   parseSchoolMode,
   toWestNatalInput,
 } from './birthInputNormalizer.js';
@@ -407,82 +410,189 @@ function toOracleBirthPayload(
 
 const SKIP_QUESTION_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
-function normalizeWestBirthObject(raw: Record<string, unknown>): Record<string, unknown> {
-  if (
-    raw.hourCertaintyMode !== undefined &&
-    raw.hourCertaintyMode !== null &&
-    raw.hourCertaintyMode !== 'EXACT_TIME'
-  ) {
+const VALID_WEST_HOUSE_SYSTEMS = new Set([
+  'placidus',
+  'whole_sign',
+  'equal',
+  'porphyry',
+  'koch',
+  'regiomontanus',
+  'campanus',
+  'alcabitius',
+  'topocentric',
+]);
+
+const VALID_WEST_ZODIACS = new Set(['tropical', 'sidereal']);
+
+const WEST_OPTIONS_KEYS = [
+  'zodiac',
+  'ayanamsa',
+  'houseSystem',
+  'polarFallback',
+  'includeAsteroids',
+  'includeMinorAspects',
+  'includeHellenistic',
+  'profectionTargetAge',
+] as const;
+
+function isPlainRecord(v: unknown): v is Record<string, unknown> {
+  return Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+}
+
+function hasTemporalInputKeys(obj: Record<string, unknown>): boolean {
+  return (
+    obj.date !== undefined ||
+    obj.utcIso !== undefined ||
+    obj.createdAt !== undefined ||
+    obj.timestamp !== undefined ||
+    obj.year !== undefined
+  );
+}
+
+function normalizeWestBirthWithCivilDate(raw: Record<string, unknown>): {
+  birth: Record<string, unknown>;
+  civilYmd: { year: number; month: number; day: number };
+} {
+  const certainty = raw.hourCertaintyMode ?? raw.birthTimeMode;
+  if (certainty !== undefined && certainty !== null && certainty !== '' && certainty !== 'EXACT_TIME') {
     throw new Error('Western/Vedic chart requires an explicit birth time.');
   }
-  const out: Record<string, unknown> = { ...raw };
-  delete out.hourCertaintyMode;
-  const hasExplicitLat =
-    (out.latitudeDeg !== undefined && out.latitudeDeg !== null) ||
-    (out.latitude !== undefined && out.latitude !== null) ||
-    (out.lat !== undefined && out.lat !== null);
-  const hasExplicitLon =
-    (out.longitudeDeg !== undefined && out.longitudeDeg !== null) ||
-    (out.longitude !== undefined && out.longitude !== null) ||
-    (out.lon !== undefined && out.lon !== null);
-  if (hasExplicitLat !== hasExplicitLon) {
-    throw new Error(
-      "Provide both 'latitude' and 'longitude' together (partial coordinate pair is not allowed).",
-    );
+
+  let elevationMeters: number | undefined;
+  if (raw.elevationMeters !== undefined && raw.elevationMeters !== null) {
+    if (typeof raw.elevationMeters !== 'number' || !Number.isFinite(raw.elevationMeters)) {
+      throw new Error("Field 'elevationMeters' must be a finite number.");
+    }
+    elevationMeters = raw.elevationMeters;
   }
-  if (out.latitudeDeg === undefined || out.latitudeDeg === null) {
-    if (typeof out.latitude === 'number') out.latitudeDeg = out.latitude;
-    else if (typeof out.lat === 'number') out.latitudeDeg = out.lat;
+
+  let timezoneId: string | undefined;
+  if (raw.timezoneId !== undefined && raw.timezoneId !== null && raw.timezoneId !== '') {
+    if (typeof raw.timezoneId !== 'string' || hasControlChar(raw.timezoneId) || raw.timezoneId.trim().length > 64) {
+      throw new Error("Field 'timezoneId' must be a clean string (<= 64 chars).");
+    }
+    timezoneId = raw.timezoneId.trim();
   }
-  if (out.longitudeDeg === undefined || out.longitudeDeg === null) {
-    if (typeof out.longitude === 'number') out.longitudeDeg = out.longitude;
-    else if (typeof out.lon === 'number') out.longitudeDeg = out.lon;
+
+  const parsed = toWestNatalInput(raw);
+  if (!parsed.ok) {
+    throw new Error(parsed.message);
   }
-  if (hasExplicitLat && hasExplicitLon) {
-    if (
-      typeof out.latitudeDeg !== 'number' ||
-      !Number.isFinite(out.latitudeDeg) ||
-      out.latitudeDeg < -90 ||
-      out.latitudeDeg > 90 ||
-      typeof out.longitudeDeg !== 'number' ||
-      !Number.isFinite(out.longitudeDeg) ||
-      out.longitudeDeg < -180 ||
-      out.longitudeDeg > 180
-    ) {
-      throw new Error("Fields 'latitude' and 'longitude' must both be finite WGS-84 numbers.");
+
+  const [y, m, d] = parsed.value.date.split('-').map(Number);
+
+  // Strict allowlist containing ONLY the 6 fields accepted by Rust WASM serde struct:
+  // { name?, utcIso, latitudeDeg, longitudeDeg, elevationMeters?, timezoneId? }
+  const birth: Record<string, unknown> = {
+    utcIso: parsed.value.utcIso,
+    latitudeDeg: parsed.value.latitudeDeg,
+    longitudeDeg: parsed.value.longitudeDeg,
+  };
+  if (parsed.value.name) birth.name = parsed.value.name;
+  if (elevationMeters !== undefined) birth.elevationMeters = elevationMeters;
+  if (timezoneId !== undefined) birth.timezoneId = timezoneId;
+
+  return {
+    birth,
+    civilYmd: { year: y!, month: m!, day: d! },
+  };
+}
+
+function normalizeWestBirthObject(raw: Record<string, unknown>): Record<string, unknown> {
+  return normalizeWestBirthWithCivilDate(raw).birth;
+}
+
+function extractWestOptions(args: Record<string, unknown>): Record<string, unknown> | undefined {
+  let rawOpts: Record<string, unknown> = {};
+  if (args.options !== undefined && args.options !== null) {
+    if (!isPlainRecord(args.options)) {
+      throw new Error("Field 'options' must be a JSON object.");
+    }
+    rawOpts = args.options;
+  }
+
+  const out: Record<string, unknown> = {};
+  for (const key of WEST_OPTIONS_KEYS) {
+    const val = rawOpts[key] !== undefined && rawOpts[key] !== null ? rawOpts[key] : args[key];
+    if (val === undefined || val === null) continue;
+    if (key === 'zodiac') {
+      if (typeof val !== 'string' || !VALID_WEST_ZODIACS.has(val)) {
+        throw new Error("Field 'zodiac' must be 'tropical' or 'sidereal'.");
+      }
+      out.zodiac = val;
+    } else if (key === 'houseSystem') {
+      if (typeof val !== 'string' || !VALID_WEST_HOUSE_SYSTEMS.has(val)) {
+        throw new Error("Invalid 'houseSystem'.");
+      }
+      out.houseSystem = val;
+    } else if (key === 'ayanamsa' || key === 'polarFallback') {
+      if (typeof val !== 'string' || hasControlChar(val) || !val.trim()) {
+        throw new Error(`Field '${key}' must be a clean non-empty string.`);
+      }
+      out[key] = val.trim();
+    } else if (key === 'includeAsteroids' || key === 'includeMinorAspects' || key === 'includeHellenistic') {
+      if (typeof val !== 'boolean') {
+        throw new Error(`Field '${key}' must be a boolean.`);
+      }
+      out[key] = val;
+    } else if (key === 'profectionTargetAge') {
+      out.profectionTargetAge = asInt(val, 'profectionTargetAge', 0, 130);
     }
   }
-  if (out.tzOffsetMinutes === undefined && typeof out.timezoneOffsetMinutes === 'number') {
-    out.tzOffsetMinutes = out.timezoneOffsetMinutes;
-  }
-  if (!hasExplicitLat && !hasExplicitLon && typeof out.location === 'string' && out.location.trim()) {
-    const resolved = resolveLocation(out.location.trim());
-    out.latitudeDeg = resolved.lat;
-    out.longitudeDeg = resolved.lon;
-  }
-  if (typeof out.utcIso !== 'string' && typeof out.date === 'string') {
-    const parsed = toWestNatalInput(out);
-    if (parsed.ok) {
-      const [y, m, d] = parsed.value.date.split('-').map(Number);
-      const tParts = parsed.value.time.split(':').map(Number);
-      const offsetMin = parsed.value.tzOffsetMinutes ?? 0;
-      const utcMs =
-        Date.UTC(y!, m! - 1, d!, tParts[0] ?? 0, tParts[1] ?? 0, tParts[2] ?? 0) - offsetMin * 60_000;
-      out.utcIso = new Date(utcMs).toISOString();
-      out.latitudeDeg = parsed.value.latitudeDeg;
-      out.longitudeDeg = parsed.value.longitudeDeg;
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+function resolveTransitUtcIso(args: Record<string, unknown>): string {
+  if (args.transitUtcIso !== undefined && args.transitUtcIso !== null && args.transitUtcIso !== '') {
+    if (typeof args.transitUtcIso !== 'string' || hasControlChar(args.transitUtcIso)) {
+      throw new Error("Field 'transitUtcIso' must be a valid ISO-8601 UTC timestamp.");
     }
+    const trimmed = args.transitUtcIso.trim();
+    if (!isValidIsoCalendarAndClock(trimmed) || !Number.isFinite(Date.parse(trimmed))) {
+      throw new Error(
+        "Field 'transitUtcIso' must be a valid ISO-8601 timestamp with calendar date, clock, and explicit UTC offset (e.g. '2026-12-08T12:00:00Z').",
+      );
+    }
+    return new Date(Date.parse(trimmed)).toISOString();
   }
-  // Strip alias fields before forwarding to strict Rust WASM serde structs
-  delete out.latitude;
-  delete out.longitude;
-  delete out.lat;
-  delete out.lon;
-  delete out.timezoneOffsetMinutes;
-  delete out.location;
-  delete out.date;
-  delete out.time;
-  return out;
+
+  if (args.transitDate !== undefined && args.transitDate !== null && args.transitDate !== '') {
+    const parsedDate = parseCivilYmdDate(args.transitDate, 'transitDate');
+    if (!parsedDate.ok) throw new Error(parsedDate.message);
+
+    let hour = 12;
+    let minute = 0;
+    let second = 0;
+    if (args.transitTime !== undefined && args.transitTime !== null && args.transitTime !== '') {
+      const parsedTime = parseClockTimeHms(args.transitTime, 'transitTime');
+      if (!parsedTime.ok) throw new Error(parsedTime.message);
+      hour = parsedTime.hour;
+      minute = parsedTime.minute;
+      second = parsedTime.second;
+    }
+
+    let offsetMin = 0;
+    if (args.transitTzOffsetMinutes !== undefined && args.transitTzOffsetMinutes !== null) {
+      if (
+        typeof args.transitTzOffsetMinutes !== 'number' ||
+        !Number.isFinite(args.transitTzOffsetMinutes) ||
+        args.transitTzOffsetMinutes < -720 ||
+        args.transitTzOffsetMinutes > 840
+      ) {
+        throw new Error("Field 'transitTzOffsetMinutes' must be a finite number in [-720, 840].");
+      }
+      offsetMin = Math.trunc(args.transitTzOffsetMinutes);
+    }
+
+    const utcMs =
+      Date.UTC(parsedDate.year, parsedDate.month - 1, parsedDate.day, hour, minute, second) -
+      offsetMin * 60_000;
+    return new Date(utcMs).toISOString();
+  }
+
+  throw new Error(
+    'Missing required transit timestamp: provide "transitUtcIso" (ISO-8601) or "transitDate" ("YYYY-MM-DD", optional "transitTime").',
+  );
 }
 
 function okResult(toolName: string, structuredContent: Record<string, unknown>): McpToolCallOutcome {
@@ -717,6 +827,85 @@ async function handleInspectZiweiDetail(args: Record<string, unknown>): Promise<
     }
   }
 
+  if (args.compact !== undefined && args.compact !== null && typeof args.compact !== 'boolean') {
+    return toolError("Field 'compact' must be a boolean.");
+  }
+  const compact = args.compact !== false;
+
+  const compactStar = <T extends { name: string; category?: string; brightness?: string | null; sihuaTransform?: string | null }>(
+    s: T,
+  ) => ({
+    name: s.name,
+    ...(s.category ? { category: s.category } : {}),
+    ...(s.brightness ? { brightness: s.brightness } : {}),
+    ...(s.sihuaTransform ? { sihuaTransform: s.sihuaTransform } : {}),
+  });
+
+  const compactOutboundFlight = (
+    f: {
+      fromPalaceName: string;
+      fromStemVi: string;
+      fromBranchVi: string;
+      starName: string;
+      transform: string;
+      targetPalaceName: string;
+      targetBranchVi: string;
+      flowRelation?: string;
+      isSelfTransform?: boolean;
+      isXungDoiCung?: boolean;
+      isNhapMenh?: boolean;
+      isXungMenh?: boolean;
+      isNhapKho?: boolean;
+      isKhoLeaking?: boolean;
+      nhapKhoKind?: string;
+    },
+    includeFrom = false,
+  ) => {
+    const flags: string[] = [];
+    if (f.isSelfTransform) flags.push('SELF_TRANSFORM');
+    if (f.isXungDoiCung) flags.push('XUNG_DOI_CUNG');
+    if (f.isNhapMenh) flags.push('NHAP_MENH');
+    if (f.isXungMenh) flags.push('XUNG_MENH');
+    if (f.isNhapKho) flags.push(f.nhapKhoKind && f.nhapKhoKind !== 'NONE' ? `NHAP_KHO:${f.nhapKhoKind}` : 'NHAP_KHO');
+    if (f.isKhoLeaking) flags.push('KHO_LEAKING');
+    return {
+      ...(includeFrom ? { from: `${f.fromPalaceName} (${f.fromStemVi} ${f.fromBranchVi})` } : {}),
+      star: f.starName,
+      transform: f.transform,
+      to: `${f.targetPalaceName} (${f.targetBranchVi})`,
+      ...(f.flowRelation && f.flowRelation !== 'OTHER' ? { flow: f.flowRelation } : {}),
+      ...(flags.length > 0 ? { flags } : {}),
+    };
+  };
+
+  const compactIncomingFlight = (f: {
+    fromPalaceName: string;
+    fromStemVi: string;
+    fromBranchVi: string;
+    starName: string;
+    transform: string;
+    relation: string;
+    landingPalaceName: string;
+    landingBranchVi: string;
+    isNhapKho?: boolean;
+    isXungDoiCung?: boolean;
+    isXungMenh?: boolean;
+  }) => {
+    const flags: string[] = [];
+    if (f.isXungDoiCung) flags.push('XUNG_DOI_CUNG');
+    if (f.isXungMenh) flags.push('XUNG_MENH');
+    if (f.isNhapKho) flags.push('NHAP_KHO');
+    return {
+      from: `${f.fromPalaceName} (${f.fromStemVi} ${f.fromBranchVi})`,
+      star: f.starName,
+      transform: f.transform,
+      ...(f.relation !== 'NHAP_CUNG'
+        ? { relation: f.relation, landing: `${f.landingPalaceName} (${f.landingBranchVi})` }
+        : {}),
+      ...(flags.length > 0 ? { flags } : {}),
+    };
+  };
+
   const result: Record<string, unknown> = {
     ok: true,
     silo: birthInput.activeSilo,
@@ -749,9 +938,9 @@ async function handleInspectZiweiDetail(args: Record<string, unknown>): Promise<
         trangSinhStar: pal.trangSinhStar,
         thaiTueStar: pal.thaiTueStar,
         bacSyStar: pal.bacSyStar,
-        majorStars: pal.majorStars,
-        borrowedMajorStars: pal.borrowedMajorStars,
-        minorStars: pal.minorStars,
+        majorStars: compact ? pal.majorStars.map(compactStar) : pal.majorStars,
+        borrowedMajorStars: compact ? pal.borrowedMajorStars.map(compactStar) : pal.borrowedMajorStars,
+        minorStars: compact ? pal.minorStars.map(compactStar) : pal.minorStars,
         tamKhongTypes: pal.tamKhongTypes,
         tuLinhPresent: pal.tuLinhPresent,
       });
@@ -767,12 +956,14 @@ async function handleInspectZiweiDetail(args: Record<string, unknown>): Promise<
       trangSinhStar: p.trangSinhStar,
       thaiTueStar: p.thaiTueStar,
       bacSyStar: p.bacSyStar,
-      minorStars: p.minorStars.map((s) => ({
-        name: s.name,
-        category: s.category,
-        brightness: s.brightness,
-        sihuaTransform: s.sihuaTransform,
-      })),
+      minorStars: compact
+        ? p.minorStars.map(compactStar)
+        : p.minorStars.map((s) => ({
+            name: s.name,
+            category: s.category,
+            brightness: s.brightness,
+            sihuaTransform: s.sihuaTransform,
+          })),
     }));
   }
 
@@ -782,35 +973,123 @@ async function handleInspectZiweiDetail(args: Record<string, unknown>): Promise<
     result.daiHan = [...sheet.palaces]
       .sort((a, b) => a.daiHanStartAge - b.daiHanStartAge)
       .slice(0, 10)
-      .map((p, idx) => ({
-        index: idx + 1,
-        branchIndex: p.branchIndex,
-        branchVi: p.branchVi,
-        stemIndex: p.stemIndex,
-        stemVi: p.stemVi,
-        palaceName: p.palaceName,
-        startAge: p.daiHanStartAge,
-        endAge: p.daiHanEndAge,
-        startYear: lunarBirthYear + p.daiHanStartAge - 1,
-        endYear: lunarBirthYear + p.daiHanEndAge - 1,
-        isCurrent: activeBranch !== null && p.branchIndex === activeBranch,
-        transforms: resolveSihuaPlacements(sheet, p.stemIndex, 'default'),
-      }));
+      .map((p, idx) => {
+        const rawTransforms = resolveSihuaPlacements(sheet, p.stemIndex, 'default');
+        const isCurrent = activeBranch !== null && p.branchIndex === activeBranch;
+        return compact
+          ? {
+              index: idx + 1,
+              branchVi: p.branchVi,
+              stemVi: p.stemVi,
+              palaceName: p.palaceName,
+              startAge: p.daiHanStartAge,
+              endAge: p.daiHanEndAge,
+              startYear: lunarBirthYear + p.daiHanStartAge - 1,
+              endYear: lunarBirthYear + p.daiHanEndAge - 1,
+              ...(isCurrent ? { isCurrent: true } : {}),
+              transforms: rawTransforms.map(
+                (t) => `${t.transform}: ${t.starName} -> ${t.palaceName} (${t.branchVi})`,
+              ),
+            }
+          : {
+              index: idx + 1,
+              branchIndex: p.branchIndex,
+              branchVi: p.branchVi,
+              stemIndex: p.stemIndex,
+              stemVi: p.stemVi,
+              palaceName: p.palaceName,
+              startAge: p.daiHanStartAge,
+              endAge: p.daiHanEndAge,
+              startYear: lunarBirthYear + p.daiHanStartAge - 1,
+              endYear: lunarBirthYear + p.daiHanEndAge - 1,
+              isCurrent,
+              transforms: rawTransforms,
+            };
+      });
   }
 
   if (wantsPhiTinh) {
     const bacPhai = chart.ziweiBacPhaiPhiTinh ?? sheet;
     const multiSihua = analyzeZiweiMultiLayerSihua(bacPhai, effectiveTemporal);
-    result.phiTinh = {
-      silo: bacPhai.silo,
-      banMenhSihua: multiSihua.banMenhSihua,
-      laiNhanCung: multiSihua.laiNhanCung,
-      dongHan: multiSihua.dongHan,
-      daiHanSihua: multiSihua.daiHanSihua,
-      tuHoaByBranch: multiSihua.tuHoaByBranch,
-      outboundPhiTinhByBranch: multiSihua.outboundPhiTinhByBranch,
-      incomingPhiTinhByBranch: multiSihua.incomingPhiTinhByBranch,
-    };
+    if (compact) {
+      const ln = multiSihua.laiNhanCung;
+      result.phiTinh = {
+        silo: bacPhai.silo,
+        banMenhSihua: multiSihua.banMenhSihua.map((s) => ({
+          transform: s.transform,
+          starName: s.starName,
+          palaceName: s.palaceName,
+          branchVi: s.branchVi,
+        })),
+        laiNhanCung: ln
+          ? {
+              primaryBranchIndex: ln.primaryBranchIndex,
+              primaryBranchVi: ln.primaryBranchVi,
+              primaryPalaceName: ln.primaryPalaceName,
+              palaceName: ln.primaryPalaceName,
+              branchVi: ln.primaryBranchVi,
+              stemVi: ln.stemVi,
+              palaceGroup: ln.palaceGroup,
+              tuHoaClass: ln.tuHoaClass,
+              allMatchingBranches: ln.allMatchingBranches,
+              flights: ln.flights.map((f) => compactOutboundFlight(f, true)),
+            }
+          : null,
+        dongHan: multiSihua.dongHan,
+        daiHanSihua: multiSihua.daiHanSihua,
+        tuHoaByBranch: multiSihua.tuHoaByBranch.map((t) => ({
+          branchVi: t.branchVi,
+          palaceName: t.palaceName,
+          stemVi: t.stemVi,
+          tuHoaClass: t.tuHoaClass,
+          ...(t.hasSongTuHoa ? { hasSongTuHoa: true, songTuHoaKind: t.songTuHoaKind } : {}),
+          ...(t.selfTransforms.length > 0
+            ? {
+                selfTransforms: t.selfTransforms.map((s) => ({
+                  star: s.starName,
+                  transform: s.transform,
+                  direction: s.tuHoaDirection,
+                })),
+              }
+            : {}),
+          ...(t.centripetalTransforms.length > 0
+            ? {
+                centripetalTransforms: t.centripetalTransforms.map((s) => ({
+                  from: `${s.sourcePalaceName} (${s.sourceBranchVi})`,
+                  star: s.starName,
+                  transform: s.transform,
+                })),
+              }
+            : {}),
+          ...(t.oppositeOutwardTransforms.length > 0
+            ? {
+                oppositeOutwardTransforms: t.oppositeOutwardTransforms.map((s) => ({
+                  to: `${s.targetPalaceName} (${s.targetBranchVi})`,
+                  star: s.starName,
+                  transform: s.transform,
+                })),
+              }
+            : {}),
+        })),
+        outboundPhiTinhByBranch: multiSihua.outboundPhiTinhByBranch.map((bucket) =>
+          bucket.map((f) => compactOutboundFlight(f, false)),
+        ),
+        incomingPhiTinhByBranch: multiSihua.incomingPhiTinhByBranch.map((bucket) =>
+          bucket.map(compactIncomingFlight),
+        ),
+      };
+    } else {
+      result.phiTinh = {
+        silo: bacPhai.silo,
+        banMenhSihua: multiSihua.banMenhSihua,
+        laiNhanCung: multiSihua.laiNhanCung,
+        dongHan: multiSihua.dongHan,
+        daiHanSihua: multiSihua.daiHanSihua,
+        tuHoaByBranch: multiSihua.tuHoaByBranch,
+        outboundPhiTinhByBranch: multiSihua.outboundPhiTinhByBranch,
+        incomingPhiTinhByBranch: multiSihua.incomingPhiTinhByBranch,
+      };
+    }
   }
 
   if (includeRaw.includes('bazi_cycles')) {
@@ -887,21 +1166,46 @@ async function handleGetGroundedReading(args: Record<string, unknown>): Promise<
 
   let topics: GroundedReadingTopic[] = [...GROUNDED_READING_TOPICS];
   if (args.topics !== undefined && args.topics !== null) {
-    if (!Array.isArray(args.topics) || args.topics.length === 0) {
-      return toolError("Field 'topics' must be a non-empty array of grounded reading topic slugs.");
-    }
-    const parsedTopics: GroundedReadingTopic[] = [];
-    for (const t of args.topics) {
-      if (typeof t !== 'string' || !VALID_GROUNDED_TOPICS.has(t as GroundedReadingTopic)) {
+    if (typeof args.topics === 'string') {
+      const trimmed = args.topics.trim();
+      if (trimmed.toLowerCase() === 'all' || trimmed === '*') {
+        topics = [...GROUNDED_READING_TOPICS];
+      } else if (VALID_GROUNDED_TOPICS.has(trimmed as GroundedReadingTopic)) {
+        topics = [trimmed as GroundedReadingTopic];
+      } else {
         return toolError(
-          `Invalid topic '${String(t)}'. Allowed topics: ${GROUNDED_READING_TOPICS.join(', ')}.`,
+          `Invalid topic '${trimmed}'. Allowed topics: ${GROUNDED_READING_TOPICS.join(', ')}, 'all', '*'.`,
         );
       }
-      if (!parsedTopics.includes(t as GroundedReadingTopic)) {
-        parsedTopics.push(t as GroundedReadingTopic);
+    } else if (!Array.isArray(args.topics) || args.topics.length === 0) {
+      return toolError(
+        "Field 'topics' must be a non-empty array of grounded reading topic slugs (or 'all' / '*').",
+      );
+    } else {
+      const parsedTopics: GroundedReadingTopic[] = [];
+      for (const t of args.topics) {
+        if (typeof t !== 'string') {
+          return toolError(
+            `Invalid topic '${String(t)}'. Allowed topics: ${GROUNDED_READING_TOPICS.join(', ')}, 'all', '*'.`,
+          );
+        }
+        const trimmed = t.trim();
+        if (trimmed.toLowerCase() === 'all' || trimmed === '*') {
+          for (const allTopic of GROUNDED_READING_TOPICS) {
+            if (!parsedTopics.includes(allTopic)) parsedTopics.push(allTopic);
+          }
+        } else if (VALID_GROUNDED_TOPICS.has(trimmed as GroundedReadingTopic)) {
+          if (!parsedTopics.includes(trimmed as GroundedReadingTopic)) {
+            parsedTopics.push(trimmed as GroundedReadingTopic);
+          }
+        } else {
+          return toolError(
+            `Invalid topic '${String(t)}'. Allowed topics: ${GROUNDED_READING_TOPICS.join(', ')}, 'all', '*'.`,
+          );
+        }
       }
+      topics = parsedTopics;
     }
-    topics = parsedTopics;
   }
 
   await ensureKernelReady();
@@ -924,9 +1228,17 @@ async function handleGetGroundedReading(args: Record<string, unknown>): Promise<
     hourKnown,
   });
 
+  const GENERIC_FLIP_SUFFIX_RE =
+    /;?\s*ngoài ra,\s*nếu\s+(?:cung gặp [^;]+,\s*)?sao chỉ là sao mượn từ cung đối chiếu, khác địa chi\/độ sáng, thiếu giờ sinh hoặc đổi phái thì không giữ nguyên cách đọc này\.?$/iu;
+  const GENERIC_FLIP_FULL_RE =
+    /^Điều kiện làm đổi lời luận:\s*nếu sao chỉ là sao mượn từ cung đối chiếu, khác địa chi\/độ sáng, thiếu giờ sinh hoặc đổi phái thì không giữ nguyên cách đọc này\.?$/iu;
+
   const topicResults: Record<string, unknown> = {};
   const allExcerptIds: string[] = [];
   const allSourceIds: string[] = [];
+  const inlinedExcerptIds = new Set<string>();
+  let sharedDieuHauNoteVi: string | undefined;
+  let hoistedGenericFlip = false;
 
   for (const topic of topics) {
     const reading = synthesizeGroundedTopicReadingSync(evidenceBundle, topic, {
@@ -935,6 +1247,22 @@ async function handleGetGroundedReading(args: Record<string, unknown>): Promise<
     for (const ex of reading.supportingExcerpts) allExcerptIds.push(ex.excerptId);
     for (const sid of reading.packet.allowedSourceIds) allSourceIds.push(sid);
 
+    const rawCc = reading.packet.crossCheck;
+    if (rawCc?.dieuHauNoteVi && !sharedDieuHauNoteVi) {
+      sharedDieuHauNoteVi = rawCc.dieuHauNoteVi;
+    }
+    const compactCrossCheck = rawCc
+      ? {
+          verdict: rawCc.verdict,
+          verdictLabelVi: rawCc.verdictLabelVi,
+          baziSummaryVi: rawCc.baziSummaryVi,
+          comparisonSummaryVi: rawCc.comparisonSummaryVi,
+          practicalShiftVi: rawCc.practicalShiftVi,
+          baziSourceId: rawCc.baziSourceId,
+        }
+      : null;
+
+    const includeFallback = Boolean(reading.fallbackReason && reading.fallbackReason !== 'no_provider');
     topicResults[topic] = {
       topic,
       topicLabelVi: reading.packet.topicLabelVi,
@@ -942,25 +1270,55 @@ async function handleGetGroundedReading(args: Record<string, unknown>): Promise<
       verified: reading.verified,
       hourKnown: reading.packet.hourKnown,
       verdict: reading.draft.verdict,
-      ...(reading.fallbackReason ? { fallbackReason: reading.fallbackReason } : {}),
+      ...(includeFallback ? { fallbackReason: reading.fallbackReason } : {}),
       matchedRuleIds: reading.packet.matchedRules.map((r) => r.ruleId),
       allowedSourceIds: reading.packet.allowedSourceIds,
-      // Full un-truncated claims
-      claims: reading.draft.claims.map((c) => ({
-        claimId: c.claimId,
-        system: c.system,
-        summaryVi: c.summaryVi,
-        explanationVi: c.explanationVi,
-        flipConditionVi: c.flipConditionVi,
-        citedRuleIds: c.citedRuleIds,
-        citedFactIds: c.citedFactIds,
-        citedSourceIds: c.citedSourceIds,
-      })),
-      crossCheck: reading.packet.crossCheck,
-      ...(reading.draft.crossCheckSummaryVi ? { crossCheckSummaryVi: reading.draft.crossCheckSummaryVi } : {}),
-      ...(reading.draft.practicalImplicationVi ? { practicalImplicationVi: reading.draft.practicalImplicationVi } : {}),
+      // Full un-truncated Vietnamese claims (generic boilerplate flip suffix hoisted once)
+      claims: reading.draft.claims.map((c) => {
+        let flipConditionVi: string | undefined = c.flipConditionVi;
+        if (flipConditionVi) {
+          if (GENERIC_FLIP_FULL_RE.test(flipConditionVi.trim())) {
+            hoistedGenericFlip = true;
+            flipConditionVi = undefined;
+          } else if (GENERIC_FLIP_SUFFIX_RE.test(flipConditionVi)) {
+            hoistedGenericFlip = true;
+            const trimmed = flipConditionVi.replace(GENERIC_FLIP_SUFFIX_RE, '').trim();
+            flipConditionVi = trimmed ? (trimmed.endsWith('.') ? trimmed : `${trimmed}.`) : undefined;
+          }
+        }
+        return {
+          claimId: c.claimId,
+          system: c.system,
+          summaryVi: c.summaryVi,
+          explanationVi: c.explanationVi,
+          ...(flipConditionVi ? { flipConditionVi } : {}),
+          citedRuleIds: c.citedRuleIds,
+          citedSourceIds: c.citedSourceIds,
+        };
+      }),
+      crossCheck: compactCrossCheck,
+      ...(!compactCrossCheck && reading.draft.crossCheckSummaryVi
+        ? { crossCheckSummaryVi: reading.draft.crossCheckSummaryVi }
+        : {}),
+      ...(!compactCrossCheck && reading.draft.practicalImplicationVi
+        ? { practicalImplicationVi: reading.draft.practicalImplicationVi }
+        : {}),
       ...(reading.draft.abstentionVi ? { abstentionVi: reading.draft.abstentionVi } : {}),
-      supportingExcerpts: reading.supportingExcerpts,
+      supportingExcerpts: reading.supportingExcerpts.map((ex) => {
+        if (inlinedExcerptIds.has(ex.excerptId)) {
+          return {
+            excerptId: ex.excerptId,
+            sourceId: ex.sourceId,
+            uri: `vanmenh://excerpts/${ex.excerptId}`,
+          };
+        }
+        inlinedExcerptIds.add(ex.excerptId);
+        return {
+          excerptId: ex.excerptId,
+          sourceId: ex.sourceId,
+          excerptVi: ex.excerptVi,
+        };
+      }),
     };
   }
 
@@ -970,6 +1328,13 @@ async function handleGetGroundedReading(args: Record<string, unknown>): Promise<
     hourKnown,
     silo: birthInput.activeSilo,
     timeMode: birthInput.timeMode,
+    ...(sharedDieuHauNoteVi ? { baziDieuHauNoteVi: sharedDieuHauNoteVi } : {}),
+    ...(hoistedGenericFlip
+      ? {
+          generalFlipConditionVi:
+            'Điều kiện chung làm đổi lời luận: nếu cung gặp Tuần/Triệt/sát tinh phá cách, sao chỉ là sao mượn từ cung đối chiếu, khác địa chi/độ sáng, thiếu giờ sinh hoặc đổi hệ phái thì không giữ nguyên cách đọc.',
+        }
+      : {}),
     topics: topicResults,
     resourceUris,
     verification: {
@@ -983,6 +1348,14 @@ async function handleGetGroundedReading(args: Record<string, unknown>): Promise<
 }
 
 async function handleRectifyBirthHour(args: Record<string, unknown>): Promise<McpToolCallOutcome> {
+  const hasRectToken = args.rectToken !== undefined && args.rectToken !== null && args.rectToken !== '';
+  const hasBirthInput =
+    hasTemporalInputKeys(args) || (args.birth !== undefined && args.birth !== null);
+  if (hasRectToken && !hasBirthInput) {
+    return toolError(
+      "rectToken is Zero-PII and intentionally stores no birth data; please resend 'date', 'gender', and 'location' alongside 'rectToken' and 'answer'.",
+    );
+  }
   const norm = normalizeBirthInputV2(args, { fallbackName: 'Subject' });
   if (!norm.ok) return toolError(norm.message);
   if (norm.value.hasExplicitCoordinates) {
@@ -1432,7 +1805,20 @@ async function handleDirectTool(
           calendarMode: calRes.value,
           location,
         });
-        return okResult(toolName, { mode, solar });
+        return okResult(toolName, {
+          mode,
+          sha256: sha256Canonical({
+            mode,
+            lunarYear,
+            lunarMonth,
+            lunarDay,
+            isLeapMonth,
+            calendarMode: calRes.value,
+            location,
+            solar,
+          }),
+          solar,
+        });
       }
 
       // Major #4: route ALL solar_to_lunar inputs (flat BirthInputV2, nested birth, utcIso, createdAt, numeric y/m/d) through normalizeBirthInputV2
@@ -1558,6 +1944,11 @@ async function handleDirectTool(
         await ensureGeoTimeReady();
       }
 
+      if (args.includeAllDays !== undefined && args.includeAllDays !== null && typeof args.includeAllDays !== 'boolean') {
+        return toolError('Field "includeAllDays" must be a boolean.');
+      }
+      const includeAllDays = args.includeAllDays === true;
+
       const result = findAuspiciousDates({
         startDate: args.startDate.trim(),
         ...(typeof args.endDate === 'string' && args.endDate.trim() ? { endDate: args.endDate.trim() } : {}),
@@ -1567,10 +1958,54 @@ async function handleDirectTool(
         topN,
         ...(personal !== undefined ? { personal } : {}),
       });
+      const rangeSummary = {
+        startDate: result.startDate,
+        endDate: result.endDate,
+        scannedDays: result.totalDaysEvaluated,
+      };
+      const sha256 = sha256Canonical(result);
+
+      if (includeAllDays) {
+        return okResult(toolName, {
+          ...result,
+          rangeSummary,
+          ...(personalProfile !== undefined ? { personalProfile } : {}),
+          sha256,
+        });
+      }
+
+      const compactTopDays = result.topDays.map((d) => ({
+        date: d.date,
+        lunarDate: {
+          labelVi: d.lunarDate.labelVi,
+          ...(d.lunarDate.isLeapMonth ? { isLeapMonth: true } : {}),
+        },
+        canChiDay: d.canChiDay,
+        solarTermVi: d.solarTermVi,
+        score: d.score,
+        tierVi: d.tierVi,
+        ...(d.hoangDaoDay ? { hoangDaoDay: true, hoangDaoGodVi: d.hoangDaoGodVi } : {}),
+        truc12: { nameVi: d.truc12.nameVi, rating: d.truc12.rating },
+        tu28: { nameVi: d.tu28.nameVi, rating: d.tu28.rating },
+        hoangDaoHours: d.hoangDaoHours.map((h) => ({
+          branchVi: h.branchVi,
+          timeRange: h.timeRange,
+          ...(h.isPersonalClash ? { isPersonalClash: true } : {}),
+        })),
+        auspiciousReasons: d.auspiciousReasons,
+        ...(d.clashReasons.length > 0 ? { clashReasons: d.clashReasons } : {}),
+        ...(d.taboos.length > 0 ? { taboos: d.taboos } : {}),
+      }));
+
       return okResult(toolName, {
-        ...result,
+        activity: result.activity,
+        location: result.location,
+        calendarMode: result.calendarMode,
+        personalized: result.personalized,
+        rangeSummary,
+        topDays: compactTopDays,
         ...(personalProfile !== undefined ? { personalProfile } : {}),
-        sha256: sha256Canonical(result),
+        sha256,
       });
     }
 
@@ -1606,73 +2041,162 @@ async function handleDirectTool(
       ) {
         return toolError('Western/Vedic chart requires an explicit birth time.');
       }
-      // Preserve exact legacy wasm call when { birth: { utcIso, ... } } is passed, normalizing coordinate aliases
-      if (
-        args.birth &&
-        typeof args.birth === 'object' &&
-        !Array.isArray(args.birth) &&
-        typeof (args.birth as Record<string, unknown>).utcIso === 'string'
-      ) {
-        await ensureGeoTimeReady();
-        const normalizedArgs = {
-          ...args,
-          birth: normalizeWestBirthObject(args.birth as Record<string, unknown>),
-        };
-        delete (normalizedArgs as Record<string, unknown>).hourCertaintyMode;
-        return okResult(toolName, callWestWasmCastNatal(normalizedArgs));
-      }
       await ensureGeoTimeReady();
+      if (args.birth !== undefined && args.birth !== null) {
+        if (!isPlainRecord(args.birth)) {
+          return toolError("Field 'birth' must be a JSON object when provided.");
+        }
+        const birth = normalizeWestBirthObject(args.birth);
+        const options = extractWestOptions(args);
+        return okResult(
+          toolName,
+          callWestWasmCastNatal({
+            birth,
+            ...(options ? { options } : {}),
+          }),
+        );
+      }
       const westReq = toWestNatalInput(args);
       if (!westReq.ok) return toolError(westReq.message);
       return okResult(toolName, computeWestNatal(westReq.value) as unknown as Record<string, unknown>);
     }
 
     case 'compute_transits': {
-      if (!args.natal || typeof args.natal !== 'object' || Array.isArray(args.natal)) {
-        return toolError('Missing required object field "natal".');
+      let natalRaw: Record<string, unknown>;
+      if (args.natal !== undefined && args.natal !== null) {
+        if (!isPlainRecord(args.natal)) {
+          return toolError("Field 'natal' must be a JSON object.");
+        }
+        natalRaw = args.natal;
+      } else if (args.birth !== undefined && args.birth !== null) {
+        if (!isPlainRecord(args.birth)) {
+          return toolError("Field 'birth' must be a JSON object.");
+        }
+        natalRaw = args.birth;
+      } else if (hasTemporalInputKeys(args)) {
+        const {
+          transitUtcIso: _tu,
+          transitDate: _td,
+          transitTime: _tt,
+          transitTzOffsetMinutes: _tz,
+          options: _opt,
+          ...flatBirth
+        } = args;
+        natalRaw = flatBirth;
+      } else {
+        return toolError(
+          'Missing required natal birth input: provide "natal", "birth", or flat BirthInputV2 fields ("date", "time", "location" / coordinates).',
+        );
       }
-      if (typeof args.transitUtcIso !== 'string' || !args.transitUtcIso.trim()) {
-        return toolError('Missing required string field "transitUtcIso".');
-      }
+
+      const transitUtcIso = resolveTransitUtcIso(args);
       await ensureGeoTimeReady();
+      const natal = normalizeWestBirthObject(natalRaw);
+      const options = extractWestOptions(args);
       return okResult(
         toolName,
         callWestWasmComputeTransits({
-          ...args,
-          natal: normalizeWestBirthObject(args.natal as Record<string, unknown>),
+          natal,
+          transitUtcIso,
+          ...(options ? { options } : {}),
         }),
       );
     }
 
     case 'compute_synastry': {
-      if (!args.personA || typeof args.personA !== 'object' || Array.isArray(args.personA)) {
+      if (!isPlainRecord(args.personA)) {
         return toolError('Missing required object field "personA".');
       }
-      if (!args.personB || typeof args.personB !== 'object' || Array.isArray(args.personB)) {
+      if (!isPlainRecord(args.personB)) {
         return toolError('Missing required object field "personB".');
       }
       await ensureGeoTimeReady();
+      const personA = normalizeWestBirthObject(args.personA);
+      const personB = normalizeWestBirthObject(args.personB);
+      const options = extractWestOptions(args);
       return okResult(
         toolName,
         callWestWasmComputeSynastry({
-          ...args,
-          personA: normalizeWestBirthObject(args.personA as Record<string, unknown>),
-          personB: normalizeWestBirthObject(args.personB as Record<string, unknown>),
+          personA,
+          personB,
+          ...(options ? { options } : {}),
         }),
       );
     }
 
     case 'compute_profections': {
-      if (!args.birth || typeof args.birth !== 'object' || Array.isArray(args.birth)) {
-        return toolError('Missing required object field "birth".');
+      let birthRaw: Record<string, unknown>;
+      if (args.birth !== undefined && args.birth !== null) {
+        if (!isPlainRecord(args.birth)) {
+          return toolError("Field 'birth' must be a JSON object.");
+        }
+        birthRaw = args.birth;
+      } else if (args.natal !== undefined && args.natal !== null) {
+        if (!isPlainRecord(args.natal)) {
+          return toolError("Field 'natal' must be a JSON object.");
+        }
+        birthRaw = args.natal;
+      } else if (hasTemporalInputKeys(args)) {
+        const {
+          targetAge: _ta,
+          targetDate: _td,
+          targetYear: _ty,
+          options: _opt,
+          ...flatBirth
+        } = args;
+        birthRaw = flatBirth;
+      } else {
+        return toolError(
+          'Missing required birth input: provide "birth", "natal", or flat BirthInputV2 fields ("date", "time", "location" / coordinates).',
+        );
       }
-      asInt(args.targetAge, 'targetAge', 0, 130);
+
       await ensureGeoTimeReady();
+      const norm = normalizeWestBirthWithCivilDate(birthRaw);
+
+      let targetAge: number;
+      if (args.targetAge !== undefined && args.targetAge !== null) {
+        targetAge = asInt(args.targetAge, 'targetAge', 0, 130);
+      } else if (args.targetDate !== undefined && args.targetDate !== null && args.targetDate !== '') {
+        const parsedTarget = parseCivilYmdDate(args.targetDate, 'targetDate');
+        if (!parsedTarget.ok) return toolError(parsedTarget.message);
+        let computed = parsedTarget.year - norm.civilYmd.year;
+        if (
+          parsedTarget.month < norm.civilYmd.month ||
+          (parsedTarget.month === norm.civilYmd.month && parsedTarget.day < norm.civilYmd.day)
+        ) {
+          computed -= 1;
+        }
+        if (computed < 0) {
+          return toolError("Field 'targetDate' cannot be earlier than the birth date.");
+        }
+        if (computed > 130) {
+          return toolError("Computed 'targetAge' from 'targetDate' must be in [0, 130].");
+        }
+        targetAge = computed;
+      } else if (args.targetYear !== undefined && args.targetYear !== null) {
+        const ty = asInt(args.targetYear, 'targetYear', 1900, 2100);
+        const computed = ty - norm.civilYmd.year;
+        if (computed < 0) {
+          return toolError("Field 'targetYear' cannot be earlier than the birth year.");
+        }
+        if (computed > 130) {
+          return toolError("Computed 'targetAge' from 'targetYear' must be in [0, 130].");
+        }
+        targetAge = computed;
+      } else {
+        return toolError(
+          'Missing required target age: provide "targetAge" (integer 0–130), "targetDate" ("YYYY-MM-DD"), or "targetYear" (integer).',
+        );
+      }
+
+      const options = extractWestOptions(args);
       return okResult(
         toolName,
         callWestWasmComputeProfections({
-          ...args,
-          birth: normalizeWestBirthObject(args.birth as Record<string, unknown>),
+          birth: norm.birth,
+          targetAge,
+          ...(options ? { options } : {}),
         }),
       );
     }

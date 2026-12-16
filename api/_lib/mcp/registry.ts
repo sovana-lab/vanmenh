@@ -16,7 +16,7 @@ export const MCP_SERVER_INFO = {
 } as const;
 
 export const MCP_INSTRUCTIONS =
-  'Vận Mệnh Remote MCP v2 (2025-06-18) provides 17 stateless, Zero-PII deterministic astrology, calendar, and divination tools backed by NASA JPL DE440s ephemeris and True Solar Time. Use cast_ziwei_bazi_chart for the compact (< 8 KB) overview, inspect_ziwei_detail for lossless batched drill-downs (minor stars, 10 Đại Hạn, Bắc Phái Phi Tinh, Bát Tự Đại Vận, 3-school diff), get_grounded_reading for full un-truncated classical readings with citations, rectify_birth_hour for multi-step birth-hour verification via HMAC rectToken, sweep_years (<= 12 years) for multi-year scans, and vanmenh://excerpts/{id} or vanmenh://rules/{id} resources for verified classical source lookups. Always ground readings strictly in returned placements, citations, and SHA-256 digests — never invent stars or fabricate 12 palaces when birth time is unknown.';
+  'Vận Mệnh Remote MCP v2 (2025-06-18) provides 17 stateless, Zero-PII deterministic astrology, calendar, and divination tools backed by NASA JPL DE440s ephemeris and True Solar Time. Both Eastern and Western/Vedic tools accept unified BirthInputV2 inputs (with backwards compatibility for utcIso, nested birth/natal, and numeric year/month/day). Use cast_ziwei_bazi_chart for the compact (< 8 KB) overview, inspect_ziwei_detail for lossless batched drill-downs (minor stars, 10 Đại Hạn, Bắc Phái Phi Tinh, Bát Tự Đại Vận, 3-school diff; compact defaults to true), get_grounded_reading (supports topics: ["all"] or "*") for full un-truncated classical readings with citations, rectify_birth_hour for multi-step birth-hour verification via Zero-PII HMAC rectToken (resend date, gender, and location on every continuation step), find_auspicious_dates for compact Trạch Nhật topDays + rangeSummary (set includeAllDays: true for all days), sweep_years (<= 12 years) for multi-year scans, compute_transits/compute_profections/compute_synastry/cast_vedic_chart for Western/Vedic timing, and vanmenh://excerpts/{id} or vanmenh://rules/{id} resources for verified classical source lookups. Always ground readings strictly in returned placements, citations, and SHA-256 digests — never invent stars or fabricate 12 palaces when birth time is unknown.';
 
 export interface RemoteMcpToolAnnotations {
   readonly readOnlyHint: boolean;
@@ -133,11 +133,14 @@ const WEST_BIRTH_OBJECT_SCHEMA: Record<string, unknown> = {
     utcIso: { type: 'string', description: 'ISO-8601 UTC timestamp.' },
     date: { type: 'string', description: 'YYYY-MM-DD local date.' },
     time: { type: 'string', description: 'HH:MM or HH:MM:SS.' },
-    tzOffsetMinutes: { type: 'number' },
+    tzOffsetMinutes: { type: 'number', minimum: -720, maximum: 840 },
+    timezoneOffsetMinutes: { type: 'number', minimum: -720, maximum: 840 },
     latitudeDeg: { type: 'number', minimum: -90, maximum: 90 },
     longitudeDeg: { type: 'number', minimum: -180, maximum: 180 },
     latitude: { type: 'number', minimum: -90, maximum: 90 },
     longitude: { type: 'number', minimum: -180, maximum: 180 },
+    elevationMeters: { type: 'number' },
+    timezoneId: { type: 'string' },
     location: { type: 'string' },
   },
   additionalProperties: true,
@@ -184,7 +187,7 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
     name: 'inspect_ziwei_detail',
     title: 'Inspect Lossless Zi Wei & BaZi Details (Batched)',
     description:
-      'Fast lossless drill-down directly on the deterministic chart compiler (no full rule-DAG overhead). Batch any combination of slices in one call: palace:<PalaceName>, minor_stars (all ~91 auxiliary/sha/ring stars), dai_han (all 10 decade cycles), phi_tinh (Bắc Phái outgoing/incoming flying transforms & self-transforms), bazi_cycles (10 BaZi Đại Vận & interactions), and compare_schools (3-silo diff across nam-phai, toan-thu, bac-phai-phi-tinh).',
+      'Fast lossless drill-down directly on the deterministic chart compiler (no full rule-DAG overhead). Batch any combination of slices in one call: palace:<PalaceName>, minor_stars (all ~91 auxiliary/sha/ring stars), dai_han (all 10 decade cycles), phi_tinh (Bắc Phái outgoing/incoming flying transforms & self-transforms), bazi_cycles (10 BaZi Đại Vận & interactions), and compare_schools (3-silo diff across nam-phai, toan-thu, bac-phai-phi-tinh). Defaults to compact: true (omits null/false noise in phiTinh & minorStarsByPalace while preserving all lossless data and emitting a concise < 4 KB Markdown summary); set compact: false for full verbose kernel objects.',
     annotations: READ_ONLY_ANNOTATIONS,
     inputSchema: {
       type: 'object',
@@ -196,6 +199,12 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
           items: { type: 'string' },
           description:
             "Slices to include: 'palace:<name>' (e.g. 'palace:Quan Lộc'), 'minor_stars', 'dai_han', 'phi_tinh', 'bazi_cycles', 'compare_schools'.",
+        },
+        compact: {
+          type: 'boolean',
+          default: true,
+          description:
+            'When true (default), omits null/false noise in phiTinh and minorStarsByPalace while preserving all lossless slices; set false for full verbose kernel objects.',
         },
       },
       required: ['include'],
@@ -224,20 +233,29 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
     name: 'get_grounded_reading',
     title: 'Get Grounded Classical Reading (Full, Un-truncated)',
     description:
-      'Generate full, un-truncated verified Vietnamese grounded readings for selected topics (ban-than, nghe-nghiep, tai-dien, phu-the, theo-nam) with independent BaZi cross-check, inline curated classical excerpts, and resolvable vanmenh:// resource URIs.',
+      "Generate full, un-truncated verified Vietnamese grounded readings for selected topics (ban-than, nghe-nghiep, tai-dien, phu-the, theo-nam) — or pass topics: ['all'] / '*' / 'all' for all 5 topics — with independent BaZi cross-check, inline curated classical excerpts, and resolvable vanmenh:// resource URIs.",
     annotations: READ_ONLY_ANNOTATIONS,
     inputSchema: {
       type: 'object',
       properties: {
         ...BIRTH_INPUT_V2_PROPERTIES,
         topics: {
-          type: 'array',
-          minItems: 1,
-          items: {
-            type: 'string',
-            enum: ['ban-than', 'nghe-nghiep', 'tai-dien', 'phu-the', 'theo-nam'],
-          },
-          description: 'Subset of grounded topics to synthesize (defaults to all 5 topics).',
+          oneOf: [
+            {
+              type: 'array',
+              minItems: 1,
+              items: {
+                type: 'string',
+                enum: ['ban-than', 'nghe-nghiep', 'tai-dien', 'phu-the', 'theo-nam', 'all', '*'],
+              },
+            },
+            {
+              type: 'string',
+              enum: ['all', '*'],
+            },
+          ],
+          description:
+            "Subset of grounded topics to synthesize, or ['all'] / '*' / 'all' to expand to all 5 topics (defaults to all 5 topics when omitted).",
         },
       },
       additionalProperties: true,
@@ -249,6 +267,7 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
         hourKnown: { type: 'boolean' },
         silo: { type: 'string' },
         topics: { type: 'object' },
+        baziDieuHauNoteVi: { type: 'string' },
         resourceUris: { type: 'array', items: { type: 'string' } },
         verification: { type: 'object' },
       },
@@ -526,7 +545,7 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
     name: 'convert_vietnam_calendar',
     title: 'Convert Vietnam Solar <-> Lunar Calendar',
     description:
-      'Deterministic Vietnamese Solar <-> Lunar calendar conversion (1900–2100) with VN_HISTORICAL/VN_UTC7/CN_UTC8 divergence checks, 24 solar terms, and True Solar Time.',
+      'Deterministic Vietnamese Solar <-> Lunar calendar conversion (1900–2100) with VN_HISTORICAL/VN_UTC7/CN_UTC8 divergence checks, 24 solar terms, True Solar Time, and deterministic SHA-256 verification on both solar_to_lunar and lunar_to_solar.',
     annotations: READ_ONLY_ANNOTATIONS,
     inputSchema: {
       type: 'object',
@@ -546,7 +565,7 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
         temporal: { type: 'object' },
         solar: { type: 'object' },
       },
-      required: ['mode'],
+      required: ['mode', 'sha256'],
       additionalProperties: true,
     },
   },
@@ -554,7 +573,7 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
     name: 'find_auspicious_dates',
     title: 'Find Auspicious Dates (Trạch Nhật Electional)',
     description:
-      'Rank auspicious dates (Trạch Nhật) across a date window for a target activity, optionally personalized against a birth chart.',
+      'Rank auspicious dates (Trạch Nhật) across a date window (up to 93 days) for a target activity, optionally personalized against a birth chart. Returns a compact topDays + rangeSummary payload by default (includeAllDays: false); set includeAllDays: true to include the full daily breakdown array.',
     annotations: READ_ONLY_ANNOTATIONS,
     inputSchema: {
       type: 'object',
@@ -565,6 +584,12 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
         location: { type: 'string', default: 'Hà Nội' },
         calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'], default: 'VN_HISTORICAL' },
         topN: { type: 'integer', minimum: 1, maximum: 31, default: 5 },
+        includeAllDays: {
+          type: 'boolean',
+          default: false,
+          description:
+            'When false (default), returns compact topDays + rangeSummary without the full per-day array; set true to return every scored day in days.',
+        },
         birth: { type: 'object', properties: BIRTH_INPUT_V2_PROPERTIES, additionalProperties: true },
       },
       required: ['startDate'],
@@ -574,10 +599,19 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
       type: 'object',
       properties: {
         topDays: { type: 'array' },
+        rangeSummary: {
+          type: 'object',
+          properties: {
+            startDate: { type: 'string' },
+            endDate: { type: 'string' },
+            scannedDays: { type: 'integer' },
+          },
+        },
+        days: { type: 'array', description: 'Present only when includeAllDays is true.' },
         personalProfile: { type: 'object' },
         sha256: { type: 'string' },
       },
-      required: ['topDays', 'sha256'],
+      required: ['topDays', 'rangeSummary', 'sha256'],
       additionalProperties: true,
     },
   },
@@ -585,13 +619,19 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
     name: 'cast_western_natal',
     title: 'Cast Western Natal Chart (JPL DE440s)',
     description:
-      'Compute a deterministic Western natal chart (Tropical or Sidereal, 9 house systems, Hellenistic lots & annual profection) backed by JPL DE440s ephemeris. Accepts BirthInputV2 or legacy birth wrapper.',
+      'Compute a deterministic Western natal chart (Tropical or Sidereal, 9 house systems, Hellenistic lots & annual profection) backed by JPL DE440s ephemeris. Accepts unified flat BirthInputV2 or nested birth wrapper (date/time/location/tzOffsetMinutes or utcIso).',
     annotations: READ_ONLY_ANNOTATIONS,
     inputSchema: {
       type: 'object',
       properties: {
-        birth: WEST_BIRTH_OBJECT_SCHEMA,
         ...BIRTH_INPUT_V2_PROPERTIES,
+        birth: WEST_BIRTH_OBJECT_SCHEMA,
+        tzOffsetMinutes: {
+          type: 'number',
+          minimum: -720,
+          maximum: 840,
+          description: 'Optional UTC offset in minutes (alias for timezoneOffsetMinutes).',
+        },
         houseSystem: { type: 'string' },
         zodiac: { type: 'string', enum: ['tropical', 'sidereal'] },
       },
@@ -614,15 +654,46 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
     name: 'compute_transits',
     title: 'Compute Western Transits',
     description:
-      'Compute planetary transits and natal-to-transit aspects for a target UTC timestamp using JPL DE440s ephemeris.',
+      "Compute planetary transits and natal-to-transit aspects using JPL DE440s ephemeris. Accepts natal, birth (alias), or flat BirthInputV2 fields for the natal chart, and either transitUtcIso or transitDate (YYYY-MM-DD, with optional transitTime defaulting to '12:00' and optional transitTzOffsetMinutes defaulting to 0 UTC).",
     annotations: READ_ONLY_ANNOTATIONS,
     inputSchema: {
       type: 'object',
       properties: {
-        natal: WEST_BIRTH_OBJECT_SCHEMA,
-        transitUtcIso: { type: 'string', description: 'Target transit UTC ISO-8601 timestamp.' },
+        ...BIRTH_INPUT_V2_PROPERTIES,
+        natal: { ...WEST_BIRTH_OBJECT_SCHEMA, description: 'Natal chart birth input (BirthInputV2 or utcIso).' },
+        birth: { ...WEST_BIRTH_OBJECT_SCHEMA, description: 'Alias for natal (accepts BirthInputV2 or utcIso).' },
+        tzOffsetMinutes: {
+          type: 'number',
+          minimum: -720,
+          maximum: 840,
+          description: 'Optional natal UTC offset in minutes when using flat BirthInputV2 fields.',
+        },
+        transitUtcIso: {
+          type: 'string',
+          description: 'Target transit UTC ISO-8601 timestamp (alternative to transitDate).',
+        },
+        transitDate: {
+          type: 'string',
+          description: 'Target transit date YYYY-MM-DD (alias for transitUtcIso).',
+        },
+        transitTime: {
+          type: 'string',
+          default: '12:00',
+          description: "Optional transit clock time HH:MM or HH:MM:SS used with transitDate (defaults to '12:00').",
+        },
+        transitTzOffsetMinutes: {
+          type: 'number',
+          minimum: -720,
+          maximum: 840,
+          default: 0,
+          description: 'Optional UTC offset in minutes for transitDate/transitTime (defaults to 0 UTC).',
+        },
+        options: {
+          type: 'object',
+          description: 'Optional transit calculation options.',
+          additionalProperties: true,
+        },
       },
-      required: ['natal', 'transitUtcIso'],
       additionalProperties: true,
     },
     outputSchema: {
@@ -642,7 +713,7 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
     name: 'compute_synastry',
     title: 'Compute Western Synastry',
     description:
-      'Compute deterministic Western inter-chart aspects and composite midpoints between two natal charts.',
+      'Compute deterministic Western inter-chart aspects and composite midpoints between two natal charts. Both personA and personB accept full BirthInputV2 (date, time, location, tzOffsetMinutes, latitude, longitude) or legacy utcIso coordinates.',
     annotations: READ_ONLY_ANNOTATIONS,
     inputSchema: {
       type: 'object',
@@ -669,15 +740,37 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
     name: 'compute_profections',
     title: 'Compute Hellenistic Annual Profections',
     description:
-      'Compute Hellenistic Annual Profections (profected house, profected sign, Lord of the Year) for a target age.',
+      'Compute Hellenistic Annual Profections (profected house, profected sign, Lord of the Year). Accepts birth, natal (alias), or flat BirthInputV2 fields, and either targetAge, targetDate (YYYY-MM-DD), or targetYear (integer).',
     annotations: READ_ONLY_ANNOTATIONS,
     inputSchema: {
       type: 'object',
       properties: {
-        birth: WEST_BIRTH_OBJECT_SCHEMA,
-        targetAge: { type: 'integer', minimum: 0, maximum: 130 },
+        ...BIRTH_INPUT_V2_PROPERTIES,
+        birth: { ...WEST_BIRTH_OBJECT_SCHEMA, description: 'Natal chart birth input (BirthInputV2 or utcIso).' },
+        natal: { ...WEST_BIRTH_OBJECT_SCHEMA, description: 'Alias for birth (accepts BirthInputV2 or utcIso).' },
+        tzOffsetMinutes: {
+          type: 'number',
+          minimum: -720,
+          maximum: 840,
+          description: 'Optional natal UTC offset in minutes when using flat BirthInputV2 fields.',
+        },
+        targetAge: {
+          type: 'integer',
+          minimum: 0,
+          maximum: 130,
+          description: 'Target age in completed years (alternative to targetDate or targetYear).',
+        },
+        targetDate: {
+          type: 'string',
+          description: 'Target date YYYY-MM-DD used to compute targetAge when targetAge is omitted.',
+        },
+        targetYear: {
+          type: 'integer',
+          minimum: 1900,
+          maximum: 2100,
+          description: 'Target Gregorian year used to compute targetAge when targetAge is omitted.',
+        },
       },
-      required: ['birth', 'targetAge'],
       additionalProperties: true,
     },
     outputSchema: {
@@ -695,13 +788,19 @@ export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
     name: 'cast_vedic_chart',
     title: 'Cast Vedic / Jyotish Sidereal Chart',
     description:
-      'Compute a deterministic Vedic (Jyotish) sidereal Whole-Sign chart with Lagna, 9 Grahas, Nakshatras/Padas, Navamsha (D9), Dashamsha (D10), and Vimshottari Dasha timeline.',
+      'Compute a deterministic Vedic (Jyotish) sidereal Whole-Sign chart with Lagna, 9 Grahas, Nakshatras/Padas, Navamsha (D9), Dashamsha (D10), and Vimshottari Dasha timeline. Accepts unified BirthInputV2 or legacy birth wrapper.',
     annotations: READ_ONLY_ANNOTATIONS,
     inputSchema: {
       type: 'object',
       properties: {
-        birth: WEST_BIRTH_OBJECT_SCHEMA,
         ...BIRTH_INPUT_V2_PROPERTIES,
+        birth: WEST_BIRTH_OBJECT_SCHEMA,
+        tzOffsetMinutes: {
+          type: 'number',
+          minimum: -720,
+          maximum: 840,
+          description: 'Optional UTC offset in minutes (alias for timezoneOffsetMinutes).',
+        },
         ayanamsa: {
           type: 'string',
           enum: [
@@ -845,7 +944,7 @@ export function getPromptMessages(
                 `Hãy luận giải đầy đủ lá số bằng tiếng Việt theo quy trình 0% bịa đặt cho đối tượng sinh ngày ${date}, giờ ${time}, giới tính ${gender}, nơi sinh ${location} (timeMode: ${timeMode}):`,
                 '1. Gọi `cast_ziwei_bazi_chart` để lấy khung lá số gọn và mã băm SHA-256.',
                 '2. Gọi 1 lượt gom lô `inspect_ziwei_detail` với `include: ["minor_stars", "dai_han", "phi_tinh", "bazi_cycles", "compare_schools"]` để lấy đủ phụ tinh, 10 Đại Hạn, Bắc Phái Phi Tinh và Bát Tự Đại Vận.',
-                '3. Gọi `get_grounded_reading` cho các chủ đề `["ban-than", "nghe-nghiep", "tai-dien", "phu-the", "theo-nam"]` để lấy nguyên văn nhận định có kiểm chứng và Bát Tự đối chiếu độc lập.',
+                '3. Gọi `get_grounded_reading` với `topics: ["all"]` (hoặc liệt kê 5 chủ đề `["ban-than", "nghe-nghiep", "tai-dien", "phu-the", "theo-nam"]`) để lấy nguyên văn nhận định có kiểm chứng và Bát Tự đối chiếu độc lập.',
                 '4. Nếu cần đối chứng nguyên văn nguồn cổ điển, đọc thêm qua `resources/read` với URI `vanmenh://excerpts/{id}` hoặc `vanmenh://rules/{id}` trả về từ bước 3.',
                 '5. Trình bày rõ ràng, tách biệt hệ phái, không bịa sao ngoài kết quả tool, và trích dẫn mã SHA-256 xác minh.',
               ].join('\n'),
@@ -869,7 +968,7 @@ export function getPromptMessages(
               type: 'text',
               text: [
                 `Người dùng chưa biết giờ sinh (ngày ${date}, giới tính ${gender}, nơi sinh ${location}). Thực hiện đúng quy trình an toàn:`,
-                '1. Gọi `cast_ziwei_bazi_chart` KHÔNG truyền `time` (hoặc `hourCertaintyMode: "UNKNOWN"`) để lấy chế độ bảo toàn 3 trụ (`date_only`); tuyệt đối không tự đoán giờ 12:00 hay dựng 12 cung Tử Vi.',
+                '1. Nếu địa danh lịch sử/mơ hồ, gọi `resolve_vietnam_location` trước; sau đó gọi `cast_ziwei_bazi_chart` KHÔNG truyền `time` (hoặc `hourCertaintyMode: "UNKNOWN"`) để lấy chế độ bảo toàn 3 trụ (`date_only`); tuyệt đối không tự đoán giờ 12:00 hay dựng 12 cung Tử Vi.',
                 '2. Gọi `rectify_birth_hour` bước 1 (không kèm `rectToken`) để nhận câu hỏi phân tách có độ lợi thông tin cao nhất và chuỗi `rectToken`.',
                 `3. Hỏi người dùng từng câu hỏi một và gửi lại \`rectify_birth_hour\` kèm ĐẦY ĐỦ thông tin ngày sinh ban đầu (\`date: "${date}"\`, \`gender: "${gender}"\`, \`location: "${location}"\`) cùng \`rectToken\` + \`answer: { questionId, optionId }\` cho đến khi \`status === "LOCKED"\` (nếu chưa đạt ngưỡng khóa, giữ nguyên chế độ 3 trụ và thông báo rõ).`,
                 '4. Khi đã `status === "LOCKED"`, chọn một giờ đại diện nằm giữa khung `timeRangeLabel` của `lockedShichenBranch`, đồng thời đặt `hourCertaintyMode: "EXACT_TIME"` (hoặc bỏ `hourCertaintyMode: "UNKNOWN"`) để gọi `cast_ziwei_bazi_chart` hoặc `inspect_ziwei_detail`.',
@@ -927,6 +1026,7 @@ export function getPromptMessages(
                 `1. Gọi \`sweep_years\` với \`startYear: ${startYear}\`, \`endYear: ${endYear}\` để quét Lưu Niên Tử Vi và Bát Tự từng năm.`,
                 '2. Gọi `inspect_ziwei_detail` với `include: ["dai_han", "bazi_cycles"]` để đặt từng năm vào đúng bối cảnh Đại Hạn & Đại Vận 10 năm.',
                 '3. Gọi `get_grounded_reading` với `topics: ["theo-nam"]` cho năm trọng tâm và đính kèm mã SHA-256.',
+                '4. Nếu cần đối chiếu thêm chu kỳ Tây Phương, có thể dùng cùng đầu vào `BirthInputV2` để gọi `compute_profections` (`targetYear`/`targetDate`) và `compute_transits` (`transitDate`).',
               ].join('\n'),
             },
           },
