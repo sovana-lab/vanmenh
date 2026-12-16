@@ -143,6 +143,12 @@ describe('Gen2 Liuyao Ritual Polish (P0-7 Blind Visual Judge Fixes)', () => {
     // Inline tray must NOT use flat 2D CSS radial-gradient mini-coin circles
     expect(container.querySelector('.vm-chest-mini-coin')).toBeNull();
 
+    // Clarified coin point legend prevents mistaking "(3) · (2)" for a 5-coin count
+    const pointLegend = screen.getByTestId('coin-ritual-point-legend');
+    expect(pointLegend.textContent).toBe('Ngửa = 3đ · Sấp = 2đ');
+    expect(container.textContent).not.toContain('Ngửa (3)');
+    expect(container.textContent).not.toContain('Sấp (2)');
+
     // Inline tray renders 3 authentic square-hole SVG bronze coins (default [3, 2, 3])
     const inlineContainer = screen.getByTestId('coin-ritual-inline-coins');
     const inlineSvgs = inlineContainer.querySelectorAll('svg');
@@ -179,6 +185,9 @@ describe('Gen2 Liuyao Ritual Polish (P0-7 Blind Visual Judge Fixes)', () => {
     expect(yangFaces[0]!.textContent).toContain('景');
     expect(yangFaces[0]!.querySelector('path[fill-rule="evenodd"]')).toBeTruthy();
     expect(overlay.querySelector('filter')).toBeNull();
+    expect(overlay.textContent).not.toContain('Ngửa (3)');
+    expect(overlay.textContent).not.toContain('Sấp (2)');
+    expect(overlay.textContent).toMatch(/Ngửa \(3đ\)|Sấp \(2đ\)/);
   });
 
   it('aligns question input full-width with mindfulness strip, enforces >=44px targets, and contains zero sparkles', () => {
@@ -239,7 +248,11 @@ describe('Gen2 Liuyao Ritual Polish (P0-7 Blind Visual Judge Fixes)', () => {
     );
     expect(ritualSource).not.toContain('Sparkles');
     expect(ritualSource).not.toContain('✨');
+    expect(ritualSource).not.toContain('Ngửa (3)');
+    expect(ritualSource).not.toContain('Sấp (2)');
     expect(sectionSource).not.toContain('Sparkles');
     expect(sectionSource).not.toContain('✨');
+    expect(sectionSource).not.toContain('Ngửa (3)');
+    expect(sectionSource).not.toContain('Sấp (2)');
   });
 });

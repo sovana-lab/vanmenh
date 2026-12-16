@@ -328,13 +328,13 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
             className="flex flex-col gap-2 rounded-xl border border-hairline bg-surface p-2.5 sm:p-3 min-w-0 max-w-full"
             data-testid="trach-nhat-toolbar"
           >
-            {/* Row 1: Scrollable Activity Segmented Bar + Compact Range Presets */}
+            {/* Row 1: Wrapping Activity Segmented Bar + Compact Range Presets */}
             <div
-              className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 min-w-0"
+              className="flex flex-col gap-2 min-w-0"
               data-testid="trach-nhat-toolbar-row-1"
             >
               <div
-                className="flex items-center gap-1 overflow-x-auto max-w-full min-w-0 flex-1 rounded-lg border border-hairline bg-canvas p-1"
+                className="flex flex-wrap items-center gap-1.5 max-w-full min-w-0 rounded-lg border border-hairline bg-canvas p-1.5"
                 role="group"
                 aria-label="Chọn mục đích sự việc"
                 data-testid="trach-nhat-activity-bar"
@@ -365,7 +365,7 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
               </div>
 
               <div
-                className="flex items-center gap-0.5 overflow-x-auto max-w-full shrink-0 rounded-lg border border-hairline bg-canvas p-1"
+                className="flex flex-wrap items-center gap-1 max-w-full self-start rounded-lg border border-hairline bg-canvas p-1"
                 role="group"
                 aria-label="Chọn nhanh khoảng ngày"
                 data-testid="trach-nhat-range-presets"
@@ -623,15 +623,15 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
             </span>
           </div>
 
-          <div className="vm-tn-top-grid">
-            {report.topDays.map((day, idx) => {
+          {(() => {
+            const renderTopCard = (day: WebTrachNhatDayResult, idx: number) => {
               const isSelected = selectedDayIso === day.date;
               return (
                 <button
                   key={day.date}
                   type="button"
                   aria-pressed={isSelected}
-                  className={`vm-tn-top-card ${isSelected ? 'is-selected' : ''}`}
+                  className={`vm-tn-top-card min-w-0 ${isSelected ? 'is-selected' : ''}`}
                   onClick={() => handleFocusDay(day.date)}
                   data-testid={`trach-nhat-top-card-${day.date}`}
                 >
@@ -653,8 +653,43 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
                   </span>
                 </button>
               );
-            })}
-          </div>
+            };
+
+            const count = report.topDays.length;
+            if (count === 5) {
+              const primaryDays = report.topDays.slice(0, 3);
+              const runnerUpDays = report.topDays.slice(3);
+              return (
+                <div className="flex flex-col gap-2.5 min-w-0" data-testid="trach-nhat-top-grid">
+                  <div
+                    className="grid grid-cols-1 md:grid-cols-3 gap-2.5 min-w-0"
+                    data-testid="trach-nhat-top-primary-row"
+                  >
+                    {primaryDays.map((day, idx) => renderTopCard(day, idx))}
+                  </div>
+                  <div
+                    className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 min-w-0"
+                    data-testid="trach-nhat-top-runnerup-row"
+                  >
+                    {runnerUpDays.map((day, idx) => renderTopCard(day, idx + 3))}
+                  </div>
+                </div>
+              );
+            }
+
+            const balancedGridClass =
+              count === 3 || count >= 6
+                ? 'grid grid-cols-1 md:grid-cols-3 gap-2.5 min-w-0'
+                : count === 2 || count === 4
+                  ? 'grid grid-cols-1 sm:grid-cols-2 gap-2.5 min-w-0'
+                  : 'grid grid-cols-1 gap-2.5 min-w-0';
+
+            return (
+              <div className={balancedGridClass} data-testid="trach-nhat-top-grid">
+                {report.topDays.map((day, idx) => renderTopCard(day, idx))}
+              </div>
+            );
+          })()}
         </section>
       )}
 
@@ -682,7 +717,7 @@ export function TrachNhatTab({ profile }: TrachNhatTabProps) {
             </div>
             {report.days.length > 1 && (
               <div
-                className="flex items-center gap-0.5 overflow-x-auto max-w-full rounded-lg border border-hairline bg-canvas p-1"
+                className="flex flex-wrap items-center gap-1 max-w-full rounded-lg border border-hairline bg-canvas p-1"
                 role="group"
                 aria-label="Lọc theo mức độ ngày"
               >

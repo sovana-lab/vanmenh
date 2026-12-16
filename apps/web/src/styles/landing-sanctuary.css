@@ -385,9 +385,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.35rem 0.65rem;
+  gap: 0.4rem 1.25rem;
   margin: 0.2rem 0 0;
-  padding: 0.85rem 0 0;
+  padding: 0.85rem 0 0.125rem;
   list-style: none;
   border-top: 1px solid var(--border-fine);
   font-family: var(--font-sans);
@@ -395,15 +395,38 @@
   line-height: 1.55;
   color: var(--ink-muted);
   min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   overflow-wrap: break-word;
 }
 
 .vm-sanctuary-trust-strip > li,
 .vm-sanctuary-trust-strip > span {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
   min-width: 0;
+  max-width: 100%;
+}
+
+/* Subtle vertical hairline placed at the midpoint of the column gap.
+   Any item that starts a visual row sits at x = 0 so its leading hairline
+   at left: -0.625rem is cleanly clipped by overflow: hidden — preventing
+   trailing or leading orphan separators on flex wrap across 360px–1440px. */
+.vm-sanctuary-trust-strip > li::before {
+  content: '';
+  position: absolute;
+  left: -0.625rem;
+  top: 50%;
+  width: 1px;
+  height: 0.8em;
+  background: var(--border-strong);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.vm-sanctuary-trust-strip > li:first-child::before {
+  display: none;
 }
 
 .vm-sanctuary-saved-link {

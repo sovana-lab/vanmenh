@@ -128,7 +128,7 @@ describe('Gen2 TrachNhatTab Polish — 2-Row Editorial Toolbar, dd/mm/yyyy & Top
     vi.restoreAllMocks();
   });
 
-  it('consolidates all filter controls into a calm 2-row toolbar with scrollable activity bar, 7/14/30/90 presets, and inline personal summary', async () => {
+  it('consolidates all filter controls into a calm 2-row toolbar with wrapping non-clipping activity tabs, 7/14/30/90 presets, and inline personal summary', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify(MULTI_DAY_REPORT), {
         status: 200,
@@ -151,19 +151,23 @@ describe('Gen2 TrachNhatTab Polish — 2-Row Editorial Toolbar, dd/mm/yyyy & Top
     expect(toolbar.children[0]).toBe(row1);
     expect(toolbar.children[1]).toBe(row2);
 
-    // Row 1: Single-line horizontally scrollable activity segmented bar (no wrapped pill wall)
+    // Row 1: Wrapping activity segmented bar (no horizontal scroll clipping mid-character)
     const activityBar = within(row1).getByTestId('trach-nhat-activity-bar');
-    expect(activityBar.className).toContain('overflow-x-auto');
-    expect(activityBar.className).not.toContain('flex-wrap');
+    expect(activityBar.className).toContain('flex-wrap');
+    expect(activityBar.className).toContain('gap-1.5');
+    expect(activityBar.className).not.toContain('overflow-x-auto');
     const activityButtons = within(activityBar).getAllByRole('button');
     expect(activityButtons).toHaveLength(TRACH_NHAT_ACTIVITIES.length);
-    for (const btn of activityButtons) {
+    for (const [idx, btn] of activityButtons.entries()) {
+      expect(btn.textContent).toBe(TRACH_NHAT_ACTIVITIES[idx]!.label);
       expect(btn.className).toContain('min-h-[44px]');
       expect(btn.className).toContain('whitespace-nowrap');
     }
 
-    // Row 1: Compact range presets (1 ngày + 7/14/30/90 ngày)
+    // Row 1: Compact range presets (1 ngày + 7/14/30/90 ngày), also wrapping without overflow clipping
     const rangeGroup = within(row1).getByTestId('trach-nhat-range-presets');
+    expect(rangeGroup.className).toContain('flex-wrap');
+    expect(rangeGroup.className).not.toContain('overflow-x-auto');
     expect(within(rangeGroup).getByRole('button', { name: '1 ngày' })).toBeTruthy();
     for (const days of TRACH_NHAT_RANGE_PRESETS) {
       const presetBtn = within(rangeGroup).getByRole('button', { name: `${days} ngày` });
@@ -256,6 +260,23 @@ describe('Gen2 TrachNhatTab Polish — 2-Row Editorial Toolbar, dd/mm/yyyy & Top
     const topCards = within(sections[1] as HTMLElement).getAllByRole('button');
     expect(topCards).toHaveLength(5);
 
+    // Balanced zero-orphan Top 5 podium layout: Top 3 primary row (md:grid-cols-3) + 2 wide runner-up row (sm:grid-cols-2)
+    const topGrid = within(sections[1] as HTMLElement).getByTestId('trach-nhat-top-grid');
+    expect(topGrid.className).not.toContain('vm-tn-top-grid');
+    const primaryRow = within(topGrid).getByTestId('trach-nhat-top-primary-row');
+    const runnerUpRow = within(topGrid).getByTestId('trach-nhat-top-runnerup-row');
+    expect(primaryRow.className).toContain('md:grid-cols-3');
+    expect(runnerUpRow.className).toContain('sm:grid-cols-2');
+    const primaryCards = within(primaryRow).getAllByRole('button');
+    const runnerUpCards = within(runnerUpRow).getAllByRole('button');
+    expect(primaryCards).toHaveLength(3);
+    expect(runnerUpCards).toHaveLength(2);
+    expect(primaryCards.map((c) => c.querySelector('.vm-tn-rank')?.textContent)).toEqual(['#1', '#2', '#3']);
+    expect(runnerUpCards.map((c) => c.querySelector('.vm-tn-rank')?.textContent)).toEqual(['#4', '#5']);
+    for (const card of topCards) {
+      expect(card.className).toContain('min-w-0');
+    }
+
     // Filter to auspicious-only first, then click the #5 (Trung Hòa) top card -> should auto-reset filter & highlight
     fireEvent.click(screen.getByTestId('trach-nhat-filter-auspicious'));
     expect(screen.queryByTestId('trach-nhat-day-2026-06-05')).toBeNull();
@@ -322,5 +343,31 @@ describe('Gen2 TrachNhatTab Polish — 2-Row Editorial Toolbar, dd/mm/yyyy & Top
     const disabledToggle = screen.getByTestId('trach-nhat-personal-toggle') as HTMLInputElement;
     expect(disabledToggle.disabled).toBe(true);
     expect(disabledToggle.checked).toBe(false);
+  });
+
+  it('uses balanced zero-orphan grids for smaller topDays counts (e.g., 3 or 4 days)', async () => {
+    const fourDayReport: WebTrachNhatReport = {
+      ...MULTI_DAY_REPORT,
+      totalDaysEvaluated: 4,
+      days: MULTI_DAY_LIST.slice(0, 4),
+      topDays: MULTI_DAY_LIST.slice(0, 4),
+    };
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(fourDayReport), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    render(<TrachNhatTab profile={DEMO_PRESETS[0]!.profile} />);
+    await waitFor(() => {
+      expect(screen.getByTestId('trach-nhat-top-grid')).toBeTruthy();
+    });
+
+    const topGrid = screen.getByTestId('trach-nhat-top-grid');
+    expect(topGrid.className).toContain('sm:grid-cols-2');
+    expect(topGrid.className).not.toContain('vm-tn-top-grid');
+    expect(within(topGrid).getAllByRole('button')).toHaveLength(4);
   });
 });

@@ -567,16 +567,30 @@ export function ExpertOverviewTab({
           </>
         )}
 
-        {/* Compact right-aligned editorial toggle for all 12 lunar months */}
+        {/* Editorial section header paired with compact right-aligned toggle for all 12 lunar months */}
         <div
           data-testid="annual-months-toggle-bar"
-          className="mt-3 flex flex-wrap items-center justify-end border-t border-[var(--border-fine)] pt-3"
+          className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-[var(--border-fine)] pt-3"
         >
+          <p
+            data-testid="annual-months-toggle-header"
+            className="m-0 min-w-0 text-xs leading-snug text-[var(--ink-secondary)]"
+          >
+            <span className="font-semibold uppercase tracking-wider text-[var(--ink-deep)]">
+              12 LƯU NGUYỆT NĂM {report.targetYear}
+            </span>{' '}
+            <span aria-hidden="true" className="text-[var(--ink-muted)]">
+              ·
+            </span>{' '}
+            <span className="font-medium text-[var(--ink-secondary)]">
+              Điểm nhấn theo tháng
+            </span>
+          </p>
           <button
             type="button"
             data-testid="toggle-all-months-btn"
             aria-expanded={showAllMonths}
-            className="inline-flex min-h-[44px] w-auto items-center justify-center gap-1.5 rounded-lg border border-[var(--border-fine)] bg-transparent px-3.5 py-2 text-[13px] font-semibold text-[var(--ink-deep)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-recessed)] cursor-pointer"
+            className="ml-auto inline-flex min-h-[44px] w-auto max-w-[100%] items-center justify-center gap-1.5 rounded-lg border border-[var(--border-fine)] bg-transparent px-3.5 py-2 text-[13px] font-semibold text-[var(--ink-deep)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-recessed)] cursor-pointer"
             onClick={() => setShowAllMonths((v) => !v)}
           >
             <span>{showAllMonths ? 'Thu gọn danh sách 12 tháng' : 'Xem toàn bộ danh sách 12 tháng ÂL'}</span>

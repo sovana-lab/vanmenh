@@ -365,10 +365,15 @@ describe('Gen-2 Expert Tabs Editorial Polish', () => {
     const customYearLabel = within(editorialMeta).getByTestId('custom-year-badge');
     expect(customYearLabel.className).not.toContain('bg-[');
 
-    // Compact right-aligned 12-month toggle button (not stretched w-full)
+    // Left-aligned editorial section header paired on one horizontal bar with right-aligned toggle
     const toggleBar = screen.getByTestId('annual-months-toggle-bar');
-    expect(toggleBar.className).toContain('justify-end');
-    const toggleBtn = screen.getByTestId('toggle-all-months-btn');
+    expect(toggleBar.className).toContain('justify-between');
+    expect(toggleBar.className).toContain('flex-wrap');
+    expect(toggleBar.className).toContain('border-t');
+    const toggleHeader = within(toggleBar).getByTestId('annual-months-toggle-header');
+    expect(toggleHeader.textContent).toBe('12 LƯU NGUYỆT NĂM 2028 · Điểm nhấn theo tháng');
+    const toggleBtn = within(toggleBar).getByTestId('toggle-all-months-btn');
+    expect(toggleBtn.className).toContain('ml-auto');
     expect(toggleBtn.className).toContain('w-auto');
     expect(toggleBtn.className).not.toContain('w-full');
     expect(toggleBtn.className).toContain('min-h-[44px]');
@@ -410,6 +415,13 @@ describe('Gen-2 Expert Tabs Editorial Polish', () => {
     expect(screen.getByTestId('overview-hero-section').querySelector('.lucide-sparkles')).toBeNull();
     expect(screen.queryByText(/Mở miễn phí đủ 12\/12 tháng/i)).toBeNull();
     expect(screen.getByTestId('annual-editorial-meta').textContent).toContain('12 Lưu Nguyệt năm 2026');
+    const plainToggleBar = screen.getByTestId('annual-months-toggle-bar');
+    expect(plainToggleBar.className).toContain('justify-between');
+    expect(plainToggleBar.className).toContain('border-t');
+    expect(within(plainToggleBar).getByTestId('annual-months-toggle-header').textContent).toBe(
+      '12 LƯU NGUYỆT NĂM 2026 · Điểm nhấn theo tháng',
+    );
     expect(screen.getByTestId('toggle-all-months-btn').className).toContain('w-auto');
+    expect(screen.getByTestId('toggle-all-months-btn').className).toContain('min-h-[44px]');
   });
 });

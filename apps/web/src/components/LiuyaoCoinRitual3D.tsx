@@ -682,7 +682,7 @@ export function LiuyaoCoinRitual3D({
                   </div>
 
                   <div className="vm-chest-reveal-meta">
-                    {currentCoins.map((c) => (c === 3 ? 'Ngửa (3)' : 'Sấp (2)')).join(' + ')} ={' '}
+                    {currentCoins.map((c) => (c === 3 ? 'Ngửa (3đ)' : 'Sấp (2đ)')).join(' + ')} ={' '}
                     <strong>{lastValue}</strong>
                     {wasQuickBurst ? ' · Gieo nhanh trọn 6 hào' : ''}
                   </div>
@@ -817,12 +817,15 @@ export function LiuyaoCoinRitual3D({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] min-w-0">
           {/* Left: Engraved Square-Hole Bronze Coins & Session Status */}
           <div className="vm-chest-inline-card min-w-0">
-            <div className="flex items-center justify-between gap-2 text-[12px] text-[var(--ink-secondary)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--ink-secondary)]">
               <span className="font-semibold uppercase tracking-wider">
                 3 đồng xu Cảnh Hưng
               </span>
-              <span className="mono text-[12px] text-[var(--ink-muted)]">
-                Ngửa (3) · Sấp (2)
+              <span
+                data-testid="coin-ritual-point-legend"
+                className="mono text-[12px] text-[var(--ink-muted)]"
+              >
+                Ngửa = 3đ · Sấp = 2đ
               </span>
             </div>
 
