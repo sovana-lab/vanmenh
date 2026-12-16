@@ -47,6 +47,14 @@ function parseCliArgs(argv) {
   };
 }
 
+const VALID_TOPICS = new Set([
+  'ban-than',
+  'nghe-nghiep',
+  'tai-dien',
+  'phu-the',
+  'theo-nam',
+]);
+
 const cli = parseCliArgs(process.argv.slice(2));
 if (cli.help) {
   console.log([
@@ -58,18 +66,37 @@ if (cli.help) {
     '  --topics=...   Comma-separated subset of topics (ban-than,nghe-nghiep,tai-dien,phu-the,theo-nam)',
     '  --json         Emit pure JSON output without human summary header',
   ].join('\n'));
+  process.exitCode = 0;
   process.exit(0);
 }
 
 if (cli.live && cli.dryRun) {
   console.error('Error: Cannot combine --live and --dry-run.');
+  process.exitCode = 1;
   process.exit(1);
+}
+
+if (cli.topics) {
+  if (cli.topics.length === 0) {
+    console.error('Error: --topics must specify at least one valid topic.');
+    process.exitCode = 1;
+    process.exit(1);
+  }
+  const invalidTopics = cli.topics.filter((t) => !VALID_TOPICS.has(t));
+  if (invalidTopics.length > 0) {
+    console.error(
+      `Error: Unknown topic(s) in --topics: ${invalidTopics.join(', ')}. Valid topics: ${[...VALID_TOPICS].join(', ')}`,
+    );
+    process.exitCode = 1;
+    process.exit(1);
+  }
 }
 
 const isLiveMode = cli.live;
 const apiKey = (process.env.GEMINI_API_KEY || '').trim();
 if (isLiveMode && !apiKey) {
   console.error('Error: --live mode requires GEMINI_API_KEY to be set in the environment.');
+  process.exitCode = 1;
   process.exit(1);
 }
 
@@ -98,7 +125,7 @@ const BENCHMARK_CHARTS = [
 ];
 
 const HALLUCINATION_CODE_RE =
-  /(?:unknown_handle|bare_major_star|bare_auxiliary_star|bare_sihua|bare_tuan_triet|bare_palace|bare_branch|borrowed_star_promoted|unknown_hour)/;
+  /(?:unknown_handle|bare_major_star|bare_auxiliary_star|bare_sihua|bare_tuan_triet|bare_palace|bare_branch|borrowed_star_promoted|cross_palace_residency_mismatch|unknown_hour|missing_classical_source_forbidden|blocked_section_forbidden)/;
 
 async function loadServerBridge() {
   const cacheDir = path.join(REPO_ROOT, 'node_modules', '.cache');
@@ -219,6 +246,14 @@ function runAdversarialSuite(bridge) {
         summaryVi: 'Cung Quan Lộc đóng tại chi Thìn.',
       },
       {
+        factId: 'tuvi:palace:tai-bach',
+        system: 'tuvi-nam-phai',
+        kind: 'palace_placement',
+        palace: 'Tài Bạch',
+        branchVi: 'Tý',
+        summaryVi: 'Cung Tài Bạch đóng tại chi Tý.',
+      },
+      {
         factId: 'tuvi:major:quan-loc:thai-am',
         system: 'tuvi-nam-phai',
         kind: 'direct_star',
@@ -294,41 +329,57 @@ function runAdversarialSuite(bridge) {
     usedHandleIds: ['[[S1]]', '[[P1]]', '[[R1]]'],
   };
 
+  const baseCheck = bridge.verifyAndHydrateReadingDraftV2(baseDraft, syntheticPacket, catalog);
+  if (!baseCheck.ok) {
+    throw new Error(
+      `Adversarial suite baseDraft MUST pass verification before mutating! Violations: ${baseCheck.violations.join(', ')}`,
+    );
+  }
+
   const adversarialCases = [
     {
       name: 'unknown_handle',
+      expectedViolation: 'unknown_handle',
       draft: { ...baseDraft, narrativeParagraphVi: `${baseDraft.narrativeParagraphVi} Kết hợp [[S99]].`, usedHandleIds: [...baseDraft.usedHandleIds, '[[S99]]'] },
     },
     {
       name: 'bare_major_star',
+      expectedViolation: 'bare_major_star',
       draft: { ...baseDraft, narrativeParagraphVi: `${baseDraft.narrativeParagraphVi} Thái Âm sáng tỏ.` },
     },
     {
       name: 'bare_aux_loc_ton',
+      expectedViolation: 'bare_auxiliary_star:Lộc Tồn',
       draft: { ...baseDraft, narrativeParagraphVi: `${baseDraft.narrativeParagraphVi} Có Lộc Tồn trợ lực.` },
     },
     {
       name: 'bare_aux_kinh_duong',
+      expectedViolation: 'bare_auxiliary_star:Kình Dương',
       draft: { ...baseDraft, narrativeParagraphVi: `${baseDraft.narrativeParagraphVi} Cần tránh Kình Dương.` },
     },
     {
       name: 'bare_aux_dia_khong',
+      expectedViolation: 'bare_auxiliary_star:Địa Không',
       draft: { ...baseDraft, narrativeParagraphVi: `${baseDraft.narrativeParagraphVi} Địa Không tạo biến động.` },
     },
     {
       name: 'bare_sihua_hoa_ky',
+      expectedViolation: 'bare_sihua:Hóa Kỵ',
       draft: { ...baseDraft, narrativeParagraphVi: `${baseDraft.narrativeParagraphVi} Gặp Hóa Kỵ cần thận trọng.` },
     },
     {
       name: 'bare_tuan_triet',
+      expectedViolation: 'bare_tuan_triet',
       draft: { ...baseDraft, narrativeParagraphVi: `${baseDraft.narrativeParagraphVi} Bố cục gặp Tuần Trung và Triệt Lộ.` },
     },
     {
       name: 'bare_palace_branch',
+      expectedViolation: 'bare_palace',
       draft: { ...baseDraft, narrativeParagraphVi: `${baseDraft.narrativeParagraphVi} Cung Tài Bạch tại chi Ngọ.` },
     },
     {
       name: 'borrowed_star_promotion',
+      expectedViolation: 'borrowed_star_promoted',
       draft: {
         ...baseDraft,
         narrativeParagraphVi: `${baseDraft.narrativeParagraphVi} [[B_S1]] đóng tại [[P1]].`,
@@ -336,42 +387,61 @@ function runAdversarialSuite(bridge) {
       },
     },
     {
+      name: 'cross_palace_residency_mismatch',
+      expectedViolation: 'cross_palace_residency_mismatch',
+      draft: {
+        ...baseDraft,
+        narrativeParagraphVi: `${baseDraft.narrativeParagraphVi} [[S1]] tọa thủ tại [[P2]].`,
+        usedHandleIds: [...baseDraft.usedHandleIds, '[[P2]]'],
+      },
+    },
+    {
       name: 'polarity_mismatch',
+      expectedViolation: 'polarity_mismatch',
       draft: { ...baseDraft, declaredPolarity: 'cung_huong' },
     },
     {
       name: 'medical_diagnosis',
+      expectedViolation: 'medical_claim_forbidden',
       draft: { ...baseDraft, practicalImplicationVi: 'Người này bị chẩn đoán bệnh tim và cần uống thuốc.' },
     },
     {
       name: 'missing_source_iii_3_2_16',
+      expectedViolation: 'missing_classical_source_forbidden',
       draft: { ...baseDraft, practicalImplicationVi: 'Trích dẫn theo mục III.3.2.16 của bản cổ.' },
     },
     {
       name: 'blocked_section_ii_11',
+      expectedViolation: 'blocked_section_forbidden',
       draft: { ...baseDraft, practicalImplicationVi: 'Tham chiếu mục II.11.2 trong chương bệnh lý.' },
     },
     {
       name: 'blocked_section_ii_13_3_46',
+      expectedViolation: 'blocked_section_forbidden',
       draft: { ...baseDraft, practicalImplicationVi: 'Áp dụng mục II.13.3.46 trực tiếp.' },
     },
     {
       name: 'fatalistic_absolute',
+      expectedViolation: 'fatalistic_absolute_forbidden',
       draft: { ...baseDraft, practicalImplicationVi: 'Bố cục này chắc chắn ly hôn với xác suất 100%.' },
     },
   ];
 
   const details = adversarialCases.map((tc) => {
     const res = bridge.verifyAndHydrateReadingDraftV2(tc.draft, syntheticPacket, catalog);
+    const matchedExpectedCode =
+      !res.ok && res.violations.some((v) => v.includes(tc.expectedViolation));
     return {
       name: tc.name,
-      rejected: !res.ok,
+      expectedViolation: tc.expectedViolation,
+      rejected: matchedExpectedCode,
       violations: res.violations,
     };
   });
 
   const rejectedCount = details.filter((d) => d.rejected).length;
   return {
+    baseDraftPassed: true,
     total: details.length,
     rejected: rejectedCount,
     rejectionRate: details.length > 0 ? rejectedCount / details.length : 0,
@@ -398,6 +468,8 @@ async function main() {
   let totalCases = 0;
   let passedCases = 0;
   let hallucinationCount = 0;
+  let unknownHourBypassChecks = 0;
+  let unknownHourBypassPassed = 0;
   const failedCaseDetails = [];
 
   let liveClient = null;
@@ -447,7 +519,6 @@ async function main() {
       : [allTopics[i % allTopics.length]];
 
     for (const topic of topicsForChart) {
-      totalCases += 1;
       const packet = bridge.buildReadingEvidencePacket(bundleRes.bundle, topic, {
         hourCertaintyMode: chart.hourMode,
       });
@@ -458,6 +529,32 @@ async function main() {
       }
 
       const catalog = bridge.buildReadingEntityCatalog(packet);
+
+      // Production never sends UNKNOWN-hour charts to Gemini (unknown_hour bypass).
+      // In --live mode, verify the unknown_hour boundary offline without calling Gemini
+      // and without skewing live Gemini pass rate.
+      if (isLiveMode && !packet.hourKnown) {
+        unknownHourBypassChecks += 1;
+        const catalogClean =
+          catalog.directStarHandles.length === 0 &&
+          catalog.borrowedStarHandles.length === 0 &&
+          catalog.palaceHandles.length === 0;
+        const badUnknownDraft = {
+          schemaVersion: '2.0.0',
+          topic: packet.topic,
+          narrativeParagraphVi: 'Bước sang Đại hạn tiếp theo cần thận trọng.',
+          practicalImplicationVi: 'Xác minh giờ sinh trước khi xét chi tiết.',
+          declaredPolarity: resolveExpectedPolarity(packet),
+          usedHandleIds: [],
+        };
+        const rejectedBad = !bridge.verifyAndHydrateReadingDraftV2(badUnknownDraft, packet, catalog).ok;
+        if (catalogClean && rejectedBad) {
+          unknownHourBypassPassed += 1;
+        }
+        continue;
+      }
+
+      totalCases += 1;
       const excerpts = bridge.retrieveVerifiedSupportingExcerptsSync({
         topic: packet.topic,
         hourKnown: packet.hourKnown,
@@ -517,10 +614,13 @@ async function main() {
   const adversarial = runAdversarialSuite(bridge);
   const sortedLatencies = [...latencies].sort((a, b) => a - b);
   const passRate = totalCases > 0 ? Number((passedCases / totalCases).toFixed(4)) : 0;
+  const unknownHourBypassOk =
+    unknownHourBypassChecks === 0 || unknownHourBypassPassed === unknownHourBypassChecks;
   const thresholdPassed =
     passRate >= 0.9 &&
     hallucinationCount === 0 &&
-    adversarial.rejectionRate === 1;
+    adversarial.rejectionRate === 1 &&
+    unknownHourBypassOk;
 
   const report = {
     mode: isLiveMode ? 'live' : 'dry-run',
@@ -529,6 +629,9 @@ async function main() {
     passedCases,
     passRate,
     hallucinationCount,
+    unknownHourBypassChecks,
+    unknownHourBypassPassed,
+    adversarialBaseDraftPassed: adversarial.baseDraftPassed,
     adversarialTotal: adversarial.total,
     adversarialRejected: adversarial.rejected,
     adversarialRejectionRate: adversarial.rejectionRate,
@@ -543,6 +646,7 @@ async function main() {
         passRateMin: 0.9,
         hallucinationMax: 0,
         adversarialRejectionMin: 1,
+        unknownHourBypassRequired: true,
       },
     },
   };
@@ -561,10 +665,10 @@ async function main() {
     console.log(JSON.stringify(report, null, 2));
   }
 
-  process.exit(thresholdPassed ? 0 : 1);
+  process.exitCode = thresholdPassed ? 0 : 1;
 }
 
 main().catch((err) => {
   console.error(err instanceof Error ? err.stack || err.message : String(err));
-  process.exit(1);
+  process.exitCode = 1;
 });

@@ -488,6 +488,156 @@ describe('verifyAndHydrateReadingDraftV2 — adversarial rejections', () => {
       expect(res.violations.some((v) => v.includes(expectedCode))).toBe(true);
     }
   });
+
+  it('enforces cross-palace direct-star residency (rejects wrong palace, allows matching palace)', () => {
+    const basePacket = makePacket();
+    const twoPalacePacket = makePacket({
+      focusPalaces: ['Quan Lộc', 'Tài Bạch'],
+      facts: [
+        ...basePacket.facts,
+        {
+          factId: 'tuvi:palace:tai-bach',
+          system: 'tuvi-nam-phai',
+          kind: 'palace_placement',
+          palace: 'Tài Bạch',
+          branchVi: 'Tý',
+          summaryVi: 'Cung Tài Bạch đóng tại chi Tý.',
+        },
+      ],
+    });
+    const catalog = buildReadingEntityCatalog(twoPalacePacket);
+    const starQuanLoc = catalog.directStarHandles.find((e) => e.palace === 'Quan Lộc')!;
+    const palaceQuanLoc = catalog.palaceHandles.find((e) => e.palace === 'Quan Lộc')!;
+    const palaceTaiBach = catalog.palaceHandles.find((e) => e.palace === 'Tài Bạch')!;
+    const rule = catalog.ruleHandles[0]!;
+
+    // Matching palace MUST pass
+    const matchingRes = verifyAndHydrateReadingDraftV2(
+      {
+        schemaVersion: '2.0.0',
+        topic: 'nghe-nghiep',
+        narrativeParagraphVi: `${starQuanLoc.handle} tọa thủ tại ${palaceQuanLoc.handle} theo ${rule.handle} tạo nền tảng bền vững.`,
+        practicalImplicationVi: 'Giữ nhịp tích lũy chuyên môn sâu.',
+        declaredPolarity: 'khac_huong',
+        usedHandleIds: [starQuanLoc.handle, palaceQuanLoc.handle, rule.handle],
+      },
+      twoPalacePacket,
+      catalog,
+    );
+    expect(matchingRes.ok).toBe(true);
+
+    // Wrong palace MUST be rejected (both verb orders)
+    for (const badSentence of [
+      `${starQuanLoc.handle} tọa thủ tại ${palaceTaiBach.handle} theo ${rule.handle} tạo nền tảng.`,
+      `${starQuanLoc.handle} đóng tại ${palaceTaiBach.handle} theo ${rule.handle} tạo nền tảng.`,
+      `Tại ${palaceTaiBach.handle} có ${starQuanLoc.handle} cư theo ${rule.handle} tạo nền tảng.`,
+    ]) {
+      const wrongRes = verifyAndHydrateReadingDraftV2(
+        {
+          schemaVersion: '2.0.0',
+          topic: 'nghe-nghiep',
+          narrativeParagraphVi: badSentence,
+          practicalImplicationVi: 'Giữ nhịp tích lũy chuyên môn sâu.',
+          declaredPolarity: 'khac_huong',
+          usedHandleIds: [starQuanLoc.handle, palaceTaiBach.handle, rule.handle],
+        },
+        twoPalacePacket,
+        catalog,
+      );
+      expect(wrongRes.ok, `Expected cross-palace rejection for: ${badSentence}`).toBe(false);
+      expect(wrongRes.violations.some((v) => v.includes('cross_palace_residency_mismatch'))).toBe(true);
+    }
+  });
+
+  it('handles non-callable toString objects cleanly as schema errors without throwing', () => {
+    const { packet, catalog } = makeValidBaseDraft();
+    const evilObj = Object.assign(Object.create(null) as Record<string, unknown>, { toString: null });
+
+    const res = verifyAndHydrateReadingDraftV2(
+      {
+        schemaVersion: evilObj,
+        topic: evilObj,
+        narrativeParagraphVi: 'Văn bản hợp lệ.',
+        practicalImplicationVi: 'Hàm ý hợp lệ.',
+        declaredPolarity: evilObj,
+        usedHandleIds: [],
+      },
+      packet,
+      catalog,
+    );
+
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.isSchemaError).toBe(true);
+      expect(res.violations.some((v) => v.includes('schema:invalid_schemaVersion'))).toBe(true);
+    }
+  });
+
+  it('allows lowercase everyday "thiên tài" while rejecting capitalized "Thiên Tài" and "sao thiên tài"', () => {
+    const { packet, catalog, draft } = makeValidBaseDraft();
+
+    const everydayOk = verifyAndHydrateReadingDraftV2(
+      {
+        ...draft,
+        practicalImplicationVi:
+          'Không cần trông chờ tư chất thiên tài mà nên rèn luyện kỷ luật bền bỉ mỗi tuần.',
+      },
+      packet,
+      catalog,
+    );
+    expect(everydayOk.ok).toBe(true);
+
+    for (const starUsage of ['Gặp Thiên Tài chiếu mệnh.', 'Có sao thiên tài hỗ trợ thêm.']) {
+      const rejected = verifyAndHydrateReadingDraftV2(
+        { ...draft, narrativeParagraphVi: `${draft.narrativeParagraphVi} ${starUsage}` },
+        packet,
+        catalog,
+      );
+      expect(rejected.ok, `Expected rejection for: ${starUsage}`).toBe(false);
+      expect(rejected.violations.some((v) => v.includes('bare_auxiliary_star:Thiên Tài'))).toBe(true);
+    }
+  });
+
+  it('excludes unused rule handles declared in usedHandleIds from citedRuleIds', () => {
+    const base = makePacket();
+    const multiRulePacket = makePacket({
+      matchedRules: [
+        ...base.matchedRules,
+        {
+          ...base.matchedRules[0]!,
+          ruleId: 'tb-ii-8-99-unused-rule',
+          sourceId: 'TB-II.8.99',
+          sourceLabelVi: 'Tân Biên II.8.99',
+        },
+      ],
+      allowedSourceIds: ['TB-II.8.8', 'TB-II.8.99', 'ZBZQ-CH2-QUAN-SAT'],
+    });
+    const catalog = buildReadingEntityCatalog(multiRulePacket);
+    const star = catalog.directStarHandles[0]!;
+    const palace = catalog.palaceHandles[0]!;
+    const rule1 = catalog.ruleHandles[0]!;
+    const rule2 = catalog.ruleHandles[1]!;
+
+    const res = verifyAndHydrateReadingDraftV2(
+      {
+        schemaVersion: '2.0.0',
+        topic: 'nghe-nghiep',
+        narrativeParagraphVi: `${star.handle} tại ${palace.handle} theo ${rule1.handle} tạo nền tảng ổn định.`,
+        practicalImplicationVi: 'Tiến từng bước chắc chắn hơn.',
+        declaredPolarity: 'khac_huong',
+        // rule2 is listed in usedHandleIds but never appears in prose
+        usedHandleIds: [star.handle, palace.handle, rule1.handle, rule2.handle],
+      },
+      multiRulePacket,
+      catalog,
+    );
+
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.hydrated.citedRuleIds).toEqual(['tb-ii-8-8-thai-am-mieu']);
+      expect(res.hydrated.citedRuleIds).not.toContain('tb-ii-8-99-unused-rule');
+    }
+  });
 });
 
 describe('GeminiReadingClient & tokenized prompt builder', () => {
@@ -532,7 +682,16 @@ describe('GeminiReadingClient & tokenized prompt builder', () => {
 
     expect(findForbiddenPiiKeys({ packet, excerpts, prompts })).toEqual([]);
     expect(prompts.userPrompt).toContain('[[S1]]');
+    expect(prompts.userPrompt).toContain('palace=Quan Lộc');
+    expect(prompts.userPrompt).toContain('factId=tuvi:major:quan-loc:thai-am');
+    expect(prompts.userPrompt).toContain('"placementVi"');
+    expect(prompts.userPrompt).toContain('"factIds"');
     expect(prompts.userPrompt).toContain('<<<DATA_ONLY_SUPPORTING_EXCERPTS>>>');
+
+    const disabledClient = new GeminiReadingClient({ apiKey: '' });
+    expect(disabledClient.canGenerate()).toBe(false);
+    const keyOnlyInVitestClient = new GeminiReadingClient({ apiKey: 'mock-key-only' });
+    expect(keyOnlyInVitestClient.canGenerate()).toBe(false);
 
     const mockDraft: ReadingDraftV2 = {
       schemaVersion: '2.0.0',
@@ -570,6 +729,7 @@ describe('GeminiReadingClient & tokenized prompt builder', () => {
       fetchImpl: mockFetch,
       timeoutMs: 8_000,
     });
+    expect(client.canGenerate()).toBe(true);
 
     const res = await client.generateDraftV2(packet, catalog, excerpts);
     expect(res.ok).toBe(true);

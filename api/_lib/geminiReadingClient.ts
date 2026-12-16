@@ -116,9 +116,14 @@ export function buildTokenizedReadingPrompts(
   const cleanExcerpts = sanitizeSupportingExcerpts(supportingExcerpts);
   const expectedPolarity = resolveExpectedPolarity(packet);
 
-  const handleLines = catalog.entries.map(
-    (entry) => `- ${entry.handle} [${entry.kind}] = ${entry.canonicalLabelVi}`,
-  );
+  const handleLines = catalog.entries.map((entry) => {
+    const meta: string[] = [entry.kind];
+    if (entry.palace) meta.push(`palace=${entry.palace}`);
+    if (entry.branchVi) meta.push(`branch=${entry.branchVi}`);
+    if (entry.factId) meta.push(`factId=${entry.factId}`);
+    if (entry.ruleId) meta.push(`ruleId=${entry.ruleId}`);
+    return `- ${entry.handle} [${meta.join(' | ')}] = ${entry.canonicalLabelVi}`;
+  });
 
   const systemPrompt = [
     'Bạn là trợ lý biên tập luận giải có kiểm chứng cho hệ thống Vận Mệnh.',
@@ -135,10 +140,13 @@ export function buildTokenizedReadingPrompts(
 
   const compactRules = packet.matchedRules.map((r) => ({
     ruleId: r.ruleId,
+    palace: r.palace,
     direction: r.direction,
+    placementVi: r.placementVi,
     conditionVi: r.conditionVi,
     meaningVi: r.meaningVi,
     practicalCueVi: r.practicalCueVi,
+    factIds: r.factIds,
   }));
 
   const userPrompt = [
@@ -217,6 +225,10 @@ export class GeminiReadingClient {
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch;
     this.endpoint = options.endpoint ?? GEMINI_READING_ENDPOINT;
     this.modelId = options.modelId ?? GEMINI_READING_MODEL_ID;
+  }
+
+  public canGenerate(): boolean {
+    return Boolean(this.apiKey) && (this.hasCustomFetch || isLiveReadingLlmEnabled());
   }
 
   async generateDraftV2(

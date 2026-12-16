@@ -135,6 +135,16 @@ describe('Task 1 Infra: Lazy Data Loaders, Upstash REST, Telemetry & HMAC enhanc
       expect(getUpstashRestConfig()).toBeNull();
       expect(getActiveRateLimitBackend()).toBe('memory');
 
+      process.env.UPSTASH_REDIS_REST_URL = 'http://insecure.upstash.io';
+      process.env.UPSTASH_REDIS_REST_TOKEN = 'tok-123';
+      expect(isUpstashConfigured()).toBe(false);
+      expect(getUpstashRestConfig()).toBeNull();
+      expect(getActiveRateLimitBackend()).toBe('memory');
+
+      process.env.UPSTASH_REDIS_REST_URL = 'not-a-valid-url';
+      expect(isUpstashConfigured()).toBe(false);
+      expect(getUpstashRestConfig()).toBeNull();
+
       process.env.UPSTASH_REDIS_REST_URL = 'https://cache.upstash.io///';
       process.env.UPSTASH_REDIS_REST_TOKEN = 'tok-123';
       expect(isUpstashConfigured()).toBe(true);
@@ -432,11 +442,12 @@ describe('Task 1 Infra: Lazy Data Loaders, Upstash REST, Telemetry & HMAC enhanc
       expect(await withReqId.json()).toEqual({ ok: true, count: 3 });
 
       const lines: string[] = [];
+      const rawPacketHash = 'a'.repeat(64);
       const event: ReadingTelemetryEvent = {
         requestId: id1,
         route: '/api/expert/reading-agent',
         topic: 'nghe',
-        packetHash: 'a'.repeat(64),
+        packetHash: rawPacketHash,
         tierAttempted: 'gemini_v2',
         tierSucceeded: 'gemini_v2',
         cacheStatus: 'miss',
@@ -448,26 +459,28 @@ describe('Task 1 Infra: Lazy Data Loaders, Upstash REST, Telemetry & HMAC enhanc
         rateLimitBackend: 'upstash',
       };
 
-      // Even if a caller smuggled a PII key via type cast, sanitized telemetry strips it
-      const emitted = emitReadingTelemetry(
+      // Without ENHANCE_TOKEN_SECRET: raw unkeyed packetHash MUST be omitted (CWE-328)
+      delete process.env.ENHANCE_TOKEN_SECRET;
+      const emittedNoSecret = emitReadingTelemetry(
         { ...(event as unknown as Record<string, unknown>), fullName: 'Hidden Name', birthDate: '1990-01-01' } as unknown as ReadingTelemetryEvent,
         (line) => lines.push(line),
       );
 
       expect(lines).toHaveLength(1);
-      expect(lines[0]).toBe(emitted);
-      expect(emitted).not.toContain('\n');
-      expect(emitted).not.toContain('\r');
-      expect(emitted).not.toContain('Hidden Name');
-      expect(emitted).not.toContain('1990-01-01');
+      expect(lines[0]).toBe(emittedNoSecret);
+      expect(emittedNoSecret).not.toContain('\n');
+      expect(emittedNoSecret).not.toContain('\r');
+      expect(emittedNoSecret).not.toContain('Hidden Name');
+      expect(emittedNoSecret).not.toContain('1990-01-01');
+      expect(emittedNoSecret).not.toContain(rawPacketHash);
 
-      const parsed = JSON.parse(emitted) as Record<string, unknown>;
-      expect(findForbiddenPiiKeys(parsed)).toEqual([]);
-      expect(parsed).toMatchObject({
+      const parsedNoSecret = JSON.parse(emittedNoSecret) as Record<string, unknown>;
+      expect(findForbiddenPiiKeys(parsedNoSecret)).toEqual([]);
+      expect(parsedNoSecret.packetHash).toBeUndefined();
+      expect(parsedNoSecret).toMatchObject({
         requestId: id1,
         route: '/api/expert/reading-agent',
         topic: 'nghe',
-        packetHash: 'a'.repeat(64),
         tierAttempted: 'gemini_v2',
         tierSucceeded: 'gemini_v2',
         cacheStatus: 'miss',
@@ -478,6 +491,20 @@ describe('Task 1 Infra: Lazy Data Loaders, Upstash REST, Telemetry & HMAC enhanc
         payloadBytes: 1842,
         rateLimitBackend: 'upstash',
       });
+
+      // With ENHANCE_TOKEN_SECRET: emit 16-char keyed HMAC-SHA256 digest, NEVER raw packetHash
+      const telemetrySecret = 'test-telemetry-hmac-secret-32-bytes';
+      process.env.ENHANCE_TOKEN_SECRET = telemetrySecret;
+      const expectedKeyedDigest = createHmac('sha256', telemetrySecret)
+        .update(rawPacketHash, 'utf8')
+        .digest('hex')
+        .slice(0, 16);
+
+      const emittedKeyed = emitReadingTelemetry(event, (line) => lines.push(line));
+      expect(emittedKeyed).not.toContain(rawPacketHash);
+      const parsedKeyed = JSON.parse(emittedKeyed) as Record<string, unknown>;
+      expect(findForbiddenPiiKeys(parsedKeyed)).toEqual([]);
+      expect(parsedKeyed.packetHash).toBe(expectedKeyedDigest);
     });
   });
 });

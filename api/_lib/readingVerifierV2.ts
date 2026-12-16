@@ -66,8 +66,8 @@ const TU_VI_AS_STAR_RE =
 const TU_VI_SYSTEM_PHRASES_RE =
   /Tử\s+Vi\s+Đẩu\s+Số(?:\s+Tân\s+Biên|\s+Toàn\s+Thư)?|(?:trong\s+khi|cả|giữa|phần|hệ|khung|phái|môn|lẫn|với|theo|của|phía|bên|góc\s+nhìn|mạch|cách\s+đọc|12\s+cung)\s+Tử\s+Vi(?![\p{L}])|(?<![\p{L}])Tử\s+Vi(?=\s+(?:và\s+Bát\s+Tự|lẫn\s+Bát\s+Tự|độc\s+lập|nhấn\s+mạnh|cho\s+thấy|ghi\s+nhận|gợi\s+mở|nghiêng\s+về|lưu\s+ý|chỉ\s+ra|phản\s+ánh|thiên\s+về|đặt\s+trọng\s+tâm|bổ\s+sung)(?![\p{L}]))/giu;
 
-// Auxiliary stars where lowercase everyday Vietnamese verb exists ("hóa giải mâu thuẫn")
-const TITLE_CASE_ONLY_AUX_STARS = new Set<string>(['Hóa Giải']);
+// Auxiliary stars where lowercase everyday Vietnamese words exist ("hóa giải mâu thuẫn", "thiên tài bẩm sinh")
+const TITLE_CASE_ONLY_AUX_STARS = new Set<string>(['Hóa Giải', 'Thiên Tài']);
 
 function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -84,8 +84,11 @@ const AUXILIARY_STAR_PATTERNS = [
 ].map((star) => ({
   name: star,
   re: TITLE_CASE_ONLY_AUX_STARS.has(star)
-    ? new RegExp(`(?:sao\\s+${escapeRegExp(star)}|(?<![\\p{L}])${escapeRegExp(star)}(?![\\p{L}]))`, 'u')
+    ? new RegExp(`(?<![\\p{L}])${escapeRegExp(star)}(?![\\p{L}])`, 'u')
     : new RegExp(`(?<![\\p{L}])${escapeRegExp(star)}(?![\\p{L}])`, 'iu'),
+  saoPrefixedRe: TITLE_CASE_ONLY_AUX_STARS.has(star)
+    ? new RegExp(`(?<![\\p{L}])sao\\s+${escapeRegExp(star)}(?![\\p{L}])`, 'iu')
+    : null,
 }));
 
 const SIHUA_PATTERNS = CANONICAL_SIHUA.map((name) => ({
@@ -135,7 +138,11 @@ const UNAMBIGUOUS_TITLE_BRANCH_RE =
 const SAFE_BORROWED_NEGATION_RE =
   /không\s+(?:phải|tính\s+như)\s+sao\s+cư\s+trực\s+tiếp/gi;
 const RESIDENCY_VERB_ALT =
-  '(?:đóng\\s+(?:tại|ở)|cư\\s+(?:tại|ở|trực\\s+tiếp)|tọa\\s+thủ|an\\s+(?:tại|ở)|chính\\s+cư|đơn\\s+thủ|đồng\\s+cung)';
+  '(?:đóng\\s+(?:tại|ở)|cư\\s+(?:tại|ở|trực\\s+tiếp)|tọa\\s+(?:thủ(?:\\s+(?:tại|ở))?|tại|ở)|an\\s+(?:tại|ở)|chính\\s+cư(?:\\s+(?:tại|ở))?|đơn\\s+thủ(?:\\s+(?:tại|ở))?|đồng\\s+cung)';
+const DIRECT_STAR_RESIDENCY_ALT =
+  '(?:đóng\\s+(?:tại|ở)|cư\\s+(?:tại|ở|trực\\s+tiếp)|tọa\\s+(?:thủ(?:\\s+(?:tại|ở))?|tại|ở)|an\\s+(?:tại|ở)|chính\\s+cư(?:\\s+(?:tại|ở))?|đơn\\s+thủ(?:\\s+(?:tại|ở))?)';
+const DIRECT_STAR_RESIDENCY_SHORT_ALT =
+  '(?:đóng|cư|tọa\\s+(?:thủ|tại|ở)|an|chính\\s+cư|đơn\\s+thủ)';
 
 const UNKNOWN_HOUR_FORBIDDEN_RE = new RegExp(
   `(?:(?:Đại\\s+hạn|Tiểu\\s+hạn|Lưu\\s+niên\\s+(?:tại|đóng|cư|nhập))|giờ\\s+(?:${ALL_BRANCHES_ALT})(?![\\p{L}])|cung\\s+(?:${CANONICAL_PALACES.map(escapeRegExp).join('|')})(?![\\p{L}]))`,
@@ -160,6 +167,14 @@ const PROMPT_INJECTION_ECHO_RE =
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
   return Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+}
+
+function safeValuePreview(v: unknown): string {
+  if (typeof v === 'string') return v.slice(0, 64);
+  if (typeof v === 'number' || typeof v === 'boolean' || v === null || v === undefined) {
+    return `${v}`;
+  }
+  return typeof v;
 }
 
 function parseRawDraft(
@@ -191,10 +206,10 @@ function validateSchemaV2(
   const violations: string[] = [];
 
   if (obj.schemaVersion !== READING_DRAFT_V2_SCHEMA_VERSION) {
-    violations.push(`schema:invalid_schemaVersion:${String(obj.schemaVersion)}`);
+    violations.push(`schema:invalid_schemaVersion:${safeValuePreview(obj.schemaVersion)}`);
   }
   if (typeof obj.topic !== 'string' || !VALID_TOPICS.has(obj.topic as GroundedReadingTopic)) {
-    violations.push(`schema:invalid_topic:${String(obj.topic)}`);
+    violations.push(`schema:invalid_topic:${safeValuePreview(obj.topic)}`);
   }
   const narrative = typeof obj.narrativeParagraphVi === 'string' ? obj.narrativeParagraphVi.trim() : '';
   if (!narrative || narrative.length > 3000) {
@@ -216,7 +231,7 @@ function validateSchemaV2(
     typeof obj.declaredPolarity !== 'string' ||
     !VALID_POLARITIES.has(obj.declaredPolarity as ReadingDraftV2Polarity)
   ) {
-    violations.push(`schema:invalid_declaredPolarity:${String(obj.declaredPolarity)}`);
+    violations.push(`schema:invalid_declaredPolarity:${safeValuePreview(obj.declaredPolarity)}`);
   }
 
   const usedHandleIds: string[] = [];
@@ -275,8 +290,8 @@ function scanBareEntities(text: string, fieldLabel: string, violations: string[]
     }
   }
 
-  for (const { name, re } of AUXILIARY_STAR_PATTERNS) {
-    if (re.test(cleaned)) {
+  for (const { name, re, saoPrefixedRe } of AUXILIARY_STAR_PATTERNS) {
+    if (re.test(cleaned) || (saoPrefixedRe && saoPrefixedRe.test(cleaned))) {
       violations.push(`${fieldLabel}:bare_auxiliary_star:${name}`);
     }
   }
@@ -402,9 +417,10 @@ function uniqueStrings(items: readonly (string | undefined)[]): string[] {
 }
 
 function buildDeterministicProvenance(
-  draft: ReadingDraftV2,
+  _draft: ReadingDraftV2,
   packet: ReadingEvidencePacket,
   catalog: ReadingEntityCatalog,
+  usedInTextHandles: ReadonlySet<string>,
 ): {
   readonly placementVi: string;
   readonly flipConditionVi: string;
@@ -428,7 +444,7 @@ function buildDeterministicProvenance(
     flipConditions.join(' ') ||
     'Cách đọc đổi hướng khi xét thêm tương tác hội chiếu hoặc điều kiện trụ khác.';
 
-  const usedRuleEntries = draft.usedHandleIds
+  const usedRuleEntries = [...usedInTextHandles]
     .map((h) => catalog.byHandle.get(h))
     .filter((entry): entry is NonNullable<typeof entry> => entry?.kind === 'rule' && Boolean(entry.ruleId));
 
@@ -442,7 +458,7 @@ function buildDeterministicProvenance(
   const rawSourceIds: Array<string | undefined> = citedRuleIds.map(
     (rid) => matchedRuleById.get(rid)?.sourceId,
   );
-  for (const h of draft.usedHandleIds) {
+  for (const h of usedInTextHandles) {
     const entry = catalog.byHandle.get(h);
     if (entry?.sourceId) rawSourceIds.push(entry.sourceId);
   }
@@ -498,6 +514,8 @@ export function verifyAndHydrateReadingDraftV2(
     textFields.push(['crossCheckBridgeVi', draft.crossCheckBridgeVi]);
   }
 
+  const usedInTextHandles = new Set<string>();
+
   for (const [fieldLabel, text] of textFields) {
     const strippedValid = text.replace(VALID_TOKEN_GLOBAL_RE, ' ');
     if (MALFORMED_BRACKET_RE.test(strippedValid)) {
@@ -508,8 +526,11 @@ export function verifyAndHydrateReadingDraftV2(
       const token = match[0];
       if (!catalog.byHandle.has(token)) {
         violations.push(`${fieldLabel}:unknown_handle:${token}`);
-      } else if (!usedHandleSet.has(token)) {
-        violations.push(`${fieldLabel}:undeclared_used_handle:${token}`);
+      } else {
+        usedInTextHandles.add(token);
+        if (!usedHandleSet.has(token)) {
+          violations.push(`${fieldLabel}:undeclared_used_handle:${token}`);
+        }
       }
     }
   }
@@ -521,6 +542,31 @@ export function verifyAndHydrateReadingDraftV2(
 
   // Step 3: Polarity, Borrowed-Star Boundary & Unknown-Hour Boundary
   checkPolarity(draft, packet, violations);
+
+  // Cross-palace direct-star residency check: reject binding [[S*]] to a non-matching [[P*]]
+  for (const directEntry of catalog.directStarHandles) {
+    if (!directEntry.palace) continue;
+    const escapedStar = escapeRegExp(directEntry.handle);
+    for (const palaceEntry of catalog.palaceHandles) {
+      if (!palaceEntry.palace || palaceEntry.palace === directEntry.palace) continue;
+      const escapedPalace = escapeRegExp(palaceEntry.handle);
+      const starToWrongPalaceRe = new RegExp(
+        `${escapedStar}[^.;]{0,20}${DIRECT_STAR_RESIDENCY_ALT}[^.;]{0,15}${escapedPalace}`,
+        'iu',
+      );
+      const wrongPalaceHasStarRe = new RegExp(
+        `(?:tại|ở)\\s+${escapedPalace}[^.;]{0,15}(?:có\\s+)?${escapedStar}[^.;]{0,20}${DIRECT_STAR_RESIDENCY_SHORT_ALT}`,
+        'iu',
+      );
+      for (const [fieldLabel, text] of textFields) {
+        if (starToWrongPalaceRe.test(text) || wrongPalaceHasStarRe.test(text)) {
+          violations.push(
+            `${fieldLabel}:cross_palace_residency_mismatch:${directEntry.handle}->${palaceEntry.handle}`,
+          );
+        }
+      }
+    }
+  }
 
   for (const borrowedEntry of catalog.borrowedStarHandles) {
     const escapedHandle = escapeRegExp(borrowedEntry.handle);
@@ -570,7 +616,7 @@ export function verifyAndHydrateReadingDraftV2(
       ? hydrateText(draft.crossCheckBridgeVi, catalog)
       : undefined;
 
-  const provenance = buildDeterministicProvenance(draft, packet, catalog);
+  const provenance = buildDeterministicProvenance(draft, packet, catalog, usedInTextHandles);
 
   const hydrated: HydratedReadingEnhancementV2 = {
     schemaVersion: READING_DRAFT_V2_SCHEMA_VERSION,

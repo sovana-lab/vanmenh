@@ -1135,6 +1135,27 @@ export async function enhanceChapterReadingV2(
     };
   }
 
+  const client = params.modelClient ?? new GeminiReadingClient();
+  const canGenerate =
+    typeof (client as { canGenerate?: unknown }).canGenerate === 'function'
+      ? (client as { canGenerate: () => boolean }).canGenerate()
+      : hasInjectedModel || Boolean(process.env.GEMINI_API_KEY?.trim());
+  if (!canGenerate) {
+    return {
+      ok: true,
+      topic: packet.topic,
+      mode: 'deterministic_fallback',
+      verified: false,
+      cacheStatus: cached.cacheStatus,
+      fallbackReason: 'no_provider',
+      packetHash,
+      tierAttempted: 'deterministic',
+      tierSucceeded: 'deterministic',
+      verifierOk: null,
+      violationCodes: [],
+    };
+  }
+
   const budget = await consumeDailyLlmBudget({
     ...(params.cacheOptions ?? {}),
     ...(params.budgetOptions ?? {}),
@@ -1155,7 +1176,6 @@ export async function enhanceChapterReadingV2(
     };
   }
 
-  const client = params.modelClient ?? new GeminiReadingClient();
   const cleanExcerpts = sanitizeSupportingExcerpts(params.supportingExcerpts ?? []);
 
   let genRes;

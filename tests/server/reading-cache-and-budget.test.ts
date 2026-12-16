@@ -303,11 +303,21 @@ describe('Task 3B: Gemini Reading Client Guards, Versioned Upstash Cache & Daily
       expect(store.get(defaultKey)?.ex).toBe(2_592_000);
 
       // Subsequent read returns cacheStatus: 'hit' and bypasses Gemini
-      const geminiFetchSpy = vi.fn();
+      const geminiFetchSpy = vi.fn<typeof fetch>();
+      const geminiClient = new GeminiReadingClient({
+        apiKey: 'mock-cache-bypass-key',
+        fetchImpl: geminiFetchSpy,
+      });
+      expect(geminiClient.canGenerate()).toBe(true);
+
       const hitRes = await getCachedReadingEnhancement(
         { topic: 'nghe', packetHash },
         { fetchImpl: redisFetch as unknown as typeof fetch },
       );
+      if (hitRes.cacheStatus !== 'hit') {
+        const pkt = makeSamplePacket();
+        await geminiClient.generateDraftV2(pkt, buildReadingEntityCatalog(pkt), []);
+      }
       expect(hitRes.cacheStatus).toBe('hit');
       expect(hitRes.enhancement).not.toBeNull();
       expect(hitRes.enhancement?.topic).toBe('nghe');

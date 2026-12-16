@@ -2,7 +2,6 @@ import {
   GROUNDED_READING_TOPICS,
   type GroundedReadingTopic,
   type ReadingEvidencePacket,
-  type SourceExcerpt,
 } from '../../shared/groundedReadingTypes.js';
 import { computeServerChartBundle } from '../_lib/bundle.js';
 import {
@@ -32,7 +31,10 @@ import {
   type ReadingModelClient,
 } from '../_lib/readingAgent.js';
 import { findForbiddenPiiKeys } from '../_lib/readingEvidenceBuilder.js';
-import type { ReadingSourceRetriever } from '../_lib/readingSourceRetriever.js';
+import {
+  retrieveVerifiedSupportingExcerptsSync,
+  type ReadingSourceRetriever,
+} from '../_lib/readingSourceRetriever.js';
 import {
   attachRequestIdHeader,
   createRequestId,
@@ -100,14 +102,7 @@ async function handleTokenAuthenticatedEnhancement(
     );
   }
 
-  const supportingExcerpts = Array.isArray(rawBody.supportingExcerpts)
-    ? (rawBody.supportingExcerpts as readonly SourceExcerpt[])
-    : [];
-
-  const piiHits = [
-    ...findForbiddenPiiKeys(rawBody.packet, 'packet'),
-    ...findForbiddenPiiKeys(supportingExcerpts, 'supportingExcerpts'),
-  ];
+  const piiHits = findForbiddenPiiKeys(rawBody.packet, 'packet');
   if (piiHits.length > 0) {
     return attachRequestIdHeader(
       errorResponse(
@@ -149,6 +144,16 @@ async function handleTokenAuthenticatedEnhancement(
       requestId,
     );
   }
+
+  // Derive supporting excerpts strictly server-side (ignore client-supplied excerpts to prevent CWE-1427 cache poisoning)
+  const allowedSourceIds = Array.isArray(packet.allowedSourceIds)
+    ? packet.allowedSourceIds.filter((id): id is string => typeof id === 'string')
+    : [];
+  const supportingExcerpts = retrieveVerifiedSupportingExcerptsSync({
+    topic,
+    sourceIds: allowedSourceIds,
+    hourKnown: Boolean(packet.hourKnown),
+  });
 
   try {
     const result = await enhanceChapterReadingV2({

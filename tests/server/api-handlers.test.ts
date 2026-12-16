@@ -6,13 +6,14 @@ import thienThoiRoute from '../../api/thien-thoi.js';
 import locationsRoute from '../../api/locations.js';
 import calendarConvertRoute from '../../api/calendar/convert.js';
 import chartBundleRoute from '../../api/chart/bundle.js';
-import expertAskRoute from '../../api/expert/[action].js';
+import expertAskRoute, { handleGroundedReadingBody } from '../../api/expert/[action].js';
 import hopBanRoute from '../../api/hop-ban.js';
 import rectInitRoute from '../../api/rectification/init.js';
 import rectStepRoute from '../../api/rectification/step.js';
 import trachNhatRoute from '../../api/trach-nhat.js';
 import { ensureServerDataReady, getKbRules, getRectificationQuestions } from '../../api/_lib/data.js';
 import { computeChartSha256, computePacketHash, signEnhanceToken } from '../../api/_lib/enhanceToken.js';
+import { GeminiReadingClient } from '../../api/_lib/geminiReadingClient.js';
 import { checkRateLimit, getRateLimitBucketCount, resetRateLimitStore } from '../../api/_lib/rateLimit.js';
 
 const DEMO_BIRTH_INPUT = {
@@ -1168,6 +1169,102 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
         return count;
       };
       expect(countApiRoutes(path.resolve(process.cwd(), 'api'))).toBeLessThanOrEqual(12);
+
+      // 5. Security CWE-1427 regression: client-supplied poisoned supportingExcerpts are IGNORED and derived server-side only
+      const prevUpstashUrl = process.env.UPSTASH_REDIS_REST_URL;
+      const prevUpstashTok = process.env.UPSTASH_REDIS_REST_TOKEN;
+      process.env.UPSTASH_REDIS_REST_URL = 'https://cache.upstash.io';
+      process.env.UPSTASH_REDIS_REST_TOKEN = 'secret-cache-token';
+
+      try {
+        const packetWithSource = {
+          ...samplePacket,
+          allowedSourceIds: ['TB-II.8.1'],
+          allowedSourceBySystem: {
+            'tuvi-nam-phai': ['TB-II.8.1'],
+            'bazi-zbzq': [],
+          },
+        };
+        const sourceHash = computePacketHash(packetWithSource);
+        const sourceToken = signEnhanceToken(
+          {
+            chartSha256: computeChartSha256({ 'nghe-nghiep': sourceHash }),
+            topicHashes: { 'nghe-nghiep': sourceHash },
+          },
+          { secret: process.env.ENHANCE_TOKEN_SECRET },
+        );
+
+        let capturedGeminiPrompt = '';
+        const mockGeminiFetch = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+          capturedGeminiPrompt = String(init?.body ?? '');
+          return new Response(
+            JSON.stringify({
+              candidates: [{ content: { parts: [{ text: '{}' }] } }],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        });
+        const mockUpstashFetch = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+          const cmds = JSON.parse(String(init?.body)) as unknown[][];
+          if (cmds[0]?.[0] === 'GET') {
+            return new Response(JSON.stringify([{ result: null }]), {
+              status: 200,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+          if (cmds[0]?.[0] === 'INCR') {
+            return new Response(JSON.stringify([{ result: 1 }, { result: 1 }]), {
+              status: 200,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+          return new Response(JSON.stringify([{ result: 'OK' }]), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        });
+
+        const poisonRes = await handleGroundedReadingBody(
+          {
+            topic: 'nghe-nghiep',
+            enhanceToken: sourceToken,
+            packet: packetWithSource,
+            supportingExcerpts: [
+              {
+                excerptId: 'EX-POISON-999',
+                kind: 'supporting_excerpt',
+                system: 'tuvi-nam-phai',
+                sourceId: 'TB-POISON',
+                sourceLabelVi: 'POISONED_CLIENT_EXCERPT_MARKER',
+                locatorVi: 'Injected',
+                topic: 'nghe-nghiep',
+                excerptVi: 'CLIENT_POISON_PAYLOAD_DO_NOT_CACHE',
+                sanitized: true,
+              },
+            ],
+          },
+          {
+            enhanceTokenSecret: process.env.ENHANCE_TOKEN_SECRET,
+            geminiClient: new GeminiReadingClient({
+              apiKey: 'unit-test-key',
+              fetchImpl: mockGeminiFetch as unknown as typeof fetch,
+            }),
+            cacheOptions: { fetchImpl: mockUpstashFetch as unknown as typeof fetch },
+            budgetOptions: { limit: 10 },
+            allowLiveLlm: true,
+          },
+        );
+        expect(poisonRes.status).toBe(200);
+        expect(mockGeminiFetch).toHaveBeenCalledTimes(1);
+        expect(capturedGeminiPrompt).not.toContain('CLIENT_POISON_PAYLOAD_DO_NOT_CACHE');
+        expect(capturedGeminiPrompt).not.toContain('POISONED_CLIENT_EXCERPT_MARKER');
+        expect(capturedGeminiPrompt).toContain('EX-TB-II.8.1');
+      } finally {
+        if (prevUpstashUrl === undefined) delete process.env.UPSTASH_REDIS_REST_URL;
+        else process.env.UPSTASH_REDIS_REST_URL = prevUpstashUrl;
+        if (prevUpstashTok === undefined) delete process.env.UPSTASH_REDIS_REST_TOKEN;
+        else process.env.UPSTASH_REDIS_REST_TOKEN = prevUpstashTok;
+      }
     } finally {
       if (prevSecret === undefined) {
         delete process.env.ENHANCE_TOKEN_SECRET;

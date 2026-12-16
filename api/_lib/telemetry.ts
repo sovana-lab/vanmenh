@@ -1,4 +1,5 @@
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
+import { getEnhanceTokenSecret } from './enhanceToken.js';
 import { findForbiddenPiiKeys } from './readingEvidenceBuilder.js';
 
 export function createRequestId(): string {
@@ -53,7 +54,13 @@ export function emitReadingTelemetry(
     sanitizedEvent.topic = event.topic;
   }
   if (typeof event.packetHash === 'string' && event.packetHash.length > 0) {
-    sanitizedEvent.packetHash = event.packetHash;
+    const secret = getEnhanceTokenSecret();
+    if (secret) {
+      sanitizedEvent.packetHash = createHmac('sha256', secret)
+        .update(event.packetHash, 'utf8')
+        .digest('hex')
+        .slice(0, 16);
+    }
   }
   if (typeof event.payloadBytes === 'number' && Number.isFinite(event.payloadBytes)) {
     sanitizedEvent.payloadBytes = Math.max(0, Math.round(event.payloadBytes));

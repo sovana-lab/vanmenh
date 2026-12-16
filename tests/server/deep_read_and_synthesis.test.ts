@@ -1,6 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { normalizeBirthTemporal } from 'sovana-geo-time';
 import { compileChartIR, detectStructuredPatterns } from 'sovana-kernel';
 import { type SolverReportIR } from 'sovana-solver';
@@ -139,18 +139,37 @@ function makeMockUpstashFetch(options: { initialCount?: number } = {}) {
 }
 
 describe('Phase 3 & PR A2 — Combinatorial Synthesis, Citation Discipline & 2-Tier Verified Reading Enhancement', () => {
+  const envKeys = [
+    'GEMINI_API_KEY',
+    'ALLOW_BYOK_GEMINI',
+    'ENABLE_LIVE_READING_LLM',
+    'UPSTASH_REDIS_REST_URL',
+    'UPSTASH_REDIS_REST_TOKEN',
+    'DAILY_LLM_CALL_LIMIT',
+  ] as const;
+  const savedEnv: Record<string, string | undefined> = {};
+
   beforeAll(async () => {
     await ensureServerDataReady();
   });
 
+  beforeEach(() => {
+    for (const k of envKeys) {
+      savedEnv[k] = process.env[k];
+      delete process.env[k];
+    }
+    resetRateLimitStore();
+  });
+
   afterEach(() => {
     resetRateLimitStore();
-    delete process.env.GEMINI_API_KEY;
-    delete process.env.ALLOW_BYOK_GEMINI;
-    delete process.env.ENABLE_LIVE_READING_LLM;
-    delete process.env.UPSTASH_REDIS_REST_URL;
-    delete process.env.UPSTASH_REDIS_REST_TOKEN;
-    delete process.env.DAILY_LLM_CALL_LIMIT;
+    for (const k of envKeys) {
+      if (savedEnv[k] === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = savedEnv[k];
+      }
+    }
     vi.restoreAllMocks();
   });
 
@@ -491,6 +510,23 @@ describe('Phase 3 & PR A2 — Combinatorial Synthesis, Citation Discipline & 2-T
     });
     expect(noProvider.mode).toBe('deterministic_fallback');
     expect(noProvider.fallbackReason).toBe('no_provider');
+
+    // 2b. Major #5 regression: missing GEMINI_API_KEY MUST NOT burn Upstash daily budget (0 INCR calls)
+    process.env.UPSTASH_REDIS_REST_URL = 'https://cache.upstash.io';
+    process.env.UPSTASH_REDIS_REST_TOKEN = 'secret-cache-token';
+    delete process.env.GEMINI_API_KEY;
+    const budgetGuardUpstash = makeMockUpstashFetch();
+    const missingKeyRes = await enhanceChapterReadingV2({
+      packet,
+      cacheOptions: { fetchImpl: budgetGuardUpstash.fetchImpl },
+      budgetOptions: { limit: 10 },
+      allowLiveLlm: true,
+    });
+    expect(missingKeyRes.mode).toBe('deterministic_fallback');
+    expect(missingKeyRes.fallbackReason).toBe('no_provider');
+    expect(budgetGuardUpstash.getDailyCount()).toBe(0);
+    delete process.env.UPSTASH_REDIS_REST_URL;
+    delete process.env.UPSTASH_REDIS_REST_TOKEN;
 
     // 3. quota_exceeded when Redis unavailable (fail-closed)
     const redisDownClient = new GeminiReadingClient({
