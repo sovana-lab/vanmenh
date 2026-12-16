@@ -565,6 +565,35 @@ type MappedBaziView = Omit<
   >;
 };
 
+const BUNDLE_ORGAN_DISEASE_CLAIM_RE =
+  /tim mạch|thị lực|sức khỏe mắt|huyết áp|phẫu thuật|tiểu phẫu|khám mắt|khám sức khỏe định kỳ|sức khỏe di truyền|di truyền|đột quỵ|tai biến|ung thư|tiểu đường|viêm loét|xương khớp|hô hấp|tiêu hóa|thần kinh|trầm cảm|mất ngủ mãn tính|suy nhược cơ thể|chẩn đoán|điều trị|đường huyết|dạ dày|thận thủy|gan thận|gan mật|phòng bệnh sớm|phổi/i;
+
+const BUNDLE_II11_CITATION_RE = /(?:II\.11|\b11\.[12](?:\.\d+)?\b)/i;
+
+function isFilteredBundleMedicalOrTatAchNode(
+  node: {
+    domain?: string | null | undefined;
+    silo?: string | null | undefined;
+    claimVi?: string | null | undefined;
+    actionableAdviceVi?: string | null | undefined;
+    classicalSource?: string | null | undefined;
+  },
+  kbRule?: VanmenhRuleIR,
+): boolean {
+  const dom = String(node.domain || kbRule?.domain || '');
+  const silo = String(node.silo || kbRule?.silo || '');
+  if (dom === 'tat_ach' && silo !== 'bazi') return true;
+  const claim = node.claimVi || kbRule?.claimVi || '';
+  const advice = node.actionableAdviceVi || kbRule?.actionableAdviceVi || '';
+  const source = node.classicalSource || kbRule?.classicalSource || '';
+  return (
+    BUNDLE_ORGAN_DISEASE_CLAIM_RE.test(claim) ||
+    BUNDLE_ORGAN_DISEASE_CLAIM_RE.test(advice) ||
+    BUNDLE_II11_CITATION_RE.test(source) ||
+    BUNDLE_II11_CITATION_RE.test(claim)
+  );
+}
+
 function buildDomainSections(
   input: ValidatedBirthInput,
   chart: ChartIR,
@@ -575,8 +604,27 @@ function buildDomainSections(
   kbRuleMap: Map<string, VanmenhRuleIR>,
   isInvariantIntersection = false,
 ) {
+  // Security Judge #2 P1-1: strip all Ziwei/non-Bazi tat_ach nodes, clinical/organ claims,
+  // and II.11 / 11.1.* / 11.2.* citations before emitting chips, domainSections, or conflicts.
+  const allowedNodes = report.nodes.filter(
+    (n) => !isFilteredBundleMedicalOrTatAchNode(n, kbRuleMap.get(n.nodeId)),
+  );
+  const allowedRawNodeIds = new Set(allowedNodes.map((n) => n.nodeId));
+  const filteredConflicts = report.conflicts.flatMap((cf) => {
+    const pos = cf.positiveNodeIds.filter((id) => allowedRawNodeIds.has(id));
+    const neg = cf.negativeNodeIds.filter((id) => allowedRawNodeIds.has(id));
+    if (pos.length === 0 || neg.length === 0) return [];
+    if (
+      BUNDLE_ORGAN_DISEASE_CLAIM_RE.test(cf.resolutionHintVi) ||
+      BUNDLE_II11_CITATION_RE.test(cf.resolutionHintVi)
+    ) {
+      return [];
+    }
+    return [{ ...cf, positiveNodeIds: pos, negativeNodeIds: neg }];
+  });
+
   const conflictNodeSet = new Set<string>();
-  for (const cf of report.conflicts) {
+  for (const cf of filteredConflicts) {
     for (const id of cf.positiveNodeIds) conflictNodeSet.add(id);
     for (const id of cf.negativeNodeIds) conflictNodeSet.add(id);
   }
@@ -585,7 +633,7 @@ function buildDomainSections(
   const palaces = activeSheet.palacesByBranch as ReturnType<typeof mapZiweiSheet>['palacesByBranch'];
   const hasPalaces = !isInvariantIntersection && palaces.length === 12;
   const contexts = new Map<string, ReturnType<typeof palaceContext>>();
-  const mappedChips = report.nodes.map(n => {
+  const mappedChips = allowedNodes.map(n => {
     const chip = nodeToProvenanceChip(n, conflictNodeSet, kbRuleMap);
     if (n.silo === 'cross' && n.domain === 'tai') {
       const descriptions = n.matchedFacts.flatMap(fact => {
@@ -614,8 +662,8 @@ function buildDomainSections(
     contexts.set(fact.palace,reading);
     const detail = reading.overview ?? 'Điều cần đối chiếu là ' + reading.focus + '.';
     return { ...chip, claimVi: chip.claimVi + ' ' + detail };
-  });
-  const sanitizedConflicts = sanitizeConflicts(report.conflicts);
+  }).filter((chip) => !isFilteredBundleMedicalOrTatAchNode(chip));
+  const sanitizedConflicts = sanitizeConflicts(filteredConflicts);
 
   const excludedZiweiSilo = input.activeSilo === 'nam-phai' ? 'toan-thu' : 'nam-phai';
   const byDomain = (domains: string[]) => {
@@ -1121,8 +1169,8 @@ function extractServerSiloMatchedRules(
 
   for (const node of solverReport.nodes) {
     if (node.silo !== silo) continue;
-    if (node.domain === 'tat_ach') continue;
     const kbRule = kbRuleMap.get(node.nodeId);
+    if (isFilteredBundleMedicalOrTatAchNode(node, kbRule)) continue;
     if (silo === 'toan-thu' && kbRule?.classicalStatus !== 'verified') continue;
 
     const ruleId = sanitizeRuleId(node.nodeId);

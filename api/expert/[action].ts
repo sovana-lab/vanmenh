@@ -447,8 +447,9 @@ export default {
     const requestId = createRequestId();
     const action = extractExpertAction(request.url);
     if (!action || (action !== 'ask' && action !== 'reading-agent')) {
+      const safeAction = String(action ?? '').replace(/[^\w-]/g, '').slice(0, 40) || '(missing)';
       return attachRequestIdHeader(
-        errorResponse(404, 'NOT_FOUND', `Unknown expert action: ${action ?? '(missing)'}.`),
+        errorResponse(404, 'NOT_FOUND', `Unknown expert action: ${safeAction}.`),
         requestId,
       );
     }
