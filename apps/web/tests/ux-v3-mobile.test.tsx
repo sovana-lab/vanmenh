@@ -94,22 +94,21 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
     vi.restoreAllMocks();
   });
 
-  it('resolves Web v1 URL deep links and redirects legacy hidden tabs (?tab=chon-ngay, ?tab=hoi-chuyen-gia, ?tab=chuyen-gia) safely to Luận giải', () => {
-    // Web v1 prunes Chọn Ngày Tốt, 6 Chương Sâu, Hỏi Chuyên Gia -> redirect safely to Luận giải
+  it('resolves live URL deep links (?tab=..., #realm=..., step=2) cleanly into 3-tab structure', () => {
     expect(parsePrimaryTabAndSubView('?tab=chon-ngay')).toEqual({
-      primaryTab: 'tong-quan',
-      overviewSubView: 'bat-mach',
+      primaryTab: 'cong-cu',
+      toolSubTab: 'chon-ngay',
     });
     expect(parsePrimaryTabAndSubView('?tab=chuyen-gia')).toEqual({
       primaryTab: 'tong-quan',
-      overviewSubView: 'bat-mach',
+      overviewSubView: 'chuyen-gia',
     });
     expect(parsePrimaryTabAndSubView('?tab=la-so')).toEqual({
       primaryTab: 'la-so',
     });
     expect(parsePrimaryTabAndSubView('?tab=hoi-chuyen-gia')).toEqual({
-      primaryTab: 'tong-quan',
-      overviewSubView: 'bat-mach',
+      primaryTab: 'cong-cu',
+      toolSubTab: 'hoi-chuyen-gia',
     });
     expect(parsePrimaryTabAndSubView('', '#realm=khao-gio')).toEqual({
       primaryTab: 'cong-cu',

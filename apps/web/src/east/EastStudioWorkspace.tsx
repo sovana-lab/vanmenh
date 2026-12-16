@@ -1,6 +1,6 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { describeBirthHour } from '../lib/textDossier';
-import { Compass, Edit3, PlusCircle, User } from 'lucide-react';
+import { Compass, Edit3, PlusCircle, Sparkles, User, X } from 'lucide-react';
 import { InlineStarRatingBar, type FeedbackChartContext } from '../components/FeedbackWidget';
 import { HourSourceCheck } from '../components/HourSourceCheck';
 import type { InspectorTabId } from '../components/studio/LiveReadingInspector';
@@ -29,6 +29,11 @@ const PlainReadingView = lazy(() =>
     default: m.PlainReadingView,
   })),
 );
+const ExpertOverviewTab = lazy(() =>
+  import('../components/expert/ExpertOverviewTab').then((m) => ({
+    default: m.ExpertOverviewTab,
+  })),
+);
 const PalaceEditorialSheet = lazy(() =>
   import('../components/PalaceEditorialSheet').then((m) => ({ default: m.PalaceEditorialSheet })),
 );
@@ -38,11 +43,13 @@ const ExtendedToolsTab = lazy(() =>
 
 export interface EastStudioWorkspaceProps {
   isDesktop: boolean;
+  isDemoChart?: boolean;
   primaryTab: PrimaryTabId;
   studioTier: StudioTierMode;
   onSelectStudioTier: (tier: StudioTierMode) => void;
   onSelectStudioView: (view: StudioWorkspaceView) => void;
   section?: 'bat-tu' | 'gieo-que';
+  onChangeSection?: (next: 'bat-tu' | 'gieo-que') => void;
   toolSubTab: ToolSubTabId;
   hasRealBirthDate: boolean;
   isInvariantBundle: boolean;
@@ -115,11 +122,14 @@ export interface EastStudioWorkspaceProps {
 }
 
 export function EastStudioWorkspace({
+  isDemoChart = false,
   primaryTab,
   studioTier,
   onSelectStudioTier,
   onSelectStudioView,
-  toolSubTab, section,
+  toolSubTab,
+  section,
+  onChangeSection,
   hasRealBirthDate,
   isInvariantBundle,
   profile,
@@ -140,6 +150,7 @@ export function EastStudioWorkspace({
   palaceDrawerNonce,
   showDualDiff,
   setShowDualDiff,
+  readingMode,
   workspacePrefs,
   shareOpen,
   setShareOpen,
@@ -171,6 +182,7 @@ export function EastStudioWorkspace({
   onGoToRectification,
   onToggleSilo,
   onChangeTargetYear,
+  onChangeReadingMode,
   onOpenHopBan,
   onOpenSavedProfiles,
   onOpenPoster,
@@ -181,8 +193,56 @@ export function EastStudioWorkspace({
 }: EastStudioWorkspaceProps) {
   const birthHour = describeBirthHour(profile);
   const xrayEnabled = isXrayQueryEnabled();
+  const [demoBannerDismissed, setDemoBannerDismissed] = useState(false);
+
+  useEffect(() => {
+    if (!isDemoChart) {
+      setDemoBannerDismissed(false);
+    }
+  }, [isDemoChart]);
+
   return (
     <div className="mx-auto w-full max-w-[1280px] px-2 sm:px-4 py-2">
+          {isDemoChart && !demoBannerDismissed && (
+            <aside
+              role="status"
+              aria-label="Thông báo lá số mẫu"
+              data-testid="demo-chart-banner"
+              className="vm-print-hide mx-auto mb-3 max-w-[1040px] rounded-xl border border-[var(--astral-gold-border)] bg-[var(--bg-surface)] px-3.5 py-2.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex min-w-0 flex-1 items-start gap-2 text-[13.5px] leading-relaxed text-[var(--ink-deep)]">
+                  <Sparkles
+                    size={16}
+                    aria-hidden="true"
+                    className="mt-0.5 shrink-0 text-[var(--astral-gold-ink)]"
+                  />
+                  <p className="m-0">
+                    Bạn đang xem lá số mẫu (15/06/1995 · 10:00 · Hà Nội) — nhập ngày sinh của bạn để xem lá số riêng
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="demo-banner-enter-birth-btn"
+                    className="vm-btn vm-btn-primary vm-btn-sm min-h-[44px] whitespace-nowrap"
+                    onClick={() => onOpenProfileDialog('new')}
+                  >
+                    Nhập ngày sinh của tôi
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="demo-banner-dismiss-btn"
+                    aria-label="Đóng thông báo lá số mẫu"
+                    onClick={() => setDemoBannerDismissed(true)}
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--ink-deep)] cursor-pointer"
+                  >
+                    <X size={16} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            </aside>
+          )}
           {primaryTab === 'cong-cu' && hasRealBirthDate && (
             <div className="mx-auto max-w-[1040px] mb-4">
               <div className="vm-profile-bar">
@@ -280,7 +340,7 @@ export function EastStudioWorkspace({
               >
                 <ExtendedToolsTab
                   section={section}
-                  onChangeSection={onSelectStudioView}
+                  onChangeSection={onChangeSection ?? onSelectStudioView}
                   initialSubTab={toolSubTab}
                   activeSubTab={toolSubTab}
                   onChangeSubTab={onSelectToolSubTab}
@@ -289,6 +349,7 @@ export function EastStudioWorkspace({
                   bundleLoading={bundleLoading}
                   bundleError={bundleError}
                   onRetryBundle={onRetryBundle}
+                  readingMode={readingMode}
                   rectification={rectification}
                   rectError={rectError}
                   onRetryRectification={onRetryRectification}
@@ -333,7 +394,57 @@ export function EastStudioWorkspace({
 
           {bundle && hasRealBirthDate && primaryTab !== 'cong-cu' && (
             <div className="vm-screen-workspace">
-              {studioTier === 'plain' ? (
+              {primaryTab === 'tong-quan' ? (
+                <div
+                  data-testid="studio-overview-workspace"
+                  className="mx-auto w-full max-w-[1040px] px-1 sm:px-2 py-2"
+                >
+                  {bundle.expertReport ? (
+                    <Suspense
+                      fallback={
+                        <div className="mx-auto w-full max-w-[760px] px-4 py-8 text-sm text-[var(--ink-muted)]">
+                          Đang mở tổng quan theo năm &amp; 12 Lưu Nguyệt...
+                        </div>
+                      }
+                    >
+                      <ExpertOverviewTab
+                        bundle={bundle}
+                        birthHour={birthHour}
+                        report={bundle.expertReport}
+                        readingMode={readingMode}
+                        onSwitchToExpert={
+                          readingMode === 'plain' ? () => onChangeReadingMode('expert') : undefined
+                        }
+                        onInspectPalace={onInspectPalace}
+                        onGoToHandbook={() => onSelectStudioTier('plain')}
+                        onGoToQa={() => onSelectStudioView('hoi-chuyen-gia')}
+                        onGoToRectification={onGoToRectification}
+                        onChangeTargetYear={onChangeTargetYear}
+                      />
+                      <InlineStarRatingBar
+                        className="mt-4"
+                        chartContext={feedbackChartContext}
+                      />
+                    </Suspense>
+                  ) : (
+                    <section className="mx-auto max-w-[760px] rounded-2xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-6 space-y-3">
+                      <p className="m-0 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--astral-gold-ink)]">
+                        TỔNG QUAN THEO NĂM
+                      </p>
+                      <h2 className="m-0 font-display text-xl font-bold text-[var(--ink-deep)]">
+                        Chưa có dữ liệu báo cáo Lưu Nguyệt cho lá số này
+                      </h2>
+                      <button
+                        type="button"
+                        className="vm-btn vm-btn-primary min-h-[44px]"
+                        onClick={() => onSelectStudioTier('plain')}
+                      >
+                        Quay lại Luận giải
+                      </button>
+                    </section>
+                  )}
+                </div>
+              ) : studioTier === 'plain' ? (
                 /* TIER 1 (DEFAULT): Style A Continuous 6-Chapter Reading or DateReading */
                 <Suspense
                   fallback={<div className="mx-auto w-full max-w-[760px] px-4 py-8 text-sm text-[var(--ink-muted)]">Đang mở bản đọc dễ hiểu...</div>}
@@ -454,6 +565,15 @@ export function EastStudioWorkspace({
                       onToggleDualDiff={() => setShowDualDiff((v) => !v)}
                       onChangeTargetYear={onChangeTargetYear}
                       onSelectBranch={(b) => setSelectedBranch(b)}
+                      onOpenPoster={onOpenPoster}
+                      onOpenShare={() => setShareOpen((v) => !v)}
+                      shareOpen={shareOpen}
+                      shareMaskName={shareMaskName}
+                      copiedUrlToast={copiedUrlToast}
+                      copiedAiPromptToast={copiedAiPromptToast}
+                      onToggleShareMask={setShareMaskName}
+                      onCopyShareUrl={onCopyShareUrl}
+                      onCopyAiPrompt={onCopyAiMasterPrompt}
                       onPrint={() => window.print()}
                       onOpenXRay={xrayEnabled ? onOpenXRay : undefined}
                       onEditProfile={() => onOpenProfileDialog('edit')}

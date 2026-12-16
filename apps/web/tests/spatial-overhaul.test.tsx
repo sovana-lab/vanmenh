@@ -113,7 +113,7 @@ describe('5-Realm Spatial & Classical Typography Overhaul Regression Suite', () 
     expect(root.dataset.theme).toBe('son-mai');
   });
 
-  it('Web v1 BaziLiuyaoPanel decouples Gieo Quẻ Chu Dịch and hides bogus 1995 Bát Tự pillars when !hasBirthDate', () => {
+  it('Realm V BaziLiuyaoPanel defaults to Gieo Quẻ Lục Hào and hides bogus 1995 Bát Tự pillars when !hasBirthDate', () => {
     const bundle = createMockBundle('saigon-1968');
     const onOpenCalibration = vi.fn();
     const { container } = render(
@@ -134,11 +134,15 @@ describe('5-Realm Spatial & Classical Typography Overhaul Regression Suite', () 
       </LazyMotion>,
     );
 
-    // Web v1 hides Gieo Quẻ Chu Dịch tab and shows standalone Bát Tự panel
-    expect(screen.getByTestId('bazi-standalone-panel')).toBeTruthy();
-    expect(screen.queryByRole('tab', { name: /Gieo Quẻ Chu Dịch/i })).toBeNull();
+    // Realm V shows both segmented tabs and opens Gieo Quẻ Lục Hào cleanly without a birth date
+    const liuyaoTab = screen.getByRole('tab', { name: /Gieo Quẻ Lục Hào/i });
+    const baziTab = screen.getByRole('tab', { name: /Tứ Trụ Bát Tự/i });
+    expect(liuyaoTab.getAttribute('aria-selected')).toBe('true');
+    expect(baziTab.getAttribute('aria-selected')).toBe('false');
+    expect(container.querySelector('.vm-bazi-pillars-grid')).toBeNull();
 
-    // Without a birth date MUST NOT display fabricated Bát Tự pillars
+    // Switching to Tứ Trụ Bát Tự without a birth date MUST NOT display fabricated Bát Tự pillars
+    fireEvent.click(baziTab);
     expect(container.querySelector('.vm-bazi-pillars-grid')).toBeNull();
     expect(container.textContent).not.toContain('01/01/1995');
 

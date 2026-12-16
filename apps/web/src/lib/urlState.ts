@@ -85,14 +85,16 @@ export function parseExpertTabParam(raw: string | null): ExpertTabId | null {
     case 'tong-quan':
     case 'bat-mach':
     case 'tu-vi':
-    case 'chuyen-gia':
-    case 'sau-chuong':
-    case 'hoi-chuyen-gia':
-    case 'chon-ngay':
-    case 'gieo-que':
       return 'bat-mach';
     case 'la-so':
       return 'la-so';
+    case 'chuyen-gia':
+    case 'sau-chuong':
+      return 'chuyen-gia';
+    case 'hoi-chuyen-gia':
+      return 'hoi-chuyen-gia';
+    case 'chon-ngay':
+      return 'chon-ngay';
     case 'cong-cu':
     case 'hop-ban':
     case 'tien-ich':
@@ -100,6 +102,7 @@ export function parseExpertTabParam(raw: string | null): ExpertTabId | null {
     case 'mo-rong':
     case 'khao-gio':
     case 'bat-tu':
+    case 'gieo-que':
       return 'mo-rong';
     default:
       return null;
@@ -112,18 +115,23 @@ function resolveSingleTabParam(
 ): PrimaryTabResolution | null {
   switch (raw) {
     case 'tong-quan':
+      return {
+        primaryTab: 'tong-quan',
+        overviewSubView: subRaw === 'chuyen-gia' ? 'chuyen-gia' : 'bat-mach',
+      };
     case 'bat-mach':
     case 'tu-vi':
     case 'thien-thoi':
+      return { primaryTab: 'tong-quan', overviewSubView: 'bat-mach' };
     case 'chuyen-gia':
     case 'sau-chuong':
-    case 'hoi-chuyen-gia':
-    case 'chon-ngay':
-    case 'gieo-que':
-      // Web v1: legacy hidden tabs redirect safely to Luận giải.
-      return { primaryTab: 'tong-quan', overviewSubView: 'bat-mach' };
+      return { primaryTab: 'tong-quan', overviewSubView: 'chuyen-gia' };
     case 'la-so':
       return { primaryTab: 'la-so' };
+    case 'hoi-chuyen-gia':
+      return { primaryTab: 'cong-cu', toolSubTab: 'hoi-chuyen-gia' };
+    case 'chon-ngay':
+      return { primaryTab: 'cong-cu', toolSubTab: 'chon-ngay' };
     case 'hop-ban':
     case 'tien-ich':
       return { primaryTab: 'cong-cu', toolSubTab: 'hop-ban' };
@@ -131,18 +139,22 @@ function resolveSingleTabParam(
     case 'khao-gio':
       return { primaryTab: 'cong-cu', toolSubTab: 'khao-gio' };
     case 'bat-tu':
+    case 'gieo-que':
     case 'bazi-liuyao':
       return { primaryTab: 'cong-cu', toolSubTab: 'bazi-liuyao' };
     case 'cong-cu':
-      if (subRaw === 'hoi-chuyen-gia' || subRaw === 'chon-ngay' || subRaw === 'gieo-que') {
-        return { primaryTab: 'tong-quan', overviewSubView: 'bat-mach' };
-      }
       return {
         primaryTab: 'cong-cu',
         toolSubTab:
-          subRaw === 'hop-ban' || subRaw === 'bazi-liuyao' || subRaw === 'khao-gio'
+          subRaw === 'hoi-chuyen-gia' ||
+          subRaw === 'chon-ngay' ||
+          subRaw === 'hop-ban' ||
+          subRaw === 'bazi-liuyao' ||
+          subRaw === 'khao-gio'
             ? subRaw
-            : 'bazi-liuyao',
+            : subRaw === 'gieo-que' || subRaw === 'bat-tu'
+              ? 'bazi-liuyao'
+              : 'hoi-chuyen-gia',
       };
     default:
       return null;

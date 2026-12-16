@@ -54,6 +54,41 @@ const EastStudioWorkspace = lazy(() =>
   import('./EastStudioWorkspace').then(({ EastStudioWorkspace }) => ({ default: EastStudioWorkspace })),
 );
 
+export const DEMO_PROFILE_ID = 'demo-minh-an-1995';
+
+export function createDemoBirthProfile(): BirthProfileState {
+  return {
+    ...createBlankBirthProfile(),
+    id: DEMO_PROFILE_ID,
+    fullName: 'Lá Số Mẫu · Minh An',
+    gender: 'male',
+    year: 1995,
+    month: 6,
+    day: 15,
+    hour: 10,
+    minute: 0,
+    inputCalendarType: 'solar',
+    lunarYear: 1995,
+    lunarMonth: 5,
+    lunarDay: 18,
+    lunarIsLeapMonth: false,
+    hourCertaintyMode: 'EXACT_TIME',
+    birthTimeWindow: 'SANG',
+    birthLocation: 'Hà Nội',
+    currentLocation: 'Hà Nội',
+    calendarMode: 'VN_HISTORICAL',
+    leapMonthPolicy: 'keep',
+    lateZiPolicy: 'next-day',
+    timeMode: 'civil',
+    activeSilo: 'nam-phai',
+    hospitalVerifiedHour: false,
+    lockedShichenBranch: null,
+    hasBirthDate: true,
+    hasBirthTime: true,
+    hourOrigin: 'entered',
+  };
+}
+
 export interface EastAppProps {
   route: 'landing' | 'studio' | 'agents';
   onNavigatePath: (path: string, replace?: boolean) => void;
@@ -76,9 +111,11 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   const profileRef = useRef<BirthProfileState>(profile);
   profileRef.current = profile;
   const [hasCast, setHasCast] = useState<boolean>(initialRef.current.hasCast);
+  const [isDemoChart, setIsDemoChart] = useState<boolean>(false);
   const [destination, setDestination] = useState<Destination>(() =>
     typeof window === 'undefined' ? 'plain' : readDestination(location.search, location.hash));
-  const { primaryTab, studioTier, toolSubTab, inspectorTab, isInspectorFocused } = studioState(destination);
+  const { primaryTab, studioTier, toolSubTab, section, inspectorTab, isInspectorFocused } =
+    studioState(destination);
 
   // Interactive UI states
   const [selectedBranch, setSelectedBranch] = useState<number | null>(null);
@@ -102,7 +139,9 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   const [shareMaskName, setShareMaskName] = useState(false);
 
   const hasRealBirthDate = profile.hasBirthDate !== false;
-  const isStandaloneToolView = primaryTab === 'cong-cu' && toolSubTab === 'bazi-liuyao';
+  const activeIsDemoChart = isDemoChart && profile.id === DEMO_PROFILE_ID;
+  const isStandaloneToolView =
+    primaryTab === 'cong-cu' && (toolSubTab === 'bazi-liuyao' || toolSubTab === 'chon-ngay');
   const isAgentsRoute = route === 'agents';
   const isLandingRoute = route === 'landing';
 
@@ -127,6 +166,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   } = useEastRectification({
     profile,
     setProfile,
+    // khao-gio renders HourSourceCheck directly (contract d402219) without auto-calling /api/rectification/init
     active: false,
     onRead: openPlainReading,
   });
@@ -225,6 +265,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
 
   const handleUpdateProfile = useCallback(
     (patch: Partial<BirthProfileState>) => {
+      setIsDemoChart(false);
       setProfile((prev) => mergeBirthProfileUpdate(prev, patch));
       if (
         'year' in patch ||
@@ -247,6 +288,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
 
   const handleSelectPreset = useCallback(
     (presetProfile: BirthProfileState) => {
+      setIsDemoChart(false);
       setProfile({ ...presetProfile, hasBirthDate: true, hasBirthTime: true });
       clearRectificationState();
       setSelectedBranch(null);
@@ -255,6 +297,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   );
 
   const handleResetBlank = useCallback(() => {
+    setIsDemoChart(false);
     setProfile(createBlankBirthProfile());
     setHasCast(false);
     setBundle(null);
@@ -264,6 +307,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   }, [clearRectificationState, setBundle]);
 
   function openReadingStep(step: 2 | 3) {
+    setIsDemoChart(false);
     clearRectificationState();
     setSelectedBranch(null);
     setHasCast(true);
@@ -291,7 +335,8 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  const handleSelectToolSubTab = (tab: ToolSubTabId) => setDestination(tab === 'bazi-liuyao' ? 'bat-tu' : tab);
+  const handleSelectToolSubTab = (tab: ToolSubTabId) =>
+    selectDestination(tab === 'bazi-liuyao' ? (section === 'gieo-que' ? 'gieo-que' : 'bat-tu') : tab);
 
   const handleToggleSilo = useCallback((silo: ActiveSiloMode) => {
     setProfile((prev) => (prev.activeSilo === silo ? prev : { ...prev, activeSilo: silo }));
@@ -344,11 +389,20 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   }, [onNavigatePath]);
 
   const openStudioPage = useCallback(
-    (_demo = false) => {
+    (demo = false) => {
       sacredAudio.playWoodblockTap();
+      if (demo) {
+        clearRectificationState();
+        setProfile(createDemoBirthProfile());
+        setIsDemoChart(true);
+        setSelectedBranch(null);
+        setHasCast(true);
+        setDestination('plain');
+        setPalaceDrawerNonce(0);
+      }
       onNavigatePath(EAST_STUDIO_PATH);
     },
-    [onNavigatePath],
+    [clearRectificationState, onNavigatePath],
   );
 
   const isInvariantBundle = Boolean(
@@ -360,6 +414,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   );
 
   function handleCommitProfileDialog(next: BirthProfileState, step: 2 | 3) {
+    setIsDemoChart(false);
     setProfile(next);
     openReadingStep(step);
   }
@@ -372,15 +427,8 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
   function selectDestination(view: Destination) {
     sacredAudio.playWoodblockTap();
     const safeView: Destination =
-      view === 'chon-ngay' ||
-      view === 'hoi-chuyen-gia' ||
-      view === 'gieo-que' ||
-      view === 'sau-chuong' ||
-      view === 'tong-quan' ||
-      view === 'cung'
-        ? 'plain'
-        : view;
-    const standalone = safeView === 'bat-tu';
+      view === 'sau-chuong' || view === 'cung' ? 'plain' : view;
+    const standalone = safeView === 'bat-tu' || safeView === 'gieo-que' || safeView === 'chon-ngay';
     setHasCast(hasRealBirthDate || standalone);
     setDestination(safeView);
     setPalaceDrawerNonce(0);
@@ -445,17 +493,20 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
             onNavigateHome={navigateHome}
             onOpenWest={onOpenWest}
             onOpenGlossary={handleOpenGlossary}
+            onOpenShare={bundle ? () => setShareOpen(true) : undefined}
+            onOpenPoster={bundle ? () => setIsPosterOpen(true) : undefined}
             onSelectView={handleSelectStudioView}
             onSelectMobileTab={handleSelectMobileTab}
             onNewProfile={() => setProfileDialogMode('new')}
             onEditProfile={() => setProfileDialogMode('edit')}
             onOpenSavedModal={() => setIsSavedOpen(true)}
             onLoadSavedProfile={(loaded) => {
+              setIsDemoChart(false);
               clearRectificationState();
               setProfile(loaded);
               setSelectedBranch(null);
               setHasCast(true);
-            openPlainReading();
+              openPlainReading();
             }}
           >
             {showStudioOnboarding ? (
@@ -480,11 +531,13 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
             <Suspense fallback={<p role="status" className="p-6 text-sm">Đang mở bàn đọc…</p>}>
             <EastStudioWorkspace
               isDesktop={isDesktop}
+              isDemoChart={activeIsDemoChart}
               primaryTab={primaryTab}
               studioTier={studioTier}
               onSelectStudioTier={handleSelectStudioTier}
               onSelectStudioView={handleSelectStudioView}
-              section={destination === 'bat-tu' ? 'bat-tu' : undefined}
+              section={section}
+              onChangeSection={selectDestination}
               toolSubTab={toolSubTab}
               hasRealBirthDate={hasRealBirthDate}
               isInvariantBundle={isInvariantBundle}
@@ -579,16 +632,23 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
             onOpenAgents={openAgentsPage}
             onOpenStudio={openStudioPage}
             onOpenSavedProfiles={() => setIsSavedOpen(true)}
-            onOpenHopBan={() => setIsHopBanOpen(true)}
+            onOpenHopBan={() => {
+              sacredAudio.playWoodblockTap();
+              setIsHopBanOpen(true);
+            }}
             onOpenMethodology={() => setIsMethodologyOpen(true)}
             onOpenGieoQue={() => {
               sacredAudio.playWoodblockTap();
-              setDestination('plain');
+              setHasCast(true);
+              setDestination('gieo-que');
+              setPalaceDrawerNonce(0);
               onNavigatePath(EAST_STUDIO_PATH);
             }}
             onOpenTrachNhat={() => {
               sacredAudio.playWoodblockTap();
-              setDestination('plain');
+              setHasCast(true);
+              setDestination('chon-ngay');
+              setPalaceDrawerNonce(0);
               onNavigatePath(EAST_STUDIO_PATH);
             }}
             onUpdateProfile={handleUpdateProfile}
@@ -636,6 +696,7 @@ export function EastApp({ route, onNavigatePath, onOpenWest }: EastAppProps) {
           setIsGlossaryOpen={setIsGlossaryOpen}
           feedbackChartContext={feedbackChartContext}
           onLoadSavedProfile={(loaded) => {
+            setIsDemoChart(false);
             clearRectificationState();
             setProfile(loaded);
             setSelectedBranch(null);

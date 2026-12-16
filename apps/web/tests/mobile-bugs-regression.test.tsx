@@ -171,7 +171,7 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     expect(container.textContent).not.toContain('0834310806');
   });
 
-  it('redirects legacy ?tab=tong-quan safely to Style A PlainReadingView without mounting hidden LiveReadingInspector', async () => {
+  it('renders live ExpertOverviewTab for ?tab=tong-quan without mounting hidden LiveReadingInspector', async () => {
     const bundle = createMockBundleWithExpert();
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
@@ -187,11 +187,11 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     const hashUrl = serializeProfileToUrl(DEMO_PRESETS[0]!.profile, 3, { realm: mapExpertTabToRealm('bat-mach') });
     window.history.replaceState(null, '', '/vi/east?tab=tong-quan' + new URL(hashUrl).hash);
     render(<App />);
-    await screen.findByTestId('plain-reading-view', {}, { timeout: 10_000 });
+    await screen.findByTestId('studio-overview-workspace', {}, { timeout: 10_000 });
+    expect(await screen.findByTestId('annual-focus-section', {}, { timeout: 10_000 })).toBeTruthy();
 
-    // Web v1 hides legacy 6 Chương Sâu LiveReadingInspector in default DOM
+    // Live overview renders without mounting legacy LiveReadingInspector or modal dialogs
     expect(screen.queryByTestId('reading-inspector')).toBeNull();
-    expect(screen.queryByTestId('annual-focus-section')).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
   }, 15_000);
 
@@ -364,11 +364,11 @@ describe('Mobile Critical Bug Regression Suite (LazyMotion freeze, VietQR modal,
     expect(certGroup?.className).toContain('grid-cols-3');
     expect(certGroup?.className).not.toContain('grid-cols-1');
 
-    // Web v1 redirects legacy /vi/east?realm=gieo-que safely without disclosing an invented 1995 birth date.
+    // Standalone /vi/east?realm=gieo-que opens Gieo Quẻ Lục Hào without disclosing an invented 1995 birth date.
     cleanup();
     window.history.replaceState(null, '', '/vi/east?realm=gieo-que');
     render(<App />);
-    await screen.findByLabelText(/Họ và tên/i, {}, { timeout: 5000 });
+    await screen.findByLabelText(/Câu hỏi muốn gieo quẻ/i, {}, { timeout: 5000 });
     expect(document.body.textContent).not.toContain('01/01/1995');
     expect(document.body.textContent).not.toContain('Lá Số Cá Nhân');
     expect(screen.queryByTestId('astrolabe-grid')).toBeNull();

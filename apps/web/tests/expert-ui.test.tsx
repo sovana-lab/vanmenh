@@ -667,7 +667,7 @@ describe('Mobile-First Expert Reading UI Suite', () => {
     );
     render(<ExpertQaTab profile={DEMO_PRESETS[0]!.profile} report={report} bundle={bundle} onInspectPalace={vi.fn()} />);
     expect(screen.queryByTestId('ai-thay-so-card')).toBeNull();
-    fireEvent.click(screen.getByText('Hỏi AI (tùy chọn)'));
+    fireEvent.click(screen.getByText('Mở rộng cùng AI Thầy Số'));
     const topic = await screen.findByRole('button', { name: 'Hạn năm & Hạn tháng' });
     fireEvent.click(topic);
     expect(topic.getAttribute('aria-pressed')).toBe('true');
