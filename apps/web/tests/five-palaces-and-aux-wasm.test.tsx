@@ -20,6 +20,40 @@ import type {
 const FORBIDDEN_TOKENS_RE =
   /chết|tử vong|sống lâu|giảm thọ|tuổi thọ|sớm khắc|hình khắc|tai nạn|tai họa|bệnh tật|cố tật|hình ngục|tù tội|kiện tụng|kiện cáo|con nuôi|dị bào|vợ lẽ|ngoại tình|bất hiếu|du đãng|\bthần đồng\b|ba trai|hai gái|năm con|bốn con|ba con|hai con|một con|trai–gái|sinh con|vô sinh|sẩy thai|sinh non|dị tật|ly hôn|mồ côi|ác thú|ám hại|gươm đao|súng đạn|tuyệt dòng|chôn cất|phá tán|bòn của|gian giảo|tự sát|ung thư/i;
 
+const EXTRA_SAFETY_TOKENS_RE =
+  /hiếm con|muộn con|khó nuôi|tuyệt tự|phế nhân|tàn tật|ác bệnh|hình thương|không có anh chị em|chết non|quý tử|đông con|ít con/i;
+
+const BRANCHES_VI = [
+  'Tý',
+  'Sửu',
+  'Dần',
+  'Mão',
+  'Thìn',
+  'Tỵ',
+  'Ngọ',
+  'Mùi',
+  'Thân',
+  'Dậu',
+  'Tuất',
+  'Hợi',
+] as const;
+
+const NEW_WAVE3_SECTIONS = [
+  'II.5.2.11',
+  'II.5.2.13',
+  'II.5.2.25',
+  'II.9.2.5',
+  'II.10.11',
+  'II.10.13',
+  'II.10.22',
+  'II.13.3.11',
+  'II.13.3.13',
+  'II.13.3.24',
+  'II.15.2.11',
+  'II.15.2.13',
+  'II.15.2.21',
+] as const;
+
 const FIVE_PALACES: readonly FivePalaceName[] = [
   'Phụ Mẫu',
   'Nô Bộc',
@@ -123,19 +157,36 @@ function cloneWithPalaceOverride(
   );
   if (idx < 0) throw new Error(`Missing palace ${targetPalaceName}`);
   const updated = updater(nextSheet.palacesByBranch[idx]!);
-  nextSheet.palacesByBranch[idx] = updated;
+  const nextIdx = updated.branchIndex;
+  if (nextIdx < 0 || nextIdx >= nextSheet.palacesByBranch.length) {
+    throw new Error(`Invalid branchIndex ${nextIdx} for ${targetPalaceName}`);
+  }
+  if (nextIdx !== idx) {
+    const displaced = nextSheet.palacesByBranch[nextIdx]!;
+    nextSheet.palacesByBranch[idx] = {
+      ...displaced,
+      branchIndex: idx,
+      branchVi: BRANCHES_VI[idx]!,
+    };
+  }
+  nextSheet.palacesByBranch[nextIdx] = updated;
   return { sheet: nextSheet, palace: updated };
 }
 
 describe('Five Non-Default Palaces Tân Biên Readings & Auxiliary Scope Verification (Real WASM + DOM)', () => {
-  it('enforces catalog safety invariants: 194 rules across 93 safe sections, zero II.11/bi_chan/forbidden tokens', () => {
-    expect(FIVE_PALACES_RULE_CATALOG.length).toBe(194);
+  it('enforces catalog safety invariants: 225 rules across 106 safe sections, zero duplicates/II.11/bi_chan/forbidden tokens', () => {
+    expect(FIVE_PALACES_RULE_CATALOG.length).toBe(225);
     const uniqueIds = new Set(FIVE_PALACES_RULE_CATALOG.map((r) => r.id));
     expect(uniqueIds.size).toBe(FIVE_PALACES_RULE_CATALOG.length);
 
     const uniqueSections = new Set(FIVE_PALACES_RULE_CATALOG.map((r) => r.section));
-    expect(uniqueSections.size).toBe(93);
+    expect(uniqueSections.size).toBe(106);
+    for (const sec of NEW_WAVE3_SECTIONS) {
+      expect(uniqueSections.has(sec), `Expected section ${sec} in catalog`).toBe(true);
+    }
+    expect(uniqueSections.has('II.13.3.46')).toBe(false);
 
+    const seenMajorSlots = new Set<string>();
     const byPalace = new Map<string, number>();
     for (const r of FIVE_PALACES_RULE_CATALOG) {
       byPalace.set(r.palace, (byPalace.get(r.palace) ?? 0) + 1);
@@ -150,10 +201,24 @@ describe('Five Non-Default Palaces Tân Biên Readings & Auxiliary Scope Verific
       expect(FORBIDDEN_TOKENS_RE.test(r.meaningVi)).toBe(false);
       expect(FORBIDDEN_TOKENS_RE.test(r.practicalCueVi)).toBe(false);
       expect(FORBIDDEN_TOKENS_RE.test(r.flipVi)).toBe(false);
+      if (r.palace === 'Tử Tức' || r.palace === 'Huynh Đệ') {
+        expect(EXTRA_SAFETY_TOKENS_RE.test(r.term)).toBe(false);
+        expect(EXTRA_SAFETY_TOKENS_RE.test(r.meaningVi)).toBe(false);
+        expect(EXTRA_SAFETY_TOKENS_RE.test(r.practicalCueVi)).toBe(false);
+        expect(EXTRA_SAFETY_TOKENS_RE.test(r.flipVi)).toBe(false);
+      }
+      if (r.kind === 'solo' || r.kind === 'pair') {
+        const starKey = [...r.stars].sort().join('+');
+        for (const br of r.branches ?? ['*']) {
+          const slot = `${r.palace}|${r.kind}|${starKey}|${br}`;
+          expect(seenMajorSlots.has(slot), `Duplicate major slot ${slot} on ${r.id}`).toBe(false);
+          seenMajorSlots.add(slot);
+        }
+      }
     }
 
     for (const p of FIVE_PALACES) {
-      expect(byPalace.get(p) ?? 0).toBeGreaterThanOrEqual(5);
+      expect(byPalace.get(p) ?? 0).toBeGreaterThanOrEqual(6);
     }
 
     // Auxiliary rules safety guard
@@ -165,6 +230,7 @@ describe('Five Non-Default Palaces Tân Biên Readings & Auxiliary Scope Verific
     const hitsByPalace = new Map<FivePalaceName, Set<string>>(
       FIVE_PALACES.map((p) => [p, new Set<string>()]),
     );
+    const hitSections = new Set<string>();
     const auxTpSectionsHit = new Set<string>();
     let totalNotesEvaluated = 0;
 
@@ -190,6 +256,7 @@ describe('Five Non-Default Palaces Tân Biên Readings & Auxiliary Scope Verific
         for (const note of notes) {
           totalNotesEvaluated++;
           hitsByPalace.get(palaceName)!.add(note.id);
+          hitSections.add(note.section);
           expect(note.palace).toBe(palaceName);
           expect(note.sourceVi).toMatch(/^Tử Vi Đẩu Số Tân Biên, phần II, mục /);
           expect(note.placementVi.length).toBeGreaterThan(10);
@@ -234,6 +301,9 @@ describe('Five Non-Default Palaces Tân Biên Readings & Auxiliary Scope Verific
     expect(totalNotesEvaluated).toBeGreaterThan(300);
     for (const p of FIVE_PALACES) {
       expect(hitsByPalace.get(p)!.size, `Expected positive matches in ${p}`).toBeGreaterThanOrEqual(4);
+    }
+    for (const sec of NEW_WAVE3_SECTIONS) {
+      expect(hitSections.has(sec), `Expected organic real-WASM hit for ${sec}`).toBe(true);
     }
     expect(auxTpSectionsHit.size).toBeGreaterThanOrEqual(8);
   }, 60000);
@@ -335,6 +405,62 @@ describe('Five Non-Default Palaces Tân Biên Readings & Auxiliary Scope Verific
     expect(fivePalacesSourceReadings(tdSunMoonTuan.palace, tdSunMoonTuan.sheet).map((n) => n.id)).toEqual([
       'TB-II.10.5-nhat-nguyet-tuan-ky',
     ]);
+
+    // CodeRabbit [09]: Kình Dương MUST reject exc BEFORE evaluating Tuần/Triệt/Hóa Kỵ
+    const tdSunMoonTriet = cloneWithPalaceOverride(tdSunMoonClean.sheet, 'Thiên Di', (p) => ({
+      ...p,
+      trietLo: true,
+    }));
+    expect(fivePalacesSourceReadings(tdSunMoonTriet.palace, tdSunMoonTriet.sheet).map((n) => n.id)).toEqual([
+      'TB-II.10.5-nhat-nguyet-tuan-ky',
+    ]);
+    for (const excPatch of [
+      { trietLo: true },
+      { tuanTrung: true },
+      { minorStars: [makeStar('Văn Khúc', false, { sihuaTransform: 'Hóa Kỵ' })] },
+    ] as Partial<WebPalaceViewModel>[]) {
+      const blockedByKinh = cloneWithPalaceOverride(tdSunMoonClean.sheet, 'Thiên Di', (p) => ({
+        ...p,
+        ...excPatch,
+        minorStars: [...(excPatch.minorStars ?? []), makeStar('Kình Dương', false)],
+      }));
+      expect(fivePalacesSourceReadings(blockedByKinh.palace, blockedByKinh.sheet)).toEqual([]);
+    }
+
+    // CodeRabbit [12]: Phụ Mẫu Xương–Khúc (II.5.2.18) rejects ALL 6 sát tinh
+    const pmXuongKhuc = cloneWithPalaceOverride(baseSheet, 'Phụ Mẫu', (p) => ({
+      ...p,
+      voChinhDieu: true,
+      tuanTrung: false,
+      trietLo: false,
+      majorStars: [],
+      minorStars: [makeStar('Văn Xương', false), makeStar('Văn Khúc', false)],
+      trangSinhLabel: 'Đế Vượng',
+      thaiTueLabel: 'Thiếu Dương',
+      bacSyLabel: 'Bác Sỹ',
+    }));
+    expect(fivePalacesSourceReadings(pmXuongKhuc.palace, pmXuongKhuc.sheet).map((n) => n.id)).toEqual([
+      'TB-II.5.2.18-xuong-khuc',
+    ]);
+    for (const satStar of ['Kình Dương', 'Đà La', 'Hỏa Tinh', 'Linh Tinh', 'Địa Không', 'Địa Kiếp']) {
+      const blockedSat = cloneWithPalaceOverride(pmXuongKhuc.sheet, 'Phụ Mẫu', (p) => ({
+        ...p,
+        minorStars: [...p.minorStars, makeStar(satStar, false)],
+      }));
+      expect(
+        fivePalacesSourceReadings(blockedSat.palace, blockedSat.sheet).map((n) => n.id),
+        `${satStar} must block TB-II.5.2.18-xuong-khuc`,
+      ).not.toContain('TB-II.5.2.18-xuong-khuc');
+    }
+
+    // CodeRabbit [21]: cloneWithPalaceOverride preserves branch-indexed palacesByBranch contract
+    for (const sample of [tdTy, tdHoi, tdNgo, pmClean, tdSunMoonClean]) {
+      expect(sample.sheet.palacesByBranch[sample.palace.branchIndex]).toBe(sample.palace);
+      sample.sheet.palacesByBranch.forEach((palaceAtBranch, branchIdx) => {
+        expect(palaceAtBranch.branchIndex).toBe(branchIdx);
+        expect(palaceAtBranch.branchVi).toBe(BRANCHES_VI[branchIdx]);
+      });
+    }
 
     // (d) Companion flip: Huynh Đệ II.15.2.35 (Tử–Tả–Hữu) vs II.15.2.36 (+Tang Môn)
     const hdClean = cloneWithPalaceOverride(baseSheet, 'Huynh Đệ', (p) => ({
@@ -468,6 +594,237 @@ describe('Five Non-Default Palaces Tân Biên Readings & Auxiliary Scope Verific
     expect(nbNotes.find((n) => n.id === 'TB-II.9.2.3-loc-ton')?.toanThuNoteVi).toContain('Toàn Thư');
   });
 
+  it('verifies all 13 new Wave 3 sections (Thiên Tướng, Thất Sát, Hóa Kỵ across 5 palaces) with counterfactual flips', () => {
+    const baseSheet = computeSheet({ year: 1990, month: 5, day: 15, hour: 10, gender: 'male' });
+
+    const makeCleanPalace = (
+      palaceName: FivePalaceName,
+      branchVi: (typeof BRANCHES_VI)[number],
+      majors: WebStarViewModel[],
+      minors: WebStarViewModel[] = [],
+      extra?: Partial<WebPalaceViewModel>,
+    ) => {
+      const branchIndex = BRANCHES_VI.indexOf(branchVi);
+      return cloneWithPalaceOverride(baseSheet, palaceName, (p) => ({
+        ...p,
+        branchIndex,
+        branchVi,
+        voChinhDieu: majors.length === 0,
+        tuanTrung: false,
+        trietLo: false,
+        majorStars: majors,
+        minorStars: minors,
+        trangSinhLabel: 'Đế Vượng',
+        thaiTueLabel: 'Thiếu Dương',
+        bacSyLabel: 'Bác Sỹ',
+        ...extra,
+      }));
+    };
+
+    const expectExact = (
+      palaceName: FivePalaceName,
+      branchVi: (typeof BRANCHES_VI)[number],
+      majors: WebStarViewModel[],
+      expectedIds: string[],
+      minors: WebStarViewModel[] = [],
+    ) => {
+      const { sheet, palace } = makeCleanPalace(palaceName, branchVi, majors, minors);
+      const notes = fivePalacesSourceReadings(palace, sheet);
+      expect(notes.map((n) => n.id)).toEqual(expectedIds);
+      for (const n of notes) {
+        for (const f of [n.term, n.placementVi, n.meaningVi, n.practicalCueVi, n.flipConditionVi, n.sourceVi, n.toanThuNoteVi ?? '']) {
+          expect(FORBIDDEN_TOKENS_RE.test(f), `Forbidden token in ${n.id}: ${f}`).toBe(false);
+          if (palaceName === 'Tử Tức' || palaceName === 'Huynh Đệ') {
+            expect(EXTRA_SAFETY_TOKENS_RE.test(f), `Extra safety token in ${n.id}: ${f}`).toBe(false);
+          }
+        }
+      }
+      return notes;
+    };
+
+    // 1) Phụ Mẫu: II.5.2.11 Thiên Tướng, II.5.2.13 Thất Sát, II.5.2.25 Hóa Kỵ
+    expectExact('Phụ Mẫu', 'Tỵ', [makeStar('Thiên Tướng', true, { brightness: 'Đắc' })], ['TB-II.5.2.11-tuong-dac']);
+    expectExact('Phụ Mẫu', 'Mão', [makeStar('Thiên Tướng', true, { brightness: 'Hãm' })], ['TB-II.5.2.11-tuong-ham']);
+    expectExact('Phụ Mẫu', 'Dần', [makeStar('Thất Sát', true, { brightness: 'Miếu' })], ['TB-II.5.2.13-sat-dan-than']);
+    expectExact('Phụ Mẫu', 'Tý', [makeStar('Thất Sát', true, { brightness: 'Vượng' })], ['TB-II.5.2.13-sat-ty-ngo']);
+    expectExact('Phụ Mẫu', 'Thìn', [makeStar('Thất Sát', true, { brightness: 'Hãm' })], ['TB-II.5.2.13-sat-thin-tuat']);
+
+    // II.5.2.25 positive exception Nhật–Nguyệt Sửu/Mùi + Hóa Kỵ vs general Hóa Kỵ
+    const pmKyExcNotes = expectExact(
+      'Phụ Mẫu',
+      'Sửu',
+      [
+        makeStar('Thái Dương', true, { brightness: 'Đắc', sihuaTransform: 'Hóa Kỵ' }),
+        makeStar('Thái Âm', true, { brightness: 'Đắc' }),
+      ],
+      ['TB-II.5.2.25-ky-nhat-nguyet'],
+    );
+    expect(pmKyExcNotes[0]!.flipConditionVi).toContain('Kình Dương');
+    expect(pmKyExcNotes[0]!.flipConditionVi).not.toMatch(/nếu cung gặp[^;]*Hóa Kỵ/);
+    expectExact(
+      'Phụ Mẫu',
+      'Sửu',
+      [
+        makeStar('Thái Dương', true, { brightness: 'Đắc', sihuaTransform: 'Hóa Kỵ' }),
+        makeStar('Thái Âm', true, { brightness: 'Đắc' }),
+      ],
+      [],
+      [makeStar('Kình Dương', false)],
+    );
+    expectExact(
+      'Phụ Mẫu',
+      'Tý',
+      [makeStar('Cự Môn', true, { brightness: 'Vượng', sihuaTransform: 'Hóa Kỵ' })],
+      ['TB-II.5.2.25-hoa-ky'],
+    );
+    // Xương/Khúc longevity clause excluded cleanly
+    expectExact(
+      'Phụ Mẫu',
+      'Tý',
+      [makeStar('Cự Môn', true, { brightness: 'Vượng', sihuaTransform: 'Hóa Kỵ' })],
+      [],
+      [makeStar('Văn Xương', false)],
+    );
+
+    // 2) Nô Bộc: II.9.2.5 Hóa Kỵ (blocked by Kình Dương / Đà La / Tuần / Triệt)
+    expectExact(
+      'Nô Bộc',
+      'Tý',
+      [makeStar('Cự Môn', true, { brightness: 'Vượng', sihuaTransform: 'Hóa Kỵ' })],
+      ['TB-II.9.2.5-hoa-ky'],
+    );
+    expectExact(
+      'Nô Bộc',
+      'Tý',
+      [makeStar('Cự Môn', true, { brightness: 'Vượng', sihuaTransform: 'Hóa Kỵ' })],
+      [],
+      [makeStar('Đà La', false)],
+    );
+    expectExact(
+      'Nô Bộc',
+      'Tý',
+      [makeStar('Cự Môn', true, { brightness: 'Vượng', sihuaTransform: 'Hóa Kỵ' })],
+      [],
+      [makeStar('Kình Dương', false)],
+    );
+    const nbAliasKy = makeCleanPalace(
+      'Nô Bộc',
+      'Tý',
+      [makeStar('Cự Môn', true, { brightness: 'Vượng', sihuaTransform: 'Hóa Kỵ' })],
+      [],
+      { palaceName: 'Giao Hữu' },
+    );
+    expect(fivePalacesSourceReadings(nbAliasKy.palace, nbAliasKy.sheet).map((n) => n.id)).toEqual([
+      'TB-II.9.2.5-hoa-ky',
+    ]);
+
+    // 3) Thiên Di: II.10.11 Thiên Tướng, II.10.13 Thất Sát, II.10.22 Hóa Kỵ
+    expectExact('Thiên Di', 'Hợi', [makeStar('Thiên Tướng', true, { brightness: 'Đắc' })], ['TB-II.10.11-tuong-dac']);
+    expectExact('Thiên Di', 'Dậu', [makeStar('Thiên Tướng', true, { brightness: 'Hãm' })], ['TB-II.10.11-tuong-ham']);
+    const tdTuongTuan = makeCleanPalace('Thiên Di', 'Hợi', [makeStar('Thiên Tướng', true, { brightness: 'Đắc' })], [], {
+      tuanTrung: true,
+    });
+    expect(fivePalacesSourceReadings(tdTuongTuan.palace, tdTuongTuan.sheet)).toEqual([]);
+    expectExact('Thiên Di', 'Thân', [makeStar('Thất Sát', true, { brightness: 'Miếu' })], ['TB-II.10.13-sat-dan-than']);
+    expectExact('Thiên Di', 'Ngọ', [makeStar('Thất Sát', true, { brightness: 'Vượng' })], ['TB-II.10.13-sat-ty-ngo']);
+    expectExact('Thiên Di', 'Tuất', [makeStar('Thất Sát', true, { brightness: 'Hãm' })], ['TB-II.10.13-sat-thin-tuat']);
+    expectExact(
+      'Thiên Di',
+      'Dần',
+      [makeStar('Liêm Trinh', true, { brightness: 'Vượng', sihuaTransform: 'Hóa Kỵ' })],
+      ['TB-II.10.22-hoa-ky'],
+    );
+    // Avoid overlap with 10.5 Nhật–Nguyệt–Kỵ & 10.30 Tuế–Đà–Kỵ
+    expectExact(
+      'Thiên Di',
+      'Mùi',
+      [
+        makeStar('Thái Dương', true, { brightness: 'Đắc', sihuaTransform: 'Hóa Kỵ' }),
+        makeStar('Thái Âm', true, { brightness: 'Đắc' }),
+      ],
+      ['TB-II.10.5-nhat-nguyet-tuan-ky'],
+    );
+    expectExact(
+      'Thiên Di',
+      'Dần',
+      [makeStar('Liêm Trinh', true, { brightness: 'Vượng', sihuaTransform: 'Hóa Kỵ' })],
+      ['TB-II.10.30-tue-da-ky'],
+      [makeStar('Thái Tuế', false), makeStar('Đà La', false)],
+    );
+
+    // 4) Tử Tức: II.13.3.11 Thiên Tướng, II.13.3.13 Thất Sát, II.13.3.24 Hóa Kỵ
+    expectExact('Tử Tức', 'Sửu', [makeStar('Thiên Tướng', true, { brightness: 'Đắc' })], ['TB-II.13.3.11-tuong-dac']);
+    expectExact('Tử Tức', 'Mão', [makeStar('Thiên Tướng', true, { brightness: 'Hãm' })], ['TB-II.13.3.11-tuong-ham']);
+    expectExact(
+      'Tử Tức',
+      'Dần',
+      [makeStar('Vũ Khúc', true, { brightness: 'Đắc' }), makeStar('Thiên Tướng', true, { brightness: 'Đắc' })],
+      ['TB-II.13.3.11-vu-tuong'],
+    );
+    expectExact('Tử Tức', 'Dần', [makeStar('Thất Sát', true, { brightness: 'Miếu' })], ['TB-II.13.3.13-sat-dan-than']);
+    expectExact('Tử Tức', 'Tý', [makeStar('Thất Sát', true, { brightness: 'Vượng' })], ['TB-II.13.3.13-sat-ty-ngo']);
+    expectExact('Tử Tức', 'Thìn', [makeStar('Thất Sát', true, { brightness: 'Hãm' })], ['TB-II.13.3.13-sat-thin-tuat']);
+    expectExact(
+      'Tử Tức',
+      'Sửu',
+      [makeStar('Liêm Trinh', true, { brightness: 'Lợi' }), makeStar('Thất Sát', true, { brightness: 'Đắc' })],
+      ['TB-II.13.3.13-liem-sat'],
+    );
+    expectExact(
+      'Tử Tức',
+      'Mão',
+      [makeStar('Vũ Khúc', true, { brightness: 'Bình' }), makeStar('Thất Sát', true, { brightness: 'Đắc' })],
+      ['TB-II.13.3.13-vu-sat'],
+    );
+    expectExact(
+      'Tử Tức',
+      'Tý',
+      [makeStar('Thiên Đồng', true, { brightness: 'Vượng', sihuaTransform: 'Hóa Kỵ' })],
+      ['TB-II.13.3.24-hoa-ky'],
+    );
+    const ttKyBlocked = makeCleanPalace(
+      'Tử Tức',
+      'Tý',
+      [makeStar('Thiên Đồng', true, { brightness: 'Vượng', sihuaTransform: 'Hóa Kỵ' })],
+      [],
+      { tuanTrung: true },
+    );
+    expect(fivePalacesSourceReadings(ttKyBlocked.palace, ttKyBlocked.sheet)).toEqual([]);
+
+    // 5) Huynh Đệ: II.15.2.11 Thiên Tướng, II.15.2.13 Thất Sát, II.15.2.21 Hóa Kỵ
+    expectExact('Huynh Đệ', 'Mùi', [makeStar('Thiên Tướng', true, { brightness: 'Đắc' })], ['TB-II.15.2.11-tuong-dac']);
+    expectExact('Huynh Đệ', 'Dậu', [makeStar('Thiên Tướng', true, { brightness: 'Hãm' })], ['TB-II.15.2.11-tuong-ham']);
+    expectExact(
+      'Huynh Đệ',
+      'Thân',
+      [makeStar('Vũ Khúc', true, { brightness: 'Đắc' }), makeStar('Thiên Tướng', true, { brightness: 'Đắc' })],
+      ['TB-II.15.2.11-vu-tuong'],
+    );
+    expectExact('Huynh Đệ', 'Thân', [makeStar('Thất Sát', true, { brightness: 'Miếu' })], ['TB-II.15.2.13-sat-dan-than']);
+    expectExact('Huynh Đệ', 'Ngọ', [makeStar('Thất Sát', true, { brightness: 'Vượng' })], ['TB-II.15.2.13-sat-ty-ngo']);
+    expectExact('Huynh Đệ', 'Tuất', [makeStar('Thất Sát', true, { brightness: 'Hãm' })], ['TB-II.15.2.13-sat-thin-tuat']);
+    expectExact(
+      'Huynh Đệ',
+      'Dậu',
+      [makeStar('Vũ Khúc', true, { brightness: 'Bình' }), makeStar('Thất Sát', true, { brightness: 'Đắc' })],
+      ['TB-II.15.2.13-vu-sat'],
+    );
+    expectExact(
+      'Huynh Đệ',
+      'Tý',
+      [makeStar('Thiên Đồng', true, { brightness: 'Vượng', sihuaTransform: 'Hóa Kỵ' })],
+      ['TB-II.15.2.21-hoa-ky'],
+    );
+    const hdKyBlocked = makeCleanPalace(
+      'Huynh Đệ',
+      'Tý',
+      [makeStar('Thiên Đồng', true, { brightness: 'Vượng', sihuaTransform: 'Hóa Kỵ' })],
+      [],
+      { trietLo: true },
+    );
+    expect(fivePalacesSourceReadings(hdKyBlocked.palace, hdKyBlocked.sheet)).toEqual([]);
+  });
+
   it('renders data-testid="palace-grounded-tan-bien" in PalaceDetailContent with >=44px summary, collapsible details, and excludes Tật Ách', () => {
     const baseSheet = computeSheet({ year: 1990, month: 5, day: 15, hour: 10, gender: 'male' });
 
@@ -511,6 +868,51 @@ describe('Five Non-Default Palaces Tân Biên Readings & Auxiliary Scope Verific
       'chỉ áp dụng riêng trên hệ Nam Phái',
     );
     expect(abstainSection.querySelectorAll('[data-rule-id]')).toHaveLength(0);
+    cleanup();
+
+    // DOM verification on newly integrated Wave 3 rules (Phụ Mẫu II.5.2.25 Nhật–Nguyệt–Kỵ & Tử Tức II.13.3.13)
+    const pmKyDom = cloneWithPalaceOverride(baseSheet, 'Phụ Mẫu', (p) => ({
+      ...p,
+      branchIndex: 1,
+      branchVi: 'Sửu',
+      voChinhDieu: false,
+      tuanTrung: false,
+      trietLo: false,
+      majorStars: [
+        makeStar('Thái Dương', true, { brightness: 'Đắc', sihuaTransform: 'Hóa Kỵ' }),
+        makeStar('Thái Âm', true, { brightness: 'Đắc' }),
+      ],
+      minorStars: [],
+      trangSinhLabel: 'Đế Vượng',
+      thaiTueLabel: 'Thiếu Dương',
+      bacSyLabel: 'Bác Sỹ',
+    }));
+    render(<PalaceDetailContent palace={pmKyDom.palace} sheet={pmKyDom.sheet} readingMode="plain" />);
+    const pmKySection = screen.getByTestId('palace-grounded-tan-bien');
+    expect(pmKySection.querySelector('[data-rule-id="TB-II.5.2.25-ky-nhat-nguyet"]')).not.toBeNull();
+    expect(pmKySection.textContent).toContain('mục 5.2.25');
+    expect(FORBIDDEN_TOKENS_RE.test(pmKySection.textContent ?? '')).toBe(false);
+    cleanup();
+
+    const ttSatDom = cloneWithPalaceOverride(baseSheet, 'Tử Tức', (p) => ({
+      ...p,
+      branchIndex: 2,
+      branchVi: 'Dần',
+      voChinhDieu: false,
+      tuanTrung: false,
+      trietLo: false,
+      majorStars: [makeStar('Thất Sát', true, { brightness: 'Miếu' })],
+      minorStars: [],
+      trangSinhLabel: 'Đế Vượng',
+      thaiTueLabel: 'Thiếu Dương',
+      bacSyLabel: 'Bác Sỹ',
+    }));
+    render(<PalaceDetailContent palace={ttSatDom.palace} sheet={ttSatDom.sheet} readingMode="plain" />);
+    const ttSatSection = screen.getByTestId('palace-grounded-tan-bien');
+    expect(ttSatSection.querySelector('[data-rule-id="TB-II.13.3.13-sat-dan-than"]')).not.toBeNull();
+    expect(ttSatSection.textContent).toContain('mục 13.3.13');
+    expect(FORBIDDEN_TOKENS_RE.test(ttSatSection.textContent ?? '')).toBe(false);
+    expect(EXTRA_SAFETY_TOKENS_RE.test(ttSatSection.textContent ?? '')).toBe(false);
     cleanup();
   });
 });

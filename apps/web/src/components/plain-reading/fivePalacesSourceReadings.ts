@@ -98,7 +98,7 @@ const TOAN_THU_NOTES = {
 
 export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
   // =========================================================================
-  // 1. PHỤ MẪU (II.5) — 23 safe sections, 56 verified rules
+  // 1. PHỤ MẪU (II.5) — 26 safe sections, 63 verified rules
   // =========================================================================
   {
     id: 'TB-II.5.2.1-tu-vi-ngo', palace: 'Phụ Mẫu', section: 'II.5.2.1', sourceLines: 'L7484',
@@ -380,6 +380,20 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
     ttKey: 'pm_cu',
   },
   {
+    id: 'TB-II.5.2.11-tuong-dac', palace: 'Phụ Mẫu', section: 'II.5.2.11', sourceLines: 'L7740-7745',
+    kind: 'solo', stars: ['Thiên Tướng'], branches: ['Tỵ', 'Hợi', 'Sửu', 'Mùi'], term: 'Thiên Tướng đơn thủ (Tỵ, Hợi, Sửu, Mùi)',
+    meaningVi: 'Nguồn ghi nhận nền tảng vật chất cha mẹ khá ổn nhưng trong nhà dễ nảy sinh bất đồng quan điểm.',
+    practicalCueVi: 'Tôn trọng khác biệt thế hệ và trao đổi mềm mỏng thay vì giữ cái tôi khi bàn việc nhà.',
+    flipVi: 'chỉ áp dụng khi Thiên Tướng đơn thủ Đắc tại Tỵ/Hợi/Sửu/Mùi; khác với Mão/Dậu (Hãm) hoặc khi đồng cung Tử/Liêm/Vũ',
+  },
+  {
+    id: 'TB-II.5.2.11-tuong-ham', palace: 'Phụ Mẫu', section: 'II.5.2.11', sourceLines: 'L7746-7748',
+    kind: 'solo', stars: ['Thiên Tướng'], branches: ['Mão', 'Dậu'], term: 'Thiên Tướng đơn thủ (Mão, Dậu)',
+    meaningVi: 'Nguồn mô tả gia cảnh ở mức bình thường và hai thế hệ hợp giữ không gian sinh hoạt độc lập để giảm va chạm.',
+    practicalCueVi: 'Chủ động tự lập sớm đi kèm duy trì sự hỏi thăm ấm áp, chừng mực với cha mẹ.',
+    flipVi: 'chỉ áp dụng khi Thiên Tướng đơn thủ Hãm tại Mão/Dậu; khác với Tỵ/Hợi/Sửu/Mùi (Đắc)',
+  },
+  {
     id: 'TB-II.5.2.12-luong-suu-mui', palace: 'Phụ Mẫu', section: 'II.5.2.12', sourceLines: 'L7762',
     kind: 'solo', stars: ['Thiên Lương'], branches: ['Sửu', 'Mùi'], term: 'Thiên Lương đơn thủ (Sửu, Mùi)',
     meaningVi: 'Nguồn mô tả điều kiện gia đình ở mức bình thường và dễ có khác biệt quan điểm trong sinh hoạt chung.',
@@ -410,6 +424,27 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
     practicalCueVi: 'Chủ động san sẻ gánh nặng thực tế và giữ sự cảm thông với hoàn cảnh cha mẹ.',
     flipVi: 'chỉ áp dụng khi Thái Dương – Thiên Lương đồng cung Hãm tại Dậu; khác hẳn Mão (Vượng)',
     ttKey: 'pm_luong',
+  },
+  {
+    id: 'TB-II.5.2.13-sat-dan-than', palace: 'Phụ Mẫu', section: 'II.5.2.13', sourceLines: 'L7786-7793',
+    kind: 'solo', stars: ['Thất Sát'], branches: ['Dần', 'Thân'], term: 'Thất Sát đơn thủ (Dần, Thân)',
+    meaningVi: 'Nguồn ghi nhận cha mẹ có uy tín, vị thế xã hội khá tốt, song tính cách mạnh dễ tạo khác biệt quan điểm trong nhà.',
+    practicalCueVi: 'Giữ sự tôn trọng nguyên tắc của cha mẹ và trình bày ý kiến ngắn gọn, bình tĩnh.',
+    flipVi: 'chỉ áp dụng khi Thất Sát đơn thủ Miếu tại Dần/Thân; khác với Tý/Ngọ hoặc Thìn/Tuất',
+  },
+  {
+    id: 'TB-II.5.2.13-sat-ty-ngo', palace: 'Phụ Mẫu', section: 'II.5.2.13', sourceLines: 'L7794-7797',
+    kind: 'solo', stars: ['Thất Sát'], branches: ['Tý', 'Ngọ'], term: 'Thất Sát đơn thủ (Tý, Ngọ)',
+    meaningVi: 'Nguồn ghi nhận nền kinh tế gia đình tương đối ổn nhưng hoàn cảnh dễ khiến hai thế hệ sớm sống cách xa nhau.',
+    practicalCueVi: 'Duy trì nhịp hỏi thăm đều đặn và chủ động chia sẻ khi sống xa gia đình.',
+    flipVi: 'chỉ áp dụng khi Thất Sát đơn thủ Vượng tại Tý/Ngọ; khác với Dần/Thân hoặc Thìn/Tuất',
+  },
+  {
+    id: 'TB-II.5.2.13-sat-thin-tuat', palace: 'Phụ Mẫu', section: 'II.5.2.13', sourceLines: 'L7798-7804',
+    kind: 'solo', stars: ['Thất Sát'], branches: ['Thìn', 'Tuất'], term: 'Thất Sát đơn thủ (Thìn, Tuất)',
+    meaningVi: 'Nguồn lưu ý hoàn cảnh gia đình nhiều áp lực và hai thế hệ khó hợp tính khi ở chung sát nhau lâu dài.',
+    practicalCueVi: 'Xây dựng năng lực tự lập vững và giữ ranh giới sinh hoạt riêng để giảm căng thẳng.',
+    flipVi: 'chỉ áp dụng khi Thất Sát đơn thủ Hãm tại Thìn/Tuất; khác với Dần/Thân hoặc Tý/Ngọ',
   },
   {
     id: 'TB-II.5.2.14-pha-ty-ngo', palace: 'Phụ Mẫu', section: 'II.5.2.14', sourceLines: 'L7823',
@@ -444,7 +479,7 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
   },
   {
     id: 'TB-II.5.2.18-xuong-khuc', palace: 'Phụ Mẫu', section: 'II.5.2.18', sourceLines: 'L7880',
-    kind: 'aux_all', stars: ['Văn Xương', 'Văn Khúc'], term: 'Văn Xương – Văn Khúc đồng cung Phụ Mẫu',
+    kind: 'aux_all', stars: ['Văn Xương', 'Văn Khúc'], forbid: ['Đà La', 'Hỏa Tinh', 'Linh Tinh', 'Địa Không', 'Địa Kiếp'], term: 'Văn Xương – Văn Khúc đồng cung Phụ Mẫu',
     meaningVi: 'Nguồn gợi ý gia đình coi trọng học vấn, chữ nghĩa và có uy tín nhất định trong môi trường sống. Không bảo đảm chức vị.',
     practicalCueVi: 'Phát huy truyền thống học hỏi và trao đổi có lý lẽ, chừng mực trong gia đình.',
     flipVi: 'chỉ áp dụng khi Văn Xương và Văn Khúc đồng cung trực tiếp tại Phụ Mẫu (sạch sát tinh, Tuần/Triệt)',
@@ -494,6 +529,23 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
     flipVi: 'chỉ áp dụng khi Hóa Khoa gắn trên sao cư trực tiếp tại Phụ Mẫu (không gặp Tuần/Triệt/Kình/Hóa Kỵ)',
   },
   {
+    id: 'TB-II.5.2.25-ky-nhat-nguyet', palace: 'Phụ Mẫu', section: 'II.5.2.25', sourceLines: 'L7920',
+    kind: 'aux_all', stars: ['Thái Dương', 'Thái Âm', 'Hóa Kỵ'], branches: ['Sửu', 'Mùi'], clean: 'no_tt', forbid: ['Kình Dương'],
+    term: 'Nhật – Nguyệt – Hóa Kỵ (Sửu, Mùi)',
+    meaningVi: 'Ngoại lệ riêng của Tân Biên: khi Nhật–Nguyệt đồng cung tại Sửu/Mùi gặp Hóa Kỵ lại mở ra nét thuận về nền tảng vật chất gia đình. Không bảo đảm tài sản.',
+    practicalCueVi: 'Trân trọng điểm tựa từ gia đình đi đôi với việc rèn tính tự lập và giao tiếp cởi mở.',
+    flipVi: 'chỉ áp dụng cho ngoại lệ Nam Phái khi Thái Dương, Thái Âm và Hóa Kỵ đồng cung tại Sửu/Mùi',
+    ttKey: 'pm_nhat',
+  },
+  {
+    id: 'TB-II.5.2.25-hoa-ky', palace: 'Phụ Mẫu', section: 'II.5.2.25', sourceLines: 'L7914-7918',
+    kind: 'aux_all', stars: ['Hóa Kỵ'], clean: 'no_tt', forbid: ['Thái Dương', 'Thái Âm', 'Văn Xương', 'Văn Khúc', 'Kình Dương'],
+    term: 'Hóa Kỵ tại Phụ Mẫu',
+    meaningVi: 'Nguồn lưu ý trong nhà dễ bất đồng ý kiến hoặc hai thế hệ lệch nhịp suy nghĩ khi trao đổi chuyện chung.',
+    practicalCueVi: 'Chọn thời điểm bình tĩnh để lắng nghe trọn vẹn góc nhìn của cha mẹ trước khi góp ý.',
+    flipVi: 'áp dụng khi Hóa Kỵ cư trực tiếp tại Phụ Mẫu (tách riêng ngoại lệ Nhật–Nguyệt Sửu/Mùi và loại nhánh Xương–Khúc)',
+  },
+  {
     id: 'TB-II.5.2.26-ma-loc', palace: 'Phụ Mẫu', section: 'II.5.2.26', sourceLines: 'L7928',
     kind: 'aux_combo', stars: ['Thiên Mã'], anyOf: ['Lộc Tồn', 'Hóa Lộc'], branches: ['Dần', 'Thân', 'Tỵ', 'Hợi'],
     term: 'Thiên Mã gặp Lộc tại Phụ Mẫu',
@@ -533,7 +585,7 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
   },
 
   // =========================================================================
-  // 2. NÔ BỘC / GIAO HỮU (II.9) — 5 safe sections, 5 verified rules
+  // 2. NÔ BỘC / GIAO HỮU (II.9) — 6 safe sections, 6 verified rules
   // =========================================================================
   {
     id: 'TB-II.9.2.3-loc-ton', palace: 'Nô Bộc', section: 'II.9.2.3', sourceLines: 'L10754',
@@ -550,6 +602,13 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
     practicalCueVi: 'Trân trọng người giỏi đồng thời thống nhất rõ phạm vi quyết định và trách nhiệm ngay từ đầu.',
     flipVi: 'chỉ áp dụng khi đủ Hóa Khoa, Hóa Quyền và Hóa Lộc hội hợp bản cung – tam hợp – đối cung của Nô Bộc',
     ttKey: 'nb_tam_hoa',
+  },
+  {
+    id: 'TB-II.9.2.5-hoa-ky', palace: 'Nô Bộc', section: 'II.9.2.5', sourceLines: 'L10762-10767',
+    kind: 'aux_all', stars: ['Hóa Kỵ'], clean: 'no_tt', forbid: ['Kình Dương', 'Đà La'], term: 'Hóa Kỵ tại Nô Bộc',
+    meaningVi: 'Nguồn lưu ý quan hệ bạn bè, cộng sự dễ phát sinh thị phi, khác ý hoặc lời ra tiếng vào nếu thiếu minh bạch.',
+    practicalCueVi: 'Thống nhất rõ kỳ vọng công việc bằng văn bản và tránh để hiểu lầm nhỏ kéo dài thành oán trách.',
+    flipVi: 'áp dụng khi Hóa Kỵ cư trực tiếp tại Nô Bộc, không đi kèm Kình Dương hoặc Đà La',
   },
   {
     id: 'TB-II.9.2.6-song-hao', palace: 'Nô Bộc', section: 'II.9.2.6', sourceLines: 'L10770-10772',
@@ -574,7 +633,7 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
   },
 
   // =========================================================================
-  // 3. THIÊN DI (II.10) — 21 safe sections, 53 verified rules
+  // 3. THIÊN DI (II.10) — 24 safe sections, 59 verified rules
   // =========================================================================
   {
     id: 'TB-II.10.1-tu-vi-ngo', palace: 'Thiên Di', section: 'II.10.1', sourceLines: 'L10860-10862',
@@ -872,6 +931,20 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
     ttKey: 'td_cu',
   },
   {
+    id: 'TB-II.10.11-tuong-dac', palace: 'Thiên Di', section: 'II.10.11', sourceLines: 'L11091-11095',
+    kind: 'solo', stars: ['Thiên Tướng'], branches: ['Tỵ', 'Hợi', 'Sửu', 'Mùi'], term: 'Thiên Tướng đơn thủ (Tỵ, Hợi, Sửu, Mùi)',
+    meaningVi: 'Nguồn mô tả tác phong đĩnh đạc giúp bạn được tôn trọng khi giao tiếp bên ngoài và dễ mở ra cơ hội thu nhập. Không bảo đảm tài chính.',
+    practicalCueVi: 'Giữ chữ tín và sự chỉn chu trong giao thiệp để mở rộng mạng lưới đối tác tin cậy.',
+    flipVi: 'chỉ áp dụng khi Thiên Tướng đơn thủ Đắc tại Tỵ/Hợi/Sửu/Mùi (gặp Tuần/Triệt đổi nhánh mục 10.27)',
+  },
+  {
+    id: 'TB-II.10.11-tuong-ham', palace: 'Thiên Di', section: 'II.10.11', sourceLines: 'L11096-11099',
+    kind: 'solo', stars: ['Thiên Tướng'], branches: ['Mão', 'Dậu'], term: 'Thiên Tướng đơn thủ (Mão, Dậu)',
+    meaningVi: 'Nguồn ghi nhận việc đi xa khó tạo lợi thế vật chất lớn ngay nhưng bạn vẫn dễ nhận thiện cảm và sự quý mến.',
+    practicalCueVi: 'Tận dụng thiện cảm cá nhân để xây dựng uy tín dần thay vì kỳ vọng kết quả nhanh khi xa nhà.',
+    flipVi: 'chỉ áp dụng khi Thiên Tướng đơn thủ Hãm tại Mão/Dậu (gặp Tuần/Triệt đổi nhánh mục 10.27)',
+  },
+  {
     id: 'TB-II.10.12-luong-ty-ngo', palace: 'Thiên Di', section: 'II.10.12', sourceLines: 'L11115-11117',
     kind: 'solo', stars: ['Thiên Lương'], branches: ['Tý', 'Ngọ'], term: 'Thiên Lương đơn thủ (Tý, Ngọ)',
     meaningVi: 'Nguồn mô tả phong thái điềm đạm, chừng mực giúp bạn được tôn trọng và dễ hòa nhập các môi trường uy tín bên ngoài.',
@@ -891,6 +964,27 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
     meaningVi: 'Nguồn nhấn mạnh nhịp sống hay dịch chuyển, khó gắn cố định lâu một chỗ.',
     practicalCueVi: 'Sắp xếp công việc linh hoạt địa điểm và giữ nếp nghỉ ngơi ổn định khi đi lại nhiều.',
     flipVi: 'chỉ áp dụng khi Thiên Lương đơn thủ Hãm tại Tỵ/Hợi',
+  },
+  {
+    id: 'TB-II.10.13-sat-dan-than', palace: 'Thiên Di', section: 'II.10.13', sourceLines: 'L11135-11140',
+    kind: 'solo', stars: ['Thất Sát'], branches: ['Dần', 'Thân'], term: 'Thất Sát đơn thủ (Dần, Thân)',
+    meaningVi: 'Nguồn mô tả phong thái bản lĩnh giúp bạn được nể trọng, lời nói có trọng lượng và dễ tiếp xúc người có vị thế bên ngoài.',
+    practicalCueVi: 'Giữ sự quyết đoán đi kèm chừng mực để tạo uy tín bền vững nơi môi trường rộng.',
+    flipVi: 'chỉ áp dụng khi Thất Sát đơn thủ Miếu tại Dần/Thân; khác với Tý/Ngọ hoặc Thìn/Tuất',
+  },
+  {
+    id: 'TB-II.10.13-sat-ty-ngo', palace: 'Thiên Di', section: 'II.10.13', sourceLines: 'L11141-11146',
+    kind: 'solo', stars: ['Thất Sát'], branches: ['Tý', 'Ngọ'], term: 'Thất Sát đơn thủ (Tý, Ngọ)',
+    meaningVi: 'Nguồn ghi nhận sự uy nghiêm giúp dễ được tin phục ở môi trường có vị thế, song di chuyển xa đi kèm nhiều rủi ro bất ngờ nên cần thận trọng.',
+    practicalCueVi: 'Chuẩn bị kỹ phương án an toàn và không chủ quan khi mở rộng đi lại hay công tác xa.',
+    flipVi: 'chỉ áp dụng khi Thất Sát đơn thủ Vượng tại Tý/Ngọ; khác với Dần/Thân hoặc Thìn/Tuất',
+  },
+  {
+    id: 'TB-II.10.13-sat-thin-tuat', palace: 'Thiên Di', section: 'II.10.13', sourceLines: 'L11147-11150',
+    kind: 'solo', stars: ['Thất Sát'], branches: ['Thìn', 'Tuất'], term: 'Thất Sát đơn thủ (Thìn, Tuất)',
+    meaningVi: 'Nguồn lưu ý khi bước ra địa bàn lạ hoặc đổi môi trường gấp dễ gặp trở ngại và thiếu thuận lợi hơn khi bám trụ nền tảng vững.',
+    practicalCueVi: 'Củng cố hậu phương và kiểm tra kỹ điều kiện thực tế trước khi chuyển địa bàn hoạt động.',
+    flipVi: 'chỉ áp dụng khi Thất Sát đơn thủ Hãm tại Thìn/Tuất; khác với Dần/Thân hoặc Tý/Ngọ',
   },
   {
     id: 'TB-II.10.14-pha-ty-ngo', palace: 'Thiên Di', section: 'II.10.14', sourceLines: 'L11172-11174',
@@ -954,6 +1048,14 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
     flipVi: 'áp dụng khi Hóa Khoa hoặc Hóa Quyền gắn trên sao cư trực tiếp tại Thiên Di (sạch Tuần/Triệt/Kình/Hóa Kỵ)',
   },
   {
+    id: 'TB-II.10.22-hoa-ky', palace: 'Thiên Di', section: 'II.10.22', sourceLines: 'L11223-11232',
+    kind: 'aux_all', stars: ['Hóa Kỵ'], clean: 'no_tt', forbid: ['Thái Dương', 'Thái Âm', 'Thái Tuế', 'Đà La'],
+    term: 'Hóa Kỵ tại Thiên Di',
+    meaningVi: 'Nguồn lưu ý khi giao tiếp bên ngoài dễ vướng thị phi, hiểu lầm lời nói hoặc gặp chuyện phiền lòng.',
+    practicalCueVi: 'Diễn đạt rõ ý, xác nhận cam kết bằng văn bản và tránh cuốn vào chuyện bàn tán ngoài xã hội.',
+    flipVi: 'áp dụng khi Hóa Kỵ cư trực tiếp tại Thiên Di (tách riêng ngoại lệ 10.5 Nhật–Nguyệt–Kỵ và tổ hợp 10.30 Tuế–Đà–Kỵ)',
+  },
+  {
     id: 'TB-II.10.23-song-hao', palace: 'Thiên Di', section: 'II.10.23', sourceLines: 'L11235',
     kind: 'aux_any', stars: ['Đại Hao', 'Tiểu Hao'], clean: 'no_tt', term: 'Song Hao (Đại / Tiểu Hao) tại Thiên Di',
     meaningVi: 'Nguồn mô tả nhịp sống hay dịch chuyển, thay đổi địa bàn hoặc công tác xa nhưng lại dễ tạo thiện cảm trong giao tiếp xã hội.',
@@ -986,7 +1088,7 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
   },
 
   // =========================================================================
-  // 4. TỬ TỨC (II.13) — 24 safe sections, 40 verified rules (zero child count/gender/mortality)
+  // 4. TỬ TỨC (II.13) — 27 safe sections, 49 verified rules (zero child count/gender/mortality)
   // =========================================================================
   {
     id: 'TB-II.13.2.1-tu-vi-ngo', palace: 'Tử Tức', section: 'II.13.2.1', sourceLines: 'L12569',
@@ -1181,6 +1283,30 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
     ttKey: 'tt_cuc_bo',
   },
   {
+    id: 'TB-II.13.3.11-tuong-dac', palace: 'Tử Tức', section: 'II.13.3.11', sourceLines: 'L12765-12775',
+    kind: 'solo', stars: ['Thiên Tướng'], branches: ['Tỵ', 'Hợi', 'Sửu', 'Mùi'], term: 'Thiên Tướng đơn thủ (Tỵ, Hợi, Sửu, Mùi)',
+    meaningVi: 'Nguồn gợi ý nhịp nuôi dạy khá vững vàng, đề cao nền nếp và sự hài hòa giữa các thế hệ trong gia đình.',
+    practicalCueVi: 'Duy trì nếp sinh hoạt nhất quán đi kèm sự lắng nghe ấm áp với thế hệ trẻ.',
+    flipVi: 'chỉ áp dụng khi Thiên Tướng đơn thủ Đắc tại Tỵ/Hợi/Sửu/Mùi; khác với Mão/Dậu (Hãm)',
+    ttKey: 'tt_cuc_bo',
+  },
+  {
+    id: 'TB-II.13.3.11-tuong-ham', palace: 'Tử Tức', section: 'II.13.3.11', sourceLines: 'L12776-12780',
+    kind: 'solo', stars: ['Thiên Tướng'], branches: ['Mão', 'Dậu'], term: 'Thiên Tướng đơn thủ (Mão, Dậu)',
+    meaningVi: 'Nguồn gợi ý quá trình đồng hành với thế hệ sau cần nhiều sự kiên nhẫn ở chặng đầu, về lâu dài nền tảng trưởng thành dần ổn định hơn.',
+    practicalCueVi: 'Kiên nhẫn giữ nhịp đối thoại nhẹ nhàng và tránh vội tạo áp lực ở giai đoạn đầu.',
+    flipVi: 'chỉ áp dụng khi Thiên Tướng đơn thủ Hãm tại Mão/Dậu; khác với Tỵ/Hợi/Sửu/Mùi (Đắc)',
+    ttKey: 'tt_cuc_bo',
+  },
+  {
+    id: 'TB-II.13.3.11-vu-tuong', palace: 'Tử Tức', section: 'II.13.3.11', sourceLines: 'L12781-12784',
+    kind: 'pair', stars: ['Vũ Khúc', 'Thiên Tướng'], branches: ['Dần', 'Thân'], term: 'Vũ Khúc – Thiên Tướng (Dần, Thân)',
+    meaningVi: 'Nguồn gợi ý phong cách nuôi dạy thực tế, rõ nguyên tắc; giữ sự mềm dẻo trong giao tiếp giúp hai thế hệ dễ gắn kết hơn.',
+    practicalCueVi: 'Kết hợp kỷ luật rõ ràng với sự ghi nhận cảm xúc để tạo nhịp đồng hành êm ấm.',
+    flipVi: 'chỉ áp dụng khi Vũ Khúc và Thiên Tướng đồng cung trực tiếp tại Dần/Thân',
+    ttKey: 'tt_cuc_bo',
+  },
+  {
     id: 'TB-II.13.3.12-luong-ty-ngo', palace: 'Tử Tức', section: 'II.13.3.12', sourceLines: 'L12787',
     kind: 'solo', stars: ['Thiên Lương'], branches: ['Tý', 'Ngọ'], term: 'Thiên Lương đơn thủ (Tý, Ngọ)',
     meaningVi: 'Nguồn gợi ý thế hệ sau có nền tảng đạo đức, học thức và triển vọng trưởng thành vững vàng.',
@@ -1194,6 +1320,46 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
     meaningVi: 'Nguồn lưu ý thế hệ sau có xu hướng thích đi xa, sống độc lập phân tán khi trưởng thành.',
     practicalCueVi: 'Tôn trọng sự tự do tích cực đi kèm duy trì kết nối gia đình ấm áp.',
     flipVi: 'chỉ áp dụng khi Thiên Lương đơn thủ Hãm tại Tỵ/Hợi',
+    ttKey: 'tt_cuc_bo',
+  },
+  {
+    id: 'TB-II.13.3.13-sat-dan-than', palace: 'Tử Tức', section: 'II.13.3.13', sourceLines: 'L12809-12814',
+    kind: 'solo', stars: ['Thất Sát'], branches: ['Dần', 'Thân'], term: 'Thất Sát đơn thủ (Dần, Thân)',
+    meaningVi: 'Nguồn gợi ý thế hệ sau có cá tính mạnh, tinh thần độc lập rõ nét và triển vọng tự xây dựng vị thế vững vàng.',
+    practicalCueVi: 'Tôn trọng tính tự chủ của người trẻ và đồng hành bằng đối thoại bình đẳng thay vì kiểm soát chặt.',
+    flipVi: 'chỉ áp dụng khi Thất Sát đơn thủ Miếu tại Dần/Thân; khác với Tý/Ngọ hoặc Thìn/Tuất',
+    ttKey: 'tt_cuc_bo',
+  },
+  {
+    id: 'TB-II.13.3.13-sat-ty-ngo', palace: 'Tử Tức', section: 'II.13.3.13', sourceLines: 'L12815-12817',
+    kind: 'solo', stars: ['Thất Sát'], branches: ['Tý', 'Ngọ'], term: 'Thất Sát đơn thủ (Tý, Ngọ)',
+    meaningVi: 'Nguồn gợi ý hai thế hệ đều có chính kiến rõ, cần giữ không gian tôn trọng ranh giới riêng để dễ hòa hợp.',
+    practicalCueVi: 'Thống nhất nguyên tắc chung gọn gàng và tránh tranh luận căng thẳng về lựa chọn cá nhân.',
+    flipVi: 'chỉ áp dụng khi Thất Sát đơn thủ Vượng tại Tý/Ngọ; khác với Dần/Thân hoặc Thìn/Tuất',
+    ttKey: 'tt_cuc_bo',
+  },
+  {
+    id: 'TB-II.13.3.13-sat-thin-tuat', palace: 'Tử Tức', section: 'II.13.3.13', sourceLines: 'L12818-12822',
+    kind: 'solo', stars: ['Thất Sát'], branches: ['Thìn', 'Tuất'], term: 'Thất Sát đơn thủ (Thìn, Tuất)',
+    meaningVi: 'Nguồn lưu ý sự khác biệt cá tính giữa hai thế hệ khá lớn, đòi hỏi kiên nhẫn và tôn trọng ranh giới trong quá trình đồng hành.',
+    practicalCueVi: 'Lắng nghe nhu cầu tự lập của người trẻ và chọn cách góp ý ngắn gọn, không phán xét.',
+    flipVi: 'chỉ áp dụng khi Thất Sát đơn thủ Hãm tại Thìn/Tuất; khác với Dần/Thân hoặc Tý/Ngọ',
+    ttKey: 'tt_cuc_bo',
+  },
+  {
+    id: 'TB-II.13.3.13-liem-sat', palace: 'Tử Tức', section: 'II.13.3.13', sourceLines: 'L12826-12828',
+    kind: 'pair', stars: ['Liêm Trinh', 'Thất Sát'], branches: ['Sửu', 'Mùi'], term: 'Liêm Trinh – Thất Sát (Sửu, Mùi)',
+    meaningVi: 'Nguồn lưu ý khoảng cách quan điểm giữa hai thế hệ dễ gây nhiều trăn trở nếu thiếu cách trò chuyện mềm mỏng.',
+    practicalCueVi: 'Giữ sự bình tĩnh, chia sẻ kỳ vọng thực tế và tôn trọng không gian độc lập của thế hệ sau.',
+    flipVi: 'chỉ áp dụng khi Liêm Trinh và Thất Sát đồng cung trực tiếp tại Sửu/Mùi',
+    ttKey: 'tt_cuc_bo',
+  },
+  {
+    id: 'TB-II.13.3.13-vu-sat', palace: 'Tử Tức', section: 'II.13.3.13', sourceLines: 'L12829-12832',
+    kind: 'pair', stars: ['Vũ Khúc', 'Thất Sát'], branches: ['Mão', 'Dậu'], term: 'Vũ Khúc – Thất Sát (Mão, Dậu)',
+    meaningVi: 'Nguồn lưu ý hai thế hệ đều thiên về tính cứng rắn và độc lập cao nên dễ va chạm nếu áp đặt khuôn mẫu.',
+    practicalCueVi: 'Thiết lập ranh giới rõ ràng trên tinh thần tôn trọng và hạn chế đối đầu trực diện khi khác ý.',
+    flipVi: 'chỉ áp dụng khi Vũ Khúc và Thất Sát đồng cung trực tiếp tại Mão/Dậu',
     ttKey: 'tt_cuc_bo',
   },
   {
@@ -1249,6 +1415,14 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
     flipVi: 'áp dụng khi Hóa Khoa gắn trên sao cư trực tiếp tại Tử Tức (sạch Tuần/Triệt/Kình/Hóa Kỵ)',
   },
   {
+    id: 'TB-II.13.3.24-hoa-ky', palace: 'Tử Tức', section: 'II.13.3.24', sourceLines: 'L12922-12927',
+    kind: 'aux_all', stars: ['Hóa Kỵ'], clean: 'no_tt', term: 'Hóa Kỵ tại Tử Tức',
+    meaningVi: 'Nguồn lưu ý giữa cha mẹ và thế hệ sau dễ khác biệt quan điểm hoặc khó hiểu ý nhau ngay nếu trao đổi vội.',
+    practicalCueVi: 'Ưu tiên đối thoại kiên nhẫn, lắng nghe hết câu chuyện trước khi đưa lời khuyên cho người trẻ.',
+    flipVi: 'áp dụng khi Hóa Kỵ cư trực tiếp tại Tử Tức (không gặp Tuần/Triệt)',
+    ttKey: 'tt_cuc_bo',
+  },
+  {
     id: 'TB-II.13.3.37-long-phuong', palace: 'Tử Tức', section: 'II.13.3.37', sourceLines: 'L12986',
     kind: 'aux_all', stars: ['Long Trì', 'Phượng Các'], term: 'Long Trì – Phượng Các đồng cung Tử Tức',
     meaningVi: 'Nguồn gợi ý thế hệ sau thiên về nét thanh lịch, chỉn chu và có triển vọng phát triển tốt về học vấn hoặc thẩm mỹ. Không bảo đảm cố định.',
@@ -1300,7 +1474,7 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
   },
 
   // =========================================================================
-  // 5. HUYNH ĐỆ (II.15) — 20 safe sections, 40 verified rules (zero sibling count/gender/defamation)
+  // 5. HUYNH ĐỆ (II.15) — 23 safe sections, 48 verified rules (zero sibling count/gender/defamation)
   // =========================================================================
   {
     id: 'TB-II.15.2.1-tu-vi-ngo', palace: 'Huynh Đệ', section: 'II.15.2.1', sourceLines: 'L13870',
@@ -1519,6 +1693,30 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
     ttKey: 'hd_chung',
   },
   {
+    id: 'TB-II.15.2.11-tuong-dac', palace: 'Huynh Đệ', section: 'II.15.2.11', sourceLines: 'L14071-14075',
+    kind: 'solo', stars: ['Thiên Tướng'], branches: ['Tỵ', 'Hợi', 'Sửu', 'Mùi'], term: 'Thiên Tướng đơn thủ (Tỵ, Hợi, Sửu, Mùi)',
+    meaningVi: 'Nguồn gợi ý mối quan hệ anh chị em tương đối chừng mực, giữ được sự tôn trọng và nhịp tương trợ ổn định.',
+    practicalCueVi: 'Duy trì thói quen trao đổi rõ ràng, công bằng khi cùng xử lý việc chung của gia đình.',
+    flipVi: 'chỉ áp dụng khi Thiên Tướng đơn thủ Đắc tại Tỵ/Hợi/Sửu/Mùi; khác với Mão/Dậu (Hãm)',
+    ttKey: 'hd_chung',
+  },
+  {
+    id: 'TB-II.15.2.11-tuong-ham', palace: 'Huynh Đệ', section: 'II.15.2.11', sourceLines: 'L14076-14079',
+    kind: 'solo', stars: ['Thiên Tướng'], branches: ['Mão', 'Dậu'], term: 'Thiên Tướng đơn thủ (Mão, Dậu)',
+    meaningVi: 'Nguồn gợi ý sự gắn bó giữa anh chị em thiên về nhịp sống độc lập, mỗi người tập trung ổn định con đường riêng.',
+    practicalCueVi: 'Tôn trọng không gian riêng của nhau và giữ nhịp hỏi thăm chân thành vào các dịp quan trọng.',
+    flipVi: 'chỉ áp dụng khi Thiên Tướng đơn thủ Hãm tại Mão/Dậu; khác với Tỵ/Hợi/Sửu/Mùi (Đắc)',
+    ttKey: 'hd_chung',
+  },
+  {
+    id: 'TB-II.15.2.11-vu-tuong', palace: 'Huynh Đệ', section: 'II.15.2.11', sourceLines: 'L14088-14090',
+    kind: 'pair', stars: ['Vũ Khúc', 'Thiên Tướng'], branches: ['Dần', 'Thân'], term: 'Vũ Khúc – Thiên Tướng (Dần, Thân)',
+    meaningVi: 'Nguồn gợi ý anh chị em có phong cách thực tế, rõ nguyên tắc và độc lập trong công việc lẫn tài chính.',
+    practicalCueVi: 'Phân minh trách nhiệm và đóng góp tài chính khi có việc chung để giữ sự thoải mái lâu dài.',
+    flipVi: 'chỉ áp dụng khi Vũ Khúc và Thiên Tướng đồng cung trực tiếp tại Dần/Thân',
+    ttKey: 'hd_chung',
+  },
+  {
     id: 'TB-II.15.2.12-luong-ty-ngo', palace: 'Huynh Đệ', section: 'II.15.2.12', sourceLines: 'L14093',
     kind: 'solo', stars: ['Thiên Lương'], branches: ['Tý', 'Ngọ'], term: 'Thiên Lương đơn thủ (Tý, Ngọ)',
     meaningVi: 'Nguồn mô tả không khí anh chị em khá thuận hòa, biết nâng đỡ nhau và có nền tảng sống ổn định.',
@@ -1532,6 +1730,38 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
     meaningVi: 'Nguồn lưu ý anh chị em sớm tách nhau lập nghiệp và có lối sống khá tự do, khó gắn gần.',
     practicalCueVi: 'Giữ sự tôn trọng lựa chọn sống riêng và chủ động hỏi thăm khi có dịp.',
     flipVi: 'chỉ áp dụng khi Thiên Lương đơn thủ Hãm tại Tỵ/Hợi',
+    ttKey: 'hd_chung',
+  },
+  {
+    id: 'TB-II.15.2.13-sat-dan-than', palace: 'Huynh Đệ', section: 'II.15.2.13', sourceLines: 'L14107-14111',
+    kind: 'solo', stars: ['Thất Sát'], branches: ['Dần', 'Thân'], term: 'Thất Sát đơn thủ (Dần, Thân)',
+    meaningVi: 'Nguồn ghi nhận anh chị em có năng lực tự lập khá vững nhưng cá tính mạnh nên dễ thiếu hòa khí khi bàn việc chung.',
+    practicalCueVi: 'Trao đổi thẳng vào đầu việc cần giải quyết, tránh đẩy sự khác tính thành mâu thuẫn cá nhân.',
+    flipVi: 'chỉ áp dụng khi Thất Sát đơn thủ Miếu tại Dần/Thân; khác với Tý/Ngọ hoặc Thìn/Tuất',
+    ttKey: 'hd_chung',
+  },
+  {
+    id: 'TB-II.15.2.13-sat-ty-ngo', palace: 'Huynh Đệ', section: 'II.15.2.13', sourceLines: 'L14112-14115',
+    kind: 'solo', stars: ['Thất Sát'], branches: ['Tý', 'Ngọ'], term: 'Thất Sát đơn thủ (Tý, Ngọ)',
+    meaningVi: 'Nguồn lưu ý không khí giữa anh chị em dễ thiếu hòa thuận nếu giữ cái tôi cao; sống độc lập thường êm ấm hơn.',
+    practicalCueVi: 'Giữ khoảng cách sinh hoạt hợp lý và tiết chế lời nói lúc tranh luận việc nhà.',
+    flipVi: 'chỉ áp dụng khi Thất Sát đơn thủ Vượng tại Tý/Ngọ; khác với Dần/Thân hoặc Thìn/Tuất',
+    ttKey: 'hd_chung',
+  },
+  {
+    id: 'TB-II.15.2.13-sat-thin-tuat', palace: 'Huynh Đệ', section: 'II.15.2.13', sourceLines: 'L14116-14118',
+    kind: 'solo', stars: ['Thất Sát'], branches: ['Thìn', 'Tuất'], term: 'Thất Sát đơn thủ (Thìn, Tuất)',
+    meaningVi: 'Nguồn gợi ý xu hướng tự lập rất rõ, mỗi người tự lo cuộc sống riêng và ít gắn bó gần gũi trong sinh hoạt thường ngày.',
+    practicalCueVi: 'Chủ động tự chủ cuộc sống cá nhân và duy trì thái độ hòa nhã khi có dịp gặp gỡ.',
+    flipVi: 'chỉ áp dụng khi Thất Sát đơn thủ Hãm tại Thìn/Tuất; khác với Dần/Thân hoặc Tý/Ngọ',
+    ttKey: 'hd_chung',
+  },
+  {
+    id: 'TB-II.15.2.13-vu-sat', palace: 'Huynh Đệ', section: 'II.15.2.13', sourceLines: 'L14125-14128',
+    kind: 'pair', stars: ['Vũ Khúc', 'Thất Sát'], branches: ['Mão', 'Dậu'], term: 'Vũ Khúc – Thất Sát (Mão, Dậu)',
+    meaningVi: 'Nguồn lưu ý anh chị em đều có cá tính cứng rắn, dễ va chạm nếu ở sát nhau nên giữ khoảng cách sinh hoạt độc lập sẽ tốt hơn.',
+    practicalCueVi: 'Tôn trọng ranh giới riêng của mỗi gia đình và thống nhất việc chung ngắn gọn, minh bạch.',
+    flipVi: 'chỉ áp dụng khi Vũ Khúc và Thất Sát đồng cung trực tiếp tại Mão/Dậu',
     ttKey: 'hd_chung',
   },
   {
@@ -1563,6 +1793,13 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
     meaningVi: 'Nguồn gợi ý anh chị em có tinh thần cầu tiến, năng lực học tập và triển vọng xây dựng cuộc sống ổn định. Không bảo đảm kết quả cố định.',
     practicalCueVi: 'Ghi nhận thành tựu của nhau bằng thái độ nâng đỡ thay vì tạo áp lực so sánh.',
     flipVi: 'chỉ áp dụng khi đủ Hóa Khoa, Hóa Quyền và Hóa Lộc hội hợp tam phương tứ chính của Huynh Đệ',
+  },
+  {
+    id: 'TB-II.15.2.21-hoa-ky', palace: 'Huynh Đệ', section: 'II.15.2.21', sourceLines: 'L14199-14202',
+    kind: 'aux_all', stars: ['Hóa Kỵ'], clean: 'no_tt', term: 'Hóa Kỵ tại Huynh Đệ',
+    meaningVi: 'Nguồn lưu ý giữa anh chị em dễ nảy sinh bất hòa, hiểu lầm hoặc giữ khoảng cách trong cuộc sống.',
+    practicalCueVi: 'Giữ khoảng cách chừng mực, trao đổi thẳng thắn và tránh nghe qua trung gian khi có khúc mắc.',
+    flipVi: 'áp dụng khi Hóa Kỵ cư trực tiếp tại Huynh Đệ (không gặp Tuần/Triệt)',
   },
   {
     id: 'TB-II.15.2.22-song-hao', palace: 'Huynh Đệ', section: 'II.15.2.22', sourceLines: 'L14205-14207',
@@ -1660,6 +1897,7 @@ function passesCleanCheck(
   mode: CleanMode = 'clean',
 ): boolean {
   if (mode === 'exc') {
+    if (localNames.has('Kình Dương')) return false;
     return Boolean(palace.tuanTrung || palace.trietLo || localNames.has('Hóa Kỵ'));
   }
   if (palace.tuanTrung || palace.trietLo) return false;
@@ -1843,7 +2081,7 @@ export function evaluateFivePalaceReading(
       rule.clean === 'exc'
         ? ['Tuần', 'Triệt', 'Hóa Kỵ']
         : rule.clean === 'no_tt'
-          ? ['Kình Dương', 'Hóa Kỵ']
+          ? (rule.forbid?.includes('Kình Dương') ? ['Hóa Kỵ'] : ['Kình Dương', 'Hóa Kỵ'])
           : [];
     if (rule.stars.includes('Kình Dương') && !excludeBlockers.includes('Kình Dương')) {
       excludeBlockers.push('Kình Dương');
