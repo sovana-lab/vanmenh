@@ -21,7 +21,10 @@ const SAFE_CORPUS_ID_PATTERN = /^[A-Za-z0-9._-]+$/;
 export function isBlockedCorpusId(rawId: string): boolean {
   const trimmed = rawId.trim();
   if (!trimmed) return true;
-  return CORPUS_BLOCKED_PATTERNS.some((pattern) => pattern.test(trimmed));
+  const normalized = trimmed.replace(/^TB[-_]/i, '');
+  return CORPUS_BLOCKED_PATTERNS.some(
+    (pattern) => pattern.test(trimmed) || pattern.test(normalized),
+  );
 }
 
 function assertAllowedCorpusId(rawId: string, label: string): string {

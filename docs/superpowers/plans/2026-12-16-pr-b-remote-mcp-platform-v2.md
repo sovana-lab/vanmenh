@@ -15,7 +15,7 @@
 
 ## Session & Execution Setup (Locked Decisions)
 
-- **Worktree & Branch:** Start a fresh local session on a dedicated worktree branched from `main` (after `PR A1` merges) — e.g. `nguyenthanhthe/pr-b-remote-mcp-v2` at `C:/Users/Admin/orca/workspaces/vanmenh/pr-b-remote-mcp-v2`. **NEVER** modify `vendor/sovana-*-0.7.0.tgz` and **NEVER** add new `.ts` files under `api/`.
+- **Worktree & Branch:** Start a fresh local session on a dedicated worktree branched from `main` (after `PR A1` merges) — e.g. `nguyenthanhthe/pr-b-remote-mcp-v2` at `C:/Users/Admin/orca/workspaces/vanmenh/pr-b-remote-mcp-v2`. **NEVER** modify `vendor/sovana-*-0.7.0.tgz` and **NEVER** add new serverless route files under `api/` (internal helper modules under `api/_lib/mcp/*.ts` do not count toward the 12-function Vercel cap).
 - **Minimal Skill Playbook (Session 3):**
   - Orchestration & Quality: `/swarm` + `test-driven-development` + `verification-before-completion` + **CodeRabbit CLI** (silent infra: `agy-fast`, `context-mode`, `agentmemory`).
   - Domain on-demand: `api-and-interface-design` (for `registry.ts` JSON Schemas, `outputSchema`, and OpenAPI 3.1 contract design).
@@ -186,5 +186,5 @@
 ## Copy-Paste Kickoff Prompt for Session 3 (Local Worktree + Swarm — After PR A1 Merges)
 
 ```text
-/swarm Triển khai PR B (Remote MCP Platform v2 chuẩn 2025-06-18) theo đúng kế hoạch tại docs/superpowers/plans/2026-12-16-pr-b-remote-mcp-platform-v2.md (thiết kế gốc tại docs/designs/2026-12-16-remote-mcp-platform-v2.md). Tạo nhánh mới từ main trên worktree riêng, không sửa tarball Rust WASM trong vendor/, không thêm file mới trong api/ (giữ <= 12 functions), và kiểm chắc .well-known/mcp.json + openapi.json qua được tests/server/bundle-security.test.ts cùng miễn trừ vercel.json + sw.js. Điều phối 1 Orchestrator + worker cô lập (mcp-core, mcp-discovery) + 1 QA mù độc lập (qa-blind). Dùng bộ skill tối giản: TDD + verification-before-completion + CodeRabbit CLI (+ api-and-interface-design cho registry & OpenAPI). Dừng sau khi QA mù xanh toàn bộ và mở PR B chờ tôi duyệt merge.
+/swarm Triển khai PR B (Remote MCP Platform v2 chuẩn 2025-06-18) theo đúng kế hoạch tại docs/superpowers/plans/2026-12-16-pr-b-remote-mcp-platform-v2.md (thiết kế gốc tại docs/designs/2026-12-16-remote-mcp-platform-v2.md). Tạo nhánh mới từ main trên worktree riêng, không sửa tarball Rust WASM trong vendor/, không thêm serverless route mới trong api/ (giữ <= 12 functions; cho phép helper dưới api/_lib/mcp/), và kiểm chắc .well-known/mcp.json + openapi.json qua được tests/server/bundle-security.test.ts cùng miễn trừ vercel.json + sw.js. Điều phối 1 Orchestrator + worker cô lập (mcp-core, mcp-discovery) + 1 QA mù độc lập (qa-blind). Dùng bộ skill tối giản: TDD + verification-before-completion + CodeRabbit CLI (+ api-and-interface-design cho registry & OpenAPI). Dừng sau khi QA mù xanh toàn bộ và mở PR B chờ tôi duyệt merge.
 ```

@@ -17,7 +17,7 @@
 - **Worktree & Branch:** Create a dedicated new branch & worktree from `b7f79ae` (or `main` after PR #25 is merged) — e.g. `nguyenthanhthe/pr-a1-web-reading-v2` at `C:/Users/Admin/orca/workspaces/vanmenh/pr-a1-web-reading-v2`. **NEVER** touch `E:/tuvi-master/vanmenh` and **NEVER** push onto open PR #25 (`nguyenthanhthe/ui20-source-comparison`).
 - **Minimal Skill Playbook (Session 1):**
   - Orchestration & Quality: `/swarm` + `test-driven-development` + `verification-before-completion` + **CodeRabbit CLI** (silent infra: `agy-fast`, `context-mode`, `agentmemory`).
-  - Domain on-demand: `tuvi-master` (when rewriting Wave 3 prose in Task 3 to preserve exact classical sourcing), `frontend-design-direction` + `frontend-a11y` (when polishing `PlainReadingView.tsx` & `StudioShell.tsx` in Tasks 6–7).
+  - Domain on-demand: `tuvi-master` (when rewriting Wave 3 prose in Task 3 to preserve exact classical sourcing), `frontend-a11y` + `DESIGN.md` (when polishing `PlainReadingView.tsx` & `StudioShell.tsx` in Tasks 6–7).
 - **Swarm Worker Partition (Zero File Overlap):**
   - **Coordinator (Orchestrator):** Owns Task 1 (`ADR-001` contracts + commit), final integration merges, `HANDOFF.md`/`TASKS.csv`/`CHECKS.csv` snapshot, and Vercel Preview push.
   - **Worker `engine-rules` (`workspace: "share"`):** Owns Tasks 2–3 (`shared/engine/helpers/*`, `shared/engine/rules/*`, Wave 3 42-rule Vietnamese rewrite, `fivePalacesRules.ts` migration, server rule unit tests).
@@ -178,7 +178,7 @@
 
 ### Task 6: Delete ~616 KB Client Rule Engines & Rewrite Thin Reading Modules (`PlainReadingView`, `12 Cung`, `In A4`, `HourSourceCheck`)
 
-*(Activate `frontend-design-direction` and `frontend-a11y` when editing `PlainReadingView.tsx` and `plainReading.css`.)*
+*(Activate `frontend-a11y` and follow `DESIGN.md` when editing `PlainReadingView.tsx` and `plainReading.css`.)*
 
 **Files:**
 - Delete (19 files in `apps/web/src/components/plain-reading/`): `annualFocusReadings.ts`, `annualScopeReading.ts`, `baziCrossCheck.ts`, `careerRelationshipSourceReadings.ts`, `careerSourceComparison.ts`, `continuousReadingChapters.ts`, `fivePalacesSourceReadings.ts`, `groundedNote.ts`, `menhThanReading.ts`, `palaceGuide.ts`, `plainVietnameseTranslator.ts`, `readingCopy.ts`, `relationshipAdvice.ts`, `relationshipSourceComparison.ts`, `reviewedTopicContext.ts`, `selfFocusReadings.ts`, `selfSourceReading.ts`, `wealthSourceReadings.ts`, `LifeCardSheet.tsx`
@@ -267,5 +267,5 @@
 ## Copy-Paste Kickoff Prompt for Session 1 (Local Worktree + Swarm)
 
 ```text
-/swarm Triển khai ADR-001 + PR A1 theo đúng kế hoạch đã duyệt tại C:/Users/Admin/orca/workspaces/vanmenh/ui20-source-comparison/docs/superpowers/plans/2026-12-16-pr-a1-web-reading-v2-single-source.md (thiết kế gốc tại docs/designs/2026-12-16-web-reading-v2-and-verified-llm.md). Tạo nhánh mới từ b7f79ae trên worktree riêng, không chạm E:/tuvi-master/vanmenh và không push lên PR #25. Điều phối 1 Orchestrator + các worker cô lập (engine-rules, composer-api, web-ui) + 1 QA mù độc lập (qa-blind). Dùng đúng bộ skill tối giản: TDD + verification-before-completion + CodeRabbit CLI (và chỉ bật tuvi-master khi viết lại Wave 3, frontend-design-direction + frontend-a11y khi sửa UI). Dừng sau khi QA mù 8/8 xanh và đẩy Vercel Preview để tôi kiểm trên điện thoại thật trước khi merge Live v1.
+/swarm Triển khai ADR-001 + PR A1 theo đúng kế hoạch đã duyệt tại C:/Users/Admin/orca/workspaces/vanmenh/ui20-source-comparison/docs/superpowers/plans/2026-12-16-pr-a1-web-reading-v2-single-source.md (thiết kế gốc tại docs/designs/2026-12-16-web-reading-v2-and-verified-llm.md). Tạo nhánh mới từ b7f79ae trên worktree riêng, không chạm E:/tuvi-master/vanmenh và không push lên PR #25. Điều phối 1 Orchestrator + các worker cô lập (engine-rules, composer-api, web-ui) + 1 QA mù độc lập (qa-blind). Dùng đúng bộ skill tối giản: TDD + verification-before-completion + CodeRabbit CLI (và chỉ bật tuvi-master khi viết lại Wave 3, frontend-a11y + DESIGN.md khi sửa UI). Dừng sau khi QA mù 8/8 xanh và đẩy Vercel Preview để tôi kiểm trên điện thoại thật trước khi merge Live v1.
 ```
