@@ -4,7 +4,10 @@
  */
 import {
   AUXILIARY_RULES_DATA as auxiliaryRules,
+  formatBrightnessVi,
+  getTanBienPhaToaiBranch,
   matchDirectPairReading,
+  resolveNatalYearBranchIndex,
 } from '../helpers/palaceHelpers.js';
 
 // Section numbers refer to part II of the local Tân Biên. These are modern
@@ -14,6 +17,7 @@ type Place = {
   palaceName: string; branchIndex: number;
   majorStars: readonly Star[]; minorStars: readonly Star[];
   tuanTrung?: boolean | undefined; trietLo?: boolean | undefined;
+  thaiTueLabel?: string | null | undefined;
 };
 // Scoring inventory is tested against the solver. Membership indicates a
 // generic factor, never proof of a named combination or a prediction.
@@ -35,11 +39,21 @@ const topics: Record<string, string> = {
   'Huynh Đệ': 'cách anh chị em chia sẻ việc gia đình',
 };
 
-function inspect(p: Place, label: string) {
-  const stars = [...p.majorStars, ...p.minorStars];
+function inspect(p: Place, label: string, tanBienPhaToaiBranch: number | null) {
+  const normBranch = ((Math.trunc(p.branchIndex) % 12) + 12) % 12;
+  const rawStars = [...p.majorStars, ...p.minorStars];
+  const stars =
+    tanBienPhaToaiBranch !== null
+      ? [
+          ...rawStars.filter((s) => s.name !== 'Phá Toái' || normBranch === tanBienPhaToaiBranch),
+          ...(normBranch === tanBienPhaToaiBranch && !rawStars.some((s) => s.name === 'Phá Toái')
+            ? [{ name: 'Phá Toái' }]
+            : []),
+        ]
+      : rawStars;
   const names = new Set(stars.flatMap((s) => s.sihuaTransform ? [s.name, s.sihuaTransform] : [s.name]));
   const flags = [p.tuanTrung && 'Tuần', p.trietLo && 'Triệt'].filter(Boolean).join(' và ');
-  const list = stars.map((s) => [s.name, s.brightness, s.sihuaTransform].filter(Boolean).join(' '));
+  const list = stars.map((s) => [s.name, formatBrightnessVi(s.brightness), s.sihuaTransform].filter(Boolean).join(' '));
   return {
     names, flags, title: label + ' ' + p.palaceName,
     pressure: [...names].filter((n) => pressures.has(n)),
@@ -327,6 +341,7 @@ function friendNote(p: Place, chart: readonly Place[]): Note | undefined {
 
 export interface PalaceContextOptions {
   includeNamPhaiExceptions?: boolean;
+  lunarYearBranch?: string | number | undefined;
 }
 
 export function palaceContext(
@@ -336,10 +351,14 @@ export function palaceContext(
 ) {
   const includeNamPhaiExceptions = options?.includeNamPhaiExceptions ?? true;
   const name = p.palaceName === 'Giao Hữu' ? 'Nô Bộc' : p.palaceName;
-  const local = inspect(p, 'Tại');
+  const yearBranchIdx = includeNamPhaiExceptions
+    ? resolveNatalYearBranchIndex(chart.length > 0 ? chart : [p], options?.lunarYearBranch)
+    : null;
+  const tanBienPhaToaiBranch = yearBranchIdx !== null ? getTanBienPhaToaiBranch(yearBranchIdx) : null;
+  const local = inspect(p, 'Tại', tanBienPhaToaiBranch);
   const linked = [4, 8, 6].flatMap((offset) => {
     const other = chart.find((x) => x.branchIndex === (p.branchIndex + offset) % 12);
-    return other ? [inspect(other, (offset === 6 ? 'Xung chiếu' : 'Tam hợp') + ' từ')] : [];
+    return other ? [inspect(other, (offset === 6 ? 'Xung chiếu' : 'Tam hợp') + ' từ', tanBienPhaToaiBranch)] : [];
   });
   // Sections 6.1.43, 10.5 and 12.5 are local Nam Phái Tân Biên exceptions only. Hóa Kỵ on another branch retains its own context.
   const exception = includeNamPhaiExceptions &&

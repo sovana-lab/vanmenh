@@ -611,13 +611,22 @@ function resolveCleanPhuUcNote(bazi: ZbzqBaziInput | undefined, dmEl?: ElementVi
         dIdx >= 0
           ? ([ELEMENTS[(dIdx + 4) % 5]!, ELEMENTS[(dIdx + 1) % 5]!] as const)
           : null;
-      const bridgeVi = pair
-        ? `làm Dụng Thần thông quan giữa ${pair[0]} và ${pair[1]}`
-        : 'làm Dụng Thần thông quan';
+      const kySet = new Set(profile.kyThanElementsVi);
+      let bridgeVi: string;
+      if (pair && kySet.has(pair[1])) {
+        // Reconcile why `dung` bridges `pair[0]–pair[1]` without contradicting `pair[1]` as Kỵ Thần
+        bridgeVi = `làm Dụng Thần thông quan giữa ${pair[0]} và ${pair[1]} (do ${pair[0]} gặp ${pair[1]} dễ phát sinh phản khắc khi thiếu ${dung} dẫn truyền; lấy ${dung} làm cầu hóa giải xung lực, đồng thời giữ tiết chế trước ${pair[1]} khí quá vượng)`;
+      } else if (pair && kySet.has(pair[0])) {
+        bridgeVi = `làm Dụng Thần thông quan giữa ${pair[0]} và ${pair[1]} (do ${pair[0]} vượng dễ khắc ${pair[1]} khi thiếu ${dung} dẫn truyền; lấy ${dung} làm cầu hóa giải xung lực, đồng thời tiết chế ${pair[0]} khí dư)`;
+      } else {
+        bridgeVi = pair
+          ? `làm Dụng Thần thông quan giữa ${pair[0]} và ${pair[1]}`
+          : 'làm Dụng Thần thông quan';
+      }
       if (isChild) {
         roleVi = isStrong
-          ? `chọn ${dung} làm Dụng Thần tiết tú khí ${resolvedDmEl} vượng${pair ? `, đồng thời làm cầu thông quan giữa ${pair[0]} và ${pair[1]}` : ' và thông quan'}`
-          : `chọn ${dung} ${bridgeVi}, theo chiều ${resolvedDmEl} sinh ${dung} để điều hòa dòng khí`;
+          ? `chọn ${dung} làm Dụng Thần tiết tú khí ${resolvedDmEl} vượng${pair ? `, đồng thời ${bridgeVi.replace(/^làm Dụng Thần /, '')}` : ' và thông quan'}`
+          : `chọn ${dung} ${bridgeVi}`;
       } else if (isParent) {
         roleVi = `chọn ${dung} ${bridgeVi}, theo chiều ${dung} sinh ${resolvedDmEl} để sinh trợ Nhật Chủ`;
       } else {
@@ -2172,7 +2181,7 @@ export function evaluateBaziWealth(
       'friction',
       'ZBZQ-LUAN-TAI',
       'Thân Nhược Tài đa thiếu lực gánh',
-      `Nhật chủ ${dmStem} ở thế Thân Nhược nhưng Tài tinh chiếm trọng lượng lớn mà thiếu Ấn hoặc Tỷ/Kiếp trợ thân hợp vị; việc dàn trải quá nhiều đầu mối tài chính cùng lúc dễ làm quá tải sức gánh và hụt nhịp tích lũy.`,
+      `Nhật chủ ${dmStem} ở thế Thân Nhược nhưng Tài tinh chiếm trọng lượng lớn mà thiếu Ấn hoặc Tỷ/Kiếp trợ thân hợp vị; việc dàn trải quá nhiều hạng mục tài chính cùng lúc dễ làm quá tải sức gánh và hụt nhịp tích lũy.`,
       'Nếu giờ sinh nâng sức nhật chủ lên Cân Bằng/Thân Vượng, hoặc bổ sung Ấn/Tỷ Kiếp trợ thân không bị Tài khắc sát kề, nhận định này sẽ đổi.',
       `${baseAnchor}, Thân Nhược Tài đa`,
     );
@@ -2218,7 +2227,7 @@ export function evaluateBaziWealth(
       'steady',
       'ZBZQ-LUAN-TAI',
       `${modeVi} có căn`,
-      `Nhật chủ ${dmStem} (${strengthLabelVi}) với trụ tháng ${mo.stemVi} ${mo.branchVi} hình thành mạch ${modeVi} có Tài thông căn trong chi, sạch Kiêu/Sát và chi tháng yên ổn — thuận tạo nguồn thu bền từ tay nghề, chuyên môn hoặc sản phẩm thực tế.`,
+      `Nhật chủ ${dmStem} (${strengthLabelVi}) với trụ tháng ${mo.stemVi} ${mo.branchVi} hình thành mạch ${modeVi} có Tài thông căn trong chi, sạch Kiêu/Sát và chi tháng yên ổn — thuận tạo nguồn thu bền từ tay nghề, chuyên môn hoặc thành quả cụ thể.`,
       'Nếu lộ Thiên Ấn đoạt Thực (nhánh Thực Thần), lộ Thất Sát, Tài vô căn hoặc thân chuyển sang Thân Nhược, hướng thuận này sẽ đổi.',
       `${baseAnchor}, ${modeVi}`,
     );
@@ -2751,6 +2760,141 @@ function findBoundSoleDungThan(
   return null;
 }
 
+interface AnnualNatalInteractionDetails {
+  readonly annualStemEl: ElementVi | undefined;
+  readonly annualBranchEl: ElementVi | undefined;
+  readonly annualMainHiddenStem: string;
+  readonly stemIsKy: boolean;
+  readonly branchIsKy: boolean;
+  readonly bothKy: boolean;
+  readonly stemIsDungOrHy: boolean;
+  readonly branchIsDungOrHy: boolean;
+  readonly harmClauses: readonly string[];
+  readonly hopClauses: readonly string[];
+  readonly hopFeedsKyClauses: readonly string[];
+  readonly quanSatMixedNote: string | null;
+}
+
+/**
+ * Computes exact classical Lưu Niên × Natal Four-Pillar interactions:
+ * - Five-element alignment of annual stem & branch against Phù Ức (Dụng/Hỷ/Kỵ Thần)
+ * - Exact branch relations across all 4 pillars (`lục xung`, `tự hình`, `tương hình`, `lục phá`, `lục hại`, `tam hợp`, `bán tam hợp`, `lục hợp`)
+ * - `Quan–Sát hỗn tạp` alongside `Điều Hậu` when annual stem mixes Chính Quan and Thất Sát with an exposed natal stem
+ */
+function analyzeAnnualNatalDetails(
+  bazi: ZbzqBaziInput,
+  pillars: readonly [ZbzqPillarInput, ZbzqPillarInput, ZbzqPillarInput, ZbzqPillarInput],
+  annualStem: string,
+  annualBranch: string,
+  annualStemGod: string,
+  phuUcProfile: ResolvedPhuUcProfile,
+): AnnualNatalInteractionDetails {
+  const annualStemEl = STEM_ELEMENT[annualStem];
+  const annualBranchEl = BRANCH_ELEMENT[annualBranch];
+  const annualMainHiddenStem = HIDDEN_STEMS_BY_BRANCH[annualBranch]?.[0]?.stemVi ?? '';
+  const kySet = new Set<ElementVi>(phuUcProfile.kyThanElementsVi);
+  const favSet = new Set<ElementVi>(
+    [phuUcProfile.dungThanElementVi, phuUcProfile.hyThanElementVi].filter((e): e is ElementVi => e !== null),
+  );
+
+  const stemIsKy = Boolean(annualStemEl && kySet.has(annualStemEl));
+  const branchIsKy = Boolean(annualBranchEl && kySet.has(annualBranchEl));
+  const bothKy = stemIsKy && branchIsKy;
+  const stemIsDungOrHy = Boolean(annualStemEl && favSet.has(annualStemEl));
+  const branchIsDungOrHy = Boolean(annualBranchEl && favSet.has(annualBranchEl));
+
+  const roles = ['năm', 'tháng', 'ngày', 'giờ'] as const;
+  const natalBranches = pillars.map((p) => p.branchVi);
+  const withAnnualSet = new Set([...natalBranches, annualBranch]);
+  const harmClauses: string[] = [];
+  const hopClauses: string[] = [];
+  const hopFeedsKyClauses: string[] = [];
+  const coveredFullTamHopElements = new Set<ElementVi>();
+
+  // Check full Tam Hợp completed by Lưu Niên with 2+ natal branches
+  for (const grp of TAM_HOP_GROUPS) {
+    if (grp.branches.includes(annualBranch) && grp.branches.every((b) => withAnnualSet.has(b))) {
+      const natalCount = grp.branches.filter((b) => natalBranches.includes(b)).length;
+      if (natalCount >= 2 && !natalBranches.includes(annualBranch)) {
+        const clause = `hội đủ tam hợp ${grp.labelVi} cùng tứ trụ gốc`;
+        hopClauses.push(clause);
+        coveredFullTamHopElements.add(grp.elementVi);
+        if (kySet.has(grp.elementVi)) hopFeedsKyClauses.push(clause);
+      }
+    }
+  }
+
+  for (let i = 0; i < pillars.length; i++) {
+    const p = pillars[i]!;
+    const role = roles[i]!;
+    const rel = describeExactBranchPairRelation(annualBranch, p.branchVi);
+    if (!rel.hasAnyInteraction) continue;
+    const pillarLabel = `trụ ${role} ${p.stemVi} ${p.branchVi}`;
+    if (rel.lucXung) {
+      harmClauses.push(`lục xung ${annualBranch}–${p.branchVi} với ${pillarLabel}`);
+    }
+    if (rel.tuHinh) {
+      harmClauses.push(`tự hình ${annualBranch}–${p.branchVi} với ${pillarLabel}`);
+    }
+    if (rel.tuongHinhTyMao) {
+      harmClauses.push(`tương hình ${annualBranch}–${p.branchVi} với ${pillarLabel}`);
+    }
+    if (rel.lucPha) {
+      harmClauses.push(`lục phá ${annualBranch}–${p.branchVi} với ${pillarLabel}`);
+    }
+    if (rel.lucHai) {
+      harmClauses.push(`lục hại ${annualBranch}–${p.branchVi} với ${pillarLabel}`);
+    }
+    if (rel.lucHop) {
+      hopClauses.push(`lục hợp ${annualBranch}–${p.branchVi} với ${pillarLabel}`);
+    } else if (rel.banTamHopElement && !coveredFullTamHopElements.has(rel.banTamHopElement)) {
+      const clause = `bán tam hợp ${rel.banTamHopElement} ${annualBranch}–${p.branchVi} với ${pillarLabel}`;
+      hopClauses.push(clause);
+      if (kySet.has(rel.banTamHopElement)) {
+        hopFeedsKyClauses.push(clause);
+      }
+    }
+  }
+
+  // Detect Quan–Sát hỗn tạp with an exposed natal stem (+ Điều Hậu synergy if applicable)
+  let quanSatMixedNote: string | null = null;
+  if (annualStemGod === 'Chính Quan' || annualStemGod === 'Thất Sát') {
+    const oppositeGod = annualStemGod === 'Chính Quan' ? 'Thất Sát' : 'Chính Quan';
+    const exposedPairs: readonly [string, ZbzqPillarInput][] = [
+      ['năm', pillars[0]],
+      ['tháng', pillars[1]],
+      ['giờ', pillars[3]],
+    ];
+    const oppHit = exposedPairs.find(([, p]) => p.tenGodStemVi === oppositeGod);
+    if (oppHit) {
+      const [oppRole, oppPillar] = oppHit;
+      const dieuHauStems = Array.isArray(bazi.dieuHauGodsVi)
+        ? bazi.dieuHauGodsVi.filter((s): s is string => typeof s === 'string' && stemIdx(s) >= 0)
+        : [];
+      const annualIsDieuHau = dieuHauStems.includes(annualStem);
+      const dieuHauClause = annualIsDieuHau
+        ? ` song song với vai trò Điều Hậu của ${annualStem} ${annualStemEl ?? ''}`.trimEnd()
+        : '';
+      quanSatMixedNote = `can năm ${annualStem} (${annualStemGod}) gặp ${oppPillar.stemVi} (${oppositeGod}) lộ ở trụ ${oppRole} tạo thế ${annualStem}–${oppPillar.stemVi} Quan–Sát hỗn tạp${dieuHauClause}`;
+    }
+  }
+
+  return {
+    annualStemEl,
+    annualBranchEl,
+    annualMainHiddenStem,
+    stemIsKy,
+    branchIsKy,
+    bothKy,
+    stemIsDungOrHy,
+    branchIsDungOrHy,
+    harmClauses,
+    hopClauses,
+    hopFeedsKyClauses,
+    quanSatMixedNote,
+  };
+}
+
 export function evaluateBaziAnnual(
   bazi: ZbzqBaziInput,
   targetYearFallback?: number,
@@ -2852,6 +2996,14 @@ export function evaluateBaziAnnual(
   const baseAnchor = `lưu niên ${targetYear} ${annualCanChi} · ${annualStemGod} phối trụ tháng ${mo.stemVi} ${mo.branchVi}`;
   const phuUcProfile = extractPhuUcProfile(bazi);
   const phuUcKyElements: ReadonlySet<ElementVi> = new Set(phuUcProfile.kyThanElementsVi);
+  const annualDetails = analyzeAnnualNatalDetails(
+    bazi,
+    [yr, mo, dy, hr],
+    annualStem,
+    annualBranch,
+    annualStemGod,
+    phuUcProfile,
+  );
   const daiVanNote = buildActiveDaiVanTransitionVi(bazi, dmStem, [yr, mo, dy, hr], resolvedAnnual);
   const daiVanTail = daiVanNote ? ` ${daiVanNote}` : '';
 
@@ -3023,8 +3175,25 @@ export function evaluateBaziAnnual(
       strengthClass === 'THAN_VUONG' || strengthClass === 'CAN_BANG'
         ? 'và nhật chủ không ở thế Thân Nhược'
         : 'và độ vượng suy của nhật chủ chưa xác lập rõ';
+
+    const branchFrictionParts: string[] = [];
+    if (annualDetails.harmClauses.length > 0) {
+      branchFrictionParts.push(`tạo ${annualDetails.harmClauses.join(', ')}`);
+    }
+    if (annualBranchMainRole === 'ky' && annualHiddenMain) {
+      branchFrictionParts.push(
+        `mang tàng can chính ${annualDetails.annualMainHiddenStem || annualBranch} (${annualHiddenMain}) thuộc nhánh kỵ khí`,
+      );
+    } else if (annualDetails.branchIsKy && annualDetails.annualBranchEl) {
+      branchFrictionParts.push(`mang hành ${annualDetails.annualBranchEl} thuộc Kỵ Thần`);
+    }
+    const branchFrictionVi =
+      branchFrictionParts.length > 0
+        ? branchFrictionParts.join(', đồng thời ')
+        : `tạo tương tác địa chi bất lợi với trụ tháng ${mo.branchVi} hoặc trụ ngày ${dy.branchVi}`;
+
     const summaryVi = isHyStem
-      ? `Lưu niên ${targetYear} (${annualCanChi}) có tín hiệu can–chi đan xen: can ${annualStem} (${annualStemGod}) thuộc nhóm trợ lực giúp làm dịu bớt va chạm, nhưng chi ${annualBranch} lại chạm xung hoặc kỵ khí nên cục diện cả năm mang hai chiều thuận nghịch song hành.${daiVanTail}`
+      ? `Lưu niên ${targetYear} (${annualCanChi}) có tín hiệu can–chi đan xen: can ${annualStem} (${annualStemGod}) thuộc nhóm trợ lực giúp giữ thế điều tiết, song chi ${annualBranch} lại ${branchFrictionVi} — cục diện cả năm mang hai chiều thuận nghịch song hành.${daiVanTail}`
       : `Lưu niên ${targetYear} (${annualCanChi}) tạo Thiên Khắc Địa Xung với trụ ngày ${dy.stemVi} ${dy.branchVi}, nhưng can năm ${annualStem} (${annualStemGod}) ở trạng thái trung tính ${tkdxStrengthNoteVi}; lực tác động đan xen nên cần quan sát theo từng nhịp quý thay vì gán một chiều cứng nhắc.${daiVanTail}`;
     const anchorSuffix = isHyStem
       ? 'can–chi trái chiều'
@@ -3034,30 +3203,117 @@ export function evaluateBaziAnnual(
       'undetermined',
       termVi,
       summaryVi,
-      'Nếu chi năm không còn chạm xung hoặc kỵ (khi chuyển sang năm khác hoặc đổi giờ sinh làm đổi cục), nhận định sẽ tách rõ hơn.',
+      'Khi chuyển sang năm khác không còn xung phá địa chi hay tàng can kỵ khí (hoặc đổi giờ sinh làm đổi cục), nhận định sẽ tách rõ một chiều hơn.',
       `${baseAnchor}, ${anchorSuffix}`,
       interactionFactIds,
     );
   }
 
-  // Prio 11: Month pattern unknown/variable
+  // Prio 11: Month pattern unknown/variable — surface exact computed branch interactions, Quan–Sát hỗn tạp, and Phù Ức alignment
   if (patternKey === 'UNKNOWN') {
+    const causalClauses: string[] = [];
+    if (annualDetails.harmClauses.length > 0) {
+      causalClauses.push(`chi ${annualBranch} tạo ${annualDetails.harmClauses.join(' và ')}`);
+    }
+    if (annualDetails.hopClauses.length > 0) {
+      causalClauses.push(`phối ${annualDetails.hopClauses.join(', ')}`);
+    }
+    if (annualDetails.quanSatMixedNote) {
+      causalClauses.push(annualDetails.quanSatMixedNote);
+    }
+    if (annualDetails.bothKy && annualDetails.annualStemEl) {
+      causalClauses.push(
+        `cả can ${annualStem} lẫn chi ${annualBranch} đều mang hành ${annualDetails.annualStemEl} thuộc Kỵ Thần`,
+      );
+    } else if (annualDetails.stemIsKy && annualDetails.annualStemEl) {
+      causalClauses.push(`can ${annualStem} mang hành ${annualDetails.annualStemEl} thuộc Kỵ Thần`);
+    } else if (annualDetails.branchIsKy && annualDetails.annualBranchEl) {
+      causalClauses.push(`chi ${annualBranch} mang hành ${annualDetails.annualBranchEl} thuộc Kỵ Thần`);
+    }
+    const detailSentence =
+      causalClauses.length > 0
+        ? `Nguyệt lệnh ${mo.branchVi} thuộc diện biến hóa đan xen; trong năm ${targetYear} (${annualCanChi}), ${causalClauses.join(', đồng thời ')} — vận năm đan xen áp lực và cơ hội, cần giữ kỷ luật tiết chế và phân định ưu tiên rõ ràng.${daiVanTail}`
+        : `Nguyệt lệnh ${mo.branchVi} thuộc diện biến hóa đan xen, còn năm ${targetYear} (${annualCanChi}) không tạo Thiên Khắc Địa Xung trực tiếp nên vận năm thiên về điều chỉnh linh hoạt.${daiVanTail}`;
     return make(
       'ZBZQ-THEO-NAM-NGUYET-LENH-BIEN-HOA',
       'undetermined',
       'Nguyệt lệnh biến hóa phối lưu niên',
-      `Nguyệt lệnh ${mo.branchVi} thuộc diện biến hóa đan xen, còn năm ${targetYear} (${annualCanChi}) không tạo Thiên Khắc Địa Xung trực tiếp nên vận năm thiên về điều chỉnh linh hoạt.${daiVanTail}`,
+      detailSentence,
       'Nếu tứ trụ gốc xác lập một cách cục nguyệt lệnh thuần nhất không bị xung xen hợp, trục hỷ/kỵ của lưu niên mới định rõ một chiều.',
       `${baseAnchor}, nguyệt lệnh biến hóa`,
+      interactionFactIds,
     );
   }
 
-  // Prio 12: Neutral fallback
+  // Prio 12: Evaluate exact Phù Ức Kỵ/Dụng/Hỷ alignment + natal branch relations (NEVER call a Kỵ Thần year "nhịp năm bình ổn"!)
+  const dungHyLabel = [phuUcProfile.dungThanElementVi, phuUcProfile.hyThanElementVi]
+    .filter((e): e is ElementVi => e !== null)
+    .join('–');
+  const hasPhuUcKyHit =
+    annualDetails.bothKy ||
+    annualDetails.stemIsKy ||
+    annualDetails.branchIsKy ||
+    annualDetails.hopFeedsKyClauses.length > 0;
+
+  if (hasPhuUcKyHit) {
+    const kyOriginVi = annualDetails.bothKy && annualDetails.annualStemEl
+      ? `cả can ${annualStem} lẫn chi ${annualBranch} đều mang hành ${annualDetails.annualStemEl} thuộc Kỵ Thần`
+      : annualDetails.stemIsKy && annualDetails.annualStemEl
+        ? `can năm ${annualStem} mang hành ${annualDetails.annualStemEl} thuộc Kỵ Thần`
+        : annualDetails.branchIsKy && annualDetails.annualBranchEl
+          ? `chi năm ${annualBranch} mang hành ${annualDetails.annualBranchEl} thuộc Kỵ Thần`
+          : `lưu niên kích hoạt ngũ hành thuộc Kỵ Thần`;
+    const hopKyPart =
+      annualDetails.hopFeedsKyClauses.length > 0
+        ? `, lại kết ${annualDetails.hopFeedsKyClauses.join(' và ')} làm tăng mạnh khí Kỵ Thần`
+        : annualDetails.hopClauses.length > 0
+          ? `, đồng thời có ${annualDetails.hopClauses.join(', ')}`
+          : '';
+    const harmPart =
+      annualDetails.harmClauses.length > 0
+        ? ` và kéo ${annualDetails.harmClauses.join(', ')}`
+        : '';
+    const qsPart = annualDetails.quanSatMixedNote ? `; thêm ${annualDetails.quanSatMixedNote}` : '';
+    const reliefTail = dungHyLabel
+      ? ` — cần giữ tiết chế, tránh mở rộng nóng vội và nương lực ${dungHyLabel} để cân bằng khí cục.`
+      : ' — cần giữ tiết chế nhịp tiến, tránh quyết định nóng vội trong các khoản cam kết lớn.';
+    return make(
+      'ZBZQ-THEO-NAM-CHUA-CHOT',
+      'undetermined',
+      `Lưu niên kích Kỵ Thần (${annualDetails.annualStemEl ?? annualDetails.annualBranchEl ?? annualStemGod})`,
+      `Lưu niên ${targetYear} (${annualCanChi} · ${annualStemGod}) tuy không xung trực tiếp chi tháng ${mo.branchVi} (${moMainGod}), song xét trục Phù Ức ${kyOriginVi}${hopKyPart}${harmPart}${qsPart}${reliefTail}${daiVanTail}`,
+      'Khi chuyển sang năm khác (từ tiết Lập Xuân) đưa ngũ hành Dụng/Hỷ Thần vào trục can–chi và thôi kích thế Kỵ Thần, áp lực khí cục sẽ dịu rõ.',
+      baseAnchor,
+      interactionFactIds,
+    );
+  }
+
+  const residualContacts = [
+    ...annualDetails.harmClauses,
+    ...annualDetails.hopClauses,
+    ...(annualDetails.quanSatMixedNote ? [annualDetails.quanSatMixedNote] : []),
+  ];
+  if (residualContacts.length > 0) {
+    const favNote =
+      annualDetails.stemIsDungOrHy || annualDetails.branchIsDungOrHy
+        ? ` mang khí trợ lực (${dungHyLabel || annualStemGod}) nhưng`
+        : '';
+    return make(
+      'ZBZQ-THEO-NAM-CHUA-CHOT',
+      'undetermined',
+      'Lưu niên Bát Tự phối tương tác chi',
+      `Lưu niên ${targetYear} (${annualCanChi} · ${annualStemGod})${favNote} không xung trực tiếp chi tháng ${mo.branchVi}, song phát sinh ${residualContacts.join(', ')} — cần theo sát nhịp biến chuyển theo từng quý để điều chỉnh vừa sức.${daiVanTail}`,
+      'Khi chuyển sang năm khác (từ tiết Lập Xuân) mang Hỷ/Kỵ Thần thuần nhất hoặc đổi tương tác địa chi, nhận định Bát Tự theo năm sẽ đổi.',
+      baseAnchor,
+      interactionFactIds,
+    );
+  }
+
   return make(
     'ZBZQ-THEO-NAM-CHUA-CHOT',
     'undetermined',
-    'Lưu niên Bát Tự trung hòa',
-    `Lưu niên ${targetYear} (${annualCanChi} · ${annualStemGod}) giữ thế trung hòa với nguyệt lệnh ${mo.branchVi} (${moMainGod}) và không xung phá trụ tháng — nhịp năm bình ổn, ưu tiên tích lũy đều tay.${daiVanTail}`,
+    'Lưu niên Bát Tự điều hòa',
+    `Lưu niên ${targetYear} (${annualCanChi} · ${annualStemGod}) không xung phá trụ tháng ${mo.branchVi} (${moMainGod}) và chưa tạo tương tác xung khắc mạnh lên tứ trụ gốc — nhịp năm thiên về ổn định, ưu tiên củng cố nền tảng từng bước.${daiVanTail}`,
     'Khi chuyển sang năm khác (từ tiết Lập Xuân) mang Hỷ/Kỵ Thần rõ hoặc xung trực tiếp trụ tháng/ngày, nhận định Bát Tự theo năm sẽ đổi.',
     baseAnchor,
   );

@@ -15,6 +15,7 @@ import {
   collectPalaceFacts,
   describePalacePlacement,
   formatBrightnessVi,
+  palaceHasTanBienPhaToai,
   slugifyId,
   stripTrailingPeriod,
   type ExpandedExtractorOutput,
@@ -85,6 +86,8 @@ export interface Wave3QuanLocContext {
   readonly quanLocPf?: PalaceFactsBundle | undefined;
   readonly menh?: P | undefined;
   readonly than?: P | undefined;
+  readonly lunarYearBranchVi?: string | undefined;
+  readonly lunarYearBranchIndex?: number | undefined;
 }
 export interface Wave3AnnualTarget {
   readonly scopeLabelVi: string;
@@ -402,17 +405,32 @@ const QL_R: readonly DRow[] = [
   ],
 ];
 
-function runD(p: P, pf: PalaceFactsBundle, rows: readonly DRow[], g: Bag): void {
-  const ps = sb(g, p);
+function runD(
+  p: P,
+  pf: PalaceFactsBundle,
+  rows: readonly DRow[],
+  g: Bag,
+  ps?: readonly P[],
+  yearBranch?: string | number,
+): void {
+  const psSlug = sb(g, p);
+  const chartPalaces = ps ?? [p];
   for (const [sec, stI, mjI, brM, mc, dirI, mean, cue, fl] of rows) {
     if (brM && !inM(brM, p)) continue;
     const nt = mc === 1 || mc === 3, nk = mc === 5, all = mc === 2 || mc === 3 || mc === 5;
     if (nt ? tt(p) : nk ? (tt(p) || rs(p, 20)) : mc === 4 ? !clr(p, HAO_KK) : !clr(p)) continue;
     if (mjI && !mjI.every((i) => mj(p, i))) continue;
-    const hit = hf(p, stI);
+    // Tân Biên §8.29 verification for Phá Toái (index 46): verify directly from lunar birth year branch
+    const hit = stI
+      .filter((i) => (i === 46 ? palaceHasTanBienPhaToai(chartPalaces, p, yearBranch) : rs(p, i)))
+      .map(nm);
     if (all ? hit.length !== stI.length : !hit.length) continue;
     const f = [...(mjI ? mjI.map(nm) : []), ...hit];
-    emit(g, sec, ps, pn(p), f.join('–'), dp(g, p, f), mean, cue, cite(g, p, pf, f), dirI, nt ? 2 : nk ? 3 : 0, fl);
+    const placementPalace =
+      hit.includes('Phá Toái') && !rs(p, 46)
+        ? { ...p, minorStars: [...p.minorStars, { name: 'Phá Toái' }] }
+        : p;
+    emit(g, sec, psSlug, pn(p), f.join('–'), dp(g, placementPalace, f), mean, cue, cite(g, p, pf, f), dirI, nt ? 2 : nk ? 3 : 0, fl);
   }
 }
 
@@ -777,10 +795,10 @@ export function extractWave3QuanLocRules(
   const menh = fP(ps, PM, ctx.menh), than = fT(ps, ctx.than), td = fP(ps, 'Thiên Di'), tb = fP(ps, PT);
   const emQ = (
     sec: string, suf: string, tm: string, pl: string, mn: string, cu: string,
-    fi: readonly string[], dr: DirI = 0, ex: ExI = 0,
-  ) => emit(g, sec, suf, PQ, tm, pl, mn, cu, fi, dr, ex);
+    fi: readonly string[], dr: DirI = 0, ex: ExI = 0, cond?: string,
+  ) => emit(g, sec, suf, PQ, tm, pl, mn, cu, fi, dr, ex, '', cond);
 
-  runD(ql, qPf, QL_R, g); // 8.25, 8.44
+  runD(ql, qPf, QL_R, g, ps, ctx.lunarYearBranchIndex ?? ctx.lunarYearBranchVi); // 8.25, 8.44
 
   if (clr(ql)) {
     const pK = fIn(ps, qTp, 29), pH = fIn(ps, qTp, 30);
@@ -797,7 +815,8 @@ export function extractWave3QuanLocRules(
           d
             ? 'Rèn kỹ năng trình bày ngắn gọn, dựa trên dẫn chứng rõ ràng để biến khả năng lập luận thành uy tín nghề nghiệp.'
             : 'Chia nhỏ mục tiêu công việc và trao đổi sớm khi gặp vướng mắc để giảm áp lực tích tụ kéo dài.',
-          cite(g, ql, qPf, z.loc, z.ext), d ? 0 : 1,
+          cite(g, ql, qPf, z.loc, z.ext), d ? 0 : 1, 0,
+          z.ext.length ? `Thiên Khốc–Thiên Hư hội chiếu tam phương tại ${PQ}` : undefined,
         );
       }
     }
@@ -810,7 +829,8 @@ export function extractWave3QuanLocRules(
           `${dot(dp(g, ql, loc))}${z.ext.length ? HTP : '.'}`,
           'Nguồn nhấn mạnh vai trò quan trọng của người đi trước dìu dắt cùng sự tôn trọng quy chuẩn tổ chức trong quá trình tiến lên trên đường công việc.',
           'Chủ động tìm người cố vấn giàu kinh nghiệm và giữ kỷ luật tuân thủ quy trình để rút ngắn đường học việc.',
-          cite(g, ql, qPf, loc, z.ext), 2,
+          cite(g, ql, qPf, loc, z.ext), 2, 0,
+          z.ext.length ? `Cự Môn–Thiên Đồng tọa thủ ${PQ}, hội chiếu Thiên Hình từ tam phương tứ chính` : undefined,
         );
       }
     }
@@ -836,7 +856,12 @@ export function extractWave3QuanLocRules(
       const z = mZ ? cSet(g, ps, ql, qTp, req) : null;
       if (mZ && z) {
         const loc = [...new Set([...mZ.loc, ...z.loc])];
-        emQ(sec, suf, tm, `${dot(dp(g, ql, loc))}${HTP}`, mn, cu, cite(g, ql, qPf, loc, [...mZ.ext, ...z.ext]));
+        const allExt = [...mZ.ext, ...z.ext];
+        emQ(
+          sec, suf, tm, `${dot(dp(g, ql, loc))}${allExt.length ? HTP : '.'}`, mn, cu,
+          cite(g, ql, qPf, loc, allExt), 0, 0,
+          allExt.length ? `${tm} hội chiếu tam phương tứ chính tại ${PQ}` : undefined,
+        );
       }
     }
   }

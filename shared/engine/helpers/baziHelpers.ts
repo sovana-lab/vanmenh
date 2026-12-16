@@ -334,6 +334,42 @@ export function collectBaziAnnualContactLabels(
     labels.push(`hình giữa chi lưu niên ${annual.branchVi} và chi ngày ${dy.branchVi}`);
   }
 
+  // Exact classical branch contacts across all 4 natal pillars (xung/hình on năm/giờ + lục phá/lục hại/bán tam hợp/lục hợp)
+  const allPillarSpecs: readonly [string, ZbzqPillarInput, boolean][] = [
+    ['năm', yr, false],
+    ['tháng', mo, true],
+    ['ngày', dy, true],
+    ['giờ', hr, false],
+  ];
+  const aIdx = branchIdx(annual.branchVi);
+  if (aIdx >= 0) {
+    for (const [role, p, alreadyCoveredClashHinh] of allPillarSpecs) {
+      const pIdx = branchIdx(p.branchVi);
+      if (pIdx < 0) continue;
+      const pk = pairKey(aIdx, pIdx);
+      if (!alreadyCoveredClashHinh) {
+        if (Math.abs(aIdx - pIdx) === 6) {
+          labels.push(`lục xung ${annual.branchVi}–${p.branchVi} giữa chi lưu niên và trụ ${role} ${p.stemVi} ${p.branchVi}`);
+        } else if (aIdx === pIdx && SELF_HINH.has(aIdx)) {
+          labels.push(`tự hình ${annual.branchVi}–${p.branchVi} giữa chi lưu niên và trụ ${role} ${p.stemVi} ${p.branchVi}`);
+        } else if (isBranchHinh(annual.branchVi, p.branchVi)) {
+          labels.push(`tương hình ${annual.branchVi}–${p.branchVi} giữa chi lưu niên và trụ ${role} ${p.stemVi} ${p.branchVi}`);
+        }
+      }
+      if (PHA_PAIRS.has(pk)) {
+        labels.push(`lục phá ${annual.branchVi}–${p.branchVi} giữa chi lưu niên và trụ ${role} ${p.stemVi} ${p.branchVi}`);
+      }
+      if (HAI_PAIRS.has(pk)) {
+        labels.push(`lục hại ${annual.branchVi}–${p.branchVi} giữa chi lưu niên và trụ ${role} ${p.stemVi} ${p.branchVi}`);
+      }
+      if (LUC_HOP.has(pk)) {
+        labels.push(`lục hợp ${annual.branchVi}–${p.branchVi} giữa chi lưu niên và trụ ${role} ${p.stemVi} ${p.branchVi}`);
+      } else if (aIdx !== pIdx && aIdx % 4 === pIdx % 4) {
+        labels.push(`bán tam hợp ${annual.branchVi}–${p.branchVi} giữa chi lưu niên và trụ ${role} ${p.stemVi} ${p.branchVi}`);
+      }
+    }
+  }
+
   const exposedSpecs: readonly [string, ZbzqPillarInput][] = [
     ['năm', yr],
     ['tháng', mo],
