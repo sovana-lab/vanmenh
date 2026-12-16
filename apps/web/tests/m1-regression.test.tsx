@@ -127,7 +127,7 @@ describe('Milestone M1 Regression Suite (R1 Audio, Blockers 1–3, R4 Social & E
     );
   });
 
-  it('Blocker 1: legacy /vi/east?tab=gieo-que redirects safely in Web v1 without firing phantom /api/chart/bundle when !hasBirthProfile', async () => {
+  it('Blocker 1: /vi/east?tab=gieo-que opens standalone Gieo Quẻ Lục Hào and fetches /api/chart/bundle when !hasBirthProfile', async () => {
     const mockBundle = createMockBundle('saigon-1968');
     const apiCalls: string[] = [];
 
@@ -146,12 +146,16 @@ describe('Milestone M1 Regression Suite (R1 Audio, Blockers 1–3, R4 Social & E
       }),
     );
 
-    // Web v1 decouples Gieo Quẻ Lục Hào; legacy ?tab=gieo-que redirects safely without casting a phantom chart
     window.history.replaceState(null, '', '/vi/east?tab=gieo-que');
     render(<App />);
 
-    await screen.findByLabelText(/Họ và tên/i, {}, { timeout: 3000 });
-    expect(apiCalls.filter((u) => u === '/api/chart/bundle')).toHaveLength(0);
+    await waitFor(
+      () => {
+        expect(apiCalls.filter((u) => u === '/api/chart/bundle').length).toBeGreaterThanOrEqual(1);
+      },
+      { timeout: 5000 },
+    );
+    expect(await screen.findByLabelText(/Câu hỏi muốn gieo quẻ/i, {}, { timeout: 5000 })).toBeTruthy();
   });
 
   it('Blocker 2: HopBanModal sends hour: 0 for 00:30, keeps cleared numeric drafts empty, and aborts superseded/closed requests', async () => {

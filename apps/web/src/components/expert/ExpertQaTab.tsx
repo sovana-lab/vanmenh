@@ -1,6 +1,7 @@
-import { useContext, useState } from 'react';
+import { Component, useContext, useState, type ReactNode } from 'react';
 import {
   CheckCircle2,
+  Compass,
   Loader2,
   Printer,
   RotateCcw,
@@ -35,11 +36,44 @@ export interface ExpertQaTabProps {
   onInspectPalace: (branchIndex: number) => void;
 }
 
+const AI_OFFLINE_FRIENDLY_NOTE =
+  'AI mở rộng cần kết nối máy chủ AI; phần trả lời theo lá số phía trên luôn hoạt động ngay lập tức.';
+
+class AiCardErrorBoundary extends Component<
+  { children: ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { children: ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true };
+  }
+
+  override render() {
+    if (this.state.hasError) {
+      return (
+        <p
+          role="status"
+          data-testid="expert-qa-ai-fallback"
+          className="m-0 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3.5 py-3 text-sm leading-relaxed text-[var(--ink-secondary)]"
+        >
+          {AI_OFFLINE_FRIENDLY_NOTE}
+        </p>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export function ExpertQaTab({
   profile,
   bundle,
   report,
   readingMode = 'plain',
+  rectAnswers = [],
   rectStatus = null,
   onInspectPalace,
 }: ExpertQaTabProps) {
@@ -73,7 +107,7 @@ export function ExpertQaTab({
     try {
       const res = await askExpertQuestion({
         birthInput: toBirthInputPayload(profile),
-        rectAnswers: [],
+        rectAnswers: [...rectAnswers],
         rectStatus,
         ...(explicitTopic ? { topicId: explicitTopic } : {}),
         questionText: clean,
@@ -221,11 +255,32 @@ export function ExpertQaTab({
       </section>
 
       {bundle && report.mode === 'FULL' && (
-        <details open={showAi} onToggle={(event) => setShowAi(event.currentTarget.open)}>
-          <summary className="min-h-[44px] cursor-pointer py-3 text-sm font-semibold text-[var(--ink-deep)]">
-            Hỏi AI (tùy chọn)
+        <details
+          open={showAi}
+          onToggle={(event) => setShowAi(event.currentTarget.open)}
+          className="vm-print-hide rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] px-4 py-1"
+        >
+          <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 py-2.5 text-sm font-semibold text-[var(--ink-deep)]">
+            <span className="inline-flex items-center gap-1.5">
+              <Sparkles size={15} className="shrink-0 text-[var(--astral-gold-ink)]" aria-hidden="true" />
+              <span>Mở rộng cùng AI Thầy Số</span>
+            </span>
+            <span className="text-xs font-normal text-[var(--ink-muted)]">Tùy chọn</span>
           </summary>
-          {showAi && <AiThaySoCard key={bundle.chartSha256} bundle={bundle} report={report} readingMode={readingMode} />}
+          {showAi && (
+            <div className="space-y-3 pb-4 pt-1">
+              <p
+                role="note"
+                data-testid="expert-qa-ai-status-note"
+                className="m-0 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--ink-secondary)]"
+              >
+                {AI_OFFLINE_FRIENDLY_NOTE}
+              </p>
+              <AiCardErrorBoundary key={bundle.chartSha256}>
+                <AiThaySoCard key={bundle.chartSha256} bundle={bundle} report={report} readingMode={readingMode} />
+              </AiCardErrorBoundary>
+            </div>
+          )}
         </details>
       )}
       {/* Brief Real-Time Reading Progress Card */}
@@ -308,14 +363,37 @@ export function ExpertQaTab({
             </div>
           )}
 
-          {!isPlain && (
-            <CitationAccordion
-              label={`Căn cứ sao & nguồn cổ thư (${activeAnswer.evidence.classicalCitations.length} nguồn)`}
-              focusPalaces={activeAnswer.evidence.focusPalaces}
-              citations={activeAnswer.evidence.classicalCitations}
-              onSelectBranch={onInspectPalace}
-            />
+          {activeAnswer.evidence.focusPalaces.some((fp) => fp.branchIndex >= 0) && (
+            <div
+              className="vm-print-hide mt-4 flex flex-wrap items-center gap-2"
+              role="group"
+              aria-label="Mở nhanh cung trọng tâm"
+            >
+              {activeAnswer.evidence.focusPalaces
+                .filter((fp) => fp.branchIndex >= 0)
+                .map((fp) => (
+                  <button
+                    key={`jump-${fp.palaceName}-${fp.branchIndex}-${fp.relationVi}`}
+                    type="button"
+                    data-testid={`qa-inspect-palace-${fp.branchIndex}`}
+                    onClick={() => onInspectPalace(fp.branchIndex)}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--ink-deep)] transition-colors hover:bg-[var(--bg-recessed)] cursor-pointer"
+                  >
+                    <Compass size={14} aria-hidden="true" />
+                    <span>
+                      Soi cung {fp.palaceName} ({fp.branchVi})
+                    </span>
+                  </button>
+                ))}
+            </div>
           )}
+
+          <CitationAccordion
+            label={`Căn cứ sao & nguồn cổ thư (${activeAnswer.evidence.classicalCitations.length} nguồn)`}
+            focusPalaces={activeAnswer.evidence.focusPalaces}
+            citations={activeAnswer.evidence.classicalCitations}
+            onSelectBranch={onInspectPalace}
+          />
 
           <p className="mb-3.5 mt-4 text-[13.5px] leading-relaxed text-[var(--ink-muted)]">
             {activeAnswer.disclaimerVi}

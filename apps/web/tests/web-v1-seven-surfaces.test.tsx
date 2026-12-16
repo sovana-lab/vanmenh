@@ -32,8 +32,8 @@ afterEach(() => {
   window.history.replaceState(null, '', '/');
 });
 
-describe('Web v1 Surface Hygiene — Strictly 7 Core Surfaces', () => {
-  it('exposes only core StudioShell controls and hides Audio, Chon Ngay Tot, Hoi Chuyen Gia, Luc Hao, and 6 Chuong Sau', () => {
+describe('Studio Live Tools Surface Contract', () => {
+  it('exposes all 8 live tools, SacredAudioPopover, and utility actions in StudioShell while keeping 6 Chương Sâu absent', () => {
     window.matchMedia = vi.fn().mockImplementation((query: string) => ({
       matches: query.includes('min-width: 1024px'),
       media: query,
@@ -48,6 +48,8 @@ describe('Web v1 Surface Hygiene — Strictly 7 Core Surfaces', () => {
     render(
       <StudioShell
         theme="son-mai"
+        audioPlaying={false}
+        onToggleAudio={vi.fn()}
         activeView="la-so"
         mobileActiveTab="luan-giai"
         profile={DEFAULT_BIRTH_PROFILE}
@@ -56,6 +58,8 @@ describe('Web v1 Surface Hygiene — Strictly 7 Core Surfaces', () => {
         onToggleTheme={vi.fn()}
         onNavigateHome={vi.fn()}
         onOpenGlossary={vi.fn()}
+        onOpenShare={vi.fn()}
+        onOpenPoster={vi.fn()}
         onSelectView={vi.fn()}
         onSelectMobileTab={vi.fn()}
         onNewProfile={vi.fn()}
@@ -66,24 +70,30 @@ describe('Web v1 Surface Hygiene — Strictly 7 Core Surfaces', () => {
       </StudioShell>,
     );
 
-    // Open Tools dropdown
+    // SacredAudioPopover is present in StudioShell topbar
+    expect(screen.getByTestId('global-audio-toggle')).toBeTruthy();
+
+    // Open Tools dropdown — all 8 live tools appear; 6 Chương Sâu stays absent
     fireEvent.click(screen.getByTestId('studio-tools-menu-btn'));
-    expect(screen.getByText('Bát Tự')).toBeTruthy();
-    expect(screen.getByText('Hợp bàn')).toBeTruthy();
-    expect(screen.getByText('Khảo giờ sinh')).toBeTruthy();
-    expect(screen.queryByText(/Chọn Ngày Tốt/i)).toBeNull();
-    expect(screen.queryByText(/Hỏi Chuyên Gia/i)).toBeNull();
-    expect(screen.queryByText(/Gieo Quẻ|Lục Hào/i)).toBeNull();
+    expect(screen.getByText('Hỏi Chuyên Gia')).toBeTruthy();
+    expect(screen.getByText('Xem theo năm & 12 Lưu Nguyệt')).toBeTruthy();
+    expect(screen.getByText('Bát Tự (Tứ Trụ)')).toBeTruthy();
+    expect(screen.getByText('Gieo Quẻ Lục Hào')).toBeTruthy();
+    expect(screen.getByText('Chọn Ngày Tốt (Trạch Nhật)')).toBeTruthy();
+    expect(screen.getByText('Hợp Bàn 2 Lá Số')).toBeTruthy();
+    expect(screen.getByText('Khảo Giờ Sinh')).toBeTruthy();
+    expect(screen.getByText('AI Agents / MCP')).toBeTruthy();
     expect(screen.queryByText(/6 Chương Sâu/i)).toBeNull();
 
     // Open Utility popover
     fireEvent.click(screen.getByTestId('studio-utility-menu-btn'));
     expect(screen.getByTestId('studio-utility-glossary-btn')).toBeTruthy();
     expect(screen.getByTestId('studio-utility-agents-link')).toBeTruthy();
-    expect(screen.queryByText(/Âm thanh tĩnh tâm/i)).toBeNull();
+    expect(screen.getByTestId('studio-utility-share-btn')).toBeTruthy();
+    expect(screen.getByTestId('studio-utility-poster-btn')).toBeTruthy();
   });
 
-  it('prunes ExtendedToolsTab to Bát Tự, Hợp bàn, Khảo giờ sinh and hides Poster/Share/AI Prompt/Trach Nhat/Expert QA', () => {
+  it('exposes all 5 ExtendedToolsTab subtabs plus Share/Poster/AI Prompt controls in hop-ban', () => {
     const bundle = createMockBundle();
     render(
       <ExtendedToolsTab
@@ -103,32 +113,52 @@ describe('Web v1 Surface Hygiene — Strictly 7 Core Surfaces', () => {
         onProceedToReading={vi.fn()}
         onOpenHopBan={vi.fn()}
         onOpenSavedProfiles={vi.fn()}
+        onOpenPoster={vi.fn()}
+        onOpenShare={vi.fn()}
+        onCopyShareUrl={vi.fn()}
+        onCopyAiPrompt={vi.fn()}
         savedCount={1}
       />,
     );
 
-    expect(screen.queryByText(/Chọn Ngày Tốt/i)).toBeNull();
-    expect(screen.queryByText(/Hỏi Chuyên Gia/i)).toBeNull();
-    expect(screen.queryByText(/Lưu Ảnh Lá Số|Poster/i)).toBeNull();
-    expect(screen.queryByText(/Chia sẻ liên kết/i)).toBeNull();
-    expect(screen.queryByTestId('tools-copy-ai-prompt-btn')).toBeNull();
+    expect(screen.getByRole('tab', { name: /Hỏi Chuyên Gia/i })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /Bát Tự & Gieo Quẻ/i })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /Chọn Ngày Tốt/i })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /Hợp Bàn/i })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /Khảo Giờ Sinh/i })).toBeTruthy();
     expect(screen.getByText(/Hợp Bàn Vợ Chồng/i)).toBeTruthy();
+    expect(screen.getByText(/Lưu Ảnh Lá Số Rõ Nét/i)).toBeTruthy();
+    expect(screen.getByText(/Chia sẻ liên kết riêng tư/i)).toBeTruthy();
+    expect(screen.getByTestId('tools-copy-ai-prompt-btn')).toBeTruthy();
     expect(screen.getByText(/Hồ sơ đã lưu trên máy/i)).toBeTruthy();
   });
 
-  it('decouples BaziLiuyaoPanel on Web so only Tứ Trụ Bát Tự renders without Lục Hào UI', () => {
+  it('renders both Tứ Trụ Bát Tự and Gieo Quẻ Lục Hào in BaziLiuyaoPanel while preserving mode="bazi-only"', () => {
     const bundle = createMockBundle();
     render(
       <BaziLiuyaoPanel
         bazi={bundle.bazi}
         liuyao={bundle.liuyao}
         hasBirthDate={true}
+        mode="realm5"
       />,
     );
 
+    expect(screen.getByTestId('bazi-liuyao-panel')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /Tứ Trụ Bát Tự/i })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /Gieo Quẻ Lục Hào/i })).toBeTruthy();
+    cleanup();
+
+    render(
+      <BaziLiuyaoPanel
+        bazi={bundle.bazi}
+        liuyao={bundle.liuyao}
+        hasBirthDate={true}
+        mode="bazi-only"
+      />,
+    );
     expect(screen.getByTestId('bazi-standalone-panel')).toBeTruthy();
     expect(screen.getByText('Tứ Trụ Bát Tự')).toBeTruthy();
-    expect(screen.queryByText(/Gieo Quẻ Chu Dịch|Lục Hào/i)).toBeNull();
   });
 
   it('hides Poster PNG, Share link, Copy AI Prompt, and public X-Ray on PalaceEditorialSheet while keeping In A4 and ?xray=1 dev gate', () => {
@@ -172,31 +202,39 @@ describe('Web v1 Surface Hygiene — Strictly 7 Core Surfaces', () => {
     expect(screen.getByTestId('toolbar-xray-btn')).toBeTruthy();
   });
 
-  it('redirects legacy hidden URLs safely to Luận giải and keeps /en/west route intact', () => {
-    const legacySearches = [
-      '?tab=chon-ngay',
-      '?tab=hoi-chuyen-gia',
-      '?tab=gieo-que',
-      '?tab=sau-chuong',
-      '?tab=chuyen-gia',
-      '?realm=chon-ngay',
-      '?realm=gieo-que',
-      '?tab=cong-cu&sub=chon-ngay',
-      '?tab=cong-cu&sub=hoi-chuyen-gia',
+  it('resolves live tool URLs cleanly, keeps legacy sau-chuong/chuyen-gia on plain, and preserves /en/west and /agents', () => {
+    const liveCases: ReadonlyArray<{
+      search: string;
+      expectedToolSubTab: string;
+      expectedDestination: string;
+    }> = [
+      { search: '?tab=chon-ngay', expectedToolSubTab: 'chon-ngay', expectedDestination: 'chon-ngay' },
+      { search: '?tab=hoi-chuyen-gia', expectedToolSubTab: 'hoi-chuyen-gia', expectedDestination: 'hoi-chuyen-gia' },
+      { search: '?tab=gieo-que', expectedToolSubTab: 'bazi-liuyao', expectedDestination: 'gieo-que' },
+      { search: '?realm=chon-ngay', expectedToolSubTab: 'chon-ngay', expectedDestination: 'chon-ngay' },
+      { search: '?realm=gieo-que', expectedToolSubTab: 'bazi-liuyao', expectedDestination: 'gieo-que' },
+      { search: '?tab=cong-cu&sub=chon-ngay', expectedToolSubTab: 'chon-ngay', expectedDestination: 'chon-ngay' },
+      { search: '?tab=cong-cu&sub=hoi-chuyen-gia', expectedToolSubTab: 'hoi-chuyen-gia', expectedDestination: 'hoi-chuyen-gia' },
     ];
-    for (const s of legacySearches) {
-      const parsed = parsePrimaryTabAndSubView(s);
-      expect(parsed.primaryTab, `Expected ${s} to redirect to Luận giải`).toBe('tong-quan');
-      expect(readDestination(s, ''), `Expected destination for ${s} to be plain`).toBe('plain');
+    for (const { search, expectedToolSubTab, expectedDestination } of liveCases) {
+      const parsed = parsePrimaryTabAndSubView(search);
+      expect(parsed.primaryTab, `Expected ${search} primaryTab to be cong-cu`).toBe('cong-cu');
+      expect(parsed.toolSubTab, `Expected ${search} toolSubTab`).toBe(expectedToolSubTab);
+      expect(readDestination(search, ''), `Expected destination for ${search}`).toBe(expectedDestination);
     }
 
-    // Core tools still route cleanly
+    // Legacy 6-chapter / chuyen-gia URLs still redirect safely to plain
+    expect(readDestination('?tab=sau-chuong', '')).toBe('plain');
+    expect(readDestination('?tab=chuyen-gia', '')).toBe('plain');
+
+    // Core tools & overview route cleanly
+    expect(readDestination('?tab=tong-quan', '')).toBe('tong-quan');
     expect(readDestination('?tab=bat-tu', '')).toBe('bat-tu');
     expect(readDestination('?tab=hop-ban', '')).toBe('hop-ban');
     expect(readDestination('?tab=khao-gio', '')).toBe('khao-gio');
     expect(readDestination('?tab=la-so', '')).toBe('la-so');
 
-    // /en/west lazy route untouched
+    // /en/west and /agents routes untouched
     expect(resolveRoute('/en/west', '', '').route).toBe('west');
     expect(resolveRoute('/agents', '', '').route).toBe('agents');
   });

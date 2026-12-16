@@ -2,15 +2,22 @@ import { useState, type ReactNode } from 'react';
 import {
   BookOpen,
   Bot,
+  CalendarCheck,
+  CalendarRange,
   ChevronDown,
+  Coins,
   Compass,
+  Download,
   Edit3,
   FolderHeart,
   Grid2X2,
+  HeartHandshake,
   Layers,
   MessageSquareHeart,
+  MessageSquareText,
   Moon,
   PlusCircle,
+  Share2,
   SlidersHorizontal,
   Sparkles,
   Sun,
@@ -32,6 +39,7 @@ import type { BirthProfileState } from '../../lib/urlState';
 import type { FiveElementVi } from '../../types/viewModels';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { ImperialAtmosphere } from './ImperialAtmosphere';
+import { SacredAudioPopover } from './SacredAudioPopover';
 
 export type StudioTierMode = 'plain' | 'board';
 
@@ -67,6 +75,8 @@ export interface StudioShellProps {
   onNavigateHome: () => void;
   onOpenWest?: () => void;
   onOpenGlossary?: () => void;
+  onOpenShare?: () => void;
+  onOpenPoster?: () => void;
   onSelectView: (view: StudioWorkspaceView) => void;
   onSelectMobileTab: (tab: MobileBottomNavTab) => void;
   onNewProfile: () => void;
@@ -76,15 +86,79 @@ export interface StudioShellProps {
   children: ReactNode;
 }
 
+type ToolMenuGroupId = 'luan-giai' | 'mo-rong';
+
+const TOOL_MENU_GROUPS: ReadonlyArray<{
+  id: ToolMenuGroupId;
+  label: string;
+}> = [
+  { id: 'luan-giai', label: 'Luận giải & Chiêm đoán' },
+  { id: 'mo-rong', label: 'Ứng dụng & Mở rộng' },
+];
+
 const TOOL_MENU_ITEMS: ReadonlyArray<{
   id: StudioWorkspaceView;
+  group: ToolMenuGroupId;
   label: string;
   hint: string;
   icon: typeof Grid2X2;
 }> = [
-  { id: 'bat-tu', label: 'Bát Tự', hint: 'Đọc Tứ Trụ từ cùng hồ sơ', icon: Layers },
-  { id: 'hop-ban', label: 'Hợp bàn', hint: 'Đối chiếu hai lá số', icon: MessageSquareHeart },
-  { id: 'khao-gio', label: 'Khảo giờ sinh', hint: 'Kiểm tra và đối chiếu giờ sinh', icon: Compass },
+  {
+    id: 'hoi-chuyen-gia',
+    group: 'luan-giai',
+    label: 'Hỏi Chuyên Gia',
+    hint: 'Đặt câu hỏi trực tiếp theo lá số (chạy ngay + AI mở rộng)',
+    icon: MessageSquareText,
+  },
+  {
+    id: 'tong-quan',
+    group: 'luan-giai',
+    label: 'Xem theo năm & 12 Lưu Nguyệt',
+    hint: 'Biểu đồ sóng 12 tháng âm lịch & Đại Vận',
+    icon: CalendarRange,
+  },
+  {
+    id: 'bat-tu',
+    group: 'luan-giai',
+    label: 'Bát Tự (Tứ Trụ)',
+    hint: 'Ngũ hành, Thập Thần & Điều Hậu độc lập',
+    icon: Layers,
+  },
+  {
+    id: 'gieo-que',
+    group: 'luan-giai',
+    label: 'Gieo Quẻ Lục Hào',
+    hint: 'Mai Hoa & Gieo 3 đồng xu 3D + Nhật ký quẻ',
+    icon: Coins,
+  },
+  {
+    id: 'chon-ngay',
+    group: 'mo-rong',
+    label: 'Chọn Ngày Tốt (Trạch Nhật)',
+    hint: 'Xem ngày giờ cát lợi theo việc & mệnh',
+    icon: CalendarCheck,
+  },
+  {
+    id: 'hop-ban',
+    group: 'mo-rong',
+    label: 'Hợp Bàn 2 Lá Số',
+    hint: 'Đối chiếu độ hòa hợp giữa 2 hồ sơ',
+    icon: HeartHandshake,
+  },
+  {
+    id: 'khao-gio',
+    group: 'mo-rong',
+    label: 'Khảo Giờ Sinh',
+    hint: 'Kiểm tra nguồn giờ và đối chiếu khung giờ',
+    icon: Compass,
+  },
+  {
+    id: 'agents',
+    group: 'mo-rong',
+    label: 'AI Agents / MCP',
+    hint: 'Kết nối Claude, Cursor, ChatGPT (2025-06-18)',
+    icon: Bot,
+  },
 ];
 
 const MOBILE_BOTTOM_TABS: ReadonlyArray<{
@@ -118,6 +192,8 @@ const SPACING_OPTIONS: ReadonlyArray<{ id: ReadingPrefs['spacing']; label: strin
 
 export function StudioShell({
   theme,
+  audioPlaying,
+  userElement,
   readingPrefs = DEFAULT_READING_PREFS,
   onChangeReadingPrefs = () => {},
   studioTier = 'plain',
@@ -128,8 +204,11 @@ export function StudioShell({
   hasCast,
   savedProfiles,
   onToggleTheme,
+  onToggleAudio,
   onNavigateHome,
   onOpenGlossary,
+  onOpenShare,
+  onOpenPoster,
   onSelectView,
   onSelectMobileTab,
   onNewProfile,
@@ -149,44 +228,57 @@ export function StudioShell({
       : 'Hồ sơ mới';
 
   const toolsList = (
-              <PopoverContent
-                align="end"
-                sideOffset={8}
-                aria-label="Công cụ mở rộng"
-                className="w-72 max-h-[min(75vh,var(--radix-popover-content-available-height))] overflow-y-auto p-2"
-              >
-                <div className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-                  Công cụ mở rộng
-                </div>
-                <div className="flex flex-col gap-0.5">
-                  {TOOL_MENU_ITEMS.map((item) => {
-                    const Icon = item.icon;
-                    const isActive = activeView === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => {
-                          setToolsMenuOpen(false);
-                          onSelectView(item.id);
-                        }}
-                        className={cn(
-                          'flex min-h-[44px] w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors cursor-pointer',
-                          isActive
-                            ? 'bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
-                            : 'text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)]',
-                        )}
-                      >
-                        <Icon size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-[var(--astral-gold-ink)]" />
-                        <span className="min-w-0">
-                          <span className="block text-[13.5px] font-semibold leading-snug">{item.label}</span>
-                          <span className="block text-[12px] text-[var(--ink-muted)] leading-snug">{item.hint}</span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </PopoverContent>
+    <PopoverContent
+      side={isDesktop ? 'bottom' : 'top'}
+      align="end"
+      sideOffset={8}
+      aria-label="Công cụ mở rộng"
+      className="w-80 max-w-[calc(100vw-1rem)] max-h-[min(75dvh,var(--radix-popover-content-available-height))] overflow-y-auto p-2"
+    >
+      {TOOL_MENU_GROUPS.map((group, groupIdx) => {
+        const groupItems = TOOL_MENU_ITEMS.filter((item) => item.group === group.id);
+        return (
+          <div
+            key={group.id}
+            className={cn(groupIdx > 0 && 'mt-1.5 border-t border-[var(--border-fine)] pt-1.5')}
+          >
+            <div className="px-2.5 py-1 text-[13px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+              {group.label}
+            </div>
+            <div className="flex flex-col gap-0.5">
+              {groupItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeView === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    data-testid={`studio-tool-item-${item.id}`}
+                    aria-current={isActive ? 'page' : undefined}
+                    onClick={() => {
+                      setToolsMenuOpen(false);
+                      onSelectView(item.id);
+                    }}
+                    className={cn(
+                      'flex min-h-[44px] w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors cursor-pointer',
+                      isActive
+                        ? 'bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
+                        : 'text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)]',
+                    )}
+                  >
+                    <Icon size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-[var(--astral-gold-ink)]" />
+                    <span className="min-w-0">
+                      <span className="block text-[14px] font-semibold leading-snug">{item.label}</span>
+                      <span className="block text-[13px] text-[var(--ink-muted)] leading-snug">{item.hint}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+    </PopoverContent>
   );
   const isOnReadingCanvas = activeView === 'la-so';
 
@@ -292,7 +384,7 @@ export function StudioShell({
 
                 {savedProfiles.length > 0 && (
                   <div className="border-t border-[var(--border-fine)] pt-1.5">
-                    <div className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                    <div className="px-2.5 py-1 text-[13px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
                       Hồ sơ đã lưu ({savedProfiles.length})
                     </div>
                     <div className="flex flex-col gap-0.5 max-h-48 overflow-y-auto">
@@ -307,7 +399,7 @@ export function StudioShell({
                               onLoadSavedProfile(saved);
                             }}
                             className={cn(
-                              'flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2.5 text-left text-[13px] cursor-pointer',
+                              'flex min-h-[44px] w-full items-center gap-2 rounded-lg px-2.5 text-left text-[13px] cursor-pointer',
                               isCurrent
                                 ? 'bg-[var(--bg-recessed)] font-semibold text-[var(--ink-deep)]'
                                 : 'text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]/70 hover:text-[var(--ink-deep)]',
@@ -329,7 +421,7 @@ export function StudioShell({
                       setProfileMenuOpen(false);
                       onOpenSavedModal();
                     }}
-                    className="flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2.5 text-left text-xs font-semibold text-[var(--astral-gold-ink)] hover:bg-[var(--bg-recessed)] cursor-pointer"
+                    className="flex min-h-[44px] w-full items-center gap-2 rounded-lg px-2.5 text-left text-xs font-semibold text-[var(--astral-gold-ink)] hover:bg-[var(--bg-recessed)] cursor-pointer"
                   >
                     <FolderHeart size={14} aria-hidden="true" />
                     <span>Quản lý tất cả hồ sơ</span>
@@ -404,6 +496,15 @@ export function StudioShell({
               </PopoverTrigger>
               {toolsList}
             </Popover>}
+
+            {/* Sacred Audio Popover (Desktop + Mobile) */}
+            <SacredAudioPopover
+              audioPlaying={Boolean(audioPlaying)}
+              onToggleAudio={onToggleAudio ?? (() => {})}
+              userElement={userElement ?? null}
+              triggerVariant="header"
+              className="max-sm:[&_.vm-header-desktop-only]:hidden"
+            />
 
             {/* Quick Theme Toggle */}
             <button
@@ -516,8 +617,38 @@ export function StudioShell({
                   </div>
                 </div>
 
-                {/* Quick Utility Actions (Web v1: 7 core surfaces — no Audio button) */}
+                {/* Quick Utility Actions */}
                 <div className="border-t border-[var(--border-fine)] pt-2 flex flex-col gap-1">
+                  {hasCast && onOpenShare && (
+                    <button
+                      type="button"
+                      data-testid="studio-utility-share-btn"
+                      onClick={() => {
+                        setUtilityMenuOpen(false);
+                        onOpenShare();
+                      }}
+                      className="flex min-h-[44px] w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)] cursor-pointer"
+                    >
+                      <Share2 size={15} aria-hidden="true" className="text-[var(--astral-gold-ink)]" />
+                      <span>Chia sẻ lá số</span>
+                    </button>
+                  )}
+
+                  {hasCast && onOpenPoster && (
+                    <button
+                      type="button"
+                      data-testid="studio-utility-poster-btn"
+                      onClick={() => {
+                        setUtilityMenuOpen(false);
+                        onOpenPoster();
+                      }}
+                      className="flex min-h-[44px] w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm text-[var(--ink-deep)] hover:bg-[var(--bg-recessed)] cursor-pointer"
+                    >
+                      <Download size={15} aria-hidden="true" className="text-[var(--astral-gold-ink)]" />
+                      <span>Tải Poster PNG</span>
+                    </button>
+                  )}
+
                   {onOpenGlossary && (
                     <button
                       type="button"
