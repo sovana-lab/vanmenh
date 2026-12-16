@@ -5,6 +5,7 @@ import { findForbiddenPiiKeys } from './readingEvidenceBuilder.js';
 export type { EnhanceTokenClaims };
 
 export const ENHANCE_TOKEN_TTL_SEC = 15 * 60;
+export const MAX_ENHANCE_TOKEN_LENGTH = 8192;
 
 export type VerifyEnhanceTokenResult =
   | { readonly ok: true; readonly claims: EnhanceTokenClaims }
@@ -13,6 +14,7 @@ export type VerifyEnhanceTokenResult =
       readonly code:
         | 'missing_secret'
         | 'malformed'
+        | 'token_too_large'
         | 'invalid_signature'
         | 'expired'
         | 'topic_mismatch'
@@ -160,12 +162,19 @@ export function verifyEnhanceToken(
     readonly expectedPacketHash?: string | undefined;
   },
 ): VerifyEnhanceTokenResult {
+  if (typeof token !== 'string') {
+    return { ok: false, code: 'malformed' };
+  }
+  if (token.length > MAX_ENHANCE_TOKEN_LENGTH) {
+    return { ok: false, code: 'token_too_large' };
+  }
+
   const secret = options?.secret?.trim() || getEnhanceTokenSecret();
   if (!secret) {
     return { ok: false, code: 'missing_secret' };
   }
 
-  if (typeof token !== 'string' || token.length === 0) {
+  if (token.length === 0) {
     return { ok: false, code: 'malformed' };
   }
 

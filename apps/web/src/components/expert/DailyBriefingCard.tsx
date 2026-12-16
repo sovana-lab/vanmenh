@@ -6,6 +6,7 @@ import {
   ChunkedSpeechPlayer,
   type SpeechPlayerState,
   type SpeechProgress,
+  type VoiceAvailabilityStatus,
 } from '../../lib/voiceTts';
 import type { ReadingModeId } from '../../lib/readingPrefs';
 import type { WebFullBundle } from '../../types/viewModels';
@@ -36,6 +37,12 @@ export function DailyBriefingCard({
   const [speechMode, setSpeechMode] = useState<'cloud' | 'browser' | null>(null);
   const [speechProgress, setSpeechProgress] = useState<SpeechProgress>({ current: 0, total: 0, percent: 0 });
   const [loadingAudio, setLoadingAudio] = useState(false);
+  const [allowCloudVoice, setAllowCloudVoice] = useState(false);
+  const [voiceStatus, setVoiceStatus] = useState<VoiceAvailabilityStatus | null>(null);
+  const [showVoicePrivacyBanner, setShowVoicePrivacyBanner] = useState(false);
+  const [speechUnsupported, setSpeechUnsupported] = useState(false);
+  const allowCloudVoiceRef = useRef(false);
+  const mountedRef = useRef(true);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
   const speechPlayerRef = useRef<ChunkedSpeechPlayer | null>(null);
@@ -60,6 +67,19 @@ export function DailyBriefingCard({
           setSpeechMode(null);
           setSpeechProgress({ current: 0, total: 0, percent: 0 });
         },
+        onVoiceStatusChange: (status) => {
+          setVoiceStatus(status);
+          if (status === 'local-available' || status === 'remote-allowed') {
+            setShowVoicePrivacyBanner(false);
+            setSpeechUnsupported(false);
+          } else if (status === 'remote-opt-in-required') {
+            setShowVoicePrivacyBanner(true);
+            setSpeechUnsupported(false);
+            setSpeechState('idle');
+            setSpeechMode(null);
+            setSpeechProgress({ current: 0, total: 0, percent: 0 });
+          }
+        },
       });
     }
     return speechPlayerRef.current;
@@ -81,7 +101,9 @@ export function DailyBriefingCard({
   }, [speechState]);
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       sacredAudio.setDucked(false);
       speechPlayerRef.current?.dispose();
       if (audioRef.current) {
@@ -95,11 +117,38 @@ export function DailyBriefingCard({
     };
   }, []);
 
-  const speakBrowserFallback = () => {
+  const speakBrowser = (allowRemote: boolean): boolean => {
     const player = ensureSpeechPlayer();
-    if (player.speak(briefing.speechScriptVi, { voice: 'nam-minh', rate: 1 })) {
+    const started = player.speak(briefing.speechScriptVi, {
+      voice: 'nam-minh',
+      rate: 1,
+      allowRemoteVoice: allowRemote,
+    });
+    if (started) {
       setSpeechMode('browser');
       setSpeechState('playing');
+      setShowVoicePrivacyBanner(false);
+      setSpeechUnsupported(false);
+    } else if (player.getVoiceStatus() === 'remote-opt-in-required') {
+      setShowVoicePrivacyBanner(true);
+      setSpeechUnsupported(false);
+    } else if (player.getVoiceStatus() === null) {
+      setSpeechUnsupported(true);
+      setShowVoicePrivacyBanner(true);
+    }
+    return started;
+  };
+
+  const handleToggleCloudVoice = () => {
+    const nextAllowed = !allowCloudVoiceRef.current;
+    allowCloudVoiceRef.current = nextAllowed;
+    setAllowCloudVoice(nextAllowed);
+    if (
+      !nextAllowed &&
+      speechState !== 'idle' &&
+      (speechMode === 'cloud' || voiceStatus !== 'local-available')
+    ) {
+      stopSpeech();
     }
   };
 
@@ -130,8 +179,10 @@ export function DailyBriefingCard({
       }
     }
 
-    if (briefing.speechScriptVi.length > 450) {
-      speakBrowserFallback();
+    // CWE-359 privacy guard: default to local-only Web Speech synthesis.
+    // Never POST personalized briefing text to remote /ai/tts without explicit opt-in.
+    if (!allowCloudVoiceRef.current) {
+      speakBrowser(false);
       return;
     }
 
@@ -142,11 +193,17 @@ export function DailyBriefingCard({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: briefing.speechScriptVi, voice: 'nam-minh' }),
       });
+      if (!mountedRef.current || !allowCloudVoiceRef.current) {
+        return;
+      }
       if (!resp.ok || !(resp.headers.get('Content-Type') || '').includes('audio')) {
-        speakBrowserFallback();
+        speakBrowser(true);
         return;
       }
       const blob = await resp.blob();
+      if (!mountedRef.current || !allowCloudVoiceRef.current) {
+        return;
+      }
       if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
       const url = URL.createObjectURL(blob);
       audioUrlRef.current = url;
@@ -157,14 +214,27 @@ export function DailyBriefingCard({
         setSpeechState('idle');
         setSpeechMode(null);
       };
-      audio.onerror = () => speakBrowserFallback();
+      audio.onerror = () => {
+        if (mountedRef.current && allowCloudVoiceRef.current) {
+          speakBrowser(true);
+        }
+      };
       await audio.play();
+      if (!mountedRef.current || !allowCloudVoiceRef.current) {
+        audio.pause();
+        return;
+      }
+      setShowVoicePrivacyBanner(false);
       setSpeechMode('cloud');
       setSpeechState('playing');
     } catch {
-      speakBrowserFallback();
+      if (mountedRef.current && allowCloudVoiceRef.current) {
+        speakBrowser(true);
+      }
     } finally {
-      setLoadingAudio(false);
+      if (mountedRef.current) {
+        setLoadingAudio(false);
+      }
     }
   };
 
@@ -178,6 +248,7 @@ export function DailyBriefingCard({
   return (
     <section
       data-testid="daily-briefing-card"
+      data-voice-status={voiceStatus ?? (allowCloudVoice ? 'remote-allowed' : 'idle')}
       aria-label="Hôm Nay Của Bạn"
       className="overflow-hidden min-w-0 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 mb-5"
     >
@@ -202,13 +273,13 @@ export function DailyBriefingCard({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 w-full pt-1">
+        <div className="flex flex-wrap items-center gap-2 w-full pt-1">
           <button
             type="button"
             data-testid="daily-briefing-voice-btn"
             disabled={loadingAudio}
             onClick={() => void handleToggleVoice()}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-2.5 text-xs font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-elevated)] cursor-pointer whitespace-nowrap"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-3 text-xs font-semibold text-[var(--ink-deep)] hover:bg-[var(--bg-elevated)] cursor-pointer whitespace-nowrap"
           >
             {loadingAudio ? (
               <Loader2 size={13} className="animate-spin" aria-hidden="true" />
@@ -235,12 +306,61 @@ export function DailyBriefingCard({
               data-testid="daily-briefing-stop-btn"
               onClick={stopSpeech}
               aria-label="Dừng đọc bản tin"
-              className="inline-flex min-h-[36px] w-[36px] items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-recessed)] text-[var(--ink-deep)] hover:bg-[var(--bg-elevated)] cursor-pointer"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-recessed)] text-[var(--ink-deep)] hover:bg-[var(--bg-elevated)] cursor-pointer"
             >
               <Square size={12} aria-hidden="true" />
             </button>
           )}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={allowCloudVoice}
+            data-testid="daily-briefing-cloud-voice-toggle"
+            onClick={handleToggleCloudVoice}
+            className={`inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-md border px-3 py-1.5 text-left text-xs font-medium leading-snug transition-colors cursor-pointer ${
+              allowCloudVoice
+                ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
+                : 'border-[var(--border-strong)] bg-[var(--bg-recessed)] text-[var(--ink-deep)] hover:bg-[var(--bg-elevated)]'
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className={`inline-flex h-4 w-7 shrink-0 items-center rounded-full border p-0.5 transition-colors ${
+                allowCloudVoice
+                  ? 'justify-end border-[var(--vermilion-border)] bg-[var(--vermilion-anchor)]'
+                  : 'justify-start border-[var(--border-strong)] bg-[var(--bg-surface)]'
+              }`}
+            >
+              <span
+                className={`h-2.5 w-2.5 rounded-full ${
+                  allowCloudVoice ? 'bg-[var(--vermilion-cta-text)]' : 'bg-[var(--ink-secondary)]'
+                }`}
+              />
+            </span>
+            <span className="min-w-0">
+              Dùng giọng đọc đám mây (gửi kịch bản tóm tắt)
+            </span>
+          </button>
         </div>
+
+        {showVoicePrivacyBanner && (
+          <div
+            role="status"
+            data-testid="daily-briefing-voice-privacy-banner"
+            className="mt-1 flex w-full flex-col gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-3 py-2.5 text-xs leading-relaxed text-[var(--ink-deep)]"
+          >
+            <p className="m-0">
+              {speechUnsupported
+                ? 'Trình duyệt hiện chưa hỗ trợ giọng đọc ngoại tuyến. Bản tin không tự gửi ra ngoài — bạn chỉ nghe bằng giọng đọc đám mây khi chủ động bật tùy chọn ở trên.'
+                : 'Thiết bị chưa có giọng tiếng Việt ngoại tuyến. Bản tin không tự gửi ra ngoài — hãy bật “Dùng giọng đọc đám mây (gửi kịch bản tóm tắt)” ở trên nếu bạn đồng ý phát qua giọng đọc ngoài máy.'}
+            </p>
+            {allowCloudVoice && (
+              <p className="m-0 font-semibold text-[var(--jade-ink)]">
+                Đã bật giọng đọc đám mây. Nhấn “Nghe bản tin” để phát.
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Lưu Nhật Palace + Giờ Hoàng Đạo */}

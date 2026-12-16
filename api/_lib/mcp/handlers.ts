@@ -2498,9 +2498,35 @@ export async function executeMcpTool(
     }
     return await handleDirectTool(toolName, args);
   } catch (err) {
-    const message =
-      err instanceof Error && err.message ? err.message.slice(0, 512) : 'Internal MCP execution error.';
-    return toolError(message);
+    const rawMessage =
+      err instanceof Error && typeof err.message === 'string' ? err.message.trim() : '';
+    const hasSystemCode = Boolean(
+      err && typeof err === 'object' && 'code' in err && (err as { code?: unknown }).code,
+    );
+    const isSafeValidationError =
+      err instanceof Error &&
+      (err.constructor === Error || err.name === 'McpValidationError') &&
+      !hasSystemCode &&
+      rawMessage.length > 0 &&
+      !rawMessage.includes('\n') &&
+      !rawMessage.includes('\r') &&
+      !/\b(?:RECT_TOKEN_SECRET|ENHANCE_TOKEN_SECRET|GITHUB_FEEDBACK_TOKEN|GEMINI_API_KEY|UPSTASH_REDIS|ENOENT|EACCES|EPERM|WASM|panicked)\b/i.test(
+        rawMessage,
+      ) &&
+      !/\b[A-Z][A-Z0-9_]{3,}_(?:SECRET|TOKEN|KEY|PASSWORD|CREDENTIAL)\b/.test(rawMessage) &&
+      (err.name === 'McpValidationError' ||
+        /^(?:Missing required |Field '|Invalid |Western\/Vedic chart requires |Provide |Birth input must be |Input must be |Date must be |Timestamp year must fall |Unable to resolve coordinates for location )/.test(
+          rawMessage,
+        ));
+    if (isSafeValidationError) {
+      return toolError(rawMessage.slice(0, 512));
+    }
+    console.error(
+      '[VANMENH_MCP_INTERNAL_ERROR]',
+      toolName.replace(/[\u0000-\u001F\u007F-\u009F]/gu, '').slice(0, 64),
+      err instanceof Error ? `${err.name}: ${err.message}` : String(err),
+    );
+    return toolError('Internal deterministic engine error.');
   }
 }
 

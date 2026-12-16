@@ -7,11 +7,23 @@ const APP_VERSION = '0.1.0';
 
 export default {
   async fetch(request: Request): Promise<Response> {
+    let isFeedbackRoute = false;
+    try {
+      const reqUrl = new URL(request.url, 'http://localhost');
+      isFeedbackRoute =
+        reqUrl.searchParams.get('action') === 'feedback' || reqUrl.pathname === '/api/feedback';
+    } catch {
+      isFeedbackRoute = false;
+    }
+
     if (request.method === 'POST') {
-      return feedbackHandler.fetch(request);
+      if (isFeedbackRoute) {
+        return feedbackHandler.fetch(request);
+      }
+      return methodNotAllowed(['GET']);
     }
     if (request.method !== 'GET') {
-      return methodNotAllowed(['GET', 'POST']);
+      return methodNotAllowed(isFeedbackRoute ? ['POST'] : ['GET']);
     }
     const limited = await checkRateLimitAsync(request, 'health');
     if (limited) return limited;
