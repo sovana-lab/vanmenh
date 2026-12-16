@@ -1,0 +1,598 @@
+import {
+  getCivilMonthDays,
+  resolveLocation,
+  type CalendarMode,
+  type LateZiPolicy,
+  type LeapMonthPolicy,
+  type TimeMode,
+} from 'sovana-geo-time';
+import type { HourCertaintyMode } from '../../../shared/groundedReadingTypes.js';
+import type { ActiveSiloMode, ValidatedBirthInput } from '../validation.js';
+import type { JyotishAyanamsa, WestHouseSystem, WestNatalRequest, WestZodiacMode } from '../westEngine.js';
+
+export interface BirthInputV2 {
+  readonly name?: string;
+  readonly date?: string;
+  readonly time?: string;
+  readonly hourCertaintyMode?: HourCertaintyMode;
+  readonly gender?: 'male' | 'female';
+  readonly location?: string;
+  readonly latitude?: number;
+  readonly longitude?: number;
+  readonly timezoneOffsetMinutes?: number;
+  readonly calendarMode?: CalendarMode;
+  readonly leapMonthPolicy?: LeapMonthPolicy;
+  readonly lateZiPolicy?: LateZiPolicy;
+  readonly timeMode?: TimeMode;
+  readonly activeSilo?: ActiveSiloMode;
+  readonly targetYear?: number;
+}
+
+export interface NormalizedBirthV2 {
+  readonly birthInput: ValidatedBirthInput;
+  readonly inputMode: 'v2_flat' | 'legacy_date_time' | 'legacy_ymd' | 'legacy_iso';
+  readonly hourKnown: boolean;
+  readonly hasExplicitTime: boolean;
+  readonly date: string;
+  readonly time: string | null;
+  readonly second: number;
+  readonly latitudeDeg?: number;
+  readonly longitudeDeg?: number;
+  readonly timezoneOffsetMinutes?: number;
+  readonly utcIso?: string;
+}
+
+export interface NormalizeBirthOptions {
+  readonly fallbackName?: string;
+  readonly defaultSchool?: ActiveSiloMode;
+  readonly defaultTargetYear?: number;
+  readonly defaultLocation?: string;
+}
+
+const CONTROL_CHAR_RE = /[\u0000-\u001F\u007F-\u009F]/u;
+const DATE_YMD_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const TIME_HM_RE = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
+const ISO_OFFSET_RE =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/i;
+
+function currentUtc7Year(): number {
+  return new Date(Date.now() + 7 * 3600_000).getUTCFullYear();
+}
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+}
+
+function cleanString(
+  raw: unknown,
+  field: string,
+  maxLen: number,
+): { ok: true; value: string } | { ok: false; message: string } {
+  if (raw === undefined || raw === null) return { ok: true, value: '' };
+  if (typeof raw !== 'string') {
+    return { ok: false, message: `Field '${field}' must be a string.` };
+  }
+  if (CONTROL_CHAR_RE.test(raw)) {
+    return { ok: false, message: `Field '${field}' contains invalid control characters.` };
+  }
+  const trimmed = raw.trim();
+  if (trimmed.length > maxLen) {
+    return { ok: false, message: `Field '${field}' exceeds maximum length (${maxLen}).` };
+  }
+  return { ok: true, value: trimmed };
+}
+
+export function parseSchoolMode(
+  raw: unknown,
+  fallback: ActiveSiloMode = 'nam-phai',
+): { ok: true; value: ActiveSiloMode } | { ok: false; message: string } {
+  if (raw === undefined || raw === null || raw === '') return { ok: true, value: fallback };
+  if (raw === 'nam-phai' || raw === 'toan-thu' || raw === 'bac-phai-phi-tinh') {
+    return { ok: true, value: raw };
+  }
+  return {
+    ok: false,
+    message: "Field 'activeSilo'/'school' must be 'nam-phai', 'toan-thu', or 'bac-phai-phi-tinh'.",
+  };
+}
+
+export function parseTimeMode(
+  raw: unknown,
+  fallback: TimeMode = 'civil',
+): { ok: true; value: TimeMode } | { ok: false; message: string } {
+  if (raw === undefined || raw === null || raw === '') return { ok: true, value: fallback };
+  if (raw === 'civil' || raw === 'true-solar') return { ok: true, value: raw };
+  return { ok: false, message: "Field 'timeMode' must be 'civil' or 'true-solar'." };
+}
+
+export function parseCalendarMode(
+  raw: unknown,
+  fallback: CalendarMode = 'VN_HISTORICAL',
+): { ok: true; value: CalendarMode } | { ok: false; message: string } {
+  if (raw === undefined || raw === null || raw === '') return { ok: true, value: fallback };
+  if (raw === 'VN_HISTORICAL' || raw === 'VN_UTC7' || raw === 'CN_UTC8') {
+    return { ok: true, value: raw };
+  }
+  return {
+    ok: false,
+    message: "Field 'calendarMode' must be 'VN_HISTORICAL', 'VN_UTC7', or 'CN_UTC8'.",
+  };
+}
+
+export function parseLeapMonthPolicy(
+  raw: unknown,
+  fallback: LeapMonthPolicy = 'keep',
+): { ok: true; value: LeapMonthPolicy } | { ok: false; message: string } {
+  if (raw === undefined || raw === null || raw === '') return { ok: true, value: fallback };
+  if (raw === 'keep' || raw === 'split-15' || raw === 'next-month' || raw === 'prev-month') {
+    return { ok: true, value: raw };
+  }
+  return {
+    ok: false,
+    message: "Field 'leapMonthPolicy' must be 'keep', 'split-15', 'next-month', or 'prev-month'.",
+  };
+}
+
+export function parseLateZiPolicy(
+  raw: unknown,
+  fallback: LateZiPolicy = 'next-day',
+): { ok: true; value: LateZiPolicy } | { ok: false; message: string } {
+  if (raw === undefined || raw === null || raw === '') return { ok: true, value: fallback };
+  if (raw === 'next-day' || raw === 'current-day') return { ok: true, value: raw };
+  return { ok: false, message: "Field 'lateZiPolicy' must be 'next-day' or 'current-day'." };
+}
+
+export function parseTargetYear(
+  raw: unknown,
+  fallback: number = currentUtc7Year(),
+): { ok: true; value: number } | { ok: false; message: string } {
+  if (raw === undefined || raw === null) return { ok: true, value: fallback };
+  if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 1900 || raw > 2100) {
+    return { ok: false, message: "Field 'targetYear' must be an integer between 1900 and 2100." };
+  }
+  return { ok: true, value: raw };
+}
+
+function parseOptionalCoord(
+  raw: unknown,
+  field: string,
+  min: number,
+  max: number,
+): { ok: true; value: number | undefined } | { ok: false; message: string } {
+  if (raw === undefined || raw === null) return { ok: true, value: undefined };
+  if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < min || raw > max) {
+    return { ok: false, message: `Field '${field}' must be a finite number in [${min}, ${max}].` };
+  }
+  return { ok: true, value: raw };
+}
+
+function parseOptionalTzOffset(
+  raw: unknown,
+): { ok: true; value: number | undefined } | { ok: false; message: string } {
+  if (raw === undefined || raw === null) return { ok: true, value: undefined };
+  if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < -720 || raw > 840) {
+    return { ok: false, message: "Field 'timezoneOffsetMinutes' must be in [-720, 840]." };
+  }
+  return { ok: true, value: Math.trunc(raw) };
+}
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+/**
+ * Unifies flat BirthInputV2 plus all 3 legacy aliases:
+ * 1) `date`/`time` + `school`/`silo`
+ * 2) `year`/`month`/`day` + optional `hour`/`minute`/`second`
+ * 3) `birth: { utcIso | date/time, lat/lon | latitudeDeg/longitudeDeg }` or top-level `createdAt`/`timestamp`/`utcIso`
+ */
+export function normalizeBirthInputV2(
+  rawInput: unknown,
+  options: NormalizeBirthOptions = {},
+): { ok: true; value: NormalizedBirthV2 } | { ok: false; message: string } {
+  if (!isPlainObject(rawInput)) {
+    return { ok: false, message: 'Birth input must be a JSON object.' };
+  }
+
+  if (rawInput.birth !== undefined && rawInput.birth !== null && !isPlainObject(rawInput.birth)) {
+    return { ok: false, message: "Field 'birth' must be an object when provided." };
+  }
+
+  const nestedBirth = isPlainObject(rawInput.birth) ? rawInput.birth : null;
+  const merged: Record<string, unknown> = nestedBirth ? { ...rawInput, ...nestedBirth } : rawInput;
+
+  // Reject malformed raw.date immediately even when year/month/day are also provided
+  if (merged.date !== undefined && merged.date !== null && merged.date !== '') {
+    if (typeof merged.date !== 'string' || CONTROL_CHAR_RE.test(merged.date)) {
+      return { ok: false, message: "Field 'date' must be a clean 'YYYY-MM-DD' string." };
+    }
+  }
+
+  const nameRes = cleanString(merged.name ?? merged.fullName, 'name', 80);
+  if (!nameRes.ok) return nameRes;
+
+  const locRes = cleanString(merged.location ?? merged.birthLocation, 'location', 80);
+  if (!locRes.ok) return locRes;
+
+  const genderRaw = merged.gender ?? 'male';
+  if (genderRaw !== 'male' && genderRaw !== 'female') {
+    return { ok: false, message: "Field 'gender' must be 'male' or 'female'." };
+  }
+
+  const schoolRes = parseSchoolMode(
+    merged.activeSilo ?? merged.school ?? merged.silo,
+    options.defaultSchool ?? 'nam-phai',
+  );
+  if (!schoolRes.ok) return schoolRes;
+
+  const timeModeRes = parseTimeMode(merged.timeMode, 'civil');
+  if (!timeModeRes.ok) return timeModeRes;
+
+  const calModeRes = parseCalendarMode(merged.calendarMode, 'VN_HISTORICAL');
+  if (!calModeRes.ok) return calModeRes;
+
+  const leapRes = parseLeapMonthPolicy(merged.leapMonthPolicy, 'keep');
+  if (!leapRes.ok) return leapRes;
+
+  const lateZiRes = parseLateZiPolicy(merged.lateZiPolicy, 'next-day');
+  if (!lateZiRes.ok) return lateZiRes;
+
+  const targetYearRes = parseTargetYear(merged.targetYear, options.defaultTargetYear ?? currentUtc7Year());
+  if (!targetYearRes.ok) return targetYearRes;
+
+  const latRes = parseOptionalCoord(
+    merged.latitude ?? merged.latitudeDeg ?? merged.lat,
+    'latitude',
+    -90,
+    90,
+  );
+  if (!latRes.ok) return latRes;
+
+  const lonRes = parseOptionalCoord(
+    merged.longitude ?? merged.longitudeDeg ?? merged.lon,
+    'longitude',
+    -180,
+    180,
+  );
+  if (!lonRes.ok) return lonRes;
+
+  const tzRes = parseOptionalTzOffset(merged.timezoneOffsetMinutes ?? merged.tzOffsetMinutes);
+  if (!tzRes.ok) return tzRes;
+
+  const explicitCertaintyRaw = merged.hourCertaintyMode ?? merged.birthTimeMode;
+  let explicitCertainty: HourCertaintyMode | undefined;
+  if (explicitCertaintyRaw !== undefined && explicitCertaintyRaw !== null && explicitCertaintyRaw !== '') {
+    if (
+      explicitCertaintyRaw === 'EXACT_TIME' ||
+      explicitCertaintyRaw === 'TIME_WINDOW' ||
+      explicitCertaintyRaw === 'UNKNOWN'
+    ) {
+      explicitCertainty = explicitCertaintyRaw;
+    } else {
+      return {
+        ok: false,
+        message: "Field 'hourCertaintyMode' must be 'EXACT_TIME', 'TIME_WINDOW', or 'UNKNOWN'.",
+      };
+    }
+  }
+
+  const isoRaw = merged.utcIso ?? merged.createdAt ?? merged.timestamp;
+  let year = 0;
+  let month = 0;
+  let day = 0;
+  let hour = 12;
+  let minute = 0;
+  let second = 0;
+  let hasExplicitTime = false;
+  let inputMode: NormalizedBirthV2['inputMode'] = 'v2_flat';
+  let utcIso: string | undefined;
+
+  if (isoRaw !== undefined && isoRaw !== null && isoRaw !== '') {
+    const isoCheck = cleanString(isoRaw, 'utcIso', 64);
+    if (!isoCheck.ok) return isoCheck;
+    if (!ISO_OFFSET_RE.test(isoCheck.value)) {
+      return {
+        ok: false,
+        message:
+          "Field 'utcIso'/'createdAt' must include a clock and explicit UTC offset (e.g. '2026-02-01T08:30:00Z').",
+      };
+    }
+    const ms = Date.parse(isoCheck.value);
+    if (!Number.isFinite(ms)) {
+      return { ok: false, message: "Field 'utcIso'/'createdAt' must be a valid ISO-8601 timestamp." };
+    }
+    const offsetMin = tzRes.value ?? 420; // Default UTC+7 Vietnam reference meridian
+    const wall = new Date(ms + offsetMin * 60_000);
+    if (!Number.isFinite(wall.getTime())) {
+      return { ok: false, message: 'Timestamp year must fall between 1900 and 2100.' };
+    }
+    year = wall.getUTCFullYear();
+    month = wall.getUTCMonth() + 1;
+    day = wall.getUTCDate();
+    hour = wall.getUTCHours();
+    minute = wall.getUTCMinutes();
+    second = wall.getUTCSeconds();
+    if (!Number.isInteger(year) || year < 1900 || year > 2100) {
+      return { ok: false, message: 'Timestamp year must fall between 1900 and 2100.' };
+    }
+    hasExplicitTime = true;
+    inputMode = 'legacy_iso';
+    utcIso = new Date(ms).toISOString();
+  } else if (typeof merged.date === 'string' && merged.date.trim() !== '') {
+    const trimmedDate = merged.date.trim();
+    const m = DATE_YMD_RE.exec(trimmedDate);
+    if (!m) {
+      return { ok: false, message: "Field 'date' must use 'YYYY-MM-DD' format." };
+    }
+    year = Number(m[1]);
+    month = Number(m[2]);
+    day = Number(m[3]);
+    if (year < 1900 || year > 2100 || month < 1 || month > 12) {
+      return { ok: false, message: 'Date must be between 1900-01-01 and 2100-12-31.' };
+    }
+    const maxDay = getCivilMonthDays(year, month);
+    if (day < 1 || day > maxDay) {
+      return { ok: false, message: `Invalid calendar day ${day} for ${year}-${month}.` };
+    }
+    if (merged.time !== undefined && merged.time !== null && merged.time !== '') {
+      const timeCheck = cleanString(merged.time, 'time', 16);
+      if (!timeCheck.ok) return timeCheck;
+      const tm = TIME_HM_RE.exec(timeCheck.value);
+      if (!tm) {
+        return { ok: false, message: "Field 'time' must use 'HH:MM' (or 'HH:MM:SS') 24-hour format." };
+      }
+      hour = Number(tm[1]);
+      minute = Number(tm[2]);
+      second = tm[3] !== undefined ? Number(tm[3]) : 0;
+      if (hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59) {
+        return { ok: false, message: "Field 'time' must be within 00:00..23:59." };
+      }
+      hasExplicitTime = true;
+    }
+    const hasLegacyKeys =
+      rawInput.school !== undefined ||
+      rawInput.birthLocation !== undefined ||
+      nestedBirth !== null;
+    inputMode = hasLegacyKeys ? 'legacy_date_time' : 'v2_flat';
+  } else if (
+    typeof merged.year === 'number' &&
+    typeof merged.month === 'number' &&
+    typeof merged.day === 'number'
+  ) {
+    if (
+      (merged.hour !== undefined && merged.hour !== null && typeof merged.hour !== 'number') ||
+      (merged.minute !== undefined && merged.minute !== null && typeof merged.minute !== 'number') ||
+      (merged.second !== undefined && merged.second !== null && typeof merged.second !== 'number')
+    ) {
+      return { ok: false, message: 'Invalid numeric birth date/time fields.' };
+    }
+    year = merged.year;
+    month = merged.month;
+    day = merged.day;
+    hasExplicitTime = merged.hour !== undefined && merged.hour !== null;
+    hour = (merged.hour as number | undefined) ?? 12;
+    minute = (merged.minute as number | undefined) ?? 0;
+    second = (merged.second as number | undefined) ?? 0;
+    if (
+      !Number.isInteger(year) ||
+      !Number.isInteger(month) ||
+      !Number.isInteger(day) ||
+      !Number.isInteger(hour) ||
+      !Number.isInteger(minute) ||
+      !Number.isInteger(second) ||
+      year < 1900 ||
+      year > 2100 ||
+      month < 1 ||
+      month > 12 ||
+      day < 1 ||
+      day > getCivilMonthDays(year, month) ||
+      hour < 0 ||
+      hour > 23 ||
+      minute < 0 ||
+      minute > 59 ||
+      second < 0 ||
+      second > 59
+    ) {
+      return { ok: false, message: 'Invalid numeric birth date/time fields.' };
+    }
+    inputMode = 'legacy_ymd';
+  } else {
+    return {
+      ok: false,
+      message:
+        "Provide 'date' ('YYYY-MM-DD', with optional 'time' 'HH:MM'), numeric 'year'/'month'/'day', or ISO-8601 'utcIso'/'createdAt'.",
+    };
+  }
+
+  const effectiveCertainty: HourCertaintyMode =
+    explicitCertainty === 'UNKNOWN'
+      ? 'UNKNOWN'
+      : explicitCertainty === 'TIME_WINDOW'
+        ? 'TIME_WINDOW'
+        : hasExplicitTime
+          ? 'EXACT_TIME'
+          : 'UNKNOWN';
+
+  const hourKnown = effectiveCertainty === 'EXACT_TIME' && hasExplicitTime;
+  const location = locRes.value || options.defaultLocation || 'Hà Nội';
+  const formattedDate = `${year}-${pad2(month)}-${pad2(day)}`;
+  const formattedTime = hourKnown ? `${pad2(hour)}:${pad2(minute)}` : null;
+
+  const birthInput: ValidatedBirthInput = {
+    id: 'mcp-v2',
+    fullName: nameRes.value || options.fallbackName || 'Subject',
+    gender: genderRaw,
+    year,
+    month,
+    day,
+    hour: hourKnown ? hour : 12,
+    minute: hourKnown ? minute : 0,
+    calendarMode: calModeRes.value,
+    leapMonthPolicy: leapRes.value,
+    lateZiPolicy: lateZiRes.value,
+    timeMode: timeModeRes.value,
+    birthLocation: location,
+    currentLocation: location,
+    activeSilo: schoolRes.value,
+    targetYear: targetYearRes.value,
+    hourCertaintyMode: effectiveCertainty,
+    birthTimeWindow: 'SANG',
+    hospitalVerifiedHour: false,
+    lockedShichenBranch: null,
+    careerCategory: 'general',
+  };
+
+  return {
+    ok: true,
+    value: {
+      birthInput,
+      inputMode,
+      hourKnown,
+      hasExplicitTime,
+      date: formattedDate,
+      time: formattedTime,
+      second: hourKnown ? second : 0,
+      ...(latRes.value !== undefined ? { latitudeDeg: latRes.value } : {}),
+      ...(lonRes.value !== undefined ? { longitudeDeg: lonRes.value } : {}),
+      ...(tzRes.value !== undefined ? { timezoneOffsetMinutes: tzRes.value } : {}),
+      ...(utcIso ? { utcIso } : {}),
+    },
+  };
+}
+
+export interface NormalizedWestInput extends WestNatalRequest {
+  readonly ayanamsa?: JyotishAyanamsa;
+  readonly targetUtcIso?: string;
+}
+
+const VALID_HOUSE_SYSTEMS = new Set<WestHouseSystem>([
+  'placidus',
+  'whole_sign',
+  'equal',
+  'porphyry',
+  'koch',
+  'regiomontanus',
+  'campanus',
+  'alcabitius',
+  'topocentric',
+]);
+
+const VALID_AYANAMSA = new Set<JyotishAyanamsa>([
+  'sidereal_lahiri',
+  'sidereal_raman',
+  'sidereal_krishnamurti',
+  'sidereal_fagan_bradley',
+  'sidereal_true_citra',
+]);
+
+/**
+ * Converts either legacy `{ birth: { utcIso, latitudeDeg, longitudeDeg } }` or flat `BirthInputV2`
+ * into `WestNatalRequest` (resolving coordinates from `location` when lat/lon are omitted).
+ */
+export function toWestNatalInput(
+  rawInput: unknown,
+): { ok: true; value: NormalizedWestInput } | { ok: false; message: string } {
+  if (!isPlainObject(rawInput)) {
+    return { ok: false, message: 'Input must be a JSON object.' };
+  }
+  const nested = isPlainObject(rawInput.birth) ? rawInput.birth : null;
+  const src: Record<string, unknown> = nested ? { ...rawInput, ...nested } : rawInput;
+
+  // If utcIso is explicitly given without timezoneOffsetMinutes, interpret clock in UTC (offset 0)
+  const hasIso = typeof src.utcIso === 'string' || typeof src.createdAt === 'string';
+  const normalized = normalizeBirthInputV2(
+    hasIso && src.timezoneOffsetMinutes === undefined && src.tzOffsetMinutes === undefined
+      ? { ...src, timezoneOffsetMinutes: 0 }
+      : src,
+  );
+  if (!normalized.ok) return normalized;
+
+  const v = normalized.value;
+  if (!v.hourKnown) {
+    return { ok: false, message: 'Western/Vedic chart requires an explicit birth time.' };
+  }
+
+  let lat = v.latitudeDeg;
+  let lon = v.longitudeDeg;
+  if (lat === undefined || lon === undefined) {
+    const locQuery =
+      typeof src.location === 'string' && src.location.trim()
+        ? src.location.trim()
+        : typeof src.birthLocation === 'string' && src.birthLocation.trim()
+          ? src.birthLocation.trim()
+          : '';
+    if (!locQuery) {
+      return {
+        ok: false,
+        message: "Provide numeric 'latitude'/'longitude' (or 'latitudeDeg'/'longitudeDeg') or a valid 'location'.",
+      };
+    }
+    try {
+      const resolved = resolveLocation(locQuery);
+      lat = resolved.lat;
+      lon = resolved.lon;
+    } catch {
+      return { ok: false, message: `Unable to resolve coordinates for location '${locQuery}'.` };
+    }
+  }
+
+  const timeStr =
+    v.second > 0 || hasIso
+      ? `${pad2(v.birthInput.hour)}:${pad2(v.birthInput.minute)}:${pad2(v.second)}`
+      : `${pad2(v.birthInput.hour)}:${pad2(v.birthInput.minute)}`;
+
+  const tzOffsetMinutes =
+    v.timezoneOffsetMinutes !== undefined
+      ? v.timezoneOffsetMinutes
+      : hasIso
+        ? 0
+        : 420; // Vietnam default UTC+7 for civil date/time when unspecified
+
+  let houseSystem: WestHouseSystem | undefined;
+  if (src.houseSystem !== undefined && src.houseSystem !== null) {
+    if (typeof src.houseSystem !== 'string' || !VALID_HOUSE_SYSTEMS.has(src.houseSystem as WestHouseSystem)) {
+      return { ok: false, message: `Invalid 'houseSystem'.` };
+    }
+    houseSystem = src.houseSystem as WestHouseSystem;
+  }
+
+  let zodiac: WestZodiacMode | undefined;
+  if (src.zodiac !== undefined && src.zodiac !== null) {
+    if (src.zodiac !== 'tropical' && src.zodiac !== 'sidereal') {
+      return { ok: false, message: "Field 'zodiac' must be 'tropical' or 'sidereal'." };
+    }
+    zodiac = src.zodiac;
+  }
+
+  let ayanamsa: JyotishAyanamsa | undefined;
+  if (src.ayanamsa !== undefined && src.ayanamsa !== null) {
+    if (typeof src.ayanamsa !== 'string' || !VALID_AYANAMSA.has(src.ayanamsa as JyotishAyanamsa)) {
+      return { ok: false, message: "Invalid 'ayanamsa'." };
+    }
+    ayanamsa = src.ayanamsa as JyotishAyanamsa;
+  }
+
+  let targetUtcIso: string | undefined;
+  if (src.targetUtcIso !== undefined && src.targetUtcIso !== null && src.targetUtcIso !== '') {
+    if (typeof src.targetUtcIso !== 'string' || !Number.isFinite(Date.parse(src.targetUtcIso))) {
+      return { ok: false, message: "Field 'targetUtcIso' must be a valid ISO-8601 timestamp." };
+    }
+    targetUtcIso = new Date(Date.parse(src.targetUtcIso)).toISOString();
+  }
+
+  return {
+    ok: true,
+    value: {
+      ...(v.birthInput.fullName !== 'Subject' ? { name: v.birthInput.fullName } : {}),
+      date: v.date,
+      time: timeStr,
+      tzOffsetMinutes,
+      latitudeDeg: lat,
+      longitudeDeg: lon,
+      ...(houseSystem ? { houseSystem } : {}),
+      ...(zodiac ? { zodiac } : {}),
+      ...(ayanamsa ? { ayanamsa } : {}),
+      ...(targetUtcIso ? { targetUtcIso } : {}),
+    },
+  };
+}

@@ -1,0 +1,915 @@
+/**
+ * Single-Source TypeScript Registry for Vận Mệnh Remote MCP Platform v2 (2025-06-18).
+ * Detached from vendored WASM binaries: declares exact 17 tools (with annotations,
+ * inputSchema, and outputSchema), 2 static Zero-PII resource templates, and 4 prompts.
+ */
+
+export const MCP_PROTOCOL_VERSION = '2025-06-18' as const;
+export const MCP_SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26'] as const;
+export type SupportedMcpProtocolVersion = (typeof MCP_SUPPORTED_PROTOCOL_VERSIONS)[number];
+
+export const MCP_ENDPOINT_URL = 'https://vanmenh-tuvi.vercel.app/api/mcp' as const;
+
+export const MCP_SERVER_INFO = {
+  name: 'sovana-vanmenh-mcp',
+  version: '2.0.0',
+} as const;
+
+export const MCP_INSTRUCTIONS =
+  'Vận Mệnh Remote MCP v2 (2025-06-18) provides 17 stateless, Zero-PII deterministic astrology, calendar, and divination tools backed by NASA JPL DE440s ephemeris and True Solar Time. Use cast_ziwei_bazi_chart for the compact (< 8 KB) overview, inspect_ziwei_detail for lossless batched drill-downs (minor stars, 10 Đại Hạn, Bắc Phái Phi Tinh, Bát Tự Đại Vận, 3-school diff), get_grounded_reading for full un-truncated classical readings with citations, rectify_birth_hour for multi-step birth-hour verification via HMAC rectToken, sweep_years (<= 12 years) for multi-year scans, and vanmenh://excerpts/{id} or vanmenh://rules/{id} resources for verified classical source lookups. Always ground readings strictly in returned placements, citations, and SHA-256 digests — never invent stars or fabricate 12 palaces when birth time is unknown.';
+
+export interface RemoteMcpToolAnnotations {
+  readonly readOnlyHint: boolean;
+  readonly destructiveHint: boolean;
+  readonly idempotentHint: boolean;
+  readonly openWorldHint: boolean;
+}
+
+export interface RemoteMcpToolDefinition {
+  readonly name: string;
+  readonly title: string;
+  readonly description: string;
+  readonly annotations: RemoteMcpToolAnnotations;
+  readonly inputSchema: Record<string, unknown>;
+  readonly outputSchema: Record<string, unknown>;
+}
+
+export interface McpResourceTemplateDefinition {
+  readonly uriTemplate: string;
+  readonly name: string;
+  readonly title: string;
+  readonly description: string;
+  readonly mimeType: 'application/json';
+}
+
+export interface McpPromptArgumentDefinition {
+  readonly name: string;
+  readonly description: string;
+  readonly required: boolean;
+}
+
+export interface McpPromptDefinition {
+  readonly name: string;
+  readonly title: string;
+  readonly description: string;
+  readonly arguments: readonly McpPromptArgumentDefinition[];
+}
+
+export interface McpPromptMessage {
+  readonly role: 'user' | 'assistant';
+  readonly content: {
+    readonly type: 'text';
+    readonly text: string;
+  };
+}
+
+const READ_ONLY_ANNOTATIONS: RemoteMcpToolAnnotations = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+};
+
+const BIRTH_INPUT_V2_PROPERTIES: Record<string, unknown> = {
+  name: { type: 'string', description: 'Optional display label (never persisted on server).' },
+  date: { type: 'string', description: 'Gregorian birth date in YYYY-MM-DD format (1900–2100).' },
+  time: {
+    type: 'string',
+    description:
+      '24-hour local birth time HH:MM (or HH:MM:SS). When omitted or hourCertaintyMode is UNKNOWN, Eastern tools switch to safe 3-pillar date_only mode without fabricating 12 palaces.',
+  },
+  hourCertaintyMode: {
+    type: 'string',
+    enum: ['EXACT_TIME', 'TIME_WINDOW', 'UNKNOWN'],
+    description: 'Explicit certainty mode for birth hour.',
+  },
+  gender: { type: 'string', enum: ['male', 'female'], default: 'male' },
+  location: { type: 'string', description: 'Birthplace name (Vietnamese 63/34 provinces or global city).', default: 'Hà Nội' },
+  latitude: { type: 'number', minimum: -90, maximum: 90, description: 'Optional WGS-84 latitude.' },
+  longitude: { type: 'number', minimum: -180, maximum: 180, description: 'Optional WGS-84 longitude.' },
+  timezoneOffsetMinutes: { type: 'number', minimum: -720, maximum: 840, description: 'Optional UTC offset in minutes.' },
+  calendarMode: {
+    type: 'string',
+    enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'],
+    default: 'VN_HISTORICAL',
+  },
+  leapMonthPolicy: {
+    type: 'string',
+    enum: ['keep', 'split-15', 'next-month', 'prev-month'],
+    default: 'keep',
+  },
+  lateZiPolicy: { type: 'string', enum: ['next-day', 'current-day'], default: 'next-day' },
+  timeMode: {
+    type: 'string',
+    enum: ['civil', 'true-solar'],
+    default: 'civil',
+    description: "Clock basis: 'civil' wall clock or 'true-solar' longitude + Equation of Time.",
+  },
+  activeSilo: {
+    type: 'string',
+    enum: ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'],
+    default: 'nam-phai',
+    description: 'Zi Wei Dou Shu school silo (aliases: school, silo).',
+  },
+  school: {
+    type: 'string',
+    enum: ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'],
+    description: 'Legacy alias for activeSilo.',
+  },
+  targetYear: { type: 'integer', minimum: 1900, maximum: 2100, description: 'Annual transit forecast year.' },
+  createdAt: { type: 'string', description: 'Legacy ISO-8601 timestamp alias with explicit UTC offset.' },
+  year: { type: 'integer', minimum: 1900, maximum: 2100, description: 'Legacy numeric birth year alias.' },
+  month: { type: 'integer', minimum: 1, maximum: 12, description: 'Legacy numeric birth month alias.' },
+  day: { type: 'integer', minimum: 1, maximum: 31, description: 'Legacy numeric birth day alias.' },
+  hour: { type: 'integer', minimum: 0, maximum: 23, description: 'Legacy numeric birth hour alias.' },
+  minute: { type: 'integer', minimum: 0, maximum: 59, description: 'Legacy numeric birth minute alias.' },
+  birth: { type: 'object', description: 'Legacy nested birth wrapper (utcIso or date/time + coordinates).' },
+};
+
+const WEST_BIRTH_OBJECT_SCHEMA: Record<string, unknown> = {
+  type: 'object',
+  properties: {
+    name: { type: 'string' },
+    utcIso: { type: 'string', description: 'ISO-8601 UTC timestamp.' },
+    date: { type: 'string', description: 'YYYY-MM-DD local date.' },
+    time: { type: 'string', description: 'HH:MM or HH:MM:SS.' },
+    tzOffsetMinutes: { type: 'number' },
+    latitudeDeg: { type: 'number', minimum: -90, maximum: 90 },
+    longitudeDeg: { type: 'number', minimum: -180, maximum: 180 },
+    latitude: { type: 'number', minimum: -90, maximum: 90 },
+    longitude: { type: 'number', minimum: -180, maximum: 180 },
+    location: { type: 'string' },
+  },
+  additionalProperties: true,
+};
+
+export const REMOTE_MCP_TOOLS: readonly RemoteMcpToolDefinition[] = [
+  {
+    name: 'cast_ziwei_bazi_chart',
+    title: 'Cast Zi Wei Dou Shu & BaZi Chart',
+    description:
+      'Cast a compact (< 8 KB), deterministic Vietnamese Zi Wei Dou Shu (3 schools) + BaZi Four Pillars overview with SHA-256 verification and grounded topic summaries. Honors timeMode (civil vs true-solar). When time is omitted, returns safe 3-pillar date_only mode without fabricating 12 palaces; follow up with inspect_ziwei_detail or get_grounded_reading for full details.',
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      properties: BIRTH_INPUT_V2_PROPERTIES,
+      required: ['date', 'time'],
+      additionalProperties: true,
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        ok: { type: 'boolean' },
+        action: { type: 'string' },
+        mode: { type: 'string', enum: ['full_chart', 'date_only'] },
+        subject: { type: 'object' },
+        ziwei: { type: 'object' },
+        bazi: { type: 'object' },
+        groundedReadings: { type: 'object' },
+        expertHighlights: { type: 'object' },
+        verification: { type: 'object' },
+      },
+      required: ['ok', 'mode', 'subject', 'ziwei', 'bazi', 'verification'],
+      additionalProperties: true,
+    },
+  },
+  {
+    name: 'inspect_ziwei_detail',
+    title: 'Inspect Lossless Zi Wei & BaZi Details (Batched)',
+    description:
+      'Fast lossless drill-down directly on the deterministic chart compiler (no full rule-DAG overhead). Batch any combination of slices in one call: palace:<PalaceName>, minor_stars (all ~91 auxiliary/sha/ring stars), dai_han (all 10 decade cycles), phi_tinh (Bắc Phái outgoing/incoming flying transforms & self-transforms), bazi_cycles (10 BaZi Đại Vận & interactions), and compare_schools (3-silo diff across nam-phai, toan-thu, bac-phai-phi-tinh).',
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        ...BIRTH_INPUT_V2_PROPERTIES,
+        include: {
+          type: 'array',
+          minItems: 1,
+          items: { type: 'string' },
+          description:
+            "Slices to include: 'palace:<name>' (e.g. 'palace:Quan Lộc'), 'minor_stars', 'dai_han', 'phi_tinh', 'bazi_cycles', 'compare_schools'.",
+        },
+      },
+      required: ['include'],
+      additionalProperties: true,
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        ok: { type: 'boolean' },
+        silo: { type: 'string' },
+        timeMode: { type: 'string' },
+        included: { type: 'array', items: { type: 'string' } },
+        palaces: { type: 'array' },
+        minorStarsByPalace: { type: 'array' },
+        daiHan: { type: 'array' },
+        phiTinh: { type: 'object' },
+        baziCycles: { type: 'object' },
+        schoolComparison: { type: 'object' },
+        verification: { type: 'object' },
+      },
+      required: ['ok', 'silo', 'timeMode', 'included', 'verification'],
+      additionalProperties: true,
+    },
+  },
+  {
+    name: 'get_grounded_reading',
+    title: 'Get Grounded Classical Reading (Full, Un-truncated)',
+    description:
+      'Generate full, un-truncated verified Vietnamese grounded readings for selected topics (ban-than, nghe-nghiep, tai-dien, phu-the, theo-nam) with independent BaZi cross-check, inline curated classical excerpts, and resolvable vanmenh:// resource URIs.',
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        ...BIRTH_INPUT_V2_PROPERTIES,
+        topics: {
+          type: 'array',
+          items: {
+            type: 'string',
+            enum: ['ban-than', 'nghe-nghiep', 'tai-dien', 'phu-the', 'theo-nam'],
+          },
+          description: 'Subset of grounded topics to synthesize (defaults to all 5 topics).',
+        },
+      },
+      additionalProperties: true,
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        ok: { type: 'boolean' },
+        hourKnown: { type: 'boolean' },
+        silo: { type: 'string' },
+        topics: { type: 'object' },
+        resourceUris: { type: 'array', items: { type: 'string' } },
+        verification: { type: 'object' },
+      },
+      required: ['ok', 'hourKnown', 'topics', 'resourceUris', 'verification'],
+      additionalProperties: true,
+    },
+  },
+  {
+    name: 'rectify_birth_hour',
+    title: 'Rectify Unknown Birth Hour (Stateless Multi-Step)',
+    description:
+      'Stateless Bayesian birth-hour rectification backed by a bounded HMAC-SHA256 rectToken (<= 4 KB, 30-minute TTL, Zero-PII). Step 1 omits rectToken to receive the highest-information question and initial posteriors; subsequent steps supply rectToken + answer (questionId, optionId) until locked or inconclusive.',
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        ...BIRTH_INPUT_V2_PROPERTIES,
+        rectToken: { type: 'string', description: 'HMAC-signed Zero-PII continuation token from prior step.' },
+        answer: {
+          type: 'object',
+          properties: {
+            questionId: { type: 'string' },
+            optionId: { type: 'string' },
+          },
+          required: ['questionId', 'optionId'],
+        },
+        answers: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: { questionId: { type: 'string' }, optionId: { type: 'string' } },
+            required: ['questionId', 'optionId'],
+          },
+        },
+        skipQuestionId: { type: 'string' },
+        headToHeadChoice: { type: 'string', enum: ['A', 'B', 'UNSURE'] },
+        lifeEvents: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              year: { type: 'integer', minimum: 1900, maximum: 2100 },
+              category: {
+                type: 'string',
+                enum: ['RELOCATION', 'CAREER_EXAM', 'FINANCE_LOSS', 'RELATIONSHIP', 'HEALTH_ACCIDENT'],
+              },
+            },
+            required: ['year', 'category'],
+          },
+        },
+      },
+      required: ['date'],
+      additionalProperties: true,
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        ok: { type: 'boolean' },
+        status: { type: 'string', enum: ['IN_PROGRESS', 'LOCKED', 'INVARIANT_INTERSECTION', 'HOSPITAL_VERIFIED'] },
+        lockedShichenBranch: { type: ['integer', 'null'] },
+        topBranchIndex: { type: 'integer' },
+        topProbabilityPct: { type: 'number' },
+        entropyBits: { type: 'number' },
+        askedCount: { type: 'integer' },
+        posteriors: { type: 'array' },
+        nextQuestion: { type: ['object', 'null'] },
+        rectToken: { type: 'string' },
+        verification: { type: 'object' },
+      },
+      required: ['ok', 'status', 'topBranchIndex', 'posteriors', 'rectToken', 'verification'],
+      additionalProperties: true,
+    },
+  },
+  {
+    name: 'sweep_years',
+    title: 'Sweep Annual Zi Wei & BaZi Transits (<= 12 Years)',
+    description:
+      'Scan annual Zi Wei Lưu Niên (Lộc/Quyền/Khoa/Kỵ, Tiểu Hạn, active Đại Hạn) and BaZi Lưu Niên across a multi-year window. Hard-capped at <= 12 years per call for predictable latency.',
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        ...BIRTH_INPUT_V2_PROPERTIES,
+        startYear: { type: 'integer', minimum: 1900, maximum: 2100 },
+        endYear: { type: 'integer', minimum: 1900, maximum: 2100 },
+        years: {
+          type: 'array',
+          items: { type: 'integer', minimum: 1900, maximum: 2100 },
+          minItems: 1,
+          maxItems: 12,
+          description: 'Explicit list of up to 12 years (alternative to startYear/endYear).',
+        },
+      },
+      additionalProperties: true,
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        ok: { type: 'boolean' },
+        silo: { type: 'string' },
+        yearCount: { type: 'integer' },
+        years: { type: 'array' },
+        verification: { type: 'object' },
+      },
+      required: ['ok', 'silo', 'yearCount', 'years', 'verification'],
+      additionalProperties: true,
+    },
+  },
+  {
+    name: 'ask_ziwei_master',
+    title: 'Ask Zi Wei Master (7-Topic Deterministic Q&A)',
+    description:
+      'Answer a deterministic 7-topic question (career, wealth, relationships, property, health, children, year) grounded in natal/annual placements and classical citations.',
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        ...BIRTH_INPUT_V2_PROPERTIES,
+        topic: { type: 'string', description: 'career | wealth | relationships | property | health | children | year or Vietnamese topicId.' },
+        question: { type: 'string', minLength: 3, maxLength: 240 },
+      },
+      required: ['question'],
+      additionalProperties: true,
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        ok: { type: 'boolean' },
+        action: { type: 'string' },
+        topicId: { type: 'string' },
+        verdict: { type: 'string' },
+        citations: { type: 'array' },
+        verification: { type: 'object' },
+      },
+      required: ['ok', 'topicId', 'verdict', 'verification'],
+      additionalProperties: true,
+    },
+  },
+  {
+    name: 'analyze_hop_ban_synastry',
+    title: 'Analyze Hợp Bàn Synastry (Eastern 3-Mode)',
+    description:
+      'Compute deterministic Eastern Hợp Bàn synastry between two charts across HON_NHAN (marriage), HOP_TAC (partnership), and CHA_ME_CON_CAI (parent-child) with cross-chart Phi Hóa flights. Preserves silo/school and mode parameters.',
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        personA: { type: 'object', properties: BIRTH_INPUT_V2_PROPERTIES, additionalProperties: true },
+        personB: { type: 'object', properties: BIRTH_INPUT_V2_PROPERTIES, additionalProperties: true },
+        agentA: { type: 'object', description: 'Legacy alias for personA.' },
+        agentB: { type: 'object', description: 'Legacy alias for personB.' },
+        activeSilo: { type: 'string', enum: ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'], default: 'nam-phai' },
+        school: { type: 'string', enum: ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'] },
+        silo: { type: 'string', enum: ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'] },
+        mode: { type: 'string', enum: ['HON_NHAN', 'HOP_TAC', 'CHA_ME_CON_CAI'] },
+        targetYear: { type: 'integer', minimum: 1900, maximum: 2100 },
+      },
+      additionalProperties: true,
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        ok: { type: 'boolean' },
+        action: { type: 'string' },
+        school: { type: 'string' },
+        mode: { type: ['string', 'null'] },
+        personA: { type: 'object' },
+        personB: { type: 'object' },
+        partnership: { type: 'object' },
+        romance: { type: 'object' },
+        parentChild: { type: 'object' },
+        topCrossSihuaFlights: { type: 'array' },
+        verification: { type: 'object' },
+      },
+      required: ['ok', 'school', 'personA', 'personB', 'partnership', 'romance', 'parentChild', 'verification'],
+      additionalProperties: true,
+    },
+  },
+  {
+    name: 'cast_liuyao_iching',
+    title: 'Cast I Ching Liu Yao / Mai Hoa Hexagram',
+    description:
+      'Cast a deterministic I Ching Liu Yao (or Mai Hoa) hexagram with Six Relatives, Six Beasts, Tuần Không, Nguyệt Phá, Phục Thần, and classical Zhouyi (Chu Dịch) hexagram & moving-line texts.',
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        question: { type: 'string', maxLength: 240 },
+        location: { type: 'string', default: 'Hà Nội' },
+        timestamp: { oneOf: [{ type: 'string' }, { type: 'number' }], description: 'Optional ISO-8601 or epoch ms.' },
+        coins: {
+          type: 'array',
+          minItems: 6,
+          maxItems: 6,
+          items: { type: 'integer', enum: [6, 7, 8, 9] },
+          description: 'Optional 6 coin line sums (6=old yin, 7=young yang, 8=young yin, 9=old yang).',
+        },
+      },
+      additionalProperties: true,
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        ok: { type: 'boolean' },
+        action: { type: 'string' },
+        primaryHexagram: { type: 'string' },
+        transformedHexagram: { type: ['string', 'null'] },
+        movingLines: { type: 'array', items: { type: 'integer' } },
+        lines: { type: 'array' },
+        zhouyi: { type: 'object' },
+        verification: { type: 'object' },
+      },
+      required: ['ok', 'primaryHexagram', 'lines', 'zhouyi', 'verification'],
+      additionalProperties: true,
+    },
+  },
+  {
+    name: 'cast_qimen_chart',
+    title: 'Cast QiMen Dun Jia Chart (Chai Bu)',
+    description:
+      'Cast a deterministic QiMen Dun Jia (Kỳ Môn Độn Giáp Chai Bu) chart from either BirthInputV2 (date/time) or numeric year/month/day/hour/minute with True Solar Time support.',
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      properties: BIRTH_INPUT_V2_PROPERTIES,
+      additionalProperties: true,
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        method: { type: 'string' },
+        dunType: { type: 'string' },
+        solarTermVi: { type: 'string' },
+        juNumber: { type: 'integer' },
+        digest: { type: 'string' },
+      },
+      required: ['method', 'dunType', 'juNumber', 'digest'],
+      additionalProperties: true,
+    },
+  },
+  {
+    name: 'resolve_vietnam_location',
+    title: 'Resolve Vietnam Location (Bi-Temporal 63 <-> 34 GIS)',
+    description:
+      'Resolve any Vietnamese province, district, historical alias, or WGS-84 coordinate pair across both legacy 63-province and post-2025 34-province administrative boundaries.',
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: 'Province, city, district, or historical alias.' },
+        lat: { type: 'number', minimum: -90, maximum: 90 },
+        lon: { type: 'number', minimum: -180, maximum: 180 },
+      },
+      additionalProperties: false,
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        resolved: { type: 'object' },
+        post2025Province: { type: ['object', 'null'] },
+        mergedFromLegacy63: { type: 'array' },
+      },
+      required: ['resolved', 'mergedFromLegacy63'],
+      additionalProperties: true,
+    },
+  },
+  {
+    name: 'convert_vietnam_calendar',
+    title: 'Convert Vietnam Solar <-> Lunar Calendar',
+    description:
+      'Deterministic Vietnamese Solar <-> Lunar calendar conversion (1900–2100) with VN_HISTORICAL/VN_UTC7/CN_UTC8 divergence checks, 24 solar terms, and True Solar Time.',
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        mode: { type: 'string', enum: ['solar_to_lunar', 'lunar_to_solar'], default: 'solar_to_lunar' },
+        ...BIRTH_INPUT_V2_PROPERTIES,
+        isLeapMonth: { type: 'boolean', default: false },
+      },
+      additionalProperties: true,
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        mode: { type: 'string' },
+        isLunarDivergentVnCn: { type: 'boolean' },
+        sha256: { type: 'string' },
+        temporal: { type: 'object' },
+        solar: { type: 'object' },
+      },
+      required: ['mode'],
+      additionalProperties: true,
+    },
+  },
+  {
+    name: 'find_auspicious_dates',
+    title: 'Find Auspicious Dates (Trạch Nhật Electional)',
+    description:
+      'Rank auspicious dates (Trạch Nhật) across a date window for a target activity, optionally personalized against a birth chart.',
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        startDate: { type: 'string', description: 'Start date YYYY-MM-DD.' },
+        endDate: { type: 'string', description: 'Optional end date YYYY-MM-DD.' },
+        activity: { type: 'string', description: 'Activity slug (e.g. khai-truong, cuoi-hoi, dong-tho).' },
+        location: { type: 'string', default: 'Hà Nội' },
+        calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'], default: 'VN_HISTORICAL' },
+        topN: { type: 'integer', minimum: 1, maximum: 31, default: 5 },
+        birth: { type: 'object', properties: BIRTH_INPUT_V2_PROPERTIES, additionalProperties: true },
+      },
+      required: ['startDate'],
+      additionalProperties: true,
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        topDays: { type: 'array' },
+        personalProfile: { type: 'object' },
+        sha256: { type: 'string' },
+      },
+      required: ['topDays', 'sha256'],
+      additionalProperties: true,
+    },
+  },
+  {
+    name: 'cast_western_natal',
+    title: 'Cast Western Natal Chart (JPL DE440s)',
+    description:
+      'Compute a deterministic Western natal chart (Tropical or Sidereal, 9 house systems, Hellenistic lots & annual profection) backed by JPL DE440s ephemeris. Accepts BirthInputV2 or legacy birth wrapper.',
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        birth: WEST_BIRTH_OBJECT_SCHEMA,
+        ...BIRTH_INPUT_V2_PROPERTIES,
+        houseSystem: { type: 'string' },
+        zodiac: { type: 'string', enum: ['tropical', 'sidereal'] },
+      },
+      additionalProperties: true,
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        contractVersion: { type: 'string' },
+        engine: { type: 'string' },
+        bodies: { type: 'array' },
+        aspects: { type: 'array' },
+        sha256: { type: 'string' },
+      },
+      required: ['contractVersion', 'bodies', 'sha256'],
+      additionalProperties: true,
+    },
+  },
+  {
+    name: 'compute_transits',
+    title: 'Compute Western Transits',
+    description:
+      'Compute planetary transits and natal-to-transit aspects for a target UTC timestamp using JPL DE440s ephemeris.',
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        natal: WEST_BIRTH_OBJECT_SCHEMA,
+        transitUtcIso: { type: 'string', description: 'Target transit UTC ISO-8601 timestamp.' },
+      },
+      required: ['natal', 'transitUtcIso'],
+      additionalProperties: true,
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        contractVersion: { type: 'string' },
+        transitUtcIso: { type: 'string' },
+        transitBodies: { type: 'array' },
+        natalToTransitAspects: { type: 'array' },
+        sha256: { type: 'string' },
+      },
+      required: ['transitBodies', 'sha256'],
+      additionalProperties: true,
+    },
+  },
+  {
+    name: 'compute_synastry',
+    title: 'Compute Western Synastry',
+    description:
+      'Compute deterministic Western inter-chart aspects and composite midpoints between two natal charts.',
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        personA: WEST_BIRTH_OBJECT_SCHEMA,
+        personB: WEST_BIRTH_OBJECT_SCHEMA,
+      },
+      required: ['personA', 'personB'],
+      additionalProperties: true,
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        contractVersion: { type: 'string' },
+        interAspects: { type: 'array' },
+        compositeMidpoints: { type: 'array' },
+        sha256: { type: 'string' },
+      },
+      required: ['interAspects', 'sha256'],
+      additionalProperties: true,
+    },
+  },
+  {
+    name: 'compute_profections',
+    title: 'Compute Hellenistic Annual Profections',
+    description:
+      'Compute Hellenistic Annual Profections (profected house, profected sign, Lord of the Year) for a target age.',
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        birth: WEST_BIRTH_OBJECT_SCHEMA,
+        targetAge: { type: 'integer', minimum: 0, maximum: 130 },
+      },
+      required: ['birth', 'targetAge'],
+      additionalProperties: true,
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        contractVersion: { type: 'string' },
+        annualProfection: { type: 'object' },
+        sha256: { type: 'string' },
+      },
+      required: ['contractVersion', 'annualProfection', 'sha256'],
+      additionalProperties: true,
+    },
+  },
+  {
+    name: 'cast_vedic_chart',
+    title: 'Cast Vedic / Jyotish Sidereal Chart',
+    description:
+      'Compute a deterministic Vedic (Jyotish) sidereal Whole-Sign chart with Lagna, 9 Grahas, Nakshatras/Padas, Navamsha (D9), Dashamsha (D10), and Vimshottari Dasha timeline.',
+    annotations: READ_ONLY_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        birth: WEST_BIRTH_OBJECT_SCHEMA,
+        ...BIRTH_INPUT_V2_PROPERTIES,
+        ayanamsa: {
+          type: 'string',
+          enum: [
+            'sidereal_lahiri',
+            'sidereal_raman',
+            'sidereal_krishnamurti',
+            'sidereal_fagan_bradley',
+            'sidereal_true_citra',
+          ],
+          default: 'sidereal_lahiri',
+        },
+        targetUtcIso: { type: 'string', description: 'Optional target UTC ISO timestamp for active Mahadasha/Antardasha.' },
+      },
+      additionalProperties: true,
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        contractVersion: { type: 'string' },
+        ayanamsaMode: { type: 'string' },
+        lagna: { type: 'object' },
+        grahas: { type: 'array' },
+        vimshottariDasha: { type: 'object' },
+        sha256: { type: 'string' },
+      },
+      required: ['contractVersion', 'lagna', 'grahas', 'vimshottariDasha', 'sha256'],
+      additionalProperties: true,
+    },
+  },
+];
+
+export const REMOTE_MCP_TOOL_NAMES: readonly string[] = REMOTE_MCP_TOOLS.map((t) => t.name);
+
+export const RESOURCE_TEMPLATES: readonly McpResourceTemplateDefinition[] = [
+  {
+    uriTemplate: 'vanmenh://excerpts/{id}',
+    name: 'curated_classical_excerpts',
+    title: 'Curated Classical Excerpts',
+    description:
+      'Read an audited, sanitized classical source excerpt (Tử Vi Đẩu Số Tân Biên, Tử Bình Chân Thuyên, Cùng Thông Bảo Giám) by excerptId or sourceId. Strictly static and Zero-PII.',
+    mimeType: 'application/json',
+  },
+  {
+    uriTemplate: 'vanmenh://rules/{id}',
+    name: 'curated_classical_rules',
+    title: 'Curated Classical Rules',
+    description:
+      'Read an audited classical rule definition from the clean curated catalog (strictly blocking medical Tật Ách II.11.*, II.13.3.46, missing III.3.2.16–18, and raw internal KB dumps). Strictly static and Zero-PII.',
+    mimeType: 'application/json',
+  },
+];
+
+export const MCP_PROMPTS: readonly McpPromptDefinition[] = [
+  {
+    name: 'read_full_chart_vi',
+    title: 'Read Full Chart (Vietnamese, Grounded)',
+    description:
+      'Step-by-step zero-hallucination workflow to cast a Zi Wei + BaZi chart, batch-inspect minor stars/Đại Hạn/Phi Tinh/BaZi cycles, fetch full grounded readings, and verify citations via vanmenh:// resources.',
+    arguments: [
+      { name: 'date', description: 'Birth date YYYY-MM-DD', required: true },
+      { name: 'time', description: 'Birth time HH:MM (24h)', required: true },
+      { name: 'gender', description: 'male or female', required: false },
+      { name: 'location', description: 'Birthplace (default Hà Nội)', required: false },
+      { name: 'timeMode', description: 'civil or true-solar', required: false },
+    ],
+  },
+  {
+    name: 'unknown_hour_triage',
+    title: 'Unknown Birth-Hour Triage & Rectification',
+    description:
+      'Safe workflow when birth time is unknown: cast 3-pillar date_only BaZi first (never fabricate 12 palaces), then run multi-step stateless rectify_birth_hour with HMAC rectToken.',
+    arguments: [
+      { name: 'date', description: 'Birth date YYYY-MM-DD', required: true },
+      { name: 'gender', description: 'male or female', required: false },
+      { name: 'location', description: 'Birthplace (default Hà Nội)', required: false },
+    ],
+  },
+  {
+    name: 'compare_relationship_hopban',
+    title: 'Compare Relationship (Hợp Bàn Synastry)',
+    description:
+      'Run deterministic Hợp Bàn synastry between two people with explicit school/silo and relationship mode (HON_NHAN, HOP_TAC, CHA_ME_CON_CAI) and synthesize cross-chart Phi Hóa flights.',
+    arguments: [
+      { name: 'mode', description: 'HON_NHAN | HOP_TAC | CHA_ME_CON_CAI', required: false },
+      { name: 'activeSilo', description: 'nam-phai | toan-thu | bac-phai-phi-tinh', required: false },
+      { name: 'targetYear', description: 'Target year (YYYY)', required: false },
+    ],
+  },
+  {
+    name: 'annual_timing_review',
+    title: 'Annual & Multi-Year Timing Review',
+    description:
+      'Review upcoming annual cycles using sweep_years (<= 12 years), inspect_ziwei_detail (dai_han + bazi_cycles), and get_grounded_reading (topic: theo-nam).',
+    arguments: [
+      { name: 'date', description: 'Birth date YYYY-MM-DD', required: true },
+      { name: 'time', description: 'Birth time HH:MM (24h)', required: true },
+      { name: 'startYear', description: 'Start year YYYY', required: false },
+      { name: 'endYear', description: 'End year YYYY (max 12-year span)', required: false },
+    ],
+  },
+];
+
+function safeArg(args: Record<string, unknown> | undefined, key: string, fallback: string): string {
+  const raw = args?.[key];
+  if (typeof raw === 'string' && raw.trim()) {
+    return raw.replace(/[\u0000-\u001F\u007F-\u009F]/gu, '').trim().slice(0, 64);
+  }
+  if (typeof raw === 'number' && Number.isFinite(raw)) return String(raw);
+  return fallback;
+}
+
+export function getPromptMessages(
+  name: string,
+  args?: Record<string, unknown>,
+): { ok: true; description: string; messages: McpPromptMessage[] } | { ok: false; message: string } {
+  const def = MCP_PROMPTS.find((p) => p.name === name);
+  if (!def) {
+    return { ok: false, message: `Unknown MCP prompt: ${name}` };
+  }
+
+  switch (name) {
+    case 'read_full_chart_vi': {
+      const date = safeArg(args, 'date', '<YYYY-MM-DD>');
+      const time = safeArg(args, 'time', '<HH:MM>');
+      const gender = safeArg(args, 'gender', 'male');
+      const location = safeArg(args, 'location', 'Hà Nội');
+      const timeMode = safeArg(args, 'timeMode', 'civil');
+      return {
+        ok: true,
+        description: def.description,
+        messages: [
+          {
+            role: 'user',
+            content: {
+              type: 'text',
+              text: [
+                `Hãy luận giải đầy đủ lá số bằng tiếng Việt theo quy trình 0% bịa đặt cho đối tượng sinh ngày ${date}, giờ ${time}, giới tính ${gender}, nơi sinh ${location} (timeMode: ${timeMode}):`,
+                '1. Gọi `cast_ziwei_bazi_chart` để lấy khung lá số gọn và mã băm SHA-256.',
+                '2. Gọi 1 lượt gom lô `inspect_ziwei_detail` với `include: ["minor_stars", "dai_han", "phi_tinh", "bazi_cycles", "compare_schools"]` để lấy đủ phụ tinh, 10 Đại Hạn, Bắc Phái Phi Tinh và Bát Tự Đại Vận.',
+                '3. Gọi `get_grounded_reading` cho các chủ đề `["ban-than", "nghe-nghiep", "tai-dien", "phu-the", "theo-nam"]` để lấy nguyên văn nhận định có kiểm chứng và Bát Tự đối chiếu độc lập.',
+                '4. Nếu cần đối chứng nguyên văn nguồn cổ điển, đọc thêm qua `resources/read` với URI `vanmenh://excerpts/{id}` hoặc `vanmenh://rules/{id}` trả về từ bước 3.',
+                '5. Trình bày rõ ràng, tách biệt hệ phái, không bịa sao ngoài kết quả tool, và trích dẫn mã SHA-256 xác minh.',
+              ].join('\n'),
+            },
+          },
+        ],
+      };
+    }
+
+    case 'unknown_hour_triage': {
+      const date = safeArg(args, 'date', '<YYYY-MM-DD>');
+      const gender = safeArg(args, 'gender', 'male');
+      const location = safeArg(args, 'location', 'Hà Nội');
+      return {
+        ok: true,
+        description: def.description,
+        messages: [
+          {
+            role: 'user',
+            content: {
+              type: 'text',
+              text: [
+                `Người dùng chưa biết giờ sinh (ngày ${date}, giới tính ${gender}, nơi sinh ${location}). Thực hiện đúng quy trình an toàn:`,
+                '1. Gọi `cast_ziwei_bazi_chart` KHÔNG truyền `time` (hoặc `hourCertaintyMode: "UNKNOWN"`) để lấy chế độ bảo toàn 3 trụ (`date_only`); tuyệt đối không tự đoán giờ 12:00 hay dựng 12 cung Tử Vi.',
+                '2. Gọi `rectify_birth_hour` bước 1 (không kèm `rectToken`) để nhận câu hỏi phân tách có độ lợi thông tin cao nhất và chuỗi `rectToken`.',
+                '3. Hỏi người dùng từng câu hỏi một và gửi lại `rectify_birth_hour` kèm `rectToken` + `answer: { questionId, optionId }` cho đến khi `status === "LOCKED"` (nếu chưa đạt ngưỡng khóa, giữ nguyên chế độ 3 trụ và thông báo rõ).',
+              ].join('\n'),
+            },
+          },
+        ],
+      };
+    }
+
+    case 'compare_relationship_hopban': {
+      const mode = safeArg(args, 'mode', 'HON_NHAN');
+      const activeSilo = safeArg(args, 'activeSilo', 'nam-phai');
+      const targetYear = safeArg(args, 'targetYear', '2026');
+      return {
+        ok: true,
+        description: def.description,
+        messages: [
+          {
+            role: 'user',
+            content: {
+              type: 'text',
+              text: [
+                `Phân tích tương hợp Hợp Bàn chế độ ${mode} (hệ phái ${activeSilo}, năm trọng tâm ${targetYear}):`,
+                '1. Thu thập đủ ngày, giờ sinh, giới tính và nơi sinh của cả 2 người (bắt buộc có giờ sinh để tính cung & Phi Hóa chéo).',
+                `2. Gọi \`analyze_hop_ban_synastry\` với \`activeSilo: "${activeSilo}"\`, \`mode: "${mode}"\`, \`targetYear: ${targetYear}\`.`,
+                '3. Trình bày điểm tương hợp, điểm thuận, điểm dễ ma sát, các đường Phi Hóa chéo nổi bật và trích dẫn SHA-256 xác minh.',
+              ].join('\n'),
+            },
+          },
+        ],
+      };
+    }
+
+    case 'annual_timing_review': {
+      const date = safeArg(args, 'date', '<YYYY-MM-DD>');
+      const time = safeArg(args, 'time', '<HH:MM>');
+      const startYear = safeArg(args, 'startYear', '2026');
+      const endYear = safeArg(args, 'endYear', '2030');
+      return {
+        ok: true,
+        description: def.description,
+        messages: [
+          {
+            role: 'user',
+            content: {
+              type: 'text',
+              text: [
+                `Rà soát vận hạn giai đoạn ${startYear}–${endYear} (tối đa 12 năm) cho lá số sinh ngày ${date}, giờ ${time}:`,
+                `1. Gọi \`sweep_years\` với \`startYear: ${startYear}\`, \`endYear: ${endYear}\` để quét Lưu Niên Tử Vi và Bát Tự từng năm.`,
+                '2. Gọi `inspect_ziwei_detail` với `include: ["dai_han", "bazi_cycles"]` để đặt từng năm vào đúng bối cảnh Đại Hạn & Đại Vận 10 năm.',
+                '3. Gọi `get_grounded_reading` với `topics: ["theo-nam"]` cho năm trọng tâm và đính kèm mã SHA-256.',
+              ].join('\n'),
+            },
+          },
+        ],
+      };
+    }
+
+    default:
+      return { ok: false, message: `Unknown MCP prompt: ${name}` };
+  }
+}
