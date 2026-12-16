@@ -438,13 +438,30 @@ async function runViewportSweep(browser, baseUrl, vpName, viewport, hasTouch, tm
 
     // 3) All 3 Schools (Nam Phái, Toàn Thư, Phi Tinh)
     currentFlow = 'schools-3';
-    const schoolSelect = page
-      .locator('[data-testid="studio-chart-toolbar"] select[aria-label="Chọn trường phái Tử Vi"]')
-      .first();
-    for (const silo of ['toan-thu', 'bac-phai-phi-tinh', 'nam-phai']) {
-      await schoolSelect.selectOption(silo);
-      await page.waitForTimeout(250);
-      await inspectHorizontalOverflow(page, `${vpName}:school-${silo}`);
+    if (isDesktop) {
+      const schoolSelect = page
+        .locator('[data-testid="studio-chart-toolbar"] select[aria-label="Chọn trường phái Tử Vi"]')
+        .first();
+      for (const silo of ['toan-thu', 'bac-phai-phi-tinh', 'nam-phai']) {
+        await schoolSelect.selectOption(silo);
+        await page.waitForTimeout(250);
+        await inspectHorizontalOverflow(page, `${vpName}:school-${silo}`);
+      }
+    } else {
+      const siloLabels = [
+        ['toan-thu', 'Toàn Thư'],
+        ['bac-phai-phi-tinh', 'Phi Tinh'],
+        ['nam-phai', 'Nam Phái'],
+      ];
+      for (const [silo, label] of siloLabels) {
+        await page.getByTestId('mobile-strip-customize-btn').first().click();
+        const schoolGroup = page.getByRole('group', { name: 'Chọn trường phái Tử Vi' });
+        await schoolGroup.waitFor({ state: 'visible', timeout: 8_000 });
+        await schoolGroup.getByRole('button', { name: label, exact: true }).click();
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(250);
+        await inspectHorizontalOverflow(page, `${vpName}:school-${silo}`);
+      }
     }
     summary.flows['schools-3'] = 'PASS';
 

@@ -245,7 +245,7 @@ async function openStudioXRay(page, mobile = false) {
   url.searchParams.set('xray', '1');
   await page.goto(url.toString(), { waitUntil: 'networkidle' });
   await openStudioBoard(page, { mobile });
-  await page.getByTestId('chart-customize-trigger').click();
+  await page.getByTestId(mobile ? 'mobile-strip-customize-btn' : 'chart-customize-trigger').click();
   await page.getByTestId('toolbar-xray-btn').click();
   const drawer = page.locator('aside.vm-xray-drawer[role="dialog"]');
   await drawer.waitFor({ state: 'visible', timeout: 12_000 });
