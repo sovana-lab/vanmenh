@@ -1502,6 +1502,16 @@ export function extractExpandedTaiBachRules(
         const flipActive = hasKy || hasTT;
         extraAllowedSourceIds.push('TB-II.3.26');
         const stars = flipActive && hasKy ? ['Thái Dương', 'Thái Âm', 'Hóa Kỵ'] : ['Thái Dương', 'Thái Âm'];
+        const ttMarks = [
+          ...(taiBach.tuanTrung ? ['Tuần Trung'] : []),
+          ...(taiBach.trietLo ? ['Triệt Lộ'] : []),
+        ];
+        const flipTriggers = [...(hasKy ? ['Hóa Kỵ'] : []), ...ttMarks];
+        const flipTriggerLabel = flipTriggers.join(' và ');
+        const flipMechanismVi = [
+          ...(hasKy ? ['Hóa Kỵ đồng cung'] : []),
+          ...(ttMarks.length > 0 ? [`${ttMarks.join(' và ')} án ngữ`] : []),
+        ].join(' và ');
         rules.push({
           ruleId: `TB-II.12.5-nhat-nguyet-tai-bach-${kit.slugifyId(taiBach.branchVi)}${flipActive ? '-flip' : ''}`,
           system: 'tuvi-nam-phai',
@@ -1511,13 +1521,13 @@ export function extractExpandedTaiBachRules(
           palace: 'Tài Bạch',
           term: 'Thái Dương – Thái Âm',
           conditionVi: flipActive
-            ? `Thái Dương và Thái Âm tại Tài Bạch ${taiBach.branchVi} có Hóa Kỵ hoặc Tuần/Triệt`
+            ? `Thái Dương và Thái Âm tại Tài Bạch ${taiBach.branchVi} có ${flipTriggerLabel}`
             : `Thái Dương và Thái Âm tại Tài Bạch ${taiBach.branchVi}`,
           placementVi: kit.describePalacePlacement(taiBach, stars),
           flipConditionVi:
             'Điều kiện làm đổi lời luận: cặp Nhật–Nguyệt tại Sửu/Mùi có cơ chế đảo chiều riêng khi gặp Hóa Kỵ đồng cung hoặc Tuần/Triệt án ngữ (không rơi vào tán tài nhánh đối chiếu riêng); khác với Thái Dương ở Dần–Ngọ (sáng, bị chặn khi gặp Tuần/Triệt/Kỵ) hoặc Thân–Tý (Hãm); bị chặn nếu có Kình Dương, sao mượn, thiếu giờ sinh hoặc đổi phái.',
           meaningVi: flipActive
-            ? 'Ngoại lệ đảo chiều tại Tài Bạch: cặp Thái Dương – Thái Âm tại Sửu/Mùi gặp Hóa Kỵ hoặc Tuần/Triệt án ngữ, thế sao mở ra nhịp trước ít sau nhiều và có cơ chế chế hóa giúp dễ tích lũy hơn về sau. Đây là diễn ý tham khảo.'
+            ? `Ngoại lệ đảo chiều tại Tài Bạch: cặp Thái Dương – Thái Âm tại Sửu/Mùi gặp ${flipMechanismVi}, thế sao mở ra nhịp trước ít sau nhiều và có cơ chế chế hóa giúp dễ tích lũy hơn về sau. Đây là diễn ý tham khảo.`
             : 'Thế sao khắc họa cặp Thái Dương – Thái Âm tại Sửu/Mùi có nhịp tài chính trước ít sau nhiều, tích lũy bền dần theo chu kỳ dài hạn. Đây là diễn ý tham khảo.',
           direction: 'steady',
           status: 'matched',
@@ -1800,7 +1810,7 @@ export function extractExpandedTaiBachRules(
         ['Kình Dương', 'Hóa Kỵ'],
       ),
       meaningVi:
-        'Bố cục này lưu ý Lộc đồng cung Địa Không hoặc Địa Kiếp tại Tài Bạch dễ gây biến động dòng tiền và hao hụt ngoài dự tính nếu đầu tư mạo hiểm thiếu phòng vệ. Đây là cảnh báo quản trị rủi ro tài chính, không gán nhãn tính cách.',
+        `Bố cục này lưu ý ${locStar} đồng cung ${kkStars.join(' và ')} tại Tài Bạch dễ gây biến động dòng tiền và hao hụt ngoài dự tính nếu đầu tư mạo hiểm thiếu phòng vệ. Đây là cảnh báo quản trị rủi ro tài chính, không gán nhãn tính cách.`,
       direction: 'friction',
       status: 'matched',
       factIds: factIdsFor(tbPf, focus),
@@ -2390,7 +2400,7 @@ const EXTRA_PAIR_SPECS: readonly ExtraPairSpec[] = [
     branches: ['Tý'],
     direction: 'steady',
     flipDetail: 'chỉ áp dụng khi Thiên Đồng và Thái Âm đồng cung tại Tý (đều Vượng); tại Ngọ (đều Hãm) chuyển sang gợi ý chậm nhịp cam kết',
-    practicalCue: 'Nuôi dưỡng sự lắng nghe, tôn trọng ý kiến của bạn đời và cùng chia sẻ trách nhiệm chung một cách linh hoạt.',
+    practicalCue: 'Nuôi dưỡng sự lắng nghe, tôn trọng ý kiến của người đồng hành và cùng chia sẻ trách nhiệm chung một cách linh hoạt.',
     meaning:
       'Bố cục sao mở ra dấu hiệu thuận cho sự gắn kết tự nhiên và tinh thần tôn trọng, nâng đỡ lẫn nhau trong đời sống chung. Không dùng đoạn sách để gán vai giới tính cố định.',
   },
@@ -2574,6 +2584,11 @@ export function extractExpandedQuanLocRules(
     !hasPalaceResident(palace, 'Hóa Kỵ')
   ) {
     const hasTT = Boolean(palace.tuanTrung || palace.trietLo);
+    const ttLabel = palace.tuanTrung && palace.trietLo
+      ? 'Tuần Trung và Triệt Lộ'
+      : palace.tuanTrung
+        ? 'Tuần Trung'
+        : 'Triệt Lộ';
     extraAllowedSourceIds.push('TB-II.3.5', 'TB-II.3.8');
     rules.push({
       ruleId: `TB-II.8.5-nhat-nguyet-${kit.slugifyId(palace.branchVi)}${hasTT ? '-tt' : ''}`,
@@ -2592,7 +2607,7 @@ export function extractExpandedQuanLocRules(
       practicalCueVi:
         'Xây dựng chiến lược nghề nghiệp dài hạn theo từng giai đoạn, không lấy độ chậm ở chặng khởi đầu để đánh giá thấp tiềm năng về sau.',
       meaningVi: hasTT
-        ? 'Ngoại lệ đảo chiều: cặp Thái Dương – Thái Âm tại Sửu/Mùi có Tuần hoặc Triệt án ngữ, bố cục cho thấy giai đoạn khởi đầu nhiều trở ngại nhưng về chặng sau dễ mở ra bước tiến rõ nét. Đây là góc nhìn tham khảo theo điều kiện sao.'
+        ? `Ngoại lệ đảo chiều: cặp Thái Dương – Thái Âm tại Sửu/Mùi có ${ttLabel} án ngữ, bố cục cho thấy giai đoạn khởi đầu nhiều trở ngại nhưng về chặng sau dễ mở ra bước tiến rõ nét. Đây là góc nhìn tham khảo theo điều kiện sao.`
         : 'Bố cục này lưu ý cặp Thái Dương – Thái Âm tại Sửu/Mùi khi không có Tuần/Triệt án ngữ thường khiến giai đoạn trẻ dễ lận đận và chậm gặp dịp phát huy năng lực. Đây là góc nhìn tham khảo theo điều kiện sao.',
       direction: hasTT ? 'undetermined' : 'friction',
       status: 'matched',
@@ -3711,31 +3726,35 @@ export function extractExpandedAnnualRulesForTarget(
     });
   }
 
-  // III.3.2.45 Thiên Giải hoặc Địa Giải (strictly distinct from Giải Thần III.3.2.46)
-  const giaiStar = hasPalaceResident(palace, 'Thiên Giải')
-    ? 'Thiên Giải'
-    : hasPalaceResident(palace, 'Địa Giải')
-      ? 'Địa Giải'
-      : null;
-  if (giaiStar) {
+  // III.3.2.45 Thiên Giải / Địa Giải (strictly distinct from Giải Thần III.3.2.46)
+  const giaiStars = [
+    ...(hasPalaceResident(palace, 'Thiên Giải') ? ['Thiên Giải'] : []),
+    ...(hasPalaceResident(palace, 'Địa Giải') ? ['Địa Giải'] : []),
+  ];
+  if (giaiStars.length > 0) {
+    const bothGiai = giaiStars.length === 2;
+    const primaryGiai = giaiStars[0]!;
+    const giaiTerm = bothGiai ? 'Thiên Giải – Địa Giải' : primaryGiai;
+    const giaiPresenceVi = bothGiai
+      ? 'Thiên Giải và Địa Giải cùng tọa thủ cung nhập hạn'
+      : `${primaryGiai} tọa thủ cung nhập hạn`;
     rules.push({
-      ruleId: `TB-III.3.2.45-${scopeSlug}-${kit.slugifyId(giaiStar)}-${kit.slugifyId(palace.branchVi)}`,
+      ruleId: `TB-III.3.2.45-${scopeSlug}-${kit.slugifyId(bothGiai ? 'thien-dia-giai' : primaryGiai)}-${kit.slugifyId(palace.branchVi)}`,
       system: 'tuvi-nam-phai',
       section: 'III.3.2.45',
       sourceId: 'TB-III.3.2.45',
       sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần III mục 3.2.45; đối chiếu phần II mục 3.47',
       palace: palace.palaceName,
-      term: giaiStar,
-      conditionVi: `${scopeLabelVi} nhập cung ${palace.palaceName} (${palace.branchVi}) có ${giaiStar} cư trực tiếp`,
-      placementVi: `${scopeLabelVi} — ${kit.describePalacePlacement(palace, [giaiStar])}`,
+      term: giaiTerm,
+      conditionVi: `${scopeLabelVi} nhập cung ${palace.palaceName} (${palace.branchVi}) có ${giaiStars.join(' và ')} cư trực tiếp`,
+      placementVi: `${scopeLabelVi} — ${kit.describePalacePlacement(palace, giaiStars)}`,
       flipConditionVi:
         'Điều kiện làm đổi lời luận: Thiên Giải và Địa Giải luôn đứng liền kề nhau nên xét từng sao cư trực tiếp; quy tắc mang tính trợ lực nhẹ và bị chặn nếu cung gặp sát tinh hoặc Tuần/Triệt; tuyệt đối không đồng nhất với Giải Thần; không áp dụng khi thiếu giờ sinh hoặc đổi phái.',
-      practicalCueVi: 'Khi gặp vướng mắc trong phạm vi cung nhập hạn, giữ bình tĩnh tháo gỡ từng bước thay vì phản ứng vội vàng.',
-      meaningVi:
-        'Thiên Giải hoặc Địa Giải cư trực tiếp cung nhập hạn: thế sao mở ra tính chất hóa giải và làm dịu trở ngại trong phạm vi cung nhập hạn. Đây là phụ tinh bổ trợ tham khảo, không bảo đảm loại bỏ hoàn toàn rủi ro.',
+      practicalCueVi: `Tận dụng lực hóa giải của ${giaiStars.join(' và ')} tại cung ${palace.palaceName} (${palace.branchVi}) để tháo gỡ vướng mắc theo từng bước bình tĩnh thay vì phản ứng vội vàng.`,
+      meaningVi: `${giaiPresenceVi}: thế sao mở ra tính chất hóa giải và làm dịu trở ngại trong phạm vi cung nhập hạn. Đây là phụ tinh bổ trợ tham khảo, không bảo đảm loại bỏ hoàn toàn rủi ro.`,
       direction: 'undetermined',
       status: 'matched',
-      factIds: factIdsFor(pf, [giaiStar], [scopeFactId]),
+      factIds: factIdsFor(pf, giaiStars, [scopeFactId]),
     });
   }
 
@@ -4763,6 +4782,7 @@ export function extractExpandedMenhPhanCucRules(
     kit.formatBrightnessVi(menh.majorStars[0].brightness) === 'Vượng' &&
     (menh.tuanTrung || menh.trietLo)
   ) {
+    const liemTtLabel = menh.tuanTrung && menh.trietLo ? 'Tuần Trung và Triệt Lộ' : menh.tuanTrung ? 'Tuần Trung' : 'Triệt Lộ';
     rules.push({
       ruleId: `TB-19.3.1-sbpt-${kit.slugifyId(menh.branchVi)}`,
       system: 'tuvi-nam-phai',
@@ -4771,7 +4791,7 @@ export function extractExpandedMenhPhanCucRules(
       sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 19.3.1',
       palace: 'Mệnh',
       term: 'Cách Sinh Bất Phùng Thời',
-      conditionVi: `Mệnh tại ${menh.branchVi} có Liêm Trinh đơn thủ (Vượng địa) gặp ${menh.tuanTrung && menh.trietLo ? 'Tuần Trung và Triệt Lộ' : menh.tuanTrung ? 'Tuần Trung' : 'Triệt Lộ'} án ngữ`,
+      conditionVi: `Mệnh tại ${menh.branchVi} có Liêm Trinh đơn thủ (Vượng địa) gặp ${liemTtLabel} án ngữ`,
       placementVi: kit.describePalacePlacement(menh, ['Liêm Trinh']),
       flipConditionVi: kit.buildFlipCondition(
         'chỉ áp dụng khi Liêm Trinh đơn thủ Vượng địa tại Dần/Thân gặp Tuần hoặc Triệt án ngữ; nếu sạch Tuần/Triệt sẽ trở về nhánh thuận nhánh đối chiếu riêng',
@@ -4779,7 +4799,7 @@ export function extractExpandedMenhPhanCucRules(
       ),
       practicalCueVi: 'Giữ sự kiên nhẫn theo đường dài, tích lũy thực lực chờ đúng thời điểm chín muồi thay vì nản chí ở giai đoạn đầu.',
       meaningVi:
-        'Bố cục này lưu ý thế Liêm Trinh Vượng tại Dần/Thân gặp Tuần hoặc Triệt dễ tạo cảm giác chậm gặp thời cơ hoặc năng lực chưa được ghi nhận sớm như kỳ vọng. Đây là lời nhắc kiên trì theo nhịp dài hạn, không gán nhãn cố định về thân phận.',
+        `Bố cục này lưu ý thế Liêm Trinh Vượng tại ${menh.branchVi} gặp ${liemTtLabel} án ngữ dễ tạo cảm giác chậm gặp thời cơ hoặc năng lực chưa được ghi nhận sớm như kỳ vọng. Đây là lời nhắc kiên trì theo nhịp dài hạn, không gán nhãn cố định về thân phận.`,
       direction: 'undetermined',
       status: 'matched',
       factIds: factIdsFor(menhPf, ['Liêm Trinh'], markFactIds(menh, kit.slugifyId)),
@@ -4822,6 +4842,7 @@ export function extractExpandedMenhPhanCucRules(
 
   // II.19.3.8 Mã Lạc Không Vong
   if (['Dần', 'Thân', 'Tỵ', 'Hợi'].includes(menh.branchVi) && hasPalaceResident(menh, 'Thiên Mã') && (menh.tuanTrung || menh.trietLo)) {
+    const maTtLabel = menh.tuanTrung && menh.trietLo ? 'Tuần Trung và Triệt Lộ' : menh.tuanTrung ? 'Tuần Trung' : 'Triệt Lộ';
     rules.push({
       ruleId: `TB-19.3.8-mlkv-${kit.slugifyId(menh.branchVi)}`,
       system: 'tuvi-nam-phai',
@@ -4830,7 +4851,7 @@ export function extractExpandedMenhPhanCucRules(
       sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên, phần II mục 19.3.8',
       palace: 'Mệnh',
       term: 'Cách Mã Lạc Không Vong',
-      conditionVi: `Mệnh tại ${menh.branchVi} có Thiên Mã cư trực tiếp gặp ${menh.tuanTrung && menh.trietLo ? 'Tuần Trung và Triệt Lộ' : menh.tuanTrung ? 'Tuần Trung' : 'Triệt Lộ'} án ngữ`,
+      conditionVi: `Mệnh tại ${menh.branchVi} có Thiên Mã cư trực tiếp gặp ${maTtLabel} án ngữ`,
       placementVi: kit.describePalacePlacement(menh, ['Thiên Mã']),
       flipConditionVi: kit.buildFlipCondition(
         'chỉ áp dụng khi Thiên Mã cư trực tiếp tại Mệnh (Tứ Sinh Dần/Thân/Tỵ/Hợi) gặp Tuần Trung hoặc Triệt Lộ án ngữ; sạch Tuần/Triệt thì không kích hoạt',
@@ -4838,7 +4859,7 @@ export function extractExpandedMenhPhanCucRules(
       ),
       practicalCueVi: 'Chuẩn bị kỹ kế hoạch dự phòng trước mỗi lần dịch chuyển, đổi hướng công việc để giảm hao sức ở chặng khởi đầu.',
       meaningVi:
-        'Bố cục này lưu ý Thiên Mã tại Mệnh gặp Tuần hoặc Triệt dễ khiến nỗ lực bôn ba, xoay chuyển giai đoạn đầu gặp nhiều lực cản hơn dự tính. Đây là lời nhắc chuẩn bị phương án dự phòng, không định mệnh hóa kết cục.',
+        `Bố cục này lưu ý Thiên Mã tại Mệnh gặp ${maTtLabel} án ngữ dễ khiến nỗ lực bôn ba, xoay chuyển giai đoạn đầu gặp nhiều lực cản hơn dự tính. Đây là lời nhắc chuẩn bị phương án dự phòng, không định mệnh hóa kết cục.`,
       direction: 'undetermined',
       status: 'matched',
       factIds: factIdsFor(menhPf, ['Thiên Mã'], markFactIds(menh, kit.slugifyId)),

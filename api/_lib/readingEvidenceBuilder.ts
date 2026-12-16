@@ -151,6 +151,57 @@ const SHICHEN_BRANCHES = [
 
 const VALID_EARTHLY_BRANCHES: ReadonlySet<string> = new Set(SHICHEN_BRANCHES);
 
+const FIVE_ELEMENTS_CYCLE = ['Mộc', 'Hỏa', 'Thổ', 'Kim', 'Thủy'] as const;
+type BaziFiveElementVi = (typeof FIVE_ELEMENTS_CYCLE)[number];
+
+const STEM_TO_ELEMENT_VI: Readonly<Record<string, BaziFiveElementVi>> = {
+  Giáp: 'Mộc', Ất: 'Mộc',
+  Bính: 'Hỏa', Đinh: 'Hỏa',
+  Mậu: 'Thổ', Kỷ: 'Thổ',
+  Canh: 'Kim', Tân: 'Kim',
+  Nhâm: 'Thủy', Quý: 'Thủy',
+};
+
+function normalizeFiveElementVi(raw: unknown): BaziFiveElementVi | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  return FIVE_ELEMENTS_CYCLE.find((el) => el === trimmed);
+}
+
+/**
+ * Computes the classically exact Five-Element role of `dungEl` relative to Day Master `dmEl`:
+ * - `tiết tú` is STRICTLY the child element (DM generates dungEl: Mộc→Hỏa, Hỏa→Thổ, Thổ→Kim, Kim→Thủy, Thủy→Mộc).
+ * - `điều hòa và chế ước` is strictly the controller element (dungEl overcomes DM: Thủy→Hỏa, Hỏa→Kim, etc.).
+ * - `sinh trợ` is the parent element (dungEl generates DM).
+ * - `trợ lực` is the same element (Tỷ/Kiếp).
+ * - `hao tiết` is the controlled element (Tài).
+ */
+function describePhuUcRoleVi(
+  dmEl: BaziFiveElementVi | undefined,
+  dungEl: BaziFiveElementVi,
+  method?: string,
+): string {
+  const dmIdx = dmEl ? FIVE_ELEMENTS_CYCLE.indexOf(dmEl) : -1;
+  const dIdx = FIVE_ELEMENTS_CYCLE.indexOf(dungEl);
+  const isChild = dmIdx >= 0 && (dmIdx + 1) % 5 === dIdx;
+  const isParent = dmIdx >= 0 && (dIdx + 1) % 5 === dmIdx;
+  const isSame = dmIdx >= 0 && dmIdx === dIdx;
+  const isController = dmIdx >= 0 && (dIdx + 2) % 5 === dmIdx;
+  const isControlled = dmIdx >= 0 && (dmIdx + 2) % 5 === dIdx;
+
+  if (method === 'THONG_QUAN') {
+    return isChild
+      ? `chọn ${dungEl} làm Dụng Thần thông quan và tiết tú khí vượng`
+      : `chọn ${dungEl} làm Dụng Thần thông quan và điều hòa ngũ hành`;
+  }
+  if (isParent) return `chọn ${dungEl} làm Dụng Thần sinh trợ Nhật Chủ`;
+  if (isSame) return `chọn ${dungEl} làm Dụng Thần trợ lực cho Nhật Chủ`;
+  if (isChild) return `chọn ${dungEl} làm Dụng Thần tiết tú khí vượng`;
+  if (isController) return `chọn ${dungEl} làm Dụng Thần điều hòa và chế ${dmEl} khí`;
+  if (isControlled) return `chọn ${dungEl} làm Dụng Thần hao tiết khí vượng`;
+  return `chọn ${dungEl} làm Dụng Thần điều hòa Nhật Chủ`;
+}
+
 /**
  * Canonical 14 Chính tinh (Major Stars).
  * Strict taxonomy invariant: NO Chính tinh may EVER be classified into
@@ -296,6 +347,23 @@ function parseCanChiLabel(
   };
 }
 
+interface RawDaiVanCandidate {
+  readonly labelVi?: string | undefined;
+  readonly stemVi?: string | undefined;
+  readonly branchVi?: string | undefined;
+  readonly startAge?: number | undefined;
+  readonly endAge?: number | undefined;
+  readonly tenGodVi?: string | undefined;
+  readonly napAmVi?: string | undefined;
+}
+
+interface ValidatedPhuUcProfile {
+  readonly method?: string | undefined;
+  readonly dungThanElementVi?: BaziFiveElementVi | undefined;
+  readonly hyThanElementVi?: BaziFiveElementVi | undefined;
+  readonly kyThanElementsVi?: readonly BaziFiveElementVi[] | undefined;
+}
+
 function extractActiveBaziDaiVan(
   rawBazi: BundleForEvidenceInput['bazi'],
   expectedTargetYear?: number,
@@ -326,11 +394,26 @@ function extractActiveBaziDaiVan(
         )
       : undefined);
 
-  const source = matchedFromList ?? rawBazi.activeDaiVan ?? undefined;
-  const labelVi = typeof source?.labelVi === 'string' ? source.labelVi.trim() : '';
+  const lnMatchesYear =
+    expectedTargetYear === undefined ||
+    (typeof rawBazi.luuNien?.targetYear === 'number' &&
+      Number.isInteger(rawBazi.luuNien.targetYear) &&
+      rawBazi.luuNien.targetYear === expectedTargetYear);
+  const lnActivePillar: RawDaiVanCandidate | undefined = lnMatchesYear
+    ? (
+        rawBazi.luuNien as
+          | { readonly activeDaiVanPillar?: RawDaiVanCandidate }
+          | null
+          | undefined
+      )?.activeDaiVanPillar
+    : undefined;
+  const source: RawDaiVanCandidate | undefined =
+    matchedFromList ?? rawBazi.activeDaiVan ?? lnActivePillar ?? undefined;
+  const rawLabel = typeof source?.labelVi === 'string' ? source.labelVi.trim() : '';
+  const { stemVi, branchVi } = parseCanChiLabel(rawLabel, source?.stemVi, source?.branchVi);
+  const labelVi = rawLabel || (stemVi && branchVi ? `${stemVi} ${branchVi}` : '');
   if (!labelVi) return undefined;
 
-  const { stemVi, branchVi } = parseCanChiLabel(labelVi, source?.stemVi, source?.branchVi);
   const startAge = isValidAge(source?.startAge) ? source.startAge : undefined;
   const endAge = isValidAge(source?.endAge) ? source.endAge : undefined;
   const tenGodVi = typeof source?.tenGodVi === 'string' && source.tenGodVi.trim() ? source.tenGodVi.trim() : undefined;
@@ -355,27 +438,87 @@ function extractActiveBaziDaiVan(
   };
 }
 
+function extractValidatedPhuUcProfile(
+  rawBazi: BundleForEvidenceInput['bazi'],
+): ValidatedPhuUcProfile | undefined {
+  const raw = rawBazi?.phuUcDungThan;
+  if (!raw) return undefined;
+  const dungThanElementVi = normalizeFiveElementVi(raw.dungThanElementVi);
+  const hyThanElementVi = normalizeFiveElementVi(raw.hyThanElementVi);
+  const kyThanElementsVi = Array.isArray(raw.kyThanElementsVi)
+    ? [...new Set(raw.kyThanElementsVi.map((x) => normalizeFiveElementVi(x)).filter((x): x is BaziFiveElementVi => Boolean(x)))]
+    : [];
+  const method = typeof raw.method === 'string' && raw.method.trim() ? raw.method.trim() : undefined;
+  if (!dungThanElementVi && !hyThanElementVi && kyThanElementsVi.length === 0) return undefined;
+  return {
+    ...(method ? { method } : {}),
+    ...(dungThanElementVi ? { dungThanElementVi } : {}),
+    ...(hyThanElementVi ? { hyThanElementVi } : {}),
+    ...(kyThanElementsVi.length > 0 ? { kyThanElementsVi } : {}),
+  };
+}
+
 function extractBaziPhuUcDungThanVi(rawBazi: BundleForEvidenceInput['bazi']): string | undefined {
   if (!rawBazi) return undefined;
-  const rawSummary = rawBazi.phuUcDungThan?.summaryVi;
-  if (typeof rawSummary === 'string' && rawSummary.trim().length > 0) {
-    return rawSummary.trim();
-  }
-  const dung = rawBazi.phuUcDungThan?.dungThanElementVi?.trim();
+  const dmEl =
+    normalizeFiveElementVi(rawBazi.dayMasterElement) ??
+    (typeof rawBazi.dayMasterStemVi === 'string' ? STEM_TO_ELEMENT_VI[rawBazi.dayMasterStemVi.trim()] : undefined);
+
+  // Prefer rebuilding deterministically from structured Phù Ức fields so Five-Element physics
+  // (`tiết tú` strictly child Thực/Thương, `điều hòa và chế` strictly controller Quan/Sát) is always exact.
+  const validated = extractValidatedPhuUcProfile(rawBazi);
+  const dung = validated?.dungThanElementVi;
+  const hy = validated?.hyThanElementVi;
+  const kyList = validated?.kyThanElementsVi ?? [];
   if (dung) {
-    const hy = rawBazi.phuUcDungThan?.hyThanElementVi?.trim();
-    const kyList = Array.isArray(rawBazi.phuUcDungThan?.kyThanElementsVi)
-      ? rawBazi.phuUcDungThan.kyThanElementsVi.filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
-      : [];
-    const parts = [`Dụng thần ${dung}`];
-    if (hy) parts.push(`Hỷ thần ${hy}`);
-    if (kyList.length > 0) parts.push(`Kỵ thần: ${kyList.join(', ')}`);
-    return `${parts.join('; ')}.`;
+    const method = validated?.method;
+    const roleVi = describePhuUcRoleVi(dmEl, dung, method);
+    const strengthTag =
+      rawBazi.strengthClass === 'THAN_VUONG'
+        ? ' (Thân Vượng)'
+        : rawBazi.strengthClass === 'THAN_NHUOC'
+          ? ' (Thân Nhược)'
+          : '';
+    const prefix = method === 'THONG_QUAN' ? 'Thông Quan Phù Ức' : `Phù Ức${strengthTag}`;
+    const hyTail = hy ? `, Hỷ Thần ${hy}` : '';
+    const kyTail = kyList.length > 0 ? `; Kỵ Thần: ${kyList.join(', ')}` : '';
+    return `${prefix}: ${roleVi}${hyTail}${kyTail}.`;
   }
-  if (typeof rawBazi.phuUcDungThanVi === 'string' && rawBazi.phuUcDungThanVi.trim().length > 0) {
-    return rawBazi.phuUcDungThanVi.trim();
+
+  const rawFallback =
+    typeof rawBazi.phuUcDungThan?.summaryVi === 'string' && rawBazi.phuUcDungThan.summaryVi.trim().length > 0
+      ? rawBazi.phuUcDungThan.summaryVi.trim()
+      : typeof rawBazi.phuUcDungThanVi === 'string' && rawBazi.phuUcDungThanVi.trim().length > 0
+        ? rawBazi.phuUcDungThanVi.trim()
+        : undefined;
+  if (!rawFallback) {
+    if (!hy && kyList.length === 0) return undefined;
+    const parts: string[] = [];
+    if (hy) parts.push(`Hỷ Thần ${hy}`);
+    if (kyList.length > 0) parts.push(`Kỵ Thần: ${kyList.join(', ')}`);
+    return `Phù Ức: ${parts.join('; ')}.`;
   }
-  return undefined;
+
+  // Sanitize any legacy raw summary whose element physics mislabels controller as `tiết tú`
+  let sanitized = rawFallback;
+  if (dmEl) {
+    const dmIdx = FIVE_ELEMENTS_CYCLE.indexOf(dmEl);
+    sanitized = rawFallback.replace(
+      /(Mộc|Hỏa|Thổ|Kim|Thủy)\s+(?:để\s+)?tiết\s+tú(?:\/hòa\s+khí\s+Nhật\s+Chủ)?/gi,
+      (match, elRaw: string) => {
+        const el = normalizeFiveElementVi(elRaw);
+        if (!el) return match;
+        const eIdx = FIVE_ELEMENTS_CYCLE.indexOf(el);
+        if ((dmIdx + 1) % 5 === eIdx) return match;
+        if ((eIdx + 2) % 5 === dmIdx) return `${el} để điều hòa và chế ${dmEl} khí`;
+        return `${el} để điều hòa Nhật Chủ`;
+      },
+    );
+  }
+  if (kyList.length > 0 && !/Kỵ\s+[Tt]hần/i.test(sanitized)) {
+    sanitized = `${sanitized.replace(/\.+$/, '')}; Kỵ Thần: ${kyList.join(', ')}.`;
+  }
+  return sanitized;
 }
 
 function extractSafeBazi(
@@ -399,8 +542,9 @@ function extractSafeBazi(
       : undefined;
   const daiVanResult = hourKnown ? extractActiveBaziDaiVan(rawBazi, expectedTargetYear, safeAge) : undefined;
   const phuUcDungThanVi = hourKnown ? extractBaziPhuUcDungThanVi(rawBazi) : undefined;
+  const phuUcDungThan = hourKnown ? extractValidatedPhuUcProfile(rawBazi) : undefined;
 
-  return {
+  const safeBazi: TopicBaziInput & { readonly phuUcDungThan?: ValidatedPhuUcProfile } = {
     dayMasterStemVi: rawBazi.dayMasterStemVi,
     dayMasterElement: rawBazi.dayMasterElement,
     strengthClass: rawBazi.strengthClass,
@@ -418,6 +562,7 @@ function extractSafeBazi(
       : {}),
     ...(daiVanResult ? { activeDaiVan: daiVanResult.activeDaiVan } : {}),
     ...(phuUcDungThanVi ? { phuUcDungThanVi } : {}),
+    ...(phuUcDungThan ? { phuUcDungThan } : {}),
     ...(safeAge !== undefined ? { nominalAge: safeAge } : {}),
     ...(hourKnown && luuNienMatchesYear && rawBazi.luuNien
       ? {
@@ -431,6 +576,7 @@ function extractSafeBazi(
         }
       : {}),
   };
+  return safeBazi;
 }
 
 function normalizeSihuaList(

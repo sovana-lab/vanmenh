@@ -56,9 +56,18 @@ export interface ZbzqActiveDaiVanInput {
   readonly napAmVi?: string | undefined;
 }
 
+export interface ZbzqPhuUcInput {
+  readonly method?: string | undefined;
+  readonly dungThanElementVi?: string | undefined;
+  readonly hyThanElementVi?: string | undefined;
+  readonly kyThanElementsVi?: readonly string[] | undefined;
+  readonly summaryVi?: string | undefined;
+}
+
 export type ZbzqBaziInput = BaseZbzqBaziInput & {
   readonly activeDaiVan?: ZbzqActiveDaiVanInput | null | undefined;
   readonly phuUcDungThanVi?: string | undefined;
+  readonly phuUcDungThan?: ZbzqPhuUcInput | null | undefined;
   readonly nominalAge?: number | undefined;
 };
 
@@ -490,24 +499,150 @@ function resolveActiveDaiVan(bazi: ZbzqBaziInput | undefined, dmStem: string): R
   return { labelVi, stemVi, branchVi, startAge, endAge, tenGodVi };
 }
 
-function resolveCleanPhuUcNote(bazi: ZbzqBaziInput | undefined): string {
-  const raw =
-    typeof bazi?.phuUcDungThanVi === 'string'
-      ? bazi.phuUcDungThanVi.trim()
-      : typeof (bazi as unknown as Record<string, unknown>)?.phuUcDungThan === 'object' &&
-          (bazi as unknown as { phuUcDungThan?: { summaryVi?: string } }).phuUcDungThan?.summaryVi
-        ? String((bazi as unknown as { phuUcDungThan?: { summaryVi?: string } }).phuUcDungThan?.summaryVi).trim()
-        : '';
-  if (!raw || /Tử\s+Vi|Tân\s+Biên/i.test(raw)) return '';
-  return raw
+interface ResolvedPhuUcProfile {
+  readonly dungThanElementVi: ElementVi | null;
+  readonly hyThanElementVi: ElementVi | null;
+  readonly kyThanElementsVi: readonly ElementVi[];
+  readonly method: string | null;
+}
+
+function normalizeElementVi(raw: unknown): ElementVi | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  return ELEMENTS.find((el) => el === trimmed) ?? null;
+}
+
+function isChildElement(dmEl: ElementVi | undefined, targetEl: ElementVi | undefined): boolean {
+  if (!dmEl || !targetEl) return false;
+  const dmIdx = ELEMENTS.indexOf(dmEl);
+  const tIdx = ELEMENTS.indexOf(targetEl);
+  return dmIdx >= 0 && tIdx >= 0 && (dmIdx + 1) % 5 === tIdx;
+}
+
+function isControllerElement(controllerEl: ElementVi | undefined, targetEl: ElementVi | undefined): boolean {
+  if (!controllerEl || !targetEl) return false;
+  const cIdx = ELEMENTS.indexOf(controllerEl);
+  const tIdx = ELEMENTS.indexOf(targetEl);
+  return cIdx >= 0 && tIdx >= 0 && (cIdx + 2) % 5 === tIdx;
+}
+
+function isParentElement(parentEl: ElementVi | undefined, targetEl: ElementVi | undefined): boolean {
+  if (!parentEl || !targetEl) return false;
+  const pIdx = ELEMENTS.indexOf(parentEl);
+  const tIdx = ELEMENTS.indexOf(targetEl);
+  return pIdx >= 0 && tIdx >= 0 && (pIdx + 1) % 5 === tIdx;
+}
+
+function firstNonEmptyTrimmed(...vals: readonly unknown[]): string {
+  for (const v of vals) {
+    if (typeof v === 'string' && v.trim().length > 0) return v.trim();
+  }
+  return '';
+}
+
+function extractPhuUcProfile(bazi: ZbzqBaziInput | undefined): ResolvedPhuUcProfile {
+  if (!bazi) {
+    return { dungThanElementVi: null, hyThanElementVi: null, kyThanElementsVi: [], method: null };
+  }
+  const structured = bazi.phuUcDungThan;
+  const sDung = normalizeElementVi(structured?.dungThanElementVi);
+  const sHy = normalizeElementVi(structured?.hyThanElementVi);
+  const sKy = Array.isArray(structured?.kyThanElementsVi)
+    ? structured.kyThanElementsVi
+        .map((x) => normalizeElementVi(x))
+        .filter((x): x is ElementVi => x !== null)
+    : [];
+  const sMethod = typeof structured?.method === 'string' && structured.method.trim() ? structured.method.trim() : null;
+  if (sDung || sHy || sKy.length > 0) {
+    return { dungThanElementVi: sDung, hyThanElementVi: sHy, kyThanElementsVi: sKy, method: sMethod };
+  }
+
+  const rawText = firstNonEmptyTrimmed(bazi.phuUcDungThanVi, structured?.summaryVi);
+  if (!rawText) {
+    return { dungThanElementVi: null, hyThanElementVi: null, kyThanElementsVi: [], method: null };
+  }
+
+  const dungMatch =
+    rawText.match(/chọn\s+(Mộc|Hỏa|Thổ|Kim|Thủy)\s+làm\s+Dụng\s+[Tt]hần/i) ??
+    rawText.match(/Dụng\s+[Tt]hần\s*[:\s]+(Mộc|Hỏa|Thổ|Kim|Thủy)/i) ??
+    rawText.match(/ưu\s+tiên\s+(Mộc|Hỏa|Thổ|Kim|Thủy)/i);
+  const hyMatch =
+    rawText.match(/Hỷ\s+[Tt]hần\s*[:\s]+(Mộc|Hỏa|Thổ|Kim|Thủy)/i) ??
+    rawText.match(/(Mộc|Hỏa|Thổ|Kim|Thủy)\s+làm\s+Hỷ\s+[Tt]hần/i);
+  const kySection = rawText.match(/Kỵ\s+[Tt]hần\s*[:\s]+([^.;]+)/i)?.[1] ?? '';
+  const kyElements = kySection
+    ? [...new Set((kySection.match(/Mộc|Hỏa|Thổ|Kim|Thủy/g) ?? []).map((x) => normalizeElementVi(x)).filter((x): x is ElementVi => x !== null))]
+    : [];
+  const method = /Thông\s+Quan/i.test(rawText) ? 'THONG_QUAN' : 'PHU_UC';
+
+  return {
+    dungThanElementVi: normalizeElementVi(dungMatch?.[1]),
+    hyThanElementVi: normalizeElementVi(hyMatch?.[1]),
+    kyThanElementsVi: kyElements,
+    method,
+  };
+}
+
+function resolveCleanPhuUcNote(bazi: ZbzqBaziInput | undefined, dmEl?: ElementVi): string {
+  const raw = firstNonEmptyTrimmed(bazi?.phuUcDungThanVi, bazi?.phuUcDungThan?.summaryVi);
+  if (raw && /Tử\s+Vi|Tân\s+Biên/i.test(raw)) return '';
+
+  const profile = extractPhuUcProfile(bazi);
+  if (profile.dungThanElementVi) {
+    const dung = profile.dungThanElementVi;
+    const isChild = isChildElement(dmEl, dung);
+    const isParent = isParentElement(dung, dmEl);
+    const isController = isControllerElement(dung, dmEl);
+    const isSame = Boolean(dmEl && dmEl === dung);
+    const isControlled = isControllerElement(dmEl, dung);
+
+    let roleVi: string;
+    if (profile.method === 'THONG_QUAN') {
+      roleVi = isChild
+        ? `chọn ${dung} làm Dụng Thần thông quan và tiết tú khí vượng`
+        : `chọn ${dung} làm Dụng Thần thông quan và điều hòa ngũ hành`;
+    } else if (isParent) {
+      roleVi = `chọn ${dung} làm Dụng Thần sinh trợ Nhật Chủ`;
+    } else if (isSame) {
+      roleVi = `chọn ${dung} làm Dụng Thần trợ lực Nhật Chủ`;
+    } else if (isChild) {
+      roleVi = `chọn ${dung} làm Dụng Thần tiết tú khí vượng`;
+    } else if (isController) {
+      roleVi = `chọn ${dung} làm Dụng Thần điều hòa và chế ${dmEl} khí`;
+    } else if (isControlled) {
+      roleVi = `chọn ${dung} làm Dụng Thần hao tiết khí vượng`;
+    } else {
+      roleVi = `chọn ${dung} làm Dụng Thần điều hòa Nhật Chủ`;
+    }
+
+    const prefix = profile.method === 'THONG_QUAN' ? 'trục Phù Ức thông quan' : 'trục Phù Ức';
+    const hyTail = profile.hyThanElementVi ? `, Hỷ Thần ${profile.hyThanElementVi}` : '';
+    const kyTail = profile.kyThanElementsVi.length > 0 ? `; Kỵ Thần: ${profile.kyThanElementsVi.join(', ')}` : '';
+    return `${prefix} ${roleVi}${hyTail}${kyTail}`;
+  }
+
+  if (!raw) return '';
+  let cleaned = raw
     .replace(/^Thông Quan Phù Ức:\s*/i, 'trục Phù Ức thông quan ')
     .replace(/^Phù Ức\s*\([^)]+\):\s*/i, 'trục Phù Ức ')
     .replace(/\.+$/, '');
+  if (dmEl) {
+    cleaned = cleaned.replace(
+      /(Mộc|Hỏa|Thổ|Kim|Thủy)\s+(?:để\s+)?tiết\s+tú(?:\/hòa\s+khí\s+Nhật\s+Chủ)?/gi,
+      (match, elRaw: string) => {
+        const el = normalizeElementVi(elRaw);
+        if (!el || isChildElement(dmEl, el)) return match;
+        if (isControllerElement(el, dmEl)) return `${el} để điều hòa và chế ${dmEl} khí`;
+        return `${el} để điều hòa Nhật Chủ`;
+      },
+    );
+  }
+  return cleaned;
 }
 
 /**
  * Builds a concise, classically verified transition sentence analyzing the active Đại Vận
- * against Natal Pillars, Điều Hậu stems, and (optionally) the active Lưu Niên Can-Chi.
+ * against Natal Pillars, Điều Hậu stems, Phù Ức balance, and (optionally) the active Lưu Niên Can-Chi.
  */
 function buildActiveDaiVanTransitionVi(
   bazi: ZbzqBaziInput,
@@ -519,6 +654,10 @@ function buildActiveDaiVanTransitionVi(
   if (!dv) return '';
 
   const [, mo, dy, hr] = pillars;
+  const dmEl = normalizeElementVi(bazi.dayMasterElement) ?? STEM_ELEMENT[dmStem];
+  const dvStemEl = STEM_ELEMENT[dv.stemVi];
+  const phuUc = extractPhuUcProfile(bazi);
+  const strengthClass = parseKnownStrengthClass(bazi.strengthClass);
   const natalBranches = pillars.map((p) => p.branchVi);
   const cues: string[] = [];
 
@@ -554,10 +693,18 @@ function buildActiveDaiVanTransitionVi(
     }
   }
 
-  // Check Đại Vận stem checking natal Thất Sát (Thực Thần chế Sát) or binding key stem
+  // Check Đại Vận stem checking natal Thất Sát (Thực Thần chế Sát) or feeding Five-Element physics (e.g. Kỷ Thổ tiết tú Đinh Hỏa!)
   const moStemGod = mo.tenGodStemVi;
   if (dv.tenGodVi === 'Thực Thần' && moStemGod === 'Thất Sát' && isStemOvercome(dv.stemVi, mo.stemVi)) {
-    cues.push(`can ${dv.stemVi} (${dv.tenGodVi}) giúp tiết chế bớt sức ép của Thất Sát ${mo.stemVi}`);
+    cues.push(`có can ${dv.stemVi} (${dv.tenGodVi}) giúp tiết chế bớt sức ép của Thất Sát ${mo.stemVi}`);
+  } else if (cues.length === 0 && dvStemEl && dmEl) {
+    if (strengthClass === 'THAN_VUONG' && isChildElement(dmEl, dvStemEl)) {
+      cues.push(`có can ${dv.stemVi} (${dvStemEl}) tiết tú bớt khí ${dmEl} vượng của nhật chủ`);
+    } else if (phuUc.dungThanElementVi && dvStemEl === phuUc.dungThanElementVi) {
+      cues.push(`có can ${dv.stemVi} (${dvStemEl}) ứng đúng Dụng Thần Phù Ức trợ trục vận`);
+    } else if (phuUc.hyThanElementVi && dvStemEl === phuUc.hyThanElementVi) {
+      cues.push(`có can ${dv.stemVi} (${dvStemEl}) ứng Hỷ Thần Phù Ức giúp đỡ nhịp vận`);
+    }
   }
 
   // 3. Interaction between active Đại Vận and Lưu Niên (e.g. Ngọ–Tuất bán tam hợp, Ngọ–Mùi lục hợp, Mão–Ngọ lục phá)
@@ -570,7 +717,7 @@ function buildActiveDaiVanTransitionVi(
     } else if (dvAnnualRel.banTamHopElement) {
       cues.push(`phối lưu niên ${annual.stemVi} ${annual.branchVi} thành bán tam hợp ${dvAnnualRel.banTamHopElement} (${dv.branchVi}–${annual.branchVi})`);
     } else if (dvAnnualRel.lucPha) {
-      cues.push(`gặp thế lục phá ${dv.branchVi}–${annual.branchVi} khi đối chiếu với lưu niên ${annual.targetYear}`);
+      cues.push(`gặp thế lục phá ${dv.branchVi}–${annual.branchVi} với lưu niên ${annual.targetYear}`);
     }
   }
 
@@ -812,11 +959,11 @@ export function evaluateBaziSelf(
       : dmRoot === 'khinh_can'
         ? `khinh căn tại ${rootInfo.lightBranches.join(', ')}`
         : 'vô căn';
-  const baseAnchor = `nhật chủ ${dmStem} (${strengthLabelVi}), trụ tháng ${mo.stemVi} ${mo.branchVi} (${main.stemVi} · ${god})`;
+  const baseAnchor = `nhật chủ ${dmStem} · ${strengthLabelVi}, trụ tháng ${mo.stemVi} ${mo.branchVi} · ${god}`;
   const hasTaiRoot = hasHiddenGodInPillars(bazi.pillars, dmStem, ['Chính Tài', 'Thiên Tài']);
   const hasAnRoot = hasHiddenGodInPillars(bazi.pillars, dmStem, ['Chính Ấn', 'Thiên Ấn']);
-  const phuUcNote = resolveCleanPhuUcNote(bazi);
-  const phuUcTail = phuUcNote ? ` Xét thêm cân bằng ngũ hành, ${phuUcNote}.` : '';
+  const phuUcNote = resolveCleanPhuUcNote(bazi, dmEl);
+  const phuUcTail = phuUcNote ? ` Xét cân bằng ngũ hành, ${phuUcNote}.` : '';
 
   // Prio 2: Complex clash + hop or partial tam hình on month branch
   if ((mh.definiteHarm && mh.hasHop) || mh.partialTamHinh) {
@@ -831,7 +978,7 @@ export function evaluateBaziSelf(
       'undetermined',
       'ZBZQ-HINH-XUNG',
       'Tương tác hình xung xen hội hợp tại nguyệt lệnh',
-      `Nhật chủ ${dmStem} (${strengthLabelVi}) sinh trụ tháng ${mo.stemVi} ${mo.branchVi} (bản khí ${main.stemVi} · ${god}) gặp tương tác hai chiều (${interactionDetail}) cùng tác động vào chi tháng; vì lực xung và lực hợp đan xen nên khí chất mang sắc thái vừa linh hoạt vừa dễ dao động theo hoàn cảnh.${phuUcTail}`,
+      `Nhật chủ ${dmStem} (${strengthLabelVi}) sinh tháng ${mo.stemVi} ${mo.branchVi} (${god}) gặp tương tác hai chiều (${interactionDetail}), khiến khí chất vừa linh hoạt vừa dễ dao động theo hoàn cảnh.${phuUcTail}`,
       'Nếu chi giờ không còn tạo hội hợp hoặc bán hình xen kẽ với xung/hình chi tháng, chiều ổn định hay biến động sẽ tách rõ hơn.',
       `${baseAnchor}, ${interactionDetail}`,
       interactionFactIds,
@@ -887,7 +1034,7 @@ export function evaluateBaziSelf(
       'friction',
       'ZBZQ-HINH-XUNG',
       'Hình/xung trực tiếp vào nguyệt lệnh vô giải',
-      `Nhật chủ ${dmStem} (${strengthLabelVi}) lấy trụ tháng ${mo.stemVi} ${mo.branchVi} (${god}) làm trục gốc nhưng gặp ${mh.harmLabels[0]} không có lục hợp hay tam hợp hóa giải; xung hình đánh thẳng vào đề cương khiến nhịp tự chủ và định hướng dài hạn dễ phát sinh xáo trộn cần chủ động giữ ổn định.${phuUcTail}`,
+      `Nhật chủ ${dmStem} (${strengthLabelVi}) lấy trụ tháng ${mo.stemVi} ${mo.branchVi} (${god}) làm trục gốc nhưng gặp ${mh.harmLabels[0]} không có hội hợp hóa giải, khiến nhịp tự chủ và định hướng dài hạn dễ xáo trộn.${phuUcTail}`,
       'Nếu có lục hợp hoặc tam hợp giải xung ở trụ giờ, hoặc thuộc trường hợp tứ mộ Thổ thấu thanh chỉ xung động Thổ, nhận định phá cách này sẽ đổi.',
       `${baseAnchor}, gặp ${mh.harmLabels[0]}`,
       interactionFactIds,
@@ -1209,12 +1356,13 @@ export function evaluateBaziSelf(
         : hasGod('Chính Tài', 'Thiên Tài')
           ? 'thấu Tài phối Thực/Thương hóa Kiếp'
           : 'thấu Thất Sát gặp Thực/Thương chế phục';
+      const locKiepLabelVi = god === 'Tỷ Kiên' ? 'Kiến Lộc' : 'Nguyệt Kiếp';
       return make(
         'ZBZQ-BAN-THAN-LOC-KIEP-THANH',
         'steady',
         'ZBZQ-KIEN-LOC-DUONG-NHAN',
         `Kiến Lộc / Nguyệt Kiếp thành cách (${modeVi})`,
-        `Nhật chủ ${dmStem} (${strengthLabelVi}) với nguyệt lệnh Kiến Lộc tại ${mo.branchVi} (chi tháng đồng khí bản mệnh) chọn dụng thần phối ngoài nguyệt lệnh thành cách (${modeVi}) trên nền chi tháng yên ổn — nội lực tự chủ rõ ràng và có kênh chuyển hóa sức mạnh thành kỷ luật vững.${phuUcTail}`,
+        `Nhật chủ ${dmStem} (${strengthLabelVi}) sinh tháng ${locKiepLabelVi} tại ${mo.branchVi}, chọn dụng thần phối ngoài nguyệt lệnh thành cách (${modeVi}) trên nền chi tháng yên ổn — nội lực tự chủ rõ ràng và có kỷ luật dẫn hướng.${phuUcTail}`,
         'Nếu thiếu thần phối đi kèm (như Tài thiếu Thực/Thương hóa Kiếp hoặc Quan gặp Thương) hay chi tháng bị hình/xung, thế thành cách này sẽ đổi.',
         `${baseAnchor}, ${modeVi}`,
       );
@@ -1248,7 +1396,7 @@ export function evaluateBaziSelf(
     'undetermined',
     'ZBZQ-DUNG-THAN',
     'Tổ hợp Bát Tự cân bằng pha trộn',
-    `Nhật chủ ${dmStem} (${strengthLabelVi}) sinh trụ tháng ${mo.stemVi} ${mo.branchVi} (bản khí ${main.stemVi} · ${god}) tạo thế pha trộn giữa các thập thần lộ can, không nghiêng hẳn về một nhánh thành cách hay phá cách cực đoan; độ mở của lá số phụ thuộc rõ vào đại vận dẫn khí.${phuUcTail}`,
+    `Nhật chủ ${dmStem} (${strengthLabelVi}) sinh tháng ${mo.stemVi} ${mo.branchVi} (bản khí ${main.stemVi} · ${god}) tạo thế thập thần pha trộn, độ mở của lá số phụ thuộc rõ vào đại vận dẫn khí.${phuUcTail}`,
     'Nếu giờ sinh hoặc tương tác chi tháng đổi làm khớp một điều kiện thành cách hoặc phá cách rõ ràng hơn, nhận định Bát Tự sẽ cập nhật theo.',
     baseAnchor,
   );
@@ -1336,7 +1484,7 @@ export function evaluateBaziCareer(
 
   const mh = analyzeMonthBranchHits(bazi.pillars);
   const god = main.tenGodVi;
-  const baseAnchor = `trụ tháng ${mo.stemVi} ${mo.branchVi} (${main.stemVi} · ${god})`;
+  const baseAnchor = `trụ tháng ${mo.stemVi} ${mo.branchVi} · ${god}`;
   const baseFlip =
     'Nếu chi tháng gặp hình/xung vô giải, hoặc can lộ xuất hiện thập thần khắc phá hay cứu ứng theo giờ sinh, chiều nhận định nghề nghiệp sẽ đổi.';
   const hasTaiRoot = hasHiddenGodInPillars(bazi.pillars, dmStem, ['Chính Tài', 'Thiên Tài']);
@@ -1778,7 +1926,7 @@ export function evaluateBaziWealth(
       getHiddenStems(p, dmStem).some((h) => h.tenGodVi === 'Chính Tài' || h.tenGodVi === 'Thiên Tài'),
     ).length;
 
-  const baseAnchor = `nhật chủ ${dmStem} (${strengthLabelVi}), trụ tháng ${mo.stemVi} ${mo.branchVi} (${main.stemVi} · ${god})`;
+  const baseAnchor = `nhật chủ ${dmStem} · ${strengthLabelVi}, trụ tháng ${mo.stemVi} ${mo.branchVi} · ${god}`;
 
   // Prio 2: Complex clash + hop or partial tam hình touching Tài month/tomb
   if ((moIsTai || (moTomb && moHasTaiHidden)) && ((mh.definiteHarm && mh.hasHop) || mh.partialTamHinh)) {
@@ -2123,6 +2271,8 @@ export function evaluateBaziPhuThe(
   if ((dh.definiteHarm && dh.hasHop) || dh.partialTamHinh || dh.hasHaiOrPha || mh.definiteHarm || mh.partialTamHinh) {
     const roles = ['năm', 'tháng', 'ngày', 'giờ'] as const;
     const dayDetailParts: string[] = [];
+    let dayHasLucHai = false;
+    let dayHasLucPha = false;
     if (dh.hasFullTamHop) {
       dayDetailParts.push(dh.fullTamHopLabels[0]!);
     }
@@ -2137,8 +2287,14 @@ export function evaluateBaziPhuThe(
       if (rel.tuHinh) kinds.push('tự hình');
       if (rel.lucHop) kinds.push('lục hợp');
       if (rel.banTamHopElement && !dh.hasFullTamHop) kinds.push(`bán tam hợp ${rel.banTamHopElement}`);
-      if (rel.lucHai) kinds.push('lục hại');
-      if (rel.lucPha) kinds.push('lục phá');
+      if (rel.lucHai) {
+        dayHasLucHai = true;
+        kinds.push('lục hại');
+      }
+      if (rel.lucPha) {
+        dayHasLucPha = true;
+        kinds.push('lục phá');
+      }
       if (rel.banTamHinh) kinds.push('bán hình');
       if (kinds.length > 0) {
         const kindLabel =
@@ -2168,15 +2324,31 @@ export function evaluateBaziPhuThe(
       clauses.push(`trong khi trụ tháng ${mo.stemVi} ${mo.branchVi} riêng có ${monthSeparateParts[0]}`);
     }
 
-    const closingNote = dh.hasFullTamHop
-      ? 'Thế tam hợp tạo lực gắn kết sẵn có, nhưng điểm lục phá đòi hỏi hai người giữ ranh giới tinh tế để tránh va chạm từ yếu tố bên ngoài.'
-      : dh.definiteHarm && dh.hasHop
-        ? 'Vì có lực hợp kìm giảm thế xung nên nhịp tình cảm vừa có sức hút vừa dễ dao động khi áp lực bên ngoài tăng cao.'
-        : dh.hasHop && (dh.hasHaiOrPha || dh.partialTamHinh)
-          ? 'Thế vừa hợp vừa phá/hại cho thấy sự gắn bó thường đi kèm những khác biệt thói quen cần thẳng thắn tháo gỡ thay vì dồn nén.'
-          : 'Tác động nằm ở tầng nền tảng bên ngoài nhiều hơn là xung trực diện vào cung phối ngẫu, nên ổn định tình cảm phụ thuộc chủ yếu vào cách giữ nhịp chung sống.';
+    const haiPhaLabelVi =
+      dayHasLucHai && dayHasLucPha
+        ? 'lục hại và lục phá'
+        : dayHasLucHai
+          ? 'lục hại'
+          : dayHasLucPha
+            ? 'lục phá'
+            : 'xung hình đan xen';
 
-    const anchorBits = [...dayDetailParts.slice(0, 2), ...monthSeparateParts.slice(0, 1)];
+    const closingNote = dh.hasFullTamHop
+      ? dayHasLucHai || dayHasLucPha
+        ? `Thế tam hợp tại chi ngày ${dy.branchVi} tạo lực gắn kết sẵn có, nhưng điểm ${haiPhaLabelVi} nhắc giữ ranh giới tinh tế để tránh va chạm từ bên ngoài.`
+        : `Thế tam hợp tại chi ngày ${dy.branchVi} tạo lực gắn kết sẵn có, nhưng các tương tác xung hình đan xen nhắc giữ ranh giới tinh tế để tránh va chạm từ bên ngoài.`
+      : dh.definiteHarm && dh.hasHop
+        ? `Vì có lực hợp kìm giảm thế xung tại chi ngày ${dy.branchVi} nên nhịp tình cảm vừa có sức hút vừa dễ dao động khi áp lực bên ngoài tăng cao.`
+        : dh.hasHop && dh.partialTamHinh
+          ? `Trên nền chi ngày ${dy.branchVi}, lực hợp đi kèm bán hình khiến hai người dễ đồng hành sâu nhưng cần thẳng thắn tháo gỡ khác biệt trước khi tích tụ căng thẳng.`
+          : dh.hasHop && (dayHasLucHai || dayHasLucPha) && monthSeparateParts.length > 0
+            ? `Chi ngày ${dy.branchVi} vừa có lực hợp nâng đỡ vừa chịu ${haiPhaLabelVi} bên cạnh biến động ở trụ tháng ${mo.branchVi}, nên sự bền chặt phụ thuộc vào thỏa thuận rành mạch thay vì dồn nén.`
+            : dh.hasHop && (dayHasLucHai || dayHasLucPha)
+              ? `Chi ngày ${dy.branchVi} mang thế vừa hợp vừa ${haiPhaLabelVi}: sợi dây gắn bó sẵn có nhưng khác biệt nếp sống nhỏ cần được trao đổi sớm để giữ ấm lâu dài.`
+              : `Tác động nằm ở tầng nền tảng bên ngoài nhiều hơn là xung trực diện vào chi ngày ${dy.branchVi}, nên ổn định tình cảm phụ thuộc chủ yếu vào nhịp chung sống.`;
+
+    const flattenAnchorParens = (s: string) => s.replace(/\s*\(([^)]+)\)/g, ' · $1');
+    const anchorBits = [...dayDetailParts.slice(0, 2), ...monthSeparateParts.slice(0, 1)].map(flattenAnchorParens);
     return make(
       undefined,
       'undetermined',
@@ -2205,7 +2377,7 @@ export function evaluateBaziPhuThe(
     );
   }
 
-  const pairAnchor = `chi ngày ${dy.branchVi} (${dyGod}) phối nguyệt lệnh ${mo.branchVi} (${moGod})`;
+  const pairAnchor = `chi ngày ${dy.branchVi} · ${dyGod} phối nguyệt lệnh ${mo.branchVi} · ${moGod}`;
   const mainExposed = exposed.some((p) => p.stemVi === moMain.stemVi);
   const secExposed = getHiddenStems(mo, dmStem)
     .slice(1)
@@ -2266,7 +2438,7 @@ export function evaluateBaziPhuThe(
       'friction',
       'Chi ngày khắc dụng thần Ấn nguyệt lệnh',
       `Nguyệt lệnh ${moGod} tại ${mo.branchVi} nhưng cung phối ngẫu ở chi ngày ${dy.branchVi} mang bản khí ${dyGod} tương khắc dụng thần Ấn — dễ nảy sinh lệch nhịp giữa nhu cầu thực tế và mong muốn bình yên nội tâm nếu thiếu thỏa thuận sớm.`,
-      `${pairAnchor} (khắc dụng thần Ấn)`,
+      `${pairAnchor}, khắc dụng thần Ấn`,
     );
   }
 
@@ -2276,7 +2448,7 @@ export function evaluateBaziPhuThe(
       'friction',
       'Chi ngày Thương Quan khắc Chính Quan',
       `Nguyệt lệnh Chính Quan tại ${mo.branchVi} nhưng cung phối ngẫu ở chi ngày ${dy.branchVi} mang bản khí Thương Quan tương khắc Chính Quan — điểm dễ phát sinh tranh luận thẳng thắn khi chung sống nếu thiếu nhún nhường đúng lúc.`,
-      `${pairAnchor} (Thương Quan khắc Chính Quan)`,
+      `${pairAnchor}, Thương Quan khắc Chính Quan`,
     );
   }
 
@@ -2430,6 +2602,7 @@ function findBoundSoleDungThan(
   pattern: MonthPatternKey,
   exposed: readonly ZbzqPillarInput[],
   annualStem: string,
+  phuUcKyElements: ReadonlySet<ElementVi>,
 ): string | null {
   const targetGroupsByPattern: Readonly<Record<MonthPatternKey, readonly (readonly string[])[]>> = {
     CHINH_QUAN: [['Chính Quan']],
@@ -2442,12 +2615,22 @@ function findBoundSoleDungThan(
     LOC_KIEP: [['Chính Quan', 'Thất Sát'], ['Chính Tài', 'Thiên Tài']],
     UNKNOWN: [],
   };
+  // Strictly evaluate EXPOSED non-day Heavenly Stems ONLY (never hidden stems inside branches).
   for (const group of targetGroupsByPattern[pattern]) {
     const groupSet = new Set(group);
     const matches = exposed.filter((p) => groupSet.has(p.tenGodStemVi));
-    if (matches.length === 1 && STEM_HOP.has(`${annualStem}-${matches[0]!.stemVi}`)) {
-      return `${matches[0]!.stemVi} (${matches[0]!.tenGodStemVi})`;
-    }
+    if (matches.length !== 1) continue;
+    const candidate = matches[0]!;
+    if (!STEM_HOP.has(`${annualStem}-${candidate.stemVi}`)) continue;
+    // Cross-check against Phù Ức Kỵ Thần: NEVER label a Kỵ Thần element as "can dụng thần"!
+    const candidateEl = normalizeElementVi(candidate.stemElement) ?? STEM_ELEMENT[candidate.stemVi];
+    if (candidateEl && phuUcKyElements.has(candidateEl)) continue;
+    // Skip stems already bound (tranh hợp / hợp trói) by another natal exposed stem before Lưu Niên arrives.
+    const alreadyBoundInNatal = exposed.some(
+      (o) => o !== candidate && STEM_HOP.has(`${o.stemVi}-${candidate.stemVi}`),
+    );
+    if (alreadyBoundInNatal) continue;
+    return `${candidate.stemVi} (${candidate.tenGodStemVi})`;
   }
   return null;
 }
@@ -2550,7 +2733,9 @@ export function evaluateBaziAnnual(
     FOUR_TOMBS.has(mo.branchVi) &&
     (moHidden[0]?.elementVi ?? STEM_ELEMENT[moHidden[0]?.stemVi ?? '']) === 'Thổ';
 
-  const baseAnchor = `lưu niên ${targetYear} (${annualCanChi} · can ${annualStemGod}) phối trụ tháng ${mo.stemVi} ${mo.branchVi}`;
+  const baseAnchor = `lưu niên ${targetYear} ${annualCanChi} · ${annualStemGod} phối trụ tháng ${mo.stemVi} ${mo.branchVi}`;
+  const phuUcProfile = extractPhuUcProfile(bazi);
+  const phuUcKyElements: ReadonlySet<ElementVi> = new Set(phuUcProfile.kyThanElementsVi);
   const daiVanNote = buildActiveDaiVanTransitionVi(bazi, dmStem, [yr, mo, dy, hr], resolvedAnnual);
   const daiVanTail = daiVanNote ? ` ${daiVanNote}` : '';
 
@@ -2628,30 +2813,37 @@ export function evaluateBaziAnnual(
       annualBranch === mo.branchVi
         ? `tự hình ${mo.branchVi}–${annualBranch}`
         : `tương hình ${mo.branchVi}–${annualBranch}`;
-    const stemClashMonthNote = isStemOvercome(annualStem, mo.stemVi) || isStemOvercome(mo.stemVi, annualStem)
-      ? ` và khắc chiến trực tiếp với can tháng ${mo.stemVi} (${mo.tenGodStemVi})`
-      : '';
+    const annualOvercomesMonth = isStemOvercome(annualStem, mo.stemVi);
+    const monthOvercomesAnnual = isStemOvercome(mo.stemVi, annualStem);
+    const annualEl = STEM_ELEMENT[annualStem];
+    const moEl = STEM_ELEMENT[mo.stemVi];
+    const stemClashMonthNote = annualOvercomesMonth
+      ? `, đồng thời can năm ${annualStem} (${annualEl}) trực tiếp khắc can tháng ${mo.stemVi} (${mo.tenGodStemVi})`
+      : monthOvercomesAnnual
+        ? `, tạo thế ${moEl}–${annualEl} tương xung khi can tháng ${mo.stemVi} (${mo.tenGodStemVi}) khắc chế lại can năm ${annualStem}`
+        : '';
     return make(
       'ZBZQ-THEO-NAM-HINH-DE-CUONG-KY',
       'friction',
       `Lưu niên ${hinhKindVi} chạm trụ tháng (Đề Cương)`,
-      `Lưu niên ${targetYear} (${annualCanChi}) tạo thế ${hinhKindVi} đánh trực tiếp vào trụ tháng ${mo.stemVi} ${mo.branchVi} (đề cương) trong khi can năm ${annualStem} (${annualStemGod}) không thuộc Hỷ Thần nâng đỡ${stemClashMonthNote}; nhịp công việc và cảm xúc nội tại trong năm dễ căng thẳng, cần chủ động giảm tốc và giữ kỷ luật phân bổ sức lực.${daiVanTail}`,
+      `Lưu niên ${targetYear} (${annualCanChi}) tạo ${hinhKindVi} đánh vào trụ tháng ${mo.stemVi} ${mo.branchVi} (đề cương)${stemClashMonthNote}; nhịp công việc và cảm xúc trong năm dễ căng, cần chủ động giảm tốc và giữ kỷ luật phân bổ sức.${daiVanTail}`,
       'Nếu can lưu niên thuộc nhóm Hỷ Thần nâng đỡ hoặc tứ trụ có chi lục hợp/tam hợp tiết giảm thế hình tại chi tháng, mức áp lực sẽ dịu đi đáng kể.',
       `${baseAnchor}, ${hinhKindVi} trụ tháng`,
       interactionFactIds,
     );
   }
 
-  // Prio 6: Lưu niên hợp khứ Dụng Thần đơn độc
-  const boundStemVi = findBoundSoleDungThan(patternKey, exposed, annualStem);
+  // Prio 6: Lưu niên hợp khứ Dụng Thần đơn độc (strictly exposed stems, never Kỵ Thần, never pre-bound)
+  const boundStemVi = findBoundSoleDungThan(patternKey, exposed, annualStem, phuUcKyElements);
   if (boundStemVi) {
+    const boundAnchorLabel = boundStemVi.replace(/\s*\(([^)]+)\)/g, ' · $1');
     return make(
       'ZBZQ-THEO-NAM-HOP-KHU-DUNG-THAN',
       'friction',
       `Lưu niên hợp khứ dụng thần đơn độc (${boundStemVi})`,
-      `Lưu niên ${targetYear} (${annualCanChi}) có can ${annualStem} (${annualStemGod}) hợp trói can dụng thần đơn độc ${boundStemVi} trên tứ trụ; mục tiêu trọng tâm trong năm dễ bị ràng buộc hoặc phân tâm sang ngã rẽ phụ nếu không khóa ưu tiên chặt chẽ.${daiVanTail}`,
+      `Lưu niên ${targetYear} (${annualCanChi}) có can ${annualStem} (${annualStemGod}) hợp trói can dụng thần đơn độc ${boundStemVi} trên tứ trụ; mục tiêu trọng tâm trong năm dễ bị ràng buộc nếu không khóa ưu tiên chặt.${daiVanTail}`,
       'Nếu tứ trụ gốc có hai can dụng thần cùng lộ (hợp một còn một) hoặc đổi giờ sinh làm thay đổi can lộ, nhận định ràng buộc này sẽ đổi.',
-      `${baseAnchor}, can ${annualStem} hợp khứ ${boundStemVi}`,
+      `${baseAnchor}, can ${annualStem} hợp khứ ${boundAnchorLabel}`,
       interactionFactIds,
     );
   }
@@ -2663,9 +2855,9 @@ export function evaluateBaziAnnual(
       'ZBZQ-THEO-NAM-KY-THAN-PHA-CACH',
       'friction',
       `Can lưu niên mang Kỵ Thần (${annualStemGod}) phá cách`,
-      `Lưu niên ${targetYear} (${annualCanChi}) đưa can ${annualStem} (${annualStemGod}) vào vai Kỵ Thần nghịch trực tiếp với cách cục nguyệt lệnh ${mo.branchVi} (${moMainGod}) trong khi nguyên cục thiếu sẵn thần cứu ứng; năm này dễ phát sinh lực cản và đòi hỏi kỷ luật kiểm soát rủi ro cao hơn.${daiVanTail}`,
+      `Lưu niên ${targetYear} (${annualCanChi}) đưa can ${annualStem} (${annualStemGod}) vào vai Kỵ Thần nghịch trực tiếp với nguyệt lệnh ${mo.branchVi} (${moMainGod}) khi nguyên cục thiếu thần cứu ứng; năm này cần giữ kỷ luật kiểm soát rủi ro cao hơn.${daiVanTail}`,
       'Nếu tứ trụ gốc có sẵn thần cứu ứng (chẳng hạn Chính Quan có Ấn sẵn khi gặp năm Thương Quan) hoặc can năm bị can gốc hợp khứ, nhận định sẽ đổi.',
-      `${baseAnchor}, can Kỵ Thần ${annualStem} (${annualStemGod})`,
+      `${baseAnchor}, can Kỵ Thần ${annualStem} · ${annualStemGod}`,
     );
   }
 
@@ -2698,7 +2890,7 @@ export function evaluateBaziAnnual(
       `Lưu niên mang Hỷ Thần (${annualStemGod}) trợ cách cục`,
       `Lưu niên ${targetYear} (${annualCanChi}) đưa can ${annualStem} (${annualStemGod}) thuộc nhóm Hỷ Thần trợ cách cục nguyệt lệnh ${mo.branchVi} (${moMainGod}), địa chi ${annualBranch} sạch xung hình với trụ tháng lẫn trụ ngày — nền vận năm nghiêng về nhịp thuận và dễ triển khai kế hoạch có trật tự.${daiVanTail}`,
       `Nếu giờ sinh đổi làm thay đổi sức thân hay cách cục gốc, hoặc thời điểm xem nằm trước tiết Lập Xuân của năm ${targetYear}, nhận định thuận nhịp này sẽ đổi.`,
-      `${baseAnchor}, Hỷ Thần ${annualStem} (${annualStemGod}) sạch xung`,
+      `${baseAnchor}, Hỷ Thần ${annualStem} · ${annualStemGod} sạch xung`,
     );
   }
 
@@ -2720,7 +2912,7 @@ export function evaluateBaziAnnual(
       : `Lưu niên ${targetYear} (${annualCanChi}) tạo Thiên Khắc Địa Xung với trụ ngày ${dy.stemVi} ${dy.branchVi}, nhưng can năm ${annualStem} (${annualStemGod}) ở trạng thái trung tính ${tkdxStrengthNoteVi}; lực tác động đan xen nên cần quan sát theo từng nhịp quý thay vì gán một chiều cứng nhắc.${daiVanTail}`;
     const anchorSuffix = isHyStem
       ? 'can–chi trái chiều'
-      : `Thiên Khắc Địa Xung trụ ngày ${dy.stemVi} ${dy.branchVi} (can năm trung tính)`;
+      : `Thiên Khắc Địa Xung trụ ngày ${dy.stemVi} ${dy.branchVi} · can năm trung tính`;
     return make(
       'ZBZQ-THEO-NAM-CAN-CHI-TRAI-CHIEU',
       'undetermined',
@@ -2738,7 +2930,7 @@ export function evaluateBaziAnnual(
       'ZBZQ-THEO-NAM-NGUYET-LENH-BIEN-HOA',
       'undetermined',
       'Nguyệt lệnh biến hóa phối lưu niên',
-      `Tứ trụ gốc có nguyệt lệnh ${mo.branchVi} thuộc diện biến hóa hoặc tương tác hai chiều, trong khi năm ${targetYear} (${annualCanChi}) không tạo Thiên Khắc Địa Xung trực tiếp — vận năm thiên về điều chỉnh linh hoạt hơn là biến cố cực đoan.${daiVanTail}`,
+      `Nguyệt lệnh ${mo.branchVi} thuộc diện biến hóa đan xen, còn năm ${targetYear} (${annualCanChi}) không tạo Thiên Khắc Địa Xung trực tiếp nên vận năm thiên về điều chỉnh linh hoạt.${daiVanTail}`,
       'Nếu tứ trụ gốc xác lập một cách cục nguyệt lệnh thuần nhất không bị xung xen hợp, trục hỷ/kỵ của lưu niên mới định rõ một chiều.',
       `${baseAnchor}, nguyệt lệnh biến hóa`,
     );
@@ -2749,7 +2941,7 @@ export function evaluateBaziAnnual(
     'ZBZQ-THEO-NAM-CHUA-CHOT',
     'undetermined',
     'Lưu niên Bát Tự trung hòa',
-    `Lưu niên ${targetYear} (${annualCanChi}, can ${annualStem} · ${annualStemGod}) giữ thế trung hòa với cách cục nguyệt lệnh ${mo.branchVi} (${moMainGod}) và không xung phá trụ tháng — nhịp năm bình ổn, ưu tiên tích lũy đều thay vì bứt tốc mạo hiểm.${daiVanTail}`,
+    `Lưu niên ${targetYear} (${annualCanChi} · ${annualStemGod}) giữ thế trung hòa với nguyệt lệnh ${mo.branchVi} (${moMainGod}) và không xung phá trụ tháng — nhịp năm bình ổn, ưu tiên tích lũy đều tay.${daiVanTail}`,
     'Khi chuyển sang năm khác (từ tiết Lập Xuân) mang Hỷ/Kỵ Thần rõ hoặc xung trực tiếp trụ tháng/ngày, nhận định Bát Tự theo năm sẽ đổi.',
     baseAnchor,
   );

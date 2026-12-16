@@ -520,10 +520,10 @@ export function extractWave3BanThanRules(
         if (ch) {
           const rel = `(${pe} – ${FE[+MJ_E[mIdx(ch)]!]} – ${ne})`;
           const mean = c1
-            ? `Chuỗi ngũ hành giữa địa chi cung Mệnh, chính tinh ${ch.name} và Bản Mệnh tạo mạch tương sinh liên hoàn ${rel}, thuộc thế ${TL} giúp năng lực dễ phát huy đồng điệu.`
+            ? `Chuỗi ngũ hành giữa địa chi cung Mệnh, chính tinh ${ch.name} và Bản Mệnh tạo mạch tương sinh liên hoàn ${rel}, giúp năng lực dễ phát huy đồng điệu với hoàn cảnh.`
             : c2
-              ? `Quan hệ ngũ hành giữa địa chi cung Mệnh, chính tinh ${ch.name} và Bản Mệnh có nét tương khắc ${rel} (${NL}), gợi ý cần thêm nỗ lực điều chỉnh để dung hòa tính cách với hoàn cảnh.`
-              : `Quan hệ ngũ hành giữa địa chi cung Mệnh, chính tinh ${ch.name} và Bản Mệnh đi theo chiều sinh ngược ${rel} (${NL}), nên kết quả thường rõ nét hơn sau quá trình tích lũy bền bỉ.`;
+              ? `Quan hệ ngũ hành giữa địa chi cung Mệnh, chính tinh ${ch.name} và Bản Mệnh có nét tương khắc ${rel}, gợi ý cần thêm nỗ lực điều chỉnh để dung hòa tính cách với hoàn cảnh.`
+              : `Quan hệ ngũ hành giữa địa chi cung Mệnh, chính tinh ${ch.name} và Bản Mệnh đi theo chiều sinh ngược ${rel}, nên kết quả thường rõ nét hơn sau quá trình tích lũy bền bỉ.`;
           const cue = c1
             ? 'Phát huy sự đồng điệu này bằng cách chọn môi trường phù hợp sở trường và kiên trì theo đuổi hướng đã định.'
             : 'Chủ động điều chỉnh cách phản ứng khi gặp ma sát môi trường thay vì ép mọi việc đi theo một khuôn cứng.';
@@ -550,14 +550,16 @@ export function extractWave3BanThanRules(
       }
       const th = (shI % 2 === 0) === mY, lb = th ? TL : NL;
       const mean = th
-        ? `Cực Âm Dương của giờ sinh ${shV} đồng nhất với cực của cung Mệnh tại ${mB} (${TL}), tạo sự thuận đà nhất định cho nhịp phát triển nền tảng.`
-        : `Cực Âm Dương của giờ sinh ${shV} khác với cực của cung Mệnh tại ${mB} (${NL}), gợi ý bước khởi đầu có thể cần nhiều trải nghiệm thực tế để ổn định hướng đi.`;
+        ? `Tương quan giờ sinh ${shV} – cung Mệnh tại ${mB} đồng cực Âm Dương (xét riêng theo chi giờ sinh, độc lập với trục Âm Dương Thuận Lý theo năm sinh), giúp phản xạ tức thời dễ ăn nhịp với xu hướng nền của bản mệnh.`
+        : `Tương quan giờ sinh ${shV} – cung Mệnh tại ${mB} trái cực Âm Dương (xét riêng theo chi giờ sinh, khác trục Âm Dương Thuận Lý tính theo năm sinh), tạo độ lệch nhịp giữa phản xạ tức thời và xu hướng nền nên cần thêm trải nghiệm thực tế để ổn định hướng đi.`;
       const cue = th
-        ? 'Giữ nhịp phát triển đều đặn và đối chiếu thêm chính tinh thủ cung để xác định trọng tâm hành động.'
-        : 'Kiên nhẫn điều chỉnh kỳ vọng trong giai đoạn đầu và tích lũy từng kỹ năng thực chất để tạo đà về sau.';
+        ? `Tận dụng độ ăn khớp giữa nhịp phản xạ giờ ${shV} và cung Mệnh ${mB} để giữ tiến độ rõ ràng theo trục chính tinh thủ cung.`
+        : `Nhận diện độ lệch nhịp giữa phản xạ tức thời giờ ${shV} và nền cung Mệnh ${mB} để tránh vội chốt quyết định lớn khi tâm thế còn dao động.`;
       emM(
-        '16.3.1', `${th ? 't' : 'n'}-${ms}`, 'Giờ sinh–cung Mệnh', `${gP}.`, mean, cue,
-        [pid, mFct(g, 'shichen-branch', `Giờ sinh ${shV}`, { branchVi: shV })], 2, 1, '', `${gP}: ${lb}`,
+        '16.3.1', `${th ? 't' : 'n'}-${ms}`, 'Tương quan giờ sinh – cung Mệnh', `${gP}.`, mean, cue,
+        [pid, mFct(g, 'shichen-branch', `Giờ sinh ${shV}`, { branchVi: shV })], 2, 1,
+        'chỉ xét tương quan cực Âm Dương giữa chi giờ sinh và chi cung Mệnh (tầng phụ độc lập với trục Âm Dương theo năm sinh)',
+        `${gP}: ${lb}`,
       );
     }
 
@@ -654,10 +656,10 @@ export function extractWave3TaiDienRules(
       if (rs(dt, 14)) {
         const k = kk.length > 0, d = inM(1170, dt), f = k ? [ST[14]!, ...kk] : [ST[14]!];
         const mean = k
-          ? 'Nguồn lưu ý chuyện nhà cửa, đất đai dễ gặp biến động lớn hoặc phải thay đổi chỗ ở nhiều lần, khó giữ tài sản ổn định nếu thiếu dự phòng.'
+          ? 'Kình Dương đồng cung Không/Kiếp tại Điền Trạch tạo biên độ xáo trộn mạnh về chỗ ở, dễ phải thay đổi nơi cư trú hoặc phát sinh khoản sửa sang lớn nếu thiếu quỹ đệm.'
           : d
-            ? 'Nguồn ghi nhận giai đoạn đầu về nhà đất có thể nhiều thay đổi và phải tự xoay xở, nhưng càng về sau càng có cơ hội tự tay gây dựng chỗ ở vững vàng.'
-            : 'Nguồn lưu ý việc duy trì nền nhà đất ổn định lâu dài gặp nhiều thử thách, dễ phát sinh thay đổi ngoài dự tính trong quá trình tích lũy chỗ ở.';
+            ? 'Kình Dương tại Điền Trạch khiến chặng đầu tích lũy nhà đất phải tự xoay xở nhiều, song càng về sau càng có cơ sở tự tay gây dựng chỗ ở vững vàng.'
+            : 'Kình Dương tại Điền Trạch tạo sức ép lên nền nhà đất, dễ phát sinh thay đổi chỗ ở hoặc khoản chi sửa sang ngoài dự tính trong quá trình tích lũy.';
         const cue = k
           ? 'Kiểm tra kỹ pháp lý, giữ tỷ lệ vay an toàn và ưu tiên phương án linh hoạt trước mọi quyết định mua bán nhà đất.'
           : d
@@ -686,9 +688,9 @@ export function extractWave3TaiDienRules(
       }
       pol(
         dt, dtPf, g, '7.18', [18, 19], 2340,
-        'Nguồn ghi nhận nhịp giao dịch nhà đất có xu hướng diễn ra nhanh gọn nhưng biên độ thay đổi lớn, dễ mua nhanh bán nhanh nên cần chú trọng giữ bền.',
+        'Nhịp giao dịch nhà đất tại Điền Trạch diễn ra nhanh gọn nhưng biên độ thay đổi lớn, dễ mua nhanh bán nhanh nên cần chú trọng giữ bền.',
         'Xác định rõ mục tiêu ở lâu dài hay đầu tư ngắn hạn để có chiến lược giữ tài sản và quản trị rủi ro phù hợp.',
-        'Nguồn lưu ý việc tích lũy nhà đất ở giai đoạn đầu thường chậm hơn dự kiến và dễ gặp những khoản chi phát sinh làm gián đoạn kế hoạch an cư.',
+        'Nền tích lũy nhà đất tại Điền Trạch dễ gặp độ trễ và phát sinh khoản chi bất ngờ làm gián đoạn kế hoạch an cư nếu thiếu quỹ đệm riêng.',
         'Duy trì quỹ dự phòng riêng bên cạnh mục tiêu mua nhà để không bị động khi hoàn cảnh thay đổi bất ngờ.',
       );
     }
@@ -908,7 +910,7 @@ export function extractWave3AnnualRules(
       'Phân tầng Tiểu hạn và Lưu Nguyệt hạn',
       `Tiểu hạn năm ${a.targetYear} — Cung ${pn(mp)} (${bv(mp)}) đóng vai trò khung nền cho 12 tháng trong năm.`,
       'Nguyên tắc xem hạn nhấn mạnh cần đọc khung Tiểu hạn cả năm trước khi xét từng tháng: nền năm thuận giúp làm dịu bớt tháng nhiều áp lực, ngược lại nền năm thử thách tiết giảm phần thuận của tháng đẹp.',
-      'Lập kế hoạch năm dựa trên bức tranh tổng thể trước rồi mới phân bổ nhịp tăng tốc hay phòng thủ cho từng tháng cụ thể.',
+      `Lấy cung Tiểu hạn ${pn(mp)} (${bv(mp)}) năm ${a.targetYear} làm khung chuẩn để cân đối nhịp tiến lùi qua từng tháng, tránh phản ứng nóng theo biến động ngắn hạn.`,
       [sf, pfId(cf(g, mp, ctx.minorPf))], 2, 1,
     );
   }
@@ -920,13 +922,18 @@ export function extractWave3AnnualRules(
       hTT ? 'có Thiên Tướng đồng cung càng củng cố thêm uy tín dẫn dắt' : '',
       hHA ? 'có Thiên Hình cùng Quốc Ấn phối hợp càng thuận cho vị thế điều hành' : '',
     ].filter(Boolean).join(', ');
+    const tgCue = hTT
+      ? `Tận dụng thế Tướng Quân – Thiên Tướng tại ${pn(p)} (${bv(p)}) để giữ chuẩn mực công tâm khi đứng mũi chịu sào, tránh để sự cương quyết biến thành cứng nhắc.`
+      : hHA
+        ? `Kết hợp lực thực thi của Tướng Quân với kỷ luật Thiên Hình – Quốc Ấn tại ${pn(p)} (${bv(p)}) để chốt ranh giới quyền hạn rõ ràng trước khi mở rộng việc lớn.`
+        : `Phát huy thế Tướng Quân tọa thủ ${pn(p)} (${bv(p)}) vào các đầu việc đòi hỏi quyết đoán dứt khoát, đồng thời đặt sẵn cơ chế phản biện để không đi quá đà.`;
     if (!extra.length) extra.push('TB-III.2.1', 'TB-III.3.1');
     emit(
       g, '3.3.2.39', `${ssg}-${sb(g, p)}`, pn(p),
       'Tướng Quân nhập hạn',
       `${slv} — ${dp(g, p, f)}`,
       `Nguồn ghi nhận dấu ấn chủ động, tinh thần quyết đoán và uy tín điều hành trong giai đoạn nhập hạn này${bonusClause ? `; đồng thời ${bonusClause}` : ''}.`,
-      'Chủ động nhận trách nhiệm rõ ràng trong các đầu việc trọng tâm của năm và giữ phong thái điềm tĩnh khi điều phối tập thể.',
+      tgCue,
       cite(g, p, pf, f, [sf]),
       0, 0, 'chỉ áp dụng khi cung nhập hạn sạch Tuần, Triệt và bảy sát tinh; hệ Toàn Thư có cách luận khác biệt riêng',
     );
