@@ -56,17 +56,11 @@ function buildFallbackOverview(
   palaceScore?: WebExpertPalaceScore | null,
 ): string {
   if (palaceScore?.summaryVi) return palaceScore.summaryVi;
-  const majors = palace.majorStars.length > 0 ? palace.majorStars : palace.borrowedMajorStars;
-  const labels = majors
-    .map((s) => (s.brightness ? `${s.name} (${s.brightness})` : s.name))
-    .join(', ');
+  const plainTopic = PALACE_PLAIN_TITLES[palace.palaceName] ?? palace.palaceName;
   if (palace.voChinhDieu) {
-    return `Cung ${palace.palaceName} tại ${palace.branchVi} là cung Vô Chính Diệu${labels ? `, tham khảo sao đối cung (${labels})` : ''}.`;
+    return `Khía cạnh ${plainTopic.toLowerCase()} ở lá số này có xu hướng linh hoạt theo hoàn cảnh và môi trường xung quanh; mở mục Chi tiết sao & cổ thư bên dưới để xem danh sách sao chi tiết.`;
   }
-  if (labels) {
-    return `Cung ${palace.palaceName} tại ${palace.branchVi} có chính tinh ${labels}.`;
-  }
-  return `Cung ${palace.palaceName} tại ${palace.branchVi}.`;
+  return `Khía cạnh ${plainTopic.toLowerCase()} được phản ánh qua tổ hợp sao tại cung ${palace.palaceName}; mở mục Chi tiết sao & cổ thư bên dưới để đối chiếu đầy đủ.`;
 }
 
 function DualLayerBody({

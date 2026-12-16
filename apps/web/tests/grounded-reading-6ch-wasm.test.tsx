@@ -122,6 +122,7 @@ function makeBirthBody(params: {
     rectAnswers: [],
     rectStatus: params.birthTimeMode === 'UNKNOWN' ? 'INVARIANT_INTERSECTION' : null,
     inquiryNowMs: Date.UTC(2026, 4, 15),
+    includeDebugFacts: true,
   };
 }
 

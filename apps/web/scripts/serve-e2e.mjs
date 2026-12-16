@@ -248,6 +248,19 @@ async function start() {
         return;
       }
 
+      if (
+        pathname.startsWith('/_vercel/insights/') ||
+        pathname.startsWith('/_vercel/speed-insights/')
+      ) {
+        res.writeHead(200, {
+          ...GLOBAL_SECURITY_HEADERS,
+          'Content-Type': 'application/javascript; charset=utf-8',
+          'Cache-Control': 'no-store, max-age=0',
+        });
+        res.end('');
+        return;
+      }
+
       const relPath = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
       const candidatePath = path.resolve(DIST_DIR, relPath);
       const isInsideDist =

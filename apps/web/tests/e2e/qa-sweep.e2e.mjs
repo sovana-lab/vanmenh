@@ -346,7 +346,16 @@ async function runViewportSweep(browser, baseUrl, vpName, viewport, hasTouch, tm
     // Lands on Tier 1 Style A Luận giải first
     const plain = page.locator('[data-testid="plain-reading-view"]').first();
     await plain.waitFor({ state: 'visible', timeout: 15_000 });
-    assert.ok((await plain.locator('details').count()) <= 6, 'Expected <= 6 provenance drawers in Style A');
+    assert.equal(
+      await plain.locator('[data-testid^="continuous-chapter-"]').count(),
+      6,
+      'Expected exact 6 Style A chapters',
+    );
+    assert.equal(
+      await plain.locator('details').count(),
+      6,
+      'Expected exact 6 provenance drawers in Style A',
+    );
     await inspectHorizontalOverflow(page, `${vpName}:studio-plain-reading`);
 
     // Switch to 12 Cung board for VCD & 3-school checks

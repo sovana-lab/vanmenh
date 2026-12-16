@@ -164,8 +164,12 @@ describe('v1 production surface parity: PrintFullDossier 6-chapter & unknown-hou
       unmount();
 
       const printRender = render(<PrintFullDossier profile={profile} bundle={bundle} />);
-      expect(screen.queryByTestId('print-six-chapters-grounded')).toBeNull();
-      expect(printRender.container.textContent).not.toContain('Tử Vi Đẩu Số Tân Biên');
+      const printSix = screen.getByTestId('print-six-chapters-grounded');
+      const nonNamPhaiHeadings = Array.from(printSix.querySelectorAll('article > h3'));
+      expect(nonNamPhaiHeadings).toHaveLength(6);
+      expect(printSix.textContent).toMatch(/không trộn quy tắc/i);
+      expect(screen.queryByTestId('print-verified-ban-than-birth-context')).toBeNull();
+      expect(printSix.textContent).not.toContain('Cơ sở & Nguồn (1 quy tắc)');
       printRender.unmount();
     }
   });

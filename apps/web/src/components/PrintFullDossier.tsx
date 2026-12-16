@@ -254,7 +254,7 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
       ? (doc?.tanBienBirthContext ?? dateReading?.tanBienBirthContext)
       : undefined;
   const docChapters =
-    !isInvariantOnly && sheet.silo === 'nam-phai' && doc?.mode === 'full_6_chapters'
+    !isInvariantOnly && doc?.mode === 'full_6_chapters' && doc.chapters.length > 0
       ? doc.chapters
       : null;
 

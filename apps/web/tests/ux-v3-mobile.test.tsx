@@ -427,7 +427,7 @@ describe('Vận Mệnh v3 Mobile-First UX, School Purity, Ngũ Hành & Vietnames
     expect(cssText).toContain('--elem-kim: #4A443C;');
     expect(cssText).toContain('--elem-moc: #1E6342;');
     expect(cssText).toContain('--elem-thuy: #1B4E8C;');
-    expect(cssText).toContain('--elem-hoa: #A82616;');
+    expect(cssText).toContain('--elem-hoa: #931E10;');
     expect(cssText).toContain('--elem-tho: #7A4B14;');
     expect(cssText).toContain('--elem-kim: #E2E7F0;');
     expect(cssText).toContain('--elem-moc: #74E8AA;');

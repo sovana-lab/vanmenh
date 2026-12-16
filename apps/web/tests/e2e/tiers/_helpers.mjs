@@ -1782,7 +1782,8 @@ export async function assertApiContractAndHeaders(
   const bundleJson = JSON.parse(bundleRawText);
   assert.equal(bundleJson?.activeSheet?.palacesByBranch?.length, 12);
   assert.equal(bundleJson?.expertReport?.mode, 'FULL');
-  assert.equal(bundleJson?.expertReport?.chapters?.length, 6);
+  assert.equal(bundleJson?.readingDocument?.schemaVersion, '2.0.0');
+  assert.equal(bundleJson?.readingDocument?.chapters?.length, 6);
 
   // 6. POST /api/expert/ask
   const askRes = await fetch(`${origin}/api/expert/ask`, {

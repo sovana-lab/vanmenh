@@ -149,7 +149,12 @@ export function StudioShell({
       : 'Hồ sơ mới';
 
   const toolsList = (
-              <PopoverContent align="end" sideOffset={8} className="w-72 max-h-[min(75vh,var(--radix-popover-content-available-height))] overflow-y-auto p-2">
+              <PopoverContent
+                align="end"
+                sideOffset={8}
+                aria-label="Công cụ mở rộng"
+                className="w-72 max-h-[min(75vh,var(--radix-popover-content-available-height))] overflow-y-auto p-2"
+              >
                 <div className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                   Công cụ mở rộng
                 </div>
@@ -242,7 +247,12 @@ export function StudioShell({
                   <ChevronDown size={14} aria-hidden="true" className="shrink-0 text-[var(--ink-muted)]" />
                 </button>
               </PopoverTrigger>
-              <PopoverContent align="start" sideOffset={8} className="w-72 p-2">
+              <PopoverContent
+                align="start"
+                sideOffset={8}
+                aria-label="Hồ sơ đang xem"
+                className="w-72 p-2"
+              >
                 <div className="px-2.5 py-2 border-b border-[var(--border-fine)]">
                   <div className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                     Hồ sơ đang xem

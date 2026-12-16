@@ -94,7 +94,7 @@ function TanBienBirthContextBlock({
             >
               <span className="font-semibold text-[var(--ink-deep)]">{item.labelVi}: </span>
               {item.detailVi}{' '}
-              <span className="text-xs text-[var(--ink-muted)]">({item.sourceVi})</span>
+              <span className="text-[13px] text-[var(--ink-muted)]">({item.sourceVi})</span>
             </li>
           ))}
         </ul>
@@ -118,7 +118,7 @@ function DateReading({
 
   return (
     <article data-testid="plain-reading-view" aria-label="Đọc theo ngày sinh" className={COLUMN_CLASS}>
-      <header data-testid="plain-hero-verdict" className="space-y-3">
+      <header data-testid="date-reading-hero" className="space-y-3">
         <span className={EYEBROW_CLASS}>Khi chưa rõ giờ sinh</span>
         <h1 className="vm-plain-heading">{dateReading.headlineVi}</h1>
         <p className="vm-plain-prose text-[var(--ink-secondary)]">{dateReading.explanationVi}</p>
@@ -144,13 +144,8 @@ function DateReading({
             Chưa đủ dữ liệu để đọc cả ba mốc. Bạn có thể kiểm tra lại ngày sinh trong hồ sơ.
           </p>
         )}
-        {dateReading.dayMasterVi && (
-          <p className="m-0 text-sm text-[var(--ink-secondary)]">
-            <strong className="text-[var(--ink-deep)]">Nhật Chủ:</strong> {dateReading.dayMasterVi}
-          </p>
-        )}
         {!dateReading.explanationVi.includes('12 giờ làm mốc tính tham khảo') && (
-          <p className="m-0 text-xs leading-relaxed text-[var(--ink-muted)]">
+          <p className="m-0 text-[13px] leading-relaxed text-[var(--ink-muted)]">
             Giờ sinh chưa được xác nhận nên 3 trụ trên dùng 12 giờ làm mốc tính tham khảo; nếu sinh
             sát thời điểm chuyển tiết khí hoặc gần 23 giờ, trụ tháng hoặc trụ ngày có thể khác.
           </p>
@@ -163,7 +158,7 @@ function DateReading({
           className="space-y-3 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-4"
         >
           <h2 className="m-0 font-display text-base font-bold text-[var(--ink-deep)]">
-            Quan sát Bát Tự từ 3 trụ đã biết (Tử Bình Chân Thuyên)
+            Quan sát Bát Tự từ 3 trụ đã biết
           </h2>
           {dateReading.dayOnlyBaziNotesVi.length > 0 && (
             <ul className="m-0 list-disc space-y-2 pl-5">
@@ -177,10 +172,26 @@ function DateReading({
           {dateReading.dieuHauNoteVi && (
             <p className="m-0 vm-plain-prose text-[var(--ink-secondary)]">
               <span className="font-semibold text-[var(--ink-deep)]">
-                Điều Hậu (Cùng Thông Bảo Giám):{' '}
+                Cân bằng khí hậu ngũ hành:{' '}
               </span>
               {dateReading.dieuHauNoteVi}
             </p>
+          )}
+          {dateReading.dayMasterVi && (
+            <details className="vm-provenance-drawer">
+              <summary className="vm-plain-link">
+                <BookOpen size={15} aria-hidden="true" className="shrink-0" />
+                <span>Cơ sở học thuật Bát Tự (3 trụ)</span>
+              </summary>
+              <div className="space-y-1 pt-2 pb-1 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
+                <p className="m-0">
+                  <strong className="text-[var(--ink-deep)]">Nhật Chủ:</strong> {dateReading.dayMasterVi}
+                </p>
+                <p className="m-0 text-[var(--ink-muted)]">
+                  Nguồn tham chiếu: Tử Bình Chân Thuyên · Cùng Thông Bảo Giám (chế độ 3 trụ chưa khóa giờ).
+                </p>
+              </div>
+            </details>
           )}
         </section>
       )}
@@ -210,7 +221,7 @@ function DateReading({
       {doc?.methodologyFooterVi && (
         <footer
           data-testid="plain-methodology-footer"
-          className="border-t border-[var(--border-fine)] pt-4 text-xs leading-relaxed text-[var(--ink-muted)]"
+          className="border-t border-[var(--border-fine)] pt-4 text-[13px] leading-relaxed text-[var(--ink-muted)]"
         >
           {doc.methodologyFooterVi}
         </footer>
@@ -241,7 +252,7 @@ function ChapterSection({
       <div className="flex items-baseline gap-2.5">
         <span
           aria-hidden="true"
-          className="mono text-xs font-semibold text-[var(--astral-gold-ink)]"
+          className="mono text-[13px] font-semibold text-[var(--astral-gold-ink)]"
         >
           0{index + 1}
         </span>
@@ -256,7 +267,7 @@ function ChapterSection({
 
       {chapter.practicalImplicationVi && (
         <div className="vm-plain-action">
-          <p className="m-0 text-xs font-semibold uppercase tracking-wider text-[var(--astral-gold-ink)] mb-1">
+          <p className="m-0 text-[13px] font-semibold uppercase tracking-wider text-[var(--astral-gold-ink)] mb-1">
             Hàm ý thực tế
           </p>
           <p className="m-0 vm-plain-prose text-[var(--ink-deep)]">
@@ -280,12 +291,12 @@ function ChapterSection({
           className="space-y-2 rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+            <span className="text-[13px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
               Đối chiếu Bát Tự độc lập
             </span>
             <span
               data-testid={`chapter-bazi-verdict-${chapter.id}`}
-              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${verdictBadgeClass(chapter.baziBlock.verdict)}`}
+              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[13px] font-semibold ${verdictBadgeClass(chapter.baziBlock.verdict)}`}
             >
               {chapter.baziBlock.verdictLabelVi}
             </span>
@@ -307,7 +318,7 @@ function ChapterSection({
               className="m-0 vm-plain-prose text-[var(--ink-secondary)]"
             >
               <span className="font-semibold text-[var(--ink-deep)]">
-                Điều Hậu (Cùng Thông Bảo Giám):{' '}
+                Cân bằng khí hậu ngũ hành:{' '}
               </span>
               {chapter.baziBlock.dieuHauNoteVi}
             </p>
@@ -353,20 +364,20 @@ function ChapterSection({
                       {rule.term}
                       {rule.isBorrowed ? ' (mượn đối cung)' : ''}
                     </span>
-                    <span className="mono text-xs text-[var(--ink-muted)]">
+                    <span className="mono text-[13px] text-[var(--ink-muted)]">
                       {rule.section} · {rule.sourceLabelVi}
                     </span>
                   </div>
-                  <p className="m-0 text-xs font-medium text-[var(--ink-secondary)]">
+                  <p className="m-0 text-[13px] font-medium text-[var(--ink-secondary)]">
                     {rule.placementVi}
                   </p>
                   <p className="m-0 text-sm text-[var(--ink-deep)]">{rule.meaningVi}</p>
                   {rule.practicalCueVi && (
-                    <p className="m-0 text-xs text-[var(--ink-secondary)]">{rule.practicalCueVi}</p>
+                    <p className="m-0 text-[13px] text-[var(--ink-secondary)]">{rule.practicalCueVi}</p>
                   )}
-                  <p className="m-0 text-xs text-[var(--ink-muted)]">{rule.flipConditionVi}</p>
+                  <p className="m-0 text-[13px] text-[var(--ink-muted)]">{rule.flipConditionVi}</p>
                   {rule.toanThuNoteVi && (
-                    <p className="m-0 rounded border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2 py-1 text-xs text-[var(--ink-secondary)]">
+                    <p className="m-0 rounded border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2 py-1 text-[13px] text-[var(--ink-secondary)]">
                       {rule.toanThuNoteVi}
                     </p>
                   )}
@@ -377,16 +388,16 @@ function ChapterSection({
 
           {provenance.baziBasis && (
             <div className="rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] p-3 space-y-1">
-              <p className="m-0 text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+              <p className="m-0 text-[13px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                 Cơ sở Bát Tự ({provenance.baziBasis.sourceVi})
               </p>
               <p className="m-0 text-sm text-[var(--ink-deep)]">{provenance.baziBasis.summaryVi}</p>
-              <p className="m-0 text-xs text-[var(--ink-muted)]">
+              <p className="m-0 text-[13px] text-[var(--ink-muted)]">
                 {provenance.baziBasis.flipConditionVi}
               </p>
               {provenance.baziBasis.dieuHauSourceVi && (
-                <p className="m-0 text-xs text-[var(--ink-muted)]">
-                  {provenance.baziBasis.dieuHauSourceVi}
+                <p className="m-0 text-[13px] text-[var(--ink-muted)]">
+                  Điều Hậu: {provenance.baziBasis.dieuHauSourceVi}
                 </p>
               )}
             </div>
@@ -394,7 +405,7 @@ function ChapterSection({
 
           {provenance.supportingExcerpts.length > 0 && (
             <div className="space-y-1.5">
-              <p className="m-0 text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+              <p className="m-0 text-[13px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                 Trích đoạn cổ thư tham khảo ({provenance.supportingExcerpts.length})
               </p>
               {provenance.supportingExcerpts.map((ex) => (
@@ -402,10 +413,10 @@ function ChapterSection({
                   key={ex.excerptId}
                   className="rounded-lg border border-dashed border-[var(--border-fine)] bg-[var(--bg-recessed)]/60 p-2.5 space-y-0.5"
                 >
-                  <p className="m-0 text-xs font-semibold text-[var(--ink-deep)]">
+                  <p className="m-0 text-[13px] font-semibold text-[var(--ink-deep)]">
                     {ex.sourceLabelVi} — {ex.locatorVi}
                   </p>
-                  <p className="m-0 text-xs text-[var(--ink-secondary)]">{ex.excerptVi}</p>
+                  <p className="m-0 text-[13px] text-[var(--ink-secondary)]">{ex.excerptVi}</p>
                 </div>
               ))}
             </div>
@@ -414,7 +425,7 @@ function ChapterSection({
           {provenance.rules.length === 0 &&
             !provenance.baziBasis &&
             provenance.supportingExcerpts.length === 0 && (
-              <p className="m-0 text-xs text-[var(--ink-muted)]">
+              <p className="m-0 text-[13px] text-[var(--ink-muted)]">
                 Chưa có quy tắc chi tiết khớp trong bộ nguồn hiện tại cho chương này.
               </p>
             )}
@@ -515,7 +526,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
           {doc.hero.chartBasisMetaVi && (
             <p
               data-testid="plain-hero-basis-meta"
-              className="m-0 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--ink-secondary)]"
+              className="m-0 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] px-3.5 py-2 text-[13px] font-medium text-[var(--ink-secondary)]"
             >
               {doc.hero.chartBasisMetaVi}
             </p>
@@ -582,7 +593,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
               href={`#chapter-${chapter.id}`}
               className="vm-chapter-jump-link"
             >
-              <span className="mono text-[11px] text-[var(--astral-gold-ink)]">0{idx + 1}</span>
+              <span className="mono text-[12px] text-[var(--astral-gold-ink)]">0{idx + 1}</span>
               <span>{chapter.titleVi}</span>
             </a>
           ))}
@@ -603,7 +614,7 @@ export function PlainReadingView(props: PlainReadingViewProps) {
       {doc.methodologyFooterVi && (
         <footer
           data-testid="plain-methodology-footer"
-          className="border-t border-[var(--border-fine)] pt-5 text-xs leading-relaxed text-[var(--ink-muted)]"
+          className="border-t border-[var(--border-fine)] pt-5 text-[13px] leading-relaxed text-[var(--ink-muted)]"
         >
           {doc.methodologyFooterVi}
         </footer>

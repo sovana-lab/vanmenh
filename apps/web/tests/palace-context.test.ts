@@ -180,10 +180,10 @@ it('subordinates the ordinary property reading when both flags are present',()=>
   expect(palaceContext({...p,trietLo:true}).references).toContain('7.32');
 });
 
-it('distinguishes direct Kỵ in Thiên Di and the ambiguous repeated Tuần wording',()=>{
+it('distinguishes direct Kỵ in Thiên Di and aligns Sửu/Mùi Tuần/Triệt helpful exception (II.10.5)',()=>{
   const p=make('Thiên Di',1,['Thái Dương','Thái Âm'],['Hóa Kỵ']);
   expect(palaceContext(p).directExceptions).toContain('Hóa Kỵ');
-  expect(palaceContext({...p,trietLo:true}).helpfulBlock).toBe(false);
+  expect(palaceContext({...p,trietLo:true}).helpfulBlock).toBe(true);
   expect(palaceContext({...p,tuanTrung:true}).helpfulBlock).toBe(true);
 });
 

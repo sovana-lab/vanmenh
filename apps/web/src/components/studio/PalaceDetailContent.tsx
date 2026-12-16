@@ -191,11 +191,15 @@ export function PalaceDetailContent({
     .join(', ');
   const fallbackOverview = palaceReading?.summaryVi
     ? palaceReading.summaryVi
-    : palace.voChinhDieu
-      ? `Cung ${palace.palaceName} tại ${palace.branchVi} Vô Chính Diệu${majorStarNames ? `, tham khảo sao đối cung: ${majorStarNames}` : ''}.`
-      : majorStarNames
-        ? `Cung ${palace.palaceName} tại ${palace.branchVi} có chính tinh ${majorStarNames}.`
-        : `Cung ${palace.palaceName} tại ${palace.branchVi}.`;
+    : isPlain
+      ? palace.voChinhDieu
+        ? `Mảng ${palace.palaceName} ở lá số này có xu hướng linh hoạt theo hoàn cảnh và ảnh hưởng từ các cung liên quan; chi tiết danh sách sao được trình bày ở phần học thuật.`
+        : `Mảng ${palace.palaceName} được thể hiện qua nhóm sao cư tại cung này; chi tiết danh sách sao và độ sáng được trình bày ở phần học thuật.`
+      : palace.voChinhDieu
+        ? `Cung ${palace.palaceName} tại ${palace.branchVi} Vô Chính Diệu${majorStarNames ? `, tham khảo sao đối cung: ${majorStarNames}` : ''}.`
+        : majorStarNames
+          ? `Cung ${palace.palaceName} tại ${palace.branchVi} có chính tinh ${majorStarNames}.`
+          : `Cung ${palace.palaceName} tại ${palace.branchVi}.`;
   const catMinorStars = filteredMinorStars.filter(
     (s) => !SHA_STAR_NAMES.has(s.name) && s.sihuaTransform !== 'Hóa Kỵ',
   );

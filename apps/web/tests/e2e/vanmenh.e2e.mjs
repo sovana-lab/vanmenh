@@ -444,8 +444,8 @@ async function runDesktopSuite(browser, target, tmpDir) {
       const cs = window.getComputedStyle(el);
       return { fontSizePx: parseFloat(cs.fontSize), lineHeightPx: parseFloat(cs.lineHeight) };
     });
-    assert.ok(proseMetrics.fontSizePx >= 16, 'Style A reading prose must be at least 16px at default size: ' + JSON.stringify(proseMetrics));
-    assert.ok(proseMetrics.lineHeightPx / proseMetrics.fontSizePx >= 1.5, 'Style A reading prose needs comfortable line height');
+    assert.ok(proseMetrics.fontSizePx >= 17, 'Style A reading prose must be at least 17px at default size: ' + JSON.stringify(proseMetrics));
+    assert.ok(proseMetrics.lineHeightPx / proseMetrics.fontSizePx >= 1.75, 'Style A reading prose needs comfortable line height (>= 1.75): ' + JSON.stringify(proseMetrics));
     assert.ok((await page.getByTestId('plain-reading-view').locator('details').count()) <= 6, 'Style A must emit <= 6 provenance drawers');
     console.log('[vanmenh-e2e] Desktop Style A typography & legacy redirect: PASS (' + proseMetrics.fontSizePx + ' px)');
     await assertNoDefaultJargon(page, 'desktop:style-a-reading');
