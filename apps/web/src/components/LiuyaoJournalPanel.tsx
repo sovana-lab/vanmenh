@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
   BookmarkPlus,
   Check,
@@ -88,6 +88,18 @@ export function LiuyaoJournalPanel({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const pendingRevokeTimersRef = useRef<Map<ReturnType<typeof setTimeout>, string>>(new Map());
+
+  useEffect(() => {
+    const pendingTimers = pendingRevokeTimersRef.current;
+    return () => {
+      for (const [timerId, url] of pendingTimers) {
+        clearTimeout(timerId);
+        URL.revokeObjectURL(url);
+      }
+      pendingTimers.clear();
+    };
+  }, []);
 
   function persistEntries(
     next: LiuyaoJournalEntry[],
@@ -167,24 +179,39 @@ export function LiuyaoJournalPanel({
       setErrorMsg(null);
       return;
     }
+    let url: string | null = null;
+    let scheduledRevoke = false;
     try {
       const serialized = serializeJournalExport(entries);
       const blob = new Blob([serialized], {
         type: 'application/json;charset=utf-8',
       });
-      const url = URL.createObjectURL(blob);
+      url = URL.createObjectURL(blob);
       const dateStr = new Date().toISOString().slice(0, 10);
       const a = document.createElement('a');
       a.href = url;
       a.download = `vanmenh-luc-hao-journal-${dateStr}.json`;
       document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      try {
+        a.click();
+      } finally {
+        document.body.removeChild(a);
+      }
+      const revokeUrl = url;
+      const timerId = setTimeout(() => {
+        pendingRevokeTimersRef.current.delete(timerId);
+        URL.revokeObjectURL(revokeUrl);
+      }, 1000);
+      pendingRevokeTimersRef.current.set(timerId, revokeUrl);
+      scheduledRevoke = true;
       setErrorMsg(null);
       setStatusMsg(`Đã xuất ${entries.length} bản ghi nhật ký ra tệp JSON.`);
     } catch {
       setErrorMsg('Không thể tạo tệp tải xuống JSON trên trình duyệt này.');
+    } finally {
+      if (url && !scheduledRevoke) {
+        URL.revokeObjectURL(url);
+      }
     }
   }
 

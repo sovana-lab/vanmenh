@@ -95,6 +95,8 @@ export function useEastBundleAndSync({
   const [copiedUrlToast, setCopiedUrlToast] = useState(false);
   const [copiedDossierToast, setCopiedDossierToast] = useState(false);
   const [copiedAiPromptToast, setCopiedAiPromptToast] = useState(false);
+  const urlToastTimerRef = useRef<number | null>(null);
+  const dossierToastTimerRef = useRef<number | null>(null);
   const aiPromptToastTimerRef = useRef<number | null>(null);
   const prevFetchedTargetYearRef = useRef<number>(profile.targetYear);
   const bundleRequestSeqRef = useRef<number>(0);
@@ -104,8 +106,17 @@ export function useEastBundleAndSync({
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
+      if (urlToastTimerRef.current !== null) {
+        window.clearTimeout(urlToastTimerRef.current);
+        urlToastTimerRef.current = null;
+      }
+      if (dossierToastTimerRef.current !== null) {
+        window.clearTimeout(dossierToastTimerRef.current);
+        dossierToastTimerRef.current = null;
+      }
       if (aiPromptToastTimerRef.current !== null) {
         window.clearTimeout(aiPromptToastTimerRef.current);
+        aiPromptToastTimerRef.current = null;
       }
     };
   }, []);
@@ -235,7 +246,7 @@ export function useEastBundleAndSync({
       } else {
         const hasLoadedProfile = profileRef.current.hasBirthDate !== false;
         const isStandaloneToolDest =
-          view === 'chon-ngay' || view === 'gieo-que' || view === 'hop-ban';
+          view === 'bat-tu' || view === 'chon-ngay' || view === 'gieo-que' || view === 'hop-ban';
         const hashHasStep = Boolean(hashParams?.has('step'));
         const shouldResetToBlank =
           !hasLoadedProfile || (!hasExplicitSearchNav && hashHasStep && !isStandaloneToolDest);
@@ -269,9 +280,15 @@ export function useEastBundleAndSync({
   const handleCopyShareUrl = useCallback(async () => {
     const url = serializeProfileToUrl(profile, 3, { maskName: shareMaskName, realm }) + '&view=' + destination;
     const ok = await copyTextWithFallback(url);
-    if (ok) {
+    if (ok && isMountedRef.current) {
       setCopiedUrlToast(true);
-      window.setTimeout(() => setCopiedUrlToast(false), 2200);
+      if (urlToastTimerRef.current !== null) {
+        window.clearTimeout(urlToastTimerRef.current);
+      }
+      urlToastTimerRef.current = window.setTimeout(() => {
+        setCopiedUrlToast(false);
+        urlToastTimerRef.current = null;
+      }, 2200);
     }
   }, [profile, shareMaskName, realm, destination]);
 
@@ -279,9 +296,15 @@ export function useEastBundleAndSync({
     if (!bundle || bundleIdentityKey !== currentIdentityKey || !shouldFetchBundle) return;
     const text = buildPlainTextDossier(profile, bundle, rectification, { maskIdentity: shareMaskName });
     const ok = await copyTextWithFallback(text);
-    if (ok) {
+    if (ok && isMountedRef.current) {
       setCopiedDossierToast(true);
-      window.setTimeout(() => setCopiedDossierToast(false), 2200);
+      if (dossierToastTimerRef.current !== null) {
+        window.clearTimeout(dossierToastTimerRef.current);
+      }
+      dossierToastTimerRef.current = window.setTimeout(() => {
+        setCopiedDossierToast(false);
+        dossierToastTimerRef.current = null;
+      }, 2200);
     }
   }, [bundle, profile, rectification, shareMaskName, bundleIdentityKey, currentIdentityKey, shouldFetchBundle]);
 
@@ -289,7 +312,7 @@ export function useEastBundleAndSync({
     if (!bundle || bundleIdentityKey !== currentIdentityKey || !shouldFetchBundle) return;
     const text = buildAiMasterPromptExport(profile, bundle, { maskIdentity: shareMaskName });
     const ok = await copyTextWithFallback(text);
-    if (ok) {
+    if (ok && isMountedRef.current) {
       setCopiedAiPromptToast(true);
       if (aiPromptToastTimerRef.current !== null) {
         window.clearTimeout(aiPromptToastTimerRef.current);
