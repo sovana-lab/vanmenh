@@ -23,6 +23,28 @@ import {
   type CellBridgeAnchor,
 } from './palaceGeometry';
 
+const NORMALIZED_SHA_STAR_NAMES: ReadonlySet<string> = new Set([
+  ...Array.from(SHA_STAR_NAMES, (name) => normalizeStarLabel(name)),
+  normalizeStarLabel('Hỏa Tinh'),
+  normalizeStarLabel('Hoả Tinh'),
+]);
+
+function isHoaTinhName(name: string): boolean {
+  const norm = normalizeStarLabel(name);
+  return norm === 'hỏa tinh' || norm === 'hoả tinh';
+}
+
+function isHungAuxStar(star: WebStarViewModel): boolean {
+  const normName = normalizeStarLabel(star.name);
+  const normSihua = star.sihuaTransform ? normalizeStarLabel(star.sihuaTransform) : '';
+  return (
+    NORMALIZED_SHA_STAR_NAMES.has(normName) ||
+    isHoaTinhName(normName) ||
+    normSihua === 'hóa kỵ' ||
+    normSihua === 'hoá kỵ'
+  );
+}
+
 function renderStarItem(
   star: WebStarViewModel,
   branchIndex: number,
@@ -176,16 +198,15 @@ export function PalaceCell({
     showAllStars || isPhiTinh
       ? allDisplayMinorStars
       : allDisplayMinorStars.filter(
-          (s) => Boolean(s.sihuaTransform) || isCoreOverviewAuxStar(s.name),
+          (s) =>
+            Boolean(s.sihuaTransform?.trim()) ||
+            isCoreOverviewAuxStar(s.name) ||
+            isHoaTinhName(s.name),
         );
   const dedupedTamKhong = palace.tamKhongTypes.filter((tk) => {
     const norm = normalizeStarLabel(tk);
     return !isTuanTrietVariant(norm) && !visibleMinorStarNames.has(norm);
   });
-  const isHungAuxStar = (star: WebStarViewModel) =>
-    SHA_STAR_NAMES.has(star.name) ||
-    normalizeStarLabel(star.name) === 'hoả tinh' ||
-    star.sihuaTransform === 'Hóa Kỵ';
   const catStars = visibleMinorStars.filter((s) => !isHungAuxStar(s));
   const hungStars = visibleMinorStars.filter((s) => isHungAuxStar(s));
 
@@ -385,7 +406,11 @@ export function PalaceCell({
               {(!isPhiTinh || hungStars.length > 0) && (
                 <div className="laso-minor-col laso-minor-col-hung">
                   {hungStars.map((s, idx) => {
-                    const elem = resolveStarElement(s.name, palace.branchIndex, s.elementVi);
+                    const elem = resolveStarElement(
+                      isHoaTinhName(s.name) ? 'Hỏa Tinh' : s.name,
+                      palace.branchIndex,
+                      s.elementVi,
+                    );
                     return (
                       <span
                         key={`${s.name}-${idx}`}

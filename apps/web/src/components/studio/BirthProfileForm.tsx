@@ -21,7 +21,7 @@ import {
 import { cn } from '../../lib/cn';
 import { sacredAudio } from '../../lib/sacredAudio';
 import type { BirthProfileState } from '../../lib/urlState';
-import type { BirthTimeMode, CalendarMode, LeapMonthPolicy, WebTemporalViewModel } from '../../types/viewModels';
+import type { BirthTimeMode, CalendarMode, LateZiPolicy, LeapMonthPolicy, WebTemporalViewModel } from '../../types/viewModels';
 import { LocationAutocomplete } from '../LocationAutocomplete';
 import { TermHelpPopover } from '../ui/term-help-popover';
 
@@ -983,8 +983,8 @@ export function BirthProfileForm({
                 }
               />
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <div className="flex flex-col gap-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="flex min-w-0 flex-col justify-end gap-1">
                   <div className="flex items-center gap-1.5">
                     <label htmlFor="vm-cal-mode" className="text-[11px] font-medium text-[var(--ink-muted)]">
                       Lịch Âm áp dụng
@@ -1010,7 +1010,7 @@ export function BirthProfileForm({
                         );
                       }
                     }}
-                    className="h-[44px] min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--ink-deep)]"
+                    className="h-[44px] min-h-[44px] w-full min-w-0 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--ink-deep)]"
                   >
                     <option value="VN_HISTORICAL">
                       {showScholarlyXRay ? 'Lịch sử VN (QĐ 121-CP)' : 'Lịch Việt Nam (mặc định)'}
@@ -1020,7 +1020,7 @@ export function BirthProfileForm({
                   </select>
                 </div>
 
-                <div className="flex flex-col gap-1">
+                <div className="flex min-w-0 flex-col justify-end gap-1">
                   <div className="flex items-center gap-1.5">
                     <label htmlFor="vm-leap-policy" className="text-[11px] font-medium text-[var(--ink-muted)]">
                       Cách tính tháng nhuận
@@ -1033,7 +1033,7 @@ export function BirthProfileForm({
                     id="vm-leap-policy"
                     value={profile.leapMonthPolicy}
                     onChange={(e) => onUpdateProfile({ leapMonthPolicy: e.target.value as LeapMonthPolicy })}
-                    className="h-[44px] min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--ink-deep)]"
+                    className="h-[44px] min-h-[44px] w-full min-w-0 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--ink-deep)]"
                   >
                     <option value="keep">Giữ nguyên tháng nhuận</option>
                     <option value="split-15">Tách nửa tháng (trước/sau rằm)</option>
@@ -1041,7 +1041,31 @@ export function BirthProfileForm({
                   </select>
                 </div>
 
-                <div className="flex flex-col gap-1">
+                <div className="flex min-w-0 flex-col justify-end gap-1">
+                  <div className="flex items-center gap-1.5">
+                    <label htmlFor="vm-late-zi-policy" className="text-[11px] font-medium text-[var(--ink-secondary)]">
+                      Giờ Tý muộn (23:00–23:59)
+                    </label>
+                    <TermHelpPopover term="Giờ Tý muộn (23:00–23:59)">
+                      Canh giờ Tý kéo dài từ 23:00 đến 00:59. Phần lớn các phái Tử Vi tính khoảng 23:00–23:59 (Tý muộn) sang ngày hôm sau; một số phái cổ giữ nguyên trong ngày hiện tại. Không ảnh hưởng nếu bạn không sinh vào khung giờ này.
+                    </TermHelpPopover>
+                  </div>
+                  <select
+                    id="vm-late-zi-policy"
+                    value={profile.lateZiPolicy ?? 'next-day'}
+                    onChange={(e) => {
+                      const lateZiPolicy: LateZiPolicy =
+                        e.target.value === 'current-day' ? 'current-day' : 'next-day';
+                      onUpdateProfile({ lateZiPolicy });
+                    }}
+                    className="h-[44px] min-h-[44px] w-full min-w-0 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--ink-deep)] transition-colors focus:border-[var(--vermilion-anchor)] focus:bg-[var(--bg-elevated)] focus:ring-2 focus:ring-[var(--focus-ring-glow)] focus:outline-none cursor-pointer"
+                  >
+                    <option value="next-day">Sang ngày hôm sau — mặc định</option>
+                    <option value="current-day">Giữ trong ngày hiện tại</option>
+                  </select>
+                </div>
+
+                <div className="flex min-w-0 flex-col justify-end gap-1">
                   <label htmlFor="vm-career-cat" className="text-[11px] font-medium text-[var(--ink-muted)]">
                     Lĩnh vực công việc
                   </label>
@@ -1049,7 +1073,7 @@ export function BirthProfileForm({
                     id="vm-career-cat"
                     value={profile.careerCategory}
                     onChange={(e) => onUpdateProfile({ careerCategory: e.target.value })}
-                    className="h-[44px] min-h-[44px] w-full rounded-sm border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--ink-deep)]"
+                    className="h-[44px] min-h-[44px] w-full min-w-0 rounded-sm border border-[var(--border-fine)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--ink-deep)]"
                   >
                     <option value="">Chưa chọn</option>
                     <option value="engineering_tech">Kỹ thuật · Công nghệ</option>

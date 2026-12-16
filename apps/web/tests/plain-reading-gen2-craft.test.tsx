@@ -62,8 +62,16 @@ function installMockSpeechSynthesis() {
       synth.paused = false;
     }),
     getVoices: vi.fn(() => [
-      { name: 'Microsoft NamMinh Online (Natural)', lang: 'vi-VN' } as SpeechSynthesisVoice,
-      { name: 'Microsoft HoaiMy Online (Natural)', lang: 'vi-VN' } as SpeechSynthesisVoice,
+      {
+        name: 'Microsoft NamMinh Online (Natural)',
+        lang: 'vi-VN',
+        localService: true,
+      } as SpeechSynthesisVoice,
+      {
+        name: 'Microsoft HoaiMy Online (Natural)',
+        lang: 'vi-VN',
+        localService: true,
+      } as SpeechSynthesisVoice,
     ]),
   };
   Object.defineProperty(window, 'speechSynthesis', {
