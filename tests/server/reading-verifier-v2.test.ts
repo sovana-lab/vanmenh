@@ -511,25 +511,32 @@ describe('verifyAndHydrateReadingDraftV2 — adversarial rejections', () => {
     const palaceTaiBach = catalog.palaceHandles.find((e) => e.palace === 'Tài Bạch')!;
     const rule = catalog.ruleHandles[0]!;
 
-    // Matching palace MUST pass
-    const matchingRes = verifyAndHydrateReadingDraftV2(
-      {
-        schemaVersion: '2.0.0',
-        topic: 'nghe-nghiep',
-        narrativeParagraphVi: `${starQuanLoc.handle} tọa thủ tại ${palaceQuanLoc.handle} theo ${rule.handle} tạo nền tảng bền vững.`,
-        practicalImplicationVi: 'Giữ nhịp tích lũy chuyên môn sâu.',
-        declaredPolarity: 'khac_huong',
-        usedHandleIds: [starQuanLoc.handle, palaceQuanLoc.handle, rule.handle],
-      },
-      twoPalacePacket,
-      catalog,
-    );
-    expect(matchingRes.ok).toBe(true);
+    // Matching palace MUST pass (both with verb and standalone tại/ở)
+    for (const okSentence of [
+      `${starQuanLoc.handle} tọa thủ tại ${palaceQuanLoc.handle} theo ${rule.handle} tạo nền tảng bền vững.`,
+      `${starQuanLoc.handle} tại ${palaceQuanLoc.handle} theo ${rule.handle} tạo nền tảng bền vững.`,
+    ]) {
+      const matchingRes = verifyAndHydrateReadingDraftV2(
+        {
+          schemaVersion: '2.0.0',
+          topic: 'nghe-nghiep',
+          narrativeParagraphVi: okSentence,
+          practicalImplicationVi: 'Giữ nhịp tích lũy chuyên môn sâu.',
+          declaredPolarity: 'khac_huong',
+          usedHandleIds: [starQuanLoc.handle, palaceQuanLoc.handle, rule.handle],
+        },
+        twoPalacePacket,
+        catalog,
+      );
+      expect(matchingRes.ok, `Expected matching palace to pass: ${okSentence}`).toBe(true);
+    }
 
-    // Wrong palace MUST be rejected (both verb orders)
+    // Wrong palace MUST be rejected (verb forms, standalone tại/ở, and reversed order)
     for (const badSentence of [
       `${starQuanLoc.handle} tọa thủ tại ${palaceTaiBach.handle} theo ${rule.handle} tạo nền tảng.`,
       `${starQuanLoc.handle} đóng tại ${palaceTaiBach.handle} theo ${rule.handle} tạo nền tảng.`,
+      `${starQuanLoc.handle} tại ${palaceTaiBach.handle} theo ${rule.handle} tạo nền tảng.`,
+      `${starQuanLoc.handle} ở ${palaceTaiBach.handle} theo ${rule.handle} tạo nền tảng.`,
       `Tại ${palaceTaiBach.handle} có ${starQuanLoc.handle} cư theo ${rule.handle} tạo nền tảng.`,
     ]) {
       const wrongRes = verifyAndHydrateReadingDraftV2(
@@ -638,6 +645,72 @@ describe('verifyAndHydrateReadingDraftV2 — adversarial rejections', () => {
       expect(res.hydrated.citedRuleIds).not.toContain('tb-ii-8-99-unused-rule');
     }
   });
+
+  it('catches multi-space/tab bare-entity evasion, allows borrowed stars across comma clauses, and blocks Tan Bien on bazi_only drafts', () => {
+    const { packet, catalog, draft } = makeValidBaseDraft();
+    const star = catalog.directStarHandles[0]!;
+    const borrowed = catalog.borrowedStarHandles[0]!;
+    const palace = catalog.palaceHandles[0]!;
+    const rule = catalog.ruleHandles[0]!;
+
+    // Whitespace evasion MUST be caught
+    const doubleSpaceMajor = verifyAndHydrateReadingDraftV2(
+      { ...draft, narrativeParagraphVi: `${draft.narrativeParagraphVi} Ảnh hưởng Thiên  Cơ khá rõ.` },
+      packet,
+      catalog,
+    );
+    expect(doubleSpaceMajor.ok).toBe(false);
+    expect(doubleSpaceMajor.violations.some((v) => v.includes('bare_major_star:Thiên Cơ'))).toBe(true);
+
+    const tabAux = verifyAndHydrateReadingDraftV2(
+      { ...draft, narrativeParagraphVi: `${draft.narrativeParagraphVi} Có Lộc\tTồn đi cùng.` },
+      packet,
+      catalog,
+    );
+    expect(tabAux.ok).toBe(false);
+    expect(tabAux.violations.some((v) => v.includes('bare_auxiliary_star:Lộc Tồn'))).toBe(true);
+
+    // Comma-separated clause: [[S1]] tọa thủ tại [[P1]], còn [[B_S1]] chỉ dùng để tham khảo MUST PASS
+    const commaBorrowedOk = verifyAndHydrateReadingDraftV2(
+      {
+        ...draft,
+        narrativeParagraphVi: `${star.handle} tọa thủ tại ${palace.handle}, còn ${borrowed.handle} chỉ dùng để tham khảo theo ${rule.handle}.`,
+        usedHandleIds: [star.handle, palace.handle, borrowed.handle, rule.handle],
+      },
+      packet,
+      catalog,
+    );
+    expect(commaBorrowedOk.ok).toBe(true);
+
+    // bazi_only draft MUST NOT attribute claims to Tân Biên
+    const baziOnlyPacket = makePacket({
+      matchedRules: [],
+      crossCheck: null,
+      uncertainty: {
+        hourKnown: true,
+        hourCertaintyMode: 'EXACT_TIME',
+        hasMatchedTuViRule: false,
+        hasDeterminedBazi: true,
+        missingSourceIds: ['III.3.2.16', 'III.3.2.17', 'III.3.2.18'],
+      },
+    });
+    const baziCatalog = buildReadingEntityCatalog(baziOnlyPacket);
+    const bz = baziCatalog.baziHandles[0]!;
+    const baziWithTanBien = verifyAndHydrateReadingDraftV2(
+      {
+        schemaVersion: '2.0.0',
+        topic: 'nghe-nghiep',
+        narrativeParagraphVi: `Theo Tân Biên và ${bz.handle}, nhịp công việc thiên về tích lũy.`,
+        practicalImplicationVi: 'Giữ kỷ luật công việc đều đặn.',
+        declaredPolarity: 'bazi_only',
+        usedHandleIds: [bz.handle],
+      },
+      baziOnlyPacket,
+      baziCatalog,
+    );
+    expect(baziWithTanBien.ok).toBe(false);
+    expect(baziWithTanBien.violations.some((v) => v.includes('bazi_only_tan_bien_attribution_forbidden'))).toBe(true);
+  });
 });
 
 describe('GeminiReadingClient & tokenized prompt builder', () => {
@@ -705,11 +778,13 @@ describe('GeminiReadingClient & tokenized prompt builder', () => {
     let capturedUrl = '';
     let capturedBody: Record<string, unknown> | null = null;
     let capturedHeaders: Record<string, string> = {};
+    let capturedRedirect: RequestRedirect | undefined;
 
     const mockFetch: typeof fetch = async (input, init) => {
       capturedUrl = String(input);
       capturedBody = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
       capturedHeaders = (init?.headers ?? {}) as Record<string, string>;
+      capturedRedirect = init?.redirect;
       return new Response(
         JSON.stringify({
           candidates: [
@@ -737,6 +812,7 @@ describe('GeminiReadingClient & tokenized prompt builder', () => {
       'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
     );
     expect(capturedHeaders['x-goog-api-key']).toBe('mock-gemini-key');
+    expect(capturedRedirect).toBe('error');
     expect(capturedBody).not.toBeNull();
 
     const genConfig = capturedBody?.generationConfig as Record<string, unknown>;
@@ -786,5 +862,21 @@ describe('GeminiReadingClient & tokenized prompt builder', () => {
     if (!timeoutRes.ok) {
       expect(timeoutRes.reason).toBe('timeout');
     }
+
+    // Non-HTTPS endpoint MUST be refused without calling fetch (CWE-522)
+    const httpFetchSpy = vi.fn<typeof fetch>();
+    const insecureClient = new GeminiReadingClient({
+      apiKey: 'mock-key',
+      endpoint: 'http://insecure.example.com/v1beta/models/gemini-2.5-flash:generateContent',
+      fetchImpl: httpFetchSpy,
+    });
+    expect(insecureClient.canGenerate()).toBe(false);
+    const insecureRes = await insecureClient.generateDraftV2(makePacket(), buildReadingEntityCatalog(makePacket()), []);
+    expect(insecureRes.ok).toBe(false);
+    if (!insecureRes.ok) {
+      expect(insecureRes.reason).toBe('provider_error');
+      expect(insecureRes.detail).toBe('invalid_non_https_endpoint');
+    }
+    expect(httpFetchSpy).not.toHaveBeenCalled();
   });
 });

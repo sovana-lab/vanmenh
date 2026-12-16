@@ -1139,7 +1139,7 @@ export async function enhanceChapterReadingV2(
   const canGenerate =
     typeof (client as { canGenerate?: unknown }).canGenerate === 'function'
       ? (client as { canGenerate: () => boolean }).canGenerate()
-      : hasInjectedModel || Boolean(process.env.GEMINI_API_KEY?.trim());
+      : hasInjectedModel;
   if (!canGenerate) {
     return {
       ok: true,

@@ -209,6 +209,15 @@ function extractGeminiCandidateText(responseJson: unknown): string | null {
   return texts.join('').trim();
 }
 
+function isValidHttpsEndpoint(raw: string): boolean {
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 export class GeminiReadingClient {
   readonly adapterName = 'gemini-2.5-flash';
   private readonly apiKey: string;
@@ -228,7 +237,11 @@ export class GeminiReadingClient {
   }
 
   public canGenerate(): boolean {
-    return Boolean(this.apiKey) && (this.hasCustomFetch || isLiveReadingLlmEnabled());
+    return (
+      Boolean(this.apiKey) &&
+      isValidHttpsEndpoint(this.endpoint) &&
+      (this.hasCustomFetch || isLiveReadingLlmEnabled())
+    );
   }
 
   async generateDraftV2(
@@ -249,6 +262,14 @@ export class GeminiReadingClient {
         ok: false,
         reason: 'no_provider',
         detail: 'missing_gemini_api_key',
+      };
+    }
+
+    if (!isValidHttpsEndpoint(this.endpoint)) {
+      return {
+        ok: false,
+        reason: 'provider_error',
+        detail: 'invalid_non_https_endpoint',
       };
     }
 
@@ -306,6 +327,7 @@ export class GeminiReadingClient {
           'x-goog-api-key': this.apiKey,
         },
         body: JSON.stringify(requestBody),
+        redirect: 'error',
         signal: controller.signal,
       });
 

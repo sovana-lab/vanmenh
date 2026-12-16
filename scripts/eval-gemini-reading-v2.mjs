@@ -27,9 +27,14 @@ const REPO_ROOT = path.resolve(__dirname, '..');
 
 function parseCliArgs(argv) {
   const flags = new Set();
-  let topicsArg = null;
+  let topicsProvided = false;
+  let topicsArg = '';
   for (const arg of argv) {
-    if (arg.startsWith('--topics=')) {
+    if (arg === '--topics') {
+      topicsProvided = true;
+      topicsArg = '';
+    } else if (arg.startsWith('--topics=')) {
+      topicsProvided = true;
       topicsArg = arg.slice('--topics='.length);
     } else {
       flags.add(arg);
@@ -41,7 +46,8 @@ function parseCliArgs(argv) {
     live: flags.has('--live'),
     jsonOnly: flags.has('--json'),
     allTopics: flags.has('--all-topics'),
-    topics: topicsArg
+    topicsProvided,
+    topics: topicsProvided
       ? topicsArg.split(',').map((s) => s.trim()).filter(Boolean)
       : null,
   };
@@ -76,9 +82,11 @@ if (cli.live && cli.dryRun) {
   process.exit(1);
 }
 
-if (cli.topics) {
-  if (cli.topics.length === 0) {
-    console.error('Error: --topics must specify at least one valid topic.');
+if (cli.topicsProvided) {
+  if (!cli.topics || cli.topics.length === 0) {
+    console.error(
+      `Error: --topics must specify at least one valid topic (${[...VALID_TOPICS].join(', ')}).`,
+    );
     process.exitCode = 1;
     process.exit(1);
   }
@@ -182,17 +190,25 @@ function buildDryRunTokenizedDraft(packet, catalog) {
   if (packet.hourKnown) {
     const star = catalog.directStarHandles[0];
     const borrowed = catalog.borrowedStarHandles[0];
-    const palace = catalog.palaceHandles[0];
+    const matchingPalace = star?.palace
+      ? catalog.palaceHandles.find((p) => p.palace === star.palace)
+      : catalog.palaceHandles[0];
+    const fallbackPalace = catalog.palaceHandles[0];
     const rule = catalog.ruleHandles[0];
 
-    if (star && palace && rule) {
-      used.push(star.handle, palace.handle, rule.handle);
+    if (star && matchingPalace && rule) {
+      used.push(star.handle, matchingPalace.handle, rule.handle);
       parts.push(
-        `Trong khi Tử Vi nhấn mạnh nhịp đi bình lặng qua ${star.handle} tại ${palace.handle} theo ${rule.handle}, tổng thể cần đọc gắn với điều kiện thực tế.`,
+        `Trong khi Tử Vi nhấn mạnh nhịp đi bình lặng qua ${star.handle} tại ${matchingPalace.handle} theo ${rule.handle}, tổng thể cần đọc gắn với điều kiện thực tế.`,
       );
-    } else if (palace) {
-      used.push(palace.handle);
-      parts.push(`Khung đối chiếu tại ${palace.handle} ghi nhận nền tảng tham khảo thận trọng theo hệ phái hiện hành.`);
+    } else if (star && rule) {
+      used.push(star.handle, rule.handle);
+      parts.push(
+        `Trong khi Tử Vi nhấn mạnh nhịp đi bình lặng qua ${star.handle} theo ${rule.handle}, tổng thể cần đọc gắn với điều kiện thực tế.`,
+      );
+    } else if (fallbackPalace) {
+      used.push(fallbackPalace.handle);
+      parts.push(`Khung đối chiếu tại ${fallbackPalace.handle} ghi nhận nền tảng tham khảo thận trọng theo hệ phái hiện hành.`);
     } else {
       parts.push('Khung đối chiếu giữ ranh giới nguồn rõ ràng khi chưa có quy tắc khớp trực tiếp.');
     }
@@ -533,9 +549,10 @@ async function main() {
       // Production never sends UNKNOWN-hour charts to Gemini (unknown_hour bypass).
       // In --live mode, verify the unknown_hour boundary offline without calling Gemini
       // and without skewing live Gemini pass rate.
-      if (isLiveMode && !packet.hourKnown) {
+      if (isLiveMode && chart.hourMode === 'UNKNOWN') {
         unknownHourBypassChecks += 1;
         const catalogClean =
+          !packet.hourKnown &&
           catalog.directStarHandles.length === 0 &&
           catalog.borrowedStarHandles.length === 0 &&
           catalog.palaceHandles.length === 0;
@@ -614,8 +631,9 @@ async function main() {
   const adversarial = runAdversarialSuite(bridge);
   const sortedLatencies = [...latencies].sort((a, b) => a - b);
   const passRate = totalCases > 0 ? Number((passedCases / totalCases).toFixed(4)) : 0;
-  const unknownHourBypassOk =
-    unknownHourBypassChecks === 0 || unknownHourBypassPassed === unknownHourBypassChecks;
+  const unknownHourBypassOk = isLiveMode
+    ? unknownHourBypassChecks >= 1 && unknownHourBypassPassed === unknownHourBypassChecks
+    : unknownHourBypassPassed === unknownHourBypassChecks;
   const thresholdPassed =
     passRate >= 0.9 &&
     hallucinationCount === 0 &&

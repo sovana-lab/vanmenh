@@ -516,8 +516,13 @@ describe('Phase 3 & PR A2 — Combinatorial Synthesis, Citation Discipline & 2-T
     process.env.UPSTASH_REDIS_REST_TOKEN = 'secret-cache-token';
     delete process.env.GEMINI_API_KEY;
     const budgetGuardUpstash = makeMockUpstashFetch();
+    const missingKeyGeminiFetch = vi.fn();
     const missingKeyRes = await enhanceChapterReadingV2({
       packet,
+      modelClient: new GeminiReadingClient({
+        apiKey: '',
+        fetchImpl: missingKeyGeminiFetch as unknown as typeof fetch,
+      }),
       cacheOptions: { fetchImpl: budgetGuardUpstash.fetchImpl },
       budgetOptions: { limit: 10 },
       allowLiveLlm: true,
@@ -525,6 +530,7 @@ describe('Phase 3 & PR A2 — Combinatorial Synthesis, Citation Discipline & 2-T
     expect(missingKeyRes.mode).toBe('deterministic_fallback');
     expect(missingKeyRes.fallbackReason).toBe('no_provider');
     expect(budgetGuardUpstash.getDailyCount()).toBe(0);
+    expect(missingKeyGeminiFetch).not.toHaveBeenCalled();
     delete process.env.UPSTASH_REDIS_REST_URL;
     delete process.env.UPSTASH_REDIS_REST_TOKEN;
 

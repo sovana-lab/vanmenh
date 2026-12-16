@@ -140,9 +140,10 @@ const SAFE_BORROWED_NEGATION_RE =
 const RESIDENCY_VERB_ALT =
   '(?:đóng\\s+(?:tại|ở)|cư\\s+(?:tại|ở|trực\\s+tiếp)|tọa\\s+(?:thủ(?:\\s+(?:tại|ở))?|tại|ở)|an\\s+(?:tại|ở)|chính\\s+cư(?:\\s+(?:tại|ở))?|đơn\\s+thủ(?:\\s+(?:tại|ở))?|đồng\\s+cung)';
 const DIRECT_STAR_RESIDENCY_ALT =
-  '(?:đóng\\s+(?:tại|ở)|cư\\s+(?:tại|ở|trực\\s+tiếp)|tọa\\s+(?:thủ(?:\\s+(?:tại|ở))?|tại|ở)|an\\s+(?:tại|ở)|chính\\s+cư(?:\\s+(?:tại|ở))?|đơn\\s+thủ(?:\\s+(?:tại|ở))?)';
+  '(?:đóng\\s+(?:tại|ở)|cư\\s+(?:tại|ở|trực\\s+tiếp)|tọa\\s+(?:thủ(?:\\s+(?:tại|ở))?|tại|ở)|an\\s+(?:tại|ở)|chính\\s+cư(?:\\s+(?:tại|ở))?|đơn\\s+thủ(?:\\s+(?:tại|ở))?|tại|ở)';
 const DIRECT_STAR_RESIDENCY_SHORT_ALT =
   '(?:đóng|cư|tọa\\s+(?:thủ|tại|ở)|an|chính\\s+cư|đơn\\s+thủ)';
+const TAN_BIEN_ATTRIBUTION_RE = /tân\s+biên/i;
 
 const UNKNOWN_HOUR_FORBIDDEN_RE = new RegExp(
   `(?:(?:Đại\\s+hạn|Tiểu\\s+hạn|Lưu\\s+niên\\s+(?:tại|đóng|cư|nhập))|giờ\\s+(?:${ALL_BRANCHES_ALT})(?![\\p{L}])|cung\\s+(?:${CANONICAL_PALACES.map(escapeRegExp).join('|')})(?![\\p{L}]))`,
@@ -281,7 +282,7 @@ function stripSafeSystemMentions(text: string): string {
 }
 
 function scanBareEntities(text: string, fieldLabel: string, violations: string[]): void {
-  const withoutValidTokens = text.replace(VALID_TOKEN_GLOBAL_RE, ' ');
+  const withoutValidTokens = text.replace(VALID_TOKEN_GLOBAL_RE, ' ').replace(/\s+/g, ' ');
   const cleaned = stripSafeSystemMentions(withoutValidTokens);
 
   for (const { name, re } of MAJOR_STAR_PATTERNS) {
@@ -551,11 +552,11 @@ export function verifyAndHydrateReadingDraftV2(
       if (!palaceEntry.palace || palaceEntry.palace === directEntry.palace) continue;
       const escapedPalace = escapeRegExp(palaceEntry.handle);
       const starToWrongPalaceRe = new RegExp(
-        `${escapedStar}[^.;]{0,20}${DIRECT_STAR_RESIDENCY_ALT}[^.;]{0,15}${escapedPalace}`,
+        `${escapedStar}[^.,;:\\n]{0,20}${DIRECT_STAR_RESIDENCY_ALT}[^.,;:\\n]{0,15}${escapedPalace}`,
         'iu',
       );
       const wrongPalaceHasStarRe = new RegExp(
-        `(?:tại|ở)\\s+${escapedPalace}[^.;]{0,15}(?:có\\s+)?${escapedStar}[^.;]{0,20}${DIRECT_STAR_RESIDENCY_SHORT_ALT}`,
+        `(?:tại|ở)\\s+${escapedPalace}[^.,;:\\n]{0,15}(?:có\\s+${escapedStar}|${escapedStar}[^.,;:\\n]{0,20}${DIRECT_STAR_RESIDENCY_SHORT_ALT})`,
         'iu',
       );
       for (const [fieldLabel, text] of textFields) {
@@ -570,13 +571,21 @@ export function verifyAndHydrateReadingDraftV2(
 
   for (const borrowedEntry of catalog.borrowedStarHandles) {
     const escapedHandle = escapeRegExp(borrowedEntry.handle);
-    const afterRe = new RegExp(`${escapedHandle}[^.;]{0,35}${RESIDENCY_VERB_ALT}`, 'iu');
-    const beforeRe = new RegExp(`${RESIDENCY_VERB_ALT}[^.;]{0,35}${escapedHandle}`, 'iu');
+    const afterRe = new RegExp(`${escapedHandle}[^.,;:\\n]{0,35}${RESIDENCY_VERB_ALT}`, 'iu');
+    const beforeRe = new RegExp(`${RESIDENCY_VERB_ALT}[^.,;:\\n]{0,35}${escapedHandle}`, 'iu');
 
     for (const [fieldLabel, text] of textFields) {
       const cleanedNeg = text.replace(SAFE_BORROWED_NEGATION_RE, ' ');
       if (afterRe.test(cleanedNeg) || beforeRe.test(cleanedNeg)) {
         violations.push(`${fieldLabel}:borrowed_star_promoted:${borrowedEntry.handle}`);
+      }
+    }
+  }
+
+  if (draft.declaredPolarity === 'bazi_only') {
+    for (const [fieldLabel, text] of textFields) {
+      if (TAN_BIEN_ATTRIBUTION_RE.test(text)) {
+        violations.push(`${fieldLabel}:bazi_only_tan_bien_attribution_forbidden`);
       }
     }
   }
