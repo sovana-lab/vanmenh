@@ -442,6 +442,13 @@ async function main() {
 
       // 4. Switch to Tier 2 (Toàn bàn 12 cung)
       await (vp.isMobile ? page.getByTestId('studio-mobile-nav').getByRole('tab', { name: /12 Cung/i }) : page.getByTestId('studio-tier-board-btn')).click();
+      if (vp.isMobile) {
+        // Gen-8 Mobile 12b: defaults to readable Thẻ Cung deck, then user can switch to horizontally scrollable Lưới 4×4
+        await page.waitForSelector('.vm-mobile-deck-visible', { timeout: 10000 });
+        await assertNoOverflow(page, `${vp.name}:tier2-cards`);
+        await assertNoCriticalAxe(page, `${vp.name}:tier2-cards`);
+        await page.getByTestId('laso-mobile-control-strip').getByRole('button', { name: 'Lưới 4×4' }).click();
+      }
       await page.waitForSelector('[data-testid="astrolabe-grid"]', { timeout: 10000 });
       const toggle105 = page.locator('[data-testid="toggle-all-stars-btn"]');
       assert.equal(await toggle105.getAttribute('aria-pressed'), 'false', `${vp.name}: 105-star toggle must default OFF`);

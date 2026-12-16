@@ -497,13 +497,13 @@ export function StudioShell({
               {toolsList}
             </Popover>}
 
-            {/* Sacred Audio Popover (Desktop + Mobile) — compact icon trigger matching Theme toggle */}
+            {/* Sacred Audio Popover (Desktop + Mobile) — uniform compact icon trigger matching Theme & Utility */}
             <SacredAudioPopover
               audioPlaying={Boolean(audioPlaying)}
               onToggleAudio={onToggleAudio ?? (() => {})}
               userElement={userElement ?? null}
               triggerVariant="header"
-              className="h-11! w-11! p-0! rounded-lg! [&_.vm-header-desktop-only]:hidden [&_.vm-eq-bars]:hidden"
+              className="h-11! w-11! min-h-[44px] min-w-[44px] p-0! rounded-md! border border-transparent hover:border-[var(--border-fine)] hover:bg-[var(--bg-recessed)] [&_.vm-header-desktop-only]:hidden [&_.vm-eq-bars]:hidden"
             />
 
             {/* Quick Theme Toggle */}
@@ -518,7 +518,7 @@ export function StudioShell({
               }
               title={theme === 'hoang-giay' ? 'Chuyển sang Sơn Mài (Tối)' : 'Chuyển sang Hoàng Giấy (Sáng)'}
               onClick={onToggleTheme}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-transparent text-[var(--ink-secondary)] hover:border-[var(--border-fine)] hover:bg-[var(--bg-surface)] hover:text-[var(--ink-deep)] cursor-pointer"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-transparent bg-transparent text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-fine)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
             >
               {theme === 'hoang-giay' ? <Moon size={17} aria-hidden="true" /> : <Sun size={17} aria-hidden="true" />}
             </button>
@@ -531,7 +531,12 @@ export function StudioShell({
                   data-testid="studio-utility-menu-btn"
                   aria-label="Mở menu tùy chỉnh và tiện ích"
                   title="Tùy chỉnh & Tiện ích"
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] text-[var(--ink-deep)] hover:border-[var(--border-strong)] cursor-pointer"
+                  className={cn(
+                    'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border transition-colors cursor-pointer',
+                    utilityMenuOpen
+                      ? 'border-[var(--border-fine)] bg-[var(--bg-recessed)] text-[var(--ink-deep)]'
+                      : 'border-transparent bg-transparent text-[var(--ink-secondary)] hover:border-[var(--border-fine)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)]',
+                  )}
                 >
                   <SlidersHorizontal size={16} aria-hidden="true" />
                 </button>

@@ -26,6 +26,7 @@ export const GRID_POS_BY_BRANCH: readonly [number, number][] = [
 ] as const;
 
 export const CANONICAL_MOBILE_GRID_WIDTH = 760;
+export const MOBILE_MIN_GRID_WIDTH = 680;
 
 // Lục Hợp / Nhị Hợp pairs (Tý↔Sửu, Dần↔Hợi, Mão↔Tuất, Thìn↔Dậu, Tỵ↔Thân, Ngọ↔Mùi)
 export const NHI_HOP_BY_BRANCH = [1, 0, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2] as const;
@@ -153,12 +154,12 @@ export interface CellBridgeAnchor {
 
 export function getCellBridgeAnchor(pairFirstBranch: number): CellBridgeAnchor {
   switch (pairFirstBranch) {
-    case 0: // Tý (3,4) & Sửu (2,4) -> true vertical midpoint clear of header/footer & Thiên Bàn border
+    case 0: // Tý (3,4) & Sửu (2,4) -> outer bottom of vertical seam, clear of Thiên Bàn bottom border
       return {
         hostBranch: 1,
         neighborBranch: 0,
         orientation: 'vertical',
-        style: { right: 0, top: '50%', transform: 'translate(50%, -50%)' },
+        style: { right: 0, bottom: '8px', transform: 'translate(50%, 0)' },
       };
     case 2: // Dần (1,4) & Mão (1,3) -> centered cleanly on horizontal border seam between Mão & Dần
       return {
@@ -174,12 +175,12 @@ export function getCellBridgeAnchor(pairFirstBranch: number): CellBridgeAnchor {
         orientation: 'horizontal',
         style: { left: '50%', bottom: 0, transform: 'translate(-50%, 50%)' },
       };
-    case 6: // Ngọ (2,1) & Mùi (3,1) -> true vertical midpoint clear of header/footer & Thiên Bàn top border
+    case 6: // Ngọ (2,1) & Mùi (3,1) -> outer top of vertical seam, never overhangs Thiên Bàn top border
       return {
         hostBranch: 6,
         neighborBranch: 7,
         orientation: 'vertical',
-        style: { right: 0, top: '50%', transform: 'translate(50%, -50%)' },
+        style: { right: 0, top: '8px', transform: 'translate(50%, 0)' },
       };
     case 8: // Thân (4,1) & Dậu (4,2) -> centered cleanly on horizontal border seam between Thân & Dậu
       return {

@@ -248,6 +248,8 @@ export function PalaceCell({
           : isTamPhuong
             ? 'var(--astral-gold-soft)'
             : undefined,
+        paddingTop: hasSeamTop ? '22px' : undefined,
+        paddingBottom: hasSeamBottom ? '18px' : undefined,
       }}
       className={`laso-palace ${isSelected ? 'selected' : ''} ${palace.isMenh ? 'menh-palace' : ''} ${isActiveDaiHan && showDvMenhOverlay ? 'is-active-daihan' : ''} ${hasSeamBottom ? 'has-seam-bottom' : ''} ${hasSeamTop ? 'has-seam-top' : ''} ${hasSeamRight ? 'has-seam-right' : ''} ${hasSeamLeft ? 'has-seam-left' : ''}`}
       tabIndex={0}
@@ -295,7 +297,17 @@ export function PalaceCell({
         />
       )}
 
-      <div className="laso-palace-content">
+      <div
+        className="laso-palace-content"
+        style={
+          hasSeamRight || hasSeamLeft
+            ? {
+                paddingRight: hasSeamRight ? '28px' : undefined,
+                paddingLeft: hasSeamLeft ? '28px' : undefined,
+              }
+            : undefined
+        }
+      >
         <div>
           <div className="laso-palace-head">
             <span className={`laso-canchi laso-canchi-desktop ${isPhiTinh ? 'is-phi-stem' : ''}`}>
@@ -595,6 +607,8 @@ export function PalaceCell({
       {/* Tuần / Triệt Seam Bridges (zIndex 6 above SVG sightlines and Thiên Bàn text; desktop/full-grid only) */}
       {sameTuanTriet && tuanBridgeAnchor.hostBranch === palace.branchIndex && (
         <div
+          data-seam-kind="both"
+          data-seam-orientation={tuanBridgeAnchor.orientation}
           className={`laso-seam-bridge ${tuanBridgeAnchor.orientation === 'vertical' ? 'is-vertical-seam' : 'is-horizontal-seam'}`}
           style={{
             position: 'absolute',
@@ -608,6 +622,8 @@ export function PalaceCell({
       )}
       {!sameTuanTriet && tuanBridgeAnchor.hostBranch === palace.branchIndex && (
         <div
+          data-seam-kind="tuan"
+          data-seam-orientation={tuanBridgeAnchor.orientation}
           className={`laso-seam-bridge ${tuanBridgeAnchor.orientation === 'vertical' ? 'is-vertical-seam' : 'is-horizontal-seam'}`}
           style={{
             position: 'absolute',
@@ -621,6 +637,8 @@ export function PalaceCell({
       )}
       {!sameTuanTriet && trietBridgeAnchor.hostBranch === palace.branchIndex && (
         <div
+          data-seam-kind="triet"
+          data-seam-orientation={trietBridgeAnchor.orientation}
           className={`laso-seam-bridge ${trietBridgeAnchor.orientation === 'vertical' ? 'is-vertical-seam' : 'is-horizontal-seam'}`}
           style={{
             position: 'absolute',

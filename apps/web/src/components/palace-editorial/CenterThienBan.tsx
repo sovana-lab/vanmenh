@@ -134,90 +134,130 @@ export function CenterThienBan({
             <h3 className="laso-center-title min-w-0 break-words leading-tight">
               {profileName?.trim() || 'Lá Số Cá Nhân'}
             </h3>
-            <div className="mono laso-center-subtitle min-w-0 break-words leading-tight">
-              {sheet.yinYangLabelVi ?? (gender === 'male' ? 'Nam Mạng' : 'Nữ Mạng')}
-              {sheet.amDuongLyVi ? ` (${sheet.amDuongLyVi})` : ''}
-              {temporal ? ` · Năm ${temporal.pillars.lunarYearPillar.labelVi}` : ''} ·{' '}
-              {sheet.napAmVi} · <strong>{sheet.cucNameVi}</strong>
-              {sheet.menhCucRelationVi ? ` (${sheet.menhCucRelationVi})` : ''}
+            <div className="mono laso-center-subtitle min-w-0 break-words text-[13px] leading-snug">
+              <span className="text-[13px] leading-[1.35]" style={{ fontSize: '13px', lineHeight: 1.35 }}>
+                {sheet.yinYangLabelVi ?? (gender === 'male' ? 'Nam Mạng' : 'Nữ Mạng')}
+                {sheet.amDuongLyVi ? ` (${sheet.amDuongLyVi})` : ''}
+                {temporal ? ` · Năm ${temporal.pillars.lunarYearPillar.labelVi}` : ''} ·{' '}
+                {sheet.napAmVi} · <strong>{sheet.cucNameVi}</strong>
+                {sheet.menhCucRelationVi ? ` (${sheet.menhCucRelationVi})` : ''}
+              </span>
             </div>
           </div>
 
-          <dl className="laso-center-desktop-dl min-w-0">
+          <dl className="laso-center-desktop-dl min-w-0 text-[13px]">
             {temporal && (
               <div>
-                <dt>Dương lịch:</dt>
-                <dd className="mono">
-                  {birth?.solarDate}
-                </dd>
-              </div>
-            )}
-            {temporal && (
-              <div>
-                <dt>{birth?.solarClock ? 'Giờ MT thật:' : 'Giờ sinh:'}</dt>
-                <dd className="mono laso-center-dd-highlight">
-                  {birth?.solarClock ?? birthHour.label}
-                </dd>
-              </div>
-            )}
-            {temporal && (
-              <div>
-                <dt>
-                  Âm lịch ({formatCalendarModeVi(temporal.lunarActive.calendarMode)}):
+                <dt className="text-[13px]">
+                  <span className="text-[13px] leading-[1.28]" style={{ fontSize: '13px', lineHeight: 1.28 }}>
+                    Dương lịch:
+                  </span>
                 </dt>
-                <dd className="mono">
-                  {temporal.lunarActive.lunarDay}/{temporal.lunarActive.lunarMonth}
-                  {temporal.lunarActive.isLeapMonth ? ' (Nhuận)' : ''}/{temporal.lunarActive.lunarYear}
+                <dd className="mono text-[13px]">
+                  <span className="text-[13px] leading-[1.3]" style={{ fontSize: '13px', lineHeight: 1.3 }}>
+                    {birth?.solarDate}
+                  </span>
                 </dd>
               </div>
             )}
             {temporal && (
               <div>
-                <dt>Tọa độ:</dt>
-                <dd className="mono">
-                  {temporal.location.lat.toFixed(3)}°N, {temporal.location.lon.toFixed(3)}°E
+                <dt className="text-[13px]">
+                  <span className="text-[13px] leading-[1.28]" style={{ fontSize: '13px', lineHeight: 1.28 }}>
+                    {birth?.solarClock ? 'Giờ MT thật:' : 'Giờ sinh:'}
+                  </span>
+                </dt>
+                <dd className="mono laso-center-dd-highlight text-[13px]">
+                  <span className="text-[13px] leading-[1.3]" style={{ fontSize: '13px', lineHeight: 1.3 }}>
+                    {birth?.solarClock ?? birthHour.label}
+                  </span>
+                </dd>
+              </div>
+            )}
+            {temporal && (
+              <div>
+                <dt className="text-[13px]">
+                  <span className="text-[13px] leading-[1.28]" style={{ fontSize: '13px', lineHeight: 1.28 }}>
+                    Âm lịch ({formatCalendarModeVi(temporal.lunarActive.calendarMode)}):
+                  </span>
+                </dt>
+                <dd className="mono text-[13px]">
+                  <span className="text-[13px] leading-[1.3]" style={{ fontSize: '13px', lineHeight: 1.3 }}>
+                    {temporal.lunarActive.lunarDay}/{temporal.lunarActive.lunarMonth}
+                    {temporal.lunarActive.isLeapMonth ? ' (Nhuận)' : ''}/{temporal.lunarActive.lunarYear}
+                  </span>
+                </dd>
+              </div>
+            )}
+            {temporal && (
+              <div>
+                <dt className="text-[13px]">
+                  <span className="text-[13px] leading-[1.28]" style={{ fontSize: '13px', lineHeight: 1.28 }}>
+                    Tọa độ:
+                  </span>
+                </dt>
+                <dd className="mono text-[13px]">
+                  <span className="text-[13px] leading-[1.3]" style={{ fontSize: '13px', lineHeight: 1.3 }}>
+                    {temporal.location.lat.toFixed(3)}°N, {temporal.location.lon.toFixed(3)}°E
+                  </span>
                 </dd>
               </div>
             )}
             <div>
-              <dt>
-                Mệnh / Thân Chủ{isPhiTinh && sheet.laiNhanCung ? ' / Lai Nhân' : ''}:
+              <dt className="text-[13px]">
+                <span className="text-[13px] leading-[1.28]" style={{ fontSize: '13px', lineHeight: 1.28 }}>
+                  Mệnh / Thân Chủ{isPhiTinh && sheet.laiNhanCung ? ' / Lai Nhân' : ''}:
+                </span>
               </dt>
-              <dd>
-                {sheet.menhChu} · {sheet.thanChu}
-                {isPhiTinh && sheet.laiNhanCung
-                  ? ` · ${sheet.laiNhanCung.primaryPalaceName} (${sheet.laiNhanCung.stemVi[0]}.${sheet.laiNhanCung.primaryBranchVi})`
-                  : ''}
+              <dd className="text-[13px]">
+                <span className="text-[13px] leading-[1.3]" style={{ fontSize: '13px', lineHeight: 1.3 }}>
+                  {sheet.menhChu} · {sheet.thanChu}
+                  {isPhiTinh && sheet.laiNhanCung
+                    ? ` · ${sheet.laiNhanCung.primaryPalaceName} (${sheet.laiNhanCung.stemVi[0]}.${sheet.laiNhanCung.primaryBranchVi})`
+                    : ''}
+                </span>
               </dd>
             </div>
             {temporal && (
               <div>
-                <dt>Tứ Trụ Bát Tự:</dt>
-                <dd className="mono">
-                  {temporal.pillars.baziYearPillar.labelVi} · {temporal.pillars.baziMonthPillar.labelVi} ·{' '}
-                  {temporal.pillars.dayPillar.labelVi} · {temporal.pillars.hourPillar.labelVi}
+                <dt className="text-[13px]">
+                  <span className="text-[13px] leading-[1.28]" style={{ fontSize: '13px', lineHeight: 1.28 }}>
+                    Tứ Trụ Bát Tự:
+                  </span>
+                </dt>
+                <dd className="mono text-[13px]">
+                  <span className="text-[13px] leading-[1.3]" style={{ fontSize: '13px', lineHeight: 1.3 }}>
+                    {temporal.pillars.baziYearPillar.labelVi} · {temporal.pillars.baziMonthPillar.labelVi} ·{' '}
+                    {temporal.pillars.dayPillar.labelVi} · {temporal.pillars.hourPillar.labelVi}
+                  </span>
                 </dd>
               </div>
             )}
           </dl>
 
           {isPhiTinh && focusedPalace && focusedLocKyFlows.length > 0 && (
-            <div className="mono laso-center-phitinh-flows">
-              <strong>Lộc–Kỵ nhập/xung {focusedPalace.palaceName}:</strong>{' '}
-              {focusedLocKyFlows
-                .slice(0, 4)
-                .map((inc) => `${inc.fromPalaceName} (${inc.fromStemVi})→${inc.transform.replace('Hóa ', '')} (${inc.starName})`)
-                .join(' · ')}
+            <div className="mono laso-center-phitinh-flows text-[13px]">
+              <span className="text-[13px] leading-[1.3]" style={{ fontSize: '13px', lineHeight: 1.3 }}>
+                <strong>Lộc–Kỵ nhập/xung {focusedPalace.palaceName}:</strong>{' '}
+                {focusedLocKyFlows
+                  .slice(0, 4)
+                  .map((inc) => `${inc.fromPalaceName} (${inc.fromStemVi})→${inc.transform.replace('Hóa ', '')} (${inc.starName})`)
+                  .join(' · ')}
+              </span>
             </div>
           )}
 
-          <div className="mono laso-center-desktop-foot">
-            <span>
+          <div className="mono laso-center-desktop-foot text-[13px]">
+            <span className="text-[13px] leading-[1.3]" style={{ fontSize: '13px', lineHeight: 1.3 }}>
               {showScholarlyXRay && chartSha256
                 ? `SHA-256: ${chartSha256.slice(0, 16)}…`
                 : `Lưu Niên ${effectiveTargetYear} · ${sheet.luuNienSummary?.yearCanChiVi ?? ''}`}
             </span>
-            {temporal && <span>Tiết khí: {temporal.solarTerm.termNameVi}</span>}
+            {temporal && (
+              <span className="text-[13px] leading-[1.3]" style={{ fontSize: '13px', lineHeight: 1.3 }}>
+                Tiết khí: {temporal.solarTerm.termNameVi}
+              </span>
+            )}
           </div>
         </div>
       </div>

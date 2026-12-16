@@ -233,9 +233,9 @@ export function DayMasterStrengthGaugeSvg({
       }}
     >
       <div
-        className="mono"
+        className="mono text-[13px]"
         style={{
-          fontSize: '0.75rem',
+          fontSize: '0.8125rem',
           fontWeight: 700,
           letterSpacing: '0.06em',
           textTransform: 'uppercase',
@@ -391,9 +391,9 @@ export function FiveElementsPentagonSvg({
         }}
       >
         <span
-          className="mono"
+          className="mono text-[13px]"
           style={{
-            fontSize: '0.75rem',
+            fontSize: '0.8125rem',
             fontWeight: 700,
             letterSpacing: '0.06em',
             textTransform: 'uppercase',

@@ -513,7 +513,9 @@ export function ChartCustomizePopover({
               ? customizeOpen
                 ? 'border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)] px-2'
                 : 'border-[var(--hairline-subtle,var(--border-fine))] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)] px-2'
-              : 'gap-1 border-[var(--border-fine)] bg-[var(--bg-recessed)]/70 px-2 text-[var(--ink-deep)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-recessed)]',
+              : customizeOpen
+                ? 'gap-1 border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] px-2 text-[var(--astral-gold-ink)]'
+                : 'gap-1 border-transparent bg-transparent px-2 text-[var(--ink-secondary)] hover:border-[var(--border-fine)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)]',
           )}
         >
           <SlidersHorizontal size={14} aria-hidden="true" />
@@ -1023,10 +1025,10 @@ export function ChartToolbar({
                   aria-label={inspectorOpen ? 'Mở rộng toàn lá số (ẩn luận giải)' : 'Hiện lại ngăn luận giải'}
                   onClick={onToggleInspector}
                   className={cn(
-                    'inline-flex min-h-[44px] min-w-[44px] lg:min-h-[32px] lg:min-w-[32px] lg:h-8 items-center justify-center gap-1 rounded-md border text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap',
+                    'inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-md border text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap',
                     !inspectorOpen
                       ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] px-2 font-semibold text-[var(--vermilion-ink)]'
-                      : 'border-transparent bg-transparent lg:w-8 2xl:w-auto 2xl:px-2 text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)]',
+                      : 'border-transparent bg-transparent 2xl:w-auto 2xl:px-2 text-[var(--ink-secondary)] hover:border-[var(--border-fine)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)]',
                   )}
                 >
                   {inspectorOpen ? (
@@ -1052,7 +1054,7 @@ export function ChartToolbar({
                   type="button"
                   aria-label="Sửa thông tin lá số"
                   onClick={onEditProfile}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-transparent bg-transparent text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-transparent bg-transparent text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-fine)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
                 >
                   <Edit3 size={14} aria-hidden="true" />
                 </button>
@@ -1069,7 +1071,7 @@ export function ChartToolbar({
                   data-testid="toolbar-poster-btn"
                   aria-label="Lưu ảnh Poster"
                   onClick={onOpenPoster}
-                  className="hidden sm:inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-transparent bg-transparent text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
+                  className="hidden sm:inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-transparent bg-transparent text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-fine)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
                 >
                   <FileImage size={14} aria-hidden="true" />
                 </button>
@@ -1086,7 +1088,7 @@ export function ChartToolbar({
                   data-testid="toolbar-share-btn"
                   aria-label="Chia sẻ lá số"
                   onClick={onOpenShare}
-                  className="hidden sm:inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-transparent bg-transparent text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
+                  className="hidden sm:inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-transparent bg-transparent text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-fine)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
                 >
                   <Link2 size={14} aria-hidden="true" />
                 </button>

@@ -7,6 +7,7 @@ import type { LiuyaoJournalPanelProps } from '../LiuyaoJournalPanel';
 import {
   LIUYAO_SUMMARY_TAG_LABEL,
   buildPlainLiuyaoVerdict,
+  normalizeLiuyaoPunctuation,
 } from './baziLiuyaoLabels';
 import { LiuyaoScholarlyLinesTable } from './LiuyaoScholarlyLinesTable';
 import { LiuyaoZhouyiClassicCard } from './LiuyaoZhouyiClassicCard';
@@ -188,17 +189,18 @@ export function LiuyaoDivinationSection({
           )}
           <p className="vm-liuyao-verdict-row">
             <strong>Tên quẻ:</strong> {verdict.titleLine}
-            {liuyao.zhouyiClassic?.primary.coreThemeVi
-              ? ` — ${liuyao.zhouyiClassic.primary.coreThemeVi}.`
-              : ''}
           </p>
           <p className="vm-liuyao-verdict-row">
             <strong>Bản chất thời vận:</strong>{' '}
-            {liuyao.zhouyiClassic?.primary.modernInterpretationVi || verdict.natureLine}
+            {normalizeLiuyaoPunctuation(
+              liuyao.zhouyiClassic?.primary.modernInterpretationVi || verdict.natureLine,
+            )}
           </p>
           <p className="vm-liuyao-verdict-row">
             <strong>Gợi ý hành động:</strong>{' '}
-            {liuyao.zhouyiClassic?.primary.actionableAdviceVi || verdict.actionLine}
+            {normalizeLiuyaoPunctuation(
+              liuyao.zhouyiClassic?.primary.actionableAdviceVi || verdict.actionLine,
+            )}
           </p>
           {liuyao.dungThan && (
             <div

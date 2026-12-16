@@ -594,7 +594,7 @@ export function ReadingAudioPlayer({
       >
         <button
           type="button"
-          className="vm-audio-btn vm-audio-btn-primary min-h-[44px]"
+          className="vm-audio-btn vm-audio-btn-primary min-h-[44px] min-w-[44px]"
           onClick={handleTogglePlayPause}
           disabled={!hasSpeakableText && !isActive}
           aria-label={primaryAriaLabel}
@@ -611,7 +611,7 @@ export function ReadingAudioPlayer({
         {isActive && (
           <button
             type="button"
-            className="vm-audio-btn vm-audio-btn-stop min-h-[44px]"
+            className="vm-audio-btn vm-audio-btn-stop min-h-[44px] min-w-[44px]"
             onClick={handleStop}
             aria-label={`Dừng đọc — ${label}`}
             data-testid={testId ? `${testId}-stop` : undefined}
@@ -660,7 +660,7 @@ export function ReadingAudioPlayer({
 
           <button
             type="button"
-            className="vm-audio-btn vm-audio-btn-primary min-h-[44px]"
+            className="vm-audio-btn vm-audio-btn-primary min-h-[44px] min-w-[44px]"
             onClick={handleTogglePlayPause}
             disabled={!hasSpeakableText && !isActive}
             aria-label={primaryAriaLabel}
@@ -676,7 +676,7 @@ export function ReadingAudioPlayer({
 
           <button
             type="button"
-            className="vm-audio-btn vm-audio-btn-stop min-h-[44px]"
+            className="vm-audio-btn vm-audio-btn-stop min-h-[44px] min-w-[44px]"
             onClick={handleStop}
             disabled={!isActive}
             aria-label={`Dừng đọc — ${label}`}
@@ -687,9 +687,9 @@ export function ReadingAudioPlayer({
           </button>
         </div>
 
-        <div className="vm-audio-controls">
+        <div className="vm-audio-controls w-full sm:w-auto flex flex-col sm:flex-row flex-wrap items-start! sm:items-center! gap-y-1 sm:gap-y-0.5 sm:gap-x-2">
           <div
-            className="vm-audio-group vm-audio-voice-group"
+            className="vm-audio-group vm-audio-voice-group w-full sm:w-auto basis-full sm:basis-auto flex flex-wrap items-center gap-1"
             role="group"
             aria-label="Chọn giọng đọc"
           >
@@ -697,7 +697,7 @@ export function ReadingAudioPlayer({
               <button
                 key={option.value}
                 type="button"
-                className={`vm-audio-pill min-h-[44px]${voice === option.value ? ' is-selected' : ''}`}
+                className={`vm-audio-pill min-h-[44px] min-w-[44px] px-2.5! sm:px-2!${voice === option.value ? ' is-selected' : ''}`}
                 aria-pressed={voice === option.value}
                 onClick={() => handleVoiceChange(option.value)}
                 data-testid={testId ? `${testId}-voice-${option.value}` : undefined}
@@ -707,10 +707,10 @@ export function ReadingAudioPlayer({
             ))}
           </div>
 
-          <span aria-hidden="true" className="vm-audio-divider" />
+          <span aria-hidden="true" className="vm-audio-divider hidden! sm:inline-block!" />
 
           <div
-            className="vm-audio-group vm-audio-speed-group"
+            className="vm-audio-group vm-audio-speed-group w-full sm:w-auto basis-full sm:basis-auto flex flex-wrap items-center gap-1"
             role="group"
             aria-label="Chọn tốc độ đọc"
           >
@@ -718,7 +718,7 @@ export function ReadingAudioPlayer({
               <button
                 key={option.label}
                 type="button"
-                className={`vm-audio-pill min-h-[44px]${rate === option.value ? ' is-selected' : ''}`}
+                className={`vm-audio-pill min-h-[44px] min-w-[44px] px-2.5! sm:px-2!${rate === option.value ? ' is-selected' : ''}`}
                 aria-pressed={rate === option.value}
                 aria-label={`Tốc độ đọc ${option.label}`}
                 onClick={() => handleRateChange(option.value)}

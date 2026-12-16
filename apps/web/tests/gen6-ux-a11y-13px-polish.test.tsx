@@ -645,10 +645,11 @@ describe('Gen-6 UX, Accessibility & >= 13px Readability Polish Verification Suit
         expect(btn.className).not.toContain('rounded-lg');
       }
 
-      // Topic hint uses quiet left-rule hairline instead of boxed recessed banner
+      // Topic hint uses full-width quiet left-rule hairline instead of boxed recessed banner (Gen-8 Target 4: no narrow max-w-*)
       const hint = screen.getByTestId('expert-qa-topic-hint');
       expect(hint.className).toContain('border-l-2');
-      expect(hint.className).toContain('max-w-[62ch]');
+      expect(hint.className).toContain('w-full');
+      expect(hint.className).not.toMatch(/\bmax-w-/);
       expect(hint.className).not.toContain('bg-[var(--bg-recessed)]');
 
       // Suggested question button uses open hairline row instead of boxed card pill

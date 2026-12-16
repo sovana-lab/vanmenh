@@ -7,6 +7,9 @@ const SIGHTLINE_DURATION_S = 0.22;
 const VERTEX_ANCHOR_RADIUS_PX = 3.6;
 const VERTEX_ANCHOR_DIAMETER_PX = VERTEX_ANCHOR_RADIUS_PX * 2;
 const HOANG_GIAY_STROKE_OPACITY_BOOST = 0.08;
+// Gen-8 Thiên Bàn legibility cap: keep Tam Phương Tứ Chính SVG sightlines subtly <= 0.35
+// over courtyard text in both Sơn Mài dark and Hoàng Giấy light themes.
+const SIGHTLINE_MAX_LAYER_OPACITY = 0.34;
 
 // Gen-5 Hoàng Giấy daylight polish: deepen light-mode sightline stroke opacities by +0.08
 // relative to app.css base tokens (0.48 / 0.32 / 0.66 / 0.52) while keeping CSS var() bindings intact.
@@ -119,6 +122,7 @@ export function PalaceSightlineOverlay({
             data-testid="laso-sightlines"
             data-reduced-motion={reduceMotion ? 'true' : 'false'}
             data-phi-tinh={isPhiTinh ? 'true' : 'false'}
+            data-sightline-opacity={String(SIGHTLINE_MAX_LAYER_OPACITY)}
             viewBox="0 0 400 400"
             preserveAspectRatio="none"
             aria-hidden="true"
@@ -130,6 +134,7 @@ export function PalaceSightlineOverlay({
               height: '100%',
               pointerEvents: 'none',
               zIndex: 3,
+              opacity: SIGHTLINE_MAX_LAYER_OPACITY,
             }}
           >
             <g

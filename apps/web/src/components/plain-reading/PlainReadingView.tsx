@@ -1209,47 +1209,56 @@ export function PlainReadingView(props: PlainReadingViewProps) {
           testId="reading-audio-full"
         />
 
-        <section
-          data-testid="plain-summary-card"
-          aria-label="Tóm lược điểm nổi bật"
-          className="vm-summary-card space-y-3"
-        >
-          {takeaways.length > 0 && (
-            <div className="space-y-2.5">
-              <p className="m-0 text-[13px] font-semibold uppercase tracking-[0.08em] text-[var(--vermilion-ink)]">
-                Tóm lược {takeaways.length} ý chính
-              </p>
-              <ol
-                aria-label="Điểm nổi bật"
-                data-testid="plain-hero-takeaways"
-                className="m-0 list-none space-y-2.5 p-0"
-              >
-                {takeaways.map((point, index) => (
-                  <li key={`${index}-${point}`} className="flex items-baseline gap-3">
-                    <span
-                      aria-hidden="true"
-                      className="mono shrink-0 whitespace-nowrap text-[13px] font-semibold text-[var(--astral-gold-ink)]"
-                    >
-                      0{index + 1}
-                    </span>
-                    <span className="vm-plain-prose text-[var(--ink-secondary)]">{point}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          )}
+        {takeaways.length > 0 && (
+          <section
+            data-testid="plain-summary-card"
+            aria-label="Tóm lược điểm nổi bật"
+            className="vm-summary-card border-l-2 border-l-[var(--vermilion-anchor)] space-y-2.5"
+          >
+            <p className="m-0 text-[13px] font-semibold uppercase tracking-[0.08em] text-[var(--vermilion-ink)]">
+              Tóm lược {takeaways.length} ý chính
+            </p>
+            <ol
+              aria-label="Điểm nổi bật"
+              data-testid="plain-hero-takeaways"
+              className="m-0 list-none space-y-2.5 p-0"
+            >
+              {takeaways.map((point, index) => (
+                <li key={`${index}-${point}`} className="flex items-baseline gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="mono shrink-0 whitespace-nowrap text-[13px] font-semibold text-[var(--astral-gold-ink)]"
+                  >
+                    0{index + 1}
+                  </span>
+                  <span className="vm-plain-prose text-[var(--ink-secondary)]">{point}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
 
-          <div className="vm-summary-actions flex flex-wrap items-center gap-x-5 gap-y-1">
-            <button type="button" onClick={() => onOpenBoard()} className="vm-plain-link">
-              <Grid2X2 size={16} aria-hidden="true" />
-              <span>Mở Toàn bàn 12 cung</span>
-            </button>
-            <button type="button" onClick={onOpenBaziLiuyao} className="vm-plain-link">
-              <Layers size={16} aria-hidden="true" />
-              <span>Xem Bát Tự</span>
-            </button>
-          </div>
-        </section>
+        <div
+          data-testid="plain-summary-actions"
+          className="vm-summary-actions mt-4 flex flex-wrap items-center gap-x-5 gap-y-2"
+        >
+          <button
+            type="button"
+            onClick={() => onOpenBoard()}
+            className="vm-plain-link min-h-[44px] min-w-[44px]"
+          >
+            <Grid2X2 size={16} aria-hidden="true" />
+            <span>Mở Toàn bàn 12 cung</span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenBaziLiuyao}
+            className="vm-plain-link min-h-[44px] min-w-[44px]"
+          >
+            <Layers size={16} aria-hidden="true" />
+            <span>Xem Bát Tự</span>
+          </button>
+        </div>
       </div>
 
       {(doc.siloBoundaryNoteVi || doc.silo !== 'nam-phai') && (

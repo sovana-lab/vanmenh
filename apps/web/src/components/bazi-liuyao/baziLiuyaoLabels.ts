@@ -53,6 +53,10 @@ export const LIUYAO_SUMMARY_TAG_LABEL: Record<string, string> = {
   TINH_QUAI: 'Quẻ Tĩnh',
 };
 
+export function normalizeLiuyaoPunctuation(text: string): string {
+  return text.replace(/\)\.\s*—/g, ') —').replace(/([^.])\.\.$/g, '$1.');
+}
+
 export function buildPlainLiuyaoVerdict(liuyao: WebLiuyaoViewModel, topic: string): {
   titleLine: string;
   natureLine: string;
@@ -62,9 +66,13 @@ export function buildPlainLiuyaoVerdict(liuyao: WebLiuyaoViewModel, topic: strin
   const theLine = liuyao.linesBottomToTop.find((ln) => ln.isThe);
   const ungLine = liuyao.linesBottomToTop.find((ln) => ln.isUng);
 
-  const titleLine = liuyao.transformedNameVi
-    ? `Quẻ ${liuyao.primaryNameVi} chuyển biến sang ${liuyao.transformedNameVi} (họ ${liuyao.primaryHouseVi}).`
-    : `Quẻ ${liuyao.primaryNameVi} — Quẻ Tĩnh (họ ${liuyao.primaryHouseVi}).`;
+  const baseTitle = liuyao.transformedNameVi
+    ? `Quẻ ${liuyao.primaryNameVi} chuyển biến sang ${liuyao.transformedNameVi} (họ ${liuyao.primaryHouseVi})`
+    : `Quẻ ${liuyao.primaryNameVi} — Quẻ Tĩnh (họ ${liuyao.primaryHouseVi})`;
+  const coreTheme = liuyao.zhouyiClassic?.primary.coreThemeVi?.trim();
+  const titleLine = normalizeLiuyaoPunctuation(
+    coreTheme ? `${baseTitle} — ${coreTheme.replace(/\.+$/, '')}.` : `${baseTitle}.`,
+  );
 
   const theDesc = theLine ? `${theLine.relativeVi} (hành ${theLine.elementVi})` : 'bản thân người hỏi';
   const ungDesc = ungLine ? `${ungLine.relativeVi} (hành ${ungLine.elementVi})` : 'hoàn cảnh bên ngoài';
