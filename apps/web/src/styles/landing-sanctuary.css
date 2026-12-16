@@ -1,7 +1,181 @@
 /* ==========================================================================
    VẬN MỆNH — Khâm Thiên Giám Editorial Sanctuary Stylesheet
    Dual-theme (Hoàng Giấy light & Sơn Mài dark), WCAG AA >= 4.5:1,
-   zero backdrop-filter (< 1024px Helio P35 safe), 44x44px touch target floor.
+   zero backdrop-filter (< 1024px Helio P35 safe), 44x44px touch target floor,
+   single-row 52px header across 360px–1440px, flat editorial hierarchy.
+   ========================================================================== */
+
+/* ==========================================================================
+   0. Single-Row Ceremonial Landing Header (52px, 360px–1440px)
+   ========================================================================== */
+
+.vm-landing-header {
+  background: var(--bg-canvas);
+  border-bottom: 1px solid var(--border-fine);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.vm-landing-header .vm-clean-header-inner {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 52px;
+  height: 52px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 4px 1rem;
+}
+
+.vm-landing-header .vm-brand {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.vm-landing-header .vm-brand .vm-topic-seal {
+  width: 30px;
+  height: 30px;
+  font-size: 0.95rem;
+  box-shadow: var(--brand-mark-glow);
+}
+
+.vm-landing-header .vm-brand .vm-brand-title {
+  font-size: 1.06rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  letter-spacing: 0.03em;
+}
+
+.vm-landing-header .vm-clean-header-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  width: auto;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.vm-landing-header .vm-header-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.55rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.vm-landing-header .vm-header-action-btn:hover:not(:disabled) {
+  background: var(--bg-recessed);
+  border-color: var(--border-fine);
+  color: var(--ink-deep);
+}
+
+/* Quiet, dignified compact icon trigger for SacredAudioPopover */
+.vm-landing-header .vm-landing-audio-trigger {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  gap: 0.3rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-secondary);
+}
+
+.vm-landing-header .vm-landing-audio-trigger .vm-header-desktop-only {
+  display: none;
+}
+
+.vm-landing-header .vm-landing-audio-trigger:hover:not(:disabled) {
+  background: var(--bg-recessed);
+  border-color: var(--border-fine);
+  color: var(--ink-deep);
+}
+
+.vm-landing-header .vm-landing-audio-trigger.vm-btn-ink {
+  padding-inline: 0.5rem;
+  border-color: var(--astral-gold-border);
+  background: var(--astral-gold-soft);
+  color: var(--astral-gold-ink);
+}
+
+@media (max-width: 767px) {
+  .vm-landing-header .vm-clean-header-inner {
+    padding: 4px 0.65rem;
+    gap: 0.3rem;
+  }
+
+  .vm-landing-header .vm-clean-header-actions {
+    width: auto;
+    justify-content: flex-end;
+    gap: 0.15rem;
+  }
+
+  .vm-landing-header .vm-header-action-btn {
+    padding: 0 0.35rem;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .vm-landing-header .vm-landing-audio-trigger {
+    padding: 0;
+  }
+}
+
+@media (max-width: 419px) {
+  .vm-landing-header .vm-clean-header-inner {
+    padding: 4px 0.5rem;
+    gap: 0.25rem;
+  }
+
+  .vm-landing-header .vm-header-action-btn {
+    padding: 0;
+  }
+
+  .vm-landing-header .vm-brand {
+    gap: 0.375rem;
+  }
+
+  .vm-landing-header .vm-brand .vm-topic-seal {
+    width: 28px;
+    height: 28px;
+    font-size: 0.88rem;
+  }
+
+  .vm-landing-header .vm-brand .vm-brand-title {
+    font-size: 0.96rem;
+    letter-spacing: 0.02em;
+  }
+
+  .vm-landing-header .vm-clean-header-actions {
+    gap: 2px;
+  }
+}
+
+/* Landing footer already exposes an inline "Góp ý / Báo lỗi" button;
+   suppress the global floating circular FAB on the landing shell so it never
+   overlaps the Sơn Thủy artwork or footer across 360px–1440px viewports. */
+.vm-landing-shell ~ [data-testid="floating-feedback-btn"] {
+  display: none;
+}
+
+/* ==========================================================================
+   Page Container
    ========================================================================== */
 
 .vm-sanctuary-page,
@@ -30,7 +204,7 @@
 
 @media (min-width: 1024px) {
   .vm-sanctuary-page {
-    padding: 2.5rem 2rem 4.25rem;
+    padding: 2rem 2rem 4.25rem;
   }
 }
 
@@ -50,8 +224,10 @@
 @media (min-width: 1024px) {
   .vm-sanctuary-hero {
     grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-    align-items: stretch;
-    gap: 2.5rem;
+    align-items: center;
+    gap: 2.75rem;
+    min-height: clamp(640px, calc(100vh - 96px), 800px);
+    padding-bottom: 2rem;
   }
 }
 
@@ -66,7 +242,7 @@
   .vm-sanctuary-editorial {
     justify-content: center;
     padding-block: 0.75rem;
-    gap: 1.3rem;
+    gap: 1.35rem;
   }
 }
 
@@ -102,10 +278,12 @@
 .vm-sanctuary-h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.85rem, 3.2vw, 2.85rem);
+  font-size: clamp(1.85rem, 3.1vw, 2.75rem);
   font-weight: 700;
-  line-height: 1.14;
-  letter-spacing: -0.018em;
+  line-height: 1.38;
+  letter-spacing: -0.015em;
+  font-optical-sizing: auto;
+  font-kerning: normal;
   color: var(--ink-deep);
   text-wrap: balance;
   overflow-wrap: break-word;
@@ -115,8 +293,8 @@
   margin: 0;
   max-width: 52ch;
   font-family: var(--font-sans);
-  font-size: clamp(1.04rem, 1.15vw, 1.125rem);
-  line-height: 1.7;
+  font-size: clamp(1.02rem, 1.12vw, 1.1rem);
+  line-height: 1.72;
   color: var(--ink-secondary);
   overflow-wrap: break-word;
 }
@@ -169,15 +347,7 @@
   background: var(--vermilion-anchor);
   color: var(--vermilion-cta-text);
   letter-spacing: 0.005em;
-  box-shadow:
-    0 2px 6px rgba(168, 38, 22, 0.22),
-    inset 0 1px 0 rgba(255, 251, 244, 0.18);
-}
-
-[data-theme="son-mai"] .vm-sanctuary-cta-primary {
-  box-shadow:
-    0 4px 16px rgba(0, 0, 0, 0.4),
-    inset 0 1px 0 rgba(255, 251, 244, 0.14);
+  box-shadow: var(--shadow-card);
 }
 
 .vm-sanctuary-cta-primary:hover {
@@ -279,7 +449,7 @@
   flex-direction: column;
   width: 100%;
   min-width: 0;
-  min-height: 320px;
+  min-height: 340px;
 }
 
 .vm-sanctuary-art-col .vm-hero-scroll-card {
@@ -291,17 +461,21 @@
 }
 
 .vm-sanctuary-art-col .vm-hero-mountain-frame {
-  min-height: 240px;
+  min-height: 250px;
   flex: 1 1 auto;
 }
 
 @media (min-width: 1024px) {
   .vm-sanctuary-art-col {
-    min-height: 460px;
+    min-height: 500px;
   }
 
   .vm-sanctuary-art-col .vm-hero-mountain-frame {
-    min-height: 330px;
+    min-height: 340px;
+  }
+
+  .vm-sanctuary-art-col .vm-hero-mountain-mat {
+    min-height: 320px;
   }
 }
 
@@ -326,18 +500,12 @@
   min-width: 0;
   margin: 1.75rem auto 0;
   padding: 1rem 0.9rem 1.2rem;
-  border-radius: 16px;
+  border-radius: 14px;
   border: 1px solid var(--border-strong);
   background: var(--bg-surface);
   box-shadow: var(--shadow-card);
-  scroll-margin-top: calc(var(--vm-header-h, 56px) + 1rem);
+  scroll-margin-top: calc(var(--vm-header-h, 52px) + 1rem);
   animation: vm-sanctuary-reveal 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-[data-theme="son-mai"] .vm-sanctuary-form-drawer {
-  box-shadow:
-    var(--shadow-card),
-    inset 0 1px 0 rgba(216, 179, 101, 0.12);
 }
 
 @media (min-width: 640px) {
@@ -364,7 +532,9 @@
   font-family: var(--font-display);
   font-size: 1.15rem;
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.38;
+  font-optical-sizing: auto;
+  font-kerning: normal;
   color: var(--ink-deep);
 }
 
@@ -396,7 +566,7 @@
 }
 
 /* ==========================================================================
-   4. Shared Editorial Section Framing (Section 2 & Section 3)
+   4. Shared Editorial Section Framing (Section 1 & Section 2)
    ========================================================================== */
 
 .vm-sanctuary-section {
@@ -424,13 +594,13 @@
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.75rem;
   min-width: 0;
 }
 
 @media (min-width: 1024px) {
   .vm-sanctuary-section-head {
-    margin-bottom: 1.85rem;
+    margin-bottom: 2.15rem;
   }
 }
 
@@ -448,10 +618,12 @@
 .vm-sanctuary-section-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+  font-size: clamp(1.38rem, 2.2vw, 1.88rem);
   font-weight: 700;
-  line-height: 1.22;
+  line-height: 1.38;
   letter-spacing: -0.014em;
+  font-optical-sizing: auto;
+  font-kerning: normal;
   color: var(--ink-deep);
   overflow-wrap: break-word;
 }
@@ -467,13 +639,13 @@
 }
 
 /* ==========================================================================
-   5. Section 2 — Editorial 3-Card Preview & Specimens
+   5. Section 1 — Open Editorial 3-Column Preview (Zero Card-in-Card Nesting)
    ========================================================================== */
 
 .vm-sanctuary-preview-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.25rem;
+  gap: 2rem;
   width: 100%;
   min-width: 0;
 }
@@ -481,57 +653,30 @@
 @media (min-width: 1024px) {
   .vm-sanctuary-preview-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2.25rem;
   }
 }
 
+/* Open editorial column — zero outer card shell */
 .vm-sanctuary-preview-card {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.8rem;
   min-width: 0;
-  padding: 1.35rem;
-  border-radius: 14px;
-  border: 1px solid var(--border-fine);
-  background: var(--bg-surface);
-  box-shadow: var(--shadow-card);
-  overflow: hidden;
-  transition: border-color 180ms ease, box-shadow 180ms ease;
-}
-
-.vm-sanctuary-preview-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    var(--astral-gold) 30%,
-    var(--astral-gold) 70%,
-    transparent 100%
-  );
-  opacity: 0;
-  transition: opacity 200ms ease;
-  pointer-events: none;
-}
-
-.vm-sanctuary-preview-card:hover {
-  border-color: var(--border-strong);
-}
-
-.vm-sanctuary-preview-card:hover::before {
-  opacity: 1;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .vm-sanctuary-card-index {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.75rem;
   font-family: var(--font-display);
-  font-size: 0.875rem;
+  font-size: 0.9rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   font-variant-numeric: tabular-nums;
@@ -548,9 +693,11 @@
 .vm-sanctuary-card-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: 1.18rem;
   font-weight: 700;
-  line-height: 1.32;
+  line-height: 1.38;
+  font-optical-sizing: auto;
+  font-kerning: normal;
   color: var(--ink-deep);
   overflow-wrap: break-word;
 }
@@ -559,21 +706,22 @@
   margin: 0;
   font-family: var(--font-sans);
   font-size: 0.90625rem;
-  line-height: 1.65;
+  line-height: 1.66;
   color: var(--ink-secondary);
   overflow-wrap: break-word;
 }
 
+/* Open marginalia specimen strip — left accent hairline, zero nested box */
 .vm-sanctuary-excerpt-box {
   margin-top: auto;
-  padding: 0.85rem 0.95rem;
-  border-radius: 10px;
-  border: 1px solid var(--border-fine);
-  border-left: 2px solid var(--astral-gold);
-  background: var(--bg-recessed);
+  padding: 0.35rem 0 0.25rem 0.95rem;
+  border: none;
+  border-left: 2px solid var(--astral-gold-border);
+  border-radius: 0;
+  background: transparent;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.55rem;
   min-width: 0;
   overflow-wrap: break-word;
 }
@@ -583,7 +731,7 @@
   font-family: var(--font-sans);
   font-size: 0.84375rem;
   font-weight: 600;
-  line-height: 1.48;
+  line-height: 1.5;
   color: var(--ink-deep);
 }
 
@@ -591,35 +739,51 @@
   margin: 0;
   font-family: var(--font-sans);
   font-size: 0.78125rem;
-  line-height: 1.45;
+  line-height: 1.48;
   font-style: italic;
   color: var(--ink-muted);
 }
 
+/* Unboxed inline editorial alignment marker */
 .vm-sanctuary-alignment-badge {
   display: inline-flex;
   align-items: center;
   align-self: flex-start;
-  gap: 0.35rem;
+  gap: 0.45rem;
   max-width: 100%;
-  padding: 0.22rem 0.6rem;
-  border-radius: 999px;
-  border: 1px solid var(--jade-border);
-  background: var(--jade-soft);
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
   color: var(--jade-ink);
   font-family: var(--font-sans);
-  font-size: 0.78125rem;
+  font-size: 0.8125rem;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.4;
 }
 
-/* Miniature 4x3 12-Palace Schematic (Card 02) */
+.vm-sanctuary-alignment-badge::before {
+  content: '';
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--jade-ink);
+  transform: rotate(45deg);
+}
+
+/* Miniature 4x3 12-Palace Schematic — single crisp architectural hairline grid */
 .vm-sanctuary-mini-palace-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
+  gap: 1px;
   width: 100%;
   min-width: 0;
+  border: 1px solid var(--border-fine);
+  border-radius: 4px;
+  background: var(--border-fine);
+  overflow: hidden;
 }
 
 .vm-sanctuary-mini-palace-grid > * {
@@ -628,9 +792,9 @@
   justify-content: center;
   min-width: 0;
   min-height: 26px;
-  padding: 0.2rem 0.25rem;
-  border-radius: 5px;
-  border: 1px solid var(--border-fine);
+  padding: 0.22rem 0.25rem;
+  border: none;
+  border-radius: 0;
   background: var(--bg-surface);
   font-family: var(--font-code);
   font-size: 0.75rem;
@@ -649,27 +813,26 @@
 .vm-sanctuary-mini-palace-grid > .is-highlight,
 .vm-sanctuary-mini-palace-grid > .is-active,
 .vm-sanctuary-mini-palace-grid > .is-tam-phuong {
-  border-color: var(--astral-gold-border);
-  background: var(--astral-gold-soft);
+  background: var(--bg-recessed);
   color: var(--astral-gold-ink);
   font-weight: 600;
 }
 
 .vm-sanctuary-mini-palace-grid > [data-menh="true"],
 .vm-sanctuary-mini-palace-grid > .is-menh {
-  border-color: var(--vermilion-border);
   background: var(--vermilion-soft);
   color: var(--ink-deep);
   font-weight: 700;
 }
 
-/* 3-Pillar + Optional Hour Specimen Row (Card 03) */
+/* 3-Pillar + Optional Hour Specimen Ledger — single hairline strip */
 .vm-sanctuary-pillar-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
-  gap: 0.4rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   width: 100%;
   min-width: 0;
+  border-top: 1px solid var(--border-fine);
+  border-bottom: 1px solid var(--border-fine);
 }
 
 .vm-sanctuary-pillar-row > * {
@@ -679,34 +842,43 @@
   justify-content: center;
   gap: 0.15rem;
   min-width: 0;
-  padding: 0.45rem 0.3rem;
-  border-radius: 8px;
-  border: 1px solid var(--border-fine);
-  background: var(--bg-surface);
+  padding: 0.5rem 0.25rem;
+  border: none;
+  border-radius: 0;
+  background: transparent;
   font-family: var(--font-sans);
   font-size: 0.78125rem;
-  line-height: 1.3;
+  line-height: 1.32;
   text-align: center;
   color: var(--ink-deep);
   overflow-wrap: break-word;
 }
 
-.vm-sanctuary-pillar-row > [data-optional="true"],
-.vm-sanctuary-pillar-row > .is-optional {
-  border-style: dashed;
-  border-color: var(--astral-gold-border);
-  background: transparent;
+.vm-sanctuary-pillar-row > * + * {
+  border-left: 1px solid var(--border-fine);
+}
+
+.vm-sanctuary-pillar-row > * > span {
+  font-size: 0.72rem;
   color: var(--ink-muted);
 }
 
+.vm-sanctuary-pillar-row > [data-optional="true"],
+.vm-sanctuary-pillar-row > .is-optional {
+  border-left-style: dashed;
+  border-left-color: var(--astral-gold-border);
+  color: var(--ink-muted);
+  font-style: italic;
+}
+
 /* ==========================================================================
-   6. Section 3 — Không Gian Công Cụ Đông Phương (6-Tool Hub)
+   6. Section 2 — Không Gian Công Cụ Đông Phương (Flat Single-Border Tiles)
    ========================================================================== */
 
 .vm-sanctuary-tools-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
+  gap: 0.9rem;
   width: 100%;
   min-width: 0;
 }
@@ -723,39 +895,33 @@
   }
 }
 
+/* Strictly 1 crisp hairline border level — zero inner bordered icon boxes */
 .vm-sanctuary-tool-card {
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  gap: 0.65rem;
+  gap: 0.55rem;
   width: 100%;
   min-width: 0;
-  min-height: 112px;
+  min-height: 108px;
   padding: 1.15rem 1.2rem;
-  border-radius: 14px;
+  border-radius: 8px;
   border: 1px solid var(--border-fine);
   background: var(--bg-surface);
   color: var(--ink-deep);
   text-align: left;
   text-decoration: none;
   cursor: pointer;
-  box-shadow: var(--shadow-card);
+  box-shadow: none;
   transition:
     border-color 170ms ease,
-    background-color 170ms ease,
-    transform 170ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 170ms ease;
+    background-color 170ms ease;
 }
 
 .vm-sanctuary-tool-card:hover {
-  border-color: var(--border-strong);
+  border-color: var(--astral-gold-border);
   background: var(--bg-elevated);
-  transform: translateY(-2px);
-}
-
-.vm-sanctuary-tool-card:active {
-  transform: translateY(0);
 }
 
 .vm-sanctuary-tool-head {
@@ -767,24 +933,21 @@
   min-width: 0;
 }
 
+/* Unboxed calm icon glyph — no nested box inside card */
 .vm-sanctuary-tool-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 36px;
-  width: 36px;
-  height: 36px;
-  border-radius: 9px;
-  border: 1px solid var(--border-fine);
-  background: var(--bg-recessed);
+  flex: 0 0 auto;
+  border: none;
+  border-radius: 0;
+  background: transparent;
   color: var(--astral-gold-ink);
-  transition: background-color 170ms ease, border-color 170ms ease, color 170ms ease;
+  transition: color 170ms ease;
 }
 
 .vm-sanctuary-tool-card:hover .vm-sanctuary-tool-icon {
-  background: var(--astral-gold-soft);
-  border-color: var(--astral-gold-border);
-  color: var(--astral-gold-ink);
+  color: var(--vermilion-ink);
 }
 
 .vm-sanctuary-tool-arrow {
@@ -804,9 +967,11 @@
 .vm-sanctuary-tool-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: 1.06rem;
   font-weight: 700;
-  line-height: 1.32;
+  line-height: 1.38;
+  font-optical-sizing: auto;
+  font-kerning: normal;
   color: var(--ink-deep);
   overflow-wrap: break-word;
 }
@@ -815,13 +980,13 @@
   margin: 0;
   font-family: var(--font-sans);
   font-size: 0.875rem;
-  line-height: 1.58;
+  line-height: 1.6;
   color: var(--ink-secondary);
   overflow-wrap: break-word;
 }
 
 /* ==========================================================================
-   7. Compact Developer / MCP & Privacy Strip
+   7. Compact Developer / MCP & Privacy Strip (Open Editorial Bar)
    ========================================================================== */
 
 .vm-sanctuary-dev-strip {
@@ -832,10 +997,11 @@
   width: 100%;
   min-width: 0;
   margin-top: 3rem;
-  padding: 1.15rem 1.2rem;
-  border-radius: 12px;
-  border: 1px solid var(--border-fine);
-  background: var(--bg-recessed);
+  padding: 1.5rem 0 0;
+  border: none;
+  border-top: 1px solid var(--border-fine);
+  border-radius: 0;
+  background: transparent;
   color: var(--ink-secondary);
   font-family: var(--font-sans);
   font-size: 0.875rem;
@@ -854,7 +1020,6 @@
     align-items: center;
     justify-content: space-between;
     gap: 1.25rem;
-    padding: 0.95rem 1.35rem;
   }
 }
 
@@ -925,6 +1090,8 @@
    8. Accessible Keyboard Focus Rings & Reduced Motion
    ========================================================================== */
 
+.vm-landing-header a:focus-visible,
+.vm-landing-header button:focus-visible,
 .vm-sanctuary-cta-primary:focus-visible,
 .vm-sanctuary-cta-secondary:focus-visible,
 .vm-sanctuary-saved-link:focus-visible,
@@ -946,8 +1113,6 @@
   .vm-sanctuary-cta-secondary,
   .vm-sanctuary-saved-link,
   .vm-sanctuary-form-collapse-btn,
-  .vm-sanctuary-preview-card,
-  .vm-sanctuary-preview-card::before,
   .vm-sanctuary-tool-card,
   .vm-sanctuary-tool-icon,
   .vm-sanctuary-tool-arrow,
@@ -958,7 +1123,6 @@
 
   .vm-sanctuary-cta-primary:hover,
   .vm-sanctuary-cta-secondary:hover,
-  .vm-sanctuary-tool-card:hover,
   .vm-sanctuary-tool-card:hover .vm-sanctuary-tool-arrow {
     transform: none;
   }

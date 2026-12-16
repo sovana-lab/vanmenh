@@ -1,5 +1,8 @@
 /* ==========================================================================
-   Sơn Thủy Mountain Landscape Scroll & Integrated Calligraphic Motto Plaque
+   Sơn Thủy Mountain Landscape Scroll & Calligraphic Motto Plaque
+   Dual-theme (Hoàng Giấy light & Sơn Mài dark), 100% semantic CSS tokens,
+   architectural Kim Sách L-corner brackets, museum lacquer mat framing,
+   zero sweeping glare/sparkles, zero backdrop-filter.
    ========================================================================== */
 
 .vm-hero-scroll-card {
@@ -7,21 +10,42 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 16px;
-  border: 1px solid rgba(154, 114, 32, 0.28);
-  background: linear-gradient(180deg, #f6f2e9 0%, #fbf6ea 68%, #f4ead6 100%);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 253, 249, 0.85),
-    0 12px 32px rgba(34, 24, 12, 0.07);
+  border-radius: 14px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
 }
 
+/* Museum mat frame housing the ink-wash landscape painting */
 .vm-hero-mountain-frame {
   position: relative;
   width: 100%;
   flex: 1 1 auto;
-  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  min-height: 260px;
+  padding: 10px;
+  background: var(--bg-recessed);
+  border-bottom: 1px solid var(--border-fine);
+}
+
+.vm-hero-mountain-mat {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 240px;
   overflow: hidden;
-  background: #f6f2e9;
+  border-radius: 8px;
+  border: 1px solid var(--border-fine);
+  background: var(--bg-surface);
+}
+
+.vm-hero-mountain-picture {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .vm-hero-mountain-img {
@@ -30,7 +54,7 @@
   height: 100%;
   object-fit: cover;
   object-position: center 42%;
-  filter: contrast(1.03) saturate(0.96);
+  filter: contrast(1.02) saturate(0.94);
   transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -40,70 +64,61 @@
 
 .vm-hero-mountain-fade {
   position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  height: 44%;
+  inset: 0;
   pointer-events: none;
   background: linear-gradient(
     to bottom,
-    rgba(251, 246, 234, 0) 0%,
-    rgba(251, 246, 234, 0.55) 55%,
-    #fbf5e7 100%
+    transparent 58%,
+    color-mix(in srgb, var(--bg-surface) 72%, transparent) 100%
   );
 }
 
-.vm-hero-scroll-card .vm-motto-plaque {
-  flex: 0 0 auto;
-  border: none;
-  border-top: 1px solid rgba(154, 114, 32, 0.16);
-  border-radius: 0;
-  box-shadow: none;
-  padding: 1.15rem 1.35rem 1.35rem;
+/* Sơn Mài dark lacquer museum mat & warm ink-wash tonal harmony */
+[data-theme="son-mai"] .vm-hero-scroll-card,
+[data-scroll-theme="son-mai"] .vm-hero-scroll-card {
+  border-color: var(--astral-gold-border);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
 }
 
-.vm-hero-scroll-card .vm-motto-plaque::after {
-  display: none;
+[data-theme="son-mai"] .vm-hero-mountain-frame,
+[data-scroll-theme="son-mai"] .vm-hero-mountain-frame {
+  padding: 10px;
+  background: var(--bg-recessed);
+  border-bottom-color: var(--border-fine);
 }
 
-[data-theme="son-mai"] .vm-hero-scroll-card {
-  border-color: rgba(224, 190, 118, 0.3);
-  background: linear-gradient(180deg, #1a1815 0%, #171410 72%, #1f1a13 100%);
-  box-shadow:
-    inset 0 0 0 1px rgba(224, 190, 118, 0.08),
-    0 14px 34px rgba(0, 0, 0, 0.42);
+[data-theme="son-mai"] .vm-hero-mountain-mat,
+[data-scroll-theme="son-mai"] .vm-hero-mountain-mat {
+  border-color: var(--astral-gold-border);
+  background: var(--bg-canvas);
+  box-shadow: inset 0 0 0 1px var(--border-fine);
 }
 
-[data-theme="son-mai"] .vm-hero-mountain-frame {
-  background: #1a1815;
+[data-theme="son-mai"] .vm-hero-mountain-img,
+[data-scroll-theme="son-mai"] .vm-hero-mountain-img {
+  filter: brightness(0.74) contrast(1.1) sepia(0.22) saturate(0.82);
 }
 
-[data-theme="son-mai"] .vm-hero-mountain-img {
-  filter: brightness(0.84) contrast(1.08) sepia(0.14);
-}
-
-[data-theme="son-mai"] .vm-hero-mountain-fade {
-  background: linear-gradient(
-    to bottom,
-    rgba(24, 21, 17, 0) 0%,
-    rgba(24, 21, 17, 0.62) 55%,
-    #181511 100%
-  );
-}
-
-[data-theme="son-mai"] .vm-hero-scroll-card .vm-motto-plaque {
-  border-top-color: rgba(224, 190, 118, 0.18);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .vm-hero-scroll-card:hover .vm-hero-mountain-img {
-    transform: none;
-  }
+[data-theme="son-mai"] .vm-hero-mountain-fade,
+[data-scroll-theme="son-mai"] .vm-hero-mountain-fade {
+  background:
+    radial-gradient(
+      ellipse at center,
+      transparent 44%,
+      color-mix(in srgb, var(--bg-canvas) 66%, transparent) 100%
+    ),
+    linear-gradient(
+      to bottom,
+      transparent 48%,
+      color-mix(in srgb, var(--bg-canvas) 84%, transparent) 100%
+    );
+  box-shadow: inset 0 0 28px color-mix(in srgb, var(--bg-abyss) 78%, transparent);
 }
 
 /* ==========================================================================
-   Humanistic Calligraphic Motto Plaque — Counterweight & Luminous Shimmer
-   Supports light (hoang-giay) and dark (son-mai) themes, zero-JS CSS motion,
-   and prefers-reduced-motion accessibility.
+   Calligraphic Motto Plaque — Architectural Kim Sách Brackets & Static Ink
+   High contrast (>= 14:1 on both Hoàng Giấy & Sơn Mài), zero glare animations.
    ========================================================================== */
 
 .vm-motto-plaque {
@@ -113,46 +128,62 @@
   max-width: 100%;
   min-width: 0;
   overflow: hidden;
-  border-radius: 14px;
-  padding: 0.95rem 1.05rem;
-  border: 1px solid rgba(154, 114, 32, 0.32);
-  background: linear-gradient(148deg, #fffdf9 0%, #fbf5e7 54%, #f5ebd7 100%);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 253, 249, 0.88),
-    inset 0 1px 18px rgba(154, 114, 32, 0.08),
-    var(--shadow-card);
+  border-radius: 12px;
+  padding: 1.2rem 1.35rem;
+  border: 1px solid var(--border-fine);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
   text-align: center;
   isolation: isolate;
 }
 
-/* Soft sweeping silk sheen across the plaque surface */
-.vm-motto-plaque::before {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  pointer-events: none;
-  z-index: 0;
-  background: linear-gradient(
-    115deg,
-    transparent 24%,
-    rgba(214, 169, 72, 0.12) 45%,
-    rgba(255, 250, 236, 0.42) 50%,
-    rgba(214, 169, 72, 0.1) 55%,
-    transparent 76%
-  );
-  background-size: 240% 100%;
-  animation: vm-motto-surface-sheen 7.5s ease-in-out infinite;
+.vm-hero-scroll-card .vm-motto-plaque {
+  flex: 0 0 auto;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 1.2rem 1.4rem 1.35rem;
 }
 
-/* Inner fine ceremonial hairline frame */
-.vm-motto-plaque::after {
-  content: '';
+/* Calm architectural 8px x 8px Kim Sách antique-gold L-corner brackets */
+.vm-motto-corner {
   position: absolute;
-  inset: 6px;
-  border-radius: 10px;
-  border: 1px solid rgba(154, 114, 32, 0.16);
+  width: 8px;
+  height: 8px;
   pointer-events: none;
-  z-index: 0;
+  z-index: 2;
+  border-color: var(--astral-gold);
+  border-style: solid;
+  border-width: 0;
+  opacity: 0.78;
+}
+
+.vm-motto-corner--tl {
+  top: 10px;
+  left: 10px;
+  border-top-width: 1.5px;
+  border-left-width: 1.5px;
+}
+
+.vm-motto-corner--tr {
+  top: 10px;
+  right: 10px;
+  border-top-width: 1.5px;
+  border-right-width: 1.5px;
+}
+
+.vm-motto-corner--bl {
+  bottom: 10px;
+  left: 10px;
+  border-bottom-width: 1.5px;
+  border-left-width: 1.5px;
+}
+
+.vm-motto-corner--br {
+  bottom: 10px;
+  right: 10px;
+  border-bottom-width: 1.5px;
+  border-right-width: 1.5px;
 }
 
 .vm-motto-inner {
@@ -175,14 +206,15 @@
 
 .vm-motto-rule {
   display: inline-block;
-  width: 28px;
+  width: 30px;
   height: 1px;
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(154, 114, 32, 0.48) 50%,
+    var(--astral-gold) 50%,
     transparent 100%
   );
+  opacity: 0.65;
 }
 
 .vm-motto-seal {
@@ -199,9 +231,7 @@
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0;
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 253, 249, 0.34),
-    0 2px 6px rgba(181, 43, 30, 0.24);
+  border: 1px solid var(--vermilion-border);
   user-select: none;
 }
 
@@ -210,114 +240,37 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.16rem;
+  gap: 0.14rem;
   max-width: 100%;
 }
 
+/* Dignified static calligraphy (>= 14:1 contrast in Hoàng Giấy & Sơn Mài) */
 .vm-motto-shimmer-text {
   display: block;
-  font-family: 'LXGW WenKai TC', 'Chiron Sung HK Variable', Georgia, serif;
-  font-size: 1.2rem;
+  font-family: var(--font-classical);
+  font-size: 1.24rem;
   font-weight: 600;
   line-height: 1.38;
   letter-spacing: 0.015em;
-  background-image: linear-gradient(
-    108deg,
-    #5a3910 0%,
-    #875b18 28%,
-    #c68e23 45%,
-    #b52b1e 50%,
-    #deb243 55%,
-    #875b18 72%,
-    #5a3910 100%
-  );
-  background-size: 230% 100%;
-  background-position: 115% 50%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  animation: vm-motto-shimmer 4.5s ease-in-out infinite;
-}
-
-.vm-motto-shimmer-text--second {
-  animation-delay: 0.28s;
+  font-optical-sizing: auto;
+  font-kerning: normal;
+  color: var(--ink-deep);
 }
 
 .vm-motto-subtitle {
   margin: 0.1rem 0 0;
   max-width: 44ch;
-  font-size: 0.75rem;
-  line-height: 1.5;
-  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--ink-secondary);
   text-wrap: balance;
-}
-
-/* Delicate 4-point CSS starlight sparkle glints */
-.vm-motto-sparkle {
-  position: absolute;
-  pointer-events: none;
-  z-index: 2;
-  clip-path: polygon(
-    50% 0%,
-    59% 41%,
-    100% 50%,
-    59% 59%,
-    50% 100%,
-    41% 59%,
-    0% 50%,
-    41% 41%
-  );
-  background: radial-gradient(
-    circle at center,
-    #f6d475 0%,
-    #c79124 55%,
-    rgba(181, 43, 30, 0.55) 100%
-  );
-  opacity: 0.22;
-  transform: scale(0.68);
-  animation: vm-motto-twinkle 3.8s ease-in-out infinite;
-}
-
-.vm-motto-sparkle--tl {
-  top: 13px;
-  left: 15px;
-  width: 10px;
-  height: 10px;
-  animation-delay: 0s;
-}
-
-.vm-motto-sparkle--tr {
-  top: 16px;
-  right: 17px;
-  width: 8px;
-  height: 8px;
-  animation-duration: 4.4s;
-  animation-delay: 1.15s;
-}
-
-.vm-motto-sparkle--bl {
-  bottom: 14px;
-  left: 20px;
-  width: 7px;
-  height: 7px;
-  animation-duration: 4.1s;
-  animation-delay: 2.2s;
-}
-
-.vm-motto-sparkle--br {
-  bottom: 13px;
-  right: 15px;
-  width: 11px;
-  height: 11px;
-  animation-duration: 3.6s;
-  animation-delay: 2.9s;
 }
 
 /* Tablet & Desktop counterweight proportions */
 @media (min-width: 640px) {
   .vm-motto-plaque {
-    padding: 1.2rem 1.45rem;
+    padding: 1.25rem 1.5rem;
   }
 
   .vm-motto-seal {
@@ -331,12 +284,12 @@
   }
 
   .vm-motto-shimmer-text {
-    font-size: 1.52rem;
-    line-height: 1.36;
+    font-size: 1.48rem;
+    line-height: 1.38;
   }
 
   .vm-motto-subtitle {
-    font-size: 0.78rem;
+    font-size: 0.8125rem;
   }
 }
 
@@ -346,7 +299,7 @@
   }
 
   .vm-motto-inner {
-    gap: 0.65rem;
+    gap: 0.6rem;
   }
 
   .vm-motto-seal {
@@ -360,156 +313,26 @@
   }
 
   .vm-motto-shimmer-text {
-    font-size: 1.68rem;
-    line-height: 1.35;
+    font-size: 1.6rem;
+    line-height: 1.38;
   }
 
   .vm-motto-subtitle {
-    font-size: 0.8125rem;
-  }
-}
-
-/* Dark theme (Sơn Mài warm lacquer + luminous antique gold shimmer) */
-[data-theme="son-mai"] .vm-motto-plaque,
-[data-scroll-theme="son-mai"] .vm-motto-plaque {
-  border-color: rgba(224, 190, 118, 0.34);
-  background: linear-gradient(148deg, #1f1c16 0%, #181511 54%, #231d15 100%);
-  box-shadow:
-    inset 0 0 0 1px rgba(224, 190, 118, 0.08),
-    inset 0 1px 22px rgba(201, 164, 87, 0.09),
-    0 8px 26px rgba(0, 0, 0, 0.34);
-}
-
-[data-theme="son-mai"] .vm-motto-plaque::before,
-[data-scroll-theme="son-mai"] .vm-motto-plaque::before {
-  background: linear-gradient(
-    115deg,
-    transparent 24%,
-    rgba(224, 190, 118, 0.08) 45%,
-    rgba(255, 241, 200, 0.14) 50%,
-    rgba(224, 190, 118, 0.07) 55%,
-    transparent 76%
-  );
-  background-size: 240% 100%;
-}
-
-[data-theme="son-mai"] .vm-motto-plaque::after,
-[data-scroll-theme="son-mai"] .vm-motto-plaque::after {
-  border-color: rgba(224, 190, 118, 0.16);
-}
-
-[data-theme="son-mai"] .vm-motto-rule,
-[data-scroll-theme="son-mai"] .vm-motto-rule {
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(224, 190, 118, 0.48) 50%,
-    transparent 100%
-  );
-}
-
-[data-theme="son-mai"] .vm-motto-seal,
-[data-scroll-theme="son-mai"] .vm-motto-seal {
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 243, 214, 0.3),
-    0 2px 10px rgba(201, 59, 43, 0.38);
-}
-
-[data-theme="son-mai"] .vm-motto-shimmer-text,
-[data-scroll-theme="son-mai"] .vm-motto-shimmer-text {
-  background-image: linear-gradient(
-    108deg,
-    #cca34f 0%,
-    #e5c67d 28%,
-    #fff4d0 47%,
-    #f09078 52%,
-    #ffeaa8 57%,
-    #e5c67d 74%,
-    #cca34f 100%
-  );
-  filter: drop-shadow(0 0 10px rgba(224, 190, 118, 0.16));
-}
-
-[data-theme="son-mai"] .vm-motto-sparkle,
-[data-scroll-theme="son-mai"] .vm-motto-sparkle {
-  background: radial-gradient(
-    circle at center,
-    #fff6d6 0%,
-    #e4be6c 58%,
-    rgba(240, 128, 112, 0.52) 100%
-  );
-}
-
-@keyframes vm-motto-shimmer {
-  0% {
-    background-position: 115% 50%;
-  }
-  50% {
-    background-position: -15% 50%;
-  }
-  100% {
-    background-position: 115% 50%;
-  }
-}
-
-@keyframes vm-motto-surface-sheen {
-  0%,
-  100% {
-    background-position: 120% 50%;
-  }
-  50% {
-    background-position: -20% 50%;
-  }
-}
-
-@keyframes vm-motto-twinkle {
-  0%,
-  100% {
-    opacity: 0.2;
-    transform: scale(0.65) rotate(0deg);
-  }
-  45% {
-    opacity: 0.92;
-    transform: scale(1.12) rotate(12deg);
-  }
-  70% {
-    opacity: 0.35;
-    transform: scale(0.82) rotate(6deg);
+    font-size: 0.84375rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vm-motto-plaque::before,
-  .vm-motto-shimmer-text,
-  .vm-motto-sparkle {
-    animation: none !important;
+  .vm-hero-mountain-img {
+    transition: none;
   }
 
-  .vm-motto-plaque::before {
-    opacity: 0;
-  }
-
-  .vm-motto-shimmer-text {
-    background-image: none;
-    -webkit-background-clip: border-box;
-    background-clip: border-box;
-    color: #7a4f12;
-    -webkit-text-fill-color: #7a4f12;
-    filter: none;
-  }
-
-  [data-theme="son-mai"] .vm-motto-shimmer-text,
-  [data-scroll-theme="son-mai"] .vm-motto-shimmer-text {
-    color: #e6c67c;
-    -webkit-text-fill-color: #e6c67c;
-  }
-
-  .vm-motto-sparkle {
-    opacity: 0.42;
-    transform: scale(0.85);
+  .vm-hero-scroll-card:hover .vm-hero-mountain-img {
+    transform: none;
   }
 }
 
+/* Legacy entry action bar & inline desktop form grid helpers */
 .vm-entry-actions {
   display: flex;
   align-items: stretch;
@@ -519,6 +342,7 @@
   border: 1px solid var(--border-strong);
   border-radius: 14px;
 }
+
 .vm-entry-actions button {
   display: flex;
   flex: 1 1 0;
@@ -530,25 +354,41 @@
   background: transparent;
   border-radius: 10px;
   color: var(--ink-deep);
-  font-size: .875rem;
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.35;
   cursor: pointer;
 }
-.vm-entry-actions svg { color: var(--astral-gold-ink); flex-shrink: 0; }
-.vm-entry-actions button:hover { background: var(--astral-gold-soft); }
+
+.vm-entry-actions svg {
+  color: var(--astral-gold-ink);
+  flex-shrink: 0;
+}
+
+.vm-entry-actions button:hover {
+  background: var(--astral-gold-soft);
+}
+
 .vm-entry-actions button:first-child {
   background: var(--vermilion-anchor);
   color: var(--vermilion-cta-text);
 }
-.vm-entry-actions button:first-child svg { color: inherit; }
-.vm-entry-actions button:focus-visible { outline: 2px solid var(--astral-gold-ink); outline-offset: 2px; }
-@media (max-width: 520px), (min-width: 1024px) and (max-width: 1140px) {
-  .vm-entry-actions button { flex-direction: column; gap: 4px; font-size: .8125rem; }
+
+.vm-entry-actions button:first-child svg {
+  color: inherit;
 }
-@media (min-width: 1024px) {
-  .vm-hero-scroll-card .vm-hero-mountain-frame { min-height: 185px; }
-  .vm-hero-scroll-card .vm-motto-plaque { padding-block: 16px; }
+
+.vm-entry-actions button:focus-visible {
+  outline: 2px solid var(--astral-gold-ink);
+  outline-offset: 2px;
+}
+
+@media (max-width: 520px), (min-width: 1024px) and (max-width: 1140px) {
+  .vm-entry-actions button {
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.8125rem;
+  }
 }
 
 /* Desktop landing: fit the core form without hiding fields or shrinking targets. */
@@ -557,8 +397,14 @@
     margin-bottom: 0.625rem;
     padding-bottom: 0.5rem;
   }
-  #landing-profile .vm-profile-form { gap: 0.625rem; }
-  #landing-profile .vm-profile-group { padding-top: 0.5rem; }
+
+  #landing-profile .vm-profile-form {
+    gap: 0.625rem;
+  }
+
+  #landing-profile .vm-profile-group {
+    padding-top: 0.5rem;
+  }
 
   #landing-profile .vm-profile-field-with-help,
   #landing-profile .vm-profile-certainty {
@@ -567,41 +413,47 @@
     gap: 0.25rem;
     align-items: center;
   }
+
   #landing-profile .vm-profile-certainty {
     grid-template-columns: 44px minmax(0, 1fr);
   }
-  #landing-profile .vm-profile-field-label { display: contents; }
+
+  #landing-profile .vm-profile-field-label {
+    display: contents;
+  }
+
   #landing-profile .vm-profile-field-label > :first-child {
     grid-column: 1 / -1;
     grid-row: 1;
   }
+
   #landing-profile .vm-profile-field-label > button {
     grid-column: 2;
     grid-row: 2;
   }
+
   #landing-profile .vm-profile-certainty .vm-profile-field-label > button {
     grid-column: 1;
   }
+
   #landing-profile .vm-profile-certainty > [role="group"] {
     grid-column: 2;
     grid-row: 2;
   }
+
   #landing-profile .vm-profile-field-with-help > :is(input, select) {
     grid-column: 1;
     grid-row: 2;
     min-width: 0;
   }
+
   #landing-profile .vm-profile-field-with-help > :not(.vm-profile-field-label, input, select) {
     grid-column: 1 / -1;
   }
 }
 
 @media (max-width: 419px) {
-  .vm-clean-header .vm-clean-header-actions { gap: 2px; }
-  .vm-clean-header .vm-clean-header-actions a[data-testid^="world-switch-"] {
-    min-height: 44px;
-    padding-inline: 4px;
+  .vm-entry-actions button {
+    text-wrap: balance;
   }
-  .vm-clean-header .vm-header-action-btn { padding-inline: 4px; }
-  .vm-entry-actions button { text-wrap: balance; }
 }

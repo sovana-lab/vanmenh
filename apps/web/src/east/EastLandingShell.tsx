@@ -8,6 +8,7 @@ import {
   Sun,
 } from 'lucide-react';
 import { openFeedbackModal } from '../components/FeedbackWidget';
+import '../styles/landing-sanctuary.css';
 import { ImperialAtmosphere } from '../components/studio/ImperialAtmosphere';
 import { LandingPage } from '../components/studio/LandingPage';
 import { ReadingPrefsPopover } from '../components/studio/ReadingPrefsPopover';
@@ -87,15 +88,14 @@ export function EastLandingShell({
   onSkipToStep3,
 }: EastLandingShellProps) {
   return (
-    <div className="vm-app-shell relative">
+    <div className="vm-app-shell vm-landing-shell relative">
       <ImperialAtmosphere variant="landing" />
-      {/* Single-Row Ceremonial Header — Zero Vibecode Pills */}
-      <header className="vm-clean-header relative z-40">
+      {/* Single-Row 52px Ceremonial Header across 360px–1440px */}
+      <header className="vm-clean-header vm-landing-header relative z-40">
         <div className="vm-clean-header-inner">
           <a
             href="/"
             className="vm-brand shrink-0"
-            style={{ textDecoration: 'none', minHeight: '44px' }}
             onClick={(e) => {
               e.preventDefault();
               if (isAgentsRoute) {
@@ -105,14 +105,10 @@ export function EastLandingShell({
               }
             }}
           >
-            <span
-              className="vm-topic-seal"
-              lang="zh-Hant"
-              style={{ width: '30px', height: '30px', fontSize: '0.95rem', boxShadow: 'var(--brand-mark-glow)' }}
-            >
+            <span className="vm-topic-seal" lang="zh-Hant">
               命
             </span>
-            <span className="vm-brand-title" style={{ fontSize: '1.08rem', whiteSpace: 'nowrap', letterSpacing: '0.03em' }}>
+            <span className="vm-brand-title">
               VẬN MỆNH
             </span>
             <span
@@ -132,6 +128,7 @@ export function EastLandingShell({
               userElement={audioUserElement}
               side="bottom"
               align="end"
+              className="vm-landing-audio-trigger"
             />
 
             <ReadingPrefsPopover
