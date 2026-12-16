@@ -5,23 +5,23 @@
 - **Nguồn độc lập Bát Tự:** *Tử Bình Chân Thuyên* (Thẩm Hiếu Chiêm, 686 dòng) kèm đối chiếu riêng *Uyên Hải Tử Bình* / *Trích Thiên Tủy* khi ghi chú ngoại lệ — **tuyệt đối không dùng Tân Biên làm căn cứ cho Bát Tự**.
 - **Chính sách dữ liệu:** Không chép nguyên văn sách vào repo; giữ nguyên `III.3.2.16–18` là `thieu_nguon=yes`; khóa cứng `55/55` mục `Tật Ách (II.11)` ở `bi_chan=yes` (`supported: false`, chỉ nêu dữ kiện văn hóa).
 
-## 1. Độ phủ 6 trạng thái cuối đợt (`84ed5be`) — Tách rõ Nhánh và Mục duy nhất
+## 1. Độ phủ 6 trạng thái chốt cuối Đợt 1 + Đợt 2 (`3329e16`) — Tách rõ Nhánh và Mục duy nhất
 
-Sau khi đối chiếu đủ **511/511** nhánh tồn trong ma trận 12 cung + `III.1–III.3` (821 dòng), đối chiếu mục lục toàn sách (973 vị trí), bổ sung và rà đủ **108/108** mục thiếu thuộc nhóm luận giải (`II.16–II.22`, `III.4` → nâng ma trận lên **929 nhánh / 750 mục duy nhất**), và tích hợp + kiểm chứng 1-1 Web↔Server↔Agent↔MCP **119 quy tắc mới** (`100` cốt lõi + `5` sao lưu động `III.4` + `14` cách cục `II.19`):
+Sau Đợt 1 (`84ed5be`: 511/511 nhánh tồn + 108/108 mục lục thiếu + 119 quy tắc mới) và Đợt 2 (`8422b24` → `ff1abda` → `3329e16`: dọn mã chết `42/42` `auxiliaryRules`, đưa `194` nhánh sạch / `93` mục thuộc đủ 5 cung ngoài bài đọc lên Toàn Bàn 12 Cung, đóng `45/45` nhánh tích hợp cũ chưa WASM+DOM, bổ sung thêm `62` quy tắc 6 chương + `II.16.1` + `II.22` + `14` `II.19` trung bình đồng bộ 1-1 Server/MCP, và vá rò rỉ silo `toan-thu` ở `expertSynthesis.ts`):
 
 ### A. Trên ma trận 12 cung + `III.1–III.3` gốc (`821 nhánh | 642 mục duy nhất`)
 
-| Trạng thái | Mốc bàn giao (`1ff941b`) | Sau đợt đêm (`84ed5be`) |
-| --- | ---: | ---: |
-| `da_lap_chi_muc` | 818 nhánh \| 639 mục | **818 nhánh \| 639 mục** |
-| Chỉ lập chỉ mục chưa rà | 511 nhánh | **0 nhánh \| 0 mục** |
-| `doi_chieu` | 256 nhánh \| 142 mục | **818 nhánh \| 639 mục** |
-| `tich_hop` | 164 nhánh \| 77 mục | **237 nhánh \| 132 mục** |
-| `kiem_thu` (WASM+DOM+MCP) | 119 nhánh \| 65 mục | **192 nhánh \| 125 mục** |
-| `bi_chan` (`tich_hop=no, kiem_thu=no`) | 91 nhánh \| 86 mục | **330 nhánh \| 323 mục** |
-| `thieu_nguon` (`III.3.2.16–18`) | 3 nhánh \| 3 mục | **3 nhánh \| 3 mục** |
+| Trạng thái | Mốc bàn giao (`1ff941b`) | Sau Đợt 1 (`84ed5be`) | Sau Đợt 2 (`3329e16`) |
+| --- | ---: | ---: | ---: |
+| `da_lap_chi_muc` | 818 nhánh \| 639 mục | 818 nhánh \| 639 mục | **818 nhánh \| 639 mục** |
+| Chỉ lập chỉ mục chưa rà | 511 nhánh | 0 nhánh \| 0 mục | **0 nhánh \| 0 mục** |
+| `doi_chieu` | 256 nhánh \| 142 mục | 818 nhánh \| 639 mục | **818 nhánh \| 639 mục** |
+| `tich_hop` | 164 nhánh \| 77 mục | 237 nhánh \| 132 mục | **372 nhánh \| 258 mục** |
+| `kiem_thu` (WASM+DOM+MCP) | 119 nhánh \| 65 mục | 192 nhánh \| 125 mục | **372 nhánh \| 258 mục** *(th_only: 45 → 0)* |
+| `bi_chan` (`tich_hop=no, kiem_thu=no`) | 91 nhánh \| 86 mục | 330 nhánh \| 323 mục | **330 nhánh \| 323 mục** |
+| `thieu_nguon` (`III.3.2.16–18`) | 3 nhánh \| 3 mục | 3 nhánh \| 3 mục | **3 nhánh \| 3 mục** |
 
-Phân hoạch rời gốc (821): `0 (chỉ lập chỉ mục) + 251 (đối chiếu chưa tích hợp) + 45 (tích hợp chưa WASM+DOM) + 192 (đã kiểm WASM+DOM) + 330 (bị chặn) + 3 (thiếu nguồn) = 821`.
+Phân hoạch rời gốc (821): `0 (chỉ lập chỉ mục) + 116 (đối chiếu sạch chưa tích hợp) + 0 (tích hợp chưa WASM+DOM) + 372 (đã kiểm WASM+DOM) + 330 (bị chặn) + 3 (thiếu nguồn) = 821`.
 
 ### B. Trên ma trận mở rộng đầy đủ gồm 108 mục mục lục mới phát hiện (`929 nhánh | 750 mục duy nhất`)
 
@@ -30,39 +30,39 @@ Phân hoạch rời gốc (821): `0 (chỉ lập chỉ mục) + 251 (đối chi�
 | `da_lap_chi_muc` | **926** | **747** |
 | Chỉ lập chỉ mục chưa rà | **0** | **0** |
 | `doi_chieu` | **926** | **747** |
-| `tich_hop` | **254** | **149** |
-| `kiem_thu` (WASM+DOM+MCP) | **209** | **142** |
+| `tich_hop` | **405** | **291** |
+| `kiem_thu` (WASM+DOM+MCP) | **405** | **291** *(100% mục tích hợp đã kiểm WASM+DOM)* |
 | `bi_chan` (`100% tich_hop=no, kiem_thu=no`) | **379** | **372** |
 | `thieu_nguon` (`III.3.2.16–18`) | **3** | **3** |
 
-Phân hoạch rời đầy đủ (929): `0 + 293 + 45 + 209 + 379 + 3 = 929`. Bảng điều kiện `tan-bien-condition-batches-2026-12-15.csv`: **232 dòng** (`231` định vị/rà, `217` đưa lên bài đọc, `215` kiểm WASM+DOM, `14` bị chặn, `1` thiếu nguồn).
+Phân hoạch rời đầy đủ (929): `0 + 142 + 0 + 405 + 379 + 3 = 929`. Bảng điều kiện `tan-bien-condition-batches-2026-12-15.csv`: **387 dòng** (`386` định vị/rà, `372` đưa lên bài đọc/Toàn Bàn, `370` kiểm WASM+DOM, `14` bị chặn, `1` thiếu nguồn).
 
 ### C. Bảng phân bổ theo từng cung và chương (`929 nhánh | 750 mục duy nhất`)
 
 | Cung / Phần | Nhánh | Mục duy nhất | Đối chiếu | Tích hợp | Kiểm WASM+DOM | Bị chặn | Thiếu nguồn |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Mệnh (`II.4`) | 38 | 30 | 38 | 20 | 20 | 11 | 0 |
-| Phụ Mẫu (`II.5`) | 47 | 37 | 47 | 0 | 0 | 7 | 0 |
-| Phúc Đức (`II.6`) | 83 | 66 | 83 | 26 | 21 | 36 | 0 |
-| Điền Trạch (`II.7`) | 79 | 62 | 79 | 28 | 16 | 33 | 0 |
-| Quan Lộc (`II.8`) | 93 | 46 | 93 | 58 | 50 | 14 | 0 |
-| Nô Bộc (`II.9`) | 19 | 18 | 19 | 0 | 0 | 11 | 0 |
-| Thiên Di (`II.10`) | 46 | 36 | 46 | 0 | 0 | 11 | 0 |
+| Mệnh (`II.4`) | 38 | 30 | 38 | 22 | 22 | 11 | 0 |
+| Phụ Mẫu (`II.5`) | 47 | 37 | 47 | 23 | 23 | 7 | 0 |
+| Phúc Đức (`II.6`) | 83 | 66 | 83 | 39 | 39 | 36 | 0 |
+| Điền Trạch (`II.7`) | 79 | 62 | 79 | 37 | 37 | 33 | 0 |
+| Quan Lộc (`II.8`) | 93 | 46 | 93 | 66 | 66 | 14 | 0 |
+| Nô Bộc (`II.9`) | 19 | 18 | 19 | 5 | 5 | 11 | 0 |
+| Thiên Di (`II.10`) | 46 | 36 | 46 | 22 | 22 | 11 | 0 |
 | Tật Ách (`II.11`) | 55 | 53 | 55 | 0 | 0 | 55 | 0 |
-| Tài Bạch (`II.12`) | 72 | 56 | 72 | 32 | 19 | 20 | 0 |
-| Tử Tức (`II.13`) | 73 | 70 | 73 | 0 | 0 | 40 | 0 |
-| Phu Thê (`II.14`) | 89 | 54 | 89 | 46 | 39 | 37 | 0 |
-| Huynh Đệ (`II.15`) | 59 | 50 | 59 | 0 | 0 | 24 | 0 |
+| Tài Bạch (`II.12`) | 72 | 56 | 72 | 41 | 41 | 20 | 0 |
+| Tử Tức (`II.13`) | 73 | 70 | 73 | 24 | 24 | 40 | 0 |
+| Phu Thê (`II.14`) | 89 | 54 | 89 | 46 | 46 | 37 | 0 |
+| Huynh Đệ (`II.15`) | 59 | 50 | 59 | 20 | 20 | 24 | 0 |
 | Theo năm (`III.1–III.3`) | 68 | 64 | 65 | 27 | 27 | 31 | 3 |
 | Theo năm · Sao lưu động (`III.4`) | 5 | 5 | 5 | 3 | 3 | 1 | 0 |
-| Phân cục (`II.19`) | 55 | 55 | 55 | 14 | 14 | 19 | 0 |
-| Phụ luận Mùa/Giờ sinh (`II.16`) | 6 | 6 | 6 | 0 | 0 | 1 | 0 |
+| Phân cục (`II.19`) | 55 | 55 | 55 | 28 | 28 | 19 | 0 |
+| Phụ luận Mùa/Giờ sinh (`II.16`) | 6 | 6 | 6 | 1 | 1 | 1 | 0 |
 | Phụ luận Mệnh–Thân (`II.17`) | 5 | 5 | 5 | 0 | 0 | 4 | 0 |
 | Phụ luận Tử Tức (`II.18`) | 3 | 3 | 3 | 0 | 0 | 2 | 0 |
 | Hạng người & Nghề nghiệp (`II.20`) | 16 | 16 | 16 | 0 | 0 | 9 | 0 |
 | Luận số Tiểu nhi (`II.21`) | 10 | 10 | 10 | 0 | 0 | 8 | 0 |
-| Phụ luận Bản Mệnh Ngũ Hành (`II.22`) | 8 | 8 | 8 | 0 | 0 | 5 | 0 |
-| **Tổng cộng** | **929** | **750** | **926** | **254** | **209** | **379** | **3** |
+| Phụ luận Bản Mệnh Ngũ Hành (`II.22`) | 8 | 8 | 8 | 1 | 1 | 5 | 0 |
+| **Tổng cộng** | **929** | **750** | **926** | **405** | **405** | **379** | **3** |
 
 ## 2. Kiểm kê Mục lục toàn sách (973 vị trí) vs Ma trận
 
