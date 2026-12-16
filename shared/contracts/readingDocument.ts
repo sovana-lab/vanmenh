@@ -202,10 +202,21 @@ export interface ReadingSihuaTransformInput {
   readonly palaceName?: string | undefined;
 }
 
+export interface ReadingBaziDaiVanInput {
+  readonly labelVi: string;
+  readonly stemVi?: string | undefined;
+  readonly branchVi?: string | undefined;
+  readonly startAge?: number | undefined;
+  readonly endAge?: number | undefined;
+  readonly tenGodVi?: string | undefined;
+  readonly napAmVi?: string | undefined;
+}
+
 export interface ReadingTimingContextInput {
   readonly targetYear?: number | undefined;
   readonly yearCanChiVi?: string | undefined;
   readonly nominalAge?: number | undefined;
+  readonly banMenhSihua?: readonly ReadingSihuaTransformInput[] | undefined;
   readonly daiHanStartAge?: number | undefined;
   readonly daiHanEndAge?: number | undefined;
   readonly daiHanPalaceBranch?: number | null | undefined;
@@ -214,9 +225,15 @@ export interface ReadingTimingContextInput {
   readonly daiHanStemVi?: string | undefined;
   readonly daiHanSihua?: readonly ReadingSihuaTransformInput[] | undefined;
   readonly luuNienPalaceBranch?: number | null | undefined;
+  readonly luuNienPalaceName?: string | undefined;
+  readonly luuNienBranchVi?: string | undefined;
   readonly tieuHanPalaceBranch?: number | null | undefined;
+  readonly tieuHanPalaceName?: string | undefined;
+  readonly tieuHanBranchVi?: string | undefined;
   readonly luuNienSihua?: readonly ReadingSihuaTransformInput[] | undefined;
   readonly activeBaziDaiVanVi?: string | undefined;
+  readonly activeBaziDaiVan?: ReadingBaziDaiVanInput | undefined;
+  readonly baziPhuUcDungThanVi?: string | undefined;
 }
 
 export interface ReadingChartMetaInput {
@@ -240,6 +257,7 @@ export interface ReadingPalaceAgeMeta {
 export interface ReadingPalaceSnapshot {
   readonly branchIndex: number;
   readonly branchVi: string;
+  readonly stemVi?: string | undefined;
   readonly palaceName: string;
   readonly isMenh?: boolean | undefined;
   readonly isThan?: boolean | undefined;
@@ -251,6 +269,8 @@ export interface ReadingPalaceSnapshot {
   readonly catTinhVi: readonly string[];
   readonly satBaiTinhVi: readonly string[];
   readonly sihuaStarsVi: readonly string[];
+  readonly daiHanSihuaVi?: readonly string[] | undefined;
+  readonly luuNienSihuaVi?: readonly string[] | undefined;
   readonly trangSinhLabel?: string | undefined;
   readonly thaiTueLabel?: string | undefined;
   readonly daiHanStartAge?: number | undefined;

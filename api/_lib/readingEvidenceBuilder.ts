@@ -12,6 +12,7 @@ import type {
 } from '../../shared/contracts/groundedReadingTypes.js';
 import type {
   ChapterChartEvidenceInput,
+  ReadingBaziDaiVanInput,
   ReadingChapterId,
   ReadingChartMetaInput,
   ReadingDocumentV2,
@@ -114,12 +115,21 @@ export interface BundleForEvidenceInput {
     readonly pillars: readonly (TopicBaziInput['pillars'][number] & {
       readonly napAmVi?: string | undefined;
     })[];
+    readonly phuUcDungThan?: {
+      readonly method?: string | undefined;
+      readonly dungThanElementVi?: string | undefined;
+      readonly hyThanElementVi?: string | undefined;
+      readonly kyThanElementsVi?: readonly string[] | undefined;
+      readonly summaryVi?: string | undefined;
+    } | null | undefined;
     readonly daiVanList?: readonly {
       readonly startAge?: number | undefined;
       readonly endAge?: number | undefined;
       readonly startYear?: number | undefined;
       readonly endYear?: number | undefined;
       readonly labelVi?: string | undefined;
+      readonly stemVi?: string | undefined;
+      readonly branchVi?: string | undefined;
       readonly tenGodVi?: string | undefined;
       readonly napAmVi?: string | undefined;
     }[] | undefined;
@@ -138,6 +148,51 @@ const VALID_HEAVENLY_STEMS = new Set([
 const SHICHEN_BRANCHES = [
   'Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi',
 ] as const;
+
+const VALID_EARTHLY_BRANCHES: ReadonlySet<string> = new Set(SHICHEN_BRANCHES);
+
+/**
+ * Canonical 14 Chính tinh (Major Stars).
+ * Strict taxonomy invariant: NO Chính tinh may EVER be classified into
+ * Phụ tinh / Cát tinh (`catTinhVi`) or Sát/bại tinh (`satBaiTinhVi`), even
+ * when carrying a Tứ Hóa transform (`Hóa Lộc/Quyền/Khoa/Kỵ`).
+ */
+const MAJOR_STAR_SET: ReadonlySet<string> = new Set([
+  'Tử Vi',
+  'Thiên Cơ',
+  'Thái Dương',
+  'Vũ Khúc',
+  'Thiên Đồng',
+  'Liêm Trinh',
+  'Thiên Phủ',
+  'Thái Âm',
+  'Tham Lang',
+  'Cự Môn',
+  'Thiên Tướng',
+  'Thiên Lương',
+  'Thất Sát',
+  'Phá Quân',
+]);
+
+const SIHUA_ORDER = ['Hóa Lộc', 'Hóa Quyền', 'Hóa Khoa', 'Hóa Kỵ'] as const;
+
+/**
+ * Verified Nam Phái Tứ Hóa table (matches `sovana-kernel` 1-to-1).
+ * Used ONLY as a last-resort fallback for synthetic Nam Phái fixtures that
+ * supply `palace.stemVi` without `activeSheet.daiHanSihua` or `daiHanCycles`.
+ */
+const NAM_PHAI_SIHUA_BY_STEM: Readonly<Record<string, readonly [string, string, string, string]>> = {
+  Giáp: ['Liêm Trinh', 'Phá Quân', 'Vũ Khúc', 'Thái Dương'],
+  Ất: ['Thiên Cơ', 'Thiên Lương', 'Tử Vi', 'Thái Âm'],
+  Bính: ['Thiên Đồng', 'Thiên Cơ', 'Văn Xương', 'Liêm Trinh'],
+  Đinh: ['Thái Âm', 'Thiên Đồng', 'Thiên Cơ', 'Cự Môn'],
+  Mậu: ['Tham Lang', 'Thái Âm', 'Hữu Bật', 'Thiên Cơ'],
+  Kỷ: ['Vũ Khúc', 'Tham Lang', 'Thiên Lương', 'Văn Khúc'],
+  Canh: ['Thái Dương', 'Vũ Khúc', 'Thiên Đồng', 'Thái Âm'],
+  Tân: ['Cự Môn', 'Thái Dương', 'Văn Khúc', 'Văn Xương'],
+  Nhâm: ['Thiên Lương', 'Tử Vi', 'Thiên Phủ', 'Vũ Khúc'],
+  Quý: ['Phá Quân', 'Cự Môn', 'Thái Âm', 'Tham Lang'],
+};
 
 function deriveLunarSeasonVi(rawMonth: unknown): 'Xuân' | 'Hạ' | 'Thu' | 'Đông' | undefined {
   if (typeof rawMonth !== 'number' || !Number.isInteger(rawMonth) || rawMonth < 1 || rawMonth > 12) {
@@ -189,9 +244,6 @@ const NOTABLE_CAT_TINH = new Set([
   'Thiên Việt',
   'Lộc Tồn',
   'Thiên Mã',
-  'Hóa Lộc',
-  'Hóa Quyền',
-  'Hóa Khoa',
 ]);
 
 const NOTABLE_SAT_BAI_TINH = new Set([
@@ -201,11 +253,8 @@ const NOTABLE_SAT_BAI_TINH = new Set([
   'Linh Tinh',
   'Địa Không',
   'Địa Kiếp',
-  'Hóa Kỵ',
   'Thiên Hình',
 ]);
-
-const POSITIVE_SIHUA = new Set(['Hóa Lộc', 'Hóa Quyền', 'Hóa Khoa']);
 
 function pushUnique(list: string[], value: string): void {
   if (value && !list.includes(value)) list.push(value);
@@ -231,10 +280,109 @@ function hasConfirmedAnnualTargetYear(
   );
 }
 
+function parseCanChiLabel(
+  labelVi?: string,
+  explicitStem?: string,
+  explicitBranch?: string,
+): { readonly stemVi?: string; readonly branchVi?: string } {
+  const tokens = typeof labelVi === 'string' ? labelVi.trim().split(/\s+/) : [];
+  const rawStem = (explicitStem ?? tokens[0] ?? '').trim();
+  const rawBranch = (explicitBranch ?? tokens[1] ?? '').trim();
+  const stemVi = VALID_HEAVENLY_STEMS.has(rawStem) ? rawStem : undefined;
+  const branchVi = VALID_EARTHLY_BRANCHES.has(rawBranch) ? rawBranch : undefined;
+  return {
+    ...(stemVi ? { stemVi } : {}),
+    ...(branchVi ? { branchVi } : {}),
+  };
+}
+
+function extractActiveBaziDaiVan(
+  rawBazi: BundleForEvidenceInput['bazi'],
+  expectedTargetYear?: number,
+  nominalAge?: number,
+): { readonly activeDaiVan: ReadingBaziDaiVanInput; readonly activeBaziDaiVanVi: string } | undefined {
+  if (!rawBazi) return undefined;
+  const daiVanList = Array.isArray(rawBazi.daiVanList) ? rawBazi.daiVanList : [];
+  // Prefer explicit calendar year range across the entire list before falling back to nominalAge.
+  const matchedByYear =
+    expectedTargetYear !== undefined
+      ? daiVanList.find(
+          (dv) =>
+            typeof dv.startYear === 'number' &&
+            typeof dv.endYear === 'number' &&
+            expectedTargetYear >= dv.startYear &&
+            expectedTargetYear <= dv.endYear,
+        )
+      : undefined;
+  const matchedFromList =
+    matchedByYear ??
+    (isValidAge(nominalAge)
+      ? daiVanList.find(
+          (dv) =>
+            isValidAge(dv.startAge) &&
+            isValidAge(dv.endAge) &&
+            nominalAge >= dv.startAge &&
+            nominalAge <= dv.endAge,
+        )
+      : undefined);
+
+  const source = matchedFromList ?? rawBazi.activeDaiVan ?? undefined;
+  const labelVi = typeof source?.labelVi === 'string' ? source.labelVi.trim() : '';
+  if (!labelVi) return undefined;
+
+  const { stemVi, branchVi } = parseCanChiLabel(labelVi, source?.stemVi, source?.branchVi);
+  const startAge = isValidAge(source?.startAge) ? source.startAge : undefined;
+  const endAge = isValidAge(source?.endAge) ? source.endAge : undefined;
+  const tenGodVi = typeof source?.tenGodVi === 'string' && source.tenGodVi.trim() ? source.tenGodVi.trim() : undefined;
+  const napAmVi = typeof source?.napAmVi === 'string' && source.napAmVi.trim() ? source.napAmVi.trim() : undefined;
+
+  const activeDaiVan: ReadingBaziDaiVanInput = {
+    labelVi,
+    ...(stemVi ? { stemVi } : {}),
+    ...(branchVi ? { branchVi } : {}),
+    ...(startAge !== undefined ? { startAge } : {}),
+    ...(endAge !== undefined ? { endAge } : {}),
+    ...(tenGodVi ? { tenGodVi } : {}),
+    ...(napAmVi ? { napAmVi } : {}),
+  };
+
+  const parts = [labelVi];
+  if (tenGodVi) parts.push(tenGodVi);
+  const ageTag = startAge !== undefined && endAge !== undefined ? ` (${startAge}–${endAge} tuổi)` : '';
+  return {
+    activeDaiVan,
+    activeBaziDaiVanVi: `${parts.join(' · ')}${ageTag}`,
+  };
+}
+
+function extractBaziPhuUcDungThanVi(rawBazi: BundleForEvidenceInput['bazi']): string | undefined {
+  if (!rawBazi) return undefined;
+  const rawSummary = rawBazi.phuUcDungThan?.summaryVi;
+  if (typeof rawSummary === 'string' && rawSummary.trim().length > 0) {
+    return rawSummary.trim();
+  }
+  const dung = rawBazi.phuUcDungThan?.dungThanElementVi?.trim();
+  if (dung) {
+    const hy = rawBazi.phuUcDungThan?.hyThanElementVi?.trim();
+    const kyList = Array.isArray(rawBazi.phuUcDungThan?.kyThanElementsVi)
+      ? rawBazi.phuUcDungThan.kyThanElementsVi.filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+      : [];
+    const parts = [`Dụng thần ${dung}`];
+    if (hy) parts.push(`Hỷ thần ${hy}`);
+    if (kyList.length > 0) parts.push(`Kỵ thần: ${kyList.join(', ')}`);
+    return `${parts.join('; ')}.`;
+  }
+  if (typeof rawBazi.phuUcDungThanVi === 'string' && rawBazi.phuUcDungThanVi.trim().length > 0) {
+    return rawBazi.phuUcDungThanVi.trim();
+  }
+  return undefined;
+}
+
 function extractSafeBazi(
   rawBazi: BundleForEvidenceInput['bazi'],
   hourKnown: boolean,
   expectedTargetYear?: number,
+  nominalAge?: number,
 ): TopicBaziInput | undefined {
   if (!rawBazi) return undefined;
   const luuNienMatchesYear =
@@ -244,6 +392,14 @@ function extractSafeBazi(
       (typeof rawBazi.luuNien.targetYear === 'number' &&
         Number.isInteger(rawBazi.luuNien.targetYear) &&
         rawBazi.luuNien.targetYear === expectedTargetYear));
+  const safeAge = isValidAge(nominalAge)
+    ? nominalAge
+    : isValidAge(rawBazi.nominalAge)
+      ? rawBazi.nominalAge
+      : undefined;
+  const daiVanResult = hourKnown ? extractActiveBaziDaiVan(rawBazi, expectedTargetYear, safeAge) : undefined;
+  const phuUcDungThanVi = hourKnown ? extractBaziPhuUcDungThanVi(rawBazi) : undefined;
+
   return {
     dayMasterStemVi: rawBazi.dayMasterStemVi,
     dayMasterElement: rawBazi.dayMasterElement,
@@ -260,6 +416,9 @@ function extractSafeBazi(
     ...(typeof rawBazi.dieuHauSummaryVi === 'string' && rawBazi.dieuHauSummaryVi.trim()
       ? { dieuHauSummaryVi: rawBazi.dieuHauSummaryVi.trim() }
       : {}),
+    ...(daiVanResult ? { activeDaiVan: daiVanResult.activeDaiVan } : {}),
+    ...(phuUcDungThanVi ? { phuUcDungThanVi } : {}),
+    ...(safeAge !== undefined ? { nominalAge: safeAge } : {}),
     ...(hourKnown && luuNienMatchesYear && rawBazi.luuNien
       ? {
           luuNien: {
@@ -307,7 +466,95 @@ function normalizeSihuaList(
   return out;
 }
 
-function extractPalaceSnapshot(palace: BundlePalaceForEvidence): ReadingPalaceSnapshot {
+function extractBanMenhSihua(
+  palacesByBranch: readonly BundlePalaceForEvidence[],
+): ReadingSihuaTransformInput[] {
+  const out: ReadingSihuaTransformInput[] = [];
+  const seen = new Set<string>();
+  for (const palace of palacesByBranch) {
+    // Scan resident major & minor stars ONLY — never borrowedMajorStars.
+    for (const star of [...palace.majorStars, ...palace.minorStars]) {
+      const transformVi = typeof star.sihuaTransform === 'string' ? star.sihuaTransform.trim() : '';
+      if (!transformVi) continue;
+      const key = `${transformVi}|${star.name}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({
+        transformVi,
+        starName: star.name,
+        branchIndex: palace.branchIndex,
+        branchVi: palace.branchVi,
+        palaceName: palace.palaceName,
+      });
+    }
+  }
+  const orderIndex = (t: string) => {
+    const idx = SIHUA_ORDER.indexOf(t as (typeof SIHUA_ORDER)[number]);
+    return idx === -1 ? 99 : idx;
+  };
+  return out.sort((a, b) => orderIndex(a.transformVi) - orderIndex(b.transformVi));
+}
+
+function computeNamPhaiSihuaForStem(
+  stemVi: string | undefined,
+  palacesByBranch: readonly BundlePalaceForEvidence[],
+): ReadingSihuaTransformInput[] {
+  if (!stemVi) return [];
+  const tuple = NAM_PHAI_SIHUA_BY_STEM[stemVi];
+  if (!tuple) return [];
+  const out: ReadingSihuaTransformInput[] = [];
+  tuple.forEach((starName, idx) => {
+    const transformVi = SIHUA_ORDER[idx]!;
+    const hostPalace = palacesByBranch.find(
+      (p) =>
+        p.majorStars.some((s) => s.name === starName) ||
+        p.minorStars.some((s) => s.name === starName),
+    );
+    out.push({
+      transformVi,
+      starName,
+      ...(hostPalace
+        ? {
+            branchIndex: hostPalace.branchIndex,
+            branchVi: hostPalace.branchVi,
+            palaceName: hostPalace.palaceName,
+          }
+        : {}),
+    });
+  });
+  return out;
+}
+
+interface PalaceLayerSihuaIndex {
+  readonly daiHanByBranch: ReadonlyMap<number, readonly string[]>;
+  readonly luuNienByBranch: ReadonlyMap<number, readonly string[]>;
+}
+
+function indexLayerSihuaByBranch(
+  daiHanSihua?: readonly ReadingSihuaTransformInput[],
+  luuNienSihua?: readonly ReadingSihuaTransformInput[],
+): PalaceLayerSihuaIndex {
+  const buildMap = (items?: readonly ReadingSihuaTransformInput[]) => {
+    const map = new Map<number, string[]>();
+    if (!items) return map;
+    for (const item of items) {
+      if (!isValidBranchIndex(item.branchIndex)) continue;
+      const list = map.get(item.branchIndex) ?? [];
+      pushUnique(list, `${item.starName} (${item.transformVi})`);
+      map.set(item.branchIndex, list);
+    }
+    return map;
+  };
+  return {
+    daiHanByBranch: buildMap(daiHanSihua),
+    luuNienByBranch: buildMap(luuNienSihua),
+  };
+}
+
+function extractPalaceSnapshot(
+  palace: BundlePalaceForEvidence,
+  layerSihua?: PalaceLayerSihuaIndex,
+): ReadingPalaceSnapshot {
   const isVcd = Boolean(palace.voChinhDieu || palace.majorStars.length === 0);
   // Strictly distinguish direct resident major stars vs Vô Chính Diệu borrowed stars.
   // NEVER promote borrowedMajorStars into directMajorStarsVi.
@@ -323,28 +570,32 @@ function extractPalaceSnapshot(palace: BundlePalaceForEvidence): ReadingPalaceSn
   const sihuaStarsVi: string[] = [];
 
   for (const star of [...palace.majorStars, ...palace.minorStars]) {
-    const label = formatStarLabel(star);
+    // Preserve host star + transform pairing strictly inside `sihuaStarsVi`.
+    // NEVER classify a Tứ Hóa transform or any of the 14 Chính tinh into
+    // `catTinhVi` or `satBaiTinhVi`.
     if (star.sihuaTransform) {
       pushUnique(sihuaStarsVi, `${star.name} (${star.sihuaTransform})`);
-      if (POSITIVE_SIHUA.has(star.sihuaTransform)) {
-        pushUnique(catTinhVi, label);
-      } else if (star.sihuaTransform === 'Hóa Kỵ') {
-        pushUnique(satBaiTinhVi, label);
-      }
     }
-    if (NOTABLE_CAT_TINH.has(star.name)) {
+    if (MAJOR_STAR_SET.has(star.name)) {
+      continue;
+    }
+    const label = formatStarLabel(star);
+    if (NOTABLE_CAT_TINH.has(star.name) && star.sihuaTransform !== 'Hóa Kỵ') {
       pushUnique(catTinhVi, label);
     }
     if (NOTABLE_SAT_BAI_TINH.has(star.name)) {
       pushUnique(satBaiTinhVi, label);
     }
   }
-  if (palace.tuanTrung) pushUnique(satBaiTinhVi, 'Tuần Trung');
-  if (palace.trietLo) pushUnique(satBaiTinhVi, 'Triệt Lộ');
+
+  const stemVi = typeof palace.stemVi === 'string' && palace.stemVi.trim() ? palace.stemVi.trim() : undefined;
+  const daiHanSihuaVi = layerSihua?.daiHanByBranch.get(palace.branchIndex);
+  const luuNienSihuaVi = layerSihua?.luuNienByBranch.get(palace.branchIndex);
 
   return {
     branchIndex: palace.branchIndex,
     branchVi: palace.branchVi,
+    ...(stemVi ? { stemVi } : {}),
     palaceName: palace.palaceName,
     ...(palace.isMenh ? { isMenh: true } : {}),
     ...(palace.isThan ? { isThan: true } : {}),
@@ -356,6 +607,8 @@ function extractPalaceSnapshot(palace: BundlePalaceForEvidence): ReadingPalaceSn
     catTinhVi,
     satBaiTinhVi,
     sihuaStarsVi,
+    ...(daiHanSihuaVi && daiHanSihuaVi.length > 0 ? { daiHanSihuaVi } : {}),
+    ...(luuNienSihuaVi && luuNienSihuaVi.length > 0 ? { luuNienSihuaVi } : {}),
     ...(palace.trangSinhLabel ? { trangSinhLabel: palace.trangSinhLabel } : {}),
     ...(palace.thaiTueLabel ? { thaiTueLabel: palace.thaiTueLabel } : {}),
     ...(isValidAge(palace.daiHanStartAge) ? { daiHanStartAge: palace.daiHanStartAge } : {}),
@@ -366,6 +619,7 @@ function extractPalaceSnapshot(palace: BundlePalaceForEvidence): ReadingPalaceSn
 function extractTamPhuongSnapshot(
   focusPalace: BundlePalaceForEvidence,
   palacesByBranch: readonly BundlePalaceForEvidence[],
+  layerSihua?: PalaceLayerSihuaIndex,
 ): ReadingTamPhuongSnapshot {
   const b = ((focusPalace.branchIndex % 12) + 12) % 12;
   const oppositeBranchIndex = (b + 6) % 12;
@@ -377,11 +631,11 @@ function extractTamPhuongSnapshot(
   }
 
   const oppPalace = byBranch.get(oppositeBranchIndex);
-  const opposite = oppPalace ? extractPalaceSnapshot(oppPalace) : undefined;
+  const opposite = oppPalace ? extractPalaceSnapshot(oppPalace, layerSihua) : undefined;
   const triads: ReadingPalaceSnapshot[] = [];
   for (const tb of triadBranchIndices) {
     const tp = byBranch.get(tb);
-    if (tp) triads.push(extractPalaceSnapshot(tp));
+    if (tp) triads.push(extractPalaceSnapshot(tp, layerSihua));
   }
 
   const catTinhVi: string[] = [];
@@ -437,23 +691,37 @@ function extractTimingContext(
     daiHanPalaceBranch !== null
       ? palaces.find((p) => p.branchIndex === daiHanPalaceBranch)
       : undefined;
+  const dhPalaceStem =
+    typeof dhPalace?.stemVi === 'string' && VALID_HEAVENLY_STEMS.has(dhPalace.stemVi.trim())
+      ? dhPalace.stemVi.trim()
+      : undefined;
   const alignedDhSihua = (() => {
     if (daiHanPalaceBranch === null || !rawDhSihua) return undefined;
     if (isValidBranchIndex(rawDhSihua.palaceBranchIndex)) {
-      return rawDhSihua.palaceBranchIndex === daiHanPalaceBranch ? rawDhSihua : undefined;
+      if (rawDhSihua.palaceBranchIndex !== daiHanPalaceBranch) return undefined;
+    } else {
+      if (!dhPalace) return undefined;
+      const name = typeof rawDhSihua.palaceName === 'string' ? rawDhSihua.palaceName.trim() : '';
+      const branchVi =
+        typeof rawDhSihua.palaceBranchVi === 'string' ? rawDhSihua.palaceBranchVi.trim() : '';
+      if (!name && !branchVi) return undefined;
+      if (name && name !== dhPalace.palaceName) return undefined;
+      if (branchVi && branchVi !== dhPalace.branchVi) return undefined;
     }
-    if (!dhPalace) return undefined;
-    const name = typeof rawDhSihua.palaceName === 'string' ? rawDhSihua.palaceName.trim() : '';
-    const branchVi =
-      typeof rawDhSihua.palaceBranchVi === 'string' ? rawDhSihua.palaceBranchVi.trim() : '';
-    if (!name && !branchVi) return undefined;
-    if (name && name !== dhPalace.palaceName) return undefined;
-    if (branchVi && branchVi !== dhPalace.branchVi) return undefined;
+    const rawStem = typeof rawDhSihua.stemVi === 'string' ? rawDhSihua.stemVi.trim() : '';
+    if (rawStem && dhPalaceStem && rawStem !== dhPalaceStem) {
+      return undefined;
+    }
     return rawDhSihua;
   })();
   const alignedCycle =
     daiHanPalaceBranch !== null
-      ? cycles.find((c) => c.branchIndex === daiHanPalaceBranch)
+      ? cycles.find((c) => {
+          if (c.branchIndex !== daiHanPalaceBranch) return false;
+          const cStem = typeof c.stemVi === 'string' ? c.stemVi.trim() : '';
+          if (cStem && dhPalaceStem && cStem !== dhPalaceStem) return false;
+          return true;
+        })
       : undefined;
 
   const daiHanStartAge = isValidAge(alignedDhSihua?.startAge)
@@ -472,10 +740,25 @@ function extractTimingContext(
         ? dhPalace.daiHanEndAge
         : undefined;
 
-  const daiHanSihua = normalizeSihuaList(
+  const daiHanStemVi =
+    (typeof alignedDhSihua?.stemVi === 'string' && alignedDhSihua.stemVi.trim()) ||
+    dhPalaceStem ||
+    (typeof alignedCycle?.stemVi === 'string' && alignedCycle.stemVi.trim()) ||
+    undefined;
+
+  // Strictly separate Bản Mệnh, Đại Hạn, and Lưu Niên Tứ Hóa.
+  // NEVER fall back to natal or Lưu Niên Tứ Hóa when building `daiHanSihua`.
+  const banMenhSihua = extractBanMenhSihua(palaces);
+  const rawDaiHanSihua = normalizeSihuaList(
     alignedDhSihua?.transforms ?? alignedCycle?.transforms,
     palaces,
   );
+  const daiHanSihua =
+    rawDaiHanSihua.length > 0
+      ? rawDaiHanSihua
+      : normalizeSilo(sheet?.silo) === 'nam-phai' && daiHanStemVi
+        ? computeNamPhaiSihuaForStem(daiHanStemVi, palaces)
+        : [];
   const luuNienSihua = normalizeSihuaList(sheet?.luuNienSihua, palaces);
 
   const nominalAge = isValidAge(rawAnnual?.nominalAge) ? rawAnnual.nominalAge : undefined;
@@ -487,54 +770,30 @@ function extractTimingContext(
     (typeof alignedDhSihua?.palaceBranchVi === 'string' && alignedDhSihua.palaceBranchVi.trim()) ||
     dhPalace?.branchVi ||
     (daiHanPalaceBranch !== null ? SHICHEN_BRANCHES[daiHanPalaceBranch] : undefined);
-  const daiHanStemVi =
-    (typeof alignedDhSihua?.stemVi === 'string' && alignedDhSihua.stemVi.trim()) ||
-    (typeof dhPalace?.stemVi === 'string' && dhPalace.stemVi.trim()) ||
-    (typeof alignedCycle?.stemVi === 'string' && alignedCycle.stemVi.trim()) ||
-    undefined;
 
-  let activeBaziDaiVanVi: string | undefined;
-  const daiVanList = Array.isArray(b.bazi?.daiVanList) ? b.bazi.daiVanList : [];
-  // Prefer explicit calendar year range across the entire list before falling back to nominalAge.
-  const matchedByYear = daiVanList.find(
-    (dv) =>
-      typeof dv.startYear === 'number' &&
-      typeof dv.endYear === 'number' &&
-      targetYear >= dv.startYear &&
-      targetYear <= dv.endYear,
-  );
-  const matchedDaiVan =
-    matchedByYear ??
-    (nominalAge !== undefined
-      ? daiVanList.find(
-          (dv) =>
-            isValidAge(dv.startAge) &&
-            isValidAge(dv.endAge) &&
-            nominalAge >= dv.startAge &&
-            nominalAge <= dv.endAge,
-        )
-      : undefined);
-  if (matchedDaiVan?.labelVi) {
-    const parts = [matchedDaiVan.labelVi.trim()];
-    if (matchedDaiVan.tenGodVi) parts.push(matchedDaiVan.tenGodVi.trim());
-    const ageTag =
-      isValidAge(matchedDaiVan.startAge) && isValidAge(matchedDaiVan.endAge)
-        ? ` (${matchedDaiVan.startAge}–${matchedDaiVan.endAge} tuổi)`
-        : '';
-    activeBaziDaiVanVi = `${parts.join(' · ')}${ageTag}`;
-  }
+  const baziDaiVan = extractActiveBaziDaiVan(b.bazi, targetYear, nominalAge);
+  const baziPhuUcDungThanVi = extractBaziPhuUcDungThanVi(b.bazi);
 
   const luuNienPalaceBranch = isValidBranchIndex(rawAnnual?.luuNienPalaceBranch)
     ? rawAnnual.luuNienPalaceBranch
     : null;
+  const lnPalace =
+    luuNienPalaceBranch !== null
+      ? palaces.find((p) => p.branchIndex === luuNienPalaceBranch)
+      : undefined;
   const tieuHanPalaceBranch = isValidBranchIndex(rawAnnual?.tieuHanPalaceBranch)
     ? rawAnnual.tieuHanPalaceBranch
     : null;
+  const thPalace =
+    tieuHanPalaceBranch !== null
+      ? palaces.find((p) => p.branchIndex === tieuHanPalaceBranch)
+      : undefined;
 
   return {
     targetYear,
     ...(typeof rawAnnual?.yearCanChiVi === 'string' ? { yearCanChiVi: rawAnnual.yearCanChiVi } : {}),
     ...(nominalAge !== undefined ? { nominalAge } : {}),
+    ...(banMenhSihua.length > 0 ? { banMenhSihua } : {}),
     ...(daiHanStartAge !== undefined ? { daiHanStartAge } : {}),
     ...(daiHanEndAge !== undefined ? { daiHanEndAge } : {}),
     daiHanPalaceBranch,
@@ -543,9 +802,22 @@ function extractTimingContext(
     ...(daiHanStemVi ? { daiHanStemVi } : {}),
     ...(daiHanSihua.length > 0 ? { daiHanSihua } : {}),
     luuNienPalaceBranch,
+    ...(lnPalace?.palaceName ? { luuNienPalaceName: lnPalace.palaceName } : {}),
+    ...(lnPalace?.branchVi
+      ? { luuNienBranchVi: lnPalace.branchVi }
+      : luuNienPalaceBranch !== null
+        ? { luuNienBranchVi: SHICHEN_BRANCHES[luuNienPalaceBranch] }
+        : {}),
     tieuHanPalaceBranch,
+    ...(thPalace?.palaceName ? { tieuHanPalaceName: thPalace.palaceName } : {}),
+    ...(thPalace?.branchVi
+      ? { tieuHanBranchVi: thPalace.branchVi }
+      : tieuHanPalaceBranch !== null
+        ? { tieuHanBranchVi: SHICHEN_BRANCHES[tieuHanPalaceBranch] }
+        : {}),
     ...(luuNienSihua.length > 0 ? { luuNienSihua } : {}),
-    ...(activeBaziDaiVanVi ? { activeBaziDaiVanVi } : {}),
+    ...(baziDaiVan ? { activeBaziDaiVanVi: baziDaiVan.activeBaziDaiVanVi, activeBaziDaiVan: baziDaiVan.activeDaiVan } : {}),
+    ...(baziPhuUcDungThanVi ? { baziPhuUcDungThanVi } : {}),
   };
 }
 
@@ -577,7 +849,10 @@ function extractPalaceAgeByBranch(
  */
 export function buildChapterEvidenceMapForBundle(
   bundle: BundleForEvidenceInput | Record<string, unknown>,
-  options?: { readonly targetYear?: number | undefined },
+  options?: {
+    readonly targetYear?: number | undefined;
+    readonly timing?: ReadingTimingContextInput | undefined;
+  },
 ): Readonly<Partial<Record<ReadingChapterId, ChapterChartEvidenceInput>>> {
   const b = bundle as BundleForEvidenceInput;
   const sheet = b.activeSheet;
@@ -611,21 +886,45 @@ export function buildChapterEvidenceMapForBundle(
   const huynhDe = byName('Huynh Đệ');
 
   const rawAnnual = sheet?.luuNienSummary;
+  const resolvedTargetYear =
+    options?.targetYear ??
+    (typeof rawAnnual?.targetYear === 'number' && Number.isInteger(rawAnnual.targetYear)
+      ? rawAnnual.targetYear
+      : undefined);
   const annualConfirmed =
     options?.targetYear !== undefined
       ? hasConfirmedAnnualTargetYear(rawAnnual, options.targetYear)
       : rawAnnual !== undefined &&
         typeof rawAnnual.targetYear === 'number' &&
         Number.isInteger(rawAnnual.targetYear);
+  const resolvedTiming =
+    options?.timing ??
+    (annualConfirmed && resolvedTargetYear !== undefined
+      ? extractTimingContext(b, hourKnown, resolvedTargetYear, palaces)
+      : undefined);
+  const layerSihua = indexLayerSihuaByBranch(
+    resolvedTiming?.daiHanSihua,
+    resolvedTiming?.luuNienSihua,
+  );
   const dhPalace = annualConfirmed
     ? byBranch(
-        isValidBranchIndex(rawAnnual?.activeDaiHanPalaceBranch)
-          ? rawAnnual.activeDaiHanPalaceBranch
-          : sheet?.daiHanSihua?.palaceBranchIndex,
+        isValidBranchIndex(resolvedTiming?.daiHanPalaceBranch)
+          ? resolvedTiming.daiHanPalaceBranch
+          : isValidBranchIndex(rawAnnual?.activeDaiHanPalaceBranch)
+            ? rawAnnual.activeDaiHanPalaceBranch
+            : sheet?.daiHanSihua?.palaceBranchIndex,
       )
     : undefined;
   const thPalace = annualConfirmed ? byBranch(rawAnnual?.tieuHanPalaceBranch) : undefined;
   const lnPalace = annualConfirmed ? byBranch(rawAnnual?.luuNienPalaceBranch) : undefined;
+  const annualKyPalaces = [
+    ...(resolvedTiming?.daiHanSihua ?? [])
+      .filter((t) => t.transformVi === 'Hóa Kỵ')
+      .map((t) => byBranch(t.branchIndex)),
+    ...(resolvedTiming?.luuNienSihua ?? [])
+      .filter((t) => t.transformVi === 'Hóa Kỵ')
+      .map((t) => byBranch(t.branchIndex)),
+  ];
 
   const uniquePalaces = (list: readonly (BundlePalaceForEvidence | undefined)[]) => {
     const seen = new Set<number>();
@@ -650,9 +949,9 @@ export function buildChapterEvidenceMapForBundle(
     const anchor = focusForTamPhuong ?? pList[0];
     return {
       chapterId,
-      primaryPalaces: pList.map(extractPalaceSnapshot),
-      companionPalaces: cList.map(extractPalaceSnapshot),
-      ...(anchor ? { tamPhuong: extractTamPhuongSnapshot(anchor, palaces) } : {}),
+      primaryPalaces: pList.map((p) => extractPalaceSnapshot(p, layerSihua)),
+      companionPalaces: cList.map((p) => extractPalaceSnapshot(p, layerSihua)),
+      ...(anchor ? { tamPhuong: extractTamPhuongSnapshot(anchor, palaces, layerSihua) } : {}),
     };
   };
 
@@ -666,7 +965,7 @@ export function buildChapterEvidenceMapForBundle(
     'theo-nam': makeEntry(
       'theo-nam',
       [dhPalace, thPalace, lnPalace],
-      [menh],
+      [menh, ...annualKyPalaces],
       dhPalace ?? thPalace ?? lnPalace,
     ),
   };
@@ -745,7 +1044,12 @@ export function buildReadingEvidencePacket(
         }
       : undefined;
 
-  const safeBazi = extractSafeBazi(b.bazi, hourKnown);
+  const safeBazi = extractSafeBazi(
+    b.bazi,
+    hourKnown,
+    annual?.targetYear ?? b.bazi?.luuNien?.targetYear,
+    isValidAge(rawAnnual?.nominalAge) ? rawAnnual.nominalAge : undefined,
+  );
 
   return buildTopicEvidencePacketCore(
     {
@@ -845,7 +1149,11 @@ export function buildReadingDocumentForBundle(
         }
       : undefined;
 
-  const safeBazi = extractSafeBazi(b.bazi, hourKnown, targetYear);
+  const confirmedNominalAge =
+    annualMatchesTargetYear && isValidAge(rawAnnual?.nominalAge)
+      ? rawAnnual.nominalAge
+      : undefined;
+  const safeBazi = extractSafeBazi(b.bazi, hourKnown, targetYear, confirmedNominalAge);
 
   const baziPillarsMeta: readonly ReadingDocumentPillarMeta[] | undefined = b.bazi?.pillars?.map((p) => {
     const napAm = 'napAmVi' in p && typeof p.napAmVi === 'string' ? p.napAmVi : undefined;
@@ -860,7 +1168,7 @@ export function buildReadingDocumentForBundle(
   const timing = extractTimingContext(b, hourKnown, targetYear, palaces);
   const palaceAgeByBranch = extractPalaceAgeByBranch(palaces, hourKnown);
   const chapterEvidenceById = hourKnown
-    ? buildChapterEvidenceMapForBundle(b, { targetYear })
+    ? buildChapterEvidenceMapForBundle(b, { targetYear, timing })
     : undefined;
   const chartMeta: ReadingChartMetaInput = {
     ...(typeof sheet?.cucNameVi === 'string' ? { cucNameVi: sheet.cucNameVi } : {}),
