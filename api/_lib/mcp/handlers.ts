@@ -314,21 +314,21 @@ function resolveFastTemporal(
   second = 0,
 ): { effectiveTemporal: NormalizedBirthTemporal; effectiveBranch: number } {
   const effectiveLoc: LocationQuery = locationQuery ?? effectiveInput.birthLocation;
-  if (hourKnown && (typeof effectiveLoc === 'object' || second > 0)) {
+  if (typeof effectiveLoc === 'object' || (hourKnown && second > 0)) {
     const baseTemporal = normalizeBirthTemporal({
       year: effectiveInput.year,
       month: effectiveInput.month,
       day: effectiveInput.day,
-      hour: effectiveInput.hour,
-      minute: effectiveInput.minute,
-      second,
+      hour: hourKnown ? effectiveInput.hour : 12,
+      minute: hourKnown ? effectiveInput.minute : 0,
+      second: hourKnown ? second : 0,
       location: effectiveLoc,
       calendarMode: effectiveInput.calendarMode,
       leapMonthPolicy: effectiveInput.leapMonthPolicy,
       lateZiPolicy: effectiveInput.lateZiPolicy,
       timeMode: effectiveInput.timeMode,
     });
-    if (typeof effectiveLoc === 'object' || effectiveInput.timeMode === 'true-solar') {
+    if (!hourKnown || typeof effectiveLoc === 'object' || effectiveInput.timeMode === 'true-solar') {
       return {
         effectiveTemporal: baseTemporal,
         effectiveBranch: baseTemporal.pillars.hourPillar.branchIndex,
@@ -378,16 +378,14 @@ function toOracleBirthPayload(
 ): { ok: true; value: Record<string, unknown> } | { ok: false; message: string } {
   const norm = normalizeBirthInputV2(raw, { fallbackName });
   if (!norm.ok) return norm;
-  const bi = norm.value.birthInput;
-  let locationName = bi.birthLocation;
-  if (norm.value.hasExplicitCoordinates && typeof norm.value.locationQuery === 'object') {
-    try {
-      const resolved = resolveLocation(norm.value.locationQuery);
-      locationName = resolved.canonicalName || locationName;
-    } catch {
-      // keep formatted coordinates fallback
-    }
+  if (norm.value.hasExplicitCoordinates) {
+    return {
+      ok: false,
+      message:
+        "This tool requires a named 'location' string (raw latitude/longitude coordinates are not supported). Pass a city/province name (e.g. 'Hà Nội', 'TP. Hồ Chí Minh', 'Tokyo').",
+    };
   }
+  const bi = norm.value.birthInput;
   return {
     ok: true,
     value: {
@@ -396,7 +394,7 @@ function toOracleBirthPayload(
       ...(norm.value.hourKnown && norm.value.time ? { time: norm.value.time } : {}),
       hourCertaintyMode: bi.hourCertaintyMode,
       gender: bi.gender,
-      location: locationName,
+      location: bi.birthLocation,
       timeMode: bi.timeMode,
       activeSilo: bi.activeSilo,
       targetYear: bi.targetYear,
@@ -949,6 +947,11 @@ async function handleGetGroundedReading(args: Record<string, unknown>): Promise<
 async function handleRectifyBirthHour(args: Record<string, unknown>): Promise<McpToolCallOutcome> {
   const norm = normalizeBirthInputV2(args, { fallbackName: 'Subject' });
   if (!norm.ok) return toolError(norm.message);
+  if (norm.value.hasExplicitCoordinates) {
+    return toolError(
+      "rectify_birth_hour requires a named 'location' string (raw latitude/longitude coordinates are not supported). Resolve coordinates with resolve_vietnam_location first and pass the province/city name.",
+    );
+  }
 
   const { birthInput } = norm.value;
   const birthHash = computeBirthHash({
@@ -1085,19 +1088,8 @@ async function handleRectifyBirthHour(args: Record<string, unknown>): Promise<Mc
     }
   }
 
-  let rectLocationName = birthInput.birthLocation;
-  if (norm.value.hasExplicitCoordinates && typeof norm.value.locationQuery === 'object') {
-    try {
-      rectLocationName = resolveLocation(norm.value.locationQuery).canonicalName || rectLocationName;
-    } catch {
-      // keep coordinate string fallback
-    }
-  }
-
   const rectBirthInput: ValidatedBirthInput = {
     ...birthInput,
-    birthLocation: rectLocationName,
-    currentLocation: rectLocationName,
     hour: 12,
     minute: 0,
     hourCertaintyMode: 'UNKNOWN',

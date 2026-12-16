@@ -499,19 +499,28 @@ describe('Task 3: Lossless Batched Drill-Downs, Legacy Tool Fixes & Symmetric Re
       expect(calNested.structuredContent.mode).toBe('solar_to_lunar');
     }
 
-    // Pass 3 Major #5: ask_ziwei_master and analyze_hop_ban_synastry accept utcIso & explicit lat/lon
+    // Pass 3 Major #5: ask_ziwei_master and analyze_hop_ban_synastry accept utcIso with named location
+    // and explicitly reject raw coordinates (never silently falling back to Hà Nội).
     const askIso = await executeMcpTool('ask_ziwei_master', {
       utcIso: '1996-05-15T07:30:00Z',
-      latitude: 21.0285,
-      longitude: 105.8542,
+      location: 'TP. Hồ Chí Minh',
       gender: 'male',
       question: 'Công việc năm nay có thuận không?',
     });
     expect(askIso.ok).toBe(true);
 
+    const askCoordReject = await executeMcpTool('ask_ziwei_master', {
+      utcIso: '1996-05-15T07:30:00Z',
+      latitude: 10.77,
+      longitude: 106.7,
+      gender: 'male',
+      question: 'Công việc năm nay có thuận không?',
+    });
+    expect(askCoordReject.ok).toBe(false);
+
     const synIso = await executeMcpTool('analyze_hop_ban_synastry', {
-      personA: { utcIso: '1992-04-12T02:30:00Z', latitude: 21.0285, longitude: 105.8542, gender: 'male' },
-      personB: { utcIso: '1994-11-20T08:15:00Z', latitude: 10.7769, longitude: 106.7009, gender: 'female' },
+      personA: { utcIso: '1992-04-12T02:30:00Z', location: 'Hà Nội', gender: 'male' },
+      personB: { utcIso: '1994-11-20T08:15:00Z', location: 'TP. Hồ Chí Minh', gender: 'female' },
       mode: 'HOP_TAC',
     });
     expect(synIso.ok).toBe(true);
@@ -595,5 +604,33 @@ describe('Task 3: Lossless Batched Drill-Downs, Legacy Tool Fixes & Symmetric Re
       skipQuestionId: 'NON_EXISTENT_QID_999',
     });
     expect(badSkipId.ok).toBe(false);
+
+    // Pass 5 Majors #1 & #2: date-only cast_ziwei_bazi_chart honors explicit {lat, lon} (NOT Hà Nội),
+    // and rectify_birth_hour rejects raw latitude/longitude coordinates instead of silently computing Hà Nội.
+    const dateOnlyHcmcCoord = await executeMcpTool('cast_ziwei_bazi_chart', {
+      date: '1970-06-15',
+      gender: 'male',
+      location: 'Hà Nội',
+      latitude: 10.77,
+      longitude: 106.7,
+    });
+    expect(dateOnlyHcmcCoord.ok).toBe(true);
+    if (dateOnlyHcmcCoord.ok) {
+      const subj = dateOnlyHcmcCoord.structuredContent.subject as Record<string, unknown>;
+      expect(dateOnlyHcmcCoord.structuredContent.mode).toBe('date_only');
+      expect(String(subj.location)).not.toBe('Hà Nội');
+      expect(String(subj.location)).toContain('10.77');
+    }
+
+    const rectCoordReject = await executeMcpTool('rectify_birth_hour', {
+      date: '1995-01-15',
+      gender: 'male',
+      latitude: 10.77,
+      longitude: 106.7,
+    });
+    expect(rectCoordReject.ok).toBe(false);
+    if (!rectCoordReject.ok) {
+      expect(rectCoordReject.message).toMatch(/resolve_vietnam_location|named 'location'/i);
+    }
   });
 });
