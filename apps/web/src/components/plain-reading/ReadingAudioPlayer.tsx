@@ -6,9 +6,11 @@ import type {
 } from '../../../../../shared/contracts/index.js';
 import {
   ChunkedSpeechPlayer,
+  pickVietnameseVoice,
   stripMarkdownForSpeech,
   type SpeechPlayerState,
   type SpeechProgress,
+  type VoiceAvailabilityStatus,
   type VoicePreference,
 } from '../../lib/voiceTts';
 
@@ -170,10 +172,32 @@ export function ReadingAudioPlayer({
   const [voice, setVoice] = useState<VoicePreference>('nam-minh');
   const [rate, setRate] = useState<number>(1);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [allowRemoteVoice, setAllowRemoteVoice] = useState<boolean>(false);
+  const [hasLocalVoice, setHasLocalVoice] = useState<boolean>(() => {
+    if (!supported) return false;
+    const voices =
+      typeof window.speechSynthesis.getVoices === 'function'
+        ? window.speechSynthesis.getVoices()
+        : [];
+    return pickVietnameseVoice(voices, 'nam-minh').hasLocalVietnameseVoice;
+  });
+  const [remoteOptInPromptVisible, setRemoteOptInPromptVisible] = useState<boolean>(() => {
+    if (!supported) return false;
+    const voices =
+      typeof window.speechSynthesis.getVoices === 'function'
+        ? window.speechSynthesis.getVoices()
+        : [];
+    return (
+      variant === 'bar' &&
+      voices.length > 0 &&
+      !pickVietnameseVoice(voices, 'nam-minh').hasLocalVietnameseVoice
+    );
+  });
 
   const playerRef = useRef<ChunkedSpeechPlayer | null>(null);
   const controllerRef = useRef<ActiveAudioController | null>(null);
   const playerStateRef = useRef<SpeechPlayerState>('idle');
+  const allowRemoteVoiceRef = useRef<boolean>(allowRemoteVoice);
   const idRef = useRef<string>(id);
   const activeAudioIdRef = useRef<string | null>(activeAudioId);
   const onActiveAudioChangeRef = useRef<(nextId: string | null) => void>(onActiveAudioChange);
@@ -183,6 +207,7 @@ export function ReadingAudioPlayer({
   idRef.current = id;
   activeAudioIdRef.current = activeAudioId;
   onActiveAudioChangeRef.current = onActiveAudioChange;
+  allowRemoteVoiceRef.current = allowRemoteVoice;
 
   const getPlayer = (): ChunkedSpeechPlayer => {
     if (!playerRef.current) {
@@ -211,6 +236,23 @@ export function ReadingAudioPlayer({
             onActiveAudioChangeRef.current(null);
           }
         },
+        onVoiceStatusChange: (status: VoiceAvailabilityStatus) => {
+          if (status === 'local-available') {
+            setHasLocalVoice(true);
+            setRemoteOptInPromptVisible(false);
+          } else if (status === 'remote-opt-in-required') {
+            setHasLocalVoice(false);
+            setRemoteOptInPromptVisible(true);
+            if (controllerRef.current && activeInstance === controllerRef.current) {
+              activeInstance = null;
+            }
+            if (activeAudioIdRef.current === idRef.current) {
+              onActiveAudioChangeRef.current(null);
+            }
+          } else {
+            setHasLocalVoice(false);
+          }
+        },
       });
     }
     return playerRef.current;
@@ -234,7 +276,11 @@ export function ReadingAudioPlayer({
     };
   }
 
-  const startPlayback = (nextVoice: VoicePreference, nextRate: number): void => {
+  const startPlayback = (
+    nextVoice: VoicePreference,
+    nextRate: number,
+    nextAllowRemote: boolean = allowRemoteVoiceRef.current,
+  ): void => {
     if (!supported) return;
     const speakable = text.trim();
     if (!speakable) return;
@@ -242,19 +288,46 @@ export function ReadingAudioPlayer({
     setErrorMessage(null);
     const controller = controllerRef.current!;
 
+    const voices =
+      typeof window.speechSynthesis.getVoices === 'function'
+        ? window.speechSynthesis.getVoices()
+        : [];
+    const availability = pickVietnameseVoice(voices, nextVoice, {
+      localOnly: !nextAllowRemote,
+      allowRemoteVoice: nextAllowRemote,
+    });
+    setHasLocalVoice(availability.hasLocalVietnameseVoice);
+    if (availability.status === 'remote-opt-in-required') {
+      setRemoteOptInPromptVisible(true);
+      if (activeInstance === controller) {
+        activeInstance = null;
+      }
+      if (activeAudioIdRef.current === idRef.current) {
+        onActiveAudioChangeRef.current(null);
+      }
+      return;
+    }
+
     if (activeInstance && activeInstance !== controller) {
       activeInstance.yieldForTakeover();
     }
 
     activeInstance = controller;
     const player = getPlayer();
-    const started = player.speak(speakable, { voice: nextVoice, rate: nextRate });
+    const started = player.speak(speakable, {
+      voice: nextVoice,
+      rate: nextRate,
+      allowRemoteVoice: nextAllowRemote,
+    });
 
     if (started) {
       onActiveAudioChangeRef.current(idRef.current);
     } else {
       if (activeInstance === controller) {
         activeInstance = null;
+      }
+      if (player.getVoiceStatus() === 'remote-opt-in-required') {
+        setRemoteOptInPromptVisible(true);
       }
       onActiveAudioChangeRef.current(null);
     }
@@ -309,6 +382,39 @@ export function ReadingAudioPlayer({
     setRate(nextRate);
     playerRef.current?.setRate(nextRate);
   };
+
+  const handleToggleRemoteVoice = (): void => {
+    const nextAllowed = !allowRemoteVoiceRef.current;
+    allowRemoteVoiceRef.current = nextAllowed;
+    setAllowRemoteVoice(nextAllowed);
+    setErrorMessage(null);
+    if (!nextAllowed && !hasLocalVoice && playerStateRef.current !== 'idle') {
+      handleStop();
+    }
+  };
+
+  // Sync local Vietnamese voice availability when browser voices finish loading.
+  useEffect(() => {
+    if (!supported) return;
+    const synth = window.speechSynthesis;
+    const syncVoices = () => {
+      const voices = typeof synth.getVoices === 'function' ? synth.getVoices() : [];
+      const availability = pickVietnameseVoice(voices, voice);
+      setHasLocalVoice(availability.hasLocalVietnameseVoice);
+      if (availability.hasLocalVietnameseVoice) {
+        setRemoteOptInPromptVisible(false);
+      } else if (variant === 'bar' && voices.length > 0) {
+        setRemoteOptInPromptVisible(true);
+      }
+    };
+    if (typeof synth.addEventListener === 'function') {
+      synth.addEventListener('voiceschanged', syncVoices);
+      return () => {
+        synth.removeEventListener?.('voiceschanged', syncVoices);
+      };
+    }
+    return undefined;
+  }, [supported, variant, voice]);
 
   // React cleanly when parent switches `activeAudioId` away from this player.
   useEffect(() => {
@@ -390,6 +496,51 @@ export function ReadingAudioPlayer({
   const isActive = playerState !== 'idle';
   const hasSpeakableText = text.trim().length > 0;
   const clampedPercent = Math.min(100, Math.max(0, progress.percent));
+  const showRemoteOptIn = !hasLocalVoice && (remoteOptInPromptVisible || allowRemoteVoice);
+  const voiceStatus: VoiceAvailabilityStatus = hasLocalVoice
+    ? 'local-available'
+    : allowRemoteVoice
+      ? 'remote-allowed'
+      : 'remote-opt-in-required';
+
+  const renderRemoteVoiceOptIn = (): ReactElement | null => {
+    if (!showRemoteOptIn) return null;
+    return (
+      <div
+        className="mt-1.5 flex w-full basis-full flex-wrap items-center gap-2 pt-1.5 max-w-full"
+        style={{ borderTop: '1px solid var(--border-fine)' }}
+        data-testid={testId ? `${testId}-remote-opt-in` : undefined}
+      >
+        <p role="status" className="vm-audio-notice flex-1 min-w-0">
+          {allowRemoteVoice
+            ? 'Đã bật giọng đọc trình duyệt ngoài máy. Nhấn Nghe để phát bài luận.'
+            : 'Thiết bị chưa có giọng tiếng Việt ngoại tuyến. Nội dung bài luận chỉ được đọc qua giọng trình duyệt ngoài máy khi bạn đồng ý.'}
+        </p>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={allowRemoteVoice}
+          className="vm-audio-btn min-h-[44px] min-w-[44px]"
+          style={{
+            border: '1px solid var(--astral-gold-border)',
+            borderRadius: '6px',
+            background: allowRemoteVoice ? 'var(--astral-gold-soft)' : 'transparent',
+            padding: '0.45rem 0.75rem',
+            textAlign: 'left',
+            whiteSpace: 'normal',
+          }}
+          onClick={handleToggleRemoteVoice}
+          data-testid={testId ? `${testId}-remote-opt-in-toggle` : undefined}
+        >
+          <span>
+            {allowRemoteVoice
+              ? 'Đã đồng ý: Giọng đọc trình duyệt ngoài máy'
+              : 'Giọng đọc trình duyệt ngoài máy (cần đồng ý)'}
+          </span>
+        </button>
+      </div>
+    );
+  };
 
   const primaryText =
     playerState === 'playing'
@@ -416,6 +567,7 @@ export function ReadingAudioPlayer({
         data-testid={testId}
         data-audio-state={playerState}
         data-audio-variant="compact"
+        data-voice-status={voiceStatus}
       >
         <button
           type="button"
@@ -456,6 +608,8 @@ export function ReadingAudioPlayer({
           </span>
         )}
 
+        {renderRemoteVoiceOptIn()}
+
         {errorMessage && (
           <span role="alert" className="vm-audio-notice">
             {errorMessage}
@@ -472,6 +626,7 @@ export function ReadingAudioPlayer({
       data-testid={testId}
       data-audio-state={playerState}
       data-audio-variant="bar"
+      data-voice-status={voiceStatus}
     >
       <div className="vm-audio-ribbon-row">
         <div className="vm-audio-playback-group">
@@ -580,6 +735,8 @@ export function ReadingAudioPlayer({
           </div>
         </div>
       )}
+
+      {renderRemoteVoiceOptIn()}
 
       {errorMessage && (
         <p role="alert" className="vm-audio-notice">

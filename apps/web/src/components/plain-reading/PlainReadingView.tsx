@@ -46,6 +46,131 @@ const CHAPTER_NAV_SHORT_LABELS: Readonly<Record<ReadingChapterId, string>> = {
   'theo-nam': 'Theo năm',
 };
 
+const FNV1A_OFFSET_BASIS = 0x811c9dc5;
+const FNV1A_PRIME = 0x01000193;
+
+function fnv1aUpdate(hash: number, value: string | number | undefined | null): number {
+  let h = hash;
+  const text = value == null ? '' : String(value);
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    h ^= code & 0xff;
+    h = Math.imul(h, FNV1A_PRIME);
+    if (code > 0xff) {
+      h ^= (code >>> 8) & 0xff;
+      h = Math.imul(h, FNV1A_PRIME);
+    }
+  }
+  // Field delimiter prevents boundary collisions (e.g. ["ab","c"] vs ["a","bc"]).
+  h ^= 0x1f;
+  return Math.imul(h, FNV1A_PRIME);
+}
+
+function fnv1aUpdateList(hash: number, items: readonly string[] | undefined): number {
+  let h = fnv1aUpdate(hash, items ? items.length : 0);
+  if (!items) return h;
+  for (let i = 0; i < items.length; i += 1) {
+    h = fnv1aUpdate(h, items[i]);
+  }
+  return h;
+}
+
+export function computeReadingContentFingerprint(
+  doc: ReadingDocumentV2 | undefined,
+  bundle: WebFullBundle,
+  isDateOnly: boolean,
+): string {
+  let h = FNV1A_OFFSET_BASIS;
+
+  if (isDateOnly) {
+    const dateReading = doc?.dateReading ?? buildFallbackDateReading(bundle);
+    h = fnv1aUpdate(h, 'date_only');
+    h = fnv1aUpdate(h, doc?.silo ?? bundle.activeSheet.silo);
+    h = fnv1aUpdate(h, doc?.targetYear);
+    h = fnv1aUpdate(h, dateReading.headlineVi);
+    h = fnv1aUpdate(h, dateReading.explanationVi);
+    h = fnv1aUpdate(h, dateReading.dayMasterVi);
+    h = fnv1aUpdateList(h, dateReading.dayOnlyBaziNotesVi);
+    h = fnv1aUpdate(h, dateReading.dieuHauNoteVi);
+    h = fnv1aUpdate(h, dateReading.hourRectificationHintVi);
+    h = fnv1aUpdate(h, dateReading.pillars.length);
+    for (let i = 0; i < dateReading.pillars.length; i += 1) {
+      const pillar = dateReading.pillars[i]!;
+      h = fnv1aUpdate(h, pillar.roleVi);
+      h = fnv1aUpdate(h, pillar.labelVi);
+      h = fnv1aUpdate(h, pillar.napAmVi);
+    }
+    if (dateReading.tanBienBirthContext) {
+      h = fnv1aUpdate(h, dateReading.tanBienBirthContext.seasonVi);
+      h = fnv1aUpdate(h, dateReading.tanBienBirthContext.napAmVi);
+      h = fnv1aUpdate(h, dateReading.tanBienBirthContext.items.length);
+      for (let i = 0; i < dateReading.tanBienBirthContext.items.length; i += 1) {
+        const item = dateReading.tanBienBirthContext.items[i]!;
+        h = fnv1aUpdate(h, item.section);
+        h = fnv1aUpdate(h, item.labelVi);
+        h = fnv1aUpdate(h, item.detailVi);
+      }
+    }
+    return (h >>> 0).toString(16).padStart(8, '0');
+  }
+
+  if (!doc) {
+    h = fnv1aUpdate(h, 'pending');
+    h = fnv1aUpdate(h, bundle.activeSheet.silo);
+    h = fnv1aUpdate(h, bundle.activeSheet.cucNameVi);
+    return (h >>> 0).toString(16).padStart(8, '0');
+  }
+
+  h = fnv1aUpdate(h, doc.mode);
+  h = fnv1aUpdate(h, doc.silo);
+  h = fnv1aUpdate(h, doc.targetYear);
+  h = fnv1aUpdate(h, doc.ruleVersion);
+  h = fnv1aUpdate(h, doc.hero.headlineVi);
+  h = fnv1aUpdate(h, doc.hero.subtitleVi);
+  h = fnv1aUpdate(h, doc.hero.chartBasisMetaVi);
+  h = fnv1aUpdateList(h, doc.hero.keyTakeawaysVi);
+  h = fnv1aUpdate(h, doc.chapters.length);
+
+  for (let i = 0; i < doc.chapters.length; i += 1) {
+    const chapter = doc.chapters[i] as DeepChapterDocumentV2;
+    h = fnv1aUpdate(h, chapter.id);
+    h = fnv1aUpdate(h, chapter.titleVi);
+    h = fnv1aUpdate(h, chapter.wordCount);
+    h = fnv1aUpdate(h, chapter.packetHash);
+    h = fnv1aUpdate(h, chapter.leadParagraphVi);
+    h = fnv1aUpdate(h, chapter.abstentionVi);
+    h = fnv1aUpdate(h, chapter.practicalImplicationVi);
+    h = fnv1aUpdateList(h, chapter.guidanceBulletsVi);
+    h = fnv1aUpdate(h, chapter.culturalScopeNoteVi);
+
+    const sections = chapter.sections;
+    h = fnv1aUpdate(h, sections ? sections.length : 0);
+    if (sections) {
+      for (let j = 0; j < sections.length; j += 1) {
+        const sec = sections[j]!;
+        h = fnv1aUpdate(h, sec.id);
+        h = fnv1aUpdate(h, sec.kind);
+        h = fnv1aUpdate(h, sec.headingVi);
+        h = fnv1aUpdate(h, sec.bodyVi);
+        h = fnv1aUpdateList(h, sec.highlightsVi);
+      }
+    }
+
+    if (chapter.baziBlock) {
+      h = fnv1aUpdate(h, chapter.baziBlock.verdict);
+      h = fnv1aUpdate(h, chapter.baziBlock.verdictLabelVi);
+      h = fnv1aUpdate(h, chapter.baziBlock.summaryVi);
+      h = fnv1aUpdate(h, chapter.baziBlock.comparisonSummaryVi);
+      h = fnv1aUpdate(h, chapter.baziBlock.practicalShiftVi);
+      h = fnv1aUpdate(h, chapter.baziBlock.dieuHauNoteVi);
+    } else {
+      h = fnv1aUpdate(h, '');
+    }
+  }
+
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+
 function normalizeComparableText(value: string | undefined): string {
   return (value ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
 }
@@ -694,11 +819,16 @@ export function PlainReadingView(props: PlainReadingViewProps) {
     (profile.hourCertaintyMode === 'UNKNOWN' && profile.lockedShichenBranch === null) ||
     doc?.mode === 'date_only';
 
+  const contentFingerprint = useMemo(
+    () => computeReadingContentFingerprint(doc, bundle, isDateOnly),
+    [doc, bundle, isDateOnly],
+  );
+
   const audioResetKey = doc
-    ? doc.mode === 'date_only'
-      ? `date_only:${doc.silo}:${doc.targetYear}:${doc.dateReading?.headlineVi ?? ''}:${profile.year}-${profile.month}-${profile.day}:${profile.gender}`
-      : `${doc.mode}:${doc.silo}:${doc.targetYear}:${doc.hero.chartBasisMetaVi}:${doc.hero.headlineVi}`
-    : `${isDateOnly ? 'date_only' : 'pending'}:${bundle.activeSheet.silo}:${profile.year}-${profile.month}-${profile.day}:${profile.hour}:${profile.minute}:${profile.gender}`;
+    ? isDateOnly
+      ? `date_only:${doc.silo}:${doc.targetYear}:${doc.dateReading?.headlineVi ?? ''}:${profile.year}-${profile.month}-${profile.day}:${profile.gender}:${contentFingerprint}`
+      : `${doc.mode}:${doc.silo}:${doc.targetYear}:${doc.hero.chartBasisMetaVi}:${doc.hero.headlineVi}:${contentFingerprint}`
+    : `${isDateOnly ? 'date_only' : 'pending'}:${bundle.activeSheet.silo}:${profile.year}-${profile.month}-${profile.day}:${profile.hour}:${profile.minute}:${profile.gender}:${contentFingerprint}`;
 
   const [activeAudioId, setActiveAudioId] = useState<string | null>(null);
 

@@ -190,8 +190,16 @@ describe('ReadingAudioPlayer & Speech Text Builders', () => {
         callLog.push({ type: 'resume' });
       }),
       getVoices: vi.fn(() => [
-        { name: 'Microsoft NamMinh Online (Natural)', lang: 'vi-VN' } as SpeechSynthesisVoice,
-        { name: 'Microsoft HoaiMy Online (Natural)', lang: 'vi-VN' } as SpeechSynthesisVoice,
+        {
+          name: 'Microsoft NamMinh Local',
+          lang: 'vi-VN',
+          localService: true,
+        } as SpeechSynthesisVoice,
+        {
+          name: 'Microsoft HoaiMy Local',
+          lang: 'vi-VN',
+          localService: true,
+        } as SpeechSynthesisVoice,
       ]),
     };
 
@@ -608,5 +616,177 @@ describe('ReadingAudioPlayer & Speech Text Builders', () => {
     expect(dateText).not.toContain('Cung Mệnh');
     expect(dateText).not.toContain('Giờ Sửu');
     expect(buildDateReadingSpeechText(fullDoc)).toBe('');
+  });
+
+  it('requires explicit user opt-in before using remote Vietnamese voices and plays seamlessly once consented', () => {
+    mockSynth.getVoices.mockReturnValue([
+      {
+        name: 'Microsoft NamMinh Online (Natural)',
+        lang: 'vi-VN',
+        localService: false,
+      } as SpeechSynthesisVoice,
+    ]);
+
+    function RemoteOptInHarness() {
+      const [activeId, setActiveId] = useState<string | null>(null);
+      return (
+        <div>
+          <ReadingAudioPlayer
+            id="full-reading"
+            label="Nghe toàn bộ bài luận"
+            text="Nội dung bài luận cá nhân cần giữ riêng tư."
+            variant="bar"
+            activeAudioId={activeId}
+            onActiveAudioChange={setActiveId}
+            testId="remote-bar"
+          />
+          <ReadingAudioPlayer
+            id="chapter-1"
+            label="Nghe chương này"
+            text="Nội dung chương một."
+            variant="compact"
+            activeAudioId={activeId}
+            onActiveAudioChange={setActiveId}
+            testId="remote-compact"
+          />
+        </div>
+      );
+    }
+
+    render(<RemoteOptInHarness />);
+
+    // Bar shows inline remote opt-in notice/switch proactively when only remote voices exist
+    const barRoot = screen.getByTestId('remote-bar');
+    expect(barRoot.getAttribute('data-voice-status')).toBe('remote-opt-in-required');
+    const barOptInSwitch = screen.getByTestId('remote-bar-remote-opt-in-toggle');
+    expect(barOptInSwitch.getAttribute('role')).toBe('switch');
+    expect(barOptInSwitch.getAttribute('aria-checked')).toBe('false');
+    expect(barOptInSwitch.textContent).toContain('Giọng đọc trình duyệt ngoài máy (cần đồng ý)');
+    expect(barOptInSwitch.className).toContain('min-h-[44px]');
+
+    // Clicking Play BEFORE opting in must NEVER call speechSynthesis.speak
+    fireEvent.click(screen.getByTestId('remote-bar-toggle'));
+    expect(mockSynth.speak).not.toHaveBeenCalled();
+    expect(barRoot.getAttribute('data-audio-state')).toBe('idle');
+
+    // Compact stays clean until Play is clicked, then prompts for opt-in without leaking narration
+    expect(screen.queryByTestId('remote-compact-remote-opt-in-toggle')).toBeNull();
+    fireEvent.click(screen.getByTestId('remote-compact-toggle'));
+    expect(mockSynth.speak).not.toHaveBeenCalled();
+    expect(screen.getByTestId('remote-compact-remote-opt-in-toggle')).toBeTruthy();
+
+    // User explicitly opts in on bar -> now Play synthesizes via remote voice
+    fireEvent.click(barOptInSwitch);
+    expect(barOptInSwitch.getAttribute('aria-checked')).toBe('true');
+    expect(barRoot.getAttribute('data-voice-status')).toBe('remote-allowed');
+
+    fireEvent.click(screen.getByTestId('remote-bar-toggle'));
+    expect(mockSynth.speak).toHaveBeenCalledTimes(1);
+    expect(spokenUtterances[0].voice?.name).toContain('NamMinh Online');
+    expect(barRoot.getAttribute('data-audio-state')).toBe('playing');
+
+    // Turning opt-in OFF while playing stops remote synthesis immediately
+    mockSynth.cancel.mockClear();
+    fireEvent.click(barOptInSwitch);
+    expect(barOptInSwitch.getAttribute('aria-checked')).toBe('false');
+    expect(mockSynth.cancel).toHaveBeenCalled();
+    expect(barRoot.getAttribute('data-audio-state')).toBe('idle');
+  });
+
+  it('calls synth.resume() after synth.cancel() and before synth.speak() when switching chapters or restarting from paused state', () => {
+    // Simulate real browser quirk: cancel() clears speaking but leaves paused === true
+    mockSynth.cancel.mockImplementation(() => {
+      mockSynth.speaking = false;
+      callLog.push({ type: 'cancel' });
+    });
+
+    function PausedSwitchHarness() {
+      const [activeId, setActiveId] = useState<string | null>(null);
+      return (
+        <div>
+          <ReadingAudioPlayer
+            id="full-reading"
+            label="Nghe toàn bộ bài luận"
+            text="Nội dung bài luận tổng quan."
+            variant="bar"
+            activeAudioId={activeId}
+            onActiveAudioChange={setActiveId}
+            testId="paused-full"
+          />
+          <ReadingAudioPlayer
+            id="chapter-ban-than"
+            label="Nghe chương này"
+            text="Nội dung chương Bản thân."
+            variant="compact"
+            activeAudioId={activeId}
+            onActiveAudioChange={setActiveId}
+            testId="paused-chapter"
+          />
+        </div>
+      );
+    }
+
+    render(<PausedSwitchHarness />);
+
+    const fullToggle = screen.getByTestId('paused-full-toggle');
+    const fullStop = screen.getByTestId('paused-full-stop');
+    const chapterToggle = screen.getByTestId('paused-chapter-toggle');
+
+    // 1. Play full reading -> Pause -> Switch to chapter
+    fireEvent.click(fullToggle);
+    fireEvent.click(fullToggle); // pause
+    expect(screen.getByTestId('paused-full').getAttribute('data-audio-state')).toBe('paused');
+    expect(mockSynth.paused).toBe(true);
+
+    callLog.length = 0;
+    fireEvent.click(chapterToggle);
+
+    expect(screen.getByTestId('paused-full').getAttribute('data-audio-state')).toBe('idle');
+    expect(screen.getByTestId('paused-chapter').getAttribute('data-audio-state')).toBe('playing');
+
+    const lastCancelIdx1 = callLog.map((e) => e.type).lastIndexOf('cancel');
+    const resumeIdx1 = callLog.findIndex((e) => e.type === 'resume');
+    const speakIdx1 = callLog.findIndex(
+      (e) => e.type === 'speak' && e.text?.includes('chương Bản thân'),
+    );
+    expect(lastCancelIdx1).toBeGreaterThanOrEqual(0);
+    expect(resumeIdx1).toBeGreaterThan(lastCancelIdx1);
+    expect(speakIdx1).toBeGreaterThan(resumeIdx1);
+    expect(mockSynth.paused).toBe(false);
+
+    // 2. Pause chapter -> Stop -> Play full reading
+    fireEvent.click(chapterToggle); // pause chapter
+    expect(mockSynth.paused).toBe(true);
+    callLog.length = 0;
+    fireEvent.click(screen.getByTestId('paused-chapter-stop'));
+    expect(mockSynth.paused).toBe(true); // browser cancel() left paused === true
+    fireEvent.click(fullToggle);
+
+    const lastCancelIdx2 = callLog.map((e) => e.type).lastIndexOf('cancel');
+    const resumeIdx2 = callLog.findIndex((e) => e.type === 'resume');
+    const speakIdx2 = callLog.findIndex(
+      (e) => e.type === 'speak' && e.text?.includes('bài luận tổng quan'),
+    );
+    expect(lastCancelIdx2).toBeGreaterThanOrEqual(0);
+    expect(resumeIdx2).toBeGreaterThan(lastCancelIdx2);
+    expect(speakIdx2).toBeGreaterThan(resumeIdx2);
+    expect(mockSynth.paused).toBe(false);
+
+    // 3. Same-player Pause -> Stop -> Play
+    fireEvent.click(fullToggle); // pause full
+    expect(mockSynth.paused).toBe(true);
+    callLog.length = 0;
+    fireEvent.click(fullStop);
+    fireEvent.click(fullToggle);
+
+    const lastCancelIdx3 = callLog.map((e) => e.type).lastIndexOf('cancel');
+    const resumeIdx3 = callLog.findIndex((e) => e.type === 'resume');
+    const speakIdx3 = callLog.findIndex(
+      (e) => e.type === 'speak' && e.text?.includes('bài luận tổng quan'),
+    );
+    expect(lastCancelIdx3).toBeGreaterThanOrEqual(0);
+    expect(resumeIdx3).toBeGreaterThan(lastCancelIdx3);
+    expect(speakIdx3).toBeGreaterThan(resumeIdx3);
+    expect(mockSynth.paused).toBe(false);
   });
 });

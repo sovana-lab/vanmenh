@@ -74,8 +74,16 @@ function installMockSpeechSynthesis(): MockSpeechHarness {
       speaking: false,
       paused: false,
       getVoices: () => [
-        { name: 'Microsoft NamMinh Online (Natural)', lang: 'vi-VN' } as SpeechSynthesisVoice,
-        { name: 'Microsoft HoaiMy Online (Natural)', lang: 'vi-VN' } as SpeechSynthesisVoice,
+        {
+          name: 'Microsoft NamMinh Online (Natural)',
+          lang: 'vi-VN',
+          localService: true,
+        } as SpeechSynthesisVoice,
+        {
+          name: 'Microsoft HoaiMy Online (Natural)',
+          lang: 'vi-VN',
+          localService: true,
+        } as SpeechSynthesisVoice,
       ],
     },
   });

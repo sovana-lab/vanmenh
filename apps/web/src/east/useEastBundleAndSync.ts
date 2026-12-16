@@ -180,14 +180,26 @@ export function useEastBundleAndSync({
 
       const combinedUrl = search && hash ? `${search}${hash}` : hash || search;
       const parsed = parseProfileFromUrl(combinedUrl);
-      if (!parsed && isInPageFragmentAnchor(hash)) {
+      const searchParams = new URLSearchParams(search);
+      const searchView = searchParams.get('view')?.trim() || '';
+      const hasExplicitSearchNav = Boolean(
+        searchParams.get('tab')?.trim() || searchParams.get('realm')?.trim() || searchView,
+      );
+      if (!parsed && !hasExplicitSearchNav && isInPageFragmentAnchor(hash)) {
         if (KNOWN_IN_PAGE_ANCHOR_RE.test(hash) || profileRef.current.hasBirthDate !== false) {
           return;
         }
       }
 
       const tabOverride = parseTabOverrideFromUrl(search, hash);
-      const view = readDestination(search, hash);
+      const hashHasView = hash.includes('=') && new URLSearchParams(hash.replace(/^#/, '')).has('view');
+      const destinationHash =
+        searchView && !hashHasView
+          ? hash && hash.includes('=')
+            ? `${hash}&view=${encodeURIComponent(searchView)}`
+            : `#view=${encodeURIComponent(searchView)}`
+          : hash;
+      const view = readDestination(search, destinationHash);
       setDestination?.(view);
 
       if (parsed) {

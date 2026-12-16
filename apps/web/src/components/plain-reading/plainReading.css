@@ -34,6 +34,14 @@
   transition: width 90ms linear, opacity 120ms ease;
 }
 
+/* Gen-5 Hoàng Giấy daylight richness: deeper cinnabar-to-antique-gold hairline on warm Dó paper */
+:root[data-theme="hoang-giay"] .vm-chapter-nav .vm-reading-progress-bar,
+[data-theme="hoang-giay"] .vm-chapter-nav .vm-reading-progress-bar,
+[data-scroll-theme="hoang-giay"] .vm-chapter-nav .vm-reading-progress-bar {
+  background: linear-gradient(90deg, #8A2016 0%, #B2350B 58%, #9B641E 100%);
+  box-shadow: 0 1px 2px rgba(138, 32, 22, 0.22);
+}
+
 :root[data-theme="son-mai"] .vm-reading-progress-bar,
 [data-theme="son-mai"] .vm-reading-progress-bar,
 [data-scroll-theme="son-mai"] .vm-reading-progress-bar,

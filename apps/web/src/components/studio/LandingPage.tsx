@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import {
   ArrowRight,
   BookOpenCheck,
@@ -65,6 +65,17 @@ const PILLAR_SPECIMEN = [
   { label: 'Giờ', value: 'Tùy chọn', optional: true },
 ] as const;
 
+function getPreferredScrollBehavior(): ScrollBehavior {
+  if (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)')?.matches
+  ) {
+    return 'auto';
+  }
+  return 'smooth';
+}
+
 export function LandingPage({
   profile,
   temporal,
@@ -91,6 +102,7 @@ export function LandingPage({
 
   const entryRef = useRef<HTMLElement>(null);
   const startBtnRef = useRef<HTMLButtonElement>(null);
+  const formTriggerRef = useRef<HTMLElement | null>(null);
   const wasInlineFormOpenRef = useRef(false);
   const isMountedRef = useRef(true);
   const copyTimerRef = useRef<number | null>(null);
@@ -110,11 +122,16 @@ export function LandingPage({
     if (showInlineForm && !onStartNewChart) {
       const entry = entryRef.current;
       if (entry) {
-        entry.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+        entry.scrollIntoView?.({ block: 'start', behavior: getPreferredScrollBehavior() });
         entry.querySelector<HTMLInputElement>('input[type="text"]')?.focus({ preventScroll: true });
       }
     } else if (wasInlineFormOpenRef.current && !showInlineForm) {
-      startBtnRef.current?.focus({ preventScroll: true });
+      const target =
+        formTriggerRef.current && formTriggerRef.current.isConnected
+          ? formTriggerRef.current
+          : startBtnRef.current;
+      target?.focus({ preventScroll: true });
+      formTriggerRef.current = null;
     }
     wasInlineFormOpenRef.current = showInlineForm;
   }, [showInlineForm, onStartNewChart]);
@@ -135,16 +152,25 @@ export function LandingPage({
     }, 2000);
   };
 
-  const handleStartChart = () => {
+  const handleStartChart = (e?: ReactMouseEvent<HTMLButtonElement>) => {
     sacredAudio.playWoodblockTap();
     if (onStartNewChart) {
       onStartNewChart();
       return;
     }
+    const triggerEl =
+      e?.currentTarget ??
+      (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null) ??
+      startBtnRef.current;
+    if (triggerEl) {
+      formTriggerRef.current = triggerEl;
+    }
     if (showInlineForm) {
       const entry = entryRef.current;
       if (entry) {
-        entry.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+        entry.scrollIntoView?.({ block: 'start', behavior: getPreferredScrollBehavior() });
         entry.querySelector<HTMLInputElement>('input[type="text"]')?.focus({ preventScroll: true });
       }
       return;
@@ -584,6 +610,9 @@ export function LandingPage({
           <a
             href="/agents"
             onClick={(e) => {
+              if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                return;
+              }
               e.preventDefault();
               sacredAudio.playWoodblockTap();
               onOpenAgents();

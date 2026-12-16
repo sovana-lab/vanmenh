@@ -3,9 +3,11 @@ import {
   buildFullReportSpeechText,
   ChunkedSpeechPlayer,
   DEFAULT_MAX_CHUNK_LENGTH,
+  pickVietnameseVoice,
   splitSpeechIntoChunks,
   type SpeechPlayerState,
   type SpeechProgress,
+  type VoiceAvailabilityStatus,
 } from '../src/lib/voiceTts';
 import type { WebExpertReportViewModel } from '../src/types/viewModels';
 
@@ -74,8 +76,16 @@ describe('Full-Passage "Giọng Thầy Đọc" TTS Engine', () => {
         mockSynth.paused = false;
       }),
       getVoices: vi.fn(() => [
-        { name: 'Microsoft NamMinh Online (Natural)', lang: 'vi-VN' } as SpeechSynthesisVoice,
-        { name: 'Microsoft HoaiMy Online (Natural)', lang: 'vi-VN' } as SpeechSynthesisVoice,
+        {
+          name: 'Microsoft NamMinh Local',
+          lang: 'vi-VN',
+          localService: true,
+        } as SpeechSynthesisVoice,
+        {
+          name: 'Microsoft HoaiMy Local',
+          lang: 'vi-VN',
+          localService: true,
+        } as SpeechSynthesisVoice,
       ]),
     };
 
@@ -236,5 +246,134 @@ describe('Full-Passage "Giọng Thầy Đọc" TTS Engine', () => {
     expect(fullText).toContain('Đoạn luận giải thứ hai về cách phát huy thế mạnh.');
     expect(fullText).toContain('Nên làm: Lập kế hoạch 3 năm rõ ràng.');
     expect(fullText).toContain('Cần tránh: Tránh quyết định theo cảm xúc nhất thời.');
+  });
+
+  it('enforces CWE-359 local-only Vietnamese voice selection by default and blocks remote/fallback synthesis without explicit opt-in', () => {
+    const remoteOnlyVoices = [
+      {
+        name: 'Microsoft NamMinh Online (Natural)',
+        lang: 'vi-VN',
+        localService: false,
+      } as SpeechSynthesisVoice,
+      {
+        name: 'Microsoft HoaiMy Online (Natural)',
+        lang: 'vi-VN',
+        localService: false,
+      } as SpeechSynthesisVoice,
+    ];
+
+    // Unit check on pickVietnameseVoice: never picks localService: false by default
+    const blockedPick = pickVietnameseVoice(remoteOnlyVoices, 'nam-minh');
+    expect(blockedPick.voice).toBeUndefined();
+    expect(blockedPick.status).toBe('remote-opt-in-required');
+    expect(blockedPick.hasLocalVietnameseVoice).toBe(false);
+    expect(blockedPick.hasRemoteVietnameseVoice).toBe(true);
+
+    // Unverified voice (localService omitted/undefined) is also never treated as local
+    const unverifiedPick = pickVietnameseVoice(
+      [{ name: 'Unknown Vi Voice', lang: 'vi-VN' } as SpeechSynthesisVoice],
+      'nam-minh',
+    );
+    expect(unverifiedPick.voice).toBeUndefined();
+    expect(unverifiedPick.status).toBe('remote-opt-in-required');
+
+    // Mixed local + remote: must prefer verified local voice even if remote matches gender
+    const mixedVoices = [
+      {
+        name: 'Microsoft An',
+        lang: 'vi-VN',
+        localService: true,
+      } as SpeechSynthesisVoice,
+      remoteOnlyVoices[1],
+    ];
+    const mixedPick = pickVietnameseVoice(mixedVoices, 'hoai-my');
+    expect(mixedPick.voice?.name).toBe('Microsoft An');
+    expect(mixedPick.isLocalVoice).toBe(true);
+    expect(mixedPick.status).toBe('local-available');
+
+    // Player blocks speaking when only remote voices exist and allowRemoteVoice is not true
+    mockSynth.getVoices.mockReturnValue(remoteOnlyVoices);
+    const statuses: VoiceAvailabilityStatus[] = [];
+    const player = new ChunkedSpeechPlayer({
+      onVoiceStatusChange: (status) => statuses.push(status),
+    });
+
+    const blockedStart = player.speak('Nội dung lá số cá nhân cần bảo mật.');
+    expect(blockedStart).toBe(false);
+    expect(player.getState()).toBe('idle');
+    expect(player.getVoiceStatus()).toBe('remote-opt-in-required');
+    expect(statuses).toContain('remote-opt-in-required');
+    expect(mockSynth.speak).not.toHaveBeenCalled();
+
+    // Empty voice list also blocks silent browser-default remote fallback
+    mockSynth.getVoices.mockReturnValue([]);
+    expect(player.speak('Nội dung lá số cá nhân.')).toBe(false);
+    expect(mockSynth.speak).not.toHaveBeenCalled();
+
+    // Explicit allowRemoteVoice: true permits remote voice synthesis
+    mockSynth.getVoices.mockReturnValue(remoteOnlyVoices);
+    const optedInStart = player.speak('Nội dung đã được người dùng đồng ý đọc ngoài máy.', {
+      voice: 'hoai-my',
+      allowRemoteVoice: true,
+    });
+    expect(optedInStart).toBe(true);
+    expect(player.getState()).toBe('playing');
+    expect(player.getVoiceStatus()).toBe('remote-allowed');
+    expect(mockSynth.speak).toHaveBeenCalledTimes(1);
+    expect(spokenUtterances[0].voice?.name).toContain('HoaiMy Online');
+  });
+
+  it('calls synth.resume() after synth.cancel() and before synth.speak() when restarting from a paused session', () => {
+    const callOrder: string[] = [];
+    mockSynth.speak.mockImplementation((u: MockSpeechSynthesisUtterance) => {
+      mockSynth.speaking = true;
+      spokenUtterances.push(u);
+      callOrder.push(`speak:${u.text}`);
+    });
+    // Simulate real Chromium/Safari behavior where cancel() leaves synth.paused === true
+    mockSynth.cancel.mockImplementation(() => {
+      mockSynth.speaking = false;
+      callOrder.push('cancel');
+    });
+    mockSynth.pause.mockImplementation(() => {
+      mockSynth.paused = true;
+      callOrder.push('pause');
+    });
+    mockSynth.resume.mockImplementation(() => {
+      mockSynth.paused = false;
+      callOrder.push('resume');
+    });
+
+    const player = new ChunkedSpeechPlayer();
+    expect(player.speak('Chương một đang đọc.')).toBe(true);
+    player.pause();
+    expect(mockSynth.paused).toBe(true);
+
+    // Flow 1: Paused -> Stop -> Play
+    callOrder.length = 0;
+    player.stop();
+    expect(mockSynth.paused).toBe(true); // still paused after cancel in Chromium/Safari
+    expect(player.speak('Chương hai sau khi dừng.')).toBe(true);
+
+    const lastCancelIdx1 = callOrder.lastIndexOf('cancel');
+    const resumeIdx1 = callOrder.indexOf('resume');
+    const speakIdx1 = callOrder.findIndex((c) => c.startsWith('speak:Chương hai'));
+    expect(lastCancelIdx1).toBeGreaterThanOrEqual(0);
+    expect(resumeIdx1).toBeGreaterThan(lastCancelIdx1);
+    expect(speakIdx1).toBeGreaterThan(resumeIdx1);
+    expect(mockSynth.paused).toBe(false);
+
+    // Flow 2: Paused -> direct speak() switch
+    player.pause();
+    callOrder.length = 0;
+    expect(player.speak('Chương ba chuyển trực tiếp.')).toBe(true);
+
+    const lastCancelIdx2 = callOrder.lastIndexOf('cancel');
+    const resumeIdx2 = callOrder.indexOf('resume');
+    const speakIdx2 = callOrder.findIndex((c) => c.startsWith('speak:Chương ba'));
+    expect(lastCancelIdx2).toBeGreaterThanOrEqual(0);
+    expect(resumeIdx2).toBeGreaterThan(lastCancelIdx2);
+    expect(speakIdx2).toBeGreaterThan(resumeIdx2);
+    expect(mockSynth.paused).toBe(false);
   });
 });

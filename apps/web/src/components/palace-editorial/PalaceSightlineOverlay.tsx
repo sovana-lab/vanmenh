@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { m } from 'motion/react';
 import type { PhiArrowPathItem, SightlineData } from './palaceGeometry';
 
@@ -6,6 +6,39 @@ const SIGHTLINE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const SIGHTLINE_DURATION_S = 0.22;
 const VERTEX_ANCHOR_RADIUS_PX = 3.6;
 const VERTEX_ANCHOR_DIAMETER_PX = VERTEX_ANCHOR_RADIUS_PX * 2;
+const HOANG_GIAY_STROKE_OPACITY_BOOST = 0.08;
+
+// Gen-5 Hoàng Giấy daylight polish: deepen light-mode sightline stroke opacities by +0.08
+// relative to app.css base tokens (0.48 / 0.32 / 0.66 / 0.52) while keeping CSS var() bindings intact.
+const HOANG_GIAY_SIGHTLINE_OPACITY_OVERRIDES = {
+  '--sightline-tamhop-opacity': (0.48 + HOANG_GIAY_STROKE_OPACITY_BOOST).toFixed(2),
+  '--sightline-tamhop-chord-opacity': (0.32 + HOANG_GIAY_STROKE_OPACITY_BOOST).toFixed(2),
+  '--sightline-xung-opacity': (0.66 + HOANG_GIAY_STROKE_OPACITY_BOOST).toFixed(2),
+  '--sightline-nhihop-opacity': (0.52 + HOANG_GIAY_STROKE_OPACITY_BOOST).toFixed(2),
+} as CSSProperties;
+
+function readIsHoangGiayTheme(): boolean {
+  if (typeof document === 'undefined') return false;
+  return document.documentElement.getAttribute('data-theme') === 'hoang-giay';
+}
+
+function useIsHoangGiayTheme(): boolean {
+  const [isHoangGiay, setIsHoangGiay] = useState<boolean>(readIsHoangGiayTheme);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const root = document.documentElement;
+    setIsHoangGiay(readIsHoangGiayTheme());
+    if (typeof MutationObserver !== 'function') return undefined;
+    const observer = new MutationObserver(() => {
+      setIsHoangGiay(readIsHoangGiayTheme());
+    });
+    observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => observer.disconnect();
+  }, []);
+
+  return isHoangGiay;
+}
 
 function usePrefersReducedMotion(): boolean {
   const [prefersReduced, setPrefersReduced] = useState<boolean>(() => {
@@ -69,6 +102,7 @@ export function PalaceSightlineOverlay({
   gridSize,
 }: PalaceSightlineOverlayProps) {
   const mediaReducedMotion = usePrefersReducedMotion();
+  const isHoangGiay = useIsHoangGiayTheme();
   const reduceMotion = shouldReduceMotion || mediaReducedMotion;
   const entryTransition = {
     duration: reduceMotion ? 0 : SIGHTLINE_DURATION_S,
@@ -89,6 +123,7 @@ export function PalaceSightlineOverlay({
             preserveAspectRatio="none"
             aria-hidden="true"
             style={{
+              ...(isHoangGiay ? HOANG_GIAY_SIGHTLINE_OPACITY_OVERRIDES : undefined),
               position: 'absolute',
               inset: 0,
               width: '100%',
