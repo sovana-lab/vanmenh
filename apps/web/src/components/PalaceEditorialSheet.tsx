@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { SlidersHorizontal, Sparkles } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import type { ReadingDocumentV2 } from '../../../../shared/contracts/index.js';
 import { isXrayQueryEnabled } from '../lib/apiClient';
@@ -327,6 +328,17 @@ export function PalaceEditorialSheet({
     onSelectBranch?.(branchIndex);
   }
 
+  function handleStepPalace(delta: -1 | 1) {
+    if (activeBranch === null) return;
+    const total = sheet.palacesByBranch.length || 12;
+    const nextBranch = (activeBranch + delta + total) % total;
+    handleSelectPalace(nextBranch);
+  }
+
+  function handleCycleMobileZoom() {
+    setMobileZoom((prev) => (prev === 1 ? 1.4 : prev === 1.4 ? 1.85 : 1));
+  }
+
   const xrayEnabled = isXrayQueryEnabled();
   const drawerPalace =
     isDrawerOpen && activeBranch !== null
@@ -456,10 +468,15 @@ export function PalaceEditorialSheet({
         />
       )}
 
-      {/* Mobile View Mode Switcher: Auto-Fit 4x4 Full Lá Số (Default) vs Crisp Palace Cards */}
-      <div className="vm-print-hide flex md:hidden flex-col gap-1.5">
+      {/* Consolidated Single-Row 44px Mobile Control Strip */}
+      <div
+        data-testid="laso-mobile-control-strip"
+        className="laso-mobile-control-strip vm-print-hide md:hidden"
+        role="toolbar"
+        aria-label="Điều khiển nhanh Lá Số trên điện thoại"
+      >
         <div
-          className="flex items-center gap-1.5 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-surface)] p-1"
+          className="inline-flex items-center gap-0.5 shrink-0"
           role="group"
           aria-label="Chế độ xem Lá Số trên điện thoại"
         >
@@ -469,7 +486,7 @@ export function PalaceEditorialSheet({
             onClick={() => {
               setMobileBoardMode(zoomPct > 100 ? 'full-grid' : 'overview');
             }}
-            className={`flex-1 min-h-[44px] rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+            className={`min-h-[44px] min-w-[44px] rounded-md px-2 text-[12px] font-semibold transition-colors cursor-pointer ${
               mobileBoardMode !== 'cards'
                 ? 'border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                 : 'border border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
@@ -485,7 +502,7 @@ export function PalaceEditorialSheet({
               setZoomPct(100);
               setMobileZoom(1);
             }}
-            className={`flex-1 min-h-[44px] rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+            className={`min-h-[44px] min-w-[44px] rounded-md px-2 text-[12px] font-semibold transition-colors cursor-pointer ${
               mobileBoardMode === 'cards'
                 ? 'border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                 : 'border border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
@@ -495,38 +512,59 @@ export function PalaceEditorialSheet({
           </button>
         </div>
 
-        {mobileBoardMode === 'overview' && (
-          <div
-            className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2.5 py-1"
-            role="group"
-            aria-label="Phóng to thu nhỏ Lá Số"
+        <div className="inline-flex items-center gap-1 shrink-0">
+          {mobileBoardMode === 'overview' && (
+            <button
+              type="button"
+              data-testid="mobile-zoom-cycle-btn"
+              aria-pressed={mobileZoom > 1}
+              aria-label={`Thu phóng Lá Số: ${mobileZoom === 1 ? 'Vừa khung (1×)' : `${mobileZoom}×`}`}
+              title="Chạm để đổi mức thu phóng (1× · 1.4× · 1.85×)"
+              onClick={handleCycleMobileZoom}
+              className={`mono inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2 text-[12px] font-semibold transition-colors cursor-pointer ${
+                mobileZoom > 1
+                  ? 'border border-[var(--vermilion-anchor)] bg-[var(--vermilion-anchor)] text-[var(--vermilion-cta-text)]'
+                  : 'border border-[var(--hairline-subtle,var(--border-fine))] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
+              }`}
+            >
+              {mobileZoom === 1 ? '1×' : `${mobileZoom}×`}
+            </button>
+          )}
+
+          <button
+            type="button"
+            data-testid="mobile-strip-all-stars-btn"
+            aria-pressed={showAllStars}
+            aria-label="Hiện đủ 105 sao"
+            onClick={() => setShowAllStars((v) => !v)}
+            className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-md border px-2 text-[12px] font-semibold transition-colors cursor-pointer ${
+              showAllStars
+                ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
+                : 'border-[var(--hairline-subtle,var(--border-fine))] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
+            }`}
           >
-            <span className="text-[12px] text-[var(--ink-secondary)] whitespace-nowrap">
-              Chạm cung để soi
-            </span>
-            <div className="flex items-center gap-1 shrink-0">
-              {([
-                { val: 1 as const, label: 'Vừa khung' },
-                { val: 1.4 as const, label: '1.4×' },
-                { val: 1.85 as const, label: '1.85×' },
-              ]).map((opt) => (
-                <button
-                  key={opt.val}
-                  type="button"
-                  aria-pressed={mobileZoom === opt.val}
-                  onClick={() => setMobileZoom(opt.val)}
-                  className={`min-h-[44px] min-w-[44px] px-2.5 rounded text-[12px] font-semibold transition-colors cursor-pointer ${
-                    mobileZoom === opt.val
-                      ? 'bg-[var(--vermilion-anchor)] text-white'
-                      : 'bg-[var(--bg-surface)] text-[var(--ink-secondary)] border border-[var(--border-fine)]'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+            <Sparkles size={13} aria-hidden="true" />
+            <span>105 sao</span>
+          </button>
+
+          {!studioMode && (
+            <button
+              type="button"
+              data-testid="mobile-strip-customize-btn"
+              aria-label="Tùy chỉnh Địa Bàn"
+              aria-expanded={isCustomizeOpen}
+              aria-haspopup="dialog"
+              onClick={() => setIsCustomizeOpen((v) => !v)}
+              className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border px-2 text-[12px] font-semibold transition-colors cursor-pointer ${
+                isCustomizeOpen
+                  ? 'border-[var(--astral-gold-border)] bg-[var(--astral-gold-soft)] text-[var(--astral-gold-ink)]'
+                  : 'border-[var(--hairline-subtle,var(--border-fine))] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
+              }`}
+            >
+              <SlidersHorizontal size={14} aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Mobile Vertical Card Deck (hidden unless 'cards' mode is chosen) */}
@@ -723,6 +761,8 @@ export function PalaceEditorialSheet({
           provenanceChips={provenanceChips}
           showScholarlyXRay={showScholarlyXRay}
           onSelectBranch={handleSelectPalace}
+          onPrevPalace={() => handleStepPalace(-1)}
+          onNextPalace={() => handleStepPalace(1)}
           onClose={() => setIsDrawerOpen(false)}
         />
       )}

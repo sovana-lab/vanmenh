@@ -44,12 +44,54 @@ const TUAN_TRIET_VARIANTS: ReadonlySet<string> = new Set([
   'tuần triệt',
 ]);
 
+const CORE_OVERVIEW_AUX_STARS: ReadonlySet<string> = new Set([
+  // Lục Cát (supports both Tả Phụ and Tả Phù classical orthography)
+  'tả phù',
+  'tả phụ',
+  'hữu bật',
+  'văn xương',
+  'văn khúc',
+  'thiên khôi',
+  'thiên việt',
+  // Lục Sát (supports both Hỏa and Hoả tone placement)
+  'kình dương',
+  'đà la',
+  'hỏa tinh',
+  'hoả tinh',
+  'linh tinh',
+  'địa không',
+  'địa kiếp',
+  // Key classical auxiliaries
+  'lộc tồn',
+  'thiên mã',
+  'đào hoa',
+  'hồng loan',
+  'cô thần',
+  'quả tú',
+]);
+
 export function normalizeStarLabel(label: string): string {
   return label.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
 export function isTuanTrietVariant(label: string): boolean {
   return TUAN_TRIET_VARIANTS.has(normalizeStarLabel(label));
+}
+
+export function isCoreOverviewAuxStar(label: string): boolean {
+  return CORE_OVERVIEW_AUX_STARS.has(normalizeStarLabel(label));
+}
+
+export function formatThienBanSiloLabel(label: string): string {
+  return label
+    .normalize('NFC')
+    .replace(/\bT[uư]\s+Vi\b/gi, 'Tử Vi')
+    .replace(/\bLa\s+So\b/gi, 'Lá Số')
+    .replace(/\bNam\s+Phai\b/gi, 'Nam Phái')
+    .replace(/\bViet\s+Nam\b/gi, 'Việt Nam')
+    .replace(/\bToan\s+Thu\b/gi, 'Toàn Thư')
+    .replace(/\bBac\s+Phai\b/gi, 'Bắc Phái')
+    .toLocaleUpperCase('vi-VN');
 }
 
 export function resolveStarElement(
@@ -156,32 +198,39 @@ export function getCellBridgeAnchor(pairFirstBranch: number): CellBridgeAnchor {
   }
 }
 
+export function sihuaBadgeClass(sihua: string): string {
+  if (sihua === 'Hóa Lộc') return 'is-loc';
+  if (sihua === 'Hóa Quyền') return 'is-quyen';
+  if (sihua === 'Hóa Khoa') return 'is-khoa';
+  return 'is-ky';
+}
+
 export function sihuaBadgeStyle(sihua: string): React.CSSProperties {
   if (sihua === 'Hóa Lộc') {
     return {
-      background: 'var(--elem-moc-bg)',
-      color: 'var(--elem-moc)',
-      border: '1px solid var(--border-strong)',
+      background: 'var(--sihua-loc-bg)',
+      color: 'var(--sihua-loc-ink)',
+      border: '1px solid var(--sihua-loc-border)',
     };
   }
   if (sihua === 'Hóa Quyền') {
     return {
-      background: 'var(--elem-hoa-bg)',
-      color: 'var(--elem-hoa)',
-      border: '1px solid var(--border-strong)',
+      background: 'var(--sihua-quyen-bg)',
+      color: 'var(--sihua-quyen-ink)',
+      border: '1px solid var(--sihua-quyen-border)',
     };
   }
   if (sihua === 'Hóa Khoa') {
     return {
-      background: 'var(--elem-thuy-bg)',
-      color: 'var(--elem-thuy)',
-      border: '1px solid var(--border-strong)',
+      background: 'var(--sihua-khoa-bg)',
+      color: 'var(--sihua-khoa-ink)',
+      border: '1px solid var(--sihua-khoa-border)',
     };
   }
   return {
-    background: 'var(--ink-deep)',
-    color: 'var(--bg-surface)',
-    border: '1px solid var(--ink-deep)',
+    background: 'var(--sihua-ky-bg)',
+    color: 'var(--sihua-ky-ink)',
+    border: '1px solid var(--sihua-ky-border)',
   };
 }
 
@@ -225,11 +274,11 @@ export function computeSightlineData(activeBranch: number | null): SightlineData
     xungChieuPath: `M ${sx} ${sy} L ${xx} ${xy}`,
     nhiHopPath: `M ${sx} ${sy} L ${nx} ${ny}`,
     anchors: [
-      { key: 'self', ...anchorPct(activeBranch), size: 8, color: 'var(--vermilion-anchor)', opacity: 0.9 },
-      { key: 'th1', ...anchorPct(tamHop1), size: 6, color: 'var(--vermilion-anchor)', opacity: 0.68 },
-      { key: 'th2', ...anchorPct(tamHop2), size: 6, color: 'var(--vermilion-anchor)', opacity: 0.68 },
-      { key: 'xc', ...anchorPct(xungChieu), size: 6.5, color: 'var(--jade-ink)', opacity: 0.92 },
-      { key: 'nh', ...anchorPct(nhiHop), size: 5.5, color: 'var(--elem-thuy)', opacity: 0.78 },
+      { key: 'self', ...anchorPct(activeBranch), size: 8, color: 'var(--vermilion-anchor)', opacity: 0.85 },
+      { key: 'th1', ...anchorPct(tamHop1), size: 6, color: 'var(--vermilion-anchor)', opacity: 0.58 },
+      { key: 'th2', ...anchorPct(tamHop2), size: 6, color: 'var(--vermilion-anchor)', opacity: 0.58 },
+      { key: 'xc', ...anchorPct(xungChieu), size: 6.5, color: 'var(--jade-ink)', opacity: 0.76 },
+      { key: 'nh', ...anchorPct(nhiHop), size: 5.5, color: 'var(--elem-thuy)', opacity: 0.64 },
     ],
   };
 }

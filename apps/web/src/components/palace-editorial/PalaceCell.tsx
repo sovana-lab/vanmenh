@@ -14,9 +14,11 @@ import {
   GRID_POS_BY_BRANCH,
   ORDERED_GRID_BRANCHES,
   getTierBarColor,
+  isCoreOverviewAuxStar,
   isTuanTrietVariant,
   normalizeStarLabel,
   resolveStarElement,
+  sihuaBadgeClass,
   sihuaBadgeStyle,
   type CellBridgeAnchor,
 } from './palaceGeometry';
@@ -40,7 +42,7 @@ function renderStarItem(
         </span>
         {star.sihuaTransform && (
           <span
-            className="mono laso-sihua-pill"
+            className={`mono laso-sihua-pill ${sihuaBadgeClass(star.sihuaTransform)}`}
             style={sihuaBadgeStyle(star.sihuaTransform)}
           >
             {star.sihuaTransform.replace('Hóa ', '')}
@@ -167,22 +169,25 @@ export function PalaceCell({
   );
   // Compute deduplication set against ALL display minor stars so Địa Không / Thiên Không never leak into tamKhong row.
   const visibleMinorStarNames = new Set(allDisplayMinorStars.map((s) => normalizeStarLabel(s.name)));
-  // In clean Tier 2 default mode (showAllStars === false), keep Bắc Phái Phi Tinh's canonical 4 phụ tinh
-  // intact, and in Nam Phái/Toàn Thư only show minor stars carrying Tứ Hóa.
+  // In clean Tier 2 overview mode (showAllStars === false), keep Bắc Phái Phi Tinh's canonical 4 phụ tinh
+  // intact, and in Nam Phái/Toàn Thư surface core classical auxiliaries (Lục Cát, Lục Sát, Lộc Mã, Đào Hồng,
+  // Cô Quả) plus any star hosting Tứ Hóa so cells stay legible and populated without 105-star clutter.
   const visibleMinorStars =
     showAllStars || isPhiTinh
       ? allDisplayMinorStars
-      : allDisplayMinorStars.filter((s) => Boolean(s.sihuaTransform));
+      : allDisplayMinorStars.filter(
+          (s) => Boolean(s.sihuaTransform) || isCoreOverviewAuxStar(s.name),
+        );
   const dedupedTamKhong = palace.tamKhongTypes.filter((tk) => {
     const norm = normalizeStarLabel(tk);
     return !isTuanTrietVariant(norm) && !visibleMinorStarNames.has(norm);
   });
-  const catStars = visibleMinorStars.filter(
-    (s) => !SHA_STAR_NAMES.has(s.name) && s.sihuaTransform !== 'Hóa Kỵ',
-  );
-  const hungStars = visibleMinorStars.filter(
-    (s) => SHA_STAR_NAMES.has(s.name) || s.sihuaTransform === 'Hóa Kỵ',
-  );
+  const isHungAuxStar = (star: WebStarViewModel) =>
+    SHA_STAR_NAMES.has(star.name) ||
+    normalizeStarLabel(star.name) === 'hoả tinh' ||
+    star.sihuaTransform === 'Hóa Kỵ';
+  const catStars = visibleMinorStars.filter((s) => !isHungAuxStar(s));
+  const hungStars = visibleMinorStars.filter((s) => isHungAuxStar(s));
 
   const hasFooterPills =
     isActiveDaiHan ||
@@ -195,6 +200,9 @@ export function PalaceCell({
     dvSihuaTags.length > 0 ||
     lnSihuaTags.length > 0 ||
     visibleLuuDongTinh.length > 0;
+  const hasTrangSinhFooter = !isPhiTinh && showAllStars && Boolean(palace.trangSinhLabel);
+  const hasFooterRow = isPhiTinh || hasTrangSinhFooter;
+  const hasAnyFooterContent = hasFooterPills || Boolean(dvRoleShort || lnRoleShort) || hasFooterRow;
 
   const hasSeamBottom = seamAnchors.some(
     (a) => a.orientation === 'horizontal' && a.hostBranch === palace.branchIndex,
@@ -317,7 +325,7 @@ export function PalaceCell({
                           </span>
                           {st.sihuaTransform && (
                             <span
-                              className="mono laso-sihua-pill"
+                              className={`mono laso-sihua-pill ${sihuaBadgeClass(st.sihuaTransform)}`}
                               style={sihuaBadgeStyle(st.sihuaTransform)}
                             >
                               {st.sihuaTransform.replace('Hóa ', '')}
@@ -346,7 +354,7 @@ export function PalaceCell({
             )}
           </div>
 
-          {/* Two-column Auxiliary Stars: hidden when empty (clean default shows Chính Tinh + Tứ Hóa + Tuần/Triệt only) */}
+          {/* Two-column Auxiliary Stars: overview surfaces core classical auxiliaries + Tứ Hóa; showAllStars reveals full catalog */}
           {(catStars.length > 0 || hungStars.length > 0) && (
             <div className="laso-minor-stars" style={{ marginTop: '0.24rem' }}>
               <div className="laso-minor-col laso-minor-col-cat">
@@ -364,7 +372,7 @@ export function PalaceCell({
                       ) : null}
                       {s.sihuaTransform ? (
                         <span
-                          className="mono laso-sihua-pill"
+                          className={`mono laso-sihua-pill ${sihuaBadgeClass(s.sihuaTransform)}`}
                           style={sihuaBadgeStyle(s.sihuaTransform)}
                         >
                           {s.sihuaTransform.replace('Hóa ', '')}
@@ -390,7 +398,7 @@ export function PalaceCell({
                         ) : null}
                         {s.sihuaTransform ? (
                           <span
-                            className="mono laso-sihua-pill"
+                            className={`mono laso-sihua-pill ${sihuaBadgeClass(s.sihuaTransform)}`}
                             style={sihuaBadgeStyle(s.sihuaTransform)}
                           >
                             {s.sihuaTransform.replace('Hóa ', '')}
@@ -405,8 +413,9 @@ export function PalaceCell({
           )}
         </div>
 
-        {/* Palace Footer: Overlays (only when enabled) / Phi Tinh (only in Phi Tinh) & Tuần/Triệt */}
-        <div>
+        {/* Palace Footer: Overlays (only when enabled) / Phi Tinh (only in Phi Tinh) & Tràng Sinh (only when populated) */}
+        {hasAnyFooterContent && (
+          <div>
           {hasFooterPills && (
             <div className="laso-palace-tags" style={{ display: 'flex', gap: '0.2rem', flexWrap: 'wrap', marginBottom: '0.22rem' }}>
               {isLaiNhan && (
@@ -518,39 +527,44 @@ export function PalaceCell({
             </div>
           )}
 
-          <div className="laso-palace-foot">
-            <span className={`laso-canchi-mobile ${isPhiTinh ? 'is-phi-stem' : ''}`}>
-              {palace.stemVi[0]}.{palace.branchVi}
-            </span>
-            {isPhiTinh ? (
-              <span className="laso-foot-ring-label" style={{ fontWeight: 700, color: 'var(--ink-secondary)' }}>
-                Can {palace.stemVi}
+          {hasFooterRow && (
+            <div className="laso-palace-foot">
+              <span className={`laso-canchi-mobile ${isPhiTinh ? 'is-phi-stem' : ''}`}>
+                {palace.stemVi[0]}.{palace.branchVi}
               </span>
-            ) : (
-              <span className="laso-foot-ring-label" aria-hidden="true" />
-            )}
-            <span style={{ display: 'inline-flex', gap: '0.2rem', alignItems: 'center' }}>
-              {palace.tuanTrung && (
-                <span className="tuan-triet-pill laso-inline-tt">
-                  T
+              {isPhiTinh ? (
+                <span className="laso-foot-ring-label" style={{ fontWeight: 700, color: 'var(--ink-secondary)' }}>
+                  Can {palace.stemVi}
+                </span>
+              ) : (
+                <span className="laso-foot-ring-label" aria-hidden="true" />
+              )}
+              {(palace.tuanTrung || palace.trietLo) && (
+                <span style={{ display: 'inline-flex', gap: '0.2rem', alignItems: 'center' }}>
+                  {palace.tuanTrung && (
+                    <span className="tuan-triet-pill tuan laso-inline-tt">
+                      T
+                    </span>
+                  )}
+                  {palace.trietLo && (
+                    <span className="tuan-triet-pill triet laso-inline-tt">
+                      Tr
+                    </span>
+                  )}
                 </span>
               )}
-              {palace.trietLo && (
-                <span className="tuan-triet-pill triet laso-inline-tt">
-                  Tr
+              {hasTrangSinhFooter && (
+                <span
+                  className={`laso-foot-ring-label elem-${resolveStarElement(palace.trangSinhLabel, palace.branchIndex)}`}
+                  style={{ fontWeight: 600 }}
+                >
+                  {palace.trangSinhLabel}
                 </span>
               )}
-            </span>
-            {!isPhiTinh && showAllStars && (
-              <span
-                className={`laso-foot-ring-label elem-${resolveStarElement(palace.trangSinhLabel, palace.branchIndex)}`}
-                style={{ fontWeight: 600 }}
-              >
-                {palace.trangSinhLabel}
-              </span>
-            )}
-          </div>
+            </div>
+          )}
         </div>
+        )}
       </div>
 
       {/* Tuần / Triệt Seam Bridges (zIndex 6 above SVG sightlines and Thiên Bàn text; desktop/full-grid only) */}
@@ -564,7 +578,7 @@ export function PalaceCell({
             ...tuanBridgeAnchor.style,
           }}
         >
-          <span className="tuan-triet-pill triet">TUẦN · TRIỆT</span>
+          <span className="tuan-triet-pill both">TUẦN · TRIỆT</span>
         </div>
       )}
       {!sameTuanTriet && tuanBridgeAnchor.hostBranch === palace.branchIndex && (
@@ -577,7 +591,7 @@ export function PalaceCell({
             ...tuanBridgeAnchor.style,
           }}
         >
-          <span className="tuan-triet-pill">TUẦN</span>
+          <span className="tuan-triet-pill tuan">TUẦN</span>
         </div>
       )}
       {!sameTuanTriet && trietBridgeAnchor.hostBranch === palace.branchIndex && (

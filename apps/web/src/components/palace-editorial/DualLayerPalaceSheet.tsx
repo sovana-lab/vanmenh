@@ -32,6 +32,8 @@ export interface DualLayerPalaceSheetProps {
   provenanceChips?: WebProvenanceChip[];
   showScholarlyXRay?: boolean;
   onSelectBranch?: (branchIndex: number) => void;
+  onPrevPalace?: () => void;
+  onNextPalace?: () => void;
   onClose: () => void;
 }
 
@@ -143,7 +145,7 @@ function DualLayerBody({
       {/* LAYER 2 (BOTTOM): CƠ SỞ HỌC THUẬT & CỔ THƯ (Collapsible) */}
       <section
         aria-label="Cơ sở học thuật và cổ thư"
-        className="border-t border-[var(--border-fine)] pt-4"
+        className="border-t border-[var(--hairline-subtle,var(--border-fine))] pt-4"
       >
         <button
           type="button"
@@ -179,6 +181,77 @@ function DualLayerBody({
   );
 }
 
+function DualLayerStepper({
+  palace,
+  sheet,
+  onPrev,
+  onNext,
+  isMobile,
+}: {
+  palace: WebPalaceViewModel;
+  sheet: WebZiweiSheetViewModel;
+  onPrev: () => void;
+  onNext: () => void;
+  isMobile: boolean;
+}) {
+  const totalPalaces = sheet.palacesByBranch.length || 12;
+  const prevBranch = (palace.branchIndex + totalPalaces - 1) % totalPalaces;
+  const nextBranch = (palace.branchIndex + 1) % totalPalaces;
+  const prevPalace = sheet.palacesByBranch[prevBranch] ?? null;
+  const nextPalace = sheet.palacesByBranch[nextBranch] ?? null;
+
+  return (
+    <nav
+      data-testid="dual-layer-stepper"
+      aria-label="Chuyển giữa 12 cung"
+      className={`dual-layer-stepper${isMobile ? ' sticky bottom-0 z-10' : ''}`}
+      style={isMobile ? { paddingLeft: '0.25rem', paddingRight: '0.25rem' } : undefined}
+    >
+      <button
+        type="button"
+        data-testid="palace-stepper-prev"
+        className="dual-layer-stepper-btn"
+        style={{ minHeight: '44px' }}
+        title={prevPalace ? `Cung trước: Cung ${prevPalace.palaceName} (${prevPalace.branchVi})` : 'Cung trước'}
+        onClick={onPrev}
+      >
+        <span aria-hidden="true">←</span>
+        <span>Cung trước</span>
+        {prevPalace && (
+          <span className="sr-only">
+            {`: Cung ${prevPalace.palaceName} (${prevPalace.branchVi})`}
+          </span>
+        )}
+      </button>
+
+      <span
+        data-testid="palace-stepper-position"
+        className="dual-layer-stepper-pos"
+        aria-live="polite"
+      >
+        {palace.branchVi} · {palace.branchIndex + 1}/{totalPalaces}
+      </span>
+
+      <button
+        type="button"
+        data-testid="palace-stepper-next"
+        className="dual-layer-stepper-btn"
+        style={{ minHeight: '44px' }}
+        title={nextPalace ? `Cung tiếp: Cung ${nextPalace.palaceName} (${nextPalace.branchVi})` : 'Cung tiếp'}
+        onClick={onNext}
+      >
+        <span>Cung tiếp</span>
+        <span aria-hidden="true">→</span>
+        {nextPalace && (
+          <span className="sr-only">
+            {`: Cung ${nextPalace.palaceName} (${nextPalace.branchVi})`}
+          </span>
+        )}
+      </button>
+    </nav>
+  );
+}
+
 export function DualLayerPalaceSheet({
   palace,
   sheet,
@@ -187,6 +260,8 @@ export function DualLayerPalaceSheet({
   provenanceChips = [],
   showScholarlyXRay = false,
   onSelectBranch,
+  onPrevPalace,
+  onNextPalace,
   onClose,
 }: DualLayerPalaceSheetProps) {
   const isDesktop = useIsDesktop();
@@ -199,6 +274,25 @@ export function DualLayerPalaceSheet({
     ? `Cung ${palace.palaceName} · ${palace.stemVi} ${palace.branchVi}`
     : '';
 
+  const totalPalaces = sheet.palacesByBranch.length || 12;
+  const canStep = Boolean(palace && (onPrevPalace || onNextPalace || onSelectBranch));
+  const handlePrev = () => {
+    if (!palace) return;
+    if (onPrevPalace) {
+      onPrevPalace();
+    } else if (onSelectBranch) {
+      onSelectBranch((palace.branchIndex + totalPalaces - 1) % totalPalaces);
+    }
+  };
+  const handleNext = () => {
+    if (!palace) return;
+    if (onNextPalace) {
+      onNextPalace();
+    } else if (onSelectBranch) {
+      onSelectBranch((palace.branchIndex + 1) % totalPalaces);
+    }
+  };
+
   if (isDesktop) {
     return (
       <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -208,7 +302,7 @@ export function DualLayerPalaceSheet({
             data-testid="palace-dual-sheet"
             className="left-auto right-0 top-0 bottom-0 translate-x-0 translate-y-0 h-dvh max-h-dvh w-full max-w-[540px] rounded-none rounded-l-2xl border-l border-[var(--border-strong)] bg-[var(--bg-surface)] p-0 flex flex-col overflow-hidden"
           >
-            <div className="flex items-start justify-between gap-3 border-b border-[var(--border-fine)] px-6 py-5 shrink-0">
+            <div className="flex items-start justify-between gap-3 border-b border-[var(--hairline-subtle,var(--border-fine))] px-6 py-5 shrink-0">
               <div className="min-w-0">
                 <DialogTitle className="font-display text-2xl font-bold text-[var(--ink-deep)]">
                   {titleText}
@@ -237,6 +331,15 @@ export function DualLayerPalaceSheet({
                 onSelectBranch={onSelectBranch}
               />
             </div>
+            {canStep && (
+              <DualLayerStepper
+                palace={palace}
+                sheet={sheet}
+                onPrev={handlePrev}
+                onNext={handleNext}
+                isMobile={false}
+              />
+            )}
           </DialogContent>
         )}
       </Dialog>
@@ -270,6 +373,15 @@ export function DualLayerPalaceSheet({
             showScholarlyXRay={showScholarlyXRay}
             onSelectBranch={onSelectBranch}
           />
+          {canStep && (
+            <DualLayerStepper
+              palace={palace}
+              sheet={sheet}
+              onPrev={handlePrev}
+              onNext={handleNext}
+              isMobile={true}
+            />
+          )}
         </DrawerContent>
       )}
     </Drawer>

@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { ArrowRight, Coins } from 'lucide-react';
+import { ensureClassicalCjkFont } from '../../lib/loadClassicalCjkFont';
 import { sacredAudio } from '../../lib/sacredAudio';
 import type { WebBaziViewModel } from '../../types/viewModels';
 import { TermHelpPopover } from '../ui/term-help-popover';
@@ -17,6 +19,13 @@ import {
   SYNTHESIS_MODE_LABEL,
 } from './baziLiuyaoLabels';
 import { BaziStrengthSection } from './BaziStrengthSection';
+
+const STELE_PILLAR_HEADER: Readonly<Record<string, string>> = {
+  Năm: 'NĂM',
+  Tháng: 'THÁNG',
+  Ngày: 'NGÀY (NHẬT CHỦ)',
+  Giờ: 'GIỜ',
+};
 
 export interface BaziMissingPromptProps {
   mode: 'realm5' | 'stacked' | 'bazi-only';
@@ -97,6 +106,10 @@ export function BaziFourPillarsSection({
   isBorderlineStrength,
   shouldReduceMotion,
 }: BaziFourPillarsSectionProps) {
+  useEffect(() => {
+    void ensureClassicalCjkFont();
+  }, []);
+
   const visibleStemInteractions = (bazi.interactions?.stemInteractions ?? []).filter(
     (si) => !isInvariantOnly || !si.positions.includes('hour'),
   );
@@ -184,52 +197,102 @@ export function BaziFourPillarsSection({
         />
       )}
 
-      {/* 4 Pillars Responsive Grid (2x2 on < 640px, 4 cols on >= 640px — 0px horizontal overflow) */}
+      {/* 4 Pillars Vertical Stele Grid ("Bia Đá Tứ Trụ": 2x2 on < 1024px, 4 cols on >= 1024px — 0px overflow) */}
       <div
         role="region"
         aria-label="Bảng Tứ Trụ Bát Tự"
         tabIndex={0}
-        className="vm-bazi-pillars-grid"
+        className="vm-bazi-pillars-grid bazi-stele-grid"
       >
         {bazi.pillars.map((p) => {
           const isMaskedHourPillar = isInvariantOnly && p.roleVi === 'Giờ';
+          const steleHeader = STELE_PILLAR_HEADER[p.roleVi] ?? p.roleVi.toLocaleUpperCase('vi-VN');
+
           if (isMaskedHourPillar) {
             return (
               <div
                 key={p.roleVi}
-                style={{
-                  background: 'var(--bg-canvas)',
-                  border: '1px solid var(--border-fine)',
-                  borderRadius: 'var(--radius-sm)',
-                  padding: '0.72rem 0.65rem',
-                  textAlign: 'center',
-                  minWidth: 0,
-                }}
+                data-testid="bazi-masked-hour-pillar"
+                data-stele-pillar={p.roleVi}
+                className="bazi-stele-card"
               >
-                <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
-                  Trụ Giờ
-                </div>
-                <div className="vm-badge" style={{ marginTop: '0.3rem', fontSize: '0.75rem' }}>
-                  Chưa rõ giờ
-                </div>
-                <div
-                  style={{
-                    margin: '0.45rem 0',
-                    fontSize: '1.05rem',
-                    fontWeight: 700,
-                    fontFamily: 'var(--font-display)',
-                  }}
-                >
-                  <span style={{ color: 'var(--ink-muted)' }}>Chưa rõ · Chưa khóa giờ</span>
-                </div>
-                <div style={{ fontSize: '0.8125rem', color: 'var(--ink-secondary)', fontWeight: 500 }}>
-                  Chờ khóa giờ sinh
-                </div>
-                {showScholarlyXRay && (
-                  <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: '0.2rem' }}>
-                    Không vong: —
+                {/* 1. Top header */}
+                <div className="bazi-stele-head" data-stele-stratum="header">
+                  <div
+                    className="mono"
+                    style={{
+                      fontSize: '0.75rem',
+                      fontWeight: 700,
+                      letterSpacing: '0.07em',
+                      color: 'var(--ink-muted)',
+                    }}
+                  >
+                    {steleHeader}
                   </div>
-                )}
+                  <div style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', fontWeight: 500 }}>
+                    Chưa rõ giờ
+                  </div>
+                </div>
+
+                {/* 2. Upper stele placeholder (Thiên Can) */}
+                <div className="bazi-stele-stratum" data-stele-stratum="upper-stem">
+                  <span
+                    className="bazi-stele-hanzi"
+                    data-stele-hanzi="stem"
+                    aria-hidden="true"
+                    style={{
+                      fontSize: '24px',
+                      background: 'var(--bg-recessed)',
+                      border: '1px solid var(--hairline-rule)',
+                      color: 'var(--ink-muted)',
+                    }}
+                  >
+                    —
+                  </span>
+                  <span style={{ fontSize: '0.8125rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
+                    Chưa rõ · Chưa khóa giờ
+                  </span>
+                </div>
+
+                {/* 3. Hairline divider */}
+                <hr
+                  className="bazi-stele-divider"
+                  data-stele-stratum="divider"
+                  aria-hidden="true"
+                />
+
+                {/* 4. Lower stele placeholder (Địa Chi) */}
+                <div className="bazi-stele-stratum" data-stele-stratum="lower-branch">
+                  <span
+                    className="bazi-stele-hanzi"
+                    data-stele-hanzi="branch"
+                    aria-hidden="true"
+                    style={{
+                      fontSize: '24px',
+                      borderRadius: 'var(--radius-sm)',
+                      background: 'var(--bg-recessed)',
+                      border: '1px solid var(--hairline-rule)',
+                      color: 'var(--ink-muted)',
+                    }}
+                  >
+                    —
+                  </span>
+                  <span style={{ fontSize: '0.8125rem', color: 'var(--ink-secondary)', fontWeight: 500 }}>
+                    Chờ khóa giờ sinh
+                  </span>
+                </div>
+
+                {/* 5. Base plinth */}
+                <div className="bazi-stele-plinth" data-stele-stratum="plinth">
+                  <div style={{ color: 'var(--ink-muted)' }}>
+                    Nhập giờ sinh để hiển thị đầy đủ Trụ Giờ
+                  </div>
+                  {showScholarlyXRay && (
+                    <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
+                      Không vong: —
+                    </div>
+                  )}
+                </div>
               </div>
             );
           }
@@ -243,140 +306,213 @@ export function BaziFourPillarsSection({
           return (
             <div
               key={p.roleVi}
-              data-testid={isDayMasterPillar ? 'bazi-day-master-pillar' : undefined}
-              style={{
-                background: isDayMasterPillar ? 'var(--astral-gold-soft)' : 'var(--bg-canvas)',
-                border: isDayMasterPillar
-                  ? '1.5px solid var(--astral-gold-border)'
-                  : '1px solid var(--border-fine)',
-                borderRadius: 'var(--radius-sm)',
-                padding: '0.78rem 0.65rem',
-                textAlign: 'center',
-                minWidth: 0,
-                boxShadow: isDayMasterPillar ? 'var(--shadow-card)' : undefined,
-              }}
+              data-testid={isDayMasterPillar ? 'bazi-day-master-pillar' : `bazi-pillar-${p.roleVi}`}
+              data-stele-pillar={p.roleVi}
+              className={isDayMasterPillar ? 'bazi-stele-card bazi-stele-day-master' : 'bazi-stele-card'}
             >
-              <div
-                className="mono"
-                style={{
-                  fontSize: '0.72rem',
-                  fontWeight: isDayMasterPillar ? 700 : 600,
-                  color: isDayMasterPillar ? 'var(--astral-gold-ink)' : 'var(--ink-muted)',
-                  letterSpacing: isDayMasterPillar ? '0.06em' : undefined,
-                }}
-              >
-                {isDayMasterPillar ? 'TRỤ NGÀY · BẠN' : `Trụ ${p.roleVi}`}
-              </div>
-              <div
-                className={`vm-badge ${isDayMasterPillar ? 'vm-badge-gold' : ''}`}
-                style={{ marginTop: '0.3rem', fontSize: '0.75rem' }}
-              >
-                {p.tenGodStemVi}
-              </div>
-              <div
-                style={{
-                  margin: '0.55rem 0 0.45rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.55rem',
-                }}
-              >
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.2rem' }}>
-                  <span
-                    aria-hidden="true"
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      width: '36px',
-                      height: '36px',
-                      borderRadius: '999px',
-                      background: stemMeta?.softBg ?? 'var(--bg-recessed)',
-                      border: `1.5px solid ${stemMeta?.color ?? 'var(--border-strong)'}`,
-                      color: stemMeta?.color ?? 'var(--ink-deep)',
-                      fontFamily: 'var(--font-display)',
-                      fontSize: '1.15rem',
-                      fontWeight: 700,
-                    }}
-                  >
-                    {stemHan}
-                  </span>
-                  <span className={`elem-${p.stemElement}`} style={{ fontSize: '0.84rem', fontWeight: 700 }}>
-                    {p.stemVi}
-                  </span>
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.2rem' }}>
-                  <span
-                    aria-hidden="true"
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      width: '36px',
-                      height: '36px',
-                      borderRadius: '999px',
-                      background: branchMeta?.softBg ?? 'var(--bg-recessed)',
-                      border: `1.5px solid ${branchMeta?.color ?? 'var(--border-strong)'}`,
-                      color: branchMeta?.color ?? 'var(--ink-deep)',
-                      fontFamily: 'var(--font-display)',
-                      fontSize: '1.15rem',
-                      fontWeight: 700,
-                    }}
-                  >
-                    {branchHan}
-                  </span>
-                  <span className={`elem-${p.branchElement}`} style={{ fontSize: '0.84rem', fontWeight: 700 }}>
-                    {p.branchVi}
-                  </span>
-                </div>
-              </div>
-              <div style={{ fontSize: '0.8125rem', color: 'var(--ink-secondary)', fontWeight: 500 }}>
-                {p.napAmVi}
-              </div>
-              {showScholarlyXRay && (
+              {/* 1. Top header: Pillar role + quiet Thập Thần */}
+              <div className="bazi-stele-head" data-stele-stratum="header">
                 <div
                   className="mono"
                   style={{
                     fontSize: '0.75rem',
-                    color: isDayMasterPillar ? 'var(--ink-secondary)' : 'var(--ink-muted)',
-                    marginTop: '0.2rem',
+                    fontWeight: 700,
+                    letterSpacing: '0.07em',
+                    color: isDayMasterPillar ? 'var(--astral-gold-ink)' : 'var(--ink-muted)',
                   }}
                 >
-                  Không vong: {p.tuanKhongVi}
+                  {steleHeader}
+                  {isDayMasterPillar && <span className="sr-only"> — TRỤ NGÀY · BẠN</span>}
                 </div>
-              )}
-              {p.trangSinhVi && (
-                <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-secondary)', marginTop: '0.15rem' }}>
-                  Trường Sinh: <strong>{p.trangSinhVi}</strong>
+                <div
+                  style={{
+                    fontSize: '0.75rem',
+                    fontWeight: isDayMasterPillar ? 600 : 500,
+                    color: isDayMasterPillar ? 'var(--vermilion-ink)' : 'var(--ink-secondary)',
+                  }}
+                >
+                  {p.tenGodStemVi}
                 </div>
-              )}
+              </div>
 
-              {/* Hidden Stems */}
-              <div
-                style={{
-                  marginTop: '0.5rem',
-                  paddingTop: '0.42rem',
-                  borderTop: '1px dashed var(--border-fine)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.2rem',
-                  fontSize: '0.75rem',
-                }}
-              >
-                {p.hiddenStems.map((hs) => (
-                  <div key={hs.stemVi} style={{ display: 'flex', justifyContent: 'space-between', gap: '0.25rem' }}>
-                    <span className={`elem-${hs.elementVi}`} style={{ fontWeight: 600 }}>
-                      {hs.stemVi} ({hs.tenGodVi})
-                    </span>
+              {/* 2. Upper stele: Thiên Can Hanzi (24px) + Vietnamese name + subtle element ring/badge */}
+              <div className="bazi-stele-stratum" data-stele-stratum="upper-stem">
+                <span
+                  className="bazi-stele-hanzi"
+                  data-stele-hanzi="stem"
+                  aria-hidden="true"
+                  style={{
+                    fontSize: '24px',
+                    background: stemMeta?.softBg ?? 'var(--bg-recessed)',
+                    border: `1px solid ${stemMeta?.color ?? 'var(--hairline-rule)'}`,
+                    color: stemMeta?.color ?? 'var(--ink-deep)',
+                  }}
+                >
+                  {stemHan}
+                </span>
+                <div
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexWrap: 'wrap',
+                    gap: '0.28rem',
+                  }}
+                >
+                  <span className={`elem-${p.stemElement}`} style={{ fontSize: '0.875rem', fontWeight: 700 }}>
+                    {p.stemVi}
+                  </span>
+                  {p.stemElement !== '—' && (
                     <span
-                      className="mono"
-                      style={{ color: isDayMasterPillar ? 'var(--ink-secondary)' : 'var(--ink-muted)' }}
+                      className={`elem-pill-${p.stemElement}`}
+                      style={{
+                        fontSize: '0.75rem',
+                        fontWeight: 600,
+                        padding: '0.04rem 0.36rem',
+                        borderRadius: '999px',
+                        lineHeight: 1.3,
+                      }}
                     >
-                      {hs.weightPct}%
+                      {p.stemElement}
                     </span>
+                  )}
+                </div>
+              </div>
+
+              {/* 3. Hairline divider separating Thiên Can & Địa Chi */}
+              <hr
+                className="bazi-stele-divider"
+                data-stele-stratum="divider"
+                aria-hidden="true"
+              />
+
+              {/* 4. Lower stele: Địa Chi Hanzi (24px) + Vietnamese name + subtle element badge */}
+              <div className="bazi-stele-stratum" data-stele-stratum="lower-branch">
+                <span
+                  className="bazi-stele-hanzi"
+                  data-stele-hanzi="branch"
+                  aria-hidden="true"
+                  style={{
+                    fontSize: '24px',
+                    borderRadius: 'var(--radius-sm)',
+                    background: branchMeta?.softBg ?? 'var(--bg-recessed)',
+                    border: `1px solid ${branchMeta?.color ?? 'var(--hairline-rule)'}`,
+                    color: branchMeta?.color ?? 'var(--ink-deep)',
+                  }}
+                >
+                  {branchHan}
+                </span>
+                <div
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexWrap: 'wrap',
+                    gap: '0.28rem',
+                  }}
+                >
+                  <span className={`elem-${p.branchElement}`} style={{ fontSize: '0.875rem', fontWeight: 700 }}>
+                    {p.branchVi}
+                  </span>
+                  {p.branchElement !== '—' && (
+                    <span
+                      className={`elem-pill-${p.branchElement}`}
+                      style={{
+                        fontSize: '0.75rem',
+                        fontWeight: 600,
+                        padding: '0.04rem 0.36rem',
+                        borderRadius: '999px',
+                        lineHeight: 1.3,
+                      }}
+                    >
+                      {p.branchElement}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* 5. Base plinth: Tàng Can rows + Trường Sinh / Nạp Âm */}
+              <div className="bazi-stele-plinth" data-stele-stratum="plinth">
+                {p.hiddenStems.length > 0 && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.18rem',
+                      textAlign: 'left',
+                    }}
+                  >
+                    <div
+                      className="mono"
+                      style={{
+                        fontSize: '0.75rem',
+                        color: 'var(--ink-muted)',
+                        fontWeight: 600,
+                        textAlign: 'center',
+                      }}
+                    >
+                      Tàng Can
+                    </div>
+                    {p.hiddenStems.map((hs) => (
+                      <div
+                        key={hs.stemVi}
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'baseline',
+                          gap: '0.25rem',
+                          minWidth: 0,
+                        }}
+                      >
+                        <span
+                          className={`elem-${hs.elementVi}`}
+                          style={{ fontWeight: 600, overflowWrap: 'anywhere' }}
+                        >
+                          {hs.stemVi} ({hs.tenGodVi})
+                        </span>
+                        <span
+                          className="mono"
+                          style={{
+                            flexShrink: 0,
+                            color: isDayMasterPillar ? 'var(--ink-secondary)' : 'var(--ink-muted)',
+                          }}
+                        >
+                          {hs.weightPct}%
+                        </span>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                )}
+
+                <div
+                  style={{
+                    borderTop: p.hiddenStems.length > 0 ? '1px dashed var(--hairline-subtle)' : undefined,
+                    paddingTop: p.hiddenStems.length > 0 ? '0.35rem' : undefined,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.16rem',
+                  }}
+                >
+                  {p.trangSinhVi && (
+                    <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--ink-secondary)' }}>
+                      Trường Sinh: <strong>{p.trangSinhVi}</strong>
+                    </div>
+                  )}
+                  <div style={{ fontSize: '0.8125rem', color: 'var(--ink-secondary)', fontWeight: 500 }}>
+                    {p.napAmVi}
+                  </div>
+                  {showScholarlyXRay && (
+                    <div
+                      className="mono"
+                      style={{
+                        fontSize: '0.75rem',
+                        color: isDayMasterPillar ? 'var(--ink-secondary)' : 'var(--ink-muted)',
+                      }}
+                    >
+                      Không vong: {p.tuanKhongVi}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           );
