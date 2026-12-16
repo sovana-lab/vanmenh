@@ -527,7 +527,7 @@ export function PalaceEditorialSheet({
           </button>
         </div>
 
-        <div className="inline-flex items-center gap-0.5 sm:gap-1 shrink-0">
+        <div className="inline-flex items-center gap-1.5 sm:gap-2 shrink-0">
           {onChangeTargetYear && (
             <YearCalendarPopover
               targetYear={displayTargetYear}

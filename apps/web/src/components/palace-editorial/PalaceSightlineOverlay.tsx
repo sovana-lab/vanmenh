@@ -7,9 +7,13 @@ const SIGHTLINE_DURATION_S = 0.22;
 const VERTEX_ANCHOR_RADIUS_PX = 3.6;
 const VERTEX_ANCHOR_DIAMETER_PX = VERTEX_ANCHOR_RADIUS_PX * 2;
 const HOANG_GIAY_STROKE_OPACITY_BOOST = 0.08;
-// Gen-8 Thiên Bàn legibility cap: keep Tam Phương Tứ Chính SVG sightlines subtly <= 0.35
-// over courtyard text in both Sơn Mài dark and Hoàng Giấy light themes.
-const SIGHTLINE_MAX_LAYER_OPACITY = 0.34;
+// Gen-8 Hoàng Giấy daylight legibility cap: keep Tam Phương Tứ Chính SVG sightlines subtly <= 0.35
+// over light Dó-paper courtyard text.
+const HOANG_GIAY_SIGHTLINE_LAYER_OPACITY = 0.34;
+// Gen-9 Sơn Mài lacquer dark-mode boost: lift courtyard sightline visibility by ~12–15%
+// (layer opacity 0.34 -> 0.45 + brighter warm vermilion/amber strokes & stroke opacities)
+// while keeping Thiên Bàn courtyard text effortlessly legible.
+const SON_MAI_SIGHTLINE_LAYER_OPACITY = 0.45;
 
 // Gen-5 Hoàng Giấy daylight polish: deepen light-mode sightline stroke opacities by +0.08
 // relative to app.css base tokens (0.48 / 0.32 / 0.66 / 0.52) while keeping CSS var() bindings intact.
@@ -18,6 +22,19 @@ const HOANG_GIAY_SIGHTLINE_OPACITY_OVERRIDES = {
   '--sightline-tamhop-chord-opacity': (0.32 + HOANG_GIAY_STROKE_OPACITY_BOOST).toFixed(2),
   '--sightline-xung-opacity': (0.66 + HOANG_GIAY_STROKE_OPACITY_BOOST).toFixed(2),
   '--sightline-nhihop-opacity': (0.52 + HOANG_GIAY_STROKE_OPACITY_BOOST).toFixed(2),
+} as CSSProperties;
+
+// Gen-9 Sơn Mài dark-mode overrides: warmer luminous vermilion/amber/jade strokes and boosted
+// stroke opacities relative to app.css base tokens (#E5735E/0.62, 0.48, #F0A875/0.78, #6FD4A8/0.55)
+// while keeping CSS var() bindings and Phi Tinh dimming tokens intact.
+const SON_MAI_SIGHTLINE_OVERRIDES = {
+  '--sightline-tamhop-stroke': '#F0826C',
+  '--sightline-xung-stroke': '#F6B982',
+  '--sightline-nhihop-stroke': '#7CE0B5',
+  '--sightline-tamhop-opacity': '0.74',
+  '--sightline-tamhop-chord-opacity': '0.60',
+  '--sightline-xung-opacity': '0.88',
+  '--sightline-nhihop-opacity': '0.68',
 } as CSSProperties;
 
 function readIsHoangGiayTheme(): boolean {
@@ -106,6 +123,12 @@ export function PalaceSightlineOverlay({
 }: PalaceSightlineOverlayProps) {
   const mediaReducedMotion = usePrefersReducedMotion();
   const isHoangGiay = useIsHoangGiayTheme();
+  const layerOpacity = isHoangGiay
+    ? HOANG_GIAY_SIGHTLINE_LAYER_OPACITY
+    : SON_MAI_SIGHTLINE_LAYER_OPACITY;
+  const themeSightlineOverrides = isHoangGiay
+    ? HOANG_GIAY_SIGHTLINE_OPACITY_OVERRIDES
+    : SON_MAI_SIGHTLINE_OVERRIDES;
   const reduceMotion = shouldReduceMotion || mediaReducedMotion;
   const entryTransition = {
     duration: reduceMotion ? 0 : SIGHTLINE_DURATION_S,
@@ -122,19 +145,20 @@ export function PalaceSightlineOverlay({
             data-testid="laso-sightlines"
             data-reduced-motion={reduceMotion ? 'true' : 'false'}
             data-phi-tinh={isPhiTinh ? 'true' : 'false'}
-            data-sightline-opacity={String(SIGHTLINE_MAX_LAYER_OPACITY)}
+            data-sightline-theme={isHoangGiay ? 'hoang-giay' : 'son-mai'}
+            data-sightline-opacity={String(layerOpacity)}
             viewBox="0 0 400 400"
             preserveAspectRatio="none"
             aria-hidden="true"
             style={{
-              ...(isHoangGiay ? HOANG_GIAY_SIGHTLINE_OPACITY_OVERRIDES : undefined),
+              ...themeSightlineOverrides,
               position: 'absolute',
               inset: 0,
               width: '100%',
               height: '100%',
               pointerEvents: 'none',
               zIndex: 3,
-              opacity: SIGHTLINE_MAX_LAYER_OPACITY,
+              opacity: layerOpacity,
             }}
           >
             <g

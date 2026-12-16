@@ -221,6 +221,7 @@ export function StudioShell({
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
   const [utilityMenuOpen, setUtilityMenuOpen] = useState(false);
+  const [suppressThemeHover, setSuppressThemeHover] = useState(false);
 
   const activeProfileTitle =
     hasCast && profile.hasBirthDate !== false
@@ -517,8 +518,25 @@ export function StudioShell({
                   : 'Chuyển sang giao diện giấy sáng (Hoàng Giấy)'
               }
               title={theme === 'hoang-giay' ? 'Chuyển sang Sơn Mài (Tối)' : 'Chuyển sang Hoàng Giấy (Sáng)'}
-              onClick={onToggleTheme}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-transparent bg-transparent text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-fine)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] cursor-pointer"
+              style={
+                suppressThemeHover
+                  ? { backgroundColor: 'transparent', borderColor: 'transparent' }
+                  : undefined
+              }
+              onClick={() => {
+                setSuppressThemeHover(true);
+                onToggleTheme();
+              }}
+              onPointerLeave={() => {
+                if (suppressThemeHover) setSuppressThemeHover(false);
+              }}
+              onMouseLeave={() => {
+                if (suppressThemeHover) setSuppressThemeHover(false);
+              }}
+              onBlur={() => {
+                if (suppressThemeHover) setSuppressThemeHover(false);
+              }}
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-transparent bg-transparent text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-fine)] hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-deep)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--vermilion-anchor)] cursor-pointer"
             >
               {theme === 'hoang-giay' ? <Moon size={17} aria-hidden="true" /> : <Sun size={17} aria-hidden="true" />}
             </button>
