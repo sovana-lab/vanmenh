@@ -174,32 +174,21 @@ async function assertCurrentRectification(browser, baseUrl) {
       hourCertaintyMode: 'UNKNOWN', birthLocation: 'Hà Nội',
     });
     const reading = await openUnknownHourReading(page);
-    await reading.getByRole('button', { name: 'Thử tìm giờ sinh', exact: true }).click();
+    await reading.getByRole('button', { name: 'Kiểm tra giờ sinh', exact: true }).click();
 
-    const section = page.locator('section[aria-labelledby="step2-question-heading"]');
-    const heading = section.locator('#step2-question-heading');
-    const options = section.locator('button.vm-hour-option');
-    await options.first().waitFor({ state: 'visible', timeout: 12_000 });
-    for (let turn = 0; turn < 3; turn++) {
-      await options.first().waitFor({ state: 'visible', timeout: 12_000 });
-      const prompt = (await heading.innerText()).trim();
-      assert.ok(prompt.length > 0 && !CHI_LEAK_REGEX.test(prompt));
-      for (const option of await options.allTextContents()) {
-        assert.equal(CHI_LEAK_REGEX.test(option.trim()), false);
-      }
-      await options.last().click();
-      await page.waitForFunction((previous) => {
-        const el = document.getElementById('step2-question-heading');
-        return el && el.textContent.trim() !== previous;
-      }, prompt, { timeout: 12_000 });
-    }
-    await section.getByRole('button', { name: 'Xem kết quả', exact: true }).click();
-    const hours = section.getByTestId('toggle-12-hour-table-btn');
-    await hours.waitFor({ state: 'visible', timeout: 8_000 });
-    assert.equal(await hours.getAttribute('aria-expanded'), 'false');
-    await section.getByRole('button', { name: 'Đọc phần chung', exact: true }).click();
-    await page.getByTestId('plain-reading-view').waitFor({ state: 'visible', timeout: 12_000 });
-    console.log('[PASS] Current unknown-hour wizard: 3 private answers, collapsed manual hours, general reading without choosing a birth hour');
+    const section = page.getByTestId('hour-source-check');
+    await section.waitFor({ state: 'visible', timeout: 12_000 });
+    await section.getByRole('button', { name: 'Người nhà nhớ khoảng giờ', exact: true }).click();
+    await section.getByLabel('Từ giờ').fill('08:00');
+    await section.getByLabel('Đến giờ').fill('10:00');
+    await section.getByTestId('family-range-result').waitFor({ state: 'visible', timeout: 8_000 });
+    await section.getByRole('button', { name: 'So sánh hai mốc', exact: true }).click();
+    await section.getByTestId('candidate-comparison-result').waitFor({ state: 'visible', timeout: 12_000 });
+    await assertNoOverflow(page, 'pc-1440:hour-source-check');
+    await assertNoCriticalAxe(page, 'pc-1440:hour-source-check');
+    await section.getByRole('button', { name: 'Đọc theo ngày sinh', exact: true }).click();
+    await page.getByTestId('plain-three-pillars').waitFor({ state: 'visible', timeout: 12_000 });
+    console.log('[PASS] Current unknown-hour HourSourceCheck: date-only reading, two-sample comparison, return without choosing a birth hour');
   } finally {
     await context.close();
   }
@@ -378,8 +367,16 @@ async function main() {
       // 3. Read the inline topic and open its evidence.
       const lifeCard = page.getByTestId('plain-life-card-su-nghiep');
       assert.equal(await lifeCard.getByText(/Nên ưu tiên|Nên tránh/).count(), 0);
-      await lifeCard.getByTestId('life-card-basis-toggle').click();
-      await lifeCard.getByTestId('life-card-basis-content').waitFor({ state: 'visible' });
+      const legacyToggle = lifeCard.getByTestId('life-card-basis-toggle');
+      if (await legacyToggle.count() > 0) {
+        await legacyToggle.click();
+        await lifeCard.getByTestId('life-card-basis-content').waitFor({ state: 'visible' });
+      } else {
+        const summary = lifeCard.locator('details > summary').first();
+        await summary.waitFor({ state: 'visible', timeout: 10_000 });
+        await summary.click();
+        await lifeCard.locator('details[open]').first().waitFor({ state: 'visible', timeout: 5_000 });
+      }
       await assertNoOverflow(page, `${vp.name}:life-card`);
       await assertNoCriticalAxe(page, `${vp.name}:life-card`);
 

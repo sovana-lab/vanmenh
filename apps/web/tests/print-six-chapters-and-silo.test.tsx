@@ -191,4 +191,104 @@ describe('v1 production surface parity: PrintFullDossier 6-chapter & unknown-hou
     const swText = readFileSync(resolve(process.cwd(), 'public/sw.js'), 'utf8');
     expect(swText).toContain("const CACHE_NAME = 'vanmenh-shell-v0.8.0';");
   });
+
+  it('prints agent_verified groundedReading claims & sources when present on exact-hour Nam Phái bundle (screen↔print parity)', () => {
+    const base = buildWasmBundle('nam-phai', 'EXACT_TIME');
+    const verifiedCareer = {
+      schemaVersion: '1.0.0' as const,
+      topic: 'nghe-nghiep' as const,
+      mode: 'agent_verified' as const,
+      verified: true,
+      retrieverAdapter: 'repo-verified',
+      modelAdapter: 'mock-verified',
+      packet: {
+        schemaVersion: '1.0.0' as const,
+        topic: 'nghe-nghiep' as const,
+        silo: 'nam-phai' as const,
+        hourKnown: true,
+        hourCertaintyMode: 'EXACT_TIME' as const,
+        palaceEvidence: [],
+        matchedRules: [
+          {
+            ruleId: 'TB-II.8.11',
+            section: '8.11',
+            palace: 'Quan Lộc',
+            term: 'Thiên Tướng',
+            sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên · II.8.11',
+            conditionVi: 'Thiên Tướng Đắc tại Quan Lộc',
+            meaningVi: 'Thiên về vai trò điều phối có chuẩn mực.',
+            flipConditionVi: 'Đổi chiều khi gặp Tuần/Triệt hoặc Kình/Kỵ.',
+            isBorrowed: false,
+            polarity: 'positive' as const,
+          },
+        ],
+        allowedSourceIds: ['TB-II.8.11'],
+        allowedStarNames: ['Thiên Tướng'],
+        allowedBranchNames: ['Sửu'],
+        crossCheck: {
+          verdict: 'cung_huong' as const,
+          verdictLabelVi: 'Hai hệ cùng hướng',
+          baziSourceVi: 'Tử Bình Chân Thuyên · Luận Dụng Thần',
+          baziSummaryVi: 'Nguyệt lệnh Chính Quan thành cách.',
+          comparisonSummaryVi: 'Cả hai hệ nghiêng về vai trò có trật tự.',
+          practicalShiftVi: 'Ưu tiên vị trí có khung trách nhiệm rõ.',
+          flipConditionVi: 'Đổi chiều nếu chi tháng bị xung phá.',
+        },
+        abstentionReasonVi: null,
+      },
+      draft: {
+        claims: [
+          {
+            claimId: 'c1',
+            summaryVi: 'Tóm tắt đã kiểm chứng (Quan Lộc)',
+            explanationVi: 'Diễn giải xác minh cho bản in khớp màn hình.',
+            citedRuleIds: ['TB-II.8.11'],
+            flipConditionVi: 'Đổi chiều khi gặp Tuần/Triệt hoặc Kình/Kỵ.',
+          },
+        ],
+        crossCheckSummaryVi: 'Hai hệ cùng hướng trong bài luận đã kiểm chứng.',
+        practicalImplicationVi: 'Ưu tiên công việc có chuẩn mực rõ ràng.',
+        supportingExcerptIds: ['ex-1'],
+        abstentionVi: null,
+      },
+      supportingExcerpts: [
+        {
+          excerptId: 'ex-1',
+          sourceId: 'TB-II.8.11',
+          sourceLabelVi: 'Tử Vi Đẩu Số Tân Biên',
+          locatorVi: 'II.8.11',
+          excerptVi: 'Trích đoạn tham khảo cổ điển.',
+        },
+      ],
+    };
+
+    const bundleWithVerified: WebFullBundle = {
+      ...base,
+      groundedReadings: {
+        ...(base.groundedReadings ?? {}),
+        'nghe-nghiep': verifiedCareer as any,
+      },
+    };
+    const profile = {
+      ...createBlankBirthProfile(),
+      hasBirthDate: true,
+      hasBirthTime: true,
+      hourCertaintyMode: 'EXACT_TIME' as const,
+      hourOrigin: 'entered' as const,
+      year: 1995,
+      month: 3,
+      day: 15,
+      hour: 12,
+      minute: 0,
+      activeSilo: 'nam-phai' as const,
+    };
+
+    render(<PrintFullDossier profile={profile} bundle={bundleWithVerified} />);
+    const verifiedBlock = screen.getByTestId('print-verified-agent-nghe-nghiep');
+    expect(verifiedBlock.textContent).toContain('Tóm tắt đã kiểm chứng (Quan Lộc)');
+    expect(verifiedBlock.textContent).toContain('Diễn giải xác minh cho bản in khớp màn hình.');
+    expect(verifiedBlock.textContent).toContain('Tử Vi Đẩu Số Tân Biên · II.8.11');
+    expect(verifiedBlock.textContent).toContain('Hai hệ cùng hướng trong bài luận đã kiểm chứng.');
+    expect(verifiedBlock.textContent).toContain('Tử Bình Chân Thuyên · Luận Dụng Thần');
+  });
 });

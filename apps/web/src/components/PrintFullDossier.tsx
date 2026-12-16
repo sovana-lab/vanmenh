@@ -619,7 +619,27 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
           data-testid="print-six-chapters-grounded"
         >
           <h2 className="vm-print-h2">Luận giải 6 chương có căn cứ ({sheet.siloLabelVi})</h2>
-          {groundedChapters.map((ch, idx) => (
+          {groundedChapters.map((ch, idx) => {
+            const verifiedAgent =
+              ch.id !== 'suc-khoe' &&
+              ch.groundedReading?.mode === 'agent_verified' &&
+              ch.groundedReading.verified
+                ? ch.groundedReading
+                : undefined;
+            const agentRuleById = verifiedAgent
+              ? new Map(verifiedAgent.packet.matchedRules.map((r) => [r.ruleId, r]))
+              : null;
+            const agentExcerptById = verifiedAgent
+              ? new Map(verifiedAgent.supportingExcerpts.map((e) => [e.excerptId, e]))
+              : null;
+            const agentSelectedExcerpts = verifiedAgent
+              ? verifiedAgent.draft.supportingExcerptIds.length > 0
+                ? verifiedAgent.draft.supportingExcerptIds
+                    .map((id) => agentExcerptById?.get(id))
+                    .filter((item): item is NonNullable<typeof item> => Boolean(item))
+                : verifiedAgent.supportingExcerpts
+              : [];
+            return (
             <article key={ch.id} id={`chapter-print-${ch.id}`} className="vm-print-chapter">
               <h3 className="vm-print-h3">
                 Chương {idx + 1} · {ch.titleVi}
@@ -629,6 +649,57 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
                   {ch.healthFactualVi && <p className="vm-print-prose">{ch.healthFactualVi}</p>}
                   {ch.abstentionVi && <p className="vm-print-prose">{ch.abstentionVi}</p>}
                 </>
+              ) : verifiedAgent ? (
+                <div data-testid={`print-verified-agent-${verifiedAgent.topic}`}>
+                  {verifiedAgent.draft.claims.map((claim) => {
+                    const sourceLabels = Array.from(
+                      new Set(
+                        claim.citedRuleIds
+                          .map((rid) => agentRuleById?.get(rid)?.sourceLabelVi)
+                          .filter((label): label is string => Boolean(label)),
+                      ),
+                    );
+                    return (
+                      <div key={claim.claimId}>
+                        <p className="vm-print-prose">
+                          <strong>{claim.summaryVi}</strong> — {claim.explanationVi}
+                        </p>
+                        <div className="vm-print-citations">
+                          {sourceLabels.length > 0 ? `${sourceLabels.join('; ')}. ` : ''}
+                          {claim.flipConditionVi}
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {verifiedAgent.draft.claims.length === 0 && verifiedAgent.draft.abstentionVi && (
+                    <p className="vm-print-prose">{verifiedAgent.draft.abstentionVi}</p>
+                  )}
+                  {(verifiedAgent.draft.crossCheckSummaryVi || verifiedAgent.draft.practicalImplicationVi) && (
+                    <div data-testid={`print-verified-agent-crosscheck-${verifiedAgent.topic}`}>
+                      <p className="vm-print-prose">
+                        {verifiedAgent.packet.crossCheck && (
+                          <strong>Đối chiếu Bát Tự — {verifiedAgent.packet.crossCheck.verdictLabelVi}: </strong>
+                        )}
+                        {verifiedAgent.draft.crossCheckSummaryVi}{' '}
+                        {verifiedAgent.draft.practicalImplicationVi}
+                      </p>
+                      {verifiedAgent.packet.crossCheck && (
+                        <div className="vm-print-citations">
+                          {verifiedAgent.packet.crossCheck.baziSourceVi}{' '}
+                          {verifiedAgent.packet.crossCheck.flipConditionVi}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {agentSelectedExcerpts.length > 0 && (
+                    <div className="vm-print-citations">
+                      <strong>Tham khảo bổ sung:</strong>{' '}
+                      {agentSelectedExcerpts
+                        .map((ex) => `${ex.sourceLabelVi} — ${ex.locatorVi}`)
+                        .join(' · ')}
+                    </div>
+                  )}
+                </div>
               ) : (
                 <>
                   {ch.menhThan && (
@@ -737,7 +808,8 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
                 </>
               )}
             </article>
-          ))}
+            );
+          })}
         </section>
       ) : (
         <section className="vm-print-section vm-print-page-break">
