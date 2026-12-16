@@ -1,4 +1,4 @@
-import { palaceContext } from '../../shared/palaceContext.js';
+import { palaceContext } from '../../shared/engine/rules/palaceContext.js';
 import { evaluateChartRules } from './chartRules.js';
 import { resolveReadingHour } from './readingHour.js';
 import {
@@ -84,6 +84,7 @@ function mapZiweiSheet(
   alt: ZiweiChartIR,
   temporal: NormalizedBirthTemporal,
   gengVariant: GengSihuaVariant = 'default',
+  includeIncomingPhiTinh = true,
 ) {
   const multiSihua = analyzeZiweiMultiLayerSihua(primary, temporal, { gengVariant });
   const structuredPatterns = detectStructuredPatterns(primary);
@@ -192,7 +193,7 @@ function mapZiweiSheet(
       tuHoaClass: tuHoaInfo?.tuHoaClass ?? 'NONE',
       hasSongTuHoa: tuHoaInfo?.hasSongTuHoa ?? false,
       songTuHoaKind: tuHoaInfo?.songTuHoaKind ?? 'NONE',
-      incomingPhiTinh: multiSihua.incomingPhiTinhByBranch[bIdx] ?? [],
+      incomingPhiTinh: includeIncomingPhiTinh ? (multiSihua.incomingPhiTinhByBranch[bIdx] ?? []) : [],
     };
   });
 
@@ -1136,6 +1137,9 @@ export function computeServerChartBundle(
         ...(canonicalInput.hourCertaintyMode === 'EXACT_TIME' ? { civilTime: civilTimeMeta } : {}),
       };
 
+  const includeAltSilos = req.includeAltSilos ?? true;
+  const includeXray = req.includeXray ?? true;
+
   let wireNamPhaiSheet: MappedZiweiSheet;
   let wireToanThuSheet: MappedZiweiSheet;
   let wireBacPhaiSheet: MappedZiweiSheet | undefined;
@@ -1179,35 +1183,46 @@ export function computeServerChartBundle(
           ? wireToanThuSheet
           : wireNamPhaiSheet;
   } else {
-    const namPhaiSheet = mapZiweiSheet(
-      chart.ziweiNamPhai,
-      chart.ziweiToanThu,
-      effectiveTemporal,
-      gengVariant,
-    );
-    const toanThuSheet = mapZiweiSheet(
-      chart.ziweiToanThu,
-      chart.ziweiNamPhai,
-      effectiveTemporal,
-      gengVariant,
-    );
-    const bacPhaiSheet = chart.ziweiBacPhaiPhiTinh
-      ? mapZiweiSheet(
-          chart.ziweiBacPhaiPhiTinh,
-          chart.ziweiToanThu,
-          effectiveTemporal,
-          gengVariant,
-        )
-      : undefined;
-    wireNamPhaiSheet = namPhaiSheet;
-    wireToanThuSheet = toanThuSheet;
+    const includePhiOnNonBacPhai = includeXray;
+    const namPhaiSheet =
+      includeAltSilos || input.activeSilo === 'nam-phai'
+        ? mapZiweiSheet(
+            chart.ziweiNamPhai,
+            chart.ziweiToanThu,
+            effectiveTemporal,
+            gengVariant,
+            includePhiOnNonBacPhai,
+          )
+        : undefined;
+    const toanThuSheet =
+      includeAltSilos || input.activeSilo === 'toan-thu'
+        ? mapZiweiSheet(
+            chart.ziweiToanThu,
+            chart.ziweiNamPhai,
+            effectiveTemporal,
+            gengVariant,
+            includePhiOnNonBacPhai,
+          )
+        : undefined;
+    const bacPhaiSheet =
+      chart.ziweiBacPhaiPhiTinh && (includeAltSilos || input.activeSilo === 'bac-phai-phi-tinh')
+        ? mapZiweiSheet(
+            chart.ziweiBacPhaiPhiTinh,
+            chart.ziweiToanThu,
+            effectiveTemporal,
+            gengVariant,
+            true,
+          )
+        : undefined;
+    wireNamPhaiSheet = namPhaiSheet!;
+    wireToanThuSheet = toanThuSheet!;
     wireBacPhaiSheet = bacPhaiSheet;
     wireActiveSheet =
       input.activeSilo === 'bac-phai-phi-tinh' && bacPhaiSheet
         ? bacPhaiSheet
         : input.activeSilo === 'toan-thu'
-          ? toanThuSheet
-          : namPhaiSheet;
+          ? toanThuSheet!
+          : namPhaiSheet!;
   }
 
   const baziVm = mapBaziViewModel(invariantBazi ?? chart.bazi);
@@ -1236,16 +1251,22 @@ export function computeServerChartBundle(
 
   const liuyaoVm = mapLiuyaoViewModel(liuyaoIr, inquiry.inquiryTimeLabelVi);
 
-  const { sections, allChips, sanitizedConflicts } = buildDomainSections(
-    input,
-    chart,
-    wireActiveSheet,
-    wireBazi,
-    liuyaoVm,
-    solverReport,
-    kbRuleMap,
-    isInvariantIntersection,
-  );
+  const { sections, allChips, sanitizedConflicts } = includeXray
+    ? buildDomainSections(
+        input,
+        chart,
+        wireActiveSheet,
+        wireBazi,
+        liuyaoVm,
+        solverReport,
+        kbRuleMap,
+        isInvariantIntersection,
+      )
+    : {
+        sections: [],
+        allChips: [],
+        sanitizedConflicts: [],
+      };
 
   const activeSheetIr =
     input.activeSilo === 'bac-phai-phi-tinh' && chart.ziweiBacPhaiPhiTinh
@@ -1341,15 +1362,50 @@ export function computeServerChartBundle(
     },
   });
 
+  const wireLiuyao = includeXray
+    ? liuyaoVm
+    : {
+        primaryNameVi: liuyaoVm.primaryNameVi,
+        primaryHouseVi: liuyaoVm.primaryHouseVi,
+        transformedNameVi: liuyaoVm.transformedNameVi,
+        tuanKhongVi: liuyaoVm.tuanKhongVi,
+        nguyetPhaBranchVi: liuyaoVm.nguyetPhaBranchVi,
+        nhatThanBranchVi: liuyaoVm.nhatThanBranchVi,
+        movingLines: liuyaoVm.movingLines,
+        inquiryTimeLabelVi: liuyaoVm.inquiryTimeLabelVi,
+        castMethod: liuyaoVm.castMethod,
+        dungThan: liuyaoVm.dungThan,
+        nguyenThan: liuyaoVm.nguyenThan,
+        kyThan: liuyaoVm.kyThan,
+        cuuThan: liuyaoVm.cuuThan,
+        zhouyiClassic: null,
+        linesBottomToTop: liuyaoVm.linesBottomToTop,
+      };
+
+  const wireExpertReport =
+    includeXray || isInvariantIntersection
+      ? expertReport
+      : {
+          ...expertReport,
+          chapters: [],
+          pastYearChecks: [],
+          daiHanRoadmap: [],
+          monthlyWave: [],
+        };
+
   return {
     ok: true,
     bundle: {
       temporal: wireTemporal,
       effectiveShichenBranch: isInvariantIntersection ? null : effectiveBranch,
       activeSheet: wireActiveSheet,
-      namPhaiSheet: wireNamPhaiSheet,
-      toanThuSheet: wireToanThuSheet,
-      ...(wireBacPhaiSheet ? { bacPhaiSheet: wireBacPhaiSheet } : {}),
+      ...(includeAltSilos
+        ? {
+            namPhaiSheet: wireNamPhaiSheet,
+            toanThuSheet: wireToanThuSheet,
+            ...(wireBacPhaiSheet ? { bacPhaiSheet: wireBacPhaiSheet } : {}),
+          }
+        : {}),
       consensusMode: isInvariantIntersection
         ? !chart.empiricalForks.hasSihuaFork
         : chart.empiricalForks.consensusMode,
@@ -1358,7 +1414,7 @@ export function computeServerChartBundle(
         (f) => `${f.starName} (NP: ${f.namPhaiSihua ?? '—'} / TT: ${f.toanThuSihua ?? '—'})`,
       ),
       bazi: wireBazi,
-      liuyao: liuyaoVm,
+      liuyao: wireLiuyao,
       domainSections: sections,
       allProvenanceChips: allChips,
       conflicts: sanitizedConflicts,
@@ -1367,9 +1423,8 @@ export function computeServerChartBundle(
       rawCanonicalChartJson: '',
       totalKbRulesLoaded: rules.length,
       totalQuestionsLoaded: questionBank.length,
-      expertReport,
-      numerology,
-      convergence,
+      expertReport: wireExpertReport,
+      ...(includeXray ? { numerology, convergence } : {}),
     },
   };
 }

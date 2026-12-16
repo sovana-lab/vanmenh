@@ -1,3 +1,4 @@
+import type { GroundedReadingTopic, GroundedReadingsBundleMap } from '../../shared/contracts/groundedReadingTypes.js';
 import { computeServerChartBundle } from '../_lib/bundle.js';
 import {
   enforceSameOriginForWebUi,
@@ -11,8 +12,27 @@ import {
   synthesizeGroundedReadingsForBundle,
   type SynthesizeReadingOptions,
 } from '../_lib/readingAgent.js';
+import { buildReadingDocumentForBundle } from '../_lib/readingEvidenceBuilder.js';
 import { verifyTurnstileToken } from '../_lib/turnstile.js';
 import { validateChartBundleBody } from '../_lib/validation.js';
+
+function stripFactsFromGroundedReadings(
+  readings: GroundedReadingsBundleMap,
+): GroundedReadingsBundleMap {
+  const slim: GroundedReadingsBundleMap = {};
+  for (const [topic, entry] of Object.entries(readings)) {
+    if (!entry) continue;
+    slim[topic as GroundedReadingTopic] = {
+      ...entry,
+      packet: {
+        ...entry.packet,
+        facts: [],
+      },
+      supportingExcerpts: entry.supportingExcerpts.slice(0, 1),
+    };
+  }
+  return slim;
+}
 
 export async function handleChartBundleRequest(
   request: Request,
@@ -50,7 +70,18 @@ export async function handleChartBundleRequest(
       ...groundedOptions,
       hourCertaintyMode: reqCheck.data.birthInput.hourCertaintyMode,
     });
-    return jsonResponse({ ...result.bundle, groundedReadings });
+    const readingDocument = buildReadingDocumentForBundle(result.bundle, groundedReadings, {
+      hourCertaintyMode: reqCheck.data.birthInput.hourCertaintyMode,
+      targetYear: reqCheck.data.birthInput.targetYear,
+    });
+    const wireGroundedReadings = reqCheck.data.includeDebugFacts
+      ? groundedReadings
+      : stripFactsFromGroundedReadings(groundedReadings);
+    return jsonResponse({
+      ...result.bundle,
+      groundedReadings: wireGroundedReadings,
+      readingDocument,
+    });
   } catch {
     return errorResponse(500, 'INTERNAL_ERROR', 'Không thể lập lá số từ dữ liệu đầu vào.');
   }

@@ -50,6 +50,9 @@ export interface ValidatedChartBundleRequest {
   inquiryNowMs: number;
   rectAnswers: readonly ValidatedRectificationAnswer[];
   rectStatus: 'IN_PROGRESS' | 'LOCKED' | 'INVARIANT_INTERSECTION' | 'HOSPITAL_VERIFIED' | null;
+  includeAltSilos?: boolean;
+  includeXray?: boolean;
+  includeDebugFacts?: boolean;
 }
 
 export interface ValidatedCalendarConvertRequest {
@@ -219,7 +222,30 @@ export function validateBirthInput(
 export function validateChartBundleBody(
   body: Record<string, unknown>,
 ): { ok: true; data: ValidatedChartBundleRequest } | { ok: false; response: Response } {
-  return runVal('val.chartBundle', { body, nowMs: Date.now() });
+  for (const flagKey of ['includeAltSilos', 'includeXray', 'includeDebugFacts'] as const) {
+    const raw = body[flagKey];
+    if (raw !== undefined && typeof raw !== 'boolean') {
+      return {
+        ok: false,
+        response: errorResponse(
+          400,
+          'VALIDATION_ERROR',
+          `Tham số '${flagKey}' phải là kiểu boolean (true/false).`,
+        ),
+      };
+    }
+  }
+  const validated = runVal<ValidatedChartBundleRequest>('val.chartBundle', { body, nowMs: Date.now() });
+  if (!validated.ok) return validated;
+  return {
+    ok: true,
+    data: {
+      ...validated.data,
+      includeAltSilos: body.includeAltSilos === true,
+      includeXray: body.includeXray === true,
+      includeDebugFacts: body.includeDebugFacts === true,
+    },
+  };
 }
 
 export function validateRectificationInitBody(

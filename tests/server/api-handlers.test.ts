@@ -154,7 +154,7 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
       new Request('http://localhost/api/chart/bundle', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(DEMO_BIRTH_INPUT),
+        body: JSON.stringify({ ...DEMO_BIRTH_INPUT, includeXray: true }),
       }),
     );
     expect(res.status).toBe(200);
@@ -246,7 +246,7 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
       new Request('http://localhost/api/chart/bundle', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ ...DEMO_BIRTH_INPUT, activeSilo: 'toan-thu' }),
+        body: JSON.stringify({ ...DEMO_BIRTH_INPUT, activeSilo: 'toan-thu', includeXray: true }),
       }),
     );
     expect(toanThuRes.status).toBe(200);
@@ -500,6 +500,7 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
           },
           rectStatus: 'INVARIANT_INTERSECTION',
           rectAnswers: [],
+          includeXray: true,
         }),
       }),
     );
@@ -736,6 +737,7 @@ describe('Vercel Serverless API Handlers & Security Hardening', () => {
             activeSilo,
             birthLocation,
             currentLocation: locations[(i + 2) % locations.length]!,
+            includeXray: true,
           }),
         }),
       );
