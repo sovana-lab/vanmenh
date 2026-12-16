@@ -30,7 +30,10 @@ import {
   synthesizeGroundedTopicReading,
   type ReadingModelClient,
 } from '../_lib/readingAgent.js';
-import { findForbiddenPiiKeys } from '../_lib/readingEvidenceBuilder.js';
+import {
+  buildReadingEvidencePacket,
+  findForbiddenPiiKeys,
+} from '../_lib/readingEvidenceBuilder.js';
 import {
   retrieveVerifiedSupportingExcerptsSync,
   type ReadingSourceRetriever,
@@ -70,6 +73,21 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
   return Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 }
 
+function enhanceTokenErrorResponse(code: string, requestId: string): Response {
+  const isForbidden =
+    code === 'topic_mismatch' ||
+    code === 'packet_hash_mismatch' ||
+    code === 'pii_detected';
+  return attachRequestIdHeader(
+    errorResponse(
+      isForbidden ? 403 : 401,
+      isForbidden ? 'FORBIDDEN' : 'UNAUTHORIZED',
+      `Xác thực enhanceToken không hợp lệ (${code}).`,
+    ),
+    requestId,
+  );
+}
+
 async function handleTokenAuthenticatedEnhancement(
   rawBody: Record<string, unknown>,
   deps?: GroundedReadingHandlerDeps,
@@ -91,38 +109,132 @@ async function handleTokenAuthenticatedEnhancement(
     );
   }
 
-  if (!isPlainObject(rawBody.packet) || rawBody.packet.topic !== topic) {
-    return attachRequestIdHeader(
-      errorResponse(
-        400,
-        'VALIDATION_ERROR',
-        "Trường 'packet' phải là ReadingEvidencePacket hợp lệ khớp với 'topic'.",
-      ),
-      requestId,
-    );
-  }
-
-  const piiHits = findForbiddenPiiKeys(rawBody.packet, 'packet');
-  if (piiHits.length > 0) {
-    return attachRequestIdHeader(
-      errorResponse(
-        400,
-        'VALIDATION_ERROR',
-        'Gói bằng chứng nâng cấp AI không được chứa thông tin định danh cá nhân (PII).',
-      ),
-      requestId,
-    );
-  }
-
   const rawToken = typeof rawBody.enhanceToken === 'string' ? rawBody.enhanceToken.trim() : '';
-  if (!rawToken) {
-    return attachRequestIdHeader(
-      errorResponse(401, 'UNAUTHORIZED', 'Thiếu mã xác thực nâng cấp AI (enhanceToken).'),
-      requestId,
-    );
+  const hasInlinePacket = rawBody.packet !== undefined && rawBody.packet !== null;
+  let packet: ReadingEvidencePacket;
+
+  if (hasInlinePacket) {
+    if (!isPlainObject(rawBody.packet) || rawBody.packet.topic !== topic) {
+      return attachRequestIdHeader(
+        errorResponse(
+          400,
+          'VALIDATION_ERROR',
+          "Trường 'packet' phải là ReadingEvidencePacket hợp lệ khớp với 'topic'.",
+        ),
+        requestId,
+      );
+    }
+
+    const piiHits = findForbiddenPiiKeys(rawBody.packet, 'packet');
+    if (piiHits.length > 0) {
+      return attachRequestIdHeader(
+        errorResponse(
+          400,
+          'VALIDATION_ERROR',
+          'Gói bằng chứng nâng cấp AI không được chứa thông tin định danh cá nhân (PII).',
+        ),
+        requestId,
+      );
+    }
+
+    if (!rawToken) {
+      return attachRequestIdHeader(
+        errorResponse(401, 'UNAUTHORIZED', 'Thiếu mã xác thực nâng cấp AI (enhanceToken).'),
+        requestId,
+      );
+    }
+
+    packet = rawBody.packet as unknown as ReadingEvidencePacket;
+  } else {
+    if (!isPlainObject(rawBody.birthInput)) {
+      return attachRequestIdHeader(
+        errorResponse(
+          400,
+          'VALIDATION_ERROR',
+          "Trường 'packet' phải là ReadingEvidencePacket hợp lệ khớp với 'topic', hoặc cung cấp 'birthInput' hợp lệ để tái dựng gói bằng chứng.",
+        ),
+        requestId,
+      );
+    }
+
+    if (!rawToken) {
+      return attachRequestIdHeader(
+        errorResponse(401, 'UNAUTHORIZED', 'Thiếu mã xác thực nâng cấp AI (enhanceToken).'),
+        requestId,
+      );
+    }
+
+    // Verify token signature, expiry, Zero-PII claims, and topic before running WASM synthesis.
+    const preCheck = verifyEnhanceToken(rawToken, {
+      secret: deps?.enhanceTokenSecret,
+      expectedTopic: topic,
+    });
+    if (!preCheck.ok) {
+      return enhanceTokenErrorResponse(preCheck.code, requestId);
+    }
+
+    const rebuildBody: Record<string, unknown> = {
+      birthInput: rawBody.birthInput,
+      ...(rawBody.rectAnswers !== undefined ? { rectAnswers: rawBody.rectAnswers } : {}),
+      ...(rawBody.rectStatus !== undefined ? { rectStatus: rawBody.rectStatus } : {}),
+    };
+    const reqCheck = validateChartBundleBody(rebuildBody);
+    if ('response' in reqCheck) {
+      return attachRequestIdHeader(reqCheck.response, requestId);
+    }
+
+    try {
+      await Promise.all([ensureGeoTimeReady(), ensureKernelReady(), ensureSolverReady()]);
+      const computed = computeServerChartBundle(reqCheck.data);
+      if ('message' in computed) {
+        return attachRequestIdHeader(
+          errorResponse(400, 'VALIDATION_ERROR', computed.message),
+          requestId,
+        );
+      }
+      packet = buildReadingEvidencePacket(computed.bundle, topic, {
+        hourCertaintyMode: reqCheck.data.birthInput.hourCertaintyMode,
+      });
+    } catch {
+      emitReadingTelemetry(
+        {
+          requestId,
+          route: '/api/expert/reading-agent',
+          topic,
+          tierAttempted: 'gemini_v2',
+          tierSucceeded: 'error',
+          cacheStatus: 'bypass',
+          verifierOk: null,
+          violationCodes: ['internal_error'],
+          wasmColdStart,
+          durationMs: Date.now() - startedAt,
+          rateLimitBackend,
+        },
+        deps?.telemetrySink,
+      );
+      return attachRequestIdHeader(
+        errorResponse(
+          500,
+          'INTERNAL_ERROR',
+          'Không thể tái dựng gói bằng chứng từ dữ liệu đầu vào.',
+        ),
+        requestId,
+      );
+    }
+
+    const piiHits = findForbiddenPiiKeys(packet, 'packet');
+    if (piiHits.length > 0) {
+      return attachRequestIdHeader(
+        errorResponse(
+          400,
+          'VALIDATION_ERROR',
+          'Gói bằng chứng nâng cấp AI không được chứa thông tin định danh cá nhân (PII).',
+        ),
+        requestId,
+      );
+    }
   }
 
-  const packet = rawBody.packet as unknown as ReadingEvidencePacket;
   const packetHash = computePacketHash(packet);
   const tokenCheck = verifyEnhanceToken(rawToken, {
     secret: deps?.enhanceTokenSecret,
@@ -131,18 +243,7 @@ async function handleTokenAuthenticatedEnhancement(
   });
 
   if (!tokenCheck.ok) {
-    const isForbidden =
-      tokenCheck.code === 'topic_mismatch' ||
-      tokenCheck.code === 'packet_hash_mismatch' ||
-      tokenCheck.code === 'pii_detected';
-    return attachRequestIdHeader(
-      errorResponse(
-        isForbidden ? 403 : 401,
-        isForbidden ? 'FORBIDDEN' : 'UNAUTHORIZED',
-        `Xác thực enhanceToken không hợp lệ (${tokenCheck.code}).`,
-      ),
-      requestId,
-    );
+    return enhanceTokenErrorResponse(tokenCheck.code, requestId);
   }
 
   // Derive supporting excerpts strictly server-side (ignore client-supplied excerpts to prevent CWE-1427 cache poisoning)

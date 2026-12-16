@@ -1128,9 +1128,16 @@ export function getPromptMessages(
       const date = safeArg(args, 'date', '<YYYY-MM-DD>');
       const time = safeArg(args, 'time', '<HH:MM>');
       const location = safeArg(args, 'location', 'Hà Nội');
-      const targetYear = safeArg(args, 'targetYear', String(nowYear));
-      const transitDate = safeArg(args, 'transitDate', `${targetYear}-06-15`);
+      const rawDateArg = safeArg(args, 'transitDate', '') || safeArg(args, 'targetDate', '');
+      const rawYearArg = safeArg(args, 'targetYear', '');
+      const ymdFromArg = /^(\d{4}-\d{2}-\d{2})/.exec(rawDateArg)?.[1] ?? '';
+      const validYearArg = /^\d{4}$/.test(rawYearArg) ? rawYearArg : '';
+      const targetYear = ymdFromArg ? ymdFromArg.slice(0, 4) : (validYearArg || String(nowYear));
+      const targetDate = ymdFromArg || `${targetYear}-06-15`;
+      const targetUtcIso = `${targetDate}T12:00:00Z`;
       const ayanamsa = safeArg(args, 'ayanamsa', 'sidereal_lahiri');
+      const tzOffsetArg = safeArg(args, 'timezoneOffsetMinutes', '');
+      const tzInline = tzOffsetArg ? `, \`timezoneOffsetMinutes: ${tzOffsetArg}\`` : '';
       return {
         ok: true,
         description: def.description,
@@ -1140,11 +1147,11 @@ export function getPromptMessages(
             content: {
               type: 'text',
               text: [
-                `Phân tích vận hạn Tây Phương & Vedic (Jyotish) cho lá số sinh ngày ${date}, giờ ${time}, nơi sinh ${location} (năm trọng tâm ${targetYear}, mốc transit ${transitDate}):`,
-                `1. Gọi \`cast_western_natal\` với cùng khối \`BirthInputV2\` (\`date: "${date}"\`, \`time: "${time}"\`, \`location: "${location}"\`; có thể đặt \`includeAsteroids: false\` để tập trung 14 thiên thể lõi) để lấy bản đồ sao gốc, cung nhà và Hellenistic Lots.`,
-                `2. Gọi \`compute_transits\` với cùng đầu vào gốc và \`transitDate: "${transitDate}"\` (mặc định \`compact: true\` lọc tối đa 35 góc chiếu chặt nhất; bật \`compact: false\` nếu cần toàn bộ danh sách).`,
-                `3. Gọi \`compute_profections\` với \`targetYear: ${targetYear}\` (hoặc \`targetDate: "${transitDate}"\`) để xác định cung kích hoạt và Chủ Tinh Lưu Niên (Lord of the Year).`,
-                `4. Gọi \`cast_vedic_chart\` với \`ayanamsa: "${ayanamsa}"\` để đối chiếu Sidereal Lagna, 9 Grahas, Nakshatras và đại/tiểu vận Vimshottari Dasha đang hoạt động.`,
+                `Phân tích vận hạn Tây Phương & Vedic (Jyotish) cho lá số sinh ngày ${date}, giờ ${time}, nơi sinh ${location} (mốc đánh giá thống nhất ${targetDate}):`,
+                `1. Gọi \`cast_western_natal\` với cùng khối \`BirthInputV2\` (\`date: "${date}"\`, \`time: "${time}"\`, \`location: "${location}"\`${tzInline}; nếu nơi sinh ngoài Việt Nam, bắt buộc truyền rõ \`timezoneOffsetMinutes\` — hoặc \`utcIso\` — đúng múi giờ nơi sinh thay vì mặc định +07:00; có thể đặt \`includeAsteroids: false\` để tập trung 14 thiên thể lõi) để lấy bản đồ sao gốc, cung nhà và Hellenistic Lots.`,
+                `2. Gọi \`compute_transits\` với cùng đầu vào gốc và \`transitDate: "${targetDate}"\` (mặc định \`compact: true\` lọc tối đa 35 góc chiếu chặt nhất; bật \`compact: false\` nếu cần toàn bộ danh sách).`,
+                `3. Gọi \`compute_profections\` với cùng đầu vào gốc và \`targetDate: "${targetDate}"\` để xác định đúng tuổi hoàn thành, cung kích hoạt và Chủ Tinh Lưu Niên (Lord of the Year) tại mốc ${targetDate}.`,
+                `4. Gọi \`cast_vedic_chart\` với cùng đầu vào gốc, \`ayanamsa: "${ayanamsa}"\` và \`targetUtcIso: "${targetUtcIso}"\` để đối chiếu Sidereal Lagna, 9 Grahas, Nakshatras và đại/tiểu vận Vimshottari Dasha đang hoạt động tại đúng mốc ${targetDate}.`,
                 '5. Tổng hợp điểm hội tụ giữa Western Transits, Annual Profections và Vimshottari Dasha dựa hoàn toàn trên dữ liệu tool trả về, trích dẫn đầy đủ mã SHA-256 xác minh.',
               ].join('\n'),
             },
@@ -1155,10 +1162,14 @@ export function getPromptMessages(
 
     case 'trach_nhat_date_picker': {
       const startDate = safeArg(args, 'startDate', '<YYYY-MM-DD>');
-      const endDate = safeArg(args, 'endDate', '<YYYY-MM-DD>');
+      const endDate = safeArg(args, 'endDate', '');
       const activity = safeArg(args, 'activity', 'khai-truong');
       const location = safeArg(args, 'location', 'Hà Nội');
       const birthDate = safeArg(args, 'birthDate', '');
+      const windowPhrase = endDate
+        ? `trong khoảng ${startDate} đến ${endDate} (tối đa 93 ngày)`
+        : `bắt đầu từ ${startDate} (khung mặc định; tối đa 93 ngày nếu người dùng chỉ định ngày kết thúc)`;
+      const endDateArg = endDate ? `, \`endDate: "${endDate}"\`` : '';
       const birthNote = birthDate
         ? `kèm \`birth: { date: "${birthDate}", location: "${location}" }\` (nếu biết giờ sinh thì bổ sung \`time\`; nếu chưa biết giờ sinh thì bỏ \`time\` để hệ thống chỉ lọc xung Năm/Ngày an toàn mà không bịa Dụng Thần 3 trụ)`
         : 'và nếu người dùng cung cấp ngày sinh thì truyền thêm `birth` (bỏ `time` nếu chưa rõ giờ sinh để giữ chế độ lọc 3 trụ an toàn)';
@@ -1171,9 +1182,9 @@ export function getPromptMessages(
             content: {
               type: 'text',
               text: [
-                `Chọn ngày tốt Trạch Nhật cho việc \`${activity}\` tại ${location} trong khoảng ${startDate} đến ${endDate} (tối đa 93 ngày):`,
+                `Chọn ngày tốt Trạch Nhật cho việc \`${activity}\` tại ${location} ${windowPhrase}:`,
                 `1. Gọi \`resolve_vietnam_location\` với \`query: "${location}"\` để chuẩn hóa địa danh (63 ↔ 34 tỉnh/thành) và tọa độ WGS-84 trước khi tính lịch.`,
-                `2. Gọi \`find_auspicious_dates\` với \`startDate: "${startDate}"\`, \`endDate: "${endDate}"\`, \`activity: "${activity}"\`, \`location: "${location}"\` ${birthNote}. Mặc định trả gọn \`topDays\` + \`rangeSummary\` (chỉ bật \`includeAllDays: true\` khi người dùng yêu cầu bảng từng ngày).`,
+                `2. Gọi \`find_auspicious_dates\` với \`startDate: "${startDate}"\`${endDateArg}, \`activity: "${activity}"\`, \`location: "${location}"\` ${birthNote}. Mặc định trả gọn \`topDays\` + \`rangeSummary\` (chỉ bật \`includeAllDays: true\` khi người dùng yêu cầu bảng từng ngày).`,
                 '3. Với các ngày đứng đầu, có thể gọi `convert_vietnam_calendar` để xác minh ngày Âm–Dương Việt Nam (cờ lệch `isLunarDivergentVnCn` UTC+7 vs UTC+8).',
                 '4. Trình bày top ngày tốt kèm 12 Trực, 28 Tú, 6 Giờ Hoàng Đạo, kiêng kỵ (taboos) và mã SHA-256 xác minh.',
               ].join('\n'),

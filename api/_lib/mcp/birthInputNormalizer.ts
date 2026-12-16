@@ -57,7 +57,19 @@ const CONTROL_CHAR_RE = /[\u0000-\u001F\u007F-\u009F]/u;
 const DATE_YMD_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_HM_RE = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
 const ISO_OFFSET_RE =
-  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/i;
+  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|([+-])(\d{2}):(\d{2}))$/i;
+
+export function parseIsoOffsetMinutes(iso: string): number | null {
+  const m = ISO_OFFSET_RE.exec(iso.trim());
+  if (!m) return null;
+  if (!m[8]) return 0;
+  const offH = Number(m[9]);
+  const offM = Number(m[10]);
+  if (offM > 59) return null;
+  const offsetMin = (m[8] === '-' ? -1 : 1) * (offH * 60 + offM);
+  if (offsetMin < -720 || offsetMin > 840) return null;
+  return offsetMin === 0 ? 0 : offsetMin;
+}
 
 export function isValidIsoCalendarAndClock(iso: string): boolean {
   const m = ISO_OFFSET_RE.exec(iso);
@@ -69,7 +81,15 @@ export function isValidIsoCalendarAndClock(iso: string): boolean {
   const mi = Number(m[5]);
   const s = m[6] !== undefined ? Number(m[6]) : 0;
   if (mo < 1 || mo > 12 || h > 23 || mi > 59 || s > 59) return false;
-  return d >= 1 && d <= getCivilMonthDays(y, mo);
+  if (d < 1 || d > getCivilMonthDays(y, mo)) return false;
+  if (m[8]) {
+    const offH = Number(m[9]);
+    const offM = Number(m[10]);
+    if (offM > 59) return false;
+    const offsetMin = (m[8] === '-' ? -1 : 1) * (offH * 60 + offM);
+    if (offsetMin < -720 || offsetMin > 840) return false;
+  }
+  return true;
 }
 
 export function parseCivilYmdDate(
@@ -243,6 +263,102 @@ function pad2(n: number): string {
   return String(n).padStart(2, '0');
 }
 
+const PRIMARY_TEMPORAL_KEYS = ['utcIso', 'createdAt', 'timestamp', 'date', 'year'] as const;
+
+const ALL_TEMPORAL_KEYS = [
+  'utcIso',
+  'createdAt',
+  'timestamp',
+  'date',
+  'time',
+  'year',
+  'month',
+  'day',
+  'hour',
+  'minute',
+  'second',
+  'timezoneOffsetMinutes',
+  'tzOffsetMinutes',
+  'hourCertaintyMode',
+  'birthTimeMode',
+] as const;
+
+const COORD_KEYS = ['latitude', 'latitudeDeg', 'lat', 'longitude', 'longitudeDeg', 'lon'] as const;
+const LOCATION_KEYS = ['location', 'birthLocation'] as const;
+const NAME_KEYS = ['name', 'fullName'] as const;
+const SCHOOL_KEYS = ['activeSilo', 'school', 'silo'] as const;
+const TZ_KEYS = ['timezoneOffsetMinutes', 'tzOffsetMinutes'] as const;
+const CERTAINTY_KEYS = ['hourCertaintyMode', 'birthTimeMode'] as const;
+
+function hasNonEmptyValue(obj: Record<string, unknown>, keys: readonly string[]): boolean {
+  return keys.some((k) => {
+    const v = obj[k];
+    return v !== undefined && v !== null && v !== '';
+  });
+}
+
+function hasDefinedValue(obj: Record<string, unknown>, keys: readonly string[]): boolean {
+  return keys.some((k) => obj[k] !== undefined);
+}
+
+/**
+ * Strips all top-level temporal keys recognized by the birth normalizer while
+ * preserving non-temporal defaults (location, coordinates, gender, school, West/Vedic options).
+ */
+export function stripTopLevelTemporalFields(obj: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...obj };
+  for (const k of ALL_TEMPORAL_KEYS) {
+    delete out[k];
+  }
+  return out;
+}
+
+/**
+ * Merges a selected nested birth wrapper (`birth` / `natal` / `personA` / `personB`) over
+ * top-level defaults, isolating the nested wrapper's temporal fields whenever it supplies
+ * its own temporal input (or when `alwaysStripTopTemporal` is set) and preventing alias shadowing.
+ */
+export function mergeNestedBirthInput(
+  top: Record<string, unknown>,
+  nested: Record<string, unknown>,
+  options: { alwaysStripTopTemporal?: boolean; stripWrapperKeys?: readonly string[] } = {},
+): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...top };
+  if (options.stripWrapperKeys) {
+    for (const k of options.stripWrapperKeys) {
+      delete out[k];
+    }
+  }
+
+  const nestedHasTemporal =
+    options.alwaysStripTopTemporal === true || hasNonEmptyValue(nested, PRIMARY_TEMPORAL_KEYS);
+  if (nestedHasTemporal) {
+    for (const k of ALL_TEMPORAL_KEYS) {
+      delete out[k];
+    }
+  } else {
+    if (hasDefinedValue(nested, TZ_KEYS)) {
+      for (const k of TZ_KEYS) delete out[k];
+    }
+    if (hasDefinedValue(nested, CERTAINTY_KEYS)) {
+      for (const k of CERTAINTY_KEYS) delete out[k];
+    }
+  }
+
+  if (hasNonEmptyValue(nested, COORD_KEYS) || hasNonEmptyValue(nested, LOCATION_KEYS)) {
+    for (const k of COORD_KEYS) delete out[k];
+    for (const k of LOCATION_KEYS) delete out[k];
+  }
+  if (hasNonEmptyValue(nested, NAME_KEYS)) {
+    for (const k of NAME_KEYS) delete out[k];
+  }
+  if (hasNonEmptyValue(nested, SCHOOL_KEYS)) {
+    for (const k of SCHOOL_KEYS) delete out[k];
+  }
+
+  return { ...out, ...nested };
+}
+
 /**
  * Unifies flat BirthInputV2 plus all 3 legacy aliases:
  * 1) `date`/`time` + `school`/`silo`
@@ -262,37 +378,9 @@ export function normalizeBirthInputV2(
   }
 
   const nestedBirth = isPlainObject(rawInput.birth) ? rawInput.birth : null;
-  const nestedHasTemporal =
-    nestedBirth !== null &&
-    (nestedBirth.utcIso !== undefined ||
-      nestedBirth.createdAt !== undefined ||
-      nestedBirth.timestamp !== undefined ||
-      nestedBirth.date !== undefined ||
-      nestedBirth.year !== undefined);
-  let merged: Record<string, unknown>;
-  if (nestedBirth) {
-    if (nestedHasTemporal) {
-      const {
-        utcIso: _u,
-        createdAt: _c,
-        timestamp: _ts,
-        date: _d,
-        time: _t,
-        year: _y,
-        month: _m,
-        day: _day,
-        hour: _h,
-        minute: _min,
-        second: _sec,
-        ...restTop
-      } = rawInput;
-      merged = { ...restTop, ...nestedBirth };
-    } else {
-      merged = { ...rawInput, ...nestedBirth };
-    }
-  } else {
-    merged = rawInput;
-  }
+  const merged: Record<string, unknown> = nestedBirth
+    ? mergeNestedBirthInput(rawInput, nestedBirth, { stripWrapperKeys: ['birth'] })
+    : rawInput;
 
   // Reject malformed raw.date immediately even when year/month/day are also provided
   if (merged.date !== undefined && merged.date !== null && merged.date !== '') {
@@ -412,7 +500,10 @@ export function normalizeBirthInputV2(
     // timezoneOffsetMinutes — project the exact UTC instant into the Eastern reference offset
     // so supplying timezoneOffsetMinutes alongside utcIso never shifts the UTC instant.
     const easternRefOffsetMin = calModeRes.value === 'CN_UTC8' ? 480 : 420;
-    const offsetMin = options.preserveCallerIsoOffset ? (tzRes.value ?? 0) : easternRefOffsetMin;
+    const embeddedIsoOffsetMin = parseIsoOffsetMinutes(isoCheck.value);
+    const offsetMin = options.preserveCallerIsoOffset
+      ? (tzRes.value ?? embeddedIsoOffsetMin ?? 0)
+      : easternRefOffsetMin;
     const wall = new Date(ms + offsetMin * 60_000);
     if (!Number.isFinite(wall.getTime())) {
       return { ok: false, message: 'Timestamp year must fall between 1900 and 2100.' };
@@ -627,17 +718,28 @@ export function toWestNatalInput(
     : isPlainObject(rawInput.natal)
       ? rawInput.natal
       : null;
-  const src: Record<string, unknown> = nested ? { ...rawInput, ...nested } : rawInput;
+  const src: Record<string, unknown> = nested
+    ? mergeNestedBirthInput(rawInput, nested, { stripWrapperKeys: ['birth', 'natal'] })
+    : rawInput;
 
-  // If utcIso is explicitly given without a numeric timezoneOffsetMinutes (undefined or null), interpret clock in UTC (offset 0)
+  // Strip wrapper keys so normalizeBirthInputV2 does not re-unwrap them; if an ISO timestamp
+  // is supplied without a numeric timezoneOffsetMinutes/tzOffsetMinutes, preserve the ISO
+  // string's own explicit offset (e.g. +07:00 -> +420, -05:00 -> -300, Z -> 0) for civil date
+  // while keeping the exact UTC instant in utcIso.
   const { birth: _ignoredNested, natal: _ignoredNatal, ...flatSrc } = src;
-  const hasIso =
-    (typeof flatSrc.utcIso === 'string' && flatSrc.utcIso.trim() !== '') ||
-    (typeof flatSrc.createdAt === 'string' && flatSrc.createdAt.trim() !== '') ||
-    (typeof flatSrc.timestamp === 'string' && flatSrc.timestamp.trim() !== '');
+  const isoCandidate =
+    typeof flatSrc.utcIso === 'string' && flatSrc.utcIso.trim() !== ''
+      ? flatSrc.utcIso.trim()
+      : typeof flatSrc.createdAt === 'string' && flatSrc.createdAt.trim() !== ''
+        ? flatSrc.createdAt.trim()
+        : typeof flatSrc.timestamp === 'string' && flatSrc.timestamp.trim() !== ''
+          ? flatSrc.timestamp.trim()
+          : null;
+  const hasIso = isoCandidate !== null;
+  const embeddedIsoOffsetMin = isoCandidate !== null ? parseIsoOffsetMinutes(isoCandidate) : null;
   const normalized = normalizeBirthInputV2(
     hasIso && flatSrc.timezoneOffsetMinutes == null && flatSrc.tzOffsetMinutes == null
-      ? { ...flatSrc, timezoneOffsetMinutes: 0 }
+      ? { ...flatSrc, timezoneOffsetMinutes: embeddedIsoOffsetMin ?? 0 }
       : flatSrc,
     { preserveCallerIsoOffset: true },
   );

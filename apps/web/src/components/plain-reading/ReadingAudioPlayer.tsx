@@ -262,12 +262,12 @@ export function ReadingAudioPlayer({
     controllerRef.current = {
       id,
       yieldForTakeover: () => {
+        // Stop BEFORE releasing ownership and BEFORE the new player speaks so
+        // keepalive & sessionId clear cleanly without a late cancel() race.
+        playerRef.current?.stop();
         if (activeInstance === controllerRef.current) {
           activeInstance = null;
         }
-        // Stop BEFORE the new player speaks so keepalive & sessionId clear cleanly
-        // without issuing a cancel() after the incoming player starts.
-        playerRef.current?.stop();
         playerStateRef.current = 'idle';
         setPlayerState('idle');
         setProgress(EMPTY_PROGRESS);
@@ -282,11 +282,20 @@ export function ReadingAudioPlayer({
     nextAllowRemote: boolean = allowRemoteVoiceRef.current,
   ): void => {
     if (!supported) return;
+    const controller = controllerRef.current!;
     const speakable = text.trim();
-    if (!speakable) return;
+    if (!speakable) {
+      if (activeInstance === controller) {
+        playerRef.current?.stop();
+        activeInstance = null;
+      }
+      if (activeAudioIdRef.current === idRef.current) {
+        onActiveAudioChangeRef.current(null);
+      }
+      return;
+    }
 
     setErrorMessage(null);
-    const controller = controllerRef.current!;
 
     const voices =
       typeof window.speechSynthesis.getVoices === 'function'
@@ -300,7 +309,12 @@ export function ReadingAudioPlayer({
     if (availability.status === 'remote-opt-in-required') {
       setRemoteOptInPromptVisible(true);
       if (activeInstance === controller) {
+        playerRef.current?.stop();
         activeInstance = null;
+      } else if (playerStateRef.current !== 'idle') {
+        playerStateRef.current = 'idle';
+        setPlayerState('idle');
+        setProgress(EMPTY_PROGRESS);
       }
       if (activeAudioIdRef.current === idRef.current) {
         onActiveAudioChangeRef.current(null);
@@ -324,6 +338,9 @@ export function ReadingAudioPlayer({
       onActiveAudioChangeRef.current(idRef.current);
     } else {
       if (activeInstance === controller) {
+        if (player.getState() !== 'idle') {
+          player.stop();
+        }
         activeInstance = null;
       }
       if (player.getVoiceStatus() === 'remote-opt-in-required') {
@@ -356,8 +373,8 @@ export function ReadingAudioPlayer({
     setErrorMessage(null);
     const controller = controllerRef.current;
     if (controller && activeInstance === controller) {
-      activeInstance = null;
       playerRef.current?.stop();
+      activeInstance = null;
     } else {
       playerStateRef.current = 'idle';
       setPlayerState('idle');
@@ -388,8 +405,12 @@ export function ReadingAudioPlayer({
     allowRemoteVoiceRef.current = nextAllowed;
     setAllowRemoteVoice(nextAllowed);
     setErrorMessage(null);
-    if (!nextAllowed && !hasLocalVoice && playerStateRef.current !== 'idle') {
-      handleStop();
+    const wasActive = playerStateRef.current !== 'idle';
+    playerRef.current?.setAllowRemoteVoice(nextAllowed);
+    if (!nextAllowed && (!hasLocalVoice || (wasActive && playerStateRef.current === 'idle'))) {
+      if (wasActive || activeInstance === controllerRef.current) {
+        handleStop();
+      }
     }
   };
 
@@ -430,8 +451,8 @@ export function ReadingAudioPlayer({
     }
 
     if (controllerRef.current && activeInstance === controllerRef.current) {
-      activeInstance = null;
       playerRef.current?.stop();
+      activeInstance = null;
     } else {
       // Another instance already owns speechSynthesis: reset local UI only so we
       // never call `speechSynthesis.cancel()` on the newly active voice.
@@ -448,8 +469,8 @@ export function ReadingAudioPlayer({
     setErrorMessage(null);
 
     if (controllerRef.current && activeInstance === controllerRef.current) {
-      activeInstance = null;
       playerRef.current?.stop();
+      activeInstance = null;
       if (activeAudioIdRef.current === idRef.current) {
         onActiveAudioChangeRef.current(null);
       }
@@ -465,8 +486,8 @@ export function ReadingAudioPlayer({
     return () => {
       const controller = controllerRef.current;
       if (controller && activeInstance === controller) {
-        activeInstance = null;
         playerRef.current?.dispose();
+        activeInstance = null;
         if (activeAudioIdRef.current === idRef.current) {
           onActiveAudioChangeRef.current(null);
         }
@@ -496,7 +517,7 @@ export function ReadingAudioPlayer({
   const isActive = playerState !== 'idle';
   const hasSpeakableText = text.trim().length > 0;
   const clampedPercent = Math.min(100, Math.max(0, progress.percent));
-  const showRemoteOptIn = !hasLocalVoice && (remoteOptInPromptVisible || allowRemoteVoice);
+  const showRemoteOptIn = allowRemoteVoice || (!hasLocalVoice && remoteOptInPromptVisible);
   const voiceStatus: VoiceAvailabilityStatus = hasLocalVoice
     ? 'local-available'
     : allowRemoteVoice
@@ -513,7 +534,9 @@ export function ReadingAudioPlayer({
       >
         <p role="status" className="vm-audio-notice flex-1 min-w-0">
           {allowRemoteVoice
-            ? 'Đã bật giọng đọc trình duyệt ngoài máy. Nhấn Nghe để phát bài luận.'
+            ? hasLocalVoice
+              ? 'Đang ưu tiên giọng tiếng Việt ngoại tuyến; bạn có thể tắt đồng ý giọng trình duyệt ngoài máy bất cứ lúc nào.'
+              : 'Đã bật giọng đọc trình duyệt ngoài máy. Nhấn Nghe để phát bài luận.'
             : 'Thiết bị chưa có giọng tiếng Việt ngoại tuyến. Nội dung bài luận chỉ được đọc qua giọng trình duyệt ngoài máy khi bạn đồng ý.'}
         </p>
         <button
