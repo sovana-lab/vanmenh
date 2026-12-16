@@ -27,6 +27,12 @@ import type {
 } from '../types/viewModels';
 import type { RectStatusOverride } from './useEastRectification';
 
+const KNOWN_IN_PAGE_ANCHOR_RE = /^#(chapter-|top$|plain-|section-)/i;
+
+function isInPageFragmentAnchor(hash: string): boolean {
+  return hash.startsWith('#') && !hash.includes('=');
+}
+
 export interface UseEastBundleAndSyncParams {
   route: 'landing' | 'studio' | 'agents';
   profile: BirthProfileState;
@@ -172,11 +178,17 @@ export function useEastBundleAndSync({
         return;
       }
 
+      const combinedUrl = search && hash ? `${search}${hash}` : hash || search;
+      const parsed = parseProfileFromUrl(combinedUrl);
+      if (!parsed && isInPageFragmentAnchor(hash)) {
+        if (KNOWN_IN_PAGE_ANCHOR_RE.test(hash) || profileRef.current.hasBirthDate !== false) {
+          return;
+        }
+      }
+
       const tabOverride = parseTabOverrideFromUrl(search, hash);
       const view = readDestination(search, hash);
       setDestination?.(view);
-      const combinedUrl = search && hash ? `${search}${hash}` : hash || search;
-      const parsed = parseProfileFromUrl(combinedUrl);
 
       if (parsed) {
         const prev = profileRef.current;
