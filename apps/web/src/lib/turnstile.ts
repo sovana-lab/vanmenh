@@ -47,13 +47,44 @@ function loadTurnstileScript(): Promise<TurnstileApi | null> {
     return scriptLoadPromise;
   }
 
+  let existing = document.querySelector<HTMLScriptElement>(
+    `script[src="${TURNSTILE_SCRIPT_SRC}"]`,
+  );
+  if (existing) {
+    const readyState = (existing as HTMLScriptElement & { readyState?: string }).readyState;
+    if (
+      existing.dataset.loaded === '1' ||
+      readyState === 'complete' ||
+      readyState === 'loaded'
+    ) {
+      return Promise.resolve(window.turnstile ?? null);
+    }
+    if (existing.dataset.error === '1') {
+      existing.remove();
+      existing = null;
+    }
+  }
+
   scriptLoadPromise = new Promise<TurnstileApi | null>((resolve) => {
-    const existing = document.querySelector<HTMLScriptElement>(
-      `script[src="${TURNSTILE_SCRIPT_SRC}"]`,
-    );
     if (existing) {
-      existing.addEventListener('load', () => resolve(window.turnstile ?? null), { once: true });
-      existing.addEventListener('error', () => resolve(null), { once: true });
+      const target = existing;
+      const onLoad = () => {
+        target.removeEventListener('error', onError);
+        target.dataset.loaded = '1';
+        if (!window.turnstile) {
+          scriptLoadPromise = null;
+        }
+        resolve(window.turnstile ?? null);
+      };
+      const onError = () => {
+        target.removeEventListener('load', onLoad);
+        target.dataset.error = '1';
+        target.remove();
+        scriptLoadPromise = null;
+        resolve(null);
+      };
+      target.addEventListener('load', onLoad, { once: true });
+      target.addEventListener('error', onError, { once: true });
       return;
     }
 
@@ -61,8 +92,16 @@ function loadTurnstileScript(): Promise<TurnstileApi | null> {
     script.src = TURNSTILE_SCRIPT_SRC;
     script.async = true;
     script.defer = true;
-    script.onload = () => resolve(window.turnstile ?? null);
+    script.onload = () => {
+      script.dataset.loaded = '1';
+      if (!window.turnstile) {
+        scriptLoadPromise = null;
+      }
+      resolve(window.turnstile ?? null);
+    };
     script.onerror = () => {
+      script.dataset.error = '1';
+      script.remove();
       scriptLoadPromise = null;
       resolve(null);
     };

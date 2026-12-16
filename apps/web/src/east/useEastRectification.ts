@@ -117,7 +117,7 @@ export function useEastRectification({ profile, setProfile, active, onRead }: Pa
   }
 
   function handleSelectAndOpenRectificationBranch(branch: number, origin: 'manual' | 'estimated' = 'manual') {
-    if (current?.pending || !Number.isInteger(branch) || branch < 0 || branch > 11) return;
+    if (!Number.isInteger(branch) || branch < 0 || branch > 11) return;
     setProfile(prev => ({
       ...prev, lockedShichenBranch: branch, hospitalVerifiedHour: false,
       hourOrigin: origin,

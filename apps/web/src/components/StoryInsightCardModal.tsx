@@ -285,34 +285,64 @@ export function buildStoryInsightSvgMarkup({
 </svg>`;
 }
 
-function renderStorySvgToPngBlob(svgMarkup: string): Promise<Blob | null> {
+const DOWNLOAD_URL_REVOKE_DELAY_MS = 1000;
+
+export function renderStorySvgToPngBlob(svgMarkup: string): Promise<Blob | null> {
   return new Promise((resolve) => {
     const svgBlob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(svgBlob);
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = STORY_WIDTH;
-      canvas.height = STORY_HEIGHT;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        URL.revokeObjectURL(url);
-        resolve(null);
-        return;
-      }
-      ctx.fillStyle = PAPER_BG;
-      ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
-      ctx.drawImage(img, 0, 0, STORY_WIDTH, STORY_HEIGHT);
-      canvas.toBlob((pngBlob) => {
-        URL.revokeObjectURL(url);
-        resolve(pngBlob);
-      }, 'image/png');
-    };
-    img.onerror = () => {
+    let settled = false;
+    let revoked = false;
+    const revokeOnce = () => {
+      if (revoked) return;
+      revoked = true;
       URL.revokeObjectURL(url);
-      resolve(null);
     };
-    img.src = url;
+    const finish = (blob: Blob | null) => {
+      if (settled) return;
+      settled = true;
+      resolve(blob);
+    };
+
+    try {
+      const img = new Image();
+      img.onload = () => {
+        let delegatedToBlob = false;
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = STORY_WIDTH;
+          canvas.height = STORY_HEIGHT;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            finish(null);
+            return;
+          }
+          ctx.fillStyle = PAPER_BG;
+          ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
+          ctx.drawImage(img, 0, 0, STORY_WIDTH, STORY_HEIGHT);
+          delegatedToBlob = true;
+          canvas.toBlob((pngBlob) => {
+            finish(pngBlob);
+          }, 'image/png');
+        } catch {
+          delegatedToBlob = false;
+          finish(null);
+        } finally {
+          revokeOnce();
+          if (!delegatedToBlob) {
+            finish(null);
+          }
+        }
+      };
+      img.onerror = () => {
+        revokeOnce();
+        finish(null);
+      };
+      img.src = url;
+    } catch {
+      revokeOnce();
+      finish(null);
+    }
   });
 }
 
@@ -329,8 +359,23 @@ export function StoryInsightCardModal({
   const [copiedCaption, setCopiedCaption] = useState(false);
   const [svgPreviewUrl, setSvgPreviewUrl] = useState<string>('');
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const isMountedRef = useRef(true);
+  const pendingRevokeTimersRef = useRef<Map<ReturnType<typeof setTimeout>, string>>(new Map());
 
   useDialogA11y(isOpen, onClose, dialogRef);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    const pendingTimers = pendingRevokeTimersRef.current;
+    return () => {
+      isMountedRef.current = false;
+      for (const [timerId, url] of pendingTimers) {
+        clearTimeout(timerId);
+        URL.revokeObjectURL(url);
+      }
+      pendingTimers.clear();
+    };
+  }, []);
 
   useEffect(() => {
     setMaskIdentity(defaultMaskIdentity);
@@ -389,22 +434,44 @@ export function StoryInsightCardModal({
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   const safeDateSlug = briefing.solarDateVi.replace(/\//g, '-');
 
+  const scheduleRevokeObjectUrl = (url: string) => {
+    const timerId = setTimeout(() => {
+      pendingRevokeTimersRef.current.delete(timerId);
+      URL.revokeObjectURL(url);
+    }, DOWNLOAD_URL_REVOKE_DELAY_MS);
+    pendingRevokeTimersRef.current.set(timerId, url);
+  };
+
   const handleDownloadPng = async () => {
     setIsRenderingPng(true);
     try {
       const pngBlob = await renderStorySvgToPngBlob(svgMarkup);
+      if (!isMountedRef.current) return;
       if (pngBlob) {
         const pngUrl = URL.createObjectURL(pngBlob);
-        const a = document.createElement('a');
-        a.href = pngUrl;
-        a.download = `van-menh-story-${safeDateSlug}.png`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(pngUrl);
+        let scheduledRevoke = false;
+        try {
+          const a = document.createElement('a');
+          a.href = pngUrl;
+          a.download = `van-menh-story-${safeDateSlug}.png`;
+          document.body.appendChild(a);
+          try {
+            a.click();
+          } finally {
+            a.remove();
+          }
+          scheduleRevokeObjectUrl(pngUrl);
+          scheduledRevoke = true;
+        } finally {
+          if (!scheduledRevoke) {
+            URL.revokeObjectURL(pngUrl);
+          }
+        }
       }
     } finally {
-      setIsRenderingPng(false);
+      if (isMountedRef.current) {
+        setIsRenderingPng(false);
+      }
     }
   };
 
@@ -414,7 +481,9 @@ export function StoryInsightCardModal({
     }
     try {
       await navigator.clipboard.writeText(captionText);
-      setCopiedCaption(true);
+      if (isMountedRef.current) {
+        setCopiedCaption(true);
+      }
     } catch {
       // Ignore restricted clipboard environments
     }
@@ -425,6 +494,7 @@ export function StoryInsightCardModal({
     setIsRenderingPng(true);
     try {
       const pngBlob = await renderStorySvgToPngBlob(svgMarkup);
+      if (!isMountedRef.current) return;
       if (pngBlob && typeof navigator.canShare === 'function') {
         const file = new File([pngBlob], `van-menh-story-${safeDateSlug}.png`, {
           type: 'image/png',
@@ -446,7 +516,9 @@ export function StoryInsightCardModal({
     } catch {
       // User cancelled share sheet
     } finally {
-      setIsRenderingPng(false);
+      if (isMountedRef.current) {
+        setIsRenderingPng(false);
+      }
     }
   };
 

@@ -213,7 +213,8 @@ export function AiThaySoCard({
   const [speechUnsupported, setSpeechUnsupported] = useState(false);
 
   const allowCloudVoiceRef = useRef(false);
-  const mountedRef = useRef(true);
+  const isMountedRef = useRef(true);
+  const synthesizeAbortRef = useRef<AbortController | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
   const speechPlayerRef = useRef<ChunkedSpeechPlayer | null>(null);
@@ -321,8 +322,17 @@ export function AiThaySoCard({
     }
   }, [activeExternalQuestion]);
 
+  const abortSynthesize = () => {
+    if (synthesizeAbortRef.current) {
+      synthesizeAbortRef.current.abort();
+      synthesizeAbortRef.current = null;
+    }
+  };
+
   useEffect(() => {
+    abortSynthesize();
     stopAudio();
+    setAiLoading(false);
     setAiReading(null);
     setAiSpeechText(null);
     setAiError(null);
@@ -330,9 +340,10 @@ export function AiThaySoCard({
   }, [bundle.chartSha256]);
 
   useEffect(() => {
-    mountedRef.current = true;
+    isMountedRef.current = true;
     return () => {
-      mountedRef.current = false;
+      isMountedRef.current = false;
+      abortSynthesize();
       speechPlayerRef.current?.dispose();
       if (audioRef.current) {
         audioRef.current.pause();
@@ -346,13 +357,21 @@ export function AiThaySoCard({
   }, []);
 
   const handleSynthesize = async () => {
+    abortSynthesize();
+    const controller = new AbortController();
+    synthesizeAbortRef.current = controller;
+    const { signal } = controller;
+
     stopAudio();
     setAiLoading(true);
     setAiError(null);
     try {
-      const turnstileToken = await getTurnstileToken('ai_synthesize');
+      const turnstileToken = await getTurnstileToken('ai_synthesize', signal);
+      if (signal.aborted || !isMountedRef.current) return;
+
       const resp = await fetch(`${getWorkerBaseUrl()}/ai/synthesize`, {
         method: 'POST',
+        signal,
         headers: {
           'Content-Type': 'application/json',
           ...(turnstileToken ? { 'X-Turnstile-Token': turnstileToken } : {}),
@@ -364,21 +383,37 @@ export function AiThaySoCard({
           tone,
         }),
       });
+      if (signal.aborted || !isMountedRef.current) return;
+
       const data = (await resp.json()) as {
         ok?: boolean;
         readingMarkdown?: string;
         speechText?: string;
         error?: string;
       };
+      if (signal.aborted || !isMountedRef.current) return;
+
       if (!resp.ok || !data.ok || !data.readingMarkdown) {
         throw new Error(data.error || 'Hệ thống luận giải đang bận, vui lòng thử lại sau.');
       }
       setAiReading(data.readingMarkdown);
       setAiSpeechText(data.speechText || data.readingMarkdown);
     } catch (err) {
+      if (
+        signal.aborted ||
+        !isMountedRef.current ||
+        (err instanceof Error && err.name === 'AbortError')
+      ) {
+        return;
+      }
       setAiError(err instanceof Error ? err.message : 'Không thể kết nối lúc này.');
     } finally {
-      setAiLoading(false);
+      if (synthesizeAbortRef.current === controller) {
+        synthesizeAbortRef.current = null;
+      }
+      if (!signal.aborted && isMountedRef.current) {
+        setAiLoading(false);
+      }
     }
   };
 
@@ -449,7 +484,7 @@ export function AiThaySoCard({
           voice,
         }),
       });
-      if (!mountedRef.current || !allowCloudVoiceRef.current) {
+      if (!isMountedRef.current || !allowCloudVoiceRef.current) {
         return;
       }
       if (!resp.ok || !(resp.headers.get('Content-Type') || '').includes('audio')) {
@@ -457,7 +492,7 @@ export function AiThaySoCard({
         throw new Error(errJson.error || 'Giọng đọc Thầy Số tạm thời chưa sẵn sàng.');
       }
       const blob = await resp.blob();
-      if (!mountedRef.current || !allowCloudVoiceRef.current) {
+      if (!isMountedRef.current || !allowCloudVoiceRef.current) {
         return;
       }
       if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
@@ -476,12 +511,12 @@ export function AiThaySoCard({
       audio.onerror = () => {
         setTtsState('idle');
         setTtsMode(null);
-        if (mountedRef.current && allowCloudVoiceRef.current && !speakWithBrowserFallback(textToSpeak, true)) {
+        if (isMountedRef.current && allowCloudVoiceRef.current && !speakWithBrowserFallback(textToSpeak, true)) {
           setAiError('Không phát được âm thanh trên trình duyệt này.');
         }
       };
       await audio.play();
-      if (!mountedRef.current || !allowCloudVoiceRef.current) {
+      if (!isMountedRef.current || !allowCloudVoiceRef.current) {
         audio.pause();
         return;
       }
@@ -489,11 +524,11 @@ export function AiThaySoCard({
       setTtsMode('cloud');
       setTtsState('playing');
     } catch (err) {
-      if (mountedRef.current && allowCloudVoiceRef.current && !speakWithBrowserFallback(textToSpeak, true)) {
+      if (isMountedRef.current && allowCloudVoiceRef.current && !speakWithBrowserFallback(textToSpeak, true)) {
         setAiError(err instanceof Error ? err.message : 'Giọng đọc Thầy Số tạm thời chưa sẵn sàng.');
       }
     } finally {
-      if (mountedRef.current) {
+      if (isMountedRef.current) {
         setTtsLoading(false);
       }
     }

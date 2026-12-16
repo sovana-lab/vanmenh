@@ -176,18 +176,21 @@ class SacredAudioEngine {
     return Boolean(deck && this.activeSrc);
   }
 
+  private stopDeck(deck: HTMLAudioElement | null): void {
+    if (!deck) return;
+    try {
+      deck.volume = 0;
+      deck.pause();
+    } catch {
+      // Ignore pause errors in headless environments
+    }
+  }
+
   private pauseDecks(resetActiveSrc = false): void {
     this.playbackGen += 1;
     this.cancelFade();
-    for (const el of [this.deckA, this.deckB]) {
-      if (!el) continue;
-      try {
-        el.pause();
-        el.volume = 0;
-      } catch {
-        // Ignore pause errors in headless environments
-      }
-    }
+    this.stopDeck(this.deckA);
+    this.stopDeck(this.deckB);
     this.deckPlaying = false;
     if (resetActiveSrc) {
       this.activeSrc = null;
@@ -198,6 +201,10 @@ class SacredAudioEngine {
   private rampActiveDeckVolume(pauseWhenZero = false): void {
     const gen = ++this.playbackGen;
     this.cancelFade();
+    if (this.activeDeck) {
+      const otherDeck = this.getDeck(this.activeDeck === 'A' ? 'B' : 'A');
+      this.stopDeck(otherDeck);
+    }
     const deck = this.getDeck(this.activeDeck);
     if (!deck) return;
 
@@ -292,6 +299,12 @@ class SacredAudioEngine {
   ): void {
     const gen = ++this.playbackGen;
     this.cancelFade();
+    if (!outgoingDeck) {
+      const otherDeck = incomingDeck === this.deckA ? this.deckB : this.deckA;
+      if (otherDeck && otherDeck !== incomingDeck) {
+        this.stopDeck(otherDeck);
+      }
+    }
     const outgoingStartVol = outgoingDeck ? clampVolume(outgoingDeck.volume) : 0;
 
     const stopStaleIncoming = () => {
@@ -319,6 +332,9 @@ class SacredAudioEngine {
       this.fadeTimer = setInterval(() => {
         if (gen !== this.playbackGen || !this.enabled || !this.prefs.bgmEnabled) {
           this.cancelFade();
+          if (gen === this.playbackGen && outgoingDeck && outgoingDeck !== incomingDeck) {
+            this.stopDeck(outgoingDeck);
+          }
           return;
         }
         step += 1;
@@ -332,12 +348,7 @@ class SacredAudioEngine {
           this.cancelFade();
           incomingDeck.volume = liveTarget;
           if (outgoingDeck && outgoingDeck !== incomingDeck) {
-            try {
-              outgoingDeck.pause();
-              outgoingDeck.volume = 0;
-            } catch {
-              // Ignore
-            }
+            this.stopDeck(outgoingDeck);
           }
         }
       }, CROSSFADE_STEP_MS);
@@ -358,6 +369,9 @@ class SacredAudioEngine {
           })
           .catch(() => {
             if (gen !== this.playbackGen) return;
+            if (outgoingDeck && outgoingDeck !== incomingDeck) {
+              this.stopDeck(outgoingDeck);
+            }
             // Autoplay blocked until next user gesture
             this.deckPlaying = false;
             if (this.enabled) {
@@ -370,6 +384,9 @@ class SacredAudioEngine {
       }
     } catch {
       if (gen !== this.playbackGen) return;
+      if (outgoingDeck && outgoingDeck !== incomingDeck) {
+        this.stopDeck(outgoingDeck);
+      }
       this.deckPlaying = false;
       this.emitChange();
     }
@@ -394,7 +411,7 @@ class SacredAudioEngine {
           .resume()
           .then(() => {
             if (!this.enabled || resumeGen !== this.playbackGen) {
-              if (!this.enabled && this.ctx?.state === 'running') {
+              if ((!this.enabled || this.pausedByVisibility) && this.ctx?.state === 'running') {
                 void this.ctx.suspend().catch(() => undefined);
               }
               return;
@@ -514,7 +531,6 @@ class SacredAudioEngine {
 
   public isPlaying(): boolean {
     if (!this.enabled) return false;
-    if (this.ctx && this.ctx.state !== 'running') return false;
     const hasActiveTrack = this.isHtmlDeckPlaying();
     const hasActiveOscillator = Boolean(
       this.chargeStopFn && this.ctx && this.ctx.state === 'running',
@@ -680,7 +696,17 @@ class SacredAudioEngine {
       }
     }
     if (autoResume && this.isContextSuspendedOrInterrupted(this.ctx)) {
-      void this.ctx.resume().catch(() => undefined);
+      const ctx = this.ctx;
+      void ctx
+        .resume()
+        .then(() => {
+          if (!this.enabled || this.pausedByVisibility) {
+            void ctx.suspend().catch(() => {});
+            return null;
+          }
+          return ctx;
+        })
+        .catch(() => undefined);
     }
     return this.ctx;
   }

@@ -160,14 +160,14 @@ describe('v1 production surface parity: PrintFullDossier 6-chapter & unknown-hou
 
       const note = screen.getByTestId('plain-silo-scope-note');
       expect(note.textContent).toContain(bundle.activeSheet.siloLabelVi);
-      expect(note.textContent).toMatch(/không trộn quy tắc/i);
+      expect(note.textContent).toMatch(/tách biệt hoàn toàn với hệ Nam Phái/i);
       unmount();
 
       const printRender = render(<PrintFullDossier profile={profile} bundle={bundle} />);
       const printSix = screen.getByTestId('print-six-chapters-grounded');
       const nonNamPhaiHeadings = Array.from(printSix.querySelectorAll('article > h3'));
       expect(nonNamPhaiHeadings).toHaveLength(6);
-      expect(printSix.textContent).toMatch(/không trộn quy tắc/i);
+      expect(printSix.textContent).toMatch(/tách biệt hoàn toàn với hệ Nam Phái/i);
       expect(screen.queryByTestId('print-verified-ban-than-birth-context')).toBeNull();
       expect(printSix.textContent).not.toContain('Cơ sở & Nguồn (1 quy tắc)');
       printRender.unmount();

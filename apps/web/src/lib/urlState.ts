@@ -536,19 +536,26 @@ export function normalizeBirthProfile(raw: Partial<BirthProfileState> | unknown)
   const hourOrigin = normalizeHourOrigin(raw.hourOrigin);
   const exact = hasExactClock(raw as Partial<BirthProfileState>) && hourOrigin !== 'estimated';
   const mode = normalizeHourCertaintyMode(raw.hourCertaintyMode);
-  const hasBirthDate = typeof raw.hasBirthDate === 'boolean' ? raw.hasBirthDate : true;
+  const rawYear = coerceFiniteInt(raw.year);
+  const rawMonth = coerceFiniteInt(raw.month);
+  const rawDay = coerceFiniteInt(raw.day);
+  const hasValidBirthDate =
+    rawYear !== null && rawYear >= 1900 && rawYear <= 2100 &&
+    rawMonth !== null && rawMonth >= 1 && rawMonth <= 12 &&
+    rawDay !== null && rawDay >= 1 && rawDay <= getCivilMonthDays(rawYear, rawMonth);
+  const hasBirthDate = typeof raw.hasBirthDate === 'boolean' ? raw.hasBirthDate : hasValidBirthDate;
   const lock = raw.lockedShichenBranch;
   const validLock = typeof lock === 'number' && Number.isInteger(lock) && lock >= 0 && lock < 12;
   // Saved or shared branches with no provenance came from the old quiz. Keep a
   // branch only when a person chose it, so an estimate never reads as an hour.
   const lockHasUserEvidence = hourOrigin === 'entered' || hourOrigin === 'manual';
-  const hourCertaintyMode = !exact && mode === 'EXACT_TIME' && hasBirthDate !== false
+  const hourCertaintyMode = !exact && mode === 'EXACT_TIME' && raw.hasBirthDate !== false
     ? 'UNKNOWN' : mode;
 
-  const year = coerceIntInRange(raw.year, 1900, 2100, base.year);
-  const month = coerceClampedInt(raw.month, 1, 12, base.month);
+  const year = rawYear !== null && rawYear >= 1900 && rawYear <= 2100 ? rawYear : base.year;
+  const month = rawMonth !== null ? Math.min(12, Math.max(1, rawMonth)) : base.month;
   const maxDays = getCivilMonthDays(year, month);
-  const day = coerceClampedInt(raw.day, 1, maxDays, Math.min(base.day, maxDays));
+  const day = rawDay !== null ? Math.min(maxDays, Math.max(1, rawDay)) : Math.min(base.day, maxDays);
   const hour = !exact && hourCertaintyMode === 'UNKNOWN'
     ? 12
     : coerceIntInRange(raw.hour, 0, 23, base.hour);
