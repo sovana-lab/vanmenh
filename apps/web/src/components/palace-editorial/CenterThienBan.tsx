@@ -23,6 +23,24 @@ export interface CenterThienBanProps {
   focusedLocKyFlows: NonNullable<WebPalaceViewModel['incomingPhiTinh']>;
 }
 
+export function formatMobileThienBanEyebrow(
+  effectiveSilo: ActiveSiloMode,
+  formattedSiloLabel: string,
+): string {
+  if (/TRUNG\s+CHÂU/i.test(formattedSiloLabel)) {
+    return 'TỬ VI TRUNG CHÂU · 12 CUNG';
+  }
+  switch (effectiveSilo) {
+    case 'bac-phai-phi-tinh':
+      return 'TỬ VI BẮC PHÁI · 12 CUNG';
+    case 'toan-thu':
+      return 'TỬ VI TOÀN THƯ · 12 CUNG';
+    case 'nam-phai':
+    default:
+      return 'TỬ VI NAM PHÁI · 12 CUNG';
+  }
+}
+
 export function CenterThienBan({
   profileName,
   gender,
@@ -39,6 +57,7 @@ export function CenterThienBan({
 }: CenterThienBanProps) {
   const birth = temporal && describeTemporalBirth(temporal, birthHour);
   const formattedSiloLabel = formatThienBanSiloLabel(sheet.siloLabelVi);
+  const mobileEyebrowLabel = formatMobileThienBanEyebrow(effectiveSilo, formattedSiloLabel);
   return (
     <div className="laso-center">
       <div className="laso-center-content">
@@ -87,8 +106,17 @@ export function CenterThienBan({
         <div className="laso-center-desktop-wrap laso-thienban-scrim" data-testid="thienban-scrim">
           <div>
             <div className="laso-center-kicker-row">
-              <span className="vm-section-index">
+              <span
+                className="vm-section-index hidden sm:inline"
+                data-testid="thienban-eyebrow-desktop"
+              >
                 LÁ SỐ 12 CUNG · {formattedSiloLabel}
+              </span>
+              <span
+                className="vm-section-index sm:hidden"
+                data-testid="thienban-eyebrow-mobile"
+              >
+                {mobileEyebrowLabel}
               </span>
               {showScholarlyXRay ? (
                 <span className="sovana-badge">

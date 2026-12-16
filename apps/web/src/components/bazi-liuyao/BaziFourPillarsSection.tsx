@@ -308,8 +308,19 @@ export function BaziFourPillarsSection({
               key={p.roleVi}
               data-testid={isDayMasterPillar ? 'bazi-day-master-pillar' : `bazi-pillar-${p.roleVi}`}
               data-stele-pillar={p.roleVi}
-              className={isDayMasterPillar ? 'bazi-stele-card bazi-stele-day-master' : 'bazi-stele-card'}
+              className={
+                isDayMasterPillar
+                  ? 'bazi-stele-card bazi-stele-day-master relative overflow-hidden'
+                  : 'bazi-stele-card'
+              }
             >
+              {isDayMasterPillar && (
+                <span
+                  aria-hidden="true"
+                  data-testid="bazi-day-master-top-cap"
+                  className="bazi-stele-day-master-cap pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+                />
+              )}
               {/* 1. Top header: Pillar role + quiet Thập Thần */}
               <div className="bazi-stele-head" data-stele-stratum="header">
                 <div

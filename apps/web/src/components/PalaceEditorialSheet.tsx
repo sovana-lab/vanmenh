@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { SlidersHorizontal, Sparkles } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import type { ReadingDocumentV2 } from '../../../../shared/contracts/index.js';
 import { isXrayQueryEnabled } from '../lib/apiClient';
@@ -14,7 +14,12 @@ import type {
 } from '../types/viewModels';
 import { DaiVanTimelineScrubber } from './DaiVanTimelineScrubber';
 import { MobilePalaceDeck } from './MobilePalaceDeck';
-import { ChartToolbar } from './studio/ChartToolbar';
+import {
+  ChartCustomizePopover,
+  ChartToolbar,
+  ConstellationIcon,
+  YearCalendarPopover,
+} from './studio/ChartToolbar';
 import type { ToolbarMode } from '../lib/workspacePrefs';
 import { CenterThienBan } from './palace-editorial/CenterThienBan';
 import { ChartCustomizeSheet } from './palace-editorial/ChartCustomizeSheet';
@@ -486,7 +491,7 @@ export function PalaceEditorialSheet({
             onClick={() => {
               setMobileBoardMode(zoomPct > 100 ? 'full-grid' : 'overview');
             }}
-            className={`min-h-[44px] min-w-[44px] rounded-md px-2 text-[12px] font-semibold transition-colors cursor-pointer ${
+            className={`min-h-[44px] min-w-[44px] rounded-md px-1.5 text-[11px] sm:text-[12px] font-semibold transition-colors cursor-pointer ${
               mobileBoardMode !== 'cards'
                 ? 'border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                 : 'border border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
@@ -502,7 +507,7 @@ export function PalaceEditorialSheet({
               setZoomPct(100);
               setMobileZoom(1);
             }}
-            className={`min-h-[44px] min-w-[44px] rounded-md px-2 text-[12px] font-semibold transition-colors cursor-pointer ${
+            className={`min-h-[44px] min-w-[44px] rounded-md px-1.5 text-[11px] sm:text-[12px] font-semibold transition-colors cursor-pointer ${
               mobileBoardMode === 'cards'
                 ? 'border border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                 : 'border border-transparent bg-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
@@ -513,22 +518,15 @@ export function PalaceEditorialSheet({
         </div>
 
         <div className="inline-flex items-center gap-1 shrink-0">
-          {mobileBoardMode === 'overview' && (
-            <button
-              type="button"
-              data-testid="mobile-zoom-cycle-btn"
-              aria-pressed={mobileZoom > 1}
-              aria-label={`Thu phóng Lá Số: ${mobileZoom === 1 ? 'Vừa khung (1×)' : `${mobileZoom}×`}`}
-              title="Chạm để đổi mức thu phóng (1× · 1.4× · 1.85×)"
-              onClick={handleCycleMobileZoom}
-              className={`mono inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2 text-[12px] font-semibold transition-colors cursor-pointer ${
-                mobileZoom > 1
-                  ? 'border border-[var(--vermilion-anchor)] bg-[var(--vermilion-anchor)] text-[var(--vermilion-cta-text)]'
-                  : 'border border-[var(--hairline-subtle,var(--border-fine))] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
-              }`}
-            >
-              {mobileZoom === 1 ? '1×' : `${mobileZoom}×`}
-            </button>
+          {onChangeTargetYear && (
+            <YearCalendarPopover
+              targetYear={displayTargetYear}
+              birthYear={temporal?.lunarActive.lunarYear}
+              onChangeTargetYear={onChangeTargetYear}
+              triggerTestId="mobile-strip-year-btn"
+              align="center"
+              compact
+            />
           )}
 
           <button
@@ -537,17 +535,49 @@ export function PalaceEditorialSheet({
             aria-pressed={showAllStars}
             aria-label="Hiện đủ 105 sao"
             onClick={() => setShowAllStars((v) => !v)}
-            className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-md border px-2 text-[12px] font-semibold transition-colors cursor-pointer ${
+            className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-md border px-1.5 text-[11px] sm:text-[12px] font-semibold transition-colors cursor-pointer ${
               showAllStars
                 ? 'border-[var(--vermilion-border)] bg-[var(--vermilion-soft)] text-[var(--vermilion-ink)]'
                 : 'border-[var(--hairline-subtle,var(--border-fine))] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)]'
             }`}
           >
-            <Sparkles size={13} aria-hidden="true" />
+            <ConstellationIcon size={13} />
             <span>105 sao</span>
           </button>
 
-          {!studioMode && (
+          {studioMode ? (
+            <ChartCustomizePopover
+              activeSilo={effectiveSilo}
+              targetYear={displayTargetYear}
+              consensusMode={consensusMode}
+              hasSihuaFork={hasSihuaFork}
+              forkedStars={forkedStars}
+              showDualDiff={showDualDiff}
+              showDaiVanScrubber={showDaiVanScrubber}
+              showDvMenhOverlay={showDvMenhOverlay}
+              showDvSihuaOverlay={showDvSihuaOverlay}
+              showLnSihuaOverlay={showLnSihuaOverlay}
+              showBorrowedVcdStars={showBorrowedVcdStars}
+              zoomPct={zoomPct}
+              mobileBoardMode={mobileBoardMode}
+              mobileZoom={mobileZoom}
+              includeMobileControls
+              triggerTestId="mobile-strip-customize-btn"
+              onToggleSilo={onToggleSilo}
+              onToggleDualDiff={onToggleDualDiff}
+              onToggleDaiVanScrubber={() => setShowDaiVanScrubber((v) => !v)}
+              onToggleDvMenh={() => setShowDvMenhOverlay((v) => !v)}
+              onToggleDvSihua={() => setShowDvSihuaOverlay((v) => !v)}
+              onToggleLnSihua={() => setShowLnSihuaOverlay((v) => !v)}
+              onToggleBorrowedVcdStars={() => setShowBorrowedVcdStars((v) => !v)}
+              onChangeZoomPct={handleChangeZoomPct}
+              onChangeMobileBoardMode={handleChangeMobileBoardMode}
+              onCycleMobileZoom={handleCycleMobileZoom}
+              onEditProfile={onEditProfile}
+              onPrint={onPrint}
+              onOpenXRay={xrayEnabled ? onOpenXRay : undefined}
+            />
+          ) : (
             <button
               type="button"
               data-testid="mobile-strip-customize-btn"

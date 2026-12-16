@@ -98,12 +98,25 @@ describe('Gen-2 Astrolabe Core — Sightlines, Diacritics, Core Auxiliaries & Se
 
     const svg = container.querySelector('[data-testid="laso-sightlines"]')!;
     expect(svg.getAttribute('data-reduced-motion')).toBe('false');
+    expect(svg.getAttribute('data-phi-tinh')).toBe('false');
     expect(svg.querySelector('g')?.classList.contains('laso-sightline-enter')).toBe(true);
-    expect(svg.querySelector('[data-sightline="tam-hop-1"]')?.getAttribute('stroke-opacity')).toBe('0.48');
-    expect(svg.querySelector('[data-sightline="tam-hop-2"]')?.getAttribute('stroke-opacity')).toBe('0.48');
-    expect(svg.querySelector('[data-sightline="tam-hop-chord"]')?.getAttribute('stroke-opacity')).toBe('0.32');
-    expect(svg.querySelector('[data-sightline="xung-chieu"]')?.getAttribute('stroke-opacity')).toBe('0.66');
-    expect(svg.querySelector('[data-sightline="nhi-hop"]')?.getAttribute('stroke-opacity')).toBe('0.52');
+    const tamHop1 = svg.querySelector<SVGPathElement>('[data-sightline="tam-hop-1"]')!;
+    const tamHop2 = svg.querySelector<SVGPathElement>('[data-sightline="tam-hop-2"]')!;
+    const tamHopChord = svg.querySelector<SVGPathElement>('[data-sightline="tam-hop-chord"]')!;
+    const xungChieu = svg.querySelector<SVGPathElement>('[data-sightline="xung-chieu"]')!;
+    const nhiHop = svg.querySelector<SVGPathElement>('[data-sightline="nhi-hop"]')!;
+
+    expect(tamHop1.getAttribute('stroke')).toBe('var(--sightline-tamhop-stroke)');
+    expect(tamHop2.getAttribute('stroke')).toBe('var(--sightline-tamhop-stroke)');
+    expect(tamHopChord.getAttribute('stroke')).toBe('var(--sightline-tamhop-stroke)');
+    expect(xungChieu.getAttribute('stroke')).toBe('var(--sightline-xung-stroke)');
+    expect(nhiHop.getAttribute('stroke')).toBe('var(--sightline-nhihop-stroke)');
+
+    expect(tamHop1.style.strokeOpacity).toBe('var(--sightline-tamhop-opacity)');
+    expect(tamHop2.style.strokeOpacity).toBe('var(--sightline-tamhop-opacity)');
+    expect(tamHopChord.style.strokeOpacity).toBe('var(--sightline-tamhop-chord-opacity)');
+    expect(xungChieu.style.strokeOpacity).toBe('var(--sightline-xung-opacity)');
+    expect(nhiHop.style.strokeOpacity).toBe('var(--sightline-nhihop-opacity)');
 
     // Reduced motion via prop + Phi Tinh arrow opacity & seal-grade Kỵ color
     rerender(
