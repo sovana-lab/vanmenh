@@ -22,7 +22,7 @@ import type {
   ReadingTamPhuongSnapshot,
   ReadingTimingContextInput,
 } from '../../shared/contracts/readingDocument.js';
-import { formatStarLabel } from '../../shared/engine/helpers/palaceHelpers.js';
+import type { TopicStarInput } from '../../shared/engine/helpers/palaceHelpers.js';
 import {
   buildTopicEvidencePacketCore,
   type BaziTopicEvaluator,
@@ -170,6 +170,8 @@ export interface BundleForEvidenceInput {
     readonly pillars?: {
       readonly lunarYearPillar?: {
         readonly stemVi?: string | undefined;
+        readonly branchVi?: string | undefined;
+        readonly branchIndex?: number | undefined;
         readonly labelVi?: string | undefined;
       } | undefined;
     } | undefined;
@@ -247,6 +249,7 @@ function describePhuUcRoleVi(
   dungEl: BaziFiveElementVi,
   method?: string,
   strengthClass?: string | undefined,
+  kyList: readonly BaziFiveElementVi[] = [],
 ): string {
   const dmIdx = dmEl ? FIVE_ELEMENTS_CYCLE.indexOf(dmEl) : -1;
   const dIdx = FIVE_ELEMENTS_CYCLE.indexOf(dungEl);
@@ -266,6 +269,11 @@ function describePhuUcRoleVi(
       ? `làm Dụng Thần thông quan giữa ${pair[0]} và ${pair[1]}`
       : 'làm Dụng Thần thông quan';
     if (isChild) {
+      if (pair && kyList.includes(pair[1])) {
+        return isStrong
+          ? `chọn ${dungEl} làm Dụng Thần tiết tú khí ${dmEl} vượng và làm cầu thông quan dẫn truyền giữa ${pair[0]} và ${pair[1]} (hóa giải xung lực ${pair[0]}–${pair[1]} phản khắc khi thiếu ${dungEl}, đồng thời giữ tiết chế trước ${pair[1].toLowerCase()} khí quá vượng)`
+          : `chọn ${dungEl} ${bridgeVi}, theo chiều ${dmEl} sinh ${dungEl} để dẫn truyền và hóa giải xung lực phản khắc mà vẫn tiết chế ${pair[1].toLowerCase()} khí`;
+      }
       return isStrong
         ? `chọn ${dungEl} làm Dụng Thần tiết tú khí ${dmEl} vượng, đồng thời làm cầu thông quan giữa ${pair?.[0] ?? ''} và ${pair?.[1] ?? ''}`.replace(
             ', đồng thời làm cầu thông quan giữa  và ',
@@ -396,6 +404,183 @@ const NOTABLE_SAT_BAI_TINH = new Set([
   'Địa Kiếp',
   'Thiên Hình',
 ]);
+
+/**
+ * The 4 auxiliary stars belonging to the 18-core-star set of Bắc Phái Phi Tinh
+ * (14 Chính tinh + Tả Phù/Tả Phụ, Hữu Bật, Văn Xương, Văn Khúc).
+ */
+const BAC_PHAI_CORE_MINOR_STARS = new Set([
+  'Tả Phù',
+  'Tả Phụ',
+  'Hữu Bật',
+  'Văn Xương',
+  'Văn Khúc',
+]);
+
+/**
+ * Stars that must never display `(Miếu)` or brightness labels in Toàn Thư prose.
+ */
+const NO_BRIGHTNESS_TOAN_THU_STARS = new Set([
+  'Địa Không',
+  'Địa Kiếp',
+  'Lộc Tồn',
+]);
+
+type NormalizedSilo = 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh';
+
+function localizeBrightnessForSilo(
+  raw: string | null | undefined,
+  starName: string,
+  silo: NormalizedSilo,
+): string | undefined {
+  if (silo === 'bac-phai-phi-tinh') return undefined;
+  if (silo === 'toan-thu' && NO_BRIGHTNESS_TOAN_THU_STARS.has(starName)) return undefined;
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  switch (trimmed) {
+    case 'M':
+    case 'Miếu':
+    case 'Miếu địa':
+      return 'Miếu';
+    case 'V':
+    case 'Vượng':
+    case 'Vượng địa':
+      return 'Vượng';
+    case 'D':
+    case 'Đắc':
+    case 'Đắc địa':
+      return 'Đắc';
+    case 'B':
+    case 'Bình':
+    case 'Bình hòa':
+      return 'Bình';
+    case 'H':
+    case 'Hãm':
+    case 'Hãm địa':
+      return 'Hãm';
+    case 'Bất':
+    case 'Bất đắc':
+    case 'Bất đắc địa':
+      return 'Bất đắc địa';
+    case 'Lợi':
+    case 'Lợi địa':
+      return 'Lợi địa';
+    default:
+      return trimmed;
+  }
+}
+
+function formatStarLabelForSilo(star: TopicStarInput, silo: NormalizedSilo): string {
+  const br = localizeBrightnessForSilo(star.brightness, star.name, silo);
+  const parts = [br, star.sihuaTransform].filter(Boolean);
+  return parts.length > 0 ? `${star.name} (${parts.join(', ')})` : star.name;
+}
+
+function normalizeSihuaTransformName(raw: string | null | undefined): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const t = raw.trim();
+  if (!t) return undefined;
+  if (t === 'Lộc' || t === 'Hóa Lộc') return 'Hóa Lộc';
+  if (t === 'Quyền' || t === 'Hóa Quyền') return 'Hóa Quyền';
+  if (t === 'Khoa' || t === 'Hóa Khoa') return 'Hóa Khoa';
+  if (t === 'Kỵ' || t === 'Hóa Kỵ') return 'Hóa Kỵ';
+  return t;
+}
+
+function extractLunarYearBranchVi(b: BundleForEvidenceInput): string | undefined {
+  const pillar = b.temporal?.pillars?.lunarYearPillar;
+  if (!pillar) return undefined;
+  const parsed = parseCanChiLabel(pillar.labelVi, pillar.stemVi, pillar.branchVi);
+  if (parsed.branchVi) return parsed.branchVi;
+  if (isValidBranchIndex(pillar.branchIndex)) return SHICHEN_BRANCHES[pillar.branchIndex];
+  return undefined;
+}
+
+/**
+ * Tân Biên §8.29 canonical Phá Toái placement from lunar birth year branch:
+ * - Tý(0)/Mão(3)/Ngọ(6)/Dậu(9) -> Tỵ (5)
+ * - Sửu(1)/Thìn(4)/Mùi(7)/Tuất(10) -> Sửu (1)
+ * - Dần(2)/Tỵ(5)/Thân(8)/Hợi(11) -> Dậu (9)
+ */
+function normalizeNamPhaiPhaToaiPalaces(
+  palaces: readonly BundlePalaceForEvidence[],
+  lunarYearBranchVi: string | undefined,
+): readonly BundlePalaceForEvidence[] {
+  if (!lunarYearBranchVi) return palaces;
+  const yrIdx = SHICHEN_BRANCHES.indexOf(lunarYearBranchVi as (typeof SHICHEN_BRANCHES)[number]);
+  if (yrIdx < 0) return palaces;
+  const expectedIdx = ([5, 1, 9] as const)[yrIdx % 3];
+  let existingStar: TopicStarInput | undefined;
+  let alreadyCorrect = false;
+  let hasMisplaced = false;
+  for (const p of palaces) {
+    const found = p.minorStars.find((s) => s.name === 'Phá Toái');
+    if (found) {
+      existingStar = found;
+      if (p.branchIndex === expectedIdx) alreadyCorrect = true;
+      else hasMisplaced = true;
+    }
+  }
+  if (!existingStar || (alreadyCorrect && !hasMisplaced)) return palaces;
+  return palaces.map((p) => {
+    const filtered = p.minorStars.filter((s) => s.name !== 'Phá Toái');
+    if (p.branchIndex === expectedIdx) {
+      return { ...p, minorStars: [...filtered, existingStar!] };
+    }
+    return filtered.length !== p.minorStars.length ? { ...p, minorStars: filtered } : p;
+  });
+}
+
+function sanitizePalacesForSilo(
+  palaces: readonly BundlePalaceForEvidence[],
+  silo: NormalizedSilo,
+  lunarYearBranchVi: string | undefined,
+): readonly BundlePalaceForEvidence[] {
+  const basePalaces =
+    silo === 'nam-phai' ? normalizeNamPhaiPhaToaiPalaces(palaces, lunarYearBranchVi) : palaces;
+
+  const mapStar = (s: TopicStarInput): TopicStarInput => {
+    const br = localizeBrightnessForSilo(s.brightness, s.name, silo);
+    if (silo === 'bac-phai-phi-tinh' || (silo === 'toan-thu' && NO_BRIGHTNESS_TOAN_THU_STARS.has(s.name))) {
+      return { ...s, brightness: null };
+    }
+    if (br !== s.brightness) {
+      return { ...s, brightness: br ?? null };
+    }
+    return s;
+  };
+
+  if (silo === 'bac-phai-phi-tinh') {
+    const mapBacPhaiStar = (s: TopicStarInput): TopicStarInput => ({
+      ...s,
+      name: s.name === 'Tả Phụ' ? 'Tả Phù' : s.name,
+      brightness: null,
+    });
+    return basePalaces.map((p) => ({
+      ...p,
+      tuanTrung: false,
+      trietLo: false,
+      trangSinhLabel: null,
+      thaiTueLabel: null,
+      bacSyLabel: null,
+      tamKhongTypes: [],
+      luuDongTinh: [],
+      majorStars: p.majorStars.map(mapBacPhaiStar),
+      minorStars: p.minorStars
+        .filter((s) => BAC_PHAI_CORE_MINOR_STARS.has(s.name) || Boolean(s.sihuaTransform))
+        .map(mapBacPhaiStar),
+      borrowedMajorStars: p.borrowedMajorStars.map(mapBacPhaiStar),
+    }));
+  }
+
+  return basePalaces.map((p) => ({
+    ...p,
+    majorStars: p.majorStars.map(mapStar),
+    minorStars: p.minorStars.map(mapStar),
+    borrowedMajorStars: p.borrowedMajorStars.map(mapStar),
+  }));
+}
 
 function pushUnique(list: string[], value: string): void {
   if (value && !list.includes(value)) list.push(value);
@@ -592,7 +777,7 @@ function extractBaziPhuUcDungThanVi(rawBazi: BundleForEvidenceInput['bazi']): st
   const kyList = validated?.kyThanElementsVi ?? [];
   if (dung) {
     const method = validated?.method;
-    const roleVi = describePhuUcRoleVi(dmEl, dung, method, rawBazi.strengthClass);
+    const roleVi = describePhuUcRoleVi(dmEl, dung, method, rawBazi.strengthClass, kyList);
     const strengthTag =
       rawBazi.strengthClass === 'THAN_VUONG'
         ? ' (Thân Vượng)'
@@ -601,7 +786,7 @@ function extractBaziPhuUcDungThanVi(rawBazi: BundleForEvidenceInput['bazi']): st
           : '';
     const prefix = method === 'THONG_QUAN' ? 'Thông Quan Phù Ức' : `Phù Ức${strengthTag}`;
     const hyTail = hy ? `, Hỷ Thần ${hy}` : '';
-    const kyTail = kyList.length > 0 ? `; Kỵ Thần: ${kyList.join(', ')}` : '';
+    const kyTail = kyList.length > 0 ? `; Kỵ Thần là ${kyList.join(', ')}` : '';
     return `${prefix}: ${roleVi}${hyTail}${kyTail}.`;
   }
 
@@ -615,7 +800,7 @@ function extractBaziPhuUcDungThanVi(rawBazi: BundleForEvidenceInput['bazi']): st
     if (!hy && kyList.length === 0) return undefined;
     const parts: string[] = [];
     if (hy) parts.push(`Hỷ Thần ${hy}`);
-    if (kyList.length > 0) parts.push(`Kỵ Thần: ${kyList.join(', ')}`);
+    if (kyList.length > 0) parts.push(`Kỵ Thần là ${kyList.join(', ')}`);
     return `Phù Ức: ${parts.join('; ')}.`;
   }
 
@@ -642,7 +827,7 @@ function extractBaziPhuUcDungThanVi(rawBazi: BundleForEvidenceInput['bazi']): st
     );
   }
   if (kyList.length > 0 && !/Kỵ\s+[Tt]hần/i.test(sanitized)) {
-    sanitized = `${sanitized.replace(/\.+$/, '')}; Kỵ Thần: ${kyList.join(', ')}.`;
+    sanitized = `${sanitized.replace(/\.+$/, '')}; Kỵ Thần là ${kyList.join(', ')}.`;
   }
   return sanitized;
 }
@@ -827,15 +1012,17 @@ function indexLayerSihuaByBranch(
 function extractPalaceSnapshot(
   palace: BundlePalaceForEvidence,
   layerSihua?: PalaceLayerSihuaIndex,
+  silo: NormalizedSilo = 'nam-phai',
 ): ReadingPalaceSnapshot {
+  const isBacPhai = silo === 'bac-phai-phi-tinh';
   const isVcd = Boolean(palace.voChinhDieu || palace.majorStars.length === 0);
   // Strictly distinguish direct resident major stars vs Vô Chính Diệu borrowed stars.
   // NEVER promote borrowedMajorStars into directMajorStarsVi.
   const directMajorStarsVi = isVcd
     ? []
-    : palace.majorStars.map(formatStarLabel);
+    : palace.majorStars.map((s) => formatStarLabelForSilo(s, silo));
   const borrowedMajorStarsVi = isVcd
-    ? palace.borrowedMajorStars.map(formatStarLabel)
+    ? palace.borrowedMajorStars.map((s) => formatStarLabelForSilo(s, silo))
     : [];
 
   const catTinhVi: string[] = [];
@@ -852,7 +1039,13 @@ function extractPalaceSnapshot(
     if (MAJOR_STAR_SET.has(star.name)) {
       continue;
     }
-    const label = formatStarLabel(star);
+    if (isBacPhai) {
+      if (BAC_PHAI_CORE_MINOR_STARS.has(star.name)) {
+        pushUnique(catTinhVi, formatStarLabelForSilo(star, silo));
+      }
+      continue;
+    }
+    const label = formatStarLabelForSilo(star, silo);
     if (NOTABLE_CAT_TINH.has(star.name) && star.sihuaTransform !== 'Hóa Kỵ') {
       pushUnique(catTinhVi, label);
     }
@@ -873,8 +1066,8 @@ function extractPalaceSnapshot(
     ...(palace.isMenh ? { isMenh: true } : {}),
     ...(palace.isThan ? { isThan: true } : {}),
     voChinhDieu: isVcd,
-    tuanTrung: Boolean(palace.tuanTrung),
-    trietLo: Boolean(palace.trietLo),
+    tuanTrung: isBacPhai ? false : Boolean(palace.tuanTrung),
+    trietLo: isBacPhai ? false : Boolean(palace.trietLo),
     directMajorStarsVi,
     borrowedMajorStarsVi,
     catTinhVi,
@@ -882,8 +1075,8 @@ function extractPalaceSnapshot(
     sihuaStarsVi,
     ...(daiHanSihuaVi && daiHanSihuaVi.length > 0 ? { daiHanSihuaVi } : {}),
     ...(luuNienSihuaVi && luuNienSihuaVi.length > 0 ? { luuNienSihuaVi } : {}),
-    ...(palace.trangSinhLabel ? { trangSinhLabel: palace.trangSinhLabel } : {}),
-    ...(palace.thaiTueLabel ? { thaiTueLabel: palace.thaiTueLabel } : {}),
+    ...(!isBacPhai && palace.trangSinhLabel ? { trangSinhLabel: palace.trangSinhLabel } : {}),
+    ...(!isBacPhai && palace.thaiTueLabel ? { thaiTueLabel: palace.thaiTueLabel } : {}),
     ...(isValidAge(palace.daiHanStartAge) ? { daiHanStartAge: palace.daiHanStartAge } : {}),
     ...(isValidAge(palace.daiHanEndAge) ? { daiHanEndAge: palace.daiHanEndAge } : {}),
   };
@@ -893,6 +1086,7 @@ function extractTamPhuongSnapshot(
   focusPalace: BundlePalaceForEvidence,
   palacesByBranch: readonly BundlePalaceForEvidence[],
   layerSihua?: PalaceLayerSihuaIndex,
+  silo: NormalizedSilo = 'nam-phai',
 ): ReadingTamPhuongSnapshot {
   const b = ((focusPalace.branchIndex % 12) + 12) % 12;
   const oppositeBranchIndex = (b + 6) % 12;
@@ -904,11 +1098,11 @@ function extractTamPhuongSnapshot(
   }
 
   const oppPalace = byBranch.get(oppositeBranchIndex);
-  const opposite = oppPalace ? extractPalaceSnapshot(oppPalace, layerSihua) : undefined;
+  const opposite = oppPalace ? extractPalaceSnapshot(oppPalace, layerSihua, silo) : undefined;
   const triads: ReadingPalaceSnapshot[] = [];
   for (const tb of triadBranchIndices) {
     const tp = byBranch.get(tb);
-    if (tp) triads.push(extractPalaceSnapshot(tp, layerSihua));
+    if (tp) triads.push(extractPalaceSnapshot(tp, layerSihua, silo));
   }
 
   const catTinhVi: string[] = [];
@@ -1054,9 +1248,11 @@ function extractTimingContext(
     luuNienPalaceBranch !== null
       ? palaces.find((p) => p.branchIndex === luuNienPalaceBranch)
       : undefined;
-  const tieuHanPalaceBranch = isValidBranchIndex(rawAnnual?.tieuHanPalaceBranch)
-    ? rawAnnual.tieuHanPalaceBranch
-    : null;
+  const isBacPhai = normalizeSilo(sheet?.silo) === 'bac-phai-phi-tinh';
+  const tieuHanPalaceBranch =
+    !isBacPhai && isValidBranchIndex(rawAnnual?.tieuHanPalaceBranch)
+      ? rawAnnual.tieuHanPalaceBranch
+      : null;
   const thPalace =
     tieuHanPalaceBranch !== null
       ? palaces.find((p) => p.branchIndex === tieuHanPalaceBranch)
@@ -1129,15 +1325,19 @@ export function buildChapterEvidenceMapForBundle(
 ): Readonly<Partial<Record<ReadingChapterId, ChapterChartEvidenceInput>>> {
   const b = bundle as BundleForEvidenceInput;
   const sheet = b.activeSheet;
-  const palaces = Array.isArray(sheet?.palacesByBranch) ? sheet.palacesByBranch : [];
+  const normalizedSilo = normalizeSilo(sheet?.silo);
+  const rawPalaces = Array.isArray(sheet?.palacesByBranch) ? sheet.palacesByBranch : [];
   const hourKnown =
     b.effectiveShichenBranch !== null &&
     b.effectiveShichenBranch !== undefined &&
     !sheet?.isInvariantMasked &&
     b.expertReport?.mode !== 'INVARIANT_ONLY' &&
-    palaces.length === 12;
+    rawPalaces.length === 12;
 
   if (!hourKnown) return {};
+
+  const lunarYearBranchVi = extractLunarYearBranchVi(b);
+  const palaces = sanitizePalacesForSilo(rawPalaces, normalizedSilo, lunarYearBranchVi);
 
   const byName = (name: string) => palaces.find((p) => p.palaceName === name);
   const byBranch = (idx: number | null | undefined) =>
@@ -1188,7 +1388,10 @@ export function buildChapterEvidenceMapForBundle(
             : sheet?.daiHanSihua?.palaceBranchIndex,
       )
     : undefined;
-  const thPalace = annualConfirmed ? byBranch(rawAnnual?.tieuHanPalaceBranch) : undefined;
+  const thPalace =
+    annualConfirmed && normalizedSilo !== 'bac-phai-phi-tinh'
+      ? byBranch(rawAnnual?.tieuHanPalaceBranch)
+      : undefined;
   const lnPalace = annualConfirmed ? byBranch(rawAnnual?.luuNienPalaceBranch) : undefined;
   const annualKyPalaces = [
     ...(resolvedTiming?.daiHanSihua ?? [])
@@ -1222,9 +1425,9 @@ export function buildChapterEvidenceMapForBundle(
     const anchor = focusForTamPhuong ?? pList[0];
     return {
       chapterId,
-      primaryPalaces: pList.map((p) => extractPalaceSnapshot(p, layerSihua)),
-      companionPalaces: cList.map((p) => extractPalaceSnapshot(p, layerSihua)),
-      ...(anchor ? { tamPhuong: extractTamPhuongSnapshot(anchor, palaces, layerSihua) } : {}),
+      primaryPalaces: pList.map((p) => extractPalaceSnapshot(p, layerSihua, normalizedSilo)),
+      companionPalaces: cList.map((p) => extractPalaceSnapshot(p, layerSihua, normalizedSilo)),
+      ...(anchor ? { tamPhuong: extractTamPhuongSnapshot(anchor, palaces, layerSihua, normalizedSilo) } : {}),
     };
   };
 
@@ -1286,6 +1489,11 @@ export function buildReadingEvidencePacket(
 
   const rawStem = b.temporal?.pillars?.lunarYearPillar?.stemVi;
   const lunarYearStemVi = typeof rawStem === 'string' && VALID_HEAVENLY_STEMS.has(rawStem) ? rawStem : undefined;
+  const lunarYearBranchVi = extractLunarYearBranchVi(b);
+  const normalizedSilo = normalizeSilo(sheet?.silo);
+  const effectivePalaces = hourKnown
+    ? sanitizePalacesForSilo(palaces, normalizedSilo, lunarYearBranchVi)
+    : [];
   const lunarSeasonVi = deriveLunarSeasonVi(
     b.temporal?.lunarActive?.effectiveLunarMonth ?? b.temporal?.lunarActive?.lunarMonth,
   );
@@ -1308,9 +1516,10 @@ export function buildReadingEvidencePacket(
           luuNienPalaceBranch: isValidBranchIndex(rawAnnual.luuNienPalaceBranch)
             ? rawAnnual.luuNienPalaceBranch
             : null,
-          tieuHanPalaceBranch: isValidBranchIndex(rawAnnual.tieuHanPalaceBranch)
-            ? rawAnnual.tieuHanPalaceBranch
-            : null,
+          tieuHanPalaceBranch:
+            normalizedSilo !== 'bac-phai-phi-tinh' && isValidBranchIndex(rawAnnual.tieuHanPalaceBranch)
+              ? rawAnnual.tieuHanPalaceBranch
+              : null,
           activeDaiHanPalaceBranch: isValidBranchIndex(rawAnnual.activeDaiHanPalaceBranch)
             ? rawAnnual.activeDaiHanPalaceBranch
             : null,
@@ -1329,13 +1538,14 @@ export function buildReadingEvidencePacket(
 
   return buildTopicEvidencePacketCore(
     {
-      silo: normalizeSilo(sheet?.silo),
+      silo: normalizedSilo,
       hourKnown,
       hourCertaintyMode,
-      palacesByBranch: hourKnown ? palaces : [],
+      palacesByBranch: effectivePalaces,
       ...(hourKnown && typeof sheet?.menhBranch === 'number' ? { menhBranch: sheet.menhBranch } : {}),
       ...(hourKnown && typeof sheet?.thanBranch === 'number' ? { thanBranch: sheet.thanBranch } : {}),
       ...(hourKnown && lunarYearStemVi ? { lunarYearStemVi } : {}),
+      ...(hourKnown && lunarYearBranchVi ? { lunarYearBranchVi } : {}),
       ...(lunarSeasonVi ? { lunarSeasonVi } : {}),
       ...(shichenBranchVi ? { shichenBranchVi } : {}),
       ...(napAmElementVi ? { napAmElementVi } : {}),
@@ -1345,6 +1555,11 @@ export function buildReadingEvidencePacket(
     topic,
     options?.baziEvaluatorOverrides ? { baziEvaluatorOverrides: options.baziEvaluatorOverrides } : undefined,
   );
+}
+
+function normalizeBacPhaiStarName(raw: string): string {
+  const trimmed = raw.trim();
+  return trimmed === 'Tả Phụ' ? 'Tả Phù' : trimmed;
 }
 
 function extractBacPhaiContext(
@@ -1377,24 +1592,25 @@ function extractBacPhaiContext(
     for (const branchFlights of sheet.outboundPhiTinhByBranch) {
       if (!Array.isArray(branchFlights)) continue;
       for (const f of branchFlights) {
+        const normTransform = normalizeSihuaTransformName(f.transform);
         if (
           typeof f.fromBranchIndex !== 'number' ||
           typeof f.fromPalaceName !== 'string' ||
-          typeof f.transform !== 'string' ||
+          !normTransform ||
           typeof f.starName !== 'string' ||
+          !f.starName.trim() ||
           typeof f.targetBranchIndex !== 'number' ||
           typeof f.targetBranchVi !== 'string' ||
           typeof f.targetPalaceName !== 'string'
         ) {
           continue;
         }
-        if (f.transform !== 'Hóa Lộc' && f.transform !== 'Hóa Kỵ' && !f.isSelfTransform) continue;
         outboundFlights.push({
           fromBranchIndex: f.fromBranchIndex,
           fromPalaceName: f.fromPalaceName,
           ...(typeof f.fromStemVi === 'string' ? { fromStemVi: f.fromStemVi } : {}),
-          transform: f.transform,
-          starName: f.starName,
+          transform: normTransform,
+          starName: normalizeBacPhaiStarName(f.starName),
           targetBranchIndex: f.targetBranchIndex,
           targetBranchVi: f.targetBranchVi,
           targetPalaceName: f.targetPalaceName,
@@ -1409,32 +1625,102 @@ function extractBacPhaiContext(
     }
   }
 
+  const palaceByBranch = new Map<number, BundlePalaceForEvidence>();
+  for (const p of palaces) palaceByBranch.set(p.branchIndex, p);
+
+  const resolveSelfTransformStar = (
+    palace: BundlePalaceForEvidence,
+    kind: 'ly_tam' | 'huong_tam',
+    normTransform: string,
+    explicitStar?: string | null,
+  ): string | undefined => {
+    if (typeof explicitStar === 'string' && explicitStar.trim()) {
+      return normalizeBacPhaiStarName(explicitStar);
+    }
+    if (kind === 'ly_tam') {
+      const viaFlight = outboundFlights.find(
+        (f) => f.fromBranchIndex === palace.branchIndex && f.isSelfTransform && f.transform === normTransform,
+      );
+      if (viaFlight?.starName) return normalizeBacPhaiStarName(viaFlight.starName);
+    } else {
+      const oppIdx = (palace.branchIndex + 6) % 12;
+      const viaFlight = outboundFlights.find(
+        (f) => f.fromBranchIndex === oppIdx && f.targetBranchIndex === palace.branchIndex && f.transform === normTransform,
+      );
+      if (viaFlight?.starName) return normalizeBacPhaiStarName(viaFlight.starName);
+    }
+    const sourcePalace = kind === 'ly_tam' ? palace : palaceByBranch.get((palace.branchIndex + 6) % 12);
+    const stem = typeof sourcePalace?.stemVi === 'string' ? sourcePalace.stemVi.trim() : undefined;
+    const tuple = stem ? NAM_PHAI_SIHUA_BY_STEM[stem] : undefined;
+    const tIdx = SIHUA_ORDER.indexOf(normTransform as (typeof SIHUA_ORDER)[number]);
+    if (tuple && tIdx >= 0) {
+      const candidate = tuple[tIdx];
+      if (
+        candidate &&
+        (palace.majorStars.some((s) => s.name === candidate) ||
+          palace.minorStars.some((s) => s.name === candidate))
+      ) {
+        return normalizeBacPhaiStarName(candidate);
+      }
+    }
+    return undefined;
+  };
+
   const selfTransforms: BacPhaiSelfTransformInput[] = [];
+  const seenSelf = new Set<string>();
+  const pushSelf = (entry: BacPhaiSelfTransformInput) => {
+    const key = `${entry.branchIndex}|${entry.kind}|${entry.transform}|${entry.starName ?? ''}`;
+    if (seenSelf.has(key)) return;
+    seenSelf.add(key);
+    selfTransforms.push(entry);
+  };
+
   for (const p of palaces) {
     if (p.palaceName === 'Tật Ách') continue;
     for (const st of p.selfTransforms ?? []) {
-      if (typeof st.transform !== 'string') continue;
-      selfTransforms.push({
+      const normTransform = normalizeSihuaTransformName(st.transform);
+      if (!normTransform) continue;
+      const starName = resolveSelfTransformStar(p, 'ly_tam', normTransform, st.starName);
+      pushSelf({
         branchIndex: p.branchIndex,
         branchVi: p.branchVi,
         palaceName: p.palaceName,
         kind: 'ly_tam',
-        transform: st.transform,
-        ...(typeof st.starName === 'string' ? { starName: st.starName } : {}),
+        transform: normTransform,
+        ...(starName ? { starName } : {}),
       });
     }
     for (const ct of p.centripetalTransforms ?? []) {
-      if (typeof ct.transform !== 'string') continue;
-      selfTransforms.push({
+      const normTransform = normalizeSihuaTransformName(ct.transform);
+      if (!normTransform) continue;
+      const starName = resolveSelfTransformStar(p, 'huong_tam', normTransform, ct.starName);
+      const oppPalace = palaceByBranch.get((p.branchIndex + 6) % 12);
+      const sourcePalaceName =
+        (typeof ct.sourcePalaceName === 'string' && ct.sourcePalaceName.trim()) ||
+        oppPalace?.palaceName;
+      pushSelf({
         branchIndex: p.branchIndex,
         branchVi: p.branchVi,
         palaceName: p.palaceName,
         kind: 'huong_tam',
-        transform: ct.transform,
-        ...(typeof ct.starName === 'string' ? { starName: ct.starName } : {}),
-        ...(typeof ct.sourcePalaceName === 'string' ? { sourcePalaceName: ct.sourcePalaceName } : {}),
+        transform: normTransform,
+        ...(starName ? { starName } : {}),
+        ...(sourcePalaceName ? { sourcePalaceName } : {}),
       });
     }
+  }
+  for (const f of outboundFlights) {
+    if (!f.isSelfTransform || f.fromPalaceName === 'Tật Ách') continue;
+    const p = palaceByBranch.get(f.fromBranchIndex);
+    if (!p) continue;
+    pushSelf({
+      branchIndex: p.branchIndex,
+      branchVi: p.branchVi,
+      palaceName: p.palaceName,
+      kind: 'ly_tam',
+      transform: f.transform,
+      starName: f.starName,
+    });
   }
 
   if (!laiNhanCung && outboundFlights.length === 0 && selfTransforms.length === 0) {
@@ -1474,9 +1760,14 @@ export function buildReadingDocumentForBundle(
   const hourCertaintyMode: HourCertaintyMode =
     options?.hourCertaintyMode ?? (hourKnown ? 'EXACT_TIME' : 'UNKNOWN');
 
+  const normalizedSilo = normalizeSilo(sheet?.silo);
   const rawStem = b.temporal?.pillars?.lunarYearPillar?.stemVi;
   const lunarYearStemVi =
     typeof rawStem === 'string' && VALID_HEAVENLY_STEMS.has(rawStem) ? rawStem : undefined;
+  const lunarYearBranchVi = extractLunarYearBranchVi(b);
+  const palacesForDoc = hourKnown
+    ? sanitizePalacesForSilo(palaces, normalizedSilo, lunarYearBranchVi)
+    : [];
   const lunarYearCanChiVi =
     typeof b.temporal?.pillars?.lunarYearPillar?.labelVi === 'string'
       ? b.temporal.pillars.lunarYearPillar.labelVi
@@ -1517,9 +1808,10 @@ export function buildReadingDocumentForBundle(
           luuNienPalaceBranch: isValidBranchIndex(rawAnnual.luuNienPalaceBranch)
             ? rawAnnual.luuNienPalaceBranch
             : null,
-          tieuHanPalaceBranch: isValidBranchIndex(rawAnnual.tieuHanPalaceBranch)
-            ? rawAnnual.tieuHanPalaceBranch
-            : null,
+          tieuHanPalaceBranch:
+            normalizedSilo !== 'bac-phai-phi-tinh' && isValidBranchIndex(rawAnnual.tieuHanPalaceBranch)
+              ? rawAnnual.tieuHanPalaceBranch
+              : null,
           activeDaiHanPalaceBranch: isValidBranchIndex(rawAnnual.activeDaiHanPalaceBranch)
             ? rawAnnual.activeDaiHanPalaceBranch
             : null,
@@ -1542,8 +1834,8 @@ export function buildReadingDocumentForBundle(
     };
   });
 
-  const timing = extractTimingContext(b, hourKnown, targetYear, palaces);
-  const palaceAgeByBranch = extractPalaceAgeByBranch(palaces, hourKnown);
+  const timing = extractTimingContext(b, hourKnown, targetYear, palacesForDoc);
+  const palaceAgeByBranch = extractPalaceAgeByBranch(palacesForDoc, hourKnown);
   const chapterEvidenceById = hourKnown
     ? buildChapterEvidenceMapForBundle(b, { targetYear, timing })
     : undefined;
@@ -1558,7 +1850,6 @@ export function buildReadingDocumentForBundle(
     ...(hourKnown && typeof sheet?.thanChu === 'string' ? { thanChu: sheet.thanChu } : {}),
   };
 
-  const normalizedSilo = normalizeSilo(sheet?.silo);
   const rawSiloRules =
     hourKnown && normalizedSilo !== 'nam-phai'
       ? (options?.siloMatchedRules ?? getServerSiloMatchedRules(bundle))
@@ -1576,7 +1867,7 @@ export function buildReadingDocumentForBundle(
     hourKnown,
     hourCertaintyMode,
     targetYear,
-    palacesByBranch: hourKnown ? palaces : [],
+    palacesByBranch: palacesForDoc,
     ...(hourKnown && typeof sheet?.menhBranch === 'number' ? { menhBranch: sheet.menhBranch } : {}),
     ...(hourKnown && typeof sheet?.thanBranch === 'number' ? { thanBranch: sheet.thanBranch } : {}),
     ...(typeof sheet?.cucNameVi === 'string' ? { cucNameVi: sheet.cucNameVi } : {}),

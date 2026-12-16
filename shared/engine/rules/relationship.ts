@@ -3,6 +3,8 @@
  * Strict DAG Invariant: imports ONLY Tier 0 + Tier 1 (0 cross-rule imports).
  */
 
+import { formatBrightnessVi } from '../helpers/palaceHelpers.js';
+
 // Phu Thê, II 14.13 and 14.14. Only direct placements establish these cases.
 export const relationshipCues: Readonly<Record<string, string>> = {
   'Kình Dương': 'dễ biến bất đồng thành tranh hơn thua khi cả hai muốn quyết ngay',
@@ -41,7 +43,10 @@ export function relationshipReading(p: {
     : 'Một lần bất đồng chưa đủ để đánh giá cả mối quan hệ.';
   const source = [
     seven && 'Thất Sát là chính tinh. Mục 14.13 phân biệt đơn thủ với đồng cung, kể cả khi sao sáng.',
-    direct.length && 'Sát tinh tại Phu Thê gồm ' + direct.map((s) => s.name + (s.brightness ? ' (' + s.brightness + ')' : '')).join(', ') +
+    direct.length && 'Sát tinh tại Phu Thê gồm ' + direct.map((s) => {
+      const br = formatBrightnessVi(s.brightness);
+      return s.name + (br ? ' (' + br + ')' : '');
+    }).join(', ') +
       '. Mục 14.14 vẫn lưu ý bất hòa khi có nhiều sao sáng. Đắc địa không biến sát tinh thành cát tinh.',
     'Đối chiếu Tử Vi Đẩu Số Tân Biên, phần II. Ví dụ ứng xử là diễn giải hiện đại.',
   ].filter(Boolean).join(' ');

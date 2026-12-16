@@ -151,7 +151,7 @@ const SINGLE_MAJOR_EXPANSION_RULES: readonly SingleMajorRuleSpec[] = [
     direction: 'undetermined',
     flipDetail: 'chỉ áp dụng khi Thái Dương đơn thủ tại Thìn (Vượng); khác với Tuất/Hợi (Hãm) và đổi hướng khi đồng cung Cự Môn, Thái Âm hoặc Thiên Lương',
     practicalCue: (b) => `Với Thái Dương (Vượng) tại Quan Lộc ${b}, khi năng lực bộc lộ sớm, việc chọn môi trường minh bạch tiêu chí đánh giá giúp giảm ma sát cạnh tranh và cảm giác gò bó.`,
-    meaning: 'Cấu trúc sao cho thấy năng lực dễ sớm bộc lộ đa diện nhưng hay gặp cạnh tranh đố kỵ hoặc cảm giác bó buộc vào đầu việc chưa đúng sở nguyện. Đây là điểm tham khảo, không ấn định hoàn cảnh làm việc.',
+    meaning: 'Cấu trúc sao cho thấy năng lực dễ sớm bộc lộ đa diện nhưng hay gặp cạnh tranh đố kỵ hoặc cảm giác bó buộc vào phần việc chưa hợp sở nguyện. Đây là điểm tham khảo, không ấn định hoàn cảnh làm việc.',
   },
   {
     palace: 'Quan Lộc',
@@ -235,7 +235,7 @@ const SINGLE_MAJOR_EXPANSION_RULES: readonly SingleMajorRuleSpec[] = [
     direction: 'undetermined',
     flipDetail: 'Thái Âm đơn thủ tại Tuất (Miếu) khác với Dậu/Hợi (Miếu) và nhóm Mão/Thìn/Tỵ (Hãm), cũng đổi khi có chính tinh khác đồng cung',
     practicalCue: (b) => `Với Thái Âm (Miếu) tại Quan Lộc ${b}, khi sớm được ghi nhận, việc chủ động thương lượng phạm vi công việc khớp định hướng giúp giảm cảm giác bị bó buộc.`,
-    meaning: 'Cấu trúc sao cho thấy dễ sớm được ghi nhận năng lực nhưng hay gặp đố kỵ hoặc cảm giác bị bó buộc vào đầu việc chưa khớp chí hướng. Đây là điểm lưu ý tham khảo, không phải định sẵn.',
+    meaning: 'Cấu trúc sao cho thấy dễ sớm được ghi nhận năng lực nhưng hay gặp đố kỵ hoặc cảm giác bị bó buộc vào phần việc chưa hợp chí hướng. Đây là điểm lưu ý tham khảo, không phải định sẵn.',
   },
   {
     palace: 'Quan Lộc',
@@ -599,7 +599,7 @@ function extractPhuTheTuViRules(
               : 'friction';
         const flipSpecific = isLiemSat
           ? 'chỉ áp dụng khi cả Liêm Trinh và Thất Sát cùng cư trực tiếp tại Sửu/Mùi (độ Đắc); đổi hướng nếu Thất Sát đơn thủ hoặc ở địa chi khác'
-          : `chỉ áp dụng khi đúng cặp ${first} – ${second} cùng cư trực tiếp tại chi ${palace.branchVi}; nếu tách thành đơn thủ, đổi chi hoặc đổi tổ hợp thì lời luận thay đổi`;
+          : `chỉ áp dụng khi đúng cặp ${first} – ${second} cùng cư trực tiếp tại ${palace.branchVi}; nếu tách thành đơn thủ, đổi cung hoặc đổi tổ hợp thì lời luận thay đổi`;
         const practicalByPair: Readonly<Partial<Record<string, string>>> = {
           'Tử Vi|Phá Quân': `Với Tử Vi – Phá Quân tại Phu Thê ${palace.branchVi}, nên thống nhất rõ phần việc mỗi người được tự quyết để hạn chế va chạm lặp lại.`,
           'Vũ Khúc|Tham Lang': `Với Vũ Khúc – Tham Lang tại Phu Thê ${palace.branchVi}, nên cho các khác biệt quan trọng thêm thời gian đối thoại trước khi chốt cam kết lớn.`,
@@ -960,7 +960,7 @@ function extractPhuTheTuViRules(
         flipConditionVi: buildFlipCondition(
           'chỉ xét khi Thái Tuế cư trực tiếp tại Phu Thê; một phụ tinh đơn lẻ đổi sắc thái mạnh theo chính tinh và các sao đồng cung',
         ),
-        meaningVi: 'Thế sao này lưu ý Thái Tuế tại Phu Thê có thể đi cùng xích mích trong gia đình. Một sao riêng không quyết định chất lượng hay kết cục quan hệ.',
+        meaningVi: 'Thái Tuế tọa thủ Phu Thê dễ gợi sắc thái nguyên tắc, đôi khi phát sinh va chạm quan điểm trong đời sống chung nếu thiếu sự nhường nhịn. Một phụ tinh đơn lẻ không quyết định chất lượng hay kết cục quan hệ.',
         direction: 'friction',
         status: 'matched',
         factIds: factIdsFor(['Thái Tuế']),
@@ -1020,7 +1020,7 @@ function extractPhuTheTuViRules(
       term: kyLabel,
       conditionVi: `Hóa Kỵ tại cung ${palace.branchVi}${kyHost.name !== 'Hóa Kỵ' ? ` (gắn với ${kyHost.name})` : ''}`,
       placementVi: describePalacePlacement(palace, ['Hóa Kỵ']),
-      flipConditionVi: `Điều kiện làm đổi lời luận: một biến hóa Hóa Kỵ riêng không quyết định kết cục quan hệ; tại chi ${palace.branchVi}${isDac ? ' (vị trí Đắc địa giúp dịu bớt phần va chạm)' : ''}, lời luận còn thay đổi mạnh theo chính tinh đồng cung, Tuần/Triệt và các sao hội hợp; không áp dụng khi sao chỉ chiếu từ đối cung, thiếu giờ sinh hoặc đổi phái.`,
+      flipConditionVi: `Điều kiện làm đổi lời luận: một biến hóa Hóa Kỵ riêng không quyết định kết cục quan hệ; ở vị trí ${palace.branchVi}${isDac ? ' (thế Đắc địa giúp dịu bớt phần va chạm)' : ''}, lời luận còn thay đổi mạnh theo chính tinh đồng cung, Tuần/Triệt và các sao hội hợp; không áp dụng khi sao chỉ chiếu từ đối cung, thiếu giờ sinh hoặc đổi phái.`,
       meaningVi: `${kyLabel} tại Phu Thê dễ gợi cảm giác bất đồng hoặc hiểu lầm trong sinh hoạt vợ chồng nếu thiếu đối thoại thẳng thắn. Một yếu tố đơn lẻ không quyết định chất lượng hay kết cục của mối quan hệ.`,
       direction: 'friction',
       status: 'matched',
@@ -1175,7 +1175,7 @@ function extractQuanLocTuViRules(
           palace: 'Quan Lộc',
           term: 'Vô Chính Diệu (Nhật – Nguyệt sáng chiếu, Tuần/Triệt án ngữ)',
           conditionVi: `Quan Lộc Vô Chính Diệu tại ${palace.branchVi}, có Thái Dương và Thái Âm cùng sáng (Miếu/Vượng/Đắc) xung/hợp chiếu cùng ${tuanTrietLabel} án ngữ`,
-          placementVi: `Cung Quan Lộc tại chi ${palace.branchVi}: cung Vô Chính Diệu (${borrowedPart}); có ${tuanTrietLabel} án ngữ và được ${nnPart}.`,
+          placementVi: `Cung Quan Lộc (${palace.branchVi}) thuộc thế Vô Chính Diệu (${borrowedPart}); có ${tuanTrietLabel} án ngữ và được ${nnPart}.`,
           flipConditionVi:
             'Điều kiện làm đổi lời luận: ngoại lệ thuận nổi bật này chỉ áp dụng khi Quan Lộc Vô Chính Diệu có đồng thời Thái Dương và Thái Âm đều sáng (Miếu/Vượng/Đắc) cư trực tiếp ở cung xung/hợp chiếu cùng Tuần/Triệt án ngữ; bỏ Tuần/Triệt thì chuyển về nhánh chỉ có Nhật–Nguyệt sáng chiếu; nếu Thái Dương hoặc Thái Âm rơi Hãm/không chiếu mà còn Tuần/Triệt thì chuyển sang nhánh biến động; thiếu cả hai điều kiện sẽ trở về diện Vô Chính Diệu thường và tạm dừng đọc có giải thích; cũng đổi khi cung có Kình Dương/Hóa Kỵ trực tiếp, thiếu giờ sinh hoặc đổi phái.',
           practicalCueVi: `Với Quan Lộc Vô Chính Diệu tại ${palace.branchVi} hội đủ Nhật–Nguyệt sáng chiếu và ${tuanTrietLabel}, có thể tận dụng thế mạnh tổ chức, điều phối nguồn lực theo từng giai đoạn rõ mốc thay vì bám một danh xưng cố định.`,
@@ -1195,7 +1195,7 @@ function extractQuanLocTuViRules(
           palace: 'Quan Lộc',
           term: 'Vô Chính Diệu (Nhật – Nguyệt sáng chiếu)',
           conditionVi: `Quan Lộc Vô Chính Diệu tại ${palace.branchVi}, được Thái Dương và Thái Âm cùng sáng (Miếu/Vượng/Đắc) xung/hợp chiếu`,
-          placementVi: `Cung Quan Lộc tại chi ${palace.branchVi}: cung Vô Chính Diệu (${borrowedPart}); được ${nnPart}.`,
+          placementVi: `Cung Quan Lộc (${palace.branchVi}) thuộc thế Vô Chính Diệu (${borrowedPart}); được ${nnPart}.`,
           flipConditionVi:
             'Điều kiện làm đổi lời luận: ngoại lệ thuận này chỉ áp dụng khi Quan Lộc Vô Chính Diệu được đồng thời Thái Dương và Thái Âm đều sáng (Miếu/Vượng/Đắc) cư trực tiếp ở cung xung/hợp chiếu; thêm Tuần/Triệt án ngữ sẽ nâng sang nhánh kết hợp; nếu một trong hai sao rơi Hãm hoặc không chiếu trực tiếp ở tam phương tứ chính sẽ trở về diện Vô Chính Diệu thường và tạm dừng đọc có giải thích; cũng đổi khi có Kình Dương/Hóa Kỵ trực tiếp, thiếu giờ sinh hoặc đổi phái.',
           practicalCueVi: `Với Quan Lộc Vô Chính Diệu tại ${palace.branchVi} được Nhật–Nguyệt sáng chiếu, có thể ưu tiên các vai trò quản trị, chính sách hoặc kinh tế cần tầm nhìn tổng hợp thay vì thu hẹp trong một lối đi đơn lẻ.`,
@@ -1215,7 +1215,7 @@ function extractQuanLocTuViRules(
           palace: 'Quan Lộc',
           term: 'Vô Chính Diệu (Tuần/Triệt án ngữ)',
           conditionVi: `Quan Lộc Vô Chính Diệu tại ${palace.branchVi}, có ${tuanTrietLabel} án ngữ`,
-          placementVi: `Cung Quan Lộc tại chi ${palace.branchVi}: cung Vô Chính Diệu (${borrowedPart}); có ${tuanTrietLabel} án ngữ.`,
+          placementVi: `Cung Quan Lộc (${palace.branchVi}) thuộc thế Vô Chính Diệu (${borrowedPart}); có ${tuanTrietLabel} án ngữ.`,
           flipConditionVi:
             'Điều kiện làm đổi lời luận: ngoại lệ này chỉ áp dụng khi Quan Lộc Vô Chính Diệu có Tuần hoặc Triệt án ngữ trực tiếp; thêm Thái Dương và Thái Âm cùng sáng (Miếu/Vượng/Đắc) xung/hợp chiếu sẽ chuyển sang nhánh thuận nổi bật hơn; bỏ Tuần/Triệt mà không có Nhật–Nguyệt cùng sáng chiếu sẽ trở về diện Vô Chính Diệu thường và tạm dừng đọc có giải thích; cũng đổi khi có Kình Dương/Hóa Kỵ trực tiếp, thiếu giờ sinh hoặc đổi phái.',
           practicalCueVi: `Với Quan Lộc Vô Chính Diệu tại ${palace.branchVi} có ${tuanTrietLabel}, khi có nhịp bật lên trong công việc, việc củng cố nền chuyên môn và quỹ dự phòng sớm giúp giảm rủi ro đảo chiều nhanh.`,
@@ -1517,7 +1517,7 @@ function extractQuanLocTuViRules(
         conditionVi: `${first} và ${second} đồng cung tại ${palace.branchVi}`,
         placementVi: describePalacePlacement(palace, [first, second]),
         flipConditionVi: buildFlipCondition(
-          `chỉ áp dụng khi đúng cặp ${first} – ${second} cùng cư trực tiếp tại chi ${palace.branchVi}; nếu tách thành đơn thủ hoặc đổi cung thì cách đọc khác đi`,
+          `chỉ áp dụng khi đúng cặp ${first} – ${second} cùng cư trực tiếp tại ${palace.branchVi}; nếu tách thành đơn thủ hoặc đổi cung thì cách đọc khác đi`,
         ),
         meaningVi: `${reading} Đây là cách đọc theo tổ hợp tại cung Quan Lộc, không dự báo chắc chắn kết quả nghề nghiệp.`,
         direction,
@@ -1638,7 +1638,7 @@ function extractQuanLocTuViRules(
     } else if (!isLiemThamTyHoi) {
       const isDac = HOA_KY_DAC_BRANCHES.has(palace.branchVi);
       const dacNote = isDac
-        ? ` Tại chi ${palace.branchVi}, ${kyLabel} ở vị trí Đắc địa nên mức trở ngại dịu hơn so với các chi khác.`
+        ? ` Ở vị trí ${palace.branchVi}, ${kyLabel} ở thế Đắc địa nên mức trở ngại dịu hơn so với các cung khác.`
         : '';
       pushRule({
         ruleId: `TB-II.8.19-hoa-ky-${slugifyId(palace.branchVi)}`,
@@ -1652,7 +1652,7 @@ function extractQuanLocTuViRules(
         placementVi: describePalacePlacement(palace, ['Hóa Kỵ']),
         flipConditionVi:
           'Điều kiện làm đổi lời luận: nếu Hóa Kỵ đóng tại Sửu/Mùi cùng Thái Dương và Thái Âm đồng cung thì đổi hẳn sang cách đọc thuận; nếu đóng tại Tỵ/Hợi cùng Liêm Trinh – Tham Lang thì có cơ chế chế giảm; ngoài ra, nếu cung gặp Tuần hoặc Triệt, Hóa Kỵ chỉ đến từ cung đối chiếu, thiếu giờ sinh hoặc đổi phái thì không giữ nguyên cách đọc này.',
-        practicalCueVi: `Với ${kyLabel} tại Quan Lộc ${palace.branchVi}, khi làm việc nhóm hoặc chốt trách nhiệm nên ghi rõ phạm vi và mốc bàn giao để hạn chế hiểu lầm lặp lại.`,
+        practicalCueVi: `Với ${kyLabel} tại Quan Lộc (${palace.branchVi}), khi phối hợp cộng tác hoặc nhận trọng trách nên phân định rành mạch phạm vi đảm nhiệm và mốc đối chiếu để tránh hiểu lầm lặp lại.`,
         meaningVi: `${kyLabel} tại Quan Lộc dễ tạo áp lực phiền lòng hoặc trắc trở trong phối hợp công việc.${dacNote} Một yếu tố đơn lẻ không quyết định toàn bộ sự nghiệp.`,
         direction: 'friction',
         status: 'matched',
@@ -1894,8 +1894,13 @@ function buildDistinctOpenShiftVi(
   baziState: SystemEvidenceState,
   baziEval: BaziTopicEval,
   tuviAnchor: string,
+  silo: 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh' = 'nam-phai',
 ): { comparisonSummaryVi: string; practicalShiftVi: string } {
-  const copy = TOPIC_CROSSCHECK_COPY[topic];
+  const baseCopy = TOPIC_CROSSCHECK_COPY[topic];
+  const copy =
+    topic === 'theo-nam' && silo === 'bac-phai-phi-tinh'
+      ? { ...baseCopy, tuviScopeVi: 'trục Đại Vận – Lưu Niên' }
+      : baseCopy;
   const baziAnchor = formatBaziAnchorCompact(baziEval.anchorVi);
 
   // Case 0: Bát Tự evidence is unavailable (`pendingSourceAudit` or missing source/pillars).
@@ -2032,7 +2037,7 @@ function buildDistinctOpenShiftVi(
         ? `Nuôi dưỡng điểm đồng điệu sẵn có từ ${tuviAnchor}, kết hợp quan sát thực tế tương tác đôi bên theo chuyển vận Bát Tự.`
         : `Chủ động đặt quy ước trao đổi thẳng thắn để hóa giải ma sát tại ${tuviAnchor}, giữ nguyên sự thận trọng đã nêu từ bố cục cung này.`,
       'theo-nam': isTuViSteady
-        ? `Tận dụng nhịp thuận của ${tuviAnchor} cho các đầu việc trọng tâm và bám sát nhịp chuyển thời điểm của lưu niên Bát Tự.`
+        ? `Tận dụng nhịp thuận của ${tuviAnchor} cho những mục tiêu trọng tâm và bám sát nhịp chuyển thời điểm của lưu niên Bát Tự.`
         : `Co gọn hạng mục rủi ro trong phạm vi ${tuviAnchor} và rà kỹ thời điểm triển khai theo lưu niên Bát Tự.`,
     };
     return { comparisonSummaryVi, practicalShiftVi: shiftByTopic[topic] };
@@ -2086,8 +2091,13 @@ function synthesizeTopicCrossCheck(
   hasTuViRules = true,
   targetYear?: number,
   tuviRules: readonly EvidenceMatchedRule[] = [],
+  silo: 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh' = 'nam-phai',
 ): EvidenceCrossCheck {
-  const copy = TOPIC_CROSSCHECK_COPY[topic];
+  const baseCopy = TOPIC_CROSSCHECK_COPY[topic];
+  const copy =
+    topic === 'theo-nam' && silo === 'bac-phai-phi-tinh'
+      ? { ...baseCopy, tuviScopeVi: 'trục Đại Vận – Lưu Niên' }
+      : baseCopy;
   const scopePrepVi =
     topic === 'theo-nam' && Number.isInteger(targetYear)
       ? `trong vận trình năm ${targetYear}`
@@ -2103,6 +2113,7 @@ function synthesizeTopicCrossCheck(
       baziState,
       baziEval,
       tuviAnchor,
+      silo,
     );
     return {
       verdict: 'thieu_can_cu',
@@ -2125,6 +2136,7 @@ function synthesizeTopicCrossCheck(
       baziState,
       baziEval,
       tuviAnchor,
+      silo,
     );
     return {
       verdict: 'thieu_can_cu',
@@ -2203,9 +2215,62 @@ function describeTuViAnchor(palace: TopicPalaceInput, rules: readonly EvidenceMa
   const starNames = palace.majorStars.length > 0
     ? palace.majorStars.map((s) => s.name).join(' – ')
     : [...new Set(rules.filter((r) => r.system === 'tuvi-nam-phai').map((r) => r.term))].join(', ');
-  return starNames
-    ? `cung ${palace.palaceName} tại chi ${palace.branchVi} (${starNames})`
-    : `cung ${palace.palaceName} tại chi ${palace.branchVi}`;
+  if (!starNames) return `cung ${palace.palaceName} ở ${palace.branchVi}`;
+  return starNames.includes('(')
+    ? `cung ${palace.palaceName} ở ${palace.branchVi} với ${starNames}`
+    : `cung ${palace.palaceName} ở ${palace.branchVi} (${starNames})`;
+}
+
+const TAN_BIEN_BRANCHES_VI = [
+  'Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi',
+] as const;
+
+/**
+ * Tân Biên §8.29 canonical Phá Toái placement from lunar birth year branch:
+ * - Tý(0)/Mão(3)/Ngọ(6)/Dậu(9) -> Tỵ (5)
+ * - Sửu(1)/Thìn(4)/Mùi(7)/Tuất(10) -> Sửu (1)
+ * - Dần(2)/Tỵ(5)/Thân(8)/Hợi(11) -> Dậu (9)
+ */
+function getTanBienPhaToaiBranchIndex(lunarYearBranchVi: string | undefined): number | undefined {
+  if (!lunarYearBranchVi) return undefined;
+  const idx = TAN_BIEN_BRANCHES_VI.indexOf(
+    lunarYearBranchVi.trim() as (typeof TAN_BIEN_BRANCHES_VI)[number],
+  );
+  if (idx < 0) return undefined;
+  return ([5, 1, 9] as const)[idx % 3];
+}
+
+function normalizeNamPhaiPhaToaiPalaces(
+  palaces: readonly TopicPalaceInput[],
+  lunarYearBranchVi: string | undefined,
+): readonly TopicPalaceInput[] {
+  const expectedIdx = getTanBienPhaToaiBranchIndex(lunarYearBranchVi);
+  if (expectedIdx === undefined) return palaces;
+  let existingStar: TopicPalaceInput['minorStars'][number] | undefined;
+  let alreadyCorrect = false;
+  let hasMisplaced = false;
+  for (const p of palaces) {
+    const found = p.minorStars.find((s) => s.name === 'Phá Toái');
+    if (found) {
+      existingStar = found;
+      if (p.branchIndex === expectedIdx) alreadyCorrect = true;
+      else hasMisplaced = true;
+    }
+  }
+  if (!existingStar || (alreadyCorrect && !hasMisplaced)) return palaces;
+  return palaces.map((p) => {
+    const filtered = p.minorStars.filter((s) => s.name !== 'Phá Toái');
+    if (p.branchIndex === expectedIdx) {
+      return { ...p, minorStars: [...filtered, existingStar!] };
+    }
+    return filtered.length !== p.minorStars.length ? { ...p, minorStars: filtered } : p;
+  });
+}
+
+function formatSiloDisplayNameVi(silo: 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh'): string {
+  if (silo === 'toan-thu') return 'Tử Vi Đẩu Số Toàn Thư';
+  if (silo === 'bac-phai-phi-tinh') return 'Bắc Phái Phi Tinh Tứ Hóa';
+  return 'Nam Phái';
 }
 
 interface TopicMetaConfig {
@@ -2330,9 +2395,19 @@ function sanitizeConsumerRuleText(raw: string): string {
     .replace(/\bNguồn nhấn vào\s+/g, 'Điểm nhấn của thế sao nằm ở ')
     .replace(/\bNguồn nhấn\s+/g, 'Điểm nhấn của thế sao là ')
     .replace(/\bNguồn xem\s+/g, 'Thế sao xem ')
+    .replace(/\bNguồn gắn\s+/g, 'Thế sao gắn ')
+    .replace(/\bNguồn nhắc\s+/g, 'Thế sao nhắc ')
+    .replace(/\bNguồn bàn\s+/g, 'Thế sao bàn ')
+    .replace(/\bNguồn liên hệ\s+/g, 'Thế sao liên hệ ')
     .replace(/\bnguồn ghi nhận\s+/g, 'thế sao mở ra ')
     .replace(/\bnguồn đánh giá\s+/g, 'bố cục cho thấy ')
     .replace(/\bnguồn mô tả\s+/g, 'thế sao khắc họa ')
+    .replace(/\(\s*Bất\s*\)/g, '(Bất đắc địa)')
+    .replace(/\(\s*Lợi\s*\)/g, '(Lợi địa)')
+    .replace(
+      /(tại\s+cung\s+[^\n.,;:()]{2,22})\s+tại\s+(?:chi\s+)?(Tý|Sửu|Dần|Mão|Thìn|Tỵ|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi)(?![\p{L}\p{N}])/giu,
+      '$1 ($2)',
+    )
     .replace(/\s+\./g, '.')
     .replace(/\s+,/g, ',')
     .replace(/  +/g, ' ')
@@ -2422,9 +2497,27 @@ export function buildTopicEvidencePacketCore(
   let tuviAbstentionReasonVi: string | undefined;
   let tuviAnchor = palaceName as string;
 
-  // 2. Collect topic palaces + enforce Nam Phái silo gate before matching Tân Biên rules
+  // 2. Normalize Phá Toái per Tân Biên §8.29 for Nam Phái before collecting/matching rules
+  const effectivePalaces =
+    chart.silo === 'nam-phai'
+      ? normalizeNamPhaiPhaToaiPalaces(chart.palacesByBranch, chart.lunarYearBranchVi)
+      : chart.palacesByBranch;
+  const effectiveChart: TopicChartInput =
+    effectivePalaces === chart.palacesByBranch
+      ? chart
+      : { ...chart, palacesByBranch: effectivePalaces };
+  const expectedPhaToaiBranchIdx =
+    chart.silo === 'nam-phai' ? getTanBienPhaToaiBranchIndex(chart.lunarYearBranchVi) : undefined;
+  const expectedPhaToaiBranchVi =
+    expectedPhaToaiBranchIdx !== undefined ? TAN_BIEN_BRANCHES_VI[expectedPhaToaiBranchIdx] : undefined;
+  const siloLabelVi = formatSiloDisplayNameVi(chart.silo);
+  if (topic === 'theo-nam' && chart.silo === 'bac-phai-phi-tinh') {
+    tuviAnchor = 'trục Đại Vận – Lưu Niên';
+  }
+
+  // 2b. Collect topic palaces + enforce Nam Phái silo gate before matching Tân Biên rules
   if (topic === 'phu-the' || topic === 'nghe-nghiep') {
-    const palace = chart.palacesByBranch.find((p) => p.palaceName === palaceName);
+    const palace = effectiveChart.palacesByBranch.find((p) => p.palaceName === palaceName);
     if (!palace) {
       const abstentionReasonVi = `Chưa có dữ kiện cung ${palaceName} trong lá số nên không đủ căn cứ luận ${topicLabelVi}.`;
       focusPalaces = [palaceName];
@@ -2445,8 +2538,8 @@ export function buildTopicEvidencePacketCore(
       const { facts: palaceFacts, palaceFactId, factIdByStarName, hoaKyFactId } = collectPalaceFacts(palace);
       focusPalaces = [palaceName];
 
-      if (chart.silo !== 'nam-phai') {
-        const abstentionReasonVi = `Hệ thống đối chiếu Nam Phái không áp dụng cho cung ${palaceName} khi lá số đang đặt ở hệ phái ${chart.silo}; giữ nguyên phần luận Bát Tự độc lập.`;
+      if (effectiveChart.silo !== 'nam-phai') {
+        const abstentionReasonVi = `Hệ thống đối chiếu Nam Phái không áp dụng cho cung ${palaceName} khi lá số đang đặt ở hệ phái ${siloLabelVi}; giữ nguyên phần luận Bát Tự độc lập.`;
         tuviFacts = palaceFacts;
         tuviRules = [];
         preBlockers = [
@@ -2462,13 +2555,13 @@ export function buildTopicEvidencePacketCore(
         tuviAbstentionReasonVi = abstentionReasonVi;
       } else {
         const extracted = topic === 'nghe-nghiep'
-          ? extractQuanLocTuViRules(palace, chart.palacesByBranch, palaceFactId, factIdByStarName, hoaKyFactId, chart.thanBranch)
-          : extractPhuTheTuViRules(palace, chart.palacesByBranch, palaceFactId, factIdByStarName, hoaKyFactId);
+          ? extractQuanLocTuViRules(palace, effectiveChart.palacesByBranch, palaceFactId, factIdByStarName, hoaKyFactId, effectiveChart.thanBranch)
+          : extractPhuTheTuViRules(palace, effectiveChart.palacesByBranch, palaceFactId, factIdByStarName, hoaKyFactId);
         tuviFacts = [...palaceFacts, ...extracted.extraFacts];
         tuviRules = extracted.rules;
         extraAllowedSourceIds = extracted.extraAllowedSourceIds;
         if (tuviRules.length === 0) {
-          const built = buildCleanPalaceBlockers(palace, abstentionTopicLabel, chart.palacesByBranch);
+          const built = buildCleanPalaceBlockers(palace, abstentionTopicLabel, effectiveChart.palacesByBranch);
           preBlockers = built.blockers;
           tuviAbstentionReasonVi = built.abstentionReasonVi;
         } else {
@@ -2480,16 +2573,20 @@ export function buildTopicEvidencePacketCore(
     // Expanded topics: 'ban-than', 'tai-dien', 'theo-nam'
     const extracted =
       topic === 'ban-than'
-        ? extractBanThanEvidence(chart, EXPANDED_TOPIC_HELPER_KIT)
+        ? extractBanThanEvidence(effectiveChart, EXPANDED_TOPIC_HELPER_KIT)
         : topic === 'tai-dien'
-          ? extractTaiDienEvidence(chart, EXPANDED_TOPIC_HELPER_KIT)
-          : extractTheoNamEvidence(chart, EXPANDED_TOPIC_HELPER_KIT);
+          ? extractTaiDienEvidence(effectiveChart, EXPANDED_TOPIC_HELPER_KIT)
+          : extractTheoNamEvidence(effectiveChart, EXPANDED_TOPIC_HELPER_KIT);
 
     tuviFacts = extracted.facts;
     focusPalaces = extracted.focusPalaces;
 
-    if (chart.silo !== 'nam-phai') {
-      const abstentionReasonVi = `Hệ thống đối chiếu Nam Phái không áp dụng cho ${palaceName} khi lá số đang đặt ở hệ phái ${chart.silo}; giữ nguyên phần luận Bát Tự độc lập.`;
+    if (effectiveChart.silo !== 'nam-phai') {
+      const scopeNameVi =
+        topic === 'theo-nam' && effectiveChart.silo === 'bac-phai-phi-tinh'
+          ? 'trục Đại Vận – Lưu Niên'
+          : palaceName;
+      const abstentionReasonVi = `Hệ thống đối chiếu Nam Phái không áp dụng cho ${scopeNameVi} khi lá số đang đặt ở hệ phái ${siloLabelVi}; giữ nguyên phần luận Bát Tự độc lập.`;
       tuviRules = [];
       preBlockers = [
         {
@@ -2502,6 +2599,9 @@ export function buildTopicEvidencePacketCore(
         },
       ];
       tuviAbstentionReasonVi = abstentionReasonVi;
+      if (extracted.tuviAnchorVi) {
+        tuviAnchor = extracted.tuviAnchorVi;
+      }
     } else {
       tuviRules = extracted.rules;
       preBlockers = extracted.blockers;
@@ -2509,6 +2609,15 @@ export function buildTopicEvidencePacketCore(
       tuviAbstentionReasonVi = extracted.abstentionReasonVi;
       tuviAnchor = extracted.tuviAnchorVi;
     }
+  }
+
+  // Belt-and-suspenders DQ1 guard: drop any Nam Phái Phá Toái rule firing on a palace whose branch != Tân Biên §8.29
+  if (expectedPhaToaiBranchVi) {
+    tuviRules = tuviRules.filter((r) => {
+      if (!/phá toái|pha-toai/i.test(`${r.ruleId} ${r.term}`)) return true;
+      const rulePalace = effectivePalaces.find((p) => p.palaceName === r.palace);
+      return !rulePalace || rulePalace.branchVi === expectedPhaToaiBranchVi;
+    });
   }
 
   tuviRules = tuviRules.map(sanitizeTuViRuleProse);
@@ -2559,6 +2668,7 @@ export function buildTopicEvidencePacketCore(
       hasMatchedTuViRule,
       annualTargetYear,
       tuviRules,
+      chart.silo,
     );
 
     if (topic === 'ban-than' || topic === 'theo-nam') {

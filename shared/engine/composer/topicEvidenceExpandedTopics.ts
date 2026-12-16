@@ -70,6 +70,7 @@ export interface TopicChartInput {
   readonly menhBranch?: number | undefined;
   readonly thanBranch?: number | undefined;
   readonly lunarYearStemVi?: string | undefined;
+  readonly lunarYearBranchVi?: string | undefined;
   readonly lunarSeasonVi?: 'Xuân' | 'Hạ' | 'Thu' | 'Đông' | undefined;
   readonly shichenBranchVi?: string | undefined;
   readonly napAmElementVi?: 'Kim' | 'Mộc' | 'Thủy' | 'Hỏa' | 'Thổ' | undefined;
@@ -198,12 +199,19 @@ export function evaluateVcdPalaceStructure(
   const isVcd = palace.voChinhDieu || directMajors.length === 0;
   const oppIdx = (palace.branchIndex + 6) % 12;
   const oppPalace = palacesByBranch.find((p) => p.branchIndex === oppIdx);
+  const normalizeBr = (raw: string | null | undefined): string | undefined => {
+    const br = formatBr(raw);
+    if (!br) return undefined;
+    if (br === 'Bất' || br === 'Bất đắc') return 'Bất đắc địa';
+    if (br === 'Lợi') return 'Lợi địa';
+    return br;
+  };
   const rawBorrowed = palace.borrowedMajorStars;
   const borrowedMajorStars: VcdBorrowedStarEval[] = rawBorrowed
     .filter((s) => MAJOR_STAR_SET.has(s.name))
     .map((s) => ({
       name: s.name,
-      brightnessVi: formatBr(s.brightness),
+      brightnessVi: normalizeBr(s.brightness),
       sihuaTransform: s.sihuaTransform ?? null,
       isBorrowed: true as const,
       sourcePalaceName: oppPalace?.palaceName,
@@ -360,7 +368,13 @@ function summarizeAnchor(
     const matchedInPalace = rules.filter((r) => r.system === 'tuvi-nam-phai' && r.palace === p.palaceName);
     if (matchedInPalace.length === 0) continue;
     const terms = [...new Set(matchedInPalace.map((r) => r.term))].join(', ');
-    parts.push(`cung ${p.palaceName} tại chi ${p.branchVi}${terms ? ` (${terms})` : ''}`);
+    if (!terms) {
+      parts.push(`cung ${p.palaceName} ở ${p.branchVi}`);
+    } else if (terms.includes('(')) {
+      parts.push(`cung ${p.palaceName} ở ${p.branchVi} với ${terms}`);
+    } else {
+      parts.push(`cung ${p.palaceName} ở ${p.branchVi} (${terms})`);
+    }
   }
   return parts.length > 0 ? parts.join(' và ') : fallbackLabel;
 }
@@ -512,7 +526,7 @@ export function extractBanThanEvidence(
         system: 'tuvi-nam-phai',
         palace: 'Mệnh',
         blockerCode: 'thien_hinh',
-        reasonVi: `Cung Mệnh tại chi ${menh.branchVi} có Thiên Hình đồng cung nên nhánh luận đơn lẻ này không áp dụng.`,
+        reasonVi: `Cung Mệnh (${menh.branchVi}) có Thiên Hình đồng cung nên nhánh luận đơn lẻ này không áp dụng.`,
         status: 'blocked',
       });
     } else {
@@ -573,9 +587,9 @@ export function extractBanThanEvidence(
         const brVi = kit.formatBrightnessVi(ts.brightness);
         if (BRIGHT_RAW.has(brRaw)) {
           const posture = ['Dần', 'Thân'].includes(menh.branchVi)
-            ? ` (tại chi ${menh.branchVi} xếp thế Triều Đẩu)`
+            ? ` (ở vị trí ${menh.branchVi}, xếp thế Triều Đẩu)`
             : ['Tý', 'Ngọ'].includes(menh.branchVi)
-              ? ` (tại chi ${menh.branchVi} xếp thế Ngưỡng Đẩu)`
+              ? ` (ở vị trí ${menh.branchVi}, xếp thế Ngưỡng Đẩu)`
               : '';
           pushSource('TB-II.4.1.1');
           pushSource('TB-II.3.13');
@@ -624,8 +638,8 @@ export function extractBanThanEvidence(
             ),
             ...(thanCue ? { practicalCueVi: thanCue } : {}),
             meaningVi: isAtTanMaoDau
-              ? `Thế sao này lưu ý Thất Sát ở vị trí Hãm thường nhiều vất vả, nhưng riêng tại chi ${menh.branchVi} với tuổi can ${lunarStem} (nhóm can Ất hoặc Tân) thì có yếu tố ứng hợp giúp giảm bớt phần bất lợi so với các can tuổi khác. Đây là diễn ý có điều kiện, không dự báo biến cố hay tuổi thọ.`
-              : 'Thế sao này lưu ý Thất Sát ở vị trí Hãm dễ tạo cảm giác vất vả, thiếu điểm tựa ổn định và phải tự xoay xở nhiều hơn so với các vị trí sáng. Đây là diễn ý tham khảo, không suy diễn tai họa hay số phận cố định.',
+              ? `Thất Sát ở vị trí Hãm thường nhiều vất vả, nhưng riêng ở vị trí ${menh.branchVi} với tuổi can ${lunarStem} (nhóm can Ất hoặc Tân) thì có yếu tố ứng hợp giúp giảm bớt phần bất lợi so với các can tuổi khác. Đây là diễn ý có điều kiện, không dự báo biến cố hay tuổi thọ.`
+              : 'Thất Sát ở vị trí Hãm dễ tạo cảm giác vất vả, thiếu điểm tựa ổn định và phải tự xoay xở nhiều hơn so với các vị trí sáng. Đây là diễn ý tham khảo, không suy diễn tai họa hay số phận cố định.',
             direction: isAtTanMaoDau ? 'undetermined' : 'friction',
             status: 'matched',
             factIds: factIdsForStars(
@@ -900,7 +914,7 @@ export function extractBanThanEvidence(
           const extraFlip =
             first === 'Thái Dương' && second === 'Thái Âm'
               ? `chỉ áp dụng khi cặp Thái Dương – Thái Âm cư trực tiếp tại ${pd.branchVi} mà không có Hóa Kỵ; nếu thêm Hóa Kỵ đồng cung tại Sửu/Mùi thì chuyển sang ngoại lệ thuận`
-              : `chỉ áp dụng khi đúng cặp ${first} – ${second} cùng cư trực tiếp tại chi ${pd.branchVi}; nếu tách thành đơn thủ hoặc đổi cung thì cách đọc khác đi`;
+              : `chỉ áp dụng khi đúng cặp ${first} – ${second} cùng cư trực tiếp tại ${pd.branchVi}; nếu tách thành đơn thủ hoặc đổi cung thì cách đọc khác đi`;
           pushRule({
             ruleId: `TB-II.${section}-${kit.slugifyId(first)}-${kit.slugifyId(second)}-phuc-duc`,
             system: 'tuvi-nam-phai',
@@ -984,7 +998,7 @@ export function extractBanThanEvidence(
         } else {
           const kyLabel = formatHoaKySubject(kyStar);
           const dacNote = HOA_KY_DAC_BRANCHES.has(pd.branchVi)
-            ? ` Tại chi ${pd.branchVi}, ${kyLabel} ở vị trí Đắc địa nên mức trở ngại dịu hơn so với các chi khác.`
+            ? ` Ở vị trí ${pd.branchVi}, ${kyLabel} ở thế Đắc địa nên mức trở ngại dịu hơn so với các cung khác.`
             : '';
           pushSource('TB-II.3.26');
           pushRule({
@@ -1223,7 +1237,7 @@ export function extractTaiDienEvidence(
       palace: 'Điền Trạch',
       term: 'Tuần và Triệt',
       conditionVi: `Đồng thời có cả Tuần Trung và Triệt Lộ tại Điền Trạch ${dienTrach.branchVi}`,
-      placementVi: `Cung Điền Trạch tại chi ${dienTrach.branchVi}: có cả Tuần Trung và Triệt Lộ cùng án ngữ.`,
+      placementVi: `Cung Điền Trạch (${dienTrach.branchVi}) có cả Tuần Trung và Triệt Lộ cùng án ngữ.`,
       flipConditionVi:
         'Điều kiện làm đổi lời luận: chỉ áp dụng khi đồng thời có cả Tuần Trung và Triệt Lộ tại Điền Trạch; nếu chỉ có một trong hai, thiếu giờ sinh hoặc đổi phái thì không áp dụng nhánh này.',
       meaningVi:
@@ -1467,7 +1481,7 @@ export function extractTaiDienEvidence(
             conditionVi: `${first} và ${second} đồng cung tại Tài Bạch ${taiBach.branchVi}`,
             placementVi: kit.describePalacePlacement(taiBach, [first, second]),
             flipConditionVi: kit.buildFlipCondition(
-              `chỉ áp dụng khi đúng cặp ${first} – ${second} cùng cư trực tiếp tại chi ${taiBach.branchVi}; nếu tách thành đơn thủ hoặc đổi cung thì cách đọc khác đi`,
+              `chỉ áp dụng khi đúng cặp ${first} – ${second} cùng cư trực tiếp tại ${taiBach.branchVi}; nếu tách thành đơn thủ hoặc đổi cung thì cách đọc khác đi`,
             ),
             meaningVi: `${reading} Đây là diễn ý theo tổ hợp tại cung Tài Bạch, không bảo đảm kết quả tài chính.`,
             direction: TAI_BACH_PAIR_DIRECTION[`${first}|${second}`] ?? 'undetermined',
@@ -1502,7 +1516,7 @@ export function extractTaiDienEvidence(
       } else {
         const kyLabel = formatHoaKySubject(tbKy);
         const dacNote = HOA_KY_DAC_BRANCHES.has(taiBach.branchVi)
-          ? ` Tại chi ${taiBach.branchVi}, ${kyLabel} ở vị trí Đắc địa nên mức thất thoát đỡ gắt hơn các chi khác.`
+          ? ` Ở vị trí ${taiBach.branchVi}, ${kyLabel} ở thế Đắc địa nên mức thất thoát đỡ gắt hơn các cung khác.`
           : '';
         const hasDispute = hasResident(taiBach, 'Thái Tuế') && hasResident(taiBach, 'Đà La');
         const disputeNote = hasDispute
@@ -1740,7 +1754,7 @@ export function extractTaiDienEvidence(
             conditionVi: `${first} và ${second} đồng cung tại Điền Trạch ${dienTrach.branchVi}`,
             placementVi: kit.describePalacePlacement(dienTrach, [first, second]),
             flipConditionVi: kit.buildFlipCondition(
-              `chỉ áp dụng khi đúng cặp ${first} – ${second} cùng cư trực tiếp tại chi ${dienTrach.branchVi}; nếu tách thành đơn thủ hoặc đổi cung thì cách đọc khác đi`,
+              `chỉ áp dụng khi đúng cặp ${first} – ${second} cùng cư trực tiếp tại ${dienTrach.branchVi}; nếu tách thành đơn thủ hoặc đổi cung thì cách đọc khác đi`,
             ),
             meaningVi: `${reading} Đây là diễn ý theo tổ hợp tại cung Điền Trạch, không dự đoán sở hữu nhà đất.`,
             direction: DIEN_TRACH_PAIR_DIRECTION[`${first}|${second}`] ?? 'undetermined',
@@ -1954,6 +1968,34 @@ export function extractTheoNamEvidence(
       ? palaces.find((p) => p.branchIndex === annual.tieuHanPalaceBranch)
       : undefined;
 
+  if (chart.silo === 'bac-phai-phi-tinh') {
+    const luuNienBp =
+      annual && annual.luuNienPalaceBranch != null
+        ? palaces.find((p) => p.branchIndex === annual.luuNienPalaceBranch)
+        : undefined;
+    const bpFacts: EvidenceFact[] = [];
+    const bpFocus: string[] = [];
+    if (decade) {
+      bpFacts.push(...kit.collectPalaceFacts(decade).facts);
+      bpFocus.push(decade.palaceName);
+    }
+    if (luuNienBp && (!decade || luuNienBp.branchIndex !== decade.branchIndex)) {
+      bpFacts.push(...kit.collectPalaceFacts(luuNienBp).facts);
+      bpFocus.push(luuNienBp.palaceName);
+    }
+    const anchorParts: string[] = [];
+    if (decade) anchorParts.push(`Đại Vận ${decade.palaceName} (${decade.branchVi})`);
+    if (luuNienBp) anchorParts.push(`Lưu Niên ${luuNienBp.palaceName} (${luuNienBp.branchVi})`);
+    return {
+      facts: bpFacts,
+      focusPalaces: bpFocus,
+      rules: [],
+      blockers: [],
+      extraAllowedSourceIds: [],
+      tuviAnchorVi: anchorParts.length > 0 ? `trục ${anchorParts.join(' – ')}` : 'trục Đại Vận – Lưu Niên',
+    };
+  }
+
   if (!annual || !Number.isInteger(annual.targetYear) || !decade || !minor) {
     const abstentionReasonVi =
       'Chưa đủ dữ liệu Đại hạn và Tiểu hạn để phân tích vận trình năm trên lá số này.';
@@ -2051,7 +2093,7 @@ export function extractTheoNamEvidence(
       kind: 'annual_scope',
       palace: target.palaceName,
       branchVi: target.branchVi,
-      summaryVi: `Cung ${target.palaceName} tại chi ${target.branchVi} thuộc trục đối chiếu vận hạn năm ${annual.targetYear}.`,
+      summaryVi: `Cung ${target.palaceName} (${target.branchVi}) thuộc trục đối chiếu vận hạn năm ${annual.targetYear}.`,
     });
     pushScopeFactId(fid);
   };
@@ -2114,8 +2156,8 @@ export function extractTheoNamEvidence(
       ? `Năm ${annual.targetYear}: Đại hạn và Tiểu hạn cùng nhập cung ${minor.palaceName} (${minor.branchVi})${luuNienTag}`
       : `Năm ${annual.targetYear}: Đại hạn nhập ${decade.palaceName} (${decade.branchVi}), Tiểu hạn nhập ${minor.palaceName} (${minor.branchVi})${luuNienTag}`,
     placementVi: sameBranch
-      ? `Năm ${annual.targetYear}, Đại hạn và Tiểu hạn cùng nhập cung ${minor.palaceName} tại chi ${minor.branchVi}${luuNienTag}.`
-      : `Năm ${annual.targetYear}, Đại hạn nhập cung ${decade.palaceName} tại chi ${decade.branchVi}; Tiểu hạn nhập cung ${minor.palaceName} tại chi ${minor.branchVi}${luuNienTag}.`,
+      ? `Năm ${annual.targetYear}, Đại hạn và Tiểu hạn cùng nhập cung ${minor.palaceName} (${minor.branchVi})${luuNienTag}.`
+      : `Năm ${annual.targetYear}, Đại hạn nhập cung ${decade.palaceName} (${decade.branchVi}); Tiểu hạn nhập cung ${minor.palaceName} (${minor.branchVi})${luuNienTag}.`,
     flipConditionVi:
       'Điều kiện làm đổi lời luận: trục đối chiếu thay đổi theo năm xem hạn, bước chuyển đại hạn 10 năm và địa chi tiểu hạn từng năm; không áp dụng khi thiếu giờ sinh hoặc đổi phái.',
     meaningVi: scopeReading,

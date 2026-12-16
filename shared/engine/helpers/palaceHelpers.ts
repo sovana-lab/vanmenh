@@ -106,7 +106,20 @@ export const BRIGHTNESS_VI: Readonly<Record<string, string>> = {
   'Đắc địa': 'Đắc',
   'Bình hòa': 'Bình',
   'Hãm địa': 'Hãm',
+  'Bất': 'Bất đắc địa',
+  'Bất đắc': 'Bất đắc địa',
+  'Bất đắc địa': 'Bất đắc địa',
+  'Lợi': 'Lợi địa',
+  'Lợi địa': 'Lợi địa',
 };
+
+/**
+ * Tân Biên §8.29 canonical Phá Toái placement by lunar birth year branch mod 3:
+ * - Tý(0), Mão(3), Ngọ(6), Dậu(9)    -> Tỵ (5)
+ * - Sửu(1), Thìn(4), Mùi(7), Tuất(10) -> Sửu (1)
+ * - Dần(2), Tỵ(5), Thân(8), Hợi(11)   -> Dậu (9)
+ */
+export const TAN_BIEN_PHA_TOAI_BRANCH_BY_MOD3 = [5, 1, 9] as const;
 
 export const BRIGHT_LEVELS: ReadonlySet<string> = new Set(['Miếu', 'Vượng', 'Đắc']);
 export const BRIGHT_RAW: ReadonlySet<string> = new Set([
@@ -177,6 +190,93 @@ export function hasPalaceResident(palace: TopicPalaceInput, name: string): boole
   }
   return [...palace.majorStars, ...palace.minorStars].some(
     (s) => s.name === name || s.sihuaTransform === name,
+  );
+}
+
+/**
+ * Normalizes a Vietnamese earthly branch name, Can–Chi label (e.g. "Ất Hợi"),
+ * or numeric branch index into a canonical 0..11 index (`Tý=0 .. Hợi=11`).
+ */
+export function normalizeBranchIndex(branch: string | number | null | undefined): number | null {
+  if (typeof branch === 'number') {
+    if (!Number.isFinite(branch)) return null;
+    return ((Math.trunc(branch) % 12) + 12) % 12;
+  }
+  if (typeof branch !== 'string') return null;
+  const trimmed = branch.trim();
+  if (!trimmed) return null;
+  const exactIdx = BRANCHES_VI.indexOf(trimmed as (typeof BRANCHES_VI)[number]);
+  if (exactIdx >= 0) return exactIdx;
+  const lower = trimmed.toLowerCase();
+  const ciIdx = BRANCHES_VI.findIndex((b) => b.toLowerCase() === lower);
+  if (ciIdx >= 0) return ciIdx;
+  const tokens = trimmed.split(/[\s–—-]+/).filter(Boolean);
+  const lastToken = tokens[tokens.length - 1]?.toLowerCase();
+  if (lastToken) {
+    const tailIdx = BRANCHES_VI.findIndex((b) => b.toLowerCase() === lastToken);
+    if (tailIdx >= 0) return tailIdx;
+  }
+  return null;
+}
+
+/**
+ * Returns the canonical Tân Biên §8.29 Phá Toái branch index (0..11) from the
+ * lunar birth year earthly branch:
+ * - Tý(0), Mão(3), Ngọ(6), Dậu(9)    -> Tỵ (5)
+ * - Sửu(1), Thìn(4), Mùi(7), Tuất(10) -> Sửu (1)
+ * - Dần(2), Tỵ(5), Thân(8), Hợi(11)   -> Dậu (9)
+ */
+export function getTanBienPhaToaiBranch(yearBranch: string | number): number | null {
+  const yearBranchIdx = normalizeBranchIndex(yearBranch);
+  if (yearBranchIdx === null) return null;
+  return TAN_BIEN_PHA_TOAI_BRANCH_BY_MOD3[((yearBranchIdx % 3) + 3) % 3]!;
+}
+
+/**
+ * Resolves the lunar birth year branch index (0..11) from an explicit override or
+ * from the chart's natal Thái Tuế palace (Thái Tuế always sits at the birth year branch).
+ */
+export function resolveNatalYearBranchIndex(
+  chart: readonly Pick<TopicPalaceInput, 'branchIndex' | 'minorStars' | 'thaiTueLabel'>[],
+  explicitYearBranch?: string | number | null,
+): number | null {
+  if (explicitYearBranch !== undefined && explicitYearBranch !== null) {
+    const explicit = normalizeBranchIndex(explicitYearBranch);
+    if (explicit !== null) return explicit;
+  }
+  const thaiTuePalace = chart.find(
+    (p) =>
+      p.thaiTueLabel === 'Thái Tuế' ||
+      p.minorStars.some((s) => s.name === 'Thái Tuế'),
+  );
+  if (!thaiTuePalace || !Number.isFinite(thaiTuePalace.branchIndex)) return null;
+  return ((Math.trunc(thaiTuePalace.branchIndex) % 12) + 12) % 12;
+}
+
+/**
+ * Verifies whether `palace` truly holds Phá Toái under Nam Phái Tân Biên §8.29.
+ * Whenever the lunar birth year branch is known (explicitly or via natal Thái Tuế),
+ * validates strictly against `[5, 1, 9][yearBranchIdx % 3]` instead of relying on
+ * upstream WASM kernel placement (`[9, 1, 5]`). Falls back to resident check on
+ * `{Sửu, Tỵ, Dậu}` only for minimal synthetic unit-test charts lacking Thái Tuế.
+ */
+export function palaceHasTanBienPhaToai(
+  chart: readonly Pick<TopicPalaceInput, 'branchIndex' | 'minorStars' | 'thaiTueLabel'>[],
+  palace: Pick<
+    TopicPalaceInput,
+    'branchIndex' | 'majorStars' | 'minorStars' | 'trangSinhLabel' | 'thaiTueLabel' | 'bacSyLabel'
+  >,
+  explicitYearBranch?: string | number | null,
+): boolean {
+  const normPalaceBranch = ((Math.trunc(palace.branchIndex) % 12) + 12) % 12;
+  const yearBranchIdx = resolveNatalYearBranchIndex(chart, explicitYearBranch);
+  if (yearBranchIdx !== null) {
+    const expectedBranch = getTanBienPhaToaiBranch(yearBranchIdx);
+    return expectedBranch !== null && normPalaceBranch === expectedBranch;
+  }
+  return (
+    (normPalaceBranch === 1 || normPalaceBranch === 5 || normPalaceBranch === 9) &&
+    hasPalaceResident(palace as TopicPalaceInput, 'Phá Toái')
   );
 }
 

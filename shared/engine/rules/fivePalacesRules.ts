@@ -669,7 +669,7 @@ export const FIVE_PALACES_RULE_CATALOG: readonly FivePalaceRuleSpec[] = [
     id: 'TB-II.9.2.8-tuong-quan', palace: 'Nô Bộc', section: 'II.9.2.8', sourceLines: 'L10780',
     kind: 'aux_all', stars: ['Tướng Quân'], clean: 'no_tt', term: 'Tướng Quân tại Nô Bộc',
     meaningVi: 'Nguồn lưu ý cộng sự hoặc người hỗ trợ thường có cái tôi và tính chủ động cao, dễ vượt ranh giới vai trò nếu không thống nhất rõ từ đầu.',
-    practicalCueVi: 'Phân rõ đầu mối phê duyệt và tiêu chí nghiệm thu khi giao việc cho người cá tính mạnh.',
+    practicalCueVi: 'Định rõ quyền hạn và chuẩn mực công việc ngay từ đầu khi cộng tác với người có cá tính mạnh.',
     flipVi: 'áp dụng khi Tướng Quân cư trực tiếp tại Nô Bộc (không gặp Tuần/Triệt)',
   },
 
