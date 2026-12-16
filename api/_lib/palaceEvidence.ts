@@ -14,6 +14,7 @@ const topics: Record<string, Record<string,string>> = {
   'Điền Trạch': {"Tử Vi": "7.1", "Thiên Cơ": "7.6", "Thái Dương": "7.5", "Vũ Khúc": "7.4", "Thiên Đồng": "7.3", "Liêm Trinh": "7.2", "Thiên Phủ": "7.7", "Thái Âm": "7.8", "Tham Lang": "7.8", "Cự Môn": "7.9", "Thiên Tướng": "7.10", "Thiên Lương": "7.11", "Thất Sát": "7.13", "Phá Quân": "7.14"},
   'Phúc Đức': {"Tử Vi": "6.1.1", "Thiên Cơ": "6.1.6", "Thái Dương": "6.1.5", "Vũ Khúc": "6.1.4", "Thiên Đồng": "6.1.3", "Liêm Trinh": "6.1.2", "Thiên Phủ": "6.1.7", "Thái Âm": "6.1.8", "Tham Lang": "6.1.9", "Cự Môn": "6.1.10", "Thiên Tướng": "6.1.11", "Thiên Lương": "6.1.12", "Thất Sát": "6.1.13", "Phá Quân": "6.1.14"},
   'Thiên Di': {"Tử Vi": "10.1", "Thiên Cơ": "10.6", "Thái Dương": "10.5", "Vũ Khúc": "10.4", "Thiên Đồng": "10.3", "Liêm Trinh": "10.2", "Thiên Phủ": "10.7", "Thái Âm": "10.8", "Tham Lang": "10.9", "Cự Môn": "10.10", "Thiên Tướng": "10.11", "Thiên Lương": "10.12", "Thất Sát": "10.13", "Phá Quân": "10.14"},
+  'Tật Ách': {"Tử Vi": "11.1.1", "Thiên Cơ": "11.2.5", "Thái Dương": "11.2.4", "Vũ Khúc": "11.2.3", "Thiên Đồng": "11.2.2", "Liêm Trinh": "11.2.1", "Thiên Phủ": "11.1.1", "Thái Âm": "11.2.6", "Tham Lang": "11.2.7", "Cự Môn": "11.2.8", "Thiên Tướng": "11.2.9", "Thiên Lương": "11.2.10", "Thất Sát": "11.2.11", "Phá Quân": "11.2.12"},
   'Huynh Đệ': {"Tử Vi": "15.2.1", "Thiên Cơ": "15.2.6", "Thái Dương": "15.2.5", "Vũ Khúc": "15.2.4", "Thiên Đồng": "15.2.3", "Liêm Trinh": "15.2.2", "Thiên Phủ": "15.2.7", "Thái Âm": "15.2.8", "Tham Lang": "15.2.9", "Cự Môn": "15.2.10", "Thiên Tướng": "15.2.11", "Thiên Lương": "15.2.12", "Thất Sát": "15.2.13", "Phá Quân": "15.2.14"},
   'Tử Tức': {"Tử Vi": "13.2.1", "Thiên Cơ": "13.3.6", "Thái Dương": "13.2.5", "Vũ Khúc": "13.2.4", "Thiên Đồng": "13.2.3", "Liêm Trinh": "13.2.2", "Thiên Phủ": "13.3.7", "Thái Âm": "13.3.8", "Tham Lang": "13.3.9", "Cự Môn": "13.3.10", "Thiên Tướng": "13.3.11", "Thiên Lương": "13.3.12", "Thất Sát": "13.3.13", "Phá Quân": "13.3.14"},
   'Nô Bộc': {"Tử Vi": "9.1", "Thiên Cơ": "9.1", "Thái Dương": "9.1", "Vũ Khúc": "9.1", "Thiên Đồng": "9.1", "Liêm Trinh": "9.1", "Thiên Phủ": "9.1", "Thái Âm": "9.1", "Tham Lang": "9.1", "Cự Môn": "9.1", "Thiên Tướng": "9.1", "Thiên Lương": "9.1", "Thất Sát": "9.1", "Phá Quân": "9.1"},
@@ -197,6 +198,99 @@ const additionalLimits: Record<string, {claim: string; source: string}> = {
   },
 };
 
+const ZIWEI_SILOS = new Set(['nam-phai', 'toan-thu', 'bac-phai-phi-tinh']);
+
+const CLINICAL_ORGAN_TERM_RE =
+  /tim mạch|thị lực|sức khỏe mắt|huyết áp|phẫu thuật|tiểu phẫu|khám mắt|khám sức khỏe định kỳ|sức khỏe di truyền|di truyền|đột quỵ|tai biến|dạ dày|gan thận|gan mật|tiểu đường|ung thư|viêm loét|xương khớp|hô hấp|tiêu hóa|thần kinh|trầm cảm|mất ngủ mãn tính|suy nhược cơ thể|chẩn đoán|điều trị|đường huyết|thận thủy|phòng bệnh sớm|phổi/i;
+
+const nonTatAchClinicalNeutralizations: Record<string, { claim: string; advice: string }> = {
+  'VM-TT-086': {
+    claim: 'Thái Dương tọa cung Phụ Mẫu. Cách nhìn truyền thống xét độ sáng của sao cùng các sao hội hợp để mô tả sự gắn kết và nề nếp với song thân, không suy đoán về thể trạng hay sức khỏe cá nhân.',
+    advice: 'Duy trì sự quan tâm, trò chuyện đều đặn và giữ nhịp sinh hoạt hài hòa trong gia đình.',
+  },
+  'VM-TT-122': {
+    claim: 'Liêm Trinh tọa cung Phụ Mẫu phản ánh phong cách giao tiếp có chính kiến rõ nét trong gia đình; cần xét thêm các sao đi cùng khi đọc ngữ cảnh.',
+    advice: 'Tránh tranh cãi tiểu tiết, duy trì đối thoại tôn trọng và giữ hòa khí bền vững với song thân.',
+  },
+  'VM-TT-158': {
+    claim: 'Tham Lang tọa cung Phụ Mẫu phản ánh nhịp sinh hoạt gia đình năng động, cởi mở; cần đối chiếu thêm độ sáng và sao hội hợp.',
+    advice: 'Duy trì sự quan tâm đều đặn và nhịp sinh hoạt ấm áp, cân bằng cùng gia đình.',
+  },
+  'VM-TT-203': {
+    claim: 'Thất Sát tọa cung Quan Lộc gợi hướng công việc đòi hỏi bản lĩnh điều phối áp lực cao, kỹ thuật công nghiệp, kỷ luật vận hành và khả năng mở rộng thực địa.',
+    advice: 'Kết hợp sự quyết đoán thực chiến với tư duy quản trị đội ngũ nhân văn để đi đường dài.',
+  },
+  'VM-TT-206': {
+    claim: 'Thất Sát tọa cung Phụ Mẫu phản ánh tinh thần tự lập sớm và sự thẳng thắn giữa các thế hệ; cần xét thêm các sao hỗ trợ đi cùng.',
+    advice: 'Giữ sự quan tâm ấm áp, lắng nghe kiên nhẫn và chia sẻ công việc thường nhật với song thân.',
+  },
+  'VM-TH40-004': {
+    claim: 'Ghi nhận tổ hợp Thái Dương Hóa Kỵ trong tam phương Mệnh. Theo quy ước truyền thống, dấu hiệu này nhấn mạnh việc giữ nhịp nghỉ ngơi điều độ, minh bạch trách nhiệm và hòa khí với người thân nam giới; chỉ mang tính tham chiếu văn hóa.',
+    advice: 'Giữ nhịp làm việc và nghỉ ngơi cân bằng, minh bạch giấy tờ tài chính và duy trì đối thoại ôn hòa với người thân.',
+  },
+  'VM-TH40-020': {
+    claim: 'Ghi nhận tổ hợp Thiên Cơ Hóa Kỵ trong tam phương Mệnh. Theo quy ước truyền thống, dấu hiệu này lưu ý sự cẩn trọng trong hoạch định kế hoạch và tránh thay đổi hướng đi vội vàng.',
+    advice: 'Rà soát kỹ giả định trước khi quyết định lớn, đơn giản hóa kế hoạch và giữ nhịp nghỉ ngơi đều đặn để giữ sự tỉnh táo.',
+  },
+  'VM-TH40-028': {
+    claim: 'Ghi nhận tổ hợp Thiên Đồng Hóa Kỵ theo quy ước can Canh; một số học phái có dị biệt về bảng Tứ Hóa nên cần đối chiếu toàn cục trước khi nhận định về nhịp sinh hoạt và sự an nhàn.',
+    advice: 'Giữ lịch sinh hoạt điều độ, cân bằng công việc với nghỉ ngơi và chủ động trao đổi rõ ràng khi có vướng mắc.',
+  },
+  'VM-ZZ60-011': {
+    claim: 'Mệnh tọa Tử Vi – Thất Sát tại cung Tỵ: khi hội cát tinh gợi phong cách quyết đoán, thực chiến; khi gặp sát tinh dễ thiên về cứng rắn và chịu nhiều áp lực điều phối; cần đối chiếu toàn bộ tam phương.',
+    advice: 'Kết hợp sự quyết liệt trong mục tiêu với phong thái khoan dung trong quản trị con người.',
+  },
+  'VM-ZZ60-014': {
+    claim: 'Mệnh tọa Thiên Cơ tại cung Ngọ: khi hội cát tinh thiên về hoạch định và điều phối dự án; khi gặp sát tinh cần tránh quyết định vội vàng khi thiếu dữ liệu kiểm chứng.',
+    advice: 'Dùng dữ liệu thực tế để khóa quyết định và duy trì nhịp nghỉ ngơi đều đặn nhằm giữ sự tập trung bền bỉ.',
+  },
+  'VM-ZZ60-025': {
+    claim: 'Mệnh tọa Thái Dương tại cung Tý: khi hội cát tinh gợi phong cách trầm tĩnh, giàu trách nhiệm và tiến chậm chắc; khi gặp sát tinh dễ ôm đồm nhiều việc và hao tâm sức. Chỉ mang tính tham chiếu văn hóa về nhịp sống.',
+    advice: 'Kiên trì bồi đắp nội lực trong giai đoạn đầu, giữ nhịp làm việc – nghỉ ngơi điều độ và tránh gánh vác thay người khác quá sức.',
+  },
+  'VM-ZZ60-033': {
+    claim: 'Mệnh tọa Thái Dương tại cung Thìn: khi hội cát tinh gợi tầm nhìn rộng và sự chủ động trong công việc; khi gặp sát tinh dễ nôn nóng bỏ sót chi tiết vận hành. Chỉ mang tính tham chiếu văn hóa về nhịp sống.',
+    advice: 'Kết hợp tầm nhìn lớn với quy trình kiểm soát chi tiết và nhịp sinh hoạt điều độ để thành quả phát triển bền vững.',
+  },
+  'VM-ZZ60-034': {
+    claim: 'Mệnh tọa Thái Dương tại cung Tuất: khi hội cát tinh gợi mẫu người âm thầm bền bỉ, càng qua thử thách càng rõ năng lực; khi gặp sát tinh dễ cảm thấy nặng gánh trách nhiệm và quá tải công việc.',
+    advice: 'Giữ nhịp sinh hoạt điều độ và học cách phân bổ, từ chối những gánh nặng không thuộc trách nhiệm của mình.',
+  },
+  'VM-ZZ60-036': {
+    claim: 'Mệnh tọa Thái Dương tại cung Hợi: khi hội cát tinh gợi phong cách sâu sắc, hợp vai trò nghiên cứu hoặc hậu trường chiến lược; khi gặp sát tinh dễ suy nghĩ nhiều và cần phân bổ lại nhịp sinh hoạt.',
+    advice: 'Ưu tiên môi trường làm việc minh bạch, duy trì nhịp nghỉ ngơi cân bằng và tránh tự tạo áp lực quá mức.',
+  },
+};
+
+function describeNeutralTatAchPlacement(rule: VanmenhRuleIR): string {
+  const inspect = (node: VanmenhRuleIR['when']): string | null => {
+    if (node.op === 'palace_flies_sihua_to') {
+      return `Ghi nhận tượng phi ${node.transform} từ cung ${node.fromPalace} tới cung ${node.toPalace}; chỉ mang ý nghĩa tham chiếu văn hóa về nhịp sinh hoạt và hồ sơ thực tế, không dùng để suy đoán tình trạng cơ thể.`;
+    }
+    if (node.op === 'sihua_in_palace') {
+      return `Ghi nhận ${node.transform} tại cung ${node.palace}; chỉ mang ý nghĩa tham chiếu văn hóa về nhịp nghỉ ngơi và cân bằng sinh hoạt, không dùng để suy đoán tình trạng cơ thể.`;
+    }
+    if (
+      node.op === 'star_in_palace' ||
+      node.op === 'star_in_tam_phuong' ||
+      node.op === 'star_brightness_in'
+    ) {
+      return `Ghi nhận sao ${node.star} trong nhóm yếu tố liên quan cung Tật Ách; chỉ mang ý nghĩa tham chiếu văn hóa về nhịp sinh hoạt và sự điều độ, không dùng để suy đoán tình trạng cơ thể.`;
+    }
+    if (node.op === 'and' || node.op === 'or') {
+      for (const arg of node.args) {
+        const found = inspect(arg);
+        if (found) return found;
+      }
+    }
+    return null;
+  };
+  return (
+    inspect(rule.when) ??
+    'Ghi nhận tổ hợp vị trí thuộc nhóm cung Tật Ách; chỉ mang ý nghĩa tham chiếu văn hóa về nhịp sinh hoạt và sự điều độ, không dùng để suy đoán tình trạng cơ thể.'
+  );
+}
+
 // A match is evidence of a placement only. Contextual readings are composed
 // from the chart in shared/palaceContext before presentation, never as votes.
 function palaceEvidence(rule: VanmenhRuleIR, compiledSource: string): VanmenhRuleIR {
@@ -231,11 +325,56 @@ function palaceEvidence(rule: VanmenhRuleIR, compiledSource: string): VanmenhRul
           : rule.id === 'VM-CC-009' ? 'Đối chiếu giới hạn · Tân Biên II mục 12.7 và 12.17'
           : rule.id === 'VM-CC-017' ? 'Đối chiếu giới hạn · Tân Biên II mục 20.11'
           : rule.id === 'VM-CC-018' ? 'Đối chiếu giới hạn · Tân Biên III mục 1, luận Mệnh và Hạn'
-          : rule.id === 'VM-CC-050' ? TAT_ACH_CULTURAL_SOURCE
+          : rule.id === 'VM-CC-050' ? 'Tổ hợp tổng hợp · Đối chiếu giới hạn với Tân Biên II mục 11.2.18 và 11.2.26'
           : rule.classicalSource,
       actionableAdviceVi:'Đối chiếu điều kiện tại từng cung trước khi áp dụng.' };
   }
   if (!/^VM-(CT|ST)-/.test(rule.id)) {
+    const clinicalOverride = nonTatAchClinicalNeutralizations[rule.id];
+    if (clinicalOverride) {
+      const { hanziOriginal, hanViet, literalMeaningVi, ...base } = rule;
+      return {
+        ...base,
+        claimVi: clinicalOverride.claim,
+        actionableAdviceVi: clinicalOverride.advice,
+        polarity: 'TRUNG',
+        classicalStatus: 'editorial_synthesis',
+        classicalSource: /\b11\.[12](?:\.\d+)?\b/.test(rule.classicalSource)
+          ? TAT_ACH_CULTURAL_SOURCE
+          : rule.classicalSource,
+      };
+    }
+    if (rule.domain === 'tat_ach' && ZIWEI_SILOS.has(rule.silo)) {
+      const { hanziOriginal, hanViet, literalMeaningVi, ...base } = rule;
+      return {
+        ...base,
+        claimVi: describeNeutralTatAchPlacement(rule),
+        actionableAdviceVi:
+          'Giữ nhịp sinh hoạt điều độ, cân bằng giữa công việc và nghỉ ngơi, và đối chiếu theo thực tế đời sống thay vì suy đoán từ lá số.',
+        polarity: 'TRUNG',
+        classicalStatus: 'editorial_synthesis',
+        classicalSource: TAT_ACH_CULTURAL_SOURCE,
+      };
+    }
+    if (
+      ZIWEI_SILOS.has(rule.silo) &&
+      (CLINICAL_ORGAN_TERM_RE.test(rule.claimVi) ||
+        CLINICAL_ORGAN_TERM_RE.test(rule.actionableAdviceVi ?? ''))
+    ) {
+      const { hanziOriginal, hanViet, literalMeaningVi, ...base } = rule;
+      return {
+        ...base,
+        claimVi:
+          'Ghi nhận tổ hợp vị trí sao trên lá số; chỉ mang ý nghĩa tham chiếu văn hóa về nhịp sinh hoạt và cách ứng xử, không dùng để suy đoán tình trạng cơ thể.',
+        actionableAdviceVi:
+          'Giữ nhịp sinh hoạt điều độ, cân bằng giữa công việc và nghỉ ngơi, và đối chiếu với điều kiện thực tế.',
+        polarity: 'TRUNG',
+        classicalStatus: 'editorial_synthesis',
+        classicalSource: /\b11\.[12](?:\.\d+)?\b/.test(rule.classicalSource)
+          ? TAT_ACH_CULTURAL_SOURCE
+          : rule.classicalSource,
+      };
+    }
     if (rule.domain === 'tat_ach' && /\b11\.[12](?:\.\d+)?\b/.test(rule.classicalSource)) {
       return { ...rule, classicalSource: TAT_ACH_CULTURAL_SOURCE };
     }
@@ -257,26 +396,18 @@ function palaceEvidence(rule: VanmenhRuleIR, compiledSource: string): VanmenhRul
     stars = [];
     placement = palace + ' không có chính tinh, ' + (when.args[1]?.op === 'not' ? 'không gặp' : 'gặp') + ' Tuần hoặc Triệt';
   } else throw new Error('Review predicate for ' + rule.id);
-  const isTatAch = palace === 'Tật Ách';
-  const refs = isTatAch
-    ? []
-    : stars.map(star => {
-        const section = topics[palace]?.[star];
-        if (!section) throw new Error('Missing section for ' + rule.id);
-        return star + ' mục ' + section;
-      });
+  const refs = stars.map(star => {
+    const section = topics[palace]?.[star];
+    if (!section) throw new Error('Missing section for ' + rule.id);
+    return star + ' mục ' + section;
+  });
   const { hanziOriginal, hanViet, literalMeaningVi, ...base } = rule;
-  const safeCompiledSource =
-    compiledSource.startsWith('Đối chiếu ngữ cảnh · ') && !/\b11\.[12](?:\.\d+)?\b/.test(compiledSource)
-      ? compiledSource
-      : null;
   return { ...base, classicalStatus:'editorial_synthesis', polarity:'TRUNG',
     claimVi: placement + '.',
     // Keep a bounded, individually reviewed citation without resuming the
     // longer compiled reading or changing the placement used at runtime.
-    classicalSource: isTatAch
-      ? TAT_ACH_CULTURAL_SOURCE
-      : safeCompiledSource ?? ('Đối chiếu vị trí · Tân Biên II · ' + (refs.join(', ') || 'mục 1.6, vô chính diệu')),
+    classicalSource: compiledSource.startsWith('Đối chiếu ngữ cảnh · ') ? compiledSource
+      : 'Đối chiếu vị trí · Tân Biên II · ' + (refs.join(', ') || 'mục 1.6, vô chính diệu'),
     actionableAdviceVi: palace === 'Nô Bộc' ? 'Xét cùng Mệnh theo mục 9.1 trước khi nhận định về cộng sự.'
       : 'Đối chiếu sao tại cung, hai cung tam hợp, đối cung và vị trí Tuần, Triệt.',
   };

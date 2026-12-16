@@ -363,15 +363,25 @@ export function isEditorialSynthesisRule(rule: VanmenhRuleIR): boolean {
 }
 
 const ORGAN_DISEASE_CLAIM_RE =
-  /tim mạch|huyết áp|đường huyết|dạ dày|tiêu hóa|thận thủy|gan thận|gan mật|phòng bệnh sớm|ung thư|đột quỵ|tiểu đường/i;
+  /tim mạch|thị lực|sức khỏe mắt|huyết áp|phẫu thuật|tiểu phẫu|khám mắt|khám sức khỏe định kỳ|sức khỏe di truyền|di truyền|đường huyết|dạ dày|tiêu hóa|thận thủy|gan thận|gan mật|phòng bệnh sớm|ung thư|đột quỵ|tai biến|tiểu đường|viêm loét|xương khớp|hô hấp|thần kinh|trầm cảm|mất ngủ mãn tính|suy nhược cơ thể|chẩn đoán|điều trị/i;
+
+const II11_CITATION_RE = /(?:II\.11|\b11\.[12](?:\.\d+)?\b)/i;
 
 function isFilteredZiweiTatAchNode(
-  node: { domain?: string; silo?: string },
+  node: {
+    domain?: string | null | undefined;
+    silo?: string | null | undefined;
+    classicalSource?: string | null | undefined;
+    actionableAdviceVi?: string | null | undefined;
+  },
   rule: VanmenhRuleIR,
 ): boolean {
   const dom = String(node.domain || rule.domain || '');
   const silo = String(node.silo || rule.silo || '');
-  return dom === 'tat_ach' && silo !== 'bazi';
+  if (dom === 'tat_ach' && silo !== 'bazi') return true;
+  const src = String(node.classicalSource || rule.classicalSource || '');
+  const advice = String(node.actionableAdviceVi || rule.actionableAdviceVi || '');
+  return II11_CITATION_RE.test(src) || ORGAN_DISEASE_CLAIM_RE.test(advice);
 }
 
 export function collectTechnicalSynthesisNotes(params: {
@@ -1118,6 +1128,51 @@ export interface BuildExpertReportParams {
   kbRuleMap: Map<string, VanmenhRuleIR>;
 }
 
+const NEUTRAL_TAT_ACH_REMEDY_VI =
+  'Chủ động điều tiết nhịp làm việc – nghỉ ngơi, giữ giờ ngủ ổn định và phân bổ lịch sinh hoạt điều độ theo thực tế đời sống.';
+const NEUTRAL_TAT_ACH_HEADLINE_VI =
+  'Cung Tật Ách cần ưu tiên giữ nhịp sinh hoạt điều độ và cân bằng nghỉ ngơi.';
+const NEUTRAL_TAT_ACH_REASON_VI =
+  'Trục cung Tật Ách có nhiều yếu tố cần lưu tâm về nhịp độ sinh hoạt; chỉ mang ý nghĩa tham chiếu văn hóa về cân bằng làm việc và nghỉ ngơi.';
+const NEUTRAL_TAT_ACH_SOURCE_VI =
+  'Tổng hợp kỹ thuật Vận Mệnh · Tham chiếu văn hóa nhịp sinh hoạt';
+
+function sanitizeTuHuyetAlert(
+  alert: ReturnType<typeof detectTuHuyetAlert>,
+): ReturnType<typeof detectTuHuyetAlert> {
+  const isTatAch = alert.palaceName === 'Tật Ách';
+  const hasClinicalOrII11 = (text: string | undefined): boolean =>
+    typeof text === 'string' &&
+    (ORGAN_DISEASE_CLAIM_RE.test(text) || II11_CITATION_RE.test(text));
+
+  if (
+    !isTatAch &&
+    !hasClinicalOrII11(alert.remedyVi) &&
+    !hasClinicalOrII11(alert.headlineVi) &&
+    !hasClinicalOrII11(alert.plainReasonVi) &&
+    !hasClinicalOrII11(alert.sourceVi)
+  ) {
+    return alert;
+  }
+
+  return {
+    ...alert,
+    headlineVi: hasClinicalOrII11(alert.headlineVi)
+      ? NEUTRAL_TAT_ACH_HEADLINE_VI
+      : alert.headlineVi,
+    plainReasonVi: hasClinicalOrII11(alert.plainReasonVi)
+      ? NEUTRAL_TAT_ACH_REASON_VI
+      : alert.plainReasonVi,
+    remedyVi:
+      isTatAch || hasClinicalOrII11(alert.remedyVi)
+        ? NEUTRAL_TAT_ACH_REMEDY_VI
+        : alert.remedyVi,
+    sourceVi: hasClinicalOrII11(alert.sourceVi)
+      ? NEUTRAL_TAT_ACH_SOURCE_VI
+      : alert.sourceVi,
+  };
+}
+
 export function buildExpertReport(params: BuildExpertReportParams): ExpertReportViewModel {
   const { input, temporal, chart, activeSheetIr: sheet, menhCucRelationVi, solverReport, kbRuleMap } = params;
   const targetYear = input.targetYear;
@@ -1127,7 +1182,7 @@ export function buildExpertReport(params: BuildExpertReportParams): ExpertReport
 
   const palaceScores = computeExpertPalaceScores(sheet);
   const scoreByBranch = new Map(palaceScores.map((s) => [s.branchIndex, s]));
-  const tuHuyetAlert = detectTuHuyetAlert(sheet, palaceScores, birthYear);
+  const tuHuyetAlert = sanitizeTuHuyetAlert(detectTuHuyetAlert(sheet, palaceScores, birthYear));
   const pastYears = computePastThreeYears(temporal, input.gender, birthYear, targetYear, sheet.silo);
   const monthlyWave = computeMonthlyFortuneWave(sheet, temporal, palaceScores, targetYear);
   const patterns = params.patterns ?? detectStructuredPatterns(sheet);

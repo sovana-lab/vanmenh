@@ -42,6 +42,7 @@ export function DailyBriefingCard({
   const [showVoicePrivacyBanner, setShowVoicePrivacyBanner] = useState(false);
   const [speechUnsupported, setSpeechUnsupported] = useState(false);
   const allowCloudVoiceRef = useRef(false);
+  const activeChartShaRef = useRef(bundle.chartSha256);
   const mountedRef = useRef(true);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
@@ -99,6 +100,17 @@ export function DailyBriefingCard({
   useEffect(() => {
     sacredAudio.setDucked(speechState === 'playing');
   }, [speechState]);
+
+  useEffect(() => {
+    activeChartShaRef.current = bundle.chartSha256;
+    stopSpeech();
+    setShowVoicePrivacyBanner(false);
+    setSpeechUnsupported(false);
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
+  }, [bundle.chartSha256]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -186,6 +198,7 @@ export function DailyBriefingCard({
       return;
     }
 
+    const requestChartSha = bundle.chartSha256;
     setLoadingAudio(true);
     try {
       const resp = await fetch(`${getWorkerBaseUrl()}/ai/tts`, {
@@ -193,7 +206,7 @@ export function DailyBriefingCard({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: briefing.speechScriptVi, voice: 'nam-minh' }),
       });
-      if (!mountedRef.current || !allowCloudVoiceRef.current) {
+      if (!mountedRef.current || !allowCloudVoiceRef.current || activeChartShaRef.current !== requestChartSha) {
         return;
       }
       if (!resp.ok || !(resp.headers.get('Content-Type') || '').includes('audio')) {
@@ -201,7 +214,7 @@ export function DailyBriefingCard({
         return;
       }
       const blob = await resp.blob();
-      if (!mountedRef.current || !allowCloudVoiceRef.current) {
+      if (!mountedRef.current || !allowCloudVoiceRef.current || activeChartShaRef.current !== requestChartSha) {
         return;
       }
       if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
@@ -215,12 +228,12 @@ export function DailyBriefingCard({
         setSpeechMode(null);
       };
       audio.onerror = () => {
-        if (mountedRef.current && allowCloudVoiceRef.current) {
+        if (mountedRef.current && allowCloudVoiceRef.current && activeChartShaRef.current === requestChartSha) {
           speakBrowser(true);
         }
       };
       await audio.play();
-      if (!mountedRef.current || !allowCloudVoiceRef.current) {
+      if (!mountedRef.current || !allowCloudVoiceRef.current || activeChartShaRef.current !== requestChartSha) {
         audio.pause();
         return;
       }
@@ -228,7 +241,7 @@ export function DailyBriefingCard({
       setSpeechMode('cloud');
       setSpeechState('playing');
     } catch {
-      if (mountedRef.current && allowCloudVoiceRef.current) {
+      if (mountedRef.current && allowCloudVoiceRef.current && activeChartShaRef.current === requestChartSha) {
         speakBrowser(true);
       }
     } finally {
@@ -384,13 +397,14 @@ export function DailyBriefingCard({
           </TermHelpPopover>
         </div>
 
-        <div className="inline-flex flex-wrap items-center gap-1 text-[11.5px] text-[var(--ink-secondary)]">
-          <Clock size={12} className="text-[var(--jade-ink)] shrink-0" aria-hidden="true" />
+        <div className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-1.5 text-[13px] text-[var(--ink-secondary)]">
+          <Clock size={13} className="text-[var(--jade-ink)] shrink-0" aria-hidden="true" />
           <span className="font-semibold text-[var(--ink-deep)]">Giờ tốt:</span>
           {briefing.hoangDaoHoursVi.map((h) => (
             <span
               key={h.branchVi}
-              className="mono rounded border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-1.5 py-0.5 text-[11px]"
+              data-testid="daily-briefing-good-hour-chip"
+              className="mono rounded border border-[var(--border-fine)] bg-[var(--bg-recessed)] px-2 py-0.5 text-[13px] leading-snug text-[var(--ink-deep)]"
             >
               {h.branchVi} {h.rangeVi}
             </span>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BookOpenCheck, Scale, ShieldCheck, X } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { ensureClassicalCjkFont } from '../lib/loadClassicalCjkFont';
+import { isRestrictedMedicalChip, isRestrictedMedicalConflict } from '../lib/textDossier';
 import { useDialogA11y } from '../lib/useDialogA11y';
 import type { WebFullBundle, WebRectificationViewModel } from '../types/viewModels';
 
@@ -29,11 +30,15 @@ export function ScholarlyXRayDrawer({
     }
   }, [open]);
 
-  const classicalChips = bundle.allProvenanceChips.filter(
+  const safeProvenanceChips = bundle.allProvenanceChips.filter(
+    (c) => !isRestrictedMedicalChip(c),
+  );
+  const safeConflicts = bundle.conflicts.filter((cf) => !isRestrictedMedicalConflict(cf));
+  const classicalChips = safeProvenanceChips.filter(
     (c) => Boolean(c.hanziOriginal || c.hanViet || c.literalMeaningVi || c.rarityPct !== undefined),
   );
   const displayedChips =
-    onlyClassicalQuotes && classicalChips.length > 0 ? classicalChips : bundle.allProvenanceChips;
+    onlyClassicalQuotes && classicalChips.length > 0 ? classicalChips : safeProvenanceChips;
 
   const lonCorrMin = (bundle.temporal.trueSolarTime.longitudeCorrectionMs / 60_000).toFixed(2);
   const eotMin = (bundle.temporal.trueSolarTime.eotMs / 60_000).toFixed(2);
@@ -177,15 +182,15 @@ export function ScholarlyXRayDrawer({
                 }}
               >
                 <Scale size={16} strokeWidth={1.5} color="var(--astral-gold-ink)" aria-hidden="true" />
-                <span>Đối chiếu Lưỡng thuyết Đa hệ ({bundle.conflicts.length})</span>
+                <span>Đối chiếu Lưỡng thuyết Đa hệ ({safeConflicts.length})</span>
               </h3>
-              {bundle.conflicts.length === 0 ? (
+              {safeConflicts.length === 0 ? (
                 <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--ink-secondary)' }}>
                   Các hệ quy chiếu Nam Phái, Toàn Thư và Bát Tự không phát sinh xung đột đa trị trên lá số này.
                 </p>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                  {bundle.conflicts.map((cf) => (
+                  {safeConflicts.map((cf) => (
                     <div key={cf.conflictId} className="vm-callout vm-callout-gold" style={{ fontSize: '0.875rem' }}>
                       <div className="mono" style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--astral-gold-ink)' }}>
                         {cf.conflictId} · {cf.kind} · domain={cf.domain}
@@ -224,7 +229,7 @@ export function ScholarlyXRayDrawer({
                   onClick={() => setOnlyClassicalQuotes((v) => !v)}
                 >
                   {onlyClassicalQuotes
-                    ? `Xem tất cả nút (${bundle.allProvenanceChips.length})`
+                    ? `Xem tất cả nút (${safeProvenanceChips.length})`
                     : `Chỉ xem mục có Cổ thư (${classicalChips.length})`}
                 </button>
               </div>
