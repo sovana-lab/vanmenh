@@ -199,6 +199,43 @@ async function selectLocation(page, query) {
   await opt.click();
 }
 
+async function ensureLandingBirthFormOpen(page) {
+  const dayInput = page.locator('#vm-day').first();
+  const startBtn = page.getByRole('button', { name: /Lập lá số của bạn/i }).first();
+  await dayInput.or(startBtn).first().waitFor({ state: 'visible', timeout: 15_000 });
+  if (!(await dayInput.isVisible().catch(() => false))) {
+    await startBtn.click();
+    await dayInput.waitFor({ state: 'visible', timeout: 15_000 });
+  }
+  await page.waitForFunction(
+    () => {
+      const drawer = document.querySelector('[data-testid="landing-inline-form-panel"]');
+      if (!drawer) return true;
+      return Number(window.getComputedStyle(drawer).opacity) >= 0.99;
+    },
+    null,
+    { timeout: 5_000 },
+  );
+  await page
+    .waitForFunction(
+      () => {
+        const heading = document.querySelector('#step1-form-heading');
+        if (!heading) return true;
+        const top = Math.round(heading.getBoundingClientRect().top);
+        const prev = globalThis.__vmFormHeadingTop;
+        globalThis.__vmFormHeadingTop = top;
+        if (top >= 0 && top < Math.min(window.innerHeight, 812) && prev === top) {
+          delete globalThis.__vmFormHeadingTop;
+          return true;
+        }
+        return false;
+      },
+      null,
+      { timeout: 5_000, polling: 100 },
+    )
+    .catch(() => {});
+}
+
 // Web v1 Studio navigation (7 core surfaces: Luận giải, 12 Cung, Bát Tự, Hợp bàn, Khảo giờ sinh, Hồ sơ+Từ điển, /agents)
 async function navigateWorkspaceView(page, isDesktop, viewId, baseUrl) {
   if (viewId === 'agents') {
@@ -215,11 +252,11 @@ async function navigateWorkspaceView(page, isDesktop, viewId, baseUrl) {
       return;
     }
     await page.getByTestId('studio-tools-menu-btn').click();
-    const menu = page.getByRole('dialog').filter({ hasText: 'Công cụ mở rộng' });
+    const menu = page.getByRole('dialog', { name: 'Công cụ mở rộng' });
     const labelMap = {
-      'bat-tu': /^Bát Tự/,
-      'hop-ban': /^Hợp bàn/,
-      'khao-gio': /^Khảo giờ sinh/,
+      'bat-tu': /^Bát Tự/i,
+      'hop-ban': /^Hợp Bàn/i,
+      'khao-gio': /^Khảo Giờ Sinh/i,
     };
     await menu.getByRole('button', { name: labelMap[viewId] }).first().click();
     return;
@@ -236,11 +273,11 @@ async function navigateWorkspaceView(page, isDesktop, viewId, baseUrl) {
   }
 
   await mobileNav.getByRole('tab', { name: 'Công cụ', exact: true }).click();
-  const menu = page.getByRole('dialog').filter({ hasText: 'Công cụ mở rộng' });
+  const menu = page.getByRole('dialog', { name: 'Công cụ mở rộng' });
   const labelMap = {
-    'bat-tu': /^Bát Tự/,
-    'hop-ban': /^Hợp bàn/,
-    'khao-gio': /^Khảo giờ sinh/,
+    'bat-tu': /^Bát Tự/i,
+    'hop-ban': /^Hợp Bàn/i,
+    'khao-gio': /^Khảo Giờ Sinh/i,
   };
   await menu.getByRole('button', { name: labelMap[viewId] }).first().click();
 }
@@ -316,7 +353,8 @@ async function runViewportSweep(browser, baseUrl, vpName, viewport, hasTouch, tm
     // 1) Landing + Solar chart (09/03/1992 10:00 Hà Nội — Mệnh VCD + Tuần/Địa Không)
     currentFlow = 'landing-and-solar';
     await page.goto(baseUrl, { waitUntil: 'networkidle' });
-    await page.locator('#vm-day').waitFor({ state: 'visible', timeout: 15_000 });
+    await inspectHorizontalOverflow(page, `${vpName}:landing-sanctuary`);
+    await ensureLandingBirthFormOpen(page);
     await inspectHorizontalOverflow(page, `${vpName}:landing`);
 
     // 1b) TermHelpPopover check on Landing ("Chuẩn giờ lập lá số")

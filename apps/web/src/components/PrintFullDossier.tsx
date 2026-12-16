@@ -698,7 +698,7 @@ export function PrintFullDossier({ profile, bundle }: PrintFullDossierProps) {
                       marginBottom: '4pt',
                     }}
                   >
-                    Thời lượng đọc ước tính: ~{readingMinutes} phút
+                    Đọc khoảng: ~{readingMinutes} phút
                   </p>
                 )}
                 {ch.leadParagraphVi && <p className="vm-print-prose">{ch.leadParagraphVi}</p>}

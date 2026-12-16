@@ -59,6 +59,43 @@ async function createLegacyContext(browser, target, options) {
   return guarded;
 }
 
+async function ensureLandingBirthFormOpen(page) {
+  const dayInput = page.locator('#vm-day').first();
+  const startBtn = page.getByRole('button', { name: /Lập lá số của bạn/i }).first();
+  await dayInput.or(startBtn).first().waitFor({ state: 'visible', timeout: 15_000 });
+  if (!(await dayInput.isVisible().catch(() => false))) {
+    await startBtn.click();
+    await dayInput.waitFor({ state: 'visible', timeout: 15_000 });
+  }
+  await page.waitForFunction(
+    () => {
+      const drawer = document.querySelector('[data-testid="landing-inline-form-panel"]');
+      if (!drawer) return true;
+      return Number(window.getComputedStyle(drawer).opacity) >= 0.99;
+    },
+    null,
+    { timeout: 5_000 },
+  );
+  await page
+    .waitForFunction(
+      () => {
+        const heading = document.querySelector('#step1-form-heading');
+        if (!heading) return true;
+        const top = Math.round(heading.getBoundingClientRect().top);
+        const prev = globalThis.__vmFormHeadingTop;
+        globalThis.__vmFormHeadingTop = top;
+        if (top >= 0 && top < Math.min(window.innerHeight, 812) && prev === top) {
+          delete globalThis.__vmFormHeadingTop;
+          return true;
+        }
+        return false;
+      },
+      null,
+      { timeout: 5_000, polling: 100 },
+    )
+    .catch(() => {});
+}
+
 // Unknown-hour profiles open date-only reading first and use HourSourceCheck (no quiz auto-lock).
 async function verifyUnknownHour(page, { mobile = false, checkTheme = false } = {}) {
   const label = mobile ? 'mobile' : 'desktop';
@@ -144,6 +181,7 @@ async function runRectificationOnly(browser, target) {
       const page = await context.newPage();
       attachPageTelemetry(page);
       await openApp(page, target.targetUrl);
+      await ensureLandingBirthFormOpen(page);
       await fillBirthProfile(page, { day: 20, month: 5, year: 1990, hourCertaintyMode: 'UNKNOWN', birthLocation: 'Hà Nội' });
       await setTheme(page, mobile ? 'son-mai' : 'hoang-giay');
       await verifyUnknownHour(page, { mobile, checkTheme: !mobile });
@@ -186,7 +224,7 @@ async function openStudioTool(page, name, mobile = false) {
     : page.getByTestId('studio-tools-menu-btn');
   await trigger.click();
   // Each menu action's accessible name also includes its short description.
-  const menu = page.getByRole('dialog').filter({ hasText: 'Công cụ mở rộng' });
+  const menu = page.getByRole('dialog', { name: 'Công cụ mở rộng' });
   await menu.getByRole('button', { name }).click({ timeout: 10_000 });
 }
 
@@ -215,16 +253,21 @@ async function openStudioXRay(page, mobile = false) {
   return drawer;
 }
 
-// Web v1: Bát Tự is decoupled from Lục Hào on Web (Lục Hào backend stays intact for MCP).
+// Realm 5 live tools: Bát Tự & Lục Hào segmented panel (Tứ Trụ Bát Tự | Gieo Quẻ Lục Hào).
 async function verifyStandaloneBazi(page, mobile = false) {
   await openStudioTool(page, /^Bát Tự/, mobile);
-  await page.getByTestId('bazi-standalone-panel').waitFor({ state: 'visible', timeout: 12_000 });
+  const panel = page.getByTestId('bazi-liuyao-panel');
+  await panel.waitFor({ state: 'visible', timeout: 12_000 });
+  const baziTab = panel.getByRole('tab', { name: 'Tứ Trụ Bát Tự', exact: true });
+  const liuyaoTab = panel.getByRole('tab', { name: 'Gieo Quẻ Lục Hào', exact: true });
+  await baziTab.waitFor({ state: 'visible' });
+  await liuyaoTab.waitFor({ state: 'visible' });
   assert.equal(
-    await page.getByRole('tab', { name: 'Gieo Quẻ Chu Dịch', exact: true }).count(),
-    0,
-    `${mobile ? 'Mobile' : 'Desktop'}: Web v1 must hide Lục Hào tab inside Bát Tự`,
+    await baziTab.getAttribute('aria-selected'),
+    'true',
+    `${mobile ? 'Mobile' : 'Desktop'}: opening Bát Tự must activate the Tứ Trụ Bát Tự tab`,
   );
-  console.log(`[vanmenh-e2e] ${mobile ? 'Mobile' : 'Desktop'} standalone Bát Tự (no Lục Hào UI): PASS`);
+  console.log(`[vanmenh-e2e] ${mobile ? 'Mobile' : 'Desktop'} Bát Tự & Lục Hào panel: PASS`);
 }
 
 async function verifyStudioUtilities(page, label) {
@@ -256,14 +299,25 @@ async function runDesktopSuite(browser, target, tmpDir) {
     );
     assert.equal(eagerClassicalFont, false, 'Classical CJK font must be lazy on landing');
 
-    // 0) Post-V5 Clean Paper Sanctuary Landing + Hero + Global Light/Dark + Audio
+    // 0) Ceremonial Editorial Sanctuary Landing + Hero + Global Light/Dark + Audio
     await page.locator('header.vm-clean-header').waitFor({ state: 'visible' });
     await page.locator('h1').first().waitFor({ state: 'visible' });
-    await page.locator('[data-testid="birth-profile-onboarding-card"]').waitFor({ state: 'visible' });
+    const desktopStartChartBtn = page.getByRole('button', { name: /Lập lá số của bạn/i }).first();
+    await desktopStartChartBtn.waitFor({ state: 'visible' });
     assert.equal(await page.locator('[data-testid="sacred-sanctuary-webgl"]').count(), 0);
     assert.equal(await page.locator('[data-testid="sacred-sanctuary-fallback-2d"]').count(), 0);
+    await page.getByTestId('global-audio-toggle').waitFor({ state: 'visible' });
 
-    assert.equal(await page.getByTestId('global-audio-toggle').count(), 0);
+    const desktopHeroBox = await page.locator('h1').first().boundingBox();
+    assert.ok(
+      desktopHeroBox && desktopHeroBox.y < 812,
+      `Desktop Sanctuary Hero heading must start above the fold (<812), got y=${desktopHeroBox?.y}`,
+    );
+    const desktopLandingCtaBox = await desktopStartChartBtn.boundingBox();
+    assert.ok(
+      desktopLandingCtaBox && desktopLandingCtaBox.y + desktopLandingCtaBox.height < 900,
+      `Desktop Sanctuary primary CTA bottom must be < 900; measured ${desktopLandingCtaBox ? (desktopLandingCtaBox.y + desktopLandingCtaBox.height).toFixed(1) : 'missing'}px`,
+    );
 
     await assertThemeApplied(page, 'son-mai');
     await setTheme(page, 'hoang-giay');
@@ -276,22 +330,20 @@ async function runDesktopSuite(browser, target, tmpDir) {
     await assertStateLayoutAndAxe(page, 'desktop:landing-son-mai');
     await setTheme(page, 'hoang-giay');
 
-    // Step 1 Birth Form above the fold & clean initial state
+    // Expand inline Step 1 Birth Form & verify clean initial state + accessibility
+    await ensureLandingBirthFormOpen(page);
+    await page.locator('[data-testid="birth-profile-onboarding-card"]').waitFor({ state: 'visible' });
     await page.locator('#step1-form-heading').waitFor({ state: 'visible' });
     assert.equal(await page.locator('#vm-fullname').inputValue(), '', 'Initial #vm-fullname must be clean/empty');
     assert.equal(await page.locator('#vm-year').inputValue(), '', 'Initial #vm-year must be clean/empty');
     const desktopFormBox = await page.locator('#step1-form-heading').boundingBox();
     assert.ok(
       desktopFormBox && desktopFormBox.y < 812,
-      `Desktop Step 1 birth form must start above the fold (<812), got y=${desktopFormBox?.y}`,
+      `Desktop Step 1 birth form must scroll into view (<812), got y=${desktopFormBox?.y}`,
     );
-    const desktopPrimaryCtaBox = await page
-      .getByRole('button', { name: 'Lập lá số', exact: true })
-      .boundingBox();
-    assert.ok(
-      desktopPrimaryCtaBox && desktopPrimaryCtaBox.y + desktopPrimaryCtaBox.height < 900,
-      `Desktop Step 1 primary CTA bottom must be < 900; measured ${desktopPrimaryCtaBox ? (desktopPrimaryCtaBox.y + desktopPrimaryCtaBox.height).toFixed(1) : 'missing'}px`,
-    );
+    await page.getByRole('button', { name: 'Lập lá số', exact: true }).waitFor({ state: 'visible' });
+    await assertNoDefaultJargon(page, 'desktop:landing-inline-form');
+    await assertStateLayoutAndAxe(page, 'desktop:landing-inline-form');
 
     // Location Autocomplete scrollbar, spacing & gutter verification
     const birthCombo = page.locator('input[role="combobox"]').first();
@@ -408,7 +460,7 @@ async function runDesktopSuite(browser, target, tmpDir) {
       assert.equal(await sightlinePaths.nth(1).getAttribute('d'), `M ${sx} ${sy} L ${t2x} ${t2y}`);
       assert.equal(await sightlinePaths.nth(2).getAttribute('d'), `M ${t1x} ${t1y} L ${t2x} ${t2y}`);
       assert.equal(await sightlinePaths.nth(3).getAttribute('d'), `M ${sx} ${sy} L ${xx} ${xy}`);
-      assert.equal(await sightlines.locator('[data-sightline="xung-chieu"]').getAttribute('stroke'), 'var(--jade-ink)');
+      assert.equal(await sightlines.locator('[data-sightline="xung-chieu"]').getAttribute('stroke'), 'var(--sightline-xung-stroke)');
       assert.equal(await sightlines.locator('[data-sightline="nhi-hop"]').getAttribute('d'), 'M ' + sx + ' ' + sy + ' L ' + nx + ' ' + ny);
 
       const drawer = page.getByTestId('palace-dual-sheet');
@@ -435,7 +487,7 @@ async function runDesktopSuite(browser, target, tmpDir) {
     await assertNoDefaultJargon(page, 'desktop:la-so');
     await assertStateLayoutAndAxe(page, 'desktop:la-so');
 
-    // Web v1: Legacy views (sau-chuong, hoi-chuyen-gia, chon-ngay) redirect safely to Style A Luận giải.
+    // Legacy views (sau-chuong, chuyen-gia) redirect safely to Style A Luận giải.
     await openLegacyReading(page, 'sau-chuong');
     await waitForExactReading(page);
     const firstProse = visibleScreenLocator(page, '.vm-plain-prose').first();
@@ -450,10 +502,14 @@ async function runDesktopSuite(browser, target, tmpDir) {
     console.log('[vanmenh-e2e] Desktop Style A typography & legacy redirect: PASS (' + proseMetrics.fontSizePx + ' px)');
     await assertNoDefaultJargon(page, 'desktop:style-a-reading');
 
-    // Web v1: Legacy hoi-chuyen-gia redirects safely to Luận giải (hidden in Web v1)
-    await openLegacyReading(page, 'hoi-chuyen-gia');
+    // Legacy chuyen-gia redirects safely to Luận giải; hoi-chuyen-gia opens live ExpertQaTab.
+    await openLegacyReading(page, 'chuyen-gia');
     await waitForExactReading(page);
     await assertStateLayoutAndAxe(page, 'desktop:legacy-redirect-plain');
+
+    await openLegacyReading(page, 'hoi-chuyen-gia');
+    await page.locator('#vm-expert-question-input').waitFor({ state: 'visible', timeout: 12_000 });
+    await assertStateLayoutAndAxe(page, 'desktop:hoi-chuyen-gia');
 
     // Web v1: Dev ?xray=1 unlocks Scholarly X-Ray Drawer
     const xrayDrawer = await openStudioXRay(page);
@@ -529,13 +585,17 @@ async function runMobileSuite(browser, target) {
     const mobileHeaderBox = await page.locator('header.vm-clean-header').boundingBox();
     assert.ok(mobileHeaderBox && mobileHeaderBox.height <= 120);
     await page.locator('h1').first().waitFor({ state: 'visible' });
-    await page.locator('[data-testid="birth-profile-onboarding-card"]').waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: /Lập lá số của bạn/i }).first().waitFor({ state: 'visible' });
     await assertNoDefaultJargon(page, 'mobile:landing');
     await assertStateLayoutAndAxe(page, 'mobile:landing-light');
 
     await setTheme(page, 'son-mai');
     await assertThemeApplied(page, 'son-mai');
     await assertStateLayoutAndAxe(page, 'mobile:landing-dark');
+
+    await ensureLandingBirthFormOpen(page);
+    await page.locator('[data-testid="birth-profile-onboarding-card"]').waitFor({ state: 'visible' });
+    await assertStateLayoutAndAxe(page, 'mobile:landing-inline-form-dark');
 
     await fillInput(page, '#vm-day', '15');
     await fillInput(page, '#vm-month', '8');
@@ -545,7 +605,7 @@ async function runMobileSuite(browser, target) {
 
     // The next scenario starts from a fresh birth form, not an inferred hour.
     await openApp(page, baseUrl);
-    await page.locator('#vm-day').waitFor({ state: 'visible' });
+    await ensureLandingBirthFormOpen(page);
     await page.getByRole('button', { name: 'Giờ chính xác' }).click();
     await fillInput(page, '#vm-year', '1992');
     await fillInput(page, '#vm-month', '3');
