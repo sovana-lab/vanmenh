@@ -82,7 +82,7 @@
         "tags": ["MCP"],
         "operationId": "callRemoteMcpJsonRpc",
         "summary": "MCP Streamable HTTP 2025-06-18 JSON-RPC 2.0 endpoint",
-        "description": "Handles initialize, notifications/initialized (202), ping, tools/list, tools/call (17 tools), resources/list, resources/templates/list (2 templates), resources/read, prompts/list, and prompts/get (4 prompts). JSON-RPC batch arrays are rejected with error -32600 per MCP 2025-06-18. Max request body 24 KB.",
+        "description": "Handles initialize, notifications/initialized (202), ping, tools/list, tools/call (17 tools), resources/list, resources/templates/list (2 templates), resources/read, prompts/list, and prompts/get (6 prompts). JSON-RPC batch arrays are rejected with error -32600 per MCP 2025-06-18. Max request body 24 KB.",
         "parameters": [
           {
             "name": "MCP-Protocol-Version",
@@ -456,7 +456,9 @@
           "read_full_chart_vi",
           "unknown_hour_triage",
           "compare_relationship_hopban",
-          "annual_timing_review"
+          "annual_timing_review",
+          "western_vedic_timing",
+          "trach_nhat_date_picker"
         ]
       },
       "McpDiscoveryManifest": {

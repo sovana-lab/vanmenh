@@ -118,15 +118,32 @@ describe('Task 3: Lossless Batched Drill-Downs, Legacy Tool Fixes & Symmetric Re
     const daiHan = sc.daiHan as Array<{ startAge: number; endAge: number; palaceName: string }>;
     expect(daiHan).toHaveLength(10);
 
-    // phi_tinh: Bắc Phái outgoing & incoming flights
+    // phi_tinh: Bắc Phái outgoing flights (compact multi-slice omits derivable incomingPhiTinhByBranch by default)
     const phiTinh = sc.phiTinh as {
       banMenhSihua: unknown[];
       outboundPhiTinhByBranch: unknown[];
-      incomingPhiTinhByBranch: unknown[];
+      incomingPhiTinhByBranch?: unknown[];
     };
     expect(phiTinh.banMenhSihua.length).toBeGreaterThanOrEqual(4);
     expect(phiTinh.outboundPhiTinhByBranch).toHaveLength(12);
-    expect(phiTinh.incomingPhiTinhByBranch).toHaveLength(12);
+    expect(phiTinh.incomingPhiTinhByBranch).toBeUndefined();
+
+    // Single-slice phi_tinh preserves incomingPhiTinhByBranch by default
+    const singlePhiTinh = await executeMcpTool('inspect_ziwei_detail', {
+      date: '2006-08-31',
+      time: '01:45',
+      gender: 'male',
+      location: 'Hà Nội',
+      timeMode: 'true-solar',
+      activeSilo: 'nam-phai',
+      targetYear: 2026,
+      include: ['phi_tinh'],
+    });
+    expect(singlePhiTinh.ok).toBe(true);
+    if (singlePhiTinh.ok) {
+      const spt = singlePhiTinh.structuredContent.phiTinh as { incomingPhiTinhByBranch?: unknown[] };
+      expect(spt.incomingPhiTinhByBranch).toHaveLength(12);
+    }
 
     // bazi_cycles: 10 Đại Vận
     const baziCycles = sc.baziCycles as { daiVan: unknown[]; dungThanSynthesis: unknown };

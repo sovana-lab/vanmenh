@@ -43,7 +43,7 @@ const REMOTE_MCP_CLIENTS: readonly ClientConfigSpec<RemoteClientId>[] = [
     id: 'cursor',
     label: 'Cursor',
     filePath: '.cursor/mcp.json',
-    note: 'Đặt tại workspace hoặc ~/.cursor/mcp.json để Cursor Agent kết nối trực tiếp Remote MCP chuẩn Streamable HTTP 2025-06-18 (17 công cụ, 2 tài nguyên trích đoạn, 4 prompt).',
+    note: 'Đặt tại workspace hoặc ~/.cursor/mcp.json để Cursor Agent kết nối trực tiếp Remote MCP chuẩn Streamable HTTP 2025-06-18 (17 công cụ, 2 tài nguyên trích đoạn, 6 prompt).',
     snippet: JSON.stringify(
       {
         mcpServers: {
@@ -321,6 +321,16 @@ const MCP_WORKFLOW_PROMPTS: readonly { name: string; title: string; desc: string
     title: 'Rà soát vận hạn nhiều năm',
     desc: 'Kết hợp sweep_years và inspect_ziwei_detail để đối chiếu Đại Hạn, Lưu Niên và điểm chuyển vận trong giai đoạn tới 12 năm.',
   },
+  {
+    name: 'western_vedic_timing',
+    title: 'Vận hạn Tây Phương & Vedic',
+    desc: 'Chuỗi cast_western_natal → compute_transits / compute_profections / cast_vedic_chart dùng chung đầu vào BirthInputV2.',
+  },
+  {
+    name: 'trach_nhat_date_picker',
+    title: 'Chọn ngày tốt Trạch Nhật',
+    desc: 'Chuẩn hóa địa danh bằng resolve_vietnam_location rồi chấm điểm chọn ngày tốt qua find_auspicious_dates (kèm đối chiếu lịch Âm–Dương).',
+  },
 ];
 
 function buildCursorInstallDeeplink(): string {
@@ -559,16 +569,16 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
         </div>
       </section>
 
-      {/* Section 2: 17 Tools, 2 Resource Templates & 4 Canonical Prompts */}
+      {/* Section 2: 17 Tools, 2 Resource Templates & 6 Canonical Prompts */}
       <section
         className="rounded-xl border border-[var(--border-fine)] bg-[var(--bg-surface)] p-4 sm:p-6"
         aria-labelledby="agents-tools-heading"
       >
         <h2 id="agents-tools-heading" className="mb-1.5 mt-0 text-lg font-bold text-[var(--ink-deep)]">
-          1. 17 Công Cụ Remote MCP v2, 2 Tài Nguyên Trích Đoạn &amp; 4 Prompt Chuẩn
+          1. 17 Công Cụ Remote MCP v2, 2 Tài Nguyên Trích Đoạn &amp; 6 Prompt Chuẩn
         </h2>
         <p className="mt-0 mb-4 text-sm leading-relaxed text-[var(--ink-secondary)]">
-          Cả hai nhóm công cụ Phương Đông (Tử Vi, Bát Tự, Kỳ Môn, Trạch Nhật) và Phương Tây / Vedic đều nhận thống nhất chuẩn đầu vào <code className="font-code text-xs text-[var(--ink-deep)]">BirthInputV2</code> (<code className="font-code text-xs text-[var(--ink-deep)]">date</code>, <code className="font-code text-xs text-[var(--ink-deep)]">time</code>, <code className="font-code text-xs text-[var(--ink-deep)]">location</code> hoặc <code className="font-code text-xs text-[var(--ink-deep)]">latitude/longitude</code> + <code className="font-code text-xs text-[var(--ink-deep)]">tzOffsetMinutes</code>) đồng thời tương thích ngược <code className="font-code text-xs text-[var(--ink-deep)]">utcIso</code>, <code className="font-code text-xs text-[var(--ink-deep)]">birth/natal</code> lồng nhau và <code className="font-code text-xs text-[var(--ink-deep)]">year/month/day</code>. Mọi công cụ đều khai báo <code className="font-code text-xs text-[var(--ink-deep)]">outputSchema</code> và trả song song Markdown gọn + <code className="font-code text-xs text-[var(--ink-deep)]">structuredContent</code> kèm mã băm SHA-256.
+          Cả hai nhóm công cụ Phương Đông (Tử Vi, Bát Tự, Kỳ Môn, Trạch Nhật) và Phương Tây / Vedic đều nhận chuẩn đầu vào <code className="font-code text-xs text-[var(--ink-deep)]">BirthInputV2</code> (<code className="font-code text-xs text-[var(--ink-deep)]">date</code>, <code className="font-code text-xs text-[var(--ink-deep)]">time</code>, <code className="font-code text-xs text-[var(--ink-deep)]">location</code>) đồng thời tương thích ngược <code className="font-code text-xs text-[var(--ink-deep)]">utcIso</code>, <code className="font-code text-xs text-[var(--ink-deep)]">birth/natal</code> lồng nhau và <code className="font-code text-xs text-[var(--ink-deep)]">year/month/day</code>. Lưu ý: <code className="font-code text-xs text-[var(--ink-deep)]">rectify_birth_hour</code>, <code className="font-code text-xs text-[var(--ink-deep)]">ask_ziwei_master</code> và <code className="font-code text-xs text-[var(--ink-deep)]">analyze_hop_ban_synastry</code> nhận tên địa danh <code className="font-code text-xs text-[var(--ink-deep)]">location</code> (tỉnh/thành Việt Nam hoặc thành phố toàn cầu, không nhận tọa độ <code className="font-code text-xs text-[var(--ink-deep)]">lat/lon</code> thuần), còn nhóm GIS và Tây Phương / Vedic hỗ trợ cả tọa độ <code className="font-code text-xs text-[var(--ink-deep)]">latitude/longitude</code> + <code className="font-code text-xs text-[var(--ink-deep)]">tzOffsetMinutes</code>. Mọi công cụ đều khai báo <code className="font-code text-xs text-[var(--ink-deep)]">outputSchema</code> và trả song song Markdown gọn + <code className="font-code text-xs text-[var(--ink-deep)]">structuredContent</code> kèm mã băm SHA-256.
         </p>
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -613,9 +623,9 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
           ))}
         </div>
 
-        {/* 4 Canonical Prompts */}
+        {/* 6 Canonical Prompts */}
         <h3 className="mt-6 mb-2.5 text-base font-bold text-[var(--ink-deep)]">
-          4 Quy Trình Mẫu Chuẩn (MCP Prompts)
+          6 Quy Trình Mẫu Chuẩn (MCP Prompts)
         </h3>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {MCP_WORKFLOW_PROMPTS.map((prompt) => (
@@ -772,7 +782,7 @@ export function AgentsGuidePage({ onBack }: AgentsGuidePageProps) {
               </tr>
               <tr>
                 <td className="p-3 font-semibold text-[var(--ink-deep)]">Bề mặt công cụ &amp; Luận giải</td>
-                <td className="p-3">17 công cụ (kèm đào sâu <code className="font-code">inspect_ziwei_detail</code>, <code className="font-code">get_grounded_reading</code>, <code className="font-code">cast_vedic_chart</code>), 2 Resource Templates, 4 Prompts</td>
+                <td className="p-3">17 công cụ (kèm đào sâu <code className="font-code">inspect_ziwei_detail</code>, <code className="font-code">get_grounded_reading</code>, <code className="font-code">cast_vedic_chart</code>), 2 Resource Templates, 6 Prompts</td>
                 <td className="p-3">14 công cụ lõi + so sánh đa phái <code className="font-code">both</code>/<code className="font-code">all</code> + tùy chọn <code className="font-code">manage_dossier</code> cục bộ</td>
               </tr>
               <tr>

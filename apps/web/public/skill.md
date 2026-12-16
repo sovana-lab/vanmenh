@@ -1,7 +1,7 @@
 ---
 name: vanmenh-oracle
 version: 2.0.0
-description: Free, zero-hallucination Remote MCP v2 (Streamable HTTP 2025-06-18, 17 tools, 2 resource templates, 4 prompts) and deterministic Zi Wei Dou Shu (3 schools), BaZi Four Pillars, Western Astrology (JPL DE440s < 0.37″, 19 bodies, 9 house systems), Vedic Jyotish, 3-Mode Synastry (Hợp Bàn), I Ching Liu Yao, Qi Men Dun Jia, and personalized Trạch Nhật oracle on unified sovana@0.7.0.
+description: Free, zero-hallucination Remote MCP v2 (Streamable HTTP 2025-06-18, 17 tools, 2 resource templates, 6 prompts) and deterministic Zi Wei Dou Shu (3 schools), BaZi Four Pillars, Western Astrology (JPL DE440s < 0.37″, 19 bodies, 9 house systems), Vedic Jyotish, 3-Mode Synastry (Hợp Bàn), I Ching Liu Yao, Qi Men Dun Jia, and personalized Trạch Nhật oracle on unified sovana@0.7.0.
 homepage: https://vanmenh-tuvi.vercel.app
 mcp_endpoint: https://vanmenh-tuvi.vercel.app/api/mcp
 mcp_discovery: https://vanmenh-tuvi.vercel.app/.well-known/mcp.json
@@ -22,7 +22,7 @@ license: AGPL-3.0-only
 
 LLMs hallucinate lunar calendars, solar terms (*Tiết Khí*), pre-1975 Vietnamese timezones, and 12-palace star placements. **Vận Mệnh** (`https://vanmenh-tuvi.vercel.app`) gives AI agents two zero-hallucination integration tracks backed by deterministic **NASA JPL DE440s** astronomy (`73,414` days `1900-01-01..2100-12-31`), **Meeus True Solar Time**, **bi-temporal `63 ↔ 34` Vietnam GIS** (`696` legacy districts under `Nghị quyết 202/2025/QH15`), **pre-1975 RVN/DRV historical timezones**, and clean-room Zi Wei Dou Shu (`105+9` stars in *Nam Phái* & *Toàn Thư*; `104+9` in *Bắc Phái Phi Tinh*), *Bát Tự* (*Cùng Thông Bảo Giám* + `dungThanSynthesis`), *Chu Dịch* (*Tăng San Bốc Dịch*), *Kỳ Môn Độn Giáp*, 3-mode *Hợp Bàn*, *Trạch Nhật*, Western Astrology (`SVNEPH02_JPL_DE440S` < 0.37″), and Vedic / Jyotish:
 
-1. **Track 1 (Recommended — Zero Install): Hosted Remote MCP (`https://vanmenh-tuvi.vercel.app/api/mcp`)** — Streamable HTTP `2025-06-18` (`sovana-vanmenh-mcp` v`2.0.0`), **17 tools**, **2 static zero-PII resource templates**, **4 canonical workflow prompts**, `outputSchema` + symmetric Markdown & `structuredContent`, zero login (`20` req/min anonymous; `120` req/min with optional `X-API-Key`).
+1. **Track 1 (Recommended — Zero Install): Hosted Remote MCP (`https://vanmenh-tuvi.vercel.app/api/mcp`)** — Streamable HTTP `2025-06-18` (`sovana-vanmenh-mcp` v`2.0.0`), **17 tools**, **2 static zero-PII resource templates**, **6 canonical workflow prompts**, `outputSchema` + symmetric Markdown & `structuredContent`, zero login (`20` req/min anonymous; `120` req/min with optional `X-API-Key`).
 2. **Track 2 (Offline — Unlimited Rate): Local Stdio MCP (`npx -y sovana-mcp` / `sovana-mcp@0.7.0`)** — zero-dependency local Node.js / native Rust binary for offline batches, multi-school `both`/`all` empirical forks, and opt-in local Destiny Memory (`manage_dossier`).
 
 ---
@@ -111,12 +111,14 @@ claude mcp add --transport http sovana https://vanmenh-tuvi.vercel.app/api/mcp
 - `vanmenh://excerpts/{id}` — Curated classical source excerpt (`application/json`, zero PII).
 - `vanmenh://rules/{id}` — Audited classical interpretation rule from the verified allowlist (`application/json`, blocks unsafe/medical/unverified IDs).
 
-### Canonical MCP Workflow Prompts (4)
+### Canonical MCP Workflow Prompts (6)
 
 - `read_full_chart_vi` — Full Vietnamese reading sequence (`cast_ziwei_bazi_chart` → `inspect_ziwei_detail` → `get_grounded_reading` → `vanmenh://` citation checks).
 - `unknown_hour_triage` — Unknown-hour safe path (3-pillar date-only summary → interactive `rectify_birth_hour` steps where every continuation call resends the same `date`, `gender`, `location` alongside `rectToken` + `answer`; once `status === "LOCKED"`, pass a representative `time` from `lockedShichenBranch`'s `timeRangeLabel` and set `hourCertaintyMode: "EXACT_TIME"` (or omit `"UNKNOWN"`) when calling `cast_ziwei_bazi_chart` / `inspect_ziwei_detail`).
 - `compare_relationship_hopban` — Structured 3-mode *Hợp Bàn* comparison (`HON_NHAN` / `HOP_TAC` / `CHA_ME_CON_CAI`) preserving school isolation.
 - `annual_timing_review` — Multi-year timing audit (`sweep_years` + `inspect_ziwei_detail` + grounded annual advice).
+- `western_vedic_timing` — Combined Western & Vedic timing workflow (`cast_western_natal` → `compute_transits` / `compute_profections` / `cast_vedic_chart` on unified `BirthInputV2`).
+- `trach_nhat_date_picker` — Electional date-selection workflow (`resolve_vietnam_location` → `find_auspicious_dates`, with optional `convert_vietnam_calendar` verification).
 
 ---
 

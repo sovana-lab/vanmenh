@@ -53,7 +53,7 @@ describe('Remote MCP v2 Static Discoverability, Exemptions & Registry Parity', (
   const registryTemplateUris = RESOURCE_TEMPLATES.map((t) => t.uriTemplate);
   const registryPromptNames = MCP_PROMPTS.map((p) => p.name);
 
-  it('registry exposes the locked 17 tools, 2 resource templates, and 4 prompts', () => {
+  it('registry exposes the locked 17 tools, 2 resource templates, and 6 prompts', () => {
     expect(registryToolNames).toHaveLength(17);
     expect(new Set(registryToolNames).size).toBe(17);
     expect(registryTemplateUris).toEqual(['vanmenh://excerpts/{id}', 'vanmenh://rules/{id}']);
@@ -63,6 +63,8 @@ describe('Remote MCP v2 Static Discoverability, Exemptions & Registry Parity', (
         'unknown_hour_triage',
         'compare_relationship_hopban',
         'annual_timing_review',
+        'western_vedic_timing',
+        'trach_nhat_date_picker',
       ]),
     );
   });
