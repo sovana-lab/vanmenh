@@ -1220,7 +1220,7 @@ const WEALTH_SOLO_SPECS: readonly WealthSoloSpec[] = [
     reading: (b) => ['Thìn', 'Tuất'].includes(b)
       ? 'Nguồn đánh giá Tham Lang đơn thủ tại Thìn/Tuất (Vượng) nhạy bén với cơ hội tạo dòng tiền nhanh và càng về sau nền tảng tài chính càng vững hơn. Đây là diễn ý tham khảo, không bảo đảm thu nhập.'
       : 'Nguồn lưu ý Tham Lang đơn thủ tại Tý/Ngọ (Hãm) dễ chi tiêu phóng tay hoặc biến động nguồn thu nếu thiếu ngân sách cố định. Đây là diễn ý tham khảo.',
-    flip: 'phân cực Tham Lang đơn thủ Thìn/Tuất (Vượng) với Tý/Ngọ (Hãm); chặn hoàn toàn nhánh Liêm–Tham kiện tụng L12107–12109 và tách riêng cặp Vũ–Tham',
+    flip: 'phân cực Tham Lang đơn thủ Thìn/Tuất (Vượng) với Tý/Ngọ (Hãm); chặn hoàn toàn nhánh Liêm–Tham rủi ro pháp lý L12107–12109 và tách riêng cặp Vũ–Tham',
   },
   {
     palace: 'Tài Bạch',

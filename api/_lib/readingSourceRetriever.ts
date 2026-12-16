@@ -1974,7 +1974,7 @@ const CURATED_VERIFIED_SOURCES: readonly CuratedSourceRecord[] = [
     locatorVi: 'Phần II, mục 12.9 (Tham Lang cung Tài Bạch — L12093–12112)',
     topics: ['tai-dien'],
     excerptVi:
-      'Mục 12.9 phân cực Tham Lang đơn thủ Thìn/Tuất (Vượng, nhạy cơ hội kiếm tiền nhanh, về sau vững) với Tý/Ngọ (Hãm, cần kỷ luật chi tiêu); chặn nhánh Liêm–Tham kiện tụng.',
+      'Mục 12.9 phân cực Tham Lang đơn thủ Thìn/Tuất (Vượng, nhạy cơ hội kiếm tiền nhanh, về sau vững) với Tý/Ngọ (Hãm, cần kỷ luật chi tiêu); chặn nhánh Liêm–Tham rủi ro pháp lý.',
   },
   {
     excerptId: 'EX-TB-II.12.10',

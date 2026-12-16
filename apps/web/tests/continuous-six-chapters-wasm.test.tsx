@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { createElement } from 'react';
 import { PlainReadingView } from '../src/components/plain-reading/PlainReadingView';
@@ -34,6 +34,8 @@ function show(bundle: WebFullBundle) {
 }
 
 describe('continuous six-chapter default reading from synthetic WASM charts', () => {
+  afterEach(cleanup);
+
   it('renders six ordered chapters with grounded rules and explicit abstentions', () => {
     const bundle = chart(1995, 3, 15, 12);
     show(bundle);
@@ -43,7 +45,12 @@ describe('continuous six-chapter default reading from synthetic WASM charts', ()
     expect(screen.queryByText(/Bạn muốn dành khoảng thời gian nào/)).toBeNull();
     expect(screen.queryByText(/Chọn một việc có thể để sang hôm sau/)).toBeNull();
 
-    expect(screen.getByTestId('continuous-chapter-ban-than').textContent).toMatch(/Chưa có quy tắc nguồn đã rà/i);
+    // Phúc Đức at Hợi has solo Cự Môn (Đắc) -> II.6.1.10 grounds Bản thân alongside II.16.1/II.22 birth context
+    const banThan = screen.getByTestId('continuous-chapter-ban-than');
+    expect(within(banThan).getByTestId('self-focus-source-6.1.10').textContent).toContain('Cự Môn');
+    expect(within(banThan).getByTestId('self-focus-source-6.1.10').textContent).toContain('6.1.10');
+    expect(within(banThan).getByTestId('ban-than-tan-bien-birth-context')).toBeTruthy();
+
     const career = screen.getByTestId('continuous-chapter-nghe');
     expect(within(career).getByTestId('career-relationship-source-8.12').textContent).toContain('y dược');
     expect(within(career).getByTestId('career-relationship-source-8.12').textContent).toContain('Tân Biên');
@@ -61,6 +68,13 @@ describe('continuous six-chapter default reading from synthetic WASM charts', ()
     expect(health.textContent).toMatch(/không dùng để chẩn đoán|không phải chẩn đoán/i);
     expect(health.textContent).not.toMatch(/bệnh tim|ung thư|điều trị|nên ăn|nên tránh/i);
     expect(screen.getByTestId('annual-scope-reading')).toBeTruthy();
+    cleanup();
+
+    // Blocking Phúc Đức with Tuần Trung restores explicit Bản thân abstention on 1995-03-15 12:00
+    const blockedPhuc = structuredClone(bundle);
+    blockedPhuc.activeSheet.palacesByBranch.find((p) => p.palaceName === 'Phúc Đức')!.tuanTrung = true;
+    show(blockedPhuc);
+    expect(screen.getByTestId('continuous-chapter-ban-than').textContent).toMatch(/Chưa có quy tắc nguồn đã rà/i);
     cleanup();
   });
 
@@ -82,11 +96,22 @@ describe('continuous six-chapter default reading from synthetic WASM charts', ()
     expect(screen.queryByTestId('career-source-comparison')).toBeNull();
     cleanup();
 
-    // Blocking Mệnh & Tài Bạch with Tuần Trung restores explicit abstentions on Bản thân & Tài–Điền
+    // Blocking Mệnh & Tài Bạch with Tuần Trung: Mệnh has resident Thiên Mã so II.19.3.8 (Mã Lạc Không Vong) fires while Tài–Điền abstains
     const blocked = structuredClone(bundle);
     blocked.activeSheet.palacesByBranch.find((p) => p.isMenh)!.tuanTrung = true;
     blocked.activeSheet.palacesByBranch.find((p) => p.palaceName === 'Tài Bạch')!.tuanTrung = true;
     show(blocked);
+    const selfBlocked1938 = within(screen.getByTestId('continuous-chapter-ban-than')).getByTestId('self-focus-source-19.3.8').textContent ?? '';
+    expect(selfBlocked1938).toContain('Thiên Mã');
+    expect(selfBlocked1938).toContain('19.3.8');
+    expect(screen.getByTestId('continuous-chapter-tai-dien').textContent).toMatch(/Chưa có quy tắc nguồn đã rà/i);
+    cleanup();
+
+    // Removing Thiên Mã from Tuần-blocked Mệnh restores explicit abstentions on BOTH Bản thân & Tài–Điền
+    const blockedNoMa = structuredClone(blocked);
+    const menhNoMa = blockedNoMa.activeSheet.palacesByBranch.find((p) => p.isMenh)!;
+    menhNoMa.minorStars = menhNoMa.minorStars.filter((s) => s.name !== 'Thiên Mã');
+    show(blockedNoMa);
     expect(screen.getByTestId('continuous-chapter-ban-than').textContent).toMatch(/Chưa có quy tắc nguồn đã rà/i);
     expect(screen.getByTestId('continuous-chapter-tai-dien').textContent).toMatch(/Chưa có quy tắc nguồn đã rà/i);
     cleanup();

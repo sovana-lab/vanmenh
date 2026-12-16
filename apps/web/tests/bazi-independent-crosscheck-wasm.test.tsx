@@ -215,6 +215,8 @@ describe('Batch 3: Independent Bát Tự cross-check on Career & Relationships v
     const qlBorrowed = borrowedCareer.activeSheet.palacesByBranch.find((p) => p.palaceName === 'Quan Lộc')!;
     qlBorrowed.borrowedMajorStars = [...qlBorrowed.majorStars];
     qlBorrowed.majorStars = [];
+    // Clear resident Tả Phụ + Hữu Bật (II.8.17) so we isolate VCD borrowed-major non-promotion abstention
+    qlBorrowed.minorStars = [];
     qlBorrowed.voChinhDieu = true;
     show(borrowedCareer);
     const borrowedAbs = screen.getByTestId('chapter-abstention-nghe').textContent ?? '';
